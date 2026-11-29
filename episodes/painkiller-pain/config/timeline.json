@@ -1,0 +1,115 @@
+{
+  "episode": "painkiller-pain",
+  "episodeNumber": 7,
+  "title": "How a Painkiller 'Knows' Where Your Pain Is",
+  "standard": "V14 Master Cinema & Creative Uniqueness Standard",
+  "fps": 60,
+  "totalFrames": 1800,
+  "durationSeconds": 30.0,
+  "resolution": {
+    "native": [1080, 1920],
+    "final4k": [2160, 3840]
+  },
+  "audio": {
+    "audioVersion": "v1_painkiller_v14_master",
+    "sampleRate": 48000,
+    "channels": 2,
+    "targetLufs": -14.0,
+    "maxTruePeakDbfs": -1.5,
+    "masterPath": "audio/output/master_audio.wav",
+    "manifestPath": "audio/output/voice_manifest.json",
+    "bgmSilenceDropWindow": [17.53, 17.85]
+  },
+  "speakers": {
+    "narrator": {
+      "voice": "en-US-BrianNeural",
+      "pitch": "-1Hz",
+      "pan": 0.0
+    }
+  },
+  "beats": [
+    {"id": "beat1", "name": "Hook: Swallow One Pill", "f0": 1, "f1": 276, "t0": 0.0, "t1": 4.60},
+    {"id": "beat2", "name": "Twist: Blind Bloodstream Flood", "f0": 277, "f1": 588, "t0": 4.62, "t1": 9.80},
+    {"id": "beat3", "name": "12s Re-Hook: COX-2 Pain Alarms", "f0": 589, "f1": 900, "t0": 9.82, "t1": 15.00},
+    {"id": "beat4", "name": "Climax: 0.08x Lock-and-Key Slam", "f0": 901, "f1": 1248, "t0": 15.02, "t1": 20.80},
+    {"id": "beat5", "name": "Relief: Pain Signals Extinguished", "f0": 1249, "f1": 1536, "t0": 20.82, "t1": 25.60},
+    {"id": "beat6", "name": "Payoff: Relieved Portrait & Loop", "f0": 1537, "f1": 1800, "t0": 25.62, "t1": 30.00}
+  ],
+  "events": {
+    "blister_foil_pop": 14,
+    "water_glass_lift": 88,
+    "pill_swallow": 112,
+    "xray_throat_dive": 186,
+    "capsule_dissolve_burst": 315,
+    "artery_highway_rush": 415,
+    "cox2_alarm_ignite": 640,
+    "slowmo_lock_approach": 920,
+    "bgm_silence_start": 1052,
+    "lock_and_key_slam": 1068,
+    "bgm_resume": 1071,
+    "nerve_power_down": 1255,
+    "relief_exhale": 1565
+  },
+  "narration_lines": [
+    {
+      "id": "L1",
+      "beat": "beat1",
+      "speaker": "narrator",
+      "t0": 0.14,
+      "t1": 4.50,
+      "rateDelta": 3,
+      "pauseBefore": "how",
+      "text": "You swallow one pill for a headache—how does it know your head hurts, not your foot?"
+    },
+    {
+      "id": "L2",
+      "beat": "beat2",
+      "speaker": "narrator",
+      "t0": 4.72,
+      "t1": 9.68,
+      "rateDelta": -2,
+      "pauseBefore": "dissolves",
+      "text": "Spoiler: it doesn't. Your gut dissolves the shell, dumping millions of molecules blindly into your bloodstream."
+    },
+    {
+      "id": "L3",
+      "beat": "beat3",
+      "speaker": "narrator",
+      "t0": 9.90,
+      "t1": 14.88,
+      "rateDelta": 4,
+      "pauseBefore": "COX-2",
+      "text": "They wash everywhere—even your toes. But injured tissue pumps out COX-2 enzymes, cranking nerve alarms to max."
+    },
+    {
+      "id": "L4",
+      "beat": "beat4",
+      "speaker": "narrator",
+      "t0": 15.10,
+      "t1": 20.66,
+      "rateDelta": -4,
+      "pauseBefore": "slamming",
+      "text": "Only here do those molecules find a fit. Like golden keys slamming into locks, they jam it shut."
+    },
+    {
+      "id": "L5",
+      "beat": "beat5",
+      "speaker": "narrator",
+      "t0": 20.90,
+      "t1": 25.46,
+      "rateDelta": -2,
+      "pauseBefore": "stopping",
+      "text": "With chemical alarms silenced, frantic nerves calm down—stopping pain signals from reaching your brain."
+    },
+    {
+      "id": "L6",
+      "beat": "beat6",
+      "speaker": "narrator",
+      "t0": 25.70,
+      "t1": 29.82,
+      "rateDelta": -3,
+      "pauseBefore": "every",
+      "text": "It never hunted your pain—it flooded everywhere until the right locks clicked shut—every time..."
+    }
+  ]
+}
