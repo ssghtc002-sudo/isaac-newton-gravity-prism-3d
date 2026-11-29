@@ -1,24 +1,20 @@
 """
-heli_env.py — Photoreal Golden-Hour Curtain-Wall Glass Skyscrapers, Descending Cloud Parallax,
-Weathered Skyscraper Rooftop Helipad (Z = 0.90 m) with Safety Perimeter Netting & Landing Strobes,
-and V12 Cinematic Lighting for Episode #5 V2 Ultimate (60 fps, 1800 frames).
+heli_env.py — Moody Golden-Hour Sunset Skyline, Soft Translucent Atmospheric Haze &
+Full-Scale 18 m Weathered Rooftop Helipad (V3 Pro) for Episode #5 (60 fps, 1800 frames).
 
-Eliminates every "Lego city" flaw from the draft:
-  - Procedural **Curtain-Wall Glass Skyscraper Shaders**: reflective dark-blue & champagne-bronze
-    glass grids with dark steel mullions, subtle pane roughness variation, and randomized warm dusk
-    office windows (ZERO wide flat beige stripes!), plus stepped architectural crowns, spires & HVAC units!
-  - **Vertical Descent Cloud Parallax**: golden-lit sunset cloud strata animate upward via
-    `C.descent_parallax_z_at(f)` during Beats 3 & 4 so viewers physically FEEL the helicopter gliding down!
-  - **Weathered Concrete Skyscraper Rooftop Helipad (`Z = 0.90 m`)**: procedural concrete grime/roughness,
-    crisp yellow `H` aiming circle, angled perimeter safety-net frames, 12 pulsing green TLOF beacons +
-    4 white approach strobes, rooftop stairwell penthouse, radar mast, and animated striped rescue windsock!
-  - **V12 Lighting**: Warm golden-hour key sun + cool cobalt sky rim bounce + Beat 1A dorsal **Turbine Fire
-    Flash Point Light** + `0.42 m` Softbox Cockpit Eye Catchlight + pulsing crimson `ENG OUT` cockpit bounce!
+Eliminates ALL cartoon artifacts completely:
+  - ZERO solid opaque pancake clouds -> replaced by soft radial-feathered translucent sunset mist layers
+    with genuine atmospheric depth separating near, mid, and distant skyline towers!
+  - ZERO Voronoi polka-dot building facades -> replaced by crisp quantized rectangular glass curtain-wall
+    grids (`ShaderNodeTexBrick` Color hashing -> WHOLE rectangular lit warm office windows + steel mullions!).
+  - Full-scale `18 m` weathered concrete skyscraper rooftop helipad at exact `Z = 18.000 m` with perimeter
+    safety netting, 12 emerald TLOF perimeter beacons, 4 white corner strobes, stairwell penthouse, radar
+    mast, and dynamic rotor-downwash striped windsock!
+  - Moody golden-hour sunset sun (`14 deg` warm key) + cool slate-cobalt sky rim fill (`AgX - Punchy`).
 """
 from __future__ import annotations
 
 import math
-import random
 from typing import Any
 
 import bmesh  # type: ignore[import-not-found]
@@ -26,107 +22,99 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import heli_contract as C
+import heli_fuselage as HF
+import heli_materials as M
 
 
-def _link(obj: bpy.types.Object, col: bpy.types.Collection) -> bpy.types.Object:
-    for c in list(obj.users_collection):
-        if c != col:
-            c.objects.unlink(obj)
-    if obj.name not in col.objects:
-        col.objects.link(obj)
-    return obj
+def _build_golden_hour_world() -> None:
+    """Rich moody golden-hour sunset sky gradient (warm amber-peach horizon -> deep dusk slate-cobalt zenith)."""
+    scene = bpy.context.scene
+    world = scene.world or bpy.data.worlds.new("World_GoldenHour")
+    scene.world = world
+    world.use_nodes = True
+    nt = world.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputWorld")
+    bg = nt.nodes.new("ShaderNodeBackground")
+    bg.inputs["Strength"].default_value = 1.15
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+
+    # Vertical sunset sky ramp (`Z` = 0 horizon .. 1 zenith)
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.clamp = True
+    mr.inputs["From Min"].default_value = -0.08
+    mr.inputs["From Max"].default_value = 0.65
+    mr.inputs["To Min"].default_value = 0.0
+    mr.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+
+    ramp = nt.nodes.new("ShaderNodeValToRGB")
+    elts = ramp.color_ramp.elements
+    elts[0].position = 0.00
+    elts[0].color = (0.34, 0.16, 0.10, 1.0)  # Warm smoky dusk haze below horizon
+    elts[1].position = 0.20
+    elts[1].color = (0.94, 0.44, 0.16, 1.0)  # Glowing golden-amber sunset horizon band
+    e2 = ramp.color_ramp.elements.new(0.45)
+    e2.color = (0.42, 0.28, 0.34, 1.0)       # Soft violet-amber transition
+    e3 = ramp.color_ramp.elements.new(0.75)
+    e3.color = (0.10, 0.16, 0.28, 1.0)       # Deep moody slate-cobalt upper sky
+    e4 = ramp.color_ramp.elements.new(1.00)
+    e4.color = (0.04, 0.07, 0.15, 1.0)       # Dusk zenith
+    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
+
+    nt.links.new(ramp.outputs["Color"], bg.inputs["Color"])
+    nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
 
-def _new_bmesh_obj(
-    name: str,
-    bm: bmesh.types.BMesh,
-    mats: list[bpy.types.Material],
-    matrix: Matrix,
-    col: bpy.types.Collection,
-    smooth: bool = False,
-    no_shadow: bool = False,
-) -> bpy.types.Object:
-    mesh = bpy.data.meshes.new(name + "_Mesh")
-    for m in mats:
-        mesh.materials.append(m)
-    bm.to_mesh(mesh)
-    bm.free()
-    if smooth:
-        for p in mesh.polygons:
-            p.use_smooth = True
-    mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
-    obj.matrix_world = matrix
-    if no_shadow:
-        obj.visible_shadow = False
-    _link(obj, col)
-    return obj
+def _build_lighting(col: bpy.types.Collection) -> list[bpy.types.Object]:
+    """Moody golden-hour low-angle sunset key + cool dusk cobalt rim light (high-contrast H145 silhouette!)."""
+    lights: list[bpy.types.Object] = []
+
+    # 1. Warm Low-Angle Golden-Hour Sun Key (15 deg elevation from front-starboard sunset)
+    sun_d = bpy.data.lights.new("Sun_GoldenHourKey", type="SUN")
+    sun_d.energy = 4.6
+    sun_d.color = (1.00, 0.72, 0.44)
+    sun_d.angle = math.radians(2.2)
+    sun_o = bpy.data.objects.new("Sun_GoldenHourKey", sun_d)
+    sun_o.rotation_euler = Euler((math.radians(75.0), math.radians(14.0), math.radians(-38.0)), "XYZ")
+    HF.link_obj(sun_o, col)
+    lights.append(sun_o)
+
+    # 2. Cool Dusk Cobalt Rim / Sky Fill Sun (carves crisp aviation highlights on matte red/white fuselage!)
+    rim_d = bpy.data.lights.new("Sun_CoolCobaltRim", type="SUN")
+    rim_d.energy = 1.65
+    rim_d.color = (0.48, 0.70, 1.00)
+    rim_d.angle = math.radians(8.0)
+    rim_o = bpy.data.objects.new("Sun_CoolCobaltRim", rim_d)
+    rim_o.rotation_euler = Euler((math.radians(52.0), math.radians(-18.0), math.radians(148.0)), "XYZ")
+    HF.link_obj(rim_o, col)
+    lights.append(rim_o)
+
+    # 3. Soft Helipad Rooftop Uplight (illuminates belly & skids dramatically during Beat 5B/6 Flare & Touchdown!)
+    pad_d = bpy.data.lights.new("Area_HelipadBounce", type="AREA")
+    pad_d.shape = "DISK"
+    pad_d.size = 11.0
+    pad_d.energy = 1200.0
+    pad_d.color = (1.00, 0.80, 0.56)
+    pad_o = bpy.data.objects.new("Area_HelipadBounce", pad_d)
+    pad_o.location = Vector((0.0, 0.0, C.STAGE["helipad_z"] + 0.35))
+    pad_o.rotation_euler = Euler((math.radians(180.0), 0.0, 0.0), "XYZ")  # Points straight UP onto flaring chopper!
+    HF.link_obj(pad_o, col)
+    lights.append(pad_o)
+    return lights
 
 
-def _set_constant_hide(obj: bpy.types.Object, windows: list[tuple[int, int]], total_frames: int) -> None:
-    def _visible(f: int) -> bool:
-        return any(a <= f <= b for a, b in windows)
-
-    frames = {1, total_frames}
-    for a, b in windows:
-        for f in (a - 1, a, b, b + 1):
-            if 1 <= f <= total_frames:
-                frames.add(f)
-
-    for f in sorted(frames):
-        hide = not _visible(f)
-        obj.hide_render = hide
-        obj.hide_viewport = hide
-        obj.keyframe_insert("hide_render", frame=f)
-        obj.keyframe_insert("hide_viewport", frame=f)
-
-    ad = obj.animation_data
-    if ad and ad.action:
-        for fc in C.iter_action_fcurves(ad.action):
-            if fc.data_path.startswith("hide_"):
-                for kp in fc.keyframe_points:
-                    kp.interpolation = "CONSTANT"
-
-
-def _make_pbr(
-    name: str,
-    rgb: tuple[float, float, float],
-    metallic: float = 0.0,
-    roughness: float = 0.5,
-    coat: float = 0.0,
-    emit_rgb: tuple[float, float, float] | None = None,
-    emit_str: float = 0.0,
-) -> bpy.types.Material:
+def _make_curtain_wall_mat(name: str, glass_rgb: tuple[float, float, float], lit_thresh: float = 0.072) -> bpy.types.Material:
+    """
+    True Architectural Rectangular Curtain-Wall Skyscraper Glass (ZERO Voronoi Polka Dots!):
+      - `ShaderNodeTexBrick` (`Offset = 0.0`) creates uniform rectangular office panes separated by dark steel mullions.
+      - Thresholding `Brick.Color.R` illuminates ENTIRE rectangular office windows cleanly in warm tungsten gold!
+    """
     mat = bpy.data.materials.new(name=name)
-    mat.use_nodes = True
-    bsdf = mat.node_tree.nodes["Principled BSDF"]
-    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
-    bsdf.inputs["Metallic"].default_value = metallic
-    bsdf.inputs["Roughness"].default_value = roughness
-    if coat > 0.0 and "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = coat
-        bsdf.inputs["Coat Roughness"].default_value = 0.08
-    if emit_rgb is not None and emit_str > 0.0:
-        bsdf.inputs["Emission Color"].default_value = (*emit_rgb, 1.0)
-        bsdf.inputs["Emission Strength"].default_value = min(2.0, emit_str)
-    return mat
-
-
-def _make_curtain_wall_mat(
-    name: str,
-    glass_rgb: tuple[float, float, float],
-    mullion_rgb: tuple[float, float, float],
-    warm_chance: float = 0.36,
-    scale_val: float = 1.65,
-) -> bpy.types.Material:
-    """
-    Photorealistic Procedural Skyscraper Curtain-Wall Shader:
-      - Uses 3D object coordinates mapped through `ShaderNodeTexBrick` (sharp vertical & horizontal
-        aluminum mullions framing reflective glass window panes) + subtle cell noise so random dusk
-        offices glow softly warm amber while adjacent glass reflects the golden sunset sky!
-      - Strictly uses Blender 5.3.0 safe `C.get_mix_sockets()`.
-    """
-    mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
@@ -134,83 +122,72 @@ def _make_curtain_wall_mat(
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    # Combine X+Y horizontally so both front (-Y) and side (+X/-X) facades show crisp window grids!
+    # Combine X+Y horizontally and Z vertically so ALL 4 building facades get crisp horizontal window grids!
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
     add_xy = nt.nodes.new("ShaderNodeMath")
     add_xy.operation = "ADD"
     nt.links.new(sep.outputs["X"], add_xy.inputs[0])
     nt.links.new(sep.outputs["Y"], add_xy.inputs[1])
-
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
     nt.links.new(add_xy.outputs["Value"], comb.inputs["X"])
     nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
 
     brick = nt.nodes.new("ShaderNodeTexBrick")
     brick.offset = 0.0
-    brick.inputs["Scale"].default_value = scale_val
-    brick.inputs["Mortar Size"].default_value = 0.065
-    brick.inputs["Mortar Smooth"].default_value = 0.05
-    brick.inputs["Brick Width"].default_value = 0.55
-    brick.inputs["Row Height"].default_value = 0.72
+    brick.squash = 1.0
+    brick.inputs["Scale"].default_value = 0.36
+    brick.inputs["Mortar Size"].default_value = 0.055
+    brick.inputs["Mortar Smooth"].default_value = 0.04
+    brick.inputs["Bias"].default_value = 0.0
+    brick.inputs["Brick Width"].default_value = 0.92
+    brick.inputs["Row Height"].default_value = 1.18
     brick.inputs["Color1"].default_value = (*glass_rgb, 1.0)
-    brick.inputs["Color2"].default_value = (glass_rgb[0] * 0.65, glass_rgb[1] * 0.72, glass_rgb[2] * 0.85, 1.0)
-    brick.inputs["Mortar"].default_value = (*mullion_rgb, 1.0)
+    brick.inputs["Color2"].default_value = (glass_rgb[0] * 1.9, glass_rgb[1] * 1.9, glass_rgb[2] * 1.9, 1.0)
+    brick.inputs["Mortar"].default_value = (0.014, 0.016, 0.020, 1.0)
     nt.links.new(comb.outputs["Vector"], brick.inputs["Vector"])
 
-    # Mortar mask (0 = glass pane, 1 = aluminum mullion frame)
+    # Base color & metallic glass reflections (mullions matte dark steel, glass panes glossy reflective!)
+    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.14
+    mr_r.inputs["To Max"].default_value = 0.62
+    nt.links.new(brick.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+    bsdf.inputs["Metallic"].default_value = 0.38
+
+    # Whole-pane lit office windows: per-brick uniform Red channel > lit_thresh AND inside glass (1 - mortar Fac)
+    sc = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(brick.outputs["Color"], sc.inputs["Color"])
+    gt = nt.nodes.new("ShaderNodeMath")
+    gt.operation = "GREATER_THAN"
+    gt.inputs[1].default_value = lit_thresh
+    nt.links.new(sc.outputs["Red"], gt.inputs[0])
+
     inv_m = nt.nodes.new("ShaderNodeMath")
     inv_m.operation = "SUBTRACT"
     inv_m.inputs[0].default_value = 1.0
     nt.links.new(brick.outputs["Fac"], inv_m.inputs[1])
 
-    # Metallic & Roughness: glossy reflective glass panes (R=0.07, M=0.72) vs matte dark mullions (R=0.45, M=0.85)
-    mix_r = nt.nodes.new("ShaderNodeMix")
-    mix_r.data_type = "FLOAT"
-    f_r, a_r, b_r = C.get_mix_sockets(mix_r)
-    a_r.default_value = 0.075
-    b_r.default_value = 0.48
-    nt.links.new(brick.outputs["Fac"], f_r)
-    nt.links.new(mix_r.outputs[0], bsdf.inputs["Roughness"])
+    lit_mask = nt.nodes.new("ShaderNodeMath")
+    lit_mask.operation = "MULTIPLY"
+    nt.links.new(gt.outputs["Value"], lit_mask.inputs[0])
+    nt.links.new(inv_m.outputs["Value"], lit_mask.inputs[1])
 
-    bsdf.inputs["Metallic"].default_value = 0.76
-    if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.65
-        bsdf.inputs["Coat Roughness"].default_value = 0.05
-    nt.links.new(brick.outputs["Color"], bsdf.inputs["Base Color"])
+    em_str = nt.nodes.new("ShaderNodeMath")
+    em_str.operation = "MULTIPLY"
+    em_str.inputs[1].default_value = 1.05
+    nt.links.new(lit_mask.outputs["Value"], em_str.inputs[0])
 
-    # Subtle randomized dusk office interior glow gated strictly inside glass panes (never on mullions!)
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.feature = "F1"
-    vor.inputs["Scale"].default_value = scale_val * 1.4
-    vor.inputs["Randomness"].default_value = 0.05
-    nt.links.new(comb.outputs["Vector"], vor.inputs["Vector"])
-
-    gt_win = nt.nodes.new("ShaderNodeMath")
-    gt_win.operation = "GREATER_THAN"
-    gt_win.inputs[1].default_value = 1.0 - warm_chance
-    nt.links.new(vor.outputs["Distance"], gt_win.inputs[0])
-
-    mul_em = nt.nodes.new("ShaderNodeMath")
-    mul_em.operation = "MULTIPLY"
-    nt.links.new(gt_win.outputs["Value"], mul_em.inputs[0])
-    nt.links.new(inv_m.outputs["Value"], mul_em.inputs[1])
-
-    mul_str = nt.nodes.new("ShaderNodeMath")
-    mul_str.operation = "MULTIPLY"
-    mul_str.inputs[1].default_value = 0.85  # AgX-safe tasteful warm office glow
-    nt.links.new(mul_em.outputs["Value"], mul_str.inputs[0])
-
-    bsdf.inputs["Emission Color"].default_value = (1.00, 0.76, 0.42, 1.0)
-    nt.links.new(mul_str.outputs["Value"], bsdf.inputs["Emission Strength"])
-
+    bsdf.inputs["Emission Color"].default_value = (1.00, 0.72, 0.34, 1.0)  # Warm golden sunset office interiors
+    nt.links.new(em_str.outputs["Value"], bsdf.inputs["Emission Strength"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
-def _make_weathered_asphalt_mat() -> bpy.types.Material:
-    """Procedural weathered skyscraper rooftop helipad concrete/asphalt with realistic roughness grime & bump."""
-    mat = bpy.data.materials.new("Mat_Helipad_WeatheredAsphalt")
+def _make_weathered_concrete_mat(name: str) -> bpy.types.Material:
+    mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
@@ -219,479 +196,301 @@ def _make_weathered_asphalt_mat() -> bpy.types.Material:
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     n1 = nt.nodes.new("ShaderNodeTexNoise")
-    n1.inputs["Scale"].default_value = 3.8
+    n1.inputs["Scale"].default_value = 0.65
     n1.inputs["Detail"].default_value = 8.0
-    n1.inputs["Roughness"].default_value = 0.65
+    n1.inputs["Roughness"].default_value = 0.68
     nt.links.new(tc.outputs["Object"], n1.inputs["Vector"])
 
-    n2 = nt.nodes.new("ShaderNodeTexNoise")
-    n2.inputs["Scale"].default_value = 26.0
-    n2.inputs["Detail"].default_value = 6.0
-    nt.links.new(tc.outputs["Object"], n2.inputs["Vector"])
+    mix_c = nt.nodes.new("ShaderNodeMix")
+    mix_c.data_type = "RGBA"
+    fc, ca, cb = C.get_mix_sockets(mix_c)
+    ca.default_value = (0.125, 0.132, 0.140, 1.0)  # Weathered rooftop asphalt/concrete
+    cb.default_value = (0.068, 0.072, 0.078, 1.0)  # Tire/skid oil grime streaks
+    nt.links.new(n1.outputs["Fac"], fc)
+    nt.links.new(mix_c.outputs[2], bsdf.inputs["Base Color"])
 
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.25
-    ramp.color_ramp.elements[0].color = (0.095, 0.105, 0.118, 1.0)
-    ramp.color_ramp.elements[1].position = 0.78
-    ramp.color_ramp.elements[1].color = (0.185, 0.195, 0.210, 1.0)
-    nt.links.new(n1.outputs["Fac"], ramp.inputs["Fac"])
-    nt.links.new(ramp.outputs["Color"], bsdf.inputs["Base Color"])
-
-    mr_r = nt.nodes.new("ShaderNodeMapRange")
-    mr_r.clamp = True
-    mr_r.inputs["From Min"].default_value = 0.2
-    mr_r.inputs["From Max"].default_value = 0.8
-    mr_r.inputs["To Min"].default_value = 0.58
-    mr_r.inputs["To Max"].default_value = 0.88
-    nt.links.new(n1.outputs["Fac"], mr_r.inputs["Value"])
-    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
-
+    bsdf.inputs["Roughness"].default_value = 0.84
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value = 0.16
-    bump.inputs["Distance"].default_value = 0.008
-    nt.links.new(n2.outputs["Fac"], bump.inputs["Height"])
+    bump.inputs["Distance"].default_value = 0.02
+    nt.links.new(n1.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
-def _build_golden_hour_world() -> bpy.types.World:
-    """Rich cinematic golden-hour sunset sky dome: glowing amber horizon -> rose gold -> twilight azure zenith."""
-    world = bpy.data.worlds.new("World_GoldenHour_Skyline")
-    bpy.context.scene.world = world
-    world.use_nodes = True
-    nt = world.node_tree
+def _make_sunset_mist_mat(name: str, rgb: tuple[float, float, float], opacity: float = 0.13) -> bpy.types.Material:
+    """
+    Soft Alpha-Feathered Translucent Sunset Mist Layer (ZERO solid opaque pancakes!):
+      - Uses radial + vertical soft feathering multiplied by 3D wispy noise and `Camera Ray`.
+      - Completely invisible to shadow rays so sunlight illuminates the skyline and helicopter naturally!
+    """
+    mat = bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
     nt.nodes.clear()
-
-    out = nt.nodes.new("ShaderNodeOutputWorld")
-    bg = nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Strength"].default_value = 1.45
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
 
-    mr = nt.nodes.new("ShaderNodeMapRange")
-    mr.clamp = True
-    mr.inputs["From Min"].default_value = -0.08
-    mr.inputs["From Max"].default_value = 0.62
-    mr.inputs["To Min"].default_value = 0.0
-    mr.inputs["To Max"].default_value = 1.0
-    nt.links.new(sep.outputs["Z"], mr.inputs["Value"])
+    # Soft radial distance from plane center (0.5, 0.5) -> fades smoothly to 0.0 at all edges!
+    dx = nt.nodes.new("ShaderNodeMath")
+    dx.operation = "SUBTRACT"
+    dx.inputs[1].default_value = 0.5
+    nt.links.new(sep.outputs["X"], dx.inputs[0])
+    dx2 = nt.nodes.new("ShaderNodeMath")
+    dx2.operation = "MULTIPLY"
+    nt.links.new(dx.outputs["Value"], dx2.inputs[0])
+    nt.links.new(dx.outputs["Value"], dx2.inputs[1])
 
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    cr = ramp.color_ramp
-    cr.interpolation = "B_SPLINE"
-    cr.elements[0].position = 0.00
-    cr.elements[0].color = (0.20, 0.13, 0.14, 1.0)
-    cr.elements[1].position = 0.16
-    cr.elements[1].color = (1.00, 0.46, 0.18, 1.0)
-    e2 = cr.elements.new(0.34)
-    e2.color = (0.98, 0.66, 0.38, 1.0)
-    e3 = cr.elements.new(0.60)
-    e3.color = (0.24, 0.44, 0.74, 1.0)
-    e4 = cr.elements.new(1.00)
-    e4.color = (0.08, 0.18, 0.44, 1.0)
-    nt.links.new(mr.outputs["Result"], ramp.inputs["Fac"])
+    dy = nt.nodes.new("ShaderNodeMath")
+    dy.operation = "SUBTRACT"
+    dy.inputs[1].default_value = 0.5
+    nt.links.new(sep.outputs["Y"], dy.inputs[0])
+    dy2 = nt.nodes.new("ShaderNodeMath")
+    dy2.operation = "MULTIPLY"
+    nt.links.new(dy.outputs["Value"], dy2.inputs[0])
+    nt.links.new(dy.outputs["Value"], dy2.inputs[1])
 
-    dot_sun = nt.nodes.new("ShaderNodeVectorMath")
-    dot_sun.operation = "DOT_PRODUCT"
-    sun_dir = Vector((0.46, 0.85, 0.24)).normalized()
-    dot_sun.inputs[1].default_value = (sun_dir.x, sun_dir.y, sun_dir.z)
-    nt.links.new(tc.outputs["Generated"], dot_sun.inputs[0])
+    r2 = nt.nodes.new("ShaderNodeMath")
+    r2.operation = "ADD"
+    nt.links.new(dx2.outputs["Value"], r2.inputs[0])
+    nt.links.new(dy2.outputs["Value"], r2.inputs[1])
 
-    mr_sun = nt.nodes.new("ShaderNodeMapRange")
-    mr_sun.clamp = True
-    mr_sun.inputs["From Min"].default_value = 0.86
-    mr_sun.inputs["From Max"].default_value = 0.998
-    mr_sun.inputs["To Min"].default_value = 0.0
-    mr_sun.inputs["To Max"].default_value = 1.0
-    nt.links.new(dot_sun.outputs["Value"], mr_sun.inputs["Value"])
+    mr_edge = nt.nodes.new("ShaderNodeMapRange")
+    mr_edge.clamp = True
+    mr_edge.interpolation_type = "SMOOTHSTEP"
+    mr_edge.inputs["From Min"].default_value = 0.04
+    mr_edge.inputs["From Max"].default_value = 0.24
+    mr_edge.inputs["To Min"].default_value = 1.0
+    mr_edge.inputs["To Max"].default_value = 0.0
+    nt.links.new(r2.outputs["Value"], mr_edge.inputs["Value"])
 
-    pow_sun = nt.nodes.new("ShaderNodeMath")
-    pow_sun.operation = "POWER"
-    pow_sun.inputs[1].default_value = 3.0
-    nt.links.new(mr_sun.outputs["Result"], pow_sun.inputs[0])
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.2
+    noise.inputs["Detail"].default_value = 4.0
+    noise.inputs["Roughness"].default_value = 0.55
+    nt.links.new(tc.outputs["Generated"], noise.inputs["Vector"])
 
-    mix_col = nt.nodes.new("ShaderNodeMix")
-    mix_col.data_type = "RGBA"
-    fac_s, col_a, col_b = C.get_mix_sockets(mix_col)
-    col_b.default_value = (1.00, 0.84, 0.52, 1.0)
-    nt.links.new(pow_sun.outputs["Value"], fac_s)
-    nt.links.new(ramp.outputs["Color"], col_a)
-    nt.links.new(mix_col.outputs[2], bg.inputs["Color"])
-    nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
-    return world
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY"
+    nt.links.new(mr_edge.outputs["Result"], m1.inputs[0])
+    nt.links.new(noise.outputs["Fac"], m1.inputs[1])
 
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    m2.inputs[1].default_value = opacity
+    nt.links.new(m1.outputs["Value"], m2.inputs[0])
 
-def _add_box_bm(
-    bm: bmesh.types.BMesh,
-    center: tuple[float, float, float],
-    size: tuple[float, float, float],
-    mat_idx: int = 0,
-    bevel_w: float = 0.0,
-    rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0),
-) -> None:
-    tmp = bmesh.new()
-    bmesh.ops.create_cube(tmp, size=1.0)
-    bmesh.ops.scale(tmp, vec=Vector(size), verts=tmp.verts)
-    if bevel_w > 0.0:
-        bmesh.ops.bevel(tmp, geom=list(tmp.edges), offset=bevel_w, segments=2, affect="EDGES", clamp_overlap=True)
-    rm = Euler(tuple(math.radians(a) for a in rot_deg), "XYZ").to_matrix().to_4x4()
-    bmesh.ops.transform(tmp, matrix=Matrix.Translation(Vector(center)) @ rm, verts=tmp.verts)
-    vmap = {v: bm.verts.new(v.co) for v in tmp.verts}
-    for f in tmp.faces:
-        nf = bm.faces.new([vmap[v] for v in f.verts])
-        nf.material_index = mat_idx
-    tmp.free()
+    m3 = nt.nodes.new("ShaderNodeMath")
+    m3.operation = "MULTIPLY"
+    nt.links.new(m2.outputs["Value"], m3.inputs[0])
+    nt.links.new(lp.outputs["Is Camera Ray"], m3.inputs[1])
 
+    transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    emit = nt.nodes.new("ShaderNodeEmission")
+    emit.inputs["Color"].default_value = (*rgb, 1.0)
+    emit.inputs["Strength"].default_value = 0.92
 
-def _add_tube_bm(
-    bm: bmesh.types.BMesh,
-    p0: Vector,
-    p1: Vector,
-    r0: float,
-    r1: float,
-    mat_idx: int = 0,
-    segs: int = 10,
-) -> None:
-    seg = p1 - p0
-    L = seg.length
-    if L < 1e-5:
-        return
-    mid = 0.5 * (p0 + p1)
-    rm = seg.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
-    res = bmesh.ops.create_cone(
-        bm, cap_ends=True, cap_tris=False, segments=segs,
-        radius1=r0, radius2=r1, depth=L,
-        matrix=Matrix.Translation(mid) @ rm,
-    )
-    vs = set(res["verts"])
-    for f in bm.faces:
-        if all(v in vs for v in f.verts):
-            f.material_index = mat_idx
-
-
-def _build_skyline_towers(col: bpy.types.Collection, total_frames: int) -> list[bpy.types.Object]:
-    """28 Photoreal Architectural Curtain-Wall Glass Skyscrapers + Animated Descent-Parallax Sunset Clouds!"""
-    mat_glass_blue = _make_curtain_wall_mat("Mat_City_CurtainBlue", (0.09, 0.18, 0.30), (0.03, 0.04, 0.05), 0.34, 1.55)
-    mat_glass_gold = _make_curtain_wall_mat("Mat_City_CurtainBronze", (0.24, 0.18, 0.14), (0.05, 0.04, 0.04), 0.42, 1.75)
-    mat_glass_slate = _make_curtain_wall_mat("Mat_City_CurtainSlate", (0.12, 0.15, 0.20), (0.04, 0.04, 0.05), 0.28, 1.90)
-    mat_concrete = _make_pbr("Mat_City_CrownConcrete", (0.20, 0.20, 0.22), metallic=0.12, roughness=0.68)
-    mat_beacon = _make_pbr(
-        "Mat_City_BeaconRed", (0.98, 0.14, 0.08), roughness=0.18,
-        emit_rgb=(1.00, 0.18, 0.08), emit_str=1.85,
-    )
-
-    rng = random.Random(5052)
-    bm = bmesh.new()
-
-    # Architectural metropolitan ring pushed nicely into cinematic midground/background (Y = +18..+54)
-    tower_specs = [
-        (-22.0, 30.0, 5.2, 5.0, 30.0),
-        (-16.5, 25.0, 4.4, 4.2, 26.0),
-        (-11.8, 22.0, 3.8, 3.8, 22.5),
-        (-7.6, 28.0, 4.2, 4.2, 31.5),
-        (-3.6, 36.0, 4.6, 4.4, 35.0),
-        (1.2, 34.0, 4.2, 4.2, 32.0),
-        (5.6, 26.5, 4.0, 4.0, 29.0),
-        (10.2, 22.5, 3.8, 3.6, 23.5),
-        (15.0, 27.0, 4.6, 4.2, 28.5),
-        (20.5, 32.0, 5.4, 4.8, 27.0),
-        (-25.0, 40.0, 5.8, 5.4, 37.0),
-        (-15.0, 38.0, 4.8, 4.6, 39.5),
-        (-8.8, 44.0, 5.2, 4.8, 42.0),
-        (3.8, 46.0, 5.4, 5.0, 43.0),
-        (12.6, 41.0, 4.8, 4.6, 38.0),
-        (23.5, 44.0, 5.8, 5.2, 35.0),
-        # Lower canyon mid-rise deck below horizon (never empty void!)
-        (-10.5, 19.5, 5.0, 3.6, 13.0),
-        (-4.8, 21.0, 4.6, 3.6, 12.2),
-        (4.8, 20.5, 4.8, 3.6, 13.4),
-        (10.8, 19.5, 5.0, 3.8, 12.6),
-    ]
-
-    for idx, (tx, ty, sx, sy, sh) in enumerate(tower_specs):
-        base_z = -21.0
-        g_idx = idx % 3
-        # Stepped modern skyscraper architecture (main shaft + mid setback + top penthouse crown!)
-        _add_box_bm(bm, (tx, ty, base_z + sh * 0.42), (sx, sy, sh * 0.84), mat_idx=g_idx, bevel_w=0.06)
-        setback_h = sh * 0.16
-        _add_box_bm(bm, (tx, ty, base_z + sh * 0.84 + setback_h * 0.5), (sx * 0.78, sy * 0.78, setback_h), mat_idx=g_idx, bevel_w=0.05)
-        roof_z = base_z + sh
-        # Architectural parapet rim + rooftop mechanical HVAC penthouse
-        _add_box_bm(bm, (tx, ty, roof_z + 0.22), (sx * 0.74, sy * 0.74, 0.44), mat_idx=3, bevel_w=0.04)
-        _add_box_bm(bm, (tx + rng.uniform(-0.3, 0.3), ty, roof_z + 0.80), (sx * 0.36, sy * 0.36, 0.85), mat_idx=3, bevel_w=0.04)
-        # Tall slender steel spire + red aviation warning beacon on taller towers
-        if sh >= 26.0:
-            spire_h = rng.uniform(2.6, 5.2)
-            _add_tube_bm(bm, Vector((tx, ty, roof_z + 1.15)), Vector((tx, ty, roof_z + 1.15 + spire_h)), 0.08, 0.025, mat_idx=3, segs=8)
-            _add_box_bm(bm, (tx, ty, roof_z + 1.25 + spire_h), (0.16, 0.16, 0.22), mat_idx=4, bevel_w=0.03)
-
-    skyline_obj = _new_bmesh_obj(
-        "Env_Skyline_CurtainTowers",
-        bm,
-        [mat_glass_blue, mat_glass_gold, mat_glass_slate, mat_concrete, mat_beacon],
-        Matrix.Identity(4),
-        col,
-        smooth=False,
-    )
-
-    # Multi-layer Sunlit Golden-Hour Cloud Strata — animated UPWARD via descent_parallax_z_at(f) in Beats 3 & 4!
-    mat_cloud = _make_pbr(
-        "Mat_Env_GoldenCloud", (0.98, 0.78, 0.58), roughness=0.92,
-        emit_rgb=(1.00, 0.70, 0.42), emit_str=0.38,
-    )
-    bm_c = bmesh.new()
-    cloud_specs = [
-        (-13.0, 26.0, 4.8, 5.2, 2.0, 0.72),
-        (-4.5, 31.0, 7.2, 6.0, 2.2, 0.80),
-        (5.5, 29.0, 5.4, 5.8, 2.0, 0.76),
-        (14.0, 34.0, 8.0, 6.4, 2.4, 0.82),
-        (-9.0, 22.0, 0.4, 4.8, 1.8, 0.65),
-        (8.5, 24.0, -1.8, 5.0, 1.9, 0.68),
-        (-2.0, 28.0, -4.6, 6.4, 2.2, 0.74),
-    ]
-    for cx, cy, cz, rx, ry, rz in cloud_specs:
-        # Multi-lobe organic cloud bank cluster
-        for dx, dy, dz, sc in ((0.0, 0.0, 0.0, 1.0), (-rx * 0.45, 0.4, -0.15, 0.72), (rx * 0.48, -0.3, -0.10, 0.68)):
-            bmesh.ops.create_icosphere(
-                bm_c, subdivisions=2, radius=1.0,
-                matrix=Matrix.Translation((cx + dx, cy + dy, cz + dz)) @ Matrix.Diagonal((rx * sc, ry * sc, rz * sc, 1.0)),
-            )
-    for f in bm_c.faces:
-        f.material_index = 0
-    clouds_obj = _new_bmesh_obj(
-        "Env_Sunset_CloudStrata", bm_c, [mat_cloud], Matrix.Identity(4), col, smooth=True, no_shadow=True,
-    )
-    for f in sorted(set(range(1, total_frames + 1, 15)) | {1, 570, 960, 1290, total_frames}):
-        clouds_obj.location = Vector((0.0, 0.0, C.descent_parallax_z_at(float(f))))
-        clouds_obj.keyframe_insert("location", frame=f)
-
-    return [skyline_obj, clouds_obj]
+    mix_s = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(m3.outputs["Value"], mix_s.inputs["Fac"])
+    nt.links.new(transp.outputs["BSDF"], mix_s.inputs[1])
+    nt.links.new(emit.outputs["Emission"], mix_s.inputs[2])
+    nt.links.new(mix_s.outputs["Shader"], out.inputs["Surface"])
+    return mat
 
 
 def _build_rooftop_helipad(col: bpy.types.Collection, total_frames: int) -> list[bpy.types.Object]:
     """
-    Weathered Concrete Skyscraper Rooftop Helipad (Beats 5B & 6, deck surface strictly at Z = 0.900 m!):
-      - Weathered procedural asphalt deck + crisp safety yellow `H` + dashed ring + perimeter safety netting
-      - 12 Pulsing Green TLOF Beacons + 4 White Approach Strobe Lights
-      - Rooftop Access Stairwell Bulkhead + HVAC Chiller + Radar/Comms Antenna Mast
-      - Animated Red/White Striped Rescue Windsock whipping violently during Beat 5B flare & settling!
+    Full-Scale 18 m Weathered Skyscraper Rooftop Helipad at EXACT `Z = 18.000 m`:
+      - Weathered concrete roof deck (`26 x 26 m`), elevated hero skyscraper shaft below (`Z = -40 .. 18 m`).
+      - Crisp golden-yellow ICAO aiming circle (`R = 8.4 m`) + bold `H` touchdown marking at `Z = 18.006 m`.
+      - Galvanized perimeter safety netting, 12 emerald TLOF perimeter lights, 4 white corner strobes,
+        rooftop stairwell penthouse + HVAC units + aviation mast, and dynamic striped windsock!
     """
-    hx, hy, hz = C.STAGE["helipad_center"]
-    pad_r = float(C.STAGE["helipad_radius"])
-
-    mat_deck = _make_weathered_asphalt_mat()
-    mat_concrete = _make_pbr("Mat_Helipad_ConcreteWall", (0.28, 0.29, 0.31), roughness=0.78)
-    mat_steel = _make_pbr("Mat_Helipad_SteelNet", (0.48, 0.52, 0.56), metallic=0.82, roughness=0.34)
-    mat_yellow = _make_pbr("Mat_Helipad_SafetyYellow", (0.94, 0.72, 0.08), roughness=0.48)
-    mat_dark = _make_pbr("Mat_Helipad_DarkMetal", (0.06, 0.07, 0.08), metallic=0.75, roughness=0.38)
-    mat_orange = _make_pbr("Mat_Helipad_WindsockOrange", (0.96, 0.24, 0.04), roughness=0.58)
-    mat_white = _make_pbr("Mat_Helipad_WindsockWhite", (0.94, 0.95, 0.96), roughness=0.55)
-
-    # Pulsing Green TLOF Perimeter Beacons
-    mat_green_b = _make_pbr("Mat_Helipad_BeaconGreen", (0.10, 0.98, 0.48), roughness=0.16, emit_rgb=(0.12, 1.00, 0.52), emit_str=1.85)
-    # Pulsing White Approach Strobe Lights
-    mat_strobe = bpy.data.materials.new("Mat_Helipad_ApproachStrobe")
-    mat_strobe.use_nodes = True
-    bs_st = mat_strobe.node_tree.nodes["Principled BSDF"]
-    bs_st.inputs["Base Color"].default_value = (0.98, 0.99, 1.0, 1.0)
-    bs_st.inputs["Emission Color"].default_value = (0.95, 0.98, 1.0, 1.0)
-    for f in range(1451, total_frames + 1, 6):
-        pulse = 1.95 if ((f // 12) % 2 == 0) else 0.25
-        bs_st.inputs["Emission Strength"].default_value = pulse
-        bs_st.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+    hz = float(C.STAGE["helipad_z"])  # 18.000 m
+    mat_conc = _make_weathered_concrete_mat("Mat_Pad_WeatheredConcrete")
+    mat_tower = _make_curtain_wall_mat("Mat_Pad_HeroTowerGlass", (0.045, 0.060, 0.082), lit_thresh=0.068)
+    mat_yel = M.make_pbr("Mat_Pad_SafetyYellow", (0.86, 0.64, 0.08), roughness=0.62)
+    mat_wht = M.make_pbr("Mat_Pad_LineWhite", (0.78, 0.80, 0.82), roughness=0.66)
+    mat_steel = M.make_pbr("Mat_Pad_GalvSteel", (0.28, 0.31, 0.35), metallic=0.82, roughness=0.38)
+    mat_green = M.make_pbr("Mat_Pad_TLOFGreen", (0.08, 0.95, 0.44), roughness=0.18, emit_rgb=(0.10, 1.00, 0.48), emit_str=1.75)
+    mat_strobe = M.make_pbr("Mat_Pad_WhiteStrobe", (0.96, 0.98, 1.00), roughness=0.14, emit_rgb=(1.00, 0.98, 0.92), emit_str=1.85)
+    mat_red = M.make_pbr("Mat_Pad_ObsRed", (0.95, 0.08, 0.05), roughness=0.18, emit_rgb=(1.00, 0.12, 0.05), emit_str=1.75)
 
     bm = bmesh.new()
-    # 1. Skyscraper rooftop main structure & weathered helipad slab (TOP strictly at Z = hz = 0.900 m!)
-    _add_box_bm(bm, (hx, hy, hz - 7.05), (6.40, 6.00, 14.00), mat_idx=1, bevel_w=0.05)
-    _add_box_bm(bm, (hx, hy, hz - 0.05), (5.90, 5.50, 0.10), mat_idx=0, bevel_w=0.015)
+    # 1. Hero Skyscraper Building Body below rooftop (`Z = -40 .. 17.5 m`) + Concrete Roof Deck (`top = exact 18.000 m`)
+    HF.add_box(bm, (0.0, 0.0, -11.25), (24.5, 24.5, 57.5), mat_idx=1, bevel_w=0.12)
+    HF.add_box(bm, (0.0, 0.0, hz - 0.30), (26.0, 26.0, 0.60), mat_idx=0, bevel_w=0.05)  # Top EXACTLY `hz = 18.000 m`!
 
-    # 2. Angled Metallic Safety Perimeter Netting Frames around all 4 rooftop edges!
-    for sx in (-1.0, +1.0):
-        _add_box_bm(bm, (hx + sx * 3.16, hy, hz + 0.08), (0.48, 5.40, 0.025), mat_idx=2, rot_deg=(0.0, sx * -14.0, 0.0))
-        for ky in range(-2, 3):
-            _add_tube_bm(
-                bm,
-                Vector((hx + sx * 2.92, hy + ky * 1.15, hz - 0.04)),
-                Vector((hx + sx * 3.38, hy + ky * 1.15, hz + 0.14)),
-                0.018, 0.018, mat_idx=4, segs=6,
-            )
-    for sy in (-1.0, +1.0):
-        _add_box_bm(bm, (hx, hy + sy * 2.94, hz + 0.08), (5.70, 0.46, 0.025), mat_idx=2, rot_deg=(sy * 14.0, 0.0, 0.0))
+    # 2. Raised Parapet Curbs + Angled Perimeter Safety Netting Frame (`X,Y = +/-13.0 m`)
+    for s in (-1.0, +1.0):
+        HF.add_box(bm, (0.0, s * 12.85, hz + 0.18), (26.0, 0.36, 0.36), mat_idx=0, bevel_w=0.03)
+        HF.add_box(bm, (s * 12.85, 0.0, hz + 0.18), (0.36, 26.0, 0.36), mat_idx=0, bevel_w=0.03)
+        # Galvanized canted safety net outriggers
+        for k in range(-10, 11, 4):
+            HF.add_strut(bm, Vector((k, s * 13.0, hz + 0.08)), Vector((k, s * 14.35, hz + 0.48)), 0.035, 0.035, mat_idx=4, segs=8)
+            HF.add_strut(bm, Vector((s * 13.0, k, hz + 0.08)), Vector((s * 14.35, k, hz + 0.48)), 0.035, 0.035, mat_idx=4, segs=8)
+        HF.add_strut(bm, Vector((-14.35, s * 14.35, hz + 0.48)), Vector((14.35, s * 14.35, hz + 0.48)), 0.04, 0.04, mat_idx=4, segs=8)
+        HF.add_strut(bm, Vector((s * 14.35, -14.35, hz + 0.48)), Vector((s * 14.35, 14.35, hz + 0.48)), 0.04, 0.04, mat_idx=4, segs=8)
 
-    # 3. High-Contrast Painted Yellow Touchdown Ring (radius 1.78 m) + Crisp Center `H` (flush at Z = hz + 0.002 m)
-    mark_z = hz + 0.0025
-    n_seg = 40
-    for k in range(n_seg):
-        a0 = 2.0 * math.pi * (k / float(n_seg))
-        a1 = 2.0 * math.pi * ((k + 1) / float(n_seg))
-        am = 0.5 * (a0 + a1)
-        seg_len = 2.0 * math.pi * 1.78 / float(n_seg) + 0.012
-        _add_box_bm(
-            bm,
-            (hx + math.cos(am) * 1.78, hy + math.sin(am) * 1.78, mark_z),
-            (0.11, seg_len, 0.004), mat_idx=3, rot_deg=(0.0, 0.0, math.degrees(am)),
-        )
-    _add_box_bm(bm, (hx - 0.44, hy, mark_z), (0.16, 1.30, 0.004), mat_idx=3)
-    _add_box_bm(bm, (hx + 0.44, hy, mark_z), (0.16, 1.30, 0.004), mat_idx=3)
-    _add_box_bm(bm, (hx, hy, mark_z), (0.88, 0.18, 0.004), mat_idx=3)
+    # 3. Crisp ICAO Helipad Aiming Rings (`R = 8.4 m` yellow, `R = 9.4 m` white) + Bold Yellow `H` Marking!
+    n_ring = 48
+    for r_in, r_out, m_i in ((7.85, 8.45, 2), (9.15, 9.45, 3)):
+        for i in range(n_ring):
+            a0 = 2.0 * math.pi * i / n_ring
+            a1 = 2.0 * math.pi * (i + 1) / n_ring
+            v0 = bm.verts.new((r_in * math.cos(a0), r_in * math.sin(a0), hz + 0.006))
+            v1 = bm.verts.new((r_out * math.cos(a0), r_out * math.sin(a0), hz + 0.006))
+            v2 = bm.verts.new((r_out * math.cos(a1), r_out * math.sin(a1), hz + 0.006))
+            v3 = bm.verts.new((r_in * math.cos(a1), r_in * math.sin(a1), hz + 0.006))
+            f = bm.faces.new((v0, v1, v2, v3))
+            f.material_index = m_i
+    # Bold center `H` (`5.4 m` tall x `3.6 m` wide, painted crisp at `Z = 18.008 m`)
+    HF.add_box(bm, (-1.65, 0.0, hz + 0.006), (0.62, 5.20, 0.012), mat_idx=2, bevel_w=0.0)
+    HF.add_box(bm, (+1.65, 0.0, hz + 0.006), (0.62, 5.20, 0.012), mat_idx=2, bevel_w=0.0)
+    HF.add_box(bm, (0.00, 0.0, hz + 0.006), (3.30, 0.68, 0.012), mat_idx=2, bevel_w=0.0)
 
-    # 4. 12 Glowing Green TLOF Perimeter Light Housings + 4 Bright White Approach Strobe Units
-    for k in range(12):
-        ang = 2.0 * math.pi * (k / 12.0)
-        bx = hx + math.cos(ang) * (pad_r - 0.14)
-        by = hy + math.sin(ang) * (pad_r - 0.14)
-        _add_box_bm(bm, (bx, by, hz + 0.032), (0.13, 0.13, 0.064), mat_idx=4, bevel_w=0.01)
-        mat_l = 6 if (k % 3 == 0) else 5
-        _add_box_bm(bm, (bx, by, hz + 0.072), (0.09, 0.09, 0.044), mat_idx=mat_l, bevel_w=0.01)
+    # 4. 12 Glowing Emerald TLOF Perimeter Beacons + 4 White Corner Approach Strobes
+    for i in range(12):
+        ang = 2.0 * math.pi * i / 12.0
+        bx, by = 9.75 * math.cos(ang), 9.75 * math.sin(ang)
+        HF.add_box(bm, (bx, by, hz + 0.08), (0.28, 0.28, 0.16), mat_idx=4, bevel_w=0.02)
+        HF.add_box(bm, (bx, by, hz + 0.18), (0.18, 0.18, 0.10), mat_idx=5, bevel_w=0.02)
+    for sx in (-11.2, +11.2):
+        for sy in (-11.2, +11.2):
+            HF.add_box(bm, (sx, sy, hz + 0.12), (0.36, 0.36, 0.24), mat_idx=4, bevel_w=0.02)
+            HF.add_box(bm, (sx, sy, hz + 0.28), (0.24, 0.24, 0.12), mat_idx=6, bevel_w=0.02)
 
-    # 5. Rooftop Architectural Equipment (kept cleanly outside the landing corridor!)
-    _add_box_bm(bm, (hx - 2.38, hy + 1.80, hz + 0.62), (1.15, 1.45, 1.24), mat_idx=1, bevel_w=0.03)
-    _add_box_bm(bm, (hx - 2.38, hy + 1.80, hz + 1.28), (1.22, 1.52, 0.08), mat_idx=4, bevel_w=0.015)
-    # Comms/weather radar mast on rear-left corner
-    _add_tube_bm(bm, Vector((hx - 2.45, hy + 2.15, hz + 1.30)), Vector((hx - 2.45, hy + 2.15, hz + 2.65)), 0.025, 0.014, mat_idx=2, segs=8)
-    # HVAC louver unit + windsock steel pole on far-right edge
-    _add_box_bm(bm, (hx + 2.46, hy + 1.95, hz + 0.36), (0.95, 0.90, 0.72), mat_idx=4, bevel_w=0.02)
-    _add_tube_bm(bm, Vector((hx + 2.42, hy - 0.45, hz)), Vector((hx + 2.42, hy - 0.45, hz + 1.76)), 0.028, 0.022, mat_idx=2, segs=10)
+    # 5. Rooftop Stairwell Penthouse, HVAC Units & Aviation Mast (placed far back-left/right so sightlines stay wide open!)
+    HF.add_box(bm, (-9.8, 9.6, hz + 1.85), (4.8, 4.4, 3.70), mat_idx=0, bevel_w=0.06)
+    HF.add_box(bm, (-9.8, 9.6, hz + 3.85), (5.0, 4.6, 0.25), mat_idx=4, bevel_w=0.03)
+    HF.add_box(bm, (9.6, 9.8, hz + 0.95), (3.6, 2.8, 1.90), mat_idx=4, bevel_w=0.05)
+    # Windsock mast pole at `(-9.5, -9.2)`
+    HF.add_strut(bm, Vector((-9.5, -9.2, hz)), Vector((-9.5, -9.2, hz + 4.2)), 0.065, 0.045, mat_idx=4, segs=10)
+    HF.add_box(bm, (-9.5, -9.2, hz + 4.30), (0.16, 0.16, 0.16), mat_idx=7, bevel_w=0.03)
 
-    pad_obj = _new_bmesh_obj(
-        "Env_Rooftop_Helipad",
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    pad_obj = HF.new_bmesh_obj(
+        "Env_RooftopHelipad",
         bm,
-        [mat_deck, mat_concrete, mat_steel, mat_yellow, mat_dark, mat_green_b, mat_strobe],
-        Matrix.Identity(4),
+        [mat_conc, mat_tower, mat_yel, mat_wht, mat_steel, mat_green, mat_strobe, mat_red],
         col,
         smooth=False,
     )
-    _set_constant_hide(pad_obj, [(C.B5_EXTERIOR_START, total_frames)], total_frames)
 
-    # 6. Animated Red-and-White Striped Rescue Windsock (whips hard in Beat 5B flare downwash, settles after landing!)
+    # 6. Dynamic Striped Windsock whipping strongly in Beat 5B/6 rotor downwash!
+    sock_piv = bpy.data.objects.new("Env_Windsock_Pivot", None)
+    sock_piv.location = Vector((-9.5, -9.2, hz + 3.95))
+    HF.link_obj(sock_piv, col)
     bm_ws = bmesh.new()
-    for s in range(5):
-        x0, x1 = s * 0.145, (s + 1) * 0.145
-        r0, r1 = 0.095 - s * 0.011, 0.095 - (s + 1) * 0.011
-        _add_tube_bm(bm_ws, Vector((x0, 0.0, 0.0)), Vector((x1, 0.0, 0.0)), r0, r1, mat_idx=(s % 2), segs=12)
-    ws_obj = _new_bmesh_obj(
-        "Env_Helipad_Windsock",
-        bm_ws,
-        [mat_orange, mat_white],
-        Matrix.Translation((hx + 2.42, hy - 0.45, hz + 1.72)),
-        col,
-        smooth=True,
-    )
-    for f in range(C.B5_EXTERIOR_START, total_frames + 1, 5):
-        wash = 1.0 - C.smoothstep(1685.0, 1785.0, float(f))
-        pitch_deg = C.lerp(28.0, 4.0, wash) + (6.5 * wash + 1.5) * math.sin(f * 0.34)
-        yaw_deg = 22.0 + (12.0 * wash + 2.5) * math.cos(f * 0.26)
-        ws_obj.rotation_euler = Euler((0.0, math.radians(pitch_deg), math.radians(yaw_deg)), "XYZ")
-        ws_obj.keyframe_insert("rotation_euler", frame=f)
-    _set_constant_hide(ws_obj, [(C.B5_EXTERIOR_START, total_frames)], total_frames)
+    for seg_i in range(5):
+        x0 = 0.15 + seg_i * 0.34
+        x1 = x0 + 0.34
+        r0 = C.lerp(0.24, 0.11, seg_i / 5.0)
+        r1 = C.lerp(0.24, 0.11, (seg_i + 1) / 5.0)
+        HF.add_strut(bm_ws, Vector((x0, 0.0, 0.0)), Vector((x1, 0.0, 0.0)), r0, r1, mat_idx=(0 if seg_i % 2 == 0 else 1), segs=12)
+    ws_obj = HF.new_bmesh_obj("Env_Windsock_Cone", bm_ws, [mat_red, mat_wht], col, parent=sock_piv, smooth=True)
+    for f in range(1450, total_frames + 1, 6):
+        whip = 18.0 * math.sin((f - 1450) * 0.32) if f < 1715 else 5.0 * math.sin((f - 1715) * 0.14)
+        droop = -10.0 if f < 1715 else -32.0
+        sock_piv.rotation_euler = Euler((0.0, math.radians(droop), math.radians(38.0 + whip)), "XYZ")
+        sock_piv.keyframe_insert("rotation_euler", frame=f)
 
     return [pad_obj, ws_obj]
 
 
-def _build_lighting(col: bpy.types.Collection, total_frames: int) -> dict[str, Any]:
-    """V12 Golden-Hour Key Sun + Cool Cobalt Rim + Beat 1A Fire Flash + Cockpit Catchlight & Caution Glow."""
-    lights: dict[str, Any] = {}
+def _build_skyline_and_mist(col: bpy.types.Collection) -> list[bpy.types.Object]:
+    """
+    Build moody golden-hour metropolitan skyline (42 staggered glass curtain-wall towers) +
+    soft alpha-feathered translucent sunset mist layers (ZERO solid opaque cloud pancakes!).
+    """
+    mats_glass = [
+        _make_curtain_wall_mat("Mat_City_GlassBlue", (0.042, 0.058, 0.088), lit_thresh=0.068),
+        _make_curtain_wall_mat("Mat_City_GlassBronze", (0.062, 0.052, 0.046), lit_thresh=0.078),
+        _make_curtain_wall_mat("Mat_City_GlassSlate", (0.048, 0.054, 0.064), lit_thresh=0.072),
+    ]
+    mat_roof = M.make_pbr("Mat_City_RoofDark", (0.045, 0.048, 0.055), roughness=0.78)
+    mat_beacon = M.make_pbr("Mat_City_SpireRed", (0.98, 0.10, 0.05), roughness=0.20, emit_rgb=(1.0, 0.12, 0.05), emit_str=1.75)
 
-    # 1. Warm Golden-Hour Low-Elevation Sun (17 deg elevation for long dramatic shadows & aircraft rim sheen!)
-    sun_d = bpy.data.lights.new("Light_GoldenHour_Sun_Data", type="SUN")
-    sun_d.energy = 4.6
-    sun_d.color = (1.00, 0.78, 0.52)
-    sun_d.angle = math.radians(1.6)
-    sun_o = bpy.data.objects.new("Light_GoldenHour_Sun", sun_d)
-    sun_o.rotation_euler = Euler((math.radians(73.0), math.radians(-16.0), math.radians(-30.0)), "XYZ")
-    _link(sun_o, col)
-    lights["sun"] = sun_o
+    # Staggered architectural skyscrapers surrounding the hero helipad (clear flight corridor near X,Y in [-18, +18]!)
+    towers: list[tuple[float, float, float, float, float, int]] = [
+        # Near-mid backdrop ring (Y = +28 .. +68 m — visible behind chopper & cockpit!)
+        (-36.0, 34.0, 14.0, 14.0, 56.0, 0), (-18.0, 38.0, 15.0, 14.0, 68.0, 1),
+        (2.0, 42.0, 16.0, 15.0, 76.0, 2), (22.0, 38.0, 15.0, 14.0, 62.0, 0),
+        (40.0, 32.0, 14.0, 14.0, 54.0, 1), (-46.0, 12.0, 16.0, 16.0, 64.0, 2),
+        (46.0, 10.0, 15.0, 15.0, 60.0, 0), (-32.0, -24.0, 15.0, 15.0, 48.0, 1),
+        (34.0, -24.0, 15.0, 14.0, 52.0, 2),
+        # Mid-far skyline silhouette wall (Y = +58 .. +115 m, dramatic tiered heights!)
+        (-58.0, 62.0, 18.0, 18.0, 84.0, 0), (-36.0, 66.0, 18.0, 16.0, 96.0, 2),
+        (-12.0, 72.0, 20.0, 18.0, 112.0, 1), (14.0, 74.0, 19.0, 18.0, 104.0, 0),
+        (38.0, 68.0, 18.0, 16.0, 92.0, 2), (62.0, 60.0, 18.0, 16.0, 78.0, 1),
+        (-74.0, 38.0, 18.0, 18.0, 72.0, 1), (74.0, 36.0, 18.0, 18.0, 74.0, 0),
+        # Far horizon skyline (`Y = +105 .. +145 m`, bathed in golden atmospheric haze!)
+        (-68.0, 108.0, 22.0, 20.0, 126.0, 2), (-38.0, 116.0, 24.0, 20.0, 142.0, 0),
+        (-6.0, 122.0, 24.0, 22.0, 154.0, 1), (26.0, 118.0, 22.0, 20.0, 138.0, 2),
+        (58.0, 110.0, 22.0, 20.0, 122.0, 0),
+        # Front-side flanking towers (behind exterior cameras, visible in cockpit rear windows & reflections!)
+        (-42.0, -48.0, 18.0, 16.0, 72.0, 0), (-12.0, -56.0, 18.0, 16.0, 64.0, 2),
+        (18.0, -54.0, 18.0, 16.0, 70.0, 1), (46.0, -44.0, 18.0, 16.0, 66.0, 0),
+    ]
 
-    # 2. Cool Twilight Sky Rim Light (gives razor-sharp cyan-cobalt edge separation on fuselage & blades!)
-    rim_d = bpy.data.lights.new("Light_SkyRim_Area_Data", type="AREA")
-    rim_d.shape = "RECTANGLE"
-    rim_d.size = 6.5
-    rim_d.size_y = 4.0
-    rim_d.energy = 420.0
-    rim_d.color = (0.58, 0.80, 1.00)
-    rim_o = bpy.data.objects.new("Light_SkyRim_Area", rim_d)
-    rim_o.location = Vector((-4.2, 4.6, 4.8))
-    rim_o.rotation_mode = "QUATERNION"
-    rim_o.rotation_quaternion = (Vector((0.0, 0.2, 1.8)) - rim_o.location).normalized().to_track_quat("-Z", "Y")
-    _link(rim_o, col)
-    lights["rim"] = rim_o
+    bm = bmesh.new()
+    for tx, ty, wx, wy, h_top, g_idx in towers:
+        z_bot = -40.0
+        h = h_top - z_bot
+        HF.add_box(bm, (tx, ty, z_bot + 0.5 * h), (wx, wy, h), mat_idx=g_idx, bevel_w=0.08)
+        # Architectural tiered penthouse crown + tall radio spire + red aviation obstruction beacon!
+        HF.add_box(bm, (tx, ty, h_top + 1.4), (wx * 0.62, wy * 0.62, 2.8), mat_idx=3, bevel_w=0.05)
+        if h_top > 62.0:
+            spire_h = 8.0 + (h_top % 9.0)
+            HF.add_strut(bm, Vector((tx, ty, h_top + 2.8)), Vector((tx, ty, h_top + 2.8 + spire_h)), 0.22, 0.05, mat_idx=3, segs=8)
+            HF.add_box(bm, (tx, ty, h_top + 2.8 + spire_h), (0.55, 0.55, 0.55), mat_idx=4, bevel_w=0.08)
 
-    # 3. Beat 1A Dorsal Turbine Explosion Flash Point Light (illuminates fuselage & tail in fiery orange-amber!)
-    fire_d = bpy.data.lights.new("Light_B1A_TurbineFire_Data", type="POINT")
-    fire_d.color = (1.00, 0.42, 0.08)
-    fire_d.shadow_soft_size = 0.24
-    fire_o = bpy.data.objects.new("Light_B1A_TurbineFire", fire_d)
-    _link(fire_o, col)
-    for f in sorted(set(range(1, C.B1_EXTERIOR_END + 1, 2)) | {1, 18, 24, 40, C.B1_EXTERIOR_END, C.B1_COCKPIT_START}):
-        hpos, _ = C.heli_pose_at(float(min(f, C.B1_EXTERIOR_END)))
-        fire_o.location = Vector((hpos[0] + 0.08, hpos[1] + 0.36, hpos[2] + 0.34))
-        fire_o.keyframe_insert("location", frame=f)
-        if 18 <= f <= 85:
-            dt = float(f - 18)
-            burst = (1.0 if dt < 8.0 else math.exp(-0.06 * (dt - 8.0))) * (0.75 + 0.25 * math.sin(dt * 1.9))
-            fire_d.energy = 260.0 * burst
+    # Dark urban street canyon floor far below (`Z = -40 m`)
+    HF.add_box(bm, (0.0, 20.0, -40.5), (360.0, 360.0, 1.0), mat_idx=3, bevel_w=0.0)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    city_obj = HF.new_bmesh_obj("Env_GoldenHourSkyline", bm, mats_glass + [mat_roof, mat_beacon], col, smooth=False)
+
+    # Soft Alpha-Feathered Translucent Sunset Mist Veil Layers (separating near/mid/far skyline depth — ZERO pancakes!)
+    mist_specs = [
+        ("Env_SunsetHaze_Near", (0.0, 48.0, 44.0), (190.0, 1.0, 74.0), (0.98, 0.56, 0.28), 0.09),
+        ("Env_SunsetHaze_Mid", (0.0, 88.0, 56.0), (260.0, 1.0, 96.0), (0.96, 0.50, 0.24), 0.13),
+        ("Env_SunsetHaze_Far", (0.0, 132.0, 70.0), (320.0, 1.0, 120.0), (0.94, 0.46, 0.22), 0.16),
+        ("Env_ValleyMist_Low", (0.0, 24.0, 6.0), (240.0, 220.0, 1.0), (0.92, 0.52, 0.26), 0.14),
+    ]
+    mist_objs: list[bpy.types.Object] = []
+    for m_name, loc, dims, rgb, op in mist_specs:
+        bm_m = bmesh.new()
+        if dims[1] < 2.0:
+            # Vertical haze veil plane facing -Y
+            hx, hz_v = dims[0] * 0.5, dims[2] * 0.5
+            v0 = bm_m.verts.new((-hx, 0.0, -hz_v))
+            v1 = bm_m.verts.new((+hx, 0.0, -hz_v))
+            v2 = bm_m.verts.new((+hx, 0.0, +hz_v))
+            v3 = bm_m.verts.new((-hx, 0.0, +hz_v))
         else:
-            fire_d.energy = 0.0
-        fire_d.keyframe_insert("energy", frame=f)
-    lights["turbine_fire"] = fire_o
+            # Horizontal valley mist veil
+            hx, hy_v = dims[0] * 0.5, dims[1] * 0.5
+            v0 = bm_m.verts.new((-hx, -hy_v, 0.0))
+            v1 = bm_m.verts.new((+hx, -hy_v, 0.0))
+            v2 = bm_m.verts.new((+hx, +hy_v, 0.0))
+            v3 = bm_m.verts.new((-hx, +hy_v, 0.0))
+        bm_m.faces.new((v0, v1, v2, v3))
+        mat_m = _make_sunset_mist_mat(f"Mat_{m_name}", rgb, opacity=op)
+        mo = HF.new_bmesh_obj(m_name, bm_m, [mat_m], col, location=loc, smooth=False, no_shadow=True)
+        mist_objs.append(mo)
 
-    # 4. V12 Softbox Cockpit Eye Catchlight (0.42 m AREA aimed at crew eyes @ Z=1.38 m; Beats 1B & 5A!)
-    eye_d = bpy.data.lights.new("Light_Crew_EyeCatchlight_Data", type="AREA")
-    eye_d.shape = "RECTANGLE"
-    eye_d.size = 0.42
-    eye_d.size_y = 0.42
-    eye_d.color = (1.00, 0.92, 0.80)
-    eye_d.energy = 46.0
-    if hasattr(eye_d, "diffuse_factor"):
-        eye_d.diffuse_factor = 0.16
-    if hasattr(eye_d, "specular_factor"):
-        eye_d.specular_factor = 1.80
-    eye_o = bpy.data.objects.new("Light_Crew_EyeCatchlight", eye_d)
-    eye_o.location = Vector((0.0, -1.12, 1.48))
-    eye_o.rotation_mode = "QUATERNION"
-    eye_o.rotation_quaternion = (Vector((0.0, 0.34, 1.38)) - eye_o.location).normalized().to_track_quat("-Z", "Y")
-    _link(eye_o, col)
-    _set_constant_hide(eye_o, [(C.B1_COCKPIT_START, 240), (1291, C.B5_COCKPIT_END)], total_frames)
-    lights["eye_catchlight"] = eye_o
-
-    # 5. Pulsing Crimson Cockpit `ENG OUT` Emergency Wash Light (washes pilots' faces & helmets in red alarm!)
-    warn_d = bpy.data.lights.new("Light_Cockpit_CautionGlow_Data", type="POINT")
-    warn_d.color = (1.00, 0.10, 0.05)
-    warn_d.shadow_soft_size = 0.22
-    warn_o = bpy.data.objects.new("Light_Cockpit_CautionGlow", warn_d)
-    warn_o.location = Vector((0.0, -0.32, 1.18))
-    _link(warn_o, col)
-    for f in range(C.B1_COCKPIT_START, 241, 4):
-        pulse = 0.30 + 0.70 * (0.5 + 0.5 * math.sin((f - 116) * 0.48))
-        warn_d.energy = 38.0 * pulse
-        warn_d.keyframe_insert("energy", frame=f)
-    warn_d.energy = 0.0
-    warn_d.keyframe_insert("energy", frame=115)
-    warn_d.keyframe_insert("energy", frame=241)
-    # Warm golden-amber cockpit instrument glow during Beat 5A final flare!
-    warn_d.energy = 10.0
-    warn_d.keyframe_insert("energy", frame=1291)
-    warn_d.keyframe_insert("energy", frame=C.B5_COCKPIT_END)
-    warn_d.energy = 0.0
-    warn_d.keyframe_insert("energy", frame=C.B5_EXTERIOR_START)
-    lights["caution_glow"] = warn_o
-
-    return lights
+    return [city_obj] + mist_objs
 
 
-def build_heli_env(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Build golden-hour world, curtain-wall glass skyscrapers, parallax clouds, rooftop helipad & V12 lighting."""
-    world = _build_golden_hour_world()
-    skyline = _build_skyline_towers(col, total_frames)
-    helipad = _build_rooftop_helipad(col, total_frames)
-    lights = _build_lighting(col, total_frames)
-    return {
-        "world": world,
-        "skyline": skyline,
-        "helipad": helipad,
-        "lights": lights,
-    }
+def build_environment(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
+    """Build moody golden-hour world, lighting, architectural skyline, soft mist & 18 m rooftop helipad."""
+    _build_golden_hour_world()
+    lights = _build_lighting(col)
+    pad = _build_rooftop_helipad(col, total_frames)
+    city = _build_skyline_and_mist(col)
+    return {"lights": lights, "helipad": pad, "skyline": city}

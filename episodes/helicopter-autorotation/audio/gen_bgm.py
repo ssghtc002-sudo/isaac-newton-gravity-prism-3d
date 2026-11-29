@@ -206,12 +206,12 @@ def main() -> None:
         left[i_v0:i_v1] += intake
         right[i_v0:i_v1] += intake
 
-    # Hard musical vacuum duck across 24.02..24.36s so the Beat 5B drop hits like an IMAX trailer!
+    # Hard musical vacuum duck across 23.97..24.37s (0.40s) so the Beat 5B flare drop hits like an IMAX trailer!
     vac_env = np.ones(TOTAL_SAMPLES, dtype=np.float64)
-    v_a, v_b, v_c, v_d = int(24.00 * SR), int(24.05 * SR), int(24.34 * SR), int(24.38 * SR)
-    vac_env[v_a:v_b] = np.linspace(1.0, 0.06, v_b - v_a)
-    vac_env[v_b:v_c] = 0.06
-    vac_env[v_c:v_d] = np.linspace(0.06, 1.0, v_d - v_c)
+    v_a, v_b, v_c, v_d = int(23.95 * SR), int(23.99 * SR), int(24.34 * SR), int(24.37 * SR)
+    vac_env[v_a:v_b] = np.linspace(1.0, 0.05, v_b - v_a)
+    vac_env[v_b:v_c] = 0.05
+    vac_env[v_c:v_d] = np.linspace(0.05, 1.0, v_d - v_c)
     left *= vac_env
     right *= vac_env
 

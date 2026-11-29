@@ -1,0 +1,114 @@
+{
+  "episode": "knuckle-crack",
+  "episodeNumber": 6,
+  "title": "What Actually Happens When You Crack Your Knuckles",
+  "standard": "V14 Master Cinema & Creative Uniqueness Standard",
+  "fps": 60,
+  "totalFrames": 1800,
+  "durationSeconds": 30.0,
+  "resolution": {
+    "native": [1080, 1920],
+    "final4k": [2160, 3840]
+  },
+  "audio": {
+    "audioVersion": "v1_knuckle_v14_master",
+    "sampleRate": 48000,
+    "channels": 2,
+    "targetLufs": -14.0,
+    "maxTruePeakDbfs": -1.5,
+    "masterPath": "audio/output/master_audio.wav",
+    "manifestPath": "audio/output/voice_manifest.json",
+    "bgmSilenceDropWindow": [17.32, 17.64]
+  },
+  "speakers": {
+    "narrator": {
+      "voice": "en-US-BrianNeural",
+      "pitch": "-1Hz",
+      "pan": 0.0
+    }
+  },
+  "beats": [
+    {"id": "beat1", "name": "Hook: No Bone Grinding", "f0": 1, "f1": 285, "t0": 0.0, "t1": 4.75},
+    {"id": "beat2", "name": "Inside Synovial Pocket", "f0": 286, "f1": 610, "t0": 4.77, "t1": 10.17},
+    {"id": "beat3", "name": "12s Re-Hook: Pressure Drop & Tribonucleation", "f0": 611, "f1": 930, "t0": 10.18, "t1": 15.50},
+    {"id": "beat4", "name": "Climax: Partial Bubble Collapse Crack", "f0": 931, "f1": 1255, "t0": 15.52, "t1": 20.92},
+    {"id": "beat5", "name": "20-Minute Refractory Dissolve", "f0": 1256, "f1": 1540, "t0": 20.93, "t1": 25.67},
+    {"id": "beat6", "name": "60-Year Myth Bust & Seamless Loop", "f0": 1541, "f1": 1800, "t0": 25.68, "t1": 30.00}
+  ],
+  "events": {
+    "hand_tension_start": 48,
+    "xray_sweep_start": 135,
+    "dive_into_joint": 286,
+    "traction_pull_start": 635,
+    "tribonucleation_birth": 825,
+    "slowmo_enter": 950,
+    "bgm_silence_start": 1039,
+    "bubble_collapse_crack": 1050,
+    "shockwave_peak": 1068,
+    "bgm_resume": 1059,
+    "dissolve_timer_start": 1275,
+    "dual_hand_reveal": 1545
+  },
+  "narration_lines": [
+    {
+      "id": "L1",
+      "beat": "beat1",
+      "speaker": "narrator",
+      "t0": 0.16,
+      "t1": 4.65,
+      "rateDelta": 0,
+      "pauseBefore": "actually",
+      "text": "When you crack your knuckles, you're not actually grinding your bones together."
+    },
+    {
+      "id": "L2",
+      "beat": "beat2",
+      "speaker": "narrator",
+      "t0": 4.86,
+      "t1": 10.06,
+      "rateDelta": 0,
+      "pauseBefore": "gas",
+      "text": "Inside every finger joint sits a sealed pocket of fluid packed with dissolved gas."
+    },
+    {
+      "id": "L3",
+      "beat": "beat3",
+      "speaker": "narrator",
+      "t0": 10.24,
+      "t1": 15.42,
+      "rateDelta": 4,
+      "pauseBefore": "microscopic",
+      "text": "Bend the finger, and pressure drops so fast that gas rips out into a microscopic bubble."
+    },
+    {
+      "id": "L4",
+      "beat": "beat4",
+      "speaker": "narrator",
+      "t0": 15.62,
+      "t1": 20.80,
+      "rateDelta": 3,
+      "pauseBefore": "violently",
+      "text": "In a fraction of a millisecond, that bubble violently collapses, firing the sharp crack you hear."
+    },
+    {
+      "id": "L5",
+      "beat": "beat5",
+      "speaker": "narrator",
+      "t0": 21.02,
+      "t1": 25.56,
+      "rateDelta": -1,
+      "pauseBefore": "twenty",
+      "text": "You can't crack it again for twenty minutes until that leftover gas dissolves back into liquid."
+    },
+    {
+      "id": "L6",
+      "beat": "beat6",
+      "speaker": "narrator",
+      "t0": 25.74,
+      "t1": 29.84,
+      "rateDelta": -4,
+      "pauseBefore": "zero",
+      "text": "One doctor cracked only his left hand for sixty years with zero arthritis, which is why"
+    }
+  ]
+}

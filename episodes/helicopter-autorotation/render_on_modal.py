@@ -231,10 +231,12 @@ def build_full_hd_short(
     ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
     os.chdir(ep_dir)
 
-    # Safety net: if master_audio.wav/subtitles.ass is missing OR timeline.json narration changed,
-    # synthesize fresh Edge-TTS + SFX + BGM master & synced ASS karaoke automatically!
+    # Safety net: if master_audio.wav is missing/empty (<100 KB), subtitles/manifest missing,
+    # narration changed, OR audioVersion bumped (e.g. v3_cinema_foley), rebuild fresh Edge-TTS + SFX + BGM!
+    _master_wav = Path("audio/output/master_audio.wav")
     need_audio_rebuild = (
-        not Path("audio/output/master_audio.wav").is_file()
+        not _master_wav.is_file()
+        or _master_wav.stat().st_size < 100_000
         or not Path("subtitles/subtitles.ass").is_file()
         or not Path("audio/output/voice_manifest.json").is_file()
     )
@@ -245,9 +247,14 @@ def build_full_hd_short(
             _vm = _json.loads(Path("audio/output/voice_manifest.json").read_text(encoding="utf-8"))
             _tl_texts = [ln["text"] for ln in _tl.get("narration_lines", [])]
             _vm_texts = [ln["text"] for ln in _vm.get("lines", [])]
-            if _tl_texts != _vm_texts:
+            _tl_aver = _tl.get("audio", {}).get("audioVersion", "")
+            _vm_aver = _vm.get("audioVersion", "")
+            if _tl_texts != _vm_texts or (_tl_aver and _tl_aver != _vm_aver):
                 need_audio_rebuild = True
-                print("[Modal Cloud Coordinator] Detected updated storyline in timeline.json -> rebuilding audio & subtitles...", flush=True)
+                print(
+                    f"[Modal Cloud Coordinator] Detected updated audio/storyline (audioVersion {_vm_aver!r} -> {_tl_aver!r}) -> rebuilding audio & subtitles...",
+                    flush=True,
+                )
         except Exception:
             need_audio_rebuild = True
     if need_audio_rebuild:

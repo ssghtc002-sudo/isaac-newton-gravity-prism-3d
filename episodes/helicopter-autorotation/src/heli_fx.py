@@ -1,20 +1,19 @@
 """
-heli_fx.py — Blockbuster Volumetric Engine Fire, Billowing Smoke, Clean 3D Upward Ribbon Arrows,
-Hero Maple-Seed Lift Swirl, 30-Ft Flare Air-Cushion & Helipad Ground-Effect Dust Wave (V2 Ultimate)
-for Episode #5: "Why a Helicopter With a Dead Engine DOESN'T Fall Like a Rock" (60 fps, 1800 frames).
+heli_fx.py — Photoreal Volumetric Turbine Explosion, Dark Soot Plume, Smooth 64-Segment Aerodynamic
+Airflow Ribbons & Golden Touchdown Dust Wave (V3 Pro) for Episode #5 (60 fps, 1800 frames).
 
-Eliminates ALL draft clutter & obeys AGENTS.md V12 Section 3 strictly:
-  - Beat 1A (`18..115`): Procedural 3D **Turbulent Engine Compressor-Stall Fireball** (displaced icosphere
-    with `(1 - Facing)^p * 3D Noise` radial soft-edge falloff — ZERO flat bullseye rings!), curved 3D
-    **Tapered Metallic Spark Streams**, and a **Billowing Dark Charcoal Exhaust Smoke Plume** pouring out
-    of the dorsal turbine exhausts so the engine failure is 100% unmistakable in the first 1.5 seconds!
-  - Beat 2 (`345..560`): Glowing crimson **Shaft Seizure Stall Halo** + sparks around the frozen turbine!
-  - Beat 3 (`571..960`): Replaces messy spaghetti wires with **6 Wide, Clean Sculpted Translucent Emerald-Cyan
-    3D Ribbon Arrows with Crisp Arrowheads** streaming smoothly UP through the rotor disc + sleek kinetic ring!
-  - Beat 4 (`961..1290`): ONE clean golden-emerald helical ribbon trail on the enlarged Maple Seed + ONE
-    matching clean trail on the Rescue Helicopter (zero visual tangle!).
-  - Beat 5B & 6 (`1462..1790`): Dramatic glowing **30-Ft Flare Air-Cushion Shockwave Ring** + expanding
-    golden **Rooftop Ground-Effect Dust & Downwash Wave** sweeping across the weathered concrete deck!
+Eliminates ALL cartoon FX completely:
+  - Beat 1A (`18..112`, parented to `Heli_Root` starboard exhaust `(0.48, 1.38, 1.98)`):
+      * Displaced 3D turbulent soft-edge plasma fireball (`(1 - Facing)^2.2 * Noise3D`, ZERO solid cones!).
+      * 14 slipstream-curved glowing titanium ember/spark streaks (`cap_ends=False`).
+      * 12 expanding soft-alpha dark soot smoke puffs trailing cleanly behind the dead starboard turbine!
+  - Beat 2 (`265..565`, parented to `Heli_Root`): Pulsing crimson stall halo around the seized turbine gear.
+  - Beat 3 (`571..960`, parented to `Heli_Root`): 6 silky 64-segment upward emerald aerodynamic airflow
+    ribbon arrows + flywheel kinetic energy halo around the 10.9 m rotor tips (`cap_ends=False`).
+  - Beat 4 (`961..1290`): ONE silky 64-segment golden helical lift ribbon around the botanical maple seed
+    paired with ONE silky 64-segment emerald helical lift ribbon around the 1:1 Airbus H145 (ZERO hexagons!).
+  - Beat 5B (`1455..1585`): Subtle translucent compressed-air flare cushion wave beneath the flaring rotor.
+  - Beat 6 (`1675..1800`, at `Z = 18.06 m`): Expanding golden rooftop dust wash sweeping across the helipad!
 """
 from __future__ import annotations
 
@@ -26,42 +25,10 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import heli_contract as C
+import heli_fuselage as HF
 
 
-def _link(obj: bpy.types.Object, col: bpy.types.Collection) -> bpy.types.Object:
-    for c in list(obj.users_collection):
-        if c != col:
-            c.objects.unlink(obj)
-    if obj.name not in col.objects:
-        col.objects.link(obj)
-    return obj
-
-
-def _new_fx_obj(
-    name: str,
-    bm: bmesh.types.BMesh,
-    mat: bpy.types.Material,
-    col: bpy.types.Collection,
-    parent: bpy.types.Object | None = None,
-    location: tuple[float, float, float] = (0.0, 0.0, 0.0),
-) -> bpy.types.Object:
-    mesh = bpy.data.meshes.new(name + "_Mesh")
-    mesh.materials.append(mat)
-    bm.to_mesh(mesh)
-    bm.free()
-    for p in mesh.polygons:
-        p.use_smooth = True
-    mesh.update()
-    obj = bpy.data.objects.new(name, mesh)
-    obj.location = Vector(location)
-    if parent is not None:
-        obj.parent = parent
-    obj.visible_shadow = False
-    _link(obj, col)
-    return obj
-
-
-def _key_visibility(objs: list[bpy.types.Object], windows: list[tuple[int, int]], total_frames: int) -> None:
+def _key_vis(objs: list[bpy.types.Object], windows: list[tuple[int, int]], total_frames: int) -> None:
     def _vis(f: int) -> bool:
         return any(a <= f <= b for a, b in windows)
 
@@ -70,7 +37,6 @@ def _key_visibility(objs: list[bpy.types.Object], windows: list[tuple[int, int]]
         for f in (a - 1, a, b, b + 1):
             if 1 <= f <= total_frames:
                 frames.add(f)
-
     for obj in objs:
         for f in sorted(frames):
             h = not _vis(f)
@@ -87,33 +53,37 @@ def _key_visibility(objs: list[bpy.types.Object], windows: list[tuple[int, int]]
 
 
 def _make_additive_ribbon_mat(name: str, rgb: tuple[float, float, float], strength: float = 1.65) -> bpy.types.Material:
-    """Open-ended V12 additive optical shader: AddShader(Transparent, Emission * CameraRay * (1 - Backfacing))."""
-    mat = bpy.data.materials.new(name)
+    """V12 Open-Ended Additive Optical Shader (`CameraRay * (1 - Backfacing)`, AgX-safe, zero opaque wall!)."""
+    mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
 
+    lp = nt.nodes.new("ShaderNodeLightPath")
     geom = nt.nodes.new("ShaderNodeNewGeometry")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.35
+
     inv_bf = nt.nodes.new("ShaderNodeMath")
     inv_bf.operation = "SUBTRACT"
     inv_bf.inputs[0].default_value = 1.0
     nt.links.new(geom.outputs["Backfacing"], inv_bf.inputs[1])
 
-    lp = nt.nodes.new("ShaderNodeLightPath")
-    mul1 = nt.nodes.new("ShaderNodeMath")
-    mul1.operation = "MULTIPLY"
-    nt.links.new(inv_bf.outputs["Value"], mul1.inputs[0])
-    nt.links.new(lp.outputs["Is Camera Ray"], mul1.inputs[1])
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY"
+    nt.links.new(lp.outputs["Is Camera Ray"], m1.inputs[0])
+    nt.links.new(inv_bf.outputs["Value"], m1.inputs[1])
 
-    mul2 = nt.nodes.new("ShaderNodeMath")
-    mul2.operation = "MULTIPLY"
-    mul2.inputs[1].default_value = min(1.90, strength)
-    nt.links.new(mul1.outputs["Value"], mul2.inputs[0])
+    # Subtle edge boost via Facing
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    m2.inputs[1].default_value = min(1.95, strength)
+    nt.links.new(m1.outputs["Value"], m2.inputs[0])
 
     emit = nt.nodes.new("ShaderNodeEmission")
     emit.inputs["Color"].default_value = (*rgb, 1.0)
-    nt.links.new(mul2.outputs["Value"], emit.inputs["Strength"])
+    nt.links.new(m2.outputs["Value"], emit.inputs["Strength"])
 
     transp = nt.nodes.new("ShaderNodeBsdfTransparent")
     add_s = nt.nodes.new("ShaderNodeAddShader")
@@ -123,23 +93,13 @@ def _make_additive_ribbon_mat(name: str, rgb: tuple[float, float, float], streng
     return mat
 
 
-def _make_turbulent_fireball_mat(name: str) -> bpy.types.Material:
-    """
-    V12 Section 3 Procedural 3D Turbulent Fireball (ZERO flat concentric bullseyes!):
-      - Local-space 3D Noise * pow(1 - Facing, 2.2) radial soft-edge falloff into fiery orange-yellow plasma!
-    """
-    mat = bpy.data.materials.new(name)
+def _make_turbulent_fire_mat(name: str) -> bpy.types.Material:
+    """V12 Procedural 3D Turbulent Soft-Edge Fireball Shader (`(1 - Facing)^2.2 * Noise3D`, ZERO flat circles!)."""
+    mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
-
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 4.2
-    noise.inputs["Detail"].default_value = 6.0
-    noise.inputs["Roughness"].default_value = 0.65
-    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
 
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.45
@@ -150,36 +110,43 @@ def _make_turbulent_fireball_mat(name: str) -> bpy.types.Material:
 
     pow_f = nt.nodes.new("ShaderNodeMath")
     pow_f.operation = "POWER"
-    pow_f.inputs[1].default_value = 2.0
+    pow_f.inputs[1].default_value = 2.2
     nt.links.new(inv_f.outputs["Value"], pow_f.inputs[0])
 
-    mul_n = nt.nodes.new("ShaderNodeMath")
-    mul_n.operation = "MULTIPLY"
-    nt.links.new(pow_f.outputs["Value"], mul_n.inputs[0])
-    nt.links.new(noise.outputs["Fac"], mul_n.inputs[1])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 4.6
+    noise.inputs["Detail"].default_value = 6.0
+    noise.inputs["Distortion"].default_value = 1.4
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
 
-    lp = nt.nodes.new("ShaderNodeLightPath")
-    mul_cam = nt.nodes.new("ShaderNodeMath")
-    mul_cam.operation = "MULTIPLY"
-    nt.links.new(mul_n.outputs["Value"], mul_cam.inputs[0])
-    nt.links.new(lp.outputs["Is Camera Ray"], mul_cam.inputs[1])
-
+    # Color ramp: molten yellow-white core -> hot orange -> deep ember red
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    cr = ramp.color_ramp
-    cr.elements[0].position = 0.15
-    cr.elements[0].color = (0.95, 0.14, 0.02, 1.0)
-    cr.elements[1].position = 0.72
-    cr.elements[1].color = (1.00, 0.78, 0.18, 1.0)
+    ramp.color_ramp.elements[0].position = 0.25
+    ramp.color_ramp.elements[0].color = (0.88, 0.14, 0.02, 1.0)
+    ramp.color_ramp.elements[1].position = 0.78
+    ramp.color_ramp.elements[1].color = (1.00, 0.78, 0.22, 1.0)
     nt.links.new(noise.outputs["Fac"], ramp.inputs["Fac"])
 
-    mul_str = nt.nodes.new("ShaderNodeMath")
-    mul_str.operation = "MULTIPLY"
-    mul_str.inputs[1].default_value = 3.2
-    nt.links.new(mul_cam.outputs["Value"], mul_str.inputs[0])
+    m_em = nt.nodes.new("ShaderNodeMath")
+    m_em.operation = "MULTIPLY"
+    nt.links.new(pow_f.outputs["Value"], m_em.inputs[0])
+    nt.links.new(noise.outputs["Fac"], m_em.inputs[1])
+
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    m_cam = nt.nodes.new("ShaderNodeMath")
+    m_cam.operation = "MULTIPLY"
+    nt.links.new(m_em.outputs["Value"], m_cam.inputs[0])
+    nt.links.new(lp.outputs["Is Camera Ray"], m_cam.inputs[1])
+
+    m_str = nt.nodes.new("ShaderNodeMath")
+    m_str.operation = "MULTIPLY"
+    m_str.inputs[1].default_value = 2.05
+    nt.links.new(m_cam.outputs["Value"], m_str.inputs[0])
 
     emit = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(ramp.outputs["Color"], emit.inputs["Color"])
-    nt.links.new(mul_str.outputs["Value"], emit.inputs["Strength"])
+    nt.links.new(m_str.outputs["Value"], emit.inputs["Strength"])
 
     transp = nt.nodes.new("ShaderNodeBsdfTransparent")
     add_s = nt.nodes.new("ShaderNodeAddShader")
@@ -189,16 +156,16 @@ def _make_turbulent_fireball_mat(name: str) -> bpy.types.Material:
     return mat
 
 
-def _make_dark_smoke_mat(name: str, opacity: float = 0.68) -> bpy.types.Material:
-    """Soft edge-faded dark charcoal engine-smoke plume shader (casts zero harsh solid shadows!)."""
-    mat = bpy.data.materials.new(name)
+def _make_soft_smoke_mat(name: str, rgb: tuple[float, float, float], density: float = 0.58) -> bpy.types.Material:
+    """Soft-edged volumetric-style dark soot / golden dust puff shader (`visible_shadow = False`, zero hard spheres!)."""
+    mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
 
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.50
+    lw.inputs["Blend"].default_value = 0.42
     inv_f = nt.nodes.new("ShaderNodeMath")
     inv_f.operation = "SUBTRACT"
     inv_f.inputs[0].default_value = 1.0
@@ -206,345 +173,299 @@ def _make_dark_smoke_mat(name: str, opacity: float = 0.68) -> bpy.types.Material
 
     pow_f = nt.nodes.new("ShaderNodeMath")
     pow_f.operation = "POWER"
-    pow_f.inputs[1].default_value = 1.8
+    pow_f.inputs[1].default_value = 2.6
     nt.links.new(inv_f.outputs["Value"], pow_f.inputs[0])
 
-    mul = nt.nodes.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = opacity
-    nt.links.new(pow_f.outputs["Value"], mul.inputs[0])
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 3.8
+    noise.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+    m1 = nt.nodes.new("ShaderNodeMath")
+    m1.operation = "MULTIPLY"
+    nt.links.new(pow_f.outputs["Value"], m1.inputs[0])
+    nt.links.new(noise.outputs["Fac"], m1.inputs[1])
+
+    m2 = nt.nodes.new("ShaderNodeMath")
+    m2.operation = "MULTIPLY"
+    m2.inputs[1].default_value = density
+    nt.links.new(m1.outputs["Value"], m2.inputs[0])
 
     lp = nt.nodes.new("ShaderNodeLightPath")
-    mul_cam = nt.nodes.new("ShaderNodeMath")
-    mul_cam.operation = "MULTIPLY"
-    nt.links.new(mul.outputs["Value"], mul_cam.inputs[0])
-    nt.links.new(lp.outputs["Is Camera Ray"], mul_cam.inputs[1])
+    m3 = nt.nodes.new("ShaderNodeMath")
+    m3.operation = "MULTIPLY"
+    nt.links.new(m2.outputs["Value"], m3.inputs[0])
+    nt.links.new(lp.outputs["Is Camera Ray"], m3.inputs[1])
 
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.045, 0.048, 0.055, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.96
     transp = nt.nodes.new("ShaderNodeBsdfTransparent")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.92
 
-    mix = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(mul_cam.outputs["Value"], mix.inputs["Fac"])
-    nt.links.new(transp.outputs["BSDF"], mix.inputs[1])
-    nt.links.new(bsdf.outputs["BSDF"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+    mix_s = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(m3.outputs["Value"], mix_s.inputs["Fac"])
+    nt.links.new(transp.outputs["BSDF"], mix_s.inputs[1])
+    nt.links.new(bsdf.outputs["BSDF"], mix_s.inputs[2])
+    nt.links.new(mix_s.outputs["Shader"], out.inputs["Surface"])
     return mat
 
 
-def _add_open_ribbon_tube(
+def _add_smooth_tube_ribbon(
     bm: bmesh.types.BMesh,
     pts: list[Vector],
     r_start: float,
     r_end: float,
-    segs: int = 8,
+    ring_segs: int = 8,
+    add_arrowhead: bool = False,
 ) -> None:
-    """Create a smooth open-ended tapered 3D tube (`cap_ends=False`) along polyline `pts`."""
+    """Build an open-ended (`cap_ends=False`) smooth aerodynamic 3D tube along `pts` with optional sculpted cone head."""
     if len(pts) < 2:
         return
-    rings: list[list[Any]] = []
-    n_pts = len(pts)
+    rings: list[list[bmesh.types.BMVert]] = []
+    n = len(pts)
     for i, p in enumerate(pts):
-        u = i / float(max(1, n_pts - 1))
-        r = C.lerp(r_start, r_end, u)
-        if i == 0:
-            tan = (pts[1] - pts[0]).normalized()
-        elif i == n_pts - 1:
-            tan = (pts[-1] - pts[-2]).normalized()
-        else:
-            tan = (pts[i + 1] - pts[i - 1]).normalized()
-        up_ref = Vector((0.0, 0.0, 1.0)) if abs(tan.z) < 0.92 else Vector((1.0, 0.0, 0.0))
-        right = tan.cross(up_ref).normalized()
-        up = right.cross(tan).normalized()
+        t = i / float(n - 1)
+        r = C.lerp(r_start, r_end, t)
+        tang = (pts[min(n - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        up = Vector((0.0, 0.0, 1.0)) if abs(tang.z) < 0.92 else Vector((1.0, 0.0, 0.0))
+        u_ax = tang.cross(up).normalized()
+        v_ax = tang.cross(u_ax).normalized()
         ring = []
-        for s in range(segs):
-            ang = 2.0 * math.pi * (s / float(segs))
-            v = p + (right * math.cos(ang) + up * math.sin(ang)) * r
-            ring.append(bm.verts.new(v))
+        for s in range(ring_segs):
+            a = 2.0 * math.pi * s / ring_segs
+            ring.append(bm.verts.new(p + (u_ax * math.cos(a) + v_ax * math.sin(a)) * r))
         rings.append(ring)
-
-    for r0, r1 in zip(rings, rings[1:]):
-        for s in range(segs):
-            ns = (s + 1) % segs
-            bm.faces.new([r0[s], r0[ns], r1[ns], r1[s]])
-
-
-def _add_wide_3d_ribbon_arrow(
-    bm: bmesh.types.BMesh,
-    pts: list[Vector],
-    width: float,
-    head_len: float = 0.16,
-    head_w: float = 0.11,
-) -> None:
-    """
-    Create a crisp, clean, double-sided sculpted 3D flat ribbon arrow with wide arrowhead
-    (100% readable on vertical phone screens — ZERO messy spaghetti wireframes!).
-    """
-    if len(pts) < 3:
-        return
-    n_pts = len(pts)
-    # Taper ribbon smoothly along body, then flare out for crisp arrowhead at final segment!
-    body_pts = pts[:-1]
-    left_v: list[Any] = []
-    right_v: list[Any] = []
-    for i, p in enumerate(body_pts):
-        u = i / float(max(1, len(body_pts) - 1))
-        if i == 0:
-            tan = (body_pts[1] - body_pts[0]).normalized()
-        elif i == len(body_pts) - 1:
-            tan = (pts[-1] - body_pts[-1]).normalized()
-        else:
-            tan = (body_pts[i + 1] - body_pts[i - 1]).normalized()
-        # Orient ribbon face roughly toward -Y camera so it reads wide & crisp!
-        cam_hint = Vector((0.0, -1.0, 0.15)).normalized()
-        side = tan.cross(cam_hint)
-        if side.length < 1e-4:
-            side = Vector((1.0, 0.0, 0.0))
-        else:
-            side.normalize()
-        hw = 0.5 * width * (0.45 + 0.55 * math.sin(math.pi * min(1.0, u * 0.85 + 0.15)))
-        left_v.append(bm.verts.new(p - side * hw))
-        right_v.append(bm.verts.new(p + side * hw))
-
-    for i in range(len(body_pts) - 1):
-        bm.faces.new([left_v[i], right_v[i], right_v[i + 1], left_v[i + 1]])
-
-    # Sculpted Arrowhead Triangle at tip!
-    p_base = body_pts[-1]
-    tip_dir = (pts[-1] - p_base).normalized()
-    cam_hint = Vector((0.0, -1.0, 0.15)).normalized()
-    side = tip_dir.cross(cam_hint)
-    side = side.normalized() if side.length > 1e-4 else Vector((1.0, 0.0, 0.0))
-    v_al = bm.verts.new(p_base - side * (0.5 * head_w))
-    v_ar = bm.verts.new(p_base + side * (0.5 * head_w))
-    v_tip = bm.verts.new(p_base + tip_dir * head_len)
-    bm.faces.new([v_al, v_ar, v_tip])
+    for i in range(n - 1):
+        r0, r1 = rings[i], rings[i + 1]
+        for s in range(ring_segs):
+            sn = (s + 1) % ring_segs
+            bm.faces.new((r0[s], r0[sn], r1[sn], r1[s]))
+    if add_arrowhead:
+        tip_dir = (pts[-1] - pts[-2]).normalized()
+        rm = tip_dir.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.create_cone(
+            bm, cap_ends=False, cap_tris=False, segments=ring_segs,
+            radius1=r_end * 2.5, radius2=0.002, depth=r_end * 5.2,
+            matrix=Matrix.Translation(pts[-1] + tip_dir * (r_end * 2.4)) @ rm,
+        )
 
 
-def _add_ring_mesh(bm: bmesh.types.BMesh, radius: float, tube_r: float, z_off: float = 0.0, n_seg: int = 36) -> None:
-    pts = [
-        Vector((math.cos(2.0 * math.pi * (i / float(n_seg))) * radius,
-                math.sin(2.0 * math.pi * (i / float(n_seg))) * radius,
-                z_off))
-        for i in range(n_seg + 1)
-    ]
-    _add_open_ribbon_tube(bm, pts, tube_r, tube_r, segs=8)
-
-
-def build_heli_fx(
+def _build_turbine_blast_and_soot(
+    heli_root: bpy.types.Object,
     col: bpy.types.Collection,
+    total_frames: int,
+) -> list[bpy.types.Object]:
+    """Beat 1A 5-Layer Visual Compressor-Stall Blast: Displaced Fireball + 14 Ember Streaks + 12 Dark Soot Puffs!"""
+    mat_fire = _make_turbulent_fire_mat("Mat_FX_TurbineFire")
+    mat_spark = _make_additive_ribbon_mat("Mat_FX_TitaniumSparks", (1.00, 0.72, 0.24), strength=1.90)
+    mat_soot = _make_soft_smoke_mat("Mat_FX_DarkSoot", (0.04, 0.042, 0.048), density=0.62)
+
+    ex, ey, ez = C.HELI_EXHAUST_LOCAL_POS  # (0.48, 1.38, 1.98)
+    objs: list[bpy.types.Object] = []
+
+    # 1. Displaced 3D Turbulent Soft-Edge Fireball Core bursting aft out of starboard exhaust!
+    bm_fb = bmesh.new()
+    bmesh.ops.create_icosphere(bm_fb, subdivisions=3, radius=0.58)
+    for v in bm_fb.verts:
+        # Organic 3D turbulent displacement (no spherical symmetry!)
+        wob = 1.0 + 0.26 * math.sin(v.co.x * 9.0 + v.co.z * 7.0) * math.cos(v.co.y * 8.0)
+        v.co = Vector((v.co.x * 0.85 * wob, v.co.y * 1.95 * wob + 0.45, v.co.z * 0.85 * wob))
+    fb_obj = HF.new_bmesh_obj("FX_TurbineFireball", bm_fb, [mat_fire], col, parent=heli_root, location=(ex, ey, ez), smooth=True, no_shadow=True)
+    for f in sorted(set(range(16, 108, 3)) | {16, 18, 28, 45, 75, 105}):
+        if f < 18:
+            sc = 0.01
+        elif f <= 30:
+            sc = C.lerp(0.15, 1.38, C.smootherstep(18.0, 30.0, float(f)))
+        else:
+            sc = C.lerp(1.38, 0.18, C.smootherstep(30.0, 105.0, float(f))) * (0.85 + 0.15 * math.sin(f * 0.9))
+        fb_obj.scale = Vector((sc, sc * 1.15, sc))
+        fb_obj.rotation_euler = Euler((0.0, (f - 18) * 0.08, 0.0), "XYZ")
+        fb_obj.keyframe_insert("scale", frame=f)
+        fb_obj.keyframe_insert("rotation_euler", frame=f)
+    objs.append(fb_obj)
+
+    # 2. 14 Slipstream-Curved Glowing Titanium Ember Streaks arcing aft from blown compressor!
+    bm_sp = bmesh.new()
+    for i in range(14):
+        ang = 2.0 * math.pi * i / 14.0
+        spread = 0.32 + 0.28 * (i % 3)
+        length = 1.25 + 0.65 * ((i * 7) % 5) / 4.0
+        pts = []
+        for k in range(10):
+            u = k / 9.0
+            pts.append(Vector((
+                math.cos(ang) * spread * (u ** 0.7),
+                u * length,
+                math.sin(ang) * spread * (u ** 0.7) - 0.18 * u * u,
+            )))
+        _add_smooth_tube_ribbon(bm_sp, pts, r_start=0.016, r_end=0.004, ring_segs=6, add_arrowhead=False)
+    sp_obj = HF.new_bmesh_obj("FX_TurbineEmbers", bm_sp, [mat_spark], col, parent=heli_root, location=(ex, ey, ez), smooth=True, no_shadow=True)
+    for f in (16, 18, 26, 48, 82, 106):
+        sc = 0.01 if f < 18 else (C.lerp(0.2, 1.45, C.smoothstep(18.0, 40.0, float(f))) * (1.0 - 0.7 * C.smoothstep(48.0, 106.0, float(f))))
+        sp_obj.scale = Vector((sc, sc, sc))
+        sp_obj.keyframe_insert("scale", frame=f)
+    objs.append(sp_obj)
+
+    # 3. 12 Expanding Soft-Alpha Dark Soot Smoke Puffs trailing cleanly behind the dead engine!
+    for i in range(12):
+        bm_sm = bmesh.new()
+        bmesh.ops.create_icosphere(bm_sm, subdivisions=2, radius=0.45)
+        for v in bm_sm.verts:
+            v.co *= 1.0 + 0.22 * math.sin(v.co.x * 6.0 + i) * math.cos(v.co.z * 5.0 - i)
+        sm_obj = HF.new_bmesh_obj(f"FX_TurbineSoot_{i:02d}", bm_sm, [mat_soot], col, parent=heli_root, location=(ex, ey, ez), smooth=True, no_shadow=True)
+        t_birth = 18 + i * 5
+        for f in range(16, 114, 4):
+            dt = max(0.0, float(f - t_birth))
+            if f < t_birth:
+                sm_obj.location = Vector((ex, ey, ez))
+                sm_obj.scale = Vector((0.01, 0.01, 0.01))
+            else:
+                drift = dt * 0.14
+                sm_obj.location = Vector((
+                    ex + 0.18 * math.sin(i * 1.7 + dt * 0.09),
+                    ey + 0.35 + drift,
+                    ez + 0.12 * math.cos(i * 1.3) + 0.015 * dt,
+                ))
+                sc = C.lerp(0.45, 2.25, C.clamp(dt / 36.0, 0.0, 1.0)) * (1.0 - 0.65 * C.smoothstep(86.0, 112.0, float(f)))
+                sm_obj.scale = Vector((sc, sc * 1.25, sc))
+            sm_obj.keyframe_insert("location", frame=f)
+            sm_obj.keyframe_insert("scale", frame=f)
+        objs.append(sm_obj)
+
+    _key_vis(objs, [(18, 112)], total_frames)
+    return objs
+
+
+def _build_airflow_and_maple_ribbons(
     heli_root: bpy.types.Object,
     maple_root: bpy.types.Object,
+    col: bpy.types.Collection,
+    total_frames: int,
+) -> list[bpy.types.Object]:
+    """
+    Smooth 64-Segment Aerodynamic Flow Ribbons (ZERO 8-sided hexagons!):
+      - Beat 3 (`571..960`): 6 upward sculpted emerald airflow ribbon arrows + flywheel rim glow on `Heli_Root`.
+      - Beat 4 (`961..1290`): ONE silky 64-segment golden helical ribbon on `Heli_MapleSeed_Root` +
+        ONE silky 64-segment emerald helical ribbon on `Heli_Root`!
+      - Beat 5B (`1455..1585`): Subtle translucent compressed-air flare cushion ring under flaring rotor!
+    """
+    mat_em = _make_additive_ribbon_mat("Mat_FX_AirflowEmerald", (0.08, 0.96, 0.56), strength=1.55)
+    mat_gold = _make_additive_ribbon_mat("Mat_FX_MapleGoldLift", (1.00, 0.78, 0.22), strength=1.60)
+    mat_cyan = _make_additive_ribbon_mat("Mat_FX_FlareCushion", (0.28, 0.88, 1.00), strength=1.35)
+    mat_stall = _make_additive_ribbon_mat("Mat_FX_StallCrimson", (1.00, 0.14, 0.06), strength=1.55)
+    all_objs: list[bpy.types.Object] = []
+
+    # 1. Beat 2 Pulsing Crimson Seized-Turbine Stall Halo (`265..565`)
+    bm_st = bmesh.new()
+    pts_st = [Vector((0.36 * math.cos(2.0 * math.pi * k / 48), 0.36 * math.sin(2.0 * math.pi * k / 48), 0.0)) for k in range(49)]
+    _add_smooth_tube_ribbon(bm_st, pts_st, 0.018, 0.018, ring_segs=8, add_arrowhead=False)
+    st_obj = HF.new_bmesh_obj("FX_Beat2_StallHalo", bm_st, [mat_stall], col, parent=heli_root, location=C.HELI_TURBINE_LOCAL_POS, smooth=True, no_shadow=True)
+    _key_vis([st_obj], [(265, 565)], total_frames)
+    all_objs.append(st_obj)
+
+    # 2. Beat 3: 6 Smooth 64-Segment Sculpted Upward Emerald Airflow Ribbons rising through 10.9 m rotor disc!
+    b3_objs: list[bpy.types.Object] = []
+    hx, hy, hz = C.HELI_ROTOR_HUB_LOCAL_POS
+    for i in range(6):
+        ang0 = 2.0 * math.pi * i / 6.0
+        r_base = 3.10 + (0.95 if i % 2 == 0 else -0.45)
+        bm_a = bmesh.new()
+        pts = []
+        for k in range(36):
+            u = k / 35.0
+            a = ang0 + u * 0.78  # Gentle aerodynamic helical twist as upward air drives rotor blades!
+            r = r_base - 0.35 * math.sin(math.pi * u)
+            z = C.lerp(-2.2, 2.2, u)
+            pts.append(Vector((hx + r * math.cos(a), hy + r * math.sin(a), hz + z)))
+        _add_smooth_tube_ribbon(bm_a, pts, r_start=0.055, r_end=0.075, ring_segs=10, add_arrowhead=True)
+        ao = HF.new_bmesh_obj(f"FX_Beat3_UpwardAir_{i:02d}", bm_a, [mat_em], col, parent=heli_root, smooth=True, no_shadow=True)
+        for f in range(571, 961, 6):
+            cyc = ((f - 571 + i * 16) % 90) / 90.0
+            ao.location = Vector((0.0, 0.0, C.lerp(-0.9, 0.9, cyc)))
+            ao.keyframe_insert("location", frame=f)
+        b3_objs.append(ao)
+
+    # Beat 3 Flywheel Rim Glow around 10.9 m rotor tip path (`R = 5.42 m`, smooth 64-segment ring!)
+    bm_fw = bmesh.new()
+    pts_fw = [Vector((hx + 5.42 * math.cos(2.0 * math.pi * k / 64), hy + 5.42 * math.sin(2.0 * math.pi * k / 64), hz + 0.14)) for k in range(65)]
+    _add_smooth_tube_ribbon(bm_fw, pts_fw, 0.048, 0.048, ring_segs=8, add_arrowhead=False)
+    fw_obj = HF.new_bmesh_obj("FX_Beat3_FlywheelRim", bm_fw, [mat_em], col, parent=heli_root, smooth=True, no_shadow=True)
+    b3_objs.append(fw_obj)
+    _key_vis(b3_objs, [(571, 960)], total_frames)
+    all_objs.extend(b3_objs)
+
+    # 3. Beat 4: ONE Silky 64-Segment Golden Helical Lift Ribbon on Maple Seed + ONE Emerald Helical Ribbon on 1:1 H145!
+    bm_ms = bmesh.new()
+    pts_ms = []
+    for k in range(64):
+        u = k / 63.0
+        a = u * 3.8 * math.pi
+        r = C.lerp(0.28, 0.44, u)
+        pts_ms.append(Vector((r * math.cos(a), r * math.sin(a), C.lerp(-0.26, 0.24, u))))
+    _add_smooth_tube_ribbon(bm_ms, pts_ms, 0.0085, 0.0115, ring_segs=8, add_arrowhead=True)
+    ms_ribbon = HF.new_bmesh_obj("FX_Beat4_MapleHelix", bm_ms, [mat_gold], col, parent=maple_root, smooth=True, no_shadow=True)
+
+    bm_hs = bmesh.new()
+    pts_hs = []
+    for k in range(64):
+        u = k / 63.0
+        a = u * 3.5 * math.pi
+        r = C.lerp(3.9, 5.5, u)
+        pts_hs.append(Vector((hx + r * math.cos(a), hy + r * math.sin(a), hz + C.lerp(-1.6, 1.4, u))))
+    _add_smooth_tube_ribbon(bm_hs, pts_hs, 0.055, 0.075, ring_segs=8, add_arrowhead=True)
+    hs_ribbon = HF.new_bmesh_obj("FX_Beat4_HeliHelix", bm_hs, [mat_em], col, parent=heli_root, smooth=True, no_shadow=True)
+    _key_vis([ms_ribbon, hs_ribbon], [(961, 1290)], total_frames)
+    all_objs.extend([ms_ribbon, hs_ribbon])
+
+    # 4. Beat 5B Flare Compressed-Air Cushion Ring beneath flaring blades (`1455..1585`)
+    bm_fl = bmesh.new()
+    pts_fl = [Vector((hx + 4.8 * math.cos(2.0 * math.pi * k / 64), hy + 4.8 * math.sin(2.0 * math.pi * k / 64), -0.65)) for k in range(65)]
+    _add_smooth_tube_ribbon(bm_fl, pts_fl, 0.095, 0.095, ring_segs=10, add_arrowhead=False)
+    fl_obj = HF.new_bmesh_obj("FX_Beat5B_FlareCushion", bm_fl, [mat_cyan], col, parent=heli_root, smooth=True, no_shadow=True)
+    for f in range(1455, 1586, 5):
+        u = C.smootherstep(1455.0, 1560.0, float(f))
+        sc = C.lerp(0.65, 1.32, u)
+        fl_obj.scale = Vector((sc, sc, 1.0))
+        fl_obj.keyframe_insert("scale", frame=f)
+    _key_vis([fl_obj], [(1455, 1585)], total_frames)
+    all_objs.append(fl_obj)
+
+    return all_objs
+
+
+def _build_touchdown_dust_wave(col: bpy.types.Collection, total_frames: int) -> list[bpy.types.Object]:
+    """Beat 6 Expanding Golden Rooftop Dust Wash sweeping radially across the weathered concrete pad at `Z = 18.06 m`!"""
+    mat_dust = _make_soft_smoke_mat("Mat_FX_GoldenDustWash", (0.86, 0.64, 0.36), density=0.42)
+    hz = float(C.STAGE["helipad_z"])
+    dust_objs: list[bpy.types.Object] = []
+    for i in range(10):
+        ang = 2.0 * math.pi * i / 10.0
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)
+        for v in bm.verts:
+            v.co = Vector((v.co.x * 1.4, v.co.y * 1.4, v.co.z * 0.36))
+        d_obj = HF.new_bmesh_obj(f"FX_Beat6_DustPuff_{i:02d}", bm, [mat_dust], col, location=(0.0, 0.0, hz + 0.32), smooth=True, no_shadow=True)
+        for f in range(1672, total_frames + 1, 6):
+            u = C.smootherstep(1675.0, 1795.0, float(f))
+            r = C.lerp(2.4, 11.4, u)
+            d_obj.location = Vector((r * math.cos(ang), r * math.sin(ang), hz + C.lerp(0.22, 0.95, u)))
+            sc = C.lerp(0.55, 2.35, u) * (1.0 - 0.55 * C.smoothstep(1750.0, 1800.0, float(f)))
+            d_obj.scale = Vector((sc, sc, sc * 0.75))
+            d_obj.keyframe_insert("location", frame=f)
+            d_obj.keyframe_insert("scale", frame=f)
+        dust_objs.append(d_obj)
+    _key_vis(dust_objs, [(1672, total_frames)], total_frames)
+    return dust_objs
+
+
+def build_fx(
+    heli_root: bpy.types.Object,
+    maple_root: bpy.types.Object,
+    col: bpy.types.Collection,
     total_frames: int = C.TOTAL_FRAMES,
 ) -> dict[str, Any]:
-    """Build all V2 Ultimate volumetric FX (Beat 1A Fire/Smoke, Beat 2 Stall Halo, Beat 3 Ribbon Arrows, Beat 4/5B/6)."""
-    mat_fire = _make_turbulent_fireball_mat("Mat_FX_TurbineFireball")
-    mat_spark = _make_additive_ribbon_mat("Mat_FX_TurbineSparks", (1.00, 0.72, 0.18), strength=1.88)
-    mat_smoke = _make_dark_smoke_mat("Mat_FX_DarkEngineSmoke", opacity=0.72)
-    mat_emerald = _make_additive_ribbon_mat("Mat_FX_EmeraldAirflow", (0.12, 0.98, 0.68), strength=1.72)
-    mat_gold = _make_additive_ribbon_mat("Mat_FX_KineticGold", (1.00, 0.78, 0.22), strength=1.68)
-    mat_crimson = _make_additive_ribbon_mat("Mat_FX_SeizeCrimson", (1.00, 0.20, 0.10), strength=1.85)
-    mat_cyan = _make_additive_ribbon_mat("Mat_FX_FlareCyan", (0.22, 0.90, 1.00), strength=1.62)
-    mat_dust = _make_additive_ribbon_mat("Mat_FX_GoldenDustWash", (1.00, 0.78, 0.44), strength=1.18)
-
-    fx: dict[str, Any] = {}
-
-    # ------------------------------------------------------------------
-    # 1. BEAT 1A (18..115): EXPLOSIVE TURBINE FIREBALL + SPARKS + BILLOWING BLACK SMOKE PLUME!
-    # ------------------------------------------------------------------
-    # A. Procedural 3D Displaced Turbulent Fireball erupting from dorsal turbine exhausts!
-    bm_fb = bmesh.new()
-    bmesh.ops.create_icosphere(bm_fb, subdivisions=3, radius=0.22)
-    for v in bm_fb.verts:
-        p = v.co
-        disp = 1.0 + 0.30 * math.sin(p.x * 18.0 + 0.7) * math.cos(p.y * 16.0) + 0.22 * math.sin(p.z * 21.0)
-        v.co = p * disp
-    fire_obj = _new_fx_obj("FX_B1A_TurbineFireball", bm_fb, mat_fire, col, parent=heli_root, location=C.HELI_EXHAUST_LOCAL_POS)
-    for f in sorted(set(range(18, 86, 2)) | {18, 22, 28, 45, 85}):
-        dt = float(f - 18)
-        grow = C.smootherstep(18.0, 26.0, float(f))
-        fade = 1.0 - C.smoothstep(34.0, 82.0, float(f))
-        sc = max(0.001, (0.35 + 1.45 * grow) * (0.25 + 0.75 * fade))
-        fire_obj.scale = Vector((sc * 1.15, sc * 1.55, sc))
-        fire_obj.rotation_euler = Euler((dt * 0.14, dt * 0.18, dt * 0.11), "XYZ")
-        fire_obj.keyframe_insert("scale", frame=f)
-        fire_obj.keyframe_insert("rotation_euler", frame=f)
-    _key_visibility([fire_obj], [(18, 85)], total_frames)
-    fx["b1a_fireball"] = fire_obj
-
-    # B. Curved 3D Tapered Metallic Spark Streams blasting aft from the blown turbine!
-    bm_sp = bmesh.new()
-    for k in range(10):
-        ang = (k / 10.0) * 2.0 * math.pi
-        pts_s = []
-        for s in range(8):
-            u = s / 7.0
-            sx = math.cos(ang) * (0.06 + 0.42 * u)
-            sy = 0.05 + 0.95 * u
-            sz = math.sin(ang) * (0.05 + 0.28 * u) - 0.18 * (u * u)
-            pts_s.append(Vector((sx, sy, sz)))
-        _add_open_ribbon_tube(bm_sp, pts_s, 0.011, 0.002, segs=6)
-    sparks_obj = _new_fx_obj("FX_B1A_TurbineSparks", bm_sp, mat_spark, col, parent=heli_root, location=C.HELI_EXHAUST_LOCAL_POS)
-    for f in (18, 26, 40, 62, 85):
-        grow = C.smootherstep(18.0, 32.0, float(f))
-        fade = 1.0 - C.smoothstep(44.0, 85.0, float(f))
-        sc = max(0.001, grow * fade)
-        sparks_obj.scale = Vector((sc, sc * 1.25, sc))
-        sparks_obj.keyframe_insert("scale", frame=f)
-    _key_visibility([sparks_obj], [(18, 85)], total_frames)
-    fx["b1a_sparks"] = sparks_obj
-
-    # C. Billowing Dark Charcoal Exhaust Smoke Plume (7 streaming puffs trailing aft & rising!)
-    smoke_objs: list[bpy.types.Object] = []
-    for k in range(7):
-        bm_sm = bmesh.new()
-        bmesh.ops.create_icosphere(bm_sm, subdivisions=2, radius=0.14 + 0.025 * k)
-        for v in bm_sm.verts:
-            p = v.co
-            v.co = p * (1.0 + 0.22 * math.sin(p.x * 12.0 + k) * math.cos(p.z * 11.0))
-        sm_o = _new_fx_obj(f"FX_B1A_EngineSmoke_{k:02d}", bm_sm, mat_smoke, col, parent=heli_root, location=C.HELI_EXHAUST_LOCAL_POS)
-        for f in range(18, C.B1_EXTERIOR_END + 1, 3):
-            phase = ((f - 18) * 0.045 + k / 7.0) % 1.0
-            ex, ey, ez = C.HELI_EXHAUST_LOCAL_POS
-            sm_o.location = Vector((
-                ex + 0.14 * math.sin(phase * 5.0 + k),
-                ey + 0.08 + phase * 1.55,
-                ez + 0.04 + phase * 0.42,
-            ))
-            sc = max(0.01, (0.35 + 1.45 * phase) * C.smoothstep(18.0, 28.0, float(f)) * (1.0 - 0.35 * phase))
-            sm_o.scale = Vector((sc, sc * 1.2, sc))
-            sm_o.keyframe_insert("location", frame=f)
-            sm_o.keyframe_insert("scale", frame=f)
-        smoke_objs.append(sm_o)
-    _key_visibility(smoke_objs, [(18, C.B1_EXTERIOR_END)], total_frames)
-    fx["b1a_smoke"] = smoke_objs
-
-    # ------------------------------------------------------------------
-    # 2. BEAT 2 (345..558): SEIZED TURBINE CRIMSON STALL HALO
-    # ------------------------------------------------------------------
-    bm_sz = bmesh.new()
-    _add_ring_mesh(bm_sz, 0.125, 0.013, 0.0, 28)
-    _add_ring_mesh(bm_sz, 0.175, 0.008, 0.0, 28)
-    seize_obj = _new_fx_obj("FX_B2_TurbineSeizeHalo", bm_sz, mat_crimson, col, parent=heli_root, location=C.HELI_TURBINE_LOCAL_POS)
-    seize_obj.rotation_euler = Euler((math.radians(90.0), 0.0, 0.0), "XYZ")
-    for f in (342, 355, 405, 535, 558):
-        pulse = C.smoothstep(342.0, 355.0, float(f)) * (1.0 - C.smoothstep(535.0, 558.0, float(f)))
-        sc = max(0.001, 0.85 + 0.25 * pulse)
-        seize_obj.scale = Vector((sc, sc, sc))
-        seize_obj.keyframe_insert("scale", frame=f)
-    _key_visibility([seize_obj], [(342, 558)], total_frames)
-    fx["b2_seize_halo"] = seize_obj
-
-    # ------------------------------------------------------------------
-    # 3. BEAT 3 (571..960): 6 CLEAN WIDE 3D UPWARD EMERALD RIBBON ARROWS (ZERO SPAGHETTI!)
-    # ------------------------------------------------------------------
-    airflow_objs: list[bpy.types.Object] = []
-    # Organized symmetric columns left & right beneath the rotor blades (never tangling over the fuselage!)
-    arrow_cols = [
-        (-0.92, -0.10), (-0.64, 0.20), (-0.36, -0.26),
-        (+0.36, -0.26), (+0.64, 0.20), (+0.92, -0.10),
-    ]
-    for idx, (ax, ay) in enumerate(arrow_cols):
-        bm_ar = bmesh.new()
-        pts_a: list[Vector] = []
-        n_s = 12
-        for s in range(n_s):
-            u = s / float(n_s - 1)
-            z = -0.82 + u * 1.48
-            # Gentle aerodynamic curve bending cleanly into the spinning rotor disc!
-            swirl_x = ax + 0.12 * math.sin(u * math.pi) * (1.0 if ax >= 0 else -1.0)
-            swirl_y = ay - 0.10 * (u * u)
-            pts_a.append(Vector((swirl_x, swirl_y, z)))
-        _add_wide_3d_ribbon_arrow(bm_ar, pts_a, width=0.058, head_len=0.17, head_w=0.145)
-        ar_obj = _new_fx_obj(f"FX_B3_UpwardRibbonArrow_{idx:02d}", bm_ar, mat_emerald, col, parent=heli_root)
-        for f in range(571, 961, 4):
-            phase = ((f - 571) * 0.022 + (idx % 3) * 0.33) % 1.0
-            ar_obj.location = Vector((0.0, 0.0, -0.26 + phase * 0.56))
-            vis_env = math.sin(math.pi * phase) ** 0.45
-            sc = max(0.01, 0.72 + 0.32 * vis_env)
-            ar_obj.scale = Vector((sc, sc, sc))
-            ar_obj.keyframe_insert("location", frame=f)
-            ar_obj.keyframe_insert("scale", frame=f)
-        airflow_objs.append(ar_obj)
-    _key_visibility(airflow_objs, [(571, 960)], total_frames)
-    fx["b3_airflow_arrows"] = airflow_objs
-
-    # Beat 3 Kinetic Flywheel Ring around rotor perimeter (charges up smoothly f=735..955!)
-    bm_fw = bmesh.new()
-    _add_ring_mesh(bm_fw, C.HELI_ROTOR_RADIUS * 0.97, 0.014, 0.0, 44)
-    fw_obj = _new_fx_obj("FX_B3_FlywheelRing", bm_fw, mat_gold, col, parent=heli_root, location=(0.0, 0.0, C.HELI_ROTOR_HUB_LOCAL_Z + 0.015))
-    for f in sorted(set(range(720, 961, 8)) | {720, 860, 960}):
-        pop = C.smootherstep(720.0, 810.0, float(f)) * (1.0 - C.smoothstep(938.0, 960.0, float(f)))
-        fw_obj.scale = Vector((max(0.001, pop), max(0.001, pop), max(0.001, pop)))
-        fw_obj.rotation_euler = Euler((0.0, 0.0, C.rotor_angle_rad_at(float(f)) * 0.5), "XYZ")
-        fw_obj.keyframe_insert("scale", frame=f)
-        fw_obj.keyframe_insert("rotation_euler", frame=f)
-    _key_visibility([fw_obj], [(720, 960)], total_frames)
-    fx["b3_flywheel_ring"] = fw_obj
-
-    # ------------------------------------------------------------------
-    # 4. BEAT 4 (961..1290): CLEAN MATCHING MAPLE-SEED & RESCUE-ROTOR LIFT SWIRLS!
-    # ------------------------------------------------------------------
-    bm_mv = bmesh.new()
-    pts_mv = [
-        Vector((math.cos(0.6 + (s / 24.0) * 3.8 * math.pi) * 0.58,
-                math.sin(0.6 + (s / 24.0) * 3.8 * math.pi) * 0.58,
-                -0.28 + (s / 24.0) * 0.58))
-        for s in range(25)
-    ]
-    _add_open_ribbon_tube(bm_mv, pts_mv, 0.007, 0.013, segs=6)
-    mv_obj = _new_fx_obj("FX_B4_MapleLiftSwirl", bm_mv, mat_gold, col, parent=maple_root)
-    _key_visibility([mv_obj], [(961, 1290)], total_frames)
-    fx["b4_maple_vortex"] = mv_obj
-
-    bm_hv = bmesh.new()
-    pts_hv = [
-        Vector((math.cos(0.4 + (s / 28.0) * 3.4 * math.pi) * 1.16,
-                math.sin(0.4 + (s / 28.0) * 3.4 * math.pi) * 1.16,
-                -0.14 + (s / 28.0) * 0.62))
-        for s in range(29)
-    ]
-    _add_open_ribbon_tube(bm_hv, pts_hv, 0.009, 0.016, segs=6)
-    hv_obj = _new_fx_obj("FX_B4_HeliLiftSwirl", bm_hv, mat_emerald, col, parent=heli_root)
-    for f in (961, 1125, 1290):
-        hv_obj.rotation_euler = Euler((0.0, 0.0, C.rotor_angle_rad_at(float(f)) * 0.30), "XYZ")
-        hv_obj.keyframe_insert("rotation_euler", frame=f)
-    _key_visibility([hv_obj], [(961, 1290)], total_frames)
-    fx["b4_heli_vortex"] = hv_obj
-
-    # ------------------------------------------------------------------
-    # 5. BEAT 5B (1462..1580): 30-FOOT FLARE DOWNWASH AIR-CUSHION SHOCKWAVE RING
-    # ------------------------------------------------------------------
-    bm_fl = bmesh.new()
-    _add_ring_mesh(bm_fl, 1.06, 0.022, 0.0, 44)
-    _add_ring_mesh(bm_fl, 0.72, 0.014, -0.16, 36)
-    flare_obj = _new_fx_obj("FX_B5B_FlareCushionRing", bm_fl, mat_cyan, col, parent=heli_root, location=(0.0, 0.0, -0.20))
-    for f in sorted(set(range(1462, 1581, 4)) | {1462, 1522, 1580}):
-        u = C.smootherstep(1462.0, 1565.0, float(f))
-        sc = max(0.01, 0.55 + 0.80 * u)
-        flare_obj.location = Vector((0.0, 0.0, C.lerp(-0.14, -0.58, u)))
-        flare_obj.scale = Vector((sc, sc, max(0.01, 1.0 - 0.30 * u)))
-        flare_obj.keyframe_insert("location", frame=f)
-        flare_obj.keyframe_insert("scale", frame=f)
-    _key_visibility([flare_obj], [(1462, 1580)], total_frames)
-    fx["b5b_flare_cushion"] = flare_obj
-
-    # ------------------------------------------------------------------
-    # 6. BEAT 6 (1630..1785): EXPANDING GOLDEN GROUND-EFFECT ROOFTOP DUST WAVE!
-    # ------------------------------------------------------------------
-    hx, hy, hz = C.STAGE["helipad_center"]
-    bm_td = bmesh.new()
-    _add_ring_mesh(bm_td, 1.15, 0.024, 0.04, 48)
-    _add_ring_mesh(bm_td, 1.55, 0.014, 0.06, 48)
-    td_obj = _new_fx_obj("FX_B6_TouchdownDustWave", bm_td, mat_dust, col, parent=None, location=(hx, hy, hz + 0.02))
-    for f in sorted(set(range(1630, 1786, 4)) | {1630, 1685, 1785}):
-        u = C.smootherstep(1630.0, 1775.0, float(f))
-        sc = max(0.01, 0.65 + 1.15 * u)
-        fade = 1.0 - C.smoothstep(1715.0, 1785.0, float(f))
-        td_obj.scale = Vector((sc, sc, max(0.001, fade)))
-        td_obj.keyframe_insert("scale", frame=f)
-    _key_visibility([td_obj], [(1630, 1785)], total_frames)
-    fx["b6_touchdown_wash"] = td_obj
-
-    return fx
+    blast = _build_turbine_blast_and_soot(heli_root, col, total_frames)
+    ribbons = _build_airflow_and_maple_ribbons(heli_root, maple_root, col, total_frames)
+    dust = _build_touchdown_dust_wave(col, total_frames)
+    return {"blast": blast, "ribbons": ribbons, "dust": dust}

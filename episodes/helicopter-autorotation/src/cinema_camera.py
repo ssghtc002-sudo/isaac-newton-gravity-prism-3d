@@ -1,21 +1,30 @@
 """
-cinema_camera.py — Continuous 8-Segment 9:16 Portrait Cinema Camera & Exact DOF Focus Rig (V2 Ultimate)
+cinema_camera.py — Unified 1:1 Seamless Fly-Through Portrait Cinema Camera & Exact DOF Rig (V3 Pro)
 for Episode #5: "Why a Helicopter With a Dead Engine DOESN'T Fall Like a Rock" (60 fps, 1800 frames).
 
-Pure-Python safe (zero `bpy` required for `camera_state_at` & `project_ndc`) so `labels_3d.py` and
-`verify_framing.py` validate exact 9:16 NDC coordinates & DOF sharpness before rendering!
+V3 Unified 1:1 Single-Take & Heli-Relative Choreography:
+  - ACT 1 (`1..570`, 9.5 s, ZERO HARD CUTS!):
+      * Beat 1A (`1..92`): Tight exterior tracking alongside the 1:1 Airbus H145 as its starboard dorsal
+        turbine explodes in turbulent flame, sparks & dark soot smoke (`f/7.5`).
+      * Seamless Windshield Fly-Through (`92..126`): Camera curves cleanly around the anti-glare nose and
+        glides STRAIGHT THROUGH the center windshield corridor into the cabin!
+      * Beat 1B (`126..234`): Locked in Heli-local space (zero motion-blur smear!) facing BOTH olive-tactical
+        pilots, flashing crimson `ENG OUT`, crashing 3D `ENG 0%` needle & gloved collective slam (`f/7.5`).
+      * Seamless Roof Rise (`234..290`): Camera glides smoothly UP above the cabin roof right as local-space
+        X-ray sweeps back the dorsal fairing onto the 12 golden cam sprags directly above the pilots' helmets!
+      * Beat 2 (`290..570`): Orbiting macro inspection of the 1:1 seized crimson turbine gear & 12 golden
+        chamfered cam sprags unlocking (`f/7.8`).
+  - ACT 2 (`571..960`, cut @ 571): Wide golden-hour aerial tracking arc of the full 11.5 m 1:1 H145 gliding
+    past curtain-wall glass skyscrapers with 6 smooth 64-segment emerald upward airflow ribbons (`f/7.8`).
+  - ACT 3 (`961..1290`, cut @ 961): Forced-perspective macro side-by-side: detailed botanical 3D maple seed
+    (~2.6 m foreground-left) matched to full-scale 1:1 H145 (~17 m right mid-ground) (`f/7.8`).
+  - ACT 4 (`1291..1450`, cut @ 1291): Intimate label-free `f/3.6` shallow-DOF bokeh close-up INSIDE the same
+    descending 1:1 H145 cockpit as radar altimeter drops `128 -> 31 ft` and Pilot pulls collective UP!
+  - ACT 5 (`1451..1800`, cut @ 1451, ZERO CUT BETWEEN FLARE & TOUCHDOWN!):
+      * Continuous heroic low-angle exterior tracking beside the 18 m weathered rooftop helipad as the 1:1
+        H145 flares nose-up `+22°` (`f/8.0`) and settles smoothly to exact `0.000 mm` flush skid touchdown (`f/7.5`)!
 
-V2 Ultimate Camera Grammar (`AGENTS.md` V12):
-  - Beat 1A (1..115):     Tight dramatic exterior tracking shot beside the modern rescue chopper as its
-                          dorsal turbine explodes in fire, sparks & black smoke (`f/7.5`, sharp label!)
-  - Beat 1B (116..240):   Hard cut INSIDE the dark enclosed cockpit — urgent close-up on Pilot (+0.40),
-                          Co-Pilot (-0.40), crashing 3D `ENG 0%` tachometer needle & collective slam (`f/7.5`)
-  - Beat 2  (241..570):   Macro push-in on X-ray dorsal cowling, seized crimson turbine & golden cam sprags (`f/7.8`)
-  - Beat 3  (571..960):   Dynamic aerial tracking arc following autorotation glide + wide emerald 3D arrows (`f/7.8`)
-  - Beat 4  (961..1290):  Crisp side-by-side comparison: hero 3D Maple Seed (left) vs Rescue Rotor (right) (`f/7.5`)
-  - Beat 5A (1291..1450): Label-free enclosed cockpit flare pull close-up with creamy `f/3.6` shallow bokeh!
-  - Beat 5B (1451..1580): Dramatic low-angle exterior 30-foot nose-up flare over rooftop helipad (`f/8.0`)
-  - Beat 6  (1581..1800): Golden-hour rooftop helipad touchdown hero arc with 0.000 mm flush skid contact (`f/7.5`)
+Pure-Python safe (zero `bpy` needed for `camera_state_at` & `project_ndc`).
 """
 from __future__ import annotations
 
@@ -39,12 +48,12 @@ except ImportError:
 
 RES_X: int = 1080
 RES_Y: int = 1920
-ASPECT: float = RES_X / float(RES_Y)  # 0.5625 (9:16 portrait)
+ASPECT: float = RES_X / float(RES_Y)  # 0.5625
 SENSOR_WIDTH_MM: float = 36.0
-# Blender sensor_fit='AUTO' on portrait 1080x1920 fits 36mm along vertical sensor height!
 SENSOR_H_EFF_MM: float = SENSOR_WIDTH_MM
 SENSOR_W_EFF_MM: float = SENSOR_WIDTH_MM * ASPECT  # 20.25 mm
 
+HARD_CUT_FRAMES: tuple[int, ...] = C.HARD_CUT_FRAMES
 Vec3 = tuple[float, float, float]
 
 
@@ -94,8 +103,7 @@ def _eval_piecewise_scalar(kfs: Sequence[tuple[float, float]], f: float) -> floa
         return kfs[-1][1]
     for (f0, v0), (f1, v1) in zip(kfs, kfs[1:]):
         if f <= f1:
-            u = C.smootherstep(f0, f1, f)
-            return C.lerp(v0, v1, u)
+            return C.lerp(v0, v1, C.smootherstep(f0, f1, f))
     return kfs[-1][1]
 
 
@@ -106,8 +114,7 @@ def _eval_piecewise_vec3(kfs: Sequence[tuple[float, Vec3]], f: float) -> Vec3:
         return kfs[-1][1]
     for (f0, v0), (f1, v1) in zip(kfs, kfs[1:]):
         if f <= f1:
-            u = C.smootherstep(f0, f1, f)
-            return _lerp3(v0, v1, u)
+            return _lerp3(v0, v1, C.smootherstep(f0, f1, f))
     return kfs[-1][1]
 
 
@@ -133,209 +140,192 @@ def project_ndc(
 
 
 # ==============================================================================
-# SUBTLE AERODYNAMIC & MECHANICAL MOTION FX (BOUNDED CLEANLY INSIDE BEATS)
+# SUBTLE CINEMA CAMERA IMPULSE FX (BOUNDED CLEANLY INSIDE ACTS)
 # ==============================================================================
 def _motion_fx(f: float) -> tuple[Vec3, Vec3, float]:
     cx = cy = cz = 0.0
     tx = ty = tz = 0.0
     lens_d = 0.0
 
-    # Beat 1A (f=18..72): Explosive turbine compressor-stall camera shockwave!
+    # Beat 1A (`f=18..74`): Compressor-stall explosion camera punch!
     f_eng = float(C.EV["b1_engine_flameout"])
-    if f_eng <= f <= f_eng + 54.0:
+    if f_eng <= f <= f_eng + 56.0:
         dt = f - f_eng
-        env = C.smoothstep(f_eng, f_eng + 2.0, f) * math.exp(-0.075 * dt) * (1.0 - C.smoothstep(f_eng + 40.0, f_eng + 54.0, f))
-        cx += 0.022 * env * math.sin(dt * 2.1)
-        cz += 0.018 * env * math.cos(dt * 2.4)
-        lens_d += 0.55 * env
+        env = C.smoothstep(f_eng, f_eng + 2.0, f) * math.exp(-0.075 * dt) * (1.0 - C.smoothstep(f_eng + 40.0, f_eng + 56.0, f))
+        cx += 0.095 * env * math.sin(dt * 2.1)
+        cz += 0.080 * env * math.cos(dt * 2.4)
+        lens_d += 0.60 * env
 
-    # Beat 1B (f=118..165): Cockpit cabin shudder & collective slam impulse
-    if 118.0 <= f <= 165.0:
-        dt = f - 118.0
-        env = C.smoothstep(118.0, 122.0, f) * (1.0 - C.smoothstep(150.0, 165.0, f))
-        cx += 0.008 * env * math.sin(dt * 1.8)
-        cz += 0.007 * env * math.cos(dt * 2.2)
+    # Beat 1B (`f=122..168`): Subtle enclosed-cockpit cabin vibration
+    if 122.0 <= f <= 168.0:
+        dt = f - 122.0
+        env = C.smoothstep(122.0, 126.0, f) * (1.0 - C.smoothstep(154.0, 168.0, f))
+        cx += 0.008 * env * math.sin(dt * 1.9)
+        cz += 0.007 * env * math.cos(dt * 2.3)
 
-    # Beat 2 (f=345..380): Seized turbine shaft clunk micro-jolt
+    # Beat 2 (`f=345..382`): Seized turbine gear dead-stop micro-jolt
     f_sz = float(C.EV["b2_shaft_seize"])
-    if f_sz <= f <= f_sz + 35.0:
+    if f_sz <= f <= f_sz + 37.0:
         dt = f - f_sz
-        env = C.smoothstep(f_sz, f_sz + 2.0, f) * math.exp(-0.12 * dt) * (1.0 - C.smoothstep(f_sz + 24.0, f_sz + 35.0, f))
-        cx += -0.006 * env * math.sin(dt * 2.1)
-        cz += 0.005 * env * math.cos(dt * 1.8)
+        env = C.smoothstep(f_sz, f_sz + 2.0, f) * math.exp(-0.12 * dt) * (1.0 - C.smoothstep(f_sz + 25.0, f_sz + 37.0, f))
+        cx += -0.018 * env * math.sin(dt * 2.1)
+        cz += 0.014 * env * math.cos(dt * 1.8)
 
-    # Beat 5B (f=1462..1520): 30-foot flare air-bite cushion punch
+    # Beat 5B (`f=1462..1524`): 30-foot flare air-wall shockwave punch
     f_fl = float(C.EV["b5_flare_bite"])
-    if f_fl <= f <= f_fl + 58.0:
+    if f_fl <= f <= f_fl + 62.0:
         dt = f - f_fl
-        env = C.smoothstep(f_fl, f_fl + 4.0, f) * math.exp(-0.07 * dt) * (1.0 - C.smoothstep(f_fl + 42.0, f_fl + 58.0, f))
-        cz += 0.012 * env * math.sin(dt * 1.2)
-        lens_d += 0.42 * env
+        env = C.smoothstep(f_fl, f_fl + 4.0, f) * math.exp(-0.07 * dt) * (1.0 - C.smoothstep(f_fl + 44.0, f_fl + 62.0, f))
+        cz += 0.065 * env * math.sin(dt * 1.2)
+        lens_d += 0.45 * env
 
-    # Beat 6 (f=1685..1718): Gentle skid-on-helipad touchdown settle
+    # Beat 6 (`f=1685..1720`): Cushioned rooftop touchdown settle
     f_td = float(C.EV["b6_skid_touchdown"])
-    if f_td <= f <= f_td + 33.0:
+    if f_td <= f <= f_td + 35.0:
         dt = f - f_td
-        env = C.smoothstep(f_td, f_td + 2.0, f) * math.exp(-0.14 * dt) * (1.0 - C.smoothstep(f_td + 22.0, f_td + 33.0, f))
-        cz += -0.010 * env * math.sin(dt * 1.4)
+        env = C.smoothstep(f_td, f_td + 2.0, f) * math.exp(-0.14 * dt) * (1.0 - C.smoothstep(f_td + 24.0, f_td + 35.0, f))
+        cz += -0.042 * env * math.sin(dt * 1.4)
 
     return (cx, cy, cz), (tx, ty, tz), lens_d
 
 
 # ==============================================================================
-# 8-SEGMENT CINEMA CAMERA CHOREOGRAPHY (9:16 PORTRAIT, ZERO GIMBAL FLIP)
+# ACT 1 (`1..570`): CONTINUOUS HELI-LOCAL SINGLE-TAKE FLY-THROUGH!
+#   Exterior Flaming H145 -> Through Center Windshield Into Pilots -> Up Through Roof Into X-Ray Clutch!
+#   All waypoints are in `Heli_Root` LOCAL coordinates -> ZERO clipping, ZERO face motion-blur smear!
 # ==============================================================================
-# Beat 1A (1..115): Dramatic Exterior Tracking Shot — Turbine Fire Burst, Sparks & Black Smoke!
-_B1A_CAM_KFS: list[tuple[float, Vec3]] = [
-    (1.0, (-0.56, -3.55, 2.30)),
-    (45.0, (-0.28, -3.35, 2.22)),
-    (115.0, (0.16, -3.15, 2.08)),
+_ACT1_LOCAL_CAM_KFS: list[tuple[float, Vec3]] = [
+    # Beat 1A Exterior (3/4 front-starboard tracking: shows full H145 + flaming starboard turbine + pilots in glass!)
+    (1.0, (5.20, -11.40, 2.35)),
+    (55.0, (4.35, -10.50, 2.15)),
+    (92.0, (3.15, -8.80, 1.85)),
+    # Seamless Windshield Fly-Through Corridor (curves cleanly in front of nose -> center windshield!)
+    (108.0, (0.75, -5.20, 1.46)),
+    (124.0, (-0.06, -3.28, 1.38)),
+    # Beat 1B Enclosed Cockpit (locked cleanly facing BOTH olive-tactical pilots + crashing ENG 0% needle!)
+    (175.0, (0.04, -3.16, 1.35)),
+    (234.0, (0.10, -3.12, 1.35)),
+    # Seamless Roof Rise Out Into Dorsal X-Ray Transmission Bay (directly above pilots' helmets!)
+    (262.0, (-0.85, -3.55, 2.45)),
+    (295.0, (-1.65, -3.20, 3.05)),
+    # Beat 2 Macro X-Ray Orbit on Seized Crimson Turbine + 12 Golden Cam Sprags!
+    (415.0, (-0.55, -2.85, 2.96)),
+    (570.0, (0.85, -2.75, 2.88)),
 ]
-_B1A_TGT_KFS: list[tuple[float, Vec3]] = [
-    (1.0, (-0.24, 0.30, 2.40)),
-    (55.0, (-0.04, 0.25, 2.28)),
-    (115.0, (0.14, 0.20, 2.12)),
+_ACT1_LOCAL_TGT_KFS: list[tuple[float, Vec3]] = [
+    (1.0, (0.15, 0.25, 1.35)),
+    (55.0, (0.20, 0.25, 1.38)),
+    (92.0, (0.15, -0.35, 1.32)),
+    (108.0, (0.04, -1.45, 1.20)),
+    (124.0, (0.00, -1.62, 1.15)),
+    (175.0, (0.03, -1.65, 1.13)),
+    (234.0, (0.05, -1.65, 1.13)),
+    (262.0, (0.04, -0.95, 1.65)),
+    (295.0, (0.04, -0.20, 1.96)),
+    (415.0, (0.04, -0.18, 1.96)),
+    (570.0, (0.04, -0.15, 1.96)),
 ]
-_B1A_LENS_KFS: list[tuple[float, float]] = [
-    (1.0, 24.5),
-    (55.0, 26.2),
-    (115.0, 27.8),
-]
-
-# Beat 1B (116..240, hard cut @ 116): Dark Enclosed 1:1 Cockpit — Panic Crew, Crashing ENG 0% & Collective Slam!
-_B1B_CAM_KFS: list[tuple[float, Vec3]] = [
-    (116.0, (-0.10, -1.78, 1.37)),
-    (175.0, (0.02, -1.68, 1.35)),
-    (240.0, (0.10, -1.60, 1.34)),
-]
-_B1B_TGT_KFS: list[tuple[float, Vec3]] = [
-    (116.0, (0.00, 0.14, 1.18)),
-    (175.0, (0.04, 0.12, 1.14)),
-    (240.0, (0.06, 0.10, 1.13)),
-]
-_B1B_LENS_KFS: list[tuple[float, float]] = [
-    (116.0, 21.8),
-    (175.0, 22.8),
-    (240.0, 23.6),
-]
-
-# Beat 2 (241..570, hard cut @ 241): Dorsal Macro X-Ray on Modern Cowling, Seized Shaft & 12 Golden Cam Sprags
-_B2_CAM_KFS: list[tuple[float, Vec3]] = [
-    (241.0, (-0.42, -1.66, 2.42)),
-    (360.0, (-0.26, -1.52, 2.38)),
-    (460.0, (-0.14, -1.42, 2.34)),
-    (570.0, (-0.06, -1.36, 2.32)),
-]
-_B2_TGT_KFS: list[tuple[float, Vec3]] = [
-    (241.0, (0.00, 0.04, 2.13)),
-    (410.0, (0.00, 0.03, 2.14)),
-    (570.0, (0.00, 0.02, 2.15)),
-]
-_B2_LENS_KFS: list[tuple[float, float]] = [
-    (241.0, 30.5),
-    (410.0, 33.0),
-    (570.0, 34.8),
+_ACT1_LENS_KFS: list[tuple[float, float]] = [
+    (1.0, 26.0),
+    (92.0, 27.5),
+    (124.0, 22.8),
+    (234.0, 23.8),
+    (295.0, 31.0),
+    (425.0, 33.5),
+    (570.0, 35.0),
 ]
 
-# Beat 3 (571..960, hard cut @ 571): Aerial Tracking Shot of Autorotation Glide & Wide 3D Emerald Ribbon Arrows
+# ==============================================================================
+# ACT 2 (`571..960`): WIDE GOLDEN-HOUR AUTOROTATION GLIDE (World Space)
+# ==============================================================================
 _B3_CAM_KFS: list[tuple[float, Vec3]] = [
-    (571.0, (-0.64, -3.98, 2.22)),
-    (710.0, (-0.24, -3.86, 2.10)),
-    (840.0, (0.14, -3.76, 1.98)),
-    (960.0, (0.44, -3.68, 1.88)),
+    (571.0, (-4.2, -14.8, 41.5)),
+    (765.0, (0.0, -14.6, 36.8)),
+    (960.0, (4.2, -14.2, 32.0)),
 ]
 _B3_TGT_KFS: list[tuple[float, Vec3]] = [
-    (571.0, (-0.26, 0.28, 2.34)),
-    (765.0, (0.00, 0.20, 2.16)),
-    (960.0, (0.22, 0.12, 1.98)),
+    (571.0, (-2.8, 3.0, 44.2)),
+    (765.0, (-0.3, 1.0, 39.2)),
+    (960.0, (2.2, -1.2, 34.2)),
 ]
 _B3_LENS_KFS: list[tuple[float, float]] = [
-    (571.0, 24.0),
-    (765.0, 25.0),
-    (960.0, 26.2),
+    (571.0, 23.5),
+    (765.0, 24.5),
+    (960.0, 25.5),
 ]
 
-# Beat 4 (961..1290, hard cut @ 961): Side-by-Side Hero 3D Maple Seed (Left) vs Modern Rescue Rotor (Right)
+# ==============================================================================
+# ACT 3 (`961..1290`): FORCED-PERSPECTIVE MAPLE SEED (LEFT) VS 1:1 H145 (RIGHT)
+# ==============================================================================
 _B4_CAM_KFS: list[tuple[float, Vec3]] = [
-    (961.0, (-0.12, -3.52, 2.20)),
-    (1125.0, (-0.02, -3.40, 2.00)),
-    (1290.0, (0.06, -3.30, 1.82)),
+    (961.0, (-0.45, -16.60, 35.80)),
+    (1125.0, (-0.35, -16.80, 32.55)),
+    (1290.0, (-0.25, -17.00, 29.35)),
 ]
 _B4_TGT_KFS: list[tuple[float, Vec3]] = [
-    (961.0, (0.00, 0.14, 2.20)),
-    (1125.0, (0.00, 0.14, 1.98)),
-    (1290.0, (0.00, 0.14, 1.76)),
+    (961.0, (-0.20, -11.50, 35.80)),
+    (1125.0, (-0.15, -11.65, 32.55)),
+    (1290.0, (-0.10, -11.80, 29.35)),
 ]
 _B4_LENS_KFS: list[tuple[float, float]] = [
     (961.0, 22.8),
-    (1125.0, 23.5),
-    (1290.0, 24.2),
+    (1125.0, 23.2),
+    (1290.0, 23.8),
 ]
 
-# Beat 5A (1291..1450, hard cut @ 1291): Enclosed Cockpit Final Flare Close-Up (Label-Free f/3.6 Bokeh!)
-_B5A_CAM_KFS: list[tuple[float, Vec3]] = [
-    (1291.0, (0.16, -1.68, 1.37)),
-    (1370.0, (0.10, -1.62, 1.38)),
-    (1450.0, (0.04, -1.56, 1.39)),
+# ==============================================================================
+# ACT 4 (`1291..1450`): INTIMATE LABEL-FREE f/3.6 BOKEH COCKPIT FLARE PULL (Heli-Local!)
+# ==============================================================================
+_B5A_LOCAL_CAM_KFS: list[tuple[float, Vec3]] = [
+    (1291.0, (0.14, -3.22, 1.38)),
+    (1370.0, (0.08, -3.14, 1.38)),
+    (1450.0, (0.04, -3.08, 1.39)),
 ]
-_B5A_TGT_KFS: list[tuple[float, Vec3]] = [
-    (1291.0, (0.08, 0.18, 1.21)),
-    (1370.0, (0.06, 0.18, 1.20)),
-    (1450.0, (0.02, 0.18, 1.19)),
+_B5A_LOCAL_TGT_KFS: list[tuple[float, Vec3]] = [
+    (1291.0, (0.06, -1.60, 1.18)),
+    (1370.0, (0.04, -1.60, 1.18)),
+    (1450.0, (0.02, -1.60, 1.17)),
 ]
 _B5A_LENS_KFS: list[tuple[float, float]] = [
-    (1291.0, 22.2),
-    (1370.0, 22.8),
-    (1450.0, 23.4),
+    (1291.0, 22.6),
+    (1370.0, 23.2),
+    (1450.0, 23.8),
 ]
 
-# Beat 5B (1451..1580, hard cut @ 1451): Crisp f/8.0 Exterior 30-Foot Nose-Up Flare beside Rooftop Helipad
-_B5B_CAM_KFS: list[tuple[float, Vec3]] = [
-    (1451.0, (-0.42, -4.35, 1.62)),
-    (1515.0, (-0.24, -4.18, 1.56)),
-    (1580.0, (-0.08, -4.02, 1.50)),
+# ==============================================================================
+# ACT 5 (`1451..1800`): ONE CONTINUOUS HEROIC FLARE-TO-TOUCHDOWN ARC (World Space!)
+#   Zero cut between Beat 5B 30-Ft Flare & Beat 6 Flush Rooftop Landing!
+# ==============================================================================
+_ACT5_CAM_KFS: list[tuple[float, Vec3]] = [
+    (1451.0, (-5.8, -17.8, 20.6)),
+    (1525.0, (-3.6, -17.0, 20.4)),
+    (1585.0, (-1.6, -16.4, 20.6)),
+    (1685.0, (1.4, -15.6, 20.8)),
+    (1800.0, (3.8, -15.0, 20.6)),
 ]
-_B5B_TGT_KFS: list[tuple[float, Vec3]] = [
-    (1451.0, (-0.22, 0.46, 1.72)),
-    (1515.0, (-0.08, 0.45, 1.58)),
-    (1580.0, (0.04, 0.45, 1.46)),
+_ACT5_TGT_KFS: list[tuple[float, Vec3]] = [
+    (1451.0, (-2.6, 1.6, 23.2)),
+    (1525.0, (-1.1, 0.8, 21.8)),
+    (1585.0, (-0.2, 0.2, 20.8)),
+    (1685.0, (0.0, 0.0, 19.4)),
+    (1800.0, (0.0, 0.0, 19.3)),
 ]
-_B5B_LENS_KFS: list[tuple[float, float]] = [
-    (1451.0, 23.8),
-    (1515.0, 24.6),
-    (1580.0, 25.4),
-]
-
-# Beat 6 (1581..1800, hard cut @ 1581): Golden-Hour Rooftop Helipad Touchdown Hero Arc
-_B6_CAM_KFS: list[tuple[float, Vec3]] = [
-    (1581.0, (0.54, -4.05, 1.88)),
-    (1685.0, (0.12, -3.86, 1.72)),
-    (1800.0, (-0.34, -3.72, 1.62)),
-]
-_B6_TGT_KFS: list[tuple[float, Vec3]] = [
-    (1581.0, (0.06, 0.45, 1.36)),
-    (1685.0, (0.08, 0.45, 1.20)),
-    (1800.0, (0.08, 0.45, 1.18)),
-]
-_B6_LENS_KFS: list[tuple[float, float]] = [
-    (1581.0, 24.5),
-    (1690.0, 25.4),
-    (1800.0, 26.2),
+_ACT5_LENS_KFS: list[tuple[float, float]] = [
+    (1451.0, 24.0),
+    (1580.0, 24.8),
+    (1685.0, 25.4),
+    (1800.0, 26.0),
 ]
 
 
 def _fstop_at(f: float) -> float:
-    """f/7.5..f/8.0 on all labeled beats; shallow f/3.6 bokeh exclusively on label-free Beat 5A!"""
-    if f <= float(C.B1_EXTERIOR_END):
-        return 7.5
+    """f/7.5..f/8.0 on all labeled / wide shots; creamy f/3.6 bokeh exclusively on label-free Beat 5A!"""
     if f <= 240.0:
         return 7.5
-    if f <= 570.0:
-        return 7.8
     if f <= 960.0:
         return 7.8
     if f <= 1290.0:
-        return 7.5
+        return 7.8
     if f <= float(C.B5_COCKPIT_END):
         return 3.6
     if f <= 1580.0:
@@ -346,18 +336,12 @@ def _fstop_at(f: float) -> float:
 def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
     """Evaluate exact world-space camera state at frame `f` (1..1800)."""
     f = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
-    if f <= float(C.B1_EXTERIOR_END):
-        cp = _eval_piecewise_vec3(_B1A_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B1A_TGT_KFS, f)
-        ln = _eval_piecewise_scalar(_B1A_LENS_KFS, f)
-    elif f <= 240.0:
-        cp = _eval_piecewise_vec3(_B1B_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B1B_TGT_KFS, f)
-        ln = _eval_piecewise_scalar(_B1B_LENS_KFS, f)
-    elif f <= 570.0:
-        cp = _eval_piecewise_vec3(_B2_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B2_TGT_KFS, f)
-        ln = _eval_piecewise_scalar(_B2_LENS_KFS, f)
+    if f <= 570.0:
+        cp_loc = _eval_piecewise_vec3(_ACT1_LOCAL_CAM_KFS, f)
+        tp_loc = _eval_piecewise_vec3(_ACT1_LOCAL_TGT_KFS, f)
+        cp = C.heli_local_to_world(cp_loc, f)
+        tp = C.heli_local_to_world(tp_loc, f)
+        ln = _eval_piecewise_scalar(_ACT1_LENS_KFS, f)
     elif f <= 960.0:
         cp = _eval_piecewise_vec3(_B3_CAM_KFS, f)
         tp = _eval_piecewise_vec3(_B3_TGT_KFS, f)
@@ -367,17 +351,15 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
         tp = _eval_piecewise_vec3(_B4_TGT_KFS, f)
         ln = _eval_piecewise_scalar(_B4_LENS_KFS, f)
     elif f <= float(C.B5_COCKPIT_END):
-        cp = _eval_piecewise_vec3(_B5A_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B5A_TGT_KFS, f)
+        cp_loc = _eval_piecewise_vec3(_B5A_LOCAL_CAM_KFS, f)
+        tp_loc = _eval_piecewise_vec3(_B5A_LOCAL_TGT_KFS, f)
+        cp = C.heli_local_to_world(cp_loc, f)
+        tp = C.heli_local_to_world(tp_loc, f)
         ln = _eval_piecewise_scalar(_B5A_LENS_KFS, f)
-    elif f <= 1580.0:
-        cp = _eval_piecewise_vec3(_B5B_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B5B_TGT_KFS, f)
-        ln = _eval_piecewise_scalar(_B5B_LENS_KFS, f)
     else:
-        cp = _eval_piecewise_vec3(_B6_CAM_KFS, f)
-        tp = _eval_piecewise_vec3(_B6_TGT_KFS, f)
-        ln = _eval_piecewise_scalar(_B6_LENS_KFS, f)
+        cp = _eval_piecewise_vec3(_ACT5_CAM_KFS, f)
+        tp = _eval_piecewise_vec3(_ACT5_TGT_KFS, f)
+        ln = _eval_piecewise_scalar(_ACT5_LENS_KFS, f)
 
     if include_motion_fx:
         dc, dt, dl = _motion_fx(f)
@@ -385,7 +367,7 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
         tp = _add3(tp, dt)
         ln = max(16.0, ln + dl)
 
-    fdist = max(0.45, _len3(_sub3(tp, cp)))
+    fdist = max(0.55, _len3(_sub3(tp, cp)))
     return {
         "cam_pos": cp,
         "tgt_pos": tp,
@@ -409,15 +391,15 @@ def _mark_hard_cut_fcurves(obj: Any, cut_frames: Sequence[int]) -> None:
 
 
 def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Create & keyframe the 8-segment portrait cinema camera + TRACK_TO target + exact DOF focus rig."""
+    """Create & keyframe the V3 Unified 1:1 Seamless Fly-Through Cinema Camera + exact DOF focus rig."""
     if bpy is None:
         raise RuntimeError("build_camera() requires Blender bpy.")
 
     cam_data = bpy.data.cameras.new("CinemaCam_Heli_Data")
     cam_data.sensor_fit = "AUTO"
     cam_data.sensor_width = SENSOR_WIDTH_MM
-    cam_data.clip_start = 0.05
-    cam_data.clip_end = 420.0
+    cam_data.clip_start = 0.08
+    cam_data.clip_end = 900.0
     cam_data.dof.use_dof = True
 
     cam_obj = bpy.data.objects.new("CinemaCam_Heli", cam_data)
@@ -425,7 +407,7 @@ def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]
 
     tgt_obj = bpy.data.objects.new("CinemaCam_Heli_Target", None)
     tgt_obj.empty_display_type = "PLAIN_AXES"
-    tgt_obj.empty_display_size = 0.25
+    tgt_obj.empty_display_size = 0.40
     col.objects.link(tgt_obj)
 
     trk = cam_obj.constraints.new("TRACK_TO")
@@ -433,8 +415,10 @@ def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]
     trk.track_axis = "TRACK_NEGATIVE_Z"
     trk.up_axis = "UP_Y"
 
-    # Dense keyframe schedule + exact pre-cut/cut frame pairs for zero motion-blur smear across cuts!
+    # Dense keyframe schedule + exact pre-cut/cut frame pairs + dense fly-through corridor (step=1)!
     kfs: set[int] = set(range(1, total_frames + 1, 3)) | {1, total_frames}
+    kfs.update(range(88, 134))   # Windshield fly-through corridor @ 60fps precision
+    kfs.update(range(230, 300))  # Cabin roof rise into X-ray transmission @ 60fps precision
     for cf in C.HARD_CUT_FRAMES:
         for df in (-2, -1, 0, 1):
             ff = cf + df

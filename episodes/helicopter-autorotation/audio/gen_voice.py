@@ -375,6 +375,7 @@ def main() -> None:
     manifest = {
         "episode": tl.get("episode", "helicopter-autorotation"),
         "title": tl["title"],
+        "audioVersion": tl.get("audio", {}).get("audioVersion", C.AUDIO_VERSION),
         "duration": DURATION_S,
         "fps": int(C.FPS),
         "voice": DEFAULT_VOICE,

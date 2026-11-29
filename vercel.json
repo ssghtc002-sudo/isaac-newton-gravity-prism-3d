@@ -1,0 +1,15 @@
+{
+  "version": 2,
+  "functions": {
+    "api/index.mjs": {
+      "maxDuration": 30,
+      "includeFiles": "{VIRAL_SHORTS_ROADMAP.md,episodes/*/config/timeline.json,episodes/*/render_on_modal.py,episodes/*/subtitles/subtitles.ass,episodes/*/src/*.py,episodes/*/audio/*.py}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.mjs" },
+    { "source": "/health", "destination": "/api/index.mjs" },
+    { "source": "/favicon.ico", "destination": "/api/index.mjs" },
+    { "source": "/", "destination": "/api/index.mjs" }
+  ]
+}

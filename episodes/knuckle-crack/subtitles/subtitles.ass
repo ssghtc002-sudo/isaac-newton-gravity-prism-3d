@@ -1,0 +1,44 @@
+[Script Info]
+Title: Episode 6 - Knuckle Cracking
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,66,&H0038C8FF,&H00FFFFFF,&H00080A10,&H96000000,-1,0,0,0,100,100,0,0,1,8,3.0,2,80,80,235,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.16,0:00:00.96,Default,,0,0,0,,{\kf27}When {\kf20}you {\1c&H004258FF&\kf33}crack{\1c&H0038C8FF&}
+Dialogue: 0,0:00:00.96,0:00:02.17,Default,,0,0,0,,{\kf27}your {\1c&H00FFE633&\kf61}knuckles,{\1c&H0038C8FF&} {\kf33}you're
+Dialogue: 0,0:00:02.17,0:00:03.44,Default,,0,0,0,,{\kf20}not {\kf53}actually {\1c&H004258FF&\kf54}grinding{\1c&H0038C8FF&}
+Dialogue: 0,0:00:03.44,0:00:04.65,Default,,0,0,0,,{\kf27}your {\1c&H004258FF&\kf33}bones{\1c&H0038C8FF&} {\kf61}together.
+Dialogue: 0,0:00:04.86,0:00:05.68,Default,,0,0,0,,{\kf45}Inside {\kf37}every
+Dialogue: 0,0:00:05.68,0:00:06.79,Default,,0,0,0,,{\kf44}finger {\1c&H00FFE633&\kf37}joint{\1c&H0038C8FF&} {\kf30}sits
+Dialogue: 0,0:00:06.79,0:00:07.82,Default,,0,0,0,,{\kf13}a {\kf45}sealed {\kf45}pocket
+Dialogue: 0,0:00:07.82,0:00:08.78,Default,,0,0,0,,{\kf15}of {\1c&H00FFE633&\kf37}fluid{\1c&H0038C8FF&} {\kf44}packed
+Dialogue: 0,0:00:08.78,0:00:10.06,Default,,0,0,0,,{\kf30}with {\1c&H00FFE633&\kf67}dissolved{\1c&H0038C8FF&} {\1c&H00FFE633&\kf31}gas.{\1c&H0038C8FF&}
+Dialogue: 0,0:00:10.24,0:00:11.23,Default,,0,0,0,,{\kf28}Bend {\kf21}the {\kf50}finger,
+Dialogue: 0,0:00:11.23,0:00:12.35,Default,,0,0,0,,{\kf21}and {\1c&H004258FF&\kf56}pressure{\1c&H0038C8FF&} {\1c&H004258FF&\kf35}drops{\1c&H0038C8FF&}
+Dialogue: 0,0:00:12.35,0:00:13.26,Default,,0,0,0,,{\kf14}so {\kf28}fast {\kf28}that {\1c&H00FFE633&\kf21}gas{\1c&H0038C8FF&}
+Dialogue: 0,0:00:13.26,0:00:14.02,Default,,0,0,0,,{\1c&H004258FF&\kf28}rips{\1c&H0038C8FF&} {\kf21}out {\kf27}into
+Dialogue: 0,0:00:14.02,0:00:15.42,Default,,0,0,0,,{\kf13}a {\1c&H00FFE633&\kf77}microscopic{\1c&H0038C8FF&} {\1c&H00FFE633&\kf50}bubble.{\1c&H0038C8FF&}
+Dialogue: 0,0:00:15.62,0:00:16.35,Default,,0,0,0,,{\kf12}In {\kf11}a {\kf50}fraction
+Dialogue: 0,0:00:16.35,0:00:17.33,Default,,0,0,0,,{\kf12}of {\kf11}a {\1c&H004258FF&\kf75}millisecond,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:17.33,0:00:19.13,Default,,0,0,0,,{\kf25}that {\1c&H00FFE633&\kf37}bubble{\1c&H0038C8FF&}\N{\1c&H004258FF&\kf55}violently{\1c&H0038C8FF&} {\1c&H004258FF&\kf63}collapses,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:19.13,0:00:19.99,Default,,0,0,0,,{\kf37}firing {\kf18}the {\1c&H004258FF&\kf31}sharp{\1c&H0038C8FF&}
+Dialogue: 0,0:00:19.99,0:00:20.80,Default,,0,0,0,,{\1c&H004258FF&\kf31}crack{\1c&H0038C8FF&} {\kf18}you {\kf32}hear.
+Dialogue: 0,0:00:21.02,0:00:21.42,Default,,0,0,0,,{\kf17}You {\kf23}can't
+Dialogue: 0,0:00:21.42,0:00:22.11,Default,,0,0,0,,{\1c&H004258FF&\kf29}crack{\1c&H0038C8FF&} {\kf11}it {\kf29}again
+Dialogue: 0,0:00:22.11,0:00:23.03,Default,,0,0,0,,{\kf17}for {\1c&H00FFE633&\kf35}twenty{\1c&H0038C8FF&} {\1c&H00FFE633&\kf40}minutes{\1c&H0038C8FF&}
+Dialogue: 0,0:00:23.03,0:00:24.00,Default,,0,0,0,,{\kf29}until {\kf23}that {\kf45}leftover
+Dialogue: 0,0:00:24.00,0:00:24.69,Default,,0,0,0,,{\1c&H00FFE633&\kf17}gas{\1c&H0038C8FF&} {\kf52}dissolves
+Dialogue: 0,0:00:24.69,0:00:25.56,Default,,0,0,0,,{\kf23}back {\kf23}into {\1c&H00FFE633&\kf41}liquid.{\1c&H0038C8FF&}
+Dialogue: 0,0:00:25.74,0:00:26.65,Default,,0,0,0,,{\kf17}One {\kf34}doctor {\kf40}cracked
+Dialogue: 0,0:00:26.65,0:00:27.27,Default,,0,0,0,,{\kf23}only {\kf17}his {\kf22}left
+Dialogue: 0,0:00:27.27,0:00:27.95,Default,,0,0,0,,{\kf23}hand {\kf17}for {\1c&H00FFE633&\kf28}sixty{\1c&H0038C8FF&}
+Dialogue: 0,0:00:27.95,0:00:29.27,Default,,0,0,0,,{\1c&H00FFE633&\kf28}years{\1c&H0038C8FF&} {\kf23}with {\1c&H00FFE633&\kf23}zero{\1c&H0038C8FF&}\N{\1c&H004258FF&\kf58}arthritis,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:29.27,0:00:29.84,Default,,0,0,0,,{\kf29}which {\kf11}is {\kf17}why

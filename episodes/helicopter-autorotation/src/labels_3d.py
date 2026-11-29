@@ -161,24 +161,20 @@ def verify_font_glyphs(font_path: str | Path, texts: list[str] | None = None) ->
 
 
 def _target_world_pos(key: str, f: float) -> tuple[float, float, float]:
-    """Exact 3D component anchor point for each of the 6 contract callouts."""
+    """Exact 3D component anchor point in Unified 1:1 world space for each of the 6 contract callouts."""
     if key == "engine_dead":
-        hpos, _ = C.heli_pose_at(f)
-        return (hpos[0], hpos[1] + 0.16, hpos[2] + 0.28)
+        return C.heli_local_to_world(C.HELI_EXHAUST_LOCAL_POS, f)
     if key == "sprag_clutch":
-        return tuple(C.STAGE["b2_clutch_world"])
+        return C.heli_local_to_world(C.HELI_CLUTCH_LOCAL_POS, f)
     if key == "upward_airflow":
-        hpos, _ = C.heli_pose_at(f)
-        return (hpos[0], hpos[1] - 0.12, hpos[2] + 0.44)
+        return C.heli_local_to_world(C.HELI_ROTOR_HUB_LOCAL_POS, f)
     if key == "maple_seed_lift":
         mpos, _ = C.maple_seed_pose_at(f)
-        return (mpos[0] + 0.08, mpos[1], mpos[2] + 0.08)
+        return (mpos[0] + 0.14, mpos[1], mpos[2] + 0.08)
     if key == "flare_30ft":
-        hpos, _ = C.heli_pose_at(f)
-        return (hpos[0], hpos[1] - 0.10, hpos[2] + 0.36)
+        return C.heli_local_to_world((0.00, -0.35, 2.15), f)
     if key == "zero_engine":
-        hpos, _ = C.heli_pose_at(f)
-        return (hpos[0], hpos[1] - 0.05, hpos[2] + 0.42)
+        return C.heli_local_to_world(C.HELI_ROTOR_HUB_LOCAL_POS, f)
     raise KeyError(f"Unknown label key: {key!r}")
 
 

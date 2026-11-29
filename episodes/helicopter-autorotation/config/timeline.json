@@ -15,7 +15,8 @@
     "targetLufs": -14.0,
     "truePeakDbfs": -1.5,
     "aacBitrate": "320k",
-    "sfxGain": 1.18,
+    "audioVersion": "v3_cinema_foley",
+    "sfxGain": 1.28,
     "transientGuardMs": 380
   },
   "speakers": {

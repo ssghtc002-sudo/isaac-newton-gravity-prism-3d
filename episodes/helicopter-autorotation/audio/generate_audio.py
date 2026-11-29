@@ -57,8 +57,8 @@ LIMITER_CEILING_LIN: float = 10.0 ** (LIMITER_CEILING_DBFS / 20.0)
 MAX_TRUE_PEAK_DBFS: float = -1.50
 
 VOICE_GAIN: float = 1.22
-BGM_GAIN: float = 0.50
-SFX_GAIN: float = 1.12
+BGM_GAIN: float = 0.44
+SFX_GAIN: float = 1.26
 
 BGM_DUCK_DB: float = -9.5
 SFX_BED_DUCK_DB: float = -1.8
