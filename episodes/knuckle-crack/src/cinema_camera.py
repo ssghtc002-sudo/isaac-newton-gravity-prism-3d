@@ -91,28 +91,29 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
 
     ox, oy, oz = C.JOINT_STAGE_ORIGIN
 
-    # Beat 2 (286..610): Stage B — Full-Finger Anatomical Cutaway (46->48mm f/7.6, generous framing!)
+    # Beat 2 (286..610): Stage B — Dynamic 3/4 Dorsal-Lateral Establishing Glide (42->49mm f/7.6)
+    # Showcases the full 4K photo-scanned finger, fingernail, dorsal hairs, neighboring fingers & surgical cutaway!
     if ff <= C.BEATS["beat2"][1]:
         u = C.smootherstep(286.0, 610.0, ff)
-        cam_p = _vlerp((ox - 0.10, oy - 1.04, oz + 0.09), (ox + 0.05, oy - 0.96, oz + 0.04), u)
-        tgt_p = (ox, oy, oz + 0.01)
-        lens_mm = C.lerp(46.0, 48.0, u)
+        cam_p = _vlerp((ox - 0.22, oy - 1.04, oz + 0.16), (ox + 0.06, oy - 0.94, oz + 0.03), u)
+        tgt_p = _vlerp((ox + 0.02, oy, oz + 0.01), (ox, oy, oz + 0.01), u)
+        lens_mm = C.lerp(42.0, 49.0, u)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 3 (611..930): Stage B — 12s Re-Hook Traction Pull & Tribonucleation Bubble Birth (48->52mm f/7.6!)
+    # Beat 3 (611..930): Stage B — Low-Angle Counter-Arc Tension Push-In (48->53mm f/7.6)
     if ff <= C.BEATS["beat3"][1]:
         u = C.smootherstep(611.0, 930.0, ff)
-        cam_p = _vlerp((ox + 0.04, oy - 0.96, oz + 0.05), (ox - 0.02, oy - 0.90, oz + 0.03), u)
-        tgt_p = (ox, oy, oz + 0.015)
-        lens_mm = C.lerp(48.0, 52.0, u)
+        cam_p = _vlerp((ox + 0.16, oy - 0.96, oz - 0.05), (ox - 0.07, oy - 0.89, oz + 0.04), u)
+        tgt_p = (ox, oy, oz + 0.012)
+        lens_mm = C.lerp(48.0, 53.0, u)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 4 (931..1255): Stage B — CLIMAX 0.08x Slow-Mo Zoom-Punch & Shockwave Recoil (50->58->51mm f/2.2!)
+    # Beat 4 (931..1255): Stage B — Plaque-Free CLIMAX 0.08x Zoom-Punch & Damped Shock Shake (50->58->51mm f/2.1!)
     if ff <= C.BEATS["beat4"][1]:
         u_pre = C.smootherstep(931.0, 1048.0, ff)
         u_post = C.smootherstep(1050.0, 1210.0, ff)
-        cam_p = _vlerp((ox - 0.04, oy - 0.88, oz + 0.03), (ox + 0.04, oy - 0.82, oz + 0.01), u_pre)
-        cam_p = _vlerp(cam_p, (ox + 0.06, oy - 0.90, oz - 0.01), u_post)
+        cam_p = _vlerp((ox - 0.08, oy - 0.88, oz + 0.04), (ox + 0.04, oy - 0.82, oz - 0.01), u_pre)
+        cam_p = _vlerp(cam_p, (ox + 0.09, oy - 0.90, oz - 0.02), u_post)
         tgt_p = (ox, oy, oz)
         lens_mm = C.lerp(50.0, 58.0, u_pre) - 7.0 * u_post
         if include_motion_fx and ff >= 1050.0:
@@ -122,14 +123,14 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
             sh_z = 0.0068 * decay * math.cos(dt * 2.15)
             cam_p = (cam_p[0] + sh_x, cam_p[1], cam_p[2] + sh_z)
             tgt_p = (tgt_p[0] + sh_x * 0.35, tgt_p[1], tgt_p[2] + sh_z * 0.35)
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 2.2, "focus_dist": _vdist(cam_p, tgt_p)}
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 2.1, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 5 (1256..1540): Stage B — 20:00 Refractory Dissolve Front-Hemisphere Orbit (48mm f/7.6!)
+    # Beat 5 (1256..1540): Stage B — Dramatic 38° Front-Hemisphere Orbital Timelapse Sweep (48mm f/7.6!)
     if ff <= C.BEATS["beat5"][1]:
         u = C.smootherstep(1256.0, 1540.0, ff)
-        ang = math.radians(C.lerp(-14.0, +14.0, u))
+        ang = math.radians(C.lerp(-19.0, +19.0, u))
         rad = C.lerp(0.96, 1.02, u)
-        cam_p = (ox + rad * math.sin(ang), oy - rad * math.cos(ang), oz + 0.05)
+        cam_p = (ox + rad * math.sin(ang), oy - rad * math.cos(ang), oz + C.lerp(0.06, 0.02, u))
         tgt_p = (ox, oy, oz + 0.01)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 48.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 

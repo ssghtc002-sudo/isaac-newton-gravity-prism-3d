@@ -26,7 +26,6 @@ Upgrades verified against real 720p draft screenshots:
 from __future__ import annotations
 
 import math
-import random
 import sys
 from pathlib import Path
 from typing import Any
@@ -405,13 +404,14 @@ def _replace_garment_base_color_preserve_normals(
 
 def _tune_v14_eyes_haircap_and_wardrobe(equipped: dict[str, bpy.types.Object]) -> None:
     """
-    1. Photoreal human eyes (`IrisToEyeWhiteRelation=0.44`, `PupilSize=0.30`, warm chestnut-brown iris,
-       soft natural ivory sclera `(0.85, 0.81, 0.77)`, low emission floor `0.010`, shadow blocking disabled).
-    2. Dark matte natural eyebrows (`Coat=0`, `Sheen=0`, `Roughness=0.78`).
-    3. Convert `short04.mhclo` into a strictly matte dark-espresso under-scalp cap (ZERO grey plastic sheen!)
-       beneath our 2,200 real 3D tapered curved hair strands!
-    4. Upgrade `mindfront_lusekofta` & trousers into sleek modern dark charcoal henley + matte obsidian chinos
-       (eliminating folk snowflake flowers & grey thigh stripes while keeping 100% of 2K normal maps & buttons!).
+    1. Photoreal human eyes (`IrisToEyeWhiteRelation=0.44`, `PupilSize=0.26`, warm chestnut-brown iris,
+       natural ivory sclera `(0.90, 0.87, 0.84)`, low emission floor `0.014`, shadow blocking disabled).
+    2. Dark natural matte eyebrows (`Coat=0`, `Sheen=0`, `Roughness=0.72`).
+    3. Non-destructive hair polish on MPFB2 `short04.mhclo`: PRESERVES 100% of original alpha-card
+       hairline/temple transparency & normal maps (NEVER clears the node tree!), gently refining
+       specular/coat so it matches Antigravity's benchmark episodes (`falling-elevator`, `bulletproof-vest-myth`).
+    4. Contrasting high-end studio wardrobe: deep midnight-navy ribbed knit sweater + warm sand-khaki
+       tailored chinos (preserving 100% of 2K normal maps & metallic buttons!).
     """
     for k in ("Eyes", "Eyelashes", "Eyebrows"):
         obj = equipped.get(k)
@@ -427,7 +427,7 @@ def _tune_v14_eyes_haircap_and_wardrobe(equipped: dict[str, bpy.types.Object]) -
                     if node.type == "GROUP" and node.node_tree is not None:
                         node.node_tree = node.node_tree.copy()
                         if "EyeWhiteColor" in node.inputs:
-                            node.inputs["EyeWhiteColor"].default_value = (0.85, 0.81, 0.77, 1.0)
+                            node.inputs["EyeWhiteColor"].default_value = (0.90, 0.87, 0.84, 1.0)
                         if "IrisMajorColor" in node.inputs:
                             node.inputs["IrisMajorColor"].default_value = (0.14, 0.075, 0.032, 1.0)
                         if "IrisMinorColor" in node.inputs:
@@ -437,14 +437,14 @@ def _tune_v14_eyes_haircap_and_wardrobe(equipped: dict[str, bpy.types.Object]) -
                         if "IrisToEyeWhiteRelation" in node.inputs:
                             node.inputs["IrisToEyeWhiteRelation"].default_value = 0.44
                         if "PupilSize" in node.inputs:
-                            node.inputs["PupilSize"].default_value = 0.30
+                            node.inputs["PupilSize"].default_value = 0.26
                         if "IrisBumpStrength" in node.inputs:
                             node.inputs["IrisBumpStrength"].default_value = 0.32
                         inner_bsdf = node.node_tree.nodes.get("Principled BSDF")
                         if inner_bsdf is not None and "Emission Strength" in inner_bsdf.inputs:
-                            inner_bsdf.inputs["Emission Strength"].default_value = 0.010
+                            inner_bsdf.inputs["Emission Strength"].default_value = 0.014
 
-    # 2. Dark Natural Matte Eyebrows (no plastic coat/sheen)
+    # 2. Dark Natural Matte Eyebrows (preserve alpha cards, remove plastic coat/sheen)
     brow_obj = equipped.get("Eyebrows")
     if brow_obj is not None:
         for slot in brow_obj.material_slots:
@@ -452,104 +452,54 @@ def _tune_v14_eyes_haircap_and_wardrobe(equipped: dict[str, bpy.types.Object]) -
             if mat and mat.use_nodes and mat.node_tree:
                 for n in mat.node_tree.nodes:
                     if n.type == "BSDF_PRINCIPLED":
-                        if "Roughness" in n.inputs:
-                            n.inputs["Roughness"].default_value = 0.78
+                        if "Roughness" in n.inputs and not n.inputs["Roughness"].is_linked:
+                            n.inputs["Roughness"].default_value = 0.72
                         if "Coat Weight" in n.inputs:
                             n.inputs["Coat Weight"].default_value = 0.0
                         if "Sheen Weight" in n.inputs:
                             n.inputs["Sheen Weight"].default_value = 0.0
                         if "Specular IOR Level" in n.inputs:
-                            n.inputs["Specular IOR Level"].default_value = 0.14
+                            n.inputs["Specular IOR Level"].default_value = 0.16
 
-    # 3. Sleek Combed Dark-Espresso Barber Fade Base (`short04.mhclo`, ZERO grey plastic glare!)
-    #    Uses multi-tonal dark espresso streaks + fine combed hair-strand bump + anisotropic sheen
-    #    with Coat=0 & Sheen=0.04 so sides & temples look like a sharp modern dark haircut!
+    # 3. Real 2K Alpha-Feathered Hair (`short04.mhclo`) — NON-DESTRUCTIVE polish only!
+    #    NEVER clear `mat.node_tree` or unlink `Base Color` / `Alpha` — preserves feathered temples & strands!
     hair_cap = equipped.get("Hair")
     if hair_cap is not None:
-        mat_fade = bpy.data.materials.new("Mat_Actor_CombedDarkHairBase")
-        mat_fade.use_nodes = True
-        nt_h = mat_fade.node_tree
-        nt_h.nodes.clear()
-        out_h = nt_h.nodes.new("ShaderNodeOutputMaterial")
-        bsdf_h = nt_h.nodes.new("ShaderNodeBsdfPrincipled")
+        def _polish_hair_tree(nt_tree: bpy.types.NodeTree) -> None:
+            for n in nt_tree.nodes:
+                if n.type == "BSDF_PRINCIPLED":
+                    if "Coat Weight" in n.inputs:
+                        n.inputs["Coat Weight"].default_value = 0.06
+                    if "Sheen Weight" in n.inputs:
+                        n.inputs["Sheen Weight"].default_value = 0.12
+                    if "Specular IOR Level" in n.inputs:
+                        n.inputs["Specular IOR Level"].default_value = 0.24
+                elif n.type == "GROUP" and n.node_tree is not None:
+                    _polish_hair_tree(n.node_tree)
 
-        tc_h = nt_h.nodes.new("ShaderNodeTexCoord")
-        map_h = nt_h.nodes.new("ShaderNodeMapping")
-        # Stretch noise tightly vertically/back along hair grain to sculpt real fine combed strands!
-        map_h.inputs["Scale"].default_value = (18.0, 4.5, 16.0)
-        nt_h.links.new(tc_h.outputs["Object"], map_h.inputs["Vector"])
-
-        wave_h = nt_h.nodes.new("ShaderNodeTexWave")
-        wave_h.wave_type = "BANDS"
-        wave_h.bands_direction = "X"
-        wave_h.inputs["Scale"].default_value = 14.0
-        wave_h.inputs["Distortion"].default_value = 5.5
-        wave_h.inputs["Detail"].default_value = 6.0
-        nt_h.links.new(map_h.outputs["Vector"], wave_h.inputs["Vector"])
-
-        noise_h = nt_h.nodes.new("ShaderNodeTexNoise")
-        noise_h.inputs["Scale"].default_value = 18.0
-        noise_h.inputs["Detail"].default_value = 8.0
-        noise_h.inputs["Roughness"].default_value = 0.65
-        nt_h.links.new(map_h.outputs["Vector"], noise_h.inputs["Vector"])
-
-        mix_fac = nt_h.nodes.new("ShaderNodeMath")
-        mix_fac.operation = "MULTIPLY_ADD"
-        mix_fac.use_clamp = True
-        nt_h.links.new(wave_h.outputs["Fac"], mix_fac.inputs[0])
-        mix_fac.inputs[1].default_value = 0.55
-        nt_h.links.new(noise_h.outputs["Fac"], mix_fac.inputs[2])
-
-        mix_col = nt_h.nodes.new("ShaderNodeMix")
-        mix_col.data_type = "RGBA"
-        nt_h.links.new(mix_fac.outputs["Value"], mix_col.inputs[0])
-        mix_col.inputs[6].default_value = (0.009, 0.006, 0.004, 1.0)  # Deep espresso root shadow
-        mix_col.inputs[7].default_value = (0.036, 0.022, 0.013, 1.0)  # Warm natural dark-brown strand highlight
-        nt_h.links.new(mix_col.outputs[2], bsdf_h.inputs["Base Color"])
-
-        mr_rh = nt_h.nodes.new("ShaderNodeMapRange")
-        mr_rh.inputs["To Min"].default_value = 0.44
-        mr_rh.inputs["To Max"].default_value = 0.66
-        nt_h.links.new(mix_fac.outputs["Value"], mr_rh.inputs["Value"])
-        nt_h.links.new(mr_rh.outputs["Result"], bsdf_h.inputs["Roughness"])
-
-        if "Anisotropic" in bsdf_h.inputs:
-            bsdf_h.inputs["Anisotropic"].default_value = 0.68
-        if "Specular IOR Level" in bsdf_h.inputs:
-            bsdf_h.inputs["Specular IOR Level"].default_value = 0.24
-        if "Coat Weight" in bsdf_h.inputs:
-            bsdf_h.inputs["Coat Weight"].default_value = 0.0
-        if "Sheen Weight" in bsdf_h.inputs:
-            bsdf_h.inputs["Sheen Weight"].default_value = 0.04
-
-        bump_h = nt_h.nodes.new("ShaderNodeBump")
-        bump_h.inputs["Strength"].default_value = 0.28
-        bump_h.inputs["Distance"].default_value = 0.0022
-        nt_h.links.new(mix_fac.outputs["Value"], bump_h.inputs["Height"])
-        nt_h.links.new(bump_h.outputs["Normal"], bsdf_h.inputs["Normal"])
-
-        nt_h.links.new(bsdf_h.outputs["BSDF"], out_h.inputs["Surface"])
         for slot in hair_cap.material_slots:
-            slot.material = mat_fade
+            mat = slot.material
+            if mat and mat.use_nodes and mat.node_tree:
+                _polish_hair_tree(mat.node_tree)
 
-    # 4. Sleek Modern Dark Charcoal-Navy Ribbed Henley + Matte Obsidian Chinos (2K Normals + Buttons Intact!)
+    # 4. Contrasting High-End Wardrobe: Deep Midnight-Navy Ribbed Sweater + Warm Sand-Khaki Chinos!
     _replace_garment_base_color_preserve_normals(
         equipped.get("Shirt"),
-        rgb_a=(0.036, 0.044, 0.058),
-        rgb_b=(0.020, 0.026, 0.036),
-        rough_lo=0.78,
-        rough_hi=0.92,
-        sheen=0.30,
-        rib_scale=165.0,
+        rgb_a=(0.026, 0.052, 0.115),
+        rgb_b=(0.014, 0.030, 0.072),
+        rough_lo=0.76,
+        rough_hi=0.90,
+        sheen=0.34,
+        rib_scale=175.0,
     )
     _replace_garment_base_color_preserve_normals(
         equipped.get("Pants"),
-        rgb_a=(0.022, 0.024, 0.030),
-        rgb_b=(0.014, 0.016, 0.020),
-        rough_lo=0.80,
-        rough_hi=0.94,
-        sheen=0.16,
-        rib_scale=120.0,
+        rgb_a=(0.28, 0.22, 0.15),
+        rgb_b=(0.20, 0.15, 0.10),
+        rough_lo=0.74,
+        rough_hi=0.88,
+        sheen=0.18,
+        rib_scale=115.0,
     )
 
 
@@ -566,185 +516,21 @@ def _make_mesh_obj(name: str, bm: bmesh.types.BMesh, mats: list[bpy.types.Materi
     return obj
 
 
-def _make_principled_hair_mat(name: str) -> bpy.types.Material:
-    """
-    Silky multi-tonal dark espresso combed hair-lock shader with longitudinal fiber bump & anisotropic sheen
-    matching the tapered barber-fade base seamlessly (ZERO grey plastic glare!).
-    """
-    mat = bpy.data.materials.new(name)
-    mat.use_nodes = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-    out = nt.nodes.new("ShaderNodeOutputMaterial")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-
-    tc = nt.nodes.new("ShaderNodeTexCoord")
-    mp = nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (20.0, 5.0, 18.0)
-    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-
-    noise_col = nt.nodes.new("ShaderNodeTexNoise")
-    noise_col.inputs["Scale"].default_value = 16.0
-    noise_col.inputs["Detail"].default_value = 8.0
-    nt.links.new(mp.outputs["Vector"], noise_col.inputs["Vector"])
-
-    mix_c = nt.nodes.new("ShaderNodeMix")
-    mix_c.data_type = "RGBA"
-    nt.links.new(noise_col.outputs["Fac"], mix_c.inputs[0])
-    mix_c.inputs[6].default_value = (0.010, 0.006, 0.004, 1.0)
-    mix_c.inputs[7].default_value = (0.040, 0.025, 0.015, 1.0)
-    nt.links.new(mix_c.outputs[2], bsdf.inputs["Base Color"])
-
-    mr_r = nt.nodes.new("ShaderNodeMapRange")
-    mr_r.inputs["To Min"].default_value = 0.40
-    mr_r.inputs["To Max"].default_value = 0.58
-    nt.links.new(noise_col.outputs["Fac"], mr_r.inputs["Value"])
-    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
-
-    if "Anisotropic" in bsdf.inputs:
-        bsdf.inputs["Anisotropic"].default_value = 0.74
-    if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.28
-    if "Coat Weight" in bsdf.inputs:
-        bsdf.inputs["Coat Weight"].default_value = 0.0
-    if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.04
-
-    bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.24
-    bump.inputs["Distance"].default_value = 0.0018
-    nt.links.new(noise_col.outputs["Fac"], bump.inputs["Height"])
-    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
-
-
-def _build_realistic_strand_hair(
-    rig: bpy.types.Object,
-    hair_cap: bpy.types.Object | None,
-    col: bpy.types.Collection,
-) -> bpy.types.Object | None:
-    """
-    Build sleek, handsome layered modern swept-quiff hair locks STRICTLY on the top crown & upper forehead
-    (`z_rel >= 0.66`, `|dx| <= 0.068`, NEVER near ears, temples, or cheeks -> ZERO cheek hair & ZERO spikes!).
-    Each sculpted soft flat-tapered ribbon lock hugs the skull contour tangentially (`lift <= 0.007 m`)
-    sweeping cleanly from a crisp left side-part across the crown with natural feathered fringe!
-    """
-    if hair_cap is None or hair_cap.data is None or len(hair_cap.data.vertices) < 50:
-        return None
-    bpy.context.view_layer.update()
-
-    mw = hair_cap.matrix_world
-    mw3 = mw.to_3x3()
-    verts_w: list[tuple[Vector, Vector]] = []
-    for v in hair_cap.data.vertices:
-        wp = mw @ v.co
-        wn = mw3 @ v.normal
-        wn = wn.normalized() if wn.length > 1e-6 else Vector((0.0, 0.0, 1.0))
-        verts_w.append((wp, wn))
-
-    xs = [p.x for p, _ in verts_w]
-    ys = [p.y for p, _ in verts_w]
-    zs = [p.z for p, _ in verts_w]
-    cx = 0.5 * (min(xs) + max(xs))
-    cy = 0.5 * (min(ys) + max(ys))
-    z_min, z_max = min(zs), max(zs)
-    z_span = max(0.05, z_max - z_min)
-    y_min = min(ys)
-
-    # STRICT CROWN-ONLY FILTER: ONLY upper top of head (`z_rel >= 0.66` & `|dx| <= 0.066` & `wn.z > 0.25`)!
-    # Completely excludes sideburns, temples, ears, and cheeks!
-    crown_verts = [
-        (p, n) for (p, n) in verts_w
-        if ((p.z - z_min) / z_span) >= 0.66 and abs(p.x - cx) <= 0.066 and n.z > 0.25
-    ]
-    if len(crown_verts) < 16:
-        return None
-
-    rng = random.Random(108)
-    mat_lock = _make_principled_hair_mat("Mat_Actor_PrincipledHair")
-    bm = bmesh.new()
-
-    # Build 140 soft overlapping flat-ribbon hair locks curving smoothly along the scalp (NEVER outward spikes!)
-    n_locks = 140
-    part_x = cx + 0.024
-    segs_u = 8
-
-    for _ in range(n_locks):
-        base_p, base_n = crown_verts[rng.randrange(len(crown_verts))]
-        root = base_p + Vector((rng.uniform(-0.003, 0.003), rng.uniform(-0.003, 0.003), 0.0)) - base_n * 0.0015
-        is_front = root.y < y_min + 0.062
-
-        # Smooth modern side-swept flow hugging the head contour!
-        sweep_x = -0.86 if root.x <= part_x + 0.008 else +0.62
-        sweep_y = -0.36 if is_front else +0.34
-        flow = Vector((sweep_x, sweep_y, 0.14 if is_front else 0.04)).normalized()
-
-        # Project flow strictly onto skull tangent so locks NEVER poke outward like spikes!
-        tangent = flow - base_n * flow.dot(base_n)
-        if tangent.length < 1e-4:
-            tangent = Vector((-1.0, 0.0, 0.0))
-        tangent.normalize()
-        width_dir = tangent.cross(base_n)
-        if width_dir.length < 1e-5:
-            width_dir = Vector((0.0, 1.0, 0.0))
-        width_dir.normalize()
-
-        lock_len = rng.uniform(0.036, 0.058) if is_front else rng.uniform(0.032, 0.052)
-        lock_w = rng.uniform(0.0055, 0.0095)
-        arch_h = rng.uniform(0.0045, 0.0090) if is_front else rng.uniform(0.0028, 0.0062)
-        wave_ph = rng.uniform(0.0, math.tau)
-
-        # Build a curved, gently arched 3-vertex-wide soft hair lock ribbon (rounded crown cross-section!)
-        rows: list[list[bmesh.types.BMVert]] = []
-        skull_ctr = Vector((cx, cy, z_max - 0.085))
-        for si in range(segs_u + 1):
-            u = si / float(segs_u)
-            # Follow curved skull geodesic smoothly instead of shooting straight off into space!
-            raw_pt = root + tangent * (lock_len * u)
-            radial = raw_pt - skull_ctr
-            r_rad = radial.length
-            base_r = (root - skull_ctr).length
-            # Hug skull radius smoothly + gentle modern quiff arch peaking at u=0.45 and settling cleanly at tip!
-            h_lift = math.sin(u * math.pi) * arch_h + (0.0025 * (1.0 - u))
-            cur_pt = skull_ctr + radial.normalized() * (base_r + h_lift) if r_rad > 1e-4 else raw_pt
-            cur_n = (cur_pt - skull_ctr).normalized()
-            cur_w = lock_w * math.sin(max(0.08, (1.0 - u * 0.88)) * math.pi * 0.5)
-            cur_thick = 0.0016 * (1.0 - 0.72 * u)
-            wiggle = math.sin(u * 3.8 + wave_ph) * 0.0018 * u
-            cur_pt = cur_pt + width_dir * wiggle
-
-            v_l = bm.verts.new(cur_pt - width_dir * cur_w - cur_n * (cur_thick * 0.4))
-            v_m = bm.verts.new(cur_pt + cur_n * cur_thick)
-            v_r = bm.verts.new(cur_pt + width_dir * cur_w - cur_n * (cur_thick * 0.4))
-            rows.append([v_l, v_m, v_r])
-
-        for si in range(segs_u):
-            a, b = rows[si], rows[si + 1]
-            bm.faces.new((a[0], a[1], b[1], b[0])).material_index = 0
-            bm.faces.new((a[1], a[2], b[2], b[1])).material_index = 0
-
-    hair_obj = _make_mesh_obj("Actor_ModernQuiffLocks", bm, [mat_lock], col)
-    _parent_to_bone_preserve_world(hair_obj, rig, "head")
-    return hair_obj
-
-
 def _build_tailored_dressing_details(
     rig: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> list[bpy.types.Object]:
     """
     Build clean sculpted modern accessories parented cleanly to forearm bones (ZERO cloned chest collar!):
-      1. Tailored ribbed dark-charcoal wrist cuffs matching the henley 1:1 (`lowerarm01.L/R`).
+      1. Tailored ribbed midnight-navy wrist cuffs matching the sweater 1:1 (`lowerarm01.L/R`).
       2. Brushed-steel + sapphire dial + dark leather modern wristwatch (`lowerarm01.L`).
     """
     parts: list[bpy.types.Object] = []
     bpy.context.view_layer.update()
 
-    mat_charcoal_cuff = M.make_3layer_pbr(
-        "Mat_Wardrobe_CharcoalCuff", (0.030, 0.037, 0.049), (0.018, 0.022, 0.030),
-        rough_lo=0.78, rough_hi=0.92, noise_scale=28.0, bump_scale=220.0, bump_strength=0.14,
+    mat_navy_cuff = M.make_3layer_pbr(
+        "Mat_Wardrobe_NavyCuff", (0.024, 0.048, 0.105), (0.013, 0.028, 0.066),
+        rough_lo=0.76, rough_hi=0.90, noise_scale=28.0, bump_scale=220.0, bump_strength=0.14,
     )
     mat_steel = M.make_3layer_pbr(
         "Mat_Watch_BrushedSteel", (0.70, 0.73, 0.77), (0.48, 0.51, 0.55),
@@ -785,7 +571,7 @@ def _build_tailored_dressing_details(
                 v.co.y *= rib
         rot_q = u_ax.to_track_quat("Z", "Y").to_matrix().to_4x4()
         bmesh.ops.transform(bm_cuff, matrix=Matrix.Translation(c_mid) @ rot_q, verts=bm_cuff.verts)
-        cuff_obj = _make_mesh_obj(f"Actor_TailoredCuff_{side}", bm_cuff, [mat_charcoal_cuff], col)
+        cuff_obj = _make_mesh_obj(f"Actor_TailoredCuff_{side}", bm_cuff, [mat_navy_cuff], col)
         ms = cuff_obj.modifiers.new("Solidify", type="SOLIDIFY")
         ms.thickness = 0.0032
         ms.offset = 1.0
@@ -897,10 +683,10 @@ def _build_hook_crack_fx(col: bpy.types.Collection, total_frames: int) -> dict[s
 
 def _actor_cfg() -> dict[str, Any]:
     """
-    Modern photorealistic male presenter look:
-      - Dark espresso textured swept hair (`short04.mhclo`, matte roughness 0.50 -> zero grey plastic sheen!)
-      - Deep warm hazel-brown eyes (`iris_major_rgb` warm amber-brown -> human warmth & life!)
-      - Real 2K woven knit sweater graded into rich midnight navy + dark charcoal chinos (NEVER flat grey!)
+    Proven Antigravity V14 photoreal male presenter recipe (matching `falling-elevator` & `bulletproof-vest-myth`):
+      - Real 2K alpha-feathered `short04.mhclo` dark espresso hair (100% alpha transparency preserved!)
+      - Warm chestnut-brown realistic irises + darkened natural brows
+      - Midnight-navy ribbed knit sweater + warm sand-khaki chinos contrast
     """
     return {
         "gender": 1.0,
@@ -914,31 +700,30 @@ def _actor_cfg() -> dict[str, Any]:
         "target_height_m": 1.77,
         "skin_assets": ["middleage_caucasian_male.mhmat", "young_caucasian_male.mhmat"],
         "eyebrow_assets": ["eyebrow003.mhclo", "eyebrow002.mhclo", "eyebrow001.mhclo"],
-        "hair_assets": ["short04.mhclo", "short01.mhclo", "short02.mhclo"],
-        "hair_tint_rgb": (0.065, 0.042, 0.028),
-        "hair_tint_fac": 0.86,
-        "hair_value_boost": 0.52,
-        "hair_gamma_lift": 1.15,
-        "hair_roughness": 0.50,
-        "brow_tint_fac": 0.82,
+        "hair_assets": ["short04.mhclo", "short02.mhclo", "short01.mhclo"],
+        "hair_tint_rgb": (0.09, 0.065, 0.045),
+        "hair_tint_fac": 0.72,
+        "hair_value_boost": 0.70,
+        "hair_roughness": 0.36,
+        "brow_tint_fac": 0.65,
         "iris_major_rgb": (0.14, 0.085, 0.042),
         "iris_minor_rgb": (0.055, 0.032, 0.015),
         "shirt_assets": ["mindfront_lusekofta.mhclo"],
-        "shirt_tint_rgb": (0.065, 0.105, 0.190),
+        "shirt_tint_rgb": (0.045, 0.085, 0.175),
         "shirt_tint_fac": 0.80,
-        "shirt_sat_override": 0.44,
+        "shirt_sat_override": 0.48,
         "shirt_value_boost": 0.68,
-        "shirt_roughness": 0.78,
-        "shirt_sheen": 0.28,
+        "shirt_roughness": 0.76,
+        "shirt_sheen": 0.34,
         "pants_assets": ["mindfront_male_trousers_2.mhclo"],
-        "pants_tint_rgb": (0.055, 0.062, 0.074),
+        "pants_tint_rgb": (0.28, 0.22, 0.15),
         "pants_tint_fac": 0.76,
-        "pants_sat_override": 0.20,
-        "pants_value_boost": 0.68,
-        "pants_roughness": 0.78,
-        "pants_sheen": 0.20,
+        "pants_sat_override": 0.30,
+        "pants_value_boost": 0.78,
+        "pants_roughness": 0.74,
+        "pants_sheen": 0.18,
         "shoe_assets": ["toigo_ankle_boots_male.mhclo"],
-        "shoe_tint_rgb": (0.06, 0.06, 0.07),
+        "shoe_tint_rgb": (0.06, 0.05, 0.04),
         "shoe_tint_fac": 0.72,
     }
 
@@ -1161,41 +946,41 @@ def _animate_actor(
 
             hx, hy, hz = C.HAND_HERO_WORLD
 
-            # Left Hand (Screen Right): fingers flex crisply downward under push -> snap at f=55 -> open cleanly for X-ray!
-            left_curl = C.lerp(0.14, 0.82, u_press) * (1.0 - 0.58 * u_release) + 0.09 * snap_imp
-            left_z_fwd = C.lerp(0.24, -0.22, u_press) * (1.0 - 0.72 * u_release)
+            # Left Hand (Screen Right): fingers flex crisply downward (`0.16 -> 0.88`) -> snap at f=55 -> open cleanly!
+            left_curl = C.lerp(0.16, 0.88, u_press) * (1.0 - 0.62 * u_release) + 0.10 * snap_imp
+            left_z_fwd = C.lerp(0.24, -0.26, u_press) * (1.0 - 0.74 * u_release)
             _solve_arm_ik_world(
                 rig=rig,
                 side="L",
-                grip_target_w=(hx + 0.026, hy - 0.015, hz - 0.014 * u_press - 0.006 * snap_imp),
+                grip_target_w=(hx + 0.022, hy - 0.015, hz - 0.016 * u_press - 0.007 * snap_imp),
                 hand_fwd_w=(-0.94, -0.24, left_z_fwd),
                 hand_palm_w=(0.14, 0.36, -0.92),
                 pole_w=(0.78, 0.38, -0.50),
-                clav_elev_deg=3.0 + 1.5 * u_press,
-                clav_protract_deg=9.0,
-                grip_curl=C.clamp(left_curl, 0.08, 0.88),
-                splay=C.lerp(0.22, 0.04, u_press) + 0.30 * u_release,
-                mcp_bias=1.20,
+                clav_elev_deg=3.0 + 1.8 * u_press,
+                clav_protract_deg=9.5,
+                grip_curl=C.clamp(left_curl, 0.08, 0.92),
+                splay=C.lerp(0.20, 0.03, u_press) + 0.32 * u_release,
+                mcp_bias=1.24,
                 frame=f,
             )
 
-            # Right Hand (Screen Left): drives straight DOWN over left knuckles -> pulls -0.13m clear before X-ray!
-            rx_pos = C.lerp(hx - 0.022, hx - 0.004, u_press) - 0.128 * u_release
-            ry_pos = C.lerp(hy - 0.034, hy - 0.026, u_press) - 0.026 * u_release
-            rz_pos = C.lerp(hz + 0.044, hz - 0.004, u_press) + 0.036 * u_release - 0.007 * snap_imp
-            right_curl = C.lerp(0.32, 0.58, u_press) * (1.0 - 0.50 * u_release)
+            # Right Hand (Screen Left): wraps firmly OVER left middle knuckle -> crisp push -> pulls -0.135m clear!
+            rx_pos = C.lerp(hx - 0.016, hx + 0.002, u_press) - 0.135 * u_release
+            ry_pos = C.lerp(hy - 0.030, hy - 0.022, u_press) - 0.028 * u_release
+            rz_pos = C.lerp(hz + 0.036, hz - 0.008, u_press) + 0.038 * u_release - 0.008 * snap_imp
+            right_curl = C.lerp(0.36, 0.66, u_press) * (1.0 - 0.54 * u_release)
             _solve_arm_ik_world(
                 rig=rig,
                 side="R",
                 grip_target_w=(rx_pos, ry_pos, rz_pos),
-                hand_fwd_w=(0.86, -0.22, C.lerp(-0.36, -0.54, u_press) + 0.32 * u_release),
+                hand_fwd_w=(0.88, -0.20, C.lerp(-0.34, -0.58, u_press) + 0.34 * u_release),
                 hand_palm_w=(0.18, 0.24, -0.95),
                 pole_w=(-0.80, 0.34, -0.48),
-                clav_elev_deg=5.0 + 2.0 * u_press * (1.0 - u_release),
-                clav_protract_deg=11.0 * (1.0 - 0.40 * u_release),
+                clav_elev_deg=5.0 + 2.2 * u_press * (1.0 - u_release),
+                clav_protract_deg=11.5 * (1.0 - 0.42 * u_release),
                 grip_curl=right_curl,
-                splay=0.06 + 0.16 * u_release,
-                mcp_bias=1.0,
+                splay=0.05 + 0.18 * u_release,
+                mcp_bias=1.05,
                 frame=f,
             )
 
@@ -1322,8 +1107,7 @@ def build_characters(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAM
 
     _tune_v14_eyes_haircap_and_wardrobe(equipped)
     _apply_underclothes_shrink(body, rig)
-    M.warm_grade_mpfb_skin(body, gamma=1.16, saturation=1.16, value=0.84)
-    hair_strands = _build_realistic_strand_hair(rig, equipped.get("Hair"), col)
+    M.warm_grade_mpfb_skin(body, gamma=1.10, saturation=1.08, value=0.90)
     dressing_parts = _build_tailored_dressing_details(rig, col)
     hook_fx = _build_hook_crack_fx(col, total_frames=total_frames)
 
@@ -1342,7 +1126,7 @@ def build_characters(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAM
         "rig": rig,
         "body": body,
         "equipped": equipped,
-        "hair_strands": hair_strands,
+        "hair_strands": None,
         "dressing": dressing_parts,
         "hook_fx": hook_fx,
         "skeletons": skel,
