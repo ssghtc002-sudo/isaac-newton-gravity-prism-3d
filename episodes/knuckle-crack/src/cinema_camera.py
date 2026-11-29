@@ -1,15 +1,18 @@
 """
-cinema_camera.py — Pure-Python + Blender V14 Cinema Camera & Optical Choreography
+cinema_camera.py — Pure-Python + Blender V14 Cinema Camera & Optical Choreography (Visual Overhaul)
 for Episode #6: "What Actually Happens When You Crack Your Knuckles" (60 fps, 1800 frames).
 
 Strictly enforces AGENTS.md V14 Camera & Optics Standards:
-  - 1.8–3.0s focal-length pattern interrupts (`85mm` macro -> `52mm` cutaway -> `60mm` traction
-    -> `92mm` ultra-macro collapse -> `56mm` 20:00 orbit -> `44mm` dual-hand comparison).
-  - Creamy shallow DOF (`f/2.0–2.1`) on plaque-free pure cinema beats (Beat 1 & Beat 4);
-    crisp `f/7.6` on the 4 labeled scientific cutaway beats (Beats 2, 3, 5, 6) so 3D callouts stay razor-sharp.
-  - Physical spring-damped impact camera micro-shake at the exact bubble collapse crack (`f=1050`) —
-    zero random jitter!
-  - Strict 180° Action Axis preserved along the Metacarpal (-X) -> Phalanx (+X) joint axis across Beats 2–5.
+  - Beat 1 (48->66mm f/2.6->2.2): Medium-tight portrait framing BOTH the real 4K character's eyes/face AND
+    their two real hands cracking knuckles in foreground, pushing smoothly into the glowing cyan X-ray knuckle!
+  - Beats 2-3 (46->52mm f/7.6): Wider macro cutaway framing (`d ≈ 0.90-1.02m`) so viewers immediately recognize
+    a complete longitudinal human finger cutaway (skin folds, crimson tissue wall, both slender bone shafts,
+    ice-blue cartilage caps, and golden fluid pocket) with generous dark obsidian margins.
+  - Beat 4 (62->56mm f/2.2): Plaque-free climax slow-mo push-in on partial bubble collapse + spring-damped
+    impact camera micro-shake at exact frame 1050!
+  - Beat 5 (48mm f/7.6): Front-hemisphere (`-15°..+15°` on open `-Y` side) 20:00 dissolve orbit.
+  - Beat 6 (42mm f/7.6): Unified character portrait framing the real 4K character smiling while holding BOTH
+    real hands raised symmetrically palms-forward under the emerald-cyan X-ray scan overlay!
 """
 from __future__ import annotations
 
@@ -25,7 +28,6 @@ except ImportError:
     bpy = None  # type: ignore[assignment]
     Vector = None  # type: ignore[assignment]
 
-# 9:16 vertical sensor (1080x1920, sensor_fit='VERTICAL' or standard 36mm horizontal -> exact portrait math)
 SENSOR_FIT = "VERTICAL"
 SENSOR_H_EFF_MM = 36.0
 SENSOR_W_EFF_MM = 36.0 * (1080.0 / 1920.0)  # 20.25 mm
@@ -44,71 +46,70 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
     ff = float(C.clamp(f, 1.0, float(C.TOTAL_FRAMES)))
     t_s = (ff - 1.0) / float(C.FPS)
 
-    # Beat 1 (1..285): Stage A — Extreme macro 85mm f/2.1 tracking the knuckle-cracking hands over walnut desk!
+    # Beat 1 (1..285): Real 4K Character Cracking Own Knuckles -> Smooth Push-In to Left-Hand X-Ray!
     if ff <= C.BEATS["beat1"][1]:
-        u = C.smootherstep(1.0, 285.0, ff)
+        u_push = C.smootherstep(120.0, 285.0, ff)
         hx, hy, hz = C.HAND_HERO_WORLD
-        # Smooth lateral push-in arc from right-3/4 macro into razor-tight X-ray knuckle dive!
-        cam_p = _vlerp((hx + 0.16, hy - 0.56, hz + 0.11), (hx - 0.04, hy - 0.36, hz + 0.04), u)
-        tgt_p = _vlerp((hx + 0.01, hy, hz + 0.01), (hx - 0.01, hy, hz - 0.01), u)
-        lens_mm = C.lerp(82.0, 92.0, u)
-        fstop = 2.1  # Plaque-free creamy bokeh melting seated actor + MRI lightbox into filmic blur!
+        # First half: medium-tight portrait showing face/eyes + dark sweater + BOTH real hands cracking knuckles!
+        # Second half (X-ray sweep): smooth cinema push-in locking straight onto the glowing cyan left knuckle!
+        cam_p = _vlerp((0.08, -1.04, 1.14), (hx + 0.04, hy - 0.56, hz + 0.05), u_push)
+        tgt_p = _vlerp((0.00, 0.04, 1.08), (hx, hy, hz + 0.01), u_push)
+        lens_mm = C.lerp(46.0, 64.0, u_push)
+        fstop = C.lerp(2.5, 2.1, u_push)  # Plaque-free shallow cinema DOF, sharp on real hands!
+        focus_pt = _vlerp((hx, hy, hz + 0.02), (hx, hy, hz), u_push)
         if include_motion_fx:
-            cam_p = (cam_p[0] + 0.0025 * math.sin(t_s * 1.4), cam_p[1], cam_p[2] + 0.0020 * math.cos(t_s * 1.1))
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, tgt_p)}
+            cam_p = (cam_p[0] + 0.0022 * math.sin(t_s * 1.4), cam_p[1], cam_p[2] + 0.0018 * math.cos(t_s * 1.1))
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, focus_pt)}
 
     ox, oy, oz = C.JOINT_STAGE_ORIGIN
 
-    # Beat 2 (286..610): Stage B — Inside the Synovial Pocket (52mm f/7.6 labeled diagram beat!)
+    # Beat 2 (286..610): Stage B — Full-Finger Anatomical Cutaway (46->48mm f/7.6, generous framing!)
     if ff <= C.BEATS["beat2"][1]:
         u = C.smootherstep(286.0, 610.0, ff)
-        cam_p = _vlerp((ox - 0.14, oy - 0.66, oz + 0.08), (ox + 0.06, oy - 0.58, oz + 0.03), u)
+        cam_p = _vlerp((ox - 0.10, oy - 1.04, oz + 0.09), (ox + 0.05, oy - 0.96, oz + 0.04), u)
         tgt_p = (ox, oy, oz + 0.01)
-        lens_mm = C.lerp(50.0, 56.0, u)
-        fstop = 7.6
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, tgt_p)}
+        lens_mm = C.lerp(46.0, 48.0, u)
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 3 (611..930): Stage B — 12s Re-Hook Traction Pull & Tribonucleation Bubble Birth (52->56mm f/7.6!)
+    # Beat 3 (611..930): Stage B — 12s Re-Hook Traction Pull & Tribonucleation Bubble Birth (48->52mm f/7.6!)
     if ff <= C.BEATS["beat3"][1]:
         u = C.smootherstep(611.0, 930.0, ff)
-        cam_p = _vlerp((ox + 0.05, oy - 0.66, oz + 0.04), (ox - 0.02, oy - 0.64, oz + 0.02), u)
+        cam_p = _vlerp((ox + 0.04, oy - 0.96, oz + 0.05), (ox - 0.02, oy - 0.90, oz + 0.03), u)
         tgt_p = (ox, oy, oz + 0.015)
-        lens_mm = C.lerp(52.0, 56.0, u)
-        fstop = 7.6
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, tgt_p)}
+        lens_mm = C.lerp(48.0, 52.0, u)
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 4 (931..1255): Stage B — CLIMAX 0.08x Slow-Mo Partial Bubble Collapse & Acoustic Shockwave (74->64mm f/2.0!)
+    # Beat 4 (931..1255): Stage B — CLIMAX 0.08x Slow-Mo Partial Collapse & Shockwave (62->56mm f/2.2!)
     if ff <= C.BEATS["beat4"][1]:
         u = C.smootherstep(931.0, 1255.0, ff)
-        cam_p = _vlerp((ox - 0.04, oy - 0.82, oz + 0.02), (ox + 0.07, oy - 0.86, oz - 0.01), u)
+        cam_p = _vlerp((ox - 0.03, oy - 0.80, oz + 0.02), (ox + 0.06, oy - 0.86, oz - 0.01), u)
         tgt_p = (ox, oy, oz)
-        lens_mm = C.lerp(74.0, 64.0, C.smootherstep(1050.0, 1210.0, ff))
-        fstop = 2.0  # Plaque-free razor-sharp cavitation bubble + shockwave rings with creamy bone bokeh!
+        lens_mm = C.lerp(62.0, 56.0, C.smootherstep(1050.0, 1210.0, ff))
         if include_motion_fx and ff >= 1050.0:
-            # V14 Spring-Damped Impact Camera Micro-Shake (never random jitter!)
             dt = ff - 1050.0
             decay = math.exp(-0.14 * dt)
-            sh_x = 0.0085 * decay * math.sin(dt * 1.85)
-            sh_z = 0.0065 * decay * math.cos(dt * 2.15)
+            sh_x = 0.0080 * decay * math.sin(dt * 1.85)
+            sh_z = 0.0060 * decay * math.cos(dt * 2.15)
             cam_p = (cam_p[0] + sh_x, cam_p[1], cam_p[2] + sh_z)
             tgt_p = (tgt_p[0] + sh_x * 0.35, tgt_p[1], tgt_p[2] + sh_z * 0.35)
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, tgt_p)}
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 2.2, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 5 (1256..1540): Stage B — 20:00 Refractory Dissolve Orbit (56mm f/7.6!)
+    # Beat 5 (1256..1540): Stage B — 20:00 Refractory Dissolve Front-Hemisphere Orbit (48mm f/7.6!)
     if ff <= C.BEATS["beat5"][1]:
         u = C.smootherstep(1256.0, 1540.0, ff)
-        ang = math.radians(C.lerp(-14.0, +16.0, u))
-        rad = C.lerp(0.66, 0.72, u)
+        ang = math.radians(C.lerp(-14.0, +14.0, u))
+        rad = C.lerp(0.96, 1.02, u)
         cam_p = (ox + rad * math.sin(ang), oy - rad * math.cos(ang), oz + 0.05)
         tgt_p = (ox, oy, oz + 0.01)
-        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 56.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
+        return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 48.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 6 (1541..1800): Stage C — Dr. Unger 60-Year Left vs. Right X-Ray Hands Comparison (38mm f/7.6!)
+    # Beat 6 (1541..1800): Unified Character Stage — Real 4K Character Holding BOTH Hands Up With X-Ray Scan!
     dx, dy, dz = C.DUAL_STAGE_ORIGIN
     u = C.smootherstep(1541.0, 1800.0, ff)
-    cam_p = _vlerp((dx, dy - 0.90, dz + 0.05), (dx, dy - 0.82, dz + 0.03), u)
-    tgt_p = (dx, dy, dz + 0.04)
-    return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 38.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
+    cam_p = _vlerp((dx, dy - 1.08, dz + 0.08), (dx, dy - 1.00, dz + 0.06), u)
+    tgt_p = (dx, dy + 0.06, dz + 0.07)
+    focus_pt = (dx, dy, dz + 0.02)  # Razor focus right on the raised X-ray hands (f/7.6 keeps smiling face sharp too!)
+    return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 42.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, focus_pt)}
 
 
 def project_ndc(
@@ -121,7 +122,7 @@ def project_ndc(
     dx, dy, dz = tgt_pos[0] - cam_pos[0], tgt_pos[1] - cam_pos[1], tgt_pos[2] - cam_pos[2]
     L = math.sqrt(dx * dx + dy * dy + dz * dz) or 1e-9
     fwd = (dx / L, dy / L, dz / L)
-    rx, ry, rz = fwd[1], -fwd[0], 0.0
+    rx, ry = fwd[1], -fwd[0]
     rL = math.sqrt(rx * rx + ry * ry) or 1e-9
     right = (rx / rL, ry / rL, 0.0)
     up = (
@@ -155,11 +156,10 @@ def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]
     col.objects.link(cam_obj)
     bpy.context.scene.camera = cam_obj
 
-    # Hard cut boundaries get exact adjacent keyframes (f_cut-1 and f_cut) so camera snaps instantaneously between stages!
     cut_frames = {285, 286, 610, 611, 930, 931, 1255, 1256, 1540, 1541}
     kfs = sorted(
         set(range(1, total_frames + 1, 5))
-        | set(range(1048, 1096, 1))  # 1-frame fidelity for spring-damped bubble-collapse camera shake!
+        | set(range(1048, 1096, 1))
         | cut_frames
         | {1, total_frames}
     )
@@ -179,7 +179,6 @@ def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]
         cam_data.dof.keyframe_insert("focus_distance", frame=f)
         cam_data.dof.keyframe_insert("aperture_fstop", frame=f)
 
-    # Set CONSTANT interpolation ONLY on the single frame immediately preceding each stage teleport cut!
     pre_cuts = {285, 1540}
     for anim_owner in (cam_obj, cam_data):
         ad = anim_owner.animation_data

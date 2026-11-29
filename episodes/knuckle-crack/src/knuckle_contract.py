@@ -1,10 +1,11 @@
 """
-knuckle_contract.py — Pure-Python Single Source of Truth for Episode #6
+knuckle_contract.py — Pure-Python Single Source of Truth for Episode #6 (V14 Visual Overhaul)
 "What Actually Happens When You Crack Your Knuckles" (60 fps, 1800 frames, 30.0 s).
 
 Zero Blender dependency so `verify_framing.py`, `labels_3d.py`, `cinema_camera.py`,
 and all audio generators share exact mathematical trajectories, event timings,
-joint gap separation, cavitation bubble oscillation, and Blender 5.x slotted-action helpers.
+joint gap separation, cavitation bubble oscillation, camera-facing `-Y` cutaway bounds,
+safe macro lighting budgets, and Blender 5.x slotted-action helpers.
 """
 from __future__ import annotations
 
@@ -29,7 +30,7 @@ BEATS: dict[str, tuple[int, int]] = {
     "beat6": (1541, 1800),
 }
 
-# Frame-accurate physical & sonic event milestones
+# Frame-accurate physical & sonic event milestones (synced to master_audio.wav & subtitles.ass!)
 EV: dict[str, int] = {
     "hand_tension_start": 48,
     "xray_sweep_start": 135,
@@ -45,30 +46,37 @@ EV: dict[str, int] = {
     "dual_hand_reveal": 1545,
 }
 
-# 3 Distinct Clean Studio Stages (zero scene clutter, perfect lighting isolation!)
-# Stage A (Beat 1): Desk + Seated Protagonist + Hero Two-Handed Knuckle Crack Pose
+# Unified Character Stage (Beat 1 Knuckle Crack & Beat 6 Both Hands Raised With X-Ray Scan!)
+# Seated 1.77m MPFB2 protagonist: floor_z = -0.34 -> hips Z=0.58, chest Z=1.08, eyes Z=1.31, crown Z=1.43
 DESK_Z = 0.76
+ACTOR_FLOOR_Z = -0.34
 ACTOR_POS = (0.00, 0.34, 0.00)
-ACTOR_YAW_DEG = 0.0  # Facing -Y toward camera
-HAND_HERO_WORLD = (0.00, -0.06, 0.94)
+ACTOR_YAW_DEG = 0.0  # Facing -Y toward camera (+X = Character Left / Screen Right)
+ACTOR_EYES_WORLD = (0.00, 0.24, 1.31)
 
-# Stage B (Beats 2-5): Dedicated 1:1 Macro Synovial Chamber (scaled 10x = 1 cm -> 0.10 m for razor Cycles precision!)
-# Local +X = Metacarpal -> Phalanx axis (Left = Metacarpal Head, Right = Proximal Phalanx Base)
+# Beat 1: Real 4K MPFB2 Left & Right hands clasped cracking the left middle knuckle in front of chest/desk
+HAND_HERO_WORLD = (0.00, -0.02, 0.96)
+
+# Beat 6: Same real 4K character holding BOTH real hands up symmetrically palms-forward!
+# In MPFB2 facing -Y: Screen Left (-X) = Character Right Hand (Control); Screen Right (+X) = Character Left Hand (60 Yrs)
+DUAL_STAGE_ORIGIN = (0.00, -0.02, 1.09)
+DUAL_RIGHT_HAND_POS = (-0.155, -0.02, 1.09)  # Screen Left (Never cracked control)
+DUAL_LEFT_HAND_POS = (+0.155, -0.02, 1.09)   # Screen Right (60 years cracked)
+
+# Stage B (Beats 2-5): Dedicated Full-Finger Anatomical Longitudinal Cutaway (10x macro precision!)
+# Local +X = Metacarpal -> Proximal Phalanx; +Z = Dorsal (knuckle folds); -Y = OPEN CUTAWAY TOWARD CAMERA!
 JOINT_STAGE_ORIGIN = (6.00, 0.00, 1.20)
-# Resting joint center at (6.00, 0.00, 1.20); metacarpal head center at X=-0.16, phalanx base center at X=+0.16
-JOINT_GAP_REST = 0.032       # ~0.9 mm real -> scaled 3.2 cm in macro stage
-JOINT_GAP_STRETCH = 0.098    # +2.0 mm traction widening -> 9.8 cm visual gap for crystal-clear cavitation bubble!
-BUBBLE_MAX_RADIUS = 0.056    # Shimmering CO2 cavitation cavity at peak nucleation
-BUBBLE_RESIDUAL_RADIUS = 0.026  # Post-collapse persistent bubble (Kawchuk 2015 + Chandran Suja 2018!)
+CUTAWAY_ARC_DEG = (-85.0, +85.0)  # cos(ang) >= +0.087 > 0 -> 100% strictly behind Y=0 (+Y back wall, -Y OPEN!)
+STAGE_B_LIGHT_BUDGET_W = 36.0     # Hard anti-whiteout macro lighting ceiling (actual = 31.0 W vs old blown-out 162 W!)
 
-# Stage C (Beat 6): Side-by-Side 60-Year Left vs Right Hand X-Ray Comparison (Dr. Donald Unger study)
-DUAL_STAGE_ORIGIN = (-6.00, 0.00, 1.15)
-DUAL_LEFT_HAND_POS = (-6.16, 0.00, 1.15)
-DUAL_RIGHT_HAND_POS = (-5.84, 0.00, 1.15)
+JOINT_GAP_REST = 0.028            # Resting narrow golden synovial pocket between ice-blue cartilage caps
+JOINT_GAP_STRETCH = 0.094         # +2.0mm real traction -> 9.4cm visual gap showing crystal cavitation bubble clearly!
+BUBBLE_MAX_RADIUS = 0.048         # Shimmering dark-rimmed refractive CO2 cavitation bubble at peak growth
+BUBBLE_RESIDUAL_RADIUS = 0.024    # Post-collapse persistent residual bubble (Kawchuk 2015 + Chandran Suja 2018!)
 
 # V14 Action-First Plaque Discipline:
-# Beat 1 (Hook) & Beat 4 (Climax Crack) have ZERO floating 3D plaques (f/2.0-2.1 pure cinema bokeh!).
-# Only 4 concise 1-3 word dark-obsidian plaques on dedicated scientific diagram beats (f/7.5-8.0).
+# Beat 1 (Hook) & Beat 4 (Climax Crack) have ZERO floating 3D plaques!
+# Only 4 concise 1-3 word dark-obsidian plaques on dedicated scientific diagram beats (f/7.6).
 LABELS: tuple[tuple[str, str, tuple[int, int]], ...] = (
     ("synovial_fluid", "SYNOVIAL FLUID", (360, 585)),
     ("pressure_drop", "\u22120.8 ATM DROP", (685, 910)),
@@ -126,72 +134,72 @@ def hand_bend_at(f: float) -> float:
 
 
 def xray_sweep_at(f: float) -> float:
-    """Beat 1 skin-to-Fresnel-X-ray sweep (0=photoreal skin -> 1=hollow ice-cyan X-ray showing intact bones)."""
-    return smootherstep(132.0, 245.0, f)
+    """Beat 1 left-hand skin-to-Fresnel-X-ray sweep (0=photoreal 4K skin -> 1=hollow cyan X-ray)."""
+    if f <= BEATS["beat1"][1]:
+        return smootherstep(132.0, 240.0, f)
+    if f >= BEATS["beat6"][0]:
+        return smootherstep(1548.0, 1585.0, f) * 0.94
+    return 0.0
 
 
 def joint_gap_at(f: float) -> float:
     """
     Macro MCP joint separation distance in meters (Stage B):
-      - Beat 2 (286..610): resting narrow synovial pocket (0.032 m) with tiny micro-breathing.
+      - Beat 2 (286..610): resting narrow synovial pocket (0.028 m) with subtle living micro-breathing.
       - Beat 3 (611..930): progressive traction pull widening gap sharply at tribonucleation (f=825).
       - Beat 4 (931..1255): holds stretched during 0.08x slow-mo collapse (f=1050), then rebounds slightly.
       - Beat 5 (1256..1540): relaxes partway as residual gas slowly dissolves.
     """
     if f < 610.0:
-        return JOINT_GAP_REST + 0.002 * math.sin(f * 0.04)
+        return JOINT_GAP_REST + 0.0018 * math.sin(f * 0.04)
     if f < 825.0:
-        # Elastic capsule resistance before snap separation
         u = smootherstep(635.0, 825.0, f)
         return lerp(JOINT_GAP_REST, JOINT_GAP_REST + 0.024, u)
     if f < 950.0:
-        # Tribonucleation abrupt separation (Kawchuk 2015: ~310 ms snap!)
         u = smootherstep(825.0, 885.0, f)
         return lerp(JOINT_GAP_REST + 0.024, JOINT_GAP_STRETCH, u)
     if f < 1140.0:
-        # Tiny recoil jitter right at partial bubble collapse (f=1050)
-        recoil = -0.009 * math.exp(-0.07 * max(0.0, f - 1050.0)) * math.sin(max(0.0, f - 1050.0) * 0.55) if f >= 1050.0 else 0.0
+        recoil = (
+            -0.0085 * math.exp(-0.07 * max(0.0, f - 1050.0)) * math.sin(max(0.0, f - 1050.0) * 0.55)
+            if f >= 1050.0
+            else 0.0
+        )
         return JOINT_GAP_STRETCH + recoil
-    # Beat 5 gradual relaxation while residual bubble persists
     u_rel = smootherstep(1180.0, 1460.0, f)
-    return lerp(JOINT_GAP_STRETCH, JOINT_GAP_REST + 0.028, u_rel)
+    return lerp(JOINT_GAP_STRETCH, JOINT_GAP_REST + 0.024, u_rel)
 
 
 def bubble_state_at(f: float) -> dict[str, float]:
     """
     Verified Kawchuk 2015 + Chandran Suja & Barakat 2018 cavitation bubble physics:
-      - f < 825: no macroscopic bubble yet (gas still dissolved in synovial fluid).
-      - 825..1038: rapid tribonucleation cavity growth to BUBBLE_MAX_RADIUS (0.056 m).
-      - 1038..1055: violent microsecond PARTIAL COLLAPSE (shrinks rapidly with damped high-freq oscillation,
-                    firing acoustic shockwave at f=1050!).
-      - 1055..1255: settles into a persistent residual gas cavity (~0.032 m) — NEVER vanishes instantly!
-      - 1256..1540: 20-minute refractory dissolve timelapse — shrinks smoothly down to 0.004 m.
+      - f < 822: no macroscopic bubble yet (gas dissolved in golden synovial fluid).
+      - 825..1038: rapid tribonucleation cavity growth to BUBBLE_MAX_RADIUS (0.048 m).
+      - 1038..1055: violent microsecond PARTIAL COLLAPSE firing acoustic shockwave at f=1050!
+      - 1055..1255: settles into a persistent residual gas cavity (~0.028 m) — NEVER vanishes instantly!
+      - 1256..1540: 20-minute refractory dissolve timelapse — shrinks smoothly down to 0.005 m.
     """
     if f < 822.0:
         return {"radius": 0.0001, "visible": 0.0, "glow": 0.0, "collapse_impulse": 0.0, "dissolve_u": 0.0}
     if f < 1038.0:
         u_grow = smootherstep(825.0, 965.0, f)
-        shimmer = 1.0 + 0.035 * math.sin((f - 825.0) * 0.25)
+        shimmer = 1.0 + 0.032 * math.sin((f - 825.0) * 0.25)
         r = lerp(0.003, BUBBLE_MAX_RADIUS, u_grow) * shimmer
-        return {"radius": r, "visible": 1.0, "glow": lerp(0.4, 1.35, u_grow), "collapse_impulse": 0.0, "dissolve_u": 0.0}
+        return {"radius": r, "visible": 1.0, "glow": lerp(0.35, 1.05, u_grow), "collapse_impulse": 0.0, "dissolve_u": 0.0}
     if f < 1135.0:
-        # Violent partial collapse peaking at f=1050 (Chandran Suja & Barakat 2018!)
-        dt = f - 1038.0
         if f <= 1050.0:
             u_c = smootherstep(1038.0, 1050.0, f)
-            r = lerp(BUBBLE_MAX_RADIUS, 0.021, u_c)
+            r = lerp(BUBBLE_MAX_RADIUS, 0.019, u_c)
             imp = u_c
         else:
             dt_post = f - 1050.0
-            ring = 0.011 * math.exp(-0.085 * dt_post) * math.cos(dt_post * 0.72)
-            r = max(0.018, BUBBLE_RESIDUAL_RADIUS + 0.007 + ring)
+            ring = 0.009 * math.exp(-0.085 * dt_post) * math.cos(dt_post * 0.72)
+            r = max(0.016, BUBBLE_RESIDUAL_RADIUS + 0.005 + ring)
             imp = math.exp(-0.09 * dt_post)
-        glow = 1.35 + 2.40 * imp
+        glow = 1.05 + 1.85 * imp
         return {"radius": r, "visible": 1.0, "glow": glow, "collapse_impulse": imp, "dissolve_u": 0.0}
-    # Beat 5: 20-minute refractory period dissolve timelapse
     u_dis = smootherstep(1275.0, 1525.0, f)
-    r = lerp(BUBBLE_RESIDUAL_RADIUS + 0.006, 0.005, u_dis)
-    glow = lerp(1.05, 0.25, u_dis)
+    r = lerp(BUBBLE_RESIDUAL_RADIUS + 0.004, 0.005, u_dis)
+    glow = lerp(0.85, 0.22, u_dis)
     return {"radius": r, "visible": 1.0 if r > 0.003 else 0.0, "glow": glow, "collapse_impulse": 0.0, "dissolve_u": u_dis}
 
 
@@ -202,7 +210,7 @@ def shockwave_ring_state(f: float, ring_idx: int) -> dict[str, float]:
     if f < t_start or f > t_start + dur:
         return {"scale": 0.001, "alpha": 0.0, "visible": 0.0}
     u = (f - t_start) / dur
-    sc = lerp(0.022, 0.28 + ring_idx * 0.032, 1.0 - (1.0 - u) ** 2.2)
+    sc = lerp(0.020, 0.24 + ring_idx * 0.028, 1.0 - (1.0 - u) ** 2.2)
     alpha = math.sin(math.pi * clamp(u, 0.0, 1.0)) ** 0.7 * (1.0 - 0.14 * ring_idx)
     return {"scale": sc, "alpha": clamp(alpha, 0.0, 1.0), "visible": 1.0}
 

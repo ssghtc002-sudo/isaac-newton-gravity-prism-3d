@@ -62,7 +62,7 @@ def _configure_render(samples: int, scale_pct: int, total_frames: int) -> None:
         scene.view_settings.look = "AgX - Punchy"
     except Exception:
         scene.view_settings.look = "None"
-    scene.view_settings.exposure = 0.08
+    scene.view_settings.exposure = 0.00
 
     cycles = scene.cycles
     cycles.samples = int(samples)

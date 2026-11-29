@@ -138,14 +138,14 @@ def _target_world_pos(key: str, f: float) -> tuple[float, float, float]:
     _ = f
     ox, oy, oz = C.JOINT_STAGE_ORIGIN
     if key == "synovial_fluid":
-        return (ox, oy - 0.04, oz + 0.06)
+        return (ox, oy - 0.015, oz + 0.045)
     if key == "pressure_drop":
-        return (ox, oy - 0.02, oz + 0.05)
+        return (ox, oy - 0.015, oz + 0.042)
     if key == "recharge_timer":
-        return (ox, oy - 0.02, oz + 0.145)
+        return (ox, oy - 0.024, oz + 0.140)
     if key == "zero_arthritis":
         dx, dy, dz = C.DUAL_STAGE_ORIGIN
-        return (dx, dy, dz + 0.08)
+        return (dx, dy, dz + 0.055)
     raise KeyError(f"Unknown label key: {key!r}")
 
 
