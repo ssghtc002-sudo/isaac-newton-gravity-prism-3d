@@ -46,19 +46,46 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
     ff = float(C.clamp(f, 1.0, float(C.TOTAL_FRAMES)))
     t_s = (ff - 1.0) / float(C.FPS)
 
-    # Beat 1 (1..285): Real 4K Character Cracking Own Knuckles -> Smooth Push-In to Left-Hand X-Ray!
+    # Beat 1 (1..285): KHATARNAK 3-SHOT VIRAL HOOK ENTRY!
+    #   Shot 1A (1..92):   Low-angle macro hero hands + fast tension push-in + spring-damped CRACK shake at f=55!
+    #   Shot 1B (93..178): Dramatic whip-pull revealing charismatic character face + glowing cyan X-ray hand!
+    #   Shot 1C (179..285): Accelerating macro dive straight into the glowing 3D finger bones & MCP joint!
     if ff <= C.BEATS["beat1"][1]:
-        u_push = C.smootherstep(120.0, 285.0, ff)
         hx, hy, hz = C.HAND_HERO_WORLD
-        # First half: medium-tight portrait showing face/eyes + dark sweater + BOTH real hands cracking knuckles!
-        # Second half (X-ray sweep): smooth cinema push-in locking straight onto the glowing cyan left knuckle!
-        cam_p = _vlerp((0.08, -1.04, 1.14), (hx + 0.04, hy - 0.56, hz + 0.05), u_push)
-        tgt_p = _vlerp((0.00, 0.04, 1.08), (hx, hy, hz + 0.01), u_push)
-        lens_mm = C.lerp(46.0, 64.0, u_push)
-        fstop = C.lerp(2.5, 2.1, u_push)  # Plaque-free shallow cinema DOF, sharp on real hands!
-        focus_pt = _vlerp((hx, hy, hz + 0.02), (hx, hy, hz), u_push)
-        if include_motion_fx:
-            cam_p = (cam_p[0] + 0.0022 * math.sin(t_s * 1.4), cam_p[1], cam_p[2] + 0.0018 * math.cos(t_s * 1.1))
+        if ff <= 92.0:
+            u_in = C.smootherstep(1.0, 62.0, ff)
+            cam_p = _vlerp((hx - 0.16, hy - 0.45, hz - 0.04), (hx + 0.05, hy - 0.39, hz + 0.03), u_in)
+            tgt_p = _vlerp((hx, hy, hz - 0.01), (hx + 0.01, hy, hz + 0.005), u_in)
+            lens_mm = C.lerp(66.0, 82.0, u_in)
+            fstop = 1.9
+            focus_pt = (hx, hy, hz)
+            if include_motion_fx and ff >= 55.0:
+                dt = ff - 55.0
+                decay = math.exp(-0.18 * dt)
+                sh_x = 0.0075 * decay * math.sin(dt * 1.95)
+                sh_z = 0.0095 * decay * math.cos(dt * 2.25)
+                cam_p = (cam_p[0] + sh_x, cam_p[1], cam_p[2] + sh_z)
+                tgt_p = (tgt_p[0] + sh_x * 0.45, tgt_p[1], tgt_p[2] + sh_z * 0.45)
+        elif ff <= 178.0:
+            u_pull = C.smootherstep(92.0, 134.0, ff)
+            u_hold = C.smootherstep(134.0, 178.0, ff)
+            cam_start = (hx + 0.05, hy - 0.39, hz + 0.03)
+            cam_port = (0.12, -0.96, 1.15)
+            cam_port_end = (0.09, -0.90, 1.13)
+            cam_p = _vlerp(cam_start, _vlerp(cam_port, cam_port_end, u_hold), u_pull)
+            tgt_p = _vlerp((hx + 0.01, hy, hz + 0.005), (0.00, 0.05, 1.10), u_pull)
+            lens_mm = C.lerp(82.0, 48.0, u_pull)
+            fstop = C.lerp(1.9, 2.5, u_pull)
+            focus_pt = _vlerp((hx, hy, hz), (0.00, 0.14, 1.18), u_pull)
+        else:
+            u_dive = C.smootherstep(178.0, 285.0, ff)
+            cam_p = _vlerp((0.09, -0.90, 1.13), (hx + 0.03, hy - 0.48, hz + 0.04), u_dive)
+            tgt_p = _vlerp((0.00, 0.05, 1.10), (hx + 0.01, hy, hz + 0.008), u_dive)
+            lens_mm = C.lerp(48.0, 72.0, u_dive)
+            fstop = C.lerp(2.5, 2.0, u_dive)
+            focus_pt = _vlerp((0.00, 0.14, 1.18), (hx, hy, hz), u_dive)
+        if include_motion_fx and ff > 92.0:
+            cam_p = (cam_p[0] + 0.0018 * math.sin(t_s * 1.5), cam_p[1], cam_p[2] + 0.0014 * math.cos(t_s * 1.2))
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, focus_pt)}
 
     ox, oy, oz = C.JOINT_STAGE_ORIGIN
@@ -156,10 +183,11 @@ def build_camera(col: Any, total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]
     col.objects.link(cam_obj)
     bpy.context.scene.camera = cam_obj
 
-    cut_frames = {285, 286, 610, 611, 930, 931, 1255, 1256, 1540, 1541}
+    cut_frames = {92, 93, 178, 179, 285, 286, 610, 611, 930, 931, 1255, 1256, 1540, 1541}
     kfs = sorted(
         set(range(1, total_frames + 1, 5))
-        | set(range(1048, 1096, 1))
+        | set(range(53, 95, 1))      # High-density Beat 1 crack snap camera shake!
+        | set(range(1048, 1096, 1))  # High-density Beat 4 climax collapse camera shake!
         | cut_frames
         | {1, total_frames}
     )

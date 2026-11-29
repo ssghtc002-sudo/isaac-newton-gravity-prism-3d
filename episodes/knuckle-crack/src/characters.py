@@ -26,6 +26,7 @@ Upgrades verified against real 720p draft screenshots:
 from __future__ import annotations
 
 import math
+import random
 import sys
 from pathlib import Path
 from typing import Any
@@ -326,15 +327,98 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
             body.modifiers.move(cur_idx, arm_idx)
 
 
-def _enforce_v14_eyes_preserve_wardrobe(equipped: dict[str, bpy.types.Object]) -> None:
+def _replace_garment_base_color_preserve_normals(
+    obj: bpy.types.Object | None,
+    rgb_a: tuple[float, float, float],
+    rgb_b: tuple[float, float, float],
+    rough_lo: float,
+    rough_hi: float,
+    sheen: float = 0.28,
+    rib_scale: float = 160.0,
+) -> None:
     """
-    Disable eye/lash shadow blocking & copy EnhancedEye node tree while PRESERVING 100% of MPFB2's
-    real 2K woven knit/trouser normal maps & diffuse fabric folds (NEVER overwriting with flat grey!).
+    Replace busy folk-floral / striped diffuse textures with sleek modern dark ribbed charcoal/obsidian
+    fabric while PRESERVING 100% of MPFB2's real 2K baked Normal Map (`Normal`) & `*_METAL.png` buttons!
+    Strictly obeys AGENTS.md V14 Blender 5.3 `ShaderNodeMix` indexing (`inputs[6]`, `inputs[7]`).
+    """
+    if obj is None:
+        return
+    for slot in obj.material_slots:
+        mat = slot.material
+        if mat is None or not mat.use_nodes or mat.node_tree is None:
+            continue
+        if mat.users > 1:
+            mat = mat.copy()
+            slot.material = mat
+        nt = mat.node_tree
+        for node in nt.nodes:
+            if node.type != "BSDF_PRINCIPLED":
+                continue
+            bc = node.inputs.get("Base Color")
+            if bc is None:
+                continue
+            for lk in list(bc.links):
+                nt.links.remove(lk)
+            tc = nt.nodes.new("ShaderNodeTexCoord")
+            wave = nt.nodes.new("ShaderNodeTexWave")
+            wave.wave_type = "BANDS"
+            wave.bands_direction = "X"
+            wave.inputs["Scale"].default_value = rib_scale
+            wave.inputs["Distortion"].default_value = 1.6
+            nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+
+            noise = nt.nodes.new("ShaderNodeTexNoise")
+            noise.inputs["Scale"].default_value = 26.0
+            noise.inputs["Detail"].default_value = 6.0
+            nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+            mix_f = nt.nodes.new("ShaderNodeMath")
+            mix_f.operation = "MULTIPLY_ADD"
+            mix_f.use_clamp = True
+            nt.links.new(wave.outputs["Fac"], mix_f.inputs[0])
+            mix_f.inputs[1].default_value = 0.45
+            nt.links.new(noise.outputs["Fac"], mix_f.inputs[2])
+
+            mix_c = nt.nodes.new("ShaderNodeMix")
+            mix_c.data_type = "RGBA"
+            nt.links.new(mix_f.outputs["Value"], mix_c.inputs[0])
+            mix_c.inputs[6].default_value = (*rgb_a, 1.0)
+            mix_c.inputs[7].default_value = (*rgb_b, 1.0)
+            nt.links.new(mix_c.outputs[2], bc)
+
+            r_in = node.inputs.get("Roughness")
+            if r_in is not None:
+                for lk in list(r_in.links):
+                    nt.links.remove(lk)
+                mr = nt.nodes.new("ShaderNodeMapRange")
+                mr.inputs["To Min"].default_value = rough_lo
+                mr.inputs["To Max"].default_value = rough_hi
+                nt.links.new(noise.outputs["Fac"], mr.inputs["Value"])
+                nt.links.new(mr.outputs["Result"], r_in)
+            if "Coat Weight" in node.inputs:
+                node.inputs["Coat Weight"].default_value = 0.0
+            if "Sheen Weight" in node.inputs:
+                node.inputs["Sheen Weight"].default_value = sheen
+            if "Specular IOR Level" in node.inputs:
+                node.inputs["Specular IOR Level"].default_value = 0.22
+
+
+def _tune_v14_eyes_haircap_and_wardrobe(equipped: dict[str, bpy.types.Object]) -> None:
+    """
+    1. Photoreal human eyes (`IrisToEyeWhiteRelation=0.44`, `PupilSize=0.30`, warm chestnut-brown iris,
+       soft natural ivory sclera `(0.85, 0.81, 0.77)`, low emission floor `0.010`, shadow blocking disabled).
+    2. Dark matte natural eyebrows (`Coat=0`, `Sheen=0`, `Roughness=0.78`).
+    3. Convert `short04.mhclo` into a strictly matte dark-espresso under-scalp cap (ZERO grey plastic sheen!)
+       beneath our 2,200 real 3D tapered curved hair strands!
+    4. Upgrade `mindfront_lusekofta` & trousers into sleek modern dark charcoal henley + matte obsidian chinos
+       (eliminating folk snowflake flowers & grey thigh stripes while keeping 100% of 2K normal maps & buttons!).
     """
     for k in ("Eyes", "Eyelashes", "Eyebrows"):
         obj = equipped.get(k)
         if obj is not None:
             obj.visible_shadow = False
+
+    # 1. Photoreal Natural Human Eyes
     eye_obj = equipped.get("Eyes")
     if eye_obj is not None and eye_obj.data:
         for mat in eye_obj.data.materials:
@@ -342,6 +426,77 @@ def _enforce_v14_eyes_preserve_wardrobe(equipped: dict[str, bpy.types.Object]) -
                 for node in mat.node_tree.nodes:
                     if node.type == "GROUP" and node.node_tree is not None:
                         node.node_tree = node.node_tree.copy()
+                        if "EyeWhiteColor" in node.inputs:
+                            node.inputs["EyeWhiteColor"].default_value = (0.85, 0.81, 0.77, 1.0)
+                        if "IrisMajorColor" in node.inputs:
+                            node.inputs["IrisMajorColor"].default_value = (0.14, 0.075, 0.032, 1.0)
+                        if "IrisMinorColor" in node.inputs:
+                            node.inputs["IrisMinorColor"].default_value = (0.042, 0.022, 0.010, 1.0)
+                        if "IrisSection4Color" in node.inputs:
+                            node.inputs["IrisSection4Color"].default_value = (0.018, 0.010, 0.005, 1.0)
+                        if "IrisToEyeWhiteRelation" in node.inputs:
+                            node.inputs["IrisToEyeWhiteRelation"].default_value = 0.44
+                        if "PupilSize" in node.inputs:
+                            node.inputs["PupilSize"].default_value = 0.30
+                        if "IrisBumpStrength" in node.inputs:
+                            node.inputs["IrisBumpStrength"].default_value = 0.32
+                        inner_bsdf = node.node_tree.nodes.get("Principled BSDF")
+                        if inner_bsdf is not None and "Emission Strength" in inner_bsdf.inputs:
+                            inner_bsdf.inputs["Emission Strength"].default_value = 0.010
+
+    # 2. Dark Natural Matte Eyebrows (no plastic coat/sheen)
+    brow_obj = equipped.get("Eyebrows")
+    if brow_obj is not None:
+        for slot in brow_obj.material_slots:
+            mat = slot.material
+            if mat and mat.use_nodes and mat.node_tree:
+                for n in mat.node_tree.nodes:
+                    if n.type == "BSDF_PRINCIPLED":
+                        if "Roughness" in n.inputs:
+                            n.inputs["Roughness"].default_value = 0.78
+                        if "Coat Weight" in n.inputs:
+                            n.inputs["Coat Weight"].default_value = 0.0
+                        if "Sheen Weight" in n.inputs:
+                            n.inputs["Sheen Weight"].default_value = 0.0
+                        if "Specular IOR Level" in n.inputs:
+                            n.inputs["Specular IOR Level"].default_value = 0.14
+
+    # 3. Recessed Ultra-Matte Dark Espresso Scalp Under-Layer (kills 100% of grey plastic cap shine!)
+    hair_cap = equipped.get("Hair")
+    if hair_cap is not None:
+        mat_scalp = bpy.data.materials.new("Mat_Actor_MatteScalpUnder")
+        mat_scalp.use_nodes = True
+        bsdf_s = mat_scalp.node_tree.nodes["Principled BSDF"]
+        bsdf_s.inputs["Base Color"].default_value = (0.012, 0.008, 0.006, 1.0)
+        bsdf_s.inputs["Roughness"].default_value = 0.94
+        if "Specular IOR Level" in bsdf_s.inputs:
+            bsdf_s.inputs["Specular IOR Level"].default_value = 0.06
+        if "Coat Weight" in bsdf_s.inputs:
+            bsdf_s.inputs["Coat Weight"].default_value = 0.0
+        if "Sheen Weight" in bsdf_s.inputs:
+            bsdf_s.inputs["Sheen Weight"].default_value = 0.0
+        for slot in hair_cap.material_slots:
+            slot.material = mat_scalp
+
+    # 4. Sleek Modern Dark Charcoal-Navy Ribbed Henley + Matte Obsidian Chinos (2K Normals + Buttons Intact!)
+    _replace_garment_base_color_preserve_normals(
+        equipped.get("Shirt"),
+        rgb_a=(0.036, 0.044, 0.058),
+        rgb_b=(0.020, 0.026, 0.036),
+        rough_lo=0.78,
+        rough_hi=0.92,
+        sheen=0.30,
+        rib_scale=165.0,
+    )
+    _replace_garment_base_color_preserve_normals(
+        equipped.get("Pants"),
+        rgb_a=(0.022, 0.024, 0.030),
+        rgb_b=(0.014, 0.016, 0.020),
+        rough_lo=0.80,
+        rough_hi=0.94,
+        sheen=0.16,
+        rib_scale=120.0,
+    )
 
 
 def _make_mesh_obj(name: str, bm: bmesh.types.BMesh, mats: list[bpy.types.Material], col: bpy.types.Collection) -> bpy.types.Object:
@@ -357,29 +512,206 @@ def _make_mesh_obj(name: str, bm: bmesh.types.BMesh, mats: list[bpy.types.Materi
     return obj
 
 
+def _make_principled_hair_mat(name: str) -> bpy.types.Material:
+    """
+    Photoreal multi-tonal dark espresso anisotropic hair shader designed specifically for beveled
+    3D Curve hair strands in Cycles 5.3 (warm chestnut-espresso lock depth + anisotropic highlight,
+    ZERO grey plastic glare under cyan rim lighting!).
+    """
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noise_col = nt.nodes.new("ShaderNodeTexNoise")
+    noise_col.inputs["Scale"].default_value = 95.0
+    noise_col.inputs["Detail"].default_value = 6.0
+    nt.links.new(tc.outputs["Object"], noise_col.inputs["Vector"])
+
+    mix_c = nt.nodes.new("ShaderNodeMix")
+    mix_c.data_type = "RGBA"
+    nt.links.new(noise_col.outputs["Fac"], mix_c.inputs[0])
+    mix_c.inputs[6].default_value = (0.013, 0.008, 0.005, 1.0)  # Deep natural espresso root/shadow
+    mix_c.inputs[7].default_value = (0.042, 0.026, 0.016, 1.0)  # Warm chestnut-brown sunlit lock highlights
+    nt.links.new(mix_c.outputs[2], bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.inputs["To Min"].default_value = 0.36
+    mr_r.inputs["To Max"].default_value = 0.54
+    nt.links.new(noise_col.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    if "Anisotropic" in bsdf.inputs:
+        bsdf.inputs["Anisotropic"].default_value = 0.72
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.34
+    if "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = 0.06
+    if "Coat Roughness" in bsdf.inputs:
+        bsdf.inputs["Coat Roughness"].default_value = 0.28
+    if "Sheen Weight" in bsdf.inputs:
+        bsdf.inputs["Sheen Weight"].default_value = 0.08
+    if "Sheen Roughness" in bsdf.inputs:
+        bsdf.inputs["Sheen Roughness"].default_value = 0.48
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_realistic_strand_hair(
+    rig: bpy.types.Object,
+    hair_cap: bpy.types.Object | None,
+    col: bpy.types.Collection,
+) -> bpy.types.Object | None:
+    """
+    Generate 2,800 real 3D tapered curved hair strands in a modern side-parted textured men's crop/quiff
+    directly from the character's rest-pose scalp geometry in world space (100% scale-agnostic!) and shade
+    with multi-tonal dark-espresso anisotropic hair BSDF, parented to `head` bone with 0.000mm drift!
+    """
+    if hair_cap is None or hair_cap.data is None or len(hair_cap.data.vertices) < 50:
+        return None
+    bpy.context.view_layer.update()
+
+    mw = hair_cap.matrix_world
+    mw3 = mw.to_3x3()
+    verts_w: list[tuple[Vector, Vector]] = []
+    for v in hair_cap.data.vertices:
+        wp = mw @ v.co
+        wn = (mw3 @ v.normal)
+        if wn.length > 1e-6:
+            wn.normalize()
+        else:
+            wn = Vector((0.0, 0.0, 1.0))
+        verts_w.append((wp, wn))
+
+    xs = [p.x for p, _ in verts_w]
+    ys = [p.y for p, _ in verts_w]
+    zs = [p.z for p, _ in verts_w]
+    cx = 0.5 * (min(xs) + max(xs))
+    cy = 0.5 * (min(ys) + max(ys))
+    z_min, z_max = min(zs), max(zs)
+    z_span = max(0.05, z_max - z_min)
+    y_min = min(ys)
+
+    rng = random.Random(42)
+    # Build ~90 scalp clump seeds so neighboring hair strands naturally form textured realistic locks!
+    clump_seeds = rng.sample(verts_w, min(90, len(verts_w)))
+    clump_offsets = [
+        (rng.uniform(-0.006, 0.006), rng.uniform(-0.005, 0.005), rng.uniform(-0.003, 0.007))
+        for _ in clump_seeds
+    ]
+
+    curve_data = bpy.data.curves.new("Actor_RealisticHairStrands_Data", type="CURVE")
+    curve_data.dimensions = "3D"
+    curve_data.resolution_u = 3
+    curve_data.bevel_depth = 0.00160
+    curve_data.bevel_resolution = 1
+    curve_data.fill_mode = "FULL"
+    curve_data.use_fill_caps = False
+    curve_data.materials.append(_make_principled_hair_mat("Mat_Actor_PrincipledHair"))
+
+    n_strands = 2800
+    part_x = cx + 0.028  # Classic natural left-side hair part (+X is character's left!)
+    radii_profile = (1.15, 1.05, 0.92, 0.72, 0.44, 0.16)
+
+    for _ in range(n_strands):
+        base_p, base_n = verts_w[rng.randrange(len(verts_w))]
+        # Tiny tangent jitter so strands distribute organically across scalp polygons
+        jitter = Vector((rng.uniform(-0.004, 0.004), rng.uniform(-0.004, 0.004), rng.uniform(-0.003, 0.003)))
+        root = base_p + jitter - base_n * 0.0020
+
+        z_rel = (root.z - z_min) / z_span  # 0=nape/sideburn .. 1=crown top
+        dx_c = root.x - cx
+        dy_c = root.y - cy
+        is_top = z_rel > 0.54
+        is_front_hairline = (root.y < y_min + 0.055) and (z_rel > 0.46)
+
+        # Find nearest clump attractor for realistic cohesive locks (never porcupine bristles!)
+        best_ci = 0
+        best_d2 = 1e9
+        for ci, (cp, _) in enumerate(clump_seeds):
+            d2 = (root - cp).length_squared
+            if d2 < best_d2:
+                best_d2 = d2
+                best_ci = ci
+        cl_ox, cl_oy, cl_oz = clump_offsets[best_ci]
+
+        # Modern textured men's crop/quiff flow field:
+        if is_top:
+            # Top & crown: lifted volume sweeping from left part (+X) across toward right (-X) + subtle forward quiff
+            sweep_x = -0.82 if root.x <= part_x + 0.012 else +0.58
+            flow = Vector((sweep_x, -0.32 if not is_front_hairline else -0.48, 0.44 if is_front_hairline else 0.18))
+            strand_len = rng.uniform(0.026, 0.044) * (1.10 if is_front_hairline else 0.95)
+            lift = rng.uniform(0.006, 0.013)
+        elif abs(dx_c) > 0.046 and dy_c < 0.03:
+            # Tapered modern short fade along sides & temples
+            side_sgn = 1.0 if dx_c >= 0.0 else -1.0
+            flow = Vector((-side_sgn * 0.10, 0.45, -0.88))
+            strand_len = rng.uniform(0.010, 0.019) * (0.65 + 0.65 * z_rel)
+            lift = 0.0025
+        else:
+            # Back & nape: layered neat downward flow
+            flow = Vector((dx_c * 1.4, 0.25, -0.92))
+            strand_len = rng.uniform(0.014, 0.026) * (0.60 + 0.60 * z_rel)
+            lift = 0.0035
+
+        flow.normalize()
+        # Keep strands tangent to skull curvature + soft gravity droop near tip
+        tangent = flow - base_n * min(0.65, flow.dot(base_n))
+        if tangent.length < 1e-4:
+            tangent = Vector((-1.0, 0.0, 0.0))
+        tangent.normalize()
+
+        sp = curve_data.splines.new("NURBS")
+        sp.points.add(len(radii_profile) - 1)
+        wave_ph = rng.uniform(0.0, math.tau)
+        wave_amp = rng.uniform(0.0012, 0.0032) if is_top else rng.uniform(0.0005, 0.0014)
+        side_v = tangent.cross(base_n)
+        if side_v.length > 1e-5:
+            side_v.normalize()
+
+        for pi, rad_m in enumerate(radii_profile):
+            u = pi / float(len(radii_profile) - 1)
+            arch = math.sin(u * math.pi * 0.82) * lift
+            droop = -0.009 * (u * u) if is_top else -0.003 * (u * u)
+            clump_pull = u * u * 0.55
+            wiggle = math.sin(u * 4.5 + wave_ph) * wave_amp * u
+            pt = (
+                root
+                + tangent * (strand_len * u)
+                + base_n * arch
+                + Vector((cl_ox * clump_pull, cl_oy * clump_pull, droop + cl_oz * clump_pull))
+                + side_v * wiggle
+            )
+            sp.points[pi].co = (pt.x, pt.y, pt.z, 1.0)
+            sp.points[pi].radius = rad_m
+        sp.use_endpoint_u = True
+        sp.order_u = 3
+
+    hair_obj = bpy.data.objects.new("Actor_RealisticHairStrands", curve_data)
+    col.objects.link(hair_obj)
+    _parent_to_bone_preserve_world(hair_obj, rig, "head")
+    return hair_obj
+
+
 def _build_tailored_dressing_details(
     rig: bpy.types.Object,
-    body: bpy.types.Object,
     col: bpy.types.Collection,
 ) -> list[bpy.types.Object]:
     """
-    Build real sculpted 3D modern layered wardrobe details parented cleanly to skeleton bones:
-      1. Exact body-conforming crisp off-white cotton crewneck undershirt (`spine01`) cloned directly from
-         MPFB2's neck & upper-chest polygons (+2.5mm normal offset) — 0.000mm clipping, completely covering
-         `mindfront_lusekofta`'s V-notch slit so it looks like a sharp modern layered tee + navy knit!
-      2. Structured midnight-navy ribbed collar trim framing the neck (`spine01`).
-      3. Tailored ribbed navy wrist cuffs (`lowerarm01.L/R`) + brushed-steel modern wristwatch (`lowerarm01.L`).
+    Build clean sculpted modern accessories parented cleanly to forearm bones (ZERO cloned chest collar!):
+      1. Tailored ribbed dark-charcoal wrist cuffs matching the henley 1:1 (`lowerarm01.L/R`).
+      2. Brushed-steel + sapphire dial + dark leather modern wristwatch (`lowerarm01.L`).
     """
     parts: list[bpy.types.Object] = []
     bpy.context.view_layer.update()
 
-    mat_white_tee = M.make_3layer_pbr(
-        "Mat_Wardrobe_WhiteCrewTee", (0.82, 0.81, 0.78), (0.72, 0.71, 0.68),
-        rough_lo=0.76, rough_hi=0.92, noise_scale=32.0, bump_scale=240.0, bump_strength=0.10,
-    )
-    mat_navy_trim = M.make_3layer_pbr(
-        "Mat_Wardrobe_NavyOvershirtTrim", (0.032, 0.054, 0.102), (0.018, 0.032, 0.064),
-        rough_lo=0.74, rough_hi=0.92, noise_scale=28.0, bump_scale=220.0, bump_strength=0.16,
+    mat_charcoal_cuff = M.make_3layer_pbr(
+        "Mat_Wardrobe_CharcoalCuff", (0.030, 0.037, 0.049), (0.018, 0.022, 0.030),
+        rough_lo=0.78, rough_hi=0.92, noise_scale=28.0, bump_scale=220.0, bump_strength=0.14,
     )
     mat_steel = M.make_3layer_pbr(
         "Mat_Watch_BrushedSteel", (0.70, 0.73, 0.77), (0.48, 0.51, 0.55),
@@ -394,59 +726,7 @@ def _build_tailored_dressing_details(
         rough_lo=0.42, rough_hi=0.66, coat=0.15, noise_scale=22.0, bump_scale=140.0, bump_strength=0.12,
     )
 
-    # 1. Exact Body-Conforming Crisp Off-White Cotton Crewneck Undershirt (rigged to the SAME Armature!)
-    #    Built onto a fresh Mesh with material appended BEFORE bm.to_mesh() (AGENTS.md V14 Blender 5.3 rule)
-    #    and tightly bounded (`-0.135 <= dz <= 0.015`, `dx <= 0.135`, offset +1.4mm) so it cleanly fills the
-    #    V-neck & button placket gap while sitting strictly BEHIND the outer midnight-navy knit sweater!
-    pb_neck = rig.pose.bones.get("neck01")
-    if pb_neck is not None:
-        neck_w = rig.matrix_world @ pb_neck.head
-        inv_body = body.matrix_world.inverted()
-        neck_b = inv_body @ neck_w
-
-        bm_t = bmesh.new()
-        bm_t.from_mesh(body.data)  # Preserves MDeformVert vertex-group indices 1:1 with `body.vertex_groups`
-        bm_t.verts.ensure_lookup_table()
-        bm_t.faces.ensure_lookup_table()
-        del_faces = []
-        for f in bm_t.faces:
-            c = f.calc_center_median()
-            dz = c.z - neck_b.z
-            dx = abs(c.x - neck_b.x)
-            if not (-0.135 <= dz <= 0.015 and dx <= 0.135):
-                del_faces.append(f)
-        if del_faces:
-            bmesh.ops.delete(bm_t, geom=del_faces, context="FACES")
-        for f in bm_t.faces:
-            f.material_index = 0
-
-        tee_mesh = bpy.data.meshes.new("Actor_WhiteCrewTee_Mesh")
-        tee_mesh.materials.append(mat_white_tee)
-        bm_t.to_mesh(tee_mesh)
-        bm_t.free()
-        for p in tee_mesh.polygons:
-            p.use_smooth = True
-
-        tee_obj = bpy.data.objects.new("Actor_WhiteCrewTee", tee_mesh)
-        col.objects.link(tee_obj)
-        tee_obj.parent = body.parent
-        tee_obj.matrix_parent_inverse = body.matrix_parent_inverse.copy()
-        tee_obj.matrix_basis = body.matrix_basis.copy()
-        # Recreate vertex groups in exact index order so every vertex weight binds identically to `rig`!
-        for vg in body.vertex_groups:
-            tee_obj.vertex_groups.new(name=vg.name)
-        mod_disp = tee_obj.modifiers.new("CrewOffset", type="DISPLACE")
-        mod_disp.direction = "NORMAL"
-        mod_disp.mid_level = 0.0
-        mod_disp.strength = 0.0014
-        mod_sol = tee_obj.modifiers.new("CrewThickness", type="SOLIDIFY")
-        mod_sol.thickness = 0.0014
-        mod_sol.offset = 1.0
-        mod_arm = tee_obj.modifiers.new("Armature", type="ARMATURE")
-        mod_arm.object = rig
-        parts.append(tee_obj)
-
-    # 2. Tailored Ribbed Navy Wrist Cuffs on BOTH lowerarms (`lowerarm01.L/R`)
+    # 1. Tailored Ribbed Charcoal Wrist Cuffs on BOTH lowerarms (`lowerarm01.L/R`)
     for side in ("L", "R"):
         pb_la = rig.pose.bones.get(f"lowerarm01.{side}")
         pb_wr = rig.pose.bones.get(f"wrist.{side}")
@@ -454,33 +734,32 @@ def _build_tailored_dressing_details(
             continue
         p0 = rig.matrix_world @ pb_la.head
         p1 = rig.matrix_world @ pb_wr.head
-        ax = (p1 - p0)
+        ax = p1 - p0
         if ax.length < 1e-4:
             continue
         u_ax = ax.normalized()
-        c_mid = p0 + ax * 0.88
+        c_mid = p0 + ax * 0.89
         bm_cuff = bmesh.new()
         bmesh.ops.create_cone(
-            bm_cuff, cap_ends=False, segments=32, radius1=0.036, radius2=0.033, depth=0.048,
+            bm_cuff, cap_ends=False, segments=32, radius1=0.0355, radius2=0.0325, depth=0.044,
         )
-        # Subtle circumferential knit ribbing (`±0.8 mm` alternating radial flutes)
         for v in bm_cuff.verts:
             ang = math.atan2(v.co.y, v.co.x)
             r_xy = math.hypot(v.co.x, v.co.y)
             if r_xy > 1e-5:
-                rib = 1.0 + 0.022 * math.cos(16.0 * ang)
+                rib = 1.0 + 0.020 * math.cos(16.0 * ang)
                 v.co.x *= rib
                 v.co.y *= rib
         rot_q = u_ax.to_track_quat("Z", "Y").to_matrix().to_4x4()
         bmesh.ops.transform(bm_cuff, matrix=Matrix.Translation(c_mid) @ rot_q, verts=bm_cuff.verts)
-        cuff_obj = _make_mesh_obj(f"Actor_TailoredCuff_{side}", bm_cuff, [mat_navy_trim], col)
+        cuff_obj = _make_mesh_obj(f"Actor_TailoredCuff_{side}", bm_cuff, [mat_charcoal_cuff], col)
         ms = cuff_obj.modifiers.new("Solidify", type="SOLIDIFY")
-        ms.thickness = 0.0036
+        ms.thickness = 0.0032
         ms.offset = 1.0
         _parent_to_bone_preserve_world(cuff_obj, rig, f"lowerarm01.{side}")
         parts.append(cuff_obj)
 
-    # 3. Sleek Brushed-Steel Modern Wristwatch on Left Wrist (`lowerarm01.L`, cleanly below cuff & above X-ray!)
+    # 2. Brushed-Steel Modern Wristwatch on Left Wrist (`lowerarm01.L`)
     pb_la_l = rig.pose.bones.get("lowerarm01.L")
     pb_wr_l = rig.pose.bones.get("wrist.L")
     if pb_la_l is not None and pb_wr_l is not None:
@@ -492,11 +771,9 @@ def _build_tailored_dressing_details(
             w_ctr = p0 + ax * 0.96
             rot_m = u_ax.to_track_quat("Z", "Y").to_matrix().to_4x4()
             bm_w = bmesh.new()
-            # Dark leather watch band wrapping wrist
             bmesh.ops.create_cone(bm_w, cap_ends=False, segments=24, radius1=0.033, radius2=0.033, depth=0.019)
             for f in bm_w.faces:
                 f.material_index = 2
-            # Brushed steel round watch bezel seated on dorsal side (+Y/-X depending on arm roll; +Y is dorsal in rest!)
             prev_n = len(bm_w.faces)
             bmesh.ops.create_cone(
                 bm_w, cap_ends=True, segments=24, radius1=0.018, radius2=0.017, depth=0.0085,
@@ -504,7 +781,6 @@ def _build_tailored_dressing_details(
             )
             for f in list(bm_w.faces)[prev_n:]:
                 f.material_index = 0
-            # Dark sapphire watch crystal dial face
             prev_n2 = len(bm_w.faces)
             bmesh.ops.create_cone(
                 bm_w, cap_ends=True, segments=24, radius1=0.015, radius2=0.015, depth=0.0022,
@@ -521,6 +797,69 @@ def _build_tailored_dressing_details(
             parts.append(watch_obj)
 
     return parts
+
+
+def _build_hook_crack_fx(col: bpy.types.Collection, total_frames: int) -> dict[str, Any]:
+    """
+    Khatarnak Beat 1 Crack Impact FX synced to exact frame `f=55` (`0.92s`, "When you CRACK your knuckles"):
+      - 3 delicate electric-cyan toroidal sonic shockwave rings erupting radially out of `C.HAND_HERO_WORLD`.
+      - 1 localized cyan energy flash point light illuminating the knuckle snap & steel watch bezel!
+    """
+    hx, hy, hz = C.HAND_HERO_WORLD
+    rings: list[bpy.types.Object] = []
+    for idx in range(3):
+        mat_r, val_str = M.make_additive_glow_mat(f"Mat_HookCrackRing_{idx}", (0.18, 0.92, 1.00), strength=0.0)
+        bm = bmesh.new()
+        r_maj = 1.0
+        r_min = 0.048 - idx * 0.008
+        u_segs, v_segs = 44, 10
+        grid: list[list[bmesh.types.BMVert]] = []
+        for ui in range(u_segs):
+            th = (math.tau * ui) / u_segs
+            ct, st_v = math.cos(th), math.sin(th)
+            row = []
+            for vi in range(v_segs):
+                ph = (math.tau * vi) / v_segs
+                rr = r_maj + r_min * math.cos(ph)
+                # Build ring lying in X-Z plane facing camera (-Y) so concentric sonic ripple pops!
+                row.append(bm.verts.new((rr * ct, r_min * math.sin(ph), rr * st_v)))
+            grid.append(row)
+        for ui in range(u_segs):
+            u2 = (ui + 1) % u_segs
+            for vi in range(v_segs):
+                v2 = (vi + 1) % v_segs
+                bm.faces.new((grid[ui][vi], grid[u2][vi], grid[u2][v2], grid[ui][v2])).material_index = 0
+        ring_obj = _make_mesh_obj(f"Hook_CrackRing_{idx}", bm, [mat_r], col)
+        ring_obj.location = Vector((hx + 0.012, hy - 0.018, hz + 0.008))
+        ring_obj.rotation_euler = Euler((math.radians(-14.0), math.radians(10.0 * (idx - 1)), 0.0), "XYZ")
+        ring_obj.visible_shadow = False
+
+        f0 = 55 + idx * 4
+        f1 = f0 + 34
+        _key_vis_windows(ring_obj, [(f0, f1)], total_frames)
+        for f in range(f0, f1 + 1, 2):
+            u = C.clamp((f - f0) / float(f1 - f0), 0.0, 1.0)
+            sc = C.lerp(0.016, 0.165 + idx * 0.028, 1.0 - (1.0 - u) ** 2.3)
+            alpha = (math.sin(math.pi * u) ** 0.75) * (2.15 - idx * 0.35)
+            ring_obj.scale = Vector((sc, sc, sc))
+            ring_obj.keyframe_insert("scale", frame=f)
+            val_str.outputs[0].default_value = alpha
+            val_str.outputs[0].keyframe_insert("default_value", frame=f)
+        rings.append(ring_obj)
+
+    # Crisp localized cyan energy flash right at the knuckle snap (f=55..82)
+    ldata = bpy.data.lights.new("Light_Hook_CrackPulse", type="POINT")
+    ldata.color = (0.28, 0.90, 1.00)
+    ldata.shadow_soft_size = 0.045
+    ldata.energy = 0.0
+    lobj = bpy.data.objects.new("Light_Hook_CrackPulse", ldata)
+    lobj.location = Vector((hx + 0.01, hy - 0.055, hz + 0.035))
+    col.objects.link(lobj)
+    for f, e_w in ((1, 0.0), (53, 0.0), (55, 22.0), (59, 16.0), (66, 6.5), (78, 0.0), (total_frames, 0.0)):
+        ldata.energy = e_w
+        ldata.keyframe_insert("energy", frame=f)
+
+    return {"rings": rings, "flash": lobj}
 
 
 def _actor_cfg() -> dict[str, Any]:
@@ -705,10 +1044,31 @@ def _build_bone_locked_hand_skeletons(
             objs.append(obj)
         return objs
 
-    b1_left = _spawn_hand_bones("L", "B1L", mat_cart_b1, [(134, 285)])
+    b1_left = _spawn_hand_bones("L", "B1L", mat_cart_b1, [(104, 285)])
     b6_left = _spawn_hand_bones("L", "B6L", mat_cart_b6, [(1542, total_frames)])
     b6_right = _spawn_hand_bones("R", "B6R", mat_cart_b6, [(1542, total_frames)])
     return {"zones": scan_zones, "b1_left": b1_left, "b6_left": b6_left, "b6_right": b6_right}
+
+
+def _apply_relaxed_eyelids(
+    rig: bpy.types.Object,
+    t_s: float,
+    frame: int,
+    eye_pitch_deg: float,
+    blink_period: float,
+    blink_phase: float,
+) -> None:
+    """
+    Override wide-eyed `-5°` baseline with warm natural Hollywood eyelid drape (`-1.4° + eye_pitch * 0.36`)
+    while preserving crisp asymmetric human blinks — completely eliminates creepy wide staring eyes!
+    """
+    blink_l = mc._blink_envelope(t_s, blink_period, blink_phase)
+    blink_r = mc._blink_envelope(t_s - 0.015, blink_period, blink_phase)
+    open_lid = -1.4 + C.clamp(eye_pitch_deg * 0.36, -2.0, 5.5)
+    lid_l = min(30.0, blink_l * 28.5 + (1.0 - blink_l) * open_lid)
+    lid_r = min(30.0, blink_r * 28.5 + (1.0 - blink_r) * open_lid)
+    mc.set_bone_char_rot(rig, "orbicularis03.L", lid_l, 0.0, 0.0, frame=frame)
+    mc.set_bone_char_rot(rig, "orbicularis03.R", lid_r, 0.0, 0.0, frame=frame)
 
 
 def _animate_actor(
@@ -718,12 +1078,13 @@ def _animate_actor(
     total_frames: int,
 ) -> None:
     """
-    Animate expressive facial micro-acting + realistic biomechanical knuckle cracking across Beat 1 & Beat 6!
+    Animate charismatic facial micro-acting (FIXED positive downward eye pitch + natural relaxed eyelids!)
+    and Khatarnak Beat 1 knuckle-crack action synced to `f=55` (`0.92s`, "When you CRACK your knuckles")!
     """
     b1_kfs = sorted(
         set(range(1, 286, 4))
-        | set(range(108, 132, 2))  # High-density snap-recoil window right when knuckle pops!
-        | {1, 48, 96, 112, 135, 195, 240, 285}
+        | set(range(50, 78, 2))  # High-density snap-recoil window right when knuckle pops at f=55!
+        | {1, 28, 55, 76, 104, 145, 195, 240, 285}
     )
     b6_kfs = sorted(set(range(1541, total_frames + 1, 6)) | {1541, 1560, 1660, 1740, total_frames})
     all_kfs = sorted(set(b1_kfs) | set(b6_kfs))
@@ -742,89 +1103,89 @@ def _animate_actor(
             mc.set_bone_char_rot(rig, f"foot.{side}", 4.0, 0.0, 0.0, frame=f)
 
         if is_b1:
-            # 3-phase biomechanical knuckle-crack choreography:
-            #   Phase A (1..42): Right palm seats firmly OVER top of left fingers
-            #   Phase B (42..120): Progressive downward press flexing left MCP knuckles + physical snap at f=112!
-            #   Phase C (125..285): Right hand pulls cleanly left & clear of X-ray zone as left hand glows cyan!
-            u_press = C.smootherstep(36.0, 114.0, ff)
-            u_release = C.smootherstep(126.0, 212.0, ff)
-            # Crisp damped snap-recoil right when the knuckle pops at f=112!
-            snap_dt = max(0.0, ff - 112.0)
-            snap_imp = math.exp(-0.22 * snap_dt) * math.sin(snap_dt * 0.95) if ff >= 112.0 else 0.0
+            # Khatarnak 3-phase knuckle-crack timing synced to exact voice syllables:
+            #   Phase A (1..55):   Right palm presses forcefully DOWN over left fingers -> CRACK SNAP at f=55!
+            #   Phase B (74..136): Right hand pulls smoothly left & 100% clear as whip-pull reveals his face!
+            #   Phase C (104..285): Left hand opens subtly under electric cyan X-ray illuminating 3D finger bones!
+            u_press = C.smootherstep(6.0, 56.0, ff)
+            u_release = C.smootherstep(74.0, 136.0, ff)
+            u_reveal = C.smootherstep(92.0, 150.0, ff)
+            snap_dt = max(0.0, ff - 55.0)
+            snap_imp = math.exp(-0.20 * snap_dt) * math.sin(snap_dt * 1.05) if ff >= 55.0 else 0.0
             xr_u = C.xray_sweep_at(ff)
 
-            torso_fwd = 10.5 + 3.2 * u_press * (1.0 - 0.45 * u_release) + 0.85 * breath
+            torso_fwd = 8.0 + 3.0 * u_press * (1.0 - 0.55 * u_release) + 0.85 * breath
             for b, wf in (("spine05", 0.22), ("spine04", 0.24), ("spine03", 0.24), ("spine02", 0.16), ("spine01", 0.14)):
-                mc.set_bone_char_rot(rig, b, torso_fwd * wf, 0.0, -2.0 * u_press * wf, frame=f)
+                mc.set_bone_char_rot(rig, b, torso_fwd * wf, 0.0, -1.8 * u_press * wf, frame=f)
 
-            # Expressive Head & Gaze Acting: genuinely looking DOWN at his hands (NOT blankly ahead!)
-            gaze_lead_u = C.smootherstep(15.0, 110.0, ff + 5.0)
-            head_pitch = 22.0 + 4.5 * u_press - 3.5 * u_release + 1.8 * snap_imp
-            head_yaw = C.lerp(-5.0, +2.5, u_press) - 2.0 * u_release
-            head_roll = 3.8 * (1.0 - 0.5 * u_release)
-            mc.set_bone_char_rot(rig, "neck01", -torso_fwd * 0.22 + head_pitch * 0.45, head_roll * 0.35, head_yaw * 0.40, frame=f)
-            mc.set_bone_char_rot(rig, "head", -torso_fwd * 0.18 + head_pitch * 0.55, head_roll * 0.65, head_yaw * 0.60, frame=f)
+            # Natural Charismatic Head Acting (NO creepy Kubrick +26° chin-tuck!):
+            # Starts looking gently down at hands (+12°), then lifts into confident 3/4 portrait (+5°) on whip-pull!
+            head_pitch = C.lerp(12.5, 4.5, u_reveal) + 1.4 * snap_imp
+            head_yaw = C.lerp(-3.5, +3.0, u_reveal)
+            head_roll = C.lerp(2.0, 3.4, u_reveal)
+            mc.set_bone_char_rot(rig, "neck01", -torso_fwd * 0.20 + head_pitch * 0.45, head_roll * 0.35, head_yaw * 0.40, frame=f)
+            mc.set_bone_char_rot(rig, "head", -torso_fwd * 0.16 + head_pitch * 0.55, head_roll * 0.65, head_yaw * 0.60, frame=f)
 
             hx, hy, hz = C.HAND_HERO_WORLD
 
-            # Left Hand (Screen Right): held steady & horizontal -> fingers flex sharply downward under push,
-            # then open gently (`curl=0.34`) so all 5 glowing X-ray finger bones read razor-clear!
-            left_curl = C.lerp(0.14, 0.78, u_press) * (1.0 - 0.52 * u_release) + 0.08 * snap_imp
-            left_z_fwd = C.lerp(0.24, -0.18, u_press) * (1.0 - 0.70 * u_release)
+            # Left Hand (Screen Right): fingers flex crisply downward under push -> snap at f=55 -> open cleanly for X-ray!
+            left_curl = C.lerp(0.14, 0.82, u_press) * (1.0 - 0.58 * u_release) + 0.09 * snap_imp
+            left_z_fwd = C.lerp(0.24, -0.22, u_press) * (1.0 - 0.72 * u_release)
             _solve_arm_ik_world(
                 rig=rig,
                 side="L",
-                grip_target_w=(hx + 0.028, hy - 0.015, hz - 0.012 * u_press - 0.005 * snap_imp),
+                grip_target_w=(hx + 0.026, hy - 0.015, hz - 0.014 * u_press - 0.006 * snap_imp),
                 hand_fwd_w=(-0.94, -0.24, left_z_fwd),
-                hand_palm_w=(0.14, 0.36, -0.92),  # Dorsal knuckles angled cleanly toward camera & Rembrandt key!
+                hand_palm_w=(0.14, 0.36, -0.92),
                 pole_w=(0.78, 0.38, -0.50),
                 clav_elev_deg=3.0 + 1.5 * u_press,
                 clav_protract_deg=9.0,
-                grip_curl=C.clamp(left_curl, 0.08, 0.85),
-                splay=C.lerp(0.22, 0.04, u_press) + 0.28 * u_release,
-                mcp_bias=1.18,
+                grip_curl=C.clamp(left_curl, 0.08, 0.88),
+                splay=C.lerp(0.22, 0.04, u_press) + 0.30 * u_release,
+                mcp_bias=1.20,
                 frame=f,
             )
 
-            # Right Hand (Screen Left): seats directly OVER TOP of left fingers, presses straight DOWN to crack,
-            # then pulls smoothly left & clear (`X - 0.115`) so ZERO X-ray spills onto right fingertips!
-            rx_pos = C.lerp(hx - 0.024, hx - 0.006, u_press) - 0.112 * u_release
-            ry_pos = C.lerp(hy - 0.036, hy - 0.028, u_press) - 0.022 * u_release
-            rz_pos = C.lerp(hz + 0.046, hz - 0.002, u_press) + 0.032 * u_release - 0.006 * snap_imp
-            right_curl = C.lerp(0.32, 0.56, u_press) * (1.0 - 0.45 * u_release)
+            # Right Hand (Screen Left): drives straight DOWN over left knuckles -> pulls -0.13m clear before X-ray!
+            rx_pos = C.lerp(hx - 0.022, hx - 0.004, u_press) - 0.128 * u_release
+            ry_pos = C.lerp(hy - 0.034, hy - 0.026, u_press) - 0.026 * u_release
+            rz_pos = C.lerp(hz + 0.044, hz - 0.004, u_press) + 0.036 * u_release - 0.007 * snap_imp
+            right_curl = C.lerp(0.32, 0.58, u_press) * (1.0 - 0.50 * u_release)
             _solve_arm_ik_world(
                 rig=rig,
                 side="R",
                 grip_target_w=(rx_pos, ry_pos, rz_pos),
-                hand_fwd_w=(0.86, -0.22, C.lerp(-0.36, -0.52, u_press) + 0.30 * u_release),
-                hand_palm_w=(0.18, 0.24, -0.95),  # Palm pressing straight DOWN over top of left fingers!
+                hand_fwd_w=(0.86, -0.22, C.lerp(-0.36, -0.54, u_press) + 0.32 * u_release),
+                hand_palm_w=(0.18, 0.24, -0.95),
                 pole_w=(-0.80, 0.34, -0.48),
                 clav_elev_deg=5.0 + 2.0 * u_press * (1.0 - u_release),
-                clav_protract_deg=11.0 * (1.0 - 0.35 * u_release),
+                clav_protract_deg=11.0 * (1.0 - 0.40 * u_release),
                 grip_curl=right_curl,
-                splay=0.06 + 0.14 * u_release,
+                splay=0.06 + 0.16 * u_release,
                 mcp_bias=1.0,
                 frame=f,
             )
 
-            # 3-phase facial emotion arc: focused brow -> strain furrow -> relieved curious half-smirk!
-            brow_expr = C.lerp(-0.32, -0.56, u_press) * (1.0 - u_release) + 0.22 * u_release
-            smile_expr = 0.04 * (1.0 - u_release) + 0.36 * u_release
-            jaw_expr = 0.8 + 1.2 * u_press * (1.0 - u_release) + 2.4 * u_release
-            lip_pucker = 0.22 * (1.0 - u_release) + 0.14 * u_press * (1.0 - u_release)
+            # FIXED POSITIVE EYE PITCH (+7.5° = genuinely looking DOWN at hands, +2.0° = warm glance toward viewer!)
+            # + Charismatic amused half-smirk & intrigued brow raise (mouth cleanly closed: jaw=0.0!)
+            eye_pitch = C.lerp(+8.0, +2.2, u_reveal)
+            eye_yaw = C.lerp(-2.5, +1.5, u_reveal)
+            brow_expr = C.lerp(-0.10, +0.38, u_reveal)
+            smile_expr = C.lerp(0.10, 0.46, u_reveal)
             mc.apply_facial_acting(
                 rig,
                 t=t_s,
                 frame=f,
-                jaw_open_deg=jaw_expr,
+                jaw_open_deg=0.0,
                 brow_lift=brow_expr,
                 smile=smile_expr,
-                blink_period=3.1,
-                blink_phase=0.62,
-                eye_yaw_deg=C.lerp(-3.0, +3.0, gaze_lead_u),
-                eye_pitch_deg=C.lerp(-14.5, -16.5, gaze_lead_u) + 2.5 * u_release,
-                lip_narrow=lip_pucker,
+                blink_period=3.2,
+                blink_phase=0.55,
+                eye_yaw_deg=eye_yaw,
+                eye_pitch_deg=eye_pitch,
+                lip_narrow=0.0,
             )
+            _apply_relaxed_eyelids(rig, t_s, f, eye_pitch, blink_period=3.2, blink_phase=0.55)
 
             for vn in val_l_nodes:
                 vn.outputs[0].default_value = xr_u * 0.94
@@ -843,11 +1204,10 @@ def _animate_actor(
             for b, wf in (("spine05", 0.22), ("spine04", 0.24), ("spine03", 0.24), ("spine02", 0.16), ("spine01", 0.14)):
                 mc.set_bone_char_rot(rig, b, torso_fwd * wf, 0.0, 0.0, frame=f)
 
-            # Natural warm affirmative nod + gentle sweep engaging the viewer!
-            nod_deg = 3.5 * math.sin(u6 * math.pi * 2.0) * math.exp(-1.2 * u6)
-            head_yaw = C.lerp(-4.0, +4.0, u6)
-            mc.set_bone_char_rot(rig, "neck01", -torso_fwd * 0.28 + nod_deg * 0.45, 0.0, head_yaw * 0.40, frame=f)
-            mc.set_bone_char_rot(rig, "head", -torso_fwd * 0.22 - 1.5 + nod_deg * 0.55, 1.5 * math.sin(u6 * math.pi), head_yaw * 0.60, frame=f)
+            nod_deg = 3.2 * math.sin(u6 * math.pi * 2.0) * math.exp(-1.2 * u6)
+            head_yaw = C.lerp(-3.5, +3.5, u6)
+            mc.set_bone_char_rot(rig, "neck01", -torso_fwd * 0.24 + nod_deg * 0.45, 0.0, head_yaw * 0.40, frame=f)
+            mc.set_bone_char_rot(rig, "head", -torso_fwd * 0.18 + 0.5 + nod_deg * 0.55, 1.4 * math.sin(u6 * math.pi), head_yaw * 0.60, frame=f)
 
             rx, ry, rz = C.DUAL_RIGHT_HAND_POS
             lx, ly, lz = C.DUAL_LEFT_HAND_POS
@@ -878,19 +1238,21 @@ def _animate_actor(
                 frame=f,
             )
 
+            eye_pitch_b6 = +0.8
             mc.apply_facial_acting(
                 rig,
                 t=t_s,
                 frame=f,
-                jaw_open_deg=2.2,
-                brow_lift=0.24,
-                smile=0.62,  # Warm genuine Duchenne smile confirming 60 years of zero arthritis!
+                jaw_open_deg=0.6,
+                brow_lift=0.26,
+                smile=0.64,
                 blink_period=3.4,
                 blink_phase=1.0,
-                eye_yaw_deg=head_yaw * 0.40,
-                eye_pitch_deg=-1.5,
+                eye_yaw_deg=head_yaw * 0.35,
+                eye_pitch_deg=eye_pitch_b6,
                 lip_narrow=0.0,
             )
+            _apply_relaxed_eyelids(rig, t_s, f, eye_pitch_b6, blink_period=3.4, blink_phase=1.0)
 
             for vn in val_l_nodes:
                 vn.outputs[0].default_value = xr6
@@ -925,10 +1287,12 @@ def build_characters(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAM
             _link_obj(o, col)
     bpy.context.view_layer.update()
 
-    _enforce_v14_eyes_preserve_wardrobe(equipped)
+    _tune_v14_eyes_haircap_and_wardrobe(equipped)
     _apply_underclothes_shrink(body, rig)
     M.warm_grade_mpfb_skin(body, gamma=1.16, saturation=1.16, value=0.84)
-    dressing_parts = _build_tailored_dressing_details(rig, body, col)
+    hair_strands = _build_realistic_strand_hair(rig, equipped.get("Hair"), col)
+    dressing_parts = _build_tailored_dressing_details(rig, col)
+    hook_fx = _build_hook_crack_fx(col, total_frames=total_frames)
 
     skel = _build_bone_locked_hand_skeletons(rig, col, total_frames=total_frames)
     val_l_nodes, val_r_nodes = M.inject_spatial_hand_xray(
@@ -945,6 +1309,8 @@ def build_characters(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAM
         "rig": rig,
         "body": body,
         "equipped": equipped,
+        "hair_strands": hair_strands,
         "dressing": dressing_parts,
+        "hook_fx": hook_fx,
         "skeletons": skel,
     }

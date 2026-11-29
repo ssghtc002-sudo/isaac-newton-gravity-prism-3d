@@ -32,8 +32,9 @@ BEATS: dict[str, tuple[int, int]] = {
 
 # Frame-accurate physical & sonic event milestones (synced to master_audio.wav & subtitles.ass!)
 EV: dict[str, int] = {
-    "hand_tension_start": 48,
-    "xray_sweep_start": 135,
+    "hand_tension_start": 10,
+    "hook_crack_snap": 55,
+    "xray_sweep_start": 104,
     "dive_into_joint": 286,
     "traction_pull_start": 635,
     "tribonucleation_birth": 825,
@@ -127,16 +128,16 @@ def iter_action_fcurves(action: Any):
 
 
 def hand_bend_at(f: float) -> float:
-    """Beat 1 finger flexion progress (0=relaxed -> 1=taut knuckle press, then subtle settle)."""
-    t_press = smootherstep(35.0, 215.0, f)
-    micro_pulse = 0.04 * math.sin(max(0.0, f - 180.0) * 0.14) if f > 180.0 else 0.0
+    """Beat 1 finger flexion progress (0=relaxed -> 1=taut knuckle press peaking at f=55 crack)."""
+    t_press = smootherstep(6.0, 56.0, f)
+    micro_pulse = 0.05 * math.exp(-0.18 * max(0.0, f - 55.0)) * math.sin(max(0.0, f - 55.0) * 1.1) if f > 55.0 else 0.0
     return clamp(t_press + micro_pulse, 0.0, 1.0)
 
 
 def xray_sweep_at(f: float) -> float:
     """Beat 1 left-hand skin-to-Fresnel-X-ray sweep (0=photoreal 4K skin -> 1=hollow cyan X-ray)."""
     if f <= BEATS["beat1"][1]:
-        return smootherstep(132.0, 240.0, f)
+        return smootherstep(104.0, 195.0, f)
     if f >= BEATS["beat6"][0]:
         return smootherstep(1548.0, 1585.0, f) * 0.94
     return 0.0

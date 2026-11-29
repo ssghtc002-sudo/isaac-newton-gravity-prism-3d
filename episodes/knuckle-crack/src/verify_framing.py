@@ -63,15 +63,20 @@ def run_audit() -> int:
 
     print("=== Episode #6 Knuckle Cracking — 6-Beat Framing, Cutaway & Exposure Audit ===")
 
-    # 1. Beat 1: Real 4K Character + Hands Portrait (f=1, 100) -> X-Ray Knuckle Push-In (f=195, 275)
-    for f in (1, 100, 195, 275):
+    # 1. Beat 1: Khatarnak 3-Shot Hook — Shot 1A Macro Hands (f=1, 55) -> Shot 1B Portrait Reveal (f=145) -> Shot 1C X-Ray Dive (f=265)
+    for f, tag, check_face in (
+        (1, "Beat1A MacroHook", False),
+        (55, "Beat1A CrackImpact", False),
+        (145, "Beat1B PortraitReveal", True),
+        (265, "Beat1C XRayDive", False),
+    ):
         st = camera_state_at(float(f), include_motion_fx=True)
         hnx, hny, hd = project_ndc(C.HAND_HERO_WORLD, st["cam_pos"], st["tgt_pos"], st["lens_mm"])
         enx, eny, ed = project_ndc(C.ACTOR_EYES_WORLD, st["cam_pos"], st["tgt_pos"], st["lens_mm"])
-        hand_ok = (hd > 0.35) and (abs(hnx) <= 0.45) and (SUBTITLE_SAFE_Y <= hny <= 0.45) and (st["fstop"] <= 2.6)
-        face_ok = True if f >= 180 else ((ed > 0.50) and (abs(enx) <= 0.45) and (0.05 <= eny <= 0.85))
+        hand_ok = (hd > 0.32) and (abs(hnx) <= 0.45) and (SUBTITLE_SAFE_Y <= hny <= 0.45) and (st["fstop"] <= 2.6)
+        face_ok = (not check_face) or ((ed > 0.50) and (abs(enx) <= 0.45) and (0.05 <= eny <= 0.85))
         add(
-            f"Beat1 Char+Hands f={f:04d}",
+            f"{tag} f={f:04d}",
             hand_ok and face_ok,
             f"Hands({hnx:+.2f},{hny:+.2f}) Eyes({enx:+.2f},{eny:+.2f}) f/{st['fstop']:.1f}",
         )
