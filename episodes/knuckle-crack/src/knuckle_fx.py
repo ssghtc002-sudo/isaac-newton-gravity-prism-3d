@@ -155,6 +155,128 @@ def _build_recharge_arc(col: bpy.types.Collection, total_frames: int) -> None:
         _key_vis(sobj, f_on, 1538, total_frames)
 
 
+def _build_tribo_gas_rip_fx(col: bpy.types.Collection, total_frames: int) -> None:
+    """Beat 3 Tribonucleation (`f=812..892`): 12 cyan nucleation filaments spiraling inward + sapphire vacuum pulse!"""
+    ox, oy, oz = C.JOINT_STAGE_ORIGIN
+    mat_wisp, _ = M.make_additive_glow_mat("Mat_FX_TriboWisp", (0.24, 0.92, 1.00), strength=1.65)
+    for k in range(12):
+        ang0 = (math.tau * k) / 12.0
+        bm = bmesh.new()
+        bmesh.ops.create_cone(
+            bm, cap_ends=False, segments=8, radius1=0.0022, radius2=0.0004, depth=0.036,
+            matrix=Matrix.Translation((0.0, 0.0, 0.018)),
+        )
+        wisp = _make_fx_obj(f"FX_TriboWisp_{k:02d}", bm, mat_wisp, col)
+        _key_vis(wisp, 812, 892, total_frames)
+        for f in range(812, 893, 4):
+            u = C.smootherstep(812.0, 888.0, float(f))
+            ang = ang0 + u * 1.45
+            rad = C.lerp(0.068, 0.008, u)
+            wx = ox + rad * 0.72 * math.cos(ang)
+            wy = oy - 0.008 + rad * 0.25 * math.sin(ang * 2.0)
+            wz = oz + rad * 0.85 * math.sin(ang)
+            wisp.location = Vector((wx, wy, wz))
+            inward = Vector((ox - wx, oy - wy, oz - wz))
+            wisp.rotation_mode = "QUATERNION"
+            if inward.length > 1e-5:
+                wisp.rotation_quaternion = inward.normalized().to_track_quat("Z", "Y")
+            sc = math.sin(math.pi * u) ** 0.6
+            wisp.scale = Vector((sc, sc, sc))
+            wisp.keyframe_insert("location", frame=f)
+            wisp.keyframe_insert("rotation_quaternion", frame=f)
+            wisp.keyframe_insert("scale", frame=f)
+
+    # Brief sapphire internal vacuum flash right at bubble birth (`f=825`)
+    ldata = bpy.data.lights.new("Light_Macro_TriboPulse", type="POINT")
+    ldata.color = (0.24, 0.86, 1.00)
+    ldata.shadow_soft_size = 0.035
+    ldata.energy = 0.0
+    lobj = bpy.data.objects.new("Light_Macro_TriboPulse", ldata)
+    lobj.location = Vector((ox, oy - 0.025, oz))
+    col.objects.link(lobj)
+    for f, ew in ((1, 0.0), (818, 0.0), (828, 10.5), (855, 4.0), (890, 0.0), (total_frames, 0.0)):
+        ldata.energy = ew
+        ldata.keyframe_insert("energy", frame=f)
+
+
+def _build_climax_collapse_sparks_and_flash(col: bpy.types.Collection, total_frames: int) -> None:
+    """Beat 4 Climax (`f=1050`): 18 tapered cyan acoustic micro-sparks + dramatic internal cavitation flash!"""
+    ox, oy, oz = C.JOINT_STAGE_ORIGIN
+    mat_sp, _ = M.make_additive_glow_mat("Mat_FX_CollapseSpark", (0.48, 0.96, 1.00), strength=2.20)
+    for k in range(18):
+        ang = (math.tau * k) / 18.0 + (k % 3) * 0.11
+        tilt = ((k % 5) - 2.0) * 0.18
+        d_vec = Vector((math.cos(ang), -0.22 + 0.12 * math.sin(ang * 2.0), math.sin(ang) + tilt)).normalized()
+        bm = bmesh.new()
+        bmesh.ops.create_cone(
+            bm, cap_ends=False, segments=6, radius1=0.0018, radius2=0.0003, depth=0.024,
+            matrix=Matrix.Translation((0.0, 0.0, 0.012)),
+        )
+        sp = _make_fx_obj(f"FX_CollapseSpark_{k:02d}", bm, mat_sp, col)
+        sp.rotation_mode = "QUATERNION"
+        sp.rotation_quaternion = d_vec.to_track_quat("Z", "Y")
+        f0 = 1050 + (k % 3)
+        f1 = f0 + 42
+        _key_vis(sp, f0, f1, total_frames)
+        r_max = 0.135 + 0.045 * ((k * 7) % 5) / 4.0
+        for f in range(f0, f1 + 1, 3):
+            u = C.clamp((f - f0) / float(f1 - f0), 0.0, 1.0)
+            dist = C.lerp(0.015, r_max, 1.0 - (1.0 - u) ** 2.6)
+            sp.location = Vector((ox, oy - 0.012, oz)) + d_vec * dist
+            sc = (1.0 - u) ** 0.7
+            sp.scale = Vector((sc, sc, sc * (1.25 - 0.5 * u)))
+            sp.keyframe_insert("location", frame=f)
+            sp.keyframe_insert("scale", frame=f)
+
+    # Dramatic internal electric-cyan cavitation flash peaking on exact crack frame f=1050!
+    ldata = bpy.data.lights.new("Light_Macro_CollapseFlash", type="POINT")
+    ldata.color = (0.34, 0.94, 1.00)
+    ldata.shadow_soft_size = 0.032
+    ldata.energy = 0.0
+    lobj = bpy.data.objects.new("Light_Macro_CollapseFlash", ldata)
+    lobj.location = Vector((ox, oy - 0.028, oz))
+    col.objects.link(lobj)
+    for f, ew in ((1, 0.0), (1047, 0.0), (1050, 28.0), (1054, 22.0), (1062, 9.0), (1076, 0.0), (total_frames, 0.0)):
+        ldata.energy = ew
+        ldata.keyframe_insert("energy", frame=f)
+
+
+def _build_dissolve_dispersion_motes(col: bpy.types.Collection, total_frames: int) -> None:
+    """Beat 5 (`f=1280..1535`): 20 fine cyan CO2 micro-bubbles detaching & redissolving into golden fluid!"""
+    ox, oy, oz = C.JOINT_STAGE_ORIGIN
+    mat_m, _ = M.make_additive_glow_mat("Mat_FX_DissolveMote", (0.32, 0.90, 1.00), strength=1.55)
+    bm_proto = bmesh.new()
+    bmesh.ops.create_icosphere(bm_proto, subdivisions=1, radius=0.0022)
+    mesh_m = bpy.data.meshes.new("FX_DissolveMote_Mesh")
+    mesh_m.materials.append(mat_m)
+    bm_proto.to_mesh(mesh_m)
+    bm_proto.free()
+    for p in mesh_m.polygons:
+        p.use_smooth = True
+
+    for k in range(20):
+        ang = (math.tau * k) / 20.0 + 0.25
+        mote = bpy.data.objects.new(f"FX_DissolveMote_{k:02d}", mesh_m)
+        mote.visible_shadow = False
+        mote.visible_diffuse = False
+        mote.visible_glossy = False
+        col.objects.link(mote)
+        f0 = 1280 + (k % 5) * 14
+        f1 = min(1536, f0 + 170)
+        _key_vis(mote, f0, f1, total_frames)
+        for f in range(f0, f1 + 1, 10):
+            u = C.clamp((f - f0) / float(max(1, f1 - f0)), 0.0, 1.0)
+            rad = C.lerp(0.016, 0.062, u)
+            mx = ox + rad * 0.75 * math.cos(ang + u * 1.1)
+            my = oy - 0.008 + 0.014 * math.sin(ang * 2.0 + u)
+            mz = oz + rad * 0.85 * math.sin(ang + u * 1.1)
+            sc = math.sin(math.pi * u) ** 0.55
+            mote.location = Vector((mx, my, mz))
+            mote.scale = Vector((sc, sc, sc))
+            mote.keyframe_insert("location", frame=f)
+            mote.keyframe_insert("scale", frame=f)
+
+
 def _build_beat6_health_scan_rings(col: bpy.types.Collection, total_frames: int) -> None:
     """Soft emerald-cyan diagnostic scan rings sweeping identically over BOTH raised X-ray hands of the real 4K actor."""
     mat_ok, _ = M.make_additive_glow_mat("Mat_FX_HealthyScan", (0.14, 0.98, 0.68), strength=1.50)
@@ -173,6 +295,9 @@ def _build_beat6_health_scan_rings(col: bpy.types.Collection, total_frames: int)
 
 def build_fx(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAMES) -> None:
     _build_traction_arrows(col, total_frames)
+    _build_tribo_gas_rip_fx(col, total_frames)
     _build_acoustic_shockwave_rings(col, total_frames)
+    _build_climax_collapse_sparks_and_flash(col, total_frames)
     _build_recharge_arc(col, total_frames)
+    _build_dissolve_dispersion_motes(col, total_frames)
     _build_beat6_health_scan_rings(col, total_frames)

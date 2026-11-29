@@ -116,7 +116,7 @@ def _setup_world_atmosphere() -> None:
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
 
 
-def _build_desk_stage_a(col: bpy.types.Collection) -> None:
+def _build_desk_stage_a(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAMES) -> None:
     """Stage A & C (Beat 1 & Beat 6): Figured walnut desk, Vernier caliper, slate acoustic wall + MRI lightbox."""
     mat_walnut = M.make_3layer_pbr(
         "Mat_Env_DarkWalnut", (0.10, 0.056, 0.032), (0.048, 0.026, 0.015),
@@ -182,6 +182,14 @@ def _build_desk_stage_a(col: bpy.types.Collection) -> None:
         "Light_StageA_EyeCatchlight", col, (0.18, -0.82, 1.38), C.ACTOR_EYES_WORLD,
         32.0, (0.98, 0.96, 0.94), 0.42, 0.42, diffuse_fac=0.04, specular_fac=1.90,
     )
+    # 5. Beat 6 Clinical-Emerald Hero Uplift (0W during Beat 1 -> 14W subtle emerald glow on raised X-ray hands!)
+    em_lobj = _add_area_light(
+        "Light_Beat6_EmeraldGlow", col, (0.00, -0.58, 0.86), C.DUAL_STAGE_ORIGIN,
+        0.0, (0.18, 0.96, 0.68), 0.62, 0.28, diffuse_fac=0.45, specular_fac=1.35,
+    )
+    for f, ew in ((1, 0.0), (1539, 0.0), (1552, 14.0), (total_frames, 14.0)):
+        em_lobj.data.energy = ew
+        em_lobj.data.keyframe_insert("energy", frame=f)
 
 
 def _build_macro_stage_b(col: bpy.types.Collection) -> None:
@@ -208,7 +216,6 @@ def _build_macro_stage_b(col: bpy.types.Collection) -> None:
 
 
 def build_environment(col: bpy.types.Collection, total_frames: int = C.TOTAL_FRAMES) -> None:
-    _ = total_frames
     _setup_world_atmosphere()
-    _build_desk_stage_a(col)
+    _build_desk_stage_a(col, total_frames=total_frames)
     _build_macro_stage_b(col)

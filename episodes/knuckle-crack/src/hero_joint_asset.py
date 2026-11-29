@@ -227,15 +227,17 @@ def _build_bone_phalanx(
 def _build_full_finger_cutaway_housing(
     col: bpy.types.Collection,
     mat_skin: bpy.types.Material,
+    mat_fat: bpy.types.Material,
     mat_tissue: bpy.types.Material,
     mat_tendon: bpy.types.Material,
     mat_fluid: bpy.types.Material,
-) -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object]:
+) -> tuple[bpy.types.Object, bpy.types.Object, bpy.types.Object, bpy.types.Object]:
     """
-    Build the 3 layered anatomical cutaway housings strictly on the rear `+Y` hemisphere (`-85°..+85°`):
-      1. Outer sculpted finger skin + crimson subcutaneous cut-edge rim (`Hero_Cutaway_FingerSkin`).
+    Build the 4 layered anatomical cutaway housings strictly on the rear `+Y` hemisphere (`-85°..+85°`):
+      1. Outer sculpted finger skin + golden subcutaneous fat cut-edge rim + crimson dermis interior (`Hero_Cutaway_FingerSkin`).
       2. Recessed fibrous synovial capsule + dorsal extensor / palmar flexor tendon cradle (`Hero_Cutaway_Capsule`).
-      3. Conforming biconcave golden synovial fluid pocket nestled cleanly between the bone tips (`Hero_Macro_SynovialFluid`).
+      3. 4 branching crimson anatomical micro-vessels coursing organically along the rear wall (`Hero_Cutaway_Vessels`).
+      4. Conforming biconcave golden synovial fluid pocket nestled cleanly between the bone tips (`Hero_Macro_SynovialFluid`).
     """
     # 1. Outer Finger Skin Cutaway (`X = -0.35 .. +0.36`, unmistakable dorsal knuckle bump + transverse folds!)
     bm_skin = bmesh.new()
@@ -257,13 +259,13 @@ def _build_full_finger_cutaway_housing(
         profiles=skin_profiles,
         wall_thick=0.018,
         arc_deg=C.CUTAWAY_ARC_DEG,  # (-85°, +85°) -> 100% OPEN toward -Y camera!
-        n_arc=26,
+        n_arc=28,
         outer_mat=0,    # Photoreal finger skin
-        inner_mat=1,    # Deep crimson vascular interior
-        cut_rim_mat=1,  # Beveled crimson anatomical cross-section rim
+        inner_mat=2,    # Deep crimson vascular interior
+        cut_rim_mat=1,  # Golden-cream subcutaneous hypodermis/fat anatomical cross-section rim!
         dorsal_wrinkle=True,
     )
-    skin_obj = _make_obj("Hero_Cutaway_FingerSkin", bm_skin, [mat_skin, mat_tissue], col, smooth=True)
+    skin_obj = _make_obj("Hero_Cutaway_FingerSkin", bm_skin, [mat_skin, mat_fat, mat_tissue], col, smooth=True)
 
     # 2. Inner Fibrous Synovial Capsule + Dorsal/Palmar Tendon Bands (strictly behind Y > +0.012!)
     bm_cap = bmesh.new()
@@ -296,8 +298,22 @@ def _build_full_finger_cutaway_housing(
         )
     cap_obj = _make_obj("Hero_Cutaway_Capsule", bm_cap, [mat_tendon, mat_tissue], col, smooth=True)
 
-    # 3. Sculpted Biconcave Golden-Amber Synovial Fluid Meniscus (conforms strictly inside joint gap!)
-    # Half-cylinder/cushion sitting inside the cutaway chamber (Y >= -0.016 so it NEVER blocks or bulges over bones!)
+    # 3. Branching Crimson Vascular Capillary Micro-Vessels hugging rear inner tissue wall (`Y > +0.06`)
+    bm_v = bmesh.new()
+    for vi, (z_off, amp_z, phase) in enumerate(((+0.056, 0.012, 0.3), (-0.052, 0.014, 1.9), (+0.026, 0.009, 3.1), (-0.024, 0.010, 4.4))):
+        v_rings: list[tuple[Vector, float, float]] = []
+        for s in range(18):
+            u = s / 17.0
+            vx = C.lerp(-0.30, +0.30, u)
+            vz = z_off + amp_z * math.sin(u * 8.5 + phase)
+            r_rad = 0.080 if abs(vx) < 0.12 else 0.072
+            vy = math.sqrt(max(0.001, r_rad * r_rad - vz * vz * 0.72)) + 0.008
+            rad_v = 0.0026 * (1.0 - 0.32 * abs(u - 0.5))
+            v_rings.append((Vector((vx, vy, vz)), rad_v, rad_v))
+        _add_lofted_tube(bm_v, v_rings, segs=8, mat_idx=0, cap_start=True, cap_end=True, axis="X")
+    vessels_obj = _make_obj("Hero_Cutaway_Vessels", bm_v, [mat_tissue], col, smooth=True)
+
+    # 4. Sculpted Biconcave Golden-Amber Synovial Fluid Meniscus (conforms strictly inside joint gap!)
     bm_fl = bmesh.new()
     fl_rings = [
         (Vector((-0.052, 0.012, 0.0)), 0.044, 0.054),
@@ -307,14 +323,13 @@ def _build_full_finger_cutaway_housing(
         (Vector((+0.052, 0.012, 0.0)), 0.044, 0.054),
     ]
     _add_lofted_tube(bm_fl, fl_rings, segs=28, mat_idx=0, cap_start=True, cap_end=True, axis="X")
-    # Flatten front face slightly on -Y so camera peers cleanly into the amber fluid like an optical glass slice!
     for v in bm_fl.verts:
         if v.co.y < -0.014:
             v.co.y = -0.014
     fluid_obj = _make_obj("Hero_Macro_SynovialFluid", bm_fl, [mat_fluid], col, smooth=True)
     fluid_obj.visible_shadow = False
 
-    return skin_obj, cap_obj, fluid_obj
+    return skin_obj, cap_obj, vessels_obj, fluid_obj
 
 
 def _build_macro_joint_stage_b(col: bpy.types.Collection, total_frames: int) -> dict[str, Any]:
@@ -327,6 +342,11 @@ def _build_macro_joint_stage_b(col: bpy.types.Collection, total_frames: int) -> 
     mat_bone = M.make_cortical_bone_mat("Mat_Macro_CorticalBone", obj_coord=root)
     mat_cart = M.make_hyaline_cartilage_mat("Mat_Macro_HyalineCartilage", obj_coord=root)
     mat_skin = M.make_cutaway_skin_mat("Mat_Macro_FingerSkin", obj_coord=root)
+    mat_fat = M.make_3layer_pbr(
+        "Mat_Macro_SubcutFat", (0.80, 0.58, 0.28), (0.62, 0.40, 0.16),
+        rough_lo=0.26, rough_hi=0.44, coat=0.45, sss_weight=0.18,
+        noise_scale=36.0, bump_scale=150.0, bump_strength=0.18, obj_coord=root,
+    )
     mat_tissue = M.make_cutaway_tissue_mat("Mat_Macro_CutawayTissue", obj_coord=root)
     mat_tendon = M.make_tendon_ligament_mat("Mat_Macro_TendonCapsule", obj_coord=root)
     mat_fluid = M.make_synovial_fluid_mat("Mat_Macro_SynovialFluid", obj_coord=root)
@@ -335,11 +355,11 @@ def _build_macro_joint_stage_b(col: bpy.types.Collection, total_frames: int) -> 
 
     meta_obj = _build_bone_metacarpal("Hero_Macro_Metacarpal", mat_bone, mat_cart, col)
     phal_obj = _build_bone_phalanx("Hero_Macro_Phalanx", mat_bone, mat_cart, col)
-    skin_obj, cap_obj, fluid_obj = _build_full_finger_cutaway_housing(
-        col, mat_skin, mat_tissue, mat_tendon, mat_fluid,
+    skin_obj, cap_obj, vessels_obj, fluid_obj = _build_full_finger_cutaway_housing(
+        col, mat_skin, mat_fat, mat_tissue, mat_tendon, mat_fluid,
     )
 
-    for ch in (meta_obj, phal_obj, skin_obj, cap_obj, fluid_obj):
+    for ch in (meta_obj, phal_obj, skin_obj, cap_obj, vessels_obj, fluid_obj):
         ch.parent = root
 
     # High-Contrast Refractive CO2 Cavitation Bubble centered squarely in the open synovial gap!

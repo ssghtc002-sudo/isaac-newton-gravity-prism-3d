@@ -70,20 +70,21 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
             u_pull = C.smootherstep(92.0, 134.0, ff)
             u_hold = C.smootherstep(134.0, 178.0, ff)
             cam_start = (hx + 0.05, hy - 0.39, hz + 0.03)
-            cam_port = (0.12, -0.96, 1.15)
-            cam_port_end = (0.09, -0.90, 1.13)
+            # Generous cinema headroom (`Eyes Y ≈ +0.34`, FULL realistic hair & crown cleanly visible!)
+            cam_port = (0.12, -1.09, 1.18)
+            cam_port_end = (0.09, -1.03, 1.16)
             cam_p = _vlerp(cam_start, _vlerp(cam_port, cam_port_end, u_hold), u_pull)
-            tgt_p = _vlerp((hx + 0.01, hy, hz + 0.005), (0.00, 0.05, 1.10), u_pull)
-            lens_mm = C.lerp(82.0, 48.0, u_pull)
+            tgt_p = _vlerp((hx + 0.01, hy, hz + 0.005), (0.00, 0.06, 1.14), u_pull)
+            lens_mm = C.lerp(82.0, 44.0, u_pull)
             fstop = C.lerp(1.9, 2.5, u_pull)
-            focus_pt = _vlerp((hx, hy, hz), (0.00, 0.14, 1.18), u_pull)
+            focus_pt = _vlerp((hx, hy, hz), (0.00, 0.14, 1.22), u_pull)
         else:
             u_dive = C.smootherstep(178.0, 285.0, ff)
-            cam_p = _vlerp((0.09, -0.90, 1.13), (hx + 0.03, hy - 0.48, hz + 0.04), u_dive)
-            tgt_p = _vlerp((0.00, 0.05, 1.10), (hx + 0.01, hy, hz + 0.008), u_dive)
-            lens_mm = C.lerp(48.0, 72.0, u_dive)
+            cam_p = _vlerp((0.09, -1.03, 1.16), (hx + 0.03, hy - 0.48, hz + 0.04), u_dive)
+            tgt_p = _vlerp((0.00, 0.06, 1.14), (hx + 0.01, hy, hz + 0.008), u_dive)
+            lens_mm = C.lerp(44.0, 72.0, u_dive)
             fstop = C.lerp(2.5, 2.0, u_dive)
-            focus_pt = _vlerp((0.00, 0.14, 1.18), (hx, hy, hz), u_dive)
+            focus_pt = _vlerp((0.00, 0.14, 1.22), (hx, hy, hz), u_dive)
         if include_motion_fx and ff > 92.0:
             cam_p = (cam_p[0] + 0.0018 * math.sin(t_s * 1.5), cam_p[1], cam_p[2] + 0.0014 * math.cos(t_s * 1.2))
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": fstop, "focus_dist": _vdist(cam_p, focus_pt)}
@@ -106,17 +107,19 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
         lens_mm = C.lerp(48.0, 52.0, u)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 4 (931..1255): Stage B — CLIMAX 0.08x Slow-Mo Partial Collapse & Shockwave (62->56mm f/2.2!)
+    # Beat 4 (931..1255): Stage B — CLIMAX 0.08x Slow-Mo Zoom-Punch & Shockwave Recoil (50->58->51mm f/2.2!)
     if ff <= C.BEATS["beat4"][1]:
-        u = C.smootherstep(931.0, 1255.0, ff)
-        cam_p = _vlerp((ox - 0.03, oy - 0.80, oz + 0.02), (ox + 0.06, oy - 0.86, oz - 0.01), u)
+        u_pre = C.smootherstep(931.0, 1048.0, ff)
+        u_post = C.smootherstep(1050.0, 1210.0, ff)
+        cam_p = _vlerp((ox - 0.04, oy - 0.88, oz + 0.03), (ox + 0.04, oy - 0.82, oz + 0.01), u_pre)
+        cam_p = _vlerp(cam_p, (ox + 0.06, oy - 0.90, oz - 0.01), u_post)
         tgt_p = (ox, oy, oz)
-        lens_mm = C.lerp(62.0, 56.0, C.smootherstep(1050.0, 1210.0, ff))
+        lens_mm = C.lerp(50.0, 58.0, u_pre) - 7.0 * u_post
         if include_motion_fx and ff >= 1050.0:
             dt = ff - 1050.0
             decay = math.exp(-0.14 * dt)
-            sh_x = 0.0080 * decay * math.sin(dt * 1.85)
-            sh_z = 0.0060 * decay * math.cos(dt * 2.15)
+            sh_x = 0.0085 * decay * math.sin(dt * 1.85)
+            sh_z = 0.0068 * decay * math.cos(dt * 2.15)
             cam_p = (cam_p[0] + sh_x, cam_p[1], cam_p[2] + sh_z)
             tgt_p = (tgt_p[0] + sh_x * 0.35, tgt_p[1], tgt_p[2] + sh_z * 0.35)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": lens_mm, "fstop": 2.2, "focus_dist": _vdist(cam_p, tgt_p)}
@@ -130,13 +133,13 @@ def camera_state_at(f: float, include_motion_fx: bool = True) -> dict[str, Any]:
         tgt_p = (ox, oy, oz + 0.01)
         return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 48.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, tgt_p)}
 
-    # Beat 6 (1541..1800): Unified Character Stage — Real 4K Character Holding BOTH Hands Up With X-Ray Scan!
+    # Beat 6 (1541..1800): Unified Character Stage — Hero Poster Framing (Full Hair + Smiling Face + Dual X-Ray Hands!)
     dx, dy, dz = C.DUAL_STAGE_ORIGIN
     u = C.smootherstep(1541.0, 1800.0, ff)
-    cam_p = _vlerp((dx, dy - 1.08, dz + 0.08), (dx, dy - 1.00, dz + 0.06), u)
+    cam_p = _vlerp((dx, dy - 1.16, dz + 0.07), (dx, dy - 1.08, dz + 0.05), u)
     tgt_p = (dx, dy + 0.06, dz + 0.07)
-    focus_pt = (dx, dy, dz + 0.02)  # Razor focus right on the raised X-ray hands (f/7.6 keeps smiling face sharp too!)
-    return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 42.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, focus_pt)}
+    focus_pt = (dx, dy, dz + 0.02)
+    return {"cam_pos": cam_p, "tgt_pos": tgt_p, "lens_mm": 40.0, "fstop": 7.6, "focus_dist": _vdist(cam_p, focus_pt)}
 
 
 def project_ndc(
