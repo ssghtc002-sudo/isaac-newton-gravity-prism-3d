@@ -170,17 +170,17 @@ def _build_desk_stage_a(col: bpy.types.Collection) -> None:
     _add_beveled_box(bm_lb, (-0.54, 1.38, 1.38), (0.46, 0.012, 0.62), mat_idx=1, bevel_w=0.002)
     _link_mesh("Env_MRILightbox", bm_lb, [mat_steel, mat_mri], col, smooth=True)
 
-    # V14 Sculpted Warm/Cool Studio Portrait Lighting (balanced for 4K skin & hands at ~1.0m distance!):
-    # 1. Warm 4000K architectural key light from front-right above hands & face
-    _add_area_light("Light_StageA_WarmKey", col, (0.68, -0.78, 1.72), (0.00, 0.08, 1.10), 68.0, (1.00, 0.83, 0.66), 0.62, 0.42)
-    # 2. Crisp 8200K surgical ice-cyan rim light separating hair, shoulders & knuckles from dark slate wall
-    _add_area_light("Light_StageA_CyanRim", col, (-0.78, 0.62, 1.62), (0.00, 0.14, 1.12), 56.0, (0.46, 0.88, 1.00), 0.50, 0.76)
-    # 3. Gentle cool shadow fill from front-left
-    _add_area_light("Light_StageA_SoftFill", col, (-0.72, -0.88, 1.18), (0.00, 0.06, 1.06), 14.0, (0.82, 0.90, 1.00), 0.72, 0.48)
-    # 4. V14 0.42m Softbox Eye Catchlight aimed squarely at seated character eyes (Z=1.31m!)
+    # V14 Sculpted Rembrandt Warm/Cool Portrait Lighting (ZERO flat front whiteout!):
+    # 1. Warm 3900K 3/4 side-top Rembrandt key carving cheekbones, nose bridge, knuckles & woven sweater folds
+    _add_area_light("Light_StageA_WarmKey", col, (0.94, -0.58, 1.74), (0.00, 0.10, 1.12), 36.0, (1.00, 0.80, 0.60), 0.58, 0.42)
+    # 2. Crisp 8200K surgical ice-cyan rim light separating dark hair, shoulders & hands cleanly off slate wall
+    _add_area_light("Light_StageA_CyanRim", col, (-0.86, 0.72, 1.64), (0.00, 0.14, 1.14), 42.0, (0.42, 0.86, 1.00), 0.48, 0.74)
+    # 3. Restrained cool shadow fill preserving rich cheekbone & jaw sculpting
+    _add_area_light("Light_StageA_SoftFill", col, (-0.82, -0.84, 1.18), (0.00, 0.08, 1.08), 5.5, (0.78, 0.88, 1.00), 0.72, 0.48)
+    # 4. V14 0.42m Softbox Eye Catchlight (near-zero diffuse so it ONLY puts crisp life glints in eyes!)
     _add_area_light(
-        "Light_StageA_EyeCatchlight", col, (0.16, -0.78, 1.38), C.ACTOR_EYES_WORLD,
-        48.0, (0.98, 0.96, 0.94), 0.42, 0.42, diffuse_fac=0.12, specular_fac=1.80,
+        "Light_StageA_EyeCatchlight", col, (0.18, -0.82, 1.38), C.ACTOR_EYES_WORLD,
+        32.0, (0.98, 0.96, 0.94), 0.42, 0.42, diffuse_fac=0.04, specular_fac=1.90,
     )
 
 

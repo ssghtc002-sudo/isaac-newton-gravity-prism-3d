@@ -422,6 +422,58 @@ def make_cavitation_bubble_mat(name: str) -> tuple[bpy.types.Material, bpy.types
     return mat, val_glow
 
 
+def warm_grade_mpfb_skin(
+    body_obj: bpy.types.Object,
+    gamma: float = 1.16,
+    saturation: float = 1.16,
+    value: float = 0.84,
+) -> None:
+    """
+    Non-destructively warm & deepen MPFB2's 4K ENHANCED_SSS skin (preserving 100% of pores, lip tone &
+    brow shadows while eliminating chalky pale mannequin brightness under AgX!).
+    """
+    visited: set[int] = set()
+
+    def _walk(nt) -> None:
+        if nt is None or id(nt) in visited:
+            return
+        visited.add(id(nt))
+        for node in nt.nodes:
+            if node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+                if node.node_tree.users > 1:
+                    node.node_tree = node.node_tree.copy()
+                _walk(node.node_tree)
+            elif node.type == "BSDF_PRINCIPLED":
+                bc = node.inputs.get("Base Color")
+                if bc is None:
+                    continue
+                if bc.is_linked:
+                    src_sock = bc.links[0].from_socket
+                    nt.links.remove(bc.links[0])
+                    gam = nt.nodes.new("ShaderNodeGamma")
+                    gam.inputs["Gamma"].default_value = gamma
+                    nt.links.new(src_sock, gam.inputs["Color"])
+                    hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                    hsv.inputs["Hue"].default_value = 0.495
+                    hsv.inputs["Saturation"].default_value = saturation
+                    hsv.inputs["Value"].default_value = value
+                    nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
+                    nt.links.new(hsv.outputs["Color"], bc)
+                if "Roughness" in node.inputs and not node.inputs["Roughness"].is_linked:
+                    node.inputs["Roughness"].default_value = 0.44
+                if "Specular IOR Level" in node.inputs and not node.inputs["Specular IOR Level"].is_linked:
+                    node.inputs["Specular IOR Level"].default_value = 0.42
+
+    for slot in body_obj.material_slots:
+        mat = slot.material
+        if mat is None or not mat.use_nodes or mat.node_tree is None:
+            continue
+        if mat.users > 1:
+            mat = mat.copy()
+            slot.material = mat
+        _walk(mat.node_tree)
+
+
 def inject_spatial_hand_xray(
     body_obj: bpy.types.Object,
     scan_zone_l: bpy.types.Object,
