@@ -1,10 +1,9 @@
 """
-1-Command Parallel 10-GPU Cloud 4K Renderer for Modal.com (Warm Studio Image Cache Edition!)
-Episode #17: What Happens If You Pull an Airplane Exit Door Mid-Flight? — 4K 60fps (V14 Master Cinema)
-Native 1080x1920 Cycles OPTIX (Blender 5.3.0) -> True 4K 2160x3840 Lanczos + AAC 320k/48kHz
+1-Command Parallel 10-GPU Cloud 4K / 720p-24fps Renderer for Modal.com (Warm Studio Image Cache Edition!)
+Episode #17: What Happens If You Pull an Airplane Exit Door Mid-Flight? (V14 Master Cinema v3)
 Supports:
   - Full 4K 60fps (1800 frames, 10 GPUs, 16 spp)
-  - Budget --draft-preview (724x1286 @ 30fps, 8 spp, 900 frames, ~$0.25-$0.35)
+  - Budget --draft-preview (724x1286 @ 24fps, 12 spp, 720 exact evenly-spaced frames -> 30.0s!)
   - V14 HD Beat QA --qa-frames (724x1286, 16 spp)
 """
 from __future__ import annotations
@@ -87,13 +86,12 @@ studio_image = (
     timeout=3000,
     retries=1,
 )
-def render_chunk(
-    start_frame: int,
-    end_frame: int,
+def render_frame_list(
+    frame_list: list[int],
     samples: int = 16,
     scale: int = 100,
-    frame_step: int = 1,
 ) -> list[tuple[int, bytes]]:
+    """Renders an exact list of frames on a dedicated Modal GPU (supports exact 24fps or 60fps!)."""
     import os
     import shutil
     import subprocess
@@ -109,80 +107,11 @@ def render_chunk(
     )
     ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
 
-    out_dir = f"/tmp/frames_{start_frame}_{end_frame}_{frame_step}"
+    out_dir = f"/tmp/frames_{frame_list[0]}_{frame_list[-1]}_{len(frame_list)}"
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
 
-    cmd = [
-        "/opt/blender/blender",
-        "--background",
-        "--python-exit-code",
-        "1",
-        "--python",
-        "src/build_airplane_scene.py",
-        "--",
-        "--start-frame",
-        str(start_frame),
-        "--end-frame",
-        str(end_frame),
-        "--frame-step",
-        str(frame_step),
-        "--samples",
-        str(samples),
-        "--scale",
-        str(scale),
-        "--frames-dir",
-        out_dir,
-    ]
-    res = subprocess.run(cmd, cwd=ep_dir, capture_output=True, text=True)
-    if res.returncode != 0:
-        tail = "\n".join(res.stdout.splitlines()[-40:] + res.stderr.splitlines()[-40:])
-        raise RuntimeError(f"Blender failed on frames {start_frame}..{end_frame} (step={frame_step}):\n{tail}")
-
-    results: list[tuple[int, bytes]] = []
-    for f in range(start_frame, end_frame + 1, frame_step):
-        fp = Path(out_dir) / f"frame_{f:04d}.jpg"
-        if not fp.is_file():
-            raise FileNotFoundError(f"Missing rendered frame: {fp}")
-        results.append((f, fp.read_bytes()))
-
-    print(
-        f"[Modal GPU Worker] Finished frames {start_frame}..{end_frame} (step={frame_step}, "
-        f"{len(results)} frames) in {time.time() - t0:.1f}s!"
-    )
-    return results
-
-
-@app.function(
-    image=studio_image,
-    gpu=["L4", "A10G", "T4"],
-    cpu=4.0,
-    memory=8192,
-    timeout=1200,
-)
-def render_qa_frames(
-    frames_csv: str = "1,30,72,144,235,390,520,760,840,995,1130,1275,1340,1460,1640",
-    samples: int = 16,
-    scale: int = 67,
-) -> list[tuple[int, bytes]]:
-    import os
-    import shutil
-    import subprocess
-    import time
-
-    t0 = time.time()
-    repo_root = "/opt/newton_repo"
-    subprocess.run(
-        "git fetch --depth 1 -q origin main && git reset --hard -q origin/main",
-        cwd=repo_root,
-        shell=True,
-        check=True,
-    )
-    ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
-    out_dir = "/tmp/airplane_qa_frames"
-    shutil.rmtree(out_dir, ignore_errors=True)
-    os.makedirs(out_dir, exist_ok=True)
-
+    frames_csv = ",".join(str(f) for f in frame_list)
     cmd = [
         "/opt/blender/blender",
         "--background",
@@ -203,17 +132,19 @@ def render_qa_frames(
     res = subprocess.run(cmd, cwd=ep_dir, capture_output=True, text=True)
     if res.returncode != 0:
         tail = "\n".join(res.stdout.splitlines()[-40:] + res.stderr.splitlines()[-40:])
-        raise RuntimeError(f"Blender QA failed:\n{tail}")
+        raise RuntimeError(f"Blender failed on frames {frame_list[0]}..{frame_list[-1]}:\n{tail}")
 
-    target_frames = [int(x.strip()) for x in frames_csv.split(",") if x.strip()]
     results: list[tuple[int, bytes]] = []
-    for f in target_frames:
+    for f in frame_list:
         fp = Path(out_dir) / f"frame_{f:04d}.jpg"
         if not fp.is_file():
-            raise FileNotFoundError(f"Missing QA frame: {fp}")
+            raise FileNotFoundError(f"Missing rendered frame: {fp}")
         results.append((f, fp.read_bytes()))
 
-    print(f"[Modal QA Worker] Rendered {len(results)} HD QA frames ({scale}%, {samples} spp) in {time.time() - t0:.1f}s!")
+    print(
+        f"[Modal GPU Worker] Finished {len(results)} frames ({frame_list[0]}..{frame_list[-1]}) "
+        f"in {time.time() - t0:.1f}s!"
+    )
     return results
 
 
@@ -241,21 +172,21 @@ def build_full_hd_short(
 
     if draft_preview:
         scale = 67
-        samples = 8
-        frame_step = 2
-        out_fps = FPS // frame_step  # 30 fps (900 frames)
+        samples = 10  # Crisp denoised 720p faces, hair & Cybertrucks at smooth 30fps!
+        out_fps = 30  # Exact 30 fps as requested!
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 900 frames -> exact 30.000s @ 30fps!
+        n_target = len(all_target_frames)
     else:
-        frame_step = 1
         out_fps = FPS  # 60 fps (1800 frames)
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1))
+        n_target = len(all_target_frames)
 
-    all_target_frames = list(range(1, TOTAL_FRAMES + 1, frame_step))
-    n_target = len(all_target_frames)
     per_worker = (n_target + workers - 1) // workers
-    chunks: list[tuple[int, int, int, int, int]] = []
+    chunks: list[tuple[list[int], int, int]] = []
     for i in range(workers):
         sub = all_target_frames[i * per_worker : (i + 1) * per_worker]
         if sub:
-            chunks.append((sub[0], sub[-1], samples, scale, frame_step))
+            chunks.append((sub, samples, scale))
 
     if draft_preview:
         out_label = f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
@@ -271,14 +202,14 @@ def build_full_hd_short(
     frames_dir.mkdir(parents=True, exist_ok=True)
 
     rendered_map: dict[int, bytes] = {}
-    for chunk_out in render_chunk.starmap(chunks):
+    for chunk_out in render_frame_list.starmap(chunks):
         for frame_num, jpg_bytes in chunk_out:
             rendered_map[frame_num] = jpg_bytes
 
     if len(rendered_map) != n_target:
         raise RuntimeError(f"Expected {n_target} frames, received {len(rendered_map)}")
 
-    for seq_idx, frame_num in enumerate(sorted(rendered_map.keys()), start=1):
+    for seq_idx, frame_num in enumerate(all_target_frames, start=1):
         (frames_dir / f"seq_{seq_idx:04d}.jpg").write_bytes(rendered_map[frame_num])
 
     print(
@@ -328,10 +259,12 @@ def build_full_hd_short(
     if draft_preview:
         final_mp4 = Path("/tmp/airplane_door_draft_720p.mp4")
         vf_graph = (
-            "[0:v]scale=724:1286:flags=lanczos,format=yuv420p,"
+            "[0:v]scale=724:1286:flags=lanczos,"
+            "colorbalance=rs=-0.006:bs=0.014:rh=0.016:bh=-0.010,"
+            "vignette=PI/7.2:eval=init,format=yuv420p,"
             "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
         )
-        crf_val = "19"
+        crf_val = "18"
         level_args: list[str] = []
     elif upscale_4k:
         final_mp4 = Path("/tmp/airplane_door_4k.mp4")
@@ -403,8 +336,9 @@ def main(
     if qa_frames:
         qa_out = Path(out or "qa_frames").resolve()
         qa_out.mkdir(parents=True, exist_ok=True)
-        frames = render_qa_frames.remote(
-            frames_csv=qa_frames,
+        flist = [int(x.strip()) for x in qa_frames.split(",") if x.strip()]
+        frames = render_frame_list.remote(
+            frame_list=flist,
             samples=samples,
             scale=max(67, scale if scale < 100 else 67),
         )

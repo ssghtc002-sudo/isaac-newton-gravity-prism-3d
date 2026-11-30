@@ -24,23 +24,23 @@ Dialogue: 0,0:00:06.49,0:00:07.50,Default,,0,0,0,,{\kf19}yet {\kf18}this {\kf64}
 Dialogue: 0,0:00:07.51,0:00:08.02,Default,,0,0,0,,{\1c&H00FFE633&\kf25}wedge{\1c&H0038C8FF&} {\kf26}door
 Dialogue: 0,0:00:08.03,0:00:08.71,Default,,0,0,0,,{\kf22}has {\kf9}to {\kf37}swing
 Dialogue: 0,0:00:08.72,0:00:09.54,Default,,0,0,0,,{\1c&H00FFE633&\kf32}inward{\1c&H0038C8FF&} {\kf50}first.
-Dialogue: 0,0:00:10.06,0:00:10.58,Default,,0,0,0,,{\1c&H00FFE633&\kf13}Eight{\1c&H0038C8FF&} {\1c&H00FFE633&\kf39}PSI{\1c&H0038C8FF&}
-Dialogue: 0,0:00:10.59,0:00:11.65,Default,,0,0,0,,{\kf9}of {\kf33}cabin {\1c&H00FFE633&\kf35}pressure{\1c&H0038C8FF&} {\kf29}jams
-Dialogue: 0,0:00:11.66,0:00:12.96,Default,,0,0,0,,{\1c&H003A4BFF&\kf27}twenty{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf37}thousand{\1c&H0038C8FF&}\N{\1c&H003A4BFF&\kf33}pounds{\1c&H0038C8FF&} {\kf33}outward,
-Dialogue: 0,0:00:13.04,0:00:14.05,Default,,0,0,0,,{\kf16}like {\1c&H00FFE633&\kf31}five{\1c&H0038C8FF&} {\1c&H00FFE633&\kf54}SUVs{\1c&H0038C8FF&}
-Dialogue: 0,0:00:14.06,0:00:14.77,Default,,0,0,0,,{\kf28}parked {\kf34}against {\kf9}it.
+Dialogue: 0,0:00:10.06,0:00:10.54,Default,,0,0,0,,{\1c&H00FFE633&\kf13}Eight{\1c&H0038C8FF&} {\1c&H00FFE633&\kf35}PSI{\1c&H0038C8FF&}
+Dialogue: 0,0:00:10.55,0:00:11.66,Default,,0,0,0,,{\kf8}of {\kf32}cabin {\1c&H00FFE633&\kf34}pressure{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf37}slams{\1c&H0038C8FF&}
+Dialogue: 0,0:00:11.67,0:00:12.95,Default,,0,0,0,,{\1c&H003A4BFF&\kf26}twenty{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf36}thousand{\1c&H0038C8FF&}\N{\1c&H003A4BFF&\kf34}pounds{\1c&H0038C8FF&} {\kf32}outward,
+Dialogue: 0,0:00:13.04,0:00:13.95,Default,,0,0,0,,{\kf15}like {\1c&H00FFE633&\kf23}three{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf53}Cybertrucks{\1c&H0038C8FF&}
+Dialogue: 0,0:00:13.96,0:00:14.76,Default,,0,0,0,,{\kf29}parked {\kf9}on {\kf12}that {\kf30}door.
 Dialogue: 0,0:00:15.10,0:00:15.54,Default,,0,0,0,,{\kf16}So {\kf15}how {\kf13}did
 Dialogue: 0,0:00:15.55,0:00:16.69,Default,,0,0,0,,{\kf5}a {\kf63}passenger {\kf46}actually
 Dialogue: 0,0:00:16.71,0:00:17.60,Default,,0,0,0,,{\1c&H003A4BFF&\kf24}rip{\1c&H0038C8FF&} {\kf28}one {\1c&H003A4BFF&\kf37}wide{\1c&H0038C8FF&}
 Dialogue: 0,0:00:17.63,0:00:18.38,Default,,0,0,0,,{\kf28}open {\kf16}in {\kf31}mid-air
 Dialogue: 0,0:00:18.39,0:00:19.75,Default,,0,0,0,,{\kf29}back {\kf12}in {\1c&H003A4BFF&\kf31}twenty{\1c&H0038C8FF&}\N{\1c&H003A4BFF&\kf64}twenty-three?{\1c&H0038C8FF&}
-Dialogue: 0,0:00:20.06,0:00:21.11,Default,,0,0,0,,{\kf17}Below {\1c&H00FFE633&\kf27}seven{\1c&H0038C8FF&}\N{\1c&H00FFE633&\kf30}hundred{\1c&H0038C8FF&} {\kf31}feet,
-Dialogue: 0,0:00:21.19,0:00:21.81,Default,,0,0,0,,{\kf29}cabin {\1c&H00FFE633&\kf33}pressure{\1c&H0038C8FF&}
-Dialogue: 0,0:00:21.82,0:00:22.54,Default,,0,0,0,,{\kf30}drops {\kf8}to {\1c&H003A4BFF&\kf34}zero,{\1c&H0038C8FF&}
-Dialogue: 0,0:00:22.59,0:00:23.70,Default,,0,0,0,,{\kf19}one {\1c&H00FFE633&\kf30}twist{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf36}blasts{\1c&H0038C8FF&} {\kf26}open
-Dialogue: 0,0:00:23.72,0:00:24.60,Default,,0,0,0,,{\kf5}a {\1c&H00FFE633&\kf32}hundred{\1c&H0038C8FF&} {\kf32}seventy {\kf19}mile
-Dialogue: 0,0:00:24.60,0:00:25.28,Default,,0,0,0,,{\kf14}per {\kf19}hour {\1c&H003A4BFF&\kf35}storm!{\1c&H0038C8FF&}
-Dialogue: 0,0:00:25.58,0:00:26.37,Default,,0,0,0,,{\1c&H00FFE633&\kf29}Nobody{\1c&H0038C8FF&} {\kf26}fell {\kf24}out,
+Dialogue: 0,0:00:20.06,0:00:21.14,Default,,0,0,0,,{\kf16}Below {\1c&H00FFE633&\kf27}seven{\1c&H0038C8FF&}\N{\1c&H00FFE633&\kf33}hundred{\1c&H0038C8FF&} {\kf32}feet,
+Dialogue: 0,0:00:21.22,0:00:21.86,Default,,0,0,0,,{\kf31}cabin {\1c&H00FFE633&\kf33}pressure{\1c&H0038C8FF&}
+Dialogue: 0,0:00:21.87,0:00:22.61,Default,,0,0,0,,{\kf30}drops {\kf10}to {\1c&H003A4BFF&\kf34}zero,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:22.64,0:00:23.32,Default,,0,0,0,,{\kf19}one {\1c&H00FFE633&\kf27}twist{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf22}rips{\1c&H0038C8FF&}
+Dialogue: 0,0:00:23.33,0:00:24.06,Default,,0,0,0,,{\kf9}it {\1c&H003A4BFF&\kf31}wide{\1c&H0038C8FF&} {\kf33}open
+Dialogue: 0,0:00:24.07,0:00:25.27,Default,,0,0,0,,{\kf11}and {\kf32}total {\1c&H003A4BFF&\kf30}panic{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf47}erupts!{\1c&H0038C8FF&}
+Dialogue: 0,0:00:25.58,0:00:26.37,Default,,0,0,0,,{\1c&H00FFE633&\kf29}Nobody{\1c&H0038C8FF&} {\1c&H00FFE633&\kf26}fell{\1c&H0038C8FF&} {\kf24}out,
 Dialogue: 0,0:00:26.40,0:00:27.26,Default,,0,0,0,,{\kf20}which {\kf8}is {\kf8}the {\kf50}crazy
 Dialogue: 0,0:00:27.28,0:00:28.64,Default,,0,0,0,,{\1c&H003A4BFF&\kf50}loophole{\1c&H0038C8FF&} {\1c&H00FFE633&\kf34}nobody{\1c&H0038C8FF&}\N{\kf52}mentions,
 Dialogue: 0,0:00:28.71,0:00:29.20,Default,,0,0,0,,{\kf20}even {\kf29}though...

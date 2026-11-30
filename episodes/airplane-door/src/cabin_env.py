@@ -13,15 +13,20 @@ Key V14 Guarantees:
   - Dual-mode `M.make_fuselage_xray_mat(...)` on port exterior skin, livery stripes, interior liner, and
     door-zone overhead bin, animated via `C.fuselage_xray_at(f)` (`0.0 -> 0.92` in Beats 2-3).
   - Multi-part anti-toy interior: woven aisle carpet, ribbed aluminum door threshold kickplate, warm-amber
-    floor-path LED strips (`X = +-0.28`), 11 contoured 3-abreast airline seat banks with winged headrests &
-    white antimacassar covers (strictly clear of ALL interior camera sightlines!), forward port galley &
+    floor-path LED strips (`X = +-0.28`), contoured commercial airline seat banks including a dedicated
+    port exit-row seat (`Env_SeatRow_Port_Exit`, cushion at `(-1.10, -1.46, 0.44)`, backrest at `Y=-1.68`)
+    for `Seated_Passenger_B` while keeping all camera sightlines 100% unobstructed, forward port galley &
     folded crew jumpseat partition (`Y = +1.35`), starboard half-glass cabin divider, curved overhead bins
     with release latches & PSUs, sapphire ceiling cove LEDs, and luminous crimson `"EXIT"` sign at
     `C.EXIT_SIGN_POS = (-1.42, 0.0, 2.04)`.
-  - Dual-altitude World sky + 14 sculpted 3D storm cloud clusters + scrolling 700 ft runway approach lights
-    transitioning smoothly via `C.sky_sunset_blend_at(f)` and `C.lightning_flash_at(f)`.
-  - V14 Warm/Cool cinema lighting rig + mandatory `0.42m` softbox `AREA` eye catchlight (`58 W`,
-    `diffuse_factor = 0.14`, `specular_factor = 1.78`) quaternion-aimed at `C.ACTOR_EYES_WORLD`.
+  - Dual-altitude World sky (true mapped `Generated.Z` horizon gradient for both luminous midnight-sapphire
+    storm night & rich 3-stop twilight-apricot-dusk sunset) + backlit storm cumulonimbus banks behind
+    Beat 3's 3-Cybertruck sightline (`X = +12..+26, Y = +6..+24, Z = -4..+12`) + sunset-lit puffy cumulus
+    banks & glowing amber/white 700 ft runway approach light rows (`Z = -22.0`) visible outside the open door.
+  - Sculpted AgX-safe V14 moody Rembrandt cabin lighting (`Env_Cabin_WarmVestibuleKey`, `Env_Porthole_CyanRim`,
+    `Env_Doorway_GoldenRim`), animated `0.42m` softbox `Env_Passenger_EyeCatchlight` (`22 W`,
+    `diffuse_factor = 0.06`, `specular_factor = 1.65`) quaternion-tracking `C.actor_eyes_world_at(f)`,
+    and dedicated `Env_Exterior_Rim_Light` illuminating the 3 stainless-steel Cybertrucks in Beats 2-4.
   - 100% Blender 5.3.0 compliant: materials appended BEFORE `bm.to_mesh(mesh)`, explicit `ShaderNodeMix`
     typed socket indices, `C.iter_action_fcurves()` for Slotted Actions.
 """
@@ -35,7 +40,7 @@ from typing import Any
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
-from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
+from mathutils import Euler, Matrix, Quaternion, Vector  # type: ignore[import-not-found]
 
 _THIS_FILE = Path(__file__).resolve()
 _EPISODE_SRC = str(_THIS_FILE.parent)
@@ -61,11 +66,15 @@ def _link_obj(obj: bpy.types.Object, col: bpy.types.Collection | None = None) ->
     return obj
 
 
-def _aim_euler(src: tuple[float, float, float], dst: tuple[float, float, float]) -> Euler:
+def _aim_quat(src: tuple[float, float, float], dst: tuple[float, float, float]) -> Quaternion:
     d = Vector(dst) - Vector(src)
     if d.length < 1e-6:
-        return Euler((0.0, 0.0, 0.0), "XYZ")
-    return d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+        return Quaternion((1.0, 0.0, 0.0, 0.0))
+    return d.normalized().to_track_quat("-Z", "Y")
+
+
+def _aim_euler(src: tuple[float, float, float], dst: tuple[float, float, float]) -> Euler:
+    return _aim_quat(src, dst).to_euler("XYZ")
 
 
 def _finalize_bmesh(
@@ -863,6 +872,84 @@ def _add_airline_seat_bank(
             _add_box(bm, (ax - sign * 0.024, row_y + 0.06, 0.59), (0.006, 0.18, 0.022), mat_index=3, bevel_width=0.001)
 
 
+def _add_port_exit_row_seat(
+    bm: bmesh.types.BMesh,
+    # Material indices: 0=navy fabric, 1=white antimacassar, 2=shell plastic,
+    # 3=brushed alu, 4=armrest dark leather, 5=chrome buckle
+) -> None:
+    """
+    Build an authentic 2-seat Airbus A321 / Boeing 737 port exit-row airline seat bank
+    cleanly positioned underneath `C.COPAX_POS = (-1.10, -1.42, 0.0)` facing +Y:
+      - Primary Co-Passenger seat cushion centered at `(-1.10, -1.46, 0.44)`
+      - Companion outboard window seat centered at `(-1.51, -1.46, 0.44)`
+      - Reclined slimline backrest centered at `Y = -1.68` (compact headrest `Z_top <= 1.05m`
+        so `Seated_Passenger_B` sits naturally with zero clipping while Shot 1B/1C/2A cameras
+        and the aisle/starboard corridor `X > -0.84` remain 100% unobstructed!)
+    """
+    seat_xs = (-1.10, -1.51)
+    cy = -1.46
+    cz = 0.44
+    by = -1.68
+
+    # Under-seat aluminum structural crossbars + baggage bar (strictly outboard of X = -0.86!)
+    _add_box(bm, (-1.30, cy - 0.06, 0.35), (0.76, 0.052, 0.052), mat_index=3, bevel_width=0.008)
+    _add_box(bm, (-1.30, cy + 0.12, 0.35), (0.76, 0.046, 0.046), mat_index=3, bevel_width=0.008)
+    _add_cyl(bm, (-0.94, cy + 0.14, 0.11), (-1.62, cy + 0.14, 0.11), 0.011, 0.011, segments=10, mat_index=3)
+
+    # Twin grounded A-frame floor legs anchored at exact Z = 0.00 on floor rails
+    for lx in (-0.95, -1.22, -1.52):
+        _add_box(bm, (lx, cy - 0.02, 0.016), (0.046, 0.40, 0.028), mat_index=3, bevel_width=0.004)
+        _add_cyl(bm, (lx, cy + 0.13, 0.025), (lx, cy + 0.11, 0.35), 0.017, 0.017, segments=10, mat_index=3)
+        _add_cyl(bm, (lx, cy - 0.18, 0.025), (lx, cy - 0.08, 0.35), 0.017, 0.017, segments=10, mat_index=3)
+
+    tilt = -0.14  # Sleek exit-row non-reclining safety angle (`-8 deg`)
+    for sx in seat_xs:
+        # Contoured seat cushion centered exactly at (sx, -1.46, 0.44) + waterfall front bolster
+        _add_box(bm, (sx, cy, cz), (0.40, 0.43, 0.090), mat_index=0, rot_euler=(0.05, 0.0, 0.0), bevel_width=0.030)
+        _add_box(bm, (sx, cy + 0.205, cz - 0.020), (0.39, 0.072, 0.080), mat_index=0, rot_euler=(0.45, 0.0, 0.0), bevel_width=0.024)
+        # Lower seat pan polymer shroud
+        _add_box(bm, (sx, cy - 0.01, cz - 0.055), (0.40, 0.41, 0.026), mat_index=2, bevel_width=0.006)
+
+        # Contoured backrest centered at Y = -1.68 (Z = 0.45..0.97)
+        _add_box(bm, (sx, by, 0.72), (0.385, 0.072, 0.54), mat_index=0, rot_euler=(tilt, 0.0, 0.0), bevel_width=0.026)
+        for bside in (-0.162, +0.162):
+            _add_box(bm, (sx + bside, by + 0.024, 0.70), (0.064, 0.068, 0.44), mat_index=0, rot_euler=(tilt, 0.0, 0.0), bevel_width=0.022)
+
+        # Hard composite rear seat shell + recessed folding tray table + twist-latch
+        _add_box(bm, (sx, by - 0.040, 0.71), (0.395, 0.022, 0.53), mat_index=2, rot_euler=(tilt, 0.0, 0.0), bevel_width=0.008)
+        _add_box(bm, (sx, by - 0.054, 0.715), (0.33, 0.015, 0.24), mat_index=2, rot_euler=(tilt, 0.0, 0.0), bevel_width=0.005)
+        _add_box(bm, (sx, by - 0.072, 0.845), (0.040, 0.014, 0.016), mat_index=3, rot_euler=(tilt, 0.0, 0.0), bevel_width=0.003)
+
+        # Compact slimline winged headrest (`Z_top <= 1.05m`, never blocks Shot 1C/2A!)
+        _add_box(bm, (sx, by - 0.032, 0.965), (0.33, 0.074, 0.145), mat_index=0, rot_euler=(tilt * 0.7, 0.0, 0.0), bevel_width=0.024)
+        for wside in (-1.0, 1.0):
+            _add_box(
+                bm,
+                (sx + wside * 0.150, by - 0.008, 0.965),
+                (0.050, 0.068, 0.130),
+                mat_index=0,
+                rot_euler=(tilt * 0.7, 0.0, -wside * 0.32),
+                bevel_width=0.016,
+            )
+        # Crisp white woven antimacassar headrest cover
+        _add_box(bm, (sx, by + 0.008, 0.965), (0.275, 0.011, 0.138), mat_index=1, rot_euler=(tilt * 0.7, 0.0, 0.0), bevel_width=0.004)
+        _add_box(bm, (sx, by - 0.032, 1.038), (0.275, 0.078, 0.011), mat_index=1, rot_euler=(tilt * 0.7, 0.0, 0.0), bevel_width=0.004)
+        _add_box(bm, (sx, by - 0.072, 0.980), (0.275, 0.011, 0.105), mat_index=1, rot_euler=(tilt * 0.7, 0.0, 0.0), bevel_width=0.004)
+
+        # Seatbelt buckle webbing on companion window seat (leave -1.10 top clean under Seated_Passenger_B)
+        if abs(sx - (-1.51)) < 0.05:
+            _add_box(bm, (sx - 0.07, cy - 0.05, cz + 0.050), (0.13, 0.040, 0.007), mat_index=4, bevel_width=0.002)
+            _add_box(bm, (sx + 0.07, cy - 0.05, cz + 0.050), (0.13, 0.040, 0.007), mat_index=4, bevel_width=0.002)
+            _add_box(bm, (sx, cy - 0.05, cz + 0.055), (0.050, 0.046, 0.014), mat_index=5, bevel_width=0.003)
+
+    # 3 Padded Armrests (`X = -0.88` aisle edge, `-1.305` center divider, `-1.69` wall side)
+    for ax in (-0.88, -1.305, -1.69):
+        _add_box(bm, (ax, by + 0.04, 0.52), (0.036, 0.085, 0.22), mat_index=2, bevel_width=0.006)
+        _add_box(bm, (ax, cy + 0.01, 0.625), (0.044, 0.35, 0.042), mat_index=4, bevel_width=0.014)
+        if abs(ax - (-0.88)) < 0.02:
+            _add_box(bm, (ax + 0.023, cy + 0.05, 0.60), (0.006, 0.17, 0.022), mat_index=3, bevel_width=0.001)
+
+
 def _build_cabin_seats(
     col: bpy.types.Collection,
     root: bpy.types.Object,
@@ -874,10 +961,11 @@ def _build_cabin_seats(
     mat_chrome: bpy.types.Material,
 ) -> list[bpy.types.Object]:
     """
-    Build contoured 3-abreast commercial airline seat banks with 100% camera sightline safety:
+    Build contoured commercial airline seat banks with 100% camera sightline safety:
       - Starboard (+X): aft rows at Y = -3.15, -2.25, -1.35 + forward rows at Y = +1.95, +2.85, +3.75
-      - Port (-X): aft rows at Y = -4.30, -3.50, -2.68 (strictly aft of Shot 2A's Y=-2.24 arc!)
-        + forward rows at Y = +2.15, +3.05 (behind forward galley partition at Y=+1.35)
+      - Port (-X): aft rows at Y = -4.30, -3.50, -2.68 + dedicated 2-seat Exit Row (`Env_SeatRow_Port_Exit`)
+        centered directly under `C.COPAX_POS = (-1.10, -1.42, 0.0)` (`cushion=(-1.10, -1.46, 0.44)`,
+        `backrest Y=-1.68`) + forward rows at Y = +2.15, +3.05 (behind forward galley partition at Y=+1.35).
     """
     mats = [mat_seat_fabric, mat_antimacassar, mat_seat_shell, mat_alu, mat_armrest, mat_chrome]
     seat_objs: list[bpy.types.Object] = []
@@ -899,6 +987,19 @@ def _build_cabin_seats(
                 parent=root,
             )
             seat_objs.append(obj)
+
+    # Dedicated Port Exit-Row Seat Bank directly underneath C.COPAX_POS = (-1.10, -1.42, 0.0)
+    bm_exit = bmesh.new()
+    _add_port_exit_row_seat(bm_exit)
+    exit_seat_obj = _finalize_bmesh(
+        bm_exit,
+        "Env_SeatRow_Port_Exit",
+        col,
+        materials=mats,
+        smooth=True,
+        parent=root,
+    )
+    seat_objs.append(exit_seat_obj)
     return seat_objs
 
 
@@ -1179,8 +1280,9 @@ def _make_dual_altitude_cloud_mat(
 ) -> tuple[bpy.types.Material, bpy.types.Node, bpy.types.Node]:
     """
     Dual-altitude sculpted cumulonimbus shader returning `(mat, sunset_val_node, lightning_val_node)`:
-      - Beats 1-3 (`sunset = 0.0`): dark storm-indigo billow with electric-cobalt internal lightning glow!
-      - Beats 4-6 (`sunset -> 1.0`): rich warm amber-peach golden-hour sunset cloud rims!
+      - Beats 1-3 (`sunset = 0.0`): luminous moonlit-backlit storm-indigo billow with cool silver-cobalt
+        rim glow (so Beat 3's 3-Cybertruck sky NEVER looks dark!) + electric-cobalt internal lightning flash!
+      - Beats 4-6 (`sunset -> 1.0`): rich warm apricot-gold sunset-lit puffy cumulus rims!
       - Blender 5.3 explicit `ShaderNodeMix` indices (`inputs[6]`, `inputs[7]`, `outputs[2]` for RGBA).
     """
     mat = bpy.data.materials.new(name)
@@ -1190,11 +1292,11 @@ def _make_dual_altitude_cloud_mat(
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.92
+    bsdf.inputs["Roughness"].default_value = 0.90
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value = 0.38
+        bsdf.inputs["Subsurface Weight"].default_value = 0.42
     if "Subsurface Scale" in bsdf.inputs:
-        bsdf.inputs["Subsurface Scale"].default_value = 0.25
+        bsdf.inputs["Subsurface Scale"].default_value = 0.28
 
     sunset_node = nt.nodes.new("ShaderNodeValue")
     sunset_node.label = "CloudSunsetBlend"
@@ -1212,19 +1314,19 @@ def _make_dual_altitude_cloud_mat(
     n3d.inputs["Roughness"].default_value = 0.68
     nt.links.new(tc.outputs["Object"], n3d.inputs["Vector"])
 
-    # Storm cloud base color (dark slate -> moody storm indigo)
+    # Storm cloud base color (rich midnight storm-slate -> moonlit sapphire-blue ridges)
     mix_storm = nt.nodes.new("ShaderNodeMix")
     mix_storm.data_type = "RGBA"
     nt.links.new(n3d.outputs["Fac"], mix_storm.inputs[0])
-    mix_storm.inputs[6].default_value = (0.015, 0.024, 0.048, 1.0)
-    mix_storm.inputs[7].default_value = (0.055, 0.082, 0.145, 1.0)
+    mix_storm.inputs[6].default_value = (0.032, 0.056, 0.115, 1.0)
+    mix_storm.inputs[7].default_value = (0.115, 0.185, 0.310, 1.0)
 
-    # Golden-hour sunset cloud color (warm dusk violet -> apricot-gold rim)
+    # Golden-hour sunset cloud color (warm dusk plum-violet -> glowing apricot-gold puffy crown)
     mix_sun = nt.nodes.new("ShaderNodeMix")
     mix_sun.data_type = "RGBA"
     nt.links.new(n3d.outputs["Fac"], mix_sun.inputs[0])
-    mix_sun.inputs[6].default_value = (0.28, 0.16, 0.20, 1.0)
-    mix_sun.inputs[7].default_value = (0.96, 0.54, 0.24, 1.0)
+    mix_sun.inputs[6].default_value = (0.28, 0.17, 0.24, 1.0)
+    mix_sun.inputs[7].default_value = (0.98, 0.56, 0.26, 1.0)
 
     # Blend storm -> sunset via sunset_node
     mix_base = nt.nodes.new("ShaderNodeMix")
@@ -1234,11 +1336,40 @@ def _make_dual_altitude_cloud_mat(
     nt.links.new(mix_sun.outputs[2], mix_base.inputs[7])
     nt.links.new(mix_base.outputs[2], bsdf.inputs["Base Color"])
 
-    # Internal sheet-lightning & sunset rim emission (subtly modulated by LayerWeight Facing)
+    # Rim & internal backlight emission (moonlit storm rim + lightning flash + warm sunset rim)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.40
+    lw.inputs["Blend"].default_value = 0.44
 
-    # Storm lightning emission strength = lightning_flash * (0.25 + 1.8 * noise)
+    # (1.0 - sunset) factor for storm-only moonlit rim
+    inv_sun = nt.nodes.new("ShaderNodeMath")
+    inv_sun.operation = "SUBTRACT"
+    inv_sun.inputs[0].default_value = 1.0
+    nt.links.new(sunset_node.outputs[0], inv_sun.inputs[1])
+
+    # Persistent moonlit backlit storm rim = (1 - sunset) * (0.12 + 0.38 * Facing * (0.45 + 0.9 * noise))
+    ma_bn = nt.nodes.new("ShaderNodeMath")
+    ma_bn.operation = "MULTIPLY_ADD"
+    nt.links.new(n3d.outputs["Fac"], ma_bn.inputs[0])
+    ma_bn.inputs[1].default_value = 0.90
+    ma_bn.inputs[2].default_value = 0.45
+
+    mul_m1 = nt.nodes.new("ShaderNodeMath")
+    mul_m1.operation = "MULTIPLY"
+    nt.links.new(lw.outputs["Facing"], mul_m1.inputs[0])
+    nt.links.new(ma_bn.outputs["Value"], mul_m1.inputs[1])
+
+    ma_m2 = nt.nodes.new("ShaderNodeMath")
+    ma_m2.operation = "MULTIPLY_ADD"
+    nt.links.new(mul_m1.outputs["Value"], ma_m2.inputs[0])
+    ma_m2.inputs[1].default_value = 0.38
+    ma_m2.inputs[2].default_value = 0.12
+
+    mul_moon = nt.nodes.new("ShaderNodeMath")
+    mul_moon.operation = "MULTIPLY"
+    nt.links.new(inv_sun.outputs["Value"], mul_moon.inputs[0])
+    nt.links.new(ma_m2.outputs["Value"], mul_moon.inputs[1])
+
+    # Storm lightning emission strength = lightning_flash * (0.20 + 1.85 * noise)
     ma_l = nt.nodes.new("ShaderNodeMath")
     ma_l.operation = "MULTIPLY_ADD"
     nt.links.new(n3d.outputs["Fac"], ma_l.inputs[0])
@@ -1250,28 +1381,34 @@ def _make_dual_altitude_cloud_mat(
     nt.links.new(light_node.outputs[0], mul_l.inputs[0])
     nt.links.new(ma_l.outputs["Value"], mul_l.inputs[1])
 
-    # Sunset warm edge rim strength = sunset_blend * Facing * 0.65
-    mul_s1 = nt.nodes.new("ShaderNodeMath")
-    mul_s1.operation = "MULTIPLY"
-    nt.links.new(sunset_node.outputs[0], mul_s1.inputs[0])
-    nt.links.new(lw.outputs["Facing"], mul_s1.inputs[1])
+    # Sunset warm edge rim strength = sunset_blend * (0.18 + 0.82 * Facing)
+    ma_s1 = nt.nodes.new("ShaderNodeMath")
+    ma_s1.operation = "MULTIPLY_ADD"
+    nt.links.new(lw.outputs["Facing"], ma_s1.inputs[0])
+    ma_s1.inputs[1].default_value = 0.82
+    ma_s1.inputs[2].default_value = 0.18
 
     mul_s2 = nt.nodes.new("ShaderNodeMath")
     mul_s2.operation = "MULTIPLY"
-    nt.links.new(mul_s1.outputs["Value"], mul_s2.inputs[0])
-    mul_s2.inputs[1].default_value = 0.65
+    nt.links.new(sunset_node.outputs[0], mul_s2.inputs[0])
+    nt.links.new(ma_s1.outputs["Value"], mul_s2.inputs[1])
+
+    add_storm_em = nt.nodes.new("ShaderNodeMath")
+    add_storm_em.operation = "ADD"
+    nt.links.new(mul_moon.outputs["Value"], add_storm_em.inputs[0])
+    nt.links.new(mul_l.outputs["Value"], add_storm_em.inputs[1])
 
     add_em_s = nt.nodes.new("ShaderNodeMath")
     add_em_s.operation = "ADD"
-    nt.links.new(mul_l.outputs["Value"], add_em_s.inputs[0])
+    nt.links.new(add_storm_em.outputs["Value"], add_em_s.inputs[0])
     nt.links.new(mul_s2.outputs["Value"], add_em_s.inputs[1])
 
-    # Emission color transitions from electric cobalt (storm) -> warm sunset gold
+    # Emission color transitions from moonlit storm-cobalt -> warm sunset apricot-gold
     mix_em_c = nt.nodes.new("ShaderNodeMix")
     mix_em_c.data_type = "RGBA"
     nt.links.new(sunset_node.outputs[0], mix_em_c.inputs[0])
-    mix_em_c.inputs[6].default_value = (0.36, 0.68, 1.0, 1.0)
-    mix_em_c.inputs[7].default_value = (1.0, 0.56, 0.22, 1.0)
+    mix_em_c.inputs[6].default_value = (0.28, 0.56, 0.96, 1.0)
+    mix_em_c.inputs[7].default_value = (1.0, 0.54, 0.22, 1.0)
 
     if "Emission Color" in bsdf.inputs:
         nt.links.new(mix_em_c.outputs[2], bsdf.inputs["Emission Color"])
@@ -1303,76 +1440,66 @@ def _build_clouds_and_runway(
 ]:
     """
     Build:
-      1. 14 multi-lobe displaced 3D cumulonimbus storm cloud banks outside port (`X = -16..-48`),
-         scrolling past along `-Y` and rising overhead (`+Z`) during Beat 4's dive from 35,000 ft to 700 ft!
-      2. Distant 700 ft airport runway approach light system (twin amber/white runway edge rows,
-         centerline ALSF-2 approach barrettes, crimson PAPI/threshold lights, and dark dusk terrain)
-         at `Z = -18..-25, X = -26..-58`, scrolling cleanly aft in Beats 5-6!
+      1. 14 port-side multi-lobe 3D cumulonimbus cloud banks (`X = -16..-48`) scrolling past along `-Y`.
+      2. 8 glowing backlit storm cumulonimbus cloud banks directly behind Beat 3's 3-Cybertruck camera
+         sightline (`X = +12..+26, Y = +6..+24, Z = -4..+12`) giving Beat 3 rich stormy cloud depth!
+      3. 9 sunset-lit puffy cumulus cloud banks framed cleanly outside the open doorway (`-X/+Y`) and
+         exterior horizon (`+X/+Y`) during Beats 5-6 (`f = 1040..1800`)!
+      4. Wide textured dusk coastal/airport terrain grid plane (`Z = -22.0`) with bright glowing amber &
+         white Runway Approach Light Rows visible directly outside the open doorway (Beat 5B) AND
+         stretching below the fuselage on final approach (Beats 5C-6A)!
     """
     mat_cloud, cloud_sunset_node, cloud_light_node = _make_dual_altitude_cloud_mat("Mat_Env_StormCloud")
     mat_ground_dusk = M.make_3layer_pbr(
         "Mat_Env_DuskTerrain",
-        (0.012, 0.016, 0.024),
-        (0.026, 0.032, 0.040),
-        rough_lo=0.78,
-        rough_hi=0.96,
-        noise_scale=2.2,
-        bump_scale=14.0,
-        bump_strength=0.18,
+        (0.052, 0.064, 0.094),
+        (0.088, 0.098, 0.128),
+        rough_lo=0.76,
+        rough_hi=0.94,
+        noise_scale=0.14,
+        bump_scale=1.6,
+        bump_strength=0.20,
     )
     mat_rwy_asphalt = M.make_3layer_pbr(
         "Mat_Env_RunwayAsphalt",
-        (0.022, 0.024, 0.028),
-        (0.042, 0.044, 0.050),
-        rough_lo=0.62,
-        rough_hi=0.88,
-        noise_scale=6.0,
-        bump_scale=40.0,
-        bump_strength=0.12,
+        (0.044, 0.048, 0.058),
+        (0.072, 0.076, 0.088),
+        rough_lo=0.58,
+        rough_hi=0.84,
+        noise_scale=2.5,
+        bump_scale=18.0,
+        bump_strength=0.14,
     )
-    mat_rwy_white = M.make_emissive_mat("Mat_Env_RunwayWhite", (1.0, 0.92, 0.72), strength=14.0)
-    mat_rwy_amber = M.make_emissive_mat("Mat_Env_RunwayAmber", (1.0, 0.62, 0.14), strength=15.0)
-    mat_rwy_red = M.make_emissive_mat("Mat_Env_RunwayRed", (1.0, 0.12, 0.06), strength=17.0)
-    mat_rwy_green = M.make_emissive_mat("Mat_Env_RunwayGreen", (0.14, 1.0, 0.36), strength=15.0)
+    mat_rwy_white = M.make_emissive_mat("Mat_Env_RunwayWhite", (1.0, 0.92, 0.74), strength=16.0)
+    mat_rwy_amber = M.make_emissive_mat("Mat_Env_RunwayAmber", (1.0, 0.62, 0.14), strength=18.0)
+    mat_rwy_red = M.make_emissive_mat("Mat_Env_RunwayRed", (1.0, 0.14, 0.06), strength=18.0)
+    mat_rwy_green = M.make_emissive_mat("Mat_Env_RunwayGreen", (0.14, 1.0, 0.38), strength=16.0)
 
-    # ── 1. Sculpted 3D Cumulonimbus Cloud Banks (`X = -16..-48`) ──
     cloud_root = bpy.data.objects.new("Env_CloudDeck_Root", None)
     cloud_root.parent = root
     _link_obj(cloud_root, col)
 
     rng = random.Random(35000)
-    cloud_specs = [
-        # (x, y_base, z_base, sx, sy, sz, scroll_speed)
-        (-17.5, +10.0, +1.5, 4.8, 7.2, 2.6, 0.18),
-        (-19.0, -8.5, -1.8, 5.4, 8.0, 3.0, 0.17),
-        (-22.5, +24.0, +3.2, 6.2, 9.5, 3.4, 0.15),
-        (-24.0, +1.5, -4.5, 7.0, 10.2, 3.2, 0.14),
-        (-26.0, -21.0, +2.4, 6.4, 8.8, 3.6, 0.14),
-        (-29.5, +14.0, -2.5, 8.0, 11.5, 4.2, 0.12),
-        (-31.0, -12.0, +5.5, 7.5, 11.0, 4.0, 0.12),
-        (-34.0, +30.0, -1.0, 8.8, 12.5, 4.5, 0.11),
-        (-36.5, -28.0, +1.0, 9.2, 13.0, 4.8, 0.10),
-        (-39.0, +4.0, +6.8, 10.5, 14.5, 5.2, 0.095),
-        (-41.0, -16.0, -6.2, 11.0, 15.0, 4.6, 0.090),
-        (-43.5, +20.0, -4.5, 11.5, 16.0, 5.0, 0.085),
-        (-45.5, -4.0, +10.2, 12.5, 17.5, 5.8, 0.080),
-        (-47.0, +36.0, +4.0, 12.0, 16.5, 5.4, 0.080),
-    ]
-
     clouds: list[bpy.types.Object] = []
-    for idx, (cx, cy0, cz0, sx, sy, sz, spd) in enumerate(cloud_specs, start=1):
+
+    def _create_cloud_mesh(
+        name: str,
+        loc: tuple[float, float, float],
+        sx: float,
+        sy: float,
+        sz: float,
+        lobes: int = 5,
+    ) -> bpy.types.Object:
         bm_c = bmesh.new()
-        # Multi-lobe turbulent cumulonimbus cluster (5 overlapping displaced icospheres)
-        for lobe in range(5):
+        for _ in range(lobes):
             tmp = bmesh.new()
             bmesh.ops.create_icosphere(tmp, subdivisions=2, radius=1.0)
             lx = rng.uniform(-0.38, 0.38) * sx
             ly = rng.uniform(-0.46, 0.46) * sy
             lz = rng.uniform(-0.24, 0.34) * sz
-            ls = rng.uniform(0.58, 1.05)
+            ls = rng.uniform(0.58, 1.06)
             phase = rng.uniform(0.0, 6.28)
             for v in tmp.verts:
-                # Organic procedural turbulence displacement
                 p = v.co
                 disp = (
                     1.0
@@ -1392,37 +1519,56 @@ def _build_clouds_and_runway(
 
         cobj = _finalize_bmesh(
             bm_c,
-            f"Env_StormCloud_{idx:02d}",
+            name,
             col,
             materials=[mat_cloud],
             smooth=True,
             parent=cloud_root,
-            location=(cx, cy0, cz0),
+            location=loc,
         )
-        # Prevent massive cloud meshes from casting dark flat blotches over exterior cabin lighting
         cobj.visible_shadow = False
+        return cobj
 
-        # Animate clouds scrolling past along -Y and climbing overhead (+Z) during Beat 4 dive!
+    # ── 1. Port-Side Sculpted 3D Cumulonimbus Cloud Banks (`X = -16..-48`) ──
+    cloud_specs = [
+        # (x, y_base, z_base, sx, sy, sz, scroll_speed)
+        (-17.5, +10.0, +1.5, 4.8, 7.2, 2.6, 0.18),
+        (-19.0, -8.5, -1.8, 5.4, 8.0, 3.0, 0.17),
+        (-22.5, +24.0, +3.2, 6.2, 9.5, 3.4, 0.15),
+        (-24.0, +1.5, -4.5, 7.0, 10.2, 3.2, 0.14),
+        (-26.0, -21.0, +2.4, 6.4, 8.8, 3.6, 0.14),
+        (-29.5, +14.0, -2.5, 8.0, 11.5, 4.2, 0.12),
+        (-31.0, -12.0, +5.5, 7.5, 11.0, 4.0, 0.12),
+        (-34.0, +30.0, -1.0, 8.8, 12.5, 4.5, 0.11),
+        (-36.5, -28.0, +1.0, 9.2, 13.0, 4.8, 0.10),
+        (-39.0, +4.0, +6.8, 10.5, 14.5, 5.2, 0.095),
+        (-41.0, -16.0, -6.2, 11.0, 15.0, 4.6, 0.090),
+        (-43.5, +20.0, -4.5, 11.5, 16.0, 5.0, 0.085),
+        (-45.5, -4.0, +10.2, 12.5, 17.5, 5.8, 0.080),
+        (-47.0, +36.0, +4.0, 12.0, 16.5, 5.4, 0.080),
+    ]
+
+    for idx, (cx, cy0, cz0, sx, sy, sz, spd) in enumerate(cloud_specs, start=1):
+        cobj = _create_cloud_mesh(f"Env_StormCloud_{idx:02d}", (cx, cy0, cz0), sx, sy, sz, lobes=5)
+
         wrap_span = 76.0
         prev_y = cy0
         wrap_frames: set[int] = set()
         for f in range(1, total_frames + 1, 10):
             ff = float(f)
-            # Faster apparent cloud scroll during Beat 4 dive through the deck
             dive_u = C.smootherstep(900.0, 1200.0, ff)
             y_raw = cy0 - spd * ff * 0.72
             y_wrapped = ((y_raw + 38.0) % wrap_span) - 38.0
             if f > 1 and abs(y_wrapped - prev_y) > 30.0:
                 wrap_frames.add(f - 10)
             prev_y = y_wrapped
-            # Clouds rise high above aircraft (`+15m`) once aircraft descends below cloud deck to 700 ft!
-            z_cur = cz0 + 16.5 * dive_u
+            # Modest +6.8m rise on descent keeps upper cloud rim framing the doorway in Beats 5-6!
+            z_cur = cz0 + 6.8 * dive_u
             cobj.location = Vector((cx, y_wrapped, z_cur))
             cobj.keyframe_insert("location", frame=f)
-        # Final frame 1800 key
         y_raw = cy0 - spd * float(total_frames) * 0.72
         y_wrapped = ((y_raw + 38.0) % wrap_span) - 38.0
-        cobj.location = Vector((cx, y_wrapped, cz0 + 16.5))
+        cobj.location = Vector((cx, y_wrapped, cz0 + 6.8))
         cobj.keyframe_insert("location", frame=total_frames)
 
         ad = getattr(cobj, "animation_data", None)
@@ -1431,55 +1577,130 @@ def _build_clouds_and_runway(
                 if fc.data_path.startswith("location"):
                     for kp in fc.keyframe_points:
                         kp.interpolation = "CONSTANT" if int(round(kp.co.x)) in wrap_frames else "LINEAR"
-
         clouds.append(cobj)
 
-    # ── 2. Distant 700 ft Runway Approach Light Rows & Dusk Terrain (Beats 4B-6) ──
+    # ── 2. Backlit Storm Cumulonimbus Cloud Banks Behind Beat 3 Sightline (`X=+12..+26, Y=+6..+24, Z=-4..+12`) ──
+    # Beat 3 camera sits at (-9.3, -5.6, 1.92) looking along (+X, +Y) across the fuselage & 3 Cybertrucks!
+    beat3_storm_specs = [
+        # (x, y, z, sx, sy, sz, drift_spd)
+        (+12.8, +12.5, +4.2, 5.8, 7.6, 3.6, 0.018),
+        (+15.5, +7.2, -1.8, 6.4, 8.2, 3.4, 0.016),
+        (+16.2, +19.5, +8.8, 7.2, 9.4, 4.2, 0.015),
+        (+19.0, +15.0, +1.5, 7.8, 10.5, 4.4, 0.014),
+        (+21.5, +9.0, +10.8, 8.4, 11.2, 4.6, 0.013),
+        (+22.5, +22.5, -3.4, 8.8, 11.8, 4.2, 0.012),
+        (+25.0, +17.5, +5.8, 9.6, 12.4, 5.0, 0.011),
+        (+25.8, +23.8, +11.6, 10.2, 13.0, 4.8, 0.010),
+    ]
+    for idx, (cx, cy0, cz0, sx, sy, sz, spd) in enumerate(beat3_storm_specs, start=1):
+        cobj = _create_cloud_mesh(f"Env_Beat3StormCloud_{idx:02d}", (cx, cy0, cz0), sx, sy, sz, lobes=6)
+        # Subtle slow atmospheric drift so cloud banks stay right behind Beat 3 & Beats 5C-6!
+        for f in range(1, total_frames + 1, 30):
+            ff = float(f)
+            dive_u = C.smootherstep(900.0, 1200.0, ff)
+            y_cur = cy0 - spd * (ff - 750.0)
+            z_cur = cz0 + 2.8 * dive_u
+            cobj.location = Vector((cx, y_cur, z_cur))
+            cobj.keyframe_insert("location", frame=f)
+        cobj.location = Vector((cx, cy0 - spd * (float(total_frames) - 750.0), cz0 + 2.8))
+        cobj.keyframe_insert("location", frame=total_frames)
+        _set_fcurve_interp(cobj, "LINEAR", prefix="location")
+        clouds.append(cobj)
+
+    # ── 3. Rich 3D Sunset-Lit Puffy Cumulus Banks Right Outside Open Doorway (Beats 5-6) ──
+    # Shot 5B looks out the open door along (-X, +Y); Shots 5C & 6A look across (+X, +Y).
+    sunset_cumulus_specs = [
+        # Open-doorway sightline (-X, +Y) puffy golden cumulus clouds
+        (-16.5, +19.5, +3.6, 5.2, 6.8, 2.8, 0.025),
+        (-21.0, +27.5, +6.4, 6.8, 8.4, 3.6, 0.022),
+        (-26.0, +16.5, +1.6, 6.2, 8.0, 3.0, 0.020),
+        (-29.5, +33.0, +9.2, 8.2, 10.4, 4.2, 0.018),
+        (-34.0, +23.5, +4.4, 8.8, 11.2, 4.0, 0.016),
+        (-20.0, +11.0, +8.2, 5.8, 7.2, 3.0, 0.020),
+        # Exterior showcase (+X, +Y) horizon puffy sunset clouds
+        (+15.0, +16.5, +3.4, 6.0, 7.8, 3.0, 0.018),
+        (+22.0, +25.0, +6.8, 7.6, 9.6, 3.6, 0.015),
+        (+28.5, +19.0, +2.0, 8.4, 10.6, 3.8, 0.014),
+    ]
+    for idx, (cx, cy0, cz0, sx, sy, sz, spd) in enumerate(sunset_cumulus_specs, start=1):
+        cobj = _create_cloud_mesh(f"Env_SunsetCumulus_{idx:02d}", (cx, cy0, cz0), sx, sy, sz, lobes=6)
+        for f in range(1040, total_frames + 1, 20):
+            ff = float(f)
+            cobj.location = Vector((cx, cy0 - spd * (ff - 1350.0), cz0))
+            cobj.keyframe_insert("location", frame=f)
+        cobj.location = Vector((cx, cy0 - spd * (float(total_frames) - 1350.0), cz0))
+        cobj.keyframe_insert("location", frame=total_frames)
+        _set_fcurve_interp(cobj, "LINEAR", prefix="location")
+        _key_visibility(cobj, [(1040, total_frames)], total_frames)
+        clouds.append(cobj)
+
+    # ── 4. Textured Dusk Terrain & Bright Runway Approach Light Grid (`Z = -22.0`, Beats 4B-6) ──
     runway_root = bpy.data.objects.new("Env_RunwayApproach_Root", None)
     runway_root.parent = root
     _link_obj(runway_root, col)
 
     bm_rwy = bmesh.new()
-    rwy_z = -21.5
-    rwy_x_center = -38.0
+    rwy_z = -22.0
 
-    # Broad dusk coastal/airport ground plane (`Z = -22.2`)
-    _add_box(bm_rwy, (-52.0, 0.0, rwy_z - 0.8), (110.0, 160.0, 0.6), mat_index=0)
+    # Broad textured dusk coastal/city terrain plane (`240m x 240m`, covers BOTH -X and +X horizons!)
+    _add_box(bm_rwy, (0.0, +12.0, rwy_z - 0.55), (240.0, 240.0, 0.7), mat_index=0)
 
-    # Runway tarmac strip angled subtly along flight path (`X = -38.0`, width `14m`, length `140m`)
-    _add_box(bm_rwy, (rwy_x_center, 0.0, rwy_z - 0.15), (14.5, 140.0, 0.3), mat_index=1)
+    # Primary Airport Runway & Approach Light Rows centered at `X = -24.5` (DEAD-ON Shot 5B doorway sightline!)
+    rwy1_x = -24.5
+    _add_box(bm_rwy, (rwy1_x, +16.0, rwy_z - 0.12), (14.5, 165.0, 0.28), mat_index=1)
 
-    # Twin parallel bright white/warm-amber Runway Edge Light Rows (`X = -30.5` and `-45.5`)
-    for i in range(-18, 22):
+    for i in range(-18, 30):
         ly = i * 3.2
-        m_edge = 2 if i > 2 else 3  # Warm amber near approach end, crisp white down runway
-        _add_box(bm_rwy, (rwy_x_center + 7.2, ly, rwy_z + 0.22), (0.55, 0.55, 0.42), mat_index=m_edge)
-        _add_box(bm_rwy, (rwy_x_center - 7.2, ly, rwy_z + 0.22), (0.55, 0.55, 0.42), mat_index=m_edge)
-        # Runway centerline lights every 3.2m
-        if i >= 2:
-            _add_box(bm_rwy, (rwy_x_center, ly, rwy_z + 0.18), (0.45, 0.85, 0.30), mat_index=2)
+        m_edge = 2 if i > 4 else 3  # Warm amber near approach end, crisp bright white down runway
+        _add_box(bm_rwy, (rwy1_x + 7.1, ly, rwy_z + 0.24), (0.62, 0.62, 0.46), mat_index=m_edge)
+        _add_box(bm_rwy, (rwy1_x - 7.1, ly, rwy_z + 0.24), (0.62, 0.62, 0.46), mat_index=m_edge)
+        if i >= 4:
+            _add_box(bm_rwy, (rwy1_x, ly, rwy_z + 0.20), (0.48, 0.90, 0.34), mat_index=2)
         else:
-            # ALSF-2 5-lamp approach light barrettes leading to threshold!
-            for bx in (-2.4, -1.2, 0.0, +1.2, +2.4):
-                _add_box(bm_rwy, (rwy_x_center + bx, ly, rwy_z + 0.24), (0.42, 0.42, 0.34), mat_index=3)
+            # Bright ALSF-2 5-lamp amber approach light barrettes leading right into the runway threshold!
+            for bx in (-2.6, -1.3, 0.0, +1.3, +2.6):
+                _add_box(bm_rwy, (rwy1_x + bx, ly, rwy_z + 0.26), (0.46, 0.46, 0.38), mat_index=3)
 
-    # Green runway threshold bar (`Y = +4.8`) + Crimson PAPI glide-slope light cluster (`X = -27.5`)
+    # Green runway threshold bar (`Y = +12.8`) + Crimson/White PAPI glide-slope cluster
     for tx in range(-6, 7):
-        _add_box(bm_rwy, (rwy_x_center + tx * 1.15, +4.8, rwy_z + 0.28), (0.48, 0.48, 0.38), mat_index=5)
+        _add_box(bm_rwy, (rwy1_x + tx * 1.15, +12.8, rwy_z + 0.30), (0.52, 0.52, 0.40), mat_index=5)
     for px_i in range(4):
-        m_papi = 4 if px_i < 2 else 2  # Classic 2-red / 2-white "on glidepath" PAPI!
-        _add_box(bm_rwy, (rwy_x_center + 9.5 + px_i * 1.6, +8.5, rwy_z + 0.32), (0.62, 0.62, 0.46), mat_index=m_papi)
+        m_papi = 4 if px_i < 2 else 2
+        _add_box(bm_rwy, (rwy1_x + 9.2 + px_i * 1.6, +16.8, rwy_z + 0.34), (0.66, 0.66, 0.50), mat_index=m_papi)
 
-    # Scattered distant warm dusk city/airport taxiway bokeh light clusters (`X = -22..-72`)
+    # Parallel Secondary Runway / Approach Light Row on `+X` side (`X = +26.0`, visible in Shots 5C & 6A!)
+    rwy2_x = +26.0
+    _add_box(bm_rwy, (rwy2_x, +18.0, rwy_z - 0.12), (12.0, 155.0, 0.28), mat_index=1)
+    for i in range(-14, 28):
+        ly = i * 3.4
+        m_edge = 3 if i < 6 else 2
+        _add_box(bm_rwy, (rwy2_x - 5.8, ly, rwy_z + 0.24), (0.58, 0.58, 0.44), mat_index=m_edge)
+        _add_box(bm_rwy, (rwy2_x + 5.8, ly, rwy_z + 0.24), (0.58, 0.58, 0.44), mat_index=m_edge)
+        if i % 2 == 0:
+            _add_box(bm_rwy, (rwy2_x, ly, rwy_z + 0.20), (0.46, 0.85, 0.34), mat_index=2)
+
+    # Glowing Dusk City Street-Grid & Taxiway Avenue Light Rows (both -X and +X quadrants!)
+    for gx in (-52.0, -40.0, -10.5, +10.5, +42.0, +56.0):
+        for gy in range(-44, 86, 6):
+            m_st = 3 if (int(abs(gx) + abs(gy)) % 3 != 0) else 2
+            _add_box(bm_rwy, (gx, float(gy), rwy_z + 0.10), (0.48, 0.48, 0.34), mat_index=m_st)
+    for gy_cross in (-22.0, +4.0, +28.0, +52.0, +74.0):
+        for gx_pt in range(-72, 76, 6):
+            if abs(gx_pt - rwy1_x) < 9.0 or abs(gx_pt - rwy2_x) < 8.0:
+                continue
+            m_cr = 3 if (abs(gx_pt) % 12 == 0) else 2
+            _add_box(bm_rwy, (float(gx_pt), gy_cross, rwy_z + 0.08), (0.46, 0.46, 0.32), mat_index=m_cr)
+
+    # Scattered dusk airport/city bokeh clusters across full terrain
     rng_city = random.Random(700)
-    for _ in range(75):
-        cx = rng_city.uniform(-76.0, -20.0)
-        cy = rng_city.uniform(-58.0, +58.0)
-        if abs(cx - rwy_x_center) < 10.0:
+    for _ in range(110):
+        cx = rng_city.uniform(-85.0, +85.0)
+        cy = rng_city.uniform(-55.0, +88.0)
+        if abs(cx - rwy1_x) < 9.5 or abs(cx - rwy2_x) < 8.5:
             continue
-        m_c = 3 if rng_city.random() < 0.65 else (2 if rng_city.random() < 0.82 else 4)
-        sz = rng_city.uniform(0.32, 0.65)
-        _add_box(bm_rwy, (cx, cy, rwy_z - 0.15), (sz, sz, sz * 0.7), mat_index=m_c)
+        m_c = 3 if rng_city.random() < 0.64 else (2 if rng_city.random() < 0.86 else 4)
+        sz = rng_city.uniform(0.36, 0.72)
+        _add_box(bm_rwy, (cx, cy, rwy_z + 0.02), (sz, sz, sz * 0.72), mat_index=m_c)
 
     rwy_obj = _finalize_bmesh(
         bm_rwy,
@@ -1491,12 +1712,12 @@ def _build_clouds_and_runway(
     )
     rwy_obj.visible_shadow = False
 
-    # Animate runway scrolling smoothly aft & rising slightly during final approach (`f = 1040..1800`)
+    # Animate runway scrolling smoothly aft right around Z = -22.0 during final approach (`f = 1040..1800`)
     for f in range(1040, total_frames + 1, 10):
         u = C.smootherstep(1040.0, float(total_frames), float(f))
-        rwy_obj.location = Vector((0.0, C.lerp(+22.0, -24.0, u), C.lerp(-8.0, +2.5, u)))
+        rwy_obj.location = Vector((0.0, C.lerp(+18.0, -22.0, u), C.lerp(-2.2, +0.6, u)))
         rwy_obj.keyframe_insert("location", frame=f)
-    rwy_obj.location = Vector((0.0, -24.0, +2.5))
+    rwy_obj.location = Vector((0.0, -22.0, +0.6))
     rwy_obj.keyframe_insert("location", frame=total_frames)
     _set_fcurve_interp(rwy_obj, "LINEAR", prefix="location")
 
@@ -1518,10 +1739,15 @@ def _build_dynamic_world(
     lightning_nodes: list[bpy.types.Node],
 ) -> bpy.types.World:
     """
-    Build dual-altitude procedural World sky (`Env_Airplane_Sky_World`) smoothly blending:
-      - Beats 1-3 (`35,000 ft` Storm Night): Deep nocturnal storm-indigo sky with cobalt lightning flashes
-      - Beats 4-6 (`700 ft` Golden-Hour Sunset Approach): Royal twilight zenith -> rose-apricot mid-sky ->
-        blazing golden-amber sunset glow positioned directly outside the port doorway (`(-0.88, +0.35, +0.16)`)!
+    Build dual-altitude procedural World sky (`Env_Airplane_Sky_World`) with true `Generated.Z` horizon
+    mapping (`Z in [-0.40, +0.60] -> [0.0, 1.0]`, so `Z = 0.0` sits cleanly at `0.40` instead of clamping!):
+      - Beats 1-3 (`35,000 ft` Storm Night): Luminous midnight-sapphire atmospheric horizon gradient
+        (`(0.015, 0.035, 0.085)` zenith -> `(0.055, 0.115, 0.220)` horizon glow, Strength `0.98`) +
+        subtle layered high-altitude cloud bands + cobalt lightning flashes (ZERO pitch-black void!).
+      - Beats 4-6 (`700 ft` Golden-Hour Sunset Approach): Rich 3-stop vertical horizon gradient:
+        deep twilight cobalt-violet zenith (`Z > 0.35`) -> blazing sunset apricot-gold horizon glow
+        (`Z = 0.00..0.18`) -> misty dusk city/ground terrain tint below horizon (`Z < 0.0`,
+        `(0.060, 0.075, 0.110)` — NEVER flat tan or pitch black!) + horizontal cloud wisps & sun halo!
     """
     scene = bpy.context.scene
     world = bpy.data.worlds.new("Env_Airplane_Sky_World")
@@ -1534,18 +1760,55 @@ def _build_dynamic_world(
     bg = nt.nodes.new("ShaderNodeBackground")
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
+    vnorm = nt.nodes.new("ShaderNodeVectorMath")
+    vnorm.operation = "NORMALIZE"
+    nt.links.new(tc.outputs["Generated"], vnorm.inputs[0])
 
-    # ── Branch A: 35,000 ft Storm Night Gradient + Subtle High-Altitude Storm Cloud Noise ──
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(vnorm.outputs["Vector"], sep.inputs["Vector"])
+
+    # Map World ray elevation Z in [-0.40, +0.60] -> [0.0, 1.0] so true horizon Z=0.0 lands at Fac=0.40!
+    mr_z = nt.nodes.new("ShaderNodeMapRange")
+    mr_z.clamp = True
+    mr_z.inputs["From Min"].default_value = -0.40
+    mr_z.inputs["From Max"].default_value = +0.60
+    mr_z.inputs["To Min"].default_value = 0.0
+    mr_z.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep.outputs["Z"], mr_z.inputs["Value"])
+
+    # Horizontal-stretched atmospheric sky cloud-band noise (eliminates flat solid sky bands!)
+    mp_atm = nt.nodes.new("ShaderNodeMapping")
+    mp_atm.inputs["Scale"].default_value = (1.8, 1.8, 7.5)
+    nt.links.new(vnorm.outputs["Vector"], mp_atm.inputs["Vector"])
+
+    n_atm = nt.nodes.new("ShaderNodeTexNoise")
+    n_atm.inputs["Scale"].default_value = 2.6
+    n_atm.inputs["Detail"].default_value = 6.0
+    n_atm.inputs["Roughness"].default_value = 0.62
+    nt.links.new(mp_atm.outputs["Vector"], n_atm.inputs["Vector"])
+
+    # ── Branch A: 35,000 ft Luminous Midnight-Sapphire Storm Night ──
     cr_storm = nt.nodes.new("ShaderNodeValToRGB")
-    cr_storm.color_ramp.elements[0].position = 0.08
-    cr_storm.color_ramp.elements[0].color = (0.005, 0.008, 0.018, 1.0)
-    e_mid_s = cr_storm.color_ramp.elements.new(0.48)
-    e_mid_s.color = (0.020, 0.040, 0.088, 1.0)
-    cr_storm.color_ramp.elements[2].position = 0.85
-    cr_storm.color_ramp.elements[2].color = (0.004, 0.009, 0.028, 1.0)
-    nt.links.new(sep.outputs["Z"], cr_storm.inputs["Fac"])
+    cr_storm.color_ramp.elements[0].position = 0.00
+    cr_storm.color_ramp.elements[0].color = (0.020, 0.042, 0.095, 1.0)     # Z <= -0.40 (storm under-deck)
+    cr_storm.color_ramp.elements[1].position = 1.00
+    cr_storm.color_ramp.elements[1].color = (0.015, 0.035, 0.085, 1.0)     # Z >= +0.60 (midnight zenith)
+    cr_storm.color_ramp.elements.new(0.28).color = (0.038, 0.080, 0.165, 1.0)  # Z = -0.12 (lower mist)
+    cr_storm.color_ramp.elements.new(0.42).color = (0.055, 0.115, 0.220, 1.0)  # Z = +0.02 (horizon glow!)
+    cr_storm.color_ramp.elements.new(0.72).color = (0.024, 0.054, 0.128, 1.0)  # Z = +0.32 (upper storm)
+    nt.links.new(mr_z.outputs["Result"], cr_storm.inputs["Fac"])
+
+    # Subtle high-altitude storm cloud wisps modulated by n_atm
+    mul_st_n = nt.nodes.new("ShaderNodeMath")
+    mul_st_n.operation = "MULTIPLY"
+    nt.links.new(n_atm.outputs["Fac"], mul_st_n.inputs[0])
+    mul_st_n.inputs[1].default_value = 0.24
+
+    mix_storm_wisp = nt.nodes.new("ShaderNodeMix")
+    mix_storm_wisp.data_type = "RGBA"
+    nt.links.new(mul_st_n.outputs["Value"], mix_storm_wisp.inputs[0])
+    nt.links.new(cr_storm.outputs["Color"], mix_storm_wisp.inputs[6])
+    mix_storm_wisp.inputs[7].default_value = (0.095, 0.175, 0.320, 1.0)
 
     # Lightning flash additive tint in storm sky
     world_light_node = nt.nodes.new("ShaderNodeValue")
@@ -1559,36 +1822,52 @@ def _build_dynamic_world(
     mul_lf.operation = "MULTIPLY"
     mul_lf.use_clamp = True
     nt.links.new(world_light_node.outputs[0], mul_lf.inputs[0])
-    mul_lf.inputs[1].default_value = 0.72
+    mul_lf.inputs[1].default_value = 0.68
     nt.links.new(mul_lf.outputs["Value"], mix_storm_flash.inputs[0])
-    nt.links.new(cr_storm.outputs["Color"], mix_storm_flash.inputs[6])
-    mix_storm_flash.inputs[7].default_value = (0.36, 0.68, 1.0, 1.0)
+    nt.links.new(mix_storm_wisp.outputs[2], mix_storm_flash.inputs[6])
+    mix_storm_flash.inputs[7].default_value = (0.38, 0.70, 1.0, 1.0)
 
-    # ── Branch B: 700 ft Golden-Hour Sunset Approach Gradient + Directional Sun Halo ──
+    # ── Branch B: 700 ft Golden-Hour Sunset Approach (True 3-Stop Horizon Gradient) ──
     cr_sunset = nt.nodes.new("ShaderNodeValToRGB")
-    cr_sunset.color_ramp.elements[0].position = 0.10
-    cr_sunset.color_ramp.elements[0].color = (0.022, 0.028, 0.048, 1.0)
-    e_hor = cr_sunset.color_ramp.elements.new(0.48)
-    e_hor.color = (1.15, 0.48, 0.16, 1.0)
-    e_apr = cr_sunset.color_ramp.elements.new(0.62)
-    e_apr.color = (0.68, 0.30, 0.22, 1.0)
-    cr_sunset.color_ramp.elements[3].position = 0.88
-    cr_sunset.color_ramp.elements[3].color = (0.042, 0.105, 0.265, 1.0)
-    nt.links.new(sep.outputs["Z"], cr_sunset.inputs["Fac"])
+    cr_sunset.color_ramp.elements[0].position = 0.00
+    cr_sunset.color_ramp.elements[0].color = (0.060, 0.075, 0.110, 1.0)    # Z < 0.0: misty dusk terrain tint
+    cr_sunset.color_ramp.elements[1].position = 1.00
+    cr_sunset.color_ramp.elements[1].color = (0.038, 0.068, 0.205, 1.0)    # Z > 0.35: twilight cobalt-violet zenith
+    cr_sunset.color_ramp.elements.new(0.28).color = (0.145, 0.125, 0.175, 1.0)  # Z = -0.12: dusk mauve-slate haze
+    cr_sunset.color_ramp.elements.new(0.41).color = (1.12, 0.50, 0.17, 1.0)     # Z = +0.01: sunset apricot-gold horizon
+    cr_sunset.color_ramp.elements.new(0.56).color = (0.86, 0.38, 0.22, 1.0)     # Z = +0.16: upper apricot-peach band
+    cr_sunset.color_ramp.elements.new(0.76).color = (0.14, 0.12, 0.28, 1.0)     # Z = +0.36: deep twilight violet
+    nt.links.new(mr_z.outputs["Result"], cr_sunset.inputs["Fac"])
 
-    # Directional golden sun-disc halo outside port doorway (`dir = normalize(-0.88, +0.34, +0.16)`)
-    vnorm = nt.nodes.new("ShaderNodeVectorMath")
-    vnorm.operation = "NORMALIZE"
-    nt.links.new(tc.outputs["Generated"], vnorm.inputs[0])
+    # Soft horizontal sunset cirrus cloud streaks (only above horizon Z > -0.05!)
+    mr_above = nt.nodes.new("ShaderNodeMapRange")
+    mr_above.clamp = True
+    mr_above.inputs["From Min"].default_value = -0.05
+    mr_above.inputs["From Max"].default_value = +0.25
+    mr_above.inputs["To Min"].default_value = 0.0
+    mr_above.inputs["To Max"].default_value = 0.26
+    nt.links.new(sep.outputs["Z"], mr_above.inputs["Value"])
 
+    mul_sun_w = nt.nodes.new("ShaderNodeMath")
+    mul_sun_w.operation = "MULTIPLY"
+    nt.links.new(n_atm.outputs["Fac"], mul_sun_w.inputs[0])
+    nt.links.new(mr_above.outputs["Result"], mul_sun_w.inputs[1])
+
+    mix_sun_wisp = nt.nodes.new("ShaderNodeMix")
+    mix_sun_wisp.data_type = "RGBA"
+    nt.links.new(mul_sun_w.outputs["Value"], mix_sun_wisp.inputs[0])
+    nt.links.new(cr_sunset.outputs["Color"], mix_sun_wisp.inputs[6])
+    mix_sun_wisp.inputs[7].default_value = (1.18, 0.58, 0.26, 1.0)
+
+    # Directional golden sun-disc halo framed cleanly outside port doorway (`dir = normalize(-0.74, +0.64, +0.11)`)
     vdot = nt.nodes.new("ShaderNodeVectorMath")
     vdot.operation = "DOT_PRODUCT"
     nt.links.new(vnorm.outputs["Vector"], vdot.inputs[0])
-    vdot.inputs[1].default_value = (-0.92, 0.35, 0.17)
+    vdot.inputs[1].default_value = (-0.752, 0.650, 0.112)
 
     mr_halo = nt.nodes.new("ShaderNodeMapRange")
     mr_halo.clamp = True
-    mr_halo.inputs["From Min"].default_value = 0.86
+    mr_halo.inputs["From Min"].default_value = 0.82
     mr_halo.inputs["From Max"].default_value = 0.996
     mr_halo.inputs["To Min"].default_value = 0.0
     mr_halo.inputs["To Max"].default_value = 1.0
@@ -1597,13 +1876,13 @@ def _build_dynamic_world(
     pw_halo = nt.nodes.new("ShaderNodeMath")
     pw_halo.operation = "POWER"
     nt.links.new(mr_halo.outputs["Result"], pw_halo.inputs[0])
-    pw_halo.inputs[1].default_value = 3.2
+    pw_halo.inputs[1].default_value = 2.8
 
     mix_sun_halo = nt.nodes.new("ShaderNodeMix")
     mix_sun_halo.data_type = "RGBA"
     nt.links.new(pw_halo.outputs["Value"], mix_sun_halo.inputs[0])
-    nt.links.new(cr_sunset.outputs["Color"], mix_sun_halo.inputs[6])
-    mix_sun_halo.inputs[7].default_value = (1.80, 0.95, 0.42, 1.0)
+    nt.links.new(mix_sun_wisp.outputs[2], mix_sun_halo.inputs[6])
+    mix_sun_halo.inputs[7].default_value = (1.75, 0.92, 0.38, 1.0)
 
     # ── Master Storm <-> Sunset Blend driven by C.sky_sunset_blend_at(f) ──
     world_sunset_node = nt.nodes.new("ShaderNodeValue")
@@ -1617,17 +1896,17 @@ def _build_dynamic_world(
     nt.links.new(mix_storm_flash.outputs[2], mix_sky.inputs[6])
     nt.links.new(mix_sun_halo.outputs[2], mix_sky.inputs[7])
 
-    # Dynamic Background Strength: 0.62 (storm) + 1.45 * lightning -> 1.15 (golden-hour sunset)
+    # Dynamic Background Strength: 0.98 (luminous storm night) + 1.35 * lightning -> 1.20 (golden-hour sunset)
     mix_str = nt.nodes.new("ShaderNodeMix")
     mix_str.data_type = "FLOAT"
     nt.links.new(world_sunset_node.outputs[0], mix_str.inputs[0])
-    mix_str.inputs[2].default_value = 0.62
-    mix_str.inputs[3].default_value = 1.15
+    mix_str.inputs[2].default_value = 0.98
+    mix_str.inputs[3].default_value = 1.20
 
     ma_str = nt.nodes.new("ShaderNodeMath")
     ma_str.operation = "MULTIPLY_ADD"
     nt.links.new(world_light_node.outputs[0], ma_str.inputs[0])
-    ma_str.inputs[1].default_value = 1.45
+    ma_str.inputs[1].default_value = 1.35
     nt.links.new(mix_str.outputs[0], ma_str.inputs[2])
 
     nt.links.new(mix_sky.outputs[2], bg.inputs["Color"])
@@ -1649,18 +1928,24 @@ def _build_lighting_rig(
     total_frames: int,
 ) -> dict[str, bpy.types.Object]:
     """
-    Build balanced AgX-safe V14 Warm/Cool cinema lighting rig:
-      1. `eye_catchlight`: Mandatory 0.42m AREA softbox (`58 W`, `diffuse_factor=0.14`,
-         `specular_factor=1.78`) aimed via quaternion tracking directly at `C.ACTOR_EYES_WORLD`!
-      2. `cabin_warm_key`: 3900K warm vestibule key sculpting passenger, crimson handle & threshold.
-      3. `cabin_cool_rim`: 8200K sapphire-blue ceiling rim separating hair, shoulders & hardware.
-      4. `cabin_aisle_fill`: Subtle cabin aisle depth wash keeping seat rows & carpet readable.
-      5. `storm_lightning`: 9500K cobalt exterior lightning AREA light driven by `C.lightning_flash_at(f)`.
-      6. `sunset_sun`: Directional SUN transitioning from cool storm moonlight -> 3600K golden sunset.
-      7. `doorway_sunset_shaft`: Blazing 3600K golden sunset beam pouring through porthole (Beat 4B)
-         and open exit doorway (Beats 5B-6).
-      8. `exterior_hero_key`: Exterior engineering rim/key illuminating fuselage livery, 12 titanium stops,
-         and yellow slide pack during Beats 2-3 and 5C-6.
+    Build sculpted AgX-safe V14 Warm/Cool cinema lighting rig (moody contrast, zero blown-out skin!):
+      1. `eye_catchlight`: Mandatory 0.42m AREA softbox (`22 W`, `diffuse_factor=0.06`,
+         `specular_factor=1.65`) smoothly quaternion-tracking `C.actor_eyes_world_at(f)`!
+      2. `cabin_warm_key`: Warm 3900K dramatic 3/4 Rembrandt vestibule key (`(-0.35, -0.75, 2.15)`,
+         `18 W -> 11.5 W`) sculpting cheekbones, nose bridge, brow furrow & handle without washout.
+      3. `cabin_cool_rim`: Controlled 8200K sapphire-blue ceiling cove rim (`18 W -> 11 W`).
+      4. `cabin_aisle_fill`: Subtle cabin aisle depth fill (`14 W`) keeping seat rows readable.
+      5. `porthole_cyan_rim`: Subtle cool cyan-blue rim light from the oval porthole
+         (`(-1.72, 0.0, 1.48)`) active during Beats 1-3 (`14 W` + storm lightning pulse).
+      6. `storm_lightning`: Tamed 9500K cobalt exterior lightning AREA light (`C.lightning_flash_at(f)`).
+      7. `sunset_sun`: Directional SUN transitioning from cool storm moonlight -> 3600K golden sunset.
+      8. `doorway_sunset_shaft` + `doorway_golden_rim`: Warm golden-amber rim shaft pouring through
+         the porthole (Beat 4B) and open exit doorway (Beats 5-6).
+      9. `exterior_rim_light` (`Env_Exterior_Rim_Light`): Dedicated Exterior Moonlight / Rim Key active
+         during Beats 2-4 (`f=301..1060`) illuminating the 3 stainless-steel Cybertrucks, exterior
+         fuselage skin, and backlit storm clouds with crisp metallic specular reflections!
+     10. `exterior_hero_key`: Exterior front-3/4 key sculpting the 3 Cybertrucks (Beats 2-3) and
+         open-door survivor showcase (Beats 5C-6).
     """
     def _add_area(
         name: str,
@@ -1671,6 +1956,7 @@ def _build_lighting_rig(
         size: float,
         diffuse_fac: float = 1.0,
         specular_fac: float = 1.0,
+        spread_deg: float | None = None,
     ) -> bpy.types.Object:
         ld = bpy.data.lights.new(f"{name}_Data", type="AREA")
         ld.energy = energy
@@ -1680,6 +1966,8 @@ def _build_lighting_rig(
             ld.diffuse_factor = diffuse_fac
         if hasattr(ld, "specular_factor"):
             ld.specular_factor = specular_fac
+        if spread_deg is not None and hasattr(ld, "spread"):
+            ld.spread = math.radians(spread_deg)
         obj = bpy.data.objects.new(name, ld)
         obj.location = Vector(loc)
         obj.rotation_euler = _aim_euler(loc, target)
@@ -1688,73 +1976,101 @@ def _build_lighting_rig(
         _link_obj(obj, col)
         return obj
 
-    # 1. MANDATORY V14 0.42m Softbox Eye Catchlight (58 W, diff=0.14, spec=1.78)
-    # Placed inside cabin forward-left of passenger's face (`-X/-Y` hemisphere) so closed door
-    # never blocks it and EVERY close-up/3/4 camera catches crisp dual cornea highlights!
-    eye_loc = (-1.44, -0.40, 1.78)
+    # 1. MANDATORY V14 0.42m Softbox Eye Catchlight (`22 W`, `diffuse=0.06`, `specular=1.65`)
+    # Crisp bright dual cornea catchlights with virtually ZERO diffuse wash onto skin,
+    # smoothly quaternion-aimed at `C.actor_eyes_world_at(f)` across all 1800 frames!
+    eye_loc = (-1.42, -0.44, 1.74)
     eye_catch = _add_area(
         "Env_Passenger_EyeCatchlight",
         loc=eye_loc,
-        target=C.ACTOR_EYES_WORLD,
-        energy=58.0,
+        target=C.actor_eyes_world_at(1.0),
+        energy=22.0,
         color=(1.0, 0.96, 0.92),
         size=0.42,
-        diffuse_fac=0.14,
-        specular_fac=1.78,
+        diffuse_fac=0.06,
+        specular_fac=1.65,
     )
+    eye_catch.rotation_mode = "QUATERNION"
+    eye_track_frames = sorted(
+        {1, *range(1, total_frames + 1, 20), *range(1312, 1388, 4), total_frames}
+    )
+    prev_eq: Quaternion | None = None
+    for f in eye_track_frames:
+        if 1 <= f <= total_frames:
+            q_eye = _aim_quat(eye_loc, C.actor_eyes_world_at(float(f)))
+            if prev_eq is not None and prev_eq.dot(q_eye) < 0.0:
+                q_eye = -q_eye
+            prev_eq = q_eye
+            eye_catch.rotation_quaternion = q_eye
+            eye_catch.keyframe_insert("rotation_quaternion", frame=f)
+    _set_fcurve_interp(eye_catch, "LINEAR", prefix="rotation_quaternion")
 
-    # 2. Warm Practical Cabin Vestibule Key (`3900K`)
+    # 2. Warm 3900K Dramatic 3/4 Rembrandt Cabin Vestibule Key (`18 W`, ~41% of old 44 W)
     cabin_warm_key = _add_area(
         "Env_Cabin_WarmVestibuleKey",
-        loc=(-0.66, -0.58, 2.22),
-        target=(-1.38, +0.02, 1.20),
-        energy=44.0,
-        color=(1.0, 0.85, 0.64),
-        size=0.88,
-        diffuse_fac=0.95,
+        loc=(-0.35, -0.75, 2.15),
+        target=(-1.14, +0.04, 1.38),
+        energy=18.0,
+        color=(1.0, 0.80, 0.56),
+        size=0.62,
+        diffuse_fac=0.88,
         specular_fac=0.72,
+        spread_deg=88.0,
     )
 
-    # 3. Cool Sapphire Cabin Ceiling Cove Rim (`8200K`)
+    # 3. Cool Sapphire Cabin Ceiling Cove Rim (`8200K`, dialed back for moody contrast)
     cabin_cool_rim = _add_area(
         "Env_Cabin_CoolCoveRim",
         loc=(+0.46, +0.52, 2.24),
         target=(-1.05, +0.00, 1.24),
-        energy=38.0,
-        color=(0.42, 0.72, 1.0),
-        size=1.45,
-        diffuse_fac=0.82,
-        specular_fac=1.05,
+        energy=18.0,
+        color=(0.38, 0.70, 1.0),
+        size=1.35,
+        diffuse_fac=0.72,
+        specular_fac=0.95,
     )
 
-    # 4. Subtle Cabin Aisle & Seat-Row Depth Wash
+    # 4. Subtle Cabin Aisle & Seat-Row Depth Fill (keeps co-passenger & seats readable without washout)
     cabin_aisle_fill = _add_area(
         "Env_Cabin_AisleFill",
-        loc=(+0.14, -2.05, 2.18),
-        target=(+0.15, +0.60, 0.85),
-        energy=24.0,
-        color=(0.94, 0.90, 0.88),
-        size=1.55,
-        diffuse_fac=0.85,
-        specular_fac=0.40,
+        loc=(+0.14, -2.05, 2.16),
+        target=(+0.05, +0.40, 0.85),
+        energy=14.0,
+        color=(0.90, 0.88, 0.86),
+        size=1.45,
+        diffuse_fac=0.80,
+        specular_fac=0.35,
     )
 
-    # 5. Exterior Cobalt Storm Lightning AREA Light outside oval porthole (`C.lightning_flash_at(f)`)
+    # 5. Subtle Cool Cyan-Blue Rim Light from Oval Porthole (`(-1.72, 0.0, 1.48)`) — Beats 1-3!
+    porthole_cyan_rim = _add_area(
+        "Env_Porthole_CyanRim",
+        loc=(-1.72, 0.00, 1.48),
+        target=(-0.96, +0.02, 1.54),
+        energy=14.0,
+        color=(0.30, 0.74, 1.0),
+        size=0.30,
+        diffuse_fac=0.62,
+        specular_fac=1.40,
+        spread_deg=78.0,
+    )
+
+    # 6. Exterior Cobalt Storm Lightning AREA Light outside oval porthole (`C.lightning_flash_at(f)`)
     storm_lightning = _add_area(
         "Env_Storm_LightningFlash",
         loc=(-4.60, -0.22, 1.62),
         target=(-1.02, +0.02, 1.38),
-        energy=18.0,
-        color=(0.46, 0.78, 1.0),
+        energy=10.0,
+        color=(0.44, 0.76, 1.0),
         size=2.60,
-        diffuse_fac=1.0,
-        specular_fac=1.35,
+        diffuse_fac=0.85,
+        specular_fac=1.25,
     )
 
-    # 6. Dynamic Directional SUN (Cool Storm Moonlight -> 3600K Golden-Hour Sunset)
+    # 7. Dynamic Directional SUN (Cool Storm Moonlight -> 3600K Golden-Hour Sunset)
     sun_data = bpy.data.lights.new("Env_Sunset_Sun_Data", type="SUN")
-    sun_data.energy = 0.55
-    sun_data.color = (0.44, 0.66, 1.0)
+    sun_data.energy = 0.75
+    sun_data.color = (0.46, 0.68, 1.0)
     sun_data.angle = math.radians(2.8)
     sunset_sun = bpy.data.objects.new("Env_Sunset_Sun", sun_data)
     sunset_sun.location = Vector((-12.0, 4.0, 5.0))
@@ -1762,33 +2078,59 @@ def _build_lighting_rig(
     sunset_sun.parent = root
     _link_obj(sunset_sun, col)
 
-    # 7. Golden-Hour Doorway Rim/Shaft (`3600K`, floods porthole in Beat 4B & blasts open doorway in Beats 5B-6!)
+    # 8A. Golden-Hour Doorway Sunset Shaft (`3600K`, floods porthole in Beat 4B & open doorway in Beats 5-6!)
     doorway_sunset = _add_area(
         "Env_Doorway_SunsetShaft",
         loc=(-3.45, -0.32, 1.38),
         target=(-0.62, +0.16, 1.12),
         energy=0.0,
-        color=(1.0, 0.64, 0.28),
-        size=1.65,
-        diffuse_fac=1.0,
+        color=(1.0, 0.62, 0.24),
+        size=1.50,
+        diffuse_fac=0.88,
         specular_fac=1.15,
     )
 
-    # 8. Exterior Hero Engineering Rim/Key (illuminates fuselage livery, 12 stops & slide pack in Beats 2-3 & 5C-6)
-    ext_hero_key = _add_area(
-        "Env_Exterior_HeroKey",
-        loc=(-6.20, -3.80, 4.35),
-        target=(-2.00, 0.0, 1.15),
+    # 8B. Focused Warm Golden-Amber Rim Shaft right at Open Doorway Edge — Beats 5-6!
+    doorway_golden_rim = _add_area(
+        "Env_Doorway_GoldenRim",
+        loc=(-1.74, -0.06, 1.54),
+        target=(-0.74, +0.02, 1.46),
         energy=0.0,
-        color=(0.74, 0.90, 1.0),
-        size=3.60,
-        diffuse_fac=0.92,
-        specular_fac=1.05,
+        color=(1.0, 0.64, 0.24),
+        size=0.55,
+        diffuse_fac=0.45,
+        specular_fac=1.45,
+        spread_deg=76.0,
     )
 
-    # ── Animate Lightning Flash (dense around every storm strike peak!) ──
-    lightning_frames: set[int] = {1, 900, 960, 1050, total_frames}
-    for f in range(1, 961, 4):
+    # 9. Dedicated Exterior Moonlight / Rim Key (`Env_Exterior_Rim_Light`) — Beats 2-4 (`f=301..1060`)!
+    # Rakes across all 3 stainless-steel Cybertrucks, exterior fuselage skin & backlit storm clouds!
+    ext_rim_light = _add_area(
+        "Env_Exterior_Rim_Light",
+        loc=(-2.20, +5.80, 6.40),
+        target=(-3.85, 0.00, 1.55),
+        energy=0.0,
+        color=(0.68, 0.86, 1.0),
+        size=5.80,
+        diffuse_fac=0.82,
+        specular_fac=1.70,
+    )
+
+    # 10. Exterior Front-3/4 Hero Engineering Key (illuminates Cybertrucks in Beats 2-3 & open door in 5C-6)
+    ext_hero_key = _add_area(
+        "Env_Exterior_HeroKey",
+        loc=(-7.20, -4.40, 4.50),
+        target=(-3.30, 0.00, 1.50),
+        energy=0.0,
+        color=(0.76, 0.90, 1.0),
+        size=4.60,
+        diffuse_fac=0.90,
+        specular_fac=1.20,
+    )
+
+    # ── Animate Storm Lightning & Porthole Cyan Rim (dense around every storm strike!) ──
+    lightning_frames: set[int] = {1, 900, 960, 1050, 1185, total_frames}
+    for f in range(1, 1185, 6):
         lightning_frames.add(f)
     for peak in (18, 29, 144, 156, 268, 520):
         for df in range(-12, 13):
@@ -1798,58 +2140,82 @@ def _build_lighting_rig(
     for f in sorted(lightning_frames):
         lf = C.lightning_flash_at(float(f))
         sb = C.sky_sunset_blend_at(float(f))
-        storm_base = 18.0 * (1.0 - sb)
-        storm_lightning.data.energy = storm_base + 940.0 * lf * (1.0 - sb)
+        storm_mask = 1.0 - sb
+        storm_lightning.data.energy = (10.0 + 260.0 * lf) * storm_mask
         storm_lightning.data.keyframe_insert("energy", frame=f)
+        porthole_cyan_rim.data.energy = (14.0 + 36.0 * lf) * storm_mask
+        porthole_cyan_rim.data.keyframe_insert("energy", frame=f)
     _set_fcurve_interp(storm_lightning.data, "LINEAR")
+    _set_fcurve_interp(porthole_cyan_rim.data, "LINEAR")
 
-    # ── Animate Dual-Altitude Sun, Golden Doorway Shaft & Cabin Key Balance ──
+    # ── Animate Dual-Altitude Sun, Golden Doorway Rim/Shaft & Sculpted Cabin Key Balance ──
     for f in range(1, total_frames + 1, 12):
         ff = float(f)
         sb = C.sky_sunset_blend_at(ff)
         door_open_u = C.smootherstep(1292.0, 1385.0, ff)
 
         # Sun transitions smoothly from storm moonlight -> golden sunset
-        sun_data.energy = C.lerp(0.55, 4.20, sb)
+        sun_data.energy = C.lerp(0.75, 3.80, sb)
         sun_data.color = (
-            C.lerp(0.44, 1.00, sb),
-            C.lerp(0.66, 0.62, sb),
+            C.lerp(0.46, 1.00, sb),
+            C.lerp(0.68, 0.62, sb),
             C.lerp(1.00, 0.28, sb),
         )
         sun_data.keyframe_insert("energy", frame=f)
         sun_data.keyframe_insert("color", frame=f)
 
-        # Doorway sunset shaft: 0 in storm -> 95W pouring through porthole in Beat 4B -> 285W through open door!
-        doorway_sunset.data.energy = sb * (95.0 + 190.0 * door_open_u)
+        # Golden doorway shaft + focused warm amber doorway rim in Beats 5-6
+        doorway_sunset.data.energy = sb * (48.0 + 135.0 * door_open_u)
         doorway_sunset.data.keyframe_insert("energy", frame=f)
+        doorway_golden_rim.data.energy = sb * 34.0 * door_open_u
+        doorway_golden_rim.data.keyframe_insert("energy", frame=f)
 
-        # Cabin warm key & cool rim dial back slightly once blazing golden sunset floods open doorway
-        cabin_warm_key.data.energy = C.lerp(44.0, 26.0, door_open_u)
+        # Sculpted Rembrandt cabin key & cool rim dial back as warm golden doorway shaft opens
+        cabin_warm_key.data.energy = C.lerp(18.0, 11.5, door_open_u)
         cabin_warm_key.data.keyframe_insert("energy", frame=f)
-        cabin_cool_rim.data.energy = C.lerp(38.0, 22.0, sb)
+        cabin_cool_rim.data.energy = C.lerp(18.0, 11.0, sb)
         cabin_cool_rim.data.keyframe_insert("energy", frame=f)
 
     # Exact final frame 1800 keys
     for f_end in (total_frames,):
-        sun_data.energy = 4.20
+        sun_data.energy = 3.80
         sun_data.color = (1.00, 0.62, 0.28)
         sun_data.keyframe_insert("energy", frame=f_end)
         sun_data.keyframe_insert("color", frame=f_end)
-        doorway_sunset.data.energy = 285.0
+        doorway_sunset.data.energy = 183.0
         doorway_sunset.data.keyframe_insert("energy", frame=f_end)
-        cabin_warm_key.data.energy = 26.0
+        doorway_golden_rim.data.energy = 34.0
+        doorway_golden_rim.data.keyframe_insert("energy", frame=f_end)
+        cabin_warm_key.data.energy = 11.5
         cabin_warm_key.data.keyframe_insert("energy", frame=f_end)
-        cabin_cool_rim.data.energy = 22.0
+        cabin_cool_rim.data.energy = 11.0
         cabin_cool_rim.data.keyframe_insert("energy", frame=f_end)
 
-    # Exterior Hero Key schedule (off during interior Beat 1 & 4B; bright cool during Beats 2-3 X-ray;
+    # Dedicated Exterior Moonlight / Rim Light schedule (strictly active during Beats 2-4 `f=301..1060`!)
+    for f, energy, col_rgb in (
+        (1, 0.0, (0.68, 0.86, 1.0)),
+        (296, 0.0, (0.68, 0.86, 1.0)),
+        (301, 420.0, (0.68, 0.86, 1.0)),
+        (335, 680.0, (0.68, 0.86, 1.0)),
+        (920, 680.0, (0.72, 0.88, 1.0)),
+        (1015, 320.0, (0.95, 0.78, 0.56)),
+        (1060, 120.0, (1.00, 0.72, 0.44)),
+        (1070, 0.0, (1.00, 0.72, 0.44)),
+        (total_frames, 0.0, (1.00, 0.72, 0.44)),
+    ):
+        ext_rim_light.data.energy = energy
+        ext_rim_light.data.color = col_rgb
+        ext_rim_light.data.keyframe_insert("energy", frame=f)
+        ext_rim_light.data.keyframe_insert("color", frame=f)
+
+    # Exterior Hero Key schedule (off during interior Beat 1 & 4B; crisp steel-blue in Beats 2-3;
     # warm golden-neutral during exterior Beats 5C-6!)
     for f, energy, col_rgb in (
-        (1, 0.0, (0.72, 0.88, 1.0)),
-        (295, 0.0, (0.72, 0.88, 1.0)),
-        (335, 240.0, (0.72, 0.88, 1.0)),
-        (910, 240.0, (0.72, 0.88, 1.0)),
-        (1060, 140.0, (1.0, 0.80, 0.56)),
+        (1, 0.0, (0.76, 0.90, 1.0)),
+        (295, 0.0, (0.76, 0.90, 1.0)),
+        (335, 340.0, (0.76, 0.90, 1.0)),
+        (910, 340.0, (0.76, 0.90, 1.0)),
+        (1060, 160.0, (1.0, 0.80, 0.56)),
         (1080, 0.0, (1.0, 0.80, 0.56)),
         (1405, 0.0, (1.0, 0.80, 0.56)),
         (1430, 175.0, (1.0, 0.82, 0.60)),
@@ -1860,7 +2226,15 @@ def _build_lighting_rig(
         ext_hero_key.data.keyframe_insert("energy", frame=f)
         ext_hero_key.data.keyframe_insert("color", frame=f)
 
-    for ld in (sun_data, doorway_sunset.data, cabin_warm_key.data, cabin_cool_rim.data, ext_hero_key.data):
+    for ld in (
+        sun_data,
+        doorway_sunset.data,
+        doorway_golden_rim.data,
+        cabin_warm_key.data,
+        cabin_cool_rim.data,
+        ext_rim_light.data,
+        ext_hero_key.data,
+    ):
         _set_fcurve_interp(ld, "LINEAR")
 
     return {
@@ -1868,9 +2242,12 @@ def _build_lighting_rig(
         "cabin_warm_key": cabin_warm_key,
         "cabin_cool_rim": cabin_cool_rim,
         "cabin_aisle_fill": cabin_aisle_fill,
+        "porthole_cyan_rim": porthole_cyan_rim,
         "storm_lightning": storm_lightning,
         "sunset_sun": sunset_sun,
         "doorway_sunset_shaft": doorway_sunset,
+        "doorway_golden_rim": doorway_golden_rim,
+        "exterior_rim_light": ext_rim_light,
         "exterior_hero_key": ext_hero_key,
     }
 
@@ -2083,11 +2460,11 @@ def build_environment(
         "Mat_Env_ChromeBuckle", (0.84, 0.86, 0.88), (0.72, 0.74, 0.78),
         rough_lo=0.08, rough_hi=0.18, metallic=0.98, coat=0.25, bump_strength=0.03,
     )
-    mat_led_amber = M.make_emissive_mat("Mat_Env_FloorLED_Amber", (1.0, 0.62, 0.14), strength=3.4)
-    mat_cove_blue = M.make_emissive_mat("Mat_Env_CoveLED_Sapphire", (0.28, 0.62, 1.0), strength=3.6)
-    mat_reading_warm = M.make_emissive_mat("Mat_Env_ReadingLight_Warm", (1.0, 0.88, 0.68), strength=3.0)
-    mat_exit_crimson = M.make_emissive_mat("Mat_Env_ExitSign_Crimson", (1.0, 0.065, 0.045), strength=5.4)
-    mat_exit_white = M.make_emissive_mat("Mat_Env_ExitSign_White", (1.0, 0.98, 0.96), strength=2.6)
+    mat_led_amber = M.make_emissive_mat("Mat_Env_FloorLED_Amber", (1.0, 0.62, 0.14), strength=2.9)
+    mat_cove_blue = M.make_emissive_mat("Mat_Env_CoveLED_Sapphire", (0.28, 0.62, 1.0), strength=2.1)
+    mat_reading_warm = M.make_emissive_mat("Mat_Env_ReadingLight_Warm", (1.0, 0.88, 0.68), strength=1.75)
+    mat_exit_crimson = M.make_emissive_mat("Mat_Env_ExitSign_Crimson", (1.0, 0.065, 0.045), strength=4.6)
+    mat_exit_white = M.make_emissive_mat("Mat_Env_ExitSign_White", (1.0, 0.98, 0.96), strength=2.2)
     mat_nav_red = M.make_emissive_mat("Mat_Env_WingNavRed", (1.0, 0.08, 0.05), strength=8.0)
 
     # ── 1. Fuselage Hull (Port X-Ray + Starboard Solid), Internal Ribs & Exterior Wing/Details ──

@@ -6,7 +6,7 @@
   "total_frames": 1800,
   "duration_s": 30.0,
   "audio": {
-    "audioVersion": "v2_airplane_door_original_controversy",
+    "audioVersion": "v3_airplane_door_cybertruck_panic",
     "voice": "en-US-BrianNeural",
     "pitch": "-1Hz",
     "target_lufs": -14.0,
@@ -17,9 +17,9 @@
   "beats": [
     {"id": "beat1", "frame_start": 1, "frame_end": 300, "t0": 0.0, "t1": 5.0, "label": "Controversy Challenge — Pilot Claim vs Red Handle Yank"},
     {"id": "beat2", "frame_start": 301, "frame_end": 600, "t0": 5.0, "t1": 10.0, "label": "Wedge Plug Door X-Ray Cutaway"},
-    {"id": "beat3", "frame_start": 601, "frame_end": 900, "t0": 10.0, "t1": 15.0, "label": "8.2 PSI = 20,000 lbs (5 SUVs Parked Against It)"},
+    {"id": "beat3", "frame_start": 601, "frame_end": 900, "t0": 10.0, "t1": 15.0, "label": "8.2 PSI = 20,000 lbs (3 Cybertrucks Parked on Door!)"},
     {"id": "beat4", "frame_start": 901, "frame_end": 1200, "t0": 15.0, "t1": 20.0, "label": "2023 Real-World Twist — How a Passenger Ripped One Open"},
-    {"id": "beat5", "frame_start": 1201, "frame_end": 1530, "t0": 20.0, "t1": 25.5, "label": "Below 700 ft (0 PSI) — One Twist Blasts 170-mph Storm"},
+    {"id": "beat5", "frame_start": 1201, "frame_end": 1530, "t0": 20.0, "t1": 25.5, "label": "Below 700 ft (0 PSI) — Door Blasts Open & Total Panic Erupts!"},
     {"id": "beat6", "frame_start": 1531, "frame_end": 1800, "t0": 25.5, "t1": 30.0, "label": "Nobody Fell Out — Hidden Loophole Seamless Loop"}
   ],
   "narration_lines": [
@@ -48,7 +48,7 @@
       "t1": 14.84,
       "rate_pct": 4,
       "pause_before_ms": 120,
-      "text": "Eight PSI of cabin pressure jams twenty thousand pounds outward — like five SUVs parked against it."
+      "text": "Eight PSI of cabin pressure slams twenty thousand pounds outward — like three Cybertrucks parked on that door."
     },
     {
       "id": "line_04",
@@ -66,7 +66,7 @@
       "t1": 25.35,
       "rate_pct": -1,
       "pause_before_ms": 160,
-      "text": "Below seven hundred feet, cabin pressure drops to zero — one twist blasts open a hundred-seventy-mile-per-hour storm!"
+      "text": "Below seven hundred feet, cabin pressure drops to zero — one twist rips it wide open and total panic erupts!"
     },
     {
       "id": "line_06",
@@ -86,15 +86,17 @@
     "handle_yank_2": 3.53,
     "xray_sweep_start": 5.13,
     "pressure_surge": 10.20,
-    "suv_lock_1": 11.20,
-    "suv_lock_5": 12.60,
+    "truck_lock_1": 11.13,
+    "truck_lock_2": 11.77,
+    "truck_lock_3": 12.40,
     "rehook_whoosh": 15.10,
-    "suv_shatter": 16.60,
+    "truck_shatter": 16.53,
     "outflow_hiss": 18.50,
     "bgm_silence_start": 21.25,
     "handle_unlock_snap": 21.40,
     "door_pop_open": 21.60,
     "bgm_resume": 21.62,
+    "panic_closeup": 22.93,
     "slide_deploy_pop": 25.75,
     "loop_whip_start": 29.42
   }

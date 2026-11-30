@@ -58,15 +58,18 @@ CRIMSON_POWER_WORDS = {
     "impossible",
     "mid-flight",
     "strength",
+    "slams",
     "twenty",
     "thousand",
     "pounds",
+    "cybertrucks",
     "rip",
     "wide",
     "twenty-three",
     "zero",
-    "blasts",
-    "storm",
+    "rips",
+    "panic",
+    "erupts",
     "loophole",
 }
 
@@ -75,14 +78,13 @@ CYAN_POWER_WORDS = {
     "inward",
     "eight",
     "psi",
-    "five",
-    "suvs",
+    "three",
     "seven",
     "hundred",
     "pressure",
     "twist",
     "nobody",
-    "survived",
+    "fell",
 }
 
 MIN_CARD_WORDS = 2

@@ -1,41 +1,39 @@
 """
-passenger_character.py — V14 Master Cinema 4K MakeHuman MPFB2 Passenger Character
+passenger_character.py — V14 Master Cinema 4K MakeHuman MPFB2 Passengers (Hero + Seated Co-Passenger)
 for Episode #17: "What Happens If You Pull an Airplane Exit Door Mid-Flight?" (60 fps, 1800 frames).
 
-Strict V14 Character Perfection Guarantees:
-  1. Photoreal 4K MakeHuman MPFB2 Adult Male Passenger (`mc.create_realistic_scientist`):
+Strict V14 Character Perfection & Viral Terror-Acting Upgrades:
+  1. Photoreal 4K MakeHuman MPFB2 Hero Passenger (`Cabin_Passenger`):
      - Grounded at `C.ACTOR_POS = (-0.96, +0.02, 0.00)`, `floor_z = C.ACTOR_FLOOR_Z`,
        `yaw_deg = C.ACTOR_YAW_DEG = -90.0` (facing `-X` directly at the Type-I wedge plug door).
-     - Non-destructive warm 4K skin grading (`M.warm_grade_mpfb_skin`) preserving pores/normals/SSS.
-  2. Unique Traveler Wardrobe (Zero Recycled Colors!):
-     - Deep airline-slate charcoal-blue collared sweater/jacket (`mindfront_lusekofta.mhclo`,
-       `(0.045, 0.068, 0.115)` preserving 2K woven normals & metallic buttons).
-     - Warm khaki/stone traveler trousers (`mindfront_male_trousers_2.mhclo`, `(0.24, 0.21, 0.17)`).
-     - Dark espresso leather ankle boots (`toigo_ankle_boots_male.mhclo`).
-     - Matching slate ribbed wrist cuffs (L/R) + brushed-steel GMT traveler wristwatch on left wrist.
-     - `UnderClothes_Shrink` (`-0.011` DISPLACE before `ARMATURE`, excluding neck/wrists/hands/feet)
-       guaranteeing zero skin poke-through across every straining pose.
-  3. Real 2K Alpha-Feathered Hair (`short04.mhclo`):
-     - NEVER clears hair node trees; zero fake spikes; natural alpha hairline & sideburns intact.
-  4. Photoreal Living Eyes & Micro-Acting:
-     - `visible_shadow = False` on `Eyes`, `Eyelashes`, `Eyebrows`.
-     - Per-actor independent `EnhancedEye` copy, warm ivory sclera `(0.95, 0.92, 0.89)`,
-       `PupilSize = 0.24`, `InnerLayerRoughness = 0.22`, `0.025` shadow-floor emission gated by
-       `InnerOuterLayerColorSwitch`, front-facing Camera-ray Fresnel Glossy cornea (`Roughness = 0.014`,
-       `Backfacing`/non-camera -> `Transparent BSDF`).
-     - Asymmetric blinks, living chest breathing, eye saccades leading head turns by 4–6 frames,
-       jaw strictly clamped `<= 11.0°` (well below V14 `14.0°` ceiling).
-  5. Expressive 6-Beat Physical Acting & 0.000mm 2-Bone Analytical Handle Grip IK:
-     - Beat 1 (`1..300`): Athletic braced stance, BOTH hands locked onto `C.handle_grip_world_at(f)`
-       (`R` at `+0.07m`, `L` at `-0.07m` along handle bar), full-body kinetic-chain strain recoil
-       (`+12°..+16°` lean back) during `handle_yank_1 (f=66..115)` and `handle_yank_2 (f=212..265)`,
-       eye saccade darting to lightning outside oval porthole (`f=144`) 5 frames ahead of head turn!
-     - Beats 2–3 (`301..900`): Taut straining human reference silhouette (`150 lbs` pull vs 5 SUVs).
-     - Beat 4 (`901..1200`): Resets stance on descent, glances toward golden sunset porthole, re-grips.
-     - Beat 5 (`1201..1530`): Smooth `180°` handle unlock snap (`f=1252..1292`), inward plug pull
-       (`+0.145m`, `f=1292..1325`), then clean release & `+0.24m` shock stagger back into 170-mph
-       hurricane blast (right forearm shielding face, left hand clamping aft bulkhead rail, wind buffet).
-     - Beat 6 (`1531..1800`): Braced safely inside doorway holding assist rail, heavy relieved breathing.
+     - Matte anti-plastic espresso-chestnut 2K alpha-feathered hair (`short04.mhclo`,
+       `hair_roughness = 0.62`, `Specular IOR Level = 0.18`, `Coat Weight = 0.0`, zero grey shine,
+       100% alpha hairline & sideburns preserved!).
+     - Zoned `UnderClothes_Shrink` (`-0.014` on torso/waist/pelvis, `-0.011` on arms/legs,
+       excluding head/neck/wrists/hands/feet) guaranteeing ZERO sweater-hem skin poke-through!
+     - Dynamic athletic Beat 1 pulling stance: deeply bent knees (`upperleg -22°..-28°`,
+       `lowerleg +34°..+44°`), dropped hips, flexed bicep-pulling elbows, `-18°` full-weight lean-back
+       on `handle_yank_1` & `handle_yank_2`, head turned `+22°..+32°` toward camera side (`-Y`) with
+       furrowed brows (`-0.45`), squinted straining eyes, and gritted jaw!
+     - Extreme "Gand Fatt Gyi" Terror Reaction (`f=1296..1800`):
+       * Exact `+C.actor_stagger_x_at(f)` (`+0.28m`) backward recoil + `-8cm` buckled-knee crouch +
+         violent back/sideways torso whip & 170-mph hurricane wind shudder.
+       * Frantic expressive hands: `f=1318..1345` both hands rip off handle & fly up in front of chest
+         with wide-splayed terror fingers (`splay = 0.85, grip_curl = 0.12`); `f=1346..1455` (Shot 5C
+         Hero Panic Close-Up) right hand clutches/shields far `+Y` side of face & hair (eyes & screaming
+         mouth 100% UNOBSTRUCTED!) while left hand white-knuckles cabin bulkhead assist bar
+         `(-1.12, -0.42, 1.24)`; `f=1456..1680` BOTH arms brace hard against cabin walls as head whips
+         between wide-open doorway (`-X`) and cabin aisle (`+Y/-Y`) in disbelief!
+       * Extreme facial terror: wide-open staring eyes (`orbicularis03.L/R = -11.5°`), rocketed brows
+         (`brow_lift = +0.92` + inner-brow panic pinch), wide terrified scream (`jaw_open_deg = 12.8°`,
+         strictly clamped `<= 13.5°`), rapid panicked eye saccades!
+  2. Second Reacting 4K MPFB2 Passenger (`Seated_Passenger_B`) at `C.COPAX_POS = (-1.10, -1.42, 0.0)`:
+     - Distinct traveler in warm terracotta-burgundy sweater `(0.26, 0.055, 0.045)` + dark navy trousers
+       + matte `short02.mhclo` hair, seated in Row 12 port exit seat (`yaw_deg = 180.0`, facing `+Y`
+       toward the exit door), full V14 eyes/hair/`UnderClothes_Shrink` polish.
+     - Beats 1–4: Seated leaning forward nervously watching the hero yank the door, gripping armrests!
+     - Beats 5–6 (`f >= 1300`): Hurls both hands up over head/face in sheer panic, ducks into terrified
+       brace position (`spine +28°`), screaming jaw (`12.0°`), wide eyes (`-11.5°`), shaking in wind!
 """
 from __future__ import annotations
 
@@ -60,8 +58,9 @@ import airplane_materials as M  # noqa: E402
 import mpfb_characters as mc  # noqa: E402
 
 
-# Cabin aft bulkhead assist-handle anchor (clear of open doorway Y=-0.41..+0.41)
-_BULKHEAD_RAIL_WORLD = (-1.13, -0.46, 1.20)
+# Cabin bulkhead assist-bar & forward wall-brace anchors (clear of open doorway Y=-0.41..+0.41)
+_BULKHEAD_RAIL_WORLD = (-1.12, -0.42, 1.24)
+_FWD_BULKHEAD_BRACE_WORLD = (-1.12, +0.44, 1.28)
 
 
 def _link_obj(obj: bpy.types.Object, col: bpy.types.Collection) -> None:
@@ -172,16 +171,21 @@ def _apply_finger_curl(
     thumb_oppose: float = 0.85,
     frame: int | None = None,
 ) -> None:
-    """Anatomical 5-digit curl supporting power handle grips, bulkhead rail clamps & wind-shield splays."""
+    """
+    Anatomical 5-digit curl supporting power handle grips, bulkhead rail clamps & wide-splayed terror hands.
+    `splay` is normalized `0.0..1.0` (`0.85` -> dramatic `±8.3°` outer-digit terror splay!).
+    """
     side_u = "L" if side.upper().startswith("L") else "R"
     side_sgn = 1.0 if side_u == "L" else -1.0
     c = C.clamp(float(curl), 0.0, 1.0)
+    sp = C.clamp(float(splay), 0.0, 1.2)
     has_f5 = f"finger5-1.{side_u}" in rig.pose.bones
     digit_indices = (2, 3, 4, 5) if has_f5 else (1, 2, 3, 4)
 
     for d_slot, f_idx in enumerate(digit_indices):
-        base_deg = C.lerp(6.0, 74.0, c) + d_slot * 2.2
-        splay_deg = (1.5 - d_slot * 1.0) * splay * side_sgn
+        base_deg = C.lerp(4.0, 76.0, c) + d_slot * 2.0
+        # Normalized terror splay: sp=0.85 yields ±8.3° index/pinky spread, ±2.8° middle/ring spread!
+        splay_deg = (1.5 - d_slot * 1.0) * (sp * 6.5) * side_sgn
         for seg, mult in ((1, 0.88), (2, 1.02), (3, 0.62)):
             bname = f"finger{f_idx}-{seg}.{side_u}"
             if bname in rig.pose.bones:
@@ -194,14 +198,18 @@ def _apply_finger_curl(
                 if frame is not None:
                     pb.keyframe_insert("rotation_euler", frame=frame)
 
-    thm_deg = C.lerp(6.0, 44.0, c * C.clamp(thumb_oppose, 0.0, 1.0))
+    thm_deg = C.lerp(5.0, 46.0, c * C.clamp(thumb_oppose, 0.0, 1.0))
+    thm_splay = sp * 8.0 * side_sgn
     if has_f5:
         for seg, mult in ((1, 0.50), (2, 0.92), (3, 0.80)):
             bname = f"finger1-{seg}.{side_u}"
             if bname in rig.pose.bones:
                 pb = rig.pose.bones[bname]
                 pb.rotation_mode = "XYZ"
-                pb.rotation_euler = Euler((math.radians(thm_deg * mult), 0.0, 0.0), "XYZ")
+                pb.rotation_euler = Euler(
+                    (math.radians(thm_deg * mult), 0.0, math.radians(thm_splay) if seg == 1 else 0.0),
+                    "XYZ",
+                )
                 if frame is not None:
                     pb.keyframe_insert("rotation_euler", frame=frame)
     for tseg, mult in (("thumb02", 0.90), ("thumb03", 1.05)):
@@ -229,7 +237,7 @@ def _solve_arm_ik_world(
     palm_offset_m: float = 0.012,
     frame: int | None = None,
 ) -> None:
-    """Exact 2-bone analytical arm IK solving palm/knuckle wrap cleanly onto world-space handle targets."""
+    """Exact 2-bone analytical arm IK solving palm/knuckle wrap cleanly onto world-space targets."""
     side_u = "L" if side.upper().startswith("L") else "R"
     side_sgn = 1.0 if side_u == "L" else -1.0
 
@@ -334,7 +342,13 @@ def _solve_arm_ik_world(
 
 
 def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) -> None:
-    """V14 UnderClothes_Shrink (-0.011 DISPLACE BEFORE ARMATURE) including arms, excluding neck/wrists/hands."""
+    """
+    V14 Zoned UnderClothes_Shrink (DISPLACE BEFORE ARMATURE):
+      - Full `-0.014m` on torso, waist, lower-abdomen & pelvis so ZERO skin crescent ever peeks
+        out near the sweater hem even during extreme `-18°` pull-backs or `+28°` seated ducks!
+      - Smoothly tapers to `-0.011m` on upper/lower arms and legs.
+      - Strictly excludes head, neck, wrists, hands, fingers, feet & toes.
+    """
     inv_rig = rig.matrix_world.inverted()
     xf = inv_rig @ body.matrix_world
     pts = [xf @ v.co for v in body.data.vertices]
@@ -345,6 +359,7 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
     scale_h = max(0.5, z_crown - z_foot) / 1.78
     z_lo = z_foot + 0.14 * scale_h
     z_hi = z_crown - 0.28 * scale_h
+    z_pelvis_lo = z_foot + 0.72 * scale_h  # Upper thighs -> pelvis/lower-abdomen/torso
 
     excl_prefixes = ("head", "neck", "wrist", "hand", "finger", "thumb", "metacarpal", "foot", "toe")
     excl_weights: dict[int, float] = {}
@@ -361,6 +376,8 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
     excluded_vids = {vid for vid, ew in excl_weights.items() if ew > 0.05}
     vg_shrink = body.vertex_groups.get("UnderClothes_Shrink") or body.vertex_groups.new(name="UnderClothes_Shrink")
     taper = 0.045 * scale_h
+    # Base strength = -0.014m on torso/waist/pelvis (`w_zone = 1.0`), `-0.011m` on limbs (`w_zone = 0.7857`)
+    limb_ratio = 0.011 / 0.014
     for v, p in zip(body.data.vertices, pts):
         if v.index in excluded_vids or abs(p.x) >= 0.86 * scale_h or p.z < z_lo or p.z > z_hi:
             w = 0.0
@@ -369,14 +386,18 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
             wz_lo = C.smoothstep(z_lo, z_lo + taper, p.z)
             wz_hi = 1.0 - C.smoothstep(z_hi - taper, z_hi, p.z)
             w_excl = 1.0 - C.smoothstep(0.0, 0.05, excl_weights.get(v.index, 0.0))
-            w = wx * wz_lo * wz_hi * w_excl
+            # Boost pelvis / lower-abdomen / torso core cleanly to full -0.014m
+            is_torso_x = 1.0 - C.smoothstep(0.20 * scale_h, 0.28 * scale_h, abs(p.x))
+            is_torso_z = C.smoothstep(z_pelvis_lo - 0.08 * scale_h, z_pelvis_lo + 0.06 * scale_h, p.z)
+            w_zone = C.lerp(limb_ratio, 1.0, is_torso_x * is_torso_z)
+            w = wx * wz_lo * wz_hi * w_excl * w_zone
         if w > 0.001:
             vg_shrink.add([v.index], w, "REPLACE")
 
     mod = body.modifiers.new(name="UnderClothes_Shrink", type="DISPLACE")
     mod.direction = "NORMAL"
     mod.mid_level = 0.0
-    mod.strength = -0.011
+    mod.strength = -0.014
     mod.vertex_group = vg_shrink.name
 
     arm_idx = next((i for i, m in enumerate(body.modifiers) if m.type == "ARMATURE"), None)
@@ -540,15 +561,67 @@ def _ensure_v14_cornea_patch(grp_nt: bpy.types.NodeTree) -> None:
         grp_nt.links.new(layer_mix.outputs["Shader"], bsdf_out_in)
 
 
-def _tune_v14_eyes_hair_and_wardrobe(equipped: dict[str, bpy.types.Object]) -> None:
+def _polish_matte_hair_bsdf(hair_obj: bpy.types.Object | None, roughness: float = 0.62, spec_ior: float = 0.18) -> None:
     """
-    V14 Character Perfection Polish:
+    Eliminate glossy grey plastic hair highlights while strictly PRESERVING 100% of MPFB2's
+    2K alpha-feathered hairline, Base Color textures & Normal maps!
+    """
+    if hair_obj is None:
+        return
+
+    def _walk_tree(nt_tree: bpy.types.NodeTree) -> None:
+        for n in nt_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED":
+                # Explicitly force matte Roughness = 0.62 & Specular IOR Level = 0.18 (zero clearcoat/sheen glare!)
+                r_in = n.inputs.get("Roughness")
+                if r_in is not None:
+                    for lk in list(r_in.links):
+                        nt_tree.links.remove(lk)
+                    r_in.default_value = roughness
+                if "Specular IOR Level" in n.inputs:
+                    sp_in = n.inputs["Specular IOR Level"]
+                    for lk in list(sp_in.links):
+                        nt_tree.links.remove(lk)
+                    sp_in.default_value = spec_ior
+                if "Coat Weight" in n.inputs:
+                    n.inputs["Coat Weight"].default_value = 0.0
+                if "Sheen Weight" in n.inputs:
+                    n.inputs["Sheen Weight"].default_value = 0.04
+            elif n.type == "GROUP" and n.node_tree is not None:
+                if n.node_tree.users > 1:
+                    n.node_tree = n.node_tree.copy()
+                _walk_tree(n.node_tree)
+
+    for slot in hair_obj.material_slots:
+        mat = slot.material
+        if mat is None or not mat.use_nodes or mat.node_tree is None:
+            continue
+        if mat.users > 1:
+            mat = mat.copy()
+            slot.material = mat
+        _walk_tree(mat.node_tree)
+
+
+def _tune_v14_eyes_hair_and_wardrobe(
+    equipped: dict[str, bpy.types.Object],
+    iris_major: tuple[float, float, float] = (0.18, 0.27, 0.34),
+    iris_minor: tuple[float, float, float] = (0.065, 0.105, 0.145),
+    iris_s4: tuple[float, float, float] = (0.024, 0.042, 0.062),
+    shirt_rgb_a: tuple[float, float, float] = (0.045, 0.068, 0.115),
+    shirt_rgb_b: tuple[float, float, float] = (0.024, 0.038, 0.068),
+    pants_rgb_a: tuple[float, float, float] = (0.24, 0.21, 0.17),
+    pants_rgb_b: tuple[float, float, float] = (0.16, 0.14, 0.11),
+    shoe_rgb_a: tuple[float, float, float] = (0.058, 0.034, 0.020),
+    shoe_rgb_b: tuple[float, float, float] = (0.032, 0.018, 0.011),
+) -> None:
+    """
+    V14 Character Perfection Polish (per-actor independent datablocks!):
       1. `visible_shadow = False` on Eyes, Eyelashes, Eyebrows + per-actor independent `EnhancedEye`
          with warm ivory sclera `(0.95, 0.92, 0.89)`, `PupilSize = 0.24`, `InnerLayerRoughness = 0.22`,
          front-facing Fresnel Glossy cornea (`Roughness = 0.014`).
-      2. Non-destructive hair polish on `short04.mhclo` (100% alpha hairline & sideburns preserved!).
-      3. Unique Episode #17 Traveler Wardrobe: Deep airline-slate navy sweater `(0.045, 0.068, 0.115)`
-         + warm khaki/stone trousers `(0.24, 0.21, 0.17)` + dark espresso leather ankle boots!
+      2. Non-destructive matte hair polish (`Roughness = 0.62`, `Specular IOR Level = 0.18`,
+         `Coat Weight = 0.0` — 100% alpha hairline & sideburns preserved!).
+      3. Bespoke woven garment shading preserving MPFB2 2K fabric normals & buttons.
     """
     for k in ("Eyes", "Eyelashes", "Eyebrows"):
         obj = equipped.get(k)
@@ -557,91 +630,81 @@ def _tune_v14_eyes_hair_and_wardrobe(equipped: dict[str, bpy.types.Object]) -> N
 
     eye_obj = equipped.get("Eyes")
     if eye_obj is not None and eye_obj.data:
-        for mat in eye_obj.data.materials:
-            if mat and mat.use_nodes and mat.node_tree:
-                for node in mat.node_tree.nodes:
-                    if node.type == "GROUP" and node.node_tree is not None:
-                        node.node_tree = node.node_tree.copy()
-                        if "EyeWhiteColor" in node.inputs:
-                            node.inputs["EyeWhiteColor"].default_value = (0.95, 0.92, 0.89, 1.0)
-                        if "IrisMajorColor" in node.inputs:
-                            node.inputs["IrisMajorColor"].default_value = (0.18, 0.27, 0.34, 1.0)
-                        if "IrisMinorColor" in node.inputs:
-                            node.inputs["IrisMinorColor"].default_value = (0.065, 0.105, 0.145, 1.0)
-                        if "IrisSection4Color" in node.inputs:
-                            node.inputs["IrisSection4Color"].default_value = (0.024, 0.042, 0.062, 1.0)
-                        if "IrisToEyeWhiteRelation" in node.inputs:
-                            node.inputs["IrisToEyeWhiteRelation"].default_value = 0.38
-                        if "PupilSize" in node.inputs:
-                            node.inputs["PupilSize"].default_value = 0.24
-                        if "InnerLayerRoughness" in node.inputs:
-                            node.inputs["InnerLayerRoughness"].default_value = 0.22
-                        if "IrisBumpStrength" in node.inputs:
-                            node.inputs["IrisBumpStrength"].default_value = 0.30
-                        _ensure_v14_cornea_patch(node.node_tree)
+        for slot in eye_obj.material_slots:
+            mat = slot.material
+            if mat is None or not mat.use_nodes or mat.node_tree is None:
+                continue
+            if mat.users > 1:
+                mat = mat.copy()
+                slot.material = mat
+            for node in mat.node_tree.nodes:
+                if node.type == "GROUP" and node.node_tree is not None:
+                    node.node_tree = node.node_tree.copy()
+                    if "EyeWhiteColor" in node.inputs:
+                        node.inputs["EyeWhiteColor"].default_value = (0.95, 0.92, 0.89, 1.0)
+                    if "IrisMajorColor" in node.inputs:
+                        node.inputs["IrisMajorColor"].default_value = (*iris_major, 1.0)
+                    if "IrisMinorColor" in node.inputs:
+                        node.inputs["IrisMinorColor"].default_value = (*iris_minor, 1.0)
+                    if "IrisSection4Color" in node.inputs:
+                        node.inputs["IrisSection4Color"].default_value = (*iris_s4, 1.0)
+                    if "IrisToEyeWhiteRelation" in node.inputs:
+                        node.inputs["IrisToEyeWhiteRelation"].default_value = 0.38
+                    if "PupilSize" in node.inputs:
+                        node.inputs["PupilSize"].default_value = 0.24
+                    if "InnerLayerRoughness" in node.inputs:
+                        node.inputs["InnerLayerRoughness"].default_value = 0.22
+                    if "IrisBumpStrength" in node.inputs:
+                        node.inputs["IrisBumpStrength"].default_value = 0.30
+                    _ensure_v14_cornea_patch(node.node_tree)
 
     brow_obj = equipped.get("Eyebrows")
     if brow_obj is not None:
         for slot in brow_obj.material_slots:
             mat = slot.material
-            if mat and mat.use_nodes and mat.node_tree:
-                for n in mat.node_tree.nodes:
-                    if n.type == "BSDF_PRINCIPLED":
-                        if "Roughness" in n.inputs and not n.inputs["Roughness"].is_linked:
-                            n.inputs["Roughness"].default_value = 0.70
-                        if "Coat Weight" in n.inputs:
-                            n.inputs["Coat Weight"].default_value = 0.0
-                        if "Sheen Weight" in n.inputs:
-                            n.inputs["Sheen Weight"].default_value = 0.0
-                        if "Specular IOR Level" in n.inputs:
-                            n.inputs["Specular IOR Level"].default_value = 0.16
-
-    # Real 2K Alpha-Feathered Hair (`short04.mhclo`) — strictly non-destructive!
-    hair_cap = equipped.get("Hair")
-    if hair_cap is not None:
-        def _polish_hair_tree(nt_tree: bpy.types.NodeTree) -> None:
-            for n in nt_tree.nodes:
+            if mat is None or not mat.use_nodes or mat.node_tree is None:
+                continue
+            if mat.users > 1:
+                mat = mat.copy()
+                slot.material = mat
+            for n in mat.node_tree.nodes:
                 if n.type == "BSDF_PRINCIPLED":
+                    if "Roughness" in n.inputs and not n.inputs["Roughness"].is_linked:
+                        n.inputs["Roughness"].default_value = 0.72
                     if "Coat Weight" in n.inputs:
-                        n.inputs["Coat Weight"].default_value = 0.06
+                        n.inputs["Coat Weight"].default_value = 0.0
                     if "Sheen Weight" in n.inputs:
-                        n.inputs["Sheen Weight"].default_value = 0.12
+                        n.inputs["Sheen Weight"].default_value = 0.0
                     if "Specular IOR Level" in n.inputs:
-                        n.inputs["Specular IOR Level"].default_value = 0.24
-                elif n.type == "GROUP" and n.node_tree is not None:
-                    _polish_hair_tree(n.node_tree)
+                        n.inputs["Specular IOR Level"].default_value = 0.16
 
-        for slot in hair_cap.material_slots:
-            mat = slot.material
-            if mat and mat.use_nodes and mat.node_tree:
-                _polish_hair_tree(mat.node_tree)
+    # Matte anti-plastic 2K alpha-feathered hair (`Roughness = 0.62`, `Specular IOR Level = 0.18`)
+    _polish_matte_hair_bsdf(equipped.get("Hair"), roughness=0.62, spec_ior=0.18)
 
-    # Unique Episode #17 Traveler Wardrobe: Deep Airline-Slate Navy Sweater + Warm Khaki/Stone Trousers!
     _replace_garment_base_color_preserve_normals(
         equipped.get("Shirt"),
-        rgb_a=(0.045, 0.068, 0.115),
-        rgb_b=(0.024, 0.038, 0.068),
-        rough_lo=0.74,
-        rough_hi=0.88,
+        rgb_a=shirt_rgb_a,
+        rgb_b=shirt_rgb_b,
+        rough_lo=0.76,
+        rough_hi=0.90,
         sheen=0.34,
         rib_scale=175.0,
     )
     _replace_garment_base_color_preserve_normals(
         equipped.get("Pants"),
-        rgb_a=(0.24, 0.21, 0.17),
-        rgb_b=(0.16, 0.14, 0.11),
-        rough_lo=0.74,
-        rough_hi=0.88,
+        rgb_a=pants_rgb_a,
+        rgb_b=pants_rgb_b,
+        rough_lo=0.76,
+        rough_hi=0.90,
         sheen=0.16,
         rib_scale=112.0,
     )
-    # Dark espresso leather ankle boots with satin leather roughness
     _replace_garment_base_color_preserve_normals(
         equipped.get("Shoes"),
-        rgb_a=(0.058, 0.034, 0.020),
-        rgb_b=(0.032, 0.018, 0.011),
-        rough_lo=0.38,
-        rough_hi=0.56,
+        rgb_a=shoe_rgb_a,
+        rgb_b=shoe_rgb_b,
+        rough_lo=0.40,
+        rough_hi=0.58,
         sheen=0.08,
         rib_scale=64.0,
     )
@@ -666,21 +729,66 @@ def _make_mesh_obj(
     return obj
 
 
-def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection) -> list[bpy.types.Object]:
-    """Matching Slate-Navy Ribbed Wrist Cuffs (L/R) + Brushed-Steel Traveler GMT Wristwatch on Left Wrist."""
+def _build_wrist_cuffs(
+    rig: bpy.types.Object,
+    col: bpy.types.Collection,
+    prefix: str,
+    rgb_a: tuple[float, float, float],
+    rgb_b: tuple[float, float, float],
+) -> list[bpy.types.Object]:
+    """Build matching ribbed sweater wrist cuffs (L/R) so sleeves seal cleanly during extreme arm raises."""
     parts: list[bpy.types.Object] = []
     bpy.context.view_layer.update()
-
     mat_cuff = M.make_3layer_pbr(
-        "Mat_Traveler_SlateCuff",
-        (0.042, 0.064, 0.108),
-        (0.022, 0.036, 0.064),
-        rough_lo=0.74,
-        rough_hi=0.88,
+        f"Mat_{prefix}_RibbedCuff",
+        rgb_a,
+        rgb_b,
+        rough_lo=0.76,
+        rough_hi=0.90,
         noise_scale=28.0,
         bump_scale=220.0,
         bump_strength=0.14,
     )
+    for side in ("L", "R"):
+        pb_la = rig.pose.bones.get(f"lowerarm01.{side}")
+        pb_wr = rig.pose.bones.get(f"wrist.{side}")
+        if pb_la is None or pb_wr is None:
+            continue
+        p0 = rig.matrix_world @ pb_la.head
+        p1 = rig.matrix_world @ pb_wr.head
+        ax = p1 - p0
+        if ax.length < 1e-4:
+            continue
+        c_mid = p0 + ax * 0.89
+        bm_c = bmesh.new()
+        bmesh.ops.create_cone(bm_c, cap_ends=False, segments=32, radius1=0.0355, radius2=0.0325, depth=0.044)
+        for v in bm_c.verts:
+            ang = math.atan2(v.co.y, v.co.x)
+            if math.hypot(v.co.x, v.co.y) > 1e-5:
+                rib = 1.0 + 0.020 * math.cos(16.0 * ang)
+                v.co.x *= rib
+                v.co.y *= rib
+        rot_q = ax.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.transform(bm_c, matrix=Matrix.Translation(c_mid) @ rot_q, verts=bm_c.verts)
+        cuff_obj = _make_mesh_obj(f"{prefix}_Cuff_{side}", bm_c, [mat_cuff], col)
+        ms = cuff_obj.modifiers.new("Solidify", type="SOLIDIFY")
+        ms.thickness = 0.0032
+        ms.offset = 1.0
+        _parent_to_bone_preserve_world(cuff_obj, rig, f"lowerarm01.{side}")
+        parts.append(cuff_obj)
+    return parts
+
+
+def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection) -> list[bpy.types.Object]:
+    """Matching Slate-Navy Ribbed Wrist Cuffs (L/R) + Brushed-Steel Traveler GMT Wristwatch on Left Wrist."""
+    parts = _build_wrist_cuffs(
+        rig,
+        col,
+        prefix="Passenger_Slate",
+        rgb_a=(0.042, 0.064, 0.108),
+        rgb_b=(0.022, 0.036, 0.064),
+    )
+
     mat_steel = M.make_brushed_metal_pbr(
         "Mat_Watch_BrushedSteel",
         (0.64, 0.67, 0.72),
@@ -716,36 +824,6 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
         bump_strength=0.12,
     )
 
-    # Ribbed slate wrist cuffs (L and R)
-    for side in ("L", "R"):
-        pb_la = rig.pose.bones.get(f"lowerarm01.{side}")
-        pb_wr = rig.pose.bones.get(f"wrist.{side}")
-        if pb_la is None or pb_wr is None:
-            continue
-        p0 = rig.matrix_world @ pb_la.head
-        p1 = rig.matrix_world @ pb_wr.head
-        ax = p1 - p0
-        if ax.length < 1e-4:
-            continue
-        c_mid = p0 + ax * 0.89
-        bm_c = bmesh.new()
-        bmesh.ops.create_cone(bm_c, cap_ends=False, segments=32, radius1=0.0355, radius2=0.0325, depth=0.044)
-        for v in bm_c.verts:
-            ang = math.atan2(v.co.y, v.co.x)
-            if math.hypot(v.co.x, v.co.y) > 1e-5:
-                rib = 1.0 + 0.020 * math.cos(16.0 * ang)
-                v.co.x *= rib
-                v.co.y *= rib
-        rot_q = ax.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
-        bmesh.ops.transform(bm_c, matrix=Matrix.Translation(c_mid) @ rot_q, verts=bm_c.verts)
-        cuff_obj = _make_mesh_obj(f"Passenger_SlateCuff_{side}", bm_c, [mat_cuff], col)
-        ms = cuff_obj.modifiers.new("Solidify", type="SOLIDIFY")
-        ms.thickness = 0.0032
-        ms.offset = 1.0
-        _parent_to_bone_preserve_world(cuff_obj, rig, f"lowerarm01.{side}")
-        parts.append(cuff_obj)
-
-    # Brushed-Steel Traveler Wristwatch on Left Wrist (dorsal side facing outward!)
     pb_la_l = rig.pose.bones.get("lowerarm01.L")
     pb_wr_l = rig.pose.bones.get("wrist.L")
     if pb_la_l is not None and pb_wr_l is not None:
@@ -754,7 +832,6 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
         ax = p1 - p0
         if ax.length > 1e-4:
             z_dir = ax.normalized()
-            # Dorsal (top/outer) surface of left wrist in rest A-pose points (+X, +Y, +Z) in char space
             dorsal_guess = (rig.matrix_world.to_3x3() @ Vector((0.35, 0.25, 0.90))).normalized()
             y_dir = dorsal_guess - z_dir * dorsal_guess.dot(z_dir)
             if y_dir.length < 1e-5:
@@ -765,12 +842,10 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
 
             w_ctr = p0 + ax * 0.955
             bm_w = bmesh.new()
-            # Leather watch strap band
             bmesh.ops.create_cone(bm_w, cap_ends=False, segments=28, radius1=0.0332, radius2=0.0332, depth=0.020)
             for f in bm_w.faces:
                 f.material_index = 2
 
-            # Brushed steel watch case + bezel on dorsal (+Y) side
             prev_n = len(bm_w.faces)
             bmesh.ops.create_cone(
                 bm_w,
@@ -781,7 +856,6 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
                 depth=0.0086,
                 matrix=Matrix.Translation((0.0, 0.0335, 0.0)) @ Matrix.Rotation(math.radians(90.0), 4, "X"),
             )
-            # Small machined steel crown nub on wrist-distal (+Z) side of bezel
             bmesh.ops.create_cone(
                 bm_w,
                 cap_ends=True,
@@ -794,7 +868,6 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
             for f in list(bm_w.faces)[prev_n:]:
                 f.material_index = 0
 
-            # Deep navy-slate glossy GMT dial inset
             prev_n2 = len(bm_w.faces)
             bmesh.ops.create_cone(
                 bm_w,
@@ -820,11 +893,11 @@ def _build_traveler_accessories(rig: bpy.types.Object, col: bpy.types.Collection
 
 
 def _passenger_cfg() -> dict[str, Any]:
-    """V14 MPFB2 Adult Male Airline Passenger configuration (2K alpha-feathered hair intact!)."""
+    """V14 MPFB2 Adult Male Hero Airline Passenger (matte espresso-chestnut 2K alpha hair!)."""
     return {
         "gender": 1.0,
-        "age": 0.56,  # Adult male stature (32-36yo traveler)
-        "muscle": 0.58,
+        "age": 0.56,
+        "muscle": 0.60,
         "weight": 0.46,
         "height": 0.60,
         "caucasian": 1.0,
@@ -834,11 +907,11 @@ def _passenger_cfg() -> dict[str, Any]:
         "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
         "eyebrow_assets": ["eyebrow003.mhclo", "eyebrow002.mhclo", "eyebrow001.mhclo"],
         "hair_assets": ["short04.mhclo", "short02.mhclo", "short01.mhclo"],
-        "hair_tint_rgb": (0.065, 0.046, 0.034),
-        "hair_tint_fac": 0.74,
-        "hair_value_boost": 0.68,
-        "hair_roughness": 0.36,
-        "brow_tint_fac": 0.66,
+        "hair_tint_rgb": (0.055, 0.038, 0.026),
+        "hair_tint_fac": 0.82,
+        "hair_value_boost": 0.60,
+        "hair_roughness": 0.62,
+        "brow_tint_fac": 0.72,
         "iris_major_rgb": (0.18, 0.27, 0.34),
         "iris_minor_rgb": (0.065, 0.105, 0.145),
         "shirt_assets": ["mindfront_lusekofta.mhclo"],
@@ -846,14 +919,14 @@ def _passenger_cfg() -> dict[str, Any]:
         "shirt_tint_fac": 0.80,
         "shirt_sat_override": 0.42,
         "shirt_value_boost": 0.68,
-        "shirt_roughness": 0.74,
+        "shirt_roughness": 0.76,
         "shirt_sheen": 0.34,
         "pants_assets": ["mindfront_male_trousers_2.mhclo"],
         "pants_tint_rgb": (0.24, 0.21, 0.17),
         "pants_tint_fac": 0.76,
         "pants_sat_override": 0.26,
         "pants_value_boost": 0.78,
-        "pants_roughness": 0.74,
+        "pants_roughness": 0.76,
         "pants_sheen": 0.16,
         "shoe_assets": ["toigo_ankle_boots_male.mhclo"],
         "shoe_tint_rgb": (0.058, 0.034, 0.020),
@@ -861,29 +934,103 @@ def _passenger_cfg() -> dict[str, Any]:
     }
 
 
-def _apply_eyelids_with_emotion(
+def _copax_cfg() -> dict[str, Any]:
+    """V14 MPFB2 Second Reacting Passenger (`Seated_Passenger_B`) — warm terracotta-burgundy sweater + navy trousers."""
+    return {
+        "gender": 1.0,
+        "age": 0.44,
+        "muscle": 0.48,
+        "weight": 0.50,
+        "height": 0.54,
+        "caucasian": 0.75,
+        "african": 0.0,
+        "asian": 0.25,
+        "target_height_m": 1.74,
+        "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
+        "eyebrow_assets": ["eyebrow002.mhclo", "eyebrow003.mhclo", "eyebrow001.mhclo"],
+        "hair_assets": ["short02.mhclo", "short01.mhclo", "short04.mhclo"],
+        "hair_tint_rgb": (0.042, 0.030, 0.022),
+        "hair_tint_fac": 0.84,
+        "hair_value_boost": 0.56,
+        "hair_roughness": 0.62,
+        "brow_tint_fac": 0.76,
+        "iris_major_rgb": (0.24, 0.15, 0.08),
+        "iris_minor_rgb": (0.10, 0.06, 0.03),
+        "shirt_assets": ["mindfront_lusekofta.mhclo"],
+        "shirt_tint_rgb": (0.26, 0.055, 0.045),
+        "shirt_tint_fac": 0.82,
+        "shirt_sat_override": 0.54,
+        "shirt_value_boost": 0.74,
+        "shirt_roughness": 0.76,
+        "shirt_sheen": 0.34,
+        "pants_assets": ["mindfront_male_trousers_2.mhclo"],
+        "pants_tint_rgb": (0.035, 0.052, 0.095),
+        "pants_tint_fac": 0.82,
+        "pants_sat_override": 0.40,
+        "pants_value_boost": 0.65,
+        "pants_roughness": 0.76,
+        "pants_sheen": 0.16,
+        "shoe_assets": ["toigo_ankle_boots_male.mhclo"],
+        "shoe_tint_rgb": (0.045, 0.032, 0.025),
+        "shoe_tint_fac": 0.78,
+    }
+
+
+def _apply_eyelids_and_panic_face(
     rig: bpy.types.Object,
     t_s: float,
     frame: int,
     eye_pitch_deg: float,
     squint_amt: float,
     wide_amt: float,
+    brow_lift: float,
+    panic_pinch: float,
     blink_period: float,
     blink_phase: float,
 ) -> None:
     """
-    V14 living eyelids: `-5.0°` relaxed open baseline (`orbicularis03`), asymmetric 15ms L/R blink lag,
-    gaze-pitch tracking, intense effort/wind squint (`squint_amt`), and wide-eyed shock (`wide_amt`).
+    V14 extreme-emotion eyelids & inner-brow panic pinch:
+      - `-5.0°` relaxed open baseline (`orbicularis03.L/R`).
+      - Extreme terror `wide_amt = 1.0` pulls upper eyelids WIDE OPEN to **`-11.5°`** (wide staring
+        terrified whites of eyes!) and suppresses blinks during peak shock so panic close-ups NEVER
+        catch closed eyes!
+      - Drops lower eyelid (`orbicularis04.L/R`) subtly during wide-eyed shock, and applies Darwinian
+        inner-brow panic pinch (AU 1+2+4: inner brows rocketed UP & pinched INWARD) on `oculi01.L/R`!
     """
-    blink_l = mc._blink_envelope(t_s, blink_period, blink_phase)
-    blink_r = mc._blink_envelope(t_s - 0.015, blink_period, blink_phase)
-    gaze_lid = C.clamp(eye_pitch_deg * 0.26, -3.5, 4.5)
-    open_lid = -5.0 + gaze_lid + 8.5 * squint_amt - 3.0 * wide_amt
-    open_lid = C.clamp(open_lid, -8.5, 9.0)
+    blink_suppress = 1.0 - 0.90 * C.clamp((wide_amt - 0.55) / 0.45, 0.0, 1.0)
+    blink_l = mc._blink_envelope(t_s, blink_period, blink_phase) * blink_suppress
+    blink_r = mc._blink_envelope(t_s - 0.015, blink_period, blink_phase) * blink_suppress
+
+    gaze_lid = C.clamp(eye_pitch_deg * 0.24, -3.2, 4.0)
+    open_lid = -5.0 + gaze_lid * (1.0 - 0.65 * wide_amt) + 8.5 * squint_amt - 6.6 * wide_amt
+    open_lid = C.clamp(open_lid, -11.8, 9.0)
+
     lid_l = min(30.0, blink_l * 28.5 + (1.0 - blink_l) * open_lid)
     lid_r = min(30.0, blink_r * 28.5 + (1.0 - blink_r) * open_lid)
     mc.set_bone_char_rot(rig, "orbicularis03.L", lid_l, 0.0, 0.0, frame=frame)
     mc.set_bone_char_rot(rig, "orbicularis03.R", lid_r, 0.0, 0.0, frame=frame)
+
+    # Lower-lid wide terror drop vs straining squint lift
+    lower_dz = -0.00085 * wide_amt + 0.00055 * squint_amt
+    if "orbicularis04.L" in rig.pose.bones:
+        mc.set_bone_char_loc(rig, "orbicularis04.L", 0.0, 0.0, lower_dz, frame=frame)
+    if "orbicularis04.R" in rig.pose.bones:
+        mc.set_bone_char_loc(rig, "orbicularis04.R", 0.0, 0.0, lower_dz, frame=frame)
+
+    # Inner-brow panic pinch (AU 1+2+4) when terrified, or intense strain furrow when brow_lift < 0
+    pp = C.clamp(panic_pinch, 0.0, 1.0)
+    if pp > 0.01:
+        brow_micro = math.sin(t_s * 2.2 + blink_phase) * 0.0005
+        # MPFB2: -X is inward toward glabella for oculi01.L; +X is inward for oculi01.R!
+        pinch_dx = -0.0022 * pp
+        dz_l = float(brow_lift) * 0.0068 + 0.0018 * pp + brow_micro
+        dz_r = float(brow_lift) * 0.0066 + 0.0018 * pp - brow_micro * 0.5
+        mc.set_bone_char_loc(rig, "oculi01.L", pinch_dx, 0.0, dz_l, frame=frame)
+        mc.set_bone_char_loc(rig, "oculi01.R", -pinch_dx, 0.0, dz_r, frame=frame)
+        if "oculi02.L" in rig.pose.bones:
+            mc.set_bone_char_loc(rig, "oculi02.L", 0.0, 0.0, 0.0030 * pp, frame=frame)
+        if "oculi02.R" in rig.pose.bones:
+            mc.set_bone_char_loc(rig, "oculi02.R", 0.0, 0.0, 0.0030 * pp, frame=frame)
 
 
 def _handle_bar_dir_at(f: float) -> Vector:
@@ -898,7 +1045,7 @@ def _handle_bar_dir_at(f: float) -> Vector:
 
 
 def _measure_leg_lengths(rig: bpy.types.Object) -> tuple[float, float]:
-    """Measure exact scaled thigh and shin lengths for 0.000mm floor grounding during knee bends."""
+    """Measure exact scaled thigh and shin lengths for 0.000mm floor grounding during knee bends & seated poses."""
     sc = float(rig.scale.z)
     b_th = rig.data.bones.get("upperleg01.L")
     b_sh = rig.data.bones.get("lowerleg01.L")
@@ -926,8 +1073,8 @@ def _apply_grounded_stance(
     frame: int,
 ) -> None:
     """
-    Pose wide athletic / braced / staggered legs with exact analytical hip drop `drop_z` so BOTH
-    boot soles remain 100% flat & grounded on `C.CABIN_FLOOR_Z = 0.00` (zero floating/sinking!).
+    Pose athletic pulling, defensive crouched, or seated legs with exact analytical hip drop `drop_z`
+    so BOTH boot soles remain 100% flat & grounded on `C.CABIN_FLOOR_Z = 0.00` (zero floating/sinking!).
     """
     h0 = l_thigh + l_shin
     cos_abd = math.cos(math.radians(abduct_deg))
@@ -946,7 +1093,6 @@ def _apply_grounded_stance(
 
     for side, sgn, t_rx, s_rx in (("L", 1.0, thigh_l_rx, shin_l_rx), ("R", -1.0, thigh_r_rx, shin_r_rx)):
         f_rx = -(t_rx + s_rx)
-        # MPFB2: -ry abducts Left leg toward +X; +ry abducts Right leg toward -X!
         abd_ry = -sgn * abduct_deg
         toe_out_rz = sgn * 5.0
         _set_char_rot_cont(rig, f"upperleg01.{side}", t_rx, abd_ry, toe_out_rz, prev_quats, frame=frame)
@@ -958,12 +1104,12 @@ def _compute_yank_envelopes(ff: float) -> tuple[float, float, float]:
     """Return `(yank1, yank2, b3_strain)` smooth kinetic-chain effort envelopes (0..1)."""
     yank1 = 0.0
     if 54.0 <= ff <= 122.0:
-        u1 = C.smootherstep(54.0, 76.0, ff) * (1.0 - C.smootherstep(98.0, 122.0, ff))
+        u1 = C.smootherstep(54.0, 74.0, ff) * (1.0 - C.smootherstep(100.0, 122.0, ff))
         yank1 = C.clamp(u1, 0.0, 1.0)
 
     yank2 = 0.0
     if 200.0 <= ff <= 274.0:
-        u2 = C.smootherstep(200.0, 224.0, ff) * (1.0 - C.smootherstep(248.0, 274.0, ff))
+        u2 = C.smootherstep(200.0, 222.0, ff) * (1.0 - C.smootherstep(250.0, 274.0, ff))
         yank2 = C.clamp(u2, 0.0, 1.0)
 
     b3_strain = 0.0
@@ -974,25 +1120,48 @@ def _compute_yank_envelopes(ff: float) -> tuple[float, float, float]:
     return yank1, yank2, b3_strain
 
 
+def _panic_saccade_target(ff: float, phase_off: float = 0.0) -> tuple[float, float]:
+    """
+    Rapid stepped terror eye saccades darting wildly between open sky -> floor -> camera -> door!
+    Returns `(eye_yaw_deg, eye_pitch_deg)` with crisp 3-frame saccade jumps every ~28 frames (0.47s).
+    """
+    targets = (
+        (-11.0, -9.0),   # Open sky / roaring void outside doorway
+        (+15.0, +1.5),   # Aft cabin / camera in sheer terror
+        (+4.0, +10.5),   # Cabin floor / rushing debris
+        (-6.0, -2.5),    # Wide-open buffeting door
+        (+14.0, -4.0),   # Camera / co-passenger panic check
+        (-12.5, +5.5),   # Lower sky drop outside threshold
+    )
+    step = (ff + phase_off) / 28.0
+    idx = int(math.floor(step))
+    frac = step - idx
+    u = C.smootherstep(0.0, 0.14, frac)
+    y0, p0 = targets[idx % len(targets)]
+    y1, p1 = targets[(idx + 1) % len(targets)]
+    return (C.lerp(y0, y1, u), C.lerp(p0, p1, u))
+
+
 def _animate_passenger(
     rig: bpy.types.Object,
     base_z: float,
     total_frames: int,
 ) -> None:
-    """Animate full 6-beat physical acting, 0.000mm handle grip IK, saccades & hurricane stagger."""
+    """Animate Hero Passenger (~480 keyframes): dynamic Beat 1 athletic pull + extreme Beat 5/6 terror!"""
     l_thigh, l_shin = _measure_leg_lengths(rig)
     prev_quats: dict[str, Quaternion] = {}
 
-    # Sample step=5 globally + dense step=2 during Beat 1 yanks & Beat 5 climax (< 25s build!)
+    # ~470 clean keyframes: step=5 globally + dense Beat 1 yanks & Beat 5 climax/panic close-up
     kf_set: set[int] = set(range(1, total_frames + 1, 5))
-    kf_set.update(range(50, 121, 2))
-    kf_set.update(range(200, 271, 2))
-    kf_set.update(range(1250, 1381, 2))
+    kf_set.update(range(60, 118, 3))
+    kf_set.update(range(208, 268, 3))
+    kf_set.update(range(1284, 1460, 3))
     kf_set.update({
-        1, 14, 18, 28, 45, 66, 95, 115, 140, 144, 149, 172, 177, 212, 245, 265, 290, 300, 301,
-        600, 601, 720, 785, 850, 900, 901, 1020, 1025, 1030, 1125, 1130, 1135, 1200, 1201,
-        1252, 1270, 1275, 1284, 1288, 1292, 1296, 1318, 1320, 1325, 1345, 1365, 1400, 1440,
-        1530, 1531, 1620, 1700, 1765, total_frames,
+        1, 14, 18, 28, 45, 66, 95, 96, 115, 139, 144, 149, 172, 177, 198, 199,
+        212, 245, 265, 290, 300, 301, 600, 601, 720, 785, 850, 900, 901,
+        1022, 1027, 1125, 1130, 1200, 1201, 1252, 1275, 1284, 1292, 1296,
+        1316, 1318, 1325, 1335, 1345, 1346, 1368, 1376, 1420, 1455, 1456,
+        1485, 1530, 1531, 1600, 1680, 1745, 1765, total_frames,
     })
     all_kfs = sorted(f for f in kf_set if 1 <= f <= total_frames)
 
@@ -1007,215 +1176,250 @@ def _animate_passenger(
         gx, gy, gz = C.handle_grip_world_at(ff)
         bar_dir = _handle_bar_dir_at(ff)
 
-        # Heavy panicked breathing escalates during Beat 5/6
-        breath_freq = 2.1 if ff <= 1200.0 else (3.4 if ff <= 1560.0 else 2.6)
+        breath_freq = 2.2 if ff <= 1200.0 else (4.2 if ff <= 1620.0 else 3.0)
         breath = math.sin(t_s * breath_freq)
-        breath_amp = 1.0 if ff <= 1200.0 else (1.7 if ff <= 1560.0 else 2.1)
+        breath_amp = 1.0 if ff <= 1200.0 else (2.0 if ff <= 1620.0 else 2.2)
 
-        # ── 1. Root Placement, Grounded Athletic Stance & Torso Kinetic Chain ──
-        # MPFB2 spine rx: +rx leans FORWARD toward door (-X); -rx leans BACKWARD (+X) pulling with body weight!
-        loc_x = ax0 - 0.08  # Braced athletic stance near doorway (-1.04) for effortless full-weight reach
+        # Defaults
+        loc_x = ax0 - 0.18
         loc_y = ay0
-        thigh_l_rx, shin_l_rx = -18.0, 34.0
-        thigh_r_rx, shin_r_rx = -14.0, 28.0
-        abduct_deg = 8.5
+        thigh_l_rx, shin_l_rx = -22.0, 34.0
+        thigh_r_rx, shin_r_rx = -20.0, 32.0
+        abduct_deg = 10.0
 
-        torso_rx = 2.0
+        torso_rx = -4.0
         torso_ry = 0.0
-        torso_rz = 0.0
-        head_pitch = 6.0
-        head_yaw = 0.0
+        torso_rz = +5.0
+        head_pitch = 4.0
+        head_yaw = 14.0
         head_roll = 0.0
-        eye_pitch = 6.5
-        eye_yaw = 0.0
-        brow_lift = -0.22
-        jaw_deg = 1.2
+        eye_pitch = 5.0
+        eye_yaw = 4.0
+        brow_lift = -0.30
+        panic_pinch = 0.0
+        jaw_deg = 1.5
         smile = 0.0
-        squint_amt = 0.15
+        squint_amt = 0.18
         wide_amt = 0.0
 
-        # Beat 1 (1..300): Desperate 35,000-ft Yank!
+        # ── BEAT 1 (1..300): Dynamic Athletic Pulling Stance & Alarmed 3/4 Face! ──
         if ff <= 300.0:
-            yank = max(yank1 * 0.86, yank2 * 1.0)
-            tremor = (math.sin(ff * 1.65) * 1.4 + math.cos(ff * 2.45) * 0.7) * yank
-            # Hips brace slightly forward while upper body leans back -12°..-16° with full body weight!
-            loc_x = C.lerp(ax0 - 0.08, ax0 - 0.10, yank)
+            yank = max(yank1 * 0.92, yank2 * 1.00)
+            tremor = (math.sin(ff * 1.75) * 1.6 + math.cos(ff * 2.55) * 0.8) * yank
+
+            # Closer stance (-1.14..-1.17) ensures flexed athletic biceps even at -18° pull-back!
+            loc_x = C.lerp(ax0 - 0.18, ax0 - 0.21, yank)
             loc_y = ay0 + 0.015 * yank
-            thigh_l_rx = C.lerp(-16.0, -24.0, yank)
-            shin_l_rx = C.lerp(32.0, 46.0, yank)
-            thigh_r_rx = C.lerp(-14.0, -20.0, yank)
-            shin_r_rx = C.lerp(28.0, 40.0, yank)
-            abduct_deg = C.lerp(8.0, 10.5, yank)
 
-            # Full-weight backward pull lean (-12.5° on Yank 1, -15.8° on Yank 2!)
-            torso_rx = C.lerp(3.5, -15.8, yank) + tremor * 0.45 + 0.9 * breath
-            torso_ry = -2.2 * yank + tremor * 0.25
-            torso_rz = -3.0 * yank
+            # Deeply bent knees & dropped hips (`upperleg -22°..-28°`, `lowerleg +34°..+44°`)
+            thigh_l_rx = C.lerp(-22.0, -27.5, yank)
+            shin_l_rx = C.lerp(34.0, 44.0, yank)
+            thigh_r_rx = C.lerp(-20.0, -24.5, yank)
+            shin_r_rx = C.lerp(32.0, 40.0, yank)
+            abduct_deg = C.lerp(10.0, 12.2, yank)
 
-            # Eye saccades dart UP to oval porthole lightning (f=144) 5 frames AHEAD of head turn!
-            eye_porthole = (
-                C.smootherstep(139.0, 144.0, ff) * (1.0 - C.smootherstep(171.0, 177.0, ff))
-            )
-            head_porthole = (
-                C.smootherstep(144.0, 152.0, ff) * (1.0 - C.smootherstep(176.0, 186.0, ff))
-            )
-            # Early Frame-1 storm flash glance (f=18)
+            # Full-weight `-18°` backward pull + open 3/4 chest toward `-Y` camera side!
+            torso_rx = C.lerp(-4.5, -18.2, yank) + tremor * 0.55 + 0.9 * breath
+            torso_ry = -3.0 * yank + tremor * 0.30
+            torso_rz = C.lerp(+4.5, +9.5, yank)
+
+            # Eye saccades dart UP to lightning porthole (f=144) 5 frames AHEAD of head turn!
+            eye_porthole = C.smootherstep(139.0, 144.0, ff) * (1.0 - C.smootherstep(171.0, 177.0, ff))
+            head_porthole = C.smootherstep(144.0, 152.0, ff) * (1.0 - C.smootherstep(176.0, 186.0, ff))
             eye_flash1 = C.smootherstep(15.0, 19.0, ff) * (1.0 - C.smootherstep(25.0, 32.0, ff))
 
-            head_pitch = C.lerp(8.0, -4.5, yank) - 14.5 * head_porthole + tremor * 0.35
-            head_yaw = C.lerp(-2.0, 3.5, yank) + 4.5 * head_porthole
-            head_roll = -3.2 * yank + 2.0 * head_porthole
+            # Turn head +22°..+32° toward camera side (`-Y` left turn = +rz!) in Beat 1B/1C!
+            u_cam_face = C.smootherstep(36.0, 102.0, ff)
+            head_yaw = C.lerp(14.0, 26.5, u_cam_face) + 5.5 * yank - 4.5 * head_porthole
+            head_pitch = C.lerp(6.5, -3.5, yank) - 13.5 * head_porthole + tremor * 0.40
+            head_roll = -4.2 * yank + 3.0 * head_porthole
 
-            eye_pitch = C.lerp(8.5, 4.0, yank) - 17.5 * eye_porthole - 9.0 * eye_flash1
-            eye_yaw = C.lerp(-1.5, 2.5, yank) + 4.0 * eye_porthole
+            eye_yaw = C.lerp(3.0, 9.0, u_cam_face) + 4.5 * yank - 8.0 * eye_porthole
+            eye_pitch = C.lerp(7.5, 2.5, yank) - 16.0 * eye_porthole - 8.5 * eye_flash1
 
-            brow_lift = C.lerp(-0.18, -0.38, yank) + 0.28 * head_porthole
-            # Jaw clenches tightly on strain (<= 9.2°, strictly <= 10.0°!)
-            jaw_deg = C.lerp(0.8, 7.8, yank) + 1.8 * eye_porthole
-            squint_amt = C.lerp(0.10, 0.52, yank) * (1.0 - 0.7 * head_porthole)
-            wide_amt = 0.55 * eye_porthole + 0.30 * eye_flash1
+            # Intense furrowed brows (`-0.45`), squinted straining eyes, gritted teeth/tense jaw!
+            brow_lift = C.lerp(-0.26, -0.45, yank) + 0.32 * head_porthole
+            jaw_deg = C.lerp(1.4, 8.8, yank) + 2.0 * eye_porthole
+            smile = -0.24 * yank
+            squint_amt = C.lerp(0.18, 0.58, yank) * (1.0 - 0.78 * head_porthole)
+            wide_amt = 0.62 * eye_porthole + 0.32 * eye_flash1
 
-        # Beats 2–3 (301..900): Taut Straining Human Reference Silhouette (150 lbs vs 20,000 lbs / 5 SUVs!)
+        # ── BEATS 2–3 (301..900): Taut Straining Silhouette (150 lbs vs 3 Cybertrucks / 20,000 lbs) ──
         elif ff <= 900.0:
-            iso_pull = 0.65 + 0.35 * b3_strain
-            tremor = math.sin(ff * 1.55) * 1.1 * b3_strain
-            loc_x = ax0 - 0.095
-            loc_y = ay0 + 0.01
-            thigh_l_rx, shin_l_rx = -22.0, 42.0
-            thigh_r_rx, shin_r_rx = -18.0, 36.0
-            abduct_deg = 10.0
+            u_b2_in = C.smootherstep(301.0, 330.0, ff)
+            iso_pull = 0.70 + 0.30 * b3_strain
+            tremor = math.sin(ff * 1.60) * 1.2 * b3_strain
+            loc_x = C.lerp(ax0 - 0.18, ax0 - 0.19, u_b2_in)
+            loc_y = C.lerp(ay0, ay0 + 0.012, u_b2_in)
+            thigh_l_rx = C.lerp(-22.0, -24.0, u_b2_in)
+            shin_l_rx = C.lerp(34.0, 38.0, u_b2_in)
+            thigh_r_rx = C.lerp(-20.0, -21.0, u_b2_in)
+            shin_r_rx = C.lerp(32.0, 34.0, u_b2_in)
+            abduct_deg = C.lerp(10.0, 11.0, u_b2_in)
 
-            torso_rx = C.lerp(-9.5, -14.2, b3_strain) + tremor * 0.4 + 0.7 * breath
-            torso_ry = -1.8 * iso_pull
-            torso_rz = -2.2 * iso_pull
-            head_pitch = C.lerp(1.5, -3.5, b3_strain)
-            head_yaw = 2.0 * iso_pull
-            head_roll = -2.0 * iso_pull
-            eye_pitch = 5.5
-            eye_yaw = 1.0
-            brow_lift = C.lerp(-0.28, -0.38, b3_strain)
-            jaw_deg = C.lerp(2.8, 6.8, b3_strain)
-            squint_amt = C.lerp(0.26, 0.48, b3_strain)
+            torso_rx = C.lerp(-4.5, C.lerp(-12.0, -17.0, b3_strain), u_b2_in) + tremor * 0.45 + 0.8 * breath
+            torso_ry = C.lerp(0.0, -2.2 * iso_pull, u_b2_in)
+            torso_rz = C.lerp(+4.5, +6.5 * iso_pull, u_b2_in)
+            head_pitch = C.lerp(6.5, C.lerp(1.0, -3.5, b3_strain), u_b2_in)
+            head_yaw = C.lerp(26.5, C.lerp(20.0, 26.0, b3_strain), u_b2_in)
+            head_roll = C.lerp(0.0, -3.0 * iso_pull, u_b2_in)
+            eye_pitch = C.lerp(7.5, 4.5, u_b2_in)
+            eye_yaw = C.lerp(9.0, 5.5, u_b2_in)
+            brow_lift = C.lerp(-0.26, C.lerp(-0.34, -0.45, b3_strain), u_b2_in)
+            jaw_deg = C.lerp(1.4, C.lerp(3.5, 7.8, b3_strain), u_b2_in)
+            smile = C.lerp(0.0, -0.18 * iso_pull, u_b2_in)
+            squint_amt = C.lerp(0.18, C.lerp(0.32, 0.54, b3_strain), u_b2_in)
 
-        # Beat 4 (901..1200): Tense Re-Grip on Golden-Hour Descent (35,000 ft -> 700 ft)
+        # ── BEAT 4 (901..1200): Golden-Hour Descent Re-Grip (35,000 ft -> 700 ft) ──
         elif ff <= 1200.0:
             u_ease = C.smootherstep(901.0, 965.0, ff)
             u_regrip = C.smootherstep(1130.0, 1195.0, ff)
-            # Saccade glances up at golden sunset porthole 5 frames ahead of head turn
             eye_sun = C.smootherstep(1022.0, 1028.0, ff) * (1.0 - C.smootherstep(1124.0, 1131.0, ff))
             head_sun = C.smootherstep(1027.0, 1036.0, ff) * (1.0 - C.smootherstep(1129.0, 1140.0, ff))
 
-            loc_x = C.lerp(ax0 - 0.095, ax0 - 0.075, u_ease) - 0.02 * u_regrip
-            loc_y = ay0
-            thigh_l_rx = C.lerp(-22.0, -14.0, u_ease) - 4.0 * u_regrip
-            shin_l_rx = C.lerp(42.0, 28.0, u_ease) + 8.0 * u_regrip
-            thigh_r_rx = C.lerp(-18.0, -12.0, u_ease) - 4.0 * u_regrip
-            shin_r_rx = C.lerp(36.0, 24.0, u_ease) + 8.0 * u_regrip
-            abduct_deg = C.lerp(10.0, 7.5, u_ease) + 1.5 * u_regrip
+            loc_x = C.lerp(ax0 - 0.19, ax0 - 0.12, u_ease) - 0.03 * u_regrip
+            loc_y = C.lerp(ay0 + 0.012, ay0, u_ease)
+            thigh_l_rx = C.lerp(-24.0, -18.0, u_ease) - 4.0 * u_regrip
+            shin_l_rx = C.lerp(38.0, 30.0, u_ease) + 6.0 * u_regrip
+            thigh_r_rx = C.lerp(-21.0, -16.0, u_ease) - 4.0 * u_regrip
+            shin_r_rx = C.lerp(34.0, 28.0, u_ease) + 6.0 * u_regrip
+            abduct_deg = C.lerp(11.0, 9.0, u_ease) + 1.5 * u_regrip
 
-            torso_rx = C.lerp(-9.5, 2.5, u_ease) + 2.5 * u_regrip + 1.0 * breath
-            torso_ry = C.lerp(-1.5, 0.0, u_ease)
-            torso_rz = 2.0 * head_sun
-            head_pitch = C.lerp(2.0, 7.0, u_ease) - 14.0 * head_sun + 3.0 * u_regrip
-            head_yaw = 4.0 * head_sun
-            head_roll = 1.5 * head_sun
-            eye_pitch = C.lerp(5.5, 7.5, u_ease) - 16.5 * eye_sun + 2.5 * u_regrip
-            eye_yaw = 4.5 * eye_sun
-            brow_lift = C.lerp(-0.28, -0.06, u_ease) + 0.14 * head_sun - 0.22 * u_regrip
-            jaw_deg = C.lerp(2.8, 0.8, u_ease) + 1.2 * u_regrip
-            squint_amt = C.lerp(0.26, 0.12, u_ease) + 0.18 * head_sun
+            torso_rx = C.lerp(-12.0, -1.5, u_ease) + 2.5 * u_regrip + 1.0 * breath
+            torso_ry = C.lerp(-1.54, 0.0, u_ease)
+            torso_rz = C.lerp(+4.55, +4.0, u_ease) + 3.5 * head_sun
+            head_pitch = C.lerp(1.0, 6.0, u_ease) - 13.5 * head_sun + 2.5 * u_regrip
+            head_yaw = C.lerp(20.0, 14.0, u_ease) + 8.0 * head_sun
+            head_roll = C.lerp(-2.1, 0.0, u_ease) + 2.0 * head_sun
+            eye_pitch = C.lerp(4.5, 7.0, u_ease) - 16.0 * eye_sun + 2.0 * u_regrip
+            eye_yaw = C.lerp(5.5, 4.0, u_ease) + 6.5 * head_sun
+            brow_lift = C.lerp(-0.34, -0.08, u_ease) + 0.18 * head_sun - 0.24 * u_regrip
+            jaw_deg = C.lerp(3.5, 1.0, u_ease) + 1.6 * u_regrip
+            squint_amt = C.lerp(0.32, 0.14, u_ease) + 0.18 * head_sun
 
-        # Beat 5 (1201..1530): 180° Unlock Snap -> Inward Pull -> +0.24m Shock Stagger in 170-mph Hurricane!
+        # ── BEAT 5 (1201..1530): 180° Snap -> Door Blasts Open -> EXTREME "GAND FATT GYI" TERROR! ──
         elif ff <= 1530.0:
             u_snap = C.smootherstep(1252.0, 1292.0, ff)
-            u_pull_in = C.smootherstep(1292.0, 1324.0, ff)
-            u_stagger = C.smootherstep(1324.0, 1378.0, ff)
-            u_shield = C.smootherstep(1332.0, 1372.0, ff)
+            u_pull_in = C.smootherstep(1292.0, 1318.0, ff)
+            u_blast = C.smootherstep(1316.0, 1358.0, ff)
+            u_panic_cu = C.smootherstep(1338.0, 1368.0, ff) * (1.0 - C.smootherstep(1452.0, 1480.0, ff))
+            u_wall_brace = C.smootherstep(1455.0, 1488.0, ff)
 
-            # High-frequency aerodynamic 170-mph wind buffeting on torso & head
-            buffet_a = math.sin(ff * 0.58) * 1.8 + math.cos(ff * 1.17) * 0.9
-            buffet_b = math.sin(ff * 0.83 + 1.1) * 1.4 + math.cos(ff * 1.49) * 0.7
+            # High-frequency 170-mph hurricane wind shudder (multi-harmonic violent buffeting!)
+            shudder_a = math.sin(ff * 0.92) * 2.4 + math.cos(ff * 1.78) * 1.3
+            shudder_b = math.sin(ff * 1.24 + 0.8) * 2.1 + math.cos(ff * 2.15) * 1.0
 
-            # Step-by-step root trajectory:
-            #   f=1201..1292: braced at X=-1.05, shifting slightly aft Y=-0.06 as handle arcs to 180°
-            #   f=1292..1324: pulls back slightly (-1.05 -> -0.94) as plug door clears inward +0.145m
-            #   f=1324..1378: STAGGERS BACK +0.24m (-0.94 -> -0.70) into cabin as hurricane explodes in!
-            loc_x = ax0 - 0.09 + 0.11 * u_pull_in + 0.24 * u_stagger + 0.014 * wind * math.sin(ff * 0.44)
-            loc_y = C.lerp(ay0, ay0 - 0.08, u_snap) - 0.04 * u_stagger
+            # Exact +C.actor_stagger_x_at(ff) (+0.28m) backward recoil away from blasting doorway!
+            pre_blast_x = C.lerp(ax0 - 0.15, ax0, u_pull_in)
+            stagger_x = C.actor_stagger_x_at(ff)
+            loc_x = pre_blast_x + stagger_x + 0.016 * wind * math.sin(ff * 0.72)
+            loc_y = C.lerp(ay0, ay0 - 0.04, u_blast) + 0.010 * wind * math.cos(ff * 0.94)
 
-            # Athletic braced stance -> staggered defensive stride (both boots grounded flat on Z=0!)
-            thigh_l_rx = C.lerp(-18.0, -24.0, u_stagger)
-            shin_l_rx = C.lerp(36.0, 34.0, u_stagger)
-            thigh_r_rx = C.lerp(-16.0, +4.0, u_stagger)
-            shin_r_rx = C.lerp(32.0, 16.0, u_stagger)
-            abduct_deg = C.lerp(9.0, 11.5, u_stagger)
+            # Knees buckle into defensive crouch (`-8cm` drop matching C.actor_eyes_world_at!)
+            thigh_l_rx = C.lerp(-22.0, -30.5, u_blast)
+            shin_l_rx = C.lerp(36.0, 52.0, u_blast)
+            thigh_r_rx = C.lerp(-20.0, -25.5, u_blast)
+            shin_r_rx = C.lerp(34.0, 45.5, u_blast)
+            abduct_deg = C.lerp(10.5, 13.0, u_blast)
 
-            # Torso: rises during 180° snap -> pulls back with door -> blown back (-13° + buffet) in hurricane!
-            snap_recoil = -3.2 * math.sin(math.pi * C.clamp((ff - 1280.0) / 18.0, 0.0, 1.0)) if 1280.0 <= ff <= 1298.0 else 0.0
+            # Torso whips violently back & sideways in 170-mph blast, then holds braced lean (-14.5°)!
+            blast_whip = math.sin(math.pi * C.clamp((ff - 1316.0) / 52.0, 0.0, 1.0)) if 1316.0 <= ff <= 1368.0 else 0.0
+            snap_recoil = -3.5 * math.sin(math.pi * C.clamp((ff - 1280.0) / 18.0, 0.0, 1.0)) if 1280.0 <= ff <= 1298.0 else 0.0
             torso_rx = (
-                C.lerp(4.5, -2.5, u_snap)
-                - 7.5 * u_pull_in
-                - 4.5 * u_stagger
+                C.lerp(1.0, -5.0, u_snap)
+                - 6.5 * u_pull_in
+                - 8.5 * u_blast
+                - 6.5 * blast_whip
+                + 5.5 * u_wall_brace
                 + snap_recoil
-                + buffet_a * wind
-                + 1.1 * breath * breath_amp
+                + shudder_a * wind
+                + 1.3 * breath * breath_amp
             )
-            torso_ry = C.lerp(0.0, 3.5, u_snap) - 5.5 * u_stagger + buffet_b * 0.65 * wind
-            torso_rz = C.lerp(0.0, 10.5, u_snap) - 24.0 * u_stagger + buffet_b * 0.8 * wind
+            torso_ry = C.lerp(0.0, 3.0, u_snap) - 8.0 * u_blast - 4.0 * blast_whip + shudder_b * 0.85 * wind
+            # Open torso toward `-Y` camera during Shot 5C so panicked chest & arms read clearly!
+            torso_rz = C.lerp(+4.0, +10.0, u_snap) + 12.0 * u_panic_cu - 8.0 * u_wall_brace + shudder_b * 1.0 * wind
 
-            # Eyes track rising handle 4 frames ahead -> wide-eyed shock at door_pop_open (f=1296) -> wind flinch!
-            eye_handle_up = -10.5 * math.sin(math.pi * C.smootherstep(1248.0, 1288.0, ff))
+            # Eyes track rising handle 4 frames ahead -> EXTREME WIDE-EYED TERROR + WILD SACCADES!
+            eye_handle_up = -10.0 * math.sin(math.pi * C.smootherstep(1248.0, 1288.0, ff))
             head_handle_up = -8.0 * math.sin(math.pi * C.smootherstep(1252.0, 1292.0, ff))
-            shock_peak = C.smootherstep(1292.0, 1308.0, ff) * (1.0 - C.smootherstep(1345.0, 1385.0, ff))
+            terror_env = C.smootherstep(1294.0, 1318.0, ff)
+
+            # Head whips wildly between wide-open doorway (`-X`) and cabin aisle (`+Y/-Y`) in disbelief!
+            # During Shot 5C (`1346..1455`), keep face dramatically angled `+20°..+28°` toward camera side!
+            disbelief_whip_head = 26.0 * math.sin((ff - 1455.0) * 0.095) * u_wall_brace
+            disbelief_whip_eye = 14.0 * math.sin((ff - 1450.0) * 0.095) * u_wall_brace  # 5 frames ahead!
 
             head_pitch = (
-                C.lerp(7.5, 2.0, u_snap)
+                C.lerp(8.5, 1.5, u_snap)
                 + head_handle_up
-                - 4.5 * shock_peak
-                + 10.5 * u_shield
-                + buffet_b * 0.7 * wind
+                - 6.5 * blast_whip
+                + 2.0 * u_blast
+                + shudder_b * 0.9 * wind
             )
-            head_yaw = C.lerp(0.0, 8.0, u_snap) - 18.0 * u_shield + buffet_a * 0.55 * wind
-            head_roll = C.lerp(0.0, -2.5, u_snap) + 7.0 * u_shield + buffet_b * 0.45 * wind
+            head_yaw = (
+                C.lerp(14.0, 18.0, u_snap)
+                + 9.5 * u_panic_cu
+                + 6.0 * math.sin((ff - 1345.0) * 0.14) * u_panic_cu
+                + disbelief_whip_head
+                + shudder_a * 0.65 * wind
+            )
+            head_roll = C.lerp(0.0, -2.5, u_snap) + 8.5 * blast_whip + 7.5 * u_blast + shudder_b * 0.7 * wind
 
-            eye_pitch = C.lerp(8.5, 2.5, u_snap) + eye_handle_up - 3.5 * shock_peak + 4.5 * u_shield
-            eye_yaw = C.lerp(0.0, 9.0, u_snap) - 8.0 * u_shield
+            sac_y, sac_p = _panic_saccade_target(ff, phase_off=0.0)
+            eye_pitch = C.lerp(9.0, 2.0, u_snap) + eye_handle_up + sac_p * terror_env
+            eye_yaw = C.lerp(4.0, 6.0, u_snap) + sac_y * terror_env + disbelief_whip_eye * 0.45
 
-            # Shock expression: brow shoots up at pop -> furrows/flinches in 170-mph wind!
-            brow_lift = C.lerp(-0.26, +0.46, shock_peak) - 0.34 * u_shield
-            # Shock gasp strictly clamped <= 10.8° (well within V14 14.0° limit!)
-            jaw_deg = C.clamp(1.5 + 9.2 * C.smootherstep(1294.0, 1318.0, ff) - 1.8 * C.smootherstep(1420.0, 1525.0, ff), 0.0, 10.8)
-            wide_amt = shock_peak * 0.95
-            squint_amt = C.lerp(0.14, 0.78, u_shield) * (1.0 - 0.85 * shock_peak)
+            # EXTREME FACIAL TERROR:
+            #   - Eyebrows rocketed HIGH UP (`brow_lift = +0.92` + inner-brow panic pinch!)
+            #   - Upper eyelids WIDE OPEN (`orbicularis03 = -11.5°` via `wide_amt = 1.0`!)
+            #   - Mouth wide open in raw terrified scream (`jaw_deg = 12.8°` peak, strictly <= 13.5°!)
+            brow_lift = C.lerp(-0.32, +0.92, terror_env)
+            panic_pinch = terror_env
+            scream_shudder = 0.45 * math.sin(ff * 0.85) * wind
+            jaw_peak = C.smootherstep(1295.0, 1335.0, ff)
+            jaw_deg = C.clamp(2.6 + 10.2 * jaw_peak - 1.0 * u_wall_brace + scream_shudder, 0.0, 13.5)
+            smile = -0.36 * terror_env
+            wide_amt = terror_env
+            squint_amt = C.lerp(0.14, 0.0, terror_env)
 
-        # Beat 6 (1531..1800): Surviving Showcase — Braced Safely Inside Doorway, Wind Subsides, Stunned Relief!
+        # ── BEAT 6 (1531..1800): Braced Hard in Gale -> Head-Whipping Disbelief -> Shell-Shocked Survivor! ──
         else:
-            u_recov = C.smootherstep(1531.0, 1655.0, ff)
-            buffet_a = (math.sin(ff * 0.55) * 1.4 + math.cos(ff * 1.12) * 0.6) * wind
-            buffet_b = (math.sin(ff * 0.78 + 0.9) * 1.1) * wind
+            u_gale_hold = 1.0 - C.smootherstep(1665.0, 1735.0, ff)
+            u_recov = C.smootherstep(1665.0, 1790.0, ff)
+            shudder_a = (math.sin(ff * 0.92) * 2.4 + math.cos(ff * 1.78) * 1.3) * wind
+            shudder_b = (math.sin(ff * 1.24 + 0.8) * 2.1 + math.cos(ff * 2.15) * 1.0) * wind
 
-            loc_x = C.lerp(ax0 + 0.26, ax0 + 0.14, u_recov)
-            loc_y = C.lerp(ay0 - 0.12, ay0 - 0.08, u_recov)
-            thigh_l_rx = C.lerp(-24.0, -16.0, u_recov)
-            shin_l_rx = C.lerp(34.0, 30.0, u_recov)
-            thigh_r_rx = C.lerp(+4.0, -10.0, u_recov)
-            shin_r_rx = C.lerp(16.0, 22.0, u_recov)
-            abduct_deg = C.lerp(11.5, 8.5, u_recov)
+            loc_x = ax0 + C.actor_stagger_x_at(ff) + 0.016 * wind * math.sin(ff * 0.72)
+            loc_y = C.lerp(ay0 - 0.04, ay0 - 0.02, u_recov) + 0.010 * wind * math.cos(ff * 0.94)
 
-            torso_rx = C.lerp(-14.0, -4.5, u_recov) + buffet_a * 0.75 + 1.6 * breath * breath_amp
-            torso_ry = C.lerp(-5.5, -1.5, u_recov) + buffet_b * 0.4
-            torso_rz = C.lerp(-14.0, -5.0, u_recov) + buffet_b * 0.5
+            thigh_l_rx = C.lerp(-30.5, -20.0, u_recov)
+            shin_l_rx = C.lerp(52.0, 34.0, u_recov)
+            thigh_r_rx = C.lerp(-25.5, -18.0, u_recov)
+            shin_r_rx = C.lerp(45.5, 30.0, u_recov)
+            abduct_deg = C.lerp(13.0, 9.5, u_recov)
 
-            head_pitch = C.lerp(10.0, 1.5, u_recov) + 1.2 * breath + buffet_b * 0.4
-            head_yaw = C.lerp(-12.0, -2.5, u_recov) + 2.5 * math.sin((ff - 1531.0) * 0.028)
-            head_roll = C.lerp(6.5, 1.2, u_recov)
-            eye_pitch = C.lerp(4.0, -1.0, u_recov)
-            eye_yaw = C.lerp(-7.0, +1.5, u_recov)
-            brow_lift = C.lerp(-0.28, +0.20, u_recov)
-            jaw_deg = C.lerp(8.6, 1.4, u_recov)
-            smile = C.lerp(0.0, 0.16, u_recov)
-            squint_amt = C.lerp(0.68, 0.12, u_recov)
-            wide_amt = 0.15 * u_recov
+            torso_rx = C.lerp(-14.5, -5.5, u_recov) + shudder_a + 1.3 * breath * breath_amp
+            torso_ry = C.lerp(-5.0, -1.5, u_recov) + shudder_b * 0.85
+            torso_rz = C.lerp(+2.0, +4.0, u_recov) + shudder_b * 0.85
+
+            # Head keeps whipping between wide-open doorway (-X) & cabin aisle (+Y/-Y) through f=1680!
+            disbelief_whip_head = 26.0 * math.sin((ff - 1455.0) * 0.095) * u_gale_hold
+            disbelief_whip_eye = 14.0 * math.sin((ff - 1450.0) * 0.095) * u_gale_hold
+            sac_y, sac_p = _panic_saccade_target(ff, phase_off=0.0)
+
+            head_pitch = C.lerp(3.5, 1.5, u_recov) + shudder_b * 0.85
+            head_yaw = C.lerp(18.0, 14.0, u_recov) + disbelief_whip_head + shudder_a * 0.65
+            head_roll = C.lerp(5.0, 1.5, u_recov) + shudder_b * 0.65
+
+            eye_pitch = C.lerp(2.0 + sac_p, 0.5, u_recov)
+            eye_yaw = C.lerp(6.0 + sac_y + disbelief_whip_eye * 0.45, 4.0, u_recov)
+
+            brow_lift = C.lerp(+0.92, +0.34, u_recov)
+            panic_pinch = C.lerp(1.0, 0.25, u_recov)
+            jaw_deg = C.clamp(C.lerp(11.8, 2.2, u_recov) + 0.45 * math.sin(ff * 0.85) * wind, 0.0, 13.5)
+            smile = C.lerp(-0.36, 0.0, u_recov)
+            wide_amt = C.lerp(1.0, 0.35, u_recov)
+            squint_amt = C.lerp(0.0, 0.10, u_recov)
 
         # Apply grounded legs + root location
         _apply_grounded_stance(
@@ -1267,126 +1471,189 @@ def _animate_passenger(
         )
         bpy.context.view_layer.update()
 
-        # ── 2. Exact 2-Bone Analytical Arm IK (0.000mm Handle Lock -> Hurricane Shield & Bulkhead Rail) ──
+        # ── 2. Exact 2-Bone Analytical Arm IK (Handle Lock -> Shock Splay -> Face Clutch -> Wall Brace!) ──
         grip_ctr = Vector((gx, gy, gz))
-        # Handle grip points along the crimson bar:
-        #   - rot <= 85°: Right hand at +0.07m along bar_dir (+Y), Left hand at -0.07m along bar_dir (-Y).
-        #   - rot 85°..175° (f=1271..1288): Right hand cranks top over & stays on +Y side (-0.065*bar_dir at 180°),
-        #     Left hand arcs 5cm inboard (+X) to clear Right wrist and locks onto outer -Y end (+0.065*bar_dir at 180°)!
-        #   - Result: ZERO arm crossing, ZERO wrist flip, BOTH hands locked cleanly onto the unlocked bar for inward pull!
         u_over = C.smootherstep(78.0, 152.0, handle_rot)
         r_bar_s = C.lerp(+0.070, -0.062, u_over)
         l_bar_s = C.lerp(-0.070, +0.062, u_over)
         arc_over = math.sin(math.pi * u_over)
-        l_clear_x = 0.085 * arc_over  # Clean inboard clearance while swapping ends at 90°..150°
-        l_clear_y = -0.045 * arc_over  # Slight aft arc keeps >= 10.5cm hand-to-hand separation
+        l_clear_x = 0.085 * arc_over
+        l_clear_y = -0.045 * arc_over
 
         r_handle_tgt = grip_ctr + bar_dir * r_bar_s + Vector((0.012, 0.0, 0.0))
         l_handle_tgt = grip_ctr + bar_dir * l_bar_s + Vector((0.012 + l_clear_x, l_clear_y, 0.0))
 
-        # Palm normal perpendicular to handle bar so curled fingers hook cleanly around the crimson cylinder!
         rot_rad = math.radians(handle_rot)
-        # At 0°: palm points (+0.36, 0, -0.93) overhand pull; tracks smoothly through 90° -> 180°
         palm_r_handle = Vector((0.36, -0.20 * math.sin(rot_rad), -0.90 * math.cos(rot_rad * 0.5) - 0.25)).normalized()
         palm_l_handle = Vector((0.36, +0.20 * math.sin(rot_rad), -0.90 * math.cos(rot_rad * 0.5) - 0.25)).normalized()
         fwd_r_handle = Vector((-0.90, -0.14, -0.32 + 0.42 * math.sin(rot_rad))).normalized()
         fwd_l_handle = Vector((-0.90, +0.14, -0.32 + 0.42 * math.sin(rot_rad))).normalized()
 
-        # Frame 1..28: Rapid decisive reach onto the crimson handle (`handle_grab = 28`)
+        # Shared Beat 5/6 expressive hand poses
+        # (A) Shock-splay chest burst (`f=1318..1345`)
+        r_shock_pos = Vector((loc_x - 0.24, loc_y + 0.23, 1.38))
+        l_shock_pos = Vector((loc_x - 0.24, loc_y - 0.23, 1.36))
+        r_shock_fwd = Vector((-0.25, +0.12, +0.96)).normalized()
+        l_shock_fwd = Vector((-0.25, -0.12, +0.96)).normalized()
+        r_shock_palm = Vector((-0.94, -0.24, +0.24)).normalized()
+        l_shock_palm = Vector((-0.94, +0.24, +0.24)).normalized()
+
+        # (B) Shot 5C Hero Panic Close-Up (`f=1346..1455`):
+        #     Right hand frantically clutches far `+Y` temple/hair (eyes & screaming mouth 100% UNOBSTRUCTED!),
+        #     Left hand desperately white-knuckles cabin bulkhead assist bar `(-1.12, -0.42, 1.24)`!
+        r_clutch_pos = Vector((loc_x - 0.04, loc_y + 0.155, 1.56))
+        r_clutch_fwd = Vector((-0.18, -0.45, +0.87)).normalized()
+        r_clutch_palm = Vector((-0.25, -0.94, -0.22)).normalized()
+        r_clutch_pole = Vector((-0.22, +0.92, -0.30))
+
+        l_rail_pos = Vector(_BULKHEAD_RAIL_WORLD)
+        l_rail_fwd = Vector((-0.80, -0.56, -0.20)).normalized()
+        l_rail_palm = Vector((+0.42, +0.84, -0.34)).normalized()
+        l_rail_pole = Vector((+0.42, -0.68, -0.60))
+
+        # (C) Dual-arm cabin wall/bulkhead gale brace (`f=1456..1680`)
+        r_brace_pos = Vector(_FWD_BULKHEAD_BRACE_WORLD)
+        r_brace_fwd = Vector((-0.76, +0.60, +0.24)).normalized()
+        r_brace_palm = Vector((-0.90, +0.36, -0.24)).normalized()
+        r_brace_pole = Vector((+0.40, +0.72, -0.58))
+
+        # Frame 1..28: Rapid decisive grab onto crimson handle
         if ff < 28.0:
             u_grab = C.smootherstep(1.0, 28.0, ff)
             r_tgt = Vector((-1.36, +0.18, 1.15)).lerp(r_handle_tgt, u_grab)
             l_tgt = Vector((-1.36, -0.06, 1.15)).lerp(l_handle_tgt, u_grab)
             r_fwd, l_fwd = fwd_r_handle, fwd_l_handle
             r_palm, l_palm = palm_r_handle, palm_l_handle
-            r_pole = Vector((+0.35, +0.72, -0.60))
-            l_pole = Vector((+0.35, -0.72, -0.60))
-            r_curl = C.lerp(0.35, 0.88, u_grab)
-            l_curl = C.lerp(0.35, 0.88, u_grab)
+            r_pole = Vector((+0.44, +0.78, -0.68))
+            l_pole = Vector((+0.44, -0.78, -0.68))
+            r_curl = C.lerp(0.35, 0.90, u_grab)
+            l_curl = C.lerp(0.35, 0.90, u_grab)
             clav_e_r, clav_e_l = 4.0, 4.0
             clav_p_r, clav_p_l = C.lerp(6.0, 12.0, u_grab), C.lerp(6.0, 12.0, u_grab)
             r_splay, l_splay = 0.15, 0.15
 
-        # Frames 28..1325: BOTH hands locked onto `C.handle_grip_world_at(f)`!
-        elif ff <= 1325.0:
+        # Frames 28..1318: BOTH hands locked onto crimson handle with flexed athletic pulling elbows!
+        elif ff <= 1318.0:
             yank_tot = max(yank1, yank2, b3_strain * 0.85)
             r_tgt = r_handle_tgt
             l_tgt = l_handle_tgt
             r_fwd, l_fwd = fwd_r_handle, fwd_l_handle
             r_palm, l_palm = palm_r_handle, palm_l_handle
-            r_pole = Vector((+0.36, +0.74, -0.56))
-            l_pole = Vector((+0.36, -0.74, -0.56))
-            # Tight power-grip finger curl around crimson handle; brief relax on Left during 90°..150° regrip
-            r_curl = 0.90
-            l_curl = C.lerp(0.90, 0.36, math.sin(math.pi * u_over))
-            # Clavicles protract forward & elevate under full-weight strain / upward 180° snap
+            # Low & wide elbow poles accentuate flexed biceps pulling hard!
+            r_pole = Vector((+0.44, +0.78, -0.68))
+            l_pole = Vector((+0.44, -0.78, -0.68))
+            r_curl = 0.92
+            l_curl = C.lerp(0.92, 0.36, math.sin(math.pi * u_over))
             up_lift = math.sin(rot_rad) * 7.5
-            clav_e_r = 3.5 + 5.5 * yank_tot + up_lift
-            clav_e_l = 3.5 + 5.5 * yank_tot + up_lift * 0.85
-            clav_p_r = 11.5 + 5.5 * yank_tot
-            clav_p_l = 11.5 + 5.5 * yank_tot
-            r_splay, l_splay = 0.08, 0.08
+            clav_e_r = 3.5 + 6.5 * yank_tot + up_lift
+            clav_e_l = 3.5 + 6.5 * yank_tot + up_lift * 0.85
+            clav_p_r = 11.5 + 6.0 * yank_tot
+            clav_p_l = 11.5 + 6.0 * yank_tot
+            r_splay, l_splay = 0.06, 0.06
 
-        # Frames 1326..1530: Clean release -> Right forearm snaps defensively up vs 170-mph blast, Left grabs bulkhead rail!
-        elif ff <= 1530.0:
-            u_rel = C.smootherstep(1325.0, 1368.0, ff)
-            buffet_hand = Vector((
-                0.012 * math.sin(ff * 0.72),
-                0.010 * math.cos(ff * 0.95),
-                0.010 * math.sin(ff * 1.13),
+        # Frames 1319..1345: Hands rip off swinging handle -> BOTH fly up in front of chest with SPLAYED TERROR FINGERS!
+        elif ff <= 1345.0:
+            u_rip = C.smootherstep(1318.0, 1340.0, ff)
+            trem = Vector((
+                0.015 * math.sin(ff * 1.15),
+                0.012 * math.cos(ff * 1.45),
+                0.014 * math.sin(ff * 1.65),
+            )) * max(0.35, wind)
+
+            r_tgt = r_handle_tgt.lerp(r_shock_pos, u_rip) + trem
+            l_tgt = l_handle_tgt.lerp(l_shock_pos, u_rip) - trem * 0.85
+            r_fwd = fwd_r_handle.lerp(r_shock_fwd, u_rip).normalized()
+            l_fwd = fwd_l_handle.lerp(l_shock_fwd, u_rip).normalized()
+            r_palm = palm_r_handle.lerp(r_shock_palm, u_rip).normalized()
+            l_palm = palm_l_handle.lerp(l_shock_palm, u_rip).normalized()
+            r_pole = Vector((+0.30, +0.84, -0.50))
+            l_pole = Vector((+0.30, -0.84, -0.50))
+            r_curl = C.lerp(0.88, 0.12, u_rip)
+            l_curl = C.lerp(0.88, 0.12, u_rip)
+            r_splay = C.lerp(0.08, 0.85, u_rip)
+            l_splay = C.lerp(0.08, 0.85, u_rip)
+            clav_e_r = C.lerp(5.0, 13.5, u_rip)
+            clav_e_l = C.lerp(5.0, 13.5, u_rip)
+            clav_p_r = C.lerp(11.0, 7.0, u_rip)
+            clav_p_l = C.lerp(11.0, 7.0, u_rip)
+
+        # Frames 1346..1455 (Shot 5C Hero Panic Close-Up!):
+        # Right hand frantically clutches side of face & hair (eyes/mouth 100% clear!),
+        # Left hand desperately white-knuckles cabin bulkhead assist bar `(-1.12, -0.42, 1.24)`!
+        elif ff <= 1455.0:
+            u_cu = C.smootherstep(1345.0, 1364.0, ff)
+            trem_r = Vector((
+                0.012 * math.sin(ff * 1.25),
+                0.008 * math.cos(ff * 1.62),
+                0.014 * math.sin(ff * 1.48),
             )) * wind
 
-            # Right forearm raised defensively shielding brow/eyes from 170-mph wind!
-            r_shield_tgt = Vector((loc_x - 0.16, loc_y + 0.16, 1.54)) + buffet_hand
-            r_tgt = r_handle_tgt.lerp(r_shield_tgt, u_rel)
-            r_fwd = fwd_r_handle.lerp(Vector((-0.35, -0.72, +0.60)).normalized(), u_rel).normalized()
-            r_palm = palm_r_handle.lerp(Vector((-0.90, -0.25, +0.35)).normalized(), u_rel).normalized()
-            r_pole = Vector((-0.35, +0.85, -0.35))
-            r_curl = C.lerp(0.90, 0.16, u_rel)
-            r_splay = C.lerp(0.08, 4.5, u_rel)
-            clav_e_r = C.lerp(5.0, 12.5, u_rel)
-            clav_p_r = C.lerp(12.0, 9.0, u_rel)
+            r_tgt = r_shock_pos.lerp(r_clutch_pos, u_cu) + trem_r
+            r_fwd = r_shock_fwd.lerp(r_clutch_fwd, u_cu).normalized()
+            r_palm = r_shock_palm.lerp(r_clutch_palm, u_cu).normalized()
+            r_pole = Vector((+0.30, +0.84, -0.50)).lerp(r_clutch_pole, u_cu).normalized()
+            r_curl = C.lerp(0.12, 0.42, u_cu)
+            r_splay = C.lerp(0.85, 0.38, u_cu)
+            clav_e_r = C.lerp(13.5, 14.5, u_cu)
+            clav_p_r = C.lerp(7.0, 6.0, u_cu)
 
-            # Left hand clamps tightly onto aft cabin bulkhead assist rail!
-            rail_tgt = Vector(_BULKHEAD_RAIL_WORLD)
-            l_tgt = l_handle_tgt.lerp(rail_tgt, u_rel)
-            l_fwd = fwd_l_handle.lerp(Vector((-0.78, -0.58, -0.22)).normalized(), u_rel).normalized()
-            l_palm = palm_l_handle.lerp(Vector((+0.45, +0.82, -0.34)).normalized(), u_rel).normalized()
-            l_pole = Vector((+0.42, -0.68, -0.60))
-            l_curl = C.lerp(0.55, 0.90, u_rel)
-            l_splay = 0.10
-            clav_e_l = C.lerp(5.0, 3.0, u_rel)
-            clav_p_l = C.lerp(12.0, 10.0, u_rel)
+            l_tgt = l_shock_pos.lerp(l_rail_pos, u_cu)
+            l_fwd = l_shock_fwd.lerp(l_rail_fwd, u_cu).normalized()
+            l_palm = l_shock_palm.lerp(l_rail_palm, u_cu).normalized()
+            l_pole = Vector((+0.30, -0.84, -0.50)).lerp(l_rail_pole, u_cu).normalized()
+            l_curl = C.lerp(0.12, 0.95, u_cu)
+            l_splay = C.lerp(0.85, 0.05, u_cu)
+            clav_e_l = C.lerp(13.5, 4.0, u_cu)
+            clav_p_l = C.lerp(7.0, 12.0, u_cu)
 
-        # Beat 6 (1531..1800): Braced safely inside doorway holding assist rail, right arm lowers into stunned relief!
-        else:
-            u_recov = C.smootherstep(1531.0, 1665.0, ff)
-            buffet_hand = Vector((
-                0.008 * math.sin(ff * 0.68),
-                0.006 * math.cos(ff * 0.90),
+        # Frames 1456..1680: BOTH arms brace hard against cabin wall/bulkhead into the 170-mph gale!
+        elif ff <= 1680.0:
+            u_br = C.smootherstep(1455.0, 1484.0, ff)
+            trem_w = Vector((
                 0.006 * math.sin(ff * 1.05),
+                0.006 * math.cos(ff * 1.32),
+                0.007 * math.sin(ff * 1.48),
             )) * wind
 
-            r_shield_tgt = Vector((loc_x - 0.16, loc_y + 0.16, 1.54))
-            r_steady_tgt = Vector((loc_x - 0.18, loc_y + 0.28, 1.18 + 0.015 * breath))
-            r_tgt = r_shield_tgt.lerp(r_steady_tgt, u_recov) + buffet_hand
-            r_fwd = Vector((-0.35, -0.72, +0.60)).lerp(Vector((-0.78, +0.36, -0.50)), u_recov).normalized()
-            r_palm = Vector((-0.90, -0.25, +0.35)).lerp(Vector((-0.32, -0.72, -0.60)), u_recov).normalized()
-            r_pole = Vector((-0.35, +0.85, -0.35)).lerp(Vector((+0.45, +0.72, -0.52)), u_recov).normalized()
-            r_curl = C.lerp(0.16, 0.34, u_recov)
-            r_splay = C.lerp(4.5, 0.4, u_recov)
-            clav_e_r = C.lerp(12.5, 2.5, u_recov)
-            clav_p_r = C.lerp(9.0, 6.0, u_recov)
+            r_tgt = r_clutch_pos.lerp(r_brace_pos, u_br) + trem_w
+            r_fwd = r_clutch_fwd.lerp(r_brace_fwd, u_br).normalized()
+            r_palm = r_clutch_palm.lerp(r_brace_palm, u_br).normalized()
+            r_pole = r_clutch_pole.lerp(r_brace_pole, u_br).normalized()
+            r_curl = C.lerp(0.42, 0.14, u_br)
+            r_splay = C.lerp(0.38, 0.45, u_br)
+            clav_e_r = C.lerp(14.5, 4.5, u_br)
+            clav_p_r = C.lerp(6.0, 12.5, u_br)
 
-            # Left hand stays anchored safely on interior aft assist handle
-            l_tgt = Vector(_BULKHEAD_RAIL_WORLD)
-            l_fwd = Vector((-0.78, -0.58, -0.22)).normalized()
-            l_palm = Vector((+0.45, +0.82, -0.34)).normalized()
-            l_pole = Vector((+0.42, -0.68, -0.60))
+            l_tgt = l_rail_pos
+            l_fwd = l_rail_fwd
+            l_palm = l_rail_palm
+            l_pole = l_rail_pole
+            l_curl = 0.94
+            l_splay = 0.05
+            clav_e_l = 4.0
+            clav_p_l = 12.0
+
+        # Frames 1681..1800: Wind eases slightly -> still anchored to bulkhead in stunned survivor recovery
+        else:
+            u_end = C.smootherstep(1680.0, 1785.0, ff)
+            r_steady_pos = Vector((loc_x - 0.24, loc_y + 0.28, 1.22 + 0.015 * breath))
+            r_tgt = r_brace_pos.lerp(r_steady_pos, u_end)
+            r_fwd = r_brace_fwd.lerp(Vector((-0.80, +0.34, -0.48)).normalized(), u_end).normalized()
+            r_palm = r_brace_palm.lerp(Vector((-0.34, -0.72, -0.60)).normalized(), u_end).normalized()
+            r_pole = r_brace_pole.lerp(Vector((+0.44, +0.72, -0.54)).normalized(), u_end).normalized()
+            r_curl = C.lerp(0.14, 0.34, u_end)
+            r_splay = C.lerp(0.45, 0.16, u_end)
+            clav_e_r = C.lerp(4.5, 2.5, u_end)
+            clav_p_r = C.lerp(12.5, 7.0, u_end)
+
+            l_tgt = l_rail_pos
+            l_fwd = l_rail_fwd
+            l_palm = l_rail_palm
+            l_pole = l_rail_pole
             l_curl = 0.88
-            l_splay = 0.10
-            clav_e_l = 2.8
-            clav_p_l = 9.0
+            l_splay = 0.06
+            clav_e_l = 3.2
+            clav_p_l = 10.0
 
         _solve_arm_ik_world(
             rig=rig,
@@ -1417,29 +1684,285 @@ def _animate_passenger(
             frame=f,
         )
 
-        # ── 3. Living Facial Acting, Saccades, Brow Furrow & Strictly Clamped Jaw ──
+        # ── 3. Extreme Living Facial Acting, Wide Terror Eyes, Panic Brow Pinch & Strictly Clamped Jaw ──
         mc.apply_facial_acting(
             rig,
             t=t_s,
             frame=f,
-            jaw_open_deg=C.clamp(jaw_deg, 0.0, 11.0),
+            jaw_open_deg=C.clamp(jaw_deg, 0.0, 13.5),
             brow_lift=brow_lift,
             smile=smile,
             blink_period=3.2,
             blink_phase=0.65,
             eye_yaw_deg=eye_yaw,
             eye_pitch_deg=eye_pitch,
-            lip_narrow=0.18 if ff >= 1294.0 and ff <= 1480.0 else 0.0,
+            lip_narrow=0.28 if 1296.0 <= ff <= 1560.0 else 0.0,
         )
-        _apply_eyelids_with_emotion(
+        _apply_eyelids_and_panic_face(
             rig=rig,
             t_s=t_s,
             frame=f,
             eye_pitch_deg=eye_pitch,
             squint_amt=squint_amt,
             wide_amt=wide_amt,
+            brow_lift=brow_lift,
+            panic_pinch=panic_pinch,
             blink_period=3.2,
             blink_phase=0.65,
+        )
+
+
+def _animate_co_passenger(
+    rig: bpy.types.Object,
+    base_z: float,
+    total_frames: int,
+) -> None:
+    """
+    Animate `Seated_Passenger_B` (~220 keyframes) seated in Row 12 port exit seat (`C.COPAX_POS`, facing `+Y`):
+      - Beats 1–4: Leaning forward nervously watching hero passenger yank the door, gripping armrests!
+      - Beats 5–6 (`f >= 1300`): Hurls BOTH hands up over head/face in sheer panic, ducks forward into
+        terrified brace position (`spine +28°`), jaw wide in a scream (`12.0°`), wide staring eyes
+        (`-11.5°`), shaking violently in the 170-mph cabin wind!
+    """
+    l_thigh, l_shin = _measure_leg_lengths(rig)
+    prev_quats: dict[str, Quaternion] = {}
+
+    # ~215 clean keyframes: step=14 globally + dense Beat 5 panic explosion & wind-shake
+    kf_set: set[int] = set(range(1, total_frames + 1, 14))
+    kf_set.update(range(1296, 1480, 4))
+    kf_set.update(range(1480, 1680, 10))
+    kf_set.update({
+        1, 28, 66, 95, 144, 212, 245, 300, 600, 900, 1200,
+        1284, 1296, 1300, 1318, 1332, 1345, 1376, 1420, 1455, 1530, 1680, total_frames,
+    })
+    all_kfs = sorted(f for f in kf_set if 1 <= f <= total_frames)
+
+    cx0, cy0 = C.COPAX_POS[0], C.COPAX_POS[1]
+    # Seat armrest world anchors for Row 12 port seat centered at (-1.10, -1.42) facing +Y:
+    # Left (-X window side), Right (+X aisle side)
+    l_armrest_pos = Vector((cx0 - 0.21, cy0 + 0.16, 0.635))
+    r_armrest_pos = Vector((cx0 + 0.21, cy0 + 0.16, 0.635))
+
+    for f in all_kfs:
+        ff = float(f)
+        t_s = (ff - 1.0) / float(C.FPS)
+        wind = C.windstorm_intensity_at(ff)
+        yank1, yank2, _b3 = _compute_yank_envelopes(ff)
+
+        breath_freq = 2.4 if ff < 1300.0 else 4.6
+        breath = math.sin(t_s * breath_freq + 0.9)
+
+        # Seated grounded legs: thighs forward (-84°), shins vertical (+82°), boots flat on Z=0.00!
+        # Analytical drop_z ≈ 0.38m places hips cleanly on seat cushion & eyes at Z ≈ 1.24m!
+        thigh_rx = -84.0
+        shin_rx = +82.0
+        abduct_deg = 7.0
+
+        # Beats 1–4 (`f < 1300`): Seated upright leaning forward nervously watching the hero yank the door!
+        if ff < 1300.0:
+            alarm = max(yank1 * 0.85, yank2 * 1.0, C.smootherstep(1252.0, 1298.0, ff))
+            jolt = math.sin(ff * 1.35) * 0.9 * alarm
+
+            # Forward nervous lean (`+10°..+14°`), angled slightly left (`+rz`) toward port door!
+            torso_rx = C.lerp(9.5, 14.5, alarm) + 0.8 * breath + jolt * 0.4
+            torso_ry = -1.5 * alarm
+            torso_rz = C.lerp(+4.0, +7.5, alarm)
+
+            head_pitch = C.lerp(-5.0, -9.0, alarm) + jolt * 0.3
+            head_yaw = C.lerp(+5.0, +10.0, alarm)
+            head_roll = -2.0 * alarm
+
+            eye_pitch = C.lerp(-4.0, -7.5, alarm)
+            eye_yaw = C.lerp(+4.0, +9.0, alarm)
+
+            brow_lift = C.lerp(+0.30, +0.62, alarm)
+            panic_pinch = 0.25 + 0.45 * alarm
+            jaw_deg = C.clamp(C.lerp(1.8, 6.2, alarm), 0.0, 12.8)
+            smile = -0.15 * alarm
+            wide_amt = C.lerp(0.35, 0.72, alarm)
+            squint_amt = 0.0
+
+            l_tgt = l_armrest_pos + Vector((0.0, 0.010 * alarm, 0.005 * alarm))
+            r_tgt = r_armrest_pos + Vector((0.0, 0.010 * alarm, 0.005 * alarm))
+            # Forward is +Y! Hands point +Y gripping armrests, palms down (-Z)
+            l_fwd = Vector((0.05, +0.96, -0.26)).normalized()
+            r_fwd = Vector((-0.05, +0.96, -0.26)).normalized()
+            l_palm = Vector((+0.20, -0.24, -0.95)).normalized()
+            r_palm = Vector((-0.20, -0.24, -0.95)).normalized()
+            l_pole = Vector((-0.68, -0.45, -0.58))
+            r_pole = Vector((+0.68, -0.45, -0.58))
+            l_curl = C.lerp(0.76, 0.92, alarm)
+            r_curl = C.lerp(0.76, 0.92, alarm)
+            l_splay, r_splay = 0.08, 0.08
+            clav_e_l, clav_e_r = 2.0 + 3.5 * alarm, 2.0 + 3.5 * alarm
+            clav_p_l, clav_p_r = 6.0 + 4.0 * alarm, 6.0 + 4.0 * alarm
+
+        # Beats 5–6 (`f >= 1300`): DOOR EXPLODES OPEN -> HURLS HANDS OVER HEAD/FACE, DUCKS +28° & SCREAMS!
+        else:
+            u_throw = C.smootherstep(1300.0, 1330.0, ff)
+            u_duck = C.smootherstep(1318.0, 1368.0, ff)
+            u_ease_end = C.smootherstep(1680.0, 1790.0, ff)
+
+            shudder_a = (math.sin(ff * 1.08) * 2.5 + math.cos(ff * 1.92) * 1.2) * max(0.35, wind)
+            shudder_b = (math.sin(ff * 1.42 + 0.5) * 2.2 + math.cos(ff * 2.30) * 1.0) * max(0.35, wind)
+
+            # Ducks forward into terrified brace position (`spine +28°`!), shaking violently in 170-mph wind!
+            torso_rx = C.lerp(14.5, 28.0, u_duck) - 9.0 * u_ease_end + shudder_a * 0.9 + 1.4 * breath
+            torso_ry = C.lerp(-1.5, +4.5, u_duck) + shudder_b * 0.75
+            torso_rz = C.lerp(+7.5, +12.0, u_duck) - 4.0 * u_ease_end + shudder_b * 0.85
+
+            # Head ducks slightly yet peeks toward open doorway/aisle in raw terror
+            head_pitch = C.lerp(-9.0, +4.0, u_duck) + shudder_b * 0.75
+            head_yaw = C.lerp(+10.0, +14.0, u_duck) + 7.0 * math.sin((ff - 1330.0) * 0.11) * (1.0 - u_ease_end)
+            head_roll = -5.5 * u_duck + shudder_a * 0.65
+
+            sac_y, sac_p = _panic_saccade_target(ff, phase_off=15.0)
+            eye_pitch = C.lerp(-7.0, sac_p * 0.75, u_throw)
+            eye_yaw = C.lerp(+8.0, sac_y * 0.85, u_throw)
+
+            # Wide screaming terror (`jaw = 12.0°`, `wide_amt = 1.0`, `brow_lift = +0.90`!)
+            brow_lift = C.lerp(+0.62, +0.90, u_throw) - 0.25 * u_ease_end
+            panic_pinch = C.lerp(0.70, 1.0, u_throw) - 0.35 * u_ease_end
+            jaw_deg = C.clamp(
+                C.lerp(6.2, 12.0, u_throw) - 4.5 * u_ease_end + 0.45 * math.sin(ff * 0.95) * wind,
+                0.0,
+                12.8,
+            )
+            smile = -0.34 * (1.0 - 0.5 * u_ease_end)
+            wide_amt = C.lerp(0.72, 1.0, u_throw) - 0.30 * u_ease_end
+            squint_amt = 0.0
+
+            # Hurls BOTH hands up over head/face in sheer panic!
+            # Stage 1 (`1300..1330`): Splayed-finger shock throw straight up!
+            # Stage 2 (`1330..1800`): Hands clutch/shield sides of head & brow in terrified brace!
+            trem_l = Vector((0.012 * math.sin(ff * 1.3), 0.010 * math.cos(ff * 1.6), 0.012 * math.sin(ff * 1.8))) * wind
+            trem_r = Vector((-0.012 * math.cos(ff * 1.2), 0.010 * math.sin(ff * 1.5), 0.012 * math.cos(ff * 1.7))) * wind
+
+            l_burst_pos = Vector((cx0 - 0.24, cy0 + 0.36, 1.18))
+            r_burst_pos = Vector((cx0 + 0.24, cy0 + 0.36, 1.18))
+            l_head_pos = Vector((cx0 - 0.16, cy0 + 0.34, 1.15 - 0.03 * u_ease_end))
+            r_head_pos = Vector((cx0 + 0.16, cy0 + 0.34, 1.15 - 0.03 * u_ease_end))
+
+            u_clutch = C.smootherstep(1328.0, 1365.0, ff)
+            l_tgt = l_armrest_pos.lerp(l_burst_pos.lerp(l_head_pos, u_clutch), u_throw) + trem_l
+            r_tgt = r_armrest_pos.lerp(r_burst_pos.lerp(r_head_pos, u_clutch), u_throw) + trem_r
+
+            l_fwd = Vector((0.05, +0.96, -0.26)).lerp(Vector((+0.42, -0.25, +0.87)), u_throw).normalized()
+            r_fwd = Vector((-0.05, +0.96, -0.26)).lerp(Vector((-0.42, -0.25, +0.87)), u_throw).normalized()
+            l_palm = Vector((+0.20, -0.24, -0.95)).lerp(Vector((+0.88, -0.35, -0.32)), u_throw).normalized()
+            r_palm = Vector((-0.20, -0.24, -0.95)).lerp(Vector((-0.88, -0.35, -0.32)), u_throw).normalized()
+            l_pole = Vector((-0.78, +0.42, -0.45))
+            r_pole = Vector((+0.78, +0.42, -0.45))
+
+            l_curl = C.lerp(0.90, C.lerp(0.10, 0.38, u_clutch), u_throw)
+            r_curl = C.lerp(0.90, C.lerp(0.10, 0.38, u_clutch), u_throw)
+            l_splay = C.lerp(0.08, C.lerp(0.88, 0.42, u_clutch), u_throw)
+            r_splay = C.lerp(0.08, C.lerp(0.88, 0.42, u_clutch), u_throw)
+            clav_e_l = C.lerp(4.0, 14.0, u_throw)
+            clav_e_r = C.lerp(4.0, 14.0, u_throw)
+            clav_p_l = C.lerp(8.0, 10.0, u_throw)
+            clav_p_r = C.lerp(8.0, 10.0, u_throw)
+
+        _apply_grounded_stance(
+            rig=rig,
+            base_z=base_z,
+            l_thigh=l_thigh,
+            l_shin=l_shin,
+            loc_x=cx0,
+            loc_y=cy0,
+            thigh_l_rx=thigh_rx,
+            shin_l_rx=shin_rx,
+            thigh_r_rx=thigh_rx,
+            shin_r_rx=shin_rx,
+            abduct_deg=abduct_deg,
+            prev_quats=prev_quats,
+            frame=f,
+        )
+
+        for bname, wf in (
+            ("spine05", 0.22),
+            ("spine04", 0.24),
+            ("spine03", 0.24),
+            ("spine02", 0.16),
+            ("spine01", 0.14),
+        ):
+            _set_char_rot_cont(
+                rig, bname, torso_rx * wf, torso_ry * wf, torso_rz * wf, prev_quats, frame=f
+            )
+
+        _set_char_rot_cont(
+            rig,
+            "neck01",
+            -torso_rx * 0.28 + head_pitch * 0.45,
+            -torso_ry * 0.25 + head_roll * 0.35,
+            -torso_rz * 0.25 + head_yaw * 0.40,
+            prev_quats,
+            frame=f,
+        )
+        _set_char_rot_cont(
+            rig,
+            "head",
+            -torso_rx * 0.22 + head_pitch * 0.55,
+            -torso_ry * 0.20 + head_roll * 0.65,
+            -torso_rz * 0.20 + head_yaw * 0.60,
+            prev_quats,
+            frame=f,
+        )
+        bpy.context.view_layer.update()
+
+        _solve_arm_ik_world(
+            rig=rig,
+            side="L",
+            grip_target_w=(l_tgt.x, l_tgt.y, l_tgt.z),
+            hand_fwd_w=(l_fwd.x, l_fwd.y, l_fwd.z),
+            hand_palm_w=(l_palm.x, l_palm.y, l_palm.z),
+            pole_w=(l_pole.x, l_pole.y, l_pole.z),
+            clav_elev_deg=clav_e_l,
+            clav_protract_deg=clav_p_l,
+            grip_curl=l_curl,
+            prev_quats=prev_quats,
+            splay=l_splay,
+            frame=f,
+        )
+        _solve_arm_ik_world(
+            rig=rig,
+            side="R",
+            grip_target_w=(r_tgt.x, r_tgt.y, r_tgt.z),
+            hand_fwd_w=(r_fwd.x, r_fwd.y, r_fwd.z),
+            hand_palm_w=(r_palm.x, r_palm.y, r_palm.z),
+            pole_w=(r_pole.x, r_pole.y, r_pole.z),
+            clav_elev_deg=clav_e_r,
+            clav_protract_deg=clav_p_r,
+            grip_curl=r_curl,
+            prev_quats=prev_quats,
+            splay=r_splay,
+            frame=f,
+        )
+
+        mc.apply_facial_acting(
+            rig,
+            t=t_s,
+            frame=f,
+            jaw_open_deg=C.clamp(jaw_deg, 0.0, 12.8),
+            brow_lift=brow_lift,
+            smile=smile,
+            blink_period=3.5,
+            blink_phase=1.85,
+            eye_yaw_deg=eye_yaw,
+            eye_pitch_deg=eye_pitch,
+            lip_narrow=0.25 if ff >= 1300.0 else 0.0,
+        )
+        _apply_eyelids_and_panic_face(
+            rig=rig,
+            t_s=t_s,
+            frame=f,
+            eye_pitch_deg=eye_pitch,
+            squint_amt=squint_amt,
+            wide_amt=wide_amt,
+            brow_lift=brow_lift,
+            panic_pinch=panic_pinch,
+            blink_period=3.5,
+            blink_phase=1.85,
         )
 
 
@@ -1448,9 +1971,12 @@ def build_passenger(
     total_frames: int = C.TOTAL_FRAMES,
 ) -> dict[str, Any]:
     """
-    Build, dress, shade, and animate the V14 4K MakeHuman MPFB2 Airplane Passenger.
-    Returns `{"rig", "body", "equipped", "accessories", "height", "base_z"}`.
+    Build, dress, shade, and animate BOTH V14 4K MakeHuman MPFB2 Airplane Passengers:
+      1. `Cabin_Passenger` (Hero Passenger standing at `C.ACTOR_POS`, pulling door & extreme Beat 5/6 panic)
+      2. `Seated_Passenger_B` (Reacting Co-Passenger seated in Row 12 port exit seat at `C.COPAX_POS`)
+    Returns `{"rig", "body", "equipped", "accessories", "height", "base_z", "co_passenger"}`.
     """
+    # ── 1. Hero Passenger (`Cabin_Passenger`) ──
     res = mc.create_realistic_scientist(
         name="Cabin_Passenger",
         floor_z=C.ACTOR_FLOOR_Z,
@@ -1470,12 +1996,65 @@ def build_passenger(
             _link_obj(obj, col)
     bpy.context.view_layer.update()
 
-    _tune_v14_eyes_hair_and_wardrobe(equipped)
+    _tune_v14_eyes_hair_and_wardrobe(
+        equipped,
+        iris_major=(0.18, 0.27, 0.34),
+        iris_minor=(0.065, 0.105, 0.145),
+        iris_s4=(0.024, 0.042, 0.062),
+        shirt_rgb_a=(0.045, 0.068, 0.115),
+        shirt_rgb_b=(0.024, 0.038, 0.068),
+        pants_rgb_a=(0.24, 0.21, 0.17),
+        pants_rgb_b=(0.16, 0.14, 0.11),
+        shoe_rgb_a=(0.058, 0.034, 0.020),
+        shoe_rgb_b=(0.032, 0.018, 0.011),
+    )
     _apply_underclothes_shrink(body, rig)
     M.warm_grade_mpfb_skin(body, gamma=1.08, saturation=1.06, value=0.92)
     accessories = _build_traveler_accessories(rig, col)
-
     _animate_passenger(rig, base_z=base_z, total_frames=total_frames)
+
+    # ── 2. Second Reacting 4K MPFB2 Passenger (`Seated_Passenger_B`) at `C.COPAX_POS` ──
+    co_res = mc.create_realistic_scientist(
+        name="Seated_Passenger_B",
+        floor_z=C.ACTOR_FLOOR_Z,
+        start_xy=(C.COPAX_POS[0], C.COPAX_POS[1]),
+        yaw_deg=C.COPAX_YAW_DEG,
+        cfg=_copax_cfg(),
+    )
+    co_rig: bpy.types.Object = co_res["rig"]
+    co_body: bpy.types.Object = co_res["body"]
+    co_equipped: dict[str, bpy.types.Object] = co_res["equipped"]
+    co_base_z: float = float(co_res.get("base_z", co_rig.location.z))
+
+    _link_obj(co_rig, col)
+    _link_obj(co_body, col)
+    for obj in co_equipped.values():
+        if obj is not None:
+            _link_obj(obj, col)
+    bpy.context.view_layer.update()
+
+    _tune_v14_eyes_hair_and_wardrobe(
+        co_equipped,
+        iris_major=(0.24, 0.15, 0.08),
+        iris_minor=(0.10, 0.06, 0.03),
+        iris_s4=(0.042, 0.024, 0.012),
+        shirt_rgb_a=(0.26, 0.055, 0.045),
+        shirt_rgb_b=(0.17, 0.032, 0.026),
+        pants_rgb_a=(0.035, 0.052, 0.095),
+        pants_rgb_b=(0.020, 0.030, 0.058),
+        shoe_rgb_a=(0.045, 0.032, 0.025),
+        shoe_rgb_b=(0.025, 0.017, 0.012),
+    )
+    _apply_underclothes_shrink(co_body, co_rig)
+    M.warm_grade_mpfb_skin(co_body, gamma=1.06, saturation=1.05, value=0.90)
+    co_accessories = _build_wrist_cuffs(
+        co_rig,
+        col,
+        prefix="CoPax_Burgundy",
+        rgb_a=(0.24, 0.050, 0.042),
+        rgb_b=(0.15, 0.028, 0.024),
+    )
+    _animate_co_passenger(co_rig, base_z=co_base_z, total_frames=total_frames)
 
     return {
         "rig": rig,
@@ -1484,4 +2063,12 @@ def build_passenger(
         "accessories": accessories,
         "height": float(res.get("height", C.ACTOR_HEIGHT_M)),
         "base_z": base_z,
+        "co_passenger": {
+            "rig": co_rig,
+            "body": co_body,
+            "equipped": co_equipped,
+            "accessories": co_accessories,
+            "height": float(co_res.get("height", 1.74)),
+            "base_z": co_base_z,
+        },
     }

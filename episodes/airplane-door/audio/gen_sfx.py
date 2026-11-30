@@ -16,15 +16,17 @@ Strictly obeys AGENTS.md V14 Section 6:
         `handle_grab` (`0.47s`), `handle_yank_1` (`1.10s`), `lightning_2` (`2.40s`),
         `handle_yank_2` (`3.53s`)
       * Beat 2 (`5.0–10.0s`): `xray_sweep_start` (`5.13s`) + 12 cascading titanium stop pings
-      * Beat 3 (`10.0–15.0s`): `pressure_surge` (`10.20s`), `suv_lock_1..5`
-        (`11.20s, 11.57s, 11.90s, 12.25s, 12.60s`) escalating stereo hydraulic slams
-      * Beat 4 (`15.0–20.0s`): `rehook_whoosh` (`15.10s`), `suv_shatter` (`16.60s`),
-        `outflow_hiss` (`18.50s`)
-      * Beat 5 CLIMAX (`20.0–25.5s`) inside BGM silence drop (`21.25–21.62s`):
+      * Beat 3 (`10.0–15.0s`): `pressure_surge` (`10.20s`), `truck_lock_1..3`
+        (`11.13s, 11.77s, 12.40s`) — 3 MASSIVE heavy stainless-steel Cybertruck slam-locks
+        (42 Hz sub impact + cold-rolled armor clang + futuristic EV motor hum whine)
+      * Beat 4 (`15.0–20.0s`): `rehook_whoosh` (`15.10s`), `truck_shatter` (`16.53s`) heavy
+        metallic + crystalline shatter burst, `outflow_hiss` (`18.50s`)
+      * Beat 5 CLIMAX PANIC ERUPTION (`20.0–25.5s`) inside BGM silence drop (`21.25–21.62s`):
         `handle_unlock_snap` (`21.40s`) razor-sharp 180° ratchet + deadbolt CLACK,
         `door_pop_open` (`21.60s`) MASSIVE 3-layer pneumatic unseal BOOM erupting into
-        a roaring 170-mph stereo hurricane cabin windstorm (`21.60–28.5s`) with swirling
-        bandpass gusts, fluttering paper flaps, and urgent dual-tone aviation warning beeps!
+        intense stereo swirling wind-shear roars, dramatic overhead-bin metallic rattling,
+        violently whipping oxygen-mask/curtain snaps, and urgent triple-chime cabin
+        depressurization alarm peaking right at `panic_closeup` (`22.93s`)!
       * Beat 6 (`25.5–30.0s`): `slide_deploy_pop` (`25.75s`) pneumatic slide canister hiss,
         wind settling into runway approach ambience, and `loop_whip_start` (`29.42s`)
         seamless loop whip-whoosh!
@@ -388,7 +390,7 @@ def synth_xray_sweep_and_stops() -> np.ndarray:
     return out.astype(np.float32)
 
 
-# ── 4. Beat 3 Events: 8.2 PSI Pressure Surge + 5 Escalating SUV Hydraulic Locks ─
+# ── 4. Beat 3 Events: 8.2 PSI Pressure Surge + 3 MASSIVE Cybertruck Slam-Locks ─
 
 def synth_pressure_surge() -> np.ndarray:
     """`10.20s`: Rising 3-layer pressurized pneumatic surge (8.2 PSI air flooding against door)."""
@@ -410,54 +412,101 @@ def synth_pressure_surge() -> np.ndarray:
     return _pan_const_power((sub + mid + hi) * _env_ad(n, 0.02, 1.0), -0.15)
 
 
-def synth_suv_hydraulic_lock(idx: int, pan: float) -> np.ndarray:
+def synth_cybertruck_slam_lock(idx: int, pan: float) -> np.ndarray:
     """
-    `11.20s..12.60s` (`suv_lock_1..5`): Escalating 3-layer heavy hydraulic bass-thud lock
-    as each wireframe SUV slams into formation (20,000 lbs total!).
-      1. Sub-bass (`40–78 Hz`): Pitch-dropping heavy hydraulic impact punch
-      2. Mid body (`210–1700 Hz`): Massive pneumatic-steel lock clunk & crunch
-      3. High transient (`4.2–11.2 kHz`): Crisp metallic latch & holographic lock chime
+    `11.13s, 11.77s, 12.40s` (`truck_lock_1..3`): 3 MASSIVE heavy stainless-steel
+    Cybertruck slam-locks (3 x 6,843 lbs = 20,529 lbs pinning the plug door!).
+      1. Sub-bass (`42 Hz` impact): Massive pitch-dropping 42 Hz armored chassis slam + sub-air punch
+      2. Mid body (`190 Hz–2.1 kHz`): Heavy cold-rolled 30X stainless-steel armor plate clang & hydraulic lock crunch
+      3. High transient + EV whine (`2.0–11.8 kHz`): Razor stainless bolt snap + futuristic tri-motor electric hum whine
     """
-    scale = 0.86 + 0.095 * idx  # Escalates progressively from SUV #1 -> SUV #5
-    dur = 0.56 if idx < 4 else 0.82
+    scale = 0.94 + 0.13 * idx  # Escalates strongly from Cybertruck #1 -> #3 (20,529 lbs locked!)
+    dur = 0.74 if idx < 2 else 1.08
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float32) / float(SR)
-    noise = RNG.standard_normal(n).astype(np.float32)
+    t64 = t.astype(np.float64)
+    nL = RNG.standard_normal(n).astype(np.float32)
+    nR = RNG.standard_normal(n).astype(np.float32)
+    st_noise = np.stack([nL, nR], axis=-1)
 
-    # 1. Sub-bass slam (pitch drops harder & deeper as stack builds)
-    f_start = 82.0 + idx * 4.0
-    f_end = 44.0 - idx * 1.4
-    f_sub = (f_start - f_end) * np.exp(-20.0 * t) + f_end
-    sub = np.sin(np.cumsum(2.0 * math.pi * f_sub / SR)).astype(np.float32) * np.exp(-(8.5 - idx * 0.7) * t) * 0.85
+    # 1. MASSIVE 42 Hz Sub-Bass Armored Impact (36-88 Hz)
+    f_start = 86.0 + idx * 5.0
+    f_floor = 42.0 - idx * 0.8
+    f_sub = (f_start - f_floor) * np.exp(-22.0 * t64) + f_floor
+    sub_drop = np.sin(np.cumsum(2.0 * math.pi * f_sub / SR)).astype(np.float32) * np.exp(-(7.6 - idx * 1.1) * t) * 0.96
+    # Locked 42 Hz chest-thump fundamental + low airframe recoil
+    sub_42 = np.sin(2.0 * math.pi * 42.0 * t) * np.exp(-(6.8 - idx * 0.9) * t) * 0.62
+    sub_air = _butter(st_noise, "band", (36.0, 84.0), order=3) * np.exp(-10.5 * t)[:, None] * 0.54
+    sub_layer = _pan_const_power(sub_drop + sub_42, pan * 0.35) + sub_air
 
-    # 2. Mid heavy hydraulic chassis clunk + pneumatic piston lock
-    mid_crunch = _butter(noise, "band", (210.0, 1680.0), order=3) * np.exp(-22.0 * t) * 0.72
-    piston_f = 310.0 * (1.06 ** idx)
-    piston = (
-        0.28 * np.sin(2.0 * math.pi * piston_f * t) * np.exp(-18.0 * t)
-        + 0.16 * np.sin(2.0 * math.pi * (piston_f * 1.72) * t) * np.exp(-26.0 * t)
+    # 2. Heavy Cold-Rolled Stainless-Steel Armor Clang (190 Hz - 2.1 kHz)
+    # Inharmonic heavy steel plate modal partials + brief impact FM metallic bite
+    f_plate = 214.0 * (0.955 ** idx)
+    ph_base = 2.0 * math.pi * f_plate * t64
+    fm_bite = 1.65 * np.exp(-38.0 * t64) * np.sin(2.73 * ph_base)
+    steel_clang = (
+        0.34 * np.sin(ph_base + fm_bite) * np.exp(-11.5 * t64)
+        + 0.28 * np.sin(1.592 * ph_base + 0.8 * fm_bite) * np.exp(-14.5 * t64)
+        + 0.22 * np.sin(2.384 * ph_base) * np.exp(-18.5 * t64)
+        + 0.16 * np.sin(3.418 * ph_base) * np.exp(-23.0 * t64)
+        + 0.11 * np.sin(4.785 * ph_base) * np.exp(-29.0 * t64)
+    ).astype(np.float32)
+
+    # Heavy hydraulic steel-on-steel impact crunch + suspension settle hit (+0.052s)
+    t_settle = np.maximum(0.0, t - 0.052)
+    crunch_env = np.exp(-20.0 * t) + 0.44 * np.exp(-32.0 * t_settle) * (t >= 0.052)
+    steel_crunch = _butter(nL, "band", (195.0, 1950.0), order=3) * crunch_env * 0.84
+
+    # Monumental resonant stainless hull gong on 3rd Cybertruck (all 20,529 lbs pinned!)
+    if idx == 2:
+        hull_gong = (
+            0.28 * np.sin(2.0 * math.pi * 136.0 * t) * np.exp(-3.6 * t)
+            + 0.18 * np.sin(2.0 * math.pi * 278.0 * t) * np.exp(-5.4 * t)
+            + 0.11 * np.sin(2.0 * math.pi * 424.0 * t) * np.exp(-7.2 * t)
+        ).astype(np.float32)
+        steel_clang = steel_clang + hull_gong
+
+    mid_layer = _pan_const_power(steel_clang + steel_crunch, pan)
+
+    # 3. High Stainless Latch Transient + Futuristic Electric-Motor Hum Whine (2.0 - 11.8 kHz)
+    hi_snap = _butter(st_noise, "band", (4200.0, 11800.0), order=3) * np.exp(-44.0 * t)[:, None] * 0.78
+    hi_edge = _pan_const_power(
+        (
+            0.22 * np.sin(2.0 * math.pi * (5180.0 * (1.04 ** idx)) * t) * np.exp(-26.0 * t)
+            + 0.15 * np.sin(2.0 * math.pi * (7840.0 * (1.03 ** idx)) * t) * np.exp(-34.0 * t)
+        ).astype(np.float32),
+        pan,
     )
-    mid = mid_crunch + piston
 
-    # 3. High metallic bolt & holographic lock transient (4.2-11.2 kHz)
-    hi_snap = _butter(noise, "band", (4200.0, 11200.0), order=3) * np.exp(-48.0 * t) * 0.76
-    hi_chime_f = 4200.0 * (1.07 ** idx)
-    hi_chime = np.sin(2.0 * math.pi * hi_chime_f * t) * np.exp(-24.0 * t) * 0.18
-    hi = hi_snap + hi_chime
+    # Futuristic tri-motor EV regenerative park-lock inverter whine (wide stereo shimmer!)
+    # Sweeps briskly down from high-torque spin into a taut electric stator hold hum
+    ev_env = (1.0 - np.exp(-42.0 * t)) * np.exp(-(3.4 if idx < 2 else 2.2) * t)
+    ev_f_base = (2280.0 * (1.07 ** idx)) * (0.64 + 0.36 * np.exp(-10.5 * t64))
+    torque_ripple = 1.0 + 0.16 * np.sin(2.0 * math.pi * 42.0 * t64)
+    ph_ev_L = np.cumsum(2.0 * math.pi * (ev_f_base - 9.0) / SR)
+    ph_ev_R = np.cumsum(2.0 * math.pi * (ev_f_base + 9.0) / SR)
+    ev_L = (
+        0.20 * np.sin(ph_ev_L)
+        + 0.13 * np.sin(2.002 * ph_ev_L)
+        + 0.07 * np.sin(3.14 * ph_ev_L)
+        + 0.09 * np.sin(0.5 * ph_ev_L)
+    ).astype(np.float32) * ev_env * torque_ripple.astype(np.float32)
+    ev_R = (
+        0.20 * np.sin(ph_ev_R)
+        + 0.13 * np.sin(2.002 * ph_ev_R)
+        + 0.07 * np.sin(3.14 * ph_ev_R)
+        + 0.09 * np.sin(0.5 * ph_ev_R)
+    ).astype(np.float32) * ev_env * torque_ripple.astype(np.float32)
+    ev_stereo = _butter(np.stack([ev_L, ev_R], axis=-1), "band", (680.0, 9600.0), order=2) * 0.72
+    # Subtle pan bias toward the truck's stereo slot while keeping EV whine wide
+    ang = (float(np.clip(pan * 0.55, -1.0, 1.0)) + 1.0) * (math.pi / 4.0)
+    ev_stereo *= np.array([math.cos(ang) * math.sqrt(2.0), math.sin(ang) * math.sqrt(2.0)], dtype=np.float32)[None, :]
 
-    # Extra fuselage metallic gong sustain on final 5th SUV (all 20,000 lbs locked!)
-    if idx == 4:
-        gong = (
-            0.22 * np.sin(2.0 * math.pi * 142.0 * t) * np.exp(-4.2 * t)
-            + 0.14 * np.sin(2.0 * math.pi * 288.0 * t) * np.exp(-6.5 * t)
-        )
-        mid = mid + gong
-
-    mono = _soft_sat((sub + mid + hi) * _env_ad(n, 0.0015, 1.1) * scale, drive=1.22)
-    return _pan_const_power(mono, pan)
+    combined = (sub_layer + mid_layer + hi_snap + hi_edge + ev_stereo) * _env_ad(n, 0.0012, 1.08)[:, None] * scale
+    return _soft_sat(combined, drive=1.24).astype(np.float32)
 
 
-# ── 5. Beat 4 Events: Re-Hook Cloud Dive Whoosh, SUV Shatter, Outflow Hiss ───
+# ── 5. Beat 4 Events: Re-Hook Cloud Dive Whoosh, Cybertruck Shatter, Outflow Hiss ─
 
 def synth_whoosh(
     dur_s: float = 0.36,
@@ -485,46 +534,91 @@ def synth_whoosh(
     return _pan_sweep(mono, pan0, pan1)
 
 
-def synth_suv_shatter() -> np.ndarray:
+def synth_cybertruck_shatter() -> np.ndarray:
     """
-    `16.60s`: Crystalline holographic shatter + pressure-drop reverse-whoosh
-    as the 5 wireframe SUVs dissolve into cyan mist!
+    `16.53s` (`truck_shatter`, placed with `-0.14s` pre-suction offset so explosive
+    shatter hits DEAD-ON `16.533s` / f=992!):
+    Heavy stainless-steel metallic + crystalline shatter burst as all 3 Cybertrucks dissolve!
+      1. Sub-bass (`38–80 Hz`): Pre-suck tension -> massive pressure-collapse sub drop
+      2. Mid body (`200 Hz–2.1 kHz`): Heavy stainless-steel armor tear, cascading metallic
+         plate clanks, and downward EV motor power-down whine
+      3. High transient (`4.2–12.0 kHz`): Explosive crystalline glass/hologram shatter crack
+         scattering 14 stereo shards across the entire soundstage!
     """
-    dur = 1.30
+    pre_s = 0.14
+    post_s = 1.32
+    dur = pre_s + post_s
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float32) / float(SR)
-    noise = RNG.standard_normal(n).astype(np.float32)
+    t_rel = t - pre_s
+    tp = np.maximum(0.0, t_rel)
+    m_post = (t_rel >= 0.0).astype(np.float32)
+    nL = RNG.standard_normal(n).astype(np.float32)
+    nR = RNG.standard_normal(n).astype(np.float32)
+    st = np.stack([nL, nR], axis=-1)
 
-    # 1. Sub-bass pressure drop & reverse suck-down (0.0..0.32s build -> drop)
-    rev_u = np.clip(t / 0.24, 0.0, 1.0)
-    rev_env = (rev_u ** 2.2) * (t <= 0.26)
-    drop_t = np.maximum(0.0, t - 0.24)
-    drop_env = np.exp(-6.5 * drop_t) * (t >= 0.24)
-    sub_rev = np.sin(2.0 * math.pi * (44.0 + 30.0 * rev_u) * t) * rev_env * 0.45
-    sub_drop = np.sin(np.cumsum(2.0 * math.pi * (74.0 * np.exp(-9.0 * drop_t) + 38.0) / SR)).astype(np.float32) * drop_env * 0.62
-    low = _pan_const_power(sub_rev + sub_drop, 0.0)
+    # Brief pre-shatter magnetic/pressure implosion suck-in (-0.14s -> 0.0s)
+    pre_u = np.clip(t / pre_s, 0.0, 1.0)
+    pre_env = (pre_u ** 2.4) * (t_rel < 0.0)
+    sub_pre = np.sin(2.0 * math.pi * (44.0 + 36.0 * pre_u) * t) * pre_env * 0.42
+    mid_pre = _butter(nL, "band", (320.0, 2200.0), order=3) * pre_env * 0.48
 
-    # 2. Mid reverse-whoosh + glass/hologram fracture crunch (250-1900 Hz)
-    mid_rev = _butter(noise, "band", (260.0, 1950.0), order=3) * (rev_env * 0.62 + np.exp(-14.0 * drop_t) * (t >= 0.24) * 0.58)
-    mid = _pan_sweep(mid_rev, -0.50, +0.50)
+    # 1. Sub-bass heavy collapse thump right at t_rel = 0.0 (`16.53s`)
+    f_drop = 80.0 * np.exp(-11.0 * tp.astype(np.float64)) + 39.0
+    sub_drop = np.sin(np.cumsum(2.0 * math.pi * f_drop / SR)).astype(np.float32) * np.exp(-5.8 * tp) * m_post * 0.88
+    sub_rumble = _butter(st, "band", (38.0, 82.0), order=3) * np.exp(-5.0 * tp)[:, None] * m_post[:, None] * 0.56
+    low = _pan_const_power(sub_pre + sub_drop, 0.0) + sub_rumble
 
-    # 3. High cascading crystalline shatter shards (4.2-12.0 kHz) scattered across stereo field
-    out = low + mid
-    shard_offsets = [0.00, 0.05, 0.11, 0.18, 0.24, 0.30, 0.38, 0.47, 0.58, 0.70, 0.82]
-    for k, dt in enumerate(shard_offsets):
-        sn = int(round(0.36 * SR))
-        st = np.arange(sn, dtype=np.float32) / float(SR)
-        s_noise = RNG.standard_normal(sn).astype(np.float32)
-        f_glass = 4400.0 + (k * 620.0) % 5200.0
-        tinkle = (
-            0.22 * np.sin(2.0 * math.pi * f_glass * st) * np.exp(-18.0 * st)
-            + 0.15 * np.sin(2.0 * math.pi * (f_glass * 1.37) * st) * np.exp(-24.0 * st)
-            + _butter(s_noise, "band", (4800.0, 12000.0), order=3) * np.exp(-38.0 * st) * 0.52
+    # 2. Heavy Stainless-Steel Armor Fracture Burst + EV Power-Down Whine (200-2100 Hz)
+    armor_tear = _butter(st, "band", (210.0, 2050.0), order=3) * np.exp(-10.5 * tp)[:, None] * m_post[:, None] * 0.92
+    # Downward-pitching EV tri-motor power-down whine as the 3 Cybertrucks lose lock
+    ev_down_f = 2450.0 * np.exp(-3.4 * tp.astype(np.float64)) + 340.0
+    ev_down_ph = np.cumsum(2.0 * math.pi * ev_down_f / SR)
+    ev_down = (
+        0.19 * np.sin(ev_down_ph) + 0.11 * np.sin(1.995 * ev_down_ph)
+    ).astype(np.float32) * np.exp(-3.8 * tp) * m_post
+    mid = armor_tear + _pan_sweep(mid_pre + ev_down, -0.58, +0.58)
+
+    # 3. Initial explosive crystalline + steel-sheet shatter crack at exact t_rel = 0.0 (`16.53s`)
+    hi_burst = _butter(st, "band", (4200.0, 12000.0), order=3) * (
+        np.exp(-26.0 * tp) * 1.05 + np.exp(-7.5 * tp) * 0.44
+    )[:, None] * m_post[:, None]
+
+    out = low + mid + hi_burst
+
+    # Cascading heavy stainless-steel plate clanks panning wide across stereo field
+    metal_offsets = (0.015, 0.075, 0.145, 0.230, 0.335, 0.455, 0.590, 0.740, 0.895)
+    for j, dt in enumerate(metal_offsets):
+        mn = int(round(0.38 * SR))
+        mt = np.arange(mn, dtype=np.float32) / float(SR)
+        m_noise = RNG.standard_normal(mn).astype(np.float32)
+        f_m = 360.0 + (j * 185.0) % 1050.0
+        clank = (
+            0.28 * np.sin(2.0 * math.pi * f_m * mt) * np.exp(-13.0 * mt)
+            + 0.21 * np.sin(2.0 * math.pi * (f_m * 1.63) * mt) * np.exp(-17.5 * mt)
+            + 0.14 * np.sin(2.0 * math.pi * (f_m * 2.71) * mt) * np.exp(-24.0 * mt)
+            + _butter(m_noise, "band", (420.0, 2600.0), order=3) * np.exp(-34.0 * mt) * 0.46
         )
-        pan_k = float(np.clip(-0.78 + (k % 5) * 0.39 + (0.08 if k % 2 else -0.08), -0.85, 0.85))
-        _add(out, _pan_const_power(tinkle * _env_ad(sn, 0.001, 1.15), pan_k), dt, gain=0.62 * (0.94 ** k))
+        pan_j = float(np.clip(-0.76 + (j % 4) * 0.51 + (0.06 if j % 2 else -0.06), -0.84, 0.84))
+        _add(out, _pan_const_power(clank * _env_ad(mn, 0.001, 1.15), pan_j), pre_s + dt, gain=0.60 * (0.91 ** j))
 
-    return out.astype(np.float32)
+    # Dense high cascading crystalline + thin-steel shatter shards (4.4-12.0 kHz)
+    shard_offsets = (0.000, 0.035, 0.080, 0.130, 0.185, 0.245, 0.315, 0.390, 0.475, 0.565, 0.665, 0.775, 0.890, 1.010)
+    for k, dt in enumerate(shard_offsets):
+        sn = int(round(0.34 * SR))
+        st_arr = np.arange(sn, dtype=np.float32) / float(SR)
+        s_noise = RNG.standard_normal(sn).astype(np.float32)
+        f_glass = 4550.0 + (k * 590.0) % 5400.0
+        tinkle = (
+            0.24 * np.sin(2.0 * math.pi * f_glass * st_arr) * np.exp(-17.0 * st_arr)
+            + 0.17 * np.sin(2.0 * math.pi * (f_glass * 1.39) * st_arr) * np.exp(-23.0 * st_arr)
+            + 0.10 * np.sin(2.0 * math.pi * (f_glass * 2.11) * st_arr) * np.exp(-32.0 * st_arr)
+            + _butter(s_noise, "band", (4800.0, 12000.0), order=3) * np.exp(-40.0 * st_arr) * 0.58
+        )
+        pan_k = float(np.clip(-0.84 + (k % 5) * 0.42 + (0.07 if k % 2 else -0.07), -0.88, 0.88))
+        _add(out, _pan_const_power(tinkle * _env_ad(sn, 0.0008, 1.15), pan_k), pre_s + dt, gain=0.66 * (0.93 ** k))
+
+    return _soft_sat(out, drive=1.18).astype(np.float32)
 
 
 def synth_outflow_valve_hiss() -> np.ndarray:
@@ -666,91 +760,215 @@ def synth_door_pop_open_boom() -> np.ndarray:
 
 def synth_hurricane_windstorm() -> np.ndarray:
     """
-    `21.60–28.50s`: Roaring 170-mph stereo hurricane cabin windstorm!
-      - Sub-bass fuselage buffeting (`42–98 Hz`)
-      - Swirling stereo bandpass gusts (dual asynchronous L/R turbulence bands)
-      - High screaming slipstream howl (`3.6–10.8 kHz`)
-      - Staccato fluttering paper / safety-card flaps swirling across stereo cabin
-      - Urgent dual-tone cockpit/cabin emergency warning beeps (`22.30–25.35s`)
+    `21.60–28.60s`: BEAT 5 CLIMAX PANIC ERUPTION (`21.60–25.50s` peak -> `28.60s` settle)!
+    Anchored to `door_pop_open` (`21.60s`) and peaking dead-on `panic_closeup` (`22.93s`, `rel = 1.333s`):
+      1. Intense stereo swirling wind-shear roars (42–98 Hz fuselage buffeting + quadrature
+         L/R vortex turbulence + sweeping Doppler wind-shear roars peaking at `22.93s`)
+      2. Dramatic overhead-bin metallic rattling (stereo L/R rattling aluminum overhead
+         compartments + violent latch-pop clatters)
+      3. Violently whipping oxygen-mask / curtain snaps (PSU oxygen-mask panel drop-pops +
+         razor whip-cracks & rubber hose / divider curtain lashes + fluttering safety cards)
+      4. Urgent triple-chime cabin depressurization alarm (`HI-LO-HI` 3-strike aviation
+         warning bursts peaking right on `panic_closeup = 22.93s`!)
     """
     dur = 7.00  # 21.60s -> 28.60s
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float32) / float(SR)
+    t64 = t.astype(np.float64)
+    panic_rel = _f2s(C.EV["panic_closeup"]) - _f2s(C.EV["door_pop_open"])  # exact 1.3333 s
 
-    # Master intensity envelope: explosive ramp -> roaring sustain -> smooth settlement into runway approach
-    attack = _smoothstep_arr(0.00, 0.55, t)
-    sustain_to_settle = 1.0 - 0.88 * _smoothstep_arr(4.35, 6.85, t)
+    # Master intensity envelope: explosive ramp -> roaring panic peak at 22.93s -> runway settle
+    attack = _smoothstep_arr(0.00, 0.42, t)
+    panic_swell = 1.0 + 0.34 * np.exp(-0.5 * ((t - panic_rel) / 0.85) ** 2).astype(np.float32)
+    sustain_to_settle = 1.0 - 0.88 * _smoothstep_arr(4.15, 6.85, t)
     tail_fade = 1.0 - _smoothstep_arr(6.40, 7.00, t)
-    master_env = attack * sustain_to_settle * tail_fade
+    master_env = attack * panic_swell * sustain_to_settle * tail_fade
 
     pink = _pink_noise(n, channels=2)
     white = RNG.standard_normal((n, 2)).astype(np.float32)
 
-    # 1. Sub-bass 170-mph airframe buffeting (42-98 Hz) with heavy gust LFO
-    buffet_lfo = 0.68 + 0.32 * np.sin(2.0 * math.pi * 2.35 * t) + 0.16 * np.sin(2.0 * math.pi * 5.1 * t + 0.8)
-    sub_wind = _butter(pink, "band", (42.0, 98.0), order=3) * buffet_lfo[:, None] * 0.44
+    # 1. Sub-bass 170-mph airframe buffeting (40-98 Hz) with violent panic shear LFO
+    buffet_lfo = 0.64 + 0.36 * np.sin(2.0 * math.pi * 2.55 * t) + 0.20 * np.sin(2.0 * math.pi * 5.6 * t + 0.8)
+    sub_wind = _butter(pink, "band", (40.0, 98.0), order=3) * buffet_lfo[:, None] * 0.48
 
-    # 2. Swirling stereo bandpass gusts (asynchronous L/R gust swells across mid-low & mid-high bands)
-    gust_L1 = 0.55 + 0.45 * np.sin(2.0 * math.pi * 0.78 * t + 0.2)
-    gust_R1 = 0.55 + 0.45 * np.sin(2.0 * math.pi * 0.64 * t + 2.1)
-    gust_L2 = 0.50 + 0.50 * np.sin(2.0 * math.pi * 1.42 * t + 1.1)
-    gust_R2 = 0.50 + 0.50 * np.sin(2.0 * math.pi * 1.18 * t + 3.4)
+    # 2. Intense Stereo Swirling Wind-Shear Vortex (counter-rotating quadrature L/R turbulence!)
+    gust_L1 = 0.50 + 0.50 * np.sin(2.0 * math.pi * 0.92 * t + 0.2)
+    gust_R1 = 0.50 + 0.50 * np.sin(2.0 * math.pi * 0.92 * t + 0.2 + 0.55 * math.pi)
+    gust_L2 = 0.48 + 0.52 * np.sin(2.0 * math.pi * 1.68 * t + 1.0)
+    gust_R2 = 0.48 + 0.52 * np.sin(2.0 * math.pi * 1.44 * t + 3.2)
 
-    mid_lo = _butter(pink, "band", (180.0, 760.0), order=3) * np.stack([gust_L1, gust_R1], axis=-1) * 0.48
-    mid_hi = _butter(white, "band", (780.0, 2650.0), order=3) * np.stack([gust_L2, gust_R2], axis=-1) * 0.24
+    mid_lo = _butter(pink, "band", (170.0, 780.0), order=3) * np.stack([gust_L1, gust_R1], axis=-1) * 0.52
+    mid_hi = _butter(white, "band", (780.0, 2850.0), order=3) * np.stack([gust_L2, gust_R2], axis=-1) * 0.28
 
-    # 3. High screaming doorway slipstream wind howl (3.6-10.8 kHz)
-    hi_gust = 0.55 + 0.45 * np.sin(2.0 * math.pi * 1.85 * t + 0.6)
-    hi_wind = _butter(white, "band", (3600.0, 10800.0), order=3) * hi_gust[:, None] * 0.18
-    # Turbulent door-edge whistle harmonic (sweeps ~680-1150 Hz with gusts)
-    whistle_f = 760.0 + 210.0 * np.sin(2.0 * math.pi * 0.88 * t) + 75.0 * np.sin(2.0 * math.pi * 2.1 * t)
+    # 3. High screaming doorway slipstream wind howl (3.6-11.2 kHz)
+    hi_gust = 0.52 + 0.48 * np.sin(2.0 * math.pi * 2.05 * t + 0.6)
+    hi_wind = _butter(white, "band", (3600.0, 11200.0), order=3) * hi_gust[:, None] * 0.21
+    # Pitch-whipping turbulent doorway vortex howl
+    whistle_f = 780.0 + 260.0 * np.sin(2.0 * math.pi * 1.05 * t64) + 95.0 * np.sin(2.0 * math.pi * 2.35 * t64)
     whistle_ph = np.cumsum(2.0 * math.pi * whistle_f / SR)
-    whistle = np.sin(whistle_ph).astype(np.float32) * (0.042 * gust_L2)
+    whistle = np.sin(whistle_ph).astype(np.float32) * (0.048 * gust_L2)
 
-    out = (sub_wind + mid_lo + mid_hi + hi_wind + _pan_sweep(whistle, -0.55, +0.35)) * master_env[:, None]
+    out = (sub_wind + mid_lo + mid_hi + hi_wind + _pan_sweep(whistle, -0.68, +0.52)) * master_env[:, None]
 
-    # 4. Fluttering paper / safety-card flaps whipping through cabin (0.35s..4.35s)
-    flap_times = np.arange(0.32, 4.30, 0.085)
-    for k, ft in enumerate(flap_times):
-        jitter = float(RNG.uniform(-0.022, 0.022))
-        t_start = max(0.25, float(ft) + jitter)
-        fn = int(round(0.065 * SR))
+    # 3B. Sweeping Stereo Wind-Shear Roars (3 fierce Doppler vortex surges, #2 peaking dead-on panic_closeup!)
+    shear_specs = (
+        (0.32, 1.05, -0.88, +0.86, 1850.0, 460.0, 0.68),
+        (panic_rel - 0.59, 1.18, +0.92, -0.90, 2450.0, 380.0, 0.98),  # Exact sine peak dead-on 22.933s!
+        (2.42, 1.10, -0.86, +0.88, 2100.0, 440.0, 0.74),
+    )
+    for t0_s, s_dur, p0, p1, f_hi, f_lo, s_gain in shear_specs:
+        sn = int(round(s_dur * SR))
+        st_u = np.linspace(0.0, 1.0, sn, dtype=np.float32)
+        s_env = (np.maximum(0.0, np.sin(math.pi * st_u)) ** 1.45).astype(np.float32)
+        s_noise = RNG.standard_normal(sn).astype(np.float32)
+        s_sub = _butter(s_noise, "band", (44.0, 130.0), order=2) * 0.48
+        s_mid = _butter(s_noise, "band", (220.0, 1650.0), order=3) * 0.56
+        s_hi = _butter(s_noise, "band", (2800.0, 9200.0), order=3) * 0.36
+        s_freq = f_hi * ((f_lo / max(80.0, f_hi)) ** st_u.astype(np.float64))
+        s_howl = np.sin(np.cumsum(2.0 * math.pi * s_freq / SR)).astype(np.float32) * 0.14
+        _add(out, _pan_sweep((s_sub + s_mid + s_hi + s_howl) * s_env, p0, p1), t0_s, gain=s_gain)
+
+    # 4. Dramatic Overhead-Bin Metallic Rattling (21.85s..25.40s -> rel 0.25s..3.80s, fiercest at panic_closeup!)
+    bin_t = 0.24
+    bin_idx = 0
+    while bin_t < 3.75:
+        panic_boost = 1.0 + 0.55 * math.exp(-0.5 * ((bin_t - panic_rel) / 0.75) ** 2)
+        bn = int(round(0.095 * SR))
+        bt = np.arange(bn, dtype=np.float32) / float(SR)
+        b_noise = RNG.standard_normal(bn).astype(np.float32)
+        # Hollow aluminum overhead bin resonance + rattling steel latch bar
+        f_bin = 390.0 + float(RNG.uniform(0.0, 340.0))
+        bin_mid = (
+            0.24 * np.sin(2.0 * math.pi * f_bin * bt) * np.exp(-38.0 * bt)
+            + 0.17 * np.sin(2.0 * math.pi * (f_bin * 2.18) * bt) * np.exp(-52.0 * bt)
+            + _butter(b_noise, "band", (340.0, 1850.0), order=3) * np.exp(-46.0 * bt) * 0.52
+        )
+        # Double micro-chatter inside latch mechanism (+0.024s bounce)
+        t_b2 = np.maximum(0.0, bt - 0.024)
+        chatter_env = np.exp(-68.0 * bt) + 0.62 * np.exp(-82.0 * t_b2) * (bt >= 0.024)
+        bin_hi = _butter(b_noise, "band", (3200.0, 10600.0), order=3) * chatter_env * 0.64
+        pan_bin = float(RNG.uniform(-0.78, -0.28) if (bin_idx % 2 == 0) else RNG.uniform(0.28, 0.78))
+        fade_end = 1.0 - max(0.0, (bin_t - 2.95) / 0.85)
+        _add(out, _pan_const_power((bin_mid + bin_hi) * _env_ad(bn, 0.001, 1.15), pan_bin), bin_t, gain=0.34 * panic_boost * fade_end)
+        # Denser rattling right around panic_closeup (22.93s)
+        step = float(RNG.uniform(0.052, 0.088)) if abs(bin_t - panic_rel) < 0.95 else float(RNG.uniform(0.095, 0.145))
+        bin_t += step
+        bin_idx += 1
+
+    # 3 Heavy Overhead-Bin Latch-Pop Slams (#2 crashing dead-on panic_closeup = 22.933s!)
+    for pop_dt, pop_pan, pop_gain in (
+        (0.68, -0.62, 0.64),
+        (panic_rel + 0.003, +0.66, 0.92),
+        (2.14, -0.58, 0.68),
+    ):
+        pn = int(round(0.26 * SR))
+        pt = np.arange(pn, dtype=np.float32) / float(SR)
+        p_noise = RNG.standard_normal(pn).astype(np.float32)
+        p_sub = np.sin(2.0 * math.pi * (88.0 * np.exp(-24.0 * pt) + 52.0) * pt) * np.exp(-20.0 * pt) * 0.44
+        p_mid = _butter(p_noise, "band", (260.0, 1950.0), order=3) * np.exp(-28.0 * pt) * 0.78
+        p_ring = (
+            0.26 * np.sin(2.0 * math.pi * 610.0 * pt) * np.exp(-24.0 * pt)
+            + 0.19 * np.sin(2.0 * math.pi * 1380.0 * pt) * np.exp(-32.0 * pt)
+        )
+        p_hi = _butter(p_noise, "band", (4200.0, 11400.0), order=3) * np.exp(-52.0 * pt) * 0.84
+        _add(out, _pan_const_power((p_sub + p_mid + p_ring + p_hi) * _env_ad(pn, 0.001, 1.15), pop_pan), pop_dt, gain=pop_gain)
+
+    # 5. Violently Whipping Oxygen-Mask / Curtain Snaps (PSU panel pops + whipping hose/fabric cracks!)
+    # 5A. Overhead PSU Oxygen-Mask Compartment Drop-Door Pops (`22.06s, 22.24s, 22.46s`)
+    for psu_dt, psu_pan in ((0.46, -0.44), (0.64, +0.48), (0.86, -0.22)):
+        on = int(round(0.18 * SR))
+        ot = np.arange(on, dtype=np.float32) / float(SR)
+        o_noise = RNG.standard_normal(on).astype(np.float32)
+        # Sharp plastic/metal spring-latch release + hollow overhead drop click
+        o_pop = (
+            _butter(o_noise, "band", (420.0, 2400.0), order=3) * np.exp(-42.0 * ot) * 0.64
+            + _butter(o_noise, "band", (4400.0, 11200.0), order=3) * np.exp(-64.0 * ot) * 0.78
+            + 0.22 * np.sin(2.0 * math.pi * 2450.0 * ot) * np.exp(-36.0 * ot)
+        )
+        _add(out, _pan_const_power(o_pop * _env_ad(on, 0.0008, 1.15), psu_pan), psu_dt, gain=0.62)
+
+    # 5B. Violent Whipping Curtain & Oxygen-Mask Hose Cracks (peaking across 22.6s..24.4s, with a snap dead-on 22.933s!)
+    whip_times = (
+        0.52, 0.76, 0.96, 1.14, panic_rel - 0.020, 1.44, 1.58, 1.74, 1.92, 2.12, 2.34, 2.58, 2.84, 3.14, 3.44
+    )
+    for w_idx, wt0 in enumerate(whip_times):
+        panic_w = 1.0 + 0.58 * math.exp(-0.5 * ((wt0 - panic_rel) / 0.65) ** 2)
+        wn = int(round(0.125 * SR))
+        wt = np.arange(wn, dtype=np.float32) / float(SR)
+        w_noise = RNG.standard_normal(wn).astype(np.float32)
+        # Fast aerodynamic whip-crack: brief swoosh into razor-sharp fabric/hose snap at t=0.022s
+        t_crack = wt - 0.022
+        m_c = (t_crack >= 0.0).astype(np.float32)
+        tc = np.maximum(0.0, t_crack)
+        pre_lash = _butter(w_noise, "band", (480.0, 2800.0), order=2) * np.exp(-55.0 * np.abs(wt - 0.014)) * 0.42
+        # Heavy taut divider-curtain billow thwap (240-1250 Hz) + elastic oxygen-hose slap
+        thwap = _butter(w_noise, "band", (240.0, 1250.0), order=3) * np.exp(-36.0 * tc) * m_c * 0.78
+        # Razor whip-crack transient (2.4-10.8 kHz)
+        crack = _butter(w_noise, "band", (2400.0, 10800.0), order=3) * np.exp(-82.0 * tc) * m_c * 0.94
+        # Rubber mask bounce tick (+0.036s after crack)
+        t_tick = np.maximum(0.0, tc - 0.036)
+        rubber_tick = _butter(w_noise, "band", (1100.0, 4200.0), order=3) * np.exp(-95.0 * t_tick) * (tc >= 0.036) * 0.42
+        pan0_w = -0.78 if (w_idx % 2 == 0) else +0.78
+        pan1_w = +0.52 if (w_idx % 2 == 0) else -0.52
+        fade_w = 1.0 - max(0.0, (wt0 - 2.95) / 0.85)
+        _add(
+            out,
+            _pan_sweep((pre_lash + thwap + crack + rubber_tick) * _env_ad(wn, 0.001, 1.15), pan0_w, pan1_w),
+            wt0,
+            gain=0.44 * panic_w * fade_w,
+        )
+
+    # 5C. Fluttering paper / safety-card flaps whipping through cabin (0.30s..4.15s)
+    flap_times = np.arange(0.30, 4.15, 0.090)
+    for ft in flap_times:
+        jitter = float(RNG.uniform(-0.020, 0.020))
+        t_start = max(0.24, float(ft) + jitter)
+        fn = int(round(0.062 * SR))
         ft_arr = np.arange(fn, dtype=np.float32) / float(SR)
         f_noise = RNG.standard_normal(fn).astype(np.float32)
-        # Crisp papery crackle/snap (450-4800 Hz)
         flap = (
-            _butter(f_noise, "band", (450.0, 1950.0), order=3) * np.exp(-52.0 * ft_arr) * 0.45
-            + _butter(f_noise, "band", (2200.0, 6200.0), order=3) * np.exp(-75.0 * ft_arr) * 0.52
+            _butter(f_noise, "band", (450.0, 1950.0), order=3) * np.exp(-54.0 * ft_arr) * 0.40
+            + _butter(f_noise, "band", (2200.0, 6200.0), order=3) * np.exp(-78.0 * ft_arr) * 0.48
         )
-        pan_f = float(RNG.uniform(-0.78, +0.78))
-        fade_k = 1.0 - max(0.0, (t_start - 3.2) / 1.2)
-        _add(out, _pan_const_power(flap * _env_ad(fn, 0.001, 1.2), pan_f), t_start, gain=0.42 * fade_k)
+        pan_f = float(RNG.uniform(-0.80, +0.80))
+        fade_k = 1.0 - max(0.0, (t_start - 3.1) / 1.1)
+        _add(out, _pan_const_power(flap * _env_ad(fn, 0.001, 1.2), pan_f), t_start, gain=0.34 * fade_k)
 
-    # 5. Urgent dual-tone cockpit/cabin emergency warning beeps (`22.30s..25.35s`, rel `0.70s..3.75s`)
-    # Classic urgent Boeing/Airbus Cabin/Door Master Warning alternating 940 Hz / 1410 Hz tones
-    beep_t = 0.70
-    beep_idx = 0
-    while beep_t < 3.68:
-        bn = int(round(0.165 * SR))
-        bt = np.arange(bn, dtype=np.float32) / float(SR)
-        # Alternating high/low urgent aviation alert
-        f_beep = 1410.0 if (beep_idx % 2 == 0) else 940.0
-        # Warm slightly square-saturated aviation piezo tone (1st + 3rd harmonic)
-        tone = (
-            0.78 * np.sin(2.0 * math.pi * f_beep * bt)
-            + 0.16 * np.sin(2.0 * math.pi * (3.0 * f_beep) * bt)
-        )
-        # Crisp electronic gate envelope (5 ms attack / 12 ms release)
-        gate = np.ones(bn, dtype=np.float32)
-        att = int(round(0.005 * SR))
-        rel = int(round(0.014 * SR))
-        gate[:att] = np.linspace(0.0, 1.0, att, dtype=np.float32)
-        gate[-rel:] = np.linspace(1.0, 0.0, rel, dtype=np.float32)
-        _add(out, _pan_const_power(tone * gate, +0.24), beep_t, gain=0.145)
-        beep_t += 0.215 if (beep_idx % 2 == 0) else 0.320
-        beep_idx += 1
+    # 6. Urgent TRIPLE-CHIME Cabin Depressurization Alarm (peaking DEAD-ON panic_closeup = 22.93s!)
+    # Authentic rapid 3-strike aviation Master Caution / Cabin Altitude warning (`HI - LO - HI`)
+    alarm_bursts = (
+        (0.50, 0.78, +0.22),            # 22.10s — Alarm erupts immediately after door blast
+        (panic_rel, 1.22, 0.00),        # 22.93s — DEAD-ON panic_closeup! Peak urgency & presence!
+        (panic_rel + 0.86, 0.98, -0.22),  # 23.79s — Sustained panic urgency
+        (panic_rel + 1.72, 0.76, +0.24),  # 24.65s — Final urgent triple-chime before Beat 6
+    )
+    triple_pattern = (
+        (0.000, 1568.0),  # G6 — piercing cabin-altitude alert high chime
+        (0.145, 1175.0),  # D6 — contrasting urgent aviation warning chime
+        (0.290, 1568.0),  # G6 — urgent triple completion strike
+    )
+    for burst_t, burst_gain, burst_pan in alarm_bursts:
+        for strike_idx, (dt_s, f_chime) in enumerate(triple_pattern):
+            cn = int(round(0.135 * SR))
+            ct = np.arange(cn, dtype=np.float32) / float(SR)
+            c_noise = RNG.standard_normal(cn).astype(np.float32)
+            # Piercing aviation electronic piezo-chime (fundamental + 2nd + crisp 3rd harmonic + striker)
+            chime = (
+                0.70 * np.sin(2.0 * math.pi * f_chime * ct) * np.exp(-6.2 * ct)
+                + 0.22 * np.sin(2.0 * math.pi * (2.002 * f_chime) * ct) * np.exp(-11.0 * ct)
+                + 0.14 * np.sin(2.0 * math.pi * (3.005 * f_chime) * ct) * np.exp(-16.0 * ct)
+                + _butter(c_noise, "band", (3800.0, 9200.0), order=2) * np.exp(-95.0 * ct) * 0.14
+            )
+            gate = np.ones(cn, dtype=np.float32)
+            att = int(round(0.003 * SR))
+            rel = int(round(0.014 * SR))
+            gate[:att] = np.linspace(0.0, 1.0, att, dtype=np.float32)
+            gate[-rel:] = np.linspace(1.0, 0.0, rel, dtype=np.float32)
+            # Subtle stereo spread on peak panic_closeup burst so alarm surrounds the passenger!
+            s_pan = burst_pan + ((-0.18, 0.0, +0.18)[strike_idx] if burst_pan == 0.0 else 0.0)
+            _add(out, _pan_const_power(chime * gate, s_pan), burst_t + dt_s, gain=0.195 * burst_gain)
 
-    return out.astype(np.float32)
+    return _soft_sat(out, drive=1.16).astype(np.float32)
 
 
 # ── 7. Beat 6 Events: Emergency Slide Deploy Pop + Seamless Loop Whoosh ──────
@@ -805,38 +1023,42 @@ def build_sfx_stem() -> np.ndarray:
     _add(bus, synth_whoosh(0.32, -0.58, +0.58, 1900.0, 520.0, 0.36), 4.92, gain=0.38)
     _add(bus, synth_xray_sweep_and_stops(), _f2s(C.EV["xray_sweep_start"]), gain=0.78)
 
-    # 4. Beat 3 (10.0–15.0s): 8.2 PSI Pressure Surge + 5 Escalating Stereo SUV Hydraulic Locks
+    # 4. Beat 3 (10.0–15.0s): 8.2 PSI Pressure Surge + 3 MASSIVE Stainless-Steel Cybertruck Slam-Locks
     _add(bus, synth_whoosh(0.30, +0.55, -0.55, 1650.0, 480.0, 0.34), 9.94, gain=0.34)
     _add(bus, synth_pressure_surge(), _f2s(C.EV["pressure_surge"]), gain=0.72)
 
-    suv_pans = (0.00, -0.58, +0.56, -0.38, +0.38)
-    for idx, suv_spec in enumerate(C.SUV_FORMATIONS):
-        lock_s = _f2s(suv_spec[3])
-        _add(bus, synth_suv_hydraulic_lock(idx, suv_pans[idx]), lock_s, gain=0.78)
+    cybertruck_events = (
+        ("truck_lock_1", 0.00),   # 11.13s (f=668): Lower Hero Cybertruck nose-first at door
+        ("truck_lock_2", -0.52),  # 11.77s (f=706): Mid-aft left Cybertruck
+        ("truck_lock_3", +0.52),  # 12.40s (f=744): Top crown right Cybertruck (20,529 lbs locked!)
+    )
+    for idx, (ev_key, pan_val) in enumerate(cybertruck_events):
+        _add(bus, synth_cybertruck_slam_lock(idx, pan_val), _f2s(C.EV[ev_key]), gain=0.86)
 
-    # 5. Beat 4 (15.0–20.0s): Controversy Re-Hook Cloud Dive, SUV Shatter, Cabin Outflow Valve Hiss
+    # 5. Beat 4 (15.0–20.0s): Controversy Re-Hook Cloud Dive, Cybertruck Shatter, Outflow Valve Hiss
     _add(bus, synth_whoosh(0.62, -0.82, +0.82, 2350.0, 260.0, 0.62), _f2s(C.EV["rehook_whoosh"]), gain=0.78)
-    _add(bus, synth_suv_shatter(), _f2s(C.EV["suv_shatter"]), gain=0.76)
+    # Offset by -0.14s so the brief pre-suction culminates in the explosive metallic+crystalline shatter at EXACT 16.53s!
+    _add(bus, synth_cybertruck_shatter(), _f2s(C.EV["truck_shatter"]) - 0.14, gain=0.86)
     _add(bus, synth_outflow_valve_hiss(), _f2s(C.EV["outflow_hiss"]), gain=0.74)
 
-    # 6. Beat 5 CLIMAX (20.0–25.5s): 180° Unlock Snap + MASSIVE Door Unseal BOOM + 170-mph Windstorm!
+    # 6. Beat 5 CLIMAX PANIC ERUPTION (20.0–25.5s): 180° Snap + Door BOOM + Swirling Wind + Rattles + Whips + Triple-Chime!
     _add(bus, synth_whoosh(0.32, +0.52, -0.52, 1750.0, 420.0, 0.34), 19.95, gain=0.34)
     # Offset by -0.095s so the 5 rapid ratchet teeth lead straight into the deadbolt CLACK at exact 21.40s!
-    _add(bus, synth_handle_unlock_snap(), _f2s(C.EV["handle_unlock_snap"]) - 0.095, gain=0.96)
+    _add(bus, synth_handle_unlock_snap(), _f2s(C.EV["handle_unlock_snap"]) - 0.095, gain=0.98)
     # MASSIVE pneumatic unseal BOOM at exact 21.60s (`door_pop_open`) right as BGM resumes!
     _add(bus, synth_door_pop_open_boom(), _f2s(C.EV["door_pop_open"]), gain=1.08)
-    # Roaring 170-mph stereo hurricane cabin windstorm + fluttering papers + dual-tone emergency beeps!
-    _add(bus, synth_hurricane_windstorm(), _f2s(C.EV["door_pop_open"]), gain=0.86)
+    # Hurricane wind-shear roars + overhead-bin metallic rattling + whipping mask/curtain snaps + triple-chime alarm!
+    _add(bus, synth_hurricane_windstorm(), _f2s(C.EV["door_pop_open"]), gain=0.90)
 
     # 7. Beat 6 (25.5–30.0s): Slide Deploy Pop + Runway Approach + Seamless Loop Whip-Whoosh
     _add(bus, synth_whoosh(0.34, -0.62, +0.62, 1850.0, 480.0, 0.36), 25.44, gain=0.36)
     _add(bus, synth_slide_deploy_pop(), _f2s(C.EV["slide_deploy_pop"]), gain=0.76)
     _add(bus, synth_whoosh(0.48, +0.68, -0.68, 1200.0, 2600.0, 0.44), _f2s(C.EV["loop_whip_start"]), gain=0.56)
 
-    # Gentle musical peak protection (preserves huge climax dynamics while guaranteeing zero hard clipping)
+    # Gentle musical peak protection (preserves huge climax dynamics while guaranteeing clean headroom)
     peak = float(np.max(np.abs(bus)))
-    if peak > 0.92:
-        bus *= 0.92 / peak
+    if peak > 0.90:
+        bus *= 0.90 / peak
 
     # Clean 8 ms edge fades to prevent any boundary click
     micro = int(round(0.008 * SR))
@@ -851,6 +1073,7 @@ def generate_sfx(out_path: Path | str | None = None) -> Path:
     target.parent.mkdir(parents=True, exist_ok=True)
     stem = build_sfx_stem()
     assert stem.shape == (TOTAL_SAMPLES, CHANNELS), f"Unexpected SFX shape: {stem.shape}"
+    assert np.all(np.isfinite(stem)), "Non-finite (NaN/Inf) samples detected in SFX stem!"
     sf.write(str(target), stem, SR, subtype="PCM_16")
 
     with wave.open(str(target), "rb") as wf:
@@ -865,23 +1088,24 @@ def generate_sfx(out_path: Path | str | None = None) -> Path:
     print(
         f"[SFX] Verified {target.name}: {SR} Hz {CHANNELS}ch PCM_16, "
         f"{TOTAL_SAMPLES:,} samples ({DURATION_S:.3f} s) | "
-        f"Peak={peak:.4f} ({peak_db:.2f} dBFS) | RMS={rms_db:.2f} dBFS"
+        f"Finite=OK | Peak={peak:.4f} ({peak_db:.2f} dBFS) | RMS={rms_db:.2f} dBFS"
     )
     return target
 
 
 def main() -> None:
     path = generate_sfx()
-    # Print per-beat & climax diagnostic breakdown
+    # Print per-beat & upgraded milestone diagnostic breakdown
     data, sr = sf.read(str(path), dtype="float32")
-    assert sr == SR and len(data) == TOTAL_SAMPLES
+    assert sr == SR and len(data) == TOTAL_SAMPLES and data.shape[1] == CHANNELS
+    assert np.all(np.isfinite(data)), "Readback WAV contains NaN/Inf!"
     windows = [
         ("Beat 1 (0.0–5.0s)", 0.0, 5.0),
         ("Beat 2 (5.0–10.0s)", 5.0, 10.0),
-        ("Beat 3 (10.0–15.0s)", 10.0, 15.0),
-        ("Beat 4 (15.0–20.0s)", 15.0, 20.0),
-        ("Climax Snap+Boom (21.30–22.40s)", 21.30, 22.40),
-        ("Hurricane Windstorm (22.40–25.50s)", 22.40, 25.50),
+        ("Beat 3 Cybertrucks (10.0–15.0s)", 10.0, 15.0),
+        ("Beat 4 Shatter+Desc (15.0–20.0s)", 15.0, 20.0),
+        ("Climax Snap+Boom (21.30–22.10s)", 21.30, 22.10),
+        ("Panic Eruption Peak (22.10–25.50s)", 22.10, 25.50),
         ("Beat 6 (25.5–30.0s)", 25.5, 30.0),
     ]
     for label, t0, t1 in windows:
@@ -889,6 +1113,18 @@ def main() -> None:
         pk = 20.0 * math.log10(max(float(np.max(np.abs(seg))), 1e-9))
         rm = 20.0 * math.log10(max(float(np.sqrt(np.mean(seg ** 2))), 1e-9))
         print(f"  {label:<36s} Peak={pk:6.2f} dBFS | RMS={rm:6.2f} dBFS")
+
+    # Verify exact ±1f peak alignment on upgraded contract milestones
+    print("[SFX] Key Milestone Sync Audit (±1f = ±16.7ms):")
+    for ev_key in ("truck_lock_1", "truck_lock_2", "truck_lock_3", "truck_shatter", "handle_unlock_snap", "door_pop_open", "panic_closeup"):
+        t_ev = _f2s(C.EV[ev_key])
+        i0 = max(0, int((t_ev - 0.05) * SR))
+        i1 = min(TOTAL_SAMPLES, int((t_ev + 0.15) * SR))
+        seg = data[i0:i1]
+        pk = 20.0 * math.log10(max(float(np.max(np.abs(seg))), 1e-9))
+        pk_idx = i0 + int(np.argmax(np.max(np.abs(seg), axis=1)))
+        dt_ms = (pk_idx / float(SR) - t_ev) * 1000.0
+        print(f"  {ev_key:<20s} @ {t_ev:6.3f}s (f={C.EV[ev_key]:4d}) | Peak={pk:6.2f} dBFS | PeakOffset={dt_ms:+6.1f} ms")
 
 
 if __name__ == "__main__":
