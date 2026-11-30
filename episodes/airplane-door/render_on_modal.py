@@ -83,7 +83,7 @@ studio_image = (
     cpu=4.0,
     memory=8192,
     max_containers=10,
-    timeout=3000,
+    timeout=5400,
     retries=1,
 )
 def render_frame_list(
@@ -91,7 +91,7 @@ def render_frame_list(
     samples: int = 16,
     scale: int = 100,
 ) -> list[tuple[int, bytes]]:
-    """Renders an exact list of frames on a dedicated Modal GPU (supports exact 24fps or 60fps!)."""
+    """Renders an exact list of frames on a dedicated Modal GPU (supports native 4K 2160x3840 @ 60fps!)."""
     import os
     import shutil
     import subprocess
@@ -142,7 +142,7 @@ def render_frame_list(
         results.append((f, fp.read_bytes()))
 
     print(
-        f"[Modal GPU Worker] Finished {len(results)} frames ({frame_list[0]}..{frame_list[-1]}) "
+        f"[Modal GPU Worker] Finished {len(results)} frames ({frame_list[0]}..{frame_list[-1]}, scale={scale}%) "
         f"in {time.time() - t0:.1f}s!"
     )
     return results
@@ -152,7 +152,7 @@ def render_frame_list(
     image=studio_image,
     cpu=8.0,
     memory=16384,
-    timeout=5400,
+    timeout=7200,
 )
 def build_full_hd_short(
     workers: int = 10,
@@ -178,6 +178,8 @@ def build_full_hd_short(
         n_target = len(all_target_frames)
     else:
         out_fps = FPS  # 60 fps (1800 frames)
+        if upscale_4k:
+            scale = 200  # DIRECT NATIVE 4K (2160x3840) Cycles OPTIX render!
         all_target_frames = list(range(1, TOTAL_FRAMES + 1))
         n_target = len(all_target_frames)
 
@@ -191,7 +193,7 @@ def build_full_hd_short(
     if draft_preview:
         out_label = f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
     else:
-        out_label = "4K (2160x3840 @ 60fps)" if upscale_4k else "Full HD (1080x1920 @ 60fps)"
+        out_label = f"NATIVE 4K (2160x3840 @ 60fps, scale={scale}%)" if upscale_4k else "Full HD (1080x1920 @ 60fps)"
 
     print(
         f"[Modal Cloud Coordinator] Launching {len(chunks)} parallel GPUs for {n_target} frames -> {out_label}...",
