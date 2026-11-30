@@ -1,0 +1,46 @@
+[Script Info]
+Title: Episode 17 - Pilots Swear You Can't Open a Plane Door Mid-Flight — Until 2023
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+WrapStyle: 2
+ScaledBorderAndShadow: yes
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,66,&H0038C8FF,&H00FFFFFF,&H00080A10,&H96000000,-1,0,0,0,100,100,0,0,1,8,3.0,2,80,80,235,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.12,0:00:01.01,Default,,0,0,0,,{\kf20}Every {\1c&H003A4BFF&\kf36}pilot{\1c&H0038C8FF&} {\kf33}swears
+Dialogue: 0,0:00:01.02,0:00:01.79,Default,,0,0,0,,{\kf9}it {\kf9}is {\1c&H003A4BFF&\kf59}impossible{\1c&H0038C8FF&}
+Dialogue: 0,0:00:01.80,0:00:02.17,Default,,0,0,0,,{\kf12}to {\kf25}open
+Dialogue: 0,0:00:02.18,0:00:03.29,Default,,0,0,0,,{\kf5}a {\kf33}plane {\kf22}door\N{\1c&H003A4BFF&\kf51}mid-flight,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:03.41,0:00:03.82,Default,,0,0,0,,{\kf18}so {\kf23}watch
+Dialogue: 0,0:00:03.83,0:00:04.77,Default,,0,0,0,,{\kf11}what {\kf36}happens {\kf18}right {\kf29}now.
+Dialogue: 0,0:00:05.06,0:00:05.42,Default,,0,0,0,,{\kf6}He {\kf30}pulls
+Dialogue: 0,0:00:05.43,0:00:06.41,Default,,0,0,0,,{\kf15}with {\kf22}all {\kf13}his {\1c&H003A4BFF&\kf48}strength,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:06.49,0:00:07.50,Default,,0,0,0,,{\kf19}yet {\kf18}this {\kf64}oversized
+Dialogue: 0,0:00:07.51,0:00:08.02,Default,,0,0,0,,{\1c&H00FFE633&\kf25}wedge{\1c&H0038C8FF&} {\kf26}door
+Dialogue: 0,0:00:08.03,0:00:08.71,Default,,0,0,0,,{\kf22}has {\kf9}to {\kf37}swing
+Dialogue: 0,0:00:08.72,0:00:09.54,Default,,0,0,0,,{\1c&H00FFE633&\kf32}inward{\1c&H0038C8FF&} {\kf50}first.
+Dialogue: 0,0:00:10.06,0:00:10.58,Default,,0,0,0,,{\1c&H00FFE633&\kf13}Eight{\1c&H0038C8FF&} {\1c&H00FFE633&\kf39}PSI{\1c&H0038C8FF&}
+Dialogue: 0,0:00:10.59,0:00:11.65,Default,,0,0,0,,{\kf9}of {\kf33}cabin {\1c&H00FFE633&\kf35}pressure{\1c&H0038C8FF&} {\kf29}jams
+Dialogue: 0,0:00:11.66,0:00:12.96,Default,,0,0,0,,{\1c&H003A4BFF&\kf27}twenty{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf37}thousand{\1c&H0038C8FF&}\N{\1c&H003A4BFF&\kf33}pounds{\1c&H0038C8FF&} {\kf33}outward,
+Dialogue: 0,0:00:13.04,0:00:14.05,Default,,0,0,0,,{\kf16}like {\1c&H00FFE633&\kf31}five{\1c&H0038C8FF&} {\1c&H00FFE633&\kf54}SUVs{\1c&H0038C8FF&}
+Dialogue: 0,0:00:14.06,0:00:14.77,Default,,0,0,0,,{\kf28}parked {\kf34}against {\kf9}it.
+Dialogue: 0,0:00:15.10,0:00:15.54,Default,,0,0,0,,{\kf16}So {\kf15}how {\kf13}did
+Dialogue: 0,0:00:15.55,0:00:16.69,Default,,0,0,0,,{\kf5}a {\kf63}passenger {\kf46}actually
+Dialogue: 0,0:00:16.71,0:00:17.60,Default,,0,0,0,,{\1c&H003A4BFF&\kf24}rip{\1c&H0038C8FF&} {\kf28}one {\1c&H003A4BFF&\kf37}wide{\1c&H0038C8FF&}
+Dialogue: 0,0:00:17.63,0:00:18.38,Default,,0,0,0,,{\kf28}open {\kf16}in {\kf31}mid-air
+Dialogue: 0,0:00:18.39,0:00:19.75,Default,,0,0,0,,{\kf29}back {\kf12}in {\1c&H003A4BFF&\kf31}twenty{\1c&H0038C8FF&}\N{\1c&H003A4BFF&\kf64}twenty-three?{\1c&H0038C8FF&}
+Dialogue: 0,0:00:20.06,0:00:21.11,Default,,0,0,0,,{\kf17}Below {\1c&H00FFE633&\kf27}seven{\1c&H0038C8FF&}\N{\1c&H00FFE633&\kf30}hundred{\1c&H0038C8FF&} {\kf31}feet,
+Dialogue: 0,0:00:21.19,0:00:21.81,Default,,0,0,0,,{\kf29}cabin {\1c&H00FFE633&\kf33}pressure{\1c&H0038C8FF&}
+Dialogue: 0,0:00:21.82,0:00:22.54,Default,,0,0,0,,{\kf30}drops {\kf8}to {\1c&H003A4BFF&\kf34}zero,{\1c&H0038C8FF&}
+Dialogue: 0,0:00:22.59,0:00:23.70,Default,,0,0,0,,{\kf19}one {\1c&H00FFE633&\kf30}twist{\1c&H0038C8FF&} {\1c&H003A4BFF&\kf36}blasts{\1c&H0038C8FF&} {\kf26}open
+Dialogue: 0,0:00:23.72,0:00:24.60,Default,,0,0,0,,{\kf5}a {\1c&H00FFE633&\kf32}hundred{\1c&H0038C8FF&} {\kf32}seventy {\kf19}mile
+Dialogue: 0,0:00:24.60,0:00:25.28,Default,,0,0,0,,{\kf14}per {\kf19}hour {\1c&H003A4BFF&\kf35}storm!{\1c&H0038C8FF&}
+Dialogue: 0,0:00:25.58,0:00:26.37,Default,,0,0,0,,{\1c&H00FFE633&\kf29}Nobody{\1c&H0038C8FF&} {\kf26}fell {\kf24}out,
+Dialogue: 0,0:00:26.40,0:00:27.26,Default,,0,0,0,,{\kf20}which {\kf8}is {\kf8}the {\kf50}crazy
+Dialogue: 0,0:00:27.28,0:00:28.64,Default,,0,0,0,,{\1c&H003A4BFF&\kf50}loophole{\1c&H0038C8FF&} {\1c&H00FFE633&\kf34}nobody{\1c&H0038C8FF&}\N{\kf52}mentions,
+Dialogue: 0,0:00:28.71,0:00:29.20,Default,,0,0,0,,{\kf20}even {\kf29}though...

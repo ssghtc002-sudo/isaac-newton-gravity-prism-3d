@@ -1,0 +1,101 @@
+{
+  "episode": "airplane-door",
+  "episode_number": 17,
+  "title": "Pilots Swear You Can't Open a Plane Door Mid-Flight — Until 2023",
+  "fps": 60,
+  "total_frames": 1800,
+  "duration_s": 30.0,
+  "audio": {
+    "audioVersion": "v2_airplane_door_original_controversy",
+    "voice": "en-US-BrianNeural",
+    "pitch": "-1Hz",
+    "target_lufs": -14.0,
+    "max_true_peak_dbfs": -1.5,
+    "sample_rate": 48000,
+    "bgm_silence_drop_s": [21.25, 21.62]
+  },
+  "beats": [
+    {"id": "beat1", "frame_start": 1, "frame_end": 300, "t0": 0.0, "t1": 5.0, "label": "Controversy Challenge — Pilot Claim vs Red Handle Yank"},
+    {"id": "beat2", "frame_start": 301, "frame_end": 600, "t0": 5.0, "t1": 10.0, "label": "Wedge Plug Door X-Ray Cutaway"},
+    {"id": "beat3", "frame_start": 601, "frame_end": 900, "t0": 10.0, "t1": 15.0, "label": "8.2 PSI = 20,000 lbs (5 SUVs Parked Against It)"},
+    {"id": "beat4", "frame_start": 901, "frame_end": 1200, "t0": 15.0, "t1": 20.0, "label": "2023 Real-World Twist — How a Passenger Ripped One Open"},
+    {"id": "beat5", "frame_start": 1201, "frame_end": 1530, "t0": 20.0, "t1": 25.5, "label": "Below 700 ft (0 PSI) — One Twist Blasts 170-mph Storm"},
+    {"id": "beat6", "frame_start": 1531, "frame_end": 1800, "t0": 25.5, "t1": 30.0, "label": "Nobody Fell Out — Hidden Loophole Seamless Loop"}
+  ],
+  "narration_lines": [
+    {
+      "id": "line_01",
+      "beat": "beat1",
+      "t0": 0.12,
+      "t1": 4.84,
+      "rate_pct": 3,
+      "pause_before_ms": 0,
+      "text": "Every pilot swears it is impossible to open a plane door mid-flight — so watch what happens right now."
+    },
+    {
+      "id": "line_02",
+      "beat": "beat2",
+      "t0": 5.06,
+      "t1": 9.82,
+      "rate_pct": 1,
+      "pause_before_ms": 140,
+      "text": "He pulls with all his strength — yet this oversized wedge door has to swing inward first."
+    },
+    {
+      "id": "line_03",
+      "beat": "beat3",
+      "t0": 10.06,
+      "t1": 14.84,
+      "rate_pct": 4,
+      "pause_before_ms": 120,
+      "text": "Eight PSI of cabin pressure jams twenty thousand pounds outward — like five SUVs parked against it."
+    },
+    {
+      "id": "line_04",
+      "beat": "beat4",
+      "t0": 15.10,
+      "t1": 19.82,
+      "rate_pct": 3,
+      "pause_before_ms": 180,
+      "text": "So how did a passenger actually rip one wide open in mid-air back in twenty twenty-three?"
+    },
+    {
+      "id": "line_05",
+      "beat": "beat5",
+      "t0": 20.06,
+      "t1": 25.35,
+      "rate_pct": -1,
+      "pause_before_ms": 160,
+      "text": "Below seven hundred feet, cabin pressure drops to zero — one twist blasts open a hundred-seventy-mile-per-hour storm!"
+    },
+    {
+      "id": "line_06",
+      "beat": "beat6",
+      "t0": 25.58,
+      "t1": 29.78,
+      "rate_pct": -3,
+      "pause_before_ms": 140,
+      "text": "Nobody fell out — which is the crazy loophole nobody mentions, even though..."
+    }
+  ],
+  "events": {
+    "lightning_1": 0.30,
+    "handle_grab": 0.47,
+    "handle_yank_1": 1.10,
+    "lightning_2": 2.40,
+    "handle_yank_2": 3.53,
+    "xray_sweep_start": 5.13,
+    "pressure_surge": 10.20,
+    "suv_lock_1": 11.20,
+    "suv_lock_5": 12.60,
+    "rehook_whoosh": 15.10,
+    "suv_shatter": 16.60,
+    "outflow_hiss": 18.50,
+    "bgm_silence_start": 21.25,
+    "handle_unlock_snap": 21.40,
+    "door_pop_open": 21.60,
+    "bgm_resume": 21.62,
+    "slide_deploy_pop": 25.75,
+    "loop_whip_start": 29.42
+  }
+}
