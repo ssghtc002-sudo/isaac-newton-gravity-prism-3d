@@ -209,7 +209,7 @@ def build_full_hd_short(
     else:
         out_fps = FPS
         if upscale_4k:
-            scale = 200  # Direct Native 4K (2160x3840) 16-bit PNG Cycles render!
+            scale = 100  # Fast Full HD 16-bit Cycles (1080x1920 @ 60fps) -> crisp Lanczos 4K (2160x3840 @ 60fps) upscale!
         all_target_frames = list(range(1, TOTAL_FRAMES + 1))
         use_8bit = False
 
@@ -224,7 +224,7 @@ def build_full_hd_short(
     out_label = (
         f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
         if draft_preview
-        else (f"NATIVE 4K 16-bit ({scale}%, 2160x3840 @ 60fps)" if upscale_4k else "Full HD 16-bit (1080x1920 @ 60fps)")
+        else (f"Full HD 16-bit ({scale}%) -> 4K 60fps Lanczos Upscale (2160x3840)" if upscale_4k else "Full HD 16-bit (1080x1920 @ 60fps)")
     )
     print(f"[Modal Cloud Coordinator] Launching {len(chunks)} GPUs for {n_target} frames -> {out_label}...", flush=True)
 
