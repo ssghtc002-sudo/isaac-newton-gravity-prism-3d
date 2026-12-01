@@ -84,13 +84,13 @@ studio_image = (
 
 @app.function(
     image=studio_image,
-    gpu=["L4", "A10G", "T4"],
+    gpu=["L40S", "A100-40GB", "L4", "A10G"],
     cpu=4.0,
     memory=8192,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
     max_containers=10,
     timeout=5400,
-    retries=1,
+    retries=2,
 )
 def render_frame_list(
     frame_list: list[int],
