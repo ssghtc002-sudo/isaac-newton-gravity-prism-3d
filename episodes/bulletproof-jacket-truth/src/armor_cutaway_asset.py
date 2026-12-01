@@ -467,8 +467,16 @@ def _add_tube_along_points(
 
         if isinstance(radii, (int, float)):
             rx = ry = float(radii)
+        elif (
+            isinstance(radii, tuple)
+            and len(radii) == 2
+            and n != 2
+            and isinstance(radii[0], (int, float))
+            and isinstance(radii[1], (int, float))
+        ):
+            rx, ry = float(radii[0]), float(radii[1])
         else:
-            rv = radii[i]
+            rv = radii[min(i, len(radii) - 1)]
             if isinstance(rv, (tuple, list)):
                 rx, ry = float(rv[0]), float(rv[1])
             else:
@@ -1061,7 +1069,7 @@ def _build_officer_vest_and_beat6_plate(
         _add_tube_along_points(
             bm_vest,
             collar_pts,
-            radii=(0.0068, 0.0062),
+            radii=[(0.0068, 0.0062)] * len(collar_pts),
             sides=8,
             mat_idx=2,
             cap_ends=True,
@@ -1084,7 +1092,7 @@ def _build_officer_vest_and_beat6_plate(
             _add_tube_along_points(
                 bm_vest,
                 arm_pts,
-                radii=(0.0062, 0.0072),
+                radii=[(0.0062, 0.0072)] * len(arm_pts),
                 sides=8,
                 mat_idx=2,
                 cap_ends=True,
