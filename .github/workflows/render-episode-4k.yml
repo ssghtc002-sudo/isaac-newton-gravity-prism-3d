@@ -19,12 +19,12 @@ on:
         default: "16"
         type: string
       upscale_4k:
-        description: "Output True 4K 2160x3840 (true) or 1080p (false)"
+        description: "Output Direct Native 4K 2160x3840 scale=200% (true) or 1080p (false)"
         required: false
         default: true
         type: boolean
       draft_preview:
-        description: "Budget Draft Preview MP4 (~$0.25: 720p 30fps 8spp + audio & subs) before 4K"
+        description: "Budget Draft Preview MP4 (~$0.25: 720p 30fps 8-10spp + audio & subs) before 4K"
         required: false
         default: false
         type: boolean
@@ -76,7 +76,7 @@ jobs:
             modal run "episodes/${EP}/render_on_modal.py" \
               --workers "${{ inputs.workers }}" \
               --samples "${{ inputs.samples }}" \
-              --scale 100 \
+              --scale 200 \
               --out "$OUT_FILE"
             EP_TAG="${EP}-4k"
           fi

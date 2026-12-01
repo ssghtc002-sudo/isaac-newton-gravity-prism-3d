@@ -1,6 +1,6 @@
 # VIRAL SHORTS ROADMAP — 30 Episode Production Memory (4K 60fps)
 
-Permanent studio memory for the next 30 YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V11): `60 fps` / `1800` frames / `30.0s`, `episodes/<name>/`, Modal 10-GPU → True 4K `High@L5.2`, strict **1 Agent = 1 Single Focused Task**, mandatory local Cycles frame-by-frame QA.
+Permanent studio memory for the next 30 YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V16): `Blender 5.3.0` Cycles OPTIX, Direct Native 4K (`scale=200%` → `2160×3840` @ `60 fps` / `1800` frames / `30.0s`, `High@L5.2`), `episodes/<name>/` with `<slug>_contract.py` SSOT, Modal 10-GPU pipeline, strict **1 Agent = 1 Single Focused Task**, and mandatory Modal `720p+` HD Cycles frame-by-frame QA (`--qa-frames`).
 
 **Agents: when an episode starts / ships, update its status row below in the same commit.**
 
@@ -45,7 +45,7 @@ Already shipped before this roadmap: `how-grenade-works` (✅ 4K), `how-stitches
 
 # Full Creative Blueprint (Hooks, X-Ray Money Shots, Viral Triggers)
 
-Built by **6 dedicated single-niche specialist agents** specifically for our **Blender 4.2 Cycles + MakeHuman 4K + Local-Space X-Ray + Dark-Plaque 3D Labels + True 4K `60 fps`** studio pipeline (`AGENTS.md` V11). Every idea is **100% YouTube-monetization safe**, engineered for **90%+ Swipe Rate (0–3s hook)** and **high rewatch loops**.
+Built by **6 dedicated single-niche specialist agents** for our **Blender 5.3.0 Cycles OPTIX + AgX Warm-Graded 4K MPFB2 + Local-Space Cutaways + `@zackdfilms` Zero-Plaque Diegetic Storytelling + Direct Native 4K (`2160×3840 @ 60 fps`, `scale=200%`)** studio pipeline ([AGENTS.md](AGENTS.md) V16). Every idea is **100% YouTube-monetization safe**, engineered for **90%+ Swipe Rate (3-Shot 0–5s Hook)** and **high rewatch loops**.
 
 ---
 
