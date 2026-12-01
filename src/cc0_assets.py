@@ -32,7 +32,30 @@ from pathlib import Path
 from typing import Any
 
 USER_AGENT = "Studio3DPipeline/V16 (+https://github.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d)"
-DEFAULT_CACHE_DIR = Path(os.environ.get("STUDIO_CC0_CACHE", "/tmp/studio_cc0_cache"))
+_MODAL_VOL_ROOT = Path("/mnt/studio_cache")
+DEFAULT_CACHE_DIR = Path(
+    os.environ.get(
+        "STUDIO_CC0_CACHE",
+        str(_MODAL_VOL_ROOT / "cc0") if _MODAL_VOL_ROOT.is_dir() else "/tmp/studio_cc0_cache",
+    )
+)
+
+
+def resolve_ai_model(name: str, episode_dir: str | Path | None = None) -> Path:
+    """Locate an AI-generated `.glb` hero model in episode `assets/` or persistent Modal Volume."""
+    slug = name[:-4] if name.lower().endswith(".glb") else name
+    candidates: list[Path] = []
+    if episode_dir is not None:
+        candidates.append(Path(episode_dir) / "assets" / f"{slug}.glb")
+    candidates.append(_MODAL_VOL_ROOT / "ai_models" / f"{slug}.glb")
+    candidates.append(DEFAULT_CACHE_DIR / "ai_models" / f"{slug}.glb")
+    for c in candidates:
+        if c.is_file() and c.stat().st_size > 0:
+            return c
+    raise FileNotFoundError(
+        f"AI 3D model {slug!r}.glb not found in {[str(p) for p in candidates]}. "
+        f"Generate it first via: modal run src/ai_3d_gen_modal.py --name {slug} --image <ref.png>"
+    )
 
 
 # ─────────────────────────────────────────────────────────────────────────────
