@@ -1,0 +1,603 @@
+{
+  "episode": "bulletproof-jacket-truth",
+  "title": "How a Bulletproof Jacket Actually Works (The Controversial Truth)",
+  "audioVersion": "v1_bulletproof_jacket_truth",
+  "voice": "en-US-BrianNeural",
+  "pitch": "-1Hz",
+  "sampleRate": 48000,
+  "duration_s": 30.0,
+  "fps": 60,
+  "totalSamples": 1440000,
+  "truncatedWords": 0,
+  "lines": [
+    {
+      "id": "L01",
+      "beat": "beat1",
+      "text": "Point-blank, a nine-millimeter slams his chest.",
+      "start_s": 0.08,
+      "end_s": 2.3837,
+      "rate": "+0%",
+      "atempo": 1.0461,
+      "pause_before_ms": 0,
+      "actual_gap_before_ms": 80.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Point-blank,",
+          "start_s": 0.08,
+          "end_s": 0.5771
+        },
+        {
+          "word": "a",
+          "start_s": 0.6961,
+          "end_s": 0.7199
+        },
+        {
+          "word": "nine-millimeter",
+          "start_s": 0.7318,
+          "end_s": 1.4224
+        },
+        {
+          "word": "slams",
+          "start_s": 1.4343,
+          "end_s": 1.7796
+        },
+        {
+          "word": "his",
+          "start_s": 1.7915,
+          "end_s": 1.9106
+        },
+        {
+          "word": "chest.",
+          "start_s": 1.9225,
+          "end_s": 2.3837
+        }
+      ]
+    },
+    {
+      "id": "L02",
+      "beat": "beat1",
+      "text": "He survives\u2014but this jacket hides dark flaws.",
+      "start_s": 2.56,
+      "end_s": 4.8651,
+      "rate": "+0%",
+      "atempo": 1.0734,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 176.3,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "He",
+          "start_s": 2.56,
+          "end_s": 2.597
+        },
+        {
+          "word": "survives,",
+          "start_s": 2.6087,
+          "end_s": 3.1591
+        },
+        {
+          "word": "but",
+          "start_s": 3.1942,
+          "end_s": 3.2996
+        },
+        {
+          "word": "this",
+          "start_s": 3.3113,
+          "end_s": 3.4519
+        },
+        {
+          "word": "jacket",
+          "start_s": 3.4636,
+          "end_s": 3.7681
+        },
+        {
+          "word": "hides",
+          "start_s": 3.7798,
+          "end_s": 4.0725
+        },
+        {
+          "word": "dark",
+          "start_s": 4.0842,
+          "end_s": 4.3302
+        },
+        {
+          "word": "flaws.",
+          "start_s": 4.3419,
+          "end_s": 4.8651
+        }
+      ]
+    },
+    {
+      "id": "L03",
+      "beat": "beat2",
+      "text": "Thirty Kevlar layers catch bullets like a spiderweb,",
+      "start_s": 5.08,
+      "end_s": 7.6021,
+      "rate": "+0%",
+      "atempo": 1.1105,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 214.9,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Thirty",
+          "start_s": 5.08,
+          "end_s": 5.2462
+        },
+        {
+          "word": "Kevlar",
+          "start_s": 5.2575,
+          "end_s": 5.5969
+        },
+        {
+          "word": "layers",
+          "start_s": 5.6082,
+          "end_s": 5.9249
+        },
+        {
+          "word": "catch",
+          "start_s": 5.9363,
+          "end_s": 6.1851
+        },
+        {
+          "word": "bullets",
+          "start_s": 6.1965,
+          "end_s": 6.5358
+        },
+        {
+          "word": "like",
+          "start_s": 6.5472,
+          "end_s": 6.7055
+        },
+        {
+          "word": "a",
+          "start_s": 6.7169,
+          "end_s": 6.7621
+        },
+        {
+          "word": "spiderweb,",
+          "start_s": 6.7734,
+          "end_s": 7.6021
+        }
+      ]
+    },
+    {
+      "id": "L04",
+      "beat": "beat2",
+      "text": "flattening the spinning lead completely flat.",
+      "start_s": 7.74,
+      "end_s": 9.7802,
+      "rate": "-2%",
+      "atempo": 1.0,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 137.9,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "flattening",
+          "start_s": 7.74,
+          "end_s": 8.0506
+        },
+        {
+          "word": "the",
+          "start_s": 8.0634,
+          "end_s": 8.1399
+        },
+        {
+          "word": "spinning",
+          "start_s": 8.1527,
+          "end_s": 8.5736
+        },
+        {
+          "word": "lead",
+          "start_s": 8.5863,
+          "end_s": 8.8414
+        },
+        {
+          "word": "completely",
+          "start_s": 8.8542,
+          "end_s": 9.3517
+        },
+        {
+          "word": "flat.",
+          "start_s": 9.3644,
+          "end_s": 9.7802
+        }
+      ]
+    },
+    {
+      "id": "L05",
+      "beat": "beat3",
+      "text": "So you're totally safe? Not even close.",
+      "start_s": 10.12,
+      "end_s": 12.2259,
+      "rate": "+12%",
+      "atempo": 1.0364,
+      "pause_before_ms": 150,
+      "actual_gap_before_ms": 339.8,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "So",
+          "start_s": 10.12,
+          "end_s": 10.2448
+        },
+        {
+          "word": "you're",
+          "start_s": 10.2556,
+          "end_s": 10.3639
+        },
+        {
+          "word": "totally",
+          "start_s": 10.3747,
+          "end_s": 10.6453
+        },
+        {
+          "word": "safe?",
+          "start_s": 10.6562,
+          "end_s": 11.0352
+        },
+        {
+          "word": "Not",
+          "start_s": 11.344,
+          "end_s": 11.5713
+        },
+        {
+          "word": "even",
+          "start_s": 11.5822,
+          "end_s": 11.7446
+        },
+        {
+          "word": "close.",
+          "start_s": 11.7554,
+          "end_s": 12.2259
+        }
+      ]
+    },
+    {
+      "id": "L06",
+      "beat": "beat3",
+      "text": "It still slams forty-four millimeters in, cracking ribs.",
+      "start_s": 12.36,
+      "end_s": 14.8956,
+      "rate": "+17%",
+      "atempo": 1.0407,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 134.1,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "It",
+          "start_s": 12.36,
+          "end_s": 12.3976
+        },
+        {
+          "word": "still",
+          "start_s": 12.4079,
+          "end_s": 12.5931
+        },
+        {
+          "word": "slams",
+          "start_s": 12.6035,
+          "end_s": 12.9636
+        },
+        {
+          "word": "forty-four",
+          "start_s": 12.9739,
+          "end_s": 13.4165
+        },
+        {
+          "word": "millimeters",
+          "start_s": 13.4267,
+          "end_s": 13.9208
+        },
+        {
+          "word": "in,",
+          "start_s": 13.9413,
+          "end_s": 14.1369
+        },
+        {
+          "word": "cracking",
+          "start_s": 14.1678,
+          "end_s": 14.5279
+        },
+        {
+          "word": "ribs.",
+          "start_s": 14.5383,
+          "end_s": 14.8956
+        }
+      ]
+    },
+    {
+      "id": "L07",
+      "beat": "beat4",
+      "text": "Worse\u2014this jacket fails against a five-dollar knife.",
+      "start_s": 15.12,
+      "end_s": 17.4256,
+      "rate": "+12%",
+      "atempo": 1.0379,
+      "pause_before_ms": 150,
+      "actual_gap_before_ms": 224.4,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Worse,",
+          "start_s": 15.12,
+          "end_s": 15.3982
+        },
+        {
+          "word": "this",
+          "start_s": 15.4199,
+          "end_s": 15.5713
+        },
+        {
+          "word": "jacket",
+          "start_s": 15.5821,
+          "end_s": 15.8741
+        },
+        {
+          "word": "fails",
+          "start_s": 15.8849,
+          "end_s": 16.1553
+        },
+        {
+          "word": "against",
+          "start_s": 16.1662,
+          "end_s": 16.469
+        },
+        {
+          "word": "a",
+          "start_s": 16.4906,
+          "end_s": 16.5447
+        },
+        {
+          "word": "five-dollar",
+          "start_s": 16.5556,
+          "end_s": 17.0639
+        },
+        {
+          "word": "knife.",
+          "start_s": 17.0747,
+          "end_s": 17.4256
+        }
+      ]
+    },
+    {
+      "id": "L08",
+      "beat": "beat4",
+      "text": "A sharp tip slips between fibers and slices through.",
+      "start_s": 17.56,
+      "end_s": 19.8582,
+      "rate": "+13%",
+      "atempo": 1.0399,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 134.4,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "A",
+          "start_s": 17.56,
+          "end_s": 17.5968
+        },
+        {
+          "word": "sharp",
+          "start_s": 17.6075,
+          "end_s": 17.8742
+        },
+        {
+          "word": "tip",
+          "start_s": 17.8848,
+          "end_s": 18.0448
+        },
+        {
+          "word": "slips",
+          "start_s": 18.0555,
+          "end_s": 18.3328
+        },
+        {
+          "word": "between",
+          "start_s": 18.3434,
+          "end_s": 18.6207
+        },
+        {
+          "word": "fibers",
+          "start_s": 18.6421,
+          "end_s": 19.09
+        },
+        {
+          "word": "and",
+          "start_s": 19.1007,
+          "end_s": 19.1753
+        },
+        {
+          "word": "slices",
+          "start_s": 19.186,
+          "end_s": 19.5806
+        },
+        {
+          "word": "through.",
+          "start_s": 19.5913,
+          "end_s": 19.8582
+        }
+      ]
+    },
+    {
+      "id": "L09",
+      "beat": "beat5",
+      "text": "For rifles and blades, vests hide a ceramic plate.",
+      "start_s": 20.1,
+      "end_s": 22.5498,
+      "rate": "+2%",
+      "atempo": 1.0373,
+      "pause_before_ms": 160,
+      "actual_gap_before_ms": 241.8,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "For",
+          "start_s": 20.1,
+          "end_s": 20.1976
+        },
+        {
+          "word": "rifles",
+          "start_s": 20.2094,
+          "end_s": 20.6228
+        },
+        {
+          "word": "and",
+          "start_s": 20.6346,
+          "end_s": 20.7409
+        },
+        {
+          "word": "blades,",
+          "start_s": 20.7527,
+          "end_s": 21.1543
+        },
+        {
+          "word": "vests",
+          "start_s": 21.1779,
+          "end_s": 21.4732
+        },
+        {
+          "word": "hide",
+          "start_s": 21.485,
+          "end_s": 21.7213
+        },
+        {
+          "word": "a",
+          "start_s": 21.7331,
+          "end_s": 21.7803
+        },
+        {
+          "word": "ceramic",
+          "start_s": 21.7921,
+          "end_s": 22.2174
+        },
+        {
+          "word": "plate.",
+          "start_s": 22.2292,
+          "end_s": 22.5498
+        }
+      ]
+    },
+    {
+      "id": "L10",
+      "beat": "beat5",
+      "text": "It shatters the steel tip while backing traps dust.",
+      "start_s": 22.8,
+      "end_s": 25.3022,
+      "rate": "+2%",
+      "atempo": 1.0292,
+      "pause_before_ms": 60,
+      "actual_gap_before_ms": 250.2,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "It",
+          "start_s": 22.8,
+          "end_s": 22.8398
+        },
+        {
+          "word": "shatters",
+          "start_s": 22.8517,
+          "end_s": 23.2347
+        },
+        {
+          "word": "the",
+          "start_s": 23.2466,
+          "end_s": 23.3424
+        },
+        {
+          "word": "steel",
+          "start_s": 23.3543,
+          "end_s": 23.6894
+        },
+        {
+          "word": "tip",
+          "start_s": 23.7013,
+          "end_s": 23.9526
+        },
+        {
+          "word": "while",
+          "start_s": 23.9646,
+          "end_s": 24.18
+        },
+        {
+          "word": "backing",
+          "start_s": 24.192,
+          "end_s": 24.5151
+        },
+        {
+          "word": "traps",
+          "start_s": 24.527,
+          "end_s": 24.8861
+        },
+        {
+          "word": "dust.",
+          "start_s": 24.898,
+          "end_s": 25.3022
+        }
+      ]
+    },
+    {
+      "id": "L11",
+      "beat": "beat6",
+      "text": "Bulletproof is a myth\u2014it's only bullet-resistant, even when...",
+      "start_s": 25.58,
+      "end_s": 28.5934,
+      "rate": "-2%",
+      "atempo": 1.0,
+      "pause_before_ms": 160,
+      "actual_gap_before_ms": 277.8,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Bulletproof",
+          "start_s": 25.58,
+          "end_s": 26.0693
+        },
+        {
+          "word": "is",
+          "start_s": 26.0821,
+          "end_s": 26.1841
+        },
+        {
+          "word": "a",
+          "start_s": 26.1969,
+          "end_s": 26.2351
+        },
+        {
+          "word": "myth,",
+          "start_s": 26.2479,
+          "end_s": 26.5668
+        },
+        {
+          "word": "it's",
+          "start_s": 26.6178,
+          "end_s": 26.7708
+        },
+        {
+          "word": "only",
+          "start_s": 26.8474,
+          "end_s": 27.1025
+        },
+        {
+          "word": "bullet-resistant,",
+          "start_s": 27.1152,
+          "end_s": 27.9826
+        },
+        {
+          "word": "even",
+          "start_s": 28.0464,
+          "end_s": 28.276
+        },
+        {
+          "word": "when...",
+          "start_s": 28.2887,
+          "end_s": 28.5934
+        }
+      ]
+    }
+  ]
+}

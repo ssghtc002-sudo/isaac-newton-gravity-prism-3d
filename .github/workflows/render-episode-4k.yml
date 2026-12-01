@@ -28,6 +28,11 @@ on:
         required: false
         default: false
         type: boolean
+      qa_frames:
+        description: "Optional HD QA mode: CSV frame list (e.g. '1,28,140,420') or 'strip' for 60-frame 0.5s contact sheet"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: write
@@ -45,23 +50,46 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install Modal CLI
-        run: pip install --quiet --upgrade modal
+      - name: Install Modal CLI & QA deps
+        run: pip install --quiet --upgrade modal numpy pillow
 
-      - name: Render Episode 4K Short on Modal Cloud GPUs
+      - name: Render Episode on Modal Cloud GPUs (QA / Draft / Native 4K)
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
           EP="${{ inputs.episode }}"
           SAFE_NAME="$(echo "$EP" | tr '-' '_')"
-          if [ "${{ inputs.draft_preview }}" = "true" ]; then
+          QA_SPEC="${{ inputs.qa_frames }}"
+          if [ -n "$QA_SPEC" ]; then
+            OUT_DIR="qa_output_${SAFE_NAME}"
+            mkdir -p "$OUT_DIR"
+            if [ "$QA_SPEC" = "strip" ]; then
+              modal run "episodes/${EP}/render_on_modal.py" \
+                --workers "${{ inputs.workers }}" \
+                --samples "${{ inputs.samples }}" \
+                --qa-strip \
+                --out "$OUT_DIR"
+            else
+              modal run "episodes/${EP}/render_on_modal.py" \
+                --workers "${{ inputs.workers }}" \
+                --samples "${{ inputs.samples }}" \
+                --qa-frames "$QA_SPEC" \
+                --out "$OUT_DIR"
+            fi
+            echo "QA_MODE=true" >> "$GITHUB_ENV"
+            echo "QA_DIR=$OUT_DIR" >> "$GITHUB_ENV"
+            ls -lh "$OUT_DIR"
+          elif [ "${{ inputs.draft_preview }}" = "true" ]; then
             OUT_FILE="${SAFE_NAME}_draft_720p.mp4"
             modal run "episodes/${EP}/render_on_modal.py" \
               --workers "${{ inputs.workers }}" \
               --draft-preview \
               --out "$OUT_FILE"
             EP_TAG="${EP}-draft"
+            echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+            echo "EP_TAG=$EP_TAG" >> "$GITHUB_ENV"
+            ls -lh "$OUT_FILE"
           elif [ "${{ inputs.upscale_4k }}" = "false" ]; then
             OUT_FILE="${SAFE_NAME}_1080p.mp4"
             modal run "episodes/${EP}/render_on_modal.py" \
@@ -71,6 +99,9 @@ jobs:
               --no-upscale-4k \
               --out "$OUT_FILE"
             EP_TAG="${EP}-4k"
+            echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+            echo "EP_TAG=$EP_TAG" >> "$GITHUB_ENV"
+            ls -lh "$OUT_FILE"
           else
             OUT_FILE="${SAFE_NAME}_4k.mp4"
             modal run "episodes/${EP}/render_on_modal.py" \
@@ -79,22 +110,31 @@ jobs:
               --scale 200 \
               --out "$OUT_FILE"
             EP_TAG="${EP}-4k"
+            echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+            echo "EP_TAG=$EP_TAG" >> "$GITHUB_ENV"
+            ls -lh "$OUT_FILE"
           fi
-          echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
-          echo "EP_TAG=$EP_TAG" >> "$GITHUB_ENV"
-          ls -lh "$OUT_FILE"
+
+      - name: Upload HD QA frames & contact sheets
+        if: env.QA_MODE == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: episode-${{ inputs.episode }}-qa
+          path: ${{ env.QA_DIR }}
+          retention-days: 7
 
       - name: Publish direct mobile download on GitHub Releases
+        if: env.QA_MODE != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          NOTES="Studio Episode '${{ inputs.episode }}' 4K render from commit $(git rev-parse --short HEAD). Tap the .mp4 file below on mobile to download directly."
+          NOTES="Studio Episode '${{ inputs.episode }}' render from commit $(git rev-parse --short HEAD). Tap the .mp4 file below on mobile to download directly."
           if gh release view "$EP_TAG" >/dev/null 2>&1; then
             gh release edit "$EP_TAG" --notes "$NOTES" --latest
             gh release upload "$EP_TAG" "$OUT_FILE" --clobber
           else
             gh release create "$EP_TAG" "$OUT_FILE" \
-              --title "Episode: ${{ inputs.episode }} (4K Mobile Download)" \
+              --title "Episode: ${{ inputs.episode }} (Mobile Download)" \
               --notes "$NOTES" \
               --latest
           fi
@@ -102,6 +142,7 @@ jobs:
           echo "- [Download ${OUT_FILE}](https://github.com/${{ github.repository }}/releases/download/${EP_TAG}/${OUT_FILE})" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload backup workflow artifact
+        if: env.QA_MODE != 'true'
         uses: actions/upload-artifact@v4
         with:
           name: episode-${{ inputs.episode }}-4k

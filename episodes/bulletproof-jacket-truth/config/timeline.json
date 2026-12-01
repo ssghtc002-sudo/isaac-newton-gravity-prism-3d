@@ -1,0 +1,105 @@
+{
+  "episode_slug": "bulletproof-jacket-truth",
+  "title": "How a Bulletproof Jacket Actually Works (The Controversial Truth)",
+  "fps": 60,
+  "total_frames": 1800,
+  "duration_s": 30.0,
+  "audio": {
+    "audioVersion": "v1_bulletproof_jacket_truth",
+    "sampleRate": 48000,
+    "voice": "en-US-BrianNeural",
+    "targetLufs": -14.0,
+    "truePeakDbfs": -1.5,
+    "bgmSilenceWindowS": [21.25, 21.62]
+  },
+  "narration_lines": [
+    {
+      "id": "L01",
+      "beat": "beat1",
+      "start_s": 0.08,
+      "end_s": 2.42,
+      "rate": "+0%",
+      "text": "Point-blank, a nine-millimeter slams his chest."
+    },
+    {
+      "id": "L02",
+      "beat": "beat1",
+      "start_s": 2.56,
+      "end_s": 4.88,
+      "rate": "+0%",
+      "text": "He survives—but this jacket hides dark flaws."
+    },
+    {
+      "id": "L03",
+      "beat": "beat2",
+      "start_s": 5.08,
+      "end_s": 7.62,
+      "rate": "+0%",
+      "text": "Thirty Kevlar layers catch bullets like a spiderweb,"
+    },
+    {
+      "id": "L04",
+      "beat": "beat2",
+      "start_s": 7.74,
+      "end_s": 9.82,
+      "rate": "-2%",
+      "text": "flattening the spinning lead completely flat."
+    },
+    {
+      "id": "L05",
+      "beat": "beat3",
+      "start_s": 10.12,
+      "end_s": 12.24,
+      "rate": "+0%",
+      "text": "So you're totally safe? Not even close."
+    },
+    {
+      "id": "L06",
+      "beat": "beat3",
+      "start_s": 12.36,
+      "end_s": 14.92,
+      "rate": "+2%",
+      "text": "It still slams forty-four millimeters in, cracking ribs."
+    },
+    {
+      "id": "L07",
+      "beat": "beat4",
+      "start_s": 15.12,
+      "end_s": 17.44,
+      "rate": "+2%",
+      "text": "Worse—this jacket fails against a five-dollar knife."
+    },
+    {
+      "id": "L08",
+      "beat": "beat4",
+      "start_s": 17.56,
+      "end_s": 19.88,
+      "rate": "+2%",
+      "text": "A sharp tip slips between fibers and slices through."
+    },
+    {
+      "id": "L09",
+      "beat": "beat5",
+      "start_s": 20.10,
+      "end_s": 22.58,
+      "rate": "+2%",
+      "text": "For rifles and blades, vests hide a ceramic plate."
+    },
+    {
+      "id": "L10",
+      "beat": "beat5",
+      "start_s": 22.80,
+      "end_s": 25.32,
+      "rate": "+2%",
+      "text": "It shatters the steel tip while backing traps dust."
+    },
+    {
+      "id": "L11",
+      "beat": "beat6",
+      "start_s": 25.58,
+      "end_s": 28.68,
+      "rate": "-2%",
+      "text": "Bulletproof is a myth—it's only bullet-resistant, even when..."
+    }
+  ]
+}
