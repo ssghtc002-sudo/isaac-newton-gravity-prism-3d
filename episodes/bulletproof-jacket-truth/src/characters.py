@@ -13,30 +13,31 @@ Builds, dresses, shades, equips, and animates BOTH distinct 4K MPFB2 human actor
          non-plastic short dark hair, sculpted matte-black hearing-protection earmuffs, and wraparound clear
          ballistic range glasses (`mats["ballistic_glass"]` + Shadow-Ray bypass, zero eye occlusion).
        - Zero A-pose two-hand firing stance (`Beats 1 & 6`): clavicle-coupled arms (`mc.apply_arm_with_clavicle`)
-         wrapping cleanly onto `C.GUN_GRIP_WORLD = (-0.78, 0.00, 1.33)` with dynamic index-finger trigger squeeze
-         (`f=46..58`), synchronized upward wrist/shoulder recoil kick matching `C.glock_recoil_offset_at(f)`
-         (`f=58..94`), focus squint, and safe lowered low-ready stance in Beat 6 (`f=1531..1745`) looping back
-         smoothly during `loop_whip_start` (`f=1755..1800`).
+         wrapping cleanly onto `C.GUN_GRIP_WORLD` (+0.018m `+X` alignment placing right index finger cleanly ON
+         the Glock Safe-Action trigger blade!) with dynamic trigger squeeze (`f=46..58`), synchronized upward
+         recoil kick matching `C.glock_recoil_offset_at(f)` (`f=58..94`), focus squint, and safe low-ready in Beat 6.
   2. `Armored_Officer` at `C.OFFICER_POS = (+1.10, 0.00, 0.00)`, `yaw_deg = -80.0` (faces `-X` tilted `10°` toward
      `-Y` camera for expressive front-3/4 face & eyes!):
-       - Broader athletic hero build, neat matte dark-brown hair (`short04.mhclo`), deep tactical navy uniform
-         (`mindfront_lusekofta.mhclo`), dark navy tactical trousers, black patrol boots, and matching navy cuffs.
-       - AgX warm-graded 4K skin (`warm_grade_mpfb_skin`), photoreal catchlit eyes (`visible_shadow = False`),
-         anatomical `0.8mm` glossy lower-lid wet tear-line meniscus (`IOR 1.333, Roughness 0.02`, Shadow-Ray bypass),
-         and subtle rigged 3D eyebrow hair cards (medial upward fan -> lateral taper, `visible_shadow = False`).
-       - Living micro-acting & kinetic recoil (`step=5` + dense `1-2f` windows `f=54..72`, `f=194..232`):
-         * Beat 1A-1B (`f=1..197`): Braced athletic stance (`mc.apply_natural_stance`, bent forward-ready arms —
-           ZERO A-pose!), chest breathing, eye saccades darting sharply toward Glock muzzle `5 frames` ahead of
-           head brace (`f=52..58`), tense brow furrow & braced jaw (`<= 6.0°`).
+       - Rugged Special-Ops / SWAT tactical operator (`age=0.52, muscle=0.78`, chiseled jawline/shoulders), rich
+         tanned/warm AgX skin (`warm_grade_mpfb_skin(body, gamma=1.28, saturation=1.24, value=0.74)`), deep matte
+         SWAT obsidian-charcoal tactical shirt `(0.014, 0.017, 0.022)`, dark slate-olive cargo trousers
+         `(0.022, 0.026, 0.024)`, matte black patrol boots, and tightened torso shrink (`-0.024m` body + `-0.018m`
+         shirt torso `DISPLACE` before `ARMATURE`) for ZERO vest clipping!
+       - Matte-black high-cut tactical FAST ballistic helmet (`Officer_TacHelmet`, front brow rim strictly ABOVE
+         eyebrows, NVG shroud + side ARC rails, crown strictly `Z <= 1.825m < 1.83m` -> `NDC Y <= 0.84`),
+         helmet-mounted Peltor Comtac comms ear-pro + mouth-corner boom mic (`strictly below eye level!`),
+         rigged rugged dark boxed tactical beard/stubble (`Officer_TacBeard`), thicker dark 3D eyebrow hair cards,
+         `0.8mm` wet tear meniscus, and matte-black tactical combat gloves + molded knuckle armor (`Officer_TacGloveArmor`).
+       - Living micro-acting & unobstructed kinetic recoil (`step=5` + dense `1-2f` windows `f=54..72`, `f=194..232`):
+         * Beat 1A-1B (`f=1..197`): Confident braced tactical ready stance (elbows bent downward beside ribs, hands
+           low at waist/lower-rib height `Z ~ 1.12..1.15m`, 100% clear of chest vest & face!), eye saccades darting
+           toward Glock muzzle `5 frames` ahead of head brace (`f=52..58`).
          * Beat 1C Impact (`f=198..300`): Root X driven strictly by `C.OFFICER_POS[0] + C.officer_recoil_x_at(f)`
-           (`0.065m` back-step/torso snap in exact lockstep with fitted tactical vest), staggered kinetic recoil
-           chain (`chest -> shoulders/arms flinch -> head whiplash`), quick shock blink (`f=199..205`) snapping
-           wide open before returning to `-5.0°` relaxed `orbicularis03` baseline, stunned gasp (`jaw = 11.5°`,
-           strictly `<= 14.0°`!).
-         * Beat 6 Survivor Showcase (`f=1531..1800`): Reset upright at `C.OFFICER_POS`, left arm raised via
-           `mc.apply_arm_with_clavicle` presenting the cracked ceramic plate at `C.OFFICER_PLATE_HOLD_WORLD`,
-           right hand resting gently beside the dented Kevlar chest patch, calm relieved breathing + subtle
-           knowing lens glance (`eye saccades` leading slight head turn by `5 frames`)!
+           (`0.065m` back-step/torso snap in exact lockstep with fitted tactical vest), realistic low-outward balance
+           stagger (hands strictly `< 1.24m`, NEVER blocking smoking chest hit or gasping face!), quick shock blink
+           (`f=199..205`) snapping wide open, stunned gasp (`jaw = 11.5° <= 14.0°`).
+         * Beat 6 Survivor Showcase (`f=1531..1800`): Confident rugged tactical operator presenting the cracked dark
+           ceramic plate at `C.OFFICER_PLATE_HOLD_WORLD` while glancing powerfully at the camera!
 """
 from __future__ import annotations
 
@@ -433,6 +434,7 @@ def _grade_garment_preserve_normals(
     rough_hi: float,
     sheen: float = 0.30,
     weave_scale: float = 190.0,
+    spec_ior: float = 0.22,
 ) -> None:
     """Grade tactical garments in Object space while preserving 100% of MPFB2 2K fabric normals (Blender 5.3 safe!)."""
     if obj is None:
@@ -496,7 +498,7 @@ def _grade_garment_preserve_normals(
             if "Sheen Weight" in node.inputs:
                 node.inputs["Sheen Weight"].default_value = sheen
             if "Specular IOR Level" in node.inputs:
-                node.inputs["Specular IOR Level"].default_value = 0.22
+                node.inputs["Specular IOR Level"].default_value = spec_ior
 
 
 def _polish_actor_eyes_hair_wardrobe(
@@ -510,6 +512,11 @@ def _polish_actor_eyes_hair_wardrobe(
     pants_rgb_b: tuple[float, float, float],
     shoe_rgb_a: tuple[float, float, float],
     shoe_rgb_b: tuple[float, float, float],
+    shirt_rough_range: tuple[float, float] = (0.76, 0.90),
+    pants_rough_range: tuple[float, float] = (0.76, 0.90),
+    shirt_sheen: float = 0.30,
+    pants_sheen: float = 0.16,
+    garment_spec_ior: float = 0.22,
 ) -> None:
     """Apply V16 independent photoreal eyes, matte non-plastic hair, and tactical garment finishes."""
     for key in ("Eyes", "Eyelashes", "Eyebrows"):
@@ -571,19 +578,21 @@ def _polish_actor_eyes_hair_wardrobe(
         equipped.get("Shirt"),
         rgb_a=shirt_rgb_a,
         rgb_b=shirt_rgb_b,
-        rough_lo=0.76,
-        rough_hi=0.90,
-        sheen=0.30,
+        rough_lo=shirt_rough_range[0],
+        rough_hi=shirt_rough_range[1],
+        sheen=shirt_sheen,
         weave_scale=185.0,
+        spec_ior=garment_spec_ior,
     )
     _grade_garment_preserve_normals(
         equipped.get("Pants"),
         rgb_a=pants_rgb_a,
         rgb_b=pants_rgb_b,
-        rough_lo=0.76,
-        rough_hi=0.90,
-        sheen=0.16,
+        rough_lo=pants_rough_range[0],
+        rough_hi=pants_rough_range[1],
+        sheen=pants_sheen,
         weave_scale=120.0,
+        spec_ior=garment_spec_ior,
     )
     _grade_garment_preserve_normals(
         equipped.get("Shoes"),
@@ -593,24 +602,31 @@ def _polish_actor_eyes_hair_wardrobe(
         rough_hi=0.54,
         sheen=0.06,
         weave_scale=64.0,
+        spec_ior=0.22,
     )
 
 
 # ── V16 UnderClothes_Shrink (Includes upperarm/lowerarm; strictly stops before wrist/hand/neck/head/foot!) ──
-def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) -> None:
+def _apply_underclothes_shrink(
+    body: bpy.types.Object,
+    rig: bpy.types.Object,
+    torso_strength: float = 0.0135,
+    limb_strength: float = 0.0110,
+) -> None:
     """
     V16 Bone-Group + Zoned `UnderClothes_Shrink` (`DISPLACE` strictly BEFORE `ARMATURE`):
-      - Explicitly includes `upperarm`, `lowerarm`, `shoulder`, `clavicle`, `spine`, `pelvis`,
+      - Explicitly includes `upperarm`, `lowerarm`, `shoulder`, `clavicle`, `spine`, `chest`, `pelvis`,
         `breast`, `upperleg`, `lowerleg`.
       - Strictly excludes & tapers to 0.0 before `wrist`, `hand`, `finger`, `thumb`, `metacarpal`,
         `neck`, `head`, `jaw`, `eye`, `foot`, `toe`.
-      - Applies `-0.011m` on arms/legs and `-0.0135m` on torso/pelvis to guarantee ZERO skin poke-through!
+      - Applies `-limb_strength` on arms/legs (`-0.011m`) and `-torso_strength` on torso/pelvis
+        (`-0.0135m` standard; `-0.024m` on armored SWAT Officer under tactical plate carrier!).
     """
     excl_prefixes = (
         "head", "neck", "jaw", "eye", "orbicularis", "oculi", "risorius", "oris", "levator",
         "tongue", "wrist", "hand", "finger", "thumb", "metacarpal", "foot", "toe",
     )
-    torso_prefixes = ("spine", "pelvis", "breast", "hip")
+    torso_prefixes = ("spine", "chest", "pelvis", "breast", "hip")
     limb_prefixes = ("upperarm", "lowerarm", "shoulder", "clavicle", "upperleg", "lowerleg")
 
     excl_w: dict[int, float] = {}
@@ -635,8 +651,9 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
                     break
 
     vg_shrink = body.vertex_groups.get("UnderClothes_Shrink") or body.vertex_groups.new(name="UnderClothes_Shrink")
-    base_strength = 0.0135
-    limb_ratio = 0.0110 / base_strength
+    base_strength = max(float(torso_strength), float(limb_strength))
+    limb_ratio = float(limb_strength) / max(1e-6, base_strength)
+    torso_ratio = float(torso_strength) / max(1e-6, base_strength)
 
     for v in body.data.vertices:
         ew = excl_w.get(v.index, 0.0)
@@ -649,7 +666,7 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
             continue
         w_clear = 1.0 - _smooth_range(0.0, 0.04, ew)
         torso_frac = C.clamp(tw / max(1e-5, tw + lw), 0.0, 1.0)
-        zone_mult = _lerp(limb_ratio, 1.0, torso_frac)
+        zone_mult = _lerp(limb_ratio, torso_ratio, torso_frac)
         w = cov * w_clear * zone_mult
         if w > 0.002:
             vg_shrink.add([v.index], w, "REPLACE")
@@ -666,6 +683,81 @@ def _apply_underclothes_shrink(body: bpy.types.Object, rig: bpy.types.Object) ->
         cur_idx = list(body.modifiers).index(mod)
         if cur_idx > arm_idx and hasattr(body.modifiers, "move"):
             body.modifiers.move(cur_idx, arm_idx)
+
+
+def _apply_shirt_under_vest_shrink(
+    shirt_obj: bpy.types.Object | None,
+    rig: bpy.types.Object,
+    strength: float = 0.018,
+) -> None:
+    """
+    Apply a clean bind-space `Torso_UnderVest_Shrink` (`DISPLACE` strictly BEFORE `ARMATURE`) on
+    Officer's tactical shirt across `spine01..spine04`, `chest`, and `breast` vertices so the shirt hugs
+    sleekly underneath the jet-black MOLLE plate carrier with ZERO chest/rib clipping in `f=135, 210, 1620`,
+    while leaving crew-neck collar & muscular sleeves 100% full and natural!
+    """
+    if shirt_obj is None or shirt_obj.type != "MESH" or not shirt_obj.data.vertices:
+        return
+    bpy.context.view_layer.update()
+
+    vest_torso_prefixes = ("spine01", "spine02", "spine03", "spine04", "spine", "chest", "breast")
+    excl_prefixes = ("neck", "head", "upperarm", "lowerarm", "wrist", "hand", "finger", "thumb")
+
+    torso_w: dict[int, float] = {}
+    excl_w: dict[int, float] = {}
+    for vg in shirt_obj.vertex_groups:
+        vname = vg.name.lower()
+        idx = vg.index
+        if any(vname.startswith(p) for p in excl_prefixes):
+            bucket = excl_w
+        elif any(vname.startswith(p) for p in vest_torso_prefixes):
+            bucket = torso_w
+        else:
+            continue
+        for v in shirt_obj.data.vertices:
+            for g in v.groups:
+                if g.group == idx and g.weight > 0.0:
+                    bucket[v.index] = bucket.get(v.index, 0.0) + g.weight
+                    break
+
+    vg_vest = shirt_obj.vertex_groups.get("Torso_UnderVest_Shrink") or shirt_obj.vertex_groups.new(
+        name="Torso_UnderVest_Shrink"
+    )
+    mw = shirt_obj.matrix_world
+    # Vest vertical coverage in world meters: front/rear carrier covers Z = 1.15..1.55m
+    z_top_fade0 = 1.50
+    z_top_fade1 = 1.56
+    z_bot_fade0 = 1.08
+    z_bot_fade1 = 1.15
+
+    for v in shirt_obj.data.vertices:
+        tw = torso_w.get(v.index, 0.0)
+        if tw <= 0.02:
+            continue
+        ew = excl_w.get(v.index, 0.0)
+        if ew >= 0.35:
+            continue
+        w_clear = 1.0 - _smooth_range(0.02, 0.35, ew)
+        wz = (mw @ v.co).z
+        # Keep collar near neck clean and taper smoothly below waist hem
+        w_top = 1.0 - _smooth_range(z_top_fade0, z_top_fade1, wz)
+        w_bot = 0.55 + 0.45 * _smooth_range(z_bot_fade0, z_bot_fade1, wz)
+        w = C.clamp(tw, 0.0, 1.0) * w_clear * w_top * w_bot
+        if w > 0.005:
+            vg_vest.add([v.index], w, "REPLACE")
+
+    mod = shirt_obj.modifiers.new(name="Torso_UnderVest_Shrink", type="DISPLACE")
+    mod.direction = "NORMAL"
+    mod.mid_level = 0.0
+    mod.strength = -float(strength)
+    mod.vertex_group = vg_vest.name
+
+    # Strictly move DISPLACE ahead of ARMATURE so shirt tuck happens cleanly in bind space!
+    arm_idx = next((i for i, m in enumerate(shirt_obj.modifiers) if m.type == "ARMATURE"), None)
+    if arm_idx is not None:
+        cur_idx = list(shirt_obj.modifiers).index(mod)
+        if cur_idx > arm_idx and hasattr(shirt_obj.modifiers, "move"):
+            shirt_obj.modifiers.move(cur_idx, arm_idx)
 
 
 # ── Exact Rig/Quaternion Kinematics & 2-Bone Analytical Arm Solver ──
@@ -992,15 +1084,17 @@ def _measure_head_landmarks_char(
     body: bpy.types.Object,
     equipped: dict[str, bpy.types.Object],
 ) -> dict[str, Any]:
-    """Measure exact eye centers, corneal front, skull ear width, and hair crown in character-rig space."""
+    """Measure exact eye centers, corneal front, cranium radii, mouth/chin, and crown in character-rig space."""
     bpy.context.view_layer.update()
     inv_rig = rig.matrix_world.inverted()
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
 
     b_el = rig.data.bones.get("eye.L")
     b_er = rig.data.bones.get("eye.R")
     eye_l = b_el.head_local.copy() if b_el else Vector((+0.032, -0.075, 1.62))
     eye_r = b_er.head_local.copy() if b_er else Vector((-0.032, -0.075, 1.62))
-    eye_radius = 0.012
+    eye_radius = 0.012 * m_to_r
 
     eye_obj = equipped.get("Eyes")
     if eye_obj is not None and len(eye_obj.data.vertices) > 8:
@@ -1025,21 +1119,64 @@ def _measure_head_landmarks_char(
     cornea_front_y = min(eye_l.y, eye_r.y) - eye_radius
 
     xf_b = inv_rig @ body.matrix_world
-    head_pts = [xf_b @ v.co for v in body.data.vertices if (xf_b @ v.co).z > eye_mid.z - 0.12]
-    crown_z = max((p.z for p in head_pts), default=eye_mid.z + 0.13)
+    head_pts = [xf_b @ v.co for v in body.data.vertices if (xf_b @ v.co).z > eye_mid.z - 0.16 * m_to_r]
+    skull_z_max = max((p.z for p in head_pts), default=eye_mid.z + 0.13 * m_to_r)
+    crown_z = skull_z_max
     hair_obj = equipped.get("Hair")
     if hair_obj is not None and len(hair_obj.data.vertices) > 0:
         xf_h = inv_rig @ hair_obj.matrix_world
         crown_z = max(crown_z, max((xf_h @ v.co).z for v in hair_obj.data.vertices))
 
+    # Cranium ellipsoid above brow line (for sleek zero-clipping Ops-Core FAST helmet fit!)
+    cranium_pts = [p for p in head_pts if p.z >= eye_mid.z + 0.015 * m_to_r]
+    if cranium_pts:
+        sx_min = min(p.x for p in cranium_pts)
+        sx_max = max(p.x for p in cranium_pts)
+        sy_min = min(p.y for p in cranium_pts)
+        sy_max = max(p.y for p in cranium_pts)
+        skull_cx = 0.5 * (sx_min + sx_max)
+        skull_cy = 0.5 * (sy_min + sy_max)
+        skull_rx = C.clamp(0.5 * (sx_max - sx_min), 0.072 * m_to_r, 0.098 * m_to_r)
+        skull_ry = C.clamp(0.5 * (sy_max - sy_min), 0.088 * m_to_r, 0.118 * m_to_r)
+    else:
+        skull_cx = 0.0
+        skull_cy = eye_mid.y + 0.090 * m_to_r
+        skull_rx = 0.080 * m_to_r
+        skull_ry = 0.100 * m_to_r
+
     # Measure skull width near ear band (excluding hair spikes)
-    ear_band = [p for p in head_pts if abs(p.z - (eye_mid.z - 0.008)) < 0.045 and p.y > eye_mid.y + 0.015]
-    half_skull_x = max((abs(p.x) for p in ear_band), default=0.078)
-    half_skull_x = C.clamp(half_skull_x, 0.074, 0.095)
+    ear_band = [
+        p for p in head_pts
+        if abs(p.z - (eye_mid.z - 0.008 * m_to_r)) < 0.045 * m_to_r and p.y > eye_mid.y + 0.015 * m_to_r
+    ]
+    half_skull_x = max((abs(p.x) for p in ear_band), default=0.078 * m_to_r)
+    half_skull_x = C.clamp(half_skull_x, 0.074 * m_to_r, 0.095 * m_to_r)
 
     # Measure nose bridge front Y around eye level
-    nose_band = [p for p in head_pts if abs(p.x) < 0.014 and abs(p.z - (eye_mid.z - 0.010)) < 0.024]
-    nose_front_y = min((p.y for p in nose_band), default=cornea_front_y - 0.016)
+    nose_band = [
+        p for p in head_pts
+        if abs(p.x) < 0.014 * m_to_r and abs(p.z - (eye_mid.z - 0.010 * m_to_r)) < 0.024 * m_to_r
+    ]
+    nose_front_y = min((p.y for p in nose_band), default=cornea_front_y - 0.016 * m_to_r)
+
+    # Measure mouth center Z / front Y (preferring Teeth asset when present) and chin bottom Z/Y
+    mouth_z = eye_mid.z - 0.068 * m_to_r
+    mouth_front_y = cornea_front_y - 0.010 * m_to_r
+    teeth_obj = equipped.get("Teeth")
+    if teeth_obj is not None and len(teeth_obj.data.vertices) > 8:
+        xf_t = inv_rig @ teeth_obj.matrix_world
+        t_pts = [xf_t @ v.co for v in teeth_obj.data.vertices]
+        mouth_z = 0.5 * (min(p.z for p in t_pts) + max(p.z for p in t_pts))
+        mouth_front_y = min(p.y for p in t_pts) - 0.010 * m_to_r
+
+    chin_band = [
+        p for p in head_pts
+        if abs(p.x) < 0.025 * m_to_r
+        and p.y < eye_mid.y + 0.018 * m_to_r
+        and (mouth_z - 0.068 * m_to_r) <= p.z <= (mouth_z - 0.020 * m_to_r)
+    ]
+    chin_z = min((p.z for p in chin_band), default=mouth_z - 0.048 * m_to_r)
+    chin_y = min((p.y for p in chin_band), default=mouth_front_y + 0.008 * m_to_r)
 
     return {
         "eye_l": eye_l,
@@ -1049,7 +1186,16 @@ def _measure_head_landmarks_char(
         "cornea_front_y": cornea_front_y,
         "nose_front_y": nose_front_y,
         "half_skull_x": half_skull_x,
+        "skull_cx": skull_cx,
+        "skull_cy": skull_cy,
+        "skull_rx": skull_rx,
+        "skull_ry": skull_ry,
+        "skull_z_max": skull_z_max,
         "crown_z": crown_z,
+        "mouth_z": mouth_z,
+        "mouth_front_y": mouth_front_y,
+        "chin_z": chin_z,
+        "chin_y": chin_y,
     }
 
 
@@ -1335,6 +1481,805 @@ def _build_shooter_range_gear(
     return parts
 
 
+def _sculpt_rugged_operator_features(
+    rig: bpy.types.Object,
+    body: bpy.types.Object,
+    equipped: dict[str, bpy.types.Object],
+) -> None:
+    """
+    Subtly masculinize Officer's jawline & chin in bind space (`+3.5mm` broader square mandibular angle
+    & `+2.0mm` firmer square chin projection) while strictly leaving lips, teeth, eyes, and nose untouched!
+    """
+    lm = _measure_head_landmarks_char(rig, body, equipped)
+    eye_mid: Vector = lm["eye_mid"]
+    mouth_z: float = lm["mouth_z"]
+    mouth_front_y: float = lm["mouth_front_y"]
+    chin_z: float = lm["chin_z"]
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
+
+    inv_rig = rig.matrix_world.inverted()
+    xf_b = inv_rig @ body.matrix_world
+    inv_xf_b = xf_b.inverted()
+
+    for v in body.data.vertices:
+        p = xf_b @ v.co
+        # Strictly lower-face jaw & chin region (never touches neck, eyes, nose, or lips!)
+        if p.z > eye_mid.z - 0.030 * m_to_r or p.z < chin_z - 0.015 * m_to_r:
+            continue
+        if p.y > eye_mid.y + 0.085 * m_to_r:
+            continue
+        # Preserve lip & mouth aperture 100% intact for clean speech/gasp deformation
+        lip_r2 = (p.x / (0.036 * m_to_r)) ** 2 + ((p.z - mouth_z) / (0.022 * m_to_r)) ** 2
+        if lip_r2 < 1.0:
+            continue
+
+        # 1. Broader square mandibular angle (lateral jawline `|x| > 0.028m` below cheeks)
+        ax = abs(p.x)
+        w_jaw_z = _smooth_range(chin_z - 0.005 * m_to_r, chin_z + 0.016 * m_to_r, p.z) * (
+            1.0 - _smooth_range(mouth_z - 0.002 * m_to_r, eye_mid.z - 0.032 * m_to_r, p.z)
+        )
+        w_jaw_x = _smooth_range(0.026 * m_to_r, 0.052 * m_to_r, ax)
+        w_jaw_y = _smooth_range(mouth_front_y + 0.005 * m_to_r, mouth_front_y + 0.032 * m_to_r, p.y) * (
+            1.0 - _smooth_range(eye_mid.y + 0.048 * m_to_r, eye_mid.y + 0.082 * m_to_r, p.y)
+        )
+        w_jaw = w_jaw_z * w_jaw_x * w_jaw_y
+        if w_jaw > 0.001:
+            sgn = 1.0 if p.x >= 0.0 else -1.0
+            p.x += sgn * (0.0036 * m_to_r) * w_jaw
+            p.z -= (0.0014 * m_to_r) * w_jaw
+
+        # 2. Firmer square operator chin projection (strictly below lower lip!)
+        if p.z < mouth_z - 0.018 * m_to_r and p.y < mouth_front_y + 0.035 * m_to_r:
+            w_chin_x = 1.0 - _smooth_range(0.016 * m_to_r, 0.038 * m_to_r, ax)
+            w_chin_z = _smooth_range(chin_z - 0.006 * m_to_r, chin_z + 0.012 * m_to_r, p.z) * (
+                1.0 - _smooth_range(mouth_z - 0.028 * m_to_r, mouth_z - 0.018 * m_to_r, p.z)
+            )
+            w_chin = w_chin_x * w_chin_z
+            if w_chin > 0.001:
+                p.y -= (0.0022 * m_to_r) * w_chin
+                p.x += (1.0 if p.x >= 0.0 else -1.0) * (0.0014 * m_to_r) * w_chin * _smooth_range(0.004 * m_to_r, 0.020 * m_to_r, ax)
+
+        v.co = inv_xf_b @ p
+
+    body.data.update()
+
+
+def _tuck_hair_under_helmet(
+    rig: bpy.types.Object,
+    hair_obj: bpy.types.Object | None,
+    eye_z_rig: float,
+) -> None:
+    """Pull crown/parietal/occipital hair cards inward cleanly so ZERO hair pokes through the FAST helmet."""
+    if hair_obj is None or hair_obj.type != "MESH":
+        return
+    bpy.context.view_layer.update()
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
+    rig_from_hair = rig.matrix_world.inverted() @ hair_obj.matrix_world
+    hair_from_rig = rig_from_hair.inverted()
+    head_pb = rig.pose.bones.get("head")
+    center_rig = (
+        Vector((0.0, 0.010 * m_to_r, eye_z_rig + 0.022 * m_to_r))
+        if head_pb is None
+        else Vector((0.0, 0.010 * m_to_r, head_pb.head.z + 0.070 * m_to_r))
+    )
+
+    mesh = hair_obj.data
+    for v in mesh.vertices:
+        p_rig = rig_from_hair @ v.co
+        if p_rig.z > eye_z_rig + 0.005 * m_to_r:
+            dv = p_rig - center_rig
+            if dv.length > 0.045 * m_to_r:
+                # Keep crisp lower temple sideburns visible while tucking all helmet-covered crown/rear hair inward!
+                if p_rig.z > eye_z_rig + 0.024 * m_to_r or p_rig.y > -0.055 * m_to_r:
+                    p_rig = center_rig + dv * 0.84
+                    v.co = hair_from_rig @ p_rig
+    mesh.update()
+
+
+def _build_officer_tactical_helmet_and_comms(
+    rig: bpy.types.Object,
+    body: bpy.types.Object,
+    equipped: dict[str, bpy.types.Object],
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    """
+    Build Special-Ops / SWAT headgear parented cleanly to Officer's `head` bone:
+      1. `Officer_TacHelmet`: Matte-black VDI-30 pebbled Ops-Core FAST high-cut ballistic helmet
+         - Front brow rim strictly ABOVE eyebrows (`eye_mid.z + 0.036m`) -> 100% unobstructed eyes & brows!
+         - Hard crown cap strictly `<= 1.823m < 1.83m` -> guarantees `crown NDC Y <= 0.84` on every frame!
+         - High-cut ear scallops + deep rear occipital nape drop + 7mm ballistic shell thickness.
+      2. `Officer_TacHelmet_Hardware`: Wilcox-style front NVG shroud mount + 3 titanium hex bolts +
+         twin side ARC accessory rails + matte Velcro morale panels + sleek 4-point chinstrap webbing.
+      3. `Officer_TacComms`: Helmet-mounted Peltor Comtac electronic comms ear-pro cups nestled inside
+         the high-cut ear arches + flexible boom microphone strictly BELOW eye level (`z ~ mouth_z`,
+         positioned neatly beside left mouth corner — ZERO eye or lip occlusion!).
+    """
+    lm = _measure_head_landmarks_char(rig, body, equipped)
+    eye_mid: Vector = lm["eye_mid"]
+    half_skull_x: float = lm["half_skull_x"]
+    skull_cx: float = lm["skull_cx"]
+    skull_cy: float = lm["skull_cy"]
+    skull_rx: float = lm["skull_rx"]
+    skull_ry: float = lm["skull_ry"]
+    skull_z_max: float = lm["skull_z_max"]
+    mouth_z: float = lm["mouth_z"]
+    mouth_front_y: float = lm["mouth_front_y"]
+    chin_z: float = lm["chin_z"]
+    chin_y: float = lm["chin_y"]
+
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
+
+    # Tuck upper hair under skull FIRST so zero hair cards poke through the FAST shell
+    _tuck_hair_under_helmet(rig, equipped.get("Hair"), eye_mid.z)
+
+    mat_shell = _make_textured_solid_mat(
+        "Mat_Officer_FASTHelmetShell",
+        (0.016, 0.017, 0.020),
+        (0.008, 0.009, 0.011),
+        roughness=0.44,
+        coat=0.04,
+        noise_scale=540.0,
+        bump_strength=0.22,
+        bump_dist=0.0005,
+    )
+    mat_hw = _make_textured_solid_mat(
+        "Mat_Officer_FASTHardware",
+        (0.028, 0.030, 0.035),
+        (0.016, 0.018, 0.021),
+        roughness=0.34,
+        metallic=0.36,
+        coat=0.08,
+        noise_scale=420.0,
+        bump_strength=0.10,
+        bump_dist=0.0004,
+    )
+    mat_velcro = _make_textured_solid_mat(
+        "Mat_Officer_FASTVelcro",
+        (0.011, 0.012, 0.015),
+        (0.006, 0.007, 0.009),
+        roughness=0.90,
+        sheen=0.16,
+        noise_scale=720.0,
+        bump_strength=0.26,
+        bump_dist=0.0006,
+    )
+    mat_metal = _make_textured_solid_mat(
+        "Mat_Officer_FASTMetal",
+        (0.26, 0.28, 0.31),
+        (0.14, 0.16, 0.18),
+        roughness=0.26,
+        metallic=0.92,
+        noise_scale=180.0,
+        bump_strength=0.04,
+        bump_dist=0.0003,
+    )
+    mat_foam = _make_textured_solid_mat(
+        "Mat_Officer_CommsFoam",
+        (0.010, 0.011, 0.013),
+        (0.005, 0.006, 0.008),
+        roughness=0.84,
+        sheen=0.10,
+        noise_scale=640.0,
+        bump_strength=0.24,
+        bump_dist=0.0005,
+    )
+
+    parts: list[bpy.types.Object] = []
+
+    # ── 1. High-Cut Ops-Core FAST Ballistic Shell (`Officer_TacHelmet`) ──
+    # Hard crown guarantee: outer top strictly <= 1.822m < 1.83m (crown NDC Y <= 0.84 on every frame!)
+    shell_thick_m = 0.0065
+    max_crown_rig_z = (1.815 - float(rig.location.z)) / sc
+    brow_z = eye_mid.z + 0.036 * m_to_r  # Cleanly ABOVE thick eyebrows & brow furrow!
+    crown_z = min(skull_z_max + 0.014 * m_to_r, max_crown_rig_z)
+    helm_cz = brow_z + 0.006 * m_to_r
+    helm_h = max(0.08 * m_to_r, crown_z - helm_cz)
+    rx = skull_rx + 0.010 * m_to_r
+    ry = skull_ry + 0.011 * m_to_r
+
+    bm_sh = bmesh.new()
+    segs_u, segs_v = 36, 16
+    rings: list[list[bmesh.types.BMVert]] = []
+    for j in range(segs_v + 1):
+        vf = j / float(segs_v)
+        phi = vf * (math.pi * 0.5)
+        cp, sp = math.cos(phi), math.sin(phi)
+        row: list[bmesh.types.BMVert] = []
+        for i in range(segs_u):
+            th = (i / float(segs_u)) * math.tau
+            ct, st = math.cos(th), math.sin(th)
+            # High-cut FAST ear arches (|ct|~1), crisp brow clearance (st=-1), deep rear nape (st=+1)
+            ear_cut = 0.023 * m_to_r * (ct ** 4)
+            nape_drop = -0.048 * m_to_r * (max(0.0, st) ** 1.45)
+            brow_lift = 0.004 * m_to_r * (max(0.0, -st) ** 2.0)
+            rim_z_mod = (ear_cut + nape_drop + brow_lift) * ((1.0 - vf) ** 1.55)
+            flare = 1.0 + 0.040 * ((1.0 - vf) ** 3.0) * (0.35 + 0.65 * max(0.0, st))
+
+            px = skull_cx + ct * cp * rx * flare
+            py = skull_cy + st * cp * ry * flare
+            pz = helm_cz + sp * helm_h + rim_z_mod
+            row.append(bm_sh.verts.new((px, py, pz)))
+        rings.append(row)
+
+    for j in range(segs_v):
+        for i in range(segs_u):
+            ni = (i + 1) % segs_u
+            f = bm_sh.faces.new((rings[j][i], rings[j][ni], rings[j + 1][ni], rings[j + 1][i]))
+            f.material_index = 0
+    bmesh.ops.remove_doubles(bm_sh, verts=bm_sh.verts, dist=0.0005 * m_to_r)
+    bm_sh.normal_update()
+
+    bmesh.ops.transform(bm_sh, matrix=rig.matrix_world, verts=bm_sh.verts)
+    helmet_obj = _make_mesh_obj("Officer_TacHelmet", bm_sh, [mat_shell], col)
+    ms_h = helmet_obj.modifiers.new("Solidify", type="SOLIDIFY")
+    ms_h.thickness = shell_thick_m
+    ms_h.offset = 1.0
+    _parent_to_bone_preserve_world(helmet_obj, rig, "head")
+    parts.append(helmet_obj)
+
+    # ── 2. NVG Shroud Mount, Side ARC Rails, Velcro Panels & Chinstrap (`Officer_TacHelmet_Hardware`) ──
+    bm_hw = bmesh.new()
+
+    def _add_hw_box(
+        center: tuple[float, float, float],
+        size: tuple[float, float, float],
+        rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0),
+        mat_idx: int = 0,
+    ) -> None:
+        prev_f = len(bm_hw.faces)
+        res = bmesh.ops.create_cube(bm_hw, size=1.0)
+        bmesh.ops.scale(bm_hw, vec=size, verts=res["verts"])
+        if any(abs(a) > 1e-4 for a in rot_deg):
+            bmesh.ops.rotate(
+                bm_hw,
+                cent=(0.0, 0.0, 0.0),
+                matrix=Euler(tuple(math.radians(a) for a in rot_deg), "XYZ").to_matrix(),
+                verts=res["verts"],
+            )
+        bmesh.ops.translate(bm_hw, vec=center, verts=res["verts"])
+        for fc in list(bm_hw.faces)[prev_f:]:
+            fc.material_index = mat_idx
+
+    # Front Wilcox L4 G24-style NVG Shroud Mount (cleanly above brow rim, hugging forehead slope)
+    nvg_z = helm_cz + helm_h * 0.34
+    nvg_phi = math.asin(C.clamp((nvg_z - helm_cz) / max(1e-5, helm_h), 0.0, 0.95))
+    nvg_y = skull_cy - (ry + shell_thick_m * m_to_r) * math.cos(nvg_phi) - 0.002 * m_to_r
+    _add_hw_box(
+        (skull_cx, nvg_y, nvg_z),
+        (0.044 * m_to_r, 0.011 * m_to_r, 0.050 * m_to_r),
+        rot_deg=(-20.0, 0.0, 0.0),
+        mat_idx=0,
+    )
+    # Recessed inner bayonet socket block
+    _add_hw_box(
+        (skull_cx, nvg_y - 0.006 * m_to_r, nvg_z - 0.002 * m_to_r),
+        (0.026 * m_to_r, 0.008 * m_to_r, 0.032 * m_to_r),
+        rot_deg=(-20.0, 0.0, 0.0),
+        mat_idx=2,
+    )
+    # 3 tiny titanium hex bolts securing the NVG shroud
+    for bx, bz in ((-0.015, +0.017), (+0.015, +0.017), (0.0, -0.017)):
+        prev_fb = len(bm_hw.faces)
+        bmesh.ops.create_cone(
+            bm_hw,
+            cap_ends=True,
+            segments=6,
+            radius1=0.0026 * m_to_r,
+            radius2=0.0026 * m_to_r,
+            depth=0.004 * m_to_r,
+            matrix=(
+                Matrix.Translation((skull_cx + bx * m_to_r, nvg_y - 0.006 * m_to_r, nvg_z + bz * m_to_r))
+                @ Euler((math.radians(70.0), 0.0, 0.0), "XYZ").to_matrix().to_4x4()
+            ),
+        )
+        for fc in list(bm_hw.faces)[prev_fb:]:
+            fc.material_index = 2
+
+    # Twin Side ARC Accessory Rails + Picatinny Notches + Side Velcro Morale Loop Panels
+    rail_z = helm_cz + 0.030 * m_to_r
+    rail_phi = math.asin(C.clamp((rail_z - helm_cz) / max(1e-5, helm_h), 0.0, 0.90))
+    rail_x_off = (rx + shell_thick_m * m_to_r) * math.cos(rail_phi) + 0.004 * m_to_r
+    for sgn in (-1.0, +1.0):
+        # Main contoured ARC rail spine
+        _add_hw_box(
+            (skull_cx + sgn * rail_x_off, skull_cy + 0.006 * m_to_r, rail_z),
+            (0.011 * m_to_r, 0.118 * m_to_r, 0.022 * m_to_r),
+            rot_deg=(0.0, sgn * -8.0, 0.0),
+            mat_idx=0,
+        )
+        # 4 tactile picatinny cross-notches along front half of ARC rail
+        for ni in range(4):
+            ny = skull_cy - 0.034 * m_to_r + ni * (0.012 * m_to_r)
+            _add_hw_box(
+                (skull_cx + sgn * (rail_x_off + 0.005 * m_to_r), ny, rail_z + 0.001 * m_to_r),
+                (0.004 * m_to_r, 0.005 * m_to_r, 0.016 * m_to_r),
+                rot_deg=(0.0, sgn * -8.0, 0.0),
+                mat_idx=0,
+            )
+        # Matte Velcro morale/IR loop panel above ARC rail
+        vel_z = helm_cz + helm_h * 0.56
+        vel_phi = math.asin(C.clamp((vel_z - helm_cz) / max(1e-5, helm_h), 0.0, 0.92))
+        vel_x = (rx + shell_thick_m * m_to_r) * math.cos(vel_phi) + 0.0015 * m_to_r
+        _add_hw_box(
+            (skull_cx + sgn * vel_x, skull_cy + 0.008 * m_to_r, vel_z),
+            (0.004 * m_to_r, 0.072 * m_to_r, 0.044 * m_to_r),
+            rot_deg=(0.0, sgn * -34.0, 0.0),
+            mat_idx=1,
+        )
+
+    # Subtle matte-black rear/under-jaw OCC chinstrap webbing (cleanly clears cheeks & beard!)
+    cs_pts: list[Vector] = []
+    cs_n = 18
+    strap_y_jaw = chin_y + 0.028 * m_to_r
+    strap_z_bot = chin_z - 0.006 * m_to_r
+    for k in range(cs_n + 1):
+        u = -1.0 + 2.0 * (k / float(cs_n))
+        au = abs(u)
+        px = skull_cx + u * (half_skull_x + 0.008 * m_to_r)
+        py = _lerp(strap_y_jaw, skull_cy + 0.012 * m_to_r, au ** 1.7)
+        pz = _lerp(strap_z_bot, helm_cz + 0.018 * m_to_r, au ** 2.0)
+        cs_pts.append(Vector((px, py, pz)))
+    for k in range(len(cs_pts) - 1):
+        p0, p1 = cs_pts[k], cs_pts[k + 1]
+        seg = p1 - p0
+        if seg.length < 1e-5:
+            continue
+        q_s = seg.normalized().to_track_quat("Z", "Y").to_matrix().to_4x4()
+        prev_fs = len(bm_hw.faces)
+        bmesh.ops.create_cube(bm_hw, size=1.0)
+        new_vs = list(bm_hw.verts)[-8:]
+        bmesh.ops.scale(bm_hw, vec=(0.0032 * m_to_r, 0.011 * m_to_r, seg.length * 1.06), verts=new_vs)
+        bmesh.ops.transform(bm_hw, matrix=Matrix.Translation(0.5 * (p0 + p1)) @ q_s, verts=new_vs)
+        for fc in list(bm_hw.faces)[prev_fs:]:
+            fc.material_index = 1
+
+    bm_hw.normal_update()
+    bmesh.ops.transform(bm_hw, matrix=rig.matrix_world, verts=bm_hw.verts)
+    hw_obj = _make_mesh_obj("Officer_TacHelmet_Hardware", bm_hw, [mat_hw, mat_velcro, mat_metal], col)
+    _parent_to_bone_preserve_world(hw_obj, rig, "head")
+    parts.append(hw_obj)
+
+    # ── 3. Helmet-Mounted Peltor Comtac Ear-Pro + Eye-Clear Boom Mic (`Officer_TacComms`) ──
+    bm_cm = bmesh.new()
+    ear_y = eye_mid.y + 0.088 * m_to_r
+    ear_z = eye_mid.z - 0.012 * m_to_r
+    cup_inner_x = half_skull_x + 0.003 * m_to_r
+
+    for sgn in (-1.0, +1.0):
+        # Soft contoured acoustic gel ear-seal ring
+        n_ring, n_prof = 24, 8
+        r_maj_z = 0.040 * m_to_r
+        r_maj_y = 0.029 * m_to_r
+        r_tube = 0.0075 * m_to_r
+        c_rings: list[list[bmesh.types.BMVert]] = []
+        for i in range(n_ring):
+            th = math.tau * i / n_ring
+            cy = ear_y + r_maj_y * math.cos(th)
+            cz = ear_z + r_maj_z * math.sin(th)
+            ny, nz = math.cos(th), math.sin(th)
+            rv: list[bmesh.types.BMVert] = []
+            for j in range(n_prof):
+                ph = math.tau * j / n_prof
+                px = sgn * (cup_inner_x + r_tube * (1.0 + math.sin(ph)))
+                py = cy + r_tube * math.cos(ph) * ny
+                pz = cz + r_tube * math.cos(ph) * nz
+                rv.append(bm_cm.verts.new((px, py, pz)))
+            c_rings.append(rv)
+        for i in range(n_ring):
+            r0, r1 = c_rings[i], c_rings[(i + 1) % n_ring]
+            for j in range(n_prof):
+                jn = (j + 1) % n_prof
+                fc = bm_cm.faces.new((r0[j], r1[j], r1[jn], r0[jn]))
+                fc.material_index = 2
+
+        # Low-profile chamfered Peltor Comtac outer acoustic cup
+        prev_f = len(bm_cm.faces)
+        ret = bmesh.ops.create_uvsphere(bm_cm, u_segments=22, v_segments=12, radius=1.0)
+        for v in ret["verts"]:
+            vx = v.co.x
+            if vx * sgn < 0.0:
+                vx *= 0.24
+            # Subtle upper-cup taper characteristic of Peltor Comtac headsets
+            taper_top = 0.86 if v.co.z > 0.2 else 1.0
+            v.co = Vector((
+                sgn * (cup_inner_x + 0.012 * m_to_r) + vx * (0.021 * m_to_r * taper_top),
+                ear_y + v.co.y * (0.032 * m_to_r * taper_top),
+                ear_z + v.co.z * (0.044 * m_to_r),
+            ))
+        for fc in list(bm_cm.faces)[prev_f:]:
+            fc.material_index = 0
+
+        # ARC-rail swivel mount block + twin stainless steel suspension arms into cup
+        p_rail = Vector((skull_cx + sgn * (rail_x_off + 0.004 * m_to_r), ear_y + 0.008 * m_to_r, rail_z - 0.002 * m_to_r))
+        prev_fb = len(bm_cm.faces)
+        res_blk = bmesh.ops.create_cube(bm_cm, size=1.0)
+        bmesh.ops.scale(bm_cm, vec=(0.010 * m_to_r, 0.022 * m_to_r, 0.018 * m_to_r), verts=res_blk["verts"])
+        bmesh.ops.translate(bm_cm, vec=p_rail, verts=res_blk["verts"])
+        for fc in list(bm_cm.faces)[prev_fb:]:
+            fc.material_index = 0
+
+        for y_off in (-0.014 * m_to_r, +0.014 * m_to_r):
+            p_cup = Vector((sgn * (cup_inner_x + 0.028 * m_to_r), ear_y + y_off, ear_z + 0.010 * m_to_r))
+            p_top = Vector((p_rail.x, ear_y + y_off * 0.45 + 0.006 * m_to_r, rail_z - 0.004 * m_to_r))
+            seg_v = p_top - p_cup
+            q_m = seg_v.normalized().to_track_quat("Z", "X").to_matrix().to_4x4()
+            prev_f2 = len(bm_cm.faces)
+            bmesh.ops.create_cone(
+                bm_cm,
+                cap_ends=True,
+                segments=8,
+                radius1=0.0019 * m_to_r,
+                radius2=0.0019 * m_to_r,
+                depth=seg_v.length,
+                matrix=Matrix.Translation(0.5 * (p_cup + p_top)) @ q_m,
+            )
+            for fc in list(bm_cm.faces)[prev_f2:]:
+                fc.material_index = 1
+
+    # Curved Flexible Tactical Boom Mic on camera-facing LEFT (`+X`) earcup, strictly BELOW eye level (`z ~ mouth_z`)!
+    mic_z = min(mouth_z - 0.002 * m_to_r, eye_mid.z - 0.062 * m_to_r)
+    mic_pts = [
+        Vector((+(cup_inner_x + 0.024 * m_to_r), ear_y - 0.022 * m_to_r, ear_z - 0.022 * m_to_r)),
+        Vector((+(half_skull_x + 0.022 * m_to_r), ear_y - 0.062 * m_to_r, _lerp(ear_z - 0.028 * m_to_r, mic_z, 0.52))),
+        Vector((+(half_skull_x * 0.88), mouth_front_y + 0.020 * m_to_r, mic_z + 0.002 * m_to_r)),
+        Vector((+0.044 * m_to_r, mouth_front_y - 0.006 * m_to_r, mic_z)),
+        Vector((+0.036 * m_to_r, mouth_front_y - 0.013 * m_to_r, mic_z)),
+    ]
+    for k in range(len(mic_pts) - 1):
+        p0, p1 = mic_pts[k], mic_pts[k + 1]
+        seg = p1 - p0
+        if seg.length < 1e-5:
+            continue
+        q_s = seg.normalized().to_track_quat("Z", "X").to_matrix().to_4x4()
+        prev_fm = len(bm_cm.faces)
+        bmesh.ops.create_cone(
+            bm_cm,
+            cap_ends=True,
+            segments=10,
+            radius1=0.0025 * m_to_r,
+            radius2=0.0023 * m_to_r,
+            depth=seg.length * 1.05,
+            matrix=Matrix.Translation(0.5 * (p0 + p1)) @ q_s,
+        )
+        for fc in list(bm_cm.faces)[prev_fm:]:
+            fc.material_index = 0
+
+    # Soft matte-black acoustic foam mic windscreen pill right beside left mouth corner (zero lip occlusion!)
+    prev_fw = len(bm_cm.faces)
+    ret_w = bmesh.ops.create_uvsphere(bm_cm, u_segments=14, v_segments=10, radius=1.0)
+    tip_dir = (mic_pts[-1] - mic_pts[-2]).normalized()
+    q_tip = tip_dir.to_track_quat("X", "Z").to_matrix()
+    for v in ret_w["verts"]:
+        local_p = Vector((v.co.x * 0.010 * m_to_r, v.co.y * 0.0062 * m_to_r, v.co.z * 0.0062 * m_to_r))
+        v.co = mic_pts[-1] + (q_tip @ local_p)
+    for fc in list(bm_cm.faces)[prev_fw:]:
+        fc.material_index = 2
+
+    bm_cm.normal_update()
+    bmesh.ops.transform(bm_cm, matrix=rig.matrix_world, verts=bm_cm.verts)
+    comms_obj = _make_mesh_obj("Officer_TacComms", bm_cm, [mat_hw, mat_metal, mat_foam], col)
+    _parent_to_bone_preserve_world(comms_obj, rig, "head")
+    parts.append(comms_obj)
+
+    return parts
+
+
+def _build_officer_rugged_beard(
+    rig: bpy.types.Object,
+    body: bpy.types.Object,
+    equipped: dict[str, bpy.types.Object],
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """
+    Build a photoreal rigged rugged dark short boxed tactical beard & jawline stubble (`Officer_TacBeard`):
+      - Samples exact lower-face, jaw, chin, and upper-lip vertices directly from `body` in rig-local space.
+      - Strictly excludes red lips, mouth cavity, nostrils, and neck below jawline.
+      - Generates ~1,200+ fine tapered 3D dark-espresso keratin bristles following real facial normals & gravity,
+        with exact vertex-group weights copied from `body` + `ARMATURE` modifier so chin/jaw beard deforms
+        100% seamlessly during Beat 1C's 11.5° shock gasp!
+    """
+    lm = _measure_head_landmarks_char(rig, body, equipped)
+    eye_mid: Vector = lm["eye_mid"]
+    half_skull_x: float = lm["half_skull_x"]
+    mouth_z: float = lm["mouth_z"]
+    mouth_front_y: float = lm["mouth_front_y"]
+    chin_z: float = lm["chin_z"]
+    chin_y: float = lm["chin_y"]
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
+
+    mat_beard = _make_textured_solid_mat(
+        "Mat_Officer_TacBeard",
+        (0.020, 0.014, 0.010),
+        (0.011, 0.008, 0.006),
+        roughness=0.62,
+        coat=0.0,
+        sheen=0.03,
+        noise_scale=720.0,
+        bump_strength=0.12,
+        bump_dist=0.0003,
+    )
+
+    bpy.context.view_layer.update()
+    inv_rig = rig.matrix_world.inverted()
+    xf_b = inv_rig @ body.matrix_world
+    xf_b3 = xf_b.to_3x3()
+    vg_names = {vg.index: vg.name for vg in body.vertex_groups}
+
+    ear_y = eye_mid.y + 0.082 * m_to_r
+    head_ctr = Vector((0.0, eye_mid.y + 0.060 * m_to_r, eye_mid.z - 0.055 * m_to_r))
+
+    bm_bd = bmesh.new()
+    vert_weights_per_bmv: list[list[tuple[str, float]]] = []
+
+    for v in body.data.vertices:
+        p = xf_b @ v.co
+        # Broad lower-face cull
+        if p.z > eye_mid.z - 0.016 * m_to_r or p.z < chin_z - 0.008 * m_to_r:
+            continue
+        if p.y > ear_y - 0.004 * m_to_r:
+            continue
+
+        ax = abs(p.x)
+        # Strict lip oval & mouth-opening exclusion (ZERO beard hairs on lips or inside mouth!)
+        lip_r2 = (p.x / (0.029 * m_to_r)) ** 2 + ((p.z - mouth_z) / (0.0130 * m_to_r)) ** 2
+        if lip_r2 < 1.0:
+            continue
+        # Strict nose tip / nostril exclusion
+        if p.z > mouth_z + 0.0185 * m_to_r and ax < 0.025 * m_to_r:
+            continue
+
+        # Ensure vertex is on outward-facing facial skin (not back of ear or inner mouth wall)
+        n_rig = (xf_b3 @ v.normal).normalized()
+        if (p - head_ctr).dot(n_rig) < 0.0 or n_rig.y > 0.42:
+            continue
+
+        # Clean barbershop boxed tactical beard silhouette:
+        #   1) Mustache band cleanly above upper lip
+        in_mustache = (
+            (mouth_z + 0.0095 * m_to_r) <= p.z <= (mouth_z + 0.0195 * m_to_r)
+            and ax <= 0.034 * m_to_r
+            and p.y < mouth_front_y + 0.028 * m_to_r
+            and not (ax < 0.0035 * m_to_r and p.z > mouth_z + 0.0165 * m_to_r)
+        )
+        #   2) Chin / goatee zone cleanly below lower lip
+        in_chin = (
+            (chin_z - 0.005 * m_to_r) <= p.z <= (mouth_z - 0.0105 * m_to_r)
+            and ax <= 0.038 * m_to_r
+            and p.y < chin_y + 0.052 * m_to_r
+        )
+        #   3) Crisp angled lower-cheek & jawline boxed beard connecting sideburns to chin
+        u_cheek = C.clamp((ax - 0.024 * m_to_r) / max(1e-5, half_skull_x - 0.024 * m_to_r), 0.0, 1.0)
+        z_cheek_top = _lerp(mouth_z - 0.005 * m_to_r, eye_mid.z - 0.020 * m_to_r, u_cheek ** 0.85)
+        z_jaw_bot = chin_z - 0.004 * m_to_r + 0.24 * max(0.0, p.y - chin_y)
+        in_jaw = (
+            ax >= 0.022 * m_to_r
+            and z_jaw_bot <= p.z <= z_cheek_top
+            and p.y <= ear_y - 0.008 * m_to_r
+        )
+        if not (in_mustache or in_chin or in_jaw):
+            continue
+
+        v_weights = [(vg_names[g.group], g.weight) for g in v.groups if g.group in vg_names and g.weight > 0.01]
+        if not v_weights:
+            v_weights = [("head", 1.0)]
+
+        # Tangent flow: naturally sweeps downward & slightly backward along jawline contour
+        down_pref = Vector((0.12 * (1.0 if p.x >= 0.0 else -1.0), 0.28, -1.0)).normalized()
+        if in_mustache:
+            down_pref = Vector((0.42 * (1.0 if p.x >= 0.0 else -1.0), 0.14, -0.88)).normalized()
+        t_flow = down_pref - n_rig * down_pref.dot(n_rig)
+        if t_flow.length < 1e-5:
+            t_flow = Vector((0.0, 0.0, -1.0))
+        else:
+            t_flow.normalize()
+        w_side = t_flow.cross(n_rig)
+        if w_side.length < 1e-5:
+            w_side = Vector((1.0, 0.0, 0.0))
+        else:
+            w_side.normalize()
+
+        # Spawn 2 fine staggered tapered bristles per qualifying facial vertex for lush short tactical beard!
+        for k_sub in range(2):
+            h_seed = (v.index * 73 + k_sub * 197) % 997
+            h_f = h_seed / 997.0
+            h_f2 = ((v.index * 131 + k_sub * 313) % 991) / 991.0
+
+            jit_s = (h_f - 0.5) * 0.0022 * m_to_r
+            jit_t = (h_f2 - 0.5) * 0.0020 * m_to_r
+            root_p = p + w_side * jit_s + t_flow * jit_t - n_rig * (0.00025 * m_to_r)
+
+            # Fuller length on chin/jawline (4.2-5.4mm), neatly trimmed on upper cheeks & mustache (3.0-4.0mm)
+            base_len = 0.0046 if in_chin else (0.0036 if in_mustache else 0.0041)
+            b_len = base_len * (0.82 + 0.36 * h_f) * m_to_r
+            b_loft = (0.0014 + 0.0009 * h_f2) * m_to_r
+            half_w = (0.00046 + 0.00014 * h_f) * m_to_r
+
+            p0 = root_p
+            p1 = root_p + t_flow * (b_len * 0.52) + n_rig * b_loft
+            p2 = root_p + t_flow * b_len + n_rig * (b_loft * 0.55)
+
+            v0l = bm_bd.verts.new(p0 - w_side * half_w)
+            v0r = bm_bd.verts.new(p0 + w_side * half_w)
+            v1l = bm_bd.verts.new(p1 - w_side * (half_w * 0.68))
+            v1r = bm_bd.verts.new(p1 + w_side * (half_w * 0.68))
+            v2 = bm_bd.verts.new(p2)
+            bm_bd.faces.new((v0l, v0r, v1r, v1l))
+            bm_bd.faces.new((v1l, v1r, v2))
+            for _ in range(5):
+                vert_weights_per_bmv.append(v_weights)
+
+    beard_obj = _make_mesh_obj("Officer_TacBeard", bm_bd, [mat_beard], col)
+    # Match MPFB2 child transform identically (vertices already in rig-local space — zero transform doubling!)
+    beard_obj.parent = rig
+    beard_obj.matrix_parent_inverse = Matrix.Identity(4)
+    beard_obj.location = (0.0, 0.0, 0.0)
+    beard_obj.rotation_euler = (0.0, 0.0, 0.0)
+    beard_obj.scale = (1.0, 1.0, 1.0)
+    _disable_shadow_and_caustics(beard_obj)
+
+    vg_cache: dict[str, bpy.types.VertexGroup] = {}
+    for vid, w_list in enumerate(vert_weights_per_bmv):
+        for gname, gw in w_list:
+            vg = vg_cache.get(gname)
+            if vg is None:
+                vg = beard_obj.vertex_groups.new(name=gname)
+                vg_cache[gname] = vg
+            vg.add([vid], gw, "REPLACE")
+
+    arm_mod = beard_obj.modifiers.new("Armature", type="ARMATURE")
+    arm_mod.object = rig
+    return beard_obj
+
+
+def _apply_officer_tactical_gloves(
+    rig: bpy.types.Object,
+    body: bpy.types.Object,
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    """
+    Equip Officer with authentic matte-black Special-Ops Tactical Combat Gloves:
+      1. Form-fitting matte black leather/Nomex glove shader mapped directly onto all hand/wrist/finger
+         polygons on `body` (100% deformation-proof across fists, shock splay, and Beat 6 plate grip!).
+      2. Sculpted carbon/polymer dorsal 4-knuckle armor shell + Velcro wrist gauntlet straps
+         (`Officer_TacGloveArmor_L/R`) cleanly parented to `wrist.L` / `wrist.R`.
+    """
+    parts: list[bpy.types.Object] = []
+    sc = max(0.5, float(rig.scale.z))
+    m_to_r = 1.0 / sc
+
+    mat_glove = _make_textured_solid_mat(
+        "Mat_Officer_CombatGlove",
+        (0.015, 0.016, 0.019),
+        (0.009, 0.010, 0.012),
+        roughness=0.58,
+        sheen=0.10,
+        noise_scale=560.0,
+        bump_strength=0.22,
+        bump_dist=0.0005,
+    )
+    mat_knuckle = _make_textured_solid_mat(
+        "Mat_Officer_KnuckleArmor",
+        (0.022, 0.024, 0.028),
+        (0.012, 0.013, 0.016),
+        roughness=0.34,
+        metallic=0.18,
+        coat=0.22,
+        noise_scale=460.0,
+        bump_strength=0.12,
+        bump_dist=0.0004,
+    )
+    mat_strap = _make_textured_solid_mat(
+        "Mat_Officer_GloveStrap",
+        (0.012, 0.013, 0.015),
+        (0.007, 0.008, 0.009),
+        roughness=0.84,
+        sheen=0.14,
+        noise_scale=680.0,
+        bump_strength=0.24,
+        bump_dist=0.0005,
+    )
+
+    # 1. Assign form-fitting matte black tactical glove shader directly to all hand/finger/wrist polygons!
+    hand_prefs = ("wrist", "hand", "finger", "thumb", "metacarpal", "carpal")
+    hand_vg_idxs = {vg.index for vg in body.vertex_groups if any(p in vg.name.lower() for p in hand_prefs)}
+    if hand_vg_idxs and body.data and hasattr(body.data, "polygons"):
+        glove_vids: set[int] = set()
+        for v in body.data.vertices:
+            w_sum = sum(g.weight for g in v.groups if g.group in hand_vg_idxs)
+            if w_sum >= 0.24:
+                glove_vids.add(v.index)
+        if glove_vids:
+            slot_idx = len(body.data.materials)
+            body.data.materials.append(mat_glove)
+            for poly in body.data.polygons:
+                if any(vid in glove_vids for vid in poly.vertices):
+                    poly.material_index = slot_idx
+
+    # 2. Sculpted carbon-polymer dorsal knuckle guard & Velcro wrist cuff (`Officer_TacGloveArmor_L/R`)
+    bpy.context.view_layer.update()
+    for side in ("L", "R"):
+        side_sgn = 1.0 if side == "L" else -1.0
+        b_wr = rig.data.bones.get(f"wrist.{side}")
+        b_f2 = rig.data.bones.get(f"finger2-1.{side}")
+        b_f3 = rig.data.bones.get(f"finger3-1.{side}")
+        b_f4 = rig.data.bones.get(f"finger4-1.{side}")
+        b_f5 = rig.data.bones.get(f"finger5-1.{side}")
+        if b_wr is None or b_f2 is None or b_f5 is None:
+            continue
+
+        p_wr = b_wr.head_local.copy()
+        knuckle_pts = [b.head_local.copy() for b in (b_f2, b_f3, b_f4, b_f5) if b is not None]
+        p_kn_mid = sum(knuckle_pts, Vector((0.0, 0.0, 0.0))) / float(len(knuckle_pts))
+        hand_fwd = (p_kn_mid - p_wr).normalized()
+        v_idx = b_f2.head_local - p_wr
+        v_pnk = b_f5.head_local - p_wr
+
+        # Compute exact dorsal (back-of-hand) outward normal using verified palm cross-product
+        palm_dir = (v_pnk.cross(v_idx) if side == "L" else v_idx.cross(v_pnk)).normalized()
+        if palm_dir.dot(Vector((-side_sgn, 0.0, 0.0))) < 0.0:
+            palm_dir = -palm_dir
+        dorsal_dir = (-palm_dir).normalized()
+        across_dir = (b_f2.head_local - b_f5.head_local).normalized()
+        across_dir = (across_dir - hand_fwd * across_dir.dot(hand_fwd)).normalized()
+        dorsal_dir = (dorsal_dir - hand_fwd * dorsal_dir.dot(hand_fwd)).normalized()
+
+        # Construct orthonormal local frame (X=across knuckles, Y=hand forward, Z=dorsal outward)
+        hand_rot = Matrix((across_dir, hand_fwd, dorsal_dir)).transposed().to_4x4()
+
+        bm_g = bmesh.new()
+        # Molded dorsal knuckle armor shell bridging across all 4 knuckles (just behind finger hinge!)
+        kn_span = (b_f2.head_local - b_f5.head_local).length + 0.014 * m_to_r
+        kn_ctr = p_kn_mid - hand_fwd * (0.008 * m_to_r) + dorsal_dir * (0.0115 * m_to_r)
+        prev_f = len(bm_g.faces)
+        res_bar = bmesh.ops.create_cube(bm_g, size=1.0)
+        bmesh.ops.scale(bm_g, vec=(kn_span, 0.022 * m_to_r, 0.0085 * m_to_r), verts=res_bar["verts"])
+        bmesh.ops.transform(bm_g, matrix=Matrix.Translation(kn_ctr) @ hand_rot, verts=res_bar["verts"])
+        for fc in list(bm_g.faces)[prev_f:]:
+            fc.material_index = 0
+
+        # 4 individual sculpted hard-shell knuckle domes
+        for kp in knuckle_pts:
+            dome_c = kp - hand_fwd * (0.005 * m_to_r) + dorsal_dir * (0.0135 * m_to_r)
+            prev_fd = len(bm_g.faces)
+            ret_d = bmesh.ops.create_uvsphere(bm_g, u_segments=12, v_segments=8, radius=1.0)
+            for v in ret_d["verts"]:
+                local_v = Vector((v.co.x * 0.0072 * m_to_r, v.co.y * 0.0085 * m_to_r, v.co.z * 0.0052 * m_to_r))
+                v.co = dome_c + (hand_rot.to_3x3() @ local_v)
+            for fc in list(bm_g.faces)[prev_fd:]:
+                fc.material_index = 0
+
+        # Velcro wrist gauntlet cuff band encircling wrist shaft cleanly
+        wr_ctr = p_wr + hand_fwd * (0.006 * m_to_r)
+        q_wr = hand_fwd.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        prev_fw = len(bm_g.faces)
+        bmesh.ops.create_cone(
+            bm_g,
+            cap_ends=False,
+            segments=22,
+            radius1=0.0325 * m_to_r,
+            radius2=0.0340 * m_to_r,
+            depth=0.026 * m_to_r,
+            matrix=Matrix.Translation(wr_ctr) @ q_wr,
+        )
+        for fc in list(bm_g.faces)[prev_fw:]:
+            fc.material_index = 1
+
+        bm_g.normal_update()
+        bmesh.ops.transform(bm_g, matrix=rig.matrix_world, verts=bm_g.verts)
+        g_obj = _make_mesh_obj(f"Officer_TacGloveArmor_{side}", bm_g, [mat_knuckle, mat_strap], col)
+        ms_g = g_obj.modifiers.new("Solidify", type="SOLIDIFY")
+        ms_g.thickness = 0.0020
+        ms_g.offset = 1.0
+        _parent_to_bone_preserve_world(g_obj, rig, f"wrist.{side}")
+        parts.append(g_obj)
+
+    return parts
+
+
 def _build_officer_facial_microdetails(
     rig: bpy.types.Object,
     body: bpy.types.Object,
@@ -1346,10 +2291,12 @@ def _build_officer_facial_microdetails(
       1. `Officer_TearMeniscus`: `0.8mm`-diameter glossy lower-lid wet tear-line meniscus (`IOR 1.333`,
          `Roughness 0.02`, Shadow-Ray bypass, `visible_shadow = False`) hugging the measured inferior
          corneal/scleral curve of BOTH eyes, parented to `head`.
-      2. `Officer_EyebrowCards`: Subtle sculpted 3D eyebrow hair cards (`44` curved keratin blades per brow:
-         steep medial upward fan -> smooth mid-arch -> tapered lateral tail, `visible_shadow = False`),
-         weighted via `ARMATURE` modifier to nearest `equipped["Eyebrows"]` vertex so they deform cleanly
-         with every brow furrow and shock raise!
+      2. `Officer_EyebrowCards`: Thick masculine dark-espresso 3D eyebrow hair cards (`70` curved keratin
+         blades per brow: steep medial upward fan -> bold mid-arch -> tapered tail, `visible_shadow = False`),
+         weighted via `ARMATURE` modifier to nearest `equipped["Eyebrows"]` vertex with clean rig-local
+         parenting so they deform 100% flush with every brow furrow and shock raise!
+      3. `Officer_TacBeard`: Photoreal rugged short boxed tactical beard & jawline stubble rigged to `body`
+         facial/jaw weights via `ARMATURE`.
     """
     lm = _measure_head_landmarks_char(rig, body, equipped)
     eye_l: Vector = lm["eye_l"]
@@ -1371,9 +2318,7 @@ def _build_officer_facial_microdetails(
         rings: list[list[bmesh.types.BMVert]] = []
         for i in range(n_seg + 1):
             u = i / float(n_seg)  # 0 (medial canthus) -> 1 (lateral canthus)
-            # Horizontal azimuth across front (-Y) of eyeball
             az = math.radians(_lerp(-28.0, +34.0, u)) * sgn
-            # Lower lid natural crescent smile (`-17°` center -> `-9°` corners)
             el = math.radians(-17.0 + 8.0 * ((2.0 * u - 1.0) ** 2))
             dir_v = Vector((
                 math.cos(el) * math.sin(az),
@@ -1381,7 +2326,6 @@ def _build_officer_facial_microdetails(
                 math.sin(el),
             )).normalized()
             c_pt = eye_c + dir_v * r_arc
-            # Taper softly to 40% radius at medial & lateral canthi
             taper = 0.42 + 0.58 * math.sin(math.pi * u)
             r_loc = tube_r * taper
             up_v = Vector((0.0, 0.0, 1.0))
@@ -1407,15 +2351,15 @@ def _build_officer_facial_microdetails(
     _parent_to_bone_preserve_world(tear_obj, rig, "head")
     parts.append(tear_obj)
 
-    # ── 2. Subtle 3D Eyebrow Hair Cards (`Officer_EyebrowCards`) ──
+    # ── 2. Thicker Masculine Dark 3D Eyebrow Hair Cards (`Officer_EyebrowCards`) ──
     mat_brow3d = _make_textured_solid_mat(
         "Mat_Officer_BrowHair3D",
-        (0.044, 0.029, 0.019),
-        (0.026, 0.017, 0.011),
-        roughness=0.58,
+        (0.022, 0.015, 0.010),
+        (0.012, 0.008, 0.006),
+        roughness=0.60,
         coat=0.0,
-        sheen=0.04,
-        noise_scale=650.0,
+        sheen=0.03,
+        noise_scale=680.0,
         bump_strength=0.10,
         bump_dist=0.0003,
     )
@@ -1431,16 +2375,15 @@ def _build_officer_facial_microdetails(
 
     bm_bc = bmesh.new()
     vert_rig_coords: list[Vector] = []
-    n_hairs = 44
+    n_hairs = 70
 
     for sgn, eye_c in ((+1.0, eye_l), (-1.0, eye_r)):
         side_pts = [p for p, _w in src_pts_rig if p.x * sgn > 0.004]
-        x_lo = min((abs(p.x) for p in side_pts), default=0.013 * m_to_r)
+        x_lo = min((abs(p.x) for p in side_pts), default=0.012 * m_to_r)
         x_hi = max((abs(p.x) for p in side_pts), default=0.056 * m_to_r)
         x_lo = max(0.010 * m_to_r, x_lo)
-        x_hi = max(x_lo + 0.032 * m_to_r, x_hi)
+        x_hi = max(x_lo + 0.034 * m_to_r, x_hi)
 
-        # Build smoothed arch spine from actual brow vertices (or anatomical eye fallback)
         n_bins = 10
         arch_pts: list[Vector] = []
         for bi in range(n_bins + 1):
@@ -1457,33 +2400,30 @@ def _build_officer_facial_microdetails(
 
         for hi in range(n_hairs):
             u = (hi + 0.5) / float(n_hairs)
-            # Interpolate base point along brow arch + natural alternating upper/lower row scatter
             seg_f = u * n_bins
             i0 = min(n_bins - 1, int(math.floor(seg_f)))
             frac = seg_f - i0
             base = arch_pts[i0].lerp(arch_pts[i0 + 1], frac)
-            row_jitter = ((hi % 3) - 1.0) * 0.0018 * m_to_r * (1.0 - 0.45 * u)
+            row_jitter = ((hi % 5) - 2.0) * 0.0012 * m_to_r * (1.0 - 0.35 * u)
             base.z += row_jitter
 
-            # Hair growth direction: steep medial upward fan -> mid-arch sweep -> sleek lateral taper!
             if u < 0.28:
-                ang_deg = _lerp(72.0, 38.0, u / 0.28)
+                ang_deg = _lerp(68.0, 34.0, u / 0.28)
             elif u < 0.72:
-                ang_deg = _lerp(38.0, 12.0, (u - 0.28) / 0.44)
+                ang_deg = _lerp(34.0, 10.0, (u - 0.28) / 0.44)
             else:
-                ang_deg = _lerp(12.0, -14.0, (u - 0.72) / 0.28)
+                ang_deg = _lerp(10.0, -14.0, (u - 0.72) / 0.28)
             ang = math.radians(ang_deg)
 
-            hair_len = _lerp(0.0068, 0.0080, math.sin(math.pi * u)) * (1.0 - 0.30 * (u ** 2)) * m_to_r
-            half_w = _lerp(0.00046, 0.00032, u) * m_to_r
+            hair_len = _lerp(0.0076, 0.0092, math.sin(math.pi * u)) * (1.0 - 0.26 * (u ** 2)) * m_to_r
+            half_w = _lerp(0.00060, 0.00040, u) * m_to_r
 
-            # Direction along brow surface + slight outward lift (`-Y` forward from forehead)
             d_lat = Vector((sgn * math.cos(ang), 0.22 * math.cos(ang) * u, math.sin(ang))).normalized()
             n_fwd = Vector((sgn * 0.16 * u, -1.0, 0.08)).normalized()
             w_ax = d_lat.cross(n_fwd).normalized()
 
             p0 = base + n_fwd * (0.0003 * m_to_r)
-            p1 = base + d_lat * (hair_len * 0.55) + n_fwd * (0.0009 * m_to_r)
+            p1 = base + d_lat * (hair_len * 0.55) + n_fwd * (0.0010 * m_to_r)
             p2 = base + d_lat * hair_len + n_fwd * (0.0004 * m_to_r)
 
             v0l = bm_bc.verts.new(p0 - w_ax * half_w)
@@ -1496,15 +2436,17 @@ def _build_officer_facial_microdetails(
             bm_bc.faces.new((v0l, v0r, v1r, v1l))
             bm_bc.faces.new((v1l, v1r, v2))
 
-    # Build in rig-local space matching MPFB2 child objects so ARMATURE modifier deforms in exact lockstep!
-    brow_cards_obj = _make_mesh_obj("Officer_EyebrowCards", bm_bc, [mat_brow3d], col)
-    brow_cards_obj.matrix_world = rig.matrix_world.copy()
-    brow_cards_obj.parent = rig
-    _disable_shadow_and_caustics(brow_cards_obj)
-
-    # Copy exact nearest-vertex weights from `equipped["Eyebrows"]` so 3D hairs move with `oculi01/02` furrows!
-    vg_cache: dict[str, bpy.types.VertexGroup] = {}
     if src_pts_rig:
+        # Clean rig-local parenting matching MPFB2 child meshes (zero transform doubling!)
+        brow_cards_obj = _make_mesh_obj("Officer_EyebrowCards", bm_bc, [mat_brow3d], col)
+        brow_cards_obj.parent = rig
+        brow_cards_obj.matrix_parent_inverse = Matrix.Identity(4)
+        brow_cards_obj.location = (0.0, 0.0, 0.0)
+        brow_cards_obj.rotation_euler = (0.0, 0.0, 0.0)
+        brow_cards_obj.scale = (1.0, 1.0, 1.0)
+        _disable_shadow_and_caustics(brow_cards_obj)
+
+        vg_cache: dict[str, bpy.types.VertexGroup] = {}
         for vid, vco in enumerate(vert_rig_coords):
             best_w = None
             best_d2 = 1e9
@@ -1527,9 +2469,16 @@ def _build_officer_facial_microdetails(
         arm_mod = brow_cards_obj.modifiers.new("Armature", type="ARMATURE")
         arm_mod.object = rig
     else:
+        bmesh.ops.transform(bm_bc, matrix=rig.matrix_world, verts=bm_bc.verts)
+        brow_cards_obj = _make_mesh_obj("Officer_EyebrowCards", bm_bc, [mat_brow3d], col)
+        _disable_shadow_and_caustics(brow_cards_obj)
         _parent_to_bone_preserve_world(brow_cards_obj, rig, "head")
 
     parts.append(brow_cards_obj)
+
+    # ── 3. Rugged Dark Short Boxed Tactical Beard & Jawline Stubble (`Officer_TacBeard`) ──
+    parts.append(_build_officer_rugged_beard(rig, body, equipped, col))
+
     return parts
 
 
@@ -1577,44 +2526,50 @@ def _shooter_cfg() -> dict[str, Any]:
 
 
 def _officer_cfg() -> dict[str, Any]:
-    """Character 2 — Hero Armored Officer (broader athletic build, dark-brown hair, deep tactical navy uniform)."""
+    """
+    Character 2 — Rugged Special-Ops / SWAT Tactical Operator:
+      - Sharp lean athletic musculature (`age=0.52`, `muscle=0.78`, `weight=0.44`, weathered 4K skin)
+      - Matte tactical obsidian/charcoal combat shirt `(0.014, 0.017, 0.022)` & dark slate-olive cargo
+        trousers `(0.022, 0.026, 0.024)` (ZERO baby blue!) + matte black SWAT combat boots.
+    """
     return {
         "gender": 1.0,
-        "age": 0.56,
-        "muscle": 0.68,
-        "weight": 0.50,
-        "height": 0.62,
+        "age": 0.52,
+        "allow_youth": True,  # Keep crisp 28-30yo prime tactical operator profile (adult, non-clamped)
+        "muscle": 0.78,
+        "weight": 0.44,
+        "height": 0.64,
         "caucasian": 1.0,
         "african": 0.0,
         "asian": 0.0,
         "target_height_m": 1.79,
-        "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
-        "eyebrow_assets": ["eyebrow003.mhclo", "eyebrow002.mhclo", "eyebrow001.mhclo"],
-        "hair_assets": ["short04.mhclo", "short01.mhclo", "short02.mhclo"],
-        "hair_tint_rgb": (0.055, 0.036, 0.022),
-        "hair_tint_fac": 0.82,
-        "hair_value_boost": 0.58,
+        "skin_assets": ["middleage_caucasian_male.mhmat", "young_caucasian_male.mhmat"],
+        "eyebrow_assets": ["eyebrow002.mhclo", "eyebrow003.mhclo", "eyebrow001.mhclo"],
+        "hair_assets": ["short02.mhclo", "short01.mhclo", "short04.mhclo"],
+        "hair_tint_rgb": (0.020, 0.015, 0.011),
+        "hair_tint_fac": 0.90,
+        "hair_value_boost": 0.44,
         "hair_roughness": 0.62,
-        "brow_tint_fac": 0.74,
-        "iris_major_rgb": (0.18, 0.30, 0.42),
-        "iris_minor_rgb": (0.07, 0.13, 0.20),
+        "brow_tint_fac": 0.88,
+        "iris_major_rgb": (0.15, 0.25, 0.34),
+        "iris_minor_rgb": (0.05, 0.10, 0.16),
         "shirt_assets": ["mindfront_lusekofta.mhclo"],
-        "shirt_tint_rgb": (0.04, 0.07, 0.14),
-        "shirt_tint_fac": 0.86,
-        "shirt_sat_override": 0.48,
-        "shirt_value_boost": 0.68,
-        "shirt_roughness": 0.78,
-        "shirt_sheen": 0.28,
+        "shirt_tint_rgb": (0.014, 0.017, 0.022),
+        "shirt_tint_fac": 0.92,
+        "shirt_sat_override": 0.18,
+        "shirt_value_boost": 0.48,
+        "shirt_roughness": 0.84,
+        "shirt_sheen": 0.14,
         "pants_assets": ["mindfront_male_trousers_2.mhclo"],
-        "pants_tint_rgb": (0.032, 0.050, 0.095),
-        "pants_tint_fac": 0.86,
-        "pants_sat_override": 0.44,
-        "pants_value_boost": 0.66,
-        "pants_roughness": 0.78,
-        "pants_sheen": 0.16,
+        "pants_tint_rgb": (0.022, 0.026, 0.024),
+        "pants_tint_fac": 0.92,
+        "pants_sat_override": 0.20,
+        "pants_value_boost": 0.50,
+        "pants_roughness": 0.84,
+        "pants_sheen": 0.10,
         "shoe_assets": ["toigo_ankle_boots_male.mhclo"],
-        "shoe_tint_rgb": (0.024, 0.026, 0.030),
-        "shoe_tint_fac": 0.88,
+        "shoe_tint_rgb": (0.014, 0.015, 0.018),
+        "shoe_tint_fac": 0.92,
     }
 
 
@@ -1743,9 +2698,10 @@ def _animate_shooter(
 
         # Exact world-space two-hand Glock firing grip vs safe low-ready stance!
         # Remember: Shooter faces +X -> Right is -Y, Left is +Y!
+        # +0.018m +X shift places Shooter's right index finger cleanly ON the Glock Safe-Action trigger blade!
         pitch_rad = math.radians(pitch_gun)
-        r_fire_pos = Vector((gx0 + rx_gun, gy0 - 0.015, gz0 - 0.005 + 0.012 * recoil_n))
-        l_fire_pos = Vector((gx0 + 0.014 + rx_gun, gy0 + 0.019, gz0 - 0.010 + 0.014 * recoil_n))
+        r_fire_pos = Vector((gx0 + 0.018 + rx_gun, gy0 - 0.015, gz0 - 0.005 + 0.012 * recoil_n))
+        l_fire_pos = Vector((gx0 + 0.032 + rx_gun, gy0 + 0.019, gz0 - 0.010 + 0.014 * recoil_n))
         fire_fwd = Vector((math.cos(pitch_rad), 0.0, math.sin(pitch_rad))).normalized()
         r_fire_palm = Vector((0.0, +0.96, -0.26)).normalized()
         l_fire_palm = Vector((0.0, -0.96, -0.26)).normalized()
@@ -1831,7 +2787,7 @@ def _animate_shooter(
         )
 
 
-# ── Character 2 Choreography: Hero Armored Officer ──
+# ── Character 2 Choreography: Rugged Special-Ops / SWAT Tactical Operator ──
 def _animate_officer(
     rig: bpy.types.Object,
     base_z: float,
@@ -1841,17 +2797,19 @@ def _animate_officer(
     Animate `Armored_Officer` (Stage 1: Beats 1 & 6):
       - Sampled at `step=5` in active Beats 1 & 6 + dense `1-2f` windows `f=54..72` (muzzle saccade/brace)
         and `f=194..232` (point-blank 9mm chest slam & kinetic recoil cascade!).
-      - Beat 1A-1B (`f=1..197`): Braced athletic stance (`mc.apply_natural_stance`, arms slightly bent
-        forward-ready via `mc.apply_arm_with_clavicle` — ZERO A-pose!), chest breathing, eye saccades darting
-        sharply toward Glock muzzle `5 frames` ahead of head brace (`f=52..58`), tense brow furrow & braced jaw (`<= 6°`).
+      - Beat 1A-1B (`f=1..197`): Confident braced tactical ready stance — elbows bent downward beside ribs,
+        forearms angled slightly down/forward (`hands at waist/lower-rib height Z ~ 1.08..1.14m`), 100% clear
+        of jet-black chest vest & operator face! Eye saccades dart sharply toward Glock muzzle `5 frames`
+        ahead of head brace (`f=52..58`).
       - Beat 1C Impact (`f=198..300`): Root X strictly `C.OFFICER_POS[0] + C.officer_recoil_x_at(f)` in exact
-        lockstep with fitted vest (`0.065m` back-step/torso snap), staggered kinetic recoil (`chest -> shoulders/arms
-        flinch -> head snap`), quick shock blink (`f=199..205`) snapping wide open (`-8.8°` on `f=210`), stunned
-        gasp peaking at `jaw = 11.5°` (strictly `<= 14.0°`!), returning cleanly to `-5.0°` `orbicularis03` baseline.
-      - Beat 6 Survivor Showcase (`f=1531..1800`): Reset upright at `C.OFFICER_POS`, left arm raised via
-        `mc.apply_arm_with_clavicle` presenting the cracked ceramic plate at `C.OFFICER_PLATE_HOLD_WORLD`,
-        right hand gently touching dented Kevlar chest patch, calm relieved breathing + knowing lens glance
-        (`eye saccades` leading slight head turn by `5 frames`)!
+        lockstep with fitted vest (`0.065m` back-step/torso snap synced to `-3.2°` vest pitch), realistic
+        low-outward balance stagger (shoulders hunch slightly back `+X`, hands kick outward/down strictly
+        below `Z = 1.24m` — NEVER blocking chest impact crater or gasping face!), quick shock blink (`f=199..205`)
+        snapping wide open (`-8.8°` on `f=210`), stunned gasp peaking at `jaw = 11.5°` (strictly `<= 14.0°`!).
+      - Beat 6 Survivor Showcase (`f=1531..1800`): Confident Special-Ops survivor upright at `C.OFFICER_POS`,
+        gloved left hand cleanly holding the cracked dark ceramic plate at `C.OFFICER_PLATE_HOLD_WORLD`,
+        gloved right hand resting low at belt/lower-vest edge (unobstructed front plate!), commanding lens glance
+        (`eye saccades` leading head turn by `5 frames`)!
     """
     l_thigh, l_shin = _measure_leg_lengths(rig)
     prev_quats: dict[str, Quaternion] = {}
@@ -1862,13 +2820,22 @@ def _animate_officer(
     kf_set.update(range(233, 276, 3))    # Smooth post-impact recovery
     kf_set.update(range(301, 1531, 25))  # Sparse off-stage hold (Stages 2-5)
     kf_set.update(range(1531, total_frames + 1, 5))
-    kf_set.update(range(1594, 1630, 2))  # Crisp 5-frame-ahead eye saccade -> knowing lens glance!
+    kf_set.update(range(1594, 1630, 2))  # Crisp 5-frame-ahead eye saccade -> commanding lens glance!
     kf_set.update({1, 52, 57, 58, 59, 62, 135, 197, 198, 201, 205, 210, 216, 240, 300, 1531, 1565, 1620, 1755, total_frames})
     all_kfs = sorted(f for f in kf_set if 1 <= f <= total_frames)
 
     ox0, oy0 = C.OFFICER_POS[0], C.OFFICER_POS[1]
     px0, py0, pz0 = C.OFFICER_PLATE_HOLD_WORLD
     has_unlocked_spine3 = "spine03" in rig.pose.bones and not rig.data.bones["spine03"].use_connect
+
+    # Officer world-space basis (`yaw = -80°`: forward F_w points -X slightly toward -Y cam, L_w points toward -Y cam!)
+    yaw_rad = math.radians(C.OFFICER_YAW_DEG)
+    f_w = Vector((math.sin(yaw_rad), -math.cos(yaw_rad), 0.0)).normalized()
+    l_w = Vector((math.cos(yaw_rad), math.sin(yaw_rad), 0.0)).normalized()
+    u_w = Vector((0.0, 0.0, 1.0))
+
+    def _off_w(rx_off: float, fwd: float, lat: float, z: float) -> Vector:
+        return Vector((ox0 + rx_off, oy0, 0.0)) + f_w * fwd + l_w * lat + u_w * z
 
     for f in all_kfs:
         ff = float(f)
@@ -1877,7 +2844,7 @@ def _animate_officer(
         # ── STRICT LOCKSTEP ROOT X WITH `C.officer_recoil_x_at(f)` ──
         recoil_x = C.officer_recoil_x_at(ff)  # 0.0 outside Beat 1C; peaks +0.065m at f=216!
 
-        # ── BEAT 1A–1B (`f=1..197`): Braced Athletic Stance & Muzzle-Lock Anticipation ──
+        # ── BEAT 1A–1B (`f=1..197`): Confident Braced Tactical Ready Stance (Low Unobstructed Arms!) ──
         if ff < float(C.EV["vest_hit_9mm"]):
             # Eye saccade darts sharply to Glock muzzle at f=52..57 (5 frames AHEAD of head brace f=57..68!)
             u_eye_muzzle = _smoother_range(52.0, 57.0, ff)
@@ -1893,10 +2860,11 @@ def _animate_officer(
             rig.location = Vector((ox0 + recoil_x, oy0, base_z - drop_z))
             rig.keyframe_insert("location", frame=f)
 
-            breath_rx = -math.sin(breath_ph) * 0.95
-            torso_rx = _lerp(0.8, 2.2, u_head_brace) + breath_rx
-            torso_ry = _lerp(0.4, 1.0, u_head_brace)
-            torso_rz = _lerp(+1.5, -2.0, u_head_brace)  # Subtle brace while keeping vest & 3/4 face clean!
+            # Upright braced tactical posture locked cleanly inside `Officer_Vest_Root` (ZERO chest clipping!)
+            breath_rx = -math.sin(breath_ph) * 0.65
+            torso_rx = _lerp(0.2, 0.9, u_head_brace) + breath_rx
+            torso_ry = _lerp(0.2, 0.6, u_head_brace)
+            torso_rz = _lerp(+0.8, -1.4, u_head_brace)
 
             for bname, wf in (("spine05", 0.22), ("spine04", 0.22), ("spine03", 0.24), ("spine02", 0.18), ("spine01", 0.14)):
                 _set_char_rot_cont(rig, bname, torso_rx * wf, torso_ry * wf, torso_rz * wf, prev_quats, frame=f)
@@ -1904,9 +2872,9 @@ def _animate_officer(
                 mc.set_bone_char_loc(rig, "spine03", 0.0, 0.0, 0.0, frame=f)
 
             # Remember Officer yaw=-80°: negative rz looks straight -X at Glock muzzle; positive rz turns toward -Y cam!
-            head_pitch = _lerp(1.0, 4.0, u_head_brace) + 1.0 * u_flight_tense
+            head_pitch = _lerp(0.8, 3.6, u_head_brace) + 0.8 * u_flight_tense
             head_yaw = _lerp(-2.5, -7.5, u_head_brace)
-            head_roll = _lerp(0.0, -2.0, u_head_brace)
+            head_roll = _lerp(0.0, -1.8, u_head_brace)
             _set_char_rot_cont(
                 rig, "neck01",
                 -torso_rx * 0.26 + head_pitch * 0.45,
@@ -1921,51 +2889,84 @@ def _animate_officer(
                 -torso_rz * 0.20 + head_yaw * 0.60,
                 prev_quats, frame=f,
             )
+            bpy.context.view_layer.update()
 
-            # Zero A-Pose: Braced athletic forward-ready arms via `mc.apply_arm_with_clavicle`!
-            # (`ry = +30°/-30°` tucks MPFB2 A-pose cleanly to torso; `la_rx = -44°..-54°` bends elbows naturally forward!)
+            # Confident Braced Tactical Ready Stance via exact world-space clavicle IK:
+            # Elbows bent naturally downward beside ribs, forearms angled slightly down/forward, hands strictly
+            # at waist/lower-rib height (`Z ~ 1.08..1.12m`), 100% clear of jet-black vest & face!
             tense_arm = 0.6 * u_head_brace + 0.4 * u_flight_tense
-            ua_l = (-14.0 - 8.0 * tense_arm, +29.0 - 2.0 * tense_arm, -8.0 - 3.0 * tense_arm)
-            la_l = (-44.0 - 10.0 * tense_arm, 0.0, -24.0 - 4.0 * tense_arm)
-            ua_r = (-13.0 - 8.0 * tense_arm, -29.0 + 2.0 * tense_arm, +8.0 + 3.0 * tense_arm)
-            la_r = (-42.0 - 10.0 * tense_arm, 0.0, +24.0 + 4.0 * tense_arm)
-            mc.apply_arm_with_clavicle(rig, "L", ua_l, la_l, frame=f)
-            mc.apply_arm_with_clavicle(rig, "R", ua_r, la_r, frame=f)
-            for bn in ("clavicle.L", "upperarm01.L", "lowerarm01.L", "wrist.L", "clavicle.R", "upperarm01.R", "lowerarm01.R", "wrist.R"):
-                pb_b = rig.pose.bones.get(bn)
-                if pb_b is not None:
-                    _set_quat_continuous(pb_b, pb_b.rotation_quaternion.copy(), prev_quats, frame=f)
+            l_ready_pos = _off_w(
+                recoil_x,
+                fwd=_lerp(0.15, 0.18, tense_arm),
+                lat=_lerp(+0.30, +0.32, tense_arm),
+                z=_lerp(1.07, 1.10, tense_arm) + 0.004 * math.sin(breath_ph),
+            )
+            r_ready_pos = _off_w(
+                recoil_x,
+                fwd=_lerp(0.17, 0.20, tense_arm),
+                lat=_lerp(-0.29, -0.31, tense_arm),
+                z=_lerp(1.08, 1.11, tense_arm) + 0.004 * math.sin(breath_ph),
+            )
+            l_ready_fwd = (f_w * 0.80 - l_w * 0.12 - u_w * 0.58).normalized()
+            r_ready_fwd = (f_w * 0.80 + l_w * 0.12 - u_w * 0.58).normalized()
+            l_ready_palm = (-l_w * 0.88 - f_w * 0.22 - u_w * 0.42).normalized()
+            r_ready_palm = (+l_w * 0.88 - f_w * 0.22 - u_w * 0.42).normalized()
+            l_ready_pole = (-f_w * 0.55 + l_w * 0.68 - u_w * 0.48).normalized()
+            r_ready_pole = (-f_w * 0.55 - l_w * 0.68 - u_w * 0.48).normalized()
 
-            hand_curl = _lerp(0.38, 0.72, tense_arm)
-            _apply_tactical_fingers(rig, "L", "relaxed", curl=hand_curl, thumb_curl=0.55, frame=f)
-            _apply_tactical_fingers(rig, "R", "relaxed", curl=hand_curl, thumb_curl=0.55, frame=f)
+            _pose_clavicle_arm_to_world_target(
+                rig, "L",
+                grip_target_w=(l_ready_pos.x, l_ready_pos.y, l_ready_pos.z),
+                hand_fwd_w=(l_ready_fwd.x, l_ready_fwd.y, l_ready_fwd.z),
+                hand_palm_w=(l_ready_palm.x, l_ready_palm.y, l_ready_palm.z),
+                pole_w=(l_ready_pole.x, l_ready_pole.y, l_ready_pole.z),
+                clav_ua_hint_deg=(-8.0 - 4.0 * tense_arm, +24.0, -4.0),
+                prev_quats=prev_quats,
+                palm_offset_m=0.011,
+                frame=f,
+            )
+            _pose_clavicle_arm_to_world_target(
+                rig, "R",
+                grip_target_w=(r_ready_pos.x, r_ready_pos.y, r_ready_pos.z),
+                hand_fwd_w=(r_ready_fwd.x, r_ready_fwd.y, r_ready_fwd.z),
+                hand_palm_w=(r_ready_palm.x, r_ready_palm.y, r_ready_palm.z),
+                pole_w=(r_ready_pole.x, r_ready_pole.y, r_ready_pole.z),
+                clav_ua_hint_deg=(-8.0 - 4.0 * tense_arm, -24.0, +4.0),
+                prev_quats=prev_quats,
+                palm_offset_m=0.011,
+                frame=f,
+            )
+
+            hand_curl = _lerp(0.46, 0.76, tense_arm)
+            _apply_tactical_fingers(rig, "L", "relaxed", curl=hand_curl, thumb_curl=0.58, frame=f)
+            _apply_tactical_fingers(rig, "R", "relaxed", curl=hand_curl, thumb_curl=0.58, frame=f)
 
             # Eye saccades dart sharply `-12.5°` toward Glock muzzle at f=52..57 (5f AHEAD of head brace!)
             eye_yaw = _lerp(-5.0, -12.5, u_eye_muzzle) + 1.5 * u_head_brace
             eye_pitch = _lerp(0.5, 2.5, u_eye_muzzle)
-            brow_lift = _lerp(-0.18, -0.46, u_head_brace)
-            jaw_deg = C.clamp(_lerp(1.2, 4.8, u_head_brace) + 0.6 * u_flight_tense, 0.0, 5.8)  # Strictly <= 6.0°!
-            wide_flash = _smoother_range(52.0, 58.0, ff) * (1.0 - _smoother_range(64.0, 74.0, ff)) * 0.45
+            brow_lift = _lerp(-0.22, -0.50, u_head_brace)
+            jaw_deg = C.clamp(_lerp(1.0, 4.4, u_head_brace) + 0.6 * u_flight_tense, 0.0, 5.5)  # Strictly <= 6.0°!
+            wide_flash = _smoother_range(52.0, 58.0, ff) * (1.0 - _smoother_range(64.0, 74.0, ff)) * 0.42
 
             mc.apply_facial_acting(
                 rig, t=t_s, frame=f,
-                jaw_open_deg=jaw_deg, brow_lift=brow_lift, smile=-0.16 * u_head_brace,
+                jaw_open_deg=jaw_deg, brow_lift=brow_lift, smile=-0.18 * u_head_brace,
                 blink_period=3.10, blink_phase=1.45,
                 eye_yaw_deg=eye_yaw, eye_pitch_deg=eye_pitch, lip_narrow=0.0,
             )
             _apply_custom_eyelids(
                 rig, t_s=t_s, frame=f, eye_pitch_deg=eye_pitch,
-                squint_amt=0.22 * u_flight_tense, wide_amt=wide_flash, forced_blink=0.0,
+                squint_amt=0.26 * u_flight_tense, wide_amt=wide_flash, forced_blink=0.0,
                 blink_period=3.10, blink_phase=1.45,
             )
 
-        # ── BEAT 1C IMPACT (`f=198..300`): Exact `C.officer_recoil_x_at(f)` + Kinetic Recoil Chain ──
+        # ── BEAT 1C IMPACT (`f=198..300`): Exact `C.officer_recoil_x_at(f)` + Low-Outward Balance Stagger! ──
         elif ff <= 300.0:
             dt = ff - float(C.EV["vest_hit_9mm"])  # 0 at f=198, 12 at f=210, 18 at f=216!
 
             # Staggered kinetic recoil chain:
             #   1) Chest snap: peaks fast at dt=10..14 (f=208..212), synced to `Officer_Vest_Root` (-3.2° tilt!)
-            #   2) Shoulder/arm inward guard flinch: lags +3f, peaks dt=14..18 (f=212..216)
+            #   2) Low-outward balance stagger: lags +2.5f, peaks dt=14..18 (f=212..216), hands stay < Z=1.20m!
             #   3) Head whiplash: brief forward lag dt=0..5 -> sharp backward snap dt=16..22 (f=214..220) -> down-check
             u_chest = _smoother_range(0.0, 11.0, dt) * (1.0 - 0.72 * _smoother_range(18.0, 74.0, dt))
             u_arm_flinch = _smoother_range(2.5, 14.0, dt) * (1.0 - 0.65 * _smoother_range(22.0, 82.0, dt))
@@ -1982,19 +2983,19 @@ def _animate_officer(
             rig.location = Vector((ox0 + recoil_x, oy0, base_z - drop_z))
             rig.keyframe_insert("location", frame=f)
 
-            # Chest snaps back cleanly (`-4.8°` synced inside `Officer_Vest_Root` `-3.2°` pitch so zero shirt clipping!)
-            torso_rx = 2.2 - 7.0 * u_chest + 1.8 * u_chest_check - math.sin(breath_ph) * 1.1
-            torso_ry = 1.0 - 2.4 * u_chest
-            torso_rz = -2.0 + 4.5 * u_chest  # Subtle turn revealing stunned expression cleanly to -Y cam!
+            # Chest snaps back cleanly (`-3.2°` exact lockstep with `Officer_Vest_Root` pitch so ZERO shirt clips!)
+            torso_rx = 0.9 - 4.1 * u_chest + 1.4 * u_chest_check - math.sin(breath_ph) * 0.75
+            torso_ry = 0.6 - 1.8 * u_chest
+            torso_rz = -1.4 + 2.8 * u_chest  # Subtle turn staying inside vest while revealing stunned face to -Y cam!
             for bname, wf in (("spine05", 0.22), ("spine04", 0.22), ("spine03", 0.24), ("spine02", 0.18), ("spine01", 0.14)):
                 _set_char_rot_cont(rig, bname, torso_rx * wf, torso_ry * wf, torso_rz * wf, prev_quats, frame=f)
             if has_unlocked_spine3:
                 mc.set_bone_char_loc(rig, "spine03", 0.0, +0.004 * u_chest, -0.002 * u_chest, frame=f)
 
-            # Head whips back dramatically at peak impact (`-13.5°`), then looks down in disbelief toward chest dent!
-            head_pitch = 5.0 + 5.8 * u_head_fwd_lag - 18.5 * u_head_snap + 13.5 * u_chest_check
-            head_yaw = -7.5 + 14.0 * u_head_snap + 7.5 * u_chest_check
-            head_roll = -2.0 + 7.5 * u_head_snap - 2.5 * u_chest_check
+            # Head whips back dramatically at peak impact (`-12.5°`), then looks down in disbelief toward chest dent!
+            head_pitch = 4.4 + 5.5 * u_head_fwd_lag - 17.0 * u_head_snap + 13.0 * u_chest_check
+            head_yaw = -7.5 + 15.0 * u_head_snap + 8.0 * u_chest_check
+            head_roll = -1.8 + 7.0 * u_head_snap - 2.2 * u_chest_check
             _set_char_rot_cont(
                 rig, "neck01",
                 -torso_rx * 0.24 + head_pitch * 0.45,
@@ -2009,22 +3010,56 @@ def _animate_officer(
                 -torso_rz * 0.18 + head_yaw * 0.60,
                 prev_quats, frame=f,
             )
+            bpy.context.view_layer.update()
 
-            # Arms flinch sharply upward/inward guarding chest without blocking face or impact center!
-            ua_l = (-22.0 - 28.0 * u_arm_flinch, +27.0 - 6.0 * u_arm_flinch, -11.0 - 10.0 * u_arm_flinch)
-            la_l = (-54.0 - 22.0 * u_arm_flinch, 0.0, -28.0 - 10.0 * u_arm_flinch)
-            ua_r = (-21.0 - 28.0 * u_arm_flinch, -27.0 + 6.0 * u_arm_flinch, +11.0 + 10.0 * u_arm_flinch)
-            la_r = (-52.0 - 22.0 * u_arm_flinch, 0.0, +28.0 + 10.0 * u_arm_flinch)
-            mc.apply_arm_with_clavicle(rig, "L", ua_l, la_l, frame=f)
-            mc.apply_arm_with_clavicle(rig, "R", ua_r, la_r, frame=f)
-            for bn in ("clavicle.L", "upperarm01.L", "lowerarm01.L", "wrist.L", "clavicle.R", "upperarm01.R", "lowerarm01.R", "wrist.R"):
-                pb_b = rig.pose.bones.get(bn)
-                if pb_b is not None:
-                    _set_quat_continuous(pb_b, pb_b.rotation_quaternion.copy(), prev_quats, frame=f)
+            # Low-Outward Balance Stagger via exact world-space clavicle IK:
+            # Shoulders hunch slightly back (+X) while BOTH arms flare OUTWARD & DOWNWARD (hands strictly
+            # `Z = 1.10..1.16m << 1.24m`, NEVER crossing in front of the smoking vest crater or gasping face!)
+            l_stg_pos = _off_w(
+                recoil_x,
+                fwd=_lerp(0.18, 0.03, u_arm_flinch),
+                lat=_lerp(+0.32, +0.46, u_arm_flinch),
+                z=_lerp(1.10, 1.13, u_arm_flinch) - 0.02 * u_chest_check,
+            )
+            r_stg_pos = _off_w(
+                recoil_x,
+                fwd=_lerp(0.20, 0.07, u_arm_flinch),
+                lat=_lerp(-0.31, -0.46, u_arm_flinch),
+                z=_lerp(1.11, 1.15, u_arm_flinch) - 0.02 * u_chest_check,
+            )
+            l_stg_fwd = (f_w * _lerp(0.80, 0.35, u_arm_flinch) + l_w * _lerp(-0.12, +0.72, u_arm_flinch) - u_w * 0.58).normalized()
+            r_stg_fwd = (f_w * _lerp(0.80, 0.35, u_arm_flinch) + l_w * _lerp(+0.12, -0.72, u_arm_flinch) - u_w * 0.58).normalized()
+            l_stg_palm = (-l_w * _lerp(0.88, 0.48, u_arm_flinch) + f_w * _lerp(-0.22, +0.62, u_arm_flinch) - u_w * 0.55).normalized()
+            r_stg_palm = (+l_w * _lerp(0.88, 0.48, u_arm_flinch) + f_w * _lerp(-0.22, +0.62, u_arm_flinch) - u_w * 0.55).normalized()
+            l_stg_pole = (-f_w * 0.62 + l_w * 0.60 - u_w * 0.50).normalized()
+            r_stg_pole = (-f_w * 0.62 - l_w * 0.60 - u_w * 0.50).normalized()
 
-            # Startled `"shock"` splayed fingers at impact -> tense recovery grip
+            _pose_clavicle_arm_to_world_target(
+                rig, "L",
+                grip_target_w=(l_stg_pos.x, l_stg_pos.y, l_stg_pos.z),
+                hand_fwd_w=(l_stg_fwd.x, l_stg_fwd.y, l_stg_fwd.z),
+                hand_palm_w=(l_stg_palm.x, l_stg_palm.y, l_stg_palm.z),
+                pole_w=(l_stg_pole.x, l_stg_pole.y, l_stg_pole.z),
+                clav_ua_hint_deg=(-6.0 + 10.0 * u_arm_flinch, +16.0, +10.0 * u_arm_flinch),
+                prev_quats=prev_quats,
+                palm_offset_m=0.011,
+                frame=f,
+            )
+            _pose_clavicle_arm_to_world_target(
+                rig, "R",
+                grip_target_w=(r_stg_pos.x, r_stg_pos.y, r_stg_pos.z),
+                hand_fwd_w=(r_stg_fwd.x, r_stg_fwd.y, r_stg_fwd.z),
+                hand_palm_w=(r_stg_palm.x, r_stg_palm.y, r_stg_palm.z),
+                pole_w=(r_stg_pole.x, r_stg_pole.y, r_stg_pole.z),
+                clav_ua_hint_deg=(-6.0 + 10.0 * u_arm_flinch, -16.0, -10.0 * u_arm_flinch),
+                prev_quats=prev_quats,
+                palm_offset_m=0.011,
+                frame=f,
+            )
+
+            # Startled `"shock"` splayed gloved fingers at impact -> tense recovery grip
             splay_shock = 0.78 * u_arm_flinch
-            curl_shock = _lerp(0.68, 0.18, u_arm_flinch)
+            curl_shock = _lerp(0.72, 0.16, u_arm_flinch)
             h_pose = "shock" if u_arm_flinch > 0.35 else "relaxed"
             _apply_tactical_fingers(rig, "L", h_pose, curl=curl_shock, splay=splay_shock, thumb_curl=0.32, frame=f)
             _apply_tactical_fingers(rig, "R", h_pose, curl=curl_shock, splay=splay_shock, thumb_curl=0.32, frame=f)
@@ -2037,8 +3072,8 @@ def _animate_officer(
 
             # Stunned breath gasp: peaks strictly at `11.5°` (<= 14.0°!) around f=214..220
             u_gasp = _smoother_range(2.0, 16.0, dt) * (1.0 - 0.72 * _smoother_range(24.0, 78.0, dt))
-            jaw_deg = C.clamp(4.5 + 7.0 * u_gasp, 0.0, 11.5)
-            brow_lift = _lerp(-0.46, +0.58, _smoother_range(6.0, 14.0, dt)) - 0.36 * u_chest_check
+            jaw_deg = C.clamp(4.4 + 7.1 * u_gasp, 0.0, 11.5)
+            brow_lift = _lerp(-0.50, +0.58, _smoother_range(6.0, 14.0, dt)) - 0.36 * u_chest_check
             eye_yaw = _lerp(-11.0, +2.0, u_head_snap) + 4.0 * u_chest_check
             eye_pitch = _lerp(2.5, -3.5, u_head_snap) + 12.0 * u_chest_check
 
@@ -2058,7 +3093,7 @@ def _animate_officer(
         # ── OFF-STAGE BEATS 2–5 (`f=301..1530`): Clean Transition to Beat 6 Hero Showcase ──
         elif ff < float(C.EV["lab_finale_cut"]):
             u_reset = _smoother_range(360.0, 560.0, ff)
-            kb = _lerp(0.22, 0.06, u_reset)
+            kb = _lerp(0.18, 0.06, u_reset)
             breath_ph = t_s * 1.85
             mc.apply_natural_stance(rig, frame=f, weight_shift=0.12, breath_phase=breath_ph, knee_bend=kb)
             drop_z = (l_thigh + l_shin) * (1.0 - math.cos(math.radians(20.0 * kb)))
@@ -2068,12 +3103,16 @@ def _animate_officer(
                 _set_char_rot_cont(rig, bname, 0.0, 0.0, 0.0, prev_quats, frame=f)
             if has_unlocked_spine3:
                 mc.set_bone_char_loc(rig, "spine03", 0.0, 0.0, 0.0, frame=f)
-            mc.apply_arm_with_clavicle(rig, "L", (-14.0, +28.0, -8.0), (-42.0, 0.0, -20.0), frame=f)
-            mc.apply_arm_with_clavicle(rig, "R", (-14.0, -28.0, +8.0), (-42.0, 0.0, +20.0), frame=f)
+            mc.apply_arm_with_clavicle(rig, "L", (-10.0, +28.0, -4.0), (-26.0, 0.0, -8.0), frame=f)
+            mc.apply_arm_with_clavicle(rig, "R", (-10.0, -28.0, +4.0), (-26.0, 0.0, +8.0), frame=f)
+            for bn in ("clavicle.L", "upperarm01.L", "lowerarm01.L", "wrist.L", "clavicle.R", "upperarm01.R", "lowerarm01.R", "wrist.R"):
+                pb_b = rig.pose.bones.get(bn)
+                if pb_b is not None:
+                    _set_quat_continuous(pb_b, pb_b.rotation_quaternion.copy(), prev_quats, frame=f)
             _apply_tactical_fingers(rig, "L", "relaxed", curl=0.45, frame=f)
             _apply_tactical_fingers(rig, "R", "relaxed", curl=0.45, frame=f)
             mc.apply_facial_acting(
-                rig, t=t_s, frame=f, jaw_open_deg=0.8, brow_lift=0.0, smile=0.10,
+                rig, t=t_s, frame=f, jaw_open_deg=0.8, brow_lift=0.0, smile=0.08,
                 blink_period=3.10, blink_phase=1.45, eye_yaw_deg=0.0, eye_pitch_deg=0.0,
             )
             _apply_custom_eyelids(
@@ -2081,7 +3120,7 @@ def _animate_officer(
                 forced_blink=0.0, blink_period=3.10, blink_phase=1.45,
             )
 
-        # ── BEAT 6 SURVIVOR SHOWCASE (`f=1531..1800`): Cracked Plate Presentation & Knowing Lens Glance! ──
+        # ── BEAT 6 SURVIVOR SHOWCASE (`f=1531..1800`): Confident Tactical Operator + Cracked Plate! ──
         else:
             u_reveal = _smoother_range(1535.0, float(C.EV["plate_reveal"]) + 15.0, ff)
             # Eye saccades dart into the `-Y` camera lens at f=1596..1602 (5 frames AHEAD of head turn f=1601..1624!)
@@ -2099,19 +3138,20 @@ def _animate_officer(
             rig.location = Vector((ox0, oy0, base_z - drop_z))
             rig.keyframe_insert("location", frame=f)
 
-            breath_rx = -math.sin(breath_ph) * 0.95
-            torso_rx = -0.8 + breath_rx
-            torso_ry = -0.6
-            torso_rz = _lerp(+3.5, +7.0, u_head_lens) * (1.0 - 0.4 * u_loop_end)
+            # Keep torso tightly aligned inside static-yaw `Officer_Vest_Root` (ZERO shirt/vest edge clip in f=1620!)
+            breath_rx = -math.sin(breath_ph) * 0.70
+            torso_rx = -0.4 + breath_rx
+            torso_ry = -0.4
+            torso_rz = _lerp(+1.0, +2.6, u_head_lens) * (1.0 - 0.4 * u_loop_end)
             for bname, wf in (("spine05", 0.22), ("spine04", 0.22), ("spine03", 0.24), ("spine02", 0.18), ("spine01", 0.14)):
                 _set_char_rot_cont(rig, bname, torso_rx * wf, torso_ry * wf, torso_rz * wf, prev_quats, frame=f)
             if has_unlocked_spine3:
                 mc.set_bone_char_loc(rig, "spine03", 0.0, 0.0, 0.0, frame=f)
 
-            # Calm glance briefly at cracked plate -> knowing turn directly into `-Y` lens!
-            head_pitch = _lerp(+4.5, -1.2, u_head_lens) + 0.6 * math.sin(breath_ph)
-            head_yaw = _lerp(+5.5, +17.5, u_head_lens) * (1.0 - 0.55 * u_loop_end)
-            head_roll = _lerp(+1.0, -2.2, u_head_lens)
+            # Calm glance briefly at cracked SiC plate -> powerful operator turn straight into `-Y` lens!
+            head_pitch = _lerp(+4.0, -1.5, u_head_lens) + 0.5 * math.sin(breath_ph)
+            head_yaw = _lerp(+6.5, +21.5, u_head_lens) * (1.0 - 0.55 * u_loop_end)
+            head_roll = _lerp(+0.8, -2.0, u_head_lens)
             _set_char_rot_cont(
                 rig, "neck01",
                 -torso_rx * 0.25 + head_pitch * 0.45,
@@ -2128,9 +3168,8 @@ def _animate_officer(
             )
             bpy.context.view_layer.update()
 
-            # LEFT ARM: Raised via `mc.apply_arm_with_clavicle` + exact wrap cradling the lower-outer edge
-            # of `Beat6_Cracked_Plate` (`armor_cutaway_asset.py` trajectory: t_rev + sway!) so fingers stay
-            # glued to the cracked ceramic plate rim while leaving the spiderweb impact center 100% clear!
+            # LEFT ARM: Gloved hand cleanly cradles the lower-outer edge of `Beat6_Cracked_Plate`
+            # (`armor_cutaway_asset.py` trajectory: t_rev + sway!) leaving the cracked SiC impact center 100% clear!
             t_rev = C.smoothstep((ff - 1565.0) / 55.0)
             sway_p = math.sin((ff - 1565.0) * 0.045) * t_rev
             plate_c = Vector((px0 - 0.020 * t_rev, py0 - 0.015 * t_rev, pz0 + 0.036 * t_rev + 0.005 * sway_p))
@@ -2139,7 +3178,6 @@ def _animate_officer(
                 math.radians(-8.0 + 13.0 * t_rev),
                 math.radians(-24.0 + 16.0 * t_rev + 3.0 * sway_p),
             ), "XYZ").to_matrix()
-            # Lower-outer corner rim in plate-local coords (`0.25m Y x 0.30m Z x 0.018m X`) -> zero crack cover!
             l_plate_tgt = plate_c + plate_rot @ Vector((+0.010, -0.058, -0.108))
             l_plate_fwd = (plate_rot @ Vector((-0.25, +0.42, +0.87)).normalized()).normalized()
             l_plate_palm = (plate_rot @ Vector((-0.88, +0.34, -0.32)).normalized()).normalized()
@@ -2157,40 +3195,39 @@ def _animate_officer(
             )
             _apply_tactical_fingers(rig, "L", "present", curl=0.62, index_curl=0.52, splay=0.10, thumb_curl=0.64, frame=f)
 
-            # RIGHT ARM: Gently touches dented Kevlar chest patch right beside `C.OFFICER_VEST_HIT`
-            # (leaving center bullet dent cleanly visible to the lens!)
-            r_chest_tgt = Vector((0.91, +0.045, 1.325 + 0.006 * math.sin(breath_ph)))
-            r_chest_fwd = Vector((-0.34, -0.90, +0.26)).normalized()
-            r_chest_palm = Vector((+0.92, -0.34, -0.18)).normalized()
-            r_chest_pole = Vector((+0.26, +0.78, -0.56)).normalized()
+            # RIGHT ARM: Confident grounded tactical belt/lower-side rest (leaves jet-black vest front 100% clear!)
+            r_belt_tgt = _off_w(0.0, fwd=0.14, lat=-0.26, z=1.13 + 0.005 * math.sin(breath_ph))
+            r_belt_fwd = (f_w * 0.72 + l_w * 0.25 - u_w * 0.65).normalized()
+            r_belt_palm = (+l_w * 0.88 - f_w * 0.22 - u_w * 0.42).normalized()
+            r_belt_pole = (-f_w * 0.52 - l_w * 0.68 - u_w * 0.52).normalized()
             _pose_clavicle_arm_to_world_target(
                 rig, "R",
-                grip_target_w=(r_chest_tgt.x, r_chest_tgt.y, r_chest_tgt.z),
-                hand_fwd_w=(r_chest_fwd.x, r_chest_fwd.y, r_chest_fwd.z),
-                hand_palm_w=(r_chest_palm.x, r_chest_palm.y, r_chest_palm.z),
-                pole_w=(r_chest_pole.x, r_chest_pole.y, r_chest_pole.z),
-                clav_ua_hint_deg=(-36.0, -22.0, +16.0),
+                grip_target_w=(r_belt_tgt.x, r_belt_tgt.y, r_belt_tgt.z),
+                hand_fwd_w=(r_belt_fwd.x, r_belt_fwd.y, r_belt_fwd.z),
+                hand_palm_w=(r_belt_palm.x, r_belt_palm.y, r_belt_palm.z),
+                pole_w=(r_belt_pole.x, r_belt_pole.y, r_belt_pole.z),
+                clav_ua_hint_deg=(-12.0, -24.0, +6.0),
                 prev_quats=prev_quats,
-                palm_offset_m=0.012,
+                palm_offset_m=0.011,
                 frame=f,
             )
-            _apply_tactical_fingers(rig, "R", "present", curl=0.22, splay=0.12, thumb_curl=0.26, frame=f)
+            _apply_tactical_fingers(rig, "R", "relaxed", curl=0.52, splay=0.06, thumb_curl=0.45, frame=f)
 
-            # Calm relieved knowing glance right into the lens (`eye saccades` lead head by 5 frames!)
-            eye_yaw = _lerp(+3.0, +14.5, u_eye_lens) - 4.0 * u_head_lens
-            eye_pitch = _lerp(+8.0, -0.8, u_eye_lens)
-            brow_lift = _lerp(+0.04, +0.14, u_head_lens)
-            smile_val = _lerp(0.10, 0.28, u_head_lens)
+            # Confident, knowing tactical operator lens glance (`eye saccades` lead head turn by 5 frames!)
+            eye_yaw = _lerp(+3.5, +15.0, u_eye_lens) - 3.5 * u_head_lens
+            eye_pitch = _lerp(+7.5, -0.6, u_eye_lens)
+            brow_lift = _lerp(-0.08, +0.06, u_head_lens)
+            smile_val = _lerp(0.06, 0.22, u_head_lens)
 
             mc.apply_facial_acting(
                 rig, t=t_s, frame=f,
-                jaw_open_deg=0.7, brow_lift=brow_lift, smile=smile_val,
+                jaw_open_deg=0.6, brow_lift=brow_lift, smile=smile_val,
                 blink_period=3.10, blink_phase=1.45,
                 eye_yaw_deg=eye_yaw, eye_pitch_deg=eye_pitch, lip_narrow=0.0,
             )
             _apply_custom_eyelids(
                 rig, t_s=t_s, frame=f, eye_pitch_deg=eye_pitch,
-                squint_amt=0.0, wide_amt=0.0, forced_blink=0.0,
+                squint_amt=0.14 * u_head_lens, wide_amt=0.0, forced_blink=0.0,
                 blink_period=3.10, blink_phase=1.45,
             )
 
@@ -2241,7 +3278,7 @@ def build_characters(
     )
     _make_body_materials_unique(s_body)
     warm_grade_mpfb_skin(s_body)
-    _apply_underclothes_shrink(s_body, s_rig)
+    _apply_underclothes_shrink(s_body, s_rig, torso_strength=0.0135, limb_strength=0.0110)
 
     s_accessories = _build_wrist_cuffs(
         s_rig, col, prefix="Shooter_Slate",
@@ -2250,7 +3287,7 @@ def build_characters(
     s_accessories.extend(_build_shooter_range_gear(s_rig, s_body, s_eq, mats, col))
     _animate_shooter(s_rig, base_z=s_base_z, total_frames=total_frames)
 
-    # ── 2. Character 2 — Hero Armored Officer ──
+    # ── 2. Character 2 — Hero Rugged Special-Ops / SWAT Tactical Operator ──
     o_res = mc.create_realistic_scientist(
         name="Armored_Officer",
         floor_z=C.LAB_FLOOR_Z,
@@ -2270,30 +3307,46 @@ def build_characters(
             _link_obj(obj, col)
     bpy.context.view_layer.update()
 
+    # Chiseled square masculine jawline & chin before measuring beard/helmet landmarks
+    _sculpt_rugged_operator_features(o_rig, o_body, o_eq)
+
+    # Deep Matte SWAT Obsidian Shirt `(0.014, 0.017, 0.022)` + Dark Slate-Olive Cargo Trousers `(0.022, 0.026, 0.024)`
     _polish_actor_eyes_hair_wardrobe(
         o_eq,
-        iris_major=(0.18, 0.30, 0.42),
-        iris_minor=(0.07, 0.13, 0.20),
-        iris_s4=(0.025, 0.048, 0.080),
-        shirt_rgb_a=(0.04, 0.07, 0.14),
-        shirt_rgb_b=(0.022, 0.040, 0.088),
-        pants_rgb_a=(0.032, 0.050, 0.095),
-        pants_rgb_b=(0.018, 0.030, 0.058),
-        shoe_rgb_a=(0.024, 0.026, 0.030),
-        shoe_rgb_b=(0.013, 0.014, 0.017),
+        iris_major=(0.15, 0.25, 0.34),
+        iris_minor=(0.05, 0.10, 0.16),
+        iris_s4=(0.018, 0.032, 0.055),
+        shirt_rgb_a=(0.014, 0.017, 0.022),
+        shirt_rgb_b=(0.008, 0.010, 0.014),
+        pants_rgb_a=(0.022, 0.026, 0.024),
+        pants_rgb_b=(0.013, 0.016, 0.014),
+        shoe_rgb_a=(0.014, 0.015, 0.018),
+        shoe_rgb_b=(0.008, 0.009, 0.011),
+        shirt_rough_range=(0.80, 0.90),
+        pants_rough_range=(0.80, 0.90),
+        shirt_sheen=0.14,
+        pants_sheen=0.10,
+        garment_spec_ior=0.12,
     )
     _make_body_materials_unique(o_body)
-    warm_grade_mpfb_skin(o_body)
-    _apply_underclothes_shrink(o_body, o_rig)
+    # Rich tanned/warm rugged AgX skin tone — ZERO chalky/pale skin!
+    warm_grade_mpfb_skin(o_body, gamma=1.28, saturation=1.24, value=0.74)
+
+    # Tightened torso shrink (`-0.024m` body + `-0.018m` shirt torso DISPLACE before ARMATURE) -> ZERO vest clipping!
+    _apply_underclothes_shrink(o_body, o_rig, torso_strength=0.024, limb_strength=0.0110)
+    _apply_shirt_under_vest_shrink(o_eq.get("Shirt"), o_rig, strength=0.018)
 
     # Unlock `spine03` strictly in EDIT mode so Beat 1C sternum impact compresses thorax cleanly by 6mm
     _unlock_bones_edit_mode(o_rig, ("spine03",))
 
+    # Build Special-Ops tactical gear & facial micro-details in clean rest pose BEFORE animating!
     o_accessories = _build_wrist_cuffs(
-        o_rig, col, prefix="Officer_Navy",
-        rgb_a=(0.038, 0.066, 0.134), rgb_b=(0.020, 0.036, 0.082),
+        o_rig, col, prefix="Officer_Obsidian",
+        rgb_a=(0.014, 0.017, 0.022), rgb_b=(0.008, 0.010, 0.014),
     )
+    o_accessories.extend(_apply_officer_tactical_gloves(o_rig, o_body, col))
     o_accessories.extend(_build_officer_facial_microdetails(o_rig, o_body, o_eq, col))
+    o_accessories.extend(_build_officer_tactical_helmet_and_comms(o_rig, o_body, o_eq, col))
     _animate_officer(o_rig, base_z=o_base_z, total_frames=total_frames)
 
     return {

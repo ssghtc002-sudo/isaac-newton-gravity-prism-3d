@@ -8,13 +8,17 @@ Strict 180° Action Axis (camera always on `-Y` side looking toward `+Y`/hero ax
   - Beat 1 (`1..300`, 3-Shot Rapid Hook — Stage 1 `X = 0.0`, Mode C Forensic Ballistic Lab):
       * Shot 1A (`1..78`, 0.0–1.3s):    85mm f/1.9 Frame-1 Mute Test! Front-3/4 macro on Glock 19 Gen 5 right-side
                                         ejection port, tritium sights, muzzle flash (`f=58`), & spinning brass eject (`f=62`).
-      * Shot 1B (`79..192`, 1.3–3.2s):  44mm f/2.6 Front-3/4 Officer standoff medium-close (crown <= 0.86 NDC, vest centered,
-                                        subtitle-clear) while the blazing 9mm bullet + cyan trail rockets in from left!
-      * Shot 1C (`193..300`, 3.2–5.0s): 62mm f/2.0 Point-blank chest impact (`f=198`) + spring recoil shock shake tracking
-                                        Officer's chest & gasping face, pushing tight toward smoking vest impact hole!
+      * Shot 1B (`79..192`, 1.3–3.2s):  34.5–41mm f/2.6 Front-3/4 Officer standoff medium-close (target X shifted +0.18m
+                                        so Officer sits cleanly at NDC X = +0.20..+0.35 with generous right-side margin,
+                                        crown <= 0.86 NDC, vest subtitle-clear) while the 9mm + cyan streak rockets in from left!
+      * Shot 1C (`193..300`, 3.2–5.0s): 46–50mm f/2.0 Point-blank chest impact (`f=198`) + spring recoil shock shake,
+                                        pulled back -0.25m in -Y with target Z = 1.44m so Officer's full head/hair crown
+                                        (crown <= 0.76 NDC), stunned face, AND entire jet-black vest (`vest NDC Y ≈ -0.08`)
+                                        stay 100% uncropped & clear of subtitles!
   - Beat 2 (`301..600`, Stage 2 `X = 20.0`, Mode A Teal Kevlar Macro):
-      * 95mm f/2.0 3-Plane Macro Depth Sandwich angled 3/4 front-left, smoothly pushing in & subtly orbiting as the
-        spinning 9mm mushrooms flat inside the 30-layer golden 3D Kevlar spiderweb!
+      * 76mm f/2.0 3-Plane Macro Depth Sandwich angled 28° off-axis (pulled back ~0.19m) so viewers clearly see the
+        dark black cutaway Cordura frame + 30-layer golden 3D Kevlar spiderweb + rich `#227e92` Mode A Teal Cyclorama
+        backdrop framing the mushrooming 9mm!
   - Beat 3 (`601..900`, Stage 3 `X = 40.0`, Mode B High-Key Clinical OR 44mm BFD):
       * 65mm f/3.2 Clean clinical anatomical push-in keeping translucent ribs, pulsing heart, 44mm crater, and bare white
         `|← 44 mm →|` caliper tack-sharp, with rib-crack shock thump at `f=755`!
@@ -138,51 +142,60 @@ def camera_state_at(frame: float, include_motion_fx: bool = True) -> dict[str, A
             focus_pt = _vlerp(C.EJECTION_PORT_WORLD, C.MUZZLE_WORLD, 0.35)
             handheld_scale = 0.0007
         elif ff <= 192.0:
-            # Shot 1B (`79..192`, 1.3–3.2s): Front-3/4 Officer Standoff + Incoming 9mm Streak (`44mm, f/2.6`)
-            # Frames Hero Officer cleanly on Screen Right (crown <= 0.86 NDC, vest centered, clear of subtitles)
-            # while the blazing 9mm bullet + cyan trail visibly rockets in from Screen Left (`f=135..192`)!
+            # Shot 1B (`79..192`, 1.3–3.2s): Front-3/4 Officer Standoff + Incoming 9mm Streak (`34.5->41mm, f/2.6`)
+            # Target X shifted `+0.18m` right (`0.78 -> 0.91`) with smooth dolly-in so Officer sits smoothly around
+            # `NDC X = +0.20..+0.35` with generous right-side breathing room while the blazing 9mm bullet + glowing
+            # cyan trail clearly rockets in from Screen Left (`f=135..192`)!
             u = _range_smoother(79.0, 192.0, ff)
-            u_pan = u ** 1.60
-            cam_p = _vlerp((0.18, -2.52, 1.47), (0.48, -2.02, 1.46), u)
-            tgt_p = _vlerp((0.60, 0.00, 1.43), (0.85, 0.00, 1.43), u_pan)
-            lens_mm = 44.0
+            u_pan = u ** 2.20
+            cam_p = _vlerp((0.32, -2.96, 1.47), (0.50, -2.18, 1.46), u)
+            tgt_p = _vlerp((0.78, 0.00, 1.43), (0.91, 0.00, 1.43), u_pan)
+            lens_mm = _lerp(34.5, 41.0, u)
             fstop = 2.6
             focus_pt = _vlerp(C.OFFICER_EYES_WORLD, C.OFFICER_VEST_HIT, 0.45)
             handheld_scale = 0.0014
         else:
-            # Shot 1C (`193..300`, 3.2–5.0s): Point-Blank 9mm Impact & Kinetic Chest Recoil (`62mm, f/2.0`)
-            # Tracks Officer's chest & gasping face through recoil (`f=198..216`), smoothly pushing tight
-            # toward the smoking vest impact hole while holding crown <= 0.86 NDC & vest hit centered!
+            # Shot 1C (`193..300`, 3.2–5.0s): Point-Blank 9mm Impact & Kinetic Chest Recoil (`46->50mm, f/2.0`)
+            # Widened to `46->50mm`, pulled back `-0.25m` in `-Y` (`-1.99 -> -1.89`), with target raised to `Z = 1.44m`
+            # so BOTH Officer's full head + hair crown (`crown <= 0.76 NDC`) + expressive stunned face AND his entire
+            # jet-black tactical vest with the smoking bullet hit (`vest NDC Y ≈ -0.08`) stay 100% uncropped & subtitle-clear!
             u = _range_smoother(193.0, 300.0, ff)
             rx = C.officer_recoil_x_at(ff)
-            cam_p = _vlerp((0.48, -1.74, 1.46), (0.56, -1.64, 1.45), u)
+            cam_p = _vlerp((0.48, -1.99, 1.46), (0.56, -1.89, 1.45), u)
             tgt_p = (
                 _lerp(0.98, 1.00, u) + 0.55 * rx,
                 0.00,
-                _lerp(1.39, 1.41, u),
+                1.44,
             )
-            lens_mm = _lerp(62.0, 63.0, u)
+            lens_mm = _lerp(46.0, 50.0, u)
             fstop = 2.0
-            focus_pt = (C.OFFICER_VEST_HIT[0] + rx, C.OFFICER_VEST_HIT[1], C.OFFICER_VEST_HIT[2])
+            focus_pt = _vlerp(
+                (C.OFFICER_VEST_HIT[0] + rx, C.OFFICER_VEST_HIT[1], C.OFFICER_VEST_HIT[2]),
+                C.officer_eyes_world_at(ff),
+                0.45,
+            )
             handheld_scale = 0.0016
 
     # ── Beat 2 (`301..600`): Mode A Teal Kevlar Macro — Stage 2 (`X = 20.0`) ──
     elif ff <= float(C.BEATS["beat2"][1]):
-        # 3-Plane Macro Depth Sandwich (`95mm, f/2.0`): angled 3/4 front-left smoothly pushing in +
-        # subtly orbiting right as the spinning 9mm mushrooms flat inside the 30-layer golden 3D web!
+        # 3-Plane Macro Depth Sandwich (`76mm, f/2.0`, `28°` off-axis): pulled back `~0.19m` so viewers clearly see
+        # the dark black cutaway Cordura frame + 30-layer golden 3D Kevlar spiderweb + rich `#227e92` Mode A Teal
+        # Cyclorama backdrop framing the spinning 9mm as it mushrooms flat inside the trampoline weave!
         u = _range_smoother(301.0, 600.0, ff)
-        arc_y = -0.025 * math.sin(u * math.pi)
-        cam_p = (
-            _lerp(19.65, 19.72, u),
-            _lerp(-0.52, -0.46, u) + arc_y,
-            _lerp(1.39, 1.38, u),
-        )
+        dist = _lerp(0.82, 0.75, u)
+        az = math.radians(28.0)
+        arc_y = -0.018 * math.sin(u * math.pi)
         tgt_p = (
-            _lerp(20.005, 20.032, u),
+            _lerp(20.005, 20.025, u),
             0.00,
             1.35,
         )
-        lens_mm = 95.0
+        cam_p = (
+            tgt_p[0] - dist * math.sin(az),
+            -dist * math.cos(az) + arc_y,
+            _lerp(1.38, 1.375, u),
+        )
+        lens_mm = 76.0
         fstop = 2.0
         bx, by, bz = C.beat2_bullet_world_at(ff)
         focus_pt = (max(19.97, bx), by, bz)

@@ -5,9 +5,9 @@ for `bulletproof-jacket-truth`: "How a Bulletproof Jacket Actually Works (The Co
 Runs in <0.2s with ZERO `bpy` imports! Validates:
   - Strict 180° Action Axis (camera strictly on `-Y` side across all 1800 frames) & CONSTANT cut boundaries
   - Beat 1A (`1..78`) Frame-1 Mute Test: Glock 19 Gen 5 ejection port, tritium sights, muzzle flash & brass eject
-  - Beat 1B (`79..192`) Front-3/4 Officer standoff + crown headroom <= 0.86 + incoming 9mm streak + ray clearance
-  - Beat 1C (`193..300`) Point-blank impact & kinetic chest recoil + vest hit centered + crown headroom <= 0.88
-  - Beat 2 (`301..600`) Mode A Teal Kevlar macro spiderweb catch & 9mm mushroom pancake
+  - Beat 1B (`79..192`) Front-3/4 Officer standoff (NDC X +0.20..+0.35, right breathing room, crown <= 0.86) + incoming 9mm streak + ray clearance
+  - Beat 1C (`193..300`) Point-blank impact & recoil (46–50mm, crown/hair <= 0.76, full 8-corner vest clear of subtitles, vest hit ≈ -0.08)
+  - Beat 2 (`301..600`) Mode A Teal Kevlar macro (76mm, 28° off-axis, 8-corner black cutaway Cordura framed by teal cyclorama + 9mm mushroom)
   - Beat 3 (`601..900`) Mode B Clinical OR 44mm BFD crater + translucent ribs + heart + bare white `|← 44 mm →|` caliper
   - Beat 4 (`901..1200`) Mode D Satin Knife Paradox: full 8-corner knife+bullet bounding box + zero mutual occlusion
   - Beat 5 (`1201..1530`) Climax 0.08x 5.56mm vs SiC ceramic stack 8-corner bounds + Voronoi shatter impulse + 370ms BGM mute
@@ -147,22 +147,25 @@ def run_all_checks() -> tuple[int, int, list[str]]:
         ex, ey, ed = _ndc_at(f, C.OFFICER_EYES_WORLD)
         cx, cy, cd = _ndc_at(f, C.OFFICER_CROWN_WORLD)
         vx, vy, vd = _ndc_at(f, C.OFFICER_VEST_HIT)
+        bx_back, _, bd_back = _ndc_at(f, (1.26, 0.00, 1.45))  # Officer rear shoulder / right silhouette edge
         ray_y_mid = _ray_y_at_x(st["cam_pos"], C.OFFICER_VEST_HIT, 0.60)
         add(
             f"Beat1B_f{f}_OfficerAndHeadroom",
-            ed > 0.5 and cd > 0.5 and vd > 0.5
-            and abs(ex) <= 0.72 and -0.10 <= ey <= 0.60
+            ed > 0.5 and cd > 0.5 and vd > 0.5 and bd_back > 0.5
+            and 0.15 <= ex <= 0.40 and -0.10 <= ey <= 0.60
+            and bx_back <= 0.72
             and cy <= 0.86
             and -0.20 <= vy <= 0.50 and vy >= SUBTITLE_SAFE_Y_MIN
             and ray_y_mid < -0.10,
-            f"eyes=({ex:+.3f},{ey:+.3f}) crown_y={cy:+.3f} vest=({vx:+.3f},{vy:+.3f}) ray_y={ray_y_mid:+.3f}",
+            f"eyes=({ex:+.3f},{ey:+.3f}) back_x={bx_back:+.3f} crown_y={cy:+.3f} vest=({vx:+.3f},{vy:+.3f}) ray_y={ray_y_mid:+.3f}",
         )
     for f in (135, 185):
         b_pt = C.beat1_bullet_pos_at(f)
         bx, by, bd = _ndc_at(f, b_pt)
+        left_entry_ok = (bx <= -0.60) if f == 135 else True
         add(
             f"Beat1B_f{f}_Incoming9mmVisible",
-            bd > 0.5 and abs(bx) <= 0.86 and SUBTITLE_SAFE_Y_MIN <= by <= 0.60,
+            bd > 0.5 and abs(bx) <= 0.86 and left_entry_ok and SUBTITLE_SAFE_Y_MIN <= by <= 0.60,
             f"bullet_9mm=({bx:+.3f},{by:+.3f}) d={bd:.2f}m",
         )
 
@@ -172,15 +175,20 @@ def run_all_checks() -> tuple[int, int, list[str]]:
         rx = C.officer_recoil_x_at(f)
         ex, ey, ed = _ndc_at(f, C.officer_eyes_world_at(f))
         cx, cy, cd = _ndc_at(f, (C.OFFICER_CROWN_WORLD[0] + rx, C.OFFICER_CROWN_WORLD[1], C.OFFICER_CROWN_WORLD[2]))
+        _, hair_y, hair_d = _ndc_at(f, (C.OFFICER_CROWN_WORLD[0] + rx, C.OFFICER_CROWN_WORLD[1], 1.86))
         vx, vy, vd = _ndc_at(f, (C.OFFICER_VEST_HIT[0] + rx, C.OFFICER_VEST_HIT[1], C.OFFICER_VEST_HIT[2]))
+        ox_c = C.OFFICER_CHEST_WORLD[0] + rx
+        vest_ok, v_wx, v_miny, v_maxy = _check_aabb_8corners(
+            f, (ox_c - 0.15, ox_c + 0.16), (-0.16, +0.16), (1.15, 1.55),
+        )
         add(
             f"Beat1C_f{f}_ImpactRecoilFraming",
-            ed > 0.5 and cd > 0.5 and vd > 0.5
-            and abs(ex) <= 0.65 and -0.05 <= ey <= 0.65
-            and cy <= CROWN_HEADROOM_MAX
-            and abs(vx) <= 0.45 and -0.08 <= vy <= 0.18
-            and st["fstop"] <= 2.2,
-            f"eyes=({ex:+.3f},{ey:+.3f}) crown_y={cy:+.3f} vest=({vx:+.3f},{vy:+.3f}) f/{st['fstop']:.1f}",
+            ed > 0.5 and cd > 0.5 and hair_d > 0.5 and vd > 0.5 and vest_ok
+            and abs(ex) <= 0.45 and 0.10 <= ey <= 0.55
+            and cy <= 0.76 and hair_y <= 0.76 and cy <= CROWN_HEADROOM_MAX
+            and abs(vx) <= 0.35 and -0.14 <= vy <= 0.05
+            and 44.0 <= st["lens_mm"] <= 52.0 and st["fstop"] <= 2.2,
+            f"eyes=({ex:+.3f},{ey:+.3f}) crown={cy:+.3f}(hair:{hair_y:+.3f}) vest=({vx:+.3f},{vy:+.3f}) vest_y=[{v_miny:+.3f},{v_maxy:+.3f}] L={st['lens_mm']:.1f}mm f/{st['fstop']:.1f}",
         )
     st_hit_fx = camera_state_at(200.0, include_motion_fx=True)
     st_hit_no = camera_state_at(200.0, include_motion_fx=False)
@@ -195,13 +203,29 @@ def run_all_checks() -> tuple[int, int, list[str]]:
         st = camera_state_at(float(f), include_motion_fx=False)
         bx, by, bd = _ndc_at(f, C.beat2_bullet_world_at(f))
         kx, ky, kd = _ndc_at(f, C.STAGE_KEVLAR)
+        az_deg = math.degrees(
+            math.atan2(
+                abs(st["tgt_pos"][0] - st["cam_pos"][0]),
+                abs(st["tgt_pos"][1] - st["cam_pos"][1]),
+            )
+        )
+        # Verify all 8 corners of the dark black cutaway Cordura frame fit inside viewport with teal margin!
+        cord_ok, c_wx, c_miny, c_maxy = _check_aabb_8corners(
+            f,
+            (20.0 - 0.008, 20.0 + 0.026),
+            (-0.122, +0.122),
+            (1.35 - 0.122, 1.35 + 0.122),
+            max_abs_x=0.86,
+            min_y=-0.88,
+            max_y=0.88,
+        )
         add(
             f"Beat2_f{f}_KevlarMushroomMacro",
-            bd > 0.25 and kd > 0.25
+            bd > 0.25 and kd > 0.25 and cord_ok
             and abs(bx) <= 0.55 and -0.24 <= by <= 0.45
             and abs(kx) <= 0.65 and -0.24 <= ky <= 0.45
-            and st["lens_mm"] >= 85.0 and st["fstop"] <= 2.2,
-            f"bullet=({bx:+.3f},{by:+.3f}) web=({kx:+.3f},{ky:+.3f}) lens={st['lens_mm']:.0f}mm f/{st['fstop']:.1f}",
+            and 70.0 <= st["lens_mm"] <= 82.0 and 24.0 <= az_deg <= 32.0 and st["fstop"] <= 2.2,
+            f"bullet=({bx:+.3f},{by:+.3f}) web=({kx:+.3f},{ky:+.3f}) cord_x<={c_wx:.3f} cord_y=[{c_miny:+.3f},{c_maxy:+.3f}] az={az_deg:.1f}deg L={st['lens_mm']:.0f}mm f/{st['fstop']:.1f}",
         )
     add(
         "Beat2_PeakMushroomPhysics",

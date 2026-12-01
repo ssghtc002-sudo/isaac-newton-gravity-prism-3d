@@ -14,26 +14,27 @@ Architecture (5 Non-Overlapping Spatial Stages at X = 0, 20, 40, 60, 80 m — ZE
       * Camera rays split via `LightPath.Is Camera Ray` into exact `@zackdfilms` 4-mode per-beat backdrops.
   - Stage 1 (`STAGE_LAB = (0, 0, 0)`, Beats 1 & 6 — Mode C Forensic Ballistic Lab):
       * Grounded architectural concrete range (`X: -4.2..+4.2`, `Y: -3.2..+3.8`, `Z: 0.0..3.2`), recessed `0.5m`
-        range distance stripes, charcoal drop ceiling with 4 recessed `5600K` LED troffers + matching `AREA`
+        range distance stripes, charcoal drop ceiling with 4 recessed `5600K` LED troffers + calibrated `AREA`
         softboxes, 3D acoustic dark baffles along `+Y`, heavy brushed-steel ballistic workbench (`Y = +1.85`)
         with NIJ clay test block & steel calipers, ballistic observation glass window looking into a warmly lit
         control-room interior (zero black void), Poly Haven CC0 props (`old_military_crate`, `plastic_crate_02`),
-        warm `3200K` tungsten separation rim, `0.42m` softbox eye catchlight (`52W`, `diffuse_factor=0.18`,
-        `specular_factor=1.80`) tracking Officer eyes, and `800W` muzzle flash `POINT` light keyed at `f=58..63`.
+        sculpted warm `3200K` Rembrandt side-key (`45°` off camera right) + crisp cool `6500K` edge rim on Officer
+        & black tactical vest, `0.42m` softbox eye catchlight (`52W`, `diffuse_factor=0.14`, `specular_factor=1.80`)
+        tracking Officer eyes, and `260W` fiery orange `(1.0, 0.50, 0.16)` muzzle flash `POINT` light keyed at `f=58..63`.
   - Stage 2 (`STAGE_KEVLAR = (20, 0, 1.35)`, Beat 2 — Mode A Teal Cyclorama `#227e92`):
-      * Seamless curved teal infinity sweep (`Y = +1.4m`, floor `Z = 0.75m`), warm golden `4200K` key,
-        cool cyan `7200K` rim, and crisp `5600K` overhead fiber/slug specular kicker.
+      * Seamless curved teal infinity sweep (`Y = +1.4m`, floor `Z = 0.75m`), calibrated warm golden `4200K` key,
+        cool cyan `7200K` rim, and crisp `5600K` overhead fiber/slug specular kicker (`p50 ~ 0.50–0.58`).
   - Stage 3 (`STAGE_CLINICAL = (40, 0, 1.35)`, Beat 3 — Mode B High-Key Clinical OR):
-      * Curved powder-blue cyclorama + bright neutral floor (`Z = 0.75m`), `1.8m × 1.8m` `6000K` overhead surgical
-        softbox, strong `7500K` frontal fill, ribcage backlight, and even cyclorama wash (`p50 = 0.62–0.72`,
-        `p05 >= 0.28`, zero crushed blacks).
+      * Curved powder-blue cyclorama + neutral floor (`Z = 0.75m`), calibrated `1.8m × 1.8m` `6000K` overhead surgical
+        softbox (`130W`), `7500K` frontal fill (`75W`), ribcage backlight (`70W`), and twin cyclorama washes (`50W` each)
+        targeting `@zackdfilms` Mode B Clinical OR (`p50 = 0.62–0.70`, `p05 = 0.30–0.42`, zero crushed blacks).
   - Stage 4 (`STAGE_KNIFE = (60, 0, 1.35)`, Beat 4 — Mode D Warm-Mauve Satin Reflective Macro Stage):
       * Glossy-satin reflective deck (`Z = 1.15m`) + dark matte backdrop (`+Y`), dramatic hard `5800K` blade-bevel
         rim light + localized `2800K` warm kicker on parting golden Kevlar fibers.
   - Stage 5 (`STAGE_CERAMIC = (80, 0, 1.35)`, Beat 5 — Climax High-Speed Ballistic Range):
       * Dark charcoal industrial test bay with recessed cyan metric calibration laser grid (`Emission 3.0`),
-        hard overhead `5600K` strike-face spotlight, and intense warm amber backlight pulsing at `f=1296..1345`
-        for the 32-shard Voronoi SiC shatter climax.
+        calibrated overhead `5600K` strike-face spotlight (`148W`), and fiery amber `(1.0, 0.42, 0.08)` impact `POINT`
+        burst (`180W` peak) + backlight pulsing at `f=1296..1345` for high-contrast 32-shard Voronoi SiC shatter (`p50 ~ 0.42–0.54`).
 
 Blender 5.3.0 Compliance:
   - Always appends materials to `mesh.materials` BEFORE `bm.to_mesh(mesh)` (never `.clear()`).
@@ -646,8 +647,8 @@ def _ensure_env_materials(mats: dict[str, Any]) -> dict[str, bpy.types.Material]
         "clinical_floor",
         lambda: _make_simple_principled(
             "Env_ClinicalORNeutralFloor",
-            (0.70, 0.74, 0.78),
-            roughness=0.38,
+            (0.58, 0.62, 0.66),
+            roughness=0.40,
             coat_weight=0.14,
             coat_roughness=0.18,
         ),
@@ -844,12 +845,12 @@ def _build_world_hdri(total_frames: int) -> tuple[bpy.types.World, dict[str, str
     # Per-beat World schedule: (cut_frame, hdri_fac, workshop_str, studio_str, cam_rgb_linear, cam_str)
     #   hdri_fac: 0.0 -> aircraft_workshop_01 (Beats 1, 5, 6); 1.0 -> studio_small_09 (Beats 2, 3, 4)
     beat_world_schedule: list[tuple[int, float, float, float, tuple[float, float, float], float]] = [
-        (1, 0.0, 0.65, 0.00, (0.012, 0.016, 0.024), 1.00),     # Beat 1 — Mode C Dark Forensic Lab
-        (301, 1.0, 0.00, 0.92, (0.016, 0.210, 0.286), 1.00),   # Beat 2 — Mode A Teal Cyclorama (#227e92)
-        (601, 1.0, 0.00, 1.38, (0.240, 0.500, 0.780), 1.18),   # Beat 3 — Mode B Clinical OR Powder-Blue
+        (1, 0.0, 0.55, 0.00, (0.012, 0.016, 0.024), 1.00),     # Beat 1 — Mode C Dark Forensic Lab
+        (301, 1.0, 0.00, 0.68, (0.016, 0.210, 0.286), 1.00),   # Beat 2 — Mode A Teal Cyclorama (#227e92, p50 ~ 0.50-0.58)
+        (601, 1.0, 0.00, 0.58, (0.140, 0.340, 0.580), 0.78),   # Beat 3 — Mode B Clinical OR Powder-Blue (p50=0.62-0.70, p05=0.30-0.42)
         (901, 1.0, 0.00, 0.58, (0.020, 0.014, 0.026), 1.00),   # Beat 4 — Mode D Dark Satin Macro Stage
-        (1201, 0.0, 0.52, 0.00, (0.008, 0.012, 0.020), 1.00),  # Beat 5 — Climax Dark Tactical Range
-        (1531, 0.0, 0.68, 0.00, (0.012, 0.016, 0.024), 1.00),  # Beat 6 — Mode C Dark Forensic Lab Finale
+        (1201, 0.0, 0.46, 0.00, (0.008, 0.012, 0.020), 1.00),  # Beat 5 — Climax Dark Tactical Range (p50 ~ 0.42-0.54)
+        (1531, 0.0, 0.58, 0.00, (0.012, 0.016, 0.024), 1.00),  # Beat 6 — Mode C Dark Forensic Lab Finale
     ]
 
     for f, hdr_fac, ws_str, st_str, cam_rgb, cam_str in beat_world_schedule:
@@ -1372,8 +1373,8 @@ def _build_stage1_lab(
         )
 
     # ── 1H. Stage 1 Multi-Layer Mode C Lighting Rig (Active ONLY Beats 1 & 6 -> ZERO Light Leak) ──
-    # 1) 4 Cool 6000K Overhead Troffer Softboxes directly beneath the recessed LED fixtures
-    troffer_energies = (76.0, 78.0, 58.0, 58.0)
+    # 1) 4 Cool 6000K Overhead Troffer Softboxes directly beneath recessed LED fixtures (-42% vs R1 so face never washes out)
+    troffer_energies = (44.0, 45.0, 33.5, 33.5)
     troffer_lights: list[bpy.types.Object] = []
     for idx, ((tx, ty), energy) in enumerate(zip(troffer_positions, troffer_energies), start=1):
         lt = _make_light(
@@ -1388,13 +1389,49 @@ def _build_stage1_lab(
             shape="RECTANGLE",
             size=troffer_w,
             size_y=troffer_d,
-            spread_deg=105.0,
+            spread_deg=90.0,
         )
         _key_stage_light_energy(lt, active_beats=(1, 6), on_energy=energy, total_frames=total_frames)
         troffer_lights.append(lt)
     lights["troffer_softboxes"] = troffer_lights
 
-    # 2) Warm 3200K Practical Tungsten Rim Lights separating BOTH Shooter and Officer from Concrete Wall
+    # 2) Sculpted Warm 3200K Rembrandt Side-Key (45° off camera right) modeling Officer's face, vest & Beat-6 plate
+    rembrandt_key = _make_light(
+        name="Env_Lab_Officer_RembrandtKey_3200K",
+        light_type="AREA",
+        col=col,
+        location=(1.72, -1.64, 2.16),
+        target=(1.02, -0.01, 1.48),
+        color=_kelvin_to_rgb(3200),
+        energy=68.0,
+        parent=root,
+        shape="RECTANGLE",
+        size=0.82,
+        size_y=0.72,
+        spread_deg=68.0,
+    )
+    _key_stage_light_energy(rembrandt_key, active_beats=(1, 6), on_energy=68.0, total_frames=total_frames)
+    lights["officer_rembrandt_key"] = rembrandt_key
+
+    # 3) Crisp Cool 6500K Edge Rim (camera-left rear-3/4) carving Officer's profile & black tactical vest MOLLE edges
+    cool_edge_rim = _make_light(
+        name="Env_Lab_Officer_CoolEdgeRim_6500K",
+        light_type="AREA",
+        col=col,
+        location=(-0.22, 1.38, 2.24),
+        target=(1.02, -0.01, 1.46),
+        color=_kelvin_to_rgb(6500),
+        energy=88.0,
+        parent=root,
+        shape="RECTANGLE",
+        size=0.42,
+        size_y=1.15,
+        spread_deg=58.0,
+    )
+    _key_stage_light_energy(cool_edge_rim, active_beats=(1, 6), on_energy=88.0, total_frames=total_frames)
+    lights["officer_cool_edge_rim"] = cool_edge_rim
+
+    # 4) Warm 3200K Practical Tungsten Architectural Rims separating Shooter & Officer back-right from Concrete Wall
     rim_main = _make_light(
         name="Env_Lab_TungstenRim_Main",
         light_type="AREA",
@@ -1402,14 +1439,14 @@ def _build_stage1_lab(
         location=(0.05, 2.35, 2.48),
         target=(-0.10, 0.00, 1.35),
         color=_kelvin_to_rgb(3200),
-        energy=165.0,
+        energy=95.0,
         parent=root,
         shape="RECTANGLE",
         size=2.10,
         size_y=0.45,
-        spread_deg=78.0,
+        spread_deg=76.0,
     )
-    _key_stage_light_energy(rim_main, active_beats=(1, 6), on_energy=165.0, total_frames=total_frames)
+    _key_stage_light_energy(rim_main, active_beats=(1, 6), on_energy=95.0, total_frames=total_frames)
     lights["tungsten_rim_main"] = rim_main
 
     rim_officer = _make_light(
@@ -1419,35 +1456,35 @@ def _build_stage1_lab(
         location=(2.70, 1.25, 2.15),
         target=C.OFFICER_CHEST_WORLD,
         color=_kelvin_to_rgb(3200),
-        energy=98.0,
+        energy=42.0,
         parent=root,
         shape="RECTANGLE",
         size=0.95,
         size_y=0.55,
-        spread_deg=68.0,
+        spread_deg=64.0,
     )
-    _key_stage_light_energy(rim_officer, active_beats=(1, 6), on_energy=98.0, total_frames=total_frames)
+    _key_stage_light_energy(rim_officer, active_beats=(1, 6), on_energy=42.0, total_frames=total_frames)
     lights["tungsten_rim_officer"] = rim_officer
 
-    # 3) Clean Directional Camera-Side Key Fill (5400K) sculpting Glock metal & Officer's AgX warm skin
+    # 5) Subtle Camera-Side Glock & Range Fill (5400K) preserving Rembrandt shadow ratio on Officer's face
     key_fill = _make_light(
         name="Env_Lab_HeroFillKey",
         light_type="AREA",
         col=col,
         location=(-0.35, -2.55, 2.12),
-        target=(0.15, 0.00, 1.38),
+        target=(-0.45, 0.00, 1.36),
         color=_kelvin_to_rgb(5400),
-        energy=78.0,
+        energy=34.0,
         parent=root,
         shape="RECTANGLE",
-        size=1.65,
-        size_y=1.10,
-        spread_deg=96.0,
+        size=1.45,
+        size_y=0.95,
+        spread_deg=78.0,
     )
-    _key_stage_light_energy(key_fill, active_beats=(1, 6), on_energy=78.0, total_frames=total_frames)
+    _key_stage_light_energy(key_fill, active_beats=(1, 6), on_energy=34.0, total_frames=total_frames)
     lights["hero_fill_key"] = key_fill
 
-    # 4) Warm 2800K Control-Room Interior Fill behind Ballistic Observation Glass
+    # 6) Warm 2800K Control-Room Interior Fill behind Ballistic Observation Glass
     ctrl_fill = _make_light(
         name="Env_Lab_ControlRoomWarmFill",
         light_type="AREA",
@@ -1465,7 +1502,7 @@ def _build_stage1_lab(
     _key_stage_light_energy(ctrl_fill, active_beats=(1, 6), on_energy=95.0, total_frames=total_frames)
     lights["control_room_fill"] = ctrl_fill
 
-    # 5) V16 0.42m Softbox Eye Catchlight (`52W, diffuse_factor=0.18, specular_factor=1.80`) tracking Officer Eyes
+    # 7) V16 0.42m Softbox Eye Catchlight (`52W, diffuse_factor=0.14, specular_factor=1.80`) tracking Officer Eyes
     eye_cl_pos = (0.30, -1.12, 1.72)
     eye_catch = _make_light(
         name="Env_Lab_Officer_EyeCatchlight",
@@ -1479,7 +1516,7 @@ def _build_stage1_lab(
         shape="DISK",
         size=0.42,
         spread_deg=62.0,
-        diffuse_factor=0.18,
+        diffuse_factor=0.14,
         specular_factor=1.80,
     )
     _key_stage_light_energy(eye_catch, active_beats=(1, 6), on_energy=52.0, total_frames=total_frames)
@@ -1492,29 +1529,29 @@ def _build_stage1_lab(
     _set_fcurve_interp(eye_catch, "LINEAR", prefix="rotation_quaternion")
     lights["officer_eye_catchlight"] = eye_catch
 
-    # 6) Brief Intense Orange-White Muzzle Flash POINT Light (`800W` peak strictly at `f=58..63`!)
+    # 8) Fiery Orange Muzzle Flash POINT Light (`260W` peak, `(1.0, 0.50, 0.16)` strictly at `f=58..63` — zero slide blowout!)
     muzzle_pos = (C.MUZZLE_WORLD[0] + 0.06, C.MUZZLE_WORLD[1], C.MUZZLE_WORLD[2])
     muzzle_flash = _make_light(
         name="Env_Lab_MuzzleFlash_Point",
         light_type="POINT",
         col=col,
         location=muzzle_pos,
-        color=(1.00, 0.60, 0.20),
+        color=(1.00, 0.50, 0.16),
         energy=0.0,
         parent=root,
-        shadow_soft_size=0.045,
+        shadow_soft_size=0.055,
     )
     _key_pulsed_light_energy(
         muzzle_flash,
         keyframes=[
             (1, 0.0, "CONSTANT"),
             (57, 0.0, "CONSTANT"),
-            (58, 800.0, "LINEAR"),
-            (59, 760.0, "LINEAR"),
-            (60, 620.0, "LINEAR"),
-            (61, 410.0, "LINEAR"),
-            (62, 220.0, "LINEAR"),
-            (63, 85.0, "LINEAR"),
+            (58, 260.0, "LINEAR"),
+            (59, 245.0, "LINEAR"),
+            (60, 200.0, "LINEAR"),
+            (61, 135.0, "LINEAR"),
+            (62, 72.0, "LINEAR"),
+            (63, 28.0, "LINEAR"),
             (64, 0.0, "CONSTANT"),
             (301, 0.0, "CONSTANT"),
             (601, 0.0, "CONSTANT"),
@@ -1564,7 +1601,7 @@ def _build_stage2_kevlar(
         side_wing_curve=0.68,
     )
 
-    # 1) Warm Golden Key AREA (`4200K`) illuminating copper 9mm ogive & golden 3D Kevlar aramid fibers
+    # 1) Warm Golden Key AREA (`4200K`, -45% vs R1) illuminating copper 9mm ogive & golden 3D Kevlar aramid fibers
     key_gold = _make_light(
         name="Env_Stage2_WarmGoldenKey",
         light_type="AREA",
@@ -1572,17 +1609,17 @@ def _build_stage2_kevlar(
         location=(-0.88, -1.18, 2.10),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(4200),
-        energy=120.0,
+        energy=66.0,
         parent=root,
         shape="RECTANGLE",
         size=0.92,
         size_y=0.68,
         spread_deg=80.0,
     )
-    _key_stage_light_energy(key_gold, active_beats=(2,), on_energy=120.0, total_frames=total_frames)
+    _key_stage_light_energy(key_gold, active_beats=(2,), on_energy=66.0, total_frames=total_frames)
     lights["warm_golden_key"] = key_gold
 
-    # 2) Cool Cyan Rim AREA (`7200K`) chiseling rear weave trampoline cone & mushrooming bullet rim
+    # 2) Cool Cyan Rim AREA (`7200K`, -45% vs R1) chiseling rear weave trampoline cone & mushrooming bullet rim
     rim_cyan = _make_light(
         name="Env_Stage2_CoolCyanRim",
         light_type="AREA",
@@ -1590,17 +1627,17 @@ def _build_stage2_kevlar(
         location=(0.95, 0.72, 1.92),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(7200),
-        energy=148.0,
+        energy=81.0,
         parent=root,
         shape="RECTANGLE",
         size=0.88,
         size_y=0.56,
         spread_deg=70.0,
     )
-    _key_stage_light_energy(rim_cyan, active_beats=(2,), on_energy=148.0, total_frames=total_frames)
+    _key_stage_light_energy(rim_cyan, active_beats=(2,), on_energy=81.0, total_frames=total_frames)
     lights["cool_cyan_rim"] = rim_cyan
 
-    # 3) Crisp Top Kicker (`5600K`) laying a sharp specular ribbon across individual 3D Kevlar splines & slug
+    # 3) Crisp Top Kicker (`5600K`, -45% vs R1) laying a sharp specular ribbon across individual 3D Kevlar splines & slug
     top_kick = _make_light(
         name="Env_Stage2_TopFiberKicker",
         light_type="AREA",
@@ -1608,17 +1645,17 @@ def _build_stage2_kevlar(
         location=(-0.05, 0.16, 2.48),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(5600),
-        energy=105.0,
+        energy=58.0,
         parent=root,
         shape="RECTANGLE",
         size=0.78,
         size_y=0.24,
         spread_deg=56.0,
     )
-    _key_stage_light_energy(top_kick, active_beats=(2,), on_energy=105.0, total_frames=total_frames)
+    _key_stage_light_energy(top_kick, active_beats=(2,), on_energy=58.0, total_frames=total_frames)
     lights["top_kicker"] = top_kick
 
-    # 4) Soft Radial Teal Backdrop Wash (`5400K`) elevated cleanly above hero sightlines
+    # 4) Soft Radial Teal Backdrop Wash (`5400K`, -45% vs R1) keeping #227e92 sweep rich & saturated
     cyc_wash = _make_light(
         name="Env_Stage2_TealSweepWash",
         light_type="AREA",
@@ -1626,14 +1663,14 @@ def _build_stage2_kevlar(
         location=(0.0, 0.42, 2.38),
         target=(0.0, 1.40, 1.42),
         color=_kelvin_to_rgb(5400),
-        energy=58.0,
+        energy=32.0,
         parent=root,
         shape="RECTANGLE",
         size=1.80,
         size_y=0.85,
         spread_deg=110.0,
     )
-    _key_stage_light_energy(cyc_wash, active_beats=(2,), on_energy=58.0, total_frames=total_frames)
+    _key_stage_light_energy(cyc_wash, active_beats=(2,), on_energy=32.0, total_frames=total_frames)
     lights["cyclorama_wash"] = cyc_wash
 
     return root, objs, lights
@@ -1687,7 +1724,7 @@ def _build_stage3_clinical(
         parent=root,
     )
 
-    # 1) HUGE Overhead `1.8m × 1.8m` `6000K` Surgical Softbox
+    # 1) Overhead `1.8m × 1.8m` `6000K` Surgical Softbox (130W calibrated Mode B exposure)
     overhead_or = _make_light(
         name="Env_Stage3_OverheadSurgicalSoftbox",
         light_type="AREA",
@@ -1695,17 +1732,17 @@ def _build_stage3_clinical(
         location=(0.0, -0.05, 2.75),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(6000),
-        energy=390.0,
+        energy=130.0,
         parent=root,
         shape="RECTANGLE",
         size=1.80,
         size_y=1.80,
         spread_deg=126.0,
     )
-    _key_stage_light_energy(overhead_or, active_beats=(3,), on_energy=390.0, total_frames=total_frames)
+    _key_stage_light_energy(overhead_or, active_beats=(3,), on_energy=130.0, total_frames=total_frames)
     lights["overhead_surgical_softbox"] = overhead_or
 
-    # 2) Strong `7500K` Frontal Clinical Fill (lifts every anatomical cavity cleanly above `p05 >= 0.28`)
+    # 2) Clean `7500K` Frontal Clinical Fill (75W — keeps p05=0.30..0.42 without washing out rib modeling)
     front_fill = _make_light(
         name="Env_Stage3_FrontalClinicalFill",
         light_type="AREA",
@@ -1713,17 +1750,17 @@ def _build_stage3_clinical(
         location=(-0.22, -1.78, 1.56),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(7500),
-        energy=275.0,
+        energy=75.0,
         parent=root,
         shape="RECTANGLE",
         size=1.65,
         size_y=1.25,
         spread_deg=132.0,
     )
-    _key_stage_light_energy(front_fill, active_beats=(3,), on_energy=275.0, total_frames=total_frames)
+    _key_stage_light_energy(front_fill, active_beats=(3,), on_energy=75.0, total_frames=total_frames)
     lights["frontal_fill"] = front_fill
 
-    # 3) Gentle Translucent Backlight behind Ribcage & Heart (`5600K`)
+    # 3) Gentle Translucent Backlight behind Ribcage & Heart (`5600K`, 70W)
     back_rib = _make_light(
         name="Env_Stage3_RibcageBacklight",
         light_type="AREA",
@@ -1731,7 +1768,7 @@ def _build_stage3_clinical(
         location=(0.12, 0.96, 1.44),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(5600),
-        energy=175.0,
+        energy=70.0,
         parent=root,
         shape="RECTANGLE",
         size=1.15,
@@ -1739,10 +1776,10 @@ def _build_stage3_clinical(
         spread_deg=112.0,
         visible_transmission=False,
     )
-    _key_stage_light_energy(back_rib, active_beats=(3,), on_energy=175.0, total_frames=total_frames)
+    _key_stage_light_energy(back_rib, active_beats=(3,), on_energy=70.0, total_frames=total_frames)
     lights["ribcage_backlight"] = back_rib
 
-    # 4) Twin Even Cyclorama Backdrop Washes (`6500K`) elevated cleanly above sightlines (`p05 >= 0.28`)
+    # 4) Twin Even Cyclorama Backdrop Washes (`6500K`, 50W each) for clean Mode B powder-blue p50=0.62..0.70
     cyc_washes: list[bpy.types.Object] = []
     for idx, wx in enumerate((-1.20, 1.20), start=1):
         cw = _make_light(
@@ -1752,7 +1789,7 @@ def _build_stage3_clinical(
             location=(wx, 0.48, 2.42),
             target=(wx * 0.85, 1.55, 1.48),
             color=_kelvin_to_rgb(6500),
-            energy=185.0,
+            energy=50.0,
             parent=root,
             shape="RECTANGLE",
             size=1.75,
@@ -1760,7 +1797,7 @@ def _build_stage3_clinical(
             spread_deg=124.0,
             visible_transmission=False,
         )
-        _key_stage_light_energy(cw, active_beats=(3,), on_energy=185.0, total_frames=total_frames)
+        _key_stage_light_energy(cw, active_beats=(3,), on_energy=50.0, total_frames=total_frames)
         cyc_washes.append(cw)
     lights["cyclorama_washes"] = cyc_washes
 
@@ -1972,7 +2009,7 @@ def _build_stage5_ceramic(
     objs["cyan_laser_grid"] = laser_obj
 
     # ── 5C. Stage 5 High-Speed Climax Lighting Rig (Active ONLY Beat 5: 1201..1530) ──
-    # 1) Overhead `5600K` Hard Spotlight slicing straight down onto the SiC ceramic strike face
+    # 1) Overhead `5600K` Hard Spotlight slicing straight down onto the SiC ceramic strike face (-55% vs R1)
     overhead_spot = _make_light(
         name="Env_Stage5_OverheadHardSpot_5600K",
         light_type="SPOT",
@@ -1980,23 +2017,23 @@ def _build_stage5_ceramic(
         location=(-0.08, -0.22, 2.66),
         target=(0.0, 0.0, sz),
         color=_kelvin_to_rgb(5600),
-        energy=330.0,
+        energy=148.0,
         parent=root,
         spot_size_deg=34.0,
         spot_blend=0.28,
         shadow_soft_size=0.032,
     )
-    _key_stage_light_energy(overhead_spot, active_beats=(5,), on_energy=330.0, total_frames=total_frames)
+    _key_stage_light_energy(overhead_spot, active_beats=(5,), on_energy=148.0, total_frames=total_frames)
     lights["overhead_hard_spot"] = overhead_spot
 
-    # 2) Warm Amber Backlight Pulsing Intensely (`f=1296..1345`) on Voronoi Shatter Impact!
+    # 2) Fiery Amber Backlight Pulsing (`f=1296..1345`, -55% vs R1) for high-contrast Voronoi shatter
     amber_back = _make_light(
         name="Env_Stage5_ShatterAmberBacklight",
         light_type="AREA",
         col=col,
         location=(0.34, 0.58, 1.38),
         target=(-0.02, -0.05, sz),
-        color=(1.00, 0.50, 0.14),
+        color=(1.00, 0.42, 0.08),
         energy=0.0,
         parent=root,
         shape="RECTANGLE",
@@ -2011,30 +2048,30 @@ def _build_stage5_ceramic(
             (301, 0.0, "CONSTANT"),
             (601, 0.0, "CONSTANT"),
             (901, 0.0, "CONSTANT"),
-            (1201, 22.0, "CONSTANT"),
-            (1295, 22.0, "LINEAR"),
-            (1296, 340.0, "LINEAR"),   # EV["ceramic_shatter_hit"] = 1296
-            (1304, 380.0, "LINEAR"),   # Blazing fracture cone flash
-            (1318, 285.0, "LINEAR"),
-            (1325, 235.0, "LINEAR"),   # Bright dramatic glow at preview frame f=1325
-            (1336, 115.0, "LINEAR"),
-            (1345, 30.0, "CONSTANT"),
+            (1201, 14.0, "CONSTANT"),
+            (1295, 14.0, "LINEAR"),
+            (1296, 153.0, "LINEAR"),   # EV["ceramic_shatter_hit"] = 1296
+            (1304, 171.0, "LINEAR"),   # Fiery fracture cone flash
+            (1318, 128.0, "LINEAR"),
+            (1325, 106.0, "LINEAR"),   # High-contrast dramatic glow at preview frame f=1325
+            (1336, 52.0, "LINEAR"),
+            (1345, 16.0, "CONSTANT"),
             (1531, 0.0, "CONSTANT"),
         ],
         total_frames=total_frames,
     )
     lights["shatter_amber_backlight"] = amber_back
 
-    # 3) Localized Impact Spark POINT Burst at Strike Face (`f=1296..1340`) igniting flying Voronoi shard bevels
+    # 3) Localized Fiery Amber Impact Spark POINT Burst (`180W` peak, `(1.0, 0.42, 0.08)`) igniting Voronoi shard bevels
     shatter_spark = _make_light(
         name="Env_Stage5_ImpactSparkPulse",
         light_type="POINT",
         col=col,
-        location=(-0.015, -0.025, sz),
-        color=(1.00, 0.64, 0.22),
+        location=(-0.065, -0.085, sz + 0.015),
+        color=(1.00, 0.42, 0.08),
         energy=0.0,
         parent=root,
-        shadow_soft_size=0.024,
+        shadow_soft_size=0.055,
     )
     _key_pulsed_light_energy(
         shatter_spark,
@@ -2045,10 +2082,10 @@ def _build_stage5_ceramic(
             (901, 0.0, "CONSTANT"),
             (1201, 0.0, "CONSTANT"),
             (1295, 0.0, "CONSTANT"),
-            (1296, 260.0, "LINEAR"),
-            (1302, 240.0, "LINEAR"),
-            (1316, 145.0, "LINEAR"),
-            (1325, 95.0, "LINEAR"),
+            (1296, 180.0, "LINEAR"),
+            (1302, 155.0, "LINEAR"),
+            (1316, 82.0, "LINEAR"),
+            (1325, 48.0, "LINEAR"),
             (1340, 0.0, "CONSTANT"),
             (1531, 0.0, "CONSTANT"),
         ],
@@ -2064,17 +2101,17 @@ def _build_stage5_ceramic(
         location=(-0.78, -1.16, 1.72),
         target=(-0.12, 0.0, sz),
         color=_kelvin_to_rgb(6400),
-        energy=98.0,
+        energy=54.0,
         parent=root,
         shape="RECTANGLE",
         size=0.92,
         size_y=0.46,
         spread_deg=82.0,
     )
-    _key_stage_light_energy(rifle_fill, active_beats=(5,), on_energy=98.0, total_frames=total_frames)
+    _key_stage_light_energy(rifle_fill, active_beats=(5,), on_energy=54.0, total_frames=total_frames)
     lights["rifle_tracking_fill"] = rifle_fill
 
-    # 5) Crisp Cyan Edge Rim (`7400K`) separating white-cyan UHMWPE debris-catcher backer
+    # 5) Crisp Cyan Edge Rim (`7400K`) separating white-cyan UHMWPE debris-catcher backer without clipping
     uhmwpe_rim = _make_light(
         name="Env_Stage5_UHMWPE_CyanRim",
         light_type="AREA",
@@ -2082,14 +2119,14 @@ def _build_stage5_ceramic(
         location=(0.68, -0.44, 1.66),
         target=(0.06, 0.0, sz),
         color=_kelvin_to_rgb(7400),
-        energy=88.0,
+        energy=48.0,
         parent=root,
         shape="RECTANGLE",
         size=0.56,
         size_y=0.66,
         spread_deg=66.0,
     )
-    _key_stage_light_energy(uhmwpe_rim, active_beats=(5,), on_energy=88.0, total_frames=total_frames)
+    _key_stage_light_energy(uhmwpe_rim, active_beats=(5,), on_energy=48.0, total_frames=total_frames)
     lights["uhmwpe_cyan_rim"] = uhmwpe_rim
 
     return root, objs, lights

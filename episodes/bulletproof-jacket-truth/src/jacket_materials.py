@@ -171,8 +171,16 @@ def _splice_roughness_range(nt: Any, bsdf: Any, to_min: float, to_max: float) ->
     nt.links.new(mr.outputs["Result"], r_sock)
 
 
-def _desaturate_srgb_albedo_nodes(nt: Any, saturation: float = 0.12, value: float = 1.25) -> None:
-    """Neutralize source pattern hue on sRGB image textures before tactical color tinting."""
+def _normalize_srgb_albedo_luma(
+    nt: Any,
+    luma_lo: float = 0.65,
+    luma_hi: float = 1.15,
+) -> None:
+    """
+    Neutralize source hue on sRGB image textures via `RGBToBW` and remap weave
+    luminance into `[luma_lo, luma_hi]` before `tint_rgba` multiplication so
+    dark tactical tints stay strictly true-to-albedo without grey washout.
+    """
     for node in list(nt.nodes):
         if node.type != "TEX_IMAGE" or node.image is None:
             continue
@@ -184,13 +192,18 @@ def _desaturate_srgb_albedo_nodes(nt: Any, saturation: float = 0.12, value: floa
         targets = [lk.to_socket for lk in list(out_col.links)]
         for lk in list(out_col.links):
             nt.links.remove(lk)
-        hsv = nt.nodes.new("ShaderNodeHueSaturation")
-        hsv.inputs["Hue"].default_value = 0.5
-        hsv.inputs["Saturation"].default_value = saturation
-        hsv.inputs["Value"].default_value = value
-        nt.links.new(out_col, hsv.inputs["Color"])
+        bw = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(out_col, bw.inputs[0])
+        luma_col = _mix_rgba(
+            nt,
+            bw.outputs[0],
+            (luma_lo, luma_lo, luma_lo, 1.0),
+            (luma_hi, luma_hi, luma_hi, 1.0),
+            blend_type="MIX",
+            clamp_result=False,
+        )
         for tgt in targets:
-            nt.links.new(hsv.outputs["Color"], tgt)
+            nt.links.new(luma_col, tgt)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -199,14 +212,14 @@ def _desaturate_srgb_albedo_nodes(nt: Any, saturation: float = 0.12, value: floa
 
 def warm_grade_mpfb_skin(
     body_obj: Any,
-    gamma: float = 1.16,
-    saturation: float = 1.16,
-    value: float = 0.84,
+    gamma: float = 1.24,
+    saturation: float = 1.22,
+    value: float = 0.76,
 ) -> None:
     """
     Non-destructively grade MPFB2 4K `ENHANCED_SSS` skin for Blender 5.3 `AgX`:
       - Copies shared materials and `GROUP` node trees per actor so actors never mutate each other.
-      - Inserts `ShaderNodeGamma(1.16) -> ShaderNodeHueSaturation(Hue=0.495, Sat=1.16, Val=0.84)`
+      - Inserts `ShaderNodeGamma(1.24) -> ShaderNodeHueSaturation(Hue=0.495, Sat=1.22, Val=0.76)`
         directly onto every linked `Principled BSDF.Base Color`, preserving 100% of 4K pores/lips/brows.
       - Sets realistic studio skin response (`Roughness = 0.44`, `Specular IOR Level = 0.42`,
         warm skin SSS radius `(1.0, 0.35, 0.20)`).
@@ -636,18 +649,19 @@ def _build_cordura_1000d() -> Any:
             scale=18.0,
             box_projection=True,
             box_blend=0.25,
-            normal_strength=0.88,
+            normal_strength=0.92,
             roughness_mult=1.0,
-            tint_rgba=(0.055, 0.062, 0.068, 1.0),
+            tint_rgba=(0.012, 0.014, 0.017, 1.0),
         )
         nt = mat.node_tree
-        # Preserve woven micro-grid luminance while neutralizing source plaid color
-        _desaturate_srgb_albedo_nodes(nt, saturation=0.10, value=1.35)
+        # Strip source plaid hue and normalize weave luminance before jet-black tactical tint
+        _normalize_srgb_albedo_luma(nt, luma_lo=0.65, luma_hi=1.15)
         bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-        _splice_roughness_range(nt, bsdf, 0.76, 0.86)
-        _set_bsdf(bsdf, "Sheen Weight", 0.40)
-        _set_bsdf(bsdf, "Sheen Roughness", 0.65)
-        _set_bsdf(bsdf, "Specular IOR Level", 0.22)
+        _splice_roughness_range(nt, bsdf, 0.80, 0.88)
+        _set_bsdf(bsdf, "Sheen Weight", 0.25)
+        _set_bsdf(bsdf, "Sheen Roughness", 0.72)
+        _set_bsdf(bsdf, "Sheen Tint", (0.12, 0.14, 0.17, 1.0))
+        _set_bsdf(bsdf, "Specular IOR Level", 0.18)
         return mat
     except Exception as exc:  # noqa: BLE001
         print(f"[jacket_materials] CC0 fabric_pattern_07 fallback ({exc})")
@@ -657,10 +671,11 @@ def _build_cordura_1000d() -> Any:
         nt.nodes.clear()
         out = nt.nodes.new("ShaderNodeOutputMaterial")
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        _set_bsdf(bsdf, "Roughness", 0.80)
-        _set_bsdf(bsdf, "Sheen Weight", 0.40)
-        _set_bsdf(bsdf, "Sheen Roughness", 0.65)
-        _set_bsdf(bsdf, "Specular IOR Level", 0.22)
+        _set_bsdf(bsdf, "Roughness", 0.84)
+        _set_bsdf(bsdf, "Sheen Weight", 0.25)
+        _set_bsdf(bsdf, "Sheen Roughness", 0.72)
+        _set_bsdf(bsdf, "Sheen Tint", (0.12, 0.14, 0.17, 1.0))
+        _set_bsdf(bsdf, "Specular IOR Level", 0.18)
 
         tc = nt.nodes.new("ShaderNodeTexCoord")
         wx = nt.nodes.new("ShaderNodeTexWave")
@@ -678,11 +693,11 @@ def _build_cordura_1000d() -> Any:
         nt.links.new(tc.outputs["Object"], wy.inputs["Vector"])
 
         weave = _mix_float(nt, 0.5, wx.outputs["Fac"], wy.outputs["Fac"])
-        col = _mix_rgba(nt, weave, (0.044, 0.050, 0.056), (0.068, 0.076, 0.084))
+        col = _mix_rgba(nt, weave, (0.0085, 0.010, 0.0125), (0.0145, 0.017, 0.021))
         nt.links.new(col, bsdf.inputs["Base Color"])
 
         bump = nt.nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.28
+        bump.inputs["Strength"].default_value = 0.30
         bump.inputs["Distance"].default_value = 0.0008
         nt.links.new(weave, bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -700,32 +715,39 @@ def _build_denim_tactical() -> Any:
             scale=6.0,
             box_projection=True,
             box_blend=0.25,
-            normal_strength=0.85,
+            normal_strength=0.88,
             roughness_mult=1.0,
-            tint_rgba=(0.36, 0.44, 0.62, 1.0),
+            tint_rgba=(0.015, 0.024, 0.046, 1.0),
         )
         nt = mat.node_tree
+        # Strip light baby-blue source albedo hue while preserving 2K diagonal twill contrast
+        _normalize_srgb_albedo_luma(nt, luma_lo=0.65, luma_hi=1.20)
         bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-        _splice_roughness_range(nt, bsdf, 0.74, 0.90)
-        _set_bsdf(bsdf, "Sheen Weight", 0.35)
-        _set_bsdf(bsdf, "Sheen Roughness", 0.62)
-        _set_bsdf(bsdf, "Specular IOR Level", 0.20)
+        _splice_roughness_range(nt, bsdf, 0.78, 0.92)
+        _set_bsdf(bsdf, "Sheen Weight", 0.25)
+        _set_bsdf(bsdf, "Sheen Roughness", 0.68)
+        _set_bsdf(bsdf, "Sheen Tint", (0.12, 0.18, 0.30, 1.0))
+        _set_bsdf(bsdf, "Specular IOR Level", 0.18)
         return mat
     except Exception as exc:  # noqa: BLE001
         print(f"[jacket_materials] CC0 denim_fabric fallback ({exc})")
-        return _make_3layer_pbr(
+        mat = _make_3layer_pbr(
             "Mat_DenimTactical",
-            rgb_a=(0.028, 0.048, 0.095),
-            rgb_b=(0.055, 0.088, 0.155),
-            rough_lo=0.74,
-            rough_hi=0.90,
-            sheen=0.35,
-            spec_ior=0.20,
+            rgb_a=(0.011, 0.018, 0.036),
+            rgb_b=(0.019, 0.030, 0.056),
+            rough_lo=0.78,
+            rough_hi=0.92,
+            sheen=0.25,
+            spec_ior=0.18,
             noise_scale=18.0,
             bump_scale=520.0,
             bump_dist=0.0007,
-            bump_str=0.22,
+            bump_str=0.24,
         )
+        bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        _set_bsdf(bsdf, "Sheen Roughness", 0.68)
+        _set_bsdf(bsdf, "Sheen Tint", (0.12, 0.18, 0.30, 1.0))
+        return mat
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -733,7 +755,7 @@ def _build_denim_tactical() -> Any:
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _build_kevlar_gold() -> Any:
-    """Luminous woven golden para-aramid Kevlar-29 fibers with micro-filament anisotropic Wave bump."""
+    """Rich saturated golden para-aramid Kevlar-29 amber fibers with crisp cross-ply micro-weave bump."""
     mat = bpy.data.materials.new(name="Mat_KevlarGold")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -741,46 +763,56 @@ def _build_kevlar_gold() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, "Metallic", 0.08)
+    _set_bsdf(bsdf, "Metallic", 0.10)
     _set_bsdf(bsdf, "Anisotropic", 0.55)
-    _set_bsdf(bsdf, "Specular IOR Level", 0.54)
-    _set_bsdf(bsdf, "Sheen Weight", 0.45)
-    _set_bsdf(bsdf, "Sheen Roughness", 0.42)
-    _set_bsdf(bsdf, "Sheen Tint", (1.0, 0.84, 0.36, 1.0))
-    _set_bsdf(bsdf, "Coat Weight", 0.12)
-    _set_bsdf(bsdf, "Coat Roughness", 0.26)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.48)
+    _set_bsdf(bsdf, "Sheen Weight", 0.38)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.48)
+    _set_bsdf(bsdf, "Sheen Tint", (0.95, 0.62, 0.08, 1.0))
+    _set_bsdf(bsdf, "Coat Weight", 0.06)
+    _set_bsdf(bsdf, "Coat Roughness", 0.30)
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
-    # Fine longitudinal aramid filament bundles
-    wave = nt.nodes.new("ShaderNodeTexWave")
-    wave.wave_type = "BANDS"
-    wave.bands_direction = "DIAGONAL"
-    wave.inputs["Scale"].default_value = 95.0
-    wave.inputs["Distortion"].default_value = 2.2
-    wave.inputs["Detail"].default_value = 6.0
-    nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+    # Crisp orthogonal warp/weft para-aramid micro-weave + fine longitudinal filament strands
+    wave_x = nt.nodes.new("ShaderNodeTexWave")
+    wave_x.wave_type = "BANDS"
+    wave_x.bands_direction = "X"
+    wave_x.inputs["Scale"].default_value = 140.0
+    wave_x.inputs["Distortion"].default_value = 1.4
+    wave_x.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], wave_x.inputs["Vector"])
+
+    wave_y = nt.nodes.new("ShaderNodeTexWave")
+    wave_y.wave_type = "BANDS"
+    wave_y.bands_direction = "Y"
+    wave_y.inputs["Scale"].default_value = 140.0
+    wave_y.inputs["Distortion"].default_value = 1.4
+    wave_y.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], wave_y.inputs["Vector"])
+
+    weave_xy = _mix_float(nt, 0.50, wave_x.outputs["Fac"], wave_y.outputs["Fac"])
 
     n_micro = nt.nodes.new("ShaderNodeTexNoise")
-    n_micro.inputs["Scale"].default_value = 340.0
+    n_micro.inputs["Scale"].default_value = 420.0
     n_micro.inputs["Detail"].default_value = 8.0
-    n_micro.inputs["Roughness"].default_value = 0.60
+    n_micro.inputs["Roughness"].default_value = 0.62
     nt.links.new(tc.outputs["Object"], n_micro.inputs["Vector"])
 
-    fiber_mix = _mix_float(nt, 0.38, wave.outputs["Fac"], n_micro.outputs["Fac"])
-    col_out = _mix_rgba(nt, fiber_mix, (0.68, 0.47, 0.085), (0.92, 0.70, 0.17))
+    fiber_mix = _mix_float(nt, 0.32, weave_xy, n_micro.outputs["Fac"])
+    col_out = _mix_rgba(nt, fiber_mix, (0.62, 0.35, 0.035), (0.86, 0.54, 0.072))
     nt.links.new(col_out, bsdf.inputs["Base Color"])
 
     mr_r = nt.nodes.new("ShaderNodeMapRange")
     mr_r.clamp = True
-    mr_r.inputs["To Min"].default_value = 0.42
-    mr_r.inputs["To Max"].default_value = 0.56
+    mr_r.inputs["To Min"].default_value = 0.48
+    mr_r.inputs["To Max"].default_value = 0.62
     nt.links.new(fiber_mix, mr_r.inputs["Value"])
     nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.22
-    bump.inputs["Distance"].default_value = 0.0004
+    bump.inputs["Strength"].default_value = 0.36
+    bump.inputs["Distance"].default_value = 0.0005
     nt.links.new(fiber_mix, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
@@ -789,7 +821,7 @@ def _build_kevlar_gold() -> Any:
 
 
 def _build_sic_ceramic() -> Any:
-    """Matte dark graphite Silicon-Carbide (SiC) sintered ceramic strike plate."""
+    """Matte tactical dark graphite Silicon-Carbide (SiC) sintered ceramic strike plate."""
     mat = bpy.data.materials.new(name="Mat_SiCCeramic")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -797,10 +829,10 @@ def _build_sic_ceramic() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, "Metallic", 0.15)
-    _set_bsdf(bsdf, "Coat Weight", 0.08)
-    _set_bsdf(bsdf, "Coat Roughness", 0.24)
-    _set_bsdf(bsdf, "Specular IOR Level", 0.44)
+    _set_bsdf(bsdf, "Metallic", 0.18)
+    _set_bsdf(bsdf, "Coat Weight", 0.05)
+    _set_bsdf(bsdf, "Coat Roughness", 0.28)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.38)
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
@@ -816,18 +848,18 @@ def _build_sic_ceramic() -> Any:
     nt.links.new(tc.outputs["Object"], n_grain.inputs["Vector"])
 
     mix_g = _mix_float(nt, 0.55, n_grain.outputs["Fac"], vor.outputs["Distance"])
-    col_out = _mix_rgba(nt, mix_g, (0.052, 0.056, 0.064), (0.085, 0.092, 0.104))
+    col_out = _mix_rgba(nt, mix_g, (0.028, 0.032, 0.039), (0.044, 0.048, 0.057))
     nt.links.new(col_out, bsdf.inputs["Base Color"])
 
     mr_r = nt.nodes.new("ShaderNodeMapRange")
     mr_r.clamp = True
-    mr_r.inputs["To Min"].default_value = 0.30
+    mr_r.inputs["To Min"].default_value = 0.33
     mr_r.inputs["To Max"].default_value = 0.39
     nt.links.new(mix_g, mr_r.inputs["Value"])
     nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.18
+    bump.inputs["Strength"].default_value = 0.20
     bump.inputs["Distance"].default_value = 0.0006
     nt.links.new(mix_g, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -941,7 +973,7 @@ def _build_uhmwpe_backer() -> Any:
 
 
 def _build_clinical_bone() -> Any:
-    """Porous ivory anatomical ribcage & sternum shader (Mode B Clinical OR, zero harsh spec)."""
+    """Warm sculptural ivory anatomical ribcage & sternum shader (Mode B Clinical OR, crisp shadow definition)."""
     mat = bpy.data.materials.new(name="Mat_ClinicalBone")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -949,10 +981,10 @@ def _build_clinical_bone() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, "Subsurface Weight", 0.14)
-    _set_bsdf(bsdf, "Subsurface Scale", 0.012)
-    _set_bsdf(bsdf, "Subsurface Radius", (1.0, 0.72, 0.48))
-    _set_bsdf(bsdf, "Specular IOR Level", 0.35)
+    _set_bsdf(bsdf, "Subsurface Weight", 0.10)
+    _set_bsdf(bsdf, "Subsurface Scale", 0.010)
+    _set_bsdf(bsdf, "Subsurface Radius", (1.0, 0.68, 0.42))
+    _set_bsdf(bsdf, "Specular IOR Level", 0.34)
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
@@ -966,19 +998,19 @@ def _build_clinical_bone() -> Any:
     vor_p.inputs["Scale"].default_value = 420.0
     nt.links.new(tc.outputs["Object"], vor_p.inputs["Vector"])
 
-    col_out = _mix_rgba(nt, n_macro.outputs["Fac"], (0.52, 0.50, 0.45), (0.60, 0.58, 0.53))
+    col_out = _mix_rgba(nt, n_macro.outputs["Fac"], (0.54, 0.46, 0.36), (0.65, 0.57, 0.47))
     nt.links.new(col_out, bsdf.inputs["Base Color"])
 
     mr_r = nt.nodes.new("ShaderNodeMapRange")
     mr_r.clamp = True
-    mr_r.inputs["To Min"].default_value = 0.50
-    mr_r.inputs["To Max"].default_value = 0.58
+    mr_r.inputs["To Min"].default_value = 0.52
+    mr_r.inputs["To Max"].default_value = 0.60
     nt.links.new(n_macro.outputs["Fac"], mr_r.inputs["Value"])
     nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
 
     pore_h = _mix_float(nt, 0.45, n_macro.outputs["Fac"], vor_p.outputs["Distance"])
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.04
+    bump.inputs["Strength"].default_value = 0.05
     bump.inputs["Distance"].default_value = 0.0008
     nt.links.new(pore_h, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -988,7 +1020,7 @@ def _build_clinical_bone() -> Any:
 
 
 def _build_clinical_heart() -> Any:
-    """Wet anatomical crimson-rose myocardium shader (clean medical viz, ZERO gore)."""
+    """Rich glossy anatomical crimson myocardium shader (clean medical viz, ZERO gore)."""
     mat = bpy.data.materials.new(name="Mat_ClinicalHeart")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -996,14 +1028,14 @@ def _build_clinical_heart() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, "Subsurface Weight", 0.55)
-    _set_bsdf(bsdf, "Subsurface Scale", 0.018)
-    _set_bsdf(bsdf, "Subsurface Radius", (1.0, 0.24, 0.14))
-    _set_bsdf(bsdf, "Coat Weight", 0.80)
-    _set_bsdf(bsdf, "Coat Roughness", 0.08)
-    _set_bsdf(bsdf, "Coat IOR", 1.42)
-    _set_bsdf(bsdf, "Emission Color", (0.50, 0.07, 0.08))
-    _set_bsdf(bsdf, "Emission Strength", 0.10)
+    _set_bsdf(bsdf, "Subsurface Weight", 0.45)
+    _set_bsdf(bsdf, "Subsurface Scale", 0.014)
+    _set_bsdf(bsdf, "Subsurface Radius", (1.0, 0.20, 0.12))
+    _set_bsdf(bsdf, "Coat Weight", 0.85)
+    _set_bsdf(bsdf, "Coat Roughness", 0.07)
+    _set_bsdf(bsdf, "Coat IOR", 1.44)
+    _set_bsdf(bsdf, "Emission Color", (0.36, 0.026, 0.034))
+    _set_bsdf(bsdf, "Emission Strength", 0.06)
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
@@ -1013,18 +1045,18 @@ def _build_clinical_heart() -> Any:
     n_org.inputs["Roughness"].default_value = 0.55
     nt.links.new(tc.outputs["Object"], n_org.inputs["Vector"])
 
-    col_out = _mix_rgba(nt, n_org.outputs["Fac"], (0.38, 0.068, 0.086), (0.54, 0.11, 0.13))
+    col_out = _mix_rgba(nt, n_org.outputs["Fac"], (0.28, 0.024, 0.032), (0.42, 0.040, 0.052))
     nt.links.new(col_out, bsdf.inputs["Base Color"])
 
     mr_r = nt.nodes.new("ShaderNodeMapRange")
     mr_r.clamp = True
-    mr_r.inputs["To Min"].default_value = 0.28
-    mr_r.inputs["To Max"].default_value = 0.36
+    mr_r.inputs["To Min"].default_value = 0.24
+    mr_r.inputs["To Max"].default_value = 0.32
     nt.links.new(n_org.outputs["Fac"], mr_r.inputs["Value"])
     nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.10
+    bump.inputs["Strength"].default_value = 0.12
     bump.inputs["Distance"].default_value = 0.0012
     nt.links.new(n_org.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -1132,61 +1164,67 @@ def _build_bfd_shockwave_ring() -> tuple[Any, Any]:
     wave.rings_direction = "SPHERICAL"
     wave.wave_profile = "SIN"
     wave.inputs["Scale"].default_value = 7.5
-    wave.inputs["Distortion"].default_value = 1.4
+    wave.inputs["Distortion"].default_value = 1.2
     wave.inputs["Detail"].default_value = 3.0
     wave.inputs["Detail Scale"].default_value = 1.5
     nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
     nt.links.new(phase_off.outputs["Value"], wave.inputs["Phase Offset"])
 
-    # Sharpen concentric crests so rings read as crisp pressure contours over ribs
+    # Sharpen concentric crests so glowing amber-crimson rings read crisply across ribs
     crest = nt.nodes.new("ShaderNodeMapRange")
     crest.clamp = True
     crest.interpolation_type = "SMOOTHSTEP"
-    crest.inputs["From Min"].default_value = 0.42
-    crest.inputs["From Max"].default_value = 0.94
+    crest.inputs["From Min"].default_value = 0.34
+    crest.inputs["From Max"].default_value = 0.88
     crest.inputs["To Min"].default_value = 0.0
     crest.inputs["To Max"].default_value = 1.0
     nt.links.new(wave.outputs["Fac"], crest.inputs["Value"])
 
-    # Expanding outer shockwave front radius: 0.02m -> 0.28m with phase
+    # Expanding outer shockwave front radius: 0.035m -> 0.28m with full brightness up to 55% front
     r_front = nt.nodes.new("ShaderNodeMapRange")
     r_front.clamp = True
     r_front.inputs["From Min"].default_value = 0.0
     r_front.inputs["From Max"].default_value = 1.0
-    r_front.inputs["To Min"].default_value = 0.025
+    r_front.inputs["To Min"].default_value = 0.035
     r_front.inputs["To Max"].default_value = 0.28
     nt.links.new(phase_val.outputs[0], r_front.inputs["Value"])
+
+    r_norm = nt.nodes.new("ShaderNodeMath")
+    r_norm.operation = "DIVIDE"
+    r_norm.use_clamp = True
+    nt.links.new(v_len.outputs["Value"], r_norm.inputs[0])
+    nt.links.new(r_front.outputs["Result"], r_norm.inputs[1])
 
     r_env = nt.nodes.new("ShaderNodeMapRange")
     r_env.clamp = True
     r_env.interpolation_type = "SMOOTHSTEP"
-    r_env.inputs["From Min"].default_value = 0.0
+    r_env.inputs["From Min"].default_value = 0.55
+    r_env.inputs["From Max"].default_value = 1.0
     r_env.inputs["To Min"].default_value = 1.0
     r_env.inputs["To Max"].default_value = 0.0
-    nt.links.new(v_len.outputs["Value"], r_env.inputs["Value"])
-    nt.links.new(r_front.outputs["Result"], r_env.inputs["From Max"])
+    nt.links.new(r_norm.outputs["Value"], r_env.inputs["Value"])
 
     # Smooth on-gate so phase=0.0 is 100% invisible
     on_gate = nt.nodes.new("ShaderNodeMapRange")
     on_gate.clamp = True
     on_gate.interpolation_type = "SMOOTHSTEP"
     on_gate.inputs["From Min"].default_value = 0.0
-    on_gate.inputs["From Max"].default_value = 0.06
+    on_gate.inputs["From Max"].default_value = 0.05
     on_gate.inputs["To Min"].default_value = 0.0
     on_gate.inputs["To Max"].default_value = 1.0
     nt.links.new(phase_val.outputs[0], on_gate.inputs["Value"])
 
-    # Amber-crimson trauma color ramp across ring crests
+    # High-chroma glowing amber-crimson trauma ramp across ring crests (ultra-low blue avoids AgX pastel wash)
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     ramp.color_ramp.elements[0].position = 0.0
-    ramp.color_ramp.elements[0].color = (0.82, 0.04, 0.02, 1.0)
+    ramp.color_ramp.elements[0].color = (0.76, 0.02, 0.015, 1.0)
     ramp.color_ramp.elements[1].position = 0.95
-    ramp.color_ramp.elements[1].color = (1.00, 0.84, 0.38, 1.0)
-    e_mid = ramp.color_ramp.elements.new(0.55)
-    e_mid.color = (1.00, 0.34, 0.03, 1.0)
+    ramp.color_ramp.elements[1].color = (1.00, 0.62, 0.08, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.50)
+    e_mid.color = (1.00, 0.16, 0.02, 1.0)
     nt.links.new(crest.outputs["Result"], ramp.inputs["Fac"])
 
-    # Combine crest * radial envelope * on_gate * camera-front * strength (3.2)
+    # Combine crest * radial envelope * on_gate * camera-front into crisp MixShader band alpha
     m1 = nt.nodes.new("ShaderNodeMath")
     m1.operation = "MULTIPLY"
     nt.links.new(crest.outputs["Result"], m1.inputs[0])
@@ -1203,21 +1241,24 @@ def _build_bfd_shockwave_ring() -> tuple[Any, Any]:
     nt.links.new(m2.outputs["Value"], m3.inputs[0])
     nt.links.new(cam_front, m3.inputs[1])
 
-    m_str = nt.nodes.new("ShaderNodeMath")
-    m_str.operation = "MULTIPLY"
-    m_str.inputs[1].default_value = 3.4
-    nt.links.new(m3.outputs["Value"], m_str.inputs[0])
+    alpha_fac = nt.nodes.new("ShaderNodeMath")
+    alpha_fac.operation = "MULTIPLY"
+    alpha_fac.use_clamp = True
+    alpha_fac.inputs[1].default_value = 0.90
+    nt.links.new(m3.outputs["Value"], alpha_fac.inputs[0])
 
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Strength"].default_value = 6.5
     nt.links.new(ramp.outputs["Color"], em.inputs["Color"])
-    nt.links.new(m_str.outputs["Value"], em.inputs["Strength"])
 
-    add_sh = nt.nodes.new("ShaderNodeAddShader")
-    nt.links.new(tr.outputs["BSDF"], add_sh.inputs[0])
-    nt.links.new(em.outputs["Emission"], add_sh.inputs[1])
+    # MixShader suppresses powder-blue backdrop strictly on glowing crests so amber-crimson rings punch cleanly
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(alpha_fac.outputs["Value"], mix_sh.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], mix_sh.inputs[1])
+    nt.links.new(em.outputs["Emission"], mix_sh.inputs[2])
 
-    _add_shadow_ray_bypass(nt, add_sh.outputs["Shader"], out)
+    _add_shadow_ray_bypass(nt, mix_sh.outputs["Shader"], out)
     return mat, phase_val
 
 
@@ -1244,8 +1285,11 @@ def _build_ballistic_glass() -> Any:
 def _build_muzzle_flame() -> Any:
     """
     3-Zone Blackbody Muzzle Flame Emission:
-      - Blue plasma base -> incandescent white-yellow core -> searing orange flame tip.
-      - Gated by `(1 - Facing)` soft volume edge + 3D Noise turbulence + Transparent BSDF + Shadow Bypass.
+      - Bright incandescent yellow inner center -> fiery orange-gold core `(1.0, 0.52, 0.12)`
+        -> deep fiery red-orange wispy tips (`Emission 9.5`).
+      - Gated by front-facing `(1 - Facing)^2.6` smooth radial transparency falloff + 3D Noise
+        turbulence + smooth tip fade to `0.0` + Shadow-Ray Bypass so `f=59` never renders as a
+        blocky clipped-white polygon.
     """
     mat = bpy.data.materials.new(name="Mat_MuzzleFlame")
     mat.use_nodes = True
@@ -1261,65 +1305,68 @@ def _build_muzzle_flame() -> Any:
     nt.links.new(tc.outputs["Object"], v_len.inputs[0])
 
     n_turb = nt.nodes.new("ShaderNodeTexNoise")
-    n_turb.inputs["Scale"].default_value = 26.0
+    n_turb.inputs["Scale"].default_value = 28.0
     n_turb.inputs["Detail"].default_value = 6.0
     n_turb.inputs["Roughness"].default_value = 0.62
-    n_turb.inputs["Distortion"].default_value = 0.75
+    n_turb.inputs["Distortion"].default_value = 0.85
     nt.links.new(tc.outputs["Object"], n_turb.inputs["Vector"])
 
-    # Normalize local plume length (0.0 base -> 0.14m tip) with mild noise breakup
+    # Normalize local plume length (0.0 base -> 0.145m tip) with organic turbulent breakup
     norm_d = nt.nodes.new("ShaderNodeMapRange")
     norm_d.clamp = True
     norm_d.inputs["From Min"].default_value = 0.0
-    norm_d.inputs["From Max"].default_value = 0.14
+    norm_d.inputs["From Max"].default_value = 0.145
     norm_d.inputs["To Min"].default_value = 0.0
     norm_d.inputs["To Max"].default_value = 1.0
     nt.links.new(v_len.outputs["Value"], norm_d.inputs["Value"])
 
-    zone_t = _mix_float(nt, 0.24, norm_d.outputs["Result"], n_turb.outputs["Fac"], clamp_result=True)
+    zone_t = _mix_float(nt, 0.28, norm_d.outputs["Result"], n_turb.outputs["Fac"], clamp_result=True)
 
-    # 3-zone blackbody gradient: blue base -> white-yellow core -> fiery orange tip
+    # Deepened fiery blackbody gradient: bright yellow inner center -> fiery orange-gold core -> ember tips
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.elements[0].position = 0.05
-    ramp.color_ramp.elements[0].color = (0.32, 0.60, 1.00, 1.0)
-    ramp.color_ramp.elements[1].position = 0.94
-    ramp.color_ramp.elements[1].color = (0.95, 0.14, 0.01, 1.0)
-    e_core = ramp.color_ramp.elements.new(0.32)
-    e_core.color = (1.00, 0.94, 0.66, 1.0)
-    e_mid = ramp.color_ramp.elements.new(0.65)
-    e_mid.color = (1.00, 0.44, 0.05, 1.0)
+    ramp.color_ramp.elements[0].position = 0.0
+    ramp.color_ramp.elements[0].color = (1.00, 0.86, 0.30, 1.0)
+    ramp.color_ramp.elements[1].position = 0.95
+    ramp.color_ramp.elements[1].color = (0.58, 0.05, 0.004, 1.0)
+    e_core = ramp.color_ramp.elements.new(0.30)
+    e_core.color = (1.00, 0.52, 0.12, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.66)
+    e_mid.color = (0.96, 0.22, 0.018, 1.0)
     nt.links.new(zone_t, ramp.inputs["Fac"])
 
-    # Soft core-weighted edge fade: (1.0 - Facing)^1.6
+    # Smooth core-weighted radial transparency falloff: (1.0 - Facing)^2.6 eliminates hard polygon rims
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.45
+    lw.inputs["Blend"].default_value = 0.50
 
     inv_face = nt.nodes.new("ShaderNodeMath")
     inv_face.operation = "SUBTRACT"
+    inv_face.use_clamp = True
     inv_face.inputs[0].default_value = 1.0
     nt.links.new(lw.outputs["Facing"], inv_face.inputs[1])
 
     soft_edge = nt.nodes.new("ShaderNodeMath")
     soft_edge.operation = "POWER"
     soft_edge.use_clamp = True
-    soft_edge.inputs[1].default_value = 1.6
+    soft_edge.inputs[1].default_value = 2.6
     nt.links.new(inv_face.outputs["Value"], soft_edge.inputs[0])
 
-    # Turbulent filament density modulation + axial tip fade
+    # Turbulent wispy filament modulation + smooth axial tip fade all the way to 0.0
     turb_mod = nt.nodes.new("ShaderNodeMapRange")
     turb_mod.clamp = True
-    turb_mod.inputs["From Min"].default_value = 0.22
-    turb_mod.inputs["From Max"].default_value = 0.85
-    turb_mod.inputs["To Min"].default_value = 0.30
+    turb_mod.interpolation_type = "SMOOTHSTEP"
+    turb_mod.inputs["From Min"].default_value = 0.26
+    turb_mod.inputs["From Max"].default_value = 0.84
+    turb_mod.inputs["To Min"].default_value = 0.04
     turb_mod.inputs["To Max"].default_value = 1.0
     nt.links.new(n_turb.outputs["Fac"], turb_mod.inputs["Value"])
 
     tip_fade = nt.nodes.new("ShaderNodeMapRange")
     tip_fade.clamp = True
-    tip_fade.inputs["From Min"].default_value = 0.0
-    tip_fade.inputs["From Max"].default_value = 1.0
+    tip_fade.interpolation_type = "SMOOTHSTEP"
+    tip_fade.inputs["From Min"].default_value = 0.08
+    tip_fade.inputs["From Max"].default_value = 0.95
     tip_fade.inputs["To Min"].default_value = 1.0
-    tip_fade.inputs["To Max"].default_value = 0.08
+    tip_fade.inputs["To Max"].default_value = 0.0
     nt.links.new(norm_d.outputs["Result"], tip_fade.inputs["Value"])
 
     m1 = nt.nodes.new("ShaderNodeMath")
@@ -1332,21 +1379,33 @@ def _build_muzzle_flame() -> Any:
     nt.links.new(m1.outputs["Value"], m2.inputs[0])
     nt.links.new(tip_fade.outputs["Result"], m2.inputs[1])
 
-    # Keep flame visible to Camera + Glossy rays (for crisp Glock slide reflections) without diffuse noise
+    # Keep flame visible to front-facing Camera + Glossy rays (prevents back-wall double-stack clipping)
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    inv_bf = nt.nodes.new("ShaderNodeMath")
+    inv_bf.operation = "SUBTRACT"
+    inv_bf.use_clamp = True
+    inv_bf.inputs[0].default_value = 1.0
+    nt.links.new(geom.outputs["Backfacing"], inv_bf.inputs[1])
+
     lp = nt.nodes.new("ShaderNodeLightPath")
     cam_or_gloss = nt.nodes.new("ShaderNodeMath")
     cam_or_gloss.operation = "MAXIMUM"
     nt.links.new(lp.outputs["Is Camera Ray"], cam_or_gloss.inputs[0])
     nt.links.new(lp.outputs["Is Glossy Ray"], cam_or_gloss.inputs[1])
 
+    ray_gate = nt.nodes.new("ShaderNodeMath")
+    ray_gate.operation = "MULTIPLY"
+    nt.links.new(cam_or_gloss.outputs["Value"], ray_gate.inputs[0])
+    nt.links.new(inv_bf.outputs["Value"], ray_gate.inputs[1])
+
     m3 = nt.nodes.new("ShaderNodeMath")
     m3.operation = "MULTIPLY"
     nt.links.new(m2.outputs["Value"], m3.inputs[0])
-    nt.links.new(cam_or_gloss.outputs["Value"], m3.inputs[1])
+    nt.links.new(ray_gate.outputs["Value"], m3.inputs[1])
 
     em_str = nt.nodes.new("ShaderNodeMath")
     em_str.operation = "MULTIPLY"
-    em_str.inputs[1].default_value = 18.0
+    em_str.inputs[1].default_value = 9.5
     nt.links.new(m3.outputs["Value"], em_str.inputs[0])
 
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
@@ -1684,8 +1743,8 @@ def build_materials() -> dict[str, Any]:
         "bfd_wave_phase_node": bfd_phase_node,
         "caliper_white": _make_emissive_mat(
             "Mat_CaliperWhite",
-            rgb=(1.0, 1.0, 1.0),
-            strength=1.8,
+            rgb=(0.85, 0.07, 0.08),
+            strength=2.4,
             unshaded=True,
             shadow_bypass=True,
         ),
@@ -1700,7 +1759,7 @@ def build_materials() -> dict[str, Any]:
         ),
         "clinical_or_backdrop": _make_flat_stage_mat(
             "Mat_ClinicalORBackdrop",
-            linear_rgb=(0.24, 0.50, 0.78),
+            linear_rgb=(0.14, 0.34, 0.58),
             roughness=0.95,
             metallic=0.0,
             spec_ior=0.05,

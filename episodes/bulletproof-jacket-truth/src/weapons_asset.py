@@ -1193,41 +1193,73 @@ def _build_muzzle_flash_and_smoke(
 
     fx_root = _create_empty("Glock19_MuzzleFX_Root", col, location=C.MUZZLE_WORLD, size=0.04)
 
-    # ── Layer 1: Open-Ended 3D Star-Burst Flame Cone (end_fill_type="NOTHING"!) ──
+    # ── Layer 1: Sculpted Organic Multi-Tongue Muzzle Flame (`f=57..63`, open ends + Subsurf) ──
+    # Tightened to 0.62x overall scale (~0.11m forward jet + 4 thin radial crown exhaust petals)
+    # with smooth subdivided jagged flame tongues so `mats["muzzle_flame"]` renders fiery
+    # orange-gold combustion without fat cone silhouettes or obscuring the slide crown.
     bm_fl = bmesh.new()
 
-    def _add_open_star_cone(
+    def _add_jagged_flame_tube(
+        origin: Vector,
         axis_dir: Vector,
         length: float,
-        r_base: float,
-        r_mid: float,
-        r_tip: float,
-        petals: int = 8,
-        flute_amp: float = 0.42,
+        axial_profile: list[tuple[float, float, float]],
+        r_scale_u: float = 1.0,
+        r_scale_v: float = 1.0,
+        lobes_a: int = 7,
+        lobes_b: int = 11,
+        segs: int = 28,
+        phase: float = 0.0,
+        tip_jag: float = 0.16,
+        swirl_rad: float = 0.28,
+        fwd_sweep_x: float = 0.0,
+        min_x_clamp: float = 0.0040,
     ) -> None:
-        # Build local basis with axis_dir as +X
+        """
+        Build a pure-quad, open-ended (`end_fill_type="NOTHING"`) jagged flame tongue/jet
+        ready for Catmull-Clark SUBSURF smoothing.
+        `axial_profile` holds `(s in [0..1], base_radius, flute_amp)` stations.
+        For radial side petals, `v_vec` lies in the `(axis_dir, +X)` plane so `r_scale_v < 1`
+        flattens the petal into a sleek blade-thin exhaust fin along the barrel axis.
+        """
         ax = axis_dir.normalized()
-        ref = Vector((0.0, 0.0, 1.0)) if abs(ax.z) < 0.9 else Vector((0.0, 1.0, 0.0))
-        u_vec = ax.cross(ref).normalized()
-        v_vec = ax.cross(u_vec).normalized()
-        segs = petals * 4
-        axial_stations = [
-            (0.002, r_base, 0.15),
-            (0.28 * length, r_mid, flute_amp),
-            (0.68 * length, r_mid * 0.72, flute_amp * 1.15),
-            (length, r_tip, flute_amp * 0.8),
-        ]
-        rings = []
-        for d, rad, amp in axial_stations:
-            ring = []
+        if abs(ax.x) < 0.92:
+            u_vec = ax.cross(Vector((1.0, 0.0, 0.0))).normalized()
+            v_vec = ax.cross(u_vec).normalized()
+        else:
+            u_vec = ax.cross(Vector((0.0, 0.0, 1.0))).normalized()
+            v_vec = ax.cross(u_vec).normalized()
+
+        rings: list[list[bmesh.types.BMVert]] = []
+        for s, rad, f_amp in axial_profile:
+            ring: list[bmesh.types.BMVert] = []
+            sweep_vec = Vector((fwd_sweep_x * (s * s), 0.0, 0.0))
             for i in range(segs):
                 ang = 2.0 * math.pi * i / segs
-                star = 1.0 + amp * math.cos(petals * ang)
-                rr = max(0.001, rad * star)
-                pt = ax * d + (u_vec * math.cos(ang) + v_vec * math.sin(ang)) * rr
+                ang_s = ang + swirl_rad * s
+                # Multi-harmonic asymmetric combustion flutes -> organic jagged flame tongues
+                tongue = (
+                    0.50 * math.cos(lobes_a * ang_s + phase)
+                    + 0.32 * math.sin(lobes_b * ang_s - 1.3 * phase + 0.7)
+                    + 0.18 * math.cos(max(3, lobes_a - 2) * ang_s + 1.9 + 0.5 * phase)
+                )
+                ripple = 1.0 + 0.08 * math.sin(s * 10.5 + 3.0 * ang + phase)
+                rr = max(0.00030, rad * (1.0 + f_amp * tongue) * ripple)
+                # Axial jagged extension: flame crests spear forward while troughs recess
+                d_eff = length * s * (1.0 + tip_jag * (s ** 1.25) * tongue)
+                pt = (
+                    origin
+                    + ax * d_eff
+                    + sweep_vec
+                    + u_vec * (math.cos(ang) * rr * r_scale_u)
+                    + v_vec * (math.sin(ang) * rr * r_scale_v)
+                )
+                if pt.x < min_x_clamp:
+                    pt.x = min_x_clamp
                 ring.append(bm_fl.verts.new(pt))
             rings.append(ring)
-        # Open ends (end_fill_type="NOTHING") — ONLY side quads!
+
+        # Pure-quad walls with strictly open ends (end_fill_type="NOTHING") — zero cap artifacts!
         for k in range(len(rings) - 1):
             ra, rb = rings[k], rings[k + 1]
             for i in range(segs):
@@ -1236,11 +1268,98 @@ def _build_muzzle_flash_and_smoke(
                 f.material_index = 0
                 f.smooth = True
 
-    # Primary supersonic forward jet + inner bright core + 4 radial blast petals
-    _add_open_star_cone(Vector((1.0, 0.0, 0.0)), length=0.145, r_base=0.007, r_mid=0.030, r_tip=0.004, petals=8, flute_amp=0.45)
-    _add_open_star_cone(Vector((1.0, 0.0, 0.0)), length=0.085, r_base=0.005, r_mid=0.016, r_tip=0.002, petals=6, flute_amp=0.30)
-    for dy, dz in [(0.0, 1.0), (0.0, -1.0), (1.0, 0.0), (-1.0, 0.0)]:
-        _add_open_star_cone(Vector((0.38, dy, dz)), length=0.072, r_base=0.005, r_mid=0.017, r_tip=0.002, petals=5, flute_amp=0.35)
+    # 1a. Primary sleek supersonic forward jet (`~0.11m` world length at f=59 peak, single shell
+    #     so additive `mats["muzzle_flame"]` keeps rich orange-gold gradient instead of white clip)
+    primary_profile = [
+        (0.00, 0.0038, 0.05),   # Tight 9mm bore exit (strictly inside 6.9mm barrel OD)
+        (0.08, 0.0068, 0.14),
+        (0.18, 0.0108, 0.28),
+        (0.30, 0.0136, 0.42),   # Sleek supersonic waist (less than half Round-1 fat cone)
+        (0.44, 0.0126, 0.50),
+        (0.58, 0.0102, 0.56),
+        (0.71, 0.0074, 0.60),   # Deep jagged fiery-orange flame flutes
+        (0.82, 0.0046, 0.62),
+        (0.91, 0.0024, 0.55),
+        (0.97, 0.0010, 0.40),
+        (1.00, 0.00035, 0.20),  # Open razor needle tip
+    ]
+    _add_jagged_flame_tube(
+        origin=Vector((0.005, 0.0, 0.0)),
+        axis_dir=Vector((1.0, 0.0, 0.0)),
+        length=0.120,
+        axial_profile=primary_profile,
+        lobes_a=7,
+        lobes_b=11,
+        segs=32,
+        phase=0.30,
+        tip_jag=0.16,
+        swirl_rad=0.30,
+        min_x_clamp=0.0045,
+    )
+
+    # 1b. 5 thin outer flickering flame tongues peeling off the mid-jet (pure fiery-orange zone)
+    lick_profile = [
+        (0.00, 0.0004, 0.10),
+        (0.18, 0.0026, 0.25),
+        (0.42, 0.0038, 0.36),
+        (0.68, 0.0028, 0.42),
+        (0.88, 0.0013, 0.35),
+        (1.00, 0.0003, 0.15),
+    ]
+    for k in range(5):
+        ang_k = 0.28 + k * (2.0 * math.pi / 5.0)
+        x0_l = 0.042 + 0.006 * (k % 3)
+        r0_l = 0.0115 + 0.0025 * (k % 2)
+        tilt = 0.19 + 0.05 * (k % 3)
+        l_len = 0.062 + 0.010 * ((k * 2 + 1) % 3)
+        _add_jagged_flame_tube(
+            origin=Vector((x0_l, math.cos(ang_k) * r0_l, math.sin(ang_k) * r0_l)),
+            axis_dir=Vector((1.0, math.cos(ang_k) * tilt, math.sin(ang_k) * tilt)),
+            length=l_len,
+            axial_profile=lick_profile,
+            lobes_a=5,
+            lobes_b=7,
+            segs=12,
+            phase=1.3 * k,
+            tip_jag=0.14,
+            swirl_rad=0.22,
+            min_x_clamp=0.0060,
+        )
+
+    # 1c. 4 blade-thin radial side exhaust petals right past the muzzle crown (zero slide occlusion!)
+    petal_profile = [
+        (0.00, 0.0022, 0.08),
+        (0.12, 0.0046, 0.20),
+        (0.28, 0.0064, 0.34),   # Thin sleek crown exhaust fin
+        (0.48, 0.0058, 0.44),
+        (0.68, 0.0042, 0.50),
+        (0.84, 0.0023, 0.48),
+        (0.95, 0.0010, 0.35),
+        (1.00, 0.0003, 0.18),
+    ]
+    petal_specs = [
+        (0.0, 1.0, 0.48, 0.086, 0.25),
+        (0.0, -1.0, 0.45, 0.080, 1.80),
+        (1.0, 0.0, 0.50, 0.090, 3.20),
+        (-1.0, 0.0, 0.46, 0.076, 4.75),
+    ]
+    for dy, dz, fwd_x, p_len, p_phase in petal_specs:
+        _add_jagged_flame_tube(
+            origin=Vector((0.010, dy * 0.0042, dz * 0.0042)),
+            axis_dir=Vector((fwd_x, dy, dz)),
+            length=p_len,
+            axial_profile=petal_profile,
+            r_scale_u=1.05,
+            r_scale_v=0.58,      # Flattened along barrel axis => crisp thin Mach-crown fins
+            lobes_a=5,
+            lobes_b=9,
+            segs=16,
+            phase=p_phase,
+            tip_jag=0.18,
+            swirl_rad=0.15,
+            fwd_sweep_x=0.010,
+            min_x_clamp=0.0045,  # Strictly ahead of muzzle face & slide crown!
+        )
 
     flame_parent = glock_root if glock_root is not None else fx_root
     flame_loc = (
@@ -1262,36 +1381,55 @@ def _build_muzzle_flash_and_smoke(
         smooth=True,
         visible_shadow=False,
     )
+    # Catmull-Clark Subdivision Surface for silky-smooth volumetric Fresnel edges in 4K
+    subsurf = flame_obj.modifiers.new(name="MuzzleFlash_Subsurf", type="SUBSURF")
+    subsurf.levels = 1
+    subsurf.render_levels = 2
+    if hasattr(subsurf, "boundary_smooth"):
+        subsurf.boundary_smooth = "ALL"
+
+    # Tighten overall scale to 0.62x (~0.11m forward jet + crisp thin radial petals at f=59 peak)
+    scale_mult = 0.62
     flame_scales = {
-        57: (0.45, 0.45, 0.45),
-        58: (1.12, 1.05, 1.05),
-        59: (1.28, 1.18, 1.18),
-        60: (1.05, 0.95, 0.95),
-        61: (0.72, 0.65, 0.65),
-        62: (0.42, 0.38, 0.38),
-        63: (0.18, 0.16, 0.16),
+        57: (0.45 * scale_mult, 0.45 * scale_mult, 0.45 * scale_mult),
+        58: (1.12 * scale_mult, 1.05 * scale_mult, 1.05 * scale_mult),
+        59: (1.28 * scale_mult, 1.18 * scale_mult, 1.18 * scale_mult),
+        60: (1.05 * scale_mult, 0.95 * scale_mult, 0.95 * scale_mult),
+        61: (0.72 * scale_mult, 0.65 * scale_mult, 0.65 * scale_mult),
+        62: (0.42 * scale_mult, 0.38 * scale_mult, 0.38 * scale_mult),
+        63: (0.18 * scale_mult, 0.16 * scale_mult, 0.16 * scale_mult),
     }
     for fr, sc in flame_scales.items():
         flame_obj.scale = sc
-        flame_obj.rotation_euler = (0.35 * (fr - 57), 0.0, 0.0)
+        # 44.7° X-starburst alignment at f=59 with controlled combustion flicker (avoids blur smearing)
+        flame_obj.rotation_euler = (0.42 + 0.18 * (fr - 57), 0.0, 0.0)
         flame_obj.keyframe_insert(data_path="scale", frame=fr)
         flame_obj.keyframe_insert(data_path="rotation_euler", frame=fr)
     _set_visibility_windows(flame_obj, [(57, 63)], total_frames=total_frames)
 
-    # ── Layer 2: 18 Hot Amber Directional Sparks (`f=58..65`) ──
+    # ── Layer 2: 18 Hot Amber Directional Sparks (`f=58..65`, +30% streak length!) ──
     bm_sp = bmesh.new()
     for i in range(18):
-        # Deterministic pseudo-random cone distribution
+        # Deterministic pseudo-random cone distribution framed cleanly across Beat 1A on f=59
         phi = i * 2.3999632  # Golden angle
-        cone_r = 0.014 + 0.058 * ((i % 7) / 6.0)
-        dist = 0.025 + 0.155 * (((i * 5 + 3) % 18) / 17.0)
+        cone_r = 0.018 + 0.068 * ((i % 7) / 6.0)
+        dist = 0.018 + 0.094 * (((i * 5 + 3) % 18) / 17.0)
         vy = math.cos(phi) * cone_r
-        vz = math.sin(phi) * cone_r
+        vz = math.sin(phi) * cone_r + 0.008 * (dist / 0.112)
         dir_v = Vector((dist, vy, vz)).normalized()
-        center = Vector((dist, vy, vz))
-        streak_len = 0.014 + 0.015 * ((i % 4) / 3.0)
-        r_sp = 0.0008 + 0.0004 * (i % 2)
-        res = bmesh.ops.create_cone(bm_sp, cap_ends=True, cap_tris=False, segments=6, radius1=r_sp, radius2=r_sp * 0.25, depth=streak_len)
+        # +30% length boost so glowing burning-powder streaks pop with crisp motion blur on f=59
+        streak_len = 1.30 * (0.014 + 0.015 * ((i % 4) / 3.0))
+        center = Vector((dist, vy, vz)) + dir_v * (0.25 * streak_len)
+        r_sp = 0.00085 + 0.00042 * (i % 2)
+        res = bmesh.ops.create_cone(
+            bm_sp,
+            cap_ends=True,
+            cap_tris=False,
+            segments=6,
+            radius1=r_sp * 0.20,
+            radius2=r_sp,
+            depth=streak_len,
+        )
         verts = res["verts"]
         rot_q = Vector((0.0, 0.0, 1.0)).rotation_difference(dir_v).to_matrix().to_4x4()
         bmesh.ops.transform(bm_sp, matrix=Matrix.Translation(center) @ rot_q, verts=verts)
@@ -1309,9 +1447,11 @@ def _build_muzzle_flash_and_smoke(
     )
     for fr in range(58, 66):
         t = (fr - 58) / 7.0
-        sc = 0.35 + 1.45 * C.smoothstep(t)
-        sparks_obj.scale = (sc * 1.15, sc, sc)
-        sparks_obj.location = (0.045 * t, 0.0, 0.0)
+        # High-initial-velocity ballistic drag ease-out for authentic motion-blurred spray on f=59
+        e = 1.0 - (1.0 - t) ** 1.75
+        sc = 0.34 + 1.25 * e
+        sparks_obj.scale = (sc * 1.12, sc, sc)
+        sparks_obj.location = (0.004 + 0.046 * e, 0.0, 0.018 * e)
         sparks_obj.keyframe_insert(data_path="scale", frame=fr)
         sparks_obj.keyframe_insert(data_path="location", frame=fr)
     _set_visibility_windows(sparks_obj, [(58, 65)], total_frames=total_frames)

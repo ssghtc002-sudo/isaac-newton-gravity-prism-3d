@@ -121,15 +121,17 @@ def _get_mat(
 
 
 def _build_local_accent_mats(mats: dict[str, Any]) -> dict[str, bpy.types.Material]:
-    """Build subtle non-glowing secondary accent shaders (stencil ink, singed impact, smoke, copper/lead)."""
+    """Build secondary accent shaders (crisp pure-white stencil ink, singed impact, smoke, copper/lead)."""
     accent: dict[str, bpy.types.Material] = {}
     accent["stencil_ink"] = _get_mat(
         mats,
         ("tactical_stencil", "stencil_ink"),
         "Armor_Mat_TacticalStencil",
-        rgba=(0.56, 0.58, 0.60, 1.0),
+        rgba=(0.98, 0.99, 1.0, 1.0),
         metallic=0.0,
-        roughness=0.82,
+        roughness=0.78,
+        emission_color=(1.0, 1.0, 1.0, 1.0),
+        emission_strength=0.45,
     )
     accent["charred_entry"] = _get_mat(
         mats,
@@ -321,12 +323,14 @@ def _finalize_bmesh(
     parent: bpy.types.Object | None = None,
     smooth: bool = True,
     shadow: bool = True,
+    recalc_normals: bool = True,
 ) -> bpy.types.Object:
     """
     Finalize a `bmesh` into a Blender 5.3 mesh object.
     STRICT BLENDER 5.3 RULE: Always append ALL materials to `mesh.materials` BEFORE `bm.to_mesh(mesh)`!
     """
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if recalc_normals:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     if smooth:
         for f in bm.faces:
             f.smooth = True
@@ -358,10 +362,14 @@ def _add_beveled_box(
     segs: int = 2,
     mat_idx: int = 0,
     smooth: bool = False,
+    rot_z: float = 0.0,
 ) -> list[bmesh.types.BMFace]:
     """Append a centered, beveled box into `bm` and return its created faces."""
     sx, sy, sz = float(size[0]), float(size[1]), float(size[2])
-    mat_xf = Matrix.Translation(Vector(center)) @ Matrix.Diagonal((sx, sy, sz, 1.0))
+    mat_xf = Matrix.Translation(Vector(center))
+    if abs(rot_z) > 1e-6:
+        mat_xf = mat_xf @ Matrix.Rotation(float(rot_z), 4, "Z")
+    mat_xf = mat_xf @ Matrix.Diagonal((sx, sy, sz, 1.0))
     res = bmesh.ops.create_cube(bm, size=1.0, matrix=mat_xf)
     verts = res["verts"]
     vset = set(verts)
@@ -763,7 +771,8 @@ def _build_officer_vest_and_beat6_plate(
     total_frames: int,
 ) -> dict[str, Any]:
     """
-    Build `Officer_Vest_Root` (Stage 1 & 6) at `C.OFFICER_CHEST_WORLD` facing `C.OFFICER_YAW_DEG = -80 deg`
+    Build `Officer_Vest_Root` (Stage 1 & 6) centered on the Officer's torso axis
+    `(C.OFFICER_POS[0], C.OFFICER_POS[1], C.OFFICER_CHEST_WORLD[2])` facing `C.OFFICER_YAW_DEG = -80 deg`
     synced to `C.officer_recoil_x_at(f)` + Beat 6 `Beat6_Cracked_Plate` at `C.OFFICER_PLATE_HOLD_WORLD`.
     """
     mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.045, 0.048, 0.055, 1.0), 0.0, 0.80)
@@ -772,158 +781,239 @@ def _build_officer_vest_and_beat6_plate(
     mat_sic = _get_mat(mats, "sic_ceramic", "Fallback_SiC", (0.075, 0.080, 0.088, 1.0), 0.12, 0.24, coat=0.25)
     mat_frac = _get_mat(mats, "sic_fracture_core", "Fallback_SiCFrac", (0.48, 0.52, 0.58, 1.0), 0.35, 0.16, coat=0.45)
 
-    # ── A. Officer_Vest_Root (World Space at OFFICER_CHEST_WORLD, rotated -80 deg -> faces -X/cam) ──
-    # In local space (MPFB2 rest -Y forward):
-    #   Officer spine axis (1.10, 0.0, 1.35) sits at local y ≈ +0.080 m;
-    #   Front outer chest carrier at local y = -0.072 m -> World X = 0.949 m (exact OFFICER_VEST_HIT = 0.95!);
-    #   Rear outer carrier at local y = +0.238 m -> cleanly clears back of 1.78m MPFB2 male torso!
+    # ── A. Officer_Vest_Root (Centered on Officer torso axis (1.10, 0.00, 1.35), yaw = -80 deg) ──
+    # In torso-centered local space (MPFB2 rest -Y forward, +Y back, +-X lateral ribs, Z vertical):
+    #   MPFB2 athletic male chest + knit sweater extends roughly +-0.205m laterally & +-0.165m front-to-back.
+    #   - Front ballistic panel: 0.028m thick, outer = -0.188m, inner = -0.160m (ZERO chest poke-through!)
+    #   - Rear ballistic panel:  0.028m thick, outer = +0.175m, inner = +0.147m (ZERO back poke-through!)
+    #   - Closed contoured side cummerbund wraps: 0.024m thick around +-0.215m lateral ribs (ZERO side gaps!)
+    #   - Contoured shoulder pads: 0.028m thick arching Z = +0.23..+0.26m with 0.10m neck cutout!
+    bx = float(C.OFFICER_POS[0])
+    by = float(C.OFFICER_POS[1])
+    bz = float(C.OFFICER_CHEST_WORLD[2])
     vest_root = _create_empty(
         "Officer_Vest_Root",
         col,
-        location=C.OFFICER_CHEST_WORLD,
+        location=(bx, by, bz),
         rotation=(0.0, 0.0, math.radians(C.OFFICER_YAW_DEG)),
         parent=root,
     )
 
     bm_vest = bmesh.new()
-    # Material slots: 0=cordura_1000d, 1=glock_polymer (buckles/velcro/pads)
-    # 1. Contoured Front Carrier Panel (beveled ergonomic SAPI silhouette, width 0.34m, height 0.40m)
+    # Material slots: 0=cordura_1000d (jet-black tactical Cordura carrier), 1=glock_polymer (VDI-30 MOLLE/hardware)
+    front_curve = 0.024
+    rear_curve = 0.024
+    panel_w = 0.36
+    panel_top_w = 0.30
+    panel_h = 0.44  # Z: -0.22 .. +0.22 m around chest center!
+
+    # 1. Contoured Front Ballistic Panel (thickness 0.028m: outer -0.188m, inner -0.160m, 0.36m -> 0.30m shooters-cut)
     _add_contoured_carrier_panel(
         bm_vest,
-        y_outer=-0.074,
-        y_inner=-0.048,
-        width_x=0.34,
-        height_z=0.40,
-        curve_depth=0.026,
+        y_outer=-0.188,
+        y_inner=-0.160,
+        width_x=panel_w,
+        top_width_x=panel_top_w,
+        height_z=panel_h,
+        curve_depth=front_curve,
         facing_sign=-1.0,
+        neck_scoop_z=0.018,
         mat_idx=0,
     )
-    # 2. Contoured Rear Carrier Panel (width 0.34m, height 0.41m, clears back of 1.78m male torso)
+    # 2. Contoured Rear Ballistic Panel (thickness 0.028m: outer +0.175m, inner +0.147m, 0.36m -> 0.30m upper taper)
     _add_contoured_carrier_panel(
         bm_vest,
-        y_outer=+0.238,
-        y_inner=+0.212,
-        width_x=0.34,
-        height_z=0.41,
-        curve_depth=0.024,
+        y_outer=+0.175,
+        y_inner=+0.147,
+        width_x=panel_w,
+        top_width_x=panel_top_w,
+        height_z=panel_h,
+        curve_depth=rear_curve,
         facing_sign=+1.0,
+        neck_scoop_z=0.012,
         mat_idx=0,
     )
 
-    # 3. 4 Horizontal Front MOLLE Webbing Rows + Stitched Bar-Tack Dividers
-    molle_zs = (-0.150, -0.102, -0.054, -0.006)
+    # 3. 4 Horizontal Front MOLLE Webbing Rows + Bar-Tack Dividers (`glock_polymer` contrast on jet-black Cordura!)
+    molle_zs = (-0.168, -0.118, -0.068, -0.018)
+    hx_ref = panel_w * 0.5
     for mz in molle_zs:
-        # Curved front strap segments following chest contour
-        n_cols = 7
-        span_x = 0.268
+        n_cols = 8
+        span_x = 0.304
         dx_col = span_x / float(n_cols)
         for c_i in range(n_cols):
             x_c = -span_x * 0.5 + (c_i + 0.5) * dx_col
-            curve_y = 0.026 * ((x_c / 0.17) ** 2)
+            tx = x_c / hx_ref
+            curve_y = front_curve * (tx * tx)
+            # Match tangent slope of curved front ballistic panel so straps hug flush!
+            slope_rad = math.atan2(2.0 * front_curve * x_c / (hx_ref * hx_ref), 1.0)
             _add_beveled_box(
                 bm_vest,
-                size=(dx_col - 0.004, 0.0055, 0.024),
-                center=(x_c, -0.076 + curve_y, mz),
-                bevel=0.0010,
+                size=(dx_col - 0.0035, 0.0068, 0.025),
+                center=(x_c, -0.1895 + curve_y, mz),
+                bevel=0.0012,
                 segs=1,
-                mat_idx=0,
+                mat_idx=1,
                 smooth=False,
+                rot_z=slope_rad,
             )
-            # Raised vertical bar-tack stitch rib between MOLLE loops
+            # Raised vertical bar-tack stitch rib between PALS/MOLLE loops
             if c_i < n_cols - 1:
                 x_bt = x_c + dx_col * 0.5
-                bt_curve = 0.026 * ((x_bt / 0.17) ** 2)
+                tx_bt = x_bt / hx_ref
+                bt_curve = front_curve * (tx_bt * tx_bt)
+                bt_slope = math.atan2(2.0 * front_curve * x_bt / (hx_ref * hx_ref), 1.0)
                 _add_beveled_box(
                     bm_vest,
-                    size=(0.0038, 0.0072, 0.026),
-                    center=(x_bt, -0.077 + bt_curve, mz),
-                    bevel=0.0006,
+                    size=(0.0044, 0.0086, 0.027),
+                    center=(x_bt, -0.1908 + bt_curve, mz),
+                    bevel=0.0008,
                     segs=1,
                     mat_idx=1,
                     smooth=False,
+                    rot_z=bt_slope,
                 )
 
-    # 4. Upper Chest Velcro Loop Panel (local z = +0.058 .. +0.142)
-    _add_beveled_box(
-        bm_vest,
-        size=(0.185, 0.006, 0.082),
-        center=(0.0, -0.076, +0.100),
-        bevel=0.0015,
-        segs=2,
-        mat_idx=1,
-        smooth=False,
-    )
-
-    # 5. Side Cummerbund Wraps + Matte Black Quick-Release Polymer Buckles (`glock_polymer`)
-    for side in (-1.0, 1.0):
-        # Side Cordura cummerbund bridge
-        _add_beveled_box(
-            bm_vest,
-            size=(0.018, 0.265, 0.138),
-            center=(side * 0.178, +0.082, -0.095),
-            bevel=0.0035,
-            segs=2,
-            mat_idx=0,
-            smooth=False,
-        )
-        # 2 side MOLLE webbing bands
-        for sz in (-0.125, -0.068):
+    # 3B. 3 Horizontal Rear MOLLE Webbing Rows on Back Carrier (`glock_polymer`)
+    for mz in (-0.155, -0.100, -0.045):
+        n_cols_r = 6
+        span_xr = 0.276
+        dx_r = span_xr / float(n_cols_r)
+        for c_i in range(n_cols_r):
+            x_c = -span_xr * 0.5 + (c_i + 0.5) * dx_r
+            tx = x_c / hx_ref
+            curve_y = -rear_curve * (tx * tx)
+            slope_rad = math.atan2(-2.0 * rear_curve * x_c / (hx_ref * hx_ref), 1.0)
             _add_beveled_box(
                 bm_vest,
-                size=(0.005, 0.210, 0.024),
-                center=(side * 0.188, +0.082, sz),
+                size=(dx_r - 0.004, 0.0060, 0.024),
+                center=(x_c, +0.1765 + curve_y, mz),
                 bevel=0.0010,
                 segs=1,
-                mat_idx=0,
+                mat_idx=1,
                 smooth=False,
+                rot_z=slope_rad,
             )
-        # Quick-release ROC polymer side buckle + pull tab
+
+    # 4. Contoured Upper Chest Velcro Loop Panel (local z = +0.066 .. +0.152, follows panel curve cleanly!)
+    _add_contoured_carrier_panel(
+        bm_vest,
+        y_outer=-0.1945,
+        y_inner=-0.1865,
+        width_x=0.205,
+        top_width_x=0.195,
+        height_z=0.086,
+        curve_depth=front_curve * ((0.1025 / hx_ref) ** 2),
+        facing_sign=-1.0,
+        z_center=+0.108,
+        neck_scoop_z=0.0,
+        mat_idx=1,
+    )
+
+    # 5. Closed Contoured Side Cummerbund Wraps (`0.024m` thick around `+-0.215m` lateral ribs) + Buckles
+    for side in (-1.0, 1.0):
+        # Solid seamless contoured cummerbund wall closing front (-0.166) -> lateral ribs (+-0.216) -> rear (+0.153)
+        _add_contoured_cummerbund_wrap(
+            bm_vest,
+            side=side,
+            y_front=-0.166,
+            y_back=+0.153,
+            x_edge_mid=0.168,
+            x_rib_mid=0.216,
+            thickness=0.024,
+            z_bot=-0.214,
+            z_top_end=+0.068,
+            z_top_axilla=+0.036,
+            mat_idx=0,
+        )
+        # 3 contoured side MOLLE webbing bands hugging the outer cummerbund wall (`glock_polymer`)
+        for sz in (-0.158, -0.098, -0.038):
+            _add_contoured_cummerbund_wrap(
+                bm_vest,
+                side=side,
+                y_front=-0.132,
+                y_back=+0.120,
+                x_edge_mid=0.189,
+                x_rib_mid=0.2305,
+                thickness=0.0055,
+                z_bot=sz - 0.0125,
+                z_top_end=sz + 0.0125,
+                z_top_axilla=sz + 0.0125,
+                mat_idx=1,
+            )
+
+        # Heavy ROC quick-release matte VDI-30 polymer side buckle + raised pull tab (`glock_polymer`)
         _add_beveled_box(
             bm_vest,
-            size=(0.016, 0.044, 0.056),
-            center=(side * 0.176, -0.036, -0.095),
-            bevel=0.0030,
+            size=(0.020, 0.052, 0.072),
+            center=(side * 0.203, -0.128, -0.098),
+            bevel=0.0035,
             segs=2,
             mat_idx=1,
             smooth=False,
+            rot_z=side * math.radians(-22.0),
         )
         _add_beveled_box(
             bm_vest,
-            size=(0.010, 0.018, 0.022),
-            center=(side * 0.186, -0.044, -0.095),
+            size=(0.012, 0.022, 0.032),
+            center=(side * 0.216, -0.136, -0.098),
+            bevel=0.0022,
+            segs=2,
+            mat_idx=1,
+            smooth=False,
+            rot_z=side * math.radians(-22.0),
+        )
+
+        # 6. Thick Contoured Shoulder Pads (`0.028m` thick arching Z=+0.23..+0.26m ABOVE shoulders, 0.10m neck cutout!)
+        _add_contoured_shoulder_pad(
+            bm_vest,
+            side=side,
+            y_front=-0.175,
+            y_back=+0.162,
+            z_end_bot=+0.188,
+            z_apex_bot=+0.230,
+            thickness_z=0.028,
+            x_neck_half=0.050,
+            pad_width=0.084,
+            mat_idx=0,
+        )
+        # Matte VDI-30 polymer top load-bearing reinforcement strap over each shoulder pad
+        _add_contoured_shoulder_pad(
+            bm_vest,
+            side=side,
+            y_front=-0.178,
+            y_back=+0.165,
+            z_end_bot=+0.214,
+            z_apex_bot=+0.256,
+            thickness_z=0.0055,
+            x_neck_half=0.070,
+            pad_width=0.044,
+            mat_idx=1,
+        )
+        # Front shoulder polymer D-ring buckle + keeper loop (`glock_polymer`)
+        sh_x = side * 0.095
+        sh_curve = front_curve * ((sh_x / hx_ref) ** 2)
+        sh_slope = math.atan2(2.0 * front_curve * sh_x / (hx_ref * hx_ref), 1.0)
+        _add_beveled_box(
+            bm_vest,
+            size=(0.052, 0.016, 0.030),
+            center=(sh_x, -0.191 + sh_curve, +0.186),
+            bevel=0.0028,
+            segs=2,
+            mat_idx=1,
+            smooth=False,
+            rot_z=sh_slope,
+        )
+        # Recessed inner D-ring latch bar
+        _add_beveled_box(
+            bm_vest,
+            size=(0.036, 0.010, 0.012),
+            center=(sh_x, -0.197 + sh_curve, +0.174),
             bevel=0.0020,
             segs=2,
             mat_idx=1,
             smooth=False,
-        )
-
-        # 6. Contoured Heavy Matte-Black Tactical Shoulder Pads (wide neck clearance |x| = 0.094..0.162m)
-        sh_pts = [
-            Vector((side * 0.128, -0.056, +0.172)),
-            Vector((side * 0.130, -0.012, +0.214)),
-            Vector((side * 0.130, +0.082, +0.232)),
-            Vector((side * 0.130, +0.174, +0.216)),
-            Vector((side * 0.128, +0.222, +0.178)),
-        ]
-        _add_tube_along_points(
-            bm_vest,
-            sh_pts,
-            radii=[(0.013, 0.034)] * len(sh_pts),
-            sides=8,
-            mat_idx=1,
-            cap_ends=True,
-            smooth=True,
-            up_hint=Vector((1.0, 0.0, 0.0)),
-        )
-        # Front shoulder polymer D-ring buckle
-        _add_beveled_box(
-            bm_vest,
-            size=(0.042, 0.014, 0.026),
-            center=(side * 0.126, -0.068, +0.168),
-            bevel=0.0025,
-            segs=2,
-            mat_idx=1,
-            smooth=False,
+            rot_z=sh_slope,
         )
 
     vest_mesh_obj = _finalize_bmesh(
@@ -936,46 +1026,47 @@ def _build_officer_vest_and_beat6_plate(
         shadow=True,
     )
 
-    # 7. Crisp Recessed/Embossed `"NIJ IIIA"` Tactical Chest Stencil (matte military ink, non-glowing)
+    # 7. Crisp Bold Pure-White `"NIJ IIIA"` Tactical Chest Velcro Lettering (Emission 0.45 matte stencil!)
     stencil_curve = bpy.data.curves.new("Officer_Vest_NIJ_Stencil_Curve", type="FONT")
     stencil_curve.body = "NIJ IIIA"
     if bold_font is not None:
         stencil_curve.font = bold_font
-    stencil_curve.size = 0.028
+    stencil_curve.size = 0.032
     stencil_curve.space_character = 1.08
     stencil_curve.align_x = "CENTER"
     stencil_curve.align_y = "CENTER"
-    stencil_curve.extrude = 0.0009
-    stencil_curve.bevel_depth = 0.00025
+    stencil_curve.extrude = 0.0012
+    stencil_curve.bevel_depth = 0.00028
     stencil_curve.bevel_resolution = 1
     stencil_curve.materials.append(accent["stencil_ink"])
 
     stencil_obj = bpy.data.objects.new("Officer_Vest_NIJ_Stencil", stencil_curve)
     # In vest_root local space, front face faces -Y => rotate +90 deg X so +Z text normal faces -Y!
-    stencil_obj.location = (0.0, -0.0802, +0.100)
+    # Proud 1.5mm in front of the contoured upper chest Velcro patch (y_outer = -0.1945)
+    stencil_obj.location = (0.0, -0.1960, +0.108)
     stencil_obj.rotation_euler = (math.pi * 0.5, 0.0, 0.0)
     stencil_obj.parent = vest_root
     if hasattr(stencil_obj, "visible_shadow"):
         stencil_obj.visible_shadow = False
     col.objects.link(stencil_obj)
 
-    # 8. Impact Crater + 24 Curled Fabric Fray Splines + Exposed Kevlar Threads (appears at f=198!)
+    # 8. Darkened Charred f=198 Center-Chest Bullet Impact Crater + Curled Black Cordura & Golden Kevlar Frays!
     crater_root = _create_empty(
         "Officer_Impact_Crater_Root",
         col,
-        location=(0.0, -0.076, +0.030),  # Local +0.030 -> World Z = 1.38 (exact OFFICER_VEST_HIT!)
+        location=(0.0, -0.1888, +0.030),  # Flush on expanded front outer carrier (-0.188m), World Z = 1.38!
         parent=vest_root,
     )
     bm_crater = bmesh.new()
     # Material slots: 0=charred_entry, 1=cordura_1000d, 2=kevlar_gold, 3=lead_core
-    # Recessed charred circular bullet entry ring + raised frayed outer lip
-    c_segs = 20
+    # Darkened gunpowder-scorched circular bullet entry cavity + puckered raised Cordura collar
+    c_segs = 22
     c_rings = [
-        (0.001, +0.006, 3),   # Inner flattened lead smudge at crater bottom
-        (0.0055, +0.005, 0),  # Singed core
-        (0.0105, -0.0015, 0), # Charred cavity rim
-        (0.0165, -0.0032, 1), # Puckered raised Cordura collar
-        (0.0250, +0.0008, 1), # Blends flush back into front vest panel
+        (0.0012, +0.0075, 3),  # Inner flattened lead smudge at crater bottom
+        (0.0068, +0.0060, 0),  # Deep darkened scorched cavity core
+        (0.0125, -0.0018, 0),  # Charred blackened bullet rim
+        (0.0190, -0.0036, 1),  # Puckered raised jet-black Cordura entry lip
+        (0.0290, +0.0008, 0),  # Outer gunpowder soot halo blending flush into carrier panel
     ]
     cr_ring_verts: list[list[bmesh.types.BMVert]] = []
     rng_cr = random.Random(198)
@@ -1000,21 +1091,21 @@ def _build_officer_vest_and_beat6_plate(
     except ValueError:
         pass
 
-    # 24 curled 3D torn fabric fray splines + 6 peeking golden Kevlar aramid threads
-    for idx in range(30):
-        ang = math.tau * idx / 30.0 + rng_cr.uniform(-0.12, 0.12)
-        is_kev = (idx % 5 == 0)
-        base_r = 0.0075 if is_kev else 0.0105
-        length = rng_cr.uniform(0.012, 0.024)
-        curl = rng_cr.uniform(0.004, 0.011)
+    # 24 curled 3D torn jet-black Cordura fray splines + 12 subtle golden Kevlar frayed edges peeking out!
+    for idx in range(36):
+        ang = math.tau * idx / 36.0 + rng_cr.uniform(-0.10, 0.10)
+        is_kev = (idx % 3 == 0)
+        base_r = 0.0078 if is_kev else 0.0118
+        length = rng_cr.uniform(0.013, 0.023) if is_kev else rng_cr.uniform(0.012, 0.025)
+        curl = rng_cr.uniform(0.004, 0.010)
         pts = []
         for s in range(6):
             t = s / 5.0
-            rad_s = base_r + length * t * 0.72
-            y_s = -0.0015 - (length * t * 0.55) + curl * math.sin(t * math.pi * 1.4)
+            rad_s = base_r + length * t * (0.68 if is_kev else 0.74)
+            y_s = -0.0018 - (length * t * (0.52 if is_kev else 0.56)) + curl * math.sin(t * math.pi * 1.45)
             swirl = ang + 0.35 * t * (1.0 if idx % 2 == 0 else -1.0)
             pts.append(Vector((rad_s * math.cos(swirl), y_s, rad_s * math.sin(swirl))))
-        rads = [0.00095 * (1.0 - 0.55 * (s / 5.0)) for s in range(6)]
+        rads = [(0.00105 if is_kev else 0.00095) * (1.0 - 0.52 * (s / 5.0)) for s in range(6)]
         _add_tube_along_points(
             bm_crater,
             pts,
@@ -1075,21 +1166,27 @@ def _build_officer_vest_and_beat6_plate(
             sm_obj.keyframe_insert(data_path="scale", frame=f)
         smoke_objs.append(sm_obj)
 
-    # Animate `Officer_Vest_Root` X offset locked 100% to `C.officer_recoil_x_at(f)`!
-    bx, by, bz = C.OFFICER_CHEST_WORLD
+    # Animate `Officer_Vest_Root` locked 100% to `C.officer_recoil_x_at(f)` + Beat 1C chest pitch & Beat 6 gentle turn!
     sample_frames = sorted(
         set(
-            [1, 195, 196, 197, 198, 299, 300, 301, 1531, total_frames]
+            [1, 135, 195, 196, 197, 198, 299, 300, 301, 1531, 1595, 1620, 1740, 1755, total_frames]
             + list(range(198, 276, 2))
             + list(range(276, 301, 5))
+            + list(range(1531, 1801, 15))
         )
     )
     for f in sample_frames:
         rx = C.officer_recoil_x_at(f)
-        # Subtle sympathetic chest tilt back during peak recoil impact (up to +3.5 deg pitch)
         recoil_norm = rx / 0.065 if 0.065 > 0.0 else 0.0
+        # In vest_root local coords (-Y forward, +X left), negative Rx pitches chest backward in sync with torso!
+        pitch_deg = -3.2 * recoil_norm
+        yaw_off_deg = 1.8 * recoil_norm
+        if f >= C.EV["lab_finale_cut"]:
+            # Subtle Beat 6 survivor turn tracking Officer's gentle +torso_rz toward -Y lens
+            u_turn = C.smootherstep((f - 1596.0) / 28.0) * (1.0 - 0.5 * C.smootherstep((f - 1755.0) / 45.0))
+            yaw_off_deg = 1.2 + 1.8 * u_turn
         vest_root.location = (bx + rx, by, bz)
-        vest_root.rotation_euler = (0.0, math.radians(-3.2 * recoil_norm), math.radians(C.OFFICER_YAW_DEG))
+        vest_root.rotation_euler = (math.radians(pitch_deg), 0.0, math.radians(C.OFFICER_YAW_DEG + yaw_off_deg))
         vest_root.keyframe_insert(data_path="location", frame=f)
         vest_root.keyframe_insert(data_path="rotation_euler", frame=f)
 
@@ -1216,21 +1313,25 @@ def _add_contoured_carrier_panel(
     curve_depth: float,
     facing_sign: float,
     mat_idx: int = 0,
+    top_width_x: float | None = None,
+    z_center: float = 0.0,
+    neck_scoop_z: float = 0.0,
 ) -> None:
     """
-    Build a contoured, beveled ballistic vest front or rear panel wrapping gently around a torso.
+    Build a contoured, ergonomic beveled ballistic vest front or rear panel wrapping around a torso.
     `facing_sign = -1.0` for front panel (outer face toward -Y), `+1.0` for rear panel (+Y).
     """
     hx = width_x * 0.5
+    top_hx = (top_width_x * 0.5) if top_width_x is not None else (hx * 0.8333)
     hz = height_z * 0.5
-    nx = 6
-    nz = 6
+    nx = 10
+    nz = 10
 
-    # Top shooters-cut taper for realistic tactical plate carrier silhouette
+    # Smooth upper shooters-cut taper (e.g. 0.36m chest -> 0.30m upper sternum!)
     def _half_width_at_z(tz: float) -> float:
-        if tz > 0.72:
-            t_top = (tz - 0.72) / 0.28
-            return hx * (1.0 - 0.28 * t_top)
+        if tz > 0.64:
+            t_top = C.smoothstep((tz - 0.64) / 0.36)
+            return hx + (top_hx - hx) * t_top
         return hx
 
     outer_grid: list[list[bmesh.types.BMVert]] = []
@@ -1238,28 +1339,37 @@ def _add_contoured_carrier_panel(
 
     for j in range(nz + 1):
         tz = j / float(nz)
-        z = -hz + tz * height_z
+        z_base = z_center - hz + tz * height_z
         hw = _half_width_at_z(tz)
         row_o: list[bmesh.types.BMVert] = []
         row_i: list[bmesh.types.BMVert] = []
         for i in range(nx + 1):
             tx = (i / float(nx)) * 2.0 - 1.0  # -1..+1
             x = tx * hw
-            # Wrap edges smoothly inward toward the torso centerline
-            bend = -facing_sign * curve_depth * (tx * tx)
+            # Subtle ergonomic neck U-scoop strictly inside central neck cutout (`|x| < 0.056m`) near top edge
+            z = z_base
+            if neck_scoop_z > 0.0 and tz > 0.78 and abs(x) < 0.056:
+                u_n = 1.0 - (abs(x) / 0.056) ** 2
+                u_z = C.smoothstep((tz - 0.78) / 0.22)
+                z -= neck_scoop_z * u_n * u_z
+            # Wrap edges smoothly inward toward torso centerline along full chest width reference `hx`
+            tx_curve = x / max(1e-4, hx)
+            bend = -facing_sign * curve_depth * (tx_curve * tx_curve)
             row_o.append(bm.verts.new((x, y_outer + bend, z)))
             row_i.append(bm.verts.new((x, y_inner + bend, z)))
         outer_grid.append(row_o)
         inner_grid.append(row_i)
 
     created_faces: list[bmesh.types.BMFace] = []
+    surface_faces: list[bmesh.types.BMFace] = []
     for j in range(nz):
         for i in range(nx):
             f_o = bm.faces.new((outer_grid[j][i], outer_grid[j][i + 1], outer_grid[j + 1][i + 1], outer_grid[j + 1][i]))
             f_i = bm.faces.new((inner_grid[j][i + 1], inner_grid[j][i], inner_grid[j + 1][i], inner_grid[j + 1][i + 1]))
             created_faces.extend([f_o, f_i])
+            surface_faces.extend([f_o, f_i])
 
-    # Stitch perimeter edges cleanly
+    # Stitch perimeter side walls cleanly into a watertight manifold ballistic slab
     for i in range(nx):
         created_faces.append(bm.faces.new((outer_grid[0][i + 1], outer_grid[0][i], inner_grid[0][i], inner_grid[0][i + 1])))
         created_faces.append(bm.faces.new((outer_grid[nz][i], outer_grid[nz][i + 1], inner_grid[nz][i + 1], inner_grid[nz][i])))
@@ -1267,9 +1377,174 @@ def _add_contoured_carrier_panel(
         created_faces.append(bm.faces.new((outer_grid[j][0], outer_grid[j + 1][0], inner_grid[j + 1][0], inner_grid[j][0])))
         created_faces.append(bm.faces.new((outer_grid[j + 1][nx], outer_grid[j][nx], inner_grid[j][nx], inner_grid[j + 1][nx])))
 
+    # Crisp tactical chamfer along outer/inner perimeter corners of thick ballistic carrier panels
+    thick = abs(y_outer - y_inner)
+    if thick >= 0.012:
+        perim_v: set[bmesh.types.BMVert] = set()
+        for i in range(nx + 1):
+            perim_v.update((outer_grid[0][i], outer_grid[nz][i], inner_grid[0][i], inner_grid[nz][i]))
+        for j in range(nz + 1):
+            perim_v.update((outer_grid[j][0], outer_grid[j][nx], inner_grid[j][0], inner_grid[j][nx]))
+        perim_edges = [
+            e for e in bm.edges
+            if e.verts[0] in perim_v and e.verts[1] in perim_v
+            and abs(e.verts[0].co.y - e.verts[1].co.y) < thick * 0.55
+        ]
+        if perim_edges:
+            bev = bmesh.ops.bevel(
+                bm,
+                geom=perim_edges,
+                offset=min(0.0032, thick * 0.22),
+                segments=2,
+                profile=0.5,
+                affect="EDGES",
+                clamp_overlap=True,
+            )
+            created_faces = list(set(created_faces) | set(bev.get("faces", [])))
+
+    surf_set = set(surface_faces)
     for f in created_faces:
-        f.material_index = int(mat_idx)
-        f.smooth = False
+        if f.is_valid:
+            f.material_index = int(mat_idx)
+            f.smooth = f in surf_set
+
+
+def _add_contoured_cummerbund_wrap(
+    bm: bmesh.types.BMesh,
+    side: float,
+    y_front: float,
+    y_back: float,
+    x_edge_mid: float,
+    x_rib_mid: float,
+    thickness: float,
+    z_bot: float,
+    z_top_end: float,
+    z_top_axilla: float,
+    mat_idx: int = 0,
+) -> None:
+    """
+    Build a watertight contoured side cummerbund wrap arching cleanly around `+-x_rib_mid` lateral ribs
+    and tucking seamlessly into the front (`y_front`) and rear (`y_back`) ballistic panels (ZERO shirt gaps!).
+    """
+    ny = 12
+    nz = 6
+    ht = thickness * 0.5
+    outer_grid: list[list[bmesh.types.BMVert]] = []
+    inner_grid: list[list[bmesh.types.BMVert]] = []
+
+    for j in range(nz + 1):
+        tz = j / float(nz)
+        row_o: list[bmesh.types.BMVert] = []
+        row_i: list[bmesh.types.BMVert] = []
+        for i in range(ny + 1):
+            ty = i / float(ny)
+            y = y_front + (y_back - y_front) * ty
+            # Full generous lateral rib arch peaking cleanly outside +-0.205m ribs + knit sweater!
+            arch = math.sin(ty * math.pi) ** 0.72
+            x_mid = x_edge_mid + (x_rib_mid - x_edge_mid) * arch
+            x_out = side * (x_mid + ht)
+            x_in = side * (x_mid - ht)
+            # Ergonomic low-cut armhole scoop at mid-axilla while staying tall at front/rear junctions
+            z_top = z_top_end + (z_top_axilla - z_top_end) * (math.sin(ty * math.pi) ** 1.4)
+            z = z_bot + (z_top - z_bot) * tz
+            row_o.append(bm.verts.new((x_out, y, z)))
+            row_i.append(bm.verts.new((x_in, y, z)))
+        outer_grid.append(row_o)
+        inner_grid.append(row_i)
+
+    created_faces: list[bmesh.types.BMFace] = []
+    surface_faces: list[bmesh.types.BMFace] = []
+    for j in range(nz):
+        for i in range(ny):
+            f_o = bm.faces.new((outer_grid[j][i], outer_grid[j][i + 1], outer_grid[j + 1][i + 1], outer_grid[j + 1][i]))
+            f_i = bm.faces.new((inner_grid[j][i + 1], inner_grid[j][i], inner_grid[j + 1][i], inner_grid[j + 1][i + 1]))
+            created_faces.extend([f_o, f_i])
+            surface_faces.extend([f_o, f_i])
+
+    for i in range(ny):
+        created_faces.append(bm.faces.new((outer_grid[0][i + 1], outer_grid[0][i], inner_grid[0][i], inner_grid[0][i + 1])))
+        created_faces.append(bm.faces.new((outer_grid[nz][i], outer_grid[nz][i + 1], inner_grid[nz][i + 1], inner_grid[nz][i])))
+    for j in range(nz):
+        created_faces.append(bm.faces.new((outer_grid[j][0], outer_grid[j + 1][0], inner_grid[j + 1][0], inner_grid[j][0])))
+        created_faces.append(bm.faces.new((outer_grid[j + 1][ny], outer_grid[j][ny], inner_grid[j][ny], inner_grid[j + 1][ny])))
+
+    surf_set = set(surface_faces)
+    for f in created_faces:
+        if f.is_valid:
+            f.material_index = int(mat_idx)
+            f.smooth = f in surf_set
+
+
+def _add_contoured_shoulder_pad(
+    bm: bmesh.types.BMesh,
+    side: float,
+    y_front: float,
+    y_back: float,
+    z_end_bot: float,
+    z_apex_bot: float,
+    thickness_z: float,
+    x_neck_half: float,
+    pad_width: float,
+    mat_idx: int = 0,
+) -> None:
+    """
+    Build a thick, contoured beveled tactical shoulder pad arching cleanly ABOVE shoulder tops
+    (`z_apex_bot .. z_apex_bot + thickness_z`, e.g. `+0.230 .. +0.258m`) with exact `2 * x_neck_half`
+    (`0.10m`) neck cutout width and zero width/height axis swap!
+    """
+    n_seg = 14
+    cham_x = min(0.008, pad_width * 0.14)
+    cham_z = min(0.0055, thickness_z * 0.24)
+    rings: list[list[bmesh.types.BMVert]] = []
+
+    for i in range(n_seg + 1):
+        t = i / float(n_seg)
+        y = y_front + (y_back - y_front) * t
+        arch = math.sin(t * math.pi) ** 0.78
+        zb = z_end_bot + (z_apex_bot - z_end_bot) * arch
+        zt = zb + thickness_z
+        # Maintain exact 0.10m neck cutout at front/back panel junctions + gentle +12mm trapezius clearance at mid-neck!
+        x_in = x_neck_half + 0.012 * math.sin(t * math.pi)
+        x_out = x_in + pad_width
+
+        # 8-vertex chamfered rectangular pad cross-section in (X, Z) plane
+        prof_xz = [
+            (x_in + cham_x, zb),
+            (x_out - cham_x, zb),
+            (x_out, zb + cham_z),
+            (x_out, zt - cham_z),
+            (x_out - cham_x, zt),
+            (x_in + cham_x, zt),
+            (x_in, zt - cham_z),
+            (x_in, zb + cham_z),
+        ]
+        if side < 0.0:
+            prof_xz = [(-px, pz) for px, pz in reversed(prof_xz)]
+        rings.append([bm.verts.new((px, y, pz)) for px, pz in prof_xz])
+
+    n_p = len(rings[0])
+    created_faces: list[bmesh.types.BMFace] = []
+    for i in range(n_seg):
+        r0 = rings[i]
+        r1 = rings[i + 1]
+        for s in range(n_p):
+            sn = (s + 1) % n_p
+            created_faces.append(bm.faces.new((r0[s], r0[sn], r1[sn], r1[s])))
+
+    try:
+        created_faces.append(bm.faces.new(list(reversed(rings[0]))))
+    except ValueError:
+        pass
+    try:
+        created_faces.append(bm.faces.new(rings[-1]))
+    except ValueError:
+        pass
+
+    for f in created_faces:
+        if f.is_valid:
+            f.material_index = int(mat_idx)
+            f.smooth = True
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1877,37 +2152,59 @@ def _build_stage3_clinical_bfd(
         shadow=False,
     )
 
-    # F. Surface-Conforming `TexWave` Shockwave Cone originating at World (40.02, 0.0, 1.35) -> local (0.02, 0.0, 0.0)
+    # F. Surface-Conforming Dual-Layer `TexWave` Shockwave Shell Wrapping Cleanly Across Front of Sternum & Ribs #2-#5!
+    # Anchored at local (0.025, -0.005, -0.004) -> wraps 4..9mm IN FRONT OF flexed sternum & ribs #2-#5 at f=755,
+    # keeping local `LENGTH(TexCoord.Object)` inside 0.002..0.115m (< shader r_front=0.143m at f=755!) for bold rings!
     bm_cone = bmesh.new()
-    c_rings_sw = 12
-    c_segs_sw = 28
-    sw_verts: list[list[bmesh.types.BMVert]] = []
-    for ri in range(c_rings_sw + 1):
-        t = ri / float(c_rings_sw)
-        # Concave acoustic blast wave spreading across anterior sternum, ribs #2-#5 & heart
-        x_sw = 0.005 + 0.095 * t
-        rad_sw = 0.008 + 0.115 * (t ** 0.78)
-        ring = []
-        for si in range(c_segs_sw):
-            ang = math.tau * si / float(c_segs_sw)
-            ring.append(bm_cone.verts.new((x_sw, rad_sw * math.cos(ang), rad_sw * math.sin(ang))))
-        sw_verts.append(ring)
-    for ri in range(c_rings_sw):
-        for si in range(c_segs_sw):
-            sn = (si + 1) % c_segs_sw
-            f = bm_cone.faces.new((sw_verts[ri][si], sw_verts[ri][sn], sw_verts[ri + 1][sn], sw_verts[ri + 1][si]))
-            f.material_index = 0
-            f.smooth = True
+    c_rings_sw = 14
+    c_segs_sw = 32
+    for x_layer_off in (0.0, 0.0028):
+        sw_verts: list[list[bmesh.types.BMVert]] = []
+        for ri in range(c_rings_sw + 1):
+            t = ri / float(c_rings_sw)
+            r_frac = 0.02 + 0.98 * (t ** 0.92)
+            ring = []
+            for si in range(c_segs_sw):
+                ang = math.tau * si / float(c_segs_sw)
+                ca = math.cos(ang)
+                sa = math.sin(ang)
+                # Sweep generously across camera-facing -Y rib arches (`0.112m`) & medial +Y sternum (`0.072m`)
+                y_span = 0.112 if ca < 0.0 else 0.072
+                yl = r_frac * y_span * ca
+                zl = r_frac * 0.088 * sa
+                # Hug anterior ribcage contour cleanly in front of outer bone cortex across sternum + Ribs #2-#5
+                xl = x_layer_off + 0.022 * ((abs(yl) / 0.112) ** 2.2) + 0.003 * ((abs(zl) / 0.088) ** 2.0)
+                ring.append(bm_cone.verts.new((xl, yl, zl)))
+            sw_verts.append(ring)
+        for ri in range(c_rings_sw):
+            for si in range(c_segs_sw):
+                sn = (si + 1) % c_segs_sw
+                f = bm_cone.faces.new((sw_verts[ri][si], sw_verts[ri][sn], sw_verts[ri + 1][sn], sw_verts[ri + 1][si]))
+                f.material_index = 0
+                f.smooth = True
+        try:
+            f_cap = bm_cone.faces.new(sw_verts[0])
+            f_cap.material_index = 0
+            f_cap.smooth = True
+        except ValueError:
+            pass
+
+    # Strictly orient EVERY shockwave face normal outward toward -X/-Y Beat 3 camera (`Backfacing == 0.0`!)
+    bm_cone.normal_update()
+    for f in bm_cone.faces:
+        if f.normal.x > 0.0:
+            f.normal_flip()
 
     shockwave_obj = _finalize_bmesh(
         "Stage3_BFD_ShockwaveCone",
         bm_cone,
         [mat_shock],
         col,
-        location=(0.020, 0.0, 0.0),  # World = (40.02, 0.0, 1.35)!
+        location=(0.025, -0.005, -0.004),  # World = (40.025, -0.005, 1.346), cleanly in front of sternum & ribs #2-#5!
         parent=stage_root,
         smooth=True,
         shadow=False,
+        recalc_normals=False,
     )
     _set_visibility_window(shockwave_obj, C.EV["bfd_slam_start"], 900, total_frames)
 
@@ -1935,33 +2232,35 @@ def _build_stage3_clinical_bfd(
         b3_slug.keyframe_insert(data_path="location", frame=f)
 
         ph = C.beat3_shockwave_phase_at(f)
-        sw_sc = 0.16 + 0.96 * C.smoothstep(ph * 1.15)
+        # Reaches generous 1.31x span at f=755 (ph=0.46) wrapping cleanly across sternum & Ribs #2-#5!
+        sw_sc = 0.48 + 0.88 * C.smoothstep(ph * 1.85)
         shockwave_obj.scale = (sw_sc, sw_sc, sw_sc)
         shockwave_obj.keyframe_insert(data_path="scale", frame=f)
         _keyframe_shader_phase(phase_node, f, ph)
 
-    # G. Razor-Minimal Bare White Caliper (`|<- 44 mm ->|`, ZERO dark box plaque!)
-    # Exact span: X = 40.000 to X = 40.044 above the crater at World Z = 1.44m (local z = +0.090m, y = -0.022m)
-    caliper_root = _create_empty("Stage3_Caliper_44mm_Root", col, location=(0.0, -0.022, +0.090), parent=stage_root)
+    # G. Razor-Minimal Bare White Caliper (`|<- 44 mm ->|`, ZERO dark box plaque, ZERO sternum/rib intersection!)
+    # Exact span: X = 40.000 to X = 40.044 cleanly ABOVE sternum Manubrium (z<=+0.118) & Rib #1 (z<=+0.109)
+    # at local (0.0, -0.036, +0.128) => World Z = 1.478m (`+11mm` bone clearance in both Y and Z!)
+    caliper_root = _create_empty("Stage3_Caliper_44mm_Root", col, location=(0.0, -0.036, +0.128), parent=stage_root)
     bm_cal = bmesh.new()
-    cal_r = 0.0009  # 1.8 mm diameter razor-clean white caliper lines
-    # Left witness tick at local x = 0.000 (World 40.000)
-    _add_tube_along_points(bm_cal, [Vector((0.000, 0.0, -0.024)), Vector((0.000, 0.0, +0.016))], radii=cal_r, sides=6, mat_idx=0)
-    # Right witness tick at local x = 0.044 (World 40.044)
-    _add_tube_along_points(bm_cal, [Vector((0.044, 0.0, -0.024)), Vector((0.044, 0.0, +0.016))], radii=cal_r, sides=6, mat_idx=0)
+    cal_r = 0.0012  # Crisp 2.4 mm diameter bold surgical-white caliper lines
+    # Left witness tick at local x = 0.000 (World 40.000, open clinical air above Kevlar cut edge)
+    _add_tube_along_points(bm_cal, [Vector((0.000, 0.0, -0.014)), Vector((0.000, 0.0, +0.008))], radii=cal_r, sides=6, mat_idx=0)
+    # Right witness tick at local x = 0.044 (World 40.044, z_bot = +0.120 cleanly ABOVE Manubrium +0.118 & Rib #1!)
+    _add_tube_along_points(bm_cal, [Vector((0.044, 0.0, -0.008)), Vector((0.044, 0.0, +0.008))], radii=cal_r, sides=6, mat_idx=0)
     # Horizontal measurement bar spanning exact 0.000 -> 0.044
-    _add_tube_along_points(bm_cal, [Vector((0.000, 0.0, +0.004)), Vector((0.044, 0.0, +0.004))], radii=cal_r, sides=6, mat_idx=0)
+    _add_tube_along_points(bm_cal, [Vector((0.000, 0.0, +0.002)), Vector((0.044, 0.0, +0.002))], radii=cal_r, sides=6, mat_idx=0)
     # Crisp minimal left & right arrowheads (`<-` and `->`)
     _add_tube_along_points(
         bm_cal,
-        [Vector((0.007, 0.0, +0.010)), Vector((0.000, 0.0, +0.004)), Vector((0.007, 0.0, -0.002))],
+        [Vector((0.007, 0.0, +0.008)), Vector((0.000, 0.0, +0.002)), Vector((0.007, 0.0, -0.004))],
         radii=cal_r,
         sides=6,
         mat_idx=0,
     )
     _add_tube_along_points(
         bm_cal,
-        [Vector((0.037, 0.0, +0.010)), Vector((0.044, 0.0, +0.004)), Vector((0.037, 0.0, -0.002))],
+        [Vector((0.037, 0.0, +0.008)), Vector((0.044, 0.0, +0.002)), Vector((0.037, 0.0, -0.004))],
         radii=cal_r,
         sides=6,
         mat_idx=0,
@@ -1978,7 +2277,7 @@ def _build_stage3_clinical_bfd(
     )
     _set_visibility_window(caliper_lines, C.EV["bfd_slam_start"], 900, total_frames)
 
-    # Bare white extruded `"44 mm"` font curve directly above the caliper (NO dark box plaque!)
+    # Bare white extruded `"44 mm"` font curve directly above the caliper (NO dark box plaque, ZERO sternum overlap!)
     cal_font_curve = bpy.data.curves.new("Stage3_Caliper_44mm_Text_Curve", type="FONT")
     cal_font_curve.body = "44 mm"
     if bold_font is not None:
@@ -1987,15 +2286,15 @@ def _build_stage3_clinical_bfd(
     cal_font_curve.space_character = 1.04
     cal_font_curve.align_x = "CENTER"
     cal_font_curve.align_y = "BOTTOM"
-    cal_font_curve.extrude = 0.0010
-    cal_font_curve.bevel_depth = 0.00025
+    cal_font_curve.extrude = 0.0012
+    cal_font_curve.bevel_depth = 0.00028
     cal_font_curve.bevel_resolution = 1
     cal_font_curve.materials.append(mat_caliper)
 
     cal_text_obj = bpy.data.objects.new("Stage3_Caliper_44mm_Text", cal_font_curve)
-    # Local (+0.022, 0.0, +0.020) => World (40.022, -0.022, 1.460); rot +90 X, -16 Z => dead-on Beat 3 camera!
-    cal_text_obj.location = (0.022, 0.0, +0.020)
-    cal_text_obj.rotation_euler = (math.pi * 0.5, 0.0, math.radians(-16.0))
+    # Local (+0.022, 0.0, +0.011) => World (40.022, -0.036, 1.489); rot +90 X, -26 Z => dead-on Beat 3 camera!
+    cal_text_obj.location = (0.022, 0.0, +0.011)
+    cal_text_obj.rotation_euler = (math.pi * 0.5, 0.0, math.radians(-26.0))
     cal_text_obj.parent = caliper_root
     if hasattr(cal_text_obj, "visible_shadow"):
         cal_text_obj.visible_shadow = False
