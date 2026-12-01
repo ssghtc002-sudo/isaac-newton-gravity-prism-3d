@@ -525,11 +525,11 @@ def _add_beveled_box(
             clamp_overlap=True,
         )
         faces = list(set(faces) | set(bev.get("faces", [])))
-    for f in faces:
-        if f.is_valid:
-            f.material_index = int(mat_idx)
-            f.smooth = bool(smooth)
-    return faces
+    valid_faces = [f for f in faces if f.is_valid]
+    for f in valid_faces:
+        f.material_index = int(mat_idx)
+        f.smooth = bool(smooth)
+    return valid_faces
 
 
 def _add_tube_along_points(
