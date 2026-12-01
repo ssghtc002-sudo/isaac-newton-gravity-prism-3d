@@ -34,21 +34,22 @@ import studio_compositor  # noqa: E402
 import studio_physics  # noqa: E402
 
 DEFAULT_PREVIEW_FRAMES: list[int] = [
-    1,     # Beat 1A Frame-1 Mute Test: Glock 19 Gen 5 macro
-    60,    # Beat 1A Gun Fire: 3-layer muzzle flash + cycling slide
-    140,   # Beat 1B Supersonic 9mm bullet-ride / front-3/4 SWAT standoff
-    214,   # Beat 1C Point-blank 9mm chest hit + kinetic recoil
-    380,   # Beat 2 Mode A Cobalt-Teal: 7-layer floating bench exploding apart
-    525,   # Beat 2 Exploded 7-layer peak + golden Kevlar edge-highlight pulse
-    790,   # Beat 3 MONEY-SHOT: Supersonic 7,500 m/s stress-wave launching across 252 3D Kevlar yarns
-    1020,  # Beat 3 Radial stress-wave engulfing woven golden spiderweb
-    1480,  # Beat 4 Side cutaway: mushrooming 9mm + 34mm Roma Plastilina clay dent vs 44mm caliper
-    1775,  # Beat 5A 5.56mm M855 green-tip slicing clean through soft Kevlar
-    1968,  # Beat 5B 5.56mm hitting raw AR500 steel -> fiery upward spall past witness neck
-    2164,  # Beat 6 CLIMAX Dwell: 5.56mm tip erosion sparks on 10mm SiC ceramic plate
-    2210,  # Beat 6 CLIMAX Shatter: Baked 36-shard Voronoi SiC shatter cone caught by UHMWPE!
-    2580,  # Beat 7 Stage 1 SWAT Operator survivor holding cracked Level IV ceramic plate
-    2700,  # Beat 7B Seamless 0.000mm loop-lock return to Frame-1 Glock macro
+    1,     # Beat 1 Frame-1 Mute Test: Glock 19 Gen 5 macro
+    68,    # Beat 1 Mast Gun Fire: 3-layer fireball + shockwave ring + 36 sparks + cycling slide
+    350,   # Beat 2 5-Second Ultra Slow-Mo Bullet Tracking (cyan air-vortex rings)
+    520,   # Beat 2 Slow-Mo bullet closing in on Bodyguard vest
+    608,   # Beat 3 Point-blank chest impact + fabric ripple & recoil
+    910,   # Beat 4 Layer 1 (1000D CORDURA) ripping + 3D label #1
+    1035,  # Beat 4 Layer 2 (WATERPROOF TPU) piercing + 3D label #2
+    1290,  # Beat 5 Layer 3 (30-PLY KEVLAR) spiderweb stretch + stress-wave + 3D label #3
+    1470,  # Beat 5 Bullet crushed flat into copper mushroom inside Kevlar
+    1600,  # Beat 6 Layer 4 (UHMWPE BACKER) stopping bullet dead + 3D label #4
+    1710,  # Beat 6 Layer 5 (TRAUMA FOAM) cushion + 3D label #5
+    1810,  # Beat 6 Layer 6 (3D SPACER MESH) dispersion + 3D label #6
+    1935,  # Beat 7 Funny Finale: Bodyguard plucking flattened bullet from smoking vest
+    1976,  # Beat 7 Funny Finale: Smug grin + eyebrow raise flicking bullet away
+    2015,  # Beat 7 Funny Finale: Casual shoulder dust brush
+    2100,  # Beat 7 Seamless 0.000mm loop-lock return to Frame-1 Glock macro
 ]
 
 
@@ -85,36 +86,37 @@ def build_scene(
         glare_threshold=1.18,
         glare_size=0.55,
         glare_strength=0.32,
-        dispersion=0.0,  # Zero sclera chromatic fringing across portraits & macro stages!
+        dispersion=0.0,  # Zero sclera chromatic fringing across portraits & 3D layer labels!
         vignette_factor=0.14,
     )
 
-    col_env = _get_or_create_collection("01_MultiStage_Proving_Environments")
-    col_weapons = _get_or_create_collection("02_Hero_Weapons_Ballistics")
-    col_armor = _get_or_create_collection("03_Hero_7Layer_Armor_Physics")
-    col_chars = _get_or_create_collection("04_MPFB2_Characters")
+    col_env = _get_or_create_collection("01_Range_And_TealStudio_Environments")
+    col_weapons = _get_or_create_collection("02_Hero_Glock_And_TrackedBullet")
+    col_armor = _get_or_create_collection("03_Hero_6Layer_Armor_And_3DLabels")
+    col_chars = _get_or_create_collection("04_MPFB2_Hero_Characters")
     col_cam = _get_or_create_collection("05_Cinema_Camera")
 
-    print("[Scene 1/6] Building Real 2K CC0 PBR & Anti-Toy BSDF Material Library...", flush=True)
+    print("[Scene 1/6] Building @zackdfilms 2K CC0 PBR & 6-Layer + 3D Plaque Material Library...", flush=True)
     mats = explainer_materials.build_materials()
 
-    print("[Scene 2/6] Building 4 Spatial Stages, 32-Bit EXR HDRI IBL & CC0 Range Props...", flush=True)
+    print("[Scene 2/6] Building 2 Zero-Leak Stages (Daylight Range + Matte Teal Cyclorama)...", flush=True)
     range_env.build_environment(col_env, mats=mats, total_frames=total_frames)
 
-    print("[Scene 3/6] Building Glock 19 Gen 5, 9mm Mushrooming Slug, 5.56mm M855 & Spall FX...", flush=True)
+    print("[Scene 3/6] Building Glock 19 Gen 5, Mast Fireball FX, 5s Tracked Bullet & Funny Plucked Slug...", flush=True)
     ballistics_weapons_asset.build_weapons(col_weapons, mats=mats, total_frames=total_frames)
 
-    print("[Scene 4/6] Building 7-Layer Exploded Bench, 252 3D Kevlar Yarns, NIJ Clay & 36-Shard SiC Voronoi...", flush=True)
+    print("[Scene 4/6] Building 6-Layer Jacket Cutaway, 256 3D Kevlar Splines & 6 3D Obsidian Labels...", flush=True)
     layers_and_physics_asset.build_armor_and_physics(col_armor, mats=mats, total_frames=total_frames)
 
-    print("[Scene 5/6] Building 2 Distinct 4K MPFB2 Characters (AgX Warm Skin & Living Acting)...", flush=True)
+    print("[Scene 5/6] Building Brand-New Secret-Service Bodyguard (Funny Finale) & Test Marksman...", flush=True)
     characters.build_characters(col_chars, mats=mats, total_frames=total_frames)
 
-    print("[Scene 6/6] Building 7-Beat Cinema Camera (6-Blade Bokeh) & Baking Real Physics...", flush=True)
+    print("[Scene 6/6] Building 7-Beat Cinema Camera (f/1.9 Bokeh & f/8.0 Crisp Labels)...", flush=True)
     cinema_camera.build_camera(col_cam, total_frames=total_frames)
 
-    # Bake deterministic RigidBody Voronoi shatter across Beat 6 (fast headless point-cache bake!)
-    studio_physics.bake_all_simulations(frame_start=1, frame_end=total_frames)
+    # Bake point caches only when RigidBody world is active
+    if scene.rigidbody_world is not None:
+        studio_physics.bake_all_simulations(frame_start=1, frame_end=total_frames)
 
     # Zero-downgrade Native-4K Cycles speedups (persistent BVH/textures in GPU VRAM + adaptive sampling + smart bounces)
     scene.render.use_persistent_data = True

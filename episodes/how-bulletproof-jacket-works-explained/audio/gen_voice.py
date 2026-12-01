@@ -1,22 +1,20 @@
 """
 gen_voice.py — V16 Broadcast Neural Voiceover Engine for `how-bulletproof-jacket-works-explained`
-("How a Bulletproof Jacket Actually Works (All 7 Layers Explained)", 45.0 s @ 60 fps).
+("How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)", 35.0 s @ 60 fps, AUDIO_VERSION v2.0).
 
 Strictly obeys AGENTS.md V16 Section 6:
-  - Synthesizes EVERY segment in `explainer_contract.VOICE_SEGMENTS` using `edge-tts`
-    (`en-US-BrianNeural`, `-1Hz` pitch)
-  - Natural US-English documentary inflection:
-      * Beats 1–4: contract pacing (`+0%` .. `+3%`)
-      * Beats 5–6 rifle climax (`seg06`–`seg09`): `+4%` subtle energy/rate lift
-      * Beat 7 payoff (`seg10`): `-4%` gravitas
+  - Reads `C.VOICE_SEGMENTS`, `C.DURATION_S` (35.0 s), and `C.AUDIO_VERSION` ("v2.0") directly from
+    `explainer_contract.py`
+  - Synthesizes all 7 `@zackdfilms` segments via `edge-tts` (`en-US-BrianNeural`):
+      * Beats 1–4 & 6: conversational authoritative documentary pacing (contract rate, `-1Hz` pitch)
+      * Beat 5 Kevlar spiderweb catch (`seg05_kevlar_net`): `+3%` excitement lift (`+0Hz` pitch)
+      * Beat 7 funny survivor finale (`seg07_funny_finale`): warm witty delivery (`-2%` rate, `+1Hz` pitch)
   - ZERO hard-slicing (`[:max_samples]`) of speech; gentle FFmpeg `atempo <= 1.12x` only if needed
     so every syllable finishes cleanly with `>= 40 ms` tail room
-  - Deliberate `160–220 ms` breath silence before the `12.0s` (`seg03_rehook_wave_a`) & `28.0s`
-    (`seg06_rifle_pierce`) twists, plus `>= 160 ms` breath into the `36.35s` Voronoi climax
-  - Exact `WordBoundary` timestamp capture -> `audio/output/voice_manifest.json`
+  - Exact `WordBoundary` timestamp capture (`exact_word_boundary=True`) -> `audio/output/voice_manifest.json`
   - FFmpeg broadcast vocal EQ & polish: `highpass=f=85`, `+2 dB @ 120 Hz`, `+2.5 dB @ 3.2 kHz`,
     `-2.2 dB @ 6.5 kHz` gentle de-esser, soft 3:1 compressor
-  - Output: exact `48000 Hz`, Stereo PCM_16, `45.000 s` (`2,160,000` samples) `audio/output/voice_stem.wav`
+  - Output: exact `48000 Hz`, Stereo PCM_16, `35.000 s` (`1,680,000` samples) `audio/output/voice_stem.wav`
 """
 from __future__ import annotations
 
@@ -45,7 +43,7 @@ import explainer_contract as C  # noqa: E402
 SR = 48000
 CHANNELS = 2
 DURATION_S = float(C.DURATION_S)
-TOTAL_SAMPLES = int(round(DURATION_S * SR))  # Exact 2,160,000 samples @ 48 kHz
+TOTAL_SAMPLES = int(round(DURATION_S * SR))  # Exact 1,680,000 samples @ 48 kHz for 35.0 s
 
 DEFAULT_VOICE = "en-US-BrianNeural"
 DEFAULT_PITCH = "-1Hz"
@@ -53,12 +51,12 @@ MAX_ATEMPO = 1.12
 MIN_TAIL_ROOM_MS = 40
 DEFAULT_INTERLINE_PAUSE_MS = 45
 
-# Deliberate silence enforced before major narrative twists & climax
-# Target 160-220 ms before 12.0s (seg03) and 28.0s (seg06), and >= 160 ms into 36.35s climax (seg09)
+# Deliberate breath silence enforced before major visual/narrative pivots
 TWIST_PAUSE_MS: dict[str, int] = {
-    "seg03_rehook_wave_a": 180,   # 12.00s Re-Hook #1: "Now watch what really happens..."
-    "seg06_rifle_pierce": 180,    # 28.00s Re-Hook #2: "But a pointed rifle round slices..."
-    "seg09_ceramic_climax": 160,  # 36.35s Climax breath across 320 ms BGM silence & 36.30s shatter
+    "seg03_impact": 160,        # 9.55s: cut to SWAT chest impact & recoil
+    "seg04_outer_layers": 160,  # 13.55s: transition into 6-layer illuminated cutaway
+    "seg05_kevlar_net": 180,    # 18.55s: 30-ply golden Kevlar spiderweb climax
+    "seg07_funny_finale": 180,  # 30.85s: funny survivor payoff & dust brush
 }
 
 # Broadcast vocal polish filter chain via FFmpeg
@@ -76,18 +74,32 @@ def _alnum_lower(text: str) -> str:
 
 
 def _parse_rate_pct(item: dict[str, Any]) -> int:
-    """Resolve documentary inflection rate (Beats 5-6 lift +4%, Beat 7 gravitas -4%)."""
+    """Resolve documentary inflection rate (+3% excitement on Kevlar catch, -2% warm witty Beat 7 finale)."""
+    sid = str(item.get("id", ""))
     beat = str(item.get("beat", ""))
-    if beat in ("beat5", "beat6"):
-        return 4
-    if beat == "beat7":
-        return -4
+    if sid == "seg05_kevlar_net" or beat == "beat5":
+        return 3
+    if sid == "seg07_funny_finale" or beat == "beat7":
+        return -2
     if "rate" in item:
         raw = str(item["rate"]).strip().rstrip("%").strip()
         return int(round(float(raw)))
     if "rate_pct" in item:
         return int(item["rate_pct"])
     return int(item.get("rateDelta", 0))
+
+
+def _resolve_pitch(item: dict[str, Any], default_pitch: str = DEFAULT_PITCH) -> str:
+    """Resolve subtle prosody pitch: crisp excitement on Kevlar catch, warm witty lift on Beat 7 finale."""
+    if "pitch" in item:
+        return str(item["pitch"])
+    sid = str(item.get("id", ""))
+    beat = str(item.get("beat", ""))
+    if sid == "seg05_kevlar_net" or beat == "beat5":
+        return "+0Hz"
+    if sid == "seg07_funny_finale" or beat == "beat7":
+        return "+1Hz"
+    return default_pitch
 
 
 def _prepare_tts_text(text: str) -> str:
@@ -423,7 +435,7 @@ def synthesize_narration(
             raise ValueError(f"{sid} references unknown beat {beat!r}")
 
         voice = str(item.get("voice", voice_name))
-        pitch = str(item.get("pitch", pitch_default))
+        pitch = _resolve_pitch(item, pitch_default)
         pan = float(item.get("pan", 0.0))
 
         pause_before_ms = _pause_before_ms_for(item, idx)
@@ -437,11 +449,11 @@ def synthesize_narration(
             next_item = segments[idx + 1]
             next_start = float(next_item.get("start_s", next_item.get("t0", duration_s)))
             next_pause_s = _pause_before_ms_for(next_item, idx + 1) / 1000.0
-            # Always keep >= 40 ms clean tail room AND preserve twist pause before next segment
+            # Always keep >= 40 ms clean tail room AND preserve breath pause before next segment
             hard_max_end = min(next_start - max(next_pause_s, MIN_TAIL_ROOM_MS / 1000.0), duration_s - 0.04)
         else:
-            # Beat 7 finale ends <= 44.20s (0.80s early drop for smooth whip-return loop)
-            hard_max_end = min(planned_end, duration_s - 0.75)
+            # Beat 7 finale ends <= 34.05s (>= 0.95s early drop before 35.0s loop whip-return)
+            hard_max_end = min(planned_end, duration_s - 0.95)
 
         target_end = min(planned_end, hard_max_end)
         target_slot = target_end - t0
@@ -459,10 +471,10 @@ def synthesize_narration(
         cdur = len(comp) / float(sample_rate)
 
         # Only re-synthesize at a slightly brisker neural rate if gentle atempo <= 1.12x alone cannot fit
-        for lim_ratio, rate_cap in ((MAX_ATEMPO * 0.965, 24), (MAX_ATEMPO * 0.985, 36)):
+        for lim_ratio, rate_cap in ((MAX_ATEMPO * 0.985, 18), (MAX_ATEMPO * 0.992, 28)):
             if cdur > hard_slot * lim_ratio:
                 dur_base = cdur * (1.0 + rate_pct / 100.0)
-                dur_target = target_slot * 1.03
+                dur_target = hard_slot * 1.075
                 cand_rate = max(
                     rate_pct + 3,
                     min(rate_cap, int(math.ceil((dur_base / dur_target - 1.0) * 100.0))),
@@ -510,23 +522,6 @@ def synthesize_narration(
 
         t1 = t0 + proc_dur
 
-        # If this segment precedes a major twist (12.0s or 28.0s), align its placement cleanly so
-        # the silence immediately preceding the twist lands right inside the dramatic 160-220 ms band
-        # whenever the spoken line finishes slightly early inside its slot.
-        if idx + 1 < len(segments):
-            next_id = str(segments[idx + 1]["id"])
-            if next_id in ("seg03_rehook_wave_a", "seg06_rifle_pierce"):
-                next_planned_start = float(segments[idx + 1]["start_s"])
-                gap_to_twist_ms = (next_planned_start - t1) * 1000.0
-                if gap_to_twist_ms > 220.0:
-                    # Nudge start forward gently within slot so pre-twist silence sits cleanly at ~195 ms
-                    target_t1 = next_planned_start - 0.195
-                    shifted_t0 = target_t1 - proc_dur
-                    min_allowed_t0 = planned_start if idx == 0 else max(planned_start, prev_t1 + pause_before_s)
-                    if shifted_t0 >= min_allowed_t0:
-                        t0 = shifted_t0
-                        t1 = t0 + proc_dur
-
         gap_before_ms = (t0 - prev_t1) * 1000.0 if idx > 0 else t0 * 1000.0
         if idx > 0 and gap_before_ms + 0.5 < pause_before_ms:
             raise RuntimeError(f"{sid} breath pause violated: {gap_before_ms:.1f}ms < {pause_before_ms}ms")
@@ -557,6 +552,7 @@ def synthesize_narration(
                 "end_s": round(t1, 4),
                 "duration_s": round(proc_dur, 4),
                 "rate": f"{rate_pct:+d}%",
+                "pitch": pitch,
                 "atempo": round(atempo, 4),
                 "pause_before_ms": pause_before_ms,
                 "actual_gap_before_ms": round(gap_before_ms, 1),
@@ -565,14 +561,14 @@ def synthesize_narration(
             }
         )
         wb_tag = "WB-exact" if exact_wb else "weighted"
-        twist_tag = " [TWIST]" if sid in TWIST_PAUSE_MS else ""
+        twist_tag = " [PIVOT]" if sid in TWIST_PAUSE_MS else ""
         print(
-            f"  [EdgeTTS] {sid}{twist_tag} ({beat}, rate={rate_pct:+d}%, atempo={atempo:.4f}x, "
+            f"  [EdgeTTS] {sid}{twist_tag} ({beat}, rate={rate_pct:+d}%, pitch={pitch}, atempo={atempo:.4f}x, "
             f"gap={gap_before_ms:5.0f}ms, {wb_tag}): {t0:5.2f}s..{t1:5.2f}s ({len(words)} words)",
             flush=True,
         )
 
-    # Clean 5 ms micro-fades on stem edges for zero click at 0.0s / 45.0s loop seam
+    # Clean 5 ms micro-fades on stem edges for zero click at 0.0s / 35.0s loop seam
     micro = int(round(0.005 * sample_rate))
     if micro > 0 and len(bus) >= 2 * micro:
         bus[:micro] *= np.linspace(0.0, 1.0, micro, dtype=np.float32)[:, None]

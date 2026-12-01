@@ -1,8 +1,8 @@
 """
 explainer_contract.py — Pure-Python Single Source of Truth (SSOT) for
 `how-bulletproof-jacket-works-explained`:
-"How a Bulletproof Jacket Actually Works (All 7 Layers Explained)"
-(V16 Forensic Native-4K Standard: 60 fps, 2700 frames, 45.0 s, 9:16 Portrait).
+"How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)"
+(V16 Forensic Native-4K Standard: 60 fps, 2100 frames, 35.0 s, 9:16 Portrait).
 
 STRICT ZERO-`bpy` MODULE — safely imported by all 3D builders, audio pipelines,
 camera choreography, and pure-Python framing verification scripts.
@@ -14,16 +14,16 @@ from typing import Any
 
 # ── Episode Identity & Core Timeline Constants ──
 EPISODE_SLUG = "how-bulletproof-jacket-works-explained"
-EPISODE_TITLE = "How a Bulletproof Jacket Actually Works (All 7 Layers Explained)"
-AUDIO_VERSION = "v1.1"
+EPISODE_TITLE = "How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)"
+AUDIO_VERSION = "v2.0"
 
 FPS = 60
-DURATION_S = 45.0
-TOTAL_FRAMES = 2700
+DURATION_S = 35.0
+TOTAL_FRAMES = 2100
 
 # 9:16 Portrait Render & Blender VERTICAL/AUTO Camera Sensor Constants
-# In Blender, `1080x1920` with `sensor_fit='VERTICAL'` (identical to portrait `'AUTO'`
-# with `sensor_width=36.0`) maps the 36.0 mm long-edge vertically (`SENSOR_H_EFF_MM=36.0`)
+# In Blender, `1080x1920` (and Native 4K `2160x3840`) with `sensor_fit='VERTICAL'`
+# maps the 36.0 mm long-edge vertically (`SENSOR_H_EFF_MM=36.0`)
 # and `36.0 * (9/16) = 20.25 mm` horizontally (`SENSOR_W_EFF_MM=20.25`).
 RES_W = 1080
 RES_H = 1920
@@ -33,302 +33,323 @@ SENSOR_W_MM = 36.0
 SENSOR_H_EFF_MM = 36.0
 SENSOR_W_EFF_MM = SENSOR_H_EFF_MM * ASPECT_W_OVER_H  # 20.25 mm
 
-# V16 Zero-Plaque Diegetic Compliance: ZERO floating 3D dark text plaques!
-LABELS: list[tuple[str, str, tuple[int, int]]] = []
-
-# ── 7-Beat Frame Windows (inclusive, 2700 frames = 45.0 s) ──
+# ── 7-Beat Frame Windows (inclusive, 2100 frames = 35.0 s) ──
+# Beats 4, 5, 6 (`f=811..1860`) form ONE continuous, unbroken 17.5s 6-layer cutaway glide!
 BEATS: dict[str, tuple[int, int]] = {
-    "beat1": (1, 300),        # 0.0–5.0s:  3-Shot Hook (1A Glock macro -> 1B 9mm standoff -> 1C chest hit & recoil)
-    "beat2": (301, 720),      # 5.0–12.0s: Exploded 7-Layer Floating Engineering Bench (Mode A Cobalt-Teal)
-    "beat3": (721, 1230),     # 12.0–20.5s: SIGNATURE MONEY-SHOT — 7,500 m/s Supersonic Aramid Stress-Wave
-    "beat4": (1231, 1680),    # 20.5–28.0s: Mushrooming 9mm + Trauma Foam + 3D Mesh + NIJ Clay 34mm / 44mm Caliper
-    "beat5": (1681, 2070),    # 28.0–34.5s: Rifle Failure (5A 5.56mm slices Kevlar -> 5B AR500 steel upward spall)
-    "beat6": (2071, 2520),    # 34.5–42.0s: CLIMAX — Level IV SiC Ceramic Dwell + 36-Shard Voronoi Shatter + UHMWPE Catch
-    "beat7": (2521, 2700),    # 42.0–45.0s: Proving Range SWAT Survivor + Exact Frame-1 Seamless Loop Whip
+    "beat1": (1, 270),        # 0.0–4.5s:  Mast Gunshot (Glock 19 macro, blast, brass eject, slow-mo barrel exit)
+    "beat2": (271, 570),      # 4.5–9.5s:  Ultra Slow-Mo Bullet Tracking (5.0s unbroken glide across 2.20m runway)
+    "beat3": (571, 810),      # 9.5–13.5s: SWAT Chest Impact, Vest Ripple, Recoil & Push into Smoking Entry
+    "beat4": (811, 1110),     # 13.5–18.5s: Stage 2 Cutaway Glide Pt 1 — Layer 1 (Cordura) & Layer 2 (Waterproof TPU)
+    "beat5": (1111, 1530),    # 18.5–25.5s: Stage 2 Cutaway Glide Pt 2 — Layer 3 (30-Ply Kevlar Web + Mushrooming CLIMAX)
+    "beat6": (1531, 1860),    # 25.5–31.0s: Stage 2 Cutaway Glide Pt 3 — Layer 4 (UHMWPE) + Layer 5 (Foam) + Layer 6 (Mesh)
+    "beat7": (1861, 2100),    # 31.0–35.0s: Funny Survivor Payoff (pluck, smirk-flick, shoulder brush) + Exact Frame-1 Loop
 }
 
 # Granular Sub-Shot Windows (inclusive)
 SUB_SHOTS: dict[str, tuple[int, int]] = {
-    "beat1a": (1, 84),        # 0.00–1.40s: Macro Glock 19 Gen 5 (press-check f=18, trigger f=48, fire f=60)
-    "beat1b": (85, 198),      # 1.40–3.30s: Supersonic 9mm bullet-ride / front-3/4 SWAT standoff
-    "beat1c": (199, 300),     # 3.30–5.00s: Point-blank 9mm chest hit (f=204) + operator recoil & vest ripple
-    "beat2": (301, 720),      # 5.00–12.00s: Exploded 7-layer floating bench + sequential edge-highlight sweep
-    "beat3": (721, 1230),     # 12.00–20.50s: Macro 240+ 3D woven Kevlar yarns + 7,500 m/s radial stress-wave
-    "beat4": (1231, 1680),    # 20.50–28.00s: Side cutaway mushrooming 9mm + 34mm Roma Plastilina clay dent
-    "beat5a": (1681, 1875),   # 28.00–31.25s: 5.56mm M855 green-tip slices clean through soft Kevlar
-    "beat5b": (1876, 2070),   # 31.25–34.50s: 5.56mm hits raw AR500 steel -> fiery upward spall past witness neck
-    "beat6": (2071, 2520),    # 34.50–42.00s: Level IV SiC ceramic dwell -> 36-shard Voronoi shatter -> UHMWPE catch
-    "beat7a": (2521, 2640),   # 42.00–44.00s: SWAT operator survivor holding cracked SiC ceramic plate
-    "beat7b": (2641, 2700),   # 44.00–45.00s: Smooth whip-return lock to exact Frame-1 Glock macro (f=2700 == f=1)
+    "beat1": (1, 270),        # 0.00–4.50s: Macro Glock 19 Gen 5 press-check, trigger, fiery blast, slow-mo bullet exit
+    "beat2": (271, 570),      # 4.50–9.50s: Unbroken 5-second slow-mo bullet tracking + cyan air-vortex rings
+    "beat3": (571, 810),      # 9.50–13.50s: Front-3/4 SWAT chest impact (f=600), recoil (f=624), push toward vest
+    "beat4": (811, 1110),     # 13.50–18.50s: Stage 2 continuous cutaway — Layer 1 Cordura rip & Layer 2 TPU pierce
+    "beat5": (1111, 1530),    # 18.50–25.50s: Stage 2 continuous cutaway — Layer 3 30-Ply Kevlar web catch & mushroom
+    "beat6": (1531, 1860),    # 25.50–31.00s: Stage 2 continuous cutaway — Layer 4 UHMWPE stop + Layer 5 Foam + Layer 6 Mesh
+    "beat7a": (1861, 2045),   # 31.00–34.08s: Funny SWAT survivor (look down -> pluck bullet -> smirk & flick -> shoulder brush)
+    "beat7b": (2046, 2100),   # 34.08–35.00s: Crisp rapid whip-pan lock back to exact Frame-1 Glock macro (f=2100 == f=1)
 }
 
 # Hard-cut pre-frames (`f_cut` -> `f_cut + 1` receives CONSTANT interpolation so Cycles motion blur never smears)
-PRE_CUT_FRAMES: frozenset[int] = frozenset({84, 198, 300, 720, 1230, 1680, 1875, 2070, 2520})
+# ONLY 4 clean cuts across the entire 35-second short!
+PRE_CUT_FRAMES: frozenset[int] = frozenset({270, 570, 810, 1860})
 
 # ── Frame-Accurate Physical & Sonic Event Milestones (synced ±1f to master_audio.wav!) ──
 EV: dict[str, int] = {
-    # Beat 1 — Stage 1 Proving Range (f=1..300)
-    "slide_press_check": 18,         # 0.30s — Crisp metallic Glock 19 Gen 5 slide press-check click
-    "trigger_squeeze": 48,           # 0.80s — Safe-action trigger blade pulled back
-    "gun_fire": 60,                  # 1.00s — 9mm fires! 3-layer muzzle flash + acoustic gunshot blast
-    "casing_eject": 64,              # 1.07s — Spinning brass 9x19mm casing ejects from right port
-    "bullet_midflight": 140,         # 2.33s — Supersonic 9mm bullet-ride streaking toward SWAT Operator
-    "vest_hit_9mm": 204,             # 3.40s — Point-blank 9mm slams center-chest into MOLLE vest
-    "operator_recoil_peak": 224,     # 3.73s — Kinetic torso recoil peak + vest impact ripple
-    # Beat 2 — Stage 2 Exploded 7-Layer Floating Bench (f=301..720)
-    "explode_cut": 301,              # 5.02s — Cut to Cobalt-Teal floating engineering bench
-    "explode_start": 324,            # 5.40s — All 7 vest layers begin gliding apart along +X
-    "layer_sweep_cordura": 360,      # 6.00s — Edge-highlight pulse on Layer 1 (Cordura 1000D)
-    "layer_sweep_tpu": 435,          # 7.25s — Edge-highlight pulse on Layer 2 (Waterproof Ripstop TPU)
-    "explode_peak": 468,             # 7.80s — Full 0.60m exploded separation reached
-    "layer_sweep_kevlar": 525,       # 8.75s — Edge-highlight pulse on Layer 3 (30-Ply Woven Kevlar)
-    "layer_sweep_inner": 615,        # 10.25s — Edge-highlight pulse sweeping Layers 4–7 (UHMWPE/SiC/Foam/Mesh)
-    # Beat 3 — Stage 3 Macro Aramid Stress-Wave Money-Shot (f=721..1230)
-    "stress_wave_cut": 721,          # 12.02s — Re-hook #1 cut to dark satin macro Kevlar weave
-    "stage3_kevlar_touch": 780,      # 13.00s — Spinning 9mm copper ogive contacts golden 3D Kevlar yarn
-    "stress_wave_launch": 786,       # 13.10s — Supersonic 7,500 m/s radial stress-wave ignites (20x bullet speed!)
-    "stress_wave_peak": 1050,        # 17.50s — Radial stress-wave engulfs entire 240+ yarn spiderweb grid
-    "kevlar_cone_max": 1170,         # 19.50s — Transverse pyramid cone reaches full catch depth
-    # Beat 4 — Stage 3 Side Cutaway Mushrooming & NIJ Ballistic Clay (f=1231..1680)
-    "clay_cut": 1231,                # 20.52s — Cut to side cutaway showing mushrooming 9mm + NIJ clay block
-    "clay_dent_start": 1320,         # 22.00s — Backface impulse drives EVA foam + 3D mesh into clay
-    "mushroom_peak": 1350,           # 22.50s — 9mm lead/copper slug fully mushrooms wide flat pancake
-    "clay_dent_peak": 1500,          # 25.00s — NIJ Roma Plastilina #1 clay reaches exact 34 mm (< 44 mm limit)
-    # Beat 5 — Stage 4A Soft Kevlar Fail & Stage 4B AR500 Steel Spall (f=1681..2070)
-    "rifle_pivot_cut": 1681,         # 28.02s — Re-hook #2 cut: 5.56mm M855 green-tip vs soft Kevlar
-    "soft_kevlar_pierce": 1764,      # 29.40s — Sharp 950 m/s 5.56mm penetrates soft Kevlar fibers cleanly
-    "soft_kevlar_exit": 1818,        # 30.30s — 5.56mm exits clean out rear of soft panel
-    "steel_spall_cut": 1876,         # 31.27s — Cut to Stage 4B angled raw AR500 steel plate
-    "steel_spall_hit": 1944,         # 32.40s — 5.56mm explodes into fiery upward (+Z) spall off AR500 steel
-    "steel_spall_neck_pass": 1992,   # 33.20s — Razor-hot spall streaks past witness mannequin neck/chin
-    # Beat 6 — Stage 4C CLIMAX Level IV SiC Ceramic Dwell & Voronoi Shatter (f=2071..2520)
-    "ceramic_climax_cut": 2071,      # 34.52s — Cut to Stage 4C Level IV ESAPI multi-layer stack
-    "ceramic_dwell_start": 2148,     # 35.80s — 5.56mm tip strikes 10mm SiC: Dwell & Tip Erosion sparks begin!
-    "bgm_silence_start": 2160,       # 36.00s — V16 Climax 320 ms TOTAL BGM MUTE (f=2160..2179)!
-    "ceramic_shatter_hit": 2178,     # 36.30s — CLIMAX: 36-shard Voronoi SiC ceramic shatter cone detonates!
-    "bgm_resume": 2179,              # 36.32s — Massive sub-braam + shatter cascade resume!
-    "uhmwpe_catch_peak": 2280,       # 38.00s — UHMWPE + Foam + 3D Mesh bulge 18 mm & trap 100% of shards!
-    # Beat 7 — Stage 1 Survivor & Seamless Loop (f=2521..2700)
-    "finale_cut": 2521,              # 42.02s — Return to Proving Range: SWAT operator survivor + cracked plate
-    "plate_tilt": 2560,              # 42.67s — SWAT operator tilts fractured ceramic strike plate toward lens
-    "loop_whip_start": 2640,         # 44.00s — Smooth whip-return lock back to exact Frame-1 Glock macro!
+    # Beat 1 — Stage 1 Proving Range: Mast Gunshot (f=1..270)
+    "slide_press_check": 20,          # 0.33s — Crisp metallic Glock 19 Gen 5 slide press-check
+    "trigger_squeeze": 46,            # 0.77s — Safe-action trigger pull begins (f=46..68)
+    "gun_fire": 68,                   # 1.13s — EPIC fiery muzzle fireball + sparks + smoke + punchy gunshot crack!
+    "casing_eject": 72,               # 1.20s — Spinning brass casing ejects from right port
+    "bullet_barrel_exit": 80,         # 1.33s — Spinning bullet emerges clearly into slow-mo muzzle fireball
+    # Beat 2 — Stage 1 Proving Range: 5-Second Ultra Slow-Mo Tracking (f=271..570)
+    "tracking_cut": 271,              # 4.52s — Cut to unbroken parallel bullet-tracking shot (-0.78 -> +1.14 m)
+    "bullet_midflight": 420,          # 7.00s — Midpoint of 2.20 m proving-range runway, swirling cyan shock rings
+    # Beat 3 — Stage 1 Proving Range: Chest Impact & Recoil (f=571..810)
+    "impact_cut": 571,                # 9.52s — Cut to front-3/4 SWAT Operator chest impact shot
+    "vest_hit_9mm": 600,              # 10.00s — Bullet slams dead-center into SWAT chest vest!
+    "operator_recoil_peak": 624,      # 10.40s — Peak kinetic torso recoil, vest impact ripple & gasp
+    # Beats 4, 5, 6 — Stage 2 Continuous Unbroken 6-Layer Cutaway Glide (f=811..1860)
+    "cutaway_enter": 811,             # 13.52s — Cut to Stage 2 illuminated 6-layer side-cutaway
+    "layer1_cordura_rip": 885,        # 14.75s — Layer 1: Bullet rips through 1000D Cordura outer shell (X=30.000)
+    "layer2_tpu_pierce": 1010,        # 16.83s — Layer 2: Bullet pierces waterproof Ripstop TPU sleeve (X=30.022)
+    "bgm_silence_start": 1132,        # 18.87s — V16 Climax 300 ms TOTAL BGM MUTE (f=1132..1150)!
+    "layer3_kevlar_hit": 1140,        # 19.00s — CLIMAX: Bullet slams into Layer 3 30-Ply Woven Golden Kevlar (X=30.044)!
+    "bgm_resume": 1150,               # 19.17s — 300 ms mute ends; massive golden web catch & sub-braam swell!
+    "stress_wave_peak": 1350,         # 22.50s — Golden tension wave engulfs entire 250+ yarn spiderweb net
+    "bullet_mushroom_peak": 1470,     # 24.50s — Bullet spin reaches 0 & nose crushes flat into wide mushroom!
+    "layer4_uhmwpe_stop": 1575,       # 26.25s — Layer 4: Flattened bullet STOPS DEAD against UHMWPE backer (X=30.100)!
+    "layer5_foam_cushion_peak": 1710, # 28.50s — Layer 5: EVA anti-trauma foam compresses & cushions shockwave bulge
+    "layer6_mesh_disperse": 1790,     # 29.83s — Layer 6: 3D hex spacer mesh safely disperses residual shock ripple
+    # Beat 7 — Stage 1 Proving Range: Funny Survivor Payoff & Seamless Loop (f=1861..2100)
+    "finale_cut": 1861,               # 31.02s — Return to Proving Range: SWAT Operator standing strong
+    "funny_look_down": 1880,          # 31.33s — Operator looks down at his smoking chest vest in disbelief
+    "funny_pluck_bullet": 1925,       # 32.08s — Right gloved hand plucks the flattened bullet straight out of vest!
+    "funny_flick_away": 1972,         # 32.87s — Cocky smirk into camera & casually flicks bullet away (*ding/whoosh*!)
+    "funny_shoulder_brush": 2008,     # 33.47s — Casually brushes dust off left shoulder twice ("no big deal!")
+    "loop_whip_start": 2045,          # 34.08s — Crisp rapid whip-pan back to exact Frame-1 Glock pose (f=2100 == f=1)!
 }
 
-# ── Exact 45.0s US-English Narration Script (~135 words, ~3.05 wps, 1–4 word subtitle-ready) ──
-# Deliberate 200ms pre-twist pauses before 12.0s & 28.0s, 150ms silence into 36.3s climax,
-# ending at 44.20s (0.8s early drop) so final clause loops grammatically into Sentence 1!
+# ── Exact 35.0s @zackdfilms 2nd-Person Narration Script (~109 words, ~3.1 wps) ──
+# Pure conversational curiosity, zero hype words, drops ~0.95s early before 35.0s,
+# and loops grammatically back into Sentence 1 ("...even" -> "If you get shot...")!
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
-        "id": "seg01_hook",
+        "id": "seg01_gunshot",
         "beat": "beat1",
         "start_s": 0.05,
-        "end_s": 4.85,
+        "end_s": 4.40,
         "rate": "+0%",
-        "text": "A nine-millimeter slams this jacket point-blank. It never bounces off a solid wall.",
+        "text": "If you get shot while wearing a bulletproof jacket, it doesn't bounce the bullet off like a wall.",
     },
     {
-        "id": "seg02_seven_layers",
+        "id": "seg02_tracking",
         "beat": "beat2",
-        "start_s": 5.05,
-        "end_s": 11.80,
+        "start_s": 4.65,
+        "end_s": 9.30,
+        "rate": "+0%",
+        "text": "Instead, even at nine hundred miles an hour, six hidden layers work together to catch it.",
+    },
+    {
+        "id": "seg03_impact",
+        "beat": "beat3",
+        "start_s": 9.55,
+        "end_s": 13.30,
+        "rate": "+2%",
+        "text": "The second it hits your chest, the stopping chain starts in less than a millisecond.",
+    },
+    {
+        "id": "seg04_outer_layers",
+        "beat": "beat4",
+        "start_s": 13.55,
+        "end_s": 18.30,
         "rate": "+2%",
         "text": (
-            "Inside sit seven engineered layers: tough Cordura fabric, a waterproof sleeve, "
-            "and thirty tightly woven sheets of golden Kevlar fibers."
+            "First, the bullet tears through the tough Cordura shell and pierces the waterproof sleeve "
+            "protecting the inside."
         ),
     },
     {
-        "id": "seg03_rehook_wave_a",
-        "beat": "beat3",
-        "start_s": 12.00,
-        "end_s": 16.30,
-        "rate": "+3%",
-        "text": "The instant the copper nose touches one Kevlar thread, a supersonic stress wave",
-    },
-    {
-        "id": "seg04_rehook_wave_b",
-        "beat": "beat3",
-        "start_s": 16.35,
-        "end_s": 20.35,
-        "rate": "+2%",
-        "text": "races outward at twenty times bullet speed, turning thousands of yarns into a catching net.",
-    },
-    {
-        "id": "seg05_clay_caliper",
-        "beat": "beat4",
-        "start_s": 20.55,
-        "end_s": 27.80,
+        "id": "seg05_kevlar_net",
+        "beat": "beat5",
+        "start_s": 18.55,
+        "end_s": 25.30,
         "rate": "+1%",
         "text": (
-            "As the slug mushrooms flat, trauma foam and 3D spacer mesh spread the punch into clay, "
-            "keeping the dent safely under forty-four millimeters."
+            "Next, thirty woven layers of golden Kevlar stretch like a spiderweb, "
+            "grabbing the bullet and crushing it flat."
         ),
     },
     {
-        "id": "seg06_rifle_pierce",
-        "beat": "beat5",
-        "start_s": 28.00,
-        "end_s": 31.15,
-        "rate": "+4%",
-        "text": "But a pointed rifle round slices straight through soft Kevlar.",
-    },
-    {
-        "id": "seg07_steel_spall",
-        "beat": "beat5",
-        "start_s": 31.30,
-        "end_s": 34.35,
-        "rate": "+4%",
-        "text": "Raw steel stops it, yet blasts deadly shrapnel toward your neck.",
-    },
-    {
-        "id": "seg08_ceramic_intro",
+        "id": "seg06_backer_cushion",
         "beat": "beat6",
-        "start_s": 34.55,
-        "end_s": 36.15,
-        "rate": "+2%",
-        "text": "Instead, Level Four uses ceramic.",
-    },
-    {
-        "id": "seg09_ceramic_climax",
-        "beat": "beat6",
-        "start_s": 36.35,
-        "end_s": 41.80,
-        "rate": "-2%",
+        "start_s": 25.55,
+        "end_s": 30.60,
+        "rate": "+1%",
         "text": (
-            "Silicon-carbide grinds the steel tip flat, shatters into a cone, "
-            "and lets backing layers trap every shard."
+            "A rigid polyethylene backing stops it completely, while trauma foam and 3D mesh "
+            "cushion the shock across your chest."
         ),
     },
     {
-        "id": "seg10_loop_finale",
+        "id": "seg07_funny_finale",
         "beat": "beat7",
-        "start_s": 42.00,
-        "end_s": 44.20,
-        "rate": "-3%",
-        "text": "And all seven layers work together when",
+        "start_s": 30.85,
+        "end_s": 34.05,
+        "rate": "-2%",
+        "text": "Leaving you without a scratch—so you can just brush off the dust, even",
     },
 ]
 
-# ── 4 Non-Overlapping Spatial Stages (25m separation => ZERO light bleed!) ──
-STAGE1_ORIGIN = (0.00, 0.00, 0.00)           # Beats 1 & 7 — Mode C Ballistic Proving Range
-STAGE2_ORIGIN = (25.00, 0.00, 1.35)          # Beat 2 — Mode A Cobalt-Teal Exploded 7-Layer Bench
-STAGE3_ORIGIN = (50.00, 0.00, 1.35)          # Beats 3 & 4 — Mode D Dark Satin Stress-Wave & NIJ Clay Stage
-STAGE4_SOFT_ORIGIN = (75.00, 0.00, 1.35)     # Beat 5A — Rifle Lab Sub-bench 4A (5.56mm vs Soft Kevlar)
-STAGE4_STEEL_ORIGIN = (75.00, 0.90, 1.35)    # Beat 5B — Rifle Lab Sub-bench 4B (AR500 Steel Upward Spall)
-STAGE4_CERAMIC_ORIGIN = (75.00, -0.95, 1.35) # Beat 6 — Rifle Lab Sub-bench 4C (Level IV SiC Ceramic Climax)
+# ── ONLY 2 Cohesive Spatial Stages (30.0 m separation => ZERO light bleed!) ──
+STAGE1_ORIGIN: tuple[float, float, float] = (0.00, 0.00, 0.00)    # Beats 1, 2, 3, 7 — Mode C Ballistic Proving Range
+STAGE2_ORIGIN: tuple[float, float, float] = (30.00, 0.00, 1.35)   # Beats 4, 5, 6 — Mode A/D Illuminated 6-Layer Cutaway
 
-# ── Stage 1: Ballistic Proving Range Coordinates (MPFB2 rest-faces -Y) ──
+# ── Stage 1: Ballistic Proving Range Coordinates (2.20 m slow-mo flight runway; MPFB2 rest-faces -Y) ──
 RANGE_FLOOR_Z = 0.00
 RANGE_CEILING_Z = 3.40
 
-SHOOTER_POS = (-1.28, 0.00, 0.00)
-SHOOTER_YAW_DEG = 90.0            # MPFB2 rest -Y rotated +90 deg -> faces +X (aiming at SWAT Operator)
-SHOOTER_EYES_WORLD = (-1.20, 0.00, 1.635)
+SHOOTER_POS: tuple[float, float, float] = (-1.65, 0.00, 0.00)
+SHOOTER_YAW_DEG = 90.0            # MPFB2 rest -Y rotated +90 deg -> faces +X (aiming down runway)
+SHOOTER_EYES_WORLD: tuple[float, float, float] = (-1.57, 0.00, 1.635)
 SHOOTER_CROWN_Z = 1.79
 
 # Glock 19 Gen 5 1:1 metric specs (185 mm L x 128 mm H x 34 mm W)
 GLOCK_LEN_M = 0.185
 GLOCK_HEIGHT_M = 0.128
 GLOCK_WIDTH_M = 0.034
-GUN_GRIP_WORLD = (-0.78, 0.00, 1.33)
-MUZZLE_WORLD = (-0.60, 0.00, 1.38)
-EJECTION_PORT_WORLD = (-0.695, -0.017, 1.392)
+GUN_GRIP_WORLD: tuple[float, float, float] = (-1.15, 0.00, 1.33)
+MUZZLE_WORLD: tuple[float, float, float] = (-0.97, 0.00, 1.38)
+EJECTION_PORT_WORLD: tuple[float, float, float] = (-1.065, -0.017, 1.392)
 
-OPERATOR_POS = (1.15, 0.00, 0.00)
+OPERATOR_POS: tuple[float, float, float] = (1.35, 0.00, 0.00)
 OPERATOR_YAW_DEG = -90.0          # MPFB2 rest -Y rotated -90 deg -> faces -X (toward Shooter)
-OPERATOR_CHEST_WORLD = (1.03, 0.00, 1.35)
-OPERATOR_EYES_WORLD = (1.15, 0.00, 1.635)
+OPERATOR_CHEST_WORLD: tuple[float, float, float] = (1.23, 0.00, 1.35)
+OPERATOR_EYES_WORLD: tuple[float, float, float] = (1.35, 0.00, 1.635)
+OPERATOR_LEFT_SHOULDER_WORLD: tuple[float, float, float] = (1.31, -0.17, 1.48)  # Camera-facing shoulder for Beat 7 brush!
 OPERATOR_CROWN_Z = 1.79
 OPERATOR_HELMET_CROWN_Z = 1.835   # FAST ballistic helmet outer shell crown
-OPERATOR_PLATE_HOLD_WORLD = (0.86, -0.20, 1.28)  # Beat 7 cracked Level IV SiC plate held up
 
-# ── Stage 2: 7 Real Bulletproof Jacket Layers Specification ──
+# ── Stage 2: Illuminated 6-Layer Ballistic Jacket Side-Cutaway (`STAGE2_ORIGIN = (30.0, 0.0, 1.35)`) ──
 LAYER_ORDER: tuple[str, ...] = (
     "cordura_1000d",
     "ripstop_tpu",
     "kevlar_30ply",
-    "uhmwpe_dyneema",
-    "sic_ceramic",
-    "eva_trauma_foam",
+    "uhmwpe_backer",
+    "trauma_foam",
     "spacer_mesh_3d",
 )
 
-# Relative X offsets (m) from STAGE2_ORIGIN[0] = 25.00m
-# Assembled thickness ~47.3 mm centered at X=25.00; exploded span = 0.60 m (-0.30..+0.30)
-SEVEN_LAYERS: dict[str, dict[str, Any]] = {
+# Relative X offsets (m) from STAGE2_ORIGIN[0] = 30.000 m, with crisp 12–16 mm illuminated cutaway gaps
+SIX_LAYERS: dict[str, dict[str, Any]] = {
     "cordura_1000d": {
         "index": 1,
-        "label": "1000D Cordura Nylon Outer Carrier",
-        "thickness_mm": 1.5,
-        "assembled_x": -0.0225,
-        "exploded_x": -0.300,
-        "highlight_window": (345, 420),
+        "label": "1. 1000D CORDURA",
+        "description": "Jet-Black 1000D Cordura Outer Shell",
+        "rel_x": 0.000,
+        "world_x": 30.000,
+        "thickness_mm": 3.0,
+        "highlight_window": (840, 985),
     },
     "ripstop_tpu": {
         "index": 2,
-        "label": "Waterproof Ripstop TPU Sealed Sleeve",
-        "thickness_mm": 0.8,
-        "assembled_x": -0.0195,
-        "exploded_x": -0.200,
-        "highlight_window": (420, 495),
+        "label": "2. WATERPROOF TPU",
+        "description": "Waterproof Ripstop TPU Sealed Sleeve",
+        "rel_x": 0.022,
+        "world_x": 30.022,
+        "thickness_mm": 2.0,
+        "highlight_window": (985, 1115),
     },
     "kevlar_30ply": {
         "index": 3,
-        "label": "30-Ply Woven Kevlar Aramid Catcher",
+        "label": "3. 30-PLY KEVLAR",
+        "description": "30-Ply Woven Golden Kevlar Web (250+ 3D Splines)",
+        "rel_x": 0.044,
+        "world_x": 30.044,
         "thickness_mm": 12.0,
-        "assembled_x": -0.0115,
-        "exploded_x": -0.095,
-        "highlight_window": (495, 595),
+        "max_cone_m": 0.056,
+        "highlight_window": (1120, 1530),
     },
-    "uhmwpe_dyneema": {
+    "uhmwpe_backer": {
         "index": 4,
-        "label": "Unidirectional UHMWPE Dyneema Stack",
+        "label": "4. UHMWPE BACKER",
+        "description": "Cross-Plied Pearlescent UHMWPE Backing Stop",
+        "rel_x": 0.106,
+        "world_x": 30.106,
         "thickness_mm": 10.0,
-        "assembled_x": 0.0005,
-        "exploded_x": 0.005,
-        "highlight_window": (595, 640),
+        "max_bulge_m": 0.018,
+        "highlight_window": (1535, 1665),
     },
-    "sic_ceramic": {
+    "trauma_foam": {
         "index": 5,
-        "label": "Silicon-Carbide (SiC) Level IV Ceramic Insert",
+        "label": "5. TRAUMA FOAM",
+        "description": "Perforated Closed-Cell EVA Anti-Trauma Foam Pad",
+        "rel_x": 0.128,
+        "world_x": 30.128,
         "thickness_mm": 10.0,
-        "assembled_x": 0.0110,
-        "exploded_x": 0.105,
-        "highlight_window": (620, 665),
-    },
-    "eva_trauma_foam": {
-        "index": 6,
-        "label": "Closed-Cell EVA Anti-Trauma Foam",
-        "thickness_mm": 8.0,
-        "assembled_x": 0.0205,
-        "exploded_x": 0.205,
-        "highlight_window": (645, 690),
+        "highlight_window": (1665, 1765),
     },
     "spacer_mesh_3d": {
-        "index": 7,
-        "label": "3D Hexagonal Spacer Mesh Liner",
-        "thickness_mm": 5.0,
-        "assembled_x": 0.0275,
-        "exploded_x": 0.300,
-        "highlight_window": (665, 715),
+        "index": 6,
+        "label": "6. 3D SPACER MESH",
+        "description": "Breathable 3D Hexagonal Spacer-Mesh Comfort Liner",
+        "rel_x": 0.148,
+        "world_x": 30.148,
+        "thickness_mm": 7.0,
+        "highlight_window": (1765, 1860),
     },
 }
 
-# ── Stage 3: Stress-Wave & NIJ 0101.07 Roma Plastilina #1 Clay Geometry Constants ──
-STAGE3_KEVLAR_FRONT_X = 50.000
-STAGE3_CLAY_FRONT_X = 50.036
-STAGE3_CLAY_BACK_X = 50.180
-STAGE3_CALIPER_Z = 1.495           # Bare surgical 44 mm NIJ limit caliper directly above clay dent
-NIJ_BFD_LIMIT_M = 0.044            # 44 mm NIJ 0101.07 maximum backface signature
-STAGE3_CLAY_PEAK_DENT_M = 0.034    # 34 mm safe measured dent in Roma Plastilina #1 clay
+# ── Explicit 3D Obsidian Layer Plaques (Stage 2 Cutaway ONLY — Beats 1, 2, 3, 7 stay 100% plaque-free!) ──
+# Per AGENTS.md Section 3 (Obsidian Plaque Fallback on f/8.0 blueprint cutaway cuts):
+#   - All 6 plaques sit at Y = -0.02 m (within ±0.05 m of focal plane!) at f/8.0 for razor sharpness.
+#   - Staggered cleanly above & below the cutaway stack with thin 3D leader pins to each exact layer X.
+#   - Strictly clear of -0.567 subtitles (`-0.44 <= NDC Y <= +0.74`, `|NDC X| <= 0.84`, `char_h_ndc >= 0.032`).
+PLAQUE_Y_WORLD = -0.020
+PLAQUE_CHAR_H_M = 0.0165   # ~16.5 mm physical caps -> char_h_ndc ≈ 0.040–0.044 (>= 0.032!)
 
-# ── Stage 4: Rifle Test Chamber Coordinates ──
-STAGE4_MANNEQUIN_NECK_WORLD = (75.02, 0.90, 1.56)
-STAGE4_MANNEQUIN_CROWN_Z = 1.74
-STAGE4C_CERAMIC_FRONT_X = 75.000
-STAGE4C_CERAMIC_THICK_M = 0.010    # 10 mm monolithic SiC ceramic tile
-STAGE4C_UHMWPE_FRONT_X = 75.012
-STAGE4C_UHMWPE_MAX_BULGE_M = 0.018 # 18 mm UHMWPE + EVA + 3D mesh backface catch bulge
+LABELS: tuple[tuple[str, str, tuple[int, int]], ...] = (
+    ("layer1_cordura", "1. 1000D CORDURA",  (840, 985)),
+    ("layer2_tpu",     "2. WATERPROOF TPU", (985, 1115)),
+    ("layer3_kevlar",  "3. 30-PLY KEVLAR",  (1120, 1530)),
+    ("layer4_uhmwpe",  "4. UHMWPE BACKER",  (1535, 1665)),
+    ("layer5_foam",    "5. TRAUMA FOAM",    (1665, 1765)),
+    ("layer6_mesh",    "6. 3D SPACER MESH", (1765, 1860)),
+)
+
+LAYER_PLAQUES: tuple[dict[str, Any], ...] = (
+    {
+        "key": "layer1_cordura",
+        "layer_key": "cordura_1000d",
+        "text": "1. 1000D CORDURA",
+        "stagger": "top",
+        "pin_world": (30.000, 0.000, 1.460),
+        "plaque_world": (30.004, PLAQUE_Y_WORLD, 1.545),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (840, 985),
+    },
+    {
+        "key": "layer2_tpu",
+        "layer_key": "ripstop_tpu",
+        "text": "2. WATERPROOF TPU",
+        "stagger": "bottom",
+        "pin_world": (30.022, 0.000, 1.240),
+        "plaque_world": (30.024, PLAQUE_Y_WORLD, 1.165),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (985, 1115),
+    },
+    {
+        "key": "layer3_kevlar",
+        "layer_key": "kevlar_30ply",
+        "text": "3. 30-PLY KEVLAR",
+        "stagger": "top",
+        "pin_world": (30.052, 0.000, 1.465),
+        "plaque_world": (30.062, PLAQUE_Y_WORLD, 1.565),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (1120, 1530),
+    },
+    {
+        "key": "layer4_uhmwpe",
+        "layer_key": "uhmwpe_backer",
+        "text": "4. UHMWPE BACKER",
+        "stagger": "bottom",
+        "pin_world": (30.106, 0.000, 1.240),
+        "plaque_world": (30.102, PLAQUE_Y_WORLD, 1.155),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (1535, 1665),
+    },
+    {
+        "key": "layer5_foam",
+        "layer_key": "trauma_foam",
+        "text": "5. TRAUMA FOAM",
+        "stagger": "top",
+        "pin_world": (30.128, 0.000, 1.460),
+        "plaque_world": (30.118, PLAQUE_Y_WORLD, 1.545),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (1665, 1765),
+    },
+    {
+        "key": "layer6_mesh",
+        "layer_key": "spacer_mesh_3d",
+        "text": "6. 3D SPACER MESH",
+        "stagger": "bottom",
+        "pin_world": (30.148, 0.000, 1.240),
+        "plaque_world": (30.132, PLAQUE_Y_WORLD, 1.165),
+        "char_h_m": PLAQUE_CHAR_H_M,
+        "window": (1765, 1860),
+    },
+)
+
+STAGE2_KEVLAR_MAX_CONE_M = 0.056
+STAGE2_UHMWPE_MAX_BULGE_M = 0.018
+STAGE2_STRESS_WAVE_MAX_R_M = 0.135
 
 
 # ── Pure-Python Math & Vector Helpers ──
@@ -411,31 +432,25 @@ def _range_smoother(f0: float, f1: float, f: float) -> float:
 def beat_id_at(f: float) -> int:
     """Return active beat number `1..7` for frame `f`."""
     ff = float(f)
-    if ff <= 300.0:
+    if ff <= 270.0:
         return 1
-    if ff <= 720.0:
+    if ff <= 570.0:
         return 2
-    if ff <= 1230.0:
+    if ff <= 810.0:
         return 3
-    if ff <= 1680.0:
+    if ff <= 1110.0:
         return 4
-    if ff <= 2070.0:
+    if ff <= 1530.0:
         return 5
-    if ff <= 2520.0:
+    if ff <= 1860.0:
         return 6
     return 7
 
 
 def stage_id_at(f: float) -> int:
-    """Return active spatial stage index `1..4` for frame `f`."""
+    """Return active spatial stage index (`1` = Proving Range, `2` = 6-Layer Cutaway)."""
     b = beat_id_at(f)
-    if b in (1, 7):
-        return 1
-    if b == 2:
-        return 2
-    if b in (3, 4):
-        return 3
-    return 4
+    return 2 if b in (4, 5, 6) else 1
 
 
 # ── Blender 5.3 Slotted-Action Helper (Safe without `bpy`) ──
@@ -454,71 +469,108 @@ def iter_action_fcurves(action: Any):
             yield fc
 
 
-# ── Stage 1 Kinematics (Beats 1 & 7): Glock, 9mm Bullet, SWAT Operator ──
+# ── Stage 1 Kinematics (Beats 1, 2, 3, 7): Glock, Tracked Bullet, SWAT Operator ──
+def glock_trigger_pull_at(f: float) -> float:
+    """Crisp safe-action Glock trigger squeeze `0.0 -> 1.0` across `f=46..68`, releasing cleanly after firing."""
+    ff = float(f)
+    if ff <= EV["trigger_squeeze"]:
+        return 0.0
+    if ff <= EV["gun_fire"]:
+        return smootherstep((ff - EV["trigger_squeeze"]) / float(EV["gun_fire"] - EV["trigger_squeeze"]))
+    return 1.0 - smoothstep((ff - EV["gun_fire"]) / 18.0)
+
+
 def glock_slide_travel_m_at(f: float) -> float:
     """
     Glock 19 Gen 5 slide rearward travel (-X) in meters:
-      - Press-check at `f=18..36`: crisp 0.011 m chamber peek & snap forward
-      - Recoil blowback at `f=60..76`: full 0.036 m cycle & battery return
+      - Press-check at `f=20..38`: crisp 0.011 m chamber peek & snap forward
+      - Recoil blowback at `f=68..88`: punchy full 0.036 m blowback & battery return
     """
     ff = float(f)
-    # Press-check pulse (f=18..36)
     pc_dt = ff - EV["slide_press_check"]
     if 0.0 < pc_dt < 18.0:
         if pc_dt < 7.0:
             return 0.011 * smoothstep(pc_dt / 7.0)
         return 0.011 * (1.0 - smoothstep((pc_dt - 7.0) / 11.0))
 
-    # Full firing blowback (f=60..76)
     dt = ff - EV["gun_fire"]
-    if dt <= 0.0 or dt >= 16.0:
+    if dt <= 0.0 or dt >= 20.0:
         return 0.0
-    if dt < 4.0:
-        return 0.036 * smoothstep(dt / 4.0)
-    return 0.036 * (1.0 - smoothstep((dt - 4.0) / 12.0))
+    if dt < 4.5:
+        return 0.036 * smoothstep(dt / 4.5)
+    return 0.036 * (1.0 - smoothstep((dt - 4.5) / 15.5))
 
 
 def glock_recoil_offset_at(f: float) -> tuple[float, float, float]:
-    """Return `(dx_m, dy_m, pitch_deg)` for Glock 19 muzzle flip after `gun_fire` (f=60)."""
+    """Return `(dx_m, dy_m, pitch_deg)` for punchy Glock 19 muzzle flip after `gun_fire` (`f=68`)."""
     ff = float(f)
     dt = ff - EV["gun_fire"]
-    if dt < 0.0 or dt > 24.0:
+    if dt < 0.0 or dt > 30.0:
         return (0.0, 0.0, 0.0)
-    env = math.exp(-dt / 7.5) * math.sin(min(1.0, dt / 3.0) * math.pi * 0.5)
-    return (-0.022 * env, 0.0, 13.5 * env)
+    env = math.exp(-dt / 8.5) * math.sin(min(1.0, dt / 3.0) * math.pi * 0.5)
+    fade = 1.0 - smoothstep((dt - 24.0) / 6.0) if dt > 24.0 else 1.0
+    e = env * fade
+    return (-0.025 * e, 0.0, 15.5 * e)
+
+
+def _stage1_flight_z_for_x(x: float) -> float:
+    """Linear ballistic Z line from `MUZZLE_WORLD` (`-0.97, 1.38`) to `OPERATOR_CHEST_WORLD` (`+1.23, 1.35`)."""
+    u = clamp((x - MUZZLE_WORLD[0]) / float(OPERATOR_CHEST_WORLD[0] - MUZZLE_WORLD[0]))
+    return lerp(MUZZLE_WORLD[2], OPERATOR_CHEST_WORLD[2], u)
 
 
 def bullet_9mm_stage1_world_at(f: float) -> tuple[float, float, float]:
     """
-    9mm FMJ world position in Stage 1 traveling from `MUZZLE_WORLD` (`f=60`)
-    to `OPERATOR_CHEST_WORLD` (`f=204`) with subtle bullet-time stretch in Beat 1B.
+    Stage 1 bullet world `(x, y, z)` along the 2.20 m proving-range runway:
+      - `f <= 68`: inside barrel at `MUZZLE_WORLD` (`-0.97, 0.0, 1.38`)
+      - `f = 68..270` (Beat 1): dramatic slow-mo barrel exit (`-0.97 -> -0.78 m`)
+      - `f = 270..570` (Beat 2): 5-second unbroken slow-mo tracking flight (`-0.78 -> +1.14 m`)
+      - `f = 570..600` (Beat 3): final 90 mm approach (`+1.14 -> +1.23 m`), slamming chest at `f=600`
+      - `f >= 600` (Beat 3): lodged in vest recoiling with `operator_recoil_m_at(f)`
     """
     ff = float(f)
     if ff <= EV["gun_fire"]:
         return MUZZLE_WORLD
-    if ff >= EV["vest_hit_9mm"]:
+    if ff <= 270.0:
+        t = clamp((ff - EV["gun_fire"]) / float(270 - EV["gun_fire"]))
+        # Crisp muzzle punch clearing fireball quickly, then hypnotic slow-mo glide to -0.78 m
+        t_shaped = 0.68 * t + 0.32 * (1.0 - (1.0 - t) ** 2.2)
+        x = lerp(MUZZLE_WORLD[0], -0.78, t_shaped)
+        return (x, 0.0, _stage1_flight_z_for_x(x))
+    if ff <= 570.0:
+        t = clamp((ff - 270.0) / 300.0)
+        t_shaped = 0.94 * t + 0.06 * smoothstep(t)
+        x = lerp(-0.78, 1.14, t_shaped)
+        return (x, 0.0, _stage1_flight_z_for_x(x))
+    if ff < EV["vest_hit_9mm"]:
+        t = clamp((ff - 570.0) / float(EV["vest_hit_9mm"] - 570))
+        x = lerp(1.14, OPERATOR_CHEST_WORLD[0], t)
+        return (x, 0.0, _stage1_flight_z_for_x(x))
+    if ff <= 810.0:
         rx = operator_recoil_m_at(ff)
         return (OPERATOR_CHEST_WORLD[0] + rx, OPERATOR_CHEST_WORLD[1], OPERATOR_CHEST_WORLD[2])
+    return beat7_plucked_bullet_world_at(ff)
 
-    t = clamp((ff - EV["gun_fire"]) / float(EV["vest_hit_9mm"] - EV["gun_fire"]))
-    # Slight S-curve pacing so bullet rockets out fast in 1A, glides legibly in 1B, slams chest in 1C
-    t_shaped = 0.85 * t + 0.15 * smoothstep(t)
-    return v_lerp(MUZZLE_WORLD, OPERATOR_CHEST_WORLD, t_shaped)
+
+# Clean alias matching caliber-neutral naming
+bullet_stage1_world_at = bullet_9mm_stage1_world_at
 
 
 def operator_recoil_m_at(f: float) -> float:
     """
-    SWAT Operator torso stagger (+X) in meters following point-blank 9mm chest hit (`f=204`):
-    `0.000 -> 0.068 m` peak at `f=224` -> settles cleanly to `0.022 m` by `f=280`. Zero in Beat 7.
+    SWAT Operator torso stagger (+X) in meters following chest hit (`f=600`):
+      - `0.000 -> 0.072 m` peak at `EV["operator_recoil_peak"]=624`
+      - settles smoothly to `0.024 m` by `f=695`, holding steady through Beat 3 end (`f=810`)
+      - `0.0` in Beat 7 (standing tall & composed)
     """
     ff = float(f)
-    if ff < EV["vest_hit_9mm"] or ff > 300.0:
+    if ff < EV["vest_hit_9mm"] or ff > 810.0:
         return 0.0
     dt = ff - EV["vest_hit_9mm"]
-    peak_dt = float(EV["operator_recoil_peak"] - EV["vest_hit_9mm"])  # 20 frames
+    peak_dt = float(EV["operator_recoil_peak"] - EV["vest_hit_9mm"])  # 24 frames
     if dt <= peak_dt:
-        return 0.068 * smootherstep(dt / peak_dt)
-    return 0.068 - 0.046 * smoothstep((dt - peak_dt) / 56.0)
+        return 0.072 * smootherstep(dt / peak_dt)
+    return 0.072 - 0.048 * smoothstep((dt - peak_dt) / 70.0)
 
 
 def operator_chest_world_at(f: float) -> tuple[float, float, float]:
@@ -535,246 +587,253 @@ def operator_eyes_world_at(f: float) -> tuple[float, float, float]:
     return (OPERATOR_EYES_WORLD[0] + rx, OPERATOR_EYES_WORLD[1], OPERATOR_EYES_WORLD[2] + breath_z)
 
 
-# ── Stage 2 Kinematics (Beat 2): Exploded 7-Layer Floating Engineering Bench ──
-def stage2_explode_factor_at(f: float) -> float:
+def beat7_plucked_bullet_world_at(f: float) -> tuple[float, float, float]:
     """
-    Smooth separation factor `0.0` (assembled jacket) -> `1.0` (all 7 layers exploded along +X)
-    across `EV["explode_start"]` (`f=324`) .. `EV["explode_peak"]` (`f=468`).
+    Deterministic world `(x, y, z)` of the flattened mushroomed bullet in Beat 7 (`f=1861..2100`):
+      - `f=1861..1925`: lodged visibly in the smoking chest vest `(1.222, 0.000, 1.350)`
+      - `f=1925..1972`: pinched by SWAT Operator's right gloved hand and lifted cleanly into
+        camera view `(1.060, -0.150, 1.445)` as he smirks into the lens!
+      - `f=1972..2045`: flicked playfully away toward `-Y/+Z/-X` along a crisp parabolic arc
+        clearing off-screen before the Beat 7B whip-pan (`f=2045`).
     """
     ff = float(f)
-    if ff <= EV["explode_start"]:
-        return 0.0
-    if ff >= EV["explode_peak"]:
+    chest_pt = (OPERATOR_CHEST_WORLD[0] - 0.008, 0.000, OPERATOR_CHEST_WORLD[2])
+    pinch_pt = (1.060, -0.150, 1.445)
+    if ff <= EV["funny_pluck_bullet"]:
+        return chest_pt
+    if ff <= EV["funny_flick_away"]:
+        t = smootherstep((ff - EV["funny_pluck_bullet"]) / float(EV["funny_flick_away"] - EV["funny_pluck_bullet"]))
+        # Subtle outward pull arc so fingers clearly extract the bullet forward before lifting it up
+        p = v_lerp(chest_pt, pinch_pt, t)
+        lift_arc = 0.018 * math.sin(t * math.pi)
+        return (p[0] - 0.015 * math.sin(t * math.pi), p[1], p[2] + lift_arc)
+    dt_s = max(0.0, (ff - EV["funny_flick_away"]) / float(FPS))
+    return (
+        pinch_pt[0] - 0.52 * dt_s,
+        pinch_pt[1] - 0.78 * dt_s,
+        pinch_pt[2] + 0.92 * dt_s - 0.5 * 4.4 * (dt_s * dt_s),
+    )
+
+
+# ── Stage 2 Kinematics (Beats 4, 5, 6 — f=811..1860): Continuous 6-Layer Cutaway ──
+def stage2_bullet_x_at(f: float) -> float:
+    """
+    Continuous unbroken Stage 2 bullet nose world X (`STAGE2_ORIGIN[0] = 30.000`):
+      - `f=811..885`:   incoming approach (`29.945 -> 30.000`) to Layer 1 Cordura
+      - `f=885..1010`:  rips Layer 1 Cordura & glides to Layer 2 TPU (`30.000 -> 30.022`)
+      - `f=1010..1140`: pierces Layer 2 TPU & races to Layer 3 30-Ply Kevlar (`30.022 -> 30.044`)
+      - `f=1140..1575`: caught inside stretching golden Kevlar cone (`30.044 -> 30.100`)
+      - `f=1575..1860`: STOPS DEAD against Layer 4 UHMWPE backer (`30.100 m`, zero penetration!)
+    """
+    ff = float(f)
+    sx = STAGE2_ORIGIN[0]  # 30.000
+    x1 = SIX_LAYERS["cordura_1000d"]["world_x"]    # 30.000
+    x2 = SIX_LAYERS["ripstop_tpu"]["world_x"]      # 30.022
+    x3 = SIX_LAYERS["kevlar_30ply"]["world_x"]     # 30.044
+    x_stop = x3 + STAGE2_KEVLAR_MAX_CONE_M         # 30.100 (right against UHMWPE front 30.106!)
+
+    if ff <= EV["layer1_cordura_rip"]:
+        t = clamp((ff - 811.0) / float(EV["layer1_cordura_rip"] - 811))
+        return lerp(sx - 0.055, x1, t)
+    if ff <= EV["layer2_tpu_pierce"]:
+        t = clamp((ff - EV["layer1_cordura_rip"]) / float(EV["layer2_tpu_pierce"] - EV["layer1_cordura_rip"]))
+        return lerp(x1, x2, 0.88 * t + 0.12 * smoothstep(t))
+    if ff <= EV["layer3_kevlar_hit"]:
+        t = clamp((ff - EV["layer2_tpu_pierce"]) / float(EV["layer3_kevlar_hit"] - EV["layer2_tpu_pierce"]))
+        return lerp(x2, x3, 0.90 * t + 0.10 * smoothstep(t))
+    if ff <= EV["layer4_uhmwpe_stop"]:
+        t = clamp((ff - EV["layer3_kevlar_hit"]) / float(EV["layer4_uhmwpe_stop"] - EV["layer3_kevlar_hit"]))
+        # Strong progressive deceleration as 30-ply golden Kevlar net absorbs kinetic energy
+        t_decel = 1.0 - (1.0 - t) ** 2.35
+        return lerp(x3, x_stop, t_decel)
+    # Dead stop against Layer 4 UHMWPE backer with tiny elastic settle (+0.002 m press -> 0.0)
+    dt = ff - EV["layer4_uhmwpe_stop"]
+    press = 0.0025 * math.sin(min(1.0, dt / 60.0) * math.pi) * math.exp(-dt / 120.0)
+    return x_stop + press
+
+
+def stage2_bullet_spin_rate_at(f: float) -> float:
+    """
+    Normalized bullet spin rate `1.0 -> 0.0`:
+      - Full rifling spin (`1.0`) through Layers 1 & 2 (`f <= 1140`)
+      - Smoothly killed to `0.0` by 30-ply Kevlar fiber friction across `f=1140..1470`
+    """
+    ff = float(f)
+    if ff <= EV["layer3_kevlar_hit"]:
         return 1.0
-    return smootherstep((ff - EV["explode_start"]) / float(EV["explode_peak"] - EV["explode_start"]))
+    if ff >= EV["bullet_mushroom_peak"]:
+        return 0.0
+    u = (ff - EV["layer3_kevlar_hit"]) / float(EV["bullet_mushroom_peak"] - EV["layer3_kevlar_hit"])
+    return (1.0 - u) * (1.0 - u)
 
 
-def stage2_layer_x_offsets_at(f: float) -> dict[str, float]:
+def stage2_bullet_spin_rad_at(f: float) -> float:
     """
-    Return exact X offsets (in meters relative to `STAGE2_ORIGIN[0] = 25.0 m`) for all 7 jacket layers.
+    Exact analytical cumulative bullet spin angle (radians) in Stage 2:
+    monotonically increasing, smoothly decelerating to a dead halt at `f=1470` (zero spin reversal!).
     """
-    e = stage2_explode_factor_at(f)
+    ff = max(811.0, float(f))
+    omega_per_frame = (2.0 * math.pi * 1.65) / float(FPS)  # 1.65 slow-mo rev/s
+    f_hit = float(EV["layer3_kevlar_hit"])
+    f_stop = float(EV["bullet_mushroom_peak"])
+    if ff <= f_hit:
+        return omega_per_frame * (ff - 811.0)
+    base_rad = omega_per_frame * (f_hit - 811.0)
+    span = f_stop - f_hit
+    u = clamp((ff - f_hit) / span)
+    # Exact integral of (1 - s)^2 from 0..u is (1 - (1 - u)^3) / 3
+    decel_rad = omega_per_frame * span * ((1.0 - (1.0 - u) ** 3) / 3.0)
+    return base_rad + decel_rad
+
+
+def stage2_mushroom_factor_at(f: float) -> float:
+    """
+    Progressive bullet nose mushrooming factor `0.0` (intact ogive) -> `1.0` (crushed flat pancake):
+      - `0.0` through Layer 1 & Layer 2 (`f <= 1140`)
+      - Crushes smoothly `0.0 -> 1.0` across `layer3_kevlar_hit` (`1140`) .. `bullet_mushroom_peak` (`1470`)
+      - Holds `1.0` flat against UHMWPE backer (`f >= 1470`)
+    """
     ff = float(f)
-    # Subtle micro-levitation shimmer once exploded
-    shimmer_amp = 0.0025 * e
-    out: dict[str, float] = {}
-    for idx, key in enumerate(LAYER_ORDER):
-        spec = SEVEN_LAYERS[key]
-        base_x = lerp(spec["assembled_x"], spec["exploded_x"], e)
-        shimmer = shimmer_amp * math.sin((ff * 0.045) + idx * 0.9)
-        out[key] = base_x + shimmer
-    return out
+    if ff <= EV["layer3_kevlar_hit"]:
+        return 0.0
+    if ff >= EV["bullet_mushroom_peak"]:
+        return 1.0
+    t = (ff - EV["layer3_kevlar_hit"]) / float(EV["bullet_mushroom_peak"] - EV["layer3_kevlar_hit"])
+    return smootherstep(t)
+
+
+def stage2_layer1_tear_at(f: float) -> float:
+    """Layer 1 (1000D Cordura) fabric tear opening `0.0 -> 1.0` across `f=885..935`."""
+    return _range_smoother(float(EV["layer1_cordura_rip"]), float(EV["layer1_cordura_rip"]) + 50.0, float(f))
+
+
+def stage2_layer2_pierce_at(f: float) -> float:
+    """Layer 2 (Waterproof Ripstop TPU) puncture opening `0.0 -> 1.0` across `f=1010..1055`."""
+    return _range_smoother(float(EV["layer2_tpu_pierce"]), float(EV["layer2_tpu_pierce"]) + 45.0, float(f))
+
+
+def stage2_kevlar_cone_m_at(f: float) -> float:
+    """
+    Layer 3 (30-Ply Woven Golden Kevlar) catching spiderweb cone stretch (+X) in meters:
+      - `0.000 -> 0.056 m` locked precisely to bullet penetration across `f=1140..1575`
+      - Subtle damped elastic settle after `layer4_uhmwpe_stop` (`f=1575`)
+    """
+    ff = float(f)
+    if ff <= EV["layer3_kevlar_hit"]:
+        return 0.0
+    x3 = SIX_LAYERS["kevlar_30ply"]["world_x"]
+    if ff <= EV["layer4_uhmwpe_stop"]:
+        return clamp(stage2_bullet_x_at(ff) - x3, 0.0, STAGE2_KEVLAR_MAX_CONE_M)
+    dt = ff - EV["layer4_uhmwpe_stop"]
+    ripple = 0.0020 * math.sin(dt * 0.14) * math.exp(-dt / 85.0)
+    return STAGE2_KEVLAR_MAX_CONE_M + ripple
+
+
+def stage2_stress_wave_radius_m_at(f: float) -> float:
+    """
+    Golden radial tension wave racing outward across the 250+ woven Kevlar threads (`0.000 -> 0.135 m`):
+      - Ignites at `layer3_kevlar_hit` (`f=1140`), engulfs full weave by `stress_wave_peak` (`f=1350`)
+      - Gentle resonant energy shimmer thereafter (`f > 1350`)
+    """
+    ff = float(f)
+    if ff <= EV["layer3_kevlar_hit"]:
+        return 0.0
+    if ff >= EV["stress_wave_peak"]:
+        dt = ff - EV["stress_wave_peak"]
+        return STAGE2_STRESS_WAVE_MAX_R_M + 0.004 * math.sin(dt * 0.10)
+    t = (ff - EV["layer3_kevlar_hit"]) / float(EV["stress_wave_peak"] - EV["layer3_kevlar_hit"])
+    return STAGE2_STRESS_WAVE_MAX_R_M * (0.45 * math.sqrt(clamp(t)) + 0.55 * smoothstep(t))
+
+
+def stage2_backer_bulge_m_at(f: float) -> float:
+    """
+    Layer 4 (UHMWPE Backer) backface catch bulge (+X) in meters (`0.000 -> 0.018 m`):
+      - Begins rising as the mushroomed slug transfers load (`f=1540..1575`)
+      - Peaks at `0.018 m` at `layer5_foam_cushion_peak` (`f=1710`)
+      - Gently relaxes to `0.014 m` as energy disperses safely across foam & 3D mesh (`f=1710..1860`)
+    """
+    ff = float(f)
+    if ff <= 1540.0:
+        return 0.0
+    if ff <= EV["layer5_foam_cushion_peak"]:
+        t = (ff - 1540.0) / float(EV["layer5_foam_cushion_peak"] - 1540)
+        return STAGE2_UHMWPE_MAX_BULGE_M * smootherstep(t)
+    dt = (ff - EV["layer5_foam_cushion_peak"]) / float(1860 - EV["layer5_foam_cushion_peak"])
+    return lerp(STAGE2_UHMWPE_MAX_BULGE_M, 0.014, smoothstep(dt))
+
+
+def stage2_foam_compress_at(f: float) -> float:
+    """Layer 5 (EVA Anti-Trauma Foam) compression ratio `0.0..1.0`, peaking cleanly at `f=1710`."""
+    ff = float(f)
+    if ff <= EV["layer4_uhmwpe_stop"]:
+        return 0.0
+    if ff <= EV["layer5_foam_cushion_peak"]:
+        return smootherstep((ff - EV["layer4_uhmwpe_stop"]) / float(EV["layer5_foam_cushion_peak"] - EV["layer4_uhmwpe_stop"]))
+    return lerp(1.0, 0.35, smoothstep((ff - EV["layer5_foam_cushion_peak"]) / float(1860 - EV["layer5_foam_cushion_peak"])))
+
+
+def stage2_mesh_disperse_at(f: float) -> float:
+    """Layer 6 (3D Hex Spacer Mesh) safe wide-area dispersion wave `0.0..1.0`, peaking at `f=1790`."""
+    ff = float(f)
+    if ff <= 1640.0:
+        return 0.0
+    if ff <= EV["layer6_mesh_disperse"]:
+        return smootherstep((ff - 1640.0) / float(EV["layer6_mesh_disperse"] - 1640))
+    return lerp(1.0, 0.40, smoothstep((ff - EV["layer6_mesh_disperse"]) / float(1860 - EV["layer6_mesh_disperse"])))
 
 
 def stage2_layer_highlight_at(f: float) -> dict[str, float]:
-    """Return glowing edge-highlight intensity `0.0..1.0` for each of the 7 layers in Beat 2."""
+    """Return subtle in-world edge-highlight intensity `0.0..1.0` for each of the 6 layers across Beats 4–6."""
     ff = float(f)
     out: dict[str, float] = {}
     for key in LAYER_ORDER:
-        f0, f1 = SEVEN_LAYERS[key]["highlight_window"]
+        f0, f1 = SIX_LAYERS[key]["highlight_window"]
         if ff <= f0 or ff >= f1:
             out[key] = 0.0
         else:
-            u = (ff - f0) / float(f1 - f0)
-            out[key] = math.sin(u * math.pi)
+            # Smooth 12-frame fade-in and fade-out plateau
+            fade_in = _range_smooth(float(f0), float(f0) + 14.0, ff)
+            fade_out = 1.0 - _range_smooth(float(f1) - 14.0, float(f1), ff)
+            out[key] = clamp(min(fade_in, fade_out))
     return out
 
 
-# ── Stage 3 Kinematics (Beats 3 & 4): Micro Stress-Wave & NIJ Ballistic Clay ──
-def stage3_bullet_x_at(f: float) -> float:
-    """
-    Stage 3 9mm bullet nose world X (`STAGE3_ORIGIN[0] = 50.000` is front Kevlar weave):
-      - `f=721..780`: incoming approach `49.840 -> 50.000`
-      - `f=780..1230`: caught inside transverse Kevlar cone `50.000 -> 50.032`
-      - `f=1231..1680`: side-cutaway mushrooming & driving trauma foam/clay `50.014 -> 50.036`
-    """
+def stage2_plaque_alpha_at(key: str, f: float) -> float:
+    """Return smooth visibility/alpha `0.0..1.0` for Stage 2 3D obsidian plaque `key` at frame `f`."""
     ff = float(f)
-    sx = STAGE3_KEVLAR_FRONT_X
-    if ff < EV["stage3_kevlar_touch"]:
-        t = clamp((ff - 721.0) / float(EV["stage3_kevlar_touch"] - 721.0))
-        return sx - 0.160 * (1.0 - t)
-    if ff <= 1230.0:
-        return sx + stage3_kevlar_cone_depth_m_at(ff)
-    # Beat 4: bullet is embedded at nose of compressed Kevlar cone driving into clay block
-    t_b4 = _range_smoother(1231.0, float(EV["clay_dent_peak"]), ff)
-    return sx + lerp(0.016, 0.036, t_b4)
+    for spec in LAYER_PLAQUES:
+        if spec["key"] == key:
+            f0, f1 = spec["window"]
+            if ff < f0 or ff > f1:
+                return 0.0
+            fade_in = _range_smooth(float(f0), float(f0) + 10.0, ff)
+            fade_out = 1.0 - _range_smooth(float(f1) - 10.0, float(f1), ff)
+            return clamp(min(fade_in, fade_out))
+    return 0.0
 
 
-def stage3_mushroom_factor_at(f: float) -> float:
-    """
-    Progressive 9mm FMJ copper/lead mushrooming factor `0.0` (intact ogive) -> `1.0` (flat pancake):
-      - Ramps `0.0 -> 0.55` during Beat 3 catch (`f=780..1170`)
-      - Completes `0.55 -> 1.00` crisply during Beat 4 cutaway (`f=1231..1350`)
-    """
-    ff = float(f)
-    if ff <= EV["stage3_kevlar_touch"]:
-        return 0.0
-    if ff <= 1230.0:
-        return 0.55 * smootherstep((ff - EV["stage3_kevlar_touch"]) / float(EV["kevlar_cone_max"] - EV["stage3_kevlar_touch"]))
-    return lerp(0.55, 1.0, _range_smoother(1231.0, float(EV["mushroom_peak"]), ff))
-
-
-def stage3_kevlar_cone_depth_m_at(f: float) -> float:
-    """
-    Transverse Kevlar pyramid cone inward deflection (+X) in meters (`0.000 -> 0.032 m`),
-    with subtle damped elastic spring ripple after `kevlar_cone_max` (`f=1170`).
-    """
-    ff = float(f)
-    if ff <= EV["stage3_kevlar_touch"]:
-        return 0.0
-    if ff <= EV["kevlar_cone_max"]:
-        t = (ff - EV["stage3_kevlar_touch"]) / float(EV["kevlar_cone_max"] - EV["stage3_kevlar_touch"])
-        return 0.032 * smootherstep(t)
-    if ff <= 1230.0:
-        dt = ff - EV["kevlar_cone_max"]
-        return 0.032 + 0.0022 * math.sin(dt * 0.35) * math.exp(-dt / 30.0)
-    # Beat 4 maintains cone depth synchronized with clay dent
-    return 0.018 + 0.55 * stage3_clay_dent_m_at(ff)
-
-
-def stage3_stress_wave_radius_m_at(f: float) -> float:
-    """
-    Supersonic `7,500 m/s` longitudinal stress-wave radial expansion (meters) across the 3D Kevlar weave:
-    races outward from `0.000 m` at `f=786` to `0.125 m` (full weave span) by `f=1050` (~20x bullet speed).
-    """
-    ff = float(f)
-    if ff <= EV["stress_wave_launch"]:
-        return 0.0
-    if ff >= EV["stress_wave_peak"]:
-        # Gentle resonant pulse hold after reaching outer frame
-        dt = ff - EV["stress_wave_peak"]
-        return 0.125 + 0.004 * math.sin(dt * 0.12)
-    t = (ff - EV["stress_wave_launch"]) / float(EV["stress_wave_peak"] - EV["stress_wave_launch"])
-    # Fast explosive radial acceleration (sqrt-like front) matching acoustic wave propagation
-    return 0.125 * (0.45 * math.sqrt(clamp(t)) + 0.55 * smoothstep(t))
-
-
-def stage3_clay_dent_m_at(f: float) -> float:
-    """
-    NIJ 0101.07 Roma Plastilina #1 ballistic clay backface indentation in meters:
-    smoothly deforms `0.000 -> 0.034 m` (`34 mm`, safely below the `44 mm` NIJ caliper!),
-    holding permanent plastic deformation (clay does not spring back!).
-    """
-    ff = float(f)
-    if ff < EV["clay_dent_start"]:
-        # Small pre-load impression at Beat 4 opening
-        if ff >= 1231.0:
-            return 0.004 * _range_smooth(1231.0, float(EV["clay_dent_start"]), ff)
-        return 0.0
-    if ff >= EV["clay_dent_peak"]:
-        return STAGE3_CLAY_PEAK_DENT_M
-    t = (ff - EV["clay_dent_start"]) / float(EV["clay_dent_peak"] - EV["clay_dent_start"])
-    return lerp(0.004, STAGE3_CLAY_PEAK_DENT_M, smootherstep(t))
-
-
-# ── Stage 4 Kinematics (Beats 5 & 6): 5.56mm Soft Fail, AR500 Spall & Level IV Ceramic Climax ──
-def stage4a_556_x_at(f: float) -> float:
-    """
-    Stage 4A (`X = 75.0, Y = 0.0`): Sharp `5.56mm` M855 green-tip (`950 m/s`) slices straight
-    through soft Kevlar (`74.68 -> 75.000` at `f=1764` -> exits `75.020` at `f=1818` -> `75.32`).
-    """
-    ff = float(f)
-    sx = STAGE4_SOFT_ORIGIN[0]
-    if ff <= EV["soft_kevlar_pierce"]:
-        t = clamp((ff - 1681.0) / float(EV["soft_kevlar_pierce"] - 1681.0))
-        return lerp(sx - 0.320, sx, t)
-    if ff <= EV["soft_kevlar_exit"]:
-        # Slight drag while slicing through 30 soft Kevlar plies
-        t = clamp((ff - EV["soft_kevlar_pierce"]) / float(EV["soft_kevlar_exit"] - EV["soft_kevlar_pierce"]))
-        return lerp(sx, sx + 0.045, smoothstep(t))
-    t = clamp((ff - EV["soft_kevlar_exit"]) / float(1875.0 - EV["soft_kevlar_exit"]))
-    return lerp(sx + 0.045, sx + 0.320, t)
-
-
-def stage4b_556_x_at(f: float) -> float:
-    """
-    Stage 4B (`X = 75.0, Y = +0.90`): `5.56mm` M855 strikes raw AR500 steel plate at `f=1944` (`X = 75.000`)
-    and flattens/fragments against the strike face (`X = 75.002`).
-    """
-    ff = float(f)
-    sx = STAGE4_STEEL_ORIGIN[0]
-    if ff <= EV["steel_spall_hit"]:
-        t = clamp((ff - 1876.0) / float(EV["steel_spall_hit"] - 1876.0))
-        return lerp(sx - 0.300, sx, t)
-    return sx + 0.002 * _range_smooth(float(EV["steel_spall_hit"]), float(EV["steel_spall_hit"]) + 6.0, ff)
-
-
-def stage4b_spall_progress_at(f: float) -> float:
-    """
-    Fiery upward (`+Z`) AR500 steel spall spray expansion progress `0.0 -> 1.0`:
-    ignites at `steel_spall_hit` (`f=1944`), streaks past witness mannequin neck at `f=1992` (~0.45),
-    and clears above head by `f=2060`.
-    """
-    ff = float(f)
-    if ff <= EV["steel_spall_hit"]:
-        return 0.0
-    return clamp((ff - EV["steel_spall_hit"]) / 116.0)
-
-
-def stage4c_556_x_at(f: float) -> float:
-    """
-    Stage 4C (`X = 75.0, Y = -0.95`): Level IV SiC Ceramic Climax!
-      - `f=2071..2148`: high-speed approach `74.58 -> 75.000` (slowing into 0.08x bullet-time)
-      - `f=2148..2178`: **Dwell & Tip Erosion** (`75.000 -> 75.003 m`) as 2,800 HV SiC grinds hardened tip flat!
-      - `f=2178..2280`: penetrates Voronoi shatter cone `75.003 -> 75.024 m` and stops dead inside UHMWPE!
-    """
-    ff = float(f)
-    sx = STAGE4C_CERAMIC_FRONT_X
-    if ff <= EV["ceramic_dwell_start"]:
-        t = clamp((ff - 2071.0) / float(EV["ceramic_dwell_start"] - 2071.0))
-        t_slow = 0.72 * t + 0.28 * (1.0 - (1.0 - t) ** 2.4)
-        return lerp(sx - 0.420, sx, t_slow)
-    if ff <= EV["ceramic_shatter_hit"]:
-        # Dwell phase: projectile tip erodes flat at strike face before fracture cone opens!
-        t = (ff - EV["ceramic_dwell_start"]) / float(EV["ceramic_shatter_hit"] - EV["ceramic_dwell_start"])
-        return sx + 0.003 * smoothstep(t)
-    t = clamp((ff - EV["ceramic_shatter_hit"]) / float(EV["uhmwpe_catch_peak"] - EV["ceramic_shatter_hit"]))
-    return sx + 0.003 + 0.021 * smootherstep(t)
-
-
-def stage4c_dwell_factor_at(f: float) -> float:
-    """
-    Ceramic interface dwell & plasma tip-erosion intensity `0.0..1.0`:
-    ramps sharply at `ceramic_dwell_start` (`f=2148`), peaks during `f=2156..2178`,
-    then fades smoothly as the 36-shard Voronoi shatter cone releases energy (`f=2178..2210`).
-    """
-    ff = float(f)
-    if ff < EV["ceramic_dwell_start"] or ff > 2215.0:
-        return 0.0
-    if ff <= EV["ceramic_shatter_hit"]:
-        return smootherstep((ff - EV["ceramic_dwell_start"]) / 10.0)
-    return 1.0 - smoothstep((ff - EV["ceramic_shatter_hit"]) / 37.0)
-
-
-def stage4c_uhmwpe_bulge_m_at(f: float) -> float:
-    """
-    UHMWPE + EVA Trauma Foam + 3D Spacer Mesh backface catch bulge (+X) in meters:
-    ramps `0.000 -> 0.018 m` (`18 mm`) cleanly across `ceramic_shatter_hit` (`f=2178`) .. `uhmwpe_catch_peak` (`f=2280`).
-    """
-    ff = float(f)
-    if ff <= EV["ceramic_shatter_hit"]:
-        return 0.0
-    if ff >= EV["uhmwpe_catch_peak"]:
-        dt = ff - EV["uhmwpe_catch_peak"]
-        return STAGE4C_UHMWPE_MAX_BULGE_M - 0.002 * smoothstep(dt / 90.0)
-    t = (ff - EV["ceramic_shatter_hit"]) / float(EV["uhmwpe_catch_peak"] - EV["ceramic_shatter_hit"])
-    return STAGE4C_UHMWPE_MAX_BULGE_M * smootherstep(t)
+def stage2_plaque_dims_m(spec: dict[str, Any]) -> tuple[float, float]:
+    """Return physical `(plaque_width_m, plaque_height_m)` for a 3D obsidian layer plaque."""
+    ch = float(spec["char_h_m"])
+    text = str(spec["text"])
+    text_w = ch * (len(text) * 0.62 + 0.55)
+    return (text_w + ch * 1.15, ch * 2.05)
 
 
 # ── Deterministic Camera Choreography & 9:16 Projection SSOT ──
-# Frame-1 Exact Starting Pose (reused identically at f=2700 for 0.000 mm seamless YouTube Shorts loop!)
-FRAME1_CAM: tuple[float, float, float] = (-0.34, -0.96, 1.40)
-FRAME1_TGT: tuple[float, float, float] = (-0.68, 0.00, 1.365)
-FRAME1_LENS_MM: float = 85.0
+# Frame-1 Exact Starting Pose (reused identically at f=2100 for 0.000 mm seamless YouTube Shorts loop!)
+FRAME1_CAM: tuple[float, float, float] = (-0.70, -0.94, 1.400)
+FRAME1_TGT: tuple[float, float, float] = (-1.04, 0.00, 1.365)
+FRAME1_LENS_MM: float = 80.0
 FRAME1_FSTOP: float = 1.9
 FRAME1_ROLL_DEG: float = -1.5
 
-# Spring-damped impulse shakes strictly bounded inside each shot (zero bleed across cuts or loop ends!)
+# Spring-damped impulse shakes strictly bounded inside each shot (zero bleed across cuts or loop endpoints!)
 _IMPULSE_SHAKES: tuple[tuple[str, float, float, float, float, float, float, float], ...] = (
-    ("gun_fire",            0.0075, 0.0025, 0.0060, 0.26, 2.30, 2.85, 18.0),  # f=60..78 (< cut 84)
-    ("vest_hit_9mm",        0.0150, 0.0055, 0.0120, 0.16, 1.95, 2.45, 36.0),  # f=204..240
-    ("steel_spall_hit",     0.0085, 0.0030, 0.0075, 0.19, 2.10, 2.65, 28.0),  # f=1944..1972
-    ("ceramic_shatter_hit", 0.0125, 0.0045, 0.0105, 0.12, 2.15, 2.70, 46.0),  # f=2178..2224
+    ("gun_fire",           0.0095, 0.0030, 0.0075, 0.22, 2.35, 2.90, 26.0),  # f=68..94 (<< cut 270)
+    ("vest_hit_9mm",       0.0155, 0.0055, 0.0125, 0.16, 1.95, 2.45, 38.0),  # f=600..638 (<< cut 810)
+    ("layer3_kevlar_hit",  0.0060, 0.0020, 0.0048, 0.18, 2.10, 2.65, 30.0),  # f=1140..1170
+    ("layer4_uhmwpe_stop", 0.0045, 0.0015, 0.0036, 0.22, 2.00, 2.55, 22.0),  # f=1575..1597
 )
 
 
@@ -804,148 +863,127 @@ def camera_pose_at(
     float,
 ]:
     """
-    Return `(pos, target, lens_mm, fstop, roll_deg, focus_dist)` for frame `f` (`1..2700`).
+    Return `(pos, target, lens_mm, fstop, roll_deg, focus_dist)` for frame `f` (`1..2100`).
     Enforces:
-      - Strict 180-degree action axis (`cam_y < -0.25 m` across ALL 2700 frames)
-      - Exact loop lock: `camera_pose_at(2700) == camera_pose_at(1)` (`< 1e-6` error!)
-      - Constant hard-cut boundaries matching `PRE_CUT_FRAMES`
+      - Strict 180-degree action axis (`cam_y < -0.35 m` facing `+Y` across ALL 2100 frames)
+      - Exact loop lock: `camera_pose_at(2100) == camera_pose_at(1)` (`< 1e-6` error!)
+      - Constant hard-cut boundaries strictly matching `PRE_CUT_FRAMES = {270, 570, 810, 1860}`
+      - Beats 4–6 (`f=811..1860`): ONE continuous unbroken glide at `f/8.0` so all 6 layers +
+        all 6 staggered 3D obsidian plaques stay 100% razor-sharp!
     """
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     roll_deg = 0.0
     focus_pt: tuple[float, float, float] | None = None
 
-    if ff <= 84.0:
-        # Beat 1A (1..84): Frame-1 Macro Glock 19 Gen 5 (press-check f=18, trigger f=48, fire f=60)
-        t = _range_smooth(1.0, 84.0, ff)
-        pos = v_lerp(FRAME1_CAM, (-0.30, -0.88, 1.405), t)
-        tgt = v_lerp(FRAME1_TGT, (-0.64, 0.00, 1.375), t)
-        lens_mm = lerp(FRAME1_LENS_MM, 82.0, t)
-        fstop = lerp(FRAME1_FSTOP, 2.0, t)
-        roll_deg = lerp(FRAME1_ROLL_DEG, -0.5, t)
-        focus_pt = v_lerp(EJECTION_PORT_WORLD, MUZZLE_WORLD, t * 0.7)
+    if ff <= 270.0:
+        # Beat 1 (1..270): Macro Glock 19 Gen 5 -> press-check -> fiery blast -> slow-mo bullet exit
+        if ff <= 68.0:
+            t = _range_smooth(1.0, 68.0, ff)
+            pos = v_lerp(FRAME1_CAM, (-0.66, -0.92, 1.400), t)
+            tgt = v_lerp(FRAME1_TGT, (-1.01, 0.00, 1.370), t)
+            lens_mm = lerp(FRAME1_LENS_MM, 78.0, t)
+            fstop = lerp(FRAME1_FSTOP, 1.95, t)
+            roll_deg = lerp(FRAME1_ROLL_DEG, -0.8, t)
+            focus_pt = v_lerp(EJECTION_PORT_WORLD, MUZZLE_WORLD, t * 0.75)
+        else:
+            t = _range_smoother(68.0, 270.0, ff)
+            pos = v_lerp((-0.66, -0.92, 1.400), (-0.54, -0.96, 1.395), t)
+            tgt = v_lerp((-1.01, 0.00, 1.370), (-0.85, 0.00, 1.376), t)
+            lens_mm = lerp(78.0, 74.0, t)
+            fstop = lerp(1.95, 2.0, t)
+            roll_deg = lerp(-0.8, -0.2, t)
+            b_pos = bullet_9mm_stage1_world_at(ff)
+            focus_pt = v_lerp(MUZZLE_WORLD, b_pos, smoothstep(t))
 
-    elif ff <= 198.0:
-        # Beat 1B (85..198): Supersonic 9mm bullet-ride / front-3/4 SWAT Operator standoff
-        t = _range_smoother(85.0, 198.0, ff)
-        pos = v_lerp((0.30, -2.55, 1.46), (0.52, -1.78, 1.45), t)
-        tgt = v_lerp((0.56, 0.00, 1.42), (0.98, 0.00, 1.44), t)
-        lens_mm = lerp(26.0, 42.0, t)
-        fstop = lerp(2.2, 2.4, t)
-        roll_deg = lerp(-1.5, 0.0, t)
+    elif ff <= 570.0:
+        # Beat 2 (271..570): 5-Second UNBROKEN Ultra Slow-Mo Bullet Tracking (-0.78 -> +1.14 m)
+        t = clamp((ff - 271.0) / 299.0)
+        ts = smoothstep(t)
         b_pos = bullet_9mm_stage1_world_at(ff)
-        focus_pt = v_lerp(b_pos, OPERATOR_CHEST_WORLD, smoothstep(t))
-
-    elif ff <= 300.0:
-        # Beat 1C (199..300): Point-blank 9mm chest impact (f=204) + SWAT recoil & vest ripple
-        t = _range_smooth(199.0, 300.0, ff)
-        rx = operator_recoil_m_at(ff)
-        pos = v_lerp((0.58, -1.66, 1.44), (0.68, -1.56, 1.45), t)
-        tgt = (lerp(1.05, 1.11, t) + rx * 0.45, 0.00, lerp(1.44, 1.45, t))
-        lens_mm = lerp(46.0, 49.0, t)
+        cam_y = lerp(-0.58, -0.72, ts)
+        cam_x = b_pos[0] + lerp(-0.06, -0.10, ts)
+        cam_z = lerp(1.378, 1.372, ts)
+        # Look slightly ahead (+X) of bullet so bullet sits at NDC X ≈ -0.14..+0.04 while SWAT vest looms on right!
+        tgt_x = b_pos[0] + lerp(0.011, -0.005, ts)
+        tgt_z = b_pos[2] - 0.004
+        pos = (cam_x, cam_y, cam_z)
+        tgt = (tgt_x, 0.00, tgt_z)
+        lens_mm = lerp(72.0, 56.0, ts)
         fstop = 2.0
-        roll_deg = 0.0
+        roll_deg = lerp(-1.8, -0.4, ts)
+        focus_pt = b_pos
+
+    elif ff <= 810.0:
+        # Beat 3 (571..810): Front-3/4 SWAT Chest Impact (f=600) + Recoil (f=624) + Push toward Smoking Vest
+        rx = operator_recoil_m_at(ff)
+        if ff <= 660.0:
+            t = _range_smooth(571.0, 660.0, ff)
+            pos = v_lerp((0.72, -1.72, 1.46), (0.76, -1.62, 1.45), t)
+            tgt = (lerp(1.22, 1.25, t) + rx * 0.45, 0.00, lerp(1.43, 1.42, t))
+            lens_mm = lerp(46.0, 48.0, t)
+            fstop = 2.0
+            roll_deg = 0.0
+        else:
+            t = _range_smoother(660.0, 810.0, ff)
+            pos = v_lerp((0.76, -1.62, 1.45), (0.84, -1.42, 1.43), t)
+            tgt = (lerp(1.25, 1.24, t) + rx * 0.45, 0.00, lerp(1.42, 1.41, t))
+            lens_mm = lerp(48.0, 51.0, t)
+            fstop = 2.0
+            roll_deg = 0.0
         focus_pt = operator_chest_world_at(ff)
 
-    elif ff <= 720.0:
-        # Beat 2 (301..720): Stage 2 Exploded 7-Layer Floating Engineering Bench (Mode A Cobalt-Teal)
-        t = _range_smoother(301.0, 720.0, ff)
-        e = stage2_explode_factor_at(ff)
-        # Smooth 3/4 orbital sweep on -Y side from front-left to front-right showing all 7 floating layers
-        pos = (
-            lerp(24.52, 25.44, t),
-            lerp(-1.58, -1.86, smoothstep(e)) - 0.06 * math.sin(t * math.pi),
-            lerp(1.46, 1.42, t),
-        )
-        tgt = (lerp(24.99, 25.01, t), 0.00, 1.35)
-        lens_mm = lerp(52.0, 45.0, smoothstep(e))
-        fstop = 4.0
-        roll_deg = lerp(-1.5, 1.5, t)
-        focus_pt = STAGE2_ORIGIN
-
-    elif ff <= 1230.0:
-        # Beat 3 (721..1230): Stage 3 SIGNATURE MONEY-SHOT — Macro 240+ 3D Kevlar & 7,500 m/s Stress-Wave
-        t_in = _range_smooth(721.0, 810.0, ff)
-        t_out = _range_smoother(810.0, 1230.0, ff)
-        pos = v_lerp(
-            v_lerp((49.64, -0.66, 1.37), (49.69, -0.72, 1.37), t_in),
-            (49.74, -1.04, 1.39),
-            t_out,
-        )
-        tgt = v_lerp((49.96, 0.00, 1.35), (50.005, 0.00, 1.35), _range_smooth(721.0, 960.0, ff))
-        lens_mm = lerp(84.0, 70.0, t_out)
-        fstop = lerp(2.0, 2.5, t_out)
-        roll_deg = lerp(-2.5, 0.5, t_out)
-        focus_pt = (stage3_bullet_x_at(ff), 0.00, STAGE3_ORIGIN[2])
-
-    elif ff <= 1680.0:
-        # Beat 4 (1231..1680): Stage 3 Side Cutaway — Mushrooming 9mm + NIJ Clay 34mm / 44mm Caliper
-        t = _range_smoother(1231.0, 1680.0, ff)
-        pos = v_lerp((50.06, -1.00, 1.37), (50.085, -0.92, 1.39), t)
-        tgt = v_lerp((50.068, 0.00, 1.355), (50.075, 0.00, 1.365), t)
-        lens_mm = lerp(62.0, 65.0, t)
-        fstop = 3.2
-        roll_deg = 0.0
-        focus_pt = (STAGE3_CLAY_FRONT_X + stage3_clay_dent_m_at(ff) * 0.5, 0.00, STAGE3_ORIGIN[2])
-
-    elif ff <= 1875.0:
-        # Beat 5A (1681..1875): Stage 4A — Sharp 5.56mm M855 Slices Straight Through Soft Kevlar
-        t = _range_smooth(1681.0, 1875.0, ff)
-        pos = v_lerp((74.88, -1.04, 1.38), (75.10, -0.96, 1.37), t)
-        tgt = v_lerp((74.96, 0.00, 1.35), (75.08, 0.00, 1.35), t)
-        lens_mm = lerp(64.0, 66.0, t)
-        fstop = 2.4
-        roll_deg = -2.0
-        focus_pt = (clamp(stage4a_556_x_at(ff), 74.82, 75.18), 0.00, STAGE4_SOFT_ORIGIN[2])
-
-    elif ff <= 2070.0:
-        # Beat 5B (1876..2070): Stage 4B (Y=+0.90) — AR500 Steel Plate Fiery Upward Spall Past Witness Neck
-        # Camera stays strictly on cam_y < -0.45 m for global 180-degree axis compliance!
-        t = _range_smoother(1876.0, 2070.0, ff)
-        pos = v_lerp((74.82, -0.54, 1.44), (74.92, -0.48, 1.49), t)
-        tgt = v_lerp((74.98, 0.90, 1.44), (75.02, 0.90, 1.50), t)
-        lens_mm = lerp(56.0, 58.0, t)
-        fstop = 2.8
-        roll_deg = lerp(0.0, 2.5, t)
-        focus_pt = v_lerp(STAGE4_STEEL_ORIGIN, STAGE4_MANNEQUIN_NECK_WORLD, smoothstep(t))
-
-    elif ff <= 2520.0:
-        # Beat 6 (2071..2520): Stage 4C (Y=-0.95) — CLIMAX Level IV SiC Ceramic Dwell + 36-Shard Voronoi Shatter
-        if ff <= 2178.0:
-            t = _range_smoother(2071.0, 2178.0, ff)
-            pos = v_lerp((74.74, -1.98, 1.38), (74.90, -1.88, 1.37), t)
-            tgt = v_lerp((74.94, -0.95, 1.35), (75.01, -0.95, 1.35), t)
-            lens_mm = lerp(76.0, 84.0, t)
-            fstop = 2.2
-            roll_deg = lerp(-2.5, -0.5, t)
+    elif ff <= 1860.0:
+        # Beats 4, 5, 6 (811..1860): ONE CONTINUOUS UNBROKEN 17.5s 6-Layer Cutaway Glide (`f/8.0`)!
+        # Smoothly tracks the bullet & active layers left-to-right from Layer 1 (30.000) to Layer 6 (30.148),
+        # framing ALL 6 staggered 3D obsidian plaques cleanly inside |NDC X| <= 0.84, -0.44 <= NDC Y <= +0.74!
+        t_all = clamp((ff - 811.0) / float(1860 - 811))
+        # Piecewise-smooth X tracking synced to the active layer windows without ANY discontinuity!
+        if ff <= 1110.0:
+            # Beat 4 (Layers 1 & 2): X glides 29.992 -> 30.036
+            u = _range_smoother(811.0, 1110.0, ff)
+            track_x = lerp(29.992, 30.036, u)
+        elif ff <= 1530.0:
+            # Beat 5 (Layer 3 Kevlar Web Climax): X glides 30.036 -> 30.088
+            u = _range_smoother(1110.0, 1530.0, ff)
+            track_x = lerp(30.036, 30.088, u)
         else:
-            t = _range_smoother(2178.0, 2520.0, ff)
-            pos = v_lerp((74.90, -1.88, 1.37), (75.12, -2.08, 1.40), t)
-            tgt = v_lerp((75.01, -0.95, 1.35), (75.03, -0.95, 1.35), t)
-            lens_mm = lerp(84.0, 66.0, t)
-            fstop = lerp(2.2, 2.8, t)
-            roll_deg = lerp(-0.5, 1.0, t)
-        focus_pt = (stage4c_556_x_at(ff), STAGE4_CERAMIC_ORIGIN[1], STAGE4_CERAMIC_ORIGIN[2])
+            # Beat 6 (Layers 4, 5, 6 Backer + Foam + 3D Mesh): X glides 30.088 -> 30.132
+            u = _range_smoother(1530.0, 1860.0, ff)
+            track_x = lerp(30.088, 30.132, u)
 
-    elif ff <= 2640.0:
-        # Beat 7A (2521..2640): Stage 1 Proving Range — SWAT Operator Survivor Holding Cracked Ceramic Plate
-        t = _range_smoother(2521.0, 2640.0, ff)
-        pos = v_lerp((0.58, -1.64, 1.46), (0.54, -1.58, 1.46), t)
-        tgt = v_lerp((1.02, -0.05, 1.45), (1.00, -0.06, 1.45), t)
-        lens_mm = lerp(47.0, 49.0, t)
-        fstop = 2.4
+        # Gentle pull-back & focal glide so all active layers & top/bottom plaques stay razor-sharp
+        cam_y = lerp(-1.06, -1.14, smoothstep(t_all))
+        cam_x = track_x - lerp(0.035, 0.015, smoothstep(t_all))
+        cam_z = lerp(1.318, 1.312, smoothstep(t_all))
+        pos = (cam_x, cam_y, cam_z)
+        tgt = (track_x, 0.00, 1.308)
+        lens_mm = lerp(47.5, 45.5, smoothstep(t_all))
+        fstop = 8.0
         roll_deg = 0.0
-        focus_pt = v_lerp(OPERATOR_EYES_WORLD, OPERATOR_PLATE_HOLD_WORLD, 0.40)
+        # Focal plane locked cleanly on cutaway/plaque plane (Y = -0.01 m) -> plaques at Y=-0.02 & layers at Y=0 within ±0.01 m!
+        focus_pt = (track_x, -0.010, STAGE2_ORIGIN[2])
+
+    elif ff <= 2045.0:
+        # Beat 7A (1861..2045): Stage 1 Funny SWAT Survivor (look down -> pluck -> smirk-flick -> shoulder brush)
+        # Front-3/4 wide enough (39..41 mm) to frame face + chest + plucked bullet + left shoulder strictly above -0.52!
+        t = _range_smoother(1861.0, 2045.0, ff)
+        pos = v_lerp((0.58, -1.78, 1.46), (0.56, -1.74, 1.46), t)
+        tgt = v_lerp((1.22, -0.06, 1.43), (1.20, -0.08, 1.44), t)
+        lens_mm = lerp(39.0, 41.0, t)
+        fstop = 2.0
+        roll_deg = 0.0
+        focus_pt = v_lerp(OPERATOR_EYES_WORLD, OPERATOR_CHEST_WORLD, 0.45)
 
     else:
-        # Beat 7B (2640..2700): Exact Seamless Loop Whip back to Frame-1 Glock Macro (f=2700 == f=1!)
-        t = _range_smoother(2640.0, 2700.0, ff)
-        pos = v_lerp((0.54, -1.58, 1.46), FRAME1_CAM, t)
-        tgt = v_lerp((1.00, -0.06, 1.45), FRAME1_TGT, t)
-        lens_mm = lerp(49.0, FRAME1_LENS_MM, t)
-        fstop = lerp(2.4, FRAME1_FSTOP, t)
+        # Beat 7B (2045..2100): Crisp Rapid Whip-Pan Lock back to exact Frame-1 Glock Macro (f=2100 == f=1!)
+        t = _range_smoother(2045.0, 2100.0, ff)
+        pos = v_lerp((0.56, -1.74, 1.46), FRAME1_CAM, t)
+        tgt = v_lerp((1.20, -0.08, 1.44), FRAME1_TGT, t)
+        lens_mm = lerp(41.0, FRAME1_LENS_MM, t)
+        fstop = lerp(2.0, FRAME1_FSTOP, t)
         roll_deg = lerp(0.0, FRAME1_ROLL_DEG, t)
         focus_pt = v_lerp(
-            v_lerp(OPERATOR_EYES_WORLD, OPERATOR_PLATE_HOLD_WORLD, 0.40),
+            v_lerp(OPERATOR_EYES_WORLD, OPERATOR_CHEST_WORLD, 0.45),
             EJECTION_PORT_WORLD,
             t,
         )
@@ -969,14 +1007,13 @@ def project_world_to_ndc(
 ) -> tuple[float, float, float]:
     """
     Project a 3D world point into 9:16 portrait NDC `(ndc_x, ndc_y, depth_m)` in `[-1, +1]`,
-    matching Blender's `1080x1920` `sensor_fit='VERTICAL'` (or `'AUTO'`) camera with `36.0 mm`
+    matching Blender's `1080x1920` / `2160x3840` `sensor_fit='VERTICAL'` camera with `36.0 mm`
     long-edge sensor (`SENSOR_H_EFF_MM = 36.0`, `SENSOR_W_EFF_MM = 20.25`) and camera local Z roll.
     """
     fwd = v_norm(v_sub(cam_tgt, cam_pos))
     if v_len(fwd) <= 1e-9:
         return (0.0, 0.0, 0.0)
 
-    # World-up right vector perpendicular to forward
     right0 = v_norm((fwd[1], -fwd[0], 0.0))
     if v_len(right0) <= 1e-9:
         right0 = (1.0, 0.0, 0.0)
@@ -1003,3 +1040,142 @@ def project_world_to_ndc(
     half_w = depth * (0.5 * SENSOR_W_EFF_MM / float(lens_mm))
     half_h = depth * (0.5 * SENSOR_H_EFF_MM / float(lens_mm))
     return (px / half_w, py / half_h, depth)
+
+
+if __name__ == "__main__":
+    import sys
+
+    errors: list[str] = []
+
+    def check(name: str, cond: bool, msg: str) -> None:
+        status = "PASS" if cond else "FAIL"
+        print(f"[{status}] {name}: {msg}")
+        if not cond:
+            errors.append(f"{name}: {msg}")
+
+    # 1. Zero bpy & Timeline / EV bounds
+    check("ZeroBpy", "bpy" not in sys.modules, f"bpy_in_modules={'bpy' in sys.modules}")
+    ev_in_range = all(1 <= v <= TOTAL_FRAMES for v in EV.values())
+    check("EV_Bounds", ev_in_range, f"count={len(EV)} range=[{min(EV.values())}..{max(EV.values())}]")
+    bgm_ms = (EV["bgm_resume"] - EV["bgm_silence_start"]) * 1000.0 / FPS
+    check("BGM_ClimaxMute", 250.0 <= bgm_ms <= 400.0, f"{EV['bgm_silence_start']}..{EV['bgm_resume']} = {bgm_ms:.1f} ms")
+
+    # 2. Exact seamless loop f=2100 == f=1 (< 1e-6)
+    p1, t1, l1, fs1, r1, fd1 = camera_pose_at(1, include_shake=True)
+    pN, tN, lN, fsN, rN, fdN = camera_pose_at(TOTAL_FRAMES, include_shake=True)
+    loop_err = max(
+        v_len(v_sub(pN, p1)),
+        v_len(v_sub(tN, t1)),
+        abs(lN - l1),
+        abs(fsN - fs1),
+        abs(rN - r1),
+        abs(fdN - fd1),
+    )
+    check("ExactLoopLock", loop_err < 1e-6, f"max_err={loop_err:.2e}")
+
+    # 3. Strict 180-degree axis across ALL 2100 frames (cam_y < -0.35 m facing +Y)
+    max_cam_y = -999.0
+    worst_f = 1
+    facing_ok = True
+    for fi in range(1, TOTAL_FRAMES + 1):
+        cp, ct, _l, _fs, _r, fd = camera_pose_at(fi, include_shake=True)
+        if cp[1] > max_cam_y:
+            max_cam_y = cp[1]
+            worst_f = fi
+        if cp[1] >= -0.35 or ct[1] <= cp[1] or fd <= 0.15:
+            facing_ok = False
+    check("Strict180Axis", facing_ok and max_cam_y < -0.35, f"max_cam_y={max_cam_y:+.3f}m at f={worst_f}")
+
+    # 4. Beat 1: Glock 19 Gen 5 + exiting bullet NDC framing
+    for fi in (1, 46, 68, 120, 260):
+        cp, ct, l, fs, r, _fd = camera_pose_at(fi, include_shake=False)
+        mx, my, md = project_world_to_ndc(MUZZLE_WORLD, cp, ct, l, r)
+        bx, by, bd = project_world_to_ndc(bullet_9mm_stage1_world_at(fi), cp, ct, l, r)
+        ok = md > 0.3 and bd > 0.3 and abs(bx) <= 0.85 and -0.45 <= by <= 0.65 and 1.8 <= fs <= 2.2
+        check(f"Beat1_f{fi}", ok, f"muzzle=({mx:+.3f},{my:+.3f}) bullet=({bx:+.3f},{by:+.3f}) L={l:.1f}mm f/{fs:.2f}")
+
+    # 5. Beat 2: 5-second slow-mo bullet tracking (NDC X ≈ -0.14..+0.05, NDC Y ≈ +0.02)
+    b2_min_x, b2_max_x, b2_min_y, b2_max_y = 9.0, -9.0, 9.0, -9.0
+    for fi in range(271, 571, 10):
+        cp, ct, l, fs, r, _fd = camera_pose_at(fi, include_shake=False)
+        bx, by, bd = project_world_to_ndc(bullet_9mm_stage1_world_at(fi), cp, ct, l, r)
+        b2_min_x, b2_max_x = min(b2_min_x, bx), max(b2_max_x, bx)
+        b2_min_y, b2_max_y = min(b2_min_y, by), max(b2_max_y, by)
+    ok_b2 = -0.22 <= b2_min_x and b2_max_x <= 0.12 and -0.10 <= b2_min_y and b2_max_y <= 0.15
+    check("Beat2_BulletTrack", ok_b2, f"ndc_x=[{b2_min_x:+.3f},{b2_max_x:+.3f}] ndc_y=[{b2_min_y:+.3f},{b2_max_y:+.3f}]")
+
+    # 6. Beat 3: SWAT Operator Chest Impact & Recoil (crown <= 0.65 during impact, vest above -0.48)
+    for fi in (580, 600, 624, 720, 800):
+        cp, ct, l, fs, r, _fd = camera_pose_at(fi, include_shake=False)
+        rx = operator_recoil_m_at(fi)
+        ex, ey, _ = project_world_to_ndc(operator_eyes_world_at(fi), cp, ct, l, r)
+        _, hy, _ = project_world_to_ndc((OPERATOR_POS[0] + rx * 0.85, 0.0, OPERATOR_HELMET_CROWN_Z), cp, ct, l, r)
+        vx, vy, _ = project_world_to_ndc(operator_chest_world_at(fi), cp, ct, l, r)
+        crown_lim = 0.65 if fi <= 660 else 0.88
+        ok = abs(vx) <= 0.60 and -0.45 <= vy <= 0.45 and hy <= crown_lim
+        check(f"Beat3_f{fi}", ok, f"eyes=({ex:+.3f},{ey:+.3f}) helm_y={hy:+.3f}(<={crown_lim}) vest=({vx:+.3f},{vy:+.3f})")
+
+    # 7. Beats 4, 5, 6: Continuous Cutaway + Bullet + ALL 6 Staggered 3D Layer Plaques!
+    for spec in LAYER_PLAQUES:
+        f0, f1 = spec["window"]
+        pw, ph = stage2_plaque_dims_m(spec)
+        px_c, py_c, pz_c = spec["plaque_world"]
+        worst_ax, worst_miny, worst_maxy, min_ch_ndc = 0.0, 9.0, -9.0, 9.0
+        fstop_ok = True
+        for fi in (f0, (f0 + f1) // 2, f1):
+            cp, ct, l, fs, r, fd = camera_pose_at(fi, include_shake=False)
+            if abs(fs - 8.0) > 1e-6:
+                fstop_ok = False
+            # Check focal plane proximity (within ±0.05 m)
+            _, _, depth_p = project_world_to_ndc((px_c, py_c, pz_c), cp, ct, l, r)
+            half_h_p = depth_p * (0.5 * SENSOR_H_EFF_MM / l)
+            ch_ndc = float(spec["char_h_m"]) / half_h_p
+            min_ch_ndc = min(min_ch_ndc, ch_ndc)
+            for dx in (-0.5 * pw, 0.5 * pw):
+                for dz in (-0.5 * ph, 0.5 * ph):
+                    nx, ny, _d = project_world_to_ndc((px_c + dx, py_c, pz_c + dz), cp, ct, l, r)
+                    worst_ax = max(worst_ax, abs(nx))
+                    worst_miny = min(worst_miny, ny)
+                    worst_maxy = max(worst_maxy, ny)
+        ok_p = fstop_ok and worst_ax <= 0.84 and worst_miny >= -0.44 and worst_maxy <= 0.74 and min_ch_ndc >= 0.032
+        check(
+            f"Plaque_{spec['key']}",
+            ok_p,
+            f"f={f0}..{f1} |x|<={worst_ax:.3f} y=[{worst_miny:+.3f},{worst_maxy:+.3f}] char_h_ndc={min_ch_ndc:.4f}",
+        )
+
+    # Check Stage 2 bullet framing & spin monotonicity
+    prev_rad = -1.0
+    spin_mono = True
+    b_stage2_ok = True
+    for fi in range(811, 1861, 15):
+        rad = stage2_bullet_spin_rad_at(fi)
+        if rad < prev_rad - 1e-9:
+            spin_mono = False
+        prev_rad = rad
+        cp, ct, l, fs, r, _fd = camera_pose_at(fi, include_shake=False)
+        bx, by, bd = project_world_to_ndc((stage2_bullet_x_at(fi), 0.0, STAGE2_ORIGIN[2]), cp, ct, l, r)
+        if bd <= 0.3 or abs(bx) > 0.65 or by < -0.35 or by > 0.45:
+            b_stage2_ok = False
+    check("Stage2_BulletAndSpin", spin_mono and b_stage2_ok, f"spin_mono={spin_mono} bullet_in_hero={b_stage2_ok}")
+
+    # 8. Beat 7A: Funny SWAT Survivor framing (eyes, crown, chest, plucked bullet, left shoulder)
+    for fi in (1880, 1925, 1965, 1985, 2020):
+        cp, ct, l, fs, r, _fd = camera_pose_at(fi, include_shake=False)
+        ex, ey, _ = project_world_to_ndc(operator_eyes_world_at(fi), cp, ct, l, r)
+        _, hy, _ = project_world_to_ndc((OPERATOR_POS[0], 0.0, OPERATOR_HELMET_CROWN_Z), cp, ct, l, r)
+        vx, vy, _ = project_world_to_ndc(operator_chest_world_at(fi), cp, ct, l, r)
+        sx, sy, _ = project_world_to_ndc(OPERATOR_LEFT_SHOULDER_WORLD, cp, ct, l, r)
+        px, py, pd = project_world_to_ndc(beat7_plucked_bullet_world_at(fi), cp, ct, l, r)
+        ok = hy <= 0.65 and vy >= -0.45 and sy >= -0.45 and abs(sx) <= 0.80 and abs(ex) <= 0.80
+        if fi <= 1985:
+            ok = ok and pd > 0.3 and abs(px) <= 0.85 and -0.45 <= py <= 0.70
+        check(
+            f"Beat7A_f{fi}",
+            ok,
+            f"eyes=({ex:+.2f},{ey:+.2f}) helm={hy:+.2f} chest=({vx:+.2f},{vy:+.2f}) shldr=({sx:+.2f},{sy:+.2f}) bull=({px:+.2f},{py:+.2f})",
+        )
+
+    print(f"\nTOTAL: {len(errors)} failures")
+    if errors:
+        sys.exit(1)

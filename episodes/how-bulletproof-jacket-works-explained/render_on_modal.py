@@ -22,7 +22,7 @@ ASSET_URL = (
 EPISODE_SUBDIR = "episodes/how-bulletproof-jacket-works-explained"
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
-TOTAL_FRAMES = 2700
+TOTAL_FRAMES = 2100
 FPS = 60
 
 app = modal.App(APP_NAME)

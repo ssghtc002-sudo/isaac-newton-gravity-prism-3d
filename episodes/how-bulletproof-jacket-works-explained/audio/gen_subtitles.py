@@ -1,19 +1,19 @@
 """
 gen_subtitles.py — V16 Pixel-Locked `@zackdfilms` Subtitle Engine for `how-bulletproof-jacket-works-explained`
-("How a Bulletproof Jacket Actually Works (All 7 Layers Explained)", 45.0 s @ 60 fps).
+("How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)", v2.0, 35.0 s @ 60 fps).
 
 Strictly enforces AGENTS.md V16 Pixel-Locked `@zackdfilms` Subtitle Standard:
   - Canvas: `PlayResX: 1080`, `PlayResY: 1920`, `WrapStyle: 2` (strict single-line, ZERO wrapping)
   - Exact Vertical Lock: `Alignment = 5` (middle-center) + `{\\an5\\pos(540,1504)}`
     -> exact `center Y = 1504 px` (`NDC Y = -0.5667`, locked inside `1470–1540 px` band,
-       safely below hero zone `NDC Y >= -0.48`)
+       100% clear of all 6 staggered 3D layer labels at `NDC Y >= -0.40`)
   - Typography: `DejaVu Sans`, `Bold: -1`, `Fontsize: 62`, pure white `#FFFFFF` (`&H00FFFFFF`),
     pure black `#000000` `3.5 px` outline (`BorderStyle: 1`, ZERO opaque box), tight `2.0 px` drop shadow
   - ZERO flashy multi-color karaoke clutter (no `\\kf`, no multi-color overrides)
-  - Natural Sentence Case (NEVER ALL-CAPS; preserves `Cordura`, `Kevlar`, `3D`, `Level Four`, `Silicon-carbide`)
+  - Natural Sentence Case (NEVER ALL-CAPS; preserves `Cordura`, `Kevlar`, `3D`)
   - Clean 1–4 word single-line chunks (max 22 chars per chunk, ZERO `\\N`, ZERO overlaps)
-  - Clean Loop Finale Drop: final subtitle ends cleanly at or before `44.00s` (`>= 1.00s` before `45.0s` loop;
-    manifest ends at `43.85s` -> `1.15s` clean silent loop tail)
+  - Clean Loop Finale Drop: final subtitle ends cleanly at or before `34.05s`
+    (manifest ends cleanly at `34.01s` -> `~0.99s` clean silent loop tail before `35.0s` loop)
   - Writes BOTH `subtitles/subtitles.ass` AND `subtitles/subtitles.srt`
   - Exports `build_subtitles(ep_dir: Path, manifest: dict | None = None) -> tuple[Path, Path]`
 """
@@ -58,7 +58,7 @@ MARGIN_V = PLAY_RES_Y - POS_Y    # 416 px reference margin
 
 # ── Timing & Chunking Constants ──
 DURATION_S = float(C.DURATION_S)
-FINALE_DROP_MAX_S = 44.00        # Final subtitle MUST end <= 44.00s (>= 1.00s silent loop tail before 45.0s)
+FINALE_DROP_MAX_S = 34.05        # Final subtitle MUST end <= 34.05s (~0.99s clean silent loop tail before 35.0s)
 FINALE_DROP_MAX_CS = int(round(FINALE_DROP_MAX_S * 100.0))
 MIN_CHUNK_CS = 8                 # 80 ms floor per chunk for legibility
 
@@ -77,7 +77,8 @@ HANGING_END_WORDS = {
     "still", "even", "all", "every", "one", "solid", "tough", "golden",
     "waterproof", "tightly", "woven", "engineered", "pointed", "rifle",
     "soft", "raw", "deadly", "toward", "level", "trauma", "3d", "spacer",
-    "backing", "catching", "steel", "stress", "bullet",
+    "catching", "steel", "stress", "get", "through", "cordura",
+    "polyethylene", "bulletproof",
 }
 
 NUMBER_MODIFIERS = {
@@ -418,12 +419,15 @@ def _chunk_line_single_line(words: list[dict[str, Any]]) -> list[list[dict[str, 
             elif k == 4:
                 cost += 0.55
             else:  # k == 1
+                chunk_dur = float(chunk[-1]["t1"]) - float(chunk[0]["t0"])
                 if ws[0].endswith(_CLAUSE_END_PUNCT) and (j < n or len(ws[0]) >= 10):
                     cost += 1.35
                 elif len(ws[0]) >= 10:
                     cost += 2.2
                 else:
                     cost += 5.2
+                if chunk_dur < 0.18:
+                    cost += 5.0
 
             # Strongly prefer breaking right after clause punctuation; avoid mid-chunk punctuation
             if any(w.endswith(_CLAUSE_END_PUNCT) for w in ws[:-1]):
@@ -433,7 +437,7 @@ def _chunk_line_single_line(words: list[dict[str, Any]]) -> list[list[dict[str, 
 
             # Avoid stranding hanging articles/prepositions/modifiers at chunk end
             if j < n and _is_hanging_end(ws[-1]):
-                cost += 6.0
+                cost += 7.2
             if j < n and _is_number_modifier(ws[-1]):
                 cost += 4.5
 
@@ -474,9 +478,9 @@ def _apply_finale_drop_and_quantize(
     max_end_s: float = FINALE_DROP_MAX_S,
 ) -> list[tuple[float, float, list[dict[str, Any]]]]:
     """
-    Enforce clean loop finale drop (`<= 44.00s`, i.e. `>= 1.00s` before `45.0s` loop)
-    and quantize all chunk timestamps to centiseconds with ZERO overlaps so `.ass`
-    and `.srt` match 100% identically.
+    Enforce clean loop finale drop (`<= 34.05s`, leaving `~0.99s` clean silent loop tail
+    before `35.0s` loop) and quantize all chunk timestamps to centiseconds with ZERO
+    overlaps so `.ass` and `.srt` match 100% identically.
     """
     if not raw_chunks:
         return []
@@ -687,7 +691,7 @@ def verify_subtitles(
     if expected_words:
         assert ass_words == expected_words, f"ASS word mismatch:\n  got: {ass_words}\n  exp: {expected_words}"
 
-    # Verify SRT mirrors ASS identically (single-line, zero overlaps, <= 44.00s)
+    # Verify SRT mirrors ASS identically (single-line, zero overlaps, <= 34.05s)
     srt_raw = srt_path.read_text(encoding="utf-8").strip()
     srt_blocks = [b.strip() for b in srt_raw.split("\n\n") if b.strip()]
     assert len(srt_blocks) == len(dialogue_lines), "SRT block count mismatch vs ASS"

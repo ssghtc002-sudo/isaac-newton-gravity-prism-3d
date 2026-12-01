@@ -1,5 +1,5 @@
 [Script Info]
-Title: How a Bulletproof Jacket Actually Works (All 7 Layers Explained)
+Title: How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -12,55 +12,45 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.05,0:00:00.78,Default,,0,0,0,,{\an5\pos(540,1504)}A nine-millimeter
-Dialogue: 0,0:00:00.79,0:00:01.78,Default,,0,0,0,,{\an5\pos(540,1504)}slams this jacket
-Dialogue: 0,0:00:01.79,0:00:02.43,Default,,0,0,0,,{\an5\pos(540,1504)}point-blank.
-Dialogue: 0,0:00:02.79,0:00:03.66,Default,,0,0,0,,{\an5\pos(540,1504)}It never bounces
-Dialogue: 0,0:00:03.67,0:00:04.61,Default,,0,0,0,,{\an5\pos(540,1504)}off a solid wall.
-Dialogue: 0,0:00:05.13,0:00:05.94,Default,,0,0,0,,{\an5\pos(540,1504)}Inside sit seven
-Dialogue: 0,0:00:05.95,0:00:06.78,Default,,0,0,0,,{\an5\pos(540,1504)}engineered layers:
-Dialogue: 0,0:00:06.90,0:00:07.90,Default,,0,0,0,,{\an5\pos(540,1504)}tough Cordura fabric,
-Dialogue: 0,0:00:08.11,0:00:09.03,Default,,0,0,0,,{\an5\pos(540,1504)}a waterproof sleeve,
-Dialogue: 0,0:00:09.13,0:00:09.54,Default,,0,0,0,,{\an5\pos(540,1504)}and thirty
-Dialogue: 0,0:00:09.55,0:00:10.55,Default,,0,0,0,,{\an5\pos(540,1504)}tightly woven sheets
-Dialogue: 0,0:00:10.56,0:00:11.30,Default,,0,0,0,,{\an5\pos(540,1504)}of golden Kevlar
-Dialogue: 0,0:00:11.31,0:00:11.80,Default,,0,0,0,,{\an5\pos(540,1504)}fibers.
-Dialogue: 0,0:00:12.00,0:00:12.83,Default,,0,0,0,,{\an5\pos(540,1504)}The instant the copper
-Dialogue: 0,0:00:12.85,0:00:13.51,Default,,0,0,0,,{\an5\pos(540,1504)}nose touches
-Dialogue: 0,0:00:13.53,0:00:14.57,Default,,0,0,0,,{\an5\pos(540,1504)}one Kevlar thread,
-Dialogue: 0,0:00:14.64,0:00:15.33,Default,,0,0,0,,{\an5\pos(540,1504)}a supersonic
-Dialogue: 0,0:00:15.35,0:00:16.02,Default,,0,0,0,,{\an5\pos(540,1504)}stress wave
-Dialogue: 0,0:00:16.35,0:00:16.96,Default,,0,0,0,,{\an5\pos(540,1504)}races outward
-Dialogue: 0,0:00:16.97,0:00:17.63,Default,,0,0,0,,{\an5\pos(540,1504)}at twenty times
-Dialogue: 0,0:00:17.64,0:00:18.20,Default,,0,0,0,,{\an5\pos(540,1504)}bullet speed,
-Dialogue: 0,0:00:18.29,0:00:18.96,Default,,0,0,0,,{\an5\pos(540,1504)}turning thousands
-Dialogue: 0,0:00:18.97,0:00:19.38,Default,,0,0,0,,{\an5\pos(540,1504)}of yarns
-Dialogue: 0,0:00:19.39,0:00:20.30,Default,,0,0,0,,{\an5\pos(540,1504)}into a catching net.
-Dialogue: 0,0:00:20.63,0:00:21.15,Default,,0,0,0,,{\an5\pos(540,1504)}As the slug
-Dialogue: 0,0:00:21.17,0:00:21.96,Default,,0,0,0,,{\an5\pos(540,1504)}mushrooms flat,
-Dialogue: 0,0:00:22.06,0:00:22.70,Default,,0,0,0,,{\an5\pos(540,1504)}trauma foam
-Dialogue: 0,0:00:22.72,0:00:24.03,Default,,0,0,0,,{\an5\pos(540,1504)}and 3D spacer mesh
-Dialogue: 0,0:00:24.05,0:00:24.70,Default,,0,0,0,,{\an5\pos(540,1504)}spread the punch
-Dialogue: 0,0:00:24.71,0:00:25.21,Default,,0,0,0,,{\an5\pos(540,1504)}into clay,
-Dialogue: 0,0:00:25.28,0:00:25.55,Default,,0,0,0,,{\an5\pos(540,1504)}keeping
-Dialogue: 0,0:00:25.56,0:00:26.38,Default,,0,0,0,,{\an5\pos(540,1504)}the dent safely
-Dialogue: 0,0:00:26.40,0:00:27.16,Default,,0,0,0,,{\an5\pos(540,1504)}under forty-four
-Dialogue: 0,0:00:27.17,0:00:27.80,Default,,0,0,0,,{\an5\pos(540,1504)}millimeters.
-Dialogue: 0,0:00:28.00,0:00:28.89,Default,,0,0,0,,{\an5\pos(540,1504)}But a pointed rifle
-Dialogue: 0,0:00:28.91,0:00:30.02,Default,,0,0,0,,{\an5\pos(540,1504)}round slices straight
-Dialogue: 0,0:00:30.04,0:00:31.04,Default,,0,0,0,,{\an5\pos(540,1504)}through soft Kevlar.
-Dialogue: 0,0:00:31.30,0:00:32.23,Default,,0,0,0,,{\an5\pos(540,1504)}Raw steel stops it,
-Dialogue: 0,0:00:32.25,0:00:32.80,Default,,0,0,0,,{\an5\pos(540,1504)}yet blasts
-Dialogue: 0,0:00:32.82,0:00:33.57,Default,,0,0,0,,{\an5\pos(540,1504)}deadly shrapnel
-Dialogue: 0,0:00:33.58,0:00:34.31,Default,,0,0,0,,{\an5\pos(540,1504)}toward your neck.
-Dialogue: 0,0:00:34.55,0:00:34.93,Default,,0,0,0,,{\an5\pos(540,1504)}Instead,
-Dialogue: 0,0:00:34.97,0:00:35.39,Default,,0,0,0,,{\an5\pos(540,1504)}Level Four
-Dialogue: 0,0:00:35.40,0:00:36.13,Default,,0,0,0,,{\an5\pos(540,1504)}uses ceramic.
-Dialogue: 0,0:00:36.35,0:00:37.48,Default,,0,0,0,,{\an5\pos(540,1504)}Silicon-carbide grinds
-Dialogue: 0,0:00:37.49,0:00:38.47,Default,,0,0,0,,{\an5\pos(540,1504)}the steel tip flat,
-Dialogue: 0,0:00:38.58,0:00:39.70,Default,,0,0,0,,{\an5\pos(540,1504)}shatters into a cone,
-Dialogue: 0,0:00:39.78,0:00:40.11,Default,,0,0,0,,{\an5\pos(540,1504)}and lets
-Dialogue: 0,0:00:40.12,0:00:40.78,Default,,0,0,0,,{\an5\pos(540,1504)}backing layers
-Dialogue: 0,0:00:40.79,0:00:41.74,Default,,0,0,0,,{\an5\pos(540,1504)}trap every shard.
-Dialogue: 0,0:00:42.00,0:00:42.90,Default,,0,0,0,,{\an5\pos(540,1504)}And all seven layers
-Dialogue: 0,0:00:42.92,0:00:43.85,Default,,0,0,0,,{\an5\pos(540,1504)}work together when
+Dialogue: 0,0:00:00.05,0:00:00.68,Default,,0,0,0,,{\an5\pos(540,1504)}If you get shot
+Dialogue: 0,0:00:00.69,0:00:01.19,Default,,0,0,0,,{\an5\pos(540,1504)}while wearing
+Dialogue: 0,0:00:01.20,0:00:02.25,Default,,0,0,0,,{\an5\pos(540,1504)}a bulletproof jacket,
+Dialogue: 0,0:00:02.30,0:00:02.66,Default,,0,0,0,,{\an5\pos(540,1504)}it doesn't
+Dialogue: 0,0:00:02.68,0:00:03.46,Default,,0,0,0,,{\an5\pos(540,1504)}bounce the bullet
+Dialogue: 0,0:00:03.48,0:00:04.34,Default,,0,0,0,,{\an5\pos(540,1504)}off like a wall.
+Dialogue: 0,0:00:04.65,0:00:05.10,Default,,0,0,0,,{\an5\pos(540,1504)}Instead,
+Dialogue: 0,0:00:05.20,0:00:05.75,Default,,0,0,0,,{\an5\pos(540,1504)}even at nine
+Dialogue: 0,0:00:05.77,0:00:07.02,Default,,0,0,0,,{\an5\pos(540,1504)}hundred miles an hour,
+Dialogue: 0,0:00:07.07,0:00:08.22,Default,,0,0,0,,{\an5\pos(540,1504)}six hidden layers work
+Dialogue: 0,0:00:08.23,0:00:09.23,Default,,0,0,0,,{\an5\pos(540,1504)}together to catch it.
+Dialogue: 0,0:00:09.55,0:00:09.89,Default,,0,0,0,,{\an5\pos(540,1504)}The second
+Dialogue: 0,0:00:09.91,0:00:10.72,Default,,0,0,0,,{\an5\pos(540,1504)}it hits your chest,
+Dialogue: 0,0:00:10.78,0:00:11.59,Default,,0,0,0,,{\an5\pos(540,1504)}the stopping chain
+Dialogue: 0,0:00:11.60,0:00:12.39,Default,,0,0,0,,{\an5\pos(540,1504)}starts in less
+Dialogue: 0,0:00:12.40,0:00:13.26,Default,,0,0,0,,{\an5\pos(540,1504)}than a millisecond.
+Dialogue: 0,0:00:13.55,0:00:13.84,Default,,0,0,0,,{\an5\pos(540,1504)}First,
+Dialogue: 0,0:00:13.91,0:00:14.32,Default,,0,0,0,,{\an5\pos(540,1504)}the bullet
+Dialogue: 0,0:00:14.33,0:00:14.82,Default,,0,0,0,,{\an5\pos(540,1504)}tears through the
+Dialogue: 0,0:00:14.83,0:00:15.74,Default,,0,0,0,,{\an5\pos(540,1504)}tough Cordura shell
+Dialogue: 0,0:00:15.75,0:00:16.23,Default,,0,0,0,,{\an5\pos(540,1504)}and pierces
+Dialogue: 0,0:00:16.24,0:00:17.22,Default,,0,0,0,,{\an5\pos(540,1504)}the waterproof sleeve
+Dialogue: 0,0:00:17.23,0:00:18.25,Default,,0,0,0,,{\an5\pos(540,1504)}protecting the inside.
+Dialogue: 0,0:00:18.55,0:00:18.87,Default,,0,0,0,,{\an5\pos(540,1504)}Next,
+Dialogue: 0,0:00:18.98,0:00:19.99,Default,,0,0,0,,{\an5\pos(540,1504)}thirty woven layers
+Dialogue: 0,0:00:20.00,0:00:20.90,Default,,0,0,0,,{\an5\pos(540,1504)}of golden Kevlar
+Dialogue: 0,0:00:20.91,0:00:21.24,Default,,0,0,0,,{\an5\pos(540,1504)}stretch
+Dialogue: 0,0:00:21.25,0:00:22.18,Default,,0,0,0,,{\an5\pos(540,1504)}like a spiderweb,
+Dialogue: 0,0:00:22.28,0:00:23.23,Default,,0,0,0,,{\an5\pos(540,1504)}grabbing the bullet
+Dialogue: 0,0:00:23.24,0:00:24.18,Default,,0,0,0,,{\an5\pos(540,1504)}and crushing it flat.
+Dialogue: 0,0:00:25.55,0:00:25.84,Default,,0,0,0,,{\an5\pos(540,1504)}A rigid
+Dialogue: 0,0:00:25.85,0:00:26.77,Default,,0,0,0,,{\an5\pos(540,1504)}polyethylene backing
+Dialogue: 0,0:00:26.78,0:00:27.66,Default,,0,0,0,,{\an5\pos(540,1504)}stops it completely,
+Dialogue: 0,0:00:27.68,0:00:28.39,Default,,0,0,0,,{\an5\pos(540,1504)}while trauma foam
+Dialogue: 0,0:00:28.40,0:00:29.16,Default,,0,0,0,,{\an5\pos(540,1504)}and 3D mesh
+Dialogue: 0,0:00:29.17,0:00:29.78,Default,,0,0,0,,{\an5\pos(540,1504)}cushion the shock
+Dialogue: 0,0:00:29.79,0:00:30.55,Default,,0,0,0,,{\an5\pos(540,1504)}across your chest.
+Dialogue: 0,0:00:30.85,0:00:31.17,Default,,0,0,0,,{\an5\pos(540,1504)}Leaving you
+Dialogue: 0,0:00:31.18,0:00:32.06,Default,,0,0,0,,{\an5\pos(540,1504)}without a scratch—
+Dialogue: 0,0:00:32.10,0:00:32.69,Default,,0,0,0,,{\an5\pos(540,1504)}so you can just
+Dialogue: 0,0:00:32.71,0:00:33.56,Default,,0,0,0,,{\an5\pos(540,1504)}brush off the dust,
+Dialogue: 0,0:00:33.67,0:00:34.01,Default,,0,0,0,,{\an5\pos(540,1504)}even

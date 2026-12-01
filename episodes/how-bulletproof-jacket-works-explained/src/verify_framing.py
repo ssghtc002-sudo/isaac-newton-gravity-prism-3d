@@ -1,30 +1,36 @@
 """
-verify_framing.py — Pure-Python V16 7-Beat / 4-Stage Framing, 8-Corner Bounds,
-Ray-Clearance & Physics Auditor for `how-bulletproof-jacket-works-explained`:
-"How a Bulletproof Jacket Actually Works (All 7 Layers Explained)"
-(60 fps, 2700 frames, 45.0 s, 9:16 Portrait Native 4K).
+verify_framing.py — Pure-Python V16 Framing, 8-Corner Bounds, 3D Plaque Legibility,
+Ray-Clearance & Physics Auditor (v2.0) for `how-bulletproof-jacket-works-explained`:
+"How a Bulletproof Jacket Stops a Bullet (Step-by-Step All Layers)"
+(60 fps, 2,100 frames, 35.0 s, 9:16 Portrait Native 4K).
 
 100% Pure Python (ZERO `bpy` imports), runs in < 0.2 s!
-Validates >= 50 deterministic framing, optical, 8-corner AABB, ray-clearance, and physics checks:
-  - Global V16: Zero `bpy`, Zero floating plaques (`len(C.LABELS) == 0`), exact `PRE_CUT_FRAMES`,
-    strict 180-degree action axis (`max(cam_y) < -0.25 m` across ALL 2700 frames), sensor/roll math match
-  - Beat 1A (`f=1, 48, 60`): Glock 19 Gen 5 muzzle, ejection port, tritium sights in hero zone + macro DOF
-  - Beat 1B (`f=95, 140`): Front-3/4 SWAT Operator eyes, helmet crown (`<= 0.88`), chest vest (`>= -0.48`),
-    ray clearance & incoming `9mm` bullet visible left-to-right
-  - Beat 1C (`f=204, 224, 295`): Point-blank chest hit, SWAT recoil, vest 8-corner subtitle clearance
-  - Beat 2 (`f=320, 400, 468, 620`): ALL 7 exploded floating layers' 8 bounding corners inside safe bounds
-  - Beat 3 (`f=780, 900, 1050, 1170`): Kevlar web impact center + 9mm mushroom + supersonic 7,500 m/s wave
-  - Beat 4 (`f=1300, 1420, 1500, 1620`): NIJ ballistic clay dent (`34 mm`) + `44 mm` caliper + 7-layer stack
-  - Beat 5A & 5B (`f=1764, 1818, 1944, 1992`): `5.56mm` soft pierce, AR500 steel plate + witness neck/crown
-  - Beat 6 (`f=2148, 2178, 2240, 2280`): Level IV SiC ceramic + UHMWPE/Foam/3D-Mesh 8 corners + 320 ms silence
-  - Beat 7 (`f=2560, 2620, 2700`): SWAT survivor + cracked plate headroom + exact 0.00 mm loop `f=2700 == f=1`
+Validates >= 50 deterministic framing, optical, 8-corner AABB, plaque-overlap, ray-clearance,
+and physics checks across all 7 beats and 2 spatial stages:
+  - Global V16: Zero `bpy`, `TOTAL_FRAMES=2100`, exact `PRE_CUT_FRAMES={270, 570, 810, 1860}`,
+    strict 180-degree action axis (`max(cam_y) < -0.35 m` across ALL 2,100 frames),
+    `camera_pose_at(2100) == camera_pose_at(1)` (`< 1e-6`), vertical sensor & roll sign match
+  - Beat 1 (`f=1, 46, 68, 120, 260`): Glock 19 Gen 5 macro + muzzle + slow-mo exiting bullet in
+    hero zone, `f/1.9–2.0`, 8-corner slide/frame clearance, trigger/slide/shake physics
+  - Beat 2 (`f=271, 350, 420, 520, 570` + full 300f sweep): 5-second unbroken slow-mo bullet
+    tracking locked cleanly inside `|NDC X| <= 0.35, -0.25 <= NDC Y <= +0.25`, `f/2.0`
+  - Beat 3 (`f=575, 600, 624, 720, 810`): SWAT Operator chest impact + FAST helmet crown
+    `<= 0.88`, vest strictly above `-0.48` subtitles, 8-corner vest bounds, ray clearance & recoil
+  - Beats 4–6 (`f=811..1860`): Continuous unbroken 6-layer cutaway glide, `f/8.0` (`>= 7.5`)
+    throughout, bullet tracking + monotonic spin deceleration + dead stop at UHMWPE, ALL 6 3D
+    obsidian layer labels (`C.LABELS` / `C.LAYER_PLAQUES`) 4 corners verified inside
+    `|NDC X| <= 0.84, -0.45 <= NDC Y <= +0.75` and `char_h_ndc >= 0.032`, ZERO plaque overlap,
+    and 8-corner cutaway slab bounds for all 6 layers
+  - Beat 7 (`f=1880, 1925, 1972, 2008, 2045, 2100`): Funny survivor look-down, bullet pluck
+    (`beat7_plucked_bullet_world_at`), smirk-flick, left-shoulder brush cleanly above `-0.52`
+    subtitles, plaque-free outside Stage 2, and exact `0.0000 mm` loop lock at `f=2100`
 """
 from __future__ import annotations
 
-import math
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
@@ -47,6 +53,12 @@ CROWN_HEADROOM_MAX = 0.88
 BOX_X_MAX = 0.86
 BOX_Y_MAX = 0.72
 
+# Stage 2 3D Obsidian Plaque Thresholds (f/8.0 blueprint cutaway cuts)
+PLAQUE_X_MAX = 0.84
+PLAQUE_Y_MIN = -0.45
+PLAQUE_Y_MAX = 0.75
+PLAQUE_CHAR_H_MIN = 0.032
+
 
 def _ndc_at(frame: int, world_pt: tuple[float, float, float]) -> tuple[float, float, float]:
     pos, tgt, lens_mm, _fstop, roll_deg, _fdist = camera_pose_at(float(frame), include_shake=False)
@@ -62,17 +74,6 @@ def _ray_y_at_x(
     dx = pt[0] - cam_pos[0]
     t = (x_plane - cam_pos[0]) / (dx if abs(dx) > 1e-6 else 1e-6)
     return cam_pos[1] + t * (pt[1] - cam_pos[1])
-
-
-def _ray_x_at_y(
-    cam_pos: tuple[float, float, float],
-    pt: tuple[float, float, float],
-    y_plane: float,
-) -> float:
-    """Compute X coordinate where 3D sightline ray `cam_pos -> pt` crosses vertical plane `Y = y_plane`."""
-    dy = pt[1] - cam_pos[1]
-    t = (y_plane - cam_pos[1]) / (dy if abs(dy) > 1e-6 else 1e-6)
-    return cam_pos[0] + t * (pt[0] - cam_pos[0])
 
 
 def _check_aabb_8corners(
@@ -104,17 +105,79 @@ def _check_aabb_8corners(
     return ok, worst_abs_x, worst_min_y, worst_max_y, worst_min_d
 
 
+def _plaque_ndc_bbox(
+    frame: int,
+    spec: dict[str, Any],
+) -> tuple[float, float, float, float, float, float]:
+    """
+    Project all 4 corners of a 3D obsidian layer plaque at `frame`, returning:
+    `(min_x, max_x, min_y, max_y, min_depth, char_h_ndc)`.
+    """
+    cp, ct, lens_mm, _fs, roll_deg, _fd = camera_pose_at(float(frame), include_shake=False)
+    pw, ph = C.stage2_plaque_dims_m(spec)
+    px_c, py_c, pz_c = spec["plaque_world"]
+
+    _, _, depth_c = C.project_world_to_ndc((px_c, py_c, pz_c), cp, ct, lens_mm, roll_deg)
+    half_h_c = max(1e-6, depth_c * (0.5 * C.SENSOR_H_EFF_MM / float(lens_mm)))
+    char_h_ndc = float(spec["char_h_m"]) / half_h_c
+
+    min_x, max_x = 99.0, -99.0
+    min_y, max_y = 99.0, -99.0
+    min_d = 999.0
+    for dx in (-0.5 * pw, 0.5 * pw):
+        for dz in (-0.5 * ph, 0.5 * ph):
+            nx, ny, d = C.project_world_to_ndc((px_c + dx, py_c, pz_c + dz), cp, ct, lens_mm, roll_deg)
+            min_x = min(min_x, nx)
+            max_x = max(max_x, nx)
+            min_y = min(min_y, ny)
+            max_y = max(max_y, ny)
+            min_d = min(min_d, d)
+    return min_x, max_x, min_y, max_y, min_d, char_h_ndc
+
+
+def _ndc_boxes_overlap(
+    a: tuple[float, float, float, float],
+    b: tuple[float, float, float, float],
+    pad: float = 0.0,
+) -> bool:
+    """Return True if 2D NDC AABBs `(min_x, max_x, min_y, max_y)` overlap (with optional margin `pad`)."""
+    ax0, ax1, ay0, ay1 = a
+    bx0, bx1, by0, by1 = b
+    if ax1 + pad <= bx0 or bx1 + pad <= ax0:
+        return False
+    if ay1 + pad <= by0 or by1 + pad <= ay0:
+        return False
+    return True
+
+
 def run_all_checks() -> tuple[int, int, list[str]]:
     checks: list[tuple[str, bool, str]] = []
 
     def add(name: str, ok: bool, detail: str) -> None:
         checks.append((name, bool(ok), detail))
 
-    # ── 1. Global V16 Architecture, Pure-Python, Sensor & 180-Degree Axis Audit ──
+    # ── 1. Global V16 Architecture, Pure-Python, Sensor, 180-Deg Axis & Exact Loop Lock ──
     add("V16_ZeroBpyPurePython", "bpy" not in sys.modules, f"bpy_loaded={'bpy' in sys.modules}")
-    add("V16_ZeroPlaqueCompliance", len(C.LABELS) == 0, f"len(C.LABELS)={len(C.LABELS)} (must be 0)")
 
-    expected_cuts = frozenset({84, 198, 300, 720, 1230, 1680, 1875, 2070, 2520})
+    beats_ok = (
+        C.FPS == 60
+        and C.TOTAL_FRAMES == 2100
+        and abs(C.DURATION_S - 35.0) < 1e-6
+        and C.AUDIO_VERSION == "v2.0"
+        and len(C.BEATS) == 7
+        and C.BEATS["beat1"][0] == 1
+        and C.BEATS["beat7"][1] == 2100
+        and len(C.SIX_LAYERS) == 6
+        and len(C.LABELS) == 6
+        and len(C.LAYER_PLAQUES) == 6
+    )
+    add(
+        "V16_Timeline35sAnd6LayerContract",
+        beats_ok,
+        f"fps={C.FPS} total={C.TOTAL_FRAMES}f ({C.DURATION_S:.1f}s) ver={C.AUDIO_VERSION} layers={len(C.SIX_LAYERS)} labels={len(C.LABELS)}",
+    )
+
+    expected_cuts = frozenset({270, 570, 810, 1860})
     kfs = set(collect_camera_keyframes(C.TOTAL_FRAMES))
     cuts_scheduled = all((fc in kfs and (fc + 1) in kfs) for fc in expected_cuts)
     add(
@@ -136,24 +199,25 @@ def run_all_checks() -> tuple[int, int, list[str]]:
         f"fit={SENSOR_FIT} w={SENSOR_W_MM:.1f}mm h={SENSOR_H_MM:.1f}mm eff=({C.SENSOR_W_EFF_MM:.2f}x{C.SENSOR_H_EFF_MM:.1f}mm)",
     )
 
-    # Scan ALL 2700 frames for strict 180-degree action axis (camera always on -Y side facing +Y)
+    # Scan ALL 2,100 frames for strict 180-degree action axis (cam_y < -0.35 m facing +Y)
     axis_ok = True
     max_cam_y = -999.0
     worst_frame = 1
     for f in range(1, C.TOTAL_FRAMES + 1):
-        pos, tgt, _lens, _fs, _roll, fdist = camera_pose_at(float(f), include_shake=False)
-        if pos[1] > max_cam_y:
-            max_cam_y = pos[1]
-            worst_frame = f
-        if pos[1] >= -0.25 or tgt[1] <= pos[1] or fdist <= 0.15:
-            axis_ok = False
+        for sh in (False, True):
+            pos, tgt, _lens, _fs, _roll, fdist = camera_pose_at(float(f), include_shake=sh)
+            if pos[1] > max_cam_y:
+                max_cam_y = pos[1]
+                worst_frame = f
+            if pos[1] >= -0.35 or tgt[1] <= pos[1] or fdist <= 0.15:
+                axis_ok = False
     add(
-        "V16_Strict180AxisAll2700Frames",
-        axis_ok and max_cam_y < -0.25,
-        f"max_cam_y={max_cam_y:+.3f}m at f={worst_frame} (must stay < -0.25m facing +Y across all 2700f)",
+        "V16_Strict180AxisAll2100Frames",
+        axis_ok and max_cam_y < -0.35,
+        f"max_cam_y={max_cam_y:+.3f}m at f={worst_frame} (must stay < -0.35m facing +Y across all 2100f)",
     )
 
-    # Verify roll projection symmetry (+90 deg roll rotates world +X into camera -Y, world +Z into +X)
+    # Verify roll projection sign consistency (+90 deg roll rotates world +X into camera -Y)
     nx_r, ny_r, d_r = C.project_world_to_ndc((0.10, 0.0, 1.0), (0.0, -1.0, 1.0), (0.0, 0.0, 1.0), 50.0, roll_deg=90.0)
     add(
         "V16_RollProjectionSignConsistency",
@@ -161,370 +225,436 @@ def run_all_checks() -> tuple[int, int, list[str]]:
         f"roll+90_pt(+0.1,0,1)->ndc=({nx_r:+.4f},{ny_r:+.4f}) d={d_r:.3f}m",
     )
 
-    # ── 2. Beat 1A (`f=1, 48, 60`): Stage 1 Glock 19 Gen 5 Frame-1 Mute Test Macro ──
-    sights_world = (-0.69, 0.00, 1.405)
-    for f in (1, 48, 60):
+    # Global exact seamless loop check: camera_pose_at(2100) == camera_pose_at(1) (< 1e-6)
+    p1, t1, l1, fs1, r1, fd1 = camera_pose_at(1.0, include_shake=True)
+    pN, tN, lN, fsN, rN, fdN = camera_pose_at(float(C.TOTAL_FRAMES), include_shake=True)
+    loop_max_err = max(
+        C.v_len(C.v_sub(pN, p1)),
+        C.v_len(C.v_sub(tN, t1)),
+        abs(lN - l1),
+        abs(fsN - fs1),
+        abs(rN - r1),
+        abs(fdN - fd1),
+    )
+    add(
+        "V16_ExactLoopLockFrame2100EqualsFrame1",
+        loop_max_err < 1e-6,
+        f"max_err={loop_max_err:.2e} (< 1e-6 across pos/tgt/lens/fstop/roll/fdist)",
+    )
+
+    stage_sep = C.v_len(C.v_sub(C.STAGE2_ORIGIN, C.STAGE1_ORIGIN))
+    add(
+        "V16_StageSeparationZeroLightBleed",
+        stage_sep >= 29.0 and abs(C.STAGE2_ORIGIN[0] - 30.0) < 1e-6,
+        f"stage1={C.STAGE1_ORIGIN} stage2={C.STAGE2_ORIGIN} sep={stage_sep:.2f}m",
+    )
+
+    # ── 2. Beat 1 (`f=1, 46, 68, 120, 260`): Glock Macro + Muzzle + Slow-Mo Exiting Bullet ──
+    for f in (1, 46, 68, 120, 260):
         _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
         mx, my, md = _ndc_at(f, C.MUZZLE_WORLD)
-        ex, ey, ed = _ndc_at(f, C.EJECTION_PORT_WORLD)
-        sx, sy, sd = _ndc_at(f, sights_world)
-        add(
-            f"Beat1A_f{f}_GlockHeroZone",
-            md > 0.3 and ed > 0.3 and sd > 0.3
-            and abs(mx) <= 0.85 and -0.45 <= my <= 0.65
-            and abs(ex) <= 0.85 and -0.45 <= ey <= 0.65
-            and abs(sx) <= 0.85 and -0.45 <= sy <= 0.65,
-            f"muzzle=({mx:+.3f},{my:+.3f}) eject=({ex:+.3f},{ey:+.3f}) sights=({sx:+.3f},{sy:+.3f})",
-        )
-        add(
-            f"Beat1A_f{f}_MacroDOF",
-            lens_mm >= 65.0 and 1.8 <= fstop <= 2.2,
-            f"lens={lens_mm:.1f}mm f/{fstop:.2f}",
-        )
-
-    # Muzzle flash (f=60), spinning brass eject (f=64), and Frame-1 Glock slide/barrel subtitle clearance
-    fl_x, fl_y, fl_d = _ndc_at(60, (-0.55, 0.00, 1.38))
-    br_x, br_y, br_d = _ndc_at(64, (-0.70, -0.06, 1.43))
-    gl_ok, gl_wx, gl_miny, gl_maxy, _ = _check_aabb_8corners(
-        1, (-0.785, -0.600), (-0.017, 0.017), (1.280, 1.408), max_abs_x=0.90, min_y=SUBTITLE_SAFE_Y_MIN,
-    )
-    add(
-        "Beat1A_FlashBrassAndSlideBounds",
-        fl_d > 0.3 and br_d > 0.3 and abs(fl_x) <= 0.88 and abs(br_x) <= 0.88
-        and SUBTITLE_SAFE_Y_MIN <= fl_y <= 0.65 and SUBTITLE_SAFE_Y_MIN <= br_y <= 0.65 and gl_ok,
-        f"flash=({fl_x:+.3f},{fl_y:+.3f}) brass=({br_x:+.3f},{br_y:+.3f}) glock_y=[{gl_miny:+.3f},{gl_maxy:+.3f}]",
-    )
-
-    p_gf_fx, *_ = camera_pose_at(62.0, include_shake=True)
-    p_gf_no, *_ = camera_pose_at(62.0, include_shake=False)
-    p_cut84_fx, *_ = camera_pose_at(84.0, include_shake=True)
-    p_cut84_no, *_ = camera_pose_at(84.0, include_shake=False)
-    shake_62 = C.v_len(C.v_sub(p_gf_fx, p_gf_no))
-    shake_84 = C.v_len(C.v_sub(p_cut84_fx, p_cut84_no))
-    add(
-        "Beat1A_f62_GunFireShakeAndPreCutZero",
-        shake_62 >= 0.002 and shake_84 < 1e-6 and C.glock_slide_travel_m_at(64) >= 0.030,
-        f"shake_f62={shake_62 * 1000.0:.2f}mm shake_f84={shake_84 * 1000.0:.3f}mm slide_f64={C.glock_slide_travel_m_at(64) * 1000.0:.1f}mm",
-    )
-
-    # ── 3. Beat 1B (`f=95, 140`): Stage 1 Front-3/4 SWAT Standoff + Incoming 9mm ──
-    for f in (95, 140):
-        pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
-        ex, ey, ed = _ndc_at(f, C.operator_eyes_world_at(f))
-        _, cy, cd = _ndc_at(f, (C.OPERATOR_POS[0], 0.00, C.OPERATOR_CROWN_Z))
-        _, hy, hd = _ndc_at(f, (C.OPERATOR_POS[0], 0.00, C.OPERATOR_HELMET_CROWN_Z))
-        vx, vy, vd = _ndc_at(f, C.operator_chest_world_at(f))
-        ray_y_mid = _ray_y_at_x(pos, C.operator_chest_world_at(f), 0.70)
-        add(
-            f"Beat1B_f{f}_SwatEyesCrownChest",
-            ed > 0.5 and cd > 0.5 and hd > 0.5 and vd > 0.5
-            and abs(ex) <= 0.85 and -0.20 <= ey <= 0.60
-            and cy <= CROWN_HEADROOM_MAX and hy <= CROWN_HEADROOM_MAX
-            and abs(vx) <= 0.85 and vy >= VEST_SAFE_Y_MIN and vy <= 0.50
-            and ray_y_mid < -0.10,
-            f"eyes=({ex:+.3f},{ey:+.3f}) crown={cy:+.3f}(helm:{hy:+.3f}) chest=({vx:+.3f},{vy:+.3f}) ray_y={ray_y_mid:+.3f} L={lens_mm:.1f}mm f/{fstop:.1f}",
-        )
-
         bx, by, bd = _ndc_at(f, C.bullet_9mm_stage1_world_at(f))
         add(
-            f"Beat1B_f{f}_Incoming9mmVisible",
-            bd > 0.4 and abs(bx) <= 0.88 and VEST_SAFE_Y_MIN <= by <= 0.60 and bx < vx,
-            f"bullet_9mm=({bx:+.3f},{by:+.3f}) left_of_chest({vx:+.3f}) d={bd:.2f}m",
+            f"Beat1_f{f}_GlockMuzzleAndBulletHeroZone",
+            md > 0.3 and bd > 0.3
+            and abs(mx) <= 0.85 and -0.45 <= my <= 0.65
+            and abs(bx) <= 0.85 and -0.45 <= by <= 0.65,
+            f"muzzle=({mx:+.3f},{my:+.3f}) bullet=({bx:+.3f},{by:+.3f}) d=({md:.2f},{bd:.2f})m",
+        )
+        add(
+            f"Beat1_f{f}_MacroDOF",
+            72.0 <= lens_mm <= 82.0 and 1.9 <= fstop <= 2.0,
+            f"lens={lens_mm:.1f}mm f/{fstop:.2f} (requires f/1.90..2.00)",
         )
 
-    b95_x = C.bullet_9mm_stage1_world_at(95)[0]
-    b140_x = C.bullet_9mm_stage1_world_at(140)[0]
-    b185_x = C.bullet_9mm_stage1_world_at(185)[0]
+    # Frame-1 Glock 19 Gen 5 8-corner slide/frame AABB + ejection port subtitle clearance
+    ej_x, ej_y, ej_d = _ndc_at(1, C.EJECTION_PORT_WORLD)
+    gl_ok, gl_wx, gl_miny, gl_maxy, _ = _check_aabb_8corners(
+        1,
+        (C.MUZZLE_WORLD[0] - C.GLOCK_LEN_M, C.MUZZLE_WORLD[0]),
+        (-0.5 * C.GLOCK_WIDTH_M, 0.5 * C.GLOCK_WIDTH_M),
+        (C.MUZZLE_WORLD[2] - 0.100, C.MUZZLE_WORLD[2] + 0.028),
+        max_abs_x=0.90,
+        min_y=SUBTITLE_SAFE_Y_MIN,
+        max_y=BOX_Y_MAX,
+    )
     add(
-        "Beat1B_BulletLeftToRightProgression",
-        b95_x < b140_x < b185_x < C.OPERATOR_CHEST_WORLD[0],
-        f"x95={b95_x:+.3f}m -> x140={b140_x:+.3f}m -> x185={b185_x:+.3f}m -> chest={C.OPERATOR_CHEST_WORLD[0]:+.3f}m",
+        "Beat1_f1_GlockSlide8CornersAndEjectionPort",
+        gl_ok and ej_d > 0.3 and abs(ej_x) <= 0.60 and SUBTITLE_SAFE_Y_MIN <= ej_y <= 0.60,
+        f"eject=({ej_x:+.3f},{ej_y:+.3f}) glock_8c_x<={gl_wx:.3f} y=[{gl_miny:+.3f},{gl_maxy:+.3f}]",
     )
 
-    # ── 4. Beat 1C (`f=204, 224, 295`): Point-Blank 9mm Chest Impact & Kinetic Recoil ──
-    for f in (204, 224, 295):
-        _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
+    # Gun fire shake at f=70, slide blowback at f=72, and zero shake at pre-cut f=270
+    p_gf_fx, *_ = camera_pose_at(70.0, include_shake=True)
+    p_gf_no, *_ = camera_pose_at(70.0, include_shake=False)
+    p_c270_fx, *_ = camera_pose_at(270.0, include_shake=True)
+    p_c270_no, *_ = camera_pose_at(270.0, include_shake=False)
+    shake_70 = C.v_len(C.v_sub(p_gf_fx, p_gf_no))
+    shake_270 = C.v_len(C.v_sub(p_c270_fx, p_c270_no))
+    add(
+        "Beat1_f68_TriggerSlideShakeAndPreCutZero",
+        abs(C.glock_trigger_pull_at(68) - 1.0) < 1e-6
+        and C.glock_slide_travel_m_at(72) >= 0.032
+        and shake_70 >= 0.002
+        and shake_270 < 1e-6,
+        f"trig68={C.glock_trigger_pull_at(68):.2f} slide72={C.glock_slide_travel_m_at(72) * 1000.0:.1f}mm shake70={shake_70 * 1000.0:.2f}mm shake270={shake_270 * 1000.0:.4f}mm",
+    )
+
+    bx68 = C.bullet_9mm_stage1_world_at(68)[0]
+    bx120 = C.bullet_9mm_stage1_world_at(120)[0]
+    bx260 = C.bullet_9mm_stage1_world_at(260)[0]
+    bx270 = C.bullet_9mm_stage1_world_at(270)[0]
+    add(
+        "Beat1_BulletSlowMoBarrelExitProgression",
+        abs(bx68 - C.MUZZLE_WORLD[0]) < 1e-6 and bx68 < bx120 < bx260 < bx270 and abs(bx270 - (-0.78)) < 1e-6,
+        f"x68={bx68:+.3f}m -> x120={bx120:+.3f}m -> x260={bx260:+.3f}m -> x270={bx270:+.3f}m",
+    )
+
+    # ── 3. Beat 2 (`f=271, 350, 420, 520, 570`): 5-Second Slow-Mo Bullet Tracking ──
+    for f in (271, 350, 420, 520, 570):
+        pos, _tgt, lens_mm, fstop, _roll, fdist = camera_pose_at(float(f), include_shake=False)
+        bp = C.bullet_9mm_stage1_world_at(f)
+        bx, by, bd = _ndc_at(f, bp)
+        dist_b = C.v_len(C.v_sub(bp, pos))
+        add(
+            f"Beat2_f{f}_SlowMoBulletTrackLock",
+            bd > 0.3
+            and abs(bx) <= 0.35 and -0.25 <= by <= 0.25
+            and 1.9 <= fstop <= 2.0
+            and abs(fdist - dist_b) < 0.01,
+            f"bullet=({bx:+.3f},{by:+.3f}) d={bd:.3f}m fdist_err={abs(fdist - dist_b) * 1000.0:.2f}mm L={lens_mm:.1f}mm f/{fstop:.2f}",
+        )
+
+    # Dense sweep across ALL 300 frames of Beat 2 (271..570)
+    b2_all_ok = True
+    b2_wx, b2_wy = 0.0, 0.0
+    b2_max_cam_y = -999.0
+    prev_bx = -999.0
+    mono_b2 = True
+    for f in range(271, 571):
+        pos, _tgt, _l, fs, _r, _fd = camera_pose_at(float(f), include_shake=False)
+        bp = C.bullet_9mm_stage1_world_at(f)
+        if bp[0] < prev_bx - 1e-9:
+            mono_b2 = False
+        prev_bx = bp[0]
+        bx, by, bd = _ndc_at(f, bp)
+        b2_wx = max(b2_wx, abs(bx))
+        b2_wy = max(b2_wy, abs(by))
+        b2_max_cam_y = max(b2_max_cam_y, pos[1])
+        if bd <= 0.3 or abs(bx) > 0.35 or abs(by) > 0.25 or not (1.9 <= fs <= 2.0):
+            b2_all_ok = False
+    add(
+        "Beat2_All300FramesBulletTrackSweep",
+        b2_all_ok and mono_b2 and b2_max_cam_y <= -0.55,
+        f"max|x|={b2_wx:.3f}(<=0.35) max|y|={b2_wy:.3f}(<=0.25) mono_x={mono_b2} max_cam_y={b2_max_cam_y:+.3f}m",
+    )
+
+    runway_span = C.bullet_9mm_stage1_world_at(570)[0] - C.bullet_9mm_stage1_world_at(271)[0]
+    add(
+        "Beat2_RunwayFlightSpanAndRayClearance",
+        runway_span >= 1.90 and abs(C.bullet_9mm_stage1_world_at(570)[0] - 1.14) < 1e-4,
+        f"flight_span={runway_span:.3f}m end_x={C.bullet_9mm_stage1_world_at(570)[0]:+.3f}m",
+    )
+
+    # ── 4. Beat 3 (`f=575, 600, 624, 720, 810`): SWAT Chest Impact, Crown & Vest Clearance ──
+    for f in (575, 600, 624, 720):
+        pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
         rx = C.operator_recoil_m_at(f)
         ex, ey, ed = _ndc_at(f, C.operator_eyes_world_at(f))
         _, cy, cd = _ndc_at(f, (C.OPERATOR_POS[0] + rx * 0.85, 0.00, C.OPERATOR_CROWN_Z))
         _, hy, hd = _ndc_at(f, (C.OPERATOR_POS[0] + rx * 0.85, 0.00, C.OPERATOR_HELMET_CROWN_Z))
         vx, vy, vd = _ndc_at(f, C.operator_chest_world_at(f))
         cx_w = C.operator_chest_world_at(f)[0]
-        vest_ok, v_wx, v_miny, v_maxy, _ = _check_aabb_8corners(
-            f, (cx_w - 0.14, cx_w + 0.15), (-0.15, 0.15), (1.18, 1.52),
+        vest_ok, _vwx, v_miny, v_maxy, _ = _check_aabb_8corners(
+            f,
+            (cx_w - 0.13, cx_w + 0.14),
+            (-0.14, 0.14),
+            (1.19, 1.51),
+            max_abs_x=BOX_X_MAX,
+            min_y=SUBTITLE_SAFE_Y_MIN,
+            max_y=BOX_Y_MAX,
         )
+        ray_y_mid = _ray_y_at_x(pos, C.operator_chest_world_at(f), 1.00)
         add(
-            f"Beat1C_f{f}_ImpactRecoilAndVestClearance",
+            f"Beat3_f{f}_SwatChestImpactCrownAndVest",
             ed > 0.5 and cd > 0.5 and hd > 0.5 and vd > 0.5 and vest_ok
-            and abs(ex) <= 0.55 and -0.10 <= ey <= 0.60
+            and abs(ex) <= 0.65 and -0.10 <= ey <= 0.60
             and cy <= CROWN_HEADROOM_MAX and hy <= CROWN_HEADROOM_MAX
-            and abs(vx) <= 0.45 and vy >= VEST_SAFE_Y_MIN and vy <= 0.45
-            and 44.0 <= lens_mm <= 52.0 and fstop <= 2.2,
-            f"eyes=({ex:+.3f},{ey:+.3f}) crown={cy:+.3f}(helm:{hy:+.3f}) chest=({vx:+.3f},{vy:+.3f}) vest_y=[{v_miny:+.3f},{v_maxy:+.3f}]",
+            and abs(vx) <= 0.45 and VEST_SAFE_Y_MIN <= vy <= 0.45
+            and 1.9 <= fstop <= 2.0
+            and ray_y_mid < -0.25,
+            f"eyes=({ex:+.3f},{ey:+.3f}) crown={cy:+.3f}(helm:{hy:+.3f}<=0.88) vest=({vx:+.3f},{vy:+.3f}) vest_y=[{v_miny:+.3f},{v_maxy:+.3f}] f/{fstop:.1f}",
         )
 
-    p_hit_fx, *_ = camera_pose_at(206.0, include_shake=True)
-    p_hit_no, *_ = camera_pose_at(206.0, include_shake=False)
-    shake_206 = C.v_len(C.v_sub(p_hit_fx, p_hit_no))
+    # Impact hit at f=600, camera shake at f=602, recoil peak at f=624, zero shake at pre-cut f=810
+    hit_x_err = abs(C.bullet_9mm_stage1_world_at(600)[0] - C.OPERATOR_CHEST_WORLD[0])
+    p_hit_fx, *_ = camera_pose_at(602.0, include_shake=True)
+    p_hit_no, *_ = camera_pose_at(602.0, include_shake=False)
+    p_c810_fx, *_ = camera_pose_at(810.0, include_shake=True)
+    p_c810_no, *_ = camera_pose_at(810.0, include_shake=False)
+    shake_602 = C.v_len(C.v_sub(p_hit_fx, p_hit_no))
+    shake_810 = C.v_len(C.v_sub(p_c810_fx, p_c810_no))
     add(
-        "Beat1C_VestHitShakeAndRecoilPeak",
-        shake_206 >= 0.004 and C.operator_recoil_m_at(224) >= 0.065,
-        f"shake_f206={shake_206 * 1000.0:.2f}mm recoil_f224={C.operator_recoil_m_at(224) * 1000.0:.1f}mm",
+        "Beat3_f600_ImpactHitShakeRecoilAndPreCutZero",
+        hit_x_err < 1e-4
+        and shake_602 >= 0.004
+        and shake_810 < 1e-6
+        and C.operator_recoil_m_at(624) >= 0.070,
+        f"hit_err={hit_x_err * 1000.0:.3f}mm shake602={shake_602 * 1000.0:.2f}mm shake810={shake_810 * 1000.0:.4f}mm recoil624={C.operator_recoil_m_at(624) * 1000.0:.1f}mm",
     )
 
-    # ── 5. Beat 2 (`f=320, 400, 468, 620`): Stage 2 Exploded 7-Layer Floating Bench ──
-    for f in (320, 400, 468, 620):
-        offs = C.stage2_layer_x_offsets_at(f)
-        all_layers_ok = True
-        worst_x, worst_miny, worst_maxy, worst_d = 0.0, 99.0, -99.0, 999.0
-        for key in C.LAYER_ORDER:
-            cx = C.STAGE2_ORIGIN[0] + offs[key]
-            half_t = max(0.003, C.SEVEN_LAYERS[key]["thickness_mm"] * 0.0005)
-            l_ok, lx, lminy, lmaxy, ld = _check_aabb_8corners(
-                f,
-                (cx - half_t, cx + half_t),
-                (-0.14, +0.14),
-                (C.STAGE2_ORIGIN[2] - 0.16, C.STAGE2_ORIGIN[2] + 0.16),
-                max_abs_x=0.88,
-                min_y=-0.50,
-                max_y=0.72,
-                min_depth=0.50,
-            )
-            all_layers_ok = all_layers_ok and l_ok
-            worst_x = max(worst_x, lx)
-            worst_miny = min(worst_miny, lminy)
-            worst_maxy = max(worst_maxy, lmaxy)
-            worst_d = min(worst_d, ld)
-        add(
-            f"Beat2_f{f}_All7Layers8Corners",
-            all_layers_ok and len(offs) == 7,
-            f"layers=7 max|x|={worst_x:.3f}(<=0.88) y=[{worst_miny:+.3f},{worst_maxy:+.3f}] min_d={worst_d:.2f}m",
-        )
-
-    offs_peak = C.stage2_layer_x_offsets_at(468)
-    span_468 = offs_peak["spacer_mesh_3d"] - offs_peak["cordura_1000d"]
+    rx810 = C.operator_recoil_m_at(810)
+    _, hy810, hd810 = _ndc_at(810, (C.OPERATOR_POS[0] + rx810 * 0.85, 0.00, C.OPERATOR_HELMET_CROWN_Z))
+    vx810, vy810, vd810 = _ndc_at(810, C.operator_chest_world_at(810))
     add(
-        "Beat2_f468_FullExplodeSeparation",
-        C.stage2_explode_factor_at(468) >= 0.999 and span_468 >= 0.590,
-        f"explode_f468={C.stage2_explode_factor_at(468):.3f} span={span_468 * 1000.0:.1f}mm",
+        "Beat3_f810_EndOfPushHeadroomAndVest",
+        hd810 > 0.5 and vd810 > 0.5 and hy810 <= CROWN_HEADROOM_MAX and abs(vx810) <= 0.45 and vy810 >= VEST_SAFE_Y_MIN,
+        f"helm_y={hy810:+.3f}(<=0.88) vest=({vx810:+.3f},{vy810:+.3f}) (>=-0.48)",
     )
 
-    hl_seq_ok = (
-        C.stage2_layer_highlight_at(380)["cordura_1000d"] > 0.5
-        and C.stage2_layer_highlight_at(455)["ripstop_tpu"] > 0.5
-        and C.stage2_layer_highlight_at(545)["kevlar_30ply"] > 0.5
-        and C.stage2_layer_highlight_at(640)["sic_ceramic"] > 0.5
-    )
+    # ── 5. Beats 4–6 (`f=811..1860`): Continuous 6-Layer Cutaway Glide, f/8.0, 6 Plaques & Zero Overlap ──
+    max_step_m = 0.0
+    min_fstop_s2 = 99.0
+    max_fstop_s2 = 0.0
+    prev_pos = None
+    for f in range(811, 1861):
+        pos, _tgt, _l, fs, _r, _fd = camera_pose_at(float(f), include_shake=False)
+        min_fstop_s2 = min(min_fstop_s2, fs)
+        max_fstop_s2 = max(max_fstop_s2, fs)
+        if prev_pos is not None:
+            max_step_m = max(max_step_m, C.v_len(C.v_sub(pos, prev_pos)))
+        prev_pos = pos
     add(
-        "Beat2_SequentialLayerHighlightSweep",
-        hl_seq_ok,
-        f"cordura={C.stage2_layer_highlight_at(380)['cordura_1000d']:.2f} tpu={C.stage2_layer_highlight_at(455)['ripstop_tpu']:.2f} kevlar={C.stage2_layer_highlight_at(545)['kevlar_30ply']:.2f} sic={C.stage2_layer_highlight_at(640)['sic_ceramic']:.2f}",
+        "Beats4to6_ContinuousGlideNoCutsAndF8",
+        min_fstop_s2 >= 7.5 and abs(min_fstop_s2 - 8.0) < 1e-6 and abs(max_fstop_s2 - 8.0) < 1e-6 and max_step_m < 0.010,
+        f"fstop=[{min_fstop_s2:.2f},{max_fstop_s2:.2f}] (>=7.5) max_frame_step={max_step_m * 1000.0:.3f}mm (unbroken 1050f glide)",
     )
 
-    # ── 6. Beat 3 (`f=780, 900, 1050, 1170`): Stage 3 Signature Stress-Wave Macro ──
-    for f in (780, 900, 1050, 1170):
-        _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
-        kx, ky, kd = _ndc_at(f, C.STAGE3_ORIGIN)
-        bx_w = C.stage3_bullet_x_at(f)
-        bx, by, bd = _ndc_at(f, (bx_w, 0.00, C.STAGE3_ORIGIN[2]))
-        r = C.stage3_stress_wave_radius_m_at(f)
-        wave_ok = True
-        w_max_x, w_min_y, w_max_y = 0.0, 99.0, -99.0
-        for dy, dz in ((r, 0.0), (-r, 0.0), (0.0, r), (0.0, -r)):
-            wx, wy, wd = _ndc_at(f, (C.STAGE3_ORIGIN[0], dy, C.STAGE3_ORIGIN[2] + dz))
-            w_max_x = max(w_max_x, abs(wx))
-            w_min_y = min(w_min_y, wy)
-            w_max_y = max(w_max_y, wy)
-            if wd <= 0.30 or abs(wx) > 0.78 or wy < -0.56 or wy > 0.65:
-                wave_ok = False
-        add(
-            f"Beat3_f{f}_KevlarBulletAndStressWave",
-            kd > 0.3 and bd > 0.3 and wave_ok
-            and abs(kx) <= 0.45 and -0.25 <= ky <= 0.45
-            and abs(bx) <= 0.45 and -0.25 <= by <= 0.45
-            and 68.0 <= lens_mm <= 86.0 and fstop <= 2.6,
-            f"web=({kx:+.3f},{ky:+.3f}) 9mm=({bx:+.3f},{by:+.3f}) wave_r={r * 1000.0:.1f}mm y=[{w_min_y:+.3f},{w_max_y:+.3f}]",
-        )
-
+    # Stage 2 bullet tracking across all 6 layers + monotonic spin stop + dead stop against UHMWPE
+    prev_rad = -1.0
+    spin_mono = True
+    b_s2_ok = True
+    b_s2_wx, b_s2_miny, b_s2_maxy = 0.0, 99.0, -99.0
+    max_bx_s2 = -999.0
+    for f in range(811, 1861, 5):
+        rad = C.stage2_bullet_spin_rad_at(f)
+        if rad < prev_rad - 1e-9:
+            spin_mono = False
+        prev_rad = rad
+        bx_w = C.stage2_bullet_x_at(f)
+        max_bx_s2 = max(max_bx_s2, bx_w)
+        bx, by, bd = _ndc_at(f, (bx_w, 0.0, C.STAGE2_ORIGIN[2]))
+        b_s2_wx = max(b_s2_wx, abs(bx))
+        b_s2_miny = min(b_s2_miny, by)
+        b_s2_maxy = max(b_s2_maxy, by)
+        if bd <= 0.3 or abs(bx) > 0.65 or by < -0.35 or by > 0.45:
+            b_s2_ok = False
     add(
-        "Beat3_SupersonicWaveAndConePhysics",
-        C.stage3_stress_wave_radius_m_at(786) == 0.0
-        and C.stage3_stress_wave_radius_m_at(1050) >= 0.120
-        and C.stage3_kevlar_cone_depth_m_at(1170) >= 0.031
-        and C.stage3_mushroom_factor_at(1170) >= 0.54,
-        f"wave_1050={C.stage3_stress_wave_radius_m_at(1050) * 1000.0:.1f}mm cone_1170={C.stage3_kevlar_cone_depth_m_at(1170) * 1000.0:.1f}mm mush_1170={C.stage3_mushroom_factor_at(1170):.2f}",
+        "Beats4to6_BulletTrackingAll6LayersAndSpinStop",
+        b_s2_ok and spin_mono
+        and C.stage2_bullet_spin_rate_at(1140) == 1.0
+        and C.stage2_bullet_spin_rate_at(1470) == 0.0
+        and max_bx_s2 <= C.SIX_LAYERS["uhmwpe_backer"]["world_x"] - 0.001,
+        f"max|x|={b_s2_wx:.3f} y=[{b_s2_miny:+.3f},{b_s2_maxy:+.3f}] spin_mono={spin_mono} max_x={max_bx_s2:.4f}m (<UHMWPE {C.SIX_LAYERS['uhmwpe_backer']['world_x']:.3f}m)",
     )
 
-    # ── 7. Beat 4 (`f=1300, 1420, 1500, 1620`): Stage 3 Side Cutaway & NIJ Clay 34mm/44mm ──
-    for f in (1300, 1420, 1500, 1620):
-        _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
-        dent = C.stage3_clay_dent_m_at(f)
-        dx_n, dy_n, dd_n = _ndc_at(f, (C.STAGE3_CLAY_FRONT_X + dent, 0.00, C.STAGE3_ORIGIN[2]))
-        c1x, c1y, c1d = _ndc_at(f, (C.STAGE3_CLAY_FRONT_X, 0.00, C.STAGE3_CALIPER_Z))
-        c2x, c2y, c2d = _ndc_at(f, (C.STAGE3_CLAY_FRONT_X + C.NIJ_BFD_LIMIT_M, 0.00, C.STAGE3_CALIPER_Z))
-        stk_ok, s_wx, s_miny, s_maxy, _ = _check_aabb_8corners(
-            f,
-            (49.995, C.STAGE3_CLAY_BACK_X),
-            (-0.075, +0.075),
-            (1.26, C.STAGE3_CALIPER_Z + 0.01),
-            max_abs_x=BOX_X_MAX,
-            min_y=SUBTITLE_SAFE_Y_MIN,
-            max_y=BOX_Y_MAX,
-        )
-        add(
-            f"Beat4_f{f}_ClayDentCaliperAnd7LayerStack",
-            dd_n > 0.3 and c1d > 0.3 and c2d > 0.3 and stk_ok
-            and abs(dx_n) <= 0.60 and -0.30 <= dy_n <= 0.45
-            and abs(c1x) <= 0.78 and abs(c2x) <= 0.78
-            and SUBTITLE_SAFE_Y_MIN <= c1y <= 0.68 and SUBTITLE_SAFE_Y_MIN <= c2y <= 0.68
-            and lens_mm >= 60.0 and fstop >= 3.0,
-            f"dent={dent * 1000.0:.1f}mm({dx_n:+.3f},{dy_n:+.3f}) cal_x=[{c1x:+.3f},{c2x:+.3f}] cal_y={c1y:+.3f} stack_y=[{s_miny:+.3f},{s_maxy:+.3f}]",
-        )
-
-    add(
-        "Beat4_NIJClay34mmUnder44mmLimit",
-        C.stage3_mushroom_factor_at(1350) >= 0.99
-        and abs(C.stage3_clay_dent_m_at(1500) - 0.034) < 1e-4
-        and abs(C.stage3_clay_dent_m_at(1620) - 0.034) < 1e-4
-        and C.STAGE3_CLAY_PEAK_DENT_M < C.NIJ_BFD_LIMIT_M,
-        f"mush_1350={C.stage3_mushroom_factor_at(1350):.2f} dent_1500={C.stage3_clay_dent_m_at(1500) * 1000.0:.1f}mm dent_1620={C.stage3_clay_dent_m_at(1620) * 1000.0:.1f}mm < 44.0mm",
-    )
-
-    # ── 8. Beat 5A & 5B (`f=1764, 1818, 1944, 1992`): Stage 4A Soft Fail & 4B AR500 Spall ──
-    for f in (1764, 1818):
-        bx_w = C.stage4a_556_x_at(f)
-        bx, by, bd = _ndc_at(f, (bx_w, 0.00, C.STAGE4_SOFT_ORIGIN[2]))
-        kx, ky, kd = _ndc_at(f, C.STAGE4_SOFT_ORIGIN)
-        add(
-            f"Beat5A_f{f}_556SoftKevlarPierce",
-            bd > 0.3 and kd > 0.3
-            and abs(bx) <= 0.70 and -0.35 <= by <= 0.45
-            and abs(kx) <= 0.70 and -0.35 <= ky <= 0.45,
-            f"556=({bx:+.3f},{by:+.3f}) x={bx_w:.3f}m soft_kevlar=({kx:+.3f},{ky:+.3f})",
-        )
-    add(
-        "Beat5A_CleanPenetrationPhysics",
-        abs(C.stage4a_556_x_at(1764) - 75.000) < 1e-3 and C.stage4a_556_x_at(1818) >= 75.040,
-        f"x_pierce={C.stage4a_556_x_at(1764):.3f}m x_exit={C.stage4a_556_x_at(1818):.3f}m",
-    )
-
-    for f in (1944, 1992):
-        pos, _tgt, _lens, _fs, _roll, _fd = camera_pose_at(float(f), include_shake=False)
-        bx_w = C.stage4b_556_x_at(f)
-        bx, by, bd = _ndc_at(f, (bx_w, C.STAGE4_STEEL_ORIGIN[1], C.STAGE4_STEEL_ORIGIN[2]))
-        sx, sy, sd = _ndc_at(f, C.STAGE4_STEEL_ORIGIN)
-        nx, ny, nd = _ndc_at(f, C.STAGE4_MANNEQUIN_NECK_WORLD)
-        _, cy, cd = _ndc_at(f, (75.02, C.STAGE4_STEEL_ORIGIN[1], C.STAGE4_MANNEQUIN_CROWN_Z))
-        ray_x_y0 = _ray_x_at_y(pos, C.STAGE4_MANNEQUIN_NECK_WORLD, 0.0)
-        add(
-            f"Beat5B_f{f}_AR500SteelAndWitnessNeck",
-            bd > 0.4 and sd > 0.4 and nd > 0.4 and cd > 0.4
-            and abs(bx) <= 0.60 and SUBTITLE_SAFE_Y_MIN <= by <= 0.45
-            and abs(sx) <= 0.60 and SUBTITLE_SAFE_Y_MIN <= sy <= 0.45
-            and abs(nx) <= 0.60 and -0.20 <= ny <= 0.55
-            and cy <= CROWN_HEADROOM_MAX
-            and pos[1] < -0.45,
-            f"steel=({sx:+.3f},{sy:+.3f}) neck=({nx:+.3f},{ny:+.3f}) crown={cy:+.3f} cam_y={pos[1]:+.2f}m ray_x@y0={ray_x_y0:.2f}",
-        )
-
-    p_sp_fx, *_ = camera_pose_at(1946.0, include_shake=True)
-    p_sp_no, *_ = camera_pose_at(1946.0, include_shake=False)
-    shake_1946 = C.v_len(C.v_sub(p_sp_fx, p_sp_no))
-    add(
-        "Beat5B_SpallTrajectoryAndShake",
-        C.stage4b_spall_progress_at(1944) == 0.0
-        and 0.35 <= C.stage4b_spall_progress_at(1992) <= 0.55
-        and shake_1946 >= 0.002,
-        f"spall_1992={C.stage4b_spall_progress_at(1992):.2f} shake_1946={shake_1946 * 1000.0:.2f}mm",
-    )
-
-    # ── 9. Beat 6 (`f=2148, 2178, 2240, 2280`): Stage 4C CLIMAX Level IV SiC Ceramic Stack ──
-    for f in (2148, 2178, 2240, 2280):
-        _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
-        bx_w = C.stage4c_556_x_at(f)
-        bx, by, bd = _ndc_at(f, (bx_w, C.STAGE4_CERAMIC_ORIGIN[1], C.STAGE4_CERAMIC_ORIGIN[2]))
-        bulge = C.stage4c_uhmwpe_bulge_m_at(f)
-        # Full Level IV stack: 10mm SiC + 16mm UHMWPE + 8mm EVA foam + 5mm 3D mesh + backface bulge
-        stk_ok, s_wx, s_miny, s_maxy, _ = _check_aabb_8corners(
-            f,
-            (C.STAGE4C_CERAMIC_FRONT_X - 0.005, C.STAGE4C_UHMWPE_FRONT_X + 0.032 + bulge),
-            (C.STAGE4_CERAMIC_ORIGIN[1] - 0.075, C.STAGE4_CERAMIC_ORIGIN[1] + 0.075),
-            (C.STAGE4_CERAMIC_ORIGIN[2] - 0.090, C.STAGE4_CERAMIC_ORIGIN[2] + 0.090),
-            max_abs_x=BOX_X_MAX,
-            min_y=SUBTITLE_SAFE_Y_MIN,
-            max_y=BOX_Y_MAX,
-        )
-        add(
-            f"Beat6_f{f}_LevelIVCeramicStack8Corners",
-            bd > 0.3 and stk_ok
-            and abs(bx) <= 0.55 and -0.35 <= by <= 0.45
-            and lens_mm >= 65.0 and fstop <= 2.9,
-            f"556=({bx:+.3f},{by:+.3f}) stack_x<={s_wx:.3f} y=[{s_miny:+.3f},{s_maxy:+.3f}] bulge={bulge * 1000.0:.1f}mm f/{fstop:.1f}",
-        )
-
+    # All 6 layer physics milestones + V16 300ms climax BGM silence
     mute_frames = C.EV["bgm_resume"] - C.EV["bgm_silence_start"]
     mute_ms = 1000.0 * mute_frames / float(C.FPS)
-    p_clx_fx, *_ = camera_pose_at(2180.0, include_shake=True)
-    p_clx_no, *_ = camera_pose_at(2180.0, include_shake=False)
-    shake_2180 = C.v_len(C.v_sub(p_clx_fx, p_clx_no))
+    phys_s2_ok = (
+        C.stage2_layer1_tear_at(935) >= 0.999
+        and C.stage2_layer2_pierce_at(1055) >= 0.999
+        and C.stage2_kevlar_cone_m_at(1575) >= 0.055
+        and C.stage2_mushroom_factor_at(1470) >= 0.999
+        and C.stage2_stress_wave_radius_m_at(1350) >= 0.130
+        and abs(C.stage2_backer_bulge_m_at(1710) - 0.018) < 1e-4
+        and C.stage2_foam_compress_at(1710) >= 0.999
+        and C.stage2_mesh_disperse_at(1790) >= 0.999
+        and 250.0 <= mute_ms <= 400.0
+    )
     add(
-        "Beat6_Climax320msSilenceDwellAndCatch",
-        250.0 <= mute_ms <= 400.0
-        and C.stage4c_dwell_factor_at(2168) >= 0.90
-        and abs(C.stage4c_uhmwpe_bulge_m_at(2280) - 0.018) < 1e-4
-        and shake_2180 >= 0.004,
-        f"bgm_mute={mute_frames}f({mute_ms:.0f}ms) dwell_2168={C.stage4c_dwell_factor_at(2168):.2f} bulge_2280={C.stage4c_uhmwpe_bulge_m_at(2280) * 1000.0:.1f}mm shake={shake_2180 * 1000.0:.2f}mm",
+        "Beats4to6_6LayerPhysicsAnd300msClimaxMute",
+        phys_s2_ok,
+        f"cone={C.stage2_kevlar_cone_m_at(1575) * 1000.0:.1f}mm mush={C.stage2_mushroom_factor_at(1470):.2f} wave={C.stage2_stress_wave_radius_m_at(1350) * 1000.0:.1f}mm bulge={C.stage2_backer_bulge_m_at(1710) * 1000.0:.1f}mm bgm_mute={mute_ms:.0f}ms",
     )
 
-    # ── 10. Beat 7 (`f=2560, 2620, 2700`): Stage 1 SWAT Survivor & Exact Seamless Loop ──
-    px_w, py_w, pz_w = C.OPERATOR_PLATE_HOLD_WORLD
-    for f in (2560, 2620):
-        _pos, _tgt, _lens, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
+    # ALL 6 3D Obsidian Layer Labels (`C.LABELS` & `C.LAYER_PLAQUES`): 4 corners + char_h_ndc + f/8.0 + focus proximity!
+    labels_by_key = {k: (txt, win) for (k, txt, win) in C.LABELS}
+    for spec in C.LAYER_PLAQUES:
+        key = str(spec["key"])
+        f0, f1 = spec["window"]
+        label_match = (
+            key in labels_by_key
+            and labels_by_key[key][0] == spec["text"]
+            and labels_by_key[key][1] == spec["window"]
+        )
+        sample_frames = sorted(set(range(f0, f1 + 1, 5)) | {f0, (f0 + f1) // 2, f1})
+        worst_ax, worst_miny, worst_maxy = 0.0, 99.0, -99.0
+        min_ch_ndc, min_d, max_focus_err = 99.0, 999.0, 0.0
+        fstop_ok = True
+        pin_ok = True
+        for fi in sample_frames:
+            cp, ct, l_mm, fs, r_deg, fd = camera_pose_at(float(fi), include_shake=False)
+            if fs < 7.5:
+                fstop_ok = False
+            bx0, bx1, by0, by1, md_p, ch_ndc = _plaque_ndc_bbox(fi, spec)
+            worst_ax = max(worst_ax, abs(bx0), abs(bx1))
+            worst_miny = min(worst_miny, by0)
+            worst_maxy = max(worst_maxy, by1)
+            min_d = min(min_d, md_p)
+            min_ch_ndc = min(min_ch_ndc, ch_ndc)
+            _, _, depth_c = C.project_world_to_ndc(spec["plaque_world"], cp, ct, l_mm, r_deg)
+            max_focus_err = max(max_focus_err, abs(depth_c - fd))
+            pin_x, pin_y, pin_d = C.project_world_to_ndc(spec["pin_world"], cp, ct, l_mm, r_deg)
+            if pin_d <= 0.3 or abs(pin_x) > PLAQUE_X_MAX or pin_y < PLAQUE_Y_MIN or pin_y > PLAQUE_Y_MAX:
+                pin_ok = False
+        plaque_ok = (
+            label_match
+            and fstop_ok
+            and pin_ok
+            and min_d > 0.3
+            and worst_ax <= PLAQUE_X_MAX
+            and worst_miny >= PLAQUE_Y_MIN
+            and worst_maxy <= PLAQUE_Y_MAX
+            and min_ch_ndc >= PLAQUE_CHAR_H_MIN
+            and max_focus_err <= 0.15
+        )
+        add(
+            f"Beats4to6_Plaque_{key}_4CornersAndCharHeight",
+            plaque_ok,
+            f"f={f0}..{f1} |x|<={worst_ax:.3f}(<=0.84) y=[{worst_miny:+.3f},{worst_maxy:+.3f}]([-0.45,+0.75]) char_h={min_ch_ndc:.4f}(>=0.032) |d-fd|<={max_focus_err * 1000.0:.1f}mm",
+        )
+
+    # ZERO Plaque-to-Plaque Overlap across ALL 1,050 Stage 2 frames (including handoff boundary frames!)
+    overlap_count = 0
+    bullet_overlap_count = 0
+    min_pair_gap_y = 99.0
+    for fi in range(811, 1861):
+        # Include any plaque whose inclusive window `[f0, f1]` contains `fi` (strictest check: covers handoff frames!)
+        active_boxes: list[tuple[str, tuple[float, float, float, float]]] = []
+        for spec in C.LAYER_PLAQUES:
+            f0, f1 = spec["window"]
+            if f0 <= fi <= f1:
+                bx0, bx1, by0, by1, _md, _ch = _plaque_ndc_bbox(fi, spec)
+                active_boxes.append((str(spec["key"]), (bx0, bx1, by0, by1)))
+        for i in range(len(active_boxes)):
+            for j in range(i + 1, len(active_boxes)):
+                ba = active_boxes[i][1]
+                bb = active_boxes[j][1]
+                if _ndc_boxes_overlap(ba, bb, pad=0.01):
+                    overlap_count += 1
+                gap_y = max(ba[2] - bb[3], bb[2] - ba[3])
+                if gap_y > 0.0:
+                    min_pair_gap_y = min(min_pair_gap_y, gap_y)
+        # Also verify no active plaque overlaps the Stage 2 bullet NDC point
+        bx_b, by_b, _bd = _ndc_at(fi, (C.stage2_bullet_x_at(fi), 0.0, C.STAGE2_ORIGIN[2]))
+        for _k, (bx0, bx1, by0, by1) in active_boxes:
+            if (bx0 - 0.02) <= bx_b <= (bx1 + 0.02) and (by0 - 0.02) <= by_b <= (by1 + 0.02):
+                bullet_overlap_count += 1
+    add(
+        "Beats4to6_ZeroPlaqueOverlapAll1050Frames",
+        overlap_count == 0 and bullet_overlap_count == 0,
+        f"plaque_pair_overlaps={overlap_count} bullet_overlaps={bullet_overlap_count} min_handoff_gap_y={min_pair_gap_y:.3f}",
+    )
+
+    # 8-Corner Cutaway Slab Bounds for each of the 6 layers at its peak physical event frame
+    layer_event_frames: tuple[tuple[str, int], ...] = (
+        ("cordura_1000d", C.EV["layer1_cordura_rip"]),
+        ("ripstop_tpu", C.EV["layer2_tpu_pierce"]),
+        ("kevlar_30ply", C.EV["stress_wave_peak"]),
+        ("uhmwpe_backer", C.EV["layer4_uhmwpe_stop"]),
+        ("trauma_foam", C.EV["layer5_foam_cushion_peak"]),
+        ("spacer_mesh_3d", C.EV["layer6_mesh_disperse"]),
+    )
+    for layer_key, ev_f in layer_event_frames:
+        wx = float(C.SIX_LAYERS[layer_key]["world_x"])
+        half_t = max(0.002, float(C.SIX_LAYERS[layer_key]["thickness_mm"]) * 0.0005)
+        l_ok, l_wx, l_miny, l_maxy, l_md = _check_aabb_8corners(
+            ev_f,
+            (wx - half_t, wx + half_t),
+            (-0.070, 0.070),
+            (C.STAGE2_ORIGIN[2] - 0.110, C.STAGE2_ORIGIN[2] + 0.110),
+            max_abs_x=BOX_X_MAX,
+            min_y=SUBTITLE_SAFE_Y_MIN,
+            max_y=BOX_Y_MAX,
+            min_depth=0.40,
+        )
+        add(
+            f"Beats4to6_Layer_{layer_key}_f{ev_f}_8Corners",
+            l_ok,
+            f"x={wx:.3f}m max|x|={l_wx:.3f}(<=0.86) y=[{l_miny:+.3f},{l_maxy:+.3f}] min_d={l_md:.2f}m",
+        )
+
+    # ── 6. Beat 7 (`f=1880, 1925, 1972, 2008, 2045, 2100`): Funny Survivor Payoff & Exact Loop ──
+    beat7_actions: tuple[tuple[int, str, bool], ...] = (
+        (1880, "LookDown", True),
+        (1925, "BulletPluck", True),
+        (1972, "SmirkAndFlickStart", True),
+        (2008, "LeftShoulderBrush", True),
+        (2045, "WhipPanStart", False),  # flicked bullet has exited off-screen by f=2045
+    )
+    for f, tag, expect_bullet_in_frame in beat7_actions:
+        _pos, _tgt, lens_mm, fstop, _roll, _fd = camera_pose_at(float(f), include_shake=False)
         ex, ey, ed = _ndc_at(f, C.operator_eyes_world_at(f))
         _, cy, cd = _ndc_at(f, (C.OPERATOR_POS[0], 0.00, C.OPERATOR_CROWN_Z))
         _, hy, hd = _ndc_at(f, (C.OPERATOR_POS[0], 0.00, C.OPERATOR_HELMET_CROWN_Z))
-        plx, ply, pld = _ndc_at(f, C.OPERATOR_PLATE_HOLD_WORLD)
-        pl_ok, pl_wx, pl_miny, pl_maxy, _ = _check_aabb_8corners(
-            f,
-            (px_w - 0.080, px_w + 0.080),
-            (py_w - 0.020, py_w + 0.020),
-            (pz_w - 0.095, pz_w + 0.095),
-            max_abs_x=BOX_X_MAX,
-            min_y=-0.535,  # keeps entire 19cm held plate safely above -0.567 subtitle center
-            max_y=BOX_Y_MAX,
-        )
-        add(
-            f"Beat7_f{f}_SwatSurvivorAndCrackedPlate",
-            ed > 0.5 and cd > 0.5 and hd > 0.5 and pld > 0.5 and pl_ok
-            and abs(ex) <= 0.65 and -0.10 <= ey <= 0.60
+        vx, vy, vd = _ndc_at(f, C.operator_chest_world_at(f))
+        sx, sy, sd = _ndc_at(f, C.OPERATOR_LEFT_SHOULDER_WORLD)
+        bx, by, bd = _ndc_at(f, C.beat7_plucked_bullet_world_at(f))
+
+        actor_ok = (
+            ed > 0.5 and cd > 0.5 and hd > 0.5 and vd > 0.5 and sd > 0.5
+            and abs(ex) <= 0.70 and -0.10 <= ey <= 0.60
             and cy <= CROWN_HEADROOM_MAX and hy <= CROWN_HEADROOM_MAX
-            and abs(plx) <= 0.65 and ply >= VEST_SAFE_Y_MIN
-            and fstop <= 2.8,
-            f"eyes=({ex:+.3f},{ey:+.3f}) crown={cy:+.3f}(helm:{hy:+.3f}) plate=({plx:+.3f},{ply:+.3f}) plate_y=[{pl_miny:+.3f},{pl_maxy:+.3f}]",
+            and abs(vx) <= 0.50 and vy >= SUBTITLE_SAFE_Y_MIN
+            and abs(sx) <= 0.75 and sy >= SUBTITLE_SAFE_Y_MIN
+            and 1.9 <= fstop <= 2.0
+        )
+        if expect_bullet_in_frame:
+            bullet_ok = bd > 0.4 and abs(bx) <= 0.88 and SUBTITLE_SAFE_Y_MIN <= by <= 0.72
+        else:
+            # At f=2045, flicked bullet must have cleanly exited frame off-screen
+            bullet_ok = abs(bx) > 1.0 or by < -1.0
+
+        add(
+            f"Beat7_f{f}_{tag}",
+            actor_ok and bullet_ok,
+            f"eyes=({ex:+.2f},{ey:+.2f}) helm={hy:+.2f} vest=({vx:+.2f},{vy:+.2f}) shldr=({sx:+.2f},{sy:+.2f}) bull=({bx:+.2f},{by:+.2f}) L={lens_mm:.1f}mm f/{fstop:.1f}",
         )
 
-    # Mid-whip sanity (f=2670)
-    pos_whip, tgt_whip, lens_whip, _fs_w, _r_w, _fd_w = camera_pose_at(2670.0, include_shake=False)
+    # Beat 7B mid-whip continuity (f=2072)
+    pos_w, tgt_w, lens_w, fs_w, _rw, _fdw = camera_pose_at(2072.0, include_shake=False)
     add(
-        "Beat7_f2670_SmoothLoopWhipContinuity",
-        pos_whip[1] < -0.50 and tgt_whip[1] > pos_whip[1] and 49.0 <= lens_whip <= 85.0,
-        f"whip_pos=({pos_whip[0]:+.2f},{pos_whip[1]:+.2f},{pos_whip[2]:+.2f}) lens={lens_whip:.1f}mm",
+        "Beat7_f2072_WhipPanMidpointContinuity",
+        pos_w[1] < -0.50 and tgt_w[1] > pos_w[1] and 41.0 <= lens_w <= 80.0 and 1.9 <= fs_w <= 2.0,
+        f"whip_pos=({pos_w[0]:+.2f},{pos_w[1]:+.2f},{pos_w[2]:+.2f}) lens={lens_w:.1f}mm f/{fs_w:.2f}",
     )
 
-    # Exact 0.00 mm seamless loop match f=2700 == f=1!
-    p1, t1, l1, fs1, r1, fd1 = camera_pose_at(1.0, include_shake=False)
-    p27, t27, l27, fs27, r27, fd27 = camera_pose_at(float(C.TOTAL_FRAMES), include_shake=False)
-    pos_err_mm = C.v_len(C.v_sub(p1, p27)) * 1000.0
-    tgt_err_mm = C.v_len(C.v_sub(t1, t27)) * 1000.0
-    lens_err = abs(l1 - l27)
-    fstop_err = abs(fs1 - fs27)
-    roll_err = abs(r1 - r27)
-    fdist_err_mm = abs(fd1 - fd27) * 1000.0
+    # Verify ZERO plaques visible outside Stage 2 (Beats 1, 2, 3, 7 remain 100% plaque-free!)
+    outside_alpha_max = 0.0
+    for fi in (1, 68, 270, 420, 600, 810, 1861, 1880, 1972, 2045, 2100):
+        for spec in C.LAYER_PLAQUES:
+            outside_alpha_max = max(outside_alpha_max, C.stage2_plaque_alpha_at(str(spec["key"]), fi))
     add(
-        "Beat7_f2700_Exact0mmSeamlessLoopMatchFrame1",
-        pos_err_mm < 1e-3 and tgt_err_mm < 1e-3 and lens_err < 1e-4
-        and fstop_err < 1e-4 and roll_err < 1e-4 and fdist_err_mm < 1e-3,
-        f"pos_err={pos_err_mm:.4f}mm tgt_err={tgt_err_mm:.4f}mm lens_err={lens_err:.4f}mm roll_err={roll_err:.4f}deg fdist_err={fdist_err_mm:.4f}mm",
+        "Beat7_ZeroPlaquesOutsideStage2",
+        outside_alpha_max == 0.0,
+        f"max_plaque_alpha_beats_1_2_3_7={outside_alpha_max:.4f} (must be 0.0)",
+    )
+
+    # Exact 0.0000 mm seamless loop lock at f=2100 == f=1!
+    p1_n, t1_n, l1_n, fs1_n, r1_n, fd1_n = camera_pose_at(1.0, include_shake=False)
+    p21_n, t21_n, l21_n, fs21_n, r21_n, fd21_n = camera_pose_at(float(C.TOTAL_FRAMES), include_shake=False)
+    pos_err_mm = C.v_len(C.v_sub(p1_n, p21_n)) * 1000.0
+    tgt_err_mm = C.v_len(C.v_sub(t1_n, t21_n)) * 1000.0
+    lens_err = abs(l1_n - l21_n)
+    fstop_err = abs(fs1_n - fs21_n)
+    roll_err = abs(r1_n - r21_n)
+    fdist_err_mm = abs(fd1_n - fd21_n) * 1000.0
+    add(
+        "Beat7_f2100_Exact0mmSeamlessLoopLock",
+        pos_err_mm < 1e-3 and tgt_err_mm < 1e-3 and lens_err < 1e-6
+        and fstop_err < 1e-6 and roll_err < 1e-6 and fdist_err_mm < 1e-3,
+        f"pos_err={pos_err_mm:.4f}mm tgt_err={tgt_err_mm:.4f}mm lens_err={lens_err:.6f}mm roll_err={roll_err:.6f}deg fdist_err={fdist_err_mm:.4f}mm",
     )
 
     passed = sum(1 for _n, ok, _d in checks if ok)
