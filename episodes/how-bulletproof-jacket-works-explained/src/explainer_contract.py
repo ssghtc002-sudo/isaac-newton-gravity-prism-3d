@@ -15,7 +15,7 @@ from typing import Any
 # ── Episode Identity & Core Timeline Constants ──
 EPISODE_SLUG = "how-bulletproof-jacket-works-explained"
 EPISODE_TITLE = "How a Bulletproof Jacket Actually Works (All 7 Layers Explained)"
-AUDIO_VERSION = "v1.0"
+AUDIO_VERSION = "v1.1"
 
 FPS = 60
 DURATION_S = 45.0
@@ -143,7 +143,7 @@ VOICE_SEGMENTS: list[dict[str, Any]] = [
         "start_s": 12.00,
         "end_s": 16.30,
         "rate": "+3%",
-        "text": "Now watch what really happens. The instant copper touches one thread, a stress wave",
+        "text": "The instant the copper nose touches one Kevlar thread, a supersonic stress wave",
     },
     {
         "id": "seg04_rehook_wave_b",
