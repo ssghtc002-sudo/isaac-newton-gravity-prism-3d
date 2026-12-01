@@ -2910,32 +2910,33 @@ def _build_stage3_mushrooming_9mm(
         asym = 1.0 + 0.09 * math.sin(2.0 * theta + 0.55) + 0.05 * math.cos(3.0 * theta - 0.75)
 
         # Compress axially to 0.40x length while anchoring front anvil cleanly at local X = 0.0
+        pw_pos = max(0.0, petal_wave)
         if s <= 0.70:
             x_new = x * 0.40
         else:
-            u_nose = (s - 0.70) / 0.30
-            x_new = (-0.30 * L * 0.40) * ((1.0 - u_nose) ** 1.65)
-            petal_curl_back = -0.0046 * (petal_wave ** 1.45) * math.sin(u_nose * math.pi) * asym
+            u_nose = C.clamp((s - 0.70) / 0.30)
+            x_new = (-0.30 * L * 0.40) * (max(0.0, 1.0 - u_nose) ** 1.65)
+            petal_curl_back = -0.0046 * (pw_pos ** 1.45) * math.sin(u_nose * math.pi) * asym
             x_new += petal_curl_back
 
         # Radial mushrooming flare to 1.82x radius with 6 curled organic copper jacket petals
         flare_env = C.smootherstep(C.clamp((s - 0.08) / 0.54))
         if r > 1e-4:
-            rim_bell = math.sin(C.clamp((s - 0.12) / 0.86) * math.pi) ** 0.72
-            petal_mult = 1.0 + flare_env * rim_bell * (0.46 + 0.38 * (petal_wave ** 1.15)) * (0.94 + 0.06 * asym)
+            rim_bell = max(0.0, math.sin(C.clamp((s - 0.12) / 0.86) * math.pi)) ** 0.72
+            petal_mult = 1.0 + flare_env * rim_bell * (0.46 + 0.38 * (pw_pos ** 1.15)) * (0.94 + 0.06 * asym)
             if s <= 0.56:
                 r_new = r * petal_mult
             else:
-                u_disk = (s - 0.56) / 0.44
-                rim_r = r_base * (1.46 + 0.36 * (petal_wave ** 1.15)) * (0.94 + 0.06 * asym)
-                r_new = rim_r * ((1.0 - u_disk * 0.94) ** 0.76)
+                u_disk = C.clamp((s - 0.56) / 0.44)
+                rim_r = r_base * (1.46 + 0.36 * (pw_pos ** 1.15)) * (0.94 + 0.06 * asym)
+                r_new = rim_r * (max(0.0, 1.0 - u_disk * 0.94) ** 0.76)
             r_new = min(r_new, 1.82 * r_base * (0.97 + 0.03 * asym))
             y_new = r_new * math.cos(theta)
             z_new = r_new * math.sin(theta)
         else:
             y_new, z_new = y, z
 
-        sk_mush.data[idx].co = Vector((x_new, y_new, z_new))
+        sk_mush.data[idx].co = Vector((float(x_new), float(y_new), float(z_new)))
 
     # 3 Subtle incoming cyan Mach vortex rings (`f=721..796`) dissolving cleanly as bullet hits Kevlar (`f=780`)
     f_touch = C.EV["stage3_kevlar_touch"]  # 780
