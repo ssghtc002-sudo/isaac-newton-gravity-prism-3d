@@ -8,11 +8,14 @@ Features:
     3-layer procedural fallbacks so scene builds never fail offline.
   - Non-destructive `warm_grade_mpfb_skin(body_obj, ...)` walking copied MPFB2 Principled BSDF
     groups to grade 4K skin cleanly under AgX without losing pores, lips, or brow maps.
-  - Hard-surface VDI-30 pebbled polymers, nDLC blued steel, champagne brass, FMJ copper/lead,
-    luminous golden 3D Kevlar aramid, mirror-honed stainless blade, SiC ceramic + glowing
-    fracture core, pearlescent UHMWPE Dyneema backer, clinical bone/heart/hollow-Fresnel X-ray,
-    local-space animated `TexWave(RINGS)` 44 mm BFD shockwave, 3-zone blackbody muzzle flame,
-    cyan supersonic vortex rings, 3400K sparks, and low-density OIDN-safe smoke volume.
+  - Hard-surface VDI-30 pebbled nylon-6 & Gen-5 RTF4 stippled polymers, Pointiness-worn nDLC
+    blued steel, machined stainless steel, white/emerald tritium night sights, champagne brass,
+    FMJ copper/lead, waterproof TPU ripstop sleeve, polyurea anti-spall coat, luminous golden 3D
+    Kevlar aramid & 30-ply laminate cross-section, mirror-honed stainless blade, SiC ceramic +
+    glowing fracture core, amber structural epoxy bond, pearlescent UHMWPE Dyneema backer &
+    laminate cross-section, perforated EVA anti-trauma foam, 3D honeycomb spacer mesh, clinical
+    bone/heart/hollow-Fresnel X-ray, local-space animated `TexWave(RINGS)` 44 mm BFD shockwave,
+    3-zone blackbody muzzle flame, cyan supersonic vortex rings, 3400K sparks, and OIDN-safe smoke.
   - Strictly Blender 5.3.0 safe: explicit `ShaderNodeMix` socket indexing (`inputs[2], inputs[3]`
     for FLOAT; `inputs[6], inputs[7]` for RGBA) and mandatory `LightPath.Is Shadow Ray ->
     Transparent BSDF` bypass on all glass, X-ray, flame, vortex, shockwave, and emissive FX.
@@ -375,6 +378,8 @@ def _make_vdi30_polymer(
     rough_hi: float = 0.48,
     ior: float = 1.49,
     coat: float = 0.08,
+    coat_rough: float = 0.26,
+    spec_ior: float = 0.46,
     noise_scale: float = 550.0,
     voronoi_scale: float = 1100.0,
     bump_dist: float = 0.0005,
@@ -391,8 +396,8 @@ def _make_vdi30_polymer(
     _set_bsdf(bsdf, "Metallic", 0.0)
     _set_bsdf(bsdf, "IOR", ior)
     _set_bsdf(bsdf, "Coat Weight", coat)
-    _set_bsdf(bsdf, "Coat Roughness", 0.26)
-    _set_bsdf(bsdf, "Specular IOR Level", 0.46)
+    _set_bsdf(bsdf, "Coat Roughness", coat_rough)
+    _set_bsdf(bsdf, "Specular IOR Level", spec_ior)
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
@@ -751,8 +756,182 @@ def _build_denim_tactical() -> Any:
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 5. Specialized Hero Armor, Clinical & Ballistic FX Shaders
+# 5. Specialized Hero Weapons, Armor Layers, Clinical & Ballistic FX Shaders
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _build_glock_polymer_stipple() -> Any:
+    """
+    Dense Glock 19 Gen 5 RTF4 pyramidal dot-matrix grip stippling (`Voronoi F1 Scale 2200,
+    Randomness 0.08` + polymer micro-grit on deep matte black `(0.010, 0.012, 0.014)`).
+    100% Object-space shader with crisp high-relief bump (`Dist 0.0007, Str 0.65`).
+    """
+    mat = bpy.data.materials.new(name="Mat_GlockPolymerStipple")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "IOR", 1.49)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.30)
+    _set_bsdf(bsdf, "Coat Weight", 0.02)
+    _set_bsdf(bsdf, "Coat Roughness", 0.38)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "F1"
+    if hasattr(vor, "distance"):
+        try:
+            vor.distance = "CHEBYCHEV"
+        except TypeError:
+            pass
+    vor.inputs["Scale"].default_value = 2200.0
+    if "Randomness" in vor.inputs:
+        vor.inputs["Randomness"].default_value = 0.08
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+    # Invert F1 distance so each cell center rises into a crisp Gen-5 RTF4 pyramidal stud
+    mr_stud = nt.nodes.new("ShaderNodeMapRange")
+    mr_stud.clamp = True
+    mr_stud.interpolation_type = "SMOOTHSTEP"
+    mr_stud.inputs["From Min"].default_value = 0.0
+    mr_stud.inputs["From Max"].default_value = 0.52
+    mr_stud.inputs["To Min"].default_value = 1.0
+    mr_stud.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor.outputs["Distance"], mr_stud.inputs["Value"])
+
+    n_grit = nt.nodes.new("ShaderNodeTexNoise")
+    n_grit.inputs["Scale"].default_value = 1600.0
+    n_grit.inputs["Detail"].default_value = 8.0
+    n_grit.inputs["Roughness"].default_value = 0.65
+    nt.links.new(tc.outputs["Object"], n_grit.inputs["Vector"])
+
+    stipple_h = _mix_float(nt, 0.14, mr_stud.outputs["Result"], n_grit.outputs["Fac"])
+
+    col_out = _mix_rgba(nt, stipple_h, (0.007, 0.0085, 0.010), (0.013, 0.0155, 0.018))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["From Min"].default_value = 0.0
+    mr_r.inputs["From Max"].default_value = 1.0
+    mr_r.inputs["To Min"].default_value = 0.66
+    mr_r.inputs["To Max"].default_value = 0.56
+    nt.links.new(stipple_h, mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.65
+    bump.inputs["Distance"].default_value = 0.0007
+    nt.links.new(stipple_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_glock_ndlc_steel() -> Any:
+    """
+    Authentic Glock Gen 5 nDLC Melonite black-blue steel:
+      - Deep matte-satin black-blue base `(0.022, 0.025, 0.030)` transitioning via
+        `ShaderNodeNewGeometry.Pointiness` to subtle gunmetal wear `(0.14, 0.15, 0.17)` along
+        slide chamfers and serration ridges.
+      - `Metallic 0.96, Anisotropic 0.55, Roughness 0.14–0.30` with directional brushed CNC
+        grain and organic gun-oil smudge variation, `Coat 0.24, Coat Rough 0.12`.
+    """
+    mat = bpy.data.materials.new(name="Mat_GlockNDLCSteel")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.96)
+    _set_bsdf(bsdf, "Anisotropic", 0.55)
+    _set_bsdf(bsdf, "Coat Weight", 0.24)
+    _set_bsdf(bsdf, "Coat Roughness", 0.12)
+    _set_bsdf(bsdf, "Coat IOR", 1.52)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+
+    # Longitudinal brushed machining grain along local X slide axis
+    mp = nt.nodes.new("ShaderNodeMapping")
+    mp.inputs["Scale"].default_value = (1.5, 24.0, 24.0)
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+
+    n_brush = nt.nodes.new("ShaderNodeTexNoise")
+    n_brush.inputs["Scale"].default_value = 76.0
+    n_brush.inputs["Detail"].default_value = 9.0
+    n_brush.inputs["Roughness"].default_value = 0.65
+    nt.links.new(mp.outputs["Vector"], n_brush.inputs["Vector"])
+
+    # Organic gun-oil handling smudge variation across slide flats
+    n_oil = nt.nodes.new("ShaderNodeTexNoise")
+    n_oil.inputs["Scale"].default_value = 14.0
+    n_oil.inputs["Detail"].default_value = 6.0
+    n_oil.inputs["Roughness"].default_value = 0.58
+    n_oil.inputs["Distortion"].default_value = 0.45
+    nt.links.new(tc.outputs["Object"], n_oil.inputs["Vector"])
+
+    oil_brush = _mix_float(nt, 0.42, n_oil.outputs["Fac"], n_brush.outputs["Fac"])
+    body_col = _mix_rgba(nt, oil_brush, (0.018, 0.021, 0.026), (0.026, 0.029, 0.034))
+
+    # Subtle gunmetal holster/handling wear strictly on convex chamfers & serration ridges
+    mr_edge = nt.nodes.new("ShaderNodeMapRange")
+    mr_edge.clamp = True
+    mr_edge.interpolation_type = "SMOOTHSTEP"
+    mr_edge.inputs["From Min"].default_value = 0.515
+    mr_edge.inputs["From Max"].default_value = 0.585
+    mr_edge.inputs["To Min"].default_value = 0.0
+    mr_edge.inputs["To Max"].default_value = 1.0
+    nt.links.new(geom.outputs["Pointiness"], mr_edge.inputs["Value"])
+
+    n_scuff = nt.nodes.new("ShaderNodeTexNoise")
+    n_scuff.inputs["Scale"].default_value = 48.0
+    n_scuff.inputs["Detail"].default_value = 6.0
+    n_scuff.inputs["Roughness"].default_value = 0.60
+    nt.links.new(tc.outputs["Object"], n_scuff.inputs["Vector"])
+
+    mr_scuff = nt.nodes.new("ShaderNodeMapRange")
+    mr_scuff.clamp = True
+    mr_scuff.inputs["From Min"].default_value = 0.25
+    mr_scuff.inputs["From Max"].default_value = 0.80
+    mr_scuff.inputs["To Min"].default_value = 0.45
+    mr_scuff.inputs["To Max"].default_value = 1.0
+    nt.links.new(n_scuff.outputs["Fac"], mr_scuff.inputs["Value"])
+
+    edge_wear = nt.nodes.new("ShaderNodeMath")
+    edge_wear.operation = "MULTIPLY"
+    edge_wear.use_clamp = True
+    nt.links.new(mr_edge.outputs["Result"], edge_wear.inputs[0])
+    nt.links.new(mr_scuff.outputs["Result"], edge_wear.inputs[1])
+
+    final_col = _mix_rgba(nt, edge_wear.outputs["Value"], body_col, (0.14, 0.15, 0.17))
+    nt.links.new(final_col, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["From Min"].default_value = 0.20
+    mr_r.inputs["From Max"].default_value = 0.82
+    mr_r.inputs["To Min"].default_value = 0.16
+    mr_r.inputs["To Max"].default_value = 0.30
+    nt.links.new(oil_brush, mr_r.inputs["Value"])
+
+    final_r = _mix_float(nt, edge_wear.outputs["Value"], mr_r.outputs["Result"], 0.14, clamp_result=True)
+    nt.links.new(final_r, bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.055
+    bump.inputs["Distance"].default_value = 0.00035
+    nt.links.new(n_brush.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
 
 def _build_kevlar_gold() -> Any:
     """Rich saturated golden para-aramid Kevlar-29 amber fibers with crisp cross-ply micro-weave bump."""
@@ -966,6 +1145,522 @@ def _build_uhmwpe_backer() -> Any:
     bump.inputs["Strength"].default_value = 0.10
     bump.inputs["Distance"].default_value = 0.0005
     nt.links.new(wave.outputs["Fac"], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_ripstop_sleeve() -> Any:
+    """
+    Waterproof heat-sealed charcoal-slate TPU-coated ripstop nylon ballistic insert pouch:
+      - Base `(0.032, 0.038, 0.046)` with orientation-aware crossed `TexWave` (`Scale 160`)
+        square ripstop micro-grid in Object space so front Y-Z and side X-Y/X-Z faces all show
+        razor-crisp square reinforcing threads with zero constant-plane washout.
+      - Semi-gloss TPU sheen (`Roughness 0.32–0.44, Coat 0.30`) — distinctly sleeker than matte Cordura.
+    """
+    mat = bpy.data.materials.new(name="Mat_RipstopSleeve")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.48)
+    _set_bsdf(bsdf, "Coat Weight", 0.30)
+    _set_bsdf(bsdf, "Coat Roughness", 0.14)
+    _set_bsdf(bsdf, "Sheen Weight", 0.10)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.55)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Normal"], sep_n.inputs["Vector"])
+
+    # Tri-axial crossed ripstop threads weighted by (1 - |N_axis|) so every plane shows a square grid
+    axis_ridges: list[Any] = []
+    for axis in ("X", "Y", "Z"):
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type = "BANDS"
+        w.bands_direction = axis
+        w.wave_profile = "SIN"
+        w.inputs["Scale"].default_value = 160.0
+        w.inputs["Distortion"].default_value = 0.18
+        w.inputs["Detail"].default_value = 1.5
+        nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+
+        mr_ridge = nt.nodes.new("ShaderNodeMapRange")
+        mr_ridge.clamp = True
+        mr_ridge.interpolation_type = "SMOOTHSTEP"
+        mr_ridge.inputs["From Min"].default_value = 0.74
+        mr_ridge.inputs["From Max"].default_value = 0.95
+        mr_ridge.inputs["To Min"].default_value = 0.0
+        mr_ridge.inputs["To Max"].default_value = 1.0
+        nt.links.new(w.outputs["Fac"], mr_ridge.inputs["Value"])
+
+        abs_n = nt.nodes.new("ShaderNodeMath")
+        abs_n.operation = "ABSOLUTE"
+        nt.links.new(sep_n.outputs[axis], abs_n.inputs[0])
+
+        vis = nt.nodes.new("ShaderNodeMapRange")
+        vis.clamp = True
+        vis.interpolation_type = "SMOOTHSTEP"
+        vis.inputs["From Min"].default_value = 0.72
+        vis.inputs["From Max"].default_value = 0.92
+        vis.inputs["To Min"].default_value = 1.0
+        vis.inputs["To Max"].default_value = 0.0
+        nt.links.new(abs_n.outputs["Value"], vis.inputs["Value"])
+
+        mul = nt.nodes.new("ShaderNodeMath")
+        mul.operation = "MULTIPLY"
+        mul.use_clamp = True
+        nt.links.new(mr_ridge.outputs["Result"], mul.inputs[0])
+        nt.links.new(vis.outputs["Result"], mul.inputs[1])
+        axis_ridges.append(mul.outputs["Value"])
+
+    max_xy = nt.nodes.new("ShaderNodeMath")
+    max_xy.operation = "MAXIMUM"
+    nt.links.new(axis_ridges[0], max_xy.inputs[0])
+    nt.links.new(axis_ridges[1], max_xy.inputs[1])
+
+    grid = nt.nodes.new("ShaderNodeMath")
+    grid.operation = "MAXIMUM"
+    grid.use_clamp = True
+    nt.links.new(max_xy.outputs["Value"], grid.inputs[0])
+    nt.links.new(axis_ridges[2], grid.inputs[1])
+
+    n_crinkle = nt.nodes.new("ShaderNodeTexNoise")
+    n_crinkle.inputs["Scale"].default_value = 18.0
+    n_crinkle.inputs["Detail"].default_value = 5.0
+    n_crinkle.inputs["Roughness"].default_value = 0.52
+    nt.links.new(tc.outputs["Object"], n_crinkle.inputs["Vector"])
+
+    n_fine = nt.nodes.new("ShaderNodeTexNoise")
+    n_fine.inputs["Scale"].default_value = 480.0
+    n_fine.inputs["Detail"].default_value = 6.0
+    n_fine.inputs["Roughness"].default_value = 0.58
+    nt.links.new(tc.outputs["Object"], n_fine.inputs["Vector"])
+
+    cell_col = _mix_rgba(nt, n_crinkle.outputs["Fac"], (0.028, 0.034, 0.042), (0.035, 0.041, 0.050))
+    col_out = _mix_rgba(nt, grid.outputs["Value"], cell_col, (0.044, 0.052, 0.062))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_cell_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_cell_r.clamp = True
+    mr_cell_r.inputs["To Min"].default_value = 0.32
+    mr_cell_r.inputs["To Max"].default_value = 0.38
+    nt.links.new(n_crinkle.outputs["Fac"], mr_cell_r.inputs["Value"])
+
+    rough_out = _mix_float(nt, grid.outputs["Value"], mr_cell_r.outputs["Result"], 0.44, clamp_result=True)
+    nt.links.new(rough_out, bsdf.inputs["Roughness"])
+
+    bump_h = _mix_float(nt, 0.20, grid.outputs["Value"], n_fine.outputs["Fac"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.28
+    bump.inputs["Distance"].default_value = 0.00055
+    nt.links.new(bump_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_antispall_coat() -> Any:
+    """
+    Matte rhino-textured dark charcoal-olive polyurea anti-spall strike coating:
+      - Base `(0.024, 0.028, 0.026)`, high-frequency `Noise 850 + Voronoi 1400` stippled bump
+        (`Strength 0.48`), matte elastomeric `Roughness 0.68` in 100% Object space.
+    """
+    mat = bpy.data.materials.new(name="Mat_AntiSpallCoat")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "IOR", 1.50)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.34)
+    _set_bsdf(bsdf, "Coat Weight", 0.03)
+    _set_bsdf(bsdf, "Coat Roughness", 0.45)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    n_macro = nt.nodes.new("ShaderNodeTexNoise")
+    n_macro.inputs["Scale"].default_value = 24.0
+    n_macro.inputs["Detail"].default_value = 6.0
+    n_macro.inputs["Roughness"].default_value = 0.60
+    nt.links.new(tc.outputs["Object"], n_macro.inputs["Vector"])
+
+    n_hi = nt.nodes.new("ShaderNodeTexNoise")
+    n_hi.inputs["Scale"].default_value = 850.0
+    n_hi.inputs["Detail"].default_value = 10.0
+    n_hi.inputs["Roughness"].default_value = 0.68
+    nt.links.new(tc.outputs["Object"], n_hi.inputs["Vector"])
+
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = 1400.0
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+    spall_h = _mix_float(nt, 0.50, n_hi.outputs["Fac"], vor.outputs["Distance"])
+    col_out = _mix_rgba(nt, spall_h, (0.019, 0.022, 0.021), (0.029, 0.034, 0.031))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.64
+    mr_r.inputs["To Max"].default_value = 0.72
+    nt.links.new(n_macro.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.48
+    bump.inputs["Distance"].default_value = 0.0009
+    nt.links.new(spall_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_kevlar_laminate_edge() -> Any:
+    """
+    Crisp stacked 30-ply golden aramid Kevlar cutaway cross-section shader:
+      - `TexCoord.Object` `TexWave(BANDS, X)` at ultra-fine ply frequency `Scale 190` alternating
+        rich golden `(0.82, 0.52, 0.06)` and warm shadow-amber `(0.32, 0.18, 0.02)`.
+      - Orthogonal Y/Z micro-fiber cross-bump reveals individual cut woven aramid threads on every edge.
+    """
+    mat = bpy.data.materials.new(name="Mat_KevlarLaminateEdge")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.08)
+    _set_bsdf(bsdf, "Anisotropic", 0.45)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.46)
+    _set_bsdf(bsdf, "Sheen Weight", 0.38)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.46)
+    _set_bsdf(bsdf, "Sheen Tint", (0.95, 0.62, 0.08, 1.0))
+    _set_bsdf(bsdf, "Coat Weight", 0.05)
+    _set_bsdf(bsdf, "Coat Roughness", 0.30)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    wave_x = nt.nodes.new("ShaderNodeTexWave")
+    wave_x.wave_type = "BANDS"
+    wave_x.bands_direction = "X"
+    wave_x.wave_profile = "SIN"
+    wave_x.inputs["Scale"].default_value = 190.0
+    wave_x.inputs["Distortion"].default_value = 0.35
+    wave_x.inputs["Detail"].default_value = 3.0
+    wave_x.inputs["Detail Scale"].default_value = 2.0
+    nt.links.new(tc.outputs["Object"], wave_x.inputs["Vector"])
+
+    mr_ply = nt.nodes.new("ShaderNodeMapRange")
+    mr_ply.clamp = True
+    mr_ply.interpolation_type = "SMOOTHSTEP"
+    mr_ply.inputs["From Min"].default_value = 0.18
+    mr_ply.inputs["From Max"].default_value = 0.82
+    mr_ply.inputs["To Min"].default_value = 0.0
+    mr_ply.inputs["To Max"].default_value = 1.0
+    nt.links.new(wave_x.outputs["Fac"], mr_ply.inputs["Value"])
+
+    col_out = _mix_rgba(nt, mr_ply.outputs["Result"], (0.32, 0.18, 0.02), (0.82, 0.52, 0.06))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.66
+    mr_r.inputs["To Max"].default_value = 0.44
+    nt.links.new(mr_ply.outputs["Result"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    # Orthogonal micro-fiber cross-weave texture along cut side edges
+    wave_y = nt.nodes.new("ShaderNodeTexWave")
+    wave_y.wave_type = "BANDS"
+    wave_y.bands_direction = "Y"
+    wave_y.inputs["Scale"].default_value = 340.0
+    wave_y.inputs["Distortion"].default_value = 0.8
+    wave_y.inputs["Detail"].default_value = 3.0
+    nt.links.new(tc.outputs["Object"], wave_y.inputs["Vector"])
+
+    wave_z = nt.nodes.new("ShaderNodeTexWave")
+    wave_z.wave_type = "BANDS"
+    wave_z.bands_direction = "Z"
+    wave_z.inputs["Scale"].default_value = 340.0
+    wave_z.inputs["Distortion"].default_value = 0.8
+    wave_z.inputs["Detail"].default_value = 3.0
+    nt.links.new(tc.outputs["Object"], wave_z.inputs["Vector"])
+
+    cross_yz = _mix_float(nt, 0.50, wave_y.outputs["Fac"], wave_z.outputs["Fac"])
+
+    n_fib = nt.nodes.new("ShaderNodeTexNoise")
+    n_fib.inputs["Scale"].default_value = 640.0
+    n_fib.inputs["Detail"].default_value = 8.0
+    n_fib.inputs["Roughness"].default_value = 0.65
+    nt.links.new(tc.outputs["Object"], n_fib.inputs["Vector"])
+
+    micro_fib = _mix_float(nt, 0.38, cross_yz, n_fib.outputs["Fac"])
+    edge_h = _mix_float(nt, 0.36, mr_ply.outputs["Result"], micro_fib)
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.42
+    bump.inputs["Distance"].default_value = 0.0005
+    nt.links.new(edge_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_uhmwpe_laminate_edge() -> Any:
+    """
+    Pearlescent white-cyan stacked Dyneema UHMWPE cross-section shader:
+      - `TexCoord.Object` `TexWave(BANDS, X)` at `Scale 160` alternating crisp `(0.88, 0.94, 0.98)`
+        and subtle translucent cyan-grey `(0.52, 0.68, 0.76)`, `SSS 0.22, Coat 0.28`.
+    """
+    mat = bpy.data.materials.new(name="Mat_UHMWPELaminateEdge")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Subsurface Weight", 0.22)
+    _set_bsdf(bsdf, "Subsurface Scale", 0.012)
+    _set_bsdf(bsdf, "Subsurface Radius", (0.72, 0.90, 1.00))
+    _set_bsdf(bsdf, "Coat Weight", 0.28)
+    _set_bsdf(bsdf, "Coat Roughness", 0.11)
+    _set_bsdf(bsdf, "Sheen Weight", 0.22)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.44)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.48)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    wave_x = nt.nodes.new("ShaderNodeTexWave")
+    wave_x.wave_type = "BANDS"
+    wave_x.bands_direction = "X"
+    wave_x.wave_profile = "SIN"
+    wave_x.inputs["Scale"].default_value = 160.0
+    wave_x.inputs["Distortion"].default_value = 0.35
+    wave_x.inputs["Detail"].default_value = 3.0
+    wave_x.inputs["Detail Scale"].default_value = 1.8
+    nt.links.new(tc.outputs["Object"], wave_x.inputs["Vector"])
+
+    mr_ply = nt.nodes.new("ShaderNodeMapRange")
+    mr_ply.clamp = True
+    mr_ply.interpolation_type = "SMOOTHSTEP"
+    mr_ply.inputs["From Min"].default_value = 0.20
+    mr_ply.inputs["From Max"].default_value = 0.80
+    mr_ply.inputs["To Min"].default_value = 0.0
+    mr_ply.inputs["To Max"].default_value = 1.0
+    nt.links.new(wave_x.outputs["Fac"], mr_ply.inputs["Value"])
+
+    col_out = _mix_rgba(nt, mr_ply.outputs["Result"], (0.52, 0.68, 0.76), (0.88, 0.94, 0.98))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.38
+    mr_r.inputs["To Max"].default_value = 0.26
+    nt.links.new(mr_ply.outputs["Result"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    n_fib = nt.nodes.new("ShaderNodeTexNoise")
+    n_fib.inputs["Scale"].default_value = 480.0
+    n_fib.inputs["Detail"].default_value = 6.0
+    n_fib.inputs["Roughness"].default_value = 0.58
+    nt.links.new(tc.outputs["Object"], n_fib.inputs["Vector"])
+
+    edge_h = _mix_float(nt, 0.22, mr_ply.outputs["Result"], n_fib.outputs["Fac"])
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.28
+    bump.inputs["Distance"].default_value = 0.00045
+    nt.links.new(edge_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_trauma_foam() -> Any:
+    """
+    Perforated closed-cell EVA anti-trauma foam pad (100% Object space):
+      - Base `(0.055, 0.060, 0.072)`, cellular micro-pore `Voronoi F1 Scale 420` + larger
+        shock-relief dimple `Voronoi F1 Scale 65` bump (`Strength 0.55`), dead-matte `Roughness 0.86`.
+    """
+    mat = bpy.data.materials.new(name="Mat_TraumaFoam")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.22)
+    _set_bsdf(bsdf, "Sheen Weight", 0.14)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.75)
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    vor_micro = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_micro.feature = "F1"
+    vor_micro.inputs["Scale"].default_value = 420.0
+    nt.links.new(tc.outputs["Object"], vor_micro.inputs["Vector"])
+
+    vor_dimple = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_dimple.feature = "F1"
+    vor_dimple.inputs["Scale"].default_value = 65.0
+    nt.links.new(tc.outputs["Object"], vor_dimple.inputs["Vector"])
+
+    # Shape cell centers into smooth recessed EVA shock-relief dimples surrounded by flat foam plateaus
+    mr_dimple = nt.nodes.new("ShaderNodeMapRange")
+    mr_dimple.clamp = True
+    mr_dimple.interpolation_type = "SMOOTHSTEP"
+    mr_dimple.inputs["From Min"].default_value = 0.14
+    mr_dimple.inputs["From Max"].default_value = 0.44
+    mr_dimple.inputs["To Min"].default_value = 0.0
+    mr_dimple.inputs["To Max"].default_value = 1.0
+    nt.links.new(vor_dimple.outputs["Distance"], mr_dimple.inputs["Value"])
+
+    foam_h = _mix_float(nt, 0.62, vor_micro.outputs["Distance"], mr_dimple.outputs["Result"])
+
+    col_out = _mix_rgba(nt, mr_dimple.outputs["Result"], (0.032, 0.036, 0.044), (0.058, 0.063, 0.076))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.83
+    mr_r.inputs["To Max"].default_value = 0.89
+    nt.links.new(vor_micro.outputs["Distance"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.55
+    bump.inputs["Distance"].default_value = 0.0014
+    nt.links.new(foam_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_spacer_mesh_3d() -> Any:
+    """
+    Breathable 3D hexagonal honeycomb inner comfort spacer mesh (100% Object space):
+      - Base `(0.020, 0.024, 0.032)`, crisp hexagonal/diamond `Voronoi DISTANCE_TO_EDGE Scale 140`
+        deep relief bump (`Strength 0.72`) + deep pore cavity darkening, `Roughness 0.78, Sheen 0.30`.
+    """
+    mat = bpy.data.materials.new(name="Mat_SpacerMesh3D")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.24)
+    _set_bsdf(bsdf, "Sheen Weight", 0.30)
+    _set_bsdf(bsdf, "Sheen Roughness", 0.62)
+    _set_bsdf(bsdf, "Sheen Tint", (0.16, 0.19, 0.25, 1.0))
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    vor_hex = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor_hex.feature = "DISTANCE_TO_EDGE"
+    vor_hex.inputs["Scale"].default_value = 140.0
+    if "Randomness" in vor_hex.inputs:
+        vor_hex.inputs["Randomness"].default_value = 0.25
+    nt.links.new(tc.outputs["Object"], vor_hex.inputs["Vector"])
+
+    # Raised hexagonal webbing along Voronoi cell edges (Distance ~ 0 -> 1.0), recessed holes at cell centers
+    mr_web = nt.nodes.new("ShaderNodeMapRange")
+    mr_web.clamp = True
+    mr_web.interpolation_type = "SMOOTHSTEP"
+    mr_web.inputs["From Min"].default_value = 0.04
+    mr_web.inputs["From Max"].default_value = 0.20
+    mr_web.inputs["To Min"].default_value = 1.0
+    mr_web.inputs["To Max"].default_value = 0.0
+    nt.links.new(vor_hex.outputs["Distance"], mr_web.inputs["Value"])
+
+    n_knit = nt.nodes.new("ShaderNodeTexNoise")
+    n_knit.inputs["Scale"].default_value = 720.0
+    n_knit.inputs["Detail"].default_value = 7.0
+    n_knit.inputs["Roughness"].default_value = 0.65
+    nt.links.new(tc.outputs["Object"], n_knit.inputs["Vector"])
+
+    mesh_h = _mix_float(nt, 0.12, mr_web.outputs["Result"], n_knit.outputs["Fac"])
+
+    # Strong cavity darkening inside breathable honeycomb cells vs raised charcoal-navy comfort weave
+    col_out = _mix_rgba(nt, mr_web.outputs["Result"], (0.004, 0.005, 0.007), (0.024, 0.029, 0.038))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.86
+    mr_r.inputs["To Max"].default_value = 0.74
+    nt.links.new(mr_web.outputs["Result"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.72
+    bump.inputs["Distance"].default_value = 0.0018
+    nt.links.new(mesh_h, bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    return mat
+
+
+def _build_epoxy_bond() -> Any:
+    """
+    Amber-translucent structural adhesive seam layer bonding SiC ceramic to UHMWPE backer:
+      - Base `(0.48, 0.30, 0.08)`, glossy thermoset `Roughness 0.22, Coat 0.65` with subtle amber
+        subsurface depth and fine cured-resin flow streaks in Object space.
+    """
+    mat = bpy.data.materials.new(name="Mat_EpoxyBond")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "IOR", 1.54)
+    _set_bsdf(bsdf, "Specular IOR Level", 0.55)
+    _set_bsdf(bsdf, "Coat Weight", 0.65)
+    _set_bsdf(bsdf, "Coat Roughness", 0.07)
+    _set_bsdf(bsdf, "Coat IOR", 1.54)
+    _set_bsdf(bsdf, "Subsurface Weight", 0.18)
+    _set_bsdf(bsdf, "Subsurface Scale", 0.008)
+    _set_bsdf(bsdf, "Subsurface Radius", (1.0, 0.55, 0.18))
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+
+    n_resin = nt.nodes.new("ShaderNodeTexNoise")
+    n_resin.inputs["Scale"].default_value = 64.0
+    n_resin.inputs["Detail"].default_value = 6.0
+    n_resin.inputs["Roughness"].default_value = 0.55
+    n_resin.inputs["Distortion"].default_value = 0.50
+    nt.links.new(tc.outputs["Object"], n_resin.inputs["Vector"])
+
+    col_out = _mix_rgba(nt, n_resin.outputs["Fac"], (0.40, 0.24, 0.055), (0.56, 0.36, 0.105))
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+
+    mr_r = nt.nodes.new("ShaderNodeMapRange")
+    mr_r.clamp = True
+    mr_r.inputs["To Min"].default_value = 0.18
+    mr_r.inputs["To Max"].default_value = 0.26
+    nt.links.new(n_resin.outputs["Fac"], mr_r.inputs["Value"])
+    nt.links.new(mr_r.outputs["Result"], bsdf.inputs["Roughness"])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.inputs["Strength"].default_value = 0.08
+    bump.inputs["Distance"].default_value = 0.00035
+    nt.links.new(n_resin.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
@@ -1605,40 +2300,53 @@ def build_materials() -> dict[str, Any]:
         # ── Glock 19 Gen 5, 9mm FMJ & 5.56mm NATO Ballistics ──
         "glock_polymer": _make_vdi30_polymer(
             "Mat_GlockPolymer",
-            rgb_a=(0.022, 0.024, 0.028),
-            rgb_b=(0.036, 0.039, 0.044),
-            rough_lo=0.36,
-            rough_hi=0.48,
+            rgb_a=(0.011, 0.013, 0.015),
+            rgb_b=(0.015, 0.017, 0.019),
+            rough_lo=0.38,
+            rough_hi=0.52,
             ior=1.49,
-            coat=0.08,
-            noise_scale=550.0,
-            voronoi_scale=1100.0,
-            bump_dist=0.0005,
-            bump_str=0.28,
-        ),
-        "glock_ndlc_steel": _make_anisotropic_metal(
-            "Mat_GlockNDLCSteel",
-            rgb_a=(0.045, 0.048, 0.054),
-            rgb_b=(0.062, 0.066, 0.074),
-            metallic=0.94,
-            rough_lo=0.16,
-            rough_hi=0.28,
-            anisotropic=0.55,
-            coat=0.22,
-            coat_rough=0.08,
-            stretch=(1.5, 22.0, 22.0),
-            grain_scale=68.0,
+            coat=0.04,
+            coat_rough=0.28,
+            spec_ior=0.34,
+            noise_scale=650.0,
+            voronoi_scale=1250.0,
             bump_dist=0.0004,
-            bump_str=0.06,
+            bump_str=0.32,
+        ),
+        "glock_polymer_stipple": _build_glock_polymer_stipple(),
+        "glock_ndlc_steel": _build_glock_ndlc_steel(),
+        "glock_stainless": _make_anisotropic_metal(
+            "Mat_GlockStainless",
+            rgb_a=(0.64, 0.66, 0.69),
+            rgb_b=(0.72, 0.74, 0.77),
+            metallic=1.0,
+            rough_lo=0.16,
+            rough_hi=0.24,
+            anisotropic=0.50,
+            coat=0.12,
+            coat_rough=0.06,
+            stretch=(1.5, 26.0, 26.0),
+            grain_scale=72.0,
+            bump_dist=0.0003,
+            bump_str=0.045,
         ),
         "tritium_dot": _make_emissive_mat(
             "Mat_TritiumDot",
-            rgb=(0.82, 0.97, 1.00),
-            strength=3.5,
+            rgb=(0.95, 0.96, 0.98),
+            strength=0.65,
             unshaded=False,
             shadow_bypass=False,
-            base_rgb=(0.92, 0.98, 1.00),
-            roughness=0.14,
+            base_rgb=(0.95, 0.96, 0.98),
+            roughness=0.16,
+        ),
+        "tritium_green": _make_emissive_mat(
+            "Mat_TritiumGreen",
+            rgb=(0.12, 0.95, 0.32),
+            strength=5.5,
+            unshaded=False,
+            shadow_bypass=False,
+            base_rgb=(0.12, 0.95, 0.32),
+            roughness=0.10,
         ),
         "brass_casing": _make_anisotropic_metal(
             "Mat_BrassCasing",
@@ -1729,6 +2437,15 @@ def build_materials() -> dict[str, Any]:
             bump_dist=0.0006,
             bump_str=0.32,
         ),
+
+        # ── Real Bulletproof Jacket Multi-Layer Cutaway & Ballistic Plate Materials ──
+        "ripstop_sleeve": _build_ripstop_sleeve(),
+        "antispall_coat": _build_antispall_coat(),
+        "kevlar_laminate_edge": _build_kevlar_laminate_edge(),
+        "uhmwpe_laminate_edge": _build_uhmwpe_laminate_edge(),
+        "trauma_foam": _build_trauma_foam(),
+        "spacer_mesh_3d": _build_spacer_mesh_3d(),
+        "epoxy_bond": _build_epoxy_bond(),
 
         # ── Beat 5 & 6 SiC Ceramic Plate & UHMWPE Backer ──
         "sic_ceramic": _build_sic_ceramic(),

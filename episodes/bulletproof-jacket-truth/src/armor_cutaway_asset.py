@@ -1,37 +1,43 @@
 """
-armor_cutaway_asset.py — V16 Hero Armor, Anatomical Cutaways & Real Physics Engine
+armor_cutaway_asset.py — V16 Hero Multi-Layer Armor, Anatomical Cutaways & Real Physics Engine
 for `bulletproof-jacket-truth`: "How a Bulletproof Jacket Actually Works (The Controversial Truth)".
 
-Builds all 5 non-overlapping spatial armor & cutaway stages (60 fps, 1800 frames, 30.0s):
+Builds all 5 non-overlapping spatial armor & cutaway stages (60 fps, 1800 frames, 30.0s) exposing
+ALL 6–7 authentic engineering layers of real NIJ IIIA & Level IV ballistic jackets:
   1. Stage 1 & 6 (`STAGE_LAB = (0, 0, 0)`):
      - Multi-part beveled NIJ IIIA / Tactical MOLLE Plate Carrier (`Officer_Vest_Root`) aligned to
        `OFFICER_CHEST_WORLD` & `OFFICER_YAW_DEG = -80 deg`, locked to `C.officer_recoil_x_at(f)` with
-       4 horizontal MOLLE rows + bar-tacks, contoured shoulder pads, polymer quick-release buckles,
-       `"NIJ IIIA"` tactical chest stencil, and f=198 smoking impact crater + curled fray splines.
+       4 horizontal MOLLE rows + bar-tacks, contoured side-plate trauma pockets, reinforced ballistic
+       perimeter seam binding, heavy padded 3D spacer-mesh collar/armhole inner liner, shoulder pads,
+       quick-release buckles, `"NIJ IIIA"` stencil, and enriched f=198 multi-layer chest impact crater
+       (torn black Cordura -> dark ripstop sleeve -> frayed golden Kevlar threads -> grey trauma pad).
      - Beat 6 Survivor Cracked SAPI Ceramic Plate (`Beat6_Cracked_Plate`) at `C.OFFICER_PLATE_HOLD_WORLD`
        with spiderweb radial `sic_fracture_core` crack grooves + embedded flattened copper/steel core.
   2. Stage 2 (`STAGE_KEVLAR = (20, 0, 1.35)`, Beat 2):
-     - Brushed-steel ballistic test gantry + cutaway `1000D` Cordura outer carrier sliced cleanly via
-       `studio_physics.add_live_boolean_cutaway` (`EXACT` solver).
-     - `228` real beveled 3D interlocking golden Kevlar aramid spline tubes (ZERO alpha cards!) with
-       Shape Key `"TrampolineCatch"` driven by `C.beat2_kevlar_depth_at(f) / 0.058`.
+     - Complete 6-Layer Soft-Armor Stepped Architectural Cutaway framed in brushed steel:
+       (1) 1000D Cordura (`EXACT` Boolean beveled frame), (2) stepped Waterproof Ripstop TPU sleeve,
+       (3) 30-Ply Golden Kevlar (`228` flexing 3D weave strands + stepped laminated side slabs),
+       (4) flexing pearlescent UHMWPE backer ply, (5) beveled perforated Anti-Trauma Foam pad, and
+       (6) breathable 3D Hex-Mesh inner comfort liner — synchronized via `"TrampolineCatch"`.
   3. Stage 3 (`STAGE_CLINICAL = (40, 0, 1.35)`, Beat 3):
      - Translucent clinical OR torso cutaway exposing 6 pairs of sculpted anatomical ribs, sternum,
-       thoracic spine, backlit pulsing organic heart (`72 bpm` + `f=755` recoil jolt), flexing inner
-       Kevlar trauma wall (`"BFD_44mm"` pushing exact `44 mm`), hairline glowing rib #4 fracture crease,
-       surface-conforming `TexWave` shockwave cone (`mats["bfd_wave_phase_node"]`), and razor-minimal
-       bare white `|<- 44 mm ->|` caliper (`DejaVuSans-Bold.ttf`, ZERO dark plaque!).
+       thoracic spine, backlit pulsing organic heart (`72 bpm` + `f=755` recoil jolt), true 6-Layer
+       Laminated Flexing Vest Cross-Section (`Cordura -> Ripstop -> 30-Ply Kevlar -> UHMWPE ->
+       Perforated EVA Foam -> 3D Spacer Mesh`, ALL sharing exact `"BFD_44mm"` 44mm bulge!), hairline
+       glowing rib #4 fracture, dual-layer `TexWave` shockwave cone, and bare `|<- 44 mm ->|` caliper.
   4. Stage 4 (`STAGE_KNIFE = (60, 0, 1.35)`, Beat 4):
-     - Heavy brushed-steel ballistic clamp seated at `Z = 1.15m` holding a `210`-strand 3D woven golden
-       Kevlar panel: LEFT (`Y = -0.045m`) permanently embeds a stopped mushroomed 9mm copper pancake;
-       RIGHT (`Y = +0.030m`) parts `+-14 mm` via `"KnifeSlice"` (`C.beat4_fiber_parting_at(f)`) as
-       `28` curly severed golden fiber tips spring out the rear exit face.
+     - Heavy cantilevered steel ballistic clamp at `Z = 1.15m` holding a complete multi-layer soft-armor
+       panel: front stepped Cordura + Ripstop perimeter face (`"KnifeSlice"` parted blade slit), core
+       `210`-strand 3D golden Kevlar weave + stacked golden laminate edges (LEFT: stopped flattened 9mm;
+       RIGHT: parting fibers + `28` curly severed exit tips), and rear perforated Anti-Trauma Foam +
+       3D Spacer Mesh backing split cleanly by the exiting CC0 steel knife tip!
   5. Stage 5 (`STAGE_CERAMIC = (80, 0, 1.35)`, Beat 5 Climax `0.08x` Slow-Mo):
-     - Cutaway Cordura front wrap + `10 mm` `SiC` shooters-cut ceramic strike plate + `16 mm` white-cyan
-       UHMWPE Dyneema backer (`"CatcherBulge"` driven by `C.beat5_uhmwpe_bulge_m_at(f)` + passive collider).
-     - Real baked `studio_physics.shatter_mesh_voronoi(..., shard_count=32, seed=108)` with `ACTIVE`
-       Bullet RigidBodies (`mass=0.06`, `CONVEX_HULL`, `kinematic_until_frame=1296`), 2-frame radial
-       velocity kick (`f=1294->1295`), slow-mo `time_scale=0.14`, plus `40` blazing amber-gold spark streaks!
+     - Complete 6-Layer Military Level IV ESAPI Plate Cutaway: (1) `EXACT` Boolean Cordura wrap,
+       (2) 2mm Anti-Spall Polyurea Coat stepped rim, (3) 10mm `SiC` ceramic strike plate (`32` baked
+       `studio_physics.shatter_mesh_voronoi` ACTIVE RigidBody shards, seed=108, 2-frame velocity kick,
+       slow-mo `time_scale=0.14`), (4) 1.5mm Amber Structural Epoxy Bond interface, (5) 16mm stacked
+       pearlescent UHMWPE Dyneema backer (`"CatcherBulge"` + laminated side striations + PASSIVE collider),
+       and (6) 8mm Perforated Anti-Trauma Foam + 5mm 3D Spacer Mesh comfort liner + `40` amber sparks!
 """
 from __future__ import annotations
 
@@ -39,7 +45,7 @@ import math
 import random
 import sys
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
@@ -118,6 +124,18 @@ def _get_mat(
         if "Emission Strength" in bsdf.inputs:
             bsdf.inputs["Emission Strength"].default_value = emission_strength
     return mat
+
+
+def _resolve_layer_mat(
+    mats: dict[str, Any],
+    key: str,
+    fallback_mat: bpy.types.Material,
+) -> bpy.types.Material:
+    """Safely look up an optional multi-layer armor shader from `mats`, falling back cleanly."""
+    m = mats.get(key)
+    if m is not None and isinstance(m, bpy.types.Material):
+        return m
+    return fallback_mat
 
 
 def _build_local_accent_mats(mats: dict[str, Any]) -> dict[str, bpy.types.Material]:
@@ -655,6 +673,163 @@ def _add_hex_bolt(
             f.smooth = False
 
 
+def _add_masked_slit_slab_bmesh(
+    bm: bmesh.types.BMesh,
+    x_front: float,
+    x_back: float,
+    ys: list[float],
+    zs: list[float],
+    face_mat_idx: int = 0,
+    edge_mat_idx: int = 0,
+    cell_active: Callable[[float, float], bool] | None = None,
+    slit_i: int | None = None,
+    slit_z_half: float = 0.0,
+    slit_gap_half: float = 0.00018,
+    smooth_faces: bool = True,
+    smooth_edges: bool = False,
+) -> list[bmesh.types.BMVert]:
+    """
+    Build a watertight, manifold subdivided slab spanning `[x_front, x_back]` over grid stations `ys x zs`.
+    - `cell_active(y_mid, z_mid)` carves crisp architectural cutaway windows with closed perimeter walls!
+    - `slit_i` + `slit_z_half > 0` creates a true pre-split vertical knife slit at `ys[slit_i]` welded cleanly
+      above/below `+-slit_z_half`, with solid thickness walls on both torn lips so Shape Key `"KnifeSlice"`
+      peels the layer physically apart around the blade with ZERO bridged triangles!
+    Returns all vertices created in `bm`.
+    """
+    ny = len(ys) - 1
+    nz = len(zs) - 1
+    if ny <= 0 or nz <= 0:
+        return []
+
+    active: list[list[bool]] = []
+    for j in range(nz):
+        zm = 0.5 * (zs[j] + zs[j + 1])
+        row: list[bool] = []
+        for i in range(ny):
+            ym = 0.5 * (ys[i] + ys[i + 1])
+            row.append(True if cell_active is None else bool(cell_active(ym, zm)))
+        active.append(row)
+
+    v_front: dict[tuple[int, int, int], bmesh.types.BMVert] = {}
+    v_back: dict[tuple[int, int, int], bmesh.types.BMVert] = {}
+    created_verts: list[bmesh.types.BMVert] = []
+
+    def _side_for(j_idx: int, i_idx: int, is_right_cell: bool) -> int:
+        if slit_i is not None and i_idx == slit_i and slit_z_half > 0.0 and abs(zs[j_idx]) < slit_z_half:
+            return 1 if is_right_cell else 0
+        return 0
+
+    def _get_pair(j_idx: int, i_idx: int, side: int) -> tuple[bmesh.types.BMVert, bmesh.types.BMVert]:
+        key = (j_idx, i_idx, side)
+        if key not in v_front:
+            yv = ys[i_idx]
+            if slit_i is not None and i_idx == slit_i and slit_z_half > 0.0 and abs(zs[j_idx]) < slit_z_half:
+                yv = ys[i_idx] + (slit_gap_half if side == 1 else -slit_gap_half)
+            zv = zs[j_idx]
+            vf = bm.verts.new((x_front, yv, zv))
+            vb = bm.verts.new((x_back, yv, zv))
+            v_front[key] = vf
+            v_back[key] = vb
+            created_verts.extend((vf, vb))
+        return v_front[key], v_back[key]
+
+    def _safe_face(verts: tuple[bmesh.types.BMVert, ...], mat_i: int, sm: bool) -> None:
+        try:
+            f = bm.faces.new(verts)
+            f.material_index = int(mat_i)
+            f.smooth = bool(sm)
+        except ValueError:
+            pass
+
+    for j in range(nz):
+        in_slit_seg = (
+            slit_i is not None
+            and slit_z_half > 0.0
+            and (abs(zs[j]) < slit_z_half or abs(zs[j + 1]) < slit_z_half)
+        )
+        for i in range(ny):
+            if not active[j][i]:
+                continue
+            s_lo = _side_for(j, i, True)
+            s_hi = _side_for(j + 1, i, True)
+            f00, b00 = _get_pair(j, i, s_lo)
+            f01, b01 = _get_pair(j, i + 1, 0)
+            f11, b11 = _get_pair(j + 1, i + 1, 0)
+            f10, b10 = _get_pair(j + 1, i, s_hi)
+
+            # Front (-X) & Back (+X) faces
+            _safe_face((f00, f10, f11, f01), face_mat_idx, smooth_faces)
+            _safe_face((b00, b01, b11, b10), face_mat_idx, smooth_faces)
+
+            # Closed perimeter & slit walls
+            if i == 0 or not active[j][i - 1] or (in_slit_seg and i == slit_i):
+                _safe_face((f00, b00, b10, f10), edge_mat_idx, smooth_edges)
+            if i + 1 == ny or not active[j][i + 1] or (in_slit_seg and i + 1 == slit_i):
+                _safe_face((f01, f11, b11, b01), edge_mat_idx, smooth_edges)
+            if j == 0 or not active[j - 1][i]:
+                _safe_face((f00, f01, b01, b00), edge_mat_idx, smooth_edges)
+            if j + 1 == nz or not active[j + 1][i]:
+                _safe_face((f10, b10, b11, f11), edge_mat_idx, smooth_edges)
+
+    return created_verts
+
+
+def _add_sapi_cutaway_rim_bmesh(
+    bm: bmesh.types.BMesh,
+    x_front: float,
+    x_back: float,
+    width_y: float = 0.222,
+    height_z: float = 0.262,
+    corner_cut: float = 0.045,
+    border_w: float = 0.017,
+    open_neg_y: bool = True,
+    mat_idx: int = 0,
+    bevel: float = 0.0008,
+) -> None:
+    """
+    Build a stepped shooters-cut architectural rim framing a SAPI ballistic strike face (e.g. Stage 5
+    2mm Anti-Spall Polyurea Coat stepped border framing the 10mm SiC ceramic plate!).
+    Leaves center strike face & `-Y` cutaway opening 100% clear so bullets & Voronoi shards never clip.
+    """
+    hy = width_y * 0.5
+    hz = height_z * 0.5
+    cc = min(corner_cut, hy * 0.6, hz * 0.4)
+    bw = border_w
+    xc = 0.5 * (x_front + x_back)
+    tx = abs(x_back - x_front)
+
+    # Top horizontal rail (between top shooters-cut bevels)
+    top_w = max(0.04, width_y - 2.0 * cc)
+    _add_beveled_box(bm, (tx, top_w, bw), (xc, 0.0, hz - bw * 0.5), bevel=bevel, segs=1, mat_idx=mat_idx)
+    # Bottom horizontal rail
+    bot_y_min = -hy + (0.014 if open_neg_y else 0.0)
+    bot_len = hy - bot_y_min
+    _add_beveled_box(bm, (tx, bot_len, bw), (xc, 0.5 * (bot_y_min + hy), -hz + bw * 0.5), bevel=bevel, segs=1, mat_idx=mat_idx)
+    # Rear (+Y) full vertical rail
+    rear_h = height_z - cc
+    _add_beveled_box(bm, (tx, bw, rear_h), (xc, hy - bw * 0.5, -0.5 * cc), bevel=bevel, segs=1, mat_idx=mat_idx)
+
+    # Upper-right (+Y) and upper-left (-Y) diagonal shooters-cut chamfered rails
+    for sgn in (+1.0, -1.0):
+        p0 = Vector((xc, sgn * (hy - bw * 0.45), hz - cc))
+        p1 = Vector((xc, sgn * (hy - cc), hz - bw * 0.45))
+        _add_tube_along_points(
+            bm,
+            [p0, p1],
+            radii=[(tx * 0.50, bw * 0.52), (tx * 0.50, bw * 0.52)],
+            sides=4,
+            mat_idx=mat_idx,
+            cap_ends=True,
+            smooth=False,
+            up_hint=Vector((1.0, 0.0, 0.0)),
+        )
+
+    # Subtle compact `-Y` stepped corner tabs (keeps middle Z = -0.09..+0.08 wide open for Voronoi shatter!)
+    if open_neg_y:
+        _add_beveled_box(bm, (tx, 0.014, 0.030), (xc, -hy + 0.007, -hz + 0.015), bevel=bevel, segs=1, mat_idx=mat_idx)
+        _add_beveled_box(bm, (tx, 0.014, 0.026), (xc, -hy + 0.007, hz - cc - 0.012), bevel=bevel, segs=1, mat_idx=mat_idx)
+
+
 def _create_3d_woven_kevlar_panel(
     name: str,
     col: bpy.types.Collection,
@@ -780,6 +955,9 @@ def _build_officer_vest_and_beat6_plate(
     mat_kevlar = _get_mat(mats, "kevlar_gold", "Fallback_KevlarGold", (0.76, 0.56, 0.14, 1.0), 0.15, 0.36)
     mat_sic = _get_mat(mats, "sic_ceramic", "Fallback_SiC", (0.075, 0.080, 0.088, 1.0), 0.12, 0.24, coat=0.25)
     mat_frac = _get_mat(mats, "sic_fracture_core", "Fallback_SiCFrac", (0.48, 0.52, 0.58, 1.0), 0.35, 0.16, coat=0.45)
+    mat_spacer = _resolve_layer_mat(mats, "spacer_mesh_3d", mat_polymer)
+    mat_ripstop = _resolve_layer_mat(mats, "ripstop_sleeve", mat_polymer)
+    mat_trauma_foam = _resolve_layer_mat(mats, "trauma_foam", mat_polymer)
 
     # ── A. Officer_Vest_Root (Centered on Officer torso axis (1.10, 0.00, 1.35), yaw = -80 deg) ──
     # In torso-centered local space (MPFB2 rest -Y forward, +Y back, +-X lateral ribs, Z vertical):
@@ -800,7 +978,11 @@ def _build_officer_vest_and_beat6_plate(
     )
 
     bm_vest = bmesh.new()
-    # Material slots: 0=cordura_1000d (jet-black tactical Cordura carrier), 1=glock_polymer (VDI-30 MOLLE/hardware)
+    # Material slots:
+    #   0=cordura_1000d (jet-black tactical Cordura carrier)
+    #   1=glock_polymer (VDI-30 MOLLE/hardware/side-flap Velcro)
+    #   2=spacer_mesh_3d (breathable 3D hex-mesh padded inner comfort lining along collar/armhole/shoulder rim)
+    #   3=ripstop_sleeve (reinforced ballistic perimeter seam binding & piping trim)
     front_curve = 0.024
     rear_curve = 0.024
     panel_w = 0.36
@@ -834,9 +1016,84 @@ def _build_officer_vest_and_beat6_plate(
         mat_idx=0,
     )
 
+    # 2B. Reinforced Ballistic Perimeter Seam Binding / Piping around Front & Rear Panels (`ripstop_sleeve`)
+    _add_panel_perimeter_binding(
+        bm_vest,
+        y_outer=-0.188,
+        y_inner=-0.160,
+        width_x=panel_w,
+        top_width_x=panel_top_w,
+        height_z=panel_h,
+        curve_depth=front_curve,
+        facing_sign=-1.0,
+        neck_scoop_z=0.018,
+        radius=0.0044,
+        mat_idx=3,
+    )
+    _add_panel_perimeter_binding(
+        bm_vest,
+        y_outer=+0.175,
+        y_inner=+0.147,
+        width_x=panel_w,
+        top_width_x=panel_top_w,
+        height_z=panel_h,
+        curve_depth=rear_curve,
+        facing_sign=+1.0,
+        neck_scoop_z=0.012,
+        radius=0.0044,
+        mat_idx=3,
+    )
+
+    # 2C. Heavy Padded 3D Spacer-Mesh Inner Comfort Lining (`spacer_mesh_3d`) peeking cleanly along collar & armhole rims!
+    hx_ref = panel_w * 0.5
+    # Front & rear padded collar inner comfort rim (proud +4.5mm above neck scoop, ZERO neck clipping!)
+    for y_col_mid, c_depth, f_sgn, n_scoop in ((-0.165, front_curve, -1.0, 0.018), (+0.152, rear_curve, +1.0, 0.012)):
+        collar_pts: list[Vector] = []
+        n_col_seg = 12
+        for ci in range(n_col_seg + 1):
+            tx_c = -1.0 + 2.0 * (ci / float(n_col_seg))
+            cx_l = tx_c * 0.082
+            u_n = max(0.0, 1.0 - (abs(cx_l) / 0.056) ** 2) if abs(cx_l) < 0.056 else 0.0
+            cz_l = (+0.220 - n_scoop * u_n) + 0.0042
+            tx_ref = cx_l / hx_ref
+            cy_l = y_col_mid - f_sgn * c_depth * (tx_ref * tx_ref)
+            collar_pts.append(Vector((cx_l, cy_l, cz_l)))
+        _add_tube_along_points(
+            bm_vest,
+            collar_pts,
+            radii=(0.0068, 0.0062),
+            sides=8,
+            mat_idx=2,
+            cap_ends=True,
+            smooth=True,
+            up_hint=Vector((0.0, 0.0, 1.0)),
+        )
+
+    # Lateral armhole padded 3D spacer-mesh inner cushion edge along upper shooters-cut flanks (`+-X`)
+    for side in (-1.0, 1.0):
+        for y_arm_mid, c_depth, f_sgn in ((-0.166, front_curve, -1.0), (+0.153, rear_curve, +1.0)):
+            arm_pts: list[Vector] = []
+            for ai in range(9):
+                tz_a = 0.56 + 0.43 * (ai / 8.0)  # z = +0.026 .. +0.216 (armhole zone above cummerbund!)
+                z_a = -0.22 + tz_a * panel_h
+                hw_a = hx_ref + ((panel_top_w * 0.5) - hx_ref) * C.smoothstep((tz_a - 0.64) / 0.36) if tz_a > 0.64 else hx_ref
+                x_a = side * (hw_a - 0.0025)
+                tx_ref = x_a / hx_ref
+                y_a = y_arm_mid - f_sgn * c_depth * (tx_ref * tx_ref)
+                arm_pts.append(Vector((x_a, y_a, z_a)))
+            _add_tube_along_points(
+                bm_vest,
+                arm_pts,
+                radii=(0.0062, 0.0072),
+                sides=8,
+                mat_idx=2,
+                cap_ends=True,
+                smooth=True,
+                up_hint=Vector((0.0, 1.0, 0.0)),
+            )
+
     # 3. 4 Horizontal Front MOLLE Webbing Rows + Bar-Tack Dividers (`glock_polymer` contrast on jet-black Cordura!)
     molle_zs = (-0.168, -0.118, -0.068, -0.018)
-    hx_ref = panel_w * 0.5
     for mz in molle_zs:
         n_cols = 8
         span_x = 0.304
@@ -910,7 +1167,7 @@ def _build_officer_vest_and_beat6_plate(
         mat_idx=1,
     )
 
-    # 5. Closed Contoured Side Cummerbund Wraps (`0.024m` thick around `+-0.215m` lateral ribs) + Buckles
+    # 5. Closed Contoured Side Cummerbund Wraps + Contoured Side-Plate Trauma Pockets + Buckles
     for side in (-1.0, 1.0):
         # Solid seamless contoured cummerbund wall closing front (-0.166) -> lateral ribs (+-0.216) -> rear (+0.153)
         _add_contoured_cummerbund_wrap(
@@ -926,16 +1183,67 @@ def _build_officer_vest_and_beat6_plate(
             z_top_axilla=+0.036,
             mat_idx=0,
         )
-        # 3 contoured side MOLLE webbing bands hugging the outer cummerbund wall (`glock_polymer`)
+        # Contoured Side-Plate Trauma Pocket (6"x6" NIJ side-SAPI pouch built cleanly onto lateral flank!)
+        _add_contoured_cummerbund_wrap(
+            bm_vest,
+            side=side,
+            y_front=-0.088,
+            y_back=+0.072,
+            x_edge_mid=0.200,
+            x_rib_mid=0.226,
+            thickness=0.011,
+            z_bot=-0.194,
+            z_top_end=-0.018,
+            z_top_axilla=-0.018,
+            mat_idx=0,
+        )
+        # Beveled top Velcro storm-flap lid sealing the side-plate trauma pocket (`glock_polymer`)
+        _add_contoured_cummerbund_wrap(
+            bm_vest,
+            side=side,
+            y_front=-0.086,
+            y_back=+0.070,
+            x_edge_mid=0.204,
+            x_rib_mid=0.231,
+            thickness=0.0055,
+            z_bot=-0.044,
+            z_top_end=-0.014,
+            z_top_axilla=-0.014,
+            mat_idx=1,
+        )
+        # Vertical reinforced seam binding welts framing front/rear edges of side-plate pocket (`ripstop_sleeve`)
+        for y_welt, x_welt in ((-0.088, 0.218), (+0.072, 0.218)):
+            _add_tube_along_points(
+                bm_vest,
+                [Vector((side * x_welt, y_welt, -0.194)), Vector((side * x_welt, y_welt, -0.014))],
+                radii=0.0036,
+                sides=6,
+                mat_idx=3,
+                cap_ends=True,
+                smooth=True,
+                up_hint=Vector((1.0, 0.0, 0.0)),
+            )
+        # Reinforced upper axilla seam piping along top rim of cummerbund (`ripstop_sleeve`)
+        ax_pts: list[Vector] = []
+        for ai in range(11):
+            ty = ai / 10.0
+            ya = -0.162 + (0.149 - (-0.162)) * ty
+            arch = math.sin(ty * math.pi) ** 0.72
+            xa = side * (0.168 + (0.216 - 0.168) * arch + 0.0115)
+            za = 0.068 + (0.036 - 0.068) * (math.sin(ty * math.pi) ** 1.4)
+            ax_pts.append(Vector((xa, ya, za)))
+        _add_tube_along_points(bm_vest, ax_pts, radii=0.0038, sides=6, mat_idx=3, cap_ends=True, smooth=True)
+
+        # 3 contoured side MOLLE webbing bands hugging cleanly over the outer cummerbund & side-plate pocket
         for sz in (-0.158, -0.098, -0.038):
             _add_contoured_cummerbund_wrap(
                 bm_vest,
                 side=side,
                 y_front=-0.132,
                 y_back=+0.120,
-                x_edge_mid=0.189,
-                x_rib_mid=0.2305,
-                thickness=0.0055,
+                x_edge_mid=0.192,
+                x_rib_mid=0.2335,
+                thickness=0.0052,
                 z_bot=sz - 0.0125,
                 z_top_end=sz + 0.0125,
                 z_top_axilla=sz + 0.0125,
@@ -976,6 +1284,19 @@ def _build_officer_vest_and_beat6_plate(
             x_neck_half=0.050,
             pad_width=0.084,
             mat_idx=0,
+        )
+        # Padded breathable 3D spacer-mesh inner cushion lining the underside of each shoulder arch (`spacer_mesh_3d`)
+        _add_contoured_shoulder_pad(
+            bm_vest,
+            side=side,
+            y_front=-0.168,
+            y_back=+0.155,
+            z_end_bot=+0.184,
+            z_apex_bot=+0.2255,
+            thickness_z=0.0068,
+            x_neck_half=0.048,
+            pad_width=0.086,
+            mat_idx=2,
         )
         # Matte VDI-30 polymer top load-bearing reinforcement strap over each shoulder pad
         _add_contoured_shoulder_pad(
@@ -1019,7 +1340,7 @@ def _build_officer_vest_and_beat6_plate(
     vest_mesh_obj = _finalize_bmesh(
         "Officer_Tactical_Carrier",
         bm_vest,
-        [mat_cordura, mat_polymer],
+        [mat_cordura, mat_polymer, mat_spacer, mat_ripstop],
         col,
         parent=vest_root,
         smooth=False,
@@ -1050,7 +1371,8 @@ def _build_officer_vest_and_beat6_plate(
         stencil_obj.visible_shadow = False
     col.objects.link(stencil_obj)
 
-    # 8. Darkened Charred f=198 Center-Chest Bullet Impact Crater + Curled Black Cordura & Golden Kevlar Frays!
+    # 8. Enriched f=198 Multi-Layer Center-Chest Impact Crater:
+    #    Torn Black Cordura peels back -> Charcoal Ripstop Sleeve -> Golden Kevlar Frays -> Grey Trauma Pad!
     crater_root = _create_empty(
         "Officer_Impact_Crater_Root",
         col,
@@ -1058,15 +1380,16 @@ def _build_officer_vest_and_beat6_plate(
         parent=vest_root,
     )
     bm_crater = bmesh.new()
-    # Material slots: 0=charred_entry, 1=cordura_1000d, 2=kevlar_gold, 3=lead_core
-    # Darkened gunpowder-scorched circular bullet entry cavity + puckered raised Cordura collar
-    c_segs = 22
+    # Material slots:
+    #   0=charred_entry, 1=cordura_1000d, 2=ripstop_sleeve, 3=kevlar_gold, 4=trauma_foam, 5=lead_core
+    c_segs = 24
     c_rings = [
-        (0.0012, +0.0075, 3),  # Inner flattened lead smudge at crater bottom
-        (0.0068, +0.0060, 0),  # Deep darkened scorched cavity core
-        (0.0125, -0.0018, 0),  # Charred blackened bullet rim
-        (0.0190, -0.0036, 1),  # Puckered raised jet-black Cordura entry lip
-        (0.0290, +0.0008, 0),  # Outer gunpowder soot halo blending flush into carrier panel
+        (0.0028, +0.0084, 5),  # Inner compressed lead smudge dead center
+        (0.0074, +0.0072, 4),  # Exposed recessed grey perforated anti-trauma foam pad floor!
+        (0.0118, +0.0044, 3),  # Exposed bright golden Kevlar aramid inner ring!
+        (0.0162, +0.0012, 2),  # Exposed dark charcoal waterproof ripstop TPU sleeve collar!
+        (0.0212, -0.0036, 1),  # Puckered raised torn jet-black Cordura entry lip
+        (0.0315, +0.0007, 0),  # Outer gunpowder soot halo blending flush into carrier panel
     ]
     cr_ring_verts: list[list[bmesh.types.BMVert]] = []
     rng_cr = random.Random(198)
@@ -1081,37 +1404,86 @@ def _build_officer_vest_and_beat6_plate(
         mi = c_rings[r_i][2]
         for s in range(c_segs):
             sn = (s + 1) % c_segs
-            f = bm_crater.faces.new((cr_ring_verts[r_i][s], cr_ring_verts[r_i][sn], cr_ring_verts[r_i + 1][sn], cr_ring_verts[r_i + 1][s]))
+            f = bm_crater.faces.new(
+                (cr_ring_verts[r_i][s], cr_ring_verts[r_i][sn], cr_ring_verts[r_i + 1][sn], cr_ring_verts[r_i + 1][s])
+            )
             f.material_index = mi
             f.smooth = True
     try:
         fc = bm_crater.faces.new(cr_ring_verts[0])
-        fc.material_index = 3
+        fc.material_index = 5
         fc.smooth = True
     except ValueError:
         pass
 
-    # 24 curled 3D torn jet-black Cordura fray splines + 12 subtle golden Kevlar frayed edges peeking out!
-    for idx in range(36):
-        ang = math.tau * idx / 36.0 + rng_cr.uniform(-0.10, 0.10)
-        is_kev = (idx % 3 == 0)
-        base_r = 0.0078 if is_kev else 0.0118
-        length = rng_cr.uniform(0.013, 0.023) if is_kev else rng_cr.uniform(0.012, 0.025)
+    # 8 Sculpted Peeled-Back Torn Jet-Black Cordura Fabric Petals exposing dark ripstop + golden Kevlar inside!
+    for p_i in range(8):
+        a_mid = math.tau * p_i / 8.0 + rng_cr.uniform(-0.12, 0.12)
+        da = 0.28 + rng_cr.uniform(-0.04, 0.05)
+        r0 = 0.0172
+        r1 = 0.0235
+        r2 = 0.0295 + rng_cr.uniform(-0.002, 0.004)
+        # Inner base (slightly curled forward -Y) -> curved mid -> curled outer torn tip
+        v_a0 = bm_crater.verts.new((r0 * math.cos(a_mid - da), -0.0024, r0 * math.sin(a_mid - da)))
+        v_b0 = bm_crater.verts.new((r0 * math.cos(a_mid + da), -0.0024, r0 * math.sin(a_mid + da)))
+        v_a1 = bm_crater.verts.new((r1 * math.cos(a_mid - da * 0.78), -0.0064, r1 * math.sin(a_mid - da * 0.78)))
+        v_b1 = bm_crater.verts.new((r1 * math.cos(a_mid + da * 0.78), -0.0064, r1 * math.sin(a_mid + da * 0.78)))
+        v_tip = bm_crater.verts.new((r2 * math.cos(a_mid), -0.0086 - rng_cr.uniform(0.0, 0.0025), r2 * math.sin(a_mid)))
+        for verts_p in ((v_a0, v_b0, v_b1, v_a1), (v_a1, v_b1, v_tip)):
+            try:
+                fp = bm_crater.faces.new(verts_p)
+                fp.material_index = 1
+                fp.smooth = True
+            except ValueError:
+                pass
+
+    # 8 Torn Charcoal Ripstop Sleeve Inner Tabs peeking beneath the peeled Cordura petals (`ripstop_sleeve`)
+    for p_i in range(8):
+        a_mid = math.tau * (p_i + 0.5) / 8.0 + rng_cr.uniform(-0.10, 0.10)
+        da = 0.22
+        r0 = 0.0132
+        r1 = 0.0196 + rng_cr.uniform(-0.0015, 0.0020)
+        v0 = bm_crater.verts.new((r0 * math.cos(a_mid - da), +0.0010, r0 * math.sin(a_mid - da)))
+        v1 = bm_crater.verts.new((r0 * math.cos(a_mid + da), +0.0010, r0 * math.sin(a_mid + da)))
+        v2 = bm_crater.verts.new((r1 * math.cos(a_mid), -0.0042, r1 * math.sin(a_mid)))
+        try:
+            fr = bm_crater.faces.new((v0, v1, v2))
+            fr.material_index = 2
+            fr.smooth = True
+        except ValueError:
+            pass
+
+    # 6 Strained Golden Kevlar Weave Bridges partially spanning crater opening over grey trauma pad
+    for b_i in range(6):
+        ang = math.pi * b_i / 6.0 + 0.18
+        off = rng_cr.uniform(-0.0038, 0.0038)
+        ca, sa = math.cos(ang), math.sin(ang)
+        p_st = Vector((-0.0115 * ca - off * sa, +0.0046, -0.0115 * sa + off * ca))
+        p_md = Vector((-off * sa, +0.0062, +off * ca))
+        p_en = Vector((+0.0115 * ca - off * sa, +0.0046, +0.0115 * sa + off * ca))
+        _add_tube_along_points(bm_crater, [p_st, p_md, p_en], radii=0.00075, sides=4, mat_idx=3, cap_ends=True, smooth=True)
+
+    # 24 vivid curled 3D golden Kevlar frayed threads + 18 torn jet-black Cordura fray yarns!
+    for idx in range(42):
+        ang = math.tau * idx / 42.0 + rng_cr.uniform(-0.10, 0.10)
+        is_kev = (idx % 7 < 4)
+        base_r = 0.0092 if is_kev else 0.0145
+        length = rng_cr.uniform(0.014, 0.025) if is_kev else rng_cr.uniform(0.012, 0.024)
         curl = rng_cr.uniform(0.004, 0.010)
         pts = []
         for s in range(6):
             t = s / 5.0
-            rad_s = base_r + length * t * (0.68 if is_kev else 0.74)
-            y_s = -0.0018 - (length * t * (0.52 if is_kev else 0.56)) + curl * math.sin(t * math.pi * 1.45)
+            rad_s = base_r + length * t * (0.64 if is_kev else 0.72)
+            y_s = (+0.0022 if is_kev else -0.0022) - (length * t * (0.58 if is_kev else 0.52)) + curl * math.sin(t * math.pi * 1.45)
             swirl = ang + 0.35 * t * (1.0 if idx % 2 == 0 else -1.0)
             pts.append(Vector((rad_s * math.cos(swirl), y_s, rad_s * math.sin(swirl))))
-        rads = [(0.00105 if is_kev else 0.00095) * (1.0 - 0.52 * (s / 5.0)) for s in range(6)]
+        rads = [(0.00105 if is_kev else 0.00090) * (1.0 - 0.52 * (s / 5.0)) for s in range(6)]
         _add_tube_along_points(
             bm_crater,
             pts,
             radii=rads,
             sides=5,
-            mat_idx=2 if is_kev else 1,
+            mat_idx=3 if is_kev else 1,
             cap_ends=True,
             smooth=True,
         )
@@ -1119,7 +1491,7 @@ def _build_officer_vest_and_beat6_plate(
     crater_obj = _finalize_bmesh(
         "Officer_Vest_ImpactCrater",
         bm_crater,
-        [accent["charred_entry"], mat_cordura, mat_kevlar, accent["lead_core"]],
+        [accent["charred_entry"], mat_cordura, mat_ripstop, mat_kevlar, mat_trauma_foam, accent["lead_core"]],
         col,
         parent=crater_root,
         smooth=True,
@@ -1546,9 +1918,76 @@ def _add_contoured_shoulder_pad(
             f.smooth = True
 
 
+def _add_panel_perimeter_binding(
+    bm: bmesh.types.BMesh,
+    y_outer: float,
+    y_inner: float,
+    width_x: float,
+    top_width_x: float,
+    height_z: float,
+    curve_depth: float,
+    facing_sign: float,
+    neck_scoop_z: float = 0.015,
+    radius: float = 0.0044,
+    mat_idx: int = 3,
+) -> None:
+    """
+    Sweep a continuous rolled ballistic seam binding / piping tube cleanly along the entire outer
+    perimeter (bottom, right flank, shooters-cut shoulder bevel, collar U-scoop, left flank) of a
+    contoured front or rear vest carrier panel so edge silhouettes catch realistic specular rim light.
+    """
+    hx = width_x * 0.5
+    top_hx = top_width_x * 0.5
+    hz = height_z * 0.5
+    y_bind = y_outer + (y_inner - y_outer) * 0.22  # Hugs the outer chamfer lip of the panel!
+
+    def _hw(tz: float) -> float:
+        if tz > 0.64:
+            return hx + (top_hx - hx) * C.smoothstep((tz - 0.64) / 0.36)
+        return hx
+
+    def _pt(x: float, z: float, tz: float) -> Vector:
+        z_adj = z
+        if neck_scoop_z > 0.0 and tz > 0.78 and abs(x) < 0.056:
+            u_n = 1.0 - (abs(x) / 0.056) ** 2
+            u_z = C.smoothstep((tz - 0.78) / 0.22)
+            z_adj -= neck_scoop_z * u_n * u_z
+        tx_c = x / max(1e-4, hx)
+        bend = -facing_sign * curve_depth * (tx_c * tx_c)
+        return Vector((x, y_bind + bend, z_adj))
+
+    pts: list[Vector] = []
+    # Bottom edge: -hx -> +hx
+    for i in range(9):
+        t = i / 8.0
+        pts.append(_pt(-hx + t * width_x, -hz, 0.0))
+    # Right edge: bottom -> top (follows upper shooters-cut taper)
+    for j in range(1, 11):
+        tz = j / 10.0
+        pts.append(_pt(+_hw(tz), -hz + tz * height_z, tz))
+    # Top edge including central collar U-scoop: +top_hx -> -top_hx
+    for i in range(1, 13):
+        t = i / 12.0
+        pts.append(_pt(+top_hx - t * top_width_x, +hz, 1.0))
+    # Left edge: top -> bottom
+    for j in range(1, 11):
+        tz = 1.0 - (j / 10.0)
+        pts.append(_pt(-_hw(tz), -hz + tz * height_z, tz))
+
+    _add_tube_along_points(
+        bm,
+        pts,
+        radii=radius,
+        sides=6,
+        mat_idx=mat_idx,
+        cap_ends=False,
+        smooth=True,
+        up_hint=Vector((0.0, facing_sign, 0.0)),
+    )
+
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Stage 2 — Beat 2 Kevlar Macro Cutaway Rig (228 3D Splines + EXACT Boolean)
+# 2. Stage 2 — Beat 2 Complete 6-Layer Soft-Armor Stepped Cutaway (228 Strands)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _build_stage2_kevlar_macro(
@@ -1558,11 +1997,15 @@ def _build_stage2_kevlar_macro(
     total_frames: int,
 ) -> dict[str, Any]:
     """
-    Build Stage 2 (`STAGE_KEVLAR = (20, 0, 1.35)`, `f = 301..600`):
-      - Brushed-steel ballistic test frame (low-profile open `-Y` viewing window)
-      - Dark `1000D` Cordura outer carrier sliced cleanly open via `studio_physics.add_live_boolean_cutaway` (`EXACT`)
-      - `228` real beveled 3D interlocking golden Kevlar splines (ZERO alpha cards!) with `"TrampolineCatch"`
-        Shape Key driven by `C.beat2_kevlar_depth_at(f) / 0.058`.
+    Build Stage 2 (`STAGE_KEVLAR = (20, 0, 1.35)`, `f = 301..600`) as a crystal-clear 6-Layer Stepped
+    Architectural Soft-Armor Cross-Section (front `-X` -> rear `+X`, readable from the `28°` Beat 2 camera):
+      1. Layer 1 (`X = 19.991..19.994m`): Jet-Black `1000D Cordura` outer carrier (`EXACT` Boolean beveled frame!)
+      2. Layer 2 (`X = 19.994..19.997m`): Sleek Charcoal-Slate Waterproof Ripstop TPU Sleeve (stepped `5mm` inside L1!)
+      3. Layer 3 (`X = 19.997..20.022m`): 30-Ply Golden Kevlar® Aramid Core — flexing `228`-strand 3D weave +
+         stepped side laminae slabs (`kevlar_laminate_edge`) showing stacked golden layers!
+      4. Layer 4 (`X = 20.022..20.028m`): Pearlescent Cyan-White UHMWPE Backer Ply (`uhmwpe_laminate_edge`) flexing!
+      5. Layer 5 (`X = 20.028..20.036m`): Perforated Closed-Cell Anti-Trauma Foam Pad (`trauma_foam`) beveled step!
+      6. Layer 6 (`X = 20.036..20.041m`): Breathable 3D Hex-Mesh Inner Comfort Liner (`spacer_mesh_3d`)!
     """
     sx, sy, sz = C.STAGE_KEVLAR
     stage_root = _create_empty("Stage2_KevlarMacro_Root", col, location=(sx, sy, sz), parent=root)
@@ -1571,25 +2014,29 @@ def _build_stage2_kevlar_macro(
     mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.045, 0.048, 0.055, 1.0), 0.0, 0.80)
     mat_kevlar = _get_mat(mats, "kevlar_gold", "Fallback_KevlarGold", (0.76, 0.56, 0.14, 1.0), 0.15, 0.36)
     mat_polymer = _get_mat(mats, "glock_polymer", "Fallback_Polymer", (0.032, 0.034, 0.038, 1.0), 0.05, 0.42)
+    mat_uhmwpe = _get_mat(mats, "uhmwpe_backer", "Fallback_UHMWPE", (0.76, 0.86, 0.90, 1.0), 0.0, 0.42, coat=0.14)
 
-    # A. Heavy Brushed-Steel Ballistic Test Frame (open on -Y side so camera has 100% ray-clear view!)
+    mat_ripstop = _resolve_layer_mat(mats, "ripstop_sleeve", mat_polymer)
+    mat_kevlar_edge = _resolve_layer_mat(mats, "kevlar_laminate_edge", mat_kevlar)
+    mat_uhmwpe_edge = _resolve_layer_mat(mats, "uhmwpe_laminate_edge", mat_uhmwpe)
+    mat_trauma_foam = _resolve_layer_mat(mats, "trauma_foam", mat_polymer)
+    mat_spacer = _resolve_layer_mat(mats, "spacer_mesh_3d", mat_cordura)
+
+    # A. Heavy Brushed-Steel Ballistic Test Frame (clamps full 50mm 6-layer stack, 100% open on `-Y` viewing side!)
     bm_frame = bmesh.new()
-    # Top & bottom horizontal clamping rails spanning Y = -0.135 .. +0.145
-    for z_rail in (-0.132, +0.132):
-        _add_beveled_box(bm_frame, (0.048, 0.280, 0.022), (0.012, +0.005, z_rail), bevel=0.0022, segs=2, mat_idx=0)
-        # Inner dark polymer grip liner
-        _add_beveled_box(bm_frame, (0.034, 0.244, 0.008), (0.010, +0.002, z_rail - math.copysign(0.011, z_rail)), bevel=0.001, segs=1, mat_idx=1)
-        # 5 stainless hex clamping bolts along each rail
+    for z_rail in (-0.133, +0.133):
+        _add_beveled_box(bm_frame, (0.066, 0.284, 0.022), (0.018, +0.005, z_rail), bevel=0.0022, segs=2, mat_idx=0)
+        _add_beveled_box(bm_frame, (0.054, 0.246, 0.006), (0.016, +0.002, z_rail - math.copysign(0.011, z_rail)), bevel=0.001, segs=1, mat_idx=1)
         for b_i in range(5):
             by = -0.10 + b_i * 0.05
-            _add_hex_bolt(bm_frame, (-0.013, by, z_rail), axis="X", radius=0.0048, height=0.0045, mat_idx=0)
-    # Heavy rear (+Y = +0.136) vertical structural column (completely out of -Y camera sightline!)
-    _add_beveled_box(bm_frame, (0.052, 0.024, 0.288), (0.012, +0.136, 0.0), bevel=0.0025, segs=2, mat_idx=0)
-    # Compact -Y corner tension gussets (keeps Y = -0.12, Z = -0.095..+0.095 wide open!)
-    for z_g in (-0.118, +0.118):
-        _add_beveled_box(bm_frame, (0.044, 0.018, 0.032), (0.010, -0.128, z_g), bevel=0.002, segs=2, mat_idx=0)
+            _add_hex_bolt(bm_frame, (-0.016, by, z_rail), axis="X", radius=0.0048, height=0.0045, mat_idx=0)
+    # Heavy rear (+Y = +0.138) vertical structural column (completely out of -Y camera sightline!)
+    _add_beveled_box(bm_frame, (0.068, 0.024, 0.290), (0.018, +0.138, 0.0), bevel=0.0025, segs=2, mat_idx=0)
+    # Compact -Y corner tension gussets (keeps Z = -0.104..+0.104 wide open for 6-layer staircase!)
+    for z_g in (-0.120, +0.120):
+        _add_beveled_box(bm_frame, (0.060, 0.016, 0.028), (0.016, -0.130, z_g), bevel=0.002, segs=2, mat_idx=0)
     # Support stem descending to studio floor
-    _add_beveled_box(bm_frame, (0.046, 0.046, 1.24), (0.016, +0.136, -0.75), bevel=0.003, segs=2, mat_idx=0)
+    _add_beveled_box(bm_frame, (0.048, 0.048, 1.24), (0.022, +0.138, -0.75), bevel=0.003, segs=2, mat_idx=0)
 
     frame_obj = _finalize_bmesh(
         "Stage2_Steel_TestFrame",
@@ -1601,28 +2048,27 @@ def _build_stage2_kevlar_macro(
         shadow=True,
     )
 
-    # B. Outer Dark `1000D` Cordura Carrier Sliced Cleanly via `studio_physics.add_live_boolean_cutaway` (`EXACT`)
+    # B. LAYER 1 (`X = 19.991..19.994m`): Jet-Black `1000D Cordura` Outer Carrier (`EXACT` Boolean beveled frame!)
+    # Front plate at local x = -0.009 .. -0.006, stepped at Y_min = -0.088 so all 6 layers form a clean `-Y` staircase!
     bm_car = bmesh.new()
-    # Thick outer ballistic sleeve framing the 3-ply Kevlar interior (X = -0.008 .. +0.026)
-    _add_beveled_box(bm_car, (0.034, 0.244, 0.244), (0.009, 0.0, 0.0), bevel=0.0025, segs=2, mat_idx=0)
+    _add_beveled_box(bm_car, (0.0032, 0.210, 0.244), (-0.0074, +0.017, 0.0), bevel=0.0009, segs=2, mat_idx=0)
     carrier_obj = _finalize_bmesh(
         "Stage2_Cordura_Carrier_Cutaway",
         bm_car,
-        [mat_cordura, mat_kevlar],
+        [mat_cordura, mat_ripstop],
         col,
         parent=stage_root,
         smooth=False,
         shadow=True,
     )
 
-    # Cutter volume carving a sweeping front-and-camera-side (`-X, -Y`) window revealing the golden spiderweb!
+    # Cutter carving front viewing window (`Y = -0.115..+0.104, Z = -0.104..+0.104`) -> crisp 18mm Cordura border!
     bm_cut = bmesh.new()
-    # Main central viewing cutout (leaves crisp 22mm Cordura border at top, bottom & +Y rear!)
-    _add_beveled_box(bm_cut, (0.095, 0.220, 0.200), (0.008, -0.025, 0.0), bevel=0.006, segs=2, mat_idx=0)
+    _add_beveled_box(bm_cut, (0.036, 0.218, 0.208), (-0.007, -0.005, 0.0), bevel=0.005, segs=2, mat_idx=0)
     cutter_obj = _finalize_bmesh(
         "Stage2_Cordura_BooleanCutter",
         bm_cut,
-        [mat_kevlar],
+        [mat_ripstop],
         col,
         parent=stage_root,
         smooth=False,
@@ -1631,18 +2077,52 @@ def _build_stage2_kevlar_macro(
     studio_physics.add_live_boolean_cutaway(
         carrier_obj,
         cutter_obj,
-        inner_cap_material=mat_kevlar,
-        bevel_cut_m=0.0012,
+        inner_cap_material=mat_ripstop,
+        bevel_cut_m=0.0007,
     )
 
-    # C. 228 Real Beveled 3D Golden Kevlar Splines (`3 plies x (38 warp + 38 weft) = 228 tubes`)
+    # Thin exterior Cordura outer casing wrap along top, bottom, and rear (`+Y`) enclosing the 50mm cutaway stack
+    bm_wrap_outer = bmesh.new()
+    _add_beveled_box(bm_wrap_outer, (0.048, 0.210, 0.0032), (+0.018, +0.017, +0.1204), bevel=0.0007, segs=1, mat_idx=0)
+    _add_beveled_box(bm_wrap_outer, (0.048, 0.210, 0.0032), (+0.018, +0.017, -0.1204), bevel=0.0007, segs=1, mat_idx=0)
+    _add_beveled_box(bm_wrap_outer, (0.048, 0.0032, 0.244), (+0.018, +0.1204, 0.0), bevel=0.0007, segs=1, mat_idx=0)
+    cordura_shell_wrap = _finalize_bmesh(
+        "Stage2_Cordura_OuterPerimeterWrap",
+        bm_wrap_outer,
+        [mat_cordura],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+
+    # C. LAYER 2 (`X = 19.994..19.997m`): Sleek Charcoal-Slate Waterproof Ripstop TPU Sleeve!
+    # Stepped 5mm INSIDE Layer 1's window (`+-0.099, +0.099`) AND stepped 6mm out on `-Y` (`Y_min = -0.094`)!
+    bm_rip = bmesh.new()
+    # Top, bottom, rear (`+Y`) stepped inner lip + camera-facing `-Y` rim strip catching crisp studio rim light!
+    _add_beveled_box(bm_rip, (0.0030, 0.212, 0.020), (-0.0045, +0.012, +0.109), bevel=0.0007, segs=2, mat_idx=0)
+    _add_beveled_box(bm_rip, (0.0030, 0.212, 0.020), (-0.0045, +0.012, -0.109), bevel=0.0007, segs=2, mat_idx=0)
+    _add_beveled_box(bm_rip, (0.0030, 0.020, 0.238), (-0.0045, +0.109, 0.0), bevel=0.0007, segs=2, mat_idx=0)
+    _add_beveled_box(bm_rip, (0.0030, 0.007, 0.238), (-0.0045, -0.0905, 0.0), bevel=0.0007, segs=2, mat_idx=0)
+    ripstop_obj = _finalize_bmesh(
+        "Stage2_Layer2_RipstopSleeve",
+        bm_rip,
+        [mat_ripstop],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+
+    # D. LAYER 3 (`X = 19.997..20.022m`): 30-Ply Golden Kevlar® Aramid Core!
+    # D1. 228 Real Beveled 3D Golden Kevlar Splines (`3 plies x (38 warp + 38 weft) = 228 tubes`)
     kevlar_obj, strand_count = _create_3d_woven_kevlar_panel(
         name="Stage2_Kevlar_3D_Weave_228",
         col=col,
         mat_kevlar=mat_kevlar,
         center_world=(0.0, 0.0, 0.0),
-        width_y=0.22,
-        height_z=0.22,
+        width_y=0.198,
+        height_z=0.204,
         n_plies=3,
         n_warp_per_ply=38,
         n_weft_per_ply=38,
@@ -1652,7 +2132,135 @@ def _build_stage2_kevlar_macro(
         parent=stage_root,
     )
 
-    # Shape Key `"TrampolineCatch"`: realistic Gaussian trampoline cone (+0.058m in +X) + radial yarn tension pull!
+    # D2. Crisp Stepped 30-Ply Golden Kevlar Side Laminae Slabs (`X = 19.997..20.022m`, `kevlar_laminate_edge`)
+    # Frames top/bottom/`+Y` AND `-Y` cutaway rim (`Y = -0.100..-0.093`) showing 30 stacked golden aramid layers!
+    bm_klam = bmesh.new()
+    # Top & bottom 25mm-deep stacked aramid perimeter laminae
+    _add_beveled_box(bm_klam, (0.0246, 0.218, 0.024), (+0.0095, +0.009, +0.106), bevel=0.0010, segs=2, mat_idx=0)
+    _add_beveled_box(bm_klam, (0.0246, 0.218, 0.024), (+0.0095, +0.009, -0.106), bevel=0.0010, segs=2, mat_idx=0)
+    # Rear (+Y) stacked aramid laminate wall
+    _add_beveled_box(bm_klam, (0.0246, 0.024, 0.236), (+0.0095, +0.106, 0.0), bevel=0.0010, segs=2, mat_idx=0)
+    # Camera-facing `-Y` stepped 30-ply stacked golden cutaway column (`Y = -0.100..-0.093`, stepped 6mm past Ripstop!)
+    # Sub-stepped in 4 ply packs along X so light rakes cleanly across the 30-ply laminate cross-section!
+    for pack_i, (px0, px1, y_extra) in enumerate(
+        ((-0.0028, +0.0032, 0.0), (+0.0034, +0.0094, 0.0005), (+0.0096, +0.0156, 0.0010), (+0.0158, +0.0218, 0.0015))
+    ):
+        yc = -0.0965 - 0.5 * y_extra
+        wy = 0.0070 + y_extra
+        _add_beveled_box(bm_klam, (px1 - px0, wy, 0.236), (0.5 * (px0 + px1), yc, 0.0), bevel=0.00045, segs=1, mat_idx=0)
+
+    kevlar_lam_obj = _finalize_bmesh(
+        "Stage2_Layer3_Kevlar30Ply_LaminateEdge",
+        bm_klam,
+        [mat_kevlar_edge],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+
+    # E. LAYER 4 (`X = 20.022..20.028m`): Pearlescent Cyan-White UHMWPE Backer Ply (`uhmwpe_laminate_edge`)
+    # F. LAYER 5 (`X = 20.0285..20.036m`): Perforated Closed-Cell Anti-Trauma Foam Pad (`trauma_foam`) beveled step!
+    # G. LAYER 6 (`X = 20.0365..20.041m`): Breathable 3D Hex-Mesh Inner Comfort Liner (`spacer_mesh_3d`)!
+    def _build_stage2_flex_backing(
+        name: str,
+        x0: float,
+        x1: float,
+        y_min: float,
+        y_max: float,
+        z_half: float,
+        mat_face: bpy.types.Material,
+        mat_edge: bpy.types.Material,
+        max_flex_m: float,
+        bevel_neg_y_step: bool = False,
+    ) -> tuple[bpy.types.Object, bpy.types.ShapeKey]:
+        bm_l = bmesh.new()
+        ny_l, nz_l = 22, 22
+        ys_l = [y_min + (y_max - y_min) * (i / float(ny_l)) for i in range(ny_l + 1)]
+        zs_l = [-z_half + (2.0 * z_half) * (j / float(nz_l)) for j in range(nz_l + 1)]
+        _add_masked_slit_slab_bmesh(
+            bm_l,
+            x_front=x0,
+            x_back=x1,
+            ys=ys_l,
+            zs=zs_l,
+            face_mat_idx=0,
+            edge_mat_idx=1,
+            smooth_faces=True,
+            smooth_edges=False,
+        )
+        # Crisp architectural bevel chamfer on the camera-facing `-Y` cutaway rim (especially Layer 5 Trauma Foam!)
+        if bevel_neg_y_step:
+            cham_x = min(0.0014, (x1 - x0) * 0.24)
+            for v in bm_l.verts:
+                if abs(v.co.y - y_min) < 1e-5 and abs(v.co.x - x0) < 1e-5:
+                    v.co.x += cham_x
+                    v.co.y += cham_x * 0.5
+        mat_slots = [mat_face, mat_edge] if mat_edge is not mat_face else [mat_face]
+        if len(mat_slots) == 1:
+            for f in bm_l.faces:
+                f.material_index = 0
+        obj_l = _finalize_bmesh(
+            name,
+            bm_l,
+            mat_slots,
+            col,
+            parent=stage_root,
+            smooth=False,
+            shadow=True,
+        )
+        obj_l.shape_key_add(name="Basis", from_mix=False)
+        sk_l = obj_l.shape_key_add(name="TrampolineCatch", from_mix=False)
+        sk_l.slider_min = 0.0
+        sk_l.slider_max = 1.4
+        r_cone_l = 0.088
+        for v_i, v in enumerate(obj_l.data.vertices):
+            p = v.co.copy()
+            r = math.hypot(p.y, p.z)
+            if r < r_cone_l:
+                env = math.exp(-((r / 0.046) ** 2)) * (1.0 - C.smoothstep(r / r_cone_l))
+                p.x += max_flex_m * env
+            sk_l.data[v_i].co = p
+        return obj_l, sk_l
+
+    uhmwpe_l4, sk_l4 = _build_stage2_flex_backing(
+        "Stage2_Layer4_UHMWPE_Backer",
+        x0=0.0220,
+        x1=0.0280,
+        y_min=-0.106,
+        y_max=+0.118,
+        z_half=0.118,
+        mat_face=mat_uhmwpe,
+        mat_edge=mat_uhmwpe_edge,
+        max_flex_m=0.0460,
+        bevel_neg_y_step=False,
+    )
+    foam_l5, sk_l5 = _build_stage2_flex_backing(
+        "Stage2_Layer5_AntiTraumaFoam",
+        x0=0.0285,
+        x1=0.0360,
+        y_min=-0.112,
+        y_max=+0.118,
+        z_half=0.118,
+        mat_face=mat_trauma_foam,
+        mat_edge=mat_trauma_foam,
+        max_flex_m=0.0455,
+        bevel_neg_y_step=True,
+    )
+    spacer_l6, sk_l6 = _build_stage2_flex_backing(
+        "Stage2_Layer6_SpacerMesh3D",
+        x0=0.0365,
+        x1=0.0410,
+        y_min=-0.118,
+        y_max=+0.118,
+        z_half=0.118,
+        mat_face=mat_spacer,
+        mat_edge=mat_spacer,
+        max_flex_m=0.0450,
+        bevel_neg_y_step=False,
+    )
+
+    # Shape Key `"TrampolineCatch"` on 228-strand 3D Kevlar weave: realistic Gaussian trampoline cone (+0.058m in +X)!
     kevlar_obj.shape_key_add(name="Basis", from_mix=False)
     sk_catch = kevlar_obj.shape_key_add(name="TrampolineCatch", from_mix=False)
     sk_catch.slider_min = 0.0
@@ -1665,20 +2273,17 @@ def _build_stage2_kevlar_macro(
         p = v.co.copy()
         r = math.hypot(p.y, p.z)
         if r < r_cone:
-            # Smooth Gaussian trampoline cone clamped cleanly to 0 at r = 0.085m
             env = math.exp(-((r / 0.044) ** 2)) * (1.0 - C.smoothstep(r / r_cone))
-            # Slightly deeper catch on front ply (x ≈ 0) compressing softly against back ply (x ≈ 0.014)
             ply_t = C.clamp(p.x / 0.018, 0.0, 1.0)
             depth_here = max_depth * (1.0 - 0.14 * ply_t) * env
             p.x += depth_here
-            # Radial tension pull drawing stretched warp & weft threads slightly inward toward impact center
             if r > 1e-5:
                 pull = 0.0105 * env * math.sin(math.pi * C.clamp(r / r_cone))
                 p.y -= (p.y / r) * pull
                 p.z -= (p.z / r) * pull
         sk_catch.data[idx].co = p
 
-    # Drive `"TrampolineCatch"` in 100% physical lockstep with `C.beat2_kevlar_depth_at(f) / 0.058`!
+    # Drive `"TrampolineCatch"` across Kevlar weave + UHMWPE + Trauma Foam + Spacer Mesh in 100% physical lockstep!
     b2_frames = sorted(
         set(
             [1, 301, 344, 345, 465, 600]
@@ -1687,14 +2292,22 @@ def _build_stage2_kevlar_macro(
         )
     )
     for f in b2_frames:
-        sk_catch.value = C.beat2_kevlar_depth_at(f) / max_depth
-        sk_catch.keyframe_insert(data_path="value", frame=f)
+        val = C.beat2_kevlar_depth_at(f) / max_depth
+        for sk in (sk_catch, sk_l4, sk_l5, sk_l6):
+            sk.value = val
+            sk.keyframe_insert(data_path="value", frame=f)
 
     return {
         "stage2_root": stage_root,
         "stage2_frame": frame_obj,
         "stage2_cordura_cutaway": carrier_obj,
+        "stage2_cordura_shell_wrap": cordura_shell_wrap,
+        "stage2_ripstop_sleeve": ripstop_obj,
         "stage2_kevlar_weave": kevlar_obj,
+        "stage2_kevlar_laminate_edge": kevlar_lam_obj,
+        "stage2_uhmwpe_backer": uhmwpe_l4,
+        "stage2_trauma_foam": foam_l5,
+        "stage2_spacer_mesh": spacer_l6,
         "stage2_kevlar_strand_count": strand_count,
     }
 
@@ -1716,7 +2329,8 @@ def _build_stage3_clinical_bfd(
       - Translucent anatomical torso cutaway shell (`clinical_skin_xray`), open on front/-Y for high-key OR view
       - 6 pairs of sculpted anatomical ribs + contoured sternum + thoracic spine (`clinical_bone`) with `"RibBFD_Flex"`
       - Backlit glossy pulsing organic heart (`clinical_heart`) at `(40.085, +0.02, 1.33)` (72 bpm + f=755 recoil!)
-      - Flexible inner Kevlar trauma wall (`"BFD_44mm"` pushing exact `44 mm` into sternum/ribs!)
+      - True 6-Layer Laminated Flexing Vest Cross-Section (`Cordura 2.5mm -> Ripstop 1.5mm -> 30-Ply Kevlar 12mm
+        -> UHMWPE 4mm -> Perforated EVA Foam 5mm -> 3D Spacer Mesh 2.5mm`, ALL sharing exact `"BFD_44mm"` 44mm bulge!)
       - Hairline glowing fracture crease on Rib #4 (`f = 750..900`)
       - Surface-conforming `TexWave` shockwave cone (`mats["bfd_shockwave_ring"]` + `mats["bfd_wave_phase_node"]`)
       - Razor-minimal bare white `|<- 44 mm ->|` caliper spanning exact `X = 40.000..40.044` (ZERO dark box!).
@@ -1729,6 +2343,15 @@ def _build_stage3_clinical_bfd(
     mat_heart = _get_mat(mats, "clinical_heart", "Fallback_ClinicalHeart", (0.48, 0.09, 0.11, 1.0), 0.0, 0.24, coat=0.78)
     mat_kevlar = _get_mat(mats, "kevlar_gold", "Fallback_KevlarGold", (0.76, 0.56, 0.14, 1.0), 0.15, 0.36)
     mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.045, 0.048, 0.055, 1.0), 0.0, 0.80)
+    mat_polymer = _get_mat(mats, "glock_polymer", "Fallback_Polymer", (0.032, 0.034, 0.038, 1.0), 0.05, 0.42)
+    mat_uhmwpe = _get_mat(mats, "uhmwpe_backer", "Fallback_UHMWPE", (0.76, 0.86, 0.90, 1.0), 0.0, 0.42, coat=0.14)
+
+    mat_ripstop = _resolve_layer_mat(mats, "ripstop_sleeve", mat_polymer)
+    mat_kevlar_edge = _resolve_layer_mat(mats, "kevlar_laminate_edge", mat_kevlar)
+    mat_uhmwpe_edge = _resolve_layer_mat(mats, "uhmwpe_laminate_edge", mat_uhmwpe)
+    mat_trauma_foam = _resolve_layer_mat(mats, "trauma_foam", mat_polymer)
+    mat_spacer = _resolve_layer_mat(mats, "spacer_mesh_3d", mat_cordura)
+
     mat_shock = _get_mat(
         mats,
         "bfd_shockwave_ring",
@@ -2058,66 +2681,83 @@ def _build_stage3_clinical_bfd(
         heart_obj.keyframe_insert(data_path="scale", frame=f)
         heart_obj.keyframe_insert(data_path="location", frame=f)
 
-    # E. Flexible Inner Kevlar Trauma Wall (`X = 40.000`, `"BFD_44mm"` pushing EXACT +0.044m into sternum/ribs!)
-    # Clean architectural cross-section sliced at Y = -0.006m so `-Y` clinical OR camera has a razor-clear
-    # unobstructed view of the 44mm crater driving straight into the sternum, cracking rib #4, and pulsing heart!
+    # E. True 6-Layer Laminated Flexing Vest Cross-Section (`X = 39.9725..40.000`, `"BFD_44mm"` pushing EXACT +0.044m!)
+    # Clean architectural cross-section sliced at Y = -0.006m so `-Y` clinical OR camera clearly reads ALL 6 layers:
+    #   1. Jet-Black 1000D Cordura outer face   (2.5mm: -0.0275 .. -0.0250)
+    #   2. Dark Charcoal Waterproof Ripstop     (1.5mm: -0.0250 .. -0.0235)
+    #   3. Thick Stacked 30-Ply Golden Kevlar   (12.0mm: -0.0235 .. -0.0115)
+    #   4. Crisp White-Cyan UHMWPE Laminate     (4.0mm: -0.0115 .. -0.0075)
+    #   5. Charcoal Perforated EVA Trauma Foam  (5.0mm: -0.0075 .. -0.0025)
+    #   6. Dark 3D Spacer Mesh Comfort Liner    (2.5mm: -0.0025 ..  0.0000 -> World X = 40.000!)
     bm_wall = bmesh.new()
-    # Material slots: 0=kevlar_gold (inner trauma face), 1=cordura_1000d (outer vest face)
+    # Material slots: 0=cordura, 1=ripstop, 2=kevlar_laminate_edge, 3=uhmwpe_laminate_edge, 4=trauma_foam, 5=spacer_mesh_3d
     ny_w = 18
     nz_w = 24
     y_min_w, y_max_w = -0.006, +0.120
     z_min_w, z_max_w = -0.125, +0.125
-    w_thick = 0.011  # Laminated outer (-0.011) to inner face (0.000 -> World X = 40.000!)
-    in_grid: list[list[bmesh.types.BMVert]] = []
-    out_grid: list[list[bmesh.types.BMVert]] = []
-    for j in range(nz_w + 1):
-        tz = j / float(nz_w)
-        zl = z_min_w + tz * (z_max_w - z_min_w)
-        row_in: list[bmesh.types.BMVert] = []
-        row_out: list[bmesh.types.BMVert] = []
-        for i in range(ny_w + 1):
-            ty = i / float(ny_w)
-            yl = y_min_w + ty * (y_max_w - y_min_w)
-            # Gentle vest wrap curving slightly +X toward +Y flank
-            wrap_x = 0.022 * ((max(0.0, yl) / y_max_w) ** 2.2)
-            row_in.append(bm_wall.verts.new((wrap_x, yl, zl)))
-            row_out.append(bm_wall.verts.new((wrap_x - w_thick, yl, zl)))
-        in_grid.append(row_in)
-        out_grid.append(row_out)
+    vest_layers_b3 = (
+        (-0.0275, -0.0250, 0),  # Layer 1: 2.5mm 1000D Cordura outer face
+        (-0.0250, -0.0235, 1),  # Layer 2: 1.5mm Waterproof Ripstop sleeve
+        (-0.0235, -0.0115, 2),  # Layer 3: 12.0mm 30-Ply Golden Kevlar aramid core
+        (-0.0115, -0.0075, 3),  # Layer 4: 4.0mm White-Cyan UHMWPE laminate
+        (-0.0075, -0.0025, 4),  # Layer 5: 5.0mm Perforated EVA Anti-Trauma Foam
+        (-0.0025,  0.0000, 5),  # Layer 6: 2.5mm 3D Spacer Mesh comfort liner touching chest wall!
+    )
+    seam_eps = 0.00006  # Crisp 0.12mm micro-groove between layers so OR softbox defines every ply boundary!
+    for x_lo_raw, x_hi_raw, mat_i in vest_layers_b3:
+        x_lo = x_lo_raw + seam_eps
+        x_hi = x_hi_raw - seam_eps
+        out_grid: list[list[bmesh.types.BMVert]] = []
+        in_grid: list[list[bmesh.types.BMVert]] = []
+        for j in range(nz_w + 1):
+            tz = j / float(nz_w)
+            zl = z_min_w + tz * (z_max_w - z_min_w)
+            row_o: list[bmesh.types.BMVert] = []
+            row_i: list[bmesh.types.BMVert] = []
+            for i in range(ny_w + 1):
+                ty = i / float(ny_w)
+                yl = y_min_w + ty * (y_max_w - y_min_w)
+                wrap_x = 0.022 * ((max(0.0, yl) / y_max_w) ** 2.2)
+                row_o.append(bm_wall.verts.new((wrap_x + x_lo, yl, zl)))
+                row_i.append(bm_wall.verts.new((wrap_x + x_hi, yl, zl)))
+            out_grid.append(row_o)
+            in_grid.append(row_i)
 
-    for j in range(nz_w):
+        for j in range(nz_w):
+            for i in range(ny_w):
+                fi = bm_wall.faces.new((in_grid[j][i], in_grid[j][i + 1], in_grid[j + 1][i + 1], in_grid[j + 1][i]))
+                fi.material_index = mat_i
+                fi.smooth = True
+                fo = bm_wall.faces.new((out_grid[j][i + 1], out_grid[j][i], out_grid[j + 1][i], out_grid[j + 1][i + 1]))
+                fo.material_index = mat_i
+                fo.smooth = True
+        # Stitch crisp flat-shaded clinical cross-section walls (`Y = -0.006` camera profile + top/bottom/rear)
+        for j in range(nz_w):
+            f_cut = bm_wall.faces.new((out_grid[j][0], in_grid[j][0], in_grid[j + 1][0], out_grid[j + 1][0]))
+            f_cut.material_index = mat_i
+            f_cut.smooth = False
+            f_far = bm_wall.faces.new((in_grid[j][ny_w], out_grid[j][ny_w], out_grid[j + 1][ny_w], in_grid[j + 1][ny_w]))
+            f_far.material_index = mat_i
+            f_far.smooth = False
         for i in range(ny_w):
-            fi = bm_wall.faces.new((in_grid[j][i], in_grid[j][i + 1], in_grid[j + 1][i + 1], in_grid[j + 1][i]))
-            fi.material_index = 0
-            fi.smooth = True
-            fo = bm_wall.faces.new((out_grid[j][i + 1], out_grid[j][i], out_grid[j + 1][i], out_grid[j + 1][i + 1]))
-            fo.material_index = 1
-            fo.smooth = True
-    # Stitch laminated cross-section perimeter walls (gives crisp solid 11mm cut edge on Y = -0.006!)
-    for j in range(nz_w):
-        f_cut = bm_wall.faces.new((out_grid[j][0], in_grid[j][0], in_grid[j + 1][0], out_grid[j + 1][0]))
-        f_cut.material_index = 0
-        f_cut.smooth = False
-        f_far = bm_wall.faces.new((in_grid[j][ny_w], out_grid[j][ny_w], out_grid[j + 1][ny_w], in_grid[j + 1][ny_w]))
-        f_far.material_index = 1
-        f_far.smooth = False
-    for i in range(ny_w):
-        f_bot = bm_wall.faces.new((in_grid[0][i], out_grid[0][i], out_grid[0][i + 1], in_grid[0][i + 1]))
-        f_bot.material_index = 1
-        f_top = bm_wall.faces.new((out_grid[nz_w][i], in_grid[nz_w][i], in_grid[nz_w][i + 1], out_grid[nz_w][i + 1]))
-        f_top.material_index = 1
+            f_bot = bm_wall.faces.new((in_grid[0][i], out_grid[0][i], out_grid[0][i + 1], in_grid[0][i + 1]))
+            f_bot.material_index = mat_i
+            f_bot.smooth = False
+            f_top = bm_wall.faces.new((out_grid[nz_w][i], in_grid[nz_w][i], in_grid[nz_w][i + 1], out_grid[nz_w][i + 1]))
+            f_top.material_index = mat_i
+            f_top.smooth = False
 
     trauma_wall = _finalize_bmesh(
         "Stage3_InnerKevlar_TraumaWall",
         bm_wall,
-        [mat_kevlar, mat_cordura],
+        [mat_cordura, mat_ripstop, mat_kevlar_edge, mat_uhmwpe_edge, mat_trauma_foam, mat_spacer],
         col,
         parent=stage_root,
-        smooth=True,
+        smooth=False,  # Preserves silky smooth curved broad faces + razor-sharp flat clinical cut edges!
         shadow=True,
     )
 
-    # Shape Key `"BFD_44mm"`: exact 0.044 m (44 mm) inward backface crater dome at (Y=0, Z=0)!
+    # Shape Key `"BFD_44mm"`: ALL 6 layers share the exact synchronized 0.044 m (44 mm) Gaussian inward bulge!
     trauma_wall.shape_key_add(name="Basis", from_mix=False)
     sk_bfd = trauma_wall.shape_key_add(name="BFD_44mm", from_mix=False)
     sk_bfd.slider_min = 0.0
@@ -2130,7 +2770,7 @@ def _build_stage3_clinical_bfd(
             p.x += 0.044 * cone
         sk_bfd.data[idx].co = p
 
-    # Embedded flattened 9mm slug riding inside the front pocket of the 44mm BFD crater!
+    # Embedded flattened 9mm slug riding cleanly in the outer Cordura front pocket of the 44mm BFD crater!
     bm_b3_slug = bmesh.new()
     _add_mushroomed_9mm_bmesh(
         bm_b3_slug,
@@ -2146,7 +2786,7 @@ def _build_stage3_clinical_bfd(
         bm_b3_slug,
         [accent["copper_slug"], accent["lead_core"]],
         col,
-        location=(-0.011, 0.004, 0.0),
+        location=(-0.0285, 0.004, 0.0),
         parent=stage_root,
         smooth=True,
         shadow=False,
@@ -2228,7 +2868,7 @@ def _build_stage3_clinical_bfd(
         sk_crack.value = bfd_norm
         sk_crack.keyframe_insert(data_path="value", frame=f)
 
-        b3_slug.location = (-0.011 + bfd_mm * 0.001, 0.004, 0.0)
+        b3_slug.location = (-0.0285 + bfd_mm * 0.001, 0.004, 0.0)
         b3_slug.keyframe_insert(data_path="location", frame=f)
 
         ph = C.beat3_shockwave_phase_at(f)
@@ -2326,20 +2966,28 @@ def _build_stage4_knife_paradox(
     total_frames: int,
 ) -> dict[str, Any]:
     """
-    Build Stage 4 (`STAGE_KNIFE = (60, 0, 1.35)`, `f = 901..1200`):
-      - Heavy cantilevered brushed-steel ballistic clamp seated cleanly on Mode D satin deck (`Z = 1.15m`)
-        with zero `-Y` vertical post so camera rays to stopped 9mm & knife slice stay 100% unobstructed!
-      - `210`-strand real beveled 3D golden Kevlar woven panel (`0.24m x 0.16m`):
-        * LEFT zone (`Y = -0.045m`): permanently embedded stopped mushroomed 9mm copper pancake in intact pouch!
-        * RIGHT zone (`Y = +0.030m`): Shape Key `"KnifeSlice"` parting 3D yarns `+-14 mm` around blade slit
-          driven by `C.beat4_fiber_parting_at(f)` + `28` severed curly golden fiber tips springing out rear exit!
+    Build Stage 4 (`STAGE_KNIFE = (60, 0, 1.35)`, `f = 901..1200`) as a complete Multi-Layer Soft-Armor Panel
+    clamped at `Z = 1.15m` and demonstrably pierced through ALL layers by the CC0 steel knife:
+      - Front stepped Jet-Black `1000D Cordura` + Charcoal `Ripstop` perimeter face (`X = 59.994..59.998m`,
+        open around LEFT stopped 9mm, physically parted along RIGHT knife slit via `"KnifeSlice"`!)
+      - Core `210`-strand 3D beveled golden Kevlar weave + stacked golden laminate side edges (`X = 59.998..60.018m`):
+        * LEFT (`Y = -0.045m`): permanently embedded stopped mushroomed 9mm copper pancake in intact catch pouch!
+        * RIGHT (`Y = +0.030m`): `"KnifeSlice"` parting 3D yarns `+-14 mm` + `28` severed curly exit fibers!
+      - Rear Perforated `Anti-Trauma Foam` + `3D Spacer Mesh` comfort backing (`X = 60.018..60.025m`), cleanly
+        split open by the exiting knife tip so viewers watch the blade erupt out the back of the full stack!
     """
     sx, sy, sz = C.STAGE_KNIFE
     stage_root = _create_empty("Stage4_KnifeParadox_Root", col, location=(sx, sy, sz), parent=root)
 
     mat_steel = _get_mat(mats, "brushed_steel", "Fallback_BrushedSteel", (0.62, 0.64, 0.68, 1.0), 0.94, 0.24)
     mat_polymer = _get_mat(mats, "glock_polymer", "Fallback_Polymer", (0.032, 0.034, 0.038, 1.0), 0.05, 0.42)
+    mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.045, 0.048, 0.055, 1.0), 0.0, 0.80)
     mat_kevlar = _get_mat(mats, "kevlar_gold", "Fallback_KevlarGold", (0.76, 0.56, 0.14, 1.0), 0.15, 0.36)
+
+    mat_ripstop = _resolve_layer_mat(mats, "ripstop_sleeve", mat_polymer)
+    mat_kevlar_edge = _resolve_layer_mat(mats, "kevlar_laminate_edge", mat_kevlar)
+    mat_trauma_foam = _resolve_layer_mat(mats, "trauma_foam", mat_polymer)
+    mat_spacer = _resolve_layer_mat(mats, "spacer_mesh_3d", mat_cordura)
 
     # A. Heavy Cantilevered Brushed-Steel Ballistic Clamp Seated on Satin Deck (`Z = 1.15m` => local `z = -0.200m`)
     bm_clamp = bmesh.new()
@@ -2356,18 +3004,16 @@ def _build_stage4_knife_paradox(
     # Low-profile `-Y` pedestal riser strictly BELOW lower jaw (`z = -0.172 .. -0.106`, never blocks Kevlar window!)
     _add_beveled_box(bm_clamp, (0.052, 0.028, 0.072), (0.011, -0.126, -0.140), bevel=0.0025, segs=2, mat_idx=0)
 
-    # Top & bottom cantilevered clamping jaws gripping top (`z = +0.08..+0.106`) & bottom (`z = -0.106..-0.08`)
+    # Top & bottom cantilevered clamping jaws gripping full 59.994..60.025m soft-armor stack!
     for z_jaw in (-0.094, +0.094):
-        _add_beveled_box(bm_clamp, (0.046, 0.296, 0.024), (0.011, +0.006, z_jaw), bevel=0.0022, segs=2, mat_idx=0)
-        _add_beveled_box(bm_clamp, (0.032, 0.244, 0.006), (0.011, 0.0, z_jaw - math.copysign(0.012, z_jaw)), bevel=0.001, segs=1, mat_idx=1)
-        # 6 hex socket bolts along front clamping bar
+        _add_beveled_box(bm_clamp, (0.048, 0.296, 0.024), (0.011, +0.006, z_jaw), bevel=0.0022, segs=2, mat_idx=0)
+        _add_beveled_box(bm_clamp, (0.036, 0.244, 0.006), (0.010, 0.0, z_jaw - math.copysign(0.012, z_jaw)), bevel=0.001, segs=1, mat_idx=1)
         for b_i in range(6):
             by = -0.105 + b_i * 0.042
-            _add_hex_bolt(bm_clamp, (-0.013, by, z_jaw), axis="X", radius=0.0044, height=0.0042, mat_idx=0)
+            _add_hex_bolt(bm_clamp, (-0.014, by, z_jaw), axis="X", radius=0.0044, height=0.0042, mat_idx=0)
 
-    # Top knurled tension thumb-knob on rear C-frame tower + cantilevered front end-cap
     _add_hex_bolt(bm_clamp, (0.011, +0.138, +0.124), axis="Z", radius=0.012, height=0.018, mat_idx=1)
-    _add_beveled_box(bm_clamp, (0.048, 0.012, 0.026), (0.011, -0.138, +0.094), bevel=0.002, segs=2, mat_idx=1)
+    _add_beveled_box(bm_clamp, (0.050, 0.012, 0.026), (0.011, -0.138, +0.094), bevel=0.002, segs=2, mat_idx=1)
 
     clamp_obj = _finalize_bmesh(
         "Stage4_BrushedSteel_BallisticClamp",
@@ -2379,31 +3025,177 @@ def _build_stage4_knife_paradox(
         shadow=True,
     )
 
-    # B. Wide `0.24m x 0.16m` Golden 3D Woven Kevlar Panel (`3 plies x (38 warp + 32 weft) = 210 tubes`)
-    # Front face at local X = 0.000 (World 60.000), rear exit face at local X ≈ +0.020 (World 60.020)
-    # LEFT zone (`Y = -0.045m`): molded permanent catch pocket holding the stopped mushroomed 9mm!
+    # Exact grid stations aligning cutaway windows & knife blade slit (`Y = +0.030`, `Z = +-0.025`) with zero jaggies!
+    slit_y = +0.030
+    slit_z = 0.0
+    ys_s4 = [
+        -0.120, -0.105, -0.090, -0.075, -0.060, -0.045, -0.030, -0.018, -0.010,
+        -0.002, +0.004, +0.010, +0.016, +0.021, +0.0255, +0.030,
+        +0.0345, +0.039, +0.044, +0.050, +0.060, +0.075, +0.090, +0.105, +0.120,
+    ]
+    slit_i_s4 = ys_s4.index(slit_y)
+    zs_s4 = [
+        -0.080, -0.068, -0.056, -0.046, -0.038, -0.032, -0.025, -0.018, -0.012, -0.006,
+        0.000, +0.006, +0.012, +0.018, +0.025, +0.032, +0.038, +0.046, +0.056, +0.068, +0.080,
+    ]
+
+    def _add_knife_slice_shape_key(
+        target_obj: bpy.types.Object,
+        part_y_m: float,
+        part_z_m: float,
+        drag_x_m: float,
+    ) -> bpy.types.ShapeKey:
+        target_obj.shape_key_add(name="Basis", from_mix=False)
+        sk = target_obj.shape_key_add(name="KnifeSlice", from_mix=False)
+        sk.slider_min = 0.0
+        sk.slider_max = 1.2
+        for v_i, v in enumerate(target_obj.data.vertices):
+            p = v.co.copy()
+            dy = p.y - slit_y
+            dz = p.z - slit_z
+            dist_e = math.hypot(dy / 0.032, dz / 0.038)
+            if dist_e < 1.30:
+                fall = math.exp(-(dist_e ** 2)) * (1.0 - C.smoothstep(dist_e / 1.30))
+                sign_y = 1.0 if dy >= 0.0 else -1.0
+                sign_z = 1.0 if dz >= 0.0 else -1.0
+                p.y += part_y_m * sign_y * fall * (0.50 + 0.50 * math.exp(-((dy / 0.014) ** 2)))
+                p.z += part_z_m * sign_z * fall * (0.35 + 0.65 * math.exp(-((dz / 0.016) ** 2)))
+                p.x += drag_x_m * math.exp(-(((dy / 0.016) ** 2) + ((dz / 0.020) ** 2)))
+            sk.data[v_i].co = p
+        return sk
+
+    # B. FRONT LAYER (`X = 59.994..59.998m`): Stepped Jet-Black `1000D Cordura` + Charcoal `Ripstop` Perimeter Face!
+    # Cut open across LEFT stopped-9mm bay (`Y <= +0.004, |Z| <= 0.038`) so 9mm pancake & golden weave stay 100% clear;
+    # intact with pre-split vertical knife slit across RIGHT zone (`Y > +0.004`) so blade slices cleanly through both!
+    bm_front = bmesh.new()
+    # Cordura front skin (`-0.0060..-0.0041`, stepped slightly back from Ripstop along top/bottom cutaway window!)
+    _add_masked_slit_slab_bmesh(
+        bm_front,
+        x_front=-0.0060,
+        x_back=-0.0041,
+        ys=ys_s4,
+        zs=zs_s4,
+        face_mat_idx=0,
+        edge_mat_idx=0,
+        cell_active=lambda ym, zm: (abs(zm) > 0.046) or (ym > +0.004),
+        slit_i=slit_i_s4,
+        slit_z_half=0.025,
+        smooth_faces=True,
+        smooth_edges=False,
+    )
+    # Ripstop waterproof sleeve (`-0.0039..-0.0020`, stepped 8mm proud inside Cordura's top/bottom cutaway border!)
+    _add_masked_slit_slab_bmesh(
+        bm_front,
+        x_front=-0.0039,
+        x_back=-0.0020,
+        ys=ys_s4,
+        zs=zs_s4,
+        face_mat_idx=1,
+        edge_mat_idx=1,
+        cell_active=lambda ym, zm: (abs(zm) > 0.038) or (ym > +0.004),
+        slit_i=slit_i_s4,
+        slit_z_half=0.025,
+        smooth_faces=True,
+        smooth_edges=False,
+    )
+    front_layers_obj = _finalize_bmesh(
+        "Stage4_Front_CorduraRipstop_Layer",
+        bm_front,
+        [mat_cordura, mat_ripstop],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+    sk_front_slice = _add_knife_slice_shape_key(front_layers_obj, part_y_m=0.0135, part_z_m=0.0085, drag_x_m=0.0135)
+
+    # C. CORE LAYER (`X = 59.998..60.018m`): 210-Strand 3D Golden Kevlar Weave + Stepped Stacked Golden Side Edge!
     kevlar_obj, strand_count = _create_3d_woven_kevlar_panel(
         name="Stage4_Kevlar_3D_Weave_210",
         col=col,
         mat_kevlar=mat_kevlar,
-        center_world=(0.002, 0.0, 0.0),
+        center_world=(0.0005, 0.0, 0.0),
         width_y=0.24,
         height_z=0.16,
         n_plies=3,
         n_warp_per_ply=38,
         n_weft_per_ply=32,
         strand_radius=0.00135,
-        ply_spacing_x=0.0078,
+        ply_spacing_x=0.0072,
         longitudinal_segs=20,
         parent=stage_root,
         pouch_pocket_yz=(-0.045, 0.0, 0.024, 0.016),
     )
 
-    # C. LEFT Zone (`Y = -0.045m`): Permanently Embedded Stopped Mushroomed 9mm Copper Pancake!
+    # Stacked golden Kevlar laminate side edge framing top/bottom/`+Y` & `-Y` upper/lower cutaway steps (`59.998..60.018m`)
+    # Keeps central corridor `|Z| < 0.032` on `-Y` 100% ray-clear to stopped 9mm & exiting knife!
+    bm_kedge4 = bmesh.new()
+    _add_beveled_box(bm_kedge4, (0.0196, 0.240, 0.014), (+0.0080, 0.0, +0.073), bevel=0.0008, segs=1, mat_idx=0)
+    _add_beveled_box(bm_kedge4, (0.0196, 0.240, 0.014), (+0.0080, 0.0, -0.073), bevel=0.0008, segs=1, mat_idx=0)
+    _add_beveled_box(bm_kedge4, (0.0196, 0.014, 0.160), (+0.0080, +0.113, 0.0), bevel=0.0008, segs=1, mat_idx=0)
+    # Upper & lower `-Y` camera-facing stepped stacked golden aramid cross-section blocks (`Y = -0.120..-0.105`)
+    _add_beveled_box(bm_kedge4, (0.0196, 0.015, 0.046), (+0.0080, -0.1125, +0.057), bevel=0.0007, segs=1, mat_idx=0)
+    _add_beveled_box(bm_kedge4, (0.0196, 0.015, 0.046), (+0.0080, -0.1125, -0.057), bevel=0.0007, segs=1, mat_idx=0)
+    kevlar_edge4_obj = _finalize_bmesh(
+        "Stage4_Kevlar_LaminateSideEdge",
+        bm_kedge4,
+        [mat_kevlar_edge],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+
+    # D. REAR BACKING (`X = 60.018..60.025m`): Perforated Anti-Trauma Foam + 3D Spacer Mesh Split by Exiting Knife!
+    # Full `-Y` profile visible above/below `|Z| > 0.032`, AND full-height split panel across RIGHT knife-exit zone
+    # (`Y >= -0.010`) so viewers see the gleaming blade slice straight out the rear of the full soft-armor stack!
+    bm_rear = bmesh.new()
+    # Perforated Closed-Cell Anti-Trauma Foam (`+0.0181 .. +0.0224`)
+    _add_masked_slit_slab_bmesh(
+        bm_rear,
+        x_front=+0.0181,
+        x_back=+0.0224,
+        ys=ys_s4,
+        zs=zs_s4,
+        face_mat_idx=0,
+        edge_mat_idx=0,
+        cell_active=lambda ym, zm: (abs(zm) > 0.032) or (ym > -0.010),
+        slit_i=slit_i_s4,
+        slit_z_half=0.025,
+        smooth_faces=True,
+        smooth_edges=False,
+    )
+    # Breathable 3D Spacer Mesh Comfort Liner (`+0.0226 .. +0.0250`)
+    _add_masked_slit_slab_bmesh(
+        bm_rear,
+        x_front=+0.0226,
+        x_back=+0.0250,
+        ys=ys_s4,
+        zs=zs_s4,
+        face_mat_idx=1,
+        edge_mat_idx=1,
+        cell_active=lambda ym, zm: (abs(zm) > 0.032) or (ym > -0.010),
+        slit_i=slit_i_s4,
+        slit_z_half=0.025,
+        smooth_faces=True,
+        smooth_edges=False,
+    )
+    rear_backing_obj = _finalize_bmesh(
+        "Stage4_Rear_FoamSpacer_Backing",
+        bm_rear,
+        [mat_trauma_foam, mat_spacer],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+    sk_rear_slice = _add_knife_slice_shape_key(rear_backing_obj, part_y_m=0.0145, part_z_m=0.0095, drag_x_m=0.0155)
+
+    # E. LEFT Zone (`Y = -0.045m`): Permanently Embedded Stopped Mushroomed 9mm Copper Pancake!
     bm_stopped = bmesh.new()
     _add_mushroomed_9mm_bmesh(
         bm_stopped,
-        center=(0.0055, -0.045, 0.0),
+        center=(0.0045, -0.045, 0.0),
         copper_mat_idx=0,
         lead_mat_idx=1,
         radius_m=0.0102,
@@ -2420,47 +3212,41 @@ def _build_stage4_knife_paradox(
         shadow=True,
     )
 
-    # D. RIGHT Zone (`Y = +0.030m`): Shape Key `"KnifeSlice"` parting 3D yarns `+-14 mm` around blade slit!
+    # F. RIGHT Zone (`Y = +0.030m`): Shape Key `"KnifeSlice"` parting 3D Kevlar yarns `+-14 mm` around blade slit!
     kevlar_obj.shape_key_add(name="Basis", from_mix=False)
     sk_slice = kevlar_obj.shape_key_add(name="KnifeSlice", from_mix=False)
     sk_slice.slider_min = 0.0
     sk_slice.slider_max = 1.2
 
-    slit_y = +0.030
-    slit_z = 0.0
     for idx, v in enumerate(kevlar_obj.data.vertices):
         p = v.co.copy()
         dy = p.y - slit_y
         dz = p.z - slit_z
-        # Keep LEFT stopped-9mm zone (`Y = -0.045`) 100% locked & intact (`dy > -0.052` cutoff!)
+        # Keep LEFT stopped-9mm zone (`Y = -0.045`) 100% locked & intact!
         dist_ellip = math.hypot(dy / 0.036, dz / 0.042)
         if dist_ellip < 1.35:
             fall = math.exp(-(dist_ellip ** 2)) * (1.0 - C.smoothstep(dist_ellip / 1.35))
-            # Wedge yarns cleanly +-14mm outward laterally in Y & Z around the plunging steel blade!
             sign_y = 1.0 if dy >= 0.0 else -1.0
             sign_z = 1.0 if dz >= 0.0 else -1.0
             part_y = 0.0145 * sign_y * fall * (0.45 + 0.55 * math.exp(-((dy / 0.015) ** 2)))
             part_z = 0.0140 * sign_z * fall * (0.40 + 0.60 * math.exp(-((dz / 0.018) ** 2)))
-            # Drag slit rims slightly along +X in the blade's piercing wake
             drag_x = 0.0175 * math.exp(-(((dy / 0.018) ** 2) + ((dz / 0.022) ** 2)))
             p.y += part_y
             p.z += part_z
             p.x += drag_x
         sk_slice.data[idx].co = p
 
-    # E. `28` Severed Curly Golden Fiber Tips springing outward from rear exit face (`X = +0.022m, Y = +0.030m`)!
+    # G. `28` Severed Curly Golden Fiber Tips springing out past the parted rear Foam + Spacer exit (`X >= +0.025m`)!
     bm_sev = bmesh.new()
     rng_sev = random.Random(428)
     n_severed = 28
-    # Store per-vertex spring-out targets so Shape Key `"SpringOut"` uncurls them from flat inside the weave!
     sev_rest_targets: list[tuple[Vector, Vector]] = []
     for f_i in range(n_severed):
         ang = math.tau * f_i / float(n_severed) + rng_sev.uniform(-0.10, 0.10)
-        # Distribute around the vertical/elliptical blade slit perimeter at rear face
         ry0 = 0.008 * math.cos(ang)
         rz0 = 0.013 * math.sin(ang)
-        base_pt = Vector((0.020, slit_y + ry0, slit_z + rz0))
-        length = rng_sev.uniform(0.020, 0.042)
+        base_pt = Vector((0.0235, slit_y + ry0, slit_z + rz0))
+        length = rng_sev.uniform(0.022, 0.044)
         curl_amp = rng_sev.uniform(0.004, 0.010)
         curl_dir = 1.0 if f_i % 2 == 0 else -1.0
 
@@ -2469,7 +3255,7 @@ def _build_stage4_knife_paradox(
         for s in range(7):
             t = s / 6.0
             px = base_pt.x + length * (t ** 0.85) * 0.92
-            rad_expand = 0.015 * (t ** 1.15)
+            rad_expand = 0.016 * (t ** 1.15)
             py = base_pt.y + math.cos(ang) * rad_expand + curl_amp * math.sin(t * math.pi * 1.65) * (-math.sin(ang) * curl_dir)
             pz = base_pt.z + math.sin(ang) * rad_expand + curl_amp * math.sin(t * math.pi * 1.65) * (math.cos(ang) * curl_dir)
             pts_full.append(Vector((px, py, pz)))
@@ -2477,7 +3263,6 @@ def _build_stage4_knife_paradox(
 
         verts_created = _add_tube_along_points(bm_sev, pts_full, radii=rads, sides=5, mat_idx=0, cap_ends=True, smooth=True)
         for v in verts_created:
-            # Tucked flat basis position vs full sprung-out curl position
             t_along = C.clamp((v.co.x - base_pt.x) / max(1e-4, length))
             tucked = base_pt.lerp(v.co, 0.12 * (1.0 - 0.5 * t_along))
             sev_rest_targets.append((tucked, v.co.copy()))
@@ -2491,7 +3276,6 @@ def _build_stage4_knife_paradox(
         smooth=True,
         shadow=True,
     )
-    # Build `"SpringOut"` Shape Key (Basis = tucked, SpringOut = full sprung curly golden tips!)
     severed_obj.shape_key_add(name="Basis", from_mix=False)
     sk_sev_basis = severed_obj.data.shape_keys.key_blocks["Basis"]
     sk_sev_out = severed_obj.shape_key_add(name="SpringOut", from_mix=False)
@@ -2500,30 +3284,42 @@ def _build_stage4_knife_paradox(
             sk_sev_basis.data[idx].co = tucked_co
             sk_sev_out.data[idx].co = sprung_co
 
-    # Hide severed exit tips until knife pierces the rear exit face (~f=995), visible through f=1200!
     _set_visibility_window(severed_obj, 995, 1200, total_frames)
 
-    # Animate `"KnifeSlice"` & `"SpringOut"` locked to `C.beat4_fiber_parting_at(f)`!
+    # Animate progressive front-to-back `"KnifeSlice"` parting across Cordura/Ripstop -> Kevlar -> Foam/Spacer + Exit Frays!
     b4_frames = sorted(
         set(
-            [1, 901, 964, 965, 985, 995, 1040, 1095, 1120, 1200]
-            + list(range(965, 1130, 4))
+            [1, 901, 960, 964, 965, 982, 985, 995, 1040, 1095, 1120, 1200]
+            + list(range(962, 1130, 4))
         )
     )
     for f in b4_frames:
-        part = C.beat4_fiber_parting_at(f)
-        sk_slice.value = part
+        part_core = C.beat4_fiber_parting_at(f)
+        # Front Cordura + Ripstop starts parting 4 frames earlier as knife tip touches X = 59.994m!
+        part_front = C.smootherstep((f - 960.0) / 72.0)
+        # Rear Trauma Foam + 3D Spacer Mesh splits open right as knife blade breaches X = 60.018m (~f=985)!
+        part_rear = C.smootherstep((f - 982.0) / 72.0)
+        out_t = C.smootherstep((f - 995.0) / 85.0)
+
+        sk_front_slice.value = part_front
+        sk_front_slice.keyframe_insert(data_path="value", frame=f)
+
+        sk_slice.value = part_core
         sk_slice.keyframe_insert(data_path="value", frame=f)
 
-        # Exit curly fibers burst outward right as blade tip clears exit weave (`f=995 -> 1110`)
-        out_t = C.smootherstep((f - 995.0) / 85.0)
+        sk_rear_slice.value = part_rear
+        sk_rear_slice.keyframe_insert(data_path="value", frame=f)
+
         sk_sev_out.value = out_t
         sk_sev_out.keyframe_insert(data_path="value", frame=f)
 
     return {
         "stage4_root": stage_root,
         "stage4_clamp": clamp_obj,
+        "stage4_front_cordura_ripstop": front_layers_obj,
         "stage4_kevlar_weave": kevlar_obj,
+        "stage4_kevlar_laminate_edge": kevlar_edge4_obj,
+        "stage4_rear_foam_spacer": rear_backing_obj,
         "stage4_kevlar_strand_count": strand_count,
         "stage4_stopped_9mm": stopped_9mm_obj,
         "stage4_severed_fibers": severed_obj,
@@ -2560,11 +3356,16 @@ def _build_stage5_ceramic_voronoi(
     stage_root = _create_empty("Stage5_CeramicVoronoi_Root", col, location=(sx, sy, sz), parent=root)
 
     mat_steel = _get_mat(mats, "brushed_steel", "Fallback_BrushedSteel", (0.62, 0.64, 0.68, 1.0), 0.94, 0.24)
-    mat_polymer = _get_mat(mats, "glock_polymer", "Fallback_Polymer", (0.032, 0.034, 0.038, 1.0), 0.05, 0.42)
-    mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.045, 0.048, 0.055, 1.0), 0.0, 0.80)
-    mat_sic = _get_mat(mats, "sic_ceramic", "Fallback_SiC", (0.075, 0.080, 0.088, 1.0), 0.12, 0.24, coat=0.25)
+    mat_polymer = _get_mat(mats, "glock_polymer", "Fallback_Polymer", (0.014, 0.016, 0.019, 1.0), 0.05, 0.42)
+    mat_cordura = _get_mat(mats, "cordura_1000d", "Fallback_Cordura1000D", (0.012, 0.014, 0.017, 1.0), 0.0, 0.84)
+    mat_antispall = _get_mat(mats, "antispall_coat", "Fallback_AntiSpall", (0.024, 0.028, 0.026, 1.0), 0.0, 0.68)
+    mat_sic = _get_mat(mats, "sic_ceramic", "Fallback_SiC", (0.036, 0.040, 0.048, 1.0), 0.18, 0.36, coat=0.05)
     mat_frac = _get_mat(mats, "sic_fracture_core", "Fallback_SiCFrac", (0.48, 0.52, 0.58, 1.0), 0.35, 0.16, coat=0.45)
+    mat_epoxy = _get_mat(mats, "epoxy_bond", "Fallback_EpoxyBond", (0.48, 0.30, 0.08, 1.0), 0.0, 0.22, coat=0.65)
     mat_uhmwpe = _get_mat(mats, "uhmwpe_backer", "Fallback_UHMWPE", (0.76, 0.86, 0.90, 1.0), 0.0, 0.42, coat=0.14)
+    mat_uhmwpe_edge = _get_mat(mats, "uhmwpe_laminate_edge", "Fallback_UHMWPE_Edge", (0.82, 0.90, 0.94, 1.0), 0.0, 0.34, coat=0.24)
+    mat_foam = _get_mat(mats, "trauma_foam", "Fallback_TraumaFoam", (0.055, 0.060, 0.072, 1.0), 0.0, 0.86)
+    mat_mesh3d = _get_mat(mats, "spacer_mesh_3d", "Fallback_SpacerMesh3D", (0.020, 0.024, 0.032, 1.0), 0.0, 0.78)
     mat_spark = _get_mat(
         mats,
         "spark_amber",
@@ -2576,25 +3377,25 @@ def _build_stage5_ceramic_voronoi(
         emission_strength=14.0,
     )
 
-    # A. Steel Ballistic Test Gantry (open on `-Y` viewing side so all 3 armor layers read clearly!)
+    # A. Steel Ballistic Test Gantry (open on `-Y` viewing side so all 6 ESAPI armor layers read clearly!)
     bm_gan = bmesh.new()
     # Lower horizontal support shelf (`local z = -0.148`, World Z = 1.202)
-    _add_beveled_box(bm_gan, (0.110, 0.300, 0.024), (0.032, +0.008, -0.148), bevel=0.0025, segs=2, mat_idx=0)
+    _add_beveled_box(bm_gan, (0.124, 0.300, 0.024), (0.038, +0.008, -0.148), bevel=0.0025, segs=2, mat_idx=0)
     # Top clamping crossbar (`local z = +0.148`, World Z = 1.498)
-    _add_beveled_box(bm_gan, (0.072, 0.300, 0.024), (0.022, +0.008, +0.148), bevel=0.0025, segs=2, mat_idx=0)
+    _add_beveled_box(bm_gan, (0.088, 0.300, 0.024), (0.028, +0.008, +0.148), bevel=0.0025, segs=2, mat_idx=0)
     # Heavy rear (`+Y = +0.140`) steel upright + floor leg descending cleanly to Z = 0.0
-    _add_beveled_box(bm_gan, (0.064, 0.032, 0.320), (0.026, +0.140, 0.0), bevel=0.0025, segs=2, mat_idx=0)
-    _add_beveled_box(bm_gan, (0.056, 0.056, 1.22), (0.036, +0.140, -0.76), bevel=0.003, segs=2, mat_idx=0)
-    _add_beveled_box(bm_gan, (0.056, 0.056, 1.22), (0.036, -0.132, -0.76), bevel=0.003, segs=2, mat_idx=0)
-    # Rear bracing collar behind UHMWPE backer (`X = +0.048..+0.064`)
-    _add_beveled_box(bm_gan, (0.018, 0.250, 0.030), (0.056, +0.008, -0.115), bevel=0.002, segs=2, mat_idx=1)
-    _add_beveled_box(bm_gan, (0.018, 0.250, 0.030), (0.056, +0.008, +0.115), bevel=0.002, segs=2, mat_idx=1)
+    _add_beveled_box(bm_gan, (0.076, 0.032, 0.320), (0.032, +0.140, 0.0), bevel=0.0025, segs=2, mat_idx=0)
+    _add_beveled_box(bm_gan, (0.056, 0.056, 1.22), (0.042, +0.140, -0.76), bevel=0.003, segs=2, mat_idx=0)
+    _add_beveled_box(bm_gan, (0.056, 0.056, 1.22), (0.042, -0.132, -0.76), bevel=0.003, segs=2, mat_idx=0)
+    # Rear bracing collar behind 3D mesh liner (`X = +0.062..+0.078`)
+    _add_beveled_box(bm_gan, (0.018, 0.250, 0.030), (0.068, +0.008, -0.115), bevel=0.002, segs=2, mat_idx=1)
+    _add_beveled_box(bm_gan, (0.018, 0.250, 0.030), (0.068, +0.008, +0.115), bevel=0.002, segs=2, mat_idx=1)
     # Compact `-Y` upper/lower corner retainers (keeps middle `-Y` side 100% unobstructed!)
     for zr in (-0.130, +0.130):
-        _add_beveled_box(bm_gan, (0.052, 0.018, 0.030), (0.020, -0.130, zr), bevel=0.002, segs=2, mat_idx=0)
+        _add_beveled_box(bm_gan, (0.062, 0.018, 0.030), (0.026, -0.130, zr), bevel=0.002, segs=2, mat_idx=0)
     for b_i in range(4):
         by = -0.095 + b_i * 0.068
-        _add_hex_bolt(bm_gan, (-0.015, by, +0.148), axis="X", radius=0.0048, height=0.0045, mat_idx=0)
+        _add_hex_bolt(bm_gan, (-0.016, by, +0.148), axis="X", radius=0.0048, height=0.0045, mat_idx=0)
         _add_hex_bolt(bm_gan, (-0.024, by, -0.148), axis="X", radius=0.0048, height=0.0045, mat_idx=0)
 
     gantry_obj = _finalize_bmesh(
@@ -2615,7 +3416,7 @@ def _build_stage5_ceramic_voronoi(
         bm_shelf,
         [mat_steel],
         col,
-        location=(sx + 0.032, sy + 0.008, sz - 0.148),
+        location=(sx + 0.036, sy + 0.008, sz - 0.148),
         smooth=False,
         shadow=False,
     )
@@ -2623,9 +3424,9 @@ def _build_stage5_ceramic_voronoi(
     if hasattr(shelf_col_obj, "visible_camera"):
         shelf_col_obj.visible_camera = False
 
-    # B. Cutaway Cordura Front Wrap (`cordura_1000d`, peeled cleanly open on front & `-Y` side via EXACT Boolean!)
+    # B1. Layer 1: Cutaway Jet-Black `1000D Cordura` Outer Carrier Wrap (EXACT Boolean beveled border!)
     bm_wrap = bmesh.new()
-    _add_beveled_box(bm_wrap, (0.038, 0.238, 0.278), (0.014, 0.0, 0.0), bevel=0.0025, segs=2, mat_idx=0)
+    _add_beveled_box(bm_wrap, (0.052, 0.240, 0.280), (0.020, 0.0, 0.0), bevel=0.0025, segs=2, mat_idx=0)
     wrap_obj = _finalize_bmesh(
         "Stage5_Cordura_FrontWrap_Cutaway",
         bm_wrap,
@@ -2636,8 +3437,8 @@ def _build_stage5_ceramic_voronoi(
         shadow=True,
     )
     bm_wcut = bmesh.new()
-    # Carve wide open front (`-X`) & `-Y` cutaway revealing SiC ceramic strike tile + UHMWPE laminate edge!
-    _add_beveled_box(bm_wcut, (0.074, 0.236, 0.240), (0.002, -0.026, 0.0), bevel=0.004, segs=2, mat_idx=0)
+    # Carve wide open front (`-X`) & `-Y` cutaway revealing ALL 6 Level IV ESAPI layers cleanly!
+    _add_beveled_box(bm_wcut, (0.088, 0.238, 0.242), (0.008, -0.028, 0.0), bevel=0.004, segs=2, mat_idx=0)
     wcut_obj = _finalize_bmesh(
         "Stage5_Cordura_WrapCutter",
         bm_wcut,
@@ -2649,32 +3450,97 @@ def _build_stage5_ceramic_voronoi(
     )
     studio_physics.add_live_boolean_cutaway(wrap_obj, wcut_obj, inner_cap_material=mat_polymer, bevel_cut_m=0.0010)
 
-    # C. `16 mm` White-Cyan UHMWPE Dyneema Backer (`X = 80.012 .. 80.028m`, `0.22m x 0.26m`)
-    # Built as a dense subdivided shooters-cut grid so `"CatcherBulge"` forms a silky smooth dome!
+    # B2. Layer 2: Matte Textured `Anti-Spall Polyurea` Strike Coat (`2 mm` stepped cutaway border around SiC face!)
+    bm_spall = bmesh.new()
+    _add_beveled_box(bm_spall, (0.0024, 0.226, 0.266), (-0.0014, 0.0, 0.0), bevel=0.0007, segs=2, mat_idx=0)
+    spall_obj = _finalize_bmesh(
+        "Stage5_Layer2_AntiSpall_PolyureaCoat",
+        bm_spall,
+        [mat_antispall],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=True,
+    )
+    bm_scut = bmesh.new()
+    # Cut open front center window so SiC ceramic strike tile shines through framed by a crisp stepped Anti-Spall bezel!
+    _add_beveled_box(bm_scut, (0.020, 0.198, 0.224), (-0.002, -0.016, 0.0), bevel=0.003, segs=2, mat_idx=0)
+    scut_obj = _finalize_bmesh(
+        "Stage5_AntiSpall_Cutter",
+        bm_scut,
+        [mat_antispall],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=False,
+    )
+    studio_physics.add_live_boolean_cutaway(spall_obj, scut_obj, inner_cap_material=mat_antispall, bevel_cut_m=0.0005)
+
+    # B3. Layer 4: Thin Amber Structural Epoxy Bond Interface (`X = 80.010 .. 80.0118m`) bonding SiC -> UHMWPE!
+    # Built as a subdivided flexing mesh with an open central delamination aperture so the amber resin seam
+    # glints along the full `-Y` cutaway cross-section & perimeter while exposing the pearlescent UHMWPE crater!
+    epoxy_obj = _build_subdivided_uhmwpe_backer(
+        name="Stage5_Layer4_EpoxyBond_Interface",
+        col=col,
+        mat_uhmwpe=mat_epoxy,
+        mat_edge=mat_epoxy,
+        location=(sx + 0.0109, sy, sz),  # World X = 80.0100 .. 80.0118m!
+        width_y=0.222,
+        height_z=0.262,
+        thickness_x=0.0018,
+        corner_cut=0.045,
+    )
+    bm_ecut = bmesh.new()
+    _add_beveled_box(bm_ecut, (0.040, 0.128, 0.144), (0.0109, 0.0, 0.0), bevel=0.012, segs=3, mat_idx=0)
+    ecut_obj = _finalize_bmesh(
+        "Stage5_Epoxy_DelamCutter",
+        bm_ecut,
+        [mat_epoxy],
+        col,
+        parent=stage_root,
+        smooth=False,
+        shadow=False,
+    )
+    studio_physics.add_live_boolean_cutaway(epoxy_obj, ecut_obj, inner_cap_material=mat_epoxy, bevel_cut_m=0.0)
+
+    # C. Layer 5 (`16 mm` Stacked Pearlescent `UHMWPE` Dyneema Backer, `X = 80.012 .. 80.028m`) +
+    #    Layer 6A (`8 mm` Perforated EVA Anti-Trauma Foam, `X = 80.028 .. 80.036m`) +
+    #    Layer 6B (`5 mm` Breathable 3D Hex-Mesh Comfort Liner, `X = 80.036 .. 80.041m`)!
     uhmwpe_obj = _build_subdivided_uhmwpe_backer(
         name="Stage5_UHMWPE_Dyneema_Backer",
         col=col,
         mat_uhmwpe=mat_uhmwpe,
+        mat_edge=mat_uhmwpe_edge,
         location=(sx + 0.020, sy, sz),  # World X = 80.012 .. 80.028m!
-        width_y=0.22,
-        height_z=0.26,
+        width_y=0.220,
+        height_z=0.260,
         thickness_x=0.016,
         corner_cut=0.045,
     )
+    foam_obj = _build_subdivided_uhmwpe_backer(
+        name="Stage5_Layer6A_TraumaFoam_Pad",
+        col=col,
+        mat_uhmwpe=mat_foam,
+        mat_edge=mat_foam,
+        location=(sx + 0.032, sy, sz),  # World X = 80.028 .. 80.036m!
+        width_y=0.224,
+        height_z=0.264,
+        thickness_x=0.008,
+        corner_cut=0.044,
+    )
+    mesh3d_obj = _build_subdivided_uhmwpe_backer(
+        name="Stage5_Layer6B_3DSpacerMesh_Liner",
+        col=col,
+        mat_uhmwpe=mat_mesh3d,
+        mat_edge=mat_mesh3d,
+        location=(sx + 0.0385, sy, sz),  # World X = 80.036 .. 80.041m!
+        width_y=0.228,
+        height_z=0.268,
+        thickness_x=0.005,
+        corner_cut=0.043,
+    )
 
-    # Shape Key `"CatcherBulge"` (+0.018m dome in +X driven by `C.beat5_uhmwpe_bulge_m_at(f) / 0.018`)
-    uhmwpe_obj.shape_key_add(name="Basis", from_mix=False)
-    sk_bulge = uhmwpe_obj.shape_key_add(name="CatcherBulge", from_mix=False)
-    sk_bulge.slider_min = 0.0
-    sk_bulge.slider_max = 1.4
-    for idx, v in enumerate(uhmwpe_obj.data.vertices):
-        p = v.co.copy()
-        r = math.hypot(p.y, p.z)
-        if r < 0.092:
-            env = math.exp(-((r / 0.046) ** 2)) * (1.0 - C.smoothstep(r / 0.092))
-            p.x += 0.018 * env
-        sk_bulge.data[idx].co = p
-
+    # Synchronized Shape Key `"CatcherBulge"` (+0.018m dome in +X driven by `C.beat5_uhmwpe_bulge_m_at(f) / 0.018`)
     b5_frames = sorted(
         set(
             [1, 1201, hit_f - 1, hit_f, C.EV["uhmwpe_catch_peak"], 1530]
@@ -2682,9 +3548,21 @@ def _build_stage5_ceramic_voronoi(
             + list(range(1430, 1531, 10))
         )
     )
-    for f in b5_frames:
-        sk_bulge.value = C.beat5_uhmwpe_bulge_m_at(f) / 0.018
-        sk_bulge.keyframe_insert(data_path="value", frame=f)
+    for layer_obj, bulge_fac in ((epoxy_obj, 1.0), (uhmwpe_obj, 1.0), (foam_obj, 0.90), (mesh3d_obj, 0.82)):
+        layer_obj.shape_key_add(name="Basis", from_mix=False)
+        sk_b = layer_obj.shape_key_add(name="CatcherBulge", from_mix=False)
+        sk_b.slider_min = 0.0
+        sk_b.slider_max = 1.4
+        for idx, v in enumerate(layer_obj.data.vertices):
+            p = v.co.copy()
+            r = math.hypot(p.y, p.z)
+            if r < 0.092:
+                env = math.exp(-((r / 0.046) ** 2)) * (1.0 - C.smoothstep(r / 0.092))
+                p.x += 0.018 * bulge_fac * env
+            sk_b.data[idx].co = p
+        for f in b5_frames:
+            sk_b.value = C.beat5_uhmwpe_bulge_m_at(f) / 0.018
+            sk_b.keyframe_insert(data_path="value", frame=f)
 
     # D. `10 mm` Silicon-Carbide (`SiC`) Ceramic Strike Plate (`X = 80.000 .. 80.010m`, `0.22m x 0.26m`)
     # Placed directly in World Space at `(80.005, 0.0, 1.35)` so `shatter_mesh_voronoi` creates exact world shards!
@@ -2902,10 +3780,11 @@ def _build_subdivided_uhmwpe_backer(
     height_z: float = 0.26,
     thickness_x: float = 0.016,
     corner_cut: float = 0.045,
+    mat_edge: bpy.types.Material | None = None,
 ) -> bpy.types.Object:
     """
-    Build a dense subdivided shooters-cut `16 mm` UHMWPE Dyneema catcher plate so Shape Key
-    `"CatcherBulge"` forms a silky smooth spherical back-bulge with zero faceted triangle artifacts!
+    Build a dense subdivided shooters-cut catcher/pad plate so Shape Key `"CatcherBulge"` forms a
+    silky smooth spherical back-bulge with distinct laminated cross-section strata on its perimeter edges!
     """
     bm = bmesh.new()
     hy = width_y * 0.5
@@ -2913,6 +3792,7 @@ def _build_subdivided_uhmwpe_backer(
     hx = thickness_x * 0.5
     ny = 20
     nz = 24
+    edge_mat_idx = 1 if mat_edge is not None else 0
 
     def _y_limit(z_val: float) -> float:
         top_cut_z = hz - corner_cut
@@ -2945,18 +3825,19 @@ def _build_subdivided_uhmwpe_backer(
             fb.material_index = 0
             fb.smooth = True
 
-    # Stitch laminated side perimeter
+    # Stitch laminated side perimeter with edge material (`uhmwpe_laminate_edge` micro-strata!)
     for i in range(ny):
-        bm.faces.new((f_grid[0][i], f_grid[0][i + 1], b_grid[0][i + 1], b_grid[0][i])).material_index = 0
-        bm.faces.new((b_grid[nz][i], b_grid[nz][i + 1], f_grid[nz][i + 1], f_grid[nz][i])).material_index = 0
+        bm.faces.new((f_grid[0][i], f_grid[0][i + 1], b_grid[0][i + 1], b_grid[0][i])).material_index = edge_mat_idx
+        bm.faces.new((b_grid[nz][i], b_grid[nz][i + 1], f_grid[nz][i + 1], f_grid[nz][i])).material_index = edge_mat_idx
     for j in range(nz):
-        bm.faces.new((b_grid[j][0], b_grid[j + 1][0], f_grid[j + 1][0], f_grid[j][0])).material_index = 0
-        bm.faces.new((f_grid[j][ny], f_grid[j + 1][ny], b_grid[j + 1][ny], b_grid[j][ny])).material_index = 0
+        bm.faces.new((b_grid[j][0], b_grid[j + 1][0], f_grid[j + 1][0], f_grid[j][0])).material_index = edge_mat_idx
+        bm.faces.new((f_grid[j][ny], f_grid[j + 1][ny], b_grid[j + 1][ny], b_grid[j][ny])).material_index = edge_mat_idx
 
+    mat_list = [mat_uhmwpe, mat_edge] if mat_edge is not None else [mat_uhmwpe]
     return _finalize_bmesh(
         name,
         bm,
-        [mat_uhmwpe],
+        mat_list,
         col,
         location=location,
         smooth=True,
