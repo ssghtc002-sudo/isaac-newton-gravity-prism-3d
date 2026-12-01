@@ -1,0 +1,1711 @@
+{
+  "episode": "how-bulletproof-jacket-works-explained",
+  "title": "How a Bulletproof Jacket Actually Works (All 7 Layers Explained)",
+  "audio_version": "v1.0",
+  "audioVersion": "v1.0",
+  "voice": "en-US-BrianNeural",
+  "pitch": "-1Hz",
+  "sample_rate": 48000,
+  "sampleRate": 48000,
+  "channels": 2,
+  "duration_s": 45.0,
+  "fps": 60,
+  "total_samples": 2160000,
+  "totalSamples": 2160000,
+  "truncated_count": 0,
+  "truncatedWords": 0,
+  "lines": [
+    {
+      "id": "seg01_hook",
+      "beat": "beat1",
+      "text": "A nine-millimeter slams this jacket point-blank. It never bounces off a solid wall.",
+      "planned_start_s": 0.05,
+      "planned_end_s": 4.85,
+      "start_s": 0.05,
+      "end_s": 4.6092,
+      "duration_s": 4.5592,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "pause_before_ms": 0,
+      "actual_gap_before_ms": 50.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "A",
+          "start_s": 0.05,
+          "end_s": 0.0694
+        },
+        {
+          "word": "nine-millimeter",
+          "start_s": 0.0819,
+          "end_s": 0.7819
+        },
+        {
+          "word": "slams",
+          "start_s": 0.7944,
+          "end_s": 1.2194
+        },
+        {
+          "word": "this",
+          "start_s": 1.2319,
+          "end_s": 1.3944
+        },
+        {
+          "word": "jacket",
+          "start_s": 1.4069,
+          "end_s": 1.7819
+        },
+        {
+          "word": "point-blank.",
+          "start_s": 1.7944,
+          "end_s": 2.4319
+        },
+        {
+          "word": "It",
+          "start_s": 2.7944,
+          "end_s": 2.9819
+        },
+        {
+          "word": "never",
+          "start_s": 2.9944,
+          "end_s": 3.2319
+        },
+        {
+          "word": "bounces",
+          "start_s": 3.2444,
+          "end_s": 3.6569
+        },
+        {
+          "word": "off",
+          "start_s": 3.6694,
+          "end_s": 3.8444
+        },
+        {
+          "word": "a",
+          "start_s": 3.8569,
+          "end_s": 3.9069
+        },
+        {
+          "word": "solid",
+          "start_s": 3.9194,
+          "end_s": 4.2569
+        },
+        {
+          "word": "wall.",
+          "start_s": 4.2694,
+          "end_s": 4.6092
+        }
+      ]
+    },
+    {
+      "id": "seg02_seven_layers",
+      "beat": "beat2",
+      "text": "Inside sit seven engineered layers: tough Cordura fabric, a waterproof sleeve, and thirty tightly woven sheets of golden Kevlar fibers.",
+      "planned_start_s": 5.05,
+      "planned_end_s": 11.8,
+      "start_s": 5.1341,
+      "end_s": 11.805,
+      "duration_s": 6.6709,
+      "rate": "+13%",
+      "atempo": 1.0398,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 524.9,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Inside",
+          "start_s": 5.1341,
+          "end_s": 5.4191
+        },
+        {
+          "word": "sit",
+          "start_s": 5.4297,
+          "end_s": 5.6213
+        },
+        {
+          "word": "seven",
+          "start_s": 5.6319,
+          "end_s": 5.9405
+        },
+        {
+          "word": "engineered",
+          "start_s": 5.9512,
+          "end_s": 6.4087
+        },
+        {
+          "word": "layers:",
+          "start_s": 6.4193,
+          "end_s": 6.7812
+        },
+        {
+          "word": "tough",
+          "start_s": 6.8982,
+          "end_s": 7.0791
+        },
+        {
+          "word": "Cordura",
+          "start_s": 7.0897,
+          "end_s": 7.4516
+        },
+        {
+          "word": "fabric,",
+          "start_s": 7.4622,
+          "end_s": 7.8985
+        },
+        {
+          "word": "a",
+          "start_s": 8.1113,
+          "end_s": 8.1539
+        },
+        {
+          "word": "waterproof",
+          "start_s": 8.1645,
+          "end_s": 8.654
+        },
+        {
+          "word": "sleeve,",
+          "start_s": 8.6646,
+          "end_s": 9.0264
+        },
+        {
+          "word": "and",
+          "start_s": 9.1328,
+          "end_s": 9.2073
+        },
+        {
+          "word": "thirty",
+          "start_s": 9.2179,
+          "end_s": 9.5372
+        },
+        {
+          "word": "tightly",
+          "start_s": 9.5478,
+          "end_s": 9.899
+        },
+        {
+          "word": "woven",
+          "start_s": 9.9096,
+          "end_s": 10.1863
+        },
+        {
+          "word": "sheets",
+          "start_s": 10.1969,
+          "end_s": 10.5481
+        },
+        {
+          "word": "of",
+          "start_s": 10.5587,
+          "end_s": 10.6439
+        },
+        {
+          "word": "golden",
+          "start_s": 10.6545,
+          "end_s": 10.9737
+        },
+        {
+          "word": "Kevlar",
+          "start_s": 10.9844,
+          "end_s": 11.3036
+        },
+        {
+          "word": "fibers.",
+          "start_s": 11.3142,
+          "end_s": 11.805
+        }
+      ]
+    },
+    {
+      "id": "seg03_rehook_wave_a",
+      "beat": "beat3",
+      "text": "Now watch what really happens. The instant copper touches one thread, a stress wave",
+      "planned_start_s": 12.0,
+      "planned_end_s": 16.3,
+      "start_s": 12.0,
+      "end_s": 16.2583,
+      "duration_s": 4.2583,
+      "rate": "+3%",
+      "atempo": 1.0341,
+      "pause_before_ms": 180,
+      "actual_gap_before_ms": 195.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Now",
+          "start_s": 12.0,
+          "end_s": 12.1424
+        },
+        {
+          "word": "watch",
+          "start_s": 12.1542,
+          "end_s": 12.3659
+        },
+        {
+          "word": "what",
+          "start_s": 12.3777,
+          "end_s": 12.5306
+        },
+        {
+          "word": "really",
+          "start_s": 12.5424,
+          "end_s": 12.7424
+        },
+        {
+          "word": "happens.",
+          "start_s": 12.7541,
+          "end_s": 13.2952
+        },
+        {
+          "word": "The",
+          "start_s": 13.635,
+          "end_s": 13.8114
+        },
+        {
+          "word": "instant",
+          "start_s": 13.8232,
+          "end_s": 14.1408
+        },
+        {
+          "word": "copper",
+          "start_s": 14.1526,
+          "end_s": 14.482
+        },
+        {
+          "word": "touches",
+          "start_s": 14.4937,
+          "end_s": 14.8701
+        },
+        {
+          "word": "one",
+          "start_s": 14.8819,
+          "end_s": 15.1172
+        },
+        {
+          "word": "thread,",
+          "start_s": 15.1289,
+          "end_s": 15.4818
+        },
+        {
+          "word": "a",
+          "start_s": 15.5524,
+          "end_s": 15.5877
+        },
+        {
+          "word": "stress",
+          "start_s": 15.5995,
+          "end_s": 15.9054
+        },
+        {
+          "word": "wave",
+          "start_s": 15.9171,
+          "end_s": 16.2583
+        }
+      ]
+    },
+    {
+      "id": "seg04_rehook_wave_b",
+      "beat": "beat3",
+      "text": "races outward at twenty times bullet speed, turning thousands of yarns into a catching net.",
+      "planned_start_s": 16.35,
+      "planned_end_s": 20.35,
+      "start_s": 16.35,
+      "end_s": 20.2998,
+      "duration_s": 3.9497,
+      "rate": "+18%",
+      "atempo": 1.0364,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 91.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "races",
+          "start_s": 16.35,
+          "end_s": 16.6844
+        },
+        {
+          "word": "outward",
+          "start_s": 16.6946,
+          "end_s": 16.9602
+        },
+        {
+          "word": "at",
+          "start_s": 16.9704,
+          "end_s": 17.0521
+        },
+        {
+          "word": "twenty",
+          "start_s": 17.0623,
+          "end_s": 17.3484
+        },
+        {
+          "word": "times",
+          "start_s": 17.3586,
+          "end_s": 17.6344
+        },
+        {
+          "word": "bullet",
+          "start_s": 17.6446,
+          "end_s": 17.9101
+        },
+        {
+          "word": "speed,",
+          "start_s": 17.9204,
+          "end_s": 18.1962
+        },
+        {
+          "word": "turning",
+          "start_s": 18.2881,
+          "end_s": 18.5435
+        },
+        {
+          "word": "thousands",
+          "start_s": 18.5537,
+          "end_s": 18.9623
+        },
+        {
+          "word": "of",
+          "start_s": 18.9725,
+          "end_s": 19.0338
+        },
+        {
+          "word": "yarns",
+          "start_s": 19.044,
+          "end_s": 19.3811
+        },
+        {
+          "word": "into",
+          "start_s": 19.3913,
+          "end_s": 19.6569
+        },
+        {
+          "word": "a",
+          "start_s": 19.6671,
+          "end_s": 19.7182
+        },
+        {
+          "word": "catching",
+          "start_s": 19.7284,
+          "end_s": 20.0758
+        },
+        {
+          "word": "net.",
+          "start_s": 20.086,
+          "end_s": 20.2998
+        }
+      ]
+    },
+    {
+      "id": "seg05_clay_caliper",
+      "beat": "beat4",
+      "text": "As the slug mushrooms flat, trauma foam and 3D spacer mesh spread the punch into clay, keeping the dent safely under forty-four millimeters.",
+      "planned_start_s": 20.55,
+      "planned_end_s": 27.8,
+      "start_s": 20.6363,
+      "end_s": 27.805,
+      "duration_s": 7.1688,
+      "rate": "+9%",
+      "atempo": 1.0408,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 336.5,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "As",
+          "start_s": 20.6363,
+          "end_s": 20.7395
+        },
+        {
+          "word": "the",
+          "start_s": 20.7506,
+          "end_s": 20.8278
+        },
+        {
+          "word": "slug",
+          "start_s": 20.8388,
+          "end_s": 21.1585
+        },
+        {
+          "word": "mushrooms",
+          "start_s": 21.1696,
+          "end_s": 21.6216
+        },
+        {
+          "word": "flat,",
+          "start_s": 21.6327,
+          "end_s": 21.9635
+        },
+        {
+          "word": "trauma",
+          "start_s": 22.0627,
+          "end_s": 22.3494
+        },
+        {
+          "word": "foam",
+          "start_s": 22.3604,
+          "end_s": 22.7023
+        },
+        {
+          "word": "and",
+          "start_s": 22.7243,
+          "end_s": 22.8236
+        },
+        {
+          "word": "3D",
+          "start_s": 22.8346,
+          "end_s": 23.3198
+        },
+        {
+          "word": "spacer",
+          "start_s": 23.3308,
+          "end_s": 23.7939
+        },
+        {
+          "word": "mesh",
+          "start_s": 23.8049,
+          "end_s": 24.0365
+        },
+        {
+          "word": "spread",
+          "start_s": 24.0475,
+          "end_s": 24.3342
+        },
+        {
+          "word": "the",
+          "start_s": 24.3452,
+          "end_s": 24.4114
+        },
+        {
+          "word": "punch",
+          "start_s": 24.4224,
+          "end_s": 24.6981
+        },
+        {
+          "word": "into",
+          "start_s": 24.7091,
+          "end_s": 24.8745
+        },
+        {
+          "word": "clay,",
+          "start_s": 24.8856,
+          "end_s": 25.2164
+        },
+        {
+          "word": "keeping",
+          "start_s": 25.2825,
+          "end_s": 25.5472
+        },
+        {
+          "word": "the",
+          "start_s": 25.5582,
+          "end_s": 25.6464
+        },
+        {
+          "word": "dent",
+          "start_s": 25.6574,
+          "end_s": 25.889
+        },
+        {
+          "word": "safely",
+          "start_s": 25.9,
+          "end_s": 26.3852
+        },
+        {
+          "word": "under",
+          "start_s": 26.3962,
+          "end_s": 26.6278
+        },
+        {
+          "word": "forty-four",
+          "start_s": 26.6388,
+          "end_s": 27.1571
+        },
+        {
+          "word": "millimeters.",
+          "start_s": 27.1681,
+          "end_s": 27.805
+        }
+      ]
+    },
+    {
+      "id": "seg06_rifle_pierce",
+      "beat": "beat5",
+      "text": "But a pointed rifle round slices straight through soft Kevlar.",
+      "planned_start_s": 28.0,
+      "planned_end_s": 31.15,
+      "start_s": 28.0,
+      "end_s": 31.0403,
+      "duration_s": 3.0403,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "pause_before_ms": 180,
+      "actual_gap_before_ms": 195.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "But",
+          "start_s": 28.0,
+          "end_s": 28.0531
+        },
+        {
+          "word": "a",
+          "start_s": 28.0652,
+          "end_s": 28.1133
+        },
+        {
+          "word": "pointed",
+          "start_s": 28.1253,
+          "end_s": 28.4979
+        },
+        {
+          "word": "rifle",
+          "start_s": 28.5099,
+          "end_s": 28.8945
+        },
+        {
+          "word": "round",
+          "start_s": 28.9065,
+          "end_s": 29.1589
+        },
+        {
+          "word": "slices",
+          "start_s": 29.1709,
+          "end_s": 29.6517
+        },
+        {
+          "word": "straight",
+          "start_s": 29.6637,
+          "end_s": 30.0243
+        },
+        {
+          "word": "through",
+          "start_s": 30.0364,
+          "end_s": 30.2046
+        },
+        {
+          "word": "soft",
+          "start_s": 30.2166,
+          "end_s": 30.5532
+        },
+        {
+          "word": "Kevlar.",
+          "start_s": 30.5652,
+          "end_s": 31.0403
+        }
+      ]
+    },
+    {
+      "id": "seg07_steel_spall",
+      "beat": "beat5",
+      "text": "Raw steel stops it, yet blasts deadly shrapnel toward your neck.",
+      "planned_start_s": 31.3,
+      "planned_end_s": 34.35,
+      "start_s": 31.3,
+      "end_s": 34.3093,
+      "duration_s": 3.0093,
+      "rate": "+4%",
+      "atempo": 1.0416,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 259.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Raw",
+          "start_s": 31.3,
+          "end_s": 31.4566
+        },
+        {
+          "word": "steel",
+          "start_s": 31.4681,
+          "end_s": 31.7562
+        },
+        {
+          "word": "stops",
+          "start_s": 31.7677,
+          "end_s": 32.0788
+        },
+        {
+          "word": "it,",
+          "start_s": 32.0903,
+          "end_s": 32.2286
+        },
+        {
+          "word": "yet",
+          "start_s": 32.2517,
+          "end_s": 32.436
+        },
+        {
+          "word": "blasts",
+          "start_s": 32.4476,
+          "end_s": 32.8048
+        },
+        {
+          "word": "deadly",
+          "start_s": 32.8163,
+          "end_s": 33.1159
+        },
+        {
+          "word": "shrapnel",
+          "start_s": 33.1275,
+          "end_s": 33.5654
+        },
+        {
+          "word": "toward",
+          "start_s": 33.5769,
+          "end_s": 33.8304
+        },
+        {
+          "word": "your",
+          "start_s": 33.8419,
+          "end_s": 33.9341
+        },
+        {
+          "word": "neck.",
+          "start_s": 33.9456,
+          "end_s": 34.3093
+        }
+      ]
+    },
+    {
+      "id": "seg08_ceramic_intro",
+      "beat": "beat6",
+      "text": "Instead, Level Four uses ceramic.",
+      "planned_start_s": 34.55,
+      "planned_end_s": 36.15,
+      "start_s": 34.55,
+      "end_s": 36.1304,
+      "duration_s": 1.5804,
+      "rate": "+20%",
+      "atempo": 1.0311,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 240.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Instead,",
+          "start_s": 34.55,
+          "end_s": 34.9254
+        },
+        {
+          "word": "Level",
+          "start_s": 34.9658,
+          "end_s": 35.188
+        },
+        {
+          "word": "Four",
+          "start_s": 35.1981,
+          "end_s": 35.3899
+        },
+        {
+          "word": "uses",
+          "start_s": 35.4,
+          "end_s": 35.6525
+        },
+        {
+          "word": "ceramic.",
+          "start_s": 35.6626,
+          "end_s": 36.1304
+        }
+      ]
+    },
+    {
+      "id": "seg09_ceramic_climax",
+      "beat": "beat6",
+      "text": "Silicon-carbide grinds the steel tip flat, shatters into a cone, and lets backing layers trap every shard.",
+      "planned_start_s": 36.35,
+      "planned_end_s": 41.8,
+      "start_s": 36.35,
+      "end_s": 41.7436,
+      "duration_s": 5.3936,
+      "rate": "+4%",
+      "atempo": 1.0947,
+      "pause_before_ms": 160,
+      "actual_gap_before_ms": 219.6,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Silicon-carbide",
+          "start_s": 36.35,
+          "end_s": 37.15
+        },
+        {
+          "word": "grinds",
+          "start_s": 37.161,
+          "end_s": 37.4799
+        },
+        {
+          "word": "the",
+          "start_s": 37.491,
+          "end_s": 37.579
+        },
+        {
+          "word": "steel",
+          "start_s": 37.5899,
+          "end_s": 37.9419
+        },
+        {
+          "word": "tip",
+          "start_s": 37.9529,
+          "end_s": 38.1509
+        },
+        {
+          "word": "flat,",
+          "start_s": 38.1618,
+          "end_s": 38.4698
+        },
+        {
+          "word": "shatters",
+          "start_s": 38.5798,
+          "end_s": 38.9757
+        },
+        {
+          "word": "into",
+          "start_s": 38.9867,
+          "end_s": 39.2507
+        },
+        {
+          "word": "a",
+          "start_s": 39.2616,
+          "end_s": 39.3056
+        },
+        {
+          "word": "cone,",
+          "start_s": 39.3167,
+          "end_s": 39.7016
+        },
+        {
+          "word": "and",
+          "start_s": 39.7786,
+          "end_s": 39.8995
+        },
+        {
+          "word": "lets",
+          "start_s": 39.9106,
+          "end_s": 40.1085
+        },
+        {
+          "word": "backing",
+          "start_s": 40.1195,
+          "end_s": 40.4714
+        },
+        {
+          "word": "layers",
+          "start_s": 40.4825,
+          "end_s": 40.7794
+        },
+        {
+          "word": "trap",
+          "start_s": 40.7904,
+          "end_s": 41.0984
+        },
+        {
+          "word": "every",
+          "start_s": 41.1533,
+          "end_s": 41.3183
+        },
+        {
+          "word": "shard.",
+          "start_s": 41.3293,
+          "end_s": 41.7436
+        }
+      ]
+    },
+    {
+      "id": "seg10_loop_finale",
+      "beat": "beat7",
+      "text": "And all seven layers work together when",
+      "planned_start_s": 42.0,
+      "planned_end_s": 44.2,
+      "start_s": 42.0,
+      "end_s": 43.8523,
+      "duration_s": 1.8523,
+      "rate": "-4%",
+      "atempo": 1.0,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 256.4,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "And",
+          "start_s": 42.0,
+          "end_s": 42.0705
+        },
+        {
+          "word": "all",
+          "start_s": 42.0835,
+          "end_s": 42.2658
+        },
+        {
+          "word": "seven",
+          "start_s": 42.2788,
+          "end_s": 42.5913
+        },
+        {
+          "word": "layers",
+          "start_s": 42.6043,
+          "end_s": 42.9038
+        },
+        {
+          "word": "work",
+          "start_s": 42.9168,
+          "end_s": 43.1512
+        },
+        {
+          "word": "together",
+          "start_s": 43.1643,
+          "end_s": 43.4898
+        },
+        {
+          "word": "when",
+          "start_s": 43.5028,
+          "end_s": 43.8523
+        }
+      ]
+    }
+  ],
+  "segments": [
+    {
+      "id": "seg01_hook",
+      "beat": "beat1",
+      "text": "A nine-millimeter slams this jacket point-blank. It never bounces off a solid wall.",
+      "planned_start_s": 0.05,
+      "planned_end_s": 4.85,
+      "start_s": 0.05,
+      "end_s": 4.6092,
+      "duration_s": 4.5592,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "pause_before_ms": 0,
+      "actual_gap_before_ms": 50.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "A",
+          "start_s": 0.05,
+          "end_s": 0.0694
+        },
+        {
+          "word": "nine-millimeter",
+          "start_s": 0.0819,
+          "end_s": 0.7819
+        },
+        {
+          "word": "slams",
+          "start_s": 0.7944,
+          "end_s": 1.2194
+        },
+        {
+          "word": "this",
+          "start_s": 1.2319,
+          "end_s": 1.3944
+        },
+        {
+          "word": "jacket",
+          "start_s": 1.4069,
+          "end_s": 1.7819
+        },
+        {
+          "word": "point-blank.",
+          "start_s": 1.7944,
+          "end_s": 2.4319
+        },
+        {
+          "word": "It",
+          "start_s": 2.7944,
+          "end_s": 2.9819
+        },
+        {
+          "word": "never",
+          "start_s": 2.9944,
+          "end_s": 3.2319
+        },
+        {
+          "word": "bounces",
+          "start_s": 3.2444,
+          "end_s": 3.6569
+        },
+        {
+          "word": "off",
+          "start_s": 3.6694,
+          "end_s": 3.8444
+        },
+        {
+          "word": "a",
+          "start_s": 3.8569,
+          "end_s": 3.9069
+        },
+        {
+          "word": "solid",
+          "start_s": 3.9194,
+          "end_s": 4.2569
+        },
+        {
+          "word": "wall.",
+          "start_s": 4.2694,
+          "end_s": 4.6092
+        }
+      ]
+    },
+    {
+      "id": "seg02_seven_layers",
+      "beat": "beat2",
+      "text": "Inside sit seven engineered layers: tough Cordura fabric, a waterproof sleeve, and thirty tightly woven sheets of golden Kevlar fibers.",
+      "planned_start_s": 5.05,
+      "planned_end_s": 11.8,
+      "start_s": 5.1341,
+      "end_s": 11.805,
+      "duration_s": 6.6709,
+      "rate": "+13%",
+      "atempo": 1.0398,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 524.9,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Inside",
+          "start_s": 5.1341,
+          "end_s": 5.4191
+        },
+        {
+          "word": "sit",
+          "start_s": 5.4297,
+          "end_s": 5.6213
+        },
+        {
+          "word": "seven",
+          "start_s": 5.6319,
+          "end_s": 5.9405
+        },
+        {
+          "word": "engineered",
+          "start_s": 5.9512,
+          "end_s": 6.4087
+        },
+        {
+          "word": "layers:",
+          "start_s": 6.4193,
+          "end_s": 6.7812
+        },
+        {
+          "word": "tough",
+          "start_s": 6.8982,
+          "end_s": 7.0791
+        },
+        {
+          "word": "Cordura",
+          "start_s": 7.0897,
+          "end_s": 7.4516
+        },
+        {
+          "word": "fabric,",
+          "start_s": 7.4622,
+          "end_s": 7.8985
+        },
+        {
+          "word": "a",
+          "start_s": 8.1113,
+          "end_s": 8.1539
+        },
+        {
+          "word": "waterproof",
+          "start_s": 8.1645,
+          "end_s": 8.654
+        },
+        {
+          "word": "sleeve,",
+          "start_s": 8.6646,
+          "end_s": 9.0264
+        },
+        {
+          "word": "and",
+          "start_s": 9.1328,
+          "end_s": 9.2073
+        },
+        {
+          "word": "thirty",
+          "start_s": 9.2179,
+          "end_s": 9.5372
+        },
+        {
+          "word": "tightly",
+          "start_s": 9.5478,
+          "end_s": 9.899
+        },
+        {
+          "word": "woven",
+          "start_s": 9.9096,
+          "end_s": 10.1863
+        },
+        {
+          "word": "sheets",
+          "start_s": 10.1969,
+          "end_s": 10.5481
+        },
+        {
+          "word": "of",
+          "start_s": 10.5587,
+          "end_s": 10.6439
+        },
+        {
+          "word": "golden",
+          "start_s": 10.6545,
+          "end_s": 10.9737
+        },
+        {
+          "word": "Kevlar",
+          "start_s": 10.9844,
+          "end_s": 11.3036
+        },
+        {
+          "word": "fibers.",
+          "start_s": 11.3142,
+          "end_s": 11.805
+        }
+      ]
+    },
+    {
+      "id": "seg03_rehook_wave_a",
+      "beat": "beat3",
+      "text": "Now watch what really happens. The instant copper touches one thread, a stress wave",
+      "planned_start_s": 12.0,
+      "planned_end_s": 16.3,
+      "start_s": 12.0,
+      "end_s": 16.2583,
+      "duration_s": 4.2583,
+      "rate": "+3%",
+      "atempo": 1.0341,
+      "pause_before_ms": 180,
+      "actual_gap_before_ms": 195.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Now",
+          "start_s": 12.0,
+          "end_s": 12.1424
+        },
+        {
+          "word": "watch",
+          "start_s": 12.1542,
+          "end_s": 12.3659
+        },
+        {
+          "word": "what",
+          "start_s": 12.3777,
+          "end_s": 12.5306
+        },
+        {
+          "word": "really",
+          "start_s": 12.5424,
+          "end_s": 12.7424
+        },
+        {
+          "word": "happens.",
+          "start_s": 12.7541,
+          "end_s": 13.2952
+        },
+        {
+          "word": "The",
+          "start_s": 13.635,
+          "end_s": 13.8114
+        },
+        {
+          "word": "instant",
+          "start_s": 13.8232,
+          "end_s": 14.1408
+        },
+        {
+          "word": "copper",
+          "start_s": 14.1526,
+          "end_s": 14.482
+        },
+        {
+          "word": "touches",
+          "start_s": 14.4937,
+          "end_s": 14.8701
+        },
+        {
+          "word": "one",
+          "start_s": 14.8819,
+          "end_s": 15.1172
+        },
+        {
+          "word": "thread,",
+          "start_s": 15.1289,
+          "end_s": 15.4818
+        },
+        {
+          "word": "a",
+          "start_s": 15.5524,
+          "end_s": 15.5877
+        },
+        {
+          "word": "stress",
+          "start_s": 15.5995,
+          "end_s": 15.9054
+        },
+        {
+          "word": "wave",
+          "start_s": 15.9171,
+          "end_s": 16.2583
+        }
+      ]
+    },
+    {
+      "id": "seg04_rehook_wave_b",
+      "beat": "beat3",
+      "text": "races outward at twenty times bullet speed, turning thousands of yarns into a catching net.",
+      "planned_start_s": 16.35,
+      "planned_end_s": 20.35,
+      "start_s": 16.35,
+      "end_s": 20.2998,
+      "duration_s": 3.9497,
+      "rate": "+18%",
+      "atempo": 1.0364,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 91.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "races",
+          "start_s": 16.35,
+          "end_s": 16.6844
+        },
+        {
+          "word": "outward",
+          "start_s": 16.6946,
+          "end_s": 16.9602
+        },
+        {
+          "word": "at",
+          "start_s": 16.9704,
+          "end_s": 17.0521
+        },
+        {
+          "word": "twenty",
+          "start_s": 17.0623,
+          "end_s": 17.3484
+        },
+        {
+          "word": "times",
+          "start_s": 17.3586,
+          "end_s": 17.6344
+        },
+        {
+          "word": "bullet",
+          "start_s": 17.6446,
+          "end_s": 17.9101
+        },
+        {
+          "word": "speed,",
+          "start_s": 17.9204,
+          "end_s": 18.1962
+        },
+        {
+          "word": "turning",
+          "start_s": 18.2881,
+          "end_s": 18.5435
+        },
+        {
+          "word": "thousands",
+          "start_s": 18.5537,
+          "end_s": 18.9623
+        },
+        {
+          "word": "of",
+          "start_s": 18.9725,
+          "end_s": 19.0338
+        },
+        {
+          "word": "yarns",
+          "start_s": 19.044,
+          "end_s": 19.3811
+        },
+        {
+          "word": "into",
+          "start_s": 19.3913,
+          "end_s": 19.6569
+        },
+        {
+          "word": "a",
+          "start_s": 19.6671,
+          "end_s": 19.7182
+        },
+        {
+          "word": "catching",
+          "start_s": 19.7284,
+          "end_s": 20.0758
+        },
+        {
+          "word": "net.",
+          "start_s": 20.086,
+          "end_s": 20.2998
+        }
+      ]
+    },
+    {
+      "id": "seg05_clay_caliper",
+      "beat": "beat4",
+      "text": "As the slug mushrooms flat, trauma foam and 3D spacer mesh spread the punch into clay, keeping the dent safely under forty-four millimeters.",
+      "planned_start_s": 20.55,
+      "planned_end_s": 27.8,
+      "start_s": 20.6363,
+      "end_s": 27.805,
+      "duration_s": 7.1688,
+      "rate": "+9%",
+      "atempo": 1.0408,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 336.5,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "As",
+          "start_s": 20.6363,
+          "end_s": 20.7395
+        },
+        {
+          "word": "the",
+          "start_s": 20.7506,
+          "end_s": 20.8278
+        },
+        {
+          "word": "slug",
+          "start_s": 20.8388,
+          "end_s": 21.1585
+        },
+        {
+          "word": "mushrooms",
+          "start_s": 21.1696,
+          "end_s": 21.6216
+        },
+        {
+          "word": "flat,",
+          "start_s": 21.6327,
+          "end_s": 21.9635
+        },
+        {
+          "word": "trauma",
+          "start_s": 22.0627,
+          "end_s": 22.3494
+        },
+        {
+          "word": "foam",
+          "start_s": 22.3604,
+          "end_s": 22.7023
+        },
+        {
+          "word": "and",
+          "start_s": 22.7243,
+          "end_s": 22.8236
+        },
+        {
+          "word": "3D",
+          "start_s": 22.8346,
+          "end_s": 23.3198
+        },
+        {
+          "word": "spacer",
+          "start_s": 23.3308,
+          "end_s": 23.7939
+        },
+        {
+          "word": "mesh",
+          "start_s": 23.8049,
+          "end_s": 24.0365
+        },
+        {
+          "word": "spread",
+          "start_s": 24.0475,
+          "end_s": 24.3342
+        },
+        {
+          "word": "the",
+          "start_s": 24.3452,
+          "end_s": 24.4114
+        },
+        {
+          "word": "punch",
+          "start_s": 24.4224,
+          "end_s": 24.6981
+        },
+        {
+          "word": "into",
+          "start_s": 24.7091,
+          "end_s": 24.8745
+        },
+        {
+          "word": "clay,",
+          "start_s": 24.8856,
+          "end_s": 25.2164
+        },
+        {
+          "word": "keeping",
+          "start_s": 25.2825,
+          "end_s": 25.5472
+        },
+        {
+          "word": "the",
+          "start_s": 25.5582,
+          "end_s": 25.6464
+        },
+        {
+          "word": "dent",
+          "start_s": 25.6574,
+          "end_s": 25.889
+        },
+        {
+          "word": "safely",
+          "start_s": 25.9,
+          "end_s": 26.3852
+        },
+        {
+          "word": "under",
+          "start_s": 26.3962,
+          "end_s": 26.6278
+        },
+        {
+          "word": "forty-four",
+          "start_s": 26.6388,
+          "end_s": 27.1571
+        },
+        {
+          "word": "millimeters.",
+          "start_s": 27.1681,
+          "end_s": 27.805
+        }
+      ]
+    },
+    {
+      "id": "seg06_rifle_pierce",
+      "beat": "beat5",
+      "text": "But a pointed rifle round slices straight through soft Kevlar.",
+      "planned_start_s": 28.0,
+      "planned_end_s": 31.15,
+      "start_s": 28.0,
+      "end_s": 31.0403,
+      "duration_s": 3.0403,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "pause_before_ms": 180,
+      "actual_gap_before_ms": 195.0,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "But",
+          "start_s": 28.0,
+          "end_s": 28.0531
+        },
+        {
+          "word": "a",
+          "start_s": 28.0652,
+          "end_s": 28.1133
+        },
+        {
+          "word": "pointed",
+          "start_s": 28.1253,
+          "end_s": 28.4979
+        },
+        {
+          "word": "rifle",
+          "start_s": 28.5099,
+          "end_s": 28.8945
+        },
+        {
+          "word": "round",
+          "start_s": 28.9065,
+          "end_s": 29.1589
+        },
+        {
+          "word": "slices",
+          "start_s": 29.1709,
+          "end_s": 29.6517
+        },
+        {
+          "word": "straight",
+          "start_s": 29.6637,
+          "end_s": 30.0243
+        },
+        {
+          "word": "through",
+          "start_s": 30.0364,
+          "end_s": 30.2046
+        },
+        {
+          "word": "soft",
+          "start_s": 30.2166,
+          "end_s": 30.5532
+        },
+        {
+          "word": "Kevlar.",
+          "start_s": 30.5652,
+          "end_s": 31.0403
+        }
+      ]
+    },
+    {
+      "id": "seg07_steel_spall",
+      "beat": "beat5",
+      "text": "Raw steel stops it, yet blasts deadly shrapnel toward your neck.",
+      "planned_start_s": 31.3,
+      "planned_end_s": 34.35,
+      "start_s": 31.3,
+      "end_s": 34.3093,
+      "duration_s": 3.0093,
+      "rate": "+4%",
+      "atempo": 1.0416,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 259.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Raw",
+          "start_s": 31.3,
+          "end_s": 31.4566
+        },
+        {
+          "word": "steel",
+          "start_s": 31.4681,
+          "end_s": 31.7562
+        },
+        {
+          "word": "stops",
+          "start_s": 31.7677,
+          "end_s": 32.0788
+        },
+        {
+          "word": "it,",
+          "start_s": 32.0903,
+          "end_s": 32.2286
+        },
+        {
+          "word": "yet",
+          "start_s": 32.2517,
+          "end_s": 32.436
+        },
+        {
+          "word": "blasts",
+          "start_s": 32.4476,
+          "end_s": 32.8048
+        },
+        {
+          "word": "deadly",
+          "start_s": 32.8163,
+          "end_s": 33.1159
+        },
+        {
+          "word": "shrapnel",
+          "start_s": 33.1275,
+          "end_s": 33.5654
+        },
+        {
+          "word": "toward",
+          "start_s": 33.5769,
+          "end_s": 33.8304
+        },
+        {
+          "word": "your",
+          "start_s": 33.8419,
+          "end_s": 33.9341
+        },
+        {
+          "word": "neck.",
+          "start_s": 33.9456,
+          "end_s": 34.3093
+        }
+      ]
+    },
+    {
+      "id": "seg08_ceramic_intro",
+      "beat": "beat6",
+      "text": "Instead, Level Four uses ceramic.",
+      "planned_start_s": 34.55,
+      "planned_end_s": 36.15,
+      "start_s": 34.55,
+      "end_s": 36.1304,
+      "duration_s": 1.5804,
+      "rate": "+20%",
+      "atempo": 1.0311,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 240.7,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Instead,",
+          "start_s": 34.55,
+          "end_s": 34.9254
+        },
+        {
+          "word": "Level",
+          "start_s": 34.9658,
+          "end_s": 35.188
+        },
+        {
+          "word": "Four",
+          "start_s": 35.1981,
+          "end_s": 35.3899
+        },
+        {
+          "word": "uses",
+          "start_s": 35.4,
+          "end_s": 35.6525
+        },
+        {
+          "word": "ceramic.",
+          "start_s": 35.6626,
+          "end_s": 36.1304
+        }
+      ]
+    },
+    {
+      "id": "seg09_ceramic_climax",
+      "beat": "beat6",
+      "text": "Silicon-carbide grinds the steel tip flat, shatters into a cone, and lets backing layers trap every shard.",
+      "planned_start_s": 36.35,
+      "planned_end_s": 41.8,
+      "start_s": 36.35,
+      "end_s": 41.7436,
+      "duration_s": 5.3936,
+      "rate": "+4%",
+      "atempo": 1.0947,
+      "pause_before_ms": 160,
+      "actual_gap_before_ms": 219.6,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "Silicon-carbide",
+          "start_s": 36.35,
+          "end_s": 37.15
+        },
+        {
+          "word": "grinds",
+          "start_s": 37.161,
+          "end_s": 37.4799
+        },
+        {
+          "word": "the",
+          "start_s": 37.491,
+          "end_s": 37.579
+        },
+        {
+          "word": "steel",
+          "start_s": 37.5899,
+          "end_s": 37.9419
+        },
+        {
+          "word": "tip",
+          "start_s": 37.9529,
+          "end_s": 38.1509
+        },
+        {
+          "word": "flat,",
+          "start_s": 38.1618,
+          "end_s": 38.4698
+        },
+        {
+          "word": "shatters",
+          "start_s": 38.5798,
+          "end_s": 38.9757
+        },
+        {
+          "word": "into",
+          "start_s": 38.9867,
+          "end_s": 39.2507
+        },
+        {
+          "word": "a",
+          "start_s": 39.2616,
+          "end_s": 39.3056
+        },
+        {
+          "word": "cone,",
+          "start_s": 39.3167,
+          "end_s": 39.7016
+        },
+        {
+          "word": "and",
+          "start_s": 39.7786,
+          "end_s": 39.8995
+        },
+        {
+          "word": "lets",
+          "start_s": 39.9106,
+          "end_s": 40.1085
+        },
+        {
+          "word": "backing",
+          "start_s": 40.1195,
+          "end_s": 40.4714
+        },
+        {
+          "word": "layers",
+          "start_s": 40.4825,
+          "end_s": 40.7794
+        },
+        {
+          "word": "trap",
+          "start_s": 40.7904,
+          "end_s": 41.0984
+        },
+        {
+          "word": "every",
+          "start_s": 41.1533,
+          "end_s": 41.3183
+        },
+        {
+          "word": "shard.",
+          "start_s": 41.3293,
+          "end_s": 41.7436
+        }
+      ]
+    },
+    {
+      "id": "seg10_loop_finale",
+      "beat": "beat7",
+      "text": "And all seven layers work together when",
+      "planned_start_s": 42.0,
+      "planned_end_s": 44.2,
+      "start_s": 42.0,
+      "end_s": 43.8523,
+      "duration_s": 1.8523,
+      "rate": "-4%",
+      "atempo": 1.0,
+      "pause_before_ms": 45,
+      "actual_gap_before_ms": 256.4,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "And",
+          "start_s": 42.0,
+          "end_s": 42.0705
+        },
+        {
+          "word": "all",
+          "start_s": 42.0835,
+          "end_s": 42.2658
+        },
+        {
+          "word": "seven",
+          "start_s": 42.2788,
+          "end_s": 42.5913
+        },
+        {
+          "word": "layers",
+          "start_s": 42.6043,
+          "end_s": 42.9038
+        },
+        {
+          "word": "work",
+          "start_s": 42.9168,
+          "end_s": 43.1512
+        },
+        {
+          "word": "together",
+          "start_s": 43.1643,
+          "end_s": 43.4898
+        },
+        {
+          "word": "when",
+          "start_s": 43.5028,
+          "end_s": 43.8523
+        }
+      ]
+    }
+  ]
+}
