@@ -1009,6 +1009,11 @@ def _append_from_blend(
         if not include_lights_cameras and obj.type in ("CAMERA", "LIGHT", "LIGHT_PROBE"):
             bpy.data.objects.remove(obj, do_unlink=True)
             continue
+        nm_u = obj.name.upper()
+        if nm_u.startswith(("WGT-", "WGT_", "CS_", "WGTS_")):
+            obj.hide_render = True
+            obj.hide_viewport = True
+            continue
         kept.append(obj)
     return kept
 
@@ -1055,7 +1060,10 @@ def import_3d_asset(
             bpy.ops.import_scene.fbx(filepath=str(local_path))
         else:
             raise ValueError(f"Unsupported 3D asset extension {ext!r} for {local_path}")
-        imported = [o for o in bpy.data.objects if o not in before]
+        imported = [
+            o for o in bpy.data.objects
+            if o not in before and not o.name.upper().startswith(("WGT-", "WGT_", "CS_", "WGTS_"))
+        ]
 
     if not imported:
         raise RuntimeError(f"Importer produced 0 usable objects for {local_path}")
