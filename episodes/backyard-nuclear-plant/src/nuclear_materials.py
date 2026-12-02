@@ -58,7 +58,7 @@ def _make_striped_lawn_mat() -> Any:
         box_blend=0.25,
         normal_strength=0.95,
         roughness_mult=1.08,
-        tint_rgba=(0.48, 0.86, 0.34, 1.0),
+        tint_rgba=(0.24, 0.78, 0.14, 1.0),
     )
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -208,7 +208,7 @@ def _make_optical_glass(name: str, tint: tuple[float, float, float, float] = (0.
 
 
 def _make_cherenkov_water_mat() -> Any:
-    """Deep crystal-clear water with animated electric-blue Cherenkov volumetric shimmer + shadow bypass."""
+    """Deep crystal-clear cobalt-blue water with hypnotic Cherenkov absorption (zero milky white washout)."""
     mat = bpy.data.materials.new(name="Mat_Cherenkov_Water")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -216,37 +216,39 @@ def _make_cherenkov_water_mat() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.16, 0.66, 1.0, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.045
+    bsdf.inputs["Base Color"].default_value = (0.04, 0.34, 0.96, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.03
     bsdf.inputs["IOR"].default_value = 1.333
-    _set_bsdf_input(bsdf, ("Transmission Weight", "Transmission"), 0.92)
-    _set_bsdf_input(bsdf, ("Emission Color", "Emission"), (0.04, 0.48, 1.0, 1.0))
-    _set_bsdf_input(bsdf, ("Emission Strength",), 0.42)
+    _set_bsdf_input(bsdf, ("Transmission Weight", "Transmission"), 0.96)
+    _set_bsdf_input(bsdf, ("Emission Color", "Emission"), (0.01, 0.20, 0.95, 1.0))
+    _set_bsdf_input(bsdf, ("Emission Strength",), 0.12)
 
-    # Gentle water surface ripple bump
+    # Subtle water surface ripple bump
     tc = nt.nodes.new("ShaderNodeTexCoord")
     noise = nt.nodes.new("ShaderNodeTexNoise")
-    noise.inputs["Scale"].default_value = 3.5
+    noise.inputs["Scale"].default_value = 4.2
     noise.inputs["Detail"].default_value = 5.0
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.045
-    bump.inputs["Distance"].default_value = 0.015
+    bump.inputs["Strength"].default_value = 0.035
+    bump.inputs["Distance"].default_value = 0.012
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _add_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
-    # Subtle blue volume absorption + scatter inside the water block
+    # Pure deep cobalt-blue volume absorption + gentle scatter so submerged rods glow vividly!
     vol = nt.nodes.new("ShaderNodeVolumePrincipled")
-    vol.inputs["Color"].default_value = (0.08, 0.56, 1.0, 1.0)
-    vol.inputs["Density"].default_value = 0.09
-    vol.inputs["Anisotropy"].default_value = 0.55
-    _set_bsdf_input(vol, ("Emission Color",), (0.03, 0.48, 1.0, 1.0))
+    vol.inputs["Color"].default_value = (0.01, 0.22, 0.95, 1.0)
+    vol.inputs["Density"].default_value = 0.028
+    vol.inputs["Anisotropy"].default_value = 0.65
+    if "Absorption Color" in vol.inputs:
+        vol.inputs["Absorption Color"].default_value = (0.02, 0.26, 0.98, 1.0)
+    _set_bsdf_input(vol, ("Emission Color",), (0.008, 0.26, 1.0, 1.0))
     em_sock = vol.inputs.get("Emission Strength")
     if em_sock is not None:
         for f in (1, 340, 380, 425, 465, 525, 900):
-            _key_value(em_sock, f, 0.06 + 0.045 * C.cherenkov_strength_at(f))
+            _key_value(em_sock, f, 0.015 + 0.012 * C.cherenkov_strength_at(f))
     nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     return mat
 
@@ -257,9 +259,9 @@ def _make_volume_cloud_mat(
     density: float,
     emission_color: tuple[float, float, float, float] | None = None,
     emission_strength: float = 0.0,
-    noise_scale: float = 1.6,
+    noise_scale: float = 1.8,
 ) -> Any:
-    """Soft volumetric steam/vapor cloud using Object-space spherical falloff + 3D turbulent noise."""
+    """Soft turbulent billowing volumetric steam/vapor cloud with strong 3D noise erosion."""
     mat = bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
@@ -268,7 +270,7 @@ def _make_volume_cloud_mat(
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     vol = nt.nodes.new("ShaderNodeVolumePrincipled")
     vol.inputs["Color"].default_value = color
-    vol.inputs["Anisotropy"].default_value = 0.45
+    vol.inputs["Anisotropy"].default_value = 0.42
     if emission_color is not None and emission_strength > 0.0:
         _set_bsdf_input(vol, ("Emission Color",), emission_color)
         _set_bsdf_input(vol, ("Emission Strength",), emission_strength)
@@ -280,14 +282,23 @@ def _make_volume_cloud_mat(
 
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.inputs["Scale"].default_value = noise_scale
-    noise.inputs["Detail"].default_value = 6.0
-    noise.inputs["Roughness"].default_value = 0.58
+    noise.inputs["Detail"].default_value = 8.0
+    noise.inputs["Roughness"].default_value = 0.68
+    noise.inputs["Distortion"].default_value = 1.65
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+    # Carve crisp billowy edges so spheres never look smooth/geometric
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.inputs["From Min"].default_value = 0.34
+    mr.inputs["From Max"].default_value = 0.78
+    mr.inputs["To Min"].default_value = 0.0
+    mr.inputs["To Max"].default_value = 1.0
+    nt.links.new(noise.outputs["Fac"], mr.inputs["Value"])
 
     mul1 = nt.nodes.new("ShaderNodeMath")
     mul1.operation = "MULTIPLY"
     nt.links.new(grad.outputs["Fac"], mul1.inputs[0])
-    nt.links.new(noise.outputs["Fac"], mul1.inputs[1])
+    nt.links.new(mr.outputs["Result"], mul1.inputs[1])
 
     mul2 = nt.nodes.new("ShaderNodeMath")
     mul2.operation = "MULTIPLY"
@@ -319,20 +330,20 @@ def _make_reactor_core_mat() -> Any:
 
 
 def _make_cherenkov_fuel_rack_mat() -> Any:
-    """Submerged spent fuel rods radiating vivid electric-blue Cherenkov light."""
+    """Submerged spent fuel rods radiating rich electric cobalt-cyan Cherenkov light (zero white blow-out)."""
     mat = _make_simple_principled(
         "Mat_Cherenkov_Fuel",
-        color=(0.15, 0.58, 1.0, 1.0),
-        metallic=0.75,
-        roughness=0.18,
-        emission_color=(0.06, 0.56, 1.0, 1.0),
-        emission_strength=6.0,
+        color=(0.04, 0.36, 1.0, 1.0),
+        metallic=0.55,
+        roughness=0.20,
+        emission_color=(0.015, 0.34, 1.0, 1.0),
+        emission_strength=4.5,
     )
     bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     em_sock = bsdf.inputs.get("Emission Strength")
     if em_sock is not None:
         for f in range(1, C.TOTAL_FRAMES + 1, 15):
-            _key_value(em_sock, f, C.cherenkov_strength_at(f))
+            _key_value(em_sock, f, 2.4 + 0.55 * C.cherenkov_strength_at(f))
     return mat
 
 
@@ -527,6 +538,15 @@ def build_all_materials() -> dict[str, Any]:
     )
 
     # Optical Water, Glass & Volumetric Clouds
+    mats["pool_concrete_dark"] = _make_simple_principled(
+        "Mat_Pool_DarkConcrete",
+        color=(0.04, 0.07, 0.14, 1.0),
+        metallic=0.05,
+        roughness=0.38,
+        coat=0.30,
+        bump_scale=18.0,
+        bump_strength=0.12,
+    )
     mats["pool_glass"] = _make_optical_glass("Mat_Pool_CutawayGlass", tint=(0.92, 0.97, 1.0, 1.0), ior=1.48, roughness=0.025)
     mats["steam_water"] = _make_optical_glass("Mat_SteamGen_Water", tint=(0.55, 0.88, 1.0, 1.0), ior=1.333, roughness=0.06)
     mats["cherenkov_water"] = _make_cherenkov_water_mat()

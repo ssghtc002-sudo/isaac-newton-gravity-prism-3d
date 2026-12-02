@@ -125,9 +125,9 @@ DOME_INNER_R: float = 2.68      # 0.50m thick cutaway wall (~4ft visual silhouet
 DOME_CYL_H: float = 5.55        # Cylinder top at Z = +1.75m
 DOME_PEAK_Z: float = PIT_Z_FLOOR + DOME_CYL_H + DOME_OUTER_R  # +4.93m
 
-TURBINE_POS: tuple[float, float, float] = (5.75, 1.35, 0.0)
-GENERATOR_POS: tuple[float, float, float] = (7.45, 1.35, 0.0)
-DIESEL_GEN_POS: tuple[float, float, float] = (4.75, -0.95, 0.0)
+TURBINE_POS: tuple[float, float, float] = (5.35, 0.45, 0.0)
+GENERATOR_POS: tuple[float, float, float] = (7.15, 0.45, 0.0)
+DIESEL_GEN_POS: tuple[float, float, float] = (8.95, -0.95, 0.0)
 
 POOL_POS: tuple[float, float, float] = (-5.95, -0.15, PIT_Z_FLOOR)
 POOL_WIDTH: float = 3.55
@@ -141,10 +141,10 @@ TOWER_WAIST_R: float = 2.08
 TOWER_TOP_R: float = 2.42
 TOWER_HEIGHT: float = 11.40
 
-GNOME_POS: tuple[float, float, float] = (-5.65, 5.10, 0.0)
+GNOME_POS: tuple[float, float, float] = (-5.65, 5.40, 0.0)
 GNOME_HEIGHT: float = 0.72
-PELLET_POS: tuple[float, float, float] = (-5.35, 4.82, 0.34)
-COAL_PILE_POS: tuple[float, float, float] = (-6.52, 5.35, 0.0)
+PELLET_POS: tuple[float, float, float] = (-5.36, 5.18, 0.34)
+COAL_PILE_POS: tuple[float, float, float] = (-6.42, 5.58, 0.0)
 
 PYLON_POS: tuple[float, float, float] = (2.85, 8.60, 0.0)
 
@@ -322,10 +322,10 @@ def camera_pose_at(frame: int) -> dict[str, Any]:
         fstop = 2.8
         beat = "B1A_CORE_DROP"
     elif f <= BEATS["B1B_TWO_LOOPS"][1]:
-        # Beat 1B (1.5-3.25s): Glide across glowing U-tube steam generator -> spinning turbine
+        # Beat 1B (1.5-3.25s): Glide across glowing U-tube steam generator -> unobstructed spinning turbine
         t = smoothstep((f - 91) / 104.0)
-        loc = _lerp3((0.20, -9.80, -0.10), (3.10, -11.40, 0.65), t)
-        tgt = _lerp3((0.65, 0.10, -1.55), (3.20, 0.85, -0.45), t)
+        loc = _lerp3((0.40, -9.80, 0.15), (3.85, -10.40, 1.35), t)
+        tgt = _lerp3((1.05, 0.15, -1.25), (4.65, 0.45, 0.45), t)
         lens = 40.0
         fstop = 3.5
         beat = "B1B_TWO_LOOPS"
@@ -354,12 +354,12 @@ def camera_pose_at(frame: int) -> dict[str, Any]:
         fstop = 5.0
         beat = "B3A_TOWER_STEAM"
     elif f <= BEATS["B3B_GNOME_PELLET"][1]:
-        # Beat 3B (10.50-12.25s): Iconic macro cut on CC0 Garden Gnome + fingertip pellet vs coal
+        # Beat 3B (10.50-12.25s): Unobstructed hero macro on CC0 Garden Gnome + fingertip pellet vs coal (past pool rail Y=1.52!)
         t = smoothstep((f - 631) / 104.0)
-        loc = _lerp3((-5.75, 1.05, 0.76), (-6.05, 1.45, 0.68), t)
-        tgt = _lerp3((-5.98, 5.12, 0.34), (-6.02, 5.16, 0.34), t)
-        lens = 42.0
-        fstop = 2.4
+        loc = _lerp3((-5.65, 2.45, 0.62), (-5.92, 2.85, 0.56), t)
+        tgt = _lerp3((-5.88, 5.38, 0.34), (-5.92, 5.42, 0.34), t)
+        lens = 34.0
+        fstop = 2.6
         beat = "B3B_GNOME_PELLET"
     else:
         # Beat 4 (12.25-15.00s): Grand rising crane pull-back revealing full backyard nuclear plant & lit town

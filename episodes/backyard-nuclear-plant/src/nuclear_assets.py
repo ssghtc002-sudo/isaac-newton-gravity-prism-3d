@@ -573,22 +573,23 @@ def build_containment_dome(mats: dict[str, Any], col: Any) -> Any:
             child.keyframe_insert("hide_render", frame=f)
             child.keyframe_insert("hide_viewport", frame=f)
 
-    # Impact dust ring puff around dome base when it slams at f=278..318!
+    # Impact dust ring flush on pit floor around dome base when it slams at f=278..318!
     dust_root = bpy.data.objects.new("FX_DomeSlamDust", None)
-    dust_root.location = (C.DOME_POS[0], C.DOME_POS[1], 0.15)
+    dust_root.location = (C.DOME_POS[0], C.DOME_POS[1], C.PIT_Z_FLOOR + 0.18)
     col.objects.link(dust_root)
     for i in range(8):
         ang = math.radians(-160.0 + i * 24.0)
         bm_d = bmesh.new()
-        bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=0.65)
+        bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=0.85)
         dp = _link_mesh(f"SlamDust_{i}", bm_d, mats["dust_ring"], col, smooth=True, parent=dust_root)
-        dp.location = (3.35 * math.cos(ang), 3.35 * math.sin(ang), 0.35)
+        dp.location = (3.35 * math.cos(ang), 3.35 * math.sin(ang), 0.15)
+        dp.scale = (1.35, 1.35, 0.32)
 
     for f in (1, 276, 278, 282, 290, 304, 322, C.TOTAL_FRAMES):
-        active = 278 <= f <= 320
-        t = C.clamp01((f - 278) / 40.0)
-        sc = 0.75 + 0.95 * t if active else 0.01
-        dust_root.scale = (sc, sc, 0.55 + 0.5 * t if active else 0.01)
+        active = 278 <= f <= 316
+        t = C.clamp01((f - 278) / 38.0)
+        sc = 0.85 + 0.75 * t if active else 0.01
+        dust_root.scale = (sc, sc, 0.45 + 0.35 * t if active else 0.01)
         dust_root.keyframe_insert("scale", frame=f)
         for child in dust_root.children:
             child.hide_render = not active
@@ -611,11 +612,11 @@ def build_spent_fuel_pool(mats: dict[str, Any], col: Any) -> Any:
     w, d, h = C.POOL_WIDTH, C.POOL_DEPTH_Y, C.POOL_HEIGHT
     wall = 0.24
 
-    # Thick U-shaped concrete pool basin (Left, Right, Back, Bottom) with OPEN glass front!
-    _make_box("Pool_BottomSlab", (0.0, 0.0, wall * 0.5), (w, d, wall), mats["concrete_dome"], col, bevel=0.02, parent=root)
-    _make_box("Pool_BackWall", (0.0, d * 0.5 - wall * 0.5, h * 0.5), (w, wall, h), mats["concrete_dome"], col, bevel=0.02, parent=root)
-    _make_box("Pool_LeftWall", (-w * 0.5 + wall * 0.5, 0.0, h * 0.5), (wall, d, h), mats["concrete_dome"], col, bevel=0.02, parent=root)
-    _make_box("Pool_RightWall", (w * 0.5 - wall * 0.5, 0.0, h * 0.5), (wall, d, h), mats["concrete_dome"], col, bevel=0.02, parent=root)
+    # Thick U-shaped dark wet concrete pool basin so Cherenkov electric-blue pops with maximum contrast!
+    _make_box("Pool_BottomSlab", (0.0, 0.0, wall * 0.5), (w, d, wall), mats["pool_concrete_dark"], col, bevel=0.02, parent=root)
+    _make_box("Pool_BackWall", (0.0, d * 0.5 - wall * 0.5, h * 0.5), (w, wall, h), mats["pool_concrete_dark"], col, bevel=0.02, parent=root)
+    _make_box("Pool_LeftWall", (-w * 0.5 + wall * 0.5, 0.0, h * 0.5), (wall, d, h), mats["pool_concrete_dark"], col, bevel=0.02, parent=root)
+    _make_box("Pool_RightWall", (w * 0.5 - wall * 0.5, 0.0, h * 0.5), (wall, d, h), mats["pool_concrete_dark"], col, bevel=0.02, parent=root)
 
     # Crystal-clear beveled optical cutaway glass front window (LightPath Shadow Bypass!)
     _make_box("Pool_FrontGlass", (0.0, -d * 0.5 + 0.04, h * 0.5), (w - wall * 1.8, 0.07, h - 0.14), mats["pool_glass"], col, bevel=0.01, parent=root)
@@ -681,31 +682,35 @@ def build_spent_fuel_pool(mats: dict[str, Any], col: Any) -> Any:
             bub.location = (bx, by, zb)
             bub.keyframe_insert("location", frame=f)
 
-    # Iconic Cherenkov Electric-Blue Underwater Area + Point Lights
+    # Focused Deep Electric-Blue Cherenkov Underwater Lights (low specular so ZERO white sphere reflection on glass!)
     ch_lt = bpy.data.lights.new("Light_CherenkovBlue", type="POINT")
-    ch_lt.color = (0.05, 0.54, 1.0)
-    ch_lt.shadow_soft_size = 0.65
+    ch_lt.color = (0.01, 0.28, 1.0)
+    ch_lt.shadow_soft_size = 0.08
+    if hasattr(ch_lt, "specular_factor"):
+        ch_lt.specular_factor = 0.04
     ch_obj = bpy.data.objects.new("Light_CherenkovBlue", ch_lt)
     ch_obj.parent = root
-    ch_obj.location = (0.0, -0.35, 1.55)
+    ch_obj.location = (0.0, -0.20, 1.35)
     col.objects.link(ch_obj)
 
     ch_up = bpy.data.lights.new("Light_CherenkovCausticRim", type="AREA")
     ch_up.shape = "RECTANGLE"
     ch_up.size = 2.6
     ch_up.size_y = 2.2
-    ch_up.color = (0.08, 0.62, 1.0)
+    ch_up.color = (0.01, 0.34, 1.0)
+    if hasattr(ch_up, "specular_factor"):
+        ch_up.specular_factor = 0.08
     ch_up_obj = bpy.data.objects.new("Light_CherenkovCausticRim", ch_up)
     ch_up_obj.parent = root
-    ch_up_obj.location = (0.0, 0.0, 0.55)
+    ch_up_obj.location = (0.0, 0.0, 0.42)
     ch_up_obj.rotation_euler = (math.radians(180.0), 0.0, 0.0)  # Points straight up through water!
     col.objects.link(ch_up_obj)
 
     for f in range(1, C.TOTAL_FRAMES + 1, 15):
         st = C.cherenkov_strength_at(f)
-        ch_lt.energy = 280.0 + 145.0 * st
+        ch_lt.energy = 110.0 + 38.0 * st
         ch_lt.keyframe_insert("energy", frame=f)
-        ch_up.energy = 160.0 + 90.0 * st
+        ch_up.energy = 75.0 + 26.0 * st
         ch_up.keyframe_insert("energy", frame=f)
 
     return root
@@ -779,10 +784,16 @@ def build_cooling_tower(mats: dict[str, Any], col: Any) -> Any:
             bmesh.ops.create_cone(bm_st, cap_ends=True, segments=8, radius1=0.11, radius2=0.11, depth=vec.length, matrix=m)
     _link_mesh("CoolingTower_DiagonalStruts", bm_st, mats["concrete_cut"], col, smooth=True, parent=root)
 
-    # Rise animation out of lawn (f=528..584)
-    for f in sorted(set([1, 526] + list(range(528, 590, 4)) + [584, C.TOTAL_FRAMES])):
+    # Rise animation out of lawn (f=528..584) + strictly hidden prior to f=526!
+    for f in sorted(set([1, 524, 526] + list(range(528, 590, 4)) + [584, C.TOTAL_FRAMES])):
         root.location = (C.TOWER_POS[0], C.TOWER_POS[1], C.TOWER_POS[2] + C.tower_z_offset_at(f))
         root.keyframe_insert("location", frame=f)
+        vis = f >= 526
+        for child in root.children:
+            child.hide_render = not vis
+            child.hide_viewport = not vis
+            child.keyframe_insert("hide_render", frame=f)
+            child.keyframe_insert("hide_viewport", frame=f)
 
     # Volumetric Pure-White Sunlit Steam Plume rising gently from the cooling tower mouth!
     plume_root = bpy.data.objects.new("FX_CoolingTowerSteam", None)
@@ -839,7 +850,7 @@ def build_gnome_and_fuel_scale(mats: dict[str, Any], col: Any) -> Any:
             ground_z0=True,
         )
         gnome.location = (gx, gy, gz)
-        # Poly Haven glTF props face +Y or -Y; face cleanly toward camera (-Y) with slight 3/4 turn
+        # Face cleanly toward camera (-Y) with slight 3/4 turn
         gnome.rotation_euler = (0.0, 0.0, math.radians(-16.0))
     except Exception as exc:  # noqa: BLE001
         print(f"[nuclear_assets] WARN: CC0 garden_gnome fallback ({exc})")
@@ -890,23 +901,27 @@ def build_gnome_and_fuel_scale(mats: dict[str, Any], col: Any) -> Any:
     plt_obj.parent = pellet_root
     col.objects.link(plt_obj)
 
-    # Matte-Black Faceted Heap of Coal Chunks right next to the gnome ("equals a ton of coal!")
+    # Organic Jagged Matte-Black Heap of Coal Rocks right next to the gnome ("equals a ton of coal!")
     bm_coal = bmesh.new()
     rng = random.Random(108)
     cx, cy, cz = C.COAL_PILE_POS
-    for i in range(52):
-        layer = i / 52.0
-        rad = rng.uniform(0.0, 0.56 * (1.0 - 0.72 * layer))
+    for i in range(58):
+        layer = i / 58.0
+        rad = rng.uniform(0.0, 0.50 * (1.0 - 0.72 * layer))
         ang = rng.uniform(0.0, 2.0 * math.pi)
         px = cx + rad * math.cos(ang)
         py = cy + rad * math.sin(ang)
-        pz = cz + 0.06 + 0.44 * layer * (1.0 - 0.5 * (rad / 0.58))
-        sx = rng.uniform(0.08, 0.16)
-        sy = rng.uniform(0.07, 0.15)
-        sz = rng.uniform(0.06, 0.13)
+        pz = cz + 0.05 + 0.38 * layer * (1.0 - 0.5 * (rad / 0.52))
+        sx = rng.uniform(0.06, 0.13)
+        sy = rng.uniform(0.06, 0.12)
+        sz = rng.uniform(0.05, 0.10)
         rot_m = Matrix.Rotation(rng.uniform(0, 6.28), 4, "Z") @ Matrix.Rotation(rng.uniform(0, 3.14), 4, "X")
         m = Matrix.Translation((px, py, pz)) @ rot_m @ Matrix.Diagonal((sx, sy, sz, 1.0))
-        bmesh.ops.create_icosphere(bm_coal, subdivisions=1, radius=1.0, matrix=m)
+        res = bmesh.ops.create_icosphere(bm_coal, subdivisions=2, radius=1.0, matrix=m)
+        for v in res["verts"]:
+            v.co.x += rng.uniform(-0.015, 0.015)
+            v.co.y += rng.uniform(-0.015, 0.015)
+            v.co.z += rng.uniform(-0.012, 0.012)
     _link_mesh("Hero_CoalMound", bm_coal, mats["coal_matte"], col, smooth=False)
 
     return gnome

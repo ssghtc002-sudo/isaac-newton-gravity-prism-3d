@@ -133,31 +133,33 @@ def build_lawn_and_cutaway_pit(mats: dict[str, Any], col: Any) -> None:
     # 1. Lawn slabs surrounding the pit (Left, Right, Back — open front cross-section at Y = yf!)
     turf_h = 0.16
     turf_z = -0.08
-    # Back lawn stretching far behind pit to suburban street/horizon
-    _make_box("Lawn_Back", (0.0, 0.5 * (yb + 46.0), turf_z), (96.0, 46.0 - yb, turf_h), mats["lawn"], col, bevel=0.03)
+    # Back lawn stretching far behind pit to suburban street/horizon (wide so zero edge ever visible!)
+    _make_box("Lawn_Back", (0.0, 0.5 * (yb + 68.0), turf_z), (180.0, 68.0 - yb, turf_h), mats["lawn"], col, bevel=0.03)
     # Left lawn flank alongside pit
-    _make_box("Lawn_Left", (0.5 * (-48.0 + x0), 0.5 * (yf + yb), turf_z), (x0 + 48.0, yb - yf, turf_h), mats["lawn"], col, bevel=0.03)
+    _make_box("Lawn_Left", (0.5 * (-90.0 + x0), 0.5 * (yf + yb), turf_z), (x0 + 90.0, yb - yf, turf_h), mats["lawn"], col, bevel=0.03)
     # Right lawn flank alongside pit (holds Turbine Pad, Diesel Gen, Cooling Tower!)
-    _make_box("Lawn_Right", (0.5 * (x1 + 48.0), 0.5 * (yf + yb), turf_z), (48.0 - x1, yb - yf, turf_h), mats["lawn"], col, bevel=0.03)
+    _make_box("Lawn_Right", (0.5 * (x1 + 90.0), 0.5 * (yf + yb), turf_z), (90.0 - x1, yb - yf, turf_h), mats["lawn"], col, bevel=0.03)
 
-    # 2. Subterranean excavated earth cross-section strata blocks (below turf down to Z = -6.0)
+    # 2. Deep subterranean excavated earth cross-section strata blocks (all the way down to Z = -32m!)
     soil_top = -0.15
-    soil_bot = -6.20
+    soil_bot = -32.0
     soil_h = soil_top - soil_bot
     soil_cz = 0.5 * (soil_top + soil_bot)
 
     # Left cross-section earth mass
-    _make_box("Dirt_LeftCliff", (0.5 * (-48.0 + x0), 0.5 * (yf + yb), soil_cz), (x0 + 48.0, yb - yf, soil_h), mats["dirt"], col, bevel=0.05)
+    _make_box("Dirt_LeftCliff", (0.5 * (-90.0 + x0), 0.5 * (yf + yb), soil_cz), (x0 + 90.0, yb - yf, soil_h), mats["dirt"], col, bevel=0.05)
     # Right cross-section earth mass
-    _make_box("Dirt_RightCliff", (0.5 * (x1 + 48.0), 0.5 * (yf + yb), soil_cz), (48.0 - x1, yb - yf, soil_h), mats["dirt"], col, bevel=0.05)
+    _make_box("Dirt_RightCliff", (0.5 * (x1 + 90.0), 0.5 * (yf + yb), soil_cz), (90.0 - x1, yb - yf, soil_h), mats["dirt"], col, bevel=0.05)
     # Back pit dirt wall
     _make_box("Dirt_BackWall", (0.5 * (x0 + x1), yb + 1.2, soil_cz), (x1 - x0 + 0.6, 2.4, soil_h), mats["dirt"], col, bevel=0.04)
-    # Pit bottom earth & concrete sub-slab
-    _make_box("Dirt_SubFloor", (0.5 * (x0 + x1), 0.5 * (yf + yb), zf - 1.2), (x1 - x0 + 0.4, yb - yf + 0.4, 2.4), mats["dirt"], col)
+    # Deep pit sub-floor earth extending down to Z = -32m (eliminates any sky void below the pit!)
+    sub_h = (zf - 0.15) - soil_bot
+    sub_cz = 0.5 * ((zf - 0.15) + soil_bot)
+    _make_box("Dirt_SubFloor", (0.5 * (x0 + x1), 0.5 * (yf + yb), sub_cz), (x1 - x0 + 0.6, yb - yf + 0.6, sub_h), mats["dirt"], col)
     _make_box("Pit_ConcreteSlab", (0.5 * (x0 + x1), 0.5 * (yf + yb), zf - 0.14), (x1 - x0, yb - yf, 0.28), mats["concrete_dome"], col, bevel=0.02)
 
-    # Beveled concrete foundation apron on right lawn for Turbine + Diesel Generator
-    _make_box("Turbine_ConcretePad", (6.15, 0.85, 0.06), (5.2, 4.6, 0.14), mats["concrete_tower"], col, bevel=0.03)
+    # Beveled concrete foundation apron on right lawn for Turbine + Generator + Diesel Backup
+    _make_box("Turbine_ConcretePad", (6.85, 0.10, 0.06), (6.6, 4.4, 0.14), mats["concrete_tower"], col, bevel=0.03)
     # Concrete divider pier between Spent Fuel Pool (left) and Containment Dome (center)
     _make_box("Pit_DividerWall", (-3.85, -0.05, 0.5 * (zf + 0.0)), (0.55, 4.8, abs(zf)), mats["concrete_dome"], col, bevel=0.03)
 

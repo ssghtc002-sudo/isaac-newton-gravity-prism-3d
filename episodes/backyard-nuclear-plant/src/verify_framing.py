@@ -76,15 +76,15 @@ def run_checks() -> bool:
         (1, "B1A_Frame1_RPV_Core", (-1.65, 0.0, -2.15), -0.35, 0.55),
         (68, "B1A_RodLock_RPV_Core", (-1.65, 0.0, -2.15), -0.35, 0.55),
         (135, "B1B_SteamGen_UTubes", (0.95, 0.0, -1.35), -0.35, 0.55),
-        (185, "B1B_Turbine_Rotor", (5.75, 1.35, 1.05), -0.35, 0.65),
+        (185, "B1B_Turbine_Rotor", (5.35, 0.45, 1.05), -0.35, 0.65),
         (225, "B1C_PipeBurst_Vapor", (0.08, -0.18, 0.30), -0.35, 0.65),
         (285, "B1C_ConcreteDome_Seated", (-0.35, 0.0, 0.40), -0.35, 0.60),
         (420, "B2_Cherenkov_FuelPool", (-5.95, -0.15, -2.10), -0.35, 0.55),
         (485, "B2_Cherenkov_Peak", (-5.95, -0.15, -2.10), -0.35, 0.55),
         (585, "B3A_CoolingTower_Top", (7.60, 9.60, 7.20), -0.35, 0.65),
-        (665, "B3B_Gnome_Head", (-5.65, 5.10, 0.58), -0.35, 0.65),
+        (665, "B3B_Gnome_Head", (-5.65, 5.40, 0.58), -0.35, 0.65),
         (665, "B3B_UO2_Pellet", C.PELLET_POS, -0.40, 0.55),
-        (665, "B3B_CoalMound", (-6.45, 5.35, 0.24), -0.45, 0.55),
+        (665, "B3B_CoalMound", (-6.42, 5.58, 0.24), -0.45, 0.55),
         (825, "B4_FullPlant_Center", (0.80, 6.00, 2.80), -0.35, 0.60),
         (860, "B4_Town_CenterHouse", (-0.60, 23.5, 3.20), -0.35, 0.65),
     ]
@@ -112,9 +112,9 @@ def run_checks() -> bool:
 
     # 8-Corner bounding box check for the Gnome + Pellet + Coal Macro (Beat 3B, f=675)
     pose_g = C.camera_pose_at(675)
-    box_min = (-6.85, 4.70, 0.00)
-    box_max = (-5.20, 5.65, 0.72)
-    corners_ok = True
+    box_min = (-6.82, 5.05, 0.00)
+    box_max = (-5.20, 5.95, 0.72)
+    corners_ok = pose_g["loc"][1] > 2.1  # Strictly past spent fuel pool railing (Y=1.52)!
     max_ax, min_ny, max_ny = 0.0, 9.0, -9.0
     for bx in (box_min[0], box_max[0]):
         for by in (box_min[1], box_max[1]):
