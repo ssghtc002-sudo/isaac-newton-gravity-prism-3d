@@ -288,10 +288,10 @@ def _build_cordura_1000d(local_root: Any = None) -> Any:
     nt.links.new(weave_h, bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
-    _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.40)
-    _set_bsdf(bsdf, ("Sheen Roughness",), 0.55)
-    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.34)
-    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[0]["window"], color=(0.35, 0.88, 1.0, 1.0), peak_strength=0.45)
+    _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.06)
+    _set_bsdf(bsdf, ("Sheen Roughness",), 0.72)
+    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.14)
+    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[0]["window"], color=(0.28, 0.85, 1.0, 1.0), peak_strength=0.10)
     return mat
 
 
@@ -300,7 +300,7 @@ def _wire_beat2_highlight_pulse(
     bsdf: Any,
     window: tuple[int, int],
     color: tuple[float, float, float, float] = (0.28, 0.88, 1.0, 1.0),
-    peak_strength: float = 0.55,
+    peak_strength: float = 0.20,
 ) -> None:
     """Subtle Fresnel rim-highlight pulse strictly during Beat 2 layer callout window (`0.0` outside)."""
     f0, f1 = int(window[0]), int(window[1])
@@ -315,7 +315,7 @@ def _wire_beat2_highlight_pulse(
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.location = (-360, 560)
     lw.inputs["Blend"].default_value = 0.36
-    bias = _map_range(nt, 0.0, 1.0, 0.25, 1.0, loc=(-160, 560))
+    bias = _map_range(nt, 0.0, 1.0, 0.08, 1.0, loc=(-160, 560))
     nt.links.new(lw.outputs["Facing"], bias.inputs["Value"])
     mul = _math(nt, "MULTIPLY", loc=(40, 460))
     nt.links.new(val.outputs[0], mul.inputs[0])
@@ -371,7 +371,7 @@ def _build_ceramic_outer(local_root: Any = None) -> Any:
     _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.18)
     _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.16)
     _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.54)
-    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[1]["window"], color=(0.55, 0.84, 1.0, 1.0), peak_strength=0.42)
+    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[1]["window"], color=(0.45, 0.84, 1.0, 1.0), peak_strength=0.14)
     return mat
 
 
@@ -1318,13 +1318,13 @@ def _build_laser_caliper(name: str, rgba: tuple[float, float, float, float]) -> 
 
 
 def _build_plaque_obsidian() -> Any:
-    """Chamfered dark obsidian callout plaque for Beat 2 f/7.1 exploded-layer showcase (`visible_shadow=False`)."""
+    """Velvety matte obsidian callout plaque for Beat 2 f/7.1 exploded-layer showcase (`visible_shadow=False`, zero glare!)."""
     mat, nt, bsdf, out = _new_material("Mat_BPJ_Plaque_Obsidian")
-    _set_bsdf(bsdf, ("Base Color",), (0.008, 0.012, 0.020, 1.0))
-    _set_bsdf(bsdf, ("Roughness",), 0.44)
-    _set_bsdf(bsdf, ("Metallic",), 0.12)
-    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.25)
-    _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.12)
+    _set_bsdf(bsdf, ("Base Color",), (0.005, 0.008, 0.014, 1.0))
+    _set_bsdf(bsdf, ("Roughness",), 0.78)
+    _set_bsdf(bsdf, ("Metallic",), 0.04)
+    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.10)
+    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.0)
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out, loc=(440, 0))
     return mat
 
@@ -1341,14 +1341,14 @@ def _build_plaque_text_gold() -> Any:
     out.location = (520, 0)
     em = nt.nodes.new("ShaderNodeEmission")
     em.location = (80, 60)
-    em.inputs["Color"].default_value = (1.0, 0.88, 0.56, 1.0)
-    em.inputs["Strength"].default_value = 1.85
+    em.inputs["Color"].default_value = (1.0, 0.88, 0.54, 1.0)
+    em.inputs["Strength"].default_value = 2.05
     _wrap_shadow_bypass(nt, em.outputs["Emission"], out, loc=(320, 0))
     return mat
 
 
 def _build_mach_ring_gold(local_root: Any = None) -> Any:
-    """Hollywood cyan-gold supersonic Mach shock ring & slipstream trail for Beat 1B 3.3s bullet ride."""
+    """Sleek Hollywood cyan-gold supersonic Mach shock ring & slipstream trail for Beat 1B 3.3s bullet ride."""
     mat = bpy.data.materials.get("Mat_BPJ_Mach_Ring_Gold")
     if mat is None:
         mat = bpy.data.materials.new(name="Mat_BPJ_Mach_Ring_Gold")
@@ -1362,10 +1362,9 @@ def _build_mach_ring_gold(local_root: Any = None) -> Any:
     lw.location = (-460, 140)
     lw.inputs["Blend"].default_value = 0.28
 
-    mr_op = _map_range(nt, 0.0, 1.0, 0.05, 0.42, interp="SMOOTHSTEP", clamp=True, loc=(-200, 140))
+    mr_op = _map_range(nt, 0.0, 1.0, 0.03, 0.30, interp="SMOOTHSTEP", clamp=True, loc=(-200, 140))
     nt.links.new(lw.outputs["Facing"], mr_op.inputs["Value"])
 
-    # Warm champagne-gold core blending to electric sky-cyan outer rim
     _, c_fac, _, _, c_out = _mix_rgba(
         nt,
         color_a=(1.0, 0.84, 0.52, 1.0),
@@ -1376,7 +1375,7 @@ def _build_mach_ring_gold(local_root: Any = None) -> Any:
 
     em = nt.nodes.new("ShaderNodeEmission")
     em.location = (100, -100)
-    em.inputs["Strength"].default_value = 2.15
+    em.inputs["Strength"].default_value = 1.45
     nt.links.new(c_out, em.inputs["Color"])
 
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")

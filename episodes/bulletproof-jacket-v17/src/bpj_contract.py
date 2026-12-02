@@ -516,18 +516,18 @@ def camera_pose_at(f: float) -> tuple[tuple[float, float, float], tuple[float, f
         lens, fstop = _lerp(_FRAME1_LENS, 78.0, t), _lerp(_FRAME1_FSTOP, 2.4, t)
 
     # 1B (61..258): EPIC 3.3-SECOND HOLLYWOOD BULLET-TRACKING ORBIT RIDE!
-    # Camera flies 0.34m alongside spinning copper bullet, arcing from front-3/4 to rear-3/4 as SWAT looms ahead!
+    # Camera flies 0.42m alongside spinning copper bullet, arcing smoothly from front-3/4 to rear-3/4
+    # keeping the gleaming bullet + 6 trailing Mach shock rings dead-center as the SWAT Officer looms ahead!
     elif fi <= 258.0:
         t = (fi - 61.0) / (258.0 - 61.0)
         bx, by, bz = stage1_bullet_world_at(fi)
-        # Smooth cinema orbit around bullet from front-right (+0.16 X) to trailing-left (-0.20 X) so Defender looms ahead!
-        orbit_dx = _lerp(+0.18, -0.24, _smoothstep(0.0, 1.0, t))
-        orbit_dy = _lerp(-0.34, -0.44, math.sin(t * math.pi * 0.65))
-        orbit_dz = _lerp(+0.035, +0.015, t)
+        orbit_dx = _lerp(+0.22, -0.26, _smoothstep(0.0, 1.0, t))
+        orbit_dy = _lerp(-0.42, -0.50, math.sin(t * math.pi * 0.72))
+        orbit_dz = _lerp(+0.032, +0.012, t)
         cam = (bx + orbit_dx, by + orbit_dy, bz + orbit_dz)
-        # Aim slightly ahead of bullet tip so both gleaming bullet + looming Defender stay dramatically framed
-        tgt = (bx + _lerp(-0.01, +0.06, t), by, bz)
-        lens, fstop = _lerp(64.0, 52.0, t), _lerp(2.2, 2.6, t)
+        # Aim right at the bullet + Mach wake center so bullet + trailing shock rings sit dead-center!
+        tgt = (bx - _lerp(0.038, 0.012, t), by, bz)
+        lens, fstop = _lerp(56.0, 48.0, t), _lerp(2.4, 2.8, t)
 
     # 1C (259..330): Push-in chest macro -> bullet freezes 1cm from vest & Peephole reveals photoreal heart!
     elif fi <= 330.0:

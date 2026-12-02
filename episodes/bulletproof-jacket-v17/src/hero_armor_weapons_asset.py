@@ -822,14 +822,14 @@ def _build_beat1_bullet_mach_vfx(
     _set_vis_windows(s1_wake, [(f_exit, f_touch)])
     vfx_objs.append(s1_wake)
 
-    # 3. 6 Pulsing Translucent Cyan-Gold Supersonic Mach Shock Rings trailing behind the bullet!
+    # 3. 6 Sleek Pulsing Translucent Cyan-Gold Supersonic Mach Shock Rings trailing behind the bullet!
     ring_specs = (
-        (-0.014, 0.011, 0.0016),
-        (-0.032, 0.018, 0.0018),
-        (-0.054, 0.026, 0.0020),
-        (-0.080, 0.035, 0.0022),
-        (-0.110, 0.045, 0.0023),
-        (-0.145, 0.056, 0.0024),
+        (-0.016, 0.010, 0.00075),
+        (-0.034, 0.016, 0.00085),
+        (-0.056, 0.023, 0.00095),
+        (-0.082, 0.031, 0.00105),
+        (-0.112, 0.040, 0.00110),
+        (-0.146, 0.050, 0.00115),
     )
     for idx, (x_off, r_maj, r_min) in enumerate(ring_specs):
         bm = bmesh.new()
