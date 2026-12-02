@@ -18,6 +18,7 @@ ai3d_paint_image = (
     .apt_install(
         "build-essential",
         "ca-certificates",
+        "clang",
         "curl",
         "git",
         "libegl1",
