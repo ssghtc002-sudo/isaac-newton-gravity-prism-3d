@@ -1,0 +1,42 @@
+name: Generate Textured AAA Basecamp Soldier A-Pose 3D GLB on Modal (Hunyuan3D-2 Paint)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gen-basecamp-soldier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Generate Textured AAA Basecamp Soldier A-Pose GLB on Modal GPU
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal run src/ai_3d_textured_gen_modal.py \
+            --name aaa_basecamp_soldier_apose \
+            --image assets_refs/basecamp_soldier_apose_ref.jpg \
+            --out aaa_basecamp_soldier_apose.glb \
+            --octree-resolution 320 \
+            --target-faces 26000
+          ls -lh aaa_basecamp_soldier_apose.glb
+
+      - name: Upload Textured Soldier GLB to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload aaa-textured-3d-showcase aaa_basecamp_soldier_apose.glb --clobber
