@@ -1,8 +1,6 @@
 """
-render_ai3d_firing_5s_modal.py — 5-Second (150f @ 30fps, 720x1280) Cycles GPU Video on Modal
-rendering the Rigged Photoreal Hero Character gripping & firing the AI-3D Glock 19 Gen 5
-with live facial expressions, 3D hair/beard, photoreal eyes, tactical plate carrier vest,
-muzzle flashes, brass casing ejection, and synced 9mm gunshot SFX.
+render_ai3d_firing_5s_modal.py — Full HD (1080x1920) Frames OR 5s (150f @ 30fps) Cycles GPU Video on Modal
+rendering the AAA Rigged Photoreal Tactical Hero gripping & firing the AI-3D Glock 19 Gen 5.
 """
 from __future__ import annotations
 
@@ -83,7 +81,58 @@ studio_image = (
     timeout=900,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
 )
-def render_5s_video_remote(scene_script_text: str) -> bytes:
+def render_fhd_frames_remote(
+    scene_script_text: str,
+    frames_csv: str = "1,42",
+    samples: int = 32,
+    res_x: int = 1080,
+    res_y: int = 1920,
+) -> dict[str, bytes]:
+    import subprocess
+
+    out_dir = Path("/tmp/fhd_frames")
+    out_dir.mkdir(parents=True, exist_ok=True)
+    script_path = Path("/tmp/build_ai3d_firing_5s_scene.py")
+    script_path.write_text(scene_script_text, encoding="utf-8")
+
+    subprocess.run(
+        [
+            "/opt/blender/blender",
+            "--background",
+            "--python-exit-code", "1",
+            "--python", str(script_path),
+            "--",
+            "--glock-glb", "/mnt/studio_cache/ai_models/glock19_gen5.glb",
+            "--out-dir", str(out_dir),
+            "--device", "GPU",
+            "--samples", str(samples),
+            "--res-x", str(res_x),
+            "--res-y", str(res_y),
+            "--frames", frames_csv,
+        ],
+        check=True,
+    )
+
+    result: dict[str, bytes] = {}
+    for p in sorted(out_dir.glob("*.png")):
+        result[p.name] = p.read_bytes()
+    return result
+
+
+@app.function(
+    image=studio_image,
+    gpu=["L40S", "A100-40GB", "L4", "A10G"],
+    cpu=4.0,
+    memory=8192,
+    timeout=1200,
+    volumes={STUDIO_MOUNT_PATH: studio_volume},
+)
+def render_5s_video_remote(
+    scene_script_text: str,
+    samples: int = 20,
+    res_x: int = 1080,
+    res_y: int = 1920,
+) -> bytes:
     import math
     import random
     import struct
@@ -104,14 +153,13 @@ def render_5s_video_remote(scene_script_text: str) -> bytes:
             "--glock-glb", "/mnt/studio_cache/ai_models/glock19_gen5.glb",
             "--out-dir", "/tmp/frames",
             "--device", "GPU",
-            "--samples", "20",
-            "--res-x", "720",
-            "--res-y", "1280",
+            "--samples", str(samples),
+            "--res-x", str(res_x),
+            "--res-y", str(res_y),
         ],
         check=True,
     )
 
-    # Synthesize punchy 5.0s stereo 9mm gunshots + metallic slide rack + brass clinks synced to SHOT_FRAMES = (42, 76, 110)
     sr = 48000
     dur = 5.0
     n_samples = int(sr * dur)
@@ -120,18 +168,14 @@ def render_5s_video_remote(scene_script_text: str) -> bytes:
 
     buf_l = [0.0] * n_samples
     buf_r = [0.0] * n_samples
-
-    # Subtle continuous room tone
     for i in range(n_samples):
         rt = (rng.random() * 2.0 - 1.0) * 0.004
         buf_l[i] = rt
         buf_r[i] = rt
 
-    # 3 booming 9mm gunshots + shell casing clinks
     for st in shot_times:
         start_i = int(st * sr)
-        shot_len = int(0.48 * sr)
-        for k in range(shot_len):
+        for k in range(int(0.48 * sr)):
             idx = start_i + k
             if idx >= n_samples:
                 break
@@ -143,7 +187,6 @@ def render_5s_video_remote(scene_script_text: str) -> bytes:
             buf_l[idx] += sig * 0.92
             buf_r[idx] += sig * 1.00
 
-        # Brass shell casing metallic clink ~0.58s after shot
         clink_i = int((st + 0.58) * sr)
         for k in range(int(0.14 * sr)):
             idx = clink_i + k
@@ -192,9 +235,35 @@ def render_5s_video_remote(scene_script_text: str) -> bytes:
 
 
 @app.local_entrypoint()
-def main(out: str = "ai3d_character_firing_5s.mp4") -> None:
+def main(
+    out: str = "ai3d_character_firing_5s.mp4",
+    frames: str = "",
+    samples: int = 32,
+    res_x: int = 1080,
+    res_y: int = 1920,
+) -> None:
     scene_script = (Path(__file__).resolve().parent / "build_ai3d_firing_5s_scene.py").read_text(encoding="utf-8")
-    mp4_bytes = render_5s_video_remote.remote(scene_script)
-    out_path = Path(out).resolve()
-    out_path.write_bytes(mp4_bytes)
-    print(f"Saved rigged 5s video -> {out_path} ({len(mp4_bytes) / 1e6:.2f} MB)")
+    if frames.strip():
+        out_dir = Path(out).resolve()
+        out_dir.mkdir(parents=True, exist_ok=True)
+        pngs = render_fhd_frames_remote.remote(
+            scene_script,
+            frames_csv=frames,
+            samples=samples,
+            res_x=res_x,
+            res_y=res_y,
+        )
+        for fname, data in pngs.items():
+            fp = out_dir / fname
+            fp.write_bytes(data)
+            print(f"Saved Full HD frame -> {fp} ({len(data) / 1e6:.2f} MB)")
+    else:
+        mp4_bytes = render_5s_video_remote.remote(
+            scene_script,
+            samples=samples,
+            res_x=res_x,
+            res_y=res_y,
+        )
+        out_path = Path(out).resolve()
+        out_path.write_bytes(mp4_bytes)
+        print(f"Saved Full HD 5s video -> {out_path} ({len(mp4_bytes) / 1e6:.2f} MB)")

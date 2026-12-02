@@ -2,6 +2,25 @@ name: Render 5s AI-3D Character Firing Glock 19 on Modal
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: "Render mode: fhd_frames (fast 1080x1920 PNGs) or video_5s (full 150f MP4)"
+        required: false
+        default: "fhd_frames"
+        type: choice
+        options:
+          - fhd_frames
+          - video_5s
+      frames:
+        description: "Comma-separated frames for fhd_frames mode"
+        required: false
+        default: "1,42"
+        type: string
+      samples:
+        description: "Cycles samples per pixel"
+        required: false
+        default: "32"
+        type: string
 
 permissions:
   contents: write
@@ -22,20 +41,30 @@ jobs:
       - name: Install Modal CLI
         run: pip install --quiet modal
 
-      - name: Render 5s Cycles Video on Modal GPU
+      - name: Render on Modal GPU (Full HD 1080x1920)
         env:
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
         run: |
-          modal run src/render_ai3d_firing_5s_modal.py --out ai3d_character_firing_5s.mp4
-          ls -lh ai3d_character_firing_5s.mp4
+          MODE="${{ github.event.inputs.mode || 'fhd_frames' }}"
+          SAMPLES="${{ github.event.inputs.samples || '32' }}"
+          if [ "$MODE" = "fhd_frames" ]; then
+            FRAMES="${{ github.event.inputs.frames || '1,42' }}"
+            modal run src/render_ai3d_firing_5s_modal.py --frames "$FRAMES" --samples "$SAMPLES" --res-x 1080 --res-y 1920 --out fhd_out
+            ls -lh fhd_out/
+          else
+            modal run src/render_ai3d_firing_5s_modal.py --samples "$SAMPLES" --res-x 1080 --res-y 1920 --out ai3d_character_firing_5s.mp4
+            ls -lh ai3d_character_firing_5s.mp4
+          fi
 
-      - name: Publish 5s MP4 on GitHub Release
+      - name: Publish on GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          MODE="${{ github.event.inputs.mode || 'fhd_frames' }}"
           TAG="ai-3d-firing-5s"
-          gh release create "$TAG" ai3d_character_firing_5s.mp4 \
-            --title "AI-3D Character Firing Glock 19 (5s Video)" \
-            --notes "5-second 30fps Cycles GPU render of Hunyuan3D-2 Tactical Character firing Glock 19 Gen 5 with PBR shading, muzzle flashes, recoil, brass casings, and synced gunshot audio." \
-            || gh release upload "$TAG" ai3d_character_firing_5s.mp4 --clobber
+          if [ "$MODE" = "fhd_frames" ]; then
+            gh release upload "$TAG" fhd_out/*.png --clobber || gh release create "$TAG" fhd_out/*.png --title "AI-3D Character Firing Glock 19 (Full HD)" --notes "Full HD 1080x1920 Cycles GPU frames."
+          else
+            gh release upload "$TAG" ai3d_character_firing_5s.mp4 --clobber || gh release create "$TAG" ai3d_character_firing_5s.mp4 --title "AI-3D Character Firing Glock 19 (5s Full HD Video)" --notes "5-second 30fps Full HD Cycles GPU render."
+          fi
