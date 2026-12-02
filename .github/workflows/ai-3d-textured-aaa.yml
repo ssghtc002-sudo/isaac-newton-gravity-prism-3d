@@ -1,0 +1,60 @@
+name: Generate Hunyuan3D-2 Paint Textured AAA Soldier & AR-15 + Render Showcase on Modal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  aaa-textured-3d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Generate Textured AAA Soldier & AR-15 on Modal GPU (Hunyuan3D-2 Paint) + Render 1080p Armory Showcase
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal run src/ai_3d_textured_gen_modal.py \
+            --name aaa_tactical_operator_textured \
+            --image assets_refs/aaa_tactical_operator_ref.jpg \
+            --out aaa_tactical_operator_textured.glb \
+            --octree-resolution 320 \
+            --target-faces 35000
+
+          modal run src/ai_3d_textured_gen_modal.py \
+            --name aaa_suppressed_ar15_textured \
+            --image assets_refs/aaa_suppressed_ar15_ref.jpg \
+            --out aaa_suppressed_ar15_textured.glb \
+            --octree-resolution 320 \
+            --target-faces 30000
+
+          modal run src/render_aaa_textured_showcase_modal.py \
+            --out aaa_textured_showcase_1080p.png
+
+          ls -lh aaa_tactical_operator_textured.glb aaa_suppressed_ar15_textured.glb aaa_textured_showcase_1080p.png
+
+      - name: Publish Textured 3D Showcase & GLBs on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="aaa-textured-3d-showcase"
+          gh release create "$TAG" \
+            aaa_textured_showcase_1080p.png \
+            aaa_tactical_operator_textured.glb \
+            aaa_suppressed_ar15_textured.glb \
+            --title "AAA Textured 3D Tactical Operator & Suppressed AR-15 (Hunyuan3D-2 Paint)" \
+            --notes "Full Hunyuan3D-2 Shape + Hunyuan3D-2 Paint 4K textured 3D GLBs rendered in Blender 5.3.0 Cycles CUDA dark dramatic armory showcase (1920x1080, 64 spp)." \
+            || gh release upload "$TAG" aaa_textured_showcase_1080p.png aaa_tactical_operator_textured.glb aaa_suppressed_ar15_textured.glb --clobber
