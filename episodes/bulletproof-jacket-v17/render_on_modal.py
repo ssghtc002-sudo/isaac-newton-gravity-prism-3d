@@ -246,6 +246,7 @@ def build_full_hd_short(
     scale: int = 200,
     upscale_4k: bool = True,
     draft_preview: bool = False,
+    fast_480p: bool = False,
 ) -> tuple[bytes, str]:
     import json as _json
     import os
@@ -259,7 +260,13 @@ def build_full_hd_short(
     workers = max(1, min(10, workers))
     run_id = f"bpjv17_{int(t0)}_{uuid.uuid4().hex[:6]}"
 
-    if draft_preview:
+    if fast_480p:
+        scale = 45
+        samples = 8
+        out_fps = 30
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1140 frames -> exact 38.000s @ 30fps!
+        use_8bit = True
+    elif draft_preview:
         scale = 67
         samples = 10
         out_fps = 30
@@ -281,9 +288,13 @@ def build_full_hd_short(
             chunks.append((sub, samples, scale, run_id, use_8bit))
 
     out_label = (
-        f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-        if draft_preview
-        else (f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps)" if upscale_4k else f"Full HD 16-bit ({scale}%, {out_fps}fps)")
+        f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+        if fast_480p
+        else (
+            f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+            if draft_preview
+            else (f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps)" if upscale_4k else f"Full HD 16-bit ({scale}%, {out_fps}fps)")
+        )
     )
     print(f"[Modal Cloud Coordinator] Launching {len(chunks)} GPUs for {n_target} frames -> {out_label}...", flush=True)
 
@@ -353,7 +364,16 @@ def build_full_hd_short(
         )
         subprocess.run([sys.executable, "audio/generate_audio.py", "--rebuild-all"], check=True)
 
-    if draft_preview:
+    if fast_480p:
+        final_mp4 = Path(f"/tmp/{SAFE_NAME}_qa_480p.mp4")
+        vf_graph = (
+            "[0:v]scale=480:854:flags=lanczos,"
+            "unsharp=3:3:0.30:3:3:0.0,format=yuv420p,"
+            "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
+        )
+        crf_val = "18"
+        level_args: list[str] = []
+    elif draft_preview:
         final_mp4 = Path(f"/tmp/{SAFE_NAME}_draft_720p.mp4")
         vf_graph = (
             "[0:v]scale=724:1286:flags=lanczos,"
@@ -361,7 +381,7 @@ def build_full_hd_short(
             "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
         )
         crf_val = "18"
-        level_args: list[str] = []
+        level_args = []
     elif upscale_4k:
         final_mp4 = Path(f"/tmp/{SAFE_NAME}_4k.mp4")
         vf_graph = (
@@ -472,6 +492,7 @@ def main(
     scale: int = 200,
     upscale_4k: bool = True,
     draft_preview: bool = False,
+    fast_480p: bool = False,
     qa_frames: str = "",
     qa_strip: bool = False,
     out: str = "",
@@ -525,9 +546,12 @@ def main(
         scale=scale,
         upscale_4k=upscale_4k,
         draft_preview=draft_preview,
+        fast_480p=fast_480p,
     )
     if not out_target:
-        if draft_preview:
+        if fast_480p:
+            out_target = f"{SAFE_NAME}_qa_480p.mp4"
+        elif draft_preview:
             out_target = f"{SAFE_NAME}_draft_720p.mp4"
         elif upscale_4k:
             out_target = f"{SAFE_NAME}_4k.mp4"

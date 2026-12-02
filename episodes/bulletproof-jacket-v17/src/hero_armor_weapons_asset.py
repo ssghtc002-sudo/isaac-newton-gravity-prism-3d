@@ -391,7 +391,7 @@ def _load_living_anatomy_pair(
             heart_root.keyframe_insert("scale", frame=fr)
     _set_hierarchy_vis_windows(heart_root, vis_windows)
 
-    # 2. Real Z-Anatomy Thoracic Sternum & Ribs
+    # 2. Real Z-Anatomy Thoracic Sternum & Ribs (strip muscles/vessels/labels so ONLY clean skeletal bone shows!)
     ribs_root = None
     try:
         ribs_root = cc0.load_zanatomy_part(
@@ -401,6 +401,24 @@ def _load_living_anatomy_pair(
             target_max_dim_m=ribs_scale_m,
             ground_z0=False,
         )
+        _bad_rib_toks = (
+            "pectoral", "muscle", "subclavius", "transversus", "serratus", "diaphragm",
+            "intercostal", "artery", "vein", "nerve", "node", "lymph", "pleura", "fascia",
+            "ligament", "joint", "label", "line", "text",
+        )
+        kept_bones = 0
+        for ch in list(ribs_root.children_recursive):
+            nm = ch.name.lower()
+            if ch.type != "MESH" or any(bt in nm for bt in _bad_rib_toks):
+                try:
+                    bpy.data.objects.remove(ch, do_unlink=True)
+                except Exception:
+                    ch.hide_render = True
+                    ch.hide_viewport = True
+            else:
+                kept_bones += 1
+        if kept_bones == 0:
+            raise RuntimeError("0 pure skeletal bone meshes after muscle strip")
         _override_hierarchy_material(ribs_root, mats["clinical_bone"])
         # Rotate Z-Anatomy (faces -Y) so sternum faces -X (toward incoming bullet!)
         ribs_root.rotation_euler = (0.0, 0.0, math.radians(-90.0))

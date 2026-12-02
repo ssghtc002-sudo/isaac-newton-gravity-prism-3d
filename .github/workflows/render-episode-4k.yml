@@ -28,6 +28,11 @@ on:
         required: false
         default: false
         type: boolean
+      fast_480p:
+        description: "Super-Fast QA Preview MP4 (~$0.08: 480x854 30fps 8spp + audio & subs)"
+        required: false
+        default: false
+        type: boolean
       qa_frames:
         description: "Optional HD QA mode: CSV frame list (e.g. '1,28,140,420') or 'strip' for 60-frame 0.5s contact sheet"
         required: false
@@ -80,6 +85,16 @@ jobs:
             echo "QA_MODE=true" >> "$GITHUB_ENV"
             echo "QA_DIR=$OUT_DIR" >> "$GITHUB_ENV"
             ls -lh "$OUT_DIR"
+          elif [ "${{ inputs.fast_480p }}" = "true" ]; then
+            OUT_FILE="${SAFE_NAME}_qa_480p.mp4"
+            modal run "episodes/${EP}/render_on_modal.py" \
+              --workers "${{ inputs.workers }}" \
+              --fast-480p \
+              --out "$OUT_FILE"
+            EP_TAG="${EP}-qa-480p"
+            echo "OUT_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+            echo "EP_TAG=$EP_TAG" >> "$GITHUB_ENV"
+            ls -lh "$OUT_FILE"
           elif [ "${{ inputs.draft_preview }}" = "true" ]; then
             OUT_FILE="${SAFE_NAME}_draft_720p.mp4"
             modal run "episodes/${EP}/render_on_modal.py" \
