@@ -593,7 +593,7 @@ def _enhance_textured_glb_materials(objs, roughness_floor=0.32, bump_strength=0.
 
 def _equip_extra_mhclo(basemesh: bpy.types.Object, candidates: list[str], label: str) -> bpy.types.Object | None:
     """Load any real sculpted MakeHuman Community .mhclo asset (helmet, tactical vest, gloves, headset) onto basemesh!"""
-    HumanService, AssetService, _, _ = mc.enable_mpfb2()
+    HumanService, _TargetService, AssetService, _HumanObjectProperties = mc.enable_mpfb2()
     AssetService.update_all_asset_lists()
     all_paths = AssetService.list_mhclo_assets("clothes")
     chosen = None
