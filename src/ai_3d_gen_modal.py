@@ -37,7 +37,7 @@ ai3d_image = (
         "torch==2.6.0",
         "torchvision==0.21.0",
         "diffusers>=0.31.0",
-        "transformers>=4.46.0",
+        "transformers==4.46.3",
         "accelerate>=1.1.0",
         "huggingface_hub>=0.26.0",
         "rembg[gpu]>=2.0.59",
