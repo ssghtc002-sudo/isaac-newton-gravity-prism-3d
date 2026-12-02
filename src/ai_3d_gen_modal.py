@@ -50,6 +50,10 @@ ai3d_image = (
         "pillow",
         "scipy",
         "scikit-image",
+        "opencv-python-headless",
+        "pyyaml",
+        "tqdm",
+        "ninja",
     )
     .run_commands(
         "git clone --depth 1 https://github.com/Tencent-Hunyuan/Hunyuan3D-2.git /opt/Hunyuan3D-2 "
