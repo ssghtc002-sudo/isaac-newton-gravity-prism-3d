@@ -1,0 +1,55 @@
+name: Render AAA Hybrid 4K-Face Operator + FAST Helmet + Suppressed AR-15 (5s Full HD Video)
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: "Cycles samples per pixel"
+        required: false
+        default: "20"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render-hybrid-5s:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Render 5s Full HD (1080x1920 @ 30fps) AAA Hybrid Video on Modal GPU
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          SAMPLES="${{ github.event.inputs.samples || '20' }}"
+          modal run src/render_aaa_hybrid_ar15_modal.py \
+            --samples "$SAMPLES" \
+            --res-x 1080 \
+            --res-y 1920 \
+            --out aaa_hybrid_ar15_firing_5s.mp4 \
+            --keyframe-out aaa_hybrid_ar15_frame40.png
+          ls -lh aaa_hybrid_ar15_firing_5s.mp4 aaa_hybrid_ar15_frame40.png
+
+      - name: Publish 5s Full HD MP4 & Hero Frame on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="aaa-hybrid-ar15-5s"
+          gh release create "$TAG" \
+            aaa_hybrid_ar15_firing_5s.mp4 \
+            aaa_hybrid_ar15_frame40.png \
+            --title "AAA Hybrid 4K-Face Operator Firing Suppressed AR-15 (5s Full HD Video)" \
+            --notes "5-second Full HD (1080x1920 @ 30fps) Cycles GPU render combining razor-sharp 4K MPFB2 rigged face/eyes/expressions, precision OPS-CORE FAST helmet + Peltor ComTac comms, clear wrap-around ballistic glasses, dark Multicam & Crye JPC plate carrier, and Hunyuan3D-2-Paint textured Suppressed AR-15 with synced suppressed 5.56mm rifle SFX." \
+            || gh release upload "$TAG" aaa_hybrid_ar15_firing_5s.mp4 aaa_hybrid_ar15_frame40.png --clobber
