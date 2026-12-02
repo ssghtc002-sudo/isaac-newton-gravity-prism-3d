@@ -126,7 +126,8 @@ def _align_glock_to_plus_x(root: bpy.types.Object, meshes: list[bpy.types.Object
             continue
         mw = m.matrix_world
         step = max(1, len(m.data.vertices) // 600)
-        for v in m.data.vertices[::step]:
+        for _iv in range(0, len(m.data.vertices), step):
+            v = m.data.vertices[_iv]
             p = mw @ v.co
             if p.z > mid_z:
                 top_x_span.append(p.x)
@@ -149,7 +150,8 @@ def _align_glock_to_plus_x(root: bpy.types.Object, meshes: list[bpy.types.Object
                     continue
                 mw = m.matrix_world
                 step = max(1, len(m.data.vertices) // 600)
-                for v in m.data.vertices[::step]:
+                for _iv in range(0, len(m.data.vertices), step):
+                    v = m.data.vertices[_iv]
                     p = mw @ v.co
                     if p.z < mid_z - 0.15 * (bmax.z - bmin.z):
                         bot_x_span.append(p.x)
