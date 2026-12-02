@@ -1,21 +1,23 @@
 """
-build_mpfb_soldier_frame_scene.py — Pure Blender 5.3 Cycles Photoreal Golden-Hour Military Basecamp
+build_mpfb_soldier_frame_scene.py — V2 Cinema-Grade Pure Blender 5.3 Cycles Photoreal Golden-Hour Military Basecamp
 featuring Newton's Exact MPFB2 4K Rigged Human Engine transformed into an Expressive AAA Special-Forces Soldier!
 
-Combines the best of BOTH worlds:
-  1. Real MPFB2 4K Rigged Human (`src/mpfb_characters.py`): 4K warm-graded sunlit skin with micro-pores & SSS,
-     photoreal hazel-brown `EyeCoords` eyes + 0.8mm lower-lid tear meniscus, expressive dark eyebrows,
-     live facial acting (focused brow furrow, subtle squint, direct camera gaze), and 10-finger articulated hands.
-  2. Precision-Fitted Tactical Soldier Look: Matte Coyote/Olive OPS-CORE FAST high-cut ballistic helmet +
-     Wilcox L4G24 NVG shroud + FDE ARC rails + OD-Green Peltor ComTac headset + boom mic (zero face occlusion!),
-     Multicam Ripstop combat shirt & cargo trousers, contoured Ranger-Green Crye JPC Plate Carrier with 3 PMAGs,
-     tactical radio/antenna, subdued morale patch, Cobra duty belt, matte tactical wristwatch, and desert combat boots.
-  3. AAA Textured Suppressed AR-15 / M4A1 (`aaa_suppressed_ar15_textured.glb`) held cleanly in Patrol Low-Ready
-     via analytical 2-bone clavicle-coupled IK + articulated trigger/support finger grips.
-  4. Real 32-Bit Poly Haven Golden-Hour EXR HDRI (`sunset_in_the_chalk_quarry`) + low-angle grazing sunlight +
-     2K Poly Haven `stony_dirt_path` terrain + real 3D scanned Poly Haven military crates/ammo boxes/jerrycans +
-     sculpted burlap sandbag walls + 3D concertina wire + olive canvas command tents + distant 6x6 trucks +
-     sunlit golden dust motes + 58mm f/2.2 shallow-DOF bokeh + Blender 5.3 AgX linear-light Fog Glow!
+V2 Forensic Upgrades (Cinema Portrait Standard):
+  1. Sculptural Rembrandt Golden-Hour Lighting: Low-angle 108° grazing amber sunset key/rim light + deep cool
+     shadow fill + properly exposed AgX High Contrast (-0.52 EV) so cheekbones, brow ridge, nose & jawline carve
+     like a Hollywood still (ZERO flat frontal overexposure!).
+  2. Masculine Battle-Hardened 4K MPFB2 Face: Deep warm-graded 4K skin with micro-pores + procedural 5-o'clock
+     jaw/chin/upper-lip beard stubble + subtle dirt/sweat weathering + dark expressive eyebrows + rich warm-brown
+     `EyeCoords` eyes + 0.8mm lower-lid tear meniscus + focused squinting gaze right down the lens.
+  3. Snug Fitted Tactical Helmet & Shemagh: High-cut OPS-CORE FAST helmet seated tightly over brow + tucked
+     OD-green Peltor ComTac earcups + curved jawline chinstrap + layered ribbed olive tactical neck gaiter/shemagh
+     (ZERO floating collar cone or stick chinstraps!).
+  4. Layered 3D Tactical Silhouette (Zero Spandex Look): Multi-scale cloth displacement folds + grittier high-contrast
+     Multicam Ripstop uniform + 3D bicep cargo pockets & subdued Velcro patches + matte black tactical wristwatch +
+     contoured Ranger-Green Crye JPC Plate Carrier (3 PMAGs, radio/PTT/antenna, buckled straps) + Cobra duty belt +
+     3D drop-leg holster & thigh cargo pouch!
+  5. Exact Two-Hand AR-15 Pistol-Grip & Foregrip IK + Dynamic 3/4 Cinema Portrait Camera (62mm f/2.0 bokeh) keeping
+     the entire Suppressed M4A1 cleanly inside frame!
 """
 from __future__ import annotations
 
@@ -66,16 +68,54 @@ import mpfb_characters as mc  # noqa: E402
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 1. AgX Warm 4K Skin, Photoreal Eyes + Tear Meniscus & Tactile Fabric Shaders
+# 1. Battle-Hardened AgX 4K Skin (with 5-o'clock Stubble & Micro-Pores) + Eyes
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _paint_stubble_attribute(body_obj: bpy.types.Object, eye_mid_local: Vector) -> None:
+    """Paint a smooth local-space vertex mask for rugged masculine 5-o'clock beard stubble on jaw/chin/upper lip."""
+    if body_obj is None or body_obj.data is None:
+        return
+    mesh = body_obj.data
+    attr = (
+        mesh.color_attributes["BeardStubbleMask"]
+        if "BeardStubbleMask" in mesh.color_attributes
+        else mesh.color_attributes.new(name="BeardStubbleMask", type="FLOAT_COLOR", domain="POINT")
+    )
+    ez = eye_mid_local.z
+    ey = eye_mid_local.y
+    for i, v in enumerate(mesh.vertices):
+        x, y, z = v.co.x, v.co.y, v.co.z
+        # Jaw/chin/cheek beard zone relative to eye height in MPFB2 rest space (-Y forward!)
+        in_y = _smoothstep(ey + 0.095, ey + 0.032, y)
+        # Upper lip mustache band (below nose, above mouth center)
+        mustache = (
+            _smoothstep(ez - 0.068, ez - 0.058, z)
+            * (1.0 - _smoothstep(ez - 0.050, ez - 0.042, z))
+            * (1.0 - _smoothstep(0.022, 0.036, abs(x)))
+            * _smoothstep(ey + 0.025, ey - 0.005, y)
+        )
+        # Lower chin, jawline, sideburns & lower cheeks (leaving lips clean!)
+        jaw_top = ez - 0.056 + 0.026 * _smoothstep(0.030, 0.072, abs(x))
+        jaw_zone = (
+            _smoothstep(ez - 0.138, ez - 0.118, z)
+            * (1.0 - _smoothstep(jaw_top - 0.012, jaw_top + 0.012, z))
+            * (1.0 - _smoothstep(0.068, 0.088, abs(x)))
+            * in_y
+        )
+        # Keep lips clean (small oval cutout around mouth center z ~ ez - 0.066, |x| < 0.026)
+        lip_dist = math.hypot(x / 0.028, (z - (ez - 0.065)) / 0.012)
+        lip_clear = _smoothstep(0.75, 1.25, lip_dist)
+        stubble = _clamp(max(mustache * 0.85, jaw_zone * lip_clear), 0.0, 1.0)
+        attr.data[i].color = (stubble, stubble, stubble, 1.0)
+
 
 def warm_grade_mpfb_skin(
     body_obj: Any,
-    gamma: float = 1.18,
-    saturation: float = 1.15,
-    value: float = 0.78,
+    gamma: float = 1.32,
+    saturation: float = 1.18,
+    value: float = 0.54,
 ) -> None:
-    """Grade raw MPFB2 4K skin for natural warm sunlit AgX realism with micro-pores & SSS."""
+    """Grade MPFB2 4K skin for rich sunlit AgX contrast, realistic pores, sweat sheen & 5-o'clock beard stubble."""
     if body_obj is None or not hasattr(body_obj, "material_slots"):
         return
     visited: set[int] = set()
@@ -104,34 +144,80 @@ def warm_grade_mpfb_skin(
                         gam.inputs["Gamma"].default_value = float(gamma)
                         hsv = nt.nodes.new("ShaderNodeHueSaturation")
                         hsv.name = "AgX_SkinWarm_HSV"
-                        hsv.inputs["Hue"].default_value = 0.495
+                        hsv.inputs["Hue"].default_value = 0.494
                         hsv.inputs["Saturation"].default_value = float(saturation)
                         hsv.inputs["Value"].default_value = float(value)
+
+                        # Blend rugged 5-o'clock beard stubble grain over jaw/chin/upper lip!
+                        attr_st = nt.nodes.new("ShaderNodeAttribute")
+                        attr_st.attribute_name = "BeardStubbleMask"
+                        tc_st = nt.nodes.new("ShaderNodeTexCoord")
+                        noise_st = nt.nodes.new("ShaderNodeTexNoise")
+                        noise_st.inputs["Scale"].default_value = 820.0
+                        noise_st.inputs["Detail"].default_value = 10.0
+                        noise_st.inputs["Roughness"].default_value = 0.72
+                        ramp_st = nt.nodes.new("ShaderNodeValToRGB")
+                        ramp_st.color_ramp.elements[0].position = 0.36
+                        ramp_st.color_ramp.elements[0].color = (0.0, 0.0, 0.0, 1.0)
+                        ramp_st.color_ramp.elements[1].position = 0.64
+                        ramp_st.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
+
+                        mul_st = nt.nodes.new("ShaderNodeMath")
+                        mul_st.operation = "MULTIPLY"
+                        mul_st2 = nt.nodes.new("ShaderNodeMath")
+                        mul_st2.operation = "MULTIPLY"
+                        mul_st2.inputs[1].default_value = 0.52  # Subtle natural dark stubble shadow
+
+                        mix_st = nt.nodes.new("ShaderNodeMix")
+                        mix_st.name = "AgX_SkinWarm_StubbleMix"
+                        mix_st.data_type = "RGBA"
+                        mix_st.inputs[7].default_value = (0.045, 0.032, 0.024, 1.0)  # Dark brown-black stubble tone
+
+                        # Subtle field dirt/dust grit modulation across cheeks & hands
+                        noise_grit = nt.nodes.new("ShaderNodeTexNoise")
+                        noise_grit.inputs["Scale"].default_value = 26.0
+                        noise_grit.inputs["Detail"].default_value = 6.0
+                        mix_grit = nt.nodes.new("ShaderNodeMix")
+                        mix_grit.data_type = "RGBA"
+                        mix_grit.blend_type = "MULTIPLY"
+                        mix_grit.inputs[0].default_value = 0.14
+                        mix_grit.inputs[7].default_value = (0.76, 0.66, 0.56, 1.0)
+
                         nt.links.new(src_sock, gam.inputs["Color"])
                         nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
-                        nt.links.new(hsv.outputs["Color"], bc)
+                        nt.links.new(hsv.outputs["Color"], mix_grit.inputs[6])
+                        nt.links.new(tc_st.outputs["Object"], noise_st.inputs["Vector"])
+                        nt.links.new(tc_st.outputs["Object"], noise_grit.inputs["Vector"])
+                        nt.links.new(noise_st.outputs["Fac"], ramp_st.inputs["Fac"])
+                        nt.links.new(attr_st.outputs["Fac"], mul_st.inputs[0])
+                        nt.links.new(ramp_st.outputs["Color"], mul_st.inputs[1])
+                        nt.links.new(mul_st.outputs["Value"], mul_st2.inputs[0])
+                        nt.links.new(mul_st2.outputs["Value"], mix_st.inputs[0])
+                        nt.links.new(mix_grit.outputs[2], mix_st.inputs[6])
+                        nt.links.new(mix_st.outputs[2], bc)
+
                 if "Roughness" in node.inputs and not node.inputs["Roughness"].is_linked:
-                    node.inputs["Roughness"].default_value = 0.43
+                    node.inputs["Roughness"].default_value = 0.44
                 if "Specular IOR Level" in node.inputs:
                     node.inputs["Specular IOR Level"].default_value = 0.42
                 if "Subsurface Weight" in node.inputs:
-                    node.inputs["Subsurface Weight"].default_value = 0.30
+                    node.inputs["Subsurface Weight"].default_value = 0.24
                 if "Subsurface Radius" in node.inputs:
                     node.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.20)
                 if "Coat Weight" in node.inputs:
-                    # Subtle outdoor field perspiration sheen on sunlit skin
                     node.inputs["Coat Weight"].default_value = 0.08
-                    node.inputs["Coat Roughness"].default_value = 0.24
+                    node.inputs["Coat Roughness"].default_value = 0.26
+
                 norm_in = node.inputs.get("Normal")
                 if norm_in is not None and not norm_in.is_linked:
                     tc = nt.nodes.new("ShaderNodeTexCoord")
                     pn = nt.nodes.new("ShaderNodeTexNoise")
-                    pn.inputs["Scale"].default_value = 540.0
+                    pn.inputs["Scale"].default_value = 560.0
                     pn.inputs["Detail"].default_value = 8.0
                     pn.inputs["Roughness"].default_value = 0.65
                     pb = nt.nodes.new("ShaderNodeBump")
-                    pb.inputs["Strength"].default_value = 0.12
-                    pb.inputs["Distance"].default_value = 0.00045
+                    pb.inputs["Strength"].default_value = 0.18
+                    pb.inputs["Distance"].default_value = 0.0005
                     nt.links.new(tc.outputs["Object"], pn.inputs["Vector"])
                     nt.links.new(pn.outputs["Fac"], pb.inputs["Height"])
                     nt.links.new(pb.outputs["Normal"], norm_in)
@@ -147,8 +233,8 @@ def warm_grade_mpfb_skin(
 
 def _apply_attribute_photoreal_eyes(
     eye_obj: bpy.types.Object | None,
-    iris_rgb=(0.15, 0.095, 0.042),
-    inner_rgb=(0.28, 0.175, 0.068),
+    iris_rgb=(0.085, 0.050, 0.022),
+    inner_rgb=(0.18, 0.105, 0.038),
 ) -> None:
     if eye_obj is None or eye_obj.data is None:
         return
@@ -181,14 +267,14 @@ def _apply_attribute_photoreal_eyes(
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.045
+    bsdf.inputs["Roughness"].default_value = 0.04
     bsdf.inputs["IOR"].default_value = 1.38
     if "Coat Weight" in bsdf.inputs:
         bsdf.inputs["Coat Weight"].default_value = 1.0
-        bsdf.inputs["Coat Roughness"].default_value = 0.010
+        bsdf.inputs["Coat Roughness"].default_value = 0.009
         bsdf.inputs["Coat IOR"].default_value = 1.40
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.68
+        bsdf.inputs["Specular IOR Level"].default_value = 0.72
 
     attr_node = nt.nodes.new("ShaderNodeAttribute")
     attr_node.attribute_name = "EyeCoords"
@@ -201,7 +287,7 @@ def _apply_attribute_photoreal_eyes(
     nt.links.new(sep.outputs["Red"], comb_ang.inputs["Z"])
 
     noise_iris = nt.nodes.new("ShaderNodeTexNoise")
-    noise_iris.inputs["Scale"].default_value = 30.0
+    noise_iris.inputs["Scale"].default_value = 32.0
     noise_iris.inputs["Detail"].default_value = 8.0
     noise_iris.inputs["Roughness"].default_value = 0.62
     nt.links.new(comb_ang.outputs["Vector"], noise_iris.inputs["Vector"])
@@ -209,18 +295,18 @@ def _apply_attribute_photoreal_eyes(
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
     cr.interpolation = "LINEAR"
-    cr.elements[0].position = 0.210
+    cr.elements[0].position = 0.215
     cr.elements[0].color = (0.001, 0.001, 0.002, 1.0)
-    cr.elements[1].position = 0.245
+    cr.elements[1].position = 0.250
     cr.elements[1].color = (*inner_rgb, 1.0)
     e2 = cr.elements.new(0.365)
     e2.color = (*iris_rgb, 1.0)
     e3 = cr.elements.new(0.455)
-    e3.color = (0.014, 0.011, 0.010, 1.0)
+    e3.color = (0.008, 0.007, 0.006, 1.0)
     e4 = cr.elements.new(0.515)
-    e4.color = (0.68, 0.63, 0.59, 1.0)
+    e4.color = (0.56, 0.51, 0.48, 1.0)
     e5 = cr.elements.new(0.64)
-    e5.color = (0.86, 0.82, 0.78, 1.0)
+    e5.color = (0.74, 0.70, 0.67, 1.0)
     nt.links.new(sep.outputs["Red"], ramp.inputs["Fac"])
 
     in_iris = nt.nodes.new("ShaderNodeMath")
@@ -231,7 +317,7 @@ def _apply_attribute_photoreal_eyes(
     fib_fac = nt.nodes.new("ShaderNodeMath")
     fib_fac.operation = "MULTIPLY"
     nt.links.new(in_iris.outputs["Value"], fib_fac.inputs[0])
-    fib_fac.inputs[1].default_value = 0.42
+    fib_fac.inputs[1].default_value = 0.46
 
     mix_fib = nt.nodes.new("ShaderNodeMix")
     mix_fib.data_type = "RGBA"
@@ -251,19 +337,18 @@ def _apply_attribute_photoreal_eyes(
 
 
 def _add_tear_meniscus(rig: bpy.types.Object, l_eye_w: Vector, r_eye_w: Vector, col: bpy.types.Collection) -> None:
-    """0.8mm glistening wet lower-lid tear meniscus (IOR 1.333, Rough 0.02) for lifelike eye catchlights."""
     mat = bpy.data.materials.new("Mat_TearMeniscus")
     nt = mat.node_tree
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Base Color"].default_value = (0.98, 0.99, 1.0, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.018
+    bsdf.inputs["Roughness"].default_value = 0.016
     bsdf.inputs["IOR"].default_value = 1.333
     if "Transmission Weight" in bsdf.inputs:
         bsdf.inputs["Transmission Weight"].default_value = 0.92
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.72
+        bsdf.inputs["Specular IOR Level"].default_value = 0.76
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     for sname, ec in (("L", l_eye_w), ("R", r_eye_w)):
@@ -301,13 +386,13 @@ def _darken_eyebrows(brow_obj: bpy.types.Object | None) -> None:
                     src = n.inputs["Base Color"].links[0].from_socket
                     nt.links.remove(n.inputs["Base Color"].links[0])
                     hsv = nt.nodes.new("ShaderNodeHueSaturation")
-                    hsv.inputs["Value"].default_value = 0.035
-                    hsv.inputs["Saturation"].default_value = 0.75
+                    hsv.inputs["Value"].default_value = 0.018
+                    hsv.inputs["Saturation"].default_value = 0.72
                     nt.links.new(src, hsv.inputs["Color"])
                     nt.links.new(hsv.outputs["Color"], n.inputs["Base Color"])
-                n.inputs["Roughness"].default_value = 0.92
+                n.inputs["Roughness"].default_value = 0.94
                 if "Specular IOR Level" in n.inputs:
-                    n.inputs["Specular IOR Level"].default_value = 0.04
+                    n.inputs["Specular IOR Level"].default_value = 0.02
 
 
 def _make_weathered_fabric_mat(name: str, base_rgb, dark_rgb, roughness=0.88, weave_scale=160.0, fold_scale=6.0) -> bpy.types.Material:
@@ -345,13 +430,13 @@ def _make_weathered_fabric_mat(name: str, base_rgb, dark_rgb, roughness=0.88, we
     aomix = nt.nodes.new("ShaderNodeMix")
     aomix.data_type = "RGBA"
     aomix.blend_type = "MULTIPLY"
-    aomix.inputs[0].default_value = 0.62
+    aomix.inputs[0].default_value = 0.65
 
     bw = nt.nodes.new("ShaderNodeBump")
     bw.inputs["Strength"].default_value = 0.26
     bw.inputs["Distance"].default_value = 0.002
     bf = nt.nodes.new("ShaderNodeBump")
-    bf.inputs["Strength"].default_value = 0.45
+    bf.inputs["Strength"].default_value = 0.48
     bf.inputs["Distance"].default_value = 0.014
 
     nt.links.new(tc.outputs["Object"], n_mac.inputs["Vector"])
@@ -368,7 +453,7 @@ def _make_weathered_fabric_mat(name: str, base_rgb, dark_rgb, roughness=0.88, we
     return mat
 
 
-def _make_metal_mat(name: str, rgb, metallic=0.88, roughness=0.32) -> bpy.types.Material:
+def _make_metal_mat(name: str, rgb, metallic=0.88, roughness=0.30) -> bpy.types.Material:
     mat = bpy.data.materials.new(name)
     bsdf = mat.node_tree.nodes["Principled BSDF"]
     bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
@@ -377,8 +462,8 @@ def _make_metal_mat(name: str, rgb, metallic=0.88, roughness=0.32) -> bpy.types.
     return mat
 
 
-def _make_multicam_ripstop_mat(name: str, scale: float = 16.0, roughness: float = 0.86) -> bpy.types.Material:
-    """Authentic Golden-Hour Daylight Multicam Ripstop Combat Uniform shader."""
+def _make_multicam_ripstop_mat(name: str, scale: float = 16.0, roughness: float = 0.88) -> bpy.types.Material:
+    """Gritty, high-contrast Battle-Worn Multicam Ripstop Combat Uniform shader with deep fabric folds & dust."""
     mat = bpy.data.materials.new(name)
     nt = mat.node_tree
     nt.nodes.clear()
@@ -386,10 +471,10 @@ def _make_multicam_ripstop_mat(name: str, scale: float = 16.0, roughness: float 
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.14
+        bsdf.inputs["Specular IOR Level"].default_value = 0.12
     if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.26
-        bsdf.inputs["Sheen Roughness"].default_value = 0.72
+        bsdf.inputs["Sheen Weight"].default_value = 0.28
+        bsdf.inputs["Sheen Roughness"].default_value = 0.74
 
     tc = nt.nodes.new("ShaderNodeTexCoord")
 
@@ -397,51 +482,51 @@ def _make_multicam_ripstop_mat(name: str, scale: float = 16.0, roughness: float 
     camo_noise.inputs["Scale"].default_value = scale
     camo_noise.inputs["Detail"].default_value = 6.0
     camo_noise.inputs["Roughness"].default_value = 0.62
-    camo_noise.inputs["Distortion"].default_value = 0.90
+    camo_noise.inputs["Distortion"].default_value = 0.95
 
     camo_ramp = nt.nodes.new("ShaderNodeValToRGB")
     cr = camo_ramp.color_ramp
     cr.interpolation = "CONSTANT"
     cr.elements[0].position = 0.00
-    cr.elements[0].color = (0.042, 0.036, 0.025, 1.0)  # Deep Earth Brown
+    cr.elements[0].color = (0.022, 0.019, 0.013, 1.0)  # Deep Tactical Bark Brown
     cr.elements[1].position = 0.34
-    cr.elements[1].color = (0.072, 0.088, 0.048, 1.0)  # Ranger Olive
-    e2 = cr.elements.new(0.54)
-    e2.color = (0.185, 0.155, 0.102, 1.0)              # Arid Coyote Tan
-    e3 = cr.elements.new(0.72)
-    e3.color = (0.105, 0.112, 0.068, 1.0)              # Sunlit Moss Khaki
+    cr.elements[1].color = (0.044, 0.056, 0.028, 1.0)  # Rich Ranger Olive
+    e2 = cr.elements.new(0.55)
+    e2.color = (0.135, 0.112, 0.070, 1.0)              # Weathered Coyote Sand
+    e3 = cr.elements.new(0.73)
+    e3.color = (0.068, 0.074, 0.042, 1.0)              # Field Moss Khaki
 
     wave_x = nt.nodes.new("ShaderNodeTexWave")
     wave_x.wave_type = "BANDS"
     wave_x.bands_direction = "X"
-    wave_x.inputs["Scale"].default_value = 110.0
+    wave_x.inputs["Scale"].default_value = 120.0
     wave_z = nt.nodes.new("ShaderNodeTexWave")
     wave_z.wave_type = "BANDS"
     wave_z.bands_direction = "Z"
-    wave_z.inputs["Scale"].default_value = 110.0
+    wave_z.inputs["Scale"].default_value = 120.0
     weave = nt.nodes.new("ShaderNodeMath")
     weave.operation = "MULTIPLY"
 
     fold_noise = nt.nodes.new("ShaderNodeTexNoise")
-    fold_noise.inputs["Scale"].default_value = 16.0
-    fold_noise.inputs["Detail"].default_value = 8.0
-    fold_noise.inputs["Distortion"].default_value = 1.15
+    fold_noise.inputs["Scale"].default_value = 14.0
+    fold_noise.inputs["Detail"].default_value = 9.0
+    fold_noise.inputs["Distortion"].default_value = 1.45
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8
-    ao.inputs["Distance"].default_value = 0.20
+    ao.inputs["Distance"].default_value = 0.24
 
     ao_mix = nt.nodes.new("ShaderNodeMix")
     ao_mix.data_type = "RGBA"
     ao_mix.blend_type = "MULTIPLY"
-    ao_mix.inputs[0].default_value = 0.72
+    ao_mix.inputs[0].default_value = 0.80
 
     bump_w = nt.nodes.new("ShaderNodeBump")
-    bump_w.inputs["Strength"].default_value = 0.24
-    bump_w.inputs["Distance"].default_value = 0.0007
+    bump_w.inputs["Strength"].default_value = 0.32
+    bump_w.inputs["Distance"].default_value = 0.0008
     bump_f = nt.nodes.new("ShaderNodeBump")
-    bump_f.inputs["Strength"].default_value = 0.48
-    bump_f.inputs["Distance"].default_value = 0.0055
+    bump_f.inputs["Strength"].default_value = 0.72
+    bump_f.inputs["Distance"].default_value = 0.0075
 
     nt.links.new(tc.outputs["Object"], camo_noise.inputs["Vector"])
     nt.links.new(tc.outputs["Object"], wave_x.inputs["Vector"])
@@ -471,7 +556,7 @@ def _make_cordura_mat(name: str, base_rgb, dark_rgb, roughness=0.80, grid_scale=
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Roughness"].default_value = roughness
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.18
+        bsdf.inputs["Specular IOR Level"].default_value = 0.16
     if "Sheen Weight" in bsdf.inputs:
         bsdf.inputs["Sheen Weight"].default_value = 0.24
 
@@ -481,7 +566,7 @@ def _make_cordura_mat(name: str, base_rgb, dark_rgb, roughness=0.80, grid_scale=
     noise.inputs["Detail"].default_value = 8.0
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 8
-    ao.inputs["Distance"].default_value = 0.16
+    ao.inputs["Distance"].default_value = 0.18
 
     c_mix = nt.nodes.new("ShaderNodeMix")
     c_mix.data_type = "RGBA"
@@ -491,11 +576,11 @@ def _make_cordura_mat(name: str, base_rgb, dark_rgb, roughness=0.80, grid_scale=
     ao_mix = nt.nodes.new("ShaderNodeMix")
     ao_mix.data_type = "RGBA"
     ao_mix.blend_type = "MULTIPLY"
-    ao_mix.inputs[0].default_value = 0.68
+    ao_mix.inputs[0].default_value = 0.74
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.30
-    bump.inputs["Distance"].default_value = 0.0012
+    bump.inputs["Strength"].default_value = 0.34
+    bump.inputs["Distance"].default_value = 0.0014
 
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], c_mix.inputs[0])
@@ -508,7 +593,21 @@ def _make_cordura_mat(name: str, base_rgb, dark_rgb, roughness=0.80, grid_scale=
     return mat
 
 
-def _enhance_textured_glb_materials(objs, roughness_floor=0.34, bump_strength=0.07):
+def _add_cloth_wrinkle_displace(cloth_obj: bpy.types.Object | None, strength: float = 0.0085, scale: float = 0.12) -> None:
+    """Add real 3D fabric looseness/wrinkles so combat shirt & trousers break up form-fitting spandex lines!"""
+    if cloth_obj is None or cloth_obj.type != "MESH":
+        return
+    tex = bpy.data.textures.new(f"TexWrinkle_{cloth_obj.name}", type="CLOUDS")
+    tex.noise_scale = scale
+    tex.noise_depth = 3
+    disp = cloth_obj.modifiers.new("FabricFolds", "DISPLACE")
+    disp.texture = tex
+    disp.texture_coords = "LOCAL"
+    disp.strength = strength
+    disp.mid_level = 0.35  # Net slight outward looseness so fabric never clips inside skin!
+
+
+def _enhance_textured_glb_materials(objs, roughness_floor=0.32, bump_strength=0.07):
     for o in objs:
         if o.type != "MESH" or o.data is None:
             continue
@@ -521,7 +620,7 @@ def _enhance_textured_glb_materials(objs, roughness_floor=0.34, bump_strength=0.
                     if not n.inputs["Roughness"].is_linked:
                         n.inputs["Roughness"].default_value = roughness_floor
                     if "Specular IOR Level" in n.inputs:
-                        n.inputs["Specular IOR Level"].default_value = 0.45
+                        n.inputs["Specular IOR Level"].default_value = 0.48
                     if not n.inputs["Normal"].is_linked:
                         tc = nt.nodes.new("ShaderNodeTexCoord")
                         noise = nt.nodes.new("ShaderNodeTexNoise")
@@ -548,29 +647,27 @@ def _parent_keep_world_to_bone(obj: bpy.types.Object, rig: bpy.types.Object, bon
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Precision-Fitted OPS-CORE FAST Helmet, Crye JPC Plate Carrier, Belt & Watch
-#    (Oriented cleanly for MPFB2 yaw_deg=0.0 facing -Y via root rot_z = -90 deg!)
+# 2. Snug OPS-CORE FAST Helmet, Shemagh Gaiter, Crye JPC Vest, Bicep & Thigh Gear
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _mount_fast_helmet(rig: bpy.types.Object, eye_mid: Vector, col: bpy.types.Collection) -> None:
-    shell_mat = _make_cordura_mat("Mat_FAST_HelmetShell", (0.115, 0.108, 0.076), (0.055, 0.052, 0.036), roughness=0.46, grid_scale=160.0)
-    velcro_mat = _make_cordura_mat("Mat_FAST_Velcro", (0.068, 0.062, 0.044), (0.032, 0.029, 0.020), roughness=0.90, grid_scale=340.0)
-    rail_mat = _make_cordura_mat("Mat_ARC_RailTan", (0.165, 0.140, 0.095), (0.088, 0.072, 0.048), roughness=0.38, grid_scale=190.0)
-    peltor_mat = _make_cordura_mat("Mat_PeltorOD", (0.058, 0.072, 0.044), (0.028, 0.036, 0.022), roughness=0.38, grid_scale=220.0)
-    nvg_mat = _make_metal_mat("Mat_WilcoxNVG", (0.042, 0.044, 0.048), metallic=0.88, roughness=0.26)
-    pad_mat = _make_cordura_mat("Mat_EarPadBlack", (0.018, 0.019, 0.022), (0.010, 0.011, 0.013), roughness=0.62, grid_scale=240.0)
+    shell_mat = _make_cordura_mat("Mat_FAST_HelmetShell", (0.088, 0.082, 0.056), (0.042, 0.039, 0.026), roughness=0.44, grid_scale=175.0)
+    velcro_mat = _make_cordura_mat("Mat_FAST_Velcro", (0.052, 0.048, 0.034), (0.024, 0.022, 0.015), roughness=0.90, grid_scale=340.0)
+    rail_mat = _make_cordura_mat("Mat_ARC_RailTan", (0.125, 0.106, 0.072), (0.064, 0.052, 0.035), roughness=0.38, grid_scale=190.0)
+    peltor_mat = _make_cordura_mat("Mat_PeltorOD", (0.044, 0.056, 0.032), (0.020, 0.026, 0.015), roughness=0.36, grid_scale=220.0)
+    nvg_mat = _make_metal_mat("Mat_WilcoxNVG", (0.032, 0.034, 0.038), metallic=0.88, roughness=0.25)
+    pad_mat = _make_cordura_mat("Mat_EarPadBlack", (0.014, 0.015, 0.018), (0.008, 0.009, 0.010), roughness=0.62, grid_scale=240.0)
 
     h_root = bpy.data.objects.new("Hero_OPS_CORE_FAST_Helmet", None)
     col.objects.link(h_root)
-    # MPFB2 faces -Y at yaw=0 -> local +X maps to -Y via rot_z = -90 deg!
-    # Seat brow rim cleanly above eyebrows so forehead/brows/eyes remain 100% open & readable!
-    h_root.location = eye_mid + Vector((0.0, +0.090, +0.028))
+    # Snug, low-profile fit right above eyebrows!
+    h_root.location = eye_mid + Vector((0.0, +0.088, +0.024))
     h_root.rotation_euler = (0.0, 0.0, -math.pi * 0.5)
 
     bm = bmesh.new()
     n_u, n_v = 48, 18
     rings = []
-    top_v = bm.verts.new((0.0, 0.0, 0.114))
+    top_v = bm.verts.new((0.0, 0.0, 0.106))
     for iv in range(1, n_v + 1):
         frac = iv / float(n_v)
         ring = []
@@ -582,10 +679,10 @@ def _mount_fast_helmet(rig: bpy.types.Object, eye_mid: Vector, col: bpy.types.Co
             theta = frac * rim_theta
             r_xy = math.sin(theta)
             z_u = math.cos(theta)
-            flare = 1.0 + 0.032 * max(0.0, (frac - 0.82) / 0.18) ** 2
-            x = r_xy * math.cos(az) * 0.128 * flare
-            y = r_xy * math.sin(az) * 0.106 * flare
-            z = z_u * 0.114
+            flare = 1.0 + 0.026 * max(0.0, (frac - 0.82) / 0.18) ** 2
+            x = r_xy * math.cos(az) * 0.120 * flare
+            y = r_xy * math.sin(az) * 0.098 * flare
+            z = z_u * 0.106
             ring.append(bm.verts.new((x, y, z)))
         rings.append(ring)
 
@@ -609,10 +706,10 @@ def _mount_fast_helmet(rig: bpy.types.Object, eye_mid: Vector, col: bpy.types.Co
     col.objects.link(dome_obj)
     dome_obj.parent = h_root
     sol = dome_obj.modifiers.new("HelmetThickness", "SOLIDIFY")
-    sol.thickness = 0.009
+    sol.thickness = 0.008
     sol.offset = 1.0
     bev = dome_obj.modifiers.new("HelmetRimBevel", "BEVEL")
-    bev.width = 0.0022
+    bev.width = 0.0020
     bev.segments = 2
 
     def _add_hpart(name, loc, scale, rot_deg=(0.0, 0.0, 0.0), mat=nvg_mat, bevel=0.003):
@@ -633,21 +730,44 @@ def _mount_fast_helmet(rig: bpy.types.Object, eye_mid: Vector, col: bpy.types.Co
         po.rotation_euler = tuple(math.radians(a) for a in rot_deg)
         return po
 
-    _add_hpart("FAST_NVG_Shroud", (0.123, 0.0, 0.050), (0.015, 0.050, 0.058), rot_deg=(0.0, -24.0, 0.0), mat=nvg_mat, bevel=0.004)
-    _add_hpart("FAST_NVG_Core", (0.129, 0.0, 0.050), (0.013, 0.026, 0.032), rot_deg=(0.0, -24.0, 0.0), mat=pad_mat, bevel=0.002)
-    _add_hpart("FAST_VelcroTop", (0.010, 0.0, 0.114), (0.088, 0.054, 0.006), mat=velcro_mat, bevel=0.002)
-    _add_hpart("FAST_Counterweight", (-0.122, 0.0, 0.014), (0.028, 0.088, 0.064), rot_deg=(0.0, 12.0, 0.0), mat=velcro_mat, bevel=0.006)
+    _add_hpart("FAST_NVG_Shroud", (0.115, 0.0, 0.048), (0.014, 0.046, 0.054), rot_deg=(0.0, -24.0, 0.0), mat=nvg_mat, bevel=0.004)
+    _add_hpart("FAST_NVG_Core", (0.121, 0.0, 0.048), (0.012, 0.024, 0.030), rot_deg=(0.0, -24.0, 0.0), mat=pad_mat, bevel=0.002)
+    _add_hpart("FAST_VelcroTop", (0.008, 0.0, 0.106), (0.084, 0.050, 0.005), mat=velcro_mat, bevel=0.002)
+    _add_hpart("FAST_Counterweight", (-0.114, 0.0, 0.014), (0.026, 0.082, 0.058), rot_deg=(0.0, 12.0, 0.0), mat=velcro_mat, bevel=0.006)
 
+    # Snugly tucked Peltor ComTac earcups + ARC rails (ZERO gap or sticking-out chinstrap sticks!)
     for sgn, sname in ((+1.0, "L"), (-1.0, "R")):
-        _add_hpart(f"FAST_ARC_Rail_{sname}", (0.018, sgn * 0.100, 0.026), (0.112, 0.013, 0.024), rot_deg=(sgn * -12.0, -4.0, sgn * -8.0), mat=rail_mat, bevel=0.003)
-        _add_hpart(f"FAST_PeltorArm_{sname}", (-0.006, sgn * 0.108, -0.006), (0.016, 0.011, 0.048), rot_deg=(sgn * 6.0, 0.0, 0.0), mat=nvg_mat, bevel=0.002)
-        _add_hpart(f"FAST_PeltorCup_{sname}", (-0.006, sgn * 0.098, -0.042), (0.066, 0.034, 0.084), mat=peltor_mat, bevel=0.012)
-        _add_hpart(f"FAST_PeltorCushion_{sname}", (-0.006, sgn * 0.084, -0.042), (0.060, 0.016, 0.078), mat=pad_mat, bevel=0.006)
-        _add_hpart(f"FAST_Chinstrap_{sname}", (0.024, sgn * 0.078, -0.095), (0.013, 0.005, 0.102), rot_deg=(sgn * 22.0, -24.0, 0.0), mat=velcro_mat, bevel=0.002)
+        _add_hpart(f"FAST_ARC_Rail_{sname}", (0.016, sgn * 0.092, 0.024), (0.106, 0.012, 0.022), rot_deg=(sgn * -12.0, -4.0, sgn * -8.0), mat=rail_mat, bevel=0.003)
+        _add_hpart(f"FAST_PeltorArm_{sname}", (-0.006, sgn * 0.098, -0.006), (0.014, 0.010, 0.044), rot_deg=(sgn * 6.0, 0.0, 0.0), mat=nvg_mat, bevel=0.002)
+        _add_hpart(f"FAST_PeltorCup_{sname}", (-0.006, sgn * 0.088, -0.040), (0.062, 0.030, 0.078), mat=peltor_mat, bevel=0.011)
+        _add_hpart(f"FAST_PeltorCushion_{sname}", (-0.006, sgn * 0.076, -0.040), (0.056, 0.014, 0.072), mat=pad_mat, bevel=0.005)
 
-    # Boom microphone below mouth line (never crosses eyes or lips!)
-    _add_hpart("FAST_BoomMicArm", (0.055, +0.076, -0.094), (0.110, 0.006, 0.006), rot_deg=(0.0, 12.0, -34.0), mat=nvg_mat, bevel=0.001)
-    _add_hpart("FAST_BoomMicFoam", (0.100, +0.042, -0.106), (0.024, 0.014, 0.014), mat=pad_mat, bevel=0.004)
+    # Sculpted curved 3D chinstrap wrapping snugly under chin along jawline!
+    c_strap = bpy.data.curves.new("FAST_Chinstrap_Curve", type="CURVE")
+    c_strap.dimensions = "3D"
+    c_strap.bevel_depth = 0.0055
+    c_strap.bevel_resolution = 2
+    sp = c_strap.splines.new("POLY")
+    pts = [
+        (0.004, +0.082, -0.035),
+        (0.036, +0.064, -0.082),
+        (0.064, +0.030, -0.116),
+        (0.072,  0.000, -0.124),
+        (0.064, -0.030, -0.116),
+        (0.036, -0.064, -0.082),
+        (0.004, -0.082, -0.035),
+    ]
+    sp.points.add(len(pts) - 1)
+    for i, p in enumerate(pts):
+        sp.points[i].co = (p[0], p[1], p[2], 1.0)
+    strap_obj = bpy.data.objects.new("FAST_Chinstrap", c_strap)
+    strap_obj.data.materials.append(velcro_mat)
+    strap_obj.parent = h_root
+    col.objects.link(strap_obj)
+
+    # Low-profile boom mic tucked neatly near left jaw corner
+    _add_hpart("FAST_BoomMicArm", (0.048, +0.068, -0.090), (0.096, 0.005, 0.005), rot_deg=(0.0, 12.0, -34.0), mat=nvg_mat, bevel=0.001)
+    _add_hpart("FAST_BoomMicFoam", (0.088, +0.038, -0.100), (0.020, 0.012, 0.012), mat=pad_mat, bevel=0.004)
 
     _parent_keep_world_to_bone(h_root, rig, "head")
 
@@ -662,17 +782,16 @@ def _build_tactical_gear_rigged(rig: bpy.types.Object, col: bpy.types.Collection
     neck_base_w = rig.matrix_world @ pb_sp1.tail
     waist_w = rig.matrix_world @ pb_pelvis.head
 
-    # Sunlit Coyote-Tan / Ranger-Green Cordura palette (crisp contrast in golden-hour sunlight!)
-    cordura_mat = _make_cordura_mat("Mat_Cordura_CoyoteOlive", (0.125, 0.112, 0.076), (0.058, 0.052, 0.036), roughness=0.80)
-    webbing_mat = _make_cordura_mat("Mat_MOLLE_Webbing", (0.088, 0.082, 0.054), (0.042, 0.039, 0.026), grid_scale=280.0, roughness=0.85)
-    collar_mat = _make_cordura_mat("Mat_CombatCollar_Olive", (0.055, 0.066, 0.042), (0.026, 0.032, 0.020), grid_scale=110.0)
-    belt_mat = _make_cordura_mat("Mat_DutyBelt_Tan", (0.110, 0.095, 0.066), (0.052, 0.045, 0.030), roughness=0.72)
+    cordura_mat = _make_cordura_mat("Mat_Cordura_RangerOlive", (0.068, 0.072, 0.046), (0.030, 0.033, 0.020), roughness=0.82)
+    webbing_mat = _make_cordura_mat("Mat_MOLLE_Webbing", (0.046, 0.049, 0.030), (0.020, 0.022, 0.014), grid_scale=280.0, roughness=0.86)
+    shemagh_mat = _make_weathered_fabric_mat("Mat_TacticalShemagh", (0.088, 0.082, 0.058), (0.036, 0.034, 0.024), roughness=0.92, weave_scale=240.0, fold_scale=24.0)
+    belt_mat = _make_cordura_mat("Mat_DutyBelt_Coyote", (0.084, 0.072, 0.048), (0.038, 0.032, 0.022), roughness=0.72)
 
-    metal_mat = _make_metal_mat("Mat_TacticalGunmetal", (0.048, 0.050, 0.056), metallic=0.88, roughness=0.25)
-    cobra_mat = _make_metal_mat("Mat_CobraBuckleBrass", (0.48, 0.36, 0.16), metallic=0.92, roughness=0.22)
-    patch_mat = _make_cordura_mat("Mat_TacticalPatchBase", (0.028, 0.034, 0.042), (0.014, 0.018, 0.022), roughness=0.88)
-    patch_stripe_mat = _make_cordura_mat("Mat_TacticalPatchStripe", (0.34, 0.30, 0.22), (0.18, 0.16, 0.12), roughness=0.80)
-    mag_mat = _make_cordura_mat("Mat_PMAG_Polymer", (0.030, 0.032, 0.034), (0.016, 0.017, 0.019), roughness=0.40, grid_scale=220.0)
+    metal_mat = _make_metal_mat("Mat_TacticalGunmetal", (0.038, 0.040, 0.046), metallic=0.88, roughness=0.25)
+    cobra_mat = _make_metal_mat("Mat_CobraBuckleBrass", (0.42, 0.31, 0.14), metallic=0.92, roughness=0.22)
+    patch_mat = _make_cordura_mat("Mat_TacticalPatchBase", (0.022, 0.026, 0.032), (0.010, 0.013, 0.016), roughness=0.88)
+    patch_stripe_mat = _make_cordura_mat("Mat_TacticalPatchStripe", (0.28, 0.24, 0.17), (0.14, 0.12, 0.09), roughness=0.80)
+    mag_mat = _make_cordura_mat("Mat_PMAG_Polymer", (0.022, 0.024, 0.026), (0.012, 0.013, 0.015), roughness=0.38, grid_scale=220.0)
 
     def _add_box(parent, name, loc, scale, rot_deg=(0.0, 0.0, 0.0), mat=cordura_mat, bevel=0.008, curve_y=0.0):
         bm = bmesh.new()
@@ -696,31 +815,47 @@ def _build_tactical_gear_rigged(rig: bpy.types.Object, col: bpy.types.Collection
         obj.rotation_euler = tuple(math.radians(a) for a in rot_deg)
         return obj
 
-    # Seamless Tactical Zip Combat Collar
-    collar_root = bpy.data.objects.new("Hero_CombatCollar", None)
-    col.objects.link(collar_root)
-    collar_root.location = neck_base_w + Vector((0.0, -0.002, -0.036))
-    collar_root.rotation_euler = (0.0, 0.0, -math.pi * 0.5)
+    # Sculpted Folded Tactical Shemagh Scarf wrapping organically at neck base (ZERO pale plastic collar cone!)
+    shem_root = bpy.data.objects.new("Hero_TacticalShemagh", None)
+    col.objects.link(shem_root)
+    shem_root.location = neck_base_w + Vector((0.0, -0.006, -0.026))
+    shem_root.rotation_euler = (0.0, 0.0, -math.pi * 0.5)
 
-    bm_col = bmesh.new()
-    bmesh.ops.create_cone(bm_col, cap_ends=False, segments=36, radius1=0.168, radius2=0.068, depth=0.106)
-    for v in bm_col.verts:
-        if v.co.z < 0.0:
-            v.co.x *= 0.80
-            v.co.y *= 1.12
-    for f in bm_col.faces:
-        f.smooth = True
-    col_mesh = bpy.data.meshes.new("CombatCollar_Mesh")
-    col_mesh.materials.append(collar_mat)
-    bm_col.to_mesh(col_mesh)
-    bm_col.free()
-    col_obj = bpy.data.objects.new("CombatCollar_Ring", col_mesh)
-    col.objects.link(col_obj)
-    col_obj.parent = collar_root
-    sol_c = col_obj.modifiers.new("CollarSolidify", "SOLIDIFY")
-    sol_c.thickness = 0.004
-    _add_box(collar_root, "CombatCollar_Zipper", (0.092, 0.0, -0.008), (0.010, 0.009, 0.092), rot_deg=(0.0, -26.0, 0.0), mat=metal_mat, bevel=0.002)
-    _parent_keep_world_to_bone(collar_root, rig, "spine02")
+    bm_sh = bmesh.new()
+    for ring_i, (r_maj, r_min, dz, tilt_deg) in enumerate((
+        (0.078, 0.019, +0.016, -6.0),
+        (0.092, 0.024, -0.004, -12.0),
+        (0.106, 0.026, -0.026, -15.0),
+    )):
+        n_u, n_v = 36, 14
+        ring_vs = []
+        for iu in range(n_u):
+            u = (2.0 * math.pi * iu) / n_u
+            sub = []
+            for iv in range(n_v):
+                v = (2.0 * math.pi * iv) / n_v
+                wrinkle = 1.0 + 0.14 * math.sin(u * 5.0 + ring_i * 1.7) * math.cos(v * 2.0 + ring_i)
+                rr = (r_maj + r_min * wrinkle * math.cos(v))
+                x = rr * math.cos(u) * 1.06
+                y = rr * math.sin(u) * 0.96
+                z = dz + r_min * wrinkle * math.sin(v) + x * math.tan(math.radians(tilt_deg))
+                sub.append(bm_sh.verts.new((x, y, z)))
+            ring_vs.append(sub)
+        for iu in range(n_u):
+            iu_n = (iu + 1) % n_u
+            for iv in range(n_v):
+                iv_n = (iv + 1) % n_v
+                f = bm_sh.faces.new((ring_vs[iu][iv], ring_vs[iu_n][iv], ring_vs[iu_n][iv_n], ring_vs[iu][iv_n]))
+                f.smooth = True
+
+    sh_mesh = bpy.data.meshes.new("TacticalShemagh_Mesh")
+    sh_mesh.materials.append(shemagh_mat)
+    bm_sh.to_mesh(sh_mesh)
+    bm_sh.free()
+    sh_obj = bpy.data.objects.new("TacticalShemagh_Folds", sh_mesh)
+    col.objects.link(sh_obj)
+    sh_obj.parent = shem_root
+    _parent_keep_world_to_bone(shem_root, rig, "spine02")
 
     # Contoured Crye JPC Plate Carrier
     root = bpy.data.objects.new("Hero_PlateCarrierVest", None)
@@ -761,9 +896,9 @@ def _build_tactical_gear_rigged(rig: bpy.types.Object, col: bpy.types.Collection
     belt_root.location = waist_w + Vector((0.0, -0.010, 0.045))
     belt_root.rotation_euler = (0.0, 0.0, -math.pi * 0.5)
     bm_b = bmesh.new()
-    bmesh.ops.create_cone(bm_b, cap_ends=False, segments=32, radius1=0.175, radius2=0.175, depth=0.048)
+    bmesh.ops.create_cone(bm_b, cap_ends=False, segments=32, radius1=0.178, radius2=0.178, depth=0.050)
     for v in bm_b.verts:
-        v.co.x *= 0.78
+        v.co.x *= 0.80
     for f in bm_b.faces:
         f.smooth = True
     belt_mesh = bpy.data.meshes.new("DutyBelt_Mesh")
@@ -774,17 +909,65 @@ def _build_tactical_gear_rigged(rig: bpy.types.Object, col: bpy.types.Collection
     col.objects.link(belt_obj)
     belt_obj.parent = belt_root
     sol_b = belt_obj.modifiers.new("BeltSolidify", "SOLIDIFY")
-    sol_b.thickness = 0.010
-    _add_box(belt_root, "DutyBelt_CobraBuckle", (0.144, 0.0, 0.0), (0.020, 0.072, 0.052), mat=metal_mat, bevel=0.004)
-    _add_box(belt_root, "DutyBelt_CobraClipL", (0.148, +0.028, 0.0), (0.016, 0.018, 0.036), mat=cobra_mat, bevel=0.003)
-    _add_box(belt_root, "DutyBelt_CobraClipR", (0.148, -0.028, 0.0), (0.016, 0.018, 0.036), mat=cobra_mat, bevel=0.003)
-    _add_box(belt_root, "DutyBelt_DumpPouch", (-0.015, +0.185, -0.055), (0.115, 0.065, 0.155), mat=cordura_mat, bevel=0.012)
-    _add_box(belt_root, "DutyBelt_SidePouch", (0.035, -0.180, -0.025), (0.085, 0.042, 0.115), mat=cordura_mat, bevel=0.008)
+    sol_b.thickness = 0.011
+    _add_box(belt_root, "DutyBelt_CobraBuckle", (0.148, 0.0, 0.0), (0.020, 0.072, 0.052), mat=metal_mat, bevel=0.004)
+    _add_box(belt_root, "DutyBelt_CobraClipL", (0.152, +0.028, 0.0), (0.016, 0.018, 0.036), mat=cobra_mat, bevel=0.003)
+    _add_box(belt_root, "DutyBelt_CobraClipR", (0.152, -0.028, 0.0), (0.016, 0.018, 0.036), mat=cobra_mat, bevel=0.003)
+    _add_box(belt_root, "DutyBelt_DumpPouch", (-0.015, +0.188, -0.055), (0.118, 0.068, 0.158), mat=cordura_mat, bevel=0.012)
+    _add_box(belt_root, "DutyBelt_SidePouch", (0.035, -0.184, -0.025), (0.088, 0.044, 0.118), mat=cordura_mat, bevel=0.008)
     _parent_keep_world_to_bone(belt_root, rig, pb_pelvis.name)
+
+    # 3D Bicep Velcro Pocket Patches (breaks up smooth sleeve silhouette!)
+    for side_u, sgn in (("L", +1.0), ("R", -1.0)):
+        pb_ua = rig.pose.bones.get(f"upperarm01.{side_u}")
+        if pb_ua is not None:
+            mid_ua = rig.matrix_world @ ((pb_ua.head + pb_ua.tail) * 0.5)
+            p_root = bpy.data.objects.new(f"Hero_BicepPocket_{side_u}", None)
+            col.objects.link(p_root)
+            p_root.location = mid_ua + Vector((sgn * 0.052, 0.005, 0.015))
+            _add_box(p_root, f"BicepPocketBody_{side_u}", (0.0, 0.0, 0.0), (0.018, 0.084, 0.118), mat=cordura_mat, bevel=0.005)
+            _add_box(p_root, f"BicepPatchVelcro_{side_u}", (sgn * 0.010, 0.0, 0.012), (0.005, 0.064, 0.044), mat=patch_mat, bevel=0.002)
+            _parent_keep_world_to_bone(p_root, rig, f"upperarm01.{side_u}")
+
+    # 3D Drop-Leg Holster Rig on Right Thigh & Cargo Pocket on Left Thigh (real AAA military pants silhouette!)
+    pb_tr = rig.pose.bones.get("upperleg01.R") or rig.pose.bones.get("thigh01.R")
+    pb_tl = rig.pose.bones.get("upperleg01.L") or rig.pose.bones.get("thigh01.L")
+    if pb_tr is not None:
+        tr_mid = rig.matrix_world @ (pb_tr.head.lerp(pb_tr.tail, 0.42))
+        h_leg = bpy.data.objects.new("Hero_DropLegHolster_R", None)
+        col.objects.link(h_leg)
+        h_leg.location = tr_mid
+        _add_box(h_leg, "DropLeg_Plate", (-0.104, -0.005, 0.0), (0.026, 0.115, 0.175), mat=cordura_mat, bevel=0.008)
+        _add_box(h_leg, "DropLeg_HolsterShell", (-0.125, -0.010, -0.005), (0.044, 0.072, 0.145), mat=mag_mat, bevel=0.009)
+        for sz in (-0.052, +0.052):
+            bm_s = bmesh.new()
+            bmesh.ops.create_cone(bm_s, cap_ends=False, segments=28, radius1=0.104, radius2=0.104, depth=0.026)
+            for f in bm_s.faces:
+                f.smooth = True
+            sm = bpy.data.meshes.new(f"ThighStrap_{sz}_Mesh")
+            sm.materials.append(webbing_mat)
+            bm_s.to_mesh(sm)
+            bm_s.free()
+            so = bpy.data.objects.new(f"ThighStrap_{sz}", sm)
+            so.parent = h_leg
+            so.location = (0.0, 0.0, sz)
+            col.objects.link(so)
+            sol_s = so.modifiers.new("StrapThick", "SOLIDIFY")
+            sol_s.thickness = 0.006
+        _parent_keep_world_to_bone(h_leg, rig, pb_tr.name)
+
+    if pb_tl is not None:
+        tl_mid = rig.matrix_world @ (pb_tl.head.lerp(pb_tl.tail, 0.48))
+        c_leg = bpy.data.objects.new("Hero_CargoPocket_L", None)
+        col.objects.link(c_leg)
+        c_leg.location = tl_mid
+        _add_box(c_leg, "CargoPocket_L_Body", (+0.102, -0.005, 0.0), (0.028, 0.132, 0.185), mat=cordura_mat, bevel=0.010)
+        _add_box(c_leg, "CargoPocket_L_Flap", (+0.108, -0.005, +0.072), (0.024, 0.134, 0.042), mat=webbing_mat, bevel=0.006)
+        _parent_keep_world_to_bone(c_leg, rig, pb_tl.name)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Real 3D Golden-Hour Military Basecamp Set (Poly Haven 2K PBR + Scanned Props)
+# 3. Real 3D Golden-Hour Military Basecamp Set
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _build_military_basecamp(col: bpy.types.Collection) -> None:
@@ -799,7 +982,7 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
         box_blend=0.25,
         normal_strength=1.25,
         roughness_mult=1.08,
-        tint_rgba=(0.95, 0.86, 0.72, 1.0),
+        tint_rgba=(0.95, 0.84, 0.68, 1.0),
     )
 
     bm_g = bmesh.new()
@@ -869,7 +1052,6 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     bm_gr.free()
     col.objects.link(bpy.data.objects.new("BasecampDryGrass", gm))
 
-    # Real 3D Scanned Poly Haven Military Supply Crates, Ammo Boxes & Jerrycans
     def _place_ph(asset_id, name, loc, rot_z_deg, target_dim):
         try:
             root = cc0.load_polyhaven_model(asset_id, res="2k", root_name=name, collection=col, target_max_dim_m=target_dim)
@@ -885,8 +1067,7 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     _place_ph("ammo_box", "PH_AmmoBox_L", (-1.02, 2.15, 0.0), 34.0, 0.34)
     _place_ph("metal_jerrycan_green", "PH_Jerrycan_R", (1.26, 2.45, 0.0), -40.0, 0.44)
 
-    # Sculpted Wrinkled Sandy-Burlap Sandbag Barricades + 3D Concertina Wire
-    burlap_mat = _make_weathered_fabric_mat("Mat_BurlapSandbag", (0.38, 0.31, 0.21), (0.19, 0.15, 0.10), roughness=0.95, weave_scale=240.0, fold_scale=16.0)
+    burlap_mat = _make_weathered_fabric_mat("Mat_BurlapSandbag", (0.36, 0.29, 0.19), (0.17, 0.13, 0.09), roughness=0.95, weave_scale=240.0, fold_scale=16.0)
     wire_mat = _make_metal_mat("Mat_BarbedWire", (0.30, 0.29, 0.27), metallic=0.88, roughness=0.38)
     post_mat = _make_metal_mat("Mat_FencePost", (0.10, 0.11, 0.08), metallic=0.65, roughness=0.62)
 
@@ -950,8 +1131,7 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     bm_all_sb.free()
     col.objects.link(bpy.data.objects.new("Sandbags_Walls", sb_mesh))
 
-    # Sunlit Olive-Tan Military Canvas Command Tents
-    tent_mat = _make_weathered_fabric_mat("Mat_MilitaryTentCanvas", (0.28, 0.25, 0.17), (0.14, 0.12, 0.08), roughness=0.90, weave_scale=150.0, fold_scale=5.0)
+    tent_mat = _make_weathered_fabric_mat("Mat_MilitaryTentCanvas", (0.24, 0.21, 0.14), (0.11, 0.10, 0.06), roughness=0.90, weave_scale=150.0, fold_scale=5.0)
 
     def _build_tent(name, loc, rot_z_deg, w=3.8, l=5.4, h_wall=1.65, h_peak=2.85):
         bm_t = bmesh.new()
@@ -998,12 +1178,11 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
         sol.thickness = 0.015
         return to
 
-    _build_tent("MilitaryTent_Right", (4.5, 8.6, 0.0), -28.0, w=3.8, l=5.4, h_wall=1.65, h_peak=2.85)
+    _build_tent("MilitaryTent_Right", (4.8, 8.6, 0.0), -28.0, w=3.8, l=5.4, h_wall=1.65, h_peak=2.85)
     _build_tent("MilitaryTent_LeftBack", (-5.8, 12.0, 0.0), 22.0, w=4.2, l=6.0, h_wall=1.70, h_peak=2.95)
 
-    # Distant Olive-Drab 6x6 Military Cargo Trucks in Creamy Bokeh
-    truck_mat = _make_weathered_fabric_mat("Mat_MilitaryTruckPaint", (0.17, 0.19, 0.12), (0.08, 0.09, 0.06), roughness=0.58, weave_scale=90.0, fold_scale=5.0)
-    tire_mat = _make_metal_mat("Mat_TruckTire", (0.025, 0.024, 0.022), metallic=0.05, roughness=0.88)
+    truck_mat = _make_weathered_fabric_mat("Mat_MilitaryTruckPaint", (0.14, 0.16, 0.10), (0.06, 0.07, 0.04), roughness=0.58, weave_scale=90.0, fold_scale=5.0)
+    tire_mat = _make_metal_mat("Mat_TruckTire", (0.022, 0.021, 0.020), metallic=0.05, roughness=0.88)
     wind_mat = _make_metal_mat("Mat_TruckWindshield", (0.05, 0.07, 0.08), metallic=0.25, roughness=0.08)
 
     def _build_mil_truck(name, loc, rot_z_deg):
@@ -1036,7 +1215,7 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     _build_mil_truck("MilitaryTruck_1", (-4.4, 10.6, 0.0), 28.0)
     _build_mil_truck("MilitaryTruck_2", (-1.8, 14.5, 0.0), 16.0)
 
-    # Subtle Golden-Hour Floating Dust Motes in Air (soft out-of-focus cinematic depth!)
+    # Golden-Hour Floating Dust Motes in Air
     mote_mat = bpy.data.materials.new("Mat_GoldenDustMotes")
     mnt = mote_mat.node_tree
     mnt.nodes.clear()
@@ -1044,21 +1223,21 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     mmix = mnt.nodes.new("ShaderNodeMixShader")
     mtrans = mnt.nodes.new("ShaderNodeBsdfTransparent")
     mem = mnt.nodes.new("ShaderNodeEmission")
-    mem.inputs["Color"].default_value = (1.0, 0.76, 0.42, 1.0)
-    mem.inputs["Strength"].default_value = 3.2
-    mmix.inputs["Fac"].default_value = 0.55
+    mem.inputs["Color"].default_value = (1.0, 0.72, 0.34, 1.0)
+    mem.inputs["Strength"].default_value = 4.2
+    mmix.inputs["Fac"].default_value = 0.50
     mnt.links.new(mtrans.outputs["BSDF"], mmix.inputs[1])
     mnt.links.new(mem.outputs["Emission"], mmix.inputs[2])
     mnt.links.new(mmix.outputs["Shader"], mout.inputs["Surface"])
 
     bm_m = bmesh.new()
-    for _ in range(48):
-        mx = rng.uniform(-1.4, 1.4)
-        my = rng.uniform(-1.3, 2.8)
+    for _ in range(52):
+        mx = rng.uniform(-1.5, 1.5)
+        my = rng.uniform(-1.1, 3.0)
         mz = rng.uniform(0.7, 2.2)
-        if math.hypot(mx, my) < 0.48:
+        if math.hypot(mx, my) < 0.55:
             continue
-        r = rng.uniform(0.0022, 0.0045)
+        r = rng.uniform(0.0020, 0.0042)
         res = bmesh.ops.create_icosphere(bm_m, subdivisions=1, radius=r)
         for v in res["verts"]:
             v.co += Vector((mx, my, mz))
@@ -1292,7 +1471,7 @@ def build_and_render(
 
     scene.cycles.samples = int(samples)
     scene.cycles.use_adaptive_sampling = True
-    scene.cycles.adaptive_threshold = 0.015
+    scene.cycles.adaptive_threshold = 0.014
     scene.cycles.use_denoising = True
     scene.cycles.denoiser = "OPENIMAGEDENOISE"
     scene.cycles.max_bounces = 8
@@ -1310,46 +1489,63 @@ def build_and_render(
     scene.render.image_settings.color_depth = "16"
     scene.view_settings.view_transform = "AgX"
     try:
-        scene.view_settings.look = "AgX - Medium High Contrast"
+        scene.view_settings.look = "AgX - High Contrast"
     except Exception:
-        pass
-    scene.view_settings.exposure = -0.10
+        try:
+            scene.view_settings.look = "AgX - Medium High Contrast"
+        except Exception:
+            pass
+    # Properly exposed AgX cinema headroom -> ZERO blown-out skin highlights!
+    scene.view_settings.exposure = -0.52
 
     col = scene.collection
 
-    # 1. Real 32-Bit Poly Haven Golden-Hour Sunset Sky EXR HDRI!
-    cc0.apply_hdri_world("sunset_in_the_chalk_quarry", res="2k", strength=0.92, rot_z_deg=210.0)
+    # 1. Real 32-Bit Poly Haven Golden-Hour Sunset Sky EXR HDRI (warm amber horizon behind soldier!)
+    cc0.apply_hdri_world("sunset_in_the_chalk_quarry", res="2k", strength=0.58, rot_z_deg=148.0)
     _build_military_basecamp(col)
 
-    # Low-angle Golden-Hour Grazing Sunlight (sculptural Newton-style warm key/rim separation!)
+    # Dramatic Low-Angle Golden-Hour Grazing Side-Back Sun (105 deg Rembrandt sculpting + warm rim edge!)
     sun_d = bpy.data.lights.new("GoldenHourSun", type="SUN")
-    sun_d.energy = 4.0
-    sun_d.color = (1.0, 0.77, 0.48)
-    sun_d.angle = math.radians(1.4)
+    sun_d.energy = 3.4
+    sun_d.color = (1.0, 0.70, 0.36)
+    sun_d.angle = math.radians(1.2)
     sun_obj = bpy.data.objects.new("GoldenHourSun", sun_d)
     col.objects.link(sun_obj)
-    # Upper-right-back grazing angle: warm golden rim on right helmet/shoulder + crisp cheekbone sculpting!
-    sun_obj.rotation_euler = (math.radians(66.0), math.radians(10.0), math.radians(138.0))
+    # Raking low golden sunlight from screen-left-side/front-3/4 -> carves rich shadows across nose, cheek & vest!
+    sun_obj.rotation_euler = (math.radians(74.0), math.radians(8.0), math.radians(-108.0))
 
-    # Warm desert ground bounce + dedicated crisp specular eye catchlight!
-    bounce_d = bpy.data.lights.new("DesertGroundBounce", type="AREA")
-    bounce_d.energy = 36.0
-    bounce_d.color = (1.0, 0.86, 0.68)
-    bounce_d.shape = "RECTANGLE"
-    bounce_d.size = 2.4
-    bounce_d.size_y = 1.8
-    bounce_d.spread = math.radians(110.0)
-    bounce = bpy.data.objects.new("DesertGroundBounce", bounce_d)
-    col.objects.link(bounce)
-    bounce.location = (-0.55, -1.85, 0.95)
-    bounce.rotation_euler = (Vector((0.0, -0.10, 1.56)) - bounce.location).to_track_quat("-Z", "Y").to_euler()
+    # Subtle Cool Sky Shadow-Side Fill (ZERO bright frontal wash!)
+    sky_fill_d = bpy.data.lights.new("CoolSkyShadowFill", type="AREA")
+    sky_fill_d.energy = 8.5
+    sky_fill_d.color = (0.58, 0.76, 1.0)
+    sky_fill_d.shape = "RECTANGLE"
+    sky_fill_d.size = 2.2
+    sky_fill_d.size_y = 2.0
+    sky_fill_d.spread = math.radians(105.0)
+    sky_fill = bpy.data.objects.new("CoolSkyShadowFill", sky_fill_d)
+    col.objects.link(sky_fill)
+    sky_fill.location = Vector((1.85, -1.25, 1.75))
+    sky_fill.rotation_euler = (Vector((0.0, -0.08, 1.48)) - sky_fill.location).to_track_quat("-Z", "Y").to_euler()
+
+    # Crisp Warm Golden Sunset Back-Rim on Helmet, Right Shoulder & AR-15 Barrel!
+    rim_d = bpy.data.lights.new("SunsetBackRim", type="AREA")
+    rim_d.energy = 68.0
+    rim_d.color = (1.0, 0.64, 0.28)
+    rim_d.shape = "RECTANGLE"
+    rim_d.size = 0.90
+    rim_d.size_y = 1.60
+    rim_d.spread = math.radians(56.0)
+    rim_obj = bpy.data.objects.new("SunsetBackRim", rim_d)
+    col.objects.link(rim_obj)
+    rim_obj.location = Vector((1.35, 1.45, 2.05))
+    rim_obj.rotation_euler = (Vector((0.0, 0.0, 1.48)) - rim_obj.location).to_track_quat("-Z", "Y").to_euler()
 
     # 2. Spawn Newton's Exact MPFB2 4K Rigged Human Facing -Y (`yaw_deg=0.0`)!
     cfg = {
         "gender": 1.0,
-        "age": 0.54,
-        "muscle": 0.78,
-        "weight": 0.46,
+        "age": 0.62,
+        "muscle": 0.80,
+        "weight": 0.48,
         "height": 0.64,
         "caucasian": 0.76,
         "african": 0.12,
@@ -1372,58 +1568,61 @@ def build_and_render(
     body = actor["body"]
     equipped = actor["equipped"]
 
-    # Hide default hair cleanly under the fitted OPS-CORE FAST helmet
     if equipped.get("Hair") is not None:
         equipped["Hair"].hide_render = True
         equipped["Hair"].hide_viewport = True
-
-    warm_grade_mpfb_skin(body, gamma=1.18, saturation=1.15, value=0.76)
-    _apply_attribute_photoreal_eyes(equipped.get("Eyes"), iris_rgb=(0.15, 0.095, 0.042), inner_rgb=(0.28, 0.175, 0.068))
-    _darken_eyebrows(equipped.get("Eyebrows"))
-
-    # Apply Golden-Hour Daylight Multicam Ripstop Combat Uniform & Desert Combat Boots
-    multicam_shirt = _make_multicam_ripstop_mat("Mat_Multicam_Shirt", scale=18.0, roughness=0.86)
-    multicam_pants = _make_multicam_ripstop_mat("Mat_Multicam_Pants", scale=16.0, roughness=0.86)
-    boots_mat = _make_cordura_mat("Mat_DesertBoots", (0.19, 0.15, 0.095), (0.095, 0.075, 0.048), roughness=0.68)
-    for k, m in (("Shirt", multicam_shirt), ("Pants", multicam_pants), ("Shoes", boots_mat)):
-        if equipped.get(k) is not None and equipped[k].data is not None:
-            equipped[k].data.materials.clear()
-            equipped[k].data.materials.append(m)
 
     mc.apply_natural_stance(rig, frame=1)
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
-    # Locate exact left & right front eyeball centers in world space (facing -Y!)
+    # Locate exact eye center in rest/world space before painting beard stubble & mounting helmet!
     eye_obj = equipped.get("Eyes")
     eye_verts_w = [eye_obj.matrix_world @ v.co for v in eye_obj.data.vertices]
     l_eye_w = min((p for p in eye_verts_w if p.x > 0.0), key=lambda p: p.y)
     r_eye_w = min((p for p in eye_verts_w if p.x < 0.0), key=lambda p: p.y)
     eye_mid = (l_eye_w + r_eye_w) * 0.5
-    print(f"[MPFB Soldier] eye_mid={tuple(round(v, 3) for v in eye_mid)}", flush=True)
+    eye_mid_local = body.matrix_world.inverted() @ eye_mid
+    print(f"[MPFB Soldier V2] eye_mid={tuple(round(v, 3) for v in eye_mid)}", flush=True)
+
+    _paint_stubble_attribute(body, eye_mid_local)
+    warm_grade_mpfb_skin(body, gamma=1.32, saturation=1.18, value=0.54)
+    _apply_attribute_photoreal_eyes(equipped.get("Eyes"), iris_rgb=(0.085, 0.050, 0.022), inner_rgb=(0.18, 0.105, 0.038))
+    _darken_eyebrows(equipped.get("Eyebrows"))
+
+    # Battle-Worn Multicam Ripstop Combat Uniform + Real 3D Cloth Wrinkle Displacement + Desert Boots
+    multicam_shirt = _make_multicam_ripstop_mat("Mat_Multicam_Shirt", scale=18.0, roughness=0.88)
+    multicam_pants = _make_multicam_ripstop_mat("Mat_Multicam_Pants", scale=16.0, roughness=0.88)
+    boots_mat = _make_cordura_mat("Mat_DesertBoots", (0.14, 0.11, 0.070), (0.068, 0.052, 0.034), roughness=0.68)
+    for k, m in (("Shirt", multicam_shirt), ("Pants", multicam_pants), ("Shoes", boots_mat)):
+        if equipped.get(k) is not None and equipped[k].data is not None:
+            equipped[k].data.materials.clear()
+            equipped[k].data.materials.append(m)
+    _add_cloth_wrinkle_displace(equipped.get("Shirt"), strength=0.0085, scale=0.11)
+    _add_cloth_wrinkle_displace(equipped.get("Pants"), strength=0.0095, scale=0.13)
 
     _add_tear_meniscus(rig, l_eye_w, r_eye_w, col)
     _mount_fast_helmet(rig, eye_mid, col)
     _build_tactical_gear_rigged(rig, col)
 
-    # Dedicated specular-only eye catchlight (gives Newton-level glint inside both irises!)
+    # Specular-only eye catchlight (gives sharp golden-hour glint inside dark hazel irises!)
     catch_d = bpy.data.lights.new("Eye_Catchlight", type="AREA")
-    catch_d.energy = 16.0
-    catch_d.color = (1.0, 0.96, 0.88)
+    catch_d.energy = 14.0
+    catch_d.color = (1.0, 0.94, 0.84)
     catch_d.shape = "DISK"
-    catch_d.size = 0.28
-    catch_d.spread = math.radians(52.0)
+    catch_d.size = 0.22
+    catch_d.spread = math.radians(48.0)
     catch_d.diffuse_factor = 0.0
-    catch_d.specular_factor = 2.20
+    catch_d.specular_factor = 2.40
     catch_obj = bpy.data.objects.new("Eye_Catchlight", catch_d)
     col.objects.link(catch_obj)
-    catch_obj.location = Vector((-0.55, -1.50, eye_mid.z + 0.16))
+    catch_obj.location = Vector((-0.65, -1.45, eye_mid.z + 0.14))
     catch_obj.rotation_euler = (eye_mid - catch_obj.location).to_track_quat("-Z", "Y").to_euler()
 
     # 3. Import AAA Textured Suppressed AR-15 / M4A1 Centered on Right-Hand Pistol Grip `(0,0,0)`!
     rifle_pivot = bpy.data.objects.new("AR15_PistolGripPivot", None)
     col.objects.link(rifle_pivot)
-    ar_scale = 0.435
+    ar_scale = 0.405  # Crisp realistic carbine proportion so ENTIRE rifle + suppressor fits cleanly in 9:16!
     ar_align = bpy.data.objects.new("AR15_Align", None)
     col.objects.link(ar_align)
     ar_align.parent = rifle_pivot
@@ -1435,30 +1634,31 @@ def build_and_render(
     before_ar = set(bpy.data.objects)
     bpy.ops.import_scene.gltf(filepath=str(ar15_glb))
     ar_objs = [o for o in bpy.data.objects if o not in before_ar]
-    _enhance_textured_glb_materials(ar_objs, roughness_floor=0.34, bump_strength=0.07)
+    _enhance_textured_glb_materials(ar_objs, roughness_floor=0.32, bump_strength=0.07)
     for o in ar_objs:
         if o.parent is None:
             o.parent = ar_align
 
-    foregrip_local = Vector((0.68 * ar_scale, +0.012, 0.10 * ar_scale))
+    foregrip_local = Vector((0.68 * ar_scale, +0.012, 0.095 * ar_scale))
 
-    # 4. Heroic 3/4 Patrol Low-Ready Pose + Expressive Focused Face!
+    # 4. Dynamic Hero 3/4 Stance + Intense Commanding Face Gaze + Exact Pistol-Grip IK!
     prev_quats: dict[str, Quaternion] = {}
-    torso_rx, torso_ry, torso_rz = 2.5, -1.0, 14.0  # Slight heroic 3/4 chest turn toward right!
+    # Stronger heroic 3/4 chest turn (22 deg) so silhouette is dynamic & cinematic, NEVER flat ID mugshot!
+    torso_rx, torso_ry, torso_rz = 3.5, -1.5, 22.0
     _set_char_rot_cont(rig, "spine05", torso_rx * 0.25, torso_ry * 0.25, torso_rz * 0.30, prev_quats, frame=1)
     _set_char_rot_cont(rig, "spine04", torso_rx * 0.25, torso_ry * 0.25, torso_rz * 0.30, prev_quats, frame=1)
     _set_char_rot_cont(rig, "spine03", torso_rx * 0.30, torso_ry * 0.30, torso_rz * 0.25, prev_quats, frame=1)
     _set_char_rot_cont(rig, "spine02", torso_rx * 0.20, torso_ry * 0.20, torso_rz * 0.15, prev_quats, frame=1)
 
-    # Head turns cleanly back toward camera lens with subtle commanding chin-down intensity!
-    head_pitch, head_yaw, head_roll = 2.0, -10.5, -1.5
+    # Head turns cleanly back toward the 3/4 camera (-X, -Y) with commanding chin-down intensity!
+    head_pitch, head_yaw, head_roll = 3.2, -16.0, -2.0
     _set_char_rot_cont(rig, "neck01", -torso_rx * 0.25 + head_pitch * 0.45, head_roll * 0.40, -torso_rz * 0.35 + head_yaw * 0.45, prev_quats, frame=1)
     _set_char_rot_cont(rig, "head", -torso_rx * 0.20 + head_pitch * 0.55, head_roll * 0.60, -torso_rz * 0.25 + head_yaw * 0.55, prev_quats, frame=1)
     bpy.context.view_layer.update()
 
-    # Position Suppressed AR-15 diagonally across chest in classic Patrol Low-Ready (zero face/collar occlusion!)
-    rifle_pivot.location = Vector((-0.105, -0.265, eye_mid.z - 0.515))
-    rifle_pivot.rotation_euler = (math.radians(10.0), math.radians(22.0), math.radians(-18.0))
+    # Position Suppressed AR-15 cleanly in tactical Patrol Low-Ready (aligned with his 3/4 chest turn!)
+    rifle_pivot.location = Vector((-0.095, -0.275, eye_mid.z - 0.525))
+    rifle_pivot.rotation_euler = (math.radians(8.0), math.radians(24.0), math.radians(-10.0))
     rifle_pivot.keyframe_insert("location", frame=1)
     rifle_pivot.keyframe_insert("rotation_euler", frame=1)
     bpy.context.view_layer.update()
@@ -1468,18 +1668,17 @@ def build_and_render(
     ry_w = (r_mat3 @ Vector((0.0, 1.0, 0.0))).normalized()
     rz_w = (r_mat3 @ Vector((0.0, 0.0, 1.0))).normalized()
 
-    r_tgt = rifle_pivot.matrix_world @ Vector((0.005, -0.010, 0.002))
+    # Exact calibrated pistol-grip handle center (2.6cm lower than receiver tang so fingers wrap tightly on grip!)
+    r_tgt = rifle_pivot.matrix_world @ Vector((-0.018, -0.008, -0.028))
     l_tgt = rifle_pivot.matrix_world @ foregrip_local
 
-    # Right hand gripping pistol grip (fingers forward along receiver, palm inward toward chest)
-    r_fwd = (rx_w * 0.96 - rz_w * 0.28).normalized()
-    r_palm = (ry_w * 0.96 - rz_w * 0.22).normalized()
-    r_pole = Vector((-0.72, 0.36, -0.58)).normalized()
+    r_fwd = (rx_w * 0.92 - rz_w * 0.38).normalized()
+    r_palm = (ry_w * 0.96 - rz_w * 0.20).normalized()
+    r_pole = Vector((-0.74, 0.38, -0.55)).normalized()
 
-    # Left hand cradling angled foregrip from below
-    l_fwd = (-ry_w * 0.72 + rz_w * 0.56 - rx_w * 0.38).normalized()
+    l_fwd = (-ry_w * 0.72 + rz_w * 0.54 - rx_w * 0.40).normalized()
     l_palm = (rz_w * 0.80 + ry_w * 0.44 - rx_w * 0.34).normalized()
-    l_pole = Vector((+0.72, 0.36, -0.58)).normalized()
+    l_pole = Vector((+0.74, 0.34, -0.58)).normalized()
 
     _pose_clavicle_arm_to_world_target(
         rig, "right",
@@ -1487,9 +1686,9 @@ def build_and_render(
         hand_fwd_w=(r_fwd.x, r_fwd.y, r_fwd.z),
         hand_palm_w=(r_palm.x, r_palm.y, r_palm.z),
         pole_w=(r_pole.x, r_pole.y, r_pole.z),
-        clav_ua_hint_deg=(-26.0, -18.0, +16.0),
+        clav_ua_hint_deg=(-24.0, -18.0, +16.0),
         prev_quats=prev_quats,
-        palm_offset_m=0.009,
+        palm_offset_m=0.008,
         frame=1,
     )
     _pose_clavicle_arm_to_world_target(
@@ -1498,38 +1697,35 @@ def build_and_render(
         hand_fwd_w=(l_fwd.x, l_fwd.y, l_fwd.z),
         hand_palm_w=(l_palm.x, l_palm.y, l_palm.z),
         pole_w=(l_pole.x, l_pole.y, l_pole.z),
-        clav_ua_hint_deg=(-32.0, +20.0, -18.0),
+        clav_ua_hint_deg=(-30.0, +20.0, -18.0),
         prev_quats=prev_quats,
         palm_offset_m=0.010,
         frame=1,
     )
-    # Right hand: firm grip with disciplined trigger finger indexed straight along frame!
-    _apply_tactical_fingers(rig, "right", curl=0.96, index_curl=0.22, thumb_curl=0.58, frame=1)
-    # Left hand: natural wrap around foregrip/handguard
-    _apply_tactical_fingers(rig, "left", curl=0.80, index_curl=0.72, thumb_curl=0.38, frame=1)
+    _apply_tactical_fingers(rig, "right", curl=0.98, index_curl=0.18, thumb_curl=0.62, frame=1)
+    _apply_tactical_fingers(rig, "left", curl=0.82, index_curl=0.74, thumb_curl=0.40, frame=1)
 
-    # Focused Cinematic Expression (Newton-grade MPFB2 facial acting — determined brow, subtle squint, piercing gaze!)
+    # Intense Determined Facial Acting (Newton-grade MPFB2 brow furrow + subtle sun-squint + piercing lens gaze!)
     mc.apply_facial_acting(
         rig,
         t=0.0,
         frame=1,
-        jaw_open_deg=0.4,
-        brow_lift=-0.38,
-        smile=-0.06,
+        jaw_open_deg=0.3,
+        brow_lift=-0.52,
+        smile=-0.10,
         blink_period=4.5,
         blink_phase=2.1,
-        eye_yaw_deg=1.5,
-        eye_pitch_deg=-1.2,
-        lip_narrow=0.04,
+        eye_yaw_deg=-2.5,
+        eye_pitch_deg=-1.4,
+        lip_narrow=0.05,
     )
-    # Subtle heroic outdoor sun-squint (keeps irises 100% crisp & expressive!)
     for side in ("L", "R"):
-        mc.set_bone_char_rot(rig, f"orbicularis03.{side}", rx_deg=2.2, frame=1)
-        mc.set_bone_char_rot(rig, f"orbicularis04.{side}", rx_deg=-3.2, frame=1)
+        mc.set_bone_char_rot(rig, f"orbicularis03.{side}", rx_deg=3.2, frame=1)
+        mc.set_bone_char_rot(rig, f"orbicularis04.{side}", rx_deg=-4.2, frame=1)
 
     bpy.context.view_layer.update()
 
-    # 5. Blender 5.3 Linear-Light Fog Glow Halation (CPU-safe in headless containers)
+    # 5. Blender 5.3 Linear-Light Fog Glow Halation
     try:
         scene.use_nodes = True
         if hasattr(scene.render, "compositor_device"):
@@ -1542,32 +1738,31 @@ def build_and_render(
         if hasattr(glare, "inputs") and "Type" in glare.inputs:
             glare.inputs["Type"].default_value = "Fog Glow"
         if "Threshold" in glare.inputs:
-            glare.inputs["Threshold"].default_value = 1.35
+            glare.inputs["Threshold"].default_value = 1.25
         if "Strength" in glare.inputs:
-            glare.inputs["Strength"].default_value = 0.24
+            glare.inputs["Strength"].default_value = 0.28
         out_n = cgrp.nodes.new("NodeGroupOutput")
         cgrp.links.new(rl.outputs["Image"], glare.inputs["Image"])
         cgrp.links.new(glare.outputs["Image"], out_n.inputs["Image"])
     except Exception as exc:
         print(f"[Comp] Skipping Fog Glow ({exc})", flush=True)
 
-    # 6. Hero 9:16 Cinema Portrait Camera (58mm f/2.2, 6-blade bokeh — mid-thigh to full helmet headroom!)
+    # 6. Hero 3/4 Cinema Portrait Camera (54mm f/2.0 creamy bokeh — dynamic hero angle, FULL rifle inside frame!)
     cam_data = bpy.data.cameras.new("HeroSoldier_Cam")
-    cam_data.lens = 58.0
+    cam_data.lens = 54.0
     cam_data.sensor_fit = "VERTICAL"
     cam_data.sensor_width = 36.0
     cam_data.sensor_height = 36.0
     cam_data.dof.use_dof = True
-    cam_data.dof.aperture_fstop = 2.2
+    cam_data.dof.aperture_fstop = 2.0
     cam_data.dof.aperture_blades = 6
     cam = bpy.data.objects.new("HeroSoldier_Cam", cam_data)
     col.objects.link(cam)
     scene.camera = cam
 
-    # Frame from knees/upper-thigh (Z~0.68) to crown headroom above FAST helmet (Z~1.96)
-    # with hero face & eyes right in the cinematic upper-third sweet spot!
-    cam_loc = Vector((-0.14, -2.35, 1.38))
-    cam_tgt = Vector((0.02, -0.08, 1.34))
+    # Subtle hero low-angle 3/4 camera (-0.52m left) -> cinematic depth, full rifle & golden sunset bokeh!
+    cam_loc = Vector((-0.52, -2.42, 1.32))
+    cam_tgt = Vector((0.03, -0.06, 1.34))
     cam.location = cam_loc
     cam.rotation_euler = (cam_tgt - cam_loc).to_track_quat("-Z", "Y").to_euler()
     cam_data.dof.focus_distance = (eye_mid - cam_loc).length
@@ -1576,10 +1771,10 @@ def build_and_render(
     out_path.parent.mkdir(parents=True, exist_ok=True)
     scene.frame_set(1)
     scene.render.filepath = str(out_path)
-    print(f"[MPFB Soldier] Scene built in {time.time() - t0:.1f}s. Rendering {res_x}x{res_y} @ {samples}spp -> {out_path}", flush=True)
+    print(f"[MPFB Soldier V2] Scene built in {time.time() - t0:.1f}s. Rendering {res_x}x{res_y} @ {samples}spp -> {out_path}", flush=True)
     t_r = time.time()
     bpy.ops.render.render(write_still=True)
-    print(f"[MPFB Soldier] Render DONE in {time.time() - t_r:.1f}s -> {out_path}", flush=True)
+    print(f"[MPFB Soldier V2] Render DONE in {time.time() - t_r:.1f}s -> {out_path}", flush=True)
 
 
 def main() -> None:
