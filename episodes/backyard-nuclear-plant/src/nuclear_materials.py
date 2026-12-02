@@ -208,7 +208,7 @@ def _make_optical_glass(name: str, tint: tuple[float, float, float, float] = (0.
 
 
 def _make_cherenkov_water_mat() -> Any:
-    """Deep crystal-clear cobalt-blue water with hypnotic Cherenkov absorption (zero milky white washout)."""
+    """Crystal-clear deep sapphire Cherenkov water using pure Volume Absorption + blue Cherenkov glow (zero milky sun scatter!)."""
     mat = bpy.data.materials.new(name="Mat_Cherenkov_Water")
     mat.use_nodes = True
     nt = mat.node_tree
@@ -216,12 +216,10 @@ def _make_cherenkov_water_mat() -> Any:
 
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.04, 0.34, 0.96, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.03
-    bsdf.inputs["IOR"].default_value = 1.333
-    _set_bsdf_input(bsdf, ("Transmission Weight", "Transmission"), 0.96)
-    _set_bsdf_input(bsdf, ("Emission Color", "Emission"), (0.01, 0.20, 0.95, 1.0))
-    _set_bsdf_input(bsdf, ("Emission Strength",), 0.12)
+    bsdf.inputs["Base Color"].default_value = (0.04, 0.38, 1.0, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.02
+    bsdf.inputs["IOR"].default_value = 1.18
+    _set_bsdf_input(bsdf, ("Transmission Weight", "Transmission"), 0.98)
 
     # Subtle water surface ripple bump
     tc = nt.nodes.new("ShaderNodeTexCoord")
@@ -229,27 +227,28 @@ def _make_cherenkov_water_mat() -> Any:
     noise.inputs["Scale"].default_value = 4.2
     noise.inputs["Detail"].default_value = 5.0
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.inputs["Strength"].default_value = 0.035
-    bump.inputs["Distance"].default_value = 0.012
+    bump.inputs["Strength"].default_value = 0.028
+    bump.inputs["Distance"].default_value = 0.010
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
     nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _add_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
-    # Pure deep cobalt-blue volume absorption + gentle scatter so submerged rods glow vividly!
-    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
-    vol.inputs["Color"].default_value = (0.01, 0.22, 0.95, 1.0)
-    vol.inputs["Density"].default_value = 0.028
-    vol.inputs["Anisotropy"].default_value = 0.65
-    if "Absorption Color" in vol.inputs:
-        vol.inputs["Absorption Color"].default_value = (0.02, 0.26, 0.98, 1.0)
-    _set_bsdf_input(vol, ("Emission Color",), (0.008, 0.26, 1.0, 1.0))
-    em_sock = vol.inputs.get("Emission Strength")
-    if em_sock is not None:
-        for f in (1, 340, 380, 425, 465, 525, 900):
-            _key_value(em_sock, f, 0.015 + 0.012 * C.cherenkov_strength_at(f))
-    nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
+    # Pure Volume Absorption (rich sapphire depth, zero milky scattering!) + Cherenkov blue glow
+    v_abs = nt.nodes.new("ShaderNodeVolumeAbsorption")
+    v_abs.inputs["Color"].default_value = (0.015, 0.28, 1.0, 1.0)
+    v_abs.inputs["Density"].default_value = 0.58
+
+    v_em = nt.nodes.new("ShaderNodeEmission")
+    v_em.inputs["Color"].default_value = (0.005, 0.26, 1.0, 1.0)
+    for f in (1, 340, 380, 425, 465, 525, 900):
+        _key_value(v_em.inputs["Strength"], f, 0.05 + 0.022 * C.cherenkov_strength_at(f))
+
+    v_add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(v_abs.outputs["Volume"], v_add.inputs[0])
+    nt.links.new(v_em.outputs["Emission"], v_add.inputs[1])
+    nt.links.new(v_add.outputs["Shader"], out.inputs["Volume"])
     return mat
 
 
@@ -547,7 +546,7 @@ def build_all_materials() -> dict[str, Any]:
         bump_scale=18.0,
         bump_strength=0.12,
     )
-    mats["pool_glass"] = _make_optical_glass("Mat_Pool_CutawayGlass", tint=(0.92, 0.97, 1.0, 1.0), ior=1.48, roughness=0.025)
+    mats["pool_glass"] = _make_optical_glass("Mat_Pool_CutawayGlass", tint=(0.94, 0.98, 1.0, 1.0), ior=1.08, roughness=0.015)
     mats["steam_water"] = _make_optical_glass("Mat_SteamGen_Water", tint=(0.55, 0.88, 1.0, 1.0), ior=1.333, roughness=0.06)
     mats["cherenkov_water"] = _make_cherenkov_water_mat()
     mats["cherenkov_fuel"] = _make_cherenkov_fuel_rack_mat()
