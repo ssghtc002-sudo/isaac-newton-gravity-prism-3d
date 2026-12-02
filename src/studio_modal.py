@@ -112,7 +112,22 @@ def inspect_volume_cache() -> dict[str, list[str]]:
     studio_volume.reload()
     root = Path(STUDIO_MOUNT_PATH)
     summary: dict[str, list[str]] = {}
-    for sub in ("cc0/hdris", "cc0/textures_ph", "cc0/textures_acg", "cc0/models_ph", "ai_models"):
+    for sub in (
+        "cc0/hdris",
+        "cc0/hdris_hdrmaps",
+        "cc0/textures_ph",
+        "cc0/textures_acg",
+        "cc0/models_ph",
+        "cc0/blendkit",
+        "cc0/hra_organs",
+        "cc0/zanatomy",
+        "cc0/nasa_models",
+        "cc0/printables",
+        "cc0/icosa",
+        "cc0/cmu_mocap",
+        "mpfb_tactical_packs",
+        "ai_models",
+    ):
         d = root / sub
         summary[sub] = sorted(p.name for p in d.iterdir()) if d.is_dir() else []
     return summary
