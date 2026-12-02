@@ -1147,16 +1147,15 @@ def build_and_render(
         scene.view_settings.look = "AgX - Medium High Contrast"
     except Exception:
         pass
-    scene.view_settings.exposure = -0.35
+    scene.view_settings.exposure = -0.44
 
     col = scene.collection
 
     # 1. Real 32-Bit Poly Haven Golden-Hour Sunset Sky EXR HDRI!
-    cc0.apply_hdri_world("sunset_in_the_chalk_quarry", res="2k", strength=0.62, rot_z_deg=142.0)
+    cc0.apply_hdri_world("sunset_in_the_chalk_quarry", res="2k", strength=0.60, rot_z_deg=142.0)
     _build_military_basecamp(col)
 
-    # True Side-Back 115 deg Golden Sunset Sun (carves dramatic cheekbone rim & deep shadow modeling — ZERO frontal blowout!)
-    # Local -Z with rx=72, rz=+118 travels from (+X, +Y, +Z) side-back toward (-X, -Y, -Z)!
+    # True Side-Back 118 deg Golden Sunset Sun (carves dramatic cheekbone rim & deep shadow modeling — ZERO frontal blowout!)
     sun_d = bpy.data.lights.new("GoldenHourSun", type="SUN")
     sun_d.energy = 3.2
     sun_d.color = (1.0, 0.72, 0.38)
@@ -1167,12 +1166,12 @@ def build_and_render(
 
     # Controlled Soft Warm 55-deg Rembrandt Key Light (sculpts left cheek, nose bridge & vest folds cleanly!)
     key_d = bpy.data.lights.new("RembrandtWarmKey", type="AREA")
-    key_d.energy = 15.0
+    key_d.energy = 10.5
     key_d.color = (1.0, 0.84, 0.62)
     key_d.shape = "RECTANGLE"
     key_d.size = 1.15
     key_d.size_y = 1.45
-    key_d.spread = math.radians(68.0)
+    key_d.spread = math.radians(66.0)
     key_obj = bpy.data.objects.new("RembrandtWarmKey", key_d)
     col.objects.link(key_obj)
     key_obj.location = Vector((-1.75, -1.25, 2.05))
@@ -1180,7 +1179,7 @@ def build_and_render(
 
     # Subtle Cool Sky Shadow Fill on Opposite Side
     fill_d = bpy.data.lights.new("CoolSkyFill", type="AREA")
-    fill_d.energy = 5.5
+    fill_d.energy = 4.8
     fill_d.color = (0.58, 0.78, 1.0)
     fill_d.shape = "RECTANGLE"
     fill_d.size = 2.0
@@ -1206,7 +1205,7 @@ def build_and_render(
         "eyebrow_assets": ["eyebrow002.mhclo"],
         # REAL SCULPTED MakeHuman Community Military Garments (ZERO procedural bmesh cubes!!):
         "pants_assets": ["elvs_emt_uniform_pants_male.mhclo", "cortu_cargo_pants.mhclo", "mindfront_male_trousers_2.mhclo"],
-        "shirt_assets": ["elvs_emt_uniform_jacket_male.mhclo", "mindfront_lusekofta.mhclo"],
+        "shirt_assets": ["elvs_male_shirt_untucked_bd1.mhclo", "mindfront_lusekofta.mhclo"],
         "vest_assets": ["mindfront_tactical_vest_male.mhclo"],
         "shoe_assets": ["mindfront_shoes_biker_boots_male.mhclo", "toigo_ankle_boots_male.mhclo"],
     }
@@ -1240,15 +1239,15 @@ def build_and_render(
     r_eye_w = min((p for p in eye_verts_w if p.x < 0.0), key=lambda p: p.y)
     eye_mid = (l_eye_w + r_eye_w) * 0.5
     eye_mid_local = body.matrix_world.inverted() @ eye_mid
-    print(f"[MPFB Soldier V3 RealAssets] eye_mid={tuple(round(v, 3) for v in eye_mid)}", flush=True)
+    print(f"[MPFB Soldier V4 RealAssets] eye_mid={tuple(round(v, 3) for v in eye_mid)}", flush=True)
 
     _paint_stubble_attribute(body, eye_mid_local)
-    warm_grade_mpfb_skin(body, gamma=1.28, saturation=1.15, value=0.62)
+    warm_grade_mpfb_skin(body, gamma=1.30, saturation=1.15, value=0.58)
     _apply_attribute_photoreal_eyes(equipped.get("Eyes"), iris_rgb=(0.085, 0.050, 0.022), inner_rgb=(0.18, 0.105, 0.038))
     _darken_eyebrows(equipped.get("Eyebrows"))
     _add_tear_meniscus(rig, l_eye_w, r_eye_w, col)
 
-    # Re-texture the sculpted EMT jacket & baggy cargo pants into Authentic Battle-Worn Multicam Ripstop BDU!
+    # Re-texture the sculpted collared combat shirt & baggy cargo pants into Authentic Battle-Worn Multicam Ripstop BDU!
     multicam_jacket = _make_multicam_bdu_mat("Mat_Multicam_BDU_Jacket", scale=15.0, roughness=0.88)
     multicam_pants = _make_multicam_bdu_mat("Mat_Multicam_BDU_Pants", scale=14.0, roughness=0.88)
     for k, m in (("Shirt", multicam_jacket), ("Pants", multicam_pants)):
@@ -1261,9 +1260,9 @@ def build_and_render(
     vest_obj = equipped.get("Vest")
     if vest_obj is not None:
         _polish_real_mhclo_material(vest_obj, roughness=0.78, darken_val=0.88, bump_str=0.20)
-        # Gentle outward offset (1.2cm) so Mindfront's real sculpted tactical vest sits cleanly OVER the puffy field jacket with ZERO poke-through!
-        disp_v = vest_obj.modifiers.new("VestJacketClearance", "DISPLACE")
-        disp_v.strength = 0.015
+        # Snug 4mm outward clearance over sleek collared shirt -> ZERO poke-through, ZERO floating!
+        disp_v = vest_obj.modifiers.new("VestShirtClearance", "DISPLACE")
+        disp_v.strength = 0.004
         disp_v.mid_level = 0.0
 
     if helmet_obj is not None:
@@ -1322,8 +1321,8 @@ def build_and_render(
     _set_char_rot_cont(rig, "head", -torso_rx * 0.20 + head_pitch * 0.55, head_roll * 0.60, -torso_rz * 0.25 + head_yaw * 0.55, prev_quats, frame=1)
     bpy.context.view_layer.update()
 
-    # Slightly further forward (-0.295) to clear the real sculpted tactical vest mag pouches cleanly!
-    rifle_pivot.location = Vector((-0.095, -0.295, eye_mid.z - 0.525))
+    # Slightly further forward (-0.285) to clear the real sculpted tactical vest mag pouches cleanly!
+    rifle_pivot.location = Vector((-0.095, -0.285, eye_mid.z - 0.525))
     rifle_pivot.rotation_euler = (math.radians(8.0), math.radians(24.0), math.radians(-10.0))
     rifle_pivot.keyframe_insert("location", frame=1)
     rifle_pivot.keyframe_insert("rotation_euler", frame=1)
@@ -1334,7 +1333,7 @@ def build_and_render(
     ry_w = (r_mat3 @ Vector((0.0, 1.0, 0.0))).normalized()
     rz_w = (r_mat3 @ Vector((0.0, 0.0, 1.0))).normalized()
 
-    r_tgt = rifle_pivot.matrix_world @ Vector((-0.018, -0.008, -0.028))
+    r_tgt = rifle_pivot.matrix_world @ Vector((-0.008, -0.008, -0.042))
     l_tgt = rifle_pivot.matrix_world @ foregrip_local
 
     r_fwd = (rx_w * 0.92 - rz_w * 0.38).normalized()

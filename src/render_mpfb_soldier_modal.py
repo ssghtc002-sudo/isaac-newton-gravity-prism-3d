@@ -24,6 +24,7 @@ STUDIO_MOUNT_PATH = "/mnt/studio_cache"
 TACTICAL_MH_PACKS = (
     ("equipment03_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/equipment03/equipment03_cc-by.zip"),
     ("suits03_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/suits03/suits03_cc-by.zip"),
+    ("shirts02_ccby.zip", "https://files.makehumancommunity.org/asset_packs/shirts02/shirts02_ccby.zip"),
     ("hats04_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/hats04/hats04_cc-by.zip"),
     ("gloves01_cc0.zip", "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip"),
     ("shoes03_ccby.zip", "https://files.makehumancommunity.org/asset_packs/shoes03/shoes03_ccby.zip"),
