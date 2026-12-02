@@ -21,7 +21,7 @@ STUDIO_MOUNT_PATH = "/mnt/studio_cache"
 app = modal.App(APP_NAME)
 studio_volume = modal.Volume.from_name(STUDIO_VOLUME_NAME, create_if_missing=True)
 
-# Exact byte-for-byte match with warm-cached studio image!
+# Exact byte-for-byte match with cached studio image (instant warm boot on Modal + all 4K MPFB2 packs installed!)
 studio_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install(
@@ -60,15 +60,15 @@ studio_image = (
         "&& tar -xf /tmp/blender.tar.xz -C /opt/blender --strip-components=1 "
         "&& rm -f /tmp/blender.tar.xz",
         "git clone --depth 1 -q https://github.com/makehumancommunity/mpfb2.git /tmp/mpfb2 "
-        "&& mkdir -p /root/.config/blender/5.3/extensions/user_default "
-        "&& mv /tmp/mpfb2/src/mpfb /root/.config/blender/5.3/extensions/user_default/mpfb "
-        "&& rm -rf /tmp/mpfb2",
-        f"git clone --depth 1 -q {REPO_URL} /opt/newton_repo",
-        f"curl -fSL --retry 3 {ASSET_URL} -o /tmp/mpfb_packs.zip "
-        "&& mkdir -p /tmp/mpfb_packs "
-        "&& unzip -q /tmp/mpfb_packs.zip -d /tmp/mpfb_packs "
-        "&& rm -f /tmp/mpfb_packs.zip "
-        "&& /opt/blender/blender --background --python-exit-code 1 "
+        "&& (cd /tmp/mpfb2/src && zip -qr /tmp/mpfb.zip mpfb) "
+        "&& /opt/blender/blender -b --command extension install-file -r user_default -e /tmp/mpfb.zip "
+        "&& rm -rf /tmp/mpfb2 /tmp/mpfb.zip",
+    )
+    .run_commands(
+        f"git clone --depth 1 {REPO_URL} /opt/newton_repo "
+        f"&& mkdir -p /tmp/mpfb_packs "
+        f"&& curl -fSL --retry 3 '{ASSET_URL}' -o /tmp/mpfb_packs/mpfb_newton_v8_4k_assets.zip "
+        "&& MPFB_PACKS_DIR=/tmp/mpfb_packs /opt/blender/blender --background --python-exit-code 1 "
         "--python /opt/newton_repo/src/install_mpfb_packs.py "
         "&& rm -rf /tmp/mpfb_packs",
     )
