@@ -1,0 +1,42 @@
+name: Generate Textured AAA FAST Helmet on Modal (Hunyuan3D-2 Paint)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gen-helmet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Generate Textured FAST Helmet GLB on Modal GPU
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal run src/ai_3d_textured_gen_modal.py \
+            --name aaa_fast_helmet_textured \
+            --image assets_refs/aaa_fast_helmet_ref.jpg \
+            --out aaa_fast_helmet_textured.glb \
+            --octree-resolution 320 \
+            --target-faces 32000
+          ls -lh aaa_fast_helmet_textured.glb
+
+      - name: Upload Textured Helmet GLB to Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload aaa-textured-3d-showcase aaa_fast_helmet_textured.glb --clobber
