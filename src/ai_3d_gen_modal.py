@@ -34,8 +34,8 @@ ai3d_image = (
         "libgomp1",
     )
     .pip_install(
-        "torch==2.5.1",
-        "torchvision==0.20.1",
+        "torch==2.6.0",
+        "torchvision==0.21.0",
         "diffusers>=0.31.0",
         "transformers>=4.46.0",
         "accelerate>=1.1.0",
