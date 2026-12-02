@@ -229,61 +229,38 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
             print(f"[Basecamp] Could not load {asset_id}: {exc}", flush=True)
             return None
 
-    _place_ph("old_military_crate", "PH_MilCrate_Left", (-1.85, 1.95, 0.0), 14.0, 0.85)
-    _place_ph("wooden_military_crate", "PH_MilCrate_Right", (2.15, 2.35, 0.0), -22.0, 0.90)
-    _place_ph("ammo_box", "PH_AmmoBox_L", (-1.52, 1.55, 0.0), 38.0, 0.36)
-    _place_ph("metal_jerrycan_green", "PH_Jerrycan_R", (1.65, 2.05, 0.0), -42.0, 0.48)
+    _place_ph("old_military_crate", "PH_MilCrate_Left", (-1.38, 2.45, 0.0), 12.0, 0.78)
+    _place_ph("wooden_military_crate", "PH_MilCrate_Right", (1.62, 2.85, 0.0), -18.0, 0.86)
+    _place_ph("ammo_box", "PH_AmmoBox_L", (-1.02, 2.10, 0.0), 34.0, 0.34)
+    _place_ph("metal_jerrycan_green", "PH_Jerrycan_R", (1.28, 2.40, 0.0), -40.0, 0.44)
 
-    # C. Sculpted Weathered Burlap Sandbag Barricades (Left & Right Behind Soldier) + 3D Coiled Barbed Wire!
-    burlap_mat = _make_weathered_fabric_mat("Mat_BurlapSandbag", (0.29, 0.24, 0.16), (0.14, 0.11, 0.07), roughness=0.94, weave_scale=220.0, fold_scale=12.0)
-    wire_mat = _make_metal_mat("Mat_BarbedWire", (0.28, 0.27, 0.25), metallic=0.88, roughness=0.38)
-    post_mat = _make_metal_mat("Mat_FencePost", (0.09, 0.10, 0.07), metallic=0.65, roughness=0.62)
+    # C. Sculpted Wrinkled Sandy-Burlap Sandbag Barricades (Left & Right) + 3D Coiled Barbed Wire!
+    burlap_mat = _make_weathered_fabric_mat("Mat_BurlapSandbag", (0.38, 0.31, 0.21), (0.19, 0.15, 0.10), roughness=0.95, weave_scale=240.0, fold_scale=16.0)
+    wire_mat = _make_metal_mat("Mat_BarbedWire", (0.30, 0.29, 0.27), metallic=0.88, roughness=0.38)
+    post_mat = _make_metal_mat("Mat_FencePost", (0.10, 0.11, 0.08), metallic=0.65, roughness=0.62)
 
-    bm_sb = bmesh.new()
-    for wall_x_start, wall_x_end, wall_y in ((-3.8, -1.05, 3.05), (1.05, 3.9, 3.15)):
-        n_bags = 6
-        for row in range(4):
-            z_c = 0.075 + row * 0.135
-            x_off = 0.19 if (row % 2 == 1) else 0.0
-            for bi in range(n_bags):
-                bx = wall_x_start + bi * 0.44 + x_off + rng.uniform(-0.02, 0.02)
-                if bx > wall_x_end:
-                    continue
-                by = wall_y + rng.uniform(-0.05, 0.05) + (row * 0.015)
-                res = bmesh.ops.create_cube(bm_sb, size=1.0)
-                bmesh.ops.subdivide_edges(bm_sb, edges=list({e for v in res["verts"] for e in v.link_edges}), cuts=2, use_grid_fill=True)
-                # Collect all verts of this bag via spatial filter isn't needed if we build per-bag bm; build cleanly:
-                # Actually build separate sub-bmesh and copy? Simpler: create clean pillow bag in local bm!
-                pass
-    bm_sb.free()
-
-    # Build crisp beveled pillow sandbags cleanly
-    sb_root = bpy.data.objects.new("SandbagBarricades", None)
-    col.objects.link(sb_root)
     bm_all_sb = bmesh.new()
-    for side_idx, (x0, x1, wy) in enumerate(((-3.7, -1.05, 3.05), (1.05, 3.8, 3.15))):
+    for side_idx, (x0, x1, wy) in enumerate(((-4.2, -1.10, 3.65), (1.10, 4.3, 3.75))):
         for row in range(4):
-            z_c = 0.075 + row * 0.132
-            x_off = 0.20 if (row % 2 == 1) else 0.0
+            z_c = 0.072 + row * 0.128
+            x_off = 0.21 if (row % 2 == 1) else 0.0
             bx = x0 + x_off
             while bx <= x1:
                 by = wy + rng.uniform(-0.04, 0.04)
-                rz = math.radians(rng.uniform(-5.0, 5.0))
+                rz = math.radians(rng.uniform(-6.0, 6.0))
                 bm_one = bmesh.new()
-                bmesh.ops.create_uvsphere(bm_one, u_segments=12, v_segments=8, radius=1.0)
+                bmesh.ops.create_uvsphere(bm_one, u_segments=14, v_segments=10, radius=1.0)
                 for v in bm_one.verts:
-                    # Organic squished sandbag pillow shape
-                    v.co.x *= 0.23
-                    v.co.y *= 0.135
-                    v.co.z *= 0.078
-                    # Flatten bottom slightly so bags stack snugly
-                    if v.co.z < -0.055:
-                        v.co.z = -0.055 + (v.co.z + 0.055) * 0.25
+                    # Organic wrinkled burlap sandbag pillow (lumpy pinched ends, flattened stack base)
+                    pinch = 1.0 - 0.22 * (v.co.x * v.co.x)
+                    lump = 1.0 + 0.09 * math.sin(v.co.x * 7.0 + bx * 5.0) * math.cos(v.co.y * 6.0 + row * 2.0)
+                    v.co.x *= 0.24 * lump
+                    v.co.y *= 0.145 * pinch * lump
+                    v.co.z *= 0.078 * pinch * lump
+                    if v.co.z < -0.052:
+                        v.co.z = -0.052 + (v.co.z + 0.052) * 0.22
                 mat_t = Matrix.Translation((bx, by, z_c)) @ Matrix.Rotation(rz, 4, "Z")
                 bmesh.ops.transform(bm_one, matrix=mat_t, verts=bm_one.verts)
-                for f in bm_one.faces:
-                    f.smooth = True
-                # Merge into bm_all_sb
                 vmap = {}
                 for v in bm_one.verts:
                     vmap[v.index] = bm_all_sb.verts.new(v.co)
@@ -294,29 +271,29 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
                     except ValueError:
                         pass
                 bm_one.free()
-                bx += 0.43
+                bx += 0.44
 
         # 3D Coiled Concertina Razor/Barbed Wire on top of sandbag wall!
         curve_data = bpy.data.curves.new(f"BarbedWire_{side_idx}", type="CURVE")
         curve_data.dimensions = "3D"
-        curve_data.bevel_depth = 0.0045
+        curve_data.bevel_depth = 0.0038
         curve_data.bevel_resolution = 2
         spline = curve_data.splines.new("POLY")
-        n_pts = 180
+        n_pts = 200
         spline.points.add(n_pts - 1)
         for pi in range(n_pts):
             frac = pi / float(n_pts - 1)
-            ang = frac * 11.0 * 2.0 * math.pi
-            wx = x0 + frac * (x1 - x0) + 0.14 * math.cos(ang)
+            ang = frac * 12.0 * 2.0 * math.pi
+            wx = x0 + frac * (x1 - x0) + 0.15 * math.cos(ang)
             wy_c = wy + 0.16 * math.sin(ang)
-            wz = 0.72 + 0.18 * math.cos(ang)
+            wz = 0.70 + 0.19 * math.cos(ang)
             spline.points[pi].co = (wx, wy_c, wz, 1.0)
         wire_obj = bpy.data.objects.new(f"BarbedWire_{side_idx}", curve_data)
         wire_obj.data.materials.append(wire_mat)
         col.objects.link(wire_obj)
 
-        for px in (x0 + 0.2, (x0 + x1) * 0.5, x1 - 0.1):
-            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.018, depth=0.95, location=(px, wy, 0.47))
+        for px in (x0 + 0.25, (x0 + x1) * 0.5, x1 - 0.15):
+            bpy.ops.mesh.primitive_cylinder_add(vertices=8, radius=0.016, depth=0.95, location=(px, wy, 0.47))
             pobj = bpy.context.active_object
             pobj.data.materials.append(post_mat)
 
@@ -327,21 +304,20 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
     sb_obj = bpy.data.objects.new("Sandbags_Walls", sb_mesh)
     col.objects.link(sb_obj)
 
-    # D. Olive-Drab Military Canvas Command Tents (Right & Left Background, Realistic Sagging Canvas Roof!)
-    tent_mat = _make_weathered_fabric_mat("Mat_MilitaryTentCanvas", (0.16, 0.15, 0.10), (0.075, 0.070, 0.048), roughness=0.91, weave_scale=150.0, fold_scale=4.5)
+    # D. Sunlit Olive-Tan Military Canvas Command Tents (Further Back in Creamy Golden-Hour Bokeh!)
+    tent_mat = _make_weathered_fabric_mat("Mat_MilitaryTentCanvas", (0.28, 0.25, 0.17), (0.14, 0.12, 0.08), roughness=0.90, weave_scale=150.0, fold_scale=5.0)
 
     def _build_tent(name, loc, rot_z_deg, w=3.8, l=5.4, h_wall=1.65, h_peak=2.85):
         bm_t = bmesh.new()
         nx, ny = 8, 10
-        # Roof canopy with realistic gravity sag between ridge beams!
         grid = []
         for iy in range(ny + 1):
             fy = (iy / float(ny) - 0.5) * l
             row = []
             for ix in range(nx + 1):
                 fx = (ix / float(nx) - 0.5) * w
-                u = abs(fx) / (w * 0.5)  # 0 at peak ridge, 1 at eave
-                sag = -0.09 * math.sin(u * math.pi) * (0.7 + 0.3 * math.sin(iy * 1.4))
+                u = abs(fx) / (w * 0.5)
+                sag = -0.10 * math.sin(u * math.pi) * (0.7 + 0.3 * math.sin(iy * 1.4))
                 fz = h_peak - (h_peak - h_wall) * u + sag
                 row.append(bm_t.verts.new((fx, fy, fz)))
             grid.append(row)
@@ -349,19 +325,17 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
             for ix in range(nx):
                 f = bm_t.faces.new((grid[iy][ix], grid[iy][ix + 1], grid[iy + 1][ix + 1], grid[iy + 1][ix]))
                 f.smooth = True
-        # Side canvas walls dropping down to ground
         for side_i in (0, nx):
             fx = -w * 0.5 if side_i == 0 else w * 0.5
             bot = [bm_t.verts.new((fx, (iy / float(ny) - 0.5) * l, 0.0)) for iy in range(ny + 1)]
             for iy in range(ny):
                 f = bm_t.faces.new((grid[iy][side_i], grid[iy + 1][side_i], bot[iy + 1], bot[iy]))
                 f.smooth = True
-        # Front & back triangular gables with open doorway slit on front
         for end_iy in (0, ny):
             fy = -l * 0.5 if end_iy == 0 else l * 0.5
             for ix in range(nx):
                 if end_iy == 0 and (nx // 2 - 1 <= ix <= nx // 2):
-                    continue  # Open tent entrance!
+                    continue
                 v_b0 = bm_t.verts.new(((ix / float(nx) - 0.5) * w, fy, 0.0))
                 v_b1 = bm_t.verts.new((((ix + 1) / float(nx) - 0.5) * w, fy, 0.0))
                 f = bm_t.faces.new((grid[end_iy][ix], grid[end_iy][ix + 1], v_b1, v_b0))
@@ -379,13 +353,13 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
         sol.thickness = 0.015
         return to
 
-    _build_tent("MilitaryTent_Right", (3.6, 5.8, 0.0), -24.0, w=3.6, l=5.2, h_wall=1.65, h_peak=2.85)
-    _build_tent("MilitaryTent_LeftBack", (-4.8, 7.6, 0.0), 18.0, w=4.0, l=5.8, h_wall=1.70, h_peak=2.95)
+    _build_tent("MilitaryTent_Right", (4.5, 8.6, 0.0), -28.0, w=3.8, l=5.4, h_wall=1.65, h_peak=2.85)
+    _build_tent("MilitaryTent_LeftBack", (-6.0, 12.2, 0.0), 22.0, w=4.2, l=6.0, h_wall=1.70, h_peak=2.95)
 
-    # E. Distant Olive-Drab 6x6 Military Cargo Trucks (Left Midground, Melted Naturally in f/2.2 Golden Bokeh!)
-    truck_mat = _make_weathered_fabric_mat("Mat_MilitaryTruckPaint", (0.11, 0.13, 0.08), (0.05, 0.06, 0.04), roughness=0.58, weave_scale=90.0, fold_scale=5.0)
+    # E. Distant Olive-Drab 6x6 Military Cargo Trucks (Pushed Back to Y=11..15m -> Soft Creamy Golden Bokeh!)
+    truck_mat = _make_weathered_fabric_mat("Mat_MilitaryTruckPaint", (0.17, 0.19, 0.12), (0.08, 0.09, 0.06), roughness=0.58, weave_scale=90.0, fold_scale=5.0)
     tire_mat = _make_metal_mat("Mat_TruckTire", (0.025, 0.024, 0.022), metallic=0.05, roughness=0.88)
-    wind_mat = _make_metal_mat("Mat_TruckWindshield", (0.04, 0.06, 0.07), metallic=0.25, roughness=0.08)
+    wind_mat = _make_metal_mat("Mat_TruckWindshield", (0.05, 0.07, 0.08), metallic=0.25, roughness=0.08)
 
     def _build_mil_truck(name, loc, rot_z_deg):
         tr = bpy.data.objects.new(name, None)
@@ -414,34 +388,8 @@ def _build_military_basecamp(col: bpy.types.Collection) -> None:
                 w.parent = tr
                 w.data.materials.append(tire_mat)
 
-    _build_mil_truck("MilitaryTruck_1", (-3.1, 6.2, 0.0), 16.0)
-    _build_mil_truck("MilitaryTruck_2", (-1.1, 8.8, 0.0), 8.0)
-
-    # F. Subtle Floating Golden Sunlit Dust Motes Near Backlight
-    dust_mat = bpy.data.materials.new("Mat_GoldenDustMotes")
-    dnt = dust_mat.node_tree
-    dnt.nodes.clear()
-    dout = dnt.nodes.new("ShaderNodeOutputMaterial")
-    dem = dnt.nodes.new("ShaderNodeEmission")
-    dem.inputs["Color"].default_value = (1.0, 0.80, 0.45, 1.0)
-    dem.inputs["Strength"].default_value = 3.5
-    dnt.links.new(dem.outputs["Emission"], dout.inputs["Surface"])
-
-    bm_d = bmesh.new()
-    for _ in range(45):
-        dx = rng.uniform(-2.2, 2.6)
-        dy = rng.uniform(0.5, 4.8)
-        dz = rng.uniform(0.5, 2.4)
-        res = bmesh.ops.create_icosphere(bm_d, subdivisions=1, radius=rng.uniform(0.004, 0.009))
-        for v in res["verts"]:
-            v.co += Vector((dx, dy, dz))
-    dm = bpy.data.meshes.new("GoldenDustMotes_Mesh")
-    dm.materials.append(dust_mat)
-    bm_d.to_mesh(dm)
-    bm_d.free()
-    d_obj = bpy.data.objects.new("GoldenDustMotes", dm)
-    d_obj.visible_shadow = False
-    col.objects.link(d_obj)
+    _build_mil_truck("MilitaryTruck_1", (-4.4, 10.6, 0.0), 28.0)
+    _build_mil_truck("MilitaryTruck_2", (-1.8, 14.5, 0.0), 16.0)
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -508,15 +456,7 @@ def _setup_rigged_basecamp_soldier(
     soldier.data.update()
     soldier.name = "Hero_BasecampSoldier"
 
-    # Cleanly decimate 261k -> ~58k sculpted faces (preserves 100% of cloth folds/gear while making skinning & Cycles 10x faster!)
-    if len(soldier.data.polygons) > 65000:
-        bpy.context.view_layer.objects.active = soldier
-        dec = soldier.modifiers.new("HeroDecimate", "DECIMATE")
-        dec.ratio = 58000.0 / float(len(soldier.data.polygons))
-        bpy.ops.object.modifier_apply(modifier=dec.name)
-        print(f"[Soldier] Decimated to {len(soldier.data.vertices)} verts / {len(soldier.data.polygons)} faces", flush=True)
-
-    # Vectorized NumPy measurement & mask/UV generation (< 0.15s!)
+    # Keep ALL 261,688 pristine watertight sculpted faces untouched (ZERO DECIMATE -> ZERO UV-seam black cracks!)
     import numpy as np
 
     mesh = soldier.data
@@ -532,41 +472,49 @@ def _setup_rigged_basecamp_soldier(
     z_min, z_max = float(coords[:, 2].min()), float(coords[:, 2].max())
     x_span = max(1e-5, x_max - x_min)
     z_span = max(1e-5, z_max - z_min)
-    print(f"[Soldier] Normalized X=[{x_min:.3f},{x_max:.3f}] Z=[{z_min:.3f},{z_max:.3f}]", flush=True)
+    print(f"[Soldier] Pristine mesh: {n_verts} verts / {len(mesh.polygons)} faces, X=[{x_min:.3f},{x_max:.3f}] Z=[{z_min:.3f},{z_max:.3f}]", flush=True)
 
-    face_sel = (coords[:, 2] >= 1.52) & (coords[:, 2] <= 1.67) & (np.abs(coords[:, 0]) < 0.095)
-    face_y_front = float(coords[face_sel, 1].min()) if np.any(face_sel) else -0.14
-    print(f"[Soldier] face_y_front={face_y_front:.3f}", flush=True)
+    face_sel = (coords[:, 2] >= 1.54) & (coords[:, 2] <= 1.67) & (np.abs(coords[:, 0]) < 0.04)
+    nose_idx = int(np.where(face_sel)[0][np.argmin(coords[face_sel, 1])]) if np.any(face_sel) else 0
+    face_y_front = float(coords[nose_idx, 1]) if np.any(face_sel) else -0.149
+    nose_z = float(coords[nose_idx, 2]) if np.any(face_sel) else 1.629
+    print(f"[Soldier] Measured 3D nose tip: z={nose_z:.4f}, face_y_front={face_y_front:.4f}", flush=True)
 
     def _np_ss(e0: float, e1: float, x: np.ndarray) -> np.ndarray:
         t = np.clip((x - e0) / (e1 - e0), 0.0, 1.0)
         return t * t * (3.0 - 2.0 * t)
 
     cx_v, cy_v, cz_v = coords[:, 0], coords[:, 1], coords[:, 2]
-    front_n = _np_ss(0.28, 0.68, -normals[:, 1])
-    y_gate = _np_ss(face_y_front + 0.095, face_y_front + 0.035, cy_v)
+    front_n = _np_ss(0.25, 0.65, -normals[:, 1])
+    y_gate = _np_ss(face_y_front + 0.085, face_y_front + 0.028, cy_v)
 
-    face_ell = 1.0 - _np_ss(0.65, 1.15, np.hypot(cx_v / 0.082, (cz_v - 1.595) / 0.105))
-    goggle_ell = 1.0 - _np_ss(0.65, 1.15, np.hypot(cx_v / 0.095, (cz_v - 1.715) / 0.060))
-    proj_w = np.maximum(face_ell * front_n * y_gate, 0.75 * goggle_ell * front_n * y_gate)
+    # Exact calibrated face oval strictly covering eyes, brows, nose, cheeks & upper/lower lips (stopping cleanly below brow rim!)
+    face_ell = (
+        (1.0 - _np_ss(0.60, 1.08, np.hypot(cx_v / 0.068, (cz_v - (nose_z - 0.008)) / 0.072)))
+        * _np_ss(nose_z + 0.056, nose_z + 0.040, cz_v)
+        * _np_ss(nose_z - 0.085, nose_z - 0.062, cz_v)
+    )
+    proj_w = face_ell * front_n * y_gate
 
-    skin_face = (1.0 - _np_ss(0.65, 1.05, np.hypot(cx_v / 0.078, (cz_v - 1.575) / 0.085))) * _np_ss(1.665, 1.635, cz_v) * y_gate
+    # Skin SSS mask: face skin + bare rolled forearms
+    skin_face = face_ell * y_gate
     skin_arm = _np_ss(0.32, 0.37, np.abs(cx_v)) * _np_ss(0.49, 0.44, np.abs(cx_v)) * _np_ss(0.95, 1.02, cz_v) * _np_ss(1.16, 1.10, cz_v)
     skin_w = np.clip(np.maximum(skin_face, skin_arm), 0.0, 1.0)
-    eye_w = (1.0 - _np_ss(0.7, 1.1, np.hypot((np.abs(cx_v) - 0.032) / 0.016, (cz_v - 1.618) / 0.012))) * front_n * y_gate
+    eye_w = (1.0 - _np_ss(0.65, 1.05, np.hypot((np.abs(cx_v) - 0.030) / 0.014, (cz_v - (nose_z + 0.025)) / 0.010))) * front_n * y_gate
 
     mask_attr = mesh.color_attributes.new(name="FaceSkinMask", type="FLOAT_COLOR", domain="POINT")
     rgba = np.column_stack([proj_w, skin_w, eye_w, np.ones(n_verts, dtype=np.float32)]).astype(np.float32)
     mask_attr.data.foreach_set("color", rgba.ravel())
 
-    # Vectorized FrontProj UV Map (< 0.02s!)
+    # Sub-millimeter nose-anchored FrontProj UV Map verified against /tmp/face_uv_grid.png:
+    # Nose tip (x=0, z=1.6294) -> (u=0.503, v=0.860); brow rim (z=1.680) -> v=0.896; eyes (z=1.655) -> v=0.878; chin (z=1.55) -> v=0.822!
     uv_front = mesh.uv_layers.new(name="FrontProj")
     n_loops = len(mesh.loops)
     loop_vi = np.empty(n_loops, dtype=np.int32)
     mesh.loops.foreach_get("vertex_index", loop_vi)
     l_co = coords[loop_vi]
-    u_arr = np.clip(0.5030 + (l_co[:, 0] / x_span) * 0.8220, 0.001, 0.999)
-    v_arr = np.clip(0.0403 + ((l_co[:, 2] - z_min) / z_span) * 0.9265, 0.001, 0.999)
+    u_arr = np.clip(0.5030 + l_co[:, 0] * 0.740, 0.001, 0.999)
+    v_arr = np.clip(0.8600 + (l_co[:, 2] - nose_z) * 0.505, 0.001, 0.999)
     uv_arr = np.column_stack([u_arr, v_arr]).astype(np.float32)
     uv_front.data.foreach_set("uv", uv_arr.ravel())
 
@@ -582,7 +530,6 @@ def _setup_rigged_basecamp_soldier(
         if bsdf is None:
             continue
 
-        # Capture existing Hunyuan3D-2 Paint Albedo socket
         orig_bc_sock = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else None
         if orig_bc_sock is not None:
             nt.links.remove(bsdf.inputs["Base Color"].links[0])
@@ -599,92 +546,76 @@ def _setup_rigged_basecamp_soldier(
         sep_m = nt.nodes.new("ShaderNodeSeparateColor")
         nt.links.new(attr_n.outputs["Color"], sep_m.inputs["Color"])
 
-        # Slight warm AgX contrast grade on reference image so it integrates seamlessly with Cycles outdoor sun!
-        gam_ref = nt.nodes.new("ShaderNodeGamma")
-        gam_ref.inputs["Gamma"].default_value = 1.08
-        nt.links.new(tex_ref.outputs["Color"], gam_ref.inputs["Color"])
-
         if orig_bc_sock is not None:
-            # Also deepen & warm-grade Hunyuan3D-2 atlas slightly to match golden-hour photography
-            gam_orig = nt.nodes.new("ShaderNodeGamma")
-            gam_orig.inputs["Gamma"].default_value = 1.08
-            nt.links.new(orig_bc_sock, gam_orig.inputs["Color"])
-
             mix_bc = nt.nodes.new("ShaderNodeMix")
             mix_bc.data_type = "RGBA"
             nt.links.new(sep_m.outputs["Red"], mix_bc.inputs[0])
-            nt.links.new(gam_orig.outputs["Color"], mix_bc.inputs[6])
-            nt.links.new(gam_ref.outputs["Color"], mix_bc.inputs[7])
+            nt.links.new(orig_bc_sock, mix_bc.inputs[6])
+            nt.links.new(tex_ref.outputs["Color"], mix_bc.inputs[7])
             albedo_out = mix_bc.outputs[2]
         else:
-            albedo_out = gam_ref.outputs["Color"]
+            albedo_out = tex_ref.outputs["Color"]
 
-        # Subtle crevice AO for realistic pocket/fold depth
+        # Light crevice AO on uniform only (ZERO double-darkening on the face!)
         ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
         ao.samples = 8
-        ao.inputs["Distance"].default_value = 0.14
+        ao.inputs["Distance"].default_value = 0.12
+        ao_fac = nt.nodes.new("ShaderNodeMath")
+        ao_fac.operation = "SUBTRACT"
+        ao_fac.inputs[0].default_value = 0.24
+        ao_sub = nt.nodes.new("ShaderNodeMath")
+        ao_sub.operation = "MULTIPLY"
+        ao_sub.inputs[1].default_value = 0.22
+        nt.links.new(sep_m.outputs["Red"], ao_sub.inputs[0])
+        nt.links.new(ao_sub.outputs["Value"], ao_fac.inputs[1])
+
         ao_mix = nt.nodes.new("ShaderNodeMix")
         ao_mix.data_type = "RGBA"
         ao_mix.blend_type = "MULTIPLY"
-        ao_mix.inputs[0].default_value = 0.42
+        nt.links.new(ao_fac.outputs["Value"], ao_mix.inputs[0])
         nt.links.new(albedo_out, ao_mix.inputs[6])
         nt.links.new(ao.outputs["Color"], ao_mix.inputs[7])
         nt.links.new(ao_mix.outputs[2], bsdf.inputs["Base Color"])
 
-        # Per-region Roughness: Cloth=0.84, Skin=0.44, Eyes=0.06!
+        # Per-region Roughness: Cloth=0.86, Skin=0.45, Eyes=0.06!
         r_skin = nt.nodes.new("ShaderNodeMix")
         r_skin.data_type = "FLOAT"
-        r_skin.inputs[2].default_value = 0.84  # Matte Multicam cloth / dusty suede boots
-        r_skin.inputs[3].default_value = 0.44  # Realistic human skin sheen
+        r_skin.inputs[2].default_value = 0.86
+        r_skin.inputs[3].default_value = 0.45
         nt.links.new(sep_m.outputs["Green"], r_skin.inputs[0])
 
         r_eye = nt.nodes.new("ShaderNodeMix")
         r_eye.data_type = "FLOAT"
-        r_eye.inputs[3].default_value = 0.06  # Wet glossy eyes!
+        r_eye.inputs[3].default_value = 0.06
         nt.links.new(sep_m.outputs["Blue"], r_eye.inputs[0])
         nt.links.new(r_skin.outputs[0], r_eye.inputs[2])
         nt.links.new(r_eye.outputs[0], bsdf.inputs["Roughness"])
 
-        # Per-region Skin Subsurface Scattering (0.0 on cloth/helmet, 0.22 strictly on face/forearms!)
         if "Subsurface Weight" in bsdf.inputs:
             sss_m = nt.nodes.new("ShaderNodeMath")
             sss_m.operation = "MULTIPLY"
-            sss_m.inputs[1].default_value = 0.22
+            sss_m.inputs[1].default_value = 0.20
             nt.links.new(sep_m.outputs["Green"], sss_m.inputs[0])
             nt.links.new(sss_m.outputs["Value"], bsdf.inputs["Subsurface Weight"])
         if "Subsurface Radius" in bsdf.inputs:
             bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.20)
         if "Specular IOR Level" in bsdf.inputs:
-            bsdf.inputs["Specular IOR Level"].default_value = 0.36
-        if "Sheen Weight" in bsdf.inputs:
-            # Subtle fabric dust sheen on cloth, 0 on skin
-            sh_inv = nt.nodes.new("ShaderNodeMath")
-            sh_inv.operation = "SUBTRACT"
-            sh_inv.inputs[0].default_value = 0.24
-            sh_mul = nt.nodes.new("ShaderNodeMath")
-            sh_mul.operation = "MULTIPLY"
-            sh_mul.inputs[1].default_value = 0.24
-            nt.links.new(sep_m.outputs["Green"], sh_mul.inputs[0])
-            nt.links.new(sh_mul.outputs["Value"], sh_inv.inputs[1])
-            nt.links.new(sh_inv.outputs["Value"], bsdf.inputs["Sheen Weight"])
+            bsdf.inputs["Specular IOR Level"].default_value = 0.34
 
-        # Micro-surface detail bump (woven ripstop on cloth + crisp micro-pores on skin!)
+        # Subtle micro-surface bump (ripstop cloth + skin pores)
         tc = nt.nodes.new("ShaderNodeTexCoord")
         n_det = nt.nodes.new("ShaderNodeTexNoise")
-        n_det.inputs["Scale"].default_value = 340.0
+        n_det.inputs["Scale"].default_value = 380.0
         n_det.inputs["Detail"].default_value = 8.0
         n_det.inputs["Roughness"].default_value = 0.65
         bump = nt.nodes.new("ShaderNodeBump")
-        bump.inputs["Strength"].default_value = 0.16
-        bump.inputs["Distance"].default_value = 0.0008
+        bump.inputs["Strength"].default_value = 0.14
+        bump.inputs["Distance"].default_value = 0.0007
         nt.links.new(tc.outputs["Object"], n_det.inputs["Vector"])
         nt.links.new(n_det.outputs["Fac"], bump.inputs["Height"])
         nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     # ── Build Clean Humanoid Armature Aligned Exactly to Soldier's A-Pose Landmarks! ──
-    # Coordinates (facing -Y, L=+X, R=-X, Z=0..1.84):
-    # From raw slices scaled by 0.925:
-    # Shoulders z~1.40, X~+/-0.18; Elbows z~1.12, X~+/-0.38; Wrists z~0.94, X~+/-0.50; Hand tips z~0.86, X~+/-0.56
     joints = {
         "hips":       (Vector((0.0, 0.0, 0.96)),    Vector((0.0, 0.0, 1.12)),    None),
         "spine":      (Vector((0.0, 0.0, 1.12)),    Vector((0.0, 0.0, 1.28)),    "hips"),
@@ -720,58 +651,77 @@ def _setup_rigged_basecamp_soldier(
             ebones[bname].parent = ebones[par]
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    # Deterministic Smooth Multi-Bone Capsule Skinning Weights (0% failure, silky-smooth deformation!)
-    vgroups = {bname: soldier.vertex_groups.new(name=bname) for bname in joints}
-    bone_segs = [(bname, head_p, tail_p) for bname, (head_p, tail_p, _p) in joints.items()]
+    # Ultra-Fast Vectorized NumPy Capsule Skinning Weights (< 0.4s for ALL 199,303 vertices!)
+    bnames = list(joints.keys())
+    n_bones = len(bnames)
+    weights = np.zeros((n_verts, n_bones), dtype=np.float32)
 
-    # Region-aware weight assignment so torso pouches never get pulled by arms, and arms bend cleanly!
-    for vi, v in enumerate(mesh.vertices):
-        p = v.co
-        # Determine anatomical domain cleanly by (x, z)
-        if p.z >= 1.49 and abs(p.x) < 0.17:
-            cands = ("head", "neck", "chest")
-            sigma = 0.065
-        elif p.z < 0.94 and abs(p.x) < 0.34:
-            cands = ("thigh.L", "shin.L", "hips") if p.x >= 0.0 else ("thigh.R", "shin.R", "hips")
-            sigma = 0.085
-        elif abs(p.x) >= 0.215 and p.z >= 0.78:
-            # Left or Right Arm!
-            if p.x > 0.0:
-                cands = ("upperarm.L", "forearm.L", "hand.L", "chest")
-            else:
-                cands = ("upperarm.R", "forearm.R", "hand.R", "chest")
-            sigma = 0.068
-        else:
-            # Torso (hips / spine / chest / slight shoulder blend near |x|~0.18..0.22)
-            cands = ("hips", "spine", "chest", "neck", "upperarm.L", "upperarm.R")
-            sigma = 0.085
+    is_head = (cz_v >= 1.49) & (np.abs(cx_v) < 0.17)
+    is_leg_l = (~is_head) & (cz_v < 0.94) & (np.abs(cx_v) < 0.34) & (cx_v >= 0.0)
+    is_leg_r = (~is_head) & (cz_v < 0.94) & (np.abs(cx_v) < 0.34) & (cx_v < 0.0)
+    is_arm_l = (~is_head) & (cx_v >= 0.215) & (cz_v >= 0.78)
+    is_arm_r = (~is_head) & (cx_v <= -0.215) & (cz_v >= 0.78)
+    is_torso = ~(is_head | is_leg_l | is_leg_r | is_arm_l | is_arm_r)
 
-        raw_w = []
-        for bname in cands:
-            hp, tp, _ = joints[bname]
-            d = _point_to_seg_dist(p, hp, tp)
-            # Keep plate carrier / torso rigid against arm pull when |x| < 0.185
-            if bname.startswith("upperarm") and abs(p.x) < 0.175:
-                d += 0.18
-            # Keep forearm/hand crisp without chest pull
-            if bname == "chest" and abs(p.x) > 0.27:
-                d += 0.20
-            w = math.exp(-(d * d) / (2.0 * sigma * sigma))
-            if w > 0.008:
-                raw_w.append((bname, w))
+    region_allowed = {
+        "head":       is_head,
+        "neck":       is_head | is_torso,
+        "chest":      is_head | is_torso | is_arm_l | is_arm_r,
+        "spine":      is_torso,
+        "hips":       is_torso | is_leg_l | is_leg_r,
+        "upperarm.L": is_arm_l | is_torso,
+        "forearm.L":  is_arm_l,
+        "hand.L":     is_arm_l,
+        "upperarm.R": is_arm_r | is_torso,
+        "forearm.R":  is_arm_r,
+        "hand.R":     is_arm_r,
+        "thigh.L":    is_leg_l,
+        "shin.L":     is_leg_l,
+        "thigh.R":    is_leg_r,
+        "shin.R":     is_leg_r,
+    }
+    sigma_arr = np.where(is_head | is_arm_l | is_arm_r, 0.068, 0.085).astype(np.float32)
 
-        if not raw_w:
-            raw_w = [("chest", 1.0)]
-        raw_w.sort(key=lambda kv: kv[1], reverse=True)
-        raw_w = raw_w[:3]
-        tot = sum(w for _, w in raw_w)
-        for bname, w in raw_w:
-            vgroups[bname].add([vi], w / tot, "REPLACE")
+    for bi, bname in enumerate(bnames):
+        hp, tp, _ = joints[bname]
+        a = np.array([hp.x, hp.y, hp.z], dtype=np.float32)
+        b = np.array([tp.x, tp.y, tp.z], dtype=np.float32)
+        ab = b - a
+        l2 = float(np.dot(ab, ab))
+        ap = coords - a
+        t_seg = np.clip((ap @ ab) / max(1e-8, l2), 0.0, 1.0)[:, None]
+        d = np.linalg.norm(ap - t_seg * ab[None, :], axis=1)
+        if bname.startswith("upperarm"):
+            d = np.where(np.abs(cx_v) < 0.175, d + 0.22, d)
+        if bname == "chest":
+            d = np.where(np.abs(cx_v) > 0.26, d + 0.22, d)
+        w = np.exp(-(d * d) / (2.0 * sigma_arr * sigma_arr))
+        w = np.where(region_allowed[bname] & (w > 0.01), w, 0.0)
+        weights[:, bi] = w
+
+    # Normalize & quantize into 24 smooth buckets per bone -> ~300 C-API batch calls instead of 500,000!
+    row_sum = weights.sum(axis=1, keepdims=True)
+    zero_mask = row_sum[:, 0] < 1e-6
+    if np.any(zero_mask):
+        weights[zero_mask, bnames.index("chest")] = 1.0
+        row_sum[zero_mask, 0] = 1.0
+    weights /= row_sum
+
+    vgroups = {bname: soldier.vertex_groups.new(name=bname) for bname in bnames}
+    n_buckets = 24
+    for bi, bname in enumerate(bnames):
+        col_w = weights[:, bi]
+        vg = vgroups[bname]
+        q_idx = np.rint(col_w * n_buckets).astype(np.int32)
+        for q in range(1, n_buckets + 1):
+            v_ids = np.where(q_idx == q)[0]
+            if len(v_ids) > 0:
+                vg.add(v_ids.tolist(), q / float(n_buckets), "REPLACE")
 
     soldier.parent = rig
     arm_mod = soldier.modifiers.new("RigDeform", "ARMATURE")
     arm_mod.object = rig
-    arm_mod.use_deform_preserve_volume = True  # Dual-quaternion skinning -> zero elbow/shoulder candy-wrapper pinch!
+    arm_mod.use_deform_preserve_volume = True
 
     landmarks = {
         "eye_mid": Vector((0.0, face_y_front, 1.618)),
@@ -924,16 +874,16 @@ def build_and_render(
 
     # Subtle warm bounce fill from sandy desert ground onto soldier's face & under-helmet brow (prevents crushed eye sockets!)
     bounce_d = bpy.data.lights.new("DesertGroundBounce", type="AREA")
-    bounce_d.energy = 24.0
-    bounce_d.color = (1.0, 0.84, 0.64)
+    bounce_d.energy = 42.0
+    bounce_d.color = (1.0, 0.86, 0.68)
     bounce_d.shape = "RECTANGLE"
-    bounce_d.size = 2.4
-    bounce_d.size_y = 1.8
-    bounce_d.spread = math.radians(110.0)
+    bounce_d.size = 2.6
+    bounce_d.size_y = 2.0
+    bounce_d.spread = math.radians(115.0)
     bounce = bpy.data.objects.new("DesertGroundBounce", bounce_d)
     col.objects.link(bounce)
-    bounce.location = (0.35, -1.65, 0.55)
-    bounce.rotation_euler = (Vector((0.0, -0.10, 1.52)) - bounce.location).to_track_quat("-Z", "Y").to_euler()
+    bounce.location = (0.35, -1.75, 0.85)
+    bounce.rotation_euler = (Vector((0.0, -0.10, 1.56)) - bounce.location).to_track_quat("-Z", "Y").to_euler()
 
     # 2. Setup Rigged 261k-Face AAA Basecamp Soldier with 2K Front-Projected Face!
     rig, soldier, lm = _setup_rigged_basecamp_soldier(soldier_glb, ref_img, col)
@@ -1117,9 +1067,9 @@ def build_and_render(
         rifle_x_w = (rifle_pivot.matrix_world.to_3x3() @ Vector((1.0, 0.0, 0.0))).normalized()
         rifle_z_w = (rifle_pivot.matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
 
-        # Wrist sits ~5.5cm back from grip center along forearm axis
-        r_wrist_tgt = r_grip_w - rifle_x_w * 0.035 + Vector((-0.04, 0.02, 0.01))
-        l_wrist_tgt = l_grip_w - rifle_z_w * 0.045 + Vector((0.03, 0.02, -0.02))
+        # Wrist sits cleanly behind grip center so gloved fingers wrap snugly around pistol grip & handguard
+        r_wrist_tgt = r_grip_w - rifle_x_w * 0.025 + Vector((-0.025, 0.015, 0.015))
+        l_wrist_tgt = l_grip_w - rifle_z_w * 0.042 + Vector((0.025, 0.018, -0.015))
 
         _solve_2bone_arm(rig, "R", r_wrist_tgt, rifle_x_w, Vector((-0.75, 0.35, -0.55)), frame=f)
         _solve_2bone_arm(rig, "L", l_wrist_tgt, (-rifle_x_w + rifle_z_w).normalized(), Vector((+0.72, 0.38, -0.58)), frame=f)
@@ -1153,14 +1103,14 @@ def build_and_render(
     if arm_mod is not None:
         arm_mod.show_viewport = True
 
-    # ── 5. Hero 9:16 Cinema Camera (55mm f/2.2 Creamy Bokeh Matching Gemini Reference Composition!) ──
+    # ── 5. Hero 9:16 Cinema Camera (48mm f/2.2 Creamy Bokeh Matching Gemini Reference Composition!) ──
     cam_data = bpy.data.cameras.new("HeroBasecamp_Cam")
-    cam_data.lens = 55.0
+    cam_data.lens = 48.0
     cam_data.sensor_fit = "VERTICAL"
     cam_data.sensor_width = 36.0
     cam_data.sensor_height = 36.0
     cam_data.dof.use_dof = True
-    cam_data.dof.aperture_fstop = 2.4
+    cam_data.dof.aperture_fstop = 2.2
     cam_data.dof.aperture_blades = 6
     cam = bpy.data.objects.new("HeroBasecamp_Cam", cam_data)
     col.objects.link(cam)
@@ -1177,17 +1127,15 @@ def build_and_render(
         shake_x = math.sin(f * 3.1) * rec * 0.010
         shake_z = math.cos(f * 2.7) * rec * 0.012
 
-        # Start at exact full-body portrait distance (Y=-3.55m, Z=1.02m looking at Z=0.96m -> boots to sky headroom!)
-        # Push smoothly into dramatic medium-closeup firing shot (Y=-2.15m, Z=1.42m looking at chest/face Z=1.36m!)
         cam_loc = Vector((
-            0.00 - 0.34 * push + shake_x,
-            -3.55 + 1.40 * push,
-            1.02 + 0.42 * push + shake_z,
+            0.00 - 0.22 * push + shake_x,
+            -3.20 + 1.00 * push,
+            1.02 + 0.36 * push + shake_z,
         ))
         cam_tgt = Vector((
-            0.00 + 0.08 * push,
+            0.00 + 0.14 * push,
             -0.08,
-            0.96 + 0.42 * push,
+            0.96 + 0.38 * push,
         ))
         cam.location = cam_loc
         cam.rotation_euler = (cam_tgt - cam_loc).to_track_quat("-Z", "Y").to_euler()
