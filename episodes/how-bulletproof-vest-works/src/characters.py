@@ -67,7 +67,7 @@ def _set_vis_constant(obj: bpy.types.Object, hide: bool, frame: int) -> None:
 
 
 def _warm_grade_mpfb_skin(body_obj: bpy.types.Object | None) -> None:
-    """Apply clean AgX warm skin grading (`Gamma 1.14 -> HSV(0.496, 1.14, 0.88)`) preserving 4K pores."""
+    """Apply clean AgX warm skin grading (`Gamma 1.24 -> HSV(0.496, 1.18, 0.76)`) preserving 4K pores."""
     if body_obj is None or not hasattr(body_obj, "material_slots"):
         return
     visited: set[int] = set()
@@ -93,12 +93,12 @@ def _warm_grade_mpfb_skin(body_obj: bpy.types.Object | None) -> None:
                         nt.links.remove(src_link)
                         gam = nt.nodes.new("ShaderNodeGamma")
                         gam.name = "AgX_SkinWarm_Gamma"
-                        gam.inputs["Gamma"].default_value = 1.14
+                        gam.inputs["Gamma"].default_value = 1.24
                         hsv = nt.nodes.new("ShaderNodeHueSaturation")
                         hsv.name = "AgX_SkinWarm_HSV"
                         hsv.inputs["Hue"].default_value = 0.496
-                        hsv.inputs["Saturation"].default_value = 1.14
-                        hsv.inputs["Value"].default_value = 0.88
+                        hsv.inputs["Saturation"].default_value = 1.18
+                        hsv.inputs["Value"].default_value = 0.76
                         nt.links.new(src_sock, gam.inputs["Color"])
                         nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
                         nt.links.new(hsv.outputs["Color"], bc)
@@ -162,7 +162,7 @@ def _ensure_makehuman_packs() -> None:
     """Auto-install MakeHuman official tactical/clothing packs into MPFB2 cache if missing."""
     try:
         pack_dir = cc0.ensure_makehuman_packs(
-            pack_names=("equipment03", "shirts02", "suits03", "shoes03", "hair01", "bodyparts05"),
+            pack_names=("equipment03", "shirts02", "pants01", "suits03", "shoes03", "bodyparts05", "bodyparts06"),
         )
         os.environ["MPFB_PACKS_DIR"] = str(pack_dir)
         import install_mpfb_packs  # type: ignore[import-not-found]
@@ -190,21 +190,21 @@ def _pose_scared_or_relieved_target(rig: bpy.types.Object) -> None:
     """
     keyframes = [
         # (frame, jaw, brow, smile, eye_yaw, eye_pitch, head_pitch, head_yaw, r_ua, r_la, l_ua, l_la, hand_pose)
-        (1,    2.0,  0.55, -0.10, -16.0,  0.0,   0.0,  -8.0, (14, -12,  14), (24, 0, -12), (14,  12, -14), (24, 0,  12), "relaxed"),
-        (42,   3.5,  0.70, -0.15, -18.0,  0.0,   0.0,  -8.0, (18, -14,  16), (32, 0, -16), (18,  14, -16), (32, 0,  16), "fist"),
-        (75,   9.5,  1.00, -0.35, -14.0, -2.0,  -6.0,  -6.0, (24, -18,  20), (54, 0, -22), (24,  18, -20), (54, 0,  22), "fist"),
-        (120, 10.5,  1.00, -0.35, -12.0, -4.0,  -8.0,  -5.0, (26, -20,  22), (62, 0, -24), (26,  20, -22), (62, 0,  24), "fist"),
-        (195, 11.0,  1.00, -0.38,  -8.0, -6.0,  -9.0,  -3.0, (32, -22,  24), (72, 0, -26), (32,  22, -24), (72, 0,  26), "open"),
-        (230, 11.5,  1.00, -0.40,  -6.0, -7.0, -10.0,  -2.0, (35, -24,  26), (78, 0, -28), (35,  24, -26), (78, 0,  28), "open"),
-        (270, 11.0,  1.00, -0.38,  -6.0, -7.0, -10.0,  -2.0, (35, -24,  26), (78, 0, -28), (35,  24, -26), (78, 0,  28), "open"),
-        (510, 10.0,  0.95, -0.35,  -6.0, -7.0,  -9.0,  -2.0, (34, -22,  24), (74, 0, -26), (34,  22, -24), (74, 0,  26), "open"),
+        (1,    2.0,  0.55, -0.10, -16.0,  0.0,   0.0,  -8.0, ( -8, -14,   8), (-16, 0, -10), ( -8,  14,  -8), (-16, 0,  10), "relaxed"),
+        (42,   3.5,  0.70, -0.15, -18.0,  0.0,   0.0,  -8.0, (-12, -16,  10), (-24, 0, -12), (-12,  16, -10), (-24, 0,  12), "relaxed"),
+        (75,   9.5,  1.00, -0.35, -14.0, -2.0,  -6.0,  -6.0, (-22, -20,  14), (-44, 0, -18), (-22,  20, -14), (-44, 0,  18), "shock"),
+        (120, 10.5,  1.00, -0.35, -12.0, -4.0,  -8.0,  -5.0, (-24, -22,  16), (-50, 0, -20), (-24,  22, -16), (-50, 0,  20), "shock"),
+        (195, 11.0,  1.00, -0.38,  -8.0, -6.0,  -9.0,  -3.0, (-30, -24,  18), (-60, 0, -22), (-30,  24, -18), (-60, 0,  22), "shock"),
+        (230, 11.5,  1.00, -0.40,  -6.0, -7.0, -10.0,  -2.0, (-34, -24,  20), (-64, 0, -24), (-34,  24, -20), (-64, 0,  24), "shock"),
+        (270, 11.0,  1.00, -0.38,  -6.0, -7.0, -10.0,  -2.0, (-34, -24,  20), (-64, 0, -24), (-34,  24, -20), (-64, 0,  24), "shock"),
+        (510, 10.0,  0.95, -0.35,  -6.0, -7.0,  -9.0,  -2.0, (-32, -22,  18), (-60, 0, -22), (-32,  22, -18), (-60, 0,  22), "shock"),
         # Beat 6: Vest takes blunt punch -> sharp wince -> huge relief looking down at vest!
-        (1561, 8.5,  0.80, -0.30,  -4.0, -6.0,  -6.0,  -2.0, (28, -18,  20), (58, 0, -20), (28,  18, -20), (58, 0,  20), "fist"),
-        (1585, 9.5, -0.25, -0.35,   0.0, -4.0, -12.0,   0.0, (22, -26,  14), (48, 0, -16), (22,  26, -14), (48, 0,  16), "fist"),
-        (1660, 5.0,  0.25, -0.05,   0.0, -14.0, 10.0,   2.0, (16, -16,  10), (34, 0, -10), (16,  16, -10), (34, 0,  10), "relaxed"),
-        (1755, 2.5,  0.30,  0.25,   0.0, -18.0, 14.0,   3.0, (10, -12,   8), (22, 0,  -8), (10,  12,  -8), (22, 0,   8), "relaxed"),
-        (1920, 1.5,  0.20,  0.48,  -3.0, -12.0,  9.0,  -2.0, ( 8, -10,   8), (18, 0,  -6), ( 8,  10,  -8), (18, 0,   6), "relaxed"),
-        (2100, 1.0,  0.15,  0.50,  -2.0,  -6.0,  4.0,  -2.0, ( 8, -10,   8), (18, 0,  -6), ( 8,  10,  -8), (18, 0,   6), "relaxed"),
+        (1561, 8.5,  0.80, -0.30,  -4.0, -6.0,  -6.0,  -2.0, (-24, -18,  14), (-48, 0, -18), (-24,  18, -14), (-48, 0,  18), "shock"),
+        (1585, 9.5, -0.25, -0.35,   0.0, -4.0, -12.0,   0.0, (-18, -24,  12), (-38, 0, -14), (-18,  24, -12), (-38, 0,  14), "shock"),
+        (1660, 5.0,  0.25, -0.05,   0.0, -14.0, 10.0,   2.0, (-12, -14,   8), (-26, 0,  -8), (-12,  14,  -8), (-26, 0,   8), "relaxed"),
+        (1755, 2.5,  0.30,  0.25,   0.0, -18.0, 14.0,   3.0, ( -8, -12,   6), (-18, 0,  -6), ( -8,  12,  -6), (-18, 0,   6), "relaxed"),
+        (1920, 1.5,  0.20,  0.48,  -3.0, -12.0,  9.0,  -2.0, ( -6, -10,   6), (-14, 0,  -6), ( -6,  10,  -6), (-14, 0,   6), "relaxed"),
+        (2100, 1.0,  0.15,  0.50,  -2.0,  -6.0,  4.0,  -2.0, ( -6, -10,   6), (-14, 0,  -6), ( -6,  10,  -6), (-14, 0,   6), "relaxed"),
     ]
 
     for row in keyframes:
@@ -261,9 +261,10 @@ def build_characters() -> dict[str, Any]:
         "height": 0.58,
         "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
         "hair_assets": ["short04.mhclo", "short02.mhclo", "culturalibre_hair_01.mhclo"],
-        "hair_tint_rgb": (0.14, 0.09, 0.06),
-        "hair_tint_fac": 0.55,
+        "hair_tint_rgb": (0.05, 0.03, 0.018),
+        "hair_tint_fac": 0.82,
         "beard_assets": ["goatee01.mhclo", "beard01.mhclo", "mustache01.mhclo"],
+        "beard_tint_fac": 0.72,
         "iris_major_rgb": (0.28, 0.52, 0.62),
         "iris_minor_rgb": (0.12, 0.24, 0.32),
         "vest_assets": ["mindfront_tactical_vest_male.mhclo", "mindfront_tactical_vest.mhclo"],
@@ -333,8 +334,16 @@ def build_characters() -> dict[str, Any]:
         "height": 0.58,
         "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
         "hair_assets": ["short04.mhclo"],
-        # Bare arm/hand just like Screenshots 1 & 2 (no shirt sleeves covering the forearm!)
-        "pants_assets": ["elvs_emt_uniform_pants_male.mhclo"],
+        "hair_tint_rgb": (0.05, 0.03, 0.018),
+        "hair_tint_fac": 0.82,
+        # Bare arm/hand just like Screenshots 1 & 2 (no shirt sleeves covering the forearm!),
+        # dressed in dark pants + dark boots so Shooter_Hand is never bare below the waist.
+        "pants_assets": ["elvs_emt_uniform_pants_male.mhclo", "elvs_cargo_pants.mhclo"],
+        "pants_tint_rgb": (0.08, 0.09, 0.11),
+        "pants_tint_fac": 0.70,
+        "shoe_assets": ["mindfront_shoes_biker_boots_male.mhclo", "toigo_ankle_boots_male.mhclo"],
+        "shoe_tint_rgb": (0.07, 0.07, 0.08),
+        "shoe_tint_fac": 0.65,
     }
     shooter_actor = mpfb.create_realistic_scientist(
         name="Shooter_Hand",
@@ -362,32 +371,40 @@ def build_characters() -> dict[str, Any]:
     s_root.rotation_euler = Euler((0.0, 0.0, math.radians(s_yaw)), "XYZ")
     s_root.location = Vector(C.SHOOTER_POS)
 
-    # Pose Shooter's right arm reaching straight forward at chest height holding the Glock pistol!
-    for f in (1, 40, 46, 60, 120, 195):
-        mpfb.apply_natural_stance(s_rig, frame=f, weight_shift=0.0, breath_phase=0.0, knee_bend=2.0)
-        # Right arm raised forward (~82 deg) with slight elbow bend (~14 deg) so forearm slopes up from bottom-left!
+    # Pose Shooter's right arm reaching FORWARD (NEGATIVE X raises the arm forward in MPFB2!)
+    # so forearm enters cleanly from the bottom-left and hand wraps around the upright Glock grip.
+    recoil_frames = sorted({1, 40, 42, 44, 46, 50, 54, 65, 120, 195})
+    for f in recoil_frames:
+        mpfb.apply_natural_stance(s_rig, frame=f, weight_shift=0.0, breath_phase=0.0, knee_bend=0.05)
         rec = C.glock_recoil_at(float(f))
         pitch_kick = rec["pitch_deg"] * 0.7
-        mpfb.apply_arm_with_clavicle(s_rig, "r", (76.0 + pitch_kick, -6.0, 4.0), (14.0, 0.0, -4.0), frame=f)
-        mpfb.apply_arm_with_clavicle(s_rig, "l", (12.0, 10.0, -10.0), (18.0, 0.0, 8.0), frame=f)
-        mpfb.apply_hand_gesture(s_rig, "r", "fist", frame=f)
-        # Curl right wrist slightly upward to match Glock grip angle
-        mpfb.set_bone_char_rot(s_rig, "wrist.R", 12.0, 0.0, -6.0, frame=f)
+        ua_deg = (-78.0 - pitch_kick, -6.0, 0.0)
+        la_deg = (-10.0, 0.0, 0.0)
+        mpfb.apply_arm_with_clavicle(s_rig, "r", ua_deg, la_deg, frame=f)
+        mpfb.apply_arm_with_clavicle(s_rig, "l", (-12.0, 10.0, -10.0), (-18.0, 0.0, 8.0), frame=f)
+        mpfb.apply_hand_gesture(s_rig, "r", "point", frame=f)
+        mpfb.set_bone_char_rot(s_rig, "wrist.R", -4.0, 0.0, 0.0, frame=f)
 
-    # Auto-snap Shooter_Root so `hand.R` palm sits DEAD-CENTER on the Glock grip!
+    # Auto-snap Shooter_Root so `hand.R` palm sits DEAD-CENTER on the upright Glock grip
+    # while keeping Shooter's body cleanly to the LEFT (X < -0.95), off-frame in 1A and 1B!
     bpy.context.scene.frame_set(1)
     palm_world = _find_hand_bone_world(s_rig)
-    # Glock grip sits ~5.5cm behind & ~5.2cm below GUN_REST_POS center
-    desired_grip = Vector((C.GUN_REST_POS[0] - 0.056, C.GUN_REST_POS[1] + 0.010, C.GUN_REST_POS[2] - 0.050))
+    desired_grip = Vector((C.GUN_REST_POS[0] - 0.052, C.GUN_REST_POS[1] + 0.008, C.GUN_REST_POS[2] - 0.048))
     if palm_world is not None:
         delta = desired_grip - palm_world
         base_shooter_pos = s_root.location + delta
-        print(f"[Characters] Auto-snapped Shooter hand.R to Glock grip (delta={tuple(round(v, 3) for v in delta)})")
+        if base_shooter_pos.x > -0.95:
+            print(f"[Characters Warning] Shooter X={base_shooter_pos.x:.3f} > -0.95; clamping to -0.98")
+            base_shooter_pos.x = -0.98
+        print(
+            f"[Characters] Auto-snapped Shooter hand.R to Glock grip "
+            f"(base_pos={tuple(round(v, 3) for v in base_shooter_pos)}, delta={tuple(round(v, 3) for v in delta)})"
+        )
     else:
         base_shooter_pos = Vector(C.SHOOTER_POS)
 
     # Keyframe Shooter_Root recoiling synchronously with the Glock!
-    for f in sorted({1, 40, 42, 44, 46, 50, 54, 65, 120, 195}):
+    for f in recoil_frames:
         rec = C.glock_recoil_at(float(f))
         s_root.location = Vector((
             base_shooter_pos.x + rec["kick_dx"],

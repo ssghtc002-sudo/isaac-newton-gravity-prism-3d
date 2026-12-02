@@ -96,22 +96,31 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
     sep.location = (-460, 260)
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
 
-    # Map Z cleanly around the horizon band (camera looks horizontally near Z=0.5 in Generated)
+    # World Generated outputs ray direction Z in [-1, +1]; 9:16 portrait spans ~[-0.28, +0.38]
+    mr_sky = nt.nodes.new("ShaderNodeMapRange")
+    mr_sky.location = (-340, 260)
+    mr_sky.clamp = True
+    mr_sky.inputs["From Min"].default_value = -0.26
+    mr_sky.inputs["From Max"].default_value = 0.36
+    mr_sky.inputs["To Min"].default_value = 0.0
+    mr_sky.inputs["To Max"].default_value = 1.0
+    nt.links.new(sep.outputs["Z"], mr_sky.inputs["Value"])
+
     ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.location = (-220, 260)
+    ramp.location = (-120, 260)
     ramp.color_ramp.interpolation = "EASE"
     elems = ramp.color_ramp.elements
-    elems[0].position = 0.25
-    elems[0].color = (0.38, 0.68, 0.98, 1.0)    # Airy bright lower sky blue
-    elems[1].position = 0.64
-    elems[1].color = (0.048, 0.25, 0.74, 1.0)   # Clean crisp cerulean upper sky
-    e_mid = ramp.color_ramp.elements.new(0.49)
-    e_mid.color = (0.20, 0.50, 0.94, 1.0)       # Iconic @zackdfilms mid-frame sky blue
-    nt.links.new(sep.outputs["Z"], ramp.inputs["Fac"])
+    elems[0].position = 0.0
+    elems[0].color = (0.34, 0.68, 0.98, 1.0)    # Airy bright lower sky blue (Screenshot 1-2 bottom)
+    elems[1].position = 1.0
+    elems[1].color = (0.045, 0.25, 0.72, 1.0)   # Crisp rich cerulean upper sky (Screenshot 1-2 top)
+    e_mid = ramp.color_ramp.elements.new(0.48)
+    e_mid.color = (0.14, 0.46, 0.92, 1.0)       # Iconic @zackdfilms mid-frame sky blue
+    nt.links.new(mr_sky.outputs["Result"], ramp.inputs["Fac"])
 
     bg_cam = nt.nodes.new("ShaderNodeBackground")
     bg_cam.location = (220, 220)
-    bg_cam.inputs["Strength"].default_value = 1.05
+    bg_cam.inputs["Strength"].default_value = 0.95
     nt.links.new(ramp.outputs["Color"], bg_cam.inputs["Color"])
 
     # ── Branch 2 (Lighting & Specular Reflections): Real Poly Haven 32-bit .exr Studio HDRI ──
@@ -139,11 +148,11 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
         env_tex.image = bpy.data.images.load(str(hdri_path), check_existing=True)
         nt.links.new(mp_env.outputs["Vector"], env_tex.inputs["Vector"])
         nt.links.new(env_tex.outputs["Color"], bg_ibl.inputs["Color"])
-        bg_ibl.inputs["Strength"].default_value = 0.85
+        bg_ibl.inputs["Strength"].default_value = 0.40
         print(f"[Env] Wired 32-bit .exr studio IBL: {Path(hdri_path).name}")
     else:
         bg_ibl.inputs["Color"].default_value = (0.55, 0.72, 0.95, 1.0)
-        bg_ibl.inputs["Strength"].default_value = 0.90
+        bg_ibl.inputs["Strength"].default_value = 0.40
 
     nt.links.new(lp.outputs["Is Camera Ray"], mix_cam.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_cam.inputs[1])
@@ -169,7 +178,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S1_Key_Softbox",
         loc=(-1.35, -2.45, 2.55),
         target=(0.15, -0.08, 1.38),
-        energy=420.0,
+        energy=125.0,
         color=(1.0, 0.98, 0.95),
         size=2.2,
         size_y=1.8,
@@ -181,7 +190,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S1_Sky_Fill",
         loc=(1.95, -2.10, 1.90),
         target=(0.15, -0.08, 1.35),
-        energy=220.0,
+        energy=55.0,
         color=(0.82, 0.92, 1.0),
         size=2.4,
         size_y=2.0,
@@ -193,7 +202,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S1_Back_Rim",
         loc=(0.55, 1.85, 2.60),
         target=(0.18, -0.08, 1.38),
-        energy=260.0,
+        energy=85.0,
         color=(0.94, 0.97, 1.0),
         size=1.8,
         size_y=1.0,
@@ -205,7 +214,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S1_Eye_Catchlight",
         loc=(0.12, -1.15, 1.78),
         target=C.TARGET_EYES_REST,
-        energy=55.0,
+        energy=30.0,
         color=(1.0, 0.99, 0.98),
         size=0.40,
         shape="DISK",
@@ -221,7 +230,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S2_Macro_Key",
         loc=(ox - 0.55, oy - 0.78, oz + 0.58),
         target=(ox, oy, oz),
-        energy=68.0,
+        energy=16.0,
         color=(1.0, 0.98, 0.94),
         size=0.65,
         size_y=0.55,
@@ -233,7 +242,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S2_Macro_Fill",
         loc=(ox + 0.58, oy - 0.72, oz + 0.25),
         target=(ox, oy, oz),
-        energy=38.0,
+        energy=8.5,
         color=(0.82, 0.92, 1.0),
         size=0.75,
         size_y=0.65,
@@ -245,7 +254,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S2_Macro_Rim",
         loc=(ox + 0.10, oy + 0.65, oz + 0.52),
         target=(ox, oy, oz),
-        energy=55.0,
+        energy=14.0,
         color=(1.0, 0.96, 0.90),
         size=0.60,
         size_y=0.35,
@@ -257,7 +266,7 @@ def build_studio_lighting() -> dict[str, Any]:
         "S2_Macro_UnderFill",
         loc=(ox - 0.10, oy - 0.48, oz - 0.52),
         target=(ox, oy, oz),
-        energy=22.0,
+        energy=4.5,
         color=(0.95, 0.93, 0.90),
         size=0.55,
         size_y=0.45,

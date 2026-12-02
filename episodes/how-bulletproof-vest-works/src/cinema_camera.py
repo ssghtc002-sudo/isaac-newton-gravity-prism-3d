@@ -62,10 +62,10 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     # ── 1A (f=1..72): Foreground Hand + Brushed-Silver Glock Aiming & Firing (Screenshot 1) ──
     if f <= 72.0:
         u = C.smoothstep(1.0, 72.0, f)
-        pos = (-0.41 + 0.01 * u + sh[0], -1.04 + 0.03 * u + sh[1], 1.30 + 0.01 * u + sh[2])
-        tgt = (-0.41, -0.14, 1.30)
+        pos = (-0.42 + sh[0], -0.82 + 0.012 * u + sh[1], 1.30 + 0.004 * u + sh[2])
+        tgt = (-0.42, -0.14, 1.30)
         lens = 50.0
-        fstop = 4.0
+        fstop = 4.5
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "1A_gun_aim_fire"
 
@@ -73,12 +73,12 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     elif f <= 192.0:
         u = C.smoothstep(73.0, 192.0, f)
         pos = (
-            C.lerp(-0.22, -0.16, u) + sh[0],
-            C.lerp(-2.42, -2.32, u) + sh[1],
-            C.lerp(1.35, 1.37, u) + sh[2],
+            C.lerp(-0.12, -0.06, u) + sh[0],
+            C.lerp(-2.58, -2.50, u) + sh[1],
+            C.lerp(1.34, 1.35, u) + sh[2],
         )
-        tgt = (0.04, -0.05, 1.31)
-        lens = 34.0
+        tgt = (0.08, -0.04, 1.28)
+        lens = 40.0
         fstop = 4.5
         focus_dist = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
         shot = "1B_wide_scared"
@@ -101,7 +101,7 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         pos = (bx - C.lerp(0.088, 0.078, u), by - C.lerp(0.135, 0.125, u), bz + 0.008)
         tgt = (bx - 0.008, by, bz)
         lens = 82.0
-        fstop = 2.0
+        fstop = 3.2
         focus_dist = _v_len(_v_sub((bx - 0.008, by, bz), pos))
         shot = "2A_bullet_spin"
 
@@ -128,12 +128,20 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     elif f <= 1080.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
-        u = C.smoothstep(781.0, 1080.0, f)
-        pos = (bx - C.lerp(0.070, 0.058, u), by - C.lerp(0.32, 0.27, u), bz + C.lerp(0.032, 0.028, u))
-        tgt = (bx + 0.005, by, bz)
-        lens = C.lerp(64.0, 70.0, u)
-        fstop = 3.5
-        focus_dist = _v_len(_v_sub((bx - 0.006, by, bz), pos))
+        # f<=875 (L1 tear, F9): crisp front-3/4 (L1 is frontmost, 100% unobstructed).
+        # f>875..1080 (L2 tear F10 & L3 tear F11): smoothly glide into the unobstructed
+        # side-profile gap (accounting for +14mm curved panel edges) so camera looks cleanly
+        # BETWEEN separated layers with ZERO front-panel occlusion!
+        t_gap = C.smoothstep(875.0, 905.0, f)
+        pos = (
+            bx + C.lerp(-0.055, 0.038, t_gap),
+            by - C.lerp(0.30, 0.28, t_gap),
+            bz + C.lerp(0.028, 0.018, t_gap),
+        )
+        tgt = (bx + C.lerp(0.004, -0.004, t_gap), by, bz)
+        lens = C.lerp(64.0, 68.0, t_gap)
+        fstop = C.lerp(3.5, 4.0, t_gap)
+        focus_dist = _v_len(_v_sub((bx - 0.004, by, bz), pos))
         shot = "4A_tear_l1_l2" if f <= 975.0 else "4B_tear_l3"
 
     # ── 4C (f=1081..1200): Hero Close-Up Mushroomed Copper Bullet on Layer 4 (Screenshot 4!) ──
@@ -141,37 +149,33 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
         u = C.smoothstep(1081.0, 1200.0, f)
-        # Tight rear-3/4 macro matching Screenshot 4 exact angle on flattened copper mushroom!
-        pos = (bx - C.lerp(0.088, 0.078, u), by - C.lerp(0.118, 0.105, u), bz + C.lerp(0.036, 0.032, u))
+        # With L1..L3 hidden during f=1081..1200, razor-sharp Screenshot-4 hero macro
+        # of the mushroomed copper flower bullet pressed into Layer 4's golden Kevlar weave!
+        pos = (bx - C.lerp(0.074, 0.070, u), by - C.lerp(0.118, 0.112, u), bz + C.lerp(0.033, 0.031, u))
         tgt = (bx - 0.006, by, bz)
-        lens = 78.0
-        fstop = 2.8
+        lens = 76.0
+        fstop = 3.5
         focus_dist = _v_len(_v_sub((bx - 0.006, by, bz), pos))
         shot = "4C_mushroom_cu"
 
-    # ── 5A (f=1201..1380): Dense Kevlar Catch Net Stretching Backward Like a Cone ──
-    elif f <= 1380.0:
-        st = C.stage2_bullet_state_at(f)
-        bx, by, bz = st["x"], st["y"], st["z"]
-        u = C.smoothstep(1201.0, 1380.0, f)
-        pos = (bx - 0.015 + 0.025 * u, by - C.lerp(0.30, 0.32, u), bz + 0.026)
-        tgt = (bx + 0.012, by, bz)
-        lens = 64.0
-        fstop = 4.0
-        focus_dist = _v_len(_v_sub((bx + 0.008, by, bz), pos))
-        shot = "5A_net_stretch"
-
-    # ── 5B (f=1381..1560): Final Dead Stop — Trapped Mushroom Bullet + Foam Cushion Bulge ──
+    # ── 5A & 5B (f=1201..1560): Kevlar Catch Net Cone Stretch -> Trauma Foam Dead Stop ──
     elif f <= 1560.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
-        u = C.smoothstep(1381.0, 1560.0, f)
-        pos = (bx + 0.010 + 0.015 * u, by - C.lerp(0.32, 0.35, u), bz + 0.032)
-        tgt = (bx + 0.012, by, bz)
+        # Seamless continuous side-profile gap dolly between Layer 5 (Kevlar Net) and Layer 6 (Foam),
+        # tracking the curved panel gap cleanly so flattened bullet + net cone + foam bulge are 100% clear!
+        u5 = C.smoothstep(1201.0, 1490.0, f)
+        u_y = C.smoothstep(1201.0, 1560.0, f)
+        pos = (
+            bx + C.lerp(0.044, 0.016, u5),
+            by - C.lerp(0.32, 0.34, u_y),
+            bz + C.lerp(0.026, 0.030, u_y),
+        )
+        tgt = (bx + 0.008, by, bz)
         lens = 60.0
         fstop = 4.5
-        focus_dist = _v_len(_v_sub((bx + 0.006, by, bz), pos))
-        shot = "5B_foam_dead_stop"
+        focus_dist = _v_len(_v_sub((bx + 0.004, by, bz), pos))
+        shot = "5A_net_stretch" if f <= 1380.0 else "5B_foam_dead_stop"
 
     # ── 6A & 6B (f=1561..2100): Clean Relieved Ending in Bright Sky-Blue Studio ──
     else:

@@ -109,56 +109,73 @@ def _align_glock_to_plus_x(root: bpy.types.Object, meshes: list[bpy.types.Object
     v_h = basis_map[h_ax]
     v_w = v_h.cross(v_len).normalized()
     # We want R * v_len = (1,0,0), R * v_w = (0,1,0), R * v_h = (0,0,1)
-    rot_m = Matrix((v_len, v_w, v_h))  # rows are source axes
     root.rotation_mode = "XYZ"
+    cur_rot = root.rotation_euler.to_matrix()
+    rot_m = Matrix((v_len, v_w, v_h)) @ cur_rot
     root.rotation_euler = rot_m.to_euler("XYZ")
     bpy.context.view_layer.update()
 
-    # Check if grip is pointing UP instead of DOWN (+Z vs -Z) and if grip is at +X instead of -X
+    # Step 1: Ensure slide is ALWAYS on TOP (+Z) and grip points DOWN (-Z).
+    # Compare X-span of vertices in the top 30% of height vs bottom 30% of height:
+    # on any pistol, the slide spans ~19cm in X while the grip spans ~6cm.
     bmin, bmax = _world_bbox(meshes)
-    mid_x = 0.5 * (bmin.x + bmax.x)
-    mid_z = 0.5 * (bmin.z + bmax.z)
-    # Count vertex distribution in top vs bottom half: the slide is heavier/longer across X while grip is concentrated on one end!
-    top_x_span = []
-    bot_x_span = []
+    h = max(1e-5, bmax.z - bmin.z)
+    z_top_thresh = bmax.z - 0.30 * h
+    z_bot_thresh = bmin.z + 0.30 * h
+    top_xs: list[float] = []
+    bot_xs: list[float] = []
     for m in meshes:
-        if m.type != "MESH":
+        if m.type != "MESH" or not m.data:
             continue
         mw = m.matrix_world
-        step = max(1, len(m.data.vertices) // 600)
-        for _iv in range(0, len(m.data.vertices), step):
-            v = m.data.vertices[_iv]
-            p = mw @ v.co
-            if p.z > mid_z:
-                top_x_span.append(p.x)
-            else:
-                bot_x_span.append(p.x)
+        n_v = len(m.data.vertices)
+        step = max(1, n_v // 4000)
+        for _iv in range(0, n_v, step):
+            p = mw @ m.data.vertices[_iv].co
+            if p.z > z_top_thresh:
+                top_xs.append(p.x)
+            elif p.z < z_bot_thresh:
+                bot_xs.append(p.x)
 
-    if top_x_span and bot_x_span:
-        top_range = max(top_x_span) - min(top_x_span)
-        bot_range = max(bot_x_span) - min(bot_x_span)
-        # If bottom has wider X span than top, the gun is upside down -> flip 180 deg around X
-        if bot_range > top_range * 1.08:
-            root.rotation_euler.rotate_axis("X", math.pi)
-            bpy.context.view_layer.update()
-            bmin, bmax = _world_bbox(meshes)
-            mid_x = 0.5 * (bmin.x + bmax.x)
-            mid_z = 0.5 * (bmin.z + bmax.z)
-            bot_x_span = []
-            for m in meshes:
-                if m.type != "MESH":
-                    continue
-                mw = m.matrix_world
-                step = max(1, len(m.data.vertices) // 600)
-                for _iv in range(0, len(m.data.vertices), step):
-                    v = m.data.vertices[_iv]
-                    p = mw @ v.co
-                    if p.z < mid_z - 0.15 * (bmax.z - bmin.z):
-                        bot_x_span.append(p.x)
-        # Now grip is in bottom half: average X of grip should be < mid_x (rear = -X, muzzle = +X)
-        if bot_x_span and (sum(bot_x_span) / len(bot_x_span)) > mid_x:
-            root.rotation_euler.rotate_axis("Z", math.pi)
-            bpy.context.view_layer.update()
+    flipped_x = False
+    top_x_range = (max(top_xs) - min(top_xs)) if top_xs else 0.0
+    bot_x_range = (max(bot_xs) - min(bot_xs)) if bot_xs else 0.0
+    if bot_x_range > top_x_range:
+        rot_m = Matrix.Rotation(math.pi, 3, "X") @ root.rotation_euler.to_matrix()
+        root.rotation_euler = rot_m.to_euler("XYZ")
+        bpy.context.view_layer.update()
+        flipped_x = True
+
+    # Step 2: Recompute bbox and check average X of bottom 30% grip vertices.
+    # If avg_grip_x > mid_x, rotate 180 deg around Z so grip is at rear (-X) and muzzle points +X!
+    bmin, bmax = _world_bbox(meshes)
+    h = max(1e-5, bmax.z - bmin.z)
+    mid_x = 0.5 * (bmin.x + bmax.x)
+    z_grip_thresh = bmin.z + 0.30 * h
+    grip_xs: list[float] = []
+    for m in meshes:
+        if m.type != "MESH" or not m.data:
+            continue
+        mw = m.matrix_world
+        n_v = len(m.data.vertices)
+        step = max(1, n_v // 4000)
+        for _iv in range(0, n_v, step):
+            p = mw @ m.data.vertices[_iv].co
+            if p.z < z_grip_thresh:
+                grip_xs.append(p.x)
+
+    flipped_z = False
+    avg_grip_x = (sum(grip_xs) / len(grip_xs)) if grip_xs else mid_x
+    if grip_xs and avg_grip_x > mid_x:
+        rot_m = Matrix.Rotation(math.pi, 3, "Z") @ root.rotation_euler.to_matrix()
+        root.rotation_euler = rot_m.to_euler("XYZ")
+        bpy.context.view_layer.update()
+        flipped_z = True
+
+    print(
+        f"[Hero Glock Align] top_x_range={top_x_range:.4f} bot_x_range={bot_x_range:.4f} "
+        f"flipped_x={flipped_x} avg_grip_x={avg_grip_x:.4f} mid_x={mid_x:.4f} flipped_z={flipped_z}"
+    )
 
     # Uniform scale to exact Glock-19 length = 0.192 m
     bmin, bmax = _world_bbox(meshes)
@@ -1049,6 +1066,14 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
         _set_visibility_window(panel, 511, 1560)
         if strands_list[idx] is not None:
             _set_visibility_window(strands_list[idx], 781, 1560)
+        if idx in (0, 1, 2):
+            # Temporarily hide front 3 layers during Beat 4C_mushroom_cu (f=1081..1200)
+            # for a 100% unobstructed hero macro of the mushroomed bullet on Layer 4 (Shot F12)
+            _set_vis_constant(panel, True, 1081)
+            _set_vis_constant(panel, False, 1201)
+            if strands_list[idx] is not None:
+                _set_vis_constant(strands_list[idx], True, 1081)
+                _set_vis_constant(strands_list[idx], False, 1201)
 
     if net_cords is not None:
         _set_visibility_window(net_cords, 511, 1560)

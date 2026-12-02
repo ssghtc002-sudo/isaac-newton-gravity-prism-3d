@@ -210,7 +210,7 @@ def _prewarm_v17_assets(repo_root: str) -> None:
 
     try:
         p_mh = cc0.ensure_makehuman_packs(
-            pack_names=("equipment03", "shirts02", "suits03", "shoes03", "hair01", "bodyparts05"),
+            pack_names=("equipment03", "shirts02", "pants01", "suits03", "shoes03", "bodyparts05", "bodyparts06"),
             cache_dir=cc0_root,
         )
         print(f"[Prewarm MakeHuman] packs cached at {p_mh}", flush=True)

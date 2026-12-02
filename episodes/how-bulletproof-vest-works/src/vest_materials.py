@@ -58,7 +58,7 @@ def build_copper_bullet_material(name: str = "Mat_Copper_9mm", scarred: bool = F
     # Fine surface patina / heat-scorch variation
     noise_patina = nt.nodes.new("ShaderNodeTexNoise")
     noise_patina.location = (-640, 180)
-    noise_patina.inputs["Scale"].default_value = 95.0 if not scarred else 140.0
+    noise_patina.inputs["Scale"].default_value = 60.0 if not scarred else 85.0
     noise_patina.inputs["Detail"].default_value = 10.0
     noise_patina.inputs["Roughness"].default_value = 0.65
     nt.links.new(tc.outputs["Object"], noise_patina.inputs["Vector"])
@@ -71,12 +71,12 @@ def build_copper_bullet_material(name: str = "Mat_Copper_9mm", scarred: bool = F
     ramp_patina.color_ramp.elements[1].color = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(noise_patina.outputs["Fac"], ramp_patina.inputs["Fac"])
 
-    # Warm rich bright copper vs darker fired-copper patina
+    # Rich burnt-copper patina blended with darker oxidized streaks
     mix_col = _mix_rgba(
         nt,
         ramp_patina.outputs["Color"],
-        (0.92, 0.42, 0.20, 1.0),
-        (0.32, 0.11, 0.05, 1.0) if not scarred else (0.24, 0.08, 0.035, 1.0),
+        (0.86, 0.35, 0.13, 1.0),
+        (0.14, 0.04, 0.015, 1.0),
         loc=(-100, 180),
     )
     nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
@@ -86,8 +86,8 @@ def build_copper_bullet_material(name: str = "Mat_Copper_9mm", scarred: bool = F
     mr_rough.location = (-120, -40)
     mr_rough.inputs["From Min"].default_value = 0.0
     mr_rough.inputs["From Max"].default_value = 1.0
-    mr_rough.inputs["To Min"].default_value = 0.16 if not scarred else 0.19
-    mr_rough.inputs["To Max"].default_value = 0.38 if not scarred else 0.46
+    mr_rough.inputs["To Min"].default_value = 0.18
+    mr_rough.inputs["To Max"].default_value = 0.44
     nt.links.new(ramp_patina.outputs["Color"], mr_rough.inputs["Value"])
     nt.links.new(mr_rough.outputs["Result"], bsdf.inputs["Roughness"])
 
@@ -101,7 +101,7 @@ def build_copper_bullet_material(name: str = "Mat_Copper_9mm", scarred: bool = F
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.location = (0, -220)
-    bump.inputs["Strength"].default_value = 0.14 if not scarred else 0.34
+    bump.inputs["Strength"].default_value = 0.24 if not scarred else 0.42
     bump.inputs["Distance"].default_value = 0.0004 if not scarred else 0.0009
     nt.links.new(noise_bump.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
@@ -130,8 +130,8 @@ def build_glock_slide_material(name: str = "Mat_Glock_Slide_Silver") -> bpy.type
     mix_col = _mix_rgba(
         nt,
         noise.outputs["Fac"],
-        (0.56, 0.59, 0.62, 1.0),
-        (0.76, 0.79, 0.82, 1.0),
+        (0.36, 0.39, 0.42, 1.0),
+        (0.58, 0.61, 0.65, 1.0),
         loc=(-140, 120),
     )
     nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
@@ -150,7 +150,7 @@ def build_glock_slide_material(name: str = "Mat_Glock_Slide_Silver") -> bpy.type
     nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
-    _set_bsdf(bsdf, "Metallic", 0.90)
+    _set_bsdf(bsdf, "Metallic", 0.92)
     _set_bsdf(bsdf, "Anisotropic", 0.45)
     return mat
 
@@ -174,7 +174,7 @@ def build_glock_polymer_material(name: str = "Mat_Glock_Polymer") -> bpy.types.M
     nt.links.new(noise.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
-    _set_bsdf(bsdf, "Base Color", (0.14, 0.15, 0.17, 1.0))
+    _set_bsdf(bsdf, "Base Color", (0.045, 0.050, 0.056, 1.0))
     _set_bsdf(bsdf, "Metallic", 0.0)
     _set_bsdf(bsdf, "Roughness", 0.48)
     _set_bsdf(bsdf, "Specular IOR Level", 0.38)
@@ -221,8 +221,8 @@ def build_outer_nylon_material(name: str = "Mat_Layer_OuterNylon") -> bpy.types.
     mix_col = _mix_rgba(
         nt,
         m_add.outputs["Value"],
-        (0.032, 0.036, 0.044, 1.0),
-        (0.068, 0.075, 0.088, 1.0),
+        (0.018, 0.020, 0.024, 1.0),
+        (0.036, 0.040, 0.048, 1.0),
         loc=(-160, 120),
     )
     nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
@@ -235,9 +235,9 @@ def build_outer_nylon_material(name: str = "Mat_Layer_OuterNylon") -> bpy.types.
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _set_bsdf(bsdf, "Metallic", 0.0)
-    _set_bsdf(bsdf, "Roughness", 0.76)
+    _set_bsdf(bsdf, "Roughness", 0.78)
     _set_bsdf(bsdf, "Specular IOR Level", 0.16)
-    _set_bsdf(bsdf, "Sheen Weight", 0.06)
+    _set_bsdf(bsdf, "Sheen Weight", 0.04)
     return mat
 
 
@@ -246,7 +246,7 @@ def build_kevlar_weave_material(
     dark_gold: tuple[float, float, float, float],
     bright_gold: tuple[float, float, float, float],
     weave_scale: float = 48.0,
-    bump_strength: float = 0.56,
+    bump_strength: float = 0.68,
 ) -> bpy.types.Material:
     """
     Crisp high-detail woven golden Kevlar aramid sheet with visible orthogonal braided threads.
@@ -327,8 +327,8 @@ def build_trauma_foam_material(name: str = "Mat_Layer_TraumaFoam") -> bpy.types.
     mix_col = _mix_rgba(
         nt,
         vor.outputs["Distance"],
-        (0.085, 0.095, 0.115, 1.0),
-        (0.145, 0.160, 0.188, 1.0),
+        (0.032, 0.036, 0.044, 1.0),
+        (0.062, 0.068, 0.080, 1.0),
         loc=(-180, 120),
     )
     nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
@@ -341,7 +341,7 @@ def build_trauma_foam_material(name: str = "Mat_Layer_TraumaFoam") -> bpy.types.
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _set_bsdf(bsdf, "Metallic", 0.0)
-    _set_bsdf(bsdf, "Roughness", 0.85)
+    _set_bsdf(bsdf, "Roughness", 0.86)
     _set_bsdf(bsdf, "Specular IOR Level", 0.15)
     return mat
 
@@ -377,39 +377,39 @@ def build_all_materials() -> dict[str, bpy.types.Material]:
         "nylon": build_outer_nylon_material("Mat_Layer_OuterNylon"),
         "kevlar_1": build_kevlar_weave_material(
             "Mat_Kevlar_L1",
-            (0.38, 0.24, 0.03, 1.0),
-            (0.82, 0.56, 0.10, 1.0),
+            (0.18, 0.10, 0.008, 1.0),
+            (0.62, 0.38, 0.035, 1.0),
             weave_scale=46.0,
-            bump_strength=0.55,
+            bump_strength=0.68,
         ),
         "kevlar_2": build_kevlar_weave_material(
             "Mat_Kevlar_L2",
-            (0.34, 0.20, 0.025, 1.0),
-            (0.76, 0.49, 0.08, 1.0),
+            (0.16, 0.088, 0.007, 1.0),
+            (0.58, 0.35, 0.030, 1.0),
             weave_scale=48.0,
-            bump_strength=0.58,
+            bump_strength=0.68,
         ),
         "kevlar_3": build_kevlar_weave_material(
             "Mat_Kevlar_L3",
-            (0.30, 0.18, 0.022, 1.0),
-            (0.72, 0.45, 0.07, 1.0),
+            (0.15, 0.082, 0.006, 1.0),
+            (0.54, 0.32, 0.026, 1.0),
             weave_scale=50.0,
-            bump_strength=0.60,
+            bump_strength=0.68,
         ),
         "kevlar_net": build_kevlar_weave_material(
             "Mat_Kevlar_CatchNet",
-            (0.28, 0.17, 0.02, 1.0),
-            (0.90, 0.64, 0.12, 1.0),
+            (0.14, 0.075, 0.006, 1.0),
+            (0.66, 0.42, 0.040, 1.0),
             weave_scale=56.0,
-            bump_strength=0.70,
+            bump_strength=0.68,
         ),
         "foam": build_trauma_foam_material("Mat_Layer_TraumaFoam"),
         "kevlar_strand": build_kevlar_weave_material(
             "Mat_Kevlar_Strand",
-            (0.50, 0.34, 0.05, 1.0),
-            (0.92, 0.68, 0.15, 1.0),
+            (0.21, 0.12, 0.010, 1.0),
+            (0.66, 0.41, 0.038, 1.0),
             weave_scale=90.0,
-            bump_strength=0.30,
+            bump_strength=0.68,
         ),
         "muzzle_flash": build_muzzle_flash_material("Mat_MuzzleFlash"),
     }
