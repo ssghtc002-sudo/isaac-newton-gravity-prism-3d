@@ -84,6 +84,7 @@ studio_image = (
 )
 def render_basecamp_5s_remote(
     scene_script_text: str,
+    cc0_assets_text: str,
     ref_img_bytes: bytes,
     samples: int = 28,
     res_x: int = 1080,
@@ -97,6 +98,7 @@ def render_basecamp_5s_remote(
     import wave
 
     Path("/tmp/frames").mkdir(parents=True, exist_ok=True)
+    Path("/tmp/cc0_assets.py").write_text(cc0_assets_text, encoding="utf-8")
     script_path = Path("/tmp/build_basecamp_soldier_blender_scene.py")
     script_path.write_text(scene_script_text, encoding="utf-8")
     ref_path = Path("/tmp/basecamp_soldier_apose_ref.jpg")
@@ -220,9 +222,11 @@ def main(
 ) -> None:
     repo = Path(__file__).resolve().parent.parent
     scene_script = (repo / "src" / "build_basecamp_soldier_blender_scene.py").read_text(encoding="utf-8")
+    cc0_script = (repo / "src" / "cc0_assets.py").read_text(encoding="utf-8")
     ref_bytes = (repo / "assets_refs" / "basecamp_soldier_apose_ref.jpg").read_bytes()
     mp4_bytes, f1_bytes, f78_bytes = render_basecamp_5s_remote.remote(
         scene_script,
+        cc0_script,
         ref_bytes,
         samples=samples,
         res_x=res_x,
