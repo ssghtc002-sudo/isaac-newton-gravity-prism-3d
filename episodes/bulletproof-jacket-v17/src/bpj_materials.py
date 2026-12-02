@@ -291,7 +291,38 @@ def _build_cordura_1000d(local_root: Any = None) -> Any:
     _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.40)
     _set_bsdf(bsdf, ("Sheen Roughness",), 0.55)
     _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.34)
+    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[0]["window"], color=(0.35, 0.88, 1.0, 1.0), peak_strength=0.45)
     return mat
+
+
+def _wire_beat2_highlight_pulse(
+    nt: Any,
+    bsdf: Any,
+    window: tuple[int, int],
+    color: tuple[float, float, float, float] = (0.28, 0.88, 1.0, 1.0),
+    peak_strength: float = 0.55,
+) -> None:
+    """Subtle Fresnel rim-highlight pulse strictly during Beat 2 layer callout window (`0.0` outside)."""
+    f0, f1 = int(window[0]), int(window[1])
+    fm0 = min(f1, f0 + 16)
+    fm1 = max(f0, f1 - 16)
+    val = nt.nodes.new("ShaderNodeValue")
+    val.name = "Beat2_LayerPulse"
+    val.location = (-360, 420)
+    for fr, v in ((1, 0.0), (f0 - 4, 0.0), (fm0, peak_strength), (fm1, peak_strength * 0.85), (f1 + 4, 0.0), (C.TOTAL_FRAMES, 0.0)):
+        _key_val(val.outputs[0], max(1, min(C.TOTAL_FRAMES, fr)), v)
+
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.location = (-360, 560)
+    lw.inputs["Blend"].default_value = 0.36
+    bias = _map_range(nt, 0.0, 1.0, 0.25, 1.0, loc=(-160, 560))
+    nt.links.new(lw.outputs["Facing"], bias.inputs["Value"])
+    mul = _math(nt, "MULTIPLY", loc=(40, 460))
+    nt.links.new(val.outputs[0], mul.inputs[0])
+    nt.links.new(bias.outputs["Result"], mul.inputs[1])
+
+    _set_bsdf(bsdf, ("Emission Color", "Emission"), color)
+    nt.links.new(mul.outputs["Value"], bsdf.inputs["Emission Strength"])
 
 
 def _build_ceramic_outer(local_root: Any = None) -> Any:
@@ -340,6 +371,7 @@ def _build_ceramic_outer(local_root: Any = None) -> Any:
     _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.18)
     _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.16)
     _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.54)
+    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[1]["window"], color=(0.55, 0.84, 1.0, 1.0), peak_strength=0.42)
     return mat
 
 
@@ -484,29 +516,40 @@ def _build_kevlar_golden(local_root: Any = None) -> Any:
     val_intensity.location = (-1040, 220)
 
     # Keyframe WaveRadius & WaveIntensity cleanly around EV["kevlar_impact"]..EV["spin_zero_stop"]
-    f_imp = C.EV["kevlar_impact"]       # 768
-    f_peak = C.EV["kevlar_wave_peak"]   # 885
-    f_stop = C.EV["spin_zero_stop"]     # 1110
+    f_imp = C.EV["kevlar_impact"]
+    f_peak = C.EV["kevlar_wave_peak"]
+    f_stop = C.EV["spin_zero_stop"]
+    f_b3_end = C.BEATS["beat3"][1]
 
+    # Also include Beat 2 gentle golden glow pulse when Layer 3 (30-Ply Kevlar) is introduced!
+    f_hl0, f_hl1 = C.LAYER_CALLOUT_SPECS[2]["window"]
     _key_val(val_radius.outputs[0], 1, 0.0)
+    _key_val(val_radius.outputs[0], f_hl0 - 2, 0.0)
+    _key_val(val_radius.outputs[0], f_hl0, 0.22)
+    _key_val(val_radius.outputs[0], f_hl1, 0.22)
+    _key_val(val_radius.outputs[0], f_hl1 + 2, 0.0)
     _key_val(val_radius.outputs[0], f_imp - 3, 0.0)
     _key_val(val_radius.outputs[0], f_imp, 0.008)
-    _key_val(val_radius.outputs[0], f_imp + 42, 0.058)
+    _key_val(val_radius.outputs[0], f_imp + 38, 0.058)
     _key_val(val_radius.outputs[0], f_peak, 0.118)
-    _key_val(val_radius.outputs[0], 972, 0.150)
+    _key_val(val_radius.outputs[0], (f_peak + f_stop) // 2, 0.155)
     _key_val(val_radius.outputs[0], f_stop, 0.185)
-    _key_val(val_radius.outputs[0], 1182, 0.195)
-    _key_val(val_radius.outputs[0], 1183, 0.0)
+    _key_val(val_radius.outputs[0], f_b3_end, 0.195)
+    _key_val(val_radius.outputs[0], f_b3_end + 1, 0.0)
     _key_val(val_radius.outputs[0], C.TOTAL_FRAMES, 0.0)
 
     _key_val(val_intensity.outputs[0], 1, 0.0)
+    _key_val(val_intensity.outputs[0], f_hl0 - 4, 0.0)
+    _key_val(val_intensity.outputs[0], f_hl0 + 16, 0.72)
+    _key_val(val_intensity.outputs[0], f_hl1 - 14, 0.65)
+    _key_val(val_intensity.outputs[0], f_hl1 + 4, 0.0)
     _key_val(val_intensity.outputs[0], f_imp - 3, 0.0)
     _key_val(val_intensity.outputs[0], f_imp, 0.5)
     _key_val(val_intensity.outputs[0], f_imp + 24, 3.2)
     _key_val(val_intensity.outputs[0], f_peak, 4.8)
-    _key_val(val_intensity.outputs[0], 972, 3.4)
+    _key_val(val_intensity.outputs[0], (f_peak + f_stop) // 2, 3.2)
     _key_val(val_intensity.outputs[0], f_stop, 0.65)
-    _key_val(val_intensity.outputs[0], 1175, 0.0)
+    _key_val(val_intensity.outputs[0], f_b3_end - 8, 0.0)
     _key_val(val_intensity.outputs[0], C.TOTAL_FRAMES, 0.0)
 
     # Concentric rings in Y-Z plane (rings_direction='X' radiates outward along Y & Z)
@@ -628,6 +671,7 @@ def _build_uhmwpe_backer(local_root: Any = None) -> Any:
     _set_bsdf(bsdf, ("Anisotropic",), 0.38)
     _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.08)
     _set_bsdf(bsdf, ("Subsurface Scale",), 0.004)
+    _wire_beat2_highlight_pulse(nt, bsdf, C.LAYER_CALLOUT_SPECS[3]["window"], color=(0.45, 0.92, 1.0, 1.0), peak_strength=0.45)
     return mat
 
 
@@ -635,8 +679,8 @@ def _build_trauma_foam(local_root: Any = None) -> Any:
     """
     Dark charcoal perforated closed-cell EVA foam ((0.06, 0.065, 0.075), Rough 0.72)
     with animated local radial shock-dispersion glow transitioning from concentrated
-    crimson (1.0, 0.08, 0.04) at f=1183..1350 to wide safe cyan (0.05, 0.82, 1.0)
-    at f=1351..1608.
+    crimson (1.0, 0.08, 0.04) in Beat 4A to wide safe cyan (0.05, 0.82, 1.0) in Beat 4B,
+    plus subtle cyan Beat 2 showcase highlight pulse.
     """
     mat, nt, bsdf, _ = _new_material("Mat_BPJ_Trauma_Foam")
     tc = _make_texcoord(nt, local_root, (-1240, 0))
@@ -685,7 +729,7 @@ def _build_trauma_foam(local_root: Any = None) -> Any:
 
     _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.18)
 
-    # ── 2. Animated Radial Shock-Dispersion Glow (Crimson 1183..1350 -> Safe Cyan 1351..1608) ──
+    # ── 2. Animated Radial Shock-Dispersion Glow (Crimson Beat 4A -> Safe Cyan Beat 4B) ──
     val_rad = nt.nodes.new("ShaderNodeValue")
     val_rad.name = "ShockRadius"
     val_rad.label = "ShockRadius"
@@ -701,38 +745,52 @@ def _build_trauma_foam(local_root: Any = None) -> Any:
     val_int.label = "ShockIntensity"
     val_int.location = (-1040, 100)
 
-    # ShockRadius: concentrated 3.2cm crimson hotspot -> wide 13.8cm dispersed cyan pad
+    b4_0, b4_1 = C.BEATS["beat4"]
+    b4_mid = C.EV["trauma_foam_cut"]
+    f_hl0, f_hl1 = C.LAYER_CALLOUT_SPECS[4]["window"]
+
+    # ShockRadius: wide gentle Beat 2 highlight -> concentrated 3.2cm crimson hotspot -> wide 14.8cm cyan pad
     _key_val(val_rad.outputs[0], 1, 0.030)
-    _key_val(val_rad.outputs[0], 1182, 0.030)
+    _key_val(val_rad.outputs[0], f_hl0 - 2, 0.030)
+    _key_val(val_rad.outputs[0], f_hl0, 0.180)
+    _key_val(val_rad.outputs[0], f_hl1, 0.180)
+    _key_val(val_rad.outputs[0], f_hl1 + 2, 0.030)
+    _key_val(val_rad.outputs[0], b4_0 - 1, 0.030)
     _key_val(val_rad.outputs[0], C.EV["backface_punch"], 0.034)
     _key_val(val_rad.outputs[0], C.EV["bulge_peak_38mm"], 0.044)
-    _key_val(val_rad.outputs[0], 1350, 0.048)
-    _key_val(val_rad.outputs[0], 1360, 0.058)
+    _key_val(val_rad.outputs[0], b4_mid - 1, 0.048)
+    _key_val(val_rad.outputs[0], b4_mid + 10, 0.058)
     _key_val(val_rad.outputs[0], C.EV["foam_disperse_peak"], 0.125)
-    _key_val(val_rad.outputs[0], 1560, 0.145)
-    _key_val(val_rad.outputs[0], 1608, 0.148)
+    _key_val(val_rad.outputs[0], b4_1 - 35, 0.145)
+    _key_val(val_rad.outputs[0], b4_1, 0.148)
     _key_val(val_rad.outputs[0], C.TOTAL_FRAMES, 0.148)
 
-    # ShockDisperse: 0.0 = crimson (f=1183..1350) -> 1.0 = safe cyan (f=1351..1608)
-    _key_val(val_disp.outputs[0], 1, 0.0)
-    _key_val(val_disp.outputs[0], 1350, 0.0)
-    for f_step in (1360, 1385, 1415, 1445, 1475, 1510, 1545):
+    # ShockDisperse: cyan during Beat 2 highlight -> 0.0 crimson (Beat 4A) -> 1.0 safe cyan (Beat 4B)
+    _key_val(val_disp.outputs[0], 1, 1.0)
+    _key_val(val_disp.outputs[0], f_hl1 + 4, 1.0)
+    _key_val(val_disp.outputs[0], b4_0 - 2, 0.0)
+    _key_val(val_disp.outputs[0], b4_mid - 1, 0.0)
+    for f_step in range(b4_mid + 10, b4_1, 28):
         _key_val(val_disp.outputs[0], f_step, C.shock_dispersion_factor_at(f_step))
-    _key_val(val_disp.outputs[0], 1608, 1.0)
+    _key_val(val_disp.outputs[0], b4_1, 1.0)
     _key_val(val_disp.outputs[0], C.TOTAL_FRAMES, 1.0)
 
-    # ShockIntensity: off outside Beat 4 (f=1183..1608)
+    # ShockIntensity: subtle Beat 2 cyan pulse + full Beat 4 shock visualization
     _key_val(val_int.outputs[0], 1, 0.0)
-    _key_val(val_int.outputs[0], 1181, 0.0)
-    _key_val(val_int.outputs[0], 1183, 1.8)
+    _key_val(val_int.outputs[0], f_hl0 - 4, 0.0)
+    _key_val(val_int.outputs[0], f_hl0 + 14, 0.85)
+    _key_val(val_int.outputs[0], f_hl1 - 12, 0.78)
+    _key_val(val_int.outputs[0], f_hl1 + 4, 0.0)
+    _key_val(val_int.outputs[0], b4_0 - 2, 0.0)
+    _key_val(val_int.outputs[0], b4_0, 1.8)
     _key_val(val_int.outputs[0], C.EV["backface_punch"], 5.2)
     _key_val(val_int.outputs[0], C.EV["bulge_peak_38mm"], 4.8)
-    _key_val(val_int.outputs[0], 1350, 4.2)
-    _key_val(val_int.outputs[0], 1365, 3.8)
+    _key_val(val_int.outputs[0], b4_mid - 1, 4.2)
+    _key_val(val_int.outputs[0], b4_mid + 14, 3.8)
     _key_val(val_int.outputs[0], C.EV["foam_disperse_peak"], 3.4)
-    _key_val(val_int.outputs[0], 1585, 1.6)
-    _key_val(val_int.outputs[0], 1608, 0.3)
-    _key_val(val_int.outputs[0], 1609, 0.0)
+    _key_val(val_int.outputs[0], b4_1 - 24, 1.6)
+    _key_val(val_int.outputs[0], b4_1, 0.3)
+    _key_val(val_int.outputs[0], b4_1 + 1, 0.0)
     _key_val(val_int.outputs[0], C.TOTAL_FRAMES, 0.0)
 
     # Radial distance normalized by ShockRadius
@@ -1259,13 +1317,88 @@ def _build_laser_caliper(name: str, rgba: tuple[float, float, float, float]) -> 
     return mat
 
 
-# ── Public API 1: Build All 16 Episode Materials ──
+def _build_plaque_obsidian() -> Any:
+    """Chamfered dark obsidian callout plaque for Beat 2 f/7.1 exploded-layer showcase (`visible_shadow=False`)."""
+    mat, nt, bsdf, out = _new_material("Mat_BPJ_Plaque_Obsidian")
+    _set_bsdf(bsdf, ("Base Color",), (0.008, 0.012, 0.020, 1.0))
+    _set_bsdf(bsdf, ("Roughness",), 0.44)
+    _set_bsdf(bsdf, ("Metallic",), 0.12)
+    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.25)
+    _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.12)
+    _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out, loc=(440, 0))
+    return mat
+
+
+def _build_plaque_text_gold() -> Any:
+    """Crisp champagne-gold emissive typography for Beat 2 f/7.1 exploded-layer callouts."""
+    mat = bpy.data.materials.get("Mat_BPJ_Plaque_Text_Gold")
+    if mat is None:
+        mat = bpy.data.materials.new(name="Mat_BPJ_Plaque_Text_Gold")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (520, 0)
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.location = (80, 60)
+    em.inputs["Color"].default_value = (1.0, 0.88, 0.56, 1.0)
+    em.inputs["Strength"].default_value = 1.85
+    _wrap_shadow_bypass(nt, em.outputs["Emission"], out, loc=(320, 0))
+    return mat
+
+
+def _build_mach_ring_gold(local_root: Any = None) -> Any:
+    """Hollywood cyan-gold supersonic Mach shock ring & slipstream trail for Beat 1B 3.3s bullet ride."""
+    mat = bpy.data.materials.get("Mat_BPJ_Mach_Ring_Gold")
+    if mat is None:
+        mat = bpy.data.materials.new(name="Mat_BPJ_Mach_Ring_Gold")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (740, 0)
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.location = (-460, 140)
+    lw.inputs["Blend"].default_value = 0.28
+
+    mr_op = _map_range(nt, 0.0, 1.0, 0.05, 0.42, interp="SMOOTHSTEP", clamp=True, loc=(-200, 140))
+    nt.links.new(lw.outputs["Facing"], mr_op.inputs["Value"])
+
+    # Warm champagne-gold core blending to electric sky-cyan outer rim
+    _, c_fac, _, _, c_out = _mix_rgba(
+        nt,
+        color_a=(1.0, 0.84, 0.52, 1.0),
+        color_b=(0.56, 0.90, 1.0, 1.0),
+        loc=(-200, -100),
+    )
+    nt.links.new(lw.outputs["Facing"], c_fac)
+
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.location = (100, -100)
+    em.inputs["Strength"].default_value = 2.15
+    nt.links.new(c_out, em.inputs["Color"])
+
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    tr.location = (100, 120)
+
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.location = (340, 20)
+    nt.links.new(mr_op.outputs["Result"], mix.inputs[0])
+    nt.links.new(tr.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(em.outputs["Emission"], mix.inputs[2])
+
+    _wrap_shadow_bypass(nt, mix.outputs["Shader"], out, loc=(540, 0))
+    return mat
+
+
+# ── Public API 1: Build All Episode Materials ──
 
 
 def build_all_materials(local_roots: dict[str, bpy.types.Object] | None = None) -> dict[str, bpy.types.Material]:
     """
-    Build and return all 16 Blender 5.3.0 Cycles PBR + Local-Space shaders for
-    `bulletproof-jacket-v17`.
+    Build and return all Blender 5.3.0 Cycles PBR + Local-Space shaders for
+    `bulletproof-jacket-v17` (V17.2 Director's Cut).
     """
     roots = local_roots or {}
     stage2_fallback = _pick_root(roots, "stage2", "armor_root")
@@ -1287,8 +1420,11 @@ def build_all_materials(local_roots: dict[str, bpy.types.Object] | None = None) 
         "clinical_bone": _build_clinical_bone(_pick_root(roots, "bone", "clinical_bone", "sternum_ribs")),
         "muzzle_flash": _build_muzzle_flash(_pick_root(roots, "muzzle_flash", "muzzle")),
         "mach_cone": _build_mach_cone(_pick_root(roots, "mach_cone", "bullet", "rifle_bullet")),
+        "mach_ring_gold": _build_mach_ring_gold(_pick_root(roots, "mach_cone", "bullet", "rifle_bullet")),
         "laser_caliper_cyan": _build_laser_caliper("Mat_BPJ_Laser_Caliper_Cyan", (0.14, 0.88, 1.0, 1.0)),
         "laser_caliper_red": _build_laser_caliper("Mat_BPJ_Laser_Caliper_Red", (1.0, 0.14, 0.10, 1.0)),
+        "plaque_obsidian": _build_plaque_obsidian(),
+        "plaque_text_gold": _build_plaque_text_gold(),
     }
     return mats
 
@@ -1305,10 +1441,9 @@ def apply_peephole_xray_to_object(
     Non-destructively wrap existing material(s) on the Defender's vest/shirt/torso
     with a local-distance `MapRange(Smoothstep)` `MixShader` driven by `peephole_empty`.
 
-    In Beat 1C (`f=204..300`), a crisp glowing cyan-rimmed circular X-Ray Peephole
-    opens right through the Soldier's chest revealing the beating heart & ribs behind it.
-    On ALL other frames (`f < 204` and `f > 300`), `PeepholeRadius == 0.0` guarantees
-    100% solid opaque original materials (`fac = 0.0`, rim emission = `0.0`).
+    In Beat 1C (`f=270..330`), a crisp glowing cyan-rimmed circular X-Ray Peephole
+    opens right through the Soldier's chest revealing the photoreal beating heart & ribs.
+    On ALL other frames, `PeepholeRadius == 0.0` guarantees 100% solid opaque original materials.
     """
     if obj is None or getattr(obj, "type", None) != "MESH":
         return []
@@ -1352,20 +1487,24 @@ def apply_peephole_xray_to_object(
         vlen.location = (ox - 820, oy - 380)
         nt.links.new(tc.outputs["Object"], vlen.inputs[0])
 
-        # Keyframed PeepholeRadius Value node (0.0 outside f=204..300)
+        # Keyframed PeepholeRadius Value node (0.0 outside Beat 1C f=270..330)
         val_rad = nt.nodes.new("ShaderNodeValue")
         val_rad.name = radius_value_name
         val_rad.label = radius_value_name
         val_rad.location = (ox - 1020, oy - 600)
 
+        f_touch = C.EV["vest_surface_touch"]  # 270
+        f_b1_end = C.BEATS["beat1"][1]        # 330
+        f_b5_end = C.BEATS["beat5"][1]        # 2088
+
         _key_val(val_rad.outputs[0], 1, 0.0)
-        _key_val(val_rad.outputs[0], 204, 0.0)
-        for f_step in range(208, 241, 4):
+        _key_val(val_rad.outputs[0], f_touch, 0.0)
+        for f_step in range(f_touch + 4, min(f_b1_end, f_touch + 36) + 1, 4):
             _key_val(val_rad.outputs[0], f_step, max_radius_m * C.peephole_open_factor_at(f_step))
-        _key_val(val_rad.outputs[0], 299, max_radius_m)
-        _key_val(val_rad.outputs[0], 300, max_radius_m)
-        _key_val(val_rad.outputs[0], 301, 0.0)
-        _key_val(val_rad.outputs[0], 2040, 0.0)
+        _key_val(val_rad.outputs[0], f_b1_end - 1, max_radius_m)
+        _key_val(val_rad.outputs[0], f_b1_end, max_radius_m)
+        _key_val(val_rad.outputs[0], f_b1_end + 1, 0.0)
+        _key_val(val_rad.outputs[0], f_b5_end, 0.0)
         _key_val(val_rad.outputs[0], C.TOTAL_FRAMES, 0.0)
 
         # Strict gate: 0.0 when PeepholeRadius == 0.0 => 100% solid opaque on all other frames
@@ -1660,5 +1799,53 @@ def polish_pko_character_materials(root_obj: Any) -> int:
                 elif has_base_color:
                     # Tactical vest/helmet/boots/uniform: preserve 4K PBR maps + subtle Cycles crevice AO
                     _insert_subtle_cycles_ao(sub_nt, bsdf, ao_fac=0.42, ao_dist=0.16)
+
+    return len(polished_ids)
+
+
+# ── Public API 4: Photoreal Blendkit Anatomical Heart Wet-Pericardium Polish ──
+
+
+def polish_blendkit_heart_materials(root_obj: Any) -> int:
+    """
+    Preserve Blendkit anatomical human heart (`652dce3c-92cc-4c9c-acce-81c765d810d3`)'s real 4K
+    artist textures (branching blue coronary veins, red arteries, epicardial yellow fat pad,
+    striated myocardium) while injecting wet pericardial Clearcoat (`0.88`, Rough `0.055`, IOR `1.42`),
+    organic `Random Walk (Skin)` SSS (`0.26`), and subtle Cycles crevice AO (`0.28`).
+    """
+    meshes = _collect_mesh_objects(root_obj)
+    polished_ids: set[int] = set()
+
+    for mesh_obj in meshes:
+        for slot in mesh_obj.material_slots:
+            mat = slot.material
+            if mat is None or not mat.use_nodes or mat.node_tree is None:
+                continue
+            if id(mat) in polished_ids or mat.get("bpj_heart_polished", False):
+                continue
+            polished_ids.add(id(mat))
+            mat["bpj_heart_polished"] = True
+
+            for sub_nt, bsdf in _find_principled_nodes(mat.node_tree):
+                if bsdf.inputs.get("Base Color") is not None:
+                    _insert_subtle_cycles_ao(sub_nt, bsdf, ao_fac=0.28, ao_dist=0.04)
+                if hasattr(bsdf, "subsurface_method"):
+                    try:
+                        bsdf.subsurface_method = "RANDOM_WALK_SKIN"
+                    except Exception:
+                        try:
+                            bsdf.subsurface_method = "RANDOM_WALK"
+                        except Exception:
+                            pass
+                _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.26)
+                _set_bsdf(bsdf, ("Subsurface Scale",), 0.008)
+                _set_bsdf(bsdf, ("Subsurface Radius",), (1.0, 0.22, 0.14))
+                r_in = bsdf.inputs.get("Roughness")
+                if r_in is not None and not r_in.is_linked:
+                    r_in.default_value = 0.24
+                _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.88)
+                _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.055)
+                _set_bsdf(bsdf, ("Coat IOR",), 1.42)
+                _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.52)
 
     return len(polished_ids)

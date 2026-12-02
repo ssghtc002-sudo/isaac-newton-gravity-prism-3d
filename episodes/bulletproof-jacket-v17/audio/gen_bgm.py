@@ -652,7 +652,7 @@ def compose_act1_hook(bus: np.ndarray, rng: np.random.Generator) -> None:
         bus,
         synth_brass_pad_chord(
             [F2, C3, AB3],
-            dur_s=4.95,
+            dur_s=max(0.5, t1 - t0 - 0.05),
             amp=0.145,
             atk_s=0.65,
             rel_s=0.35,
@@ -664,36 +664,40 @@ def compose_act1_hook(bus: np.ndarray, rng: np.random.Generator) -> None:
         t0,
     )
 
-    # 4. Subtle low kick anchor on Frame 1 downbeat & peephole reveal (3.53s)
+    # 4. Subtle low kick anchor on Frame 1 downbeat & peephole reveal
     add_event(bus, synth_cinema_kick(amp=0.24), t0 + 0.004)
     add_event(bus, synth_cinema_kick(amp=0.20), ev_s("peephole_open"))
 
 
 def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
     """
-    Act 2 (5.00-19.70s, Beats 2 & 3):
-      - Rising low brass/synth-pad tension (Fm -> Db -> Eb -> C7sus4, 2 escalating cycles)
-      - Arpeggiated metallic plucks synced to ceramic shatter (8.30s) & golden Kevlar (12.80-19.70s)
-      - Dramatic pre-climax riser (18.50-19.70s) slamming cleanly into the 350ms hard mute.
+    Act 2 (Beats 2 & 3 — 100% dynamic from bpj_contract.BEATS & EV):
+      - Beat 2 (3D Exploded 5-Layer Showcase): Rising low brass/synth-pad tension (Fm -> Db -> Eb -> C7sus4)
+      - Beat 3 (Ceramic Shatter + Golden Kevlar Catcher's Mitt): Arpeggiated metallic plucks +
+        escalating 16th-note pulse + dramatic pre-climax riser slamming into the 350ms hard mute.
     """
-    t_b2_0, t_b2_1 = beat_span("beat2")  # 5.00 .. 12.50 s
-    t_b3_0, t_b3_1 = beat_span("beat3")  # 12.50 .. 19.70 s
-    t_shatter = ev_s("ceramic_shatter")  # 8.30 s
-    t_kevlar = ev_s("kevlar_impact")     # 12.80 s
-    t_riser = ev_s("spin_zero_stop")     # 18.50 s
+    t_b2_0, t_b2_1 = beat_span("beat2")
+    t_b3_0, t_b3_1 = beat_span("beat3")
+    d2 = t_b2_1 - t_b2_0
+    d3 = t_b3_1 - t_b3_0
+    t_shatter = ev_s("ceramic_shatter")
+    t_kevlar = ev_s("kevlar_impact")
+    t_riser = ev_s("spin_zero_stop")
 
     # 1. Rising Low Brass / Synth-Pad Progression: Fm -> Db -> Eb -> C7sus4 (2 cycles)
+    c2_0, c2_1, c2_2, c2_3 = t_b2_0, t_b2_0 + 0.25 * d2, t_b2_0 + 0.50 * d2, t_b2_0 + 0.75 * d2
+    c3_0, c3_1, c3_2, c3_3 = t_b3_0, t_b3_0 + 0.25 * d3, t_b3_0 + 0.50 * d3, t_b3_0 + 0.75 * d3
     chords = [
-        # Cycle 1 (Beat 2: Ceramic Sacrifice, 5.00 - 12.50s)
-        (5.00, 2.00, [F2, C3, F3, AB3],       0.18, 0.20, 0.34),
-        (6.90, 2.00, [DB2, AB2, DB3, F3],     0.21, 0.28, 0.48),  # swells through ceramic shatter 8.30s
-        (8.80, 2.00, [EB2, BB2, EB3, G3],     0.22, 0.36, 0.56),  # bullet flattening tension
-        (10.70, 1.90, [C2, G2, BB2, F3, C4],  0.24, 0.42, 0.64),  # C7sus4 suspended push
-        # Cycle 2 (Beat 3: 30-Ply Golden Kevlar Catcher's Mitt, 12.50 - 19.70s)
-        (12.50, 1.95, [F2, C3, F3, AB3, C4],  0.26, 0.48, 0.66),  # heavier Kevlar impact brass
-        (14.35, 1.95, [DB2, AB2, F3, AB3, DB4], 0.28, 0.54, 0.74),  # shockwaves racing sideways
-        (16.20, 1.85, [EB2, BB2, G3, BB3, EB4], 0.30, 0.60, 0.84),  # catcher's mitt drag
-        (17.95, 1.75, [C2, G2, BB2, F3, G3, C4], 0.33, 0.68, 0.98),  # maximal C7sus4 climax tension!
+        # Cycle 1 (Beat 2: 3D Exploded 5-Layer Showcase)
+        (c2_0, 0.27 * d2, [F2, C3, F3, AB3],        0.18, 0.20, 0.34),
+        (c2_1, 0.27 * d2, [DB2, AB2, DB3, F3],      0.20, 0.28, 0.46),
+        (c2_2, 0.27 * d2, [EB2, BB2, EB3, G3],      0.22, 0.36, 0.54),
+        (c2_3, 0.26 * d2, [C2, G2, BB2, F3, C4],    0.24, 0.42, 0.64),
+        # Cycle 2 (Beat 3: Ceramic Shatter + 30-Ply Golden Kevlar Catcher's Mitt)
+        (c3_0, 0.27 * d3, [F2, C3, F3, AB3, C4],    0.26, 0.48, 0.66),
+        (c3_1, 0.27 * d3, [DB2, AB2, F3, AB3, DB4], 0.28, 0.54, 0.74),
+        (c3_2, 0.27 * d3, [EB2, BB2, G3, BB3, EB4], 0.30, 0.60, 0.84),
+        (c3_3, 0.26 * d3, [C2, G2, BB2, F3, G3, C4], 0.33, 0.68, 0.98),
     ]
     for c_start, c_dur, notes, amp, b0, b1 in chords:
         eff_dur = min(c_dur, t_b3_1 - c_start)
@@ -715,21 +719,20 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
             c_start,
         )
 
-    # Helper to pick harmonic bass root for any time t in Act 2
     def act2_root_at(ts: float) -> tuple[float, float]:
-        if ts < 6.90:
+        if ts < c2_1:
             return F1, C2
-        if ts < 8.80:
+        if ts < c2_2:
             return DB2 - 12, AB1
-        if ts < 10.70:
+        if ts < c2_3:
             return EB2 - 12, BB1
-        if ts < 12.50:
+        if ts < c3_0:
             return C2, G1 + 12
-        if ts < 14.35:
+        if ts < c3_1:
             return F1, C2
-        if ts < 16.20:
+        if ts < c3_2:
             return DB2 - 12, AB1
-        if ts < 17.95:
+        if ts < c3_3:
             return EB2 - 12, BB1
         return C2, G2
 
@@ -741,7 +744,6 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
         in_b3 = t >= t_b3_0
         dt = SIXTEENTH_S if in_b3 else EIGHTH_S
         note = fifth if (step % 4 == 2) else root
-        # Avoid sub below 34 Hz by keeping Db1/Eb1 warm (shift to Db2/Eb2 when too low)
         if note < 28:
             note += 12
         accent = 1.12 if (step % 4 == 0) else 0.80
@@ -762,7 +764,7 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
     while t < t_b3_1 - 0.02:
         sub = tick % 16
         in_b3 = t >= t_b3_0
-        energy = 1.0 + 0.35 * ((t - t_b2_0) / (t_b3_1 - t_b2_0))
+        energy = 1.0 + 0.35 * ((t - t_b2_0) / max(1e-3, t_b3_1 - t_b2_0))
         if sub % 4 == 0:
             amp, dec = 0.135 * energy, 0.025
         elif sub % 2 == 0:
@@ -772,14 +774,12 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
         pan = -0.34 if (tick % 2 == 0) else 0.34
         add_event(bus, synth_tactical_hat(rng, amp=amp, decay_s=dec, pan=pan, metallic=0.68), t)
 
-        # Low driving cinema kick on beat 1 & 3 (and every beat in late Beat 3)
-        if sub == 0 or (in_b3 and sub == 8) or (t >= 16.20 and sub in (4, 12)):
+        if sub == 0 or (in_b3 and sub == 8) or (t >= c3_2 and sub in (4, 12)):
             add_event(bus, synth_cinema_kick(amp=0.26 * (1.12 if in_b3 else 0.95)), t)
         if sub in (4, 12):
             add_event(bus, synth_tactical_rim(rng, amp=0.105 * energy, pan=-0.22 if sub == 4 else 0.22), t)
 
-        # Accelerating 32nd-note hi-hat subdivision into the pre-climax riser (17.8-19.65s)
-        if t >= 17.80 and (t + SIXTEENTH_S * 0.5) < t_b3_1 - 0.02:
+        if t >= t_b3_1 - 1.90 and (t + SIXTEENTH_S * 0.5) < t_b3_1 - 0.02:
             add_event(
                 bus,
                 synth_tactical_hat(rng, amp=0.068 * energy, decay_s=0.011, pan=-pan, metallic=0.78),
@@ -789,23 +789,18 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
         t += SIXTEENTH_S
         tick += 1
 
-    # 4. Arpeggiated Metallic Plucks — Synced to Ceramic Shatter (8.30s .. 12.40s)
+    # 4. Crisp Blueprint Tech Arps in Beat 2 Exploded View + Shatter Cascade in Beat 3A
     ceramic_arps = {
+        "Fm": [F4, C5, AB4, G4, F4, C4, EB4, F4],
         "Db": [DB4, F4, AB4, C5, AB4, F4, EB4, DB4],
         "Eb": [EB4, G4, BB4, EB5, BB4, G4, F4, EB4],
         "C7": [C4, F4, G4, BB4, C5, BB4, G4, F4],
     }
     t = t_shatter
     step = 0
-    while t < t_b2_1 - 0.08:
-        if t < 8.80:
-            seq = ceramic_arps["Db"]
-        elif t < 10.70:
-            seq = ceramic_arps["Eb"]
-        else:
-            seq = ceramic_arps["C7"]
+    while t < t_kevlar - 0.04:
+        seq = ceramic_arps["Db"] if t < c3_2 else ceramic_arps["Eb"]
         note = seq[step % len(seq)]
-        # Initial ceramic shatter cascade hit is extra crisp and sparkling
         burst = 1.28 if step < 4 else 1.0
         pan = math.sin(step * 0.95) * 0.48
         add_event(
@@ -816,7 +811,7 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
         t += SIXTEENTH_S
         step += 1
 
-    # 5. Interlaced Arpeggiated Metallic Plucks — Golden Kevlar Tension (12.80s .. 19.66s)
+    # 5. Interlaced Arpeggiated Metallic Plucks — Golden Kevlar Tension (t_kevlar .. t_b3_1)
     kevlar_arps = {
         "Fm": [F3, C4, AB4, G4, F4, C4, BB3, AB3],
         "Db": [DB4, AB4, F4, C5, AB4, F4, EB4, DB4],
@@ -826,16 +821,14 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
     t = t_kevlar
     step = 0
     while t < t_b3_1 - 0.04:
-        if t < 14.35:
-            seq = kevlar_arps["Fm"]
-        elif t < 16.20:
+        if t < c3_2:
             seq = kevlar_arps["Db"]
-        elif t < 17.95:
+        elif t < c3_3:
             seq = kevlar_arps["Eb"]
         else:
             seq = kevlar_arps["C7"]
         note = seq[step % len(seq)]
-        prog = (t - t_kevlar) / max(t_b3_1 - t_kevlar, 1.0)
+        prog = (t - t_kevlar) / max(t_b3_1 - t_kevlar, 0.5)
         amp = (0.125 + 0.055 * prog) * (1.12 if (step % 4 == 0) else 0.88)
         pan = -0.45 if (step % 2 == 0) else 0.45
         add_event(
@@ -846,28 +839,32 @@ def compose_act2_tension(bus: np.ndarray, rng: np.random.Generator) -> None:
         t += SIXTEENTH_S
         step += 1
 
-    # 6. Dramatic Pre-Climax Riser (18.50s .. 19.70s) right into the 350ms hard mute!
-    riser_dur = max(0.20, SILENCE_START_S - t_riser)
+    # 6. Dramatic Pre-Climax Riser right into the 350ms hard mute!
+    riser_dur = max(0.25, SILENCE_START_S - t_riser)
     add_event(bus, synth_preclimax_riser(rng, dur_s=riser_dur, amp=0.34), t_riser)
 
 
 def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> None:
     """
-    Act 3 (20.07-34.00s, Beats 4 & 5):
-      - Act 3A (20.07-26.80s, Beat 4): Deep warm resolving pulse for trauma-foam protection.
-      - Act 3B (26.80-34.00s, Beat 5): Sharp, mysterious plucked bass groove for the
-        Kitchen Knife twist (soft Kevlar catches 9mm at 28.08s, knife slips through 30.92-32.92s).
+    Act 3 (Beats 4 & 5 — 100% dynamic):
+      - Act 3A (Beat 4 after 350ms silence): Deep warm resolving pulse for trauma-foam protection.
+      - Act 3B (Beat 5): Sharp, mysterious plucked bass groove for the Kitchen Knife twist.
     """
-    t4_start = SILENCE_END_S             # 20.067 s (resumes smoothly out of 350ms silence)
-    _, t4_end = beat_span("beat4")       # 26.80 s
-    t5_start, t5_end = beat_span("beat5")  # 26.80 .. 34.00 s
+    t4_start = SILENCE_END_S
+    _, t4_end = beat_span("beat4")
+    d4 = max(1.0, t4_end - t4_start)
+    t5_start, t5_end = beat_span("beat5")
 
-    # ── ACT 3A: Deep Warm Resolving Pulse (20.07 - 26.80s) ──
+    c4_0 = t4_start
+    c4_1 = t4_start + 0.25 * d4
+    c4_2 = t4_start + 0.50 * d4
+    c4_3 = t4_start + 0.75 * d4
+
     warm_chords = [
-        (t4_start, 1.85, [F2, C3, G3, AB3],        0.21, 0.14, 0.28),  # Fm9 warm breath
-        (21.80,    1.75, [AB2, EB3, G3, C4],       0.20, 0.18, 0.32),  # AbMaj7 protective lift
-        (23.45,    1.85, [DB2, AB2, F3, C4],       0.22, 0.22, 0.40),  # DbMaj7 foam disperses shock
-        (25.20,    1.62, [EB2, BB2, F3, G3],       0.19, 0.20, 0.16),  # Eb6 easing into twist
+        (c4_0, 0.28 * d4, [F2, C3, G3, AB3],  0.21, 0.14, 0.28),
+        (c4_1, 0.28 * d4, [AB2, EB3, G3, C4], 0.20, 0.18, 0.32),
+        (c4_2, 0.28 * d4, [DB2, AB2, F3, C4], 0.22, 0.22, 0.40),
+        (c4_3, 0.26 * d4, [EB2, BB2, F3, G3], 0.19, 0.20, 0.16),
     ]
     for c_start, c_dur, notes, amp, b0, b1 in warm_chords:
         add_event(
@@ -886,28 +883,21 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
             c_start,
         )
 
-    # Warm heartbeat-aligned resolving bass pulse (steady quarter-note warm sub sway)
     t = t4_start + 0.02
     beat_idx = 0
     while t < t4_end - 0.10:
-        if t < 21.80:
+        if t < c4_1:
             root = F1
-        elif t < 23.45:
+        elif t < c4_2:
             root = AB1
-        elif t < 25.20:
+        elif t < c4_3:
             root = DB2
         else:
             root = EB2
         dur = min(BEAT_S * 0.88, t4_end - t)
-        add_event(
-            bus,
-            synth_sub_ostinato_note(root, dur, amp=0.30, grit=0.18, cutoff_hz=195.0),
-            t,
-        )
-        # Soft muffled low heartbeat kick on alternate pulses
+        add_event(bus, synth_sub_ostinato_note(root, dur, amp=0.30, grit=0.18, cutoff_hz=195.0), t)
         if beat_idx % 2 == 0:
             add_event(bus, synth_cinema_kick(amp=0.19, punch_hz=88.0), t)
-        # Soft controlled off-beat hi-hat keeping momentum alive
         if t + EIGHTH_S < t4_end - 0.05:
             add_event(
                 bus,
@@ -917,7 +907,6 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
         t += BEAT_S
         beat_idx += 1
 
-    # Gentle airy cyan dispersion chimes right on foam_disperse_peak (24.42s)
     t_foam = ev_s("foam_disperse_peak")
     for k, note in enumerate([F4, G4, C5, AB4]):
         add_event(
@@ -926,8 +915,7 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
             t_foam + k * EIGHTH_S,
         )
 
-    # ── ACT 3B: Sharp, Mysterious Plucked Bass Groove (26.80 - 34.00s, Kitchen Knife Twist) ──
-    # Syncopated 16-step dark-mysterious bass pattern in F minor (None = rest for groove pocket!)
+    # ── ACT 3B: Sharp, Mysterious Plucked Bass Groove (Kitchen Knife Twist) ──
     groove_16: list[tuple[float | None, float]] = [
         (F2,  1.00), (None, 0.0), (F2,  0.76), (AB2, 0.88),
         (None, 0.0), (G2,  0.86), (F2,  0.82), (None, 0.0),
@@ -936,22 +924,16 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
     ]
     t = t5_start
     step = 0
-    t_knife_cut = ev_s("knife_cut")  # 30.22 s
+    t_knife_cut = ev_s("knife_cut")
     while t < t5_end - 0.03:
         sub = step % 16
         note, vel = groove_16[sub]
         in_knife = t >= t_knife_cut
         if note is not None:
-            # Slightly sharper bite once the kitchen knife enters
             bite = 0.82 if in_knife else 0.62
             dur = min(SIXTEENTH_S * 1.45, t5_end - t)
             pan = -0.10 if (sub % 4 == 0) else 0.10
-            add_event(
-                bus,
-                synth_plucked_bass_note(note, dur, amp=0.35 * vel, pan=pan, bite=bite),
-                t,
-            )
-            # Subtle deep sub-reinforcement on downbeat F2 / C2
+            add_event(bus, synth_plucked_bass_note(note, dur, amp=0.35 * vel, pan=pan, bite=bite), t)
             if sub in (0, 8):
                 add_event(
                     bus,
@@ -959,7 +941,6 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
                     t,
                 )
 
-        # Stealthy dry tactical hi-hat & rim pocket
         if sub in (0, 2, 4, 6, 8, 10, 12, 14):
             h_amp = 0.095 if (sub % 4 == 0) else 0.052
             add_event(
@@ -975,15 +956,12 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
         t += SIXTEENTH_S
         step += 1
 
-    # Sync accent on 9mm soft-Kevlar catch (28.08s)
     add_event(bus, synth_metallic_pluck(C4, dur_s=0.35, amp=0.13, pan=-0.25, shimmer=0.65), ev_s("pistol_9mm_hit"))
     add_event(bus, synth_metallic_pluck(F4, dur_s=0.40, amp=0.11, pan=0.25, shimmer=0.60), ev_s("pistol_9mm_hit") + 0.09)
 
-    # Eerie metallic blade tension drone as the Chef Knife parts golden yarns (30.22 - 33.92s)
     blade_dur = max(0.5, (t5_end - 0.08) - t_knife_cut)
     add_event(bus, synth_blade_tension_drone(dur_s=blade_dur, amp=0.145), t_knife_cut)
 
-    # Subtle high metallic needle plucks synced to knife threading (30.92 - 33.60s)
     t_part = ev_s("knife_part_threads")
     knife_notes = [DB5, C5, AB4, G4, F4, G4, AB4, C5]
     for k in range(8):
@@ -998,18 +976,22 @@ def compose_act3_trauma_and_knife(bus: np.ndarray, rng: np.random.Generator) -> 
 
 def compose_act4_heroic_loop(bus: np.ndarray, rng: np.random.Generator) -> None:
     """
-    Act 4 (34.00-38.00s, Beat 6): Confident badass heroic brass-synth swell
+    Act 4 (Beat 6 — 100% dynamic): Confident badass heroic brass-synth swell
     (DbMaj7 -> Eb(add9) -> Fm tonic) resolving cleanly back into the F minor tonic
-    ostinato for a clickless seamless 38.0s -> 0.0s loop!
+    ostinato for a clickless seamless 39.0s -> 0.0s loop!
     """
-    t6_start, t6_end = beat_span("beat6")  # 34.00 .. 38.00 s
-    t_whip = ev_s("loop_whip_start")       # 37.10 s
+    t6_start, t6_end = beat_span("beat6")
+    d6 = max(1.0, t6_end - t6_start)
+    t_whip = ev_s("loop_whip_start")
 
-    # 1. Heroic Brass-Synth Swell: DbMaj7 -> Eb(add9) -> Fm tonic resolution
+    c6_0 = t6_start
+    c6_1 = t6_start + 0.26 * d6
+    c6_2 = t6_start + 0.54 * d6
+
     heroic_chords = [
-        (34.00, 1.15, [DB2, AB2, F3, AB3, C4],        0.27, 0.42, 0.72),  # DbMaj7 confident lift
-        (35.05, 1.20, [EB2, BB2, G3, BB3, F4],        0.30, 0.56, 0.86),  # Eb(add9) slug-pluck swagger
-        (36.15, 1.85, [F1, C2, F2, C3, G3, AB3, C4],  0.32, 0.84, 0.22),  # Fm tonic resolving smoothly into loop!
+        (c6_0, 0.30 * d6, [DB2, AB2, F3, AB3, C4],        0.27, 0.42, 0.72),
+        (c6_1, 0.30 * d6, [EB2, BB2, G3, BB3, F4],        0.30, 0.56, 0.86),
+        (c6_2, 0.48 * d6, [F1, C2, F2, C3, G3, AB3, C4],  0.32, 0.84, 0.22),
     ]
     for c_start, c_dur, notes, amp, b0, b1 in heroic_chords:
         eff_dur = min(c_dur, t6_end - c_start)
@@ -1029,29 +1011,22 @@ def compose_act4_heroic_loop(bus: np.ndarray, rng: np.random.Generator) -> None:
             c_start,
         )
 
-    # 2. Driving Confident Bass Ostinato resolving cleanly into Frame-1 F1/C2 tonic timbre
     t = t6_start
     step = 0
+    taper_start = t6_end - 0.65
     while t < t6_end - 0.04:
-        if t < 35.05:
+        if t < c6_1:
             note = DB2
-        elif t < 36.15:
+        elif t < c6_2:
             note = EB2
         else:
-            # Exact F1 / C2 ostinato motif returning home for seamless 38.0s -> 0.0s loop
             note = C2 if (step % 4 == 2) else F1
-        # Taper amplitude subtly on final whip-pan (37.45-38.00s) to match Frame-1 entrance energy
-        tail_taper = 1.0 if t < 37.35 else max(0.76, 1.0 - 0.24 * ((t - 37.35) / 0.65))
+        tail_taper = 1.0 if t < taper_start else max(0.76, 1.0 - 0.24 * ((t - taper_start) / 0.65))
         dur = min(EIGHTH_S * 0.92, t6_end - t)
-        add_event(
-            bus,
-            synth_sub_ostinato_note(note, dur, amp=0.35 * tail_taper, grit=0.32, cutoff_hz=245.0),
-            t,
-        )
+        add_event(bus, synth_sub_ostinato_note(note, dur, amp=0.35 * tail_taper, grit=0.32, cutoff_hz=245.0), t)
         t += EIGHTH_S
         step += 1
 
-    # 3. Bold Heroic Kick + Tactical Hi-Hat Groove folding cleanly back into Frame-1 ticks
     t = t6_start
     tick = 0
     while t < t6_end - 0.02:
@@ -1073,7 +1048,6 @@ def compose_act4_heroic_loop(bus: np.ndarray, rng: np.random.Generator) -> None:
         t += SIXTEENTH_S
         tick += 1
 
-    # 4. Crisp heroic metallic shimmer accents on slug_pluck (35.25s) & slug_flick (36.50s)
     add_event(bus, synth_metallic_pluck(F4, dur_s=0.40, amp=0.125, pan=-0.28, shimmer=0.65), ev_s("slug_pluck"))
     add_event(bus, synth_metallic_pluck(C5, dur_s=0.45, amp=0.130, pan=0.28, shimmer=0.72), ev_s("slug_flick"))
 

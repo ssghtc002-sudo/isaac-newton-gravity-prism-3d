@@ -23,7 +23,7 @@ EPISODE_SUBDIR = "episodes/bulletproof-jacket-v17"
 SAFE_NAME = "bulletproof_jacket_v17"
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
-TOTAL_FRAMES = 2280
+TOTAL_FRAMES = 2340
 FPS = 60
 
 app = modal.App(APP_NAME)
@@ -171,7 +171,7 @@ def render_frame_list(
 
 
 def _prewarm_v17_assets(repo_root: str) -> None:
-    """Pre-warm all V17 real 3D assets once into studio-cc0-volume so all 10 GPU workers hit 0.0s NVMe cache!"""
+    """Pre-warm all V17.2 real 3D assets once into studio-cc0-volume so all 10 GPU workers hit 0.0s NVMe cache!"""
     import sys
 
     if f"{repo_root}/src" not in sys.path:
@@ -209,6 +209,7 @@ def _prewarm_v17_assets(repo_root: str) -> None:
         "ak47_blendkit",
         "pistol_9mm_blendkit",
         "chef_knife_blendkit",
+        "heart_blendkit",
     ):
         aid = C.ASSET_IDS[bk_key]
         try:
@@ -230,7 +231,7 @@ def _prewarm_v17_assets(repo_root: str) -> None:
         print(f"[Prewarm Z-Anatomy] {exc}", flush=True)
 
     studio_volume.commit()
-    print("[Modal Cloud Coordinator] Pre-warmed all V17 Blendkit/HRA/Z-Anatomy/PolyHaven assets!", flush=True)
+    print("[Modal Cloud Coordinator] Pre-warmed all V17.2 Blendkit/HRA/Z-Anatomy/PolyHaven assets!", flush=True)
 
 
 @app.function(
@@ -264,13 +265,13 @@ def build_full_hd_short(
         scale = 45
         samples = 8
         out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1140 frames -> exact 38.000s @ 30fps!
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1170 frames -> exact 39.000s @ 30fps!
         use_8bit = True
     elif draft_preview:
         scale = 67
         samples = 10
         out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1140 frames -> exact 38.000s @ 30fps!
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1170 frames -> exact 39.000s @ 30fps!
         use_8bit = True
     else:
         out_fps = FPS

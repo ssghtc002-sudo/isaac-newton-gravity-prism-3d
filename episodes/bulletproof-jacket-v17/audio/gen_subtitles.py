@@ -59,7 +59,7 @@ MARGIN_V = PLAY_RES_Y - POS_Y    # 416 px reference margin
 
 # ── Timing & Chunking Constants ──
 DURATION_S = float(C.DURATION_S)
-FINALE_DROP_MAX_S = 37.05        # Final subtitle MUST end <= 37.05s (~0.95s before 38.0s loop whip-pan)
+FINALE_DROP_MAX_S = round(DURATION_S - 0.95, 2)  # Final subtitle drops ~0.95s before loop whip-pan!
 FINALE_DROP_MAX_CS = int(round(FINALE_DROP_MAX_S * 100.0))
 MIN_CHUNK_CS = 8                 # 80 ms floor per chunk for legibility
 

@@ -135,47 +135,39 @@ def _stage2_active_aabb(
 ) -> tuple[str, tuple[float, float], tuple[float, float], tuple[float, float]]:
     """
     Return `(label, x_bounds, y_bounds, z_bounds)` for the active Stage 2 hero armor
-    layer, projectile, or beating heart in `subshot` at `frame`.
+    layer, projectile, or beating heart in `subshot` at `frame` (V17.2 Director's Cut).
     """
     zc = C.STAGE2_CENTER_Z
-    if subshot == "2A":
-        bx = C.stage2_rifle_bullet_world_at(frame)[0]
-        # Active Cordura/Ceramic strike interface + incoming 7.62mm rifle round
+    if subshot in ("2A", "2B"):
+        # Beat 2: 3D Exploded 5-Layer Showcase (all 5 armor layers centered around X=40.00..40.04)
+        xc0 = C.layer_world_x_at("ceramic_plate", frame)
+        xc1 = C.layer_world_x_at("uhmwpe_backer", frame)
         return (
-            "Cordura+7.62mm",
-            (min(bx - 0.006, C.LAYER_X["cordura_shell"]), max(bx + 0.006, C.LAYER_X["ceramic_plate"])),
-            (-0.015, 0.015),
-            (zc - 0.024, zc + 0.024),
-        )
-    if subshot == "2B":
-        bx = C.stage2_rifle_bullet_world_at(frame)[0]
-        # Shattering Boron-Carbide ceramic tile + flattening copper slug
-        return (
-            "Ceramic+Slug",
-            (min(bx - 0.005, C.LAYER_X["ceramic_plate"] - 0.004), max(bx + 0.005, C.LAYER_X["ceramic_plate"] + 0.006)),
-            (-0.016, 0.016),
-            (zc - 0.026, zc + 0.026),
+            "Exploded5Layers",
+            (min(xc0, xc1), max(xc0, xc1)),
+            (-0.015, 0.045),
+            (zc - 0.040, zc + 0.040),
         )
     if subshot == "3A":
         bx = C.stage2_rifle_bullet_world_at(frame)[0]
-        # 30-ply golden Kevlar shockwave impact zone + mushroomed slug
+        # Impact! Bullet rips Cordura & shatters Boron-Carbide ceramic tile
         return (
-            "Kevlar30Ply+Slug",
-            (min(bx - 0.005, C.LAYER_X["kevlar_weave"] - 0.004), max(bx + 0.005, C.LAYER_X["kevlar_weave"] + 0.008)),
-            (-0.018, 0.018),
-            (zc - 0.028, zc + 0.028),
+            "Ceramic+7.62mm",
+            (min(bx - 0.005, C.LAYER_X["cordura_shell"]), max(bx + 0.005, C.LAYER_X["ceramic_plate"] + 0.006)),
+            (-0.016, 0.016),
+            (zc - 0.026, zc + 0.026),
         )
     if subshot == "3B":
         bx = C.stage2_rifle_bullet_world_at(frame)[0]
-        # Rear-3/4 Kevlar + UHMWPE catcher's-mitt cone & dead-stop slug
+        # 30-ply golden Kevlar + UHMWPE catcher's-mitt cone & dead-stop slug
         return (
-            "CatcherMitt+Slug",
-            (C.LAYER_X["kevlar_weave"], max(bx + 0.005, C.LAYER_X["uhmwpe_backer"] + 0.008)),
+            "KevlarMitt+Slug",
+            (C.LAYER_X["kevlar_weave"] - 0.004, max(bx + 0.005, C.LAYER_X["uhmwpe_backer"] + 0.008)),
             (-0.018, 0.018),
             (zc - 0.028, zc + 0.028),
         )
     if subshot in ("4A", "4B"):
-        # Trauma foam bulge + sternum/ribs + NIH HRA beating heart
+        # Trauma foam bulge + Z-Anatomy sternum/ribs + photoreal Blendkit beating heart
         return (
             "Foam+Ribs+Heart",
             (C.LAYER_X["trauma_foam"], C.LAYER_X["beating_heart"] + 0.008),
@@ -183,7 +175,6 @@ def _stage2_active_aabb(
             (zc - 0.032, zc + 0.032),
         )
     if subshot == "5A":
-        # Exposed soft Kevlar impact zone at 9mm lane (plus 9mm bullet once on-screen at impact)
         x0 = C.LAYER_X["kevlar_weave"] - 0.005
         x1 = C.LAYER_X["kevlar_weave"] + 0.015
         if frame >= C.EV["pistol_9mm_hit"]:
@@ -199,7 +190,7 @@ def _stage2_active_aabb(
     # 5B: Ultra-macro Kevlar yarn gap + piercing Chef Knife tip
     x0 = C.LAYER_X["kevlar_weave"] - 0.004
     x1 = C.LAYER_X["kevlar_weave"] + 0.022
-    if C.EV["knife_part_threads"] <= frame <= 1985:
+    if C.EV["knife_part_threads"] <= frame <= C.EV["knife_pierce_peak"]:
         kx = C.chef_knife_tip_world_at(frame)[0]
         x0 = min(x0, kx - 0.004)
         x1 = max(x1, min(kx + 0.003, C.LAYER_X["kevlar_weave"] + 0.032))
@@ -235,7 +226,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
         f"bpy_loaded={'bpy' in sys.modules}",
     )
 
-    # Exact seamless loop lock: camera_pose_at(TOTAL_FRAMES) == camera_pose_at(1) (< 1e-6)
     p1, t1, l1, fs1, fd1 = C.camera_pose_at(1)
     pN, tN, lN, fsN, fdN = C.camera_pose_at(C.TOTAL_FRAMES)
     loop_err = max(
@@ -246,12 +236,11 @@ def run_all_checks() -> tuple[bool, list[str]]:
         abs(fd1 - fdN),
     )
     record_global(
-        "ExactLoopLock_f2280_eq_f1",
+        f"ExactLoopLock_f{C.TOTAL_FRAMES}_eq_f1",
         loop_err < 1e-6,
         f"max_err={loop_err:.2e} (< 1e-6 across cam/tgt/lens/fstop/fdist)",
     )
 
-    # Full step=5 sweep (+ endpoints + all subshot start/mid/end) for 180-deg axis & hero target NDC
     sweep_frames = sorted(
         set(range(1, C.TOTAL_FRAMES + 1, 5))
         | {1, C.TOTAL_FRAMES}
@@ -300,7 +289,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
         f"hero_ndc_y=[{hero_min_ny:+.3f}, {hero_max_ny:+.3f}] (in [{HERO_NDC_Y_MIN:+.2f}, {HERO_NDC_Y_MAX:+.2f}], >= -0.52) min_d={min_sweep_depth:.3f}m",
     )
 
-    # Hard-cut keyframe boundaries & impact shake verification
     kf_set = set(collect_camera_keyframes(C.TOTAL_FRAMES))
     cuts_ok = (
         1 in kf_set
@@ -323,7 +311,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
         if not (0.0005 <= peak <= 0.0025 + 1e-9):
             shake_ok = False
         shake_peaks.append(f"{label}={peak * 1000.0:.2f}mm")
-    # Ensure exact zero shake at loop endpoints and all hard-cut pre-frames
     for f_zero in (1, C.TOTAL_FRAMES, *C.HARD_CUT_PRE_FRAMES):
         if camera_shake_offset_at(float(f_zero)) != (0.0, 0.0, 0.0):
             shake_ok = False
@@ -352,7 +339,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
         sub_min_hy, sub_max_hy = 99.0, -99.0
         sub_min_ray_clr = 999.0
 
-        # Track 8-corner & crown metrics per subshot
         box_max_ax = 0.0
         box_min_y = 99.0
         box_max_y = -99.0
@@ -368,7 +354,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
                 sub_ok = False
                 sub_reasons.append(f"f={f} cam_y={cy_cur:.3f}>-0.32")
 
-            # Hero target NDC check
             nx_t, ny_t, d_t = C.project_world_to_ndc(tgt, cam, tgt, lens_mm)
             sub_min_hy = min(sub_min_hy, ny_t)
             sub_max_hy = max(sub_max_hy, ny_t)
@@ -404,7 +389,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
             if sname == "1A":
                 box_label = "Muzzle+7.62mm"
                 bp = C.stage1_bullet_world_at(f)
-                # Real 7.62x39mm projectile (26.8mm x 7.92mm) tracked across all of 1A
                 ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
                     f,
                     (bp[0] - 0.013, bp[0] + 0.013),
@@ -414,7 +398,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
                     min_y=SUBTITLE_SAFE_Y_MIN,
                     max_y=0.72,
                 )
-                # Before bullet leaves muzzle (f <= 34), verify AK-47 muzzle brake stays in frame
                 if f <= C.EV["bullet_exit_muzzle"]:
                     mnx, mny, md = _project_at(f, C.AK47_MUZZLE_WORLD)
                     if md <= MIN_CAMERA_DEPTH_M or abs(mnx) > 0.88 or mny < SUBTITLE_SAFE_Y_MIN:
@@ -427,10 +410,29 @@ def run_all_checks() -> tuple[bool, list[str]]:
                     sub_ok = False
                     sub_reasons.append(f"f={f} 1A_7.62_8c x={wx:.2f} y=[{miny:+.2f},{maxy:+.2f}]")
 
-            elif sname in ("1B", "6A"):
+            elif sname == "1B":
+                # V17.2 EPIC 3.3s Hollywood Bullet-Tracking Orbit Ride!
+                box_label = "BulletTrack7.62"
+                bp = C.stage1_bullet_world_at(f)
+                ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
+                    f,
+                    (bp[0] - 0.022, bp[0] + 0.008),
+                    (bp[1] - 0.010, bp[1] + 0.010),
+                    (bp[2] - 0.010, bp[2] + 0.010),
+                    max_abs_x=0.88,
+                    min_y=SUBTITLE_SAFE_Y_MIN,
+                    max_y=0.72,
+                )
+                box_max_ax = max(box_max_ax, wx)
+                box_min_y = min(box_min_y, miny)
+                box_max_y = max(box_max_y, maxy)
+                if not ok_b:
+                    sub_ok = False
+                    sub_reasons.append(f"f={f} 1B_bullet8 x={wx:.2f} y=[{miny:+.2f},{maxy:+.2f}]")
+
+            elif sname == "6A":
                 box_label = "DefChestHead"
                 dx, dy, dz = C.defender_recoil_offset_at(f)
-                # Defender chest-plate + face/head 8-corner AABB
                 ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
                     f,
                     (C.DEFENDER_CHEST_HIT_WORLD[0] + dx, C.DEFENDER_EYES_WORLD[0] + 0.04 + dx),
@@ -443,7 +445,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
                 box_max_ax = max(box_max_ax, wx)
                 box_min_y = min(box_min_y, miny)
                 box_max_y = max(box_max_y, maxy)
-                # Crown headroom <= 0.88 & eyes inside hero zone
                 _, cy, cd = _project_at(f, (C.DEFENDER_POS[0] + dx, 0.0, C.DEFENDER_CROWN_Z + dz))
                 ex, ey, ed = _project_at(
                     f,
@@ -458,8 +459,7 @@ def run_all_checks() -> tuple[bool, list[str]]:
                 if ed <= MIN_CAMERA_DEPTH_M or not (HERO_NDC_Y_MIN <= ey <= HERO_NDC_Y_MAX):
                     sub_ok = False
                     sub_reasons.append(f"f={f} eyes=({ex:+.2f},{ey:+.2f})")
-                # In 6A during slug pluck & hold, verify plucked slug is visible & clear of subtitles
-                if sname == "6A" and 2115 <= f <= 2190:
+                if C.EV["slug_pluck"] <= f <= C.EV["slug_flick"]:
                     sx_p, sy_p, sd_p = _project_at(f, C.plucked_slug_world_at(f))
                     if sd_p <= MIN_CAMERA_DEPTH_M or abs(sx_p) > 0.88 or sy_p < SUBTITLE_SAFE_Y_MIN:
                         sub_ok = False
@@ -467,7 +467,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
 
             elif sname == "1C":
                 box_label = "Chest+Heart"
-                # Live peephole zone spanning bullet kiss on vest (1.17) to beating heart (1.24)
                 ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
                     f,
                     (C.DEFENDER_CHEST_HIT_WORLD[0], C.DEFENDER_HEART_WORLD[0] + 0.015),
@@ -486,7 +485,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
 
             elif sname == "6B":
                 box_label = "WhipPanLoop"
-                # Track target box across whip-pan back to AK-47 muzzle
                 ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
                     f,
                     (tgt[0] - 0.02, tgt[0] + 0.02),
@@ -504,7 +502,6 @@ def run_all_checks() -> tuple[bool, list[str]]:
                     sub_reasons.append(f"f={f} whip8 x={wx:.2f} y=[{miny:+.2f},{maxy:+.2f}]")
 
             else:
-                # Stage 2 sub-shots (`2A..5B`): active layer / projectile / heart 8-corner check
                 box_label, xb, yb, zb = _stage2_active_aabb(sname, f)
                 ok_b, wx, miny, maxy, _md = _check_aabb_8corners(
                     f,
@@ -522,14 +519,13 @@ def run_all_checks() -> tuple[bool, list[str]]:
                     sub_ok = False
                     sub_reasons.append(f"f={f} {box_label} x={wx:.2f} y=[{miny:+.2f},{maxy:+.2f}]")
 
-                # Extra explicit beating-heart check in 4A & 4B
                 if sname in ("4A", "4B"):
                     hx, hy, hd = _project_at(f, (C.LAYER_X["beating_heart"], 0.0, C.STAGE2_CENTER_Z))
                     if hd <= MIN_CAMERA_DEPTH_M or abs(hx) > 0.85 or not (HERO_NDC_Y_MIN <= hy <= HERO_NDC_Y_MAX):
                         sub_ok = False
                         sub_reasons.append(f"f={f} heart=({hx:+.2f},{hy:+.2f})")
 
-        if sname in ("1B", "6A"):
+        if sname == "6A":
             spec_str = f"{box_label} |X|<={box_max_ax:.2f} cr={crown_max_y:+.2f}"
         else:
             spec_str = f"{box_label} |X|<={box_max_ax:.2f} Y[{box_min_y:+.2f},{box_max_y:+.2f}]"

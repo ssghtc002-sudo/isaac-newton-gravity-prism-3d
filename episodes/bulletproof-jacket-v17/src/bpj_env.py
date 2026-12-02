@@ -516,12 +516,14 @@ def _build_stage1_dust_motes(col: bpy.types.Collection) -> bpy.types.Object:
     _link_to_collection(dust_obj, col)
 
     # Gentle atmospheric golden-hour breeze drift across Beat 1 and Beat 6
+    b1_1 = C.BEATS["beat1"][1]
+    b6_0 = C.BEATS["beat6"][0]
     dust_obj.location = Vector((0.0, 0.0, 0.0))
     dust_obj.keyframe_insert("location", frame=1)
     dust_obj.location = Vector((0.06, 0.02, 0.025))
-    dust_obj.keyframe_insert("location", frame=300)
+    dust_obj.keyframe_insert("location", frame=b1_1)
     dust_obj.location = Vector((0.02, -0.01, 0.005))
-    dust_obj.keyframe_insert("location", frame=2041)
+    dust_obj.keyframe_insert("location", frame=b6_0)
     dust_obj.location = Vector((0.08, 0.02, 0.03))
     dust_obj.keyframe_insert("location", frame=C.TOTAL_FRAMES)
 
@@ -531,8 +533,8 @@ def _build_stage1_dust_motes(col: bpy.types.Collection) -> bpy.types.Object:
 
 def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
     """
-    Build Stage 1 Golden-Hour Range lighting (keyframed ON `f=1..300, 2041..2280`,
-    OFF `f=301..2040` with `CONSTANT` keyframes) + dynamic AK-47 muzzle blast `POINT`.
+    Build Stage 1 Golden-Hour Range lighting (keyframed ON Beat 1 & Beat 6,
+    OFF during Stage 2 with `CONSTANT` keyframes) + dynamic AK-47 muzzle blast `POINT`.
     """
     # 1. Low 118 deg Golden-Hour rim SUN
     sun_d = bpy.data.lights.new("Stage1_GoldenHourSun", type="SUN")
@@ -561,20 +563,20 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
     )
     _keyframe_light_windows(key_obj, 14.0, _STAGE1_WINDOWS)
 
-    # 2B. Dedicated AK-47 Steel & Wood Rim Light (18 W) so Frame 1 shows rich metallic barrel detail!
+    # 2B. Dedicated AK-47 Steel & Bullet Tracking Rim Light (18 W) so Frame 1 & Beat 1B copper gleam!
     ak_rim_obj = _create_area_light(
         col=col,
         name="Stage1_AK47SteelRim",
-        location=(-0.75, -0.45, 1.95),
-        target=C.AK47_MUZZLE_WORLD,
+        location=(-0.35, -0.55, 1.98),
+        target=(0.10, 0.0, 1.37),
         energy=18.0,
         color=(1.0, 0.86, 0.66),
         shape="RECTANGLE",
-        size=0.55,
-        size_y=0.35,
-        spread_deg=65.0,
+        size=1.80,
+        size_y=0.45,
+        spread_deg=85.0,
     )
-    _keyframe_light_windows(ak_rim_obj, 18.0, ((1, 84), (2226, C.TOTAL_FRAMES)))
+    _keyframe_light_windows(ak_rim_obj, 18.0, ((1, C.SUBSHOTS["1B"][1]), (C.EV["loop_whip_start"], C.TOTAL_FRAMES)))
 
     # 3. Cool sky shadow fill AREA (7 W)
     fill_obj = _create_area_light(
@@ -610,8 +612,8 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
         catch_obj.data.use_shadow = False
     _keyframe_light_windows(catch_obj, 28.0, _STAGE1_WINDOWS)
 
-    # 5. Dynamic AK-47 muzzle blast POINT light (`0 -> 130 W -> 0` on f=26..36 — zero highlight blowout!)
-    f_fire = int(C.EV["ak47_fire"])  # 28
+    # 5. Dynamic AK-47 muzzle blast POINT light (`0 -> 130 W -> 0` around EV["ak47_fire"] — zero highlight blowout!)
+    f_fire = int(C.EV["ak47_fire"])
     muzzle_d = bpy.data.lights.new("Stage1_AK47MuzzleBlast", type="POINT")
     muzzle_d.energy = 0.0
     muzzle_d.color = (1.0, 0.56, 0.16)
@@ -624,23 +626,23 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
 
     pulse_keys: tuple[tuple[int, float], ...] = (
         (1, 0.0),
-        (f_fire - 2, 0.0),      # f=26
-        (f_fire - 1, 55.0),     # f=27
-        (f_fire, 130.0),        # f=28 (EV["ak47_fire"])
-        (f_fire + 1, 95.0),     # f=29
-        (f_fire + 2, 65.0),     # f=30
-        (f_fire + 4, 30.0),     # f=32
-        (f_fire + 6, 10.0),     # f=34
-        (f_fire + 8, 0.0),      # f=36
-        (301, 0.0),
-        (2041, 0.0),
+        (max(1, f_fire - 2), 0.0),
+        (max(1, f_fire - 1), 55.0),
+        (f_fire, 130.0),
+        (f_fire + 1, 95.0),
+        (f_fire + 2, 65.0),
+        (f_fire + 4, 30.0),
+        (f_fire + 6, 10.0),
+        (f_fire + 8, 0.0),
+        (C.BEATS["beat2"][0], 0.0),
+        (C.BEATS["beat6"][0], 0.0),
         (C.TOTAL_FRAMES, 0.0),
     )
     for kf, energy_val in pulse_keys:
         muzzle_d.energy = float(energy_val)
         muzzle_d.keyframe_insert("energy", frame=kf)
     _set_action_interpolation(muzzle_d, "LINEAR", "energy")
-    _keyframe_object_windows(muzzle_obj, ((f_fire - 2, f_fire + 8),))
+    _keyframe_object_windows(muzzle_obj, ((max(1, f_fire - 2), f_fire + 8),))
 
     return {
         "sun": sun_obj,
@@ -915,11 +917,30 @@ def _build_stage2_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
     )
     _keyframe_light_windows(s2_fill, 2.0, _STAGE2_WINDOWS)
 
+    # 5. Subtle wet-pericardium specular kicker DISK aimed at photoreal Blendkit Heart (`652dce3c`)
+    s2_heart_spec = _create_area_light(
+        col=col,
+        name="Stage2_HeartWetSpecular",
+        location=(C.LAYER_X["beating_heart"] - 0.14, -0.34, C.STAGE2_CENTER_Z + 0.16),
+        target=(C.LAYER_X["beating_heart"], 0.0, C.STAGE2_CENTER_Z),
+        energy=2.8,
+        color=(1.0, 0.96, 0.92),
+        shape="DISK",
+        size=0.14,
+        spread_deg=48.0,
+        diffuse_factor=0.15,
+        specular_factor=2.4,
+    )
+    if hasattr(s2_heart_spec.data, "use_shadow"):
+        s2_heart_spec.data.use_shadow = False
+    _keyframe_light_windows(s2_heart_spec, 2.8, ((C.BEATS["beat2"][0], C.BEATS["beat4"][1]),))
+
     return {
         "overhead_softbox": s2_overhead,
         "warm_golden_rim": s2_warm_rim,
         "clinical_rim": s2_clinical_rim,
         "front_lower_fill": s2_fill,
+        "heart_wet_specular": s2_heart_spec,
     }
 
 

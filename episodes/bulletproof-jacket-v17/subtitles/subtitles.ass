@@ -12,46 +12,49 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.05,0:00:01.36,Default,,0,0,0,,{\an5\pos(540,1504)}When an AK-47
-Dialogue: 0,0:00:01.37,0:00:02.41,Default,,0,0,0,,{\an5\pos(540,1504)}fires at your chest,
-Dialogue: 0,0:00:02.49,0:00:03.32,Default,,0,0,0,,{\an5\pos(540,1504)}barely one inch
-Dialogue: 0,0:00:03.33,0:00:04.10,Default,,0,0,0,,{\an5\pos(540,1504)}of vest protects
-Dialogue: 0,0:00:04.12,0:00:04.79,Default,,0,0,0,,{\an5\pos(540,1504)}your beating heart.
-Dialogue: 0,0:00:05.10,0:00:05.62,Default,,0,0,0,,{\an5\pos(540,1504)}Kevlar alone
-Dialogue: 0,0:00:05.63,0:00:06.13,Default,,0,0,0,,{\an5\pos(540,1504)}can't stop
-Dialogue: 0,0:00:06.14,0:00:06.91,Default,,0,0,0,,{\an5\pos(540,1504)}a rifle round.
-Dialogue: 0,0:00:07.24,0:00:07.66,Default,,0,0,0,,{\an5\pos(540,1504)}First,
-Dialogue: 0,0:00:07.79,0:00:08.95,Default,,0,0,0,,{\an5\pos(540,1504)}a diamond-hard ceramic
-Dialogue: 0,0:00:08.96,0:00:09.65,Default,,0,0,0,,{\an5\pos(540,1504)}plate shatters—
-Dialogue: 0,0:00:09.69,0:00:10.11,Default,,0,0,0,,{\an5\pos(540,1504)}flattening
-Dialogue: 0,0:00:10.12,0:00:10.79,Default,,0,0,0,,{\an5\pos(540,1504)}that sharp tip
-Dialogue: 0,0:00:10.80,0:00:11.39,Default,,0,0,0,,{\an5\pos(540,1504)}like a penny
-Dialogue: 0,0:00:11.40,0:00:12.32,Default,,0,0,0,,{\an5\pos(540,1504)}on train tracks.
-Dialogue: 0,0:00:12.65,0:00:13.62,Default,,0,0,0,,{\an5\pos(540,1504)}Now wide and blunt,
-Dialogue: 0,0:00:13.70,0:00:14.18,Default,,0,0,0,,{\an5\pos(540,1504)}it slams
-Dialogue: 0,0:00:14.19,0:00:15.17,Default,,0,0,0,,{\an5\pos(540,1504)}into thirty layers
-Dialogue: 0,0:00:15.18,0:00:15.72,Default,,0,0,0,,{\an5\pos(540,1504)}of Kevlar—
-Dialogue: 0,0:00:15.88,0:00:16.69,Default,,0,0,0,,{\an5\pos(540,1504)}locking thousands
-Dialogue: 0,0:00:16.71,0:00:17.57,Default,,0,0,0,,{\an5\pos(540,1504)}of fibers tight
-Dialogue: 0,0:00:17.58,0:00:18.18,Default,,0,0,0,,{\an5\pos(540,1504)}like a giant
-Dialogue: 0,0:00:18.19,0:00:18.88,Default,,0,0,0,,{\an5\pos(540,1504)}catcher's mitt.
-Dialogue: 0,0:00:20.02,0:00:20.88,Default,,0,0,0,,{\an5\pos(540,1504)}Even stopped cold,
-Dialogue: 0,0:00:20.91,0:00:21.93,Default,,0,0,0,,{\an5\pos(540,1504)}that leftover force
-Dialogue: 0,0:00:21.95,0:00:22.78,Default,,0,0,0,,{\an5\pos(540,1504)}punches inward
-Dialogue: 0,0:00:22.80,0:00:23.69,Default,,0,0,0,,{\an5\pos(540,1504)}like a sledgehammer—
-Dialogue: 0,0:00:23.78,0:00:24.63,Default,,0,0,0,,{\an5\pos(540,1504)}until trauma foam
-Dialogue: 0,0:00:24.64,0:00:25.34,Default,,0,0,0,,{\an5\pos(540,1504)}spreads the blow
-Dialogue: 0,0:00:25.36,0:00:26.14,Default,,0,0,0,,{\an5\pos(540,1504)}before your ribs
-Dialogue: 0,0:00:26.15,0:00:26.53,Default,,0,0,0,,{\an5\pos(540,1504)}crack.
-Dialogue: 0,0:00:26.85,0:00:27.73,Default,,0,0,0,,{\an5\pos(540,1504)}Here's the wild part:
-Dialogue: 0,0:00:27.84,0:00:28.66,Default,,0,0,0,,{\an5\pos(540,1504)}without that hard
-Dialogue: 0,0:00:28.67,0:00:28.97,Default,,0,0,0,,{\an5\pos(540,1504)}plate,
-Dialogue: 0,0:00:29.07,0:00:29.85,Default,,0,0,0,,{\an5\pos(540,1504)}soft Kevlar
-Dialogue: 0,0:00:29.86,0:00:30.53,Default,,0,0,0,,{\an5\pos(540,1504)}still stops
-Dialogue: 0,0:00:30.54,0:00:31.36,Default,,0,0,0,,{\an5\pos(540,1504)}pistol bullets—
-Dialogue: 0,0:00:31.44,0:00:32.19,Default,,0,0,0,,{\an5\pos(540,1504)}yet a kitchen knife
-Dialogue: 0,0:00:32.20,0:00:32.82,Default,,0,0,0,,{\an5\pos(540,1504)}slides right
-Dialogue: 0,0:00:32.83,0:00:33.78,Default,,0,0,0,,{\an5\pos(540,1504)}between its threads.
-Dialogue: 0,0:00:34.10,0:00:35.06,Default,,0,0,0,,{\an5\pos(540,1504)}Stacking both turns
-Dialogue: 0,0:00:35.07,0:00:35.92,Default,,0,0,0,,{\an5\pos(540,1504)}a dead-center hit
-Dialogue: 0,0:00:35.93,0:00:37.02,Default,,0,0,0,,{\an5\pos(540,1504)}into just a bruise...
+Dialogue: 0,0:00:00.05,0:00:01.39,Default,,0,0,0,,{\an5\pos(540,1504)}When an AK-47
+Dialogue: 0,0:00:01.40,0:00:02.43,Default,,0,0,0,,{\an5\pos(540,1504)}fires at your chest,
+Dialogue: 0,0:00:02.53,0:00:03.24,Default,,0,0,0,,{\an5\pos(540,1504)}a supersonic
+Dialogue: 0,0:00:03.25,0:00:03.94,Default,,0,0,0,,{\an5\pos(540,1504)}bullet screams
+Dialogue: 0,0:00:03.95,0:00:04.59,Default,,0,0,0,,{\an5\pos(540,1504)}straight toward
+Dialogue: 0,0:00:04.60,0:00:05.29,Default,,0,0,0,,{\an5\pos(540,1504)}your beating heart.
+Dialogue: 0,0:00:05.60,0:00:06.46,Default,,0,0,0,,{\an5\pos(540,1504)}Inside a modern vest,
+Dialogue: 0,0:00:06.56,0:00:07.28,Default,,0,0,0,,{\an5\pos(540,1504)}five hidden layers
+Dialogue: 0,0:00:07.29,0:00:07.97,Default,,0,0,0,,{\an5\pos(540,1504)}stand in its way:
+Dialogue: 0,0:00:08.14,0:00:08.71,Default,,0,0,0,,{\an5\pos(540,1504)}tough Cordura,
+Dialogue: 0,0:00:08.82,0:00:09.39,Default,,0,0,0,,{\an5\pos(540,1504)}a diamond-hard
+Dialogue: 0,0:00:09.40,0:00:10.05,Default,,0,0,0,,{\an5\pos(540,1504)}ceramic plate,
+Dialogue: 0,0:00:10.15,0:00:10.69,Default,,0,0,0,,{\an5\pos(540,1504)}thirty layers
+Dialogue: 0,0:00:10.70,0:00:11.17,Default,,0,0,0,,{\an5\pos(540,1504)}of Kevlar,
+Dialogue: 0,0:00:11.33,0:00:11.99,Default,,0,0,0,,{\an5\pos(540,1504)}a rigid backer,
+Dialogue: 0,0:00:12.06,0:00:12.71,Default,,0,0,0,,{\an5\pos(540,1504)}and trauma foam.
+Dialogue: 0,0:00:13.05,0:00:13.66,Default,,0,0,0,,{\an5\pos(540,1504)}On impact,
+Dialogue: 0,0:00:13.74,0:00:14.80,Default,,0,0,0,,{\an5\pos(540,1504)}the ceramic shatters
+Dialogue: 0,0:00:14.81,0:00:15.33,Default,,0,0,0,,{\an5\pos(540,1504)}to flatten
+Dialogue: 0,0:00:15.35,0:00:16.05,Default,,0,0,0,,{\an5\pos(540,1504)}that sharp tip
+Dialogue: 0,0:00:16.06,0:00:16.69,Default,,0,0,0,,{\an5\pos(540,1504)}like a penny—
+Dialogue: 0,0:00:16.74,0:00:17.72,Default,,0,0,0,,{\an5\pos(540,1504)}then woven Kevlar
+Dialogue: 0,0:00:17.73,0:00:18.66,Default,,0,0,0,,{\an5\pos(540,1504)}catches it tight
+Dialogue: 0,0:00:18.67,0:00:19.29,Default,,0,0,0,,{\an5\pos(540,1504)}like a giant
+Dialogue: 0,0:00:19.31,0:00:20.00,Default,,0,0,0,,{\an5\pos(540,1504)}catcher's mitt.
+Dialogue: 0,0:00:20.88,0:00:21.68,Default,,0,0,0,,{\an5\pos(540,1504)}Even stopped cold,
+Dialogue: 0,0:00:21.70,0:00:22.64,Default,,0,0,0,,{\an5\pos(540,1504)}that leftover punch
+Dialogue: 0,0:00:22.65,0:00:23.69,Default,,0,0,0,,{\an5\pos(540,1504)}still slams inward
+Dialogue: 0,0:00:23.70,0:00:24.56,Default,,0,0,0,,{\an5\pos(540,1504)}like a sledgehammer—
+Dialogue: 0,0:00:24.63,0:00:25.41,Default,,0,0,0,,{\an5\pos(540,1504)}until trauma foam
+Dialogue: 0,0:00:25.42,0:00:26.15,Default,,0,0,0,,{\an5\pos(540,1504)}spreads the shock
+Dialogue: 0,0:00:26.17,0:00:26.86,Default,,0,0,0,,{\an5\pos(540,1504)}before your ribs
+Dialogue: 0,0:00:26.87,0:00:27.23,Default,,0,0,0,,{\an5\pos(540,1504)}crack.
+Dialogue: 0,0:00:27.55,0:00:28.43,Default,,0,0,0,,{\an5\pos(540,1504)}Here's the wild part:
+Dialogue: 0,0:00:28.68,0:00:29.40,Default,,0,0,0,,{\an5\pos(540,1504)}remove that hard
+Dialogue: 0,0:00:29.41,0:00:29.70,Default,,0,0,0,,{\an5\pos(540,1504)}plate,
+Dialogue: 0,0:00:29.80,0:00:30.67,Default,,0,0,0,,{\an5\pos(540,1504)}and soft Kevlar
+Dialogue: 0,0:00:30.68,0:00:31.35,Default,,0,0,0,,{\an5\pos(540,1504)}still stops
+Dialogue: 0,0:00:31.36,0:00:32.16,Default,,0,0,0,,{\an5\pos(540,1504)}pistol bullets—
+Dialogue: 0,0:00:32.25,0:00:33.02,Default,,0,0,0,,{\an5\pos(540,1504)}yet a kitchen knife
+Dialogue: 0,0:00:33.03,0:00:33.58,Default,,0,0,0,,{\an5\pos(540,1504)}slips right
+Dialogue: 0,0:00:33.59,0:00:34.52,Default,,0,0,0,,{\an5\pos(540,1504)}between its threads.
+Dialogue: 0,0:00:34.85,0:00:35.35,Default,,0,0,0,,{\an5\pos(540,1504)}Stacking all
+Dialogue: 0,0:00:35.36,0:00:36.08,Default,,0,0,0,,{\an5\pos(540,1504)}five turns
+Dialogue: 0,0:00:36.10,0:00:36.83,Default,,0,0,0,,{\an5\pos(540,1504)}a fatal shot
+Dialogue: 0,0:00:36.85,0:00:37.92,Default,,0,0,0,,{\an5\pos(540,1504)}into just a bruise...

@@ -29,6 +29,7 @@ for _p in (_EP_SRC, _REPO_SRC, Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import bpj_contract as C  # noqa: E402
+import bpj_materials  # noqa: E402
 import cc0_assets as cc0  # noqa: E402
 import studio_physics  # noqa: E402
 
@@ -297,10 +298,19 @@ def _build_muzzle_flash_starburst(col: bpy.types.Collection, mat_flash: Any) -> 
     obj.visible_shadow = False
     col.objects.link(obj)
 
-    for fr, sc in ((1, 0.01), (26, 0.01), (28, 0.48), (30, 0.62), (34, 0.36), (38, 0.12), (42, 0.01)):
+    f_fire = C.EV["ak47_fire"]
+    for fr, sc in (
+        (1, 0.01),
+        (max(1, f_fire - 2), 0.01),
+        (f_fire, 0.48),
+        (f_fire + 2, 0.62),
+        (f_fire + 6, 0.36),
+        (f_fire + 10, 0.12),
+        (f_fire + 14, 0.01),
+    ):
         obj.scale = (sc, sc, sc)
         obj.keyframe_insert("scale", frame=fr)
-    _set_vis_windows(obj, [(27, 42)])
+    _set_vis_windows(obj, [(max(1, f_fire - 1), f_fire + 14)])
     return obj
 
 
@@ -355,40 +365,93 @@ def _load_living_anatomy_pair(
     vis_windows: list[tuple[int, int]],
     heart_scale_m: float = 0.125,
     ribs_scale_m: float = 0.22,
+    heart_yaw_deg: float = -36.0,
 ) -> tuple[Any, Any]:
-    """Load real NIH HuBMAP Male Heart (.glb) + Z-Anatomy Sternum/Ribs (.blend) with heartbeat animation."""
-    # 1. Real NIH HRA Heart
+    """
+    Load REAL Photoreal Sculpted Anatomical Heart from Blendkit (`652dce3c-92cc-4c9c-acce-81c765d810d3`,
+    18,898 faces, real 4K branching blue coronary veins, red arteries, aortic arch & epicardial fat!)
+    — keeping its real artist textures intact while polishing with wet pericardial Clearcoat + SSS!
+    Falls back cleanly to NIH HRA Male Heart if Blendkit is offline.
+    """
+    # 1. Primary: Photoreal Sculpted Anatomical Heart (`652dce3c`) from Blendkit
     heart_root = None
+    used_blendkit_heart = False
     try:
-        heart_root = cc0.load_hra_organ("heart", root_name=f"{prefix}_HRA_Heart", collection=col, target_max_dim_m=heart_scale_m, ground_z0=False)
-        _override_hierarchy_material(heart_root, mats["clinical_heart"])
+        heart_root = cc0.load_blendkit_model(
+            C.ASSET_IDS["heart_blendkit"],
+            root_name=f"{prefix}_Blendkit_Heart",
+            collection=col,
+            target_max_dim_m=heart_scale_m,
+            ground_z0=False,
+        )
+        # Ensure tallest axis (aortic arch -> ventricular apex) points upright +Z!
+        mn, mx = _world_bbox(heart_root)
+        dims = mx - mn
+        if dims.y > dims.z * 1.12 and dims.y >= dims.x:
+            heart_root.rotation_euler = (math.radians(90.0), 0.0, math.radians(heart_yaw_deg))
+        elif dims.x > dims.z * 1.12 and dims.x >= dims.y:
+            heart_root.rotation_euler = (0.0, math.radians(-90.0), math.radians(heart_yaw_deg))
+        else:
+            heart_root.rotation_euler = (0.0, 0.0, math.radians(heart_yaw_deg))
+        bpy.context.view_layer.update()
+        # Center visual mesh centroid at heart_root origin so pulsation & placement are exact
+        mn2, mx2 = _world_bbox(heart_root)
+        c_mid = 0.5 * (mn2 + mx2)
+        offset_local = heart_root.matrix_world.inverted() @ c_mid
+        for ch in list(heart_root.children):
+            ch.location -= offset_local
+        # Preserve artist 4K coronary veins/arteries/fat textures; add wet pericardial Clearcoat + SSS!
+        n_pol = bpj_materials.polish_blendkit_heart_materials(heart_root)
+        used_blendkit_heart = True
+        print(f"[HeroAssets] Loaded photoreal Blendkit Anatomical Heart ({prefix}, polished {n_pol} mats)!", flush=True)
     except Exception as exc:  # noqa: BLE001
-        print(f"[HeroAssets] HRA Heart fallback ({prefix}): {exc}", flush=True)
-        bm_h = bmesh.new()
-        bmesh.ops.create_icosphere(bm_h, subdivisions=3, radius=heart_scale_m * 0.45)
-        for v in bm_h.verts:
-            v.co.z *= 1.18
-            v.co.y *= 0.88
-            if v.co.z < 0:
-                v.co.x *= 0.72
-                v.co.y *= 0.78
-        for f in bm_h.faces:
-            f.smooth = True
-        hm = bpy.data.meshes.new(f"{prefix}_HeartFallback_Mesh")
-        hm.materials.append(mats["clinical_heart"])
-        bm_h.to_mesh(hm)
-        bm_h.free()
-        heart_root = bpy.data.objects.new(f"{prefix}_HeartFallback", hm)
-        col.objects.link(heart_root)
+        print(f"[HeroAssets] Blendkit Heart unavailable ({prefix}: {exc}); falling back to NIH HRA...", flush=True)
+
+    if not used_blendkit_heart:
+        try:
+            heart_root = cc0.load_hra_organ(
+                "heart",
+                root_name=f"{prefix}_HRA_Heart",
+                collection=col,
+                target_max_dim_m=heart_scale_m,
+                ground_z0=False,
+            )
+            _override_hierarchy_material(heart_root, mats["clinical_heart"])
+        except Exception as exc:  # noqa: BLE001
+            print(f"[HeroAssets] HRA Heart fallback ({prefix}): {exc}", flush=True)
+            bm_h = bmesh.new()
+            bmesh.ops.create_icosphere(bm_h, subdivisions=3, radius=heart_scale_m * 0.45)
+            for v in bm_h.verts:
+                v.co.z *= 1.18
+                v.co.y *= 0.88
+                if v.co.z < 0:
+                    v.co.x *= 0.72
+                    v.co.y *= 0.78
+            for f in bm_h.faces:
+                f.smooth = True
+            hm = bpy.data.meshes.new(f"{prefix}_HeartFallback_Mesh")
+            hm.materials.append(mats["clinical_heart"])
+            bm_h.to_mesh(hm)
+            bm_h.free()
+            heart_root = bpy.data.objects.new(f"{prefix}_HeartFallback", hm)
+            col.objects.link(heart_root)
 
     heart_root.location = heart_loc
     base_scale = Vector(heart_root.scale)
-    # Keyframe physiological LUB-DUB cardiac contraction pulse across active windows
+    base_rot = Euler(heart_root.rotation_euler, "XYZ")
+    # Keyframe realistic LUB-DUB cardiac contraction pulse + subtle systolic twist!
     for f0, f1 in vis_windows:
         for fr in range(f0, f1 + 1, 3):
-            pulse = 1.0 + 0.062 * C.heart_beat_phase_at(fr)
-            heart_root.scale = (base_scale.x * pulse, base_scale.y * pulse, base_scale.z * pulse)
+            ph = C.heart_beat_phase_at(fr)
+            pulse = 1.0 + 0.068 * ph
+            heart_root.scale = (base_scale.x * pulse, base_scale.y * pulse, base_scale.z * (1.0 + 0.045 * ph))
+            heart_root.rotation_euler = (
+                base_rot.x,
+                base_rot.y + math.radians(2.2 * ph),
+                base_rot.z + math.radians(3.4 * ph),
+            )
             heart_root.keyframe_insert("scale", frame=fr)
+            heart_root.keyframe_insert("rotation_euler", frame=fr)
     _set_hierarchy_vis_windows(heart_root, vis_windows)
 
     # 2. Real Z-Anatomy Thoracic Sternum & Ribs (strip muscles/vessels/labels so ONLY clean skeletal bone shows!)
@@ -590,8 +653,11 @@ def _build_kevlar_260_spline_weave(
         sk_knife.data[idx].co = Vector((vx + push_x, vy + push_y, vz + push_z))
 
     # Animate Shape Keys cleanly from contract SSOT
-    for fr in range(301, 2041, 4):
-        if fr <= 1608:
+    b2_0 = C.BEATS["beat2"][0]
+    b4_1 = C.BEATS["beat4"][1]
+    b5_0, b5_1 = C.BEATS["beat5"]
+    for fr in range(b2_0, b5_1 + 1, 4):
+        if fr <= b4_1:
             sk_rifle.value = min(1.0, C.kevlar_cone_depth_m_at(fr) / 0.024)
             sk_pistol.value = 0.0
             sk_knife.value = 0.0
@@ -606,13 +672,14 @@ def _build_kevlar_260_spline_weave(
         sk_knife.keyframe_insert("value", frame=fr)
 
     # Sharp reset at Beat 5 boundary
-    for fr, rv, pv, kv in ((1608, sk_rifle.value, 0.0, 0.0), (1609, 0.0, 0.0, 0.0)):
+    rv_end = min(1.0, C.kevlar_cone_depth_m_at(b4_1) / 0.024)
+    for fr, rv, pv, kv in ((b4_1, rv_end, 0.0, 0.0), (b5_0, 0.0, 0.0, 0.0)):
         sk_rifle.value, sk_pistol.value, sk_knife.value = rv, pv, kv
         sk_rifle.keyframe_insert("value", frame=fr)
         sk_pistol.keyframe_insert("value", frame=fr)
         sk_knife.keyframe_insert("value", frame=fr)
 
-    _set_vis_windows(obj, [(301, 2040)])
+    _set_vis_windows(obj, [(b2_0, b5_1)])
     return obj
 
 
@@ -621,6 +688,7 @@ def _build_laser_calipers(col: bpy.types.Collection, mats: dict[str, Any]) -> li
     objs: list[bpy.types.Object] = []
     z_bar = C.STAGE2_CENTER_Z + 0.098
     y_bar = -0.025
+    b4_0, b4_1 = C.BEATS["beat4"]
 
     # 1. Fixed crimson 44mm lethal rib-limit plane tick at X = LAYER_X["rib_limit_44mm"] (40.062)
     bm_lim = bmesh.new()
@@ -637,7 +705,7 @@ def _build_laser_calipers(col: bpy.types.Collection, mats: dict[str, Any]) -> li
     o_lim.location = (C.LAYER_X["rib_limit_44mm"], y_bar, C.STAGE2_CENTER_Z)
     o_lim.visible_shadow = False
     col.objects.link(o_lim)
-    _set_vis_windows(o_lim, [(1183, 1608)])
+    _set_vis_windows(o_lim, [(b4_0, b4_1)])
     objs.append(o_lim)
 
     # 2. Animated cyan caliper span from rear liner base (40.041) to dynamic bulge apex (40.041 + bulge)
@@ -655,11 +723,11 @@ def _build_laser_calipers(col: bpy.types.Collection, mats: dict[str, Any]) -> li
     o_sp.location = (C.LAYER_X["trauma_foam"], y_bar, z_bar)
     o_sp.visible_shadow = False
     col.objects.link(o_sp)
-    for fr in range(1183, 1609, 4):
+    for fr in range(b4_0, b4_1 + 1, 4):
         span = max(0.0015, C.backface_bulge_m_at(fr))
         o_sp.scale = (span, 1.0, 1.0)
         o_sp.keyframe_insert("scale", frame=fr)
-    _set_vis_windows(o_sp, [(1183, 1608)])
+    _set_vis_windows(o_sp, [(b4_0, b4_1)])
     objs.append(o_sp)
 
     # 3. Animated cyan apex tick tracking exact front of bulge
@@ -676,11 +744,263 @@ def _build_laser_calipers(col: bpy.types.Collection, mats: dict[str, Any]) -> li
     o_tk = bpy.data.objects.new("LaserCaliper_ApexTick", m_tk)
     o_tk.visible_shadow = False
     col.objects.link(o_tk)
-    for fr in range(1183, 1609, 4):
+    for fr in range(b4_0, b4_1 + 1, 4):
         o_tk.location = (C.LAYER_X["trauma_foam"] + C.backface_bulge_m_at(fr), y_bar, z_bar)
         o_tk.keyframe_insert("location", frame=fr)
-    _set_vis_windows(o_tk, [(1183, 1608)])
+    _set_vis_windows(o_tk, [(b4_0, b4_1)])
     objs.append(o_tk)
+    return objs
+
+
+def _keyframe_layer_explode_x(
+    obj: Any,
+    layer_key: str,
+    base_y: float,
+    base_z: float,
+    x_extra: float = 0.0,
+) -> None:
+    """
+    Keyframe Stage 2 armor panel / organ X position across Beat 2 3D Exploded View (`f=331..780`):
+    smoothly glides apart (`331..372`), holds cleanly for the 5-layer tour (`372..728`),
+    SNAPS SHUT (`728..760`), and stays locked on the exact combat stack from `780..2088`!
+    """
+    if obj is None:
+        return
+    b2_0, b2_1 = C.BEATS["beat2"]
+    b5_1 = C.BEATS["beat5"][1]
+    kfs = sorted(
+        set(range(b2_0, 378, 3))
+        | {372, 500, 720, 728}
+        | set(range(728, 766, 2))
+        | {770, b2_1, b2_1 + 1, b5_1}
+    )
+    for fr in kfs:
+        obj.location = (C.layer_world_x_at(layer_key, fr) + x_extra, base_y, base_z)
+        obj.keyframe_insert("location", frame=fr)
+
+
+def _build_beat1_bullet_mach_vfx(
+    bullet_obj: bpy.types.Object,
+    col: bpy.types.Collection,
+    mats: dict[str, Any],
+) -> list[bpy.types.Object]:
+    """
+    Hollywood Beat 1B (`f=61..258`) 3.3-second supersonic bullet-tracking VFX parented to
+    `Stage1_RifleBullet_762`: primary nose Mach cone + 6 pulsing translucent cyan-gold
+    Mach shock rings spaced along the wake + ribbed slipstream vapor wake!
+    """
+    vfx_objs: list[bpy.types.Object] = []
+    f_exit = C.EV["bullet_exit_muzzle"]
+    f_touch = C.EV["vest_surface_touch"]
+
+    # 1. Primary nose Mach vapor cone
+    s1_cone = _build_open_cone(
+        "Stage1_MachCone",
+        length=0.145,
+        r_tip=0.0046,
+        r_base=0.048,
+        mat=mats["mach_cone"],
+        col=col,
+    )
+    s1_cone.parent = bullet_obj
+    s1_cone.location = (0.001, 0.0, 0.0)
+    _set_vis_windows(s1_cone, [(f_exit, f_touch)])
+    vfx_objs.append(s1_cone)
+
+    # 2. Ribbed outer slipstream wake cone (subtle golden-cyan wake trail visible on 58mm orbit!)
+    s1_wake = _build_open_cone(
+        "Stage1_SlipstreamWake",
+        length=0.22,
+        r_tip=0.006,
+        r_base=0.024,
+        mat=mats["mach_ring_gold"],
+        col=col,
+        segs=20,
+    )
+    s1_wake.parent = bullet_obj
+    s1_wake.location = (-0.018, 0.0, 0.0)
+    _set_vis_windows(s1_wake, [(f_exit, f_touch)])
+    vfx_objs.append(s1_wake)
+
+    # 3. 6 Pulsing Translucent Cyan-Gold Supersonic Mach Shock Rings trailing behind the bullet!
+    ring_specs = (
+        (-0.014, 0.011, 0.0016),
+        (-0.032, 0.018, 0.0018),
+        (-0.054, 0.026, 0.0020),
+        (-0.080, 0.035, 0.0022),
+        (-0.110, 0.045, 0.0023),
+        (-0.145, 0.056, 0.0024),
+    )
+    for idx, (x_off, r_maj, r_min) in enumerate(ring_specs):
+        bm = bmesh.new()
+        n_maj, n_min = 28, 10
+        rings: list[list[Any]] = []
+        for i in range(n_maj):
+            a = i * math.tau / n_maj
+            ca, sa = math.cos(a), math.sin(a)
+            sub: list[Any] = []
+            for j in range(n_min):
+                b = j * math.tau / n_min
+                rr = r_maj + r_min * math.cos(b)
+                vx = r_min * math.sin(b) * 1.45  # slightly stretched aerodynamically along X
+                sub.append(bm.verts.new((vx, rr * ca, rr * sa)))
+            rings.append(sub)
+        for i in range(n_maj):
+            inext = (i + 1) % n_maj
+            for j in range(n_min):
+                jnext = (j + 1) % n_min
+                f = bm.faces.new((rings[i][j], rings[inext][j], rings[inext][jnext], rings[i][jnext]))
+                f.smooth = True
+
+        rmesh = bpy.data.meshes.new(f"Stage1_MachRing_{idx}_Mesh")
+        rmesh.materials.append(mats["mach_ring_gold"])
+        bm.to_mesh(rmesh)
+        bm.free()
+
+        robj = bpy.data.objects.new(f"Stage1_MachRing_{idx}", rmesh)
+        robj.parent = bullet_obj
+        robj.location = (x_off, 0.0, 0.0)
+        robj.visible_shadow = False
+        col.objects.link(robj)
+
+        # Gentle supersonic breathing & downstream shock ripple during Beat 1B flight!
+        for fr in range(f_exit, f_touch + 1, 6):
+            ph = (fr * 0.28) - idx * 0.85
+            sc = 1.0 + 0.14 * math.sin(ph)
+            robj.scale = (1.0, sc, sc)
+            robj.keyframe_insert("scale", frame=fr)
+        _set_vis_windows(robj, [(f_exit, f_touch)])
+        vfx_objs.append(robj)
+
+    return vfx_objs
+
+
+def _load_bold_font() -> Any:
+    """Load DejaVuSans-Bold.ttf cleanly from episode fonts or system fonts (with built-in fallback)."""
+    candidates = (
+        _EP_SRC.parent / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf",
+        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        Path("/opt/newton_repo/episodes/bulletproof-jacket-v17/subtitles/fonts/DejaVuSans-Bold.ttf"),
+    )
+    for fp in candidates:
+        if fp.is_file():
+            try:
+                return bpy.data.fonts.load(str(fp), check_existing=True)
+            except Exception:  # noqa: BLE001
+                pass
+    return None
+
+
+def _build_beat2_layer_callouts(
+    col: bpy.types.Collection,
+    mats: dict[str, Any],
+) -> list[bpy.types.Object]:
+    """
+    Build 5 crisp, minimal 3D chamfered obsidian callout plaques + gold typography +
+    1.2mm cyan leader pins for Beat 2 (`f=360..742`) 3D Exploded 5-Layer Showcase ONLY!
+    Strictly 100% hidden on Beats 1, 3, 4, 5, and 6.
+    """
+    objs: list[bpy.types.Object] = []
+    font_data = _load_bold_font()
+    z0 = C.STAGE2_CENTER_Z
+    # Slight front-3/4 yaw (-18 deg) so plaques face Beat 2 camera squarely (`|N.z| > 0.90`, `f/7.1` tack sharp!)
+    plaque_yaw = math.radians(-18.0)
+
+    for idx, spec in enumerate(C.LAYER_CALLOUT_SPECS):
+        key = str(spec["key"])
+        label = str(spec["label"])
+        f0, f1 = int(spec["window"][0]), int(spec["window"][1])
+        z_off = float(spec["z_off"])
+
+        # Exploded X center of this layer during Beat 2 showcase vs centered plaque X
+        lx = C.LAYER_X[key] + C.LAYER_EXPLODE_DX[key]
+        px = float(spec.get("plaque_x", lx))
+        pz = z0 + z_off
+        py = -0.008  # Right at the cutaway front edge so leader pin touches the layer cleanly!
+
+        root = bpy.data.objects.new(f"Beat2_Callout_{idx+1}_{key}", None)
+        root.location = (px, py, pz)
+        root.rotation_euler = (0.0, 0.0, plaque_yaw)
+        col.objects.link(root)
+
+        # 1. Chamfered obsidian backing plate (`visible_shadow = False`)
+        pw = 0.168
+        ph = 0.032
+        pt = 0.0038
+        bm = bmesh.new()
+        bmesh.ops.create_cube(bm, size=1.0)
+        for v in bm.verts:
+            v.co.x *= pw
+            v.co.y *= pt
+            v.co.z *= ph
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0014, segments=2, affect="EDGES", clamp_overlap=True)
+        for f in bm.faces:
+            f.smooth = True
+        pmesh = bpy.data.meshes.new(f"Beat2_PlaqueMesh_{idx+1}")
+        pmesh.materials.append(mats["plaque_obsidian"])
+        bm.to_mesh(pmesh)
+        bm.free()
+
+        pobj = bpy.data.objects.new(f"Beat2_Plaque_{idx+1}", pmesh)
+        pobj.parent = root
+        pobj.visible_shadow = False
+        col.objects.link(pobj)
+
+        # 2. Crisp gold 3D Typography mounted +2.4mm in front (-Y) of obsidian face
+        tdata = bpy.data.curves.new(name=f"Beat2_TextCurve_{idx+1}", type="FONT")
+        tdata.body = label
+        tdata.size = 0.0155
+        tdata.extrude = 0.0005
+        tdata.align_x = "CENTER"
+        tdata.align_y = "CENTER"
+        if font_data is not None:
+            tdata.font = font_data
+        tdata.materials.append(mats["plaque_text_gold"])
+
+        tobj = bpy.data.objects.new(f"Beat2_Text_{idx+1}", tdata)
+        tobj.parent = root
+        tobj.location = (0.0, -(pt * 0.5 + 0.0012), 0.0)
+        tobj.rotation_euler = (math.radians(90.0), 0.0, 0.0)
+        tobj.visible_shadow = False
+        col.objects.link(tobj)
+
+        # 3. Thin 1.6mm glowing cyan leader pin connecting plaque bottom straight to the top edge of its exploded layer!
+        p_start = Vector((px, py, pz - ph * 0.5))
+        p_end = Vector((lx, py + 0.008, z0 + C.PANEL_HEIGHT_M * 0.5))
+        d_pin = p_end - p_start
+        pin_len = max(0.008, d_pin.length)
+        bm_pin = bmesh.new()
+        bmesh.ops.create_cube(bm_pin, size=1.0)
+        for v in bm_pin.verts:
+            v.co.x *= 0.0016
+            v.co.y *= 0.0016
+            v.co.z *= pin_len
+        pin_mesh = bpy.data.meshes.new(f"Beat2_PinMesh_{idx+1}")
+        pin_mesh.materials.append(mats["laser_caliper_cyan"])
+        bm_pin.to_mesh(pin_mesh)
+        bm_pin.free()
+
+        pin_obj = bpy.data.objects.new(f"Beat2_Pin_{idx+1}", pin_mesh)
+        pin_obj.location = 0.5 * (p_start + p_end)
+        pin_obj.rotation_euler = d_pin.normalized().to_track_quat("Z", "Y").to_euler("XYZ")
+        pin_obj.visible_shadow = False
+        col.objects.link(pin_obj)
+
+        # Smooth pop-in scale animation strictly during [f0..f1]
+        for fr, sc in (
+            (max(1, f0 - 1), 0.01),
+            (f0, 0.25),
+            (min(f1, f0 + 10), 1.0),
+            (max(f0, f1 - 8), 1.0),
+            (f1, 0.25),
+        ):
+            root.scale = (sc, sc, sc)
+            root.keyframe_insert("scale", frame=fr)
+
+        _set_hierarchy_vis_windows(root, [(f0, f1)])
+        _set_vis_windows(pin_obj, [(f0, f1)])
+        objs.extend([root, pobj, tobj, pin_obj])
+
     return objs
 
 
@@ -693,8 +1013,18 @@ def build_hero_assets(
 ) -> dict[str, Any]:
     out: dict[str, Any] = {}
 
+    b1_0, b1_1 = C.BEATS["beat1"]       # 1..330
+    b2_0, b2_1 = C.BEATS["beat2"]       # 331..780
+    b3_0, b3_1 = C.BEATS["beat3"]       # 781..1230
+    b4_0, b4_1 = C.BEATS["beat4"]       # 1231..1650
+    b5_0, b5_1 = C.BEATS["beat5"]       # 1651..2088
+    b6_0, b6_1 = C.BEATS["beat6"]       # 2089..2340
+
+    f_fire = C.EV["ak47_fire"]          # 20
+    f_exit = C.EV["bullet_exit_muzzle"] # 25
+
     # ═════════════════════════════════════════════════════════════════════════
-    # STAGE 1: Real Blendkit AK-47, Muzzle Blast, 7.62mm Round & Living Heart
+    # STAGE 1: Real Blendkit AK-47, Muzzle Blast, EPIC 3.3s Bullet-Tracking VFX & Photoreal Heart
     # ═════════════════════════════════════════════════════════════════════════
 
     # 1A. Real Blendkit AK-47 aligned so barrel muzzle sits right at AK47_MUZZLE_WORLD pointing +X!
@@ -715,23 +1045,29 @@ def build_hero_assets(
     if ak_root is not None:
         mn, mx = _world_bbox(ak_root)
         dims = mx - mn
-        # Orient longest axis along +X (barrel length) and second-longest along Z (height)
         if dims.y >= dims.x and dims.y >= dims.z:
             ak_root.rotation_euler = (0.0, 0.0, math.radians(-90.0))
         elif dims.z >= dims.x and dims.z >= dims.y:
             ak_root.rotation_euler = (0.0, math.radians(90.0), 0.0)
         bpy.context.view_layer.update()
         mn, mx = _world_bbox(ak_root)
-        # Shift so barrel front (+X max) bore aligns DEAD-CENTER at AK47_MUZZLE_WORLD!
         muzzle_w = Vector(C.AK47_MUZZLE_WORLD)
         cur_tip = Vector((mx.x, 0.5 * (mn.y + mx.y), mn.z + (mx.z - mn.z) * 0.79))
         base_loc = ak_root.location + (muzzle_w - cur_tip)
         ak_root.location = base_loc
 
-        for fr, dx in ((1, 0.0), (26, 0.0), (28, -0.008), (31, -0.018), (36, -0.010), (50, 0.0), (2280, 0.0)):
+        for fr, dx in (
+            (1, 0.0),
+            (max(1, f_fire - 2), 0.0),
+            (f_fire, -0.008),
+            (f_fire + 3, -0.018),
+            (f_fire + 8, -0.010),
+            (f_fire + 22, 0.0),
+            (C.TOTAL_FRAMES, 0.0),
+        ):
             ak_root.location = (base_loc.x + dx, base_loc.y, base_loc.z)
             ak_root.keyframe_insert("location", frame=fr)
-        _set_hierarchy_vis_windows(ak_root, [(1, 300), (2041, C.TOTAL_FRAMES)])
+        _set_hierarchy_vis_windows(ak_root, [(b1_0, b1_1), (b6_0, b6_1)])
     out["ak47"] = ak_root
 
     # 1B. Muzzle Fireball + Expanding Shock Ring + Ejecting Brass Casing
@@ -752,14 +1088,14 @@ def build_hero_assets(
     o_sr = bpy.data.objects.new("AK47_ShockRing", m_sr)
     o_sr.visible_shadow = False
     col.objects.link(o_sr)
-    for fr in range(28, 52, 2):
-        u = (fr - 28.0) / 24.0
+    for fr in range(f_fire, f_fire + 25, 2):
+        u = (fr - float(f_fire)) / 24.0
         o_sr.location = (C.AK47_MUZZLE_WORLD[0] + 0.14 * u, 0.0, C.AK47_MUZZLE_WORLD[2])
         sc = 0.6 + 6.5 * u
         o_sr.scale = (1.0, sc, sc)
         o_sr.keyframe_insert("location", frame=fr)
         o_sr.keyframe_insert("scale", frame=fr)
-    _set_vis_windows(o_sr, [(28, 50)])
+    _set_vis_windows(o_sr, [(f_fire, f_fire + 22)])
 
     # Tumbling Brass Casing
     bm_bc = bmesh.new()
@@ -773,41 +1109,45 @@ def build_hero_assets(
     o_bc = bpy.data.objects.new("AK47_BrassCasing", m_bc)
     col.objects.link(o_bc)
     ej = C.AK47_EJECT_WORLD
-    for fr in range(29, 85, 3):
-        t = (fr - 29.0) / 55.0
+    for fr in range(f_fire + 1, f_fire + 58, 3):
+        t = (fr - float(f_fire + 1)) / 55.0
         o_bc.location = (ej[0] - 0.18 * t, ej[1] - 0.28 * t, ej[2] + 0.18 * t - 0.42 * t * t)
         o_bc.rotation_euler = (t * 14.0, t * 22.0, t * 9.0)
         o_bc.keyframe_insert("location", frame=fr)
         o_bc.keyframe_insert("rotation_euler", frame=fr)
-    _set_vis_windows(o_bc, [(29, 84)])
+    _set_vis_windows(o_bc, [(f_fire + 1, f_fire + 56)])
 
-    # 1C. Stage 1 Hero Spinning 7.62mm Rifle Round + Mach Vapor Cone
-    s1_bullet = _build_morph_rifle_bullet("Stage1_RifleBullet_762", col, mats["copper_jacket"], mats["lead_core"], include_mushroom_key=False)
-    s1_cone = _build_open_cone("Stage1_MachCone", length=0.11, r_tip=0.0045, r_base=0.044, mat=mats["mach_cone"], col=col)
-    s1_cone.parent = s1_bullet
-    s1_cone.location = (0.002, 0.0, 0.0)
-    for fr in list(range(28, 210, 3)) + list(range(210, 301, 10)):
+    # 1C. Stage 1 Hero Spinning 7.62mm Rifle Round (1.18x hero macro scale) + 6 Mach Shock Rings + Slipstream Wake!
+    s1_bullet = _build_morph_rifle_bullet(
+        "Stage1_RifleBullet_762",
+        col,
+        mats["copper_jacket"],
+        mats["lead_core"],
+        include_mushroom_key=False,
+    )
+    s1_bullet.scale = (1.18, 1.18, 1.18)
+    for fr in list(range(f_fire, C.EV["vest_surface_touch"] + 4, 3)) + list(range(C.EV["vest_surface_touch"] + 4, b1_1 + 1, 8)):
         s1_bullet.location = C.stage1_bullet_world_at(fr)
         s1_bullet.rotation_euler = (math.radians(C.bullet_spin_deg_at(fr)), 0.0, 0.0)
         s1_bullet.keyframe_insert("location", frame=fr)
         s1_bullet.keyframe_insert("rotation_euler", frame=fr)
-    _set_vis_windows(s1_bullet, [(28, 300)])
-    _set_vis_windows(s1_cone, [(28, 206)])
+    _set_vis_windows(s1_bullet, [(f_fire, b1_1)])
     out["stage1_bullet"] = s1_bullet
+    out["stage1_mach_vfx"] = _build_beat1_bullet_mach_vfx(s1_bullet, col, mats)
 
-    # 1D. Stage 1 Living Chest Anatomy Seated Deep INSIDE Defender's Torso (Beat 1C Peephole!)
+    # 1D. Stage 1 Living Chest Anatomy Seated Deep INSIDE Defender's Torso (Beat 1C Peephole — Photoreal Heart!)
     s1_heart, s1_ribs = _load_living_anatomy_pair(
         prefix="Stage1_Defender",
         heart_loc=C.DEFENDER_HEART_WORLD,
         ribs_loc=(C.DEFENDER_HEART_WORLD[0] + 0.005, C.DEFENDER_HEART_WORLD[1] + 0.005, C.DEFENDER_HEART_WORLD[2] - 0.010),
         col=col,
         mats=mats,
-        vis_windows=[(187, 300)],
-        heart_scale_m=0.095,
+        vis_windows=[(C.EV["peephole_cut"], b1_1)],
+        heart_scale_m=0.105,
         ribs_scale_m=0.172,
+        heart_yaw_deg=-52.0,
     )
     if s1_ribs is not None:
-        # Match Defender's front-3/4 facing (-0.78, -0.62) so ribs curve inside torso & NEVER poke out!
         s1_ribs.rotation_euler = (0.0, 0.0, math.radians(-52.0))
     out["stage1_heart"] = s1_heart
     out["stage1_ribs"] = s1_ribs
@@ -816,24 +1156,25 @@ def build_hero_assets(
     plucked = _build_morph_rifle_bullet("Stage1_PluckedFlatSlug", col, mats["copper_jacket"], mats["lead_core"], include_mushroom_key=True)
     plucked.data.shape_keys.key_blocks["Mushroom"].value = 1.0
     plucked.scale = (1.35, 1.35, 1.35)
-    for fr in range(2041, 2241, 3):
+    f_flick = C.EV["slug_flick"]
+    for fr in range(b6_0, min(b6_1, f_flick + 48) + 1, 3):
         plucked.location = C.plucked_slug_world_at(fr)
-        spin = 0.0 if fr < 2190 else (fr - 2190) * 0.45
+        spin = 0.0 if fr < f_flick else (fr - f_flick) * 0.45
         plucked.rotation_euler = (spin, 0.35, 0.6 + spin * 0.7)
         plucked.keyframe_insert("location", frame=fr)
         plucked.keyframe_insert("rotation_euler", frame=fr)
-    _set_vis_windows(plucked, [(2041, 2235)])
+    _set_vis_windows(plucked, [(b6_0, min(b6_1, f_flick + 45))])
     out["plucked_slug"] = plucked
 
     # ═════════════════════════════════════════════════════════════════════════
-    # STAGE 2: Half-Cutaway 6-Layer Living-Chest Cross-Section (`Y in [0.00, +0.22 m]`)
-    # Clean architectural half-section along Y=0 so front-3/4 camera NEVER sees foreground wall block!
+    # STAGE 2: Beat 2 3D EXPLODED 5-LAYER SHOWCASE -> SNAP SHUT -> Beats 3–5 Impact & Twist!
+    # Clean architectural half-section along Y=0 (`Y in [0.00, +0.22 m]`) — ZERO foreground wall clip!
     # ═════════════════════════════════════════════════════════════════════════
     z0 = C.STAGE2_CENTER_Z
     cut_w = 0.22
     cut_cy = cut_w * 0.5  # +0.11 m -> panel spans strictly Y = [0.00, +0.22 m]!
 
-    # Layer 1: 1000D Cordura Outer Shell (X=40.000) with Entry Puncture Petals at Y=0.0
+    # Layer 1: 1000D Cordura Outer Shell (X=40.000) with Beat 2 Explode + Beat 3 Entry Puncture Petals
     cordura = _build_beveled_armor_panel(
         "Stage2_Layer1_Cordura",
         (C.LAYER_X["cordura_shell"], cut_cy, z0),
@@ -853,13 +1194,17 @@ def build_hero_assets(
         ang = math.atan2(v.co.z, wy)
         flare = 0.0095 * env * (1.0 + 0.35 * math.cos(5.0 * ang))
         sk_rip.data[i].co = Vector((v.co.x + 0.013 * env, v.co.y + flare * math.cos(ang), v.co.z + flare * math.sin(ang)))
-    for fr, val in ((301, 0.0), (350, 0.0), (368, 0.65), (390, 1.0), (1608, 1.0)):
+    f_rip = C.EV["cordura_rip"]  # 815
+    for fr, val in ((b2_0, 0.0), (f_rip - 10, 0.0), (f_rip + 10, 0.65), (f_rip + 30, 1.0), (b4_1, 1.0)):
         sk_rip.value = val
         sk_rip.keyframe_insert("value", frame=fr)
-    _set_vis_windows(cordura, [(301, 1608)])
+    _keyframe_layer_explode_x(cordura, "cordura_shell", cut_cy, z0)
+    _set_vis_windows(cordura, [(b2_0, b4_1)])
     out["cordura"] = cordura
 
-    # Layer 2: 8mm Boron-Carbide Ceramic Plate (X=40.007) -> 36-Shard Voronoi Shatter!
+    # Layer 2: 8mm Boron-Carbide Ceramic Plate (X=40.007) -> Shatter at EV["ceramic_shatter"]=865!
+    # Build & Voronoi-shatter FIRST while ceramic_intact sits at snapped combat X=40.007,
+    # THEN animate ceramic_intact's Beat 2 exploded showcase X (`331..780`) so shards match combat stack!
     ceramic_intact = _build_beveled_armor_panel(
         "Stage2_Layer2_CeramicIntact",
         (C.LAYER_X["ceramic_plate"], cut_cy, z0),
@@ -871,6 +1216,7 @@ def build_hero_assets(
         subdiv_yz=1,
         bevel_w=0.0014,
     )
+    f_shat = C.EV["ceramic_shatter"]  # 865
     shards = studio_physics.shatter_mesh_voronoi(
         ceramic_intact,
         shard_count=36,
@@ -878,9 +1224,10 @@ def build_hero_assets(
         inner_material=mats["ceramic_fracture_inner"],
         seed=42,
         collection=col,
-        hide_original_at_frame=C.EV["ceramic_shatter"],
+        hide_original_at_frame=f_shat,
     )
-    _set_vis_windows(ceramic_intact, [(301, C.EV["ceramic_shatter"] - 1)])
+    _keyframe_layer_explode_x(ceramic_intact, "ceramic_plate", cut_cy, z0)
+    _set_vis_windows(ceramic_intact, [(b2_0, f_shat - 1)])
 
     # Deterministic radial slow-mo ballistic shatter trajectory for all 36 beveled Voronoi shards!
     rng = random.Random(42)
@@ -899,19 +1246,19 @@ def build_hero_assets(
         rot_v = Vector((rng.uniform(-3.2, 3.2), rng.uniform(-3.8, 3.8), rng.uniform(-3.8, 3.8)))
         sh.location = p0
         sh.rotation_euler = (0.0, 0.0, 0.0)
-        sh.keyframe_insert("location", frame=C.EV["ceramic_shatter"])
-        sh.keyframe_insert("rotation_euler", frame=C.EV["ceramic_shatter"])
-        for fr in (520, 560, 620, 750, 972, 1182, 1608):
-            u = min(1.0, (fr - C.EV["ceramic_shatter"]) / 260.0)
+        sh.keyframe_insert("location", frame=f_shat)
+        sh.keyframe_insert("rotation_euler", frame=f_shat)
+        for fr in (f_shat + 22, f_shat + 60, f_shat + 120, f_shat + 220, b3_1, b4_1):
+            u = min(1.0, (fr - f_shat) / 240.0)
             ease = 1.0 - (1.0 - u) ** 2.1
             sh.location = p0 + vel * ease
             sh.rotation_euler = (rot_v.x * ease, rot_v.y * ease, rot_v.z * ease)
             sh.keyframe_insert("location", frame=fr)
             sh.keyframe_insert("rotation_euler", frame=fr)
-        _set_vis_windows(sh, [(C.EV["ceramic_shatter"], 1608)])
+        _set_vis_windows(sh, [(f_shat, b4_1)])
     out["ceramic_shards"] = shards
 
-    # Clean Ceramic Plate Lift Prop for Beat 5A ("without that hard plate...")
+    # Clean Ceramic Plate Lift Prop for Beat 5A ("remove that hard plate...")
     ceramic_lift = _build_beveled_armor_panel(
         "Stage2_Layer2_CeramicLiftBeat5",
         (C.LAYER_X["ceramic_plate"], cut_cy, z0),
@@ -923,16 +1270,17 @@ def build_hero_assets(
         subdiv_yz=1,
         bevel_w=0.0014,
     )
-    for fr in range(1609, 1681, 3):
+    for fr in range(b5_0, b5_0 + 76, 3):
         ceramic_lift.location = (C.LAYER_X["ceramic_plate"], cut_cy, z0 + C.ceramic_lift_z_at(fr))
         ceramic_lift.keyframe_insert("location", frame=fr)
-    _set_vis_windows(ceramic_lift, [(1609, 1680)])
+    _set_vis_windows(ceramic_lift, [(b5_0, b5_0 + 75)])
     out["ceramic_lift"] = ceramic_lift
 
-    # Layer 3: 30-Ply Woven Golden Kevlar (260 Physical 3D Spline Yarns!)
+    # Layer 3: 30-Ply Woven Golden Kevlar (260 Physical 3D Spline Yarns!) + Beat 2 Explode on local_roots["kevlar"]
     out["kevlar_weave"] = _build_kevlar_260_spline_weave(col, mats["kevlar_golden"], local_roots["kevlar"])
+    _keyframe_layer_explode_x(local_roots["kevlar"], "kevlar_weave", 0.0, z0)
 
-    # Layer 4: Pearlescent UHMWPE Dyneema Backer (X=40.030) with Backface Bulge at Y=0.0
+    # Layer 4: Pearlescent UHMWPE Dyneema Backer (X=40.030) + Beat 2 Explode + Backface Bulge
     uhmwpe = _build_beveled_armor_panel(
         "Stage2_Layer4_UHMWPE",
         (C.LAYER_X["uhmwpe_backer"], cut_cy, z0),
@@ -948,14 +1296,19 @@ def build_hero_assets(
     for i, v in enumerate(uhmwpe.data.vertices):
         d = math.hypot(v.co.y + cut_cy, v.co.z)
         sk_u.data[i].co = Vector((v.co.x + 0.016 * math.exp(-((d / 0.052) ** 2)), v.co.y, v.co.z))
-    for fr in range(973, 1609, 6):
-        t_b = max(C.backface_bulge_m_at(fr) / 0.015, 0.35 * max(0.0, (fr - 973.0) / 210.0) if fr < 1183 else 0.0)
+    f_kcut = C.EV["kevlar_cut"]
+    for fr in range(f_kcut, b4_1 + 1, 6):
+        t_b = max(
+            C.backface_bulge_m_at(fr) / 0.015,
+            0.35 * max(0.0, (fr - float(f_kcut)) / float(max(1, b4_0 - f_kcut))) if fr < b4_0 else 0.0,
+        )
         sk_u.value = min(1.0, t_b)
         sk_u.keyframe_insert("value", frame=fr)
-    _set_vis_windows(uhmwpe, [(301, 1608)])
+    _keyframe_layer_explode_x(uhmwpe, "uhmwpe_backer", cut_cy, z0)
+    _set_vis_windows(uhmwpe, [(b2_0, b4_1)])
     out["uhmwpe"] = uhmwpe
 
-    # Layer 5: EVA Anti-Trauma Foam (X=40.041) + 3D Hex Spacer Mesh (X=40.049)
+    # Layer 5: EVA Anti-Trauma Foam (X=40.041) + 3D Hex Spacer Mesh (X=40.049) + Beat 2 Explode
     trauma = _build_beveled_armor_panel(
         "Stage2_Layer5_TraumaFoam",
         (C.LAYER_X["trauma_foam"], cut_cy, z0),
@@ -976,47 +1329,65 @@ def build_hero_assets(
         col=col,
         subdiv_yz=24,
     )
-    for panel_obj, amp in ((trauma, 0.0155), (spacer, 0.0150)):
+    for panel_obj, amp, x_ex in ((trauma, 0.0155, 0.0), (spacer, 0.0150, 0.0085)):
         panel_obj.shape_key_add(name="Basis", from_mix=False)
         sk_b = panel_obj.shape_key_add(name="BackfaceBulge", from_mix=False)
         for i, v in enumerate(panel_obj.data.vertices):
             d = math.hypot(v.co.y + cut_cy, v.co.z)
             sk_b.data[i].co = Vector((v.co.x + amp * math.exp(-((d / 0.058) ** 2)), v.co.y, v.co.z))
-        for fr in range(1180, 1609, 4):
+        for fr in range(b4_0 - 4, b4_1 + 1, 4):
             sk_b.value = min(1.0, C.backface_bulge_m_at(fr) / 0.015)
             sk_b.keyframe_insert("value", frame=fr)
-        _set_vis_windows(panel_obj, [(301, 1608)])
+        _keyframe_layer_explode_x(panel_obj, "trauma_foam", cut_cy, z0, x_extra=x_ex)
+        _set_vis_windows(panel_obj, [(b2_0, b4_1)])
     out["trauma_foam"] = trauma
     out["spacer_mesh"] = spacer
+
+    # Sync local_roots Empties with Beat 2 exploded panel motion so procedural shaders NEVER swim!
+    for r_key, l_key, x_ex in (
+        ("cordura", "cordura_shell", 0.0),
+        ("ceramic", "ceramic_plate", 0.0),
+        ("uhmwpe", "uhmwpe_backer", 0.0),
+        ("trauma_foam", "trauma_foam", 0.0),
+        ("spacer_mesh", "trauma_foam", 0.0085),
+    ):
+        if r_key in local_roots:
+            _keyframe_layer_explode_x(local_roots[r_key], l_key, 0.0, z0, x_extra=x_ex)
+
+    # Beat 2 Crisp 3D Obsidian Exploded-Layer Callout Plaques (Visible ONLY f=360..742!)
+    out["beat2_callouts"] = _build_beat2_layer_callouts(col, mats)
 
     # Diegetic Laser Calipers (Beat 4: 38mm vs 44mm rib-crack plane)
     out["calipers"] = _build_laser_calipers(col, mats)
 
-    # Stage 2 Real Living Anatomy: Z-Anatomy Ribs (`X=40.064`) + NIH HRA Beating Heart (`X=40.102`)
+    # Stage 2 Real Living Anatomy: Z-Anatomy Ribs (`X=40.064`) + Photoreal Blendkit Heart (`X=40.102`)
     s2_heart, s2_ribs = _load_living_anatomy_pair(
         prefix="Stage2_LivingChest",
         heart_loc=(C.LAYER_X["beating_heart"], 0.0, z0),
         ribs_loc=(C.LAYER_X["sternum_ribs"], 0.0, z0),
         col=col,
         mats=mats,
-        vis_windows=[(301, 1608)],
-        heart_scale_m=0.135,
+        vis_windows=[(b2_0, b4_1)],
+        heart_scale_m=0.140,
         ribs_scale_m=0.25,
+        heart_yaw_deg=-32.0,
     )
+    _keyframe_layer_explode_x(s2_ribs, "sternum_ribs", 0.0, z0)
+    _keyframe_layer_explode_x(s2_heart, "beating_heart", 0.0, z0)
     out["stage2_heart"] = s2_heart
     out["stage2_ribs"] = s2_ribs
 
-    # Stage 2 Hero Morphing 7.62mm Rifle Bullet (Beats 2, 3 & 4)
+    # Stage 2 Hero Morphing 7.62mm Rifle Bullet (Visible ONLY in Beats 3 & 4 AFTER layers snap shut!)
     s2_bullet = _build_morph_rifle_bullet("Stage2_HeroBullet_762", col, mats["copper_jacket"], mats["lead_core"], include_mushroom_key=True)
     sk_mush = s2_bullet.data.shape_keys.key_blocks["Mushroom"]
-    for fr in range(301, 1609, 3):
+    for fr in range(b3_0, b4_1 + 1, 3):
         s2_bullet.location = C.stage2_rifle_bullet_world_at(fr)
         s2_bullet.rotation_euler = (math.radians(C.bullet_spin_deg_at(fr)), 0.0, 0.0)
         s2_bullet.keyframe_insert("location", frame=fr)
         s2_bullet.keyframe_insert("rotation_euler", frame=fr)
         sk_mush.value = C.bullet_mushroom_factor_at(fr)
         sk_mush.keyframe_insert("value", frame=fr)
-    _set_vis_windows(s2_bullet, [(301, 1608)])
+    _set_vis_windows(s2_bullet, [(b3_0, b4_1)])
     out["stage2_bullet"] = s2_bullet
 
     # Stage 2 Beat 5A: Real Blendkit 9mm Pistol Bullet (caught dead by soft Kevlar at Z=1.415)
@@ -1029,7 +1400,6 @@ def build_hero_assets(
             target_max_dim_m=0.017,
             ground_z0=False,
         )
-        # Keep projectile bullet mesh only; hide casing/powder/primer permanently
         for child in list(pistol_9mm.children_recursive):
             nm = child.name.lower()
             if any(k in nm for k in ("casing", "powder", "primer")):
@@ -1037,17 +1407,16 @@ def build_hero_assets(
                 child.hide_viewport = True
             elif child.type == "MESH":
                 _override_hierarchy_material(child, mats["copper_jacket"])
-        # Align 9mm nose along +X
         pistol_9mm.rotation_euler = (0.0, 0.0, math.radians(-90.0))
     except Exception as exc:  # noqa: BLE001
         print(f"[HeroAssets] 9mm Blendkit fallback: {exc}", flush=True)
         pistol_9mm = _build_morph_rifle_bullet("Stage2_9mmFallback", col, mats["copper_jacket"], mats["lead_core"], include_mushroom_key=False)
         pistol_9mm.scale = (0.58, 1.18, 1.18)
 
-    for fr in range(1609, 2041, 4):
+    for fr in range(b5_0, b5_1 + 1, 4):
         pistol_9mm.location = C.pistol_9mm_world_at(fr)
         pistol_9mm.keyframe_insert("location", frame=fr)
-    _set_hierarchy_vis_windows(pistol_9mm, [(1609, 2040)], skip_names=("casing", "powder", "primer"))
+    _set_hierarchy_vis_windows(pistol_9mm, [(b5_0, b5_1)], skip_names=("casing", "powder", "primer"))
     out["pistol_9mm"] = pistol_9mm
 
     # Stage 2 Beat 5B: Real Blendkit Steel Chef Knife sliding cleanly between parted Kevlar yarns!
@@ -1062,7 +1431,6 @@ def build_hero_assets(
             target_max_dim_m=0.26,
             ground_z0=False,
         )
-        # Orient blade longest axis along +X with flat spine vertical in XZ
         mn, mx = _world_bbox(knife_root)
         dims = mx - mn
         if dims.y >= dims.x and dims.y >= dims.z:
@@ -1070,14 +1438,12 @@ def build_hero_assets(
         elif dims.z >= dims.x and dims.z >= dims.y:
             knife_root.rotation_euler = (0.0, math.radians(90.0), 0.0)
         bpy.context.view_layer.update()
-        # Ensure flat thickness is along Y (thinnest axis = Y!)
         mn, mx = _world_bbox(knife_root)
         dims = mx - mn
         if dims.z < dims.y:
             knife_root.rotation_euler = (math.radians(90.0), knife_root.rotation_euler[1], knife_root.rotation_euler[2])
             bpy.context.view_layer.update()
             mn, mx = _world_bbox(knife_root)
-        # Shift so sharp front tip (+X max) sits at local (0,0,0) of knife_pivot!
         knife_root.parent = knife_pivot
         knife_root.location = (-mx.x, -0.5 * (mn.y + mx.y), -0.5 * (mn.z + mx.z))
         for ch in knife_root.children_recursive:
@@ -1104,10 +1470,11 @@ def build_hero_assets(
         knife_root.parent = knife_pivot
         col.objects.link(knife_root)
 
-    for fr in range(1813, 2041, 3):
+    f_kcut5 = C.EV["knife_cut"]
+    for fr in range(f_kcut5, b5_1 + 1, 3):
         knife_pivot.location = C.chef_knife_tip_world_at(fr)
         knife_pivot.keyframe_insert("location", frame=fr)
-    _set_hierarchy_vis_windows(knife_pivot, [(1813, 2040)])
+    _set_hierarchy_vis_windows(knife_pivot, [(f_kcut5, b5_1)])
     out["chef_knife"] = knife_pivot
 
     return out

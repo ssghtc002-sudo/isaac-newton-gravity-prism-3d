@@ -752,31 +752,44 @@ def _animate_defender_rigify(
     base_pos: tuple[float, float, float],
 ) -> None:
     """
-    Keyframe Hero Defender's complete acting performance across Stage 1:
-      - Beat 1A–1B (`f=1..186`): Tense tactical guard stance (arms down/forward, chest 100% clear!),
-        breathing, slight brace anticipation, eyes locked toward shooter.
-      - Beat 1C (`f=187..300`): 10,000x slow-mo freeze as bullet kisses Cordura & chest X-Ray Peephole opens.
-      - Beat 6A (`f=2041..2225`): Real-speed kinetic chest-impact recoil (`f=2041..2085`),
-        gloved right hand reaches to chest vest & plucks smoking flat slug (`f=2115..2160`),
-        confident smirk & casual flick away (`f=2190..2220`).
-      - Beat 6B (`f=2226..2280`): Holds relaxed confident survivor stance as camera whip-pans away.
+    Keyframe Hero Defender's complete acting performance across Stage 1 (V17.2 dynamic sync):
+      - Beat 1A–1B (`1..258`): Tense tactical guard stance (chest plate 100% clear!),
+        breathing, slight brace anticipation as bullet flies across the battlefield.
+      - Beat 1C (`259..330`): 10,000x slow-mo freeze as bullet kisses Cordura & chest X-Ray Peephole opens.
+      - Beat 6A (`2089..2285`): Real-speed kinetic chest-impact recoil, gloved right hand plucks
+        smoking flat slug (`EV["slug_pluck"]`), confident smirk & casual flick away (`EV["slug_flick"]`).
+      - Beat 6B (`2286..2340`): Holds relaxed confident survivor stance as camera whip-pans away.
     """
-    # Sample dense frames during active Stage 1 windows + impact peaks (zero wasted Stage 2 keys!)
-    frames_set: set[int] = {1, 28, 84, 85, 186, 187, 204, 212, 236, 300, 2040, 2041, 2225, 2226, 2280}
-    frames_set.update(range(1, 301, 10))
-    frames_set.update(range(85, 187, 5))
-    frames_set.update(range(2041, 2090, 2))   # 2f impact recoil window
-    frames_set.update(range(2090, 2226, 4))   # Smooth pluck, inspection & flick acting
-    frames_set.update(range(2226, 2281, 12))
-    frames = sorted(frames_set)
+    b1_1 = C.BEATS["beat1"][1]           # 330
+    b5_1 = C.BEATS["beat5"][1]           # 2088
+    b6_0 = C.BEATS["beat6"][0]           # 2089
+    b6_1 = C.TOTAL_FRAMES                # 2340
+    f_fire = C.EV["ak47_fire"]           # 20
+    f_def = C.EV["defender_cut"]         # 61
+    f_peep = C.EV["peephole_cut"]        # 259
+    f_touch = C.EV["vest_surface_touch"] # 270
+    f_pluck = C.EV["slug_pluck"]         # 2165
+    f_flick = C.EV["slug_flick"]         # 2245
+    f_whip = C.EV["loop_whip_start"]     # 2286
+
+    frames_set: set[int] = {
+        1, f_fire, f_def - 1, f_def, f_peep - 1, f_peep, f_touch, C.EV["peephole_open"],
+        C.EV["heart_lub_beat1"], b1_1, b5_1, b6_0, f_pluck, f_flick, f_whip - 1, f_whip, b6_1,
+    }
+    frames_set.update(range(1, b1_1 + 1, 10))
+    frames_set.update(range(f_def, f_peep + 1, 6))
+    frames_set.update(range(b6_0, b6_0 + 50, 2))   # 2f impact recoil window
+    frames_set.update(range(b6_0 + 50, f_whip, 4)) # Smooth pluck, inspection & flick acting
+    frames_set.update(range(f_whip, b6_1 + 1, 12))
+    frames = sorted(f for f in frames_set if 1 <= f <= b6_1)
 
     # 1. Animate root recoil offset (`C.defender_recoil_offset_at(f)`)
     for f in frames:
-        eff_f = 2041 if f == 2040 else f  # Match f=2040 to f=2041 so Beat 6A entry has zero motion-blur jump
+        eff_f = b6_0 if f == b5_1 else f  # Match b5_1 to b6_0 so Beat 6A entry has zero motion-blur jump
         off = C.defender_recoil_offset_at(eff_f)
         root.location = Vector((base_pos[0] + off[0], base_pos[1] + off[1], base_pos[2] + off[2]))
         root.keyframe_insert("location", frame=f)
-    _set_fcurve_constant_at_frames(root, {300, 2040})
+    _set_fcurve_constant_at_frames(root, {b1_1, b5_1})
 
     if arm is None:
         return
@@ -793,8 +806,6 @@ def _animate_defender_rigify(
     lip_l = _find_bone_name(arm, ("lip.L", "lips.L"))
     lip_r = _find_bone_name(arm, ("lip.R", "lips.R"))
 
-    # Reusable arm target presets in `(forward, anatomical_right, up)` character-space coords:
-    # Guard stance: both elbows bent naturally down & forward near lower waist/ribs (chest plate 100% clear!)
     guard_l_ua = (-0.08, -0.34, -0.94)
     guard_l_fa = (0.64, -0.10, -0.76)
     guard_l_ha = (0.76, 0.04, -0.64)
@@ -803,7 +814,6 @@ def _animate_defender_rigify(
     guard_r_fa = (0.68, 0.12, -0.72)
     guard_r_ha = (0.80, -0.02, -0.60)
 
-    # Impact recoil chest-brace flare (`f=2041..2085`)
     recoil_l_ua = (-0.24, -0.46, -0.85)
     recoil_l_fa = (0.52, -0.24, -0.82)
     recoil_l_ha = (0.64, -0.14, -0.75)
@@ -812,22 +822,18 @@ def _animate_defender_rigify(
     recoil_r_fa = (0.54, 0.24, -0.80)
     recoil_r_ha = (0.66, 0.14, -0.73)
 
-    # Right hand reaching across chest to pluck smoking flat slug (`f=2115`)
     pluck_r_ua = (0.44, 0.28, -0.85)
     pluck_r_fa = (0.56, -0.58, 0.59)
     pluck_r_ha = (0.35, -0.68, 0.64)
 
-    # Right hand pulling slug outward toward camera-left to inspect (`f=2158..2188`)
     hold_r_ua = (0.60, 0.22, -0.77)
     hold_r_fa = (0.76, -0.16, 0.63)
     hold_r_ha = (0.84, -0.12, 0.52)
 
-    # Right hand casual flick outward (`f=2190..2210`)
     flick_r_ua = (0.50, 0.38, -0.78)
     flick_r_fa = (0.74, 0.42, 0.52)
     flick_r_ha = (0.80, 0.50, 0.32)
 
-    # Relaxed confident aftermath (`f=2220..2280`)
     relax_l_ua = (-0.05, -0.26, -0.96)
     relax_l_fa = (0.34, -0.14, -0.93)
     relax_l_ha = (0.38, -0.10, -0.92)
@@ -837,19 +843,16 @@ def _animate_defender_rigify(
     relax_r_ha = (0.45, 0.10, -0.88)
 
     for f in frames:
-        # Lock f=2040 to exact f=2041 start pose for clean hard cut into Beat 6A
-        ef = 2041.0 if f == 2040 else float(f)
+        ef = float(b6_0) if f == b5_1 else float(f)
         t_s = ef / float(C.FPS)
 
-        # Breathing slows 10,000x during Beat 1C peephole
-        if ef <= 204.0:
+        if ef <= float(f_touch):
             breath = math.sin(t_s * 2.2)
-        elif ef <= 300.0:
-            breath = math.sin((204.0 / float(C.FPS)) * 2.2) + 0.05 * math.sin((ef - 204.0) * 0.04)
+        elif ef <= float(b1_1):
+            breath = math.sin((float(f_touch) / float(C.FPS)) * 2.2) + 0.05 * math.sin((ef - float(f_touch)) * 0.04)
         else:
-            breath = math.sin((t_s - 34.0) * 2.6)
+            breath = math.sin((t_s - float(b6_0) / float(C.FPS)) * 2.6)
 
-        # Default Beat 1 state
         chest_pitch = 2.0 - 1.2 * breath
         chest_yaw = -5.0
         chest_roll = 0.0
@@ -857,7 +860,7 @@ def _animate_defender_rigify(
         neck_pitch = -1.0
         neck_yaw = -4.0
         head_pitch = 0.5
-        head_yaw = -8.0   # Looking slightly toward incoming shooter (-X)
+        head_yaw = -8.0
         head_roll = 0.0
         jaw_deg = 0.8
         smirk = 0.0
@@ -868,25 +871,22 @@ def _animate_defender_rigify(
         l_curl, r_curl = 34.0, 36.0
         r_pinch = False
 
-        if 85.0 <= ef <= 204.0:
-            # Beat 1B: subtle tension brace as 7.62mm bullet closes in
-            brace = _smoothstep(115.0, 195.0, ef)
+        if float(f_def) <= ef <= float(f_touch):
+            brace = _smoothstep(float(f_def + 45), float(f_touch - 8), ef)
             chest_pitch += 2.5 * brace
             head_pitch += 2.0 * brace
             jaw_deg = 0.8 + 1.5 * brace
-        elif 204.0 < ef <= 300.0:
-            # Beat 1C: frozen slow-mo impact moment (micro-tremor only)
-            trem = _smoothstep(204.0, 225.0, ef)
+        elif float(f_touch) < ef <= float(b1_1):
+            trem = _smoothstep(float(f_touch), float(f_touch + 22), ef)
             chest_pitch = 4.2 - 1.6 * trem
             head_pitch = 2.5 - 1.0 * trem
             jaw_deg = 2.4 + 1.2 * trem
-        elif ef >= 2041.0:
-            # Beat 6A/6B: Kinetic recoil -> look down & pluck smoking slug -> inspect -> smirk & flick!
-            recoil_env = _smoothstep(2041.0, 2058.0, ef) * (1.0 - _smoothstep(2062.0, 2102.0, ef))
-            # Head lags chest recoil by ~4 frames (somatic kinetic chain!)
-            head_recoil = _smoothstep(2045.0, 2063.0, ef) * (1.0 - _smoothstep(2066.0, 2105.0, ef))
-            look_chest = _smoothstep(2092.0, 2116.0, ef) * (1.0 - _smoothstep(2148.0, 2178.0, ef))
-            smirk = _smoothstep(2168.0, 2196.0, ef)
+        elif ef >= float(b6_0):
+            dt = ef - float(b6_0)
+            recoil_env = _smoothstep(0.0, 18.0, dt) * (1.0 - _smoothstep(22.0, 62.0, dt))
+            head_recoil = _smoothstep(4.0, 22.0, dt) * (1.0 - _smoothstep(26.0, 65.0, dt))
+            look_chest = _smoothstep(50.0, 74.0, dt) * (1.0 - _smoothstep(108.0, 138.0, dt))
+            smirk = _smoothstep(126.0, 156.0, dt)
 
             chest_pitch = -11.5 * recoil_env + 3.5 * look_chest - 1.1 * breath
             chest_yaw = -4.0 + 5.5 * recoil_env - 4.0 * look_chest + 3.0 * smirk
@@ -899,16 +899,13 @@ def _animate_defender_rigify(
             head_yaw = -6.0 + 4.0 * head_recoil - 6.0 * look_chest + 9.0 * smirk
             head_roll = -3.0 * head_recoil + 4.5 * smirk
 
-            # Impact exhale jaw open (<= 10 deg) then relaxed smirk close
             jaw_deg = 9.5 * head_recoil + 0.8 * (1.0 - head_recoil)
-            # Eye saccades lead head turns by ~5 frames!
-            eye_down = _smoothstep(2087.0, 2108.0, ef) * (1.0 - _smoothstep(2143.0, 2170.0, ef))
-            eye_cam = _smoothstep(2162.0, 2186.0, ef)
+            eye_down = _smoothstep(45.0, 68.0, dt) * (1.0 - _smoothstep(103.0, 130.0, dt))
+            eye_cam = _smoothstep(120.0, 146.0, dt)
             eye_du = -0.020 * eye_down + 0.004 * eye_cam
             eye_dr = -0.008 + 0.014 * eye_cam
 
-            # Left arm: brace flare -> settle to relaxed hip guard
-            l_settle = _smoothstep(2085.0, 2145.0, ef)
+            l_settle = _smoothstep(44.0, 104.0, dt)
             l_base_ua = _lerp3(guard_l_ua, relax_l_ua, l_settle)
             l_base_fa = _lerp3(guard_l_fa, relax_l_fa, l_settle)
             l_base_ha = _lerp3(guard_l_ha, relax_l_ha, l_settle)
@@ -917,73 +914,72 @@ def _animate_defender_rigify(
             l_ha = _lerp3(l_base_ha, recoil_l_ha, recoil_env)
             l_curl = _lerp(32.0, 20.0, l_settle) - 16.0 * recoil_env
 
-            # Right arm: recoil -> reach chest & pluck (f=2115) -> pull out & inspect (f=2158) -> flick (f=2190..2210) -> relax
-            if ef <= 2088.0:
+            f_reach_start = float(f_pluck - 28)
+            f_hold_end = float(f_flick)
+            f_hold_start = float(f_pluck + 43)
+            f_flick_end = float(f_flick + 18)
+            if ef <= f_reach_start:
                 r_ua = _lerp3(guard_r_ua, recoil_r_ua, recoil_env)
                 r_fa = _lerp3(guard_r_fa, recoil_r_fa, recoil_env)
                 r_ha = _lerp3(guard_r_ha, recoil_r_ha, recoil_env)
                 r_curl = 34.0 - 18.0 * recoil_env
-            elif ef <= 2115.0:
-                u = _smoothstep(2088.0, 2115.0, ef)
+            elif ef <= float(f_pluck):
+                u = _smoothstep(f_reach_start, float(f_pluck), ef)
                 r_ua = _lerp3(guard_r_ua, pluck_r_ua, u)
                 r_fa = _lerp3(guard_r_fa, pluck_r_fa, u)
                 r_ha = _lerp3(guard_r_ha, pluck_r_ha, u)
                 r_curl = _lerp(28.0, 42.0, u)
                 r_pinch = u > 0.55
-            elif ef <= 2158.0:
-                u = _smoothstep(2115.0, 2158.0, ef)
+            elif ef <= f_hold_start:
+                u = _smoothstep(float(f_pluck), f_hold_start, ef)
                 r_ua = _lerp3(pluck_r_ua, hold_r_ua, u)
                 r_fa = _lerp3(pluck_r_fa, hold_r_fa, u)
                 r_ha = _lerp3(pluck_r_ha, hold_r_ha, u)
                 r_curl = 42.0
                 r_pinch = True
-            elif ef <= 2190.0:
+            elif ef <= f_hold_end:
                 r_ua, r_fa, r_ha = hold_r_ua, hold_r_fa, hold_r_ha
                 r_curl = 40.0
                 r_pinch = True
-            elif ef <= 2208.0:
-                u = _smoothstep(2190.0, 2208.0, ef)
+            elif ef <= f_flick_end:
+                u = _smoothstep(f_hold_end, f_flick_end, ef)
                 r_ua = _lerp3(hold_r_ua, flick_r_ua, u)
                 r_fa = _lerp3(hold_r_fa, flick_r_fa, u)
                 r_ha = _lerp3(hold_r_ha, flick_r_ha, u)
                 r_curl = _lerp(40.0, 10.0, u)
                 r_pinch = False
             else:
-                u = _smoothstep(2208.0, 2248.0, ef)
+                u = _smoothstep(f_flick_end, f_flick_end + 40.0, ef)
                 r_ua = _lerp3(flick_r_ua, relax_r_ua, u)
                 r_fa = _lerp3(flick_r_fa, relax_r_fa, u)
                 r_ha = _lerp3(flick_r_ha, relax_r_ha, u)
                 r_curl = _lerp(10.0, 22.0, u)
 
-        # Apply spine, head & shoulder acting
         _set_rig_bone_arm_euler(arm, torso_b, basis, pitch_deg=torso_pitch, yaw_deg=0.0, roll_deg=0.0, frame=f)
         _set_rig_bone_arm_euler(arm, chest_b, basis, pitch_deg=chest_pitch, yaw_deg=chest_yaw, roll_deg=chest_roll, frame=f)
         _set_rig_bone_arm_euler(arm, neck_b, basis, pitch_deg=neck_pitch, yaw_deg=neck_yaw, roll_deg=0.0, frame=f)
         _set_rig_bone_arm_euler(arm, head_b, basis, pitch_deg=head_pitch, yaw_deg=head_yaw, roll_deg=head_roll, frame=f)
 
-        # Subtle clavicle elevation coupling when right arm raises for pluck/inspect
-        r_sh_elev = 5.5 if (2100.0 <= ef <= 2212.0) else 0.0
+        r_sh_elev = 5.5 if (float(f_pluck - 15) <= ef <= float(f_flick + 22)) else 0.0
         _set_rig_bone_arm_euler(arm, sh_l, basis, pitch_deg=0.0, yaw_deg=0.0, roll_deg=-2.0, frame=f)
         _set_rig_bone_arm_euler(arm, sh_r, basis, pitch_deg=0.0, yaw_deg=0.0, roll_deg=2.0 - r_sh_elev, frame=f)
 
-        # Jaw, eyes & subtle smirk
         _set_rig_bone_arm_euler(arm, jaw_b, basis, pitch_deg=max(0.0, min(12.0, jaw_deg)), frame=f)
         _set_rig_bone_arm_loc(arm, eyes_b, basis, df=eye_df, dr=eye_dr, du=eye_du, frame=f)
-        if smirk > 0.0 or ef >= 2041.0:
+        if smirk > 0.0 or ef >= float(b6_0):
             _set_rig_bone_arm_loc(arm, lip_l, basis, df=-0.002 * smirk, dr=-0.002 * smirk, du=0.0035 * smirk, frame=f)
             _set_rig_bone_arm_loc(arm, lip_r, basis, df=-0.001 * smirk, dr=0.0015 * smirk, du=0.0020 * smirk, frame=f)
 
-        # Exact roll-proof FK arms & curled hands (ZERO T-pose / ZERO A-pose!)
         _pose_fk_arm_chain(arm, "L", basis, l_ua, l_fa, l_ha, frame=f)
         _pose_fk_arm_chain(arm, "R", basis, r_ua, r_fa, r_ha, frame=f)
         _pose_rigify_fingers(arm, "L", curl_deg=l_curl, thumb_curl_deg=16.0, pinch_index=False, frame=f)
         _pose_rigify_fingers(arm, "R", curl_deg=r_curl, thumb_curl_deg=18.0, pinch_index=r_pinch, frame=f)
 
-    _set_fcurve_constant_at_frames(arm, {300, 2040})
+    _set_fcurve_constant_at_frames(arm, {b1_1, b5_1})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. Shooter Rigify Animation (AK-47 Aiming Stance & Firing Kickback f=28..36)
+# 4. Shooter Rigify Animation (AK-47 Aiming Stance & Firing Kickback)
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _animate_shooter_rigify(
@@ -994,19 +990,29 @@ def _animate_shooter_rigify(
 ) -> None:
     """
     Keyframe Shooter facing `+X` in a tactical AK-47 shoulder-aiming stance with crisp
-    recoil kickback on `f=28..36` (`EV["ak47_fire"] = 28`) and exact loop match `f=2280 == f=1`.
+    recoil kickback around `EV["ak47_fire"]` and exact loop match `f=TOTAL_FRAMES == f=1`.
     """
-    frames_set: set[int] = {1, 20, 26, 28, 30, 32, 34, 36, 42, 52, 70, 84, 300, 2040, 2041, 2226, 2280}
-    frames_set.update(range(27, 41, 2))
-    frames = sorted(frames_set)
+    f_fire = C.EV["ak47_fire"]
+    b1_1 = C.BEATS["beat1"][1]
+    b5_1 = C.BEATS["beat5"][1]
+    b6_0 = C.BEATS["beat6"][0]
+    b6_1 = C.TOTAL_FRAMES
+    f_whip = C.EV["loop_whip_start"]
 
-    # Root firing kickback (-X backward nudge on f=28..36, identical at f=1 and f=2280)
+    frames_set: set[int] = {
+        1, max(1, f_fire - 8), max(1, f_fire - 2), f_fire, f_fire + 2, f_fire + 4,
+        f_fire + 6, f_fire + 8, f_fire + 14, f_fire + 24, C.SUBSHOTS["1A"][1],
+        b1_1, b5_1, b6_0, f_whip, b6_1,
+    }
+    frames_set.update(range(max(1, f_fire - 1), f_fire + 13, 2))
+    frames = sorted(f for f in frames_set if 1 <= f <= b6_1)
+
     for f in frames:
-        ef = 1.0 if f in (2040, 2280) else float(f)
-        kick = _smoothstep(27.0, 32.0, ef) * (1.0 - _smoothstep(34.0, 52.0, ef))
+        ef = 1.0 if f in (b5_1, b6_1) else float(f)
+        kick = _smoothstep(float(f_fire - 1), float(f_fire + 4), ef) * (1.0 - _smoothstep(float(f_fire + 6), float(f_fire + 24), ef))
         root.location = Vector((base_pos[0] - 0.024 * kick, base_pos[1], base_pos[2]))
         root.keyframe_insert("location", frame=f)
-    _set_fcurve_constant_at_frames(root, {300, 2040})
+    _set_fcurve_constant_at_frames(root, {b1_1, b5_1})
 
     if arm is None:
         return
@@ -1019,8 +1025,6 @@ def _animate_shooter_rigify(
     sh_l = _find_bone_name(arm, ("shoulder.L", "clavicle.L"))
     sh_r = _find_bone_name(arm, ("shoulder.R", "clavicle.R"))
 
-    # Rifle-shouldering arm vectors in `(forward, anatomical_right, up)` space
-    # Right arm: tucked into pistol grip/trigger; Left arm: reaching forward to AK-47 handguard
     aim_r_ua = (0.72, 0.34, -0.60)
     aim_r_fa = (0.76, -0.44, 0.48)
     aim_r_ha = (0.86, -0.22, 0.46)
@@ -1038,11 +1042,10 @@ def _animate_shooter_rigify(
     kick_l_ha = (0.88, 0.22, 0.42)
 
     for f in frames:
-        ef = 1.0 if f in (2040, 2280) else float(f)
-        kick = _smoothstep(27.0, 32.0, ef) * (1.0 - _smoothstep(34.0, 52.0, ef))
-        head_kick = _smoothstep(29.0, 34.0, ef) * (1.0 - _smoothstep(36.0, 54.0, ef))
+        ef = 1.0 if f in (b5_1, b6_1) else float(f)
+        kick = _smoothstep(float(f_fire - 1), float(f_fire + 4), ef) * (1.0 - _smoothstep(float(f_fire + 6), float(f_fire + 24), ef))
+        head_kick = _smoothstep(float(f_fire + 1), float(f_fire + 6), ef) * (1.0 - _smoothstep(float(f_fire + 8), float(f_fire + 26), ef))
 
-        # Slight forward combat crouch + crisp recoil pitch back on fire
         _set_rig_bone_arm_euler(arm, torso_b, basis, pitch_deg=4.5 - 2.0 * kick, yaw_deg=-10.0, frame=f)
         _set_rig_bone_arm_euler(arm, chest_b, basis, pitch_deg=5.0 - 6.5 * kick, yaw_deg=-12.0 + 3.5 * kick, frame=f)
         _set_rig_bone_arm_euler(arm, neck_b, basis, pitch_deg=4.0 - 3.5 * head_kick, yaw_deg=10.0, frame=f)
@@ -1062,7 +1065,7 @@ def _animate_shooter_rigify(
         _pose_rigify_fingers(arm, "R", curl_deg=48.0, thumb_curl_deg=26.0, pinch_index=True, frame=f)
         _pose_rigify_fingers(arm, "L", curl_deg=44.0, thumb_curl_deg=22.0, pinch_index=False, frame=f)
 
-    _set_fcurve_constant_at_frames(arm, {300, 2040})
+    _set_fcurve_constant_at_frames(arm, {b1_1, b5_1})
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1503,15 +1506,19 @@ def _build_pko_character(
 
 def _keyframe_stage1_visibility(objs: list[bpy.types.Object]) -> None:
     """
-    Hide Stage 1 characters during Stage 2 (`f=301..2040`, `CONSTANT` keyframes)
-    for maximum Cycles render speed while keeping Beats 1 (`f=1..300`) & 6 (`f=2041..2280`) visible.
+    Hide Stage 1 characters during Stage 2 (`beat2..beat5`, `CONSTANT` keyframes)
+    for maximum Cycles render speed while keeping Beats 1 & 6 visible.
     """
+    b1_1 = C.BEATS["beat1"][1]
+    b2_0 = C.BEATS["beat2"][0]
+    b5_1 = C.BEATS["beat5"][1]
+    b6_0 = C.BEATS["beat6"][0]
     schedule = (
         (1, False),
-        (300, False),
-        (301, True),
-        (2040, True),
-        (2041, False),
+        (b1_1, False),
+        (b2_0, True),
+        (b5_1, True),
+        (b6_0, False),
         (C.TOTAL_FRAMES, False),
     )
     for obj in objs:

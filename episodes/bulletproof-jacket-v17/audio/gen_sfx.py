@@ -274,8 +274,8 @@ def sfx_whoosh(
     # Asymmetric bell peaking cleanly at apex_ratio
     bell = np.where(
         u <= apex_ratio,
-        np.sin(0.5 * math.pi * (u / max(1e-4, apex_ratio))) ** 1.7,
-        np.cos(0.5 * math.pi * ((u - apex_ratio) / max(1e-4, 1.0 - apex_ratio))) ** 1.9,
+        np.maximum(0.0, np.sin(0.5 * math.pi * (u / max(1e-4, apex_ratio)))) ** 1.7,
+        np.maximum(0.0, np.cos(0.5 * math.pi * ((u - apex_ratio) / max(1e-4, 1.0 - apex_ratio)))) ** 1.9,
     ).astype(np.float32)
 
     # Sub pressure push (40-80 Hz)
@@ -813,8 +813,8 @@ def sfx_kevlar_impact_and_shimmer(
     # Rising tension envelope peaking smoothly at peak_s (1.95s)
     u_peak = np.where(
         t <= peak_s,
-        (t / max(1e-4, peak_s)) ** 0.85,
-        np.exp(-((t - peak_s) / 0.82) ** 1.6),
+        np.maximum(0.0, t / max(1e-4, peak_s)) ** 0.85,
+        np.exp(-((np.maximum(0.0, t - peak_s) / 0.82) ** 1.6)),
     ).astype(np.float32)
 
     # Stretching aramid pitch climbs slightly under load then stabilizes
@@ -1319,12 +1319,62 @@ def sfx_loop_whip_pan(rng: np.random.Generator, dur_s: float) -> np.ndarray:
     return normalize_peak(pan_sweep_stereo(mono, pan_curve), 0.90)
 
 
+def sfx_layers_explode_slide(rng: np.random.Generator) -> np.ndarray:
+    """Beat 2 (`stage2_enter` -> `explode_peak`): Precision hydraulic/tactical 5-layer fan-out glide."""
+    dur_s = 0.68
+    n = int(round(dur_s * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+    u = t / dur_s
+    sub = np.sin(2.0 * math.pi * (46.0 + 28.0 * u) * t).astype(np.float32) * env_asr(n, 0.05, 0.16)
+    sub = bp_filter(sub, 38.0, 86.0, order=2)
+    f_sw = 260.0 + 480.0 * (u ** 0.85)
+    mid = (0.38 * np.sin(2.0 * math.pi * np.cumsum(f_sw) / SR) + 0.62 * bp_filter(pink_noise(rng, n), 300.0, 1750.0, order=2)).astype(np.float32)
+    mid *= env_asr(n, 0.06, 0.18)
+    hi = bp_filter(rng.standard_normal(n).astype(np.float32), 4200.0, 10200.0, order=2) * env_asr(n, 0.04, 0.14)
+    return normalize_peak(pan_sweep_stereo(0.46 * sub + 0.50 * mid + 0.24 * hi, -0.45 + 0.90 * u), 0.78)
+
+
+def sfx_layer_highlight_tick(rng: np.random.Generator, pitch_hz: float = 1320.0, pan: float = 0.0) -> np.ndarray:
+    """Clean, subtle tactical HUD tick as each of the 5 exploded armor layers highlights in Beat 2."""
+    dur_s = 0.12
+    n = int(round(dur_s * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+    tone = (
+        0.60 * np.sin(2.0 * math.pi * pitch_hz * t) * np.exp(-t / 0.024)
+        + 0.30 * np.sin(2.0 * math.pi * (pitch_hz * 1.5) * t) * np.exp(-t / 0.015)
+        + 0.25 * bp_filter(rng.standard_normal(n).astype(np.float32), 4200.0, 9600.0, order=3) * env_ad(n, 0.0005, 0.010, 2.2)
+    ).astype(np.float32)
+    return pan_stereo(normalize_peak(tone, 0.72), pan)
+
+
+def sfx_layers_snap_shut_clack(rng: np.random.Generator) -> np.ndarray:
+    """Beat 2 (`layers_snap_shut`): Crisp heavy ballistic armor stack SHLACK-CLACK locking tight before impact!"""
+    dur_s = 0.42
+    n = int(round(dur_s * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+    st = np.zeros((n, CHANNELS), dtype=np.float32)
+    # 1. Fast inward pneumatic suction whoosh (0.00..0.14s)
+    w_in = sfx_whoosh(rng, dur_s=0.16, pan_from=0.55, pan_to=0.0, lo_hz=260.0, hi_hz=2200.0, sub_hz=64.0, apex_ratio=0.75)
+    add_stereo(st, w_in, 0.0, gain=0.62)
+    # 2. Heavy precision ceramic-steel CLACK right at +0.14s!
+    cn = int(round(0.24 * SR))
+    tc = np.arange(cn, dtype=np.float64) / SR
+    sub = np.sin(2.0 * math.pi * (78.0 * np.exp(-tc / 0.035) + 42.0) * tc).astype(np.float32) * env_ad(cn, 0.001, 0.095, 1.9)
+    mid = (
+        0.55 * bp_filter(pink_noise(rng, cn), 320.0, 1850.0, order=3) * env_ad(cn, 0.001, 0.042, 2.2)
+        + 0.45 * np.sin(2.0 * math.pi * 1180.0 * tc) * np.exp(-tc / 0.018)
+    ).astype(np.float32)
+    hi = bp_filter(rng.standard_normal(cn).astype(np.float32), 4200.0, 11400.0, order=3) * env_ad(cn, 0.0006, 0.024, 2.4)
+    add_stereo(st, pan_stereo(0.76 * sub + 0.62 * mid + 0.44 * hi, 0.0), 0.14, gain=0.96)
+    return normalize_peak(soft_clip(st, drive=1.20), 0.92)
+
+
 # ==============================================================================
 # MASTER SFX STEM ASSEMBLY & VERIFICATION
 # ==============================================================================
 
 def build_sfx_array() -> np.ndarray:
-    """Assemble the complete 38.000 s 48 kHz stereo SFX stem synced ±1 frame to `bpj_contract.EV`."""
+    """Assemble the complete 39.000 s 48 kHz stereo SFX stem synced ±1 frame to `bpj_contract.EV` (V17.2)."""
     rng = np.random.default_rng(20261202)
     bus = np.zeros((TOTAL_SAMPLES, CHANNELS), dtype=np.float32)
 
@@ -1337,19 +1387,18 @@ def build_sfx_array() -> np.ndarray:
     # 0. Continuous subtle outdoor desert wind / studio room-tone bed (-36 dB)
     bus += synth_room_tone_bed(rng)
 
-    # ── BEAT 1: AK-47 Blast, 0.08x Bullet Flight & Chest Heart Peephole (f=1..300) ──
+    # ── BEAT 1: AK-47 Blast, EPIC 3.3s Bullet Tracking Ride & Heart Peephole (f=1..330) ──
     add_stereo(bus, sfx_ak47_bolt_rack(rng), ev_time("bolt_rack"), gain=0.72)
     add_stereo(bus, sfx_ak47_fire_hybrid(rng, gun_a, gun_b), ev_time("ak47_fire"), gain=0.96)
 
-    slowmo_dur = frame_time(186) - ev_time("bullet_exit_muzzle")  # f=34..186 (2.533 s)
-    add_stereo(bus, sfx_slowmo_bullet_whoosh(rng, slowmo_dur), ev_time("bullet_exit_muzzle"), gain=0.54)
+    slowmo_dur = frame_time(C.SUBSHOTS["1B"][1]) - ev_time("bullet_exit_muzzle")
+    add_stereo(bus, sfx_slowmo_bullet_whoosh(rng, slowmo_dur), ev_time("bullet_exit_muzzle"), gain=0.58)
 
-    # Subtle cut air accent into Defender bracing (f=85) & chest push-in (f=187)
     add_stereo(
         bus,
         sfx_whoosh(rng, dur_s=0.20, pan_from=-0.35, pan_to=0.30, apex_ratio=0.45),
         ev_time("defender_cut") - 0.09,
-        gain=0.26,
+        gain=0.28,
     )
     add_stereo(
         bus,
@@ -1362,18 +1411,25 @@ def build_sfx_array() -> np.ndarray:
     add_stereo(bus, sfx_peephole_open(rng), ev_time("peephole_open"), gain=0.58)
     add_stereo(
         bus,
-        sfx_lub_dub_heartbeat(rng, dub_delay_s=0.187, base_hz=50.0, imax_weight=1.05, pan=0.06),
+        sfx_lub_dub_heartbeat(rng, dub_delay_s=0.187, base_hz=50.0, imax_weight=1.08, pan=0.06),
         ev_time("heart_lub_beat1"),
-        gain=0.82,
+        gain=0.84,
     )
 
-    # ── BEAT 2: Stage 2 Cutaway, Cordura Rip, Ceramic Shatter & Copper Squish (f=301..750) ──
-    add_stereo(
-        bus,
-        sfx_whoosh(rng, dur_s=0.26, pan_from=-0.50, pan_to=0.50, apex_ratio=0.46),
-        ev_time("stage2_enter") - 0.12,
-        gain=0.52,
-    )
+    # ── BEAT 2: 3D EXPLODED 5-LAYER SHOWCASE FIRST -> SNAP SHUT! (f=331..780) ──
+    add_stereo(bus, sfx_layers_explode_slide(rng), ev_time("stage2_enter"), gain=0.62)
+    for k_idx, (hl_key, hz, pan_v) in enumerate((
+        ("hl_cordura", 1046.0, -0.32),
+        ("hl_ceramic", 1175.0, -0.16),
+        ("hl_kevlar",  1318.0,  0.00),
+        ("hl_uhmwpe",  1397.0, +0.16),
+        ("hl_foam",    1568.0, +0.32),
+    )):
+        if hl_key in C.EV:
+            add_stereo(bus, sfx_layer_highlight_tick(rng, pitch_hz=hz, pan=pan_v), ev_time(hl_key), gain=0.36)
+    add_stereo(bus, sfx_layers_snap_shut_clack(rng), ev_time("layers_snap_shut") - 0.14, gain=0.84)
+
+    # ── BEAT 3: Supersonic Impact! Cordura Rip, Ceramic Shatter + Golden Kevlar Catcher's Mitt (f=781..1230) ──
     add_stereo(bus, sfx_cordura_rip(rng), ev_time("cordura_rip"), gain=0.78)
     add_stereo(bus, sfx_ceramic_contact_crack(rng), ev_time("ceramic_contact"), gain=0.70)
     add_stereo(
@@ -1384,11 +1440,10 @@ def build_sfx_array() -> np.ndarray:
     )
     add_stereo(bus, sfx_ceramic_shatter_burst(rng), ev_time("ceramic_shatter"), gain=0.92)
 
-    squish_start = frame_time(540)
-    squish_dur = (ev_time("bullet_flatten_peak") - squish_start) + 0.35  # f=540..640+tail
+    squish_start = ev_time("ceramic_shatter") + 0.55
+    squish_dur = max(0.65, (ev_time("bullet_flatten_peak") - squish_start) + 0.35)
     add_stereo(bus, sfx_metallic_copper_squish(rng, squish_dur), squish_start, gain=0.72)
 
-    # ── BEAT 3: 30-Ply Golden Kevlar Shimmer, CC0 Braam & Spin-Down Dead Stop (f=751..1182) ──
     add_stereo(
         bus,
         sfx_whoosh(rng, dur_s=0.20, pan_from=0.35, pan_to=-0.35, apex_ratio=0.45),
@@ -1397,26 +1452,24 @@ def build_sfx_array() -> np.ndarray:
     )
     add_stereo(bus, sfx_kevlar_impact_and_shimmer(rng, sub_braam), ev_time("kevlar_impact"), gain=0.86)
 
-    spin_dur = ev_time("spin_zero_stop") - ev_time("catcher_mitt_cut")  # f=973..1110 (2.283 s)
+    spin_dur = max(0.60, ev_time("spin_zero_stop") - ev_time("catcher_mitt_cut"))
     add_stereo(bus, sfx_spin_down_dead_stop(rng, spin_dur), ev_time("catcher_mitt_cut"), gain=0.76)
 
-    # ── BEAT 4: 350 ms SILENCE CLIMAX -> IMAX SLEDGEHAMMER + LUB-DUB & TRAUMA FOAM (f=1183..1608) ──
-    # HUGE cinematic chest sledgehammer sub-thump at f=1188 (19.800s) INSIDE BGM silence (f=1183..1204)
+    # ── BEAT 4: 350 ms SILENCE CLIMAX -> IMAX SLEDGEHAMMER + LUB-DUB & TRAUMA FOAM (f=1231..1650) ──
     add_stereo(bus, sfx_imax_backface_sledgehammer(rng, sub_braam), ev_time("backface_punch"), gain=1.00)
 
-    # Crystal-clear double LUB-DUB heartbeat right at f=1189 (19.817s) & f=1201 (20.017s)
-    dub_gap_s = frame_time(1201) - frame_time(1189)  # exact 12 frames = 0.200 s
+    f_punch = C.EV["backface_punch"]
+    dub_gap_s = frame_time(12)  # exact 12 frames = 0.200 s
     add_stereo(
         bus,
         sfx_lub_dub_heartbeat(rng, dub_delay_s=dub_gap_s, base_hz=50.0, imax_weight=1.22, pan=0.0),
-        frame_time(1189),
+        frame_time(f_punch + 1),
         gain=0.98,
     )
-    # Secondary softer cardiac follow-up pulse at f=1239 (50 frames later, matching bpj_contract heart cycle)
     add_stereo(
         bus,
         sfx_lub_dub_heartbeat(rng, dub_delay_s=dub_gap_s, base_hz=50.0, imax_weight=0.95, pan=0.02),
-        frame_time(1239),
+        frame_time(f_punch + 51),
         gain=0.58,
     )
 
@@ -1429,7 +1482,7 @@ def build_sfx_array() -> np.ndarray:
     )
     add_stereo(bus, sfx_foam_pneumatic_disperse(rng), ev_time("foam_disperse_peak") - 0.65, gain=0.74)
 
-    # ── BEAT 5: Ceramic Plate Lift, Muted 9mm Catch & Razor Chef Knife Slice (f=1609..2040) ──
+    # ── BEAT 5: Ceramic Plate Lift, Muted 9mm Catch & Razor Chef Knife Slice (f=1651..2088) ──
     add_stereo(
         bus,
         sfx_whoosh(rng, dur_s=0.20, pan_from=0.30, pan_to=-0.30, apex_ratio=0.45),
@@ -1444,15 +1497,14 @@ def build_sfx_array() -> np.ndarray:
         ev_time("knife_cut") - 0.09,
         gain=0.36,
     )
-    # Razor metallic *shing* + sinister thread-parting slice (0.11s gleaming lead-in peaks at f=1855)
     add_stereo(bus, sfx_knife_shing_and_thread_slice(rng), ev_time("knife_part_threads") - 0.11, gain=0.84)
 
-    # ── BEAT 6: 1.0x Speed-Ramp Snap, Vest Thud, Slug Pluck, Flick & Loop Whip (f=2041..2280) ──
+    # ── BEAT 6: 1.0x Speed-Ramp Snap, Vest Thud, Slug Pluck, Flick & Loop Whip (f=2089..2340) ──
     add_stereo(bus, sfx_payoff_speedramp_and_vest_thud(rng), ev_time("payoff_cut") - 0.14, gain=0.92)
     add_stereo(bus, sfx_slug_pluck_pop(rng), ev_time("slug_pluck"), gain=0.74)
     add_stereo(bus, sfx_slug_flick_ping_whoosh(rng), ev_time("slug_flick"), gain=0.82)
 
-    whip_dur = DURATION_S - ev_time("loop_whip_start")  # f=2226..2280 (0.900 s)
+    whip_dur = DURATION_S - ev_time("loop_whip_start")
     add_stereo(bus, sfx_loop_whip_pan(rng, whip_dur), ev_time("loop_whip_start"), gain=0.84)
 
     # Clean sub-sonic DC/rumble high-pass (26 Hz) + peak ceiling guard + 8 ms anti-click micro-fades

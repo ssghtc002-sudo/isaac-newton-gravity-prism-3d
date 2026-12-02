@@ -1,23 +1,23 @@
 {
   "episode": "bulletproof-jacket-v17",
   "title": "How 1 Inch of Armor Stops an AK-47 Bullet",
-  "audioVersion": "v17.1",
-  "duration_s": 38.0,
+  "audioVersion": "v17.2",
+  "duration_s": 39.0,
   "voice": "en-US-BrianNeural",
   "pitch": "-1Hz",
   "sampleRate": 48000,
   "fps": 60,
-  "totalSamples": 1824000,
+  "totalSamples": 1872000,
   "truncatedWords": 0,
   "lines": [
     {
       "id": "seg01_hook",
       "beat": "beat1",
       "start_s": 0.05,
-      "end_s": 4.788,
-      "text": "When an AK-47 fires at your chest, barely one inch of vest protects your beating heart.",
+      "end_s": 5.2908,
+      "text": "When an AK-47 fires at your chest, a supersonic bullet screams straight toward your beating heart.",
       "rate": "+0%",
-      "atempo": 1.0771,
+      "atempo": 1.0615,
       "pause_before_ms": 0,
       "actual_gap_before_ms": 50.0,
       "exact_word_boundary": true,
@@ -25,642 +25,692 @@
         {
           "word": "When",
           "start_s": 0.05,
-          "end_s": 0.1045
+          "end_s": 0.1065
         },
         {
           "word": "an",
-          "start_s": 0.116,
-          "end_s": 0.2668
+          "start_s": 0.1183,
+          "end_s": 0.2715
         },
         {
           "word": "AK-47",
-          "start_s": 0.2784,
-          "end_s": 1.3566
+          "start_s": 0.2951,
+          "end_s": 1.3912
         },
         {
           "word": "fires",
-          "start_s": 1.3682,
-          "end_s": 1.774
+          "start_s": 1.403,
+          "end_s": 1.8037
         },
         {
           "word": "at",
-          "start_s": 1.7856,
-          "end_s": 1.8667
+          "start_s": 1.8155,
+          "end_s": 1.898
         },
         {
           "word": "your",
-          "start_s": 1.8783,
-          "end_s": 1.9827
+          "start_s": 1.9098,
+          "end_s": 2.0159
         },
         {
           "word": "chest,",
-          "start_s": 1.9943,
-          "end_s": 2.4117
+          "start_s": 2.0276,
+          "end_s": 2.4284
         },
         {
-          "word": "barely",
-          "start_s": 2.4928,
-          "end_s": 2.8291
+          "word": "a",
+          "start_s": 2.5344,
+          "end_s": 2.5816
         },
         {
-          "word": "one",
-          "start_s": 2.8406,
-          "end_s": 3.0725
+          "word": "supersonic",
+          "start_s": 2.5934,
+          "end_s": 3.2416
         },
         {
-          "word": "inch",
-          "start_s": 3.0841,
-          "end_s": 3.316
+          "word": "bullet",
+          "start_s": 3.2534,
+          "end_s": 3.548
         },
         {
-          "word": "of",
-          "start_s": 3.3276,
-          "end_s": 3.3972
+          "word": "screams",
+          "start_s": 3.5598,
+          "end_s": 3.937
         },
         {
-          "word": "vest",
-          "start_s": 3.4088,
-          "end_s": 3.6638
+          "word": "straight",
+          "start_s": 3.9488,
+          "end_s": 4.3023
         },
         {
-          "word": "protects",
-          "start_s": 3.6754,
-          "end_s": 4.1044
+          "word": "toward",
+          "start_s": 4.3141,
+          "end_s": 4.5852
         },
         {
           "word": "your",
-          "start_s": 4.116,
-          "end_s": 4.2087
+          "start_s": 4.597,
+          "end_s": 4.6913
         },
         {
           "word": "beating",
-          "start_s": 4.2203,
-          "end_s": 4.4638
+          "start_s": 4.7031,
+          "end_s": 4.9506
         },
         {
           "word": "heart.",
-          "start_s": 4.4754,
-          "end_s": 4.788
+          "start_s": 4.9624,
+          "end_s": 5.2908
         }
       ]
     },
     {
-      "id": "seg02_ceramic",
+      "id": "seg02_layers",
       "beat": "beat2",
-      "start_s": 5.1,
-      "end_s": 12.3245,
-      "text": "Kevlar alone can't stop a rifle round. First, a diamond-hard ceramic plate shatters\u2014flattening that sharp tip like a penny on train tracks.",
-      "rate": "+1%",
-      "atempo": 1.0965,
-      "pause_before_ms": 140,
-      "actual_gap_before_ms": 312.0,
+      "start_s": 5.6,
+      "end_s": 12.7096,
+      "text": "Inside a modern vest, five hidden layers stand in its way: tough Cordura, a diamond-hard ceramic plate, thirty layers of Kevlar, a rigid backer, and trauma foam.",
+      "rate": "+22%",
+      "atempo": 1.0468,
+      "pause_before_ms": 120,
+      "actual_gap_before_ms": 309.2,
       "exact_word_boundary": true,
       "words": [
         {
-          "word": "Kevlar",
-          "start_s": 5.1,
-          "end_s": 5.3292
-        },
-        {
-          "word": "alone",
-          "start_s": 5.3405,
-          "end_s": 5.6232
-        },
-        {
-          "word": "can't",
-          "start_s": 5.6345,
-          "end_s": 5.8719
-        },
-        {
-          "word": "stop",
-          "start_s": 5.8832,
-          "end_s": 6.1319
+          "word": "Inside",
+          "start_s": 5.6,
+          "end_s": 5.8546
         },
         {
           "word": "a",
-          "start_s": 6.1432,
-          "end_s": 6.1658
+          "start_s": 5.8643,
+          "end_s": 5.8839
         },
         {
-          "word": "rifle",
-          "start_s": 6.1771,
-          "end_s": 6.5389
+          "word": "modern",
+          "start_s": 5.8937,
+          "end_s": 6.1871
         },
         {
-          "word": "round.",
-          "start_s": 6.5502,
-          "end_s": 6.912
+          "word": "vest,",
+          "start_s": 6.1969,
+          "end_s": 6.461
         },
         {
-          "word": "First,",
-          "start_s": 7.2394,
-          "end_s": 7.6577
+          "word": "five",
+          "start_s": 6.5589,
+          "end_s": 6.7937
         },
         {
-          "word": "a",
-          "start_s": 7.7934,
-          "end_s": 7.8499
-        },
-        {
-          "word": "diamond-hard",
-          "start_s": 7.8613,
-          "end_s": 8.4718
-        },
-        {
-          "word": "ceramic",
-          "start_s": 8.4831,
-          "end_s": 8.9466
-        },
-        {
-          "word": "plate",
-          "start_s": 8.9579,
-          "end_s": 9.1954
-        },
-        {
-          "word": "shatters,",
-          "start_s": 9.2066,
-          "end_s": 9.6476
-        },
-        {
-          "word": "flattening",
-          "start_s": 9.6928,
-          "end_s": 10.1111
-        },
-        {
-          "word": "that",
-          "start_s": 10.1224,
-          "end_s": 10.2468
-        },
-        {
-          "word": "sharp",
-          "start_s": 10.2581,
-          "end_s": 10.586
-        },
-        {
-          "word": "tip",
-          "start_s": 10.5973,
-          "end_s": 10.7895
-        },
-        {
-          "word": "like",
-          "start_s": 10.8008,
-          "end_s": 10.959
-        },
-        {
-          "word": "a",
-          "start_s": 10.9704,
-          "end_s": 11.0156
-        },
-        {
-          "word": "penny",
-          "start_s": 11.0269,
-          "end_s": 11.3887
-        },
-        {
-          "word": "on",
-          "start_s": 11.4,
-          "end_s": 11.5356
-        },
-        {
-          "word": "train",
-          "start_s": 11.5469,
-          "end_s": 11.8296
-        },
-        {
-          "word": "tracks.",
-          "start_s": 11.8409,
-          "end_s": 12.3245
-        }
-      ]
-    },
-    {
-      "id": "seg03_kevlar",
-      "beat": "beat3",
-      "start_s": 12.65,
-      "end_s": 18.8801,
-      "text": "Now wide and blunt, it slams into thirty layers of Kevlar\u2014locking thousands of fibers tight like a giant catcher's mitt.",
-      "rate": "+1%",
-      "atempo": 1.0,
-      "pause_before_ms": 140,
-      "actual_gap_before_ms": 325.5,
-      "exact_word_boundary": true,
-      "words": [
-        {
-          "word": "Now",
-          "start_s": 12.65,
-          "end_s": 12.8322
-        },
-        {
-          "word": "wide",
-          "start_s": 12.8446,
-          "end_s": 13.1664
-        },
-        {
-          "word": "and",
-          "start_s": 13.1788,
-          "end_s": 13.2778
-        },
-        {
-          "word": "blunt,",
-          "start_s": 13.2901,
-          "end_s": 13.6243
-        },
-        {
-          "word": "it",
-          "start_s": 13.6986,
-          "end_s": 13.7728
-        },
-        {
-          "word": "slams",
-          "start_s": 13.7852,
-          "end_s": 14.1812
-        },
-        {
-          "word": "into",
-          "start_s": 14.1936,
-          "end_s": 14.4288
-        },
-        {
-          "word": "thirty",
-          "start_s": 14.4411,
-          "end_s": 14.8001
+          "word": "hidden",
+          "start_s": 6.8034,
+          "end_s": 7.0187
         },
         {
           "word": "layers",
-          "start_s": 14.8124,
-          "end_s": 15.1713
+          "start_s": 7.0284,
+          "end_s": 7.2828
         },
         {
-          "word": "of",
-          "start_s": 15.1837,
-          "end_s": 15.2827
+          "word": "stand",
+          "start_s": 7.2925,
+          "end_s": 7.5567
         },
         {
-          "word": "Kevlar,",
-          "start_s": 15.2951,
-          "end_s": 15.7159
+          "word": "in",
+          "start_s": 7.5664,
+          "end_s": 7.6447
         },
         {
-          "word": "locking",
-          "start_s": 15.8768,
-          "end_s": 16.1862
+          "word": "its",
+          "start_s": 7.6545,
+          "end_s": 7.7621
         },
         {
-          "word": "thousands",
-          "start_s": 16.1986,
-          "end_s": 16.6936
+          "word": "way:",
+          "start_s": 7.7719,
+          "end_s": 7.9675
         },
         {
-          "word": "of",
-          "start_s": 16.706,
-          "end_s": 16.7802
+          "word": "tough",
+          "start_s": 8.1436,
+          "end_s": 8.3197
         },
         {
-          "word": "fibers",
-          "start_s": 16.7926,
-          "end_s": 17.2629
-        },
-        {
-          "word": "tight",
-          "start_s": 17.2753,
-          "end_s": 17.5723
-        },
-        {
-          "word": "like",
-          "start_s": 17.5847,
-          "end_s": 17.7332
+          "word": "Cordura,",
+          "start_s": 8.3295,
+          "end_s": 8.711
         },
         {
           "word": "a",
-          "start_s": 17.7456,
-          "end_s": 17.7827
+          "start_s": 8.8186,
+          "end_s": 8.8577
+        },
+        {
+          "word": "diamond-hard",
+          "start_s": 8.8675,
+          "end_s": 9.3859
+        },
+        {
+          "word": "ceramic",
+          "start_s": 9.3957,
+          "end_s": 9.787
+        },
+        {
+          "word": "plate,",
+          "start_s": 9.7968,
+          "end_s": 10.0511
+        },
+        {
+          "word": "thirty",
+          "start_s": 10.149,
+          "end_s": 10.3837
+        },
+        {
+          "word": "layers",
+          "start_s": 10.3935,
+          "end_s": 10.687
+        },
+        {
+          "word": "of",
+          "start_s": 10.6968,
+          "end_s": 10.7946
+        },
+        {
+          "word": "Kevlar,",
+          "start_s": 10.8044,
+          "end_s": 11.1663
+        },
+        {
+          "word": "a",
+          "start_s": 11.3326,
+          "end_s": 11.3522
+        },
+        {
+          "word": "rigid",
+          "start_s": 11.362,
+          "end_s": 11.587
+        },
+        {
+          "word": "backer,",
+          "start_s": 11.5967,
+          "end_s": 11.988
+        },
+        {
+          "word": "and",
+          "start_s": 12.0565,
+          "end_s": 12.125
+        },
+        {
+          "word": "trauma",
+          "start_s": 12.1347,
+          "end_s": 12.3891
+        },
+        {
+          "word": "foam.",
+          "start_s": 12.3989,
+          "end_s": 12.7096
+        }
+      ]
+    },
+    {
+      "id": "seg03_impact",
+      "beat": "beat3",
+      "start_s": 13.05,
+      "end_s": 20.0034,
+      "text": "On impact, the ceramic shatters to flatten that sharp tip like a penny\u2014then woven Kevlar catches it tight like a giant catcher's mitt.",
+      "rate": "+1%",
+      "atempo": 1.0,
+      "pause_before_ms": 120,
+      "actual_gap_before_ms": 340.4,
+      "exact_word_boundary": true,
+      "words": [
+        {
+          "word": "On",
+          "start_s": 13.05,
+          "end_s": 13.167
+        },
+        {
+          "word": "impact,",
+          "start_s": 13.1794,
+          "end_s": 13.6621
+        },
+        {
+          "word": "the",
+          "start_s": 13.7363,
+          "end_s": 13.8477
+        },
+        {
+          "word": "ceramic",
+          "start_s": 13.8601,
+          "end_s": 14.3675
+        },
+        {
+          "word": "shatters",
+          "start_s": 14.3799,
+          "end_s": 14.8006
+        },
+        {
+          "word": "to",
+          "start_s": 14.8131,
+          "end_s": 14.8997
+        },
+        {
+          "word": "flatten",
+          "start_s": 14.9121,
+          "end_s": 15.3329
+        },
+        {
+          "word": "that",
+          "start_s": 15.3452,
+          "end_s": 15.469
+        },
+        {
+          "word": "sharp",
+          "start_s": 15.4814,
+          "end_s": 15.8403
+        },
+        {
+          "word": "tip",
+          "start_s": 15.8526,
+          "end_s": 16.0506
+        },
+        {
+          "word": "like",
+          "start_s": 16.0631,
+          "end_s": 16.2487
+        },
+        {
+          "word": "a",
+          "start_s": 16.2734,
+          "end_s": 16.3229
+        },
+        {
+          "word": "penny,",
+          "start_s": 16.3353,
+          "end_s": 16.6942
+        },
+        {
+          "word": "then",
+          "start_s": 16.7437,
+          "end_s": 16.9046
+        },
+        {
+          "word": "woven",
+          "start_s": 16.917,
+          "end_s": 17.2636
+        },
+        {
+          "word": "Kevlar",
+          "start_s": 17.2759,
+          "end_s": 17.7214
+        },
+        {
+          "word": "catches",
+          "start_s": 17.7339,
+          "end_s": 18.1794
+        },
+        {
+          "word": "it",
+          "start_s": 18.1918,
+          "end_s": 18.2908
+        },
+        {
+          "word": "tight",
+          "start_s": 18.3031,
+          "end_s": 18.6621
+        },
+        {
+          "word": "like",
+          "start_s": 18.6744,
+          "end_s": 18.8353
+        },
+        {
+          "word": "a",
+          "start_s": 18.8601,
+          "end_s": 18.8972
         },
         {
           "word": "giant",
-          "start_s": 17.7951,
-          "end_s": 18.1788
+          "start_s": 18.9096,
+          "end_s": 19.2932
         },
         {
           "word": "catcher's",
-          "start_s": 18.1911,
-          "end_s": 18.6243
+          "start_s": 19.3056,
+          "end_s": 19.7388
         },
         {
           "word": "mitt.",
-          "start_s": 18.6367,
-          "end_s": 18.8801
+          "start_s": 19.7511,
+          "end_s": 20.0034
         }
       ]
     },
     {
       "id": "seg04_trauma",
       "beat": "beat4",
-      "start_s": 20.02,
-      "end_s": 26.5298,
-      "text": "Even stopped cold, that leftover force punches inward like a sledgehammer\u2014until trauma foam spreads the blow before your ribs crack.",
-      "rate": "+0%",
-      "atempo": 1.0608,
+      "start_s": 20.88,
+      "end_s": 27.2292,
+      "text": "Even stopped cold, that leftover punch still slams inward like a sledgehammer\u2014until trauma foam spreads the shock before your ribs crack.",
+      "rate": "+10%",
+      "atempo": 1.0352,
       "pause_before_ms": 200,
-      "actual_gap_before_ms": 1139.9,
+      "actual_gap_before_ms": 876.6,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Even",
-          "start_s": 20.02,
-          "end_s": 20.2002
+          "start_s": 20.88,
+          "end_s": 21.0563
         },
         {
           "word": "stopped",
-          "start_s": 20.212,
-          "end_s": 20.507
+          "start_s": 21.0673,
+          "end_s": 21.342
         },
         {
           "word": "cold,",
-          "start_s": 20.5188,
-          "end_s": 20.8846
+          "start_s": 21.353,
+          "end_s": 21.6826
         },
         {
           "word": "that",
-          "start_s": 20.9082,
-          "end_s": 21.1206
+          "start_s": 21.7046,
+          "end_s": 21.9133
         },
         {
           "word": "leftover",
-          "start_s": 21.1324,
-          "end_s": 21.5689
+          "start_s": 21.9243,
+          "end_s": 22.3309
         },
         {
-          "word": "force",
-          "start_s": 21.5807,
-          "end_s": 21.9347
+          "word": "punch",
+          "start_s": 22.3418,
+          "end_s": 22.6385
         },
         {
-          "word": "punches",
-          "start_s": 21.9465,
-          "end_s": 22.3949
+          "word": "still",
+          "start_s": 22.6495,
+          "end_s": 22.8913
+        },
+        {
+          "word": "slams",
+          "start_s": 22.9022,
+          "end_s": 23.3307
         },
         {
           "word": "inward",
-          "start_s": 22.4067,
-          "end_s": 22.7843
+          "start_s": 23.3417,
+          "end_s": 23.6933
         },
         {
           "word": "like",
-          "start_s": 22.7961,
-          "end_s": 22.9613
+          "start_s": 23.7043,
+          "end_s": 23.8691
         },
         {
           "word": "a",
-          "start_s": 22.9849,
-          "end_s": 23.0321
+          "start_s": 23.8911,
+          "end_s": 23.9351
         },
         {
           "word": "sledgehammer,",
-          "start_s": 23.0439,
-          "end_s": 23.6929
+          "start_s": 23.9461,
+          "end_s": 24.5614
         },
         {
           "word": "until",
-          "start_s": 23.7755,
-          "end_s": 24.0233
+          "start_s": 24.6273,
+          "end_s": 24.8471
         },
         {
           "word": "trauma",
-          "start_s": 24.0351,
-          "end_s": 24.3537
+          "start_s": 24.8581,
+          "end_s": 25.1548
         },
         {
           "word": "foam",
-          "start_s": 24.3655,
-          "end_s": 24.6251
+          "start_s": 25.1657,
+          "end_s": 25.4074
         },
         {
           "word": "spreads",
-          "start_s": 24.6369,
-          "end_s": 24.9909
+          "start_s": 25.4184,
+          "end_s": 25.7481
         },
         {
           "word": "the",
-          "start_s": 25.0027,
-          "end_s": 25.0971
+          "start_s": 25.759,
+          "end_s": 25.825
         },
         {
-          "word": "blow",
-          "start_s": 25.1089,
-          "end_s": 25.3449
+          "word": "shock",
+          "start_s": 25.836,
+          "end_s": 26.1546
         },
         {
           "word": "before",
-          "start_s": 25.3567,
-          "end_s": 25.7225
+          "start_s": 26.1656,
+          "end_s": 26.4732
         },
         {
           "word": "your",
-          "start_s": 25.7343,
-          "end_s": 25.8995
+          "start_s": 26.4842,
+          "end_s": 26.6381
         },
         {
           "word": "ribs",
-          "start_s": 25.9113,
-          "end_s": 26.1355
+          "start_s": 26.6491,
+          "end_s": 26.8578
         },
         {
           "word": "crack.",
-          "start_s": 26.1473,
-          "end_s": 26.5298
+          "start_s": 26.8688,
+          "end_s": 27.2292
         }
       ]
     },
     {
       "id": "seg05_knife",
       "beat": "beat5",
-      "start_s": 26.85,
-      "end_s": 33.7753,
-      "text": "Here's the wild part: without that hard plate, soft Kevlar still stops pistol bullets\u2014yet a kitchen knife slides right between its threads.",
+      "start_s": 27.55,
+      "end_s": 34.5169,
+      "text": "Here's the wild part: remove that hard plate, and soft Kevlar still stops pistol bullets\u2014yet a kitchen knife slips right between its threads.",
       "rate": "+1%",
-      "atempo": 1.0741,
+      "atempo": 1.0767,
       "pause_before_ms": 180,
-      "actual_gap_before_ms": 320.2,
+      "actual_gap_before_ms": 320.8,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Here's",
-          "start_s": 26.85,
-          "end_s": 26.9961
+          "start_s": 27.55,
+          "end_s": 27.7071
         },
         {
           "word": "the",
-          "start_s": 27.0076,
-          "end_s": 27.0999
+          "start_s": 27.7186,
+          "end_s": 27.8105
         },
         {
           "word": "wild",
-          "start_s": 27.1114,
-          "end_s": 27.4345
+          "start_s": 27.822,
+          "end_s": 28.1555
         },
         {
           "word": "part:",
-          "start_s": 27.446,
-          "end_s": 27.7345
+          "start_s": 28.167,
+          "end_s": 28.4314
         },
         {
-          "word": "without",
-          "start_s": 27.8383,
-          "end_s": 28.2191
+          "word": "remove",
+          "start_s": 28.6843,
+          "end_s": 28.9718
         },
         {
           "word": "that",
-          "start_s": 28.2306,
-          "end_s": 28.3691
+          "start_s": 28.9833,
+          "end_s": 29.0867
         },
         {
           "word": "hard",
-          "start_s": 28.3806,
-          "end_s": 28.6575
+          "start_s": 29.0982,
+          "end_s": 29.3972
         },
         {
           "word": "plate,",
-          "start_s": 28.6691,
-          "end_s": 28.9691
+          "start_s": 29.4087,
+          "end_s": 29.6961
+        },
+        {
+          "word": "and",
+          "start_s": 29.7996,
+          "end_s": 29.9031
         },
         {
           "word": "soft",
-          "start_s": 29.0729,
-          "end_s": 29.4306
+          "start_s": 29.9145,
+          "end_s": 30.248
         },
         {
           "word": "Kevlar",
-          "start_s": 29.4421,
-          "end_s": 29.8459
+          "start_s": 30.2595,
+          "end_s": 30.6734
         },
         {
           "word": "still",
-          "start_s": 29.8575,
-          "end_s": 30.1575
+          "start_s": 30.6849,
+          "end_s": 30.9838
         },
         {
           "word": "stops",
-          "start_s": 30.169,
-          "end_s": 30.5267
+          "start_s": 30.9953,
+          "end_s": 31.3517
         },
         {
           "word": "pistol",
-          "start_s": 30.5382,
-          "end_s": 30.942
+          "start_s": 31.3632,
+          "end_s": 31.7542
         },
         {
           "word": "bullets,",
-          "start_s": 30.9536,
-          "end_s": 31.3574
+          "start_s": 31.7657,
+          "end_s": 32.1566
         },
         {
           "word": "yet",
-          "start_s": 31.4382,
-          "end_s": 31.6112
+          "start_s": 32.2485,
+          "end_s": 32.4095
         },
         {
           "word": "a",
-          "start_s": 31.6228,
-          "end_s": 31.6689
+          "start_s": 32.421,
+          "end_s": 32.467
         },
         {
           "word": "kitchen",
-          "start_s": 31.6805,
-          "end_s": 31.9805
+          "start_s": 32.4785,
+          "end_s": 32.7889
         },
         {
           "word": "knife",
-          "start_s": 31.992,
-          "end_s": 32.1882
+          "start_s": 32.8004,
+          "end_s": 33.0189
         },
         {
-          "word": "slides",
-          "start_s": 32.1997,
-          "end_s": 32.592
+          "word": "slips",
+          "start_s": 33.0304,
+          "end_s": 33.3753
         },
         {
           "word": "right",
-          "start_s": 32.6035,
-          "end_s": 32.8227
+          "start_s": 33.3868,
+          "end_s": 33.5823
         },
         {
           "word": "between",
-          "start_s": 32.8343,
-          "end_s": 33.1343
+          "start_s": 33.5938,
+          "end_s": 33.8927
         },
         {
           "word": "its",
-          "start_s": 33.1458,
-          "end_s": 33.3073
+          "start_s": 33.9042,
+          "end_s": 34.0537
         },
         {
           "word": "threads.",
-          "start_s": 33.3189,
-          "end_s": 33.7753
+          "start_s": 34.0652,
+          "end_s": 34.5169
         }
       ]
     },
     {
       "id": "seg06_payoff",
       "beat": "beat6",
-      "start_s": 34.1,
-      "end_s": 37.0186,
-      "text": "Stacking both turns a dead-center hit into just a bruise...",
+      "start_s": 34.85,
+      "end_s": 37.9189,
+      "text": "Stacking all five turns a fatal shot into just a bruise...",
       "rate": "-3%",
-      "atempo": 1.0077,
+      "atempo": 1.0,
       "pause_before_ms": 160,
-      "actual_gap_before_ms": 324.7,
+      "actual_gap_before_ms": 333.1,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Stacking",
-          "start_s": 34.1,
-          "end_s": 34.482
+          "start_s": 34.85,
+          "end_s": 35.2342
         },
         {
-          "word": "both",
-          "start_s": 34.4948,
-          "end_s": 34.7381
+          "word": "all",
+          "start_s": 35.2472,
+          "end_s": 35.3502
+        },
+        {
+          "word": "five",
+          "start_s": 35.3631,
+          "end_s": 35.7755
         },
         {
           "word": "turns",
-          "start_s": 34.7509,
-          "end_s": 35.0583
+          "start_s": 35.7884,
+          "end_s": 36.0847
         },
         {
           "word": "a",
-          "start_s": 35.0711,
-          "end_s": 35.1479
+          "start_s": 36.0977,
+          "end_s": 36.1492
         },
         {
-          "word": "dead-center",
-          "start_s": 35.1607,
-          "end_s": 35.6857
+          "word": "fatal",
+          "start_s": 36.1621,
+          "end_s": 36.5229
         },
         {
-          "word": "hit",
-          "start_s": 35.6985,
-          "end_s": 35.9162
+          "word": "shot",
+          "start_s": 36.5358,
+          "end_s": 36.8322
         },
         {
           "word": "into",
-          "start_s": 35.929,
-          "end_s": 36.1723
+          "start_s": 36.8451,
+          "end_s": 37.0512
         },
         {
           "word": "just",
-          "start_s": 36.1851,
-          "end_s": 36.4412
+          "start_s": 37.0642,
+          "end_s": 37.3219
         },
         {
           "word": "a",
-          "start_s": 36.454,
-          "end_s": 36.4924
+          "start_s": 37.3348,
+          "end_s": 37.3735
         },
         {
           "word": "bruise...",
-          "start_s": 36.5052,
-          "end_s": 37.0186
+          "start_s": 37.3863,
+          "end_s": 37.9189
         }
       ]
     }
