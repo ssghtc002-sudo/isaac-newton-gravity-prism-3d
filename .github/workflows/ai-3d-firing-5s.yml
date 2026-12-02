@@ -38,4 +38,4 @@ jobs:
           gh release create "$TAG" ai3d_character_firing_5s.mp4 \
             --title "AI-3D Character Firing Glock 19 (5s Video)" \
             --notes "5-second 30fps Cycles GPU render of Hunyuan3D-2 Tactical Character firing Glock 19 Gen 5 with PBR shading, muzzle flashes, recoil, brass casings, and synced gunshot audio." \
-            --clobber || gh release upload "$TAG" ai3d_character_firing_5s.mp4 --clobber
+            || gh release upload "$TAG" ai3d_character_firing_5s.mp4 --clobber
