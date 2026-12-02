@@ -128,6 +128,7 @@ def render_frame_list(
     cmd = [
         "/opt/blender/blender",
         "--background",
+        "--enable-autoexec",
         "--python-exit-code",
         "1",
         "--python",

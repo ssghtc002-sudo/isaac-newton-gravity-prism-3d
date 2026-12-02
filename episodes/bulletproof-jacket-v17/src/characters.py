@@ -464,29 +464,62 @@ def _yaw_rad_from_rest_to_target(rest_xy: tuple[float, float], target_xy: tuple[
 # ─────────────────────────────────────────────────────────────────────────────
 
 def _switch_rigify_arms_to_fk(arm: bpy.types.Object | None) -> bool:
-    """Switch Rigify arms cleanly to FK mode (`IK_FK = 1.0`) and disable FK_limb_follow."""
+    """
+    Switch Rigify arms cleanly to FK mode (`IK_FK = 1.0`) AND directly force
+    `ORG-*` / `DEF-*` arm constraint influences (`_ik` -> muted/0.0, `_fk` -> active/1.0)
+    so Rigify arms NEVER stay frozen in T-pose when Blender runs headless (`--background`)!
+    """
     if arm is None or arm.pose is None:
         return False
     switched = False
     for pb in arm.pose.bones:
         low = pb.name.lower()
-        if "IK_FK" in pb.keys():
-            if "arm" in low or "hand" in low:
-                pb["IK_FK"] = 1.0
-                switched = True
+        if "IK_FK" in pb.keys() and ("arm" in low or "hand" in low):
+            pb["IK_FK"] = 1.0
+            switched = True
         if "FK_limb_follow" in pb.keys() and "arm" in low:
             pb["FK_limb_follow"] = 0.0
         if "IK_Stretch" in pb.keys() and "arm" in low:
             pb["IK_Stretch"] = 0.0
-    for pname in ("upper_arm_parent.L", "upper_arm_parent.R"):
-        if pname in arm.pose.bones:
-            pb = arm.pose.bones[pname]
-            if "IK_FK" in pb.keys():
-                pb["IK_FK"] = 1.0
+
+    # Strip Rigify constraint-influence drivers on arm bones so manual influence overrides stick!
+    ad = getattr(arm, "animation_data", None)
+    if ad is not None and getattr(ad, "drivers", None):
+        for drv in list(ad.drivers):
+            dp = getattr(drv, "data_path", "")
+            low_dp = dp.lower()
+            if "constraints[" in low_dp and any(tok in low_dp for tok in ("upper_arm", "forearm", "hand")):
+                try:
+                    ad.drivers.remove(drv)
+                except Exception:
+                    pass
+
+    # Directly switch COPY_TRANSFORMS / IK constraints on ORG/MCH/DEF arm bones to FK!
+    n_muted_ik = 0
+    n_forced_fk = 0
+    for pb in arm.pose.bones:
+        low = pb.name.lower()
+        if not any(tok in low for tok in ("upper_arm", "forearm", "hand")):
+            continue
+        for con in pb.constraints:
+            sub = getattr(con, "subtarget", "").lower()
+            cname = con.name.lower()
+            if "_ik" in sub or "ik_" in sub or con.type == "IK" or ("ik" in cname and "fk" not in cname):
+                con.influence = 0.0
+                con.mute = True
+                n_muted_ik += 1
                 switched = True
-            if "FK_limb_follow" in pb.keys():
-                pb["FK_limb_follow"] = 0.0
-    print(f"[Characters Rigify] '{arm.name}' switched arms IK_FK=1.0 -> {switched}")
+            elif "_fk" in sub or "fk_" in sub or ("fk" in cname and "ik" not in cname):
+                con.influence = 1.0
+                con.mute = False
+                n_forced_fk += 1
+                switched = True
+
+    print(
+        f"[Characters Rigify] '{arm.name}' FK switch -> ok={switched} "
+        f"(muted_ik={n_muted_ik}, forced_fk={n_forced_fk})",
+        flush=True,
+    )
     return switched
 
 

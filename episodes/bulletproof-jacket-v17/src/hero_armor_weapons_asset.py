@@ -297,7 +297,7 @@ def _build_muzzle_flash_starburst(col: bpy.types.Collection, mat_flash: Any) -> 
     obj.visible_shadow = False
     col.objects.link(obj)
 
-    for fr, sc in ((1, 0.01), (26, 0.01), (28, 1.05), (30, 1.35), (34, 0.72), (38, 0.18), (42, 0.01)):
+    for fr, sc in ((1, 0.01), (26, 0.01), (28, 0.48), (30, 0.62), (34, 0.36), (38, 0.12), (42, 0.01)):
         obj.scale = (sc, sc, sc)
         obj.keyframe_insert("scale", frame=fr)
     _set_vis_windows(obj, [(27, 42)])
@@ -704,9 +704,9 @@ def build_hero_assets(
             ak_root.rotation_euler = (0.0, math.radians(90.0), 0.0)
         bpy.context.view_layer.update()
         mn, mx = _world_bbox(ak_root)
-        # Shift so barrel front (+X max) aligns cleanly at AK47_MUZZLE_WORLD!
+        # Shift so barrel front (+X max) bore aligns DEAD-CENTER at AK47_MUZZLE_WORLD!
         muzzle_w = Vector(C.AK47_MUZZLE_WORLD)
-        cur_tip = Vector((mx.x, 0.5 * (mn.y + mx.y), mn.z + (mx.z - mn.z) * 0.72))
+        cur_tip = Vector((mx.x, 0.5 * (mn.y + mx.y), mn.z + (mx.z - mn.z) * 0.79))
         base_loc = ak_root.location + (muzzle_w - cur_tip)
         ak_root.location = base_loc
 
@@ -777,17 +777,20 @@ def build_hero_assets(
     _set_vis_windows(s1_cone, [(28, 206)])
     out["stage1_bullet"] = s1_bullet
 
-    # 1D. Stage 1 Living Chest Anatomy Behind Defender Vest (Beat 1C Peephole!)
+    # 1D. Stage 1 Living Chest Anatomy Seated Deep INSIDE Defender's Torso (Beat 1C Peephole!)
     s1_heart, s1_ribs = _load_living_anatomy_pair(
         prefix="Stage1_Defender",
         heart_loc=C.DEFENDER_HEART_WORLD,
-        ribs_loc=(C.DEFENDER_HEART_WORLD[0] - 0.032, C.DEFENDER_HEART_WORLD[1], C.DEFENDER_HEART_WORLD[2]),
+        ribs_loc=(C.DEFENDER_HEART_WORLD[0] + 0.005, C.DEFENDER_HEART_WORLD[1] + 0.005, C.DEFENDER_HEART_WORLD[2] - 0.010),
         col=col,
         mats=mats,
         vis_windows=[(187, 300)],
-        heart_scale_m=0.115,
-        ribs_scale_m=0.20,
+        heart_scale_m=0.095,
+        ribs_scale_m=0.172,
     )
+    if s1_ribs is not None:
+        # Match Defender's front-3/4 facing (-0.78, -0.62) so ribs curve inside torso & NEVER poke out!
+        s1_ribs.rotation_euler = (0.0, 0.0, math.radians(-52.0))
     out["stage1_heart"] = s1_heart
     out["stage1_ribs"] = s1_ribs
 
@@ -805,16 +808,19 @@ def build_hero_assets(
     out["plucked_slug"] = plucked
 
     # ═════════════════════════════════════════════════════════════════════════
-    # STAGE 2: 6-Layer Living-Chest Armor Cross-Section (`X = 40.0 m`)
+    # STAGE 2: Half-Cutaway 6-Layer Living-Chest Cross-Section (`Y in [0.00, +0.22 m]`)
+    # Clean architectural half-section along Y=0 so front-3/4 camera NEVER sees foreground wall block!
     # ═════════════════════════════════════════════════════════════════════════
     z0 = C.STAGE2_CENTER_Z
+    cut_w = 0.22
+    cut_cy = cut_w * 0.5  # +0.11 m -> panel spans strictly Y = [0.00, +0.22 m]!
 
-    # Layer 1: 1000D Cordura Outer Shell (X=40.000) with Entry Puncture Petals
+    # Layer 1: 1000D Cordura Outer Shell (X=40.000) with Entry Puncture Petals at Y=0.0
     cordura = _build_beveled_armor_panel(
         "Stage2_Layer1_Cordura",
-        (C.LAYER_X["cordura_shell"], 0.0, z0),
+        (C.LAYER_X["cordura_shell"], cut_cy, z0),
         thickness_x=0.0030,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["cordura_1000d"],
         col=col,
@@ -823,24 +829,24 @@ def build_hero_assets(
     cordura.shape_key_add(name="Basis", from_mix=False)
     sk_rip = cordura.shape_key_add(name="Puncture", from_mix=False)
     for i, v in enumerate(cordura.data.vertices):
-        d = math.hypot(v.co.y, v.co.z)
-        env = math.exp(-((d / 0.016) ** 2))
-        ang = math.atan2(v.co.z, v.co.y)
-        flare = 0.0085 * env * (1.0 + 0.35 * math.cos(5.0 * ang))
-        sk_rip.data[i].co = Vector((v.co.x + 0.012 * env, v.co.y + flare * math.cos(ang), v.co.z + flare * math.sin(ang)))
+        wy = v.co.y + cut_cy
+        d = math.hypot(wy, v.co.z)
+        env = math.exp(-((d / 0.018) ** 2))
+        ang = math.atan2(v.co.z, wy)
+        flare = 0.0095 * env * (1.0 + 0.35 * math.cos(5.0 * ang))
+        sk_rip.data[i].co = Vector((v.co.x + 0.013 * env, v.co.y + flare * math.cos(ang), v.co.z + flare * math.sin(ang)))
     for fr, val in ((301, 0.0), (350, 0.0), (368, 0.65), (390, 1.0), (1608, 1.0)):
         sk_rip.value = val
         sk_rip.keyframe_insert("value", frame=fr)
-    # Hide Cordura during Beat 5 so viewer has unobstructed crystal-clear view of bare soft Kevlar!
     _set_vis_windows(cordura, [(301, 1608)])
     out["cordura"] = cordura
 
     # Layer 2: 8mm Boron-Carbide Ceramic Plate (X=40.007) -> 36-Shard Voronoi Shatter!
     ceramic_intact = _build_beveled_armor_panel(
         "Stage2_Layer2_CeramicIntact",
-        (C.LAYER_X["ceramic_plate"], 0.0, z0),
+        (C.LAYER_X["ceramic_plate"], cut_cy, z0),
         thickness_x=0.0080,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["ceramic_outer"],
         col=col,
@@ -865,12 +871,11 @@ def build_hero_assets(
         p0 = sh.location.copy()
         dvec = p0 - impact_pt
         dist = max(0.008, dvec.length)
-        radial = dvec.normalized() if dvec.length > 1e-4 else Vector((1.0, rng.uniform(-1, 1), rng.uniform(-1, 1))).normalized()
-        # Center shards blast faster outward; outer rim shards crack & separate more gently
-        speed_fac = 0.018 + 0.075 * math.exp(-((dist / 0.065) ** 2))
+        radial = dvec.normalized() if dvec.length > 1e-4 else Vector((1.0, rng.uniform(0.1, 1.0), rng.uniform(-1, 1))).normalized()
+        speed_fac = 0.022 + 0.085 * math.exp(-((dist / 0.075) ** 2))
         vel = Vector((
-            -0.014 * rng.uniform(0.3, 1.0) + 0.022 * math.exp(-((dist / 0.04) ** 2)),
-            radial.y * speed_fac * rng.uniform(0.75, 1.25),
+            -0.022 * rng.uniform(0.3, 1.0) + 0.018 * math.exp(-((dist / 0.045) ** 2)),
+            max(-0.025, radial.y * speed_fac * rng.uniform(0.75, 1.25)),
             radial.z * speed_fac * rng.uniform(0.75, 1.25),
         ))
         rot_v = Vector((rng.uniform(-3.2, 3.2), rng.uniform(-3.8, 3.8), rng.uniform(-3.8, 3.8)))
@@ -891,9 +896,9 @@ def build_hero_assets(
     # Clean Ceramic Plate Lift Prop for Beat 5A ("without that hard plate...")
     ceramic_lift = _build_beveled_armor_panel(
         "Stage2_Layer2_CeramicLiftBeat5",
-        (C.LAYER_X["ceramic_plate"], 0.0, z0),
+        (C.LAYER_X["ceramic_plate"], cut_cy, z0),
         thickness_x=0.0080,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["ceramic_outer"],
         col=col,
@@ -901,7 +906,7 @@ def build_hero_assets(
         bevel_w=0.0014,
     )
     for fr in range(1609, 1681, 3):
-        ceramic_lift.location = (C.LAYER_X["ceramic_plate"], 0.0, z0 + C.ceramic_lift_z_at(fr))
+        ceramic_lift.location = (C.LAYER_X["ceramic_plate"], cut_cy, z0 + C.ceramic_lift_z_at(fr))
         ceramic_lift.keyframe_insert("location", frame=fr)
     _set_vis_windows(ceramic_lift, [(1609, 1680)])
     out["ceramic_lift"] = ceramic_lift
@@ -909,12 +914,12 @@ def build_hero_assets(
     # Layer 3: 30-Ply Woven Golden Kevlar (260 Physical 3D Spline Yarns!)
     out["kevlar_weave"] = _build_kevlar_260_spline_weave(col, mats["kevlar_golden"], local_roots["kevlar"])
 
-    # Layer 4: Pearlescent UHMWPE Dyneema Backer (X=40.030) with Backface Bulge
+    # Layer 4: Pearlescent UHMWPE Dyneema Backer (X=40.030) with Backface Bulge at Y=0.0
     uhmwpe = _build_beveled_armor_panel(
         "Stage2_Layer4_UHMWPE",
-        (C.LAYER_X["uhmwpe_backer"], 0.0, z0),
+        (C.LAYER_X["uhmwpe_backer"], cut_cy, z0),
         thickness_x=0.0080,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["uhmwpe_backer"],
         col=col,
@@ -923,8 +928,8 @@ def build_hero_assets(
     uhmwpe.shape_key_add(name="Basis", from_mix=False)
     sk_u = uhmwpe.shape_key_add(name="BackfaceBulge", from_mix=False)
     for i, v in enumerate(uhmwpe.data.vertices):
-        d = math.hypot(v.co.y, v.co.z)
-        sk_u.data[i].co = Vector((v.co.x + 0.016 * math.exp(-((d / 0.048) ** 2)), v.co.y, v.co.z))
+        d = math.hypot(v.co.y + cut_cy, v.co.z)
+        sk_u.data[i].co = Vector((v.co.x + 0.016 * math.exp(-((d / 0.052) ** 2)), v.co.y, v.co.z))
     for fr in range(973, 1609, 6):
         t_b = max(C.backface_bulge_m_at(fr) / 0.015, 0.35 * max(0.0, (fr - 973.0) / 210.0) if fr < 1183 else 0.0)
         sk_u.value = min(1.0, t_b)
@@ -935,9 +940,9 @@ def build_hero_assets(
     # Layer 5: EVA Anti-Trauma Foam (X=40.041) + 3D Hex Spacer Mesh (X=40.049)
     trauma = _build_beveled_armor_panel(
         "Stage2_Layer5_TraumaFoam",
-        (C.LAYER_X["trauma_foam"], 0.0, z0),
+        (C.LAYER_X["trauma_foam"], cut_cy, z0),
         thickness_x=0.0085,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["trauma_foam"],
         col=col,
@@ -945,9 +950,9 @@ def build_hero_assets(
     )
     spacer = _build_beveled_armor_panel(
         "Stage2_Layer6_SpacerMesh",
-        (C.LAYER_X["trauma_foam"] + 0.0085, 0.0, z0),
+        (C.LAYER_X["trauma_foam"] + 0.0085, cut_cy, z0),
         thickness_x=0.0045,
-        width_y=C.PANEL_WIDTH_M,
+        width_y=cut_w,
         height_z=C.PANEL_HEIGHT_M,
         mat=mats["spacer_mesh_3d"],
         col=col,
@@ -957,8 +962,8 @@ def build_hero_assets(
         panel_obj.shape_key_add(name="Basis", from_mix=False)
         sk_b = panel_obj.shape_key_add(name="BackfaceBulge", from_mix=False)
         for i, v in enumerate(panel_obj.data.vertices):
-            d = math.hypot(v.co.y, v.co.z)
-            sk_b.data[i].co = Vector((v.co.x + amp * math.exp(-((d / 0.056) ** 2)), v.co.y, v.co.z))
+            d = math.hypot(v.co.y + cut_cy, v.co.z)
+            sk_b.data[i].co = Vector((v.co.x + amp * math.exp(-((d / 0.058) ** 2)), v.co.y, v.co.z))
         for fr in range(1180, 1609, 4):
             sk_b.value = min(1.0, C.backface_bulge_m_at(fr) / 0.015)
             sk_b.keyframe_insert("value", frame=fr)

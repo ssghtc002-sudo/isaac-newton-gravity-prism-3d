@@ -986,15 +986,15 @@ def _build_clinical_heart(local_root: Any = None) -> Any:
 
     _, c1_fac, _, _, c_myo = _mix_rgba(
         nt,
-        color_a=(0.38, 0.065, 0.082, 1.0),
-        color_b=(0.52, 0.115, 0.135, 1.0),
+        color_a=(0.24, 0.022, 0.028, 1.0),
+        color_b=(0.36, 0.045, 0.052, 1.0),
         loc=(-260, 200),
     )
     nt.links.new(noise_tissue.outputs["Fac"], c1_fac)
 
     _, c2_fac, c2_a, c2_b, c_final = _mix_rgba(
         nt,
-        color_a=(0.24, 0.032, 0.052, 1.0),
+        color_a=(0.14, 0.012, 0.020, 1.0),
         loc=(-40, 160),
     )
     nt.links.new(mr_cap.outputs["Result"], c2_fac)
@@ -1025,19 +1025,19 @@ def _build_clinical_heart(local_root: Any = None) -> Any:
             except Exception:
                 pass
 
-    _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.48)
-    _set_bsdf(bsdf, ("Subsurface Scale",), 0.012)
-    _set_bsdf(bsdf, ("Subsurface Radius",), (1.0, 0.24, 0.14))
-    _set_bsdf(bsdf, ("Roughness",), 0.26)
-    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.80)
-    _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.08)
+    _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.30)
+    _set_bsdf(bsdf, ("Subsurface Scale",), 0.010)
+    _set_bsdf(bsdf, ("Subsurface Radius",), (1.0, 0.20, 0.12))
+    _set_bsdf(bsdf, ("Roughness",), 0.24)
+    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.82)
+    _set_bsdf(bsdf, ("Coat Roughness", "Clearcoat Roughness"), 0.07)
     _set_bsdf(bsdf, ("Coat IOR",), 1.42)
     _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.48)
     return mat
 
 
 def _build_clinical_bone(local_root: Any = None) -> Any:
-    """Realistic Z-Anatomy sternum/rib bone ((0.62, 0.58, 0.50), SSS 0.14, Rough 0.54, pore bump)."""
+    """Realistic Z-Anatomy sternum/rib bone (warm ivory (0.44, 0.40, 0.33), SSS 0.12, Rough 0.54)."""
     mat, nt, bsdf, _ = _new_material("Mat_BPJ_Clinical_Bone")
     tc = _make_texcoord(nt, local_root, (-920, 0))
 
@@ -1055,16 +1055,16 @@ def _build_clinical_bone(local_root: Any = None) -> Any:
 
     _, c1_fac, _, _, c_bone = _mix_rgba(
         nt,
-        color_a=(0.56, 0.52, 0.44, 1.0),
-        color_b=(0.66, 0.62, 0.54, 1.0),
+        color_a=(0.38, 0.34, 0.28, 1.0),
+        color_b=(0.50, 0.46, 0.38, 1.0),
         loc=(-340, 160),
     )
     nt.links.new(pores.outputs["Fac"], c1_fac)
 
-    mr_ao = _map_range(nt, 0.0, 1.0, 0.68, 1.0, loc=(-340, -120))
+    mr_ao = _map_range(nt, 0.0, 1.0, 0.62, 1.0, loc=(-340, -120))
     nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
 
-    _, _, a_in, b_in, c_final = _mix_rgba(nt, blend_type="MULTIPLY", fac=0.65, loc=(-80, 140))
+    _, _, a_in, b_in, c_final = _mix_rgba(nt, blend_type="MULTIPLY", fac=0.72, loc=(-80, 140))
     nt.links.new(c_bone, a_in)
     nt.links.new(mr_ao.outputs["Result"], b_in)
     nt.links.new(c_final, bsdf.inputs["Base Color"])
@@ -1075,22 +1075,22 @@ def _build_clinical_bone(local_root: Any = None) -> Any:
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.location = (-80, -220)
-    bump.inputs["Strength"].default_value = 0.10
-    bump.inputs["Distance"].default_value = 0.0003
+    bump.inputs["Strength"].default_value = 0.12
+    bump.inputs["Distance"].default_value = 0.0004
     nt.links.new(pores.outputs["Fac"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
-    _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.14)
-    _set_bsdf(bsdf, ("Subsurface Scale",), 0.008)
+    _set_bsdf(bsdf, ("Subsurface Weight", "Subsurface"), 0.12)
+    _set_bsdf(bsdf, ("Subsurface Scale",), 0.006)
     _set_bsdf(bsdf, ("Subsurface Radius",), (1.0, 0.72, 0.45))
-    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.40)
+    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.38)
     return mat
 
 
 def _build_muzzle_flash(local_root: Any = None) -> Any:
     """
-    Volumetric blackbody fiery orange-white muzzle blast shader:
-    `Emission Strength` keyframed `0 -> 38 -> 0` around `EV["ak47_fire"] = 28`,
+    Volumetric blackbody fiery orange-amber muzzle blast shader:
+    `Emission Strength` keyframed `0 -> 11 -> 0` around `EV["ak47_fire"] = 28` (zero highlight clipping!),
     with `LightPath.Is Shadow Ray -> Transparent BSDF`.
     """
     mat = bpy.data.materials.get("Mat_BPJ_Muzzle_Flash")
@@ -1115,27 +1115,23 @@ def _build_muzzle_flash(local_root: Any = None) -> Any:
     lw.location = (-740, -60)
     lw.inputs["Blend"].default_value = 0.45
 
-    # Core facing mask (`1 - Facing`) so outer edges feather softly like gas
     core_mask = _math(nt, "SUBTRACT", v0=1.0, use_clamp=True, loc=(-520, -60))
     nt.links.new(lw.outputs["Facing"], core_mask.inputs[1])
 
     core_pow = _math(nt, "POWER", v1=1.45, use_clamp=True, loc=(-340, -60))
     nt.links.new(core_mask.outputs["Value"], core_pow.inputs[0])
 
-    # Turbulent flame density
     flame_dens = _math(nt, "MULTIPLY", use_clamp=True, loc=(-160, 80))
     nt.links.new(core_pow.outputs["Value"], flame_dens.inputs[0])
     nt.links.new(noise.outputs["Fac"], flame_dens.inputs[1])
 
-    # Blackbody color temperature: 1950 K fiery orange fringe -> 5200 K white-hot core
-    mr_temp = _map_range(nt, 0.0, 0.85, 1950.0, 5200.0, clamp=True, loc=(-160, 260))
+    mr_temp = _map_range(nt, 0.0, 0.85, 1850.0, 4200.0, clamp=True, loc=(-160, 260))
     nt.links.new(flame_dens.outputs["Value"], mr_temp.inputs["Value"])
 
     bb = nt.nodes.new("ShaderNodeBlackbody")
     bb.location = (40, 260)
     nt.links.new(mr_temp.outputs["Result"], bb.inputs["Temperature"])
 
-    # Keyframed Emission Strength: 0 -> 38 -> 0 around EV["ak47_fire"] = 28
     val_str = nt.nodes.new("ShaderNodeValue")
     val_str.name = "FlashStrength"
     val_str.label = "FlashStrength"
@@ -1144,10 +1140,10 @@ def _build_muzzle_flash(local_root: Any = None) -> Any:
     f_fire = C.EV["ak47_fire"]  # 28
     _key_val(val_str.outputs[0], 1, 0.0)
     _key_val(val_str.outputs[0], f_fire - 2, 0.0)
-    _key_val(val_str.outputs[0], f_fire, 38.0)
-    _key_val(val_str.outputs[0], f_fire + 3, 34.0)
-    _key_val(val_str.outputs[0], f_fire + 8, 16.0)
-    _key_val(val_str.outputs[0], f_fire + 16, 4.5)
+    _key_val(val_str.outputs[0], f_fire, 11.0)
+    _key_val(val_str.outputs[0], f_fire + 3, 9.0)
+    _key_val(val_str.outputs[0], f_fire + 8, 4.2)
+    _key_val(val_str.outputs[0], f_fire + 16, 1.2)
     _key_val(val_str.outputs[0], f_fire + 26, 0.0)
     _key_val(val_str.outputs[0], C.TOTAL_FRAMES, 0.0)
 
@@ -1317,7 +1313,7 @@ def apply_peephole_xray_to_object(
     if obj is None or getattr(obj, "type", None) != "MESH":
         return []
 
-    max_radius_m = 0.092
+    max_radius_m = 0.115
     modified_mats: list[Any] = []
 
     for slot in obj.material_slots:
@@ -1525,8 +1521,8 @@ def _insert_skin_agx_grade(nt: Any, bsdf: Any) -> None:
     hsv.name = "BPJ_SkinWarmHSV"
     hsv.location = (bsdf.location.x - 230, bsdf.location.y + 200)
     hsv.inputs["Hue"].default_value = 0.495
-    hsv.inputs["Saturation"].default_value = 1.16
-    hsv.inputs["Value"].default_value = 0.84
+    hsv.inputs["Saturation"].default_value = 1.18
+    hsv.inputs["Value"].default_value = 0.72
 
     if bc_in.is_linked:
         src_sock = bc_in.links[0].from_socket

@@ -545,36 +545,51 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
     _link_to_collection(sun_obj, col)
     _keyframe_light_windows(sun_obj, 3.2, _STAGE1_WINDOWS)
 
-    # 2. Soft warm Rembrandt key AREA (26 W) aimed at Defender face & vest
+    # 2. Soft warm Rembrandt key AREA (14 W) aimed at Defender face & vest (sculptural golden shadow modeling)
     defender_face_vest = (1.26, -0.02, 1.48)
     key_obj = _create_area_light(
         col=col,
         name="Stage1_RembrandtWarmKey",
         location=(0.35, -1.65, 2.05),
         target=defender_face_vest,
-        energy=26.0,
+        energy=14.0,
         color=(1.0, 0.84, 0.62),
         shape="RECTANGLE",
         size=1.10,
         size_y=1.35,
         spread_deg=72.0,
     )
-    _keyframe_light_windows(key_obj, 26.0, _STAGE1_WINDOWS)
+    _keyframe_light_windows(key_obj, 14.0, _STAGE1_WINDOWS)
 
-    # 3. Cool sky shadow fill AREA (10 W)
+    # 2B. Dedicated AK-47 Steel & Wood Rim Light (18 W) so Frame 1 shows rich metallic barrel detail!
+    ak_rim_obj = _create_area_light(
+        col=col,
+        name="Stage1_AK47SteelRim",
+        location=(-0.75, -0.45, 1.95),
+        target=C.AK47_MUZZLE_WORLD,
+        energy=18.0,
+        color=(1.0, 0.86, 0.66),
+        shape="RECTANGLE",
+        size=0.55,
+        size_y=0.35,
+        spread_deg=65.0,
+    )
+    _keyframe_light_windows(ak_rim_obj, 18.0, ((1, 84), (2226, C.TOTAL_FRAMES)))
+
+    # 3. Cool sky shadow fill AREA (7 W)
     fill_obj = _create_area_light(
         col=col,
         name="Stage1_CoolSkyFill",
         location=(2.35, -1.25, 1.65),
         target=(1.28, -0.02, 1.45),
-        energy=10.0,
+        energy=7.0,
         color=(0.60, 0.79, 1.0),
         shape="RECTANGLE",
         size=1.80,
         size_y=1.60,
         spread_deg=110.0,
     )
-    _keyframe_light_windows(fill_obj, 10.0, _STAGE1_WINDOWS)
+    _keyframe_light_windows(fill_obj, 7.0, _STAGE1_WINDOWS)
 
     # 4. Specular-only eye catchlight DISK (`diffuse_factor=0.0`, `specular_factor=2.2`)
     catch_loc = (0.62, -1.16, C.DEFENDER_EYES_WORLD[2] + 0.14)
@@ -583,7 +598,7 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
         name="Stage1_EyeCatchlight",
         location=catch_loc,
         target=C.DEFENDER_EYES_WORLD,
-        energy=36.0,
+        energy=28.0,
         color=(1.0, 0.94, 0.84),
         shape="DISK",
         size=0.36,
@@ -593,14 +608,14 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
     )
     if hasattr(catch_obj.data, "use_shadow"):
         catch_obj.data.use_shadow = False
-    _keyframe_light_windows(catch_obj, 36.0, _STAGE1_WINDOWS)
+    _keyframe_light_windows(catch_obj, 28.0, _STAGE1_WINDOWS)
 
-    # 5. Dynamic AK-47 muzzle blast POINT light at AK47_MUZZLE_WORLD (`0 -> 650 W -> 0` on f=26..36)
+    # 5. Dynamic AK-47 muzzle blast POINT light (`0 -> 130 W -> 0` on f=26..36 — zero highlight blowout!)
     f_fire = int(C.EV["ak47_fire"])  # 28
     muzzle_d = bpy.data.lights.new("Stage1_AK47MuzzleBlast", type="POINT")
     muzzle_d.energy = 0.0
-    muzzle_d.color = (1.0, 0.60, 0.20)
-    muzzle_d.shadow_soft_size = 0.055
+    muzzle_d.color = (1.0, 0.56, 0.16)
+    muzzle_d.shadow_soft_size = 0.045
     muzzle_obj = bpy.data.objects.new("Stage1_AK47MuzzleBlast", muzzle_d)
     muzzle_obj.location = Vector(C.AK47_MUZZLE_WORLD)
     if hasattr(muzzle_obj, "visible_camera"):
@@ -610,12 +625,12 @@ def _build_stage1_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Obj
     pulse_keys: tuple[tuple[int, float], ...] = (
         (1, 0.0),
         (f_fire - 2, 0.0),      # f=26
-        (f_fire - 1, 220.0),    # f=27
-        (f_fire, 650.0),        # f=28 (EV["ak47_fire"])
-        (f_fire + 1, 490.0),    # f=29
-        (f_fire + 2, 330.0),    # f=30
-        (f_fire + 4, 150.0),    # f=32
-        (f_fire + 6, 45.0),     # f=34
+        (f_fire - 1, 55.0),     # f=27
+        (f_fire, 130.0),        # f=28 (EV["ak47_fire"])
+        (f_fire + 1, 95.0),     # f=29
+        (f_fire + 2, 65.0),     # f=30
+        (f_fire + 4, 30.0),     # f=32
+        (f_fire + 6, 10.0),     # f=34
         (f_fire + 8, 0.0),      # f=36
         (301, 0.0),
         (2041, 0.0),
@@ -838,67 +853,67 @@ def _build_stage2_studio(col: bpy.types.Collection) -> tuple[bpy.types.Object, b
 def _build_stage2_lighting(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
     """
     Build Stage 2 dedicated macro studio lights (keyframed ON `f=301..2040`, OFF otherwise
-    with strict `CONSTANT` keyframes).
+    with strict `CONSTANT` keyframes). Balanced for 0.45m macro inverse-square distance!
     """
-    # 1. Cool-white overhead surgical softbox AREA (5800K, 28 W)
+    # 1. Cool-white overhead surgical softbox AREA (5800K, 6.0 W)
     s2_overhead = _create_area_light(
         col=col,
         name="Stage2_OverheadSurgicalSoftbox",
-        location=(40.02, -0.25, 2.15),
-        target=(40.03, 0.0, 1.37),
-        energy=28.0,
+        location=(39.96, -0.35, 2.08),
+        target=(40.03, 0.02, 1.37),
+        energy=6.0,
         color=(0.965, 0.985, 1.000),
         shape="RECTANGLE",
-        size=0.72,
-        size_y=0.48,
-        spread_deg=85.0,
+        size=0.68,
+        size_y=0.44,
+        spread_deg=82.0,
     )
-    _keyframe_light_windows(s2_overhead, 28.0, _STAGE2_WINDOWS)
+    _keyframe_light_windows(s2_overhead, 6.0, _STAGE2_WINDOWS)
 
-    # 2. Warm golden rim-kick AREA (3400K, 18 W) grazing Kevlar splines & copper petals
+    # 2. Warm golden rim-kick AREA (3400K, 4.2 W) grazing Kevlar splines & copper petals
     s2_warm_rim = _create_area_light(
         col=col,
         name="Stage2_WarmGoldenRimKick",
-        location=(39.75, 0.42, 1.62),
-        target=(40.02, 0.0, 1.37),
-        energy=18.0,
-        color=(1.000, 0.675, 0.355),
+        location=(39.68, -0.25, 1.66),
+        target=(40.02, 0.02, 1.37),
+        energy=4.2,
+        color=(1.000, 0.720, 0.380),
         shape="RECTANGLE",
-        size=0.36,
+        size=0.38,
         size_y=0.46,
-        spread_deg=78.0,
+        spread_deg=76.0,
     )
-    _keyframe_light_windows(s2_warm_rim, 18.0, _STAGE2_WINDOWS)
+    _keyframe_light_windows(s2_warm_rim, 4.2, _STAGE2_WINDOWS)
 
-    # 3. Crisp clinical rim AREA (6800K, 20 W) highlighting wet NIH HRA heart & Z-Anatomy ribs
+    # 3. Crisp clinical rim AREA (6800K, 4.5 W) highlighting wet NIH HRA heart & Z-Anatomy ribs
     s2_clinical_rim = _create_area_light(
         col=col,
         name="Stage2_CrispClinicalRim",
-        location=(40.32, 0.35, 1.55),
-        target=(40.07, 0.0, 1.37),
-        energy=20.0,
+        location=(40.32, 0.35, 1.58),
+        target=(40.07, 0.01, 1.37),
+        energy=4.5,
         color=(0.840, 0.925, 1.000),
         shape="RECTANGLE",
         size=0.34,
         size_y=0.44,
         spread_deg=75.0,
     )
-    _keyframe_light_windows(s2_clinical_rim, 20.0, _STAGE2_WINDOWS)
+    _keyframe_light_windows(s2_clinical_rim, 4.5, _STAGE2_WINDOWS)
 
-    # 4. Soft front-lower fill AREA (5200K, 9 W) so zero layer falls into crushed black
+    # 4. Soft front-lower fill AREA (5200K, 2.0 W) so zero layer falls into crushed black
     s2_fill = _create_area_light(
         col=col,
         name="Stage2_FrontLowerFill",
-        location=(40.02, -0.75, 1.25),
-        target=(40.03, 0.0, 1.37),
-        energy=9.0,
+        location=(39.96, -0.78, 1.24),
+        target=(40.03, 0.01, 1.37),
+        energy=2.0,
         color=(1.000, 0.930, 0.845),
         shape="RECTANGLE",
         size=0.65,
         size_y=0.42,
         spread_deg=105.0,
     )
-    _keyframe_light_windows(s2_fill, 9.0, _STAGE2_WINDOWS)
+    _keyframe_light_windows(s2_fill, 2.0, _STAGE2_WINDOWS)
 
     return {
         "overhead_softbox": s2_overhead,

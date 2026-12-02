@@ -198,9 +198,9 @@ AK47_MUZZLE_WORLD: tuple[float, float, float] = (-0.88, 0.00, 1.37)
 AK47_EJECT_WORLD: tuple[float, float, float] = (-1.16, -0.02, 1.39)
 
 DEFENDER_POS: tuple[float, float, float] = (1.35, 0.00, 0.00)
-DEFENDER_CHEST_HIT_WORLD: tuple[float, float, float] = (1.17, 0.00, 1.37)
-DEFENDER_HEART_WORLD: tuple[float, float, float] = (1.24, 0.01, 1.37)
-DEFENDER_EYES_WORLD: tuple[float, float, float] = (1.31, -0.02, 1.665)
+DEFENDER_CHEST_HIT_WORLD: tuple[float, float, float] = (1.235, -0.088, 1.365)
+DEFENDER_HEART_WORLD: tuple[float, float, float] = (1.335, -0.010, 1.355)
+DEFENDER_EYES_WORLD: tuple[float, float, float] = (1.31, -0.04, 1.665)
 DEFENDER_CROWN_Z = 1.805
 
 # Stage 2 Living-Chest Armor Cross-Section Anchors (panel H=0.28 m, W=0.26 m, centered at Y=0.0, Z=1.37)
@@ -432,8 +432,8 @@ def defender_recoil_offset_at(f: float) -> tuple[float, float, float]:
 
 def plucked_slug_world_at(f: float) -> tuple[float, float, float]:
     """Smoking flattened copper slug plucked from Defender's vest in Beat 6A and flicked away."""
-    vest_pt = (1.185, -0.015, 1.365)
-    hold_pt = (1.060, -0.145, 1.445)
+    vest_pt = (1.230, -0.095, 1.365)
+    hold_pt = (1.125, -0.215, 1.415)
     if f < 2115:
         return vest_pt
     if f <= 2158:
@@ -457,98 +457,98 @@ def plucked_slug_world_at(f: float) -> tuple[float, float, float]:
 _FRAME1_CAM = (-0.98, -0.62, 1.39)
 _FRAME1_TGT = (-0.86, 0.00, 1.37)
 _FRAME1_LENS = 85.0
-_FRAME1_FSTOP = 1.8
+_FRAME1_FSTOP = 2.4
 
 
 def camera_pose_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float, float]:
     """Return `(cam_pos, look_target, lens_mm, fstop, focus_dist_m)` for any frame `f in 1..2280`."""
     fi = float(f)
 
-    # 1A (1..84): AK-47 muzzle blast macro — tight 85mm f/1.8 tracking barrel exit
+    # 1A (1..84): AK-47 muzzle blast macro — tight 85mm tracking barrel exit
     if fi <= 84.0:
         t = _smoothstep(1.0, 84.0, fi)
         bx = stage1_bullet_world_at(fi)[0]
         cam = (bx - 0.10 * (1.0 - t) - 0.04 * t, _lerp(-0.62, -0.66, t), _lerp(1.39, 1.38, t))
         tgt = (bx + 0.02 * (1.0 - t), 0.00, 1.37)
-        lens, fstop = _lerp(_FRAME1_LENS, 76.0, t), _lerp(_FRAME1_FSTOP, 2.0, t)
+        lens, fstop = _lerp(_FRAME1_LENS, 76.0, t), _lerp(_FRAME1_FSTOP, 2.6, t)
 
     # 1B (85..186): Front-3/4 Golden-Hour Defender bracing as spinning 7.62mm streaks in
     elif fi <= 186.0:
         t = _smoothstep(85.0, 186.0, fi)
         cam = _lerp3((0.46, -1.68, 1.44), (0.64, -1.46, 1.43), t)
         tgt = _lerp3((1.16, -0.02, 1.46), (1.22, -0.02, 1.44), t)
-        lens, fstop = _lerp(56.0, 62.0, t), 2.0
+        lens, fstop = _lerp(56.0, 62.0, t), 2.4
 
-    # 1C (187..300): Push-in chest macro -> bullet kisses Cordura & chest X-Ray Peephole reveals heart 25mm away
+    # 1C (187..300): Push-in chest macro -> bullet kisses Cordura & chest X-Ray Peephole reveals heart INSIDE torso
     elif fi <= 300.0:
         t = _smoothstep(187.0, 300.0, fi)
-        cam = _lerp3((0.92, -0.88, 1.38), (1.04, -0.62, 1.375), t)
-        tgt = _lerp3((1.20, 0.00, 1.37), (1.22, 0.00, 1.37), t)
-        lens, fstop = _lerp(82.0, 90.0, t), 2.2
+        cam = _lerp3((0.76, -0.96, 1.385), (0.86, -0.74, 1.375), t)
+        tgt = _lerp3((1.24, -0.05, 1.365), (1.26, -0.04, 1.360), t)
+        lens, fstop = _lerp(76.0, 84.0, t), 3.2
 
-    # 2A (301..492): Stage 2 Bullet-POV dive ripping past Cordura into Boron-Carbide ceramic plate
+    # 2A (301..492): Stage 2 oblique front-3/4 Bullet-POV dive ripping Cordura into Boron-Carbide ceramic plate
     elif fi <= 492.0:
         t = _smoothstep(301.0, 492.0, fi)
         bx = stage2_rifle_bullet_world_at(fi)[0]
-        cam = _lerp3((39.94, -0.44, 1.385), (39.985, -0.38, 1.378), t)
-        tgt = (bx + 0.012, 0.0, STAGE2_CENTER_Z)
-        lens, fstop = _lerp(92.0, 98.0, t), 2.8
+        cam = _lerp3((39.72, -0.38, 1.405), (39.77, -0.35, 1.392), t)
+        tgt = (bx + 0.010, 0.015, STAGE2_CENTER_Z)
+        lens, fstop = _lerp(72.0, 76.0, t), 5.6
 
-    # 2B (493..750): Side-3/4 Ceramic Sacrifice — 36 Voronoi shards explode & flatten tip like a penny
+    # 2B (493..750): Front-3/4 Ceramic Sacrifice — 36 Voronoi shards explode & flatten tip like a penny
     elif fi <= 750.0:
         t = _smoothstep(493.0, 750.0, fi)
-        cam = _lerp3((39.995, -0.42, 1.385), (40.016, -0.39, 1.375), t)
-        tgt = _lerp3((40.008, 0.0, STAGE2_CENTER_Z), (40.014, 0.0, STAGE2_CENTER_Z), t)
-        lens, fstop = _lerp(90.0, 96.0, t), 3.2
+        cam = _lerp3((39.76, -0.38, 1.400), (39.80, -0.36, 1.388), t)
+        tgt = _lerp3((40.008, 0.015, STAGE2_CENTER_Z), (40.014, 0.015, STAGE2_CENTER_Z), t)
+        lens, fstop = _lerp(70.0, 74.0, t), 5.6
 
-    # 3A (751..972): 3-Plane Golden Kevlar Weave Macro — glowing 8,000 m/s shockwaves race sideways
+    # 3A (751..972): Front-3/4 30-Ply Golden Kevlar Weave Macro — glowing 8,000 m/s shockwaves race across threads
     elif fi <= 972.0:
         t = _smoothstep(751.0, 972.0, fi)
-        cam = _lerp3((40.002, -0.46, 1.385), (40.028, -0.42, 1.376), t)
-        tgt = _lerp3((40.019, 0.0, STAGE2_CENTER_Z), (40.026, 0.0, STAGE2_CENTER_Z), t)
-        lens, fstop = _lerp(94.0, 98.0, t), 2.8
+        cam = _lerp3((39.75, -0.38, 1.395), (39.79, -0.36, 1.385), t)
+        tgt = _lerp3((40.018, 0.015, STAGE2_CENTER_Z), (40.025, 0.015, STAGE2_CENTER_Z), t)
+        lens, fstop = _lerp(72.0, 76.0, t), 5.6
 
     # 3B (973..1182): Rear-3/4 Catcher's Mitt Cone — Kevlar + UHMWPE lock tight & kill spin to 0 RPM
     elif fi <= 1182.0:
         t = _smoothstep(973.0, 1182.0, fi)
-        cam = _lerp3((40.056, -0.42, 1.382), (40.064, -0.45, 1.375), t)
-        tgt = _lerp3((40.026, 0.0, STAGE2_CENTER_Z), (40.032, 0.0, STAGE2_CENTER_Z), t)
-        lens, fstop = _lerp(82.0, 86.0, t), 3.2
+        cam = _lerp3((40.16, -0.40, 1.392), (40.18, -0.42, 1.385), t)
+        tgt = _lerp3((40.024, 0.015, STAGE2_CENTER_Z), (40.032, 0.015, STAGE2_CENTER_Z), t)
+        lens, fstop = _lerp(68.0, 72.0, t), 5.6
 
     # 4A (1183..1350): CLIMAX 350ms SILENCE — Side Thoracic X-Ray showing 38mm bulge surging toward ribs & heart
     elif fi <= 1350.0:
         t = _smoothstep(1183.0, 1350.0, fi)
-        cam = _lerp3((40.058, -0.56, 1.378), (40.068, -0.50, 1.374), t)
-        tgt = _lerp3((40.064, 0.0, STAGE2_CENTER_Z), (40.072, 0.0, STAGE2_CENTER_Z), t)
-        lens, fstop = _lerp(76.0, 82.0, t), 3.2
+        cam = _lerp3((40.02, -0.54, 1.385), (40.04, -0.50, 1.378), t)
+        tgt = _lerp3((40.064, 0.010, STAGE2_CENTER_Z), (40.072, 0.010, STAGE2_CENTER_Z), t)
+        lens, fstop = _lerp(66.0, 70.0, t), 6.3
 
     # 4B (1351..1608): Trauma Foam + 3D Hex Mesh compressing & spreading shockwave safely across chest
     elif fi <= 1608.0:
         t = _smoothstep(1351.0, 1608.0, fi)
-        cam = _lerp3((40.048, -0.54, 1.382), (40.064, -0.58, 1.375), t)
-        tgt = _lerp3((40.056, 0.0, STAGE2_CENTER_Z), (40.068, 0.0, STAGE2_CENTER_Z), t)
-        lens, fstop = _lerp(78.0, 82.0, t), 3.5
+        cam = _lerp3((40.00, -0.52, 1.390), (40.04, -0.56, 1.380), t)
+        tgt = _lerp3((40.058, 0.010, STAGE2_CENTER_Z), (40.070, 0.010, STAGE2_CENTER_Z), t)
+        lens, fstop = _lerp(66.0, 70.0, t), 6.3
 
-    # 5A (1609..1812): Ceramic Plate lifts upward; blunt 9mm pistol bullet caught cleanly by soft Kevlar
+    # 5A (1609..1812): Front-3/4 Soft Kevlar vs 9mm — Ceramic Plate lifts upward; blunt 9mm caught in golden weave
     elif fi <= 1812.0:
         t = _smoothstep(1609.0, 1812.0, fi)
-        cam = _lerp3((39.995, -0.48, 1.418), (40.020, -0.42, 1.415), t)
-        tgt = _lerp3((40.014, 0.0, PISTOL_9MM_Z), (40.022, 0.0, PISTOL_9MM_Z), t)
-        lens, fstop = _lerp(96.0, 102.0, t), 2.8
+        cam = _lerp3((39.74, -0.38, 1.428), (39.78, -0.35, 1.422), t)
+        tgt = _lerp3((40.014, 0.010, PISTOL_9MM_Z), (40.022, 0.010, PISTOL_9MM_Z), t)
+        lens, fstop = _lerp(76.0, 80.0, t), 5.6
 
-    # 5B (1813..2040): Ultra-Macro Kitchen Knife Paradox — steel tip parts two golden yarns & slides cleanly through
+    # 5B (1813..2040): Front-3/4 Ultra-Macro Kitchen Knife Paradox — steel tip parts two golden yarns & slides cleanly through
     elif fi <= 2040.0:
         t = _smoothstep(1813.0, 2040.0, fi)
-        cam = _lerp3((40.002, -0.39, 1.338), (40.036, -0.35, 1.332), t)
-        tgt = _lerp3((40.016, 0.0, CHEF_KNIFE_Z), (40.032, 0.0, CHEF_KNIFE_Z), t)
-        lens, fstop = _lerp(105.0, 114.0, t), 2.4
+        cam = _lerp3((39.78, -0.35, 1.350), (39.84, -0.33, 1.342), t)
+        tgt = _lerp3((40.018, 0.010, CHEF_KNIFE_Z), (40.032, 0.010, CHEF_KNIFE_Z), t)
+        lens, fstop = _lerp(82.0, 88.0, t), 5.0
 
     # 6A (2041..2225): Golden-Hour Survivor Payoff — Defender recoils, plucks smoking flat slug, smirks & flicks!
     elif fi <= 2225.0:
         t = _smoothstep(2041.0, 2225.0, fi)
         cam = _lerp3((0.52, -1.58, 1.44), (0.64, -1.42, 1.46), t)
         tgt = _lerp3((1.24, -0.02, 1.46), (1.26, -0.02, 1.48), t)
-        lens, fstop = _lerp(52.0, 56.0, t), 2.0
+        lens, fstop = _lerp(52.0, 56.0, t), 2.4
 
     # 6B (2226..2280): Crisp Whip-Pan Match Loop back to exact Frame-1 AK-47 muzzle (`f=2280 == f=1`)
     else:
@@ -556,7 +556,7 @@ def camera_pose_at(f: float) -> tuple[tuple[float, float, float], tuple[float, f
         cam = _lerp3((0.64, -1.42, 1.46), _FRAME1_CAM, t)
         tgt = _lerp3((1.26, -0.02, 1.48), _FRAME1_TGT, t)
         lens = _lerp(56.0, _FRAME1_LENS, t)
-        fstop = _lerp(2.0, _FRAME1_FSTOP, t)
+        fstop = _lerp(2.4, _FRAME1_FSTOP, t)
 
     dx = tgt[0] - cam[0]
     dy = tgt[1] - cam[1]

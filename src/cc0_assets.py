@@ -248,7 +248,7 @@ def search_blendkit(
         q_parts.append("license:cc_zero")
     q_str = urllib.parse.quote(" ".join(p for p in q_parts if p))
     url = f"https://www.blendkit.com/api/v1/search/?query={q_str}&page_size={min(max(limit, 1), 40)}"
-    data = _http_get_json(url, headers={"User-Agent": "BlenderKit/3.12"})
+    data = _http_get_json(url, headers={"User-Agent": "BlenderKit/5.3"})
     out: list[dict[str, Any]] = []
     for item in data.get("results", []):
         if not item.get("isFree"):
@@ -611,7 +611,7 @@ def fetch_blendkit_asset(
         q_str = urllib.parse.quote(f"{asset_base_id_or_query.strip()} asset_type:{bk_t} is_free:true")
         q_url = f"https://www.blendkit.com/api/v1/search/?query={q_str}&page_size=5"
 
-    data = _http_get_json(q_url, headers={"User-Agent": "BlenderKit/3.12"})
+    data = _http_get_json(q_url, headers={"User-Agent": "BlenderKit/5.3"})
     results = [r for r in data.get("results", []) if r.get("isFree")]
     if not results:
         raise LookupError(f"No FREE Blendkit asset found for {asset_base_id_or_query!r}")
@@ -634,7 +634,7 @@ def fetch_blendkit_asset(
 
     dl_api = str(file_entry["downloadUrl"])
     sep = "&" if "?" in dl_api else "?"
-    signed_info = _http_get_json(f"{dl_api}{sep}scene_uuid={uuid.uuid4()}", headers={"User-Agent": "BlenderKit/3.12"})
+    signed_info = _http_get_json(f"{dl_api}{sep}scene_uuid={uuid.uuid4()}", headers={"User-Agent": "BlenderKit/5.3"})
     cdn_url = signed_info.get("filePath") or signed_info.get("url")
     if not cdn_url:
         raise RuntimeError(f"Blendkit did not return filePath for {aid!r}: {signed_info}")
