@@ -63,6 +63,7 @@ ai3d_paint_image = (
         "&& (cd /opt/Hunyuan3D-2/hy3dgen/texgen/differentiable_renderer "
         "&& python3 setup.py install)"
     )
+    .pip_install("diffusers==0.31.0", "huggingface_hub==0.27.1")
     .env(
         {
             "HF_HOME": f"{STUDIO_MOUNT_PATH}/hf_cache",
