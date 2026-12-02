@@ -79,10 +79,6 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-sys.path.insert(0, "/opt/newton_repo/src")
-import cc0_assets
-import studio_compositor
-
 bpy.ops.wm.read_factory_settings(use_empty=True)
 scene = bpy.context.scene
 scene.render.engine = "CYCLES"
@@ -110,15 +106,26 @@ except Exception:
     pass
 scene.view_settings.exposure = 0.0
 
-studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.5, glare_strength=0.18, dispersion=0.0, vignette_factor=0.14)
-
-cc0_assets.apply_hdri_world(
-    asset_id="studio_small_09",
-    res="2k",
-    strength=0.65,
-    rot_z_deg=25.0,
-    camera_bg_linear=(0.016, 0.210, 0.286),
-)
+# Self-contained @zackdfilms matte teal studio world (Camera = #227e92, IBL = clean neutral studio)
+world = bpy.data.worlds.new("StudioWorld")
+scene.world = world
+world.use_nodes = True
+wn = world.node_tree.nodes
+wl = world.node_tree.links
+wn.clear()
+w_out = wn.new("ShaderNodeOutputWorld")
+w_mix = wn.new("ShaderNodeMixShader")
+w_lp = wn.new("ShaderNodeLightPath")
+w_bg_cam = wn.new("ShaderNodeBackground")
+w_bg_cam.inputs["Color"].default_value = (0.016, 0.210, 0.286, 1.0)
+w_bg_cam.inputs["Strength"].default_value = 1.0
+w_bg_ibl = wn.new("ShaderNodeBackground")
+w_bg_ibl.inputs["Color"].default_value = (0.72, 0.78, 0.84, 1.0)
+w_bg_ibl.inputs["Strength"].default_value = 0.45
+wl.new(w_lp.outputs["Is Camera Ray"], w_mix.inputs["Fac"])
+wl.new(w_bg_ibl.outputs["Background"], w_mix.inputs[1])
+wl.new(w_bg_cam.outputs["Background"], w_mix.inputs[2])
+wl.new(w_mix.outputs["Shader"], w_out.inputs["Surface"])
 
 col = scene.collection
 
