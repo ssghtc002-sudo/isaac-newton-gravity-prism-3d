@@ -1,0 +1,41 @@
+name: Render 5s AI-3D Character Firing Glock 19 on Modal
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  render-5s-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Render 5s Cycles Video on Modal GPU
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal run src/render_ai3d_firing_5s_modal.py --out ai3d_character_firing_5s.mp4
+          ls -lh ai3d_character_firing_5s.mp4
+
+      - name: Publish 5s MP4 on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ai-3d-firing-5s"
+          gh release create "$TAG" ai3d_character_firing_5s.mp4 \
+            --title "AI-3D Character Firing Glock 19 (5s Video)" \
+            --notes "5-second 30fps Cycles GPU render of Hunyuan3D-2 Tactical Character firing Glock 19 Gen 5 with PBR shading, muzzle flashes, recoil, brass casings, and synced gunshot audio." \
+            --clobber || gh release upload "$TAG" ai3d_character_firing_5s.mp4 --clobber
