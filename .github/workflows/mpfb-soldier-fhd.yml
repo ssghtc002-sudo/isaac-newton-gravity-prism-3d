@@ -1,0 +1,58 @@
+name: Render MPFB2 Rigged Golden-Hour Soldier (Full HD Frame on Modal)
+
+on:
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: "Cycles samples per pixel (default: 48)"
+        required: false
+        default: "48"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  render-mpfb-soldier-fhd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install --quiet modal
+
+      - name: Render Full HD (1080x1920) MPFB2 Rigged Soldier Frame on Modal GPU
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          SAMPLES="${{ github.event.inputs.samples || '48' }}"
+          modal run src/render_mpfb_soldier_modal.py \
+            --samples "$SAMPLES" \
+            --res-x 1080 \
+            --res-y 1920 \
+            --out mpfb_soldier_fhd.png
+          ls -lh mpfb_soldier_fhd.png
+
+      - name: Upload Full HD PNG Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: mpfb-soldier-fhd
+          path: mpfb_soldier_fhd.png
+
+      - name: Publish Full HD Frame on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="mpfb-soldier-fhd"
+          gh release create "$TAG" mpfb_soldier_fhd.png \
+            --title "MPFB2 Rigged Golden-Hour Soldier (Full HD 1080x1920)" \
+            --notes "Full HD (1080x1920 @ 48spp) Blender 5.3 Cycles GPU render on Modal.com combining Newton's exact MPFB2 4K rigged human face/eyes/hands with an OPS-CORE FAST helmet, Crye JPC plate carrier, Multicam ripstop uniform, AAA textured Suppressed AR-15, and real Poly Haven golden-hour military basecamp." \
+            || gh release upload "$TAG" mpfb_soldier_fhd.png --clobber
