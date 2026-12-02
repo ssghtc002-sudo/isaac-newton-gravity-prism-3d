@@ -1,6 +1,10 @@
 """
 render_mpfb_soldier_modal.py — Full HD (1080x1920) Pure Blender 5.3 Cycles GPU Single-Frame Render on Modal.com
-of our Newton-Engine MPFB2 4K Rigged Special-Forces Soldier in a Photoreal Golden-Hour Military Basecamp!
+of our V3 100% Real-Asset MPFB2 Rigged Golden-Hour Soldier!
+
+Automatically downloads & permanently caches the official MakeHuman Community sculpted military/tactical asset packs
+(`equipment03`, `suits03`, `hats04`, `gloves01`, `shoes03`) on persistent `studio-cc0-volume` (`/mnt/studio_cache/mpfb_tactical_packs`)
+while preserving the exact 0-second warm-cached Blender 5.3 `studio_image`!
 """
 from __future__ import annotations
 
@@ -16,10 +20,19 @@ ASSET_URL = (
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
 
+# Official MakeHuman Community Sculpted Tactical Asset Packs (cached permanently on studio-cc0-volume!)
+TACTICAL_MH_PACKS = (
+    ("equipment03_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/equipment03/equipment03_cc-by.zip"),
+    ("suits03_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/suits03/suits03_cc-by.zip"),
+    ("hats04_cc-by.zip", "https://files.makehumancommunity.org/asset_packs/hats04/hats04_cc-by.zip"),
+    ("gloves01_cc0.zip", "https://files.makehumancommunity.org/asset_packs/gloves01/gloves01_cc0.zip"),
+    ("shoes03_ccby.zip", "https://files.makehumancommunity.org/asset_packs/shoes03/shoes03_ccby.zip"),
+)
+
 app = modal.App(APP_NAME)
 studio_volume = modal.Volume.from_name(STUDIO_VOLUME_NAME, create_if_missing=True)
 
-# Byte-for-byte warm-cached Blender 5.3.0 + MPFB2 4K studio_image (0s build time!)
+# Exact byte-for-byte warm-cached Blender 5.3.0 + MPFB2 4K studio_image (0s build time!)
 studio_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install(
@@ -78,7 +91,7 @@ studio_image = (
     gpu=["L40S", "A100-40GB", "L4", "A10G"],
     cpu=4.0,
     memory=12288,
-    timeout=900,
+    timeout=1200,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
 )
 def render_mpfb_soldier_fhd_remote(
@@ -88,8 +101,39 @@ def render_mpfb_soldier_fhd_remote(
     res_x: int = 1080,
     res_y: int = 1920,
 ) -> bytes:
+    import os
     import subprocess
 
+    # 1. Fetch & permanently cache official MakeHuman Community sculpted tactical ZIP packs on studio-cc0-volume!
+    tactical_dir = Path(STUDIO_MOUNT_PATH) / "mpfb_tactical_packs"
+    tactical_dir.mkdir(parents=True, exist_ok=True)
+    downloaded_any = False
+    for fname, url in TACTICAL_MH_PACKS:
+        dst = tactical_dir / fname
+        if not dst.exists() or dst.stat().st_size < 100_000:
+            print(f"[MPFB Tactical Cache] Downloading {fname} from MakeHuman Community...", flush=True)
+            subprocess.run(["curl", "-fSL", "--retry", "3", url, "-o", str(dst)], check=True)
+            downloaded_any = True
+        else:
+            print(f"[MPFB Tactical Cache] Warm NVMe hit: {fname} ({dst.stat().st_size / 1e6:.1f} MB)", flush=True)
+    if downloaded_any:
+        studio_volume.commit()
+
+    # 2. Extract tactical packs into MPFB2 user data directory inside container!
+    env = os.environ.copy()
+    env["MPFB_PACKS_DIR"] = str(tactical_dir)
+    subprocess.run(
+        [
+            "/opt/blender/blender",
+            "--background",
+            "--python-exit-code", "1",
+            "--python", "/opt/newton_repo/src/install_mpfb_packs.py",
+        ],
+        env=env,
+        check=True,
+    )
+
+    # 3. Run V3 100% Real-Asset MPFB2 Soldier Full HD Render!
     Path("/tmp/cc0_assets.py").write_text(cc0_assets_text, encoding="utf-8")
     script_path = Path("/tmp/build_mpfb_soldier_frame_scene.py")
     script_path.write_text(scene_script_text, encoding="utf-8")
@@ -134,4 +178,4 @@ def main(
     )
     out_path = Path(out).resolve()
     out_path.write_bytes(png_bytes)
-    print(f"Saved MPFB2 Golden-Hour Soldier Full HD Frame -> {out_path} ({len(png_bytes) / 1e6:.2f} MB)")
+    print(f"Saved V3 Real-Asset MPFB2 Golden-Hour Soldier Full HD Frame -> {out_path} ({len(png_bytes) / 1e6:.2f} MB)")
