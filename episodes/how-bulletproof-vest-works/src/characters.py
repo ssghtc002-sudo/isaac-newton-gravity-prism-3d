@@ -1,0 +1,409 @@
+"""
+characters.py — Clean @zackdfilms-Style MPFB2 Characters for `how-bulletproof-vest-works`
+
+Cast:
+  1. `Target_Guy` (Standing character wearing sculpted MakeHuman bulletproof vest):
+       - Clean regular guy with short brown hair, warm-graded 4K skin, bright catchlit eyes,
+         dark charcoal shirt, dark pants, and sculpted `mindfront_tactical_vest_male` vest.
+       - Expressive SCARED / FLINCHING acting in Beat 1 (wide eyes, raised brows, jaw open,
+         bracing hands) -> vest blurred backdrop in Beat 2 -> vest punch & RELIEVED ending in Beat 6!
+  2. `Shooter_Hand` (Foreground bare right arm & hand gripping the Glock 9mm):
+       - Posed in clean pistol-aiming stance, auto-snapped via `hand.R` bone world position
+         directly onto the Glock's grip so fingers wrap cleanly around the grip & trigger guard
+         (EXACT match to @zackdfilms Screenshots 1 & 2!), recoiling synchronously with the Glock.
+"""
+from __future__ import annotations
+
+import math
+import os
+import sys
+from pathlib import Path
+from typing import Any
+
+import bpy
+from mathutils import Euler, Vector
+
+_THIS_DIR = Path(__file__).resolve().parent
+_REPO_SRC_DIR = _THIS_DIR.parent.parent.parent / "src"
+for _p in (str(_THIS_DIR), str(_REPO_SRC_DIR)):
+    if _p not in sys.path and os.path.isdir(_p):
+        sys.path.insert(0, _p)
+
+import cc0_assets as cc0  # noqa: E402
+import mpfb_characters as mpfb  # noqa: E402
+import vest_contract as C  # noqa: E402
+
+
+def _collect_descendants(root: bpy.types.Object) -> list[bpy.types.Object]:
+    out: list[bpy.types.Object] = []
+    stack = [root]
+    while stack:
+        o = stack.pop()
+        out.append(o)
+        for ch in list(o.children):
+            stack.append(ch)
+    return out
+
+
+def _set_vis_constant(obj: bpy.types.Object, hide: bool, frame: int) -> None:
+    obj.hide_viewport = hide
+    obj.hide_render = hide
+    obj.keyframe_insert("hide_viewport", frame=frame)
+    obj.keyframe_insert("hide_render", frame=frame)
+    if obj.animation_data and obj.animation_data.action:
+        act = obj.animation_data.action
+        fcs = []
+        if hasattr(act, "layers"):
+            for lyr in act.layers:
+                for st in getattr(lyr, "strips", []):
+                    for bag in getattr(st, "channelbags", []):
+                        fcs.extend(list(getattr(bag, "fcurves", [])))
+        if not fcs and hasattr(act, "fcurves"):
+            fcs = list(act.fcurves)
+        for fc in fcs:
+            if fc.data_path in ("hide_viewport", "hide_render"):
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "CONSTANT"
+
+
+def _warm_grade_mpfb_skin(body_obj: bpy.types.Object | None) -> None:
+    """Apply clean AgX warm skin grading (`Gamma 1.14 -> HSV(0.496, 1.14, 0.88)`) preserving 4K pores."""
+    if body_obj is None or not hasattr(body_obj, "material_slots"):
+        return
+    visited: set[int] = set()
+
+    def _walk(nt: Any) -> None:
+        if nt is None:
+            return
+        ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+        if ptr in visited:
+            return
+        visited.add(ptr)
+        for node in list(nt.nodes):
+            if node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+                if node.node_tree.users > 1:
+                    node.node_tree = node.node_tree.copy()
+                _walk(node.node_tree)
+            elif node.type == "BSDF_PRINCIPLED":
+                bc = node.inputs.get("Base Color")
+                if bc is not None and bc.is_linked:
+                    src_link = bc.links[0]
+                    src_sock = src_link.from_socket
+                    if not getattr(src_sock.node, "name", "").startswith("AgX_SkinWarm_"):
+                        nt.links.remove(src_link)
+                        gam = nt.nodes.new("ShaderNodeGamma")
+                        gam.name = "AgX_SkinWarm_Gamma"
+                        gam.inputs["Gamma"].default_value = 1.14
+                        hsv = nt.nodes.new("ShaderNodeHueSaturation")
+                        hsv.name = "AgX_SkinWarm_HSV"
+                        hsv.inputs["Hue"].default_value = 0.496
+                        hsv.inputs["Saturation"].default_value = 1.14
+                        hsv.inputs["Value"].default_value = 0.88
+                        nt.links.new(src_sock, gam.inputs["Color"])
+                        nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
+                        nt.links.new(hsv.outputs["Color"], bc)
+                if "Roughness" in node.inputs and not node.inputs["Roughness"].is_linked:
+                    node.inputs["Roughness"].default_value = 0.44
+                if "Specular IOR Level" in node.inputs and not node.inputs["Specular IOR Level"].is_linked:
+                    node.inputs["Specular IOR Level"].default_value = 0.40
+                if "Subsurface Weight" in node.inputs:
+                    node.inputs["Subsurface Weight"].default_value = 0.25
+                if "Subsurface Radius" in node.inputs:
+                    node.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.20)
+
+    for slot in body_obj.material_slots:
+        if slot.material is None:
+            continue
+        if slot.material.users > 1:
+            slot.material = slot.material.copy()
+        if slot.material.node_tree is not None:
+            _walk(slot.material.node_tree)
+
+
+def _apply_underclothes_shrink(body_obj: bpy.types.Object) -> None:
+    """Prevent skin poking through shirt/vest/pants via Displace before ARMATURE."""
+    if body_obj is None or body_obj.type != "MESH":
+        return
+    shrink_tokens = (
+        "spine", "pelvis", "breast", "clavicle", "upperarm", "lowerarm",
+        "upperleg", "lowerleg", "thigh", "shin", "hip",
+    )
+    exclude_tokens = ("wrist", "hand", "finger", "thumb", "neck", "head", "jaw", "eye", "foot", "toe")
+
+    vg = body_obj.vertex_groups.get("UnderClothes_Shrink") or body_obj.vertex_groups.new(name="UnderClothes_Shrink")
+    selected_idx = {
+        g.index for g in body_obj.vertex_groups
+        if any(t in g.name.lower() for t in shrink_tokens)
+        and not any(ex in g.name.lower() for ex in exclude_tokens)
+    }
+    for v in body_obj.data.vertices:
+        w = max((ge.weight for ge in v.groups if ge.group in selected_idx), default=0.0)
+        if w > 0.08:
+            vg.add([v.index], min(1.0, w), "REPLACE")
+
+    mod = body_obj.modifiers.new(name="UnderClothes_Shrink", type="DISPLACE")
+    mod.strength = -0.011
+    mod.mid_level = 0.0
+    mod.vertex_group = vg.name
+    # Move Displace BEFORE Armature modifier so it evaluates in clean rest space
+    arm_idx = next((i for i, m in enumerate(body_obj.modifiers) if m.type == "ARMATURE"), -1)
+    if arm_idx >= 0:
+        cur_idx = len(body_obj.modifiers) - 1
+        while cur_idx > arm_idx:
+            try:
+                bpy.context.view_layer.objects.active = body_obj
+                bpy.ops.object.modifier_move_up(modifier=mod.name)
+            except Exception:
+                break
+            cur_idx -= 1
+
+
+def _ensure_makehuman_packs() -> None:
+    """Auto-install MakeHuman official tactical/clothing packs into MPFB2 cache if missing."""
+    try:
+        pack_dir = cc0.ensure_makehuman_packs(
+            pack_names=("equipment03", "shirts02", "suits03", "shoes03", "hair01", "bodyparts05"),
+        )
+        os.environ["MPFB_PACKS_DIR"] = str(pack_dir)
+        import install_mpfb_packs  # type: ignore[import-not-found]
+
+        install_mpfb_packs.main()
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Characters Notice] MakeHuman packs check: {exc}")
+
+
+def _yaw_deg_from_minus_y(target_fwd_xy: tuple[float, float]) -> float:
+    """MPFB2 spawns facing -Y (0, -1). Return Z-rotation degrees to face target_fwd_xy."""
+    fx, fy = target_fwd_xy
+    ang_target = math.atan2(fy, fx)
+    ang_rest = math.atan2(-1.0, 0.0)  # -pi/2
+    return math.degrees(ang_target - ang_rest)
+
+
+def _pose_scared_or_relieved_target(rig: bpy.types.Object) -> None:
+    """
+    Keyframe expressive @zackdfilms acting on Target_Guy:
+      - Beat 1 (f=1..270): Tense alert -> SCARED FLINCH (wide eyes, high raised brows,
+        mouth open in shock, shoulders hunched slightly, hands tensing defensively!)
+      - Beat 2 (f=271..510): Frozen braced stance behind spinning bullet
+      - Beat 6 (f=1561..2100): Blunt vest punch recoil -> huge RELIEVED exhale & smile looking at vest!
+    """
+    keyframes = [
+        # (frame, jaw, brow, smile, eye_yaw, eye_pitch, head_pitch, head_yaw, r_ua, r_la, l_ua, l_la, hand_pose)
+        (1,    2.0,  0.55, -0.10, -16.0,  0.0,   0.0,  -8.0, (14, -12,  14), (24, 0, -12), (14,  12, -14), (24, 0,  12), "relaxed"),
+        (42,   3.5,  0.70, -0.15, -18.0,  0.0,   0.0,  -8.0, (18, -14,  16), (32, 0, -16), (18,  14, -16), (32, 0,  16), "fist"),
+        (75,   9.5,  1.00, -0.35, -14.0, -2.0,  -6.0,  -6.0, (24, -18,  20), (54, 0, -22), (24,  18, -20), (54, 0,  22), "fist"),
+        (120, 10.5,  1.00, -0.35, -12.0, -4.0,  -8.0,  -5.0, (26, -20,  22), (62, 0, -24), (26,  20, -22), (62, 0,  24), "fist"),
+        (195, 11.0,  1.00, -0.38,  -8.0, -6.0,  -9.0,  -3.0, (32, -22,  24), (72, 0, -26), (32,  22, -24), (72, 0,  26), "open"),
+        (230, 11.5,  1.00, -0.40,  -6.0, -7.0, -10.0,  -2.0, (35, -24,  26), (78, 0, -28), (35,  24, -26), (78, 0,  28), "open"),
+        (270, 11.0,  1.00, -0.38,  -6.0, -7.0, -10.0,  -2.0, (35, -24,  26), (78, 0, -28), (35,  24, -26), (78, 0,  28), "open"),
+        (510, 10.0,  0.95, -0.35,  -6.0, -7.0,  -9.0,  -2.0, (34, -22,  24), (74, 0, -26), (34,  22, -24), (74, 0,  26), "open"),
+        # Beat 6: Vest takes blunt punch -> sharp wince -> huge relief looking down at vest!
+        (1561, 8.5,  0.80, -0.30,  -4.0, -6.0,  -6.0,  -2.0, (28, -18,  20), (58, 0, -20), (28,  18, -20), (58, 0,  20), "fist"),
+        (1585, 9.5, -0.25, -0.35,   0.0, -4.0, -12.0,   0.0, (22, -26,  14), (48, 0, -16), (22,  26, -14), (48, 0,  16), "fist"),
+        (1660, 5.0,  0.25, -0.05,   0.0, -14.0, 10.0,   2.0, (16, -16,  10), (34, 0, -10), (16,  16, -10), (34, 0,  10), "relaxed"),
+        (1755, 2.5,  0.30,  0.25,   0.0, -18.0, 14.0,   3.0, (10, -12,   8), (22, 0,  -8), (10,  12,  -8), (22, 0,   8), "relaxed"),
+        (1920, 1.5,  0.20,  0.48,  -3.0, -12.0,  9.0,  -2.0, ( 8, -10,   8), (18, 0,  -6), ( 8,  10,  -8), (18, 0,   6), "relaxed"),
+        (2100, 1.0,  0.15,  0.50,  -2.0,  -6.0,  4.0,  -2.0, ( 8, -10,   8), (18, 0,  -6), ( 8,  10,  -8), (18, 0,   6), "relaxed"),
+    ]
+
+    for row in keyframes:
+        f, jaw, brow, smile, ey, ep, hp, hy, rua, rla, lua, lla, hpose = row
+        t_s = f / C.FPS
+        mpfb.apply_natural_stance(rig, frame=f, weight_shift=0.04, breath_phase=t_s * 1.4, knee_bend=2.5)
+        mpfb.apply_facial_acting(
+            rig,
+            t=t_s,
+            frame=f,
+            jaw_open_deg=jaw,
+            brow_lift=brow,
+            smile=smile,
+            blink_period=3.4,
+            blink_phase=0.8,
+            eye_yaw_deg=ey,
+            eye_pitch_deg=ep,
+            lip_narrow=0.25 if f < 600 else 0.0,
+        )
+        # Head & neck posture (tilt back when scared/punched, tilt down in relief!)
+        mpfb.set_bone_char_rot(rig, "neck01", hp * 0.45, hy * 0.45, 0.0, frame=f)
+        mpfb.set_bone_char_rot(rig, "head", hp * 0.55, hy * 0.55, 0.0, frame=f)
+        # Arms & hands (zero A-pose!)
+        mpfb.apply_arm_with_clavicle(rig, "r", rua, rla, frame=f)
+        mpfb.apply_arm_with_clavicle(rig, "l", lua, lla, frame=f)
+        mpfb.apply_hand_gesture(rig, "r", hpose, frame=f)
+        mpfb.apply_hand_gesture(rig, "l", hpose, frame=f)
+
+
+def _find_hand_bone_world(rig: bpy.types.Object) -> Vector | None:
+    """Measure the exact posed world coordinate of the right palm/grip center."""
+    bpy.context.view_layer.update()
+    for bname in ("metacarpal2.R", "hand.R", "wrist.R", "metacarpal2.r", "hand.r"):
+        pb = rig.pose.bones.get(bname)
+        if pb is not None:
+            return rig.matrix_world @ pb.head
+    return None
+
+
+def build_characters() -> dict[str, Any]:
+    """Build Standing Target Guy (with bulletproof vest) + Foreground Bare Hand gripping the Glock 9mm."""
+    col = bpy.data.collections.get("Characters") or bpy.data.collections.new("Characters")
+    if col.name not in bpy.context.scene.collection.children:
+        bpy.context.scene.collection.children.link(col)
+
+    _ensure_makehuman_packs()
+
+    # ── 1. Standing Target Guy (wearing sculpted MakeHuman bulletproof vest!) ──
+    target_cfg: dict[str, Any] = {
+        "gender": 1.0,
+        "age": 0.55,
+        "muscle": 0.56,
+        "weight": 0.48,
+        "height": 0.58,
+        "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
+        "hair_assets": ["short04.mhclo", "short02.mhclo", "culturalibre_hair_01.mhclo"],
+        "hair_tint_rgb": (0.14, 0.09, 0.06),
+        "hair_tint_fac": 0.55,
+        "beard_assets": ["goatee01.mhclo", "beard01.mhclo", "mustache01.mhclo"],
+        "iris_major_rgb": (0.28, 0.52, 0.62),
+        "iris_minor_rgb": (0.12, 0.24, 0.32),
+        "vest_assets": ["mindfront_tactical_vest_male.mhclo", "mindfront_tactical_vest.mhclo"],
+        "vest_tint_rgb": (0.14, 0.16, 0.19),
+        "vest_tint_fac": 0.60,
+        "vest_roughness": 0.72,
+        "vest_sheen_weight": 0.06,
+        "shirt_assets": ["elvs_male_shirt_untucked_bd1.mhclo", "mindfront_lusekofta.mhclo"],
+        "shirt_tint_rgb": (0.09, 0.10, 0.12),
+        "shirt_tint_fac": 0.70,
+        "pants_assets": ["elvs_emt_uniform_pants_male.mhclo", "elvs_cargo_pants.mhclo"],
+        "pants_tint_rgb": (0.09, 0.10, 0.12),
+        "pants_tint_fac": 0.65,
+        "shoe_assets": ["mindfront_shoes_biker_boots_male.mhclo", "toigo_ankle_boots_male.mhclo"],
+    }
+
+    target_actor = mpfb.create_realistic_scientist(
+        name="Target_Guy",
+        floor_z=0.0,
+        start_xy=(0.0, 0.0),
+        yaw_deg=0.0,
+        cfg=target_cfg,
+    )
+    t_rig = target_actor["rig"]
+    t_body = target_actor["body"]
+    _warm_grade_mpfb_skin(t_body)
+    _apply_underclothes_shrink(t_body)
+
+    # Ensure eyes never cast dark cornea shadows
+    eyes_obj = target_actor.get("equipped", {}).get("Eyes")
+    if eyes_obj is not None:
+        eyes_obj.visible_shadow = False
+
+    t_root = bpy.data.objects.new("Target_Guy_Root", None)
+    t_root.empty_display_type = "PLAIN_AXES"
+    t_root.empty_display_size = 0.15
+    col.objects.link(t_root)
+    t_rig.parent = t_root
+    for obj in _collect_descendants(t_root):
+        if col not in obj.users_collection:
+            col.objects.link(obj)
+
+    t_yaw = _yaw_deg_from_minus_y(C.TARGET_FWD_XY)
+    t_root.rotation_mode = "XYZ"
+    t_root.rotation_euler = Euler((0.0, 0.0, math.radians(t_yaw)), "XYZ")
+
+    # Animate Target_Guy root flinch/recoil
+    for f in sorted({1, 42, 75, 115, 195, 270, 510, 1561, 1572, 1588, 1620, 1755, 1920, 2100}):
+        off = C.target_body_recoil_at(float(f))
+        t_root.location = Vector((C.TARGET_POS[0] + off[0], C.TARGET_POS[1] + off[1], C.TARGET_POS[2] + off[2]))
+        t_root.keyframe_insert("location", frame=f)
+
+    _pose_scared_or_relieved_target(t_rig)
+
+    # Hide Target_Guy during Stage 2 macro cutaway (f=511..1560) for crisp fast renders
+    for obj in _collect_descendants(t_root):
+        _set_vis_constant(obj, False, 1)
+        _set_vis_constant(obj, True, 511)
+        _set_vis_constant(obj, False, 1561)
+
+    # ── 2. Foreground Bare Right Hand & Forearm Gripping the Glock 9mm (Screenshots 1 & 2!) ──
+    shooter_cfg: dict[str, Any] = {
+        "gender": 1.0,
+        "age": 0.55,
+        "muscle": 0.54,
+        "weight": 0.48,
+        "height": 0.58,
+        "skin_assets": ["young_caucasian_male.mhmat", "middleage_caucasian_male.mhmat"],
+        "hair_assets": ["short04.mhclo"],
+        # Bare arm/hand just like Screenshots 1 & 2 (no shirt sleeves covering the forearm!)
+        "pants_assets": ["elvs_emt_uniform_pants_male.mhclo"],
+    }
+    shooter_actor = mpfb.create_realistic_scientist(
+        name="Shooter_Hand",
+        floor_z=0.0,
+        start_xy=(0.0, 0.0),
+        yaw_deg=0.0,
+        cfg=shooter_cfg,
+    )
+    s_rig = shooter_actor["rig"]
+    s_body = shooter_actor["body"]
+    _warm_grade_mpfb_skin(s_body)
+
+    s_root = bpy.data.objects.new("Shooter_Hand_Root", None)
+    s_root.empty_display_type = "PLAIN_AXES"
+    s_root.empty_display_size = 0.15
+    col.objects.link(s_root)
+    s_rig.parent = s_root
+    for obj in _collect_descendants(s_root):
+        if col not in obj.users_collection:
+            col.objects.link(obj)
+
+    # Face +X cleanly toward Target_Guy
+    s_yaw = _yaw_deg_from_minus_y(C.SHOOTER_FWD_XY)
+    s_root.rotation_mode = "XYZ"
+    s_root.rotation_euler = Euler((0.0, 0.0, math.radians(s_yaw)), "XYZ")
+    s_root.location = Vector(C.SHOOTER_POS)
+
+    # Pose Shooter's right arm reaching straight forward at chest height holding the Glock pistol!
+    for f in (1, 40, 46, 60, 120, 195):
+        mpfb.apply_natural_stance(s_rig, frame=f, weight_shift=0.0, breath_phase=0.0, knee_bend=2.0)
+        # Right arm raised forward (~82 deg) with slight elbow bend (~14 deg) so forearm slopes up from bottom-left!
+        rec = C.glock_recoil_at(float(f))
+        pitch_kick = rec["pitch_deg"] * 0.7
+        mpfb.apply_arm_with_clavicle(s_rig, "r", (76.0 + pitch_kick, -6.0, 4.0), (14.0, 0.0, -4.0), frame=f)
+        mpfb.apply_arm_with_clavicle(s_rig, "l", (12.0, 10.0, -10.0), (18.0, 0.0, 8.0), frame=f)
+        mpfb.apply_hand_gesture(s_rig, "r", "fist", frame=f)
+        # Curl right wrist slightly upward to match Glock grip angle
+        mpfb.set_bone_char_rot(s_rig, "wrist.R", 12.0, 0.0, -6.0, frame=f)
+
+    # Auto-snap Shooter_Root so `hand.R` palm sits DEAD-CENTER on the Glock grip!
+    bpy.context.scene.frame_set(1)
+    palm_world = _find_hand_bone_world(s_rig)
+    # Glock grip sits ~5.5cm behind & ~5.2cm below GUN_REST_POS center
+    desired_grip = Vector((C.GUN_REST_POS[0] - 0.056, C.GUN_REST_POS[1] + 0.010, C.GUN_REST_POS[2] - 0.050))
+    if palm_world is not None:
+        delta = desired_grip - palm_world
+        base_shooter_pos = s_root.location + delta
+        print(f"[Characters] Auto-snapped Shooter hand.R to Glock grip (delta={tuple(round(v, 3) for v in delta)})")
+    else:
+        base_shooter_pos = Vector(C.SHOOTER_POS)
+
+    # Keyframe Shooter_Root recoiling synchronously with the Glock!
+    for f in sorted({1, 40, 42, 44, 46, 50, 54, 65, 120, 195}):
+        rec = C.glock_recoil_at(float(f))
+        s_root.location = Vector((
+            base_shooter_pos.x + rec["kick_dx"],
+            base_shooter_pos.y,
+            base_shooter_pos.z + 0.004 * (rec["pitch_deg"] / 9.5),
+        ))
+        s_root.keyframe_insert("location", frame=f)
+
+    # Show Shooter_Hand ONLY during Beat 1A & 1B (f=1..195)
+    for obj in _collect_descendants(s_root):
+        _set_vis_constant(obj, False, 1)
+        _set_vis_constant(obj, True, 196)
+
+    return {
+        "target_root": t_root,
+        "target_rig": t_rig,
+        "shooter_root": s_root,
+        "shooter_rig": s_rig,
+    }

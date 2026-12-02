@@ -138,6 +138,22 @@ jobs:
           path: ${{ env.QA_DIR }}
           retention-days: 7
 
+      - name: Publish QA frames for mobile review on GitHub Releases
+        if: env.QA_MODE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          QA_TAG="${{ inputs.episode }}-qa-fhd"
+          NOTES="Full HD (1080x1920) QA Frames for '${{ inputs.episode }}' from commit $(git rev-parse --short HEAD). Tap any PNG/JPG below on mobile to inspect!"
+          if gh release view "$QA_TAG" >/dev/null 2>&1; then
+            gh release edit "$QA_TAG" --notes "$NOTES"
+          else
+            gh release create "$QA_TAG" \
+              --title "QA Frames: ${{ inputs.episode }} (Full HD)" \
+              --notes "$NOTES"
+          fi
+          gh release upload "$QA_TAG" "${{ env.QA_DIR }}"/*.png "${{ env.QA_DIR }}"/*.jpg --clobber || true
+
       - name: Publish direct mobile download on GitHub Releases
         if: env.QA_MODE != 'true'
         env:
