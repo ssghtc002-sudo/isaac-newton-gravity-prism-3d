@@ -1,0 +1,335 @@
+{
+  "episode": "backyard-nuclear-plant",
+  "title": "How a Hole in Your Yard Becomes a Nuclear Power Plant",
+  "audio_version": "v1.0",
+  "duration_s": 15.0,
+  "fps": 60,
+  "voice": "en-US-BrianNeural",
+  "lines": [
+    {
+      "id": "L1",
+      "beat": "B1A_CORE_DROP",
+      "text": "Drop uranium rods into a pit in your yard,",
+      "t0": 0.12,
+      "t1": 2.3363,
+      "rate_pct": 4,
+      "atempo": 1.0,
+      "words": [
+        {
+          "word": "Drop",
+          "start": 0.12,
+          "end": 0.3049
+        },
+        {
+          "word": "uranium",
+          "start": 0.3169,
+          "end": 0.7496
+        },
+        {
+          "word": "rods",
+          "start": 0.7616,
+          "end": 1.0861
+        },
+        {
+          "word": "into",
+          "start": 1.0981,
+          "end": 1.3746
+        },
+        {
+          "word": "a",
+          "start": 1.3866,
+          "end": 1.4587
+        },
+        {
+          "word": "pit",
+          "start": 1.4707,
+          "end": 1.675
+        },
+        {
+          "word": "in",
+          "start": 1.6871,
+          "end": 1.7712
+        },
+        {
+          "word": "your",
+          "start": 1.7832,
+          "end": 1.9034
+        },
+        {
+          "word": "yard,",
+          "start": 1.9154,
+          "end": 2.3363
+        }
+      ]
+    },
+    {
+      "id": "L2",
+      "beat": "B1C_DOME_SEAL",
+      "text": "boil sealed water loops, then pour a four-foot concrete dome.",
+      "t0": 2.88,
+      "t1": 5.4533,
+      "rate_pct": 15,
+      "atempo": 1.0599,
+      "words": [
+        {
+          "word": "boil",
+          "start": 2.88,
+          "end": 3.0643
+        },
+        {
+          "word": "sealed",
+          "start": 3.0745,
+          "end": 3.3306
+        },
+        {
+          "word": "water",
+          "start": 3.3408,
+          "end": 3.5969
+        },
+        {
+          "word": "loops,",
+          "start": 3.6071,
+          "end": 3.8836
+        },
+        {
+          "word": "then",
+          "start": 3.9042,
+          "end": 4.0578
+        },
+        {
+          "word": "pour",
+          "start": 4.0681,
+          "end": 4.2627
+        },
+        {
+          "word": "a",
+          "start": 4.2729,
+          "end": 4.3036
+        },
+        {
+          "word": "four-foot",
+          "start": 4.3139,
+          "end": 4.7133
+        },
+        {
+          "word": "concrete",
+          "start": 4.7236,
+          "end": 5.1128
+        },
+        {
+          "word": "dome.",
+          "start": 5.123,
+          "end": 5.4533
+        }
+      ]
+    },
+    {
+      "id": "L3",
+      "beat": "B2_CHERENKOV",
+      "text": "Sink spent fuel underwater\u2014it blocks radiation and glows electric blue.",
+      "t0": 5.75,
+      "t1": 8.4927,
+      "rate_pct": 32,
+      "atempo": 1.0638,
+      "words": [
+        {
+          "word": "Sink",
+          "start": 5.75,
+          "end": 5.9348
+        },
+        {
+          "word": "spent",
+          "start": 5.9436,
+          "end": 6.1567
+        },
+        {
+          "word": "fuel",
+          "start": 6.1656,
+          "end": 6.4319
+        },
+        {
+          "word": "underwater\u2014",
+          "start": 6.4407,
+          "end": 6.8047
+        },
+        {
+          "word": "it",
+          "start": 6.8491,
+          "end": 6.9113
+        },
+        {
+          "word": "blocks",
+          "start": 6.9201,
+          "end": 7.1598
+        },
+        {
+          "word": "radiation",
+          "start": 7.1687,
+          "end": 7.6215
+        },
+        {
+          "word": "and",
+          "start": 7.6303,
+          "end": 7.7013
+        },
+        {
+          "word": "glows",
+          "start": 7.7102,
+          "end": 7.9233
+        },
+        {
+          "word": "electric",
+          "start": 7.9322,
+          "end": 8.234
+        },
+        {
+          "word": "blue.",
+          "start": 8.2429,
+          "end": 8.4927
+        }
+      ]
+    },
+    {
+      "id": "L4",
+      "beat": "B3A_TOWER_STEAM",
+      "text": "Vent clean steam up a cooling tower\u2014one fingertip pellet equals a ton of coal.",
+      "t0": 8.75,
+      "t1": 11.983,
+      "rate_pct": 24,
+      "atempo": 1.0536,
+      "words": [
+        {
+          "word": "Vent",
+          "start": 8.75,
+          "end": 8.8854
+        },
+        {
+          "word": "clean",
+          "start": 8.895,
+          "end": 9.0768
+        },
+        {
+          "word": "steam",
+          "start": 9.0863,
+          "end": 9.3351
+        },
+        {
+          "word": "up",
+          "start": 9.3447,
+          "end": 9.4308
+        },
+        {
+          "word": "a",
+          "start": 9.4404,
+          "end": 9.4882
+        },
+        {
+          "word": "cooling",
+          "start": 9.4978,
+          "end": 9.7752
+        },
+        {
+          "word": "tower\u2014",
+          "start": 9.7848,
+          "end": 10.1197
+        },
+        {
+          "word": "one",
+          "start": 10.2632,
+          "end": 10.4259
+        },
+        {
+          "word": "fingertip",
+          "start": 10.4354,
+          "end": 10.7895
+        },
+        {
+          "word": "pellet",
+          "start": 10.799,
+          "end": 11.0765
+        },
+        {
+          "word": "equals",
+          "start": 11.1052,
+          "end": 11.3348
+        },
+        {
+          "word": "a",
+          "start": 11.3444,
+          "end": 11.3923
+        },
+        {
+          "word": "ton",
+          "start": 11.4018,
+          "end": 11.5932
+        },
+        {
+          "word": "of",
+          "start": 11.6027,
+          "end": 11.6697
+        },
+        {
+          "word": "coal.",
+          "start": 11.6793,
+          "end": 11.983
+        }
+      ]
+    },
+    {
+      "id": "L5",
+      "beat": "B4_TOWN_GRID",
+      "text": "Wire the town\u2014you just built a nuclear plant.",
+      "t0": 12.28,
+      "t1": 14.3237,
+      "rate_pct": 4,
+      "atempo": 1.0,
+      "words": [
+        {
+          "word": "Wire",
+          "start": 12.28,
+          "end": 12.4744
+        },
+        {
+          "word": "the",
+          "start": 12.4864,
+          "end": 12.5585
+        },
+        {
+          "word": "town\u2014",
+          "start": 12.5705,
+          "end": 12.9191
+        },
+        {
+          "word": "you",
+          "start": 12.9431,
+          "end": 13.0633
+        },
+        {
+          "word": "just",
+          "start": 13.0753,
+          "end": 13.2676
+        },
+        {
+          "word": "built",
+          "start": 13.2796,
+          "end": 13.4599
+        },
+        {
+          "word": "a",
+          "start": 13.4719,
+          "end": 13.496
+        },
+        {
+          "word": "nuclear",
+          "start": 13.508,
+          "end": 13.9287
+        },
+        {
+          "word": "plant.",
+          "start": 13.9407,
+          "end": 14.3237
+        }
+      ]
+    }
+  ]
+}
