@@ -1,0 +1,49 @@
+name: Generate AI-3D Character & Gun + Render Showcase on Modal
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ai-3d-showcase:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Modal CLI
+        run: pip install -q modal
+
+      - name: Generate 3D GLB Character & Gun on Modal (Hunyuan3D-2) + Render Cycles Showcase
+        env:
+          MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
+          MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
+        run: |
+          modal run src/ai_3d_gen_modal.py \
+            --name hero_tactical_character \
+            --image assets_refs/hero_tactical_character_ref.jpg \
+            --out hero_tactical_character.glb
+          modal run src/ai_3d_gen_modal.py \
+            --name glock19_gen5 \
+            --image assets_refs/glock19_gen5_ref.jpg \
+            --out glock19_gen5.glb
+          modal run src/render_ai3d_showcase_modal.py \
+            --out ai3d_character_and_gun_showcase.png
+          ls -lh hero_tactical_character.glb glock19_gen5.glb ai3d_character_and_gun_showcase.png
+
+      - name: Publish Showcase PNG & GLBs on GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create ai-3d-showcase \
+            ai3d_character_and_gun_showcase.png hero_tactical_character.glb glock19_gen5.glb \
+            --title "AI-3D Hero Character & Glock 19 Showcase (Modal Hunyuan3D-2 + Cycles)" \
+            --notes "Image-to-3D generated hero character and Glock 19 Gen 5 rendered in Blender 5.3.0 Cycles on Modal." \
+            2>/dev/null || gh release upload ai-3d-showcase \
+            ai3d_character_and_gun_showcase.png hero_tactical_character.glb glock19_gen5.glb --clobber
