@@ -243,18 +243,18 @@ def _darken_eyebrows(brow_obj: bpy.types.Object | None) -> None:
                     src = n.inputs["Base Color"].links[0].from_socket
                     nt.links.remove(n.inputs["Base Color"].links[0])
                     hsv = nt.nodes.new("ShaderNodeHueSaturation")
-                    hsv.inputs["Value"].default_value = 0.05
-                    hsv.inputs["Saturation"].default_value = 0.85
+                    hsv.inputs["Value"].default_value = 0.018
+                    hsv.inputs["Saturation"].default_value = 0.70
                     nt.links.new(src, hsv.inputs["Color"])
                     nt.links.new(hsv.outputs["Color"], n.inputs["Base Color"])
-                n.inputs["Roughness"].default_value = 0.78
+                n.inputs["Roughness"].default_value = 0.94
                 if "Specular IOR Level" in n.inputs:
-                    n.inputs["Specular IOR Level"].default_value = 0.12
+                    n.inputs["Specular IOR Level"].default_value = 0.02
 
 
 def _build_realistic_hair_material(name: str) -> bpy.types.Material:
     """
-    Rich natural espresso-brunette hair shader with per-strand color variation (`ObjectInfo/Random`)
+    Rich natural espresso-brunette hair shader with per-strand color variation
     and soft anisotropic highlights — ZERO white/silver plastic dielectric glare!
     """
     mat = bpy.data.materials.new(name)
@@ -262,13 +262,13 @@ def _build_realistic_hair_material(name: str) -> bpy.types.Material:
     nt.nodes.clear()
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Roughness"].default_value = 0.54
+    bsdf.inputs["Roughness"].default_value = 0.56
     if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.22
+        bsdf.inputs["Specular IOR Level"].default_value = 0.20
     if "Anisotropic" in bsdf.inputs:
         bsdf.inputs["Anisotropic"].default_value = 0.45
     if "Sheen Weight" in bsdf.inputs:
-        bsdf.inputs["Sheen Weight"].default_value = 0.10
+        bsdf.inputs["Sheen Weight"].default_value = 0.08
         bsdf.inputs["Sheen Roughness"].default_value = 0.55
         bsdf.inputs["Sheen Tint"].default_value = (0.14, 0.09, 0.06, 1.0)
 
@@ -284,8 +284,8 @@ def _build_realistic_hair_material(name: str) -> bpy.types.Material:
 
     col_mix = nt.nodes.new("ShaderNodeMix")
     col_mix.data_type = "RGBA"
-    col_mix.inputs[6].default_value = (0.008, 0.005, 0.0035, 1.0)  # Deep espresso root/shadow
-    col_mix.inputs[7].default_value = (0.024, 0.015, 0.0095, 1.0)  # Warm chestnut strand highlight
+    col_mix.inputs[6].default_value = (0.006, 0.004, 0.0028, 1.0)
+    col_mix.inputs[7].default_value = (0.020, 0.012, 0.0075, 1.0)
     nt.links.new(noise.outputs["Fac"], col_mix.inputs[0])
 
     ao_mix = nt.nodes.new("ShaderNodeMix")
@@ -321,7 +321,7 @@ def _build_head_frame(l_eye_w: Vector, r_eye_w: Vector) -> tuple[Vector, Vector,
     return head_c, right_x, back_y, up_z
 
 
-# ── Unified 22,000-Strand Continuous Modern Barber Haircut (ZERO parting gap, ZERO grey glare, ZERO beard!) ──
+# ── Unified 24,000-Strand Continuous Modern Barber Haircut (ZERO forehead speckling, ZERO grey glare!) ──
 def _build_unified_realistic_hair(
     rig: bpy.types.Object,
     body_obj: bpy.types.Object,
@@ -353,18 +353,18 @@ def _build_unified_realistic_hair(
         nw = (nmat @ p.normal).normalized()
         lc = to_head(cw)
 
-        # Strict ear pinna exclusion ONLY (never touches temples above the ear!)
+        # Strict ear pinna exclusion ONLY
         if abs(lc.x) > 0.072 and -0.024 < lc.y < 0.044 and -0.048 < lc.z < 0.010:
             continue
 
         pverts = [mw @ eval_mesh.vertices[vi].co for vi in p.vertices]
         ax = abs(lc.x)
 
-        # Natural masculine hairline curve
-        hairline_z = 0.033 + 0.007 * min(1.0, (ax / 0.052) ** 2) - 0.018 * max(0.0, (ax - 0.044) / 0.026)
-        in_top = lc.z > hairline_z - 0.002 and lc.y > -0.094
-        in_sides_back = lc.z > -0.032 and lc.y > -0.042
-        in_sideburn = 0.052 < ax <= 0.072 and -0.048 < lc.y <= 0.015 and -0.036 < lc.z <= hairline_z + 0.015
+        # Crisp masculine hairline curve
+        hairline_z = 0.036 + 0.008 * min(1.0, (ax / 0.052) ** 2) - 0.018 * max(0.0, (ax - 0.044) / 0.026)
+        in_top = lc.z > hairline_z and lc.y > -0.092
+        in_sides_back = lc.z > -0.032 and lc.y > -0.036
+        in_sideburn = 0.052 < ax <= 0.072 and -0.046 < lc.y <= 0.015 and -0.036 < lc.z <= hairline_z + 0.015
 
         if in_top or in_sides_back or in_sideburn:
             dhl = lc.z - hairline_z
@@ -372,7 +372,7 @@ def _build_unified_realistic_hair(
 
     eval_obj.to_mesh_clear()
 
-    rng = random.Random(2028)
+    rng = random.Random(2029)
 
     def _sample_poly(verts):
         if len(verts) == 3:
@@ -388,45 +388,42 @@ def _build_unified_realistic_hair(
     if scalp_polys:
         curve_data = bpy.data.curves.new("Hero_UnifiedHair_3D", type="CURVE")
         curve_data.dimensions = "3D"
-        curve_data.bevel_depth = 0.00112
+        curve_data.bevel_depth = 0.00120
         curve_data.bevel_resolution = 1
         curve_data.resolution_u = 2
         curve_data.materials.append(hair_mat)
 
-        # Extra density along temples, side transition & front hairline -> ZERO gaps!
         weights = [
-            area * (2.6 if (abs(dhl) < 0.024 or (0.042 < abs(lc.x) < 0.072 and lc.z > -0.005)) else (1.8 if lc.z > 0.030 else 1.0))
+            area * (3.0 if (0.0 <= dhl < 0.024 and lc.y < -0.010) else (2.2 if (0.042 < abs(lc.x) < 0.072 and lc.z > -0.005) else (1.8 if lc.z > 0.030 else 1.0)))
             for _cw, _nw, lc, area, _pv, dhl in scalp_polys
         ]
         clumps = [
             (
                 rng.choice(scalp_polys)[2],
-                Vector((rng.uniform(0.18, 0.42), rng.uniform(0.60, 0.88), rng.uniform(0.05, 0.28))).normalized(),
+                Vector((rng.uniform(0.18, 0.42), rng.uniform(0.55, 0.85), rng.uniform(0.18, 0.44))).normalized(),
             )
-            for _ in range(85)
+            for _ in range(90)
         ]
 
-        for _cw, nw, _lc_p, _ar, pv, dhl in rng.choices(scalp_polys, weights=weights, k=22000):
-            root = _sample_poly(pv) - nw * 0.0008
+        for _cw, nw, _lc_p, _ar, pv, dhl in rng.choices(scalp_polys, weights=weights, k=24000):
+            # Root cleanly +0.35mm OUTSIDE scalp so strands NEVER clip back through forehead skin!
+            root = _sample_poly(pv) + nw * 0.00035
             lc = to_head(root)
-            ax = abs(lc.x)
 
-            # Smooth continuous height & front transition factors (eliminates parting trench 100%!)
-            top_t = _smoothstep(0.008, 0.046, lc.z)
+            top_t = _smoothstep(0.008, 0.044, lc.z)
             front_t = _smoothstep(-0.005, 0.082, -lc.y)
-            edge_feather = _clamp((dhl + 0.005) / 0.016, 0.35, 1.0) if lc.y < -0.015 else 1.0
+            edge_feather = _clamp((dhl + 0.004) / 0.015, 0.42, 1.0) if lc.y < -0.015 else 1.0
 
-            # Graduated barber taper length: 9mm at low sides/nape -> 24mm mid-temples -> 48mm soft textured top!
+            # Handsome fuller barber taper: 10mm sides -> 48-64mm textured modern quiff top!
             length = (
-                _lerp(0.009, 0.042, top_t) + 0.016 * top_t * front_t
-            ) * (0.55 + 0.45 * edge_feather) * rng.uniform(0.84, 1.18)
+                _lerp(0.010, 0.046, top_t) + 0.020 * top_t * front_t
+            ) * (0.62 + 0.38 * edge_feather) * rng.uniform(0.84, 1.18)
 
-            # Continuous combed barber flow: sides sweep cleanly back & gently down; top sweeps smoothly back-side & gently up!
             side_x = 0.14 if lc.x >= 0.0 else -0.14
             l_flow = Vector((
-                _lerp(side_x, 0.34, top_t),
-                _lerp(0.55, 0.78, top_t),
-                _lerp(-0.58, 0.24 + 0.28 * front_t, top_t),
+                _lerp(side_x, 0.36, top_t),
+                _lerp(0.54, 0.72, top_t),
+                _lerp(-0.52, 0.36 + 0.40 * front_t, top_t),
             )).normalized()
 
             best_cl = min(clumps, key=lambda cl: (cl[0] - lc).length_squared)
@@ -437,19 +434,20 @@ def _build_unified_realistic_hair(
             n_pts = 5
             sp.points.add(n_pts - 1)
             pos = root.copy()
-            d_cur = (nw * _lerp(0.18, 0.36, top_t) + w_flow * _lerp(0.82, 0.64, top_t)).normalized()
+            # Strong outward lift at root (`0.60 * nw`) guarantees strands emerge cleanly ABOVE skin!
+            d_cur = (nw * _lerp(0.32, 0.62, top_t) + w_flow * _lerp(0.68, 0.38, top_t)).normalized()
             for k in range(n_pts):
                 t = k / float(n_pts - 1)
                 if k > 0:
-                    droop = _lerp(0.12, 0.26, top_t) * (t ** 1.35)
+                    droop = _lerp(0.14, 0.30, top_t) * (t ** 1.4)
                     d_cur = (
-                        d_cur * 0.55
-                        + w_flow * 0.45
+                        d_cur * 0.48
+                        + w_flow * 0.52
                         + Vector((rng.uniform(-0.035, 0.035), rng.uniform(-0.035, 0.035), -droop))
                     ).normalized()
                     pos = pos + d_cur * (length / float(n_pts - 1))
                 sp.points[k].co = (pos.x, pos.y, pos.z, 1.0)
-                sp.points[k].radius = (1.12 - 0.90 * (t ** 1.35)) * _lerp(0.68, 1.05, top_t) * (0.62 + 0.38 * edge_feather)
+                sp.points[k].radius = (1.16 - 0.90 * (t ** 1.35)) * _lerp(0.72, 1.08, top_t) * (0.68 + 0.32 * edge_feather)
 
         hair_obj = bpy.data.objects.new("Hero_UnifiedHair_3D", curve_data)
         col.objects.link(hair_obj)
