@@ -103,26 +103,27 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     sh = _camera_shake_at(f)
     roll_deg = 0.0
 
-    # ── 1A (f=1..54, Q1=18, Q2=36): True Cinematic 3/4 Over-The-Gun Downrange Tactical Action Angle! ──
-    # Frames BOTH the foreground matte-black gloved P320 (screen-left, with forearm sleeve entering left edge
-    # and Shooter_Torso strictly behind camera `depth < 0`) AND the downrange SWAT Officer in his black
-    # `POLICE` vest (screen-right) simultaneously crisp via dual-plane harmonic focus at f/5.6!
+    # ── 1A (f=1..54, Q1=18, Q2=36): Unobstructed Wide 3/4 Side-Downrange Dual-Hero Action Angle! ──
+    # Camera sits at y=-0.76..-0.71 (60cm right of the gun, NEVER blocked by the forearm!) so the LEFT half
+    # showcases 100% of the dark gunmetal P320, flush magazine, matte-black pebbled tactical glove & curved
+    # trigger finger, the CENTER opens for the fiery 3D muzzle flash, and the RIGHT half showcases the
+    # downrange SWAT Officer in his black `POLICE` vest — both razor-sharp at f/6.8!
     if f <= 54.0:
         u = C.smoothstep(1.0, 54.0, f)
         arc = math.sin(math.pi * u)
         pos = (
-            C.lerp(-0.845, -0.805, u) + sh[0],
-            C.lerp(-0.315, -0.295, u) - 0.010 * arc + sh[1],
-            C.lerp(1.330, 1.335, u) + sh[2],
+            C.lerp(-0.855, -0.825, u) + sh[0],
+            C.lerp(-0.760, -0.730, u) - 0.012 * arc + sh[1],
+            C.lerp(1.310, 1.320, u) + sh[2],
         )
         tgt = (
-            C.lerp(-0.04, 0.00, u),
-            -0.075,
-            C.lerp(1.268, 1.275, u),
+            C.lerp(-0.160, -0.135, u),
+            -0.120,
+            C.lerp(1.330, 1.335, u),
         )
-        lens = C.lerp(33.5, 35.2, u)
-        fstop = 5.6
-        roll_deg = C.lerp(2.6, 1.2, u)
+        lens = C.lerp(21.8, 22.6, u)
+        fstop = 6.8
+        roll_deg = C.lerp(2.4, 1.2, u)
         d_gun = _v_len(_v_sub(C.GUN_REST_POS, pos))
         d_off = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
         focus_dist = (2.0 * d_gun * d_off) / max(1e-4, d_gun + d_off)

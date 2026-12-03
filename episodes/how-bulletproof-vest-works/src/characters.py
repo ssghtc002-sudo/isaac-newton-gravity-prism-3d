@@ -2106,7 +2106,7 @@ def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> b
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
     vor.location = (-600, -40)
     vor.feature = "F1"
-    vor.inputs["Scale"].default_value = 420.0
+    vor.inputs["Scale"].default_value = 145.0
     nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
 
     wave = nt.nodes.new("ShaderNodeTexWave")
@@ -2114,8 +2114,8 @@ def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> b
     wave.wave_type = "BANDS"
     wave.bands_direction = "X"
     wave.wave_profile = "SIN"
-    wave.inputs["Scale"].default_value = 185.0
-    wave.inputs["Distortion"].default_value = 1.8
+    wave.inputs["Scale"].default_value = 95.0
+    wave.inputs["Distortion"].default_value = 2.4
     nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
 
     # Blender 5.3 safe FLOAT ShaderNodeMix: inputs[0]=Factor, inputs[2]=A, inputs[3]=B, outputs[0]=Result
@@ -2123,28 +2123,28 @@ def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> b
     mix_h.data_type = "FLOAT"
     mix_h.clamp_factor = True
     mix_h.location = (-320, -140)
-    mix_h.inputs[0].default_value = 0.55
+    mix_h.inputs[0].default_value = 0.48
     nt.links.new(vor.outputs["Distance"], mix_h.inputs[2])
     nt.links.new(wave.outputs["Fac"], mix_h.inputs[3])
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.location = (-60, -140)
-    bump.inputs["Strength"].default_value = 0.28
-    bump.inputs["Distance"].default_value = 0.0012
+    bump.inputs["Strength"].default_value = 0.48
+    bump.inputs["Distance"].default_value = 0.0024
     nt.links.new(mix_h.outputs[0], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples = 16
     ao.location = (-560, 220)
-    ao.inputs["Distance"].default_value = 0.045
+    ao.inputs["Distance"].default_value = 0.055
 
     mr_ao = nt.nodes.new("ShaderNodeMapRange")
     mr_ao.clamp = True
     mr_ao.location = (-300, 220)
     mr_ao.inputs["From Min"].default_value = 0.0
     mr_ao.inputs["From Max"].default_value = 1.0
-    mr_ao.inputs["To Min"].default_value = 0.25
+    mr_ao.inputs["To Min"].default_value = 0.16
     mr_ao.inputs["To Max"].default_value = 1.0
     nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
 
@@ -2156,19 +2156,19 @@ def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> b
     mix_ao.clamp_result = True
     mix_ao.location = (-40, 200)
     mix_ao.inputs[0].default_value = 1.0
-    mix_ao.inputs[6].default_value = (0.018, 0.020, 0.025, 1.0)
+    mix_ao.inputs[6].default_value = (0.006, 0.007, 0.009, 1.0)
     nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
     nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
 
     bsdf.inputs["Metallic"].default_value = 0.0
-    bsdf.inputs["Roughness"].default_value = 0.58
+    bsdf.inputs["Roughness"].default_value = 0.72
     for spec_name in ("Specular IOR Level", "Specular"):
         if spec_name in bsdf.inputs:
-            bsdf.inputs[spec_name].default_value = 0.30
+            bsdf.inputs[spec_name].default_value = 0.14
             break
     for sheen_name in ("Sheen Weight", "Sheen"):
         if sheen_name in bsdf.inputs:
-            bsdf.inputs[sheen_name].default_value = 0.08
+            bsdf.inputs[sheen_name].default_value = 0.04
             break
     for coat_name in ("Coat Weight", "Clearcoat"):
         if coat_name in bsdf.inputs:
@@ -2180,10 +2180,10 @@ def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> b
 def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") -> bpy.types.Material:
     """
     Dark ribbed matte-black tactical combat sleeve shader (`Mat_Shooter_TacticalSleeve`):
-      - `TexCoord(Object)` -> `Wave(Scale=240.0, Distortion=2.2)` + `Noise(Scale=90.0)` ->
-        `Bump(Strength=0.22, Distance=0.001)` -> `Principled BSDF.Normal`.
-      - `AmbientOcclusion(Samples=16, Distance=0.06)` -> `MapRange(0..1 -> 0.30..1.0)` multiplied into
-        `Base Color = (0.014, 0.017, 0.022, 1.0)`, `Roughness = 0.80`, `Sheen Weight = 0.12`.
+      - `TexCoord(Object)` -> `Wave(Scale=140.0, Distortion=2.4)` + `Noise(Scale=65.0)` ->
+        `Bump(Strength=0.35, Distance=0.002)` -> `Principled BSDF.Normal`.
+      - `AmbientOcclusion(Samples=16, Distance=0.06)` -> `MapRange(0..1 -> 0.18..1.0)` multiplied into
+        `Base Color = (0.005, 0.006, 0.008, 1.0)`, `Roughness = 0.86`, `Specular = 0.12`.
     """
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     mat.use_nodes = True
@@ -2204,15 +2204,15 @@ def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") ->
     wave.wave_type = "BANDS"
     wave.bands_direction = "Z"
     wave.wave_profile = "SIN"
-    wave.inputs["Scale"].default_value = 240.0
-    wave.inputs["Distortion"].default_value = 2.2
+    wave.inputs["Scale"].default_value = 140.0
+    wave.inputs["Distortion"].default_value = 2.4
     nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
 
     noise = nt.nodes.new("ShaderNodeTexNoise")
     noise.location = (-600, -260)
-    noise.inputs["Scale"].default_value = 90.0
+    noise.inputs["Scale"].default_value = 65.0
     noise.inputs["Detail"].default_value = 6.0
-    noise.inputs["Roughness"].default_value = 0.60
+    noise.inputs["Roughness"].default_value = 0.62
     nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
 
     # Blender 5.3 safe FLOAT ShaderNodeMix: inputs[0]=Factor, inputs[2]=A, inputs[3]=B, outputs[0]=Result
@@ -2226,8 +2226,8 @@ def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") ->
 
     bump = nt.nodes.new("ShaderNodeBump")
     bump.location = (-60, -140)
-    bump.inputs["Strength"].default_value = 0.22
-    bump.inputs["Distance"].default_value = 0.001
+    bump.inputs["Strength"].default_value = 0.35
+    bump.inputs["Distance"].default_value = 0.002
     nt.links.new(mix_h.outputs[0], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
@@ -2241,7 +2241,7 @@ def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") ->
     mr_ao.location = (-300, 220)
     mr_ao.inputs["From Min"].default_value = 0.0
     mr_ao.inputs["From Max"].default_value = 1.0
-    mr_ao.inputs["To Min"].default_value = 0.30
+    mr_ao.inputs["To Min"].default_value = 0.18
     mr_ao.inputs["To Max"].default_value = 1.0
     nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
 
@@ -2253,19 +2253,19 @@ def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") ->
     mix_ao.clamp_result = True
     mix_ao.location = (-40, 200)
     mix_ao.inputs[0].default_value = 1.0
-    mix_ao.inputs[6].default_value = (0.014, 0.017, 0.022, 1.0)
+    mix_ao.inputs[6].default_value = (0.005, 0.006, 0.008, 1.0)
     nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
     nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
 
     bsdf.inputs["Metallic"].default_value = 0.0
-    bsdf.inputs["Roughness"].default_value = 0.80
+    bsdf.inputs["Roughness"].default_value = 0.86
     for spec_name in ("Specular IOR Level", "Specular"):
         if spec_name in bsdf.inputs:
-            bsdf.inputs[spec_name].default_value = 0.24
+            bsdf.inputs[spec_name].default_value = 0.12
             break
     for sheen_name in ("Sheen Weight", "Sheen"):
         if sheen_name in bsdf.inputs:
-            bsdf.inputs[sheen_name].default_value = 0.12
+            bsdf.inputs[sheen_name].default_value = 0.04
             break
     for coat_name in ("Coat Weight", "Clearcoat"):
         if coat_name in bsdf.inputs:

@@ -236,11 +236,11 @@ def run_qa() -> bool:
         extra_notes: list[str] = []
 
         if shot == "1A_gun_aim_fire":
-            # Foreground gloved P320 cleanly in left-foreground, clear of subtitles (ny >= -0.50)
-            checks.append(("P320_Rear", gun_rear_pt, (-0.88, 0.10), (-0.50, 0.55)))
-            checks.append(("P320_GripMag", gun_gripmag_pt, (-0.88, 0.10), (-0.50, 0.35)))
-            checks.append(("P320_Center", C.GUN_REST_POS, (-0.88, 0.10), (-0.50, 0.55)))
-            checks.append(("P320_Muzzle", C.GUN_MUZZLE_POS, (-0.88, 0.10), (-0.50, 0.55)))
+            # Foreground gloved P320 cleanly in left half (-0.88..-0.20), 100% unobstructed by forearm!
+            checks.append(("P320_Rear", gun_rear_pt, (-0.88, -0.20), (-0.50, 0.55)))
+            checks.append(("P320_GripMag", gun_gripmag_pt, (-0.88, -0.20), (-0.50, 0.35)))
+            checks.append(("P320_Center", C.GUN_REST_POS, (-0.88, -0.20), (-0.50, 0.55)))
+            checks.append(("P320_Muzzle", C.GUN_MUZZLE_POS, (-0.88, -0.10), (-0.50, 0.55)))
             if f >= C.EV["gunshot"]:
                 bx, by, bz, _ = C.stage1_bullet_world_at(float(f))
                 cx, cy, cz, *_ = C.shell_casing_world_at(float(f))
@@ -248,19 +248,25 @@ def run_qa() -> bool:
                 checks.append(("Exit_Bullet", (bx, by, bz), (-0.88, 0.88), (-0.50, 0.72)))
                 checks.append(("Brass_Shell", (cx, cy, cz), (-0.88, 0.88), (-0.50, 0.72)))
 
-            # Downrange SWAT Officer SIMULTANEOUSLY visible in right-midground!
-            checks.append(("Target_Vest", C.TARGET_CHEST_HIT, (0.20, 0.75), (-0.25, 0.55)))
-            checks.append(("Target_Eyes", C.TARGET_EYES_REST, (0.20, 0.75), (0.10, 0.78)))
-            checks.append(("Target_Crown", (C.TARGET_POS[0], C.TARGET_POS[1], C.TARGET_HEIGHT_M), (0.20, 0.75), (0.25, 0.85)))
+            # Downrange SWAT Officer SIMULTANEOUSLY visible in right half (+0.25..+0.80), zero gun overlap!
+            checks.append(("Target_Vest", C.TARGET_CHEST_HIT, (0.25, 0.80), (-0.25, 0.55)))
+            checks.append(("Target_Eyes", C.TARGET_EYES_REST, (0.25, 0.80), (0.10, 0.78)))
+            checks.append(("Target_Crown", (C.TARGET_POS[0], C.TARGET_POS[1], C.TARGET_HEIGHT_M), (0.25, 0.80), (0.25, 0.85)))
 
-            # Shooter_Torso ((-0.98, 0.02, 1.30)) must sit strictly BEHIND camera (depth < 0.0)!
-            _, _, st_depth = project_ndc(shooter_torso_pt, pose)
+            # Shooter_Torso must stay far off-screen left (nx < -2.0 or depth < 0.0) & forearm must NOT block Gun_Rear!
+            st_nx, _, st_depth = project_ndc(shooter_torso_pt, pose)
+            sl_nx, _, _ = project_ndc((-0.55, -0.16, 1.29), pose)
+            gr_nx, _, _ = project_ndc(gun_rear_pt, pose)
             extra_notes.append(
-                f"f/{pose['fstop']:.1f} fd={pose['focus_dist']:.2f}m roll={roll_deg:+.1f}deg Shooter_Torso_d={st_depth:+.3f}m"
+                f"f/{pose['fstop']:.1f} fd={pose['focus_dist']:.2f}m roll={roll_deg:+.1f}deg Sleeve_nx={sl_nx:+.2f} Shooter_Torso_nx={st_nx:+.2f}"
             )
-            if st_depth >= 0.0:
+            if st_depth > 0.0 and st_nx > -2.0:
                 failures.append(
-                    f"Q{idx:02d} f={f} [{shot}] Shooter_Torso not behind camera: depth={st_depth:+.3f}m (need < 0.0m)"
+                    f"Q{idx:02d} f={f} [{shot}] Shooter_Torso visible on screen: nx={st_nx:+.2f} (need < -2.0)"
+                )
+            if sl_nx >= gr_nx - 0.05:
+                failures.append(
+                    f"Q{idx:02d} f={f} [{shot}] Forearm sleeve ({sl_nx:+.2f}) occludes P320_Rear ({gr_nx:+.2f})"
                 )
             if pose["fstop"] < 5.0:
                 failures.append(
