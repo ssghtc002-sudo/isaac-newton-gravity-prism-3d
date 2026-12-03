@@ -29,8 +29,10 @@ def collect_officer_face_bones(arm: bpy.types.Object) -> dict[str, str | list[st
         "eyes": _find_bone_name(arm, ("eyes",)),
         "lip_l": _find_bone_name(arm, ("lip.L", "lips.L")),
         "lip_r": _find_bone_name(arm, ("lip.R", "lips.R")),
-        "lip_mid_l": [b for b in ("lip.T.L.001", "lip.B.L.001") if b in pb],
-        "lip_mid_r": [b for b in ("lip.T.R.001", "lip.B.R.001") if b in pb],
+        "lip_t_l": "lip.T.L.001" if "lip.T.L.001" in pb else None,
+        "lip_b_l": "lip.B.L.001" if "lip.B.L.001" in pb else None,
+        "lip_t_r": "lip.T.R.001" if "lip.T.R.001" in pb else None,
+        "lip_b_r": "lip.B.R.001" if "lip.B.R.001" in pb else None,
         "brow_l": [b for b in ("brow.T.L.001", "brow.T.L.002", "brow.T.L.003") if b in pb],
         "brow_r": [b for b in ("brow.T.R.001", "brow.T.R.002", "brow.T.R.003") if b in pb],
         "lid_t_l_mid": "lid.T.L.002" if "lid.T.L.002" in pb else None,
@@ -123,22 +125,32 @@ def apply_officer_face_frame(
             frame=frame,
         )
 
-    # ── Lips: subtle wide shock -> mild hero smirk -> quirky asymmetric sarcastic crooked grin ──
+    # ── Lips: wide tense horizontal shock gasp -> mild hero smirk -> quirky sarcastic crooked grin ──
     lip_l = face_bones["lip_l"]
     if isinstance(lip_l, str):
         _set_rig_bone_arm_loc(
             arm, lip_l, basis,
-            df=-0.0022 * smirk - 0.0046 * sarc_smile,
-            dr=-0.0025 * smirk - 0.0050 * sarc_smile - 0.0014 * shock,
-            du=0.0042 * smirk + 0.0074 * sarc_smile + 0.0018 * wink - 0.0008 * shock,
+            df=-0.0022 * smirk - 0.0046 * sarc_smile - 0.0038 * shock,
+            dr=-0.0025 * smirk - 0.0050 * sarc_smile - 0.0072 * shock,
+            du=0.0042 * smirk + 0.0074 * sarc_smile + 0.0018 * wink - 0.0032 * shock,
             frame=frame,
         )
-    for ml in face_bones["lip_mid_l"] or []:
+    lip_t_l = face_bones["lip_t_l"]
+    if isinstance(lip_t_l, str):
         _set_rig_bone_arm_loc(
-            arm, ml, basis,
-            df=-0.0022 * sarc_smile,
-            dr=-0.0020 * sarc_smile,
-            du=0.0040 * sarc_smile + 0.0008 * wink,
+            arm, lip_t_l, basis,
+            df=-0.0022 * sarc_smile - 0.0012 * shock,
+            dr=-0.0020 * sarc_smile - 0.0034 * shock,
+            du=0.0040 * sarc_smile + 0.0008 * wink + 0.0016 * shock,
+            frame=frame,
+        )
+    lip_b_l = face_bones["lip_b_l"]
+    if isinstance(lip_b_l, str):
+        _set_rig_bone_arm_loc(
+            arm, lip_b_l, basis,
+            df=-0.0022 * sarc_smile - 0.0016 * shock,
+            dr=-0.0020 * sarc_smile - 0.0036 * shock,
+            du=0.0040 * sarc_smile + 0.0008 * wink - 0.0028 * shock,
             frame=frame,
         )
 
@@ -146,16 +158,26 @@ def apply_officer_face_frame(
     if isinstance(lip_r, str):
         _set_rig_bone_arm_loc(
             arm, lip_r, basis,
-            df=-0.0010 * smirk + 0.0012 * sarc_smile,
-            dr=0.0016 * smirk - 0.0026 * sarc_smile + 0.0014 * shock,
-            du=0.0022 * smirk - 0.0040 * sarc_smile - 0.0008 * shock,
+            df=-0.0010 * smirk + 0.0012 * sarc_smile - 0.0038 * shock,
+            dr=0.0016 * smirk - 0.0026 * sarc_smile + 0.0072 * shock,
+            du=0.0022 * smirk - 0.0040 * sarc_smile - 0.0032 * shock,
             frame=frame,
         )
-    for mr in face_bones["lip_mid_r"] or []:
+    lip_t_r = face_bones["lip_t_r"]
+    if isinstance(lip_t_r, str):
         _set_rig_bone_arm_loc(
-            arm, mr, basis,
-            df=0.0006 * sarc_smile,
-            dr=-0.0010 * sarc_smile,
-            du=-0.0012 * sarc_smile,
+            arm, lip_t_r, basis,
+            df=0.0006 * sarc_smile - 0.0012 * shock,
+            dr=-0.0010 * sarc_smile + 0.0034 * shock,
+            du=-0.0012 * sarc_smile + 0.0016 * shock,
+            frame=frame,
+        )
+    lip_b_r = face_bones["lip_b_r"]
+    if isinstance(lip_b_r, str):
+        _set_rig_bone_arm_loc(
+            arm, lip_b_r, basis,
+            df=0.0006 * sarc_smile - 0.0016 * shock,
+            dr=-0.0010 * sarc_smile + 0.0036 * shock,
+            du=-0.0012 * sarc_smile - 0.0028 * shock,
             frame=frame,
         )

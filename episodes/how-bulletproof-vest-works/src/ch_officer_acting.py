@@ -171,15 +171,15 @@ def _animate_officer_rigify(
             neck_pitch = -1.5 + 1.8 * shot_jolt - 1.0 * u_track
             head_pitch = -1.5 + 3.2 * shot_jolt - 1.5 * u_track
 
-            # Natural subtle human open-mouth gasp via jaw_master local +X ONLY (ZERO vertical lip tearing!)
-            jaw_deg = 11.5 * shock
+            # Natural wide horizontal human shock gasp (6.5° jaw + wide pulled corners — ZERO pursed 'O'!)
+            jaw_deg = 6.5 * shock
             eye_df = 0.0
             eye_dr = _lerp(0.022, 0.0, u_track)
             eye_du = -0.048 + 0.005 * shot_jolt
 
             sh_brace = 4.2 * shock
             sh_protract = 2.8 * shock
-            arm_blend = 0.65 * brace
+            arm_blend = 0.50 * brace
             l_ua = _lerp3(guard_l_ua, brace_l_ua, arm_blend)
             l_fa = _lerp3(guard_l_fa, brace_l_fa, arm_blend)
             l_ha = _lerp3(guard_l_ha, brace_l_ha, arm_blend)
@@ -201,7 +201,7 @@ def _animate_officer_rigify(
             head_pitch = -3.0 + 6.5 * head_hit
             head_yaw = -14.0 + 5.0 * head_hit
             head_roll = -2.0 * head_hit
-            jaw_deg = 11.5
+            jaw_deg = 6.5
             eye_df, eye_dr, eye_du = 0.0, 0.0, -0.046
             sh_brace = 4.2 * (1.0 - 0.5 * hit_u)
             sh_protract = 2.8 * (1.0 - 0.5 * hit_u)
@@ -224,7 +224,7 @@ def _animate_officer_rigify(
             look_chest = _smoothstep(1296.0, 1335.0, ef) * (1.0 - _smoothstep(1408.0, 1432.0, ef))
             smirk = _smoothstep(1410.0, 1434.0, ef)
             sarc_smile = _smoothstep(float(f_flick - 4), float(f_flick + 14), ef)
-            wink = _smoothstep(1494.0, 1506.0, ef) * (1.0 - _smoothstep(1524.0, 1538.0, ef))
+            wink = _smoothstep(1494.0, 1506.0, ef) * (1.0 - _smoothstep(1534.0, 1548.0, ef))
             hero_nod = _smoothstep(1424.0, 1438.0, ef) * (1.0 - _smoothstep(1438.0, 1456.0, ef))
             flick_body = _smoothstep(float(f_flick - 2), float(f_flick + 14), ef) * (
                 1.0 - _smoothstep(float(f_flick + 32), 1532.0, ef)
