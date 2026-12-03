@@ -120,6 +120,210 @@ def _warm_grade_mpfb_skin(body_obj: bpy.types.Object | None) -> None:
             _walk(slot.material.node_tree)
 
 
+def _multiply_obj_base_color(
+    obj: bpy.types.Object | None,
+    mult_rgba: tuple[float, float, float, float],
+    fac: float,
+    *,
+    roughness: float | None = None,
+    sheen_weight: float | None = None,
+    tag: str = "TargetPolish_Mult",
+) -> None:
+    """Insert a Blender-5.3-safe ShaderNodeMix(RGBA, MULTIPLY) on every BSDF_PRINCIPLED Base Color."""
+    if obj is None or not hasattr(obj, "material_slots"):
+        return
+    visited: set[int] = set()
+
+    def _walk(nt: Any) -> None:
+        if nt is None:
+            return
+        ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+        if ptr in visited:
+            return
+        visited.add(ptr)
+        for node in list(nt.nodes):
+            if node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+                if node.node_tree.users > 1:
+                    node.node_tree = node.node_tree.copy()
+                _walk(node.node_tree)
+            elif node.type == "BSDF_PRINCIPLED":
+                bc = node.inputs.get("Base Color")
+                if bc is not None:
+                    already_tagged = bc.is_linked and getattr(bc.links[0].from_node, "name", "").startswith(tag)
+                    if not already_tagged:
+                        mix = nt.nodes.new("ShaderNodeMix")
+                        mix.name = f"{tag}_{node.name}"
+                        mix.data_type = "RGBA"
+                        mix.blend_type = "MULTIPLY"
+                        rgba_in = [s for s in mix.inputs if s.type == "RGBA"]
+                        rgba_out = [s for s in mix.outputs if s.type == "RGBA"]
+                        fac_in = mix.inputs[0]
+                        col_a, col_b = rgba_in[0], rgba_in[1]
+                        col_out = rgba_out[0]
+                        fac_in.default_value = float(fac)
+                        col_b.default_value = mult_rgba
+                        if bc.is_linked:
+                            src_link = bc.links[0]
+                            src_sock = src_link.from_socket
+                            nt.links.remove(src_link)
+                            nt.links.new(src_sock, col_a)
+                        else:
+                            col_a.default_value = tuple(bc.default_value)
+                        nt.links.new(col_out, bc)
+                if roughness is not None and "Roughness" in node.inputs:
+                    r_in = node.inputs["Roughness"]
+                    for lk in list(r_in.links):
+                        nt.links.remove(lk)
+                    r_in.default_value = float(roughness)
+                if sheen_weight is not None and "Sheen Weight" in node.inputs:
+                    s_in = node.inputs["Sheen Weight"]
+                    for lk in list(s_in.links):
+                        nt.links.remove(lk)
+                    s_in.default_value = float(sheen_weight)
+
+    for slot in obj.material_slots:
+        if slot.material is None:
+            continue
+        if slot.material.users > 1:
+            slot.material = slot.material.copy()
+        if slot.material.node_tree is not None:
+            _walk(slot.material.node_tree)
+
+
+def _polish_target_look(target_actor: dict[str, Any]) -> None:
+    """Polish Target_Guy's eyes (dark blue-grey iris, crisp dark pupil, natural sclera),
+    dark brown hair/beard, and crisp matte dark charcoal bulletproof vest & pants."""
+    equipped: dict[str, Any] = target_actor.get("equipped", {}) or {}
+
+    # 1. Eyes: lifelike dark blue-grey iris, crisp 0.30 pupil, muted natural sclera, low emission
+    eye_obj = equipped.get("Eyes")
+    if eye_obj is not None:
+        eye_obj.visible_shadow = False
+        if hasattr(eye_obj, "material_slots"):
+            visited_eye: set[int] = set()
+
+            def _walk_eye(nt: Any) -> None:
+                if nt is None:
+                    return
+                ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+                if ptr in visited_eye:
+                    return
+                visited_eye.add(ptr)
+                for node in list(nt.nodes):
+                    if "PupilSize" in node.inputs and not node.inputs["PupilSize"].is_linked:
+                        node.inputs["PupilSize"].default_value = 0.30
+                    if "IrisMajorColor" in node.inputs and not node.inputs["IrisMajorColor"].is_linked:
+                        node.inputs["IrisMajorColor"].default_value = (0.04, 0.14, 0.24, 1.0)
+                    if "IrisMinorColor" in node.inputs and not node.inputs["IrisMinorColor"].is_linked:
+                        node.inputs["IrisMinorColor"].default_value = (0.015, 0.05, 0.09, 1.0)
+                    if "IrisSection4Color" in node.inputs and not node.inputs["IrisSection4Color"].is_linked:
+                        node.inputs["IrisSection4Color"].default_value = (0.008, 0.025, 0.045, 1.0)
+                    for sclera_key in ("ScleraColor", "EyeWhiteColor"):
+                        if sclera_key in node.inputs and not node.inputs[sclera_key].is_linked:
+                            node.inputs[sclera_key].default_value = (0.74, 0.72, 0.70, 1.0)
+                    if "InnerLayerRoughness" in node.inputs and not node.inputs["InnerLayerRoughness"].is_linked:
+                        node.inputs["InnerLayerRoughness"].default_value = 0.20
+                    if "Emission Strength" in node.inputs and not node.inputs["Emission Strength"].is_linked:
+                        node.inputs["Emission Strength"].default_value = min(
+                            float(node.inputs["Emission Strength"].default_value),
+                            0.005,
+                        )
+                    if node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+                        if node.node_tree.users > 1:
+                            node.node_tree = node.node_tree.copy()
+                        _walk_eye(node.node_tree)
+
+            for slot in eye_obj.material_slots:
+                if slot.material is None:
+                    continue
+                if slot.material.users > 1:
+                    slot.material = slot.material.copy()
+                if slot.material.node_tree is not None:
+                    _walk_eye(slot.material.node_tree)
+
+    # 2. Hair & Beard: rich dark brown instead of washed-out grey
+    for key in ("Hair", "Beard"):
+        h_obj = equipped.get(key)
+        if h_obj is not None:
+            _multiply_obj_base_color(
+                h_obj,
+                (0.045, 0.025, 0.014, 1.0),
+                0.88,
+                tag=f"TargetPolish_{key}",
+            )
+
+    # 3. Vest: crisp matte dark tactical slate-charcoal
+    vest_objs: list[bpy.types.Object] = []
+    seen_vest: set[int] = set()
+
+    def _add_vest(o: bpy.types.Object | None) -> None:
+        if o is None or o.type != "MESH":
+            return
+        oid = o.as_pointer() if hasattr(o, "as_pointer") else id(o)
+        if oid not in seen_vest:
+            seen_vest.add(oid)
+            vest_objs.append(o)
+
+    _add_vest(equipped.get("Vest"))
+    for root_key in ("rig", "body"):
+        root_o = target_actor.get(root_key)
+        if root_o is not None:
+            for ch in _collect_descendants(root_o):
+                if ch.type == "MESH" and "vest" in ch.name.lower():
+                    _add_vest(ch)
+
+    for v_obj in vest_objs:
+        _multiply_obj_base_color(
+            v_obj,
+            (0.14, 0.16, 0.19, 1.0),
+            0.82,
+            roughness=0.70,
+            sheen_weight=0.04,
+            tag="TargetPolish_Vest",
+        )
+
+    # 4. Pants: matching subtle dark slate-charcoal
+    pants_obj = equipped.get("Pants")
+    if pants_obj is not None:
+        _multiply_obj_base_color(
+            pants_obj,
+            (0.14, 0.15, 0.18, 1.0),
+            0.78,
+            sheen_weight=0.04,
+            tag="TargetPolish_Pants",
+        )
+
+
+def _pose_pistol_grip_hand(rig: bpy.types.Object, frame: int) -> None:
+    """Wrap Shooter_Hand's right digits cleanly around the Glock grip & trigger (no sticking-up index finger)."""
+    mpfb.apply_hand_gesture(rig, "r", "relaxed", frame=frame)
+    finger_rots: dict[str, tuple[float, float, float]] = {
+        # Index finger curled cleanly onto the trigger
+        "finger2-1.R": (32.0, 0.0, 0.0),
+        "finger2-2.R": (40.0, 0.0, 0.0),
+        "finger2-3.R": (22.0, 0.0, 0.0),
+        # Middle, ring, pinky tightly wrapped around the pistol grip
+        "finger3-1.R": (54.0, 0.0, 0.0),
+        "finger3-2.R": (62.0, 0.0, 0.0),
+        "finger3-3.R": (42.0, 0.0, 0.0),
+        "finger4-1.R": (54.0, 0.0, 0.0),
+        "finger4-2.R": (62.0, 0.0, 0.0),
+        "finger4-3.R": (42.0, 0.0, 0.0),
+        "finger5-1.R": (54.0, 0.0, 0.0),
+        "finger5-2.R": (62.0, 0.0, 0.0),
+        "finger5-3.R": (42.0, 0.0, 0.0),
+        # Thumb resting naturally along the grip side
+        "finger1-1.R": (18.0, 20.0, -10.0),
+        "finger1-2.R": (24.0, 0.0, 0.0),
+    }
+    for bname, (rx, ry, rz) in finger_rots.items():
+        pb = rig.pose.bones.get(bname)
+        if pb is not None:
+            pb.rotation_mode = "XYZ"
+            pb.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
+            pb.keyframe_insert("rotation_euler", frame=frame)
+
+
 def _apply_underclothes_shrink(body_obj: bpy.types.Object) -> None:
     """Prevent skin poking through shirt/vest/pants via Displace before ARMATURE."""
     if body_obj is None or body_obj.type != "MESH":
@@ -292,11 +496,7 @@ def build_characters() -> dict[str, Any]:
     t_body = target_actor["body"]
     _warm_grade_mpfb_skin(t_body)
     _apply_underclothes_shrink(t_body)
-
-    # Ensure eyes never cast dark cornea shadows
-    eyes_obj = target_actor.get("equipped", {}).get("Eyes")
-    if eyes_obj is not None:
-        eyes_obj.visible_shadow = False
+    _polish_target_look(target_actor)
 
     t_root = bpy.data.objects.new("Target_Guy_Root", None)
     t_root.empty_display_type = "PLAIN_AXES"
@@ -381,8 +581,8 @@ def build_characters() -> dict[str, Any]:
         ua_deg = (-78.0 - pitch_kick, -6.0, 0.0)
         la_deg = (-10.0, 0.0, 0.0)
         mpfb.apply_arm_with_clavicle(s_rig, "r", ua_deg, la_deg, frame=f)
-        mpfb.apply_arm_with_clavicle(s_rig, "l", (-12.0, 10.0, -10.0), (-18.0, 0.0, 8.0), frame=f)
-        mpfb.apply_hand_gesture(s_rig, "r", "point", frame=f)
+        mpfb.apply_arm_with_clavicle(s_rig, "l", (42.0, 22.0, -18.0), (20.0, 0.0, 0.0), frame=f)
+        _pose_pistol_grip_hand(s_rig, frame=f)
         mpfb.set_bone_char_rot(s_rig, "wrist.R", -4.0, 0.0, 0.0, frame=f)
 
     # Auto-snap Shooter_Root so `hand.R` palm sits DEAD-CENTER on the upright Glock grip

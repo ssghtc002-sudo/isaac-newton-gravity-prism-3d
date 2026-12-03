@@ -4,7 +4,7 @@ Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`35.0 
 
 Supports:
   - Fast QA `--fast-480p` (`480x854 @ 30fps`, `8 spp`, `1050` frames -> exact `35.000s` MP4 with audio & subs!)
-  - Budget `--draft-preview` (`724x1286 @ 30fps`, `10 spp`, `1050` frames -> exact `35.000s` MP4 with audio & subs!)
+  - Budget `--draft-preview` (`720x1280 @ 24fps`, `10 spp`, `840` frames -> exact `35.000s` MP4 with audio & subs!)
   - Full HD Visual QA `--qa-frames "30,46,120,..."` (`1080x1920`, `>=20 spp` + contact sheet + pixel telemetry)
   - Full `0.5s` Storyboard `--qa-strip` (`70` frames at `724x1286` across 10 GPUs -> HD contact sheets + telemetry)
   - Full HD 1080p `--no-upscale-4k` (`scale=100`, `1080x1920`, `2100` frames @ `60 fps`)
@@ -257,8 +257,9 @@ def build_full_hd_short(
     elif draft_preview:
         scale = 67
         samples = 10
-        out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1050 frames -> exact 35.000s @ 30fps!
+        out_fps = 24
+        n_24 = int(round((TOTAL_FRAMES / FPS) * 24))
+        all_target_frames = [min(TOTAL_FRAMES, max(1, int(round(1 + i * (FPS / 24.0))))) for i in range(n_24)]
         use_8bit = True
     else:
         out_fps = FPS
@@ -279,7 +280,7 @@ def build_full_hd_short(
         f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
         if fast_480p
         else (
-            f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+            f"720p 24fps ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
             if draft_preview
             else (f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps)" if upscale_4k else f"Full HD 16-bit ({scale}%, {out_fps}fps)")
         )
@@ -364,7 +365,7 @@ def build_full_hd_short(
     elif draft_preview:
         final_mp4 = Path(f"/tmp/{SAFE_NAME}_draft_720p.mp4")
         vf_graph = (
-            "[0:v]scale=724:1286:flags=lanczos,"
+            "[0:v]scale=720:1280:flags=lanczos,"
             "unsharp=3:3:0.30:3:3:0.0,format=yuv420p,"
             "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
         )
