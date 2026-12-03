@@ -76,11 +76,11 @@ studio_image = (
 
 @app.function(
     image=studio_image,
-    gpu=["L4", "A10G", "L40S"],
+    gpu=["L40S", "A100-40GB", "L4"],
     cpu=4.0,
     memory=8192,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
-    max_containers=24,
+    max_containers=10,
     timeout=5400,
     retries=2,
 )
@@ -182,9 +182,9 @@ def render_frame_list(
     timeout=7200,
 )
 def build_full_hd_short(
-    workers: int = 20,
-    samples: int = 16,
-    scale: int = 100,
+    workers: int = 10,
+    samples: int = 12,
+    scale: int = 200,
     upscale_4k: bool = True,
     draft_preview: bool = False,
     fast_480p: bool = False,
@@ -197,7 +197,7 @@ def build_full_hd_short(
     import uuid
 
     t0 = time.time()
-    workers = max(1, min(24, workers))
+    workers = max(1, min(10, workers))
     run_id = f"vest_{int(t0)}_{uuid.uuid4().hex[:6]}"
 
     repo_root = "/opt/newton_repo"

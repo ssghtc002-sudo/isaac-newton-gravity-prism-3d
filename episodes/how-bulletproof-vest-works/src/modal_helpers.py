@@ -1,10 +1,4 @@
-"""
-modal_helpers.py — Shared Cloud & Local QA Helper Routines for `render_on_modal.py`
-Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`30.0 s`, `1800` frames @ `60 fps`)
-
-Extracted from `render_on_modal.py` so every `.py` module stays cleanly modular (`<= 300` lines)
-while keeping `studio_image` in `render_on_modal.py` 100% byte-for-byte identical.
-"""
+"""modal_helpers.py — Cloud & Local QA Helpers for `how-bulletproof-vest-works` (`26.0s`, `1560f @ 60fps`)."""
 from __future__ import annotations
 
 import json
@@ -291,7 +285,9 @@ def plan_render_chunks(
         n_24 = int(round((total_frames / fps) * 24))
         all_target_frames = [min(total_frames, max(1, int(round(1 + i * (fps / 24.0))))) for i in range(n_24)]
     else:
-        out_fps, use_8bit = fps, False
+        out_fps = fps
+        # AgX + Fog Glow run in 32-bit float inside Blender; 8-bit PNG cuts 4K I/O 5x (28 GB -> 5.5 GB)
+        use_8bit = bool(scale >= 200)
         all_target_frames = list(range(1, total_frames + 1))
 
     n_target = len(all_target_frames)
@@ -309,7 +305,7 @@ def plan_render_chunks(
     elif upscale_4k and scale < 200:
         out_label = f"1080p->4K Upscale 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
     elif upscale_4k:
-        out_label = f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+        out_label = f"Direct Native 4K Turbo ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
     else:
         out_label = f"Full HD 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
     return all_target_frames, chunks, out_fps, out_label

@@ -67,6 +67,8 @@ def build_scene(
     scene.render.motion_blur_shutter = 0.38
     scene.render.use_persistent_data = True
     scene.render.image_settings.compression = 1
+    if int(scale_pct) >= 200:
+        scene.cycles.adaptive_threshold = 0.03
     scene.cycles.max_bounces = 8
     scene.cycles.transparent_max_bounces = 16
 
