@@ -102,17 +102,17 @@ def _apply_epidermis_v2(nt: Any, bsdf: Any, skin_root: Any = None) -> None:
     """Layer sulci cutis Voronoi micro-creases & fadeable surface tattoo ink stain (`SurfInk_Fade`)."""
     vec = _obj_coord(nt, skin_root)
     ns = _tex(nt, "ShaderNodeTexNoise", vec, Scale=34.0, Detail=6.0)
-    vor_cr = _tex(nt, "ShaderNodeTexVoronoi", vec, {"feature": "DISTANCE_TO_EDGE"}, Scale=92.0, Randomness=0.85)
+    vor_cr = _tex(nt, "ShaderNodeTexVoronoi", vec, {"feature": "DISTANCE_TO_EDGE"}, Scale=138.0, Randomness=0.88)
     ns_ink = _tex(nt, "ShaderNodeTexNoise", vec, Scale=55.0, Detail=6.0)
-    crease = _map_range(nt, vor_cr.outputs["Distance"], 0.0, 0.085, 0.0, 1.0)
+    crease = _map_range(nt, vor_cr.outputs["Distance"], 0.0, 0.065, 0.0, 1.0)
     prev_n = None
     if bsdf.inputs["Normal"].is_linked:
         prev_n = bsdf.inputs["Normal"].links[0].from_socket; nt.links.remove(bsdf.inputs["Normal"].links[0])
-    nt.links.new(_bump(nt, crease, 0.30, 0.00045, prev_n), bsdf.inputs["Normal"])
+    nt.links.new(_bump(nt, crease, 0.14, 0.00035, prev_n), bsdf.inputs["Normal"])
     skin_col = _mix_rgba(nt, ns.outputs["Fac"], (0.56, 0.30, 0.21, 1.0), (0.68, 0.39, 0.28, 1.0))
-    skin_creased = _mix_rgba(nt, crease, (0.42, 0.20, 0.14, 1.0), skin_col)
+    skin_creased = _mix_rgba(nt, crease, (0.50, 0.26, 0.18, 1.0), skin_col)
     vm = nt.nodes.new("ShaderNodeVectorMath"); vm.operation = "DISTANCE"
-    nt.links.new(vec, vm.inputs[0]); vm.inputs[1].default_value = (0.0, -0.128, 0.198)
+    nt.links.new(vec, vm.inputs[0]); vm.inputs[1].default_value = (0.0, -0.1415, 0.198)
     dist_j = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", ns_ink.outputs["Fac"], 0.5), 0.016, vm.outputs["Value"])
     radial = _math(nt, "SUBTRACT", 1.0, _map_range(nt, dist_j, 0.018, 0.048, 0.0, 1.0), True)
     fade_inv = _math(nt, "SUBTRACT", 1.0, _val_node(nt, "SurfInk_Fade", 0.0), True)

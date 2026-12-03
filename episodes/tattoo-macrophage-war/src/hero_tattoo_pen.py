@@ -276,7 +276,7 @@ def _build_capillary_ink_droplets(col: Any, mat_ink: Any, root: Any) -> list[Any
         pz0, nz0 = C.pen_body_z_at(f_stroke), C.needle_z_at(f_stroke)
         origin = (C.NEEDLE_X + (nz0 - pz0) * tan_t, C.NEEDLE_Y, nz0 + rng.uniform(0.002, 0.024))
         ang, dist = idx * 2.3999632 + rng.uniform(-0.22, 0.22), (rng.uniform(0.006, 0.028) if is_primary else rng.uniform(0.014, 0.044))
-        tx, ty = sa.clamp(dist * math.cos(ang), -0.044, 0.044), sa.clamp(rng.uniform(-0.133, -0.108), -0.133, -0.108)
+        tx, ty = sa.clamp(dist * math.cos(ang), -0.044, 0.044), sa.clamp(rng.uniform(-0.1455, -0.1405), -0.1455, -0.1405)
         tz, arc_z = sa.clamp(0.106 + 0.78 * dist * math.sin(ang) + rng.uniform(-0.008, 0.008), 0.072, 0.140), rng.uniform(-0.006, 0.010)
 
         drop = _new_obj(f"TMW_DermalInkDrop_{idx:02d}", _finalize_mesh(f"TMW_InkDrop_Mesh_{idx:02d}", bm, [mat_ink]), col, root, origin)

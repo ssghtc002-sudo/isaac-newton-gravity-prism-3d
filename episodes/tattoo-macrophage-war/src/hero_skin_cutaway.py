@@ -250,26 +250,26 @@ def _build_shedding_sheets_and_surface_ink(col: Any, mats: dict[str, Any], root:
 # ── Cutaway Micro-Anatomy (12 Capillaries, 24 Collagen, Hair Follicle, Sweat)
 
 def _build_capillaries_and_collagen(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """12 branching dermal capillaries (6 arterial + 6 venous) & 24 interwoven 3D collagen strands."""
+    """12 branching dermal capillaries (6 arterial + 6 venous) & 24 interwoven 3D collagen strands on cutaway face."""
     art_splines, vein_splines = [], []
     for is_vein, bucket, dx_off in ((False, art_splines, -0.004), (True, vein_splines, 0.004)):
         for i, bx in enumerate((-0.222, -0.118, -0.072, 0.072, 0.120, 0.222)):
-            x0, sgn, y0 = bx + dx_off, (-1.0 if bx < 0.0 else 1.0), -0.134 + (0.0012 if is_vein else -0.0012)
-            zt, wl = _papilla_z(x0, y0) - 0.0055, 0.0072 * sgn
-            bucket.append([(x0 - 0.006 * sgn, y0 + 0.003, 0.012, 1.15), (x0 - 0.003 * sgn, y0 + 0.001, 0.068, 1.05), (x0, y0, 0.124, 0.95),
-                           (x0 + 0.002 * sgn, y0 - 0.0005, zt, 0.85), (x0 + wl, y0 - 0.0005, zt - 0.002, 0.85), (x0 + wl + 0.002 * sgn, y0 + 0.001, 0.118, 0.95)])
+            x0, sgn, y0 = bx + dx_off, (-1.0 if bx < 0.0 else 1.0), -0.1414 + (0.0005 if is_vein else -0.0005)
+            zt, wl = _papilla_z(x0, -0.140) - 0.0055, 0.0072 * sgn
+            bucket.append([(x0 - 0.006 * sgn, y0 + 0.0010, 0.012, 1.15), (x0 - 0.003 * sgn, y0 + 0.0004, 0.068, 1.05), (x0, y0, 0.124, 0.95),
+                           (x0 + 0.002 * sgn, y0 - 0.0004, zt, 0.85), (x0 + wl, y0 - 0.0004, zt - 0.002, 0.85), (x0 + wl + 0.002 * sgn, y0 + 0.0005, 0.118, 0.95)])
             xb = sa.clamp(x0 + 0.016 * sgn, -0.228 if bx < 0 else 0.058, -0.058 if bx < 0 else 0.228)
-            bucket.append([(x0, y0 + 0.0008, 0.095 + 0.008 * (i % 2), 0.90), (0.5 * (x0 + xb), y0, 0.134, 0.80),
-                           (xb, y0 - 0.0004, _papilla_z(xb, y0) - 0.0065, 0.72), (xb + 0.004 * sgn, y0 + 0.0012, 0.130, 0.75)])
-    art = _make_curve_obj("TMW_Capillaries_Artery", _mat(mats, "capillary_artery", "dermis_cut_face"), 0.0014, col, root, art_splines)
-    vein = _make_curve_obj("TMW_Capillaries_Vein", _mat(mats, "capillary_vein", "dermis_cut_face"), 0.0015, col, root, vein_splines)
+            bucket.append([(x0, y0 + 0.0003, 0.095 + 0.008 * (i % 2), 0.90), (0.5 * (x0 + xb), y0, 0.134, 0.80),
+                           (xb, y0 - 0.0003, _papilla_z(xb, -0.140) - 0.0065, 0.72), (xb + 0.004 * sgn, y0 + 0.0005, 0.130, 0.75)])
+    art = _make_curve_obj("TMW_Capillaries_Artery", _mat(mats, "capillary_artery", "dermis_cut_face"), 0.0015, col, root, art_splines)
+    vein = _make_curve_obj("TMW_Capillaries_Vein", _mat(mats, "capillary_vein", "dermis_cut_face"), 0.0016, col, root, vein_splines)
 
     col_splines = []
     for idx in range(24):
         is_diag, side = idx >= 14, (-1.0 if idx % 2 == 0 else 1.0)
-        z_base, y_base = sa.lerp(0.014, 0.148, (idx % 14) / 13.0), sa.lerp(-0.135, -0.105, ((idx * 7) % 13) / 12.0)
+        z_base, y_base = sa.lerp(0.014, 0.148, (idx % 14) / 13.0), sa.lerp(-0.1414, -0.1398, ((idx * 7) % 13) / 12.0)
         col_splines.append([
-            (px, sa.clamp(y_base + 0.0045 * math.cos(15.0 * px + idx), -0.135, -0.105),
+            (px, sa.clamp(y_base + 0.0008 * math.cos(15.0 * px + idx), -0.1418, -0.1395),
              sa.clamp(z_base + 0.008 * math.sin(18.0 * px + idx * 0.85), 0.010, 0.153) if not is_diag else sa.clamp(sa.lerp(0.016, 0.148, t if idx % 3 else 1.0 - t), 0.010, 0.153), 1.0)
             for t in (k / 10.0 for k in range(11))
             for px in (sa.lerp(-0.248, 0.248, t) if not is_diag else (side * sa.lerp(0.036, 0.244, t) if idx < 22 else sa.lerp(-0.14, 0.14, t)),)
@@ -280,13 +280,13 @@ def _build_capillaries_and_collagen(col: Any, mats: dict[str, Any], root: Any) -
 
 
 def _build_hair_follicle_and_sweat_gland(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Left-flank sculpted Hair Follicle+Bulb+Slanted Shaft & right-flank Coiled Eccrine Sweat Gland+Duct."""
+    """Left-flank sculpted Hair Follicle+Bulb+Slanted Shaft & right-flank Coiled Eccrine Sweat Gland+Duct on cutaway wall."""
     bm, segs, rings = bmesh.new(), 18, []
     prof = ((0.018, 0.0016), (0.021, 0.0052), (0.028, 0.0072), (0.036, 0.0064), (0.046, 0.0044), (0.068, 0.0036),
             (0.105, 0.0032), (0.148, 0.0028), (0.184, 0.0025), (0.199, 0.0021), (0.214, 0.0017), (0.230, 0.0012), (0.245, 0.0005))
     for pz, rad in prof:
         u = (pz - 0.018) / (0.245 - 0.018)
-        cx, cy = -0.180 + 0.042 * (u ** 1.15), -0.133 + 0.002 * math.sin(math.pi * u)
+        cx, cy = -0.180 + 0.042 * (u ** 1.15), -0.1415 + 0.0012 * math.sin(math.pi * u)
         rings.append([bm.verts.new((cx + rad * math.cos(math.tau * j / segs), cy + rad * math.sin(math.tau * j / segs), pz)) for j in range(segs)])
     bm.faces.new(list(reversed(rings[0])))
     for i in range(len(rings) - 1):
@@ -296,10 +296,10 @@ def _build_hair_follicle_and_sweat_gland(col: Any, mats: dict[str, Any], root: A
 
     gland_pts = [
         (0.182 + (0.0095 + 0.0038 * math.cos(u * 1.4 * math.tau)) * math.cos(u * 3.6 * math.tau),
-         -0.133 + 0.0045 * math.sin(u * 3.6 * math.tau), sa.lerp(0.029, 0.056, u) + 0.0038 * math.sin(u * 1.4 * math.tau), 1.0)
+         -0.1416 + 0.0020 * math.sin(u * 3.6 * math.tau), sa.lerp(0.029, 0.056, u) + 0.0038 * math.sin(u * 1.4 * math.tau), 1.0)
         for u in (k / 35.0 for k in range(36))
     ] + [
-        (0.182 + sr * math.cos(u * 4.5 * math.tau), -0.133 + 0.65 * sr * math.sin(u * 4.5 * math.tau), sa.lerp(0.060, 0.197, u), sa.lerp(0.88, 0.56, u))
+        (0.182 + sr * math.cos(u * 4.5 * math.tau), -0.1416 + 0.45 * sr * math.sin(u * 4.5 * math.tau), sa.lerp(0.060, 0.197, u), sa.lerp(0.88, 0.56, u))
         for u in (k / 23.0 for k in range(1, 24)) for sr in (sa.lerp(0.0042, 0.0016, sa.smoothstep(0.0, 0.35, u)),)
     ]
     sweat = _make_curve_obj("TMW_Sweat_Gland", _mat(mats, "sweat_gland", "collagen_fiber"), 0.0021, col, root, [gland_pts], bevel_res=5, res_u=10, shadow=True)
