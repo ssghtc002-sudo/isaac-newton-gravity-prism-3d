@@ -1,27 +1,28 @@
 """
 gen_bgm.py — Modern Upbeat-Curious @zackdfilms Science Pulse Underscore for
-`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 35.0 s @ 60 fps).
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 36.0 s @ 60 fps).
 
 Generates:
     episodes/how-bulletproof-vest-works/audio/output/bgm_stem.wav
-        - 48000 Hz, Stereo (2ch), PCM_16, exact 35.000 s (1,680,000 samples)
+        - 48000 Hz, Stereo (2ch), PCM_16, exact 36.000 s (1,728,000 samples)
         - Key: D Major | Tempo: 118 BPM (bright, curious, clean science-explainer groove —
           NEVER dark/gloomy horror!)
         - 3-Act Momentum synced dynamically to `vest_contract.BEATS` & `vest_contract.EV`:
-            * Act 1 (Beats 1-2, 0.00-8.50s): Crisp upbeat plucked-marimba curiosity groove,
+            * Act 1 (Beats 1-2, 0.00-5.80s): Crisp upbeat plucked-marimba curiosity groove,
               bouncy muted synth bass, light rim-tick & silky 16th-note shaker pulse, opening
-              into airy shimmer harmonics during Beat 2 bullet macro.
-            * Act 2 (Beats 3-4B, 8.50-17.85s): Forward-driving syncopated mechanical wonder
-              for the 6-layer vest reveal (`Gmaj7 -> A -> Bm7 -> A/C#`), escalating into
+              into airy shimmer harmonics during Beat 2 bullet macro & direct vest hit.
+            * Act 2 (Beats 3-4B, 5.80-16.57s): Forward-driving syncopated mechanical wonder
+              for the 6-layer vest reveal + 3D labels (`Gmaj7 -> A`), escalating into
               tight 16th-note arpeggiated momentum & bright shimmer riser during Beats 4A-4B.
-            * CLIMAX IMPACT MUTE (`EV["bgm_silence_start"]`..`EV["bgm_resume"]`, ~367 ms):
+            * CLIMAX IMPACT MUTE (`EV["bgm_silence_start"]`..`EV["bgm_resume"]`, ~383 ms):
               Smooth 12 ms raised-cosine micro-fade into TRUE 0.0 DIGITAL SILENCE so the
               copper-mushrooming impact hits with clean spotlight focus!
-            * Act 3 (Beats 4C-5, 18.22-26.00s): Uplifting re-entry (`Gmaj9 -> A6 -> Dmaj7 -> Bm7`)
+            * Act 3 (Beats 4C-5, 16.95-25.00s): Uplifting re-entry (`Gmaj9 -> A6 -> Bm7`)
               with warm wide stereo felt-pad chords & interlocking plucks gently easing into
-              the cushioned foam dead stop (`24.40s`).
-            * Beat 6 Finale (26.00-35.00s): Crisp pickup after `defender_punch` (`26.18s`),
-              blooming into a clean warm resolved Dmaj9 ending swell.
+              the cushioned foam dead stop (`23.62s`).
+            * Beat 6 Finale (25.00-36.00s): Crisp pickup after `defender_punch` (`25.23s`),
+              building through `slug_pluck` (`28.90s`) and blooming on `slug_flick` (`31.23s`)
+              into a clean warm resolved Dmaj9 heroic ending swell.
         - Gentle static vocal-pocket dip (~-2.5 dB across 380-2900 Hz) + warm analog polish.
 """
 from __future__ import annotations
@@ -294,47 +295,72 @@ def synth_bright_riser(rng: np.random.Generator, dur_s: float) -> np.ndarray:
 # HARMONIC PROGRESSION & 3-ACT ARRANGEMENT
 # ==============================================================================
 
+def _resolve_beat_span(beat_key_or_prefix: str) -> tuple[float, float]:
+    """Dynamically resolve canonical beat span from `vest_contract.BEATS` by exact key or `beatN` prefix."""
+    if beat_key_or_prefix in BEATS:
+        return beat_span(beat_key_or_prefix)
+    for key in BEATS:
+        if key.startswith(f"{beat_key_or_prefix}_"):
+            return beat_span(key)
+    raise KeyError(f"Unknown beat key or prefix {beat_key_or_prefix!r}; available={list(BEATS.keys())}")
+
+
 # Progression sections: (start_s, end_s, bass_root, pad_chord, arp_notes, groove_mode)
 # Groove modes: "act1_hook", "act1_macro", "act2_layers", "act2_drive", "act3_catch", "beat6_resolve"
 def _build_chord_timeline() -> list[tuple[float, float, int, tuple[int, ...], tuple[int, ...], str]]:
-    b1_s, b1_e = beat_span("beat1_shoot_scared")      # 0.00 .. 4.50
-    b2_s, b2_e = beat_span("beat2_bullet_macro")      # 4.50 .. 8.50
-    b3_s, b3_e = beat_span("beat3_layers_open")       # 8.50 .. 13.00
-    b4_s, b4_e = beat_span("beat4_tear_mushroom")     # 13.00 .. 20.00
-    b5_s, b5_e = beat_span("beat5_net_stop")          # 20.00 .. 26.00
-    b6_s, b6_e = beat_span("beat6_relief")            # 26.00 .. 35.00
+    b1_s, b1_e = _resolve_beat_span("beat1")  # beat1_shoot_wide    (0.00 .. 2.80)
+    b2_s, b2_e = _resolve_beat_span("beat2")  # beat2_bullet_hit    (2.80 .. 5.80)
+    b3_s, b3_e = _resolve_beat_span("beat3")  # beat3_layers_labels (5.80 .. 11.00)
+    b4_s, b4_e = _resolve_beat_span("beat4")  # beat4_tear_mushroom (11.00 .. 19.00)
+    b5_s, b5_e = _resolve_beat_span("beat5")  # beat5_net_stop      (19.00 .. 25.00)
+    b6_s, b6_e = _resolve_beat_span("beat6")  # beat6_hero_throw    (25.00 .. 36.00)
+
+    b1_m = 0.5 * (b1_s + b1_e)
+    b2_m = 0.5 * (b2_s + b2_e)
+    b3_m = 0.5 * (b3_s + b3_e)
+    b4_pre_m = 0.5 * (b4_s + SILENCE_START_S)
+    b5_m = 0.5 * (b5_s + b5_e)
+
+    b6_pluck_s = ev_s("slug_pluck") if "slug_pluck" in EV else (b6_s + (b6_e - b6_s) * 0.35)
+    b6_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + (b6_e - b6_s) * 0.58)
+    b6_t1 = float(np.clip(b6_pluck_s, b6_s + 0.8, b6_e - 1.6))
+    b6_t2 = float(np.clip(b6_flick_s, b6_t1 + 0.8, b6_e - 0.8))
 
     return [
         # Act 1 — Beat 1: Upbeat curious hook (D -> A)
-        (b1_s, 2.25, D2, (D4, FS4, A4), (D4, A4, FS4, A4, D5, A4, E4, FS4), "act1_hook"),
-        (2.25, b1_e, A2, (A3, CS4, E4, A4), (A4, E4, CS5, E4, A4, E4, FS4, E4), "act1_hook"),
-        # Act 1 — Beat 2: Bullet macro clean wonder (Bm7 -> Gmaj7)
-        (b2_s, 6.50, B2, (B3, D4, FS4, A4), (B4, FS4, D5, A4, B4, FS4, A4, D5), "act1_macro"),
-        (6.50, b2_e, G2, (G3, B3, D4, FS4), (G4, D5, B4, FS5, D5, B4, A4, D5), "act1_macro"),
-        # Act 2 — Beat 3: 6 Vest Layers opening (Gmaj7 -> A -> Bm7 -> A/C#)
-        (b3_s, 10.75, G2, (G3, B3, D4, FS4), (G4, B4, D5, FS5, D5, B4, G4, D5), "act2_layers"),
-        (10.75, b3_e, A2, (A3, CS4, E4, A4), (A4, CS5, E5, A5, E5, CS5, A4, E5), "act2_layers"),
-        # Act 2 — Beat 4A/4B: Driving layer tears into silence mute (Bm7 -> G -> A)
-        (b4_s, 15.40, B2, (B3, D4, FS4, A4), (B4, D5, FS5, A5, FS5, D5, B4, FS5), "act2_drive"),
-        (15.40, SILENCE_START_S, A2, (A3, CS4, E4, G4), (A4, E5, G5, A5, E5, CS5, G5, E5), "act2_drive"),
+        (b1_s, b1_m, D2, (D4, FS4, A4), (D4, A4, FS4, A4, D5, A4, E4, FS4), "act1_hook"),
+        (b1_m, b1_e, A2, (A3, CS4, E4, A4), (A4, E4, CS5, E4, A4, E4, FS4, E4), "act1_hook"),
+        # Act 1 — Beat 2: Bullet spin macro into direct vest chest hit (Bm7 -> Gmaj7)
+        (b2_s, b2_m, B2, (B3, D4, FS4, A4), (B4, FS4, D5, A4, B4, FS4, A4, D5), "act1_macro"),
+        (b2_m, b2_e, G2, (G3, B3, D4, FS4), (G4, D5, B4, FS5, D5, B4, A4, D5), "act1_macro"),
+        # Act 2 — Beat 3: 6 Vest Layers opening & 3D labels (Gmaj7 -> A)
+        (b3_s, b3_m, G2, (G3, B3, D4, FS4), (G4, B4, D5, FS5, D5, B4, G4, D5), "act2_layers"),
+        (b3_m, b3_e, A2, (A3, CS4, E4, A4), (A4, CS5, E5, A5, E5, CS5, A4, E5), "act2_layers"),
+        # Act 2 — Beat 4A/4B: Driving layer tears into climax silence mute (Bm7 -> A7)
+        (b4_s, b4_pre_m, B2, (B3, D4, FS4, A4), (B4, D5, FS5, A5, FS5, D5, B4, FS5), "act2_drive"),
+        (b4_pre_m, SILENCE_START_S, A2, (A3, CS4, E4, G4), (A4, E5, G5, A5, E5, CS5, G5, E5), "act2_drive"),
         # Act 3 — Beat 4C & Beat 5: Uplifting mushroom-catch & Kevlar net cushion
         (SILENCE_END_S, b4_e, G2, (G3, B3, D4, FS4, A4), (G4, D5, FS5, A5, D5, B4, FS5, D5), "act3_catch"),
-        (b5_s, 23.00, A2, (A3, D4, E4, A4), (A4, E5, FS5, A5, E5, D5, A4, E5), "act3_catch"),
-        (23.00, b5_e, B2, (B3, D4, FS4, A4), (B4, FS5, A5, FS5, D5, A4, FS4, D5), "act3_catch"),
-        # Beat 6 — Warm confident resolved D Major ending swell (Gmaj7 -> A6 -> Dmaj9)
-        (b6_s, 28.40, G2, (G3, B3, D4, FS4), (G4, B4, D5, FS5, D5, B4, A4, D5), "beat6_resolve"),
-        (28.40, 30.80, A2, (A3, CS4, E4, FS4), (A4, CS5, E5, FS5, E5, CS5, A4, E5), "beat6_resolve"),
-        (30.80, b6_e, D2, (D3, A3, D4, E4, FS4, A4), (D5, A4, FS5, E5, D5, A4, FS4, D5), "beat6_resolve"),
+        (b5_s, b5_m, A2, (A3, D4, E4, A4), (A4, E5, FS5, A5, E5, D5, A4, E5), "act3_catch"),
+        (b5_m, b5_e, B2, (B3, D4, FS4, A4), (B4, FS5, A5, FS5, D5, A4, FS4, D5), "act3_catch"),
+        # Beat 6 — Warm confident heroic pluck & flick resolution (Gmaj7 -> A6 -> Dmaj9)
+        (b6_s, b6_t1, G2, (G3, B3, D4, FS4), (G4, B4, D5, FS5, D5, B4, A4, D5), "beat6_resolve"),
+        (b6_t1, b6_t2, A2, (A3, CS4, E4, FS4), (A4, CS5, E5, FS5, E5, CS5, A4, E5), "beat6_resolve"),
+        (b6_t2, b6_e, D2, (D3, A3, D4, E4, FS4, A4), (D5, A4, FS5, E5, D5, A4, FS4, D5), "beat6_resolve"),
     ]
 
 
 def build_bgm_stem(out_path: Path | None = None) -> Path:
-    """Compose and write exact 35.000 s 48 kHz stereo `bgm_stem.wav`."""
+    """Compose and write exact `DURATION_S` (36.000 s) 48 kHz stereo `bgm_stem.wav`."""
     target = Path(out_path) if out_path is not None else OUTPUT_PATH
     rng = np.random.default_rng(_RNG_SEED)
     bus = np.zeros((TOTAL_SAMPLES, CHANNELS), dtype=np.float32)
 
     sections = _build_chord_timeline()
+    b6_s, _b6_e = _resolve_beat_span("beat6")
+    dead_stop_s = ev_s("bullet_dead_stop") if "bullet_dead_stop" in EV else (b6_s - 1.4)
+    hero_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + 6.0)
+    tail_start_s = max(hero_flick_s + 1.4, float(DURATION_S) - 2.8)
 
     # 1. Lay down warm felt-pad chords per section
     for s0, s1, _root, chord, _arp, mode in sections:
@@ -349,8 +375,8 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
             pad_gain, warm = 0.22, 2100.0
         elif mode == "act3_catch":
             pad_gain, warm = 0.28, 1800.0
-        else:  # beat6_resolve — warm blooming ending swell
-            pad_gain, warm = (0.36 if s0 >= 30.5 else 0.28), 2200.0
+        else:  # beat6_resolve — warm blooming heroic ending swell
+            pad_gain, warm = (0.36 if s0 >= hero_flick_s - 0.15 else 0.28), 2200.0
 
         att = 0.08 if abs(s0 - SILENCE_END_S) < 0.05 else min(0.45, dur * 0.28)
         rel = 0.10 if abs(s1 - SILENCE_START_S) < 0.05 else min(0.65, dur * 0.30)
@@ -376,14 +402,14 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
         _s0, _s1, bass_root, _chord, arp, mode = sec
         step_in_bar = step % 16
 
-        # Fade rhythm gently out during the final warm resolution tail (32.4s .. 35.0s)
+        # Fade rhythm gently out during the final warm resolution tail
         tail_scale = 1.0
-        if t_step >= 32.0:
-            tail_scale = max(0.0, 1.0 - (t_step - 32.0) / 2.2)
+        if t_step >= tail_start_s:
+            tail_scale = max(0.0, 1.0 - (t_step - tail_start_s) / 2.2)
 
-        # Gentle slowdown feel around foam dead stop (24.1s .. 26.0s)
+        # Gentle slowdown feel around foam dead stop -> Beat 6 handoff
         stop_scale = 1.0
-        if 24.10 <= t_step < 26.00:
+        if dead_stop_s - 0.30 <= t_step < b6_s:
             stop_scale = 0.45
 
         # A. Buoyant Muted Synth Bass Pulse
@@ -433,15 +459,19 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
                 s_pan = -0.25 if (step % 2 == 0) else 0.25
                 add_event(bus, synth_shaker_tick(rng, accent=is_acc, pan=s_pan), t_step, gain=0.26 * tail_scale)
 
-    # 3. Clean Pre-Impact Shimmer Riser leading right into the 350ms Climax Mute
+    # 3. Clean Pre-Impact Shimmer Riser leading right into the Climax Mute
     riser_dur = 0.95
     add_event(bus, synth_bright_riser(rng, riser_dur), max(0.0, SILENCE_START_S - riser_dur), gain=0.40)
 
-    # 4. Warm Final Tonic Bell Resolution Hit on Beat 6 (at defender_relief_start ~29.23s & 32.0s)
-    relief_t = ev_s("defender_relief_start")
+    # 4. Heroic Tonic Bell Resolution Sparkle on Beat 6 (`slug_flick` & final warm tonic chime)
     for idx, m in enumerate((D4, A4, D5, FS5)):
-        add_event(bus, synth_marimba_pluck(m, dur_s=0.95, bright=0.60, pan=-0.3 + 0.2 * idx), relief_t + idx * 0.085, gain=0.20)
-    add_event(bus, synth_marimba_pluck(D5, dur_s=1.40, bright=0.45, pan=0.0), 32.40, gain=0.22)
+        add_event(
+            bus,
+            synth_marimba_pluck(m, dur_s=0.95, bright=0.62, pan=-0.3 + 0.2 * idx),
+            hero_flick_s + idx * 0.085,
+            gain=0.22,
+        )
+    add_event(bus, synth_marimba_pluck(D5, dur_s=1.45, bright=0.45, pan=0.0), float(DURATION_S) - 2.40, gain=0.22)
 
     # 5. Gentle Static Vocal-Pocket Dip (~-2.5 dB across 380-2900 Hz) so voice always sparkles
     mid_band = butter_sos(bus, "band", (380.0, 2900.0), order=2)

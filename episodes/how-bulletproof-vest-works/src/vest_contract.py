@@ -1,14 +1,22 @@
 """
 vest_contract.py — Pure-Python Single Source of Truth (SSOT)
-Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works"
+Episode: `how-bulletproof-vest-works` V2 Director's Cut — "How a Bulletproof Vest Works"
 
-Clean, bright @zackdfilms-style 3D science Short (35.0s, 2100 frames @ 60fps):
-  - Bright sky-blue studio cyclorama (#4F98E8 -> #A2D5FF)
-  - Real Blendkit Glock 9mm + Blendkit 9mm Parabellum copper round-nose bullet
-  - MPFB2 standing character wearing sculpted bulletproof vest (scared -> relieved)
-  - 6 separated 3D vest layers: Outer Fabric -> Kevlar 1/2/3 -> Dense Catch Net -> Trauma Foam
-  - Line-wise layer tearing -> realistic mushrooming -> net catch & complete dead stop
-  - ZERO heart/ribcage drama, ZERO controversy, ZERO fake neon/Mach rings, ZERO floating text plaques
+Exact User-Directed Flow (36.0s, 2160 frames @ 60fps -> 864 frames @ 24fps):
+  - Beat 1 (0.0-2.8s): Realistic 4K Blendkit Glock 9mm gripped tightly in hand -> gunshot ->
+      bold 2.85x copper bullet flies toward AAA 4K Blendkit Officer in black bulletproof vest.
+  - Beat 2 (2.8-5.8s): Clean spinning 9mm copper bullet rushes in & DIRECTLY STRIKES the
+      Officer's bulletproof vest chest (f=305) with impact jolt + spark puff.
+  - Beat 3 (5.8-11.0s): Character vanishes -> 6 bulletproof vest layers cleanly split open in 3D
+      with crisp readable 3D labels + leader pins (`1. OUTER NYLON`, `2-4. WOVEN KEVLAR`,
+      `5. CATCH MESH`, `6. TRAUMA FOAM`).
+  - Beat 4 (11.0-19.0s): Labels hide -> bold 2.15x copper bullet tears L1 -> L2 -> L3 line-wise,
+      then smashes into L4 flattening into an iconic copper mushroom flower.
+  - Beat 5 (19.0-25.0s): Flattened bullet caught in L5 braided Kevlar net cone + L6 Trauma Foam
+      cushioning to a complete dead stop (both mushroom bullet & stretched net clearly visible).
+  - Beat 6 (25.0-36.0s): Officer returns -> absorbs vest punch -> gloved right hand reaches up,
+      plucks the big flattened copper slug right off his vest (f=1735), holds it heroically,
+      and flicks/throws it away in badass action-hero style (f=1875)!
 """
 from __future__ import annotations
 
@@ -20,162 +28,167 @@ from typing import Any
 # ─────────────────────────────────────────────────────────────────────────────
 EPISODE_SLUG = "how-bulletproof-vest-works"
 EPISODE_TITLE = "How a Bulletproof Vest Works"
-AUDIO_VERSION = "v1.0"
+AUDIO_VERSION = "v2.0"
 FPS = 60
-DURATION_S = 35.0
-TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 2100 frames
+DURATION_S = 36.0
+TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 2160 frames
 
-# Exact 15 Full HD (1080x1920) QA Frames covering every story beat
-QA_15_FRAMES: tuple[int, ...] = (
-    30,    # F1: Foreground hand + silver-slide Glock aiming against sky-blue studio
-    46,    # F2: Gun fires — slide kicked back + brass shell ejecting mid-air
-    120,   # F3: Front 3/4 wide — hand+Glock left, scared guy in vest right, bullet flying
-    230,   # F4: Character scared close-up (wide eyes, raised brows, hands bracing)
-    340,   # F5: Clean macro — round-curved spinning 9mm copper bullet toward blurred vest
-    460,   # F6: Bullet closer to vest (pure clean spin, shallow DoF, zero fake VFX)
-    600,   # F7: Bulletproof vest 6 layers splitting apart cleanly in 3D
-    720,   # F8: Closer 3/4 showcase of separated Outer Nylon + Golden Kevlar + Foam stack
-    845,   # F9: Bullet tearing through Layer 1 (Outer Fabric) with radial tear petals
-    930,   # F10: Bullet tearing through Layer 2 (Kevlar Sheet 1) — fibers stretching/fraying
-    1025,  # F11: Bullet tearing Layer 3 (Kevlar Sheet 2) — copper nose beginning to flatten
-    1150,  # F12: Hero macro — mushroomed/flattened copper bullet pressed into Kevlar weave
-    1310,  # F13: Deep Kevlar catch net stretching backward like a cone, spreading force
-    1490,  # F14: Final dead stop — flattened bullet trapped in Kevlar + foam cushion bulge
-    1920,  # F15: Ending — character relieved, looking down at scuffed vest safely stopped
+# 12 High-Priority Visual QA Check Frames (covers EVERY user requirement!)
+QA_KEY_FRAMES: tuple[int, ...] = (
+    24,    # Q1: 4K Glock + tight locked hand grip (index on trigger!)
+    46,    # Q2: Gunshot — slide kicked back, brass shell ejecting, bold bullet exiting
+    115,   # Q3: Wide shot — Glock left, AAA Officer in black vest right, BIG copper bullet flying
+    235,   # Q4: Clean spinning BIG round-nose copper bullet macro toward vest
+    308,   # Q5: Bullet DIRECTLY STRIKES Officer's bulletproof vest chest + spark puff!
+    520,   # Q6: Character gone — 6 separated vest layers WITH crisp 3D labels above!
+    760,   # Q7: Bullet tearing Layer 1 (Outer Nylon) + Layer 2 (Kevlar) line-wise
+    935,   # Q8: Bullet tearing Layer 3 (Kevlar 2) with golden frayed petals
+    1075,  # Q9: Hero macro — flattened mushroomed copper flower pressed into Layer 4 Kevlar
+    1335,  # Q10: Flattened copper bullet caught in L5 Kevlar net cone + L6 Trauma Foam cushion
+    1770,  # Q11: Officer returns & heroically holds plucked flattened copper bullet in fingers!
+    1910,  # Q12: Heroic flick/throw — flattened copper bullet flying away as Officer looks badass!
 )
 
-# Real 3D Asset IDs (100% Free Blendkit + Poly Haven)
+# Real Free 3D Asset IDs (100% Blendkit + Poly Haven, zero boxy bmesh!)
 ASSET_IDS: dict[str, str] = {
-    "glock_blendkit": "57046a86-0d6b-4253-a105-462afcfe3c26",       # Glock (13.5k faces, exact silhouette)
-    "glock_backup_blendkit": "177bc8a2-2f2a-491b-a5cb-797e8504079a",  # Glock 9x19 backup (4.4k faces)
-    "bullet_9mm_blendkit": "4f000bdf-e84f-4f94-a880-c105f9ad4560",  # 9mm Parabellum round-nose + brass shell
+    "glock_4k_blendkit": "177bc8a2-2f2a-491b-a5cb-797e8504079a",     # 63 MB 4K textured Glock 9x19 (primary!)
+    "p320_backup_blendkit": "78f8c399-3f03-4ea8-b58f-da40b42c6b7f",  # Photoreal worn tactical P320 backup
+    "glock_clean_blendkit": "57046a86-0d6b-4253-a105-462afcfe3c26",  # Clean Glock fallback
+    "bullet_9mm_blendkit": "4f000bdf-e84f-4f94-a880-c105f9ad4560",   # 9mm Parabellum reference
+    "hero_officer_blendkit": "b176584e-0412-4876-80b2-1143545e09b6", # 141k-face 4K Rigify SWAT/Police Officer in black vest!
     "hdri_studio": "studio_small_09",                                # Clean softbox studio reflections (.exr)
     "hdri_fallback": "studio_small_08",
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Story Beats & Exact Event Frames (60 fps)
+# 2. Story Beats, Sub-Shots & Exact Event Frames (60 fps)
 # ─────────────────────────────────────────────────────────────────────────────
 BEATS: dict[str, tuple[int, int]] = {
-    "beat1_shoot_scared": (1, 270),      # 0.0-4.5s: Gun fires + standing guy scared
-    "beat2_bullet_macro": (271, 510),    # 4.5-8.5s: Clean spinning round-nose 9mm bullet
-    "beat3_layers_open": (511, 780),     # 8.5-13.0s: Jacket splits open into 6 clean 3D layers
-    "beat4_tear_mushroom": (781, 1200),  # 13.0-20.0s: Line-wise layer tearing + copper mushrooming
-    "beat5_net_stop": (1201, 1560),      # 20.0-26.0s: Kevlar net cone stretch + foam dead stop
-    "beat6_relief": (1561, 2100),        # 26.0-35.0s: Character recoil & relieved ending
+    "beat1_shoot_wide": (1, 168),        # 0.0-2.8s: 4K Glock + hand grip fire -> wide shot Officer
+    "beat2_bullet_hit": (169, 348),      # 2.8-5.8s: Spinning bullet macro -> DIRECT HIT on Officer's vest!
+    "beat3_layers_labels": (349, 660),   # 5.8-11.0s: Character vanishes -> 6 vest parts + 3D labels
+    "beat4_tear_mushroom": (661, 1140),  # 11.0-19.0s: Line-wise L1->L2->L3 tear + L4 copper mushroom
+    "beat5_net_stop": (1141, 1500),      # 19.0-25.0s: L5 Kevlar net cone catch + L6 foam dead stop
+    "beat6_hero_throw": (1501, 2160),    # 25.0-36.0s: Officer returns -> vest punch -> heroic pluck & flick!
 }
 
 SUB_SHOTS: dict[str, tuple[int, int]] = {
-    "1A_gun_aim_fire": (1, 72),          # Hand + Glock aiming & firing (Screenshot 1)
-    "1B_wide_scared": (73, 192),         # Wide shot: hand+Glock + scared guy in vest (Screenshot 2)
-    "1C_scared_cu": (193, 270),          # Scared guy close-up flinching
-    "2A_bullet_spin": (271, 510),        # Clean round-nose spinning bullet macro (Screenshot 3)
-    "3A_layers_split": (511, 660),       # 6 layers sliding apart cleanly in 3D
-    "3B_layers_inspect": (661, 780),     # Closer 3/4 orbit across separated Kevlar & foam
-    "4A_tear_l1_l2": (781, 975),         # Bullet tearing Layer 1 (Nylon) & Layer 2 (Kevlar 1)
-    "4B_tear_l3": (976, 1080),           # Bullet tearing Layer 3 (Kevlar 2) & starting to flatten
-    "4C_mushroom_cu": (1081, 1200),      # Hero close-up: mushroomed copper bullet on Layer 4 (Screenshot 4)
-    "5A_net_stretch": (1201, 1380),      # Dense Kevlar net catching & stretching backward
-    "5B_foam_dead_stop": (1381, 1560),   # Foam pad cushioning + bullet dead stop
-    "6A_vest_punch": (1561, 1740),       # Standing guy takes vest punch & steps back slightly
-    "6B_relieved_end": (1741, 2100),     # Relieved expression looking down at stopped slug
+    "1A_gun_aim_fire": (1, 66),          # 4K Glock + tight hand grip firing
+    "1B_wide_officer": (67, 168),        # Wide front 3/4: Glock left, Officer right, BIG bullet flying
+    "2A_bullet_spin": (169, 282),        # Clean BIG spinning 9mm copper bullet macro
+    "2B_vest_impact": (283, 348),        # Bullet STRIKES Officer's black bulletproof vest chest!
+    "3A_layers_open": (349, 510),        # Character gone -> 6 layers sliding apart + labels popping up
+    "3B_layers_labels": (511, 660),      # Smooth showcase orbit of 6 layers + all 4 top labels
+    "4A_tear_l1_l2": (661, 885),         # Bullet tearing Layer 1 (Nylon) & Layer 2 (Kevlar 1)
+    "4B_tear_l3": (886, 1005),           # Bullet tearing Layer 3 (Kevlar 2) & starting to flatten
+    "4C_mushroom_cu": (1006, 1140),      # Hero close-up: copper mushroom flower on Layer 4 Kevlar
+    "5A_net_stretch": (1141, 1320),      # Angled view: mushroom bullet caught in stretching Kevlar net
+    "5B_foam_dead_stop": (1321, 1500),   # Dead stop: trapped mushroom bullet + foam cushion bulge
+    "6A_vest_punch": (1501, 1640),       # Officer returns, takes vest punch & steadies heroically
+    "6B_hero_pluck": (1641, 1850),       # Gloved right hand plucks flattened copper slug off vest & holds it
+    "6C_hero_flick": (1851, 2160),       # Heroic wrist flick throwing slug away + badass hero finish!
 }
 
 EV: dict[str, int] = {
-    "trigger_pull": 40,
-    "gunshot": 42,
+    "trigger_pull": 38,
+    "gunshot": 41,
     "slide_max_back": 46,
     "slide_return": 54,
-    "shell_eject_start": 44,
-    "shell_eject_end": 185,
-    "scared_flinch_start": 50,
-    "scared_flinch_peak": 115,
-    "layers_split_start": 525,
-    "layers_split_full": 615,
-    "layers_settle_impact": 780,
-    "hit_l1": 825,
-    "exit_l1": 860,
-    "hit_l2": 900,
-    "exit_l2": 945,
-    "hit_l3": 990,
-    "exit_l3": 1045,
-    "hit_l4_mushroom_start": 1085,
-    "mushroom_peak": 1185,
-    "hit_l5_net_start": 1205,
-    "net_stretch_peak": 1395,
-    "foam_cushion_peak": 1445,
-    "bullet_dead_stop": 1465,
-    "bgm_silence_start": 1072,
-    "bgm_resume": 1094,
-    "defender_punch": 1572,
-    "defender_relief_start": 1755,
+    "shell_eject_start": 43,
+    "shell_eject_end": 165,
+    "vest_chest_hit": 305,         # Direct hit on Officer's black vest in Beat 2B!
+    "vest_hit_spark_end": 344,
+    "layers_split_start": 362,
+    "layers_split_full": 450,
+    "labels_appear": 415,
+    "labels_hide": 656,
+    "layers_settle_impact": 660,
+    "hit_l1": 715,
+    "exit_l1": 755,
+    "hit_l2": 805,
+    "exit_l2": 850,
+    "hit_l3": 905,
+    "exit_l3": 958,
+    "hit_l4_mushroom_start": 1008,
+    "mushroom_peak": 1110,
+    "hit_l5_net_start": 1145,
+    "net_stretch_peak": 1345,
+    "foam_cushion_peak": 1395,
+    "bullet_dead_stop": 1418,
+    "bgm_silence_start": 995,
+    "bgm_resume": 1018,
+    "defender_punch": 1515,
+    "slug_reach_start": 1645,
+    "slug_pluck": 1735,            # Right hand pinches flattened copper slug right off black vest!
+    "slug_inspect_peak": 1805,     # Holds flattened slug heroically in view
+    "slug_flick": 1875,            # Heroic wrist flick launches flattened copper slug out of frame!
+    "slug_throw_end": 1985,
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Updated Clean US English Script (Voiceover SSOT)
+# 3. Updated Clean US English Script (36.0s Voiceover SSOT)
 # ─────────────────────────────────────────────────────────────────────────────
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
         "id": "beat1",
         "start_s": 0.15,
-        "end_s": 4.35,
-        "rate": "+2%",
+        "end_s": 2.80,
+        "rate": "+4%",
         "text": "If you shoot a bullet at a bulletproof vest, it looks like it should punch straight through.",
     },
     {
         "id": "beat2",
-        "start_s": 4.60,
-        "end_s": 8.40,
-        "rate": "+0%",
-        "text": "A nine-millimeter round spins out of the barrel at over eight hundred miles an hour.",
+        "start_s": 3.05,
+        "end_s": 5.75,
+        "rate": "+2%",
+        "text": "A nine-millimeter round slams straight into the jacket at over eight hundred miles an hour.",
     },
     {
         "id": "beat3",
-        "start_s": 8.65,
-        "end_s": 12.90,
-        "rate": "+0%",
-        "text": "Inside the jacket aren't solid metal plates. It's layers of tightly woven Kevlar backed by a soft foam pad.",
+        "start_s": 6.00,
+        "end_s": 10.90,
+        "rate": "+1%",
+        "text": "Inside the vest aren't solid steel plates. It's outer nylon, tightly woven Kevlar sheets, a catch mesh, and soft trauma foam.",
     },
     {
         "id": "beat4",
-        "start_s": 13.15,
-        "end_s": 19.90,
+        "start_s": 11.20,
+        "end_s": 18.85,
         "rate": "+1%",
-        "text": "On impact, the bullet rips through the outer fabric and tears the first few Kevlar layers one by one. But those super-strong fibers grip the spinning nose and squash it flat like a mushroom.",
+        "text": "On impact, the spinning bullet rips through the outer fabric and tears the first Kevlar layers one by one, until those ultra-strong fibers crush the copper nose flat like a mushroom.",
     },
     {
         "id": "beat5",
-        "start_s": 20.15,
-        "end_s": 25.90,
-        "rate": "-1%",
-        "text": "Now wide and blunt, it gets caught like a ball in a net, stretching the deeper fibers and spreading the energy until the foam cushions it to a complete stop.",
+        "start_s": 19.15,
+        "end_s": 24.85,
+        "rate": "+0%",
+        "text": "Now wide and blunt, it gets caught in the Kevlar net, stretching the fibers and spreading the force until the trauma foam cushions it to a dead stop.",
     },
     {
         "id": "beat6",
-        "start_s": 26.25,
-        "end_s": 33.80,
+        "start_s": 25.25,
+        "end_s": 34.80,
         "rate": "-2%",
-        "text": "You'll still feel a nasty punch, maybe even a bruise, but the vest stops the bullet cold.",
+        "text": "You'll feel a serious punch, maybe even a bruise, but the vest catches the slug cold, letting you brush it right off.",
     },
 ]
 
 # ─────────────────────────────────────────────────────────────────────────────
 # 4. World Coordinates (Stage 1: Bright Studio | Stage 2: Macro 6-Layer Stack)
 # ─────────────────────────────────────────────────────────────────────────────
-# Stage 1 (Human + Glock in bright sky-blue studio)
-TARGET_POS: tuple[float, float, float] = (0.44, 0.0, 0.0)
+TARGET_POS: tuple[float, float, float] = (0.48, 0.0, 0.0)
 TARGET_FWD_XY: tuple[float, float] = (-0.52, -0.85)  # Front-3/4 facing camera & left toward gun
 TARGET_HEIGHT_M: float = 1.80
-TARGET_CHEST_HIT: tuple[float, float, float] = (0.32, -0.14, 1.33)
-TARGET_EYES_REST: tuple[float, float, float] = (0.39, -0.10, 1.65)
+TARGET_CHEST_HIT: tuple[float, float, float] = (0.37, -0.14, 1.32)
+TARGET_EYES_REST: tuple[float, float, float] = (0.43, -0.10, 1.64)
 
-SHOOTER_POS: tuple[float, float, float] = (-0.98, 0.04, 0.0)
+SHOOTER_POS: tuple[float, float, float] = (-0.98, 0.02, 0.0)
 SHOOTER_FWD_XY: tuple[float, float] = (1.0, 0.0)
 
 # Glock positioned in foreground-left pointing +X straight at TARGET_CHEST_HIT
-GUN_REST_POS: tuple[float, float, float] = (-0.42, -0.14, 1.31)
-GUN_MUZZLE_POS: tuple[float, float, float] = (-0.31, -0.14, 1.335)
-GUN_EJECT_PORT: tuple[float, float, float] = (-0.40, -0.15, 1.352)
+GUN_REST_POS: tuple[float, float, float] = (-0.42, -0.14, 1.30)
+GUN_MUZZLE_POS: tuple[float, float, float] = (-0.31, -0.14, 1.322)
+GUN_EJECT_PORT: tuple[float, float, float] = (-0.40, -0.15, 1.342)
 
 # Stage 2 (Macro 6-Layer Cutaway in same bright sky-blue studio)
 STAGE2_ORIGIN: tuple[float, float, float] = (30.0, 0.0, 1.35)
@@ -187,8 +200,8 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L1_OuterFabric",
         "label": "Outer Ballistic Fabric",
         "closed_dx": -0.018,
-        "open_dx": -0.100,
-        "thickness": 0.0036,
+        "open_dx": -0.105,
+        "thickness": 0.0038,
         "width_y": 0.21,
         "height_z": 0.22,
         "kind": "nylon",
@@ -197,8 +210,8 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L2_Kevlar1",
         "label": "Kevlar Layer 1",
         "closed_dx": -0.011,
-        "open_dx": -0.060,
-        "thickness": 0.0036,
+        "open_dx": -0.063,
+        "thickness": 0.0038,
         "width_y": 0.205,
         "height_z": 0.215,
         "kind": "kevlar_1",
@@ -207,8 +220,8 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L3_Kevlar2",
         "label": "Kevlar Layer 2",
         "closed_dx": -0.004,
-        "open_dx": -0.020,
-        "thickness": 0.0036,
+        "open_dx": -0.021,
+        "thickness": 0.0038,
         "width_y": 0.205,
         "height_z": 0.215,
         "kind": "kevlar_2",
@@ -217,8 +230,8 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L4_Kevlar3",
         "label": "Kevlar Layer 3",
         "closed_dx": 0.003,
-        "open_dx": 0.020,
-        "thickness": 0.0038,
+        "open_dx": 0.021,
+        "thickness": 0.0040,
         "width_y": 0.205,
         "height_z": 0.215,
         "kind": "kevlar_3",
@@ -227,7 +240,7 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L5_CatchMesh",
         "label": "Dense Kevlar Catch Mesh",
         "closed_dx": 0.012,
-        "open_dx": 0.062,
+        "open_dx": 0.065,
         "thickness": 0.0055,
         "width_y": 0.205,
         "height_z": 0.215,
@@ -237,11 +250,52 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
         "key": "L6_TraumaFoam",
         "label": "Trauma Foam Pad",
         "closed_dx": 0.026,
-        "open_dx": 0.112,
-        "thickness": 0.0150,
+        "open_dx": 0.115,
+        "thickness": 0.0160,
         "width_y": 0.21,
         "height_z": 0.22,
         "kind": "foam",
+    },
+)
+
+# 4 Crisp 3D Callout Labels ABOVE the 6 separated vest layers in Beat 3 (f=415..656 ONLY!)
+# Staggered cleanly in 2 neat upper rows so ZERO labels collide & ALL 4 stay inside 9:16 frame!
+LAYER_LABEL_SPECS: tuple[dict[str, Any], ...] = (
+    {
+        "id": "LBL_Nylon",
+        "text": "1. OUTER NYLON",
+        "layer_indices": (0,),
+        "plaque_dx": -0.072,
+        "plaque_dz": 0.195,
+        "pin_target_dx": -0.105,
+        "accent": "silver",
+    },
+    {
+        "id": "LBL_Kevlar",
+        "text": "2-4. WOVEN KEVLAR",
+        "layer_indices": (1, 2, 3),
+        "plaque_dx": -0.010,
+        "plaque_dz": 0.148,
+        "pin_target_dx": -0.021,
+        "accent": "gold",
+    },
+    {
+        "id": "LBL_Net",
+        "text": "5. CATCH MESH",
+        "layer_indices": (4,),
+        "plaque_dx": 0.056,
+        "plaque_dz": 0.195,
+        "pin_target_dx": 0.065,
+        "accent": "cyan",
+    },
+    {
+        "id": "LBL_Foam",
+        "text": "6. TRAUMA FOAM",
+        "layer_indices": (5,),
+        "plaque_dx": 0.088,
+        "plaque_dz": 0.148,
+        "pin_target_dx": 0.115,
+        "accent": "silver",
     },
 )
 
@@ -301,14 +355,13 @@ def shell_casing_world_at(f: float) -> tuple[float, float, float, float, float, 
     f0 = float(EV["shell_eject_start"])
     if f < f0:
         return (*GUN_EJECT_PORT, 0.0, 0.0, 0.0)
-    # Slow-mo time dilation after f=72 so casing stays dramatically visible in Beat 1B!
-    if f <= 72.0:
+    if f <= 66.0:
         dt = (f - f0) / FPS
     else:
-        dt = (72.0 - f0) / FPS + ((f - 72.0) / FPS) * 0.14
+        dt = (66.0 - f0) / FPS + ((f - 66.0) / FPS) * 0.16
     x = GUN_EJECT_PORT[0] - 0.14 * dt
     y = GUN_EJECT_PORT[1] - 0.24 * dt
-    z = GUN_EJECT_PORT[2] + 0.58 * dt - 1.65 * dt * dt
+    z = GUN_EJECT_PORT[2] + 0.56 * dt - 1.65 * dt * dt
     rx = 22.0 + 980.0 * dt
     ry = -15.0 + 740.0 * dt
     rz = 35.0 + 620.0 * dt
@@ -316,44 +369,50 @@ def shell_casing_world_at(f: float) -> tuple[float, float, float, float, float, 
 
 
 def stage1_bullet_world_at(f: float) -> tuple[float, float, float, float]:
-    """Stage 1 clean spinning 9mm bullet world pos (x, y, z) and axial spin angle (deg)."""
+    """
+    Stage 1 bold 2.85x spinning 9mm bullet trajectory:
+      - f=41..66: Exits Glock muzzle cleanly
+      - f=67..168: Flies across open air toward Officer's chest (wide shot)
+      - f=169..305: Spinning macro flight rushing straight into TARGET_CHEST_HIT!
+      - f=305..348: DIRECT HIT embedded right against Officer's black vest chest!
+    """
     if f < EV["gunshot"]:
         return (GUN_MUZZLE_POS[0] - 0.04, GUN_MUZZLE_POS[1], GUN_MUZZLE_POS[2], 0.0)
-    if f <= 72.0:
-        # Leaves muzzle cleanly in Beat 1A
-        u = smoothstep(EV["gunshot"], 72.0, f)
-        x = lerp(GUN_MUZZLE_POS[0], -0.18, u)
-    elif f <= 270.0:
-        # Flies across gap toward scared character in Beat 1B/1C
-        u = (f - 72.0) / (270.0 - 72.0)
-        x = lerp(-0.18, 0.03, u)
+    if f <= 66.0:
+        u = smoothstep(EV["gunshot"], 66.0, f)
+        x = lerp(GUN_MUZZLE_POS[0], -0.15, u)
+    elif f <= 168.0:
+        u = (f - 66.0) / (168.0 - 66.0)
+        x = lerp(-0.15, 0.06, u)
+    elif f <= float(EV["vest_chest_hit"]):
+        u = (f - 168.0) / (float(EV["vest_chest_hit"]) - 168.0)
+        x = lerp(0.06, TARGET_CHEST_HIT[0] + 0.008, u)
     else:
-        # Beat 2 (f=271..510): Ultra-clean slow-mo macro flight toward blurred vest!
-        u = clamp((f - 270.0) / (510.0 - 270.0), 0.0, 1.0)
-        x = lerp(0.03, 0.245, u)
-    # Smooth rifling rotation (~26 deg/frame in slow-mo so metallic speculars visibly spin)
-    spin_deg = (f - EV["gunshot"]) * 26.0
-    return (x, GUN_MUZZLE_POS[1], GUN_MUZZLE_POS[2], spin_deg)
+        # Driven slightly into outer vest surface during freeze/recoil on Beat 2B!
+        u = smoothstep(float(EV["vest_chest_hit"]), 348.0, f)
+        x = lerp(TARGET_CHEST_HIT[0] + 0.008, TARGET_CHEST_HIT[0] + 0.024, u)
+    spin_deg = (min(f, float(EV["vest_chest_hit"]) + 10.0) - EV["gunshot"]) * 28.0
+    return (x, TARGET_CHEST_HIT[1], TARGET_CHEST_HIT[2], spin_deg)
 
 
 def explode_factor_at(f: float) -> float:
     """
     Layer separation factor [0.0..1.0]:
-      - 511..525: closed (0.0)
-      - 525..615: smoothly opens to 1.0 (full 3D exploded showcase)
-      - 615..735: holds wide open at 1.0 for Beat 3 inspection
-      - 735..785: settles to 0.72 (crisp cutaway spacing for line-wise tearing & net stop!)
-      - 785..1560: holds steady at 0.72 throughout Beat 4 & Beat 5
+      - 349..362: closed (0.0)
+      - 362..450: smoothly opens to 1.0 (full 3D exploded showcase with labels)
+      - 450..610: holds wide open at 1.0 for label inspection
+      - 610..662: settles smoothly to 0.78 (wide clear cutaway spacing for tearing & net stop!)
+      - 662..1500: holds steady at 0.78 throughout Beat 4 & Beat 5
     """
     if f < EV["layers_split_start"]:
         return 0.0
     if f <= EV["layers_split_full"]:
         return smoothstep(EV["layers_split_start"], EV["layers_split_full"], f)
-    if f <= 735.0:
+    if f <= 610.0:
         return 1.0
-    if f <= 785.0:
-        return lerp(1.0, 0.72, smoothstep(735.0, 785.0, f))
-    return 0.72
+    if f <= 662.0:
+        return lerp(1.0, 0.78, smoothstep(610.0, 662.0, f))
+    return 0.78
 
 
 def layer_world_x_at(layer_index: int, f: float) -> float:
@@ -364,78 +423,71 @@ def layer_world_x_at(layer_index: int, f: float) -> float:
 
 def stage2_bullet_state_at(f: float) -> dict[str, float]:
     """
-    Deterministic Stage 2 bullet trajectory, axial spin, progressive mushrooming [0..1],
+    Deterministic Stage 2 bold 2.15x bullet trajectory, axial spin, progressive mushrooming [0..1],
     and per-layer tear / net-stretch / foam-cushion weights!
     """
-    # Layer X positions during impact (explode = 0.72):
-    # L1=29.9228, L2=29.9537, L3=29.9845, L4=30.0152, L5=30.0480, L6=30.0879
-    x_l1 = layer_world_x_at(0, 825.0)
-    x_l2 = layer_world_x_at(1, 900.0)
-    x_l3 = layer_world_x_at(2, 990.0)
-    x_l4 = layer_world_x_at(3, 1085.0)
-    x_l5 = layer_world_x_at(4, 1205.0)
-    x_l6 = layer_world_x_at(5, 1445.0)
+    x_l1 = layer_world_x_at(0, float(EV["hit_l1"]))
+    x_l2 = layer_world_x_at(1, float(EV["hit_l2"]))
+    x_l3 = layer_world_x_at(2, float(EV["hit_l3"]))
+    x_l4 = layer_world_x_at(3, float(EV["hit_l4_mushroom_start"]))
+    x_l5 = layer_world_x_at(4, float(EV["hit_l5_net_start"]))
+    x_l6 = layer_world_x_at(5, float(EV["foam_cushion_peak"]))
 
-    # Piecewise-smooth decelerating X trajectory (nose position)
-    if f < 780.0:
+    if f < 660.0:
         bx = x_l1 - 0.14
         spin_deg = 0.0
     elif f <= EV["hit_l1"]:
-        u = (f - 780.0) / (EV["hit_l1"] - 780.0)
-        bx = lerp(x_l1 - 0.085, x_l1 - 0.002, u)
-        spin_deg = (f - 780.0) * 28.0
+        u = (f - 660.0) / (EV["hit_l1"] - 660.0)
+        bx = lerp(x_l1 - 0.090, x_l1 - 0.002, u)
+        spin_deg = (f - 660.0) * 28.0
     elif f <= EV["hit_l2"]:
         u = (f - EV["hit_l1"]) / (EV["hit_l2"] - EV["hit_l1"])
         bx = lerp(x_l1 - 0.002, x_l2 - 0.002, u)
-        spin_deg = (EV["hit_l1"] - 780.0) * 28.0 + (f - EV["hit_l1"]) * 24.0
+        spin_deg = 55.0 * 28.0 + (f - EV["hit_l1"]) * 24.0
     elif f <= EV["hit_l3"]:
         u = (f - EV["hit_l2"]) / (EV["hit_l3"] - EV["hit_l2"])
         bx = lerp(x_l2 - 0.002, x_l3 - 0.002, u)
-        spin_deg = 28.0 * 45.0 + 24.0 * 75.0 + (f - EV["hit_l2"]) * 18.0
+        spin_deg = 55.0 * 28.0 + 90.0 * 24.0 + (f - EV["hit_l2"]) * 18.0
     elif f <= EV["hit_l4_mushroom_start"]:
         u = (f - EV["hit_l3"]) / (EV["hit_l4_mushroom_start"] - EV["hit_l3"])
         bx = lerp(x_l3 - 0.002, x_l4 - 0.003, u)
-        spin_deg = 28.0 * 45.0 + 24.0 * 75.0 + 18.0 * 90.0 + (f - EV["hit_l3"]) * 12.0
+        spin_deg = 55.0 * 28.0 + 90.0 * 24.0 + 100.0 * 18.0 + (f - EV["hit_l3"]) * 12.0
     elif f <= EV["hit_l5_net_start"]:
-        # Flattening hard against Layer 4 -> pushing toward Layer 5 catch net
+        # Flattening hard against Layer 4 -> pushing into Layer 5 catch net
         u = smoothstep(EV["hit_l4_mushroom_start"], EV["hit_l5_net_start"], f)
         bx = lerp(x_l4 - 0.003, x_l5 - 0.004, u)
-        spin_deg = 4680.0 + (f - EV["hit_l4_mushroom_start"]) * 6.0 * (1.0 - 0.65 * u)
+        spin_deg = 6736.0 + (f - EV["hit_l4_mushroom_start"]) * 6.0 * (1.0 - 0.65 * u)
     elif f <= EV["foam_cushion_peak"]:
-        # Pushing deeply into Layer 5 Kevlar net cone -> cushioning into Layer 6 foam!
+        # Pushing deeply into Layer 5 Kevlar net cone -> cushioning against Layer 6 foam!
         u = smoothstep(EV["hit_l5_net_start"], EV["foam_cushion_peak"], f)
-        bx = lerp(x_l5 - 0.004, x_l6 - 0.005, u)
-        spin_deg = 5150.0 + 180.0 * (1.0 - (1.0 - u) * (1.0 - u))
-    elif f <= EV["bullet_dead_stop"] + 25.0:
-        # Tiny elastic rebound (4mm) from foam + Kevlar net, then dead stop!
-        u = smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 25.0, f)
-        bx = lerp(x_l6 - 0.005, x_l6 - 0.011, u)
-        spin_deg = 5330.0
+        bx = lerp(x_l5 - 0.004, x_l6 - 0.006, u)
+        spin_deg = 7200.0 + 180.0 * (1.0 - (1.0 - u) * (1.0 - u))
+    elif f <= EV["bullet_dead_stop"] + 28.0:
+        # Subtle elastic rebound (5mm) from foam + Kevlar net, then dead stop!
+        u = smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 28.0, f)
+        bx = lerp(x_l6 - 0.006, x_l6 - 0.012, u)
+        spin_deg = 7380.0
     else:
-        bx = x_l6 - 0.011
-        spin_deg = 5330.0
+        bx = x_l6 - 0.012
+        spin_deg = 7380.0
 
-    # Progressive mushroom deformation [0..1] (begins at L3, peaks strongly at L4 -> Screenshot 4!)
     mush_mid = smoothstep(EV["hit_l3"] + 15, EV["hit_l4_mushroom_start"] + 35, f)
-    mush_flat = smoothstep(EV["hit_l4_mushroom_start"] + 10, EV["mushroom_peak"], f)
+    mush_flat = smoothstep(EV["hit_l4_mushroom_start"] + 8, EV["mushroom_peak"], f)
 
-    # Layer-by-layer tear weights [0..1]
     tear_l1 = smoothstep(EV["hit_l1"] - 4, EV["exit_l1"] + 6, f)
     tear_l2 = smoothstep(EV["hit_l2"] - 4, EV["exit_l2"] + 6, f)
     tear_l3 = smoothstep(EV["hit_l3"] - 4, EV["exit_l3"] + 8, f)
     dent_l4 = smoothstep(EV["hit_l4_mushroom_start"] - 4, EV["mushroom_peak"] + 10, f)
 
-    # Layer 5 net cone stretch + slight elastic rebound
     if f <= EV["foam_cushion_peak"]:
         net_stretch = smoothstep(EV["hit_l5_net_start"] - 6, EV["foam_cushion_peak"], f)
     else:
-        net_stretch = lerp(1.0, 0.84, smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 25.0, f))
+        net_stretch = lerp(1.0, 0.84, smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 28.0, f))
 
-    # Layer 6 trauma foam cushion dent + gentle rebound
     if f <= EV["foam_cushion_peak"]:
         foam_dent = smoothstep(EV["net_stretch_peak"] - 80, EV["foam_cushion_peak"], f)
     else:
-        foam_dent = lerp(1.0, 0.72, smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 25.0, f))
+        foam_dent = lerp(1.0, 0.72, smoothstep(EV["foam_cushion_peak"], EV["bullet_dead_stop"] + 28.0, f))
 
     return {
         "x": bx,
@@ -454,16 +506,35 @@ def stage2_bullet_state_at(f: float) -> dict[str, float]:
 
 
 def target_body_recoil_at(f: float) -> tuple[float, float, float]:
-    """Subtle realistic body flinch in Beat 1 and vest punch jolt in Beat 6."""
-    if f < EV["scared_flinch_start"]:
-        return (0.0, 0.0, 0.0)
-    if f <= 270.0:
-        u = smoothstep(EV["scared_flinch_start"], EV["scared_flinch_peak"], f)
-        return (0.035 * u, 0.015 * u, -0.018 * u)
+    """Crisp realistic chest jolt on Beat 2B impact (f=305) & Beat 6 vest punch (f=1515)."""
+    # Beat 2B direct hit jolt (f=305..348)
+    if EV["vest_chest_hit"] <= f <= 348.0:
+        u = smoothstep(EV["vest_chest_hit"], 340.0, f)
+        return (0.042 * u, 0.014 * u, -0.010 * u)
+    # Beat 6 real-speed blunt punch recoil & heroic recovery
     if f < EV["defender_punch"]:
         return (0.0, 0.0, 0.0)
-    if f <= EV["defender_punch"] + 28.0:
-        u = smoothstep(EV["defender_punch"], EV["defender_punch"] + 16.0, f)
-        return (0.065 * u, 0.01 * u, -0.015 * u)
-    u_rec = 1.0 - smoothstep(EV["defender_punch"] + 28.0, EV["defender_relief_start"] + 40.0, f)
-    return (0.065 * u_rec, 0.01 * u_rec, -0.015 * u_rec)
+    if f <= EV["defender_punch"] + 24.0:
+        u = smoothstep(EV["defender_punch"], EV["defender_punch"] + 15.0, f)
+        return (0.072 * u, 0.018 * u, -0.016 * u)
+    u_rec = 1.0 - smoothstep(EV["defender_punch"] + 24.0, EV["defender_punch"] + 88.0, f)
+    return (0.072 * u_rec, 0.018 * u_rec, -0.016 * u_rec)
+
+
+def heroic_slug_throw_offset_at(f: float) -> tuple[float, float, float, float, float, float]:
+    """
+    Ballistic throw displacement (dx, dy, dz) + tumble (rx, ry, rz deg) after EV['slug_flick'] (f=1875):
+    Flattened copper bullet flings heroically forward-left & slightly up past camera out of frame!
+    """
+    f0 = float(EV["slug_flick"])
+    if f <= f0:
+        return (0.0, 0.0, 0.0, 0.0, 0.0, 0.0)
+    dt = (f - f0) / float(FPS)
+    # Tossed briskly to viewer's left (-X) and slightly toward camera (-Y) with cinematic parabolic arc
+    dx = -1.65 * dt
+    dy = -0.85 * dt
+    dz = 0.82 * dt - 2.60 * dt * dt
+    rx = 720.0 * dt
+    ry = 540.0 * dt
+    rz = 880.0 * dt
+    return (dx, dy, dz, rx, ry, rz)

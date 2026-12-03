@@ -1,19 +1,19 @@
 """
 gen_voice.py — V17 Broadcast Neural Voiceover Engine for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 35.0 s @ 60 fps).
+("How a Bulletproof Vest Works", 36.0 s @ 60 fps).
 
 Strictly obeys AGENTS.md V17 Section 6 & `vest_contract.py` SSOT:
   - Imports `VOICE_SEGMENTS`, `DURATION_S`, `AUDIO_VERSION` dynamically from `vest_contract`
   - Studio Microsoft Neural Voice (`en-US-BrianNeural`, `-1Hz` pitch) via `edge-tts`
   - Natural comma phrasing for em-dashes with exact `WordBoundary` timestamp capture
   - ZERO hard-slicing (`[:max_samples]`) of speech; clean lead/trail silence trim
-  - Adaptive FFmpeg `atempo` clamped `<= 1.12x` ONLY if a line slightly overflows its window,
+  - Two-pass global-budget elastic scheduling with adaptive FFmpeg `atempo <= 1.12x`,
     proportionally scaling word timestamps so subtitles stay millisecond-locked
   - Respects pre-twist breath pauses (`120-220 ms`) between beats
   - FFmpeg broadcast vocal polish: `highpass=f=85`, `+2.0 dB @ 120 Hz` warmth,
     `+2.5 dB @ 3200 Hz` presence, `-2.2 dB @ 6500 Hz` gentle de-ess, 3:1 soft compressor
   - Outputs:
-      * `audio/output/voice_stem.wav` (48000 Hz, Stereo PCM_16, exact 35.000 s = 1,680,000 samples)
+      * `audio/output/voice_stem.wav` (48000 Hz, Stereo PCM_16, exact 36.000 s = 1,728,000 samples)
       * `audio/output/voice_manifest.json` (`audioVersion`, `duration_s`, `voice`, `lines` with exact `words`)
 """
 from __future__ import annotations
@@ -43,11 +43,12 @@ from vest_contract import AUDIO_VERSION, DURATION_S, VOICE_SEGMENTS  # noqa: E40
 
 SR = 48000
 CHANNELS = 2
-TOTAL_SAMPLES = int(round(float(DURATION_S) * SR))  # Exact 1,680,000 samples @ 48 kHz
+TOTAL_SAMPLES = int(round(float(DURATION_S) * SR))  # Exact 1,728,000 samples @ 48 kHz
 
 DEFAULT_VOICE = "en-US-BrianNeural"
 DEFAULT_PITCH = "-1Hz"
 MAX_ATEMPO = 1.12
+NATURAL_MAX_RATE_PCT = 24
 DEFAULT_INTERLINE_PAUSE_MS = 120
 
 # Dramatic breath pauses (120-220 ms) before key narrative pivots / twists
@@ -56,7 +57,7 @@ TWIST_PAUSE_MS: dict[str, int] = {
     "beat3": 160,  # Jacket opens to reveal 6 clean Kevlar + foam layers
     "beat4": 160,  # Layer-by-layer tearing & mushrooming impact
     "beat5": 160,  # Ball-in-a-net energy spread & dead stop
-    "beat6": 200,  # Final relieved payoff
+    "beat6": 200,  # Final heroic payoff
 }
 
 # Broadcast vocal polish chain via FFmpeg:
@@ -429,39 +430,20 @@ def synthesize_narration(
     total_samples = int(round(duration_s * sample_rate))
     bus = np.zeros((total_samples, CHANNELS), dtype=np.float32)
     lines: list[dict[str, Any]] = []
+    finale_limit = duration_s - 0.95
 
-    prev_t1 = 0.0
-
+    # Pass 1: Synthesize all segments with natural bounded rate calibration (<= +24% for crisp pacing)
+    pre: list[dict[str, Any]] = []
     for idx, item in enumerate(segments):
         lid = str(item["id"])
         beat = _resolve_beat_key(item)
-
         voice = str(item.get("voice", default_voice))
         pitch = str(item.get("pitch", default_pitch))
         pan = float(item.get("pan", 0.0))
-
         pause_before_ms = _pause_before_ms_for(item, idx)
-        pause_before_s = pause_before_ms / 1000.0
         planned_start = float(item["start_s"])
         planned_end = float(item["end_s"])
-
-        t0 = planned_start if idx == 0 else max(planned_start, prev_t1 + pause_before_s)
-
-        if idx + 1 < len(segments):
-            next_item = segments[idx + 1]
-            next_start = float(next_item["start_s"])
-            next_pause_s = _pause_before_ms_for(next_item, idx + 1) / 1000.0
-            hard_max_end = min(next_start - next_pause_s, duration_s - 0.05)
-        else:
-            # Keep >= 0.95s silent finale tail so final subtitle drops cleanly before loop end
-            hard_max_end = min(max(planned_end, duration_s - 0.95), duration_s - 0.95)
-
-        target_end = min(planned_end, hard_max_end)
-        target_slot = target_end - t0
-        hard_slot = hard_max_end - t0
-        if hard_slot <= 0.25:
-            raise RuntimeError(f"{lid} has invalid available window: hard_slot={hard_slot:.3f}s")
-        target_slot = max(0.25, target_slot)
+        planned_slot = max(0.25, planned_end - planned_start)
 
         raw_text = str(item["text"])
         tts_txt = _prepare_tts_text(raw_text)
@@ -473,28 +455,104 @@ def synthesize_narration(
         comp, lead_s = trim_silence(raw_audio, sample_rate=sample_rate)
         cdur = len(comp) / float(sample_rate)
 
-        # Only re-synthesize at a brisker neural rate if gentle atempo <= 1.12x alone cannot fit without slicing
-        for lim_ratio, rate_cap in ((MAX_ATEMPO * 0.965, 22), (MAX_ATEMPO * 0.985, 34)):
-            if cdur > hard_slot * lim_ratio:
-                dur_base = cdur * (1.0 + rate_pct / 100.0)
-                dur_target = target_slot * 1.03
-                cand_rate = max(
-                    rate_pct + 3,
-                    min(rate_cap, int(math.ceil((dur_base / dur_target - 1.0) * 100.0))),
+        # Gently bump neural rate (capped <= NATURAL_MAX_RATE_PCT) only if line clearly exceeds planned beat slot
+        if cdur > planned_slot * (MAX_ATEMPO * 0.96):
+            dur_base = cdur * (1.0 + rate_pct / 100.0)
+            dur_target = planned_slot * 1.04
+            cand_rate = max(
+                rate_pct + 3,
+                min(NATURAL_MAX_RATE_PCT, int(math.ceil((dur_base / dur_target - 1.0) * 100.0))),
+            )
+            if cand_rate > rate_pct:
+                raw2, wb2 = asyncio.run(
+                    _edge_tts_synth_async(tts_txt, voice, cand_rate, pitch, sample_rate=sample_rate)
                 )
-                if cand_rate > rate_pct:
-                    raw2, wb2 = asyncio.run(
-                        _edge_tts_synth_async(tts_txt, voice, cand_rate, pitch, sample_rate=sample_rate)
-                    )
-                    comp2, lead2 = trim_silence(raw2, sample_rate=sample_rate)
-                    if len(comp2) < len(comp):
-                        comp, lead_s, wb, rate_pct = comp2, lead2, wb2, cand_rate
-                        cdur = len(comp) / float(sample_rate)
+                comp2, lead2 = trim_silence(raw2, sample_rate=sample_rate)
+                if len(comp2) < len(comp):
+                    comp, lead_s, wb, rate_pct = comp2, lead2, wb2, cand_rate
+                    cdur = len(comp) / float(sample_rate)
 
-        # Adaptive FFmpeg atempo clamped <= 1.12x ONLY if line overflows its allocated window (ZERO hard-slicing)
+        pre.append(
+            {
+                "item": item,
+                "lid": lid,
+                "beat": beat,
+                "voice": voice,
+                "pitch": pitch,
+                "pan": pan,
+                "pause_before_ms": pause_before_ms,
+                "planned_start": planned_start,
+                "planned_end": planned_end,
+                "raw_text": raw_text,
+                "tts_txt": tts_txt,
+                "rate_pct": rate_pct,
+                "comp": comp,
+                "lead_s": lead_s,
+                "wb": wb,
+                "cdur": cdur,
+            }
+        )
+
+    # Pass 2: Global-budget elastic placement — aims for each beat's planned window while safely
+    # allowing bounded spillover into downstream spare room (ZERO hard-slicing, atempo <= 1.12x).
+    prev_t1 = 0.0
+    for idx, rec in enumerate(pre):
+        lid = rec["lid"]
+        beat = rec["beat"]
+        voice = rec["voice"]
+        pitch = rec["pitch"]
+        pan = rec["pan"]
+        pause_before_ms = rec["pause_before_ms"]
+        pause_before_s = pause_before_ms / 1000.0
+        planned_start = rec["planned_start"]
+        planned_end = rec["planned_end"]
+        raw_text = rec["raw_text"]
+        tts_txt = rec["tts_txt"]
+        rate_pct = rec["rate_pct"]
+        comp = rec["comp"]
+        lead_s = rec["lead_s"]
+        wb = rec["wb"]
+        cdur = rec["cdur"]
+
+        t0 = planned_start if idx == 0 else max(planned_start, prev_t1 + pause_before_s)
+
+        rem_min_s = sum(
+            (nxt["cdur"] / MAX_ATEMPO) + (nxt["pause_before_ms"] / 1000.0)
+            for nxt in pre[idx + 1 :]
+        )
+        global_max_end = finale_limit - rem_min_s
+
+        if idx + 1 < len(pre):
+            next_pause_s = pre[idx + 1]["pause_before_ms"] / 1000.0
+            preferred_end = min(planned_end, float(pre[idx + 1]["planned_start"]) - next_pause_s)
+        else:
+            preferred_end = min(planned_end, finale_limit)
+
+        target_end = min(preferred_end, global_max_end)
+        global_slot = global_max_end - t0
+        if global_slot <= 0.25:
+            raise RuntimeError(f"{lid} has invalid global available window: global_slot={global_slot:.3f}s")
+
+        # Emergency rate nudge ONLY if even global budget cannot fit at MAX_ATEMPO
+        if cdur > global_slot * (MAX_ATEMPO * 0.985) and rate_pct < 32:
+            dur_base = cdur * (1.0 + rate_pct / 100.0)
+            cand_rate = max(
+                rate_pct + 4,
+                min(32, int(math.ceil((dur_base / (global_slot * 1.02) - 1.0) * 100.0))),
+            )
+            if cand_rate > rate_pct:
+                raw2, wb2 = asyncio.run(
+                    _edge_tts_synth_async(tts_txt, voice, cand_rate, pitch, sample_rate=sample_rate)
+                )
+                comp2, lead2 = trim_silence(raw2, sample_rate=sample_rate)
+                if len(comp2) < len(comp):
+                    comp, lead_s, wb, rate_pct = comp2, lead2, wb2, cand_rate
+                    cdur = len(comp) / float(sample_rate)
+
+        # Adaptive FFmpeg atempo clamped <= 1.12x ONLY if line exceeds target beat slot (ZERO hard-slicing)
+        target_slot = max(0.25, target_end - t0)
         if cdur > target_slot * 0.995:
-            fit_slot = target_slot if cdur <= target_slot * MAX_ATEMPO * 0.99 else hard_slot
-            atempo = float(np.clip(cdur / (fit_slot * 0.988), 1.0, MAX_ATEMPO))
+            atempo = float(np.clip(cdur / (target_slot * 0.988), 1.0, MAX_ATEMPO))
         else:
             atempo = 1.0
 
@@ -506,9 +564,9 @@ def synthesize_narration(
         )
         proc_dur = len(proc) / float(sample_rate)
 
-        # Guard against tiny WSOLA rounding overrun by gently tightening atempo within MAX_ATEMPO
-        if t0 + proc_dur > hard_max_end and atempo < MAX_ATEMPO:
-            atempo = float(np.clip(cdur / ((hard_max_end - t0) * 0.982), atempo, MAX_ATEMPO))
+        # Guard against tiny WSOLA rounding overrun against global budget within MAX_ATEMPO
+        if t0 + proc_dur > global_max_end and atempo < MAX_ATEMPO:
+            atempo = float(np.clip(cdur / ((global_max_end - t0) * 0.982), atempo, MAX_ATEMPO))
             scaled = ffmpeg_atempo_48k(comp, atempo, sample_rate=sample_rate)
             proc = apply_cosine_fades(
                 ffmpeg_broadcast_vocal_polish(scaled, sample_rate=sample_rate),
@@ -517,9 +575,9 @@ def synthesize_narration(
             )
             proc_dur = len(proc) / float(sample_rate)
 
-        if t0 + proc_dur > hard_max_end + 1e-3:
+        if t0 + proc_dur > global_max_end + 1e-3:
             raise RuntimeError(
-                f"{lid} exceeded allocated window without hard-slicing: {t0 + proc_dur:.3f}s > {hard_max_end:.3f}s "
+                f"{lid} exceeded global budget without hard-slicing: {t0 + proc_dur:.3f}s > {global_max_end:.3f}s "
                 f"(cdur={cdur:.3f}s, rate={rate_pct:+d}%, atempo={atempo:.4f}x)"
             )
 
@@ -579,7 +637,7 @@ def synthesize_narration(
 def build_voice_stem(ep_dir: Path | str | None = None) -> dict[str, Any]:
     """
     Synthesize all `VOICE_SEGMENTS` from `vest_contract`, write `audio/output/voice_stem.wav`
-    (48000 Hz stereo PCM16, exact 35.000 s = 1,680,000 samples) and `audio/output/voice_manifest.json`,
+    (48000 Hz stereo PCM16, exact 36.000 s = 1,728,000 samples) and `audio/output/voice_manifest.json`,
     and return the manifest dictionary.
     """
     ep_path = Path(ep_dir).resolve() if ep_dir is not None else EPISODE_ROOT

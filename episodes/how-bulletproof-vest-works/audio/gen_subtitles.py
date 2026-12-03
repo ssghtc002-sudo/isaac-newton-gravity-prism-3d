@@ -1,6 +1,6 @@
 """
 gen_subtitles.py — V17 Pixel-Locked `@zackdfilms` Subtitle Engine for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 35.0 s @ 60 fps).
+("How a Bulletproof Vest Works", 36.0 s @ 60 fps).
 
 Strictly enforces AGENTS.md V17 Pixel-Locked `@zackdfilms` Subtitle Standard:
   - Canvas: `PlayResX: 1080`, `PlayResY: 1920`, `WrapStyle: 2` (strict single-line, ZERO wrapping)
@@ -12,7 +12,7 @@ Strictly enforces AGENTS.md V17 Pixel-Locked `@zackdfilms` Subtitle Standard:
   - ZERO flashy multi-color karaoke clutter (no `\\kf`, no color overrides)
   - Natural Sentence Case (NEVER ALL-CAPS; preserves proper nouns like `Kevlar`)
   - Clean 1–4 word single-line chunks (max 22 chars per chunk, ZERO `\\N`, ZERO overlaps)
-  - Clean Loop Finale Drop: final subtitle ends cleanly at or before `DURATION_S - 0.95` (`34.05 s`)
+  - Clean Loop Finale Drop: final subtitle ends cleanly at or before `DURATION_S - 0.95` (`35.05 s`)
   - Reads `audio/output/voice_manifest.json` and writes BOTH `subtitles/subtitles.ass`
     AND `subtitles/subtitles.srt`
   - Exports `build_subtitles(manifest: dict | None = None) -> Path`

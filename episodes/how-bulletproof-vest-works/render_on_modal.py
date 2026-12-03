@@ -1,14 +1,14 @@
 """
 1-Command Parallel 10-GPU Cloud V17 Renderer for Modal.com (Warm Studio Image Cache + Persistent Volume)
-Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`35.0 s`, `2100` frames @ `60 fps`)
+Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`36.0 s`, `2160` frames @ `60 fps`)
 
 Supports:
-  - Fast QA `--fast-480p` (`480x854 @ 30fps`, `8 spp`, `1050` frames -> exact `35.000s` MP4 with audio & subs!)
-  - Budget `--draft-preview` (`720x1280 @ 24fps`, `10 spp`, `840` frames -> exact `35.000s` MP4 with audio & subs!)
-  - Full HD Visual QA `--qa-frames "30,46,120,..."` (`1080x1920`, `>=20 spp` + contact sheet + pixel telemetry)
-  - Full `0.5s` Storyboard `--qa-strip` (`70` frames at `724x1286` across 10 GPUs -> HD contact sheets + telemetry)
-  - Full HD 1080p `--no-upscale-4k` (`scale=100`, `1080x1920`, `2100` frames @ `60 fps`)
-  - Direct Native 4K 16-Bit PNG -> 60fps MP4 (`scale=200`, `2160x3840`, `2100` frames, `10` GPUs, `16 spp`)
+  - Fast QA `--fast-480p` (`480x854 @ 30fps`, `8 spp`, `1080` frames -> exact `36.000s` MP4 with audio & subs!)
+  - Budget `--draft-preview` (`720x1280 @ 24fps`, `10 spp`, `864` frames -> exact `36.000s` MP4 with audio & subs!)
+  - Full HD Visual QA `--qa-frames "24,46,115,..."` (`1080x1920`, `>=20 spp` + contact sheet + pixel telemetry)
+  - Full `0.5s` Storyboard `--qa-strip` (`72` frames at `724x1286` across 10 GPUs -> HD contact sheets + telemetry)
+  - Full HD 1080p `--no-upscale-4k` (`scale=100`, `1080x1920`, `2160` frames @ `60 fps`)
+  - Direct Native 4K 16-Bit PNG -> 60fps MP4 (`scale=200`, `2160x3840`, `2160` frames, `10` GPUs, `16 spp`)
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ EPISODE_SUBDIR = "episodes/how-bulletproof-vest-works"
 SAFE_NAME = "how_bulletproof_vest_works"
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
-TOTAL_FRAMES = 2100
+TOTAL_FRAMES = 2160
 FPS = 60
 
 app = modal.App(APP_NAME)
@@ -197,9 +197,11 @@ def _prewarm_v17_assets(repo_root: str) -> None:
             print(f"[Prewarm HDRI] {h_key} ({h_id}): {exc}", flush=True)
 
     for bk_key in (
-        "glock_blendkit",
-        "glock_backup_blendkit",
+        "glock_4k_blendkit",
+        "p320_backup_blendkit",
+        "glock_clean_blendkit",
         "bullet_9mm_blendkit",
+        "hero_officer_blendkit",
     ):
         aid = C.ASSET_IDS[bk_key]
         try:
@@ -252,7 +254,7 @@ def build_full_hd_short(
         scale = 45
         samples = 8
         out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1050 frames -> exact 35.000s @ 30fps!
+        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))  # 1080 frames -> exact 36.000s @ 30fps!
         use_8bit = True
     elif draft_preview:
         scale = 67

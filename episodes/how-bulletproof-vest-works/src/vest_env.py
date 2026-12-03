@@ -1,11 +1,13 @@
 """
-vest_env.py — Bright Sky-Blue @zackdfilms Studio Environment & Soft Daylight Lighting
+vest_env.py — Bright Sky-Blue @zackdfilms Studio Environment & Cinematic 3.2:1 Studio Lighting
 
-Matches the exact visual look of the 4 reference @zackdfilms screenshots:
-  - Camera sees a silky-smooth bright sky-blue studio cyclorama gradient (#4E97E8 -> #A2D5FF)
-  - Reflections & diffuse IBL come from a real 32-bit Poly Haven studio .exr HDRI (`studio_small_09`)
-    so the silver Glock slide, spinning copper 9mm bullet, and human eyes get crisp studio highlights!
-  - Bright, airy 3-point softbox lighting on both Stage 1 (Character + Glock) & Stage 2 (6-Layer Macro)
+Matches the vibrant @zackdfilms sky-blue studio cyclorama with AAA cinematic contrast:
+  - Camera sees a silky-smooth bright sky-blue studio cyclorama gradient (`Strength = 0.94`,
+    vertical gradient `MapRange(-0.26..0.36)`)
+  - Reflections & diffuse IBL come from a real 32-bit Poly Haven studio .exr HDRI (`studio_small_09`,
+    `Strength = 0.28`) for crisp speculars without washing out black ballistic vests or polymer
+  - Cinematic 3.2:1 contrast softbox lighting on Stage 1 (AAA 4K Officer + 4K Glock + Bullet)
+    and sculpted high-contrast macro lighting on Stage 2 (6-Layer Golden Kevlar + Copper Mushroom)
 """
 from __future__ import annotations
 
@@ -16,7 +18,7 @@ from pathlib import Path
 from typing import Any
 
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Vector
 
 _THIS_DIR = Path(__file__).resolve().parent
 _REPO_SRC_DIR = _THIS_DIR.parent.parent.parent / "src"
@@ -72,7 +74,8 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
     """
     Build the iconic bright sky-blue @zackdfilms studio world:
       - Camera rays -> clean smooth vertical sky-blue gradient (rich blue top -> airy pale blue horizon)
-      - Lighting/Reflection rays -> Poly Haven 32-bit studio .exr HDRI + soft sky tint
+      - Lighting/Reflection rays -> Poly Haven 32-bit studio .exr HDRI at controlled 0.28 strength
+        so metals, eyes, and copper get crisp highlights without washing out matte dark vests
     """
     world = bpy.data.worlds.get("SkyBlue_Studio_World") or bpy.data.worlds.new("SkyBlue_Studio_World")
     bpy.context.scene.world = world
@@ -96,7 +99,7 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
     sep.location = (-460, 260)
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
 
-    # World Generated outputs ray direction Z in [-1, +1]; 9:16 portrait spans ~[-0.28, +0.38]
+    # World Generated outputs ray direction Z in [-1, +1]; 9:16 portrait spans ~[-0.26, +0.36]
     mr_sky = nt.nodes.new("ShaderNodeMapRange")
     mr_sky.location = (-340, 260)
     mr_sky.clamp = True
@@ -120,7 +123,7 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
 
     bg_cam = nt.nodes.new("ShaderNodeBackground")
     bg_cam.location = (220, 220)
-    bg_cam.inputs["Strength"].default_value = 0.95
+    bg_cam.inputs["Strength"].default_value = 0.94
     nt.links.new(ramp.outputs["Color"], bg_cam.inputs["Color"])
 
     # ── Branch 2 (Lighting & Specular Reflections): Real Poly Haven 32-bit .exr Studio HDRI ──
@@ -148,11 +151,11 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
         env_tex.image = bpy.data.images.load(str(hdri_path), check_existing=True)
         nt.links.new(mp_env.outputs["Vector"], env_tex.inputs["Vector"])
         nt.links.new(env_tex.outputs["Color"], bg_ibl.inputs["Color"])
-        bg_ibl.inputs["Strength"].default_value = 0.40
-        print(f"[Env] Wired 32-bit .exr studio IBL: {Path(hdri_path).name}")
+        bg_ibl.inputs["Strength"].default_value = 0.28
+        print(f"[Env] Wired 32-bit .exr studio IBL (0.28): {Path(hdri_path).name}")
     else:
         bg_ibl.inputs["Color"].default_value = (0.55, 0.72, 0.95, 1.0)
-        bg_ibl.inputs["Strength"].default_value = 0.40
+        bg_ibl.inputs["Strength"].default_value = 0.28
 
     nt.links.new(lp.outputs["Is Camera Ray"], mix_cam.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_cam.inputs[1])
@@ -162,7 +165,7 @@ def setup_sky_blue_studio_world() -> bpy.types.World:
 
 
 def build_studio_lighting() -> dict[str, Any]:
-    """Build bright, clean, even daylight studio lighting for both Stage 1 and Stage 2."""
+    """Build cinematic 3.2:1 contrast studio lighting for Stage 1 and high-depth macro lighting for Stage 2."""
     setup_sky_blue_studio_world()
 
     col = bpy.data.collections.get("Studio_Lighting") or bpy.data.collections.new("Studio_Lighting")
@@ -171,102 +174,102 @@ def build_studio_lighting() -> dict[str, Any]:
 
     lights: dict[str, bpy.types.Object] = {}
 
-    # ── Stage 1 Lights (Human + Foreground Hand + Glock + Spinning Bullet) ──
-    # Soft warm-neutral front-left daylight Key (illuminates face, vest, silver Glock slide & copper bullet)
+    # ── Stage 1 Lights (AAA 4K Officer + Black Vest + 4K Glock + Spinning Copper Bullet) ──
+    # Sculpted warm-neutral front-left Key softbox (3.2:1 contrast with crisp vest & facial form shadows)
     lights["s1_key"] = _add_area_light(
         col,
         "S1_Key_Softbox",
-        loc=(-1.35, -2.45, 2.55),
+        loc=(-1.45, -2.15, 2.45),
         target=(0.15, -0.08, 1.38),
-        energy=125.0,
-        color=(1.0, 0.98, 0.95),
-        size=2.2,
-        size_y=1.8,
-        spread_deg=110.0,
+        energy=155.0,
+        color=(1.0, 0.97, 0.92),
+        size=1.4,
+        size_y=1.2,
+        spread_deg=82.0,
     )
-    # Bright airy sky-blue Fill from front-right (eliminates dark murky shadows!)
+    # Controlled cool sky-blue Fill from front-right (preserves rich 3.2:1 form shadows on black vest)
     lights["s1_fill"] = _add_area_light(
         col,
         "S1_Sky_Fill",
-        loc=(1.95, -2.10, 1.90),
+        loc=(1.90, -1.95, 1.85),
         target=(0.15, -0.08, 1.35),
-        energy=55.0,
-        color=(0.82, 0.92, 1.0),
-        size=2.4,
-        size_y=2.0,
+        energy=38.0,
+        color=(0.76, 0.89, 1.0),
+        size=2.2,
+        size_y=1.8,
         spread_deg=130.0,
     )
-    # Crisp white top-back Rim (pops character silhouette, Glock top edge, and spinning bullet highlight)
+    # Crisp high-separation top-back Rim (carves black vest edges, Glock slide & copper bullet silhouette)
     lights["s1_rim"] = _add_area_light(
         col,
         "S1_Back_Rim",
-        loc=(0.55, 1.85, 2.60),
+        loc=(0.55, 1.65, 2.55),
         target=(0.18, -0.08, 1.38),
-        energy=85.0,
-        color=(0.94, 0.97, 1.0),
-        size=1.8,
-        size_y=1.0,
-        spread_deg=90.0,
+        energy=115.0,
+        color=(0.95, 0.98, 1.0),
+        size=1.4,
+        size_y=0.8,
+        spread_deg=75.0,
     )
-    # Subtle Eye Catchlight aimed right at Target Guy's eyes
+    # Tight specular Eye Catchlight aimed right at the Officer's eyes (minimal diffuse wash)
     lights["s1_eye_catch"] = _add_area_light(
         col,
         "S1_Eye_Catchlight",
-        loc=(0.12, -1.15, 1.78),
+        loc=(0.15, -1.25, 1.76),
         target=C.TARGET_EYES_REST,
-        energy=30.0,
+        energy=22.0,
         color=(1.0, 0.99, 0.98),
-        size=0.40,
+        size=0.35,
         shape="DISK",
-        diffuse_factor=0.14,
-        specular_factor=1.85,
+        diffuse_factor=0.08,
+        specular_factor=1.65,
     )
 
     # ── Stage 2 Lights (6-Layer Exploded Vest & Mushroomed Copper Bullet Macro) ──
     ox, oy, oz = C.STAGE2_ORIGIN
-    # Main studio softbox from front-left-top (makes golden Kevlar weave & copper mushroom gleam!)
+    # Focused studio softbox from front-left-top (deepens golden Kevlar weave relief & gleaming copper mushroom)
     lights["s2_key"] = _add_area_light(
         col,
         "S2_Macro_Key",
         loc=(ox - 0.55, oy - 0.78, oz + 0.58),
         target=(ox, oy, oz),
-        energy=16.0,
+        energy=18.5,
         color=(1.0, 0.98, 0.94),
-        size=0.65,
-        size_y=0.55,
-        spread_deg=95.0,
+        size=0.52,
+        size_y=0.45,
+        spread_deg=80.0,
     )
-    # Soft sky-blue Fill from front-right (reveals every layer gap & torn fiber depth cleanly)
+    # Controlled sky-blue Fill from front-right (preserves crisp weave valley depth across layer gaps)
     lights["s2_fill"] = _add_area_light(
         col,
         "S2_Macro_Fill",
         loc=(ox + 0.58, oy - 0.72, oz + 0.25),
         target=(ox, oy, oz),
-        energy=8.5,
+        energy=6.5,
         color=(0.82, 0.92, 1.0),
         size=0.75,
         size_y=0.65,
         spread_deg=120.0,
     )
-    # Crisp top-back Rim (makes golden Kevlar edges, frayed threads, and copper flange sparkle!)
+    # Crisp top-back Rim (makes golden Kevlar fibers, frayed petals, and copper flange sparkle!)
     lights["s2_rim"] = _add_area_light(
         col,
         "S2_Macro_Rim",
         loc=(ox + 0.10, oy + 0.65, oz + 0.52),
         target=(ox, oy, oz),
-        energy=14.0,
+        energy=16.5,
         color=(1.0, 0.96, 0.90),
         size=0.60,
         size_y=0.35,
-        spread_deg=85.0,
+        spread_deg=75.0,
     )
-    # Warm lower bounce so underside of mushroomed copper & Kevlar net cone stays luminous
+    # Subtle warm lower bounce so underside of mushroomed copper & Kevlar net cone retains readable detail
     lights["s2_under"] = _add_area_light(
         col,
         "S2_Macro_UnderFill",
         loc=(ox - 0.10, oy - 0.48, oz - 0.52),
         target=(ox, oy, oz),
-        energy=4.5,
+        energy=3.5,
         color=(0.95, 0.93, 0.90),
         size=0.55,
         size_y=0.45,

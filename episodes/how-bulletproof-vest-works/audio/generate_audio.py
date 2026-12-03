@@ -1,6 +1,6 @@
 """
 generate_audio.py — Master 48 kHz Broadcast Audio Orchestrator for
-`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 35.0 s @ 60 fps).
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 36.0 s @ 60 fps).
 
 Orchestrates the 5-file modular audio pipeline:
   1. `gen_voice.py`     -> `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json`
@@ -10,7 +10,7 @@ Orchestrates the 5-file modular audio pipeline:
   5. Master Mix         -> Dynamic vocal-pocket EQ (`250-3500 Hz`) + `-9.5 dB` smooth sidechain
                            BGM ducking under narration + preserved climax impact mute + EBU R128
                            broadcast mastering to `-14.0 ± 0.15 LUFS` & True Peak `<= -1.5 dBFS` ->
-                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 35.000 s).
+                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 36.000 s).
 
 Usage:
     python3 episodes/how-bulletproof-vest-works/audio/generate_audio.py --rebuild-all
@@ -218,7 +218,12 @@ def _mix_and_master(voice_wav: Path, sfx_wav: Path, bgm_wav: Path, out_wav: Path
 
     stats = _measure_lufs(pre_wav)
     gain_db = TARGET_LUFS - stats["input_i"]
-    af_master = f"volume={gain_db:+.2f}dB,alimiter=level=false:limit=-2.1dB:attack=3:release=50"
+    af_master = (
+        f"volume={gain_db:+.2f}dB,"
+        "aresample=192000,"
+        "alimiter=level=false:limit=0.776:attack=3:release=50:latency=true,"
+        "aresample=48000"
+    )
     subprocess.run(
         [
             "ffmpeg", "-y", "-v", "error", "-i", str(pre_wav),
@@ -230,15 +235,22 @@ def _mix_and_master(voice_wav: Path, sfx_wav: Path, bgm_wav: Path, out_wav: Path
     final_stats = _measure_lufs(out_wav)
 
     # Iterative precision trim if needed to lock within -14.0 ± 0.10 LUFS & TP <= -1.55 dBFS
-    for _ in range(2):
+    for attempt in range(3):
         if abs(final_stats["input_i"] - TARGET_LUFS) <= 0.10 and final_stats["input_tp"] <= -1.55:
             break
         trim_db = TARGET_LUFS - final_stats["input_i"]
+        tp_lim = max(0.70, 0.776 - 0.025 * (attempt + 1))
         tmp_trim = out_wav.with_name("_trim_master.wav")
+        af_trim = (
+            f"volume={trim_db:+.2f}dB,"
+            "aresample=192000,"
+            f"alimiter=level=false:limit={tp_lim:.3f}:attack=2:release=40:latency=true,"
+            "aresample=48000"
+        )
         subprocess.run(
             [
                 "ffmpeg", "-y", "-v", "error", "-i", str(out_wav),
-                "-af", f"volume={trim_db:+.2f}dB,alimiter=level=false:limit=-2.2dB:attack=2:release=40",
+                "-af", af_trim,
                 "-ar", str(SR), "-ac", str(CHANNELS),
                 "-t", f"{DURATION_S:.3f}", "-c:a", "pcm_s16le", str(tmp_trim),
             ],

@@ -1,11 +1,11 @@
 """
 build_vest_scene.py — Master Blender 5.3.0 Cycles Scene Assembler for
-`how-bulletproof-vest-works`: "How a Bulletproof Vest Works"
-(35.0 s, 2100 frames @ 60 fps, 9:16 Portrait, Clean Sky-Blue Studio & Native-4K Standard).
+`how-bulletproof-vest-works` V2 Director's Cut: "How a Bulletproof Vest Works"
+(36.0 s, 2160 frames @ 60 fps, 9:16 Portrait, Clean Sky-Blue Studio & Native-4K Standard).
 
 CLI Usage:
   blender --background --python-exit-code 1 --python src/build_vest_scene.py -- \
-    --preview-frames 30,46,120,230,340,460,600,720,845,930,1025,1150,1310,1490,1920 \
+    --preview-frames 24,46,115,235,308,520,760,935,1075,1335,1770,1910 \
     --samples 20 --scale 100 --frames-dir /tmp/qa_frames --use-8bit
 """
 from __future__ import annotations
@@ -87,11 +87,16 @@ def build_scene(
     print("[Build 2/5] Building Sky-Blue Studio World & Soft Daylight Lighting...", flush=True)
     env_info = vest_env.build_studio_lighting()
 
-    print("[Build 3/5] Building Real Blendkit Glock 9mm, Copper Bullet & 6-Layer Kevlar Stack...", flush=True)
+    print("[Build 3/5] Building Real 4K Blendkit Glock 9mm, Copper Bullet & 6-Layer Kevlar Stack...", flush=True)
     props_info = hero_gun_and_layers.build_all_hero_props(mats)
 
-    print("[Build 4/5] Building MPFB2 Standing Character (Vest) & Foreground Shooter Hand...", flush=True)
-    chars_info = characters.build_characters()
+    print("[Build 4/5] Building AAA Officer (Vest), Shooter Hand Grip & Beat 6 Heroic Slug Handoff...", flush=True)
+    chars_info = characters.build_characters(gun_info=props_info["glock"])
+    hero_gun_and_layers.attach_beat6_heroic_slug_handoff(
+        props_info["bullets"]["beat6_lodged"],
+        chars_info["target_rig"],
+        chars_info["target_root"],
+    )
 
     print("[Build 5/5] Building Cinema Camera (6-Blade Bokeh, Hard-Cut CONSTANT Keys, Recoil Shake)...", flush=True)
     cam_obj = cinema_camera.build_cinema_camera()

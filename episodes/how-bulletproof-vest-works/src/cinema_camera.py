@@ -1,9 +1,9 @@
 """
 cinema_camera.py — Clean @zackdfilms 9:16 Portrait Camera Choreography
-Episode: `how-bulletproof-vest-works` (35.0s, 2100 frames @ 60fps)
+Episode: `how-bulletproof-vest-works` V2 Director's Cut (36.0s, 2160 frames @ 60fps)
 
 Pure-Python at import time (lazy `import bpy` inside `build_cinema_camera`) so
-`verify_framing.py` can run full mathematical projection checks in <0.1s!
+`verify_framing.py` can run full mathematical projection & ray-clearance checks in <0.1s!
 """
 from __future__ import annotations
 
@@ -25,8 +25,10 @@ SENSOR_HEIGHT_MM = 36.0
 CLIP_START_M = 0.015
 CLIP_END_M = 200.0
 
-# Hard-cut boundary pre-frames (set CONSTANT interpolation so Cycles motion blur never smears cuts!)
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (72, 192, 270, 510, 780, 1080, 1200, 1560)
+# Hard-cut boundary pre-frames (set CONSTANT interpolation so Cycles motion blur never smears cuts!).
+# Smooth continuous transitions (3A->3B @ 510, 4A->4B @ 885, 5A->5B @ 1320, 6A->6B->6C @ 1640/1850)
+# are intentionally omitted so dolly/push-in motion remains silky smooth with zero velocity stutter.
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (66, 168, 282, 348, 660, 1005, 1140, 1500)
 
 
 def _v_sub(a: tuple[float, float, float], b: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -38,10 +40,11 @@ def _v_len(v: tuple[float, float, float]) -> float:
 
 
 def _camera_shake_at(f: float) -> tuple[float, float, float]:
-    """Subtle realistic recoil shake ONLY on gunshot (f=42..56) and Beat 6 vest punch (f=1572..1588)."""
+    """Subtle realistic recoil/impact shake ONLY on gunshot (f=41), chest hit (f=305), and vest punch (f=1515)."""
     dx = dy = dz = 0.0
     for f0, dur, amp, freq in (
         (C.EV["gunshot"], 14, 0.0028, 0.31),
+        (C.EV["vest_chest_hit"], 14, 0.0026, 0.29),
         (C.EV["defender_punch"], 16, 0.0032, 0.26),
     ):
         dt = f - f0
@@ -55,23 +58,29 @@ def _camera_shake_at(f: float) -> tuple[float, float, float]:
 def camera_pose_at(f: float) -> dict[str, Any]:
     """
     Deterministic camera pose `(pos, target, lens_mm, fstop, focus_dist, shot_name)`
-    for any frame `f in [1..2100]`.
+    across all 14 V2 Director's Cut sub-shots for any frame `f in [1..2160]`.
     """
     sh = _camera_shake_at(f)
 
-    # ── 1A (f=1..72): Foreground Hand + Brushed-Silver Glock Aiming & Firing (Screenshot 1) ──
-    if f <= 72.0:
-        u = C.smoothstep(1.0, 72.0, f)
-        pos = (-0.42 + sh[0], -0.82 + 0.012 * u + sh[1], 1.30 + 0.004 * u + sh[2])
-        tgt = (-0.42, -0.14, 1.30)
-        lens = 50.0
+    # ── 1A (f=1..66, Q1=24, Q2=46): Tight 4K Glock + Locked Hand Grip Aiming & Firing ──
+    if f <= 66.0:
+        u = C.smoothstep(1.0, 66.0, f)
+        # Subtle right-pan track on firing so muzzle, ejecting brass shell & exiting 2.85x copper bullet stay 100% framed
+        u_fire = C.smoothstep(38.0, 52.0, f)
+        pos = (
+            -0.42 + 0.015 * u_fire + sh[0],
+            -0.80 + 0.010 * u + sh[1],
+            1.30 + 0.004 * u + sh[2],
+        )
+        tgt = (-0.405 + 0.025 * u_fire, -0.14, 1.30)
+        lens = 52.0
         fstop = 4.5
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "1A_gun_aim_fire"
 
-    # ── 1B (f=73..192): Front 3/4 Wide — Hand+Glock Left, Scared Guy in Vest Right (Screenshot 2) ──
-    elif f <= 192.0:
-        u = C.smoothstep(73.0, 192.0, f)
+    # ── 1B (f=67..168, Q3=115): Wide Shot — Glock Left, AAA Officer Right, BIG 2.85x Copper Bullet Flying ──
+    elif f <= 168.0:
+        u = C.smoothstep(67.0, 168.0, f)
         pos = (
             C.lerp(-0.12, -0.06, u) + sh[0],
             C.lerp(-2.58, -2.50, u) + sh[1],
@@ -81,115 +90,144 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         lens = 40.0
         fstop = 4.5
         focus_dist = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
-        shot = "1B_wide_scared"
+        shot = "1B_wide_officer"
 
-    # ── 1C (f=193..270): Scared Character Close-Up Flinching ──
-    elif f <= 270.0:
-        u = C.smoothstep(193.0, 270.0, f)
-        pos = (C.lerp(0.10, 0.14, u), C.lerp(-1.14, -1.04, u), C.lerp(1.54, 1.56, u))
-        tgt = (0.41, -0.06, 1.54)
-        lens = 64.0
-        fstop = 2.8
-        focus_dist = _v_len(_v_sub(C.TARGET_EYES_REST, pos))
-        shot = "1C_scared_cu"
-
-    # ── 2A (f=271..510): Clean Spinning Round-Nose 9mm Bullet Macro (Screenshot 3!) ──
-    elif f <= 510.0:
+    # ── 2A (f=169..282, Q4=235): Dead-Center Slow-Mo Macro of BIG 2.85x Spinning Copper Bullet ──
+    elif f <= 282.0:
         bx, by, bz, _ = C.stage1_bullet_world_at(f)
-        u = C.smoothstep(271.0, 510.0, f)
-        # Track smoothly beside & slightly rear-left of spinning copper bullet with blurred vest behind!
-        pos = (bx - C.lerp(0.088, 0.078, u), by - C.lerp(0.135, 0.125, u), bz + 0.008)
-        tgt = (bx - 0.008, by, bz)
-        lens = 82.0
+        u = C.smoothstep(169.0, 282.0, f)
+        # Framed symmetrically around the full 44.5mm (2.85x) bullet (nose to beveled base) with blurred black vest behind!
+        pos = (
+            bx - C.lerp(0.122, 0.114, u),
+            by - C.lerp(0.194, 0.186, u),
+            bz + 0.011,
+        )
+        tgt = (bx - 0.022, by, bz)
+        lens = 76.0
         fstop = 3.2
-        focus_dist = _v_len(_v_sub((bx - 0.008, by, bz), pos))
+        focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "2A_bullet_spin"
 
-    # ── 3A & 3B (f=511..780): Bulletproof Vest 6 Layers Opening Cleanly in 3D ──
-    elif f <= 780.0:
-        ox, oy, oz = C.STAGE2_ORIGIN
-        if f <= 660.0:
-            u = C.smoothstep(511.0, 660.0, f)
-            pos = (ox - C.lerp(0.14, 0.11, u), oy - C.lerp(0.68, 0.62, u), oz + C.lerp(0.10, 0.08, u))
-            tgt = (ox + 0.005, oy, oz)
-            lens = 48.0
-            fstop = 5.6
-            shot = "3A_layers_split"
-        else:
-            u = C.smoothstep(661.0, 780.0, f)
-            pos = (ox - C.lerp(0.11, 0.07, u), oy - C.lerp(0.62, 0.58, u), oz + C.lerp(0.08, 0.06, u))
-            tgt = (ox + 0.005, oy, oz)
-            lens = 48.0
-            fstop = 4.8
-            shot = "3B_layers_inspect"
-        focus_dist = _v_len(_v_sub(tgt, pos))
-
-    # ── 4A & 4B (f=781..1080): Bullet Tearing Line-Wise Through L1 -> L2 -> L3 ──
-    elif f <= 1080.0:
-        st = C.stage2_bullet_state_at(f)
-        bx, by, bz = st["x"], st["y"], st["z"]
-        # f<=875 (L1 tear, F9): crisp front-3/4 (L1 is frontmost, 100% unobstructed).
-        # f>875..1080 (L2 tear F10 & L3 tear F11): smoothly glide into the unobstructed
-        # side-profile gap (accounting for +14mm curved panel edges) so camera looks cleanly
-        # BETWEEN separated layers with ZERO front-panel occlusion!
-        t_gap = C.smoothstep(875.0, 905.0, f)
+    # ── 2B (f=283..348, Q5=308): Direct Bullet Strike on Officer's Black Bulletproof Vest Chest (f=305) ──
+    elif f <= 348.0:
+        u = C.smoothstep(283.0, 348.0, f)
         pos = (
-            bx + C.lerp(-0.055, 0.038, t_gap),
-            by - C.lerp(0.30, 0.28, t_gap),
-            bz + C.lerp(0.028, 0.018, t_gap),
+            C.lerp(0.06, 0.10, u) + sh[0],
+            C.lerp(-0.72, -0.66, u) + sh[1],
+            1.34 + sh[2],
         )
-        tgt = (bx + C.lerp(0.004, -0.004, t_gap), by, bz)
-        lens = C.lerp(64.0, 68.0, t_gap)
-        fstop = C.lerp(3.5, 4.0, t_gap)
-        focus_dist = _v_len(_v_sub((bx - 0.004, by, bz), pos))
-        shot = "4A_tear_l1_l2" if f <= 975.0 else "4B_tear_l3"
+        tgt = (0.36, -0.12, 1.33)
+        lens = 58.0
+        fstop = 3.5
+        focus_dist = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
+        shot = "2B_vest_impact"
 
-    # ── 4C (f=1081..1200): Hero Close-Up Mushroomed Copper Bullet on Layer 4 (Screenshot 4!) ──
-    elif f <= 1200.0:
+    # ── 3A (f=349..510) & 3B (f=511..660, Q6=520): Character Gone -> 6 Separated Layers + All 4 Top 3D Labels ──
+    elif f <= 660.0:
+        ox, oy, oz = C.STAGE2_ORIGIN
+        u = C.smoothstep(349.0, 660.0, f)
+        # Slightly pulled back & elevated so ALL 6 panels AND ALL 4 top 3D callout plaques stay inside |nx|<=0.86, ny in [-0.42,+0.84]!
+        pos = (
+            ox - C.lerp(0.12, 0.08, u),
+            oy - C.lerp(0.86, 0.80, u),
+            oz + C.lerp(0.095, 0.085, u),
+        )
+        tgt = (ox + 0.005, oy, oz + 0.030)
+        lens = 43.0
+        fstop = 6.3
+        focus_dist = _v_len(_v_sub(tgt, pos))
+        shot = "3A_layers_open" if f <= 510.0 else "3B_layers_labels"
+
+    # ── 4A (f=661..885, Q7=760) & 4B (f=886..1005, Q8=935): Line-Wise Tearing Through L1 -> L2 -> L3 ──
+    elif f <= 1005.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
-        u = C.smoothstep(1081.0, 1200.0, f)
-        # With L1..L3 hidden during f=1081..1200, razor-sharp Screenshot-4 hero macro
-        # of the mushroomed copper flower bullet pressed into Layer 4's golden Kevlar weave!
-        pos = (bx - C.lerp(0.074, 0.070, u), by - C.lerp(0.118, 0.112, u), bz + C.lerp(0.033, 0.031, u))
-        tgt = (bx - 0.006, by, bz)
-        lens = 76.0
+        # f<=715: crisp front-3/4 as bullet strikes L1 (frontmost panel, 100% clear).
+        # f=715..748: smooth dolly around L1's curved rim into the exact curved-panel-clear gap (+46mm X at -300mm Y)
+        # so Q7 (f=760, L1->L2 tear) & Q8 (f=935, L3 tear) both have 100% unobstructed curved-panel ray clearance!
+        t_gap = C.smoothstep(715.0, 748.0, f)
+        pos = (
+            bx + C.lerp(-0.052, 0.046, t_gap),
+            by - 0.30,
+            bz + C.lerp(0.026, 0.020, t_gap),
+        )
+        tgt = (bx + C.lerp(0.002, -0.005, t_gap), by, bz)
+        lens = C.lerp(62.0, 64.0, t_gap)
+        fstop = 4.2
+        focus_dist = _v_len(_v_sub(tgt, pos))
+        shot = "4A_tear_l1_l2" if f <= 885.0 else "4B_tear_l3"
+
+    # ── 4C (f=1006..1140, Q9=1075): Hero Macro — Flattened Copper Mushroom Flower on Layer 4 (L1..L3 Hidden!) ──
+    elif f <= 1140.0:
+        st = C.stage2_bullet_state_at(f)
+        bx, by, bz = st["x"], st["y"], st["z"]
+        u = C.smoothstep(1006.0, 1140.0, f)
+        pos = (
+            bx - C.lerp(0.084, 0.078, u),
+            by - C.lerp(0.134, 0.126, u),
+            bz + C.lerp(0.037, 0.035, u),
+        )
+        tgt = (bx - 0.008, by, bz)
+        lens = 74.0
         fstop = 3.5
-        focus_dist = _v_len(_v_sub((bx - 0.006, by, bz), pos))
+        focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "4C_mushroom_cu"
 
-    # ── 5A & 5B (f=1201..1560): Kevlar Catch Net Cone Stretch -> Trauma Foam Dead Stop ──
-    elif f <= 1560.0:
+    # ── 5A (f=1141..1320) & 5B (f=1321..1500, Q10=1335): Front-3/4 Macro of Mushroom in L5 Kevlar Net + L6 Foam ──
+    elif f <= 1500.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
-        # Seamless continuous side-profile gap dolly between Layer 5 (Kevlar Net) and Layer 6 (Foam),
-        # tracking the curved panel gap cleanly so flattened bullet + net cone + foam bulge are 100% clear!
-        u5 = C.smoothstep(1201.0, 1490.0, f)
-        u_y = C.smoothstep(1201.0, 1560.0, f)
+        u = C.smoothstep(1141.0, 1500.0, f)
+        # With L1..L4 hidden during f=1141..1500, stay strictly in front (-X) of L5's stretched Kevlar cone shoulder
+        # so BOTH the gleaming copper mushroom caught inside the braided catch cone AND charcoal L6 Trauma Foam are 100% clear!
         pos = (
-            bx + C.lerp(0.044, 0.016, u5),
-            by - C.lerp(0.32, 0.34, u_y),
-            bz + C.lerp(0.026, 0.030, u_y),
+            bx - C.lerp(0.112, 0.108, u),
+            by - C.lerp(0.30, 0.32, u),
+            bz + C.lerp(0.034, 0.038, u),
         )
-        tgt = (bx + 0.008, by, bz)
-        lens = 60.0
+        tgt = (bx + 0.012, by, bz)
+        lens = 58.0
         fstop = 4.5
-        focus_dist = _v_len(_v_sub((bx + 0.004, by, bz), pos))
-        shot = "5A_net_stretch" if f <= 1380.0 else "5B_foam_dead_stop"
+        focus_dist = _v_len(_v_sub((bx - 0.004, by, bz), pos))
+        shot = "5A_net_stretch" if f <= 1320.0 else "5B_foam_dead_stop"
 
-    # ── 6A & 6B (f=1561..2100): Clean Relieved Ending in Bright Sky-Blue Studio ──
+    # ── 6A (1501..1640), 6B (1641..1850, Q11=1770) & 6C (1851..2160, Q12=1910): Heroic Officer Pluck & Flick! ──
     else:
-        u = C.smoothstep(1561.0, 2100.0, f)
-        pos = (
-            C.lerp(0.08, 0.14, u) + sh[0],
-            C.lerp(-1.58, -1.48, u) + sh[1],
-            C.lerp(1.44, 1.46, u) + sh[2],
-        )
-        tgt = (0.42, -0.04, C.lerp(1.42, 1.44, u))
-        lens = C.lerp(46.0, 48.0, u)
+        # Smooth continuous choreography: punch absorb (6A) -> heroic push-in on slug pluck/inspect (6B @ f=1770)
+        # -> subtle widen on badass wrist flick (6C @ f=1910) -> confident hero hold to f=2160!
+        if f <= 1770.0:
+            u = C.smoothstep(1501.0, 1770.0, f)
+            pos = (
+                C.lerp(0.08, 0.04, u) + sh[0],
+                C.lerp(-1.52, -1.32, u) + sh[1],
+                C.lerp(1.44, 1.46, u) + sh[2],
+            )
+            lens = C.lerp(44.0, 47.0, u)
+        elif f <= 1920.0:
+            u = C.smoothstep(1770.0, 1920.0, f)
+            pos = (
+                C.lerp(0.04, 0.06, u) + sh[0],
+                C.lerp(-1.32, -1.46, u) + sh[1],
+                C.lerp(1.46, 1.45, u) + sh[2],
+            )
+            lens = C.lerp(47.0, 44.0, u)
+        else:
+            u = C.smoothstep(1920.0, 2160.0, f)
+            pos = (
+                C.lerp(0.06, 0.08, u) + sh[0],
+                C.lerp(-1.46, -1.44, u) + sh[1],
+                C.lerp(1.45, 1.455, u) + sh[2],
+            )
+            lens = C.lerp(44.0, 45.0, u)
+        tgt = (0.40, -0.06, 1.40)
         fstop = 3.5
         focus_dist = _v_len(_v_sub(C.TARGET_EYES_REST, pos))
-        shot = "6A_vest_punch" if f <= 1740.0 else "6B_relieved_end"
+        if f <= 1640.0:
+            shot = "6A_vest_punch"
+        elif f <= 1850.0:
+            shot = "6B_hero_pluck"
+        else:
+            shot = "6C_hero_flick"
 
     return {
         "pos": pos,
@@ -245,14 +283,15 @@ def build_cinema_camera() -> Any:
     bpy.context.scene.camera = cam_obj
     cam_obj.rotation_mode = "XYZ"
 
-    # Build keyframe schedule (step=4 + exact cut boundaries + all 15 QA frames)
+    # Build keyframe schedule (step=4 + exact cut boundaries + all 12 V2 QA key frames + 3 impact shake windows)
     kf_set = set(range(1, C.TOTAL_FRAMES + 1, 4))
     kf_set.update({1, C.TOTAL_FRAMES})
-    kf_set.update(C.QA_15_FRAMES)
+    kf_set.update(C.QA_KEY_FRAMES)
     for fc in HARD_CUT_PRE_FRAMES:
         kf_set.update({fc - 1, fc, fc + 1})
-    kf_set.update(range(40, 62))
-    kf_set.update(range(1568, 1592))
+    kf_set.update(range(38, 60))       # Gunshot recoil shake window
+    kf_set.update(range(302, 324))     # Direct vest impact shake window
+    kf_set.update(range(1512, 1536))   # Beat 6 defender vest punch shake window
     frames = sorted(f for f in kf_set if 1 <= f <= C.TOTAL_FRAMES)
 
     prev_eul: tuple[float, float, float] | None = None
