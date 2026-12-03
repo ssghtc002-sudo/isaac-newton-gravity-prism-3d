@@ -100,12 +100,13 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views;
 
 ---
 
-## 7. Direct Native 4K (`scale=200%`, `60 fps`), Persistent Volume & Modal Cloud Pipeline (`src/studio_modal.py`)
-- **Default Master = Direct Native 4K 16-Bit Cycles (`2160×3840 @ 60 fps`, `1800` frames / `30.0s`)**:
-  - Build in `episodes/<episode-name>/` and ship via `.github/workflows/render-episode-4k.yml` (`workers=10, samples=16, upscale_4k=true`) → Release `<episode-name>-4k` (`<safe_name>_4k.mp4`).
-  - **Native 4K + `studio-cc0-volume` (`/mnt/studio_cache`)**: Force **`scale = 200`** when `upscale_4k=True` (`Blender 5.3.0` Cycles `OPTIX` + GPU `OIDN` across `10` GPUs: `gpu=["L4", "A10G", "T4"]`, worker `cpu=4.0, memory=8192, timeout=5400`, coordinator `cpu=8.0, memory=16384, timeout=7200`). Mount `studio-cc0-volume` at `/mnt/studio_cache` (`src/studio_modal.py`) and bundle `src/cc0_assets.py` into worker `/tmp` so Blendkit `.blend`s, MakeHuman packs, HRA/Z-Anatomy/NASA/Printables models, `.exr` HDRIs, 4K PBRs, and 16-bit PNGs share `0.0s` NVMe cache while keeping `studio_image` warm-cached!
-- **`--qa-frames`, `--qa-strip` & `--draft-preview`**: Support `--preview-frames <csv>` in `build_*_scene.py`, `--qa-frames` / 60-frame `--qa-strip` (`scale=67` `724×1286, samples=16`) in `render_on_modal.py`, plus `--draft-preview` (`scale=67, 30 fps, 900` frames `range(1,1801,2), samples=8–10` → `<safe_name>_draft_720p.mp4` `~$0.25–$0.35`).
-- **Finishing**: Auto-run `generate_audio.py --rebuild-all` on manifest drift. Encode `scale=2160:3840:flags=lanczos` (no `:accurate_rnd=1`), `unsharp=5:5:0.45:5:5:0.0`, `libx264, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart` (skip FFmpeg bloom when `studio_compositor` `Fog Glow` is active).
+## 7. Direct Native 4K (`scale=200%`, `60 fps`), Fast-QA & Turbo Modal Pipeline (`src/studio_modal.py`)
+- **Default Master = Direct Native 4K (`2160×3840 @ 60 fps`) via `.github/workflows/render-episode-4k.yml` (`workers=10, upscale_4k=true`)**:
+  - **Turbo GPU & NVMe Tarball Pipeline**: Use `gpu=["L40S", "A100-40GB", "L4"]` (drop slow `T4`), `workers=10` (matches Modal 10-GPU cap — 1 scene build/GPU), runtime `CYCLES_BACKEND=OPTIX` + `OIDN_GPU=1`, **interleaved striping (`frames[i::workers]`)**, `compression=1`, local NVMe `/tmp` render + **1 uncompressed `.tar`/worker** unpacked in parallel (`ThreadPoolExecutor`) — ZERO per-frame Volume FUSE I/O! For Native 4K (`scale>=200`), use post-AgX 32-bit float `8-bit PNG` + `adaptive_threshold=0.03` (`12 spp`, `5×` smaller I/O). Keep `studio_image` warm-cached!
+- **V18 Sub-30s Fast-QA Memory (ALL Future Episodes)**:
+  - **Clean Stripped Asset Cache**: Strip unused Blendkit weapons/scenes once into `/mnt/studio_cache/clean_blends/<id>.blend` (`452 MB → ~25 MB`, `55s → 2s` load).
+  - **Persistent Warm QA + Beat-Skip + 3-Tier Ladder**: Use deployed `modal deploy` warm GPU (`scaledown_window=600`), skip hidden-beat assets on `--preview-frames`, and run **Tier 1 Turbo (`540×960, 4–8 spp/EEVEE`, 1 warm GPU for `<=6` frames)** for pose/face/label checks → **Tier 2 Fast HD (`724×1286, 10–12 spp`)** → **Tier 3 Full HD (`1080×1920, 16 spp`)** + `--qa-strip` / `--draft-preview`.
+- **Finishing**: Auto-run `generate_audio.py --rebuild-all` on drift. Encode `scale=2160:3840:flags=lanczos`, `unsharp=5:5:0.45:5:5:0.0`, `libx264 -preset fast, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart`.
 
 ---
 
