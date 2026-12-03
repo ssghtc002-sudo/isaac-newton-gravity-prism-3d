@@ -17,19 +17,20 @@ SR = 48000
 CHANNELS = 2
 MAX_ATEMPO = 1.03
 
-# Neumann U87 studio condenser + Dual-Stage Opto/FET broadcast mastering vocal chain:
-# clean 78 Hz rumble cut, +2.8 dB baritone chest warmth @ 108 Hz, -2.6 dB booth de-box @ 265 Hz,
-# +2.8 dB presence @ 2.85 kHz, -3.0 dB surgical de-ess @ 6.4 kHz, +2.2 dB U87 air sheen @ 10.8 kHz,
-# Opto body leveling (2.4:1), fast FET transient polish (4.5:1), and transparent 0.88 ceiling limiter.
+# Studio Condenser + Dual-Stage Opto/FET broadcast mastering vocal chain:
+# clean 82 Hz rumble cut, +2.4 dB close-mic warmth @ 112 Hz, -3.8 dB booth de-box @ 275 Hz,
+# +3.6 dB broadcast presence @ 2.95 kHz, -3.4 dB de-ess @ 6.6 kHz, +3.2 dB silky air shelf @ 9.5 kHz,
+# Opto body leveling (2.2:1), fast FET transient polish (4.0:1), and transparent 0.88 ceiling limiter.
 VOCAL_POLISH_FILTER = (
-    "highpass=f=78,"
-    "equalizer=f=108:t=q:w=1.0:g=2.8,"
-    "equalizer=f=265:t=q:w=1.5:g=-2.6,"
-    "equalizer=f=2850:t=q:w=1.1:g=2.8,"
-    "equalizer=f=6400:t=q:w=2.2:g=-3.0,"
-    "equalizer=f=10800:t=q:w=1.1:g=2.2,"
-    "acompressor=threshold=-21dB:ratio=2.4:attack=12:release=110:knee=5:makeup=2.2dB,"
-    "acompressor=threshold=-12dB:ratio=4.5:attack=3:release=45:knee=3:makeup=1.2dB,"
+    "highpass=f=85,"
+    "equalizer=f=112:t=q:w=1.1:g=1.2,"
+    "equalizer=f=275:t=q:w=1.3:g=-2.4,"
+    "equalizer=f=2850:t=q:w=1.0:g=3.4,"
+    "equalizer=f=4400:t=q:w=1.3:g=1.8,"
+    "equalizer=f=6800:t=q:w=2.4:g=-3.0,"
+    "treble=g=2.8:f=9500:t=q:w=0.8,"
+    "acompressor=threshold=-20dB:ratio=2.2:attack=12:release=110:knee=5:makeup=2.2dB,"
+    "acompressor=threshold=-12dB:ratio=4.0:attack=3:release=45:knee=3:makeup=1.2dB,"
     "alimiter=level=false:limit=0.88:attack=2:release=40:latency=true"
 )
 

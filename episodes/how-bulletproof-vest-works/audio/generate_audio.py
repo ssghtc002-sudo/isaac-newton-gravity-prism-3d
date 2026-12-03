@@ -226,6 +226,11 @@ def _mix_and_master(voice_wav: Path, sfx_wav: Path, bgm_wav: Path, out_wav: Path
     stats = _measure_lufs(pre_wav)
     gain_db = TARGET_LUFS - stats["input_i"]
     af_master = (
+        "equalizer=f=62:t=q:w=1.2:g=1.8,"
+        "equalizer=f=280:t=q:w=1.3:g=-1.6,"
+        "equalizer=f=3200:t=q:w=1.1:g=1.6,"
+        "treble=g=2.0:f=10000:t=q:w=0.8,"
+        "acompressor=threshold=-16dB:ratio=1.5:attack=18:release=140:knee=6:makeup=0.5dB,"
         f"volume={gain_db:+.2f}dB,"
         "aresample=192000,"
         "alimiter=level=false:limit=0.776:attack=3:release=50:latency=true,"

@@ -16,11 +16,16 @@ from typing import Any
 import numpy as np
 
 SR = 48000
-DEFAULT_VOICE = "en-US-ChristopherNeural"
+DEFAULT_VOICE = "en-US-BrianNeural"
 SECONDARY_VOICE = "en-US-AndrewNeural"
-FALLBACK_VOICE = "en-US-GuyNeural"
+FALLBACK_VOICE = "en-US-ChristopherNeural"
 NATIVE_ANDREW_VOICE = SECONDARY_VOICE
-VOICE_FALLBACK_CHAIN: tuple[str, ...] = (DEFAULT_VOICE, SECONDARY_VOICE, FALLBACK_VOICE)
+VOICE_FALLBACK_CHAIN: tuple[str, ...] = (
+    DEFAULT_VOICE,
+    SECONDARY_VOICE,
+    FALLBACK_VOICE,
+    "en-US-GuyNeural",
+)
 DEFAULT_PITCH = "-1Hz"
 MAX_ATEMPO = 1.03
 NATURAL_MAX_RATE_PCT = 14

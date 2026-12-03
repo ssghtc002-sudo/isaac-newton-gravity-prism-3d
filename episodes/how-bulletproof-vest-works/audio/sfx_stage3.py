@@ -172,3 +172,21 @@ def synth_transition_whoosh(
     env = safe_pow(np.sin(math.pi * u), 1.6)
     air = butter_sos(rng.standard_normal(n), "band", (220.0, 1750.0), order=2) * env * 0.30
     return pan_dynamic(air, np.linspace(pan_from, pan_to, n, dtype=np.float64))
+
+
+def synth_cheeky_wink_sparkle(rng: np.random.Generator) -> np.ndarray:
+    """Crisp crystalline wink twinkle + subtle blink pop on Beat 6C close-up (`f=1506`, 25.08s)."""
+    dur = 0.42
+    n = int(round(dur * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+    pop = swept_sine(680.0, 1280.0, dur, curve=0.35) * np.exp(-t / 0.016) * 0.28
+    # D-major crystalline high fifth shimmer (D6=1174.7Hz -> A6=1760Hz -> F#7=2960Hz)
+    shimmer = (
+        np.sin(2.0 * math.pi * 1174.66 * t) * np.exp(-t / 0.14) * 0.36
+        + np.sin(2.0 * math.pi * 1760.00 * t) * np.exp(-t / 0.11) * 0.30
+        + np.sin(2.0 * math.pi * 2959.96 * t) * np.exp(-t / 0.075) * 0.24
+        + np.sin(2.0 * math.pi * 4698.64 * t) * np.exp(-t / 0.045) * 0.16
+    )
+    air_tick = butter_sos(rng.standard_normal(n), "band", (4200.0, 11500.0), order=2) * np.exp(-t / 0.006) * 0.20
+    mono = soft_sat((pop + shimmer + air_tick) * 1.05, drive=1.15) * make_env(n, 0.002, 0.09)
+    return pan_stereo(mono, pan=0.16)

@@ -28,7 +28,7 @@ from typing import Any
 # ─────────────────────────────────────────────────────────────────────────────
 EPISODE_SLUG = "how-bulletproof-vest-works"
 EPISODE_TITLE = "How a Bulletproof Vest Works"
-AUDIO_VERSION = "v4.0"
+AUDIO_VERSION = "v4.1"
 FPS = 60
 DURATION_S = 26.0
 TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 1560 frames
@@ -132,45 +132,45 @@ EV: dict[str, int] = {
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
         "id": "beat1",
-        "start_s": 0.10,
-        "end_s": 2.35,
+        "start_s": 0.08,
+        "end_s": 2.34,
         "rate": "+6%",
-        "text": "Fire a nine-millimeter bullet point-blank at a bulletproof vest,",
+        "text": "Fire a nine-millimeter at a bulletproof vest,",
     },
     {
         "id": "beat2",
-        "start_s": 2.48,
-        "end_s": 4.85,
+        "start_s": 2.46,
+        "end_s": 4.82,
         "rate": "+6%",
-        "text": "and it slams straight into the chest at eight hundred miles an hour.",
+        "text": "and it slams the chest at eight hundred miles an hour.",
     },
     {
         "id": "beat3",
-        "start_s": 5.00,
-        "end_s": 9.65,
+        "start_s": 4.98,
+        "end_s": 9.58,
         "rate": "+5%",
-        "text": "Inside aren't steel plates — it's outer nylon, tightly woven Kevlar, a catch net, and trauma foam.",
+        "text": "Inside aren't steel plates — just tough nylon, woven Kevlar, a catch net, and foam.",
     },
     {
         "id": "beat4",
-        "start_s": 9.80,
-        "end_s": 15.85,
+        "start_s": 9.76,
+        "end_s": 15.72,
         "rate": "+6%",
-        "text": "The spinning round shreds the outer shell and tears the first Kevlar sheets one by one, until ultra-strong fibers crush its copper nose into a mushroom.",
+        "text": "The spinning round tears the outer shell and Kevlar sheets, until ultra-strong fibers crush its copper nose into a mushroom.",
     },
     {
         "id": "beat5",
-        "start_s": 16.00,
-        "end_s": 20.85,
+        "start_s": 15.90,
+        "end_s": 20.78,
         "rate": "+5%",
-        "text": "Now wide and blunt, the Kevlar net catches it mid-air, spreading the shockwave as trauma foam stops it dead.",
+        "text": "Now wide and blunt, the Kevlar net catches it, while trauma foam stops it dead.",
     },
     {
         "id": "beat6",
-        "start_s": 21.02,
-        "end_s": 24.75,
+        "start_s": 20.98,
+        "end_s": 24.40,
         "rate": "+4%",
-        "text": "You'll feel a heavy punch, maybe a bruise — then pluck the flattened slug right off.",
+        "text": "You just feel a heavy punch — then flick the flattened slug away.",
     },
 ]
 

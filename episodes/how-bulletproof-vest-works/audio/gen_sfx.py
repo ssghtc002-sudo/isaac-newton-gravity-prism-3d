@@ -68,6 +68,7 @@ from sfx_stage2 import (  # noqa: E402
     synth_layers_pneumatic_split,
 )
 from sfx_stage3 import (  # noqa: E402
+    synth_cheeky_wink_sparkle,
     synth_heroic_closeup_boom,
     synth_leather_glove_reach,
     synth_ribcage_vest_punch,
@@ -150,7 +151,8 @@ def build_sfx_stem(out_path: Path | None = None) -> Path:
 
     hero_closeup_s = frame_s(EV["slug_flick"] + 45)
     hero_boom_dur = min(1.40, max(0.55, float(DURATION_S) - hero_closeup_s - 0.08))
-    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.48)
+    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.58)
+    add_event(bus, synth_cheeky_wink_sparkle(rng), frame_s(1506), gain=0.68)
 
     # Safety 26 Hz high-pass rumble guard + clean peak ceiling (0.88) + 12ms clickless micro-edges
     bus = butter_sos(bus, "high", 26.0, order=2)

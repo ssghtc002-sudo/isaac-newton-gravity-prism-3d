@@ -1,9 +1,9 @@
 {
   "episode": "how-bulletproof-vest-works",
   "title": "How a Bulletproof Vest Works",
-  "audioVersion": "v4.0",
+  "audioVersion": "v4.1",
   "duration_s": 26.0,
-  "voice": "en-US-GuyNeural",
+  "voice": "en-US-BrianNeural",
   "pitch": "-1Hz",
   "sampleRate": 48000,
   "fps": 60,
@@ -13,580 +13,485 @@
     {
       "id": "beat1",
       "beat": "beat1_shoot_wide",
-      "voice": "en-US-GuyNeural",
-      "start_s": 0.1,
-      "end_s": 2.9327,
-      "text": "Fire a nine-millimeter bullet point-blank at a bulletproof vest,",
+      "voice": "en-US-BrianNeural",
+      "start_s": 0.08,
+      "end_s": 2.3039,
+      "text": "Fire a nine-millimeter at a bulletproof vest,",
       "rate": "+14%",
-      "atempo": 1.03,
+      "atempo": 1.0,
       "pause_before_ms": 0,
-      "actual_gap_before_ms": 100.0,
+      "actual_gap_before_ms": 80.0,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Fire",
-          "start_s": 0.1,
-          "end_s": 0.3122
+          "start_s": 0.08,
+          "end_s": 0.3279
         },
         {
           "word": "a",
-          "start_s": 0.3336,
-          "end_s": 0.3764
+          "start_s": 0.3389,
+          "end_s": 0.3608
         },
         {
           "word": "nine-millimeter",
-          "start_s": 0.3978,
-          "end_s": 1.1039
-        },
-        {
-          "word": "bullet",
-          "start_s": 1.1253,
-          "end_s": 1.3821
-        },
-        {
-          "word": "point-blank",
-          "start_s": 1.4035,
-          "end_s": 1.8957
+          "start_s": 0.3718,
+          "end_s": 1.2051
         },
         {
           "word": "at",
-          "start_s": 1.9171,
-          "end_s": 1.9812
+          "start_s": 1.2161,
+          "end_s": 1.3038
         },
         {
           "word": "a",
-          "start_s": 1.9919,
-          "end_s": 2.0454
+          "start_s": 1.3147,
+          "end_s": 1.3586
         },
         {
           "word": "bulletproof",
-          "start_s": 2.0668,
-          "end_s": 2.5269
+          "start_s": 1.3696,
+          "end_s": 1.9069
         },
         {
           "word": "vest,",
-          "start_s": 2.5483,
-          "end_s": 2.9327
+          "start_s": 1.9178,
+          "end_s": 2.3039
         }
       ]
     },
     {
       "id": "beat2",
       "beat": "beat2_bullet_hit",
-      "voice": "en-US-GuyNeural",
-      "start_s": 3.0227,
-      "end_s": 5.7027,
-      "text": "and it slams straight into the chest at eight hundred miles an hour.",
-      "rate": "+14%",
-      "atempo": 1.03,
+      "voice": "en-US-BrianNeural",
+      "start_s": 2.46,
+      "end_s": 4.774,
+      "text": "and it slams the chest at eight hundred miles an hour.",
+      "rate": "+8%",
+      "atempo": 1.0,
       "pause_before_ms": 90,
-      "actual_gap_before_ms": 90.0,
+      "actual_gap_before_ms": 156.1,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "and",
-          "start_s": 3.0227,
-          "end_s": 3.0867
+          "start_s": 2.46,
+          "end_s": 2.5286
         },
         {
           "word": "it",
-          "start_s": 3.1081,
-          "end_s": 3.1937
+          "start_s": 2.5401,
+          "end_s": 2.6096
         },
         {
           "word": "slams",
-          "start_s": 3.2044,
-          "end_s": 3.5255
-        },
-        {
-          "word": "straight",
-          "start_s": 3.5469,
-          "end_s": 3.8144
-        },
-        {
-          "word": "into",
-          "start_s": 3.8251,
-          "end_s": 3.975
+          "start_s": 2.6212,
+          "end_s": 2.9453
         },
         {
           "word": "the",
-          "start_s": 3.9964,
-          "end_s": 4.082
+          "start_s": 2.9568,
+          "end_s": 3.0378
         },
         {
           "word": "chest",
-          "start_s": 4.0927,
-          "end_s": 4.4138
+          "start_s": 3.0494,
+          "end_s": 3.3735
         },
         {
           "word": "at",
-          "start_s": 4.4352,
-          "end_s": 4.5101
+          "start_s": 3.3851,
+          "end_s": 3.5355
         },
         {
           "word": "eight",
-          "start_s": 4.5316,
-          "end_s": 4.6493
+          "start_s": 3.5587,
+          "end_s": 3.6976
         },
         {
           "word": "hundred",
-          "start_s": 4.6707,
-          "end_s": 4.9383
+          "start_s": 3.7091,
+          "end_s": 4.0216
         },
         {
           "word": "miles",
-          "start_s": 4.9597,
-          "end_s": 5.2273
+          "start_s": 4.0332,
+          "end_s": 4.3341
         },
         {
           "word": "an",
-          "start_s": 5.2487,
-          "end_s": 5.3343
+          "start_s": 4.3457,
+          "end_s": 4.4267
         },
         {
           "word": "hour.",
-          "start_s": 5.3557,
-          "end_s": 5.7027
+          "start_s": 4.4383,
+          "end_s": 4.774
         }
       ]
     },
     {
       "id": "beat3",
       "beat": "beat3_layers_labels",
-      "voice": "en-US-GuyNeural",
-      "start_s": 5.8327,
-      "end_s": 10.0507,
-      "text": "Inside aren't steel plates \u2014 it's outer nylon, tightly woven Kevlar, a catch net, and trauma foam.",
-      "rate": "+14%",
-      "atempo": 1.03,
+      "voice": "en-US-BrianNeural",
+      "start_s": 4.98,
+      "end_s": 9.4398,
+      "text": "Inside aren't steel plates \u2014 just tough nylon, woven Kevlar, a catch net, and foam.",
+      "rate": "+5%",
+      "atempo": 1.0,
       "pause_before_ms": 130,
-      "actual_gap_before_ms": 130.0,
+      "actual_gap_before_ms": 206.0,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Inside",
-          "start_s": 5.8327,
-          "end_s": 6.1393
+          "start_s": 4.98,
+          "end_s": 5.3353
         },
         {
           "word": "aren't",
-          "start_s": 6.1606,
-          "end_s": 6.2987
+          "start_s": 5.3472,
+          "end_s": 5.5734
         },
         {
           "word": "steel",
-          "start_s": 6.3199,
-          "end_s": 6.5536
+          "start_s": 5.5853,
+          "end_s": 5.871
         },
         {
           "word": "plates,",
-          "start_s": 6.5749,
-          "end_s": 6.8618
+          "start_s": 5.8829,
+          "end_s": 6.2877
         },
         {
-          "word": "it's",
-          "start_s": 6.9424,
-          "end_s": 7.0805
+          "word": "just",
+          "start_s": 6.3234,
+          "end_s": 6.5615
         },
         {
-          "word": "outer",
-          "start_s": 7.0911,
-          "end_s": 7.2823
+          "word": "tough",
+          "start_s": 6.5734,
+          "end_s": 6.7758
         },
         {
           "word": "nylon,",
-          "start_s": 7.3036,
-          "end_s": 7.6542
-        },
-        {
-          "word": "tightly",
-          "start_s": 7.7341,
-          "end_s": 7.9998
+          "start_s": 6.7877,
+          "end_s": 7.3115
         },
         {
           "word": "woven",
-          "start_s": 8.021,
-          "end_s": 8.276
+          "start_s": 7.4255,
+          "end_s": 7.6755
         },
         {
           "word": "Kevlar,",
-          "start_s": 8.2972,
-          "end_s": 8.616
+          "start_s": 7.6874,
+          "end_s": 8.1398
         },
         {
           "word": "a",
-          "start_s": 8.7002,
-          "end_s": 8.7534
+          "start_s": 8.2575,
+          "end_s": 8.3051
         },
         {
           "word": "catch",
-          "start_s": 8.7746,
-          "end_s": 8.9871
+          "start_s": 8.317,
+          "end_s": 8.6266
         },
         {
           "word": "net,",
-          "start_s": 9.0084,
-          "end_s": 9.2208
+          "start_s": 8.6385,
+          "end_s": 8.8408
         },
         {
           "word": "and",
-          "start_s": 9.2881,
-          "end_s": 9.3624
-        },
-        {
-          "word": "trauma",
-          "start_s": 9.3837,
-          "end_s": 9.6493
+          "start_s": 8.9045,
+          "end_s": 8.9998
         },
         {
           "word": "foam.",
-          "start_s": 9.6706,
-          "end_s": 10.0507
+          "start_s": 9.0116,
+          "end_s": 9.4398
         }
       ]
     },
     {
       "id": "beat4",
       "beat": "beat4_tear_mushroom",
-      "voice": "en-US-GuyNeural",
-      "start_s": 10.1707,
-      "end_s": 16.2972,
-      "text": "The spinning round shreds the outer shell and tears the first Kevlar sheets one by one, until ultra-strong fibers crush its copper nose into a mushroom.",
-      "rate": "+14%",
-      "atempo": 1.03,
+      "voice": "en-US-BrianNeural",
+      "start_s": 9.76,
+      "end_s": 15.6193,
+      "text": "The spinning round tears the outer shell and Kevlar sheets, until ultra-strong fibers crush its copper nose into a mushroom.",
+      "rate": "+13%",
+      "atempo": 1.0,
       "pause_before_ms": 120,
-      "actual_gap_before_ms": 120.0,
+      "actual_gap_before_ms": 320.2,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "The",
-          "start_s": 10.1707,
-          "end_s": 10.2154
+          "start_s": 9.76,
+          "end_s": 9.7981
         },
         {
           "word": "spinning",
-          "start_s": 10.2261,
-          "end_s": 10.5243
+          "start_s": 9.8092,
+          "end_s": 10.1189
         },
         {
           "word": "round",
-          "start_s": 10.5349,
-          "end_s": 10.7267
-        },
-        {
-          "word": "shreds",
-          "start_s": 10.7373,
-          "end_s": 11.0036
-        },
-        {
-          "word": "the",
-          "start_s": 11.0143,
-          "end_s": 11.0995
-        },
-        {
-          "word": "outer",
-          "start_s": 11.1102,
-          "end_s": 11.3445
-        },
-        {
-          "word": "shell",
-          "start_s": 11.3658,
-          "end_s": 11.6108
-        },
-        {
-          "word": "and",
-          "start_s": 11.6214,
-          "end_s": 11.696
+          "start_s": 10.13,
+          "end_s": 10.4065
         },
         {
           "word": "tears",
-          "start_s": 11.7173,
-          "end_s": 11.941
+          "start_s": 10.4176,
+          "end_s": 10.6831
         },
         {
           "word": "the",
-          "start_s": 11.9623,
-          "end_s": 12.0582
+          "start_s": 10.6941,
+          "end_s": 10.7715
         },
         {
-          "word": "first",
-          "start_s": 12.0688,
-          "end_s": 12.3139
+          "word": "outer",
+          "start_s": 10.7826,
+          "end_s": 11.0702
+        },
+        {
+          "word": "shell",
+          "start_s": 11.0813,
+          "end_s": 11.4021
+        },
+        {
+          "word": "and",
+          "start_s": 11.4131,
+          "end_s": 11.5127
         },
         {
           "word": "Kevlar",
-          "start_s": 12.3351,
-          "end_s": 12.6121
+          "start_s": 11.5237,
+          "end_s": 11.8777
         },
         {
-          "word": "sheets",
-          "start_s": 12.6334,
-          "end_s": 12.8358
-        },
-        {
-          "word": "one",
-          "start_s": 12.8464,
-          "end_s": 12.9955
-        },
-        {
-          "word": "by",
-          "start_s": 13.0062,
-          "end_s": 13.1128
-        },
-        {
-          "word": "one,",
-          "start_s": 13.134,
-          "end_s": 13.3897
+          "word": "sheets,",
+          "start_s": 11.8888,
+          "end_s": 12.287
         },
         {
           "word": "until",
-          "start_s": 13.4973,
-          "end_s": 13.7316
+          "start_s": 12.3423,
+          "end_s": 12.6742
         },
         {
           "word": "ultra-strong",
-          "start_s": 13.7529,
-          "end_s": 14.2535
+          "start_s": 12.6963,
+          "end_s": 13.2826
         },
         {
           "word": "fibers",
-          "start_s": 14.2748,
-          "end_s": 14.6477
+          "start_s": 13.2937,
+          "end_s": 13.714
         },
         {
           "word": "crush",
-          "start_s": 14.669,
-          "end_s": 14.9033
+          "start_s": 13.7251,
+          "end_s": 14.0016
         },
         {
           "word": "its",
-          "start_s": 14.9246,
-          "end_s": 15.0418
+          "start_s": 14.0127,
+          "end_s": 14.1233
         },
         {
           "word": "copper",
-          "start_s": 15.0631,
-          "end_s": 15.3188
+          "start_s": 14.1344,
+          "end_s": 14.4773
         },
         {
           "word": "nose",
-          "start_s": 15.3401,
-          "end_s": 15.5637
+          "start_s": 14.4884,
+          "end_s": 14.7428
         },
         {
           "word": "into",
-          "start_s": 15.5851,
-          "end_s": 15.7448
+          "start_s": 14.7538,
+          "end_s": 15.0415
         },
         {
           "word": "a",
-          "start_s": 15.7661,
-          "end_s": 15.8194
+          "start_s": 15.0525,
+          "end_s": 15.0857
         },
         {
           "word": "mushroom.",
-          "start_s": 15.83,
-          "end_s": 16.2972
+          "start_s": 15.0967,
+          "end_s": 15.6193
         }
       ]
     },
     {
       "id": "beat5",
       "beat": "beat5_net_stop",
-      "voice": "en-US-GuyNeural",
-      "start_s": 16.4172,
-      "end_s": 21.0538,
-      "text": "Now wide and blunt, the Kevlar net catches it mid-air, spreading the shockwave as trauma foam stops it dead.",
-      "rate": "+10%",
-      "atempo": 1.03,
+      "voice": "en-US-BrianNeural",
+      "start_s": 15.9,
+      "end_s": 19.7867,
+      "text": "Now wide and blunt, the Kevlar net catches it, while trauma foam stops it dead.",
+      "rate": "+5%",
+      "atempo": 1.0,
       "pause_before_ms": 120,
-      "actual_gap_before_ms": 120.0,
+      "actual_gap_before_ms": 280.7,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "Now",
-          "start_s": 16.4172,
-          "end_s": 16.5212
+          "start_s": 15.9,
+          "end_s": 16.0669
         },
         {
           "word": "wide",
-          "start_s": 16.5432,
-          "end_s": 16.7522
+          "start_s": 16.0788,
+          "end_s": 16.3884
         },
         {
           "word": "and",
-          "start_s": 16.7633,
-          "end_s": 16.8513
+          "start_s": 16.4002,
+          "end_s": 16.5193
         },
         {
           "word": "blunt,",
-          "start_s": 16.8622,
-          "end_s": 17.1373
+          "start_s": 16.5312,
+          "end_s": 16.9122
         },
         {
           "word": "the",
-          "start_s": 17.2018,
-          "end_s": 17.3009
+          "start_s": 16.9122,
+          "end_s": 17.006
         },
         {
           "word": "Kevlar",
-          "start_s": 17.3229,
-          "end_s": 17.6089
+          "start_s": 17.0179,
+          "end_s": 17.375
         },
         {
           "word": "net",
-          "start_s": 17.6309,
-          "end_s": 17.7959
+          "start_s": 17.387,
+          "end_s": 17.5655
         },
         {
           "word": "catches",
-          "start_s": 17.8179,
+          "start_s": 17.5775,
+          "end_s": 17.9941
+        },
+        {
+          "word": "it,",
+          "start_s": 18.006,
           "end_s": 18.137
         },
         {
-          "word": "it",
-          "start_s": 18.159,
-          "end_s": 18.247
-        },
-        {
-          "word": "mid-air,",
-          "start_s": 18.269,
-          "end_s": 18.632
-        },
-        {
-          "word": "spreading",
-          "start_s": 18.7349,
-          "end_s": 19.0539
-        },
-        {
-          "word": "the",
-          "start_s": 19.076,
-          "end_s": 19.142
-        },
-        {
-          "word": "shockwave",
-          "start_s": 19.153,
-          "end_s": 19.615
-        },
-        {
-          "word": "as",
-          "start_s": 19.637,
-          "end_s": 19.725
+          "word": "while",
+          "start_s": 18.1727,
+          "end_s": 18.375
         },
         {
           "word": "trauma",
-          "start_s": 19.736,
-          "end_s": 20.0331
+          "start_s": 18.387,
+          "end_s": 18.6965
         },
         {
           "word": "foam",
-          "start_s": 20.0551,
-          "end_s": 20.2971
+          "start_s": 18.7084,
+          "end_s": 18.9822
         },
         {
           "word": "stops",
-          "start_s": 20.3191,
-          "end_s": 20.5941
+          "start_s": 18.9941,
+          "end_s": 19.3394
         },
         {
           "word": "it",
-          "start_s": 20.6051,
-          "end_s": 20.6822
+          "start_s": 19.3512,
+          "end_s": 19.4465
         },
         {
           "word": "dead.",
-          "start_s": 20.7041,
-          "end_s": 21.0538
+          "start_s": 19.4584,
+          "end_s": 19.7867
         }
       ]
     },
     {
       "id": "beat6",
       "beat": "beat6_hero_throw",
-      "voice": "en-US-GuyNeural",
-      "start_s": 21.1938,
-      "end_s": 24.737,
-      "text": "You'll feel a heavy punch, maybe a bruise \u2014 then pluck the flattened slug right off.",
-      "rate": "+6%",
-      "atempo": 1.03,
+      "voice": "en-US-BrianNeural",
+      "start_s": 20.98,
+      "end_s": 23.7241,
+      "text": "You just feel a heavy punch \u2014 then flick the flattened slug away.",
+      "rate": "+4%",
+      "atempo": 1.0,
       "pause_before_ms": 140,
-      "actual_gap_before_ms": 140.0,
+      "actual_gap_before_ms": 1193.3,
       "exact_word_boundary": true,
       "words": [
         {
-          "word": "You'll",
-          "start_s": 21.1938,
-          "end_s": 21.3073
+          "word": "You",
+          "start_s": 20.98,
+          "end_s": 21.0289
+        },
+        {
+          "word": "just",
+          "start_s": 21.0409,
+          "end_s": 21.2091
         },
         {
           "word": "feel",
-          "start_s": 21.3303,
-          "end_s": 21.5256
+          "start_s": 21.2212,
+          "end_s": 21.3894
         },
         {
           "word": "a",
-          "start_s": 21.5486,
-          "end_s": 21.5946
+          "start_s": 21.4015,
+          "end_s": 21.4375
         },
         {
           "word": "heavy",
-          "start_s": 21.6061,
-          "end_s": 21.8589
+          "start_s": 21.4495,
+          "end_s": 21.726
         },
         {
           "word": "punch,",
-          "start_s": 21.8818,
-          "end_s": 22.2381
-        },
-        {
-          "word": "maybe",
-          "start_s": 22.2627,
-          "end_s": 22.5154
-        },
-        {
-          "word": "a",
-          "start_s": 22.5384,
-          "end_s": 22.5959
-        },
-        {
-          "word": "bruise,",
-          "start_s": 22.6074,
-          "end_s": 22.9866
+          "start_s": 21.738,
+          "end_s": 22.1467
         },
         {
           "word": "then",
-          "start_s": 23.0316,
-          "end_s": 23.204
+          "start_s": 22.1707,
+          "end_s": 22.339
         },
         {
-          "word": "pluck",
-          "start_s": 23.2155,
-          "end_s": 23.4338
+          "word": "flick",
+          "start_s": 22.351,
+          "end_s": 22.6034
         },
         {
           "word": "the",
-          "start_s": 23.4567,
-          "end_s": 23.5338
+          "start_s": 22.6154,
+          "end_s": 22.6875
         },
         {
           "word": "flattened",
-          "start_s": 23.5453,
-          "end_s": 23.9015
+          "start_s": 22.6995,
+          "end_s": 23.0601
         },
         {
           "word": "slug",
-          "start_s": 23.9129,
-          "end_s": 24.1657
+          "start_s": 23.0721,
+          "end_s": 23.3606
         },
         {
-          "word": "right",
-          "start_s": 24.1772,
-          "end_s": 24.3381
-        },
-        {
-          "word": "off.",
-          "start_s": 24.3611,
-          "end_s": 24.737
+          "word": "away.",
+          "start_s": 23.3726,
+          "end_s": 23.7241
         }
       ]
     }
