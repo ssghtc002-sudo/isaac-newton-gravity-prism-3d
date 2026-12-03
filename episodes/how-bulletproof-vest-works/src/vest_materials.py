@@ -496,16 +496,16 @@ def build_muzzle_flame_core_material(name: str = "Mat_MuzzleFlameCore") -> bpy.t
     mr_fade.location = (-200, 180)
     mr_fade.interpolation_type = "SMOOTHSTEP"
     mr_fade.clamp = True
-    mr_fade.inputs["From Min"].default_value = 0.0
-    mr_fade.inputs["From Max"].default_value = 0.94
+    mr_fade.inputs["From Min"].default_value = 0.08
+    mr_fade.inputs["From Max"].default_value = 0.72
     mr_fade.inputs["To Min"].default_value = 0.0
     mr_fade.inputs["To Max"].default_value = 1.0
     nt.links.new(lw.outputs["Facing"], mr_fade.inputs["Value"])
 
     em = nt.nodes.new("ShaderNodeEmission")
     em.location = (0, 60)
-    em.inputs["Color"].default_value = (1.0, 0.92, 0.62, 1.0)
-    em.inputs["Strength"].default_value = 28.0
+    em.inputs["Color"].default_value = (1.0, 0.80, 0.30, 1.0)
+    em.inputs["Strength"].default_value = 13.0
 
     trans = nt.nodes.new("ShaderNodeBsdfTransparent")
     trans.location = (0, -100)
@@ -532,22 +532,22 @@ def build_muzzle_flash_material(name: str = "Mat_MuzzleFlash") -> bpy.types.Mate
 
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.location = (-440, 180)
-    lw.inputs["Blend"].default_value = 0.48
+    lw.inputs["Blend"].default_value = 0.52
 
     mr_fade = nt.nodes.new("ShaderNodeMapRange")
     mr_fade.location = (-200, 180)
     mr_fade.interpolation_type = "SMOOTHSTEP"
     mr_fade.clamp = True
-    mr_fade.inputs["From Min"].default_value = 0.0
-    mr_fade.inputs["From Max"].default_value = 0.92
+    mr_fade.inputs["From Min"].default_value = 0.10
+    mr_fade.inputs["From Max"].default_value = 0.68
     mr_fade.inputs["To Min"].default_value = 0.0
     mr_fade.inputs["To Max"].default_value = 1.0
     nt.links.new(lw.outputs["Facing"], mr_fade.inputs["Value"])
 
     em = nt.nodes.new("ShaderNodeEmission")
     em.location = (0, 60)
-    em.inputs["Color"].default_value = (1.0, 0.44, 0.06, 1.0)
-    em.inputs["Strength"].default_value = 16.0
+    em.inputs["Color"].default_value = (1.0, 0.30, 0.02, 1.0)
+    em.inputs["Strength"].default_value = 7.5
 
     trans = nt.nodes.new("ShaderNodeBsdfTransparent")
     trans.location = (0, -100)

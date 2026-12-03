@@ -989,12 +989,12 @@ def _animate_officer_rigify(
             chest_roll = 2.5 * recoil_env - 1.2 * flick_body
             torso_pitch = -3.5 * recoil_env + 1.0 * look_chest
 
-            # Keep neck & head level/assertive during smirk (zero upward chin tilt -> zero eye roll!)
-            neck_pitch = -6.0 * head_recoil + 8.5 * look_chest
+            # Right-hand rule on right = fwd x up: negative pitch tilts head DOWN toward chest!
+            neck_pitch = 5.5 * head_recoil - 6.5 * look_chest
             neck_yaw = -2.0 + 3.0 * recoil_env + 5.0 * smirk
-            head_pitch = -7.5 * head_recoil + 13.5 * look_chest + 0.8 * smirk
+            head_pitch = 7.0 * head_recoil - 11.5 * look_chest - 1.5 * smirk
             head_yaw = -5.0 + 4.0 * head_recoil + 2.0 * look_chest + 11.5 * smirk - 2.5 * flick_body
-            head_roll = -3.0 * head_recoil + 4.2 * smirk
+            head_roll = -3.0 * head_recoil + 3.5 * smirk
 
             jaw_deg = 9.2 * head_recoil + 0.6 * (1.0 - head_recoil)
 

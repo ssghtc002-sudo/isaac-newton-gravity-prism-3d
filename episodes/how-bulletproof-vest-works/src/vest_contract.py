@@ -188,8 +188,8 @@ SHOOTER_FWD_XY: tuple[float, float] = (1.0, 0.0)
 
 # Glock positioned in foreground-left pointing +X straight at TARGET_CHEST_HIT
 GUN_REST_POS: tuple[float, float, float] = (-0.42, -0.14, 1.30)
-GUN_MUZZLE_POS: tuple[float, float, float] = (-0.31, -0.14, 1.322)
-GUN_EJECT_PORT: tuple[float, float, float] = (-0.40, -0.15, 1.342)
+GUN_MUZZLE_POS: tuple[float, float, float] = (-0.31, -0.14, 1.344)
+GUN_EJECT_PORT: tuple[float, float, float] = (-0.40, -0.15, 1.352)
 
 # Stage 2 (Macro 6-Layer Cutaway in same bright sky-blue studio)
 STAGE2_ORIGIN: tuple[float, float, float] = (30.0, 0.0, 1.35)
@@ -393,7 +393,9 @@ def stage1_bullet_world_at(f: float) -> tuple[float, float, float, float]:
         u = smoothstep(float(EV["vest_chest_hit"]), 348.0, f)
         x = lerp(TARGET_CHEST_HIT[0] + 0.008, TARGET_CHEST_HIT[0] + 0.024, u)
     spin_deg = (min(f, float(EV["vest_chest_hit"]) + 10.0) - EV["gunshot"]) * 28.0
-    return (x, TARGET_CHEST_HIT[1], TARGET_CHEST_HIT[2], spin_deg)
+    u_z = smoothstep(float(EV["gunshot"]), 180.0, f)
+    z = lerp(GUN_MUZZLE_POS[2], TARGET_CHEST_HIT[2], u_z)
+    return (x, TARGET_CHEST_HIT[1], z, spin_deg)
 
 
 def explode_factor_at(f: float) -> float:
