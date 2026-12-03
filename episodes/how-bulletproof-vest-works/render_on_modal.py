@@ -1,14 +1,14 @@
 """
 1-Command Parallel 10-GPU Cloud V17 Renderer for Modal.com (Warm Studio Image Cache + Persistent Volume)
-Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`36.0 s`, `2160` frames @ `60 fps`)
+Episode: `how-bulletproof-vest-works` — "How a Bulletproof Vest Works" (`30.0 s`, `1800` frames @ `60 fps`)
 
 Supports:
-  - Fast QA `--fast-480p` (`480x854 @ 30fps`, `8 spp`, `1080` frames -> exact `36.000s` MP4 with audio & subs!)
-  - Budget `--draft-preview` (`720x1280 @ 24fps`, `10 spp`, `864` frames -> exact `36.000s` MP4 with audio & subs!)
-  - Full HD Visual QA `--qa-frames "24,46,115,..."` (`1080x1920`, `>=20 spp` + contact sheet + pixel telemetry)
-  - Full `0.5s` Storyboard `--qa-strip` (`72` frames at `724x1286` across 10 GPUs -> HD contact sheets + telemetry)
-  - Full HD 1080p `--no-upscale-4k` (`scale=100`, `1080x1920`, `2160` frames @ `60 fps`)
-  - Direct Native 4K 16-Bit PNG -> 60fps MP4 (`scale=200`, `2160x3840`, `2160` frames, `10` GPUs, `16 spp`)
+  - Fast QA `--fast-480p` (`480x854 @ 30fps`, `8 spp`, `900` frames -> exact `30.000s` MP4 with audio & subs!)
+  - Budget `--draft-preview` (`720x1280 @ 24fps`, `10 spp`, `720` frames -> exact `30.000s` MP4 with audio & subs!)
+  - Full HD Visual QA `--qa-frames "18,36,130,..."` (`1080x1920`, `>=20 spp` + contact sheet + pixel telemetry)
+  - Full `0.5s` Storyboard `--qa-strip` (`60` frames at `724x1286` across 10 GPUs -> HD contact sheets + telemetry)
+  - Full HD 1080p `--no-upscale-4k` (`scale=100`, `1080x1920`, `1800` frames @ `60 fps`)
+  - Direct Native 4K 16-Bit PNG -> 60fps MP4 (`scale=200`, `2160x3840`, `1800` frames, `10` GPUs, `16 spp`)
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ EPISODE_SUBDIR = "episodes/how-bulletproof-vest-works"
 SAFE_NAME = "how_bulletproof_vest_works"
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
-TOTAL_FRAMES = 2160
+TOTAL_FRAMES = 1800
 FPS = 60
 
 app = modal.App(APP_NAME)
@@ -212,7 +212,7 @@ def _prewarm_v17_assets(repo_root: str) -> None:
 
     try:
         p_mh = cc0.ensure_makehuman_packs(
-            pack_names=("equipment03", "shirts02", "pants01", "suits03", "shoes03", "bodyparts05", "bodyparts06"),
+            pack_names=("equipment03", "shirts02", "gloves01", "pants01", "suits03", "shoes03", "bodyparts05", "bodyparts06"),
             cache_dir=cc0_root,
         )
         print(f"[Prewarm MakeHuman] packs cached at {p_mh}", flush=True)

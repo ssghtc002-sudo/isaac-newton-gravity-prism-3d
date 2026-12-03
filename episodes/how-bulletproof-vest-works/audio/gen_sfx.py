@@ -1,27 +1,41 @@
 """
-gen_sfx.py — 3-Layer Procedural Cinema Foley Engine for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 36.0 s @ 60 fps = 2160 frames).
+gen_sfx.py — V5 Hybrid Real CC0/PD WAV + 3-Layer Cinema Foley Engine for
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 30.0 s @ 60 fps = 1800 frames).
 
 Generates:
     episodes/how-bulletproof-vest-works/audio/output/sfx_stem.wav
-        - 48000 Hz, Stereo (2ch), PCM_16, exact 36.000 s (1,728,000 samples)
+        - 48000 Hz, Stereo (2ch), PCM_16, exact 30.000 s (1,440,000 samples)
         - Clean bright-studio room tone bed (-39 dB RMS)
-        - 3-layer Foley (Sub 40-80 Hz, Mid 200 Hz-2 kHz, High 4-12 kHz) synced ±1f to
-          `vest_contract.EV` via `vest_contract.ev_s()`:
-            * Glock trigger click (`trigger_pull`, f=38)
-            * Sharp 9mm gunshot crack + low punch (`gunshot`, f=41)
-            * Metallic slide rack & battery lock (`slide_max_back` f=46, `slide_return` f=54)
-            * High-pitched brass shell spin/clink (`shell_eject_start`..`shell_eject_end`)
-            * Clean low-pass slow-mo bullet air spin whoosh (`beat2_bullet_hit` -> `vest_chest_hit`)
-            * Direct vest chest hit thump + metallic spark snap (`vest_chest_hit`, f=305)
-            * Smooth mechanical 3D layer separation slide (`layers_split_start`..`layers_split_full`)
-              + subtle crisp tech-click label pops (`labels_appear`, f=415) + precision settle (`610..layers_settle_impact`)
-            * 3 distinct progressive fabric/Kevlar tear rips (`hit_l1`, `hit_l2`, `hit_l3`)
-            * Heavy metallic copper squash impact (`hit_l4_mushroom_start`..`mushroom_peak`)
-            * Taut Kevlar rope-net stretch groan (`hit_l5_net_start`..`net_stretch_peak`)
-            * Deep cushioned foam thump + final dead stop (`foam_cushion_peak`, `bullet_dead_stop`)
-            * Vest blunt chest thud (`defender_punch`), subtle glove reach rustle (`slug_reach_start`),
-              metallic pinch pluck (`slug_pluck`, f=1735), and heroic flick whoosh + metallic zip (`slug_flick`, f=1875)
+        - Hybrid Real CC0/PD WAV samples (`audio/samples/*.wav`) + 3-layer Foley
+          (Sub 40-80 Hz, Mid 200 Hz-2 kHz, High 4-12 kHz) synced ±1f to `vest_contract.EV`:
+            * Crisp steel sear click (`trigger_pull=30`)
+            * Theater-grade 9mm gunshot (`gunshot=33`, 0.533s): real `pd_gunshot_a.wav` +
+              `pd_gunshot_b.wav` (transient-aligned, stereo-widened tail, high-impact punch)
+              layered over 55 Hz chest sub-punch, supersonic muzzle crack, sharp metallic
+              slide rack (`slide_max_back=38`, `slide_return=46`), and bright ringing 9mm
+              brass casing spin (`shell_eject_start=35..140`)
+            * Banking camera whip-whoosh (`f=55..92`) transitioning into a menacing rhythmic
+              3D rifling spin Doppler pulse (`135 Hz -> 88 Hz` rotating stereo pan + airy
+              supersonic hiss, `f=55..254`, 0.90s..4.22s) building tension into the chest
+            * Direct POLICE vest chest impact (`vest_chest_hit=255`, 4.23s): heavy ballistic
+              Kevlar chest slam + `pd_gunshot_c.wav` low-passed body impact transient +
+              bright spark snap + tactical gear rattle
+            * 6-Layer pneumatic servo split (`layers_split_start=306..385`) + 4 crisp staggered
+              crystalline HUD tech ticks (`labels_appear=355` + 0, 55, 110, 165 ms) + tight
+              lock settle (`layers_settle_impact=582`)
+            * Progressive ballistic aramid fiber ripping (`hit_l1=628`, `hit_l2=706`, `hit_l3=786`):
+              3 escalating high-tension rip/snap bursts + heavier deceleration sub-thuds
+            * Layer 4 copper mushroom climax (`hit_l4_mushroom_start=858..mushroom_peak=936`):
+              real `cc0_sub_braam.wav` (tightened envelope + sub-drop) layered with heavy
+              malleable copper-on-Kevlar anvil crunch right inside the BGM mute (`844..864`)
+            * Catch net stretch & trauma foam dead stop (`960..1192`): high-tension braided
+              Kevlar rope-cable groan (`hit_l5_net_start..net_stretch_peak`) + deep memory-foam
+              air-compression whoomp (`foam_cushion_peak=1170`) + crisp dead-stop thud (`1192`)
+            * Beat 6 heroic payoff (`1261..1800`): heavy blunt ribcage vest punch (`defender_punch=1274`)
+              -> leather tactical glove reach rustle (`slug_reach_start=1380`) -> crisp metallic
+              copper pinch plink (`slug_pluck=1455`) -> sharp martial-arts wrist snap whoosh +
+              spinning metallic coin-zip ping flying past the left speaker (`slug_flick=1565`,
+              panning +0.25 -> -0.95 with pitch-drop Doppler) + subtle heroic bass boom rise (`f=1635`)
 """
 from __future__ import annotations
 
@@ -51,10 +65,11 @@ SR: int = 48000
 CHANNELS: int = 2
 TOTAL_SAMPLES: int = int(round(float(DURATION_S) * SR))
 
+SAMPLES_DIR = AUDIO_DIR / "samples"
 OUTPUT_DIR = AUDIO_DIR / "output"
 SFX_STEM_PATH = OUTPUT_DIR / "sfx_stem.wav"
 
-_RNG_SEED = 20260909
+_RNG_SEED = 20261203
 
 
 # ==============================================================================
@@ -87,6 +102,20 @@ def pan_dynamic(mono: np.ndarray, pan_curve: np.ndarray) -> np.ndarray:
     left = mono * np.cos(angle)
     right = mono * np.sin(angle)
     return np.stack([left, right], axis=-1).astype(np.float32)
+
+
+def stereo_widen(stereo: np.ndarray, width: float = 1.45, haas_ms: float = 0.0) -> np.ndarray:
+    """Mid/Side stereo widener with optional subtle Haas micro-delay on Side/Right."""
+    st = stereo.astype(np.float64, copy=True)
+    if haas_ms > 0.0:
+        d = max(1, int(round(haas_ms * 0.001 * SR)))
+        if d < len(st):
+            delayed_r = np.zeros_like(st[:, 1])
+            delayed_r[d:] = st[:-d, 1]
+            st[:, 1] = 0.65 * st[:, 1] + 0.35 * delayed_r
+    mid = 0.5 * (st[:, 0] + st[:, 1])
+    side = 0.5 * (st[:, 0] - st[:, 1]) * float(width)
+    return np.stack([mid + side, mid - side], axis=-1).astype(np.float32)
 
 
 def butter_sos(
@@ -154,6 +183,90 @@ def soft_sat(x: np.ndarray, drive: float = 1.4) -> np.ndarray:
     return (np.tanh(x * drive) / math.tanh(drive)).astype(np.float32)
 
 
+def _fallback_sample_wav(name: str) -> np.ndarray:
+    """Graceful deterministic procedural fallback if a staged sample WAV is missing."""
+    rng = np.random.default_rng(abs(hash(name)) % (2**31 - 1))
+    if "braam" in name.lower():
+        dur = 1.50
+        n = int(round(dur * SR))
+        t = np.arange(n, dtype=np.float64) / SR
+        sub = swept_sine(68.0, 36.0, dur, curve=0.55) * np.exp(-t / 0.85) * 0.72
+        brass = (
+            0.35 * np.tanh(2.4 * swept_sine(110.0, 55.0, dur, curve=0.6))
+            + 0.22 * butter_sos(rng.standard_normal(n), "band", (65.0, 420.0), order=3)
+        ) * np.exp(-t / 0.70)
+        mono = soft_sat((sub + brass) * make_env(n, 0.008, 0.28), drive=1.6)
+        return pan_stereo(mono, pan=0.0)
+
+    dur = 0.58
+    n = int(round(dur * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+    sub = swept_sine(130.0, 46.0, dur, curve=0.32) * np.exp(-t / 0.075) * 0.75
+    mid = butter_sos(rng.standard_normal(n), "band", (220.0, 2600.0), order=3) * np.exp(-t / 0.055) * 0.85
+    hi = butter_sos(rng.standard_normal(n), "band", (3800.0, 12000.0), order=3) * np.exp(-t / 0.014) * 0.80
+    mono = soft_sat((sub + mid + hi) * make_env(n, 0.0004, 0.12), drive=1.8)
+    return pan_stereo(mono, pan=0.0)
+
+
+def load_sample_wav(name: str, align_transient: bool = False) -> np.ndarray:
+    """
+    Load a real CC0/PD WAV from `AUDIO_DIR / "samples" / name`, converting to
+    `48000 Hz` float32 stereo `(N, 2)`, with graceful procedural fallback if missing.
+    """
+    path = SAMPLES_DIR / name
+    if not path.is_file():
+        return _fallback_sample_wav(name)
+
+    try:
+        if sf is not None:
+            data, file_sr = sf.read(str(path), dtype="float32", always_2d=True)
+        else:
+            with wave.open(str(path), "rb") as wf:
+                file_sr = wf.getframerate()
+                nch = wf.getnchannels()
+                sw = wf.getsampwidth()
+                nframes = wf.getnframes()
+                raw = wf.readframes(nframes)
+            if sw == 2:
+                arr = np.frombuffer(raw, dtype="<i2").astype(np.float32) / 32768.0
+            elif sw == 4:
+                arr = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+            else:
+                arr = (np.frombuffer(raw, dtype=np.uint8).astype(np.float32) - 128.0) / 128.0
+            data = arr.reshape(-1, nch)
+    except Exception:
+        return _fallback_sample_wav(name)
+
+    if data.size == 0:
+        return _fallback_sample_wav(name)
+
+    if data.shape[1] == 1:
+        data = np.repeat(data, 2, axis=1)
+    elif data.shape[1] > 2:
+        data = data[:, :2]
+
+    if int(file_sr) != SR:
+        gcd = math.gcd(int(SR), int(file_sr))
+        up = int(SR) // gcd
+        down = int(file_sr) // gcd
+        data = signal.resample_poly(data, up, down, axis=0).astype(np.float32)
+
+    if align_transient and len(data) > 64:
+        mono = np.max(np.abs(data), axis=1)
+        pk = float(np.max(mono))
+        if pk > 1e-5:
+            # Trim leading silence up to first strong onset (>= 12% peak)
+            onset_candidates = np.flatnonzero(mono >= 0.12 * pk)
+            if onset_candidates.size > 0:
+                trim0 = max(0, int(onset_candidates[0]) - int(round(0.0008 * SR)))
+                if 0 < trim0 < len(data) - 64:
+                    data = data[trim0:].copy()
+                    fade_n = min(24, len(data))
+                    data[:fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)[:, None]
+
+    return data.astype(np.float32, copy=False)
+
+
 def write_wav_pcm16(path: Path, stereo: np.ndarray, sr: int = SR) -> None:
     """Write `(N, 2)` float32 array to 48 kHz Stereo PCM_16 WAV."""
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -180,19 +293,15 @@ def synth_studio_room_tone(rng: np.random.Generator) -> np.ndarray:
     right = rng.standard_normal(n).astype(np.float64)
     common = rng.standard_normal(n).astype(np.float64)
 
-    # Gentle stereo air correlation
     st = np.stack([0.65 * common + 0.35 * left, 0.65 * common + 0.35 * right], axis=-1)
-    # Warm pink-like studio HVAC/air contour (55 Hz - 1100 Hz)
     st = butter_sos(st, "band", (55.0, 1100.0), order=2)
     st_lo = butter_sos(st, "low", 260.0, order=2)
     bed = 0.72 * st_lo + 0.28 * st
 
-    # Ultra-subtle breathing drift so room tone sounds alive
     t = np.arange(n, dtype=np.float64) / SR
-    drift = 0.90 + 0.10 * np.sin(2.0 * math.pi * 0.11 * t)
+    drift = 0.90 + 0.10 * np.sin(2.0 * math.pi * 0.12 * t)
     bed *= drift[:, None]
 
-    # Normalize cleanly to -39 dB RMS (~0.0112 linear)
     rms = float(np.sqrt(np.mean(bed.astype(np.float64) ** 2)))
     target_rms = 10.0 ** (-39.0 / 20.0)
     if rms > 1e-9:
@@ -201,252 +310,427 @@ def synth_studio_room_tone(rng: np.random.Generator) -> np.ndarray:
 
 
 # ==============================================================================
-# 2. GLOCK TRIGGER CLICK, 9MM GUNSHOT, SLIDE RACK & BRASS SHELL EJECT
+# 2. SEAR CLICK, HYBRID PD 9MM GUNSHOT, SLIDE RACK & BRASS SHELL EJECT
 # ==============================================================================
 
-def synth_glock_trigger_click(rng: np.random.Generator) -> np.ndarray:
-    """Crisp 3-layer polymer/steel Glock trigger & striker release click."""
-    dur = 0.055
+def synth_steel_sear_click(rng: np.random.Generator) -> np.ndarray:
+    """Crisp 3-layer tactical P320 steel sear release & striker click (`trigger_pull=30`)."""
+    dur = 0.052
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Sub/Low mechanical housing tap (125 Hz)
-    sub = np.sin(2.0 * math.pi * 125.0 * t) * np.exp(-t / 0.008) * 0.22
+    # Sub/Low polymer grip frame tap (135 Hz)
+    sub = np.sin(2.0 * math.pi * 135.0 * t) * np.exp(-t / 0.0075) * 0.28
 
-    # Mid polymer trigger bar snap (900 - 2200 Hz)
-    noise_m = butter_sos(rng.standard_normal(n), "band", (900.0, 2400.0), order=3)
-    mid = noise_m * np.exp(-t / 0.0045) * 0.75
+    # Mid trigger-bar & sear engagement snap (950 - 2600 Hz)
+    noise_m = butter_sos(rng.standard_normal(n), "band", (950.0, 2600.0), order=3)
+    mid = noise_m * np.exp(-t / 0.0042) * 0.82
 
-    # High crisp striker-pin metallic tick (4.5 - 10.5 kHz) with tiny pre-click
-    noise_h = butter_sos(rng.standard_normal(n), "band", (4500.0, 10800.0), order=3)
-    pre_env = np.exp(-t / 0.0018)
-    main_t = np.maximum(0.0, t - 0.007)
-    main_env = np.where(t >= 0.007, np.exp(-main_t / 0.0028), 0.0)
+    # High hardened-steel sear release tick (4.8 - 11.5 kHz) with crisp pre-detent
+    noise_h = butter_sos(rng.standard_normal(n), "band", (4800.0, 11500.0), order=3)
+    pre_env = np.exp(-t / 0.0016)
+    main_t = np.maximum(0.0, t - 0.0065)
+    main_env = np.where(t >= 0.0065, np.exp(-main_t / 0.0026), 0.0)
     ping = (
-        np.sin(2.0 * math.pi * 5850.0 * main_t) * 0.45
-        + np.sin(2.0 * math.pi * 8720.0 * main_t) * 0.30
+        np.sin(2.0 * math.pi * 6120.0 * main_t) * 0.50
+        + np.sin(2.0 * math.pi * 9240.0 * main_t) * 0.34
     ) * main_env
-    high = (noise_h * (0.42 * pre_env + 0.95 * main_env) + ping) * 0.78
+    high = (noise_h * (0.45 * pre_env + 1.00 * main_env) + ping) * 0.88
 
-    mono = soft_sat((sub + mid + high) * 1.15, drive=1.5)
-    mono *= make_env(n, 0.0004, 0.012)
-    return pan_stereo(mono, pan=-0.28)
+    mono = soft_sat((sub + mid + high) * 1.25, drive=1.55)
+    mono *= make_env(n, 0.0003, 0.010)
+    return pan_stereo(mono, pan=-0.24)
 
 
-def synth_gunshot_9mm(rng: np.random.Generator) -> np.ndarray:
-    """Sharp 3-layer 9mm Parabellum gunshot crack + tight low muzzle punch + clean studio tail."""
-    dur = 0.78
+def synth_hybrid_gunshot_9mm(rng: np.random.Generator) -> np.ndarray:
+    """
+    Theater-grade hybrid 9mm gunshot (`EV["gunshot"]=33`, 0.533s):
+      - Real `pd_gunshot_a.wav` (tight transient-aligned core punch)
+      - Real `pd_gunshot_b.wav` (stereo-widened explosive tail & room slap)
+      - Procedural 55 Hz chest sub-punch + supersonic muzzle crack transient
+    """
+    dur = 0.82
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Layer 1 — Sub punch (45-95 Hz tight blast impulse)
-    sub_sweep = swept_sine(122.0, 44.0, dur, curve=0.35) * np.exp(-t / 0.068)
-    sub_noise = butter_sos(rng.standard_normal(n), "band", (42.0, 115.0), order=3)
-    sub = (0.72 * sub_sweep + 0.55 * sub_noise * np.exp(-t / 0.055)) * 1.15
+    # 1. Procedural Layer 1 — 55 Hz chest sub-punch (tight visceral blast)
+    sub_chest = (
+        swept_sine(138.0, 52.0, dur, curve=0.28) * np.exp(-t / 0.072) * 0.92
+        + np.sin(2.0 * math.pi * 55.0 * t) * np.exp(-t / 0.095) * 0.55
+        + butter_sos(rng.standard_normal(n), "band", (42.0, 110.0), order=3) * np.exp(-t / 0.058) * 0.48
+    )
 
-    # Layer 2 — Mid explosive propellant body (240 Hz - 2.4 kHz) + crisp studio slap
-    raw_m = rng.standard_normal(n)
-    mid_core = butter_sos(raw_m, "band", (260.0, 2400.0), order=3) * np.exp(-t / 0.032)
-    mid_tail = butter_sos(raw_m, "band", (320.0, 1700.0), order=2) * np.exp(-t / 0.145) * 0.32
-    mid = 1.05 * mid_core + mid_tail
+    # 2. Procedural Layer 2 & 3 — Supersonic muzzle crack & crisp propellant snap
+    mid_snap = butter_sos(rng.standard_normal(n), "band", (280.0, 2600.0), order=3) * np.exp(-t / 0.028) * 0.85
+    supersonic_crack = (
+        butter_sos(rng.standard_normal(n), "band", (4500.0, 13500.0), order=3) * np.exp(-t / 0.0075) * 1.35
+        + butter_sos(rng.standard_normal(n), "band", (3200.0, 9800.0), order=2) * np.exp(-t / 0.052) * 0.36
+    )
 
-    # Layer 3 — High supersonic muzzle crack transient (4.2 - 12.5 kHz)
-    raw_h = rng.standard_normal(n)
-    crack = butter_sos(raw_h, "band", (4200.0, 12800.0), order=3) * np.exp(-t / 0.0085) * 1.35
-    sizzle = butter_sos(raw_h, "band", (3200.0, 9500.0), order=2) * np.exp(-t / 0.065) * 0.34
-    high = crack + sizzle
+    proc_core = pan_stereo((mid_snap + supersonic_crack).astype(np.float32), pan=-0.20)
+    proc_sub = pan_stereo(sub_chest.astype(np.float32), pan=0.0)  # Sub anchored dead-center
 
-    # Tight clean soundstage early reflections (14 ms & 31 ms — dry studio, zero muddy hall)
-    core = soft_sat((sub + mid + high) * 1.35, drive=2.2)
-    stereo = pan_stereo(core, pan=-0.24)
-    refl_l = butter_sos(core, "band", (220.0, 3400.0), order=2)
-    refl_r = butter_sos(rng.standard_normal(n) * np.exp(-t / 0.11), "band", (300.0, 2600.0), order=2) * 0.22
-    d1 = int(round(0.014 * SR))
-    d2 = int(round(0.031 * SR))
-    if d1 < n:
-        stereo[d1:, 0] += refl_l[:-d1] * 0.18
-        stereo[d1:, 1] += refl_l[:-d1] * 0.24
-    if d2 < n:
-        stereo[d2:, 0] += refl_l[:-d2] * 0.11
-        stereo[d2:, 1] += (refl_l[:-d2] * 0.14 + refl_r[:-d2] * 0.16)
+    out = np.zeros((n, 2), dtype=np.float32)
+    add_event(out, proc_sub, 0.0, gain=0.90)
+    add_event(out, proc_core, 0.0, gain=0.82)
 
-    stereo *= make_env(n, 0.0003, 0.12)[:, None]
-    return stereo.astype(np.float32)
+    # 3. Real WAV Sample A — Transient-aligned high-impact gunshot punch
+    wav_a = load_sample_wav("pd_gunshot_a.wav", align_transient=True)
+    na = min(n, len(wav_a))
+    ta = np.arange(na, dtype=np.float64) / SR
+    wav_a_shaped = butter_sos(wav_a[:na], "high", 65.0, order=2)
+    # Pan slightly left-of-center to match P320 muzzle position
+    wav_a_mono = np.mean(wav_a_shaped, axis=1)
+    wav_a_panned = pan_stereo(wav_a_mono, pan=-0.18) * (np.exp(-ta / 0.28)[:, None].astype(np.float32))
+    add_event(out, wav_a_panned, 0.0, gain=0.88)
+
+    # 4. Real WAV Sample B — Stereo-widened gunshot tail & acoustic chamber slap
+    wav_b = load_sample_wav("pd_gunshot_b.wav", align_transient=True)
+    nb = min(n, len(wav_b))
+    tb = np.arange(nb, dtype=np.float64) / SR
+    wav_b_hi = butter_sos(wav_b[:nb], "band", (160.0, 9500.0), order=2)
+    wav_b_wide = stereo_widen(wav_b_hi, width=1.65, haas_ms=4.5)
+    tail_env = make_env(nb, 0.003, 0.16) * np.exp(-tb / 0.36)
+    add_event(out, wav_b_wide * tail_env[:, None].astype(np.float32), 0.004, gain=0.62)
+
+    out = soft_sat(out * 1.18, drive=1.75)
+    out *= make_env(n, 0.0003, 0.12)[:, None].astype(np.float32)
+    return out
 
 
 def synth_slide_rack(rng: np.random.Generator, is_return: bool = False) -> np.ndarray:
-    """Crisp metallic Glock steel slide recoil stop (`is_return=False`) or battery lock (`True`)."""
-    dur = 0.13 if not is_return else 0.10
+    """Sharp metallic P320 steel slide blowback stop (`slide_max_back=38`) & battery lock (`slide_return=46`)."""
+    dur = 0.125 if not is_return else 0.105
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Rail metal friction scrape
-    rail = butter_sos(rng.standard_normal(n), "band", (1800.0, 6800.0), order=3)
-    rail_env = make_env(n, 0.006, dur * 0.72) * np.exp(-t / 0.038)
+    rail = butter_sos(rng.standard_normal(n), "band", (1900.0, 7400.0), order=3)
+    rail_env = make_env(n, 0.004, dur * 0.70) * np.exp(-t / 0.036)
 
-    # Resonant hardened-steel impact modes
     if not is_return:
-        modes = [(2480.0, 0.018, 0.48), (4720.0, 0.014, 0.42), (7650.0, 0.010, 0.30)]
-        sub_f = 155.0
+        modes = [(2560.0, 0.018, 0.52), (4890.0, 0.014, 0.45), (7820.0, 0.010, 0.34)]
+        sub_f = 162.0
     else:
-        modes = [(3120.0, 0.014, 0.50), (5840.0, 0.011, 0.38), (8910.0, 0.008, 0.26)]
-        sub_f = 190.0
+        modes = [(3240.0, 0.015, 0.55), (6020.0, 0.011, 0.42), (9180.0, 0.008, 0.30)]
+        sub_f = 198.0
 
     steel = np.zeros(n, dtype=np.float64)
     for freq, tau, amp in modes:
         steel += amp * np.sin(2.0 * math.pi * freq * t) * np.exp(-t / tau)
 
-    # Low frame thump + crisp transient click
-    sub = np.sin(2.0 * math.pi * sub_f * t) * np.exp(-t / 0.014) * 0.35
-    clack = butter_sos(rng.standard_normal(n), "band", (1100.0, 5200.0), order=2) * np.exp(-t / 0.009) * 0.62
+    sub = np.sin(2.0 * math.pi * sub_f * t) * np.exp(-t / 0.014) * 0.38
+    clack = butter_sos(rng.standard_normal(n), "band", (1200.0, 5600.0), order=2) * np.exp(-t / 0.008) * 0.68
 
-    mono = soft_sat((sub + clack + 0.55 * rail * rail_env + 0.78 * steel) * 1.1, drive=1.5)
-    mono *= make_env(n, 0.0005, 0.025)
-    return pan_stereo(mono, pan=-0.26)
+    mono = soft_sat((sub + clack + 0.58 * rail * rail_env + 0.85 * steel) * 1.18, drive=1.55)
+    mono *= make_env(n, 0.0004, 0.022)
+    return pan_stereo(mono, pan=-0.24)
 
 
 def synth_brass_shell_eject(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """High-pitched 9mm brass casing extractor ping + slow-mo tumbling shimmer + delicate clink."""
+    """Bright ringing 9mm brass casing extractor ping + slow-mo tumbling shimmer (`shell_eject_start=35..140`)."""
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Hollow 9mm brass cylinder ringing partials (bright, delicate, unmistakable)
-    f_modes = [(5380.0, 0.55), (7920.0, 0.40), (10850.0, 0.25), (13400.0, 0.14)]
+    f_modes = [(5480.0, 0.58), (8120.0, 0.44), (11100.0, 0.28), (13650.0, 0.16)]
 
-    # Initial crisp extractor ping at t=0
     ping = np.zeros(n, dtype=np.float64)
     for f, a in f_modes:
-        ping += a * np.sin(2.0 * math.pi * f * t) * np.exp(-t / 0.065)
-    ping_click = butter_sos(rng.standard_normal(n), "band", (5500.0, 12500.0), order=3) * np.exp(-t / 0.004) * 0.45
+        ping += a * np.sin(2.0 * math.pi * f * t) * np.exp(-t / 0.072)
+    ping_click = butter_sos(rng.standard_normal(n), "band", (5600.0, 13000.0), order=3) * np.exp(-t / 0.0038) * 0.50
 
-    # Slow-mo spinning air shimmer (tumbles fast first 0.45s, then slows down per contract!)
-    spin_rate = np.where(t < 0.45, 22.0, 5.2)
+    # Tumbling brass spin shimmer (fast initial eject 0..0.32s, then slow-mo spin)
+    spin_rate = np.where(t < 0.32, 26.0, 7.5)
     spin_phase = 2.0 * math.pi * np.cumsum(spin_rate) / SR
-    flutter = 0.55 + 0.45 * np.sin(spin_phase)
-    shimmer_env = make_env(n, 0.02, dur_s * 0.48) * np.exp(-t / 1.15)
+    flutter = 0.52 + 0.48 * np.sin(spin_phase)
+    shimmer_env = make_env(n, 0.015, dur_s * 0.42) * np.exp(-t / 1.05)
     shimmer = np.zeros(n, dtype=np.float64)
     for f, a in f_modes[:3]:
-        # Subtle Doppler pitch wobble from spinning brass cylinder
-        wobble_phase = 2.0 * math.pi * np.cumsum(f + 24.0 * np.sin(spin_phase)) / SR
-        shimmer += a * 0.22 * np.sin(wobble_phase)
+        wobble_phase = 2.0 * math.pi * np.cumsum(f + 30.0 * np.sin(spin_phase)) / SR
+        shimmer += a * 0.25 * np.sin(wobble_phase)
     shimmer *= flutter * shimmer_env
 
-    # Delicate studio floor double-clink near tail of shell ejection
     clink = np.zeros(n, dtype=np.float64)
-    for hit_t, amp in ((max(0.15, dur_s - 0.52), 0.52), (max(0.25, dur_s - 0.34), 0.30)):
+    for hit_t, amp in ((max(0.18, dur_s - 0.44), 0.48), (max(0.28, dur_s - 0.26), 0.28)):
         dt = np.maximum(0.0, t - hit_t)
         mask = (t >= hit_t).astype(np.float64)
         for f, a in f_modes:
-            clink += mask * amp * a * np.sin(2.0 * math.pi * (f * 1.03) * dt) * np.exp(-dt / 0.048)
+            clink += mask * amp * a * np.sin(2.0 * math.pi * (f * 1.025) * dt) * np.exp(-dt / 0.046)
 
-    mono = (0.72 * ping + 0.40 * ping_click + 0.50 * shimmer + 0.65 * clink).astype(np.float64)
-    pan_curve = np.linspace(-0.32, -0.58, n, dtype=np.float64)
-    return pan_dynamic(mono * make_env(n, 0.001, 0.08), pan_curve)
+    mono = (0.76 * ping + 0.44 * ping_click + 0.56 * shimmer + 0.62 * clink).astype(np.float64)
+    pan_curve = np.linspace(-0.28, -0.64, n, dtype=np.float64)
+    return pan_dynamic(mono * make_env(n, 0.0008, 0.07), pan_curve)
 
 
 # ==============================================================================
-# 3. BEAT 2 — CLEAN LOW-PASS SLOW-MO BULLET AIR SPIN WHOOSH (f=271..510)
+# 3. WHIP-PAN & SUPERSONIC BULLET-TAIL RIFLING SPIN (f=55..254, 0.90s..4.22s)
 # ==============================================================================
 
-def synth_slowmo_bullet_whoosh(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Clean, silky low-passed slow-mo spinning 9mm bullet air-cut whoosh (zero harsh sci-fi)."""
+def synth_camera_whip_whoosh(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+    """Punchy banking camera whip-whoosh (`f=55..92`, 0.90s..1.52s) swinging behind bullet tail."""
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / max(dur_s, 1e-6)
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    # Smooth bell envelope peaking smoothly past center as bullet approaches lens
-    bell = safe_pow(np.sin(math.pi * np.clip(u, 0.0, 1.0)), 1.35)
+    # Fast asymmetric attack peaking at 38% as camera whips around smoking muzzle
+    bell = safe_pow(np.sin(math.pi * safe_pow(u, 0.72)), 1.45)
 
-    # Sub air-displacement swell (50 - 165 Hz)
-    sub_air = butter_sos(rng.standard_normal(n), "band", (48.0, 165.0), order=3)
-    sub_tone = swept_sine(76.0, 56.0, dur_s, curve=1.2) * 0.24
-    sub = (0.85 * sub_air + sub_tone) * bell
+    # Sub air-pressure chest swipe (48 - 145 Hz)
+    sub = swept_sine(142.0, 54.0, dur_s, curve=0.55) * bell * 0.68
 
-    # Mid silky low-passed aerodynamic slipstream + rifling spin modulation (13 -> 11 Hz AM)
-    mid_raw = butter_sos(rng.standard_normal(n), "band", (175.0, 640.0), order=3)
-    spin_hz = 14.5 - 3.5 * u
-    spin_mod = 0.78 + 0.22 * np.sin(2.0 * math.pi * np.cumsum(spin_hz) / SR)
-    # Soft copper-in-air Doppler hum (strictly warm low-mid, low-passed)
-    hum = (
-        0.18 * swept_sine(340.0, 255.0, dur_s, curve=1.1)
-        + 0.09 * swept_sine(510.0, 382.0, dur_s, curve=1.1)
+    # Dynamic resonant bandpass sweep (320 Hz -> 1650 Hz -> 420 Hz)
+    swept_air_lo = butter_sos(rng.standard_normal(n), "band", (220.0, 1250.0), order=3) * bell * 0.75
+    swept_air_hi = (
+        butter_sos(rng.standard_normal(n), "band", (1100.0, 4800.0), order=3)
+        * safe_pow(bell, 1.8)
+        * 0.58
     )
-    mid = (0.72 * mid_raw * spin_mod + hum * spin_mod) * bell
 
-    # Delicate silky air-edge whisper (900 - 2200 Hz, strictly low-passed & subtle)
-    air_hi = butter_sos(rng.standard_normal(n), "band", (850.0, 2100.0), order=2) * spin_mod * bell * 0.22
-
-    mono = butter_sos((0.72 * sub + 0.85 * mid + air_hi), "low", 1950.0, order=2)
-    mono = soft_sat(mono * 1.15, drive=1.2) * make_env(n, 0.28, 0.35)
-    pan_curve = np.linspace(-0.55, 0.48, n, dtype=np.float64)
+    mono = soft_sat((sub + swept_air_lo + swept_air_hi) * 1.22, drive=1.5) * make_env(n, 0.015, 0.08)
+    pan_curve = np.linspace(-0.72, 0.38, n, dtype=np.float64)
     return pan_dynamic(mono, pan_curve)
 
 
+def synth_supersonic_bullet_spin_chase(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+    """
+    Menacing rhythmic 3D rifling spin Doppler pulse (`f=55..254`, 0.90s..4.22s):
+      - `135 Hz -> 88 Hz` Doppler pitch bend with accelerating rhythmic AM pulse
+      - Rotating 3D stereo pan (`sin` orbit tightening straight into chest center)
+      - Airy supersonic slipstream hiss & shock-cone edge building tension right to impact!
+    """
+    n = max(4, int(round(dur_s * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
+
+    # Tension crescendo: builds steadily from whip-pan handoff right up to vest chest slam!
+    crescendo = (0.36 + 0.64 * safe_pow(u, 1.25)) * make_env(n, 0.14, 0.025)
+
+    # Rhythmic rifling spin modulation (13.5 Hz -> 22.0 Hz tightening vortex pulse)
+    spin_hz = 13.5 + 8.5 * safe_pow(u, 1.35)
+    spin_phase = 2.0 * math.pi * np.cumsum(spin_hz) / SR
+    pulse = 0.52 + 0.48 * safe_pow(0.5 + 0.5 * np.sin(spin_phase), 1.75)
+
+    # 1. Sub aerodynamic pressure wave (52 - 96 Hz)
+    sub_wave = swept_sine(74.0, 52.0, dur_s, curve=1.1) * (0.45 + 0.35 * pulse) * crescendo * 0.56
+    sub_air = butter_sos(rng.standard_normal(n), "band", (46.0, 120.0), order=3) * pulse * crescendo * 0.42
+
+    # 2. Menacing 135 Hz -> 88 Hz Doppler rifling tone + 2nd harmonic copper-jacket hum
+    doppler_f1 = swept_sine(135.0, 88.0, dur_s, curve=1.08)
+    doppler_f2 = swept_sine(270.0, 176.0, dur_s, curve=1.08)
+    doppler_f3 = swept_sine(405.0, 264.0, dur_s, curve=1.08)
+    rifling_core = soft_sat(
+        (0.62 * doppler_f1 + 0.34 * doppler_f2 + 0.16 * doppler_f3) * pulse * crescendo * 1.25,
+        drive=1.45,
+    )
+
+    mid_wake = butter_sos(rng.standard_normal(n), "band", (220.0, 1350.0), order=3) * pulse * crescendo * 0.52
+
+    # 3. Airy supersonic boundary-layer hiss tightening in final 1.2s
+    hiss_boost = 0.45 + 0.55 * safe_pow(u, 2.0)
+    air_hiss = (
+        butter_sos(rng.standard_normal(n), "band", (2200.0, 8400.0), order=2)
+        * (0.65 + 0.35 * np.sin(spin_phase + 0.8))
+        * crescendo
+        * hiss_boost
+        * 0.28
+    )
+
+    # Rotating 3D stereo pan around listener, focusing onto Officer's chest (+0.12) at impact
+    orbit_width = 0.52 * (1.0 - 0.55 * u)
+    pan_curve = 0.12 * u + orbit_width * np.sin(2.0 * math.pi * np.cumsum(3.2 + 2.4 * u) / SR)
+
+    rot_mono = (rifling_core + mid_wake + air_hiss).astype(np.float64)
+    stereo = pan_dynamic(rot_mono, pan_curve)
+    stereo += pan_stereo((sub_wave + sub_air).astype(np.float32), pan=0.04)
+    return stereo.astype(np.float32)
+
+
 # ==============================================================================
-# 4. BEAT 3 — SMOOTH MECHANICAL 3D LAYER SEPARATION SLIDE
+# 4. DIRECT POLICE VEST CHEST IMPACT (`EV["vest_chest_hit"]=255`, 4.23s)
 # ==============================================================================
 
-def synth_layers_separation(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Clean tactile 6-layer 3D vest fan-out glide across stereo field + soft fabric sheen."""
-    n = max(4, int(round((dur_s + 0.35) * SR)))
+def synth_vest_chest_hit_hybrid(rng: np.random.Generator) -> np.ndarray:
+    """
+    Beat 2B direct POLICE vest chest impact (`EV["vest_chest_hit"]=255`, 4.23s):
+      - Heavy ballistic Kevlar chest slam sub + woven Cordura smack
+      - Real `pd_gunshot_c.wav` low-passed body impact transient
+      - Bright copper-on-vest spark snap + tactical duty gear/buckle rattle!
+    """
+    dur = 0.68
+    n = int(round(dur * SR))
+    t = np.arange(n, dtype=np.float64) / SR
+
+    # 1. Heavy ballistic Kevlar chest slam (Sub 42 - 122 Hz)
+    sub_slam = (
+        swept_sine(126.0, 43.0, dur, curve=0.24) * np.exp(-t / 0.095) * 1.18
+        + butter_sos(rng.standard_normal(n), "band", (40.0, 105.0), order=3) * np.exp(-t / 0.072) * 0.74
+    )
+
+    # 2. Real `pd_gunshot_c.wav` low-passed body impact punch (110 - 1650 Hz meaty kinetic thud)
+    wav_c = load_sample_wav("pd_gunshot_c.wav", align_transient=True)
+    nc = min(n, len(wav_c))
+    tc = np.arange(nc, dtype=np.float64) / SR
+    wav_c_body = butter_sos(wav_c[:nc], "band", (85.0, 1650.0), order=3)
+    wav_c_mono = np.mean(wav_c_body, axis=1) * np.exp(-tc / 0.14)
+
+    # 3. Woven Kevlar smack + copper jacket impact thock (240 Hz - 2.4 kHz)
+    kevlar_smack = butter_sos(rng.standard_normal(n), "band", (240.0, 2100.0), order=3) * np.exp(-t / 0.038) * 0.92
+    copper_thock = (
+        swept_sine(1240.0, 540.0, dur, curve=0.52) * np.exp(-t / 0.025) * 0.38
+        + swept_sine(2260.0, 1120.0, dur, curve=0.58) * np.exp(-t / 0.017) * 0.24
+    )
+
+    # 4. Bright spark snap + micro spark zings (4.0 - 12.8 kHz)
+    spark_crack = butter_sos(rng.standard_normal(n), "band", (4200.0, 12800.0), order=3) * np.exp(-t / 0.011) * 1.15
+    spark_ping = (
+        np.sin(2.0 * math.pi * 6580.0 * t) * np.exp(-t / 0.014) * 0.34
+        + np.sin(2.0 * math.pi * 9460.0 * t) * np.exp(-t / 0.009) * 0.26
+    )
+
+    # 5. Tactical POLICE vest gear / radio / polymer buckle rattle (35 ms .. 340 ms)
+    rattle_l = np.zeros(n, dtype=np.float64)
+    rattle_r = np.zeros(n, dtype=np.float64)
+    for k in range(12):
+        tk = 0.026 + k * 0.024 + rng.uniform(0.0, 0.010)
+        ik = int(round(tk * SR))
+        if 0 <= ik < n:
+            wlen = min(n - ik, int(round(rng.uniform(0.012, 0.028) * SR)))
+            tw = np.arange(wlen, dtype=np.float64) / SR
+            # Alternating polymer buckle clacks & metal D-ring jingles
+            f_gear = rng.uniform(1450.0, 3200.0) if (k % 2 == 0) else rng.uniform(4200.0, 8400.0)
+            clack = (
+                0.55 * rng.standard_normal(wlen)
+                + 0.45 * np.sin(2.0 * math.pi * f_gear * tw)
+            ) * np.exp(-tw / rng.uniform(0.004, 0.010)) * (0.42 * (0.88 ** k))
+            if k % 2 == 0:
+                rattle_l[ik : ik + wlen] += clack
+            else:
+                rattle_r[ik : ik + wlen] += clack
+
+    core_mono = np.zeros(n, dtype=np.float64)
+    core_mono += sub_slam + kevlar_smack + copper_thock + spark_crack + spark_ping
+    core_mono[:nc] += wav_c_mono * 1.15
+    core = soft_sat(core_mono * 1.15, drive=1.75) * make_env(n, 0.0003, 0.12)
+
+    stereo = pan_stereo(core, pan=0.12)
+    stereo[:, 0] += butter_sos(rattle_l, "band", (900.0, 9800.0), order=2) * 0.65
+    stereo[:, 1] += butter_sos(rattle_r, "band", (900.0, 9800.0), order=2) * 0.65
+    return stereo.astype(np.float32)
+
+
+# ==============================================================================
+# 5. BEAT 3 — 6-LAYER PNEUMATIC SERVO SPLIT, 4 HUD TICKS & TIGHT LOCK SETTLE
+# ==============================================================================
+
+def synth_layers_pneumatic_split(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+    """Precision pneumatic servo slide + 6-layer ballistic fabric fan-out (`306..385`)."""
+    total_dur = dur_s + 0.28
+    n = max(4, int(round(total_dur * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+    u = np.clip(t / max(total_dur, 1e-6), 0.0, 1.0)
     stereo = np.zeros((n, 2), dtype=np.float32)
 
-    # 6 staggered micro-slides matching the 6 separated vest layers fanning left -> right
+    # Clean pneumatic air-valve release puff + precision linear servo hum
+    valve_puff = butter_sos(rng.standard_normal(n), "band", (1600.0, 7800.0), order=2) * np.exp(-t / 0.065) * 0.34
+    servo_env = safe_pow(np.sin(math.pi * np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)), 1.25) * (t <= dur_s)
+    servo_whir = (
+        swept_sine(210.0, 460.0, total_dur, curve=0.72) * 0.20
+        + swept_sine(420.0, 920.0, total_dur, curve=0.72) * 0.11
+    ) * servo_env
+    add_event(stereo, pan_stereo((valve_puff + servo_whir).astype(np.float32), pan=0.0), 0.0, gain=0.75)
+
+    # 6 staggered micro-rail slides & crisp detents across the stereo field
     n_layers = 6
     for i in range(n_layers):
-        t0 = (i / float(n_layers)) * (dur_s * 0.42)
-        seg_dur = dur_s * 0.58 + 0.18
+        t0 = (i / float(n_layers)) * (dur_s * 0.44)
+        seg_dur = dur_s * 0.56 + 0.16
         ns = max(4, int(round(seg_dur * SR)))
         ts = np.arange(ns, dtype=np.float64) / SR
         us = ts / max(seg_dur, 1e-6)
 
-        env = safe_pow(np.sin(math.pi * np.clip(us, 0.0, 1.0)), 1.5)
-        # Soft precision air-rail glide + crisp woven fabric brush
-        f_lo = 260.0 + i * 55.0
-        f_hi = 1150.0 + i * 240.0
-        glide = butter_sos(rng.standard_normal(ns), "band", (f_lo, f_hi), order=3) * env * 0.48
-        sheen = butter_sos(rng.standard_normal(ns), "band", (3800.0, 8600.0), order=2) * env * 0.16
-        # Warm subtle low-mid mechanical body
-        body = swept_sine(110.0 + i * 16.0, 165.0 + i * 22.0, seg_dur, curve=0.8) * env * 0.14
+        env = safe_pow(np.sin(math.pi * np.clip(us, 0.0, 1.0)), 1.45)
+        f_lo = 280.0 + i * 60.0
+        f_hi = 1280.0 + i * 260.0
+        glide = butter_sos(rng.standard_normal(ns), "band", (f_lo, f_hi), order=3) * env * 0.50
+        sheen = butter_sos(rng.standard_normal(ns), "band", (4000.0, 9200.0), order=2) * env * 0.18
+        body = swept_sine(115.0 + i * 18.0, 178.0 + i * 24.0, seg_dur, curve=0.8) * env * 0.16
 
-        # Soft tactile settle detent near the end of each layer's slide
         detent_t = seg_dur * 0.80
         dt = np.maximum(0.0, ts - detent_t)
         mask = (ts >= detent_t).astype(np.float64)
         detent = mask * (
-            np.sin(2.0 * math.pi * (820.0 + i * 145.0) * dt) * np.exp(-dt / 0.016) * 0.22
-            + butter_sos(rng.standard_normal(ns), "band", (1800.0, 4800.0), order=2) * np.exp(-dt / 0.008) * 0.18
+            np.sin(2.0 * math.pi * (880.0 + i * 155.0) * dt) * np.exp(-dt / 0.015) * 0.26
+            + butter_sos(rng.standard_normal(ns), "band", (2200.0, 5800.0), order=2) * np.exp(-dt / 0.007) * 0.22
         )
 
-        pan_val = -0.52 + (i / 5.0) * 1.04
+        pan_val = -0.56 + (i / 5.0) * 1.12
         ev = pan_stereo((glide + sheen + body + detent).astype(np.float32), pan=pan_val)
-        add_event(stereo, ev, t0, gain=0.68)
+        add_event(stereo, ev, t0, gain=0.72)
 
-    stereo *= make_env(n, 0.04, 0.14)[:, None]
+    stereo *= make_env(n, 0.02, 0.12)[:, None].astype(np.float32)
     return stereo
 
 
-def synth_layers_settle(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Subtle clean lock-in slide as the 6 layers settle to 0.72 cutaway spacing before impact."""
-    n = max(4, int(round(dur_s * SR)))
-    t = np.arange(n, dtype=np.float64) / SR
-    u = t / max(dur_s, 1e-6)
-    env = safe_pow(np.sin(math.pi * np.clip(u, 0.0, 1.0)), 1.4)
+def synth_hud_label_ticks(rng: np.random.Generator, n_labels: int = 4) -> np.ndarray:
+    """
+    4 crisp staggered crystalline tech ticks (`labels_appear=355` + `0, 55, 110, 165 ms`):
+    Clean D-major harmonic crystal chimes + precision UI micro-transients panning left -> right.
+    """
+    spacing_s = 0.055  # Exact 0, 55, 110, 165 ms stagger!
+    tail_s = 0.16
+    dur = spacing_s * max(1, n_labels - 1) + tail_s
+    n = max(4, int(round(dur * SR)))
+    stereo = np.zeros((n, 2), dtype=np.float32)
 
-    air = butter_sos(rng.standard_normal(n), "band", (220.0, 1400.0), order=3) * env * 0.38
-    lock_t = dur_s * 0.82
-    dt = np.maximum(0.0, t - lock_t)
-    mask = (t >= lock_t).astype(np.float64)
-    lock = mask * (
-        np.sin(2.0 * math.pi * 195.0 * dt) * np.exp(-dt / 0.025) * 0.34
-        + np.sin(2.0 * math.pi * 1240.0 * dt) * np.exp(-dt / 0.012) * 0.20
+    # Ascending crystalline D-major partials (D6, F#6, A6, D7)
+    base_freqs = (1174.66, 1479.98, 1760.00, 2349.32)
+    for i in range(n_labels):
+        t0 = i * spacing_s
+        seg_dur = 0.11
+        ns = int(round(seg_dur * SR))
+        ts = np.arange(ns, dtype=np.float64) / SR
+        f0 = base_freqs[i % len(base_freqs)]
+
+        pop_body = swept_sine(360.0 + i * 45.0, 620.0 + i * 60.0, seg_dur, curve=0.45) * np.exp(-ts / 0.0065) * 0.34
+        tick = butter_sos(rng.standard_normal(ns), "band", (4600.0, 12200.0), order=3) * np.exp(-ts / 0.0020) * 0.55
+        crystal = (
+            np.sin(2.0 * math.pi * f0 * ts) * np.exp(-ts / 0.026) * 0.42
+            + np.sin(2.0 * math.pi * (f0 * 2.0) * ts) * np.exp(-ts / 0.012) * 0.20
+            + np.sin(2.0 * math.pi * (f0 * 3.0) * ts) * np.exp(-ts / 0.006) * 0.09
+        )
+        mono = (pop_body + tick + crystal) * make_env(ns, 0.0004, 0.025)
+        pan_val = -0.48 + (i / max(1, n_labels - 1)) * 0.96
+        add_event(stereo, pan_stereo(mono.astype(np.float32), pan=pan_val), t0, gain=0.88)
+
+    return stereo
+
+
+def synth_layers_lock_settle(rng: np.random.Generator, slide_dur_s: float) -> np.ndarray:
+    """Precision pneumatic slide-in (`f=540..582`) + crisp mechanical detent lock RIGHT at `layers_settle_impact=582`."""
+    total_dur = slide_dur_s + 0.16
+    n = max(4, int(round(total_dur * SR)))
+    t = np.arange(n, dtype=np.float64) / SR
+
+    u_slide = np.clip(t / max(slide_dur_s, 1e-6), 0.0, 1.0)
+    slide_env = safe_pow(np.sin(math.pi * u_slide), 1.35) * (t <= slide_dur_s)
+    air_glide = butter_sos(rng.standard_normal(n), "band", (240.0, 1550.0), order=3) * slide_env * 0.42
+    servo_down = swept_sine(390.0, 210.0, total_dur, curve=0.8) * slide_env * 0.16
+
+    # Tight lock-in click & sub-thock right at `t = slide_dur_s` (`layers_settle_impact=582`)
+    dt = np.maximum(0.0, t - slide_dur_s)
+    mask = (t >= slide_dur_s).astype(np.float64)
+    lock_sub = mask * swept_sine(165.0, 62.0, total_dur, curve=0.4) * np.exp(-dt / 0.028) * 0.52
+    lock_clack = mask * (
+        np.sin(2.0 * math.pi * 1380.0 * dt) * np.exp(-dt / 0.012) * 0.30
+        + np.sin(2.0 * math.pi * 3420.0 * dt) * np.exp(-dt / 0.007) * 0.22
+        + butter_sos(rng.standard_normal(n), "band", (1800.0, 7200.0), order=2) * np.exp(-dt / 0.006) * 0.44
     )
-    mono = (air + lock) * make_env(n, 0.03, 0.06)
-    return pan_stereo(mono.astype(np.float32), pan=0.0)
+
+    mono = soft_sat((air_glide + servo_down + lock_sub + lock_clack) * 1.15, drive=1.4) * make_env(n, 0.02, 0.05)
+    return pan_stereo(mono, pan=0.0)
 
 
 # ==============================================================================
-# 5. BEAT 4 — 3 PROGRESSIVE FABRIC/KEVLAR TEARS & COPPER SQUASH IMPACT
+# 6. BEAT 4 — PROGRESSIVE ARAMID FIBER RIPPING & HYBRID COPPER MUSHROOM CLIMAX
 # ==============================================================================
 
 def synth_layer_tear(
@@ -456,509 +740,494 @@ def synth_layer_tear(
     pan: float,
 ) -> np.ndarray:
     """
-    3 distinct progressive ballistic fabric/Kevlar tear rips:
-      - layer_idx=1 (L1 Outer Nylon): crisp sharp puncture + fast woven rip
-      - layer_idx=2 (L2 Kevlar 1): tougher aramid strand-snapping rip + heavier deceleration
-      - layer_idx=3 (L3 Kevlar 2): dense fiber shred + initial metallic copper nose bite
+    3 escalating high-tension ballistic fiber rip/snap bursts (`hit_l1=628`, `hit_l2=706`, `hit_l3=786`):
+    Each successive sheet has higher tensile snap pitch AND heavier kinetic sub-thud as the bullet slows!
     """
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / max(dur_s, 1e-6)
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    # Layer 1 (Sub): Progressive heavier deceleration punch (68 -> 58 -> 50 Hz)
-    sub_f0 = {1: 96.0, 2: 84.0, 3: 74.0}[layer_idx]
-    sub_f1 = {1: 58.0, 2: 50.0, 3: 43.0}[layer_idx]
-    sub_amp = {1: 0.56, 2: 0.72, 3: 0.88}[layer_idx]
-    sub = swept_sine(sub_f0, sub_f1, dur_s, curve=0.45) * np.exp(-t / (0.06 + 0.025 * layer_idx)) * sub_amp
+    # Layer 1 (Sub): Escalating heavier deceleration sub-thud (L1 -> L2 -> L3)
+    sub_f0 = {1: 98.0, 2: 88.0, 3: 78.0}[layer_idx]
+    sub_f1 = {1: 56.0, 2: 48.0, 3: 41.0}[layer_idx]
+    sub_amp = {1: 0.62, 2: 0.80, 3: 0.98}[layer_idx]
+    sub = (
+        swept_sine(sub_f0, sub_f1, dur_s, curve=0.40) * np.exp(-t / (0.065 + 0.028 * layer_idx)) * sub_amp
+        + butter_sos(rng.standard_normal(n), "band", (42.0, 95.0), order=3) * np.exp(-t / 0.065) * (0.25 * layer_idx)
+    )
 
-    # Layer 2 (Mid): Granular fiber-tearing burst train (staggered strand snaps)
-    rip_env = make_env(n, 0.008, dur_s * 0.38) * np.exp(-t / (dur_s * 0.62))
-    n_strands = {1: 14, 2: 20, 3: 26}[layer_idx]
+    # Layer 2 (Mid): High-tension aramid strand-snapping burst train (escalating count & tension pitch)
+    rip_env = make_env(n, 0.005, dur_s * 0.36) * np.exp(-t / (dur_s * 0.64))
+    n_strands = {1: 18, 2: 26, 3: 34}[layer_idx]
     strand_impulses = np.zeros(n, dtype=np.float64)
     for k in range(n_strands):
-        # Strands snap densely near puncture then trail off as bullet clears layer
-        tk = (k / float(n_strands)) ** 1.25 * (dur_s * 0.76) + rng.uniform(0.0, 0.012)
+        tk = (k / float(n_strands)) ** 1.20 * (dur_s * 0.78) + rng.uniform(0.0, 0.010)
         ik = int(round(tk * SR))
         if 0 <= ik < n:
-            wlen = min(n - ik, int(round(rng.uniform(0.006, 0.018) * SR)))
+            wlen = min(n - ik, int(round(rng.uniform(0.005, 0.016) * SR)))
             tw = np.arange(wlen, dtype=np.float64) / SR
-            f_snap = rng.uniform(520.0 + layer_idx * 140.0, 2100.0 + layer_idx * 350.0)
+            # Higher aramid tension snap frequency on each deeper Kevlar sheet
+            f_snap = rng.uniform(580.0 + layer_idx * 220.0, 2200.0 + layer_idx * 480.0)
             burst = (
-                rng.standard_normal(wlen) * 0.65
-                + np.sin(2.0 * math.pi * f_snap * tw) * 0.35
-            ) * np.exp(-tw / rng.uniform(0.003, 0.009))
-            strand_impulses[ik : ik + wlen] += burst * rng.uniform(0.45, 1.0)
+                rng.standard_normal(wlen) * 0.62
+                + np.sin(2.0 * math.pi * f_snap * tw) * 0.38
+            ) * np.exp(-tw / rng.uniform(0.0028, 0.0085))
+            strand_impulses[ik : ik + wlen] += burst * rng.uniform(0.55, 1.05)
 
-    mid_band = {1: (620.0, 2800.0), 2: (460.0, 2400.0), 3: (340.0, 2100.0)}[layer_idx]
-    mid_base = butter_sos(rng.standard_normal(n), "band", mid_band, order=3) * rip_env * 0.58
-    mid_strands = butter_sos(strand_impulses, "band", (380.0, 3600.0), order=2) * 0.92
+    mid_band = {1: (540.0, 2700.0), 2: (620.0, 3100.0), 3: (700.0, 3500.0)}[layer_idx]
+    mid_base = butter_sos(rng.standard_normal(n), "band", mid_band, order=3) * rip_env * 0.62
+    mid_strands = butter_sos(strand_impulses, "band", (420.0, 4200.0), order=2) * 1.02
     mid = mid_base + mid_strands
 
-    # Layer 3 (High): Crisp nylon zzz-rip vs taut Kevlar fray vs copper edge scrape
-    hi_band = {1: (4400.0, 11800.0), 2: (3800.0, 10800.0), 3: (3200.0, 9800.0)}[layer_idx]
-    hi_mod = 0.65 + 0.35 * np.sin(2.0 * math.pi * (38.0 - 8.0 * layer_idx) * t)
-    high = butter_sos(rng.standard_normal(n), "band", hi_band, order=3) * rip_env * hi_mod * 0.62
+    # Layer 3 (High): Sharp ballistic weave rip + high-tension aramid whip-snap
+    hi_band = {1: (3800.0, 10500.0), 2: (4200.0, 11500.0), 3: (4600.0, 12600.0)}[layer_idx]
+    hi_mod = 0.62 + 0.38 * np.sin(2.0 * math.pi * (34.0 + 5.0 * layer_idx) * t)
+    high = butter_sos(rng.standard_normal(n), "band", hi_band, order=3) * rip_env * hi_mod * (0.58 + 0.08 * layer_idx)
 
-    # Extra copper-nose friction bite on Layer 3 as bullet begins flattening
+    # Initial copper-jacket deformation bite on Layer 3
     copper_bite = np.zeros(n, dtype=np.float64)
     if layer_idx == 3:
-        bite_env = safe_pow(np.sin(math.pi * np.clip(u, 0.0, 1.0)), 1.6)
+        bite_env = safe_pow(np.sin(math.pi * u), 1.5)
         copper_bite = (
-            swept_sine(2450.0, 1620.0, dur_s, curve=0.9) * 0.18
-            + swept_sine(3680.0, 2510.0, dur_s, curve=0.9) * 0.11
+            swept_sine(2580.0, 1680.0, dur_s, curve=0.85) * 0.22
+            + swept_sine(3840.0, 2580.0, dur_s, curve=0.85) * 0.14
         ) * bite_env
 
-    mono = soft_sat((sub + mid + high + copper_bite) * 1.18, drive=1.55)
-    mono *= make_env(n, 0.002, 0.06)
+    mono = soft_sat((sub + mid + high + copper_bite) * 1.22, drive=1.65)
+    mono *= make_env(n, 0.0015, 0.055)
     return pan_stereo(mono, pan=pan)
 
 
-def synth_copper_squash_impact(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+def synth_copper_mushroom_climax(rng: np.random.Generator, dur_s: float) -> np.ndarray:
     """
-    Hero climax Foley (`hit_l4_mushroom_start`..`mushroom_peak`):
-    Heavy metallic copper mushrooming impact + ductile metal compression groan inside the BGM mute!
+    Beat 4C Hero Climax (`hit_l4_mushroom_start=858..mushroom_peak=936`) inside BGM mute (`844..864`):
+      - Real `cc0_sub_braam.wav` (tightened envelope + visceral sub-drop)
+      - Heavy malleable copper-on-Kevlar anvil crunch & downward ductile pitch bend
+      - Hyper-taut aramid lock snap + ductile metal yield micro-crackles!
     """
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / max(dur_s, 1e-6)
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    # Layer 1 — Heavy Sub kinetic slam (42 - 82 Hz)
-    sub_hit = swept_sine(112.0, 42.0, dur_s, curve=0.22) * np.exp(-t / 0.16) * 1.15
-    sub_body = butter_sos(rng.standard_normal(n), "band", (38.0, 92.0), order=3) * np.exp(-t / 0.12) * 0.72
-    sub = sub_hit + sub_body
+    # 1. Real `cc0_sub_braam.wav` — tightened impact envelope + seismic sub-drop
+    braam = load_sample_wav("cc0_sub_braam.wav", align_transient=True)
+    nb = min(n, len(braam))
+    tb = np.arange(nb, dtype=np.float64) / SR
+    # Low-pass & mid-focus the braam so it punches like a cinema sub-drop without muddying narration
+    braam_sub = butter_sos(braam[:nb], "low", 190.0, order=3)
+    braam_growl = butter_sos(braam[:nb], "band", (190.0, 950.0), order=2) * 0.45
+    braam_env = make_env(nb, 0.003, min(0.38, dur_s * 0.35)) * np.exp(-tb / 0.62)
+    braam_layer = (braam_sub + braam_growl) * braam_env[:, None].astype(np.float32)
 
-    # Layer 2 — Malleable copper-jacket squash + heavy downward modal bend (240 Hz - 1.9 kHz)
-    # Copper is dense & ductile — pitch bends downward as nose flattens wide into Kevlar
-    squash_env = make_env(n, 0.003, dur_s * 0.30) * np.exp(-t / (dur_s * 0.58))
-    cu_m1 = swept_sine(780.0, 390.0, dur_s, curve=0.65) * 0.42
-    cu_m2 = swept_sine(1340.0, 740.0, dur_s, curve=0.72) * 0.28
-    cu_m3 = swept_sine(2080.0, 1210.0, dur_s, curve=0.78) * 0.16
-    metal_body = soft_sat((cu_m1 + cu_m2 + cu_m3) * squash_env * 1.45, drive=1.9)
+    # 2. Procedural seismic sub-drop (118 Hz -> 38 Hz)
+    sub_drop = (
+        swept_sine(118.0, 38.0, dur_s, curve=0.24) * np.exp(-t / 0.22) * 1.12
+        + butter_sos(rng.standard_normal(n), "band", (38.0, 88.0), order=3) * np.exp(-t / 0.14) * 0.68
+    )
 
-    crunch_raw = butter_sos(rng.standard_normal(n), "band", (280.0, 1850.0), order=3)
-    crunch_env = np.exp(-t / 0.055) * 0.90 + safe_pow(np.sin(math.pi * np.clip(u, 0.0, 1.0)), 1.5) * 0.35
-    mid = 0.78 * metal_body + 0.72 * crunch_raw * crunch_env
+    # 3. Heavy malleable copper-on-Kevlar anvil crunch + ductile downward modal bend
+    squash_env = make_env(n, 0.002, dur_s * 0.28) * np.exp(-t / (dur_s * 0.55))
+    anvil_strike = (
+        np.sin(2.0 * math.pi * 640.0 * t) * np.exp(-t / 0.032) * 0.48
+        + np.sin(2.0 * math.pi * 1480.0 * t) * np.exp(-t / 0.020) * 0.36
+    )
+    cu_m1 = swept_sine(840.0, 395.0, dur_s, curve=0.62) * 0.44
+    cu_m2 = swept_sine(1420.0, 750.0, dur_s, curve=0.68) * 0.30
+    cu_m3 = swept_sine(2240.0, 1220.0, dur_s, curve=0.74) * 0.18
+    metal_squash = soft_sat((anvil_strike + (cu_m1 + cu_m2 + cu_m3) * squash_env) * 1.50, drive=1.95)
 
-    # Layer 3 — High copper flare crackle + hyper-taut Kevlar grip snap (4.0 - 11.5 kHz)
-    snap = butter_sos(rng.standard_normal(n), "band", (4200.0, 11500.0), order=3) * np.exp(-t / 0.018) * 0.92
-    # Ductile metal yield micro-crackles across flattening window
-    crackle = np.zeros(n, dtype=np.float64)
-    for k in range(24):
-        tk = (k / 24.0) * (dur_s * 0.80) + rng.uniform(0.0, 0.015)
+    crunch_raw = butter_sos(rng.standard_normal(n), "band", (260.0, 2100.0), order=3)
+    crunch_env = np.exp(-t / 0.062) * 0.95 + safe_pow(np.sin(math.pi * u), 1.45) * 0.38
+    mid = 0.82 * metal_squash + 0.76 * crunch_raw * crunch_env
+
+    # 4. High copper mushroom flare snap + 28 ductile metal grain crackles
+    snap = butter_sos(rng.standard_normal(n), "band", (4200.0, 12200.0), order=3) * np.exp(-t / 0.016) * 0.98
+    crackle_l = np.zeros(n, dtype=np.float64)
+    crackle_r = np.zeros(n, dtype=np.float64)
+    for k in range(28):
+        tk = (k / 28.0) * (dur_s * 0.82) + rng.uniform(0.0, 0.014)
         ik = int(round(tk * SR))
         if 0 <= ik < n:
-            wlen = min(n - ik, int(round(0.007 * SR)))
+            wlen = min(n - ik, int(round(0.0075 * SR)))
             tw = np.arange(wlen, dtype=np.float64) / SR
-            crackle[ik : ik + wlen] += (
-                np.sin(2.0 * math.pi * rng.uniform(3400.0, 7800.0) * tw) * np.exp(-tw / 0.0025)
-                * rng.uniform(0.25, 0.65)
+            grain = (
+                np.sin(2.0 * math.pi * rng.uniform(3200.0, 8400.0) * tw)
+                * np.exp(-tw / 0.0026)
+                * rng.uniform(0.28, 0.68)
             )
-    high = snap + crackle * 0.55
+            if k % 2 == 0:
+                crackle_l[ik : ik + wlen] += grain
+            else:
+                crackle_r[ik : ik + wlen] += grain
 
-    center = soft_sat((sub + mid + high) * 1.15, drive=1.7)
-    # Subtle stereo width on crunch & high flare while sub stays dead-center
-    w_l = butter_sos(rng.standard_normal(n), "band", (900.0, 6200.0), order=2) * np.exp(-t / 0.08) * 0.16
-    w_r = butter_sos(rng.standard_normal(n), "band", (900.0, 6200.0), order=2) * np.exp(-t / 0.08) * 0.16
-    stereo = np.stack([center + w_l, center + w_r], axis=-1).astype(np.float32)
-    stereo *= make_env(n, 0.001, 0.12)[:, None]
+    center = (0.88 * sub_drop + mid + snap).astype(np.float32)
+    stereo = np.stack([center + crackle_l * 0.58, center + crackle_r * 0.58], axis=-1).astype(np.float32)
+    stereo[:nb] += braam_layer * 0.82
+    stereo = soft_sat(stereo * 1.12, drive=1.75)
+    stereo *= make_env(n, 0.0008, 0.12)[:, None].astype(np.float32)
     return stereo
 
 
 # ==============================================================================
-# 6. BEAT 5 — KEVLAR ROPE-NET STRETCH GROAN, FOAM THUMP & DEAD STOP
+# 7. BEAT 5 — KEVLAR CATCH NET STRETCH & TRAUMA FOAM DEAD STOP (960..1192)
 # ==============================================================================
 
 def synth_kevlar_net_stretch(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """
-    Taut braided Kevlar rope-net stretch groan (`hit_l5_net_start`..`net_stretch_peak`):
-    Pitch-rising stick-slip braided cord tension + spreading stereo fiber load.
-    """
+    """High-tension braided Kevlar rope-cable groan (`hit_l5_net_start=960..net_stretch_peak=1128`)."""
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / max(dur_s, 1e-6)
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    # Smooth rising tension envelope peaking near net_stretch_peak
-    tension_env = safe_pow(np.clip(u / 0.88, 0.0, 1.0), 0.75) * make_env(n, 0.04, 0.24)
+    tension_env = safe_pow(np.clip(u / 0.86, 0.0, 1.0), 0.72) * make_env(n, 0.035, 0.22)
 
-    # Layer 1 — Low sub-bass load swell (44 -> 66 Hz rising tension)
+    # Low taut cable load swell (44 -> 68 Hz)
     sub = (
-        swept_sine(44.0, 66.0, dur_s, curve=1.15) * 0.52
-        + butter_sos(rng.standard_normal(n), "band", (42.0, 88.0), order=3) * 0.38
+        swept_sine(44.0, 68.0, dur_s, curve=1.15) * 0.56
+        + butter_sos(rng.standard_normal(n), "band", (42.0, 90.0), order=3) * 0.40
     ) * tension_env
 
-    # Layer 2 — Braided rope stick-slip creak & taut cord resonant groan (175 -> 740 Hz)
-    # Organic stick-slip pulse modulation (slowing slightly at peak stretch)
-    slip_rate = 26.0 - 11.0 * u
+    # Braided rope-cable stick-slip creak & pitch-rising harmonic groan
+    slip_rate = 28.0 - 12.0 * u
     slip_phase = 2.0 * math.pi * np.cumsum(slip_rate) / SR
-    stick_slip = 0.55 + 0.45 * safe_pow(0.5 + 0.5 * np.sin(slip_phase), 2.2)
+    stick_slip = 0.50 + 0.50 * safe_pow(0.5 + 0.5 * np.sin(slip_phase), 2.3)
 
     groan = (
-        swept_sine(175.0, 325.0, dur_s, curve=1.25) * 0.40
-        + swept_sine(355.0, 665.0, dur_s, curve=1.25) * 0.26
-        + swept_sine(540.0, 960.0, dur_s, curve=1.30) * 0.14
+        swept_sine(168.0, 340.0, dur_s, curve=1.22) * 0.44
+        + swept_sine(336.0, 680.0, dur_s, curve=1.22) * 0.28
+        + swept_sine(510.0, 1020.0, dur_s, curve=1.28) * 0.16
     ) * stick_slip * tension_env
 
-    cord_noise = butter_sos(rng.standard_normal(n), "band", (340.0, 1850.0), order=3) * stick_slip * tension_env * 0.42
-    mid = soft_sat((groan + cord_noise) * 1.2, drive=1.45)
+    cord_noise = butter_sos(rng.standard_normal(n), "band", (320.0, 2100.0), order=3) * stick_slip * tension_env * 0.46
+    mid = soft_sat((groan + cord_noise) * 1.25, drive=1.5)
 
-    # Layer 3 — Spreading high-tension aramid fiber twangs across wide stereo field
-    hi_l = butter_sos(rng.standard_normal(n), "band", (3400.0, 8600.0), order=3) * stick_slip * tension_env * 0.24
-    hi_r = butter_sos(rng.standard_normal(n), "band", (3400.0, 8600.0), order=3) * stick_slip * tension_env * 0.24
+    # Wide stereo aramid cord twangs spreading the shockwave outward L & R
+    hi_l = butter_sos(rng.standard_normal(n), "band", (3200.0, 8800.0), order=3) * stick_slip * tension_env * 0.26
+    hi_r = butter_sos(rng.standard_normal(n), "band", (3200.0, 8800.0), order=3) * stick_slip * tension_env * 0.26
 
-    # Individual taut yarn ping/creak accents widening outward L & R to sell "spreading the energy"
     spread_l = np.zeros(n, dtype=np.float64)
     spread_r = np.zeros(n, dtype=np.float64)
-    for k in range(18):
-        tk = 0.12 + (k / 18.0) * (dur_s * 0.80)
+    for k in range(22):
+        tk = 0.08 + (k / 22.0) * (dur_s * 0.84)
         ik = int(round(tk * SR))
         if 0 <= ik < n:
-            wlen = min(n - ik, int(round(0.045 * SR)))
+            wlen = min(n - ik, int(round(0.048 * SR)))
             tw = np.arange(wlen, dtype=np.float64) / SR
-            f_twang = 480.0 + k * 42.0 + rng.uniform(-20.0, 20.0)
-            twang = np.sin(2.0 * math.pi * f_twang * tw) * np.exp(-tw / 0.015) * 0.18
+            f_twang = 460.0 + k * 44.0 + rng.uniform(-18.0, 18.0)
+            twang = np.sin(2.0 * math.pi * f_twang * tw) * np.exp(-tw / 0.016) * 0.22
             if k % 2 == 0:
                 spread_l[ik : ik + wlen] += twang
             else:
                 spread_r[ik : ik + wlen] += twang
 
-    left = (0.82 * sub + 0.78 * mid + hi_l + spread_l).astype(np.float32)
-    right = (0.82 * sub + 0.78 * mid + hi_r + spread_r).astype(np.float32)
+    left = (0.84 * sub + 0.80 * mid + hi_l + spread_l).astype(np.float32)
+    right = (0.84 * sub + 0.80 * mid + hi_r + spread_r).astype(np.float32)
     return np.stack([left, right], axis=-1)
 
 
-def synth_foam_cushion_thump(rng: np.random.Generator) -> np.ndarray:
-    """Deep damped trauma-foam cushion compression *whoomp-thump* (`foam_cushion_peak`)."""
-    dur = 0.52
+def synth_foam_air_whoomp(rng: np.random.Generator) -> np.ndarray:
+    """Deep memory-foam air-compression *whoomp* (`foam_cushion_peak=1170`)."""
+    dur = 0.54
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Sub warm cushioned pillowy thump (38 - 82 Hz)
-    sub = swept_sine(84.0, 39.0, dur, curve=0.45) * np.exp(-t / 0.135) * 1.05
-    # Damped closed-cell foam squish body (150 - 460 Hz)
-    mid = butter_sos(rng.standard_normal(n), "band", (145.0, 480.0), order=3) * np.exp(-t / 0.095) * 0.52
-    # Soft compressed-air puff (650 - 2100 Hz)
-    puff = butter_sos(rng.standard_normal(n), "band", (650.0, 2100.0), order=2) * make_env(n, 0.015, 0.28) * np.exp(-t / 0.12) * 0.22
+    # Deep pneumatic foam compression sub whoomp (92 -> 38 Hz)
+    sub = swept_sine(92.0, 38.0, dur, curve=0.42) * np.exp(-t / 0.145) * 1.12
+    # Viscoelastic memory-foam cell compression body (130 - 520 Hz)
+    mid = butter_sos(rng.standard_normal(n), "band", (130.0, 520.0), order=3) * make_env(n, 0.012, 0.26) * np.exp(-t / 0.11) * 0.64
+    # Escaping micro-pore air whoomp sigh (580 - 2400 Hz)
+    air_puff = (
+        butter_sos(rng.standard_normal(n), "band", (580.0, 2400.0), order=2)
+        * make_env(n, 0.018, 0.30)
+        * np.exp(-t / 0.13)
+        * 0.32
+    )
 
-    mono = soft_sat((sub + mid + puff) * 1.12, drive=1.35) * make_env(n, 0.008, 0.14)
-    return pan_stereo(mono, pan=0.04)
+    mono = soft_sat((sub + mid + air_puff) * 1.18, drive=1.4) * make_env(n, 0.006, 0.12)
+    return pan_stereo(mono, pan=0.03)
 
 
 def synth_bullet_dead_stop(rng: np.random.Generator) -> np.ndarray:
-    """Clean elastic micro-rebound *tuck* + complete kinetic dead-stop settle (`bullet_dead_stop`)."""
-    dur = 0.34
+    """Crisp damped kinetic dead-stop thud (`bullet_dead_stop=1192`)."""
+    dur = 0.32
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Short damped sub-knock signaling final zero velocity
-    knock = swept_sine(72.0, 48.0, dur, curve=0.5) * np.exp(-t / 0.048) * 0.62
-    # Subtle Kevlar fabric settle + damped copper rest tap
-    tap = (
-        np.sin(2.0 * math.pi * 310.0 * t) * np.exp(-t / 0.022) * 0.25
-        + butter_sos(rng.standard_normal(n), "band", (500.0, 2400.0), order=2) * np.exp(-t / 0.042) * 0.28
+    thud_sub = swept_sine(82.0, 46.0, dur, curve=0.45) * np.exp(-t / 0.052) * 0.78
+    thud_mid = (
+        np.sin(2.0 * math.pi * 285.0 * t) * np.exp(-t / 0.022) * 0.32
+        + butter_sos(rng.standard_normal(n), "band", (420.0, 2200.0), order=3) * np.exp(-t / 0.035) * 0.38
     )
-    # Soft high fiber relaxation sigh
-    relax = butter_sos(rng.standard_normal(n), "band", (2400.0, 6200.0), order=2) * make_env(n, 0.02, 0.18) * np.exp(-t / 0.11) * 0.12
+    lock_tick = butter_sos(rng.standard_normal(n), "band", (2400.0, 6400.0), order=2) * np.exp(-t / 0.012) * 0.24
 
-    mono = (knock + tap + relax) * make_env(n, 0.004, 0.09)
-    return pan_stereo(mono.astype(np.float32), pan=0.0)
+    mono = soft_sat((thud_sub + thud_mid + lock_tick) * 1.15, drive=1.35) * make_env(n, 0.002, 0.08)
+    return pan_stereo(mono, pan=0.0)
 
 
 # ==============================================================================
-# 7. BEAT 6 — VEST BLUNT CHEST THUD & RELIEVED CLOTH SETTLE
+# 8. BEAT 6 — RIB-PUNCH, GLOVE RUSTLE, COPPER PLINK, COIN-ZIP FLICK & HERO BOOM
 # ==============================================================================
 
-def synth_vest_blunt_thud(rng: np.random.Generator) -> np.ndarray:
-    """Punchy real-time 1.0x blunt chest impact against ballistic vest (`defender_punch`)."""
-    dur = 0.48
+def synth_ribcage_vest_punch(rng: np.random.Generator) -> np.ndarray:
+    """Heavy blunt ribcage vest punch (`defender_punch=1274`) + sharp tactical breath/cloth jolt."""
+    dur = 0.50
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Layer 1 — Heavy blunt chest punch sub (42 - 78 Hz)
+    # Heavy blunt sternum/ribcage punch sub (112 -> 42 Hz)
     sub = (
-        swept_sine(104.0, 42.0, dur, curve=0.28) * np.exp(-t / 0.095) * 1.10
-        + butter_sos(rng.standard_normal(n), "band", (40.0, 95.0), order=3) * np.exp(-t / 0.075) * 0.65
+        swept_sine(112.0, 42.0, dur, curve=0.26) * np.exp(-t / 0.098) * 1.18
+        + butter_sos(rng.standard_normal(n), "band", (40.0, 98.0), order=3) * np.exp(-t / 0.078) * 0.70
     )
 
-    # Layer 2 — Heavy ballistic nylon vest slap + torso knock (180 - 720 Hz)
-    mid = butter_sos(rng.standard_normal(n), "band", (175.0, 740.0), order=3) * np.exp(-t / 0.042) * 0.88
+    # Dense ballistic carrier slap + hollow chest resonance (165 - 780 Hz)
+    chest_res = np.sin(2.0 * math.pi * 168.0 * t) * np.exp(-t / 0.048) * 0.36
+    mid = chest_res + butter_sos(rng.standard_normal(n), "band", (175.0, 820.0), order=3) * np.exp(-t / 0.044) * 0.92
 
-    # Layer 3 — Crisp outer jacket cloth snap & step-back fabric rustle (2.2 - 7.5 kHz)
-    cloth_hit = butter_sos(rng.standard_normal(n), "band", (2200.0, 7800.0), order=2) * np.exp(-t / 0.026) * 0.42
-    rustle_t = np.maximum(0.0, t - 0.09)
-    rustle_mask = (t >= 0.09).astype(np.float64)
+    # Crisp tactical Cordura snap & recoil jacket rustle (1.8 - 8.2 kHz)
+    cloth_hit = butter_sos(rng.standard_normal(n), "band", (1900.0, 8200.0), order=2) * np.exp(-t / 0.025) * 0.48
+    rustle_t = np.maximum(0.0, t - 0.085)
+    rustle_mask = (t >= 0.085).astype(np.float64)
     rustle = (
-        butter_sos(rng.standard_normal(n), "band", (900.0, 4800.0), order=2)
-        * rustle_mask * np.exp(-rustle_t / 0.14) * 0.24
+        butter_sos(rng.standard_normal(n), "band", (850.0, 5200.0), order=2)
+        * rustle_mask
+        * np.exp(-rustle_t / 0.15)
+        * 0.28
     )
 
-    mono = soft_sat((sub + mid + cloth_hit + rustle) * 1.15, drive=1.6) * make_env(n, 0.001, 0.10)
-    return pan_stereo(mono, pan=0.14)
+    mono = soft_sat((sub + mid + cloth_hit + rustle) * 1.18, drive=1.65) * make_env(n, 0.0008, 0.10)
+    return pan_stereo(mono, pan=0.12)
 
 
-def synth_vest_chest_hit_spark(rng: np.random.Generator) -> np.ndarray:
-    """
-    Beat 2B direct vest chest impact (`EV["vest_chest_hit"]`, f=305):
-    Punchy 3-layer ballistic Kevlar thump + dense nylon smack + hot metallic spark snap bursts!
-    """
-    dur = 0.56
+def synth_leather_glove_reach(rng: np.random.Generator) -> np.ndarray:
+    """Tactile matte-leather tactical glove creak & sleeve reach rustle (`slug_reach_start=1380`)."""
+    dur = 0.72
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
+    u = np.clip(t / dur, 0.0, 1.0)
+    env = safe_pow(np.sin(math.pi * u), 1.35)
 
-    # Layer 1 — Tight sub-bass kinetic impact thump (44 - 118 Hz)
-    sub_hit = swept_sine(118.0, 44.0, dur, curve=0.25) * np.exp(-t / 0.088) * 1.12
-    sub_body = butter_sos(rng.standard_normal(n), "band", (40.0, 102.0), order=3) * np.exp(-t / 0.068) * 0.70
-    sub = sub_hit + sub_body
+    # Soft sleeve & carrier fabric brush
+    cloth = butter_sos(rng.standard_normal(n), "band", (520.0, 3600.0), order=2) * env * 0.22
 
-    # Layer 2 — Ballistic nylon/Kevlar weave slap + dense copper bullet compression bite (220 Hz - 2.4 kHz)
-    slap = butter_sos(rng.standard_normal(n), "band", (220.0, 1950.0), order=3) * np.exp(-t / 0.036) * 0.96
-    copper_thock = (
-        swept_sine(1180.0, 520.0, dur, curve=0.55) * np.exp(-t / 0.024) * 0.34
-        + swept_sine(2150.0, 1060.0, dur, curve=0.60) * np.exp(-t / 0.016) * 0.22
-    )
-    mid = slap + copper_thock
-
-    # Layer 3 — Sharp metallic spark snap + micro spark sizzle zings (3.8 - 12.5 kHz)
-    spark_crack = butter_sos(rng.standard_normal(n), "band", (4200.0, 12400.0), order=3) * np.exp(-t / 0.012) * 1.18
-    spark_ping = (
-        np.sin(2.0 * math.pi * 6420.0 * t) * np.exp(-t / 0.014) * 0.34
-        + np.sin(2.0 * math.pi * 9280.0 * t) * np.exp(-t / 0.009) * 0.26
-    )
-    sparks_l = np.zeros(n, dtype=np.float64)
-    sparks_r = np.zeros(n, dtype=np.float64)
-    for k in range(10):
-        tk = 0.008 + k * 0.022 + rng.uniform(0.0, 0.012)
+    # Subtle leather-finger flex micro-creaks (stick-slip 420 - 1350 Hz)
+    creak = np.zeros(n, dtype=np.float64)
+    for k in range(9):
+        tk = 0.10 + k * 0.055 + rng.uniform(-0.01, 0.01)
         ik = int(round(tk * SR))
         if 0 <= ik < n:
-            wlen = min(n - ik, int(round(rng.uniform(0.008, 0.020) * SR)))
+            wlen = min(n - ik, int(round(0.024 * SR)))
             tw = np.arange(wlen, dtype=np.float64) / SR
-            f_z = rng.uniform(4800.0, 10600.0)
-            zing = (
-                (0.55 * np.sin(2.0 * math.pi * f_z * tw) + 0.45 * rng.standard_normal(wlen))
-                * np.exp(-tw / rng.uniform(0.003, 0.007))
-                * rng.uniform(0.28, 0.62)
-            )
-            if k % 2 == 0:
-                sparks_l[ik : ik + wlen] += zing
-            else:
-                sparks_r[ik : ik + wlen] += zing
+            f_c = 540.0 + k * 48.0
+            creak[ik : ik + wlen] += np.sin(2.0 * math.pi * f_c * tw) * np.exp(-tw / 0.008) * 0.14
 
-    core = soft_sat((sub + mid + spark_crack + spark_ping) * 1.18, drive=1.75) * make_env(n, 0.0004, 0.11)
-    stereo = pan_stereo(core, pan=0.14)
-    stereo[:, 0] += butter_sos(sparks_l, "band", (3800.0, 12500.0), order=2) * 0.48
-    stereo[:, 1] += butter_sos(sparks_r, "band", (3800.0, 12500.0), order=2) * 0.48
-    return stereo.astype(np.float32)
+    mono = (cloth + butter_sos(creak, "band", (400.0, 2400.0), order=2)) * make_env(n, 0.04, 0.08)
+    return pan_stereo(mono.astype(np.float32), pan=0.14)
 
 
-def synth_label_tech_pops(rng: np.random.Generator, n_labels: int = 4) -> np.ndarray:
+def synth_slug_pluck_plink(rng: np.random.Generator) -> np.ndarray:
     """
-    Beat 3 subtle crisp tech-click pops as the 4 3D callout labels appear (`EV["labels_appear"]`):
-    Staggered left -> right precision micro-clicks (clean modern science UI polish, never harsh).
+    Crisp metallic copper pinch *plink* (`slug_pluck=1455`):
+    Leather-glove pinch + Kevlar weave unhook tug + bright ringing flattened-copper plink!
     """
-    spacing_s = 0.105
-    tail_s = 0.18
-    dur = spacing_s * max(1, n_labels - 1) + tail_s
-    n = max(4, int(round(dur * SR)))
-    stereo = np.zeros((n, 2), dtype=np.float32)
-
-    # Ascending clean D-major-friendly subtle precision tones (D6, F#6, A6, D7 feel, softly damped)
-    base_freqs = (1174.66, 1479.98, 1760.00, 2349.32)
-    for i in range(n_labels):
-        t0 = i * spacing_s
-        seg_dur = 0.095
-        ns = int(round(seg_dur * SR))
-        ts = np.arange(ns, dtype=np.float64) / SR
-        f0 = base_freqs[i % len(base_freqs)]
-
-        # Soft tactile low-mid pop body + crisp precision micro-tick + silky damped ping
-        pop_body = swept_sine(310.0 + i * 35.0, 520.0 + i * 50.0, seg_dur, curve=0.5) * np.exp(-ts / 0.0075) * 0.32
-        tick = butter_sos(rng.standard_normal(ns), "band", (3800.0, 9600.0), order=3) * np.exp(-ts / 0.0024) * 0.46
-        ping = (
-            np.sin(2.0 * math.pi * f0 * ts) * np.exp(-ts / 0.022) * 0.34
-            + np.sin(2.0 * math.pi * (f0 * 2.0) * ts) * np.exp(-ts / 0.009) * 0.12
-        )
-        mono = (pop_body + tick + ping) * make_env(ns, 0.0005, 0.024)
-        pan_val = -0.44 + (i / max(1, n_labels - 1)) * 0.88
-        add_event(stereo, pan_stereo(mono.astype(np.float32), pan=pan_val), t0, gain=0.82)
-
-    return stereo
-
-
-def synth_slug_pluck(rng: np.random.Generator) -> np.ndarray:
-    """
-    Beat 6B metallic pinch pluck (`EV["slug_pluck"]`, f=1735):
-    Tactile leather-glove pinch + ballistic-fabric unhook pop + bright flattened-copper metallic tink!
-    """
-    dur = 0.28
+    dur = 0.32
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
 
-    # Layer 1 — Soft damped vest-fabric release pop (145 -> 86 Hz)
-    pop = swept_sine(148.0, 86.0, dur, curve=0.45) * np.exp(-t / 0.018) * 0.42
+    # Soft damped vest-fabric release pop (155 -> 88 Hz)
+    pop = swept_sine(155.0, 88.0, dur, curve=0.45) * np.exp(-t / 0.018) * 0.44
 
-    # Layer 2 — Tactical glove grip pinch + Kevlar weave unhook tug (480 Hz - 2.9 kHz)
-    grip = butter_sos(rng.standard_normal(n), "band", (480.0, 2900.0), order=3) * np.exp(-t / 0.022) * 0.68
-    tug_t = np.maximum(0.0, t - 0.018)
-    tug_mask = (t >= 0.018).astype(np.float64)
-    unhook = butter_sos(rng.standard_normal(n), "band", (1400.0, 5200.0), order=3) * tug_mask * np.exp(-tug_t / 0.011) * 0.72
+    # Tactical leather pinch + tight Kevlar fiber unhook snap
+    grip = butter_sos(rng.standard_normal(n), "band", (520.0, 3100.0), order=3) * np.exp(-t / 0.020) * 0.68
+    tug_t = np.maximum(0.0, t - 0.015)
+    tug_mask = (t >= 0.015).astype(np.float64)
+    unhook = butter_sos(rng.standard_normal(n), "band", (1500.0, 5800.0), order=3) * tug_mask * np.exp(-tug_t / 0.010) * 0.74
 
-    # Layer 3 — Ductile flattened-copper slug metallic *tink-pluck* partials (3.1 - 10.2 kHz)
-    cu_t = np.maximum(0.0, t - 0.016)
-    cu_mask = (t >= 0.016).astype(np.float64)
-    copper_tink = cu_mask * (
-        np.sin(2.0 * math.pi * 3140.0 * cu_t) * np.exp(-cu_t / 0.036) * 0.46
-        + np.sin(2.0 * math.pi * 5290.0 * cu_t) * np.exp(-cu_t / 0.024) * 0.34
-        + np.sin(2.0 * math.pi * 7860.0 * cu_t) * np.exp(-cu_t / 0.014) * 0.20
+    # Crisp resonant flattened-copper coin/slug *plink* partials (3.28, 5.46, 8.12, 10.6 kHz)
+    cu_t = np.maximum(0.0, t - 0.014)
+    cu_mask = (t >= 0.014).astype(np.float64)
+    copper_plink = cu_mask * (
+        np.sin(2.0 * math.pi * 3280.0 * cu_t) * np.exp(-cu_t / 0.048) * 0.52
+        + np.sin(2.0 * math.pi * 5460.0 * cu_t) * np.exp(-cu_t / 0.032) * 0.38
+        + np.sin(2.0 * math.pi * 8120.0 * cu_t) * np.exp(-cu_t / 0.020) * 0.24
+        + np.sin(2.0 * math.pi * 10640.0 * cu_t) * np.exp(-cu_t / 0.012) * 0.14
     )
-    click = butter_sos(rng.standard_normal(n), "band", (4800.0, 11200.0), order=3) * cu_mask * np.exp(-cu_t / 0.0035) * 0.52
+    plink_tick = butter_sos(rng.standard_normal(n), "band", (5200.0, 12500.0), order=3) * cu_mask * np.exp(-cu_t / 0.0030) * 0.56
 
-    mono = soft_sat((pop + grip + unhook + copper_tink + click) * 1.15, drive=1.45) * make_env(n, 0.001, 0.045)
-    return pan_stereo(mono, pan=0.16)
+    mono = soft_sat((pop + grip + unhook + copper_plink + plink_tick) * 1.18, drive=1.45) * make_env(n, 0.0008, 0.045)
+    return pan_stereo(mono, pan=0.18)
 
 
-def synth_slug_flick_zip(rng: np.random.Generator) -> np.ndarray:
+def synth_slug_flick_coin_zip(rng: np.random.Generator) -> np.ndarray:
     """
-    Beat 6C heroic flick whoosh + metallic copper zip (`EV["slug_flick"]`, f=1875):
-    Crisp thumb/finger flick snap + brisk right-to-left air whoosh + spinning copper Doppler zip!
+    Beat 6C Heroic Flick (`slug_flick=1565`, 26.07s):
+    Sharp martial-arts wrist-snap whoosh + spinning metallic coin-zip *ping* flying past the
+    left speaker (`pan +0.25 -> -0.95` with dramatic pitch-drop Doppler)!
     """
-    dur = 0.62
+    dur = 0.74
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / dur
+    u = np.clip(t / dur, 0.0, 1.0)
 
-    # Layer 1 — Snappy wrist-flick air punch (58 - 142 Hz)
-    sub = swept_sine(142.0, 56.0, dur, curve=0.35) * np.exp(-t / 0.055) * 0.56
-
-    # Layer 2 — Brisk heroic wrist-flick air whoosh sweeping cleanly right -> left
-    whoosh_env = safe_pow(np.sin(math.pi * np.clip(u / 0.72, 0.0, 1.0)), 1.45) * (u <= 0.72)
-    whoosh = butter_sos(rng.standard_normal(n), "band", (320.0, 2900.0), order=3) * whoosh_env * 0.78
-    flick_snap = butter_sos(rng.standard_normal(n), "band", (1600.0, 6800.0), order=3) * np.exp(-t / 0.008) * 0.72
-
-    # Layer 3 — Crisp metallic coin-flick ping + rapid spinning copper Doppler zip out of frame
-    ping = (
-        np.sin(2.0 * math.pi * 4320.0 * t) * np.exp(-t / 0.032) * 0.44
-        + np.sin(2.0 * math.pi * 6840.0 * t) * np.exp(-t / 0.020) * 0.30
+    # 1. Sharp martial-arts wrist-snap low-air punch (165 -> 54 Hz)
+    wrist_sub = swept_sine(165.0, 54.0, dur, curve=0.30) * np.exp(-t / 0.052) * 0.68
+    wrist_whip_env = safe_pow(np.sin(math.pi * np.clip(u / 0.42, 0.0, 1.0)), 1.35) * (u <= 0.42)
+    wrist_whoosh = (
+        butter_sos(rng.standard_normal(n), "band", (280.0, 3800.0), order=3) * wrist_whip_env * 0.92
+        + butter_sos(rng.standard_normal(n), "band", (1800.0, 7600.0), order=3) * np.exp(-t / 0.009) * 0.80
     )
-    spin_mod = 0.62 + 0.38 * np.sin(2.0 * math.pi * (28.0 - 8.0 * u) * t)
-    zip_env = make_env(n, 0.006, 0.24) * np.exp(-t / 0.22)
-    metal_zip = (
-        swept_sine(4180.0, 2150.0, dur, curve=0.75) * 0.28
-        + swept_sine(6240.0, 3280.0, dur, curve=0.75) * 0.16
-        + butter_sos(rng.standard_normal(n), "band", (3600.0, 10800.0), order=2) * 0.26
-    ) * spin_mod * zip_env
 
-    mono = soft_sat((sub + whoosh + flick_snap + ping + metal_zip) * 1.15, drive=1.45) * make_env(n, 0.0006, 0.08)
-    # Pan right-to-left matching `heroic_slug_throw_offset_at` (dx = -1.65 * dt toward viewer left)
-    pan_curve = np.linspace(0.24, -0.82, n, dtype=np.float64)
+    # 2. Bright thumb-flick metallic coin *ping* at launch (t=0)
+    coin_ping = (
+        np.sin(2.0 * math.pi * 4480.0 * t) * np.exp(-t / 0.058) * 0.56
+        + np.sin(2.0 * math.pi * 7120.0 * t) * np.exp(-t / 0.038) * 0.40
+        + np.sin(2.0 * math.pi * 10280.0 * t) * np.exp(-t / 0.022) * 0.24
+    )
+
+    # 3. Spinning flattened-copper coin-zip whizzing past camera left with Doppler pitch drop!
+    spin_mod = 0.55 + 0.45 * np.sin(2.0 * math.pi * np.cumsum(34.0 - 12.0 * u) / SR)
+    flyby_bell = safe_pow(np.sin(math.pi * np.clip(u / 0.85, 0.0, 1.0)), 1.15) * (u <= 0.85) * np.exp(-t / 0.34)
+    # S-curve Doppler drop as slug passes right beside lens around t ~ 0.18s
+    doppler_curve = 1.0 / (1.0 + np.exp((t - 0.18) / 0.055))  # 1.0 -> 0.0 smoothly across lens pass
+    f_zip1 = 2350.0 + 2450.0 * doppler_curve  # 4800 Hz -> 2350 Hz
+    f_zip2 = 3650.0 + 3650.0 * doppler_curve  # 7300 Hz -> 3650 Hz
+    p_zip1 = 2.0 * math.pi * np.cumsum(f_zip1) / SR
+    p_zip2 = 2.0 * math.pi * np.cumsum(f_zip2) / SR
+    coin_zip = (
+        0.34 * np.sin(p_zip1)
+        + 0.20 * np.sin(p_zip2)
+        + 0.32 * butter_sos(rng.standard_normal(n), "band", (2800.0, 11200.0), order=2)
+    ) * spin_mod * flyby_bell
+
+    mono = soft_sat((wrist_sub + wrist_whoosh + coin_ping + coin_zip) * 1.18, drive=1.5) * make_env(n, 0.0005, 0.08)
+    # Exact fast sweep from Officer's hand (+0.25) whizzing past left speaker (-0.95)
+    pan_curve = 0.25 + (-0.95 - 0.25) * safe_pow(np.clip(u / 0.68, 0.0, 1.0), 0.78)
     return pan_dynamic(mono, pan_curve)
 
 
-def synth_relieved_cloth_settle(rng: np.random.Generator) -> np.ndarray:
-    """Subtle organic vest/glove cloth shift as officer steadies and reaches for the slug."""
-    dur = 0.65
-    n = int(round(dur * SR))
+def synth_heroic_closeup_boom(rng: np.random.Generator, dur_s: float = 2.35) -> np.ndarray:
+    """Subtle heroic cinema bass boom rise on the final close-up (`f=1635`, 27.23s)."""
+    n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
-    u = t / dur
-    env = safe_pow(np.sin(math.pi * np.clip(u, 0.0, 1.0)), 1.5)
+    u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    cloth = butter_sos(rng.standard_normal(n), "band", (550.0, 3200.0), order=2) * env * 0.16
-    air = butter_sos(rng.standard_normal(n), "band", (900.0, 2600.0), order=2) * safe_pow(np.sin(math.pi * np.clip((u - 0.18) / 0.72, 0.0, 1.0)), 1.6) * 0.11
-    return pan_stereo((cloth + air).astype(np.float32), pan=0.10)
+    # Smooth swell peaking around 0.55s then warm cinematic decay before 30.0s end
+    swell = safe_pow(np.sin(math.pi * safe_pow(u, 0.62)), 1.35) * np.exp(-t / 1.65)
+    # Warm D-major tonic sub-rise (D1/D2: 52 Hz -> 73.42 Hz subtle lift + warm 36.7 Hz fundamental)
+    sub_boom = (
+        swept_sine(49.0, 73.42, dur_s, curve=0.65) * 0.48
+        + np.sin(2.0 * math.pi * 55.0 * t) * np.exp(-t / 0.55) * 0.34
+    ) * swell
+    air_warmth = butter_sos(rng.standard_normal(n), "band", (55.0, 240.0), order=2) * swell * 0.20
+
+    mono = soft_sat((sub_boom + air_warmth) * 0.95, drive=1.25) * make_env(n, 0.08, 0.38)
+    return stereo_widen(pan_stereo(mono, pan=0.0), width=1.18, haas_ms=0.0)
 
 
-def synth_transition_whoosh(rng: np.random.Generator, dur_s: float = 0.34, pan_from: float = -0.35, pan_to: float = 0.35) -> np.ndarray:
-    """Light, silky camera-cut air whoosh (non-distracting modern science-video polish)."""
+def synth_transition_whoosh(
+    rng: np.random.Generator,
+    dur_s: float = 0.28,
+    pan_from: float = -0.35,
+    pan_to: float = 0.35,
+) -> np.ndarray:
+    """Clean, subtle camera-cut air polish whoosh."""
     n = max(4, int(round(dur_s * SR)))
     u = np.linspace(0.0, 1.0, n, dtype=np.float64)
     env = safe_pow(np.sin(math.pi * u), 1.6)
-    air = butter_sos(rng.standard_normal(n), "band", (220.0, 1650.0), order=2) * env * 0.30
+    air = butter_sos(rng.standard_normal(n), "band", (220.0, 1750.0), order=2) * env * 0.30
     return pan_dynamic(air, np.linspace(pan_from, pan_to, n, dtype=np.float64))
 
 
 # ==============================================================================
-# MASTER SFX ASSEMBLY
+# MASTER SFX ASSEMBLY (Exact 30.000 s = 1,440,000 Stereo Samples)
 # ==============================================================================
 
 def build_sfx_stem(out_path: Path | None = None) -> Path:
-    """Synthesize and write exact `DURATION_S` (36.000 s) 48 kHz stereo `sfx_stem.wav` synced ±1f to `EV`."""
+    """Synthesize and write exact `DURATION_S` (30.000 s) 48 kHz stereo `sfx_stem.wav` synced ±1f to `EV`."""
     target = Path(out_path) if out_path is not None else SFX_STEM_PATH
     rng = np.random.default_rng(_RNG_SEED)
     bus = np.zeros((TOTAL_SAMPLES, CHANNELS), dtype=np.float32)
 
-    # 0. Continuous clean studio room tone bed
+    # 0. Continuous clean studio room tone bed (-39 dB RMS)
     bus += synth_studio_room_tone(rng)
 
-    # 1. Beat 1 — Glock trigger click, 9mm gunshot crack + punch, slide rack, brass shell spin/clink
-    add_event(bus, synth_glock_trigger_click(rng), ev_s("trigger_pull"), gain=0.62)
-    add_event(bus, synth_gunshot_9mm(rng), ev_s("gunshot"), gain=0.95)
-    add_event(bus, synth_slide_rack(rng, is_return=False), ev_s("slide_max_back"), gain=0.58)
-    add_event(bus, synth_slide_rack(rng, is_return=True), ev_s("slide_return"), gain=0.44)
+    # 1. Beat 1A — Crisp steel sear click (f=30), Hybrid PD 9mm gunshot (f=33), slide rack (38, 46) & brass spin (35..140)
+    add_event(bus, synth_steel_sear_click(rng), ev_s("trigger_pull"), gain=0.68)
+    add_event(bus, synth_hybrid_gunshot_9mm(rng), ev_s("gunshot"), gain=0.96)
+    add_event(bus, synth_slide_rack(rng, is_return=False), ev_s("slide_max_back"), gain=0.62)
+    add_event(bus, synth_slide_rack(rng, is_return=True), ev_s("slide_return"), gain=0.48)
 
     shell_dur = max(0.6, ev_s("shell_eject_end") - ev_s("shell_eject_start"))
-    add_event(bus, synth_brass_shell_eject(rng, shell_dur), ev_s("shell_eject_start"), gain=0.56)
+    add_event(bus, synth_brass_shell_eject(rng, shell_dur), ev_s("shell_eject_start"), gain=0.58)
 
-    # 2. Beat 2 — Slow-mo bullet spin whoosh -> DIRECT vest chest hit thump + metallic spark snap
-    b2_f0 = C.BEATS["beat2_bullet_hit"][0]
-    b2_start = frame_s(b2_f0)
-    b2_hit_s = ev_s("vest_chest_hit")
-    b2_whoosh_dur = max(0.6, b2_hit_s - b2_start + 0.08)
-    add_event(bus, synth_transition_whoosh(rng, 0.28, -0.35, 0.30), b2_start - 0.10, gain=0.30)
-    add_event(bus, synth_slowmo_bullet_whoosh(rng, b2_whoosh_dur), b2_start, gain=0.66)
-    add_event(bus, synth_vest_chest_hit_spark(rng), b2_hit_s, gain=0.96)
+    # 2. Beat 1B..2A — Banking camera whip-whoosh (f=55..92) -> Supersonic rifling spin Doppler chase (f=55..254)
+    whip_start_s = frame_s(55)
+    whip_dur_s = max(0.30, frame_s(92) - whip_start_s)
+    add_event(bus, synth_camera_whip_whoosh(rng, whip_dur_s), whip_start_s, gain=0.76)
 
-    # 3. Beat 3 — Smooth 6-layer separation slide + crisp 3D label tech-click pops + settle before impact
+    chase_end_s = frame_s(EV["vest_chest_hit"] - 1)  # f=254 (4.217s)
+    chase_dur_s = max(0.8, chase_end_s - whip_start_s + 0.04)
+    add_event(bus, synth_supersonic_bullet_spin_chase(rng, chase_dur_s), whip_start_s, gain=0.68)
+
+    # 3. Beat 2B — Direct POLICE vest chest impact (f=255, 4.233s) with `pd_gunshot_c.wav` + spark + gear rattle
+    add_event(bus, synth_vest_chest_hit_hybrid(rng), ev_s("vest_chest_hit"), gain=0.98)
+
+    # 4. Beat 3 — 6-Layer pneumatic servo split (306..385) + 4 crystalline HUD label ticks (355 + 0,55,110,165ms) + lock settle (582)
     b3_f0 = C.BEATS["beat3_layers_labels"][0]
-    add_event(bus, synth_transition_whoosh(rng, 0.30, 0.30, -0.30), frame_s(b3_f0) - 0.08, gain=0.28)
+    add_event(bus, synth_transition_whoosh(rng, 0.28, 0.28, -0.28), frame_s(b3_f0) - 0.08, gain=0.28)
+
     split_dur = max(0.4, ev_s("layers_split_full") - ev_s("layers_split_start"))
-    add_event(bus, synth_layers_separation(rng, split_dur), ev_s("layers_split_start"), gain=0.72)
+    add_event(bus, synth_layers_pneumatic_split(rng, split_dur), ev_s("layers_split_start"), gain=0.74)
 
     n_labels = max(1, len(getattr(C, "LAYER_LABEL_SPECS", (1, 2, 3, 4))))
-    add_event(bus, synth_label_tech_pops(rng, n_labels=n_labels), ev_s("labels_appear"), gain=0.46)
+    add_event(bus, synth_hud_label_ticks(rng, n_labels=n_labels), ev_s("labels_appear"), gain=0.58)
 
-    settle_start = frame_s(610)
-    settle_dur = max(0.25, ev_s("layers_settle_impact") - settle_start + 0.08)
-    add_event(bus, synth_layers_settle(rng, settle_dur), settle_start, gain=0.48)
+    settle_start_s = frame_s(540)
+    settle_slide_dur = max(0.25, ev_s("layers_settle_impact") - settle_start_s)
+    add_event(bus, synth_layers_lock_settle(rng, settle_slide_dur), settle_start_s, gain=0.58)
 
-    # 4. Beat 4 — 3 distinct progressive fabric/Kevlar tear rips (hit_l1, hit_l2, hit_l3)
+    # 5. Beat 4A/4B — Progressive ballistic aramid fiber ripping (hit_l1=628, hit_l2=706, hit_l3=786)
     d_l1 = max(0.45, ev_s("exit_l1") - ev_s("hit_l1") + 0.12)
-    d_l2 = max(0.55, ev_s("exit_l2") - ev_s("hit_l2") + 0.14)
-    d_l3 = max(0.65, ev_s("exit_l3") - ev_s("hit_l3") + 0.16)
-    add_event(bus, synth_layer_tear(rng, 1, d_l1, pan=-0.22), ev_s("hit_l1"), gain=0.76)
-    add_event(bus, synth_layer_tear(rng, 2, d_l2, pan=-0.06), ev_s("hit_l2"), gain=0.84)
-    add_event(bus, synth_layer_tear(rng, 3, d_l3, pan=0.08), ev_s("hit_l3"), gain=0.92)
+    d_l2 = max(0.52, ev_s("exit_l2") - ev_s("hit_l2") + 0.14)
+    d_l3 = max(0.60, ev_s("exit_l3") - ev_s("hit_l3") + 0.16)
+    add_event(bus, synth_layer_tear(rng, 1, d_l1, pan=-0.22), ev_s("hit_l1"), gain=0.78)
+    add_event(bus, synth_layer_tear(rng, 2, d_l2, pan=-0.06), ev_s("hit_l2"), gain=0.86)
+    add_event(bus, synth_layer_tear(rng, 3, d_l3, pan=0.08), ev_s("hit_l3"), gain=0.94)
 
-    # 5. Beat 4C — Heavy metallic copper squash impact (hit_l4_mushroom_start..mushroom_peak)
-    mush_dur = max(0.85, ev_s("mushroom_peak") - ev_s("hit_l4_mushroom_start") + 0.20)
-    add_event(bus, synth_copper_squash_impact(rng, mush_dur), ev_s("hit_l4_mushroom_start"), gain=1.00)
+    # 6. Beat 4C — Layer 4 Copper Mushroom Climax (`hit_l4_mushroom_start=858..936`) + `cc0_sub_braam.wav`
+    mush_dur = max(0.95, ev_s("mushroom_peak") - ev_s("hit_l4_mushroom_start") + 0.25)
+    add_event(bus, synth_copper_mushroom_climax(rng, mush_dur), ev_s("hit_l4_mushroom_start"), gain=1.00)
 
-    # 6. Beat 5 — Taut Kevlar rope-net stretch groan (hit_l5_net_start..net_stretch_peak)
-    net_dur = max(1.0, ev_s("net_stretch_peak") - ev_s("hit_l5_net_start") + 0.30)
-    add_event(bus, synth_kevlar_net_stretch(rng, net_dur), ev_s("hit_l5_net_start"), gain=0.82)
+    # 7. Beat 5 — High-tension Kevlar catch net groan (960..1128) + memory-foam air whoomp (1170) + dead stop (1192)
+    net_dur = max(1.0, ev_s("net_stretch_peak") - ev_s("hit_l5_net_start") + 0.28)
+    add_event(bus, synth_kevlar_net_stretch(rng, net_dur), ev_s("hit_l5_net_start"), gain=0.84)
+    add_event(bus, synth_foam_air_whoomp(rng), ev_s("foam_cushion_peak"), gain=0.92)
+    add_event(bus, synth_bullet_dead_stop(rng), ev_s("bullet_dead_stop"), gain=0.78)
 
-    # 7. Beat 5B — Deep cushioned foam thump + final dead stop (foam_cushion_peak, bullet_dead_stop)
-    add_event(bus, synth_foam_cushion_thump(rng), ev_s("foam_cushion_peak"), gain=0.90)
-    add_event(bus, synth_bullet_dead_stop(rng), ev_s("bullet_dead_stop"), gain=0.72)
-
-    # 8. Beat 6 — Vest blunt chest thud, reach cloth rustle, metallic slug pluck & heroic flick zip
+    # 8. Beat 6 — Ribcage vest punch (1274) -> leather glove reach (1380) -> copper plink (1455) -> coin-zip flick (1565) -> hero boom (1635)
     b6_f0 = C.BEATS["beat6_hero_throw"][0]
-    add_event(bus, synth_transition_whoosh(rng, 0.26, -0.25, 0.25), frame_s(b6_f0) - 0.10, gain=0.28)
-    add_event(bus, synth_vest_blunt_thud(rng), ev_s("defender_punch"), gain=0.96)
+    add_event(bus, synth_transition_whoosh(rng, 0.26, -0.25, 0.25), frame_s(b6_f0) - 0.08, gain=0.28)
+    add_event(bus, synth_ribcage_vest_punch(rng), ev_s("defender_punch"), gain=0.96)
     if "slug_reach_start" in EV:
-        add_event(bus, synth_relieved_cloth_settle(rng), ev_s("slug_reach_start"), gain=0.38)
-    add_event(bus, synth_slug_pluck(rng), ev_s("slug_pluck"), gain=0.78)
-    add_event(bus, synth_slug_flick_zip(rng), ev_s("slug_flick"), gain=0.86)
+        add_event(bus, synth_leather_glove_reach(rng), ev_s("slug_reach_start"), gain=0.52)
+    add_event(bus, synth_slug_pluck_plink(rng), ev_s("slug_pluck"), gain=0.84)
+    add_event(bus, synth_slug_flick_coin_zip(rng), ev_s("slug_flick"), gain=0.92)
 
-    # Safety 26 Hz high-pass rumble guard + clean peak ceiling (0.86) + 12ms micro-edges
+    hero_closeup_s = frame_s(1635)
+    hero_boom_dur = min(2.40, max(0.8, float(DURATION_S) - hero_closeup_s - 0.15))
+    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.46)
+
+    # Safety 26 Hz high-pass rumble guard + clean peak ceiling (0.88) + 12ms clickless micro-edges
     bus = butter_sos(bus, "high", 26.0, order=2)
     peak = float(np.max(np.abs(bus)))
-    if peak > 0.86:
-        bus *= 0.86 / peak
+    if peak > 0.88:
+        bus *= 0.88 / peak
     edge = int(round(0.012 * SR))
     bus[:edge] *= np.linspace(0.0, 1.0, edge, dtype=np.float32)[:, None]
     bus[-edge:] *= np.linspace(1.0, 0.0, edge, dtype=np.float32)[:, None]
 
     write_wav_pcm16(target, bus, sr=SR)
     print(
-        f"[SFX] Wrote {target} ({TOTAL_SAMPLES} samples, {DURATION_S:.2f}s @ {SR}Hz, "
+        f"[SFX] Wrote {target} ({TOTAL_SAMPLES} samples, {DURATION_S:.3f}s @ {SR}Hz, "
         f"peak={float(np.max(np.abs(bus))):.3f})"
     )
     return target

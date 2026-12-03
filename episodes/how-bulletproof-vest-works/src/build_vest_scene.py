@@ -1,11 +1,11 @@
 """
 build_vest_scene.py — Master Blender 5.3.0 Cycles Scene Assembler for
-`how-bulletproof-vest-works` V2 Director's Cut: "How a Bulletproof Vest Works"
-(36.0 s, 2160 frames @ 60 fps, 9:16 Portrait, Clean Sky-Blue Studio & Native-4K Standard).
+`how-bulletproof-vest-works` V5 30s Cinema Master: "How a Bulletproof Vest Works"
+(30.0 s, 1800 frames @ 60 fps, 9:16 Portrait, Clean Sky-Blue Studio & Native-4K Standard).
 
 CLI Usage:
   blender --background --python-exit-code 1 --python src/build_vest_scene.py -- \
-    --preview-frames 24,46,115,235,308,520,760,935,1075,1335,1770,1910 \
+    --preview-frames 18,36,130,205,258,460,670,815,905,1120,1455,1585 \
     --samples 20 --scale 100 --frames-dir /tmp/qa_frames --use-8bit
 """
 from __future__ import annotations
@@ -132,7 +132,7 @@ def _parse_frames_csv(csv_str: str) -> list[int]:
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser(description="Build and render how-bulletproof-vest-works in Blender 5.3.0 Cycles.")
-    ap.add_argument("--preview-frames", default="", help="Comma-separated frame list (e.g. '30,46,120')")
+    ap.add_argument("--preview-frames", default="", help="Comma-separated frame list (e.g. '18,36,130,205')")
     ap.add_argument("--frame-start", type=int, default=1)
     ap.add_argument("--frame-end", type=int, default=C.TOTAL_FRAMES)
     ap.add_argument("--samples", type=int, default=16)

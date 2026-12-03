@@ -1,27 +1,29 @@
 """
-hero_gun_and_layers.py — V3 Cinema Director's Cut Hero Props for `how-bulletproof-vest-works`
+hero_gun_and_layers.py — V5 30.0s Cinema Master Hero Props for `how-bulletproof-vest-works`
 
 1. Photoreal 4K Tactical P320 Handgun (`build_hero_glock`):
    - Primary `p320_tactical_blendkit` (`78f8c399`) -> `glock_4k_blendkit` (`177bc8a2`) -> `glock_clean_blendkit`.
    - Preserves 100% of real 4K PBR worn dark slide, stippled olive-charcoal grip, picatinny rail, trigger & sights.
-   - Crisp `-0.034 m` slide blowback (`f=41..54`), recoil muzzle flip synced to `C.glock_recoil_at(f)`,
-     and exact Frame-1 vertex-level `grip_center_world` / `trigger_world` bbox reporting.
-2. Explosive Multi-Layer Gunfire VFX (`f=41..78`, visible even at 24 fps!):
-   - 6-frame multi-lobe volumetric muzzle flame (`f=41..46`: outer 6-wing fiery star + white-gold inner jet).
-   - Real fiery orange point light (`Muzzle_Flash_Light`, `0W->145W->85W->25W->0W` across `f=40..47`).
-   - 4 organic displaced translucent billowing gunsmoke clouds (`f=43..78`) from muzzle & open ejection port.
+   - Automatically seats any protruding magazine sub-mesh flush against the magwell (`_seat_protruding_magazine`,
+     leaving a realistic `4.5 mm` baseplate lip along the ~14° grip chute with zero grip clipping).
+   - Crisp `-0.034 m` slide blowback (`EV["gunshot"]..EV["slide_return"]`), recoil muzzle flip synced to
+     `C.glock_recoil_at(f)`, and exact Frame-1 vertex-level `grip_center_world` / `trigger_world` bbox reporting.
+2. Explosive Multi-Layer Gunfire VFX (keyed cleanly off `C.EV["gunshot"]`, visible even at 24 fps!):
+   - 6-frame multi-lobe volumetric muzzle flame (`f_shot..f_shot+5`: outer 6-wing fiery star + white-gold inner jet).
+   - Real fiery orange point light (`Muzzle_Flash_Light`, `0W->145W->85W->25W->0W` across `f_shot-1..f_shot+6`).
+   - 4 organic displaced translucent billowing gunsmoke clouds (`f_shot+2..f_shot+37`) from muzzle & open ejection port.
 3. BIG Heroic 9mm Copper Bullets & Beat 2B Vest-Impact VFX (`build_bullets`, `_build_vest_impact_vfx`):
-   - Stage 1 (`2.85x`): fires from P320 -> chase -> directly strikes Officer's vest (`f=305..348`) with sparks & dust.
-   - Stage 2 (`2.15x`): VISIBLE & poised spinning right in front of Layer 1 (`f=349..660`) while vest layers open,
-     driving seamlessly into L1 (`f=661..715`) and progressively mushrooming across all 6 vest layers (`661..1500`).
+   - Stage 1 (`2.85x`): fires from P320 -> chase -> directly strikes Officer's vest (`EV["vest_chest_hit"]..BEATS["beat2_bullet_hit"][1]`) with sparks & dust.
+   - Stage 2 (`2.15x`): VISIBLE & poised spinning right in front of Layer 1 (`BEATS["beat3_layers_labels"]`) while vest layers open,
+     driving seamlessly into L1 (`EV["hit_l1"]`) and progressively mushrooming across all 6 vest layers (`BEATS["beat3_layers_labels"][0]..BEATS["beat5_net_stop"][1]`).
    - Beat 6 (`2.20x`): flattened copper mushroom slug lodged on vest -> plucked -> heroically flicked away.
 4. SAPI Bulletproof Vest Chest-Plate Octagon 6-Layer Stack (`build_stage2_vest_layers`):
    - Every tearable panel, deformable grid panel, and `L5_KevlarNet_3DCords` clipped cleanly to an ergonomic
      SAPI bulletproof vest chest-plate octagon silhouette with 42° tactical shoulder bevels + Beat 3 welded 3D labels.
 5. Exact `0.000mm` Zero-Teleport Beat 6 Chest Grab (`attach_beat6_heroic_slug_handoff`):
-   - Evaluates Officer's actual right fingertip pinch world position at `EV["slug_pluck"]` (`1735`), derives
-     `lodged_base = exact_pluck_world - rec(1735)`, guaranteeing `0.000 mm` contact at `f=1734->1735`,
-     glued fingertip carry `1735..1875`, and seamless ballistic flick `1876..1985`.
+   - Evaluates Officer's actual right fingertip pinch world position at `EV["slug_pluck"]` (`1455`), derives
+     `lodged_base = exact_pluck_world - rec(EV["slug_pluck"])`, guaranteeing `0.000 mm` contact at `f_pluck-1 -> f_pluck`,
+     glued fingertip carry `EV["slug_pluck"]..EV["slug_flick"]`, and seamless ballistic flick through `EV["slug_throw_end"]`.
 """
 from __future__ import annotations
 
@@ -564,6 +566,9 @@ def _align_glock_to_plus_x(root: bpy.types.Object, meshes: list[bpy.types.Object
     root.scale = Vector((root.scale.x * sc, root.scale.y * sc, root.scale.z * sc))
     bpy.context.view_layer.update()
 
+    # Seat any protruding magazine sub-mesh flush against the magwell BEFORE final world bbox centering!
+    _seat_protruding_magazine(meshes)
+
     # Center exact world bbox at (0, 0, 0) before parenting under glock_outer
     bmin, bmax = _world_bbox_exact(meshes)
     center = 0.5 * (bmin + bmax)
@@ -578,6 +583,79 @@ def _has_ancestor_in(obj: bpy.types.Object, obj_set: set[bpy.types.Object]) -> b
             return True
         cur = cur.parent
     return False
+
+
+def _seat_protruding_magazine(meshes: list[bpy.types.Object]) -> bool:
+    """
+    Detect separate magazine sub-meshes (e.g. Blendkit P320 `78f8c399`) that hang ~12-15mm
+    out of the bottom of the magwell after scaling to `0.192 m`, and slide them cleanly
+    upward along `+Z` and slightly forward `+X` (`dx = dz * 0.24` along the ~14° magazine chute)
+    so only a realistic `4.5 mm` baseplate thickness (`mag_min_z = non_mag_min_z - 0.0045`)
+    sits flush beneath the magwell with zero grip-wall clipping!
+    """
+    bpy.context.view_layer.update()
+    render_meshes = [m for m in meshes if _is_renderable_mesh(m)]
+    if len(render_meshes) < 2:
+        return False
+
+    _MAG_INCLUDE = ("mag", "clip")
+    _MAG_EXCLUDE = ("catch", "release", "well", "frame", "body", "slide")
+
+    mesh_bounds: dict[int, tuple[bpy.types.Object, Vector, Vector]] = {}
+    overall_min_z = 1e18
+    for m in render_meshes:
+        mn, mx = _world_bbox_exact([m])
+        mesh_bounds[m.as_pointer()] = (m, mn, mx)
+        overall_min_z = min(overall_min_z, float(mn.z))
+
+    mag_cand_objs: list[bpy.types.Object] = []
+    for m in render_meshes:
+        low = m.name.lower()
+        if any(inc in low for inc in _MAG_INCLUDE) and not any(exc in low for exc in _MAG_EXCLUDE):
+            mag_cand_objs.append(m)
+
+    if not mag_cand_objs:
+        return False
+
+    mag_cand_ptrs = {m.as_pointer() for m in mag_cand_objs}
+    non_mag_min_zs = [
+        float(mn.z)
+        for ptr, (_, mn, _) in mesh_bounds.items()
+        if ptr not in mag_cand_ptrs
+    ]
+    if not non_mag_min_zs:
+        return False
+
+    non_mag_min_z = min(non_mag_min_zs)
+    mag_min_z = min(float(mesh_bounds[m.as_pointer()][1].z) for m in mag_cand_objs)
+    hang_below = non_mag_min_z - mag_min_z
+
+    # Must be the lowest mesh(es) of the gun and hang below the rest of the frame by 5mm..40mm
+    if mag_min_z > overall_min_z + 1e-4 or not (0.005 < hang_below < 0.040):
+        return False
+
+    target_mag_min_z = non_mag_min_z - 0.0045
+    dz = target_mag_min_z - mag_min_z
+    dx = dz * 0.24
+    delta_world = Vector((dx, 0.0, dz))
+
+    mag_cand_set = set(mag_cand_objs)
+    moved_names: list[str] = []
+    for m in mag_cand_objs:
+        if _has_ancestor_in(m, mag_cand_set):
+            continue
+        mw = m.matrix_world.copy()
+        mw.translation = mw.translation + delta_world
+        m.matrix_world = mw
+        moved_names.append(m.name)
+
+    bpy.context.view_layer.update()
+    print(
+        f"[Hero Gun MagSeat] Seated magazine {moved_names}: "
+        f"hang_below={hang_below * 1000.0:.1f}mm -> 4.5mm flush baseplate "
+        f"(dz=+{dz * 1000.0:.1f}mm, dx=+{dx * 1000.0:.1f}mm along ~14 deg chute)"
+    )
+    return True
 
 
 def _split_and_style_glock_slide(
@@ -818,8 +896,9 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
     """
     Load photoreal 4K Tactical P320 Handgun (`p320_tactical_blendkit` primary -> `glock_4k_blendkit` ->
     `glock_clean_blendkit`), preserve 100% of real 4K PBR worn dark slide, stippled olive-charcoal grip,
-    picatinny rail, trigger & sights, align +X, rig `-0.034 m` slide blowback, report exact vertex-level
-    Frame-1 `grip_center_world` / `trigger_world`, and build V3 explosive multi-layer gunfire VFX (`f=41..78`).
+    picatinny rail, trigger & sights, align +X, seat protruding magazine flush against magwell, rig
+    `-0.034 m` slide blowback, report exact vertex-level Frame-1 `grip_center_world` / `trigger_world`,
+    and build V5 explosive multi-layer gunfire VFX keyed cleanly off `C.EV["gunshot"]`.
     """
     glock_outer = bpy.data.objects.new("Hero_Glock_Anchor", None)
     glock_outer.empty_display_type = "PLAIN_AXES"
@@ -852,7 +931,7 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         all_objs = _link_tree_to_col(loaded_root, col)
         meshes = [o for o in all_objs if _is_renderable_mesh(o)]
         _align_glock_to_plus_x(loaded_root, meshes)
-        # Re-parent under glock_outer preserving aligned local transform
+        # Re-parent under glock_outer preserving aligned & flush-mag-seated local transform
         loaded_root.parent = glock_outer
         slide_mover = _split_and_style_glock_slide(glock_outer, meshes, col, mats)
     else:
@@ -895,14 +974,21 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         f"muzzle={tuple(round(v, 4) for v in muzzle_tip_world)}"
     )
 
-    # Animate handgun recoil muzzle flip (synced 1:1 to C.glock_recoil_at) & -0.034m slide blowback (f=41..54)
+    f_shot = int(C.EV["gunshot"])                       # 33
+    f_slide_ret = int(C.EV["slide_return"])             # 46
+    f_1a_end = int(C.SUB_SHOTS["1A_gun_aim_fire"][1])   # 54 (exact match to Shooter_Hand hide frame!)
+    f_b1_end = int(C.BEATS["beat1_shoot_wide"][1])      # 144
+    qa_b1 = {qf for qf in C.QA_KEY_FRAMES if 1 <= qf <= f_b1_end}
+
+    # Animate handgun recoil muzzle flip (synced 1:1 to C.glock_recoil_at) & -0.034m slide blowback
     peak_slide_abs = abs(float(C.glock_recoil_at(float(C.EV["slide_max_back"]))["slide_dx"])) or 0.032
     slide_scale = max(1.0, 0.034 / peak_slide_abs)
     rx_base, rz_base = 0.0, 0.0
     sample_frames = sorted(
-        set(range(1, 76, 2))
-        | set(range(40, 57))
-        | {38, 58, 62, 66, 70, 84, 100, 115, 140, 168}
+        set(range(1, f_slide_ret + 24, 2))
+        | set(range(max(1, f_shot - 1), f_slide_ret + 18))
+        | {1, int(C.EV["trigger_pull"]), f_1a_end, f_b1_end}
+        | qa_b1
     )
     for f in sample_frames:
         rec = C.glock_recoil_at(float(f))
@@ -917,22 +1003,25 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         glock_outer.keyframe_insert("rotation_euler", frame=f)
 
         if slide_mover is not None:
-            # Slide blows back exact -0.034 m along aligned -X of glock_outer across f=41..54!
+            # Slide blows back exact -0.034 m along aligned -X of glock_outer across EV["gunshot"]..EV["slide_return"]!
             slide_mover.location = Vector((float(rec["slide_dx"]) * slide_scale, 0.0, 0.0))
             slide_mover.keyframe_insert("location", frame=f)
 
-    # Show handgun ONLY on Beat 1A + whip-swoop (f=1..114), matching Shooter_Hand hide frame
+    # Show handgun ONLY across Beat 1A (`1..f_1a_end`), matching Shooter_Hand hide frame (`f=55`) so zero unheld pistol floats!
     for obj in all_glock_objs:
         if obj.type == "MESH" and not _is_renderable_mesh(obj):
             continue
-        _set_visibility_window(obj, 1, 114)
+        _set_visibility_window(obj, 1, f_1a_end)
 
-    # ── Ejecting 9mm Brass Shell Casing (f=EV["shell_eject_start"]..114) ──
+    # ── Ejecting 9mm Brass Shell Casing (`EV["shell_eject_start"]..min(EV["shell_eject_end"], f_1a_end + 38)`) ──
+    f_ej_0 = int(C.EV["shell_eject_start"])
+    f_ej_1 = min(int(C.EV["shell_eject_end"]), f_1a_end + 38)
     casing_obj = _build_brass_casing(col, mats)
     casing_obj.rotation_mode = "XYZ"
     casing_frames = sorted(
-        set(range(C.EV["shell_eject_start"], 115, 2))
-        | {C.EV["shell_eject_start"], 44, 46, 66, 114}
+        set(range(f_ej_0, f_ej_1 + 1, 2))
+        | {f_ej_0, f_shot + 3, f_slide_ret, f_1a_end, f_ej_1}
+        | {qf for qf in qa_b1 if f_ej_0 <= qf <= f_ej_1}
     )
     for f in casing_frames:
         cx, cy, cz, rx, ry, rz = C.shell_casing_world_at(float(f))
@@ -940,9 +1029,9 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         casing_obj.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
         casing_obj.keyframe_insert("location", frame=f)
         casing_obj.keyframe_insert("rotation_euler", frame=f)
-    _set_visibility_window(casing_obj, C.EV["shell_eject_start"], 114)
+    _set_visibility_window(casing_obj, f_ej_0, f_ej_1)
 
-    # ── Explosive Multi-Layer Gunfire VFX (f=41..78, visible even at 24 fps!) ──
+    # ── Explosive Multi-Layer Gunfire VFX (keyed cleanly off `C.EV["gunshot"]`) ──
     flame_vfx = _build_muzzle_flame_vfx(col, mats, glock_outer, muzzle_local)
     flash_light = _build_muzzle_flash_light(col)
     gunsmoke_vfx = _build_gunsmoke_plume(col, mats)
@@ -1015,14 +1104,14 @@ def _build_muzzle_flame_vfx(
     muzzle_local: Vector,
 ) -> dict[str, bpy.types.Object]:
     """
-    6-Frame Multi-Lobe Volumetric Muzzle Flame (`f=41..46`, catches Q2 f=44 AND 24fps frames!):
+    6-Frame Multi-Lobe Volumetric Muzzle Flame (`f_shot..f_shot+5`, catches Q2 `f_shot+3` AND 24fps frames!):
       1. `Muzzle_Flame_Outer_Star` (`mats["muzzle_flash"]`):
          6-wing radial fiery star blast + 6-fluted organic volumetric forward fireball plume.
       2. `Muzzle_Flame_Inner_Jet` (`mats["muzzle_flame_core"]`):
          Blazing incandescent white-gold supersonic Mach-diamond core spear + 6 inner hot darts.
     """
-    f_shot = int(C.EV["gunshot"])   # 41
-    f_end = f_shot + 5              # 46
+    f_shot = int(C.EV["gunshot"])   # 33
+    f_end = f_shot + 5              # 38
 
     outer_mat = mats.get("muzzle_flash") or _fallback_muzzle_flame(
         "Mat_MuzzleFlash_Fallback", (1.0, 0.44, 0.06, 1.0), 16.0, 0.48
@@ -1211,13 +1300,13 @@ def _build_muzzle_flame_vfx(
     core_obj.rotation_mode = "XYZ"
     core_obj.visible_shadow = False
 
-    # Dynamic 6-frame scale & fiery roll pulse across f=41..46 (peaking on f=42..44 for Q2 & 24fps!)
+    # Dynamic 6-frame scale & fiery roll pulse across f_shot..f_shot+5 (peaking on f_shot+1..f_shot+3 for Q2 & 24fps!)
     pulse_schedule = [
         # (frame, outer_sc_xyz, core_sc_xyz, roll_deg)
         (f_shot + 0, (0.96, 0.92, 0.92), (1.12, 1.08, 1.08), 0.0),
         (f_shot + 1, (1.26, 1.24, 1.24), (1.32, 1.26, 1.26), 18.0),
         (f_shot + 2, (1.34, 1.30, 1.30), (1.22, 1.18, 1.18), -14.0),
-        (f_shot + 3, (1.24, 1.20, 1.20), (1.12, 1.08, 1.08), 24.0),  # f=44 Q2 HERO!
+        (f_shot + 3, (1.24, 1.20, 1.20), (1.12, 1.08, 1.08), 24.0),  # Q2 HERO (f=36)!
         (f_shot + 4, (0.90, 0.86, 0.86), (0.74, 0.70, 0.70), -10.0),
         (f_shot + 5, (0.54, 0.50, 0.50), (0.38, 0.35, 0.35), 16.0),
     ]
@@ -1243,8 +1332,14 @@ def _build_muzzle_flash_light(col: bpy.types.Collection) -> bpy.types.Object:
     Real fiery orange Cycles point light (`Muzzle_Flash_Light`) casting warm orange firelight
     onto the P320 slide, barrel, and shooter's fingers:
       - Pos: `GUN_MUZZLE_POS + (0.045, -0.02, 0.005)`, Color: `(1.0, 0.55, 0.14)`
-      - Energy: `0W` @ f=40, `145W` @ f=41..43, `85W` @ f=44..45, `25W` @ f=46, `0W` @ f=47.
+      - Energy keyed cleanly off `f_shot = C.EV["gunshot"]`:
+        `0W` @ `f_shot-1`, `145W` @ `f_shot..f_shot+2`, `85W` @ `f_shot+3..f_shot+4`,
+        `25W` @ `f_shot+5`, `0W` @ `f_shot+6`.
     """
+    f_shot = int(C.EV["gunshot"])                   # 33
+    f_end = f_shot + 5                              # 38
+    f_b1_end = int(C.BEATS["beat1_shoot_wide"][1])  # 144
+
     light_data = bpy.data.lights.new(name="Muzzle_Flash_Light", type="POINT")
     light_data.color = (1.0, 0.55, 0.14)
     light_data.energy = 0.0
@@ -1260,21 +1355,21 @@ def _build_muzzle_flash_light(col: bpy.types.Collection) -> bpy.types.Object:
 
     energy_keys = [
         (1, 0.0),
-        (40, 0.0),
-        (41, 145.0),
-        (42, 145.0),
-        (43, 145.0),
-        (44, 85.0),
-        (45, 85.0),
-        (46, 25.0),
-        (47, 0.0),
-        (168, 0.0),
+        (f_shot - 1, 0.0),
+        (f_shot + 0, 145.0),
+        (f_shot + 1, 145.0),
+        (f_shot + 2, 145.0),
+        (f_shot + 3, 85.0),
+        (f_shot + 4, 85.0),
+        (f_shot + 5, 25.0),
+        (f_shot + 6, 0.0),
+        (f_b1_end, 0.0),
     ]
     for f, watts in energy_keys:
         light_data.energy = watts
         light_data.keyframe_insert("energy", frame=f)
     _set_fcurve_interpolation(light_data, ("energy",), "LINEAR")
-    _set_visibility_window(light_obj, 41, 46)
+    _set_visibility_window(light_obj, f_shot, f_end)
     return light_obj
 
 
@@ -1283,11 +1378,16 @@ def _build_gunsmoke_plume(
     mats: dict[str, bpy.types.Material],
 ) -> list[bpy.types.Object]:
     """
-    Billowing Gunsmoke Plume (`f=43..78`):
+    Billowing Gunsmoke Plume (`f_shot+2 .. f_shot+37`):
     4 organic multi-harmonic displaced translucent smoke clouds using `mats["gunsmoke_puff"]`
     (with clamped LINEAR `Smoke_Fade` dissolve), expanding & drifting forward-up from the
     muzzle AND curling upward from the open slide ejection port!
     """
+    f_shot = int(C.EV["gunshot"])       # 33
+    f_smoke_0 = f_shot + 2              # 35
+    f_smoke_0b = f_shot + 3             # 36
+    f_smoke_1 = f_shot + 37             # 70
+
     base_smoke_mat = mats.get("gunsmoke_puff") or _fallback_gunsmoke_puff()
     mx, my, mz = C.GUN_MUZZLE_POS
     ex, ey, ez = C.GUN_EJECT_PORT
@@ -1297,8 +1397,8 @@ def _build_gunsmoke_plume(
         (
             "Gunsmoke_Puff_1_MuzzleLead",
             11,
-            43,
-            78,
+            f_smoke_0,
+            f_smoke_1,
             0.032,
             (mx + 0.016, my - 0.002, mz + 0.004),
             (mx + 0.165, my - 0.020, mz + 0.072),
@@ -1309,8 +1409,8 @@ def _build_gunsmoke_plume(
         (
             "Gunsmoke_Puff_2_MuzzleRise",
             23,
-            44,
-            78,
+            f_smoke_0b,
+            f_smoke_1,
             0.028,
             (mx + 0.004, my - 0.008, mz + 0.010),
             (mx + 0.095, my - 0.028, mz + 0.105),
@@ -1321,8 +1421,8 @@ def _build_gunsmoke_plume(
         (
             "Gunsmoke_Puff_3_MuzzleVortex",
             37,
-            43,
-            78,
+            f_smoke_0,
+            f_smoke_1,
             0.029,
             (mx + 0.028, my + 0.010, mz - 0.006),
             (mx + 0.135, my + 0.018, mz + 0.044),
@@ -1333,8 +1433,8 @@ def _build_gunsmoke_plume(
         (
             "Gunsmoke_Puff_4_EjectPort",
             53,
-            44,
-            78,
+            f_smoke_0b,
+            f_smoke_1,
             0.021,
             (ex + 0.004, ey - 0.006, ez + 0.006),
             (ex - 0.020, ey - 0.034, ez + 0.096),
@@ -1362,13 +1462,14 @@ def _build_gunsmoke_plume(
             v.co = Vector((co.x * lobe * 1.18, co.y * lobe * 0.95, co.z * lobe * 0.98))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
 
+        span_f = max(8, f1 - f0)
         fade_keys = [
             (f0 - 1, 0.00),
             (f0, 0.65),
             (min(f0 + 3, f1), 1.00),
-            (56, 0.84),
-            (66, 0.44),
-            (73, 0.14),
+            (f0 + int(round(0.37 * span_f)), 0.84),
+            (f0 + int(round(0.65 * span_f)), 0.44),
+            (f0 + int(round(0.85 * span_f)), 0.14),
             (f1, 0.00),
         ]
         puff_mat = _make_fading_gunsmoke_material(base_smoke_mat, f"Mat_{name}", fade_keys)
@@ -1385,8 +1486,13 @@ def _build_gunsmoke_plume(
         obj.rotation_mode = "XYZ"
         obj.visible_shadow = False
 
-        kf_list = sorted(set(range(f0, f1 + 1, 4)) | {f0, 44, 46, 52, 60, 68, f1})
+        kf_list = sorted(
+            set(range(f0, f1 + 1, 4))
+            | {f0, f_shot + 3, f_shot + 5, f_shot + 11, int(C.SUB_SHOTS["1A_gun_aim_fire"][1]), f1}
+        )
         for f in kf_list:
+            if f < f0 or f > f1:
+                continue
             u = C.clamp((f - f0) / max(1.0, float(f1 - f0)), 0.0, 1.0)
             # Snappy initial muzzle blast expansion easing smoothly into lazy upward drift!
             u_pos = math.pow(u, 0.62)
@@ -1538,13 +1644,14 @@ def _create_round_nose_9mm_bullet_mesh(
 
 def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Beat 2B Vest-Impact VFX at `C.TARGET_CHEST_HIT` (`f=305..344`):
-      1. Hot copper/white micro-flash core right at bullet nose impact (`f=305..320`).
+    Beat 2B Vest-Impact VFX at `C.TARGET_CHEST_HIT` (`EV["vest_chest_hit"]..EV["vest_hit_spark_end"]`):
+      1. Hot copper/white micro-flash core right at bullet nose impact (`f_start..f_start+18`).
       2. 20 crisp radial copper/white ballistic spark needles bursting outward across YZ & rebounding -X.
       3. Subtle expanding charcoal fabric dust puff ring billowing off the Cordura vest chest.
     """
-    f_start = int(C.EV["vest_chest_hit"])        # 305
-    f_end = int(C.EV["vest_hit_spark_end"])      # 344
+    f_start = int(C.EV["vest_chest_hit"])        # 255
+    f_end = int(C.EV["vest_hit_spark_end"])      # 290
+    qa_imp = {qf for qf in C.QA_KEY_FRAMES if f_start <= qf <= f_end}
 
     spark_mat = mats.get("impact_spark") or _fallback_emissive_mat(
         "Mat_Impact_Spark_Fallback", (1.0, 0.76, 0.30, 1.0), 16.0
@@ -1556,7 +1663,12 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
     vfx_root.empty_display_type = "PLAIN_AXES"
     vfx_root.empty_display_size = 0.05
     col.objects.link(vfx_root)
-    for f in sorted(set(range(f_start - 1, f_end + 2, 2)) | {f_start, 308, 314, 325, f_end}):
+    root_frames = sorted(
+        set(range(f_start - 1, f_end + 2, 2))
+        | {f_start, f_start + 3, f_start + 9, f_start + 20, f_end}
+        | qa_imp
+    )
+    for f in root_frames:
         rec = C.target_body_recoil_at(float(f))
         vfx_root.location = Vector((
             C.TARGET_CHEST_HIT[0] + rec[0],
@@ -1565,7 +1677,7 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
         ))
         vfx_root.keyframe_insert("location", frame=f)
 
-    # ── 1. Crisp Radial Impact Flash Core (peaks sharply on f=305..310, fades by f=320) ──
+    # ── 1. Crisp Radial Impact Flash Core (peaks sharply on f_start..f_start+5, fades by f_start+18) ──
     bm_core = bmesh.new()
     n_rays = 10
     n_ring = n_rays * 2
@@ -1591,10 +1703,10 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
     core_scales = [
         (f_start, 0.85),
         (f_start + 2, 1.35),
-        (308, 1.20),
+        (f_start + 3, 1.20),
         (f_start + 7, 0.72),
         (f_start + 13, 0.25),
-        (f_start + 18, 0.01),
+        (min(f_end, f_start + 18), 0.01),
     ]
     for f, sc in core_scales:
         core_obj.scale = Vector((sc, sc, sc))
@@ -1668,17 +1780,17 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
 
     for f in range(f_start, f_end + 1, 2):
         u = C.clamp((f - f_start) / max(1.0, float(f_end - f_start)), 0.0, 1.0)
-        # Snappy ballistic ease-out so Q5 (f=308) already shows dramatic 3-6cm spark spray!
+        # Snappy ballistic ease-out so Q5 (f_start+3) already shows dramatic 3-6cm spark spray!
         burst_val = math.pow(u, 0.42)
         sk_sp_burst.value = burst_val
         sk_sp_burst.keyframe_insert("value", frame=f)
-        # Gently taper spark thickness/scale down during burn-out (f=326..344)
+        # Gently taper spark thickness/scale down during burn-out
         fade = 1.0 - C.smoothstep(float(f_end - 18), float(f_end), float(f))
         sc = max(0.05, 0.45 + 0.55 * fade)
         sp_obj.scale = Vector((sc, sc, sc))
         sp_obj.keyframe_insert("scale", frame=f)
-    # Explicitly guarantee exact Q5 (f=308) & end keyframes
-    for f_exact in (f_start, 308, f_end):
+    # Explicitly guarantee exact Q5 (f_start+3) & end keyframes
+    for f_exact in sorted({f_start, f_start + 3, f_end} | qa_imp):
         u = C.clamp((f_exact - f_start) / max(1.0, float(f_end - f_start)), 0.0, 1.0)
         sk_sp_burst.value = math.pow(u, 0.42)
         sk_sp_burst.keyframe_insert("value", frame=f_exact)
@@ -1696,8 +1808,6 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
         # Organic cloud puff billows around circumference
         lobe_r = 1.0 + 0.24 * math.sin(5.0 * th + 0.4) + 0.14 * math.cos(8.0 * th - 0.9)
         lobe_t = 1.0 + 0.28 * math.sin(7.0 * th + 1.2)
-        cy = r_maj * lobe_r * math.cos(th)
-        cz = r_maj * lobe_r * math.sin(th)
         ring = []
         for j in range(n_min):
             ph = 2.0 * math.pi * j / n_min
@@ -1727,7 +1837,11 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
     puff_obj.parent = vfx_root
     puff_obj.visible_shadow = False
 
-    puff_frames = sorted(set(range(f_start, f_end + 1, 3)) | {f_start, 308, 315, 330, f_end})
+    puff_frames = sorted(
+        set(range(f_start, f_end + 1, 3))
+        | {f_start, f_start + 3, f_start + 10, max(f_start, f_end - 12), f_end}
+        | qa_imp
+    )
     for f in puff_frames:
         u = C.clamp((f - f_start) / max(1.0, float(f_end - f_start)), 0.0, 1.0)
         eased = math.pow(u, 0.45)
@@ -1751,14 +1865,35 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
 
 def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Build ALL V3 Cinema Director's Cut BIG heroic bullets + Beat 2B Vest-Impact VFX:
-      1. `Bullet_9mm_Stage1` (`scale_mult=2.85`): P320 exit -> bullet-tail chase -> direct vest hit (`f=41..348`).
-      2. `_build_vest_impact_vfx`: crisp radial copper/white sparks + expanding charcoal fabric puff (`f=305..344`).
+    Build ALL V5 30.0s Cinema Master BIG heroic bullets + Beat 2B Vest-Impact VFX:
+      1. `Bullet_9mm_Stage1` (`scale_mult=2.85`): P320 exit -> bullet-tail chase -> direct vest hit
+         (`EV["gunshot"]..BEATS["beat2_bullet_hit"][1]`).
+      2. `_build_vest_impact_vfx`: crisp radial copper/white sparks + expanding charcoal fabric puff
+         (`EV["vest_chest_hit"]..EV["vest_hit_spark_end"]`).
       3. `Bullet_9mm_Stage2_Hero` (`scale_mult=2.15`): VISIBLE & poised spinning right in front of Layer 1
-         at `(layer1_x(f) - 0.048, oy, oz)` during Beat 3 (`f=349..660`), then driving seamlessly into L1
-         (`f=661..715`) and progressively mushrooming across all 6 vest layers (`f=661..1500`).
-      4. `Bullet_9mm_Heroic_Beat6` (`scale_mult=2.20`, `Mushroom_Flat=1.0`): Beat 6 vest lodged -> pluck -> throw (`f=1501..2010`).
+         at `(layer1_x(f) - 0.048, oy, oz)` during Beat 3 (`s2_0..b3_1`), then driving seamlessly into L1
+         (`b3_1+1..EV["hit_l1"]`) and progressively mushrooming across all 6 vest layers (`b3_1+1..s2_1`).
+      4. `Bullet_9mm_Heroic_Beat6` (`scale_mult=2.20`, `Mushroom_Flat=1.0`): Beat 6 vest lodged -> pluck -> throw
+         (`BEATS["beat6_hero_throw"][0]..EV["slug_throw_end"]`).
     """
+    f_shot = int(C.EV["gunshot"])                               # 33
+    f_1a_end = int(C.SUB_SHOTS["1A_gun_aim_fire"][1])           # 54
+    f_b1_end = int(C.BEATS["beat1_shoot_wide"][1])              # 144
+    f_2a_end = int(C.SUB_SHOTS["2A_bullet_spin"][1])            # 238
+    f_vest_hit = int(C.EV["vest_chest_hit"])                    # 255
+    s1_1 = int(C.BEATS["beat2_bullet_hit"][1])                  # 294
+
+    s2_0 = int(C.BEATS["beat3_layers_labels"][0])               # 295
+    b3_1 = int(C.BEATS["beat3_layers_labels"][1])               # 582
+    b4_0 = int(C.BEATS["beat4_tear_mushroom"][0])               # 583
+    b4b_1 = int(C.SUB_SHOTS["4B_tear_l3"][1])                   # 854
+    b4c_0, b4c_1 = C.SUB_SHOTS["4C_mushroom_cu"]                # 855, 954
+    b5_0 = int(C.BEATS["beat5_net_stop"][0])                    # 955
+    s2_1 = int(C.BEATS["beat5_net_stop"][1])                    # 1260
+
+    b6_0 = int(C.BEATS["beat6_hero_throw"][0])                  # 1261
+    f_throw_end = int(C.EV["slug_throw_end"])                   # 1655
+
     # 1. Stage 1 BIG 2.85x clean spinning copper 9mm bullet (Beat 1A..Beat 2B — Shots Q2, Q3, Q4, Q5!)
     b1 = _create_round_nose_9mm_bullet_mesh(
         "Bullet_9mm_Stage1",
@@ -1769,10 +1904,11 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     col.objects.link(b1)
     b1.rotation_mode = "XYZ"
     s1_frames = sorted(
-        set(range(C.EV["gunshot"], 349, 2))
-        | set(range(C.EV["gunshot"], 56))
-        | set(range(298, 349))
-        | {44, 115, 155, 235, 245, 305, 308, 348}
+        set(range(f_shot, s1_1 + 1, 2))
+        | set(range(f_shot, f_1a_end + 2))
+        | set(range(max(f_shot, f_vest_hit - 7), s1_1 + 1))
+        | {f_shot + 3, f_1a_end, f_b1_end, f_2a_end, f_vest_hit, f_vest_hit + 3, s1_1}
+        | {qf for qf in C.QA_KEY_FRAMES if f_shot <= qf <= s1_1}
     )
     for f in s1_frames:
         x, y, z, spin = C.stage1_bullet_world_at(float(f))
@@ -1780,13 +1916,13 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
         b1.rotation_euler = Euler((math.radians(spin), 0.0, 0.0), "XYZ")
         b1.keyframe_insert("location", frame=f)
         b1.keyframe_insert("rotation_euler", frame=f)
-    _set_visibility_window(b1, C.EV["gunshot"], 348)
+    _set_visibility_window(b1, f_shot, s1_1)
 
-    # 1b. Beat 2B Direct Vest-Impact Sparks + Fabric Dust Ring (f=305..344)
+    # 1b. Beat 2B Direct Vest-Impact Sparks + Fabric Dust Ring (`EV["vest_chest_hit"]..EV["vest_hit_spark_end"]`)
     impact_vfx = _build_vest_impact_vfx(col, mats)
 
-    # 2. Stage 2 BIG 2.15x copper 9mm bullet — POISED in front of L1 during Beat 3 (f=349..660),
-    #    driving seamlessly into L1 (f=661..715) & mushrooming through all 6 vest layers (f=661..1500)!
+    # 2. Stage 2 BIG 2.15x copper 9mm bullet — POISED in front of L1 during Beat 3 (`s2_0..b3_1`),
+    #    driving seamlessly into L1 (`b4_0..EV["hit_l1"]`) & mushrooming through all 6 vest layers (`b4_0..s2_1`)!
     b2 = _create_round_nose_9mm_bullet_mesh(
         "Bullet_9mm_Stage2_Hero",
         mats["copper_mushroom"],
@@ -1797,33 +1933,37 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     b2.rotation_mode = "XYZ"
     sks = b2.data.shape_keys.key_blocks
     oy_s2, oz_s2 = C.STAGE2_IMPACT_YZ
-    f_hit_l1 = int(C.EV["hit_l1"])  # 715
-    x_poised_660 = C.layer_world_x_at(0, 660.0) - 0.048
+    f_hit_l1 = int(C.EV["hit_l1"])  # 628
+    x_poised_b3_end = C.layer_world_x_at(0, float(b3_1)) - 0.048
     x_hit_l1 = float(C.stage2_bullet_state_at(float(f_hit_l1))["x"])
 
+    s2_ev_frames = {
+        int(v) for v in C.EV.values() if s2_0 <= int(v) <= s2_1
+    } | {qf for qf in C.QA_KEY_FRAMES if s2_0 <= qf <= s2_1}
     s2_frames = sorted(
-        set(range(349, 661, 4))
-        | set(range(661, 1501, 3))
+        set(range(s2_0, b4_0, 4))
+        | set(range(b4_0, s2_1 + 1, 3))
         | {
-            349, 362, 415, 450, 520, 610, 656, 660, 661, 680, 700, 715,
-            755, 760, 805, 850, 905, 935, 958,
-            1006, 1008, 1075, 1110, 1140, 1141, 1145, 1335, 1345, 1395, 1418, 1446, 1500,
+            s2_0, b3_1, b4_0, int(C.SUB_SHOTS["3A_layers_open"][1]),
+            int(C.SUB_SHOTS["4A_tear_l1_l2"][1]), b4b_1, b4c_0, b4c_1,
+            b5_0, int(C.SUB_SHOTS["5A_net_stretch"][1]), s2_1,
         }
+        | s2_ev_frames
     )
     for f in s2_frames:
         st = C.stage2_bullet_state_at(float(f))
-        if f <= 660:
+        if f <= b3_1:
             # Hovering & spinning dramatically 4.8cm in front of Layer 1 while vest layers open behind it!
             bx = C.layer_world_x_at(0, float(f)) - 0.048
             by, bz = oy_s2, oz_s2
-            # Smooth slow-mo forward spin arriving cleanly at 0.0 deg at f=660 (0.000 deg jump into Beat 4!)
-            spin_deg = (float(f) - 660.0) * 10.0
+            # Smooth slow-mo forward spin arriving cleanly at 0.0 deg at b3_1 (0.000 deg jump into Beat 4!)
+            spin_deg = (float(f) - float(b3_1)) * 10.0
             mush_mid_v = 0.0
             mush_flat_v = 0.0
         elif f < f_hit_l1:
-            # Seamless ballistic surge from exact poised f=660 X straight into Layer 1 nose strike at f=715!
-            u_in = (float(f) - 660.0) / max(1.0, float(f_hit_l1 - 660))
-            bx = C.lerp(x_poised_660, x_hit_l1, u_in)
+            # Seamless ballistic surge from exact poised b3_1 X straight into Layer 1 nose strike at EV["hit_l1"]!
+            u_in = (float(f) - float(b3_1)) / max(1.0, float(f_hit_l1 - b3_1))
+            bx = C.lerp(x_poised_b3_end, x_hit_l1, u_in)
             by, bz = float(st["y"]), float(st["z"])
             spin_deg = float(st["spin_deg"])
             mush_mid_v = float(st["mush_mid"]) * (1.0 - float(st["mush_flat"]))
@@ -1843,7 +1983,7 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
         sks["Mushroom_Flat"].value = mush_flat_v
         sks["Mushroom_Mid"].keyframe_insert("value", frame=f)
         sks["Mushroom_Flat"].keyframe_insert("value", frame=f)
-    _set_visibility_window(b2, 349, 1500)
+    _set_visibility_window(b2, s2_0, s2_1)
 
     # 3. Beat 6 BIG 2.20x Heroic Flattened Copper Slug (lodged -> plucked -> heroically flicked!)
     b6 = _create_round_nose_9mm_bullet_mesh(
@@ -1856,8 +1996,11 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     b6.data.shape_keys.key_blocks["Mushroom_Flat"].value = 1.0
     b6.rotation_mode = "XYZ"
     b6.rotation_euler = Euler((0.0, 0.0, math.radians(26.0)), "XYZ")
+    f_punch = int(C.EV["defender_punch"])
+    f_pluck = int(C.EV["slug_pluck"])
+    f_flick = int(C.EV["slug_flick"])
     # Default lodged animation (overridden with exact 0.000mm fingertip anchor by attach_beat6_heroic_slug_handoff)
-    for f in (1501, 1515, 1530, 1550, 1605, 1734, 1875, 2010):
+    for f in sorted({b6_0, f_punch, f_punch + 15, f_punch + 35, int(C.SUB_SHOTS["6A_vest_punch"][1]), f_pluck - 1, f_flick, f_throw_end}):
         rec = C.target_body_recoil_at(float(f))
         b6.location = Vector((
             C.TARGET_CHEST_HIT[0] + rec[0],
@@ -1865,7 +2008,7 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
             C.TARGET_CHEST_HIT[2] + rec[2],
         ))
         b6.keyframe_insert("location", frame=f)
-    _set_visibility_window(b6, 1501, 2010)
+    _set_visibility_window(b6, b6_0, f_throw_end)
 
     return {
         "stage1": b1,
@@ -1905,12 +2048,15 @@ def _build_beat3_layer_labels(
     with 1.8mm luminous colored top accent bars above the 6 separated vest layers using
     `C.LAYER_LABEL_SPECS`, bold `DejaVuSans-Bold.ttf` 3D text (`size=0.0155`), and sleek 3D cyan
     leader pins (`r=0.0014m`) dynamically welded `0.000mm` to the top edge of their target layers.
-    Visible ONLY on `C.EV["labels_appear"]..C.EV["labels_hide"]` (`415..656`) with crisp pop-in (`415..428`).
+    Visible ONLY on `C.EV["labels_appear"]..C.EV["labels_hide"]` (`355..578`) with crisp pop-in (`f_appear..f_appear+12`).
     """
     ox, oy, oz = C.STAGE2_ORIGIN
-    f_appear = int(C.EV["labels_appear"])  # 415
-    f_hide = int(C.EV["labels_hide"])      # 656
-    f_pop_end = f_appear + 13              # 428
+    f_appear = int(C.EV["labels_appear"])          # 355
+    f_hide = int(C.EV["labels_hide"])              # 578
+    f_pop_end = f_appear + 12                      # 367
+    f_split_full = int(C.EV["layers_split_full"])  # 385
+    f_settle_0 = int(C.EV["layers_settle_impact"]) - 42  # 540
+    qa_lbl = {qf for qf in C.QA_KEY_FRAMES if f_appear <= qf <= f_hide}
 
     plaque_mat = mats.get("plaque_obsidian") or _fallback_plaque_obsidian()
     pin_mat = mats.get("leader_pin_cyan") or _fallback_emissive_mat(
@@ -2090,7 +2236,7 @@ def _build_beat3_layer_labels(
         pin_obj.visible_shadow = False
 
         # Shape key keeps leader pin 0.000mm welded: top ring stays at plaque bottom (z=0),
-        # while ONLY bottom vertices + anchor dot (z < -0.010) track moving vest layer across f=415..656!
+        # while ONLY bottom vertices + anchor dot (z < -0.010) track moving vest layer across f_appear..f_hide!
         sk_p_basis = pin_obj.shape_key_add(name="Basis", from_mix=False)
         sk_p_open = pin_obj.shape_key_add(name="Open", from_mix=False)
         delta_open = bot_open_loc - bot_closed_loc
@@ -2102,15 +2248,19 @@ def _build_beat3_layer_labels(
         sk_p_basis.value = 1.0
         sk_p_open.value = 0.0
 
-        pin_sync_frames = sorted(set(range(f_appear, f_hide + 1, 4)) | {f_appear, 450, 520, 610, f_hide})
+        pin_sync_frames = sorted(
+            set(range(f_appear, f_hide + 1, 4))
+            | {f_appear, f_split_full, 460, f_settle_0, f_hide}
+            | qa_lbl
+        )
         for f in pin_sync_frames:
             sk_p_open.value = C.explode_factor_at(float(f))
             sk_p_open.keyframe_insert("value", frame=f)
 
-        # Crisp pop-in scale (`415..428`), hold (`428..648`), quick tuck-out (`648..656`)
+        # Crisp pop-in scale (`f_appear..f_appear+12`), hold (`..f_hide-8`), quick tuck-out (`f_hide-8..f_hide`)
         scale_keys = [
             (f_appear, 0.01),
-            (f_appear + 9, 1.06),
+            (f_appear + 8, 1.06),
             (f_pop_end, 1.00),
             (f_hide - 8, 1.00),
             (f_hide, 0.01),
@@ -2122,7 +2272,7 @@ def _build_beat3_layer_labels(
             pin_obj.scale = Vector((1.0, 1.0, max(0.01, pin_sc)))
             pin_obj.keyframe_insert("scale", frame=f)
 
-        # Visibility strictly `415..656` (100% hidden before Beat 4 impact!)
+        # Visibility strictly `f_appear..f_hide` (100% hidden before Beat 4 impact!)
         for obj in (plaque_root, pl_obj, bar_obj, txt_obj, pin_obj):
             _set_visibility_window(obj, f_appear, f_hide)
 
@@ -3027,7 +3177,7 @@ def _build_l1_vest_carrier_details(
 ) -> list[bpy.types.Object]:
     """
     Build parented 3D tactical bulletproof jacket carrier front details on Layer 1 (`L1_OuterFabric`),
-    moving 100% synchronously with Layer 1 and sharing its exact visibility window (`349..1005`):
+    moving 100% synchronously with Layer 1 and sharing its exact visibility window (`s2_0..b4b_1`):
       a) 3.5mm raised beveled matte-black stitched Cordura perimeter binding collar around SAPI rim.
       b) 3 horizontal raised matte-black MOLLE webbing straps (`z = -0.072, -0.044, +0.056`),
          split cleanly around the central `r = 0.036 m` tear impact zone so the bullet tears unobstructed!
@@ -3167,9 +3317,11 @@ def _build_l1_vest_carrier_details(
     vel_obj.location = Vector((0.0, 0.0, 0.0))
     details.append(vel_obj)
 
-    # Share exact Layer 1 visibility window (`349..1005`)!
+    # Share exact Layer 1 visibility window (`s2_0..b4b_1`)!
+    s2_0 = int(C.BEATS["beat3_layers_labels"][0])  # 295
+    b4b_1 = int(C.SUB_SHOTS["4B_tear_l3"][1])      # 854
     for det_obj in details:
-        _set_visibility_window(det_obj, 349, 1005)
+        _set_visibility_window(det_obj, s2_0, b4b_1)
 
     return details
 
@@ -3379,14 +3531,26 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
     """
     Build all 6 animated 3D bulletproof vest layers + tactical vest carrier details + Kevlar perimeter
     binding frames + sculpted 3x4 trauma pad + frayed fiber tufts + Beat 3 crisp 3D labels:
-      - Stage 2 active `f=349..1500` (Beat 3, Beat 4, Beat 5).
+      - Stage 2 active `s2_0..s2_1` (`295..1260`: Beat 3, Beat 4, Beat 5).
       - ZERO OCCLUSION visibility cuts:
         * `L1` (+ binding collar, MOLLE straps, Velcro patch), `L2, L3` (+ perimeter bindings & strands):
-          hidden on `4C_mushroom_cu` (`1006..1140`) & `5A/5B` (`1141..1500`).
-        * `L4` (+ perimeter binding): visible through `4C_mushroom_cu` (`349..1140`), hidden on `5A/5B` (`1141..1500`).
-        * `L5` (+ 3D braided overlay cords) & `L6` (sculpted 3x4 trauma pad): visible across all of Stage 2 (`349..1500`).
+          visible `s2_0..b4b_1` (`295..854`), hidden on `4C_mushroom_cu` (`855..954`) & `5A/5B` (`955..1260`).
+        * `L4` (+ perimeter binding): visible through `4C_mushroom_cu` (`s2_0..b4c_1` = `295..954`),
+          hidden on `5A/5B` (`955..1260`).
+        * `L5` (+ 3D braided overlay cords) & `L6` (sculpted 3x4 trauma pad): visible across all of Stage 2 (`s2_0..s2_1`).
     """
     ox, oy, oz = C.STAGE2_ORIGIN
+    s2_0 = int(C.BEATS["beat3_layers_labels"][0])       # 295
+    b3_1 = int(C.BEATS["beat3_layers_labels"][1])       # 582
+    b4_0 = int(C.BEATS["beat4_tear_mushroom"][0])       # 583
+    b4b_1 = int(C.SUB_SHOTS["4B_tear_l3"][1])           # 854
+    b4c_0, b4c_1 = C.SUB_SHOTS["4C_mushroom_cu"]        # 855, 954
+    b5_0 = int(C.BEATS["beat5_net_stop"][0])            # 955
+    s2_1 = int(C.BEATS["beat5_net_stop"][1])            # 1260
+
+    f_settle_impact = int(C.EV["layers_settle_impact"]) # 582
+    f_settle_end = f_settle_impact + 4                  # 586
+
     layers: list[bpy.types.Object] = []
     strands_list: list[bpy.types.Object | None] = []
     l1_details: list[bpy.types.Object] = []
@@ -3394,8 +3558,14 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
     net_cords: bpy.types.Object | None = None
 
     sep_frames = sorted(
-        set(range(349, 670, 4))
-        | {349, 362, 415, 450, 520, 610, 656, 660, 662, 665, 1005, 1140, 1500}
+        set(range(s2_0, f_settle_end + 4, 4))
+        | {
+            s2_0, int(C.EV["layers_split_start"]), int(C.EV["labels_appear"]),
+            int(C.EV["layers_split_full"]), int(C.SUB_SHOTS["3A_layers_open"][1]),
+            f_settle_impact - 42, int(C.EV["labels_hide"]), b3_1, b4_0, f_settle_end,
+            b4b_1, b4c_1, s2_1,
+        }
+        | {qf for qf in C.QA_KEY_FRAMES if s2_0 <= qf <= s2_1}
     )
 
     for idx, spec in enumerate(C.LAYER_SPECS):
@@ -3416,20 +3586,20 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             else:
                 # Layers 2-3: Stitched golden/dark perimeter binding frame matching parent panel visibility
                 kb = _build_kevlar_perimeter_binding(panel, key, w_y, h_z, thick, mats, col)
-                _set_visibility_window(kb, 349, 1005)
+                _set_visibility_window(kb, s2_0, b4b_1)
                 kevlar_bindings.append(kb)
         elif idx == 3:
-            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket (Shot Q9, f=1075!) + perimeter binding
+            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket (Shot Q9!) + perimeter binding
             panel = _build_deformable_grid_panel(
                 key, mat, w_y, h_z, thick, grid_n=48,
                 shape_name="Dent_Impact", max_depth_x=0.030, cone_radius=0.068, pull_inward=0.11, col=col,
             )
             kb4 = _build_kevlar_perimeter_binding(panel, key, w_y, h_z, thick, mats, col)
-            _set_visibility_window(kb4, 349, 1140)
+            _set_visibility_window(kb4, s2_0, b4c_1)
             kevlar_bindings.append(kb4)
             strands_list.append(None)
         elif idx == 4:
-            # Layer 5: Dense Kevlar Catch Mesh — deep 4.6cm trampoline net cone (Shot Q10, f=1335!)
+            # Layer 5: Dense Kevlar Catch Mesh — deep 4.6cm trampoline net cone (Shot Q10!)
             panel = _build_deformable_grid_panel(
                 key, mat, w_y, h_z, thick, grid_n=52,
                 shape_name="Net_Stretch", max_depth_x=0.046, cone_radius=0.092, pull_inward=0.18, col=col,
@@ -3446,7 +3616,7 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
 
         layers.append(panel)
 
-        # Animate X separation synced cleanly to `C.layer_world_x_at` across 349..1500
+        # Animate X separation synced cleanly to `C.layer_world_x_at` across s2_0..s2_1
         for f in sep_frames:
             lx = C.layer_world_x_at(idx, float(f))
             panel.location = Vector((lx, oy, oz))
@@ -3454,27 +3624,31 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
 
         # Zero-occlusion per-layer visibility windows!
         if idx in (0, 1, 2):
-            # Visible Beat 3 + 4A/4B (349..1005); HIDDEN on 4C_mushroom_cu (1006..1140) & 5A/5B (1141..1500)!
-            _set_visibility_window(panel, 349, 1005)
+            # Visible Beat 3 + 4A/4B (s2_0..b4b_1); HIDDEN on 4C_mushroom_cu (b4c_0..b4c_1) & 5A/5B (b5_0..s2_1)!
+            _set_visibility_window(panel, s2_0, b4b_1)
             if strands_list[idx] is not None:
-                _set_visibility_window(strands_list[idx], 661, 1005)
+                _set_visibility_window(strands_list[idx], b4_0, b4b_1)
         elif idx == 3:
-            # Layer 4 visible Beat 3 + 4A/4B/4C (349..1140); HIDDEN on 5A/5B (1141..1500) for clear net cone!
-            _set_visibility_window(panel, 349, 1140)
+            # Layer 4 visible Beat 3 + 4A/4B/4C (s2_0..b4c_1); HIDDEN on 5A/5B (b5_0..s2_1) for clear net cone!
+            _set_visibility_window(panel, s2_0, b4c_1)
         else:
-            # Layers 5 & 6 visible across all of Stage 2 (349..1500)
-            _set_visibility_window(panel, 349, 1500)
+            # Layers 5 & 6 visible across all of Stage 2 (s2_0..s2_1)
+            _set_visibility_window(panel, s2_0, s2_1)
 
     if net_cords is not None:
-        _set_visibility_window(net_cords, 349, 1500)
+        _set_visibility_window(net_cords, s2_0, s2_1)
 
-    # Animate Shape Keys synced cleanly to `C.stage2_bullet_state_at` across 349..1500
+    # Animate Shape Keys synced cleanly to `C.stage2_bullet_state_at` across s2_0..s2_1
+    s2_ev_frames = {
+        int(v) for v in C.EV.values() if s2_0 <= int(v) <= s2_1
+    } | {qf for qf in C.QA_KEY_FRAMES if s2_0 <= qf <= s2_1}
     anim_frames = sorted(
-        set(range(660, 1501, 4))
+        set(range(b3_1, s2_1 + 1, 4))
         | {
-            349, 450, 520, 656, 660, 715, 755, 760, 805, 850, 905, 935, 958,
-            1006, 1008, 1075, 1110, 1140, 1141, 1145, 1335, 1345, 1395, 1418, 1446, 1500,
+            s2_0, b3_1, b4_0, int(C.SUB_SHOTS["4A_tear_l1_l2"][1]),
+            b4b_1, b4c_0, b4c_1, b5_0, int(C.SUB_SHOTS["5A_net_stretch"][1]), s2_1,
         }
+        | s2_ev_frames
     )
     for f in anim_frames:
         st = C.stage2_bullet_state_at(float(f))
@@ -3505,7 +3679,7 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
         sk6.value = st["foam_dent"]
         sk6.keyframe_insert("value", frame=f)
 
-    # Beat 3 crisp 3D labels above the 6 separated vest layers (f=415..656 ONLY!)
+    # Beat 3 crisp 3D labels above the 6 separated vest layers (`EV["labels_appear"]..EV["labels_hide"]` ONLY!)
     labels = _build_beat3_layer_labels(col, mats)
 
     return {
@@ -3613,12 +3787,12 @@ def attach_beat6_heroic_slug_handoff(
 ) -> dict[str, Any]:
     """
     Wire EXACT `0.000mm` ZERO-TELEPORT World-Space Beat 6 chest grab & heroic flick handoff:
-      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]` (1735)
+      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]` (`1455`)
          -> `exact_pluck_world`.
       2. Derive exact static chest rest anchor relative to Officer recoil:
          `lodged_base = exact_pluck_world - Vector(C.target_body_recoil_at(float(EV["slug_pluck"])))`.
-      3. Phase A (`f=1501..EV["slug_pluck"]-1`): place lodged flattened copper slug at
-         `lodged_base + Vector(C.target_body_recoil_at(float(f)))` so at `f=1734->1735` his gloved
+      3. Phase A (`f=BEATS["beat6_hero_throw"][0]..EV["slug_pluck"]-1`): place lodged flattened copper slug at
+         `lodged_base + Vector(C.target_body_recoil_at(float(f)))` so at `f_pluck-1 -> f_pluck` his gloved
          thumb & index fingers close onto the slug at `0.000 mm` physical contact (ZERO jump/teleport!).
       4. Phase B (`f=EV["slug_pluck"]..EV["slug_flick"]`): track evaluated right fingertip world pos
          (`0.000 mm` glued in fingertips!) while turning the flattened copper flower toward camera.
@@ -3630,11 +3804,13 @@ def attach_beat6_heroic_slug_handoff(
         return {"attached": False, "reason": "slug_obj is None"}
 
     scene = bpy.context.scene
-    f_start = 1501
-    f_pluck = int(C.EV["slug_pluck"])          # 1735
-    f_inspect = int(C.EV["slug_inspect_peak"]) # 1805
-    f_flick = int(C.EV["slug_flick"])          # 1875
-    f_throw_end = int(C.EV["slug_throw_end"])  # 1985
+    f_start = int(C.BEATS["beat6_hero_throw"][0])  # 1261
+    f_punch = int(C.EV["defender_punch"])          # 1274
+    f_reach = int(C.EV["slug_reach_start"])        # 1380
+    f_pluck = int(C.EV["slug_pluck"])              # 1455
+    f_inspect = int(C.EV["slug_inspect_peak"])     # 1510
+    f_flick = int(C.EV["slug_flick"])              # 1565
+    f_throw_end = int(C.EV["slug_throw_end"])      # 1655
 
     # Clean World-Space handoff (unparented, fresh animation data, Mushroom_Flat locked at 1.0)
     if slug_obj.animation_data:
@@ -3647,7 +3823,7 @@ def attach_beat6_heroic_slug_handoff(
     lodged_rot = Euler((0.0, 0.0, math.radians(26.0)), "XYZ")
     held_rot = Euler((math.radians(16.0), math.radians(-12.0), math.radians(-82.0)), "XYZ")
 
-    # Step 1: Evaluate ACTUAL right fingertip pinch world position at exact grab frame f=EV["slug_pluck"] (1735)!
+    # Step 1: Evaluate ACTUAL right fingertip pinch world position at exact grab frame f=EV["slug_pluck"]!
     scene.frame_set(f_pluck)
     exact_pluck_world, bone_used = _query_officer_right_fingertip_world(officer_arm)
     if exact_pluck_world is None:
@@ -3656,14 +3832,18 @@ def attach_beat6_heroic_slug_handoff(
         if officer_root is not None:
             exact_pluck_world = exact_pluck_world + (officer_root.location - Vector(C.TARGET_POS))
 
-    # Step 2: Derive exact chest rest anchor so f=1734 -> f=1735 has 0.000mm ZERO teleportation!
+    # Step 2: Derive exact chest rest anchor so f_pluck-1 -> f_pluck has 0.000mm ZERO teleportation!
     pluck_recoil_vec = Vector(C.target_body_recoil_at(float(f_pluck)))
     lodged_base = exact_pluck_world - pluck_recoil_vec
 
-    # Phase A: Lodged flush on Officer's black POLICE vest (`f=1501..EV["slug_pluck"]-1`)
+    # Phase A: Lodged flush on Officer's black POLICE vest (`f_start..EV["slug_pluck"]-1`)
     lodged_frames = sorted(
-        set(range(f_start, 1616, 3))
-        | {f_start, int(C.EV["defender_punch"]), 1530, 1550, 1615, 1680, f_pluck - 2, f_pluck - 1}
+        set(range(f_start, min(f_pluck, f_punch + 82), 3))
+        | {
+            f_start, f_punch, f_punch + 15, f_punch + 35,
+            int(C.SUB_SHOTS["6A_vest_punch"][1]), f_reach, f_pluck - 2, f_pluck - 1,
+        }
+        | {qf for qf in C.QA_KEY_FRAMES if f_start <= qf < f_pluck}
     )
     pos_pre_pluck = lodged_base.copy()
     for f in lodged_frames:
@@ -3683,7 +3863,8 @@ def attach_beat6_heroic_slug_handoff(
     # Phase B: Exact `0.000mm` glued right fingertip tracking (`f=EV["slug_pluck"]..EV["slug_flick"]`)
     hand_frames = sorted(
         set(range(f_pluck, f_flick + 1, 2))
-        | {f_pluck, f_pluck + 1, 1770, f_inspect, f_flick - 1, f_flick}
+        | {f_pluck, f_pluck + 1, f_pluck + 28, f_inspect, f_flick - 1, f_flick}
+        | {qf for qf in C.QA_KEY_FRAMES if f_pluck <= qf <= f_flick}
     )
     flick_origin_world: Vector | None = None
     inspect_world: Vector | None = None
@@ -3701,7 +3882,7 @@ def attach_beat6_heroic_slug_handoff(
                 hand_w = exact_pluck_world + Vector((-0.14 * u_fb, -0.15 * u_fb, 0.09 * u_fb))
 
         # Turn flattened copper flower smoothly toward camera right after pluck
-        u_rot = C.smoothstep(float(f_pluck), float(f_pluck + 30), float(f))
+        u_rot = C.smoothstep(float(f_pluck), float(f_pluck + 26), float(f))
         rot_f = Euler((
             C.lerp(lodged_rot.x, held_rot.x, u_rot),
             C.lerp(lodged_rot.y, held_rot.y, u_rot),
@@ -3724,7 +3905,8 @@ def attach_beat6_heroic_slug_handoff(
     # Phase C: `0.000mm` seamless ballistic heroic flick out of frame (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`)
     throw_frames = sorted(
         set(range(f_flick + 1, f_throw_end + 1, 2))
-        | {f_flick + 1, 1895, 1910, f_throw_end}
+        | {f_flick + 1, f_flick + 20, f_flick + 35, f_throw_end}
+        | {qf for qf in C.QA_KEY_FRAMES if f_flick < qf <= f_throw_end}
     )
     for f in throw_frames:
         dx, dy, dz, rx, ry, rz = C.heroic_slug_throw_offset_at(float(f))
@@ -3741,7 +3923,7 @@ def attach_beat6_heroic_slug_handoff(
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
 
-    # Show slug strictly on 1501..EV["slug_throw_end"] and CONSTANT-hide at EV["slug_throw_end"] + 1!
+    # Show slug strictly on f_start..EV["slug_throw_end"] and CONSTANT-hide at EV["slug_throw_end"] + 1!
     _set_visibility_window(slug_obj, f_start, f_throw_end)
 
     # Leave Blender cleanly on frame 1
