@@ -181,7 +181,8 @@ def generate_sfx(out_wav: Path | None = None) -> Path:
     _add(buf, ev["bump_caliper_ping"], _clink(0.30, (2860.0, 4410.0, 6920.0)), gain=0.46, pan=-0.06)
 
     _add(buf, ev["sand_pour_shimmer"], _sand_pour(0.95), gain=0.48, pan=-0.26)
-    _add(buf, ev["cuda_rail_lock"], _thud(0.24, 185.0, 72.0) + 0.7 * _click_snap(0.12, 2200.0, 280.0), gain=0.68, pan=0.10)
+    _add(buf, ev["cuda_rail_lock"], _thud(0.24, 185.0, 72.0), gain=0.68, pan=0.10)
+    _add(buf, ev["cuda_rail_lock"], _click_snap(0.12, 2200.0, 280.0), gain=0.48, pan=0.10)
 
     block_frames = [
         ev["ai_block_1"], ev["ai_block_1"] + 18,
