@@ -42,8 +42,9 @@ ASSET_IDS: dict[str, str] = {
 STAGE1_ORIGIN: tuple[float, float, float] = (0.0, 0.0, 0.0)
 SKIN_X_HALF, SKIN_Y_HALF, SKIN_CUT_Y = 0.26, 0.14, -0.14
 HYPODERMIS_Z, DERMIS_Z, EPIDERMIS_Z = (-0.080, 0.000), (0.000, 0.165), (0.165, 0.200)
-NEEDLE_X, NEEDLE_REST_Z, NEEDLE_PUNCH_Z = 0.0, 0.242, 0.095
-DERMAL_INK_Z, SURFACE_INK_Z = 0.095, 0.201
+NEEDLE_X, NEEDLE_Y = 0.0, -0.128
+PEN_NOZZLE_TIP_Z, NEEDLE_REST_Z, NEEDLE_PUNCH_Z = 0.214, 0.216, 0.095
+DERMAL_INK_Z, SURFACE_INK_Z = 0.098, 0.200
 
 # ── Stage 2: 500x Microscopic Dermal Macrophage Arena (X = +40 m) ───────────
 STAGE2_ORIGIN: tuple[float, float, float] = (40.0, 0.0, 0.0)
@@ -106,21 +107,49 @@ def _lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: floa
     return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
 
 
-def needle_z_at(f: float) -> float:
-    """Tattoo needle tip Z in Beat 1 (exact `NEEDLE_REST_Z` match at `f=1` and `f=1800`)."""
+def pen_body_z_at(f: float) -> float:
+    """Tattoo pen nozzle tip Z: ALWAYS stays safely above skin (`>= 0.212 m`), exact `f=1 == f=1800`."""
     fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    if fi <= 52.0:
-        return lerp(NEEDLE_REST_Z, NEEDLE_PUNCH_Z, smootherstep(1.0, 52.0, fi))
-    if fi <= 78.0:
-        return lerp(NEEDLE_PUNCH_Z, 0.222, smootherstep(52.0, 78.0, fi))
     if fi <= 192.0:
-        wave = 0.5 * (1.0 - math.cos(2.0 * math.pi * (fi - 78.0) / 38.0))
-        return lerp(0.224, NEEDLE_PUNCH_Z, wave)
-    if fi <= 238.0:
-        return lerp(0.224, NEEDLE_REST_Z, smootherstep(192.0, 238.0, fi))
+        vib = 0.0014 * math.sin(2.0 * math.pi * (fi - 1.0) / 11.0) * smoothstep(6.0, 24.0, fi) * (1.0 - smoothstep(182.0, 192.0, fi))
+        settle = lerp(0.012, 0.0, smootherstep(1.0, 32.0, fi))
+        return PEN_NOZZLE_TIP_Z + settle + vib
+    if fi <= 242.0:
+        return lerp(PEN_NOZZLE_TIP_Z, PEN_NOZZLE_TIP_Z + 0.068, smootherstep(192.0, 242.0, fi))
     if fi >= float(EV["loop_whip_start"]):
-        return lerp(NEEDLE_REST_Z + 0.014, NEEDLE_REST_Z, smootherstep(float(EV["loop_whip_start"]), float(TOTAL_FRAMES), fi))
-    return NEEDLE_REST_Z
+        return lerp(PEN_NOZZLE_TIP_Z + 0.042, PEN_NOZZLE_TIP_Z + 0.012, smootherstep(float(EV["loop_whip_start"]), float(TOTAL_FRAMES), fi))
+    return PEN_NOZZLE_TIP_Z + 0.068
+
+
+def needle_z_at(f: float) -> float:
+    """Independent 7-needle piston tip Z (exact `f=1 == f=1800`, 5 brisk punches in 1B)."""
+    fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
+    rest1 = PEN_NOZZLE_TIP_Z + 0.010
+    if fi <= 52.0:
+        return lerp(rest1, NEEDLE_PUNCH_Z, smootherstep(8.0, 52.0, fi))
+    if fi <= 78.0:
+        return lerp(NEEDLE_PUNCH_Z, 0.208, smootherstep(52.0, 78.0, fi))
+    if fi <= 192.0:
+        wave = 0.5 * (1.0 - math.cos(2.0 * math.pi * 5.0 * (fi - 78.0) / 114.0))
+        return lerp(0.208, NEEDLE_PUNCH_Z, wave)
+    if fi <= 242.0:
+        return lerp(0.208, PEN_NOZZLE_TIP_Z + 0.066, smootherstep(192.0, 242.0, fi))
+    if fi >= float(EV["loop_whip_start"]):
+        return lerp(PEN_NOZZLE_TIP_Z + 0.040, rest1, smootherstep(float(EV["loop_whip_start"]), float(TOTAL_FRAMES), fi))
+    return PEN_NOZZLE_TIP_Z + 0.066
+
+
+def skin_indent_at(f: float) -> tuple[float, float]:
+    """Return `(push_in, pull_up)` in `[0, 1]` driving elastic epidermal dimple & withdrawal tenting."""
+    fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
+    if fi <= 10.0 or fi >= 205.0:
+        return (0.0, 0.0)
+    z0, z1 = needle_z_at(max(1.0, fi - 1.0)), needle_z_at(fi)
+    depth = clamp((0.202 - z1) / (0.202 - NEEDLE_PUNCH_Z), 0.0, 1.0)
+    dz = z1 - z0
+    push = (depth ** 0.72) * (1.0 if dz <= 0.0 else 0.72)
+    pull = clamp(dz * 85.0, 0.0, 1.0) * smoothstep(0.115, 0.175, z1) * (1.0 - smoothstep(0.195, 0.214, z1))
+    return (clamp(push, 0.0, 1.0), clamp(pull, 0.0, 0.85))
 
 
 def shed_progress_at(f: float) -> float:
@@ -238,38 +267,38 @@ def _pose_6a(fi: float) -> CameraPose:
 def camera_pose_at(f: float) -> CameraPose:
     """Canonical 6-tuple `(cam, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    if fi <= 78.0:  # 1A: Macro Mute Test — tattoo needle punching epidermis pores
-        return shot_macro_push_in((0.0, -0.02, 0.165), 0.70, 0.62, -14.0, 11.0, 46.0, 8.0, (fi - 1.0) / 77.0)
-    if fi <= 192.0:  # 1B: Cutaway orbit — needle oscillation & deep dermal ink deposit
-        return shot_cutaway_orbit((0.0, -0.02, 0.145), 0.68, -18.0, 14.0, 8.0, 46.0, 8.0, (fi - 79.0) / 113.0)
-    if fi <= 300.0:  # 1C: Cutaway reveal — needle lifts clear, laminar tissue layers
-        return shot_macro_push_in((0.0, -0.04, 0.125), 0.78, 0.68, 12.0, 7.0, 44.0, 8.0, (fi - 193.0) / 107.0)
-    if fi <= 450.0:  # 2A: Epidermal shedding wave — surface ink curling & flaking off
+    if fi <= 78.0:  # 1A: Macro Mute Test — rotary pen hovering + 7-needle punching elastic skin
+        return shot_macro_push_in((0.0, -0.11, 0.165), 0.72, 0.62, -12.0, 10.0, 46.0, 8.0, (fi - 1.0) / 77.0)
+    if fi <= 192.0:  # 1B: Cutaway orbit — brisk 5-stroke needle piston & dermal ink wicking
+        return shot_cutaway_orbit((0.0, -0.11, 0.145), 0.68, -16.0, 14.0, 7.5, 46.0, 8.0, (fi - 79.0) / 113.0)
+    if fi <= 300.0:  # 1C: Cutaway reveal — pen lifts clear, 4-layer anatomical skin cutaway
+        return shot_macro_push_in((0.0, -0.11, 0.125), 0.78, 0.68, 10.0, 7.0, 44.0, 8.0, (fi - 193.0) / 107.0)
+    if fi <= 450.0:  # 2A: Epidermal shedding wave — paper-thin keratin sheets peeling off
         t = smootherstep(301.0, 450.0, fi)
-        tgt = (lerp(-0.035, 0.035, t), -0.04, lerp(0.184, 0.194, t))
-        cam = (lerp(-0.095, 0.085, t), lerp(-0.70, -0.66, t), lerp(0.285, 0.300, t))
+        tgt = (lerp(-0.035, 0.035, t), -0.10, lerp(0.184, 0.194, t))
+        cam = (lerp(-0.095, 0.085, t), lerp(-0.76, -0.72, t), lerp(0.285, 0.300, t))
         return (cam, tgt, 46.0, 8.0, math.dist(cam, tgt), 0.0)
-    if fi <= 600.0:  # 2B: Renewed epidermis vs untouched deep dermal pigment
-        return shot_cutaway_orbit((0.0, -0.04, 0.135), 0.76, 18.0, -16.0, 9.0, 44.0, 8.0, (fi - 451.0) / 149.0)
-    if fi <= 750.0:  # 3A: Stage 2 dermal cavern — macrophage M1 gliding to ink boulder
+    if fi <= 600.0:  # 2B: Spotless renewed epidermis vs permanent deep dermal pigment
+        return shot_cutaway_orbit((0.0, -0.11, 0.135), 0.76, 16.0, -14.0, 8.5, 44.0, 8.0, (fi - 451.0) / 149.0)
+    if fi <= 750.0:  # 3A: Stage 2 dermal cavern — amoebic macrophage M1 gliding to ink boulder
         return shot_cutaway_orbit((39.96, 0.0, 0.115), 0.78, -16.0, 10.0, 9.0, 46.0, 8.0, (fi - 601.0) / 149.0)
-    if fi <= 900.0:  # 3B: Macro push-in — M1 engulfs boulder & stalls on oversized ink
+    if fi <= 900.0:  # 3B: Macro push-in — M1 pseudopods wrap boulder & stall on oversized ink
         return shot_macro_push_in(HERO_INK_POS, 0.72, 0.64, 12.0, 8.0, 46.0, 8.0, (fi - 751.0) / 149.0)
     if fi <= 1050.0:  # 4A: Apoptosis orbit — M1 swells, blebs & bursts open
         return shot_cutaway_orbit(HERO_INK_POS, 0.68, 16.0, -14.0, 10.0, 46.0, 8.0, (fi - 901.0) / 149.0)
     if fi <= 1200.0:  # 4B: Relay recapture — fresh M2 lunges from +X & swallows boulder
         return shot_macro_push_in((40.04, 0.0, 0.115), 0.78, 0.68, -12.0, 9.0, 46.0, 8.0, (fi - 1051.0) / 149.0)
-    if fi <= 1350.0:  # 5A: Vertical tilt-down from laser nozzle through skin roof -> blast
+    if fi <= 1350.0:  # 5A: Vertical tilt-down from clinical laser handpiece through skin roof -> blast
         return _pose_5a(fi)
-    if fi <= 1530.0:  # 5B: Continuous pull-back CLIMAX — Voronoi shatter & shock ring
+    if fi <= 1530.0:  # 5B: Continuous pull-back CLIMAX — Voronoi shatter & double shock ring
         p_end: CameraPose = ((40.04, -0.92, 0.24), (40.01, 0.0, 0.115), 38.0, 6.3,
                              math.dist((40.04, -0.92, 0.24), (40.01, 0.0, 0.115)), 0.0)
         return shot_whip_pan_loop(_pose_5a(1350.0), p_end, (fi - 1350.0) / 180.0)
     if fi <= 1716.0:  # 6A: Stage 2 tracking reveal — M2 sweeps dust into lymph vessel
         return _pose_6a(fi)
     # 6B: Hard cut back to Stage 1 + C2 glide into exact Frame 1 (loop_err == 0.0)
-    p_6b_start: CameraPose = ((0.12, -0.82, 0.25), (0.0, -0.02, 0.155), 42.0, 7.1,
-                              math.dist((0.12, -0.82, 0.25), (0.0, -0.02, 0.155)), 0.0)
+    p_6b_start: CameraPose = ((0.12, -0.88, 0.25), (0.0, -0.11, 0.155), 42.0, 7.1,
+                              math.dist((0.12, -0.88, 0.25), (0.0, -0.11, 0.155)), 0.0)
     return shot_whip_pan_loop(p_6b_start, camera_pose_at(1.0), (fi - 1717.0) / float(TOTAL_FRAMES - 1717))
 
 
@@ -281,7 +310,7 @@ def _aabb(c: tuple[float, float, float], hx: float, hy: float, hz: float) -> dic
 
 def _aabb_2a(f: float) -> dict[str, Any]:
     t = smootherstep(301.0, 450.0, float(f))
-    return _aabb((lerp(-0.035, 0.035, t), -0.04, lerp(0.184, 0.194, t)), 0.065, 0.030, 0.034)
+    return _aabb((lerp(-0.035, 0.035, t), -0.10, lerp(0.184, 0.194, t)), 0.065, 0.030, 0.034)
 
 
 def _aabb_5a(f: float) -> dict[str, Any]:
@@ -300,11 +329,11 @@ def _aabb_6a(f: float) -> dict[str, Any]:
 
 
 SUBSHOT_AABBS: dict[str, Any] = {
-    "1A": _aabb((0.0, -0.02, 0.165), 0.048, 0.030, 0.052),
-    "1B": _aabb((0.0, -0.02, 0.145), 0.052, 0.030, 0.052),
-    "1C": _aabb((0.0, -0.04, 0.125), 0.072, 0.034, 0.065),
+    "1A": _aabb((0.0, -0.11, 0.165), 0.048, 0.030, 0.052),
+    "1B": _aabb((0.0, -0.11, 0.145), 0.052, 0.030, 0.052),
+    "1C": _aabb((0.0, -0.11, 0.125), 0.072, 0.034, 0.065),
     "2A": _aabb_2a,
-    "2B": _aabb((0.0, -0.04, 0.135), 0.068, 0.034, 0.062),
+    "2B": _aabb((0.0, -0.11, 0.135), 0.068, 0.034, 0.062),
     "3A": _aabb((39.96, 0.0, 0.115), 0.082, 0.036, 0.050),
     "3B": _aabb(HERO_INK_POS, 0.050, 0.034, 0.050),
     "4A": _aabb(HERO_INK_POS, 0.056, 0.036, 0.056),
@@ -312,5 +341,5 @@ SUBSHOT_AABBS: dict[str, Any] = {
     "5A": _aabb_5a,
     "5B": _aabb_5b,
     "6A": _aabb_6a,
-    "6B": _aabb((0.0, -0.02, 0.160), 0.052, 0.030, 0.052),
+    "6B": _aabb((0.0, -0.11, 0.160), 0.052, 0.030, 0.052),
 }
