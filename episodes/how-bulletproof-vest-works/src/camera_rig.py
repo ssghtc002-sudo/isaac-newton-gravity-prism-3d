@@ -1,6 +1,6 @@
 """
 camera_rig.py — Blender Camera Rig Builder & Keyframe Baker (`Vest_CinemaCam`)
-Episode: `how-bulletproof-vest-works` V5 30s Cinema Master (30.0s, 1800 frames @ 60fps)
+Episode: `how-bulletproof-vest-works` V5 26s Cinema Master (26.0s, 1560 frames @ 60fps)
 
 Separated from `cinema_camera.py` so pure-Python camera pose math stays lightweight and
 zero-`bpy` at import time while `build_cinema_camera` builds the full 6-blade DoF rig in Blender.
@@ -79,10 +79,10 @@ def build_cinema_camera() -> Any:
     kf_set.update(range(625, 662, 2))     # Beat 4 curved-panel rim sweep
     kf_set.update(range(820, 855, 2))     # Beat 4B L4 pre-approach glide
     kf_set.update(range(855, 955, 3))     # Beat 4C 32-deg mushroom orbital push-in
-    kf_set.update(range(1270, 1300))      # Beat 6 defender vest punch shake window
-    kf_set.update(range(1445, 1622, 2))   # Beat 6B/6C grab push-in & flick widen-arc
-    kf_set.update(range(1622, 1801, 3))   # Beat 6C heroic close-up push-in finale
-    kf_set.update({1480, 1590, 1620, 1765, 1785})
+    kf_set.update(range(1268, 1295))      # Beat 6 defender vest punch shake window
+    kf_set.update(range(1390, 1505, 2))   # Beat 6B/6C grab push-in & flick widen-arc
+    kf_set.update(range(1505, 1561, 2))   # Beat 6C heroic close-up push-in finale
+    kf_set.update({1504, 1548, 1554, 1560})
     frames = sorted(f for f in kf_set if 1 <= f <= C.TOTAL_FRAMES)
 
     prev_eul: tuple[float, float, float] | None = None

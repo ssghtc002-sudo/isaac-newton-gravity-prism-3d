@@ -1,12 +1,12 @@
 """
 gen_voice.py — V17 Broadcast Neural Voiceover Engine for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 30.0 s @ 60 fps).
+("How a Bulletproof Vest Works", 26.0 s @ 60 fps).
 
 Strictly obeys AGENTS.md V17 Section 6 & `vest_contract.py` SSOT:
   - Imports `VOICE_SEGMENTS`, `DURATION_S`, `AUDIO_VERSION` dynamically from `vest_contract`
-  - Studio Neural Voice resolution, `edge-tts` synthesis & WordBoundary alignment (`vo_tts.py`)
-  - Silence trim/compaction, FFmpeg vocal polish & `atempo <= 1.06x` (`vo_dsp.py`)
-  - Outputs `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json`
+  - Studio Neural Voice (`en-US-ChristopherNeural`, `-1Hz`) + WordBoundary alignment (`vo_tts.py`)
+  - Neumann U87 + Dual-Stage Opto/FET vocal polish & zero-smear `atempo <= 1.03x` (`vo_dsp.py`)
+  - Outputs `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json` (VO <= 24.85 s)
 """
 from __future__ import annotations
 
@@ -46,8 +46,10 @@ from vo_tts import (  # noqa: E402
     MAX_ATEMPO,
     NATIVE_ANDREW_VOICE,
     NATURAL_MAX_RATE_PCT,
+    SECONDARY_VOICE,
     SR,
     TWIST_PAUSE_MS,
+    VOICE_FALLBACK_CHAIN,
     _display_tokens_clean,
     _parse_rate_pct,
     _pause_before_ms_for,
@@ -108,9 +110,10 @@ def _synth_pass1_for_voice(
         comp, lead_s, wb, cdur = synth_trimmed_segment(
             tts_txt, voice, rate_pct, pitch, sample_rate, trim_silence, compact_internal_pauses
         )
-        if cdur > planned_slot * (MAX_ATEMPO * 0.96):
+        # Prefer natural neural rate adjustment (<= +14%) over FFmpeg atempo phase-smearing
+        if cdur > planned_slot * 0.995:
             comp, lead_s, wb, cdur, rate_pct = maybe_bump_rate(
-                comp, lead_s, wb, cdur, rate_pct, planned_slot, 1.03,
+                comp, lead_s, wb, cdur, rate_pct, planned_slot, 0.99,
                 tts_txt, voice, pitch, sample_rate, trim_silence, compact_internal_pauses,
             )
 
@@ -129,6 +132,13 @@ def _polish_with_atempo(comp: np.ndarray, atempo: float, sample_rate: int) -> tu
     return proc, len(proc) / float(sample_rate)
 
 
+def _min_total_duration_s(pre: list[dict[str, Any]], first_start: float) -> float:
+    return first_start + sum(
+        (rec["cdur"] / MAX_ATEMPO) + (rec["pause_before_ms"] / 1000.0 if i > 0 else 0.0)
+        for i, rec in enumerate(pre)
+    )
+
+
 def synthesize_narration(
     segments: list[dict[str, Any]] = VOICE_SEGMENTS,
     sample_rate: int = SR,
@@ -140,10 +150,10 @@ def synthesize_narration(
     total_samples = int(round(duration_s * sample_rate))
     bus = np.zeros((total_samples, CHANNELS), dtype=np.float32)
     lines: list[dict[str, Any]] = []
-    finale_limit = duration_s - 0.95
+    finale_limit = duration_s - 1.15  # <= 24.85s on 26.0s master (1.15s clean heroic flick & swell)
 
     voice_chain = [default_voice]
-    for v_alt in (NATIVE_ANDREW_VOICE, FALLBACK_VOICE):
+    for v_alt in VOICE_FALLBACK_CHAIN:
         if v_alt not in voice_chain:
             voice_chain.append(v_alt)
 
@@ -151,15 +161,27 @@ def synthesize_narration(
     first_start = float(segments[0]["start_s"]) if segments else 0.0
     for v_idx, cand_voice in enumerate(voice_chain):
         pre = _synth_pass1_for_voice(segments, cand_voice, default_pitch, sample_rate)
-        min_total_needed = first_start + sum(
-            (rec["cdur"] / MAX_ATEMPO) + (rec["pause_before_ms"] / 1000.0 if i > 0 else 0.0)
-            for i, rec in enumerate(pre)
-        )
-        if min_total_needed <= finale_limit - 0.08 or v_idx == len(voice_chain) - 1:
+        min_total_needed = _min_total_duration_s(pre, first_start)
+        if min_total_needed > finale_limit - 0.04:
+            for rec in pre:
+                if rec["rate_pct"] < NATURAL_MAX_RATE_PCT:
+                    comp2, lead2, wb2, cdur2 = synth_trimmed_segment(
+                        rec["tts_txt"], rec["voice"], NATURAL_MAX_RATE_PCT, rec["pitch"], sample_rate,
+                        trim_silence, compact_internal_pauses,
+                    )
+                    if len(comp2) < len(rec["comp"]):
+                        rec.update({
+                            "comp": comp2, "lead_s": lead2, "wb": wb2,
+                            "cdur": cdur2, "rate_pct": NATURAL_MAX_RATE_PCT,
+                        })
+                    min_total_needed = _min_total_duration_s(pre, first_start)
+                    if min_total_needed <= finale_limit - 0.08:
+                        break
+        if min_total_needed <= finale_limit - 0.04 or v_idx == len(voice_chain) - 1:
             break
         print(
             f"  [EdgeTTS] {cand_voice} requires {min_total_needed:.2f}s > {finale_limit:.2f}s at natural "
-            f"<=+{NATURAL_MAX_RATE_PCT}% / {MAX_ATEMPO:.2f}x; switching to native studio {voice_chain[v_idx + 1]}",
+            f"<=+{NATURAL_MAX_RATE_PCT}% / {MAX_ATEMPO:.2f}x; switching to studio {voice_chain[v_idx + 1]}",
             flush=True,
         )
 
@@ -187,18 +209,18 @@ def synthesize_narration(
         if global_slot <= 0.25:
             raise RuntimeError(f"{lid} has invalid global available window: global_slot={global_slot:.3f}s")
 
-        if cdur > global_slot * (MAX_ATEMPO * 0.985) and rate_pct < NATURAL_MAX_RATE_PCT:
+        if cdur > global_slot * (MAX_ATEMPO * 0.99) and rate_pct < NATURAL_MAX_RATE_PCT:
             comp, lead_s, wb, cdur, rate_pct = maybe_bump_rate(
-                comp, lead_s, wb, cdur, rate_pct, global_slot, 1.02,
+                comp, lead_s, wb, cdur, rate_pct, global_slot, 0.99,
                 tts_txt, voice, pitch, sample_rate, trim_silence, compact_internal_pauses,
             )
 
         target_slot = max(0.25, target_end - t0)
-        atempo = float(np.clip(cdur / (target_slot * 0.988), 1.0, MAX_ATEMPO)) if cdur > target_slot * 0.995 else 1.0
+        atempo = float(np.clip(cdur / (target_slot * 0.992), 1.0, MAX_ATEMPO)) if cdur > target_slot * 0.996 else 1.0
         proc, proc_dur = _polish_with_atempo(comp, atempo, sample_rate)
 
         if t0 + proc_dur > global_max_end and atempo < MAX_ATEMPO:
-            atempo = float(np.clip(cdur / ((global_max_end - t0) * 0.982), atempo, MAX_ATEMPO))
+            atempo = float(np.clip(cdur / ((global_max_end - t0) * 0.988), atempo, MAX_ATEMPO))
             proc, proc_dur = _polish_with_atempo(comp, atempo, sample_rate)
 
         if t0 + proc_dur > global_max_end + 1e-3:

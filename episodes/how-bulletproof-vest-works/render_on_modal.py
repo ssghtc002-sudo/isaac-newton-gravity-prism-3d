@@ -14,7 +14,7 @@ EPISODE_SUBDIR = "episodes/how-bulletproof-vest-works"
 SAFE_NAME = "how_bulletproof_vest_works"
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
-TOTAL_FRAMES = 1800
+TOTAL_FRAMES = 1560
 FPS = 60
 
 app = modal.App(APP_NAME)

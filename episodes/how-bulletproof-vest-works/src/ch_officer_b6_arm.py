@@ -31,25 +31,26 @@ def solve_beat6_right_arm(
     float,
 ]:
     """
-    Solve Beat 6 (`f=1261..1800`) right-arm FK vectors, finger curl, pinch flag,
+    Solve Beat 6 (`f=1261..1560`) right-arm FK vectors, finger curl, pinch flag,
     wrist twist, and right shoulder elevation:
-      - `1261..1380`: Kinetic punch recoil & recovery
-      - `1380..1455`: Open-then-pinch mid-chest grab (`EV["slug_pluck"]=1455`)
-      - `1456..1550`: Heroic centered slug hold with subtle poise
-      - `1556..1564`: Crisp cock-back windup
-      - `1565..1585`: Brisk wrist flick (`EV["slug_flick"]=1565 -> 1585`)
-      - `1585..1800`: Follow-through (`1620`) & smooth hero lower (`1620..1800`)
+      - `1261..1345`: Kinetic punch recoil & recovery (`EV["defender_punch"]=1272`)
+      - `1345..1400`: Open (`1365..1388`) then pinch mid-chest grab (`EV["slug_pluck"]=1400`)
+      - `1401..1448`: Heroic centered slug hold (`1418..1448`) with subtle poise
+      - `1453..1459`: Crisp cock-back windup
+      - `1460..1480`: Brisk wrist flick (`EV["slug_flick"]=1460 -> 1480`, `Q12=1480`)
+      - `1480..1560`: Follow-through (`1504`) & smooth hero lower (`1504..1554..1560`)
     """
-    f_reach = float(C.EV["slug_reach_start"])  # 1380.0
-    f_pluck = float(C.EV["slug_pluck"])        # 1455.0
-    f_flick = float(C.EV["slug_flick"])        # 1565.0
+    f_punch = float(C.EV["defender_punch"])    # 1272.0
+    f_reach = float(C.EV["slug_reach_start"])  # 1345.0
+    f_pluck = float(C.EV["slug_pluck"])        # 1400.0
+    f_flick = float(C.EV["slug_flick"])        # 1460.0
 
-    f_hold_ready = 1482.0
-    f_hold_end = 1550.0
-    f_wind_start = 1556.0
-    f_flick_peak = 1585.0
-    f_lower_start = 1620.0
-    f_lower_end = 1700.0
+    f_hold_ready = 1418.0
+    f_hold_end = 1448.0
+    f_wind_start = 1453.0
+    f_flick_peak = 1480.0
+    f_lower_start = 1504.0
+    f_lower_end = 1554.0
 
     guard_r_ua, guard_r_fa, guard_r_ha = _GUARD_R
     recoil_r_ua, recoil_r_fa, recoil_r_ha = _RECOIL_R
@@ -67,7 +68,7 @@ def solve_beat6_right_arm(
     r_hand_twist = 0.0
 
     if ef <= f_reach:
-        r_settle = _smoothstep(1335.0, f_reach, ef)
+        r_settle = _smoothstep(f_punch + 38.0, f_reach, ef)
         r_base_ua = _lerp3(guard_r_ua, relax_r_ua, 0.35 * r_settle)
         r_base_fa = _lerp3(guard_r_fa, relax_r_fa, 0.35 * r_settle)
         r_base_ha = _lerp3(guard_r_ha, relax_r_ha, 0.35 * r_settle)
@@ -81,15 +82,15 @@ def solve_beat6_right_arm(
         r_ua = _lerp3(_lerp3(guard_r_ua, relax_r_ua, 0.35), pluck_r_ua, u)
         r_fa = _lerp3(_lerp3(guard_r_fa, relax_r_fa, 0.35), pluck_r_fa, u)
         r_ha = _lerp3(_lerp3(guard_r_ha, relax_r_ha, 0.35), pluck_r_ha, u)
-        if ef <= 1405.0:
-            r_curl = _lerp(34.0, 18.0, _smoothstep(f_reach, 1405.0, ef))
+        if ef <= 1365.0:
+            r_curl = _lerp(34.0, 18.0, _smoothstep(f_reach, 1365.0, ef))
             r_pinch = False
-        elif ef <= 1442.0:
+        elif ef <= 1388.0:
             r_curl = 18.0
             r_pinch = False
         else:
-            r_curl = _lerp(18.0, 42.0, _smoothstep(1442.0, f_pluck, ef))
-            r_pinch = ef >= 1446.0
+            r_curl = _lerp(18.0, 42.0, _smoothstep(1388.0, f_pluck, ef))
+            r_pinch = ef >= 1392.0
     elif ef <= f_hold_ready:
         u = _smoothstep(f_pluck, f_hold_ready, ef)
         r_ua = _lerp3(pluck_r_ua, hold_r_ua, u)

@@ -15,20 +15,22 @@ import numpy as np
 
 SR = 48000
 CHANNELS = 2
-MAX_ATEMPO = 1.06
+MAX_ATEMPO = 1.03
 
-# Studio-condenser broadcast vocal polish chain via FFmpeg:
-# high-pass rumble cut, +3.2 dB chest warmth @ 115 Hz, -1.6 dB boxiness cut @ 280 Hz,
-# +3.0 dB studio articulation @ 3.4 kHz, -2.5 dB sibilance de-ess @ 6.8 kHz,
-# +1.8 dB condenser air sheen @ 10.5 kHz, and smooth 3.2:1 broadcast dynamics control.
+# Neumann U87 studio condenser + Dual-Stage Opto/FET broadcast mastering vocal chain:
+# clean 78 Hz rumble cut, +2.8 dB baritone chest warmth @ 108 Hz, -2.6 dB booth de-box @ 265 Hz,
+# +2.8 dB presence @ 2.85 kHz, -3.0 dB surgical de-ess @ 6.4 kHz, +2.2 dB U87 air sheen @ 10.8 kHz,
+# Opto body leveling (2.4:1), fast FET transient polish (4.5:1), and transparent 0.88 ceiling limiter.
 VOCAL_POLISH_FILTER = (
-    "highpass=f=80,"
-    "equalizer=f=115:t=q:w=1.05:g=3.2,"
-    "equalizer=f=280:t=q:w=1.4:g=-1.6,"
-    "equalizer=f=3400:t=q:w=1.0:g=3.0,"
-    "equalizer=f=6800:t=q:w=2.0:g=-2.5,"
-    "equalizer=f=10500:t=q:w=1.2:g=1.8,"
-    "acompressor=threshold=-19dB:ratio=3.2:attack=6:release=85:knee=4:makeup=2.5dB"
+    "highpass=f=78,"
+    "equalizer=f=108:t=q:w=1.0:g=2.8,"
+    "equalizer=f=265:t=q:w=1.5:g=-2.6,"
+    "equalizer=f=2850:t=q:w=1.1:g=2.8,"
+    "equalizer=f=6400:t=q:w=2.2:g=-3.0,"
+    "equalizer=f=10800:t=q:w=1.1:g=2.2,"
+    "acompressor=threshold=-21dB:ratio=2.4:attack=12:release=110:knee=5:makeup=2.2dB,"
+    "acompressor=threshold=-12dB:ratio=4.5:attack=3:release=45:knee=3:makeup=1.2dB,"
+    "alimiter=level=false:limit=0.88:attack=2:release=40:latency=true"
 )
 
 
@@ -94,23 +96,27 @@ def _ffmpeg_filter_mono_f32(mono: np.ndarray, af_chain: str, sample_rate: int = 
 
 
 def ffmpeg_atempo_48k(mono: np.ndarray, rate: float, sample_rate: int = SR) -> np.ndarray:
-    """Apply gentle FFmpeg atempo strictly clamped <= MAX_ATEMPO (1.06x)."""
+    """Apply minimal FFmpeg atempo strictly clamped <= MAX_ATEMPO (1.03x) to avoid phase smearing."""
     if abs(rate - 1.0) < 0.004:
         return mono.astype(np.float32)
-    clamped = float(np.clip(rate, 0.88, MAX_ATEMPO))
+    clamped = float(np.clip(rate, 0.90, MAX_ATEMPO))
     return _ffmpeg_filter_mono_f32(mono, f"atempo={clamped:.5f}", sample_rate=sample_rate)
 
 
 def ffmpeg_broadcast_vocal_polish(mono: np.ndarray, sample_rate: int = SR) -> np.ndarray:
-    """Apply studio-condenser broadcast EQ (+3.2 dB @ 115 Hz, -1.6 dB @ 280 Hz, +3.0 dB @ 3.4 kHz, de-ess, air), compression & RMS calibration."""
+    """Apply Neumann U87 + Dual-Stage Opto/FET broadcast mastering chain & clean 0.22 RMS calibration (zero tanh mud)."""
     y = _ffmpeg_filter_mono_f32(mono, VOCAL_POLISH_FILTER, sample_rate=sample_rate)
     y = (y - float(np.mean(y, dtype=np.float64))).astype(np.float32)
     rms = float(np.sqrt(np.mean(y.astype(np.float64) ** 2) + 1e-12))
-    y = (y * (0.19 / max(1e-5, rms))).astype(np.float32)
-    y = np.tanh(y * 0.85).astype(np.float32)
+    y = (y * (0.22 / max(1e-5, rms))).astype(np.float32)
     peak = float(np.max(np.abs(y)))
-    if peak > 0.88:
-        y = (y * (0.88 / peak)).astype(np.float32)
+    if peak > 0.90:
+        y = _ffmpeg_filter_mono_f32(
+            y, "alimiter=level=false:limit=0.89:attack=2:release=35:latency=true", sample_rate=sample_rate
+        )
+        peak = float(np.max(np.abs(y)))
+        if peak > 0.90:
+            y = (y * (0.90 / peak)).astype(np.float32)
     return y
 
 

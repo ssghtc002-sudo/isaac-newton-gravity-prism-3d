@@ -1,16 +1,16 @@
 """
 generate_audio.py — Master 48 kHz Broadcast Audio Orchestrator for
-`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 36.0 s @ 60 fps).
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 26.0 s @ 60 fps).
 
 Orchestrates the 5-file modular audio pipeline:
   1. `gen_voice.py`     -> `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json`
   2. `gen_subtitles.py` -> `subtitles/subtitles.ass` + `subtitles/subtitles.srt`
   3. `gen_sfx.py`       -> `audio/output/sfx_stem.wav` (3-layer cinema Foley synced ±1f to EV)
   4. `gen_bgm.py`       -> `audio/output/bgm_stem.wav` (Upbeat-curious D-major science underscore + impact mute)
-  5. Master Mix         -> Dynamic vocal-pocket EQ (`250-3500 Hz`) + `-9.5 dB` smooth sidechain
-                           BGM ducking under narration + preserved climax impact mute + EBU R128
-                           broadcast mastering to `-14.0 ± 0.15 LUFS` & True Peak `<= -1.5 dBFS` ->
-                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 36.000 s).
+  5. Master Mix         -> Dynamic vocal-pocket EQ (`240-3600 Hz`, `-3.8 dB`) + `-11.0 dB` sidechain
+                           BGM ducking + transient-preserving `-3.2 dB` sustained mid SFX bed ducking
+                           + climax impact mute + EBU R128 mastering (`-14.0 ± 0.15 LUFS`, `<= -1.5 dBFS`) ->
+                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 26.000 s).
 
 Usage:
     python3 episodes/how-bulletproof-vest-works/audio/generate_audio.py --rebuild-all
@@ -55,9 +55,11 @@ TARGET_LUFS: float = -14.0
 LUFS_TOL: float = 0.15
 MAX_TP_DBFS: float = -1.50
 
-VOCAL_POCKET_HZ: tuple[float, float] = (250.0, 3500.0)
-VOCAL_POCKET_DIP_DB: float = -3.0
-BGM_DUCK_DB: float = -9.5
+VOCAL_POCKET_HZ: tuple[float, float] = (240.0, 3600.0)
+VOCAL_POCKET_DIP_DB: float = -3.8
+BGM_DUCK_DB: float = -11.0
+SFX_BED_MID_HZ: tuple[float, float] = (140.0, 3200.0)
+SFX_BED_DUCK_DB: float = -3.2
 
 
 def _load_stereo_exact(path: Path) -> np.ndarray:
@@ -94,18 +96,31 @@ def _compute_voice_activity(voice: np.ndarray) -> np.ndarray:
 
 
 def _apply_vocal_pocket_eq(bgm: np.ndarray, activity: np.ndarray) -> np.ndarray:
-    """Dynamic `-3.0 dB` vocal-pocket EQ carve across 250-3500 Hz whenever narration speaks."""
+    """Dynamic `-3.8 dB` vocal-pocket EQ carve across 240-3600 Hz whenever narration speaks."""
     sos_bp = butter(2, list(VOCAL_POCKET_HZ), btype="band", fs=SR, output="sos")
     mid_band = sosfilt(sos_bp, bgm, axis=0).astype(np.float32)
-    dip_frac = 1.0 - (10.0 ** (VOCAL_POCKET_DIP_DB / 20.0))  # ~0.292
+    dip_frac = 1.0 - (10.0 ** (VOCAL_POCKET_DIP_DB / 20.0))
     return (bgm - mid_band * (activity[:, None] * dip_frac)).astype(np.float32)
 
 
 def _apply_sidechain_duck(bgm: np.ndarray, activity: np.ndarray, duck_db: float = BGM_DUCK_DB) -> np.ndarray:
-    """Smooth `-9.5 dB` broadband sidechain ducking on BGM during narration."""
+    """Smooth `-11.0 dB` broadband sidechain ducking on BGM during narration."""
     duck_lin = 10.0 ** (duck_db / 20.0)
     gain = (1.0 - activity * (1.0 - duck_lin)).astype(np.float32)
     return (bgm * gain[:, None]).astype(np.float32)
+
+
+def _duck_sfx_sustained_mid(sfx: np.ndarray, activity: np.ndarray, duck_db: float = SFX_BED_DUCK_DB) -> np.ndarray:
+    """Duck sustained mid-range SFX rumble (`-3.2 dB`, 140-3200 Hz) under VO while keeping sharp transients untouched."""
+    sos_mid = butter(2, list(SFX_BED_MID_HZ), btype="band", fs=SR, output="sos")
+    sfx_mid = sosfilt(sos_mid, sfx, axis=0).astype(np.float32)
+    sfx_abs = np.mean(np.abs(sfx), axis=1).astype(np.float32)
+    env_fast = np.clip(sosfiltfilt(butter(2, 35.0, btype="low", fs=SR, output="sos"), sfx_abs), 0.0, None)
+    env_slow = np.clip(sosfiltfilt(butter(2, 5.0, btype="low", fs=SR, output="sos"), sfx_abs), 0.0, None)
+    transient = np.clip((env_fast - 1.35 * env_slow) / (env_slow + 0.018), 0.0, 1.0)
+    sustained_mask = (1.0 - transient).astype(np.float32)
+    dip_frac = 1.0 - (10.0 ** (duck_db / 20.0))
+    return (sfx - sfx_mid * ((activity * sustained_mask)[:, None] * dip_frac)).astype(np.float32)
 
 
 def _enforce_bgm_climax_mute(bgm: np.ndarray) -> np.ndarray:
@@ -128,15 +143,9 @@ def _enforce_bgm_climax_mute(bgm: np.ndarray) -> np.ndarray:
 def _measure_lufs(wav_path: Path) -> dict[str, float]:
     """Measure EBU R128 integrated loudness & true peak using FFmpeg loudnorm probe."""
     cmd = [
-        "ffmpeg",
-        "-hide_banner",
-        "-i",
-        str(wav_path),
-        "-af",
-        "loudnorm=I=-14.0:TP=-1.5:LRA=9:print_format=json",
-        "-f",
-        "null",
-        "-",
+        "ffmpeg", "-hide_banner", "-i", str(wav_path),
+        "-af", "loudnorm=I=-14.0:TP=-1.5:LRA=9:print_format=json",
+        "-f", "null", "-",
     ]
     res = subprocess.run(cmd, capture_output=True, text=True, check=True)
     m = re.search(r"\{[^{}]*\"input_i\"[^{}]*\}", res.stderr, re.DOTALL)
@@ -157,10 +166,7 @@ def _verify_master(master_wav: Path) -> dict[str, Any]:
     if not master_wav.is_file():
         raise FileNotFoundError(f"Master audio missing: {master_wav}")
     with wave.open(str(master_wav), "rb") as wf:
-        sr = wf.getframerate()
-        ch = wf.getnchannels()
-        nframes = wf.getnframes()
-        sw = wf.getsampwidth()
+        sr, ch, nframes, sw = wf.getframerate(), wf.getnchannels(), wf.getnframes(), wf.getsampwidth()
     stats = _measure_lufs(master_wav)
     ok_fmt = (sr == SR) and (ch == CHANNELS) and (sw == 2) and (abs(nframes - N_SAMPLES) <= 2)
     ok_lufs = abs(stats["input_i"] - TARGET_LUFS) <= LUFS_TOL
@@ -186,19 +192,20 @@ def _verify_master(master_wav: Path) -> dict[str, Any]:
 
 
 def _mix_and_master(voice_wav: Path, sfx_wav: Path, bgm_wav: Path, out_wav: Path) -> dict[str, float]:
-    """Blend voice, SFX, and ducked/EQ'd BGM stems and master to -14.0 LUFS / <= -1.5 dBFS."""
+    """Blend front-and-center voice, transient-clear SFX, and ducked/EQ'd BGM to -14.0 LUFS / <= -1.5 dBFS."""
     voice = _load_stereo_exact(voice_wav)
     sfx = _load_stereo_exact(sfx_wav)
     bgm = _load_stereo_exact(bgm_wav)
 
-    # 1. Vocal-pocket EQ carve (250-3500 Hz) + -9.5 dB smooth sidechain ducking on BGM
+    # 1. Vocal-pocket EQ carve (240-3600 Hz, -3.8 dB) + -11.0 dB BGM duck + -3.2 dB sustained mid SFX duck
     activity = _compute_voice_activity(voice)
+    sfx_proc = _duck_sfx_sustained_mid(sfx, activity, duck_db=SFX_BED_DUCK_DB)
     bgm_proc = _apply_vocal_pocket_eq(bgm, activity)
     bgm_proc = _apply_sidechain_duck(bgm_proc, activity, duck_db=BGM_DUCK_DB)
     bgm_proc = _enforce_bgm_climax_mute(bgm_proc)
 
-    # 2. Balanced @zackdfilms science-short stem blend
-    mix = 1.00 * voice + 0.84 * sfx + 0.34 * bgm_proc
+    # 2. Front-and-center viral studio Short stem blend (voice commands mix; crisp impact transients preserved)
+    mix = 1.24 * voice + 0.68 * sfx_proc + 0.25 * bgm_proc
 
     # 3. 28 Hz sub-rumble safety high-pass + clean 15ms micro-edges
     sos_hp = butter(2, 28.0, btype="high", fs=SR, output="sos")
@@ -287,7 +294,7 @@ def main() -> int:
     manifest: dict[str, Any] | None = None
     need_build = args.rebuild_all or (not args.mix_only) or (not voice_wav.is_file())
     if need_build:
-        print("[Audio 1/5] Synthesizing Native US Voiceover (en-US-BrianNeural)...")
+        print(f"[Audio 1/5] Synthesizing Studio Broadcast Voiceover ({gen_voice.DEFAULT_VOICE})...")
         manifest = gen_voice.build_voice_stem(EP_DIR)
         print("[Audio 2/5] Building Pixel-Locked @zackdfilms Subtitles (subtitles.ass / .srt)...")
         gen_subtitles.build_subtitles(manifest=manifest, ep_dir=EP_DIR)
@@ -296,7 +303,10 @@ def main() -> int:
         print("[Audio 4/5] Composing Modern Upbeat-Curious Science Pulse BGM + Climax Mute...")
         bgm_wav = gen_bgm.build_bgm_stem()
 
-    print("[Audio 5/5] Mixing (Vocal-Pocket EQ + -9.5 dB Sidechain) & Mastering (-14.0 LUFS / <= -1.5 dBFS)...")
+    print(
+        "[Audio 5/5] Mixing (VO 1.24x + Vocal-Pocket -3.8 dB + -11.0 dB BGM Duck + -3.2 dB SFX Bed Duck) "
+        "& Mastering (-14.0 LUFS / <= -1.5 dBFS)..."
+    )
     _mix_and_master(voice_wav, sfx_wav, bgm_wav, master_wav)
     report = _verify_master(master_wav)
 

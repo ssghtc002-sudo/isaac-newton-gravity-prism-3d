@@ -122,19 +122,29 @@ def _build_mpfb_officer_fallback(
     b2_1 = C.BEATS["beat2_bullet_hit"][1]     # 294
     b5_1 = C.BEATS["beat5_net_stop"][1]       # 1260
     b6_0 = C.BEATS["beat6_hero_throw"][0]     # 1261
-    b6_1 = C.TOTAL_FRAMES                     # 1800
+    b6_1 = C.TOTAL_FRAMES                     # 1560
     f_hit = C.EV["vest_chest_hit"]            # 255
-    f_punch = C.EV["defender_punch"]          # 1274
-    f_reach = C.EV["slug_reach_start"]        # 1380
-    f_pluck = C.EV["slug_pluck"]              # 1455
-    f_flick = C.EV["slug_flick"]              # 1565
+    f_punch = C.EV["defender_punch"]          # 1272
+    f_reach = C.EV["slug_reach_start"]        # 1345
+    f_pluck = C.EV["slug_pluck"]              # 1400
+    f_inspect = C.EV["slug_inspect_peak"]     # 1430
+    f_flick = C.EV["slug_flick"]              # 1460
+    f_throw_end = C.EV["slug_throw_end"]      # 1528
+    f_hold_ready = f_pluck + 18               # 1418
+    f_flick_peak = f_flick + 20               # 1480
+    f_lower_start = f_flick + 44              # 1504
+    f_lower_end = min(b6_1, f_lower_start + 50)  # 1554
 
-    mpfb_frames = sorted({
-        1, 18, 36, 54, 55, 95, 130, 144, 185, 205, 220, f_hit - 1, f_hit, 258, 282, b2_1,
-        b5_1, b6_0, f_punch - 1, f_punch, f_punch + 14, f_punch + 36, 1315, 1345,
-        f_reach, 1405, 1442, 1446, f_pluck, 1475, 1482, 1485, 1510, 1515, 1550, 1556,
-        f_flick, 1585, 1600, 1620, 1700, b6_1,
-    })
+    mpfb_frames = sorted(
+        f for f in {
+            1, 18, 36, 54, 55, 95, 130, 144, 185, 205, 220, f_hit - 1, f_hit, 258, 282, b2_1,
+            b5_1, b6_0, f_punch - 1, f_punch, f_punch + 12, f_punch + 18, f_punch + 24, f_punch + 54,
+            f_reach, f_reach + 20, f_pluck - 12, f_pluck - 8, f_pluck,
+            f_pluck + 8, f_hold_ready, f_inspect, f_inspect + 8, f_flick - 12, f_flick - 7,
+            f_flick, f_flick_peak, f_lower_start, f_throw_end, f_lower_end, b6_1,
+        }
+        if 1 <= f <= b6_1
+    )
     for f in mpfb_frames:
         ef = float(b6_0) if f == b5_1 else float(f)
         off = C.target_body_recoil_at(ef)
@@ -145,21 +155,22 @@ def _build_mpfb_officer_fallback(
         gasp_u = _smoothstep(220.0, float(f_hit - 1), ef) if ef < float(f_hit) else 0.0
         hit_u = _smoothstep(float(f_hit), float(f_hit + 28), ef) if float(f_hit) <= ef <= float(b2_1) else 0.0
         recoil_env = (
-            _smoothstep(float(f_punch - 1), float(f_punch + 13), ef)
-            * (1.0 - _smoothstep(float(f_punch + 20), 1345.0, ef))
+            _smoothstep(float(f_punch - 1), float(f_punch + 12), ef)
+            * (1.0 - _smoothstep(float(f_punch + 18), float(f_punch + 54), ef))
             if ef >= float(b6_0)
             else hit_u * 0.65
         )
         look_chest = (
-            _smoothstep(1315.0, 1365.0, ef) * (1.0 - _smoothstep(1470.0, 1502.0, ef))
+            _smoothstep(float(f_punch + 24), float(f_reach - 10), ef)
+            * (1.0 - _smoothstep(float(f_pluck + 8), float(f_inspect + 2), ef))
             if ef >= float(b6_0)
             else 0.0
         )
         pluck_u = _smoothstep(float(f_reach), float(f_pluck), ef) if ef >= float(b6_0) else 0.0
-        hold_u = _smoothstep(float(f_pluck), 1482.0, ef) if ef >= float(b6_0) else 0.0
-        flick_u = _smoothstep(float(f_flick), 1585.0, ef) if ef >= float(b6_0) else 0.0
-        lower_u = _smoothstep(1620.0, 1700.0, ef) if ef >= float(b6_0) else 0.0
-        smirk = _smoothstep(1475.0, 1502.0, ef) if ef >= float(b6_0) else 0.0
+        hold_u = _smoothstep(float(f_pluck), float(f_hold_ready), ef) if ef >= float(b6_0) else 0.0
+        flick_u = _smoothstep(float(f_flick), float(f_flick_peak), ef) if ef >= float(b6_0) else 0.0
+        lower_u = _smoothstep(float(f_lower_start), float(f_lower_end), ef) if ef >= float(b6_0) else 0.0
+        smirk = _smoothstep(float(f_pluck + 10), float(f_inspect + 4), ef) if ef >= float(b6_0) else 0.0
         jaw_open = (
             0.8 + 1.7 * brace_u + 3.0 * gasp_u
             if ef < float(f_hit)
@@ -199,12 +210,12 @@ def _build_mpfb_officer_fallback(
         elif ef <= float(f_pluck):
             r_ua = (_lerp(-10.0, -38.0, pluck_u), _lerp(32.0, 22.0, pluck_u), _lerp(-6.0, 14.0, pluck_u))
             r_la = (_lerp(-26.0, -68.0, pluck_u), 0.0, _lerp(-12.0, -32.0, pluck_u))
-            r_pose = "point" if ef >= 1446.0 else "relaxed"
+            r_pose = "point" if ef >= float(f_pluck - 8) else "relaxed"
         elif ef < float(f_flick):
             r_ua = (_lerp(-38.0, -60.0, hold_u), _lerp(22.0, 16.0, hold_u), _lerp(14.0, 6.0, hold_u))
             r_la = (_lerp(-68.0, -52.0, hold_u), 0.0, _lerp(-32.0, -10.0, hold_u))
             r_pose = "point"
-        elif ef <= 1620.0:
+        elif ef <= float(f_lower_start):
             r_ua = (_lerp(-60.0, -56.0, flick_u), _lerp(16.0, 38.0, flick_u), _lerp(6.0, -18.0, flick_u))
             r_la = (_lerp(-52.0, -28.0, flick_u), 0.0, _lerp(-10.0, 22.0, flick_u))
             r_pose = "present"

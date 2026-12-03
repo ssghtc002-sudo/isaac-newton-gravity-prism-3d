@@ -16,21 +16,23 @@ from typing import Any
 import numpy as np
 
 SR = 48000
-DEFAULT_VOICE = "en-US-AndrewMultilingualNeural"
-NATIVE_ANDREW_VOICE = "en-US-AndrewNeural"
-FALLBACK_VOICE = "en-US-ChristopherNeural"
-DEFAULT_PITCH = "-2Hz"
-MAX_ATEMPO = 1.06
+DEFAULT_VOICE = "en-US-ChristopherNeural"
+SECONDARY_VOICE = "en-US-AndrewNeural"
+FALLBACK_VOICE = "en-US-GuyNeural"
+NATIVE_ANDREW_VOICE = SECONDARY_VOICE
+VOICE_FALLBACK_CHAIN: tuple[str, ...] = (DEFAULT_VOICE, SECONDARY_VOICE, FALLBACK_VOICE)
+DEFAULT_PITCH = "-1Hz"
+MAX_ATEMPO = 1.03
 NATURAL_MAX_RATE_PCT = 14
-DEFAULT_INTERLINE_PAUSE_MS = 110
+DEFAULT_INTERLINE_PAUSE_MS = 100
 
-# Dramatic breath pauses (110-180 ms) before key narrative pivots / twists on 30.0 s master
+# Tight broadcast breath pauses before key narrative pivots on 26.0 s master (all VO <= 24.85 s)
 TWIST_PAUSE_MS: dict[str, int] = {
-    "beat2": 110,
-    "beat3": 150,  # Jacket opens to reveal 6 clean Kevlar + foam layers
-    "beat4": 140,  # Layer-by-layer tearing & mushrooming impact
-    "beat5": 140,  # Ball-in-a-net energy spread & dead stop
-    "beat6": 180,  # Final heroic payoff
+    "beat2": 90,
+    "beat3": 130,  # Jacket opens to reveal 6 clean Kevlar + foam layers
+    "beat4": 120,  # Layer-by-layer tearing & mushrooming impact
+    "beat5": 120,  # Ball-in-a-net energy spread & dead stop
+    "beat6": 140,  # Final heroic payoff
 }
 
 
@@ -86,22 +88,27 @@ def _decode_mp3_bytes_mono_f32(mp3_bytes: bytes, sample_rate: int = SR) -> np.nd
 
 
 def _resolve_studio_voice(preferred: str = DEFAULT_VOICE, fallback: str = FALLBACK_VOICE) -> str:
-    """Verify preferred voice against network voice list; automatically fall back to ChristopherNeural if missing."""
+    """Verify preferred voice against network voice list; follow Christopher -> Andrew -> Guy fallback chain."""
     import edge_tts
+
+    chain: list[str] = [preferred]
+    for cand in (*VOICE_FALLBACK_CHAIN, fallback):
+        if cand not in chain:
+            chain.append(cand)
 
     async def _check() -> str:
         try:
             voices = await edge_tts.list_voices()
             short_names = {str(v.get("ShortName", "")) for v in voices}
             if short_names:
-                if preferred in short_names:
-                    return preferred
-                if fallback in short_names:
-                    print(
-                        f"  [EdgeTTS] {preferred} not in network voice list; falling back to {fallback}",
-                        flush=True,
-                    )
-                    return fallback
+                for cand in chain:
+                    if cand in short_names:
+                        if cand != preferred:
+                            print(
+                                f"  [EdgeTTS] {preferred} not in network voice list; falling back to {cand}",
+                                flush=True,
+                            )
+                        return cand
         except Exception:  # noqa: BLE001
             pass
         return preferred
@@ -120,11 +127,12 @@ async def _edge_tts_synth_async(
 
     comm_params = inspect.signature(edge_tts.Communicate.__init__).parameters
     candidate_voices = [voice]
-    if voice == DEFAULT_VOICE and FALLBACK_VOICE not in candidate_voices:
-        candidate_voices.append(FALLBACK_VOICE)
+    for cand in VOICE_FALLBACK_CHAIN:
+        if cand not in candidate_voices:
+            candidate_voices.append(cand)
 
     last_err: Exception | None = None
-    for cand_voice in candidate_voices:
+    for idx_v, cand_voice in enumerate(candidate_voices):
         for attempt in range(3):
             try:
                 kwargs: dict[str, Any] = {
@@ -152,9 +160,9 @@ async def _edge_tts_synth_async(
                 last_err = exc
                 if attempt < 2:
                     await asyncio.sleep(0.5 * (attempt + 1))
-        if len(candidate_voices) > 1 and cand_voice == candidate_voices[0]:
+        if idx_v + 1 < len(candidate_voices):
             print(
-                f"  [EdgeTTS] {cand_voice} synthesis failed ({last_err}); falling back to {FALLBACK_VOICE}",
+                f"  [EdgeTTS] {cand_voice} synthesis failed ({last_err}); falling back to {candidate_voices[idx_v + 1]}",
                 flush=True,
             )
     raise RuntimeError(f"Edge-TTS synthesis failed after retries: {last_err}") from last_err

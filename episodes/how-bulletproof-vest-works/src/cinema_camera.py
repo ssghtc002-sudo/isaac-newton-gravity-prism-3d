@@ -1,6 +1,6 @@
 """
 cinema_camera.py — V5 Hollywood Dynamic 9:16 Portrait Camera Choreography
-Episode: `how-bulletproof-vest-works` V5 30s Cinema Master (30.0s, 1800 frames @ 60fps)
+Episode: `how-bulletproof-vest-works` V5 26s Cinema Master (26.0s, 1560 frames @ 60fps)
 
 Pure-Python at import time (`build_cinema_camera` re-exported from `camera_rig.py` with lazy
 `import bpy`) so `verify_framing.py` runs full mathematical projection (including `roll_deg`)
@@ -29,7 +29,7 @@ STAGE1_BULLET_LEN_M = 0.0156 * 2.85  # 2.85x heroic Stage 1 9mm FMJ length (~0.0
 
 # Hard-cut boundary pre-frames (set CONSTANT interpolation so Cycles motion blur never smears cuts!).
 # Smooth continuous transitions (1B->2A bullet-tail chase @ 96/144, 3A->3B @ 445, 4A->4B @ 768,
-# 5A->5B @ 1105, 6A->6B->6C @ 1375/1480/1620) are omitted so motion remains silky smooth with zero stutter.
+# 5A->5B @ 1105, 6A->6B->6C @ 1338/1418/1504) are omitted so motion remains silky smooth with zero stutter.
 HARD_CUT_PRE_FRAMES: tuple[int, ...] = (54, 238, 294, 582, 854, 954, 1260)
 
 
@@ -42,7 +42,7 @@ def _v_len(v: tuple[float, float, float]) -> float:
 
 
 def _camera_shake_at(f: float) -> tuple[float, float, float]:
-    """Crisp realistic recoil/impact shake on gunshot (f=33..47), vest hit (f=255..269), and chest punch (f=1274..1292)."""
+    """Crisp realistic recoil/impact shake on gunshot (f=33..47), vest hit (f=255..269), and chest punch (f=1272..1290)."""
     dx = dy = dz = 0.0
     for f0, dur, amp, freq in (
         (C.EV["gunshot"], 14, 0.0034, 0.31),
@@ -95,7 +95,7 @@ def _bullet_tail_chase_core(
 def camera_pose_at(f: float) -> dict[str, Any]:
     """
     Deterministic V5 Hollywood camera pose `(pos, target, lens_mm, fstop, focus_dist, roll_deg, shot)`
-    across all 6 beats for any frame `f in [1..1800]`.
+    across all 6 beats for any frame `f in [1..1560]`.
     """
     sh = _camera_shake_at(f)
     roll_deg = 0.0
@@ -216,36 +216,36 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         focus_dist = _v_len(_v_sub((bx - 0.004, by, bz), pos))
         shot = "5A_net_stretch" if f <= 1105.0 else "5B_foam_dead_stop"
 
-    # ── 6A (1261..1375), 6B (1376..1480, Q11=1455) & 6C (1481..1800, Q12=1585, END=1765): Punch -> Grab -> Flick -> Hero Push-In! ──
+    # ── 6A (1261..1338), 6B (1338..1418, Q11=1400) & 6C (1418..1560, Q12=1480, END=1548): Punch -> Grab -> Flick -> Hero Push-In! ──
     else:
-        if f <= 1375.0:
-            u = C.smoothstep(1261.0, 1375.0, f)
+        if f <= 1338.0:
+            u = C.smoothstep(1261.0, 1338.0, f)
             pos = (C.lerp(0.09, 0.02, u) + sh[0], C.lerp(-1.62, -1.44, u) + sh[1], C.lerp(1.38, 1.43, u) + sh[2])
             tgt = (C.lerp(0.34, 0.36, u), C.lerp(-0.08, -0.10, u), C.lerp(1.40, 1.42, u))
             lens, fstop = C.lerp(41.0, 46.0, u), 3.8
-            punch_roll = C.smoothstep(1271.0, 1277.0, f) * (1.0 - C.smoothstep(1284.0, 1315.0, f))
+            punch_roll = C.smoothstep(1269.0, 1275.0, f) * (1.0 - C.smoothstep(1282.0, 1312.0, f))
             roll_deg = 1.6 * punch_roll
-        elif f <= 1480.0:
-            u = C.smoothstep(1375.0, 1480.0, f)
+        elif f <= 1418.0:
+            u = C.smoothstep(1338.0, 1418.0, f)
             pos = (C.lerp(0.02, -0.015, u), C.lerp(-1.44, -1.28, u), C.lerp(1.43, 1.43, u))
             tgt = (C.lerp(0.36, 0.378, u), C.lerp(-0.10, -0.11, u), C.lerp(1.42, 1.42, u))
             lens, fstop, roll_deg = C.lerp(46.0, 49.0, u), 3.8, 0.0
-        elif f <= 1620.0:
-            u = C.smoothstep(1480.0, 1590.0, f)
+        elif f <= 1504.0:
+            u = C.smoothstep(1418.0, 1488.0, f)
             arc_y = -0.040 * math.sin(math.pi * u)
             pos = (C.lerp(-0.015, -0.355, u), C.lerp(-1.28, -2.02, u) + arc_y, C.lerp(1.43, 1.44, u))
             tgt = (C.lerp(0.378, 0.010, u), C.lerp(-0.11, -0.22, u), C.lerp(1.42, 1.37, u))
-            lens, fstop = C.lerp(49.0, 34.0, u), C.lerp(3.8, 4.8, u)
-            roll_deg = -1.6 * math.sin(math.pi * C.smoothstep(1480.0, 1620.0, f))
+            lens, fstop = C.lerp(49.0, 33.8, u), C.lerp(3.8, 4.8, u)
+            roll_deg = -1.6 * math.sin(math.pi * C.smoothstep(1418.0, 1504.0, f))
         else:
-            u = C.smoothstep(1620.0, 1785.0, f)
+            u = C.smoothstep(1504.0, 1554.0, f)
             arc_z = -0.024 * math.sin(math.pi * u)
             pos = (C.lerp(-0.355, 0.04, u), C.lerp(-2.02, -1.28, u), C.lerp(1.44, 1.48, u) + arc_z)
             tgt = (C.lerp(0.010, 0.41, u), C.lerp(-0.22, -0.06, u), C.lerp(1.37, 1.46, u))
-            lens, fstop, roll_deg = C.lerp(34.0, 50.0, u), C.lerp(4.8, 3.0, u), 0.0
+            lens, fstop, roll_deg = C.lerp(33.8, 49.0, u), C.lerp(4.8, 3.1, u), 0.0
 
         focus_dist = _v_len(_v_sub(C.TARGET_EYES_REST, pos))
-        shot = "6A_vest_punch" if f <= 1375.0 else ("6B_hero_pluck" if f <= 1545.0 else "6C_hero_flick")
+        shot = "6A_vest_punch" if f <= 1338.0 else ("6B_hero_pluck" if f <= 1448.0 else "6C_hero_flick")
 
     return {
         "pos": pos,

@@ -12,39 +12,38 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.10,0:00:01.04,Default,,0,0,0,,{\an5\pos(540,1504)}Fire a nine-millimeter
-Dialogue: 0,0:00:01.05,0:00:01.84,Default,,0,0,0,,{\an5\pos(540,1504)}bullet point-blank
-Dialogue: 0,0:00:01.87,0:00:02.84,Default,,0,0,0,,{\an5\pos(540,1504)}at a bulletproof vest,
-Dialogue: 0,0:00:02.95,0:00:03.73,Default,,0,0,0,,{\an5\pos(540,1504)}and it slams straight
-Dialogue: 0,0:00:03.74,0:00:04.22,Default,,0,0,0,,{\an5\pos(540,1504)}into the chest
-Dialogue: 0,0:00:04.23,0:00:05.01,Default,,0,0,0,,{\an5\pos(540,1504)}at eight hundred miles
-Dialogue: 0,0:00:05.02,0:00:05.42,Default,,0,0,0,,{\an5\pos(540,1504)}an hour.
-Dialogue: 0,0:00:05.57,0:00:06.40,Default,,0,0,0,,{\an5\pos(540,1504)}Inside aren't steel
-Dialogue: 0,0:00:06.42,0:00:06.79,Default,,0,0,0,,{\an5\pos(540,1504)}plates—
-Dialogue: 0,0:00:06.88,0:00:07.64,Default,,0,0,0,,{\an5\pos(540,1504)}it's outer nylon,
-Dialogue: 0,0:00:07.71,0:00:08.71,Default,,0,0,0,,{\an5\pos(540,1504)}tightly woven Kevlar,
-Dialogue: 0,0:00:08.81,0:00:09.34,Default,,0,0,0,,{\an5\pos(540,1504)}a catch net,
-Dialogue: 0,0:00:09.42,0:00:10.10,Default,,0,0,0,,{\an5\pos(540,1504)}and trauma foam.
-Dialogue: 0,0:00:10.24,0:00:10.76,Default,,0,0,0,,{\an5\pos(540,1504)}The spinning round
-Dialogue: 0,0:00:10.77,0:00:11.69,Default,,0,0,0,,{\an5\pos(540,1504)}shreds the outer shell
-Dialogue: 0,0:00:11.76,0:00:12.10,Default,,0,0,0,,{\an5\pos(540,1504)}and tears
-Dialogue: 0,0:00:12.11,0:00:12.93,Default,,0,0,0,,{\an5\pos(540,1504)}the first Kevlar
-Dialogue: 0,0:00:12.94,0:00:13.76,Default,,0,0,0,,{\an5\pos(540,1504)}sheets one by one,
-Dialogue: 0,0:00:13.87,0:00:14.61,Default,,0,0,0,,{\an5\pos(540,1504)}until ultra-strong
-Dialogue: 0,0:00:14.62,0:00:15.27,Default,,0,0,0,,{\an5\pos(540,1504)}fibers crush
-Dialogue: 0,0:00:15.28,0:00:15.97,Default,,0,0,0,,{\an5\pos(540,1504)}its copper nose
-Dialogue: 0,0:00:15.98,0:00:16.64,Default,,0,0,0,,{\an5\pos(540,1504)}into a mushroom.
-Dialogue: 0,0:00:16.78,0:00:17.60,Default,,0,0,0,,{\an5\pos(540,1504)}Now wide and blunt,
-Dialogue: 0,0:00:17.64,0:00:18.24,Default,,0,0,0,,{\an5\pos(540,1504)}the Kevlar net
-Dialogue: 0,0:00:18.25,0:00:19.09,Default,,0,0,0,,{\an5\pos(540,1504)}catches it mid-air,
-Dialogue: 0,0:00:19.20,0:00:19.46,Default,,0,0,0,,{\an5\pos(540,1504)}spreading
-Dialogue: 0,0:00:19.47,0:00:20.06,Default,,0,0,0,,{\an5\pos(540,1504)}the shockwave
-Dialogue: 0,0:00:20.13,0:00:20.55,Default,,0,0,0,,{\an5\pos(540,1504)}as trauma
-Dialogue: 0,0:00:20.56,0:00:21.54,Default,,0,0,0,,{\an5\pos(540,1504)}foam stops it dead.
-Dialogue: 0,0:00:21.72,0:00:22.23,Default,,0,0,0,,{\an5\pos(540,1504)}You'll still take
-Dialogue: 0,0:00:22.24,0:00:23.05,Default,,0,0,0,,{\an5\pos(540,1504)}a heavy punch,
-Dialogue: 0,0:00:23.13,0:00:23.88,Default,,0,0,0,,{\an5\pos(540,1504)}maybe a bruise—
-Dialogue: 0,0:00:23.94,0:00:24.32,Default,,0,0,0,,{\an5\pos(540,1504)}then pluck
-Dialogue: 0,0:00:24.34,0:00:25.24,Default,,0,0,0,,{\an5\pos(540,1504)}the flattened slug
-Dialogue: 0,0:00:25.25,0:00:26.27,Default,,0,0,0,,{\an5\pos(540,1504)}right off and flick
-Dialogue: 0,0:00:26.29,0:00:26.77,Default,,0,0,0,,{\an5\pos(540,1504)}it away.
+Dialogue: 0,0:00:00.10,0:00:01.10,Default,,0,0,0,,{\an5\pos(540,1504)}Fire a nine-millimeter
+Dialogue: 0,0:00:01.13,0:00:01.90,Default,,0,0,0,,{\an5\pos(540,1504)}bullet point-blank
+Dialogue: 0,0:00:01.92,0:00:02.93,Default,,0,0,0,,{\an5\pos(540,1504)}at a bulletproof vest,
+Dialogue: 0,0:00:03.02,0:00:03.81,Default,,0,0,0,,{\an5\pos(540,1504)}and it slams straight
+Dialogue: 0,0:00:03.83,0:00:04.41,Default,,0,0,0,,{\an5\pos(540,1504)}into the chest
+Dialogue: 0,0:00:04.44,0:00:05.23,Default,,0,0,0,,{\an5\pos(540,1504)}at eight hundred miles
+Dialogue: 0,0:00:05.25,0:00:05.70,Default,,0,0,0,,{\an5\pos(540,1504)}an hour.
+Dialogue: 0,0:00:05.83,0:00:06.55,Default,,0,0,0,,{\an5\pos(540,1504)}Inside aren't steel
+Dialogue: 0,0:00:06.57,0:00:06.86,Default,,0,0,0,,{\an5\pos(540,1504)}plates—
+Dialogue: 0,0:00:06.94,0:00:07.65,Default,,0,0,0,,{\an5\pos(540,1504)}it's outer nylon,
+Dialogue: 0,0:00:07.73,0:00:08.62,Default,,0,0,0,,{\an5\pos(540,1504)}tightly woven Kevlar,
+Dialogue: 0,0:00:08.70,0:00:09.22,Default,,0,0,0,,{\an5\pos(540,1504)}a catch net,
+Dialogue: 0,0:00:09.29,0:00:10.05,Default,,0,0,0,,{\an5\pos(540,1504)}and trauma foam.
+Dialogue: 0,0:00:10.17,0:00:10.73,Default,,0,0,0,,{\an5\pos(540,1504)}The spinning round
+Dialogue: 0,0:00:10.74,0:00:11.61,Default,,0,0,0,,{\an5\pos(540,1504)}shreds the outer shell
+Dialogue: 0,0:00:11.62,0:00:11.94,Default,,0,0,0,,{\an5\pos(540,1504)}and tears
+Dialogue: 0,0:00:11.96,0:00:12.61,Default,,0,0,0,,{\an5\pos(540,1504)}the first Kevlar
+Dialogue: 0,0:00:12.63,0:00:13.39,Default,,0,0,0,,{\an5\pos(540,1504)}sheets one by one,
+Dialogue: 0,0:00:13.50,0:00:14.25,Default,,0,0,0,,{\an5\pos(540,1504)}until ultra-strong
+Dialogue: 0,0:00:14.27,0:00:14.90,Default,,0,0,0,,{\an5\pos(540,1504)}fibers crush
+Dialogue: 0,0:00:14.92,0:00:15.56,Default,,0,0,0,,{\an5\pos(540,1504)}its copper nose
+Dialogue: 0,0:00:15.59,0:00:16.30,Default,,0,0,0,,{\an5\pos(540,1504)}into a mushroom.
+Dialogue: 0,0:00:16.42,0:00:17.14,Default,,0,0,0,,{\an5\pos(540,1504)}Now wide and blunt,
+Dialogue: 0,0:00:17.20,0:00:17.80,Default,,0,0,0,,{\an5\pos(540,1504)}the Kevlar net
+Dialogue: 0,0:00:17.82,0:00:18.63,Default,,0,0,0,,{\an5\pos(540,1504)}catches it mid-air,
+Dialogue: 0,0:00:18.73,0:00:19.05,Default,,0,0,0,,{\an5\pos(540,1504)}spreading
+Dialogue: 0,0:00:19.08,0:00:19.61,Default,,0,0,0,,{\an5\pos(540,1504)}the shockwave
+Dialogue: 0,0:00:19.64,0:00:20.03,Default,,0,0,0,,{\an5\pos(540,1504)}as trauma
+Dialogue: 0,0:00:20.06,0:00:21.05,Default,,0,0,0,,{\an5\pos(540,1504)}foam stops it dead.
+Dialogue: 0,0:00:21.19,0:00:21.53,Default,,0,0,0,,{\an5\pos(540,1504)}You'll feel
+Dialogue: 0,0:00:21.55,0:00:22.24,Default,,0,0,0,,{\an5\pos(540,1504)}a heavy punch,
+Dialogue: 0,0:00:22.26,0:00:22.99,Default,,0,0,0,,{\an5\pos(540,1504)}maybe a bruise—
+Dialogue: 0,0:00:23.03,0:00:23.43,Default,,0,0,0,,{\an5\pos(540,1504)}then pluck
+Dialogue: 0,0:00:23.46,0:00:23.90,Default,,0,0,0,,{\an5\pos(540,1504)}the flattened
+Dialogue: 0,0:00:23.91,0:00:24.74,Default,,0,0,0,,{\an5\pos(540,1504)}slug right off.

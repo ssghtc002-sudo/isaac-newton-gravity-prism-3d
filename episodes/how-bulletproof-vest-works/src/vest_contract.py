@@ -28,25 +28,25 @@ from typing import Any
 # ─────────────────────────────────────────────────────────────────────────────
 EPISODE_SLUG = "how-bulletproof-vest-works"
 EPISODE_TITLE = "How a Bulletproof Vest Works"
-AUDIO_VERSION = "v3.0"
+AUDIO_VERSION = "v4.0"
 FPS = 60
-DURATION_S = 30.0
-TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 1800 frames
+DURATION_S = 26.0
+TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 1560 frames
 
-# 12 High-Priority Visual QA Check Frames (covers EVERY V5 user requirement!)
+# 12 High-Priority Visual QA Check Frames (covers EVERY V5/26s user requirement!)
 QA_KEY_FRAMES: tuple[int, ...] = (
-    18,    # Q1: New 3/4 Front-Right Low-Angle P320 + matte-black tactical gloved grip + flush mag + bokeh Officer!
-    36,    # Q2: Dramatic gunfire — volumetric muzzle flame, orange light glow, slide blowback, shell eject!
-    130,   # Q3: Bullet-tail chase cam — BIG spinning copper bullet foreground + Officer clearly visible ahead!
-    205,   # Q4: Bullet-tail chase closing in fast — spinning bullet + shocked Officer & POLICE vest crystal clear!
+    18,    # Q1: Wide 3/4 Gun+Officer opening — pebbled tactical glove + flush mag + Officer facing gun!
+    36,    # Q2: Dramatic gunfire — volumetric muzzle flame, slide blowback, natural shocked Officer gasp!
+    130,   # Q3: Bullet-tail chase cam — BIG spinning copper bullet foreground + shocked Officer ahead!
+    205,   # Q4: Bullet-tail chase closing in fast — spinning bullet + Officer & POLICE vest crystal clear!
     258,   # Q5: Bullet DIRECTLY STRIKES Officer's black POLICE vest chest + spark/dust burst!
     460,   # Q6: Officer vanished — 6 vest-shaped ballistic armor layers split open + 4 big 2x2 labels + poised bullet!
     670,   # Q7: Bullet tearing Layer 1 (Curved Tactical Cordura) + Layer 2 (Kevlar) line-wise
     815,   # Q8: Bullet tearing Layer 3 (Kevlar 2) with golden frayed petals
     905,   # Q9: Hero macro — flattened mushroomed copper flower pressed into Layer 4 Kevlar
     1120,  # Q10: Flattened copper bullet caught in L5 Kevlar net cone + L6 Trauma Foam cushion
-    1455,  # Q11: Exact 0.000mm contact grab — Officer's gloved fingers pinching the lodged slug RIGHT OFF his vest!
-    1585,  # Q12: Heroic flick/throw — gloved hand flicking flattened copper slug past camera with cool hero gaze!
+    1400,  # Q11: Exact 0.000mm contact grab — Officer's gloved fingers pinching the lodged slug RIGHT OFF his vest!
+    1480,  # Q12: Heroic flick/throw — gloved hand flicking flattened copper slug past camera with cool hero gaze!
 )
 
 # Real Free 3D Asset IDs (100% Blendkit + Poly Haven, zero boxy bmesh!)
@@ -62,19 +62,19 @@ ASSET_IDS: dict[str, str] = {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Story Beats, Sub-Shots & Exact Event Frames (60 fps — Exact 1800 Frames / 30.0s)
+# 2. Story Beats, Sub-Shots & Exact Event Frames (60 fps — Exact 1560 Frames / 26.0s)
 # ─────────────────────────────────────────────────────────────────────────────
 BEATS: dict[str, tuple[int, int]] = {
-    "beat1_shoot_wide": (1, 144),        # 0.0-2.4s: 3/4 Front-Right Gloved P320 fire -> whip into bullet chase
+    "beat1_shoot_wide": (1, 144),        # 0.0-2.4s: Wide 3/4 Gloved P320 fire -> whip into bullet chase
     "beat2_bullet_hit": (145, 294),      # 2.4-4.9s: Spinning bullet chase -> DIRECT HIT on Officer's vest!
     "beat3_layers_labels": (295, 582),   # 4.9-9.7s: Character vanishes -> 6 vest parts + 4 big 3D labels
     "beat4_tear_mushroom": (583, 954),   # 9.7-15.9s: Line-wise L1->L2->L3 tear + L4 copper mushroom
     "beat5_net_stop": (955, 1260),       # 15.9-21.0s: L5 Kevlar net cone catch + L6 foam dead stop
-    "beat6_hero_throw": (1261, 1800),    # 21.0-30.0s: Officer returns -> vest punch -> heroic pluck, flick & closeup!
+    "beat6_hero_throw": (1261, 1560),    # 21.0-26.0s: Officer returns -> vest punch -> heroic pluck, flick & closeup!
 }
 
 SUB_SHOTS: dict[str, tuple[int, int]] = {
-    "1A_gun_aim_fire": (1, 54),          # 3/4 Front-Right Low-Angle Gloved P320 + bokeh Officer + gunfire
+    "1A_gun_aim_fire": (1, 54),          # Wide 3/4 Gloved P320 + SWAT Officer + gunfire
     "1B_wide_officer": (55, 144),        # Whip around smoking muzzle into low bullet-tail chase
     "2A_bullet_spin": (145, 238),        # Clean BIG spinning 9mm copper bullet + Officer ahead
     "2B_vest_impact": (239, 294),        # Bullet STRIKES Officer's black bulletproof vest chest!
@@ -85,9 +85,9 @@ SUB_SHOTS: dict[str, tuple[int, int]] = {
     "4C_mushroom_cu": (855, 954),        # Hero close-up: copper mushroom flower on Layer 4 Kevlar
     "5A_net_stretch": (955, 1105),       # Angled view: mushroom bullet caught in stretching Kevlar net
     "5B_foam_dead_stop": (1106, 1260),   # Dead stop: trapped mushroom bullet + foam cushion bulge
-    "6A_vest_punch": (1261, 1375),       # Officer returns, takes vest punch & steadies heroically
-    "6B_hero_pluck": (1376, 1545),       # Gloved right hand plucks flattened copper slug off vest & holds it
-    "6C_hero_flick": (1546, 1800),       # Heroic wrist flick whizzing slug past camera + badass hero close-up!
+    "6A_vest_punch": (1261, 1338),       # Officer returns, takes vest punch & steadies heroically
+    "6B_hero_pluck": (1339, 1448),       # Gloved right hand plucks flattened copper slug off vest & holds it
+    "6C_hero_flick": (1449, 1560),       # Heroic wrist flick whizzing slug past camera + punchy hero close-up!
 }
 
 EV: dict[str, int] = {
@@ -118,16 +118,16 @@ EV: dict[str, int] = {
     "bullet_dead_stop": 1192,
     "bgm_silence_start": 844,      # 333ms pre-mushroom impact silence!
     "bgm_resume": 864,
-    "defender_punch": 1274,
-    "slug_reach_start": 1380,
-    "slug_pluck": 1455,            # Right hand pinches flattened copper slug right off black vest!
-    "slug_inspect_peak": 1510,     # Holds flattened slug heroically in view
-    "slug_flick": 1565,            # Heroic wrist flick launches flattened copper slug past camera!
-    "slug_throw_end": 1655,
+    "defender_punch": 1272,
+    "slug_reach_start": 1345,
+    "slug_pluck": 1400,            # Right hand pinches flattened copper slug right off black vest!
+    "slug_inspect_peak": 1430,     # Holds flattened slug heroically in view
+    "slug_flick": 1460,            # Heroic wrist flick launches flattened copper slug past camera!
+    "slug_throw_end": 1528,
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Upgraded Punchy 30.0s US English Script (89 Words — Zero Filler!)
+# 3. Tight 26.0s Broadcast US English Script (Zero Dead Air!)
 # ─────────────────────────────────────────────────────────────────────────────
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
@@ -161,16 +161,16 @@ VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
         "id": "beat5",
         "start_s": 16.00,
-        "end_s": 20.90,
+        "end_s": 20.85,
         "rate": "+5%",
         "text": "Now wide and blunt, the Kevlar net catches it mid-air, spreading the shockwave as trauma foam stops it dead.",
     },
     {
         "id": "beat6",
-        "start_s": 21.10,
-        "end_s": 26.85,
-        "rate": "+3%",
-        "text": "You'll still take a heavy punch, maybe a bruise — then pluck the flattened slug right off and flick it away.",
+        "start_s": 21.02,
+        "end_s": 24.75,
+        "rate": "+4%",
+        "text": "You'll feel a heavy punch, maybe a bruise — then pluck the flattened slug right off.",
     },
 ]
 

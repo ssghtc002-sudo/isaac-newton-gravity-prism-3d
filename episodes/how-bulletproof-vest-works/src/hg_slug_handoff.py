@@ -105,7 +105,7 @@ def attach_beat6_heroic_slug_handoff(
 ) -> dict[str, Any]:
     """
     Wire EXACT `0.000mm` ZERO-TELEPORT World-Space Beat 6 chest grab & heroic flick handoff:
-      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]` (`1455`)
+      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]`
          -> `exact_pluck_world`.
       2. Derive exact static chest rest anchor relative to Officer recoil:
          `lodged_base = exact_pluck_world - Vector(C.target_body_recoil_at(float(EV["slug_pluck"])))`.
@@ -123,12 +123,13 @@ def attach_beat6_heroic_slug_handoff(
 
     scene = bpy.context.scene
     f_start = int(C.BEATS["beat6_hero_throw"][0])  # 1261
-    f_punch = int(C.EV["defender_punch"])          # 1274
-    f_reach = int(C.EV["slug_reach_start"])        # 1380
-    f_pluck = int(C.EV["slug_pluck"])              # 1455
-    f_inspect = int(C.EV["slug_inspect_peak"])     # 1510
-    f_flick = int(C.EV["slug_flick"])              # 1565
-    f_throw_end = int(C.EV["slug_throw_end"])      # 1655
+    f_punch = int(C.EV["defender_punch"])          # 1272
+    f_reach = int(C.EV["slug_reach_start"])        # 1345
+    f_pluck = int(C.EV["slug_pluck"])              # 1400
+    f_inspect = int(C.EV["slug_inspect_peak"])     # 1430
+    f_flick = int(C.EV["slug_flick"])              # 1460
+    f_throw_end = min(int(C.EV["slug_throw_end"]), int(C.TOTAL_FRAMES))  # 1528
+    f_hold_ready = min(f_inspect, f_pluck + 18)    # 1418
 
     # Clean World-Space handoff (unparented, fresh animation data, Mushroom_Flat locked at 1.0)
     if slug_obj.animation_data:
@@ -156,9 +157,9 @@ def attach_beat6_heroic_slug_handoff(
 
     # Phase A: Lodged flush on Officer's black POLICE vest (`f_start..EV["slug_pluck"]-1`)
     lodged_frames = sorted(
-        set(range(f_start, min(f_pluck, f_punch + 82), 3))
+        set(range(f_start, min(f_pluck, f_punch + 64), 3))
         | {
-            f_start, f_punch, f_punch + 15, f_punch + 35,
+            f_start, f_punch, f_punch + 12, f_punch + 35,
             int(C.SUB_SHOTS["6A_vest_punch"][1]), f_reach, f_pluck - 2, f_pluck - 1,
         }
         | {qf for qf in C.QA_KEY_FRAMES if f_start <= qf < f_pluck}
@@ -181,7 +182,7 @@ def attach_beat6_heroic_slug_handoff(
     # Phase B: Exact `0.000mm` glued right fingertip tracking (`f=EV["slug_pluck"]..EV["slug_flick"]`)
     hand_frames = sorted(
         set(range(f_pluck, f_flick + 1, 2))
-        | {f_pluck, f_pluck + 1, f_pluck + 28, f_inspect, f_flick - 1, f_flick}
+        | {f_pluck, f_pluck + 1, f_hold_ready, f_inspect, f_flick - 1, f_flick}
         | {qf for qf in C.QA_KEY_FRAMES if f_pluck <= qf <= f_flick}
     )
     flick_origin_world: Vector | None = None
@@ -200,7 +201,7 @@ def attach_beat6_heroic_slug_handoff(
                 hand_w = exact_pluck_world + Vector((-0.14 * u_fb, -0.15 * u_fb, 0.09 * u_fb))
 
         # Turn flattened copper flower smoothly toward camera right after pluck
-        u_rot = C.smoothstep(float(f_pluck), float(f_pluck + 26), float(f))
+        u_rot = C.smoothstep(float(f_pluck), float(f_hold_ready), float(f))
         rot_f = Euler((
             C.lerp(lodged_rot.x, held_rot.x, u_rot),
             C.lerp(lodged_rot.y, held_rot.y, u_rot),
@@ -222,9 +223,12 @@ def attach_beat6_heroic_slug_handoff(
 
     # Phase C: `0.000mm` seamless ballistic heroic flick out of frame (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`)
     throw_frames = sorted(
-        set(range(f_flick + 1, f_throw_end + 1, 2))
-        | {f_flick + 1, f_flick + 20, f_flick + 35, f_throw_end}
-        | {qf for qf in C.QA_KEY_FRAMES if f_flick < qf <= f_throw_end}
+        f for f in (
+            set(range(f_flick + 1, f_throw_end + 1, 2))
+            | {f_flick + 1, f_flick + 20, f_flick + 35, f_throw_end}
+            | {qf for qf in C.QA_KEY_FRAMES if f_flick < qf <= f_throw_end}
+        )
+        if f_flick < f <= f_throw_end
     )
     for f in throw_frames:
         dx, dy, dz, rx, ry, rz = C.heroic_slug_throw_offset_at(float(f))

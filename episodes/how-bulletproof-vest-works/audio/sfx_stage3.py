@@ -23,7 +23,7 @@ from sfx_dsp import (
 
 
 def synth_ribcage_vest_punch(rng: np.random.Generator) -> np.ndarray:
-    """Heavy blunt ribcage vest punch (`defender_punch=1274`) + sharp tactical breath/cloth jolt."""
+    """Heavy blunt ribcage vest punch (`defender_punch=1272`) + sharp tactical breath/cloth jolt."""
     dur = 0.50
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
@@ -51,7 +51,7 @@ def synth_ribcage_vest_punch(rng: np.random.Generator) -> np.ndarray:
 
 
 def synth_leather_glove_reach(rng: np.random.Generator) -> np.ndarray:
-    """Tactile matte-leather tactical glove creak & sleeve reach rustle (`slug_reach_start=1380`)."""
+    """Tactile matte-leather tactical glove creak & sleeve reach rustle (`slug_reach_start=1345`)."""
     dur = 0.72
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
@@ -75,7 +75,7 @@ def synth_leather_glove_reach(rng: np.random.Generator) -> np.ndarray:
 
 
 def synth_slug_pluck_plink(rng: np.random.Generator) -> np.ndarray:
-    """Crisp metallic copper pinch *plink* (`slug_pluck=1455`)."""
+    """Crisp metallic copper pinch *plink* (`slug_pluck=1400`)."""
     dur = 0.32
     n = int(round(dur * SR))
     t = np.arange(n, dtype=np.float64) / SR
@@ -102,7 +102,7 @@ def synth_slug_pluck_plink(rng: np.random.Generator) -> np.ndarray:
 
 def synth_slug_flick_coin_zip(rng: np.random.Generator) -> np.ndarray:
     """
-    Beat 6C Heroic Flick (`slug_flick=1565`, 26.07s):
+    Beat 6C Heroic Flick (`slug_flick=1460`, 24.32s):
     Sharp martial-arts wrist-snap whoosh + spinning metallic coin-zip *ping* (`+0.25 -> -0.95` Doppler).
     """
     dur = 0.74
@@ -141,20 +141,22 @@ def synth_slug_flick_coin_zip(rng: np.random.Generator) -> np.ndarray:
     return pan_dynamic(mono, pan_curve)
 
 
-def synth_heroic_closeup_boom(rng: np.random.Generator, dur_s: float = 2.35) -> np.ndarray:
-    """Subtle heroic cinema bass boom rise on the final close-up (`f=1635`, 27.23s)."""
+def synth_heroic_closeup_boom(rng: np.random.Generator, dur_s: float = 0.85) -> np.ndarray:
+    """Subtle heroic cinema bass boom rise on the final close-up (`EV['slug_flick'] + 45` = f=1505, 25.07s)."""
     n = max(4, int(round(dur_s * SR)))
     t = np.arange(n, dtype=np.float64) / SR
     u = np.clip(t / max(dur_s, 1e-6), 0.0, 1.0)
 
-    swell = safe_pow(np.sin(math.pi * safe_pow(u, 0.62)), 1.35) * np.exp(-t / 1.65)
+    swell = safe_pow(np.sin(math.pi * safe_pow(u, 0.62)), 1.35) * np.exp(-t / max(0.55, dur_s * 0.72))
     sub_boom = (
         swept_sine(49.0, 73.42, dur_s, curve=0.65) * 0.48
-        + np.sin(2.0 * math.pi * 55.0 * t) * np.exp(-t / 0.55) * 0.34
+        + np.sin(2.0 * math.pi * 55.0 * t) * np.exp(-t / min(0.55, dur_s * 0.50)) * 0.34
     ) * swell
     air_warmth = butter_sos(rng.standard_normal(n), "band", (55.0, 240.0), order=2) * swell * 0.20
 
-    mono = soft_sat((sub_boom + air_warmth) * 0.95, drive=1.25) * make_env(n, 0.08, 0.38)
+    mono = soft_sat((sub_boom + air_warmth) * 0.95, drive=1.25) * make_env(
+        n, min(0.08, dur_s * 0.14), min(0.32, dur_s * 0.40)
+    )
     return stereo_widen(pan_stereo(mono, pan=0.0), width=1.18, haas_ms=0.0)
 
 

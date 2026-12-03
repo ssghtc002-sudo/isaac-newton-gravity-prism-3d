@@ -1,6 +1,6 @@
 """
 framing_math.py — Zero-bpy 9:16 NDC Projection, Ray-Plane Clearance & Continuity Math
-Episode: `how-bulletproof-vest-works` V5 30s Cinema Master (30.0s, 1800 frames @ 60fps)
+Episode: `how-bulletproof-vest-works` V5 26s Cinema Master (26.0s, 1560 frames @ 60fps)
 """
 from __future__ import annotations
 
@@ -199,7 +199,7 @@ def _check_beat3_plaque_clearance(
 
 
 def _check_continuity() -> tuple[list[str], str]:
-    """Verify exact V5 hard cuts and smooth continuity across all non-cut adjacent frames (1..1800)."""
+    """Verify exact V5 hard cuts and smooth continuity across all non-cut adjacent frames (1..1560)."""
     errs: list[str] = []
     if tuple(CAM.HARD_CUT_PRE_FRAMES) != EXPECTED_HARD_CUTS:
         errs.append(f"HARD_CUT_PRE_FRAMES mismatch: got {CAM.HARD_CUT_PRE_FRAMES}, expected {EXPECTED_HARD_CUTS}")

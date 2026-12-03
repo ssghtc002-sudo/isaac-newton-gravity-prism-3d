@@ -1,11 +1,11 @@
 """
 gen_bgm.py — V5 Punchy 124 BPM 3-Act @zackdfilms Science-Action Pulse Underscore for
-`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 30.0 s @ 60 fps = 1800 frames).
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 26.0 s @ 60 fps = 1560 frames).
 
 Generates:
     episodes/how-bulletproof-vest-works/audio/output/bgm_stem.wav
-        - 48000 Hz, Stereo (2ch), PCM_16, exact 30.000 s (1,440,000 samples)
-        - Key: D Major | Tempo: 124.0 BPM (tighter, punchier 30.0s viral science-action momentum)
+        - 48000 Hz, Stereo (2ch), PCM_16, exact 26.000 s (1,248,000 samples)
+        - Key: D Major | Tempo: 124.0 BPM (tighter, punchier 26.0s viral science-action momentum)
         - 3-Act Momentum derived dynamically from `vest_contract.BEATS` & `vest_contract.EV`:
             * Act 1 (Beats 1-2, 0.00-4.90s): Punchy 124 BPM plucked-marimba hook, buoyant muted
               synth bass, crisp kick/rim-snap & silky 16th-note shaker pulse, opening into
@@ -19,10 +19,10 @@ Generates:
             * Act 3 (Beats 4C-5, 14.38-21.00s): Uplifting re-entry (`Gmaj9 -> A6 -> Bm7`)
               with warm wide stereo felt-pad chords & interlocking plucks easing smoothly into
               the cushioned memory-foam dead stop (`19.85s`).
-            * Beat 6 Heroic Finale (21.00-30.00s): Crisp pickup after `defender_punch` (`21.22s`),
-              building through `slug_pluck` (`24.23s`) and blooming on `slug_flick` (`26.07s`)
-              into a warm, confident heroic `Dmaj9` chord swell through `29.95s` with a clean
-              clickless fade-out to `0.0` at `30.00s`.
+            * Beat 6 Heroic Finale (21.00-26.00s): Crisp pickup after `defender_punch` (`21.18s`),
+              building through `slug_pluck` (`23.32s`) and blooming on `slug_flick` (`24.32s`)
+              into a warm, confident heroic `Dmaj9` chord swell through `25.95s` with a clean
+              clickless fade-out to `0.0` at `26.00s`.
         - Gentle static vocal-pocket dip (~-2.5 dB across 380-2900 Hz) + warm analog polish.
 """
 from __future__ import annotations
@@ -61,7 +61,7 @@ SILENCE_START_S: float = ev_s("bgm_silence_start")
 SILENCE_END_S: float = ev_s("bgm_resume")
 SILENCE_FADE_S: float = 0.012
 START_FADE_S: float = 0.015
-END_TAIL_FADE_S: float = 0.050  # Clean 29.95s -> 30.00s raised-cosine tail fade to 0.0
+END_TAIL_FADE_S: float = 0.050  # Clean 25.95s -> 26.00s raised-cosine tail fade to 0.0
 
 OUTPUT_PATH = AUDIO_DIR / "output" / "bgm_stem.wav"
 _RNG_SEED = 124030
@@ -97,7 +97,7 @@ def _build_chord_timeline() -> list[tuple[float, float, int, tuple[int, ...], tu
     b3_s, b3_e = _resolve_beat_span("beat3")  # 4.90 .. 9.70s
     b4_s, b4_e = _resolve_beat_span("beat4")  # 9.70 .. 15.90s
     b5_s, b5_e = _resolve_beat_span("beat5")  # 15.90 .. 21.00s
-    b6_s, b6_e = _resolve_beat_span("beat6")  # 21.00 .. 30.00s
+    b6_s, b6_e = _resolve_beat_span("beat6")  # 21.00 .. 26.00s
 
     b1_m = 0.5 * (b1_s + b1_e)
     b2_m = 0.5 * (b2_s + b2_e)
@@ -105,9 +105,9 @@ def _build_chord_timeline() -> list[tuple[float, float, int, tuple[int, ...], tu
     b4_pre_m = 0.5 * (b4_s + SILENCE_START_S)
     b5_m = 0.5 * (b5_s + b5_e)
 
-    b6_pluck_s = ev_s("slug_pluck") if "slug_pluck" in EV else (b6_s + (b6_e - b6_s) * 0.36)
-    b6_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + (b6_e - b6_s) * 0.56)
-    hero_end_s = min(b6_e, float(DURATION_S) - END_TAIL_FADE_S)  # 29.95s clean resolution end
+    b6_pluck_s = ev_s("slug_pluck") if "slug_pluck" in EV else (b6_s + (b6_e - b6_s) * 0.46)
+    b6_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + (b6_e - b6_s) * 0.66)
+    hero_end_s = min(b6_e, float(DURATION_S) - END_TAIL_FADE_S)  # 25.95s clean resolution end
     b6_t1 = float(np.clip(b6_pluck_s, b6_s + 0.7, hero_end_s - 1.6))
     b6_t2 = float(np.clip(b6_flick_s, b6_t1 + 0.7, hero_end_s - 0.8))
 
@@ -128,7 +128,7 @@ def _build_chord_timeline() -> list[tuple[float, float, int, tuple[int, ...], tu
         (SILENCE_END_S, b4_e, G2, (G3, B3, D4, FS4, A4), (G4, D5, FS5, A5, D5, B4, FS5, D5), "act3_catch"),
         (b5_s, b5_m, A2, (A3, D4, E4, A4), (A4, E5, FS5, A5, E5, D5, A4, E5), "act3_catch"),
         (b5_m, b5_e, B2, (B3, D4, FS4, A4), (B4, FS5, A5, FS5, D5, A4, FS4, D5), "act3_catch"),
-        # Beat 6 — Confident heroic pluck & warm Dmaj9 resolution swell (`slug_flick` -> 29.95s)
+        # Beat 6 — Confident heroic pluck & warm Dmaj9 resolution swell (`slug_flick` 24.32s -> 25.95s)
         (b6_s, b6_t1, G2, (G3, B3, D4, FS4), (G4, B4, D5, FS5, D5, B4, A4, D5), "beat6_resolve"),
         (b6_t1, b6_t2, A2, (A3, CS4, E4, FS4), (A4, CS5, E5, FS5, E5, CS5, A4, E5), "beat6_resolve"),
         (b6_t2, hero_end_s, D2, (D3, A3, D4, E4, FS4, A4), (D5, A4, FS5, E5, D5, A4, FS4, D5), "beat6_hero_swell"),
@@ -136,7 +136,7 @@ def _build_chord_timeline() -> list[tuple[float, float, int, tuple[int, ...], tu
 
 
 def build_bgm_stem(out_path: Path | None = None) -> Path:
-    """Compose and write exact `DURATION_S` (30.000 s) 48 kHz stereo `bgm_stem.wav`."""
+    """Compose and write exact `DURATION_S` (26.000 s) 48 kHz stereo `bgm_stem.wav`."""
     target = Path(out_path) if out_path is not None else OUTPUT_PATH
     rng = np.random.default_rng(_RNG_SEED)
     bus = np.zeros((TOTAL_SAMPLES, CHANNELS), dtype=np.float32)
@@ -144,11 +144,11 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
     sections = _build_chord_timeline()
     b6_s, _b6_e = _resolve_beat_span("beat6")
     dead_stop_s = ev_s("bullet_dead_stop") if "bullet_dead_stop" in EV else (b6_s - 1.15)
-    hero_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + 5.07)
-    hero_end_s = float(DURATION_S) - END_TAIL_FADE_S  # 29.95s
-    rhythm_taper_start_s = max(hero_flick_s + 0.95, float(DURATION_S) - 2.65)
+    hero_flick_s = ev_s("slug_flick") if "slug_flick" in EV else (b6_s + 3.32)
+    hero_end_s = float(DURATION_S) - END_TAIL_FADE_S  # 25.95s
+    rhythm_taper_start_s = min(hero_end_s - 0.85, hero_flick_s + 0.55)
 
-    # 1. Lay down warm felt-pad chords + Beat 6C heroic `Dmaj9` chord swell (26.07s -> 29.95s)
+    # 1. Lay down warm felt-pad chords + Beat 6C heroic `Dmaj9` chord swell (24.32s -> 25.95s)
     pad_cfg = {
         "act1_hook": (0.15, 1380.0),
         "act1_macro": (0.25, 1820.0),
@@ -166,7 +166,7 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
         is_final_swell = mode == "beat6_hero_swell"
 
         att = 0.07 if is_post_mute else min(0.42, dur * 0.26)
-        rel = 0.10 if is_pre_mute else (0.38 if is_final_swell else min(0.55, dur * 0.28))
+        rel = 0.10 if is_pre_mute else (0.30 if is_final_swell else min(0.55, dur * 0.28))
         extra_tail = 0.0 if (is_pre_mute or is_final_swell) else 0.16
         add_event(bus, synth_felt_pad_chord(chord, dur + extra_tail, att, rel, warm), s0, gain=pad_gain)
 
@@ -243,13 +243,14 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
                 s_pan = -0.26 if (step % 2 == 0) else 0.26
                 add_event(bus, synth_shaker_tick(rng, accent=(step_in_bar % 4 == 2), pan=s_pan), t_step, gain=0.26 * tail_scale)
 
-    # 3. Clean Pre-Impact Shimmer Riser + Heroic Tonic Arpeggio Sparkle (`slug_flick` 26.07s)
+    # 3. Clean Pre-Impact Shimmer Riser + Heroic Tonic Arpeggio Sparkle (`slug_flick` 24.32s -> 25.95s)
     riser_dur = 0.90
     add_event(bus, synth_bright_riser(rng, riser_dur), max(0.0, SILENCE_START_S - riser_dur), gain=0.42)
     for idx, m in enumerate((D4, A4, D5, FS5)):
-        pluck = synth_marimba_pluck(m, dur_s=0.88, bright=0.64, pan=-0.30 + 0.20 * idx)
+        pluck = synth_marimba_pluck(m, dur_s=0.78, bright=0.64, pan=-0.30 + 0.20 * idx)
         add_event(bus, pluck, hero_flick_s + idx * 0.075, gain=0.23)
-    add_event(bus, synth_marimba_pluck(D5, dur_s=1.35, bright=0.45, pan=0.0), min(hero_end_s - 1.45, hero_flick_s + 1.85), gain=0.21)
+    final_chime_s = min(hero_end_s - 0.72, hero_flick_s + 0.90)
+    add_event(bus, synth_marimba_pluck(D5, dur_s=0.72, bright=0.45, pan=0.0), final_chime_s, gain=0.21)
 
     # 4. Gentle Static Vocal-Pocket Dip (~-2.5 dB across 380-2900 Hz) + warm analog polish
     mid_band = butter_sos(bus, "band", (380.0, 2900.0), order=2)
@@ -270,7 +271,7 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
             ramp_up = (0.5 - 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, fade))).astype(np.float32)
             bus[s1 : s1 + fade] *= ramp_up[:, None]
 
-    # 6. Normalize cleanly to 0.78 peak + 15ms start fade + clean 29.95s..30.00s fade-out to 0.0
+    # 6. Normalize cleanly to 0.78 peak + 15ms start fade + clean 25.95s..26.00s fade-out to 0.0
     peak = float(np.max(np.abs(bus)))
     if peak > 1e-6:
         bus *= 0.78 / peak
@@ -279,7 +280,7 @@ def build_bgm_stem(out_path: Path | None = None) -> Path:
     bus[:start_edge] *= np.linspace(0.0, 1.0, start_edge, dtype=np.float32)[:, None]
 
     tail_rel_start = int(round((float(DURATION_S) - 0.40) * SR))
-    tail_zero_start = int(round(hero_end_s * SR))  # 29.95s
+    tail_zero_start = int(round(hero_end_s * SR))  # 25.95s
     if 0 < tail_rel_start < tail_zero_start < TOTAL_SAMPLES:
         n_rel = tail_zero_start - tail_rel_start
         rel_curve = (0.5 + 0.5 * np.cos(math.pi * np.linspace(0.0, 0.82, n_rel))).astype(np.float32)

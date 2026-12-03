@@ -1,10 +1,10 @@
 """
 gen_sfx.py — Master Foley Bus Orchestrator for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 30.0 s @ 60 fps = 1800 frames).
+("How a Bulletproof Vest Works", 26.0 s @ 60 fps = 1560 frames).
 
 Generates:
     episodes/how-bulletproof-vest-works/audio/output/sfx_stem.wav
-        - 48000 Hz, Stereo (2ch), PCM_16, exact 30.000 s (1,440,000 samples)
+        - 48000 Hz, Stereo (2ch), PCM_16, exact 26.000 s (1,248,000 samples)
         - Hybrid Real CC0/PD WAV samples (`audio/samples/*.wav`) + 3-layer Foley
           (Sub 40-80 Hz, Mid 200 Hz-2 kHz, High 4-12 kHz) synced ±1f to `vest_contract.EV`
           across `sfx_dsp.py`, `sfx_stage1.py`, `sfx_stage2.py`, and `sfx_stage3.py`.
@@ -139,7 +139,7 @@ def build_sfx_stem(out_path: Path | None = None) -> Path:
     add_event(bus, synth_foam_air_whoomp(rng), ev_s("foam_cushion_peak"), gain=0.92)
     add_event(bus, synth_bullet_dead_stop(rng), ev_s("bullet_dead_stop"), gain=0.78)
 
-    # 8. Beat 6 — Ribcage vest punch (1274) -> leather glove reach (1380) -> copper plink (1455) -> coin-zip flick (1565) -> hero boom (1635)
+    # 8. Beat 6 — Ribcage vest punch (1272) -> glove reach (1345) -> copper plink (1400) -> coin-zip flick (1460) -> hero boom (slug_flick+45)
     b6_f0 = C.BEATS["beat6_hero_throw"][0]
     add_event(bus, synth_transition_whoosh(rng, 0.26, -0.25, 0.25), frame_s(b6_f0) - 0.08, gain=0.28)
     add_event(bus, synth_ribcage_vest_punch(rng), ev_s("defender_punch"), gain=0.96)
@@ -148,9 +148,9 @@ def build_sfx_stem(out_path: Path | None = None) -> Path:
     add_event(bus, synth_slug_pluck_plink(rng), ev_s("slug_pluck"), gain=0.84)
     add_event(bus, synth_slug_flick_coin_zip(rng), ev_s("slug_flick"), gain=0.92)
 
-    hero_closeup_s = frame_s(1635)
-    hero_boom_dur = min(2.40, max(0.8, float(DURATION_S) - hero_closeup_s - 0.15))
-    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.46)
+    hero_closeup_s = frame_s(EV["slug_flick"] + 45)
+    hero_boom_dur = min(1.40, max(0.55, float(DURATION_S) - hero_closeup_s - 0.08))
+    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.48)
 
     # Safety 26 Hz high-pass rumble guard + clean peak ceiling (0.88) + 12ms clickless micro-edges
     bus = butter_sos(bus, "high", 26.0, order=2)

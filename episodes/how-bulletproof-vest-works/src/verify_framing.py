@@ -1,8 +1,8 @@
 """
 verify_framing.py — Zero-bpy Mathematical 9:16 Projection & Ray-Clearance Verifier
-Episode: `how-bulletproof-vest-works` V5 30s Cinema Master (30.0s, 1800 frames @ 60fps)
+Episode: `how-bulletproof-vest-works` V5 26s Cinema Master (26.0s, 1560 frames @ 60fps)
 
-Verifies all 12 V5 `C.QA_KEY_FRAMES` + `END f=1765` + continuous non-cut camera motion
+Verifies all 12 V5 `C.QA_KEY_FRAMES` + `END f=1548` + continuous non-cut camera motion
 (including `roll_deg`, Beat 3 2x2 plaque clearance, and Stage 2 curved-panel 3D ray clearance)
 in <0.1s using `framing_math.py`.
 """
@@ -33,7 +33,7 @@ from framing_math import (  # noqa: E402, F401
 
 
 def verify_all_frames() -> bool:
-    """Run full continuity + 12 QA hero keyframe + `END f=1765` framing & 3D ray-clearance checks."""
+    """Run full continuity + 12 QA hero keyframe + `END f=1548` framing & 3D ray-clearance checks."""
     failures: list[str] = []
     n_total = len(C.QA_KEY_FRAMES)
     print(
@@ -232,8 +232,8 @@ def verify_all_frames() -> bool:
         status = "OK" if not any(f"Q{idx:02d} f={f} " in m for m in failures) else "FAIL"
         print(f"  [{status}] Q{idx:02d} f={f:4d} ({shot:21s}): " + " | ".join(row_parts))
 
-    # Dedicated check for final Beat 6C heroic close-up push-in ending at f=1765!
-    f_end = 1765
+    # Dedicated check for final Beat 6C heroic close-up push-in ending at f=1548!
+    f_end = 1548
     pose_end = CAM.camera_pose_at(float(f_end))
     end_checks = [
         ("Target_Eyes", C.TARGET_EYES_REST, (-0.35, 0.35), (0.20, 0.60)),
