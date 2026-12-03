@@ -124,13 +124,14 @@ async def _build_voice_async() -> dict[str, Any]:
     total_samples = int(round(C.DURATION_S * SR))
     master = np.zeros((total_samples, CHANNELS), dtype=np.float32)
     lines: list[dict[str, Any]] = []
+    prev_end_s = 0.0
 
     with tempfile.TemporaryDirectory(prefix="chip_voice_") as tmp:
         tmp_dir = Path(tmp)
         for seg in C.VOICE_SEGMENTS:
             seg_id = str(seg["id"])
             text = str(seg["text"])
-            start_s = float(seg["start_s"])
+            start_s = max(float(seg["start_s"]), prev_end_s + 0.10) if prev_end_s > 0.0 else float(seg["start_s"])
             end_s = float(seg["end_s"])
             slot_s = max(0.25, end_s - start_s)
             rate = str(seg.get("rate", "+0%"))
@@ -164,6 +165,7 @@ async def _build_voice_async() -> dict[str, Any]:
                 master[s0:s1] += audio[:n_copy]
 
             actual_end_s = min(C.DURATION_S, start_s + dur_s)
+            prev_end_s = actual_end_s
             if raw_words:
                 words = [
                     {

@@ -1,0 +1,513 @@
+{
+  "audioVersion": "v17.2",
+  "lines": [
+    {
+      "id": "seg01_hook",
+      "text": "Unscrew this GPU\u2014eighty billion transistors sit on one fingernail of silicon. Even with the blueprint, you can't copy it.",
+      "start_s": 0.08,
+      "end_s": 6.4478,
+      "words": [
+        {
+          "word": "Unscrew",
+          "start_s": 0.1693,
+          "end_s": 0.5273
+        },
+        {
+          "word": "this",
+          "start_s": 0.5378,
+          "end_s": 0.6852
+        },
+        {
+          "word": "GPU",
+          "start_s": 0.6957,
+          "end_s": 1.2643
+        },
+        {
+          "word": "eighty",
+          "start_s": 1.3485,
+          "end_s": 1.5486
+        },
+        {
+          "word": "billion",
+          "start_s": 1.5591,
+          "end_s": 1.8539
+        },
+        {
+          "word": "transistors",
+          "start_s": 1.8644,
+          "end_s": 2.5278
+        },
+        {
+          "word": "sit",
+          "start_s": 2.5594,
+          "end_s": 2.8437
+        },
+        {
+          "word": "on",
+          "start_s": 2.8542,
+          "end_s": 3.0332
+        },
+        {
+          "word": "one",
+          "start_s": 3.0437,
+          "end_s": 3.2437
+        },
+        {
+          "word": "fingernail",
+          "start_s": 3.2543,
+          "end_s": 3.7597
+        },
+        {
+          "word": "of",
+          "start_s": 3.7807,
+          "end_s": 3.8649
+        },
+        {
+          "word": "silicon",
+          "start_s": 3.8755,
+          "end_s": 4.2861
+        },
+        {
+          "word": "Even",
+          "start_s": 4.5889,
+          "end_s": 4.8311
+        },
+        {
+          "word": "with",
+          "start_s": 4.8416,
+          "end_s": 4.9258
+        },
+        {
+          "word": "the",
+          "start_s": 4.9364,
+          "end_s": 4.9996
+        },
+        {
+          "word": "blueprint",
+          "start_s": 5.0101,
+          "end_s": 5.3997
+        },
+        {
+          "word": "you",
+          "start_s": 5.4207,
+          "end_s": 5.5155
+        },
+        {
+          "word": "can't",
+          "start_s": 5.526,
+          "end_s": 5.7471
+        },
+        {
+          "word": "copy",
+          "start_s": 5.7576,
+          "end_s": 6.0419
+        },
+        {
+          "word": "it",
+          "start_s": 6.0525,
+          "end_s": 6.1472
+        }
+      ]
+    },
+    {
+      "id": "seg02_euv",
+      "text": "Printing it takes a bus-sized, hundred-eighty-ton machine built by one company on Earth.",
+      "start_s": 6.5478,
+      "end_s": 10.7287,
+      "words": [
+        {
+          "word": "Printing",
+          "start_s": 6.6371,
+          "end_s": 6.9424
+        },
+        {
+          "word": "it",
+          "start_s": 6.953,
+          "end_s": 7.0056
+        },
+        {
+          "word": "takes",
+          "start_s": 7.0161,
+          "end_s": 7.2478
+        },
+        {
+          "word": "a",
+          "start_s": 7.2583,
+          "end_s": 7.3109
+        },
+        {
+          "word": "bus-sized",
+          "start_s": 7.3215,
+          "end_s": 7.9111
+        },
+        {
+          "word": "hundred-eighty-ton",
+          "start_s": 7.9848,
+          "end_s": 8.627
+        },
+        {
+          "word": "machine",
+          "start_s": 8.6376,
+          "end_s": 8.964
+        },
+        {
+          "word": "built",
+          "start_s": 8.9745,
+          "end_s": 9.2167
+        },
+        {
+          "word": "by",
+          "start_s": 9.2272,
+          "end_s": 9.3536
+        },
+        {
+          "word": "one",
+          "start_s": 9.3641,
+          "end_s": 9.6273
+        },
+        {
+          "word": "company",
+          "start_s": 9.6378,
+          "end_s": 10.0274
+        },
+        {
+          "word": "on",
+          "start_s": 10.0379,
+          "end_s": 10.1748
+        },
+        {
+          "word": "Earth",
+          "start_s": 10.1853,
+          "end_s": 10.438
+        }
+      ]
+    },
+    {
+      "id": "seg03_plasma",
+      "text": "Inside, molten tin fires fifty thousand times a second\u2014hit twice by lasers into plasma forty times hotter than the sun.",
+      "start_s": 10.8287,
+      "end_s": 17.5181,
+      "words": [
+        {
+          "word": "Inside",
+          "start_s": 10.918,
+          "end_s": 11.4069
+        },
+        {
+          "word": "molten",
+          "start_s": 11.492,
+          "end_s": 11.8321
+        },
+        {
+          "word": "tin",
+          "start_s": 11.8427,
+          "end_s": 12.0766
+        },
+        {
+          "word": "fires",
+          "start_s": 12.0872,
+          "end_s": 12.4805
+        },
+        {
+          "word": "fifty",
+          "start_s": 12.4911,
+          "end_s": 12.7994
+        },
+        {
+          "word": "thousand",
+          "start_s": 12.81,
+          "end_s": 13.182
+        },
+        {
+          "word": "times",
+          "start_s": 13.1927,
+          "end_s": 13.4584
+        },
+        {
+          "word": "a",
+          "start_s": 13.469,
+          "end_s": 13.5115
+        },
+        {
+          "word": "second",
+          "start_s": 13.5222,
+          "end_s": 13.9261
+        },
+        {
+          "word": "hit",
+          "start_s": 14.043,
+          "end_s": 14.1918
+        },
+        {
+          "word": "twice",
+          "start_s": 14.2024,
+          "end_s": 14.5638
+        },
+        {
+          "word": "by",
+          "start_s": 14.5745,
+          "end_s": 14.702
+        },
+        {
+          "word": "lasers",
+          "start_s": 14.7126,
+          "end_s": 15.1697
+        },
+        {
+          "word": "into",
+          "start_s": 15.1803,
+          "end_s": 15.4142
+        },
+        {
+          "word": "plasma",
+          "start_s": 15.4248,
+          "end_s": 15.8181
+        },
+        {
+          "word": "forty",
+          "start_s": 15.8287,
+          "end_s": 16.1157
+        },
+        {
+          "word": "times",
+          "start_s": 16.1263,
+          "end_s": 16.4027
+        },
+        {
+          "word": "hotter",
+          "start_s": 16.4133,
+          "end_s": 16.7216
+        },
+        {
+          "word": "than",
+          "start_s": 16.7322,
+          "end_s": 16.8491
+        },
+        {
+          "word": "the",
+          "start_s": 16.8597,
+          "end_s": 16.9235
+        },
+        {
+          "word": "sun.",
+          "start_s": 16.9341,
+          "end_s": 17.2211
+        }
+      ]
+    },
+    {
+      "id": "seg04_mirror",
+      "text": "Its mirrors are so smooth, scaled to Germany, the biggest bump is a tenth of a millimeter.",
+      "start_s": 17.6181,
+      "end_s": 22.2796,
+      "words": [
+        {
+          "word": "Its",
+          "start_s": 17.7156,
+          "end_s": 17.9227
+        },
+        {
+          "word": "mirrors",
+          "start_s": 17.9342,
+          "end_s": 18.3137
+        },
+        {
+          "word": "are",
+          "start_s": 18.3252,
+          "end_s": 18.4288
+        },
+        {
+          "word": "so",
+          "start_s": 18.4403,
+          "end_s": 18.6703
+        },
+        {
+          "word": "smooth",
+          "start_s": 18.6818,
+          "end_s": 19.1419
+        },
+        {
+          "word": "scaled",
+          "start_s": 19.2109,
+          "end_s": 19.5445
+        },
+        {
+          "word": "to",
+          "start_s": 19.556,
+          "end_s": 19.625
+        },
+        {
+          "word": "Germany",
+          "start_s": 19.6365,
+          "end_s": 20.0391
+        },
+        {
+          "word": "the",
+          "start_s": 20.0621,
+          "end_s": 20.1656
+        },
+        {
+          "word": "biggest",
+          "start_s": 20.1771,
+          "end_s": 20.4877
+        },
+        {
+          "word": "bump",
+          "start_s": 20.4992,
+          "end_s": 20.7407
+        },
+        {
+          "word": "is",
+          "start_s": 20.7637,
+          "end_s": 20.8788
+        },
+        {
+          "word": "a",
+          "start_s": 20.8903,
+          "end_s": 20.9363
+        },
+        {
+          "word": "tenth",
+          "start_s": 20.9478,
+          "end_s": 21.2699
+        },
+        {
+          "word": "of",
+          "start_s": 21.2814,
+          "end_s": 21.3619
+        },
+        {
+          "word": "a",
+          "start_s": 21.3734,
+          "end_s": 21.4194
+        },
+        {
+          "word": "millimeter",
+          "start_s": 21.4309,
+          "end_s": 21.96
+        }
+      ]
+    },
+    {
+      "id": "seg05_cuda",
+      "text": "Without software, a chip is just expensive sand\u2014every AI tool rides Nvidia's 2006 rails.",
+      "start_s": 22.6,
+      "end_s": 28.2817,
+      "words": [
+        {
+          "word": "Without",
+          "start_s": 22.6893,
+          "end_s": 23.0368
+        },
+        {
+          "word": "software",
+          "start_s": 23.0473,
+          "end_s": 23.5737
+        },
+        {
+          "word": "a",
+          "start_s": 23.6369,
+          "end_s": 23.679
+        },
+        {
+          "word": "chip",
+          "start_s": 23.6895,
+          "end_s": 23.8791
+        },
+        {
+          "word": "is",
+          "start_s": 23.8896,
+          "end_s": 23.9633
+        },
+        {
+          "word": "just",
+          "start_s": 23.9738,
+          "end_s": 24.1528
+        },
+        {
+          "word": "expensive",
+          "start_s": 24.1634,
+          "end_s": 24.6161
+        },
+        {
+          "word": "sand",
+          "start_s": 24.6266,
+          "end_s": 24.9635
+        },
+        {
+          "word": "every",
+          "start_s": 25.0899,
+          "end_s": 25.311
+        },
+        {
+          "word": "AI",
+          "start_s": 25.3426,
+          "end_s": 25.6163
+        },
+        {
+          "word": "tool",
+          "start_s": 25.6269,
+          "end_s": 25.9217
+        },
+        {
+          "word": "rides",
+          "start_s": 25.9322,
+          "end_s": 26.227
+        },
+        {
+          "word": "Nvidia's",
+          "start_s": 26.2375,
+          "end_s": 26.7219
+        },
+        {
+          "word": "2006",
+          "start_s": 26.7324,
+          "end_s": 27.5958
+        },
+        {
+          "word": "rails",
+          "start_s": 27.6063,
+          "end_s": 27.9854
+        }
+      ]
+    },
+    {
+      "id": "seg06_loop",
+      "text": "Design, machine, ecosystem\u2014under one heatsink.",
+      "start_s": 28.3817,
+      "end_s": 30.0,
+      "words": [
+        {
+          "word": "Design",
+          "start_s": 28.471,
+          "end_s": 28.9599
+        },
+        {
+          "word": "machine",
+          "start_s": 29.0662,
+          "end_s": 29.4808
+        },
+        {
+          "word": "ecosystem",
+          "start_s": 29.6083,
+          "end_s": 30.0
+        },
+        {
+          "word": "under",
+          "start_s": 30.2673,
+          "end_s": 30.0
+        },
+        {
+          "word": "one",
+          "start_s": 30.4587,
+          "end_s": 30.0
+        },
+        {
+          "word": "heatsink",
+          "start_s": 30.6287,
+          "end_s": 30.0
+        }
+      ]
+    }
+  ]
+}

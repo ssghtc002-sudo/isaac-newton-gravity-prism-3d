@@ -126,11 +126,16 @@ def build_zone2_euv(
     )):
         _make_beveled_cylinder(f"EUV_Internal_ZeissMirror_{m_idx}", col, 0.0095, 0.0024, mat_zeiss, 28, (mx_i, my_i, mz_i), rot_deg=m_rot, parent=euv_root)
 
-    _make_curved_pipe(
-        "EUV_Internal_13_5nm_Beam", col,
-        [(-0.020, 0.005, 0.046), (-0.021, 0.012, 0.067), (0.004, 0.009, 0.080), (0.017, 0.005, 0.059), (0.016, 0.002, 0.028)],
-        0.0022, mat_euv_violet, parent=euv_root,
-    )
+    beam_pts = [(-0.020, 0.005, 0.046), (-0.022, 0.014, 0.068), (0.004, 0.010, 0.082), (0.018, 0.006, 0.060), (0.016, 0.002, 0.028)]
+    for seg_i in range(len(beam_pts) - 1):
+        p0, p1 = Vector(beam_pts[seg_i]), Vector(beam_pts[seg_i + 1])
+        dv = p1 - p0
+        seg_obj = _make_beveled_cylinder(
+            f"EUV_Internal_LaserSeg_{seg_i}", col, 0.00085, dv.length, mat_euv_violet, 16,
+            tuple(0.5 * (p0 + p1)), bevel_w=0.0, parent=euv_root, cap_ends=False,
+        )
+        seg_obj.rotation_euler = dv.normalized().to_track_quat("Z", "Y").to_euler("XYZ")
+        seg_obj.visible_shadow = False
     for p_idx, p_pts in enumerate((
         [(-0.072, -0.056, 0.032), (-0.072, -0.058, 0.088), (-0.038, -0.058, 0.088)],
         [(-0.050, -0.056, 0.028), (-0.050, -0.058, 0.076), (-0.038, -0.058, 0.076)],

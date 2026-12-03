@@ -115,28 +115,28 @@ EV: dict[str, int] = {
 
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
-        "id": "seg01_hook", "beat": "beat1", "start_s": 0.06, "end_s": 4.85, "rate": "+2%",
-        "text": "Unscrew this graphics card, and eighty billion transistors sit inside one fingernail of silicon. Steal the blueprint? You still can't copy it.",
+        "id": "seg01_hook", "beat": "beat1", "start_s": 0.08, "end_s": 4.85, "rate": "+6%",
+        "text": "Unscrew this GPU—eighty billion transistors sit on one fingernail of silicon. Even with the blueprint, you can't copy it.",
     },
     {
-        "id": "seg02_euv", "beat": "beat2", "start_s": 5.10, "end_s": 10.30, "rate": "+2%",
-        "text": "Printing it takes a bus-sized machine weighing a hundred and eighty tons, built by just one company on Earth.",
+        "id": "seg02_euv", "beat": "beat2", "start_s": 5.10, "end_s": 10.30, "rate": "+6%",
+        "text": "Printing it takes a bus-sized, hundred-eighty-ton machine built by one company on Earth.",
     },
     {
-        "id": "seg03_plasma", "beat": "beat3", "start_s": 10.60, "end_s": 17.25, "rate": "+1%",
-        "text": "Inside, molten tin drops fire fifty thousand times a second—hit twice by lasers to spark plasma forty times hotter than the sun.",
+        "id": "seg03_plasma", "beat": "beat3", "start_s": 10.60, "end_s": 17.25, "rate": "+5%",
+        "text": "Inside, molten tin fires fifty thousand times a second—hit twice by lasers into plasma forty times hotter than the sun.",
     },
     {
-        "id": "seg04_mirror", "beat": "beat4", "start_s": 17.60, "end_s": 22.30, "rate": "+2%",
-        "text": "Its mirrors are so impossibly smooth, if one covered Germany, the tallest bump would be under a tenth of a millimeter.",
+        "id": "seg04_mirror", "beat": "beat4", "start_s": 17.60, "end_s": 22.30, "rate": "+6%",
+        "text": "Its mirrors are so smooth, scaled to Germany, the biggest bump is a tenth of a millimeter.",
     },
     {
-        "id": "seg05_cuda", "beat": "beat5", "start_s": 22.60, "end_s": 27.30, "rate": "+2%",
-        "text": "Plus, a chip without software is just expensive sand—every AI tool rides Nvidia's 2006 software rails.",
+        "id": "seg05_cuda", "beat": "beat5", "start_s": 22.60, "end_s": 27.10, "rate": "+6%",
+        "text": "Without software, a chip is just expensive sand—every AI tool rides Nvidia's 2006 rails.",
     },
     {
-        "id": "seg06_loop", "beat": "beat6", "start_s": 27.55, "end_s": 28.95, "rate": "+0%",
-        "text": "Design, machine, and ecosystem—all under one heatsink.",
+        "id": "seg06_loop", "beat": "beat6", "start_s": 27.30, "end_s": 28.95, "rate": "+5%",
+        "text": "Design, machine, ecosystem—under one heatsink.",
     },
 ]
 
@@ -216,7 +216,7 @@ def plasma_explosion_strength_at(frame: float) -> float:
 _FRAME1_CAM = (-0.435, -0.460, 1.075)
 _FRAME1_TGT = (-0.335,  0.005, 0.892)
 _FRAME1_LENS = 78.0
-_FRAME1_FSTOP = 4.0
+_FRAME1_FSTOP = 9.0
 
 
 def camera_pose_at(frame: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float, float]:
@@ -224,47 +224,47 @@ def camera_pose_at(frame: float) -> tuple[tuple[float, float, float], tuple[floa
     if fi <= 80.0:
         t = _smoothstep(1.0, 80.0, fi)
         cam, tgt = _lerp3(_FRAME1_CAM, (-0.405, -0.435, 1.095), t), _lerp3(_FRAME1_TGT, (-0.320, 0.015, 0.902), t)
-        lens, fstop = _lerp(_FRAME1_LENS, 80.0, t), _lerp(_FRAME1_FSTOP, 4.0, t)
+        lens, fstop = _lerp(_FRAME1_LENS, 80.0, t), 9.0
     elif fi <= 192.0:
         t = _smoothstep(81.0, 192.0, fi)
         cam, tgt = _lerp3((-0.385, -0.310, 1.045), (-0.365, -0.275, 1.020), t), _lerp3((-0.340, 0.0, 0.876), (-0.340, 0.0, 0.874), t)
-        lens, fstop = _lerp(85.0, 92.0, t), 4.5
+        lens, fstop = _lerp(85.0, 92.0, t), 10.0
     elif fi <= 300.0:
         t = _smoothstep(193.0, 300.0, fi)
         cam, tgt = _lerp3((-0.352, -0.235, 1.035), (-0.345, -0.220, 0.985), t), _lerp3((-0.340, 0.0, 0.872), (-0.340, 0.0, 0.871), t)
-        lens, fstop = _lerp(98.0, 112.0, t), 5.6
+        lens, fstop = _lerp(98.0, 112.0, t), 11.0
     elif fi <= 465.0:
         t = _smoothstep(301.0, 465.0, fi)
         cam, tgt = _lerp3((-0.095, -0.560, 1.135), (-0.055, -0.520, 1.115), t), _lerp3((-0.010, 0.0, 0.920), (0.0, 0.005, 0.915), t)
-        lens, fstop = _lerp(62.0, 68.0, t), 5.0
+        lens, fstop = _lerp(62.0, 68.0, t), 9.0
     elif fi <= 630.0:
         t = _smoothstep(466.0, 630.0, fi)
         cam, tgt = _lerp3((-0.045, -0.395, 1.045), (-0.020, -0.340, 1.015), t), _lerp3((0.005, 0.015, 0.922), (0.010, 0.015, 0.920), t)
-        lens, fstop = _lerp(74.0, 84.0, t), 4.5
+        lens, fstop = _lerp(74.0, 84.0, t), 10.0
     elif fi <= 840.0:
         t = _smoothstep(631.0, 840.0, fi)
         cam, tgt = _lerp3((39.935, -0.340, 1.245), (39.955, -0.300, 1.228), t), _lerp3((40.0, 0.0, 1.204), (40.0, 0.0, 1.200), t)
-        lens, fstop = _lerp(88.0, 96.0, t), 2.8
+        lens, fstop = _lerp(88.0, 96.0, t), 5.6
     elif fi <= 1050.0:
         t = _smoothstep(841.0, 1050.0, fi)
         cam, tgt = _lerp3((39.940, -0.360, 1.235), (39.895, -0.440, 1.265), t), _lerp3((40.005, 0.005, 1.202), (40.025, 0.020, 1.215), t)
-        lens, fstop = _lerp(86.0, 76.0, t), 3.2
+        lens, fstop = _lerp(86.0, 76.0, t), 5.6
     elif fi <= 1350.0:
         t = _smoothstep(1051.0, 1350.0, fi)
         cam, tgt = _lerp3((-0.055, -0.415, 1.075), (0.025, -0.365, 1.040), t), _lerp3((0.0, -0.090, 0.878), (0.005, -0.095, 0.874), t)
-        lens, fstop = _lerp(74.0, 84.0, t), 4.5
+        lens, fstop = _lerp(74.0, 84.0, t), 10.0
     elif fi <= 1650.0:
         t = _smoothstep(1351.0, 1650.0, fi)
         cam, tgt = _lerp3((0.235, -0.585, 1.135), (0.315, -0.545, 1.120), t), _lerp3((0.315, -0.010, 0.905), (0.345, 0.015, 0.925), t)
-        lens, fstop = _lerp(58.0, 62.0, t), 5.0
+        lens, fstop = _lerp(58.0, 62.0, t), 9.0
     elif fi <= 1752.0:
         t = _smoothstep(1651.0, 1752.0, fi)
         cam, tgt = _lerp3((0.000, -0.980, 1.310), (-0.060, -0.920, 1.280), t), _lerp3((0.0, 0.010, 0.925), (-0.040, 0.010, 0.920), t)
-        lens, fstop = _lerp(46.0, 50.0, t), 5.6
+        lens, fstop = _lerp(46.0, 50.0, t), 9.0
     else:
         t = _smoothstep(1752.0, float(TOTAL_FRAMES), fi)
         cam, tgt = _lerp3((-0.060, -0.920, 1.280), _FRAME1_CAM, t), _lerp3((-0.040, 0.010, 0.920), _FRAME1_TGT, t)
-        lens, fstop = _lerp(50.0, _FRAME1_LENS, t), _lerp(5.6, _FRAME1_FSTOP, t)
+        lens, fstop = _lerp(50.0, _FRAME1_LENS, t), _lerp(9.0, _FRAME1_FSTOP, t)
 
     dx, dy, dz = tgt[0] - cam[0], tgt[1] - cam[1], tgt[2] - cam[2]
     return cam, tgt, lens, fstop, math.sqrt(dx * dx + dy * dy + dz * dz)
