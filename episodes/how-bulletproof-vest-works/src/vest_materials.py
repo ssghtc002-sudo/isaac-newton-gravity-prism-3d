@@ -895,6 +895,38 @@ def _insert_skin_agx_grade(nt: Any, bsdf: Any) -> None:
     nt.links.new(hsv.outputs["Color"], bc_in)
 
 
+def _insert_eye_iris_grade(nt: Any, bsdf: Any) -> None:
+    """Insert non-destructive eye contrast grade (`Gamma 1.78 -> HSV(0.495, 1.28, 0.84)`) preserving 4K maps."""
+    bc_in = bsdf.inputs.get("Base Color")
+    if bc_in is None:
+        return
+    if bc_in.is_linked and getattr(bc_in.links[0].from_node, "name", "").startswith("VestPKO_EyeIrisGrade"):
+        return
+
+    gamma = nt.nodes.new("ShaderNodeGamma")
+    gamma.name = "VestPKO_EyeIrisGrade_Gamma"
+    gamma.location = (bsdf.location.x - 420, bsdf.location.y + 200)
+    gamma.inputs["Gamma"].default_value = 1.78
+
+    hsv = nt.nodes.new("ShaderNodeHueSaturation")
+    hsv.name = "VestPKO_EyeIrisGrade_HSV"
+    hsv.location = (bsdf.location.x - 220, bsdf.location.y + 200)
+    hsv.inputs["Hue"].default_value = 0.495
+    hsv.inputs["Saturation"].default_value = 1.28
+    hsv.inputs["Value"].default_value = 0.84
+
+    if bc_in.is_linked:
+        src_link = bc_in.links[0]
+        src_sock = src_link.from_socket
+        nt.links.remove(src_link)
+        nt.links.new(src_sock, gamma.inputs["Color"])
+    else:
+        gamma.inputs["Color"].default_value = tuple(bc_in.default_value)
+
+    nt.links.new(gamma.outputs["Color"], hsv.inputs["Color"])
+    nt.links.new(hsv.outputs["Color"], bc_in)
+
+
 def _insert_subtle_cycles_ao(nt: Any, bsdf: Any, ao_fac: float = 0.34, ao_dist: float = 0.14) -> None:
     """Multiply subtle Cycles crevice AO into `Base Color`, keeping all 4K PBR image maps intact."""
     bc_in = bsdf.inputs.get("Base Color")
@@ -1022,30 +1054,59 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
                 if any(n.type in ("BSDF_GLASS", "BSDF_REFRACTION") for n in nt.nodes):
                     is_glass = True
 
-            # 1. Eyes & Cornea: shadow bypass + crisp glossy catchlights (preserving real 4K iris/sclera maps)
+            # 1. Eyes & Cornea: shadow bypass + cornea catchlights vs deep contrast-graded inner iris/sclera
             if is_eye_catchlight:
                 _ensure_material_shadow_bypass(nt)
-                is_cornea = "cornea" in tag or is_glass
+                is_cornea = "cornea" in tag or "wet" in tag or "tear" in tag or is_glass
                 for sub_nt, bsdf in bsdfs:
-                    _clamp_scalar_socket(
-                        sub_nt,
-                        bsdf.inputs.get("Roughness"),
-                        "MINIMUM",
-                        0.03 if is_cornea else 0.12,
-                        "VestPKO_EyeRoughMax",
-                    )
-                    coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
-                    if coat_in is not None and not coat_in.is_linked:
-                        coat_in.default_value = max(float(coat_in.default_value), 0.90)
-                    coat_r = _get_bsdf_input(bsdf, "Coat Roughness", "Clearcoat Roughness")
-                    if coat_r is not None and not coat_r.is_linked:
-                        coat_r.default_value = min(float(coat_r.default_value), 0.02)
-                    coat_ior = _get_bsdf_input(bsdf, "Coat IOR")
-                    if coat_ior is not None and not coat_ior.is_linked:
-                        coat_ior.default_value = 1.40
-                    sp_in = _get_bsdf_input(bsdf, "Specular IOR Level", "Specular")
-                    if sp_in is not None and not sp_in.is_linked:
-                        sp_in.default_value = max(float(sp_in.default_value), 0.55)
+                    if is_cornea:
+                        _clamp_scalar_socket(
+                            sub_nt,
+                            bsdf.inputs.get("Roughness"),
+                            "MINIMUM",
+                            0.03,
+                            "VestPKO_EyeRoughMax",
+                        )
+                        coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
+                        if coat_in is not None and not coat_in.is_linked:
+                            coat_in.default_value = max(float(coat_in.default_value), 0.90)
+                        coat_r = _get_bsdf_input(bsdf, "Coat Roughness", "Clearcoat Roughness")
+                        if coat_r is not None and not coat_r.is_linked:
+                            coat_r.default_value = min(float(coat_r.default_value), 0.02)
+                        coat_ior = _get_bsdf_input(bsdf, "Coat IOR")
+                        if coat_ior is not None and not coat_ior.is_linked:
+                            coat_ior.default_value = 1.40
+                        sp_in = _get_bsdf_input(bsdf, "Specular IOR Level", "Specular")
+                        if sp_in is not None and not sp_in.is_linked:
+                            sp_in.default_value = max(float(sp_in.default_value), 0.55)
+                    else:
+                        _insert_eye_iris_grade(sub_nt, bsdf)
+                        _clamp_scalar_socket(
+                            sub_nt,
+                            bsdf.inputs.get("Roughness"),
+                            "MAXIMUM",
+                            0.15,
+                            "VestPKO_EyeRoughMin",
+                        )
+                        _clamp_scalar_socket(
+                            sub_nt,
+                            bsdf.inputs.get("Roughness"),
+                            "MINIMUM",
+                            0.18,
+                            "VestPKO_EyeRoughMax",
+                        )
+                        coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
+                        if coat_in is not None and not coat_in.is_linked:
+                            coat_in.default_value = 0.28
+                        coat_r = _get_bsdf_input(bsdf, "Coat Roughness", "Clearcoat Roughness")
+                        if coat_r is not None and not coat_r.is_linked:
+                            coat_r.default_value = 0.04
+                        coat_ior = _get_bsdf_input(bsdf, "Coat IOR")
+                        if coat_ior is not None and not coat_ior.is_linked:
+                            coat_ior.default_value = 1.40
+                        sp_in = _get_bsdf_input(bsdf, "Specular IOR Level", "Specular")
+                        if sp_in is not None and not sp_in.is_linked:
+                            sp_in.default_value = 0.38
                 continue
 
             # 2. Lashes / Glasses / Visors: clean shadow bypass without altering artist textures

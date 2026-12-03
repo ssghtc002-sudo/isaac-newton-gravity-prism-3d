@@ -909,7 +909,7 @@ def _animate_officer_rigify(
         head_roll = 0.0
         jaw_deg = 0.8
         smirk = 0.0
-        eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006
+        eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042
         sh_brace = 0.0
         sh_protract = 0.0
         r_sh_elev = 0.0
@@ -923,7 +923,7 @@ def _animate_officer_rigify(
         if ef < float(f_hit):
             # Escalating expressive bullet-chase reaction (f=115..304):
             # tense crouch/shoulder brace (chest_pitch 2° -> 5.5°), eyes locked straight on bullet
-            # (eye_du=-0.006, eye_dr=0.0), jaw tense opening (0.8° -> 5.5° right before impact f=265..304),
+            # (eye_du=-0.042, eye_dr=0.0), jaw tense opening (0.8° -> 5.5° right before impact f=265..304),
             # arms held LOW & WIDE so black POLICE vest chest plate stays 100% unobstructed!
             brace = _smoothstep(115.0, float(f_hit - 1), ef)
             pre_hit_gasp = _smoothstep(265.0, float(f_hit - 1), ef)
@@ -932,7 +932,7 @@ def _animate_officer_rigify(
             neck_pitch = -1.0 + 1.5 * brace
             head_pitch = 0.5 + 2.5 * brace
             jaw_deg = 0.8 + 1.7 * brace + 3.0 * pre_hit_gasp
-            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006
+            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042
             sh_brace = 4.2 * brace
             sh_protract = 3.5 * brace
             l_ua = _lerp3(guard_l_ua, brace_l_ua, brace)
@@ -957,7 +957,7 @@ def _animate_officer_rigify(
             head_yaw = -11.0 + 4.5 * head_hit
             head_roll = -2.0 * head_hit
             jaw_deg = 5.5 + 4.5 * head_hit
-            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006 - 0.004 * head_hit
+            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042 - 0.004 * head_hit
             sh_brace = 4.2 * (1.0 - hit_u)
             sh_protract = 3.5 * (1.0 - hit_u)
             l_ua = _lerp3(brace_l_ua, recoil_l_ua, 0.65 * hit_u)
@@ -983,7 +983,7 @@ def _animate_officer_rigify(
             )
             # Confident badass smirk turning squarely toward camera (+yaw = toward camera!)
             smirk = _smoothstep(1755.0, 1794.0, ef)
-            # Subtle confident heroic nod: dips head_pitch smoothly to -4.0° at f=1815 -> lifts cleanly to level -1.0° at f=1850!
+            # Subtle confident heroic nod: dips head_pitch smoothly to -6.4° at f=1815 -> lifts cleanly to -3.2° at f=1850!
             hero_nod = _smoothstep(1794.0, 1815.0, ef) * (1.0 - _smoothstep(1815.0, 1850.0, ef))
             # Subtle upper-body follow-through on brisk heroic flick!
             flick_body = _smoothstep(float(f_flick - 2), float(f_flick + 18), ef) * (
@@ -997,21 +997,21 @@ def _animate_officer_rigify(
             torso_pitch = -3.5 * recoil_env + 1.0 * look_chest
 
             # Right-hand rule on right = fwd x up: negative pitch tilts head DOWN toward chest!
-            neck_pitch = 5.5 * head_recoil - 6.5 * look_chest - 1.2 * hero_nod
+            neck_pitch = 5.5 * head_recoil - 6.5 * look_chest - 1.2 * smirk - 1.2 * hero_nod
             neck_yaw = -2.0 + 3.0 * recoil_env + 5.5 * smirk
-            head_pitch = 7.0 * head_recoil - 11.5 * look_chest - 1.0 * smirk - 3.0 * hero_nod
+            head_pitch = 7.0 * head_recoil - 11.5 * look_chest - 3.2 * smirk - 3.2 * hero_nod
             head_yaw = -5.0 + 4.0 * head_recoil + 2.0 * look_chest + 12.5 * smirk - 2.2 * flick_body
             head_roll = -3.0 * head_recoil + 2.6 * smirk * (1.0 - 0.60 * finale_settle)
 
             jaw_deg = 9.2 * head_recoil + 0.5 * (1.0 - head_recoil)
 
             # Crisp direct eye contact straight into camera lens (ZERO upward roll under glasses!):
-            #   - f=1560..1760: eye_du = -0.018 (clearly looking DOWN at bullet on vest & grabbing hand)
-            #   - f=1770..2160: eye_du = -0.0145, eye_dr = -0.0035 (locked dead-center into camera lens Z≈1.44m!)
-            eye_down = _smoothstep(1540.0, 1560.0, ef) * (1.0 - _smoothstep(1760.0, 1770.0, ef))
+            #   - f=1560..1760: eye_du = -0.088 (unmistakably looking DOWN at copper slug on his chest)
+            #   - f=1770..2160: eye_du = -0.056, eye_dr = -0.004 (lowers iris ~8° dead-level onto camera lens!)
+            eye_down_in = _smoothstep(1540.0, 1560.0, ef)
             eye_cam = _smoothstep(1760.0, 1770.0, ef)
-            eye_du = _lerp(-0.008, -0.018, eye_down) * (1.0 - eye_cam) + (-0.0145) * eye_cam
-            eye_dr = -0.0035 * eye_cam
+            eye_du = _lerp(_lerp(-0.042, -0.088, eye_down_in), -0.056, eye_cam)
+            eye_dr = -0.004 * eye_cam
 
             # Left arm smoothly relaxes from guard -> recoil -> cool composed side stance
             l_settle = _smoothstep(float(f_punch + 55), float(f_reach + 35), ef)
@@ -2148,8 +2148,8 @@ def _build_shooter_hand(
     s_body = shooter_actor["body"]
     s_equipped = shooter_actor.get("equipped", {}) or {}
 
-    # Rich natural warm skin (`Gamma 1.24, Sat 1.18, Val 0.78`) + lower-body-only shrink (bare arm untouched!)
-    _warm_grade_mpfb_skin(s_body, gamma=1.24, hue=0.496, sat=1.18, val=0.78)
+    # Rich sculpted warm skin (`Gamma 1.38, Sat 1.18, Val 0.66`) + lower-body-only shrink (bare arm untouched!)
+    _warm_grade_mpfb_skin(s_body, gamma=1.38, hue=0.495, sat=1.18, val=0.66)
     _apply_underclothes_shrink(s_body, include_upper_body=False)
 
     if s_equipped.get("Pants") is not None:
@@ -2231,8 +2231,8 @@ def _build_shooter_hand(
         refine_dz = 0.0
         _, _, f22_pre, _ = _find_knuckle_and_index_world(s_rig)
         if f22_pre is not None:
-            # Palmar finger skin sits ~6mm behind bone centerline (-X): place bone +6mm ahead of trigger center
-            target_f22 = Vector((trigger_world.x + 0.006, trigger_world.y, trigger_world.z))
+            # Palmar finger skin sits ~6mm behind bone centerline (-X); drop Z 4mm to center pad dead-on across trigger face
+            target_f22 = Vector((trigger_world.x + 0.006, trigger_world.y, trigger_world.z - 0.004))
             delta_idx = target_f22 - f22_pre
             refine_dx = max(-0.015, min(0.015, float(delta_idx.x)))
             refine_dz = max(-0.015, min(0.015, float(delta_idx.z)))
