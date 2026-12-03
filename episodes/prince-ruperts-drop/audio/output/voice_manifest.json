@@ -1,0 +1,588 @@
+{
+  "audio_version": "v1",
+  "fps": 60,
+  "total_frames": 1800,
+  "duration_s": 30.0,
+  "segments": [
+    {
+      "id": "beat1",
+      "start_s": 0.05,
+      "end_s": 4.8586,
+      "atempo": 1.0518,
+      "rate": "+8%",
+      "text": "A speeding bullet smashes into this glass teardrop and shatters to dust, until you flick its tail.",
+      "words": [
+        {
+          "word": "A",
+          "start_s": 0.0643,
+          "end_s": 0.2073
+        },
+        {
+          "word": "speeding",
+          "start_s": 0.2183,
+          "end_s": 0.5815
+        },
+        {
+          "word": "bullet",
+          "start_s": 0.5925,
+          "end_s": 0.8896
+        },
+        {
+          "word": "smashes",
+          "start_s": 0.9006,
+          "end_s": 1.3738
+        },
+        {
+          "word": "into",
+          "start_s": 1.3848,
+          "end_s": 1.6599
+        },
+        {
+          "word": "this",
+          "start_s": 1.6709,
+          "end_s": 1.814
+        },
+        {
+          "word": "glass",
+          "start_s": 1.825,
+          "end_s": 2.1441
+        },
+        {
+          "word": "teardrop",
+          "start_s": 2.1551,
+          "end_s": 2.7054
+        },
+        {
+          "word": "and",
+          "start_s": 2.7274,
+          "end_s": 2.8264
+        },
+        {
+          "word": "shatters",
+          "start_s": 2.8374,
+          "end_s": 3.2336
+        },
+        {
+          "word": "to",
+          "start_s": 3.2446,
+          "end_s": 3.3216
+        },
+        {
+          "word": "dust",
+          "start_s": 3.3326,
+          "end_s": 3.6737
+        },
+        {
+          "word": "until",
+          "start_s": 3.7618,
+          "end_s": 4.0259
+        },
+        {
+          "word": "you",
+          "start_s": 4.0369,
+          "end_s": 4.147
+        },
+        {
+          "word": "flick",
+          "start_s": 4.1579,
+          "end_s": 4.367
+        },
+        {
+          "word": "its",
+          "start_s": 4.378,
+          "end_s": 4.4991
+        },
+        {
+          "word": "tail",
+          "start_s": 4.5101,
+          "end_s": 4.8072
+        }
+      ]
+    },
+    {
+      "id": "beat2",
+      "start_s": 5.05,
+      "end_s": 9.9105,
+      "atempo": 1.0338,
+      "rate": "+8%",
+      "text": "Drop hot molten glass into cold water, and the outer skin freezes fast while the core still shrinks.",
+      "words": [
+        {
+          "word": "Drop",
+          "start_s": 5.0645,
+          "end_s": 5.3444
+        },
+        {
+          "word": "hot",
+          "start_s": 5.3556,
+          "end_s": 5.5795
+        },
+        {
+          "word": "molten",
+          "start_s": 5.5907,
+          "end_s": 5.893
+        },
+        {
+          "word": "glass",
+          "start_s": 5.9042,
+          "end_s": 6.2513
+        },
+        {
+          "word": "into",
+          "start_s": 6.2625,
+          "end_s": 6.464
+        },
+        {
+          "word": "cold",
+          "start_s": 6.4752,
+          "end_s": 6.7775
+        },
+        {
+          "word": "water",
+          "start_s": 6.7887,
+          "end_s": 7.147
+        },
+        {
+          "word": "and",
+          "start_s": 7.2478,
+          "end_s": 7.3038
+        },
+        {
+          "word": "the",
+          "start_s": 7.3149,
+          "end_s": 7.3933
+        },
+        {
+          "word": "outer",
+          "start_s": 7.4045,
+          "end_s": 7.6732
+        },
+        {
+          "word": "skin",
+          "start_s": 7.6844,
+          "end_s": 7.9195
+        },
+        {
+          "word": "freezes",
+          "start_s": 7.9307,
+          "end_s": 8.345
+        },
+        {
+          "word": "fast",
+          "start_s": 8.3562,
+          "end_s": 8.7368
+        },
+        {
+          "word": "while",
+          "start_s": 8.7368,
+          "end_s": 8.8712
+        },
+        {
+          "word": "the",
+          "start_s": 8.8824,
+          "end_s": 8.9496
+        },
+        {
+          "word": "core",
+          "start_s": 8.9608,
+          "end_s": 9.1623
+        },
+        {
+          "word": "still",
+          "start_s": 9.1735,
+          "end_s": 9.3974
+        },
+        {
+          "word": "shrinks",
+          "start_s": 9.4086,
+          "end_s": 9.8565
+        }
+      ]
+    },
+    {
+      "id": "beat3",
+      "start_s": 10.05,
+      "end_s": 15.1589,
+      "atempo": 1.12,
+      "rate": "+8%",
+      "text": "That inward pull packs a hundred thousand pounds of surface armor around the head, forcing bullet cracks sideways.",
+      "words": [
+        {
+          "word": "That",
+          "start_s": 10.0634,
+          "end_s": 10.2701
+        },
+        {
+          "word": "inward",
+          "start_s": 10.2804,
+          "end_s": 10.5594
+        },
+        {
+          "word": "pull",
+          "start_s": 10.5698,
+          "end_s": 10.7661
+        },
+        {
+          "word": "packs",
+          "start_s": 10.7765,
+          "end_s": 11.0555
+        },
+        {
+          "word": "a",
+          "start_s": 11.0761,
+          "end_s": 11.1174
+        },
+        {
+          "word": "hundred",
+          "start_s": 11.1278,
+          "end_s": 11.4895
+        },
+        {
+          "word": "thousand",
+          "start_s": 11.4998,
+          "end_s": 11.8512
+        },
+        {
+          "word": "pounds",
+          "start_s": 11.8615,
+          "end_s": 12.1715
+        },
+        {
+          "word": "of",
+          "start_s": 12.1818,
+          "end_s": 12.2645
+        },
+        {
+          "word": "surface",
+          "start_s": 12.2749,
+          "end_s": 12.6365
+        },
+        {
+          "word": "armor",
+          "start_s": 12.6469,
+          "end_s": 12.9466
+        },
+        {
+          "word": "around",
+          "start_s": 12.9569,
+          "end_s": 13.2256
+        },
+        {
+          "word": "the",
+          "start_s": 13.2359,
+          "end_s": 13.2876
+        },
+        {
+          "word": "head",
+          "start_s": 13.2979,
+          "end_s": 13.5666
+        },
+        {
+          "word": "forcing",
+          "start_s": 13.639,
+          "end_s": 13.9696
+        },
+        {
+          "word": "bullet",
+          "start_s": 13.98,
+          "end_s": 14.2487
+        },
+        {
+          "word": "cracks",
+          "start_s": 14.259,
+          "end_s": 14.5587
+        },
+        {
+          "word": "sideways",
+          "start_s": 14.569,
+          "end_s": 15.1167
+        }
+      ]
+    },
+    {
+      "id": "beat4",
+      "start_s": 15.2389,
+      "end_s": 19.902,
+      "atempo": 1.0947,
+      "rate": "+8%",
+      "text": "Now slide down to the hair-thin tail, where that locked tension sits bare. One tiny pinch snaps it.",
+      "words": [
+        {
+          "word": "Now",
+          "start_s": 15.2526,
+          "end_s": 15.4535
+        },
+        {
+          "word": "slide",
+          "start_s": 15.4641,
+          "end_s": 15.8024
+        },
+        {
+          "word": "down",
+          "start_s": 15.813,
+          "end_s": 15.9927
+        },
+        {
+          "word": "to",
+          "start_s": 16.0033,
+          "end_s": 16.109
+        },
+        {
+          "word": "the",
+          "start_s": 16.1196,
+          "end_s": 16.1724
+        },
+        {
+          "word": "hair-thin",
+          "start_s": 16.183,
+          "end_s": 16.553
+        },
+        {
+          "word": "tail",
+          "start_s": 16.5636,
+          "end_s": 16.8914
+        },
+        {
+          "word": "where",
+          "start_s": 16.9125,
+          "end_s": 17.05
+        },
+        {
+          "word": "that",
+          "start_s": 17.0605,
+          "end_s": 17.2191
+        },
+        {
+          "word": "locked",
+          "start_s": 17.2297,
+          "end_s": 17.4517
+        },
+        {
+          "word": "tension",
+          "start_s": 17.4623,
+          "end_s": 17.7689
+        },
+        {
+          "word": "sits",
+          "start_s": 17.7795,
+          "end_s": 18.0227
+        },
+        {
+          "word": "bare",
+          "start_s": 18.0332,
+          "end_s": 18.3081
+        },
+        {
+          "word": "One",
+          "start_s": 18.6113,
+          "end_s": 18.8333
+        },
+        {
+          "word": "tiny",
+          "start_s": 18.8439,
+          "end_s": 19.0977
+        },
+        {
+          "word": "pinch",
+          "start_s": 19.1082,
+          "end_s": 19.3831
+        },
+        {
+          "word": "snaps",
+          "start_s": 19.3937,
+          "end_s": 19.732
+        },
+        {
+          "word": "it",
+          "start_s": 19.7426,
+          "end_s": 19.8589
+        }
+      ]
+    },
+    {
+      "id": "beat5",
+      "start_s": 20.05,
+      "end_s": 25.3582,
+      "atempo": 1.12,
+      "rate": "+11%",
+      "text": "A chain reaction rips straight through the core at four thousand miles per hour, blasting solid glass into fine dust.",
+      "words": [
+        {
+          "word": "A",
+          "start_s": 20.0634,
+          "end_s": 20.184
+        },
+        {
+          "word": "chain",
+          "start_s": 20.1941,
+          "end_s": 20.4354
+        },
+        {
+          "word": "reaction",
+          "start_s": 20.4455,
+          "end_s": 20.8778
+        },
+        {
+          "word": "rips",
+          "start_s": 20.8879,
+          "end_s": 21.099
+        },
+        {
+          "word": "straight",
+          "start_s": 21.1091,
+          "end_s": 21.3805
+        },
+        {
+          "word": "through",
+          "start_s": 21.3906,
+          "end_s": 21.4912
+        },
+        {
+          "word": "the",
+          "start_s": 21.5012,
+          "end_s": 21.5817
+        },
+        {
+          "word": "core",
+          "start_s": 21.5917,
+          "end_s": 21.8531
+        },
+        {
+          "word": "at",
+          "start_s": 21.8632,
+          "end_s": 21.9336
+        },
+        {
+          "word": "four",
+          "start_s": 21.9436,
+          "end_s": 22.2151
+        },
+        {
+          "word": "thousand",
+          "start_s": 22.2251,
+          "end_s": 22.567
+        },
+        {
+          "word": "miles",
+          "start_s": 22.5771,
+          "end_s": 22.8485
+        },
+        {
+          "word": "per",
+          "start_s": 22.8586,
+          "end_s": 23.0195
+        },
+        {
+          "word": "hour",
+          "start_s": 23.0295,
+          "end_s": 23.301
+        },
+        {
+          "word": "blasting",
+          "start_s": 23.482,
+          "end_s": 23.8641
+        },
+        {
+          "word": "solid",
+          "start_s": 23.8741,
+          "end_s": 24.1858
+        },
+        {
+          "word": "glass",
+          "start_s": 24.1959,
+          "end_s": 24.4875
+        },
+        {
+          "word": "into",
+          "start_s": 24.4975,
+          "end_s": 24.6785
+        },
+        {
+          "word": "fine",
+          "start_s": 24.6885,
+          "end_s": 24.9701
+        },
+        {
+          "word": "dust",
+          "start_s": 24.9801,
+          "end_s": 25.3119
+        }
+      ]
+    },
+    {
+      "id": "beat6",
+      "start_s": 25.5,
+      "end_s": 28.6493,
+      "atempo": 1.0357,
+      "rate": "+5%",
+      "text": "Tougher than steel up front, fragile at the tail, and that is why",
+      "words": [
+        {
+          "word": "Tougher",
+          "start_s": 25.5145,
+          "end_s": 25.8478
+        },
+        {
+          "word": "than",
+          "start_s": 25.8593,
+          "end_s": 25.9973
+        },
+        {
+          "word": "steel",
+          "start_s": 26.0088,
+          "end_s": 26.3651
+        },
+        {
+          "word": "up",
+          "start_s": 26.3766,
+          "end_s": 26.48
+        },
+        {
+          "word": "front",
+          "start_s": 26.4915,
+          "end_s": 26.8363
+        },
+        {
+          "word": "fragile",
+          "start_s": 26.9283,
+          "end_s": 27.3306
+        },
+        {
+          "word": "at",
+          "start_s": 27.3421,
+          "end_s": 27.3996
+        },
+        {
+          "word": "the",
+          "start_s": 27.4111,
+          "end_s": 27.4915
+        },
+        {
+          "word": "tail",
+          "start_s": 27.5031,
+          "end_s": 27.8709
+        },
+        {
+          "word": "and",
+          "start_s": 27.9858,
+          "end_s": 28.0433
+        },
+        {
+          "word": "that",
+          "start_s": 28.0548,
+          "end_s": 28.1927
+        },
+        {
+          "word": "is",
+          "start_s": 28.2042,
+          "end_s": 28.2847
+        },
+        {
+          "word": "why",
+          "start_s": 28.2962,
+          "end_s": 28.6065
+        }
+      ]
+    }
+  ]
+}

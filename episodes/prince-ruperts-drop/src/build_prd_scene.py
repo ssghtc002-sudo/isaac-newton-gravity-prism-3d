@@ -1,0 +1,140 @@
+"""
+build_prd_scene.py — Master Blender 5.3.0 Cycles Scene Orchestrator for `prince-ruperts-drop`.
+Deterministic 9-step build with AgX compositor, glass bounce tuning, and 8-flag CLI (`<= 165` lines).
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+import bpy  # type: ignore[import-not-found]
+
+
+def _ensure_paths() -> None:
+    ep_src = Path(__file__).resolve().parent
+    for p in (ep_src, ep_src.parents[2] / "src", Path("/opt/newton_repo/src")):
+        if p.exists() and str(p) not in sys.path:
+            sys.path.insert(0, str(p))
+
+
+_ensure_paths()
+
+import cinema_camera  # noqa: E402
+import hero_ballistics_shatter  # noqa: E402
+import hero_drop_quench  # noqa: E402
+import prd_contract as C  # noqa: E402
+import prd_env  # noqa: E402
+import prd_materials  # noqa: E402
+import studio_compositor  # noqa: E402
+
+
+def _make_empty(name: str, loc: tuple[float, float, float], col: bpy.types.Collection) -> bpy.types.Object:
+    obj = bpy.data.objects.new(name, None)
+    obj.empty_display_type = "PLAIN_AXES"
+    obj.empty_display_size = 0.04
+    obj.location = loc
+    obj.hide_render = True
+    obj.hide_viewport = True
+    col.objects.link(obj)
+    return obj
+
+
+def _create_local_roots(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
+    drop_z = float(getattr(C, "DROP_Z", C.DROP_CENTER[2]))
+    return {
+        "drop_root": _make_empty("Root_Drop", (0.0, 0.0, drop_z), col),
+        "stage1_root": _make_empty("Root_Stage1", tuple(C.STAGE1_ORIGIN), col),
+        "stage2_root": _make_empty("Root_Stage2", tuple(C.STAGE2_ORIGIN), col),
+    }
+
+
+def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False) -> dict[str, Any]:
+    t0 = time.time()
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+    scene = studio_compositor.configure_16bit_agx_render(
+        samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
+        shutter=0.48, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.0,
+    )
+    scene.render.use_persistent_data = True
+    scene.render.image_settings.compression = 0 if os.environ.get("BLENDER_FAST_TMP_PNG") == "1" else 1
+    if hasattr(scene.cycles, "use_light_tree"):
+        scene.cycles.use_light_tree = True
+    scene.cycles.transparent_max_bounces = 22
+    scene.cycles.transmission_bounces = 12
+    scene.cycles.adaptive_threshold = 0.03 if int(scale_pct) >= 200 else 0.025
+
+    studio_compositor.setup_agx_compositor(
+        mode="cinema", glare_threshold=1.20, glare_size=0.55,
+        glare_strength=0.38, dispersion=0.001, vignette_factor=0.14,
+    )
+
+    col = scene.collection
+    local_roots = _create_local_roots(col)
+    mats = prd_materials.build_all_materials(local_roots)
+    env_info = prd_env.build_environment_and_lighting(col, mats, local_roots)
+    drop_objs = hero_drop_quench.build_hero_drop_and_quench(col, mats, local_roots)
+    ballistics = hero_ballistics_shatter.build_hero_ballistics_and_shatter(col, mats, local_roots, drop_objs["hero_drop"])
+    cam_obj = cinema_camera.build_cinema_camera(col)
+    scene.camera = cam_obj
+    scene.frame_set(1)
+    bpy.context.view_layer.update()
+
+    print(f"[Build DONE] prince-ruperts-drop assembled in {time.time() - t0:.1f}s!", flush=True)
+    return {"scene": scene, "local_roots": local_roots, "materials": mats, "env": env_info, "drop_objs": drop_objs, "ballistics": ballistics, "camera": cam_obj}
+
+
+def _parse_frames_csv(csv_str: str) -> list[int]:
+    out: list[int] = []
+    for tok in csv_str.split(","):
+        tok = tok.strip()
+        if not tok:
+            continue
+        if "-" in tok:
+            a, b = tok.split("-", 1)
+            out.extend(range(int(a), int(b) + 1))
+        else:
+            out.append(int(tok))
+    return sorted(set(f for f in out if 1 <= f <= C.TOTAL_FRAMES))
+
+
+def main() -> int:
+    argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    ap = argparse.ArgumentParser(description="Build & render prince-ruperts-drop Cycles scene.")
+    ap.add_argument("--preview-frames", default="")
+    ap.add_argument("--frame-start", type=int, default=1)
+    ap.add_argument("--frame-end", type=int, default=C.TOTAL_FRAMES)
+    ap.add_argument("--samples", type=int, default=16)
+    ap.add_argument("--scale", type=int, default=200)
+    ap.add_argument("--frames-dir", default="/tmp/prd_v17_frames")
+    ap.add_argument("--use-8bit", action="store_true")
+    ap.add_argument("--save-blend", default="")
+    args = ap.parse_args(argv)
+
+    scene = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)["scene"]
+    if args.save_blend:
+        bp = Path(args.save_blend).resolve()
+        bp.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(bp))
+
+    out_dir = Path(args.frames_dir).resolve()
+    out_dir.mkdir(parents=True, exist_ok=True)
+    flist = _parse_frames_csv(args.preview_frames) if args.preview_frames else list(range(max(1, args.frame_start), min(C.TOTAL_FRAMES, args.frame_end) + 1))
+
+    t_r0 = time.time()
+    for idx, f in enumerate(flist, start=1):
+        tf = time.time()
+        scene.frame_set(f)
+        scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
+        bpy.ops.render.render(write_still=True)
+        if idx == 1 or idx % 5 == 0 or idx == len(flist):
+            print(f"[Render {idx}/{len(flist)}] frame_{f:04d}.png ({time.time() - tf:.1f}s; total {time.time() - t_r0:.1f}s)", flush=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
