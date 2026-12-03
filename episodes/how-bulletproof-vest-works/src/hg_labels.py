@@ -129,7 +129,7 @@ def _make_3d_text(
 
 
 def _add_tube(
-    bm: bmesh.types.BMesh, open_map: dict[bmesh.types.BMVert, Vector],
+    bm: bmesh.types.BMesh, open_layer: Any,
     p0_c: Vector, p1_c: Vector, p0_o: Vector, p1_o: Vector, radius: float = 0.00075, n_seg: int = 10,
 ) -> None:
     """Append an oriented circular tube segment recording exact Closed & Open shape-key coords."""
@@ -142,7 +142,7 @@ def _add_tube(
         ang = 2.0 * math.pi * k / n_seg
         off = u * (radius * math.cos(ang)) + v * (radius * math.sin(ang))
         v0, v1 = bm.verts.new(p0_c + off), bm.verts.new(p1_c + off)
-        open_map[v0], open_map[v1] = p0_o + off, p1_o + off
+        v0[open_layer], v1[open_layer] = p0_o + off, p1_o + off
         r0.append(v0)
         r1.append(v1)
     for k in range(n_seg):
@@ -153,18 +153,18 @@ def _add_tube(
 
 
 def _add_sphere(
-    bm: bmesh.types.BMesh, open_map: dict[bmesh.types.BMVert, Vector],
+    bm: bmesh.types.BMesh, open_layer: Any,
     c_c: Vector, c_o: Vector, radius: float, subdiv: int = 2,
 ) -> None:
     """Append a smooth icosphere joint or anchor dot with exact Open shape-key tracking."""
     delta = c_o - c_c
     res = bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=radius, matrix=Matrix.Translation(c_c))
     for v in res["verts"]:
-        open_map[v] = v.co + delta
+        v[open_layer] = v.co + delta
 
 
 def _add_target_ring(
-    bm: bmesh.types.BMesh, open_map: dict[bmesh.types.BMVert, Vector],
+    bm: bmesh.types.BMesh, open_layer: Any,
     c_c: Vector, c_o: Vector, major_r: float = 0.0038, minor_r: float = 0.00052,
     u_seg: int = 18, v_seg: int = 6,
 ) -> None:
@@ -178,7 +178,7 @@ def _add_target_ring(
             b = 2.0 * math.pi * iv / v_seg
             off = rad * (major_r + minor_r * math.cos(b)) + Vector((0.0, minor_r * math.sin(b), 0.0))
             vt = bm.verts.new(c_c + off)
-            open_map[vt] = c_o + off
+            vt[open_layer] = c_o + off
             ring.append(vt)
         rings.append(ring)
     for iu in range(u_seg):
@@ -195,7 +195,9 @@ def _build_leader_object(
     """Build ultra-sleek 45-deg elbow leader stem (+ 3-layer Kevlar bracket when multi-layer) + Open shape key."""
     ox, oy, oz = C.STAGE2_ORIGIN
     pz_bot, stem_r = plaque_dz - 0.5 * plaque_h, 0.00075
-    bm, open_map, p_top = bmesh.new(), {}, Vector((0.0, 0.0, 0.0))
+    bm = bmesh.new()
+    open_layer = bm.verts.layers.float_vector.new("open_co")
+    p_top = Vector((0.0, 0.0, 0.0))
 
     if len(layer_indices) > 1:
         specs = [C.LAYER_SPECS[i] for i in layer_indices]
@@ -204,16 +206,16 @@ def _build_leader_object(
         bc_pts = [Vector((float(s["closed_dx"]) - plaque_dx, 0.0, z_bar)) for s in specs]
         bo_pts = [Vector((float(s["open_dx"]) - plaque_dx, 0.0, z_bar)) for s in specs]
         mid_i, p_elbow = len(specs) // 2, Vector((0.0, 0.0, min(-0.014, z_bar + 0.018)))
-        _add_tube(bm, open_map, p_top, p_elbow, p_top, p_elbow, stem_r)
-        _add_sphere(bm, open_map, p_elbow, p_elbow, stem_r * 1.15, subdiv=1)
-        _add_tube(bm, open_map, p_elbow, bc_pts[mid_i], p_elbow, bo_pts[mid_i], stem_r)
-        _add_tube(bm, open_map, bc_pts[0], bc_pts[-1], bo_pts[0], bo_pts[-1], stem_r)
+        _add_tube(bm, open_layer, p_top, p_elbow, p_top, p_elbow, stem_r)
+        _add_sphere(bm, open_layer, p_elbow, p_elbow, stem_r * 1.15, subdiv=1)
+        _add_tube(bm, open_layer, p_elbow, bc_pts[mid_i], p_elbow, bo_pts[mid_i], stem_r)
+        _add_tube(bm, open_layer, bc_pts[0], bc_pts[-1], bo_pts[0], bo_pts[-1], stem_r)
         for bc, bo in zip(bc_pts, bo_pts):
             tc, to = Vector((bc.x, 0.0, z_tip)), Vector((bo.x, 0.0, z_tip))
-            _add_sphere(bm, open_map, bc, bo, stem_r * 1.15, subdiv=1)
-            _add_tube(bm, open_map, bc, tc, bo, to, stem_r)
-            _add_sphere(bm, open_map, tc, to, 0.0018, subdiv=2)
-            _add_target_ring(bm, open_map, tc, to, 0.0033, 0.00048)
+            _add_sphere(bm, open_layer, bc, bo, stem_r * 1.15, subdiv=1)
+            _add_tube(bm, open_layer, bc, tc, bo, to, stem_r)
+            _add_sphere(bm, open_layer, tc, to, 0.0018, subdiv=2)
+            _add_target_ring(bm, open_layer, tc, to, 0.0033, 0.00048)
     else:
         sp = C.LAYER_SPECS[layer_indices[0]]
         z_tip = 0.5 * float(sp["height_z"]) - pz_bot
@@ -222,14 +224,14 @@ def _build_leader_object(
         drop_h = max(0.024, -z_tip)
         elbow_drop = min(drop_h - 0.010, max(0.014, drop_h - max(abs(p_bot_o.x), 0.016)))
         p_elbow = Vector((0.0, 0.0, -elbow_drop))
-        _add_tube(bm, open_map, p_top, p_elbow, p_top, p_elbow, stem_r)
-        _add_sphere(bm, open_map, p_elbow, p_elbow, stem_r * 1.15, subdiv=1)
-        _add_tube(bm, open_map, p_elbow, p_bot_c, p_elbow, p_bot_o, stem_r)
-        _add_sphere(bm, open_map, p_bot_c, p_bot_o, 0.0020, subdiv=2)
-        _add_target_ring(bm, open_map, p_bot_c, p_bot_o, 0.0038, 0.00052)
+        _add_tube(bm, open_layer, p_top, p_elbow, p_top, p_elbow, stem_r)
+        _add_sphere(bm, open_layer, p_elbow, p_elbow, stem_r * 1.15, subdiv=1)
+        _add_tube(bm, open_layer, p_elbow, p_bot_c, p_elbow, p_bot_o, stem_r)
+        _add_sphere(bm, open_layer, p_bot_c, p_bot_o, 0.0020, subdiv=2)
+        _add_target_ring(bm, open_layer, p_bot_c, p_bot_o, 0.0038, 0.00052)
 
     bm.verts.index_update()
-    open_cos = [open_map[v] for v in bm.verts]
+    open_cos = [Vector(v[open_layer]) for v in bm.verts]
     mesh = _finish_mesh(bm, f"{lbl_id}_LeaderPin", pin_mat, flat_caps=False)
     pin_obj = bpy.data.objects.new(f"{lbl_id}_LeaderPin", mesh)
     col.objects.link(pin_obj)
