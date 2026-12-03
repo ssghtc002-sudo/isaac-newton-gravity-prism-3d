@@ -99,7 +99,7 @@ def _thud(dur: float = 0.38, f0: float = 128.0, f1: float = 44.0) -> np.ndarray:
 
 def _shimmer(dur: float = 1.05, freqs: tuple[float, ...] = (1320.0, 1980.0, 2640.0, 3960.0)) -> np.ndarray:
     t = np.linspace(0.0, dur, int(dur * SR), dtype=np.float32)
-    env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.6
+    env = np.maximum(0.0, np.sin(np.pi * np.clip(t / dur, 0.0, 1.0))) ** 1.6
     sig = sum((0.35 / (i + 1)) * np.sin(2.0 * np.pi * f * t + 0.4 * np.sin(8.0 * t)) for i, f in enumerate(freqs))
     air = _bp(RNG.standard_normal(len(t)).astype(np.float32), 5500.0, 12500.0) * 0.14
     return ((sig + air) * env).astype(np.float32)
@@ -152,7 +152,7 @@ def _sand_pour(dur: float = 0.95) -> np.ndarray:
 
 def _whoosh(dur: float = 0.72) -> np.ndarray:
     t = np.linspace(0.0, dur, int(dur * SR), dtype=np.float32)
-    env = np.sin(np.pi * np.clip(t / dur, 0.0, 1.0)) ** 1.8
+    env = np.maximum(0.0, np.sin(np.pi * np.clip(t / dur, 0.0, 1.0))) ** 1.8
     raw = RNG.standard_normal(len(t)).astype(np.float32)
     return ((0.65 * _bp(raw, 280.0, 1800.0) + 0.45 * _bp(raw, 1800.0, 6200.0)) * env).astype(np.float32)
 
