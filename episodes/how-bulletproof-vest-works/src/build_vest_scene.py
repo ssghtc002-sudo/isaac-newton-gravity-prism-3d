@@ -95,10 +95,15 @@ def build_scene(
 
     print("[Build 4/5] Building AAA Officer (Vest), Shooter Hand Grip & Beat 6 Heroic Slug Handoff...", flush=True)
     chars_info = characters.build_characters(gun_info=props_info["glock"])
-    hero_gun_and_layers.attach_beat6_heroic_slug_handoff(
+    handoff_info = hero_gun_and_layers.attach_beat6_heroic_slug_handoff(
         props_info["bullets"]["beat6_lodged"],
         chars_info["target_rig"],
         chars_info["target_root"],
+    )
+    import hg_vest_crater  # noqa: E402
+    hg_vest_crater.sync_crater_beat6_anchor(
+        props_info.get("vest_crater", {}).get("root"),
+        handoff_info.get("lodged_base"),
     )
 
     print("[Build 5/5] Building Cinema Camera (6-Blade Bokeh, Hard-Cut CONSTANT Keys, Recoil Shake)...", flush=True)

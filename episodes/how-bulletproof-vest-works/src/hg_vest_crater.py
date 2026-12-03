@@ -257,3 +257,34 @@ def build_officer_vest_crater(
         objs[key] = obj
 
     return {"root": root, **objs}
+
+
+def sync_crater_beat6_anchor(
+    crater_root: bpy.types.Object | None,
+    lodged_base: Vector | None,
+) -> None:
+    """Snap Beat 6 crater location keyframes 0.000mm dead-center behind the lodged copper slug."""
+    if crater_root is None or lodged_base is None:
+        return
+    b5_1 = int(C.BEATS["beat5_net_stop"][1])
+    b6_0 = int(C.BEATS["beat6_hero_throw"][0])
+    b6_1 = int(C.TOTAL_FRAMES)
+    fwd_norm = Vector((C.TARGET_FWD_XY[0], C.TARGET_FWD_XY[1], 0.0)).normalized()
+    crater_b6_base = Vector(lodged_base) - fwd_norm * 0.008
+    frames = sorted(
+        {b5_1, b6_0, b6_1}
+        | set(range(b6_0, b6_0 + 82, 2))
+        | set(range(b6_0 + 82, b6_1 + 1, 6))
+        | set(range(int(C.EV["belly_blast"]) - 2, int(C.EV["belly_blast"]) + 52, 2))
+        | {qf for qf in C.QA_KEY_FRAMES if qf >= b6_0}
+    )
+    for f in frames:
+        eff_f = float(b6_0) if f == b5_1 else float(f)
+        rec = C.target_body_recoil_at(eff_f)
+        crater_root.location = crater_b6_base + Vector((rec[0], rec[1], rec[2]))
+        crater_root.keyframe_insert("location", frame=f)
+    if crater_root.animation_data and crater_root.animation_data.action:
+        for fc in _iter_action_fcurves(crater_root.animation_data.action):
+            for kp in fc.keyframe_points:
+                if int(round(kp.co.x)) == b5_1:
+                    kp.interpolation = "CONSTANT"
