@@ -193,33 +193,33 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 
     # ── 6A (1501..1640), 6B (1641..1850, Q11=1770) & 6C (1851..2160, Q12=1910): Heroic Officer Pluck & Flick! ──
     else:
-        # Smooth continuous choreography: punch absorb (6A) -> heroic push-in on slug pluck/inspect (6B @ f=1770)
-        # -> subtle widen on badass wrist flick (6C @ f=1910) -> confident hero hold to f=2160!
+        # Smooth continuous choreography: punch absorb (6A) -> heroic pluck/inspect (6B @ f=1770)
+        # -> wider frame on badass wrist flick (6C @ f=1910) so gloved hand & thrown copper slug stay 100% in frame!
         if f <= 1770.0:
             u = C.smoothstep(1501.0, 1770.0, f)
             pos = (
-                C.lerp(0.08, 0.04, u) + sh[0],
-                C.lerp(-1.52, -1.32, u) + sh[1],
-                C.lerp(1.44, 1.46, u) + sh[2],
+                C.lerp(0.02, -0.04, u) + sh[0],
+                C.lerp(-1.58, -1.52, u) + sh[1],
+                C.lerp(1.44, 1.45, u) + sh[2],
             )
-            lens = C.lerp(44.0, 47.0, u)
+            lens = C.lerp(43.0, 44.0, u)
         elif f <= 1920.0:
             u = C.smoothstep(1770.0, 1920.0, f)
             pos = (
-                C.lerp(0.04, 0.06, u) + sh[0],
-                C.lerp(-1.32, -1.46, u) + sh[1],
-                C.lerp(1.46, 1.45, u) + sh[2],
+                C.lerp(-0.04, -0.02, u) + sh[0],
+                C.lerp(-1.52, -1.66, u) + sh[1],
+                C.lerp(1.45, 1.44, u) + sh[2],
             )
-            lens = C.lerp(47.0, 44.0, u)
+            lens = C.lerp(44.0, 41.0, u)
         else:
             u = C.smoothstep(1920.0, 2160.0, f)
             pos = (
-                C.lerp(0.06, 0.08, u) + sh[0],
-                C.lerp(-1.46, -1.44, u) + sh[1],
-                C.lerp(1.45, 1.455, u) + sh[2],
+                C.lerp(-0.02, 0.04, u) + sh[0],
+                C.lerp(-1.66, -1.56, u) + sh[1],
+                C.lerp(1.44, 1.45, u) + sh[2],
             )
-            lens = C.lerp(44.0, 45.0, u)
-        tgt = (0.40, -0.06, 1.40)
+            lens = C.lerp(41.0, 43.0, u)
+        tgt = (0.31, -0.06, 1.40)
         fstop = 3.5
         focus_dist = _v_len(_v_sub(C.TARGET_EYES_REST, pos))
         if f <= 1640.0:

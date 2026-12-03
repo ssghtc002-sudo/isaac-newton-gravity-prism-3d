@@ -1449,12 +1449,13 @@ def _build_beat3_layer_labels(
         pin_obj.location = pin_origin_w
         pin_obj.visible_shadow = False
 
-        # Shape key keeps leader pin 0.000mm welded to moving vest layer across f=415..656!
+        # Shape key keeps leader pin 0.000mm welded: top ring stays at plaque bottom (z=0),
+        # while ONLY bottom vertices + anchor dot (z < -0.01) track moving vest layer across f=415..656!
         sk_p_basis = pin_obj.shape_key_add(name="Basis", from_mix=False)
         sk_p_open = pin_obj.shape_key_add(name="Open", from_mix=False)
         delta_open = bot_open_loc - bot_closed_loc
         for v_idx, v in enumerate(pin_mesh.vertices):
-            if is_bottom_vert[v_idx]:
+            if v.co.z < -0.010:
                 sk_p_open.data[v_idx].co = v.co + delta_open
             else:
                 sk_p_open.data[v_idx].co = v.co.copy()

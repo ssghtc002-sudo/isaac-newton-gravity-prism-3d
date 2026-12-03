@@ -1907,7 +1907,7 @@ def _build_shooter_hand(
 
     # ── Exact 0.000mm Auto-Snap to Glock's REAL Grip BBox (at Frame 1 AND across Recoil!) ──
     grip_center_world, trigger_world, grip_src = _resolve_glock_grip_and_trigger(gun_info)
-    desired_palm_f1 = grip_center_world + Vector((0.022, -0.014, 0.006))
+    desired_palm_f1 = grip_center_world + Vector((0.022, -0.020, 0.016))
     gun_rest_vec = Vector(C.GUN_REST_POS)
     grip_rel_to_gun = desired_palm_f1 - gun_rest_vec
 
