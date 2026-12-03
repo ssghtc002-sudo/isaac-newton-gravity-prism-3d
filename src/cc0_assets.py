@@ -603,15 +603,16 @@ def fetch_blendkit_asset(
     or a search query string (automatically picks top free match).
     """
     is_uuid = bool(re.fullmatch(r"[0-9a-fA-F-]{32,36}", asset_base_id_or_query.strip()))
+    bk_headers = {"User-Agent": "BlenderKit/5.3", "Accept": "application/json"}
     if is_uuid:
         aid = asset_base_id_or_query.strip()
-        q_url = f"https://www.blendkit.com/api/v1/search/?query=asset_base_id:{aid}+is_free:true&page_size=5"
+        q_url = f"https://www.blenderkit.com/api/v1/search/?query=asset_base_id:{aid}+is_free:true&page_size=5"
     else:
         bk_t = {"models": "model", "textures": "material", "materials": "material", "hdris": "hdr"}.get(asset_type.lower(), asset_type.lower())
         q_str = urllib.parse.quote(f"{asset_base_id_or_query.strip()} asset_type:{bk_t} is_free:true")
-        q_url = f"https://www.blendkit.com/api/v1/search/?query={q_str}&page_size=5"
+        q_url = f"https://www.blenderkit.com/api/v1/search/?query={q_str}&page_size=5"
 
-    data = _http_get_json(q_url, headers={"User-Agent": "BlenderKit/5.3"})
+    data = _http_get_json(q_url, headers=bk_headers)
     results = [r for r in data.get("results", []) if r.get("isFree")]
     if not results:
         raise LookupError(f"No FREE Blendkit asset found for {asset_base_id_or_query!r}")
@@ -632,9 +633,9 @@ def fetch_blendkit_asset(
     if dest.is_file() and dest.stat().st_size > 0:
         return dest
 
-    dl_api = str(file_entry["downloadUrl"])
+    dl_api = str(file_entry["downloadUrl"]).replace("https://www.blendkit.com/", "https://www.blenderkit.com/")
     sep = "&" if "?" in dl_api else "?"
-    signed_info = _http_get_json(f"{dl_api}{sep}scene_uuid={uuid.uuid4()}", headers={"User-Agent": "BlenderKit/5.3"})
+    signed_info = _http_get_json(f"{dl_api}{sep}scene_uuid={uuid.uuid4()}", headers=bk_headers)
     cdn_url = signed_info.get("filePath") or signed_info.get("url")
     if not cdn_url:
         raise RuntimeError(f"Blendkit did not return filePath for {aid!r}: {signed_info}")

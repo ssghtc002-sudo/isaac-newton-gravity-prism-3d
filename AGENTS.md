@@ -109,15 +109,16 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views;
 
 ---
 
-## 8. Strict `1 Agent = 1 Single Focused Task` Crew Rule
-- **NEVER combine 2–3 roles in one subagent.** Split across 11 non-overlapping targets bound by `<slug>_contract.py`: (1) `<slug>_contract.py + PRODUCTION_CONTRACT.md`, (2) `<slug>_materials.py`, (3) `<slug>_env.py`, (4) `hero_*_asset.py`, (5) `characters.py`, (6) `cinema_camera.py + verify_framing.py`, (7) `gen_voice.py`, (8) `gen_subtitles.py`, (9) `gen_sfx.py`, (10) `gen_bgm.py`, (11) `generate_audio.py + build_*_scene.py + render_on_modal.py`.
+## 8. Strict `1 Agent = 1 Focused Task` & Hard `<= 350 Lines/File` Modularity Law
+- **HARD `<= 350` LINES/FILE CAP (ZERO EXCEPTIONS)**: **NO episode file (`src/*.py`, `audio/*.py`, `render_on_modal.py`, `*.md`) may exceed `350` lines!** Split subsystems into clean `<350`-line focused submodules (e.g., `mat_surfaces.py` + `mat_optics.py`; `hero_gpu.py` + `hero_euv.py` + `hero_cuda.py`) behind thin facades.
+- **NEVER combine 2–3 roles in one subagent.** Split across non-overlapping `<350`-line targets bound by `<slug>_contract.py`: (1) `*_contract.py + PRODUCTION_CONTRACT.md`, (2) `*_materials.py`, (3) `*_env.py`, (4) `hero_*.py`, (5) `characters.py`, (6) `cinema_camera.py + verify_framing.py`, (7) `gen_voice.py`, (8) `gen_subtitles.py`, (9) `gen_sfx.py`, (10) `gen_bgm.py`, (11) `generate_audio.py + build_*_scene.py + render_on_modal.py`.
 
 ---
 
 ## 9. Mandatory Modal 720p+ HD Visual QA, `60-Frame` Contact-Sheet (`src/qa_strip.py`) & V17 Gate
 Pass ALL 5 gates before `--draft-preview` or Native 4K:
-1. `python -m compileall -q src audio` + AST undefined-name check on all `.py` files.
-2. `python src/verify_framing.py` (**100% PASSED** — NDC zones, crown `<= 0.88`, 8-corner bounds, ray-cast doorway clearance, subtitle clearance).
+1. `python -m compileall -q src audio`, AST undefined-name check, **AND `wc -l <= 350` audit on EVERY episode file**.
+2. `python src/verify_framing.py` (**100% PASSED** — NDC zones, crown `<= 0.88`, 8-corner bounds, ray-cast clearance, subtitle clearance).
 3. Live `0.2s` 4K `ffmpeg -filter_complex` dry-run with `subtitles/subtitles.ass`, `subtitles/fonts/`, `AAC 320k @ 48 kHz`.
 4. Audio & sync audit: `-14.0 ± 0.15 LUFS`, peak `<= -1.5 dBFS`, `±1f` `EV` Foley sync, `250–400ms` climax BGM mute, room tone, zero truncation, manifest match.
 5. **Modal `720p+` HD Cycles Inspection (`--qa-frames` + `src/qa_strip.py` 60-Frame `0.5s` Contact Sheets & Telemetry, `>= 724×1286, samples >= 16`, OPTIX + OIDN)**: Render hero beats + 60-frame `0.5s` strip, verify `qa_telemetry.json` (`passed=True`, clinical `p05 >= 0.28`, zero dark/blown frames), and inspect **EVERY frame & sheet with `view_file`**:

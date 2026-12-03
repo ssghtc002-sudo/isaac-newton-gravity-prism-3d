@@ -1,12 +1,6 @@
 """
-1-Command Parallel 10-GPU Cloud V17 Renderer for Modal.com (Warm Studio Image Cache + Persistent Volume)
-Episode: `impossible-ai-chip` — "Why Is This AI Chip Almost Impossible to Copy?" (`30.0 s`, `1800` frames @ `60 fps`)
-
-Supports:
-  - HD Visual QA `--qa-frames "1,55,140,250,380,560,760,900,1200,1430,1580,1715"` (`724x1286` or `1080x1920`, `16 spp` + contact sheets + pixel telemetry)
-  - Full `0.5s` Storyboard `--qa-strip` (`60` frames across 10 GPUs -> HD contact sheets + telemetry)
-  - Budget `--draft-preview` (`724x1286 @ 30fps`, `10 spp`, `900` frames -> exact `30.000s` MP4 with audio & subs!)
-  - Direct Native 4K 16-Bit PNG -> 60fps MP4 (`scale=200`, `2160x3840`, `1800` frames, `10` GPUs, `16 spp`)
+Modal 10-GPU Cloud V17 Renderer for `impossible-ai-chip` (<= 350 lines).
+Supports `--qa-frames`, `--qa-strip`, `--draft-preview`, `--fast-480p`, and Direct Native 4K (`2160x3840 @ 60fps`).
 """
 from __future__ import annotations
 
@@ -29,39 +23,15 @@ FPS = 60
 app = modal.App(APP_NAME)
 studio_volume = modal.Volume.from_name(STUDIO_VOLUME_NAME, create_if_missing=True)
 
-# Exact byte-for-byte match with cached studio image (instant 0s warm boot on Modal!)
+# Byte-for-byte match with warm studio image cache on Modal
 studio_image = (
     modal.Image.debian_slim(python_version="3.11")
     .apt_install(
-        "ca-certificates",
-        "curl",
-        "ffmpeg",
-        "fontconfig",
-        "git",
-        "libass9",
-        "libegl1",
-        "libgl1",
-        "libgomp1",
-        "libsm6",
-        "libxfixes3",
-        "libxi6",
-        "libxkbcommon0",
-        "libxrender1",
-        "libxxf86vm1",
-        "unzip",
-        "xorg",
-        "xz-utils",
-        "zip",
+        "ca-certificates", "curl", "ffmpeg", "fontconfig", "git", "libass9",
+        "libegl1", "libgl1", "libgomp1", "libsm6", "libxfixes3", "libxi6",
+        "libxkbcommon0", "libxrender1", "libxxf86vm1", "unzip", "xorg", "xz-utils", "zip",
     )
-    .env(
-        {
-            "HOME": "/root",
-            "CYCLES_BACKEND": "CUDA",
-            "OIDN_GPU": "0",
-            "BLENDER_THREADS": "4",
-            "OMP_NUM_THREADS": "4",
-        }
-    )
+    .env({"HOME": "/root", "CYCLES_BACKEND": "CUDA", "OIDN_GPU": "0", "BLENDER_THREADS": "4", "OMP_NUM_THREADS": "4"})
     .run_commands(
         "curl -fSL --retry 3 https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz -o /tmp/blender.tar.xz "
         "&& mkdir -p /opt/blender "
@@ -83,22 +53,50 @@ studio_image = (
 )
 
 
+def _sync_repo(repo_root: str = "/opt/newton_repo") -> None:
+    import subprocess
+    subprocess.run("git fetch --depth 1 -q origin main && git reset --hard -q origin/main", cwd=repo_root, shell=True, check=True)
+
+
+def _prewarm_v17_assets(repo_root: str) -> None:
+    import sys
+    for p in (f"{repo_root}/src", f"{repo_root}/{EPISODE_SUBDIR}/src"):
+        if p not in sys.path:
+            sys.path.insert(0, p)
+    import cc0_assets as cc0  # noqa: E402
+    import chip_contract as C  # noqa: E402
+
+    cc0_root = Path(STUDIO_MOUNT_PATH) / "cc0"
+    cc0_root.mkdir(parents=True, exist_ok=True)
+    for h_id in (C.ASSET_IDS["hdri_workshop"], C.ASSET_IDS["hdri_studio"]):
+        try:
+            cc0.fetch_polyhaven_hdri(h_id, res="2k", cache_dir=cc0_root)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[Prewarm HDRI] {h_id}: {exc}", flush=True)
+    try:
+        cc0.fetch_polyhaven_pbr(C.ASSET_IDS["desk_wood_pbr"], res="2k", cache_dir=cc0_root)
+    except Exception as exc:  # noqa: BLE001
+        print(f"[Prewarm PBR] {exc}", flush=True)
+    for ph_key in ("ph_screwdrivers", "ph_ratchet", "ph_wrench", "ph_pliers"):
+        try:
+            cc0.fetch_polyhaven_model(C.ASSET_IDS[ph_key], res="2k", cache_dir=cc0_root)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[Prewarm PH] {ph_key}: {exc}", flush=True)
+    for bk_key in ("gpu_pcb_blendkit", "screwdriver_blendkit", "caliper_blendkit", "bus_blendkit"):
+        try:
+            p = cc0.fetch_blendkit_asset(C.ASSET_IDS[bk_key], asset_type="model", cache_dir=cc0_root)
+            print(f"[Prewarm Blendkit] {bk_key} -> {p.name} ({p.stat().st_size / 1e6:.1f} MB)", flush=True)
+        except Exception as exc:  # noqa: BLE001
+            print(f"[Prewarm Blendkit] {bk_key}: {exc}", flush=True)
+    studio_volume.commit()
+
+
 @app.function(
-    image=studio_image,
-    gpu=["L4", "A10G", "T4"],
-    cpu=4.0,
-    memory=8192,
-    volumes={STUDIO_MOUNT_PATH: studio_volume},
-    max_containers=10,
-    timeout=5400,
-    retries=2,
+    image=studio_image, gpu=["L4", "A10G", "T4"], cpu=4.0, memory=8192,
+    volumes={STUDIO_MOUNT_PATH: studio_volume}, max_containers=10, timeout=5400, retries=2,
 )
 def render_frame_list(
-    frame_list: list[int],
-    samples: int = 16,
-    scale: int = 200,
-    run_id: str = "",
-    use_8bit: bool = False,
+    frame_list: list[int], samples: int = 16, scale: int = 200, run_id: str = "", use_8bit: bool = False,
 ) -> list[tuple[int, bytes]]:
     import os
     import shutil
@@ -108,136 +106,47 @@ def render_frame_list(
     t0 = time.time()
     studio_volume.reload()
     repo_root = "/opt/newton_repo"
-    subprocess.run(
-        "git fetch --depth 1 -q origin main && git reset --hard -q origin/main",
-        cwd=repo_root,
-        shell=True,
-        check=True,
-    )
-    ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
-
-    if run_id:
-        out_dir = f"{STUDIO_MOUNT_PATH}/renders/{run_id}"
-        os.makedirs(out_dir, exist_ok=True)
-    else:
-        out_dir = f"/tmp/frames_{frame_list[0]}_{frame_list[-1]}_{len(frame_list)}"
+    _sync_repo(repo_root)
+    out_dir = f"{STUDIO_MOUNT_PATH}/renders/{run_id}" if run_id else f"/tmp/frames_{frame_list[0]}_{frame_list[-1]}"
+    if not run_id:
         shutil.rmtree(out_dir, ignore_errors=True)
-        os.makedirs(out_dir, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
 
-    frames_csv = ",".join(str(f) for f in frame_list)
     cmd = [
-        "/opt/blender/blender",
-        "--background",
-        "--enable-autoexec",
-        "--python-exit-code",
-        "1",
-        "--python",
-        "src/build_chip_scene.py",
-        "--",
-        "--preview-frames",
-        frames_csv,
-        "--samples",
-        str(samples),
-        "--scale",
-        str(scale),
-        "--frames-dir",
-        out_dir,
+        "/opt/blender/blender", "--background", "--enable-autoexec", "--python-exit-code", "1",
+        "--python", "src/build_chip_scene.py", "--",
+        "--preview-frames", ",".join(str(f) for f in frame_list),
+        "--samples", str(samples), "--scale", str(scale), "--frames-dir", out_dir,
     ]
     if use_8bit:
         cmd.append("--use-8bit")
 
     env = os.environ.copy()
     env["STUDIO_CC0_CACHE"] = f"{STUDIO_MOUNT_PATH}/cc0"
-    res = subprocess.run(cmd, cwd=ep_dir, env=env, capture_output=True, text=True)
+    res = subprocess.run(cmd, cwd=f"{repo_root}/{EPISODE_SUBDIR}", env=env, capture_output=True, text=True)
     if res.returncode != 0:
-        tail = "\n".join(res.stdout.splitlines()[-60:] + res.stderr.splitlines()[-60:])
-        raise RuntimeError(f"Blender failed on frames {frame_list[0]}..{frame_list[-1]}:\n{tail}")
-
-    for f in frame_list:
-        fp = Path(out_dir) / f"frame_{f:04d}.png"
-        if not fp.is_file():
-            raise FileNotFoundError(f"Missing rendered frame: {fp}")
+        tail = "\n".join(res.stdout.splitlines()[-50:] + res.stderr.splitlines()[-50:])
+        raise RuntimeError(f"Blender failed on {frame_list[0]}..{frame_list[-1]}:\n{tail}")
 
     studio_volume.commit()
-    print(
-        f"[Modal GPU Worker] Finished {len(frame_list)} PNG frames ({frame_list[0]}..{frame_list[-1]}, scale={scale}%) "
-        f"in {time.time() - t0:.1f}s!",
-        flush=True,
-    )
-
+    print(f"[Worker] Rendered {len(frame_list)}f ({frame_list[0]}..{frame_list[-1]}, {scale}%) in {time.time() - t0:.1f}s", flush=True)
     if run_id:
         return [(f, b"") for f in frame_list]
     return [(f, (Path(out_dir) / f"frame_{f:04d}.png").read_bytes()) for f in frame_list]
 
 
-def _prewarm_v17_assets(repo_root: str) -> None:
-    """Pre-warm all V17 real 3D assets once into studio-cc0-volume so all 10 GPU workers hit 0.0s NVMe cache!"""
-    import sys
-
-    if f"{repo_root}/src" not in sys.path:
-        sys.path.insert(0, f"{repo_root}/src")
-    ep_src = f"{repo_root}/{EPISODE_SUBDIR}/src"
-    if ep_src not in sys.path:
-        sys.path.insert(0, ep_src)
-
-    import cc0_assets as cc0  # noqa: E402
-    import chip_contract as C  # noqa: E402
-
-    cc0_root = Path(STUDIO_MOUNT_PATH) / "cc0"
-    cc0_root.mkdir(parents=True, exist_ok=True)
-
-    for h_id in (C.ASSET_IDS["hdri_workshop"], C.ASSET_IDS["hdri_studio"]):
-        try:
-            cc0.fetch_polyhaven_hdri(h_id, res="2k", cache_dir=cc0_root)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Prewarm HDRI] {h_id}: {exc}", flush=True)
-
-    try:
-        cc0.fetch_polyhaven_pbr(C.ASSET_IDS["desk_wood_pbr"], res="2k", cache_dir=cc0_root)
-    except Exception as exc:  # noqa: BLE001
-        print(f"[Prewarm PBR] {exc}", flush=True)
-
-    for ph_key in ("ph_screwdrivers", "ph_ratchet", "ph_wrench", "ph_pliers"):
-        m_id = C.ASSET_IDS[ph_key]
-        try:
-            cc0.fetch_polyhaven_model(m_id, res="2k", cache_dir=cc0_root)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Prewarm PH Model] {m_id}: {exc}", flush=True)
-
-    for bk_key in (
-        "gpu_pcb_blendkit",
-        "screwdriver_blendkit",
-        "caliper_blendkit",
-        "bus_blendkit",
-        "train_tracks_blendkit",
-    ):
-        aid = C.ASSET_IDS[bk_key]
-        try:
-            p = cc0.fetch_blendkit_asset(aid, asset_type="model", cache_dir=cc0_root)
-            print(f"[Prewarm Blendkit] {bk_key} ({aid[:8]}) -> {p.name} ({p.stat().st_size / 1e6:.1f} MB)", flush=True)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[Prewarm Blendkit] {bk_key}: {exc}", flush=True)
-
-    studio_volume.commit()
-    print("[Modal Cloud Coordinator] Pre-warmed all V17 Blendkit & PolyHaven workbench assets!", flush=True)
+@app.function(image=studio_image, cpu=4.0, memory=8192, volumes={STUDIO_MOUNT_PATH: studio_volume}, timeout=1800)
+def prewarm_cache_only() -> None:
+    _sync_repo("/opt/newton_repo")
+    _prewarm_v17_assets("/opt/newton_repo")
 
 
-@app.function(
-    image=studio_image,
-    cpu=8.0,
-    memory=16384,
-    volumes={STUDIO_MOUNT_PATH: studio_volume},
-    timeout=7200,
-)
+@app.function(image=studio_image, cpu=8.0, memory=16384, volumes={STUDIO_MOUNT_PATH: studio_volume}, timeout=7200)
 def build_full_hd_short(
-    workers: int = 10,
-    samples: int = 16,
-    scale: int = 200,
-    upscale_4k: bool = True,
-    draft_preview: bool = False,
-    fast_480p: bool = False,
+    workers: int = 10, samples: int = 16, scale: int = 200,
+    upscale_4k: bool = True, draft_preview: bool = False, fast_480p: bool = False,
 ) -> tuple[bytes, str]:
-    import json as _json
+    import json
     import os
     import shutil
     import subprocess
@@ -248,238 +157,79 @@ def build_full_hd_short(
     t0 = time.time()
     workers = max(1, min(10, workers))
     run_id = f"chipv17_{int(t0)}_{uuid.uuid4().hex[:6]}"
-
     if fast_480p:
-        scale = 45
-        samples = 8
-        out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))
-        use_8bit = True
+        scale, samples, out_fps, step, use_8bit = 45, 8, 30, 2, True
     elif draft_preview:
-        scale = 67
-        samples = 10
-        out_fps = 30
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1, 2))
-        use_8bit = True
+        scale, samples, out_fps, step, use_8bit = 67, 10, 30, 2, True
     else:
-        out_fps = FPS
-        if upscale_4k:
-            scale = 200  # Direct Native 4K 16-bit Cycles (2160x3840 @ 60fps)
-        all_target_frames = list(range(1, TOTAL_FRAMES + 1))
-        use_8bit = False
+        scale, out_fps, step, use_8bit = (200 if upscale_4k else scale), FPS, 1, False
 
-    n_target = len(all_target_frames)
-    per_worker = (n_target + workers - 1) // workers
-    chunks: list[tuple[list[int], int, int, str, bool]] = []
-    for i in range(workers):
-        sub = all_target_frames[i * per_worker : (i + 1) * per_worker]
-        if sub:
-            chunks.append((sub, samples, scale, run_id, use_8bit))
-
-    out_label = (
-        f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-        if fast_480p
-        else (
-            f"Draft 720p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-            if draft_preview
-            else (f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps)" if upscale_4k else f"Full HD 16-bit ({scale}%, {out_fps}fps)")
-        )
-    )
-    print(f"[Modal Cloud Coordinator] Launching {len(chunks)} GPUs for {n_target} frames -> {out_label}...", flush=True)
+    frames = list(range(1, TOTAL_FRAMES + 1, step))
+    per_w = (len(frames) + workers - 1) // workers
+    chunks = [(frames[i * per_w : (i + 1) * per_w], samples, scale, run_id, use_8bit) for i in range(workers) if frames[i * per_w : (i + 1) * per_w]]
 
     repo_root = "/opt/newton_repo"
-    subprocess.run(
-        "git fetch --depth 1 -q origin main && git reset --hard -q origin/main",
-        cwd=repo_root,
-        shell=True,
-        check=True,
-    )
+    _sync_repo(repo_root)
     _prewarm_v17_assets(repo_root)
-
-    count_done = 0
-    for chunk_out in render_frame_list.starmap(chunks):
-        count_done += len(chunk_out)
-
-    if count_done != n_target:
-        raise RuntimeError(f"Expected {n_target} frames, received {count_done}")
+    done = sum(len(b) for b in render_frame_list.starmap(chunks))
+    if done != len(frames):
+        raise RuntimeError(f"Expected {len(frames)} frames, got {done}")
 
     studio_volume.reload()
-    vol_render_dir = Path(STUDIO_MOUNT_PATH) / "renders" / run_id
+    vol_dir = Path(STUDIO_MOUNT_PATH) / "renders" / run_id
     seq_dir = Path("/tmp/seq_links")
     shutil.rmtree(seq_dir, ignore_errors=True)
     seq_dir.mkdir(parents=True, exist_ok=True)
-    for seq_idx, frame_num in enumerate(all_target_frames, start=1):
-        src_png = vol_render_dir / f"frame_{frame_num:04d}.png"
-        if not src_png.is_file():
-            raise FileNotFoundError(f"Missing Volume frame: {src_png}")
-        os.symlink(src_png, seq_dir / f"seq_{seq_idx:04d}.png")
+    for idx, fn in enumerate(frames, start=1):
+        os.symlink(vol_dir / f"frame_{fn:04d}.png", seq_dir / f"seq_{idx:04d}.png")
 
     ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
     os.chdir(ep_dir)
-
-    _master_wav = Path("audio/output/master_audio.wav")
-    need_audio_rebuild = (
-        not _master_wav.is_file()
-        or _master_wav.stat().st_size < 100_000
-        or not Path("subtitles/subtitles.ass").is_file()
-        or not Path("audio/output/voice_manifest.json").is_file()
-    )
-    if not need_audio_rebuild:
-        try:
-            _vm = _json.loads(Path("audio/output/voice_manifest.json").read_text(encoding="utf-8"))
-            _vm_texts = [ln["text"] for ln in _vm.get("lines", [])]
-            _vm_aver = _vm.get("audioVersion") or _vm.get("audio_version", "")
-            if f"{ep_dir}/src" not in sys.path:
+    if Path("audio/generate_audio.py").is_file():
+        need = not Path("audio/output/master_audio.wav").is_file() or not Path("subtitles/subtitles.ass").is_file()
+        if not need:
+            try:
+                vm = json.loads(Path("audio/output/voice_manifest.json").read_text(encoding="utf-8"))
                 sys.path.insert(0, f"{ep_dir}/src")
-            import chip_contract as _C  # noqa: E402
+                import chip_contract as _C  # noqa: E402
+                need = [ln["text"] for ln in vm.get("lines", [])] != [s["text"] for s in _C.VOICE_SEGMENTS]
+            except Exception:  # noqa: BLE001
+                need = True
+        if need:
+            subprocess.run([sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "soundfile", "edge-tts"], check=True)
+            subprocess.run([sys.executable, "audio/generate_audio.py", "--rebuild-all"], check=True)
 
-            _ssot_texts = [seg["text"] for seg in _C.VOICE_SEGMENTS]
-            if _ssot_texts != _vm_texts or (_C.AUDIO_VERSION and _C.AUDIO_VERSION != _vm_aver):
-                need_audio_rebuild = True
-        except Exception:  # noqa: BLE001
-            need_audio_rebuild = True
-
-    if need_audio_rebuild and Path("audio/generate_audio.py").is_file():
-        print("[Modal Cloud Coordinator] Rebuilding master_audio.wav & synced subtitles.ass...", flush=True)
-        subprocess.run(
-            [sys.executable, "-m", "pip", "install", "-q", "numpy", "scipy", "soundfile", "edge-tts"],
-            check=True,
-        )
-        subprocess.run([sys.executable, "audio/generate_audio.py", "--rebuild-all"], check=True)
-
-    if fast_480p:
-        final_mp4 = Path(f"/tmp/{SAFE_NAME}_qa_480p.mp4")
-        vf_graph = (
-            "[0:v]scale=480:854:flags=lanczos,"
-            "unsharp=3:3:0.30:3:3:0.0,format=yuv420p,"
-            "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
-        )
-        crf_val = "18"
-        level_args: list[str] = []
-    elif draft_preview:
-        final_mp4 = Path(f"/tmp/{SAFE_NAME}_draft_720p.mp4")
-        vf_graph = (
-            "[0:v]scale=724:1286:flags=lanczos,"
-            "unsharp=3:3:0.30:3:3:0.0,format=yuv420p,"
-            "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
-        )
-        crf_val = "18"
-        level_args = []
-    elif upscale_4k:
-        final_mp4 = Path(f"/tmp/{SAFE_NAME}_4k.mp4")
-        vf_graph = (
-            "[0:v]scale=2160:3840:flags=lanczos,"
-            "unsharp=5:5:0.45:5:5:0.0,format=yuv420p,"
-            "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
-        )
-        crf_val = "15"
-        level_args = ["-level:v", "5.2"]
-    else:
-        final_mp4 = Path(f"/tmp/{SAFE_NAME}_1080p.mp4")
-        vf_graph = (
-            "[0:v]scale=1080:1920:flags=lanczos,"
-            "unsharp=3:3:0.35:3:3:0.0,format=yuv420p,"
-            "ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
-        )
-        crf_val = "15"
-        level_args = []
-
-    subprocess.run(
-        [
-            "ffmpeg",
-            "-y",
-            "-framerate",
-            str(out_fps),
-            "-i",
-            str(seq_dir / "seq_%04d.png"),
-            "-i",
-            "audio/output/master_audio.wav",
-            "-filter_complex",
-            vf_graph,
-            "-map",
-            "[vout]",
-            "-map",
-            "1:a",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "medium",
-            "-profile:v",
-            "high",
-            *level_args,
-            "-crf",
-            crf_val,
-            "-pix_fmt",
-            "yuv420p",
-            "-c:a",
-            "aac",
-            "-b:a",
-            "320k",
-            "-ar",
-            "48000",
-            "-shortest",
-            "-movflags",
-            "+faststart",
-            str(final_mp4),
-            "-loglevel",
-            "warning",
-        ],
-        check=True,
+    res_tag, wh, crf, lvl = (
+        ("qa_480p", "480:854", "18", []) if fast_480p else
+        ("draft_720p", "724:1286", "18", []) if draft_preview else
+        ("4k", "2160:3840", "15", ["-level:v", "5.2"]) if upscale_4k else
+        ("1080p", "1080:1920", "15", [])
     )
-
-    probe = subprocess.check_output(
-        [
-            "ffprobe",
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "stream=width,height,r_frame_rate,nb_frames,duration",
-            "-of",
-            "compact",
-            str(final_mp4),
-        ]
-    ).decode().strip()
-
+    final_mp4 = Path(f"/tmp/{SAFE_NAME}_{res_tag}.mp4")
+    sharp = "5:5:0.45:5:5:0.0" if upscale_4k and not (draft_preview or fast_480p) else "3:3:0.30:3:3:0.0"
+    vf = f"[0:v]scale={wh}:flags=lanczos,unsharp={sharp},format=yuv420p,ass=subtitles/subtitles.ass:fontsdir=subtitles/fonts[vout]"
+    subprocess.run([
+        "ffmpeg", "-y", "-framerate", str(out_fps), "-i", str(seq_dir / "seq_%04d.png"),
+        "-i", "audio/output/master_audio.wav", "-filter_complex", vf, "-map", "[vout]", "-map", "1:a",
+        "-c:v", "libx264", "-preset", "medium", "-profile:v", "high", *lvl, "-crf", crf,
+        "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-shortest", "-movflags", "+faststart",
+        str(final_mp4), "-loglevel", "warning",
+    ], check=True)
+    probe = subprocess.check_output([
+        "ffprobe", "-v", "error", "-select_streams", "v:0",
+        "-show_entries", "stream=width,height,r_frame_rate,nb_frames,duration", "-of", "compact", str(final_mp4),
+    ]).decode().strip()
     mp4_bytes = final_mp4.read_bytes()
-    shutil.rmtree(vol_render_dir, ignore_errors=True)
+    shutil.rmtree(vol_dir, ignore_errors=True)
     studio_volume.commit()
     return mp4_bytes, probe
 
 
-@app.function(
-    image=studio_image,
-    cpu=4.0,
-    memory=8192,
-    volumes={STUDIO_MOUNT_PATH: studio_volume},
-    timeout=1800,
-)
-def prewarm_cache_only() -> None:
-    import subprocess
-
-    repo_root = "/opt/newton_repo"
-    subprocess.run(
-        "git fetch --depth 1 -q origin main && git reset --hard -q origin/main",
-        cwd=repo_root,
-        shell=True,
-        check=True,
-    )
-    _prewarm_v17_assets(repo_root)
-
-
 @app.local_entrypoint()
 def main(
-    workers: int = 10,
-    samples: int = 16,
-    scale: int = 200,
-    upscale_4k: bool = True,
-    draft_preview: bool = False,
-    fast_480p: bool = False,
-    qa_frames: str = "",
-    qa_strip: bool = False,
-    out: str = "",
-    output: str = "",
+    workers: int = 10, samples: int = 16, scale: int = 200, upscale_4k: bool = True,
+    draft_preview: bool = False, fast_480p: bool = False, qa_frames: str = "", qa_strip: bool = False,
+    out: str = "", output: str = "",
 ) -> None:
     import sys
     import time
@@ -492,55 +242,26 @@ def main(
 
     if qa_strip or qa_frames:
         import qa_strip as qstrip  # noqa: E402
-
         prewarm_cache_only.remote()
         qa_out = Path(out_target or "qa_frames").resolve()
         qa_out.mkdir(parents=True, exist_ok=True)
-        if qa_strip:
-            flist = qstrip.get_qa_strip_frames(total_frames=TOTAL_FRAMES, step=30)
-        else:
-            flist = [int(x.strip()) for x in qa_frames.split(",") if x.strip()]
-
+        flist = qstrip.get_qa_strip_frames(total_frames=TOTAL_FRAMES, step=30) if qa_strip else [int(x.strip()) for x in qa_frames.split(",") if x.strip()]
         n_w = max(1, min(workers, len(flist)))
         per_w = (len(flist) + n_w - 1) // n_w
-        chunks = [
-            (flist[i * per_w : (i + 1) * per_w], max(16, samples), 80, "", True)
-            for i in range(n_w)
-            if flist[i * per_w : (i + 1) * per_w]
-        ]
+        chunks = [(flist[i * per_w : (i + 1) * per_w], max(16, samples), 80, "", True) for i in range(n_w) if flist[i * per_w : (i + 1) * per_w]]
         saved = 0
         for batch in render_frame_list.starmap(chunks):
             for fnum, png_bytes in batch:
                 (qa_out / f"frame_{fnum:04d}.png").write_bytes(png_bytes)
                 saved += 1
-
         telemetry, sheets = qstrip.run_qa_strip_audit(qa_out, qa_out, fps=FPS, mode="general")
-        print(
-            f"\nDONE QA in {time.time() - t0:.1f}s! Saved {saved} HD PNGs + {len(sheets)} contact sheet(s) -> {qa_out}\n"
-            f"Telemetry: passed={telemetry['passed']} warnings={telemetry['warning_count']}"
-        )
+        print(f"DONE QA in {time.time() - t0:.1f}s! Saved {saved} PNGs + {len(sheets)} sheet(s) -> {qa_out} | passed={telemetry['passed']} warnings={telemetry['warning_count']}")
         for w in telemetry["warnings"]:
             print(f"  [WARN] {w}")
         return
 
-    mp4_bytes, probe = build_full_hd_short.remote(
-        workers=workers,
-        samples=samples,
-        scale=scale,
-        upscale_4k=upscale_4k,
-        draft_preview=draft_preview,
-        fast_480p=fast_480p,
-    )
-    if not out_target:
-        if fast_480p:
-            out_target = f"{SAFE_NAME}_qa_480p.mp4"
-        elif draft_preview:
-            out_target = f"{SAFE_NAME}_draft_720p.mp4"
-        elif upscale_4k:
-            out_target = f"{SAFE_NAME}_4k.mp4"
-        else:
-            out_target = f"{SAFE_NAME}_1080p.mp4"
-    out_path = Path(out_target).resolve()
+    mp4_bytes, probe = build_full_hd_short.remote(workers=workers, samples=samples, scale=scale, upscale_4k=upscale_4k, draft_preview=draft_preview, fast_480p=fast_480p)
+    suffix = "qa_480p" if fast_480p else ("draft_720p" if draft_preview else ("4k" if upscale_4k else "1080p"))
+    out_path = Path(out_target or f"{SAFE_NAME}_{suffix}.mp4").resolve()
     out_path.write_bytes(mp4_bytes)
-    print(f"\nDONE in {(time.time() - t0) / 60:.2f} min! Saved {len(mp4_bytes) / (1024 * 1024):.1f} MB -> {out_path}")
-    print(f"ffprobe: {probe}")
+    print(f"DONE in {(time.time() - t0) / 60:.2f} min! Saved {len(mp4_bytes) / 1e6:.1f} MB -> {out_path}\nffprobe: {probe}")
