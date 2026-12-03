@@ -26,16 +26,18 @@ Cast (Zero Boxy `bmesh` Law):
        - Automatic MPFB2 fallback with sculpted MakeHuman tactical vest, shirt, pants, gloves & boots
          if Blendkit download is offline.
 
-  2. `Shooter_Hand` (Tight, Anatomically Locked Pistol Grip on 4K Glock 9mm):
+  2. `Shooter_Hand` (Tight, Anatomically Locked Zero-Clip Pistol Grip on 4K Glock 9mm):
        - Dressed in matte charcoal tactical sleeve (`elvs_male_shirt_untucked_bd1.mhclo`) + dark
          tactical pants & boots, with rich natural warm skin (`Gamma 1.24, Sat 1.18, Val 0.78`)
          and `UnderClothes_Shrink (-0.011)` stopping before wrist/hand.
        - Left arm tucked cleanly DOWN & BACK so it NEVER enters frame.
        - Right arm straight `+X` with middle/ring/pinky tightly curled around front grip grooves,
-         index extended cleanly onto trigger, and thumb tucked low along the `-Y` side below slide.
-       - Exact `0.000mm` auto-snap measuring `metacarpal3.R` knuckle directly onto the Glock's real
-         grip bbox (`grip_center_world + Vector((0.022, -0.014, 0.006))`) and tracking Glock recoil
-         synchronously across `1..168` (`Beat 1A + 1B`).
+         index reaching neatly into trigger guard onto trigger, and thumb resting along the `-Y`
+         side below slide.
+       - Exact `0.000mm` auto-snap measuring `metacarpal3.R` knuckle cleanly behind/on the `+Y`
+         far side of the grip (`grip_center_world + Vector((-0.006, +0.015, +0.004))`) with zero
+         plastic-through-palm clipping, tracking Glock recoil synchronously across `1..114` and
+         CONSTANT-hidden from `f=115` onward so it never clips the Beat 1B chase camera.
 """
 from __future__ import annotations
 
@@ -786,16 +788,19 @@ def _animate_officer_rigify(
     f_throw_end = C.EV["slug_throw_end"]      # 1985
 
     frames_set: set[int] = {
-        1, 66, 67, 115, 168, 169, 235, 282, 283, f_hit - 1, f_hit, 308, b2_1,
-        b5_1, b6_0, f_punch - 1, f_punch, f_reach, f_pluck, 1770, f_inspect,
-        1850, f_flick - 2, f_flick, 1894, 1910, 1950, f_throw_end, 2045, b6_1,
+        1, 66, 67, 114, 115, 155, 168, 169, 235, 245, 265, 282, 283, f_hit - 1, f_hit, 308, b2_1,
+        b5_1, b6_0, f_punch - 1, f_punch, 1540, 1560, f_reach, 1680, 1722, 1724, 1726, f_pluck,
+        1736, 1760, 1770, f_inspect, 1850, 1855, 1865, f_flick - 2, f_flick, 1894, 1895, 1910,
+        1945, 1950, f_throw_end, 2045, b6_1,
     }
     frames_set.update(range(1, b2_1 + 1, 8))
+    frames_set.update(range(265, f_hit + 1, 4))               # Crisp escalating pre-impact brace & jaw open
     frames_set.update(range(f_hit - 2, b2_1 + 1, 2))          # Crisp 2f impact jolt on Beat 2B
     frames_set.update(range(b6_0, f_punch + 65, 2))           # Crisp 2f kinetic punch recoil on Beat 6A
     frames_set.update(range(f_punch + 65, 1960, 4))           # Smooth pluck, hold & flick acting
-    frames_set.update(range(f_pluck - 8, f_pluck + 12, 2))    # Exact pinch moment
-    frames_set.update(range(f_flick - 12, f_flick + 26, 2))   # Crisp whip-flick wrist snap
+    frames_set.update(range(1720, f_pluck + 12, 2))           # Authentic open-then-pinch grab at f=1726..1735
+    frames_set.update(range(1760, 1774, 2))                   # Crisp eye saccade from vest up to camera lens
+    frames_set.update(range(1865, 1912, 2))                   # Crisp whip-flick wrist snap & follow-through
     frames_set.update(range(1960, b6_1 + 1, 8))               # Smooth composed hero finish
     frames = sorted(f for f in frames_set if 1 <= f <= b6_1)
 
@@ -822,7 +827,7 @@ def _animate_officer_rigify(
     lip_l = _find_bone_name(arm, ("lip.L", "lips.L"))
     lip_r = _find_bone_name(arm, ("lip.R", "lips.R"))
 
-    # Alert tactical guard stance — hands & arms held LOW & TO SIDES so black vest chest is 100% CLEAR!
+    # Alert tactical guard stance — hands & arms held LOW & WIDE so black POLICE vest chest plate is 100% CLEAR!
     guard_l_ua = (-0.08, -0.36, -0.93)
     guard_l_fa = (0.50, -0.22, -0.83)
     guard_l_ha = (0.62, -0.14, -0.77)
@@ -830,6 +835,15 @@ def _animate_officer_rigify(
     guard_r_ua = (-0.06, 0.36, -0.93)
     guard_r_fa = (0.54, 0.22, -0.81)
     guard_r_ha = (0.66, 0.14, -0.74)
+
+    # Escalating bullet-chase brace (Beat 1B + 2A: f=115..304) — arms stay LOW & WIDE of chest plate!
+    brace_l_ua = (-0.12, -0.44, -0.89)
+    brace_l_fa = (0.54, -0.30, -0.79)
+    brace_l_ha = (0.64, -0.22, -0.74)
+
+    brace_r_ua = (-0.10, 0.44, -0.89)
+    brace_r_fa = (0.56, 0.30, -0.77)
+    brace_r_ha = (0.66, 0.22, -0.72)
 
     # Kinetic chest-punch recoil flare
     recoil_l_ua = (-0.24, -0.48, -0.84)
@@ -840,24 +854,25 @@ def _animate_officer_rigify(
     recoil_r_fa = (0.50, 0.26, -0.83)
     recoil_r_ha = (0.62, 0.16, -0.77)
 
-    # Beat 6B Heroic Pluck (exact chest-center reach -> forward heroic presentation!)
-    pluck_r_ua = (0.44, 0.28, -0.85)
-    pluck_r_fa = (0.56, -0.58, 0.59)
-    pluck_r_ha = (0.35, -0.68, 0.64)
+    # Beat 6B Exact Mid-Chest Bullet Grab (gloved fingertips right onto black POLICE vest center Z ≈ 1.32m!)
+    pluck_r_ua = (0.36, 0.24, -0.90)
+    pluck_r_fa = (0.64, -0.58, 0.16)
+    pluck_r_ha = (0.46, -0.66, 0.12)
 
-    hold_r_ua = (0.58, 0.18, -0.78)
-    hold_r_fa = (0.76, -0.14, 0.63)
-    hold_r_ha = (0.84, -0.10, 0.52)
+    # Beat 6B Heroic Pull & Hold Up (f=1736..1855)
+    hold_r_ua = (0.56, 0.18, -0.80)
+    hold_r_fa = (0.76, -0.16, 0.56)
+    hold_r_ha = (0.82, -0.12, 0.44)
 
-    # Brief cock-back micro-anticipation right before EV["slug_flick"]
-    wind_r_ua = (0.55, 0.10, -0.82)
-    wind_r_fa = (0.72, -0.26, 0.64)
-    wind_r_ha = (0.76, -0.24, 0.60)
+    # Brief cock-back micro-anticipation right before EV["slug_flick"] (f=1865..1874)
+    wind_r_ua = (0.53, 0.10, -0.83)
+    wind_r_fa = (0.72, -0.26, 0.54)
+    wind_r_ha = (0.76, -0.24, 0.48)
 
-    # Beat 6C Heroic Flick / Throw (crisp outward-forward wrist/forearm flick!)
-    flick_r_ua = (0.52, 0.42, -0.74)
-    flick_r_fa = (0.74, 0.48, 0.46)
-    flick_r_ha = (0.82, 0.56, 0.26)
+    # Beat 6C Heroic Flick / Throw (f=1875..1910: crisp outward wrist flick!)
+    flick_r_ua = (0.50, 0.40, -0.76)
+    flick_r_fa = (0.74, 0.46, 0.44)
+    flick_r_ha = (0.82, 0.54, 0.24)
 
     # Cool composed hero stance (f=1950..2160)
     relax_l_ua = (-0.05, -0.26, -0.96)
@@ -879,7 +894,7 @@ def _animate_officer_rigify(
         else:
             breath = math.sin((t_s - float(b6_0) / float(C.FPS)) * 2.4)
 
-        # Default Beat 1B / 2A alert tactical guard posture looking toward shooter on right (-yaw)
+        # Default Beat 1B / 2A alert tactical guard posture looking intently onto incoming bullet
         chest_pitch = 2.0 - 1.1 * breath
         chest_yaw = -4.0
         chest_roll = 0.0
@@ -891,7 +906,10 @@ def _animate_officer_rigify(
         head_roll = 0.0
         jaw_deg = 0.8
         smirk = 0.0
-        eye_df, eye_dr, eye_du = 0.0, 0.009, 0.0
+        eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006
+        sh_brace = 0.0
+        sh_protract = 0.0
+        r_sh_elev = 0.0
 
         l_ua, l_fa, l_ha = guard_l_ua, guard_l_fa, guard_l_ha
         r_ua, r_fa, r_ha = guard_r_ua, guard_r_fa, guard_r_ha
@@ -899,50 +917,68 @@ def _animate_officer_rigify(
         r_pinch = False
 
         if ef < float(f_hit):
-            # Subtle tense anticipation brace as copper bullet rushes toward black vest
-            brace = _smoothstep(125.0, float(f_hit - 6), ef)
-            chest_pitch += 2.6 * brace
-            head_pitch += 2.0 * brace
-            jaw_deg = 0.8 + 1.5 * brace
-            l_curl = 32.0 + 10.0 * brace
-            r_curl = 34.0 + 10.0 * brace
+            # Escalating expressive bullet-chase reaction (f=115..304):
+            # tense crouch/shoulder brace (chest_pitch 2° -> 5.5°), eyes locked straight on bullet
+            # (eye_du=-0.006, eye_dr=0.0), jaw tense opening (0.8° -> 5.5° right before impact f=265..304),
+            # arms held LOW & WIDE so black POLICE vest chest plate stays 100% unobstructed!
+            brace = _smoothstep(115.0, float(f_hit - 1), ef)
+            pre_hit_gasp = _smoothstep(265.0, float(f_hit - 1), ef)
+            chest_pitch = 2.0 + 3.5 * brace - 1.1 * breath * (1.0 - brace)
+            torso_pitch = 1.5 + 2.0 * brace
+            neck_pitch = -1.0 + 1.5 * brace
+            head_pitch = 0.5 + 2.5 * brace
+            jaw_deg = 0.8 + 1.7 * brace + 3.0 * pre_hit_gasp
+            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006
+            sh_brace = 4.2 * brace
+            sh_protract = 3.5 * brace
+            l_ua = _lerp3(guard_l_ua, brace_l_ua, brace)
+            l_fa = _lerp3(guard_l_fa, brace_l_fa, brace)
+            l_ha = _lerp3(guard_l_ha, brace_l_ha, brace)
+            r_ua = _lerp3(guard_r_ua, brace_r_ua, brace)
+            r_fa = _lerp3(guard_r_fa, brace_r_fa, brace)
+            r_ha = _lerp3(guard_r_ha, brace_r_ha, brace)
+            l_curl = 32.0 + 12.0 * brace
+            r_curl = 34.0 + 12.0 * brace
 
         elif ef <= float(b2_1):
-            # Beat 2B (f=305..348): Direct vest chest impact jolt!
+            # Beat 2B (f=305..348): Direct vest chest impact jolt (smoothly continuing from f=304)!
             hit_u = _smoothstep(float(f_hit), float(f_hit + 30), ef)
             head_hit = _smoothstep(float(f_hit + 3), float(f_hit + 36), ef)
-            chest_pitch = 4.6 - 11.5 * hit_u
+            chest_pitch = 5.5 - 12.5 * hit_u
             chest_yaw = -4.0 + 4.5 * hit_u
             chest_roll = 2.0 * hit_u
-            torso_pitch = 1.5 - 3.8 * hit_u
-            neck_pitch = 1.0 - 5.5 * head_hit
-            head_pitch = 2.5 - 7.5 * head_hit
+            torso_pitch = 3.5 - 5.8 * hit_u
+            neck_pitch = 0.5 - 5.5 * head_hit
+            head_pitch = 3.0 - 7.5 * head_hit
             head_yaw = -11.0 + 4.5 * head_hit
             head_roll = -2.0 * head_hit
-            jaw_deg = 2.3 + 5.8 * head_hit
-            l_ua = _lerp3(guard_l_ua, recoil_l_ua, 0.55 * hit_u)
-            l_fa = _lerp3(guard_l_fa, recoil_l_fa, 0.55 * hit_u)
-            l_ha = _lerp3(guard_l_ha, recoil_l_ha, 0.55 * hit_u)
-            r_ua = _lerp3(guard_r_ua, recoil_r_ua, 0.55 * hit_u)
-            r_fa = _lerp3(guard_r_fa, recoil_r_fa, 0.55 * hit_u)
-            r_ha = _lerp3(guard_r_ha, recoil_r_ha, 0.55 * hit_u)
-            l_curl = _lerp(42.0, 22.0, hit_u)
-            r_curl = _lerp(44.0, 22.0, hit_u)
+            jaw_deg = 5.5 + 4.5 * head_hit
+            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.006 - 0.004 * head_hit
+            sh_brace = 4.2 * (1.0 - hit_u)
+            sh_protract = 3.5 * (1.0 - hit_u)
+            l_ua = _lerp3(brace_l_ua, recoil_l_ua, 0.65 * hit_u)
+            l_fa = _lerp3(brace_l_fa, recoil_l_fa, 0.65 * hit_u)
+            l_ha = _lerp3(brace_l_ha, recoil_l_ha, 0.65 * hit_u)
+            r_ua = _lerp3(brace_r_ua, recoil_r_ua, 0.65 * hit_u)
+            r_fa = _lerp3(brace_r_fa, recoil_r_fa, 0.65 * hit_u)
+            r_ha = _lerp3(brace_r_ha, recoil_r_ha, 0.65 * hit_u)
+            l_curl = _lerp(44.0, 22.0, hit_u)
+            r_curl = _lerp(46.0, 22.0, hit_u)
 
         elif ef >= float(b6_0):
-            # Beat 6A/6B/6C (f=1501..2160): Real-speed punch recoil -> pluck -> inspect -> heroic flick -> hero finish!
+            # Beat 6A/6B/6C (f=1501..2160): Punch recoil -> mid-chest grab -> heroic hold -> crisp flick -> hero finish!
             recoil_env = _smoothstep(float(f_punch - 1), float(f_punch + 14), ef) * (
                 1.0 - _smoothstep(float(f_punch + 22), float(f_punch + 82), ef)
             )
             head_recoil = _smoothstep(float(f_punch + 2), float(f_punch + 18), ef) * (
                 1.0 - _smoothstep(float(f_punch + 26), float(f_punch + 86), ef)
             )
-            # Look down at flattened copper slug on black vest (Beat 6A recovery -> Beat 6B pluck)
-            look_chest = _smoothstep(float(f_punch + 75), float(f_reach - 10), ef) * (
-                1.0 - _smoothstep(float(f_pluck + 8), float(f_pluck + 48), ef)
+            # Look down at flattened copper slug on black vest & grabbing hand (f=1560..1760)
+            look_chest = _smoothstep(1555.0, 1615.0, ef) * (
+                1.0 - _smoothstep(1752.0, 1792.0, ef)
             )
             # Confident badass smirk turning cleanly toward camera (+yaw = toward camera!)
-            smirk = _smoothstep(float(f_pluck + 12), float(f_inspect - 10), ef)
+            smirk = _smoothstep(1755.0, 1795.0, ef)
             # Subtle upper-body follow-through on heroic flick!
             flick_body = _smoothstep(float(f_flick - 2), float(f_flick + 18), ef) * (
                 1.0 - _smoothstep(float(f_flick + 55), float(f_throw_end + 45), ef)
@@ -953,19 +989,22 @@ def _animate_officer_rigify(
             chest_roll = 2.5 * recoil_env - 1.2 * flick_body
             torso_pitch = -3.5 * recoil_env + 1.0 * look_chest
 
-            neck_pitch = -6.0 * head_recoil + 8.5 * look_chest - 1.5 * smirk
+            # Keep neck & head level/assertive during smirk (zero upward chin tilt -> zero eye roll!)
+            neck_pitch = -6.0 * head_recoil + 8.5 * look_chest
             neck_yaw = -2.0 + 3.0 * recoil_env + 5.0 * smirk
-            head_pitch = -7.5 * head_recoil + 13.5 * look_chest - 2.2 * smirk
+            head_pitch = -7.5 * head_recoil + 13.5 * look_chest + 0.8 * smirk
             head_yaw = -5.0 + 4.0 * head_recoil + 2.0 * look_chest + 11.5 * smirk - 2.5 * flick_body
             head_roll = -3.0 * head_recoil + 4.2 * smirk
 
             jaw_deg = 9.2 * head_recoil + 0.6 * (1.0 - head_recoil)
-            eye_down = _smoothstep(float(f_punch + 68), float(f_reach - 14), ef) * (
-                1.0 - _smoothstep(float(f_pluck + 4), float(f_pluck + 40), ef)
-            )
-            eye_cam = _smoothstep(float(f_pluck + 6), float(f_inspect - 16), ef)
-            eye_du = -0.020 * eye_down + 0.003 * eye_cam
-            eye_dr = 0.006 * (1.0 - eye_cam) - 0.008 * eye_cam
+
+            # Natural eye gaze (ZERO upward roll under glasses!):
+            #   - f=1560..1760: eye_du = -0.018 (clearly looking DOWN at bullet on vest & grabbing hand)
+            #   - f=1770..2160: eye_du = -0.006 (level, sharp, badass direct eye contact into camera!)
+            eye_down = _smoothstep(1540.0, 1560.0, ef) * (1.0 - _smoothstep(1760.0, 1770.0, ef))
+            eye_cam = _smoothstep(1760.0, 1770.0, ef)
+            eye_du = _lerp(-0.006, -0.018, eye_down)
+            eye_dr = -0.005 * eye_cam
 
             # Left arm smoothly relaxes from guard -> recoil -> cool composed side stance
             l_settle = _smoothstep(float(f_punch + 55), float(f_reach + 35), ef)
@@ -977,12 +1016,20 @@ def _animate_officer_rigify(
             l_ha = _lerp3(l_base_ha, recoil_l_ha, recoil_env)
             l_curl = _lerp(32.0, 20.0, l_settle) - 14.0 * recoil_env
 
-            # Right arm choreography: recoil -> reach to chest -> pluck -> heroic hold -> flick -> cool relax
-            f_hold_ready = float(f_pluck + 45)      # 1780 (ready for Q11=1770 & inspect peak=1805!)
-            f_wind_start = float(f_flick - 12)      # 1863
-            f_flick_peak = float(f_flick + 19)      # 1894 (holds through Q12=1910!)
-            f_lower_start = 1950.0
+            # Right arm choreography:
+            #   recoil -> mid-chest approach (open fingers 1680..1722) -> exact pinch grab (1726..1735)
+            #   -> heroic pull & hold up (1736..1855) -> crisp outward wrist flick (1865..1910) -> cool relax
+            f_hold_ready = float(f_pluck + 45)      # 1780 (smooth pull-up into heroic hold)
+            f_hold_end = 1855.0
+            f_wind_start = 1865.0
+            f_flick_peak = 1895.0                   # Crisp peak right on Q12=1895, held through 1910+!
+            f_lower_start = 1945.0
             f_lower_end = 2045.0
+
+            r_sh_elev = (
+                2.0 * _smoothstep(float(f_reach), float(f_pluck), ef)
+                + 2.5 * _smoothstep(float(f_pluck), f_hold_ready, ef)
+            ) * (1.0 - _smoothstep(f_lower_start, f_lower_end, ef))
 
             if ef <= float(f_reach):
                 r_settle = _smoothstep(float(f_punch + 65), float(f_reach), ef)
@@ -993,8 +1040,9 @@ def _animate_officer_rigify(
                 r_fa = _lerp3(r_base_fa, recoil_r_fa, recoil_env)
                 r_ha = _lerp3(r_base_ha, recoil_r_ha, recoil_env)
                 r_curl = 34.0 - 16.0 * recoil_env
+                r_pinch = False
             elif ef <= float(f_pluck):
-                # Smooth reach from low tactical stance directly to chest center
+                # Smooth reach from low tactical stance directly onto mid-chest POLICE vest (Z ≈ 1.32m)
                 u = _smoothstep(float(f_reach), float(f_pluck), ef)
                 r_start_ua = _lerp3(guard_r_ua, relax_r_ua, 0.35)
                 r_start_fa = _lerp3(guard_r_fa, relax_r_fa, 0.35)
@@ -1002,47 +1050,68 @@ def _animate_officer_rigify(
                 r_ua = _lerp3(r_start_ua, pluck_r_ua, u)
                 r_fa = _lerp3(r_start_fa, pluck_r_fa, u)
                 r_ha = _lerp3(r_start_ha, pluck_r_ha, u)
-                r_curl = _lerp(28.0, 42.0, u)
-                r_pinch = u > 0.55
+                # Authentic open-then-pinch finger grab right on the vest:
+                #   - f=1645..1680: ease fingers open to 18°
+                #   - f=1680..1722: approaching chest with fingers slightly open (18.0°, r_pinch=False)
+                #   - f=1726..1735: close cleanly to 42.0° pinch (r_pinch=True) grabbing slug at EV["slug_pluck"]=1735!
+                if ef <= 1680.0:
+                    r_curl = _lerp(34.0, 18.0, _smoothstep(float(f_reach), 1680.0, ef))
+                    r_pinch = False
+                elif ef <= 1722.0:
+                    r_curl = 18.0
+                    r_pinch = False
+                else:
+                    u_grab = _smoothstep(1722.0, float(f_pluck), ef)
+                    r_curl = _lerp(18.0, 42.0, u_grab)
+                    r_pinch = ef >= 1726.0
             elif ef <= f_hold_ready:
-                # Pluck flattened copper slug off black vest & pull heroically forward & slightly up!
+                # Heroic pull forward & slightly up off black vest (f=1736..1780)
                 u = _smoothstep(float(f_pluck), f_hold_ready, ef)
                 r_ua = _lerp3(pluck_r_ua, hold_r_ua, u)
                 r_fa = _lerp3(pluck_r_fa, hold_r_fa, u)
                 r_ha = _lerp3(pluck_r_ha, hold_r_ha, u)
                 r_curl = 42.0
                 r_pinch = True
-            elif ef <= f_wind_start:
-                # Hold heroically in view of camera with subtle living micro-poise
-                sway = 0.012 * math.sin((ef - f_hold_ready) * 0.09)
+            elif ef <= f_hold_end:
+                # Heroic hold in view of camera with subtle living micro-poise (f=1780..1855)
+                sway = 0.010 * math.sin((ef - f_hold_ready) * 0.09)
                 r_ua = (hold_r_ua[0], hold_r_ua[1], hold_r_ua[2] + sway)
                 r_fa = (hold_r_fa[0], hold_r_fa[1], hold_r_fa[2] + sway)
                 r_ha = hold_r_ha
-                r_curl = 40.0
+                r_curl = 42.0
+                r_pinch = True
+            elif ef <= f_wind_start:
+                # Smooth bridge from living hold sway into exact wind-up start (f=1855..1865)
+                sway_end = 0.010 * math.sin((f_hold_end - f_hold_ready) * 0.09)
+                u = _smoothstep(f_hold_end, f_wind_start, ef)
+                r_ua = (hold_r_ua[0], hold_r_ua[1], hold_r_ua[2] + sway_end * (1.0 - u))
+                r_fa = (hold_r_fa[0], hold_r_fa[1], hold_r_fa[2] + sway_end * (1.0 - u))
+                r_ha = hold_r_ha
+                r_curl = 42.0
                 r_pinch = True
             elif ef < float(f_flick):
-                # Brief crisp cock-back anticipation right before flick
+                # Brief crisp cock-back anticipation right before EV["slug_flick"]=1875 (f=1865..1874)
                 u = _smoothstep(f_wind_start, float(f_flick), ef)
                 r_ua = _lerp3(hold_r_ua, wind_r_ua, u)
                 r_fa = _lerp3(hold_r_fa, wind_r_fa, u)
                 r_ha = _lerp3(hold_r_ha, wind_r_ha, u)
-                r_curl = 40.0
+                r_curl = 42.0
                 r_pinch = True
             elif ef <= f_flick_peak:
-                # Brisk dramatic outward-forward wrist/forearm flick opening fingers cleanly!
+                # Crisp outward wrist flick at EV["slug_flick"]=1875 (f=1875..1895): fingers snap open 42° -> 8°!
                 u = _smoothstep(float(f_flick), f_flick_peak, ef)
                 r_ua = _lerp3(wind_r_ua, flick_r_ua, u)
                 r_fa = _lerp3(wind_r_fa, flick_r_fa, u)
                 r_ha = _lerp3(wind_r_ha, flick_r_ha, u)
-                r_curl = _lerp(40.0, 8.0, u)
+                r_curl = _lerp(42.0, 8.0, u)
                 r_pinch = False
             elif ef <= f_lower_start:
-                # Crisp flick follow-through (frames Q12=1910 heroically!)
+                # Crisp flick follow-through held cleanly across f=1895..1910..1945!
                 r_ua, r_fa, r_ha = flick_r_ua, flick_r_fa, flick_r_ha
                 r_curl = 8.0
                 r_pinch = False
             else:
-                # Smoothly lower arm into cool composed hero stance (f=1950..2160)
+                # Smoothly lower arm into cool composed hero stance (f=1945..2160)
                 u = _smoothstep(f_lower_start, f_lower_end, ef)
                 r_ua = _lerp3(flick_r_ua, relax_r_ua, u)
                 r_fa = _lerp3(flick_r_fa, relax_r_fa, u)
@@ -1055,9 +1124,12 @@ def _animate_officer_rigify(
         _set_rig_bone_arm_euler(arm, neck_b, basis, pitch_deg=neck_pitch, yaw_deg=neck_yaw, roll_deg=0.0, frame=f)
         _set_rig_bone_arm_euler(arm, head_b, basis, pitch_deg=head_pitch, yaw_deg=head_yaw, roll_deg=head_roll, frame=f)
 
-        r_sh_elev = 5.5 if (float(f_reach + 20) <= ef <= 1975.0) else 0.0
-        _set_rig_bone_arm_euler(arm, sh_l, basis, pitch_deg=0.0, yaw_deg=0.0, roll_deg=-2.0, frame=f)
-        _set_rig_bone_arm_euler(arm, sh_r, basis, pitch_deg=0.0, yaw_deg=0.0, roll_deg=2.0 - r_sh_elev, frame=f)
+        _set_rig_bone_arm_euler(
+            arm, sh_l, basis, pitch_deg=0.0, yaw_deg=-sh_protract, roll_deg=-2.0 + sh_brace, frame=f
+        )
+        _set_rig_bone_arm_euler(
+            arm, sh_r, basis, pitch_deg=0.0, yaw_deg=sh_protract, roll_deg=2.0 - sh_brace - r_sh_elev, frame=f
+        )
 
         _set_rig_bone_arm_euler(arm, jaw_b, basis, pitch_deg=max(0.0, min(12.0, jaw_deg)), frame=f)
         _set_rig_bone_arm_loc(arm, eyes_b, basis, df=eye_df, dr=eye_dr, du=eye_du, frame=f)
@@ -1447,9 +1519,10 @@ def _build_mpfb_officer_fallback(
     f_flick = C.EV["slug_flick"]
 
     mpfb_frames = sorted({
-        1, 67, 115, 168, 235, f_hit - 1, f_hit, 308, 336, b2_1,
-        b5_1, b6_0, f_punch, f_punch + 16, f_punch + 40, f_punch + 80,
-        f_reach, f_pluck, 1770, 1805, 1860, f_flick, 1894, 1910, 1950, 2045, b6_1,
+        1, 67, 115, 155, 168, 235, 245, 265, f_hit - 1, f_hit, 308, 336, b2_1,
+        b5_1, b6_0, f_punch, f_punch + 16, f_punch + 40, 1560, f_punch + 80,
+        f_reach, 1680, 1722, 1726, f_pluck, 1760, 1770, 1805, 1855, 1865,
+        f_flick, 1895, 1910, 1945, 2045, b6_1,
     })
     for f in mpfb_frames:
         ef = float(b6_0) if f == b5_1 else float(f)
@@ -1457,6 +1530,8 @@ def _build_mpfb_officer_fallback(
         root.location = Vector((world_pos[0] + off[0], world_pos[1] + off[1], world_pos[2] + off[2]))
         root.keyframe_insert("location", frame=f)
 
+        brace_u = _smoothstep(115.0, float(f_hit - 1), ef) if ef < float(f_hit) else 0.0
+        gasp_u = _smoothstep(265.0, float(f_hit - 1), ef) if ef < float(f_hit) else 0.0
         hit_u = _smoothstep(float(f_hit), float(f_hit + 30), ef) if float(f_hit) <= ef <= float(b2_1) else 0.0
         recoil_env = (
             _smoothstep(float(f_punch - 1), float(f_punch + 15), ef)
@@ -1464,18 +1539,28 @@ def _build_mpfb_officer_fallback(
             if ef >= float(b6_0)
             else hit_u * 0.65
         )
+        look_chest = (
+            _smoothstep(1555.0, 1615.0, ef) * (1.0 - _smoothstep(1752.0, 1792.0, ef))
+            if ef >= float(b6_0)
+            else 0.0
+        )
         pluck_u = _smoothstep(float(f_reach), float(f_pluck), ef) if ef >= float(b6_0) else 0.0
         hold_u = _smoothstep(float(f_pluck), float(f_pluck + 45), ef) if ef >= float(b6_0) else 0.0
-        flick_u = _smoothstep(float(f_flick), float(f_flick + 19), ef) if ef >= float(b6_0) else 0.0
-        lower_u = _smoothstep(1950.0, 2045.0, ef) if ef >= float(b6_0) else 0.0
-        smirk = _smoothstep(float(f_pluck + 12), float(f_pluck + 60), ef) if ef >= float(b6_0) else 0.0
+        flick_u = _smoothstep(float(f_flick), 1895.0, ef) if ef >= float(b6_0) else 0.0
+        lower_u = _smoothstep(1945.0, 2045.0, ef) if ef >= float(b6_0) else 0.0
+        smirk = _smoothstep(1755.0, 1795.0, ef) if ef >= float(b6_0) else 0.0
+        jaw_open = (
+            0.8 + 1.7 * brace_u + 3.0 * gasp_u
+            if ef < float(f_hit)
+            else (5.5 + 4.5 * hit_u if ef <= float(b2_1) else 8.5 * recoil_env)
+        )
 
         mpfb.apply_natural_stance(rig, frame=f, weight_shift=0.18, breath_phase=(ef / float(C.FPS)) * 2.2, knee_bend=0.06)
-        mpfb.set_bone_char_rot(rig, "spine02", -10.0 * recoil_env, 0.0, 0.0, frame=f)
+        mpfb.set_bone_char_rot(rig, "spine02", 3.5 * brace_u - 10.0 * recoil_env, 0.0, 0.0, frame=f)
         mpfb.set_bone_char_rot(
             rig,
             "head",
-            -6.5 * recoil_env + 11.0 * pluck_u * (1.0 - smirk),
+            2.5 * brace_u - 6.5 * recoil_env + 12.0 * look_chest,
             0.0,
             -9.0 * (1.0 - smirk) + 10.0 * smirk,
             frame=f,
@@ -1484,34 +1569,36 @@ def _build_mpfb_officer_fallback(
             rig,
             t=ef / float(C.FPS),
             frame=f,
-            jaw_open_deg=8.5 * recoil_env,
+            jaw_open_deg=jaw_open,
             brow_lift=-0.25 * (1.0 - smirk) + 0.15 * smirk,
             smile=0.48 * smirk,
-            eye_yaw_deg=-8.0 * (1.0 - smirk) + 8.0 * smirk,
-            eye_pitch_deg=9.0 * pluck_u * (1.0 - smirk),
+            eye_yaw_deg=0.0 if ef <= float(b2_1) else 6.0 * smirk,
+            eye_pitch_deg=9.0 * look_chest + 3.0 * (1.0 - look_chest),
         )
-        # Left arm low & to side (unobstructed chest vest!)
-        mpfb.apply_arm_with_clavicle(rig, "l", (-10.0, -32.0 + 10.0 * recoil_env, 6.0), (-26.0, 0.0, 12.0), frame=f)
+        # Left arm low & wide of chest (unobstructed black POLICE vest!)
+        mpfb.apply_arm_with_clavicle(
+            rig, "l", (-10.0, -32.0 - 6.0 * brace_u + 10.0 * recoil_env, 6.0), (-26.0, 0.0, 12.0), frame=f
+        )
 
-        # Right arm: low guard -> pluck chest -> forward hold -> outward flick -> relaxed hero
+        # Right arm: low guard -> mid-chest open-then-pinch grab -> forward hold -> outward flick -> relaxed hero
         if ef < float(f_reach):
-            r_ua = (-10.0, 32.0 - 10.0 * recoil_env, -6.0)
+            r_ua = (-10.0, 32.0 + 6.0 * brace_u - 10.0 * recoil_env, -6.0)
             r_la = (-26.0, 0.0, -12.0)
             r_pose = "shock" if recoil_env > 0.5 else "relaxed"
         elif ef <= float(f_pluck):
-            r_ua = (_lerp(-10.0, -48.0, pluck_u), _lerp(32.0, 22.0, pluck_u), _lerp(-6.0, 18.0, pluck_u))
-            r_la = (_lerp(-26.0, -86.0, pluck_u), 0.0, _lerp(-12.0, -32.0, pluck_u))
-            r_pose = "point" if pluck_u > 0.55 else "relaxed"
+            r_ua = (_lerp(-10.0, -38.0, pluck_u), _lerp(32.0, 22.0, pluck_u), _lerp(-6.0, 14.0, pluck_u))
+            r_la = (_lerp(-26.0, -68.0, pluck_u), 0.0, _lerp(-12.0, -32.0, pluck_u))
+            r_pose = "point" if ef >= 1726.0 else "relaxed"
         elif ef < float(f_flick):
-            r_ua = (_lerp(-48.0, -64.0, hold_u), _lerp(22.0, 16.0, hold_u), _lerp(18.0, 6.0, hold_u))
-            r_la = (_lerp(-86.0, -56.0, hold_u), 0.0, _lerp(-32.0, -10.0, hold_u))
+            r_ua = (_lerp(-38.0, -60.0, hold_u), _lerp(22.0, 16.0, hold_u), _lerp(14.0, 6.0, hold_u))
+            r_la = (_lerp(-68.0, -52.0, hold_u), 0.0, _lerp(-32.0, -10.0, hold_u))
             r_pose = "point"
-        elif ef <= 1950.0:
-            r_ua = (_lerp(-64.0, -58.0, flick_u), _lerp(16.0, 38.0, flick_u), _lerp(6.0, -18.0, flick_u))
-            r_la = (_lerp(-56.0, -28.0, flick_u), 0.0, _lerp(-10.0, 22.0, flick_u))
+        elif ef <= 1945.0:
+            r_ua = (_lerp(-60.0, -56.0, flick_u), _lerp(16.0, 38.0, flick_u), _lerp(6.0, -18.0, flick_u))
+            r_la = (_lerp(-52.0, -28.0, flick_u), 0.0, _lerp(-10.0, 22.0, flick_u))
             r_pose = "present"
         else:
-            r_ua = (_lerp(-58.0, -8.0, lower_u), _lerp(38.0, 26.0, lower_u), _lerp(-18.0, -4.0, lower_u))
+            r_ua = (_lerp(-56.0, -8.0, lower_u), _lerp(38.0, 26.0, lower_u), _lerp(-18.0, -4.0, lower_u))
             r_la = (_lerp(-28.0, -18.0, lower_u), 0.0, _lerp(22.0, -8.0, lower_u))
             r_pose = "relaxed"
 
@@ -1717,26 +1804,26 @@ def _resolve_glock_grip_and_trigger(gun_info: dict[str, Any] | None) -> tuple[Ve
 
 def _pose_pistol_grip_hand(rig: bpy.types.Object, frame: int, trigger_squeeze: float = 0.0) -> None:
     """
-    Wrap `Shooter_Hand`'s right digits TIGHTLY around the Glock grip + index on trigger:
+    Wrap `Shooter_Hand`'s right digits TIGHTLY around the pistol grip + index cleanly on trigger:
       - `finger3-1..3.R`, `finger4-1..3.R`, `finger5-1..3.R`: curled tightly around front grip
-        grooves (`(62, 74, 48)` deg around X, slight Y tuck).
-      - `finger2-1..3.R` (Index): extended forward along frame and curved cleanly onto trigger
-        (`(18, 0, 0)`, `(38, 0, 0)`, `(26, 0, 0)` + subtle squeeze on `EV["trigger_pull"]`).
-      - `finger1-1..3.R` (Thumb): tucked forward along `-Y` side of grip BELOW the slide
-        (`(28, 36, -24)`, `(16, 12, 0)`, `(10, 0, 0)`) — NEVER sticking up above beavertail!
+        grooves toward `-Y` (`(62, 74, 48)` deg around X, slight Y tuck).
+      - `finger2-1..3.R` (Index): reaches neatly into the trigger guard onto the trigger
+        (`(14, 0, 0)`, `(34, 0, 0)`, `(24, 0, 0)` + subtle squeeze on `EV["trigger_pull"]`).
+      - `finger1-1..3.R` (Thumb): rests naturally along the `-Y` side below the slide
+        (`(22, 26, -18)`, `(12, 8, 0)`, `(8, 0, 0)`) — NEVER sticking up above beavertail!
     """
     mpfb.apply_hand_gesture(rig, "r", "relaxed", frame=frame)
     sq = max(0.0, min(1.0, float(trigger_squeeze)))
     finger_rots: dict[str, tuple[float, float, float]] = {
-        # Thumb: tucked forward along -Y side of grip BELOW slide
-        "finger1-1.R": (28.0, 36.0, -24.0),
-        "finger1-2.R": (16.0, 12.0, 0.0),
-        "finger1-3.R": (10.0, 0.0, 0.0),
-        # Index finger: extended forward along frame & curved cleanly onto trigger
-        "finger2-1.R": (18.0, 0.0, 0.0),
-        "finger2-2.R": (38.0 + 5.0 * sq, 0.0, 0.0),
-        "finger2-3.R": (26.0 + 5.0 * sq, 0.0, 0.0),
-        # Middle, ring, pinky: curled tightly around front grip grooves (62, 74, 48 deg X + slight Y tuck)
+        # Thumb: rests naturally along -Y side of grip BELOW slide
+        "finger1-1.R": (22.0, 26.0, -18.0),
+        "finger1-2.R": (12.0, 8.0, 0.0),
+        "finger1-3.R": (8.0, 0.0, 0.0),
+        # Index finger: reaches neatly into trigger guard onto trigger
+        "finger2-1.R": (14.0, 0.0, 0.0),
+        "finger2-2.R": (34.0 + 5.0 * sq, 0.0, 0.0),
+        "finger2-3.R": (24.0 + 5.0 * sq, 0.0, 0.0),
+        # Middle, ring, pinky: curled tightly around front grip grooves toward -Y
         "finger3-1.R": (62.0, -4.0, 0.0),
         "finger3-2.R": (74.0, -2.0, 0.0),
         "finger3-3.R": (48.0, 0.0, 0.0),
@@ -1880,7 +1967,7 @@ def _build_shooter_hand(
         for f in (
             {1, 24, f_trig - 2, f_trig, f_shot - 1, f_shot, f_shot + 1, f_shot + 2, f_shot + 3, f_shot + 4}
             | {f_sback, f_sback + 2, f_sback + 4, f_sret - 2, f_sret, f_sret + 4, f_sret + 10, f_sret + 16}
-            | {66, 67, 115, b1_1}
+            | {66, 67, 114, 115, b1_1}
         )
         if 1 <= f <= b1_1
     )
@@ -1905,9 +1992,10 @@ def _build_shooter_hand(
         )
         _pose_pistol_grip_hand(s_rig, frame=f, trigger_squeeze=trig_sq)
 
-    # ── Exact 0.000mm Auto-Snap to Glock's REAL Grip BBox (at Frame 1 AND across Recoil!) ──
+    # ── Exact 0.000mm Zero-Clip Auto-Snap to Pistol's REAL Grip BBox (at Frame 1 AND across Recoil!) ──
+    # Palm sits cleanly behind/on the far side (+Y) of the grip so ZERO grip plastic clips through palm skin!
     grip_center_world, trigger_world, grip_src = _resolve_glock_grip_and_trigger(gun_info)
-    desired_palm_f1 = grip_center_world + Vector((0.022, -0.020, 0.016))
+    desired_palm_f1 = grip_center_world + Vector((-0.006, 0.015, 0.004))
     gun_rest_vec = Vector(C.GUN_REST_POS)
     grip_rel_to_gun = desired_palm_f1 - gun_rest_vec
 
@@ -1919,7 +2007,7 @@ def _build_shooter_hand(
         s_root.location = base_shooter_pos
         bpy.context.view_layer.update()
 
-        # Lock 0.000mm at EVERY recoil frame so wrist/palm never detach from Glock grip during recoil!
+        # Lock 0.000mm at EVERY recoil frame so wrist/palm never detach from pistol grip during recoil!
         for f in recoil_frames:
             bpy.context.scene.frame_set(f)
             rec = C.glock_recoil_at(float(f))
@@ -1994,14 +2082,15 @@ def _build_shooter_hand(
         }
         print(f"[Characters GripSnap Warning] Hand bone not found; used fallback pos {snap_report['base_shooter_pos']}")
 
-    # Show `Shooter_Hand` ONLY during Beat 1A + 1B (`f=1..168`)
+    # Show `Shooter_Hand` through f=114, CONSTANT-hidden from f=115 onward so Beat 1B chase camera never clips it!
+    shooter_hide_frame = 115
     shooter_all = _collect_descendants(s_root)
     _keyframe_visibility_schedule(
         shooter_all,
         (
             (1, False),
-            (b1_1, False),
-            (b1_1 + 1, True),
+            (shooter_hide_frame - 1, False),
+            (shooter_hide_frame, True),
             (C.TOTAL_FRAMES, True),
         ),
     )
@@ -2024,9 +2113,9 @@ def build_characters(gun_info: dict[str, Any] | None = None) -> dict[str, Any]:
     Build the complete V2 cast:
       1. `Target_Officer` (AAA 4K Blendkit PKO Rigify SWAT/Police Officer in black vest with
          automatic MPFB2 fallback) animated across Beats 1B, 2A, 2B, hidden on Beats 3..5,
-         returning on Beat 6A/6B/6C for kinetic recoil, heroic slug pluck & heroic flick/throw!
-      2. `Shooter_Hand` (tight anatomically locked pistol grip snapped 0.000mm onto the Glock's
-         real grip bbox, visible only on Beat 1A + 1B `f=1..168` with synchronous recoil).
+         returning on Beat 6A/6B/6C for kinetic recoil, heroic mid-chest slug grab & flick!
+      2. `Shooter_Hand` (tight anatomically locked zero-clip pistol grip snapped 0.000mm onto
+         the pistol's real grip bbox, visible on `f=1..114` and CONSTANT-hidden from `f=115`).
     """
     col = bpy.data.collections.get("Characters") or bpy.data.collections.new("Characters")
     if col.name not in bpy.context.scene.collection.children:

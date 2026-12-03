@@ -1,25 +1,27 @@
 """
-hero_gun_and_layers.py — V2 Director's Cut Hero Props for `how-bulletproof-vest-works`
+hero_gun_and_layers.py — V3 Cinema Director's Cut Hero Props for `how-bulletproof-vest-works`
 
-1. Real 4K Textured Blendkit Glock 9x19 (`build_hero_glock`):
-   - Primary `glock_4k_blendkit` (63 MB 4K textured Glock) -> `p320_backup_blendkit` -> `glock_clean_blendkit`.
-   - Preserves original 4K PBR image textures (`TEX_IMAGE`) & UVs on split slide/frame meshes.
-   - Returns exact Frame-1 world-space `grip_center_world`, `trigger_world`, `bmin_world`, `bmax_world`
-     so `characters.py` snaps `Shooter_Hand` onto the real grip & trigger to 0.000mm accuracy.
-2. BIG Heroic 9mm Copper Bullets & Beat 2B Vest-Impact VFX (`build_bullets`, `_build_vest_impact_vfx`):
-   - Stage 1 (`2.85x`): fires from Glock -> wide shot -> spinning macro -> directly strikes Officer's vest (`f=305..348`).
-   - Beat 2B Vest-Impact VFX (`f=305..344`): radial copper/white impact sparks + expanding charcoal fabric dust puff ring.
-   - Stage 2 (`2.15x`): progressive `Mushroom_Mid` / `Mushroom_Flat` copper flower across 6 exploding vest layers (`661..1500`).
-   - Beat 6 (`2.20x`): fully flattened copper mushroom slug lodged in vest -> plucked by Officer -> heroically flicked away.
-3. Beat 3 Crisp 3D Layer Labels (`_build_beat3_layer_labels`):
-   - 4 matte obsidian chamfered plaques + bold `DejaVuSans-Bold.ttf` 3D text + sleek cyan leader pins (`r=0.0012m`)
-     welded dynamically to the top edge of their target vest layers (`415..656` ONLY, crisp pop-in `415..428`).
-4. Stage 2 Zero-Occlusion 6-Layer Exploding Vest Stack (`build_stage2_vest_layers`):
-   - All 6 layers visible `349..1005`, hiding `L1..L3` on `4C_mushroom_cu` (`1006..1140`),
-     and hiding `L1..L4` on `5A/5B` (`1141..1500`) for 100% unobstructed hero views.
-5. Beat 6 World-Space Heroic Pluck & Throw Handoff (`attach_beat6_heroic_slug_handoff`):
-   - Exact 0.000mm fingertip tracking (`f_index.02.R` / `hand_fk.R` / `DEF-hand.R` / `hand.R`) across `slug_pluck..slug_flick`,
-     transitioning seamlessly into `C.heroic_slug_throw_offset_at(f)` ballistic flick & CONSTANT hide at `slug_throw_end + 1`.
+1. Photoreal 4K Tactical P320 Handgun (`build_hero_glock`):
+   - Primary `p320_tactical_blendkit` (`78f8c399`) -> `glock_4k_blendkit` (`177bc8a2`) -> `glock_clean_blendkit`.
+   - Preserves 100% of real 4K PBR worn dark slide, stippled olive-charcoal grip, picatinny rail, trigger & sights.
+   - Crisp `-0.034 m` slide blowback (`f=41..54`), recoil muzzle flip synced to `C.glock_recoil_at(f)`,
+     and exact Frame-1 vertex-level `grip_center_world` / `trigger_world` bbox reporting.
+2. Explosive Multi-Layer Gunfire VFX (`f=41..78`, visible even at 24 fps!):
+   - 6-frame multi-lobe volumetric muzzle flame (`f=41..46`: outer 6-wing fiery star + white-gold inner jet).
+   - Real fiery orange point light (`Muzzle_Flash_Light`, `0W->145W->85W->25W->0W` across `f=40..47`).
+   - 4 organic displaced translucent billowing gunsmoke clouds (`f=43..78`) from muzzle & open ejection port.
+3. BIG Heroic 9mm Copper Bullets & Beat 2B Vest-Impact VFX (`build_bullets`, `_build_vest_impact_vfx`):
+   - Stage 1 (`2.85x`): fires from P320 -> chase -> directly strikes Officer's vest (`f=305..348`) with sparks & dust.
+   - Stage 2 (`2.15x`): VISIBLE & poised spinning right in front of Layer 1 (`f=349..660`) while vest layers open,
+     driving seamlessly into L1 (`f=661..715`) and progressively mushrooming across all 6 vest layers (`661..1500`).
+   - Beat 6 (`2.20x`): flattened copper mushroom slug lodged on vest -> plucked -> heroically flicked away.
+4. SAPI Bulletproof Vest Chest-Plate Octagon 6-Layer Stack (`build_stage2_vest_layers`):
+   - Every tearable panel, deformable grid panel, and `L5_KevlarNet_3DCords` clipped cleanly to an ergonomic
+     SAPI bulletproof vest chest-plate octagon silhouette with 42° tactical shoulder bevels + Beat 3 welded 3D labels.
+5. Exact `0.000mm` Zero-Teleport Beat 6 Chest Grab (`attach_beat6_heroic_slug_handoff`):
+   - Evaluates Officer's actual right fingertip pinch world position at `EV["slug_pluck"]` (`1735`), derives
+     `lodged_base = exact_pluck_world - rec(1735)`, guaranteeing `0.000 mm` contact at `f=1734->1735`,
+     glued fingertip carry `1735..1875`, and seamless ballistic flick `1876..1985`.
 """
 from __future__ import annotations
 
@@ -53,25 +55,40 @@ import vest_contract as C  # noqa: E402
 # Shared Visibility, Hierarchy & Exact Bounding-Box Helpers
 # ─────────────────────────────────────────────────────────────────────────────
 
+def _iter_action_fcurves(act: Any) -> list[Any]:
+    if act is None:
+        return []
+    fcs: list[Any] = []
+    if hasattr(act, "layers"):
+        for lyr in act.layers:
+            for st in getattr(lyr, "strips", []):
+                for bag in getattr(st, "channelbags", []):
+                    fcs.extend(list(getattr(bag, "fcurves", [])))
+    if not fcs and hasattr(act, "fcurves"):
+        fcs = list(act.fcurves)
+    return fcs
+
+
+def _set_fcurve_interpolation(
+    datablock: Any,
+    data_paths: tuple[str, ...] | None = None,
+    interp: str = "LINEAR",
+) -> None:
+    if datablock is None or not getattr(datablock, "animation_data", None):
+        return
+    act = datablock.animation_data.action
+    for fc in _iter_action_fcurves(act):
+        if data_paths is None or fc.data_path in data_paths or any(p in fc.data_path for p in data_paths):
+            for kp in fc.keyframe_points:
+                kp.interpolation = interp
+
+
 def _set_vis_constant(obj: bpy.types.Object, hide: bool, frame: int) -> None:
     obj.hide_viewport = hide
     obj.hide_render = hide
     obj.keyframe_insert("hide_viewport", frame=frame)
     obj.keyframe_insert("hide_render", frame=frame)
-    if obj.animation_data and obj.animation_data.action:
-        act = obj.animation_data.action
-        fcs = []
-        if hasattr(act, "layers"):
-            for lyr in act.layers:
-                for st in getattr(lyr, "strips", []):
-                    for bag in getattr(st, "channelbags", []):
-                        fcs.extend(list(getattr(bag, "fcurves", [])))
-        if not fcs and hasattr(act, "fcurves"):
-            fcs = list(act.fcurves)
-        for fc in fcs:
-            if fc.data_path in ("hide_viewport", "hide_render"):
-                for kp in fc.keyframe_points:
-                    kp.interpolation = "CONSTANT"
+    _set_fcurve_interpolation(obj, ("hide_viewport", "hide_render"), "CONSTANT")
 
 
 def _set_visibility_window(obj: bpy.types.Object, start_f: int, end_f: int) -> None:
@@ -216,6 +233,49 @@ def _mesh_has_image_texture(mesh_obj: bpy.types.Object) -> bool:
     return False
 
 
+def _mesh_has_real_pbr_material(mesh_obj: bpy.types.Object) -> bool:
+    """
+    Return True if `mesh_obj` already has an artist-authored PBR material
+    (4K TEX_IMAGE maps, procedural node networks, metallic/emissive sights, or configured dark/olive shaders)
+    so we NEVER overwrite real P320/Glock Blendkit textures or sight/trigger/rail materials.
+    """
+    if _mesh_has_image_texture(mesh_obj):
+        return True
+    if mesh_obj.type != "MESH" or not mesh_obj.data:
+        return False
+    mats_to_check: list[bpy.types.Material] = []
+    for m in mesh_obj.data.materials:
+        if m is not None and m not in mats_to_check:
+            mats_to_check.append(m)
+    for slot in getattr(mesh_obj, "material_slots", []):
+        if slot.material is not None and slot.material not in mats_to_check:
+            mats_to_check.append(slot.material)
+    for mat in mats_to_check:
+        if not getattr(mat, "use_nodes", False) or mat.node_tree is None:
+            continue
+        nodes = list(mat.node_tree.nodes)
+        if len(nodes) >= 3:
+            return True
+        for n in nodes:
+            if n.type in ("BSDF_GLOSSY", "EMISSION", "GROUP"):
+                return True
+            if n.type == "BSDF_PRINCIPLED":
+                bc = n.inputs.get("Base Color")
+                if bc is not None:
+                    if bc.is_linked:
+                        return True
+                    col = bc.default_value
+                    if abs(col[0] - 0.8) > 0.03 or abs(col[1] - 0.8) > 0.03 or abs(col[2] - 0.8) > 0.03:
+                        return True
+                met = n.inputs.get("Metallic")
+                if met is not None and (met.is_linked or float(met.default_value) > 0.05):
+                    return True
+                em_s = n.inputs.get("Emission Strength")
+                if em_s is not None and (em_s.is_linked or float(em_s.default_value) > 0.05):
+                    return True
+    return False
+
+
 # ─────────────────────────────────────────────────────────────────────────────
 # Defensive Local Fallback Materials (prefer `vest_materials.py` keys first!)
 # ─────────────────────────────────────────────────────────────────────────────
@@ -289,6 +349,126 @@ def _fallback_impact_dust() -> bpy.types.Material:
     nt.links.new(trans.outputs["BSDF"], mix_sh.inputs[2])
     nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
     return mat
+
+
+def _fallback_muzzle_flame(name: str, rgba: tuple[float, float, float, float], strength: float, blend: float) -> bpy.types.Material:
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = blend
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = rgba
+    em.inputs["Strength"].default_value = strength
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    mix_vis = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lw.outputs["Facing"], mix_vis.inputs["Fac"])
+    nt.links.new(em.outputs["Emission"], mix_vis.inputs[1])
+    nt.links.new(trans.outputs["BSDF"], mix_vis.inputs[2])
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"])
+    nt.links.new(mix_vis.outputs["Shader"], mix_sh.inputs[1])
+    nt.links.new(trans.outputs["BSDF"], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+    return mat
+
+
+def _fallback_gunsmoke_puff() -> bpy.types.Material:
+    name = "Mat_Gunsmoke_Puff_Fallback"
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.inputs["Base Color"].default_value = (0.58, 0.60, 0.64, 1.0)
+    bsdf.inputs["Roughness"].default_value = 0.92
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = 0.05
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.inputs["Scale"].default_value = 8.0
+    noise.inputs["Detail"].default_value = 5.0
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.55
+    mr = nt.nodes.new("ShaderNodeMapRange")
+    mr.interpolation_type = "SMOOTHSTEP"
+    mr.clamp = True
+    mr.inputs["From Min"].default_value = 0.0
+    mr.inputs["From Max"].default_value = 0.90
+    mr.inputs["To Min"].default_value = 1.0
+    mr.inputs["To Max"].default_value = 0.0
+    nt.links.new(lw.outputs["Facing"], mr.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.use_clamp = True
+    nt.links.new(mr.outputs["Result"], mul.inputs[0])
+    nt.links.new(noise.outputs["Fac"], mul.inputs[1])
+    mul2 = nt.nodes.new("ShaderNodeMath")
+    mul2.operation = "MULTIPLY"
+    mul2.use_clamp = True
+    mul2.inputs[1].default_value = 0.65
+    nt.links.new(mul.outputs["Value"], mul2.inputs[0])
+    mix_vis = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(mul2.outputs["Value"], mix_vis.inputs["Fac"])
+    nt.links.new(trans.outputs["BSDF"], mix_vis.inputs[1])
+    nt.links.new(bsdf.outputs["BSDF"], mix_vis.inputs[2])
+    lp = nt.nodes.new("ShaderNodeLightPath")
+    mix_sh = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"])
+    nt.links.new(mix_vis.outputs["Shader"], mix_sh.inputs[1])
+    nt.links.new(trans.outputs["BSDF"], mix_sh.inputs[2])
+    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+    return mat
+
+
+def _make_fading_gunsmoke_material(
+    base_mat: bpy.types.Material,
+    mat_name: str,
+    fade_keys: list[tuple[int, float]],
+) -> bpy.types.Material:
+    """
+    Create a lightweight animated copy of `mats['gunsmoke_puff']` with a clamped LINEAR
+    `Smoke_Fade` transparency dissolve right before Output Surface (so clouds expand while
+    fading cleanly to 0% opacity with zero shadows!).
+    """
+    mat = base_mat.copy()
+    mat.name = mat_name
+    mat.use_nodes = True
+    nt = mat.node_tree
+    out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+    if out is None or not out.inputs["Surface"].is_linked:
+        return mat
+
+    prev_link = out.inputs["Surface"].links[0]
+    prev_sock = prev_link.from_socket
+    nt.links.remove(prev_link)
+
+    fade_node = nt.nodes.new("ShaderNodeValue")
+    fade_node.name = "Smoke_Fade"
+    fade_node.location = (out.location.x - 240, out.location.y + 180)
+
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    trans.location = (out.location.x - 240, out.location.y - 120)
+
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.location = (out.location.x - 60, out.location.y)
+    nt.links.new(fade_node.outputs[0], mix.inputs["Fac"])
+    nt.links.new(trans.outputs["BSDF"], mix.inputs[1])
+    nt.links.new(prev_sock, mix.inputs[2])
+    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+
+    for f, alpha_v in fade_keys:
+        fade_node.outputs[0].default_value = float(C.clamp(alpha_v, 0.0, 1.0))
+        fade_node.outputs[0].keyframe_insert("default_value", frame=int(f))
+    _set_fcurve_interpolation(nt, ("Smoke_Fade", "default_value"), "LINEAR")
+    return mat
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -408,13 +588,15 @@ def _split_and_style_glock_slide(
 ) -> bpy.types.Object:
     """
     Create a dedicated `Glock_Slide_Mover` child Empty directly under `glock_outer` (unit-scale aligned +X!)
-    and rig/split upper slide geometry for crisp recoil blowback.
+    and rig/split upper slide geometry for crisp `-0.034 m` recoil blowback.
 
-    CRITICAL — REAL 4K PBR TEXTURE PRESERVATION:
-      - If a mesh already has any `TEX_IMAGE` node in any assigned material, PRESERVE its exact 4K materials & UVs!
+    CRITICAL — REAL 4K PBR TEXTURE & MATERIAL PRESERVATION:
+      - If a mesh already has ANY artist-authored PBR material (`TEX_IMAGE` maps or configured
+        worn slide / olive-charcoal stippled grip / picatinny rail / trigger / sights shader),
+        PRESERVE 100% of its original materials & UVs untouched!
       - When splitting a unified textured mesh into slide vs frame, copy `m.data.materials` into
         `slide_mesh.materials` BEFORE `bm_slide.to_mesh(slide_mesh)` so every face keeps its exact UV texture!
-      - Apply fallback `mats["glock_slide"]` / `mats["glock_polymer"]` ONLY when a mesh has ZERO image textures.
+      - Apply fallback `mats["glock_slide"]` / `mats["glock_polymer"]` ONLY when a mesh has ZERO real materials.
     """
     slide_mover = bpy.data.objects.new("Glock_Slide_Mover", None)
     slide_mover.empty_display_type = "PLAIN_AXES"
@@ -432,16 +614,26 @@ def _split_and_style_glock_slide(
     fallback_styled_count = 0
     slide_candidates: list[bpy.types.Object] = []
 
+    _SLIDE_TOKENS = ("slide", "sight", "ejector", "extractor", "striker", "breech", "optic", "rear_plate")
+    _FRAME_TOKENS = (
+        "frame", "grip", "trigger", "rail", "mag", "lower", "body",
+        "guard", "pin", "catch", "lever", "beavertail", "takedown", "spring", "rod",
+    )
+
     for m in list(meshes):
         if not _is_renderable_mesh(m):
             continue
         low = m.name.lower()
-        has_tex = _mesh_has_image_texture(m)
+        has_pbr = _mesh_has_real_pbr_material(m)
         mb_min, mb_max = _world_bbox_exact([m])
 
-        # Case A: Already a dedicated slide / sight / barrel / ejector mesh
-        if any(tok in low for tok in ("slide", "sight", "barrel", "ejector")) or mb_min.z >= z_split - 0.008:
-            if has_tex:
+        is_slide_tok = any(tok in low for tok in _SLIDE_TOKENS)
+        is_frame_tok = any(tok in low for tok in _FRAME_TOKENS)
+        is_barrel_tok = "barrel" in low
+
+        # Case A: Dedicated slide / sight / ejector / barrel mesh
+        if is_slide_tok or is_barrel_tok or (mb_min.z >= z_split - 0.008 and not is_frame_tok):
+            if has_pbr:
                 preserved_4k_count += 1
             else:
                 m.data.materials.clear()
@@ -449,11 +641,11 @@ def _split_and_style_glock_slide(
                 for p in m.data.polygons:
                     p.material_index = 0
                 fallback_styled_count += 1
-            if "barrel" not in low:
+            if not is_barrel_tok and not is_frame_tok:
                 slide_candidates.append(m)
 
         # Case B: Unified mesh containing BOTH slide and frame -> split cleanly at z_split!
-        elif mb_max.z > z_split + 0.008 and mb_min.z < z_split - 0.015:
+        elif not is_frame_tok and mb_max.z > z_split + 0.008 and mb_min.z < z_split - 0.015:
             bm_slide = bmesh.new()
             bm_frame = bmesh.new()
             bm_src = bmesh.new()
@@ -474,7 +666,7 @@ def _split_and_style_glock_slide(
                     if s.link == "OBJECT" and s.material is not None
                 ]
 
-                # Build split slide mesh (preserving UVs & original 4K materials if textured!)
+                # Build split slide mesh (preserving UVs & original 4K materials!)
                 bm_slide.from_mesh(m.data)
                 bm_slide.faces.ensure_lookup_table()
                 bmesh.ops.delete(
@@ -483,7 +675,7 @@ def _split_and_style_glock_slide(
                     context="FACES",
                 )
                 slide_mesh = bpy.data.meshes.new(f"{m.name}_SlideSplit")
-                if has_tex:
+                if has_pbr:
                     # Append ALL original materials BEFORE to_mesh so every face keeps exact 4K UV texture!
                     for orig_mat in orig_mats:
                         slide_mesh.materials.append(orig_mat)
@@ -500,7 +692,7 @@ def _split_and_style_glock_slide(
 
                 slide_obj = bpy.data.objects.new(f"{m.name}_SlideSplit", slide_mesh)
                 col.objects.link(slide_obj)
-                if has_tex and orig_obj_slots:
+                if has_pbr and orig_obj_slots:
                     for slot_idx, link_mode, slot_mat in orig_obj_slots:
                         if slot_idx < len(slide_obj.material_slots):
                             slide_obj.material_slots[slot_idx].link = link_mode
@@ -508,7 +700,7 @@ def _split_and_style_glock_slide(
                 slide_obj.parent = slide_mover
                 slide_obj.matrix_world = mw
 
-                # Rebuild lower frame mesh in-place (preserving original 4K materials & UVs if textured!)
+                # Rebuild lower frame mesh in-place (preserving original 4K materials & UVs!)
                 bm_frame.from_mesh(m.data)
                 bm_frame.faces.ensure_lookup_table()
                 bmesh.ops.delete(
@@ -516,8 +708,7 @@ def _split_and_style_glock_slide(
                     geom=[f for f in bm_frame.faces if f.index in slide_face_ids],
                     context="FACES",
                 )
-                if has_tex:
-                    # Keep m.data.materials untouched so every remaining face preserves its 4K UV texture!
+                if has_pbr:
                     bm_frame.to_mesh(m.data)
                 else:
                     for f in bm_frame.faces:
@@ -529,7 +720,7 @@ def _split_and_style_glock_slide(
                         p.use_smooth = True
                 slide_assigned += 1
             else:
-                if has_tex:
+                if has_pbr:
                     preserved_4k_count += 1
                 else:
                     m.data.materials.clear()
@@ -542,9 +733,9 @@ def _split_and_style_glock_slide(
             bm_frame.free()
             bm_src.free()
 
-        # Case C: Lower frame / grip / trigger / magazine mesh
+        # Case C: Lower frame / grip / trigger / picatinny rail / magazine mesh
         else:
-            if has_tex:
+            if has_pbr:
                 preserved_4k_count += 1
             else:
                 m.data.materials.clear()
@@ -564,7 +755,7 @@ def _split_and_style_glock_slide(
         slide_assigned += 1
 
     print(
-        f"[Hero Glock] Preserved 4K PBR textures on {preserved_4k_count} mesh(es), "
+        f"[Hero Handgun] Preserved 4K PBR materials on {preserved_4k_count} mesh(es), "
         f"fallback-styled {fallback_styled_count} untextured mesh(es), "
         f"rigged {slide_assigned} animated slide part(s)."
     )
@@ -625,9 +816,10 @@ def _build_procedural_glock_fallback(
 
 def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Load real 4K Blendkit Glock 9x19 (`glock_4k_blendkit` primary -> `p320_backup_blendkit` ->
-    `glock_clean_blendkit`), preserve 4K PBR textures, align +X, rig slide blowback,
-    compute exact Frame-1 world-space grip/trigger coordinates, and animate recoil + brass shell + muzzle flash.
+    Load photoreal 4K Tactical P320 Handgun (`p320_tactical_blendkit` primary -> `glock_4k_blendkit` ->
+    `glock_clean_blendkit`), preserve 100% of real 4K PBR worn dark slide, stippled olive-charcoal grip,
+    picatinny rail, trigger & sights, align +X, rig `-0.034 m` slide blowback, report exact vertex-level
+    Frame-1 `grip_center_world` / `trigger_world`, and build V3 explosive multi-layer gunfire VFX (`f=41..78`).
     """
     glock_outer = bpy.data.objects.new("Hero_Glock_Anchor", None)
     glock_outer.empty_display_type = "PLAIN_AXES"
@@ -636,7 +828,8 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
 
     loaded_root = None
     slide_mover = None
-    for aid_key in ("glock_4k_blendkit", "p320_backup_blendkit", "glock_clean_blendkit"):
+    loaded_key = "procedural_fallback"
+    for aid_key in ("p320_tactical_blendkit", "glock_4k_blendkit", "glock_clean_blendkit"):
         aid = C.ASSET_IDS.get(aid_key)
         if not aid:
             continue
@@ -649,10 +842,11 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
             if res is not None:
                 loaded_root = res if isinstance(res, bpy.types.Object) else res.get("root")
                 if loaded_root is not None:
-                    print(f"[Hero Glock] Loaded real Blendkit handgun ({aid_key}: {aid[:8]})")
+                    loaded_key = aid_key
+                    print(f"[Hero Handgun] Loaded real Blendkit tactical handgun ({aid_key}: {aid[:8]})")
                     break
         except Exception as exc:  # noqa: BLE001
-            print(f"[Hero Glock Notice] {aid_key} skipped: {exc}")
+            print(f"[Hero Handgun Notice] {aid_key} skipped: {exc}")
 
     if loaded_root is not None:
         all_objs = _link_tree_to_col(loaded_root, col)
@@ -665,7 +859,7 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         loaded_root, slide_mover = _build_procedural_glock_fallback(col, mats)
         loaded_root.parent = glock_outer
 
-    # Place Glock at exact Frame-1 rest pose & measure exact world-space grip & trigger coordinates!
+    # Place handgun at exact Frame-1 rest pose & measure exact vertex-level grip, trigger & muzzle coords!
     glock_outer.rotation_mode = "XYZ"
     glock_outer.location = Vector(C.GUN_REST_POS)
     glock_outer.rotation_euler = Euler((0.0, 0.0, 0.0), "XYZ")
@@ -687,65 +881,84 @@ def build_hero_glock(col: bpy.types.Collection, mats: dict[str, bpy.types.Materi
         0.5 * (bmin_w.y + bmax_w.y),
         bmin_w.z + 0.55 * (bmax_w.z - bmin_w.z),
     ))
+    muzzle_tip_world = Vector((
+        bmax_w.x + 0.002,
+        0.5 * (bmin_w.y + bmax_w.y),
+        max(C.GUN_MUZZLE_POS[2], bmin_w.z + 0.78 * (bmax_w.z - bmin_w.z)),
+    ))
+    muzzle_local = glock_outer.matrix_world.inverted() @ muzzle_tip_world
     print(
-        f"[Hero Glock Frame-1 Bounds] bmin={tuple(round(v, 4) for v in bmin_w)} "
+        f"[Hero Handgun Frame-1 Bounds ({loaded_key})] bmin={tuple(round(v, 4) for v in bmin_w)} "
         f"bmax={tuple(round(v, 4) for v in bmax_w)} "
         f"grip={tuple(round(v, 4) for v in grip_center_world)} "
-        f"trigger={tuple(round(v, 4) for v in trigger_world)}"
+        f"trigger={tuple(round(v, 4) for v in trigger_world)} "
+        f"muzzle={tuple(round(v, 4) for v in muzzle_tip_world)}"
     )
 
-    # Animate Glock recoil & slide blowback cleanly across Beat 1A + 1B (f=1..168)
+    # Animate handgun recoil muzzle flip (synced 1:1 to C.glock_recoil_at) & -0.034m slide blowback (f=41..54)
+    peak_slide_abs = abs(float(C.glock_recoil_at(float(C.EV["slide_max_back"]))["slide_dx"])) or 0.032
+    slide_scale = max(1.0, 0.034 / peak_slide_abs)
     rx_base, rz_base = 0.0, 0.0
     sample_frames = sorted(
         set(range(1, 76, 2))
-        | {38, 40, 41, 42, 43, 44, 45, 46, 48, 50, 52, 54, 58, 62, 66, 70, 84, 100, 115, 140, 168}
+        | set(range(40, 57))
+        | {38, 58, 62, 66, 70, 84, 100, 115, 140, 168}
     )
     for f in sample_frames:
         rec = C.glock_recoil_at(float(f))
+        pitch_deg = float(rec["pitch_deg"])
         glock_outer.location = Vector((
-            C.GUN_REST_POS[0] + rec["kick_dx"],
+            C.GUN_REST_POS[0] + float(rec["kick_dx"]),
             C.GUN_REST_POS[1],
-            C.GUN_REST_POS[2] + 0.004 * (rec["pitch_deg"] / 9.5),
+            C.GUN_REST_POS[2] + 0.004 * (pitch_deg / 9.5),
         ))
-        glock_outer.rotation_euler = Euler((rx_base, math.radians(-rec["pitch_deg"]), rz_base), "XYZ")
+        glock_outer.rotation_euler = Euler((rx_base, math.radians(-pitch_deg), rz_base), "XYZ")
         glock_outer.keyframe_insert("location", frame=f)
         glock_outer.keyframe_insert("rotation_euler", frame=f)
 
         if slide_mover is not None:
-            # Slide moves along aligned -X of glock_outer (exact meters regardless of Blendkit native scale!)
-            slide_mover.location = Vector((rec["slide_dx"], 0.0, 0.0))
+            # Slide blows back exact -0.034 m along aligned -X of glock_outer across f=41..54!
+            slide_mover.location = Vector((float(rec["slide_dx"]) * slide_scale, 0.0, 0.0))
             slide_mover.keyframe_insert("location", frame=f)
 
-    # Show Glock ONLY on Beat 1A + 1B (f=1..168), leaving any hidden cutter helpers untouched
+    # Show handgun ONLY on Beat 1A + whip-swoop (f=1..114), matching Shooter_Hand hide frame
     for obj in all_glock_objs:
         if obj.type == "MESH" and not _is_renderable_mesh(obj):
             continue
-        _set_visibility_window(obj, 1, 168)
+        _set_visibility_window(obj, 1, 114)
 
-    # ── Ejecting 9mm Brass Shell Casing (f=EV["shell_eject_start"]..168) ──
+    # ── Ejecting 9mm Brass Shell Casing (f=EV["shell_eject_start"]..114) ──
     casing_obj = _build_brass_casing(col, mats)
     casing_obj.rotation_mode = "XYZ"
-    casing_frames = sorted(set(range(C.EV["shell_eject_start"], 169, 2)) | {C.EV["shell_eject_start"], 46, 66, 115, 168})
+    casing_frames = sorted(
+        set(range(C.EV["shell_eject_start"], 115, 2))
+        | {C.EV["shell_eject_start"], 44, 46, 66, 114}
+    )
     for f in casing_frames:
         cx, cy, cz, rx, ry, rz = C.shell_casing_world_at(float(f))
         casing_obj.location = Vector((cx, cy, cz))
         casing_obj.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
         casing_obj.keyframe_insert("location", frame=f)
         casing_obj.keyframe_insert("rotation_euler", frame=f)
-    _set_visibility_window(casing_obj, C.EV["shell_eject_start"], 168)
+    _set_visibility_window(casing_obj, C.EV["shell_eject_start"], 114)
 
-    # ── Crisp Short Muzzle Flash (f=EV["gunshot"]..EV["gunshot"]+3 only) ──
-    flash_obj = _build_muzzle_flash(col, mats)
-    flash_obj.location = Vector((C.GUN_MUZZLE_POS[0] + 0.025, C.GUN_MUZZLE_POS[1], C.GUN_MUZZLE_POS[2]))
-    _set_visibility_window(flash_obj, C.EV["gunshot"], C.EV["gunshot"] + 3)
+    # ── Explosive Multi-Layer Gunfire VFX (f=41..78, visible even at 24 fps!) ──
+    flame_vfx = _build_muzzle_flame_vfx(col, mats, glock_outer, muzzle_local)
+    flash_light = _build_muzzle_flash_light(col)
+    gunsmoke_vfx = _build_gunsmoke_plume(col, mats)
 
     return {
         "anchor": glock_outer,
         "slide": slide_mover,
         "casing": casing_obj,
-        "flash": flash_obj,
+        "flash": flame_vfx["outer"],
+        "flash_core": flame_vfx["core"],
+        "flash_root": flame_vfx["root"],
+        "flash_light": flash_light,
+        "gunsmoke": gunsmoke_vfx,
         "grip_center_world": grip_center_world,
         "trigger_world": trigger_world,
+        "muzzle_world": muzzle_tip_world,
         "bmin_world": bmin_w,
         "bmax_world": bmax_w,
     }
@@ -795,33 +1008,410 @@ def _build_brass_casing(col: bpy.types.Collection, mats: dict[str, bpy.types.Mat
     return obj
 
 
-def _build_muzzle_flash(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> bpy.types.Object:
-    """Compact star-shaped muzzle flash (active only for 4 frames at gunshot)."""
-    bm = bmesh.new()
-    bmesh.ops.create_cone(
-        bm,
-        cap_ends=False,
-        cap_tris=False,
-        segments=12,
-        radius1=0.006,
-        radius2=0.028,
-        depth=0.068,
-        matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"),
+def _build_muzzle_flame_vfx(
+    col: bpy.types.Collection,
+    mats: dict[str, bpy.types.Material],
+    glock_outer: bpy.types.Object,
+    muzzle_local: Vector,
+) -> dict[str, bpy.types.Object]:
+    """
+    6-Frame Multi-Lobe Volumetric Muzzle Flame (`f=41..46`, catches Q2 f=44 AND 24fps frames!):
+      1. `Muzzle_Flame_Outer_Star` (`mats["muzzle_flash"]`):
+         6-wing radial fiery star blast + 6-fluted organic volumetric forward fireball plume.
+      2. `Muzzle_Flame_Inner_Jet` (`mats["muzzle_flame_core"]`):
+         Blazing incandescent white-gold supersonic Mach-diamond core spear + 6 inner hot darts.
+    """
+    f_shot = int(C.EV["gunshot"])   # 41
+    f_end = f_shot + 5              # 46
+
+    outer_mat = mats.get("muzzle_flash") or _fallback_muzzle_flame(
+        "Mat_MuzzleFlash_Fallback", (1.0, 0.44, 0.06, 1.0), 16.0, 0.48
     )
-    for v in bm.verts:
-        if v.co.x > 0.0:
-            ang = math.atan2(v.co.z, v.co.y)
-            spike = 1.0 + 0.42 * math.cos(5.0 * ang)
-            v.co.y *= spike
-            v.co.z *= spike
-    mesh = bpy.data.meshes.new("Muzzle_Flash_9mm")
-    mesh.materials.append(mats["muzzle_flash"])
-    bm.to_mesh(mesh)
-    bm.free()
-    obj = bpy.data.objects.new("Muzzle_Flash_9mm", mesh)
-    col.objects.link(obj)
-    obj.visible_shadow = False
-    return obj
+    core_mat = mats.get("muzzle_flame_core") or _fallback_muzzle_flame(
+        "Mat_MuzzleFlameCore_Fallback", (1.0, 0.92, 0.62, 1.0), 28.0, 0.35
+    )
+
+    flame_root = bpy.data.objects.new("Muzzle_Flame_Root", None)
+    flame_root.empty_display_type = "PLAIN_AXES"
+    flame_root.empty_display_size = 0.03
+    col.objects.link(flame_root)
+    flame_root.parent = glock_outer
+    flame_root.location = muzzle_local.copy()
+    flame_root.rotation_mode = "XYZ"
+
+    # ── 1. Outer 6-Wing Volumetric Fiery Star + Fluted Forward Fireball Plume ──
+    bm_out = bmesh.new()
+
+    # 1a. Forward volumetric 6-fluted blast plume (x = 0.000 .. 0.105 m)
+    plume_stations = [
+        (0.000, 0.0065, 0.10),
+        (0.012, 0.0185, 0.32),
+        (0.028, 0.0310, 0.46),
+        (0.050, 0.0335, 0.42),
+        (0.074, 0.0225, 0.38),
+        (0.092, 0.0105, 0.30),
+        (0.106, 0.0018, 0.15),
+    ]
+    n_seg = 36
+    rings = []
+    v_back = bm_out.verts.new((-0.002, 0.0, 0.0))
+    for st_idx, (xp, rp, flute_amp) in enumerate(plume_stations):
+        ring = []
+        twist = 0.28 * st_idx
+        for j in range(n_seg):
+            ang = 2.0 * math.pi * j / n_seg
+            lobe = (
+                1.0
+                + flute_amp * math.cos(6.0 * ang + twist)
+                + 0.12 * math.sin(3.0 * ang - 0.5 * st_idx)
+            )
+            r_cur = max(0.0012, rp * lobe)
+            ring.append(bm_out.verts.new((xp, r_cur * math.cos(ang), r_cur * math.sin(ang))))
+        rings.append(ring)
+    v_front = bm_out.verts.new((0.112, 0.0, 0.0))
+
+    for j in range(n_seg):
+        nj = (j + 1) % n_seg
+        bm_out.faces.new((v_back, rings[0][nj], rings[0][j]))
+    for k in range(len(rings) - 1):
+        r0, r1 = rings[k], rings[k + 1]
+        for j in range(n_seg):
+            nj = (j + 1) % n_seg
+            bm_out.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+    for j in range(n_seg):
+        nj = (j + 1) % n_seg
+        bm_out.faces.new((rings[-1][j], rings[-1][nj], v_front))
+
+    # 1b. 6 Sculpted Volumetric Radial Fiery Star Wings right outside muzzle crown
+    n_wings = 6
+    for w_idx in range(n_wings):
+        ang = 2.0 * math.pi * (w_idx / n_wings) + 0.18 * math.sin(w_idx * 1.7)
+        wing_len = 0.056 + 0.012 * (0.5 + 0.5 * math.cos(w_idx * 2.3 + 0.4))
+        fwd_sweep = 0.022 + 0.008 * (w_idx % 2)
+        dir_r = Vector((fwd_sweep, wing_len * math.cos(ang), wing_len * math.sin(ang)))
+        axis_u = dir_r.normalized()
+        side_t = Vector((0.0, -math.sin(ang), math.cos(ang))).normalized()
+        side_n = axis_u.cross(side_t).normalized()
+
+        base_pt = Vector((0.008, 0.005 * math.cos(ang), 0.005 * math.sin(ang)))
+        w_stations = [
+            (0.00, 0.0075, 0.0065),
+            (0.32, 0.0145, 0.0095),
+            (0.68, 0.0105, 0.0068),
+            (0.92, 0.0040, 0.0028),
+        ]
+        n_wseg = 8
+        w_rings = []
+        v_wbase = bm_out.verts.new(base_pt - axis_u * 0.003)
+        for u_s, rt, rn in w_stations:
+            ctr = base_pt + dir_r * u_s
+            wr = []
+            for j in range(n_wseg):
+                ph = 2.0 * math.pi * j / n_wseg
+                pt = ctr + side_t * (rt * math.cos(ph)) + side_n * (rn * math.sin(ph))
+                wr.append(bm_out.verts.new(pt))
+            w_rings.append(wr)
+        v_wtip = bm_out.verts.new(base_pt + dir_r * 1.04)
+
+        for j in range(n_wseg):
+            nj = (j + 1) % n_wseg
+            bm_out.faces.new((v_wbase, w_rings[0][nj], w_rings[0][j]))
+        for k in range(len(w_rings) - 1):
+            r0, r1 = w_rings[k], w_rings[k + 1]
+            for j in range(n_wseg):
+                nj = (j + 1) % n_wseg
+                bm_out.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+        for j in range(n_wseg):
+            nj = (j + 1) % n_wseg
+            bm_out.faces.new((w_rings[-1][j], w_rings[-1][nj], v_wtip))
+
+    bmesh.ops.recalc_face_normals(bm_out, faces=bm_out.faces)
+    outer_mesh = bpy.data.meshes.new("Muzzle_Flame_Outer_Star")
+    outer_mesh.materials.append(outer_mat)
+    bm_out.to_mesh(outer_mesh)
+    bm_out.free()
+    for p in outer_mesh.polygons:
+        p.use_smooth = True
+
+    outer_obj = bpy.data.objects.new("Muzzle_Flame_Outer_Star", outer_mesh)
+    col.objects.link(outer_obj)
+    outer_obj.parent = flame_root
+    outer_obj.rotation_mode = "XYZ"
+    outer_obj.visible_shadow = False
+
+    # ── 2. Blazing White-Gold Supersonic Inner Core Jet + 6 Hot Inner Star Darts ──
+    bm_core = bmesh.new()
+    core_stations = [
+        (-0.002, 0.0045),
+        (0.010, 0.0125),
+        (0.024, 0.0175),
+        (0.040, 0.0110),  # Mach shock pinch
+        (0.054, 0.0145),  # Secondary bright Mach diamond
+        (0.068, 0.0068),
+        (0.078, 0.0012),
+    ]
+    n_cseg = 24
+    c_rings = []
+    v_cback = bm_core.verts.new((-0.004, 0.0, 0.0))
+    for xp, rp in core_stations:
+        cr = []
+        for j in range(n_cseg):
+            ang = 2.0 * math.pi * j / n_cseg
+            lobe = 1.0 + 0.14 * math.cos(6.0 * ang)
+            cr.append(bm_core.verts.new((xp, rp * lobe * math.cos(ang), rp * lobe * math.sin(ang))))
+        c_rings.append(cr)
+    v_ctip = bm_core.verts.new((0.084, 0.0, 0.0))
+
+    for j in range(n_cseg):
+        nj = (j + 1) % n_cseg
+        bm_core.faces.new((v_cback, c_rings[0][nj], c_rings[0][j]))
+    for k in range(len(c_rings) - 1):
+        r0, r1 = c_rings[k], c_rings[k + 1]
+        for j in range(n_cseg):
+            nj = (j + 1) % n_cseg
+            bm_core.faces.new((r0[j], r0[nj], r1[nj], r1[j]))
+    for j in range(n_cseg):
+        nj = (j + 1) % n_cseg
+        bm_core.faces.new((c_rings[-1][j], c_rings[-1][nj], v_ctip))
+
+    # 6 compact white-hot inner radial darts nestled inside the outer star wings
+    for w_idx in range(n_wings):
+        ang = 2.0 * math.pi * (w_idx / n_wings) + 0.18 * math.sin(w_idx * 1.7)
+        dart_len = 0.026 + 0.005 * (w_idx % 2)
+        dir_d = Vector((0.011, dart_len * math.cos(ang), dart_len * math.sin(ang)))
+        axis_u = dir_d.normalized()
+        side_t = Vector((0.0, -math.sin(ang), math.cos(ang))).normalized()
+        side_n = axis_u.cross(side_t).normalized()
+        base_pt = Vector((0.005, 0.003 * math.cos(ang), 0.003 * math.sin(ang)))
+        mid_pt = base_pt + dir_d * 0.42
+        v_db = bm_core.verts.new(base_pt)
+        ring_d = [
+            bm_core.verts.new(mid_pt + side_t * 0.0055),
+            bm_core.verts.new(mid_pt + side_n * 0.0045),
+            bm_core.verts.new(mid_pt - side_t * 0.0055),
+            bm_core.verts.new(mid_pt - side_n * 0.0045),
+        ]
+        v_dt = bm_core.verts.new(base_pt + dir_d)
+        for j in range(4):
+            nj = (j + 1) % 4
+            bm_core.faces.new((v_db, ring_d[nj], ring_d[j]))
+            bm_core.faces.new((ring_d[j], ring_d[nj], v_dt))
+
+    bmesh.ops.recalc_face_normals(bm_core, faces=bm_core.faces)
+    core_mesh = bpy.data.meshes.new("Muzzle_Flame_Inner_Jet")
+    core_mesh.materials.append(core_mat)
+    bm_core.to_mesh(core_mesh)
+    bm_core.free()
+    for p in core_mesh.polygons:
+        p.use_smooth = True
+
+    core_obj = bpy.data.objects.new("Muzzle_Flame_Inner_Jet", core_mesh)
+    col.objects.link(core_obj)
+    core_obj.parent = flame_root
+    core_obj.rotation_mode = "XYZ"
+    core_obj.visible_shadow = False
+
+    # Dynamic 6-frame scale & fiery roll pulse across f=41..46 (peaking on f=42..44 for Q2 & 24fps!)
+    pulse_schedule = [
+        # (frame, outer_sc_xyz, core_sc_xyz, roll_deg)
+        (f_shot + 0, (0.96, 0.92, 0.92), (1.12, 1.08, 1.08), 0.0),
+        (f_shot + 1, (1.26, 1.24, 1.24), (1.32, 1.26, 1.26), 18.0),
+        (f_shot + 2, (1.34, 1.30, 1.30), (1.22, 1.18, 1.18), -14.0),
+        (f_shot + 3, (1.24, 1.20, 1.20), (1.12, 1.08, 1.08), 24.0),  # f=44 Q2 HERO!
+        (f_shot + 4, (0.90, 0.86, 0.86), (0.74, 0.70, 0.70), -10.0),
+        (f_shot + 5, (0.54, 0.50, 0.50), (0.38, 0.35, 0.35), 16.0),
+    ]
+    for f, osc, csc, rdeg in pulse_schedule:
+        outer_obj.scale = Vector(osc)
+        outer_obj.rotation_euler = Euler((math.radians(rdeg), 0.0, 0.0), "XYZ")
+        outer_obj.keyframe_insert("scale", frame=f)
+        outer_obj.keyframe_insert("rotation_euler", frame=f)
+
+        core_obj.scale = Vector(csc)
+        core_obj.rotation_euler = Euler((math.radians(-0.7 * rdeg), 0.0, 0.0), "XYZ")
+        core_obj.keyframe_insert("scale", frame=f)
+        core_obj.keyframe_insert("rotation_euler", frame=f)
+
+    for obj in (flame_root, outer_obj, core_obj):
+        _set_visibility_window(obj, f_shot, f_end)
+
+    return {"root": flame_root, "outer": outer_obj, "core": core_obj}
+
+
+def _build_muzzle_flash_light(col: bpy.types.Collection) -> bpy.types.Object:
+    """
+    Real fiery orange Cycles point light (`Muzzle_Flash_Light`) casting warm orange firelight
+    onto the P320 slide, barrel, and shooter's fingers:
+      - Pos: `GUN_MUZZLE_POS + (0.045, -0.02, 0.005)`, Color: `(1.0, 0.55, 0.14)`
+      - Energy: `0W` @ f=40, `145W` @ f=41..43, `85W` @ f=44..45, `25W` @ f=46, `0W` @ f=47.
+    """
+    light_data = bpy.data.lights.new(name="Muzzle_Flash_Light", type="POINT")
+    light_data.color = (1.0, 0.55, 0.14)
+    light_data.energy = 0.0
+    light_data.shadow_soft_size = 0.045
+
+    light_obj = bpy.data.objects.new(name="Muzzle_Flash_Light", object_data=light_data)
+    col.objects.link(light_obj)
+    light_obj.location = Vector((
+        C.GUN_MUZZLE_POS[0] + 0.045,
+        C.GUN_MUZZLE_POS[1] - 0.020,
+        C.GUN_MUZZLE_POS[2] + 0.005,
+    ))
+
+    energy_keys = [
+        (1, 0.0),
+        (40, 0.0),
+        (41, 145.0),
+        (42, 145.0),
+        (43, 145.0),
+        (44, 85.0),
+        (45, 85.0),
+        (46, 25.0),
+        (47, 0.0),
+        (168, 0.0),
+    ]
+    for f, watts in energy_keys:
+        light_data.energy = watts
+        light_data.keyframe_insert("energy", frame=f)
+    _set_fcurve_interpolation(light_data, ("energy",), "LINEAR")
+    _set_visibility_window(light_obj, 41, 46)
+    return light_obj
+
+
+def _build_gunsmoke_plume(
+    col: bpy.types.Collection,
+    mats: dict[str, bpy.types.Material],
+) -> list[bpy.types.Object]:
+    """
+    Billowing Gunsmoke Plume (`f=43..78`):
+    4 organic multi-harmonic displaced translucent smoke clouds using `mats["gunsmoke_puff"]`
+    (with clamped LINEAR `Smoke_Fade` dissolve), expanding & drifting forward-up from the
+    muzzle AND curling upward from the open slide ejection port!
+    """
+    base_smoke_mat = mats.get("gunsmoke_puff") or _fallback_gunsmoke_puff()
+    mx, my, mz = C.GUN_MUZZLE_POS
+    ex, ey, ez = C.GUN_EJECT_PORT
+
+    cloud_specs = [
+        # (name, seed, f_start, f_end, base_r, start_pos, end_pos, sc_start, sc_end, rot_end_deg)
+        (
+            "Gunsmoke_Puff_1_MuzzleLead",
+            11,
+            43,
+            78,
+            0.032,
+            (mx + 0.016, my - 0.002, mz + 0.004),
+            (mx + 0.165, my - 0.020, mz + 0.072),
+            0.34,
+            2.15,
+            (42.0, -28.0, 55.0),
+        ),
+        (
+            "Gunsmoke_Puff_2_MuzzleRise",
+            23,
+            44,
+            78,
+            0.028,
+            (mx + 0.004, my - 0.008, mz + 0.010),
+            (mx + 0.095, my - 0.028, mz + 0.105),
+            0.28,
+            1.95,
+            (-36.0, 48.0, -40.0),
+        ),
+        (
+            "Gunsmoke_Puff_3_MuzzleVortex",
+            37,
+            43,
+            78,
+            0.029,
+            (mx + 0.028, my + 0.010, mz - 0.006),
+            (mx + 0.135, my + 0.018, mz + 0.044),
+            0.30,
+            1.88,
+            (30.0, 38.0, 62.0),
+        ),
+        (
+            "Gunsmoke_Puff_4_EjectPort",
+            53,
+            44,
+            78,
+            0.021,
+            (ex + 0.004, ey - 0.006, ez + 0.006),
+            (ex - 0.020, ey - 0.034, ez + 0.096),
+            0.26,
+            1.72,
+            (-45.0, -26.0, 48.0),
+        ),
+    ]
+
+    built: list[bpy.types.Object] = []
+    for name, seed, f0, f1, base_r, p0, p1, sc0, sc1, rot1 in cloud_specs:
+        # Build organic displaced volumetric cloud mesh (multi-harmonic billowing lobes)
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=base_r)
+        for v in bm.verts:
+            co = v.co
+            n = co.normalized()
+            lobe = (
+                1.0
+                + 0.24 * math.sin(3.0 * n.x + 2.5 * n.y + seed * 0.7)
+                + 0.18 * math.cos(4.0 * n.y - 3.2 * n.z + seed * 1.3)
+                + 0.14 * math.sin(5.0 * n.z + 2.8 * n.x - seed * 0.9)
+            )
+            # Slightly elongated billow along flow direction
+            v.co = Vector((co.x * lobe * 1.18, co.y * lobe * 0.95, co.z * lobe * 0.98))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+
+        fade_keys = [
+            (f0 - 1, 0.00),
+            (f0, 0.65),
+            (min(f0 + 3, f1), 1.00),
+            (56, 0.84),
+            (66, 0.44),
+            (73, 0.14),
+            (f1, 0.00),
+        ]
+        puff_mat = _make_fading_gunsmoke_material(base_smoke_mat, f"Mat_{name}", fade_keys)
+
+        mesh = bpy.data.meshes.new(name)
+        mesh.materials.append(puff_mat)
+        bm.to_mesh(mesh)
+        bm.free()
+        for p in mesh.polygons:
+            p.use_smooth = True
+
+        obj = bpy.data.objects.new(name, mesh)
+        col.objects.link(obj)
+        obj.rotation_mode = "XYZ"
+        obj.visible_shadow = False
+
+        kf_list = sorted(set(range(f0, f1 + 1, 4)) | {f0, 44, 46, 52, 60, 68, f1})
+        for f in kf_list:
+            u = C.clamp((f - f0) / max(1.0, float(f1 - f0)), 0.0, 1.0)
+            # Snappy initial muzzle blast expansion easing smoothly into lazy upward drift!
+            u_pos = math.pow(u, 0.62)
+            u_sc = math.pow(u, 0.54)
+            obj.location = Vector((
+                C.lerp(p0[0], p1[0], u_pos),
+                C.lerp(p0[1], p1[1], u_pos),
+                C.lerp(p0[2], p1[2], u_pos),
+            ))
+            sc = C.lerp(sc0, sc1, u_sc)
+            obj.scale = Vector((sc * 1.08, sc, sc * 0.96))
+            obj.rotation_euler = Euler((
+                math.radians(rot1[0] * u),
+                math.radians(rot1[1] * u),
+                math.radians(rot1[2] * u),
+            ), "XYZ")
+            obj.keyframe_insert("location", frame=f)
+            obj.keyframe_insert("scale", frame=f)
+            obj.keyframe_insert("rotation_euler", frame=f)
+
+        _set_visibility_window(obj, f0, f1)
+        built.append(obj)
+
+    return built
+
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -1161,10 +1751,12 @@ def _build_vest_impact_vfx(col: bpy.types.Collection, mats: dict[str, bpy.types.
 
 def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Build ALL V2 Director's Cut BIG heroic bullets + Beat 2B Vest-Impact VFX:
-      1. `Bullet_9mm_Stage1` (`scale_mult=2.85`): Glock exit -> wide flight -> spin macro -> direct vest hit (`f=41..348`).
+    Build ALL V3 Cinema Director's Cut BIG heroic bullets + Beat 2B Vest-Impact VFX:
+      1. `Bullet_9mm_Stage1` (`scale_mult=2.85`): P320 exit -> bullet-tail chase -> direct vest hit (`f=41..348`).
       2. `_build_vest_impact_vfx`: crisp radial copper/white sparks + expanding charcoal fabric puff (`f=305..344`).
-      3. `Bullet_9mm_Stage2_Hero` (`scale_mult=2.15`): progressive mushrooming through 6 vest layers (`f=661..1500`).
+      3. `Bullet_9mm_Stage2_Hero` (`scale_mult=2.15`): VISIBLE & poised spinning right in front of Layer 1
+         at `(layer1_x(f) - 0.048, oy, oz)` during Beat 3 (`f=349..660`), then driving seamlessly into L1
+         (`f=661..715`) and progressively mushrooming across all 6 vest layers (`f=661..1500`).
       4. `Bullet_9mm_Heroic_Beat6` (`scale_mult=2.20`, `Mushroom_Flat=1.0`): Beat 6 vest lodged -> pluck -> throw (`f=1501..2010`).
     """
     # 1. Stage 1 BIG 2.85x clean spinning copper 9mm bullet (Beat 1A..Beat 2B — Shots Q2, Q3, Q4, Q5!)
@@ -1180,7 +1772,7 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
         set(range(C.EV["gunshot"], 349, 2))
         | set(range(C.EV["gunshot"], 56))
         | set(range(298, 349))
-        | {115, 235, 305, 308, 348}
+        | {44, 115, 155, 235, 245, 305, 308, 348}
     )
     for f in s1_frames:
         x, y, z, spin = C.stage1_bullet_world_at(float(f))
@@ -1193,7 +1785,8 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     # 1b. Beat 2B Direct Vest-Impact Sparks + Fabric Dust Ring (f=305..344)
     impact_vfx = _build_vest_impact_vfx(col, mats)
 
-    # 2. Stage 2 BIG 2.15x progressive mushrooming copper 9mm bullet (Beat 4 & Beat 5 — Shots Q7..Q10!)
+    # 2. Stage 2 BIG 2.15x copper 9mm bullet — POISED in front of L1 during Beat 3 (f=349..660),
+    #    driving seamlessly into L1 (f=661..715) & mushrooming through all 6 vest layers (f=661..1500)!
     b2 = _create_round_nose_9mm_bullet_mesh(
         "Bullet_9mm_Stage2_Hero",
         mats["copper_mushroom"],
@@ -1203,25 +1796,54 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     col.objects.link(b2)
     b2.rotation_mode = "XYZ"
     sks = b2.data.shape_keys.key_blocks
+    oy_s2, oz_s2 = C.STAGE2_IMPACT_YZ
+    f_hit_l1 = int(C.EV["hit_l1"])  # 715
+    x_poised_660 = C.layer_world_x_at(0, 660.0) - 0.048
+    x_hit_l1 = float(C.stage2_bullet_state_at(float(f_hit_l1))["x"])
+
     s2_frames = sorted(
-        set(range(660, 1501, 3))
+        set(range(349, 661, 4))
+        | set(range(661, 1501, 3))
         | {
-            660, 661, 715, 755, 760, 805, 850, 905, 935, 958,
+            349, 362, 415, 450, 520, 610, 656, 660, 661, 680, 700, 715,
+            755, 760, 805, 850, 905, 935, 958,
             1006, 1008, 1075, 1110, 1140, 1141, 1145, 1335, 1345, 1395, 1418, 1446, 1500,
         }
     )
     for f in s2_frames:
         st = C.stage2_bullet_state_at(float(f))
-        b2.location = Vector((st["x"], st["y"], st["z"]))
-        b2.rotation_euler = Euler((math.radians(st["spin_deg"]), 0.0, 0.0), "XYZ")
+        if f <= 660:
+            # Hovering & spinning dramatically 4.8cm in front of Layer 1 while vest layers open behind it!
+            bx = C.layer_world_x_at(0, float(f)) - 0.048
+            by, bz = oy_s2, oz_s2
+            # Smooth slow-mo forward spin arriving cleanly at 0.0 deg at f=660 (0.000 deg jump into Beat 4!)
+            spin_deg = (float(f) - 660.0) * 10.0
+            mush_mid_v = 0.0
+            mush_flat_v = 0.0
+        elif f < f_hit_l1:
+            # Seamless ballistic surge from exact poised f=660 X straight into Layer 1 nose strike at f=715!
+            u_in = (float(f) - 660.0) / max(1.0, float(f_hit_l1 - 660))
+            bx = C.lerp(x_poised_660, x_hit_l1, u_in)
+            by, bz = float(st["y"]), float(st["z"])
+            spin_deg = float(st["spin_deg"])
+            mush_mid_v = float(st["mush_mid"]) * (1.0 - float(st["mush_flat"]))
+            mush_flat_v = float(st["mush_flat"])
+        else:
+            bx, by, bz = float(st["x"]), float(st["y"]), float(st["z"])
+            spin_deg = float(st["spin_deg"])
+            mush_mid_v = float(st["mush_mid"]) * (1.0 - float(st["mush_flat"]))
+            mush_flat_v = float(st["mush_flat"])
+
+        b2.location = Vector((bx, by, bz))
+        b2.rotation_euler = Euler((math.radians(spin_deg), 0.0, 0.0), "XYZ")
         b2.keyframe_insert("location", frame=f)
         b2.keyframe_insert("rotation_euler", frame=f)
 
-        sks["Mushroom_Mid"].value = st["mush_mid"] * (1.0 - st["mush_flat"])
-        sks["Mushroom_Flat"].value = st["mush_flat"]
+        sks["Mushroom_Mid"].value = mush_mid_v
+        sks["Mushroom_Flat"].value = mush_flat_v
         sks["Mushroom_Mid"].keyframe_insert("value", frame=f)
         sks["Mushroom_Flat"].keyframe_insert("value", frame=f)
-    _set_visibility_window(b2, 661, 1500)
+    _set_visibility_window(b2, 349, 1500)
 
     # 3. Beat 6 BIG 2.20x Heroic Flattened Copper Slug (lodged -> plucked -> heroically flicked!)
     b6 = _create_round_nose_9mm_bullet_mesh(
@@ -1234,7 +1856,7 @@ def build_bullets(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]
     b6.data.shape_keys.key_blocks["Mushroom_Flat"].value = 1.0
     b6.rotation_mode = "XYZ"
     b6.rotation_euler = Euler((0.0, 0.0, math.radians(26.0)), "XYZ")
-    # Default lodged animation (overridden with exact fingertip pluck & throw by attach_beat6_heroic_slug_handoff)
+    # Default lodged animation (overridden with exact 0.000mm fingertip anchor by attach_beat6_heroic_slug_handoff)
     for f in (1501, 1515, 1530, 1550, 1605, 1734, 1875, 2010):
         rec = C.target_body_recoil_at(float(f))
         b6.location = Vector((
@@ -1502,8 +2124,85 @@ def _build_beat3_layer_labels(
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. 6-Layer 3D Exploding Vest Stack (Zero-Occlusion Beat 4C & Beat 5!)
+# 4. 6-Layer 3D Exploding SAPI Bulletproof Vest Stack (Zero-Occlusion Beat 4C & Beat 5!)
 # ─────────────────────────────────────────────────────────────────────────────
+
+def _sapi_plate_dims(width_y: float, height_z: float) -> tuple[float, float, float, float, float, float]:
+    """
+    Canonical ergonomic SAPI / Bulletproof Vest Chest-Plate Octagon parameters:
+      - Upper left & right tactical shoulder bevels: `z > 0.12 * height_z` tapers inward cleanly
+        from full chest width (`0.50 * width_y`) to collar width (`0.24 * width_y`) at ~34-42° vest cut!
+      - Subtle ergonomic lower waist bevels (`z < -0.40 * height_z` to `0.40 * width_y`) complete
+        the iconic 8-sided ballistic chest-plate silhouette.
+    Returns `(hy, hz, y_top, z_sh, y_bot, z_bot)`.
+    """
+    hy = 0.5 * width_y
+    hz = 0.5 * height_z
+    y_top = 0.24 * width_y
+    z_sh = 0.12 * height_z
+    y_bot = 0.40 * width_y
+    z_bot = -0.40 * height_z
+    return (hy, hz, y_top, z_sh, y_bot, z_bot)
+
+
+def _sapi_max_y_at_z(z: float, width_y: float, height_z: float) -> float:
+    """Exact half-width `|y|` of the SAPI bulletproof vest chest-plate octagon at height `z`."""
+    hy, hz, y_top, z_sh, y_bot, z_bot = _sapi_plate_dims(width_y, height_z)
+    if z > z_sh:
+        u = C.clamp((z - z_sh) / max(1e-6, hz - z_sh), 0.0, 1.0)
+        return C.lerp(hy, y_top, u)
+    if z < z_bot:
+        u = C.clamp((z_bot - z) / max(1e-6, z_bot + hz), 0.0, 1.0)
+        return C.lerp(hy, y_bot, u)
+    return hy
+
+
+def _sapi_z_bounds_at_y(y: float, width_y: float, height_z: float) -> tuple[float, float]:
+    """Exact `(z_min, z_max)` vertical span inside the SAPI vest chest-plate octagon at horizontal `y`."""
+    hy, hz, y_top, z_sh, y_bot, z_bot = _sapi_plate_dims(width_y, height_z)
+    ay = abs(y)
+    if ay <= y_top:
+        z_max = hz
+    else:
+        u_top = C.clamp((ay - y_top) / max(1e-6, hy - y_top), 0.0, 1.0)
+        z_max = C.lerp(hz, z_sh, u_top)
+    if ay <= y_bot:
+        z_min = -hz
+    else:
+        u_bot = C.clamp((ay - y_bot) / max(1e-6, hy - y_bot), 0.0, 1.0)
+        z_min = C.lerp(-hz, z_bot, u_bot)
+    return (z_min, z_max)
+
+
+def _sapi_perimeter_points_32(width_y: float, height_z: float) -> list[tuple[float, float]]:
+    """
+    Generate 32 strictly CCW perimeter `(y, z)` vertices along the exact 8-sided SAPI
+    bulletproof vest chest-plate octagon, hitting ALL 8 sharp tactical bevel corners cleanly
+    with zero rounding (`32 = 8 tear petals * 4 sub-arcs`).
+    """
+    hy, hz, y_top, z_sh, y_bot, z_bot = _sapi_plate_dims(width_y, height_z)
+    corners: list[tuple[float, float]] = [
+        (hy, z_bot),     # 0: Right waist knee
+        (hy, z_sh),      # 1: Right shoulder bevel start
+        (y_top, hz),     # 2: Top-right collar corner
+        (-y_top, hz),    # 3: Top-left collar corner
+        (-hy, z_sh),     # 4: Left shoulder bevel start
+        (-hy, z_bot),    # 5: Left waist knee
+        (-y_bot, -hz),   # 6: Bottom-left hem corner
+        (y_bot, -hz),    # 7: Bottom-right hem corner
+    ]
+    # Segment counts summing to 32 (left-right symmetric, uniform angular density!)
+    seg_counts = (4, 4, 4, 4, 4, 2, 8, 2)
+    pts: list[tuple[float, float]] = []
+    n_c = len(corners)
+    for idx, n_seg in enumerate(seg_counts):
+        p0 = corners[idx]
+        p1 = corners[(idx + 1) % n_c]
+        for s in range(n_seg):
+            t = s / float(n_seg)
+            pts.append((C.lerp(p0[0], p1[0], t), C.lerp(p0[1], p1[1], t)))
+    return pts
+
 
 def _build_tearable_panel(
     name: str,
@@ -1514,36 +2213,35 @@ def _build_tearable_panel(
     col: bpy.types.Collection,
 ) -> bpy.types.Object:
     """
-    Build a slightly curved ergonomic vest layer with a high-detail 8-petal polar tear zone
-    at the center (Y=0, Z=0). Sized cleanly for the bold 2.15x Stage 2 copper bullet:
-    at `Tear = 0.0` it is 100% seamless; at `Tear = 1.0` the 8 jagged fabric/Kevlar petals
-    violently peel forward (+X) and outward around a real punched hole!
+    Build a curved ergonomic SAPI Bulletproof Vest Chest-Plate layer (8-sided tactical vest
+    octagon silhouette with 42° shoulder bevels) featuring a high-detail 8-petal polar tear zone
+    at the impact center (Y=0, Z=0). At `Tear = 0.0` it is 100% seamless; at `Tear = 1.0` the 8
+    jagged Cordura/Kevlar petals violently peel forward (+X) and outward around the punched hole!
     """
     n_petals = 8
+    sub_per_petal = 4
     r_hole = 0.0195   # Wide enough for 2.15x bullet (R=9.7mm) with zero clipping!
     r_outer = 0.036
 
     bm = bmesh.new()
+    half_y = 0.5 * width_y
 
     def _curve_x(y: float) -> float:
-        return 0.014 * ((y / (0.5 * width_y)) ** 2)
+        return 0.014 * ((y / half_y) ** 2)
 
-    n_ring = n_petals * 2
+    # Exact 32 CCW SAPI vest chest-plate octagon outer perimeter vertices
+    outer_pts = _sapi_perimeter_points_32(width_y, height_z)
+    n_ring = len(outer_pts)  # 32 = n_petals * sub_per_petal
+    ring_angles = [math.atan2(zo, yo) for yo, zo in outer_pts]
+
     ring_inner = []
     ring_outer = []
-    half_y = 0.5 * width_y
-    half_z = 0.5 * height_z
-
     for i in range(n_ring):
-        ang = 2.0 * math.pi * i / n_ring
+        yo, zo = outer_pts[i]
+        ang = ring_angles[i]
         ca, sa = math.cos(ang), math.sin(ang)
         yi, zi = r_outer * ca, r_outer * sa
         ring_inner.append(bm.verts.new((_curve_x(yi), yi, zi)))
-
-        ty = half_y / max(1e-5, abs(ca))
-        tz = half_z / max(1e-5, abs(sa))
-        t_box = min(ty, tz)
-        yo, zo = t_box * ca, t_box * sa
         ring_outer.append(bm.verts.new((_curve_x(yo), yo, zo)))
 
     ring_mid = []
@@ -1559,7 +2257,7 @@ def _build_tearable_panel(
 
     ring_hole = []
     for i in range(n_ring):
-        ang = 2.0 * math.pi * i / n_ring
+        ang = ring_angles[i]
         yh, zh = r_hole * math.cos(ang), r_hole * math.sin(ang)
         ring_hole.append(bm.verts.new((_curve_x(yh), yh, zh)))
 
@@ -1567,30 +2265,24 @@ def _build_tearable_panel(
         ni = (i + 1) % n_ring
         bm.faces.new((ring_hole[i], ring_inner[i], ring_inner[ni], ring_hole[ni]))
 
-    # 8 separate triangular tear petals attached ONLY at r_hole
+    # 8 separate triangular tear petals attached ONLY at r_hole (4 smooth sub-arcs per petal!)
     bm.verts.ensure_lookup_table()
+    r_m = r_hole * 0.52
     for p_idx in range(n_petals):
-        i0 = p_idx * 2
-        i1 = p_idx * 2 + 1
-        i2 = (p_idx * 2 + 2) % n_ring
-        a0 = 2.0 * math.pi * i0 / n_ring
-        a1 = 2.0 * math.pi * i1 / n_ring
-        a2 = 2.0 * math.pi * i2 / n_ring
+        base_i = p_idx * sub_per_petal
+        idx_seq = [(base_i + k) % n_ring for k in range(sub_per_petal + 1)]
+        v_h = [ring_hole[idx] for idx in idx_seq]
+        a_seq = [ring_angles[idx] for idx in idx_seq]
+        v_m = [
+            bm.verts.new((_curve_x(r_m * math.cos(ak)), r_m * math.cos(ak), r_m * math.sin(ak)))
+            for ak in a_seq
+        ]
+        a_mid = a_seq[sub_per_petal // 2]
+        v_tip = bm.verts.new((0.0, 0.0005 * math.cos(a_mid), 0.0005 * math.sin(a_mid)))
 
-        v_h0 = ring_hole[i0]
-        v_h1 = ring_hole[i1]
-        v_h2 = ring_hole[i2]
-
-        r_m = r_hole * 0.52
-        v_m0 = bm.verts.new((_curve_x(r_m * math.cos(a0)), r_m * math.cos(a0), r_m * math.sin(a0)))
-        v_m1 = bm.verts.new((_curve_x(r_m * math.cos(a1)), r_m * math.cos(a1), r_m * math.sin(a1)))
-        v_m2 = bm.verts.new((_curve_x(r_m * math.cos(a2)), r_m * math.cos(a2), r_m * math.sin(a2)))
-        v_tip = bm.verts.new((0.0, 0.0005 * math.cos(a1), 0.0005 * math.sin(a1)))
-
-        bm.faces.new((v_h0, v_m0, v_m1, v_h1))
-        bm.faces.new((v_h1, v_m1, v_m2, v_h2))
-        bm.faces.new((v_m0, v_tip, v_m1))
-        bm.faces.new((v_m1, v_tip, v_m2))
+        for k in range(sub_per_petal):
+            bm.faces.new((v_h[k], v_m[k], v_m[k + 1], v_h[k + 1]))
+            bm.faces.new((v_m[k], v_tip, v_m[k + 1]))
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
@@ -1626,6 +2318,7 @@ def _build_tearable_panel(
     sol = obj.modifiers.new(name="Solidify", type="SOLIDIFY")
     sol.thickness = thickness
     sol.offset = 0.0
+    sol.use_even_offset = True
     return obj
 
 
@@ -1680,25 +2373,40 @@ def _build_deformable_grid_panel(
     col: bpy.types.Collection,
 ) -> bpy.types.Object:
     """
-    Build a high-resolution curved armor panel with a smooth impact deformation Shape Key:
+    Build a high-resolution curved ergonomic SAPI Bulletproof Vest Chest-Plate panel (100% pure-quad
+    exact SAPI octagon with razor-sharp shoulder bevels matching Layers 1-3 to 0.000mm!) with smooth
+    impact deformation Shape Key:
       - Layer 4 (Kevlar 3): deep impact crater pocket cradling the 2.15x mushroomed copper flower!
       - Layer 5 (Catch Mesh): deep 4.6cm soccer-net trampoline cone + radial pull wrinkles!
       - Layer 6 (Trauma Foam): soft broad cushion depression absorbing the net bulge!
     """
     bm = bmesh.new()
     verts_grid = []
-    half_y = 0.5 * width_y
-    half_z = 0.5 * height_z
-    for iz in range(grid_n + 1):
+    half_y, half_z, _, z_sh, _, z_bot = _sapi_plate_dims(width_y, height_z)
+
+    # Piecewise-linear Z rows landing EXACTLY on `z_bot` and `z_sh` so all 8 SAPI corners stay razor-crisp!
+    n_bot = max(4, int(round(grid_n * 0.10)))
+    n_top = max(12, int(round(grid_n * 0.38)))
+    n_mid = max(8, grid_n - n_bot - n_top)
+    z_rows: list[float] = []
+    for k in range(n_bot):
+        z_rows.append(C.lerp(-half_z, z_bot, k / float(n_bot)))
+    for k in range(n_mid):
+        z_rows.append(C.lerp(z_bot, z_sh, k / float(n_mid)))
+    for k in range(n_top + 1):
+        z_rows.append(C.lerp(z_sh, half_z, k / float(n_top)))
+
+    n_z_quads = len(z_rows) - 1
+    for vz in z_rows:
         row = []
-        vz = -half_z + height_z * (iz / grid_n)
+        row_hy = _sapi_max_y_at_z(vz, width_y, height_z)
         for iy in range(grid_n + 1):
-            vy = -half_y + width_y * (iy / grid_n)
+            vy = -row_hy + 2.0 * row_hy * (iy / float(grid_n))
             vx = 0.014 * ((vy / half_y) ** 2)
             row.append(bm.verts.new((vx, vy, vz)))
         verts_grid.append(row)
 
-    for iz in range(grid_n):
+    for iz in range(n_z_quads):
         for iy in range(grid_n):
             bm.faces.new((
                 verts_grid[iz][iy],
@@ -1741,6 +2449,7 @@ def _build_deformable_grid_panel(
     sol = obj.modifiers.new(name="Solidify", type="SOLIDIFY")
     sol.thickness = thickness
     sol.offset = 0.0
+    sol.use_even_offset = True
     return obj
 
 
@@ -1752,15 +2461,17 @@ def _build_kevlar_net_overlay_cords(
     col: bpy.types.Collection,
 ) -> bpy.types.Object:
     """
-    Overlay real 3D warp & weft braided Kevlar cords across Layer 5 (Catch Mesh)
-    using matching Net_Stretch Shape Key so the viewer literally sees individual threads
-    stretching like a net cone to catch the flattened copper mushroom bullet!
+    Overlay real 3D warp & weft braided Kevlar cords across Layer 5 (Catch Mesh), clipped
+    precisely to the ergonomic SAPI bulletproof vest chest-plate octagon silhouette with matching
+    `Net_Stretch` Shape Key so every thread stretches like a net cone inside the vest outline!
     """
     bm = bmesh.new()
     n_lines = 13
     n_pts = 32
-    half_y = 0.5 * width_y * 0.94
-    half_z = 0.5 * height_z * 0.94
+    w_in = width_y * 0.94
+    h_in = height_z * 0.94
+    half_y = 0.5 * w_in
+    half_z = 0.5 * h_in
     half_r = 0.00068
 
     def _add_cord(pts_3d: list[Vector]) -> None:
@@ -1786,17 +2497,25 @@ def _build_kevlar_net_overlay_cords(
 
     for i in range(n_lines):
         t = -1.0 + 2.0 * (i / (n_lines - 1))
+
+        # Vertical warp cord clipped cleanly to SAPI shoulder & waist bevels
         vy = t * half_y
-        vx_base = 0.014 * ((vy / (0.5 * width_y)) ** 2) - 0.0032
-        pts_v = [Vector((vx_base, vy, -half_z + 2.0 * half_z * (k / (n_pts - 1)))) for k in range(n_pts)]
-        _add_cord(pts_v)
+        z_lo, z_hi = _sapi_z_bounds_at_y(vy, w_in, h_in)
+        if z_hi - z_lo > 0.012:
+            vx_base = 0.014 * ((vy / (0.5 * width_y)) ** 2) - 0.0032
+            pts_v = [Vector((vx_base, vy, C.lerp(z_lo, z_hi, k / float(n_pts - 1)))) for k in range(n_pts)]
+            _add_cord(pts_v)
+
+        # Horizontal weft cord clipped cleanly to exact SAPI row width at vz
         vz = t * half_z
-        pts_h = []
-        for k in range(n_pts):
-            yy = -half_y + 2.0 * half_y * (k / (n_pts - 1))
-            xx = 0.014 * ((yy / (0.5 * width_y)) ** 2) - 0.0035
-            pts_h.append(Vector((xx, yy, vz)))
-        _add_cord(pts_h)
+        row_hy = _sapi_max_y_at_z(vz, w_in, h_in)
+        if row_hy > 0.012:
+            pts_h = []
+            for k in range(n_pts):
+                yy = -row_hy + 2.0 * row_hy * (k / float(n_pts - 1))
+                xx = 0.014 * ((yy / (0.5 * width_y)) ** 2) - 0.0035
+                pts_h.append(Vector((xx, yy, vz)))
+            _add_cord(pts_h)
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new("L5_KevlarNet_3DCords")
@@ -1960,8 +2679,9 @@ def _query_officer_right_fingertip_world(
     officer_arm: bpy.types.Object | None,
 ) -> tuple[Vector | None, str]:
     """
-    Query the evaluated world-space position of the Officer's right index fingertip / hand bone
-    across Rigify (`f_index.02.R`, `hand_fk.R`, `DEF-hand.R`) or MPFB2 (`finger2-2.R`, `hand.R`).
+    Query the evaluated world-space pinch position between the Officer's right distal index & thumb
+    fingertips across Rigify (`f_index.03.R`+`thumb.03.R`, fallback `.02.R`, `hand_fk.R`, `DEF-hand.R`)
+    or MPFB2 (`finger2-3.R`+`finger1-3.R`, `hand.R`).
     """
     if officer_arm is None or officer_arm.type != "ARMATURE":
         return None, ""
@@ -1977,17 +2697,19 @@ def _query_officer_right_fingertip_world(
         return None, ""
     mw = arm_eval.matrix_world
 
-    # Priority 1: Right index fingertip (blended into pinch midpoint with thumb when close!)
+    # Priority 1: Right distal index fingertip (blended into exact pinch midpoint with distal thumb!)
     idx_bone = None
     idx_name = ""
     for bname in (
-        "f_index.02.R",
-        "DEF-f_index.02.R",
         "f_index.03.R",
         "DEF-f_index.03.R",
-        "finger2-2.R",
         "finger2-3.R",
+        "f_index.02.R",
+        "DEF-f_index.02.R",
+        "finger2-2.R",
+        "f_index.03.r",
         "f_index.02.r",
+        "finger2-3.r",
         "finger2-2.r",
     ):
         pb = pose.bones.get(bname)
@@ -1999,20 +2721,22 @@ def _query_officer_right_fingertip_world(
     if idx_bone is not None:
         idx_w = mw @ idx_bone.tail
         for tname in (
-            "thumb.02.R",
-            "DEF-thumb.02.R",
             "thumb.03.R",
             "DEF-thumb.03.R",
-            "finger1-2.R",
             "finger1-3.R",
+            "thumb.02.R",
+            "DEF-thumb.02.R",
+            "finger1-2.R",
+            "thumb.03.r",
             "thumb.02.r",
+            "finger1-3.r",
             "finger1-2.r",
         ):
             tb = pose.bones.get(tname)
             if tb is not None:
                 thumb_w = mw @ tb.tail
                 if (idx_w - thumb_w).length <= 0.085:
-                    return idx_w.lerp(thumb_w, 0.40), f"{idx_name}+{tname}"
+                    return idx_w.lerp(thumb_w, 0.45), f"{idx_name}+{tname}"
                 break
         return idx_w, idx_name
 
@@ -2041,16 +2765,19 @@ def attach_beat6_heroic_slug_handoff(
     officer_root: bpy.types.Object | None = None,
 ) -> dict[str, Any]:
     """
-    Wire exact 0.000mm World-Space Beat 6 heroic slug handoff AFTER characters are built:
-      - `f=1501..EV["slug_pluck"]-1`: lodged flush on Officer's black bulletproof vest
-        (`C.TARGET_CHEST_HIT + C.target_body_recoil_at(f)`).
-      - `f=EV["slug_pluck"]..EV["slug_flick"]`: evaluates `scene.frame_set(f)` and locks directly
-        to the Officer's ACTUAL right fingertip/hand world position (`0.000mm` glued in fingertips!)
-        while turning the gleaming flattened copper mushroom flower toward camera.
-      - `f=EV["slug_flick"]..EV["slug_throw_end"]`: starts from exact world position at `EV["slug_flick"]`
-        (`0.000mm` seamless handoff!) and adds `C.heroic_slug_throw_offset_at(f)` so the flattened
-        copper slug flings briskly in a spinning heroic arc out of frame, then hides cleanly (`CONSTANT`)
-        at `EV["slug_throw_end"] + 1`.
+    Wire EXACT `0.000mm` ZERO-TELEPORT World-Space Beat 6 chest grab & heroic flick handoff:
+      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]` (1735)
+         -> `exact_pluck_world`.
+      2. Derive exact static chest rest anchor relative to Officer recoil:
+         `lodged_base = exact_pluck_world - Vector(C.target_body_recoil_at(float(EV["slug_pluck"])))`.
+      3. Phase A (`f=1501..EV["slug_pluck"]-1`): place lodged flattened copper slug at
+         `lodged_base + Vector(C.target_body_recoil_at(float(f)))` so at `f=1734->1735` his gloved
+         thumb & index fingers close onto the slug at `0.000 mm` physical contact (ZERO jump/teleport!).
+      4. Phase B (`f=EV["slug_pluck"]..EV["slug_flick"]`): track evaluated right fingertip world pos
+         (`0.000 mm` glued in fingertips!) while turning the flattened copper flower toward camera.
+      5. Phase C (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`): launch from exact `EV["slug_flick"]`
+         world position adding `C.heroic_slug_throw_offset_at(f)` so the copper slug heroically spins
+         out of frame, then CONSTANT-hide cleanly at `EV["slug_throw_end"] + 1`.
     """
     if slug_obj is None:
         return {"attached": False, "reason": "slug_obj is None"}
@@ -2073,46 +2800,58 @@ def attach_beat6_heroic_slug_handoff(
     lodged_rot = Euler((0.0, 0.0, math.radians(26.0)), "XYZ")
     held_rot = Euler((math.radians(16.0), math.radians(-12.0), math.radians(-82.0)), "XYZ")
 
-    # Phase A: Lodged flush on Officer's black bulletproof vest (f=1501..slug_pluck-1)
+    # Step 1: Evaluate ACTUAL right fingertip pinch world position at exact grab frame f=EV["slug_pluck"] (1735)!
+    scene.frame_set(f_pluck)
+    exact_pluck_world, bone_used = _query_officer_right_fingertip_world(officer_arm)
+    if exact_pluck_world is None:
+        # Graceful deterministic fallback only if rig has no arm/hand bones
+        exact_pluck_world = Vector(C.TARGET_CHEST_HIT) + Vector(C.target_body_recoil_at(float(f_pluck)))
+        if officer_root is not None:
+            exact_pluck_world = exact_pluck_world + (officer_root.location - Vector(C.TARGET_POS))
+
+    # Step 2: Derive exact chest rest anchor so f=1734 -> f=1735 has 0.000mm ZERO teleportation!
+    pluck_recoil_vec = Vector(C.target_body_recoil_at(float(f_pluck)))
+    lodged_base = exact_pluck_world - pluck_recoil_vec
+
+    # Phase A: Lodged flush on Officer's black POLICE vest (`f=1501..EV["slug_pluck"]-1`)
     lodged_frames = sorted(
         set(range(f_start, 1616, 3))
-        | {f_start, int(C.EV["defender_punch"]), 1530, 1550, 1615, 1680, f_pluck - 1}
+        | {f_start, int(C.EV["defender_punch"]), 1530, 1550, 1615, 1680, f_pluck - 2, f_pluck - 1}
     )
+    pos_pre_pluck = lodged_base.copy()
     for f in lodged_frames:
         if f >= f_pluck:
             continue
-        rec = C.target_body_recoil_at(float(f))
-        slug_obj.location = Vector((
-            C.TARGET_CHEST_HIT[0] + rec[0],
-            C.TARGET_CHEST_HIT[1] + rec[1],
-            C.TARGET_CHEST_HIT[2] + rec[2],
-        ))
+        rec = Vector(C.target_body_recoil_at(float(f)))
+        pos_f = lodged_base + rec
+        slug_obj.location = pos_f
         slug_obj.rotation_euler = lodged_rot
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
+        if f == f_pluck - 1:
+            pos_pre_pluck = pos_f.copy()
 
-    # Phase B: Exact 0.000mm fingertip tracking (f=slug_pluck..slug_flick)
+    contact_gap_mm = (exact_pluck_world - pos_pre_pluck).length * 1000.0
+
+    # Phase B: Exact `0.000mm` glued right fingertip tracking (`f=EV["slug_pluck"]..EV["slug_flick"]`)
     hand_frames = sorted(
         set(range(f_pluck, f_flick + 1, 2))
-        | {f_pluck, 1770, f_inspect, f_flick}
+        | {f_pluck, f_pluck + 1, 1770, f_inspect, f_flick - 1, f_flick}
     )
-    bone_used = ""
     flick_origin_world: Vector | None = None
-    pluck_world: Vector | None = None
     inspect_world: Vector | None = None
 
     for f in hand_frames:
-        scene.frame_set(f)
-        hand_w, bname = _query_officer_right_fingertip_world(officer_arm)
-        if bname and not bone_used:
-            bone_used = bname
-        if hand_w is None:
-            # Graceful deterministic fallback relative to officer_root if rig has no arm bones
-            u_fb = C.smoothstep(float(f_pluck), float(f_inspect), float(f))
-            base_off = Vector(C.TARGET_CHEST_HIT)
-            if officer_root is not None:
-                base_off = base_off + (officer_root.location - Vector(C.TARGET_POS))
-            hand_w = base_off + Vector((-0.14 * u_fb, -0.15 * u_fb, 0.09 * u_fb))
+        if f == f_pluck:
+            hand_w = exact_pluck_world.copy()
+        else:
+            scene.frame_set(f)
+            hand_w, bname = _query_officer_right_fingertip_world(officer_arm)
+            if bname and not bone_used:
+                bone_used = bname
+            if hand_w is None:
+                u_fb = C.smoothstep(float(f_pluck), float(f_inspect), float(f))
+                hand_w = exact_pluck_world + Vector((-0.14 * u_fb, -0.15 * u_fb, 0.09 * u_fb))
 
         # Turn flattened copper flower smoothly toward camera right after pluck
         u_rot = C.smoothstep(float(f_pluck), float(f_pluck + 30), float(f))
@@ -2127,20 +2866,18 @@ def attach_beat6_heroic_slug_handoff(
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
 
-        if f == f_pluck:
-            pluck_world = hand_w.copy()
         if f == f_inspect:
             inspect_world = hand_w.copy()
         if f == f_flick:
             flick_origin_world = hand_w.copy()
 
     if flick_origin_world is None:
-        flick_origin_world = Vector((C.TARGET_CHEST_HIT[0] - 0.14, C.TARGET_CHEST_HIT[1] - 0.15, C.TARGET_CHEST_HIT[2] + 0.09))
+        flick_origin_world = exact_pluck_world + Vector((-0.14, -0.15, 0.09))
 
-    # Phase C: 0.000mm seamless ballistic heroic flick out of frame (f=slug_flick+1..slug_throw_end)
+    # Phase C: `0.000mm` seamless ballistic heroic flick out of frame (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`)
     throw_frames = sorted(
         set(range(f_flick + 1, f_throw_end + 1, 2))
-        | {f_flick + 1, 1910, f_throw_end}
+        | {f_flick + 1, 1895, 1910, f_throw_end}
     )
     for f in throw_frames:
         dx, dy, dz, rx, ry, rz = C.heroic_slug_throw_offset_at(float(f))
@@ -2166,15 +2903,19 @@ def attach_beat6_heroic_slug_handoff(
 
     print(
         f"[Beat 6 Slug Handoff] Tracked bone='{bone_used or 'fallback'}' "
-        f"pluck={tuple(round(v, 3) for v in (pluck_world or flick_origin_world))} "
-        f"inspect={tuple(round(v, 3) for v in (inspect_world or flick_origin_world))} "
-        f"flick={tuple(round(v, 3) for v in flick_origin_world)} "
+        f"lodged_base={tuple(round(v, 4) for v in lodged_base)} "
+        f"pluck={tuple(round(v, 4) for v in exact_pluck_world)} "
+        f"contact_gap={contact_gap_mm:.3f}mm "
+        f"inspect={tuple(round(v, 4) for v in (inspect_world or flick_origin_world))} "
+        f"flick={tuple(round(v, 4) for v in flick_origin_world)} "
         f"(visible f={f_start}..{f_throw_end}, CONSTANT hide at f={f_throw_end + 1})."
     )
     return {
         "attached": True,
         "bone": bone_used,
-        "pluck_world": pluck_world,
+        "lodged_base": lodged_base,
+        "pluck_world": exact_pluck_world,
+        "contact_gap_mm": round(contact_gap_mm, 3),
         "inspect_world": inspect_world,
         "flick_origin_world": flick_origin_world,
     }

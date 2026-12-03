@@ -5,10 +5,11 @@ Materials & Material Polishers:
   - Scratched metallic copper 9mm bullet (clean & mushroomed patina + warm speculars)
   - Horizontal brushed gunmetal-satin Glock slide + matte charcoal-black VDI-30 polymer frame
   - Polished 9mm brass casing
-  - Ballistic dark matte Cordura outer fabric (Layer 1)
+  - Crisp matte charcoal-black 1000D ballistic Cordura tactical vest shell (Layer 1)
   - High-detail criss-cross woven golden Kevlar aramid sheets (Layers 2-4) & braided catch net (Layer 5)
   - Micro-cellular closed-cell EVA trauma foam pad (Layer 6)
-  - Frayed Kevlar yarn strands, muzzle flash, Beat 2B impact spark & charcoal ballistic dust ring
+  - Frayed Kevlar yarn strands, blazing white-gold muzzle flame core, fiery orange-amber radial
+    muzzle flash wings, billowing warm-grey gunsmoke puffs, Beat 2B impact spark & charcoal dust ring
   - Beat 3 sleek glare-free obsidian plaques, luminous silver/gold/cyan 3D typography & cyan leader pins
   - `polish_pko_officer_materials(root_obj)`: non-destructive 4K Blendkit PKO Officer polish
 """
@@ -239,53 +240,136 @@ def build_brass_casing_material(name: str = "Mat_Brass_9mm") -> bpy.types.Materi
 
 
 def build_outer_nylon_material(name: str = "Mat_Layer_OuterNylon") -> bpy.types.Material:
-    """Layer 1: Deep tactical matte charcoal-black 1000D ballistic Cordura nylon."""
+    """Layer 1: Crisp deep-black 1000D ballistic Cordura tactical vest shell with weave & crevice AO."""
     mat, nt, bsdf, _ = _new_mat(name)
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    tc.location = (-960, 0)
+    tc.location = (-1160, 0)
 
+    # True orthogonal 1000D ballistic Cordura warp (Y) + weft (Z) basket-weave in local Object space
     w1 = nt.nodes.new("ShaderNodeTexWave")
-    w1.location = (-700, 120)
+    w1.location = (-900, 160)
     w1.wave_type = "BANDS"
     w1.bands_direction = "Y"
-    w1.inputs["Scale"].default_value = 72.0
-    w1.inputs["Distortion"].default_value = 0.35
+    w1.wave_profile = "SIN"
+    w1.inputs["Scale"].default_value = 86.0
+    w1.inputs["Distortion"].default_value = 0.22
     nt.links.new(tc.outputs["Object"], w1.inputs["Vector"])
 
     w2 = nt.nodes.new("ShaderNodeTexWave")
-    w2.location = (-700, -120)
+    w2.location = (-900, -120)
     w2.wave_type = "BANDS"
     w2.bands_direction = "Z"
-    w2.inputs["Scale"].default_value = 72.0
-    w2.inputs["Distortion"].default_value = 0.35
+    w2.wave_profile = "SIN"
+    w2.inputs["Scale"].default_value = 86.0
+    w2.inputs["Distortion"].default_value = 0.22
     nt.links.new(tc.outputs["Object"], w2.inputs["Vector"])
 
-    m_add = nt.nodes.new("ShaderNodeMath")
-    m_add.operation = "MULTIPLY"
-    m_add.location = (-440, 0)
-    nt.links.new(w1.outputs["Fac"], m_add.inputs[0])
-    nt.links.new(w2.outputs["Fac"], m_add.inputs[1])
+    m_max = nt.nodes.new("ShaderNodeMath")
+    m_max.operation = "MAXIMUM"
+    m_max.location = (-660, 100)
+    nt.links.new(w1.outputs["Fac"], m_max.inputs[0])
+    nt.links.new(w2.outputs["Fac"], m_max.inputs[1])
 
+    m_mul = nt.nodes.new("ShaderNodeMath")
+    m_mul.operation = "MULTIPLY"
+    m_mul.location = (-660, -80)
+    nt.links.new(w1.outputs["Fac"], m_mul.inputs[0])
+    nt.links.new(w2.outputs["Fac"], m_mul.inputs[1])
+
+    m_mul_s = nt.nodes.new("ShaderNodeMath")
+    m_mul_s.operation = "MULTIPLY"
+    m_mul_s.location = (-480, -80)
+    m_mul_s.inputs[1].default_value = 0.35
+    nt.links.new(m_mul.outputs["Value"], m_mul_s.inputs[0])
+
+    m_weave = nt.nodes.new("ShaderNodeMath")
+    m_weave.operation = "MULTIPLY_ADD"
+    m_weave.use_clamp = True
+    m_weave.location = (-300, 40)
+    m_weave.inputs[1].default_value = 0.65
+    nt.links.new(m_max.outputs["Value"], m_weave.inputs[0])
+    nt.links.new(m_mul_s.outputs["Value"], m_weave.inputs[2])
+
+    # Fine ballistic nylon filament micro-grain for crisp macro close-ups
+    noise_grain = nt.nodes.new("ShaderNodeTexNoise")
+    noise_grain.location = (-660, -280)
+    noise_grain.inputs["Scale"].default_value = 320.0
+    noise_grain.inputs["Detail"].default_value = 6.0
+    noise_grain.inputs["Roughness"].default_value = 0.62
+    nt.links.new(tc.outputs["Object"], noise_grain.inputs["Vector"])
+
+    m_weave_w = nt.nodes.new("ShaderNodeMath")
+    m_weave_w.operation = "MULTIPLY"
+    m_weave_w.location = (-300, -160)
+    m_weave_w.inputs[1].default_value = 0.82
+    nt.links.new(m_weave.outputs["Value"], m_weave_w.inputs[0])
+
+    m_height = nt.nodes.new("ShaderNodeMath")
+    m_height.operation = "MULTIPLY_ADD"
+    m_height.use_clamp = True
+    m_height.location = (-120, -160)
+    m_height.inputs[1].default_value = 0.18
+    nt.links.new(noise_grain.outputs["Fac"], m_height.inputs[0])
+    nt.links.new(m_weave_w.outputs["Value"], m_height.inputs[2])
+
+    # Deep tactical charcoal-black Cordura threads with subtle crevice AO depth
     mix_col = _mix_rgba(
         nt,
-        m_add.outputs["Value"],
-        (0.018, 0.020, 0.024, 1.0),
+        m_weave.outputs["Value"],
+        (0.014, 0.016, 0.020, 1.0),
         (0.036, 0.040, 0.048, 1.0),
-        loc=(-160, 120),
+        loc=(-100, 180),
     )
-    nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
+
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.location = (-340, 360)
+    ao.inputs["Distance"].default_value = 0.09
+
+    mr_ao = nt.nodes.new("ShaderNodeMapRange")
+    mr_ao.clamp = True
+    mr_ao.location = (-140, 360)
+    mr_ao.inputs["From Min"].default_value = 0.0
+    mr_ao.inputs["From Max"].default_value = 1.0
+    mr_ao.inputs["To Min"].default_value = 0.62
+    mr_ao.inputs["To Max"].default_value = 1.0
+    nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+
+    mix_ao = _mix_rgba(
+        nt,
+        fac_sock=None,
+        col_a=(1.0, 1.0, 1.0, 1.0),
+        col_b=(1.0, 1.0, 1.0, 1.0),
+        loc=(80, 220),
+        blend_type="MULTIPLY",
+        fac_val=0.34,
+    )
+    nt.links.new(mix_col.outputs[2], mix_ao.inputs[6])
+    nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+    nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+    # Subtle weave-driven matte roughness variation so rim light sculpts the curved shell
+    mr_rough = nt.nodes.new("ShaderNodeMapRange")
+    mr_rough.clamp = True
+    mr_rough.location = (60, -10)
+    mr_rough.inputs["From Min"].default_value = 0.0
+    mr_rough.inputs["From Max"].default_value = 1.0
+    mr_rough.inputs["To Min"].default_value = 0.84
+    mr_rough.inputs["To Max"].default_value = 0.72
+    nt.links.new(m_weave.outputs["Value"], mr_rough.inputs["Value"])
+    nt.links.new(mr_rough.outputs["Result"], bsdf.inputs["Roughness"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.location = (-40, -140)
-    bump.inputs["Strength"].default_value = 0.38
-    bump.inputs["Distance"].default_value = 0.0009
-    nt.links.new(m_add.outputs["Value"], bump.inputs["Height"])
+    bump.location = (80, -180)
+    bump.inputs["Strength"].default_value = 0.44
+    bump.inputs["Distance"].default_value = 0.0008
+    nt.links.new(m_height.outputs["Value"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _set_bsdf(bsdf, "Metallic", 0.0)
-    _set_bsdf(bsdf, "Roughness", 0.78)
-    _set_bsdf(bsdf, "Specular IOR Level", 0.16)
-    _set_bsdf(bsdf, "Sheen Weight", 0.04)
+    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.22)
+    _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.08)
+    _set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.0)
     return mat
 
 
@@ -394,24 +478,161 @@ def build_trauma_foam_material(name: str = "Mat_Layer_TraumaFoam") -> bpy.types.
     return mat
 
 
-def build_muzzle_flash_material(name: str = "Mat_MuzzleFlash") -> bpy.types.Material:
-    """Crisp warm golden-orange muzzle flash active only for 3 frames on gunshot."""
+def build_muzzle_flame_core_material(name: str = "Mat_MuzzleFlameCore") -> bpy.types.Material:
+    """Blazing hot white-gold inner muzzle flame core with smooth Facing falloff & shadow bypass."""
     mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
     mat.use_nodes = True
     nt = mat.node_tree
     nt.nodes.clear()
+
     out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (760, 0)
+
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.45
-    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    lw.location = (-440, 180)
+    lw.inputs["Blend"].default_value = 0.35
+
+    mr_fade = nt.nodes.new("ShaderNodeMapRange")
+    mr_fade.location = (-200, 180)
+    mr_fade.interpolation_type = "SMOOTHSTEP"
+    mr_fade.clamp = True
+    mr_fade.inputs["From Min"].default_value = 0.0
+    mr_fade.inputs["From Max"].default_value = 0.94
+    mr_fade.inputs["To Min"].default_value = 0.0
+    mr_fade.inputs["To Max"].default_value = 1.0
+    nt.links.new(lw.outputs["Facing"], mr_fade.inputs["Value"])
+
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (1.0, 0.62, 0.18, 1.0)
-    em.inputs["Strength"].default_value = 18.0
+    em.location = (0, 60)
+    em.inputs["Color"].default_value = (1.0, 0.92, 0.62, 1.0)
+    em.inputs["Strength"].default_value = 28.0
+
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    trans.location = (0, -100)
+
     mix = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(lw.outputs["Facing"], mix.inputs["Fac"])
+    mix.location = (260, 0)
+    nt.links.new(mr_fade.outputs["Result"], mix.inputs["Fac"])
     nt.links.new(em.outputs["Emission"], mix.inputs[1])
     nt.links.new(trans.outputs["BSDF"], mix.inputs[2])
-    nt.links.new(mix.outputs["Shader"], out.inputs["Surface"])
+
+    _wrap_shadow_bypass(nt, mix.outputs["Shader"], out, loc=(520, 0))
+    return mat
+
+
+def build_muzzle_flash_material(name: str = "Mat_MuzzleFlash") -> bpy.types.Material:
+    """Fiery orange-amber radial muzzle flame wings with smooth Facing falloff & shadow bypass."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (760, 0)
+
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.location = (-440, 180)
+    lw.inputs["Blend"].default_value = 0.48
+
+    mr_fade = nt.nodes.new("ShaderNodeMapRange")
+    mr_fade.location = (-200, 180)
+    mr_fade.interpolation_type = "SMOOTHSTEP"
+    mr_fade.clamp = True
+    mr_fade.inputs["From Min"].default_value = 0.0
+    mr_fade.inputs["From Max"].default_value = 0.92
+    mr_fade.inputs["To Min"].default_value = 0.0
+    mr_fade.inputs["To Max"].default_value = 1.0
+    nt.links.new(lw.outputs["Facing"], mr_fade.inputs["Value"])
+
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.location = (0, 60)
+    em.inputs["Color"].default_value = (1.0, 0.44, 0.06, 1.0)
+    em.inputs["Strength"].default_value = 16.0
+
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    trans.location = (0, -100)
+
+    mix = nt.nodes.new("ShaderNodeMixShader")
+    mix.location = (260, 0)
+    nt.links.new(mr_fade.outputs["Result"], mix.inputs["Fac"])
+    nt.links.new(em.outputs["Emission"], mix.inputs[1])
+    nt.links.new(trans.outputs["BSDF"], mix.inputs[2])
+
+    _wrap_shadow_bypass(nt, mix.outputs["Shader"], out, loc=(520, 0))
+    return mat
+
+
+def build_gunsmoke_material(name: str = "Mat_Gunsmoke_Puff") -> bpy.types.Material:
+    """Soft billowing translucent warm-grey gunsmoke puff (TexNoise * center-dense Facing) + shadow bypass."""
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (760, 0)
+
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (60, -140)
+    _set_bsdf(bsdf, "Base Color", (0.58, 0.60, 0.64, 1.0))
+    _set_bsdf(bsdf, "Metallic", 0.0)
+    _set_bsdf(bsdf, "Roughness", 0.92)
+    _set_bsdf(bsdf, ("Specular IOR Level", "Specular"), 0.05)
+    _set_bsdf(bsdf, ("Sheen Weight", "Sheen"), 0.0)
+
+    trans = nt.nodes.new("ShaderNodeBsdfTransparent")
+    trans.location = (60, 60)
+
+    # Center-dense Facing profile (Facing=0 center -> 1.0; Facing=1 grazing edge -> 0.0 transparent)
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.location = (-680, 260)
+    lw.inputs["Blend"].default_value = 0.55
+
+    mr_facing = nt.nodes.new("ShaderNodeMapRange")
+    mr_facing.location = (-440, 260)
+    mr_facing.interpolation_type = "SMOOTHSTEP"
+    mr_facing.clamp = True
+    mr_facing.inputs["From Min"].default_value = 0.0
+    mr_facing.inputs["From Max"].default_value = 0.90
+    mr_facing.inputs["To Min"].default_value = 1.0
+    mr_facing.inputs["To Max"].default_value = 0.0
+    nt.links.new(lw.outputs["Facing"], mr_facing.inputs["Value"])
+
+    # Billowing local-space 3D noise wisps
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tc.location = (-900, 40)
+
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.location = (-680, 40)
+    noise.inputs["Scale"].default_value = 6.5
+    noise.inputs["Detail"].default_value = 6.0
+    noise.inputs["Roughness"].default_value = 0.62
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+    mr_noise = nt.nodes.new("ShaderNodeMapRange")
+    mr_noise.location = (-440, 40)
+    mr_noise.interpolation_type = "SMOOTHSTEP"
+    mr_noise.clamp = True
+    mr_noise.inputs["From Min"].default_value = 0.24
+    mr_noise.inputs["From Max"].default_value = 0.78
+    mr_noise.inputs["To Min"].default_value = 0.08
+    mr_noise.inputs["To Max"].default_value = 0.68
+    nt.links.new(noise.outputs["Fac"], mr_noise.inputs["Value"])
+
+    m_alpha = nt.nodes.new("ShaderNodeMath")
+    m_alpha.operation = "MULTIPLY"
+    m_alpha.use_clamp = True
+    m_alpha.location = (-180, 180)
+    nt.links.new(mr_noise.outputs["Result"], m_alpha.inputs[0])
+    nt.links.new(mr_facing.outputs["Result"], m_alpha.inputs[1])
+
+    mix_smoke = nt.nodes.new("ShaderNodeMixShader")
+    mix_smoke.location = (320, 0)
+    nt.links.new(m_alpha.outputs["Value"], mix_smoke.inputs["Fac"])
+    nt.links.new(trans.outputs["BSDF"], mix_smoke.inputs[1])
+    nt.links.new(bsdf.outputs["BSDF"], mix_smoke.inputs[2])
+
+    _wrap_shadow_bypass(nt, mix_smoke.outputs["Shader"], out, loc=(560, 0))
     return mat
 
 
@@ -987,7 +1208,9 @@ def build_all_materials() -> dict[str, bpy.types.Material]:
             weave_scale=90.0,
             bump_strength=0.68,
         ),
+        "muzzle_flame_core": build_muzzle_flame_core_material("Mat_MuzzleFlameCore"),
         "muzzle_flash": build_muzzle_flash_material("Mat_MuzzleFlash"),
+        "gunsmoke_puff": build_gunsmoke_material("Mat_Gunsmoke_Puff"),
         # Beat 3 sleek 3D callout label materials
         "plaque_obsidian": build_plaque_obsidian_material("Mat_Plaque_Obsidian"),
         "plaque_text_silver": build_plaque_text_material(

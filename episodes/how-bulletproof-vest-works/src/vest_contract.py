@@ -33,30 +33,31 @@ FPS = 60
 DURATION_S = 36.0
 TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 2160 frames
 
-# 12 High-Priority Visual QA Check Frames (covers EVERY user requirement!)
+# 12 High-Priority Visual QA Check Frames (covers EVERY V3 user requirement!)
 QA_KEY_FRAMES: tuple[int, ...] = (
-    24,    # Q1: 4K Glock + tight locked hand grip (index on trigger!)
-    46,    # Q2: Gunshot — slide kicked back, brass shell ejecting, bold bullet exiting
-    115,   # Q3: Wide shot — Glock left, AAA Officer in black vest right, BIG copper bullet flying
-    235,   # Q4: Clean spinning BIG round-nose copper bullet macro toward vest
-    308,   # Q5: Bullet DIRECTLY STRIKES Officer's bulletproof vest chest + spark puff!
-    520,   # Q6: Character gone — 6 separated vest layers WITH crisp 3D labels above!
-    760,   # Q7: Bullet tearing Layer 1 (Outer Nylon) + Layer 2 (Kevlar) line-wise
+    24,    # Q1: Photoreal tactical handgun + zero-clip locked hand grip (index on trigger)
+    44,    # Q2: Dramatic gunfire — volumetric muzzle flame, orange light glow, slide blowback, shell eject!
+    155,   # Q3: Bullet-tail chase cam — BIG spinning copper bullet foreground + Officer clearly visible ahead!
+    245,   # Q4: Bullet-tail chase closing in fast — spinning bullet + shocked Officer & POLICE vest crystal clear!
+    308,   # Q5: Bullet DIRECTLY STRIKES Officer's black POLICE vest chest + spark/dust burst!
+    520,   # Q6: Officer vanished — 6 vest-shaped ballistic armor layers split open + crisp welded 3D labels + poised bullet!
+    760,   # Q7: Bullet tearing Layer 1 (Curved Tactical Cordura) + Layer 2 (Kevlar) line-wise
     935,   # Q8: Bullet tearing Layer 3 (Kevlar 2) with golden frayed petals
     1075,  # Q9: Hero macro — flattened mushroomed copper flower pressed into Layer 4 Kevlar
     1335,  # Q10: Flattened copper bullet caught in L5 Kevlar net cone + L6 Trauma Foam cushion
-    1770,  # Q11: Officer returns & heroically holds plucked flattened copper bullet in fingers!
-    1910,  # Q12: Heroic flick/throw — flattened copper bullet flying away as Officer looks badass!
+    1735,  # Q11: Exact 0.000mm contact grab — Officer's gloved fingers pinching the lodged slug RIGHT OFF his vest!
+    1895,  # Q12: Heroic flick/throw — gloved hand flicking flattened copper slug across frame with cool hero gaze!
 )
 
 # Real Free 3D Asset IDs (100% Blendkit + Poly Haven, zero boxy bmesh!)
 ASSET_IDS: dict[str, str] = {
-    "glock_4k_blendkit": "177bc8a2-2f2a-491b-a5cb-797e8504079a",     # 63 MB 4K textured Glock 9x19 (primary!)
-    "p320_backup_blendkit": "78f8c399-3f03-4ea8-b58f-da40b42c6b7f",  # Photoreal worn tactical P320 backup
-    "glock_clean_blendkit": "57046a86-0d6b-4253-a105-462afcfe3c26",  # Clean Glock fallback
-    "bullet_9mm_blendkit": "4f000bdf-e84f-4f94-a880-c105f9ad4560",   # 9mm Parabellum reference
-    "hero_officer_blendkit": "b176584e-0412-4876-80b2-1143545e09b6", # 141k-face 4K Rigify SWAT/Police Officer in black vest!
-    "hdri_studio": "studio_small_09",                                # Clean softbox studio reflections (.exr)
+    "p320_tactical_blendkit": "78f8c399-3f03-4ea8-b58f-da40b42c6b7f",  # Photoreal worn tactical P320 9mm (primary!)
+    "glock_4k_blendkit": "177bc8a2-2f2a-491b-a5cb-797e8504079a",       # 63 MB 4K textured Glock 9x19 (backup)
+    "p320_backup_blendkit": "78f8c399-3f03-4ea8-b58f-da40b42c6b7f",    # Compat alias
+    "glock_clean_blendkit": "57046a86-0d6b-4253-a105-462afcfe3c26",    # Clean Glock fallback
+    "bullet_9mm_blendkit": "4f000bdf-e84f-4f94-a880-c105f9ad4560",     # 9mm Parabellum reference
+    "hero_officer_blendkit": "b176584e-0412-4876-80b2-1143545e09b6",   # 141k-face 4K Rigify SWAT/Police Officer in black vest!
+    "hdri_studio": "studio_small_09",                                  # Clean softbox studio reflections (.exr)
     "hdri_fallback": "studio_small_08",
 }
 
