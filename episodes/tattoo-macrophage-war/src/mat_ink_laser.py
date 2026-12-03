@@ -46,9 +46,13 @@ def _set_bsdf(bsdf: Any, **kwargs: Any) -> None:
         if k in bsdf.inputs:
             bsdf.inputs[k].default_value = v
 
-def _math(nt: Any, op: str, a: Any, b: Any = None, clamp: bool = False) -> Any:
-    n = nt.nodes.new("ShaderNodeMath"); n.operation, n.use_clamp = op, clamp
+def _math(nt: Any, op: str, a: Any, b: Any = None, c: Any = None, clamp: bool = False) -> Any:
+    if isinstance(c, bool):
+        clamp, c = c, None
+    n = nt.nodes.new("ShaderNodeMath"); n.operation, n.use_clamp = op, bool(clamp)
     _bind(nt, n.inputs[0], a); _bind(nt, n.inputs[1], b)
+    if c is not None and len(n.inputs) > 2:
+        _bind(nt, n.inputs[2], c)
     return n.outputs["Value"]
 
 def _mix_rgba(nt: Any, fac: Any, c_a: Any, c_b: Any) -> Any:
