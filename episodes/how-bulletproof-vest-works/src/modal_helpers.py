@@ -43,9 +43,7 @@ def prewarm_v17_assets(
             print(f"[Prewarm HDRI] {h_key} ({h_id}): {exc}", flush=True)
 
     for bk_key in (
-        "glock_4k_blendkit",
         "p320_backup_blendkit",
-        "glock_clean_blendkit",
         "bullet_9mm_blendkit",
         "hero_officer_blendkit",
     ):
@@ -177,7 +175,7 @@ def encode_final_mp4(
             "-c:v",
             "libx264",
             "-preset",
-            "medium",
+            "fast",
             "-profile:v",
             "high",
             *level_args,
@@ -284,7 +282,7 @@ def plan_render_chunks(
     fps: int,
     run_id: str,
 ) -> tuple[list[int], list[tuple[list[int], int, int, str, bool]], int, str]:
-    """Compute target frame list, per-worker starmap chunks, output fps, and log label."""
+    """Compute target frame list, round-robin interleaved GPU chunks, output fps, and log label."""
     if fast_480p:
         scale, samples, out_fps, use_8bit = 45, 8, 30, True
         all_target_frames = list(range(1, total_frames + 1, 2))
@@ -294,39 +292,58 @@ def plan_render_chunks(
         all_target_frames = [min(total_frames, max(1, int(round(1 + i * (fps / 24.0))))) for i in range(n_24)]
     else:
         out_fps, use_8bit = fps, False
-        if upscale_4k:
-            scale = 200  # Direct Native 4K 16-bit Cycles (2160x3840 @ 60fps)
         all_target_frames = list(range(1, total_frames + 1))
 
     n_target = len(all_target_frames)
-    per_worker = (n_target + workers - 1) // workers
+    n_workers = max(1, min(workers, n_target))
+    # Interleaved round-robin striping distributes heavy macro/character frames evenly across ALL GPUs!
     chunks = [
-        (all_target_frames[i * per_worker : (i + 1) * per_worker], samples, scale, run_id, use_8bit)
-        for i in range(workers)
-        if all_target_frames[i * per_worker : (i + 1) * per_worker]
+        (all_target_frames[i::n_workers], samples, scale, run_id, use_8bit)
+        for i in range(n_workers)
+        if all_target_frames[i::n_workers]
     ]
-    out_label = (
-        f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-        if fast_480p
-        else (
-            f"720p 24fps ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-            if draft_preview
-            else (f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps)" if upscale_4k else f"Full HD 16-bit ({scale}%, {out_fps}fps)")
-        )
-    )
+    if fast_480p:
+        out_label = f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+    elif draft_preview:
+        out_label = f"720p 24fps ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+    elif upscale_4k and scale < 200:
+        out_label = f"1080p->4K Upscale 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+    elif upscale_4k:
+        out_label = f"Direct Native 4K 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
+    else:
+        out_label = f"Full HD 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
     return all_target_frames, chunks, out_fps, out_label
 
 
 def link_volume_sequence(vol_render_dir: Path, all_target_frames: list[int], seq_dir: Path) -> None:
-    """Symlink rendered volume PNGs into a contiguous 1-based ffmpeg sequence directory."""
+    """Unpack worker tarballs in parallel to local NVMe SSD and build a 1-based ffmpeg PNG sequence."""
+    from concurrent.futures import ThreadPoolExecutor
     import os
     import shutil
+    import tarfile
 
     shutil.rmtree(seq_dir, ignore_errors=True)
     seq_dir.mkdir(parents=True, exist_ok=True)
+
+    tar_files = sorted(vol_render_dir.glob("chunk_*.tar"))
+    if tar_files:
+        raw_dir = Path("/tmp/seq_raw_nvme")
+        shutil.rmtree(raw_dir, ignore_errors=True)
+        raw_dir.mkdir(parents=True, exist_ok=True)
+
+        def _extract_tar(tp: Path) -> None:
+            with tarfile.open(tp, "r") as tf:
+                tf.extractall(raw_dir)
+
+        with ThreadPoolExecutor(max_workers=min(12, len(tar_files))) as pool:
+            list(pool.map(_extract_tar, tar_files))
+        src_root = raw_dir
+    else:
+        src_root = vol_render_dir
+
     for seq_idx, frame_num in enumerate(all_target_frames, start=1):
-        src_png = vol_render_dir / f"frame_{frame_num:04d}.png"
+        src_png = src_root / f"frame_{frame_num:04d}.png"
         if not src_png.is_file():
-            raise FileNotFoundError(f"Missing Volume frame: {src_png}")
+            raise FileNotFoundError(f"Missing rendered frame: {src_png}")
         os.symlink(src_png, seq_dir / f"seq_{seq_idx:04d}.png")
 

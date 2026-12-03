@@ -76,11 +76,11 @@ studio_image = (
 
 @app.function(
     image=studio_image,
-    gpu=["L4", "A10G", "T4"],
+    gpu=["L4", "A10G", "L40S"],
     cpu=4.0,
     memory=8192,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
-    max_containers=10,
+    max_containers=24,
     timeout=5400,
     retries=2,
 )
@@ -94,6 +94,7 @@ def render_frame_list(
     import os
     import shutil
     import subprocess
+    import tarfile
     import time
 
     t0 = time.time()
@@ -107,13 +108,10 @@ def render_frame_list(
     )
     ep_dir = f"{repo_root}/{EPISODE_SUBDIR}"
 
-    if run_id:
-        out_dir = f"{STUDIO_MOUNT_PATH}/renders/{run_id}"
-        os.makedirs(out_dir, exist_ok=True)
-    else:
-        out_dir = f"/tmp/frames_{frame_list[0]}_{frame_list[-1]}_{len(frame_list)}"
-        shutil.rmtree(out_dir, ignore_errors=True)
-        os.makedirs(out_dir, exist_ok=True)
+    # Always render to local NVMe SSD (zero slow network FUSE writes per frame!)
+    out_dir = f"/tmp/frames_{frame_list[0]}_{frame_list[-1]}_{len(frame_list)}"
+    shutil.rmtree(out_dir, ignore_errors=True)
+    os.makedirs(out_dir, exist_ok=True)
 
     frames_csv = ",".join(str(f) for f in frame_list)
     cmd = [
@@ -139,6 +137,8 @@ def render_frame_list(
 
     env = os.environ.copy()
     env["STUDIO_CC0_CACHE"] = f"{STUDIO_MOUNT_PATH}/cc0"
+    env["CYCLES_BACKEND"] = "OPTIX"
+    env["OIDN_GPU"] = "1"
     res = subprocess.run(cmd, cwd=ep_dir, env=env, capture_output=True, text=True)
     if res.returncode != 0:
         tail = "\n".join(res.stdout.splitlines()[-50:] + res.stderr.splitlines()[-50:])
@@ -149,15 +149,28 @@ def render_frame_list(
         if not fp.is_file():
             raise FileNotFoundError(f"Missing rendered frame: {fp}")
 
-    studio_volume.commit()
+    if run_id:
+        vol_dir = Path(STUDIO_MOUNT_PATH) / "renders" / run_id
+        vol_dir.mkdir(parents=True, exist_ok=True)
+        tar_path = vol_dir / f"chunk_{frame_list[0]:04d}_{frame_list[-1]:04d}_{len(frame_list):04d}.tar"
+        with tarfile.open(tar_path, "w") as tf:
+            for f in frame_list:
+                fp = Path(out_dir) / f"frame_{f:04d}.png"
+                tf.add(fp, arcname=fp.name)
+        shutil.rmtree(out_dir, ignore_errors=True)
+        studio_volume.commit()
+        print(
+            f"[Modal GPU Worker] Finished {len(frame_list)} PNG frames ({frame_list[0]}..{frame_list[-1]}, "
+            f"scale={scale}%) -> {tar_path.name} in {time.time() - t0:.1f}s!",
+            flush=True,
+        )
+        return [(f, b"") for f in frame_list]
+
     print(
         f"[Modal GPU Worker] Finished {len(frame_list)} PNG frames ({frame_list[0]}..{frame_list[-1]}, scale={scale}%) "
         f"in {time.time() - t0:.1f}s!",
         flush=True,
     )
-
-    if run_id:
-        return [(f, b"") for f in frame_list]
     return [(f, (Path(out_dir) / f"frame_{f:04d}.png").read_bytes()) for f in frame_list]
 
 
@@ -169,9 +182,9 @@ def render_frame_list(
     timeout=7200,
 )
 def build_full_hd_short(
-    workers: int = 10,
+    workers: int = 20,
     samples: int = 16,
-    scale: int = 200,
+    scale: int = 100,
     upscale_4k: bool = True,
     draft_preview: bool = False,
     fast_480p: bool = False,
@@ -184,7 +197,7 @@ def build_full_hd_short(
     import uuid
 
     t0 = time.time()
-    workers = max(1, min(10, workers))
+    workers = max(1, min(24, workers))
     run_id = f"vest_{int(t0)}_{uuid.uuid4().hex[:6]}"
 
     repo_root = "/opt/newton_repo"
@@ -211,14 +224,15 @@ def build_full_hd_short(
     if count_done != n_target:
         raise RuntimeError(f"Expected {n_target} frames, received {count_done}")
 
+    t_enc = time.time()
     studio_volume.reload()
     vol_render_dir = Path(STUDIO_MOUNT_PATH) / "renders" / run_id
     seq_dir = Path("/tmp/seq_links")
     modal_helpers.link_volume_sequence(vol_render_dir, all_target_frames, seq_dir)
 
     print(
-        f"[Modal Cloud Coordinator] All {n_target} frames rendered in {(time.time() - t0) / 60:.2f} min! "
-        f"Encoding {out_label} MP4...",
+        f"[Modal Cloud Coordinator] All {n_target} frames rendered in {(t_enc - t0) / 60:.2f} min "
+        f"(unpacked to NVMe in {time.time() - t_enc:.1f}s)! Encoding {out_label} MP4...",
         flush=True,
     )
 
