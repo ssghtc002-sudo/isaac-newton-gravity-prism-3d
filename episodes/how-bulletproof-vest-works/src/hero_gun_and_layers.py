@@ -1901,9 +1901,10 @@ def _build_beat3_layer_labels(
     mats: dict[str, bpy.types.Material],
 ) -> list[dict[str, Any]]:
     """
-    Build 4 sleek velvety matte obsidian chamfered plaques above the 6 separated vest layers
-    using `C.LAYER_LABEL_SPECS`, bold `DejaVuSans-Bold.ttf` 3D text, and sleek 3D cyan leader pins
-    (`r=0.0012m`) dynamically synced to the top edge of their target vest layers.
+    Build 4 HUGE, razor-sharp, mobile-readable velvety matte obsidian chamfered pill plaques
+    with 1.8mm luminous colored top accent bars above the 6 separated vest layers using
+    `C.LAYER_LABEL_SPECS`, bold `DejaVuSans-Bold.ttf` 3D text (`size=0.0155`), and sleek 3D cyan
+    leader pins (`r=0.0014m`) dynamically welded `0.000mm` to the top edge of their target layers.
     Visible ONLY on `C.EV["labels_appear"]..C.EV["labels_hide"]` (`415..656`) with crisp pop-in (`415..428`).
     """
     ox, oy, oz = C.STAGE2_ORIGIN
@@ -1946,11 +1947,9 @@ def _build_beat3_layer_labels(
         layer_closed_dx = float(t_layer_spec["closed_dx"])
         layer_open_dx = float(t_layer_spec["open_dx"])
 
-        # Offset lower row slightly forward (-Y) & upper row slightly back (+Y) so upper pins
-        # pass cleanly behind lower plaques with ZERO geometric intersection!
-        is_upper_row = plaque_dz > 0.17
-        row_y = 0.010 if is_upper_row else -0.012
-        max_text_w = 0.092 if is_upper_row else 0.078
+        # All 4 plaques sit cleanly on the Y=0 plane (`row_y = 0.0`) with generous 140mm max text width
+        row_y = 0.0
+        max_text_w = 0.125
 
         text_mat = mats.get(f"plaque_text_{accent}") or _fallback_emissive_mat(
             f"Mat_Plaque_Text_{accent}_Fallback",
@@ -1958,7 +1957,7 @@ def _build_beat3_layer_labels(
             1.70,
         )
 
-        # Parent anchor for plaque + text
+        # Parent anchor for plaque + luminous top accent bar + bold 3D text
         plaque_root = bpy.data.objects.new(f"{lbl_id}_Root", None)
         plaque_root.empty_display_type = "PLAIN_AXES"
         plaque_root.empty_display_size = 0.02
@@ -1967,17 +1966,17 @@ def _build_beat3_layer_labels(
         plaque_root.rotation_mode = "XYZ"
         plaque_root.rotation_euler = plaque_rot
 
-        # 1. Bold 3D Typography (`DejaVuSans-Bold.ttf`)
+        # 1. HUGE Bold 3D Typography (`DejaVuSans-Bold.ttf`, 2.0x mobile-readable size!)
         txt_data = bpy.data.curves.new(name=f"{lbl_id}_Text", type="FONT")
         txt_data.body = text_str
         if font_db is not None:
             txt_data.font = font_db
         txt_data.align_x = "CENTER"
         txt_data.align_y = "CENTER"
-        txt_data.size = 0.0084
+        txt_data.size = 0.0155
         txt_data.space_character = 0.96
-        txt_data.extrude = 0.00055
-        txt_data.bevel_depth = 0.00014
+        txt_data.extrude = 0.0009
+        txt_data.bevel_depth = 0.00022
         txt_data.bevel_resolution = 2
         txt_data.materials.append(text_mat)
 
@@ -1994,19 +1993,20 @@ def _build_beat3_layer_labels(
         measured_h = max(float(txt_obj.dimensions.y), txt_data.size * 0.78)
 
         txt_obj.parent = plaque_root
-        txt_obj.location = Vector((0.0, 0.0, 0.0005))
+        # Slight -0.7mm optical vertical offset to balance neatly beneath the 1.8mm luminous top bar
+        txt_obj.location = Vector((0.0, -0.0007, 0.0006))
 
-        # 2. Sleek Velvety Matte Obsidian Chamfered Backing Plaque
-        plaque_w = measured_w + 0.012
-        plaque_h = max(measured_h + 0.011, 0.019)
-        plaque_d = 0.0036
+        # 2. Sleek Wider Chamfered Matte Obsidian Backing Pill
+        plaque_w = measured_w + 0.020
+        plaque_h = max(measured_h + 0.014, 0.028)
+        plaque_d = 0.0042
         bm_pl = bmesh.new()
         bmesh.ops.create_cube(
             bm_pl,
             size=1.0,
             matrix=Matrix.Diagonal((plaque_w, plaque_h, plaque_d, 1.0)),
         )
-        bmesh.ops.bevel(bm_pl, geom=list(bm_pl.edges), offset=0.0012, segments=2, affect="EDGES")
+        bmesh.ops.bevel(bm_pl, geom=list(bm_pl.edges), offset=0.0015, segments=2, affect="EDGES")
         bmesh.ops.recalc_face_normals(bm_pl, faces=bm_pl.faces)
         pl_mesh = bpy.data.meshes.new(f"{lbl_id}_Plaque")
         pl_mesh.materials.append(plaque_mat)
@@ -2018,17 +2018,42 @@ def _build_beat3_layer_labels(
         pl_obj = bpy.data.objects.new(f"{lbl_id}_Plaque", pl_mesh)
         col.objects.link(pl_obj)
         pl_obj.parent = plaque_root
-        pl_obj.location = Vector((0.0, 0.0, -0.0020))
+        pl_obj.location = Vector((0.0, 0.0, -0.0022))
         pl_obj.visible_shadow = False
 
-        # 3. Sleek 3D Cyan Leader Pin (`r=0.0012m`) connecting plaque bottom -> target layer top edge!
+        # 2b. Thin Luminous 1.8mm Colored Top Accent Bar along the top edge of the obsidian pill
+        bar_w = max(0.024, plaque_w - 0.0044)
+        bar_h = 0.0018
+        bar_d = 0.0026
+        bm_bar = bmesh.new()
+        bmesh.ops.create_cube(
+            bm_bar,
+            size=1.0,
+            matrix=Matrix.Diagonal((bar_w, bar_h, bar_d, 1.0)),
+        )
+        bmesh.ops.bevel(bm_bar, geom=list(bm_bar.edges), offset=0.0004, segments=2, affect="EDGES")
+        bmesh.ops.recalc_face_normals(bm_bar, faces=bm_bar.faces)
+        bar_mesh = bpy.data.meshes.new(f"{lbl_id}_AccentBar")
+        bar_mesh.materials.append(text_mat)
+        bm_bar.to_mesh(bar_mesh)
+        bm_bar.free()
+        for p in bar_mesh.polygons:
+            p.use_smooth = True
+
+        bar_obj = bpy.data.objects.new(f"{lbl_id}_AccentBar", bar_mesh)
+        col.objects.link(bar_obj)
+        bar_obj.parent = plaque_root
+        bar_obj.location = Vector((0.0, 0.5 * plaque_h - 0.5 * bar_h, -0.0004))
+        bar_obj.visible_shadow = False
+
+        # 3. Sleek 3D Cyan Leader Pin (`r=0.0014m`) connecting plaque bottom -> target layer top edge!
         pin_origin_w = Vector((ox + plaque_dx, oy + row_y, oz + plaque_dz - 0.5 * plaque_h))
         # Local endpoints relative to pin_origin_w for Closed (ef=0) and Open (ef=1) states
         bot_closed_loc = Vector((layer_closed_dx - plaque_dx, 0.0, layer_top_dz - (plaque_dz - 0.5 * plaque_h)))
         bot_open_loc = Vector((layer_open_dx - plaque_dx, 0.0, layer_top_dz - (plaque_dz - 0.5 * plaque_h)))
 
         bm_pin = bmesh.new()
-        pin_r = 0.0012
+        pin_r = 0.0014
         n_pin_seg = 10
         top_ring = []
         bot_ring = []
@@ -2043,21 +2068,14 @@ def _build_beat3_layer_labels(
         bm_pin.faces.new(top_ring)
         bm_pin.faces.new(list(reversed(bot_ring)))
 
-        # Small crisp glowing anchor dot right on the target layer's top edge
-        dot_res = bmesh.ops.create_icosphere(
+        # Crisp glowing anchor dot right on the target layer's top edge
+        bmesh.ops.create_icosphere(
             bm_pin,
             subdivisions=2,
-            radius=0.0022,
+            radius=0.0026,
             matrix=Matrix.Translation(bot_closed_loc),
         )
-        dot_vert_set = set(dot_res["verts"])
-        top_vert_set = set(top_ring)
         bmesh.ops.recalc_face_normals(bm_pin, faces=bm_pin.faces)
-
-        bm_pin.verts.ensure_lookup_table()
-        # Record which vertex indices move with the bottom endpoint (all except top ring)
-        is_bottom_vert = [(v not in top_vert_set) for v in bm_pin.verts]
-        _ = dot_vert_set  # included in bottom verts automatically
 
         pin_mesh = bpy.data.meshes.new(f"{lbl_id}_LeaderPin")
         pin_mesh.materials.append(pin_mat)
@@ -2072,7 +2090,7 @@ def _build_beat3_layer_labels(
         pin_obj.visible_shadow = False
 
         # Shape key keeps leader pin 0.000mm welded: top ring stays at plaque bottom (z=0),
-        # while ONLY bottom vertices + anchor dot (z < -0.01) track moving vest layer across f=415..656!
+        # while ONLY bottom vertices + anchor dot (z < -0.010) track moving vest layer across f=415..656!
         sk_p_basis = pin_obj.shape_key_add(name="Basis", from_mix=False)
         sk_p_open = pin_obj.shape_key_add(name="Open", from_mix=False)
         delta_open = bot_open_loc - bot_closed_loc
@@ -2105,20 +2123,21 @@ def _build_beat3_layer_labels(
             pin_obj.keyframe_insert("scale", frame=f)
 
         # Visibility strictly `415..656` (100% hidden before Beat 4 impact!)
-        for obj in (plaque_root, pl_obj, txt_obj, pin_obj):
+        for obj in (plaque_root, pl_obj, bar_obj, txt_obj, pin_obj):
             _set_visibility_window(obj, f_appear, f_hide)
 
         built_labels.append({
             "id": lbl_id,
             "root": plaque_root,
             "plaque": pl_obj,
+            "accent_bar": bar_obj,
             "text": txt_obj,
             "pin": pin_obj,
         })
 
     print(
-        f"[Beat 3 Labels] Built {len(built_labels)} chamfered obsidian 3D plaques + cyan leader pins "
-        f"(visible f={f_appear}..{f_hide}, pop-in f={f_appear}..{f_pop_end})."
+        f"[Beat 3 Labels] Built {len(built_labels)} large mobile-readable obsidian 3D plaques + "
+        f"1.8mm colored top accent bars + welded cyan leader pins (visible f={f_appear}..{f_hide})."
     )
     return built_labels
 
@@ -2545,18 +2564,833 @@ def _build_kevlar_net_overlay_cords(
     return obj
 
 
+def _vest_mix_rgba(
+    nt: Any,
+    fac_sock: Any,
+    col_a: tuple[float, float, float, float],
+    col_b: tuple[float, float, float, float],
+    blend_type: str = "MIX",
+    fac_val: float = 0.5,
+) -> Any:
+    """Blender 5.3 safe RGBA ShaderNodeMix (`inputs[0]=Fac`, `[6]=A`, `[7]=B`, `outputs[2]=Result`)."""
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = blend_type
+    mix.clamp_factor = True
+    mix.clamp_result = True
+    mix.inputs[0].default_value = float(fac_val)
+    mix.inputs[6].default_value = col_a
+    mix.inputs[7].default_value = col_b
+    if fac_sock is not None:
+        nt.links.new(fac_sock, mix.inputs[0])
+    return mix
+
+
+def _get_vest_detail_materials(mats: dict[str, bpy.types.Material]) -> dict[str, bpy.types.Material]:
+    """
+    Build or retrieve local-space PBR tactical detail materials for the Stage 2 vest carrier,
+    MOLLE webbing, Velcro chest patch, lock-stitching, and Kevlar sheet perimeter binding frames.
+    """
+    out_mats: dict[str, bpy.types.Material] = {}
+
+    # 1. Heavy Matte-Black Ribbed Cordura Binding Collar (Layer 1 rim)
+    m_bind = mats.get("vest_binding_black") or bpy.data.materials.get("Mat_Vest_Cordura_Binding")
+    if m_bind is None:
+        m_bind = bpy.data.materials.new("Mat_Vest_Cordura_Binding")
+        m_bind.use_nodes = True
+        nt = m_bind.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type = "BANDS"
+        w.bands_direction = "Z"
+        w.wave_profile = "SIN"
+        w.inputs["Scale"].default_value = 140.0
+        w.inputs["Distortion"].default_value = 0.15
+        nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+
+        mix_c = _vest_mix_rgba(nt, w.outputs["Fac"], (0.011, 0.013, 0.017, 1.0), (0.028, 0.032, 0.040, 1.0))
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Distance"].default_value = 0.05
+        mr_ao = nt.nodes.new("ShaderNodeMapRange")
+        mr_ao.clamp = True
+        mr_ao.inputs["To Min"].default_value = 0.65
+        mr_ao.inputs["To Max"].default_value = 1.0
+        nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+        mix_ao = _vest_mix_rgba(nt, None, (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), blend_type="MULTIPLY", fac_val=0.35)
+        nt.links.new(mix_c.outputs[2], mix_ao.inputs[6])
+        nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+        nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.34
+        bump.inputs["Distance"].default_value = 0.0005
+        nt.links.new(w.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.70
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.26
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.08
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["binding_black"] = m_bind
+
+    # 2. Raised Matte-Black Mil-Spec MOLLE Webbing Straps (slight tonal separation over Cordura shell)
+    m_molle = mats.get("vest_molle_black") or bpy.data.materials.get("Mat_Vest_MOLLE_Webbing")
+    if m_molle is None:
+        m_molle = bpy.data.materials.new("Mat_Vest_MOLLE_Webbing")
+        m_molle.use_nodes = True
+        nt = m_molle.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type = "BANDS"
+        w.bands_direction = "Y"
+        w.wave_profile = "SIN"
+        w.inputs["Scale"].default_value = 165.0
+        w.inputs["Distortion"].default_value = 0.18
+        nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+
+        mix_c = _vest_mix_rgba(nt, w.outputs["Fac"], (0.020, 0.023, 0.030, 1.0), (0.046, 0.050, 0.060, 1.0))
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+        ao.samples = 8
+        ao.inputs["Distance"].default_value = 0.035
+        mr_ao = nt.nodes.new("ShaderNodeMapRange")
+        mr_ao.clamp = True
+        mr_ao.inputs["To Min"].default_value = 0.58
+        mr_ao.inputs["To Max"].default_value = 1.0
+        nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+        mix_ao = _vest_mix_rgba(nt, None, (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), blend_type="MULTIPLY", fac_val=0.40)
+        nt.links.new(mix_c.outputs[2], mix_ao.inputs[6])
+        nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+        nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.42
+        bump.inputs["Distance"].default_value = 0.0005
+        nt.links.new(w.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.65
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.30
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.10
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["molle_black"] = m_molle
+
+    # 3. Dark Velvety Fuzzy Velcro Loop Chest Patch Panel
+    m_vel = mats.get("vest_velcro_loop") or bpy.data.materials.get("Mat_Vest_Velcro_Loop")
+    if m_vel is None:
+        m_vel = bpy.data.materials.new("Mat_Vest_Velcro_Loop")
+        m_vel.use_nodes = True
+        nt = m_vel.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+
+        n_fuzz = nt.nodes.new("ShaderNodeTexNoise")
+        n_fuzz.inputs["Scale"].default_value = 640.0
+        n_fuzz.inputs["Detail"].default_value = 9.0
+        n_fuzz.inputs["Roughness"].default_value = 0.72
+        nt.links.new(tc.outputs["Object"], n_fuzz.inputs["Vector"])
+
+        vor = nt.nodes.new("ShaderNodeTexVoronoi")
+        vor.feature = "F1"
+        vor.inputs["Scale"].default_value = 880.0
+        nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+        m_h = nt.nodes.new("ShaderNodeMath")
+        m_h.operation = "MULTIPLY_ADD"
+        m_h.use_clamp = True
+        m_h.inputs[1].default_value = 0.55
+        nt.links.new(n_fuzz.outputs["Fac"], m_h.inputs[0])
+        nt.links.new(vor.outputs["Distance"], m_h.inputs[2])
+
+        mix_c = _vest_mix_rgba(nt, m_h.outputs["Value"], (0.008, 0.010, 0.014, 1.0), (0.020, 0.023, 0.030, 1.0))
+        nt.links.new(mix_c.outputs[2], bsdf.inputs["Base Color"])
+
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.54
+        bump.inputs["Distance"].default_value = 0.0006
+        nt.links.new(m_h.outputs["Value"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.92
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.14
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.26
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["velcro_loop"] = m_vel
+
+    # 4. Crisp Gunmetal-Charcoal Tactical Lock-Stitch Thread
+    m_st = mats.get("vest_stitch_dark") or bpy.data.materials.get("Mat_Vest_Stitch_Thread")
+    if m_st is None:
+        m_st = bpy.data.materials.new("Mat_Vest_Stitch_Thread")
+        m_st.use_nodes = True
+        nt = m_st.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Base Color"].default_value = (0.078, 0.085, 0.098, 1.0)
+        bsdf.inputs["Metallic"].default_value = 0.0
+        bsdf.inputs["Roughness"].default_value = 0.56
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.34
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["stitch_dark"] = m_st
+
+    # 5. Burnished Dark Bronze-Charcoal Aramid Edge-Sealing Tape (Layers 2-4 Kevlar frames)
+    m_kb = mats.get("kevlar_edge_binding") or bpy.data.materials.get("Mat_Kevlar_EdgeBinding")
+    if m_kb is None:
+        m_kb = bpy.data.materials.new("Mat_Kevlar_EdgeBinding")
+        m_kb.use_nodes = True
+        nt = m_kb.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type = "BANDS"
+        w.bands_direction = "Z"
+        w.wave_profile = "SIN"
+        w.inputs["Scale"].default_value = 110.0
+        w.inputs["Distortion"].default_value = 0.16
+        nt.links.new(tc.outputs["Object"], w.inputs["Vector"])
+
+        mix_c = _vest_mix_rgba(nt, w.outputs["Fac"], (0.030, 0.022, 0.010, 1.0), (0.072, 0.050, 0.018, 1.0))
+        nt.links.new(mix_c.outputs[2], bsdf.inputs["Base Color"])
+
+        bump = nt.nodes.new("ShaderNodeBump")
+        bump.inputs["Strength"].default_value = 0.36
+        bump.inputs["Distance"].default_value = 0.0005
+        nt.links.new(w.outputs["Fac"], bump.inputs["Height"])
+        nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+        bsdf.inputs["Metallic"].default_value = 0.03
+        bsdf.inputs["Roughness"].default_value = 0.62
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.28
+        if "Sheen Weight" in bsdf.inputs:
+            bsdf.inputs["Sheen Weight"].default_value = 0.12
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["kevlar_binding"] = m_kb
+
+    # 6. Golden Aramid Perimeter Lock-Stitch Thread (Layers 2-4)
+    m_ks = mats.get("kevlar_gold_stitch") or bpy.data.materials.get("Mat_Kevlar_GoldStitch")
+    if m_ks is None:
+        m_ks = bpy.data.materials.new("Mat_Kevlar_GoldStitch")
+        m_ks.use_nodes = True
+        nt = m_ks.node_tree
+        nt.nodes.clear()
+        out = nt.nodes.new("ShaderNodeOutputMaterial")
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.inputs["Base Color"].default_value = (0.76, 0.49, 0.055, 1.0)
+        bsdf.inputs["Metallic"].default_value = 0.05
+        bsdf.inputs["Roughness"].default_value = 0.46
+        if "Specular IOR Level" in bsdf.inputs:
+            bsdf.inputs["Specular IOR Level"].default_value = 0.38
+        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    out_mats["kevlar_stitch"] = m_ks
+
+    return out_mats
+
+
+def _build_sapi_binding_collar(
+    name: str,
+    width_y: float,
+    height_z: float,
+    thickness: float,
+    front_proud: float,
+    back_proud: float,
+    band_w: float,
+    out_ext: float,
+    chamfer: float,
+    binding_mat: bpy.types.Material,
+    stitch_mat: bpy.types.Material,
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """
+    Sweep a watertight beveled perimeter binding collar around the exact 32-point curved SAPI
+    octagon silhouette (conforming to `x = 0.014 * (y / half_y)^2`) plus crisp 3D dashed
+    lock-stitching along the front inner seam.
+    """
+    half_y = 0.5 * width_y
+    outer_pts = _sapi_perimeter_points_32(width_y, height_z)
+    n_ring = len(outer_pts)
+
+    # Compute exact CCW mitered inward normals in YZ so all 8 SAPI bevel corners stay razor-uniform!
+    miters: list[tuple[float, float]] = []
+    for i in range(n_ring):
+        p_prev = outer_pts[(i - 1) % n_ring]
+        p_cur = outer_pts[i]
+        p_next = outer_pts[(i + 1) % n_ring]
+        e0y, e0z = p_cur[0] - p_prev[0], p_cur[1] - p_prev[1]
+        e1y, e1z = p_next[0] - p_cur[0], p_next[1] - p_cur[1]
+        l0 = max(1e-8, math.hypot(e0y, e0z))
+        l1 = max(1e-8, math.hypot(e1y, e1z))
+        n0y, n0z = -e0z / l0, e0y / l0
+        n1y, n1z = -e1z / l1, e1y / l1
+        by, bz = n0y + n1y, n0z + n1z
+        bl = math.hypot(by, bz)
+        if bl < 1e-6:
+            miters.append((n1y, n1z))
+        else:
+            by /= bl
+            bz /= bl
+            cos_h = max(0.60, by * n1y + bz * n1z)
+            miters.append((by / cos_h, bz / cos_h))
+
+    xf = -(0.5 * thickness + front_proud)
+    xb = +(0.5 * thickness + back_proud)
+    s_out = -out_ext
+    s_in = +band_w
+    ch = min(chamfer, 0.30 * (s_in - s_out), 0.30 * (xb - xf))
+
+    # 8-vertex chamfered closed cross-section profile: (inward_offset_s, rel_x)
+    profile: tuple[tuple[float, float], ...] = (
+        (s_out + ch, xf),
+        (s_in - ch, xf),
+        (s_in, xf + ch),
+        (s_in, xb - ch),
+        (s_in - ch, xb),
+        (s_out + ch, xb),
+        (s_out, xb - ch),
+        (s_out, xf + ch),
+    )
+    n_prof = len(profile)
+
+    bm = bmesh.new()
+    rings: list[list[Any]] = []
+    for i in range(n_ring):
+        yo, zo = outer_pts[i]
+        my, mz = miters[i]
+        ring_v = []
+        for s_val, dx_rel in profile:
+            py = yo + s_val * my
+            pz = zo + s_val * mz
+            px = 0.014 * ((py / half_y) ** 2) + dx_rel
+            ring_v.append(bm.verts.new((px, py, pz)))
+        rings.append(ring_v)
+
+    for i in range(n_ring):
+        ni = (i + 1) % n_ring
+        for k in range(n_prof):
+            nk = (k + 1) % n_prof
+            face = bm.faces.new((rings[i][k], rings[i][nk], rings[ni][nk], rings[ni][k]))
+            face.material_index = 0
+
+    # Add crisp 3D dashed perimeter lock-stitches (`material_index = 1`) along the front collar seam!
+    s_stitch = max(0.0020, band_w - 0.0030)
+    seam_pts = [
+        (outer_pts[i][0] + s_stitch * miters[i][0], outer_pts[i][1] + s_stitch * miters[i][1])
+        for i in range(n_ring)
+    ]
+    hl_base = 0.0018
+    hw = 0.00045
+    st_proud = 0.00045
+    st_embed = 0.00025
+
+    for i in range(n_ring):
+        p0 = seam_pts[i]
+        p1 = seam_pts[(i + 1) % n_ring]
+        dy, dz = p1[0] - p0[0], p1[1] - p0[1]
+        seg_l = math.hypot(dy, dz)
+        if seg_l < 0.004:
+            continue
+        ty, tz = dy / seg_l, dz / seg_l
+        ny, nz = -tz, ty
+        n_st = max(1, int(round(seg_l / 0.0072)))
+        hl = min(hl_base, 0.28 * (seg_l / n_st))
+        for j in range(n_st):
+            u_c = (j + 0.5) / float(n_st)
+            cy = p0[0] + dy * u_c
+            cz = p0[1] + dz * u_c
+            x_surf = 0.014 * ((cy / half_y) ** 2) + xf
+            x_f = x_surf - st_proud
+            x_b = x_surf + st_embed
+            corners_yz = (
+                (cy - ty * hl - ny * hw, cz - tz * hl - nz * hw),
+                (cy + ty * hl - ny * hw, cz + tz * hl - nz * hw),
+                (cy + ty * hl + ny * hw, cz + tz * hl + nz * hw),
+                (cy - ty * hl + ny * hw, cz - tz * hl + nz * hw),
+            )
+            vf = [bm.verts.new((x_f, qy, qz)) for qy, qz in corners_yz]
+            vb = [bm.verts.new((x_b, qy, qz)) for qy, qz in corners_yz]
+            st_faces = [
+                bm.faces.new((vf[0], vf[1], vf[2], vf[3])),
+                bm.faces.new((vb[3], vb[2], vb[1], vb[0])),
+            ]
+            for k in range(4):
+                nk = (k + 1) % 4
+                st_faces.append(bm.faces.new((vf[k], vb[k], vb[nk], vf[nk])))
+            for sf in st_faces:
+                sf.material_index = 1
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    mesh.materials.append(binding_mat)
+    mesh.materials.append(stitch_mat)
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+    return obj
+
+
+def _add_curved_front_strip(
+    bm: Any,
+    width_y: float,
+    thickness: float,
+    y_lo: float,
+    y_hi: float,
+    z_lo: float,
+    z_hi: float,
+    x_embed: float,
+    x_proud: float,
+    chamfer: float,
+    n_seg_y: int = 12,
+    mat_idx: int = 0,
+) -> None:
+    """
+    Append a watertight 4-sided chamfered curved tactical webbing strap / Velcro patch / bar-tack
+    conforming precisely to the Layer 1 SAPI front `-X` chest curvature (`x_front = 0.014*(y/hy)^2 - t/2`).
+    """
+    if y_hi <= y_lo + 1e-4 or z_hi <= z_lo + 1e-4:
+        return
+    half_y = 0.5 * width_y
+    ch_y = min(chamfer, 0.25 * (y_hi - y_lo))
+    ch_z = min(chamfer, 0.28 * (z_hi - z_lo))
+    ch_x = min(chamfer, 0.42 * x_proud)
+
+    y_vals: list[float] = [y_lo, y_lo + ch_y]
+    span_in = (y_hi - ch_y) - (y_lo + ch_y)
+    steps = max(1, int(n_seg_y))
+    for k in range(1, steps):
+        y_vals.append((y_lo + ch_y) + span_in * (k / float(steps)))
+    y_vals.extend([y_hi - ch_y, y_hi])
+
+    rings: list[list[Any]] = []
+    n_rings = len(y_vals)
+    for r_idx, vy in enumerate(y_vals):
+        is_end = (r_idx == 0) or (r_idx == n_rings - 1)
+        x_front_base = 0.014 * ((vy / half_y) ** 2) - 0.5 * thickness
+        x_b = x_front_base + x_embed
+        x_f = x_front_base - x_proud + (ch_x if is_end else 0.0)
+        z0 = z_lo + (ch_z if is_end else 0.0)
+        z1 = z_hi - (ch_z if is_end else 0.0)
+        x_f_in = min(x_b - 1e-4, x_f + (0.0 if is_end else ch_x))
+        z0_in = min(0.5 * (z0 + z1) - 1e-5, z0 + (0.0 if is_end else ch_z))
+        z1_in = max(0.5 * (z0 + z1) + 1e-5, z1 - (0.0 if is_end else ch_z))
+
+        prof = (
+            (x_b, z0),
+            (x_f_in, z0),
+            (x_f, z0_in),
+            (x_f, z1_in),
+            (x_f_in, z1),
+            (x_b, z1),
+        )
+        rings.append([bm.verts.new((px, vy, pz)) for px, pz in prof])
+
+    n_p = 6
+    for i in range(n_rings - 1):
+        for k in range(n_p):
+            nk = (k + 1) % n_p
+            f = bm.faces.new((rings[i][k], rings[i][nk], rings[i + 1][nk], rings[i + 1][k]))
+            f.material_index = mat_idx
+
+    f_start = bm.faces.new(list(reversed(rings[0])))
+    f_start.material_index = mat_idx
+    f_end = bm.faces.new(rings[-1])
+    f_end.material_index = mat_idx
+
+
+def _build_l1_vest_carrier_details(
+    panel: bpy.types.Object,
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+) -> list[bpy.types.Object]:
+    """
+    Build parented 3D tactical bulletproof jacket carrier front details on Layer 1 (`L1_OuterFabric`),
+    moving 100% synchronously with Layer 1 and sharing its exact visibility window (`349..1005`):
+      a) 3.5mm raised beveled matte-black stitched Cordura perimeter binding collar around SAPI rim.
+      b) 3 horizontal raised matte-black MOLLE webbing straps (`z = -0.072, -0.044, +0.056`),
+         split cleanly around the central `r = 0.036 m` tear impact zone so the bullet tears unobstructed!
+      c) Dark velvety Velcro chest patch panel (`z = +0.056..+0.088`) matching the Officer's POLICE vest.
+    """
+    spec0 = C.LAYER_SPECS[0]
+    w_y = float(spec0["width_y"])
+    h_z = float(spec0["height_z"])
+    thick = float(spec0["thickness"])
+    dmats = _get_vest_detail_materials(mats)
+    details: list[bpy.types.Object] = []
+
+    # (a) 3.5mm Beveled Matte-Black Stitched Cordura Perimeter Binding Collar
+    collar = _build_sapi_binding_collar(
+        name="L1_Vest_BindingCollar",
+        width_y=w_y,
+        height_z=h_z,
+        thickness=thick,
+        front_proud=0.0035,
+        back_proud=0.0022,
+        band_w=0.0105,
+        out_ext=0.0022,
+        chamfer=0.0010,
+        binding_mat=dmats["binding_black"],
+        stitch_mat=dmats["stitch_dark"],
+        col=col,
+    )
+    collar.parent = panel
+    collar.location = Vector((0.0, 0.0, 0.0))
+    details.append(collar)
+
+    # (b) 3 Horizontal Raised Matte-Black MOLLE Webbing Straps (`z = -0.072, -0.044, +0.056`) + PALS bar-tacks
+    bm_molle = bmesh.new()
+    collar_inset = 0.0100
+    molle_proud = 0.0026
+
+    # Strap 1: Lower-bottom full curved MOLLE row (`z = -0.072`, h=16mm -> r_min = 0.064m >> 0.036m)
+    z1_lo, z1_hi = -0.080, -0.064
+    y1_lim = min(_sapi_max_y_at_z(z1_lo, w_y, h_z), _sapi_max_y_at_z(z1_hi, w_y, h_z)) - collar_inset
+    _add_curved_front_strip(
+        bm_molle, w_y, thick, -y1_lim, +y1_lim, z1_lo, z1_hi,
+        x_embed=0.0006, x_proud=molle_proud, chamfer=0.00065, n_seg_y=16, mat_idx=0,
+    )
+    for bt_y in (-0.064, -0.032, 0.0, 0.032, 0.064):
+        if abs(bt_y) < y1_lim - 0.006:
+            _add_curved_front_strip(
+                bm_molle, w_y, thick, bt_y - 0.0011, bt_y + 0.0011, z1_lo + 0.0014, z1_hi - 0.0014,
+                x_embed=-0.0020, x_proud=molle_proud + 0.00055, chamfer=0.00025, n_seg_y=2, mat_idx=1,
+            )
+
+    # Strap 2: Mid-lower MOLLE row (`z = -0.044`, h=15mm) — SPLIT cleanly around central `r = 0.036m` tear zone!
+    z2_lo, z2_hi = -0.0515, -0.0365
+    y2_lim = min(_sapi_max_y_at_z(z2_lo, w_y, h_z), _sapi_max_y_at_z(z2_hi, w_y, h_z)) - collar_inset
+    split_gap = 0.0385  # Strictly clear of central r=0.036m impact & 8-petal tear expansion!
+    for y_a, y_b in ((-y2_lim, -split_gap), (+split_gap, +y2_lim)):
+        _add_curved_front_strip(
+            bm_molle, w_y, thick, y_a, y_b, z2_lo, z2_hi,
+            x_embed=0.0006, x_proud=molle_proud, chamfer=0.00065, n_seg_y=8, mat_idx=0,
+        )
+    for bt_y in (-0.066, -split_gap - 0.0022, +split_gap + 0.0022, +0.066):
+        _add_curved_front_strip(
+            bm_molle, w_y, thick, bt_y - 0.0011, bt_y + 0.0011, z2_lo + 0.0014, z2_hi - 0.0014,
+            x_embed=-0.0020, x_proud=molle_proud + 0.00055, chamfer=0.00025, n_seg_y=2, mat_idx=1,
+        )
+
+    # Strap 3: Upper chest curved MOLLE row (`z = +0.056`, h=14mm -> r_min = 0.049m > 0.036m)
+    z3_lo, z3_hi = +0.0490, +0.0630
+    y3_lim = min(_sapi_max_y_at_z(z3_lo, w_y, h_z), _sapi_max_y_at_z(z3_hi, w_y, h_z)) - collar_inset
+    _add_curved_front_strip(
+        bm_molle, w_y, thick, -y3_lim, +y3_lim, z3_lo, z3_hi,
+        x_embed=0.0006, x_proud=molle_proud, chamfer=0.00060, n_seg_y=14, mat_idx=0,
+    )
+    for bt_y in (-0.058, +0.058):
+        if abs(bt_y) < y3_lim - 0.004:
+            _add_curved_front_strip(
+                bm_molle, w_y, thick, bt_y - 0.0011, bt_y + 0.0011, z3_lo + 0.0014, z3_hi - 0.0014,
+                x_embed=-0.0020, x_proud=molle_proud + 0.00055, chamfer=0.00025, n_seg_y=2, mat_idx=1,
+            )
+
+    bmesh.ops.recalc_face_normals(bm_molle, faces=bm_molle.faces)
+    molle_mesh = bpy.data.meshes.new("L1_Vest_MOLLE_Webbing")
+    molle_mesh.materials.append(dmats["molle_black"])
+    molle_mesh.materials.append(dmats["stitch_dark"])
+    bm_molle.to_mesh(molle_mesh)
+    bm_molle.free()
+    for p in molle_mesh.polygons:
+        p.use_smooth = True
+
+    molle_obj = bpy.data.objects.new("L1_Vest_MOLLE_Webbing", molle_mesh)
+    col.objects.link(molle_obj)
+    molle_obj.parent = panel
+    molle_obj.location = Vector((0.0, 0.0, 0.0))
+    details.append(molle_obj)
+
+    # (c) Dark Velcro Chest Patch Panel (`z = +0.056..+0.088`) matching Officer's black POLICE vest
+    bm_vel = bmesh.new()
+    zv_lo, zv_hi = 0.056, 0.088
+    yv_half = min(0.048, _sapi_max_y_at_z(zv_hi, w_y, h_z) - collar_inset - 0.0055)
+    vel_proud = 0.0036  # 1.0mm proud of upper MOLLE strap so zero Z-fighting where they meet!
+    _add_curved_front_strip(
+        bm_vel, w_y, thick, -yv_half, +yv_half, zv_lo, zv_hi,
+        x_embed=0.0005, x_proud=vel_proud, chamfer=0.00075, n_seg_y=12, mat_idx=0,
+    )
+    # Crisp sewn perimeter stitch border inset 2.4mm inside the Velcro chest patch
+    sb_in = 0.0024
+    sb_w = 0.0011
+    sb_proud = vel_proud + 0.00042
+    _add_curved_front_strip(
+        bm_vel, w_y, thick, -yv_half + sb_in, +yv_half - sb_in, zv_hi - sb_in - sb_w, zv_hi - sb_in,
+        x_embed=-0.0030, x_proud=sb_proud, chamfer=0.00022, n_seg_y=10, mat_idx=1,
+    )
+    _add_curved_front_strip(
+        bm_vel, w_y, thick, -yv_half + sb_in, +yv_half - sb_in, zv_lo + sb_in, zv_lo + sb_in + sb_w,
+        x_embed=-0.0030, x_proud=sb_proud, chamfer=0.00022, n_seg_y=10, mat_idx=1,
+    )
+    _add_curved_front_strip(
+        bm_vel, w_y, thick, -yv_half + sb_in, -yv_half + sb_in + sb_w, zv_lo + sb_in, zv_hi - sb_in,
+        x_embed=-0.0030, x_proud=sb_proud, chamfer=0.00022, n_seg_y=2, mat_idx=1,
+    )
+    _add_curved_front_strip(
+        bm_vel, w_y, thick, +yv_half - sb_in - sb_w, +yv_half - sb_in, zv_lo + sb_in, zv_hi - sb_in,
+        x_embed=-0.0030, x_proud=sb_proud, chamfer=0.00022, n_seg_y=2, mat_idx=1,
+    )
+
+    bmesh.ops.recalc_face_normals(bm_vel, faces=bm_vel.faces)
+    vel_mesh = bpy.data.meshes.new("L1_Vest_VelcroPatch")
+    vel_mesh.materials.append(dmats["velcro_loop"])
+    vel_mesh.materials.append(dmats["stitch_dark"])
+    bm_vel.to_mesh(vel_mesh)
+    bm_vel.free()
+    for p in vel_mesh.polygons:
+        p.use_smooth = True
+
+    vel_obj = bpy.data.objects.new("L1_Vest_VelcroPatch", vel_mesh)
+    col.objects.link(vel_obj)
+    vel_obj.parent = panel
+    vel_obj.location = Vector((0.0, 0.0, 0.0))
+    details.append(vel_obj)
+
+    # Share exact Layer 1 visibility window (`349..1005`)!
+    for det_obj in details:
+        _set_visibility_window(det_obj, 349, 1005)
+
+    return details
+
+
+def _build_kevlar_perimeter_binding(
+    panel: bpy.types.Object,
+    layer_key: str,
+    width_y: float,
+    height_z: float,
+    thickness: float,
+    mats: dict[str, bpy.types.Material],
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """
+    Add a thin stitched dark-bronze & golden aramid perimeter binding frame around the SAPI octagon
+    rim of Layers 2-4 (`L2_Kevlar1`, `L3_Kevlar2`, `L4_Kevlar3`) so every sheet reads as a real
+    manufactured ballistic Kevlar panel with crisp silhouette separation.
+    """
+    dmats = _get_vest_detail_materials(mats)
+    frame = _build_sapi_binding_collar(
+        name=f"{layer_key}_PerimeterBinding",
+        width_y=width_y,
+        height_z=height_z,
+        thickness=thickness,
+        front_proud=0.0016,
+        back_proud=0.0014,
+        band_w=0.0075,
+        out_ext=0.0014,
+        chamfer=0.00050,
+        binding_mat=dmats["kevlar_binding"],
+        stitch_mat=dmats["kevlar_stitch"],
+        col=col,
+    )
+    frame.parent = panel
+    frame.location = Vector((0.0, 0.0, 0.0))
+    return frame
+
+
+def _trauma_pad_relief_x(y: float, z: float, width_y: float, height_z: float) -> float:
+    """
+    Sculpted 3x4 vertical/horizontal ribbed shock-absorption channel relief for the front `-X` face
+    of Layer 6 (`L6_TraumaFoam`). Positive X carves smooth recessed flex channels (+2.8mm inward),
+    while negative X subtly pillows the 12 (3x4) cushion islands (-0.75mm proud) inside a clean
+    molded SAPI perimeter frame.
+    """
+    max_y = _sapi_max_y_at_z(z, width_y, height_z)
+    half_z = 0.5 * height_z
+    edge_margin = min((max_y - abs(y)) * 0.85, half_z - abs(z))
+    # Outer 8.5mm molded lip stays flush (0.0); perimeter relief groove frames the 3x4 shock cells
+    lip_mask = C.smoothstep(0.0085, 0.0135, edge_margin)
+    perim_groove = 1.0 - C.smoothstep(0.0022, 0.0062, abs(edge_margin - 0.0135))
+
+    # 3 columns (vertical grooves at y = -0.033, +0.033) x 4 rows (horizontal grooves at z = -0.050, 0.000, +0.050)
+    dv = min(abs(y + 0.033), abs(y - 0.033))
+    dh = min(abs(z + 0.050), abs(z), abs(z - 0.050))
+    g_v = 1.0 - C.smoothstep(0.0024, 0.0068, dv)
+    g_h = 1.0 - C.smoothstep(0.0024, 0.0068, dh)
+
+    groove = max(perim_groove * 0.82, max(g_v, g_h) * lip_mask)
+    island_mask = lip_mask * (1.0 - groove)
+    pillow = -0.00075 * island_mask * C.smoothstep(0.005, 0.016, min(dv, dh))
+    return 0.0028 * groove + pillow
+
+
+def _build_sculpted_trauma_foam_panel(
+    name: str,
+    mat: bpy.types.Material,
+    width_y: float,
+    height_z: float,
+    thickness: float,
+    grid_n: int,
+    shape_name: str,
+    max_depth_x: float,
+    cone_radius: float,
+    pull_inward: float,
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """
+    Build Layer 6 (`L6_TraumaFoam`) as a watertight solid sculpted SAPI trauma-pad slab with
+    a crisp 3x4 vertical/horizontal ribbed shock-absorption channel relief carved directly into
+    the front `-X` vertices in BOTH `Basis` and `Foam_Cushion` Shape Keys (plus molded chamfered
+    rim walls & realistic closed-cell thickness compression on impact with zero Solidify foldover!).
+    """
+    bm = bmesh.new()
+    half_y, half_z, _, z_sh, _, z_bot = _sapi_plate_dims(width_y, height_z)
+    half_t = 0.5 * thickness
+
+    # Piecewise-linear Z rows landing EXACTLY on `z_bot` and `z_sh` for razor-crisp SAPI bevels
+    n_bot = max(6, int(round(grid_n * 0.10)))
+    n_top = max(16, int(round(grid_n * 0.38)))
+    n_mid = max(12, grid_n - n_bot - n_top)
+    z_rows: list[float] = []
+    for k in range(n_bot):
+        z_rows.append(C.lerp(-half_z, z_bot, k / float(n_bot)))
+    for k in range(n_mid):
+        z_rows.append(C.lerp(z_bot, z_sh, k / float(n_mid)))
+    for k in range(n_top + 1):
+        z_rows.append(C.lerp(z_sh, half_z, k / float(n_top)))
+
+    n_z_quads = len(z_rows) - 1
+    front_grid: list[list[Any]] = []
+    back_grid: list[list[Any]] = []
+
+    for iz, vz in enumerate(z_rows):
+        row_f = []
+        row_b = []
+        row_hy = _sapi_max_y_at_z(vz, width_y, height_z)
+        is_z_edge = (iz == 0) or (iz == n_z_quads)
+        for iy in range(grid_n + 1):
+            vy = -row_hy + 2.0 * row_hy * (iy / float(grid_n))
+            vx_mid = 0.014 * ((vy / half_y) ** 2)
+            is_edge = is_z_edge or (iy == 0) or (iy == grid_n)
+            relief = 0.0 if is_edge else _trauma_pad_relief_x(vy, vz, width_y, height_z)
+            row_f.append(bm.verts.new((vx_mid - half_t + relief, vy, vz)))
+            row_b.append(bm.verts.new((vx_mid + half_t, vy, vz)))
+        front_grid.append(row_f)
+        back_grid.append(row_b)
+
+    # Front `-X` sculpted 3x4 ribbed surface faces & smooth ergonomic back `+X` faces
+    for iz in range(n_z_quads):
+        for iy in range(grid_n):
+            bm.faces.new((
+                front_grid[iz][iy],
+                front_grid[iz][iy + 1],
+                front_grid[iz + 1][iy + 1],
+                front_grid[iz + 1][iy],
+            ))
+            bm.faces.new((
+                back_grid[iz][iy],
+                back_grid[iz + 1][iy],
+                back_grid[iz + 1][iy + 1],
+                back_grid[iz][iy + 1],
+            ))
+
+    # Watertight molded beveled perimeter rim wall stitching front & back SAPI boundaries
+    front_rim: list[Any] = []
+    back_rim: list[Any] = []
+    for iy in range(grid_n):
+        front_rim.append(front_grid[0][iy])
+        back_rim.append(back_grid[0][iy])
+    for iz in range(n_z_quads):
+        front_rim.append(front_grid[iz][grid_n])
+        back_rim.append(back_grid[iz][grid_n])
+    for iy in range(grid_n, 0, -1):
+        front_rim.append(front_grid[n_z_quads][iy])
+        back_rim.append(back_grid[n_z_quads][iy])
+    for iz in range(n_z_quads, 0, -1):
+        front_rim.append(front_grid[iz][0])
+        back_rim.append(back_grid[iz][0])
+
+    n_rim = len(front_rim)
+    rim_f_mid: list[Any] = []
+    rim_b_mid: list[Any] = []
+    for k in range(n_rim):
+        vf_co = front_rim[k].co
+        vb_co = back_rim[k].co
+        rad_yz = Vector((0.0, vf_co.y, vf_co.z))
+        if rad_yz.length > 1e-6:
+            rad_yz.normalize()
+        rim_f_mid.append(bm.verts.new((vf_co.x + 0.0018, vf_co.y + 0.0010 * rad_yz.y, vf_co.z + 0.0010 * rad_yz.z)))
+        rim_b_mid.append(bm.verts.new((vb_co.x - 0.0018, vb_co.y + 0.0010 * rad_yz.y, vb_co.z + 0.0010 * rad_yz.z)))
+
+    for k in range(n_rim):
+        nk = (k + 1) % n_rim
+        bm.faces.new((front_rim[k], rim_f_mid[k], rim_f_mid[nk], front_rim[nk]))
+        bm.faces.new((rim_f_mid[k], rim_b_mid[k], rim_b_mid[nk], rim_f_mid[nk]))
+        bm.faces.new((rim_b_mid[k], back_rim[k], back_rim[nk], rim_b_mid[nk]))
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    mesh.materials.append(mat)
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+
+    # Basis & Foam_Cushion Shape Keys: preserve the 3x4 front relief while compressing foam on impact!
+    sk_basis = obj.shape_key_add(name="Basis", from_mix=False)
+    sk_def = obj.shape_key_add(name=shape_name, from_mix=False)
+
+    for idx, v in enumerate(mesh.vertices):
+        co = v.co.copy()
+        r = math.hypot(co.y, co.z)
+        ang = math.atan2(co.z, co.y)
+        if r < cone_radius:
+            u = 1.0 - (r / cone_radius)
+            cone = u ** 1.65
+            fold = 1.0 + 0.07 * math.cos(4.0 * ang) * math.sin(u * math.pi)
+            dx = max_depth_x * cone * fold
+            vx_mid = 0.014 * ((co.y / half_y) ** 2)
+            # Front `-X` sculpted vertices indent full 22mm while back `+X` bulges 78% (real foam compression!)
+            comp_mult = 1.0 if co.x < vx_mid else 0.78
+            radial_pull = 1.0 - pull_inward * (u * (1.0 - 0.55 * u))
+            sk_def.data[idx].co = Vector((co.x + dx * comp_mult, co.y * radial_pull, co.z * radial_pull))
+        else:
+            sk_def.data[idx].co = co
+
+    sk_basis.value = 1.0
+    sk_def.value = 0.0
+    return obj
+
+
 def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Build all 6 animated 3D bulletproof vest layers + frayed fiber tufts + Beat 3 crisp 3D labels:
+    Build all 6 animated 3D bulletproof vest layers + tactical vest carrier details + Kevlar perimeter
+    binding frames + sculpted 3x4 trauma pad + frayed fiber tufts + Beat 3 crisp 3D labels:
       - Stage 2 active `f=349..1500` (Beat 3, Beat 4, Beat 5).
       - ZERO OCCLUSION visibility cuts:
-        * `L1, L2, L3` (and their strands): hidden on `4C_mushroom_cu` (`1006..1140`) & `5A/5B` (`1141..1500`).
-        * `L4`: visible through `4C_mushroom_cu` (`349..1140`), hidden on `5A/5B` (`1141..1500`).
-        * `L5` (+ 3D braided overlay cords) & `L6`: visible across all of Stage 2 (`349..1500`).
+        * `L1` (+ binding collar, MOLLE straps, Velcro patch), `L2, L3` (+ perimeter bindings & strands):
+          hidden on `4C_mushroom_cu` (`1006..1140`) & `5A/5B` (`1141..1500`).
+        * `L4` (+ perimeter binding): visible through `4C_mushroom_cu` (`349..1140`), hidden on `5A/5B` (`1141..1500`).
+        * `L5` (+ 3D braided overlay cords) & `L6` (sculpted 3x4 trauma pad): visible across all of Stage 2 (`349..1500`).
     """
     ox, oy, oz = C.STAGE2_ORIGIN
     layers: list[bpy.types.Object] = []
     strands_list: list[bpy.types.Object | None] = []
+    l1_details: list[bpy.types.Object] = []
+    kevlar_bindings: list[bpy.types.Object] = []
     net_cords: bpy.types.Object | None = None
 
     sep_frames = sorted(
@@ -2576,12 +3410,23 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             strands.parent = panel
             strands.location = Vector((0.0, 0.0, 0.0))
             strands_list.append(strands)
+            if idx == 0:
+                # Layer 1: True tactical bulletproof jacket carrier front (binding collar, 3 MOLLE straps, Velcro patch)
+                l1_details = _build_l1_vest_carrier_details(panel, mats, col)
+            else:
+                # Layers 2-3: Stitched golden/dark perimeter binding frame matching parent panel visibility
+                kb = _build_kevlar_perimeter_binding(panel, key, w_y, h_z, thick, mats, col)
+                _set_visibility_window(kb, 349, 1005)
+                kevlar_bindings.append(kb)
         elif idx == 3:
-            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket (Shot Q9, f=1075!)
+            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket (Shot Q9, f=1075!) + perimeter binding
             panel = _build_deformable_grid_panel(
                 key, mat, w_y, h_z, thick, grid_n=48,
                 shape_name="Dent_Impact", max_depth_x=0.030, cone_radius=0.068, pull_inward=0.11, col=col,
             )
+            kb4 = _build_kevlar_perimeter_binding(panel, key, w_y, h_z, thick, mats, col)
+            _set_visibility_window(kb4, 349, 1140)
+            kevlar_bindings.append(kb4)
             strands_list.append(None)
         elif idx == 4:
             # Layer 5: Dense Kevlar Catch Mesh — deep 4.6cm trampoline net cone (Shot Q10, f=1335!)
@@ -2592,9 +3437,9 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             net_cords = _build_kevlar_net_overlay_cords(panel, mats["kevlar_strand"], w_y, h_z, col)
             strands_list.append(None)
         else:
-            # Layer 6: Soft EVA Trauma Foam Pad — broad soft cushion depression!
-            panel = _build_deformable_grid_panel(
-                key, mat, w_y, h_z, thick, grid_n=44,
+            # Layer 6: Sculpted 3x4 Ribbed Shock-Absorbing EVA Trauma Foam Pad!
+            panel = _build_sculpted_trauma_foam_panel(
+                key, mat, w_y, h_z, thick, grid_n=56,
                 shape_name="Foam_Cushion", max_depth_x=0.022, cone_radius=0.076, pull_inward=0.04, col=col,
             )
             strands_list.append(None)
@@ -2666,6 +3511,8 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
     return {
         "layers": layers,
         "strands": strands_list,
+        "l1_details": l1_details,
+        "kevlar_bindings": kevlar_bindings,
         "net_cords": net_cords,
         "labels": labels,
     }

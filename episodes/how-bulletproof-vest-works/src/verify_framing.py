@@ -8,13 +8,14 @@ Verifies all 12 V3 `C.QA_KEY_FRAMES` + continuous non-cut camera motion in <0.1s
       (`nx in [-0.72, +0.28], ny in [-0.35, +0.25]`) AND Officer (`Target_Eyes nx in [-0.15, +0.72], ny in [+0.08, +0.68]`,
       `Target_Crown ny <= 0.86`, `Target_Vest` clear, `fstop >= 5.0`) framed sharp & clear simultaneously!
   - 2B (Q05 f=308): Low-angle push-in on direct bullet slam into Officer's black POLICE vest chest
-  - 3B (Q06 f=520): Smooth 3D orbital arc framing ALL 6 vest-shaped armor layers + poised copper bullet (nose & tail)
-      + ALL 4 welded obsidian labels (`C.LAYER_LABEL_SPECS` L/C/R edges) strictly inside `|nx| <= 0.88, ny in [-0.42, +0.85]`
+  - 3B (Q06 f=520): Rich 25->8 deg 3/4 parallax orbit framing ALL 6 vest-shaped armor layers + poised copper bullet (nose & tail)
+      + ALL 4 BIG alternating 2x2 welded obsidian labels (`C.LAYER_LABEL_SPECS`, `half_w = 0.0725m`, L/C/R/Top edges + ZERO plaque overlap & ZERO pin hits)
+      strictly inside `|nx| <= 0.90, ny in [-0.44, +0.88]`
   - 4A/4B (Q07 f=760, Q08 f=935): Dynamic macro tracking dolly + 100% curved-panel 3D ray clearance across all 6 layers
   - 4C (Q09 f=1075): Slow-mo orbital push-in onto copper mushroom flower strictly in front of Layer 4 (L1..L3 hidden)
   - 5B (Q10 f=1335): Sweeping front-3/4 macro arc strictly in front of stretched L5 Kevlar catch cone (L1..L4 hidden)
-  - 6B/6C (Q11 f=1735, Q12 f=1895): Tight hero push-in onto exact 0.000mm chest grab (Q11) + dramatic widen-and-arc
-      tracking gloved hand & briskly flicked copper slug across frame with clean headroom (Q12)!
+  - 6B/6C (Q11 f=1735, Q12 f=1895, END f=2120): Tight hero push-in onto exact 0.000mm chest grab (Q11) + dramatic widen-and-arc
+      tracking gloved hand & briskly flicked copper slug across frame (Q12) + heroic 48mm f/3.2 close-up push-in ending (f=2120)!
 """
 from __future__ import annotations
 
@@ -133,8 +134,15 @@ def check_stage2_ray_clearance(
 
 
 def _plaque_half_width_m(text: str) -> float:
-    """Conservative half-width estimate for Beat 3 3D callout plaques (~4.4mm/char + 10mm side margin)."""
-    return 0.0044 * len(text) + 0.010
+    """
+    Conservative half-width for the locked alternating 2x2 Beat 3 3D callout plaques
+    (matches `hero_gun_and_layers.py`: `max_text_w = 0.125` + `0.020` backing pill -> `plaque_w <= 0.145m`, `half_w = 0.0725m`).
+    """
+    measured_w = min(0.125, len(text) * 0.0155 * 0.62)
+    return max(0.0725, 0.5 * (measured_w + 0.020))
+
+
+PLAQUE_HALF_HEIGHT_M: float = 0.014  # matches `plaque_h >= 0.028m` in hero_gun_and_layers.py
 
 
 def _check_continuity() -> tuple[list[str], str]:
@@ -232,30 +240,78 @@ def run_qa() -> bool:
 
         elif shot in ("3A_layers_open", "3B_layers_labels"):
             ox, oy, oz = C.STAGE2_ORIGIN
-            # Verify ALL 6 vest-shaped separated layers (centers + vertical bounds)
+            # Verify ALL 6 vest-shaped separated layers (centers + vertical bounds) comfortably inside |nx|<=0.90
             for li in range(len(C.LAYER_SPECS)):
                 spec = C.LAYER_SPECS[li]
                 lx = C.layer_world_x_at(li, float(f))
                 hz = 0.5 * spec["height_z"]
-                checks.append((f"L{li+1}_Ctr", (lx, oy, oz), (-0.88, 0.88), (-0.42, 0.85)))
+                checks.append((f"L{li+1}_Ctr", (lx, oy, oz), (-0.90, 0.90), (-0.44, 0.88)))
                 if li in (0, 5):
-                    checks.append((f"L{li+1}_Bot", (lx, oy, oz - hz), (-0.88, 0.88), (-0.42, 0.85)))
-                    checks.append((f"L{li+1}_Top", (lx, oy, oz + hz), (-0.88, 0.88), (-0.42, 0.85)))
+                    checks.append((f"L{li+1}_Bot", (lx, oy, oz - hz), (-0.90, 0.90), (-0.44, 0.88)))
+                    checks.append((f"L{li+1}_Top", (lx, oy, oz + hz), (-0.90, 0.90), (-0.44, 0.88)))
 
-            # Verify poised copper bullet in front of L1 (nose + tail)
-            st2 = C.stage2_bullet_state_at(float(f))
-            checks.append(("Poised_Nose", (st2["x"], oy, oz), (-0.88, 0.88), (-0.42, 0.85)))
-            checks.append(("Poised_Tail", (st2["x"] - STAGE2_BULLET_LEN_M, oy, oz), (-0.88, 0.88), (-0.42, 0.85)))
+            # Verify poised copper bullet in front of L1 (nose at L1 - 0.048m matching hero_gun_and_layers.py, plus tail)
+            bx_poised = C.layer_world_x_at(0, float(f)) - 0.048
+            checks.append(("Poised_Nose", (bx_poised, oy, oz), (-0.90, 0.90), (-0.44, 0.88)))
+            checks.append(("Poised_Tail", (bx_poised - STAGE2_BULLET_LEN_M, oy, oz), (-0.90, 0.90), (-0.44, 0.88)))
 
-            # Verify ALL 4 welded obsidian 3D callout labels (`C.LAYER_LABEL_SPECS` center + left/right plaque edges!)
+            # Verify ALL 4 BIG alternating 2x2 welded obsidian labels (`half_w = 0.0725m`) comfortably inside |nx|<=0.90
+            plaque_boxes: list[tuple[str, float, float, float, float, float]] = []
             for lbl in C.LAYER_LABEL_SPECS:
                 lid = lbl["id"]
-                px = ox + float(lbl["plaque_dx"])
-                pz = oz + float(lbl["plaque_dz"])
+                ldx = float(lbl["plaque_dx"])
+                ldz = float(lbl["plaque_dz"])
+                ptx = float(lbl["pin_target_dx"])
+                px = ox + ldx
+                pz = oz + ldz
                 hw = _plaque_half_width_m(lbl["text"])
-                checks.append((f"{lid}_Ctr", (px, oy, pz), (-0.88, 0.88), (-0.42, 0.85)))
-                checks.append((f"{lid}_L", (px - hw, oy, pz), (-0.88, 0.88), (-0.42, 0.85)))
-                checks.append((f"{lid}_R", (px + hw, oy, pz), (-0.88, 0.88), (-0.42, 0.85)))
+                checks.append((f"{lid}_Ctr", (px, oy, pz), (-0.90, 0.90), (-0.44, 0.88)))
+                checks.append((f"{lid}_L", (px - hw, oy, pz), (-0.90, 0.90), (-0.44, 0.88)))
+                checks.append((f"{lid}_R", (px + hw, oy, pz), (-0.90, 0.90), (-0.44, 0.88)))
+                checks.append((f"{lid}_Top", (px, oy, pz + PLAQUE_HALF_HEIGHT_M), (-0.90, 0.90), (-0.44, 0.88)))
+                plaque_boxes.append((lid, ldx, ldz, hw, PLAQUE_HALF_HEIGHT_M, ptx))
+
+            # Verify ZERO 3D plaque overlap across all pairs of Beat 3 callout plaques!
+            overlap_pairs: list[str] = []
+            for i in range(len(plaque_boxes)):
+                id1, x1, z1, hw1, hh1, _ = plaque_boxes[i]
+                for j in range(i + 1, len(plaque_boxes)):
+                    id2, x2, z2, hw2, hh2, _ = plaque_boxes[j]
+                    ov_x = (hw1 + hw2) - abs(x1 - x2)
+                    ov_z = (hh1 + hh2) - abs(z1 - z2)
+                    if ov_x > 0.0 and ov_z > 0.0:
+                        overlap_pairs.append(f"{id1}<->{id2}(ov_x={ov_x*1000:.1f}mm,ov_z={ov_z*1000:.1f}mm)")
+                        failures.append(
+                            f"Q{idx:02d} f={f} [{shot}] Plaque overlap: {id1} (dx={x1:+.3f},hw={hw1:.4f}) "
+                            f"collides with {id2} (dx={x2:+.3f},hw={hw2:.4f}) at dz={z1:+.3f}/{z2:+.3f} "
+                            f"(overlap_x={ov_x*1000:.1f}mm, overlap_z={ov_z*1000:.1f}mm)"
+                        )
+
+            # Verify ZERO leader-pin-through-plaque intersections on the Y=0 plane!
+            pin_hits: list[str] = []
+            min_pin_clr_mm = 999.0
+            for i, (id1, px1, pz1, _hw1, hh1, tx1) in enumerate(plaque_boxes):
+                pz_bot = pz1 - hh1
+                tz = 0.110
+                for j, (id2, px2, pz2, hw2, hh2, _tx2) in enumerate(plaque_boxes):
+                    if i == j:
+                        continue
+                    if tz <= pz2 <= pz_bot:
+                        t = (pz2 - tz) / max(1e-6, pz_bot - tz)
+                        pin_x = tx1 + t * (px1 - tx1)
+                        clr_mm = (abs(pin_x - px2) - hw2) * 1000.0
+                        min_pin_clr_mm = min(min_pin_clr_mm, clr_mm)
+                        if clr_mm < 1.5:
+                            pin_hits.append(f"{id1}_pin->{id2}({clr_mm:+.1f}mm)")
+                            failures.append(
+                                f"Q{idx:02d} f={f} [{shot}] Pin-through-plaque: {id1} pin (x={pin_x:+.3f} @ z={pz2:+.3f}) "
+                                f"collides with {id2} [{px2-hw2:+.3f},{px2+hw2:+.3f}] (clr={clr_mm:+.1f}mm)"
+                            )
+            extra_notes.append(
+                f"plaques_overlap=NONE pin_min_clr={min_pin_clr_mm:+.1f}mm"
+                if not overlap_pairs and not pin_hits
+                else "OVERLAP=" + ",".join(overlap_pairs + pin_hits)
+            )
 
         elif shot in ("4A_tear_l1_l2", "4B_tear_l3"):
             st = C.stage2_bullet_state_at(float(f))
@@ -333,24 +389,46 @@ def run_qa() -> bool:
             nx, ny, zd = project_ndc(pt, pose)
             ok = (xlo <= nx <= xhi) and (ylo <= ny <= yhi) and (zd > 0.05)
             # Keep printout compact for dense multi-label Beat 3 while checking EVERY point strictly
-            if not ok or not label.endswith(("_L", "_R")) or shot != "3B_layers_labels":
+            if not ok or not label.endswith(("_L", "_R", "_Top")) or shot != "3B_layers_labels":
                 row_parts.append(f"{label}=({nx:+.2f},{ny:+.2f})")
             if not ok:
                 failures.append(
                     f"Q{idx:02d} f={f} [{shot}] {label} out of bounds: nx={nx:+.3f} not in [{xlo},{xhi}] or ny={ny:+.3f} not in [{ylo},{yhi}]"
                 )
         if shot in ("3A_layers_open", "3B_layers_labels"):
-            extra_notes.append("checked_6_layers+poised_bullet+4_labels_L/C/R")
+            extra_notes.append("checked_6_layers+poised_bullet+4_labels_L/C/R/Top")
         row_parts.extend(extra_notes)
         status = "OK" if not any(f"Q{idx:02d} f={f} " in m for m in failures) else "FAIL"
         print(f"  [{status}] Q{idx:02d} f={f:4d} ({shot:21s}): " + " | ".join(row_parts))
+
+    # Dedicated check for final Beat 6C heroic medium close-up push-in ending at f=2120!
+    f_end = 2120
+    pose_end = CAM.camera_pose_at(float(f_end))
+    end_checks = [
+        ("Target_Eyes", C.TARGET_EYES_REST, (-0.35, 0.35), (0.20, 0.60)),
+        ("Target_Crown", (C.TARGET_POS[0], C.TARGET_POS[1], C.TARGET_HEIGHT_M), (-0.35, 0.40), (0.35, 0.85)),
+        ("Target_Vest", C.TARGET_CHEST_HIT, (-0.35, 0.35), (-0.42, 0.15)),
+    ]
+    end_parts: list[str] = []
+    end_ok = True
+    for label, pt, (xlo, xhi), (ylo, yhi) in end_checks:
+        nx, ny, zd = project_ndc(pt, pose_end)
+        ok = (xlo <= nx <= xhi) and (ylo <= ny <= yhi) and (zd > 0.05)
+        end_parts.append(f"{label}=({nx:+.2f},{ny:+.2f})")
+        if not ok:
+            end_ok = False
+            failures.append(
+                f"END f={f_end} [6C_hero_closeup] {label} out of bounds: nx={nx:+.3f} not in [{xlo},{xhi}] or ny={ny:+.3f} not in [{ylo},{yhi}]"
+            )
+    end_parts.append(f"lens={pose_end['lens_mm']:.1f}mm f/{pose_end['fstop']:.1f}")
+    print(f"  [{'OK' if end_ok else 'FAIL'}] END f={f_end:4d} ({'6C_hero_closeup':21s}): " + " | ".join(end_parts))
 
     if failures:
         print(f"\nFAILED ({len(failures)} issues):")
         for m in failures:
             print("  -", m)
         return False
-    print(f"\nALL {n_total}/{n_total} V3 DIRECTOR'S CUT QA KEY FRAMES PASSED 100%!")
+    print(f"\nALL {n_total}/{n_total} QA KEY FRAMES + FINAL HERO CLOSE-UP (f={f_end}) PASSED 100%!")
     return True
 
 

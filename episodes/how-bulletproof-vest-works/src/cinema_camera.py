@@ -61,26 +61,27 @@ def _bullet_tail_chase_core(
 ) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float, float]:
     """
     Core Hollywood Bullet-Tail Chase Camera (`f=115..282`, also evaluated for C1-smooth join at `f<115`):
-    Flies directly behind & slightly left-below the spinning copper 9mm bullet, aiming forward
-    through the corridor so BOTH the spinning foreground bullet AND the AAA 4K Officer's cap,
-    shocked eyes, and black POLICE vest ahead remain simultaneously sharp and cleanly framed!
+    Swoops dynamically behind & slightly left-below the spinning copper 9mm bullet with subtle lateral
+    parallax weave and rising acceleration arc so BOTH the foreground bullet AND the AAA 4K Officer's
+    cap, shocked eyes, and black POLICE vest remain simultaneously razor-sharp and cleanly framed!
     """
     bx, by, bz, _ = C.stage1_bullet_world_at(f)
     u_chase = C.smoothstep(115.0, 282.0, f)
+    swoop_arc = math.sin(math.pi * u_chase)
 
-    # Trailing behind (-X) and slightly left-below (-Y in world puts bullet screen-left & Officer screen-right;
-    # -Z lifts bullet cleanly above the subtitle zone while giving a dramatic low-angle view up at the Officer).
+    # Trailing behind (-X) and left-below (-Y puts bullet screen-left & Officer screen-right;
+    # subtle lateral/vertical swoop arc sells 800-mph velocity surge!).
     pos = (
-        bx - C.lerp(0.180, 0.258, u_chase),
-        by - C.lerp(0.086, 0.165, u_chase),
-        bz - C.lerp(0.042, 0.042, u_chase),
+        bx - C.lerp(0.176, 0.256, u_chase),
+        by - C.lerp(0.084, 0.166, u_chase) - 0.014 * swoop_arc,
+        bz - C.lerp(0.044, 0.040, u_chase) + 0.008 * swoop_arc,
     )
     tgt = (
         C.lerp(0.40, 0.42, u_chase),
         C.lerp(-0.008, -0.056, u_chase),
         C.lerp(1.410, 1.430, u_chase),
     )
-    lens = C.lerp(28.8, 27.2, u_chase)
+    lens = C.lerp(29.4, 26.8, u_chase)
     fstop = 6.3
 
     # Exact optical diopter midpoint (harmonic mean) between foreground spinning bullet & Officer eyes ->
@@ -99,20 +100,21 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     """
     sh = _camera_shake_at(f)
 
-    # ── 1A (f=1..66, Q1=24, Q2=44): Low-Angle Push-In + 3/4 Orbit onto Tactical P320 & Gunfire ──
+    # ── 1A (f=1..66, Q1=24, Q2=44): Curved Low-Angle Hero Push-In + 3/4 Orbit onto Tactical P320 & Gunfire ──
     if f <= 66.0:
         u = C.smoothstep(1.0, 66.0, f)
+        arc = math.sin(math.pi * u)
         pos = (
-            C.lerp(-0.50, -0.36, u) + sh[0],
-            C.lerp(-0.84, -0.76, u) + sh[1],
-            C.lerp(1.25, 1.31, u) + sh[2],
+            C.lerp(-0.52, -0.35, u) + sh[0],
+            C.lerp(-0.88, -0.74, u) - 0.025 * arc + sh[1],
+            C.lerp(1.22, 1.32, u) + sh[2],
         )
         tgt = (
             C.lerp(-0.41, -0.34, u),
             -0.14,
-            C.lerp(1.30, 1.31, u),
+            C.lerp(1.29, 1.31, u),
         )
-        lens = C.lerp(48.0, 52.0, u)
+        lens = C.lerp(46.0, 53.0, u)
         fstop = 4.5
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "1A_gun_aim_fire"
@@ -121,16 +123,17 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     elif f <= 282.0:
         p_chase, t_chase, l_chase, fs_chase, fd_chase = _bullet_tail_chase_core(f)
         if f < 115.0:
-            # Smooth whip-swoop swinging from beside the smoking gun (-0.34, -0.58, 1.32)
-            # cleanly around the muzzle into C1-continuous lock behind the spinning copper bullet's tail!
+            # Kinetic banking whip-swoop diving beneath & swinging cleanly around the smoking muzzle
+            # into C1-continuous lock right behind the spinning copper bullet's tail!
             u_sw = C.smoothstep(67.0, 115.0, f)
-            p0 = (-0.34, -0.58, 1.32)
+            p0 = (-0.34, -0.58, 1.295)
             t0 = (-0.18, -0.14, 1.32)
-            arc_y = -0.055 * math.sin(math.pi * u_sw)
+            arc_y = -0.072 * math.sin(math.pi * u_sw)
+            arc_z = -0.022 * math.sin(math.pi * u_sw)
             pos = (
                 C.lerp(p0[0], p_chase[0], u_sw),
                 C.lerp(p0[1], p_chase[1], u_sw) + arc_y,
-                C.lerp(p0[2], p_chase[2], u_sw),
+                C.lerp(p0[2], p_chase[2], u_sw) + arc_z,
             )
             tgt = C.lerp3(t0, t_chase, u_sw)
             lens = C.lerp(36.0, l_chase, u_sw)
@@ -141,104 +144,110 @@ def camera_pose_at(f: float) -> dict[str, Any]:
             pos, tgt, lens, fstop, focus_dist = p_chase, t_chase, l_chase, fs_chase, fd_chase
             shot = "1B_bullet_chase" if f <= 168.0 else "2A_bullet_chase_close"
 
-    # ── 2B (f=283..348, Q5=308): Dynamic Low-Angle Push-In on Direct POLICE Vest Impact (f=305) ──
+    # ── 2B (f=283..348, Q5=308): Aggressive Low-Angle Crash Push-In on Direct POLICE Vest Impact (f=305) ──
     elif f <= 348.0:
         u = C.smoothstep(283.0, 348.0, f)
+        arc = math.sin(math.pi * u)
         pos = (
-            C.lerp(0.01, 0.11, u) + sh[0],
-            C.lerp(-0.76, -0.62, u) + sh[1],
-            C.lerp(1.24, 1.28, u) + sh[2],
+            C.lerp(-0.04, 0.13, u) + sh[0],
+            C.lerp(-0.82, -0.60, u) - 0.022 * arc + sh[1],
+            C.lerp(1.20, 1.29, u) + sh[2],
         )
-        tgt = (0.36, -0.13, C.lerp(1.32, 1.33, u))
-        lens = C.lerp(54.0, 60.0, u)
+        tgt = (0.36, -0.13, C.lerp(1.315, 1.33, u))
+        lens = C.lerp(52.0, 62.0, u)
         fstop = 4.0
         focus_dist = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
         shot = "2B_vest_impact"
 
-    # ── 3A (f=349..510) & 3B (f=511..660, Q6=520): Smooth 3D Orbital Arc Around 6 Vest Layers + Poised Bullet + 4 Labels ──
+    # ── 3A (f=349..510) & 3B (f=511..660, Q6=520): Rich 25->8 deg 3/4 Parallax Orbit + Crane Climb Around 6 Vest Layers + 4 Alternating 2x2 Labels ──
     elif f <= 660.0:
         ox, oy, oz = C.STAGE2_ORIGIN
         u = C.smoothstep(349.0, 660.0, f)
-        # Left-to-right 3D orbital sweep (pos_x = ox-0.18 -> ox-0.04) with elliptical Y curve & subtle vertical rise
-        px = ox - C.lerp(0.18, 0.04, u)
-        arc_y = -0.035 * math.sin(math.pi * u)
-        py = oy - C.lerp(0.98, 0.92, u) + arc_y
-        pz = oz + C.lerp(0.070, 0.115, u)
-        pos = (px, py, pz)
-        tgt = (ox - C.lerp(0.046, 0.034, u), oy, oz + 0.038)
-        lens = C.lerp(37.5, 39.0, u)
+        # Rich 17-degree 3/4 parallax sweep + rising crane climb showcasing upgraded MOLLE vest carrier L1,
+        # quilted golden Kevlar, braided catch net, embossed trauma foam, poised bullet (dx=-0.153),
+        # and all 4 BIG alternating 2x2 labels (half_w=0.0725m) comfortably inside |nx|<=0.89 across ALL frames!
+        ang = math.radians(C.lerp(25.0, 8.0, u))
+        orbit_r = C.lerp(0.935, 0.975, u)
+        tgt_dx = C.lerp(-0.017, -0.005, u)
+        tgt = (ox + tgt_dx, oy, oz + C.lerp(0.036, 0.042, u))
+        pos = (
+            tgt[0] - orbit_r * math.sin(ang),
+            oy - orbit_r * math.cos(ang),
+            oz + C.lerp(0.062, 0.132, u),
+        )
+        lens = C.lerp(40.0, 40.4, u)
         fstop = 6.3
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "3A_layers_open" if f <= 510.0 else "3B_layers_labels"
 
-    # ── 4A (f=661..885, Q7=760) & 4B (f=886..1005, Q8=935): Dynamic Macro Tracking Dolly Along Tearing Layers ──
+    # ── 4A (f=661..885, Q7=760) & 4B (f=886..1005, Q8=935): Dynamic Undulating Macro Tracking Glide Along Tearing Layers ──
     elif f <= 1005.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
         # f<=715: crisp front-3/4 as bullet strikes L1 (frontmost panel, 100% clear).
         # f=715..748: smooth sweep around L1's curved rim into the 100% ray-clear corridor (+50mm X),
-        # then dynamic dolly push-in + subtle elevation arc across L2->L3 tear (Q7=760 & Q8=935)!
+        # then dynamic undulating push-in glide + vertical wave across L2->L3 tear (Q7=760 & Q8=935)!
         t_gap = C.smoothstep(715.0, 748.0, f)
         u_tear = C.smoothstep(748.0, 1005.0, f)
         pos = (
-            bx + C.lerp(-0.056, 0.050, t_gap),
-            by - C.lerp(0.320, 0.300, u_tear),
-            bz + C.lerp(0.028, 0.018, t_gap) + 0.010 * math.sin(math.pi * u_tear),
+            bx + C.lerp(-0.062, 0.050, t_gap),
+            by - C.lerp(0.328, 0.288, u_tear) - 0.014 * math.sin(math.pi * u_tear),
+            bz + C.lerp(0.036, 0.012, t_gap) + 0.018 * math.sin(math.pi * u_tear),
         )
-        tgt = (bx + C.lerp(0.002, -0.005, t_gap), by, bz)
-        lens = C.lerp(60.0, 65.0, C.smoothstep(661.0, 1005.0, f))
+        tgt = (bx + C.lerp(0.003, -0.005, t_gap), by, bz)
+        lens = C.lerp(58.0, 66.0, C.smoothstep(661.0, 1005.0, f))
         fstop = 4.2
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "4A_tear_l1_l2" if f <= 885.0 else "4B_tear_l3"
 
-    # ── 4C (f=1006..1140, Q9=1075): Dramatic Slow-Mo Orbital Push-In Onto Copper Mushroom Flower (L1..L3 Hidden!) ──
+    # ── 4C (f=1006..1140, Q9=1075): Dramatic 27.5-deg Slow-Mo Orbital Push-In Onto Copper Mushroom Flower (L1..L3 Hidden!) ──
     elif f <= 1140.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
         u = C.smoothstep(1006.0, 1140.0, f)
-        ang = C.lerp(0.95, 0.62, u)
-        rad = C.lerp(0.172, 0.138, u)
+        ang = C.lerp(1.04, 0.56, u)
+        rad = C.lerp(0.178, 0.132, u)
         pos = (
             bx - rad * math.cos(ang),
             by - rad * math.sin(ang),
-            bz + C.lerp(0.044, 0.022, u),
+            bz + C.lerp(0.052, 0.016, u),
         )
         tgt = (bx - 0.008, by, bz)
-        lens = C.lerp(70.0, 78.0, u)
+        lens = C.lerp(68.0, 80.0, u)
         fstop = 3.8
         focus_dist = _v_len(_v_sub(tgt, pos))
         shot = "4C_mushroom_cu"
 
-    # ── 5A (f=1141..1320) & 5B (f=1321..1500, Q10=1335): Sweeping Front-3/4 Macro Arc Into L5 Net Cone + L6 Foam ──
+    # ── 5A (f=1141..1320) & 5B (f=1321..1500, Q10=1335): Sweeping Front-3/4 Macro Glide Into L5 Net Cone + L6 Foam ──
     elif f <= 1500.0:
         st = C.stage2_bullet_state_at(f)
         bx, by, bz = st["x"], st["y"], st["z"]
         u = C.smoothstep(1141.0, 1500.0, f)
-        # With L1..L4 hidden during f=1141..1500, sweep smoothly in front (-X) of L5's stretched Kevlar cone shoulder
-        # preserving 100% front-cone ray clearance across every frame of Beat 5!
+        # With L1..L4 hidden during f=1141..1500, glide dramatically from elevated tight 3/4 down & wide
+        # in front (-X) of L5's stretched Kevlar cone shoulder, preserving 100% front-cone ray clearance!
         pos = (
-            bx - C.lerp(0.148, 0.114, u),
-            by - C.lerp(0.268, 0.326, u),
-            bz + C.lerp(0.046, 0.026, u),
+            bx - C.lerp(0.158, 0.110, u),
+            by - C.lerp(0.254, 0.334, u) - 0.012 * math.sin(math.pi * u),
+            bz + C.lerp(0.058, 0.018, u),
         )
-        tgt = (bx + C.lerp(0.008, 0.015, u), by, bz)
-        lens = C.lerp(56.0, 60.0, u)
+        tgt = (bx + C.lerp(0.006, 0.015, u), by, bz)
+        lens = C.lerp(54.0, 62.0, u)
         fstop = 4.5
         focus_dist = _v_len(_v_sub((bx - 0.004, by, bz), pos))
         shot = "5A_net_stretch" if f <= 1320.0 else "5B_foam_dead_stop"
 
-    # ── 6A (1501..1640), 6B (1641..1850, Q11=1735) & 6C (1851..2160, Q12=1895): Punch Jolt -> Grab Push-In -> Flick Arc! ──
+    # ── 6A (1501..1640), 6B (1641..1850, Q11=1735) & 6C (1851..2160, Q12=1895, END=2120): Punch -> Grab -> Flick -> Hero Push-In! ──
     else:
         if f <= 1640.0:
-            # 6A: Dynamic chest-punch jolt + reactive tighten as Officer steadies
+            # 6A: Dynamic chest-punch jolt + reactive low-to-eye tighten as Officer steadies
             u = C.smoothstep(1501.0, 1640.0, f)
             pos = (
-                C.lerp(0.06, 0.02, u) + sh[0],
-                C.lerp(-1.58, -1.44, u) + sh[1],
-                C.lerp(1.40, 1.43, u) + sh[2],
+                C.lerp(0.09, 0.02, u) + sh[0],
+                C.lerp(-1.62, -1.44, u) + sh[1],
+                C.lerp(1.38, 1.43, u) + sh[2],
             )
-            tgt = (C.lerp(0.34, 0.36, u), C.lerp(-0.08, -0.10, u), C.lerp(1.41, 1.42, u))
-            lens = C.lerp(42.0, 46.0, u)
+            tgt = (C.lerp(0.34, 0.36, u), C.lerp(-0.08, -0.10, u), C.lerp(1.40, 1.42, u))
+            lens = C.lerp(41.0, 46.0, u)
             fstop = 3.8
         elif f <= 1765.0:
             # 6B: Tight hero close-medium push-in right onto the exact 0.000mm chest grab (Q11=1735)!
@@ -251,28 +260,31 @@ def camera_pose_at(f: float) -> dict[str, Any]:
             tgt = (C.lerp(0.36, 0.378, u), C.lerp(-0.10, -0.11, u), C.lerp(1.42, 1.42, u))
             lens = C.lerp(46.0, 49.0, u)
             fstop = 3.8
-        elif f <= 1905.0:
-            # 6C: Dramatic widen-and-arc left tracking his gloved hand holding up the slug & flicking it across frame (Q12=1895)!
+        elif f <= 1935.0:
+            # 6C: Sweeping curved whip-widen left tracking gloved hand & flicked copper slug across frame (Q12=1895),
+            # holding poised through f=1935 while the flying copper slug sails cleanly out of the left edge!
             u = C.smoothstep(1765.0, 1905.0, f)
+            arc_y = -0.040 * math.sin(math.pi * u)
             pos = (
                 C.lerp(-0.015, -0.305, u),
-                C.lerp(-1.28, -1.97, u),
+                C.lerp(-1.28, -1.97, u) + arc_y,
                 C.lerp(1.43, 1.44, u),
             )
             tgt = (C.lerp(0.378, 0.075, u), C.lerp(-0.11, -0.20, u), C.lerp(1.42, 1.37, u))
             lens = C.lerp(49.0, 33.8, u)
             fstop = C.lerp(3.8, 4.8, u)
         else:
-            # Heroic settle back onto composed SWAT Officer for badass finale
-            u = C.smoothstep(1905.0, 2160.0, f)
+            # Punchy rising-arc heroic medium close-up push-in onto Officer's face & black POLICE vest (f=1935..2160)!
+            u = C.smoothstep(1935.0, 2150.0, f)
+            arc_z = -0.024 * math.sin(math.pi * u)
             pos = (
-                C.lerp(-0.305, 0.05, u),
-                C.lerp(-1.97, -1.52, u),
-                C.lerp(1.44, 1.45, u),
+                C.lerp(-0.305, 0.04, u),
+                C.lerp(-1.97, -1.28, u),
+                C.lerp(1.44, 1.48, u) + arc_z,
             )
-            tgt = (C.lerp(0.075, 0.34, u), C.lerp(-0.20, -0.08, u), C.lerp(1.37, 1.43, u))
-            lens = C.lerp(33.8, 44.0, u)
-            fstop = C.lerp(4.8, 3.6, u)
+            tgt = (C.lerp(0.075, 0.41, u), C.lerp(-0.20, -0.06, u), C.lerp(1.37, 1.46, u))
+            lens = C.lerp(33.8, 48.0, u)
+            fstop = C.lerp(4.8, 3.2, u)
 
         fdist_target = C.TARGET_EYES_REST
         focus_dist = _v_len(_v_sub(fdist_target, pos))
@@ -350,6 +362,8 @@ def build_cinema_camera() -> Any:
     kf_set.update(range(1006, 1141, 3))   # Beat 4C mushroom orbital push-in
     kf_set.update(range(1512, 1538))      # Beat 6 defender vest punch shake window
     kf_set.update(range(1725, 1915, 2))   # Beat 6B/6C grab push-in & flick widen-arc
+    kf_set.update(range(1915, 2161, 3))   # Beat 6C heroic medium close-up push-in finale
+    kf_set.update({1930, 1935, 2120, 2150})
     frames = sorted(f for f in kf_set if 1 <= f <= C.TOTAL_FRAMES)
 
     prev_eul: tuple[float, float, float] | None = None

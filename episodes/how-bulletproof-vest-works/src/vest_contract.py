@@ -259,42 +259,42 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
     },
 )
 
-# 4 Crisp 3D Callout Labels ABOVE the 6 separated vest layers in Beat 3 (f=415..656 ONLY!)
-# Staggered cleanly in 2 neat upper rows so ZERO labels collide & ALL 4 stay inside 9:16 frame!
+# 4 Big, Crisp, Mobile-Readable 3D Callout Labels ABOVE the 6 separated vest layers (f=415..656 ONLY!)
+# Alternating Low/High layout guarantees >=19mm clearance on EVERY plaque & EVERY pin (ZERO overlap, ZERO pin crossing!):
 LAYER_LABEL_SPECS: tuple[dict[str, Any], ...] = (
     {
         "id": "LBL_Nylon",
-        "text": "1. OUTER NYLON",
+        "text": "1. NYLON SHELL",
         "layer_indices": (0,),
-        "plaque_dx": -0.072,
-        "plaque_dz": 0.195,
+        "plaque_dx": -0.142,
+        "plaque_dz": 0.162,
         "pin_target_dx": -0.105,
         "accent": "silver",
     },
     {
         "id": "LBL_Kevlar",
-        "text": "2-4. WOVEN KEVLAR",
+        "text": "2. WOVEN KEVLAR",
         "layer_indices": (1, 2, 3),
-        "plaque_dx": -0.010,
-        "plaque_dz": 0.148,
-        "pin_target_dx": -0.021,
+        "plaque_dx": -0.044,
+        "plaque_dz": 0.222,
+        "pin_target_dx": -0.063,
         "accent": "gold",
     },
     {
         "id": "LBL_Net",
-        "text": "5. CATCH MESH",
+        "text": "3. CATCH NET",
         "layer_indices": (4,),
-        "plaque_dx": 0.056,
-        "plaque_dz": 0.195,
+        "plaque_dx": 0.040,
+        "plaque_dz": 0.162,
         "pin_target_dx": 0.065,
         "accent": "cyan",
     },
     {
         "id": "LBL_Foam",
-        "text": "6. TRAUMA FOAM",
+        "text": "4. TRAUMA FOAM",
         "layer_indices": (5,),
-        "plaque_dx": 0.088,
-        "plaque_dz": 0.148,
+        "plaque_dx": 0.144,
+        "plaque_dz": 0.222,
         "pin_target_dx": 0.115,
         "accent": "silver",
     },
