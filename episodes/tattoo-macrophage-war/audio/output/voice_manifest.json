@@ -1,0 +1,558 @@
+{
+  "audio_version": "v1",
+  "fps": 60,
+  "total_frames": 1800,
+  "duration_s": 30.0,
+  "segments": [
+    {
+      "id": "beat1",
+      "start_s": 0.05,
+      "end_s": 4.566,
+      "atempo": 1.0,
+      "rate": "+8%",
+      "text": "Every thirty days your outer skin sheds away, yet a tattoo needle punches ink right past it.",
+      "words": [
+        {
+          "word": "Every",
+          "start_s": 0.065,
+          "end_s": 0.3543
+        },
+        {
+          "word": "thirty",
+          "start_s": 0.3659,
+          "end_s": 0.6437
+        },
+        {
+          "word": "days",
+          "start_s": 0.6553,
+          "end_s": 0.9099
+        },
+        {
+          "word": "your",
+          "start_s": 0.9215,
+          "end_s": 1.0951
+        },
+        {
+          "word": "outer",
+          "start_s": 1.1067,
+          "end_s": 1.3729
+        },
+        {
+          "word": "skin",
+          "start_s": 1.3845,
+          "end_s": 1.6275
+        },
+        {
+          "word": "sheds",
+          "start_s": 1.6391,
+          "end_s": 1.94
+        },
+        {
+          "word": "away",
+          "start_s": 1.9516,
+          "end_s": 2.2525
+        },
+        {
+          "word": "yet",
+          "start_s": 2.2872,
+          "end_s": 2.4492
+        },
+        {
+          "word": "a",
+          "start_s": 2.4608,
+          "end_s": 2.5071
+        },
+        {
+          "word": "tattoo",
+          "start_s": 2.5187,
+          "end_s": 2.8891
+        },
+        {
+          "word": "needle",
+          "start_s": 2.9007,
+          "end_s": 3.1669
+        },
+        {
+          "word": "punches",
+          "start_s": 3.1784,
+          "end_s": 3.5951
+        },
+        {
+          "word": "ink",
+          "start_s": 3.6298,
+          "end_s": 3.815
+        },
+        {
+          "word": "right",
+          "start_s": 3.8729,
+          "end_s": 4.0696
+        },
+        {
+          "word": "past",
+          "start_s": 4.0812,
+          "end_s": 4.4169
+        },
+        {
+          "word": "it",
+          "start_s": 4.4284,
+          "end_s": 4.521
+        }
+      ]
+    },
+    {
+      "id": "beat2",
+      "start_s": 5.05,
+      "end_s": 9.6007,
+      "atempo": 1.0,
+      "rate": "+8%",
+      "text": "Surface ink flakes off with dead skin, while deeper ink lands inside your stable dermis below.",
+      "words": [
+        {
+          "word": "Surface",
+          "start_s": 5.065,
+          "end_s": 5.5395
+        },
+        {
+          "word": "ink",
+          "start_s": 5.5743,
+          "end_s": 5.7131
+        },
+        {
+          "word": "flakes",
+          "start_s": 5.7247,
+          "end_s": 6.0025
+        },
+        {
+          "word": "off",
+          "start_s": 6.0141,
+          "end_s": 6.1992
+        },
+        {
+          "word": "with",
+          "start_s": 6.2108,
+          "end_s": 6.315
+        },
+        {
+          "word": "dead",
+          "start_s": 6.3266,
+          "end_s": 6.5002
+        },
+        {
+          "word": "skin",
+          "start_s": 6.5117,
+          "end_s": 6.8242
+        },
+        {
+          "word": "while",
+          "start_s": 6.8821,
+          "end_s": 7.0789
+        },
+        {
+          "word": "deeper",
+          "start_s": 7.0905,
+          "end_s": 7.3798
+        },
+        {
+          "word": "ink",
+          "start_s": 7.3914,
+          "end_s": 7.5418
+        },
+        {
+          "word": "lands",
+          "start_s": 7.5534,
+          "end_s": 7.8659
+        },
+        {
+          "word": "inside",
+          "start_s": 7.8775,
+          "end_s": 8.352
+        },
+        {
+          "word": "your",
+          "start_s": 8.3636,
+          "end_s": 8.4678
+        },
+        {
+          "word": "stable",
+          "start_s": 8.4793,
+          "end_s": 8.8613
+        },
+        {
+          "word": "dermis",
+          "start_s": 8.8729,
+          "end_s": 9.2201
+        },
+        {
+          "word": "below",
+          "start_s": 9.2317,
+          "end_s": 9.5557
+        }
+      ]
+    },
+    {
+      "id": "beat3",
+      "start_s": 10.05,
+      "end_s": 14.8995,
+      "atempo": 1.0031,
+      "rate": "+9%",
+      "text": "Immune cells called macrophages rush in and swallow it, then stall because the ink is too huge.",
+      "words": [
+        {
+          "word": "Immune",
+          "start_s": 10.065,
+          "end_s": 10.4537
+        },
+        {
+          "word": "cells",
+          "start_s": 10.4651,
+          "end_s": 10.7966
+        },
+        {
+          "word": "called",
+          "start_s": 10.8081,
+          "end_s": 11.0596
+        },
+        {
+          "word": "macrophages",
+          "start_s": 11.071,
+          "end_s": 11.757
+        },
+        {
+          "word": "rush",
+          "start_s": 11.7684,
+          "end_s": 12.0428
+        },
+        {
+          "word": "in",
+          "start_s": 12.0542,
+          "end_s": 12.2372
+        },
+        {
+          "word": "and",
+          "start_s": 12.2486,
+          "end_s": 12.34
+        },
+        {
+          "word": "swallow",
+          "start_s": 12.3515,
+          "end_s": 12.763
+        },
+        {
+          "word": "it",
+          "start_s": 12.7744,
+          "end_s": 12.8888
+        },
+        {
+          "word": "then",
+          "start_s": 12.9116,
+          "end_s": 13.0603
+        },
+        {
+          "word": "stall",
+          "start_s": 13.0717,
+          "end_s": 13.3689
+        },
+        {
+          "word": "because",
+          "start_s": 13.3804,
+          "end_s": 13.6662
+        },
+        {
+          "word": "the",
+          "start_s": 13.6776,
+          "end_s": 13.7691
+        },
+        {
+          "word": "ink",
+          "start_s": 13.8148,
+          "end_s": 14.0206
+        },
+        {
+          "word": "is",
+          "start_s": 14.0435,
+          "end_s": 14.1807
+        },
+        {
+          "word": "too",
+          "start_s": 14.1921,
+          "end_s": 14.3979
+        },
+        {
+          "word": "huge",
+          "start_s": 14.4093,
+          "end_s": 14.8552
+        }
+      ]
+    },
+    {
+      "id": "beat4",
+      "start_s": 15.05,
+      "end_s": 19.9036,
+      "atempo": 1.0007,
+      "rate": "+9%",
+      "text": "Even when that cell dies and bursts open, a fresh neighbor lunges in and grabs the ink right back.",
+      "words": [
+        {
+          "word": "Even",
+          "start_s": 15.065,
+          "end_s": 15.3285
+        },
+        {
+          "word": "when",
+          "start_s": 15.34,
+          "end_s": 15.4432
+        },
+        {
+          "word": "that",
+          "start_s": 15.4546,
+          "end_s": 15.6036
+        },
+        {
+          "word": "cell",
+          "start_s": 15.615,
+          "end_s": 15.8786
+        },
+        {
+          "word": "dies",
+          "start_s": 15.8901,
+          "end_s": 16.2797
+        },
+        {
+          "word": "and",
+          "start_s": 16.2912,
+          "end_s": 16.4287
+        },
+        {
+          "word": "bursts",
+          "start_s": 16.4401,
+          "end_s": 16.7839
+        },
+        {
+          "word": "open",
+          "start_s": 16.8183,
+          "end_s": 17.2079
+        },
+        {
+          "word": "a",
+          "start_s": 17.2652,
+          "end_s": 17.3052
+        },
+        {
+          "word": "fresh",
+          "start_s": 17.311,
+          "end_s": 17.5746
+        },
+        {
+          "word": "neighbor",
+          "start_s": 17.586,
+          "end_s": 17.8611
+        },
+        {
+          "word": "lunges",
+          "start_s": 17.8725,
+          "end_s": 18.2507
+        },
+        {
+          "word": "in",
+          "start_s": 18.2622,
+          "end_s": 18.5257
+        },
+        {
+          "word": "and",
+          "start_s": 18.5372,
+          "end_s": 18.6289
+        },
+        {
+          "word": "grabs",
+          "start_s": 18.6403,
+          "end_s": 19.007
+        },
+        {
+          "word": "the",
+          "start_s": 19.0185,
+          "end_s": 19.1102
+        },
+        {
+          "word": "ink",
+          "start_s": 19.1331,
+          "end_s": 19.3164
+        },
+        {
+          "word": "right",
+          "start_s": 19.3852,
+          "end_s": 19.5685
+        },
+        {
+          "word": "back",
+          "start_s": 19.58,
+          "end_s": 19.855
+        }
+      ]
+    },
+    {
+      "id": "beat5",
+      "start_s": 20.05,
+      "end_s": 25.3498,
+      "atempo": 1.0469,
+      "rate": "+10%",
+      "text": "Only a picosecond laser breaks the loop, firing through skin to shatter those ink boulders into tiny dust.",
+      "words": [
+        {
+          "word": "Only",
+          "start_s": 20.0643,
+          "end_s": 20.3574
+        },
+        {
+          "word": "a",
+          "start_s": 20.3682,
+          "end_s": 20.4225
+        },
+        {
+          "word": "picosecond",
+          "start_s": 20.4334,
+          "end_s": 21.0521
+        },
+        {
+          "word": "laser",
+          "start_s": 21.0629,
+          "end_s": 21.3886
+        },
+        {
+          "word": "breaks",
+          "start_s": 21.3994,
+          "end_s": 21.6708
+        },
+        {
+          "word": "the",
+          "start_s": 21.6816,
+          "end_s": 21.7793
+        },
+        {
+          "word": "loop",
+          "start_s": 21.7902,
+          "end_s": 22.0616
+        },
+        {
+          "word": "firing",
+          "start_s": 22.1592,
+          "end_s": 22.5174
+        },
+        {
+          "word": "through",
+          "start_s": 22.5283,
+          "end_s": 22.6911
+        },
+        {
+          "word": "skin",
+          "start_s": 22.702,
+          "end_s": 23.0711
+        },
+        {
+          "word": "to",
+          "start_s": 23.0819,
+          "end_s": 23.1904
+        },
+        {
+          "word": "shatter",
+          "start_s": 23.2013,
+          "end_s": 23.5378
+        },
+        {
+          "word": "those",
+          "start_s": 23.5486,
+          "end_s": 23.7331
+        },
+        {
+          "word": "ink",
+          "start_s": 23.7766,
+          "end_s": 23.9394
+        },
+        {
+          "word": "boulders",
+          "start_s": 23.9502,
+          "end_s": 24.3519
+        },
+        {
+          "word": "into",
+          "start_s": 24.3627,
+          "end_s": 24.6232
+        },
+        {
+          "word": "tiny",
+          "start_s": 24.6341,
+          "end_s": 24.938
+        },
+        {
+          "word": "dust",
+          "start_s": 24.9489,
+          "end_s": 25.3071
+        }
+      ]
+    },
+    {
+      "id": "beat6",
+      "start_s": 25.5,
+      "end_s": 28.5558,
+      "atempo": 1.0246,
+      "rate": "+4%",
+      "text": "Now macrophages flush it away, ending the relay that beats how",
+      "words": [
+        {
+          "word": "Now",
+          "start_s": 25.5146,
+          "end_s": 25.7493
+        },
+        {
+          "word": "macrophages",
+          "start_s": 25.761,
+          "end_s": 26.4649
+        },
+        {
+          "word": "flush",
+          "start_s": 26.4766,
+          "end_s": 26.7347
+        },
+        {
+          "word": "it",
+          "start_s": 26.7464,
+          "end_s": 26.8285
+        },
+        {
+          "word": "away",
+          "start_s": 26.8402,
+          "end_s": 27.1218
+        },
+        {
+          "word": "ending",
+          "start_s": 27.1805,
+          "end_s": 27.4034
+        },
+        {
+          "word": "the",
+          "start_s": 27.4151,
+          "end_s": 27.4972
+        },
+        {
+          "word": "relay",
+          "start_s": 27.5089,
+          "end_s": 27.8608
+        },
+        {
+          "word": "that",
+          "start_s": 27.8726,
+          "end_s": 28.0134
+        },
+        {
+          "word": "beats",
+          "start_s": 28.0251,
+          "end_s": 28.2245
+        },
+        {
+          "word": "how",
+          "start_s": 28.2362,
+          "end_s": 28.5061
+        }
+      ]
+    }
+  ]
+}
