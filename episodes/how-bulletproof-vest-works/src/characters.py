@@ -796,22 +796,23 @@ def _animate_officer_rigify(
     f_throw_end = C.EV["slug_throw_end"]      # 1655
 
     frames_set: set[int] = {
-        1, 18, 36, 54, 55, 95, 130, 144, 145, 185, 205, 220, 238, 239,
+        1, 18, 29, 31, 32, 33, 34, 35, 36, 38, 42, 48, 54, 55, 95, 130, 144, 145, 185, 205, 220, 238, 239,
         f_hit - 1, f_hit, 258, b2_1,
         b5_1, b6_0, f_punch - 1, f_punch, 1300, 1315, 1345, f_reach, 1405, 1442, 1444, 1446, f_pluck,
         1456, 1468, 1475, 1482, 1485, 1498, f_inspect, 1515, 1532, 1545, 1550, 1556,
         f_flick - 1, f_flick, 1575, 1584, 1585, 1600, 1610, 1620, 1635, f_throw_end, 1700, 1740, b6_1,
     }
-    frames_set.update(range(1, b2_1 + 1, 8))
-    frames_set.update(range(220, f_hit + 1, 4))               # Crisp escalating pre-impact brace & jaw open
-    frames_set.update(range(f_hit - 2, b2_1 + 1, 2))          # Crisp 2f impact jolt on Beat 2B
-    frames_set.update(range(b6_0, 1346, 2))                   # Crisp 2f kinetic punch recoil on Beat 6A (1273..1345)
-    frames_set.update(range(1346, 1636, 4))                   # Smooth pluck, hold & flick acting
-    frames_set.update(range(1440, f_pluck + 12, 2))           # Authentic open-then-pinch grab at f=1442..1455 (Q11=1455)
-    frames_set.update(range(1474, 1488, 2))                   # Crisp eye saccade from vest up to camera lens (1475..1485)
-    frames_set.update(range(1498, 1552, 3))                   # Silky subtle confident heroic nod (peak at f=1515 -> 1545)
-    frames_set.update(range(1555, 1621, 2))                   # Crisp whip-flick wrist snap (Q12=1585) & follow-through (1620)
-    frames_set.update(range(1636, b6_1 + 1, 8))               # Smooth composed hero finish (1620..1800)
+    frames_set.update(range(1, b2_1 + 1, 6))
+    frames_set.update(range(28, 56, 2))                        # Crisp 2f gunshot startle & shock gasp at f=33..36!
+    frames_set.update(range(220, f_hit + 1, 4))                # Escalating pre-impact brace & shock
+    frames_set.update(range(f_hit - 2, b2_1 + 1, 2))           # Crisp 2f impact jolt on Beat 2B
+    frames_set.update(range(b6_0, 1346, 2))                    # Crisp 2f kinetic punch recoil on Beat 6A (1273..1345)
+    frames_set.update(range(1346, 1636, 4))                    # Smooth pluck, hold & flick acting
+    frames_set.update(range(1440, f_pluck + 12, 2))            # Authentic open-then-pinch grab at f=1442..1455 (Q11=1455)
+    frames_set.update(range(1474, 1488, 2))                    # Crisp eye saccade from vest up to camera lens (1475..1485)
+    frames_set.update(range(1498, 1552, 3))                    # Silky subtle confident heroic nod (peak at f=1515 -> 1545)
+    frames_set.update(range(1555, 1621, 2))                    # Crisp whip-flick wrist snap (Q12=1585) & follow-through (1620)
+    frames_set.update(range(1636, b6_1 + 1, 8))                # Smooth composed hero finish (1620..1800)
     frames = sorted(f for f in frames_set if 1 <= f <= b6_1)
 
     # 1. Animate root location recoil (`C.target_body_recoil_at(f)`)
@@ -836,6 +837,23 @@ def _animate_officer_rigify(
     eyes_b = _find_bone_name(arm, ("eyes",))
     lip_l = _find_bone_name(arm, ("lip.L", "lips.L"))
     lip_r = _find_bone_name(arm, ("lip.R", "lips.R"))
+    lip_t = _find_bone_name(arm, ("lip.T", "lips.T", "lip.T.L"))
+    lip_b = _find_bone_name(arm, ("lip.B", "lips.B", "lip.B.L"))
+    brow_bones = [
+        b for b in (
+            "brow.T.L", "brow.T.L.001", "brow.T.L.002", "brow.T.L.003",
+            "brow.T.R", "brow.T.R.001", "brow.T.R.002", "brow.T.R.003",
+            "brow.B.L", "brow.B.L.002", "brow.B.R", "brow.B.R.002",
+        )
+        if b in arm.pose.bones
+    ]
+    upper_lid_bones = [
+        b for b in (
+            "lid.T.L", "lid.T.L.001", "lid.T.L.002", "lid.T.L.003",
+            "lid.T.R", "lid.T.R.001", "lid.T.R.002", "lid.T.R.003",
+        )
+        if b in arm.pose.bones
+    ]
 
     # Alert tactical guard stance — hands & arms held LOW & WIDE so black POLICE vest chest plate is 100% CLEAR!
     guard_l_ua = (-0.08, -0.36, -0.93)
@@ -846,14 +864,14 @@ def _animate_officer_rigify(
     guard_r_fa = (0.54, 0.22, -0.81)
     guard_r_ha = (0.66, 0.14, -0.74)
 
-    # Escalating bullet-chase brace (Beat 1B + 2A: f=55..254) — arms stay LOW & WIDE of chest plate!
-    brace_l_ua = (-0.12, -0.44, -0.89)
-    brace_l_fa = (0.54, -0.30, -0.79)
-    brace_l_ha = (0.64, -0.22, -0.74)
+    # Startled shock defensive flinch (arms lift slightly & spread wide, keeping black POLICE vest 100% clear!)
+    brace_l_ua = (-0.10, -0.50, -0.86)
+    brace_l_fa = (0.62, -0.36, -0.70)
+    brace_l_ha = (0.72, -0.28, -0.63)
 
-    brace_r_ua = (-0.10, 0.44, -0.89)
-    brace_r_fa = (0.56, 0.30, -0.77)
-    brace_r_ha = (0.66, 0.22, -0.72)
+    brace_r_ua = (-0.08, 0.50, -0.86)
+    brace_r_fa = (0.64, 0.36, -0.68)
+    brace_r_ha = (0.74, 0.28, -0.61)
 
     # Kinetic chest-punch recoil flare
     recoil_l_ua = (-0.24, -0.48, -0.84)
@@ -893,6 +911,8 @@ def _animate_officer_rigify(
     relax_r_fa = (0.28, 0.10, -0.95)
     relax_r_ha = (0.32, 0.06, -0.95)
 
+    f_shot = float(C.EV["gunshot"])  # 33.0
+
     for f in frames:
         ef = float(b6_0) if f == b5_1 else float(f)
         t_s = ef / float(C.FPS)
@@ -904,19 +924,20 @@ def _animate_officer_rigify(
         else:
             breath = math.sin((t_s - float(b6_0) / float(C.FPS)) * 2.4)
 
-        # Default Beat 1 / 2A alert tactical guard posture looking intently onto incoming bullet
+        # Default Beat 1 / 2A posture: face & eyes turned DIRECTLY toward the P320 gun on screen-left (-52° yaw)!
         chest_pitch = 2.0 - 1.1 * breath
-        chest_yaw = -4.0
+        chest_yaw = -11.0
         chest_roll = 0.0
         torso_pitch = 1.5
-        neck_pitch = -1.0
-        neck_yaw = -5.0
-        head_pitch = 0.5
-        head_yaw = -11.0
+        neck_pitch = -1.5
+        neck_yaw = -15.0
+        head_pitch = -1.5
+        head_yaw = -26.0
         head_roll = 0.0
         jaw_deg = 0.8
+        shock = 0.0
         smirk = 0.0
-        eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042
+        eye_df, eye_dr, eye_du = 0.0, 0.020, -0.046
         sh_brace = 0.0
         sh_protract = 0.0
         r_sh_elev = 0.0
@@ -928,53 +949,69 @@ def _animate_officer_rigify(
         r_hand_twist = 0.0
 
         if ef < float(f_hit):
-            # Escalating expressive bullet-chase reaction (f=55..254):
-            # tense crouch/shoulder brace (chest_pitch 2° -> 5.5°), eyes locked straight on bullet
-            # (eye_du=-0.042, eye_dr=0.0), jaw tense opening (0.8° -> 5.5° right before impact f=220..254),
-            # arms held LOW & WIDE so black POLICE vest chest plate stays 100% unobstructed!
-            brace = _smoothstep(55.0, float(f_hit - 1), ef)
-            pre_hit_gasp = _smoothstep(220.0, float(f_hit - 1), ef)
-            chest_pitch = 2.0 + 3.5 * brace - 1.1 * breath * (1.0 - brace)
-            torso_pitch = 1.5 + 2.0 * brace
-            neck_pitch = -1.0 + 1.5 * brace
-            head_pitch = 0.5 + 2.5 * brace
-            jaw_deg = 0.8 + 1.7 * brace + 3.0 * pre_hit_gasp
-            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042
-            sh_brace = 4.2 * brace
-            sh_protract = 3.5 * brace
+            # 1) f=1..31: Officer faces directly toward P320 gun on screen-left (-52° total yaw, tense focus).
+            # 2) f=32..54 (GUNSHOT SHOCK at f=33!): Instant startled shock flinch — wide eyes, high brows,
+            #    open-mouth gasp (jaw_deg=12.5°), sudden head snap-back + shoulder hunch + alarmed spread hands!
+            # 3) f=55..254 (BULLET CHASE): Shocked wide-eyed face tracks the incoming spinning copper bullet
+            #    (-52° -> -16° yaw) as it streaks straight into his POLICE vest!
+            shock = _smoothstep(f_shot - 1.5, f_shot + 2.5, ef)
+            shot_jolt = _smoothstep(f_shot - 1.0, f_shot + 3.0, ef) * (1.0 - 0.45 * _smoothstep(f_shot + 8.0, 85.0, ef))
+            u_track = _smoothstep(55.0, 225.0, ef)
+            brace = max(0.72 * shock, _smoothstep(55.0, float(f_hit - 1), ef))
+
+            chest_yaw = _lerp(-11.0, -4.0, u_track)
+            neck_yaw = _lerp(-15.0, -5.0, u_track)
+            head_yaw = _lerp(-26.0, -10.0, u_track)
+            head_roll = 2.8 * shot_jolt
+
+            # Remember right = fwd x up: positive pitch tilts head BACK (startled recoil!), negative tilts DOWN
+            chest_pitch = 2.0 - 3.5 * shot_jolt + 2.5 * u_track - 1.1 * breath * (1.0 - shock)
+            torso_pitch = 1.5 - 1.5 * shot_jolt + 1.8 * u_track
+            neck_pitch = -1.5 + 2.5 * shot_jolt - 1.0 * u_track
+            head_pitch = -1.5 + 4.8 * shot_jolt - 2.0 * u_track
+
+            jaw_deg = 0.6 + 11.9 * shock  # Opens mouth cleanly to 12.5° gasp right on gunshot f=33..36!
+            eye_df = 0.0
+            eye_dr = _lerp(0.020, 0.0, u_track)
+            eye_du = -0.046 + 0.008 * shot_jolt
+
+            sh_brace = 6.2 * shock
+            sh_protract = 4.0 * shock
             l_ua = _lerp3(guard_l_ua, brace_l_ua, brace)
             l_fa = _lerp3(guard_l_fa, brace_l_fa, brace)
             l_ha = _lerp3(guard_l_ha, brace_l_ha, brace)
             r_ua = _lerp3(guard_r_ua, brace_r_ua, brace)
             r_fa = _lerp3(guard_r_fa, brace_r_fa, brace)
             r_ha = _lerp3(guard_r_ha, brace_r_ha, brace)
-            l_curl = 32.0 + 12.0 * brace
-            r_curl = 34.0 + 12.0 * brace
+            # Hands splay open in startled alarm at gunshot (34° -> 8°), then clench slightly bracing for impact!
+            l_curl = _lerp(32.0, 8.0, shock) + 18.0 * u_track
+            r_curl = _lerp(34.0, 8.0, shock) + 18.0 * u_track
 
         elif ef <= float(b2_1):
-            # Beat 2B (f=255..294): Direct vest chest impact jolt (smoothly continuing from f=254)!
+            # Beat 2B (f=255..294): Direct vest chest impact jolt (smoothly continuing shocked state from f=254)!
             hit_u = _smoothstep(float(f_hit), float(f_hit + 28), ef)
             head_hit = _smoothstep(float(f_hit + 3), float(f_hit + 34), ef)
-            chest_pitch = 5.5 - 12.5 * hit_u
+            shock = 1.0
+            chest_pitch = 4.5 - 12.5 * hit_u
             chest_yaw = -4.0 + 4.5 * hit_u
             chest_roll = 2.0 * hit_u
-            torso_pitch = 3.5 - 5.8 * hit_u
-            neck_pitch = 0.5 - 5.5 * head_hit
-            head_pitch = 3.0 - 7.5 * head_hit
-            head_yaw = -11.0 + 4.5 * head_hit
-            head_roll = -2.0 * head_hit
-            jaw_deg = 5.5 + 4.5 * head_hit
-            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.042 - 0.004 * head_hit
-            sh_brace = 4.2 * (1.0 - hit_u)
-            sh_protract = 3.5 * (1.0 - hit_u)
+            torso_pitch = 3.3 - 5.8 * hit_u
+            neck_pitch = -2.5 - 3.5 * head_hit
+            head_pitch = -3.5 + 7.5 * head_hit
+            head_yaw = -10.0 + 4.5 * head_hit
+            head_roll = -2.5 * head_hit
+            jaw_deg = 12.5 + 1.0 * head_hit
+            eye_df, eye_dr, eye_du = 0.0, 0.0, -0.044
+            sh_brace = 6.2 * (1.0 - 0.5 * hit_u)
+            sh_protract = 4.0 * (1.0 - 0.5 * hit_u)
             l_ua = _lerp3(brace_l_ua, recoil_l_ua, 0.65 * hit_u)
             l_fa = _lerp3(brace_l_fa, recoil_l_fa, 0.65 * hit_u)
             l_ha = _lerp3(brace_l_ha, recoil_l_ha, 0.65 * hit_u)
             r_ua = _lerp3(brace_r_ua, recoil_r_ua, 0.65 * hit_u)
             r_fa = _lerp3(brace_r_fa, recoil_r_fa, 0.65 * hit_u)
             r_ha = _lerp3(brace_r_ha, recoil_r_ha, 0.65 * hit_u)
-            l_curl = _lerp(44.0, 22.0, hit_u)
-            r_curl = _lerp(46.0, 22.0, hit_u)
+            l_curl = _lerp(26.0, 14.0, hit_u)
+            r_curl = _lerp(26.0, 14.0, hit_u)
 
         elif ef >= float(b6_0):
             # Beat 6A/6B/6C (f=1261..1800): Punch recoil (1273..1345) -> mid-chest grab (1455) -> centered hold + nod -> brisk flick (1565->1585) -> hero finish!
@@ -1156,11 +1193,38 @@ def _animate_officer_rigify(
             arm, sh_r, basis, pitch_deg=0.0, yaw_deg=sh_protract, roll_deg=2.0 - sh_brace - r_sh_elev, frame=f
         )
 
-        _set_rig_bone_arm_euler(arm, jaw_b, basis, pitch_deg=max(0.0, min(12.0, jaw_deg)), frame=f)
+        # Right-hand rule on right = fwd x up: negative pitch_deg rotates chin (+fwd) DOWNWARD (-Z), opening the mouth!
+        _set_rig_bone_arm_euler(arm, jaw_b, basis, pitch_deg=-max(0.0, min(13.5, jaw_deg)), frame=f)
         _set_rig_bone_arm_loc(arm, eyes_b, basis, df=eye_df, dr=eye_dr, du=eye_du, frame=f)
-        if smirk > 0.0 or ef >= float(b6_0):
-            _set_rig_bone_arm_loc(arm, lip_l, basis, df=-0.0028 * smirk, dr=-0.0032 * smirk, du=0.0056 * smirk, frame=f)
-            _set_rig_bone_arm_loc(arm, lip_r, basis, df=-0.0014 * smirk, dr=0.0022 * smirk, du=0.0030 * smirk, frame=f)
+
+        # Expressive gunshot shock brows + widened upper eyelids + open gasp lips (resets cleanly to 0 on Beat 6!)
+        for bb in brow_bones:
+            _set_rig_bone_arm_loc(arm, bb, basis, df=0.0, dr=0.0, du=0.0095 * shock, frame=f)
+        for lb in upper_lid_bones:
+            _set_rig_bone_arm_loc(arm, lb, basis, df=0.0, dr=0.0, du=0.0042 * shock, frame=f)
+        if lip_t is not None:
+            _set_rig_bone_arm_loc(arm, lip_t, basis, df=0.0, dr=0.0, du=0.0038 * shock, frame=f)
+        if lip_b is not None:
+            _set_rig_bone_arm_loc(arm, lip_b, basis, df=0.0, dr=0.0, du=-0.0062 * shock, frame=f)
+
+        _set_rig_bone_arm_loc(
+            arm,
+            lip_l,
+            basis,
+            df=-0.0028 * smirk - 0.0020 * shock,
+            dr=-0.0032 * smirk - 0.0030 * shock,
+            du=0.0056 * smirk - 0.0015 * shock,
+            frame=f,
+        )
+        _set_rig_bone_arm_loc(
+            arm,
+            lip_r,
+            basis,
+            df=-0.0014 * smirk - 0.0020 * shock,
+            dr=0.0022 * smirk + 0.0030 * shock,
+            du=0.0030 * smirk - 0.0015 * shock,
+            frame=f,
+        )
 
         _pose_fk_arm_chain(arm, "L", basis, l_ua, l_fa, l_ha, frame=f)
         _pose_fk_arm_chain(arm, "R", basis, r_ua, r_fa, r_ha, hand_twist_deg=r_hand_twist, frame=f)
