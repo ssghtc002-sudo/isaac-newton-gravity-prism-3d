@@ -24,7 +24,7 @@ REPO_URL = "https://github.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d.git"
 ASSET_URL = "https://raw.githubusercontent.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d/assets-v8/mpfb_newton_v8_4k_assets.zip"
 EPISODE_SUBDIR, SAFE_NAME = "episodes/prince-ruperts-drop", "prince_ruperts_drop"
 STUDIO_VOLUME_NAME, STUDIO_MOUNT_PATH = "studio-cc0-volume", "/mnt/studio_cache"
-TURBO_GPU_POOL = ["L40S", "A100-40GB", "L4"]
+TURBO_GPU_POOL = ["L40S", "L4"]
 TOTAL_FRAMES, FPS = 1800, 60
 
 app = modal.App(APP_NAME)
