@@ -118,7 +118,7 @@ def attach_beat6_heroic_slug_handoff(
     # Outward vest normal TARGET_FWD_XY = (-0.94, -0.34) & forward-left camera-side offset
     fwd_norm = Vector((C.TARGET_FWD_XY[0], C.TARGET_FWD_XY[1], 0.0)).normalized()
     lodged_out_off = fwd_norm * 0.022
-    pinch_vis_off = Vector((-0.78, -0.62, 0.0)).normalized() * 0.016
+    pinch_vis_off = Vector((-0.86, -0.50, 0.08)).normalized() * 0.022
 
     lodged_rot = Euler((0.0, 0.0, math.radians(20.0)), "XYZ")
     inspect_rot = Euler((math.radians(14.0), math.radians(-10.0), math.radians(-78.0)), "XYZ")

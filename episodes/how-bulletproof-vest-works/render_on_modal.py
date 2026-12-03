@@ -81,6 +81,7 @@ studio_image = (
     memory=8192,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
     max_containers=10,
+    scaledown_window=300,
     timeout=5400,
     retries=2,
 )

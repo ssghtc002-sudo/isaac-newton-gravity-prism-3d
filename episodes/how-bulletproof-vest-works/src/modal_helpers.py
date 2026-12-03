@@ -236,13 +236,15 @@ def run_local_qa_pipeline(
         qa_scale, qa_samples, qa_label = 67, max(12, samples), "720p HD Strip"
     else:
         flist = [int(x.strip()) for x in qa_frames.split(",") if x.strip()]
-        qa_scale, qa_samples, qa_label = (
-            (67, max(8, samples), "Fast HD QA 724x1286")
-            if samples <= 12
-            else (100, max(16, samples), "Full HD 1080x1920")
-        )
+        if samples <= 8:
+            qa_scale, qa_samples, qa_label = 50, max(4, samples), "Turbo QA 540x960"
+        elif samples <= 12:
+            qa_scale, qa_samples, qa_label = 67, samples, "Fast HD QA 724x1286"
+        else:
+            qa_scale, qa_samples, qa_label = 100, max(16, samples), "Full HD 1080x1920"
 
-    n_w = max(1, min(workers, len(flist)))
+    # For <=6 Turbo QA frames, 1 warm L40S/A100 GPU builds scene ONCE and renders all frames in ~5s!
+    n_w = 1 if (not qa_strip and samples <= 8 and len(flist) <= 6) else max(1, min(workers, len(flist)))
     per_w = (len(flist) + n_w - 1) // n_w
     chunks = [
         (flist[i * per_w : (i + 1) * per_w], qa_samples, qa_scale, "", True)
