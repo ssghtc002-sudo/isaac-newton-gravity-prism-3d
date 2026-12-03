@@ -896,7 +896,7 @@ def _insert_skin_agx_grade(nt: Any, bsdf: Any) -> None:
 
 
 def _insert_eye_iris_grade(nt: Any, bsdf: Any) -> None:
-    """Insert non-destructive eye contrast grade (`Gamma 1.78 -> HSV(0.495, 1.28, 0.84)`) preserving 4K maps."""
+    """Insert non-destructive eye contrast grade (`Gamma 1.45 -> HSV(0.50, 0.78, 0.96)`) preserving pure white sclera & deep irises."""
     bc_in = bsdf.inputs.get("Base Color")
     if bc_in is None:
         return
@@ -906,14 +906,14 @@ def _insert_eye_iris_grade(nt: Any, bsdf: Any) -> None:
     gamma = nt.nodes.new("ShaderNodeGamma")
     gamma.name = "VestPKO_EyeIrisGrade_Gamma"
     gamma.location = (bsdf.location.x - 420, bsdf.location.y + 200)
-    gamma.inputs["Gamma"].default_value = 1.78
+    gamma.inputs["Gamma"].default_value = 1.45
 
     hsv = nt.nodes.new("ShaderNodeHueSaturation")
     hsv.name = "VestPKO_EyeIrisGrade_HSV"
     hsv.location = (bsdf.location.x - 220, bsdf.location.y + 200)
-    hsv.inputs["Hue"].default_value = 0.495
-    hsv.inputs["Saturation"].default_value = 1.28
-    hsv.inputs["Value"].default_value = 0.84
+    hsv.inputs["Hue"].default_value = 0.50
+    hsv.inputs["Saturation"].default_value = 0.78
+    hsv.inputs["Value"].default_value = 0.96
 
     if bc_in.is_linked:
         src_link = bc_in.links[0]
