@@ -310,9 +310,11 @@ def _build_lights(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
 
     sx = C.STAGE2_ORIGIN[0]
     s2_furnace = create_area_light(col, "S2_MoltenFurnace_2400K", (sx, -0.08, 0.30), (sx, 0.0, 0.28), 32.0, (1.00, 0.56, 0.22), 0.16, 76.0)
-    s2_aqua = create_area_light(col, "S2_SapphireUnderwater_7200K", (sx, 0.26, 0.12), (sx, 0.0, 0.11), 36.0, (0.62, 0.85, 1.00), 0.28, 56.0)
+    s2_aqua = create_area_light(col, "S2_SapphireUnderwater_7200K", (sx + 0.26, 0.22, 0.22), (sx, 0.0, 0.11), 24.0, (0.35, 0.76, 1.00), 0.26, 52.0)
+    s2_aqua.visible_transmission = False
+    s2_aqua.visible_glossy = False
     keyframe_light_windows(s2_furnace, 32.0, STAGE2_WINDOWS)
-    keyframe_light_windows(s2_aqua, 36.0, STAGE2_WINDOWS)
+    keyframe_light_windows(s2_aqua, 24.0, STAGE2_WINDOWS)
     return {"s1_rim": s1_rim, "s1_key": s1_key, "s1_fill": s1_fill, "s1_polariscope": s1_polar, "s1_flash": s1_flash, "s2_furnace": s2_furnace, "s2_underwater": s2_aqua}
 
 

@@ -77,11 +77,11 @@ def build_slate_bench_mat(bench_root: Any = None) -> Any:
         maps = cc0_assets.fetch_polyhaven_pbr(ASSET_IDS["pbr_bench_slate"], res="2k")
         mat = cc0_assets.build_pbr_material(
             "PRD_SlateBench", maps, scale=1.8, box_projection=True, box_blend=0.25,
-            normal_strength=0.65, roughness_mult=0.82, tint_rgba=tint, coord_object=bench_root,
+            normal_strength=0.55, roughness_mult=1.75, tint_rgba=(0.14, 0.16, 0.20, 1.0), coord_object=bench_root,
         )
         bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is not None:
-            _set_bsdf(bsdf, **{"Coat Weight": 0.08, "Coat Roughness": 0.28, "Specular IOR Level": 0.48})
+            _set_bsdf(bsdf, **{"Coat Weight": 0.0, "Specular IOR Level": 0.22})
         return mat
     except Exception:
         mat, nt, out = _new_mat("PRD_SlateBench")

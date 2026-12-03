@@ -256,8 +256,8 @@ def _build_climax_detonation(col: Any, mats: dict[str, Any], hero_drop_obj: Any)
         vx, vy, vz = rng.uniform(-0.065, 0.055) * hb, ny * rm, nz * rm + rng.uniform(0.015, 0.055)
         om, s.rotation_mode, landed_u = tuple(rng.uniform(-16.0, 16.0) for _ in range(3)), "XYZ", None
         for fi in s_kfs:
-            u, tg = sa.clamp((fi - 1352.0) / 182.0, 0.0, 1.0), sa.clamp((fi - 1352.0) / 195.0, 0.0, 1.0)
-            z_raw = p0.z + vz * (1.0 - (1.0 - u) ** 2.2) - 0.28 * tg * tg
+            u, tg = sa.clamp((fi - 1352.0) / 145.0, 0.0, 1.0), sa.clamp((fi - 1352.0) / 155.0, 0.0, 1.0)
+            z_raw = p0.z + vz * (1.0 - (1.0 - u) ** 2.2) - 0.44 * tg * tg
             if z_raw <= 0.004 and landed_u is None:
                 landed_u = u
             ue = landed_u + 0.08 * (u - landed_u) if landed_u is not None else u

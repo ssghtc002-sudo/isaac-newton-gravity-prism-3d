@@ -115,10 +115,10 @@ def build_molten_glass_mat(molten_root: Any = None) -> Any:
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.42
     shell = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 1.65, True), v_cool.outputs[0], True)
 
-    hot_col = _mix_rgba(nt, ns.outputs["Fac"], (1.0, 0.36, 0.03, 1.0), (1.0, 0.84, 0.28, 1.0))
-    em_col = _mix_rgba(nt, shell, hot_col, (0.14, 0.74, 1.0, 1.0))
-    base_col = _mix_rgba(nt, shell, (1.0, 0.48, 0.06, 1.0), (0.32, 0.86, 1.0, 1.0))
-    em_str = _mix_float(nt, shell, _mix_float(nt, v_cool.outputs[0], 6.5, 2.8), 1.35)
+    hot_col = _mix_rgba(nt, ns.outputs["Fac"], (0.95, 0.14, 0.01, 1.0), (1.0, 0.48, 0.04, 1.0))
+    em_col = _mix_rgba(nt, shell, hot_col, (0.04, 0.64, 1.0, 1.0))
+    base_col = _mix_rgba(nt, shell, (0.95, 0.20, 0.02, 1.0), (0.14, 0.72, 1.0, 1.0))
+    em_str = _mix_float(nt, shell, _mix_float(nt, v_cool.outputs[0], 3.8, 2.0), 1.65)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Roughness"].default_value, bsdf.inputs["IOR"].default_value = 0.06, 1.52
     for k, v in (("Coat Weight", 0.85), ("Coat Roughness", 0.03)):
@@ -127,40 +127,40 @@ def build_molten_glass_mat(molten_root: Any = None) -> Any:
     nt.links.new(base_col, bsdf.inputs["Base Color"]); nt.links.new(em_col, bsdf.inputs["Emission Color"])
     nt.links.new(em_str, bsdf.inputs["Emission Strength"])
     if "Transmission Weight" in bsdf.inputs:
-        nt.links.new(_mix_float(nt, shell, 0.14, 0.78), bsdf.inputs["Transmission Weight"])
+        nt.links.new(_mix_float(nt, shell, 0.12, 0.78), bsdf.inputs["Transmission Weight"])
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 
 
 def build_armor_cyan_mat() -> Any:
-    """Polariscope 10% outer compressive armor shell (`IOR 1.52` + cyan rim `1.8 * Facing^2.4`)."""
+    """Polariscope 10% outer compressive armor shell (`IOR 1.52` + vivid electric cyan rim)."""
     mat, nt, out = _new_mat("PRD_ArmorCyan")
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.40
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.42
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["IOR"].default_value = (0.28, 0.86, 1.0, 1.0), 0.04, 1.52
-    for k, v in (("Transmission Weight", 0.86), ("Coat Weight", 0.45), ("Coat Roughness", 0.03)):
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["IOR"].default_value = (0.08, 0.78, 1.0, 1.0), 0.04, 1.52
+    for k, v in (("Transmission Weight", 0.84), ("Coat Weight", 0.55), ("Coat Roughness", 0.03)):
         if k in bsdf.inputs:
             bsdf.inputs[k].default_value = v
-    bsdf.inputs["Emission Color"].default_value = (0.12, 0.88, 1.0, 1.0)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.4, True), 1.8), bsdf.inputs["Emission Strength"])
+    bsdf.inputs["Emission Color"].default_value = (0.04, 0.84, 1.0, 1.0)
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.1, True), 2.4), bsdf.inputs["Emission Strength"])
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 
 
 def build_core_crimson_mat(drop_root: Any = None) -> Any:
-    """Polariscope inner tensile core (`(1.0, 0.16, 0.06)`, `Emission 2.2`, local `TexWave` bands)."""
+    """Polariscope inner tensile core (deep ruby-crimson AgX-saturated bands)."""
     mat, nt, out = _new_mat("PRD_CoreCrimson")
     v_ph = nt.nodes.new("ShaderNodeValue"); v_ph.name = v_ph.label = "TensionPhase"; v_ph.outputs[0].default_value = 0.0
     tw = nt.nodes.new("ShaderNodeTexWave"); tw.wave_type, tw.bands_direction, tw.wave_profile = "BANDS", "X", "SIN"
     tw.inputs["Scale"].default_value, tw.inputs["Distortion"].default_value, tw.inputs["Detail"].default_value = 11.0, 2.6, 3.0
     nt.links.new(_obj_coord(nt, drop_root), tw.inputs["Vector"]); nt.links.new(v_ph.outputs[0], tw.inputs["Phase Offset"])
-    col = _mix_rgba(nt, tw.outputs["Fac"], (0.96, 0.10, 0.03, 1.0), (1.0, 0.36, 0.08, 1.0))
+    col = _mix_rgba(nt, tw.outputs["Fac"], (0.68, 0.02, 0.01, 1.0), (0.95, 0.12, 0.02, 1.0))
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Roughness"].default_value, bsdf.inputs["IOR"].default_value = 0.18, 1.48
     if "Transmission Weight" in bsdf.inputs:
-        bsdf.inputs["Transmission Weight"].default_value = 0.32
+        bsdf.inputs["Transmission Weight"].default_value = 0.25
     nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
-    nt.links.new(_mix_float(nt, tw.outputs["Fac"], 1.75, 2.65), bsdf.inputs["Emission Strength"])
+    nt.links.new(_mix_float(nt, tw.outputs["Fac"], 0.85, 1.45), bsdf.inputs["Emission Strength"])
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 
@@ -249,8 +249,8 @@ def build_vfx_stress_materials(local_roots: dict[str, Any] | None = None) -> dic
         "molten_glass": build_molten_glass_mat(_root(local_roots, "molten", "molten_root", "molten_drop")),
         "armor_cyan": build_armor_cyan_mat(),
         "core_crimson": build_core_crimson_mat(_root(local_roots, "drop", "drop_root")),
-        "arrow_cyan": build_arrow_mat("PRD_ArrowCyan", (0.38, 0.92, 1.0)),
-        "arrow_crimson": build_arrow_mat("PRD_ArrowCrimson", (1.0, 0.34, 0.22)),
+        "arrow_cyan": build_arrow_mat("PRD_ArrowCyan", (0.18, 0.90, 1.0)),
+        "arrow_crimson": build_arrow_mat("PRD_ArrowCrimson", (1.0, 0.80, 0.14)),
         "crack_deflect": build_crack_deflect_mat(_root(local_roots, "drop", "drop_root")),
         "torch_flame": build_torch_flame_mat(_root(local_roots, "torch_flame", "torch_root", "torch")),
         "impact_spark": build_impact_spark_mat(),

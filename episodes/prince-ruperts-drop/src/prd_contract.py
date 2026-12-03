@@ -132,16 +132,16 @@ def bullet_pos_at(f: float) -> tuple[float, float, float]:
     """Bullet nose center along `+X` approaching head (`f=1` matches `f=1800`)."""
     fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     if fi <= float(EV["bullet1_impact"]):
-        x = lerp(-0.34, -0.108, (fi - 1.0) / float(EV["bullet1_impact"] - 1))
+        x = lerp(-0.215, -0.108, (fi - 1.0) / float(EV["bullet1_impact"] - 1))
     elif fi <= 750.0:
         x = -0.108
     elif fi <= float(EV["bullet2_impact"]):
-        x = lerp(-0.34, -0.108, (fi - 751.0) / float(EV["bullet2_impact"] - 751))
+        x = lerp(-0.215, -0.108, (fi - 751.0) / float(EV["bullet2_impact"] - 751))
     elif fi < float(EV["loop_whip_start"]):
         x = -0.108
     else:
         u = (fi - float(EV["loop_whip_start"])) / float(TOTAL_FRAMES - EV["loop_whip_start"])
-        x = lerp(-0.46, -0.34, smootherstep(0.0, 1.0, u))
+        x = lerp(-0.340, -0.215, smootherstep(0.0, 1.0, u))
     return (x, 0.0, DROP_CENTER[2])
 
 

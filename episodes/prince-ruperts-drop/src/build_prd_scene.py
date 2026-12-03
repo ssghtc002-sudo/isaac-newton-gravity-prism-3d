@@ -60,6 +60,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
         shutter=0.48, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.0,
     )
+    scene.render.motion_blur_position = "START"
     scene.render.use_persistent_data = True
     scene.render.image_settings.compression = 0 if os.environ.get("BLENDER_FAST_TMP_PNG") == "1" else 1
     if hasattr(scene.cycles, "use_light_tree"):
