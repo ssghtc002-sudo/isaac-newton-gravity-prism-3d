@@ -12,12 +12,31 @@ CLI Usage (Pre-warm common studio HDRIs, PBR materials, and 3D props once into t
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 import modal
 
 STUDIO_VOLUME_NAME = "studio-cc0-volume"
 STUDIO_MOUNT_PATH = "/mnt/studio_cache"
 REPO_URL = "https://github.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d.git"
+
+TURBO_GPU_POOL: list[str] = ["L40S", "A100-40GB", "L4"]
+SHARED_STUDIO_MODULES: tuple[str, ...] = (
+    "cc0_assets.py",
+    "cc0_clean_cache.py",
+    "mpfb_characters.py",
+    "studio_compositor.py",
+    "studio_render_core.py",
+    "studio_physics.py",
+    "studio_animation.py",
+    "studio_camera_presets.py",
+    "studio_mocap_lipsync.py",
+    "studio_rig_ik.py",
+    "studio_vfx.py",
+    "studio_framing_qa.py",
+    "studio_audio_dsp.py",
+    "qa_strip.py",
+)
 
 studio_volume = modal.Volume.from_name(STUDIO_VOLUME_NAME, create_if_missing=True)
 
@@ -49,6 +68,23 @@ app = modal.App("studio-cc0-volume-manager")
 def get_volume_mounts() -> dict[str, modal.Volume]:
     """Return `{ '/mnt/studio_cache': studio_volume }` for any episode's `@app.function(volumes=...)`."""
     return {STUDIO_MOUNT_PATH: studio_volume}
+
+
+def interleave_frames(frames: list[int], n_workers: int) -> list[list[int]]:
+    """Round-robin stripe `frames[i::n_workers]` across workers to eliminate heavy-frame stragglers."""
+    if not frames:
+        return []
+    n = max(1, int(n_workers))
+    return [chunk for i in range(n) if (chunk := list(frames[i::n]))]
+
+
+def get_optix_worker_env(cache_dir: str = "/mnt/studio_cache/cc0") -> dict[str, str]:
+    """Return worker subprocess env with OPTIX Cycles backend, GPU OIDN, and shared CC0 cache."""
+    env = os.environ.copy()
+    env["CYCLES_BACKEND"] = "OPTIX"
+    env["OIDN_GPU"] = "1"
+    env["STUDIO_CC0_CACHE"] = str(cache_dir)
+    return env
 
 
 @app.function(

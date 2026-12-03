@@ -1,6 +1,6 @@
 # AGENTS.md — 3D Science & Action Short Playbook (V17 `@zackdfilms` Real-Asset & Native-4K Standard)
 
-Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views; 30 `1080×1920` HD frames + storyboards)** across Medical/OR, Hard-Surface Macro, Biology, Appliances, Vehicle POV, Crowds/Fire, Ballistics, Insect Macro, Historical Gadgets, and Drama — hardened across **Episodes #1–#17** + **V17 9-Source Real-Asset Engine**. Follow V17 from Frame 1. *(Keep `AGENTS.md < 23.5 KB` so `<user_rules>` injects 100% with zero truncation.)*
+Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views; 30 HD frames + storyboards)** across Medical, Macro, Biology, Appliances, Vehicle POV, Fire, Ballistics, Insects, Gadgets & Drama — hardened across **Ep #1–#17** + **V17 9-Source Engine**. **MANDATORY SKILL**: Invoke `lookup_skill("blender-cinema-animation")` (+ `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`) before writing any motion, camera, rig, physics, or scene code. *(Keep `AGENTS.md < 23.5 KB` for zero truncation.)*
 
 ---
 
@@ -118,8 +118,8 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views;
 
 ## 9. Mandatory Modal 720p+ HD Visual QA, `60-Frame` Contact-Sheet (`src/qa_strip.py`) & V17 Gate
 Pass ALL 5 gates before `--draft-preview` or Native 4K:
-1. `python -m compileall -q src audio`, AST undefined-name check, **AND `wc -l <= 350` audit on EVERY episode file**.
-2. `python src/verify_framing.py` (**100% PASSED** — NDC zones, crown `<= 0.88`, 8-corner bounds, ray-cast clearance, subtitle clearance).
+1. `python -m compileall -q src audio`, `audit_animation_scene.py` (5.3 traps, AST, `wc -l <= 350`).
+2. `verify_framing.py` (**100% PASSED**) + `contract_playblast.py` (continuity/loop/NDC/ray-cast `< 3s`).
 3. Live `0.2s` 4K `ffmpeg -filter_complex` dry-run with `subtitles/subtitles.ass`, `subtitles/fonts/`, `AAC 320k @ 48 kHz`.
 4. Audio & sync audit: `-14.0 ± 0.15 LUFS`, peak `<= -1.5 dBFS`, `±1f` `EV` Foley sync, `250–400ms` climax BGM mute, room tone, zero truncation, manifest match.
 5. **Modal `720p+` HD Cycles Inspection (`--qa-frames` + `src/qa_strip.py` 60-Frame `0.5s` Contact Sheets & Telemetry, `>= 724×1286, samples >= 16`, OPTIX + OIDN)**: Render hero beats + 60-frame `0.5s` strip, verify `qa_telemetry.json` (`passed=True`, clinical `p05 >= 0.28`, zero dark/blown frames), and inspect **EVERY frame & sheet with `view_file`**:
