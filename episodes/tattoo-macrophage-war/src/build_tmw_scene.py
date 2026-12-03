@@ -58,7 +58,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.0,
+        shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.45,
     )
     scene.render.motion_blur_position = "START"
     scene.render.use_persistent_data = True
@@ -70,8 +70,8 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     scene.cycles.adaptive_threshold = 0.03 if int(scale_pct) >= 200 else 0.025
 
     studio_compositor.setup_agx_compositor(
-        mode="cinema", glare_threshold=1.15, glare_size=0.55,
-        glare_strength=0.36, dispersion=0.0005, vignette_factor=0.10,
+        mode="cinema", glare_threshold=1.35, glare_size=0.58,
+        glare_strength=0.42, dispersion=0.0005, vignette_factor=0.12,
     )
 
     col = scene.collection

@@ -97,7 +97,7 @@ def _val_node(nt: Any, name: str, default: float) -> Any:
 
 def build_epidermis_top_mat(skin_root: Any = None) -> Any:
     """Warm peach AgX skin using Poly Haven `leather_red_02` pore normal/roughness + SSS."""
-    c_a, c_b = (0.74, 0.46, 0.35, 1.0), (0.83, 0.56, 0.44, 1.0)
+    c_a, c_b = (0.56, 0.30, 0.21, 1.0), (0.68, 0.39, 0.28, 1.0)
     try:
         maps = cc0_assets.fetch_polyhaven_pbr(ASSET_IDS["pbr_skin_pores"], res="2k")
         pore_maps = {k: v for k, v in maps.items() if k in ("normal", "roughness")}
@@ -105,7 +105,7 @@ def build_epidermis_top_mat(skin_root: Any = None) -> Any:
             raise RuntimeError("Missing pore normal/roughness maps")
         mat = cc0_assets.build_pbr_material(
             "TMW_EpidermisTop", pore_maps, scale=8.5, box_projection=True, box_blend=0.25,
-            normal_strength=0.28, roughness_mult=1.0, tint_rgba=(0.78, 0.51, 0.39, 1.0), coord_object=skin_root,
+            normal_strength=0.34, roughness_mult=1.0, tint_rgba=(0.62, 0.35, 0.24, 1.0), coord_object=skin_root,
         )
         nt = mat.node_tree
         bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
@@ -118,7 +118,7 @@ def build_epidermis_top_mat(skin_root: Any = None) -> Any:
             nt.links.new(_map_range(nt, src, 0.0, 1.0, 0.42, 0.54), r_inp)
         else:
             r_inp.default_value = 0.48
-        _set_sss_skin(bsdf, 0.38, 0.012, (1.0, 0.38, 0.22))
+        _set_sss_skin(bsdf, 0.34, 0.012, (1.0, 0.36, 0.20))
         _set_bsdf(bsdf, **{"Specular IOR Level": 0.44, "Coat Weight": 0.06, "Coat Roughness": 0.36})
         return mat
     except Exception:
@@ -131,32 +131,32 @@ def build_epidermis_top_mat(skin_root: Any = None) -> Any:
         bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
         nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], c_a, c_b), bsdf.inputs["Base Color"])
         nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.43, 0.53), bsdf.inputs["Roughness"])
-        nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.65, ns.outputs["Fac"]), 0.24, 0.0007), bsdf.inputs["Normal"])
-        _set_sss_skin(bsdf, 0.38, 0.012, (1.0, 0.38, 0.22))
+        nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.65, ns.outputs["Fac"]), 0.28, 0.0007), bsdf.inputs["Normal"])
+        _set_sss_skin(bsdf, 0.34, 0.012, (1.0, 0.36, 0.20))
         _set_bsdf(bsdf, **{"Specular IOR Level": 0.44, "Coat Weight": 0.06, "Coat Roughness": 0.36})
         nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
         return mat
 
 
 def build_epidermis_flake_mat(skin_root: Any = None) -> Any:
-    """Drier pale-ivory flaking keratin tiles (`Rough 0.72, SSS 0.16`)."""
+    """Drier warm-tan flaking keratin tiles (`Rough 0.72, SSS 0.14`)."""
     mat, nt, out = _new_mat("TMW_EpidermisFlake")
     vec = _obj_coord(nt, skin_root)
     ns, vor = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeTexVoronoi")
     ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, vor.inputs["Scale"].default_value = 48.0, 6.0, 85.0
     nt.links.new(vec, ns.inputs["Vector"]); nt.links.new(vec, vor.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.77, 0.64, 0.52, 1.0), (0.87, 0.76, 0.64, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.64, 0.44, 0.31, 1.0), (0.76, 0.56, 0.41, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.67, 0.77), bsdf.inputs["Roughness"])
-    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.45, ns.outputs["Fac"]), 0.22, 0.0005), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.16, 0.006, (1.0, 0.48, 0.30))
-    _set_bsdf(bsdf, **{"Specular IOR Level": 0.32, "Coat Weight": 0.0})
+    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.45, ns.outputs["Fac"]), 0.24, 0.0005), bsdf.inputs["Normal"])
+    _set_sss_skin(bsdf, 0.14, 0.006, (1.0, 0.46, 0.28))
+    _set_bsdf(bsdf, **{"Specular IOR Level": 0.30, "Coat Weight": 0.0})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_dermis_tissue_mat(skin_root: Any = None, cut_face: bool = False) -> Any:
-    """Clean non-gore backlit rose-peach dermis (`SSS 0.55, Coat 0.18`) or laminated cut face."""
+    """Clean non-gore backlit rose-terracotta dermis (`SSS 0.48, Coat 0.18`) or laminated cut face."""
     mat, nt, out = _new_mat("TMW_DermisCutFace" if cut_face else "TMW_DermisTissue")
     vec = _obj_coord(nt, skin_root)
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = (32.0 if cut_face else 24.0), 6.0
@@ -168,42 +168,42 @@ def build_dermis_tissue_mat(skin_root: Any = None, cut_face: bool = False) -> An
         nt.links.new(vec, tw.inputs["Vector"])
         h_sock = _math(nt, "MULTIPLY_ADD", tw.outputs["Fac"], 0.45, ns.outputs["Fac"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    c_a = (0.75, 0.36, 0.34, 1.0) if cut_face else (0.72, 0.33, 0.31, 1.0)
-    c_b = (0.82, 0.43, 0.40, 1.0) if cut_face else (0.80, 0.39, 0.37, 1.0)
+    c_a = (0.48, 0.15, 0.15, 1.0) if cut_face else (0.46, 0.14, 0.14, 1.0)
+    c_b = (0.58, 0.21, 0.20, 1.0) if cut_face else (0.55, 0.19, 0.19, 1.0)
     nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], c_a, c_b), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, h_sock, 0.20 if cut_face else 0.14, 0.0006), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.48 if cut_face else 0.55, 0.016, (1.0, 0.28, 0.18))
+    nt.links.new(_bump(nt, h_sock, 0.24 if cut_face else 0.16, 0.0007), bsdf.inputs["Normal"])
+    _set_sss_skin(bsdf, 0.44 if cut_face else 0.48, 0.015, (1.0, 0.26, 0.16))
     _set_bsdf(bsdf, Roughness=0.40 if cut_face else 0.42, **{"Coat Weight": 0.20 if cut_face else 0.18, "Coat Roughness": 0.14})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_hypodermis_fat_mat(skin_root: Any = None) -> Any:
-    """Warm amber-gold subcutaneous adipose lobules (`SSS 0.45, Coat 0.22`)."""
+    """Rich golden-amber subcutaneous adipose lobules (`SSS 0.42, Coat 0.22`)."""
     mat, nt, out = _new_mat("TMW_HypodermisFat")
     vec = _obj_coord(nt, skin_root)
     vor, ns = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeTexNoise")
     vor.inputs["Scale"].default_value, ns.inputs["Scale"].default_value = 22.0, 18.0
     nt.links.new(vec, vor.inputs["Vector"]); nt.links.new(vec, ns.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.78, 0.50, 0.18, 1.0), (0.90, 0.67, 0.28, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, _math(nt, "SUBTRACT", 1.0, vor.outputs["Distance"], True), 0.34, 0.0014), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.45, 0.016, (1.0, 0.58, 0.18))
-    _set_bsdf(bsdf, Roughness=0.38, **{"Coat Weight": 0.22, "Coat Roughness": 0.12})
+    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.64, 0.36, 0.07, 1.0), (0.82, 0.54, 0.14, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_bump(nt, _math(nt, "SUBTRACT", 1.0, vor.outputs["Distance"], True), 0.38, 0.0016), bsdf.inputs["Normal"])
+    _set_sss_skin(bsdf, 0.42, 0.015, (1.0, 0.56, 0.14))
+    _set_bsdf(bsdf, Roughness=0.36, **{"Coat Weight": 0.22, "Coat Roughness": 0.12})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_collagen_fiber_mat(root: Any = None) -> Any:
-    """Pearlescent warm-ivory 3D collagen strands (`SSS 0.35, Rough 0.32, Coat 0.25`)."""
+    """Pearlescent warm-cream 3D collagen strands (`SSS 0.30, Rough 0.32, Coat 0.25`)."""
     mat, nt, out = _new_mat("TMW_CollagenFiber")
     tw, lw = nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeLayerWeight")
     tw.inputs["Scale"].default_value, tw.inputs["Distortion"].default_value, lw.inputs["Blend"].default_value = 42.0, 1.8, 0.35
     nt.links.new(_obj_coord(nt, root), tw.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.87, 0.79, 0.72, 1.0), (0.96, 0.91, 0.86, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, tw.outputs["Fac"], 0.14, 0.0004), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.35, 0.012, (1.0, 0.55, 0.40))
+    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.72, 0.58, 0.46, 1.0), (0.88, 0.78, 0.66, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_bump(nt, tw.outputs["Fac"], 0.18, 0.0005), bsdf.inputs["Normal"])
+    _set_sss_skin(bsdf, 0.30, 0.010, (1.0, 0.52, 0.36))
     _set_bsdf(bsdf, Roughness=0.32, **{"Coat Weight": 0.25, "Coat Roughness": 0.11, "Sheen Weight": 0.22})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
@@ -213,66 +213,72 @@ def _build_macrophage_membrane(
     name: str, base_rgba: tuple[float, float, float, float], rim_rgba: tuple[float, float, float, float],
     coat: float, rim_gain: float, alpha_node: str | None = None, apop_node: str | None = None, root: Any = None,
 ) -> Any:
-    """Translucent wet-coated macrophage membrane with Fresnel glow & shadow bypass."""
+    """Crystal-translucent gelatinous macrophage membrane (clear center -> vivid cyan Fresnel rim)."""
     mat, nt, out = _new_mat(name)
     ns, lw = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeLayerWeight")
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, lw.inputs["Blend"].default_value = 22.0, 4.0, 0.38
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, lw.inputs["Blend"].default_value = 22.0, 4.0, 0.42
     nt.links.new(_obj_coord(nt, root), ns.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_sss_skin(bsdf, 0.28, 0.010, (0.35, 0.90, 1.0))
-    _set_bsdf(bsdf, Roughness=0.12, IOR=1.37, **{"Transmission Weight": 0.68, "Coat Weight": coat, "Coat Roughness": 0.06, "Coat IOR": 1.42})
-    nt.links.new(_bump(nt, ns.outputs["Fac"], 0.10, 0.0005), bsdf.inputs["Normal"])
-    rim = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.1, True), rim_gain)
+    _set_bsdf(bsdf, Roughness=0.07, IOR=1.37, **{"Coat Weight": coat, "Coat Roughness": 0.04, "Coat IOR": 1.44})
+    nt.links.new(_bump(nt, ns.outputs["Fac"], 0.12, 0.0005), bsdf.inputs["Normal"])
+    fres = _math(nt, "POWER", lw.outputs["Facing"], 1.55, True)
+    rim = _math(nt, "MULTIPLY", fres, rim_gain * 1.45)
     if apop_node is not None:
         v_apop = _val_node(nt, apop_node, 0.0)
-        nt.links.new(_mix_rgba(nt, v_apop, base_rgba, (0.64, 0.60, 0.72, 1.0)), bsdf.inputs["Base Color"])
-        nt.links.new(_mix_rgba(nt, v_apop, rim_rgba, (0.72, 0.66, 0.84, 1.0)), bsdf.inputs["Emission Color"])
+        nt.links.new(_mix_rgba(nt, v_apop, base_rgba, (0.52, 0.46, 0.62, 1.0)), bsdf.inputs["Base Color"])
+        nt.links.new(_mix_rgba(nt, v_apop, rim_rgba, (0.64, 0.56, 0.78, 1.0)), bsdf.inputs["Emission Color"])
     else:
         bsdf.inputs["Base Color"].default_value, bsdf.inputs["Emission Color"].default_value = base_rgba, rim_rgba
     nt.links.new(rim, bsdf.inputs["Emission Strength"])
-    surf = bsdf.outputs["BSDF"]
+    # Crystal-clear center (20% opacity) -> vivid opaque-glowing Fresnel rim (88% opacity) so internal ink & nucleus shine through!
+    edge_vis = _map_range(nt, fres, 0.0, 1.0, 0.18, 0.88)
+    fac_sock = edge_vis
     if alpha_node is not None:
-        v_alpha, tr, mix_a = _val_node(nt, alpha_node, 1.0), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-        nt.links.new(v_alpha, mix_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mix_a.inputs[1]); nt.links.new(surf, mix_a.inputs[2])
-        surf = mix_a.outputs["Shader"]
-    _wrap_shadow_bypass(nt, surf, out)
+        fac_sock = _math(nt, "MULTIPLY", edge_vis, _val_node(nt, alpha_node, 1.0), True)
+    tr, mix_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fac_sock, mix_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mix_a.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mix_a.inputs[2])
+    _wrap_shadow_bypass(nt, mix_a.outputs["Shader"], out)
     return mat
 
 
 def build_macrophage_nucleus_mat(root: Any = None) -> Any:
-    """Deep glowing sapphire-violet lobed nucleus (`Emission 1.6`, wet coat)."""
+    """Deep glowing sapphire-violet lobed nucleus (`Emission 3.6`, wet coat) visible inside membrane."""
     mat, nt, out = _new_mat("TMW_MacrophageNucleus")
     vor, lw = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeLayerWeight")
     vor.inputs["Scale"].default_value, lw.inputs["Blend"].default_value = 34.0, 0.35
     nt.links.new(_obj_coord(nt, root), vor.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.14, 0.16, 0.68, 1.0)
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.18, 0.22, 0.90, 1.0), (0.48, 0.26, 0.98, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(_bump(nt, vor.outputs["Distance"], 0.16, 0.0005), bsdf.inputs["Normal"])
-    _set_bsdf(bsdf, Roughness=0.18, **{"Emission Strength": 1.6, "Coat Weight": 0.75, "Coat Roughness": 0.08})
+    bsdf.inputs["Base Color"].default_value = (0.10, 0.14, 0.62, 1.0)
+    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.14, 0.24, 0.96, 1.0), (0.48, 0.22, 1.0, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(_bump(nt, vor.outputs["Distance"], 0.18, 0.0005), bsdf.inputs["Normal"])
+    _set_bsdf(bsdf, Roughness=0.16, **{"Emission Strength": 3.6, "Coat Weight": 0.78, "Coat Roughness": 0.07})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_lymph_vessel_wall_mat() -> Any:
-    """Crystal-clear pale-gold/ice-blue translucent vessel wall (`Trans 0.80, IOR 1.37`, shadow bypass)."""
+    """Crystal-clear glass-teal lymphatic capillary (transparent center -> luminous Fresnel rim)."""
     mat, nt, out = _new_mat("TMW_LymphVesselWall")
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.36
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.42
+    fres = _math(nt, "POWER", lw.outputs["Facing"], 1.75, True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value = (0.88, 0.94, 0.98, 1.0)
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.64, 0.90, 1.0, 1.0), (0.98, 0.88, 0.56, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.3, True), 1.15), bsdf.inputs["Emission Strength"])
-    _set_bsdf(bsdf, Roughness=0.08, IOR=1.37, **{"Transmission Weight": 0.80, "Coat Weight": 0.65, "Coat Roughness": 0.05})
-    _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
+    bsdf.inputs["Base Color"].default_value = (0.36, 0.74, 0.78, 1.0)
+    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (0.28, 0.78, 0.88, 1.0), (0.98, 0.82, 0.38, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(_math(nt, "MULTIPLY", fres, 1.35), bsdf.inputs["Emission Strength"])
+    _set_bsdf(bsdf, Roughness=0.06, IOR=1.37, **{"Coat Weight": 0.75, "Coat Roughness": 0.04})
+    tr, mix_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(_map_range(nt, fres, 0.0, 1.0, 0.14, 0.84), mix_a.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], mix_a.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mix_a.inputs[2])
+    _wrap_shadow_bypass(nt, mix_a.outputs["Shader"], out)
     return mat
 
 
 def build_lymph_fluid_particle_mat() -> Any:
-    """Warm pale-gold glowing lymph droplets (`Emission 2.4`, shadow bypass)."""
+    """Warm golden glowing lymph droplets (`Emission 3.0`, shadow bypass)."""
     mat, nt, out = _new_mat("TMW_LymphFluidParticle")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, Roughness=0.12, **{"Base Color": (1.0, 0.92, 0.62, 1.0), "Emission Color": (1.0, 0.88, 0.52, 1.0),
-                                       "Emission Strength": 2.4, "Coat Weight": 0.60, "Coat Roughness": 0.06})
+    _set_bsdf(bsdf, Roughness=0.12, **{"Base Color": (1.0, 0.84, 0.36, 1.0), "Emission Color": (1.0, 0.80, 0.28, 1.0),
+                                       "Emission Strength": 3.0, "Coat Weight": 0.60, "Coat Roughness": 0.06})
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 

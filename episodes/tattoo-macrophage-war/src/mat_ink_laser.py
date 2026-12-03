@@ -96,7 +96,7 @@ def _val_node(nt: Any, name: str, default: float) -> Any:
 
 
 def build_tattoo_ink_boulder_mat(ink_root: Any = None) -> Any:
-    """Glossy obsidian-indigo ink boulder (`Rough 0.15, Coat 0.80`, Voronoi crags + indigo Fresnel)."""
+    """Glossy jet-black/midnight-indigo ink boulder (`Rough 0.14, Coat 0.78`, Voronoi crags)."""
     mat, nt, out = _new_mat("TMW_TattooInkBoulder")
     vec = _obj_coord(nt, ink_root)
     vor1, vor2 = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeTexVoronoi")
@@ -104,26 +104,26 @@ def build_tattoo_ink_boulder_mat(ink_root: Any = None) -> Any:
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.36
     nt.links.new(vec, vor1.inputs["Vector"]); nt.links.new(vec, vor2.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, vor1.outputs["Distance"], (0.012, 0.022, 0.062, 1.0), (0.022, 0.038, 0.098, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix_rgba(nt, vor1.outputs["Distance"], (0.003, 0.005, 0.014, 1.0), (0.008, 0.014, 0.036, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, vor1.outputs["Distance"], 0.1, 0.8, 0.12, 0.18), bsdf.inputs["Roughness"])
-    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor2.outputs["Distance"], 0.45, vor1.outputs["Distance"]), 0.42, 0.0014), bsdf.inputs["Normal"])
-    bsdf.inputs["Emission Color"].default_value = (0.08, 0.16, 0.46, 1.0)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 2.5, True), 0.42), bsdf.inputs["Emission Strength"])
-    _set_bsdf(bsdf, **{"Coat Weight": 0.80, "Coat Roughness": 0.06, "Specular IOR Level": 0.62})
+    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor2.outputs["Distance"], 0.45, vor1.outputs["Distance"]), 0.46, 0.0014), bsdf.inputs["Normal"])
+    bsdf.inputs["Emission Color"].default_value = (0.04, 0.10, 0.32, 1.0)
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 3.0, True), 0.12), bsdf.inputs["Emission Strength"])
+    _set_bsdf(bsdf, **{"Coat Weight": 0.78, "Coat Roughness": 0.06, "Specular IOR Level": 0.55})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_tattoo_ink_surface_mat(skin_root: Any = None) -> Any:
-    """Matte dark-indigo dried pigment on outer epidermis."""
+    """Matte jet-indigo dried pigment on outer epidermis."""
     mat, nt, out = _new_mat("TMW_TattooInkSurface")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 75.0, 6.0
     nt.links.new(_obj_coord(nt, skin_root), ns.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.014, 0.024, 0.064, 1.0), (0.026, 0.044, 0.105, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.005, 0.008, 0.022, 1.0), (0.012, 0.018, 0.044, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.62, 0.74), bsdf.inputs["Roughness"])
     nt.links.new(_bump(nt, ns.outputs["Fac"], 0.18, 0.0005), bsdf.inputs["Normal"])
-    _set_bsdf(bsdf, **{"Specular IOR Level": 0.34, "Coat Weight": 0.05})
+    _set_bsdf(bsdf, **{"Specular IOR Level": 0.30, "Coat Weight": 0.04})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -179,30 +179,30 @@ def build_tattoo_grip_metal_mat(grip_root: Any = None) -> Any:
 
 
 def build_laser_nozzle_body_mat(nozzle_root: Any = None) -> Any:
-    """Clinical titanium-white & brushed steel medical laser handpiece."""
+    """Clinical titanium-silver & brushed steel medical laser handpiece."""
     mat, nt, out = _new_mat("TMW_LaserNozzleBody")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 44.0, 5.0
     nt.links.new(_obj_coord(nt, nozzle_root), ns.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, **{"Base Color": (0.85, 0.89, 0.93, 1.0), "Metallic": 0.35, "Roughness": 0.24,
-                       "Anisotropic": 0.30, "Coat Weight": 0.55, "Coat Roughness": 0.08})
+    _set_bsdf(bsdf, **{"Base Color": (0.72, 0.76, 0.82, 1.0), "Metallic": 0.55, "Roughness": 0.22,
+                       "Anisotropic": 0.35, "Coat Weight": 0.55, "Coat Roughness": 0.08})
     nt.links.new(_bump(nt, ns.outputs["Fac"], 0.05, 0.0003), bsdf.inputs["Normal"])
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_laser_beam_1064_mat(laser_root: Any = None) -> Any:
-    """Ruby-gold `1064 nm` picosecond beam driven by `Laser_Strength` (0=invisible, shadow bypass)."""
+    """Saturated blazing ruby-crimson `1064 nm` picosecond beam driven by `Laser_Strength`."""
     mat, nt, out = _new_mat("TMW_LaserBeam1064")
     v_str = _val_node(nt, "Laser_Strength", 0.0)
     lw, tw = nt.nodes.new("ShaderNodeLayerWeight"), nt.nodes.new("ShaderNodeTexWave")
-    lw.inputs["Blend"].default_value, tw.wave_type, tw.bands_direction = 0.38, "BANDS", "Z"
+    lw.inputs["Blend"].default_value, tw.wave_type, tw.bands_direction = 0.42, "BANDS", "Z"
     tw.inputs["Scale"].default_value, tw.inputs["Distortion"].default_value = 24.0, 0.6
     nt.links.new(_obj_coord(nt, laser_root), tw.inputs["Vector"])
     em, tr, mix = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (1.0, 0.94, 0.82, 1.0), (1.0, 0.20, 0.06, 1.0)), em.inputs["Color"])
+    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (1.0, 0.28, 0.04, 1.0), (1.0, 0.02, 0.01, 1.0)), em.inputs["Color"])
     pulse = _map_range(nt, tw.outputs["Fac"], 0.0, 1.0, 0.85, 1.15)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", v_str, 14.0), pulse), em.inputs["Strength"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", v_str, 0.65), pulse), em.inputs["Strength"])
     nt.links.new(_math(nt, "MINIMUM", _math(nt, "MAXIMUM", v_str, 0.0, True), 1.0, True), mix.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1]); nt.links.new(em.outputs["Emission"], mix.inputs[2])
     _wrap_shadow_bypass(nt, mix.outputs["Shader"], out)
@@ -210,16 +210,16 @@ def build_laser_beam_1064_mat(laser_root: Any = None) -> Any:
 
 
 def build_shockwave_ring_mat(shock_root: Any = None) -> Any:
-    """Golden-cyan photoacoustic shock ring driven by `Shock_Strength` (0=invisible, shadow bypass)."""
+    """Blazing ruby-gold photoacoustic shock ring driven by `Shock_Strength` (0=invisible, shadow bypass)."""
     mat, nt, out = _new_mat("TMW_ShockwaveRing")
     v_str = _val_node(nt, "Shock_Strength", 0.0)
     lw, ns = nt.nodes.new("ShaderNodeLayerWeight"), nt.nodes.new("ShaderNodeTexNoise")
     lw.inputs["Blend"].default_value, ns.inputs["Scale"].default_value = 0.40, 26.0
     nt.links.new(_obj_coord(nt, shock_root), ns.inputs["Vector"])
     em, tr, mix = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (1.0, 0.78, 0.26, 1.0), (0.24, 0.94, 1.0, 1.0)), em.inputs["Color"])
+    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], (1.0, 0.44, 0.06, 1.0), (1.0, 0.06, 0.02, 1.0)), em.inputs["Color"])
     rim = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 1.35, True), _map_range(nt, ns.outputs["Fac"], 0.1, 0.9, 0.72, 1.0), True)
-    nt.links.new(_math(nt, "MULTIPLY", v_str, 6.5), em.inputs["Strength"])
+    nt.links.new(_math(nt, "MULTIPLY", v_str, 1.15), em.inputs["Strength"])
     nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MINIMUM", v_str, 1.0, True), rim, True), mix.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mix.inputs[1]); nt.links.new(em.outputs["Emission"], mix.inputs[2])
     _wrap_shadow_bypass(nt, mix.outputs["Shader"], out)
@@ -227,27 +227,27 @@ def build_shockwave_ring_mat(shock_root: Any = None) -> Any:
 
 
 def build_studio_backdrop_mat(stage1_root: Any = None) -> Any:
-    """Bright Mode B clinical powder-teal matte backdrop (`(0.34, 0.64, 0.76)`, subtle vertical lift)."""
+    """Crisp clinical teal cyclorama `(0.05, 0.24, 0.34)` for rich warm-skin contrast."""
     mat, nt, out = _new_mat("TMW_StudioBackdrop")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(_obj_coord(nt, stage1_root), sep.inputs["Vector"])
-    col = _mix_rgba(nt, _map_range(nt, sep.outputs["Z"], -0.45, 0.65, 0.0, 1.0), (0.28, 0.56, 0.69, 1.0), (0.40, 0.70, 0.82, 1.0))
+    col = _mix_rgba(nt, _map_range(nt, sep.outputs["Z"], -0.45, 0.65, 0.0, 1.0), (0.04, 0.20, 0.30, 1.0), (0.09, 0.32, 0.44, 1.0))
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
-    _set_bsdf(bsdf, Roughness=0.88, **{"Specular IOR Level": 0.18, "Emission Strength": 0.12})
+    _set_bsdf(bsdf, Roughness=0.88, **{"Specular IOR Level": 0.16, "Emission Strength": 0.06})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
 
 def build_dermal_cavern_bg_mat(stage2_root: Any = None) -> Any:
-    """Bright warm backlit peach-coral dermal alcove dome (`Emission 0.36`, clean medical macro)."""
+    """Rich backlit rose-amber dermal alcove dome (`Emission 0.08`, clean medical depth)."""
     mat, nt, out = _new_mat("TMW_DermalCavernBG")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 6.5, 4.0
     nt.links.new(_obj_coord(nt, stage2_root), ns.inputs["Vector"])
-    col = _mix_rgba(nt, ns.outputs["Fac"], (0.80, 0.40, 0.36, 1.0), (0.88, 0.49, 0.44, 1.0))
+    col = _mix_rgba(nt, ns.outputs["Fac"], (0.38, 0.11, 0.12, 1.0), (0.52, 0.18, 0.17, 1.0))
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
-    _set_bsdf(bsdf, Roughness=0.62, **{"Subsurface Weight": 0.25, "Emission Strength": 0.36, "Specular IOR Level": 0.30})
+    _set_bsdf(bsdf, Roughness=0.64, **{"Subsurface Weight": 0.22, "Emission Strength": 0.08, "Specular IOR Level": 0.26})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 

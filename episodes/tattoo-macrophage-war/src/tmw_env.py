@@ -130,7 +130,7 @@ def _lymph_point(t: float) -> Vector:
 def _build_world_hdri() -> bpy.types.World:
     hdri_id = C.ASSET_IDS.get("hdri_clinical", "hospital_room_2")
     try:
-        return cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.85, rot_z_deg=25.0, camera_bg_linear=_CAM_BG_LINEAR, camera_bg_strength=1.0)
+        return cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.42, rot_z_deg=25.0, camera_bg_linear=(0.04, 0.16, 0.24), camera_bg_strength=0.85)
     except Exception as exc:  # noqa: BLE001
         print(f"[tmw_env] HDRI {hdri_id!r} offline fallback ({exc})", flush=True)
     world = bpy.context.scene.world or bpy.data.worlds.new("TMW_ClinicalFallbackWorld")
@@ -138,14 +138,14 @@ def _build_world_hdri() -> bpy.types.World:
     nt = world.node_tree
     nt.nodes.clear()
     out, bg = nt.nodes.new("ShaderNodeOutputWorld"), nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (*_CAM_BG_LINEAR, 1.0), 0.85
+    bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.04, 0.16, 0.24, 1.0), 0.45
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
     return world
 
 
 def _build_stage1(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, Any]:
-    cyc_mat = mats.get("studio_backdrop") or _make_mat("Mat_TMW_StudioBackdrop", (0.26, 0.54, 0.66, 1.0), rough=0.86)
-    ped_mat = mats.get("clinical_pedestal") or _make_mat("Mat_TMW_ClinicalPedestal", (0.76, 0.84, 0.88, 1.0), metallic=0.22, rough=0.36, coat=0.14)
+    cyc_mat = mats.get("studio_backdrop") or _make_mat("Mat_TMW_StudioBackdrop", (0.05, 0.22, 0.32, 1.0), rough=0.88)
+    ped_mat = mats.get("clinical_pedestal") or _make_mat("Mat_TMW_ClinicalPedestal", (0.28, 0.34, 0.40, 1.0), metallic=0.32, rough=0.38, coat=0.10)
 
     # Smooth curved clinical powder-teal cyclorama at Y = +0.55..+0.95 (100% clear of camera & skin slab)
     bm_c, nx, nz = bmesh.new(), 24, 20
@@ -165,8 +165,8 @@ def _build_stage1(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, 
 
 
 def _build_stage2_lymph_system(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, Any]:
-    wall_mat = mats.get("lymph_vessel_wall") or _make_mat("Mat_TMW_LymphWall", (0.78, 0.94, 0.92, 1.0), rough=0.08, trans=0.86, ior=1.36, coat=0.72)
-    drop_mat = mats.get("lymph_fluid_particle") or _make_mat("Mat_TMW_LymphParticle", (1.00, 0.90, 0.56, 1.0), rough=0.18, trans=0.45, emit=(1.00, 0.86, 0.44, 1.0), emit_str=1.5)
+    wall_mat = mats.get("lymph_vessel_wall") or _make_mat("Mat_TMW_LymphWall", (0.45, 0.80, 0.82, 1.0), rough=0.06, trans=0.88, ior=1.36, coat=0.72)
+    drop_mat = mats.get("lymph_fluid_particle") or _make_mat("Mat_TMW_LymphParticle", (1.00, 0.82, 0.32, 1.0), rough=0.18, trans=0.35, emit=(1.00, 0.80, 0.28, 1.0), emit_str=2.2)
 
     ts = [i / 29.0 for i in range(30)]
     bm_v = bmesh.new()
@@ -213,13 +213,13 @@ def _build_stage2_lymph_system(col: bpy.types.Collection, mats: dict[str, Any]) 
 
 def _build_stage2(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, Any]:
     sx = C.STAGE2_ORIGIN[0]
-    cav_mat = mats.get("dermal_cavern_bg") or _make_mat("Mat_TMW_DermalCavernBG", (0.86, 0.48, 0.44, 1.0), rough=0.58, sss=0.45, emit=(0.94, 0.56, 0.48, 1.0), emit_str=0.28)
-    col_mat = mats.get("collagen_fiber") or _make_mat("Mat_TMW_CollagenFiber", (0.96, 0.84, 0.76, 1.0), rough=0.34, sss=0.55, coat=0.42)
-    roof_mat = _make_mat("Mat_TMW_TranslucentSkinRoof", (0.94, 0.72, 0.60, 1.0), rough=0.28, trans=0.58, ior=1.39, sss=0.45, coat=0.22, alpha=0.68)
+    cav_mat = mats.get("dermal_cavern_bg") or _make_mat("Mat_TMW_DermalCavernBG", (0.48, 0.16, 0.16, 1.0), rough=0.62, sss=0.30, emit=(0.56, 0.20, 0.18, 1.0), emit_str=0.08)
+    col_mat = mats.get("collagen_fiber") or _make_mat("Mat_TMW_CollagenFiber", (0.86, 0.72, 0.58, 1.0), rough=0.34, sss=0.40, coat=0.32)
+    roof_mat = _make_mat("Mat_TMW_TranslucentSkinRoof", (0.68, 0.36, 0.26, 1.0), rough=0.30, trans=0.62, ior=1.39, sss=0.30, coat=0.18, alpha=0.55)
 
-    # Open-front backlit dermal alcove backdrop at Y = +0.42..+0.84 (wide & tall, zero camera obstruction)
+    # Open-front backlit dermal alcove backdrop at Y = +0.42..+0.84 spanning Z in [-1.05, +1.35] (zero bottom seam!)
     bm_bg, nx, nz = bmesh.new(), 26, 22
-    bg_grid = [[bm_bg.verts.new((sx + 1.15 * u, max(0.42, 0.84 - 0.34 * u * u - 0.08 * v * v + 0.012 * math.sin(3.5 * u + 2.4 * v) * math.cos(2.2 * v)), 0.22 + 0.88 * v)) for v in (-1.0 + 2.0 * iz / (nz - 1) for iz in range(nz))] for u in (-1.0 + 2.0 * ix / (nx - 1) for ix in range(nx))]
+    bg_grid = [[bm_bg.verts.new((sx + 1.35 * u, max(0.42, 0.84 - 0.34 * u * u - 0.08 * v * v + 0.012 * math.sin(3.5 * u + 2.4 * v) * math.cos(2.2 * v)), 0.15 + 1.20 * v)) for v in (-1.0 + 2.0 * iz / (nz - 1) for iz in range(nz))] for u in (-1.0 + 2.0 * ix / (nx - 1) for ix in range(nx))]
     _add_grid_faces(bm_bg, bg_grid)
     backdrop = _mesh_obj("Stage2_DermalCavernBackdrop", bm_bg, [cav_mat], col)
 
@@ -284,16 +284,16 @@ def keyframe_light_windows(light_obj: bpy.types.Object, on_energy: float, window
 def _build_lights(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
     sx = C.STAGE2_ORIGIN[0]
     area_specs = (
-        # Stage 1 Mode B Clinical Studio + Warm SSS Backlight (X = 0.0)
-        ("s1_key", "S1_SurgicalKey_6000K", (-0.42, -0.45, 0.92), (0.0, -0.02, 0.11), 88.0, (0.98, 0.99, 1.00), 1.40, 82.0, False, False, STAGE1_WINDOWS),
-        ("s1_fill", "S1_ClinicalFill_7500K", (0.68, -0.32, 0.42), (0.0, 0.0, 0.10), 46.0, (0.80, 0.91, 1.00), 1.10, 90.0, False, False, STAGE1_WINDOWS),
-        ("s1_back", "S1_WarmSSSBack_3400K", (0.0, 0.35, 0.16), (0.0, 0.0, 0.10), 52.0, (1.00, 0.78, 0.56), 0.72, 72.0, True, True, STAGE1_WINDOWS),
-        ("s1_cutaway_fill", "S1_CutawayFill_6500K", (-0.18, -0.52, 0.08), (0.0, -0.14, 0.09), 18.0, (0.90, 0.96, 1.00), 0.58, 85.0, False, True, STAGE1_WINDOWS),
-        # Stage 2 Bright Backlit Biological Cavern Lighting Rig (X = +40.0)
-        ("s2_key", "S2_ClinicalKey_5800K", (sx - 0.22, -0.42, 0.88), C.HERO_INK_POS, 82.0, (1.00, 0.98, 0.94), 1.25, 84.0, False, False, STAGE2_WINDOWS),
-        ("s2_fill", "S2_CyanFill_7800K", (sx + 0.58, -0.34, 0.30), (sx + 0.04, 0.0, 0.11), 44.0, (0.72, 0.94, 1.00), 1.05, 92.0, False, False, STAGE2_WINDOWS),
-        ("s2_back", "S2_RoseBackSSS_3200K", (sx + 0.02, 0.38, 0.14), (sx + 0.02, 0.0, 0.11), 68.0, (1.00, 0.66, 0.56), 0.95, 88.0, True, True, STAGE2_WINDOWS),
-        ("s2_front", "S2_FrontBioFill_6400K", (sx - 0.04, -0.56, 0.04), (sx + 0.04, 0.02, 0.10), 20.0, (0.94, 0.97, 1.00), 0.65, 90.0, False, True, STAGE2_WINDOWS),
+        # Stage 1 Mode B Clinical Studio + Warm SSS Backlight (macro-calibrated wattage)
+        ("s1_key", "S1_SurgicalKey_6000K", (-0.42, -0.45, 0.92), (0.0, -0.02, 0.11), 24.0, (0.98, 0.99, 1.00), 1.40, 82.0, False, False, STAGE1_WINDOWS),
+        ("s1_fill", "S1_ClinicalFill_7500K", (0.68, -0.32, 0.42), (0.0, 0.0, 0.10), 11.0, (0.76, 0.90, 1.00), 1.10, 90.0, False, False, STAGE1_WINDOWS),
+        ("s1_back", "S1_WarmSSSBack_3400K", (0.0, 0.35, 0.16), (0.0, 0.0, 0.10), 16.0, (1.00, 0.72, 0.48), 0.72, 72.0, True, True, STAGE1_WINDOWS),
+        ("s1_cutaway_fill", "S1_CutawayFill_6500K", (-0.18, -0.52, 0.08), (0.0, -0.14, 0.09), 5.0, (0.92, 0.96, 1.00), 0.58, 85.0, False, True, STAGE1_WINDOWS),
+        # Stage 2 Rich Backlit Biological Cavern Lighting Rig (X = +40.0)
+        ("s2_key", "S2_ClinicalKey_5800K", (sx - 0.22, -0.42, 0.88), C.HERO_INK_POS, 20.0, (1.00, 0.96, 0.90), 1.25, 84.0, False, False, STAGE2_WINDOWS),
+        ("s2_fill", "S2_CyanFill_7800K", (sx + 0.58, -0.34, 0.30), (sx + 0.04, 0.0, 0.11), 12.0, (0.58, 0.92, 1.00), 1.05, 92.0, False, False, STAGE2_WINDOWS),
+        ("s2_back", "S2_RoseBackSSS_3200K", (sx + 0.02, 0.38, 0.14), (sx + 0.02, 0.0, 0.11), 24.0, (1.00, 0.52, 0.44), 0.95, 88.0, True, True, STAGE2_WINDOWS),
+        ("s2_front", "S2_FrontBioFill_6400K", (sx - 0.04, -0.56, 0.04), (sx + 0.04, 0.02, 0.10), 5.5, (0.94, 0.96, 1.00), 0.65, 90.0, False, True, STAGE2_WINDOWS),
     )
     lights: dict[str, bpy.types.Object] = {}
     for key, name, loc, tgt, watts, color, size, spread, nt, ng, wins in area_specs:
@@ -302,11 +302,11 @@ def _build_lights(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
 
     # Keyframed 1064nm picosecond laser impact flash POINT light at HERO_INK_POS (Beat 5)
     ld = bpy.data.lights.new("S2_LaserImpactFlash", type="POINT")
-    ld.energy, ld.color, ld.shadow_soft_size = 0.0, (1.00, 0.38, 0.16), 0.022
+    ld.energy, ld.color, ld.shadow_soft_size = 0.0, (1.00, 0.14, 0.05), 0.022
     flash = _link_obj(bpy.data.objects.new("S2_LaserImpactFlash", ld), col)
     flash.location, flash.visible_camera = Vector((C.HERO_INK_POS[0], C.HERO_INK_POS[1] - 0.015, C.HERO_INK_POS[2])), False
     for f in sorted(set([1, 1218, *range(1220, 1320, 10), *range(1320, 1371, 2), C.EV["laser_fire"], C.EV["ink_shatter"], 1372, C.TOTAL_FRAMES])):
-        ld.energy = float(84.0 * C.laser_pulse_intensity_at(f) * (1.28 if abs(f - C.EV["ink_shatter"]) <= 3 else 1.0))
+        ld.energy = float(28.0 * C.laser_pulse_intensity_at(f) * (1.28 if abs(f - C.EV["ink_shatter"]) <= 3 else 1.0))
         ld.keyframe_insert("energy", frame=f)
     sa.set_fcurve_interp(ld, "LINEAR", data_paths=("energy",))
     sa.keyframe_visibility(flash, ((1218, 1372),), C.TOTAL_FRAMES)

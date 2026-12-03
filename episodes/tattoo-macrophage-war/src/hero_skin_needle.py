@@ -169,13 +169,13 @@ def _build_shedding_flakes_and_surface_ink(col: Any, mats: dict[str, Any], root:
         fl = _new_obj(f"TMW_EpidermisFlake_{idx:02d}", flake_meshes[idx % 4], col, root, (fx, fy, fz))
         fl.rotation_mode = "XYZ"
         rz0, u_x, jit = rng.uniform(-0.25, 0.25), sa.clamp((fx + 0.22) / 0.44, 0.0, 1.0), rng.uniform(-0.045, 0.045)
-        lift_h, dx, dy = rng.uniform(0.038, 0.084), rng.uniform(0.026, 0.064), rng.uniform(-0.014, 0.032)
+        lift_h, dx, dy = rng.uniform(0.160, 0.280), rng.uniform(0.140, 0.240), rng.uniform(-0.016, 0.036)
         cx, cy, sz = math.radians(rng.uniform(28.0, 64.0)), math.radians(rng.uniform(-54.0, -20.0)), math.radians(rng.uniform(-35.0, 35.0))
         for fr in kfs:
             sp = C.shed_progress_at(fr)
-            p = 0.0 if sp <= 0.0 else max(0.0, sa.smootherstep(max(0.0, u_x * 0.52 + jit), min(1.0, u_x * 0.52 + 0.44 + jit), sp))
-            sc = sa.lerp(1.0, 0.38, sa.smootherstep(0.84, 1.0, p))
-            fl.location = Vector((fx + dx * (p ** 1.20), fy + dy * p, fz + lift_h * (p ** 1.35)))
+            p = 0.0 if sp <= 0.0 else max(0.0, sa.smootherstep(max(0.0, u_x * 0.48 + jit), min(1.0, u_x * 0.48 + 0.42 + jit), sp))
+            sc = sa.lerp(1.0, 0.001, sa.smootherstep(0.76, 1.0, p))
+            fl.location = Vector((fx + dx * (p ** 1.25), fy + dy * p, fz + lift_h * (p ** 1.35)))
             fl.rotation_euler, fl.scale = Euler((cx * p, cy * p, rz0 + sz * p), "XYZ"), Vector((sc, sc, sc))
             for attr in ("location", "rotation_euler", "scale"):
                 fl.keyframe_insert(attr, frame=fr)
