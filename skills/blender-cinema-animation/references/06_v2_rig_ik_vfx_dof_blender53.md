@@ -262,10 +262,11 @@ fcurves = iter_action_fcurves(ad.action, getattr(ad, "action_slot", None))
 Eliminate heavy-frame straggler workers (`interleave_frames`) and guarantee `OPTIX` + GPU `OIDN` + `/mnt/studio_cache/cc0` across all workers:
 
 ```python
-from studio_modal import TURBO_GPU_POOL, QA_GPU_POOL, SHARED_STUDIO_MODULES, interleave_frames, get_optix_worker_env, get_volume_mounts
+from studio_modal import TURBO_GPU_POOL, QA_GPU_POOL, BATCH_SCALEDOWN_S, SHARED_STUDIO_MODULES, interleave_frames, get_optix_worker_env, get_volume_mounts
 
-# TURBO_GPU_POOL -> ["RTX-PRO-6000", "L40S"] (4th/3rd-gen RT Cores; ~7–14 min 1800f Native 4K)
-# QA_GPU_POOL    -> ["L40S", "L4"]           (fast cheap QA strips; NEVER non-RT A100/H100/B200!)
+# TURBO_GPU_POOL    -> ["RTX-PRO-6000", "L40S"] (4th/3rd-gen RT Cores; ~7–14 min 1800f Native 4K)
+# QA_GPU_POOL       -> ["L40S", "L4"]           (fast cheap QA/Draft; NEVER non-RT A100/H100/B200!)
+# BATCH_SCALEDOWN_S -> 15                       (prevents $2.80+ idle GPU burn after batch completion)
 chunks = interleave_frames(list(range(1, 1801)), n_workers=10)   # round-robin stripe [f0::10], [f1::10], ...
 env = get_optix_worker_env("/mnt/studio_cache/cc0")              # CYCLES_BACKEND=OPTIX, OIDN_GPU=1, STUDIO_CC0_CACHE
 ```

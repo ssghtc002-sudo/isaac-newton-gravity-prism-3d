@@ -22,6 +22,7 @@ REPO_URL = "https://github.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d.git"
 
 TURBO_GPU_POOL: list[str] = ["RTX-PRO-6000", "L40S"]
 QA_GPU_POOL: list[str] = ["L40S", "L4"]
+BATCH_SCALEDOWN_S: int = 15
 SHARED_STUDIO_MODULES: tuple[str, ...] = (
     "cc0_assets.py",
     "cc0_clean_cache.py",

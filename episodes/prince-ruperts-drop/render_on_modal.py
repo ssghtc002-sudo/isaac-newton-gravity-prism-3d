@@ -24,7 +24,7 @@ REPO_URL = "https://github.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d.git"
 ASSET_URL = "https://raw.githubusercontent.com/ssghtc002-sudo/isaac-newton-gravity-prism-3d/assets-v8/mpfb_newton_v8_4k_assets.zip"
 EPISODE_SUBDIR, SAFE_NAME = "episodes/prince-ruperts-drop", "prince_ruperts_drop"
 STUDIO_VOLUME_NAME, STUDIO_MOUNT_PATH = "studio-cc0-volume", "/mnt/studio_cache"
-TURBO_GPU_POOL = ["RTX-PRO-6000", "L40S"]
+TURBO_GPU_POOL, QA_GPU_POOL, BATCH_SCALEDOWN_S = ["RTX-PRO-6000", "L40S"], ["L40S", "L4"], 15
 TOTAL_FRAMES, FPS = 1800, 60
 
 app = modal.App(APP_NAME)
@@ -84,12 +84,8 @@ def _prewarm_prd_assets() -> None:
     studio_volume.commit()
 
 
-@app.function(
-    image=studio_image, gpu=TURBO_GPU_POOL, cpu=4.0, memory=8192,
-    volumes={STUDIO_MOUNT_PATH: studio_volume}, max_containers=10, scaledown_window=300, timeout=5400, retries=2,
-)
-def render_frame_tar_worker(
-    worker_idx: int, frame_list: list[int], samples: int = 12, scale: int = 200, use_8bit: bool = True, run_id: str = "",
+def _run_tar_worker(
+    worker_idx: int, frame_list: list[int], samples: int, scale: int, use_8bit: bool, run_id: str,
 ) -> tuple[int, str, bytes]:
     t0 = time.time()
     studio_volume.reload()
@@ -135,6 +131,26 @@ def render_frame_tar_worker(
     payload = tar_local.read_bytes()
     tar_local.unlink(missing_ok=True)
     return worker_idx, "", payload
+
+
+@app.function(
+    image=studio_image, gpu=TURBO_GPU_POOL, cpu=4.0, memory=8192,
+    volumes={STUDIO_MOUNT_PATH: studio_volume}, max_containers=10, scaledown_window=BATCH_SCALEDOWN_S, timeout=5400, retries=2,
+)
+def render_frame_tar_worker(
+    worker_idx: int, frame_list: list[int], samples: int = 12, scale: int = 200, use_8bit: bool = True, run_id: str = "",
+) -> tuple[int, str, bytes]:
+    return _run_tar_worker(worker_idx, frame_list, samples, scale, use_8bit, run_id)
+
+
+@app.function(
+    image=studio_image, gpu=QA_GPU_POOL, cpu=4.0, memory=8192,
+    volumes={STUDIO_MOUNT_PATH: studio_volume}, max_containers=10, scaledown_window=BATCH_SCALEDOWN_S, timeout=3600, retries=2,
+)
+def render_qa_tar_worker(
+    worker_idx: int, frame_list: list[int], samples: int = 12, scale: int = 67, use_8bit: bool = True, run_id: str = "",
+) -> tuple[int, str, bytes]:
+    return _run_tar_worker(worker_idx, frame_list, samples, scale, use_8bit, run_id)
 
 
 @app.function(image=studio_image, cpu=4.0, memory=8192, volumes={STUDIO_MOUNT_PATH: studio_volume}, timeout=1800)
@@ -184,7 +200,8 @@ def build_full_hd_short(
     jobs = [(i, ch, samples, scale, use_8bit, run_id) for i, ch in enumerate(studio_modal.interleave_frames(frames, workers))]
     print(f"[Coordinator] {len(jobs)} GPUs (interleaved) | {len(frames)}f @ {scale}%, {samples}spp, 8bit={use_8bit}", flush=True)
 
-    results = list(render_frame_tar_worker.starmap(jobs))
+    worker_fn = render_qa_tar_worker if (fast_480p or draft_preview) else render_frame_tar_worker
+    results = list(worker_fn.starmap(jobs))
     if len(results) != len(jobs):
         raise RuntimeError(f"Expected {len(jobs)} worker tarballs, got {len(results)}")
 
@@ -257,7 +274,7 @@ def main(
             qa_samples = max(4, samples) if samples <= 8 else (samples if samples <= 12 else max(16, samples))
         n_w = 1 if (not qa_strip and samples <= 8 and len(flist) <= 6) else max(1, min(workers, len(flist)))
         jobs = [(i, ch, qa_samples, qa_scale, True, "") for i, ch in enumerate(studio_modal.interleave_frames(flist, n_w))]
-        batches = list(render_frame_tar_worker.starmap(jobs))
+        batches = list(render_qa_tar_worker.starmap(jobs))
 
         def _unpack_bytes(payload: bytes) -> int:
             with tarfile.open(fileobj=io.BytesIO(payload), mode="r") as tf:
