@@ -1,10 +1,10 @@
 """
 gen_sfx.py — Master Foley Bus Orchestrator for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 26.0 s @ 60 fps = 1560 frames).
+("How a Bulletproof Vest Works", 26.5 s @ 60 fps = 1590 frames).
 
 Generates:
     episodes/how-bulletproof-vest-works/audio/output/sfx_stem.wav
-        - 48000 Hz, Stereo (2ch), PCM_16, exact 26.000 s (1,248,000 samples)
+        - 48000 Hz, Stereo (2ch), PCM_16, exact 26.500 s (1,272,000 samples)
         - Hybrid Real CC0/PD WAV samples (`audio/samples/*.wav`) + 3-layer Foley
           (Sub 40-80 Hz, Mid 200 Hz-2 kHz, High 4-12 kHz) synced ±1f to `vest_contract.EV`
           across `sfx_dsp.py`, `sfx_stage1.py`, `sfx_stage2.py`, and `sfx_stage3.py`.
@@ -68,18 +68,19 @@ from sfx_stage2 import (  # noqa: E402
     synth_layers_pneumatic_split,
 )
 from sfx_stage3 import (  # noqa: E402
-    synth_cheeky_wink_sparkle,
-    synth_heroic_closeup_boom,
+    synth_bullet_swallow_gulp,
+    synth_confused_smile_sting,
+    synth_internal_belly_blast,
     synth_leather_glove_reach,
+    synth_mouth_smoke_puff,
     synth_ribcage_vest_punch,
-    synth_slug_flick_coin_zip,
     synth_slug_pluck_plink,
     synth_transition_whoosh,
 )
 
 
 def build_sfx_stem(out_path: Path | None = None) -> Path:
-    """Synthesize and write exact `DURATION_S` (30.000 s) 48 kHz stereo `sfx_stem.wav` synced ±1f to `EV`."""
+    """Synthesize and write exact `DURATION_S` (26.500 s) 48 kHz stereo `sfx_stem.wav` synced ±1f to `EV`."""
     target = Path(out_path) if out_path is not None else SFX_STEM_PATH
     rng = np.random.default_rng(_RNG_SEED)
     bus = np.zeros((TOTAL_SAMPLES, CHANNELS), dtype=np.float32)
@@ -108,7 +109,7 @@ def build_sfx_stem(out_path: Path | None = None) -> Path:
     # 3. Beat 2B — Direct POLICE vest chest impact (f=255, 4.233s) with `pd_gunshot_c.wav` + spark + gear rattle
     add_event(bus, synth_vest_chest_hit_hybrid(rng), ev_s("vest_chest_hit"), gain=0.98)
 
-    # 4. Beat 3 — 6-Layer pneumatic servo split (306..385) + 4 HUD label ticks (355 + 0,55,110,165ms) + lock settle (582)
+    # 4. Beat 3 — 6-Layer pneumatic servo split (306..392) + 4 HUD label ticks (362) + lock settle (582)
     b3_f0 = C.BEATS["beat3_layers_labels"][0]
     add_event(bus, synth_transition_whoosh(rng, 0.28, 0.28, -0.28), frame_s(b3_f0) - 0.08, gain=0.28)
 
@@ -134,25 +135,24 @@ def build_sfx_stem(out_path: Path | None = None) -> Path:
     mush_dur = max(0.95, ev_s("mushroom_peak") - ev_s("hit_l4_mushroom_start") + 0.25)
     add_event(bus, synth_copper_mushroom_climax(rng, mush_dur), ev_s("hit_l4_mushroom_start"), gain=1.00)
 
-    # 7. Beat 5 — High-tension Kevlar catch net groan (960..1128) + memory-foam air whoomp (1170) + dead stop (1192)
+    # 7. Beat 5 — High-tension Kevlar catch net groan (960..1098) + cellular pad whoomp (1140) + dead stop (1162)
     net_dur = max(1.0, ev_s("net_stretch_peak") - ev_s("hit_l5_net_start") + 0.28)
     add_event(bus, synth_kevlar_net_stretch(rng, net_dur), ev_s("hit_l5_net_start"), gain=0.84)
     add_event(bus, synth_foam_air_whoomp(rng), ev_s("foam_cushion_peak"), gain=0.92)
     add_event(bus, synth_bullet_dead_stop(rng), ev_s("bullet_dead_stop"), gain=0.78)
 
-    # 8. Beat 6 — Ribcage vest punch (1272) -> glove reach (1345) -> copper plink (1400) -> coin-zip flick (1460) -> hero boom (slug_flick+45)
+    # 8. Beat 6 — Punch (1218) -> glove reach (1288) -> pluck (1336) -> bullet swallow gulp (1404)
+    #    -> muffled internal belly blast (1434) -> mouth smoke puff (1444) -> confused smile sting (1505)
     b6_f0 = C.BEATS["beat6_hero_throw"][0]
     add_event(bus, synth_transition_whoosh(rng, 0.26, -0.25, 0.25), frame_s(b6_f0) - 0.08, gain=0.28)
     add_event(bus, synth_ribcage_vest_punch(rng), ev_s("defender_punch"), gain=0.96)
     if "slug_reach_start" in EV:
         add_event(bus, synth_leather_glove_reach(rng), ev_s("slug_reach_start"), gain=0.52)
     add_event(bus, synth_slug_pluck_plink(rng), ev_s("slug_pluck"), gain=0.84)
-    add_event(bus, synth_slug_flick_coin_zip(rng), ev_s("slug_flick"), gain=0.92)
-
-    hero_closeup_s = frame_s(EV["slug_flick"] + 45)
-    hero_boom_dur = min(1.40, max(0.55, float(DURATION_S) - hero_closeup_s - 0.08))
-    add_event(bus, synth_heroic_closeup_boom(rng, hero_boom_dur), hero_closeup_s, gain=0.58)
-    add_event(bus, synth_cheeky_wink_sparkle(rng), frame_s(1506), gain=0.68)
+    add_event(bus, synth_bullet_swallow_gulp(rng), ev_s("slug_swallow"), gain=0.92)
+    add_event(bus, synth_internal_belly_blast(rng), ev_s("belly_blast"), gain=1.00)
+    add_event(bus, synth_mouth_smoke_puff(rng), ev_s("smoke_puff"), gain=0.84)
+    add_event(bus, synth_confused_smile_sting(rng), ev_s("confused_smile"), gain=0.74)
 
     # Safety 26 Hz high-pass rumble guard + clean peak ceiling (0.88) + 12ms clickless micro-edges
     bus = butter_sos(bus, "high", 26.0, order=2)

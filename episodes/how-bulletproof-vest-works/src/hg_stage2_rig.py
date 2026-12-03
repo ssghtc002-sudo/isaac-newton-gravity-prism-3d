@@ -4,7 +4,6 @@ Trauma Foam, and Beat 3 labels) for `how-bulletproof-vest-works`.
 """
 from __future__ import annotations
 
-import math
 from typing import Any
 
 import bpy
@@ -13,10 +12,8 @@ from mathutils import Vector
 import vest_contract as C
 from hg_labels import _build_beat3_layer_labels
 from hg_utils import _set_visibility_window
-from hg_vest_collar import _build_sapi_binding_collar
 from hg_vest_details import _build_l1_vest_carrier_details
 from hg_vest_foam import _build_sculpted_trauma_foam_panel
-from hg_vest_mats import _get_vest_detail_materials
 from hg_vest_panels import _build_deformable_grid_panel, _build_tearable_panel
 from hg_vest_strands import (
     _build_frayed_strands,
@@ -27,15 +24,17 @@ from hg_vest_strands import (
 
 def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     """
-    Build all 6 animated 3D bulletproof vest layers + tactical vest carrier details + Kevlar perimeter
-    binding frames + sculpted 3x4 trauma pad + frayed fiber tufts + Beat 3 crisp 3D labels:
-      - Stage 2 active `s2_0..s2_1` (`295..1260`: Beat 3, Beat 4, Beat 5).
+    Build all 6 animated 3D bulletproof vest layers + `POLICE` carrier vest front + Kevlar
+    perimeter binding frames + 3D cellular SKYDEX trauma pad + frayed fiber tufts + Beat 3 labels:
+      - Stage 2 active `s2_0..s2_1` (`295..1206`: Beat 3, Beat 4, Beat 5 — zero Beat 5->6 gap!).
+      - Smooth `explode_factor_at(f)` from unified closed `POLICE` jacket (`f=295..306`) ->
+        fully exploded 6-layer cutaway (`f=392`).
       - ZERO OCCLUSION visibility cuts:
-        * `L1` (+ binding collar, MOLLE straps, Velcro patch), `L2, L3` (+ perimeter bindings & strands):
-          visible `s2_0..b4b_1` (`295..854`), hidden on `4C_mushroom_cu` (`855..954`) & `5A/5B` (`955..1260`).
-        * `L4` (+ perimeter binding): visible through `4C_mushroom_cu` (`s2_0..b4c_1` = `295..954`),
-          hidden on `5A/5B` (`955..1260`).
-        * `L5` (+ 3D braided overlay cords) & `L6` (sculpted 3x4 trauma pad): visible across all of Stage 2 (`s2_0..s2_1`).
+        * `L1` (+ collar, shoulder buckle straps, 3 lower MOLLE pouches, `POLICE` Velcro patch,
+          Beat 3 entry rip mark `295..582`), `L2, L3` (+ bindings & strands):
+          visible `s2_0..b4b_1` (`295..854`), hidden on `4C_mushroom_cu` (`855..954`) & `5A/5B` (`955..1206`).
+        * `L4` (+ perimeter binding): visible through `4C_mushroom_cu` (`295..954`), hidden on `5A/5B` (`955..1206`).
+        * `L5` (+ 3D braided overlay cords) & `L6` (3D cellular SKYDEX trauma pad): visible `295..1206`.
     """
     ox, oy, oz = C.STAGE2_ORIGIN
     s2_0 = int(C.BEATS["beat3_layers_labels"][0])       # 295
@@ -44,8 +43,10 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
     b4b_1 = int(C.SUB_SHOTS["4B_tear_l3"][1])           # 854
     b4c_0, b4c_1 = C.SUB_SHOTS["4C_mushroom_cu"]        # 855, 954
     b5_0 = int(C.BEATS["beat5_net_stop"][0])            # 955
-    s2_1 = int(C.BEATS["beat5_net_stop"][1])            # 1260
+    s2_1 = int(C.BEATS["beat5_net_stop"][1])            # 1206
 
+    f_split_start = int(C.EV["layers_split_start"])     # 306
+    f_split_full = int(C.EV["layers_split_full"])       # 392
     f_settle_impact = int(C.EV["layers_settle_impact"]) # 582
     f_settle_end = f_settle_impact + 4                  # 586
 
@@ -55,13 +56,14 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
     kevlar_bindings: list[bpy.types.Object] = []
     net_cords: bpy.types.Object | None = None
 
+    # Dense 2-frame sampling through closed hold (`295..306`) & 3D jacket open-up (`306..392`)!
     sep_frames = sorted(
-        set(range(s2_0, f_settle_end + 4, 4))
+        set(range(s2_0, f_split_full + 4, 2))
+        | set(range(f_split_full, f_settle_end + 4, 4))
         | {
-            s2_0, int(C.EV["layers_split_start"]), int(C.EV["labels_appear"]),
-            int(C.EV["layers_split_full"]), int(C.SUB_SHOTS["3A_layers_open"][1]),
-            f_settle_impact - 42, int(C.EV["labels_hide"]), b3_1, b4_0, f_settle_end,
-            b4b_1, b4c_1, s2_1,
+            s2_0, f_split_start, 330, int(C.EV["labels_appear"]), f_split_full,
+            int(C.SUB_SHOTS["3A_layers_open"][1]), f_settle_impact - 42,
+            int(C.EV["labels_hide"]), b3_1, b4_0, f_settle_end, b4b_1, b4c_1, s2_1,
         }
         | {qf for qf in C.QA_KEY_FRAMES if s2_0 <= qf <= s2_1}
     )
@@ -79,7 +81,7 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             strands.location = Vector((0.0, 0.0, 0.0))
             strands_list.append(strands)
             if idx == 0:
-                # Layer 1: True tactical bulletproof jacket carrier front (binding collar, 3 MOLLE straps, Velcro patch)
+                # Layer 1: Same black `POLICE` carrier vest (collar, straps, 3 MOLLE pouches, POLICE patch, Beat 3 rip)
                 l1_details = _build_l1_vest_carrier_details(panel, mats, col)
             else:
                 # Layers 2-3: Stitched golden/dark perimeter binding frame matching parent panel visibility
@@ -87,7 +89,7 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
                 _set_visibility_window(kb, s2_0, b4b_1)
                 kevlar_bindings.append(kb)
         elif idx == 3:
-            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket (Shot Q9!) + perimeter binding
+            # Layer 4: Kevlar 3 — hero mushroom impact crater pocket + perimeter binding
             panel = _build_deformable_grid_panel(
                 key, mat, w_y, h_z, thick, grid_n=48,
                 shape_name="Dent_Impact", max_depth_x=0.030, cone_radius=0.068, pull_inward=0.11, col=col,
@@ -97,7 +99,7 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             kevlar_bindings.append(kb4)
             strands_list.append(None)
         elif idx == 4:
-            # Layer 5: Dense Kevlar Catch Mesh — deep 4.6cm trampoline net cone (Shot Q10!)
+            # Layer 5: Dense Kevlar Catch Mesh — deep 4.6cm trampoline net cone
             panel = _build_deformable_grid_panel(
                 key, mat, w_y, h_z, thick, grid_n=52,
                 shape_name="Net_Stretch", max_depth_x=0.046, cone_radius=0.092, pull_inward=0.18, col=col,
@@ -105,9 +107,9 @@ def build_stage2_vest_layers(col: bpy.types.Collection, mats: dict[str, bpy.type
             net_cords = _build_kevlar_net_overlay_cords(panel, mats["kevlar_strand"], w_y, h_z, col)
             strands_list.append(None)
         else:
-            # Layer 6: Sculpted 3x4 Ribbed Shock-Absorbing EVA Trauma Foam Pad!
+            # Layer 6: Sculpted ~7x9 3D Cellular Honeycomb SKYDEX-Style Trauma Pad!
             panel = _build_sculpted_trauma_foam_panel(
-                key, mat, w_y, h_z, thick, grid_n=56,
+                key, mat, w_y, h_z, thick, grid_n=52,
                 shape_name="Foam_Cushion", max_depth_x=0.022, cone_radius=0.076, pull_inward=0.04, col=col,
             )
             strands_list.append(None)

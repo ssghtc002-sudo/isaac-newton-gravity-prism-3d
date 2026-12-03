@@ -1,14 +1,16 @@
 """
-ch_officer_face.py — Rigify Facial Expression Controller for `Target_Officer`
-(`how-bulletproof-vest-works`):
-  - Beat 1–2 (`shock`): Clean anatomical `jaw_master` local `+X` opening (`<= 11.5°`),
-    subtle realistic brow lift (`+2.6 mm`) & upper-lid lift (`+1.3 mm`), ZERO vertical
-    `lip.T`/`lip.B` center tearing.
-  - Beat 6B (`smirk`): Confident subtle smile as he inspects the flattened slug.
-  - Beat 6C (`sarc_smile` + `wink`): Right as he flicks the bullet aside (`f=1460`),
-    a quirky lopsided sarcastic smirk curls up his left corner with a cocked sceptical
-    right eyebrow, followed by a crisp left-eye wink (`f=1494..1538`, peak `f=1506..1524`)
-    inside the hero close-up!
+ch_officer_face.py — Rigify FACS Facial Expression Controller for `Target_Officer`
+(`how-bulletproof-vest-works` V7):
+  - Beat 1–2 (`shock`): True FACS AU1+2+4 terror brows (inner `.003`/`.002` pulled UP + INWARD,
+    outer `.001` flat), wide panicked eyes, clean `jaw_master` open (up to `12.5°`), and wide tense
+    horizontal terror gasp across all lateral lip controls (ZERO center `lip.T`/`lip.B` bunching!).
+  - Beat 6B (`swallow`): Clean jaw open as flattened slug enters (`f=1386`), then pressed-lip seal
+    with cheeks subtly sucked inward (`f=1382..1416`).
+  - Beat 6C (`blast_wince`): Tight surprised squeeze-blink, shock-lifted brows, and puffed lips
+    as comical smoke puffs out (`f=1434..1475`).
+  - Beat 6D (`confused_smile`): Iconic bewildered asymmetrical brows (right raised & arched, left
+    knitted down & furrowed), puzzled wide-vs-squint gaze, and awkward closed-mouth half-smile
+    (`f=1490..1590`).
 """
 from __future__ import annotations
 
@@ -29,6 +31,8 @@ def collect_officer_face_bones(arm: bpy.types.Object) -> dict[str, str | list[st
         "eyes": _find_bone_name(arm, ("eyes",)),
         "lip_l": _find_bone_name(arm, ("lip.L", "lips.L")),
         "lip_r": _find_bone_name(arm, ("lip.R", "lips.R")),
+        "lip_t": "lip.T" if "lip.T" in pb else None,
+        "lip_b": "lip.B" if "lip.B" in pb else None,
         "lip_t_l": "lip.T.L.001" if "lip.T.L.001" in pb else None,
         "lip_b_l": "lip.B.L.001" if "lip.B.L.001" in pb else None,
         "lip_t_r": "lip.T.R.001" if "lip.T.R.001" in pb else None,
@@ -40,8 +44,11 @@ def collect_officer_face_bones(arm: bpy.types.Object) -> dict[str, str | list[st
         "lid_b_l_mid": "lid.B.L.002" if "lid.B.L.002" in pb else None,
         "lid_b_l_side": [b for b in ("lid.B.L.001", "lid.B.L.003") if b in pb],
         "lid_t_r_mid": "lid.T.R.002" if "lid.T.R.002" in pb else None,
+        "lid_t_r_side": [b for b in ("lid.T.R.001", "lid.T.R.003") if b in pb],
         "lid_b_r_mid": "lid.B.R.002" if "lid.B.R.002" in pb else None,
+        "lid_b_r_side": [b for b in ("lid.B.R.001", "lid.B.R.003") if b in pb],
         "cheek_l": [b for b in ("cheek.T.L.001", "cheek.B.L.001") if b in pb],
+        "cheek_r": [b for b in ("cheek.T.R.001", "cheek.B.R.001") if b in pb],
     }
 
 
@@ -52,15 +59,18 @@ def apply_officer_face_frame(
     *,
     jaw_deg: float,
     shock: float,
-    smirk: float,
-    sarc_smile: float,
-    wink: float,
-    eye_df: float,
-    eye_dr: float,
-    eye_du: float,
-    frame: int,
+    smirk: float = 0.0,
+    swallow: float = 0.0,
+    blast_wince: float = 0.0,
+    confused_smile: float = 0.0,
+    sarc_smile: float = 0.0,
+    wink: float = 0.0,
+    eye_df: float = 0.0,
+    eye_dr: float = 0.0,
+    eye_du: float = 0.0,
+    frame: int = 1,
 ) -> None:
-    """Keyframe all Rigify facial controls cleanly for a single frame."""
+    """Keyframe all Rigify FACS facial controls cleanly for a single frame."""
     jaw_b = face_bones["jaw"]
     if isinstance(jaw_b, str) and jaw_b in arm.pose.bones:
         pb_j = arm.pose.bones[jaw_b]
@@ -68,116 +78,112 @@ def apply_officer_face_frame(
         pb_j.rotation_euler = (math.radians(max(0.0, min(14.0, jaw_deg))), 0.0, 0.0)
         pb_j.keyframe_insert("rotation_euler", frame=frame)
 
-    eyes_b = face_bones["eyes"]
-    if isinstance(eyes_b, str):
-        _set_rig_bone_arm_loc(arm, eyes_b, basis, df=eye_df, dr=eye_dr, du=eye_du, frame=frame)
+    def _mv(bname: str | None, df: float = 0.0, dr: float = 0.0, du: float = 0.0) -> None:
+        if isinstance(bname, str):
+            _set_rig_bone_arm_loc(arm, bname, basis, df=df, dr=dr, du=du, frame=frame)
 
-    # ── Eyebrows: subtle startled lift on shock; sceptical cocked right brow + winking left brow dip ──
+    _mv(face_bones["eyes"], df=eye_df, dr=eye_dr, du=eye_du)
+
+    # Lip-press envelope activates only as jaw closes during Beat 6B swallow
+    press = swallow * max(0.0, 1.0 - max(0.0, jaw_deg) / 6.0)
+
+    # ── Eyebrows: AU1+2+4 terror brows on shock; shock lift on blast_wince; bewildered asymmetry on confused_smile ──
     for bb in face_bones["brow_l"] or []:
-        w_mid = 1.0 if bb.endswith(".002") else 0.72
-        du = 0.0026 * shock - (0.0012 * sarc_smile + 0.0034 * wink) * w_mid
-        _set_rig_bone_arm_loc(arm, bb, basis, df=0.0, dr=0.0, du=du, frame=frame)
+        if bb.endswith(".003"):
+            du = 0.0052 * shock + 0.0038 * blast_wince - 0.0028 * confused_smile - 0.0008 * press - (0.0012 * sarc_smile + 0.0034 * wink) * 0.72
+            dr = 0.0024 * shock + 0.0022 * confused_smile
+        elif bb.endswith(".002"):
+            du = 0.0040 * shock + 0.0038 * blast_wince - 0.0024 * confused_smile - (0.0012 * sarc_smile + 0.0034 * wink)
+            dr = 0.0012 * shock + 0.0012 * confused_smile
+        else:
+            du = 0.0006 * shock + 0.0026 * blast_wince - 0.0012 * confused_smile - (0.0012 * sarc_smile + 0.0034 * wink) * 0.72
+            dr = 0.0
+        _mv(bb, dr=dr, du=du)
 
     for bb in face_bones["brow_r"] or []:
-        w_mid = 1.0 if bb.endswith(".002") else 0.68
-        du = 0.0026 * shock + 0.0050 * sarc_smile * w_mid
-        _set_rig_bone_arm_loc(arm, bb, basis, df=0.0, dr=0.0, du=du, frame=frame)
+        if bb.endswith(".003"):
+            du = 0.0052 * shock + 0.0038 * blast_wince + 0.0042 * confused_smile - 0.0008 * press + 0.0050 * sarc_smile * 0.68
+            dr = -0.0024 * shock
+        elif bb.endswith(".002"):
+            du = 0.0040 * shock + 0.0038 * blast_wince + 0.0052 * confused_smile + 0.0050 * sarc_smile
+            dr = -0.0012 * shock
+        else:
+            du = 0.0006 * shock + 0.0026 * blast_wince + 0.0034 * confused_smile + 0.0050 * sarc_smile * 0.68
+            dr = 0.0
+        _mv(bb, dr=dr, du=du)
 
-    # ── Eyelids: left eye winks cleanly shut; right eye stays alert & cheeky ──
-    lid_t_l_mid = face_bones["lid_t_l_mid"]
-    if isinstance(lid_t_l_mid, str):
-        _set_rig_bone_arm_loc(
-            arm, lid_t_l_mid, basis,
-            df=0.0, dr=0.0, du=0.0013 * shock - 0.0118 * wink, frame=frame,
-        )
+    # ── Eyelids: wide panic on shock; squeeze-blink on blast_wince; puzzled asymmetry on confused_smile ──
+    _mv(face_bones["lid_t_l_mid"], du=0.0028 * shock - 0.0055 * blast_wince - 0.0012 * confused_smile - 0.0010 * press - 0.0118 * wink)
     for lb in face_bones["lid_t_l_side"] or []:
-        _set_rig_bone_arm_loc(arm, lb, basis, df=0.0, dr=0.0, du=-0.0080 * wink, frame=frame)
+        _mv(lb, du=0.0016 * shock - 0.0040 * blast_wince - 0.0007 * confused_smile - 0.0006 * press - 0.0080 * wink)
 
-    lid_b_l_mid = face_bones["lid_b_l_mid"]
-    if isinstance(lid_b_l_mid, str):
-        _set_rig_bone_arm_loc(
-            arm, lid_b_l_mid, basis,
-            df=0.0, dr=0.0, du=0.0016 * sarc_smile + 0.0058 * wink, frame=frame,
-        )
+    _mv(face_bones["lid_b_l_mid"], du=0.0008 * shock + 0.0032 * blast_wince + 0.0012 * confused_smile + 0.0016 * sarc_smile + 0.0058 * wink)
     for lb in face_bones["lid_b_l_side"] or []:
-        _set_rig_bone_arm_loc(
-            arm, lb, basis,
-            df=0.0, dr=0.0, du=0.0010 * sarc_smile + 0.0038 * wink, frame=frame,
-        )
+        _mv(lb, du=0.0004 * shock + 0.0022 * blast_wince + 0.0007 * confused_smile + 0.0010 * sarc_smile + 0.0038 * wink)
 
-    lid_t_r_mid = face_bones["lid_t_r_mid"]
-    if isinstance(lid_t_r_mid, str):
-        _set_rig_bone_arm_loc(
-            arm, lid_t_r_mid, basis,
-            df=0.0, dr=0.0, du=0.0013 * shock + 0.0014 * sarc_smile, frame=frame,
-        )
-    lid_b_r_mid = face_bones["lid_b_r_mid"]
-    if isinstance(lid_b_r_mid, str):
-        _set_rig_bone_arm_loc(arm, lid_b_r_mid, basis, df=0.0, dr=0.0, du=0.0009 * sarc_smile, frame=frame)
+    _mv(face_bones["lid_t_r_mid"], du=0.0028 * shock - 0.0055 * blast_wince + 0.0016 * confused_smile - 0.0010 * press + 0.0014 * sarc_smile)
+    for lb in face_bones.get("lid_t_r_side") or []:
+        _mv(lb, du=0.0016 * shock - 0.0040 * blast_wince + 0.0009 * confused_smile - 0.0006 * press + 0.0008 * sarc_smile)
 
-    # ── Left cheek zygomatic lift (bunches naturally under the winking eye & crooked smirk) ──
+    _mv(face_bones["lid_b_r_mid"], du=0.0008 * shock + 0.0032 * blast_wince + 0.0009 * sarc_smile)
+    for lb in face_bones.get("lid_b_r_side") or []:
+        _mv(lb, du=0.0004 * shock + 0.0022 * blast_wince + 0.0005 * sarc_smile)
+
+    # ── Cheeks: subtle inward suction on swallow; puff on blast_wince; left lift on confused_smile ──
     for cb in face_bones["cheek_l"] or []:
-        _set_rig_bone_arm_loc(
-            arm, cb, basis,
-            df=0.0016 * sarc_smile,
-            dr=-0.0010 * sarc_smile,
-            du=0.0044 * sarc_smile + 0.0032 * wink,
-            frame=frame,
+        _mv(
+            cb,
+            df=-0.0012 * swallow + 0.0022 * blast_wince + 0.0012 * confused_smile + 0.0016 * sarc_smile,
+            dr=0.0015 * swallow - 0.0018 * blast_wince - 0.0008 * confused_smile - 0.0010 * sarc_smile,
+            du=0.0016 * blast_wince + 0.0034 * confused_smile + 0.0044 * sarc_smile + 0.0032 * wink,
+        )
+    for cb in face_bones.get("cheek_r") or []:
+        _mv(
+            cb,
+            df=-0.0012 * swallow + 0.0022 * blast_wince,
+            dr=-0.0015 * swallow + 0.0018 * blast_wince,
+            du=0.0016 * blast_wince,
         )
 
-    # ── Lips: wide tense horizontal shock gasp -> mild hero smirk -> quirky sarcastic crooked grin ──
-    lip_l = face_bones["lip_l"]
-    if isinstance(lip_l, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_l, basis,
-            df=-0.0022 * smirk - 0.0046 * sarc_smile - 0.0038 * shock,
-            dr=-0.0025 * smirk - 0.0050 * sarc_smile - 0.0072 * shock,
-            du=0.0042 * smirk + 0.0074 * sarc_smile + 0.0018 * wink - 0.0032 * shock,
-            frame=frame,
-        )
-    lip_t_l = face_bones["lip_t_l"]
-    if isinstance(lip_t_l, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_t_l, basis,
-            df=-0.0022 * sarc_smile - 0.0012 * shock,
-            dr=-0.0020 * sarc_smile - 0.0034 * shock,
-            du=0.0040 * sarc_smile + 0.0008 * wink + 0.0016 * shock,
-            frame=frame,
-        )
-    lip_b_l = face_bones["lip_b_l"]
-    if isinstance(lip_b_l, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_b_l, basis,
-            df=-0.0022 * sarc_smile - 0.0016 * shock,
-            dr=-0.0020 * sarc_smile - 0.0036 * shock,
-            du=0.0040 * sarc_smile + 0.0008 * wink - 0.0028 * shock,
-            frame=frame,
-        )
+    # ── Center lips: STRICTLY ZERO on shock (no lumpy center hole); press on swallow; puff forward on blast_wince ──
+    _mv(face_bones.get("lip_t"), df=-0.0010 * press + 0.0035 * blast_wince, du=-0.0009 * press + 0.0006 * blast_wince)
+    _mv(face_bones.get("lip_b"), df=-0.0010 * press + 0.0035 * blast_wince, du=0.0009 * press - 0.0006 * blast_wince)
 
-    lip_r = face_bones["lip_r"]
-    if isinstance(lip_r, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_r, basis,
-            df=-0.0010 * smirk + 0.0012 * sarc_smile - 0.0038 * shock,
-            dr=0.0016 * smirk - 0.0026 * sarc_smile + 0.0072 * shock,
-            du=0.0022 * smirk - 0.0040 * sarc_smile - 0.0032 * shock,
-            frame=frame,
-        )
-    lip_t_r = face_bones["lip_t_r"]
-    if isinstance(lip_t_r, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_t_r, basis,
-            df=0.0006 * sarc_smile - 0.0012 * shock,
-            dr=-0.0010 * sarc_smile + 0.0034 * shock,
-            du=-0.0012 * sarc_smile + 0.0016 * shock,
-            frame=frame,
-        )
-    lip_b_r = face_bones["lip_b_r"]
-    if isinstance(lip_b_r, str):
-        _set_rig_bone_arm_loc(
-            arm, lip_b_r, basis,
-            df=0.0006 * sarc_smile - 0.0016 * shock,
-            dr=-0.0010 * sarc_smile + 0.0036 * shock,
-            du=-0.0012 * sarc_smile - 0.0028 * shock,
-            frame=frame,
-        )
+    # ── Lateral & corner lips: wide horizontal terror gasp -> swallow seal -> smoke puff -> awkward half-smile ──
+    _mv(
+        face_bones["lip_l"],
+        df=-0.0042 * shock - 0.0014 * press + 0.0026 * blast_wince - 0.0036 * confused_smile - 0.0022 * smirk - 0.0046 * sarc_smile,
+        dr=-0.0078 * shock + 0.0010 * press + 0.0022 * blast_wince - 0.0052 * confused_smile - 0.0025 * smirk - 0.0050 * sarc_smile,
+        du=-0.0022 * shock + 0.0068 * confused_smile + 0.0042 * smirk + 0.0074 * sarc_smile + 0.0018 * wink,
+    )
+    _mv(
+        face_bones["lip_t_l"],
+        df=-0.0010 * shock - 0.0010 * press + 0.0032 * blast_wince - 0.0016 * confused_smile - 0.0022 * sarc_smile,
+        dr=-0.0030 * shock + 0.0008 * press + 0.0016 * blast_wince - 0.0024 * confused_smile - 0.0020 * sarc_smile,
+        du=0.0012 * shock - 0.0007 * press + 0.0026 * confused_smile + 0.0040 * sarc_smile + 0.0008 * wink,
+    )
+    _mv(
+        face_bones["lip_b_l"],
+        df=-0.0015 * shock - 0.0010 * press + 0.0032 * blast_wince - 0.0016 * confused_smile - 0.0022 * sarc_smile,
+        dr=-0.0034 * shock + 0.0008 * press + 0.0016 * blast_wince - 0.0024 * confused_smile - 0.0020 * sarc_smile,
+        du=-0.0020 * shock + 0.0007 * press + 0.0026 * confused_smile + 0.0040 * sarc_smile + 0.0008 * wink,
+    )
+    _mv(
+        face_bones["lip_r"],
+        df=-0.0042 * shock - 0.0014 * press + 0.0026 * blast_wince - 0.0014 * confused_smile - 0.0010 * smirk + 0.0012 * sarc_smile,
+        dr=0.0078 * shock - 0.0010 * press - 0.0022 * blast_wince + 0.0032 * confused_smile + 0.0016 * smirk - 0.0026 * sarc_smile,
+        du=-0.0022 * shock - 0.0014 * confused_smile + 0.0022 * smirk - 0.0040 * sarc_smile,
+    )
+    _mv(
+        face_bones["lip_t_r"],
+        df=-0.0010 * shock - 0.0010 * press + 0.0032 * blast_wince - 0.0006 * confused_smile + 0.0006 * sarc_smile,
+        dr=0.0030 * shock - 0.0008 * press - 0.0016 * blast_wince + 0.0014 * confused_smile - 0.0010 * sarc_smile,
+        du=0.0012 * shock - 0.0007 * press - 0.0006 * confused_smile - 0.0012 * sarc_smile,
+    )
+    _mv(
+        face_bones["lip_b_r"],
+        df=-0.0015 * shock - 0.0010 * press + 0.0032 * blast_wince - 0.0006 * confused_smile + 0.0006 * sarc_smile,
+        dr=0.0034 * shock - 0.0008 * press - 0.0016 * blast_wince + 0.0014 * confused_smile - 0.0010 * sarc_smile,
+        du=-0.0020 * shock + 0.0007 * press - 0.0006 * confused_smile - 0.0012 * sarc_smile,
+    )
+

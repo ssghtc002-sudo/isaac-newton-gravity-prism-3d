@@ -228,19 +228,19 @@ def run_local_qa_pipeline(
         sys.path.insert(0, str(repo_src))
     import qa_strip as qstrip  # noqa: E402
 
-    prewarm_fn()
     qa_out = Path(out_target or "qa_frames").resolve()
     qa_out.mkdir(parents=True, exist_ok=True)
     if qa_strip:
+        prewarm_fn()
         flist = qstrip.get_qa_strip_frames(total_frames=total_frames, step=30)
-        qa_scale = 67
-        qa_samples = max(16, samples)
-        qa_label = "720p HD Strip"
+        qa_scale, qa_samples, qa_label = 67, max(12, samples), "720p HD Strip"
     else:
         flist = [int(x.strip()) for x in qa_frames.split(",") if x.strip()]
-        qa_scale = 100
-        qa_samples = max(20, samples)
-        qa_label = "Full HD 1080x1920"
+        qa_scale, qa_samples, qa_label = (
+            (67, max(8, samples), "Fast HD QA 724x1286")
+            if samples <= 12
+            else (100, max(16, samples), "Full HD 1080x1920")
+        )
 
     n_w = max(1, min(workers, len(flist)))
     per_w = (len(flist) + n_w - 1) // n_w

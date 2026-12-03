@@ -223,34 +223,71 @@ def build_kevlar_weave_material(
 
 
 def build_trauma_foam_material(name: str = "Mat_Layer_TraumaFoam") -> bpy.types.Material:
-    """Layer 6: Soft matte closed-cell EVA trauma foam pad with micro-cellular pores."""
+    """
+    Layer 6: High-tech two-tone SKYDEX-style 3D cellular ballistic trauma pad material:
+      - Deep matte tactical charcoal closed-cell EVA base (`Roughness 0.86`)
+      - Tactical olive-lime `(0.26, 0.42, 0.14)` TPU dome accent rims driven by `CellDomeMask`
+        + Cycles crevice AO so every 3D dome pops crisply in 3/4 lighting without looking neon!
+    """
     mat, nt, bsdf, _ = _new_mat(name)
     tc = nt.nodes.new("ShaderNodeTexCoord")
-    tc.location = (-840, 0)
 
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.location = (-580, 0)
     vor.feature = "F1"
     vor.inputs["Scale"].default_value = 520.0
     nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
 
-    mix_col = _mix_rgba(
-        nt,
-        vor.outputs["Distance"],
-        (0.032, 0.036, 0.044, 1.0),
-        (0.062, 0.068, 0.080, 1.0),
-        loc=(-180, 120),
-    )
-    nt.links.new(mix_col.outputs[2], bsdf.inputs["Base Color"])
+    mix_base = _mix_rgba(nt, vor.outputs["Distance"], (0.022, 0.025, 0.030, 1.0), (0.048, 0.053, 0.062, 1.0))
+    mix_lime = _mix_rgba(nt, vor.outputs["Distance"], (0.20, 0.33, 0.10, 1.0), (0.26, 0.42, 0.14, 1.0))
+
+    attr_dome = nt.nodes.new("ShaderNodeAttribute")
+    attr_dome.attribute_name = "CellDomeMask"
+
+    m_mask = nt.nodes.new("ShaderNodeMath")
+    m_mask.operation = "MULTIPLY"
+    m_mask.use_clamp = True
+    m_mask.inputs[1].default_value = 0.82
+    nt.links.new(attr_dome.outputs["Fac"], m_mask.inputs[0])
+
+    mix_tone = _mix_rgba(nt, m_mask.outputs["Value"], (0.022, 0.025, 0.030, 1.0), (0.26, 0.42, 0.14, 1.0))
+    nt.links.new(mix_base.outputs[2], mix_tone.inputs[6])
+    nt.links.new(mix_lime.outputs[2], mix_tone.inputs[7])
+
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 8
+    ao.inputs["Distance"].default_value = 0.018
+    mr_ao = nt.nodes.new("ShaderNodeMapRange")
+    mr_ao.clamp = True
+    mr_ao.inputs["To Min"].default_value = 0.46
+    mr_ao.inputs["To Max"].default_value = 1.0
+    nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+
+    mix_ao = _mix_rgba(nt, None, (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), blend_type="MULTIPLY", fac_val=0.56)
+    nt.links.new(mix_tone.outputs[2], mix_ao.inputs[6])
+    nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+    nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+    mr_rough = nt.nodes.new("ShaderNodeMapRange")
+    mr_rough.clamp = True
+    mr_rough.inputs["To Min"].default_value = 0.86
+    mr_rough.inputs["To Max"].default_value = 0.52
+    nt.links.new(attr_dome.outputs["Fac"], mr_rough.inputs["Value"])
+    nt.links.new(mr_rough.outputs["Result"], bsdf.inputs["Roughness"])
+
+    mr_spec = nt.nodes.new("ShaderNodeMapRange")
+    mr_spec.clamp = True
+    mr_spec.inputs["To Min"].default_value = 0.16
+    mr_spec.inputs["To Max"].default_value = 0.40
+    nt.links.new(attr_dome.outputs["Fac"], mr_spec.inputs["Value"])
+    if "Specular IOR Level" in bsdf.inputs:
+        nt.links.new(mr_spec.outputs["Result"], bsdf.inputs["Specular IOR Level"])
 
     bump = nt.nodes.new("ShaderNodeBump")
-    bump.location = (-40, -120)
-    bump.inputs["Strength"].default_value = 0.32
-    bump.inputs["Distance"].default_value = 0.0007
+    bump.inputs["Strength"].default_value = 0.30
+    bump.inputs["Distance"].default_value = 0.0006
     nt.links.new(vor.outputs["Distance"], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
 
     _set_bsdf(bsdf, "Metallic", 0.0)
-    _set_bsdf(bsdf, "Roughness", 0.86)
-    _set_bsdf(bsdf, "Specular IOR Level", 0.15)
     return mat
+

@@ -1,12 +1,12 @@
 """
 gen_voice.py — V17 Broadcast Neural Voiceover Engine for `how-bulletproof-vest-works`
-("How a Bulletproof Vest Works", 26.0 s @ 60 fps).
+("How a Bulletproof Vest Works", 26.5 s @ 60 fps).
 
 Strictly obeys AGENTS.md V17 Section 6 & `vest_contract.py` SSOT:
   - Imports `VOICE_SEGMENTS`, `DURATION_S`, `AUDIO_VERSION` dynamically from `vest_contract`
-  - Studio Neural Voice (`en-US-ChristopherNeural`, `-1Hz`) + WordBoundary alignment (`vo_tts.py`)
-  - Neumann U87 + Dual-Stage Opto/FET vocal polish & zero-smear `atempo <= 1.03x` (`vo_dsp.py`)
-  - Outputs `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json` (VO <= 24.85 s)
+  - Studio Neural Voice (`en-US-BrianNeural`, `-1Hz`) + WordBoundary alignment (`vo_tts.py`)
+  - Neumann U87 + Dual-Stage Opto/FET vocal polish & zero-smear `atempo = 1.000x` (`vo_dsp.py`)
+  - Outputs `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json` (VO <= 23.20 s)
 """
 from __future__ import annotations
 
@@ -150,7 +150,8 @@ def synthesize_narration(
     total_samples = int(round(duration_s * sample_rate))
     bus = np.zeros((total_samples, CHANNELS), dtype=np.float32)
     lines: list[dict[str, Any]] = []
-    finale_limit = duration_s - 1.15  # <= 24.85s on 26.0s master (1.15s clean heroic flick & swell)
+    planned_last_end = float(segments[-1]["end_s"]) if segments else (duration_s - 3.30)
+    finale_limit = min(duration_s - 1.15, max(planned_last_end + 0.20, duration_s - 3.30))
 
     voice_chain = [default_voice]
     for v_alt in VOICE_FALLBACK_CHAIN:

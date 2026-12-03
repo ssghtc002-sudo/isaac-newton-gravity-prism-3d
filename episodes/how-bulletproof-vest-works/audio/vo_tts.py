@@ -31,13 +31,13 @@ MAX_ATEMPO = 1.03
 NATURAL_MAX_RATE_PCT = 14
 DEFAULT_INTERLINE_PAUSE_MS = 100
 
-# Tight broadcast breath pauses before key narrative pivots on 26.0 s master (all VO <= 24.85 s)
+# Tight broadcast breath pauses before key narrative pivots on 26.5 s master (all VO <= 23.20 s)
 TWIST_PAUSE_MS: dict[str, int] = {
     "beat2": 90,
     "beat3": 130,  # Jacket opens to reveal 6 clean Kevlar + foam layers
     "beat4": 120,  # Layer-by-layer tearing & mushrooming impact
     "beat5": 120,  # Ball-in-a-net energy spread & dead stop
-    "beat6": 140,  # Final heroic payoff
+    "beat6": 140,  # Crisp breath into Beat 6 punch + comedy finale
 }
 
 

@@ -1,20 +1,20 @@
 """
-ch_officer_b6_arm.py — Beat 6 Pluck, Hold & Flick Right-Arm Choreography Solver
-for `Target_Officer` (`how-bulletproof-vest-works`).
+ch_officer_b6_arm.py — V7 Beat 6 Pluck, Swallow & Belly-Blast Right-Arm Solver
+for `Target_Officer` (`how-bulletproof-vest-works`, 1590f / 26.5s).
 """
 from __future__ import annotations
-
-import math
 
 import vest_contract as C
 from ch_rig_utils import _lerp, _lerp3, _smoothstep
 
+# Character-space (fwd, anatomical_right, up) FK limb target vectors
 _GUARD_R = ((-0.06, 0.36, -0.93), (0.54, 0.22, -0.81), (0.66, 0.14, -0.74))
 _RECOIL_R = ((-0.22, 0.48, -0.85), (0.50, 0.26, -0.83), (0.62, 0.16, -0.77))
-_PLUCK_R = ((0.36, 0.24, -0.90), (0.64, -0.58, 0.16), (0.46, -0.66, 0.12))
-_HOLD_R = ((0.54, 0.12, -0.82), (0.78, -0.22, 0.46), (0.82, -0.14, 0.36))
-_WIND_R = ((0.52, 0.08, -0.85), (0.74, -0.28, 0.44), (0.76, -0.26, 0.40))
-_FLICK_R = ((0.48, 0.42, -0.77), (0.74, 0.48, 0.42), (0.86, 0.62, 0.16))
+_PLUCK_R = ((0.24, 0.26, -0.94), (0.44, -0.76, 0.48), (0.10, -0.88, 0.26))
+_INSPECT_R = ((0.50, 0.14, -0.85), (0.64, -0.34, 0.69), (0.52, -0.44, 0.73))
+_MOUTH_R = ((0.64, 0.44, -0.63), (-0.02, -0.68, 0.73), (-0.30, -0.78, 0.55))
+_MOUTH_DROP_R = ((0.66, 0.42, -0.62), (-0.04, -0.70, 0.71), (-0.26, -0.80, 0.54))
+_BLAST_FLINCH_R = ((0.08, 0.44, -0.89), (0.48, 0.36, -0.80), (0.58, 0.32, -0.75))
 _RELAX_R = ((-0.03, 0.22, -0.97), (0.28, 0.10, -0.95), (0.32, 0.06, -0.95))
 
 
@@ -31,44 +31,48 @@ def solve_beat6_right_arm(
     float,
 ]:
     """
-    Solve Beat 6 (`f=1261..1560`) right-arm FK vectors, finger curl, pinch flag,
+    Solve V7 Beat 6 (`f=1207..1590`) right-arm FK vectors, finger curl, pinch flag,
     wrist twist, and right shoulder elevation:
-      - `1261..1345`: Kinetic punch recoil & recovery (`EV["defender_punch"]=1272`)
-      - `1345..1400`: Open (`1365..1388`) then pinch mid-chest grab (`EV["slug_pluck"]=1400`)
-      - `1401..1448`: Heroic centered slug hold (`1418..1448`) with subtle poise
-      - `1453..1459`: Crisp cock-back windup
-      - `1460..1480`: Brisk wrist flick (`EV["slug_flick"]=1460 -> 1480`, `Q12=1480`)
-      - `1480..1560`: Follow-through (`1504`) & smooth hero lower (`1504..1554..1560`)
+      - `1207..1288`: Heavy chest punch recoil (`EV["defender_punch"]=1218`) & settle.
+      - `1288..1336`: Reach to torn vest crater, pinch grab (`EV["slug_pluck"]=1336`).
+      - `1336..1362`: Pull flattened copper slug cleanly off vest & glance curiously.
+      - `1362..1386`: Raise hand straight to Officer's open mouth (`EV["slug_mouth"]=1386`).
+      - `1386..1404`: Release pinch (`f=1394`) as slug drops into open mouth (`EV["slug_swallow"]=1404`).
+      - `1404..1432`: Smoothly lower right arm down to relaxed side (`_RELAX_R`).
+      - `1432..1472`: Brief startled comic flinch wide on `EV["belly_blast"]=1434`, then settle relaxed.
     """
-    f_punch = float(C.EV["defender_punch"])    # 1272.0
-    f_reach = float(C.EV["slug_reach_start"])  # 1345.0
-    f_pluck = float(C.EV["slug_pluck"])        # 1400.0
-    f_flick = float(C.EV["slug_flick"])        # 1460.0
+    f_punch = float(C.EV["defender_punch"])     # 1218.0
+    f_reach = float(C.EV["slug_reach_start"])   # 1288.0
+    f_pluck = float(C.EV["slug_pluck"])         # 1336.0
+    f_inspect = float(C.EV["slug_inspect_peak"])  # 1362.0
+    f_mouth = float(C.EV["slug_mouth"])         # 1386.0
+    f_swallow = float(C.EV["slug_swallow"])     # 1404.0
+    f_blast = float(C.EV["belly_blast"])        # 1434.0
 
-    f_hold_ready = 1418.0
-    f_hold_end = 1448.0
-    f_wind_start = 1453.0
-    f_flick_peak = 1480.0
-    f_lower_start = 1504.0
-    f_lower_end = 1554.0
+    f_lower_end = f_blast - 2.0                 # 1432.0
+    f_blast_peak = f_blast + 8.0                # 1442.0
+    f_blast_end = f_blast + 38.0                # 1472.0
 
     guard_r_ua, guard_r_fa, guard_r_ha = _GUARD_R
     recoil_r_ua, recoil_r_fa, recoil_r_ha = _RECOIL_R
     pluck_r_ua, pluck_r_fa, pluck_r_ha = _PLUCK_R
-    hold_r_ua, hold_r_fa, hold_r_ha = _HOLD_R
-    wind_r_ua, wind_r_fa, wind_r_ha = _WIND_R
-    flick_r_ua, flick_r_fa, flick_r_ha = _FLICK_R
+    insp_r_ua, insp_r_fa, insp_r_ha = _INSPECT_R
+    mouth_r_ua, mouth_r_fa, mouth_r_ha = _MOUTH_R
+    drop_r_ua, drop_r_fa, drop_r_ha = _MOUTH_DROP_R
+    flinch_r_ua, flinch_r_fa, flinch_r_ha = _BLAST_FLINCH_R
     relax_r_ua, relax_r_fa, relax_r_ha = _RELAX_R
 
+    # Natural shoulder elevation during chest reach -> inspect -> mouth feed, relaxing by 1432
     r_sh_elev = (
-        2.0 * _smoothstep(f_reach, f_pluck, ef)
-        + 2.4 * _smoothstep(f_pluck, f_hold_ready, ef)
-    ) * (1.0 - _smoothstep(f_lower_start, f_lower_end, ef))
+        1.8 * _smoothstep(f_reach, f_pluck, ef)
+        + 2.2 * _smoothstep(f_pluck, f_inspect, ef)
+        + 2.8 * _smoothstep(f_inspect, f_mouth, ef)
+    ) * (1.0 - _smoothstep(f_swallow, f_lower_end, ef))
 
     r_hand_twist = 0.0
 
     if ef <= f_reach:
-        r_settle = _smoothstep(f_punch + 38.0, f_reach, ef)
+        r_settle = _smoothstep(f_punch + 34.0, f_reach, ef)
         r_base_ua = _lerp3(guard_r_ua, relax_r_ua, 0.35 * r_settle)
         r_base_fa = _lerp3(guard_r_fa, relax_r_fa, 0.35 * r_settle)
         r_base_ha = _lerp3(guard_r_ha, relax_r_ha, 0.35 * r_settle)
@@ -77,71 +81,81 @@ def solve_beat6_right_arm(
         r_ha = _lerp3(r_base_ha, recoil_r_ha, recoil_env)
         r_curl = 34.0 - 16.0 * recoil_env
         r_pinch = False
+
     elif ef <= f_pluck:
         u = _smoothstep(f_reach, f_pluck, ef)
-        r_ua = _lerp3(_lerp3(guard_r_ua, relax_r_ua, 0.35), pluck_r_ua, u)
-        r_fa = _lerp3(_lerp3(guard_r_fa, relax_r_fa, 0.35), pluck_r_fa, u)
-        r_ha = _lerp3(_lerp3(guard_r_ha, relax_r_ha, 0.35), pluck_r_ha, u)
-        if ef <= 1365.0:
-            r_curl = _lerp(34.0, 18.0, _smoothstep(f_reach, 1365.0, ef))
+        start_ua = _lerp3(guard_r_ua, relax_r_ua, 0.35)
+        start_fa = _lerp3(guard_r_fa, relax_r_fa, 0.35)
+        start_ha = _lerp3(guard_r_ha, relax_r_ha, 0.35)
+        r_ua = _lerp3(start_ua, pluck_r_ua, u)
+        r_fa = _lerp3(start_fa, pluck_r_fa, u)
+        r_ha = _lerp3(start_ha, pluck_r_ha, u)
+        f_open_mid = f_reach + 18.0   # 1306
+        f_close_st = f_pluck - 10.0   # 1326
+        if ef <= f_open_mid:
+            r_curl = _lerp(34.0, 16.0, _smoothstep(f_reach, f_open_mid, ef))
             r_pinch = False
-        elif ef <= 1388.0:
-            r_curl = 18.0
+        elif ef <= f_close_st:
+            r_curl = 16.0
             r_pinch = False
         else:
-            r_curl = _lerp(18.0, 42.0, _smoothstep(1388.0, f_pluck, ef))
-            r_pinch = ef >= 1392.0
-    elif ef <= f_hold_ready:
-        u = _smoothstep(f_pluck, f_hold_ready, ef)
-        r_ua = _lerp3(pluck_r_ua, hold_r_ua, u)
-        r_fa = _lerp3(pluck_r_fa, hold_r_fa, u)
-        r_ha = _lerp3(pluck_r_ha, hold_r_ha, u)
-        r_curl, r_pinch = 42.0, True
-    elif ef <= f_hold_end:
-        sway = 0.008 * math.sin((ef - f_hold_ready) * 0.09)
-        r_ua = (hold_r_ua[0], hold_r_ua[1], hold_r_ua[2] + sway)
-        r_fa = (hold_r_fa[0], hold_r_fa[1], hold_r_fa[2] + sway)
-        r_ha = hold_r_ha
-        r_curl, r_pinch = 42.0, True
-    elif ef <= f_wind_start:
-        sway_end = 0.008 * math.sin((f_hold_end - f_hold_ready) * 0.09)
-        u = _smoothstep(f_hold_end, f_wind_start, ef)
-        r_ua = (hold_r_ua[0], hold_r_ua[1], hold_r_ua[2] + sway_end * (1.0 - u))
-        r_fa = (hold_r_fa[0], hold_r_fa[1], hold_r_fa[2] + sway_end * (1.0 - u))
-        r_ha = hold_r_ha
-        r_curl, r_pinch = 42.0, True
-    elif ef < f_flick:
-        u = _smoothstep(f_wind_start, f_flick, ef)
-        r_ua = _lerp3(hold_r_ua, wind_r_ua, u)
-        r_fa = _lerp3(hold_r_fa, wind_r_fa, u)
-        r_ha = _lerp3(hold_r_ha, wind_r_ha, u)
-        r_curl, r_pinch = 42.0, True
-    elif ef <= f_flick_peak:
-        u = _smoothstep(f_flick, f_flick_peak, ef)
-        r_ua = _lerp3(wind_r_ua, flick_r_ua, u)
-        r_fa = _lerp3(wind_r_fa, flick_r_fa, u)
-        r_ha = _lerp3(wind_r_ha, flick_r_ha, u)
-        r_curl = _lerp(42.0, 6.0, u)
-        r_hand_twist = -22.0 * u
-        r_pinch = False
-    elif ef <= f_lower_start:
-        u_ft = _smoothstep(f_flick_peak, f_lower_start, ef)
-        r_ua = (flick_r_ua[0], flick_r_ua[1] + 0.02 * u_ft, flick_r_ua[2] - 0.03 * u_ft)
-        r_fa = (flick_r_fa[0], flick_r_fa[1] + 0.03 * u_ft, flick_r_fa[2] - 0.06 * u_ft)
-        r_ha = (flick_r_ha[0], flick_r_ha[1] + 0.02 * u_ft, flick_r_ha[2] - 0.08 * u_ft)
-        r_curl = _lerp(6.0, 14.0, u_ft)
-        r_hand_twist = _lerp(-22.0, -12.0, u_ft)
-        r_pinch = False
-    else:
-        u = _smoothstep(f_lower_start, f_lower_end, ef)
-        ft_ua = (flick_r_ua[0], flick_r_ua[1] + 0.02, flick_r_ua[2] - 0.03)
-        ft_fa = (flick_r_fa[0], flick_r_fa[1] + 0.03, flick_r_fa[2] - 0.06)
-        ft_ha = (flick_r_ha[0], flick_r_ha[1] + 0.02, flick_r_ha[2] - 0.08)
-        r_ua = _lerp3(ft_ua, relax_r_ua, u)
-        r_fa = _lerp3(ft_fa, relax_r_fa, u)
-        r_ha = _lerp3(ft_ha, relax_r_ha, u)
+            r_curl = _lerp(16.0, 42.0, _smoothstep(f_close_st, f_pluck, ef))
+            r_pinch = ef >= (f_pluck - 5.0)
+
+    elif ef <= f_inspect:
+        u = _smoothstep(f_pluck, f_inspect, ef)
+        r_ua = _lerp3(pluck_r_ua, insp_r_ua, u)
+        r_fa = _lerp3(pluck_r_fa, insp_r_fa, u)
+        r_ha = _lerp3(pluck_r_ha, insp_r_ha, u)
+        r_curl = 42.0
+        r_pinch = True
+        r_hand_twist = _lerp(0.0, 10.0, u)
+
+    elif ef <= f_mouth:
+        u = _smoothstep(f_inspect, f_mouth, ef)
+        r_ua = _lerp3(insp_r_ua, mouth_r_ua, u)
+        r_fa = _lerp3(insp_r_fa, mouth_r_fa, u)
+        r_ha = _lerp3(insp_r_ha, mouth_r_ha, u)
+        r_curl = 42.0
+        r_pinch = True
+        r_hand_twist = _lerp(10.0, 26.0, u)
+
+    elif ef <= f_swallow:
+        # Hold right at open lips while releasing pinch at f=1394 so slug drops into mouth
+        u_drop = _smoothstep(f_mouth, f_swallow, ef)
+        u_open = _smoothstep(f_mouth + 6.0, f_swallow, ef)
+        r_ua = _lerp3(mouth_r_ua, drop_r_ua, u_drop)
+        r_fa = _lerp3(mouth_r_fa, drop_r_fa, u_drop)
+        r_ha = _lerp3(mouth_r_ha, drop_r_ha, u_drop)
+        r_curl = _lerp(42.0, 14.0, u_open)
+        r_pinch = ef < 1394.0
+        r_hand_twist = _lerp(26.0, 18.0, u_drop)
+
+    elif ef <= f_lower_end:
+        u = _smoothstep(f_swallow, f_lower_end, ef)
+        r_ua = _lerp3(drop_r_ua, relax_r_ua, u)
+        r_fa = _lerp3(drop_r_fa, relax_r_fa, u)
+        r_ha = _lerp3(drop_r_ha, relax_r_ha, u)
         r_curl = _lerp(14.0, 28.0, u)
-        r_hand_twist = _lerp(-12.0, 0.0, u)
         r_pinch = False
+        r_hand_twist = _lerp(18.0, 0.0, u)
+
+    elif ef <= f_blast_end:
+        # Brief startled comic flinch wide on internal belly blast (f=1434), then settle relaxed
+        u_in = _smoothstep(f_lower_end, f_blast_peak, ef)
+        u_out = 1.0 - _smoothstep(f_blast_peak + 4.0, f_blast_end, ef)
+        flinch_w = u_in * u_out
+        r_ua = _lerp3(relax_r_ua, flinch_r_ua, flinch_w)
+        r_fa = _lerp3(relax_r_fa, flinch_r_fa, flinch_w)
+        r_ha = _lerp3(relax_r_ha, flinch_r_ha, flinch_w)
+        r_curl = _lerp(28.0, 10.0, flinch_w)
+        r_pinch = False
+        r_hand_twist = -10.0 * flinch_w
+
+    else:
+        r_ua, r_fa, r_ha = relax_r_ua, relax_r_fa, relax_r_ha
+        r_curl = 28.0
+        r_pinch = False
+        r_hand_twist = 0.0
 
     return r_ua, r_fa, r_ha, r_curl, r_pinch, r_hand_twist, r_sh_elev

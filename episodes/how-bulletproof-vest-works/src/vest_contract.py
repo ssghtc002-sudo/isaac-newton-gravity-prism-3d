@@ -28,25 +28,25 @@ from typing import Any
 # ─────────────────────────────────────────────────────────────────────────────
 EPISODE_SLUG = "how-bulletproof-vest-works"
 EPISODE_TITLE = "How a Bulletproof Vest Works"
-AUDIO_VERSION = "v4.1"
+AUDIO_VERSION = "v5.0"
 FPS = 60
-DURATION_S = 26.0
-TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 1560 frames
+DURATION_S = 26.5
+TOTAL_FRAMES = int(round(DURATION_S * FPS))  # 1590 frames
 
-# 12 High-Priority Visual QA Check Frames (covers EVERY V5/26s user requirement!)
+# 12 High-Priority V7 Visual QA Check Frames (covers EVERY V7 user upgrade!)
 QA_KEY_FRAMES: tuple[int, ...] = (
-    18,    # Q1: Wide 3/4 Gun+Officer opening — pebbled tactical glove + flush mag + Officer facing gun!
-    36,    # Q2: Dramatic gunfire — volumetric muzzle flame, slide blowback, natural shocked Officer gasp!
-    130,   # Q3: Bullet-tail chase cam — BIG spinning copper bullet foreground + shocked Officer ahead!
-    205,   # Q4: Bullet-tail chase closing in fast — spinning bullet + Officer & POLICE vest crystal clear!
-    258,   # Q5: Bullet DIRECTLY STRIKES Officer's black POLICE vest chest + spark/dust burst!
-    460,   # Q6: Officer vanished — 6 vest-shaped ballistic armor layers split open + 4 big 2x2 labels + poised bullet!
-    670,   # Q7: Bullet tearing Layer 1 (Curved Tactical Cordura) + Layer 2 (Kevlar) line-wise
-    815,   # Q8: Bullet tearing Layer 3 (Kevlar 2) with golden frayed petals
-    905,   # Q9: Hero macro — flattened mushroomed copper flower pressed into Layer 4 Kevlar
-    1120,  # Q10: Flattened copper bullet caught in L5 Kevlar net cone + L6 Trauma Foam cushion
-    1400,  # Q11: Exact 0.000mm contact grab — Officer's gloved fingers pinching the lodged slug RIGHT OFF his vest!
-    1480,  # Q12: Heroic flick/throw — gloved hand flicking flattened copper slug past camera with cool hero gaze!
+    18,    # Q1: Wide 3/4 Gun + Front-On Officer aligned directly with bullet path
+    36,    # Q2: Gunfire + true FACS fearful wide eyes, knitted inner brows & open terror gasp!
+    130,   # Q3: Bullet-tail chase cam — spinning copper bullet + genuinely terrified Officer face!
+    258,   # Q4: Bullet STRIKES POLICE vest — real torn Cordura crater + golden Kevlar peek + sparks!
+    330,   # Q5: Same POLICE jacket opening in 3D as Officer dissolves cleanly out behind it!
+    460,   # Q6: 6 SAPI layers (L1 POLICE carrier -> L2-L4 Kevlar -> L5 net -> L6 3D cellular pad) + sleek labels!
+    905,   # Q7: Copper mushroom flower flattened on Layer 4 Kevlar
+    1140,  # Q8: Mushroomed slug stopped in L5 net cone + L6 3D cellular trauma pad cushion
+    1268,  # Q9: Beat 6A — visible torn smoking vest crater on POLICE chest with lodged flattened slug!
+    1388,  # Q10: Beat 6B — Officer lifting flattened slug right into open mouth to swallow!
+    1450,  # Q11: Beat 6C — muffled internal belly blast bulge + warm vest glow + comical mouth smoke puff!
+    1540,  # Q12: Beat 6D — hilarious bewildered confused awkward half-smile hero close-up!
 )
 
 # Real Free 3D Asset IDs (100% Blendkit + Poly Haven, zero boxy bmesh!)
@@ -62,32 +62,32 @@ ASSET_IDS: dict[str, str] = {
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 2. Story Beats, Sub-Shots & Exact Event Frames (60 fps — Exact 1560 Frames / 26.0s)
+# 2. Story Beats, Sub-Shots & Exact Event Frames (60 fps — Exact 1590 Frames / 26.5s)
 # ─────────────────────────────────────────────────────────────────────────────
 BEATS: dict[str, tuple[int, int]] = {
-    "beat1_shoot_wide": (1, 144),        # 0.0-2.4s: Wide 3/4 Gloved P320 fire -> whip into bullet chase
-    "beat2_bullet_hit": (145, 294),      # 2.4-4.9s: Spinning bullet chase -> DIRECT HIT on Officer's vest!
-    "beat3_layers_labels": (295, 582),   # 4.9-9.7s: Character vanishes -> 6 vest parts + 4 big 3D labels
+    "beat1_shoot_wide": (1, 144),        # 0.0-2.4s: Front-on Gun + Officer fire -> whip into bullet chase
+    "beat2_bullet_hit": (145, 294),      # 2.4-4.9s: Spinning bullet -> DIRECT HIT + torn vest crater!
+    "beat3_layers_labels": (295, 582),   # 4.9-9.7s: Same POLICE jacket opens in 3D -> 6 layers + sleek labels
     "beat4_tear_mushroom": (583, 954),   # 9.7-15.9s: Line-wise L1->L2->L3 tear + L4 copper mushroom
-    "beat5_net_stop": (955, 1260),       # 15.9-21.0s: L5 Kevlar net cone catch + L6 foam dead stop
-    "beat6_hero_throw": (1261, 1560),    # 21.0-26.0s: Officer returns -> vest punch -> heroic pluck, flick & closeup!
+    "beat5_net_stop": (955, 1206),       # 15.9-20.1s: L5 Kevlar net catch + L6 cellular pad dead stop (ZERO GAP!)
+    "beat6_hero_throw": (1207, 1590),    # 20.1-26.5s: Vest crater -> pluck -> swallow -> belly blast -> confused smile!
 }
 
 SUB_SHOTS: dict[str, tuple[int, int]] = {
-    "1A_gun_aim_fire": (1, 54),          # Wide 3/4 Gloved P320 + SWAT Officer + gunfire
+    "1A_gun_aim_fire": (1, 54),          # Wide 3/4 Gloved P320 + Front-on SWAT Officer + gunfire
     "1B_wide_officer": (55, 144),        # Whip around smoking muzzle into low bullet-tail chase
-    "2A_bullet_spin": (145, 238),        # Clean BIG spinning 9mm copper bullet + Officer ahead
-    "2B_vest_impact": (239, 294),        # Bullet STRIKES Officer's black bulletproof vest chest!
-    "3A_layers_open": (295, 445),        # Character gone -> 6 layers sliding apart + labels popping up
-    "3B_layers_labels": (446, 582),      # Smooth 22-deg parallax crane orbit of 6 layers + 4 big top labels
+    "2A_bullet_spin": (145, 238),        # Spinning 9mm copper bullet rushing straight into Officer chest
+    "2B_vest_impact": (239, 294),        # Real torn Cordura crater + Kevlar peek + sparks on POLICE vest!
+    "3A_layers_open": (295, 445),        # Same POLICE jacket opens in 3D as body exits + layers split
+    "3B_layers_labels": (446, 582),      # Parallax showcase of 6 layers + sleek voice-synced capsule labels
     "4A_tear_l1_l2": (583, 768),         # Bullet tearing Layer 1 (Nylon) & Layer 2 (Kevlar 1)
     "4B_tear_l3": (769, 854),            # Bullet tearing Layer 3 (Kevlar 2) & starting to flatten
     "4C_mushroom_cu": (855, 954),        # Hero close-up: copper mushroom flower on Layer 4 Kevlar
-    "5A_net_stretch": (955, 1105),       # Angled view: mushroom bullet caught in stretching Kevlar net
-    "5B_foam_dead_stop": (1106, 1260),   # Dead stop: trapped mushroom bullet + foam cushion bulge
-    "6A_vest_punch": (1261, 1338),       # Officer returns, takes vest punch & steadies heroically
-    "6B_hero_pluck": (1339, 1448),       # Gloved right hand plucks flattened copper slug off vest & holds it
-    "6C_hero_flick": (1449, 1560),       # Heroic wrist flick whizzing slug past camera + punchy hero close-up!
+    "5A_net_stretch": (955, 1086),       # Angled view: mushroom bullet caught in stretching Kevlar net
+    "5B_foam_dead_stop": (1087, 1206),   # Dead stop: trapped mushroom bullet + 3D cellular trauma pad cushion
+    "6A_vest_punch": (1207, 1284),       # Officer absorbs punch + visible torn smoking crater & lodged slug
+    "6B_hero_pluck": (1285, 1416),       # Plucks flattened slug from torn vest, lifts to mouth & swallows!
+    "6C_hero_flick": (1417, 1590),       # Muffled internal belly blast + mouth smoke puff -> confused smile!
 }
 
 EV: dict[str, int] = {
@@ -97,11 +97,11 @@ EV: dict[str, int] = {
     "slide_return": 46,
     "shell_eject_start": 35,
     "shell_eject_end": 140,
-    "vest_chest_hit": 255,         # Direct hit on Officer's black vest in Beat 2B!
-    "vest_hit_spark_end": 290,
+    "vest_chest_hit": 255,         # Direct hit + torn Cordura crater on Officer's black vest in Beat 2B!
+    "vest_hit_spark_end": 292,
     "layers_split_start": 306,
-    "layers_split_full": 385,
-    "labels_appear": 355,
+    "layers_split_full": 392,
+    "labels_appear": 362,
     "labels_hide": 578,
     "layers_settle_impact": 582,
     "hit_l1": 628,
@@ -113,21 +113,26 @@ EV: dict[str, int] = {
     "hit_l4_mushroom_start": 858,
     "mushroom_peak": 936,
     "hit_l5_net_start": 960,
-    "net_stretch_peak": 1128,
-    "foam_cushion_peak": 1170,
-    "bullet_dead_stop": 1192,
+    "net_stretch_peak": 1098,
+    "foam_cushion_peak": 1140,
+    "bullet_dead_stop": 1162,
     "bgm_silence_start": 844,      # 333ms pre-mushroom impact silence!
     "bgm_resume": 864,
-    "defender_punch": 1272,
-    "slug_reach_start": 1345,
-    "slug_pluck": 1400,            # Right hand pinches flattened copper slug right off black vest!
-    "slug_inspect_peak": 1430,     # Holds flattened slug heroically in view
-    "slug_flick": 1460,            # Heroic wrist flick launches flattened copper slug past camera!
-    "slug_throw_end": 1528,
+    "defender_punch": 1218,        # Beat 6A chest punch (right after 20.10s cut!)
+    "slug_reach_start": 1288,      # Gloved hand reaches up to torn chest crater
+    "slug_pluck": 1336,            # Plucks flattened copper slug out of torn POLICE vest crater!
+    "slug_inspect_peak": 1362,     # Brief curious glance at flattened slug
+    "slug_mouth": 1386,            # Raises flattened slug right into open mouth!
+    "slug_swallow": 1404,          # Head tilts slightly back & swallows bullet (GULP!)
+    "slug_flick": 1434,            # Alias -> belly_blast frame for downstream audio/hand compat
+    "belly_blast": 1434,           # Muffled internal belly blast! (torso bulge + warm vest glow)
+    "smoke_puff": 1444,            # Comical tiny grey-white smoke puff wisps out of lips!
+    "confused_smile": 1505,        # Tilted-head puzzled eyebrow + bewildered awkward half-smile!
+    "slug_throw_end": 1404,        # Slug hidden cleanly inside mouth right on swallow!
 }
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 3. Tight 26.0s Broadcast US English Script (Zero Dead Air!)
+# 3. Tight 26.5s Broadcast US English Script (ZERO Beat 5->6 Dead Air!)
 # ─────────────────────────────────────────────────────────────────────────────
 VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
@@ -161,32 +166,33 @@ VOICE_SEGMENTS: list[dict[str, Any]] = [
     {
         "id": "beat5",
         "start_s": 15.90,
-        "end_s": 20.78,
+        "end_s": 19.90,
         "rate": "+5%",
         "text": "Now wide and blunt, the Kevlar net catches it, while trauma foam stops it dead.",
     },
     {
         "id": "beat6",
-        "start_s": 20.98,
-        "end_s": 24.40,
+        "start_s": 20.15,
+        "end_s": 23.00,
         "rate": "+4%",
-        "text": "You just feel a heavy punch — then flick the flattened slug away.",
+        "text": "You just feel a heavy punch — then pull the flattened slug right off.",
     },
 ]
 
 # ─────────────────────────────────────────────────────────────────────────────
-# 4. World Coordinates (Stage 1: Bright Studio | Stage 2: Macro 6-Layer Stack)
+# 4. World Coordinates (Stage 1: Front-On Bullet Lineup | Stage 2: Same-Jacket 6-Layer Cutaway)
 # ─────────────────────────────────────────────────────────────────────────────
-TARGET_POS: tuple[float, float, float] = (0.48, 0.0, 0.0)
-TARGET_FWD_XY: tuple[float, float] = (-0.52, -0.85)  # Front-3/4 facing camera & left toward gun
+TARGET_POS: tuple[float, float, float] = (0.48, -0.14, 0.0)
+TARGET_FWD_XY: tuple[float, float] = (-0.94, -0.34)  # Squared directly facing incoming +X bullet (20° 3/4 cam readability)
 TARGET_HEIGHT_M: float = 1.80
 TARGET_CHEST_HIT: tuple[float, float, float] = (0.37, -0.14, 1.32)
-TARGET_EYES_REST: tuple[float, float, float] = (0.43, -0.10, 1.64)
+TARGET_EYES_REST: tuple[float, float, float] = (0.43, -0.14, 1.64)
+TARGET_MOUTH_REST: tuple[float, float, float] = (0.405, -0.14, 1.565)
 
 SHOOTER_POS: tuple[float, float, float] = (-0.98, 0.02, 0.0)
 SHOOTER_FWD_XY: tuple[float, float] = (1.0, 0.0)
 
-# Glock positioned in foreground-left pointing +X straight at TARGET_CHEST_HIT
+# P320 positioned in foreground-left pointing +X dead-center at TARGET_CHEST_HIT (y=-0.14)
 GUN_REST_POS: tuple[float, float, float] = (-0.42, -0.14, 1.30)
 GUN_MUZZLE_POS: tuple[float, float, float] = (-0.31, -0.14, 1.344)
 GUN_EJECT_PORT: tuple[float, float, float] = (-0.40, -0.15, 1.352)
@@ -249,7 +255,7 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
     },
     {
         "key": "L6_TraumaFoam",
-        "label": "Trauma Foam Pad",
+        "label": "3D Cellular Trauma Pad",
         "closed_dx": 0.026,
         "open_dx": 0.115,
         "thickness": 0.0160,
@@ -259,44 +265,55 @@ LAYER_SPECS: tuple[dict[str, Any], ...] = (
     },
 )
 
-# 4 Big, Crisp, Mobile-Readable 3D Callout Labels ABOVE the 6 separated vest layers (f=415..656 ONLY!)
-# Alternating Low/High layout guarantees >=19mm clearance on EVERY plaque & EVERY pin (ZERO overlap, ZERO pin crossing!):
+# 4 Sleek Modern Rounded-Capsule 3D Callout Labels (Title Case + Numbered Dot + Voice-Synced Staggered Pop-In!)
 LAYER_LABEL_SPECS: tuple[dict[str, Any], ...] = (
     {
         "id": "LBL_Nylon",
-        "text": "1. NYLON SHELL",
+        "num": "1",
+        "text": "Nylon Shell",
+        "sub": "Outer Carrier",
         "layer_indices": (0,),
         "plaque_dx": -0.142,
         "plaque_dz": 0.162,
         "pin_target_dx": -0.105,
+        "appear_frame": 362,
         "accent": "silver",
     },
     {
         "id": "LBL_Kevlar",
-        "text": "2. WOVEN KEVLAR",
+        "num": "2",
+        "text": "Woven Kevlar",
+        "sub": "3x Aramid Sheets",
         "layer_indices": (1, 2, 3),
-        "plaque_dx": -0.044,
-        "plaque_dz": 0.222,
-        "pin_target_dx": -0.063,
+        "plaque_dx": -0.026,
+        "plaque_dz": 0.224,
+        "pin_target_dx": -0.021,
+        "appear_frame": 412,
         "accent": "gold",
     },
     {
         "id": "LBL_Net",
-        "text": "3. CATCH NET",
+        "num": "3",
+        "text": "Catch Net",
+        "sub": "Energy Web",
         "layer_indices": (4,),
-        "plaque_dx": 0.040,
+        "plaque_dx": 0.058,
         "plaque_dz": 0.162,
         "pin_target_dx": 0.065,
+        "appear_frame": 452,
         "accent": "cyan",
     },
     {
         "id": "LBL_Foam",
-        "text": "4. TRAUMA FOAM",
+        "num": "4",
+        "text": "Trauma Pad",
+        "sub": "3D Cellular Foam",
         "layer_indices": (5,),
-        "plaque_dx": 0.144,
-        "plaque_dz": 0.222,
+        "plaque_dx": 0.142,
+        "plaque_dz": 0.224,
         "pin_target_dx": 0.115,
-        "accent": "silver",
+        "appear_frame": 496,
+        "accent": "lime",
     },
 )
 

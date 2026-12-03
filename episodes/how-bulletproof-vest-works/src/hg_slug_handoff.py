@@ -1,6 +1,6 @@
 """
-hg_slug_handoff.py — Beat 6 heroic mushroomed slug world-space handoff to officer's
-right fingertips for `how-bulletproof-vest-works`.
+hg_slug_handoff.py — V7 Beat 6 mushroomed slug world-space handoff:
+vest crater lodged -> 0.000mm fingertip pluck -> lift to mouth -> drop & swallow!
 """
 from __future__ import annotations
 
@@ -8,19 +8,18 @@ import math
 from typing import Any
 
 import bpy
-from mathutils import Euler, Matrix, Vector
+from mathutils import Euler, Vector
 
 import vest_contract as C
-from hg_utils import _set_vis_constant, _set_visibility_window
+from hg_utils import _set_visibility_window
 
 
 def _query_officer_right_fingertip_world(
     officer_arm: bpy.types.Object | None,
 ) -> tuple[Vector | None, str]:
     """
-    Query the evaluated world-space pinch position between the Officer's right distal index & thumb
-    fingertips across Rigify (`f_index.03.R`+`thumb.03.R`, fallback `.02.R`, `hand_fk.R`, `DEF-hand.R`)
-    or MPFB2 (`finger2-3.R`+`finger1-3.R`, `hand.R`).
+    Query evaluated world-space pinch midpoint between the Officer's right distal index & thumb
+    fingertips across Rigify (`f_index.03.R`+`thumb.03.R`, fallback `hand_fk.R`) or MPFB2.
     """
     if officer_arm is None or officer_arm.type != "ARMATURE":
         return None, ""
@@ -36,40 +35,24 @@ def _query_officer_right_fingertip_world(
         return None, ""
     mw = arm_eval.matrix_world
 
-    # Priority 1: Right distal index fingertip (blended into exact pinch midpoint with distal thumb!)
     idx_bone = None
     idx_name = ""
     for bname in (
-        "f_index.03.R",
-        "DEF-f_index.03.R",
-        "finger2-3.R",
-        "f_index.02.R",
-        "DEF-f_index.02.R",
-        "finger2-2.R",
-        "f_index.03.r",
-        "f_index.02.r",
-        "finger2-3.r",
-        "finger2-2.r",
+        "f_index.03.R", "DEF-f_index.03.R", "finger2-3.R",
+        "f_index.02.R", "DEF-f_index.02.R", "finger2-2.R",
+        "f_index.03.r", "f_index.02.r", "finger2-3.r", "finger2-2.r",
     ):
         pb = pose.bones.get(bname)
         if pb is not None:
-            idx_bone = pb
-            idx_name = bname
+            idx_bone, idx_name = pb, bname
             break
 
     if idx_bone is not None:
         idx_w = mw @ idx_bone.tail
         for tname in (
-            "thumb.03.R",
-            "DEF-thumb.03.R",
-            "finger1-3.R",
-            "thumb.02.R",
-            "DEF-thumb.02.R",
-            "finger1-2.R",
-            "thumb.03.r",
-            "thumb.02.r",
-            "finger1-3.r",
-            "finger1-2.r",
+            "thumb.03.R", "DEF-thumb.03.R", "finger1-3.R",
+            "thumb.02.R", "DEF-thumb.02.R", "finger1-2.R",
+            "thumb.03.r", "thumb.02.r", "finger1-3.r", "finger1-2.r",
         ):
             tb = pose.bones.get(tname)
             if tb is not None:
@@ -79,17 +62,9 @@ def _query_officer_right_fingertip_world(
                 break
         return idx_w, idx_name
 
-    # Priority 2: Hand bone (biased 85% toward fingers end so slug sits in fingertips, not wrist)
     for bname in (
-        "hand_fk.R",
-        "hand_ik.R",
-        "DEF-hand.R",
-        "hand.R",
-        "metacarpal2.R",
-        "wrist.R",
-        "hand_fk.r",
-        "DEF-hand.r",
-        "hand.r",
+        "hand_fk.R", "hand_ik.R", "DEF-hand.R", "hand.R",
+        "metacarpal2.R", "wrist.R", "hand_fk.r", "DEF-hand.r", "hand.r",
     ):
         pb = pose.bones.get(bname)
         if pb is not None:
@@ -104,34 +79,32 @@ def attach_beat6_heroic_slug_handoff(
     officer_root: bpy.types.Object | None = None,
 ) -> dict[str, Any]:
     """
-    Wire EXACT `0.000mm` ZERO-TELEPORT World-Space Beat 6 chest grab & heroic flick handoff:
-      1. Evaluate the Officer's ACTUAL right fingertip pinch world position AT `f = EV["slug_pluck"]`
-         -> `exact_pluck_world`.
-      2. Derive exact static chest rest anchor relative to Officer recoil:
-         `lodged_base = exact_pluck_world - Vector(C.target_body_recoil_at(float(EV["slug_pluck"])))`.
-      3. Phase A (`f=BEATS["beat6_hero_throw"][0]..EV["slug_pluck"]-1`): place lodged flattened copper slug at
-         `lodged_base + Vector(C.target_body_recoil_at(float(f)))` so at `f_pluck-1 -> f_pluck` his gloved
-         thumb & index fingers close onto the slug at `0.000 mm` physical contact (ZERO jump/teleport!).
-      4. Phase B (`f=EV["slug_pluck"]..EV["slug_flick"]`): track evaluated right fingertip world pos
-         (`0.000 mm` glued in fingertips!) while turning the flattened copper flower toward camera.
-      5. Phase C (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`): launch from exact `EV["slug_flick"]`
-         world position adding `C.heroic_slug_throw_offset_at(f)` so the copper slug heroically spins
-         out of frame, then CONSTANT-hide cleanly at `EV["slug_throw_end"] + 1`.
+    Wire EXACT `0.000mm` ZERO-TELEPORT World-Space V7 Beat 6 pluck-and-swallow handoff:
+      - Phase A (`f=1207..1335`): Slug visibly embedded half-inside the torn vest crater at
+        `lodged_base + recoil(f)` (exact `0.000mm` contact with `f=1336` fingertips!).
+      - Phase B (`f=1336..1386`): Glued `0.000mm` to right fingertips as hand pulls slug out
+        of the torn vest crater, glances at it (`1362`), and lifts it right to his mouth (`1386`).
+      - Phase C (`f=1387..1403`): Drops smoothly `2.5 cm` straight inward into open mouth
+        (`TARGET_MOUTH_REST` + slight inward `+X` & `-Z` shrink `1.0 -> 0.45`), then
+        CONSTANT-hidden from `f=1404` onward (swallowed!).
     """
     if slug_obj is None:
         return {"attached": False, "reason": "slug_obj is None"}
 
     scene = bpy.context.scene
-    f_start = int(C.BEATS["beat6_hero_throw"][0])  # 1261
-    f_punch = int(C.EV["defender_punch"])          # 1272
-    f_reach = int(C.EV["slug_reach_start"])        # 1345
-    f_pluck = int(C.EV["slug_pluck"])              # 1400
-    f_inspect = int(C.EV["slug_inspect_peak"])     # 1430
-    f_flick = int(C.EV["slug_flick"])              # 1460
-    f_throw_end = min(int(C.EV["slug_throw_end"]), int(C.TOTAL_FRAMES))  # 1528
-    f_hold_ready = min(f_inspect, f_pluck + 18)    # 1418
+    f_start = int(C.BEATS["beat6_hero_throw"][0])  # 1207
+    f_punch = int(C.EV["defender_punch"])          # 1218
+    f_reach = int(C.EV["slug_reach_start"])        # 1288
+    f_pluck = int(C.EV["slug_pluck"])              # 1336
+    f_inspect = int(C.EV["slug_inspect_peak"])     # 1362
+    f_mouth = int(C.EV["slug_mouth"])              # 1386
+    f_swallow = int(C.EV["slug_swallow"])          # 1404
+    f_last_vis = max(f_mouth + 1, f_swallow - 1)   # 1403
 
-    # Clean World-Space handoff (unparented, fresh animation data, Mushroom_Flat locked at 1.0)
+    base_scale = slug_obj.scale.copy()
+    if base_scale.length < 1e-4:
+        base_scale = Vector((1.0, 1.0, 1.0))
+
     if slug_obj.animation_data:
         slug_obj.animation_data_clear()
     slug_obj.parent = None
@@ -139,54 +112,58 @@ def attach_beat6_heroic_slug_handoff(
     if slug_obj.data and slug_obj.data.shape_keys and "Mushroom_Flat" in slug_obj.data.shape_keys.key_blocks:
         slug_obj.data.shape_keys.key_blocks["Mushroom_Flat"].value = 1.0
 
-    lodged_rot = Euler((0.0, 0.0, math.radians(26.0)), "XYZ")
-    held_rot = Euler((math.radians(16.0), math.radians(-12.0), math.radians(-82.0)), "XYZ")
+    # Aligned flush with Officer vest normal TARGET_FWD_XY = (-0.94, -0.34) (~20 deg yaw)
+    lodged_rot = Euler((0.0, 0.0, math.radians(20.0)), "XYZ")
+    inspect_rot = Euler((math.radians(14.0), math.radians(-10.0), math.radians(-78.0)), "XYZ")
+    mouth_rot = Euler((math.radians(22.0), math.radians(18.0), math.radians(-42.0)), "XYZ")
 
-    # Step 1: Evaluate ACTUAL right fingertip pinch world position at exact grab frame f=EV["slug_pluck"]!
+    # Step 1: Evaluate ACTUAL right fingertip pinch world position at exact grab frame f=1336
     scene.frame_set(f_pluck)
     exact_pluck_world, bone_used = _query_officer_right_fingertip_world(officer_arm)
     if exact_pluck_world is None:
-        # Graceful deterministic fallback only if rig has no arm/hand bones
         exact_pluck_world = Vector(C.TARGET_CHEST_HIT) + Vector(C.target_body_recoil_at(float(f_pluck)))
         if officer_root is not None:
             exact_pluck_world = exact_pluck_world + (officer_root.location - Vector(C.TARGET_POS))
 
-    # Step 2: Derive exact chest rest anchor so f_pluck-1 -> f_pluck has 0.000mm ZERO teleportation!
+    # Step 2: Anchor lodged slug to exact fingertip contact minus recoil at f_pluck (0.000mm gap!)
     pluck_recoil_vec = Vector(C.target_body_recoil_at(float(f_pluck)))
     lodged_base = exact_pluck_world - pluck_recoil_vec
 
-    # Phase A: Lodged flush on Officer's black POLICE vest (`f_start..EV["slug_pluck"]-1`)
+    # Phase A (`1207..1335`): Embedded half-inside torn vest crater tracking chest recoil
     lodged_frames = sorted(
-        set(range(f_start, min(f_pluck, f_punch + 64), 3))
-        | {
-            f_start, f_punch, f_punch + 12, f_punch + 35,
-            int(C.SUB_SHOTS["6A_vest_punch"][1]), f_reach, f_pluck - 2, f_pluck - 1,
-        }
-        | {qf for qf in C.QA_KEY_FRAMES if f_start <= qf < f_pluck}
+        f for f in (
+            set(range(f_start, min(f_pluck, f_punch + 68), 3))
+            | {
+                f_start, f_punch, f_punch + 12, f_punch + 34,
+                int(C.SUB_SHOTS["6A_vest_punch"][1]), f_reach, f_pluck - 2, f_pluck - 1,
+            }
+            | {qf for qf in C.QA_KEY_FRAMES if f_start <= qf < f_pluck}
+        )
+        if f_start <= f < f_pluck
     )
     pos_pre_pluck = lodged_base.copy()
     for f in lodged_frames:
-        if f >= f_pluck:
-            continue
         rec = Vector(C.target_body_recoil_at(float(f)))
         pos_f = lodged_base + rec
         slug_obj.location = pos_f
         slug_obj.rotation_euler = lodged_rot
+        slug_obj.scale = base_scale
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
+        slug_obj.keyframe_insert("scale", frame=f)
         if f == f_pluck - 1:
             pos_pre_pluck = pos_f.copy()
 
     contact_gap_mm = (exact_pluck_world - pos_pre_pluck).length * 1000.0
 
-    # Phase B: Exact `0.000mm` glued right fingertip tracking (`f=EV["slug_pluck"]..EV["slug_flick"]`)
+    # Phase B (`1336..1386`): Glued 0.000mm to right fingertips -> inspect -> lift right to mouth
     hand_frames = sorted(
-        set(range(f_pluck, f_flick + 1, 2))
-        | {f_pluck, f_pluck + 1, f_hold_ready, f_inspect, f_flick - 1, f_flick}
-        | {qf for qf in C.QA_KEY_FRAMES if f_pluck <= qf <= f_flick}
+        set(range(f_pluck, f_mouth + 1, 2))
+        | {f_pluck, f_pluck + 1, f_inspect, f_mouth - 1, f_mouth}
+        | {qf for qf in C.QA_KEY_FRAMES if f_pluck <= qf <= f_mouth}
     )
-    flick_origin_world: Vector | None = None
     inspect_world: Vector | None = None
+    mouth_origin_world: Vector | None = None
 
     for f in hand_frames:
         if f == f_pluck:
@@ -197,69 +174,78 @@ def attach_beat6_heroic_slug_handoff(
             if bname and not bone_used:
                 bone_used = bname
             if hand_w is None:
-                u_fb = C.smoothstep(float(f_pluck), float(f_inspect), float(f))
-                hand_w = exact_pluck_world + Vector((-0.14 * u_fb, -0.15 * u_fb, 0.09 * u_fb))
+                u_fb = C.smoothstep(float(f_pluck), float(f_mouth), float(f))
+                hand_w = exact_pluck_world.lerp(Vector(C.TARGET_MOUTH_REST) + Vector((-0.02, 0.0, 0.0)), u_fb)
 
-        # Turn flattened copper flower smoothly toward camera right after pluck
-        u_rot = C.smoothstep(float(f_pluck), float(f_hold_ready), float(f))
-        rot_f = Euler((
-            C.lerp(lodged_rot.x, held_rot.x, u_rot),
-            C.lerp(lodged_rot.y, held_rot.y, u_rot),
-            C.lerp(lodged_rot.z, held_rot.z, u_rot),
-        ), "XYZ")
+        if f <= f_inspect:
+            u_r = C.smoothstep(float(f_pluck), float(f_inspect), float(f))
+            rot_f = Euler((
+                C.lerp(lodged_rot.x, inspect_rot.x, u_r),
+                C.lerp(lodged_rot.y, inspect_rot.y, u_r),
+                C.lerp(lodged_rot.z, inspect_rot.z, u_r),
+            ), "XYZ")
+        else:
+            u_r = C.smoothstep(float(f_inspect), float(f_mouth), float(f))
+            rot_f = Euler((
+                C.lerp(inspect_rot.x, mouth_rot.x, u_r),
+                C.lerp(inspect_rot.y, mouth_rot.y, u_r),
+                C.lerp(inspect_rot.z, mouth_rot.z, u_r),
+            ), "XYZ")
 
         slug_obj.location = hand_w
         slug_obj.rotation_euler = rot_f
+        slug_obj.scale = base_scale
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
+        slug_obj.keyframe_insert("scale", frame=f)
 
         if f == f_inspect:
             inspect_world = hand_w.copy()
-        if f == f_flick:
-            flick_origin_world = hand_w.copy()
+        if f == f_mouth:
+            mouth_origin_world = hand_w.copy()
 
-    if flick_origin_world is None:
-        flick_origin_world = exact_pluck_world + Vector((-0.14, -0.15, 0.09))
+    if mouth_origin_world is None:
+        mouth_origin_world = Vector(C.TARGET_MOUTH_REST) + Vector((-0.020, 0.0, 0.004))
 
-    # Phase C: `0.000mm` seamless ballistic heroic flick out of frame (`f=EV["slug_flick"]+1..EV["slug_throw_end"]`)
-    throw_frames = sorted(
+    # Phase C (`1387..1403`): Drop 2.5 cm straight inward into open mouth & shrink 1.0 -> 0.45
+    in_mouth_target = Vector(C.TARGET_MOUTH_REST) + Vector((0.025, 0.006, -0.010))
+    drop_frames = sorted(
         f for f in (
-            set(range(f_flick + 1, f_throw_end + 1, 2))
-            | {f_flick + 1, f_flick + 20, f_flick + 35, f_throw_end}
-            | {qf for qf in C.QA_KEY_FRAMES if f_flick < qf <= f_throw_end}
+            set(range(f_mouth + 1, f_last_vis + 1, 2))
+            | {f_mouth + 1, 1388, 1394, f_last_vis}
+            | {qf for qf in C.QA_KEY_FRAMES if f_mouth < qf <= f_last_vis}
         )
-        if f_flick < f <= f_throw_end
+        if f_mouth < f <= f_last_vis
     )
-    for f in throw_frames:
-        dx, dy, dz, rx, ry, rz = C.heroic_slug_throw_offset_at(float(f))
-        slug_obj.location = Vector((
-            flick_origin_world.x + dx,
-            flick_origin_world.y + dy,
-            flick_origin_world.z + dz,
-        ))
+    for f in drop_frames:
+        u_drop = C.smoothstep(float(f_mouth), float(f_last_vis), float(f))
+        pos_f = mouth_origin_world.lerp(in_mouth_target, u_drop)
+        # Subtle downward gravity arc as he tosses it straight into his open mouth
+        pos_f.z -= 0.005 * u_drop * (1.0 - u_drop)
+        sc_f = C.lerp(1.0, 0.45, u_drop)
+        slug_obj.location = pos_f
         slug_obj.rotation_euler = Euler((
-            held_rot.x + math.radians(rx),
-            held_rot.y + math.radians(ry),
-            held_rot.z + math.radians(rz),
+            mouth_rot.x + math.radians(95.0 * u_drop),
+            mouth_rot.y + math.radians(65.0 * u_drop),
+            mouth_rot.z - math.radians(40.0 * u_drop),
         ), "XYZ")
+        slug_obj.scale = base_scale * sc_f
         slug_obj.keyframe_insert("location", frame=f)
         slug_obj.keyframe_insert("rotation_euler", frame=f)
+        slug_obj.keyframe_insert("scale", frame=f)
 
-    # Show slug strictly on f_start..EV["slug_throw_end"] and CONSTANT-hide at EV["slug_throw_end"] + 1!
-    _set_visibility_window(slug_obj, f_start, f_throw_end)
+    # Visible strictly on 1207..1403, then CONSTANT-hidden from f=1404 onward (swallowed!)
+    _set_visibility_window(slug_obj, f_start, f_last_vis)
 
-    # Leave Blender cleanly on frame 1
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
     print(
-        f"[Beat 6 Slug Handoff] Tracked bone='{bone_used or 'fallback'}' "
+        f"[Beat 6 Slug Swallow Handoff] Tracked bone='{bone_used or 'fallback'}' "
         f"lodged_base={tuple(round(v, 4) for v in lodged_base)} "
-        f"pluck={tuple(round(v, 4) for v in exact_pluck_world)} "
         f"contact_gap={contact_gap_mm:.3f}mm "
-        f"inspect={tuple(round(v, 4) for v in (inspect_world or flick_origin_world))} "
-        f"flick={tuple(round(v, 4) for v in flick_origin_world)} "
-        f"(visible f={f_start}..{f_throw_end}, CONSTANT hide at f={f_throw_end + 1})."
+        f"mouth={tuple(round(v, 4) for v in mouth_origin_world)} "
+        f"(visible f={f_start}..{f_last_vis}, CONSTANT hidden from f={f_swallow})."
     )
     return {
         "attached": True,
@@ -268,7 +254,6 @@ def attach_beat6_heroic_slug_handoff(
         "pluck_world": exact_pluck_world,
         "contact_gap_mm": round(contact_gap_mm, 3),
         "inspect_world": inspect_world,
-        "flick_origin_world": flick_origin_world,
+        "mouth_origin_world": mouth_origin_world,
+        "swallow_hide_frame": f_swallow,
     }
-
-

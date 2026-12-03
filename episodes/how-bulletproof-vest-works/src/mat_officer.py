@@ -26,18 +26,19 @@ from mat_helpers import (  # noqa: E402
 _EYE_SHADOW_TOKENS = ("eye", "cornea", "sclera", "iris", "lash", "eyelash", "ocular")
 _LASH_TOKENS = ("lash", "eyelash")
 _EYE_CATCHLIGHT_TOKENS = ("eye", "cornea", "sclera", "iris", "ocular")
-_GLASS_TOKENS = ("glass", "goggle", "visor", "lens")
+_GLASS_TOKENS = ("glass", "goggle", "visor", "lens", "lenses", "sunglass", "eyewear", "shades")
+_GLASS_FRAME_TOKENS = ("frame", "rim", "temple", "strap", "rubber", "nose", "bridge", "hinge", "plastic")
 _SKIN_TOKENS = ("skin", "head", "face", "hand", "arm", "body", "neck", "ear", "human", "flesh")
 _NON_SKIN_TOKENS = (
     "eye", "cornea", "sclera", "iris", "lash", "eyelash", "ocular",
     "tooth", "teeth", "mouth", "tongue", "gum",
     "hair", "beard", "brow", "mustache", "moustache",
     "vest", "plate", "helmet", "boot", "shoe", "glove", "cloth", "shirt", "pant",
-    "trouser", "uniform", "glass", "goggle", "visor", "lens", "pouch", "belt",
-    "strap", "gear", "gun", "rifle", "pistol", "holster", "badge", "patch",
-    "armor", "tactical", "jacket", "sleeve", "collar", "metal", "buckle",
-    "zipper", "cap", "hat", "cordura", "nylon", "kevlar", "fabric", "carrier",
-    "webbing", "molle", "velcro", "police", "swat", "radio", "pack", "bag", "pad",
+    "trouser", "uniform", "glass", "goggle", "visor", "lens", "lenses", "sunglass",
+    "eyewear", "shades", "pouch", "belt", "strap", "gear", "gun", "rifle", "pistol",
+    "holster", "badge", "patch", "armor", "tactical", "jacket", "sleeve", "collar",
+    "metal", "buckle", "zipper", "cap", "hat", "cordura", "nylon", "kevlar", "fabric",
+    "carrier", "webbing", "molle", "velcro", "police", "swat", "radio", "pack", "bag", "pad",
 )
 _HAIR_TEETH_TOKENS = ("hair", "beard", "brow", "mustache", "moustache", "tooth", "teeth", "mouth", "tongue", "gum")
 _METAL_TOKENS = (
@@ -46,16 +47,102 @@ _METAL_TOKENS = (
 )
 
 
+def _clear_and_set(nt: Any, sock: Any, val: Any) -> None:
+    if sock is None:
+        return
+    for lk in list(sock.links):
+        nt.links.remove(lk)
+    sock.default_value = val
+
+
+def _apply_clear_tactical_lens_bsdf(nt: Any, bsdf: Any) -> None:
+    """Configure crisp clear-tinted tactical polycarbonate lenses (`Alpha=0.16`, `Roughness=0.04`)."""
+    _clear_and_set(nt, bsdf.inputs.get("Base Color"), (0.76, 0.79, 0.84, 1.0))
+    _clear_and_set(nt, bsdf.inputs.get("Metallic"), 0.0)
+    _clear_and_set(nt, bsdf.inputs.get("Roughness"), 0.04)
+    _clear_and_set(nt, bsdf.inputs.get("IOR"), 1.49)
+    _clear_and_set(nt, _get_bsdf_input(bsdf, "Specular IOR Level", "Specular"), 0.62)
+    _clear_and_set(nt, _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat"), 0.45)
+    _clear_and_set(nt, _get_bsdf_input(bsdf, "Coat Roughness", "Clearcoat Roughness"), 0.03)
+    _clear_and_set(nt, _get_bsdf_input(bsdf, "Transmission Weight", "Transmission"), 0.0)
+    _clear_and_set(nt, bsdf.inputs.get("Alpha"), 0.16)
+    _clear_and_set(nt, _get_bsdf_input(bsdf, "Emission Strength"), 0.0)
+
+
+def _lighten_eyewear_lens_material(mat: Any, nt: Any, bsdfs: list[tuple[Any, Any]]) -> None:
+    """Lighten dark sunglasses/visor lenses so Beat 1-2 fear & Beat 6D confused eyes read clearly."""
+    has_complex = any(
+        n.type in ("BSDF_GLASS", "BSDF_REFRACTION", "BSDF_GLOSSY", "MIX_SHADER", "GROUP")
+        for n in nt.nodes
+        if getattr(n, "name", "") != "Vest_ShadowBypass"
+    )
+    out_node = next(
+        (n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and getattr(n, "is_active_output", True)),
+        None,
+    ) or next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL"), None)
+
+    if bsdfs and not has_complex:
+        for sub_nt, bsdf in bsdfs:
+            _apply_clear_tactical_lens_bsdf(sub_nt, bsdf)
+    elif out_node is not None:
+        old_sb = nt.nodes.get("Vest_ShadowBypass")
+        if old_sb is not None:
+            nt.nodes.remove(old_sb)
+        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+        bsdf.name = "VestPKO_ClearTacticalLens"
+        bsdf.location = (out_node.location.x - 320, out_node.location.y)
+        _apply_clear_tactical_lens_bsdf(nt, bsdf)
+        for old_lk in list(out_node.inputs["Surface"].links):
+            nt.links.remove(old_lk)
+        nt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
+
+    _ensure_material_shadow_bypass(nt)
+    if hasattr(mat, "blend_method"):
+        try:
+            mat.blend_method = "BLEND"
+        except Exception:
+            pass
+
+
+def _is_eyewear_lens(
+    obj_tag: str, mat_tag: str, nt: Any, bsdfs: list[tuple[Any, Any]], n_slots: int
+) -> bool:
+    """Detect sunglasses/visor/goggle lenses while keeping opaque frames untouched."""
+    if any(tok in mat_tag for tok in _GLASS_FRAME_TOKENS):
+        return False
+    if any(tok in mat_tag for tok in _GLASS_TOKENS):
+        return True
+    if any(n.type in ("BSDF_GLASS", "BSDF_REFRACTION") for n in nt.nodes):
+        return True
+    has_trans, has_alpha, has_glossy = False, False, False
+    for _sub_nt, b in bsdfs:
+        tr_in = _get_bsdf_input(b, "Transmission Weight", "Transmission")
+        if tr_in is not None and not tr_in.is_linked and float(tr_in.default_value) > 0.20:
+            has_trans = True
+        al_in = b.inputs.get("Alpha")
+        if al_in is not None and not al_in.is_linked and float(al_in.default_value) < 0.95:
+            has_alpha = True
+        rg_in = b.inputs.get("Roughness")
+        if rg_in is not None and not rg_in.is_linked and float(rg_in.default_value) <= 0.25:
+            has_glossy = True
+    if has_trans:
+        return True
+    obj_has_glass = any(tok in obj_tag for tok in _GLASS_TOKENS) and not any(
+        tok in obj_tag for tok in _GLASS_FRAME_TOKENS
+    )
+    if not obj_has_glass or any(tok in mat_tag for tok in _METAL_TOKENS):
+        return False
+    return n_slots == 1 or any(tok in obj_tag for tok in ("lens", "lenses", "visor")) or has_alpha or has_glossy
+
+
 def polish_pko_officer_materials(root_obj: Any) -> int:
     """
     Non-destructive AAA studio polish for the Blendkit PKO Officer (`b176584e-0412-4876-80b2-1143545e09b6`):
-      - Walks all mesh descendants of `root_obj`
-      - Keeps ALL real 4K artist albedo/normal/roughness/metallic textures 100% intact
-      - Sets `visible_shadow = False` on eye/cornea/lash meshes + shadow bypass & crisp glossy catchlights
-      - Tunes skin `Subsurface Weight = 0.22`, `Roughness <= 0.48`, plus AgX warm grade & subtle crevice AO
-      - Keeps vest & uniform crisp matte dark (`Roughness >= 0.62`, `Sheen Weight <= 0.08`) under bright studio light
-
-    Returns the count of unique materials polished.
+      - Keeps ALL real 4K artist albedo/normal/roughness/metallic textures intact on skin/gear
+      - Sets `visible_shadow = False` on eye/cornea/lash/lens meshes + shadow bypass & catchlights
+      - Lightens dark sunglasses/visor lenses (`Alpha=0.16`, `Base Color=(0.76,0.79,0.84)`, `Roughness=0.04`)
+      - Tunes skin `Subsurface Weight = 0.22`, `Roughness <= 0.48`, AgX warm grade & subtle crevice AO
+      - Keeps vest & uniform crisp matte dark (`Roughness >= 0.62`, `Sheen Weight <= 0.08`)
     """
     meshes = _collect_mesh_descendants(root_obj)
     polished_ids: set[int] = set()
@@ -101,29 +188,19 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
                     )
                 )
             )
-            is_glass = any(tok in tag for tok in _GLASS_TOKENS)
-            if not is_glass:
-                for _sub_nt, b in bsdfs:
-                    tr_in = _get_bsdf_input(b, "Transmission Weight", "Transmission")
-                    if tr_in is not None and not tr_in.is_linked and float(tr_in.default_value) > 0.35:
-                        is_glass = True
-                        break
-                if any(n.type in ("BSDF_GLASS", "BSDF_REFRACTION") for n in nt.nodes):
-                    is_glass = True
+            is_glass = (
+                not is_lash
+                and not is_eye_catchlight
+                and _is_eyewear_lens(obj_tag, mat_tag, nt, bsdfs, len(slot_mats))
+            )
 
             # 1. Eyes & Cornea: shadow bypass + cornea catchlights vs deep contrast-graded inner iris/sclera
             if is_eye_catchlight:
                 _ensure_material_shadow_bypass(nt)
-                is_cornea = "cornea" in tag or "wet" in tag or "tear" in tag or is_glass
+                is_cornea = "cornea" in tag or "wet" in tag or "tear" in tag or any(tok in tag for tok in _GLASS_TOKENS)
                 for sub_nt, bsdf in bsdfs:
                     if is_cornea:
-                        _clamp_scalar_socket(
-                            sub_nt,
-                            bsdf.inputs.get("Roughness"),
-                            "MINIMUM",
-                            0.03,
-                            "VestPKO_EyeRoughMax",
-                        )
+                        _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MINIMUM", 0.03, "VestPKO_EyeRoughMax")
                         coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
                         if coat_in is not None and not coat_in.is_linked:
                             coat_in.default_value = max(float(coat_in.default_value), 0.90)
@@ -138,20 +215,8 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
                             sp_in.default_value = max(float(sp_in.default_value), 0.55)
                     else:
                         _insert_eye_iris_grade(sub_nt, bsdf)
-                        _clamp_scalar_socket(
-                            sub_nt,
-                            bsdf.inputs.get("Roughness"),
-                            "MAXIMUM",
-                            0.15,
-                            "VestPKO_EyeRoughMin",
-                        )
-                        _clamp_scalar_socket(
-                            sub_nt,
-                            bsdf.inputs.get("Roughness"),
-                            "MINIMUM",
-                            0.18,
-                            "VestPKO_EyeRoughMax",
-                        )
+                        _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MAXIMUM", 0.15, "VestPKO_EyeRoughMin")
+                        _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MINIMUM", 0.18, "VestPKO_EyeRoughMax")
                         coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
                         if coat_in is not None and not coat_in.is_linked:
                             coat_in.default_value = 0.28
@@ -166,9 +231,22 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
                             sp_in.default_value = 0.38
                 continue
 
-            # 2. Lashes / Glasses / Visors: clean shadow bypass without altering artist textures
-            if is_lash or is_glass:
+            # 2. Lashes (shadow bypass) & Sunglasses / Visor Lenses (clear tactical glass so eyes read clearly!)
+            if is_lash:
                 _ensure_material_shadow_bypass(nt)
+                continue
+            if is_glass:
+                _lighten_eyewear_lens_material(mat, nt, bsdfs)
+                if len(slot_mats) == 1:
+                    try:
+                        mesh_obj.visible_shadow = False
+                    except Exception:
+                        pass
+                print(
+                    f"[MatOfficer] Lightened eyewear lens '{mat.name}' on '{mesh_obj.name}' "
+                    f"(Alpha=0.16, BaseColor=(0.76,0.79,0.84), Roughness=0.04)",
+                    flush=True,
+                )
                 continue
 
             # 3. Skin: preserve 4K pores + AgX warm grade + Subsurface Weight = 0.22 + Roughness <= 0.48
@@ -215,14 +293,7 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
                     sss_rad = _get_bsdf_input(bsdf, "Subsurface Radius")
                     if sss_rad is not None and not sss_rad.is_linked:
                         sss_rad.default_value = (1.0, 0.35, 0.20)
-                    _clamp_scalar_socket(
-                        sub_nt,
-                        bsdf.inputs.get("Roughness"),
-                        "MINIMUM",
-                        0.48,
-                        "VestPKO_SkinRoughMax",
-                        unlinked_floor=0.36,
-                    )
+                    _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MINIMUM", 0.48, "VestPKO_SkinRoughMax", unlinked_floor=0.36)
                     sp_in = _get_bsdf_input(bsdf, "Specular IOR Level", "Specular")
                     if sp_in is not None and not sp_in.is_linked:
                         sp_in.default_value = 0.42
@@ -230,46 +301,24 @@ def polish_pko_officer_materials(root_obj: Any) -> int:
 
             # 4. Hair / Beard / Teeth: keep real 4K artist maps intact, keep hair natural matte
             if any(tok in tag for tok in _HAIR_TEETH_TOKENS):
-                is_hair = any(tok in tag for tok in ("hair", "beard", "brow", "mustache", "moustache"))
-                if is_hair:
+                if any(tok in tag for tok in ("hair", "beard", "brow", "mustache", "moustache")):
                     for sub_nt, bsdf in bsdfs:
                         _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MAXIMUM", 0.50, "VestPKO_HairRoughMin")
-                        _clamp_scalar_socket(
-                            sub_nt,
-                            _get_bsdf_input(bsdf, "Sheen Weight", "Sheen"),
-                            "MINIMUM",
-                            0.10,
-                            "VestPKO_HairSheenMax",
-                        )
+                        _clamp_scalar_socket(sub_nt, _get_bsdf_input(bsdf, "Sheen Weight", "Sheen"), "MINIMUM", 0.10, "VestPKO_HairSheenMax")
                 continue
 
             # 5. Metallic Badges / Buckles / Hardware vs Crisp Matte Dark Vest & Uniform
             is_metal_hw = any(tok in mat_tag for tok in _METAL_TOKENS) or any(tok in obj_tag for tok in _METAL_TOKENS)
             for sub_nt, bsdf in bsdfs:
                 met_in = bsdf.inputs.get("Metallic")
-                is_metallic_bsdf = is_metal_hw or (
-                    met_in is not None and not met_in.is_linked and float(met_in.default_value) > 0.55
-                )
-                if is_metallic_bsdf:
+                if is_metal_hw or (met_in is not None and not met_in.is_linked and float(met_in.default_value) > 0.55):
                     if bsdf.inputs.get("Base Color") is not None:
                         _insert_subtle_cycles_ao(sub_nt, bsdf, ao_fac=0.24, ao_dist=0.10)
                     continue
 
                 # Vest, uniform, tactical fabric, pouches, straps, gloves: crisp matte dark + preserved 4K maps
-                _clamp_scalar_socket(
-                    sub_nt,
-                    bsdf.inputs.get("Roughness"),
-                    "MAXIMUM",
-                    0.62,
-                    "VestPKO_VestRoughMin",
-                )
-                _clamp_scalar_socket(
-                    sub_nt,
-                    _get_bsdf_input(bsdf, "Sheen Weight", "Sheen"),
-                    "MINIMUM",
-                    0.08,
-                    "VestPKO_VestSheenMax",
-                )
+                _clamp_scalar_socket(sub_nt, bsdf.inputs.get("Roughness"), "MAXIMUM", 0.62, "VestPKO_VestRoughMin")
+                _clamp_scalar_socket(sub_nt, _get_bsdf_input(bsdf, "Sheen Weight", "Sheen"), "MINIMUM", 0.08, "VestPKO_VestSheenMax")
                 coat_in = _get_bsdf_input(bsdf, "Coat Weight", "Clearcoat")
                 if coat_in is not None and not coat_in.is_linked:
                     coat_in.default_value = 0.0

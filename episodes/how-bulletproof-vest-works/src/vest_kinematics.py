@@ -245,20 +245,30 @@ def stage2_bullet_state_at(f: float) -> dict[str, float]:
 
 
 def target_body_recoil_at(f: float) -> tuple[float, float, float]:
-    """Crisp realistic chest jolt on Beat 2B impact (f=255) & Beat 6 vest punch (f=1274)."""
+    """Crisp chest jolt on Beat 2B impact (f=255), Beat 6A vest punch (1218) & Beat 6C belly blast (1434)."""
     c = _vc()
     ev = c.EV
     f_b2_end = float(c.BEATS["beat2_bullet_hit"][1])  # 294.0
     if ev["vest_chest_hit"] <= f <= f_b2_end:
         u = smoothstep(float(ev["vest_chest_hit"]), f_b2_end - 6.0, f)
-        return (0.042 * u, 0.014 * u, -0.010 * u)
+        return (0.042 * u, 0.0, -0.010 * u)
     if f < ev["defender_punch"]:
         return (0.0, 0.0, 0.0)
+    dx, dy, dz = 0.0, 0.0, 0.0
     if f <= ev["defender_punch"] + 20.0:
         u = smoothstep(float(ev["defender_punch"]), float(ev["defender_punch"] + 13.0), f)
-        return (0.072 * u, 0.018 * u, -0.016 * u)
-    u_rec = 1.0 - smoothstep(float(ev["defender_punch"] + 20.0), float(ev["defender_punch"] + 74.0), f)
-    return (0.072 * u_rec, 0.018 * u_rec, -0.016 * u_rec)
+        dx, dy, dz = 0.068 * u, 0.012 * u, -0.016 * u
+    elif f < ev["defender_punch"] + 74.0:
+        u_rec = 1.0 - smoothstep(float(ev["defender_punch"] + 20.0), float(ev["defender_punch"] + 74.0), f)
+        dx, dy, dz = 0.068 * u_rec, 0.012 * u_rec, -0.016 * u_rec
+    f_blast = float(ev.get("belly_blast", 1434))
+    if f_blast <= f <= f_blast + 48.0:
+        u_in = smoothstep(f_blast, f_blast + 8.0, f)
+        u_out = 1.0 - smoothstep(f_blast + 12.0, f_blast + 44.0, f)
+        b_env = u_in * u_out
+        dx += 0.022 * b_env
+        dz += 0.028 * b_env
+    return (dx, dy, dz)
 
 
 def heroic_slug_throw_offset_at(f: float) -> tuple[float, float, float, float, float, float]:

@@ -1,16 +1,16 @@
 """
 generate_audio.py — Master 48 kHz Broadcast Audio Orchestrator for
-`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 26.0 s @ 60 fps).
+`how-bulletproof-vest-works` ("How a Bulletproof Vest Works", 26.5 s @ 60 fps).
 
 Orchestrates the 5-file modular audio pipeline:
   1. `gen_voice.py`     -> `audio/output/voice_stem.wav` + `audio/output/voice_manifest.json`
   2. `gen_subtitles.py` -> `subtitles/subtitles.ass` + `subtitles/subtitles.srt`
-  3. `gen_sfx.py`       -> `audio/output/sfx_stem.wav` (3-layer cinema Foley synced ±1f to EV)
-  4. `gen_bgm.py`       -> `audio/output/bgm_stem.wav` (Upbeat-curious D-major science underscore + impact mute)
+  3. `gen_sfx.py`       -> `audio/output/sfx_stem.wav` (3-layer cinema & comedy Foley synced ±1f to EV)
+  4. `gen_bgm.py`       -> `audio/output/bgm_stem.wav` (Upbeat-curious D-major underscore + dual mutes)
   5. Master Mix         -> Dynamic vocal-pocket EQ (`240-3600 Hz`, `-3.8 dB`) + `-11.0 dB` sidechain
                            BGM ducking + transient-preserving `-3.2 dB` sustained mid SFX bed ducking
-                           + climax impact mute + EBU R128 mastering (`-14.0 ± 0.15 LUFS`, `<= -1.5 dBFS`) ->
-                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 26.000 s).
+                           + climax & comedy mutes + EBU R128 mastering (`-14.0 ± 0.15 LUFS`, `<= -1.5 dBFS`) ->
+                           `audio/output/master_audio.wav` (48000 Hz, 16-bit stereo, exact 26.500 s).
 
 Usage:
     python3 episodes/how-bulletproof-vest-works/audio/generate_audio.py --rebuild-all
@@ -124,19 +124,23 @@ def _duck_sfx_sustained_mid(sfx: np.ndarray, activity: np.ndarray, duck_db: floa
 
 
 def _enforce_bgm_climax_mute(bgm: np.ndarray) -> np.ndarray:
-    """Guarantee exact 0.0 digital silence across `EV['bgm_silence_start']..EV['bgm_resume']`."""
+    """Guarantee exact 0.0 digital silence across climax mute and 300ms pre-belly-blast comedy mute."""
     out = bgm.copy()
-    s0 = int(round(C.ev_s("bgm_silence_start") * SR))
-    s1 = int(round(C.ev_s("bgm_resume") * SR))
     fade = int(round(0.012 * SR))
-    if 0 < s0 < s1 < N_SAMPLES:
-        out[s0:s1] = 0.0
-        if s0 >= fade:
-            ramp_dn = (0.5 + 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, fade))).astype(np.float32)
-            out[s0 - fade : s0] *= ramp_dn[:, None]
-        if s1 + fade <= N_SAMPLES:
-            ramp_up = (0.5 - 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, fade))).astype(np.float32)
-            out[s1 : s1 + fade] *= ramp_up[:, None]
+    windows = [(C.ev_s("bgm_silence_start"), C.ev_s("bgm_resume"))]
+    if "belly_blast" in C.EV:
+        bb_s = C.ev_s("belly_blast")
+        windows.append((bb_s - 0.300, bb_s))
+    for t0, t1 in windows:
+        s0, s1 = int(round(t0 * SR)), int(round(t1 * SR))
+        if 0 < s0 < s1 < N_SAMPLES:
+            out[s0:s1] = 0.0
+            if s0 >= fade:
+                ramp_dn = (0.5 + 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, fade))).astype(np.float32)
+                out[s0 - fade : s0] *= ramp_dn[:, None]
+            if s1 + fade <= N_SAMPLES:
+                ramp_up = (0.5 - 0.5 * np.cos(math.pi * np.linspace(0.0, 1.0, fade))).astype(np.float32)
+                out[s1 : s1 + fade] *= ramp_up[:, None]
     return out
 
 

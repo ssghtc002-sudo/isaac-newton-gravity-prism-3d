@@ -30,14 +30,14 @@ from mat_vest_layers import (  # noqa: E402
     build_kevlar_weave_material, build_outer_nylon_material, build_trauma_foam_material,
 )
 from mat_vfx_labels import (  # noqa: E402
-    build_gunsmoke_material, build_impact_dust_material, build_impact_spark_material,
-    build_muzzle_flame_core_material, build_muzzle_flash_material,
+    build_callout_label_materials, build_gunsmoke_material, build_impact_dust_material,
+    build_impact_spark_material, build_muzzle_flame_core_material, build_muzzle_flash_material,
     build_plaque_obsidian_material, build_plaque_text_material,
 )
 
 
 def build_all_materials() -> dict[str, bpy.types.Material]:
-    return {
+    mats: dict[str, bpy.types.Material] = {
         "copper_clean": build_copper_bullet_material("Mat_Copper_9mm_Clean", scarred=False),
         "copper_mushroom": build_copper_bullet_material("Mat_Copper_9mm_Mushroom", scarred=True),
         "glock_slide": build_glock_slide_material("Mat_Glock_Slide_Silver"),
@@ -94,6 +94,8 @@ def build_all_materials() -> dict[str, bpy.types.Material]:
         "impact_spark": build_impact_spark_material("Mat_Impact_Spark"),
         "impact_dust": build_impact_dust_material("Mat_Impact_Dust"),
     }
+    build_callout_label_materials(mats)
+    return mats
 
 
 __all__ = [

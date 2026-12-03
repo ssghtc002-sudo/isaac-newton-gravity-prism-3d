@@ -26,6 +26,8 @@ from hg_bullets import build_bullets  # noqa: E402
 from hg_gun_build import build_hero_glock  # noqa: E402
 from hg_slug_handoff import attach_beat6_heroic_slug_handoff  # noqa: E402
 from hg_stage2_rig import build_stage2_vest_layers  # noqa: E402
+from hg_swallow_blast_vfx import build_swallow_blast_vfx  # noqa: E402
+from hg_vest_crater import build_officer_vest_crater  # noqa: E402
 
 
 def build_vest_layers_and_bullets(
@@ -44,11 +46,15 @@ def build_all_hero_props(mats: dict[str, bpy.types.Material]) -> dict[str, Any]:
     glock = build_hero_glock(col, mats)
     bullets = build_bullets(col, mats)
     layers = build_stage2_vest_layers(col, mats)
+    vest_crater = build_officer_vest_crater(col, mats)
+    swallow_blast = build_swallow_blast_vfx(col, mats)
     return {
         "collection": col,
         "glock": glock,
         "bullets": bullets,
         "layers": layers,
+        "vest_crater": vest_crater,
+        "swallow_blast": swallow_blast,
     }
 
 
@@ -57,6 +63,8 @@ __all__ = [
     "build_all_hero_props",
     "build_bullets",
     "build_hero_glock",
+    "build_officer_vest_crater",
     "build_stage2_vest_layers",
+    "build_swallow_blast_vfx",
     "build_vest_layers_and_bullets",
 ]

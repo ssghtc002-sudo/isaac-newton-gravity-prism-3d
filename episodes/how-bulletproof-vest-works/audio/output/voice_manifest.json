@@ -1,13 +1,13 @@
 {
   "episode": "how-bulletproof-vest-works",
   "title": "How a Bulletproof Vest Works",
-  "audioVersion": "v4.1",
-  "duration_s": 26.0,
+  "audioVersion": "v5.0",
+  "duration_s": 26.5,
   "voice": "en-US-BrianNeural",
   "pitch": "-1Hz",
   "sampleRate": 48000,
   "fps": 60,
-  "totalSamples": 1248000,
+  "totalSamples": 1272000,
   "truncatedWords": 0,
   "lines": [
     {
@@ -180,13 +180,13 @@
         },
         {
           "word": "woven",
-          "start_s": 7.4255,
-          "end_s": 7.6755
+          "start_s": 7.4254,
+          "end_s": 7.6754
         },
         {
           "word": "Kevlar,",
           "start_s": 7.6874,
-          "end_s": 8.1398
+          "end_s": 8.1397
         },
         {
           "word": "a",
@@ -196,17 +196,17 @@
         {
           "word": "catch",
           "start_s": 8.317,
-          "end_s": 8.6266
+          "end_s": 8.6265
         },
         {
           "word": "net,",
-          "start_s": 8.6385,
+          "start_s": 8.6384,
           "end_s": 8.8408
         },
         {
           "word": "and",
           "start_s": 8.9045,
-          "end_s": 8.9998
+          "end_s": 8.9997
         },
         {
           "word": "foam.",
@@ -335,7 +335,7 @@
       "beat": "beat5_net_stop",
       "voice": "en-US-BrianNeural",
       "start_s": 15.9,
-      "end_s": 19.7867,
+      "end_s": 19.7864,
       "text": "Now wide and blunt, the Kevlar net catches it, while trauma foam stops it dead.",
       "rate": "+5%",
       "atempo": 1.0,
@@ -366,57 +366,57 @@
         {
           "word": "the",
           "start_s": 16.9122,
-          "end_s": 17.006
+          "end_s": 17.0057
         },
         {
           "word": "Kevlar",
-          "start_s": 17.0179,
-          "end_s": 17.375
+          "start_s": 17.0176,
+          "end_s": 17.3747
         },
         {
           "word": "net",
-          "start_s": 17.387,
-          "end_s": 17.5655
+          "start_s": 17.3866,
+          "end_s": 17.5652
         },
         {
           "word": "catches",
-          "start_s": 17.5775,
-          "end_s": 17.9941
+          "start_s": 17.5771,
+          "end_s": 17.9938
         },
         {
           "word": "it,",
-          "start_s": 18.006,
-          "end_s": 18.137
+          "start_s": 18.0057,
+          "end_s": 18.1366
         },
         {
           "word": "while",
-          "start_s": 18.1727,
-          "end_s": 18.375
+          "start_s": 18.1724,
+          "end_s": 18.3747
         },
         {
           "word": "trauma",
-          "start_s": 18.387,
-          "end_s": 18.6965
+          "start_s": 18.3866,
+          "end_s": 18.6962
         },
         {
           "word": "foam",
-          "start_s": 18.7084,
-          "end_s": 18.9822
+          "start_s": 18.7081,
+          "end_s": 18.9819
         },
         {
           "word": "stops",
-          "start_s": 18.9941,
-          "end_s": 19.3394
+          "start_s": 18.9938,
+          "end_s": 19.3391
         },
         {
           "word": "it",
-          "start_s": 19.3512,
-          "end_s": 19.4465
+          "start_s": 19.3509,
+          "end_s": 19.4462
         },
         {
           "word": "dead.",
-          "start_s": 19.4584,
-          "end_s": 19.7867
+          "start_s": 19.4581,
+          "end_s": 19.7864
         }
       ]
     },
@@ -424,74 +424,79 @@
       "id": "beat6",
       "beat": "beat6_hero_throw",
       "voice": "en-US-BrianNeural",
-      "start_s": 20.98,
-      "end_s": 23.7241,
-      "text": "You just feel a heavy punch \u2014 then flick the flattened slug away.",
-      "rate": "+4%",
+      "start_s": 20.15,
+      "end_s": 22.9684,
+      "text": "You just feel a heavy punch \u2014 then pull the flattened slug right off.",
+      "rate": "+8%",
       "atempo": 1.0,
       "pause_before_ms": 140,
-      "actual_gap_before_ms": 1193.3,
+      "actual_gap_before_ms": 363.6,
       "exact_word_boundary": true,
       "words": [
         {
           "word": "You",
-          "start_s": 20.98,
-          "end_s": 21.0289
+          "start_s": 20.15,
+          "end_s": 20.2007
         },
         {
           "word": "just",
-          "start_s": 21.0409,
-          "end_s": 21.2091
+          "start_s": 20.2123,
+          "end_s": 20.3859
         },
         {
           "word": "feel",
-          "start_s": 21.2212,
-          "end_s": 21.3894
+          "start_s": 20.3974,
+          "end_s": 20.5711
         },
         {
           "word": "a",
-          "start_s": 21.4015,
-          "end_s": 21.4375
+          "start_s": 20.5826,
+          "end_s": 20.6174
         },
         {
           "word": "heavy",
-          "start_s": 21.4495,
-          "end_s": 21.726
+          "start_s": 20.6289,
+          "end_s": 20.8951
         },
         {
           "word": "punch,",
-          "start_s": 21.738,
-          "end_s": 22.1467
+          "start_s": 20.9067,
+          "end_s": 21.2771
         },
         {
           "word": "then",
-          "start_s": 22.1707,
-          "end_s": 22.339
+          "start_s": 21.3002,
+          "end_s": 21.4623
         },
         {
-          "word": "flick",
-          "start_s": 22.351,
-          "end_s": 22.6034
+          "word": "pull",
+          "start_s": 21.4738,
+          "end_s": 21.659
         },
         {
           "word": "the",
-          "start_s": 22.6154,
-          "end_s": 22.6875
+          "start_s": 21.6706,
+          "end_s": 21.7516
         },
         {
           "word": "flattened",
-          "start_s": 22.6995,
-          "end_s": 23.0601
+          "start_s": 21.7632,
+          "end_s": 22.1104
         },
         {
           "word": "slug",
-          "start_s": 23.0721,
-          "end_s": 23.3606
+          "start_s": 22.122,
+          "end_s": 22.4576
         },
         {
-          "word": "away.",
-          "start_s": 23.3726,
-          "end_s": 23.7241
+          "word": "right",
+          "start_s": 22.4692,
+          "end_s": 22.6544
+        },
+        {
+          "word": "off.",
+          "start_s": 22.666,
+          "end_s": 22.9684
         }
       ]
     }

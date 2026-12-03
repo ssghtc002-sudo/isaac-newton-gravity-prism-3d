@@ -5,6 +5,7 @@ for `how-bulletproof-vest-works`.
 from __future__ import annotations
 
 import math
+from typing import Any
 
 import bmesh
 import bpy
@@ -224,5 +225,107 @@ def _add_curved_front_strip(
     f_start.material_index = mat_idx
     f_end = bm.faces.new(rings[-1])
     f_end.material_index = mat_idx
+
+
+def _build_shoulder_buckle_straps(
+    name: str,
+    width_y: float,
+    height_z: float,
+    thickness: float,
+    strap_mat: bpy.types.Material,
+    buckle_mat: bpy.types.Material,
+    stitch_mat: bpy.types.Material,
+    col: bpy.types.Collection,
+) -> bpy.types.Object:
+    """
+    Build sculpted left & right tactical plate-carrier shoulder straps arching over the upper
+    SAPI collar shoulders (`y = ±0.040..±0.064`, leaving center `|y| < 0.036` 100% clear for
+    the Beat 3 leader pin) with matte-black polymer side-release buckle clips & bar-tack keepers.
+    """
+    half_y = 0.5 * width_y
+    half_z = 0.5 * height_z
+    bm = bmesh.new()
+
+    def _add_box_seg(
+        x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, mat_idx: int
+    ) -> None:
+        vs = [
+            bm.verts.new((x0, y0, z0)), bm.verts.new((x1, y0, z0)),
+            bm.verts.new((x1, y1, z0)), bm.verts.new((x0, y1, z0)),
+            bm.verts.new((x0, y0, z1)), bm.verts.new((x1, y0, z1)),
+            bm.verts.new((x1, y1, z1)), bm.verts.new((x0, y1, z1)),
+        ]
+        for q in (
+            (0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4),
+            (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7),
+        ):
+            f = bm.faces.new((vs[q[0]], vs[q[1]], vs[q[2]], vs[q[3]]))
+            f.material_index = mat_idx
+
+    # Arch waypoints: (dx_from_front_surf, z_offset_from_top, strap_thick)
+    arch_pts = (
+        (-0.0012, -0.022, 0.0044),
+        (-0.0018, -0.010, 0.0046),
+        (-0.0008, +0.003, 0.0048),
+        (+0.0045, +0.012, 0.0048),
+        (+0.0140, +0.016, 0.0046),
+        (+0.0250, +0.014, 0.0044),
+        (+0.0335, +0.006, 0.0040),
+        (+0.0365, -0.004, 0.0036),
+    )
+
+    for side in (-1.0, 1.0):
+        yc = side * 0.052
+        hw = 0.0120
+        x_base = 0.014 * ((yc / half_y) ** 2) - 0.5 * thickness
+        rings: list[list[Any]] = []
+        n_ap = len(arch_pts)
+        for k, (dx, dz, st) in enumerate(arch_pts):
+            # Local tangent in XZ for clean strap thickness normal
+            dx_p = arch_pts[min(n_ap - 1, k + 1)][0] - arch_pts[max(0, k - 1)][0]
+            dz_p = arch_pts[min(n_ap - 1, k + 1)][1] - arch_pts[max(0, k - 1)][1]
+            tl = max(1e-6, math.hypot(dx_p, dz_p))
+            nx, nz = -dz_p / tl, dx_p / tl
+            cx, cz = x_base + dx, half_z + dz
+            ht = 0.5 * st
+            rings.append([
+                bm.verts.new((cx - nx * ht, yc - hw, cz - nz * ht)),
+                bm.verts.new((cx + nx * ht, yc - hw, cz + nz * ht)),
+                bm.verts.new((cx + nx * ht, yc + hw, cz + nz * ht)),
+                bm.verts.new((cx - nx * ht, yc + hw, cz - nz * ht)),
+            ])
+        for k in range(n_ap - 1):
+            for c in range(4):
+                nc = (c + 1) % 4
+                f = bm.faces.new((rings[k][c], rings[k][nc], rings[k + 1][nc], rings[k + 1][c]))
+                f.material_index = 0
+        bm.faces.new(list(reversed(rings[0]))).material_index = 0
+        bm.faces.new(rings[-1]).material_index = 0
+
+        # Sculpted matte-polymer side-release shoulder buckle seated on front upper strap
+        bx_f = x_base - 0.0066
+        bx_b = x_base + 0.0008
+        bz0, bz1 = half_z - 0.015, half_z + 0.001
+        _add_box_seg(bx_f, bx_b, yc - 0.0138, yc + 0.0138, bz0, bz1, mat_idx=1)
+        # Side release latch ears + raised center keeper bar
+        _add_box_seg(bx_f + 0.0012, bx_b - 0.0006, yc - 0.0160, yc + 0.0160, bz0 + 0.004, bz1 - 0.004, mat_idx=1)
+        _add_box_seg(bx_f - 0.0012, bx_f + 0.0010, yc - 0.0115, yc + 0.0115, bz0 + 0.0055, bz1 - 0.0055, mat_idx=1)
+        # Stitched Velcro keeper tab directly below buckle
+        _add_box_seg(x_base - 0.0042, x_base + 0.0004, yc - 0.0108, yc + 0.0108, bz0 - 0.0055, bz0 - 0.0020, mat_idx=2)
+
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    mesh = bpy.data.meshes.new(name)
+    mesh.materials.append(strap_mat)
+    mesh.materials.append(buckle_mat)
+    mesh.materials.append(stitch_mat)
+    bm.to_mesh(mesh)
+    bm.free()
+    for p in mesh.polygons:
+        p.use_smooth = True
+
+    obj = bpy.data.objects.new(name, mesh)
+    col.objects.link(obj)
+    return obj
+
 
 
