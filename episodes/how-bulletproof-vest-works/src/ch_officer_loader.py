@@ -19,6 +19,7 @@ for _p in (str(_THIS_DIR), str(_REPO_SRC_DIR), "/opt/newton_repo/src"):
         sys.path.insert(0, _p)
 
 import cc0_assets as cc0  # noqa: E402
+import cc0_clean_cache  # noqa: E402
 import vest_contract as C  # noqa: E402
 import vest_materials  # noqa: E402
 from ch_mpfb_fallback import _build_mpfb_officer_fallback  # noqa: E402
@@ -100,16 +101,45 @@ def _build_target_officer(col: bpy.types.Collection) -> dict[str, Any]:
     loaded_ok = False
     t_root: bpy.types.Object | None = None
     try:
-        t_root = cc0.load_blendkit_model(
+        raw_path = cc0.fetch_blendkit_asset(OFFICER_ASSET_ID, asset_type="model")
+        clean_path = cc0_clean_cache.resolve_clean_blend_path(
+            raw_path,
             OFFICER_ASSET_ID,
-            root_name="Target_Officer_Root",
-            collection=col,
-            target_max_dim_m=TARGET_HEIGHT_M,
-            ground_z0=True,
+            cache_root=raw_path.parent.parent,
         )
-        loaded_ok = t_root is not None
+        if clean_path != raw_path and clean_path.is_file():
+            try:
+                t_root = cc0.import_3d_asset(
+                    clean_path,
+                    root_name="Target_Officer_Root",
+                    collection=col,
+                    target_max_dim_m=TARGET_HEIGHT_M,
+                    ground_z0=True,
+                )
+            except Exception as clean_err:
+                print(f"[Characters CleanCache] Clean blend load failed ({clean_err}); falling back to raw!")
+                t_root = None
+        if t_root is None:
+            t_root = cc0.import_3d_asset(
+                raw_path,
+                root_name="Target_Officer_Root",
+                collection=col,
+                target_max_dim_m=TARGET_HEIGHT_M,
+                ground_z0=True,
+            )
     except Exception as err:
-        print(f"[Characters Fallback] Blendkit PKO Officer '{OFFICER_ASSET_ID}' failed ({err}); switching to MPFB2!")
+        print(f"[Characters Fallback] Clean/raw import failed ({err}); retrying via load_blendkit_model...")
+        try:
+            t_root = cc0.load_blendkit_model(
+                OFFICER_ASSET_ID,
+                root_name="Target_Officer_Root",
+                collection=col,
+                target_max_dim_m=TARGET_HEIGHT_M,
+                ground_z0=True,
+            )
+        except Exception as err2:
+            print(f"[Characters Fallback] Blendkit PKO Officer '{OFFICER_ASSET_ID}' failed ({err2}); switching to MPFB2!")
+    loaded_ok = t_root is not None
 
     if not loaded_ok or t_root is None:
         officer = _build_mpfb_officer_fallback(col, world_pos, target_fwd_xy)

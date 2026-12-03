@@ -45,6 +45,17 @@ def prewarm_v17_assets(
         try:
             p = cc0.fetch_blendkit_asset(aid, asset_type="model", cache_dir=cc0_root)
             print(f"[Prewarm Blendkit] {bk_key} ({aid[:8]}) -> {p.name} ({p.stat().st_size / 1e6:.1f} MB)", flush=True)
+            if bk_key == "hero_officer_blendkit":
+                try:
+                    import cc0_clean_cache  # noqa: E402
+
+                    clean_p = cc0_clean_cache.resolve_clean_blend_path(p, aid, cache_root=cc0_root)
+                    print(
+                        f"[Prewarm CleanCache] {bk_key} -> {clean_p.name} ({clean_p.stat().st_size / 1e6:.1f} MB)",
+                        flush=True,
+                    )
+                except Exception as exc:  # noqa: BLE001
+                    print(f"[Prewarm CleanCache] {bk_key}: {exc}", flush=True)
         except Exception as exc:  # noqa: BLE001
             print(f"[Prewarm Blendkit] {bk_key}: {exc}", flush=True)
 
@@ -267,81 +278,42 @@ def run_local_qa_pipeline(
         print(f"  [WARN] {w}")
 
 
-def plan_render_chunks(
-    workers: int,
+def render_blender_frames(
+    ep_dir: str,
+    frame_list: list[int],
     samples: int,
     scale: int,
-    upscale_4k: bool,
-    draft_preview: bool,
-    fast_480p: bool,
-    total_frames: int,
-    fps: int,
-    run_id: str,
-) -> tuple[list[int], list[tuple[list[int], int, int, str, bool]], int, str]:
-    """Compute target frame list, round-robin interleaved GPU chunks, output fps, and log label."""
-    if fast_480p:
-        scale, samples, out_fps, use_8bit = 45, 8, 30, True
-        all_target_frames = list(range(1, total_frames + 1, 2))
-    elif draft_preview:
-        scale, samples, out_fps, use_8bit = 67, 10, 24, True
-        n_24 = int(round((total_frames / fps) * 24))
-        all_target_frames = [min(total_frames, max(1, int(round(1 + i * (fps / 24.0))))) for i in range(n_24)]
-    else:
-        out_fps = fps
-        # AgX + Fog Glow run in 32-bit float inside Blender; 8-bit PNG cuts 4K I/O 5x (28 GB -> 5.5 GB)
-        use_8bit = bool(scale >= 200)
-        all_target_frames = list(range(1, total_frames + 1))
-
-    n_target = len(all_target_frames)
-    n_workers = max(1, min(workers, n_target))
-    # Interleaved round-robin striping distributes heavy macro/character frames evenly across ALL GPUs!
-    chunks = [
-        (all_target_frames[i::n_workers], samples, scale, run_id, use_8bit)
-        for i in range(n_workers)
-        if all_target_frames[i::n_workers]
-    ]
-    if fast_480p:
-        out_label = f"Fast QA 480p ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-    elif draft_preview:
-        out_label = f"720p 24fps ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-    elif upscale_4k and scale < 200:
-        out_label = f"1080p->4K Upscale 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-    elif upscale_4k:
-        out_label = f"Direct Native 4K Turbo ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-    else:
-        out_label = f"Full HD 16-bit ({scale}%, {out_fps}fps, {n_target} frames, {samples} spp)"
-    return all_target_frames, chunks, out_fps, out_label
-
-
-def link_volume_sequence(vol_render_dir: Path, all_target_frames: list[int], seq_dir: Path) -> None:
-    """Unpack worker tarballs in parallel to local NVMe SSD and build a 1-based ffmpeg PNG sequence."""
-    from concurrent.futures import ThreadPoolExecutor
+    use_8bit: bool,
+    out_dir: Path,
+    studio_mount_path: str,
+    label: str,
+) -> None:
+    """Render a frame list via Blender 5.3 Cycles OPTIX+OIDN to local NVMe `out_dir`."""
     import os
     import shutil
-    import tarfile
 
-    shutil.rmtree(seq_dir, ignore_errors=True)
-    seq_dir.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(out_dir, ignore_errors=True)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cmd = [
+        "/opt/blender/blender", "--background", "--enable-autoexec", "--python-exit-code", "1",
+        "--python", "src/build_vest_scene.py", "--",
+        "--preview-frames", ",".join(str(f) for f in frame_list),
+        "--samples", str(samples), "--scale", str(scale), "--frames-dir", str(out_dir),
+    ]
+    if use_8bit:
+        cmd.append("--use-8bit")
 
-    tar_files = sorted(vol_render_dir.glob("chunk_*.tar"))
-    if tar_files:
-        raw_dir = Path("/tmp/seq_raw_nvme")
-        shutil.rmtree(raw_dir, ignore_errors=True)
-        raw_dir.mkdir(parents=True, exist_ok=True)
-
-        def _extract_tar(tp: Path) -> None:
-            with tarfile.open(tp, "r") as tf:
-                tf.extractall(raw_dir)
-
-        with ThreadPoolExecutor(max_workers=min(12, len(tar_files))) as pool:
-            list(pool.map(_extract_tar, tar_files))
-        src_root = raw_dir
-    else:
-        src_root = vol_render_dir
-
-    for seq_idx, frame_num in enumerate(all_target_frames, start=1):
-        src_png = src_root / f"frame_{frame_num:04d}.png"
-        if not src_png.is_file():
-            raise FileNotFoundError(f"Missing rendered frame: {src_png}")
-        os.symlink(src_png, seq_dir / f"seq_{seq_idx:04d}.png")
+    env = os.environ.copy()
+    env["STUDIO_CC0_CACHE"] = f"{studio_mount_path}/cc0"
+    env["CYCLES_BACKEND"] = "OPTIX"
+    env["OIDN_GPU"] = "1"
+    env["BLENDER_FAST_TMP_PNG"] = "1"
+    res = subprocess.run(cmd, cwd=ep_dir, env=env, capture_output=True, text=True)
+    if res.returncode != 0:
+        tail = "\n".join(res.stdout.splitlines()[-50:] + res.stderr.splitlines()[-50:])
+        raise RuntimeError(f"Blender failed on {label} ({frame_list[0]}..{frame_list[-1]}):\n{tail}")
+    for f in frame_list:
+        fp = out_dir / f"frame_{f:04d}.png"
+        if not fp.is_file():
+            raise FileNotFoundError(f"Missing rendered frame: {fp}")
 

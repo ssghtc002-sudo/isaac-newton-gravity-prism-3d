@@ -42,6 +42,7 @@ def build_scene(
     samples: int = 16,
     scale_pct: int = 200,
     use_8bit: bool = False,
+    active_frames: list[int] | None = None,
 ) -> dict[str, Any]:
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -65,12 +66,9 @@ def build_scene(
     scene.frame_end = C.TOTAL_FRAMES
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.38
-    scene.render.use_persistent_data = True
-    scene.render.image_settings.compression = 1
-    if int(scale_pct) >= 200:
-        scene.cycles.adaptive_threshold = 0.03
     scene.cycles.max_bounces = 8
     scene.cycles.transparent_max_bounces = 16
+    studio_compositor.apply_native_4k_cycles_turbo(scene, scale_pct)
 
     # Clean, bright sky-blue studio AgX linear optical compositor (zero sclera CA, crisp highlights)
     studio_compositor.setup_agx_compositor(
@@ -90,8 +88,32 @@ def build_scene(
     print("[Build 2/5] Building Sky-Blue Studio World & Soft Daylight Lighting...", flush=True)
     env_info = vest_env.build_studio_lighting()
 
-    print("[Build 3/5] Building Real 4K Blendkit Glock 9mm, Copper Bullet & 6-Layer Kevlar Stack...", flush=True)
-    props_info = hero_gun_and_layers.build_all_hero_props(mats)
+    stage2_lo = C.BEATS["beat3_layers_labels"][0]  # 295
+    stage2_hi = C.BEATS["beat5_net_stop"][1]       # 1206
+    skip_stage2 = (
+        active_frames is not None
+        and 0 < len(active_frames) <= 12
+        and not any(stage2_lo <= f <= stage2_hi for f in active_frames)
+    )
+    if skip_stage2:
+        print(
+            f"[Build 3/5] Building Glock, Bullets & Vest Crater "
+            f"(Smart QA Skip: Stage 2 f={stage2_lo}..{stage2_hi} unused)...",
+            flush=True,
+        )
+        col = bpy.data.collections.new("Hero_Props_Collection")
+        bpy.context.scene.collection.children.link(col)
+        props_info = {
+            "collection": col,
+            "glock": hero_gun_and_layers.build_hero_glock(col, mats),
+            "bullets": hero_gun_and_layers.build_bullets(col, mats),
+            "layers": {},
+            "vest_crater": hero_gun_and_layers.build_officer_vest_crater(col, mats),
+            "swallow_blast": hero_gun_and_layers.build_swallow_blast_vfx(col, mats),
+        }
+    else:
+        print("[Build 3/5] Building Real 4K Blendkit Glock 9mm, Copper Bullet & 6-Layer Kevlar Stack...", flush=True)
+        props_info = hero_gun_and_layers.build_all_hero_props(mats)
 
     print("[Build 4/5] Building AAA Officer (Vest), Shooter Hand Grip & Beat 6 Heroic Slug Handoff...", flush=True)
     chars_info = characters.build_characters(gun_info=props_info["glock"])
@@ -150,7 +172,18 @@ def main() -> int:
     ap.add_argument("--save-blend", default="", help="Optional path to save .blend file")
     args = ap.parse_args(argv)
 
-    built = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)
+    if args.preview_frames:
+        flist = _parse_frames_csv(args.preview_frames)
+    else:
+        flist = list(range(max(1, args.frame_start), min(C.TOTAL_FRAMES, args.frame_end) + 1))
+
+    active_frames = flist if (args.preview_frames and len(flist) <= 12 and not args.save_blend) else None
+    built = build_scene(
+        samples=args.samples,
+        scale_pct=args.scale,
+        use_8bit=args.use_8bit,
+        active_frames=active_frames,
+    )
     scene = built["scene"]
 
     if args.save_blend:
@@ -161,11 +194,6 @@ def main() -> int:
 
     out_dir = Path(args.frames_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
-
-    if args.preview_frames:
-        flist = _parse_frames_csv(args.preview_frames)
-    else:
-        flist = list(range(max(1, args.frame_start), min(C.TOTAL_FRAMES, args.frame_end) + 1))
 
     t_r0 = time.time()
     for idx, f in enumerate(flist, start=1):

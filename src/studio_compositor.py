@@ -13,6 +13,7 @@ pipeline inside Blender 5.3.0 (`scene.compositing_node_group`):
 """
 from __future__ import annotations
 
+import os
 from typing import Any
 
 
@@ -125,9 +126,15 @@ def setup_agx_compositor(
 
     scene = bpy.context.scene
     scene.render.use_compositing = True
-    # Headless Modal containers have no OpenGL/Vulkan window context; CPU compositor runs deterministically!
+    # Headless Modal containers default to CPU compositor for stability; opt in to GPU via env var
     if hasattr(scene.render, "compositor_device"):
-        scene.render.compositor_device = "CPU"
+        if os.environ.get("BLENDER_GPU_COMPOSITOR", "0") == "1":
+            try:
+                scene.render.compositor_device = "GPU"
+            except Exception:  # noqa: BLE001
+                scene.render.compositor_device = "CPU"
+        else:
+            scene.render.compositor_device = "CPU"
 
     if mode == "clinical":
         shadow_lift_rgba = (1.0, 1.0, 1.0, 1.0)
@@ -240,3 +247,24 @@ def configure_cinema_dof(
     cam_data.dof.aperture_blades = int(blades)
     cam_data.dof.aperture_ratio = float(ratio)
     cam_data.dof.aperture_rotation = float(rotation_rad)
+
+
+def apply_native_4k_cycles_turbo(scene: Any, scale_pct: int) -> None:
+    """Apply persistent BVH, Light Tree, fast local NVMe PNG I/O, and Native 4K GPU OIDN Cycles tuning."""
+    scene.render.use_persistent_data = True
+    cycles = scene.cycles
+    if hasattr(cycles, "use_light_tree"):
+        cycles.use_light_tree = True
+
+    fast_png = os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1"
+    scene.render.image_settings.compression = 0 if fast_png else 1
+
+    if int(scale_pct) >= 200:
+        cycles.adaptive_threshold = 0.032
+        cycles.max_bounces = 6
+        cycles.diffuse_bounces = 3
+        cycles.glossy_bounces = 3
+        cycles.transmission_bounces = 6
+        cycles.volume_bounces = 0
+        cycles.transparent_max_bounces = max(16, int(getattr(cycles, "transparent_max_bounces", 16)))
+
