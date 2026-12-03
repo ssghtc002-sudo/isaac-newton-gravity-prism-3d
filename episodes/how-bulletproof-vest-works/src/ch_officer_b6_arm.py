@@ -12,8 +12,8 @@ _GUARD_R = ((-0.06, 0.36, -0.93), (0.54, 0.22, -0.81), (0.66, 0.14, -0.74))
 _RECOIL_R = ((-0.22, 0.48, -0.85), (0.50, 0.26, -0.83), (0.62, 0.16, -0.77))
 _PLUCK_R = ((0.24, 0.26, -0.94), (0.44, -0.76, 0.48), (0.10, -0.88, 0.26))
 _INSPECT_R = ((0.50, 0.14, -0.85), (0.64, -0.34, 0.69), (0.52, -0.44, 0.73))
-_MOUTH_R = ((0.64, 0.44, -0.63), (-0.02, -0.68, 0.73), (-0.30, -0.78, 0.55))
-_MOUTH_DROP_R = ((0.66, 0.42, -0.62), (-0.04, -0.70, 0.71), (-0.26, -0.80, 0.54))
+_MOUTH_R = ((0.68, 0.18, -0.28), (-0.30, -0.62, 0.72), (-0.34, -0.66, 0.67))
+_MOUTH_DROP_R = ((0.69, 0.17, -0.27), (-0.31, -0.63, 0.71), (-0.30, -0.68, 0.67))
 _BLAST_FLINCH_R = ((0.08, 0.44, -0.89), (0.48, 0.36, -0.80), (0.58, 0.32, -0.75))
 _RELAX_R = ((-0.03, 0.22, -0.97), (0.28, 0.10, -0.95), (0.32, 0.06, -0.95))
 
@@ -31,13 +31,13 @@ def solve_beat6_right_arm(
     float,
 ]:
     """
-    Solve V7 Beat 6 (`f=1207..1590`) right-arm FK vectors, finger curl, pinch flag,
+    Solve V7.2 Beat 6 (`f=1207..1590`) right-arm FK vectors, finger curl, pinch flag,
     wrist twist, and right shoulder elevation:
       - `1207..1288`: Heavy chest punch recoil (`EV["defender_punch"]=1218`) & settle.
       - `1288..1336`: Reach to torn vest crater, pinch grab (`EV["slug_pluck"]=1336`).
       - `1336..1362`: Pull flattened copper slug cleanly off vest & glance curiously.
-      - `1362..1386`: Raise hand straight to Officer's open mouth (`EV["slug_mouth"]=1386`).
-      - `1386..1404`: Release pinch (`f=1394`) as slug drops into open mouth (`EV["slug_swallow"]=1404`).
+      - `1362..1386`: Raise hand straight up to mouth height (`z~1.57`, 2cm in front of lips).
+      - `1386..1404`: Hold at lips (`1386..1393`), release pinch (`f=1394`) as slug drops in (`1404`).
       - `1404..1432`: Smoothly lower right arm down to relaxed side (`_RELAX_R`).
       - `1432..1472`: Brief startled comic flinch wide on `EV["belly_blast"]=1434`, then settle relaxed.
     """
@@ -66,7 +66,7 @@ def solve_beat6_right_arm(
     r_sh_elev = (
         1.8 * _smoothstep(f_reach, f_pluck, ef)
         + 2.2 * _smoothstep(f_pluck, f_inspect, ef)
-        + 2.8 * _smoothstep(f_inspect, f_mouth, ef)
+        + 4.2 * _smoothstep(f_inspect, f_mouth, ef)
     ) * (1.0 - _smoothstep(f_swallow, f_lower_end, ef))
 
     r_hand_twist = 0.0

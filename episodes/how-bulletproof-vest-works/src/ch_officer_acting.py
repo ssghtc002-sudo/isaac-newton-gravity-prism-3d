@@ -56,14 +56,14 @@ def _animate_officer_rigify(
     base_pos: tuple[float, float, float],
 ) -> None:
     """
-    Keyframe `Target_Officer` across ALL V7 beats (1590f / 26.5s @ 60fps):
+    Keyframe `Target_Officer` across ALL V7.2 beats (1590f / 26.5s @ 60fps):
       - Beat 1A..2A (`1..254`): Front-on facing gun (`chest_yaw=-6, neck=-8, head=-12 -> 0`),
-        strong fearful flinch on gunfire (`jaw=12.5*shock`, shoulder hike, defensive arm flinch).
-      - Beat 2B (`255..294`): Direct chest vest impact recoil.
+        clenched-jaw fearful flinch on gunfire (`jaw=0.0`, downturned terror frown, bent elbows).
+      - Beat 2B (`255..294`): Direct chest vest impact recoil (`jaw=0.0`).
       - Beat 3..5 (`295..1206`): Hidden (`CONSTANT` pre-match at `1206`).
-      - Beat 6 (`1207..1590`): Chest punch (`1218`) -> look at torn vest crater -> pluck (`1336`)
-        -> glance (`1362`) -> lift to mouth (`1386`) & gulp (`1404`) -> muffled internal belly blast
-        (`1434`) & mouth smoke puff (`1444..1488`) -> head turn & curious tilt confused smile (`1489..1590`).
+      - Beat 6 (`1207..1590`): Chest punch (`1218`, `jaw=0.0`) -> look at torn vest crater -> pluck
+        (`1336`) -> glance (`1362`) -> lift to mouth (`1386`, `jaw<=2.5`) & gulp (`1404`) -> muffled
+        belly blast (`1434`) & smoke puff (`1444..1488`) -> head turn & confused smile (`1489..1590`).
     """
     b2_1 = int(C.BEATS["beat2_bullet_hit"][1])     # 294
     b5_1 = int(C.BEATS["beat5_net_stop"][1])       # 1206
@@ -97,10 +97,10 @@ def _animate_officer_rigify(
     sh_r = _find_bone_name(arm, ("shoulder.R", "clavicle.R"))
     face_bones = collect_officer_face_bones(arm)
 
-    guard_l = ((0.04, -0.24, -0.97), (0.46, -0.14, -0.88), (0.58, -0.08, -0.81))
-    guard_r = ((0.04, 0.24, -0.97), (0.48, 0.14, -0.87), (0.60, 0.08, -0.80))
-    brace_l = ((0.12, -0.34, -0.93), (0.76, -0.24, -0.60), (0.82, -0.16, -0.55))
-    brace_r = ((0.12, 0.34, -0.93), (0.78, 0.24, -0.58), (0.84, 0.16, -0.52))
+    guard_l = ((0.04, -0.22, -0.97), (0.54, -0.06, -0.84), (0.64, -0.02, -0.77))
+    guard_r = ((0.04, 0.22, -0.97), (0.56, 0.06, -0.82), (0.66, 0.02, -0.75))
+    brace_l = ((0.08, -0.28, -0.95), (0.80, -0.14, -0.58), (0.84, -0.08, -0.53))
+    brace_r = ((0.08, 0.28, -0.95), (0.82, 0.14, -0.55), (0.86, 0.08, -0.50))
     startled_l = tuple(_lerp3(a, b, 0.65) for a, b in zip(guard_l, brace_l))
     startled_r = tuple(_lerp3(a, b, 0.65) for a, b in zip(guard_r, brace_r))
     recoil_l = ((-0.18, -0.38, -0.91), (0.52, -0.22, -0.82), (0.62, -0.14, -0.77))
@@ -122,7 +122,7 @@ def _animate_officer_rigify(
         torso_pitch, neck_pitch, neck_yaw = 1.5, -1.5, -8.0
         head_pitch, head_yaw, head_roll = -2.0, -12.0, 0.0
         jaw_deg = 0.0
-        shock = smirk = swallow = blast_wince = confused_smile = 0.0
+        shock = smirk = mouth_open = swallow = blast_wince = confused_smile = 0.0
         eye_df, eye_dr, eye_du = 0.0, 0.012, -0.044
         sh_brace = sh_protract = r_sh_elev = 0.0
 
@@ -131,7 +131,7 @@ def _animate_officer_rigify(
         l_curl, r_curl, r_pinch, r_hand_twist = 30.0, 32.0, False, 0.0
 
         if ef < float(f_hit):
-            # Beat 1A..2A: Front-on facing gun -> strong fearful flinch on gunfire (f=33..254)
+            # Beat 1A..2A: Front-on facing gun -> clenched-jaw fearful flinch on gunfire (f=33..254)
             shock = _smoothstep(31.5, 36.0, ef)
             shot_jolt = _smoothstep(f_shot - 1.0, f_shot + 3.5, ef) * (1.0 - 0.45 * _smoothstep(f_shot + 8.0, 88.0, ef))
             u_track = _smoothstep(54.0, 225.0, ef)
@@ -144,7 +144,7 @@ def _animate_officer_rigify(
             neck_pitch = -1.5 + 2.4 * shot_jolt - 0.8 * u_track
             head_pitch = -2.0 + 5.5 * shot_jolt - 1.0 * u_track
 
-            jaw_deg = 12.5 * shock
+            jaw_deg = 0.0
             eye_dr, eye_du = _lerp(0.012, 0.0, u_track), -0.044 + 0.008 * shot_jolt
             sh_brace, sh_protract = 8.5 * shock, 4.5 * shock
             arm_blend = 0.65 * brace
@@ -154,10 +154,10 @@ def _animate_officer_rigify(
             r_curl = _lerp(32.0, 12.0, shock) + 12.0 * u_track
 
         elif ef <= float(b2_1):
-            # Beat 2B: Direct POLICE vest chest impact recoil
+            # Beat 2B: Direct POLICE vest chest impact recoil (clenched jaw = 0.0)
             hit_u = _smoothstep(float(f_hit), float(f_hit + 28), ef)
             head_hit = _smoothstep(float(f_hit + 3), float(f_hit + 34), ef)
-            shock, jaw_deg = 1.0, 12.5
+            shock, jaw_deg = 1.0, 0.0
             chest_pitch, chest_yaw, chest_roll = 4.0 - 11.8 * hit_u, 4.5 * hit_u, 2.2 * hit_u
             torso_pitch, neck_pitch = 2.9 - 5.2 * hit_u, -2.3 - 3.0 * head_hit
             head_pitch, head_yaw, head_roll = -3.0 + 6.5 * head_hit, 4.0 * head_hit, -2.2 * head_hit
@@ -173,11 +173,11 @@ def _animate_officer_rigify(
             head_recoil = _smoothstep(float(f_punch + 2), float(f_punch + 16), ef) * (1.0 - _smoothstep(float(f_punch + 22), 1280.0, ef))
             look_chest = _smoothstep(1246.0, 1278.0, ef) * (1.0 - _smoothstep(float(f_pluck + 6), float(f_inspect + 4), ef))
 
-            # 6B (1285..1416): Pluck -> curious glance -> tilt back, open wide & swallow slug
+            # 6B (1285..1416): Pluck -> curious glance -> tilt back, subtle lip part & swallow slug
             curious_glance = _smoothstep(float(f_pluck + 8), float(f_inspect), ef) * (1.0 - _smoothstep(float(f_inspect + 6), float(f_mouth - 4), ef))
             smirk = 0.55 * curious_glance
             swallow_tilt = _smoothstep(float(f_inspect + 6), float(f_mouth + 2), ef) * (1.0 - _smoothstep(float(f_swallow + 4), 1424.0, ef))
-            mouth_open = _smoothstep(float(f_mouth - 14), float(f_mouth), ef) * (1.0 - _smoothstep(float(f_swallow - 8), float(f_swallow + 1), ef))
+            mouth_open = _smoothstep(float(f_mouth - 10), float(f_mouth - 2), ef) * (1.0 - _smoothstep(float(f_mouth + 7), float(f_mouth + 12), ef))
             swallow = _smoothstep(float(f_swallow - 7), float(f_swallow), ef) * (1.0 - _smoothstep(float(f_swallow + 5), 1422.0, ef))
             gulp_dip = _smoothstep(float(f_swallow - 2), float(f_swallow + 6), ef) * (1.0 - _smoothstep(float(f_swallow + 8), 1424.0, ef))
 
@@ -204,7 +204,7 @@ def _animate_officer_rigify(
             head_yaw = 3.5 * recoil_env + 1.8 * look_chest + 18.0 * confused_env
             head_roll = -2.8 * head_recoil - 2.2 * curious_glance - 2.4 * blast_jolt + 7.5 * confused_env
 
-            jaw_deg = max(8.5 * head_recoil, 13.0 * mouth_open, 4.5 * smoke_cough)
+            jaw_deg = max(2.5 * mouth_open, 1.5 * smoke_cough)
             sh_brace, sh_protract = 7.5 * blast_env, 2.0 * blast_env
 
             eye_down_in = _smoothstep(1248.0, 1266.0, ef) * (1.0 - _smoothstep(1344.0, 1362.0, ef))
@@ -228,7 +228,8 @@ def _animate_officer_rigify(
         apply_officer_face_frame(
             arm, basis, face_bones,
             jaw_deg=jaw_deg, shock=shock, smirk=smirk,
-            swallow=swallow, blast_wince=blast_wince, confused_smile=confused_smile,
+            mouth_open_env=mouth_open, swallow=swallow, blast_wince=blast_wince,
+            confused_smile=confused_smile,
             eye_df=eye_df, eye_dr=eye_dr, eye_du=eye_du, frame=f,
         )
 
