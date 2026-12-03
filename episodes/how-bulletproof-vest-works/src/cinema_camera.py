@@ -103,51 +103,56 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     sh = _camera_shake_at(f)
     roll_deg = 0.0
 
-    # ── 1A (f=1..54, Q1=18, Q2=36): Dramatic 3/4 Front-Right Low-Angle Hero P320 Action Shot + Dutch Roll! ──
-    # Placed 33°–40° ahead-right & slightly below the muzzle so viewer looks into the dark rifled barrel bore,
-    # front sight, Picatinny under-rail, slide serrations, flush magazine baseplate, matte-black gloved grip,
-    # curved trigger finger, 3D muzzle flame + ejecting brass shell — with Shooter torso 100% off-screen left!
+    # ── 1A (f=1..54, Q1=18, Q2=36): True Cinematic 3/4 Over-The-Gun Downrange Tactical Action Angle! ──
+    # Frames BOTH the foreground matte-black gloved P320 (screen-left, with forearm sleeve entering left edge
+    # and Shooter_Torso strictly behind camera `depth < 0`) AND the downrange SWAT Officer in his black
+    # `POLICE` vest (screen-right) simultaneously crisp via dual-plane harmonic focus at f/5.6!
     if f <= 54.0:
         u = C.smoothstep(1.0, 54.0, f)
         arc = math.sin(math.pi * u)
         pos = (
-            C.lerp(-0.10, -0.06, u) + sh[0],
-            C.lerp(-0.64, -0.57, u) - 0.018 * arc + sh[1],
-            C.lerp(1.20, 1.24, u) + sh[2],
+            C.lerp(-0.845, -0.805, u) + sh[0],
+            C.lerp(-0.315, -0.295, u) - 0.010 * arc + sh[1],
+            C.lerp(1.330, 1.335, u) + sh[2],
         )
         tgt = (
-            C.lerp(-0.388, -0.352, u),
-            -0.14,
-            C.lerp(1.30, 1.32, u),
+            C.lerp(-0.04, 0.00, u),
+            -0.075,
+            C.lerp(1.268, 1.275, u),
         )
-        lens = C.lerp(40.0, 41.0, u)
-        fstop = 3.5
-        roll_deg = C.lerp(3.2, 1.5, u)
-        gun_focus_pt = C.lerp3(C.GUN_REST_POS, C.GUN_MUZZLE_POS, 0.55)
-        focus_dist = _v_len(_v_sub(gun_focus_pt, pos))
+        lens = C.lerp(33.5, 35.2, u)
+        fstop = 5.6
+        roll_deg = C.lerp(2.6, 1.2, u)
+        d_gun = _v_len(_v_sub(C.GUN_REST_POS, pos))
+        d_off = _v_len(_v_sub(C.TARGET_CHEST_HIT, pos))
+        focus_dist = (2.0 * d_gun * d_off) / max(1e-4, d_gun + d_off)
         shot = "1A_gun_aim_fire"
 
-    # ── 1B + 2A (f=55..238, Q3=130, Q4=205): BANKING WHIP INTO CONTINUOUS HOLLYWOOD BULLET-TAIL CHASE CAM! ──
+    # ── 1B + 2A (f=55..238, Q3=130, Q4=205): SEAMLESS FORWARD DIVE INTO HOLLYWOOD BULLET-TAIL CHASE CAM! ──
     elif f <= 238.0:
         p_chase, t_chase, l_chase, fs_chase, fd_chase, r_chase = _bullet_tail_chase_core(f)
         if f < 96.0:
-            # Kinetic -5.5 deg banking whip-swoop diving beneath & swinging cleanly around the smoking muzzle
-            # into C1-continuous lock right behind the spinning copper bullet's tail!
+            # Seamless forward dive off the smoking muzzle in the SAME downrange (+X) direction,
+            # banking -4.5 deg * sin(pi * u_sw) smoothly into C1-continuous bullet-tail chase lock!
             u_sw = C.smoothstep(55.0, 96.0, f)
-            p0 = (-0.34, -0.56, 1.295)
-            t0 = (-0.16, -0.14, 1.32)
-            arc_y = -0.068 * math.sin(math.pi * u_sw)
-            arc_z = -0.022 * math.sin(math.pi * u_sw)
+            p0 = (-0.52, -0.34, 1.34)
+            t0 = (0.18, -0.08, 1.35)
+            arc_y = -0.022 * math.sin(math.pi * u_sw)
+            arc_z = -0.012 * math.sin(math.pi * u_sw)
             pos = (
                 C.lerp(p0[0], p_chase[0], u_sw),
                 C.lerp(p0[1], p_chase[1], u_sw) + arc_y,
                 C.lerp(p0[2], p_chase[2], u_sw) + arc_z,
             )
             tgt = C.lerp3(t0, t_chase, u_sw)
-            lens = C.lerp(35.5, l_chase, u_sw)
-            fstop = C.lerp(5.0, fs_chase, u_sw)
-            focus_dist = C.lerp(_v_len(_v_sub(t0, p0)), fd_chase, u_sw)
-            roll_deg = C.lerp(-5.5, r_chase, u_sw)
+            lens = C.lerp(34.0, l_chase, u_sw)
+            fstop = C.lerp(5.6, fs_chase, u_sw)
+            bx_sw, by_sw, bz_sw, _ = C.stage1_bullet_world_at(f)
+            bullet_mid_sw = (bx_sw - 0.5 * STAGE1_BULLET_LEN_M, by_sw, bz_sw)
+            d_b_sw = _v_len(_v_sub(bullet_mid_sw, pos))
+            d_e_sw = _v_len(_v_sub(C.TARGET_EYES_REST, pos))
+            focus_dist = (2.0 * d_b_sw * d_e_sw) / max(1e-4, d_b_sw + d_e_sw)
+            roll_deg = -4.5 * math.sin(math.pi * u_sw) + C.lerp(0.0, r_chase, u_sw)
             shot = "1B_whip_to_chase"
         else:
             pos, tgt, lens, fstop, focus_dist, roll_deg = p_chase, t_chase, l_chase, fs_chase, fd_chase, r_chase

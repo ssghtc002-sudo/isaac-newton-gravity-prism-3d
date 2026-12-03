@@ -3,9 +3,9 @@ verify_framing.py — Zero-bpy Mathematical 9:16 Projection & Ray-Clearance Veri
 Episode: `how-bulletproof-vest-works` V5 30s Cinema Master (30.0s, 1800 frames @ 60fps)
 
 Verifies all 12 V5 `C.QA_KEY_FRAMES` + `END f=1765` + continuous non-cut camera motion (incl. `roll_deg`) in <0.1s:
-  - 1A (Q01 f=18, Q02 f=36): Dramatic 3/4 Front-Right Low-Angle Hero Gun Shot (>=32 deg ahead of 90-deg side profile + Dutch roll)
-      framing tactical P320 (rear, seated mag baseplate, grip/center, barrel muzzle) + muzzle flame + brass shell + exiting bullet;
-      Shooter torso strictly off-screen left (`nx <= -1.50`)!
+  - 1A (Q01 f=18, Q02 f=36): True Cinematic 3/4 Over-The-Gun Downrange Tactical Action Angle + Dutch roll (`f/5.6` dual-plane focus)
+      framing BOTH foreground gloved P320 (`nx in [-0.88, +0.10], ny >= -0.50`) + gunfire VFX AND downrange SWAT Officer
+      (`nx in [+0.20, +0.75], Target_Crown ny <= 0.85, Target_Vest ny >= -0.25`); `Shooter_Torso` strictly behind camera (`depth < 0.0`)!
   - 1B+2A (Q03 f=130, Q04 f=205): CONTINUOUS Bullet-Tail Chase Cam (NO hard cut at 144) — BOTH spinning copper bullet
       (`nx in [-0.72, +0.28], ny in [-0.35, +0.25]`) AND Officer (`Target_Eyes nx in [-0.15, +0.72], ny in [+0.08, +0.68]`,
       `Target_Crown ny <= 0.86`, `Target_Vest` clear, `fstop >= 5.0`) framed sharp & clear simultaneously!
@@ -218,7 +218,6 @@ def run_qa() -> bool:
     print(f"  [{'OK' if not cont_errs else 'FAIL'}] {cont_summary}")
 
     shooter_torso_pt = (C.SHOOTER_POS[0], C.SHOOTER_POS[1], 1.30)
-    shooter_shoulder_pt = (-0.95, 0.04, 1.30)
     gun_rear_pt = (-0.51, -0.14, 1.33)
     gun_gripmag_pt = (-0.49, -0.14, 1.22)
     muzzle_flame_tip_pt = (C.GUN_MUZZLE_POS[0] + 0.065, C.GUN_MUZZLE_POS[1], C.GUN_MUZZLE_POS[2])
@@ -237,32 +236,35 @@ def run_qa() -> bool:
         extra_notes: list[str] = []
 
         if shot == "1A_gun_aim_fire":
-            checks.append(("P320_Rear", gun_rear_pt, (-0.86, 0.10), (-0.30, 0.35)))
-            checks.append(("P320_GripMag", gun_gripmag_pt, (-0.84, 0.10), (-0.48, 0.15)))
-            checks.append(("P320_Center", C.GUN_REST_POS, (-0.58, 0.35), (-0.35, 0.35)))
-            checks.append(("P320_Muzzle", C.GUN_MUZZLE_POS, (-0.25, 0.75), (-0.25, 0.45)))
+            # Foreground gloved P320 cleanly in left-foreground, clear of subtitles (ny >= -0.50)
+            checks.append(("P320_Rear", gun_rear_pt, (-0.88, 0.10), (-0.50, 0.55)))
+            checks.append(("P320_GripMag", gun_gripmag_pt, (-0.88, 0.10), (-0.50, 0.35)))
+            checks.append(("P320_Center", C.GUN_REST_POS, (-0.88, 0.10), (-0.50, 0.55)))
+            checks.append(("P320_Muzzle", C.GUN_MUZZLE_POS, (-0.88, 0.10), (-0.50, 0.55)))
             if f >= C.EV["gunshot"]:
                 bx, by, bz, _ = C.stage1_bullet_world_at(float(f))
                 cx, cy, cz, *_ = C.shell_casing_world_at(float(f))
-                checks.append(("Muzzle_Flame", muzzle_flame_tip_pt, (-0.10, 0.86), (-0.25, 0.45)))
-                checks.append(("Exit_Bullet", (bx, by, bz), (-0.20, 0.86), (-0.25, 0.45)))
-                checks.append(("Brass_Shell", (cx, cy, cz), (-0.55, 0.50), (-0.20, 0.65)))
+                checks.append(("Muzzle_Flame", muzzle_flame_tip_pt, (-0.88, 0.88), (-0.50, 0.72)))
+                checks.append(("Exit_Bullet", (bx, by, bz), (-0.88, 0.88), (-0.50, 0.72)))
+                checks.append(("Brass_Shell", (cx, cy, cz), (-0.88, 0.88), (-0.50, 0.72)))
 
-            # Verify true 3/4 Front-Right Low-Angle perspective (>= 30 deg ahead of flat 90-deg side profile!)
-            ang_ahead_deg = math.degrees(
-                math.atan2(pose["pos"][0] - C.GUN_REST_POS[0], C.GUN_REST_POS[1] - pose["pos"][1])
+            # Downrange SWAT Officer SIMULTANEOUSLY visible in right-midground!
+            checks.append(("Target_Vest", C.TARGET_CHEST_HIT, (0.20, 0.75), (-0.25, 0.55)))
+            checks.append(("Target_Eyes", C.TARGET_EYES_REST, (0.20, 0.75), (0.10, 0.78)))
+            checks.append(("Target_Crown", (C.TARGET_POS[0], C.TARGET_POS[1], C.TARGET_HEIGHT_M), (0.20, 0.75), (0.25, 0.85)))
+
+            # Shooter_Torso ((-0.98, 0.02, 1.30)) must sit strictly BEHIND camera (depth < 0.0)!
+            _, _, st_depth = project_ndc(shooter_torso_pt, pose)
+            extra_notes.append(
+                f"f/{pose['fstop']:.1f} fd={pose['focus_dist']:.2f}m roll={roll_deg:+.1f}deg Shooter_Torso_d={st_depth:+.3f}m"
             )
-            st_nx, _, _ = project_ndc(shooter_torso_pt, pose)
-            sh_nx, _, _ = project_ndc(shooter_shoulder_pt, pose)
-            worst_st_nx = max(st_nx, sh_nx)
-            extra_notes.append(f"3/4_ang=+{ang_ahead_deg:.1f}deg roll={roll_deg:+.1f}deg Shooter_Torso_nx={worst_st_nx:+.2f}")
-            if ang_ahead_deg < 30.0:
+            if st_depth >= 0.0:
                 failures.append(
-                    f"Q{idx:02d} f={f} [{shot}] Camera too flat to side profile: 3/4_ang={ang_ahead_deg:.1f}deg (need >= 30.0deg)"
+                    f"Q{idx:02d} f={f} [{shot}] Shooter_Torso not behind camera: depth={st_depth:+.3f}m (need < 0.0m)"
                 )
-            if worst_st_nx > -1.50:
+            if pose["fstop"] < 5.0:
                 failures.append(
-                    f"Q{idx:02d} f={f} [{shot}] Shooter_Torso intrudes on left edge: nx={worst_st_nx:+.3f} (need <= -1.50)"
+                    f"Q{idx:02d} f={f} [{shot}] fstop={pose['fstop']:.1f} too shallow for dual P320+Officer sharpness (need >= 5.0)"
                 )
 
         elif shot in ("1B_whip_to_chase", "1B_bullet_chase", "2A_bullet_chase_close"):

@@ -587,75 +587,205 @@ def _has_ancestor_in(obj: bpy.types.Object, obj_set: set[bpy.types.Object]) -> b
 
 def _seat_protruding_magazine(meshes: list[bpy.types.Object]) -> bool:
     """
-    Detect separate magazine sub-meshes (e.g. Blendkit P320 `78f8c399`) that hang ~12-15mm
-    out of the bottom of the magwell after scaling to `0.192 m`, and slide them cleanly
-    upward along `+Z` and slightly forward `+X` (`dx = dz * 0.24` along the ~14° magazine chute)
-    so only a realistic `4.5 mm` baseplate thickness (`mag_min_z = non_mag_min_z - 0.0045`)
-    sits flush beneath the magwell with zero grip-wall clipping!
+    Universal topological `bmesh` connected-island magazine seating across ALL `render_meshes`.
+    Handles unified single-mesh firearms (e.g. Blendkit P320 `78f8c399` where slide, frame, trigger,
+    and magazine are disconnected `bmesh` islands inside 1 `Mesh`), unnamed magazine sub-meshes,
+    multi-island magazines (baseplate + separate mag tube), and welded 1-island manifold meshes.
+    Slides the protruding magazine upward along the ~14° P320 grip chute (`delta_w = (0.24 * dz, 0, dz)`)
+    leaving a crisp `3.5 mm` flush baseplate lip beneath the magwell!
     """
     bpy.context.view_layer.update()
     render_meshes = [m for m in meshes if _is_renderable_mesh(m)]
-    if len(render_meshes) < 2:
+    if not render_meshes:
         return False
 
-    _MAG_INCLUDE = ("mag", "clip")
-    _MAG_EXCLUDE = ("catch", "release", "well", "frame", "body", "slide")
+    overall_bmin, overall_bmax = _world_bbox_exact(render_meshes)
+    gun_len = max(1e-5, float(overall_bmax.x - overall_bmin.x))
+    gun_h = max(1e-5, float(overall_bmax.z - overall_bmin.z))
 
-    mesh_bounds: dict[int, tuple[bpy.types.Object, Vector, Vector]] = {}
-    overall_min_z = 1e18
-    for m in render_meshes:
-        mn, mx = _world_bbox_exact([m])
-        mesh_bounds[m.as_pointer()] = (m, mn, mx)
-        overall_min_z = min(overall_min_z, float(mn.z))
+    mesh_bms: list[tuple[bpy.types.Object, bmesh.types.BMesh]] = []
+    all_islands: list[dict[str, Any]] = []
 
-    mag_cand_objs: list[bpy.types.Object] = []
-    for m in render_meshes:
-        low = m.name.lower()
-        if any(inc in low for inc in _MAG_INCLUDE) and not any(exc in low for exc in _MAG_EXCLUDE):
-            mag_cand_objs.append(m)
+    try:
+        for mesh_idx, m in enumerate(render_meshes):
+            bm = bmesh.new()
+            bm.from_mesh(m.data)
+            bm.verts.ensure_lookup_table()
+            mesh_bms.append((m, bm))
 
-    if not mag_cand_objs:
-        return False
+            mw = m.matrix_world.copy()
+            n_verts = len(bm.verts)
+            visited = bytearray(n_verts)
+            for v0 in bm.verts:
+                i0 = v0.index
+                if visited[i0]:
+                    continue
+                visited[i0] = 1
+                comp_indices = [i0]
+                q_head = 0
+                pw0 = mw @ v0.co
+                ix0 = ix1 = float(pw0.x)
+                iy0 = iy1 = float(pw0.y)
+                iz0 = iz1 = float(pw0.z)
+                while q_head < len(comp_indices):
+                    vi = comp_indices[q_head]
+                    q_head += 1
+                    v_cur = bm.verts[vi]
+                    for e in v_cur.link_edges:
+                        v_nb = e.other_vert(v_cur)
+                        ni = v_nb.index
+                        if not visited[ni]:
+                            visited[ni] = 1
+                            comp_indices.append(ni)
+                            pw = mw @ v_nb.co
+                            px, py, pz = float(pw.x), float(pw.y), float(pw.z)
+                            if px < ix0:
+                                ix0 = px
+                            elif px > ix1:
+                                ix1 = px
+                            if py < iy0:
+                                iy0 = py
+                            elif py > iy1:
+                                iy1 = py
+                            if pz < iz0:
+                                iz0 = pz
+                            elif pz > iz1:
+                                iz1 = pz
+                all_islands.append(
+                    {
+                        "id": len(all_islands),
+                        "mesh_idx": mesh_idx,
+                        "vert_indices": comp_indices,
+                        "imin": Vector((ix0, iy0, iz0)),
+                        "imax": Vector((ix1, iy1, iz1)),
+                    }
+                )
 
-    mag_cand_ptrs = {m.as_pointer() for m in mag_cand_objs}
-    non_mag_min_zs = [
-        float(mn.z)
-        for ptr, (_, mn, _) in mesh_bounds.items()
-        if ptr not in mag_cand_ptrs
-    ]
-    if not non_mag_min_zs:
-        return False
+        if not all_islands:
+            return False
 
-    non_mag_min_z = min(non_mag_min_zs)
-    mag_min_z = min(float(mesh_bounds[m.as_pointer()][1].z) for m in mag_cand_objs)
-    hang_below = non_mag_min_z - mag_min_z
+        # Fallback if the entire gun is 1 single welded manifold island: smoothly tuck narrow
+        # protruding magazine stick-out below the flared magwell lip (z < bmin.z + 12mm -> bmin.z + 10mm)
+        if len(all_islands) == 1:
+            m0, bm0 = mesh_bms[0]
+            mw0 = m0.matrix_world.copy()
+            try:
+                inv_mw3 = mw0.to_3x3().inverted()
+            except ValueError:
+                return False
+            z_lip = float(overall_bmin.z) + 0.012
+            z_target_floor = float(overall_bmin.z) + 0.010
+            x_grip_limit = float(overall_bmin.x) + 0.55 * gun_len
+            tucked_verts = 0
+            for v in bm0.verts:
+                pw = mw0 @ v.co
+                if pw.z < z_lip and pw.x < x_grip_limit:
+                    u = max(0.0, min(1.0, (float(pw.z) - float(overall_bmin.z)) / 0.012))
+                    z_new = z_target_floor + u * (z_lip - z_target_floor)
+                    dz_v = z_new - float(pw.z)
+                    if dz_v > 1e-6:
+                        v.co += inv_mw3 @ Vector((0.24 * dz_v, 0.0, dz_v))
+                        tucked_verts += 1
+            if tucked_verts > 0:
+                bm0.to_mesh(m0.data)
+                m0.data.update()
+                bpy.context.view_layer.update()
+                print(
+                    f"[Hero Gun MagSeat] Seated welded 1-island manifold mag stick-out "
+                    f"({tucked_verts} verts tucked up to +10.0mm along ~14 deg chute)"
+                )
+                return True
+            return False
 
-    # Must be the lowest mesh(es) of the gun and hang below the rest of the frame by 5mm..40mm
-    if mag_min_z > overall_min_z + 1e-4 or not (0.005 < hang_below < 0.040):
-        return False
+        # Primary topological check: bottom magazine / baseplate island(s) (< 55% gun barrel-to-beavertail X length)
+        mag_ids: set[int] = set()
+        for isl in all_islands:
+            isl_dx = float(isl["imax"].x - isl["imin"].x)
+            if float(isl["imin"].z) <= float(overall_bmin.z) + 0.002 and isl_dx < 0.55 * gun_len:
+                mag_ids.add(isl["id"])
 
-    target_mag_min_z = non_mag_min_z - 0.0045
-    dz = target_mag_min_z - mag_min_z
-    dx = dz * 0.24
-    delta_world = Vector((dx, 0.0, dz))
+        if not mag_ids:
+            return False
 
-    mag_cand_set = set(mag_cand_objs)
-    moved_names: list[str] = []
-    for m in mag_cand_objs:
-        if _has_ancestor_in(m, mag_cand_set):
-            continue
-        mw = m.matrix_world.copy()
-        mw.translation = mw.translation + delta_world
-        m.matrix_world = mw
-        moved_names.append(m.name)
+        # Include co-axial internal mag-tube/spring islands resting right inside a separate floorplate
+        bp_islands = [isl for isl in all_islands if isl["id"] in mag_ids]
+        bp_min_x = min(float(isl["imin"].x) for isl in bp_islands)
+        bp_max_x = max(float(isl["imax"].x) for isl in bp_islands)
+        bp_dx = max(1e-5, bp_max_x - bp_min_x)
+        bp_dy = max(float(isl["imax"].y - isl["imin"].y) for isl in bp_islands)
 
-    bpy.context.view_layer.update()
-    print(
-        f"[Hero Gun MagSeat] Seated magazine {moved_names}: "
-        f"hang_below={hang_below * 1000.0:.1f}mm -> 4.5mm flush baseplate "
-        f"(dz=+{dz * 1000.0:.1f}mm, dx=+{dx * 1000.0:.1f}mm along ~14 deg chute)"
-    )
-    return True
+        for isl in all_islands:
+            if isl["id"] in mag_ids:
+                continue
+            isl_dx = float(isl["imax"].x - isl["imin"].x)
+            isl_dy = float(isl["imax"].y - isl["imin"].y)
+            if (
+                isl_dx < 0.55 * gun_len
+                and float(isl["imin"].z) <= float(overall_bmin.z) + 0.0065
+                and isl_dy <= bp_dy * 1.05
+                and float(isl["imin"].x) >= bp_min_x - 0.005
+                and float(isl["imax"].x) <= bp_max_x + 0.035
+            ):
+                mag_ids.add(isl["id"])
+
+        other_grip_zs: list[float] = []
+        for isl in all_islands:
+            if isl["id"] in mag_ids:
+                continue
+            isl_dx = float(isl["imax"].x - isl["imin"].x)
+            isl_dy = float(isl["imax"].y - isl["imin"].y)
+            in_grip_region = float(isl["imax"].z) > float(overall_bmin.z) + 0.20 * gun_h
+            is_flared_magwell = (
+                float(isl["imin"].z) > float(overall_bmin.z) + 0.007
+                and isl_dx > bp_dx * 1.10
+                and isl_dy > bp_dy * 1.08
+            )
+            if in_grip_region or is_flared_magwell:
+                other_grip_zs.append(float(isl["imin"].z))
+
+        if not other_grip_zs:
+            return False
+
+        non_mag_min_z = min(other_grip_zs)
+        if non_mag_min_z - float(overall_bmin.z) <= 0.0045:
+            return False
+
+        dz = min(0.022, (non_mag_min_z - 0.0035) - float(overall_bmin.z))
+        if dz <= 0.0:
+            return False
+
+        delta_w = Vector((0.24 * dz, 0.0, dz))
+        islands_by_mesh: dict[int, list[dict[str, Any]]] = {}
+        for isl in all_islands:
+            if isl["id"] in mag_ids:
+                islands_by_mesh.setdefault(int(isl["mesh_idx"]), []).append(isl)
+
+        updated_data_ptrs: set[int] = set()
+        for mesh_idx, mesh_isls in islands_by_mesh.items():
+            m_obj, bm_obj = mesh_bms[mesh_idx]
+            d_ptr = m_obj.data.as_pointer() if hasattr(m_obj.data, "as_pointer") else id(m_obj.data)
+            if d_ptr in updated_data_ptrs:
+                continue
+            updated_data_ptrs.add(d_ptr)
+            try:
+                delta_local = m_obj.matrix_world.to_3x3().inverted() @ delta_w
+            except ValueError:
+                continue
+            for isl in mesh_isls:
+                for vi in isl["vert_indices"]:
+                    bm_obj.verts[vi].co += delta_local
+            bm_obj.to_mesh(m_obj.data)
+            m_obj.data.update()
+
+        bpy.context.view_layer.update()
+        print(
+            f"[Hero Gun MagSeat] Seated bmesh magazine island(s) by dz=+{dz * 1000.0:.1f}mm "
+            f"(dx=+{0.24 * dz * 1000.0:.1f}mm, islands={len(mag_ids)}/{len(all_islands)})"
+        )
+        return True
+    finally:
+        for _, bm_cleanup in mesh_bms:
+            bm_cleanup.free()
 
 
 def _split_and_style_glock_slide(
@@ -832,12 +962,229 @@ def _split_and_style_glock_slide(
         m.matrix_world = mw
         slide_assigned += 1
 
+    # Enrich gunmetal contrast & clamp minimum roughness (>= 0.34) across slide + frame
+    all_styled_meshes = list(meshes) + [c for c in slide_mover.children if _is_renderable_mesh(c)]
+    _enrich_gunmetal_contrast(all_styled_meshes)
+
     print(
         f"[Hero Handgun] Preserved 4K PBR materials on {preserved_4k_count} mesh(es), "
         f"fallback-styled {fallback_styled_count} untextured mesh(es), "
         f"rigged {slide_assigned} animated slide part(s)."
     )
     return slide_mover
+
+
+def _node_tree_is_emissive(nt: Any, visited: set[int] | None = None) -> bool:
+    """Return True if `nt` actively emits light (e.g. glowing tritium iron sights / optic reticle)."""
+    if nt is None:
+        return False
+    if visited is None:
+        visited = set()
+    ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+    if ptr in visited:
+        return False
+    visited.add(ptr)
+    for node in getattr(nt, "nodes", []):
+        if node.type == "EMISSION":
+            s_in = node.inputs.get("Strength")
+            c_in = node.inputs.get("Color")
+            s_on = s_in is not None and (s_in.is_linked or float(s_in.default_value) > 0.02)
+            c_on = c_in is not None and (
+                c_in.is_linked
+                or max(float(c_in.default_value[0]), float(c_in.default_value[1]), float(c_in.default_value[2])) > 0.02
+            )
+            if s_on and c_on:
+                return True
+        elif node.type == "BSDF_PRINCIPLED":
+            es_in = node.inputs.get("Emission Strength")
+            ec_in = node.inputs.get("Emission Color") or node.inputs.get("Emission")
+            s_on = es_in is not None and (es_in.is_linked or float(es_in.default_value) > 0.02)
+            c_on = ec_in is not None and (
+                ec_in.is_linked
+                or max(float(ec_in.default_value[0]), float(ec_in.default_value[1]), float(ec_in.default_value[2])) > 0.02
+            )
+            if s_on and c_on:
+                return True
+        elif node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+            if _node_tree_is_emissive(node.node_tree, visited):
+                return True
+    return False
+
+
+def _is_linked_base_color_bright(bc_in: Any, bsdf_node: Any) -> bool:
+    """Detect overly bright linked 4K albedo maps or procedural silver/grey metal graphs."""
+    queue: list[Any] = [lk.from_node for lk in bc_in.links]
+    seen_nodes: set[int] = set()
+    tex_imgs: list[Any] = []
+    has_bright_stop = False
+
+    while queue and len(seen_nodes) < 28:
+        cur = queue.pop(0)
+        if cur is None:
+            continue
+        nid = cur.as_pointer() if hasattr(cur, "as_pointer") else id(cur)
+        if nid in seen_nodes:
+            continue
+        seen_nodes.add(nid)
+        if cur.type == "TEX_IMAGE" and getattr(cur, "image", None) is not None:
+            tex_imgs.append(cur.image)
+        elif cur.type == "VALTORGB" and getattr(cur, "color_ramp", None) is not None:
+            for elem in cur.color_ramp.elements:
+                if max(float(elem.color[0]), float(elem.color[1]), float(elem.color[2])) > 0.35:
+                    has_bright_stop = True
+        else:
+            for inp in getattr(cur, "inputs", []):
+                if not inp.is_linked and inp.type == "RGBA":
+                    dv = inp.default_value
+                    if max(float(dv[0]), float(dv[1]), float(dv[2])) > 0.35:
+                        has_bright_stop = True
+        for inp in getattr(cur, "inputs", []):
+            for lk in inp.links:
+                queue.append(lk.from_node)
+
+    if tex_imgs:
+        checked_any = False
+        for img in tex_imgs:
+            w, h = int(img.size[0]), int(img.size[1])
+            ch = int(getattr(img, "channels", 4) or 4)
+            if np is not None and 0 < w * h <= 4096 * 4096 and ch >= 3:
+                try:
+                    buf = np.empty(w * h * ch, dtype=np.float32)
+                    img.pixels.foreach_get(buf)
+                    rgb = buf.reshape((-1, ch))
+                    sub = rgb[:: max(1, len(rgb) // 2048), :3]
+                    mx_c = sub.max(axis=1)
+                    act = mx_c[mx_c > 0.015]
+                    mean_act = float(act.mean()) if len(act) > 0 else float(mx_c.mean())
+                    checked_any = True
+                    if mean_act > 0.18:
+                        return True
+                except Exception:  # noqa: BLE001
+                    pass
+        if checked_any:
+            return False
+
+    if has_bright_stop:
+        return True
+    met_in = bsdf_node.inputs.get("Metallic")
+    if met_in is not None and (met_in.is_linked or float(met_in.default_value) > 0.35):
+        return True
+    return False
+
+
+def _enrich_gunmetal_contrast(meshes: list[bpy.types.Object]) -> None:
+    """
+    Prevent sky-dome specular glare washout on tactical P320 dark nitride slide & matte charcoal frame:
+      - Leaves emissive materials (glowing tritium sights / optic dots) 100% untouched.
+      - Clamps `Roughness >= 0.34` (`MAXIMUM` math node when linked, floor when unlinked).
+      - Multiplies unlinked light-grey (`> 0.35`) or overly bright linked `Base Color` by
+        `(0.38, 0.40, 0.44, 1.0)` with idempotent `"VestGunmetal_Contrast"` node tag.
+    """
+    unique_mats: list[bpy.types.Material] = []
+    seen_mat_ptrs: set[int] = set()
+    for m in meshes:
+        if m is None or m.type != "MESH" or not m.data:
+            continue
+        cand_mats = list(m.data.materials) + [s.material for s in getattr(m, "material_slots", [])]
+        for mat in cand_mats:
+            if mat is None or not getattr(mat, "use_nodes", False) or mat.node_tree is None:
+                continue
+            mp = mat.as_pointer() if hasattr(mat, "as_pointer") else id(mat)
+            if mp not in seen_mat_ptrs:
+                seen_mat_ptrs.add(mp)
+                unique_mats.append(mat)
+
+    adjusted_count = 0
+    visited_trees: set[int] = set()
+
+    def _polish_tree(nt: Any) -> bool:
+        t_ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+        if t_ptr in visited_trees:
+            return False
+        visited_trees.add(t_ptr)
+        changed = False
+
+        for node in list(nt.nodes):
+            if node.type == "GROUP" and getattr(node, "node_tree", None) is not None:
+                if _polish_tree(node.node_tree):
+                    changed = True
+            elif node.type == "BSDF_GLOSSY":
+                r_g = node.inputs.get("Roughness")
+                if r_g is not None and not r_g.is_linked and float(r_g.default_value) < 0.34:
+                    r_g.default_value = 0.34
+                    changed = True
+            elif node.type == "BSDF_PRINCIPLED":
+                # 1. Clamp Roughness floor >= 0.34 to stop sky-dome mirror washout
+                r_in = node.inputs.get("Roughness")
+                if r_in is not None:
+                    if r_in.is_linked:
+                        if not getattr(r_in.links[0].from_node, "name", "").startswith("VestGunmetal_RoughFloor"):
+                            src_sock = r_in.links[0].from_socket
+                            nt.links.remove(r_in.links[0])
+                            rmax = nt.nodes.new("ShaderNodeMath")
+                            rmax.name = f"VestGunmetal_RoughFloor_{node.name}"
+                            rmax.operation = "MAXIMUM"
+                            rmax.location = (node.location.x - 220, node.location.y - 140)
+                            rmax.inputs[1].default_value = 0.34
+                            nt.links.new(src_sock, rmax.inputs[0])
+                            nt.links.new(rmax.outputs[0], r_in)
+                            changed = True
+                    elif float(r_in.default_value) < 0.34:
+                        r_in.default_value = 0.34
+                        changed = True
+
+                cw_in = node.inputs.get("Coat Weight")
+                cr_in = node.inputs.get("Coat Roughness")
+                if cw_in is not None and cr_in is not None and (cw_in.is_linked or float(cw_in.default_value) > 0.05):
+                    if not cr_in.is_linked and float(cr_in.default_value) < 0.32:
+                        cr_in.default_value = 0.32
+                        changed = True
+
+                # 2. Darken unlinked light-grey (> 0.35) or overly bright Base Color -> dark gunmetal
+                bc_in = node.inputs.get("Base Color")
+                if bc_in is not None:
+                    already_tagged = bc_in.is_linked and getattr(
+                        bc_in.links[0].from_node, "name", ""
+                    ).startswith("VestGunmetal_Contrast")
+                    if not already_tagged:
+                        if not bc_in.is_linked:
+                            dv = bc_in.default_value
+                            should_darken = max(float(dv[0]), float(dv[1]), float(dv[2])) > 0.35
+                        else:
+                            should_darken = _is_linked_base_color_bright(bc_in, node)
+
+                        if should_darken:
+                            mix = nt.nodes.new("ShaderNodeMix")
+                            mix.name = f"VestGunmetal_Contrast_{node.name}"
+                            mix.data_type = "RGBA"
+                            mix.blend_type = "MULTIPLY"
+                            mix.location = (node.location.x - 220, node.location.y + 80)
+                            rgba_in = [s for s in mix.inputs[2:] if s.type == "RGBA"]
+                            rgba_out = [s for s in mix.outputs if s.type == "RGBA"]
+                            mix.inputs[0].default_value = 1.0
+                            rgba_in[1].default_value = (0.38, 0.40, 0.44, 1.0)
+                            if bc_in.is_linked:
+                                src_link = bc_in.links[0]
+                                src_sock = src_link.from_socket
+                                nt.links.remove(src_link)
+                                nt.links.new(src_sock, rgba_in[0])
+                            else:
+                                rgba_in[0].default_value = tuple(bc_in.default_value)
+                            nt.links.new(rgba_out[0], bc_in)
+                            changed = True
+        return changed
+
+    for mat in unique_mats:
+        if _node_tree_is_emissive(mat.node_tree):
+            continue
+        if _polish_tree(mat.node_tree):
+            adjusted_count += 1
+
+    if adjusted_count > 0:
+        print(
+            f"[Hero Handgun] Enriched gunmetal contrast & roughness>=0.34 on "
+            f"{adjusted_count}/{len(unique_mats)} non-emissive material(s)"
+        )
 
 
 def _build_procedural_glock_fallback(

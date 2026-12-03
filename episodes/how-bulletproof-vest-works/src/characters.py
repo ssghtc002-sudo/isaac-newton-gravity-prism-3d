@@ -2022,18 +2022,19 @@ def _pose_pistol_grip_hand(
     rig: bpy.types.Object,
     frame: int,
     trigger_squeeze: float = 0.0,
-    thumb_base_rot: tuple[float, float, float] = (24.0, -16.0, 12.0),
+    thumb_base_rot: tuple[float, float, float] = (22.0, -18.0, 14.0),
 ) -> None:
     """
     Wrap `Shooter_Hand`'s tactical-gloved right digits around the P320 pistol grip with a true
-    high-tang zero-gap combat seat and slender curved index trigger-pad hook:
+    high-undercut zero-gap combat seat and empirical `+rz` downward index trigger-pad hook:
       - `finger3-1..3.R`, `finger4-1..3.R`, `finger5-1..3.R`: curled tightly around the frontstrap
-        (`(66, -4, 0)`, `(78, -2, 0)`, `(54, 0, 0)` deg).
-      - `finger2-1..3.R` (Index): pitches slightly DOWN & OUTWARD into the open trigger guard
-        (`(14, 12, -22)`), arches `finger2-2.R` cleanly inward (`(38 + 10*sq, 0, 0)`), and hooks
-        `finger2-3.R` distal pad squarely onto the trigger blade (`(36 + 12*sq, 0, 0)`).
-      - `finger1-1..3.R` (Thumb): forward thumbs-forward tactical combat lock along the frame
-        (`(24, -16, 12)`, `(16, 0, 0)`, `(12, 0, 0)`).
+        (`(68, -3, 0)`, `(80, -2, 0)`, `(58, 0, 0)` deg) so fingertips tuck cleanly without poking out.
+      - `finger2-1..3.R` (Index): `(-3.0, 0.0, 13.5)` stays outside `-Y` of the frame while positive
+        `+rz` angles cleanly DOWNWARD (`-Z`) through the open center of the trigger guard; `finger2-2.R`
+        (`(30 + 10*sq, 0, 0)`) and `finger2-3.R` (`(42 + 14*sq, 0, 0)`) hook the distal fingertip pad
+        squarely onto the front curved face of the trigger blade.
+      - `finger1-1..3.R` (Thumb): forward thumbs-forward tactical combat lock along the frame below slide
+        (`(22, -18, 14)`, `(16, 0, 0)`, `(12, 0, 0)`).
     """
     mpfb.apply_hand_gesture(rig, "r", "relaxed", frame=frame)
     sq = max(0.0, min(1.0, float(trigger_squeeze)))
@@ -2042,20 +2043,20 @@ def _pose_pistol_grip_hand(
         "finger1-1.R": thumb_base_rot,
         "finger1-2.R": (16.0, 0.0, 0.0),
         "finger1-3.R": (12.0, 0.0, 0.0),
-        # Index finger: pitches down & outward into open trigger guard, arching cleanly onto trigger blade!
-        "finger2-1.R": (14.0, 12.0, -22.0),
-        "finger2-2.R": (38.0 + 10.0 * sq, 0.0, 0.0),
-        "finger2-3.R": (36.0 + 12.0 * sq, 0.0, 0.0),
-        # Lower 3 fingers (middle, ring, pinky): curled tightly around frontstrap onto far +Y side
-        "finger3-1.R": (66.0, -4.0, 0.0),
-        "finger3-2.R": (78.0, -2.0, 0.0),
-        "finger3-3.R": (54.0, 0.0, 0.0),
-        "finger4-1.R": (66.0, -4.0, 0.0),
-        "finger4-2.R": (78.0, -2.0, 0.0),
-        "finger4-3.R": (54.0, 0.0, 0.0),
-        "finger5-1.R": (66.0, -4.0, 0.0),
-        "finger5-2.R": (78.0, -2.0, 0.0),
-        "finger5-3.R": (54.0, 0.0, 0.0),
+        # Index finger: empirical +rz angles DOWNWARD (-Z) into open trigger guard; distal pad hooks trigger face!
+        "finger2-1.R": (-3.0, 0.0, 13.5),
+        "finger2-2.R": (30.0 + 10.0 * sq, 0.0, 0.0),
+        "finger2-3.R": (42.0 + 14.0 * sq, 0.0, 0.0),
+        # Lower 3 fingers (middle, ring, pinky): tucked tightly around frontstrap onto far +Y side
+        "finger3-1.R": (68.0, -3.0, 0.0),
+        "finger3-2.R": (80.0, -2.0, 0.0),
+        "finger3-3.R": (58.0, 0.0, 0.0),
+        "finger4-1.R": (68.0, -3.0, 0.0),
+        "finger4-2.R": (80.0, -2.0, 0.0),
+        "finger4-3.R": (58.0, 0.0, 0.0),
+        "finger5-1.R": (68.0, -3.0, 0.0),
+        "finger5-2.R": (80.0, -2.0, 0.0),
+        "finger5-3.R": (58.0, 0.0, 0.0),
     }
     for bname, (rx, ry, rz) in finger_rots.items():
         pb = rig.pose.bones.get(bname)
@@ -2063,6 +2064,214 @@ def _pose_pistol_grip_hand(
             pb.rotation_mode = "XYZ"
             pb.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
             pb.keyframe_insert("rotation_euler", frame=frame)
+
+
+def _assign_material_to_all_slots(obj: bpy.types.Object | None, mat: bpy.types.Material) -> None:
+    """Replace all material slots on `obj` cleanly with `mat` while preserving polygon material indices."""
+    if obj is None or getattr(obj, "data", None) is None or not hasattr(obj.data, "materials"):
+        return
+    mats = obj.data.materials
+    if len(mats) == 0:
+        mats.append(mat)
+    else:
+        for idx in range(len(mats)):
+            mats[idx] = mat
+    for slot in getattr(obj, "material_slots", ()):
+        slot.material = mat
+
+
+def _build_tactical_glove_material(name: str = "Mat_Shooter_TacticalGlove") -> bpy.types.Material:
+    """
+    Real micro-surface matte-black tactical combat glove shader (replaces clay-grey `MAKESKIN` on glove):
+      - `TexCoord(Object)` -> `Voronoi F1(Scale=420.0)` pebbled goat-leather grain mixed `0.55` with
+        `Wave(Scale=185.0, Distortion=1.8)` 1000D ballistic Cordura backhand weave -> `Bump(0.28, 0.0012)`.
+      - `AmbientOcclusion(Samples=16, Distance=0.045)` -> `MapRange(0..1 -> 0.25..1.0)` multiplied into
+        deep matte tactical carbon-black `(0.018, 0.020, 0.025, 1.0)` (`Roughness=0.58`, `Specular=0.30`,
+        `Sheen=0.08`) for crisp dark finger crevices.
+    """
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (620, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (280, 0)
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tc.location = (-860, -120)
+
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.location = (-600, -40)
+    vor.feature = "F1"
+    vor.inputs["Scale"].default_value = 420.0
+    nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
+
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.location = (-600, -260)
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "X"
+    wave.wave_profile = "SIN"
+    wave.inputs["Scale"].default_value = 185.0
+    wave.inputs["Distortion"].default_value = 1.8
+    nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+
+    # Blender 5.3 safe FLOAT ShaderNodeMix: inputs[0]=Factor, inputs[2]=A, inputs[3]=B, outputs[0]=Result
+    mix_h = nt.nodes.new("ShaderNodeMix")
+    mix_h.data_type = "FLOAT"
+    mix_h.clamp_factor = True
+    mix_h.location = (-320, -140)
+    mix_h.inputs[0].default_value = 0.55
+    nt.links.new(vor.outputs["Distance"], mix_h.inputs[2])
+    nt.links.new(wave.outputs["Fac"], mix_h.inputs[3])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.location = (-60, -140)
+    bump.inputs["Strength"].default_value = 0.28
+    bump.inputs["Distance"].default_value = 0.0012
+    nt.links.new(mix_h.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 16
+    ao.location = (-560, 220)
+    ao.inputs["Distance"].default_value = 0.045
+
+    mr_ao = nt.nodes.new("ShaderNodeMapRange")
+    mr_ao.clamp = True
+    mr_ao.location = (-300, 220)
+    mr_ao.inputs["From Min"].default_value = 0.0
+    mr_ao.inputs["From Max"].default_value = 1.0
+    mr_ao.inputs["To Min"].default_value = 0.25
+    mr_ao.inputs["To Max"].default_value = 1.0
+    nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+
+    # Blender 5.3 safe RGBA ShaderNodeMix: inputs[0]=Factor, inputs[6]=A, inputs[7]=B, outputs[2]=Result
+    mix_ao = nt.nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.clamp_factor = True
+    mix_ao.clamp_result = True
+    mix_ao.location = (-40, 200)
+    mix_ao.inputs[0].default_value = 1.0
+    mix_ao.inputs[6].default_value = (0.018, 0.020, 0.025, 1.0)
+    nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+    nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.58
+    for spec_name in ("Specular IOR Level", "Specular"):
+        if spec_name in bsdf.inputs:
+            bsdf.inputs[spec_name].default_value = 0.30
+            break
+    for sheen_name in ("Sheen Weight", "Sheen"):
+        if sheen_name in bsdf.inputs:
+            bsdf.inputs[sheen_name].default_value = 0.08
+            break
+    for coat_name in ("Coat Weight", "Clearcoat"):
+        if coat_name in bsdf.inputs:
+            bsdf.inputs[coat_name].default_value = 0.0
+            break
+    return mat
+
+
+def _build_tactical_sleeve_material(name: str = "Mat_Shooter_TacticalSleeve") -> bpy.types.Material:
+    """
+    Dark ribbed matte-black tactical combat sleeve shader (`Mat_Shooter_TacticalSleeve`):
+      - `TexCoord(Object)` -> `Wave(Scale=240.0, Distortion=2.2)` + `Noise(Scale=90.0)` ->
+        `Bump(Strength=0.22, Distance=0.001)` -> `Principled BSDF.Normal`.
+      - `AmbientOcclusion(Samples=16, Distance=0.06)` -> `MapRange(0..1 -> 0.30..1.0)` multiplied into
+        `Base Color = (0.014, 0.017, 0.022, 1.0)`, `Roughness = 0.80`, `Sheen Weight = 0.12`.
+    """
+    mat = bpy.data.materials.get(name) or bpy.data.materials.new(name=name)
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nt.nodes.clear()
+
+    out = nt.nodes.new("ShaderNodeOutputMaterial")
+    out.location = (620, 0)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    bsdf.location = (280, 0)
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tc.location = (-860, -120)
+
+    wave = nt.nodes.new("ShaderNodeTexWave")
+    wave.location = (-600, -40)
+    wave.wave_type = "BANDS"
+    wave.bands_direction = "Z"
+    wave.wave_profile = "SIN"
+    wave.inputs["Scale"].default_value = 240.0
+    wave.inputs["Distortion"].default_value = 2.2
+    nt.links.new(tc.outputs["Object"], wave.inputs["Vector"])
+
+    noise = nt.nodes.new("ShaderNodeTexNoise")
+    noise.location = (-600, -260)
+    noise.inputs["Scale"].default_value = 90.0
+    noise.inputs["Detail"].default_value = 6.0
+    noise.inputs["Roughness"].default_value = 0.60
+    nt.links.new(tc.outputs["Object"], noise.inputs["Vector"])
+
+    # Blender 5.3 safe FLOAT ShaderNodeMix: inputs[0]=Factor, inputs[2]=A, inputs[3]=B, outputs[0]=Result
+    mix_h = nt.nodes.new("ShaderNodeMix")
+    mix_h.data_type = "FLOAT"
+    mix_h.clamp_factor = True
+    mix_h.location = (-320, -140)
+    mix_h.inputs[0].default_value = 0.35
+    nt.links.new(wave.outputs["Fac"], mix_h.inputs[2])
+    nt.links.new(noise.outputs["Fac"], mix_h.inputs[3])
+
+    bump = nt.nodes.new("ShaderNodeBump")
+    bump.location = (-60, -140)
+    bump.inputs["Strength"].default_value = 0.22
+    bump.inputs["Distance"].default_value = 0.001
+    nt.links.new(mix_h.outputs[0], bump.inputs["Height"])
+    nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples = 16
+    ao.location = (-560, 220)
+    ao.inputs["Distance"].default_value = 0.06
+
+    mr_ao = nt.nodes.new("ShaderNodeMapRange")
+    mr_ao.clamp = True
+    mr_ao.location = (-300, 220)
+    mr_ao.inputs["From Min"].default_value = 0.0
+    mr_ao.inputs["From Max"].default_value = 1.0
+    mr_ao.inputs["To Min"].default_value = 0.30
+    mr_ao.inputs["To Max"].default_value = 1.0
+    nt.links.new(ao.outputs["AO"], mr_ao.inputs["Value"])
+
+    # Blender 5.3 safe RGBA ShaderNodeMix: inputs[0]=Factor, inputs[6]=A, inputs[7]=B, outputs[2]=Result
+    mix_ao = nt.nodes.new("ShaderNodeMix")
+    mix_ao.data_type = "RGBA"
+    mix_ao.blend_type = "MULTIPLY"
+    mix_ao.clamp_factor = True
+    mix_ao.clamp_result = True
+    mix_ao.location = (-40, 200)
+    mix_ao.inputs[0].default_value = 1.0
+    mix_ao.inputs[6].default_value = (0.014, 0.017, 0.022, 1.0)
+    nt.links.new(mr_ao.outputs["Result"], mix_ao.inputs[7])
+    nt.links.new(mix_ao.outputs[2], bsdf.inputs["Base Color"])
+
+    bsdf.inputs["Metallic"].default_value = 0.0
+    bsdf.inputs["Roughness"].default_value = 0.80
+    for spec_name in ("Specular IOR Level", "Specular"):
+        if spec_name in bsdf.inputs:
+            bsdf.inputs[spec_name].default_value = 0.24
+            break
+    for sheen_name in ("Sheen Weight", "Sheen"):
+        if sheen_name in bsdf.inputs:
+            bsdf.inputs[sheen_name].default_value = 0.12
+            break
+    for coat_name in ("Coat Weight", "Clearcoat"):
+        if coat_name in bsdf.inputs:
+            bsdf.inputs[coat_name].default_value = 0.0
+            break
+    return mat
 
 
 def _find_knuckle_and_index_world(
@@ -2125,14 +2334,15 @@ def _build_shooter_hand(
     gun_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """
-    Build tactical-gloved `Shooter_Hand` gripping the 4K tactical P320 with a true zero-gap
-    high-tang beavertail seat and slender curved trigger-pad hook:
-      - Athletic lean fingers (`muscle=0.50, weight=0.42`), dark matte charcoal cuffless tactical
-        sleeve (`mindfront_lusekofta.mhclo`), and sculpted matte-black tactical shooting glove
-        (`toigo_gloves_short.mhclo`).
+    Build tactical-gloved `Shooter_Hand` gripping the 4K tactical P320 with a true high-undercut
+    beavertail seat, pebbled matte-black tactical combat glove PBR shader, and empirical `+rz`
+    downward trigger-pad hook:
+      - Athletic lean fingers (`muscle=0.50, weight=0.42`), dark ribbed tactical sleeve
+        (`mindfront_lusekofta.mhclo` + `Mat_Shooter_TacticalSleeve`), and sculpted pebbled matte-black
+        tactical shooting glove (`toigo_gloves_short.mhclo` + `Mat_Shooter_TacticalGlove`).
       - Full upper-body + hand/finger under-glove shrink (`-0.011`) so zero skin pokes through.
-      - Zero-gap high-tang seat (`desired_palm_f1 = grip_center_world + (0.014, -0.019, 0.010)`) +
-        curved distal trigger-pad refinement (`trigger_world + (0.003, 0.0, -0.006)`).
+      - High trigger-guard undercut seat (`desired_palm_f1 = grip_center_world + (0.012, -0.020, 0.018)`) +
+        distal `idx_tip_pre` trigger-face refinement (`trigger_world + (0.004, 0.0, -0.003)`).
       - Visible across Beat 1A (`1..54`) and CONSTANT-hidden from `f=55` onward so Beat 1B muzzle
         whip-around camera has a 100% unobstructed view.
     """
@@ -2170,7 +2380,7 @@ def _build_shooter_hand(
     s_body = shooter_actor["body"]
     s_equipped = shooter_actor.get("equipped", {}) or {}
 
-    # Equip sculpted matte-black tactical shooting gloves (`toigo_gloves_short.mhclo`)
+    # Equip sculpted tactical shooting gloves (`toigo_gloves_short.mhclo`) with pebbled matte-black PBR shader
     try:
         HumanService, _TargetService, AssetService, _HOP = mpfb.enable_mpfb2()
         glove_path, _ = mpfb._find_best_asset(
@@ -2187,20 +2397,8 @@ def _build_shooter_hand(
                 interpolate_weights=True,
             )
             s_equipped["Gloves"] = s_glove_obj
-            mpfb._tint_asset_material(
-                s_glove_obj,
-                tint_rgb=(0.055, 0.060, 0.068),
-                mix_fac=0.86,
-                roughness_override=0.66,
-            )
-            _multiply_obj_base_color(
-                s_glove_obj,
-                (0.055, 0.060, 0.068, 1.0),
-                0.86,
-                roughness=0.66,
-                sheen_weight=0.05,
-                tag="ShooterPolish_Gloves",
-            )
+            glove_mat = _build_tactical_glove_material("Mat_Shooter_TacticalGlove")
+            _assign_material_to_all_slots(s_glove_obj, glove_mat)
     except Exception as gerr:
         print(f"[Characters MPFB2 Warning] Shooter tactical gloves skipped: {gerr}")
 
@@ -2213,14 +2411,8 @@ def _build_shooter_hand(
     )
 
     if s_equipped.get("Shirt") is not None:
-        _multiply_obj_base_color(
-            s_equipped["Shirt"],
-            (0.06, 0.065, 0.075, 1.0),
-            0.88,
-            roughness=0.82,
-            sheen_weight=0.04,
-            tag="ShooterPolish_Shirt",
-        )
+        sleeve_mat = _build_tactical_sleeve_material("Mat_Shooter_TacticalSleeve")
+        _assign_material_to_all_slots(s_equipped["Shirt"], sleeve_mat)
     if s_equipped.get("Pants") is not None:
         _multiply_obj_base_color(
             s_equipped["Pants"],
@@ -2277,10 +2469,10 @@ def _build_shooter_hand(
         )
         _pose_pistol_grip_hand(s_rig, frame=f, trigger_squeeze=trig_sq)
 
-    # ── Zero-Gap High-Tang Beavertail Seat + Curved Distal Trigger-Pad Refinement ──
+    # ── High Trigger-Guard Undercut Seat + Distal Index Trigger-Pad Refinement ──
     grip_center_world, trigger_world, grip_src = _resolve_glock_grip_and_trigger(gun_info)
-    # Seat gloved hand closer inward & forward into the P320 beavertail web so there is ZERO gap behind backstrap!
-    desired_palm_f1 = grip_center_world + Vector((0.014, -0.019, 0.010))
+    # Seat gloved hand higher into the P320 trigger-guard undercut (zero low-hanging pinky, zero backstrap gap!)
+    desired_palm_f1 = grip_center_world + Vector((0.012, -0.020, 0.018))
     gun_rest_vec = Vector(C.GUN_REST_POS)
 
     bpy.context.scene.frame_set(1)
@@ -2291,21 +2483,17 @@ def _build_shooter_hand(
         s_root.location = base_shooter_pos
         bpy.context.view_layer.update()
 
-        # Refine curved distal trigger pad (`f22_pre` / `idx_tip` midpoint) so the pad centers cleanly
-        # at `(trigger_world.x + 0.003, trigger_world.y, trigger_world.z - 0.006)` inside the guard window!
+        # Refine distal fingertip (`idx_tip_pre`) toward `(trigger_world.x + 0.004, trigger_world.y, trigger_world.z - 0.003)`
+        # with asymmetric dz clamp `[-0.006, 0.012]` so refinement never pulls the palm back down!
         refine_dx = 0.0
         refine_dz = 0.0
         _, _, f22_pre, idx_tip_pre = _find_knuckle_and_index_world(s_rig)
-        pad_pre = (
-            0.5 * (f22_pre + idx_tip_pre)
-            if (f22_pre is not None and idx_tip_pre is not None)
-            else (idx_tip_pre if idx_tip_pre is not None else f22_pre)
-        )
-        if pad_pre is not None:
-            target_pad = Vector((trigger_world.x + 0.003, trigger_world.y, trigger_world.z - 0.006))
-            delta_idx = target_pad - pad_pre
-            refine_dx = max(-0.015, min(0.015, float(delta_idx.x)))
-            refine_dz = max(-0.015, min(0.015, float(delta_idx.z)))
+        tip_ref = idx_tip_pre if idx_tip_pre is not None else f22_pre
+        if tip_ref is not None:
+            target_pad = Vector((trigger_world.x + 0.004, trigger_world.y, trigger_world.z - 0.003))
+            delta_idx = target_pad - tip_ref
+            refine_dx = max(-0.012, min(0.012, float(delta_idx.x)))
+            refine_dz = max(-0.006, min(0.012, float(delta_idx.z)))
             desired_palm_f1 = desired_palm_f1 + Vector((refine_dx, 0.0, refine_dz))
             base_shooter_pos = base_shooter_pos + Vector((refine_dx, 0.0, refine_dz))
             s_root.location = base_shooter_pos
@@ -2320,7 +2508,7 @@ def _build_shooter_hand(
             if (bmin_g is not None and bmax_g is not None)
             else (trigger_world.z + 0.018)
         )
-        chosen_thumb_rot = (24.0, -16.0, 12.0)
+        chosen_thumb_rot = (22.0, -18.0, 14.0)
         thumb_tip_f1 = _find_thumb_tip_world(s_rig)
         if thumb_tip_f1 is not None and (
             thumb_tip_f1.z > slide_limit_z or thumb_tip_f1.y < grip_center_world.y - 0.012
@@ -2329,7 +2517,7 @@ def _build_shooter_hand(
             pb_t1 = s_rig.pose.bones.get("finger1-1.R")
             if pb_t1 is not None:
                 for cand_rot in (
-                    (24.0, -16.0, 12.0),
+                    (22.0, -18.0, 14.0),
                     (24.0, -22.0, 18.0),
                     (18.0, -22.0, 18.0),
                     (28.0, -14.0, 14.0),
@@ -2359,7 +2547,7 @@ def _build_shooter_hand(
                     ),
                     "XYZ",
                 )
-                if chosen_thumb_rot != (24.0, -16.0, 12.0):
+                if chosen_thumb_rot != (22.0, -18.0, 14.0):
                     for f in recoil_frames:
                         pb_t1.keyframe_insert("rotation_euler", frame=f)
 
