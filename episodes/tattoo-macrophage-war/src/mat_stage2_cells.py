@@ -28,9 +28,9 @@ def srgb_hex(h: str, a: float = 1.0) -> RGBA:
 
 
 PAL: dict[str, RGBA] = {
-    "cyto": srgb_hex("D696BC"), "cyto_ridge": srgb_hex("E6B2CE"), "cyto_rim": srgb_hex("F0C4DA"),
-    "cyto_patrol": srgb_hex("CC9CC8"), "apop": srgb_hex("A898B4"), "apop_rim": srgb_hex("C8B8D8"),
-    "nuc": srgb_hex("7A4A9A"), "nuc_lo": srgb_hex("9C70BA"), "nuc_dark": srgb_hex("3E1F5A"),
+    "cyto": srgb_hex("C27BAE"), "cyto_ridge": srgb_hex("D99CC4"), "cyto_rim": srgb_hex("EEC0DC"),
+    "cyto_patrol": srgb_hex("B884B8"), "apop": srgb_hex("A898B4"), "apop_rim": srgb_hex("C8B8D8"),
+    "nuc": srgb_hex("6A3A8E"), "nuc_lo": srgb_hex("8A5CAE"), "nuc_dark": srgb_hex("3E1F5A"),
     "lyso_amber": srgb_hex("E8A04A"), "lyso_pink": srgb_hex("E07A92"), "ink": (0.008, 0.010, 0.022, 1.0),
     "collagen": srgb_hex("CC8A88"), "collagen_shade": srgb_hex("A86470"), "near_rose": srgb_hex("B8686E"),
     "far_rose": srgb_hex("C8788A"), "fibro": srgb_hex("EEC6CC"), "fibro_nuc": srgb_hex("8C5CAA"),
@@ -125,7 +125,7 @@ def _opacity_out(nt: Any, shader: Any, opacity: Any, out: Any) -> None:
 # ── Macrophage family ───────────────────────────────────────────────────────────────────────────
 def build_cytoplasm_mat(
     name: str, base: RGBA, alpha_node: str | None = None, apop_node: str | None = None,
-    rim_gain: float = 1.0, opacity: tuple[float, float] = (0.48, 0.92), ruffle_scale: float = 46.0,
+    rim_gain: float = 1.0, opacity: tuple[float, float] = (0.46, 0.97), ruffle_scale: float = 46.0,
 ) -> Any:
     """Translucent lavender-pink cytoplasm: Random-Walk SSS, low transmission, lamellipodia ridge bump
     (Object-space warped Voronoi edges + fine noise), brighter Fresnel rim, milky (not glass) body."""
@@ -143,19 +143,19 @@ def build_cytoplasm_mat(
         v_apop = _val(nt, apop_node, 0.0)
         col, rim = _mix(nt, v_apop, col, PAL["apop"]), _mix(nt, v_apop, PAL["cyto_rim"], PAL["apop_rim"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled"); _feed(nt, bsdf.inputs["Base Color"], col); _feed(nt, bsdf.inputs["Emission Color"], rim)
-    _sss(bsdf, 0.38, 0.004, (1.0, 0.62, 0.80))
-    _set(bsdf, Roughness=0.30, IOR=1.38, **{"Transmission Weight": 0.12, "Coat Weight": 0.45, "Coat Roughness": 0.08,
+    _sss(bsdf, 0.32, 0.004, (1.0, 0.62, 0.80))
+    _set(bsdf, Roughness=0.30, IOR=1.38, **{"Transmission Weight": 0.0, "Coat Weight": 0.45, "Coat Roughness": 0.08,
                                             "Coat IOR": 1.40, "Sheen Weight": 0.08, "Sheen Tint": PAL["cyto_rim"], "Specular IOR Level": 0.40})
     nt.links.new(_bump(nt, height, 0.42, 0.0012), bsdf.inputs["Normal"])
-    nt.links.new(_math(nt, "MULTIPLY_ADD", _math(nt, "POWER", fac, 2.2, True), 0.50 * rim_gain, 0.02), bsdf.inputs["Emission Strength"])
+    nt.links.new(_math(nt, "MULTIPLY_ADD", _math(nt, "POWER", fac, 2.2, True), 0.35 * rim_gain, 0.02), bsdf.inputs["Emission Strength"])
     op = _math(nt, "MULTIPLY_ADD", ridge, 0.10, _mapr(nt, fres, 0.0, 1.0, opacity[0], opacity[1]), True)
     back = nt.nodes.new("ShaderNodeNewGeometry").outputs["Backfacing"]
-    op = _math(nt, "MULTIPLY", op, _math(nt, "MULTIPLY_ADD", back, -0.55, 1.0), True)  # thinner far wall -> nucleus reads
+    op = _math(nt, "MULTIPLY", op, _math(nt, "MULTIPLY_ADD", back, -0.72, 1.0), True)  # thinner far wall -> nucleus reads
     if alpha_node is not None: op = _math(nt, "MULTIPLY", op, _val(nt, alpha_node, 1.0), True)
     _opacity_out(nt, bsdf.outputs["BSDF"], op, out); return mat
 
 
-def build_hne_nucleus_mat(name: str = "TMW_V4_HnE_Nucleus", base: RGBA = PAL["nuc"], emit: float = 0.32) -> Any:
+def build_hne_nucleus_mat(name: str = "TMW_V4_HnE_Nucleus", base: RGBA = PAL["nuc"], emit: float = 0.50) -> Any:
     """H&E haematoxylin-purple nucleus: chromatin speckle (Voronoi F1) + peripheral heterochromatin rim."""
     mat, nt, out = _new(name); vec = _coord(nt)
     ns = _node(nt, "ShaderNodeTexNoise", vec, Scale=70.0, Detail=6.0)
@@ -197,7 +197,7 @@ def build_macrophage_mats() -> dict[str, Any]:
     return {
         "macrophage_m1_membrane": build_cytoplasm_mat("TMW_V4_MacrophageM1", PAL["cyto"], "M1_Alpha", "M1_ApopMix", 1.0),
         "macrophage_m2_membrane": build_cytoplasm_mat("TMW_V4_MacrophageM2", PAL["cyto"], "M2_Alpha", None, 1.10),
-        "macrophage_patrol": build_cytoplasm_mat("TMW_V4_MacrophagePatrol", PAL["cyto_patrol"], None, None, 0.80, (0.26, 0.82), 52.0),
+        "macrophage_patrol": build_cytoplasm_mat("TMW_V4_MacrophagePatrol", PAL["cyto_patrol"], None, None, 0.80, (0.42, 0.93), 52.0),
         "macrophage_nucleus": build_hne_nucleus_mat(),
         "macrophage_lysosome": build_lysosome_mat(),
         "macrophage_phagosome_ink": build_phagosome_ink_mat(),

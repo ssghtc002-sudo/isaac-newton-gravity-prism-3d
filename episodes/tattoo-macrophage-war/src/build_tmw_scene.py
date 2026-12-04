@@ -77,9 +77,9 @@ def _apply_saturation_trim(tree: Any, saturation: float) -> None:
     tree.links.new(hs.outputs["Image"], out.inputs[0])
 
 
-# V3.2 per-shot exposure (EV offsets vs base -0.45): 2A top-down -0.35 EV, 2B -0.20 EV; CONSTANT steps at cuts.
-BASE_EXPOSURE = -0.45
-SHOT_EV_OFFSETS = {"2A": -0.35, "2B": -0.20}
+# V4.1 per-shot exposure (EV offsets vs base -0.38; atlas palette is deeper than V3): 2A -0.32 EV, 2B -0.12 EV; CONSTANT steps at cuts.
+BASE_EXPOSURE = -0.38
+SHOT_EV_OFFSETS = {"2A": -0.32, "2B": -0.12}
 
 
 def _key_shot_exposure(scene: Any) -> None:
@@ -108,7 +108,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.45,
+        shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=BASE_EXPOSURE,
     )
     _key_shot_exposure(scene)
     scene.render.motion_blur_position = "START"
