@@ -278,18 +278,18 @@ def _build_vessels_and_collagen(col: Any, mats: dict[str, Any], root: Any) -> di
     for b in range(14):
         z0, tilt, ph = sa.lerp(0.022, 0.146, b / 13.0) + rng.uniform(-0.004, 0.004), rng.uniform(-0.05, 0.05), rng.uniform(0.0, math.tau)
         x0, x1 = (-0.250, 0.250) if b % 3 else (rng.uniform(-0.25, -0.05), rng.uniform(0.05, 0.25))
-        nf, rb, rf_mm = rng.randint(5, 7), rng.uniform(0.0011, 0.0019), rng.uniform(0.30, 0.80)
-        crimp_k, twist = rng.uniform(170.0, 240.0), rng.uniform(55.0, 85.0)
+        nf, rb, rf_mm = rng.randint(5, 7), rng.uniform(0.0016, 0.0028), rng.uniform(0.35, 1.10)
+        crimp_k, crimp_a, twist = rng.uniform(150.0, 230.0), rng.uniform(0.0026, 0.0042), rng.uniform(55.0, 85.0)
         for fi in range(nf):
             a0, rr = math.tau * fi / nf, rf_mm * rng.uniform(0.85, 1.15)
             pts = []
-            for k in range(41):
-                x = sa.lerp(x0, x1, k / 40.0)
-                zc = z0 + tilt * x + 0.006 * math.sin(9.0 * x + ph) + 0.0011 * math.sin(crimp_k * x + fi * 0.3)
+            for k in range(111):
+                x = sa.lerp(x0, x1, k / 110.0)
+                zc = z0 + tilt * x + 0.007 * math.sin(9.0 * x + ph) + crimp_a * math.sin(crimp_k * x + 0.6 * math.sin(23.0 * x + b)) + 0.0003 * fi * math.sin(crimp_k * x)
                 a = a0 + twist * x
-                pts.append((x, -0.1401 + 0.35 * rb * math.cos(a), sa.clamp(zc + rb * math.sin(a), 0.008, 0.156), rr * (0.85 + 0.15 * math.sin(31.0 * x + fi))))
+                pts.append((x, -0.1398 + 0.35 * rb * math.cos(a), sa.clamp(zc + rb * math.sin(a), 0.008, 0.156), rr * (0.70 + 0.30 * math.sin(31.0 * x + fi))))
             splines.append(pts)
-    collagen = _make_curve_obj("TMW_Collagen_Network", _mat(mats, "collagen_bundle", "collagen_fiber"), 0.001, col, root, splines, bevel_res=2, res_u=3)
+    collagen = _make_curve_obj("TMW_Collagen_Network", _mat(mats, "collagen_bundle", "collagen_fiber"), 0.001, col, root, splines, bevel_res=2, res_u=2)
     sa.keyframe_visibility(collagen, STAGE1_VIS, C.TOTAL_FRAMES)
     return {"collagen_network": collagen, **hero_dermal_vessels.build_dermal_vessels(col, mats, root, _papilla_z)}
 

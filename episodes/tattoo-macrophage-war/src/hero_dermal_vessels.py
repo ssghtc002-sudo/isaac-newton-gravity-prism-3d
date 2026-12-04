@@ -29,7 +29,7 @@ CUT_Y, MM = float(C.SKIN_CUT_Y), 0.001
 Z_ART, Z_VEIN, VEIN_ZSCALE = 0.012, 0.0215, 0.76
 SITES_X = (-0.225, -0.120, -0.078, -0.040, 0.040, 0.082, 0.125, 0.226)
 LUMEN_PAIRS = ((-0.160, 0.052), (0.058, 0.040), (0.158, 0.030))
-RBC_PER_ROUTE, RBC_R = 12, 0.00028
+RBC_PER_ROUTE, RBC_R = 12, 0.00060
 PULSE_HZ = 72.0 / 60.0
 P3 = tuple[float, float, float]          # (x, z, radius_m) anchor in the cut plane
 P4 = tuple[float, float, float, float]   # (x, y, z, radius_m) dense world point
@@ -74,7 +74,7 @@ def _dense(anchors: Sequence[P3], seed: int, amp: float, sub: int = 7) -> list[P
 
 def _murray(r_parent: float, r_branch: float) -> float:
     """Murray's law: r_p³ = r_c³ + r_b³ → continuing trunk radius after a side branch leaves."""
-    return max(0.25 * r_parent, (r_parent ** 3 - r_branch ** 3) ** (1.0 / 3.0))
+    return max(r_parent ** 3 - r_branch ** 3, (0.6 * r_parent) ** 3) ** (1.0 / 3.0)
 
 
 def _curve_obj(name: str, mat_list: Sequence[Any], splines: Sequence[tuple[list[P4], int]], col: Any, root: Any,
@@ -104,29 +104,39 @@ def _curve_obj(name: str, mat_list: Sequence[Any], splines: Sequence[tuple[list[
 def _layout(papilla_fn: Callable[[float, float], float]) -> dict[str, Any]:
     rng = random.Random(4096)
     art_a: list[P3] = []; vein_a: list[P3] = []
-    r_art = 2.6 * MM
+    r_art = 2.8 * MM
     for x in (-0.258, *SITES_X, 0.258):
         r_vein = sa.lerp(3.2 * MM, 2.8 * MM, (x + 0.258) / 0.516)   # drains leftward: widest at the exit
         art_a.append((x, Z_ART + 0.0012 * math.sin(31.0 * x), r_art)); vein_a.append((x + 0.004, Z_VEIN + 0.0010 * math.cos(27.0 * x), r_vein))
-        if x in SITES_X: r_art = _murray(r_art, 1.15 * MM)
+        if x in SITES_X: r_art = _murray(r_art, 1.15 * MM)   # effective Murray share (plexus keeps feeding onward)
     trunk = {"artery": _dense(art_a, 11, 0.0010, 9), "vein": _dense(list(reversed(vein_a)), 12, 0.0010, 9)}
     sites = []
     for i, xs in enumerate(SITES_X):
         w = [rng.uniform(-0.0035, 0.0035) for _ in range(4)]
-        xv = xs + 0.0075
-        art = _dense([(xs, Z_ART, 1.15 * MM), (xs + w[0], 0.045, 1.08 * MM), (xs - w[1], 0.080, 1.00 * MM), (xs, 0.116, 0.95 * MM)], 100 + i, 0.0012)
-        ven = _dense([(xv, 0.118, 1.20 * MM), (xv + w[2], 0.080, 1.32 * MM), (xv - w[3], 0.045, 1.42 * MM), (xv, Z_VEIN, 1.50 * MM)], 200 + i, 0.0012)
-        rb = 0.95 * MM / 2.0 ** (1.0 / 3.0)
+        xv = xs + 0.0080
+        art = _dense([(xs, Z_ART, 1.70 * MM), (xs + w[0], 0.045, 1.60 * MM), (xs - w[1], 0.080, 1.50 * MM), (xs, 0.116, 1.40 * MM)], 100 + i, 0.0012)
+        ven = _dense([(xv, 0.118, 1.80 * MM), (xv + w[2], 0.080, 1.95 * MM), (xv - w[3], 0.045, 2.10 * MM), (xv, Z_VEIN, 2.20 * MM)], 200 + i, 0.0012)
+        rb = 1.40 * MM / 2.0 ** (1.0 / 3.0)
         loops = []
-        for side, (xa, xd) in enumerate(((xs - 0.013, xs - 0.0075), (xs + 0.013, xs + 0.0185))):
-            sgn = -1.0 if side == 0 else 1.0
-            zt = papilla_fn(0.5 * (xa + xd), C.NEEDLE_Y) - 0.0045
-            zm, xm = 0.138 + 0.6 * (zt - 0.138), 0.5 * (xa + xd)
-            a_br = _dense([(xs, 0.116, 0.95 * MM), (xs + 0.55 * (xa - xs), 0.128, 0.85 * MM), (xa, 0.138, rb)], 300 + 2 * i + side, 0.0004, 5)
-            cap_a = _dense([(xa, 0.138, 0.38 * MM), (xa - 0.0004 * sgn, zm, 0.36 * MM), (xa + 0.0004, zt - 0.0016, 0.35 * MM), (xm, zt, 0.35 * MM)], 400 + 2 * i + side, 0.0003, 6)
-            cap_v = _dense([(xm, zt, 0.35 * MM), (xd - 0.0004, zt - 0.0016, 0.37 * MM), (xd + 0.0004 * sgn, zm, 0.39 * MM), (xd, 0.138, 0.42 * MM)], 500 + 2 * i + side, 0.0003, 6)
-            v_br = _dense([(xd, 0.138, 0.95 * MM), (xd + 0.5 * (xv - xd), 0.128, 1.05 * MM), (xv, 0.118, 1.20 * MM)], 600 + 2 * i + side, 0.0004, 5)
-            loops.append({"a_br": a_br, "cap_a": cap_a, "cap_v": cap_v, "v_br": v_br})
+        for side in (0, 1):
+            lr, sgn = random.Random(9000 + 17 * i + side), (-1.0 if side == 0 else 1.0)
+            width, lean, rs = lr.uniform(0.0048, 0.0075), lr.uniform(-0.0045, 0.0045), lr.uniform(0.85, 1.30)
+            xa = xs + sgn * lr.uniform(0.010, 0.016) - (width if side == 0 else 0.0)
+            xd, xm, z0 = xa + width, xa + 0.5 * width, lr.uniform(0.130, 0.140)
+            zt = papilla_fn(xm, C.NEEDLE_Y) - lr.uniform(0.0045, 0.013)
+            zm, ra, rv, sd = z0 + lr.uniform(0.45, 0.7) * (zt - z0), 0.72 * MM * rs, 0.82 * MM * rs, 400 + 2 * i + side
+            a_br = _dense([(xs, 0.116, 1.40 * MM), (xs + 0.55 * (xa - xs), 0.5 * (0.116 + z0), 1.25 * MM), (xa, z0, rb)], 300 + 2 * i + side, 0.0005, 5)
+            cap_a = _dense([(xa, z0, 1.10 * ra), (xa + 0.3 * lean - lr.uniform(0.0, 0.0012), zm, ra), (xa + 0.8 * lean - 0.0007, zt - 0.0032, 0.95 * ra),
+                            (xm + lean, zt, 0.92 * ra)], sd, 0.0008, 7)
+            cap_v = _dense([(xm + lean, zt, 0.92 * ra), (xd + 0.8 * lean + 0.0008, zt - 0.0030, rv), (xd + 0.3 * lean + lr.uniform(0.0, 0.0014), zm, 1.05 * rv),
+                            (xd, z0, 1.15 * rv)], sd + 100, 0.0008, 7)
+            twig = None
+            if lr.random() < 0.45:   # seeded anastomosis bridge / bulge (non-identical loops)
+                pa, pv = cap_a[len(cap_a) * 2 // 5], cap_v[len(cap_v) * 3 // 5]
+                twig = _dense([(pa[0], pa[2], 0.6 * ra), (xm + 0.5 * lean + sgn * lr.uniform(0.002, 0.006), 0.5 * (pa[2] + pv[2]) - 0.002, 0.5 * ra),
+                               (pv[0], pv[2], 0.6 * rv)], sd + 200, 0.0006, 6)
+            v_br = _dense([(xd, z0, 1.40 * MM), (xd + 0.5 * (xv - xd), 0.5 * (0.118 + z0), 1.60 * MM), (xv, 0.118, 1.80 * MM)], 600 + 2 * i + side, 0.0005, 5)
+            loops.append({"a_br": a_br, "cap_a": cap_a, "cap_v": cap_v, "v_br": v_br, "twig": twig})
         sites.append({"x": xs, "art": art, "ven": ven, "loops": loops})
     return {"trunk": trunk, "sites": sites}
 
@@ -260,6 +270,7 @@ def _build_rbcs(col: Any, mats: dict[str, Any], root: Any, lay: dict[str, Any]) 
         for lp in s["loops"]:
             pts = [p for p in art if p[0] < s["x"]] + s["art"] + lp["a_br"][1:] + lp["cap_a"][1:] + lp["cap_v"][1:] + lp["v_br"][1:] + s["ven"][1:] \
                 + [p for p in vein if p[0] < s["x"]]
+            pts = [(x, y - 0.35 * r, z, r) for x, y, z, r in pts]   # ride in front of the BloodCore, behind the glassy front wall
             rt = _curve_obj(f"TMW_Vessel_RBCRoute_{len(routes):02d}", [], [(pts, 0)], col, root, use_path=True)
             # route: un-bevelled path (renders nothing) kept render-visible so the depsgraph always evaluates it
             routes.append(rt)
@@ -268,9 +279,8 @@ def _build_rbcs(col: Any, mats: dict[str, Any], root: Any, lay: dict[str, Any]) 
                 rbc = bpy.data.objects.new(f"TMW_Vessel_RBC_{len(cells):03d}", mesh)
                 col.objects.link(rbc)
                 con = rbc.constraints.new("FOLLOW_PATH")
-                con.target, con.use_fixed_location, con.use_curve_follow = rt, True, True
-                con.forward_axis, con.up_axis = "FORWARD_Z", "UP_Y"
-                rbc.rotation_euler = (0.0, 0.0, rng.uniform(0.0, math.tau))
+                con.target, con.use_fixed_location, con.use_curve_follow = rt, True, False
+                rbc.rotation_euler = (math.radians(90.0 + rng.uniform(-28.0, 28.0)), rng.uniform(-0.4, 0.4), rng.uniform(0.0, math.tau))  # face-on to camera
                 _cycle_offset(rbc, con, (k + rng.uniform(0.0, 0.6)) / RBC_PER_ROUTE, period)
                 sa.keyframe_visibility(rbc, STAGE1_VIS, C.TOTAL_FRAMES)
                 cells.append(rbc)
@@ -286,13 +296,18 @@ def build_dermal_vessels(col: Any, mats: dict[str, Any], root: Any, papilla_fn: 
     arterioles = _curve_obj("TMW_Vessel_Arterioles", [_mat(mats, "vessel_arteriole")],
                             [(s["art"], 0) for s in S] + [(lp["a_br"], 0) for s in S for lp in s["loops"]], col, root)
     caps = _curve_obj("TMW_Vessel_Capillaries", [_mat(mats, "vessel_capillary_art"), _mat(mats, "vessel_capillary_ven")],
-                      [(lp[k], mi) for s in S for lp in s["loops"] for k, mi in (("cap_a", 0), ("cap_v", 1))], col, root, bevel_res=3)
+                      [(lp[k], mi) for s in S for lp in s["loops"] for k, mi in (("cap_a", 0), ("cap_v", 1))]
+                      + [(lp["twig"], 0) for s in S for lp in s["loops"] if lp["twig"]], col, root, bevel_res=4)
     venules = _curve_obj("TMW_Vessel_Venules", [_mat(mats, "vessel_venule")],
                          [(s["ven"], 0) for s in S] + [(lp["v_br"], 0) for s in S for lp in s["loops"]], col, root)
+    core_spl = [(s["art"], 0) for s in S] + [(s["ven"], 1) for s in S] + [(lp[k], mi) for s in S for lp in s["loops"]
+                for k, mi in (("a_br", 0), ("cap_a", 0), ("cap_v", 1), ("v_br", 1))]
+    core = _curve_obj("TMW_Vessel_BloodCore", [_mat(mats, "blood_arterial"), _mat(mats, "blood_venous")],
+                      [([(x, y + 0.45 * r, z, 0.5 * r) for x, y, z, r in pts], mi) for pts, mi in core_spl], col, root, bevel_res=3)
     _key_pulse(art, 0.04); _key_pulse(arterioles, 0.02)
     rings = _build_lumen_rings(col, mats, root)
     routes, rbcs = _build_rbcs(col, mats, root, lay)
-    _add_needle_bend([arterioles, caps, venules, *routes])
-    for obj in (art, vein, arterioles, caps, venules, rings): sa.keyframe_visibility(obj, STAGE1_VIS, C.TOTAL_FRAMES)
+    _add_needle_bend([arterioles, caps, venules, core, *routes])
+    for obj in (art, vein, arterioles, caps, venules, core, rings): sa.keyframe_visibility(obj, STAGE1_VIS, C.TOTAL_FRAMES)
     return {"vessel_small_artery": art, "vessel_small_vein": vein, "vessel_arterioles": arterioles, "vessel_capillaries": caps,
-            "vessel_venules": venules, "vessel_lumen_rings": rings, "vessel_rbc_routes": routes, "vessel_rbcs": rbcs}
+            "vessel_venules": venules, "vessel_blood_core": core, "vessel_lumen_rings": rings, "vessel_rbc_routes": routes, "vessel_rbcs": rbcs}
