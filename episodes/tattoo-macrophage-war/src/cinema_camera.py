@@ -41,15 +41,27 @@ EXTRA_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 _BASE_POSE_AT = getattr(C, "_TMW_BASE_POSE_AT", C.camera_pose_at)
 C._TMW_BASE_POSE_AT = _BASE_POSE_AT
 
-# 2B: tighter (0.76 → 0.56 m), lower (8.5° → 5.0°), aim raised 3 cm and swing trimmed (16/-14 → 11/-11), f/8 → f/10 for macro DoF
-# so the 4-layer slab's bottom edge + grey pedestal + teal backdrop fall outside the 9:16 frame.
-SHOT_2B = {"center": (0.0, -0.11, 0.165), "radius": 0.56, "az0": 11.0, "az1": -11.0, "elev": 5.0, "lens": 44.0, "fstop": 10.0}
+# V3.1 Beat 2 (render-verified sky fix; the slab is only 0.28 m deep so low angles always show teal sky):
+# 2A: steep 50° look-down at the shedding surface (aim 3 cm below hero) so the back edge sits at NDC Y >= 0.80.
+# 2B: close 20° high-angle orbit on the dermal ink (0.34 m, 50 mm): epidermis back edge >= +0.80, ink ~+0.06,
+#     slab bottom / pedestal / backdrop fully off-frame.
+SHOT_2A = {"dz": -0.03, "radius": 0.36, "az0": 6.0, "az1": -6.0, "elev": 50.0, "lens": 36.0, "fstop": 14.0}
+SHOT_2B = {"center": (0.0, -0.11, 0.09), "radius": 0.34, "az0": 10.0, "az1": -10.0, "elev": 20.0, "lens": 50.0, "fstop": 16.0}
+INK_2B = (0.0, -0.11, 0.098)  # dermal ink cluster centre (C.DERMAL_INK_Z)
 FINALE_PUSH = 0.80  # 6A lymphatic finale: camera 20% closer to its tracking target (same lens/target).
+# 2B framing hero = the ink cluster (~0.08 m wide) instead of the old 0.136 m wide slab-section box.
+C.SUBSHOT_AABBS["2B"] = C._aabb(INK_2B, 0.042, 0.030, 0.036)
 
 
 def camera_pose_at(f: float) -> tuple[Any, ...]:
-    """Contract pose with V3 2B / 6A framing overrides (identical elsewhere, loop untouched)."""
+    """Contract pose with V3 2A / 2B / 6A framing overrides (identical elsewhere, loop untouched)."""
     fi = min(max(float(f), 1.0), float(C.TOTAL_FRAMES))
+    lo2a, hi2a = C.SUBSHOTS["2A"]
+    if lo2a <= fi <= hi2a:
+        s, h = SHOT_2A, C.SUBSHOT_AABBS["2A"](fi)["hero_pt"]
+        return C.shot_cutaway_orbit(
+            (h[0], h[1], h[2] + s["dz"]), s["radius"], s["az0"], s["az1"], s["elev"], s["lens"], s["fstop"], (fi - lo2a) / float(hi2a - lo2a),
+        )
     lo2b, hi2b = C.SUBSHOTS["2B"]
     if lo2b <= fi <= hi2b:
         s = SHOT_2B

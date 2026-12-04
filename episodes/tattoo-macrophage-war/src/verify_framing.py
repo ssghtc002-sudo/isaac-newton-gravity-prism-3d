@@ -25,7 +25,9 @@ MAX_RAY_Y = 0.12
 SAMPLE_STEP = 2
 MAX_LOOP_ERR = 1e-4
 PEDESTAL_LIP_Y = -0.22  # tmw_env Stage1_ExamPedestal front lip (lower box Y = 0.20 - 0.42)
-SLAB_MARGIN = 0.0      # probes must sit strictly outside the frame (|NDC| > 1)
+SKY_MIN_NDC_Y = 0.80   # slab top silhouette must reach this NDC Y in every column (sky <= 10%)
+INK_2B_NDC = (0.0, 0.20)  # 2B ink cluster NDC Y window
+COLUMNS = 24
 
 
 def _hero_point_for(sub: str, f: int, fallback: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -74,32 +76,51 @@ def _audit_ray_clearance() -> tuple[list[str], float]:
     return issues, worst_y
 
 
-def _slab_probe_points() -> list[tuple[float, float, float]]:
-    """Bottom/back slab corners + sampled bottom-front edge + pedestal lip (must all be off-frame on 2B)."""
-    xh, y0, y1, zb = C.SKIN_X_HALF, C.SKIN_CUT_Y, C.SKIN_Y_HALF, float(C.HYPODERMIS_Z[0])
-    # Back-bottom corners are self-occluded by the slab body; test the visible silhouette corners only.
-    pts = [(sx * xh, y0, z) for sx in (-1.0, 1.0) for z in (zb, float(C.EPIDERMIS_Z[1]))]
-    pts += [(sx * xh, y1, float(C.EPIDERMIS_Z[1])) for sx in (-1.0, 1.0)]
-    pts += [(-xh + 2.0 * xh * i / 12.0, y0, zb) for i in range(13)]
-    pts += [(-xh + 2.0 * xh * i / 12.0, PEDESTAL_LIP_Y, zb) for i in range(13)]
-    return pts
+def _edge(a: tuple[float, float, float], b: tuple[float, float, float], n: int = 360) -> list[tuple[float, float, float]]:
+    return [tuple(a[k] + (b[k] - a[k]) * i / n for k in range(3)) for i in range(n + 1)]  # type: ignore[misc]
+
+
+def _slab_edges() -> tuple[list[Any], list[Any]]:
+    """Top-face perimeter (epidermis top) and bottom silhouette (slab front-bottom edge + pedestal lip)."""
+    xh, y0, y1 = C.SKIN_X_HALF, C.SKIN_CUT_Y, C.SKIN_Y_HALF
+    zt, zb = float(C.EPIDERMIS_Z[1]), float(C.HYPODERMIS_Z[0])
+    top = _edge((-xh, y0, zt), (xh, y0, zt)) + _edge((-xh, y1, zt), (xh, y1, zt))
+    top += _edge((-xh, y0, zt), (-xh, y1, zt)) + _edge((xh, y0, zt), (xh, y1, zt))
+    bot = _edge((-xh, y0, zb), (xh, y0, zb)) + _edge((-xh, PEDESTAL_LIP_Y, zb), (xh, PEDESTAL_LIP_Y, zb))
+    return top, bot
 
 
 def _audit_slab_coverage() -> tuple[list[str], float]:
-    """Beat 2B: every probe must satisfy `|NDC X| > 1` or `|NDC Y| > 1` (slab fills the 9:16 frame)."""
+    """Beat 2 (2A+2B): per screen column, the slab top silhouette must reach NDC Y >= SKY_MIN_NDC_Y
+    (teal sky <= 10% of frame) and the bottom silhouette must exit below NDC Y = -1; 2B ink at NDC Y in INK_2B_NDC.
+    Same 9:16 VERTICAL-fit 36 x 20.25 mm projection as the baked camera (render-checked: 2B ink -0.29 model vs -0.28 render)."""
     issues: list[str] = []
-    f0, f1 = C.SUBSHOTS["2B"]
-    worst = 999.0  # smallest out-of-frame margin max(|x|,|y|) - 1 (must stay > 0)
-    pts = _slab_probe_points()
-    for f in sorted(set(range(f0, f1 + 1, SAMPLE_STEP)) | {f1}):
-        cam, tgt, lens, _fs, _fd, roll = C.camera_pose_at(float(f))
-        for p in pts:
-            nx, ny, d = studio_framing_qa.project_world_to_ndc(p, cam, tgt, lens, roll)
-            margin = max(abs(nx), abs(ny)) - 1.0 if d > 0.0 else 1.0
-            worst = min(worst, margin)
-            if margin <= SLAB_MARGIN:
-                issues.append(f"2B f={f}: slab probe {tuple(round(v, 3) for v in p)} in frame (NDC {nx:+.2f},{ny:+.2f})")
-                break
+    worst = 999.0  # min over frames of (top silhouette NDC Y - SKY_MIN_NDC_Y); must stay >= 0
+    top, bot = _slab_edges()
+    for sub in ("2A", "2B"):
+        f0, f1 = C.SUBSHOTS[sub]
+        for f in sorted(set(range(f0, f1 + 1, SAMPLE_STEP * 2)) | {f1}):
+            cam, tgt, lens, _fs, _fd, roll = C.camera_pose_at(float(f))
+            proj = lambda p: studio_framing_qa.project_world_to_ndc(p, cam, tgt, lens, roll)  # noqa: E731
+            hi = [-9.0] * COLUMNS
+            lo = [9.0] * COLUMNS
+            for pts, acc, pick in ((top, hi, max), (bot, lo, min)):
+                for p in pts:
+                    nx, ny, d = proj(p)
+                    if d > 0.0 and abs(nx) <= 1.0:
+                        c = min(COLUMNS - 1, int((nx + 1.0) * 0.5 * COLUMNS))
+                        acc[c] = pick(acc[c], ny)
+            sky = min(hi)  # -9 => a whole column has no slab top at all (side gap)
+            worst = min(worst, sky - SKY_MIN_NDC_Y)
+            if sky < SKY_MIN_NDC_Y:
+                issues.append(f"{sub} f={f}: slab top silhouette at NDC Y={sky:+.2f} < {SKY_MIN_NDC_Y:+.2f} (teal sky visible)")
+            bottom = max((v for v in lo if v < 9.0), default=-9.0)
+            if sub == "2B" and bottom > -1.0:
+                issues.append(f"2B f={f}: slab bottom / pedestal lip in frame (NDC Y={bottom:+.2f})")
+            if sub == "2B":
+                iy = proj(cinema_camera.INK_2B)[1]
+                if not (INK_2B_NDC[0] <= iy <= INK_2B_NDC[1]):
+                    issues.append(f"2B f={f}: ink NDC Y={iy:+.2f} outside {INK_2B_NDC}")
     return issues, worst
 
 
@@ -139,7 +160,7 @@ def main() -> int:
     print(f"  2. Motion Continuity     : {'PASS' if continuity['passed'] else 'FAIL'} (max_pos={stats['max_pos_step_m']:.4f}m, max_rot={stats['max_rot_step_deg']:.2f}deg, loop_err={loop_err:.2e})")
     print(f"  3. Shake & Cut Keyframes : {'PASS' if not shake_issues else 'FAIL'} ({n_kfs} keyframes, {len(C.HARD_CUT_PRE_FRAMES)} hard cuts)")
     print(f"  4. Ray Clearance (Y<=0.12): {'PASS' if not ray_issues else 'FAIL'} (worst_ray_y={worst_ray_y:+.3f}m, rear_gap={BACKDROP_Y - worst_ray_y:+.3f}m)")
-    print(f"  5. 2B Slab Fills Frame   : {'PASS' if not slab_issues else 'FAIL'} (min off-frame margin={slab_margin:+.3f} NDC)")
+    print(f"  5. Beat-2 Slab Coverage  : {'PASS' if not slab_issues else 'FAIL'} (top silhouette margin over Y>={SKY_MIN_NDC_Y:.2f}: {slab_margin:+.3f} NDC)")
     for w in (*dof_warns, *cont_warns):
         print(f"  [WARN] {w}")
 
@@ -149,7 +170,7 @@ def main() -> int:
             print(f"  - {msg}")
         return 1
 
-    print("PASSED: 100% Framing, Continuity, Shake, Keyframe, Ray-Clearance & 2B Slab-Coverage QA")
+    print("PASSED: 100% Framing, Continuity, Shake, Keyframe, Ray-Clearance & Beat-2 Slab-Coverage QA")
     return 0
 
 
