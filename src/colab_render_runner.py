@@ -7,7 +7,7 @@ Zero-`bpy` orchestrator used by `colab/render_studio_episode_4k_colab.ipynb` (al
   * N concurrent Blender workers on ONE GPU (3 on 80+ GB G4, 2 on 22+ GB, 1 on T4) with interleaved frames.
   * Resume-safe: complete PNGs (`IEND` gate) are skipped; every finished contiguous chunk is encoded to a
     near-lossless MP4 checkpoint in `--persist-dir` (Google Drive) and its PNGs deleted -> disconnects lose ~1 chunk.
-  * Modes: `4k` (2160x3840 @ 60), `1080p`, `draft`, `qa` (custom `--qa-frames` or `strip` -> contact sheets).
+  * Modes: `4k` (2160x3840 @ 60), `4k_up` (1080p render -> Lanczos 4K), `1080p`, `draft`, `qa` (custom `--qa-frames` or `strip` -> contact sheets).
 
 Usage:
   python3 src/colab_render_runner.py --episode tattoo-macrophage-war --mode 4k \
@@ -278,7 +278,7 @@ def render_qa(a, ep_dir: Path, build: Path, env: dict, n_workers: int, threads: 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Colab / single-GPU resume-safe episode renderer")
     ap.add_argument("--episode", default="tattoo-macrophage-war")
-    ap.add_argument("--mode", choices=("4k", "1080p", "draft", "qa"), default="4k")
+    ap.add_argument("--mode", choices=("4k", "4k_up", "1080p", "draft", "qa"), default="4k")
     ap.add_argument("--samples", type=int, default=12)
     ap.add_argument("--workers", type=int, default=0, help="0 = auto from GPU VRAM / RAM / CPUs")
     ap.add_argument("--blender", default="/content/blender/blender")
