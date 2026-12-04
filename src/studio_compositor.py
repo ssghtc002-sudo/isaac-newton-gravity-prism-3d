@@ -81,7 +81,9 @@ def configure_16bit_agx_render(
     gpu_ready = False
     if prefs is not None:
         cprefs = prefs.preferences
-        for dev_type in ("OPTIX", "CUDA"):
+        forced = os.environ.get("STUDIO_FORCE_BACKEND", "").upper()
+        order = ("CUDA", "OPTIX") if forced == "CUDA" else ("OPTIX", "CUDA")
+        for dev_type in order:
             try:
                 cprefs.compute_device_type = dev_type
                 cprefs.get_devices()
