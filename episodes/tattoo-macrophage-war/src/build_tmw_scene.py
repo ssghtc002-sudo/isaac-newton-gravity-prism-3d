@@ -77,6 +77,31 @@ def _apply_saturation_trim(tree: Any, saturation: float) -> None:
     tree.links.new(hs.outputs["Image"], out.inputs[0])
 
 
+# V3.2 per-shot exposure (EV offsets vs base -0.45): 2A top-down -0.35 EV, 2B -0.20 EV; CONSTANT steps at cuts.
+BASE_EXPOSURE = -0.45
+SHOT_EV_OFFSETS = {"2A": -0.35, "2B": -0.20}
+
+
+def _key_shot_exposure(scene: Any) -> None:
+    vs = scene.view_settings
+    keys = {1: BASE_EXPOSURE, C.TOTAL_FRAMES: BASE_EXPOSURE}
+    for sub, ev in SHOT_EV_OFFSETS.items():
+        f0, f1 = C.SUBSHOTS[sub]
+        keys.setdefault(f0 - 1, BASE_EXPOSURE); keys.setdefault(f1 + 1, BASE_EXPOSURE)
+        keys[f0] = keys[f1] = BASE_EXPOSURE + ev
+    for fr, val in sorted(keys.items()):
+        vs.exposure = float(val)
+        vs.keyframe_insert(data_path="exposure", frame=fr)
+    ad = scene.animation_data
+    if ad is not None and ad.action is not None:
+        import studio_animation  # noqa: PLC0415
+        for fc in studio_animation.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
+            if "exposure" in fc.data_path:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "CONSTANT"
+    vs.exposure = BASE_EXPOSURE
+
+
 def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False) -> dict[str, Any]:
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -85,6 +110,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
         shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.45,
     )
+    _key_shot_exposure(scene)
     scene.render.motion_blur_position = "START"
     scene.render.use_persistent_data = True
     scene.render.image_settings.compression = 0 if os.environ.get("BLENDER_FAST_TMP_PNG") == "1" else 1

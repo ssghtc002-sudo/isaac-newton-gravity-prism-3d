@@ -29,7 +29,7 @@ CUT_Y, MM = float(C.SKIN_CUT_Y), 0.001
 Z_ART, Z_VEIN, VEIN_ZSCALE = 0.012, 0.0215, 0.76
 SITES_X = (-0.225, -0.120, -0.078, -0.040, 0.040, 0.082, 0.125, 0.226)
 LUMEN_PAIRS = ((-0.160, 0.052), (0.058, 0.040), (0.158, 0.030))
-RBC_PER_ROUTE, RBC_R = 12, 0.00060
+RBC_PER_ROUTE, RBC_R = 12, 0.00105
 PULSE_HZ = 72.0 / 60.0
 P3 = tuple[float, float, float]          # (x, z, radius_m) anchor in the cut plane
 P4 = tuple[float, float, float, float]   # (x, y, z, radius_m) dense world point
@@ -120,7 +120,7 @@ def _layout(papilla_fn: Callable[[float, float], float]) -> dict[str, Any]:
         loops = []
         for side in (0, 1):
             lr, sgn = random.Random(9000 + 17 * i + side), (-1.0 if side == 0 else 1.0)
-            width, lean, rs = lr.uniform(0.0048, 0.0075), lr.uniform(-0.0045, 0.0045), lr.uniform(0.85, 1.30)
+            width, lean, rs = lr.uniform(0.0022, 0.0034), lr.uniform(-0.0045, 0.0045), lr.uniform(0.85, 1.30)
             xa = xs + sgn * lr.uniform(0.010, 0.016) - (width if side == 0 else 0.0)
             xd, xm, z0 = xa + width, xa + 0.5 * width, lr.uniform(0.130, 0.140)
             zt = papilla_fn(xm, C.NEEDLE_Y) - lr.uniform(0.0045, 0.013)
@@ -270,7 +270,7 @@ def _build_rbcs(col: Any, mats: dict[str, Any], root: Any, lay: dict[str, Any]) 
         for lp in s["loops"]:
             pts = [p for p in art if p[0] < s["x"]] + s["art"] + lp["a_br"][1:] + lp["cap_a"][1:] + lp["cap_v"][1:] + lp["v_br"][1:] + s["ven"][1:] \
                 + [p for p in vein if p[0] < s["x"]]
-            pts = [(x, y - 0.35 * r, z, r) for x, y, z, r in pts]   # ride in front of the BloodCore, behind the glassy front wall
+            pts = [(x, y - 0.85 * r, z, r) for x, y, z, r in pts]   # ride right behind/grazing front glassy wall for clear visibility
             rt = _curve_obj(f"TMW_Vessel_RBCRoute_{len(routes):02d}", [], [(pts, 0)], col, root, use_path=True)
             # route: un-bevelled path (renders nothing) kept render-visible so the depsgraph always evaluates it
             routes.append(rt)
