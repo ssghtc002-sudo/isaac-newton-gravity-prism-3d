@@ -14,8 +14,13 @@ if _SRC_DIR not in sys.path:
 
 from mat_skin_cells import (  # noqa: E402
     _bind, _bump, _map_range, _math, _mix_rgba, _new_mat, _obj_coord,
-    _root, _set_bsdf, _val_node, _wrap_shadow_bypass, cc0_assets, ASSET_IDS,
+    _root, _set_bsdf, _val_node, _wrap_shadow_bypass, cc0_assets, ASSET_IDS, PALETTE as P,
 )
+
+# Beat 1 teal cyclorama radial falloff (sRGB #2a8aa0 centre -> #164f5c edge, linear values).
+BACKDROP_CENTER_LIN = (0.0232, 0.2541, 0.3515, 1.0)
+BACKDROP_EDGE_LIN = (0.0080, 0.0782, 0.1070, 1.0)
+BACKDROP_HOTSPOT = (0.0, 0.0, 0.30)  # local stage1 XZ centre of the radial pool (behind the slab)
 
 
 def _add_optical_emit(nt: Any, col_sock: Any, str_sock: Any, out_node: Any) -> None:
@@ -28,19 +33,19 @@ def _add_optical_emit(nt: Any, col_sock: Any, str_sock: Any, out_node: Any) -> N
 
 
 def build_tattoo_ink_boulder_mat(ink_root: Any = None) -> Any:
-    """Electron-microscope carbon-black pigment agglomerate (`Coat 0.85`, micro-pitted Voronoi, `<= 0.10` rim)."""
+    """Blue-black carbon pigment agglomerate (`Coat 1.0` wet, micro-pitted Voronoi, `<= 0.10` blue rim)."""
     mat, nt, out = _new_mat("TMW_TattooInkBoulder"); vec = _obj_coord(nt, ink_root)
     vor1, vor2 = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeTexVoronoi")
     vor1.inputs["Scale"].default_value, vor2.feature, vor2.inputs["Scale"].default_value = 46.0, "DISTANCE_TO_EDGE", 110.0
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.34
     nt.links.new(vec, vor1.inputs["Vector"]); nt.links.new(vec, vor2.inputs["Vector"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, vor1.outputs["Distance"], (0.002, 0.004, 0.010, 1.0), (0.005, 0.008, 0.018, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix_rgba(nt, vor1.outputs["Distance"], (0.006, 0.007, 0.011, 1.0), P["ink"]), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, vor1.outputs["Distance"], 0.1, 0.85, 0.14, 0.22), bsdf.inputs["Roughness"])
     nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor2.outputs["Distance"], 0.42, vor1.outputs["Distance"]), 0.52, 0.0012), bsdf.inputs["Normal"])
     bsdf.inputs["Emission Color"].default_value = (0.03, 0.08, 0.26, 1.0)
     nt.links.new(_math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 3.4, True), 0.10), bsdf.inputs["Emission Strength"])
-    _set_bsdf(bsdf, **{"Coat Weight": 0.85, "Coat Roughness": 0.05, "Specular IOR Level": 0.56})
+    _set_bsdf(bsdf, **{"Coat Weight": 1.0, "Coat Roughness": 0.03, "Coat IOR": 1.50, "Specular IOR Level": 0.56})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
@@ -50,7 +55,7 @@ def build_tattoo_ink_surface_mat(skin_root: Any = None) -> Any:
     mat, nt, out = _new_mat("TMW_TattooInkSurface")
     ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 75.0, 6.0
     nt.links.new(_obj_coord(nt, skin_root), ns.inputs["Vector"]); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.005, 0.008, 0.022, 1.0), (0.012, 0.018, 0.044, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.006, 0.007, 0.011, 1.0), P["ink"]), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.62, 0.74), bsdf.inputs["Roughness"])
     nt.links.new(_bump(nt, ns.outputs["Fac"], 0.18, 0.0005), bsdf.inputs["Normal"])
     _set_bsdf(bsdf, **{"Specular IOR Level": 0.30, "Coat Weight": 0.04})
@@ -129,12 +134,13 @@ def build_laser_beam_1064_mat(laser_root: Any = None) -> Any:
 
 
 def build_shockwave_ring_mat(shock_root: Any = None) -> Any:
-    """Crisp blazing ruby-gold photoacoustic shock ring driven by `Shock_Strength` (shadow bypass)."""
+    """Warm-orange photoacoustic flash ring cooling to ash grey as `Shock_Strength` decays (shadow bypass)."""
     mat, nt, out = _new_mat("TMW_ShockwaveRing"); v_str = _val_node(nt, "Shock_Strength", 0.0)
     lw, ns = nt.nodes.new("ShaderNodeLayerWeight"), nt.nodes.new("ShaderNodeTexNoise")
     lw.inputs["Blend"].default_value, ns.inputs["Scale"].default_value = 0.40, 28.0
     nt.links.new(_obj_coord(nt, shock_root), ns.inputs["Vector"])
-    col = _mix_rgba(nt, lw.outputs["Facing"], (1.0, 0.52, 0.08, 1.0), (1.0, 0.06, 0.01, 1.0))
+    hot = _mix_rgba(nt, lw.outputs["Facing"], P["flash_orange"], P["laser_ruby"])
+    col = _mix_rgba(nt, _map_range(nt, _math(nt, "MAXIMUM", v_str, 0.0), 0.15, 1.0, 1.0, 0.0), hot, P["ash_grey"])  # cools to grey
     rim = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], 1.35, True), _map_range(nt, ns.outputs["Fac"], 0.1, 0.9, 0.72, 1.0), True)
     _add_optical_emit(nt, col, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "MAXIMUM", v_str, 0.0), 1.2), rim), out)
     return mat
@@ -208,10 +214,13 @@ def build_laser_caustic_spot_mat() -> Any:
 
 
 def build_studio_backdrop_mat(stage1_root: Any = None) -> Any:
-    """Crisp clinical teal cyclorama `(0.05, 0.24, 0.34)` for rich warm-skin contrast."""
-    mat, nt, out = _new_mat("TMW_StudioBackdrop"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(_obj_coord(nt, stage1_root), sep.inputs["Vector"])
-    col = _mix_rgba(nt, _map_range(nt, sep.outputs["Z"], -0.45, 0.65, 0.0, 1.0), (0.04, 0.20, 0.30, 1.0), (0.09, 0.32, 0.44, 1.0))
+    """Mode-A teal cyclorama with radial falloff `#2a8aa0 -> #164f5c` (soft vignette) vs warm skin."""
+    mat, nt, out = _new_mat("TMW_StudioBackdrop")
+    flat = nt.nodes.new("ShaderNodeVectorMath"); flat.operation = "MULTIPLY"; flat.inputs[1].default_value = (1.0, 0.0, 1.0)
+    nt.links.new(_obj_coord(nt, stage1_root), flat.inputs[0])
+    dist = nt.nodes.new("ShaderNodeVectorMath"); dist.operation = "DISTANCE"; dist.inputs[1].default_value = BACKDROP_HOTSPOT
+    nt.links.new(flat.outputs["Vector"], dist.inputs[0])  # radial XZ falloff + soft vignette roll-off
+    col = _mix_rgba(nt, _map_range(nt, dist.outputs["Value"], 0.12, 1.25, 0.0, 1.0), BACKDROP_CENTER_LIN, BACKDROP_EDGE_LIN)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
     _set_bsdf(bsdf, Roughness=0.88, **{"Specular IOR Level": 0.16, "Emission Strength": 0.06})

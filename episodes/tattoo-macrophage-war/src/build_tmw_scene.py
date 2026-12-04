@@ -52,6 +52,31 @@ def _create_local_roots(col: bpy.types.Collection) -> dict[str, bpy.types.Object
     }
 
 
+# V3 "documentary macro" grade: cool shadows / warm highlights + -5% saturation (pre-AgX, linear light).
+GRADE_LIFT = (0.99, 1.0, 1.02, 1.0)
+GRADE_GAIN = (1.02, 1.0, 0.98, 1.0)
+GRADE_SATURATION = 0.95
+
+
+def _apply_saturation_trim(tree: Any, saturation: float) -> None:
+    """Insert `CompositorNodeHueSat` before the 5.3 `NodeGroupOutput` (never `scene.node_tree`)."""
+    out = next((n for n in getattr(tree, "nodes", []) if n.bl_idname == "NodeGroupOutput"), None)
+    if out is None or not out.inputs or not out.inputs[0].is_linked:
+        return
+    try:
+        hs = tree.nodes.new("CompositorNodeHueSat")
+    except Exception as exc:  # noqa: BLE001
+        print(f"[grade] HueSat unavailable ({exc}); saturation trim skipped", flush=True)
+        return
+    hs.location = (out.location.x - 160.0, out.location.y - 160.0)
+    for name, val in (("Hue", 0.5), ("Saturation", float(saturation)), ("Value", 1.0), ("Factor", 1.0), ("Fac", 1.0)):
+        if name in hs.inputs:
+            hs.inputs[name].default_value = val
+    src = out.inputs[0].links[0].from_socket
+    tree.links.new(src, hs.inputs["Image"])
+    tree.links.new(hs.outputs["Image"], out.inputs[0])
+
+
 def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False) -> dict[str, Any]:
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -69,10 +94,12 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     scene.cycles.transmission_bounces = 12
     scene.cycles.adaptive_threshold = 0.03 if int(scale_pct) >= 200 else 0.025
 
-    studio_compositor.setup_agx_compositor(
+    tree = studio_compositor.setup_agx_compositor(
         mode="cinema", glare_threshold=1.35, glare_size=0.58,
         glare_strength=0.42, dispersion=0.0005, vignette_factor=0.12,
+        shadow_lift_rgba=GRADE_LIFT, highlight_gain_rgba=GRADE_GAIN,
     )
+    _apply_saturation_trim(tree, GRADE_SATURATION)
 
     col = scene.collection
     local_roots = _create_local_roots(col)

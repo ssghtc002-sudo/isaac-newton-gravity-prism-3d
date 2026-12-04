@@ -24,6 +24,8 @@ BACKDROP_Y = C.SKIN_Y_HALF
 MAX_RAY_Y = 0.12
 SAMPLE_STEP = 2
 MAX_LOOP_ERR = 1e-4
+PEDESTAL_LIP_Y = -0.22  # tmw_env Stage1_ExamPedestal front lip (lower box Y = 0.20 - 0.42)
+SLAB_MARGIN = 0.0      # probes must sit strictly outside the frame (|NDC| > 1)
 
 
 def _hero_point_for(sub: str, f: int, fallback: tuple[float, float, float]) -> tuple[float, float, float]:
@@ -72,6 +74,35 @@ def _audit_ray_clearance() -> tuple[list[str], float]:
     return issues, worst_y
 
 
+def _slab_probe_points() -> list[tuple[float, float, float]]:
+    """Bottom/back slab corners + sampled bottom-front edge + pedestal lip (must all be off-frame on 2B)."""
+    xh, y0, y1, zb = C.SKIN_X_HALF, C.SKIN_CUT_Y, C.SKIN_Y_HALF, float(C.HYPODERMIS_Z[0])
+    # Back-bottom corners are self-occluded by the slab body; test the visible silhouette corners only.
+    pts = [(sx * xh, y0, z) for sx in (-1.0, 1.0) for z in (zb, float(C.EPIDERMIS_Z[1]))]
+    pts += [(sx * xh, y1, float(C.EPIDERMIS_Z[1])) for sx in (-1.0, 1.0)]
+    pts += [(-xh + 2.0 * xh * i / 12.0, y0, zb) for i in range(13)]
+    pts += [(-xh + 2.0 * xh * i / 12.0, PEDESTAL_LIP_Y, zb) for i in range(13)]
+    return pts
+
+
+def _audit_slab_coverage() -> tuple[list[str], float]:
+    """Beat 2B: every probe must satisfy `|NDC X| > 1` or `|NDC Y| > 1` (slab fills the 9:16 frame)."""
+    issues: list[str] = []
+    f0, f1 = C.SUBSHOTS["2B"]
+    worst = 999.0  # smallest out-of-frame margin max(|x|,|y|) - 1 (must stay > 0)
+    pts = _slab_probe_points()
+    for f in sorted(set(range(f0, f1 + 1, SAMPLE_STEP)) | {f1}):
+        cam, tgt, lens, _fs, _fd, roll = C.camera_pose_at(float(f))
+        for p in pts:
+            nx, ny, d = studio_framing_qa.project_world_to_ndc(p, cam, tgt, lens, roll)
+            margin = max(abs(nx), abs(ny)) - 1.0 if d > 0.0 else 1.0
+            worst = min(worst, margin)
+            if margin <= SLAB_MARGIN:
+                issues.append(f"2B f={f}: slab probe {tuple(round(v, 3) for v in p)} in frame (NDC {nx:+.2f},{ny:+.2f})")
+                break
+    return issues, worst
+
+
 def main() -> int:
     t0 = time.perf_counter()
     assert "bpy" not in sys.modules, "Zero-bpy rule violated: bpy was imported!"
@@ -96,6 +127,9 @@ def main() -> int:
     ray_issues, worst_ray_y = _audit_ray_clearance()
     failures.extend(f"[ray] {m}" for m in ray_issues)
 
+    slab_issues, slab_margin = _audit_slab_coverage()
+    failures.extend(f"[slab] {m}" for m in slab_issues)
+
     assert "bpy" not in sys.modules, "Zero-bpy rule violated after QA run!"
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     stats, dof_warns, cont_warns = continuity["stats"], framing["dof_warnings"], continuity["warnings"]
@@ -105,6 +139,7 @@ def main() -> int:
     print(f"  2. Motion Continuity     : {'PASS' if continuity['passed'] else 'FAIL'} (max_pos={stats['max_pos_step_m']:.4f}m, max_rot={stats['max_rot_step_deg']:.2f}deg, loop_err={loop_err:.2e})")
     print(f"  3. Shake & Cut Keyframes : {'PASS' if not shake_issues else 'FAIL'} ({n_kfs} keyframes, {len(C.HARD_CUT_PRE_FRAMES)} hard cuts)")
     print(f"  4. Ray Clearance (Y<=0.12): {'PASS' if not ray_issues else 'FAIL'} (worst_ray_y={worst_ray_y:+.3f}m, rear_gap={BACKDROP_Y - worst_ray_y:+.3f}m)")
+    print(f"  5. 2B Slab Fills Frame   : {'PASS' if not slab_issues else 'FAIL'} (min off-frame margin={slab_margin:+.3f} NDC)")
     for w in (*dof_warns, *cont_warns):
         print(f"  [WARN] {w}")
 
@@ -114,7 +149,7 @@ def main() -> int:
             print(f"  - {msg}")
         return 1
 
-    print("PASSED: 100% Framing, Continuity, Shake, Keyframe & Ray-Clearance QA")
+    print("PASSED: 100% Framing, Continuity, Shake, Keyframe, Ray-Clearance & 2B Slab-Coverage QA")
     return 0
 
 

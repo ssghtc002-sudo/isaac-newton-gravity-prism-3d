@@ -1,6 +1,6 @@
 """
 hero_skin_cutaway.py — V2 Anatomical 4-Layer Skin Cutaway, Elastic Dimple Shape Keys,
-48 Paper-Thin Peeling Keratin Sheets & Cutaway Micro-Anatomy (Capillaries, Collagen,
+48 Paper-Thin Peeling Keratin Sheets, Wet Ink Beads & Cutaway Micro-Anatomy (V3 Vessels, Crimped Collagen,
 Hair Follicle, Coiled Sweat Gland).
 Episode: `tattoo-macrophage-war` (Blender 5.3.0 Cycles AgX Standard, <= 330 lines).
 """
@@ -19,6 +19,7 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import hero_dermal_vessels  # noqa: E402
 import studio_animation as sa  # noqa: E402
 import tmw_contract as C  # noqa: E402
 
@@ -190,6 +191,28 @@ def _build_keratin_sheet_mesh(name: str, mat: Any, n_sides: int, radius: float, 
     return _finalize_mesh(name, bm, [mat], smooth=True)
 
 
+def _build_ink_bead_mesh(name: str, mat: Any, radius: float, seed: int) -> Any:
+    """Wet ink: soft-edged tapered smear film (meniscus → 0 at rim) + 3-5 glossy rounded flat-bottomed beads."""
+    bm, rng, segs, nr, t_f = bmesh.new(), random.Random(seed), 20, 5, 0.00022
+    ph, rings = rng.uniform(0.0, math.tau), []
+    c = bm.verts.new((0.0, 0.0, t_f))
+    for k in range(1, nr + 1):
+        u = k / nr
+        rings.append([bm.verts.new((radius * u * (1.0 + 0.16 * math.sin(3.0 * a + ph) + 0.08 * math.cos(5.0 * a - ph)) * math.cos(a),
+                                    radius * u * (1.0 + 0.16 * math.sin(3.0 * a + ph) + 0.08 * math.cos(5.0 * a - ph)) * math.sin(a),
+                                    t_f * (1.0 - u * u) ** 1.5 + 0.0006 * u * u)) for a in (math.tau * j / segs for j in range(segs))])
+    for j in range(segs):
+        jn = (j + 1) % segs
+        bm.faces.new((c, rings[0][j], rings[0][jn]))
+        for k in range(nr - 1): bm.faces.new((rings[k][j], rings[k + 1][j], rings[k + 1][jn], rings[k][jn]))
+    for _ in range(rng.randint(3, 5)):
+        br, ang, dist = radius * rng.uniform(0.16, 0.30), rng.uniform(0.0, math.tau), radius * rng.uniform(0.0, 0.55)
+        bx, by, ey = dist * math.cos(ang), dist * math.sin(ang), rng.uniform(0.75, 1.0)
+        for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0)["verts"]:
+            v.co = Vector((bx + v.co.x * br, by + v.co.y * br * ey, max(v.co.z, -0.25) * br * 0.55 + 0.6 * t_f))
+    return _finalize_mesh(name, bm, [mat], smooth=True)
+
+
 def _keyframe_surf_ink_fade(epidermis_mat: Any) -> None:
     """Keyframe `SurfInk_Fade` on `mats['epidermis_top']` (`0->1` across 335..495, `CONSTANT` reset at 600)."""
     if epidermis_mat is None or not getattr(epidermis_mat, "use_nodes", False) or epidermis_mat.node_tree is None: return
@@ -204,11 +227,11 @@ def _keyframe_surf_ink_fade(epidermis_mat: Any) -> None:
 
 
 def _build_shedding_sheets_and_surface_ink(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """48 ultra-thin (`0.45 mm`) organic peeling keratin sheets + 12 central surface ink smears."""
+    """48 ultra-thin (`0.45 mm`) organic peeling keratin sheets + 12 central wet surface ink beads/smear films."""
     specs = ((5, 0.017), (6, 0.020), (7, 0.023), (6, 0.019), (5, 0.025), (7, 0.016))
     m_fl, m_ink = _mat(mats, "epidermis_flake", "epidermis_top"), _mat(mats, "tattoo_ink_surface", "tattoo_ink_boulder")
     flake_meshes = [_build_keratin_sheet_mesh(f"TMW_KeratinSheet_M{k}", m_fl, ns, rad, 0.00045, 501 + k) for k, (ns, rad) in enumerate(specs)]
-    ink_meshes = [_build_keratin_sheet_mesh(f"TMW_SurfInkSmear_M{k}", m_ink, ns, rad * 0.86, 0.00030, 601 + k) for k, (ns, rad) in enumerate(specs)]
+    ink_meshes = [_build_ink_bead_mesh(f"TMW_SurfInkBead_M{k}", m_ink, rad * 0.60, 601 + k) for k, (_ns, rad) in enumerate(specs)]
     x_cols = (-0.226, -0.184, -0.142, -0.100, -0.058, -0.019, 0.019, 0.058, 0.100, 0.142, 0.184, 0.226)
     y_rows, rng = (-0.118, -0.088, -0.056, 0.018), random.Random(3048)
     kfs_base = sorted(set(range(308, 601, 4)) | {1, 208, 300, 310, 430, 451, 560, 600, 1717, C.TOTAL_FRAMES})
@@ -247,36 +270,28 @@ def _build_shedding_sheets_and_surface_ink(col: Any, mats: dict[str, Any], root:
     return {"epidermis_flakes": flakes, "surface_ink_shards": surface_ink_shards}
 
 
-# ── Cutaway Micro-Anatomy (12 Capillaries, 24 Collagen, Hair Follicle, Sweat)
+# ── Cutaway Micro-Anatomy (V3 Vessel Tree, Crimped Collagen, Hair Follicle, Sweat)
 
-def _build_capillaries_and_collagen(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """12 branching dermal capillaries (6 arterial + 6 venous) & 24 interwoven 3D collagen strands on cutaway face."""
-    art_splines, vein_splines = [], []
-    for is_vein, bucket, dx_off in ((False, art_splines, -0.004), (True, vein_splines, 0.004)):
-        for i, bx in enumerate((-0.222, -0.118, -0.072, 0.072, 0.120, 0.222)):
-            x0, sgn, y0 = bx + dx_off, (-1.0 if bx < 0.0 else 1.0), -0.1414 + (0.0005 if is_vein else -0.0005)
-            zt, wl = _papilla_z(x0, -0.140) - 0.0055, 0.0072 * sgn
-            bucket.append([(x0 - 0.006 * sgn, y0 + 0.0010, 0.012, 1.15), (x0 - 0.003 * sgn, y0 + 0.0004, 0.068, 1.05), (x0, y0, 0.124, 0.95),
-                           (x0 + 0.002 * sgn, y0 - 0.0004, zt, 0.85), (x0 + wl, y0 - 0.0004, zt - 0.002, 0.85), (x0 + wl + 0.002 * sgn, y0 + 0.0005, 0.118, 0.95)])
-            xb = sa.clamp(x0 + 0.016 * sgn, -0.228 if bx < 0 else 0.058, -0.058 if bx < 0 else 0.228)
-            bucket.append([(x0, y0 + 0.0003, 0.095 + 0.008 * (i % 2), 0.90), (0.5 * (x0 + xb), y0, 0.134, 0.80),
-                           (xb, y0 - 0.0003, _papilla_z(xb, -0.140) - 0.0065, 0.72), (xb + 0.004 * sgn, y0 + 0.0005, 0.130, 0.75)])
-    art = _make_curve_obj("TMW_Capillaries_Artery", _mat(mats, "capillary_artery", "dermis_cut_face"), 0.0015, col, root, art_splines)
-    vein = _make_curve_obj("TMW_Capillaries_Vein", _mat(mats, "capillary_vein", "dermis_cut_face"), 0.0016, col, root, vein_splines)
-
-    col_splines = []
-    for idx in range(24):
-        is_diag, side = idx >= 14, (-1.0 if idx % 2 == 0 else 1.0)
-        z_base, y_base = sa.lerp(0.014, 0.148, (idx % 14) / 13.0), sa.lerp(-0.1414, -0.1398, ((idx * 7) % 13) / 12.0)
-        col_splines.append([
-            (px, sa.clamp(y_base + 0.0008 * math.cos(15.0 * px + idx), -0.1418, -0.1395),
-             sa.clamp(z_base + 0.008 * math.sin(18.0 * px + idx * 0.85), 0.010, 0.153) if not is_diag else sa.clamp(sa.lerp(0.016, 0.148, t if idx % 3 else 1.0 - t), 0.010, 0.153), 1.0)
-            for t in (k / 10.0 for k in range(11))
-            for px in (sa.lerp(-0.248, 0.248, t) if not is_diag else (side * sa.lerp(0.036, 0.244, t) if idx < 22 else sa.lerp(-0.14, 0.14, t)),)
-        ])
-    collagen = _make_curve_obj("TMW_Collagen_Network", _mat(mats, "collagen_fiber"), 0.0013, col, root, col_splines)
-    for obj in (art, vein, collagen): sa.keyframe_visibility(obj, STAGE1_VIS, C.TOTAL_FRAMES)
-    return {"capillaries_artery": art, "capillaries_vein": vein, "collagen_network": collagen}
+def _build_vessels_and_collagen(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
+    """V3 5-tier dermal microcirculation (`hero_dermal_vessels`) + 14 wavy crimped collagen bundles (5-7 twisted fibres)."""
+    rng, splines = random.Random(1313), []
+    for b in range(14):
+        z0, tilt, ph = sa.lerp(0.022, 0.146, b / 13.0) + rng.uniform(-0.004, 0.004), rng.uniform(-0.05, 0.05), rng.uniform(0.0, math.tau)
+        x0, x1 = (-0.250, 0.250) if b % 3 else (rng.uniform(-0.25, -0.05), rng.uniform(0.05, 0.25))
+        nf, rb, rf_mm = rng.randint(5, 7), rng.uniform(0.0011, 0.0019), rng.uniform(0.30, 0.80)
+        crimp_k, twist = rng.uniform(170.0, 240.0), rng.uniform(55.0, 85.0)
+        for fi in range(nf):
+            a0, rr = math.tau * fi / nf, rf_mm * rng.uniform(0.85, 1.15)
+            pts = []
+            for k in range(41):
+                x = sa.lerp(x0, x1, k / 40.0)
+                zc = z0 + tilt * x + 0.006 * math.sin(9.0 * x + ph) + 0.0011 * math.sin(crimp_k * x + fi * 0.3)
+                a = a0 + twist * x
+                pts.append((x, -0.1401 + 0.35 * rb * math.cos(a), sa.clamp(zc + rb * math.sin(a), 0.008, 0.156), rr * (0.85 + 0.15 * math.sin(31.0 * x + fi))))
+            splines.append(pts)
+    collagen = _make_curve_obj("TMW_Collagen_Network", _mat(mats, "collagen_bundle", "collagen_fiber"), 0.001, col, root, splines, bevel_res=2, res_u=3)
+    sa.keyframe_visibility(collagen, STAGE1_VIS, C.TOTAL_FRAMES)
+    return {"collagen_network": collagen, **hero_dermal_vessels.build_dermal_vessels(col, mats, root, _papilla_z)}
 
 
 def _build_hair_follicle_and_sweat_gland(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
@@ -312,7 +327,7 @@ def build_skin_cutaway(col: Any, mats: dict[str, Any], stage1_root: Any) -> dict
     out = {
         **_build_4layer_slabs_and_fat(col, mats, stage1_root),
         **_build_shedding_sheets_and_surface_ink(col, mats, stage1_root),
-        **_build_capillaries_and_collagen(col, mats, stage1_root),
+        **_build_vessels_and_collagen(col, mats, stage1_root),
         **_build_hair_follicle_and_sweat_gland(col, mats, stage1_root),
     }
     bpy.context.view_layer.update()

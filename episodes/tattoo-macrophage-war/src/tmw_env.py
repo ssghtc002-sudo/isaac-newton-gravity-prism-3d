@@ -143,19 +143,19 @@ def _lymph_point(t: float) -> Vector:
 def _build_world_hdri() -> bpy.types.World:
     hdri_id = C.ASSET_IDS.get("hdri_clinical", "hospital_room_2")
     try:
-        return cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.42, rot_z_deg=25.0, camera_bg_linear=(0.04, 0.16, 0.24), camera_bg_strength=0.85)
+        return cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.42, rot_z_deg=25.0, camera_bg_linear=(0.012, 0.110, 0.150), camera_bg_strength=0.85)  # V3: between #2a8aa0 / #164f5c
     except Exception as exc:  # noqa: BLE001
         print(f"[tmw_env] HDRI {hdri_id!r} offline fallback ({exc})", flush=True)
     world = bpy.context.scene.world or bpy.data.worlds.new("TMW_ClinicalFallbackWorld")
     bpy.context.scene.world, world.use_nodes = world, True
     nt = world.node_tree; nt.nodes.clear()
     out, bg = nt.nodes.new("ShaderNodeOutputWorld"), nt.nodes.new("ShaderNodeBackground")
-    bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.04, 0.16, 0.24, 1.0), 0.45
+    bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.012, 0.110, 0.150, 1.0), 0.45
     nt.links.new(bg.outputs["Background"], out.inputs["Surface"]); return world
 
 
 def _build_stage1(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, Any]:
-    cyc_mat = mats.get("studio_backdrop") or _make_mat("Mat_TMW_StudioBackdrop", (0.05, 0.22, 0.32, 1.0), rough=0.88)
+    cyc_mat = mats.get("studio_backdrop") or _make_mat("Mat_TMW_StudioBackdrop", (0.016, 0.166, 0.229, 1.0), rough=0.88)
     ped_mat = mats.get("clinical_pedestal") or _make_mat("Mat_TMW_ClinicalPedestal", (0.28, 0.34, 0.40, 1.0), metallic=0.32, rough=0.38, coat=0.10)
     bm_c, bm_p, nx, nz = bmesh.new(), bmesh.new(), 24, 20
     def _cyc_pt(u: float, s: float) -> tuple[float, float, float]:

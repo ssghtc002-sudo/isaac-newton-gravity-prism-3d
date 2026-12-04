@@ -37,6 +37,38 @@ EXTRA_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 )
 
 
+# ── V3 framing overrides (bounded by hard cuts 450|600 and 1530|1716 → zero continuity impact) ──
+_BASE_POSE_AT = getattr(C, "_TMW_BASE_POSE_AT", C.camera_pose_at)
+C._TMW_BASE_POSE_AT = _BASE_POSE_AT
+
+# 2B: tighter (0.76 → 0.56 m), lower (8.5° → 5.0°), aim raised 3 cm and swing trimmed (16/-14 → 11/-11), f/8 → f/10 for macro DoF
+# so the 4-layer slab's bottom edge + grey pedestal + teal backdrop fall outside the 9:16 frame.
+SHOT_2B = {"center": (0.0, -0.11, 0.165), "radius": 0.56, "az0": 11.0, "az1": -11.0, "elev": 5.0, "lens": 44.0, "fstop": 10.0}
+FINALE_PUSH = 0.80  # 6A lymphatic finale: camera 20% closer to its tracking target (same lens/target).
+
+
+def camera_pose_at(f: float) -> tuple[Any, ...]:
+    """Contract pose with V3 2B / 6A framing overrides (identical elsewhere, loop untouched)."""
+    fi = min(max(float(f), 1.0), float(C.TOTAL_FRAMES))
+    lo2b, hi2b = C.SUBSHOTS["2B"]
+    if lo2b <= fi <= hi2b:
+        s = SHOT_2B
+        return C.shot_cutaway_orbit(
+            s["center"], s["radius"], s["az0"], s["az1"], s["elev"], s["lens"], s["fstop"], (fi - lo2b) / float(hi2b - lo2b),
+        )
+    pose = _BASE_POSE_AT(fi)
+    lo6a, hi6a = C.SUBSHOTS["6A"]
+    if lo6a <= fi <= hi6a:
+        cam, tgt, lens, fstop, _fd, roll = pose
+        cam = tuple(t + (c - t) * FINALE_PUSH for c, t in zip(cam, tgt))
+        dist = sum((c - t) ** 2 for c, t in zip(cam, tgt)) ** 0.5
+        return (cam, tuple(tgt), lens, fstop, dist, roll)
+    return pose
+
+
+C.camera_pose_at = camera_pose_at  # single source for verify_framing / bake / QA tools
+
+
 def camera_shake_offset_at(f: float) -> tuple[float, float, float]:
     """Decaying 3-axis micro-shake; exact `(0, 0, 0)` on `f=1`, `f=1800`, and hard cuts."""
     return studio_animation.impact_shake_offset(
@@ -110,7 +142,7 @@ def build_cinema_camera(col: bpy.types.Collection) -> bpy.types.Object:
     keyframes = collect_camera_keyframes(C.TOTAL_FRAMES)
     studio_animation.bake_camera_track(
         cam_obj,
-        C.camera_pose_at,
+        camera_pose_at,
         keyframes,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES,
         shake_fn=camera_shake_offset_at,
