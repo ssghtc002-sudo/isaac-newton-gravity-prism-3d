@@ -228,15 +228,33 @@ def build_studio_backdrop_mat(stage1_root: Any = None) -> Any:
     return mat
 
 
+CAVERN_DEEP_ROSE = (0.3916, 0.0648, 0.0976, 1.0)   # sRGB #A84858 — far / low interstitium
+CAVERN_MID_ROSE = (0.6584, 0.1812, 0.2086, 1.0)    # sRGB #D4767E — mid dermis
+CAVERN_NEAR_PEACH = (0.8879, 0.4793, 0.3515, 1.0)  # sRGB #F2B8A0 — near / papillary glow under epidermis
+
+
 def build_dermal_cavern_bg_mat(stage2_root: Any = None) -> Any:
-    """Rich backlit rose-amber dermal alcove dome (`Emission 0.08`, clean medical depth)."""
-    mat, nt, out = _new_mat("TMW_DermalCavernBG")
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 6.5, 4.0
-    nt.links.new(_obj_coord(nt, stage2_root), ns.inputs["Vector"])
-    col = _mix_rgba(nt, ns.outputs["Fac"], (0.38, 0.11, 0.12, 1.0), (0.52, 0.18, 0.17, 1.0))
+    """V4 atlas interstitium: rose depth gradient (deep rose far/low -> peach near/top), soft out-of-focus
+    cell lobules (smooth Voronoi) + wavy far collagen haze (distorted Z-bands), emission-anchored exposure."""
+    mat, nt, out = _new_mat("TMW_DermalCavernBG"); vec = _obj_coord(nt, stage2_root)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, sep.inputs["Vector"])
+    depth = _map_range(nt, sep.outputs["Y"], 0.48, 0.84, 0.0, 1.0)   # dome centre is farthest from camera
+    high = _map_range(nt, sep.outputs["Z"], -0.35, 0.62, 0.0, 1.0)   # warmer light filtering down from epidermis
+    lob = nt.nodes.new("ShaderNodeTexVoronoi"); lob.feature, lob.inputs["Scale"].default_value = "SMOOTH_F1", 5.5
+    if "Smoothness" in lob.inputs: lob.inputs["Smoothness"].default_value = 1.0
+    haze = nt.nodes.new("ShaderNodeTexWave"); haze.bands_direction = "Z"
+    for k, v in (("Scale", 4.2), ("Distortion", 5.5), ("Detail", 2.0)): haze.inputs[k].default_value = v
+    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 3.2, 3.0
+    for tex in (lob, haze, ns): nt.links.new(vec, tex.inputs["Vector"])
+    col = _mix_rgba(nt, _math(nt, "MULTIPLY", depth, 0.85), CAVERN_NEAR_PEACH, CAVERN_MID_ROSE)
+    col = _mix_rgba(nt, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", depth, _math(nt, "SUBTRACT", 1.0, high, True)), 0.75, True), col, CAVERN_DEEP_ROSE)
+    col = _mix_rgba(nt, _math(nt, "MULTIPLY", _math(nt, "POWER", high, 2.0, True), 0.40), col, CAVERN_NEAR_PEACH)
+    lum = _math(nt, "ADD", _map_range(nt, lob.outputs["Distance"], 0.05, 0.55, 0.16, 0.0), _map_range(nt, haze.outputs["Fac"], 0.60, 0.98, 0.0, 0.05))
+    lum = _math(nt, "ADD", _math(nt, "ADD", lum, 0.80), _map_range(nt, ns.outputs["Fac"], 0.3, 0.7, -0.05, 0.05))
+    sc = nt.nodes.new("ShaderNodeVectorMath"); sc.operation = "SCALE"; nt.links.new(col, sc.inputs[0]); nt.links.new(lum, sc.inputs["Scale"])
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
-    _set_bsdf(bsdf, Roughness=0.64, **{"Subsurface Weight": 0.22, "Emission Strength": 0.08, "Specular IOR Level": 0.26})
+    nt.links.new(sc.outputs["Vector"], bsdf.inputs["Base Color"]); nt.links.new(sc.outputs["Vector"], bsdf.inputs["Emission Color"])
+    _set_bsdf(bsdf, Roughness=0.74, **{"Emission Strength": 0.12, "Specular IOR Level": 0.20})
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 

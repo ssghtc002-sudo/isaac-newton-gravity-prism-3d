@@ -146,27 +146,31 @@ def _add_and_key_skin_shapekeys(dermis: Any, epidermis: Any) -> None:
     for obj in (dermis, epidermis): sa.set_fcurve_interp(obj.data.shape_keys, interp="CONSTANT", frames=(600,))
 
 
+def _write_depth_attr(mesh: Any, zb_fn: Callable[[float, float], float], zt_fn: Callable[[float, float], float]) -> Any:
+    """FLOAT POINT `tmw_depth` = clamp((z - zb) / (zt - zb), 0, 1) per vertex (strata / papillary→reticular bands)."""
+    attr = mesh.attributes.new("tmw_depth", "FLOAT", "POINT")
+    vals = []
+    for v in mesh.vertices:
+        x, y, z = v.co.x, v.co.y, v.co.z
+        zb = zb_fn(x, y)
+        vals.append(sa.clamp((z - zb) / max(1e-5, zt_fn(x, y) - zb), 0.0, 1.0))
+    attr.data.foreach_set("value", vals)
+    return mesh
+
+
 def _build_4layer_slabs_and_fat(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Hypodermis (+34 adipose lobules & fibrous septa), Dermis, and Living Epidermis + Stratum Corneum rim."""
+    """Hypodermis slab (+V4 packed lobules, septa, fascia, muscle, deep fat), Dermis, Living Epidermis + SC rim."""
+    import hero_skin_deep_layers as hdl  # lazy: hdl imports this module for its helpers
+
     m_fat, m_epi, m_sc = _mat(mats, "hypodermis_fat"), _mat(mats, "epidermis_top"), _mat(mats, "stratum_corneum", "epidermis_flake", "epidermis_top")
     hypo = _new_obj("TMW_Hypodermis", _build_flat_slab("TMW_Hypodermis_Mesh", 32, 12, 6, lambda _x, _y: float(C.HYPODERMIS_Z[0]), _hypo_z, [m_fat]), col, root)
-
-    bm_fat, rng = bmesh.new(), random.Random(2026)
-    for r_idx, (cnt, z0, x0, x1) in enumerate(((12, -0.016, -0.238, 0.238), (11, -0.041, -0.226, 0.226), (11, -0.064, -0.232, 0.232))):
-        for i in range(cnt):
-            cx, cz, rad = sa.lerp(x0, x1, i / max(1, cnt - 1)) + rng.uniform(-0.005, 0.005), z0 + rng.uniform(-0.004, 0.004), rng.uniform(0.0115, 0.0162)
-            for v in bmesh.ops.create_icosphere(bm_fat, subdivisions=2, radius=1.0)["verts"]:
-                n = 1.0 + 0.14 * math.sin(3.2 * v.co.x + i) * math.cos(2.7 * v.co.z + r_idx)
-                v.co = Vector((cx + v.co.x * rad * 1.24 * n, CUT_Y + 0.002 + v.co.y * rad * 0.62 * n, cz + v.co.z * rad * 0.90 * n))
-    lobules = _new_obj("TMW_Hypodermis_FatLobules", _finalize_mesh("TMW_FatLobules_Mesh", bm_fat, [m_fat]), col, root)
-
-    septa_pts = [[(sa.lerp(-0.236, 0.236, s / 13.0) + 0.012 * math.sin(k * 1.4 + s), CUT_Y - 0.0028 + 0.0025 * math.cos(k + s), sa.lerp(0.002, -0.076, k / 5.0), 1.0) for k in range(6)] for s in range(14)]
-    septa = _make_curve_obj("TMW_Hypodermis_Septa", _mat(mats, "collagen_fiber"), 0.0010, col, root, septa_pts, bevel_res=3, res_u=6)
-    dermis = _new_obj("TMW_Dermis", _build_flat_slab("TMW_Dermis_Mesh", 56, 20, 12, _hypo_z, _papilla_z, [_mat(mats, "dermis_tissue"), _mat(mats, "dermis_cut_face", "dermis_tissue")], cut_mat_idx=1), col, root)
-    epidermis = _new_obj("TMW_Epidermis", _build_flat_slab("TMW_Epidermis_Mesh", 56, 20, 5, _papilla_z, _surface_z, [m_epi, m_sc], cut_mat_idx=0, rim_mat_idx=1, rim_h=0.0020), col, root)
+    d_mesh = _write_depth_attr(_build_flat_slab("TMW_Dermis_Mesh", 56, 20, 12, _hypo_z, _papilla_z, [_mat(mats, "dermis_tissue"), _mat(mats, "dermis_cut_face", "dermis_tissue")], cut_mat_idx=1), _hypo_z, _papilla_z)
+    dermis = _new_obj("TMW_Dermis", d_mesh, col, root)
+    e_mesh = _write_depth_attr(_build_flat_slab("TMW_Epidermis_Mesh", 56, 20, 8, _papilla_z, _surface_z, [m_epi, m_sc], cut_mat_idx=0, rim_mat_idx=1, rim_h=0.0020), _papilla_z, _surface_z)
+    epidermis = _new_obj("TMW_Epidermis", e_mesh, col, root)
     _add_and_key_skin_shapekeys(dermis, epidermis)
-    for obj in (hypo, lobules, septa, dermis, epidermis): sa.keyframe_visibility(obj, STAGE1_VIS, C.TOTAL_FRAMES)
-    return {"hypodermis": hypo, "fat_lobules": lobules, "hypodermis_septa": septa, "dermis": dermis, "epidermis": epidermis}
+    for obj in (hypo, dermis, epidermis): sa.keyframe_visibility(obj, STAGE1_VIS, C.TOTAL_FRAMES)
+    return {"hypodermis": hypo, "dermis": dermis, "epidermis": epidermis, **hdl.build_deep_layers(col, mats, root, _hypo_z, STAGE1_VIS)}
 
 
 # ── 48 Paper-Thin Organic Peeling Keratin Sheets + 12 Central Ink Smears ─────
@@ -273,21 +277,21 @@ def _build_shedding_sheets_and_surface_ink(col: Any, mats: dict[str, Any], root:
 # ── Cutaway Micro-Anatomy (V3 Vessel Tree, Crimped Collagen, Hair Follicle, Sweat)
 
 def _build_vessels_and_collagen(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """V3 5-tier dermal microcirculation (`hero_dermal_vessels`) + 14 wavy crimped collagen bundles (5-7 twisted fibres)."""
+    """V3 5-tier dermal microcirculation (`hero_dermal_vessels`) + 10 soft wavy collagen bundles (3-4 twisted fibres)."""
     rng, splines = random.Random(1313), []
-    for b in range(14):
-        z0, tilt, ph = sa.lerp(0.022, 0.146, b / 13.0) + rng.uniform(-0.004, 0.004), rng.uniform(-0.05, 0.05), rng.uniform(0.0, math.tau)
+    for b in range(10):
+        z0, tilt, ph = sa.lerp(0.024, 0.144, b / 9.0) + rng.uniform(-0.004, 0.004), rng.uniform(-0.05, 0.05), rng.uniform(0.0, math.tau)
         x0, x1 = (-0.250, 0.250) if b % 3 else (rng.uniform(-0.25, -0.05), rng.uniform(0.05, 0.25))
-        nf, rb, rf_mm = rng.randint(5, 7), rng.uniform(0.0016, 0.0028), rng.uniform(0.35, 1.10)
-        crimp_k, crimp_a, twist = rng.uniform(150.0, 230.0), rng.uniform(0.0026, 0.0042), rng.uniform(55.0, 85.0)
+        nf, rb, rf_mm = rng.randint(3, 4), rng.uniform(0.0016, 0.0028), rng.uniform(0.55, 1.30)
+        crimp_k, crimp_a, twist = rng.uniform(150.0, 230.0), rng.uniform(0.0018, 0.0029), rng.uniform(55.0, 85.0)
         for fi in range(nf):
             a0, rr = math.tau * fi / nf, rf_mm * rng.uniform(0.85, 1.15)
             pts = []
             for k in range(111):
                 x = sa.lerp(x0, x1, k / 110.0)
-                zc = z0 + tilt * x + 0.007 * math.sin(9.0 * x + ph) + crimp_a * math.sin(crimp_k * x + 0.6 * math.sin(23.0 * x + b)) + 0.0003 * fi * math.sin(crimp_k * x)
+                zc = z0 + tilt * x + 0.007 * math.sin(9.0 * x + ph) + crimp_a * math.sin(crimp_k * x + 0.6 * math.sin(23.0 * x + b)) + 0.0002 * fi * math.sin(crimp_k * x)
                 a = a0 + twist * x
-                pts.append((x, -0.1398 + 0.35 * rb * math.cos(a), sa.clamp(zc + rb * math.sin(a), 0.008, 0.156), rr * (0.70 + 0.30 * math.sin(31.0 * x + fi))))
+                pts.append((x, -0.1405 + 0.35 * rb * math.cos(a), sa.clamp(zc + rb * math.sin(a), 0.008, 0.156), rr * (0.70 + 0.30 * math.sin(31.0 * x + fi))))
             splines.append(pts)
     collagen = _make_curve_obj("TMW_Collagen_Network", _mat(mats, "collagen_bundle", "collagen_fiber"), 0.001, col, root, splines, bevel_res=2, res_u=2)
     sa.keyframe_visibility(collagen, STAGE1_VIS, C.TOTAL_FRAMES)

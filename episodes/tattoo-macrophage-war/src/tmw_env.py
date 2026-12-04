@@ -1,6 +1,7 @@
 """
 tmw_env.py — Mode B Clinical Medical & V2 Organic Backlit Dermal ECM Environment + Lighting
 for `tattoo-macrophage-war` (`<= 330` lines, Blender 5.3.0 Cycles AgX).
+V4: Stage-2 interstitium (roof, caustic, lymph, 3-plane collagen, fibroblasts, capillaries) -> `tmw_env_stage2.py`.
 """
 from __future__ import annotations
 
@@ -63,25 +64,6 @@ def _make_mat(name: str, rgba: tuple[float, float, float, float], metallic: floa
     else: nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
-def _make_skin_roof_mat(s2_root: Any = None) -> bpy.types.Material:
-    """Translucent warm-peach skin roof (`alpha 0.42` center -> `0.78` underside papillae & Fresnel)."""
-    mat, nt, out = _new_nt("Mat_TMW_TranslucentSkinRoof")
-    bsdf, tc, ns, geo, sep, lw, bmp, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeNewGeometry", "ShaderNodeSeparateXYZ", "ShaderNodeLayerWeight", "ShaderNodeBump", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
-    if s2_root is not None: tc.object = s2_root
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, lw.inputs["Blend"].default_value = 34.0, 5.0, 0.46
-    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); nt.links.new(geo.outputs["Normal"], sep.inputs["Vector"])
-    fres, under, slope = _math_n(nt, "POWER", lw.outputs["Facing"], 1.45), _map_r(nt, sep.outputs["Z"], -1.0, 0.25, 1.0, 0.0), _map_r(nt, _math_n(nt, "ABSOLUTE", sep.outputs["Z"]), 0.62, 1.0, 1.0, 0.0)
-    edge = _math_n(nt, "ADD", _math_n(nt, "ADD", _math_n(nt, "MULTIPLY", fres, 0.62), _math_n(nt, "MULTIPLY", under, 0.24)), _math_n(nt, "ADD", _math_n(nt, "MULTIPLY", slope, 0.34), _math_n(nt, "MULTIPLY", ns.outputs["Fac"], 0.12)))
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.16, 0.0005
-    nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-    nt.links.new(_mix_col(nt, edge, (0.76, 0.43, 0.30, 1.0), (0.95, 0.56, 0.32, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_mix_col(nt, fres, (0.96, 0.46, 0.26, 1.0), (1.00, 0.64, 0.30, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(_map_r(nt, edge, 0.0, 1.0, 0.18, 0.96), bsdf.inputs["Emission Strength"])
-    for k, v in (("Roughness", 0.34), ("IOR", 1.39), ("Subsurface Weight", 0.45), ("Subsurface Scale", 0.012), ("Subsurface Radius", (1.0, 0.36, 0.18)), ("Coat Weight", 0.28), ("Coat Roughness", 0.14)):
-        if k in bsdf.inputs: bsdf.inputs[k].default_value = v
-    nt.links.new(_map_r(nt, edge, 0.0, 1.0, 0.42, 0.78), mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx.inputs[2])
-    _shadow_bypass(nt, mx.outputs["Shader"], out); return mat
-
 def _make_caustic_mat() -> bpy.types.Material:
     """Fallback soft radial ruby optical entry caustic (`Caustic_Strength`, shadow bypass)."""
     mat, nt, out = _new_nt("Mat_TMW_LaserEntryCaustic")
@@ -134,11 +116,6 @@ def _append_valve_ring(bm: bmesh.types.BMesh, center: Vector, tang: Vector, r_in
     prof = ((r_out, -0.45 * depth), (r_in, 0.55 * depth), (r_in + 0.0014, 0.62 * depth), (r_out + 0.0008, -0.35 * depth))
     _bridge_rings(bm, [[bm.verts.new(center + t_ax * oz + (u_ax * math.cos(math.tau * k / segs) + v_ax * math.sin(math.tau * k / segs)) * rad) for k in range(segs)] for rad, oz in prof], loop=True, mat_idx=mat_idx)
 
-def _lymph_point(t: float) -> Vector:
-    p0, p1 = Vector(C.LYMPH_VESSEL_START), Vector(C.LYMPH_VESSEL_END)
-    base, w = p0.lerp(p1, float(t) / 0.74), math.sin(math.pi * sa.clamp(t, 0.0, 1.0))
-    return Vector((base.x, base.y + 0.004 * math.sin(1.4 * math.pi * t), base.z - 0.003 * w * math.sin(2.0 * math.pi * t)))
-
 
 def _build_world_hdri() -> bpy.types.World:
     hdri_id = C.ASSET_IDS.get("hdri_clinical", "hospital_room_2")
@@ -161,119 +138,18 @@ def _build_stage1(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, 
     def _cyc_pt(u: float, s: float) -> tuple[float, float, float]:
         if s <= 0.45:
             a = (s / 0.45) * 0.5 * math.pi
-            return (1.65 * u, max(0.50, 0.55 + 0.40 * math.sin(a) - 0.05 * u * u), -0.098 + 0.40 * (1.0 - math.cos(a)))
-        return (1.65 * u, max(0.50, 0.95 - 0.05 * u * u), 0.302 + 1.15 * ((s - 0.45) / 0.55))
+            return (1.65 * u, max(0.50, 0.55 + 0.40 * math.sin(a) - 0.05 * u * u), -0.162 + 0.40 * (1.0 - math.cos(a)))
+        return (1.65 * u, max(0.50, 0.95 - 0.05 * u * u), 0.238 + 1.15 * ((s - 0.45) / 0.55))
     _add_grid_faces(bm_c, [[bm_c.verts.new(_cyc_pt(-1.0 + 2.0 * ix / (nx - 1), iz / (nz - 1))) for iz in range(nz)] for ix in range(nx)])
-    _append_box(bm_p, (0.0, 0.19, -0.088), (1.32, 0.78, 0.015), bev=0.0024, segs=3)
-    _append_box(bm_p, (0.0, 0.20, -0.104), (1.44, 0.84, 0.018), bev=0.0020, segs=2)
+    _append_box(bm_p, (0.0, 0.19, -0.152), (1.32, 0.78, 0.015), bev=0.0024, segs=3)
+    _append_box(bm_p, (0.0, 0.20, -0.168), (1.44, 0.84, 0.018), bev=0.0020, segs=2)
     return {"cyclorama": _mesh_obj("Stage1_ClinicalCyclorama", bm_c, [cyc_mat], col), "pedestal": _mesh_obj("Stage1_ExamPedestal", bm_p, [ped_mat], col)}
 
 
-def _build_stage2_lymph_system(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[str, Any]:
-    wall_mat = mats.get("lymph_vessel_wall") or _make_mat("Mat_TMW_LymphWall", (0.45, 0.80, 0.82, 1.0), rough=0.06, trans=0.88, ior=1.36, coat=0.72)
-    drop_mat = mats.get("lymph_fluid_particle") or _make_mat("Mat_TMW_LymphParticle", (1.00, 0.82, 0.32, 1.0), rough=0.18, trans=0.35, emit=(1.00, 0.80, 0.28, 1.0), emit_str=2.2)
-    ts, bm_v, bm_vr = [i / 29.0 for i in range(30)], bmesh.new(), bmesh.new()
-    _append_tube(bm_v, [_lymph_point(t) for t in ts], [sa.lerp(0.038, 0.028, sa.smoothstep(0.0, 0.24, t)) + 0.0022 * math.sin(8.0 * math.pi * t) for t in ts], radial_segs=32)
-    vessel = _mesh_obj("Stage2_LymphVesselWall", bm_v, [wall_mat], col); vessel.visible_shadow = False
-    for tv in (0.18, 0.40, 0.62, 0.84):
-        _append_valve_ring(bm_vr, _lymph_point(tv), _lymph_point(min(1.0, tv + 0.02)) - _lymph_point(max(0.0, tv - 0.02)), r_in=0.0195, r_out=0.0282, depth=0.0085, segs=28)
-    valves = _mesh_obj("Stage2_LymphValveRings", bm_vr, [wall_mat], col); valves.visible_shadow = False
-    droplets, f_start, f_end, f_sweep = [], C.BEATS["B3"][0], C.SUBSHOTS["6A"][1], C.EV["lymph_sweep_start"]
-    s_frames = sorted(set([*range(f_start, f_sweep, 12), *range(f_sweep, f_end + 1, 6), f_end]))
-    for idx in range(18):
-        bm_d = bmesh.new(); bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=0.0034 + 0.0022 * ((idx * 7) % 11) / 10.0)
-        for f in bm_d.faces: f.material_index, f.smooth = 0, True
-        drop = _mesh_obj(f"Stage2_LymphDroplet_{idx:02d}", bm_d, [drop_mat], col); drop.visible_shadow = False
-        phase, rad_off, ang0, prev_u, prev_f, wraps = idx / 18.0, 0.004 + 0.009 * ((idx * 5) % 7) / 6.0, idx * 2.39996, -1.0, f_start, []
-        for f in s_frames:
-            u = (phase + 0.62 * max(0.0, f - f_start) / float(f_sweep - f_start) + 0.95 * max(0.0, f - f_sweep) / float(f_end - f_sweep)) % 1.0
-            if prev_u >= 0.0 and u < prev_u: wraps.append(prev_f)
-            u_ax, v_ax = _ortho_frame(_lymph_point(min(1.0, u + 0.02)) - _lymph_point(max(0.0, u - 0.02)))
-            ang, env = ang0 + 2.2 * math.pi * u, sa.smoothstep(0.0, 0.08, u) * (1.0 - sa.smoothstep(0.90, 1.0, u))
-            drop.location = _lymph_point(u) + (u_ax * math.cos(ang) + v_ax * math.sin(ang)) * rad_off
-            drop.scale = Vector((1.22 * env, 0.92 * env, 0.92 * env))
-            drop.keyframe_insert("location", frame=f); drop.keyframe_insert("scale", frame=f); prev_u, prev_f = u, f
-        if wraps: sa.set_fcurve_interp(drop, "CONSTANT", frames=wraps, data_paths=("location",))
-        sa.keyframe_visibility(drop, STAGE2_WINDOWS, C.TOTAL_FRAMES); droplets.append(drop)
-    return {"vessel": vessel, "valves": valves, "droplets": droplets}
-
-
-def _build_stage2_ecm_and_particles(col: bpy.types.Collection, mats: dict[str, Any]) -> tuple[bpy.types.Object, list[bpy.types.Object]]:
-    """24 varied organic interwoven collagen/elastin fibers (Y=+0.13..+0.44) + 24 drifting micro-particles."""
-    sx = C.STAGE2_ORIGIN[0]
-    col_mat = mats.get("collagen_fiber") or _make_mat("Mat_TMW_CollagenFiber", (0.86, 0.72, 0.58, 1.0), rough=0.34, sss=0.40, coat=0.32)
-    deep_mat = mats.get("collagen_fiber_deep") or _make_mat("Mat_TMW_CollagenDeepRose", (0.74, 0.44, 0.36, 1.0), rough=0.42, trans=0.32, sss=0.42, coat=0.14, alpha=0.68, emit=(0.64, 0.28, 0.22, 1.0), emit_str=0.12)
-    part_mat = mats.get("interstitial_particle") or _make_mat("Mat_TMW_InterstitialParticle", (1.0, 0.80, 0.66, 1.0), rough=0.22, trans=0.45, alpha=0.62, emit=(1.0, 0.74, 0.58, 1.0), emit_str=0.85)
-    bm_fib = bmesh.new()
-
-    def _strand(p0: tuple[float, float, float], p1: tuple[float, float, float], yb: float, zb: float, wav: float, rb: float, mi: int, sd: float) -> None:
-        pts = [Vector((sa.lerp(p0[0], p1[0], u) + wav * 0.65 * math.sin(2.4 * math.pi * u + sd), sa.clamp(sa.lerp(p0[1], p1[1], u) + yb * math.sin(math.pi * u) + wav * 0.55 * math.cos(3.0 * math.pi * u + sd), 0.13, 0.44), sa.lerp(p0[2], p1[2], u) + zb * math.sin(math.pi * u) + wav * math.sin(3.2 * math.pi * u + sd * 1.3))) for u in (k / 20.0 for k in range(21))]
-        rads = [sa.clamp(rb * (0.76 + 0.28 * math.sin(math.pi * u) + 0.08 * math.sin(5.0 * math.pi * u + sd)), 0.0014, 0.0044) for u in (k / 20.0 for k in range(21))]
-        _append_tube(bm_fib, pts, rads, radial_segs=9, cap_ends=True, mat_idx=mi)
-
-    # 6 upper + 6 lower framing diagonals + 6 outer side bundles + 6 deep translucent rose-cream strands = 24
-    r_up, r_lo, r_dp = (0.0036, 0.0019, 0.0042, 0.0026, 0.0015, 0.0031), (0.0040, 0.0017, 0.0034, 0.0024, 0.0016, 0.0029), (0.0028, 0.0015, 0.0034, 0.0018, 0.0024, 0.0016)
-    for i in range(6):
-        sgn, y0 = (1.0 if i % 2 == 0 else -1.0), 0.145 + 0.042 * i
-        _strand((sx - 0.42, y0, 0.205 + 0.016 * i + 0.020 * sgn), (sx + 0.42, sa.clamp(y0 + 0.035 * sgn, 0.135, 0.42), 0.225 + 0.016 * i - 0.022 * sgn), 0.024 * sgn, 0.026 + 0.005 * (i % 3), 0.009, r_up[i], 0 if i < 3 else 1, 0.9 * i)
-        _strand((sx - 0.40, 0.140 + 0.044 * i, -0.068 + 0.015 * i - 0.018 * sgn), (sx + 0.40, sa.clamp(0.140 + 0.044 * i - 0.032 * sgn, 0.135, 0.42), -0.056 + 0.015 * i + 0.018 * sgn), -0.022 * sgn, -(0.022 + 0.004 * (i % 3)), 0.008, r_lo[i], 0 if i < 3 else 1, 1.7 * i + 0.4)
-        _strand((sx - 0.45, 0.30 + 0.022 * i, 0.01 + 0.045 * i if sgn > 0 else 0.26 - 0.042 * i), (sx + 0.45, 0.42 - 0.018 * i, 0.25 - 0.040 * i if sgn > 0 else -0.02 + 0.044 * i), 0.025 * sgn, 0.030 * sgn, 0.012, r_dp[i], 1, 2.3 * i + 1.1)
-    for side in (-1.0, 1.0):
-        for j, rb in enumerate((0.0042, 0.0018, 0.0030)):
-            xb, dx, yb = sx + side * (0.26 + 0.055 * j), side * (0.065 if j % 2 == 0 else -0.045), 0.145 + 0.058 * j
-            _strand((xb - dx, yb, -0.075 + 0.02 * j), (xb + dx, sa.clamp(yb + 0.045, 0.135, 0.38), 0.285 - 0.018 * j), 0.018 * side, 0.014 * (1 - j), 0.009, rb, 0 if j < 2 else 1, 3.1 * j + side)
-    collagen = _mesh_obj("Stage2_CollagenArches", bm_fib, [col_mat, deep_mat], col); collagen.visible_shadow = False
-
-    # 24 gently drifting interstitial micro-particles in mid-background (Y = +0.10..+0.32)
-    particles, f0, f1 = [], C.BEATS["B3"][0], C.SUBSHOTS["6A"][1]
-    p_frames = sorted(set([*range(f0, f1 + 1, 30), f1]))
-    for idx in range(24):
-        bm_p = bmesh.new(); bmesh.ops.create_icosphere(bm_p, subdivisions=2, radius=0.0012 + 0.0014 * ((idx * 7) % 13) / 12.0)
-        for f in bm_p.faces: f.material_index, f.smooth = 0, True
-        p = _mesh_obj(f"Stage2_InterstitialParticle_{idx:02d}", bm_p, [part_mat], col); p.visible_shadow = False
-        x0, y0, z0, ph = sx + sa.lerp(-0.34, 0.34, ((idx * 11 + 3) % 24) / 23.0), sa.lerp(0.11, 0.30, ((idx * 7 + 5) % 24) / 23.0), sa.lerp(-0.02, 0.22, ((idx * 5 + 2) % 24) / 23.0), idx * 2.39996
-        for f in p_frames:
-            dt = float(f - f0)
-            p.location = Vector((x0 + 0.009 * math.sin(0.012 * dt + ph), sa.clamp(y0 + 0.006 * math.cos(0.010 * dt + ph * 1.3), 0.10, 0.32), z0 + 0.011 * math.sin(0.011 * dt + ph * 1.7)))
-            p.keyframe_insert("location", frame=f)
-        sa.keyframe_visibility(p, STAGE2_WINDOWS, C.TOTAL_FRAMES); particles.append(p)
-    return collagen, particles
-
-
 def _build_stage2(col: bpy.types.Collection, mats: dict[str, Any], s2_root: Any = None) -> dict[str, Any]:
-    sx = C.STAGE2_ORIGIN[0]
-    cav_mat = mats.get("dermal_cavern_bg") or _make_mat("Mat_TMW_DermalCavernBG", (0.48, 0.16, 0.16, 1.0), rough=0.62, sss=0.30, emit=(0.56, 0.20, 0.18, 1.0), emit_str=0.08)
-    roof_mat, caustic_mat = mats.get("translucent_skin_roof") or _make_skin_roof_mat(s2_root), mats.get("laser_caustic_spot") or _make_caustic_mat()
-
-    # Open-front backlit dermal alcove backdrop at Y = +0.42..+0.84 spanning Z in [-1.05, +1.35] (zero bottom seam!)
-    bm_bg, nx, nz = bmesh.new(), 26, 22
-    _add_grid_faces(bm_bg, [[bm_bg.verts.new((sx + 1.35 * u, max(0.42, 0.84 - 0.34 * u * u - 0.08 * v * v + 0.012 * math.sin(3.5 * u + 2.4 * v) * math.cos(2.2 * v)), 0.15 + 1.20 * v)) for v in (-1.0 + 2.0 * iz / (nz - 1) for iz in range(nz))] for u in (-1.0 + 2.0 * ix / (nx - 1) for ix in range(nx))])
-    backdrop = _mesh_obj("Stage2_DermalCavernBackdrop", bm_bg, [cav_mat], col)
-    collagen, particles = _build_stage2_ecm_and_particles(col, mats)
-
-    # Translucent Epidermal Roof at Z = SKIN_ROOF_Z (0.245), X=39.65..40.35, Y=-0.10..+0.18, bottom >= 0.236
-    bm_rf, rx, ry = bmesh.new(), 32, 16
-    top_g = [[bm_rf.verts.new(((sx - 0.35) + 0.70 * u, -0.10 + 0.28 * v, C.SKIN_ROOF_Z + 0.0004 * math.sin(6.0 * math.pi * u) * math.cos(3.0 * math.pi * v))) for v in (iy / (ry - 1) for iy in range(ry))] for u in (ix / (rx - 1) for ix in range(rx))]
-    bot_g = [[bm_rf.verts.new(((sx - 0.35) + 0.70 * u, -0.10 + 0.28 * v, max(0.236, C.SKIN_ROOF_Z - 0.0064 + 0.0028 * math.sin(6.0 * math.pi * u + 0.7 * math.cos(3.0 * math.pi * v)) * math.cos(3.0 * math.pi * v) + 0.0010 * math.sin(10.0 * math.pi * u - 4.0 * math.pi * v)))) for v in (iy / (ry - 1) for iy in range(ry))] for u in (ix / (rx - 1) for ix in range(rx))]
-    _add_grid_faces(bm_rf, top_g, flip=False); _add_grid_faces(bm_rf, bot_g, flip=True)
-    for b_line, t_line, rev in (([bot_g[i][0] for i in range(rx)], [top_g[i][0] for i in range(rx)], False), ([bot_g[i][ry - 1] for i in range(rx)], [top_g[i][ry - 1] for i in range(rx)], True), ([bot_g[0][j] for j in range(ry)], [top_g[0][j] for j in range(ry)], True), ([bot_g[rx - 1][j] for j in range(ry)], [top_g[rx - 1][j] for j in range(ry)], False)):
-        for k in range(len(b_line) - 1):
-            vs = (b_line[k], b_line[k + 1], t_line[k + 1], t_line[k]); f = bm_rf.faces.new(tuple(reversed(vs)) if rev else vs); f.material_index, f.smooth = 0, True
-    roof = _mesh_obj("Stage2_EpidermalRoof", bm_rf, [roof_mat], col); roof.visible_shadow = False
-
-    # Flat circular Ruby Optical Entry Caustic Disc (r=0.022 m, Z=SKIN_ROOF_Z+0.001, visible 1220..1368)
-    bm_ca = bmesh.new(); bmesh.ops.create_circle(bm_ca, cap_ends=True, cap_tris=True, segments=32, radius=0.022)
-    for f in bm_ca.faces: f.material_index, f.smooth = 0, True
-    caustic = _mesh_obj("Stage2_LaserEntryCaustic", bm_ca, [caustic_mat], col, loc=(C.HERO_INK_POS[0], C.HERO_INK_POS[1], C.SKIN_ROOF_Z + 0.001)); caustic.visible_shadow = False
-    c_val = caustic_mat.node_tree.nodes.get("Caustic_Strength") if getattr(caustic_mat, "use_nodes", False) and caustic_mat.node_tree else None
-    for fi in sorted(set([*range(1220, 1369, 4), 1220, 1337, 1338, 1348, 1354, 1366, 1368])):
-        p_int = sa.clamp(C.laser_pulse_intensity_at(fi), 0.0, 1.0); sc = sa.lerp(0.35, 1.15, p_int)
-        caustic.scale = Vector((sc, sc, 1.0)); caustic.keyframe_insert("scale", frame=fi)
-        if c_val is not None: c_val.outputs[0].default_value = 12.0 * p_int; c_val.outputs[0].keyframe_insert("default_value", frame=fi)
-    sa.set_fcurve_interp(caustic, "LINEAR", data_paths=("scale",))
-    if c_val is not None: sa.set_fcurve_interp(caustic_mat.node_tree, "LINEAR")
-    sa.keyframe_visibility(caustic, ((1220, 1368),), C.TOTAL_FRAMES)
-    return {"backdrop": backdrop, "collagen": collagen, "interstitial_particles": particles, "epidermal_roof": roof, "laser_entry_caustic": caustic, **_build_stage2_lymph_system(col, mats)}
+    """V4 Stage-2 interstitium lives in `tmw_env_stage2` (lazy import: it reuses this module's mesh helpers)."""
+    import tmw_env_stage2  # noqa: PLC0415
+    return tmw_env_stage2.build_stage2(col, mats, s2_root)
 
 
 def create_area_light(col: bpy.types.Collection, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 84.0, no_trans: bool = False, no_glossy: bool = False) -> bpy.types.Object:

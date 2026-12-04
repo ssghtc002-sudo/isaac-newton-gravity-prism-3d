@@ -1,6 +1,8 @@
 """
-hero_macrophages.py — V2 Amoebic Macrophages & Electron-Microscope Ink Agglomerates
-Episode: `tattoo-macrophage-war` (Stage 2, X = +40 m, Blender 5.3.0 Cycles AgX, <= 330 lines).
+hero_macrophages.py — V4 Atlas Amoebic Macrophages & Electron-Microscope Ink Agglomerates
+Episode: `tattoo-macrophage-war` (Stage 2, X = +40 m, Blender 5.3.0 Cycles AgX, <= 350 lines).
+V4: lavender-pink SSS cytoplasm + H&E nucleus + amber/pink lysosomes + ink phagosomes (`mat_stage2_cells`,
+local `mats` override) and 28-32 fine tapered filopodia on the hero cells M1/M2 (parented to their roots).
 """
 from __future__ import annotations
 
@@ -18,10 +20,13 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as sa, tmw_contract as C  # noqa: E402
+import mat_stage2_cells as S2M  # noqa: E402
 
-BG_INK_SPECS = (
-    ((39.88, 0.06, 0.105), 0.017, 21), ((40.12, 0.07, 0.125), 0.015, 22),
-    ((39.92, 0.08, 0.145), 0.014, 23), ((40.10, 0.08, 0.085), 0.016, 24),
+BG_INK_SPECS = (  # V4: ~1.25x bigger + 4 deeper clumps (Y <= 0.17, clear of patrols, lymph & mid collagen plane)
+    ((39.88, 0.06, 0.105), 0.021, 21), ((40.12, 0.07, 0.125), 0.019, 22),
+    ((39.92, 0.08, 0.145), 0.0175, 23), ((40.10, 0.08, 0.085), 0.020, 24),
+    ((39.78, 0.17, 0.020), 0.018, 25), ((40.24, 0.17, 0.200), 0.016, 26),
+    ((39.82, 0.16, 0.250), 0.015, 27), ((40.31, 0.15, 0.000), 0.022, 28),
 )
 PATROL_SPECS = (
     ("TMW_Macrophage_M3", (39.90, 0.095, 0.165), 0.036, 31),
@@ -119,11 +124,30 @@ def _build_ink_agglomerate(name: str, pos: Sequence[float], radius: float, mat: 
     return obj
 
 
+def _build_filopodia(name: str, mem: Any, root: Any, radius: float, mat: Any, col: Any, count: int, seed: int) -> Any:
+    """`count` fine tapered filopodia (bevel curve `0.8 -> 0.3 mm` radius) rooted on the basis membrane, parented to root."""
+    cu = bpy.data.curves.new(f"{name}_Curve", "CURVE"); cu.dimensions, cu.bevel_depth, cu.bevel_resolution, cu.resolution_u = "3D", 0.0008, 1, 4
+    if mat is not None: cu.materials.append(mat)
+    rng, verts = random.Random(seed), mem.data.vertices
+    for d in _unit_dirs(count, seed + 211):
+        base = verts[max(range(len(verts)), key=lambda i: verts[i].co.normalized().dot(d))].co.copy(); n = base.normalized()
+        side = n.cross(Vector((0.0, 0.0, 1.0)) if abs(n.z) < 0.9 else Vector((1.0, 0.0, 0.0))).normalized()
+        a = rng.uniform(0.0, math.tau); side = side * math.cos(a) + n.cross(side) * math.sin(a)
+        ln, bend, wig = radius * rng.uniform(0.35, 0.85), rng.uniform(0.15, 0.45), rng.uniform(0.02, 0.06)
+        sp = cu.splines.new("POLY"); sp.points.add(6)
+        for i, pt in enumerate(sp.points):
+            t = i / 6.0; pos = base * 0.96 + n * ln * t + side * bend * ln * t * t + n.cross(side) * wig * ln * math.sin(math.pi * t * 1.5)
+            pt.co, pt.radius = (pos.x, pos.y, pos.z, 1.0), sa.lerp(1.0, 0.375, t)
+    obj = bpy.data.objects.new(name, cu); obj.visible_shadow = False; col.objects.link(obj); obj.parent = root
+    return obj
+
+
 def _build_macrophage(
     name: str, radius: float, mat_mem: Any, mat_nuc: Any, mat_lyso: Any, col: Any,
     seed: int = 10, approach_sign: float = 1.0, subdivs: int = 4, add_bleb_sk: bool = False,
+    mat_phago: Any = None, n_filo: int = 0,
 ) -> dict[str, Any]:
-    """High-res amoebic macrophage: 14 pseudopods + 3 shape keys + bi-lobed nucleus + 22 vesicles."""
+    """Amoebic macrophage: 14 pseudopods + 3 shape keys + bi-lobed H&E nucleus + 22 lysosomes/phagosomes (+ filopodia)."""
     root = bpy.data.objects.new(f"{name}_Root", None)
     root.rotation_mode = "XYZ"
     col.objects.link(root)
@@ -177,7 +201,7 @@ def _build_macrophage(
             sk_bleb.data[idx].co = Vector((u.x * rb, u.y * rb * 0.95, u.z * rb))
 
     # Glowing bi-lobed kidney macrophage nucleus
-    bm_n, nr = bmesh.new(), radius * 0.31
+    bm_n, nr = bmesh.new(), radius * 0.35
     bmesh.ops.create_icosphere(bm_n, subdivisions=3, radius=nr)
     for v in bm_n.verts:
         nx, ny, nz = v.co.x / max(1e-5, nr), v.co.y / max(1e-5, nr), v.co.z / max(1e-5, nr)
@@ -188,11 +212,11 @@ def _build_macrophage(
     nuc = _bm_obj(f"{name}_Nucleus", bm_n, [mat_nuc], col, smooth=True, shadow=False)
     nuc.parent, nuc.location = root, Vector((-0.34 * approach_sign * radius, 0.08 * radius, 0.14 * radius))
 
-    # 22 varied-size luminous lysosomes & cytoplasmic vesicles suspended inside membrane
+    # 22 varied-size amber/pink lysosomes (slot 0) + every 3rd = larger ink-laden phagosome (slot 1)
     bm_v = bmesh.new()
-    v_mats = [mat_nuc] + ([mat_lyso] if mat_lyso is not None and mat_lyso is not mat_nuc else [])
+    v_mats = [mat_lyso or mat_nuc] + ([mat_phago] if mat_phago is not None else [])
     for k, d in enumerate(_unit_dirs(22, seed + 53)):
-        sr, vr = rng.uniform(0.48, 0.78), radius * rng.uniform(0.036, 0.088)
+        sr, vr = rng.uniform(0.48, 0.78), radius * rng.uniform(0.036, 0.088) * (1.25 if len(v_mats) > 1 and k % 3 == 0 else 1.0)
         off = Vector((d.x * radius * sr, d.y * radius * sr * 0.76, d.z * radius * sr * 0.90))
         prev_nf = len(bm_v.faces)
         res = bmesh.ops.create_icosphere(bm_v, subdivisions=2, radius=vr)
@@ -205,14 +229,17 @@ def _build_macrophage(
                 bm_v.faces[fi_idx].material_index = 1
     ves = _bm_obj(f"{name}_Vesicles", bm_v, v_mats, col, smooth=True, shadow=False)
     ves.parent = root
-    return {"root": root, "membrane": mem, "nucleus": nuc, "vesicles": ves, "sk_reach": sk_reach, "sk_engulf": sk_engulf, "sk_bleb": sk_bleb}
+    filo = _build_filopodia(f"{name}_Filopodia", mem, root, radius, mat_mem, col, n_filo, seed) if n_filo > 0 else None
+    return {"root": root, "membrane": mem, "nucleus": nuc, "vesicles": ves, "filopodia": filo, "sk_reach": sk_reach, "sk_engulf": sk_engulf, "sk_bleb": sk_bleb}
 
 
 def _animate_m1_and_apop_vesicles(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     """Animate M1 dying relay macrophage (601..1074) + 16 dispersing apoptotic vesicles (1035..1130)."""
     m1_mat = mats["macrophage_m1_membrane"]
-    m1 = _build_macrophage("TMW_Macrophage_M1", C.MACROPHAGE_RADIUS, m1_mat, mats["macrophage_nucleus"], mats.get("lymph_fluid_particle"), col, seed=11, approach_sign=1.0, subdivs=4, add_bleb_sk=True)
-    root, mem, nuc, ves = m1["root"], m1["membrane"], m1["nucleus"], m1["vesicles"]
+    m1 = _build_macrophage("TMW_Macrophage_M1", C.MACROPHAGE_RADIUS, m1_mat, mats["macrophage_nucleus"], mats.get("macrophage_lysosome"), col, seed=11, approach_sign=1.0, subdivs=4, add_bleb_sk=True, mat_phago=mats.get("macrophage_phagosome_ink"), n_filo=28)
+    root, mem, nuc, ves, fil = m1["root"], m1["membrane"], m1["nucleus"], m1["vesicles"], m1["filopodia"]
+    for fi, s_f in ((601, 1.0), (945, 1.0), (1035, 0.55), (1074, 0.30)):  # filopodia retract during apoptosis
+        _key_xform(fil, fi, sc=(s_f, s_f, s_f))
     reach_p, eng_p, bleb_p, apop_p, alpha_p = [], [], [], [], []
     kfs = sorted(set(range(601, 1076, 4)) | {601, 610, 665, 700, 745, 785, 860, 945, 995, 1035, 1055, 1073, 1074})
     for fi in kfs:
@@ -230,7 +257,7 @@ def _animate_m1_and_apop_vesicles(col: Any, mats: dict[str, Any]) -> dict[str, A
     _key_sk(m1["sk_reach"], reach_p); _key_sk(m1["sk_engulf"], eng_p); _key_sk(m1["sk_bleb"], bleb_p)
     sa.set_fcurve_interp(mem.data.shape_keys, interp="LINEAR")
     _key_mat_val(m1_mat, "M1_ApopMix", apop_p); _key_mat_val(m1_mat, "M1_Alpha", alpha_p)
-    _fin((root, mem, nuc, ves), [(601, 1074)], ("location", "rotation_euler", "scale"))
+    _fin((root, mem, nuc, ves, fil), [(601, 1074)], ("location", "rotation_euler", "scale"))
 
     apop_mat = m1_mat.copy() if m1_mat is not None else None
     if apop_mat is not None:
@@ -257,8 +284,8 @@ def _animate_m1_and_apop_vesicles(col: Any, mats: dict[str, Any]) -> dict[str, A
 
 def _animate_m2_and_patrols(col: Any, mats: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Animate M2 recapture macrophage (1045..1716) + 3 living patrol macrophages (601..1716)."""
-    m2_mat, lyso_mat = mats["macrophage_m2_membrane"], mats.get("lymph_fluid_particle")
-    m2 = _build_macrophage("TMW_Macrophage_M2", C.MACROPHAGE_RADIUS, m2_mat, mats["macrophage_nucleus"], lyso_mat, col, seed=29, approach_sign=-1.0, subdivs=4)
+    m2_mat, lyso_mat, phago = mats["macrophage_m2_membrane"], mats.get("macrophage_lysosome"), mats.get("macrophage_phagosome_ink")
+    m2 = _build_macrophage("TMW_Macrophage_M2", C.MACROPHAGE_RADIUS, m2_mat, mats["macrophage_nucleus"], lyso_mat, col, seed=29, approach_sign=-1.0, subdivs=4, mat_phago=phago, n_filo=32)
     root, reach_p, eng_p, alpha_p = m2["root"], [], [], []
     kfs = sorted(set(range(1045, 1717, 4)) | {1045, 1055, 1090, 1140, 1338, 1348, 1360, 1545, 1605, 1665, 1716})
     for fi in kfs:
@@ -271,12 +298,12 @@ def _animate_m2_and_patrols(col: Any, mats: dict[str, Any]) -> tuple[dict[str, A
     _key_sk(m2["sk_reach"], reach_p); _key_sk(m2["sk_engulf"], eng_p)
     sa.set_fcurve_interp(m2["membrane"].data.shape_keys, interp="LINEAR")
     _key_mat_val(m2_mat, "M2_Alpha", alpha_p)
-    _fin((root, m2["membrane"], m2["nucleus"], m2["vesicles"]), [(1045, 1716)], ("location", "rotation_euler", "scale"))
+    _fin((root, m2["membrane"], m2["nucleus"], m2["vesicles"], m2["filopodia"]), [(1045, 1716)], ("location", "rotation_euler", "scale"))
 
     patrol_mat = mats.get("macrophage_patrol") or mats.get("macrophage_patrol_membrane") or m2_mat
     patrols, p_kfs = [], sorted(set(range(601, 1717, 15)) | {601, 1530, 1605, 1716})
     for idx, (pname, bpos, rad, seed) in enumerate(PATROL_SPECS):
-        pm = _build_macrophage(pname, rad, patrol_mat, mats["macrophage_nucleus"], lyso_mat, col, seed=seed, approach_sign=1.0 if idx != 1 else -1.0, subdivs=3)
+        pm = _build_macrophage(pname, rad, patrol_mat, mats["macrophage_nucleus"], lyso_mat, col, seed=seed, approach_sign=1.0 if idx != 1 else -1.0, subdivs=3, mat_phago=phago)
         pr, pr_reach = pm["root"], []
         for fi in p_kfs:
             ph = 0.018 * (fi - 601) + idx * 1.9
@@ -294,6 +321,7 @@ def _animate_m2_and_patrols(col: Any, mats: dict[str, Any]) -> tuple[dict[str, A
 
 def build_macrophages_and_ink(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
     """Build Stage 2 (X = +40 m) smooth EM ink clumps & living amoebic macrophages (M1..M5)."""
+    mats = {**mats, **S2M.build_macrophage_mats()}  # V4 local override (shared facade dict untouched)
     ink_mat = mats["tattoo_ink_boulder"]
     hero_boulder = _build_ink_agglomerate("TMW_HeroInkBoulder", C.HERO_INK_POS, C.HERO_INK_RADIUS, ink_mat, col, seed=7, subdivs=3)
     bg_clusters = [_build_ink_agglomerate(f"TMW_BgInkCluster_{i:02d}", p, r, ink_mat, col, seed=sd, subdivs=2) for i, (p, r, sd) in enumerate(BG_INK_SPECS)]

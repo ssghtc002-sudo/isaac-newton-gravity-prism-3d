@@ -1,6 +1,7 @@
 """
-mat_skin_cells.py — V2 Biological Skin Layers, Micro-Anatomy, Macrophages & Lymph Shaders
+mat_skin_cells.py — Shared node helpers + Micro-Anatomy, Macrophage & Lymph Shaders
 Episode: `tattoo-macrophage-war` (Mode B Clinical Medical + Backlit Biological Macro, Blender 5.3)
+V4: tissue-layer shaders moved to `mat_skin_atlas.py` (atlas palette); helpers here are shared by it.
 """
 from __future__ import annotations
 
@@ -112,117 +113,6 @@ def _val_node(nt: Any, name: str, default: float) -> Any:
     n = nt.nodes.new("ShaderNodeValue"); n.name = n.label = name; n.outputs[0].default_value = float(default)
     return n.outputs[0]
 
-def _basal_melanin(nt: Any, vec: Any, col: Any) -> Any:
-    """Darker brown basal band near the dermal-epidermal junction + sparse melanin flecks (local Z)."""
-    z = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, z.inputs["Vector"])
-    band = _map_range(nt, z.outputs["Z"], EPI_BASAL_Z[0], EPI_BASAL_Z[1], 1.0, 0.0)
-    fl = _tex(nt, "ShaderNodeTexVoronoi", vec, Scale=420.0, Randomness=1.0)
-    fleck = _math(nt, "MULTIPLY", _map_range(nt, fl.outputs["Distance"], 0.06, 0.16, 1.0, 0.0), _math(nt, "ADD", band, 0.15, True), True)
-    return _mix_rgba(nt, fleck, _mix_rgba(nt, _math(nt, "MULTIPLY", band, 0.85), col, P["epi_basal"]), P["melanin"])
-
-def _apply_epidermis_v2(nt: Any, bsdf: Any, skin_root: Any = None) -> None:
-    """Layer sulci cutis Voronoi micro-creases & fadeable surface tattoo ink stain (`SurfInk_Fade`)."""
-    vec = _obj_coord(nt, skin_root)
-    ns = _tex(nt, "ShaderNodeTexNoise", vec, Scale=34.0, Detail=6.0)
-    vor_cr = _tex(nt, "ShaderNodeTexVoronoi", vec, {"feature": "DISTANCE_TO_EDGE"}, Scale=138.0, Randomness=0.88)
-    ns_ink = _tex(nt, "ShaderNodeTexNoise", vec, Scale=55.0, Detail=6.0)
-    crease = _map_range(nt, vor_cr.outputs["Distance"], 0.0, 0.065, 0.0, 1.0)
-    prev_n = None
-    if bsdf.inputs["Normal"].is_linked:
-        prev_n = bsdf.inputs["Normal"].links[0].from_socket; nt.links.remove(bsdf.inputs["Normal"].links[0])
-    nt.links.new(_bump(nt, crease, 0.14, 0.00035, prev_n), bsdf.inputs["Normal"])
-    skin_col = _mix_rgba(nt, ns.outputs["Fac"], P["epi_peach_lo"], P["epi_peach"])
-    skin_creased = _basal_melanin(nt, vec, _mix_rgba(nt, crease, P["epi_basal"], skin_col))
-    vm = nt.nodes.new("ShaderNodeVectorMath"); vm.operation = "DISTANCE"
-    nt.links.new(vec, vm.inputs[0]); vm.inputs[1].default_value = (0.0, -0.1415, 0.198)
-    dist_j = _math(nt, "MULTIPLY_ADD", _math(nt, "SUBTRACT", ns_ink.outputs["Fac"], 0.5), 0.016, vm.outputs["Value"])
-    radial = _math(nt, "SUBTRACT", 1.0, _map_range(nt, dist_j, 0.018, 0.048, 0.0, 1.0), True)
-    fade_inv = _math(nt, "SUBTRACT", 1.0, _val_node(nt, "SurfInk_Fade", 0.0), True)
-    stain = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", radial, fade_inv, True), 0.90, True)
-    nt.links.new(_mix_rgba(nt, stain, skin_creased, P["ink"]), bsdf.inputs["Base Color"])
-    _set_sss_skin(bsdf, 0.34, 0.012, (1.0, 0.36, 0.20))
-    nt.links.new(_math(nt, "MULTIPLY", 0.34, _math(nt, "MULTIPLY_ADD", stain, -0.68, 1.0, True), True), bsdf.inputs["Subsurface Weight"])
-    _set_bsdf(bsdf, **{"Specular IOR Level": 0.44, "Coat Weight": 0.06, "Coat Roughness": 0.36})
-
-def build_epidermis_top_mat(skin_root: Any = None) -> Any:
-    """Warm peach AgX skin with Poly Haven `leather_red_02` pores, sulci cutis creases & `SurfInk_Fade` stain."""
-    try:
-        maps = cc0_assets.fetch_polyhaven_pbr(ASSET_IDS["pbr_skin_pores"], res="2k")
-        pore_maps = {k: v for k, v in maps.items() if k in ("normal", "roughness")}
-        if not pore_maps: raise RuntimeError("Missing pore normal/roughness maps")
-        mat = cc0_assets.build_pbr_material(
-            "TMW_EpidermisTop", pore_maps, scale=8.5, box_projection=True, box_blend=0.25,
-            normal_strength=0.34, roughness_mult=1.0, tint_rgba=P["epi_peach"], coord_object=skin_root,
-        )
-        nt = mat.node_tree; bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-        r_inp = bsdf.inputs["Roughness"]
-        if r_inp.is_linked:
-            src = r_inp.links[0].from_socket; nt.links.remove(r_inp.links[0])
-            nt.links.new(_map_range(nt, src, 0.0, 1.0, 0.42, 0.54), r_inp)
-        else: r_inp.default_value = 0.48
-        _apply_epidermis_v2(nt, bsdf, skin_root); return mat
-    except Exception:
-        mat, nt, out = _new_mat("TMW_EpidermisTop"); vec = _obj_coord(nt, skin_root)
-        vor = _tex(nt, "ShaderNodeTexVoronoi", vec, {"feature": "SMOOTH_F1"}, Scale=135.0)
-        ns = _tex(nt, "ShaderNodeTexNoise", vec, Scale=36.0, Detail=8.0)
-        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.43, 0.53), bsdf.inputs["Roughness"])
-        nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.65, ns.outputs["Fac"]), 0.28, 0.0007), bsdf.inputs["Normal"])
-        _apply_epidermis_v2(nt, bsdf, skin_root); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
-def build_epidermis_flake_mat(skin_root: Any = None) -> Any:
-    """Translucent paper-thin peeling keratin sheets (pale peach, `Rough 0.65`, `0.28` transparent + shadow bypass)."""
-    mat, nt, out = _new_mat("TMW_EpidermisFlake"); vec = _obj_coord(nt, skin_root)
-    ns, vor = _tex(nt, "ShaderNodeTexNoise", vec, Scale=54.0, Detail=6.0), _tex(nt, "ShaderNodeTexVoronoi", vec, Scale=96.0)
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.76, 0.57, 0.43, 1.0), (0.87, 0.70, 0.56, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, ns.outputs["Fac"], 0.2, 0.8, 0.60, 0.70), bsdf.inputs["Roughness"])
-    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", vor.outputs["Distance"], 0.40, ns.outputs["Fac"]), 0.16, 0.0004), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.18, 0.006, (1.0, 0.48, 0.30)); _set_bsdf(bsdf, **{"Specular IOR Level": 0.32, "Coat Weight": 0.0})
-    tr, mix_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader"); mix_a.inputs["Fac"].default_value = 0.28
-    nt.links.new(bsdf.outputs["BSDF"], mix_a.inputs[1]); nt.links.new(tr.outputs["BSDF"], mix_a.inputs[2])
-    _wrap_shadow_bypass(nt, mix_a.outputs["Shader"], out); return mat
-
-def build_dermis_tissue_mat(skin_root: Any = None, cut_face: bool = False) -> Any:
-    """Clean non-gore backlit rose-terracotta dermis (`SSS 0.48, Coat 0.18`) or laminated cut face."""
-    mat, nt, out = _new_mat("TMW_DermisCutFace" if cut_face else "TMW_DermisTissue"); vec = _obj_coord(nt, skin_root)
-    ns = _tex(nt, "ShaderNodeTexNoise", vec, Scale=(32.0 if cut_face else 24.0), Detail=6.0); h_sock = ns.outputs["Fac"]
-    if cut_face:
-        tw = _tex(nt, "ShaderNodeTexWave", vec, {"wave_type": "BANDS", "bands_direction": "DIAGONAL"}, Scale=26.0, Distortion=3.2)
-        h_sock = _math(nt, "MULTIPLY_ADD", tw.outputs["Fac"], 0.45, ns.outputs["Fac"])
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    rose = _mix_rgba(nt, ns.outputs["Fac"], P["dermis_rose"], P["dermis_rose_hi"])
-    zs = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, zs.inputs["Vector"])  # deeper = darker & redder
-    depth = _map_range(nt, zs.outputs["Z"], DERMIS_DEPTH_Z[0], DERMIS_DEPTH_Z[1], 0.85, 0.0)
-    nt.links.new(_mix_rgba(nt, depth, rose, P["dermis_deep"]), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, h_sock, 0.24 if cut_face else 0.16, 0.0007), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.44 if cut_face else 0.48, 0.015, (1.0, 0.26, 0.16))
-    _set_bsdf(bsdf, Roughness=0.40 if cut_face else 0.42, **{"Coat Weight": 0.20 if cut_face else 0.18, "Coat Roughness": 0.14})
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
-def build_hypodermis_fat_mat(skin_root: Any = None) -> Any:
-    """Rich golden-amber subcutaneous adipose lobules (`SSS 0.42, Coat 0.22`)."""
-    mat, nt, out = _new_mat("TMW_HypodermisFat"); vec = _obj_coord(nt, skin_root)
-    vor, ns = _tex(nt, "ShaderNodeTexVoronoi", vec, Scale=22.0), _tex(nt, "ShaderNodeTexNoise", vec, Scale=18.0)
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], P["fat_lo"], P["fat"]), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, _math(nt, "SUBTRACT", 1.0, vor.outputs["Distance"], True), 0.38, 0.0016), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.45, 0.015, (1.0, 0.6, 0.3))
-    _set_bsdf(bsdf, Roughness=0.30, **{"Coat Weight": 0.38, "Coat Roughness": 0.10})
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
-def build_collagen_fiber_mat(root: Any = None) -> Any:
-    """Pearlescent warm-cream 3D collagen strands (`SSS 0.30, Rough 0.32, Coat 0.25`)."""
-    mat, nt, out = _new_mat("TMW_CollagenFiber")
-    tw = _tex(nt, "ShaderNodeTexWave", _obj_coord(nt, root), Scale=42.0, Distortion=1.8)
-    lw = _tex(nt, "ShaderNodeLayerWeight", Blend=0.35); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, lw.outputs["Facing"], P["collagen_pink"], P["collagen"]), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, tw.outputs["Fac"], 0.18, 0.0005), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.30, 0.010, (1.0, 0.52, 0.36))
-    _set_bsdf(bsdf, Roughness=0.36, Anisotropic=0.55, **{"Anisotropic Rotation": 0.25, "Coat Weight": 0.18, "Coat Roughness": 0.12,
-                                                         "Sheen Weight": 0.35, "Sheen Tint": P["collagen"]})
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
 def _build_macrophage_membrane(
     name: str, base_rgba: tuple[float, float, float, float], rim_rgba: tuple[float, float, float, float],
     coat: float, rim_gain: float, alpha_node: str | None = None, apop_node: str | None = None, root: Any = None,
@@ -283,16 +173,6 @@ def build_lymph_fluid_particle_mat() -> Any:
                                        "Emission Strength": 1.6, "Coat Weight": 0.60, "Coat Roughness": 0.06})
     _wrap_shadow_bypass(nt, bsdf.outputs["BSDF"], out); return mat
 
-def build_stratum_corneum_mat(skin_root: Any = None) -> Any:
-    """Thin warm-tan keratin crust strip (`Rough 0.62, SSS 0.18`)."""
-    mat, nt, out = _new_mat("TMW_StratumCorneum"); vec = _obj_coord(nt, skin_root)
-    tw = _tex(nt, "ShaderNodeTexWave", vec, {"wave_type": "BANDS", "bands_direction": "Z"}, Scale=52.0)
-    ns = _tex(nt, "ShaderNodeTexNoise", vec, Scale=46.0, Detail=6.0); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(_mix_rgba(nt, ns.outputs["Fac"], (0.64, 0.44, 0.30, 1.0), (0.78, 0.58, 0.42, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_bump(nt, _math(nt, "MULTIPLY_ADD", tw.outputs["Fac"], 0.45, ns.outputs["Fac"]), 0.22, 0.0004), bsdf.inputs["Normal"])
-    _set_sss_skin(bsdf, 0.18, 0.008, (1.0, 0.46, 0.28)); _set_bsdf(bsdf, Roughness=0.62, **{"Specular IOR Level": 0.34, "Coat Weight": 0.04})
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
 def _build_capillary_mat(name: str, rgba: tuple[float, float, float, float], sss: float, coat: float, radius: tuple[float, float, float], skin_root: Any = None) -> Any:
     mat, nt, out = _new_mat(name)
     ns = _tex(nt, "ShaderNodeTexNoise", _obj_coord(nt, skin_root), Scale=36.0, Detail=4.0); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -330,21 +210,22 @@ def build_sweat_gland_mat(skin_root: Any = None) -> Any:
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
 
 def build_skin_cell_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble all 18 biological skin, micro-anatomy, collagen, macrophage & lymphatic materials."""
+    """Assemble the 13 cell / micro-anatomy / macrophage / lymphatic materials.
+
+    V4: tissue-layer shaders (`epidermis_*`, `stratum_corneum`, `dermis_*`, `hypodermis_fat`, `adipocyte`,
+    `muscle_fiber`, `deep_fascia`, `collagen_fiber`) live in `mat_skin_atlas.build_skin_atlas_materials`.
+    """
     skin_r = _root(local_roots, "skin", "skin_root", "stage1_root", "stage1")
     s2_r = _root(local_roots, "stage2_root", "stage2", "cavern_root")
     m1_r = _root(local_roots, "m1", "m1_root", "macrophage_m1", "stage2_root")
     m2_r = _root(local_roots, "m2", "m2_root", "macrophage_m2", "stage2_root")
     return {
-        "epidermis_top": build_epidermis_top_mat(skin_r), "epidermis_flake": build_epidermis_flake_mat(skin_r),
-        "dermis_tissue": build_dermis_tissue_mat(skin_r, cut_face=False), "dermis_cut_face": build_dermis_tissue_mat(skin_r, cut_face=True),
-        "hypodermis_fat": build_hypodermis_fat_mat(skin_r), "collagen_fiber": build_collagen_fiber_mat(s2_r or skin_r),
         "macrophage_m1_membrane": _build_macrophage_membrane("TMW_MacrophageM1", P["membrane"], P["membrane_rim"], 0.92, 1.00, "M1_Alpha", "M1_ApopMix", m1_r),
         "macrophage_m2_membrane": _build_macrophage_membrane("TMW_MacrophageM2", P["membrane"], P["membrane_rim"], 0.92, 1.20, "M2_Alpha", None, m2_r),
         "macrophage_patrol": _build_macrophage_membrane("TMW_MacrophagePatrol", (0.66, 0.82, 0.86, 1.0), P["membrane_rim"], 0.82, 0.80, None, None, s2_r),
         "macrophage_nucleus": build_macrophage_nucleus_mat(m1_r or s2_r),
         "macrophage_lysosome": build_macrophage_lysosome_mat(), "lymph_vessel_wall": build_lymph_vessel_wall_mat(),
-        "lymph_fluid_particle": build_lymph_fluid_particle_mat(), "stratum_corneum": build_stratum_corneum_mat(skin_r),
+        "lymph_fluid_particle": build_lymph_fluid_particle_mat(),
         "capillary_artery": build_capillary_artery_mat(skin_r), "capillary_vein": build_capillary_vein_mat(skin_r),
         "hair_follicle": build_hair_follicle_mat(skin_r), "sweat_gland": build_sweat_gland_mat(skin_r),
     }
