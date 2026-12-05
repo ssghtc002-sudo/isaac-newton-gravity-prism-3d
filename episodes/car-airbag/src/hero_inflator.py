@@ -1,108 +1,75 @@
-"""hero_inflator.py — Stage 1 MEMS Sensor, Stage 2 Pyrotechnic Canister Cutaway & 3D Odometer."""
+"""hero_inflator.py — Cinema V2 Stage 1 MEMS Sensor, Stage 2 Macro Inflator Cutaway & 3D Odometer."""
 from __future__ import annotations
-
 import math
 from pathlib import Path
 from typing import Any
-
-import bmesh  # type: ignore[import-not-found]
-import bpy  # type: ignore[import-not-found]
+import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Matrix, Vector  # type: ignore[import-not-found]
+import car_airbag_contract as C, studio_animation as anim, studio_physics as phys
 
-import car_airbag_contract as C
-import studio_animation as anim
-import studio_physics as phys
-
-_ODOM_HANDLER_NAME = "car_airbag_odometer_update"
-_ODOM_TEXT_NAMES = ("Odometer_Text_Stage1", "Odometer_Text_Stage2")
+_ODOM_HANDLER_NAME, _ODOM_TEXT_NAMES = "car_airbag_odometer_update", ("Odometer_Text_Stage1", "Odometer_Text_Stage2")
 # key -> (rgba, metallic, rough, emit, emit_col, alpha, shadow_bypass)
 _MAT_SPECS: dict[str, tuple[Any, ...]] = {
-    "Canister_Steel": ((0.64, 0.68, 0.72, 1.0), 0.94, 0.22, 0.0, None, 1.0, False),
-    "Canister_CutCap": ((0.78, 0.80, 0.84, 1.0), 0.96, 0.16, 0.0, None, 1.0, False),
-    "Squib_Copper": ((0.86, 0.44, 0.22, 1.0), 0.96, 0.20, 0.0, None, 1.0, False),
-    "Squib_Spark": ((1.0, 0.68, 0.22, 1.0), 0.0, 0.10, 24.0, (1.0, 0.56, 0.14, 1.0), 1.0, True),
-    "Propellant_Pellet": ((0.28, 0.24, 0.22, 1.0), 0.05, 0.72, 0.0, None, 1.0, False),
-    "Cornstarch_Powder": ((0.86, 0.85, 0.82, 1.0), 0.0, 0.85, 0.0, None, 0.34, True),
-    "Nitrogen_Gas": ((0.22, 0.86, 1.0, 1.0), 0.0, 0.15, 7.5, (0.20, 0.88, 1.0, 1.0), 0.62, True),
-    "Airbag_Nylon": ((0.86, 0.85, 0.82, 1.0), 0.0, 0.78, 0.0, None, 1.0, False),
-    "Odometer_Metal": ((0.12, 0.14, 0.17, 1.0), 0.88, 0.28, 0.0, None, 1.0, False),
-    "Odometer_Screen": ((0.012, 0.016, 0.022, 1.0), 0.05, 0.18, 0.0, None, 1.0, False),
-    "Odometer_Glow": ((1.0, 0.82, 0.30, 1.0), 0.0, 0.15, 3.6, (1.0, 0.78, 0.24, 1.0), 1.0, False),
-    "MEMS_PCB": ((0.04, 0.24, 0.10, 1.0), 0.08, 0.34, 0.0, None, 1.0, False),
-    "MEMS_IC": ((0.03, 0.03, 0.035, 1.0), 0.10, 0.42, 0.0, None, 1.0, False),
-    "MEMS_Gold": ((0.95, 0.76, 0.28, 1.0), 1.0, 0.16, 0.0, None, 1.0, False),
-    "Wire_Harness": ((0.05, 0.055, 0.06, 1.0), 0.15, 0.58, 0.0, None, 1.0, False),
+    "Canister_Steel": ((0.58, 0.62, 0.67, 1.0), 0.95, 0.22, 0.0, None, 1.0, False), "Canister_CutCap": ((0.76, 0.79, 0.84, 1.0), 0.96, 0.16, 0.0, None, 1.0, False),
+    "Hub_Chrome": ((0.84, 0.87, 0.91, 1.0), 0.98, 0.11, 0.0, None, 1.0, False), "Squib_Copper": ((0.88, 0.46, 0.20, 1.0), 0.96, 0.18, 0.0, None, 1.0, False),
+    "Squib_Ceramic": ((0.86, 0.84, 0.80, 1.0), 0.0, 0.24, 0.0, None, 1.0, False), "Squib_Spark": ((1.0, 0.64, 0.18, 1.0), 0.0, 0.10, 18.0, (1.0, 0.56, 0.14, 1.0), 1.0, True),
+    "Propellant_Pellet": ((0.09, 0.09, 0.095, 1.0), 0.04, 0.82, 0.0, None, 1.0, False), "Nitrogen_Gas": ((0.22, 0.86, 1.0, 1.0), 0.0, 0.15, 7.5, (0.20, 0.88, 1.0, 1.0), 0.62, True),
+    "Airbag_Nylon": ((0.80, 0.78, 0.73, 1.0), 0.0, 0.80, 0.0, None, 1.0, False), "Nylon_Band": ((0.11, 0.12, 0.14, 1.0), 0.05, 0.68, 0.0, None, 1.0, False),
+    "Workbench_Matte": ((0.042, 0.046, 0.054, 1.0), 0.36, 0.62, 0.0, None, 1.0, False), "Odometer_Metal": ((0.10, 0.12, 0.15, 1.0), 0.90, 0.28, 0.0, None, 1.0, False),
+    "Odometer_Screen": ((0.008, 0.011, 0.016, 1.0), 0.04, 0.22, 0.0, None, 1.0, False), "Odometer_Glow": ((1.0, 0.80, 0.26, 1.0), 0.0, 0.15, 3.6, (1.0, 0.76, 0.22, 1.0), 1.0, False),
+    "MEMS_PCB": ((0.04, 0.24, 0.10, 1.0), 0.08, 0.34, 0.0, None, 1.0, False), "MEMS_IC": ((0.03, 0.03, 0.035, 1.0), 0.10, 0.42, 0.0, None, 1.0, False),
+    "MEMS_Gold": ((0.95, 0.76, 0.28, 1.0), 1.0, 0.16, 0.0, None, 1.0, False), "Wire_Harness": ((0.045, 0.050, 0.055, 1.0), 0.15, 0.58, 0.0, None, 1.0, False),
     "MEMS_Pulse": ((1.0, 0.78, 0.22, 1.0), 0.0, 0.10, 18.0, (1.0, 0.72, 0.14, 1.0), 0.92, True),
 }
-
 
 def _mat(mats: dict[str, Any], key: str) -> Any:
     if (m := mats.get(key)) is not None: return m
     if (ex := bpy.data.materials.get(f"Mat_{key}")) is not None: return ex
     rgba, met, rough, emit, ecol, alpha, bypass = _MAT_SPECS[key]
-    mat = bpy.data.materials.new(f"Mat_{key}")
-    mat.use_nodes = True
-    nt = mat.node_tree
+    mat = bpy.data.materials.new(f"Mat_{key}"); mat.use_nodes = True; nt = mat.node_tree
     bsdf, out = nt.nodes.get("Principled BSDF"), nt.nodes.get("Material Output")
     if bsdf:
-        bsdf.inputs["Base Color"].default_value = rgba
-        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = met, rough
+        bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = rgba, met, rough
         if alpha < 0.999 and "Alpha" in bsdf.inputs: bsdf.inputs["Alpha"].default_value = alpha
         if emit > 0.0 and "Emission Strength" in bsdf.inputs:
             bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = ecol or rgba, emit
     if bypass and bsdf and out:
         lp, tr, mx = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-        for src, dst in ((lp.outputs["Is Shadow Ray"], mx.inputs["Fac"]), (bsdf.outputs["BSDF"], mx.inputs[1]), (tr.outputs["BSDF"], mx.inputs[2]), (mx.outputs["Shader"], out.inputs["Surface"])):
-            nt.links.new(src, dst)
-    mats[key] = mat
-    return mat
-
+        for s, d in ((lp.outputs["Is Shadow Ray"], mx.inputs["Fac"]), (bsdf.outputs["BSDF"], mx.inputs[1]), (tr.outputs["BSDF"], mx.inputs[2]), (mx.outputs["Shader"], out.inputs["Surface"])):
+            nt.links.new(s, d)
+    mats[key] = mat; return mat
 
 def _key_pairs(owner: Any, prop: str, pairs: tuple[tuple[int, Any], ...]) -> None:
-    for f, val in pairs:
-        setattr(owner, prop, val)
-        owner.keyframe_insert(prop, frame=f)
-
+    for f, val in pairs: setattr(owner, prop, val); owner.keyframe_insert(prop, frame=f)
 
 def _mesh_from_bm(
     name: str, bm: Any, col: Any, mat: Any, parent: Any = None, loc: tuple[float, float, float] = (0.0, 0.0, 0.0),
     rot: tuple[float, float, float] = (0.0, 0.0, 0.0), smooth: bool = True, shadow: bool = True, extra_mats: tuple[Any, ...] = (),
 ) -> Any:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    mesh = bpy.data.meshes.new(f"{name}_Mesh")
-    mesh.materials.append(mat)  # Blender 5.3: append materials BEFORE bm.to_mesh()
+    mesh = bpy.data.meshes.new(f"{name}_Mesh"); mesh.materials.append(mat)  # Blender 5.3: append BEFORE bm.to_mesh()
     for em in extra_mats:
         if em is not None and em.name not in mesh.materials: mesh.materials.append(em)
     bm.to_mesh(mesh); bm.free()
     if smooth and len(mesh.polygons): mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
     obj = bpy.data.objects.new(name, mesh)
     obj.parent, obj.location, obj.rotation_euler, obj.visible_shadow = parent, loc, rot, shadow
-    col.objects.link(obj)
-    return obj
-
+    col.objects.link(obj); return obj
 
 def _box(name: str, dims: tuple[float, float, float], col: Any, mat: Any, parent: Any = None, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), bev: float = 0.0) -> Any:
-    bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((*dims, 1.0)))
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((*dims, 1.0)))
     if bev > 0.0: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bev, segments=2, affect="EDGES", clamp_overlap=True)
     return _mesh_from_bm(name, bm, col, mat, parent, loc, smooth=False)
-
 
 def _curve_obj(name: str, pts: list[tuple[float, float, float]], col: Any, mat: Any, depth: float = 0.003, parent: Any = None, radii: list[float] | None = None, shadow: bool = True) -> Any:
     cd = bpy.data.curves.new(f"{name}_Curve", "CURVE")
     cd.dimensions, cd.bevel_depth, cd.bevel_resolution, cd.use_fill_caps = "3D", depth, 4, True
-    sp = cd.splines.new("NURBS")
-    sp.points.add(len(pts) - 1)
+    sp = cd.splines.new("NURBS"); sp.points.add(len(pts) - 1)
     for i, p in enumerate(pts):
         sp.points[i].co = (p[0], p[1], p[2], 1.0)
         if radii is not None: sp.points[i].radius = radii[i]
-    sp.use_endpoint_u, sp.order_u = True, min(4, len(pts))
-    cd.materials.append(mat)
-    obj = bpy.data.objects.new(name, cd)
-    obj.parent, obj.visible_shadow = parent, shadow
-    col.objects.link(obj)
-    return obj
-
+    sp.use_endpoint_u, sp.order_u = True, min(4, len(pts)); cd.materials.append(mat)
+    obj = bpy.data.objects.new(name, cd); obj.parent, obj.visible_shadow = parent, shadow; col.objects.link(obj); return obj
 
 def _revolve(profile_rz: list[tuple[float, float]], segs: int = 64) -> Any:
     bm = bmesh.new()
@@ -112,27 +79,64 @@ def _revolve(profile_rz: list[tuple[float, float]], segs: int = 64) -> Any:
         for i in range(segs): bm.faces.new((r0[i], r0[(i + 1) % segs], r1[(i + 1) % segs], r1[i]))
     return bm
 
+def _add_hex_bolt(bm: Any, x: float, y: float, z0: float, rh: float, hh: float, rw: float, hw: float) -> None:
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=20, radius1=rw, radius2=rw * 0.96, depth=hw, matrix=Matrix.Translation((x, y, z0 + hw * 0.5)))
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=rh, radius2=rh * 0.94, depth=hh, matrix=Matrix.Translation((x, y, z0 + hw + hh * 0.5)))
+
+def _add_oct_slab(bm: Any, hx: float, hy: float, c: float, z0: float, z1: float, ox: float = 0.0) -> None:
+    pts = [(hx - c, -hy), (hx, -hy + c), (hx, hy - c), (hx - c, hy), (-hx + c, hy), (-hx, hy - c), (-hx, -hy + c), (-hx + c, -hy)]
+    bot, top = [bm.verts.new((px + ox, py, z0)) for px, py in pts], [bm.verts.new((px + ox, py, z1)) for px, py in pts]
+    bm.faces.new(list(reversed(bot))); bm.faces.new(top)
+    for i in range(8): bm.faces.new((bot[i], bot[(i + 1) % 8], top[(i + 1) % 8], top[i]))
+
+def _inject_pellet_radial_burn(m_pellet: Any, c_root: Any) -> None:
+    """Multiply `Propellant_Pellet` emission by a `c_root`-local radial molten wave (`f=455..720`)."""
+    if not m_pellet or not m_pellet.use_nodes: return
+    nt = m_pellet.node_tree; bsdf = nt.nodes.get("Principled BSDF")
+    if nt.nodes.get("Pellet_Radial_Front") or not bsdf or "Emission Strength" not in bsdf.inputs: return
+    tc, sep, comb = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeCombineXYZ")
+    tc.object = c_root; nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    nt.links.new(sep.outputs["X"], comb.inputs["X"]); nt.links.new(sep.outputs["Y"], comb.inputs["Y"])
+    vm = nt.nodes.new("ShaderNodeVectorMath"); vm.operation = "LENGTH"; nt.links.new(comb.outputs["Vector"], vm.inputs[0])
+    rf = nt.nodes.new("ShaderNodeValue"); rf.name = "Pellet_Radial_Front"
+    _key_pairs(rf.outputs[0], "default_value", ((1, 0.006), (452, 0.008), (488, 0.026), (545, 0.043), (610, 0.064), (720, 0.075), (875, 0.075)))
+    sub = nt.nodes.new("ShaderNodeMath"); sub.operation = "SUBTRACT"
+    nt.links.new(rf.outputs[0], sub.inputs[0]); nt.links.new(vm.outputs["Value"], sub.inputs[1])
+    mr = nt.nodes.new("ShaderNodeMapRange"); mr.interpolation_type, mr.clamp = "SMOOTHSTEP", True
+    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = -0.006, 0.012; nt.links.new(sub.outputs["Value"], mr.inputs["Value"])
+    em_in, mul = bsdf.inputs["Emission Strength"], nt.nodes.new("ShaderNodeMath"); mul.operation = "MULTIPLY"
+    if em_in.is_linked:
+        orig = em_in.links[0].from_socket
+        for lk in list(em_in.links): nt.links.remove(lk)
+        nt.links.new(orig, mul.inputs[0])
+    else:
+        bsdf.inputs["Emission Color"].default_value = (1.0, 0.36, 0.04, 1.0)
+        amp = nt.nodes.new("ShaderNodeValue"); amp.name = "Pellet_Radial_Amp"
+        _key_pairs(amp.outputs[0], "default_value", ((301, 0.0), (454, 0.0), (520, 8.5), (640, 12.0), (720, 7.5), (840, 1.2), (871, 0.0)))
+        nt.links.new(amp.outputs[0], mul.inputs[0])
+    nt.links.new(mr.outputs["Result"], mul.inputs[1]); nt.links.new(mul.outputs["Value"], em_in)
+
+def _detect_stage2_bench_z(root_s2: Any, c_world_z: float) -> float | None:
+    if root_s2 is None: return None
+    bpy.context.view_layer.update()
+    tops = [max((ob.matrix_world @ Vector(c)).z for c in ob.bound_box) for ob in root_s2.children_recursive if ob.type == "MESH" and ob.data is not None and not any(t in ob.name.lower() for t in ("chamber", "backdrop", "dome", "canister"))]
+    valid = [z for z in tops if 0.72 <= z <= c_world_z - 0.028]
+    return (max(valid) - c_world_z) if valid else None
 
 def _build_stage1_mems(col: Any, mats: dict[str, Any], root_s1: Any, total_frames: int) -> dict[str, Any]:
     mems = bpy.data.objects.new("MEMS_Sensor_Root", None)
-    mems.parent, mems.location, mems.rotation_euler = root_s1, C.BUMPER_MEMS, (math.radians(-18.0), 0.0, math.radians(-22.0))
-    col.objects.link(mems)
+    mems.parent, mems.location, mems.rotation_euler = root_s1, C.BUMPER_MEMS, (math.radians(-18.0), 0.0, math.radians(-22.0)); col.objects.link(mems)
     _box("MEMS_Housing", (0.068, 0.050, 0.014), col, _mat(mats, "Canister_Steel"), mems, (0.0, 0.0, -0.008), 0.0018)
     _box("MEMS_PCB_Board", (0.058, 0.042, 0.0024), col, _mat(mats, "MEMS_PCB"), mems, (0.0, 0.0, 0.001))
     _box("MEMS_QFN_Chip", (0.015, 0.015, 0.0032), col, _mat(mats, "MEMS_IC"), mems, (0.0, 0.0, 0.0038), 0.0004)
     bm = bmesh.new()
     for sx in (-1.0, 1.0):
-        for j in range(4):
-            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * 0.013, -0.006 + j * 0.004, 0.0026)) @ Matrix.Diagonal((0.010, 0.0016, 0.0008, 1.0)))
+        for j in range(4): bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * 0.013, -0.006 + j * 0.004, 0.0026)) @ Matrix.Diagonal((0.010, 0.0016, 0.0008, 1.0)))
     _mesh_from_bm("MEMS_Gold_Traces", bm, col, _mat(mats, "MEMS_Gold"), mems, smooth=False)
-
-    p0, p1 = Vector(C.BUMPER_MEMS), Vector(C.WHEEL_HUB)
-    axis = (p1 - p0).normalized()
-    u_vec = axis.cross(Vector((0.0, 0.0, 1.0))).normalized()
-    v_vec = u_vec.cross(axis).normalized()
+    p0, p1 = Vector(C.BUMPER_MEMS), Vector(C.WHEEL_HUB); axis = (p1 - p0).normalized()
+    u_vec = axis.cross(Vector((0.0, 0.0, 1.0))).normalized(); v_vec = u_vec.cross(axis).normalized()
     harness = _curve_obj("MEMS_Wire_Harness", [tuple(p0.lerp(p1, i / 24)) for i in range(25)], col, _mat(mats, "Wire_Harness"), 0.0048, root_s1)
     _curve_obj("MEMS_Wire_Braid", [tuple(p0.lerp(p1, i / 48) + 0.0056 * (math.cos(i * 0.9) * u_vec + math.sin(i * 0.9) * v_vec)) for i in range(49)], col, _mat(mats, "MEMS_Gold"), 0.0013, root_s1)
-
     m_pulse = _mat(mats, "MEMS_Pulse")
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.016)
     orb = _mesh_from_bm("MEMS_Pulse_Orb", bm, col, m_pulse, None, C.BUMPER_MEMS, shadow=False)
@@ -144,27 +148,114 @@ def _build_stage1_mems(col: Any, mats: dict[str, Any], root_s1: Any, total_frame
     _key_pairs(orb, "scale", ((193, (0.7,) * 3), (205, (1.25,) * 3), (250, (1.05,) * 3), (295, (1.35,) * 3), (300, (0.8,) * 3)))
     return {"mems_root": mems, "harness": harness, "pulse_orb": orb, "pulse_streak": streak}
 
+def _build_canister_base_and_bench(col: Any, mats: dict[str, Any], root_s2: Any, c_root: Any) -> tuple[Any, float]:
+    """Bolted `r=0.115m` steel hub mounting flange + 4 hex bolts + wire conduit port seated flush on workbench."""
+    m_steel, m_chrome, m_copper = _mat(mats, "Canister_Steel"), _mat(mats, "Hub_Chrome"), _mat(mats, "Squib_Copper")
+    m_dark, m_wire = _mat(mats, "Odometer_Metal"), _mat(mats, "Wire_Harness")
+    bench_z = _detect_stage2_bench_z(root_s2, C.CANISTER_ORIGIN[2])
+    if bench_z is None:
+        bench_z = -0.058
+        _box("Stage2_Machined_Workbench", (1.60, 1.60, 0.072), col, _mat(mats, "Workbench_Matte"), c_root, (0.0, 0.0, bench_z - 0.036), 0.004)
+    z_fl_bot, z_fl_top = max(bench_z, -0.058), min(-0.034, max(bench_z, -0.058) + 0.015)
+    f_prof = [(0.014, z_fl_bot), (0.113, z_fl_bot), (0.115, z_fl_bot + 0.002), (0.115, z_fl_top - 0.002), (0.113, z_fl_top), (0.091, z_fl_top), (0.091, -0.028), (0.014, -0.028)]
+    flange = _mesh_from_bm("Canister_Hub_Flange", _revolve(f_prof, 64), col, m_steel, c_root)
+    if bench_z < z_fl_bot - 0.002:
+        _mesh_from_bm("Canister_Fixture_Riser", _revolve([(0.016, bench_z), (0.118, bench_z), (0.118, z_fl_bot), (0.016, z_fl_bot)], 48), col, m_dark, c_root)
+    bm_b = bmesh.new()
+    for deg in (-140.0, -40.0, 40.0, 140.0):
+        _add_hex_bolt(bm_b, 0.102 * math.cos(math.radians(deg)), 0.102 * math.sin(math.radians(deg)), z_fl_top, 0.0080, 0.0068, 0.0112, 0.0018)
+    _mesh_from_bm("Canister_Flange_Bolts", bm_b, col, m_chrome, c_root, smooth=False)
+    ang_p = math.radians(-162.0); cp, sp, zm = math.cos(ang_p), math.sin(ang_p), 0.5 * (z_fl_bot + z_fl_top)
+    _mesh_from_bm("Canister_Conduit_Port", _revolve([(0.006, 0.0), (0.011, 0.0), (0.011, 0.011), (0.009, 0.013), (0.009, 0.022), (0.006, 0.022)], 12), col, m_copper, c_root, (0.108 * cp, 0.108 * sp, zm), (0.0, math.pi * 0.5, ang_p), smooth=False)
+    _curve_obj("Canister_Conduit_Cable", [(0.128 * cp, 0.128 * sp, zm), (0.155 * cp, 0.155 * sp, zm - 0.002), (0.205 * cp, 0.190 * sp, z_fl_bot + 0.005), (0.310 * cp, 0.250 * sp, z_fl_bot + 0.005)], col, m_wire, 0.0052, c_root)
+    _curve_obj("Canister_Odom_StandArm", [(0.0, 0.098, z_fl_top), (0.0, 0.110, 0.046), (0.0, 0.088, 0.126), (0.0, 0.008, 0.130)], col, m_dark, 0.0052, c_root)
+    return flange, z_fl_bot
+
+def _build_retainer_and_nylon_bundle(col: Any, mats: dict[str, Any], c_root: Any, cutter: Any, total_frames: int) -> tuple[Any, Any]:
+    """Upper machined diffuser retaining ring + hex bolts cradling a sharp-creased accordion Nylon-66 pack."""
+    m_steel, m_cap, m_chrome = _mat(mats, "Canister_Steel"), _mat(mats, "Canister_CutCap"), _mat(mats, "Hub_Chrome")
+    r_prof = [(0.044, 0.028), (0.089, 0.028), (0.089, 0.0345), (0.067, 0.0345), (0.066, 0.0375), (0.056, 0.0375), (0.055, 0.0325), (0.044, 0.0325)]
+    ring = _mesh_from_bm("Canister_Diffuser_Ring", _revolve(r_prof, 64), col, m_steel, c_root, extra_mats=(m_cap,))
+    phys.add_live_boolean_cutaway(ring, cutter, inner_cap_material=m_cap, bevel_cut_m=0.0008)
+    bm_rb = bmesh.new()
+    for deg in (-164.0, -16.0, 20.0, 56.0, 90.0, 124.0, 160.0):
+        _add_hex_bolt(bm_rb, 0.078 * math.cos(math.radians(deg)), 0.078 * math.sin(math.radians(deg)), 0.0345, 0.0052, 0.0044, 0.0074, 0.0012)
+    _mesh_from_bm("Canister_Retainer_Bolts", bm_rb, col, m_chrome, c_root, smooth=False)
+    # 5-layer sharp-creased accordion-folded Nylon-66 pack flush on collar (base z=0.0325, h=0.028 -> center +0.0465m)
+    bm = bmesh.new()
+    for k in range(5):
+        z0, z1, ox, sc = k * 0.0056, k * 0.0056 + 0.0047, (0.0015 if k % 2 == 0 else -0.0015), 1.0 - 0.018 * k
+        _add_oct_slab(bm, 0.046 * sc, 0.039 * sc, 0.012, z0, z1, ox)
+        if k < 4:
+            sx = 1.0 if k % 2 == 0 else -1.0
+            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * 0.0455 * sc, 0.0, z1 + 0.0004)) @ Matrix.Diagonal((0.0052, 0.052 * sc, 0.0062, 1.0)))
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0009, segments=2, affect="EDGES", clamp_overlap=True)
+    collar = _mesh_from_bm("Airbag_Folded_Collar", bm, col, _mat(mats, "Airbag_Nylon"), c_root, (0.0, 0.0, 0.0325), smooth=False)
+    for p in collar.data.polygons: p.use_smooth = p.area < 0.00018
+    _key_pairs(collar, "scale", ((301, (1.0, 1.0, 1.0)), (640, (1.0, 1.0, 1.0)), (695, (1.07, 1.07, 1.32)), (720, (1.10, 1.10, 1.46)), (800, (1.15, 1.15, 1.68)), (870, (1.18, 1.18, 1.80))))
+    bm_st = bmesh.new()
+    for sx in (-0.022, 0.022):
+        bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation((sx, 0.0, 0.0285)) @ Matrix.Diagonal((0.006, 0.080, 0.0014, 1.0)))
+        for sy in (-0.0398, 0.0398): bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation((sx, sy, 0.0145)) @ Matrix.Diagonal((0.006, 0.0014, 0.028, 1.0)))
+    anim.keyframe_visibility(_mesh_from_bm("Airbag_Pack_TearBands", bm_st, col, _mat(mats, "Nylon_Band"), collar, smooth=False), [(301, 658)], total_frames=total_frames)
+    return ring, collar
+
+def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_bot: float, total_frames: int) -> tuple[Any, list[Any], list[Any]]:
+    """Precision copper/ceramic squib, 2 twisted leads, compact 2800K spiky spark + 28 embers & 48 beveled tablets."""
+    m_copper, m_cer, m_gold = _mat(mats, "Squib_Copper"), _mat(mats, "Squib_Ceramic"), _mat(mats, "MEMS_Gold")
+    m_spark, m_pellet = _mat(mats, "Squib_Spark"), _mat(mats, "Propellant_Pellet")
+    sq_prof = [(0.002, -0.022), (0.011, -0.022), (0.011, -0.012), (0.0092, -0.011), (0.0092, -0.004), (0.0108, -0.003), (0.0108, 0.0075), (0.0086, 0.010), (0.0042, 0.010), (0.0036, 0.0065), (0.0015, 0.0065)]
+    squib = _mesh_from_bm("Squib_Igniter_Body", _revolve(sq_prof, 32), col, m_copper, c_root)
+    _mesh_from_bm("Squib_Ceramic_Collar", _revolve([(0.0091, -0.0112), (0.0105, -0.0112), (0.0105, -0.0038), (0.0091, -0.0038)], 32), col, m_cer, c_root)
+    for phase, nm, ml in ((0.0, "L", m_gold), (math.pi, "R", m_copper)):
+        _curve_obj(f"Squib_TwistedLead_{nm}", [(0.0036 * math.cos(phase + 3.2 * math.tau * i / 20), 0.0036 * math.sin(phase + 3.2 * math.tau * i / 20), z_fl_bot + (-0.020 - z_fl_bot) * (i / 20)) for i in range(21)], col, ml, 0.0014, c_root)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=0.0096)
+    for v in bm.verts:
+        n = v.co.normalized()
+        v.co *= 0.60 + 0.62 * abs(math.sin(5.2 * n.x + 3.1 * n.y) * math.cos(6.4 * n.y - 4.3 * n.z) * math.sin(7.1 * n.z + 2.4 * n.x))
+    sc_obj = _mesh_from_bm("Squib_Spark_Core", bm, col, m_spark, c_root, (0.0, 0.0, 0.010), shadow=False)
+    tex = bpy.data.textures.new("SquibSparkDispTex", "CLOUDS"); tex.noise_scale = 0.014
+    dp = sc_obj.modifiers.new("SparkDisp", "DISPLACE"); dp.texture, dp.strength, dp.texture_coords, dp.texture_coords_object = tex, 0.0036, "OBJECT", c_root
+    _key_pairs(sc_obj, "scale", ((438, (0.25,) * 3), (440, (1.18, 1.18, 1.24)), (446, (0.94, 0.94, 1.02)), (515, (1.06, 1.06, 1.12)), (570, (0.42,) * 3)))
+    anim.keyframe_visibility(sc_obj, [(438, 572)], total_frames=total_frames)
+    ld = bpy.data.lights.new("Squib_2800K_Light", "POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.66, 0.28), 0.006
+    lo = bpy.data.objects.new("Squib_2800K_Light", ld); lo.parent, lo.location = c_root, (0.0, -0.008, 0.012); col.objects.link(lo)
+    _key_pairs(ld, "energy", ((1, 0.0), (438, 0.0), (440, 125.0), (447, 56.0), (490, 82.0), (650, 88.0), (760, 42.0), (865, 10.0), (871, 0.0)))
+    sparks: list[Any] = []; org = Vector((0.0, 0.0, 0.010))
+    for i in range(28):
+        ang = math.radians(-162.0 + 144.0 * (i / 17.0)) if i < 18 else (i - 18) * (math.tau / 10.0) + 0.25
+        el = math.radians(10.0 + 48.0 * ((i * 7) % 11) / 10.0)
+        vd = Vector((math.cos(ang) * math.cos(el), math.sin(ang) * math.cos(el), math.sin(el))).normalized()
+        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.00012, radius2=0.00085, depth=0.014 + 0.006 * (i % 3))
+        so = _mesh_from_bm(f"Squib_Ember_{i:02d}", bm, col, m_spark, c_root, shadow=False); so.rotation_euler = vd.to_track_quat("Z", "Y").to_euler("XYZ")
+        f0, f1 = (438 if i < 18 else 442 + (i - 18) * 5), (472 if i < 18 else 476 + (i - 18) * 5) + (i % 4) * 5
+        _key_pairs(so, "location", ((f0, org + vd * 0.006), (f0 + 3, org + vd * (0.019 + 0.022 * ((i * 5) % 9) / 8.0)), (f1, org + vd * (0.056 + 0.016 * (i % 3)))))
+        anim.keyframe_visibility(so, [(f0, f1)], total_frames=total_frames); sparks.append(so)
+    bm_p = _revolve([(0.0004, -0.0030), (0.0044, -0.0030), (0.0055, -0.0019), (0.0055, 0.0019), (0.0044, 0.0030), (0.0020, 0.0027), (0.0004, 0.0027)], 20)
+    bmesh.ops.recalc_face_normals(bm_p, faces=bm_p.faces[:])
+    pm = bpy.data.meshes.new("Propellant_Pellet_SharedMesh"); pm.materials.append(m_pellet); bm_p.to_mesh(pm); bm_p.free()
+    pm.polygons.foreach_set("use_smooth", [False] * len(pm.polygons)); _inject_pellet_radial_burn(m_pellet, c_root)
+    pellets: list[Any] = []
+    for rr, cnt, zs, fi, fb in ((0.0225, 8, (-0.0180, -0.0119), 455, 595), (0.0360, 10, (-0.0180, -0.0119), 485, 675), (0.0490, 12, (-0.0180,), 515, 725)):
+        for li, z0 in enumerate(zs):
+            for k in range(cnt):
+                th = (k + 0.38 * li) * (math.tau / cnt); base = Vector((rr * math.cos(th), rr * math.sin(th), z0))
+                po = bpy.data.objects.new(f"Pellet_{len(pellets):02d}", pm); po.parent, po.location = c_root, base
+                po.rotation_euler = (math.radians(((k * 7 + li * 3) % 7 - 3) * 1.4), math.radians(((k * 5 + li * 4) % 7 - 3) * 1.4), th)
+                col.objects.link(po); df = fi + (k % 4) * 4; steps = (df, df + 18, df + 44, df + 78, fb)
+                _key_pairs(po, "location", ((301, base), (df - 2, base), *((fc, base + Vector(((0.0016 if si % 2 == 0 else -0.0016) * math.cos(th), (0.0016 if si % 2 == 0 else -0.0016) * math.sin(th), 0.0018 * si))) for si, fc in enumerate(steps))))
+                _key_pairs(po, "scale", ((301, (1.0,) * 3), (df - 2, (1.0,) * 3), *((fc, (sc,) * 3) for fc, sc in zip(steps, (1.08, 1.03, 0.90, 0.74, 0.56)))))
+                pellets.append(po)
+    return squib, sparks, pellets
 
 def _build_stage2_canister(col: Any, mats: dict[str, Any], root_s2: Any, total_frames: int) -> dict[str, Any]:
-    m_steel, m_cap, m_copper = _mat(mats, "Canister_Steel"), _mat(mats, "Canister_CutCap"), _mat(mats, "Squib_Copper")
-    m_spark, m_pellet, m_smoke = _mat(mats, "Squib_Spark"), _mat(mats, "Propellant_Pellet"), _mat(mats, "Cornstarch_Powder")
-    m_gas, m_bag, m_dark = _mat(mats, "Nitrogen_Gas"), _mat(mats, "Airbag_Nylon"), _mat(mats, "Odometer_Metal")
-
-    s2_loc = Vector(root_s2.location) if root_s2 else Vector((0.0, 0.0, 0.0))
+    m_steel, m_cap, m_gas = _mat(mats, "Canister_Steel"), _mat(mats, "Canister_CutCap"), _mat(mats, "Nitrogen_Gas")
     c_root = bpy.data.objects.new("Inflator_Canister_Root", None)
-    c_root.parent, c_root.location = root_s2, tuple(Vector(C.CANISTER_ORIGIN) - s2_loc)
-    col.objects.link(c_root)
-
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=48, radius1=0.115, radius2=0.098, depth=0.068)
-    _mesh_from_bm("Canister_Pedestal", bm, col, m_dark, c_root, (0.0, 0.0, -0.062))
-    _curve_obj("Canister_Odom_StandArm", [(0.0, 0.092, -0.040), (0.0, 0.104, 0.045), (0.0, 0.088, 0.126), (0.0, 0.012, 0.130)], col, m_dark, 0.0055, c_root)
-
-    # Heavy-walled machined steel housing (r=0.088m, h=0.056m) + EXACT -Y wedge cutaway + perforated filter ring
-    prof = [(0.012, -0.028), (0.088, -0.028), (0.088, 0.008), (0.098, 0.008), (0.098, 0.016), (0.088, 0.016),
-            (0.088, 0.028), (0.032, 0.028), (0.030, 0.021), (0.070, 0.021), (0.072, 0.018), (0.072, -0.018), (0.069, -0.021), (0.012, -0.021)]
+    c_root.parent, c_root.location = root_s2, tuple(Vector(C.CANISTER_ORIGIN) - (Vector(root_s2.location) if root_s2 else Vector((0.0, 0.0, 0.0)))); col.objects.link(c_root)
+    flange, z_fl_bot = _build_canister_base_and_bench(col, mats, root_s2, c_root)
+    prof = [(0.012, -0.028), (0.088, -0.028), (0.088, 0.008), (0.097, 0.008), (0.097, 0.016), (0.088, 0.016), (0.088, 0.028), (0.044, 0.028), (0.042, 0.021), (0.070, 0.021), (0.072, 0.018), (0.072, -0.018), (0.069, -0.021), (0.012, -0.021)]
     housing = _mesh_from_bm("Canister_Housing", _revolve(prof, 64), col, m_steel, c_root, extra_mats=(m_cap,))
-    bm = bmesh.new()
-    a0, a1, ro, zh = math.radians(-150.0), math.radians(-30.0), 0.14, 0.048
+    bm = bmesh.new(); a0, a1, ro, zh = math.radians(-150.0), math.radians(-30.0), 0.14, 0.046
     wpts = [(0.0, 0.003), (ro * math.cos(a0), ro * math.sin(a0)), (0.0, -ro * 1.15), (ro * math.cos(a1), ro * math.sin(a1))]
     bot, top = [bm.verts.new((x, y, -zh)) for x, y in wpts], [bm.verts.new((x, y, zh)) for x, y in wpts]
     bm.faces.new(list(reversed(bot))); bm.faces.new(top)
@@ -174,112 +265,45 @@ def _build_stage2_canister(col: Any, mats: dict[str, Any], root_s2: Any, total_f
     filt = _mesh_from_bm("Canister_Filter_Ring", _revolve([(0.059, -0.020), (0.062, -0.020), (0.062, 0.020), (0.059, 0.020)], 48), col, m_steel, c_root, extra_mats=(m_cap,))
     wf = filt.modifiers.new("FilterGrid", "WIREFRAME"); wf.thickness, wf.use_replace = 0.0016, True
     phys.add_live_boolean_cutaway(filt, cutter, inner_cap_material=m_cap, bevel_cut_m=0.0)
-
-    # Center electric squib igniter + 2 copper leads + 2200K flash light + 18 flying spark streaks
-    squib = _mesh_from_bm("Squib_Igniter_Body", _revolve([(0.002, -0.024), (0.011, -0.024), (0.011, 0.006), (0.008, 0.010), (0.002, 0.010)], 24), col, m_copper, c_root)
-    for sx, nm in ((-0.0045, "L"), (0.0045, "R")):
-        _curve_obj(f"Squib_Lead_{nm}", [(sx, 0.0, -0.062), (sx, 0.0, -0.020), (sx * 0.6, 0.0, -0.002)], col, m_copper, 0.0016, c_root)
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.009)
-    sc_obj = _mesh_from_bm("Squib_Spark_Core", bm, col, m_spark, c_root, (0.0, 0.0, 0.005), shadow=False)
-    _key_pairs(sc_obj, "scale", ((301, (0.15,) * 3), (438, (0.18,) * 3), (440, (1.95,) * 3), (446, (1.35,) * 3), (560, (1.6,) * 3), (740, (1.15,) * 3), (870, (0.45,) * 3)))
-    ld = bpy.data.lights.new("Squib_2200K_Light", "POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.56, 0.22), 0.008
-    lo = bpy.data.objects.new("Squib_2200K_Light", ld); lo.parent, lo.location = c_root, (0.0, -0.008, 0.006); col.objects.link(lo)
-    _key_pairs(ld, "energy", ((1, 0.0), (438, 0.0), (440, 145.0), (447, 52.0), (485, 88.0), (650, 96.0), (860, 24.0), (871, 0.0)))
-    sparks: list[Any] = []
-    for i in range(18):
-        ang, el = i * (math.tau / 18.0) + (i % 3) * 0.11, -0.25 + 0.65 * ((i * 7) % 11) / 10.0
-        vd = Vector((math.cos(ang) * math.cos(el), math.sin(ang) * math.cos(el), math.sin(el))).normalized()
-        bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.0002, radius2=0.0012, depth=0.016)
-        so = _mesh_from_bm(f"Squib_Spark_{i:02d}", bm, col, m_spark, c_root, shadow=False)
-        so.rotation_euler = vd.to_track_quat("Z", "Y").to_euler("XYZ")
-        f0, f1 = 440 + (i % 6) * 2, 476 + (i % 6) * 6
-        _key_pairs(so, "location", ((f0, vd * 0.006), (f1, vd * (0.048 + 0.018 * (i % 3)))))
-        anim.keyframe_visibility(so, [(f0, f1)], total_frames=total_frames); sparks.append(so)
-
-    # 48 stacked solid propellant pellets in 2 concentric rings (20 inner + 28 outer)
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=14, radius1=0.0060, radius2=0.0058, depth=0.0080)
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0008, segments=2, affect="EDGES", clamp_overlap=True)
-    pm = bpy.data.meshes.new("Propellant_Pellet_SharedMesh"); pm.materials.append(m_pellet); bm.to_mesh(pm); bm.free()
-    pm.polygons.foreach_set("use_smooth", [True] * len(pm.polygons))
-    pellets: list[Any] = []
-    for rr, cnt, fi, fb in ((0.026, 10, 455, 590), (0.046, 14, 485, 720)):
-        for li, z0 in enumerate((-0.011, 0.001)):
-            for k in range(cnt):
-                th = (k + 0.35 * li) * (math.tau / cnt)
-                base = Vector((rr * math.cos(th), rr * math.sin(th), z0))
-                po = bpy.data.objects.new(f"Pellet_{len(pellets):02d}", pm); po.parent, po.location = c_root, base; col.objects.link(po)
-                df = fi + (k % 5) * 4; steps = (df, df + 16, df + 38, df + 72, fb)
-                _key_pairs(po, "location", ((301, base), (df - 2, base), *((fc, base + Vector(((0.0022 if si % 2 == 0 else -0.0022) * math.cos(th), (0.0022 if si % 2 == 0 else -0.0022) * math.sin(th), 0.0028 * si))) for si, fc in enumerate(steps))))
-                _key_pairs(po, "scale", ((301, (1.0,) * 3), (df - 2, (1.0,) * 3), *((fc, (sc,) * 3) for fc, sc in zip(steps, (1.12, 1.06, 0.90, 0.72, 0.48)))))
-                pellets.append(po)
-    if m_pellet.use_nodes and (pb := m_pellet.node_tree.nodes.get("Principled BSDF")) and "Emission Strength" in pb.inputs:
-        pb.inputs["Emission Color"].default_value = (1.0, 0.34, 0.05, 1.0)
-        _key_pairs(pb.inputs["Emission Strength"], "default_value", ((301, 0.0), (452, 0.0), (505, 5.5), (640, 7.2), (760, 2.0), (871, 0.0)))
-
-    # 3-layer displaced flame core + backlit volume smoke dome (bound to local root_s2)
-    tex = bpy.data.textures.new("FlameDisplaceTex", "CLOUDS"); tex.noise_scale = 0.035
-    for nm, rad, ml, fs, fp, fe, sm in (("Flame_Core_Inner", 0.026, m_spark, 444, 580, 820, 1.35), ("Flame_Core_Outer", 0.046, m_spark, 470, 640, 860, 1.28), ("Chamber_Smoke_Dome", 0.062, m_smoke, 465, 700, 870, 1.38)):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=rad)
-        fl = _mesh_from_bm(nm, bm, col, ml, c_root, (0.0, 0.0, 0.006), shadow=False)
-        dp = fl.modifiers.new("FlameDisp", "DISPLACE"); dp.texture, dp.strength, dp.texture_coords, dp.texture_coords_object = tex, rad * 0.28, "OBJECT", root_s2
-        _key_pairs(fl, "scale", ((fs, (0.05, 0.05, 0.06)), (fp, (sm, sm, sm * 1.15)), (fe, (sm * 0.82, sm * 0.82, sm * 0.94))))
-        anim.keyframe_visibility(fl, [(fs, 870)], total_frames=total_frames)
-
-    # 16 radial cyan N2 nitrogen gas jet splines roaring through diffuser ports into folded nylon-66 collar
+    ring, collar = _build_retainer_and_nylon_bundle(col, mats, c_root, cutter, total_frames)
+    squib, sparks, pellets = _build_squib_and_pellets(col, mats, c_root, z_fl_bot, total_frames)
     gas_jets: list[Any] = []
     for i in range(16):
-        ct, st = math.cos(i * math.tau / 16.0), math.sin(i * math.tau / 16.0)
-        pts = [(0.038 * ct, 0.038 * st, 0.004), (0.064 * ct, 0.064 * st, 0.012), (0.084 * ct, 0.084 * st, 0.024), (0.062 * ct, 0.062 * st, 0.048), (0.036 * ct, 0.036 * st, 0.076)]
-        jet = _curve_obj(f"N2_GasJet_{i:02d}", pts, col, m_gas, 0.0028, c_root, [0.45, 0.75, 1.0, 1.2, 0.55], False)
+        th = math.radians(-32.0 + i * (244.0 / 15.0)); ct, st = math.cos(th), math.sin(th)
+        pts = [(0.036 * ct, 0.036 * st, 0.002), (0.062 * ct, 0.062 * st, 0.011), (0.078 * ct, 0.078 * st, 0.025), (0.058 * ct, 0.058 * st, 0.048), (0.034 * ct, 0.034 * st, 0.072)]
+        jet = _curve_obj(f"N2_GasJet_{i:02d}", pts, col, m_gas, 0.0026, c_root, [0.45, 0.78, 1.0, 1.15, 0.50], False)
         f0 = 640 + (i % 4) * 4
-        _key_pairs(jet.data, "bevel_factor_end", ((f0, 0.0), (f0 + 42, 1.0)))
-        _key_pairs(jet.data, "bevel_depth", ((640, 0.0024), (700, 0.0036), (780, 0.0028), (850, 0.0038)))
+        _key_pairs(jet.data, "bevel_factor_end", ((f0, 0.0), (f0 + 40, 1.0)))
+        _key_pairs(jet.data, "bevel_depth", ((640, 0.0022), (705, 0.0034), (780, 0.0026), (855, 0.0036)))
         anim.keyframe_visibility(jet, [(f0, 870)], total_frames=total_frames); gas_jets.append(jet)
-
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=16, radius=0.044)
-    for v in bm.verts:
-        pl = 1.0 + 0.14 * math.sin(8.0 * math.atan2(v.co.y, v.co.x)) + 0.08 * math.cos(5.0 * v.co.z / 0.044)
-        v.co.x, v.co.y, v.co.z = v.co.x * 1.15 * pl, v.co.y * 1.15 * pl, max(0.0, (v.co.z + 0.044) * 0.46)
-    collar = _mesh_from_bm("Airbag_Folded_Collar", bm, col, m_bag, c_root, (0.0, 0.0, 0.028))
-    _key_pairs(collar, "scale", ((301, (1.0, 1.0, 0.85)), (640, (1.0, 1.0, 0.85)), (730, (1.28, 1.28, 1.24)), (870, (1.42, 1.42, 1.48))))
-    return {"canister_root": c_root, "housing": housing, "squib": squib, "pellets": pellets, "gas_jets": gas_jets, "collar": collar, "sparks": sparks}
-
+    return {"canister_root": c_root, "housing": housing, "flange": flange, "retainer_ring": ring, "squib": squib, "pellets": pellets, "gas_jets": gas_jets, "collar": collar, "sparks": sparks}
 
 def _build_odometer_unit(tag: str, col: Any, mats: dict[str, Any], parent: Any, loc: tuple[float, float, float], rot_deg: tuple[float, float, float], size_wh: tuple[float, float], foot_h: float, font_data: Any) -> dict[str, Any]:
     m_metal, m_scr, m_glow = _mat(mats, "Odometer_Metal"), _mat(mats, "Odometer_Screen"), _mat(mats, "Odometer_Glow")
-    w, h = size_wh
-    root = bpy.data.objects.new(f"Odometer_Root_{tag}", None)
-    root.parent, root.location, root.rotation_euler = parent, loc, tuple(math.radians(a) for a in rot_deg)
-    col.objects.link(root)
+    w, h = size_wh; root = bpy.data.objects.new(f"Odometer_Root_{tag}", None)
+    root.parent, root.location, root.rotation_euler = parent, loc, tuple(math.radians(a) for a in rot_deg); col.objects.link(root)
     bezel = _box(f"Odometer_Bezel_{tag}", (w, 0.011, h), col, m_metal, root, bev=0.0014)
     _box(f"Odometer_Screen_{tag}", (w * 0.88, 0.002, h * 0.72), col, m_scr, root, (0.0, -0.0052, 0.0))
     if foot_h > 0.0: _box(f"Odometer_Foot_{tag}", (w * 0.42, 0.010, foot_h), col, m_metal, root, (0.0, 0.002, -(h + foot_h) * 0.5))
     fd = bpy.data.curves.new(f"Odometer_Text_{tag}_Curve", "FONT")
-    fd.body, fd.align_x, fd.align_y, fd.size, fd.extrude = f"{C.sim_ms_at(1):04.1f} ms", "CENTER", "CENTER", h * 0.54, 0.0004
+    fd.body, fd.align_x, fd.align_y, fd.size, fd.extrude = f"{C.sim_ms_at(1):04.1f} ms", "CENTER", "CENTER", h * 0.55, 0.0004
     if font_data is not None: fd.font = font_data
-    fd.materials.append(m_glow)
-    t_obj = bpy.data.objects.new(f"Odometer_Text_{tag}", fd)
+    fd.materials.append(m_glow); t_obj = bpy.data.objects.new(f"Odometer_Text_{tag}", fd)
     t_obj.parent, t_obj.visible_shadow, t_obj.location, t_obj.rotation_euler = root, False, (0.0, -0.0066, 0.0), (math.radians(90.0), 0.0, 0.0)
-    col.objects.link(t_obj)
-    return {"root": root, "bezel": bezel, "text": t_obj}
-
+    col.objects.link(t_obj); return {"root": root, "bezel": bezel, "text": t_obj}
 
 def _register_odometer_handler() -> None:
     handlers = bpy.app.handlers.frame_change_post
     handlers[:] = [h for h in handlers if getattr(h, "__name__", "") != _ODOM_HANDLER_NAME]
-
     @bpy.app.handlers.persistent
     def car_airbag_odometer_update(scene: Any, _depsgraph: Any = None) -> None:
         label = f"{C.sim_ms_at(scene.frame_current):04.1f} ms"
         for nm in _ODOM_TEXT_NAMES:
-            if (ob := bpy.data.objects.get(nm)) is not None and ob.type == "FONT" and ob.data.body != label:
-                ob.data.body = label
-
+            if (ob := bpy.data.objects.get(nm)) is not None and ob.type == "FONT" and ob.data.body != label: ob.data.body = label
     handlers.append(car_airbag_odometer_update)
 
-
 def build_hero_inflator(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Build Stage 1 MEMS pulse, Stage 2 pyrotechnic cutaway canister, and dual diegetic odometers."""
+    """Build Stage 1 MEMS pulse, Stage 2 Cinema V2 cutaway inflator, and dual diegetic odometers."""
     root_s1, root_s2 = roots.get("stage1"), roots.get("stage2")
     s1, s2 = _build_stage1_mems(col, mats, root_s1, total_frames), _build_stage2_canister(col, mats, root_s2, total_frames)
     font_data = None

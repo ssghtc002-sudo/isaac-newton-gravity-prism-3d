@@ -1,6 +1,5 @@
-"""hero_wheel.py — Blendkit Steering Wheel, 2-Flap Horn Pad, Tethered Nylon-66 Airbag, Beat 5 VFX & Powder."""
+"""hero_wheel.py — Cinema V2 Steering Wheel, Split Chrome Horn Boss, Tethered Airbag, Beat 5 VFX & Powder."""
 from __future__ import annotations
-
 import math, random
 from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
@@ -8,85 +7,90 @@ from mathutils import Matrix, Vector  # type: ignore[import-not-found]
 import car_airbag_contract as C, cc0_assets, studio_animation as SA
 
 WHEEL_TILT_RAD = math.radians(20.0)
-VENT_PORTS_LOCAL = ((-0.135, 0.115, 0.072), (0.135, 0.115, 0.072))
-
+AIRBAG_CENTER = (-0.38, 0.02, 1.04)  # 0.42w x 0.38h x 0.24d -> Z_top=1.23m (~15cm below Volvo roof rail)
+BAG_RADII = (0.206, 0.130, 0.186)
+# 2 circular rear vent holes (r=0.032m) on visible outboard-rear (-X/-Y) face facing Beat 5 cam (f=1510)
+VENT_SPECS: tuple[tuple[tuple[float, float, float], tuple[float, float, float]], ...] = (
+    ((-0.143, -0.074, 0.085), (-0.556, -0.723, 0.406)),
+    ((-0.155, -0.070, -0.074), (-0.617, -0.700, -0.361)),
+)
 
 def _get_mat(mats: dict[str, Any], key: str, rgba: tuple[float, float, float, float],
-             rough: float = 0.42, metal: float = 0.0, emit: float = 0.0, alpha: float = 1.0) -> Any:
-    """Return shared material from `mats` or build Cycles-safe fallback (shadow-ray bypass if translucent)."""
+             rough: float = 0.42, metal: float = 0.0, emit: float = 0.0, alpha: float = 1.0, spec: float = 0.5) -> Any:
+    """Return shared material or build Cycles-safe fallback (shadow-ray bypass if translucent/emissive)."""
     if (m := mats.get(key)) is not None: return m
-    mat = bpy.data.materials.new(f"Fallback_{key}")
-    mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
+    mat = bpy.data.materials.new(f"Hero_{key}"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = rgba, rough, metal
-    if emit > 0.0:
-        bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = rgba, emit
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = spec
+    if emit > 0.0: bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = rgba, emit
     if alpha < 0.999 or emit > 0.0:
         lp, tr = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent")
-        m_a, m_s = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader")
-        m_a.inputs[0].default_value = alpha
-        for src, dst in ((tr.outputs[0], m_a.inputs[1]), (bsdf.outputs[0], m_a.inputs[2]),
-                         (lp.outputs["Is Shadow Ray"], m_s.inputs[0]), (m_a.outputs[0], m_s.inputs[1]),
-                         (tr.outputs[0], m_s.inputs[2]), (m_s.outputs[0], out.inputs[0])):
-            nt.links.new(src, dst)
-    else:
-        nt.links.new(bsdf.outputs[0], out.inputs[0])
-    mats[key] = mat
-    return mat
+        m_a, m_s = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader"); m_a.inputs[0].default_value = alpha
+        for s, d in ((tr.outputs[0], m_a.inputs[1]), (bsdf.outputs[0], m_a.inputs[2]), (lp.outputs["Is Shadow Ray"], m_s.inputs[0]), (m_a.outputs[0], m_s.inputs[1]), (tr.outputs[0], m_s.inputs[2]), (m_s.outputs[0], out.inputs[0])): nt.links.new(s, d)
+    else: nt.links.new(bsdf.outputs[0], out.inputs[0])
+    mats[key] = mat; return mat
 
+def _ensure_hub_chrome(mats: dict[str, Any], root: Any) -> Any:
+    """Brushed metallic chrome BSDF bound to local `TexCoord(object=root).Object`."""
+    if (m := mats.get("Hub_Chrome")) is not None: return m
+    mat = bpy.data.materials.new("Hero_Hub_Chrome"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
+    out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
+    tc, mp, ns, mx, bmp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeBump")
+    tc.object, mp.inputs["Scale"].default_value = root, (28.0, 4.0, 28.0)
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 32.0, 6.0
+    mx.data_type, mx.inputs[2].default_value, mx.inputs[3].default_value = "FLOAT", 0.13, 0.22
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.06, 0.0003
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value = (0.88, 0.90, 0.93, 1.0), 1.0
+    for k, v in (("Anisotropic", 0.55), ("Coat Weight", 0.25), ("Coat Roughness", 0.04)):
+        if k in bsdf.inputs: bsdf.inputs[k].default_value = v
+    for s, d in ((tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mx.inputs[0]), (mx.outputs[0], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(s, d)
+    mats["Hub_Chrome"] = mat; return mat
 
 def _grid_faces(bm: Any, rows: list[list[Any]], wrap_u: bool = True, wrap_v: bool = False) -> None:
     nv, nu = len(rows), len(rows[0])
     for iv in range(nv if wrap_v else nv - 1):
         r0, r1 = rows[iv], rows[(iv + 1) % nv]
-        for iu in range(nu if wrap_u else nu - 1):
-            iu1 = (iu + 1) % nu
-            bm.faces.new((r0[iu], r1[iu], r1[iu1], r0[iu1]))
+        for iu in range(nu if wrap_u else nu - 1): bm.faces.new((r0[iu], r1[iu], r1[(iu + 1) % nu], r0[(iu + 1) % nu]))
 
-
-def _finish_mesh(name: str, bm: Any, mat: Any, col: Any, parent: Any,
-                 loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), shadow: bool = True) -> Any:
+def _finish_mesh(name: str, bm: Any, mat: Any, col: Any, parent: Any, loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), shadow: bool = True) -> Any:
     """Create smooth-shaded mesh object with material appended BEFORE `bm.to_mesh`."""
-    mesh = bpy.data.meshes.new(name)
-    mesh.materials.append(mat)
+    mesh = bpy.data.meshes.new(name); mesh.materials.append(mat)
     bm.normal_update(); bm.to_mesh(mesh); bm.free()
     mesh.polygons.foreach_set("use_smooth", [True] * len(mesh.polygons))
-    obj = bpy.data.objects.new(name, mesh)
-    obj.location, obj.rotation_euler, obj.visible_shadow = loc, rot, shadow
+    obj = bpy.data.objects.new(name, mesh); obj.location, obj.rotation_euler, obj.visible_shadow = loc, rot, shadow
     if parent is not None: obj.parent = parent
     col.objects.link(obj); return obj
 
-
 def _make_torus(name: str, r_maj: float, r_min: float, nu: int, nv: int, mat: Any, col: Any, parent: Any,
-                loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), bolster: bool = False, shadow: bool = True) -> Any:
+                loc=(0.0, 0.0, 0.0), rot=(0.0, 0.0, 0.0), bolster: bool = False, y_scale: float = 1.05, shadow: bool = True) -> Any:
     bm, rings = bmesh.new(), []
     for i in range(nu):
-        a = 2.0 * math.pi * i / nu
-        bulge = (1.0 + 0.18 * math.exp(-((abs(math.sin(a) - 0.5) + abs(abs(math.cos(a)) - 0.86)) / 0.35) ** 2)) if bolster else 1.0
-        ca, sa = math.cos(a), math.sin(a)
-        rings.append([bm.verts.new(((r_maj + r_min * bulge * math.cos(2 * math.pi * j / nv)) * ca,
-                                    r_min * 1.05 * math.sin(2 * math.pi * j / nv),
-                                    (r_maj + r_min * bulge * math.cos(2 * math.pi * j / nv)) * sa)) for j in range(nv)])
-    _grid_faces(bm, rings, wrap_u=True, wrap_v=True)
+        a = 2.0 * math.pi * i / nu; ca, sa = math.cos(a), math.sin(a)
+        bg = (1.0 + 0.18 * math.exp(-((abs(sa - 0.5) + abs(abs(ca) - 0.86)) / 0.35) ** 2)) if bolster else 1.0
+        rings.append([bm.verts.new(((r_maj + r_min * bg * math.cos(2 * math.pi * j / nv)) * ca, r_min * y_scale * math.sin(2 * math.pi * j / nv), (r_maj + r_min * bg * math.cos(2 * math.pi * j / nv)) * sa)) for j in range(nv)])
+    _grid_faces(bm, rings, True, True)
     return _finish_mesh(name, bm, mat, col, parent, loc=loc, rot=rot, shadow=shadow)
 
-
 def _key_vec(obj: Any, prop: str, pairs: tuple[tuple[int, tuple[float, float, float]], ...]) -> None:
-    for f, val in pairs:
-        setattr(obj, prop, val)
-        obj.keyframe_insert(prop, frame=f)
+    for f, val in pairs: setattr(obj, prop, val); obj.keyframe_insert(prop, frame=f)
 
+def _vent_basis(n_vec: tuple[float, float, float]) -> tuple[Vector, Vector, Vector]:
+    nz = Vector(n_vec).normalized()
+    tx = (Vector((0.0, 0.0, 1.0)) if abs(nz.z) < 0.9 else Vector((1.0, 0.0, 0.0))).cross(nz).normalized()
+    return tx, nz.cross(tx).normalized(), nz
 
 def _build_steering_wheel(col: Any, mats: dict[str, Any], stage1_root: Any) -> tuple[Any, Any]:
-    """Steering wheel at `C.WHEEL_HUB` tilted +20° toward driver (+Y); Blendkit model + sculpted fallback."""
+    """0.38m Blendkit leather & chrome steering wheel at `C.WHEEL_HUB` tilted +20° toward driver (+Y)."""
     wroot = bpy.data.objects.new("Hero_Wheel_Root", None)
-    wroot.empty_display_type, wroot.empty_display_size = "PLAIN_AXES", 0.05
-    wroot.location, wroot.rotation_euler = C.WHEEL_HUB, (WHEEL_TILT_RAD, 0.0, 0.0)
+    wroot.empty_display_type, wroot.empty_display_size, wroot.location, wroot.rotation_euler = "PLAIN_AXES", 0.05, C.WHEEL_HUB, (WHEEL_TILT_RAD, 0.0, 0.0)
     if stage1_root is not None: wroot.parent = stage1_root
     col.objects.link(wroot)
+    bm_c = bmesh.new()
+    bmesh.ops.create_cone(bm_c, cap_ends=True, cap_tris=False, segments=32, radius1=0.064, radius2=0.068, depth=0.042, matrix=Matrix.Translation((0.0, 0.002, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
+    _finish_mesh("Hub_Backing_Cup", bm_c, _get_mat(mats, "Lab_Metal", (0.06, 0.065, 0.075, 1.0), rough=0.32, metal=0.88), col, wroot)
     try:
-        bk = cc0_assets.load_blendkit_model(C.ASSET_IDS["blendkit_wheel"], root_name="BK_Sports_Wheel",
-                                            collection=col, target_max_dim_m=0.36, ground_z0=False)
+        bk = cc0_assets.load_blendkit_model(C.ASSET_IDS["blendkit_wheel"], root_name="BK_Sports_Wheel", collection=col, target_max_dim_m=0.38, ground_z0=False)
         bpy.context.view_layer.update()
         meshes = [o for o in bk.children_recursive if o.type == "MESH" and not o.hide_render]
         if meshes:
@@ -94,213 +98,222 @@ def _build_steering_wheel(col: Any, mats: dict[str, Any], stage1_root: Any) -> t
             dx, dy, dz = (max(p[k] for p in pts) - min(p[k] for p in pts) for k in range(3))
             if dz <= dx and dz <= dy: bk.rotation_euler = (math.pi * 0.5, 0.0, 0.0)
             elif dx <= dy and dx <= dz: bk.rotation_euler = (0.0, 0.0, math.pi * 0.5)
-        bk.parent, bk.location = wroot, (0.0, 0.0, 0.0); return wroot, bk
+        bk.parent, bk.location = wroot, (0.0, -0.010, 0.0); return wroot, bk
     except Exception as exc:
         print(f"[hero_wheel] Blendkit wheel fallback ({exc})", flush=True)
-        m_l = _get_mat(mats, "Wheel_Leather", (0.04, 0.042, 0.046, 1.0), rough=0.52)
-        m_m = _get_mat(mats, "Wheel_Metal", (0.24, 0.26, 0.30, 1.0), rough=0.28, metal=0.92)
-        rim = _make_torus("Wheel_Fallback_Rim", 0.162, 0.0175, 48, 18, m_l, col, wroot, bolster=True)
+        rim = _make_torus("Wheel_Fallback_Rim", 0.172, 0.018, 52, 18, _get_mat(mats, "Wheel_Leather", (0.025, 0.026, 0.028, 1.0), rough=0.52), col, wroot, bolster=True)
         bm2 = bmesh.new()
-        for deg in (0.0, 180.0, -90.0):
-            bmesh.ops.create_cube(bm2, size=1.0, matrix=Matrix.Rotation(math.radians(deg), 4, "Y") @ Matrix.Translation((0.105, -0.012, 0.0)) @ Matrix.Diagonal((0.11, 0.016, 0.032, 1.0)))
-        bmesh.ops.create_cone(bm2, cap_ends=True, cap_tris=False, segments=28, radius1=0.044, radius2=0.056, depth=0.14,
-                              matrix=Matrix.Translation((0.0, -0.065, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
-        _finish_mesh("Wheel_Fallback_Spokes", bm2, m_m, col, rim)
-        return wroot, rim
+        for deg in (0.0, 180.0, -90.0): bmesh.ops.create_cube(bm2, size=1.0, matrix=Matrix.Rotation(math.radians(deg), 4, "Y") @ Matrix.Translation((0.112, -0.012, 0.0)) @ Matrix.Diagonal((0.115, 0.015, 0.030, 1.0)))
+        bmesh.ops.create_cone(bm2, cap_ends=True, cap_tris=False, segments=28, radius1=0.044, radius2=0.058, depth=0.14, matrix=Matrix.Translation((0.0, -0.068, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
+        _finish_mesh("Wheel_Fallback_Spokes", bm2, _ensure_hub_chrome(mats, wroot), col, rim); return wroot, rim
 
+def _boss_half_w(za: float) -> float:
+    az = abs(za)
+    return max(0.020, 0.069 * (1.0 - (0.14 * az / 0.064 if za < 0.0 else 0.0)) * (max(0.0, 1.0 - (az / (0.068 if za < 0.0 else 0.067)) ** 2.3) ** 0.46))
 
-def _make_flap(name: str, is_upper: bool, mat: Any, col: Any, parent: Any) -> Any:
-    """Domed scored horn-pad flap hinged at top (+0.069) or bottom (-0.069)."""
-    bm, nx, nz, z_span = bmesh.new(), 12, 8, 0.068
-    front, back = [], []
+def _boss_dome_y(x: float, za: float) -> float:
+    eu = max(abs(x) / max(1e-4, _boss_half_w(za)), abs(za) / 0.064)
+    return 0.028 + 0.018 * max(0.0, 1.0 - 0.52 * (x / 0.072) ** 2 - 0.58 * (za / 0.066) ** 2) - 0.0055 * C.smoothstep(0.82, 1.0, eu) - 0.0034 * C.smoothstep(0.0048, 0.00125, abs(za))
+
+def _make_flap(name: str, is_up: bool, mat: Any, col: Any, parent: Any) -> Any:
+    """Chamfered circular-trapezoid horn boss flap with beveled inner tear lip (2.5mm split gap)."""
+    bm, nx, nz, zh, front, back = bmesh.new(), 18, 12, 0.064, [], []
     for iz in range(nz + 1):
-        z = -(iz / nz) * z_span if is_upper else (iz / nz) * z_span
-        za = (z_span + z) if is_upper else (-z_span + z)
-        wh = 0.076 * (1.0 - 0.22 * (za / z_span) ** 2)
-        f_row, b_row = [], []
-        for ix in range(nx + 1):
-            u = -1.0 + 2.0 * ix / nx
-            dome = 0.017 * max(0.0, 1.0 - 0.45 * u * u - 0.55 * (za / z_span) ** 2)
-            f_row.append(bm.verts.new((u * wh, 0.010 + dome, z)))
-            b_row.append(bm.verts.new((u * wh, -0.004, z)))
-        front.append(f_row); back.append(b_row)
+        za = C.lerp(zh, 0.00125, iz / nz) if is_up else C.lerp(-zh, -0.00125, iz / nz)
+        wh, zl = _boss_half_w(za), za - (zh if is_up else -zh)
+        front.append([bm.verts.new(((-1.0 + 2.0 * ix / nx) * wh, _boss_dome_y((-1.0 + 2.0 * ix / nx) * wh, za) - 0.028, zl)) for ix in range(nx + 1)])
+        back.append([bm.verts.new(((-1.0 + 2.0 * ix / nx) * wh, -0.008, zl)) for ix in range(nx + 1)])
     _grid_faces(bm, front, False, False); _grid_faces(bm, back, False, False)
     for ix in range(nx):
-        bm.faces.new((front[0][ix], back[0][ix], back[0][ix + 1], front[0][ix + 1]))
-        bm.faces.new((front[nz][ix], front[nz][ix + 1], back[nz][ix + 1], back[nz][ix]))
+        bm.faces.new((front[0][ix], back[0][ix], back[0][ix + 1], front[0][ix + 1])); bm.faces.new((front[nz][ix], front[nz][ix + 1], back[nz][ix + 1], back[nz][ix]))
     for iz in range(nz):
-        bm.faces.new((front[iz][0], front[iz + 1][0], back[iz + 1][0], back[iz][0]))
-        bm.faces.new((front[iz][nx], back[iz][nx], back[iz + 1][nx], front[iz + 1][nx]))
+        bm.faces.new((front[iz][0], front[iz + 1][0], back[iz + 1][0], back[iz][0])); bm.faces.new((front[iz][nx], back[iz][nx], back[iz + 1][nx], front[iz + 1][nx]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return _finish_mesh(name, bm, mat, col, parent, loc=(0.0, 0.04, (z_span + 0.0008) if is_upper else -(z_span + 0.0008)))
+    return _finish_mesh(name, bm, mat, col, parent, loc=(0.0, 0.028, zh if is_up else -zh))
 
+def _add_dome_strip(bm: Any, pts: list[tuple[float, float]], hw: float, h_top: float, z_h: float) -> None:
+    """Sweep a beveled brushed-chrome bar proud of `_boss_dome_y`, capped cleanly at both split ends."""
+    rings = []
+    for i, (x, za) in enumerate(pts):
+        x0, z0 = pts[max(0, i - 1)]; x1, z1 = pts[min(len(pts) - 1, i + 1)]
+        ln = max(1e-6, math.hypot(x1 - x0, z1 - z0)); nx, nz = -(z1 - z0) / ln, (x1 - x0) / ln
+        y0, zl = _boss_dome_y(x, za) - 0.028, za - z_h
+        rings.append([bm.verts.new((x + nx * s, y0 + dy, zl + nz * s)) for s, dy in ((-hw, -0.0008), (-hw * 0.72, h_top), (hw * 0.72, h_top), (hw, -0.0008))])
+    _grid_faces(bm, rings, True, False); bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
 
-def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: int) -> tuple[Any, Any, Any]:
-    """2-flap scored horn cover + glowing orange crack seam (Beat 1A glow, 4B violent hinge, 6B loop reset)."""
-    m_pad = mats.get("Horn_Pad_Plastic") or mats.get("Dashboard_Plastic") or _get_mat(mats, "Horn_Pad_Plastic", (0.045, 0.047, 0.052, 1.0), rough=0.44)
-    m_seam = _get_mat(mats, "Hub_Seam_Glow", (1.0, 0.34, 0.04, 1.0), rough=0.20, emit=6.5)
+def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: int) -> tuple[Any, Any, Any, Any, Any, Any]:
+    """2-flap chamfered horn boss + split brushed-chrome emblem + 2.5mm fiery crack + 2400K hub light."""
+    m_pad = mats.get("Horn_Pad_Plastic") or mats.get("Dash_Plastic") or _get_mat(mats, "Horn_Pad_Plastic", (0.026, 0.028, 0.032, 1.0), rough=0.42)
+    m_ch, m_seam = _ensure_hub_chrome(mats, wroot), _get_mat(mats, "Hub_Seam_Glow", (1.0, 0.34, 0.04, 1.0), rough=0.20, emit=8.5)
     flap_up, flap_lo = _make_flap("HornPad_Flap_Upper", True, m_pad, col, wroot), _make_flap("HornPad_Flap_Lower", False, m_pad, col, wroot)
     for obj, sgn in ((flap_up, 1.0), (flap_lo, -1.0)):
         _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (975, 0.0), (982, 0.55), (992, 1.85), (1002, 2.34), (1015, 2.16), (1735, 2.16), (1740, 0.0), (total_frames, 0.0))))
         SA.set_fcurve_interp(obj, interp="CONSTANT", frames=(1735,), data_paths=("rotation_euler",))
 
-    bm = bmesh.new()
-    pts = [(-0.070 + 0.140 * i / 18, 0.0022 * math.sin(i * 1.9)) for i in range(19)]
-    for (x0, z0), (x1, z1) in zip(pts[:-1], pts[1:]):
-        y0 = 0.0518 + 0.017 * max(0.0, 1.0 - 0.45 * (x0 / 0.076) ** 2)
-        y1 = 0.0518 + 0.017 * max(0.0, 1.0 - 0.45 * (x1 / 0.076) ** 2)
-        w = 0.0026 * (1.0 - 0.35 * abs(x0) / 0.072)
-        bm.faces.new((bm.verts.new((x0, y0, z0 - w)), bm.verts.new((x1, y1, z1 - w)),
-                      bm.verts.new((x1, y1, z1 + w)), bm.verts.new((x0, y0, z0 + w))))
-    seam = _finish_mesh("HornPad_Seam_Crack", bm, m_seam, col, wroot, shadow=False)
-    SA.keyframe_visibility(seam, [(1, 78), (972, 992), (1736, total_frames)], total_frames)
-    if m_seam.use_nodes and m_seam.node_tree:
-        for node in m_seam.node_tree.nodes:
-            sock = node.inputs.get("Emission Strength") or (node.inputs.get("Strength") if node.type == "EMISSION" else None)
-            if sock is not None and not sock.is_linked:
-                for f, v in ((1, 3.8), (C.EV["hook_seam_glow"], 9.5), (78, 6.2), (79, 0.0), (972, 0.0), (980, 10.5), (994, 0.0), (1736, 3.8), (total_frames, 3.8)):
-                    sock.default_value = v; sock.keyframe_insert("default_value", frame=f)
-                break
-    return flap_up, flap_lo, seam
+    emblems, ca, sa = [], math.cos(math.radians(36.0)), math.sin(math.radians(36.0))
+    for nm, par, is_up in (("HornPad_Emblem_Upper", flap_up, True), ("HornPad_Emblem_Lower", flap_lo, False)):
+        bm, zh = bmesh.new(), (0.064 if is_up else -0.064)
+        a0, a1 = (math.radians(4.5), math.radians(175.5)) if is_up else (math.radians(184.5), math.radians(355.5))
+        _add_dome_strip(bm, [(0.0235 * math.cos(C.lerp(a0, a1, i / 22)), 0.0235 * math.sin(C.lerp(a0, a1, i / 22))) for i in range(23)], 0.0028, 0.0034, zh)
+        s0, s1 = (0.0045, 0.060) if is_up else (-0.060, -0.0045)
+        _add_dome_strip(bm, [(C.lerp(s0, s1, i / 12) * ca, C.lerp(s0, s1, i / 12) * sa) for i in range(13)], 0.0033, 0.0028, zh)
+        _add_dome_strip(bm, [(C.lerp(-0.017, 0.017, i / 8), 0.0034 if is_up else -0.0034) for i in range(9)], 0.0018, 0.0026, zh)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces); emblems.append(_finish_mesh(nm, bm, m_ch, col, par))
 
+    bm_s, rows_s = bmesh.new(), []  # Razor-thin 2.5mm jagged recessed fiery crack tucked INSIDE split gap
+    for i in range(37):
+        u = -1.0 + 2.0 * i / 36; x = 0.062 * u
+        zc = (0.00028 * math.sin(i * 4.7) + 0.00018 * math.cos(i * 11.3)) * (1.0 - 0.55 * u * u)
+        hh, yf = 0.00122 * max(0.22, 1.0 - 0.72 * u * u), _boss_dome_y(x, 0.0) - 0.0026
+        rows_s.append([bm_s.verts.new((x, y, z)) for y, z in ((yf, zc - hh), (yf, zc + hh), (yf - 0.0035, zc + hh), (yf - 0.0035, zc - hh))])
+    _grid_faces(bm_s, rows_s, True, False); bm_s.faces.new(rows_s[0][::-1]); bm_s.faces.new(rows_s[-1]); bmesh.ops.recalc_face_normals(bm_s, faces=bm_s.faces)
+    seam = _finish_mesh("HornPad_Seam_Crack", bm_s, m_seam, col, wroot, shadow=False)
+    SA.keyframe_visibility(seam, [(1, 78), (972, 1015), (1736, total_frames)], total_frames)
+    if m_seam.use_nodes and m_seam.node_tree:
+        vn = m_seam.node_tree.nodes.get("HubSeam_Amp")
+        sock = vn.outputs[0] if vn is not None else next((n.inputs.get("Emission Strength") for n in m_seam.node_tree.nodes if n.inputs.get("Emission Strength") and not n.inputs["Emission Strength"].is_linked), None)
+        if sock is not None:
+            for f, v in ((1, 4.5), (C.EV["hook_seam_glow"], 11.5), (78, 9.0), (79, 0.0), (972, 0.0), (988, 14.0), (1015, 0.0), (1736, 4.5), (total_frames, 4.5)):
+                sock.default_value = v; sock.keyframe_insert("default_value", frame=f)
+
+    ld = bpy.data.lights.new("Hub_Crack_Light", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.35, 0.055), 0.009
+    if hasattr(ld, "use_temperature"): ld.use_temperature, ld.temperature = True, 2400.0
+    lobj = bpy.data.objects.new("Hub_Crack_Light", ld); lobj.parent, lobj.location = wroot, (0.0, 0.0485, 0.0); col.objects.link(lobj)
+    for f, w in ((1, 0.0), (18, 10.0), (45, 21.0), (78, 28.0), (79, 0.0), (975, 0.0), (984, 0.0), (985, 35.0), (1015, 35.0), (1016, 0.0), (total_frames, 0.0)):
+        ld.energy = w; ld.keyframe_insert("energy", frame=f)
+    SA.set_fcurve_interp(ld, interp="CONSTANT", frames=(78, 1015), data_paths=("energy",))
+    return flap_up, flap_lo, seam, emblems[0], emblems[1], lobj
 
 def _airbag_pt(theta: float, phi: float, wrk: float) -> tuple[float, float, float]:
-    """Tethered Nylon-66 pillow with center dimple, radial fold ripples & 2 recessed rear vent holes."""
-    st, ct = math.sin(theta), math.cos(theta)
-    tether = 0.32 * math.exp(-(st / 0.24) ** 2)
-    stitch = 0.007 * math.exp(-((st - 0.23) / 0.045) ** 2)
-    eq = 0.006 * math.exp(-((theta - math.pi * 0.5) / 0.065) ** 2)
-    rip = (0.007 + 0.020 * wrk) * math.sin(16.0 * phi) * (st * st) + (0.003 + 0.011 * wrk) * math.sin(28.0 * phi + 0.8) * st
-    rad = 0.295 * st + eq + rip
-    x, z = rad * math.cos(phi), rad * math.sin(phi)
-    y = 0.165 * ct * (1.0 - tether) + (stitch if ct >= 0.0 else -stitch)
-    if wrk > 0.01 and ct > 0.25:
-        y -= 0.055 * wrk * math.exp(-(st / 0.42) ** 2)
-    if ct < -0.15:
-        for vx, _, vz in VENT_PORTS_LOCAL:
-            d = math.hypot(x - vx, z - vz)
-            y += 0.036 * (1.0 - (d / 0.030) ** 2) if d < 0.030 else (-0.005 * math.exp(-((d - 0.035) / 0.005) ** 2) if d < 0.044 else 0.0)
+    """Tethered Nylon-66 pillow (0.42 x 0.38 x 0.24m) with center dimple, creases & 2 rear vent recesses."""
+    rx, ry, rz = BAG_RADII; st, ct = math.sin(theta), math.cos(theta)
+    tether, stitch, eq = 0.28 * math.exp(-(st / 0.25) ** 2), 0.005 * math.exp(-((st - 0.25) / 0.045) ** 2), 0.003 * math.exp(-((theta - math.pi * 0.5) / 0.065) ** 2)
+    rip = (0.002 + 0.013 * wrk) * math.sin(16.0 * phi) * (st * st) + (0.001 + 0.007 * wrk) * math.sin(28.0 * phi + 0.8) * st
+    x, z = (rx * st + eq + rip) * math.cos(phi), (rz * st + eq + rip) * math.sin(phi)
+    y = ry * ct * (1.0 - tether) + (stitch if ct >= 0.0 else -stitch) - (0.044 * wrk * math.exp(-(st / 0.44) ** 2) if wrk > 0.01 and ct > 0.25 else 0.0)
+    if ct < 0.05:
+        for (vx, vy, vz), (nx, ny, nz) in VENT_SPECS:
+            d = math.sqrt((x - vx) ** 2 + (y - vy) ** 2 + (z - vz) ** 2)
+            if d < 0.044:
+                dep = 0.022 * C.smoothstep(0.042, 0.026, d); x, y, z = x - nx * dep, y - ny * dep, z - nz * dep
     return (x, y, z)
 
-
-def _build_airbag(col: Any, mats: dict[str, Any], wroot: Any, total_frames: int) -> Any:
-    """High-res tethered Nylon-66 airbag with crease shape key animated by `C.airbag_inflation_at(f)`."""
-    m_bag = _get_mat(mats, "Airbag_Nylon", (0.86, 0.85, 0.81, 1.0), rough=0.74)
+def _build_airbag(col: Any, mats: dict[str, Any], stage1: Any, total_frames: int) -> tuple[Any, list[Any], list[Any]]:
+    """Cabin-centered Nylon-66 pillow (Z_top=1.23m) + 2 dark rear vent orifices + stitched seam rings."""
+    m_bag = _get_mat(mats, "Airbag_Nylon", (0.84, 0.83, 0.79, 1.0), rough=0.76)
+    m_st = mats.get("Seatbelt_Webbing") or _get_mat(mats, "Seatbelt_Webbing", (0.04, 0.045, 0.052, 1.0), rough=0.82)
+    m_dk = _get_mat(mats, "Vent_Orifice_Dark", (0.003, 0.003, 0.004, 1.0), rough=0.96, spec=0.02)
     nu, nv, bm = 64, 34, bmesh.new()
-    grid = [[bm.verts.new(_airbag_pt(max(0.02, min(math.pi - 0.02, math.pi * iv / nv)), 2.0 * math.pi * iu / nu, 0.0))
-             for iu in range(nu)] for iv in range(nv + 1)]
+    grid = [[bm.verts.new(_airbag_pt(max(0.02, min(math.pi - 0.02, math.pi * iv / nv)), 2.0 * math.pi * iu / nu, 0.0)) for iu in range(nu)] for iv in range(nv + 1)]
     _grid_faces(bm, grid, True, False); bm.faces.new(grid[0][::-1]); bm.faces.new(grid[nv])
-    bag = _finish_mesh("Hero_Airbag_Nylon66", bm, m_bag, col, wroot, loc=(0.0, 0.04, 0.0))
-    bag.shape_key_add(name="Basis", from_mix=False)
-    sk = bag.shape_key_add(name="Wrinkle_Crease", from_mix=False)
+    bag = _finish_mesh("Hero_Airbag_Nylon66", bm, m_bag, col, stage1, loc=AIRBAG_CENTER)
+    bag.shape_key_add(name="Basis", from_mix=False); sk = bag.shape_key_add(name="Wrinkle_Crease", from_mix=False)
     for iv in range(nv + 1):
         th = max(0.02, min(math.pi - 0.02, math.pi * iv / nv))
-        for iu in range(nu):
-            sk.data[iv * nu + iu].co = Vector(_airbag_pt(th, 2.0 * math.pi * iu / nu, 1.0))
+        for iu in range(nu): sk.data[iv * nu + iu].co = Vector(_airbag_pt(th, 2.0 * math.pi * iu / nu, 1.0))
+
+    vent_objs, seam_objs = [], []
+    for idx, (pos, nrm) in enumerate(VENT_SPECS):
+        tx, ty, nz = _vent_basis(nrm); p0 = Vector(pos)
+        bm_g, r_g, bm_b, bt, bb = bmesh.new(), [], bmesh.new(), [], []
+        for i in range(30):
+            a = 2.0 * math.pi * i / 30; rd = tx * math.cos(a) + ty * math.sin(a)
+            r_g.append([bm_g.verts.new(p0 + rd * r + nz * dz) for r, dz in ((0.031, -0.003), (0.033, 0.0045), (0.041, 0.0035), (0.043, -0.0035))])
+            bt.append(bm_b.verts.new(p0 + rd * 0.032 + nz * 0.0005)); bb.append(bm_b.verts.new(p0 + rd * 0.030 - nz * 0.026))
+        _grid_faces(bm_g, r_g, True, True); vent_objs.append(_finish_mesh(f"Airbag_Vent_Grommet_{idx}", bm_g, m_st, col, bag))
+        _grid_faces(bm_b, [bt, bb], True, False); bm_b.faces.new(bb); bmesh.ops.recalc_face_normals(bm_b, faces=bm_b.faces)
+        vent_objs.append(_finish_mesh(f"Airbag_Vent_Bore_{idx}", bm_b, m_dk, col, bag))
+
+    for nm, rx, rz, yc, rt in (("Airbag_Perimeter_Seam", 0.208, 0.188, 0.0, 0.0035), ("Airbag_Tether_Seam", 0.052, 0.048, 0.105, 0.0030)):
+        bm_r, rgs = bmesh.new(), []
+        for i in range(60):
+            a = 2.0 * math.pi * i / 60; ca, sa, sb = math.cos(a), math.sin(a), 1.0 + 0.14 * math.sin(90.0 * a)
+            rgs.append([bm_r.verts.new((rx * ca + rt * sb * math.cos(2 * math.pi * j / 8) * ca, yc + rt * sb * math.sin(2 * math.pi * j / 8), rz * sa + rt * sb * math.cos(2 * math.pi * j / 8) * sa)) for j in range(8)])
+        _grid_faces(bm_r, rgs, True, True); seam_objs.append(_finish_mesh(nm, bm_r, m_st, col, bag))
 
     for f in SA.collect_adaptive_keyframes(total_frames, C.HARD_CUT_PRE_FRAMES, base_step=5, dense_windows=((975, 1040), (1295, 1320), (1395, 1435))):
         infl = C.airbag_inflation_at(f)
-        s_xz, s_y = C.lerp(0.14, 1.0, max(0.0, infl) ** 0.58), C.lerp(0.14, 1.0, infl)
-        bag.location, bag.scale = (0.0, C.lerp(0.04, 0.24, infl), 0.0), (s_xz, s_y, s_xz)
+        s_xz, s_y, yc = (C.lerp(0.14, 1.0, max(0.0, infl) ** 0.55), C.lerp(0.12, 1.0, infl), C.lerp(-0.18, AIRBAG_CENTER[1], max(0.0, infl) ** 0.75)) if f <= 1045 else (C.lerp(0.76, 1.0, infl), C.lerp(0.38, 1.0, infl), C.lerp(-0.04, AIRBAG_CENTER[1], infl))
+        bag.location, bag.scale = (AIRBAG_CENTER[0], yc, AIRBAG_CENTER[2]), (s_xz, s_y, s_xz)
         bag.keyframe_insert("location", frame=f); bag.keyframe_insert("scale", frame=f)
-        sk.value = 0.85 if f < 985 else (C.lerp(0.85, 0.08, C.smoothstep(985.0, 1025.0, f)) if f <= 1365 else (0.14 if f <= 1415 else C.lerp(0.14, 0.88, C.smoothstep(1415.0, 1650.0, f))))
+        sk.value = 0.85 if f < 985 else (C.lerp(0.85, 0.06, C.smoothstep(985.0, 1025.0, f)) if f <= 1365 else (0.14 if f <= 1415 else C.lerp(0.14, 0.88, C.smoothstep(1415.0, 1650.0, f))))
         sk.keyframe_insert("value", frame=f)
-    SA.keyframe_visibility(bag, [(871, 1735)], total_frames)
-    return bag
+    for o in (bag, *vent_objs, *seam_objs): SA.keyframe_visibility(o, [(871, 1735)], total_frames)
+    return bag, vent_objs, seam_objs
 
-
-def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, wroot: Any, total_frames: int) -> tuple[list[Any], Any, list[Any], list[Any]]:
-    """Beat 5 Twist: Crimson no-vent shockwave rings, Rewind flash ring, Rear-vent N2 plumes & curved arrows."""
-    m_crim = _get_mat(mats, "Shockwave_Crimson", (1.0, 0.08, 0.06, 1.0), rough=0.20, emit=7.5, alpha=0.85)
+def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, total_frames: int) -> tuple[list[Any], Any, list[Any], list[Any]]:
+    """Beat 5 Twist: 3 crimson G-force shockwaves (f=1300), rewind flash, 2 rear-vent N2 plumes & curved arrows (f=1510)."""
+    m_crim = _get_mat(mats, "Shockwave_Crimson", (1.0, 0.08, 0.06, 1.0), rough=0.20, emit=9.0, alpha=0.88)
     m_flash = _get_mat(mats, "Rewind_Flash", (0.72, 0.96, 1.0, 1.0), rough=0.10, emit=12.0, alpha=0.90)
-    m_gas = _get_mat(mats, "Nitrogen_Gas", (0.78, 0.94, 1.0, 1.0), rough=0.35, emit=2.6, alpha=0.42)
-    m_arr = _get_mat(mats, "Vent_Arrow_Cyan", (0.20, 0.88, 1.0, 1.0), rough=0.25, emit=4.8, alpha=0.92)
-
+    m_gas = _get_mat(mats, "Nitrogen_Gas", (0.68, 0.94, 1.0, 1.0), rough=0.35, emit=4.2, alpha=0.52)
+    m_arr = _get_mat(mats, "Vent_Arrow_Cyan", (0.20, 0.88, 1.0, 1.0), rough=0.25, emit=4.8, alpha=0.94)
     shocks = []
-    for idx in range(3):
-        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.11, 0.0055, 40, 10, m_crim, col, stage1, loc=(C.WHEEL_HUB[0], 0.16, 1.15), rot=(WHEEL_TILT_RAD, 0.0, 0.0), shadow=False)
-        f0 = C.EV["no_vent_hit"] + idx * 8
-        _key_vec(r, "scale", tuple((min(1365, f), (sc, 1.0, sc)) for f, sc in ((1295, 0.05), (f0, 0.20), (f0 + 18, 1.65), (f0 + 36, 2.75), (1365, 2.90))))
-        SA.keyframe_visibility(r, [(1295, 1365)], total_frames); shocks.append(r)
+    for idx, kl in enumerate((((1295, 0.30), (1300, 0.72), (1330, 1.18), (1365, 1.35)), ((1295, 0.50), (1300, 1.22), (1330, 1.65), (1365, 1.82)), ((1295, 0.72), (1300, 1.72), (1330, 2.08), (1365, 2.22)))):
+        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.10, 0.011, 44, 12, m_crim, col, stage1, loc=(-0.38, 0.16, 1.15), rot=(math.radians(10.0), 0.0, math.radians(-18.0)), y_scale=1.85, shadow=False)
+        _key_vec(r, "scale", tuple((f, (sc, 1.0, sc)) for f, sc in kl)); SA.keyframe_visibility(r, [(1295, 1365)], total_frames); shocks.append(r)
 
-    flash = _make_torus("Rewind_Flash_Ring", 0.14, 0.009, 40, 10, m_flash, col, stage1, loc=(C.WHEEL_HUB[0], 0.06, 1.10), rot=(WHEEL_TILT_RAD, 0.0, 0.0), shadow=False)
+    flash = _make_torus("Rewind_Flash_Ring", 0.14, 0.009, 40, 10, m_flash, col, stage1, loc=(-0.38, 0.06, 1.10), rot=(WHEEL_TILT_RAD, 0.0, 0.0), shadow=False)
     _key_vec(flash, "scale", ((1375, (0.15, 1.0, 0.15)), (C.EV["rewind_flash"], (2.2, 1.0, 2.2)), (1390, (3.6, 1.0, 3.6))))
     SA.keyframe_visibility(flash, [(1375, 1390)], total_frames)
 
-    plumes, arrows = [], []
-    for side, (vx, vy, vz) in zip(("L", "R"), VENT_PORTS_LOCAL):
-        sgn, bm = (-1.0 if side == "L" else 1.0), bmesh.new()  # Open-ended fluted exhaust cone (end_fill_type="NOTHING")
-        rows = [[bm.verts.new((((0.022 + 0.088 * (max(0.0, ir / 10) ** 0.85)) + 0.006 * (ir / 10) * math.sin(12 * math.pi * k / 28)) * math.cos(2 * math.pi * k / 28),
-                               -0.28 * (ir / 10),
-                               ((0.022 + 0.088 * (max(0.0, ir / 10) ** 0.85)) + 0.006 * (ir / 10) * math.sin(12 * math.pi * k / 28)) * math.sin(2 * math.pi * k / 28)))
-                 for k in range(28)] for ir in range(11)]
-        _grid_faces(bm, rows, True, False)
-        plume = _finish_mesh(f"RearVent_Plume_{side}", bm, m_gas, col, wroot, loc=(vx, vy, vz), rot=(0.0, 0.0, sgn * math.radians(-18.0)), shadow=False)
-        _key_vec(plume, "scale", ((1415, (0.40, 0.05, 0.40)), (1440, (1.05, 1.12, 1.05)), (1515, (1.00, 1.00, 1.00)), (1580, (0.80, 0.65, 0.80)), (1620, (0.45, 0.12, 0.45))))
+    plumes, arrows, cam_dir = [], [], Vector((-0.96, -0.25, 0.12)).normalized()
+    for idx, (pos, nrm) in enumerate(VENT_SPECS):
+        tx, ty, nz = _vent_basis(nrm); p0, sgn = Vector(pos), (1.0 if idx == 0 else -1.0)
+        bm_p = bmesh.new()  # Double-wall open-ended fluted cyan N2 jet plume streaming out of dark vent bore
+        for r0, r1, ln in ((0.023, 0.056, 0.30), (0.030, 0.105, 0.36)):
+            rows = [[bm_p.verts.new(nz * (ln * ir / 11) + Vector((-0.05, -0.09, 0.025 * sgn)) * ((ir / 11) ** 2) + (tx * math.cos(2 * math.pi * k / 28) + ty * math.sin(2 * math.pi * k / 28)) * (r0 + (r1 - r0) * ((ir / 11) ** 0.85) + 0.007 * (ir / 11) * math.sin(12 * math.pi * k / 28))) for k in range(28)] for ir in range(12)]
+            _grid_faces(bm_p, rows, True, False)
+        plume = _finish_mesh(f"RearVent_Plume_{idx}", bm_p, m_gas, col, bag, loc=pos, shadow=False)
+        _key_vec(plume, "scale", ((1415, (0.20, 0.15, 0.20)), (1440, (1.05, 1.08, 1.05)), (1510, (1.08, 1.12, 1.08)), (1575, (0.85, 0.78, 0.85)), (1620, (0.28, 0.20, 0.28))))
         SA.keyframe_visibility(plume, [(1415, 1620)], total_frames); plumes.append(plume)
 
-        bm_a, strip = bmesh.new(), []
-        for i in range(13):
-            u = i / 12
-            px, py, pz = sgn * (0.02 + 0.11 * u * u), -0.24 * u, 0.025 * math.sin(math.pi * u)
-            hw = 0.0065 if u < 0.78 else 0.017 * (1.0 - (u - 0.78) / 0.22)
-            strip.append((bm_a.verts.new((px, py, pz - hw)), bm_a.verts.new((px, py, pz + hw))))
-        for i in range(12):
-            bm_a.faces.new((strip[i][0], strip[i + 1][0], strip[i + 1][1], strip[i][1]))
-        bmesh.ops.solidify(bm_a, geom=bm_a.faces[:], thickness=0.0022)
-        arr = _finish_mesh(f"RearVent_Arrow_{side}", bm_a, m_arr, col, wroot, loc=(vx, vy, vz), shadow=False)
-        for f, sc, dy in ((1415, 0.25, 0.0), (1450, 1.05, -0.02), (1530, 1.0, -0.05), (1620, 0.40, -0.09)):
-            arr.scale, arr.location = (sc, sc, sc), (vx, vy + dy, vz)
-            arr.keyframe_insert("scale", frame=f); arr.keyframe_insert("location", frame=f)
+        bm_a, strip = bmesh.new(), []  # Bold 3D curved cyan escape arrow broadside to Beat 5 camera (f=1510)
+        cpts = [nz * (0.015 + 0.15 * (i / 14)) + Vector((-0.085, -0.21, 0.04 * sgn)) * ((i / 14) ** 1.35) for i in range(15)]
+        for i, pt in enumerate(cpts):
+            u = i / 14; side = (cpts[min(14, i + 1)] - cpts[max(0, i - 1)]).normalized().cross(cam_dir).normalized()
+            hw = 0.011 if u < 0.72 else 0.029 * max(0.03, 1.0 - (u - 0.72) / 0.28)
+            strip.append((bm_a.verts.new(pt - side * hw), bm_a.verts.new(pt + side * hw)))
+        for i in range(14): bm_a.faces.new((strip[i][0], strip[i + 1][0], strip[i + 1][1], strip[i][1]))
+        bmesh.ops.solidify(bm_a, geom=bm_a.faces[:], thickness=0.0065); bmesh.ops.recalc_face_normals(bm_a, faces=bm_a.faces)
+        arr = _finish_mesh(f"RearVent_Arrow_{idx}", bm_a, m_arr, col, bag, loc=pos, shadow=False)
+        for f, sc, sh in ((1415, 0.22, 0.0), (1448, 1.05, 0.015), (1510, 1.08, 0.030), (1580, 0.90, 0.045), (1620, 0.30, 0.060)):
+            arr.scale, arr.location = (sc, sc, sc), tuple(p0 + nz * sh); arr.keyframe_insert("scale", frame=f); arr.keyframe_insert("location", frame=f)
         SA.keyframe_visibility(arr, [(1415, 1620)], total_frames); arrows.append(arr)
     return shocks, flash, plumes, arrows
 
-
 def _build_powder_burst(col: Any, mats: dict[str, Any], wroot: Any, total_frames: int) -> tuple[Any, list[Any]]:
-    """10,000 FPS backlit cornstarch/talcum powder halo + 45 radially expanding dust motes."""
-    m_pow = _get_mat(mats, "Cornstarch_Powder", (0.94, 0.93, 0.89, 1.0), rough=0.92, emit=0.55, alpha=0.26)
-    bm_h = bmesh.new()
-    bmesh.ops.create_icosphere(bm_h, subdivisions=3, radius=0.26)
+    """Compact hub powder puff (r=0.14m, f=976..1215 ONLY -> zero Beat 5/6 washout) + 45 sunlit dust motes."""
+    m_pow = _get_mat(mats, "Cornstarch_Powder", (0.94, 0.93, 0.89, 1.0), rough=0.92, emit=0.40, alpha=0.22)
+    m_mote = mats.get("Cornstarch_Mote") or _get_mat(mats, "Cornstarch_Mote", (0.96, 0.94, 0.89, 1.0), rough=0.72, emit=0.35, alpha=0.72)
+    bm_h = bmesh.new(); bmesh.ops.create_icosphere(bm_h, subdivisions=3, radius=0.14)
     for v in bm_h.verts:
-        p = v.co
-        n = 1.0 + 0.22 * math.sin(p.x * 16.0) * math.cos(p.z * 14.0) + 0.14 * math.sin(p.y * 18.0)
-        v.co = Vector((p.x * n * 1.25, p.y * n * 0.85, p.z * n * 1.20))
-    halo = _finish_mesh("Powder_Halo_Cloud", bm_h, m_pow, col, wroot, loc=(0.0, 0.14, 0.0), shadow=False)
-    for f, sc, ly in ((976, 0.08, 0.06), (1015, 1.15, 0.18), (1120, 1.38, 0.22), (1420, 1.52, 0.24), (1735, 1.70, 0.26)):
-        halo.scale, halo.location = (sc, sc * 0.85, sc), (0.0, ly, 0.0)
-        halo.keyframe_insert("scale", frame=f); halo.keyframe_insert("location", frame=f)
-    SA.keyframe_visibility(halo, [(976, 1735)], total_frames)
+        p = v.co; n = 0.92 + 0.14 * math.sin(p.x * 22.0) * math.cos(p.z * 20.0) + 0.08 * math.sin(p.y * 24.0)
+        v.co = Vector((p.x * n, p.y * n * 0.82, p.z * n))
+    halo = _finish_mesh("Powder_Halo_Cloud", bm_h, m_pow, col, wroot, loc=(0.0, 0.08, 0.0), shadow=False)
+    for f, sc, ly in ((976, 0.14, 0.05), (1005, 0.95, 0.10), (1060, 1.00, 0.12), (1160, 0.88, 0.13), (1215, 0.42, 0.14)):
+        halo.scale, halo.location = (sc, sc * 0.85, sc), (0.0, ly, 0.0); halo.keyframe_insert("scale", frame=f); halo.keyframe_insert("location", frame=f)
+    SA.keyframe_visibility(halo, [(976, 1215)], total_frames)
 
-    bm_m = bmesh.new()
-    bmesh.ops.create_icosphere(bm_m, subdivisions=1, radius=0.0042)
-    mote_mesh = bpy.data.meshes.new("Powder_Mote_Mesh")
-    mote_mesh.materials.append(m_pow)
-    bm_m.to_mesh(mote_mesh); bm_m.free()
-
+    bm_m = bmesh.new(); bmesh.ops.create_icosphere(bm_m, subdivisions=1, radius=0.0028)
+    mote_mesh = bpy.data.meshes.new("Powder_Mote_Mesh"); mote_mesh.materials.append(m_mote); bm_m.to_mesh(mote_mesh); bm_m.free()
     rng, motes = random.Random(202611), []
     for i in range(45):
-        ang, rad, fwd = i * 2.3999632 + rng.uniform(-0.15, 0.15), rng.uniform(0.18, 0.44), rng.uniform(0.08, 0.34)
-        dx, dy, dz, sc, zf = rad * math.cos(ang), fwd, rad * math.sin(ang), rng.uniform(0.65, 1.75), rng.uniform(0.4, 1.2)
-        mote = bpy.data.objects.new(f"Powder_Mote_{i:02d}", mote_mesh)
-        mote.parent, mote.visible_shadow, mote.scale = wroot, False, (sc, sc, sc)
-        col.objects.link(mote)
-        _key_vec(mote, "location", tuple((f, (dx * u, 0.05 + dy * u, dz * u + dz0 * zf)) for f, u, dz0 in ((976, 0.04, 0.0), (1010, 0.62, 0.01), (1120, 0.84, 0.03), (1450, 0.96, 0.06), (1735, 1.05, 0.09))))
+        ang, rad, fwd = i * 2.3999632 + rng.uniform(-0.15, 0.15), rng.uniform(0.11, 0.30), rng.uniform(0.06, 0.28)
+        dx, dy, dz, sc = rad * math.cos(ang), fwd, min(0.20, rad * math.sin(ang)), rng.uniform(0.65, 1.55)
+        mote = bpy.data.objects.new(f"Powder_Mote_{i:02d}", mote_mesh); mote.parent, mote.visible_shadow, mote.scale = wroot, False, (sc, sc, sc); col.objects.link(mote)
+        _key_vec(mote, "location", tuple((f, (dx * u, 0.05 + dy * u, dz * u + dz0)) for f, u, dz0 in ((976, 0.05, 0.0), (1010, 0.62, 0.01), (1150, 0.84, 0.025), (1480, 0.96, 0.04), (1735, 1.04, 0.055))))
         SA.keyframe_visibility(mote, [(976, 1735)], total_frames); motes.append(mote)
     return halo, motes
 
-
-def build_hero_wheel_and_airbag(
-    col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES,
-) -> dict[str, Any]:
-    """Assemble steering wheel, 2-flap hub cover, tethered Nylon-66 airbag, Beat 5 VFX & cornstarch burst."""
+def build_hero_wheel_and_airbag(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
+    """Assemble 0.38m wheel, split chrome horn boss, tethered cabin-fit airbag, Beat 5 VFX & dust motes."""
     stage1 = roots.get("stage1")
     wroot, wheel_asset = _build_steering_wheel(col, mats, stage1)
-    flap_up, flap_lo, seam = _build_horn_pad(col, mats, wroot, total_frames)
-    airbag = _build_airbag(col, mats, wroot, total_frames)
-    shocks, flash, plumes, arrows = _build_beat5_vfx(col, mats, stage1, wroot, total_frames)
+    flap_up, flap_lo, seam, emb_up, emb_lo, hub_light = _build_horn_pad(col, mats, wroot, total_frames)
+    airbag, vent_collars, seam_rings = _build_airbag(col, mats, stage1, total_frames)
+    shocks, flash, plumes, arrows = _build_beat5_vfx(col, mats, stage1, airbag, total_frames)
     halo, motes = _build_powder_burst(col, mats, wroot, total_frames)
-    return {
-        "wheel_root": wroot, "wheel_asset": wheel_asset, "flap_upper": flap_up, "flap_lower": flap_lo,
-        "seam_crack": seam, "airbag": airbag, "shockwaves": shocks, "rewind_flash": flash,
-        "vent_plumes": plumes, "vent_arrows": arrows, "powder_halo": halo, "powder_motes": motes,
-    }
+    return {"wheel_root": wroot, "wheel_asset": wheel_asset, "flap_upper": flap_up, "flap_lower": flap_lo,
+            "emblem_upper": emb_up, "emblem_lower": emb_lo, "seam_crack": seam, "hub_light": hub_light,
+            "airbag": airbag, "vent_collars": vent_collars, "seam_rings": seam_rings, "shockwaves": shocks,
+            "rewind_flash": flash, "vent_plumes": plumes, "vent_arrows": arrows, "powder_halo": halo, "powder_motes": motes}

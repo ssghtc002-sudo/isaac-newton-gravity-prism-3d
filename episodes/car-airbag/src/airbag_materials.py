@@ -26,12 +26,14 @@ def build_all_materials(roots: dict[str, Any]) -> dict[str, bpy.types.Material]:
     mats: dict[str, Any] = {}
     mats.update(build_cabin_materials(local_roots))
     mats.update(build_pyro_materials(local_roots))
-    # Cross-module safe material aliases so zero KeyError can ever occur
+    # Cross-module safe material aliases (Lab_Hazard_Wall & Hub_Chrome exposed directly too)
     aliases = {
         "Asphalt_Track": "asphalt_pit_lane",
         "Seatbelt_Web": "Seatbelt_Webbing",
         "Dashboard_Plastic": "Dash_Plastic",
         "Horn_Pad_Plastic": "Dash_Plastic",
+        "Lab_Wall": "Lab_Hazard_Wall",
+        "Wheel_Metal": "Hub_Chrome",
     }
     for alias, target in aliases.items():
         if alias not in mats and target in mats:
