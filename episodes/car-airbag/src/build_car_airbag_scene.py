@@ -151,8 +151,8 @@ def main() -> int:
     out_dir = Path(args.frames_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     for f in flist:
-        scene.render.motion_blur_shutter = 0.58 if 976 <= f <= 1230 else 0.45
-        scene.view_settings.exposure = -0.55 if 871 <= f <= 975 else -0.35
+        scene.render.motion_blur_shutter = 0.60 if 871 <= f <= 1230 else 0.45
+        scene.view_settings.exposure = -0.35
         scene.frame_set(f)
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
         bpy.ops.render.render(write_still=True)

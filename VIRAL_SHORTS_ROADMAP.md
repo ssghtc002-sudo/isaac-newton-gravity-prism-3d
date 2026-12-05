@@ -1,6 +1,6 @@
-# VIRAL SHORTS ROADMAP — 30 Episode Production Memory (4K 60fps)
+# VIRAL SHORTS ROADMAP — `Goyal S Mo` 30-Episode Production Memory (4K 60fps)
 
-Permanent studio memory for the next 30 YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V16): `Blender 5.3.0` Cycles OPTIX, Direct Native 4K (`scale=200%` → `2160×3840` @ `60 fps` / `1800` frames / `30.0s`, `High@L5.2`), `episodes/<name>/` with `<slug>_contract.py` SSOT, Modal 10-GPU pipeline, strict **1 Agent = 1 Single Focused Task**, and mandatory Modal `720p+` HD Cycles frame-by-frame QA (`--qa-frames`).
+Permanent studio memory for **`Goyal S Mo`** YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V18): `Goyal S Mo` watermark + diegetic 3D branding, `Blender 5.3.0` Cycles OPTIX, Direct Native 4K (`2160×3840 @ 60 fps`, `1800` frames / `30.0s`), `<slug>_contract.py` SSOT, strict `<= 350 lines/file`, and Colab/Modal HD Cycles frame-by-frame QA.
 
 **Agents: when an episode starts / ships, update its status row below in the same commit.**
 

@@ -49,7 +49,7 @@ def _warm_grade_skin(body_obj: Any, local_root: Any = None) -> None:
     """AgX warm skin grading + 4K micro-pore bump (Scale=680, Detail=10) on copied MPFB2 BSDF groups."""
     if not body_obj or not hasattr(body_obj, "material_slots"): return
     seen, ref_obj = set(), (body_obj if body_obj is not None else local_root)
-    skin_vals = (("Roughness", 0.40), ("Specular IOR Level", 0.48), ("Subsurface Weight", 0.30))
+    skin_vals = (("Roughness", 0.42), ("Specular IOR Level", 0.44), ("Subsurface Weight", 0.28))
     def _walk(nt: Any) -> None:
         ptr = nt.as_pointer() if (nt and hasattr(nt, "as_pointer")) else id(nt)
         if not nt or ptr in seen: return
@@ -67,8 +67,8 @@ def _warm_grade_skin(body_obj: Any, local_root: Any = None) -> None:
                 if bc and bc.is_linked and not bc.links[0].from_node.name.startswith("AgX_Warm_"):
                     src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
                     gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.name, gam.inputs["Gamma"].default_value, hsv.name = "AgX_Warm_Gam", 1.16, "AgX_Warm_HSV"
-                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.495, 1.16, 0.84
+                    gam.name, gam.inputs["Gamma"].default_value, hsv.name = "AgX_Warm_Gam", 1.24, "AgX_Warm_HSV"
+                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.494, 1.22, 0.72
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
                 for sock, val in skin_vals:
                     if sock in n.inputs and not n.inputs[sock].is_linked: n.inputs[sock].default_value = val
@@ -79,8 +79,8 @@ def _warm_grade_skin(body_obj: Any, local_root: Any = None) -> None:
             if slot.material.users > 1: slot.material = slot.material.copy()
             _walk(slot.material.node_tree)
 
-def _override_garment_mat(obj: Any, rgb: tuple[float, float, float], rough: float, sheen: float, root: Any) -> None:
-    """Matte charcoal-blue rescue jacket / dark jeans override with local-space micro-weave bump."""
+def _override_garment_mat(obj: Any, rgb: tuple[float, float, float], rough: float, sheen: float, root: Any, spec: float = 0.28) -> None:
+    """Matte charcoal jacket / dark denim / low-spec espresso hair override with local-space weave bump."""
     for slot in (obj.material_slots if obj and hasattr(obj, "material_slots") else ()):
         mat = slot.material
         if not mat or not mat.use_nodes or not mat.node_tree: continue
@@ -89,68 +89,21 @@ def _override_garment_mat(obj: Any, rgb: tuple[float, float, float], rough: floa
         if not (bsdf := next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)): continue
         for lk in list(bsdf.inputs["Base Color"].links): nt.links.remove(lk)
         bsdf.inputs["Base Color"].default_value = (*rgb, 1.0)
-        for k, v in (("Roughness", rough), ("Sheen Weight", sheen), ("Sheen Roughness", 0.45), ("Specular IOR Level", 0.32)):
+        for k, v in (("Roughness", rough), ("Sheen Weight", sheen), ("Sheen Roughness", 0.45), ("Specular IOR Level", spec), ("Coat Weight", 0.0)):
             if k in bsdf.inputs and not bsdf.inputs[k].is_linked: bsdf.inputs[k].default_value = v
         _chain_noise_bump(nt, bsdf.inputs.get("Normal"), root, 540.0, 6.0, 0.08, 0.0005, tag="Cloth_Weave_")
 
-def _build_cornea_airbag_card(ec_r: Vector, col: Any, root: Any, total_frames: int) -> Any:
-    """Glossy-only curved white-nylon reflector disc expanding along eye.R mirror ray during Beat 4A."""
-    rmat = bpy.data.materials.new("Mat_Cornea_AirbagReflector"); rmat.use_nodes = True
-    mesh = bpy.data.meshes.new("Driver_Cornea_AirbagCard_Mesh"); mesh.materials.append(rmat)  # append BEFORE bm.to_mesh!
-    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
-    for v in bm.verts:
-        ang, r_xy = math.atan2(v.co.z, v.co.x), math.hypot(v.co.x, v.co.z)
-        fold = 1.0 + 0.055 * math.sin(ang * 5.0) * r_xy + 0.035 * math.cos(ang * 3.0 + 0.7) * r_xy
-        v.co.x *= fold; v.co.z *= fold; v.co.y *= 0.34
-    bm.normal_update(); bm.to_mesh(mesh); bm.free()
-    for p in mesh.polygons: p.use_smooth = True
-    card = bpy.data.objects.new("Driver_Cornea_AirbagCard", mesh)
-    # Place big bright stitched airbag reflector right along the exact camera->cornea mirror reflection ray!
-    cpos = Vector((ec_r.x + 0.030, ec_r.y - 0.155, ec_r.z - 0.006))
-    card.location, card.rotation_euler, card.parent = cpos, (ec_r - cpos).to_track_quat("Y", "Z").to_euler(), root
-    card.visible_camera = card.visible_diffuse = card.visible_shadow = card.visible_transmission = card.visible_volume_scatter = False
-    card.visible_glossy = True; _link_col(card, col)
-
-    nt = rmat.node_tree; nt.nodes.clear()
-    out, em, tc = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeEmission", "ShaderNodeTexCoord"))
-    w1, w2, lw, cmix = (nt.nodes.new(t) for t in ("ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeLayerWeight", "ShaderNodeMix"))
-    m_w, m_f, m_tot = (nt.nodes.new("ShaderNodeMath") for _ in range(3))
-    mr_w = nt.nodes.new("ShaderNodeMapRange")
-    tc.object, w1.wave_type, w1.bands_direction, w2.wave_type, w2.bands_direction = card, "BANDS", "X", "BANDS", "Z"
-    for w in (w1, w2):
-        w.inputs["Scale"].default_value, w.inputs["Distortion"].default_value, w.inputs["Detail"].default_value = 18.0, 1.2, 3.0
-    m_w.operation, m_f.operation, m_tot.operation, m_f.use_clamp = "MULTIPLY", "MULTIPLY_ADD", "MULTIPLY", True
-    m_f.inputs[1].default_value, m_f.inputs[2].default_value = -0.58, 1.0  # bright pillow center -> shaded edge
-    mr_w.inputs["To Min"].default_value, mr_w.inputs["To Max"].default_value, lw.inputs["Blend"].default_value = 0.55, 1.0, 0.42
-    cmix.data_type, cmix.inputs[6].default_value, cmix.inputs[7].default_value = "RGBA", (0.28, 0.34, 0.42, 1.0), (1.0, 0.99, 0.96, 1.0)
-    em.inputs["Strength"].default_value = 28.0
-    for s, d in ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]),
-                 (w1.outputs["Fac"], m_w.inputs[0]), (w2.outputs["Fac"], m_w.inputs[1]),
-                 (m_w.outputs["Value"], mr_w.inputs["Value"]), (lw.outputs["Facing"], m_f.inputs[0]),
-                 (mr_w.outputs["Result"], m_tot.inputs[0]), (m_f.outputs["Value"], m_tot.inputs[1]),
-                 (m_tot.outputs["Value"], cmix.inputs[0]), (cmix.outputs[2], em.inputs["Color"]), (em.outputs["Emission"], out.inputs["Surface"])):
-        nt.links.new(s, d)
-
-    studio_animation.keyframe_visibility(card, [(871, 975)], total_frames=total_frames)
-    for fk in (871, 880, 895, 910, 920, 935, 950, 965, 975):
-        sc = 0.035 if fk <= 880 else C.lerp(0.035, 0.24, C.smoothstep(880, 965, fk))
-        card.scale = (sc, sc, sc); card.keyframe_insert("scale", frame=fk)
-    return card
-
 def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any, total_frames: int) -> dict[str, Any]:
-    """Shadow-free mirror-gloss eyes, tear meniscus, catchlight, Beat 4A raking key & cornea airbag card."""
-    for key in ("Eyes", "Eyelashes", "Eyebrows"):
+    """Shadow-free natural warm-brown eyes, lower-lid tear meniscus & subtle specular catchlight."""
+    for key in ("Eyes", "Eyelashes", "Eyebrows", "Beard"):
         if equipped.get(key) is not None: equipped[key].visible_shadow = False
     for slot in (equipped["Eyes"].material_slots if equipped.get("Eyes") else ()):
         if not slot.material or not slot.material.use_nodes: continue
         for n in slot.material.node_tree.nodes:
             if n.type == "GROUP" and "EnhancedEye" in (n.name + n.label) and n.node_tree:
                 if n.node_tree.users > 1: n.node_tree = n.node_tree.copy()
-                for k, v in (("OuterLayerRoughness", 0.008), ("PupilSize", 0.24), ("InnerLayerRoughness", 0.22)):
+                for k, v in (("OuterLayerRoughness", 0.012), ("PupilSize", 0.24), ("InnerLayerRoughness", 0.24)):
                     if k in n.inputs: n.inputs[k].default_value = v
-                for gn in n.node_tree.nodes:
-                    if gn.type == "BSDF_GLOSSY": gn.inputs["Roughness"].default_value = 0.006
-                    elif gn.type == "LAYER_WEIGHT": gn.inputs["Blend"].default_value = 0.58
 
     tmat = bpy.data.materials.new("Mat_Driver_TearMeniscus"); tmat.use_nodes = True
     nt = tmat.node_tree; nt.nodes.clear()
@@ -175,18 +128,8 @@ def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any
         _link_col(m_obj, col); _parent_to_bone(m_obj, rig, "head"); meniscus.append(m_obj)
 
     lamp = _make_disk_lamp("Driver_Eye_Catchlight", Vector((C.DRIVER_EYE[0] - 0.16, C.DRIVER_EYE[1] - 0.72, C.DRIVER_EYE[2] + 0.24)),
-                           Vector(C.DRIVER_EYE), 0.42, 48.0, (0.98, 0.99, 1.0), col, root, diff=0.08, spec=1.70)
-    # Turn catchlight OFF during Beat 4A so the booming white airbag reflector is the crystal-clear cornea reflection!
-    for fk, ev in ((1, 48.0), (870, 48.0), (871, 0.0), (975, 0.0), (976, 48.0), (total_frames, 48.0)):
-        lamp.data.energy = ev; lamp.data.keyframe_insert("energy", frame=fk)
-    studio_animation.set_fcurve_interp(lamp.data, interp="CONSTANT", data_paths=("energy",))
-    ec_r = Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1], C.DRIVER_EYE[2]))
-    rlamp = _make_disk_lamp("Beat4A_Raking_Key", Vector((ec_r.x - 0.42, ec_r.y - 0.24, ec_r.z + 0.16)),
-                            ec_r, 0.25, 0.0, (0.96, 0.98, 1.0), col, root, spread_deg=68.0)
-    for fk, ev in ((1, 0.0), (870, 0.0), (871, 2.2), (975, 2.2), (976, 0.0), (total_frames, 0.0)):
-        rlamp.data.energy = ev; rlamp.data.keyframe_insert("energy", frame=fk)
-    studio_animation.set_fcurve_interp(rlamp.data, interp="CONSTANT", data_paths=("energy",))
-    return {"meniscus": meniscus, "catchlight": lamp, "raking_key": rlamp, "cornea_card": _build_cornea_airbag_card(ec_r, col, root, total_frames)}
+                           Vector(C.DRIVER_EYE), 0.42, 26.0, (0.98, 0.96, 0.94), col, root, diff=0.06, spec=1.55)
+    return {"meniscus": meniscus, "catchlight": lamp}
 
 def _build_seatbelt(col: Any, mats: dict[str, Any], rig: Any, root: Any) -> Any:
     """Diagonal 3-point seatbelt webbing with 5cm inward pretensioner cinch at EV['pretensioner_fire']."""
@@ -246,15 +189,15 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
         mc.set_bone_char_rot(rig, f"thigh01.{su}", -82.0 + 1.5 * brace, 3.0 * sgn, 4.0 * sgn, frame=f)
         mc.set_bone_char_rot(rig, f"shin01.{su}", 76.0 - 2.0 * brace, 0.0, 0.0, frame=f)
         mc.set_bone_char_rot(rig, f"foot.{su}", -10.0, 0.0, 0.0, frame=f)
-    whip, pt = (-C.clamp(vel_y * 210.0, 0.0, 24.0) if 1295 <= f <= 1365 else 0.0), fwd * 95.0
-    for b, rx, rz in (("spine01", pt * 0.16 + breath * 0.35, 0.0), ("spine02", pt * 0.24 + breath * 0.45, 0.0),
-                      ("spine03", pt * 0.30 + breath * 0.55, 0.0), ("neck01", pt * 0.18 + whip * 0.45, 0.0),
-                      ("head", pt * 0.22 + whip * 0.65, math.sin(t * 0.9) * 1.1)):
+    whip, pt = (-C.clamp(vel_y * 210.0, 0.0, 24.0) if 1295 <= f <= 1365 else 0.0), fwd * 110.0
+    for b, rx, rz in (("spine01", -8.0 + pt * 0.16 + breath * 0.35, 0.0), ("spine02", pt * 0.24 + breath * 0.45, 0.0),
+                      ("spine03", pt * 0.30 + breath * 0.55, 0.0), ("neck01", 4.0 + pt * 0.18 + whip * 0.45, 0.0),
+                      ("head", 3.0 + pt * 0.22 + whip * 0.65, math.sin(t * 0.9) * 1.1)):
         mc.set_bone_char_rot(rig, b, rx, 0.0, rz, frame=f)
 
-    # True 2-Bone IK onto exact 9 & 3 o'clock wheel rim with natural downward-bent elbows (no locked straight arm!)
-    if f <= 975 or f >= 1750:
-        for su, sgn, tgt_w, pole_w in (("L", 1.0, (-0.21, -0.14, 1.02), (-0.14, 0.24, 0.66)), ("R", -1.0, (-0.55, -0.14, 1.02), (-0.62, 0.24, 0.66))):
+    # True 2-Bone IK onto exact 9 & 3 o'clock wheel rim with natural ~118-deg bent elbows dropped by ribs!
+    if f <= 955 or f >= 1750:
+        for su, sgn, tgt_w, pole_w in (("L", 1.0, (-0.21, -0.15, 1.02), (-0.12, 0.04, 0.72)), ("R", -1.0, (-0.55, -0.15, 1.02), (-0.64, 0.04, 0.72))):
             mc.set_bone_char_rot(rig, f"clavicle.{su}", -3.0, -sgn * 2.0, -sgn * 6.0, frame=f)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"hand.{su}", tgt_w, pole_w, (f"upperarm02.{su}", f"lowerarm02.{su}"), frame=f)
             _set_wheel_grip(rig, su, 64.0 + 8.0 * brace, frame=f)
@@ -281,30 +224,26 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
     elif f >= 1736:
         u = C.smoothstep(1736, 1796, f); jaw, brow, smile = C.lerp(1.4, 0.5, u), C.lerp(0.24, 0.05, u), C.lerp(0.58, 0.0, u)
 
-    mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(12.0, jaw), brow_lift=brow, smile=smile, blink_period=3.4, blink_phase=0.6, eye_yaw_deg=0.0, eye_pitch_deg=-2.5)
-    if 85 <= f <= 192 or 976 <= f <= 1365:  # Wide startled shock eyes during impact & 200 mph blast
-        for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -9.5, 0.0, 0.0, frame=f)
-    elif 871 <= f <= 975:  # Beat 4A Cornea Blink Macro: gaze at wheel hub, eyelids stay 85% open!
-        lid = C.lerp(-7.0, 2.5, C.smoothstep(892, 965, f))
-        for su, yaw in (("L", -2.0), ("R", -1.5)):
-            mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
-            mc.set_bone_char_rot(rig, f"eye.{su}", -5.0, 0.0, yaw, frame=f)
+    mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(10.5, jaw), brow_lift=brow, smile=smile, blink_period=3.4, blink_phase=0.6, eye_yaw_deg=0.0, eye_pitch_deg=-2.5)
+    if 85 <= f <= 192 or 976 <= f <= 1365:  # Startled focus eyes during impact & 200 mph blast
+        for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -6.5, 0.0, 0.0, frame=f)
     elif 1420 <= f <= 1595:
         lid = C.lerp(10.0, 2.0, C.smoothstep(1420, 1595, f))
         for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
 
 def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Spawn Cinema V2 warm-graded MPFB2 driver with micro-pore skin, Beat 4A cornea reflection & acting."""
+    """Spawn V4 Rugged Stylish Male Driver: warm tan skin, beard/stubble, textured dark hair, charcoal jacket & brown eyes."""
     root = roots.get("stage1")
     cfg = {
-        "age": 0.58, "gender": 1.0, "muscle": 0.58, "weight": 0.48, "height": 0.56, "target_height_m": 1.76,
-        "skin_assets": ["middleage_caucasian_male.mhmat", "young_caucasian_male.mhmat"],
-        "hair_assets": ["short04.mhclo", "culturalibre_hair_01.mhclo", "short02.mhclo"],
+        "age": 0.44, "gender": 1.0, "muscle": 0.68, "weight": 0.52, "height": 0.58, "target_height_m": 1.78,
+        "skin_assets": ["middleage_mediterranean_male.mhmat", "young_mediterranean_male.mhmat", "middleage_caucasian_male.mhmat"],
+        "hair_assets": ["short02.mhclo", "short01.mhclo", "culturalibre_hair_01.mhclo", "short04.mhclo"],
+        "beard_assets": ["beard001.mhclo", "beard002.mhclo", "stubble.mhclo"],
         "eyebrow_assets": ["eyebrow002.mhclo", "eyebrow003.mhclo", "eyebrow001.mhclo"],
-        "hair_tint_rgb": (0.14, 0.10, 0.07), "hair_tint_fac": 0.55, "hair_roughness": 0.38,
-        "iris_major_rgb": (0.24, 0.46, 0.66), "iris_minor_rgb": (0.10, 0.22, 0.36),
-        "shirt_assets": ["elvs_male_shirt_untucked_bd1.mhclo", "mindfront_lusekofta.mhclo"],
-        "pants_assets": ["mindfront_male_trousers_2.mhclo", "mindfront_cargo_pants_male.mhclo"],
+        "hair_tint_rgb": (0.04, 0.028, 0.020), "hair_tint_fac": 0.72, "hair_roughness": 0.62,
+        "iris_major_rgb": (0.14, 0.08, 0.04), "iris_minor_rgb": (0.06, 0.03, 0.015),
+        "shirt_assets": ["mindfront_lusekofta.mhclo", "elvs_male_shirt_untucked_bd1.mhclo"],
+        "pants_assets": ["mindfront_cargo_pants_male.mhclo", "mindfront_male_trousers_2.mhclo"],
         "shoe_assets": ["toigo_ankle_boots_male.mhclo", "shoes03.mhclo"],
     }
     res = mc.create_realistic_scientist(name="Airbag_Driver", floor_z=C.DRIVER_POS[2] - 0.34, start_xy=(C.DRIVER_POS[0], C.DRIVER_POS[1]), yaw_deg=0.0, cfg=cfg)
@@ -313,9 +252,11 @@ def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any]
     if root is not None: rig.parent = root
     _warm_grade_skin(body, root)
     rig_ik.apply_underclothes_shrink(body, strength=-0.011)
-    _override_garment_mat(equipped.get("Shirt"), (0.07, 0.11, 0.17), 0.78, 0.42, root or body)
-    _override_garment_mat(equipped.get("Pants"), (0.045, 0.065, 0.105), 0.84, 0.35, root or body)
-    _override_garment_mat(equipped.get("Hair"), (0.036, 0.024, 0.018), 0.40, 0.05, root or body)
+    _override_garment_mat(equipped.get("Shirt"), (0.014, 0.018, 0.024), 0.84, 0.35, root or body, spec=0.22)
+    _override_garment_mat(equipped.get("Pants"), (0.012, 0.017, 0.028), 0.86, 0.30, root or body, spec=0.20)
+    _override_garment_mat(equipped.get("Hair"), (0.014, 0.010, 0.008), 0.62, 0.0, root or body, spec=0.10)
+    if equipped.get("Beard") is not None:
+        _override_garment_mat(equipped.get("Beard"), (0.014, 0.010, 0.008), 0.68, 0.0, root or body, spec=0.08)
     _pose_driver_frame(rig, 1); bpy.context.view_layer.update()
     if eye_r := _bone_world(rig, "eye.R"):
         rig.location += Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1] + 0.016, C.DRIVER_EYE[2])) - eye_r; bpy.context.view_layer.update()

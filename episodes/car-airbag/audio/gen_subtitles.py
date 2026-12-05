@@ -42,9 +42,11 @@ ScaledBorderAndShadow: yes
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
 Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,3.5,1.5,2,60,60,{MARGIN_V},1
+Style: Watermark,DejaVu Sans,30,&H8CFFFFFF,&H8CFFFFFF,&H96000000,&H96000000,-1,0,0,0,100,100,0,0,1,1.2,1.5,8,40,40,136,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 1,0:00:00.00,0:00:30.00,Watermark,,0,0,0,,{{\\an8\\pos(540,136)}}Goyal S Mo
 """
 
 

@@ -124,10 +124,10 @@ def _open_sedan_sightlines(sedan_root: Any) -> None:
         mw, bm = obj.matrix_world, bmesh.new(); bm.from_mesh(obj.data)
         to_del = [
             f for f in bm.faces for w in (mw @ f.calc_center_median(),)
-            if (w.x < -0.56 and -0.95 < w.y < 1.15 and 0.55 < w.z < 1.38)
-            or (-0.62 <= w.x <= -0.14 and -0.38 <= w.y <= 0.36 and 0.84 <= w.z <= 1.48)
-            or (-0.58 <= w.x <= 0.58 and -0.98 <= w.y <= -0.46 and 0.94 <= w.z <= 1.36)
-            or any((v.x < -0.76 and -0.94 < v.y < 1.14 and 0.57 < v.z < 1.36) for v in (mw @ vt.co for vt in f.verts))
+            if (w.x < -0.56 and -0.95 < w.y < 1.15 and 0.55 < w.z < 1.24)
+            or (-0.62 <= w.x <= -0.14 and -0.38 <= w.y <= 0.36 and 0.84 <= w.z <= 1.24)
+            or (-0.58 <= w.x <= 0.58 and -0.98 <= w.y <= -0.46 and 0.94 <= w.z <= 1.24)
+            or any((v.x < -0.76 and -0.94 < v.y < 1.14 and 0.57 < v.z < 1.23) for v in (mw @ vt.co for vt in f.verts))
         ]
         if to_del:
             n_del += len(to_del); bmesh.ops.delete(bm, geom=to_del, context="FACES")
@@ -207,6 +207,14 @@ def _build_lab_hall(col: Any, mats: dict[str, Any], s1_root: Any) -> dict[str, A
     for idx, ay in enumerate((-2.20, 2.35)):
         _bm_obj(f"AmberWall_Sconce_{idx}", _box_bm(0.14, 0.42, 0.18, bevel=0.01), m_steel, col, parent=s1_root, loc=(5.40, ay, 2.62))
         _bm_obj(f"AmberWall_Lens_{idx}", _box_bm(0.04, 0.34, 0.10, bevel=0.003), m_amb, col, parent=s1_root, loc=(5.32, ay, 2.62))
+    # Diegetic 3D Crash-Lab Brand Sign ("GOYAL S MO // CRASH LAB") on far east wall above hazard stripe
+    _bm_obj("GoyalSMo_LabSign_Plate", _box_bm(0.06, 2.45, 0.36, bevel=0.012), m_steel, col, parent=s1_root, loc=(5.42, 0.05, 2.18))
+    tc = bpy.data.curves.new("GoyalSMo_LabSign_TextCurve", "FONT")
+    tc.body, tc.align_x, tc.align_y, tc.size, tc.extrude = "GOYAL S MO  //  CRASH LAB", "CENTER", "CENTER", 0.145, 0.008
+    tc.materials.append(_fallback_mat(mats, "Brand_Lab_Text", (0.94, 0.96, 1.0, 1.0), rough=0.22, emit=1.6))
+    tobj = bpy.data.objects.new("GoyalSMo_LabSign_Text", tc)
+    tobj.parent, tobj.location, tobj.rotation_euler = s1_root, (5.38, 0.05, 2.18), (math.radians(90.0), 0.0, math.radians(-90.0))
+    col.objects.link(tobj)
     return {"ground": ground, "walls": walls, "ceiling": ceiling, "trusses": trusses}
 
 def _build_barrier_and_lamp(col: Any, mats: dict[str, Any], s1_root: Any) -> tuple[Any, Any]:
@@ -230,9 +238,9 @@ def _build_barrier_and_lamp(col: Any, mats: dict[str, Any], s1_root: Any) -> tup
     return barrier, lamp
 
 def _build_windshield_and_shards(col: Any, mats: dict[str, Any], s1_root: Any, total_frames: int) -> tuple[Any, list[Any]]:
-    """Laminated windshield (`Y=-0.78, Z=1.18`) + Voronoi shattered headlight glass (`f=85..300`)."""
+    """Voronoi shattered headlight glass (`f=85..300`) — fake floating flat windshield slab removed in V4."""
     m_glass = _fallback_mat(mats, "Windshield_Crack", (0.86, 0.93, 0.96, 1.0), rough=0.06, trans=0.92, ior=1.51)
-    ws = _bm_obj("Laminated_Windshield", _box_bm(1.36, 0.72, 0.008, bevel=0.002), m_glass, col, parent=s1_root, loc=(0.0, -0.78, 1.18)); ws.rotation_euler = (math.radians(36.0), 0.0, 0.0)
+    ws = None
     lens = _bm_obj("Headlight_Lens_Intact", _box_bm(0.22, 0.045, 0.10, bevel=0.004), m_glass, col, parent=s1_root, loc=(-0.62, -2.05, 0.68))
     bpy.context.view_layer.update(); f_hit = C.EV["bumper_impact"]
     shards = studio_physics.shatter_mesh_voronoi(lens, shard_count=26, bevel_width=0.0008, inner_material=m_glass, seed=42, collection=col, hide_original_at_frame=f_hit)
@@ -264,8 +272,8 @@ def _build_pretensioner_and_fiducials(col: Any, mats: dict[str, Any], s1_root: A
     SA.keyframe_visibility(charge, [(f_fire, f_fire + 24)], total_frames=total_frames)
     for f, sc in ((f_fire, 0.4), (f_fire + 5, 1.45), (f_fire + 24, 0.25)): charge.scale = (sc, sc, sc); charge.keyframe_insert(data_path="scale", frame=f)
     fiducials = []
-    for nm, loc, rot in (("Fiducial_Hood", (-0.56, -1.52, 0.89), (0.0, 0.0, 0.0)), ("Fiducial_Fender", (-0.88, -1.28, 0.82), (0.0, math.radians(-90.0), 0.0)),
-                         ("Fiducial_BPillar", (-0.82, 0.62, 0.70), (0.0, math.radians(-90.0), 0.0)), ("Fiducial_Barrier", (0.58, -2.28, 0.56), (math.radians(90.0), 0.0, 0.0))):
+    for nm, loc, rot in (("Fiducial_Barrier", (0.52, -2.33, 0.56), (math.radians(90.0), 0.0, 0.0)),
+                         ("Fiducial_Barrier_L", (-0.64, -2.33, 0.56), (math.radians(90.0), 0.0, 0.0))):
         fobj = _bm_obj(nm, _cone_bm(0.055, 0.055, 0.004, 24), m_fid, col, parent=s1_root, loc=loc); fobj.rotation_euler = rot; fiducials.append(fobj)
     return {"root": p_root, "housing": housing, "piston": piston, "charge": charge}, fiducials
 
@@ -309,10 +317,12 @@ def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], tot
         _area_light("Light_S1_AmberWall_Rear", (3.90, 2.35, 2.55), (5.45, 1.60, 1.10), (1.0, 0.52, 0.12), 380.0, 1.1, 0.65, col, s1),
         _area_light("Light_S1_BumperAccent", (-1.65, -3.15, 1.85), C.BUMPER_MEMS, (0.95, 0.97, 1.0), 210.0, 1.1, 0.65, col, s1),
     ]
-    # Dim cockpit/strobe lights during Beat 4A eye macro (f=871..975) so skin lands naturally at p50~0.48!
-    for lo, b4a_mult in zip(s1_lights, (0.28, 0.25, 0.16, 0.20, 0.22, 0.35, 0.35, 0.30)):
-        e0 = float(lo.data.energy); e_eye = e0 * b4a_mult
-        _key_energy(lo, ((1, e0), (300, e0), (301, 0.0), (870, 0.0), (871, e_eye), (975, e_eye), (976, e0), (total_frames, e0)), (1, 300, 301, 870, 871, 975, 976, total_frames))
+    for lo in s1_lights:
+        _key_stage_energy(lo, float(lo.data.energy), 0.0, total_frames)
+    # Optical cyan-white rewind strobe pulse at f=1374..1386 (replaces deleted hula-hoop ring!)
+    l_rew = _area_light("Light_S1_RewindStrobe", (-1.10, -0.10, 1.85), (-0.38, 0.02, 1.10), (0.65, 0.94, 1.0), 0.0, 1.4, 0.9, col, s1)
+    _key_energy(l_rew, ((1, 0.0), (1373, 0.0), (1380, 520.0), (1387, 0.0), (total_frames, 0.0)), (1, 1373, 1387, total_frames))
+    s1_lights.append(l_rew)
     sedan, (barrier, lamp) = _build_sedan(col, mats, s1, total_frames), _build_barrier_and_lamp(col, mats, s1)
     (windshield, shards), (pretensioner, fiducials) = _build_windshield_and_shards(col, mats, s1, total_frames), _build_pretensioner_and_fiducials(col, mats, s1, total_frames)
     s2_backdrop, s2_bench, s2_lights = _build_stage2_chamber(col, mats, s2, total_frames)

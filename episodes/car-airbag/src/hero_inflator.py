@@ -13,7 +13,7 @@ _MAT_SPECS: dict[str, tuple[Any, ...]] = {
     "Canister_Steel": ((0.58, 0.62, 0.67, 1.0), 0.95, 0.22, 0.0, None, 1.0, False), "Canister_CutCap": ((0.76, 0.79, 0.84, 1.0), 0.96, 0.16, 0.0, None, 1.0, False),
     "Hub_Chrome": ((0.84, 0.87, 0.91, 1.0), 0.98, 0.11, 0.0, None, 1.0, False), "Squib_Copper": ((0.88, 0.46, 0.20, 1.0), 0.96, 0.18, 0.0, None, 1.0, False),
     "Squib_Ceramic": ((0.86, 0.84, 0.80, 1.0), 0.0, 0.24, 0.0, None, 1.0, False), "Squib_Spark": ((1.0, 0.64, 0.18, 1.0), 0.0, 0.10, 18.0, (1.0, 0.56, 0.14, 1.0), 1.0, True),
-    "Propellant_Pellet": ((0.09, 0.09, 0.095, 1.0), 0.04, 0.82, 0.0, None, 1.0, False), "Nitrogen_Gas": ((0.22, 0.86, 1.0, 1.0), 0.0, 0.15, 7.5, (0.20, 0.88, 1.0, 1.0), 0.62, True),
+    "Propellant_Pellet": ((0.09, 0.09, 0.095, 1.0), 0.04, 0.82, 0.0, None, 1.0, False), "Nitrogen_Gas": ((0.22, 0.86, 1.0, 1.0), 0.0, 0.15, 16.0, (0.20, 0.88, 1.0, 1.0), 0.72, True),
     "Airbag_Nylon": ((0.80, 0.78, 0.73, 1.0), 0.0, 0.80, 0.0, None, 1.0, False), "Nylon_Band": ((0.11, 0.12, 0.14, 1.0), 0.05, 0.68, 0.0, None, 1.0, False),
     "Workbench_Matte": ((0.042, 0.046, 0.054, 1.0), 0.36, 0.62, 0.0, None, 1.0, False), "Odometer_Metal": ((0.10, 0.12, 0.15, 1.0), 0.90, 0.28, 0.0, None, 1.0, False),
     "Odometer_Screen": ((0.008, 0.011, 0.016, 1.0), 0.04, 0.22, 0.0, None, 1.0, False), "Odometer_Glow": ((1.0, 0.80, 0.26, 1.0), 0.0, 0.15, 3.6, (1.0, 0.76, 0.22, 1.0), 1.0, False),
@@ -181,17 +181,19 @@ def _build_retainer_and_nylon_bundle(col: Any, mats: dict[str, Any], c_root: Any
     for deg in (-164.0, -16.0, 20.0, 56.0, 90.0, 124.0, 160.0):
         _add_hex_bolt(bm_rb, 0.078 * math.cos(math.radians(deg)), 0.078 * math.sin(math.radians(deg)), 0.0345, 0.0052, 0.0044, 0.0074, 0.0012)
     _mesh_from_bm("Canister_Retainer_Bolts", bm_rb, col, m_chrome, c_root, smooth=False)
-    # 5-layer sharp-creased accordion-folded Nylon-66 pack flush on collar (base z=0.0325, h=0.028 -> center +0.0465m)
+    # Sculpted S-pleated ruffled woven Nylon-66 cloth cushion (replaces flat stacked tiles!)
     bm = bmesh.new()
     for k in range(5):
-        z0, z1, ox, sc = k * 0.0056, k * 0.0056 + 0.0047, (0.0015 if k % 2 == 0 else -0.0015), 1.0 - 0.018 * k
-        _add_oct_slab(bm, 0.046 * sc, 0.039 * sc, 0.012, z0, z1, ox)
-        if k < 4:
-            sx = 1.0 if k % 2 == 0 else -1.0
-            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * 0.0455 * sc, 0.0, z1 + 0.0004)) @ Matrix.Diagonal((0.0052, 0.052 * sc, 0.0062, 1.0)))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.0009, segments=2, affect="EDGES", clamp_overlap=True)
-    collar = _mesh_from_bm("Airbag_Folded_Collar", bm, col, _mat(mats, "Airbag_Nylon"), c_root, (0.0, 0.0, 0.0325), smooth=False)
-    for p in collar.data.polygons: p.use_smooth = p.area < 0.00018
+        z0, z1, ox, sc = k * 0.0056, k * 0.0056 + 0.0050, (0.0022 if k % 2 == 0 else -0.0022), 1.0 - 0.022 * k
+        _add_oct_slab(bm, 0.046 * sc, 0.039 * sc, 0.014, z0, z1, ox)
+    bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=2, use_grid_fill=True)
+    for v in bm.verts:
+        r_xy = math.hypot(v.co.x, v.co.y)
+        ruffle = 0.0014 * math.sin(v.co.x * 160.0 + v.co.z * 320.0) * math.cos(v.co.y * 140.0)
+        puff = 0.0020 * math.sin(r_xy * 65.0)
+        v.co.z += ruffle + puff
+        v.co.x *= 1.0 + 0.04 * math.sin(v.co.z * 520.0)
+    collar = _mesh_from_bm("Airbag_Folded_Collar", bm, col, _mat(mats, "Airbag_Nylon"), c_root, (0.0, 0.0, 0.0325), smooth=True)
     _key_pairs(collar, "scale", ((301, (1.0, 1.0, 1.0)), (640, (1.0, 1.0, 1.0)), (695, (1.07, 1.07, 1.32)), (720, (1.10, 1.10, 1.46)), (800, (1.15, 1.15, 1.68)), (870, (1.18, 1.18, 1.80))))
     bm_st = bmesh.new()
     for sx in (-0.022, 0.022):
@@ -220,7 +222,7 @@ def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_b
     anim.keyframe_visibility(sc_obj, [(438, 572)], total_frames=total_frames)
     ld = bpy.data.lights.new("Squib_2800K_Light", "POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.66, 0.28), 0.006
     lo = bpy.data.objects.new("Squib_2800K_Light", ld); lo.parent, lo.location = c_root, (0.0, -0.008, 0.012); col.objects.link(lo)
-    _key_pairs(ld, "energy", ((1, 0.0), (438, 0.0), (440, 125.0), (447, 56.0), (490, 82.0), (650, 88.0), (760, 42.0), (865, 10.0), (871, 0.0)))
+    _key_pairs(ld, "energy", ((1, 0.0), (438, 0.0), (440, 110.0), (447, 50.0), (490, 58.0), (650, 34.0), (760, 24.0), (865, 8.0), (871, 0.0)))
     sparks: list[Any] = []; org = Vector((0.0, 0.0, 0.010))
     for i in range(28):
         ang = math.radians(-162.0 + 144.0 * (i / 17.0)) if i < 18 else (i - 18) * (math.tau / 10.0) + 0.25
@@ -290,7 +292,14 @@ def _build_odometer_unit(tag: str, col: Any, mats: dict[str, Any], parent: Any, 
     if font_data is not None: fd.font = font_data
     fd.materials.append(m_glow); t_obj = bpy.data.objects.new(f"Odometer_Text_{tag}", fd)
     t_obj.parent, t_obj.visible_shadow, t_obj.location, t_obj.rotation_euler = root, False, (0.0, -0.0066, 0.0), (math.radians(90.0), 0.0, 0.0)
-    col.objects.link(t_obj); return {"root": root, "bezel": bezel, "text": t_obj}
+    col.objects.link(t_obj)
+    # Diegetic "GOYAL S MO" micro-header engraved cleanly atop the odometer bezel
+    bd = bpy.data.curves.new(f"Odometer_Brand_{tag}_Curve", "FONT")
+    bd.body, bd.align_x, bd.align_y, bd.size, bd.extrude = "GOYAL S MO", "CENTER", "CENTER", h * 0.20, 0.0002
+    if font_data is not None: bd.font = font_data
+    bd.materials.append(m_glow); b_obj = bpy.data.objects.new(f"Odometer_Brand_{tag}", bd)
+    b_obj.parent, b_obj.visible_shadow, b_obj.location, b_obj.rotation_euler = root, False, (0.0, -0.0062, h * 0.56), (math.radians(90.0), 0.0, 0.0)
+    col.objects.link(b_obj); return {"root": root, "bezel": bezel, "text": t_obj, "brand": b_obj}
 
 def _register_odometer_handler() -> None:
     handlers = bpy.app.handlers.frame_change_post

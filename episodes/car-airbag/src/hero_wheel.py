@@ -148,7 +148,7 @@ def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: in
     m_ch, m_seam = _ensure_hub_chrome(mats, wroot), _get_mat(mats, "Hub_Seam_Glow", (1.0, 0.34, 0.04, 1.0), rough=0.20, emit=8.5)
     flap_up, flap_lo = _make_flap("HornPad_Flap_Upper", True, m_pad, col, wroot), _make_flap("HornPad_Flap_Lower", False, m_pad, col, wroot)
     for obj, sgn in ((flap_up, 1.0), (flap_lo, -1.0)):
-        _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (975, 0.0), (982, 0.55), (992, 1.85), (1002, 2.34), (1015, 2.16), (1735, 2.16), (1740, 0.0), (total_frames, 0.0))))
+        _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (890, 0.0), (915, 0.28), (945, 0.78), (975, 1.32), (992, 1.98), (1002, 2.34), (1015, 2.16), (1735, 2.16), (1740, 0.0), (total_frames, 0.0))))
         SA.set_fcurve_interp(obj, interp="CONSTANT", frames=(1735,), data_paths=("rotation_euler",))
 
     emblems = []
@@ -177,18 +177,18 @@ def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: in
         rows_s.append([bm_s.verts.new((x, y, z)) for y, z in ((yf, zc - hh), (yf, zc + hh), (yf - 0.0035, zc + hh), (yf - 0.0035, zc - hh))])
     _grid_faces(bm_s, rows_s, True, False); bm_s.faces.new(rows_s[0][::-1]); bm_s.faces.new(rows_s[-1]); bmesh.ops.recalc_face_normals(bm_s, faces=bm_s.faces)
     seam = _finish_mesh("HornPad_Seam_Crack", bm_s, m_seam, col, wroot, shadow=False)
-    SA.keyframe_visibility(seam, [(1, 78), (972, 1015), (1736, total_frames)], total_frames)
+    SA.keyframe_visibility(seam, [(1, 78), (871, 1015), (1736, total_frames)], total_frames)
     if m_seam.use_nodes and m_seam.node_tree:
         vn = m_seam.node_tree.nodes.get("HubSeam_Amp")
         sock = vn.outputs[0] if vn is not None else next((n.inputs.get("Emission Strength") for n in m_seam.node_tree.nodes if n.inputs.get("Emission Strength") and not n.inputs["Emission Strength"].is_linked), None)
         if sock is not None:
-            for f, v in ((1, 4.5), (C.EV["hook_seam_glow"], 11.5), (78, 9.0), (79, 0.0), (972, 0.0), (988, 14.0), (1015, 0.0), (1736, 4.5), (total_frames, 4.5)):
+            for f, v in ((1, 4.5), (C.EV["hook_seam_glow"], 11.5), (78, 9.0), (79, 0.0), (871, 7.5), (920, 15.0), (988, 16.0), (1015, 0.0), (1736, 4.5), (total_frames, 4.5)):
                 sock.default_value = v; sock.keyframe_insert("default_value", frame=f)
 
     ld = bpy.data.lights.new("Hub_Crack_Light", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.35, 0.055), 0.009
     if hasattr(ld, "use_temperature"): ld.use_temperature, ld.temperature = True, 2400.0
     lobj = bpy.data.objects.new("Hub_Crack_Light", ld); lobj.parent, lobj.location = wroot, (0.0, 0.0485, 0.0); col.objects.link(lobj)
-    for f, w in ((1, 0.0), (18, 10.0), (45, 21.0), (78, 28.0), (79, 0.0), (975, 0.0), (984, 0.0), (985, 35.0), (1015, 35.0), (1016, 0.0), (total_frames, 0.0)):
+    for f, w in ((1, 0.0), (18, 10.0), (45, 21.0), (78, 28.0), (79, 0.0), (871, 16.0), (920, 32.0), (985, 38.0), (1015, 35.0), (1016, 0.0), (total_frames, 0.0)):
         ld.energy = w; ld.keyframe_insert("energy", frame=f)
     SA.set_fcurve_interp(ld, interp="CONSTANT", frames=(78, 1015), data_paths=("energy",))
     return flap_up, flap_lo, seam, emblems[0], emblems[1], lobj
@@ -255,29 +255,27 @@ def _build_airbag(col: Any, mats: dict[str, Any], stage1: Any, total_frames: int
         bag.keyframe_insert("location", frame=f); bag.keyframe_insert("scale", frame=f)
         sk.value = 0.85 if f < 985 else (C.lerp(0.85, 0.06, C.smoothstep(985.0, 1025.0, f)) if f <= 1365 else (0.14 if f <= 1415 else C.lerp(0.14, 0.88, C.smoothstep(1415.0, 1650.0, f))))
         sk.keyframe_insert("value", frame=f)
-    for o in (bag, *vent_objs, *seam_objs): SA.keyframe_visibility(o, [(871, 1735)], total_frames)
+    for o in (bag, neck, *seam_objs): SA.keyframe_visibility(o, [(895, 1735)], total_frames)
+    for o in vent_objs[1:]: SA.keyframe_visibility(o, [(1415, 1735)], total_frames)  # Sealed during 5A, open at f=1415!
     return bag, vent_objs, seam_objs
 
 def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, total_frames: int) -> tuple[list[Any], Any, list[Any], list[Any]]:
-    """Beat 5 Twist: 3 crimson G-force shockwaves (f=1300), rewind flash, 2 rear-vent N2 plumes & curved arrows (f=1510)."""
+    """Beat 5 Twist: 3 crimson G-force shockwaves at contact (f=1300), 2 balanced cyan rear-vent N2 plumes & arrows (f=1510)."""
     m_crim = _get_mat(mats, "Shockwave_Crimson", (1.0, 0.08, 0.06, 1.0), rough=0.20, emit=9.0, alpha=0.88)
-    m_flash = _get_mat(mats, "Rewind_Flash", (0.72, 0.96, 1.0, 1.0), rough=0.10, emit=12.0, alpha=0.90)
-    m_gas = _get_mat(mats, "Nitrogen_Gas", (0.68, 0.94, 1.0, 1.0), rough=0.35, emit=4.2, alpha=0.52)
+    m_gas = _get_mat(mats, "Nitrogen_Gas", (0.68, 0.94, 1.0, 1.0), rough=0.35, emit=4.2, alpha=0.40)
     m_arr = _get_mat(mats, "Vent_Arrow_Cyan", (0.20, 0.88, 1.0, 1.0), rough=0.25, emit=4.8, alpha=0.94)
     shocks = []
     for idx, kl in enumerate((((1295, 0.25), (1300, 0.65), (1330, 1.10), (1365, 1.28)), ((1295, 0.42), (1300, 1.05), (1330, 1.50), (1365, 1.68)), ((1295, 0.60), (1300, 1.48), (1330, 1.92), (1365, 2.05)))):
-        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.095, 0.0048, 48, 12, m_crim, col, stage1, loc=(-0.38, 0.09, 1.13), rot=(math.radians(12.0), 0.0, math.radians(-18.0)), y_scale=1.35, shadow=False)
+        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.095, 0.0048, 48, 12, m_crim, col, stage1, loc=(-0.38, 0.04, 1.13), rot=(math.radians(12.0), 0.0, math.radians(-18.0)), y_scale=1.35, shadow=False)
         _key_vec(r, "scale", tuple((f, (sc, 1.0, sc)) for f, sc in kl)); SA.keyframe_visibility(r, [(1295, 1365)], total_frames); shocks.append(r)
 
-    flash = _make_torus("Rewind_Flash_Ring", 0.14, 0.009, 40, 10, m_flash, col, stage1, loc=(-0.38, 0.06, 1.10), rot=(WHEEL_TILT_RAD, 0.0, 0.0), shadow=False)
-    _key_vec(flash, "scale", ((1375, (0.15, 1.0, 0.15)), (C.EV["rewind_flash"], (2.2, 1.0, 2.2)), (1390, (3.6, 1.0, 3.6))))
-    SA.keyframe_visibility(flash, [(1375, 1390)], total_frames)
+    flash = None  # Rewind hula-hoop deleted in V4 (replaced by optical strobe light in crash_env.py!)
 
     plumes, arrows, cam_dir = [], [], Vector((-0.96, -0.25, 0.12)).normalized()
     for idx, (pos, nrm) in enumerate(VENT_SPECS):
         tx, ty, nz = _vent_basis(nrm); p0, sgn = Vector(pos), (1.0 if idx == 0 else -1.0)
-        bm_p = bmesh.new()  # Sleek wispy tapered multi-stream cyan N2 vent jet (never a solid cone!)
-        for r0, r1, ln in ((0.016, 0.036, 0.24), (0.024, 0.068, 0.31)):
+        bm_p = bmesh.new()  # Balanced wispy feathered cyan N2 vent jet (zero heavy solid cone!)
+        for r0, r1, ln in ((0.013, 0.030, 0.20), (0.019, 0.046, 0.25)):
             rows = [[bm_p.verts.new(nz * (ln * ir / 11) + Vector((-0.04, -0.08, 0.022 * sgn)) * ((ir / 11) ** 2) + (tx * math.cos(2 * math.pi * k / 28) + ty * math.sin(2 * math.pi * k / 28)) * (r0 + (r1 - r0) * ((ir / 11) ** 0.85) + 0.008 * (ir / 11) * math.sin(10 * math.pi * k / 28))) for k in range(28)] for ir in range(12)]
             _grid_faces(bm_p, rows, True, False)
         plume = _finish_mesh(f"RearVent_Plume_{idx}", bm_p, m_gas, col, bag, loc=pos, shadow=False)

@@ -129,11 +129,12 @@ Pass ALL 5 gates before `--draft-preview` or Native 4K:
 
 ---
 
-## 10. Viral Shorts Roadmap Memory (`VIRAL_SHORTS_ROADMAP.md`)
-- Pick the first `⬜ TODO` row in [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md) on `"next video"`, mark `🟡 IN PROGRESS` at start and `✅ 4K (<tag>)` on delivery in the same commit.
+## 10. Channel Identity (`Goyal S Mo`) & Roadmap Memory (`VIRAL_SHORTS_ROADMAP.md`)
+- **Official Channel Branding (`Goyal S Mo`)**: Every Short carries sleek non-intrusive **`Goyal S Mo`** identity: (1) translucent ASS watermark (`DejaVuSans-Bold.ttf`, `28–32 px`, `#FFFFFF` `~45%` alpha + soft `1.5 px` shadow, top-center safe area `Y=136 px` clear of YouTube Shorts UI) in `subtitles.ass`, AND (2) 1–2 authentic diegetic 3D placements in-world (e.g., lab wall stencil `"GOYAL S MO LAB"`, telemetry bezel engraving, or test decal — NEVER spammy overlays).
+- **Roadmap**: Pick the first `⬜ TODO` row in [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md) on `"next video"`, mark `🟡 IN PROGRESS` at start and `✅ 4K (<tag>)` on delivery.
 
 ---
 
 ## 11. Pre-Push & Native 4K Shipping Checklist
-- Remove `voice_stem.wav`, `bgm_stem.wav`, `sfx_stem.wav`, and `__pycache__` (keep `master_audio.wav`, `voice_manifest.json`, required `audio/samples/*.wav`); write episode `README.md` (6-beat table + Native 4K `2160×3840` 60fps / 320k specs); verify `AGENTS.md < 23.5 KB`.
-- Run `.github/workflows/render-episode-4k.yml` (`workers=10, samples=16, upscale_4k=true`), verify `ffprobe` (`2160x3840, 60/1, 1800` frames, `30.0s`) and Release `<safe_name>_4k.mp4`, then mark roadmap `✅ 4K`.
+- Clean `*_stem.wav` & `__pycache__` (keep `master_audio.wav`, `voice_manifest.json`, required `audio/samples/*.wav`); write episode `README.md`; keep `AGENTS.md < 23.5 KB`.
+- Render Native 4K (`2160x3840, 60fps, 1800f, 30.0s`) via Modal (`render-episode-4k.yml`) or Colab (`colab_render_runner.py`), verify `ffprobe` + Release, mark roadmap `✅ 4K`.
