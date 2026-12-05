@@ -131,7 +131,7 @@ Pass ALL 5 gates before `--draft-preview` or Native 4K:
 ---
 
 ## 10. Channel Identity (`Goyal S Mo`) & Roadmap Memory (`VIRAL_SHORTS_ROADMAP.md`)
-- **Official Channel Branding (`Goyal S Mo`)**: Every Short carries sleek non-intrusive **`Goyal S Mo`** identity: (1) translucent ASS watermark (`DejaVuSans-Bold.ttf`, `28–32 px`, `#FFFFFF` `~45%` alpha + soft `1.5 px` shadow, top-center safe area `Y=136 px` clear of YouTube Shorts UI) in `subtitles.ass`, AND (2) 1–2 authentic diegetic 3D placements in-world (e.g., lab wall stencil `"GOYAL S MO LAB"`, telemetry bezel engraving, or test decal — NEVER spammy overlays).
+- **Official Channel Branding (`Goyal S Mo` — 100% In-World 3D Only, ZERO 2D Overlay)**: Just like `@zackdfilms`, NEVER put a floating 2D ASS text watermark overlay on the video! Integrate **`Goyal S Mo`** authentically **inside the 3D scene** via 1–2 diegetic physical placements (e.g., lab wall stencil `"GOYAL S MO LAB"`, vehicle/prop badge, telemetry bezel engraving, or test-bay decal).
 - **Roadmap**: Pick the first `⬜ TODO` row in [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md) on `"next video"`, mark `🟡 IN PROGRESS` at start and `✅ 4K (<tag>)` on delivery.
 
 ---
