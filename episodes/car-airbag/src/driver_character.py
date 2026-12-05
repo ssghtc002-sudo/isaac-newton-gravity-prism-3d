@@ -252,9 +252,10 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
                       ("head", pt * 0.22 + whip * 0.65, math.sin(t * 0.9) * 1.1)):
         mc.set_bone_char_rot(rig, b, rx, 0.0, rz, frame=f)
 
-    # True 2-Bone IK onto exact 9 & 3 o'clock wheel rim (f<=975, f>=1750); recoil on blast; relaxed hands on lap in calm finale!
+    # True 2-Bone IK onto exact 9 & 3 o'clock wheel rim with natural downward-bent elbows (no locked straight arm!)
     if f <= 975 or f >= 1750:
-        for su, tgt_w, pole_w in (("L", (-0.21, -0.18, 1.05), (-0.10, 0.14, 0.84)), ("R", (-0.55, -0.18, 1.05), (-0.66, 0.14, 0.84))):
+        for su, sgn, tgt_w, pole_w in (("L", 1.0, (-0.21, -0.14, 1.02), (-0.14, 0.24, 0.66)), ("R", -1.0, (-0.55, -0.14, 1.02), (-0.62, 0.24, 0.66))):
+            mc.set_bone_char_rot(rig, f"clavicle.{su}", -3.0, -sgn * 2.0, -sgn * 6.0, frame=f)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"hand.{su}", tgt_w, pole_w, (f"upperarm02.{su}", f"lowerarm02.{su}"), frame=f)
             _set_wheel_grip(rig, su, 64.0 + 8.0 * brace, frame=f)
     else:

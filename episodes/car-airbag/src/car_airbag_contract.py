@@ -201,12 +201,13 @@ def driver_head_offset_y_at(f: float) -> float:
 
 
 def mems_pulse_pos_at(f: float) -> tuple[float, float, float]:
-    """Glowing gold electrical pulse racing from front bumper MEMS sensor to steering hub."""
+    """Glowing gold electrical pulse racing cleanly along outboard fender/cowl from bumper MEMS to wheel hub."""
     u = clamp((float(f) - 193.0) / 107.0)
+    arc = math.sin(math.pi * u)
     return (
-        lerp(BUMPER_MEMS[0], WHEEL_HUB[0], u),
+        lerp(BUMPER_MEMS[0], WHEEL_HUB[0], u) - 0.34 * arc,
         lerp(BUMPER_MEMS[1], WHEEL_HUB[1], u),
-        lerp(BUMPER_MEMS[2], WHEEL_HUB[2], u),
+        lerp(BUMPER_MEMS[2], WHEEL_HUB[2], u) + 0.24 * arc,
     )
 
 
