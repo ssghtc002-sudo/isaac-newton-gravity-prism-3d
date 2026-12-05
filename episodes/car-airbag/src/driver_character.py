@@ -257,7 +257,7 @@ def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any]
     if root is not None: rig.parent = root
     _warm_grade_skin(body, root)
     rig_ik.apply_underclothes_shrink(body, strength=-0.011)
-    _override_garment_mat(equipped.get("Shirt"), (0.008, 0.010, 0.014), 0.88, 0.22, root or body, spec=0.16)
+    _override_garment_mat(equipped.get("Shirt"), (0.008, 0.010, 0.014), 0.90, 0.08, root or body, spec=0.12)
     _override_garment_mat(equipped.get("Pants"), (0.008, 0.012, 0.020), 0.88, 0.24, root or body, spec=0.16)
     _override_garment_mat(equipped.get("Hair"), (0.012, 0.009, 0.007), 0.64, 0.0, root or body, spec=0.08)
     _pose_driver_frame(rig, 1); bpy.context.view_layer.update()

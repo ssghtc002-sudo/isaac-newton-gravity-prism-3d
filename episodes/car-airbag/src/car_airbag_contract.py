@@ -37,8 +37,8 @@ WHEEL_HUB = (-0.38, -0.22, 1.04)
 DRIVER_POS = (-0.38, 0.21, 0.195)
 DRIVER_EYE = (-0.38, 0.11, 1.185)
 # Exact 9 & 3 o'clock wrist IK targets derived from 0.38m rim (+20-deg tilt) minus 0.065m wrist->knuckle offset
-WRIST_GRIP_L = (-0.205, -0.155, 0.995)
-WRIST_GRIP_R = (-0.555, -0.155, 0.995)
+WRIST_GRIP_L = (-0.205, -0.175, 0.935)
+WRIST_GRIP_R = (-0.555, -0.175, 0.935)
 PRETENSIONER_POS = (-0.68, 0.34, 0.94)
 BUMPER_MEMS = (-0.38, -1.98, 0.58)
 CANISTER_ORIGIN = (40.0, 0.0, 1.00)
@@ -217,10 +217,10 @@ def camera_pose_at(f: float) -> CameraPose:
     """Canonical 6-tuple `(cam, tgt, lens_mm, fstop, focus_dist, roll_deg)` with `<1e-9` loop."""
     fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
 
-    # 1A (1..90): Steering-wheel hub & leather rim macro with glowing scored tear-seam
+    # 1A (1..90): Symmetrical centered steering-wheel hub & leather rim macro with glowing tear-seam
     if fi <= 90.0:
         u = (fi - 1.0) / 89.0
-        return shot_macro_push_in(WHEEL_HUB, 0.56, 0.46, 168.0, 12.0, 56.0, 8.0, u)
+        return shot_macro_push_in(WHEEL_HUB, 0.56, 0.46, 180.0, 12.0, 56.0, 8.0, u)
 
     # 1B (91..210): Unobstructed IIHS open-door cutaway cockpit POV (perfect seated headroom & 9&3 grip)
     if fi <= 210.0:
