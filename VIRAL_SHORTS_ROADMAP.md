@@ -18,7 +18,7 @@ Permanent studio memory for the next 30 YouTube Shorts. Every episode follows [A
 | 8 | `braces-bone` | How Braces Drag Your Teeth Through Solid Bone | ⬜ TODO |
 | 9 | `hold-in-sneeze` | What Happens If You Hold In a Sneeze | ⬜ TODO |
 | 10 | `lasik-laser` | How a 10-Second Laser Rebuilds Your Vision (LASIK) | ⬜ TODO |
-| 11 | `car-airbag` | There's a Live Explosive Inside Your Steering Wheel (Car Airbag) | ⬜ TODO |
+| 11 | `car-airbag` | There's a Live Explosive Inside Your Steering Wheel (Car Airbag) | 🟡 IN PROGRESS |
 | 12 | `noise-canceling` | How Noise-Canceling Headphones Literally Delete Sound Waves | ⬜ TODO |
 | 13 | `lock-picking` | How a $2 Metal Wire Defeats Your Front Door Lock | ⬜ TODO |
 | 14 | `jet-engine-cooling` | Why a Jet Engine Doesn't Melt at 2,000°C | ⬜ TODO |
