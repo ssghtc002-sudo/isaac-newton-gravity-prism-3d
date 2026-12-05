@@ -262,8 +262,7 @@ def build_sfx(out_wav: Path | None = None) -> Path:
         ("payoff_exhale", _whip_pan_whoosh(0.70, -0.18, 0.18), 0.22),
     ):
         _place(buf, ev[key], sig, gain=gain)
-    f_lp0, f_lp1 = C.SUBSHOTS["6B_loop_return"]
-    _place(buf, f_lp0, _whip_pan_whoosh((f_lp1 - f_lp0) / float(C.FPS), -0.62, 0.62), gain=0.58)
+    _place(buf, C.TOTAL_FRAMES - 45, _whip_pan_whoosh(45 / float(C.FPS), -0.62, 0.62), gain=0.42)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
         buf *= 0.94 / peak

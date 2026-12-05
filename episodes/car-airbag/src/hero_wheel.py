@@ -147,10 +147,11 @@ def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: in
     m_pad = mats.get("Horn_Pad_Plastic") or mats.get("Dash_Plastic") or _get_mat(mats, "Horn_Pad_Plastic", (0.026, 0.028, 0.032, 1.0), rough=0.42)
     m_ch, m_seam = _ensure_hub_chrome(mats, wroot), _get_mat(mats, "Hub_Seam_Glow", (1.0, 0.34, 0.04, 1.0), rough=0.20, emit=8.5)
     flap_up, flap_lo = _make_flap("HornPad_Flap_Upper", True, m_pad, col, wroot), _make_flap("HornPad_Flap_Lower", False, m_pad, col, wroot)
-    f_1ae, f_4a0, f_4b0, f_lp0 = C.SUBSHOTS["1A_hook_macro"][1], C.SUBSHOTS["4A_cover_rupture"][0], C.SUBSHOTS["4B_200mph_blast"][0], C.SUBSHOTS["6B_loop_return"][0]
+    f_b30, f_b40, f_cr = C.BEATS["B3"][0], C.BEATS["B4"][0], C.EV["cover_rupture_start"]
     for obj, sgn in ((flap_up, 1.0), (flap_lo, -1.0)):
-        _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (f_4a0 + 20, 0.0), (f_4a0 + 45, 0.28), (f_4a0 + 80, 0.78), (f_4b0 - 1, 1.32), (f_4b0 + 16, 1.98), (f_4b0 + 26, 2.34), (f_4b0 + 40, 2.16), (f_lp0 - 1, 2.16), (f_lp0 + 4, 0.0), (total_frames, 0.0))))
-        SA.set_fcurve_interp(obj, interp="CONSTANT", frames=(f_lp0 - 1,), data_paths=("rotation_euler",))
+        _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (f_cr, 0.0), (f_b40, 1.15), (f_b40 + 18, 2.25), (f_b40 + 36, 2.15), (total_frames, 2.15))))
+        # Hide horn cover during Beat 3 (f=511..904) so viewer sees straight INSIDE the actual steering wheel hub!
+        SA.keyframe_visibility(obj, [(1, f_b30 - 1), (f_cr, total_frames)], total_frames)
 
     emblems = []
     for nm, par, is_up in (("HornPad_Emblem_Upper", flap_up, True), ("HornPad_Emblem_Lower", flap_lo, False)):
@@ -178,20 +179,19 @@ def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: in
         rows_s.append([bm_s.verts.new((x, y, z)) for y, z in ((yf, zc - hh), (yf, zc + hh), (yf - 0.0035, zc + hh), (yf - 0.0035, zc - hh))])
     _grid_faces(bm_s, rows_s, True, False); bm_s.faces.new(rows_s[0][::-1]); bm_s.faces.new(rows_s[-1]); bmesh.ops.recalc_face_normals(bm_s, faces=bm_s.faces)
     seam = _finish_mesh("HornPad_Seam_Crack", bm_s, m_seam, col, wroot, shadow=False)
-    SA.keyframe_visibility(seam, [(1, f_1ae), (f_4a0, f_4b0 + 40), (f_lp0, total_frames)], total_frames)
+    SA.keyframe_visibility(seam, [(f_cr - 10, f_b40 + 35)], total_frames)
     if m_seam.use_nodes and m_seam.node_tree:
         vn = m_seam.node_tree.nodes.get("HubSeam_Amp")
         sock = vn.outputs[0] if vn is not None else next((n.inputs.get("Emission Strength") for n in m_seam.node_tree.nodes if n.inputs.get("Emission Strength") and not n.inputs["Emission Strength"].is_linked), None)
         if sock is not None:
-            for f, v in ((1, 4.5), (C.EV["hook_seam_glow"], 11.5), (f_1ae, 9.0), (f_1ae + 1, 0.0), (f_4a0, 7.5), (f_4a0 + 55, 15.0), (f_4b0 + 12, 16.0), (f_4b0 + 40, 0.0), (f_lp0, 4.5), (total_frames, 4.5)):
+            for f, v in ((1, 0.0), (f_cr - 10, 4.0), (f_b40, 15.0), (f_b40 + 35, 0.0), (total_frames, 0.0)):
                 sock.default_value = v; sock.keyframe_insert("default_value", frame=f)
 
     ld = bpy.data.lights.new("Hub_Crack_Light", type="POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.35, 0.055), 0.009
     if hasattr(ld, "use_temperature"): ld.use_temperature, ld.temperature = True, 2400.0
     lobj = bpy.data.objects.new("Hub_Crack_Light", ld); lobj.parent, lobj.location = wroot, (0.0, 0.0485, 0.0); col.objects.link(lobj)
-    for f, w in ((1, 0.0), (20, 10.0), (50, 21.0), (f_1ae, 28.0), (f_1ae + 1, 0.0), (f_4a0, 16.0), (f_4a0 + 55, 32.0), (f_4b0 + 10, 38.0), (f_4b0 + 40, 35.0), (f_4b0 + 41, 0.0), (total_frames, 0.0)):
+    for f, w in ((1, 0.0), (f_cr - 10, 0.0), (f_b40, 34.0), (f_b40 + 35, 0.0), (total_frames, 0.0)):
         ld.energy = w; ld.keyframe_insert("energy", frame=f)
-    SA.set_fcurve_interp(ld, interp="CONSTANT", frames=(f_1ae, f_4b0 + 40), data_paths=("energy",))
     return flap_up, flap_lo, seam, emblems[0], emblems[1], lobj
 
 def _airbag_pt(theta: float, phi: float, wrk: float) -> tuple[float, float, float]:
@@ -249,30 +249,24 @@ def _build_airbag(col: Any, mats: dict[str, Any], stage1: Any, total_frames: int
             rgs.append([bm_r.verts.new((rx * ca + rt * sb * math.cos(2 * math.pi * j / 8) * ca, yc + rt * sb * math.sin(2 * math.pi * j / 8), rz * sa + rt * sb * math.cos(2 * math.pi * j / 8) * sa)) for j in range(8)])
         _grid_faces(bm_r, rgs, True, True); seam_objs.append(_finish_mesh(nm, bm_r, m_st, col, bag))
 
-    f_4b0, f_nv, f_rew, f_vo, f_b5e, f_lp0 = C.SUBSHOTS["4B_200mph_blast"][0], C.EV["no_vent_hit"], C.EV["rewind_flash"], C.EV["vent_open"], C.BEATS["B5"][1], C.SUBSHOTS["6B_loop_return"][0]
-    for f in SA.collect_adaptive_keyframes(total_frames, C.HARD_CUT_PRE_FRAMES, base_step=5, dense_windows=((f_4b0 - 5, f_4b0 + 65), (f_nv - 5, f_nv + 20), (f_vo - 20, f_vo + 20))):
+    f_b40, f_vo = C.BEATS["B4"][0], C.EV["vent_open"]
+    for f in SA.collect_adaptive_keyframes(total_frames, C.HARD_CUT_PRE_FRAMES, base_step=5, dense_windows=((f_b40 - 25, f_b40 + 65), (f_vo - 15, f_vo + 30))):
         infl = C.airbag_inflation_at(f)
-        s_xz, s_y, yc = (C.lerp(0.14, 1.0, max(0.0, infl) ** 0.55), C.lerp(0.12, 1.0, infl), C.lerp(-0.18, AIRBAG_CENTER[1], max(0.0, infl) ** 0.75)) if f <= f_4b0 + 65 else (C.lerp(0.76, 1.0, infl), C.lerp(0.38, 1.0, infl), C.lerp(-0.04, AIRBAG_CENTER[1], infl))
+        s_xz, s_y, yc = (C.lerp(0.14, 1.0, max(0.0, infl) ** 0.55), C.lerp(0.12, 1.0, infl), C.lerp(-0.18, AIRBAG_CENTER[1], max(0.0, infl) ** 0.75)) if f <= f_b40 + 65 else (C.lerp(0.76, 1.0, infl), C.lerp(0.38, 1.0, infl), C.lerp(-0.04, AIRBAG_CENTER[1], infl))
         bag.location, bag.scale = (AIRBAG_CENTER[0], yc, AIRBAG_CENTER[2]), (s_xz, s_y, s_xz)
         bag.keyframe_insert("location", frame=f); bag.keyframe_insert("scale", frame=f)
-        sk.value = 0.85 if f < f_4b0 + 10 else (C.lerp(0.85, 0.06, C.smoothstep(f_4b0 + 10, f_4b0 + 50, f)) if f <= f_rew - 18 else (0.14 if f <= f_vo else C.lerp(0.14, 0.88, C.smoothstep(f_vo, f_b5e + 20, f))))
+        sk.value = 0.85 if f < f_b40 + 10 else (C.lerp(0.85, 0.06, C.smoothstep(f_b40 + 10, f_b40 + 50, f)) if f <= f_vo else C.lerp(0.06, 0.88, C.smoothstep(f_vo, total_frames - 30, f)))
         sk.keyframe_insert("value", frame=f)
-    for o in (bag, neck, *seam_objs): SA.keyframe_visibility(o, [(925, f_lp0 - 1)], total_frames)
-    for o in vent_objs[1:]: SA.keyframe_visibility(o, [(f_vo, f_lp0 - 1)], total_frames)
+    for o in (bag, neck, *seam_objs): SA.keyframe_visibility(o, [(C.EV["cover_rupture_start"], total_frames)], total_frames)
+    for o in vent_objs[1:]: SA.keyframe_visibility(o, [(f_vo, total_frames)], total_frames)
     return bag, vent_objs, seam_objs
 
 def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, total_frames: int) -> tuple[list[Any], Any, list[Any], list[Any]]:
-    """Beat 5 Twist: 3 crimson G-force shockwaves at contact, 2 balanced cyan rear-vent N2 plumes & arrows."""
-    f_nv, f_rew, f_vo, f_pc, f_b5e = C.EV["no_vent_hit"], C.EV["rewind_flash"], C.EV["vent_open"], C.EV["pillow_cushion"], C.BEATS["B5"][1]
-    m_crim = _get_mat(mats, "Shockwave_Crimson", (1.0, 0.08, 0.06, 1.0), rough=0.20, emit=9.0, alpha=0.88)
+    """Rear-vent N2 plumes & sleek curved escape arrows opening cleanly at EV['vent_open']."""
+    f_vo, f_pc = C.EV["vent_open"], C.EV["pillow_cushion"]
     m_gas = _get_mat(mats, "Nitrogen_Gas", (0.68, 0.94, 1.0, 1.0), rough=0.35, emit=4.2, alpha=0.40)
     m_arr = _get_mat(mats, "Vent_Arrow_Cyan", (0.20, 0.88, 1.0, 1.0), rough=0.25, emit=4.8, alpha=0.94)
-    shocks = []
-    for idx, kl in enumerate((((f_nv - 5, 0.25), (f_nv, 0.65), (f_nv + 30, 1.10), (f_rew - 18, 1.28)), ((f_nv - 5, 0.42), (f_nv, 1.05), (f_nv + 30, 1.50), (f_rew - 18, 1.68)), ((f_nv - 5, 0.60), (f_nv, 1.48), (f_nv + 30, 1.92), (f_rew - 18, 2.05)))):
-        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.095, 0.0048, 48, 12, m_crim, col, stage1, loc=(-0.38, 0.04, 1.10), rot=(math.radians(12.0), 0.0, math.radians(-18.0)), y_scale=1.35, shadow=False)
-        _key_vec(r, "scale", tuple((f, (sc, 1.0, sc)) for f, sc in kl)); SA.keyframe_visibility(r, [(f_nv - 5, f_rew - 18)], total_frames); shocks.append(r)
-
-    flash = None
+    shocks, flash = [], None
 
     plumes, arrows, cam_dir = [], [], Vector((-0.96, -0.25, 0.12)).normalized()
     for idx, (pos, nrm) in enumerate(VENT_SPECS):
@@ -282,8 +276,8 @@ def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, tota
             rows = [[bm_p.verts.new(nz * (ln * ir / 11) + Vector((-0.04, -0.08, 0.022 * sgn)) * ((ir / 11) ** 2) + (tx * math.cos(2 * math.pi * k / 28) + ty * math.sin(2 * math.pi * k / 28)) * (r0 + (r1 - r0) * ((ir / 11) ** 0.85) + 0.008 * (ir / 11) * math.sin(10 * math.pi * k / 28))) for k in range(28)] for ir in range(12)]
             _grid_faces(bm_p, rows, True, False)
         plume = _finish_mesh(f"RearVent_Plume_{idx}", bm_p, m_gas, col, bag, loc=pos, shadow=False)
-        _key_vec(plume, "scale", ((f_vo, (0.20, 0.15, 0.20)), (f_vo + 25, (1.05, 1.08, 1.05)), (f_pc, (1.08, 1.12, 1.08)), (f_b5e - 45, (0.85, 0.78, 0.85)), (f_b5e, (0.28, 0.20, 0.28))))
-        SA.keyframe_visibility(plume, [(f_vo, f_b5e)], total_frames); plumes.append(plume)
+        _key_vec(plume, "scale", ((f_vo, (0.20, 0.15, 0.20)), (f_vo + 25, (1.05, 1.08, 1.05)), (f_pc, (1.08, 1.12, 1.08)), (total_frames - 40, (0.65, 0.58, 0.65)), (total_frames, (0.20, 0.15, 0.20))))
+        SA.keyframe_visibility(plume, [(f_vo, total_frames)], total_frames); plumes.append(plume)
 
         bm_a, strip = bmesh.new(), []
         cpts = [nz * (0.015 + 0.15 * (i / 14)) + Vector((-0.085, -0.21, 0.04 * sgn)) * ((i / 14) ** 1.35) for i in range(15)]
@@ -294,14 +288,14 @@ def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, tota
         for i in range(14): bm_a.faces.new((strip[i][0], strip[i + 1][0], strip[i + 1][1], strip[i][1]))
         bmesh.ops.solidify(bm_a, geom=bm_a.faces[:], thickness=0.0065); bmesh.ops.recalc_face_normals(bm_a, faces=bm_a.faces)
         arr = _finish_mesh(f"RearVent_Arrow_{idx}", bm_a, m_arr, col, bag, loc=pos, shadow=False)
-        for f, sc, sh in ((f_vo, 0.22, 0.0), (f_vo + 35, 1.05, 0.015), (f_pc, 1.08, 0.030), (f_b5e - 40, 0.90, 0.045), (f_b5e, 0.30, 0.060)):
+        for f, sc, sh in ((f_vo, 0.22, 0.0), (f_vo + 35, 1.05, 0.015), (f_pc, 1.08, 0.030), (total_frames - 30, 0.80, 0.045), (total_frames, 0.25, 0.060)):
             arr.scale, arr.location = (sc, sc, sc), tuple(p0 + nz * sh); arr.keyframe_insert("scale", frame=f); arr.keyframe_insert("location", frame=f)
-        SA.keyframe_visibility(arr, [(f_vo, f_b5e)], total_frames); arrows.append(arr)
+        SA.keyframe_visibility(arr, [(f_vo, total_frames)], total_frames); arrows.append(arr)
     return shocks, flash, plumes, arrows
 
 def _build_powder_burst(col: Any, mats: dict[str, Any], wroot: Any, total_frames: int) -> tuple[Any, list[Any]]:
-    """Compact hub powder puff (4B ONLY -> zero Beat 5/6 washout) + 45 sunlit dust motes."""
-    f_4b0, f_b4e, f_lp0 = C.SUBSHOTS["4B_200mph_blast"][0], C.BEATS["B4"][1], C.SUBSHOTS["6B_loop_return"][0]
+    """Compact hub powder puff + 45 sunlit dust motes on 200 mph cover rupture."""
+    f_b40, f_b4e = C.BEATS["B4"][0], C.BEATS["B4"][1]
     m_pow = _get_mat(mats, "Cornstarch_Powder", (0.94, 0.93, 0.89, 1.0), rough=0.92, emit=0.40, alpha=0.22)
     m_mote = mats.get("Cornstarch_Mote") or _get_mat(mats, "Cornstarch_Mote", (0.96, 0.94, 0.89, 1.0), rough=0.72, emit=0.35, alpha=0.72)
     bm_h = bmesh.new(); bmesh.ops.create_icosphere(bm_h, subdivisions=3, radius=0.14)
@@ -309,9 +303,9 @@ def _build_powder_burst(col: Any, mats: dict[str, Any], wroot: Any, total_frames
         p = v.co; n = 0.92 + 0.14 * math.sin(p.x * 22.0) * math.cos(p.z * 20.0) + 0.08 * math.sin(p.y * 24.0)
         v.co = Vector((p.x * n, p.y * n * 0.82, p.z * n))
     halo = _finish_mesh("Powder_Halo_Cloud", bm_h, m_pow, col, wroot, loc=(0.0, 0.08, 0.0), shadow=False)
-    for f, sc, ly in ((f_4b0, 0.14, 0.05), (f_4b0 + 30, 0.95, 0.10), (f_4b0 + 85, 1.00, 0.12), (f_b4e - 65, 0.88, 0.13), (f_b4e - 10, 0.42, 0.14)):
+    for f, sc, ly in ((f_b40, 0.14, 0.05), (f_b40 + 30, 0.95, 0.10), (f_b40 + 85, 1.00, 0.12), (f_b4e - 65, 0.88, 0.13), (f_b4e - 10, 0.42, 0.14)):
         halo.scale, halo.location = (sc, sc * 0.85, sc), (0.0, ly, 0.0); halo.keyframe_insert("scale", frame=f); halo.keyframe_insert("location", frame=f)
-    SA.keyframe_visibility(halo, [(f_4b0, f_b4e - 10)], total_frames)
+    SA.keyframe_visibility(halo, [(f_b40, f_b4e - 10)], total_frames)
 
     bm_m = bmesh.new(); bmesh.ops.create_icosphere(bm_m, subdivisions=1, radius=0.0028)
     mote_mesh = bpy.data.meshes.new("Powder_Mote_Mesh"); mote_mesh.materials.append(m_mote); bm_m.to_mesh(mote_mesh); bm_m.free()
@@ -320,13 +314,13 @@ def _build_powder_burst(col: Any, mats: dict[str, Any], wroot: Any, total_frames
         ang, rad, fwd = i * 2.3999632 + rng.uniform(-0.15, 0.15), rng.uniform(0.11, 0.30), rng.uniform(0.06, 0.28)
         dx, dy, dz, sc = rad * math.cos(ang), fwd, min(0.20, rad * math.sin(ang)), rng.uniform(0.65, 1.55)
         mote = bpy.data.objects.new(f"Powder_Mote_{i:02d}", mote_mesh); mote.parent, mote.visible_shadow, mote.scale = wroot, False, (sc, sc, sc); col.objects.link(mote)
-        _key_vec(mote, "location", tuple((f, (dx * u, 0.05 + dy * u, dz * u + dz0)) for f, u, dz0 in ((f_4b0, 0.05, 0.0), (f_4b0 + 35, 0.62, 0.01), (f_4b0 + 170, 0.84, 0.025), (f_lp0 - 250, 0.96, 0.04), (f_lp0 - 1, 1.04, 0.055))))
-        SA.keyframe_visibility(mote, [(f_4b0, f_lp0 - 1)], total_frames); motes.append(mote)
+        _key_vec(mote, "location", tuple((f, (dx * u, 0.05 + dy * u, dz * u + dz0)) for f, u, dz0 in ((f_b40, 0.05, 0.0), (f_b40 + 35, 0.62, 0.01), (f_b40 + 170, 0.84, 0.025), (total_frames - 120, 0.96, 0.04), (total_frames, 1.04, 0.055))))
+        SA.keyframe_visibility(mote, [(f_b40, total_frames)], total_frames); motes.append(mote)
     return halo, motes
 
 def build_hero_wheel_and_airbag(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Assemble 0.38m wheel, split chrome horn boss, tethered cabin-fit airbag, Beat 5 VFX & dust motes."""
-    stage1 = roots.get("stage1")
+    """Assemble 0.38m wheel, split chrome horn boss & tethered airbag parented to Car_Motion_Root."""
+    stage1 = roots.get("car", roots.get("stage1"))
     wroot, wheel_asset = _build_steering_wheel(col, mats, stage1)
     flap_up, flap_lo, seam, emb_up, emb_lo, hub_light = _build_horn_pad(col, mats, wroot, total_frames)
     airbag, vent_collars, seam_rings = _build_airbag(col, mats, stage1, total_frames)

@@ -11,37 +11,33 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.02,0:00:00.83,Default,,0,0,0,,{\pos(540,1504)}You're sitting inches
-Dialogue: 0,0:00:00.84,0:00:01.71,Default,,0,0,0,,{\pos(540,1504)}from a literal bomb
-Dialogue: 0,0:00:01.72,0:00:02.27,Default,,0,0,0,,{\pos(540,1504)}right now.
-Dialogue: 0,0:00:03.32,0:00:04.18,Default,,0,0,0,,{\pos(540,1504)}The millisecond you
-Dialogue: 0,0:00:04.19,0:00:04.79,Default,,0,0,0,,{\pos(540,1504)}crash,
-Dialogue: 0,0:00:04.83,0:00:05.83,Default,,0,0,0,,{\pos(540,1504)}a tiny chip feels
-Dialogue: 0,0:00:05.84,0:00:06.69,Default,,0,0,0,,{\pos(540,1504)}twenty Gs,
-Dialogue: 0,0:00:06.70,0:00:07.63,Default,,0,0,0,,{\pos(540,1504)}and fires a live
-Dialogue: 0,0:00:07.64,0:00:08.73,Default,,0,0,0,,{\pos(540,1504)}spark straight into your
-Dialogue: 0,0:00:08.74,0:00:09.48,Default,,0,0,0,,{\pos(540,1504)}steering wheel.
-Dialogue: 0,0:00:09.86,0:00:10.72,Default,,0,0,0,,{\pos(540,1504)}That spark detonates
-Dialogue: 0,0:00:10.73,0:00:11.83,Default,,0,0,0,,{\pos(540,1504)}solid rocket fuel,
-Dialogue: 0,0:00:11.86,0:00:13.11,Default,,0,0,0,,{\pos(540,1504)}blasting sixty liters of
-Dialogue: 0,0:00:13.12,0:00:14.27,Default,,0,0,0,,{\pos(540,1504)}hot nitrogen gas in
-Dialogue: 0,0:00:14.28,0:00:14.87,Default,,0,0,0,,{\pos(540,1504)}a fraction of a
-Dialogue: 0,0:00:14.88,0:00:15.31,Default,,0,0,0,,{\pos(540,1504)}heartbeat.
-Dialogue: 0,0:00:15.40,0:00:16.56,Default,,0,0,0,,{\pos(540,1504)}The airbag rips straight
-Dialogue: 0,0:00:16.57,0:00:17.19,Default,,0,0,0,,{\pos(540,1504)}through the plastic
-Dialogue: 0,0:00:17.20,0:00:18.26,Default,,0,0,0,,{\pos(540,1504)}cover at two hundred
-Dialogue: 0,0:00:18.27,0:00:19.14,Default,,0,0,0,,{\pos(540,1504)}miles per hour,
-Dialogue: 0,0:00:19.19,0:00:20.17,Default,,0,0,0,,{\pos(540,1504)}faster than your eyes
-Dialogue: 0,0:00:20.18,0:00:20.90,Default,,0,0,0,,{\pos(540,1504)}can even blink.
-Dialogue: 0,0:00:21.16,0:00:21.53,Default,,0,0,0,,{\pos(540,1504)}Wait,
-Dialogue: 0,0:00:21.54,0:00:22.26,Default,,0,0,0,,{\pos(540,1504)}if that bag stayed
-Dialogue: 0,0:00:22.27,0:00:22.64,Default,,0,0,0,,{\pos(540,1504)}full,
-Dialogue: 0,0:00:22.69,0:00:23.29,Default,,0,0,0,,{\pos(540,1504)}it would shatter your
-Dialogue: 0,0:00:23.30,0:00:24.25,Default,,0,0,0,,{\pos(540,1504)}face like concrete.
-Dialogue: 0,0:00:24.53,0:00:25.53,Default,,0,0,0,,{\pos(540,1504)}So hidden rear vents
-Dialogue: 0,0:00:25.54,0:00:26.57,Default,,0,0,0,,{\pos(540,1504)}instantly deflate it the
-Dialogue: 0,0:00:26.58,0:00:27.66,Default,,0,0,0,,{\pos(540,1504)}exact millisecond your
-Dialogue: 0,0:00:27.67,0:00:28.30,Default,,0,0,0,,{\pos(540,1504)}head arrives.
-Dialogue: 0,0:00:28.46,0:00:29.23,Default,,0,0,0,,{\pos(540,1504)}And that's why,
-Dialogue: 0,0:00:29.24,0:00:30.19,Default,,0,0,0,,{\pos(540,1504)}every single time you
-Dialogue: 0,0:00:30.20,0:00:30.65,Default,,0,0,0,,{\pos(540,1504)}drive...
+Dialogue: 0,0:00:00.01,0:00:01.04,Default,,0,0,0,,{\pos(540,1504)}The exact millisecond
+Dialogue: 0,0:00:01.05,0:00:01.84,Default,,0,0,0,,{\pos(540,1504)}your car slams a
+Dialogue: 0,0:00:01.85,0:00:02.24,Default,,0,0,0,,{\pos(540,1504)}wall,
+Dialogue: 0,0:00:02.31,0:00:03.06,Default,,0,0,0,,{\pos(540,1504)}time freezes.
+Dialogue: 0,0:00:03.16,0:00:03.95,Default,,0,0,0,,{\pos(540,1504)}Inside the crushed
+Dialogue: 0,0:00:03.96,0:00:04.32,Default,,0,0,0,,{\pos(540,1504)}bumper,
+Dialogue: 0,0:00:04.33,0:00:05.18,Default,,0,0,0,,{\pos(540,1504)}a tiny chip feels
+Dialogue: 0,0:00:05.19,0:00:06.40,Default,,0,0,0,,{\pos(540,1504)}twenty Gs and shoots
+Dialogue: 0,0:00:06.41,0:00:07.18,Default,,0,0,0,,{\pos(540,1504)}an electric pulse
+Dialogue: 0,0:00:07.19,0:00:07.73,Default,,0,0,0,,{\pos(540,1504)}straight up your
+Dialogue: 0,0:00:07.74,0:00:08.43,Default,,0,0,0,,{\pos(540,1504)}steering column.
+Dialogue: 0,0:00:08.61,0:00:09.33,Default,,0,0,0,,{\pos(540,1504)}Right inside your
+Dialogue: 0,0:00:09.34,0:00:09.98,Default,,0,0,0,,{\pos(540,1504)}steering wheel,
+Dialogue: 0,0:00:09.99,0:00:10.86,Default,,0,0,0,,{\pos(540,1504)}that spark detonates
+Dialogue: 0,0:00:10.87,0:00:11.95,Default,,0,0,0,,{\pos(540,1504)}solid rocket fuel,
+Dialogue: 0,0:00:12.02,0:00:13.16,Default,,0,0,0,,{\pos(540,1504)}flooding sixty liters of
+Dialogue: 0,0:00:13.17,0:00:14.36,Default,,0,0,0,,{\pos(540,1504)}hot nitrogen gas in
+Dialogue: 0,0:00:14.37,0:00:14.94,Default,,0,0,0,,{\pos(540,1504)}a fraction of a
+Dialogue: 0,0:00:14.95,0:00:15.35,Default,,0,0,0,,{\pos(540,1504)}heartbeat.
+Dialogue: 0,0:00:15.45,0:00:16.63,Default,,0,0,0,,{\pos(540,1504)}The airbag rips straight
+Dialogue: 0,0:00:16.64,0:00:17.30,Default,,0,0,0,,{\pos(540,1504)}through the plastic
+Dialogue: 0,0:00:17.32,0:00:18.40,Default,,0,0,0,,{\pos(540,1504)}cover at two hundred
+Dialogue: 0,0:00:18.41,0:00:19.31,Default,,0,0,0,,{\pos(540,1504)}miles per hour,
+Dialogue: 0,0:00:19.33,0:00:20.09,Default,,0,0,0,,{\pos(540,1504)}catching your head
+Dialogue: 0,0:00:20.10,0:00:20.93,Default,,0,0,0,,{\pos(540,1504)}before it hits the
+Dialogue: 0,0:00:20.94,0:00:21.30,Default,,0,0,0,,{\pos(540,1504)}wheel.
+Dialogue: 0,0:00:21.56,0:00:22.62,Default,,0,0,0,,{\pos(540,1504)}Then hidden rear vents
+Dialogue: 0,0:00:22.63,0:00:23.67,Default,,0,0,0,,{\pos(540,1504)}instantly deflate it,
+Dialogue: 0,0:00:23.68,0:00:24.80,Default,,0,0,0,,{\pos(540,1504)}turning a concrete hit
+Dialogue: 0,0:00:24.81,0:00:25.90,Default,,0,0,0,,{\pos(540,1504)}into a soft pillow.

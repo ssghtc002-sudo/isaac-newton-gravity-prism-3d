@@ -1,4 +1,4 @@
-"""car_airbag_contract.py — Pure-Python SSOT (ZERO `bpy`, <= 310 lines) for `car-airbag` V5 (32.0s, 1920f)."""
+"""car_airbag_contract.py — Single-Scene Continuous 3D Crash SSOT (ZERO `bpy`, <= 300 lines, 27.0s / 1620f)."""
 from __future__ import annotations
 
 import math
@@ -19,29 +19,22 @@ def _ensure_studio_src() -> None:
 
 
 _ensure_studio_src()
-from studio_camera_presets import (  # noqa: E402
-    CameraPose,
-    shot_cutaway_orbit,
-    shot_macro_push_in,
-    shot_whip_pan_loop,
-)
+from studio_camera_presets import CameraPose  # noqa: E402
 
-FPS, TOTAL_FRAMES, DURATION_S, AUDIO_VERSION = 60, 1920, 32.0, "v2"
+FPS, TOTAL_FRAMES, DURATION_S, AUDIO_VERSION = 60, 1620, 27.0, "v3"
 SENSOR_H_EFF_MM, SENSOR_W_EFF_MM = 36.0, 20.25
 
-# Two isolated stages (+40m separation -> zero lighting/geometry cross-bleed)
+# ONE SINGLE CONTINUOUS 3D WORLD (ZERO Stage 2 black-void teleport!)
 STAGE1_ORIGIN = (0.0, 0.0, 0.0)
-STAGE2_ORIGIN = (40.0, 0.0, 0.0)
+STAGE2_ORIGIN = (0.0, 0.0, 0.0)  # Unified into the real car steering wheel hub!
 WHEEL_HUB = (-0.38, -0.22, 1.04)
-# Calibrated seated coordinates: pelvis centered on Volvo cushion, 5 cm clean headroom below roof rail!
+CANISTER_ORIGIN = (-0.38, -0.24, 1.04)  # Literally INSIDE the real steering wheel hub!
 DRIVER_POS = (-0.38, 0.21, 0.195)
 DRIVER_EYE = (-0.38, 0.11, 1.185)
-# Exact 9 & 3 o'clock wrist IK targets derived from 0.38m rim (+20-deg tilt) minus 0.065m wrist->knuckle offset
 WRIST_GRIP_L = (-0.205, -0.175, 0.935)
 WRIST_GRIP_R = (-0.555, -0.175, 0.935)
 PRETENSIONER_POS = (-0.68, 0.34, 0.94)
 BUMPER_MEMS = (-0.38, -1.98, 0.58)
-CANISTER_ORIGIN = (40.0, 0.0, 1.00)
 HERO_ORIGIN = WHEEL_HUB
 
 ASSET_IDS: dict[str, str] = {
@@ -55,70 +48,61 @@ ASSET_IDS: dict[str, str] = {
 }
 
 BEATS: dict[str, tuple[int, int]] = {
-    "B1": (1, 330),
-    "B2": (331, 588),
-    "B3": (589, 900),
-    "B4": (901, 1260),
-    "B5": (1261, 1704),
-    "B6": (1705, 1920),
+    "B1": (1, 180),      # 0.0–3.0s: 60 km/h car slams concrete wall -> 10,000 fps freeze!
+    "B2": (181, 510),    # 3.0–8.5s: In-place Fresnel X-Ray hood + gold MEMS signal up column
+    "B3": (511, 930),    # 8.5–15.5s: Camera dives INSIDE actual steering hub (squib -> pellets -> N2)
+    "B4": (931, 1290),   # 15.5–21.5s: Pull-out -> 200 mph H-pattern cover rip & cushion catch
+    "B5": (1291, 1620),  # 21.5–27.0s: Rear vents open -> N2 plumes -> safe exhale & Goyal S Mo lab
 }
 
 SUBSHOTS: dict[str, tuple[int, int]] = {
-    "1A_hook_macro": (1, 90),
-    "1B_apillar_impact": (91, 210),
-    "1C_sensor_dive": (211, 330),
-    "2_canister_squib": (331, 588),
-    "3_nitrogen_surge": (589, 900),
-    "4A_cover_rupture": (901, 1014),
-    "4B_200mph_blast": (1015, 1260),
-    "5_vent_rewind_twist": (1261, 1704),
-    "6A_payoff_exhale": (1705, 1848),
-    "6B_loop_return": (1849, 1920),
+    "1_crash_impact": (1, 180),
+    "2_xray_mems_dive": (181, 510),
+    "3_hub_internal_blast": (511, 930),
+    "4_200mph_rupture": (931, 1290),
+    "5_rear_vent_payoff": (1291, 1620),
 }
 
-HARD_CUT_PRE_FRAMES: frozenset[int] = frozenset({90, 210, 330, 588, 900, 1014, 1260, 1704})
+# Smooth unbroken continuous camera flow (ZERO jarring teleports!)
+HARD_CUT_PRE_FRAMES: frozenset[int] = frozenset()
 
 EV: dict[str, int] = {
-    "hook_seam_glow": 32,
-    "bumper_impact": 100,
-    "pretensioner_fire": 160,
-    "mems_pulse_start": 216,
-    "squib_spark": 455,
-    "rehook_pellet_burn": 589,
-    "nitrogen_surge": 660,
-    "cover_rupture_start": 901,
-    "bgm_silence_start": 1015,
-    "climax_peak": 1033,
-    "bgm_resume": 1035,
-    "no_vent_hit": 1335,
-    "rewind_flash": 1428,
-    "vent_open": 1465,
-    "pillow_cushion": 1575,
-    "payoff_exhale": 1730,
-    "subtitles_end": 1852,
+    "hook_seam_glow": 24,
+    "bumper_impact": 120,
+    "pretensioner_fire": 145,
+    "mems_pulse_start": 190,
+    "squib_spark": 570,
+    "rehook_pellet_burn": 630,
+    "nitrogen_surge": 720,
+    "cover_rupture_start": 905,
+    "bgm_silence_start": 912,
+    "climax_peak": 932,
+    "bgm_resume": 934,
+    "no_vent_hit": 1150,
+    "rewind_flash": 1280,
+    "vent_open": 1320,
+    "pillow_cushion": 1400,
+    "payoff_exhale": 1470,
+    "subtitles_end": 1560,  # 26.00s (clean 1.0s silent breath at end)
 }
 
 SHAKE_WINDOWS = (
-    ("impact", EV["bumper_impact"], 26, 0.0024, 0.30),
-    ("pretensioner", EV["pretensioner_fire"], 14, 0.0014, 0.36),
-    ("squib", EV["squib_spark"], 16, 0.0012, 0.38),
-    ("blast", EV["climax_peak"], 34, 0.0032, 0.28),
-    ("novent", EV["no_vent_hit"], 20, 0.0026, 0.30),
+    ("impact", EV["bumper_impact"], 32, 0.0032, 0.28),
+    ("squib", EV["squib_spark"], 14, 0.0012, 0.36),
+    ("blast", EV["climax_peak"], 34, 0.0034, 0.26),
 )
 
 SCRIPT_BEATS: list[dict[str, Any]] = [
-    {"id": "B1A", "t0": 0.00, "t1": 3.15, "rate": "+2%",
-     "text": "You're sitting inches from a literal bomb right now."},
-    {"id": "B1B", "t0": 3.30, "t1": 9.65, "rate": "+2%",
-     "text": "The millisecond you crash, a tiny chip feels twenty Gs, and fires a live spark straight into your steering wheel."},
-    {"id": "B3", "t0": 9.85, "t1": 14.95, "rate": "+3%",
-     "text": "That spark detonates solid rocket fuel, blasting sixty liters of hot nitrogen gas in a fraction of a heartbeat."},
-    {"id": "B4", "t0": 15.15, "t1": 20.90, "rate": "+3%",
-     "text": "The airbag rips straight through the plastic cover at two hundred miles per hour, faster than your eyes can even blink."},
-    {"id": "B5", "t0": 21.15, "t1": 28.25, "rate": "+1%",
-     "text": "Wait, if that bag stayed full, it would shatter your face like concrete. So hidden rear vents instantly deflate it the exact millisecond your head arrives."},
-    {"id": "B6", "t0": 28.45, "t1": 30.80, "rate": "-2%",
-     "text": "And that's why, every single time you drive..."},
+    {"id": "B1", "t0": 0.00, "t1": 3.00, "rate": "+2%",
+     "text": "The exact millisecond your car slams a wall, time freezes."},
+    {"id": "B2", "t0": 3.15, "t1": 8.40, "rate": "+2%",
+     "text": "Inside the crushed bumper, a tiny chip feels twenty Gs and shoots an electric pulse straight up your steering column."},
+    {"id": "B3", "t0": 8.60, "t1": 15.10, "rate": "+2%",
+     "text": "Right inside your steering wheel, that spark detonates solid rocket fuel, flooding sixty liters of hot nitrogen gas in a fraction of a heartbeat."},
+    {"id": "B4", "t0": 15.35, "t1": 21.30, "rate": "+3%",
+     "text": "The airbag rips straight through the plastic cover at two hundred miles per hour, catching your head before it hits the wheel."},
+    {"id": "B5", "t0": 21.55, "t1": 25.90, "rate": "-1%",
+     "text": "Then hidden rear vents instantly deflate it, turning a concrete hit into a soft pillow."},
 ]
 
 
@@ -136,147 +120,137 @@ def smoothstep(edge0: float, edge1: float, x: float) -> float:
     return u * u * (3.0 - 2.0 * u)
 
 
-def sim_ms_at(f: float) -> float:
-    """Deterministic crash clock (`0.0 -> 65.0 ms`) for the 3D tabular millisecond odometer."""
+def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], u: float) -> tuple[float, float, float]:
+    return (lerp(a[0], b[0], u), lerp(a[1], b[1], u), lerp(a[2], b[2], u))
+
+
+def car_offset_y_at(f: float) -> float:
+    """Real car motion: races from +4.80m (f=1) -> slams concrete wall at 0.0m (f=120) -> frozen in bullet-time."""
     fi = float(f)
-    if fi <= 100.0:
+    if fi <= 120.0:
+        u = (fi - 1.0) / 119.0
+        return lerp(4.80, 0.0, u)
+    if fi <= 155.0:
+        return lerp(0.0, -0.025, smoothstep(120.0, 140.0, fi))
+    return -0.025
+
+
+def car_pitch_rad_at(f: float) -> float:
+    """Subtle nose-dive pitch on concrete wall impact (f=120..165)."""
+    fi = float(f)
+    if fi <= 120.0:
         return 0.0
-    if fi <= 210.0:
-        return lerp(0.0, 12.0, (fi - 100.0) / 110.0)
-    if fi <= 330.0:
-        return lerp(12.0, 15.0, (fi - 210.0) / 120.0)
-    if fi <= 588.0:
-        return lerp(15.0, 17.5, (fi - 330.0) / 258.0)
-    if fi <= 900.0:
-        return lerp(17.5, 24.5, (fi - 588.0) / 312.0)
-    if fi <= 1260.0:
-        return lerp(24.5, 32.0, (fi - 900.0) / 360.0)
-    if fi <= 1410.0:
-        return lerp(32.0, 52.0, (fi - 1260.0) / 150.0)
-    if fi <= 1450.0:
-        return lerp(52.0, 34.0, (fi - 1410.0) / 40.0)  # optical micro-rewind!
-    if fi <= 1704.0:
-        return lerp(34.0, 65.0, (fi - 1450.0) / 254.0)
-    return 65.0
+    if fi <= 165.0:
+        return lerp(0.0, 0.018, smoothstep(120.0, 145.0, fi))
+    return 0.014
+
+
+def sim_ms_at(f: float) -> float:
+    """Deterministic crash clock (`0.0 -> 65.0 ms`) for the 3D dashboard odometer."""
+    fi = float(f)
+    if fi <= 120.0:
+        return 0.0
+    if fi <= 510.0:
+        return lerp(0.0, 12.0, (fi - 120.0) / 390.0)
+    if fi <= 930.0:
+        return lerp(12.0, 24.0, (fi - 510.0) / 420.0)
+    if fi <= 1290.0:
+        return lerp(24.0, 38.0, (fi - 930.0) / 360.0)
+    return lerp(38.0, 65.0, (fi - 1290.0) / 330.0)
 
 
 def airbag_inflation_at(f: float) -> float:
-    """0.0 (folded) -> 0.34 (4A cover rupture) -> 1.0 (200 mph pillow) -> 0.44 (vent-cushioned deflate)."""
+    """0.0 (folded inside hub) -> 0.30 (cover rip f=905..930) -> 1.0 (200 mph blast) -> 0.38 (vent deflate)."""
     fi = float(f)
-    if fi < 925.0:
+    if fi < 905.0:
         return 0.0
-    if fi < 1015.0:
-        return lerp(0.02, 0.34, smoothstep(925.0, 1014.0, fi))
-    if fi <= 1080.0:
-        return lerp(0.34, 1.0, smoothstep(1015.0, 1068.0, fi))
-    if fi <= 1410.0:
+    if fi <= 930.0:
+        return lerp(0.02, 0.30, smoothstep(905.0, 930.0, fi))
+    if fi <= 995.0:
+        return lerp(0.30, 1.0, smoothstep(931.0, 988.0, fi))
+    if fi <= 1320.0:
         return 1.0
-    if fi <= 1450.0:
-        return lerp(1.0, 0.92, (fi - 1410.0) / 40.0)
-    if fi <= 1704.0:
-        return lerp(0.96, 0.44, smoothstep(1465.0, 1675.0, fi))
-    if fi <= 1848.0:
-        return lerp(0.44, 0.24, smoothstep(1704.0, 1848.0, fi))
-    return 0.0
+    return lerp(1.0, 0.36, smoothstep(1320.0, 1560.0, fi))
 
 
 def driver_head_offset_y_at(f: float) -> float:
-    """Forward head throw along `-Y` (meters, negative = toward steering wheel)."""
+    """Natural kinetic-chain forward head throw along `-Y` into the inflated cushion."""
     fi = float(f)
-    if fi <= 100.0:
+    if fi <= 120.0:
         return 0.0
-    if fi <= 160.0:
-        return lerp(0.0, -0.05, smoothstep(100.0, 160.0, fi))
-    if fi <= 210.0:
-        return lerp(-0.05, -0.015, smoothstep(160.0, 190.0, fi))
-    if fi < 1261.0:
-        return -0.02
-    if fi <= 1410.0:
-        hit = smoothstep(1261.0, 1334.0, fi)
-        snap = smoothstep(1336.0, 1390.0, fi)
-        return -0.02 - 0.105 * hit + 0.085 * snap
-    if fi <= 1450.0:
-        return lerp(-0.04, -0.02, (fi - 1410.0) / 40.0)
-    if fi <= 1704.0:
-        return lerp(-0.02, -0.135, smoothstep(1465.0, 1620.0, fi))
-    return lerp(-0.11, -0.01, smoothstep(1705.0, 1830.0, fi))
+    if fi <= 165.0:
+        return lerp(0.0, -0.045, smoothstep(120.0, 145.0, fi)) + 0.020 * smoothstep(145.0, 165.0, fi)
+    if fi <= 930.0:
+        return -0.025  # Bullet-time freeze!
+    if fi <= 1320.0:
+        return lerp(-0.025, -0.115, smoothstep(960.0, 1240.0, fi))  # Head glides into inflated pillow
+    if fi <= 1460.0:
+        return lerp(-0.115, -0.135, smoothstep(1320.0, 1420.0, fi))  # Soft sink as rear vents deflate
+    return lerp(-0.135, -0.015, smoothstep(1460.0, 1590.0, fi))      # Safe relief return to headrest
 
 
 def mems_pulse_pos_at(f: float) -> tuple[float, float, float]:
-    """Blazing gold electrical pulse racing cleanly inside X-ray chassis rail & steering column to hub."""
-    u = clamp((float(f) - 211.0) / 119.0)
+    """Blazing gold electrical pulse racing inside X-ray hood & steering column from bumper to hub."""
+    u = clamp((float(f) - 190.0) / 315.0)
     arc = math.sin(math.pi * u)
     return (
-        lerp(BUMPER_MEMS[0], WHEEL_HUB[0], u) - 0.04 * arc,
-        lerp(BUMPER_MEMS[1], WHEEL_HUB[1], u),
-        lerp(BUMPER_MEMS[2], WHEEL_HUB[2], u) + 0.06 * arc,
+        lerp(BUMPER_MEMS[0], WHEEL_HUB[0], u) - 0.03 * arc,
+        lerp(BUMPER_MEMS[1], WHEEL_HUB[1], u) + car_offset_y_at(f),
+        lerp(BUMPER_MEMS[2], WHEEL_HUB[2], u) + 0.05 * arc,
     )
 
 
 def camera_pose_at(f: float) -> CameraPose:
-    """Canonical 6-tuple `(cam, tgt, lens_mm, fstop, focus_dist, roll_deg)` with `<1e-9` loop."""
+    """ONE UNBROKEN continuous camera path (0s -> 27s): crash -> X-Ray column -> inside hub -> pull-out -> vents."""
     fi = clamp(float(f), 1.0, float(TOTAL_FRAMES))
+    cy = car_offset_y_at(fi)
 
-    # 1A (1..90): Symmetrical centered steering-wheel hub & leather rim macro with glowing tear-seam
-    if fi <= 90.0:
-        u = (fi - 1.0) / 89.0
-        return shot_macro_push_in(WHEEL_HUB, 0.56, 0.46, 180.0, 12.0, 56.0, 8.0, u)
+    # Waypoints in car-relative/world space for buttery C1-smooth continuous camera motion!
+    # 1. Crash impact tracking (1..180): low front-3/4 beside speeding car slamming barrier
+    if fi <= 180.0:
+        u = smoothstep(1.0, 180.0, fi)
+        cam = (lerp(-2.35, -1.72, u), cy + lerp(-1.45, -2.55, u), lerp(0.92, 0.98, u))
+        tgt = (-0.25, cy + lerp(-1.55, -1.92, u), lerp(0.72, 0.64, u))
+        return (cam, tgt, lerp(30.0, 36.0, u), 5.6, math.dist(cam, tgt), lerp(-2.0, 3.0, smoothstep(115.0, 150.0, fi)))
 
-    # 1B (91..210): Unobstructed IIHS open-door cutaway cockpit POV (perfect seated headroom & 9&3 grip)
-    if fi <= 210.0:
-        u = (fi - 91.0) / 119.0
-        cam = (-1.20 + 0.06 * u, -0.42 + 0.08 * u, 1.15 - 0.02 * u)
-        tgt = (-0.38, 0.03, 1.07)
-        return (cam, tgt, lerp(25.0, 28.0, u), 6.3, math.dist(cam, tgt), lerp(-2.5, 4.0, smoothstep(100.0, 155.0, fi)))
+    # 2. Seamless X-Ray glide (181..510): follow gold MEMS pulse from bumper straight up X-ray steering column!
+    if fi <= 510.0:
+        u = smoothstep(181.0, 510.0, fi)
+        p = mems_pulse_pos_at(fi)
+        c0, t0 = (-1.72, cy - 2.55, 0.98), (-0.25, cy - 1.92, 0.64)
+        c1, t1 = (-0.72, cy + 0.14, 1.12), (WHEEL_HUB[0], cy + WHEEL_HUB[1], WHEEL_HUB[2])
+        cam = lerp3(c0, c1, u)
+        tgt = lerp3(t0, p, smoothstep(181.0, 260.0, fi)) if fi < 430.0 else lerp3(p, t1, smoothstep(430.0, 510.0, fi))
+        return (cam, tgt, lerp(36.0, 50.0, u), 7.1, math.dist(cam, tgt), lerp(3.0, 0.0, u))
 
-    # 1C (211..330): Exterior front-3/4 translucent Fresnel X-Ray hood + blazing gold MEMS signal dive
-    if fi <= 330.0:
-        u = (fi - 211.0) / 119.0
-        tgt = mems_pulse_pos_at(fi)
-        cam = (tgt[0] - lerp(1.16, 0.78, u), tgt[1] - lerp(0.90, 0.62, u), tgt[2] + lerp(0.42, 0.24, u))
-        return (cam, tgt, lerp(30.0, 44.0, u), 6.3, math.dist(cam, tgt), 0.0)
+    # 3. Inside ACTUAL Steering Wheel Hub (511..930): macro orbit right inside the X-ray wheel hub!
+    if fi <= 930.0:
+        u = smoothstep(511.0, 930.0, fi)
+        hub = (WHEEL_HUB[0], cy + WHEEL_HUB[1] - 0.02, WHEEL_HUB[2])
+        ang = lerp(math.radians(-42.0), math.radians(-18.0), u)
+        rad = lerp(0.46, 0.36, smoothstep(511.0, 720.0, fi)) + 0.10 * smoothstep(840.0, 930.0, fi)
+        cam = (hub[0] + rad * math.sin(ang), hub[1] + rad * math.cos(ang), hub[2] + lerp(0.08, 0.05, u))
+        return (cam, hub, lerp(50.0, 52.0, smoothstep(511.0, 760.0, fi)), 11.0, math.dist(cam, hub), 0.0)
 
-    # 2 (331..588): Stage 2 Macro Cutaway of steel inflator canister + electric squib spark
-    if fi <= 588.0:
-        u = (fi - 331.0) / 257.0
-        return shot_cutaway_orbit(CANISTER_ORIGIN, lerp(0.46, 0.36, u), -28.0, 22.0, 22.0, 66.0, 11.0, u)
+    # 4. Pull-Out -> 200 mph Cover Rip & Cushion Catch (931..1290): reverse glide to side-3/4 cockpit profile
+    if fi <= 1290.0:
+        u = smoothstep(931.0, 1050.0, fi)
+        u2 = smoothstep(1050.0, 1290.0, fi)
+        c_hub = (WHEEL_HUB[0] + 0.46 * math.sin(math.radians(-18.0)), cy + WHEEL_HUB[1] - 0.02 + 0.46 * math.cos(math.radians(-18.0)), WHEEL_HUB[2] + 0.05)
+        c_mid = (-1.44, cy + 0.04, 1.13)
+        c_end = (-1.46, cy - 0.18, 1.14)
+        cam = lerp3(c_hub, c_mid, u) if fi <= 1050.0 else lerp3(c_mid, c_end, u2)
+        tgt = (-0.38, cy + lerp(-0.24, 0.02, u), lerp(1.04, 1.08, u))
+        return (cam, tgt, lerp(52.0, 30.0, u), 11.0, math.dist(cam, tgt), lerp(0.0, -2.5, u) * (1.0 - u2))
 
-    # 3 (589..900): Stage 2 Propellant pellet eruption + electric-cyan N2 gas jet surge upward
-    if fi <= 900.0:
-        u = (fi - 589.0) / 311.0
-        tgt = (CANISTER_ORIGIN[0], CANISTER_ORIGIN[1], CANISTER_ORIGIN[2] + 0.05 * u)
-        return shot_cutaway_orbit(tgt, lerp(0.44, 0.56, u), 24.0, -30.0, 16.0, 56.0, 9.0, u)
-
-    # 4A (901..1014): 10,000 FPS Macro Horn-Cover Rupture (flaps bulge & rip open as nylon erupts!)
-    if fi <= 1014.0:
-        u = (fi - 901.0) / 113.0
-        tgt = (WHEEL_HUB[0], WHEEL_HUB[1] + lerp(0.02, 0.05, u), WHEEL_HUB[2] + 0.005)
-        cam = (WHEEL_HUB[0] - lerp(0.28, 0.34, u), WHEEL_HUB[1] + lerp(0.24, 0.28, u), WHEEL_HUB[2] + lerp(0.07, 0.04, u))
-        return (cam, tgt, lerp(48.0, 42.0, u), 7.1, math.dist(cam, tgt), lerp(-2.0, -5.0, u))
-
-    # 4B (1015..1260): 200 mph Rupture Climax (full rugged driver head + reactive hands + exploding airbag)
-    if fi <= 1260.0:
-        u = (fi - 1015.0) / 245.0
-        cam = (lerp(-1.46, -1.40, u), lerp(0.00, 0.06, u), lerp(1.13, 1.15, u))
-        tgt = (-0.38, 0.02, 1.07)
-        return (cam, tgt, lerp(28.0, 31.0, u), 9.0, math.dist(cam, tgt), lerp(0.0, -3.0, u))
-
-    # 5 (1261..1704): Late Twist — Sealed concrete hit -> optical rewind -> Rear-vent pillow deflation!
-    if fi <= 1704.0:
-        u = (fi - 1261.0) / 443.0
-        cam = (lerp(-1.46, -1.44, u), lerp(0.10, -0.34, u), lerp(1.15, 1.13, u))
-        tgt = (-0.38, lerp(0.04, -0.02, u), 1.07)
-        return (cam, tgt, lerp(31.0, 34.0, u), 11.0, math.dist(cam, tgt), 0.0)
-
-    # 6A (1705..1848): Calm safe exhale inside open-cutaway cockpit (full driver face + slumped pillow)
-    if fi <= 1848.0:
-        u = (fi - 1705.0) / 143.0
-        cam = (lerp(-1.34, -1.16, u), lerp(-0.14, -0.38, u), lerp(1.16, 1.13, u))
-        tgt = (-0.38, lerp(0.06, -0.04, u), lerp(1.12, 1.06, u))
-        return (cam, tgt, lerp(29.0, 36.0, u), 9.0, math.dist(cam, tgt), 0.0)
-
-    # 6B (1849..1920): Smooth whip-pan match-cut returning with <1e-9 exact closure onto f=1.0
-    return shot_whip_pan_loop(camera_pose_at(1848.0), camera_pose_at(1.0), (fi - 1848.0) / 72.0)
+    # 5. Rear-Vent Orbit & Safe Exhale Payoff (1291..1560) -> smooth loop return (1561..1620)
+    if fi <= 1560.0:
+        u = smoothstep(1291.0, 1560.0, fi)
+        cam = (lerp(-1.46, -1.68, u), cy + lerp(-0.18, -0.58, u), lerp(1.14, 1.22, u))
+        tgt = (-0.38, cy + lerp(0.02, -0.06, u), lerp(1.08, 1.09, u))
+        return (cam, tgt, lerp(30.0, 28.0, u), 9.0, math.dist(cam, tgt), 0.0)
+    from studio_camera_presets import shot_whip_pan_loop
+    return shot_whip_pan_loop(camera_pose_at(1560.0), camera_pose_at(1.0), (fi - 1560.0) / 60.0)
 
 
 def _box(c: tuple[float, float, float], r: float, depth_span: float | None = None) -> dict[str, Any]:
@@ -287,14 +261,9 @@ def _box(c: tuple[float, float, float], r: float, depth_span: float | None = Non
 
 
 SUBSHOT_AABBS: dict[str, Any] = {
-    "1A_hook_macro": _box(WHEEL_HUB, 0.025, depth_span=0.016),
-    "1B_apillar_impact": _box((-0.38, 0.06, 1.08), 0.14),
-    "1C_sensor_dive": lambda f: _box(mems_pulse_pos_at(f), 0.10),
-    "2_canister_squib": _box(CANISTER_ORIGIN, 0.024, depth_span=0.015),
-    "3_nitrogen_surge": _box((40.0, 0.0, 1.03), 0.036, depth_span=0.022),
-    "4A_cover_rupture": _box((WHEEL_HUB[0], WHEEL_HUB[1] + 0.03, WHEEL_HUB[2]), 0.032, depth_span=0.022),
-    "4B_200mph_blast": _box((-0.38, 0.02, 1.07), 0.16),
-    "5_vent_rewind_twist": _box((-0.38, 0.02, 1.07), 0.12),
-    "6A_payoff_exhale": lambda f: _box(camera_pose_at(f)[1], 0.12, depth_span=0.05),
-    "6B_loop_return": lambda f: _box(camera_pose_at(f)[1], 0.014, depth_span=0.014),
+    "1_crash_impact": lambda f: _box(camera_pose_at(f)[1], 0.16),
+    "2_xray_mems_dive": lambda f: _box(camera_pose_at(f)[1], 0.04, depth_span=0.02),
+    "3_hub_internal_blast": lambda f: _box(camera_pose_at(f)[1], 0.025, depth_span=0.016),
+    "4_200mph_rupture": lambda f: _box(camera_pose_at(f)[1], lerp(0.028, 0.14, smoothstep(931.0, 1050.0, f)), depth_span=0.022),
+    "5_rear_vent_payoff": lambda f: _box(camera_pose_at(f)[1], 0.12 if f <= 1560 else 0.02, depth_span=0.02),
 }

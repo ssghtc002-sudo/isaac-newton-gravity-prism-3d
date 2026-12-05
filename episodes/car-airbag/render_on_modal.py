@@ -25,7 +25,7 @@ ASSET_URL = "https://raw.githubusercontent.com/ssghtc002-sudo/isaac-newton-gravi
 EPISODE_SUBDIR, SAFE_NAME = "episodes/car-airbag", "car_airbag"
 STUDIO_VOLUME_NAME, STUDIO_MOUNT_PATH = "studio-cc0-volume", "/mnt/studio_cache"
 TURBO_GPU_POOL, QA_GPU_POOL, BATCH_SCALEDOWN_S = ["RTX-PRO-6000", "L40S"], ["L40S", "L4"], 15
-TOTAL_FRAMES, FPS = 1920, 60
+TOTAL_FRAMES, FPS = 1620, 60
 
 app = modal.App(APP_NAME)
 studio_volume = modal.Volume.from_name(STUDIO_VOLUME_NAME, create_if_missing=True)

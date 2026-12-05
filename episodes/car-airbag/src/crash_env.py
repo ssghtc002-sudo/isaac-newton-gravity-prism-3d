@@ -58,8 +58,7 @@ def _key_energy(light_obj: Any, pairs: tuple[tuple[int, float], ...], const_fram
     else: SA.set_fcurve_interp(ld, interp="CONSTANT", frames=const_frames, data_paths=("energy",))
 
 def _key_stage_energy(light_obj: Any, s1_val: float, s2_val: float, total_frames: int) -> None:
-    b1e, b2s, b3e, b4s = C.BEATS["B1"][1], C.BEATS["B2"][0], C.BEATS["B3"][1], C.BEATS["B4"][0]
-    _key_energy(light_obj, ((1, s1_val), (b1e, s1_val), (b2s, s2_val), (b3e, s2_val), (b4s, s1_val), (total_frames, s1_val)))
+    _key_energy(light_obj, ((1, s1_val), (total_frames, s1_val)))
 
 def _descendants(root: Any) -> list[Any]:
     out, stack = [], list(root.children)
@@ -166,20 +165,16 @@ def _build_sedan(col: Any, mats: dict[str, Any], s1_root: Any, total_frames: int
                                  ("Chassis_DriverSill", (0.12, 1.90, 0.34), (-0.82, 0.05, 0.38), m_body), ("Chassis_PassSide", (0.12, 2.20, 0.82), (0.82, 0.15, 0.72), m_body),
                                  ("Chassis_SeatBack", (0.50, 0.12, 0.72), (C.DRIVER_POS[0], C.DRIVER_POS[1] + 0.28, 0.74), m_seat)):
             _bm_obj(nm, _box_bm(*sc, bevel=0.018), mat, col, parent=sedan, loc=loc)
-    base_y, f_imp, f_pre, f_lp0 = float(sedan.location.y), C.EV["bumper_impact"], C.EV["pretensioner_fire"], C.SUBSHOTS["6B_loop_return"][0]
-    for f, dy, rx in ((1, 0.0, 0.0), (f_imp - 1, 0.0, 0.0), (f_imp + 11, -0.016, 0.012), (f_imp + 33, -0.006, 0.005), (f_pre, -0.008, 0.003), (f_lp0 - 1, -0.008, 0.003), (total_frames, 0.0, 0.0)):
-        sedan.location.y, sedan.rotation_euler.x = base_y + dy, rx
-        sedan.keyframe_insert(data_path="location", index=1, frame=f); sedan.keyframe_insert(data_path="rotation_euler", index=0, frame=f)
-    # Translucent cyan Fresnel X-Ray cutaway over front hood/fender ONLY during 1C_sensor_dive (f=211..330)!
+    # Single-scene continuous car motion: sedan parented directly to Car_Motion_Root (races +4.8m -> slams wall at f=120!)
+    # Translucent cyan Fresnel X-Ray cutaway over front hood/fender/dash ONLY during Beats 2 & 3 (f=181..930)!
     xmask = bpy.data.objects.new("XRay_Hood_Mask", None); xmask.parent, xmask.location = s1_root, (-0.38, -1.18, 0.78); col.objects.link(xmask)
-    c0, c1 = C.SUBSHOTS["1C_sensor_dive"]
+    c0, c1 = C.BEATS["B2"][0], C.BEATS["B3"][1]
     for obj in _descendants(sedan):
         if obj.type == "MESH" and obj.data and not obj.hide_render and min((obj.matrix_world @ Vector(c)).y for c in obj.bound_box) < -0.45:
-            for mat in studio_vfx.inject_spatial_xray(obj, xmask, radius_m=1.28, feather_m=0.20, rim_color=(0.18, 0.88, 1.0), rim_strength=2.2):
+            for mat in studio_vfx.inject_spatial_xray(obj, xmask, radius_m=1.35, feather_m=0.22, rim_color=(0.18, 0.88, 1.0), rim_strength=2.2):
                 if (vn := mat.node_tree.nodes.get("XRayEnable")) is not None:
-                    for fk, ev in ((1, 0.0), (c0 - 1, 0.0), (c0, 1.0), (c1, 1.0), (c1 + 1, 0.0), (total_frames, 0.0)):
+                    for fk, ev in ((1, 0.0), (c0 - 1, 0.0), (c0 + 25, 1.0), (c1 - 10, 1.0), (c1 + 5, 0.0), (total_frames, 0.0)):
                         vn.outputs[0].default_value = ev; vn.outputs[0].keyframe_insert("default_value", frame=fk)
-                    SA.set_fcurve_interp(mat.node_tree, interp="CONSTANT")
     return sedan
 
 def _build_lab_hall(col: Any, mats: dict[str, Any], s1_root: Any) -> dict[str, Any]:
@@ -319,28 +314,20 @@ def _build_stage2_chamber(col: Any, mats: dict[str, Any], s2_root: Any, total_fr
 
 def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
     """Assemble Enclosed IIHS Crash-Test Lab + Open-Cutaway Volvo S90 + Stage 2 Engineering Test Bench."""
-    s1, s2 = roots["stage1"], roots["stage2"]
+    s1, car = roots["stage1"], roots.get("car", roots["stage1"])
     world, hall = _apply_hdri_and_keyframe(total_frames), _build_lab_hall(col, mats, s1)
     s1_lights = [
         _area_light("Light_S1_StrobeBank_Front", (0.0, -1.65, 3.45), (0.0, -1.55, 0.75), (0.90, 0.96, 1.0), 420.0, 2.6, 1.1, col, s1),
         _area_light("Light_S1_StrobeBank_Mid", (-0.25, 0.25, 3.45), (-0.35, 0.15, 1.05), (0.90, 0.96, 1.0), 460.0, 2.6, 1.1, col, s1),
-        _area_light("Light_S1_CockpitKey", (-1.65, -0.35, 1.48), (-0.38, 0.12, 1.14), (1.0, 0.96, 0.91), 180.0, 0.75, 0.55, col, s1),
-        _area_light("Light_S1_CockpitRim", (1.35, 1.15, 1.85), (-0.38, 0.10, 1.12), (0.68, 0.88, 1.0), 240.0, 1.2, 0.65, col, s1),
-        _area_light("Light_S1_DashBounce", (-0.38, -0.45, 0.95), (-0.38, 0.22, 1.16), (1.0, 0.62, 0.26), 18.0, 0.42, 0.18, col, s1),
+        _area_light("Light_S1_CockpitKey", (-1.65, -0.35, 1.48), (-0.38, 0.12, 1.14), (1.0, 0.96, 0.91), 180.0, 0.75, 0.55, col, car),
+        _area_light("Light_S1_CockpitRim", (1.35, 1.15, 1.85), (-0.38, 0.10, 1.12), (0.68, 0.88, 1.0), 240.0, 1.2, 0.65, col, car),
+        _area_light("Light_S1_DashBounce", (-0.38, -0.45, 0.95), (-0.38, 0.22, 1.16), (1.0, 0.62, 0.26), 18.0, 0.42, 0.18, col, car),
         _area_light("Light_S1_AmberWall_Front", (3.90, -2.20, 2.55), (5.45, -1.20, 1.10), (1.0, 0.52, 0.12), 420.0, 1.1, 0.65, col, s1),
         _area_light("Light_S1_AmberWall_Rear", (3.90, 2.35, 2.55), (5.45, 1.60, 1.10), (1.0, 0.52, 0.12), 380.0, 1.1, 0.65, col, s1),
         _area_light("Light_S1_BumperAccent", (-1.65, -3.15, 1.85), C.BUMPER_MEMS, (0.95, 0.97, 1.0), 210.0, 1.1, 0.65, col, s1),
     ]
-    for lo in s1_lights:
-        _key_stage_energy(lo, float(lo.data.energy), 0.0, total_frames)
-    # Optical cyan-white rewind strobe pulse at EV["rewind_flash"] (replaces deleted hula-hoop!)
-    fr = C.EV["rewind_flash"]
-    l_rew = _area_light("Light_S1_RewindStrobe", (-1.10, -0.10, 1.85), (-0.38, 0.02, 1.07), (0.65, 0.94, 1.0), 0.0, 1.4, 0.9, col, s1)
-    _key_energy(l_rew, ((1, 0.0), (fr - 7, 0.0), (fr, 520.0), (fr + 7, 0.0), (total_frames, 0.0)), (1, fr - 7, fr + 7, total_frames))
-    s1_lights.append(l_rew)
-    sedan, (barrier, lamp) = _build_sedan(col, mats, s1, total_frames), _build_barrier_and_lamp(col, mats, s1)
-    (windshield, shards), (pretensioner, fiducials) = _build_windshield_and_shards(col, mats, s1, total_frames), _build_pretensioner_and_fiducials(col, mats, s1, total_frames)
-    s2_backdrop, s2_bench, s2_lights = _build_stage2_chamber(col, mats, s2, total_frames)
+    sedan, (barrier, lamp) = _build_sedan(col, mats, car, total_frames), _build_barrier_and_lamp(col, mats, s1)
+    (windshield, shards), (pretensioner, fiducials) = _build_windshield_and_shards(col, mats, s1, total_frames), _build_pretensioner_and_fiducials(col, mats, car, total_frames)
     return {"world": world, "ground": hall["ground"], "lab_hall": hall, "sedan_root": sedan, "barrier_root": barrier, "lamp_root": lamp,
             "windshield": windshield, "headlight_shards": shards, "pretensioner": pretensioner, "fiducials": fiducials,
-            "stage1_lights": s1_lights, "stage2_lights": s2_lights, "stage2_backdrop": s2_backdrop, "stage2_bench": s2_bench}
+            "stage1_lights": s1_lights, "stage2_lights": [], "stage2_backdrop": None, "stage2_bench": None}

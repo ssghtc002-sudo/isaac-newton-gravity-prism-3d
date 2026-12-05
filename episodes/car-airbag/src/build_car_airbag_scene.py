@@ -98,24 +98,30 @@ def build_scene(
     )
 
     col = scene.collection
+    car_root = _make_empty("Car_Motion_Root", (0.0, C.car_offset_y_at(1), 0.0), col)
+    for f in range(1, C.TOTAL_FRAMES + 1, 2):
+        car_root.location = (0.0, C.car_offset_y_at(f), 0.0)
+        car_root.rotation_euler = (C.car_pitch_rad_at(f), 0.0, 0.0)
+        car_root.keyframe_insert("location", frame=f)
+        car_root.keyframe_insert("rotation_euler", frame=f)
     roots = {
         "stage1": _make_empty("Root_Stage1", C.STAGE1_ORIGIN, col),
+        "car": car_root,
         "hero": _make_empty("Root_Hero", C.HERO_ORIGIN, col),
-        "stage2": _make_empty("Root_Stage2", C.STAGE2_ORIGIN, col),
+        "stage2": car_root,  # Unified single-scene continuous world (inflator lives INSIDE steering wheel!)
     }
     mats = airbag_materials.build_all_materials(roots)
     env = crash_env.build_environment(col, mats, roots, total_frames=C.TOTAL_FRAMES)
 
-    need_stage1 = not target_frames or any(f <= C.BEATS["B1"][1] or f >= C.BEATS["B4"][0] for f in target_frames)
-    wheel = hero_wheel.build_hero_wheel_and_airbag(col, mats, roots, total_frames=C.TOTAL_FRAMES) if need_stage1 else {}
+    wheel = hero_wheel.build_hero_wheel_and_airbag(col, mats, roots, total_frames=C.TOTAL_FRAMES)
     inflator = hero_inflator.build_hero_inflator(col, mats, roots, total_frames=C.TOTAL_FRAMES)
-    chars = driver_character.build_driver_character(col, mats, roots, total_frames=C.TOTAL_FRAMES) if need_stage1 else {}
+    chars = driver_character.build_driver_character(col, mats, roots, total_frames=C.TOTAL_FRAMES)
     cam_obj = cinema_camera.build_cinema_camera(col)
 
     scene.camera = cam_obj
     scene.frame_set(target_frames[0] if target_frames else 1)
     bpy.context.view_layer.update()
-    print(f"[Build DONE] `car-airbag` assembled in {time.time() - t0:.1f}s (stage1={need_stage1})", flush=True)
+    print(f"[Build DONE] `car-airbag` single-scene continuous crash assembled in {time.time() - t0:.1f}s", flush=True)
     return {"scene": scene, "local_roots": roots, "materials": mats, "env": env, "wheel": wheel, "inflator": inflator, "chars": chars, "camera": cam_obj}
 
 
@@ -151,7 +157,7 @@ def main() -> int:
     out_dir = Path(args.frames_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     for f in flist:
-        scene.render.motion_blur_shutter = 0.60 if C.BEATS["B4"][0] <= f <= C.BEATS["B4"][1] else 0.45
+        scene.render.motion_blur_shutter = 0.60 if (f <= 125 or C.BEATS["B4"][0] <= f <= C.BEATS["B4"][1]) else 0.45
         scene.view_settings.exposure = -0.35
         scene.frame_set(f)
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")

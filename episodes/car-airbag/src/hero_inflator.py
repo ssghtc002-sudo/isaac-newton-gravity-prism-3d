@@ -136,9 +136,9 @@ def _build_stage1_mems(col: Any, mats: dict[str, Any], root_s1: Any, total_frame
     _mesh_from_bm("MEMS_Gold_Traces", bm, col, _mat(mats, "MEMS_Gold"), mems, smooth=False)
     p0, p1 = Vector(C.BUMPER_MEMS), Vector(C.WHEEL_HUB); axis = (p1 - p0).normalized()
     u_vec = axis.cross(Vector((0.0, 0.0, 1.0))).normalized(); v_vec = u_vec.cross(axis).normalized()
-    c0, c1 = C.SUBSHOTS["1C_sensor_dive"]; c_span = float(c1 - c0)
-    harness = _curve_obj("MEMS_Wire_Harness", [C.mems_pulse_pos_at(c0 + c_span * i / 24.0) for i in range(25)], col, _mat(mats, "Wire_Harness"), 0.0055, root_s1)
-    _curve_obj("MEMS_Wire_Braid", [tuple(Vector(C.mems_pulse_pos_at(c0 + c_span * i / 48.0)) + 0.0062 * (math.cos(i * 0.9) * u_vec + math.sin(i * 0.9) * v_vec)) for i in range(49)], col, _mat(mats, "MEMS_Gold"), 0.0018, root_s1)
+    c0, c1 = C.BEATS["B2"][0], C.BEATS["B2"][1]; c_span = float(c1 - c0)
+    harness = _curve_obj("MEMS_Wire_Harness", [tuple(Vector(C.mems_pulse_pos_at(c0 + c_span * i / 24.0)) - Vector((0.0, C.car_offset_y_at(c0 + c_span * i / 24.0), 0.0))) for i in range(25)], col, _mat(mats, "Wire_Harness"), 0.0055, root_s1)
+    _curve_obj("MEMS_Wire_Braid", [tuple(Vector(C.mems_pulse_pos_at(c0 + c_span * i / 48.0)) - Vector((0.0, C.car_offset_y_at(c0 + c_span * i / 48.0), 0.0)) + 0.0062 * (math.cos(i * 0.9) * u_vec + math.sin(i * 0.9) * v_vec)) for i in range(49)], col, _mat(mats, "MEMS_Gold"), 0.0018, root_s1)
     m_pulse = _mat(mats, "MEMS_Pulse")
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.028)
     orb = _mesh_from_bm("MEMS_Pulse_Orb", bm, col, m_pulse, None, C.BUMPER_MEMS, shadow=False)
@@ -256,8 +256,11 @@ def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_b
 
 def _build_stage2_canister(col: Any, mats: dict[str, Any], root_s2: Any, total_frames: int) -> dict[str, Any]:
     m_steel, m_cap, m_gas = _mat(mats, "Canister_Steel"), _mat(mats, "Canister_CutCap"), _mat(mats, "Nitrogen_Gas")
+    # Mount steel inflator canister scaled 0.56x literally INSIDE the real steering wheel hub (ZERO Stage 2!)
     c_root = bpy.data.objects.new("Inflator_Canister_Root", None)
-    c_root.parent, c_root.location = root_s2, tuple(Vector(C.CANISTER_ORIGIN) - (Vector(root_s2.location) if root_s2 else Vector((0.0, 0.0, 0.0)))); col.objects.link(c_root)
+    c_root.parent, c_root.location = root_s2, C.CANISTER_ORIGIN
+    c_root.rotation_euler = (math.radians(-70.0), 0.0, math.radians(180.0))
+    c_root.scale = (0.56, 0.56, 0.56); col.objects.link(c_root)
     flange, z_fl_bot = _build_canister_base_and_bench(col, mats, root_s2, c_root)
     prof = [(0.012, -0.028), (0.088, -0.028), (0.088, 0.008), (0.097, 0.008), (0.097, 0.016), (0.088, 0.016), (0.088, 0.028), (0.044, 0.028), (0.042, 0.021), (0.070, 0.021), (0.072, 0.018), (0.072, -0.018), (0.069, -0.021), (0.012, -0.021)]
     housing = _mesh_from_bm("Canister_Housing", _revolve(prof, 64), col, m_steel, c_root, extra_mats=(m_cap,))
@@ -316,16 +319,14 @@ def _register_odometer_handler() -> None:
     handlers.append(car_airbag_odometer_update)
 
 def build_hero_inflator(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Build Stage 1 MEMS pulse, Stage 2 Cinema V2 cutaway inflator, and dual diegetic odometers."""
-    root_s1, root_s2 = roots.get("stage1"), roots.get("stage2")
-    s1, s2 = _build_stage1_mems(col, mats, root_s1, total_frames), _build_stage2_canister(col, mats, root_s2, total_frames)
+    """Build in-car MEMS pulse, IN-HUB steering-wheel cutaway inflator & dashboard odometer (Single Scene!)."""
+    root_car = roots.get("car", roots.get("stage1"))
+    s1, s2 = _build_stage1_mems(col, mats, root_car, total_frames), _build_stage2_canister(col, mats, root_car, total_frames)
     font_data = None
     for p in (Path(__file__).resolve().parent.parent / "subtitles/fonts/DejaVuSans-Bold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")):
         if p.is_file():
             try: font_data = bpy.data.fonts.load(str(p), check_existing=True); break
             except Exception: pass
-    s2_off = tuple(Vector((40.0, 0.0, 1.13)) - (Vector(root_s2.location) if root_s2 else Vector((0.0, 0.0, 0.0))))
-    od1 = _build_odometer_unit("Stage1", col, mats, root_s1, (-0.38, -0.26, 1.24), (2.0, 0.0, -56.0), (0.078, 0.026), 0.038, font_data)
-    od2 = _build_odometer_unit("Stage2", col, mats, root_s2, s2_off, (-16.0, 0.0, 0.0), (0.056, 0.019), 0.0, font_data)
+    od1 = _build_odometer_unit("Stage1", col, mats, root_car, (-0.38, -0.26, 1.24), (2.0, 0.0, -56.0), (0.078, 0.026), 0.038, font_data)
     _register_odometer_handler()
-    return {**s1, **s2, "odometers": {"stage1": od1, "stage2": od2}}
+    return {**s1, **s2, "odometers": {"stage1": od1}}

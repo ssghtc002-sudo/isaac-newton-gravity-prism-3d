@@ -164,8 +164,8 @@ def _build_seatbelt(col: Any, mats: dict[str, Any], rig: Any, root: Any) -> Any:
     obj.parent = root; _link_col(obj, col); obj.shape_key_add(name="Basis", from_mix=False)
     sk = obj.shape_key_add(name="Pretensioner_Tight", from_mix=False)
     for i, co in enumerate(v_taut): sk.data[i].co = co
-    pf, b6_0, lp0 = C.EV["pretensioner_fire"], C.BEATS["B6"][0], C.SUBSHOTS["6B_loop_return"][0]
-    for f, val in ((1, 0.0), (pf - 1, 0.0), (pf + 8, 1.04), (pf + 16, 1.0), (b6_0 - 1, 1.0), (lp0 - 40, 0.55), (lp0 + 20, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    pf, b5_0 = C.EV["pretensioner_fire"], C.BEATS["B5"][0]
+    for f, val in ((1, 0.0), (pf - 1, 0.0), (pf + 8, 1.04), (pf + 16, 1.0), (b5_0 + 180, 1.0), (C.TOTAL_FRAMES, 0.55)):
         sk.value = val; sk.keyframe_insert("value", frame=f)
     return obj
 
@@ -181,25 +181,22 @@ def _set_wheel_grip(rig: Any, side: str, curl: float, frame: int) -> None:
                     pb.keyframe_insert("rotation_euler", frame=frame)
 
 def _pose_driver_frame(rig: Any, f: int) -> None:
-    """Deterministic tucked 9&3 driving, alarmed furrow/shock, 200mph recoil & warm relief (32s/1920f)."""
+    """Single-scene continuous driver acting: driving -> panic brace -> pretensioner yank -> 200mph recoil -> exhale."""
     t, off_y = (f - 1) / float(C.FPS), C.driver_head_offset_y_at(f)
-    vel_y = C.driver_head_offset_y_at(min(C.TOTAL_FRAMES, f + 2)) - C.driver_head_offset_y_at(max(1, f - 2))
-    f_imp, f_pre, f_b1_end = C.EV["bumper_impact"], C.EV["pretensioner_fire"], C.BEATS["B1"][1]
-    f_4a0, f_4b0, f_nv, f_rew, f_vo = C.SUBSHOTS["4A_cover_rupture"][0], C.SUBSHOTS["4B_200mph_blast"][0], C.EV["no_vent_hit"], C.EV["rewind_flash"], C.EV["vent_open"]
-    f_b60, f_lp0 = C.BEATS["B6"][0], C.SUBSHOTS["6B_loop_return"][0]
-    fwd, breath, brace = -off_y, math.sin(t * 2.1) * 0.55, C.smoothstep(f_imp, f_pre, f) * (1.0 - C.smoothstep(f_b60 - 1, f_lp0 - 1, f))
+    f_imp, f_pre, f_b40, f_b50 = C.EV["bumper_impact"], C.EV["pretensioner_fire"], C.BEATS["B4"][0], C.BEATS["B5"][0]
+    fwd, breath, brace = -off_y, math.sin(t * 2.1) * 0.55, C.smoothstep(f_imp - 15, f_imp + 15, f) * (1.0 - C.smoothstep(f_b50 + 120, C.TOTAL_FRAMES, f))
     for su, sgn in (("L", 1.0), ("R", -1.0)):
         mc.set_bone_char_rot(rig, f"thigh01.{su}", -84.0 + 1.5 * brace, 3.0 * sgn, 4.0 * sgn, frame=f)
         mc.set_bone_char_rot(rig, f"shin01.{su}", 78.0 - 2.0 * brace, 0.0, 0.0, frame=f)
         mc.set_bone_char_rot(rig, f"foot.{su}", -10.0, 0.0, 0.0, frame=f)
-    whip, pt = (-C.clamp(vel_y * 210.0, 0.0, 24.0) if f_nv - 5 <= f <= f_rew - 15 else 0.0), fwd * 110.0
+    pt = fwd * 115.0
     for b, rx, rz in (("spine01", -8.0 + pt * 0.16 + breath * 0.35, 0.0), ("spine02", pt * 0.24 + breath * 0.45, 0.0),
-                      ("spine03", pt * 0.30 + breath * 0.55, 0.0), ("neck01", 4.0 + pt * 0.18 + whip * 0.45, 0.0),
-                      ("head", 3.0 + pt * 0.22 + whip * 0.65, math.sin(t * 0.9) * 1.1)):
+                      ("spine03", pt * 0.30 + breath * 0.55, 0.0), ("neck01", 4.0 + pt * 0.22, 0.0),
+                      ("head", 3.0 + pt * 0.28, math.sin(t * 0.9) * 1.1)):
         mc.set_bone_char_rot(rig, b, rx, 0.0, rz, frame=f)
 
-    # Exact 2-Bone IK onto calculated 9 & 3 o'clock wheel rim bolsters with relaxed lowered elbows!
-    if f <= f_4b0 - 20 or f >= f_lp0 + 10:
+    # Hands locked cleanly on 9&3 steering rim until 200 mph blast blows them back!
+    if f < f_b40:
         for su, sgn, tgt_w, pole_w in (("L", 1.0, C.WRIST_GRIP_L, (-0.14, 0.08, 0.68)), ("R", -1.0, C.WRIST_GRIP_R, (-0.62, 0.08, 0.68))):
             mc.set_bone_char_rot(rig, f"clavicle.{su}", -2.5, -sgn * 2.0, -sgn * 5.0, frame=f)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"hand.{su}", tgt_w, pole_w, (f"upperarm02.{su}", f"lowerarm02.{su}"), frame=f)
@@ -208,38 +205,33 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
                 pb.keyframe_insert("rotation_euler", frame=f)
             _set_wheel_grip(rig, su, 72.0 + 8.0 * brace, frame=f)
     else:
-        calm = C.smoothstep(f_b60, f_lp0 - 15, f)
+        calm = C.smoothstep(f_b50 + 80, C.TOTAL_FRAMES - 20, f)
         for su, sgn in (("L", 1.0), ("R", -1.0)):
             ua = (C.lerp(-34.0, -10.0, calm), sgn * C.lerp(28.0, 44.0, calm), sgn * C.lerp(-6.0, -12.0, calm))
             la = (C.lerp(-52.0, -30.0, calm), sgn * C.lerp(2.0, 6.0, calm), sgn * C.lerp(-10.0, -16.0, calm))
             mc.apply_arm_with_clavicle(rig, su, ua, la, frame=f)
-            mc.apply_hand_gesture(rig, su.lower(), "shock" if f < f_b60 else "relaxed", frame=f)
+            mc.apply_hand_gesture(rig, su.lower(), "shock" if f < f_b50 + 80 else "relaxed", frame=f)
 
     jaw, brow, smile = 0.5, 0.05, 0.0
-    if f_imp <= f <= C.SUBSHOTS["1B_apillar_impact"][1]:
-        u = C.smoothstep(f_imp, f_imp + 28, f); jaw, brow = C.lerp(0.5, 9.8, u) - 2.0 * C.smoothstep(f_pre, f_pre + 40, f), C.lerp(0.05, -0.85, u)
-    elif C.SUBSHOTS["1C_sensor_dive"][0] <= f <= f_b1_end: jaw, brow = 5.5, -0.65
-    elif f_4a0 <= f < f_4b0: jaw, brow = 6.5, -0.55
-    elif f_4b0 <= f <= f_rew - 18: jaw, brow = min(10.8, 8.8 + (2.0 * C.smoothstep(f_nv - 5, f_nv + 18, f) if f >= f_nv - 5 else 0.0)), -0.85
-    elif f_rew - 17 <= f < f_vo + 85:
-        u = C.smoothstep(f_vo, f_vo + 85, f); jaw, brow = C.lerp(5.5, 3.0, u), C.lerp(-0.55, -0.10, u)
-    elif f_vo + 85 <= f < f_lp0:
-        u = C.smoothstep(f_vo + 85, f_b60 + 35, f)
+    if f_imp - 12 <= f < f_b40:
+        u = C.smoothstep(f_imp - 12, f_imp + 20, f); jaw, brow = C.lerp(0.5, 9.2, u), C.lerp(0.05, -0.85, u)
+    elif f_b40 <= f < f_b50 + 60:
+        jaw, brow = 9.5, -0.85
+    elif f >= f_b50 + 60:
+        u = C.smoothstep(f_b50 + 60, C.TOTAL_FRAMES - 30, f)
         exhale = 1.6 * math.sin(C.clamp((f - C.EV["payoff_exhale"]) / 45.0) * math.pi) if C.EV["payoff_exhale"] <= f <= C.EV["payoff_exhale"] + 45 else 0.0
-        jaw, brow, smile = C.lerp(3.0, 1.4, u) + exhale, C.lerp(-0.10, 0.24, u), C.lerp(0.18, 0.58, u)
-    elif f >= f_lp0:
-        u = C.smoothstep(f_lp0, C.TOTAL_FRAMES - 4, f); jaw, brow, smile = C.lerp(1.4, 0.5, u), C.lerp(0.24, 0.05, u), C.lerp(0.58, 0.0, u)
+        jaw, brow, smile = C.lerp(4.0, 1.4, u) + exhale, C.lerp(-0.20, 0.24, u), C.lerp(0.15, 0.58, u)
 
     mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(10.5, jaw), brow_lift=brow, smile=smile, blink_period=3.4, blink_phase=0.6, eye_yaw_deg=0.0, eye_pitch_deg=-2.5)
-    if f_imp <= f <= C.SUBSHOTS["1B_apillar_impact"][1] or f_4b0 <= f <= f_rew - 18:
+    if f_imp - 12 <= f < f_b40 + 60:
         for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -6.5, 0.0, 0.0, frame=f)
-    elif f_vo <= f <= C.BEATS["B5"][1] - 20:
-        lid = C.lerp(10.0, 2.0, C.smoothstep(f_vo, C.BEATS["B5"][1] - 20, f))
+    elif f_b40 + 60 <= f <= f_b50 + 120:
+        lid = C.lerp(10.0, 2.0, C.smoothstep(f_b40 + 60, f_b50 + 120, f))
         for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
 
 def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
-    """Spawn V5 Rugged Stylish Male Driver: short masculine hair, warm tan skin, obsidian jacket & exact 9&3 grip."""
-    root = roots.get("stage1")
+    """Spawn Real Rigged Driver parented to Car_Motion_Root (moves with car at 60 km/h -> wall impact!)."""
+    root = roots.get("car", roots.get("stage1"))
     cfg = {
         "age": 0.48, "gender": 1.0, "muscle": 0.72, "weight": 0.52, "height": 0.58, "target_height_m": 1.78,
         "skin_assets": ["middleage_mediterranean_male.mhmat", "young_mediterranean_male.mhmat", "middleage_caucasian_male.mhmat"],
@@ -264,14 +256,9 @@ def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any]
     if eye_r := _bone_world(rig, "eye.R"):
         rig.location += Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1] + 0.016, C.DRIVER_EYE[2])) - eye_r; bpy.context.view_layer.update()
     eye_fx, belt = _enhance_driver_eyes(equipped, rig, col, root, total_frames), _build_seatbelt(col, mats, rig, root)
-    b1_end, b4_0 = C.BEATS["B1"][1], C.BEATS["B4"][0]
-    frames = set(range(1, b1_end + 1, 6)) | set(range(b4_0, total_frames + 1, 6))
-    for lo, hi, st in ((C.SUBSHOTS["1B_apillar_impact"][0], C.SUBSHOTS["1B_apillar_impact"][1] + 3, 3),
-                       (b4_0, C.SUBSHOTS["4B_200mph_blast"][0] + 55, 3),
-                       (C.EV["no_vent_hit"] - 10, C.EV["vent_open"] + 15, 3),
-                       (C.EV["pillow_cushion"] - 10, C.BEATS["B6"][0] + 60, 4)):
+    frames = set(range(1, total_frames + 1, 8)) | {1, total_frames, *C.EV.values()}
+    for lo, hi, st in ((100, 175, 3), (900, 1020, 3), (1280, 1480, 4)):
         frames.update(range(lo, min(total_frames, hi) + 1, st))
-    frames.update((1, total_frames, *C.EV.values(), *C.HARD_CUT_PRE_FRAMES, *(f + 1 for f in C.HARD_CUT_PRE_FRAMES)))
     for f in sorted(f for f in frames if 1 <= f <= total_frames): _pose_driver_frame(rig, f)
     if rig.animation_data and rig.animation_data.action:
         for fc in studio_animation.iter_action_fcurves(rig.animation_data.action, rig.animation_data.action_slot):
