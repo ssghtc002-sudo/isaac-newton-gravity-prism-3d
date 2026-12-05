@@ -1,21 +1,22 @@
 # AGENTS.md — 3D Science & Action Short Playbook (V17 `@zackdfilms` Real-Asset & Native-4K Standard)
 
-Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views; 30 HD frames + storyboards)** across Medical, Macro, Biology, Appliances, Vehicle POV, Fire, Ballistics, Insects, Gadgets & Drama — hardened across **Ep #1–#17** + **V17 9-Source Engine**. **MANDATORY SKILL**: Invoke `lookup_skill("blender-cinema-animation")` (+ `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`) before writing any motion, camera, rig, physics, or scene code. *(Keep `AGENTS.md < 23.5 KB` for zero truncation.)*
+Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views)** across Medical, Macro, Biology, Vehicles, Fire, Ballistics & Gadgets — hardened across **Ep #1–#17**. **MANDATORY SKILL**: Invoke `lookup_skill("blender-cinema-animation")` (+ `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`) before writing any motion, camera, rig, physics, or scene code. *(Keep `AGENTS.md < 23.5 KB`.)*
 
 ---
 
 ## 0. Research-First, Multi-Catalog Asset Discovery, 3-Shot Hook & 9:16 Camera Grammar
 - **Deep Research & 9-Catalog Discovery First (ZERO Code/Script/3D Before Research)**:
   1. **Verified Science & History**: Confirm exact physics, dimensions, failure chains, and dates — zero myths.
-  2. **Mandatory Multi-Source Search (`src/cc0_assets.py`)**: Query real `.blend`/`.glb`/`.mhclo`/`.stl`/`.exr`/`.fbx` assets first: `python3 src/cc0_assets.py search --source blendkit|polyhaven|ambientcg|hra|nasa|printables|icosa|hdrmaps|sketchfab --query "..."`. **STRICT ZERO-BOXY-`bmesh` LAW**: NEVER hand-code `bmesh` cubes/cones/spheres for humans, clothes, vests, helmets, guns, vehicles, furniture, organs, teeth, or spacecraft when real sculpted/scanned assets exist!
+  2. **Multi-Source Search (`src/cc0_assets.py`)**: Query real `.blend`/`.glb`/`.mhclo`/`.stl`/`.exr`/`.fbx` first (`blendkit|polyhaven|ambientcg|hra|nasa|printables|icosa|hdrmaps|sketchfab`). **ZERO-BOXY-`bmesh` LAW**: NEVER hand-code `bmesh` cubes/cones/spheres for humans, clothes, gear, weapons, vehicles, furniture, organs, teeth, or spacecraft when real sculpted/scanned assets exist!
   3. **Surprising Insight**: Distill the #1 counter-intuitive fact driving the `0–3s` hook, `12s` re-hook, and Money-Shot.
-- **Zero-Clone DNA (`PRODUCTION_CONTRACT.md`)**: Never reuse camera paths, palettes, sets, grooves, or hooks. Lock: (1) **Lighting Mode (A–D) + `.exr` HDRI**, (2) **Hero Money-Shot** (bullet-ride, arterial cutaway, `TexWave`, 3-Cybertruck stack, curved-Earth, peephole), (3) **narrative angle**, (4) **sonic palette**.
+- **Zero-Clone DNA (`PRODUCTION_CONTRACT.md`)**: Never reuse camera paths, palettes, sets, or hooks. Lock: (1) **Lighting Mode (A–D) + `.exr` HDRI**, (2) **Hero Money-Shot**, (3) **narrative angle**, (4) **sonic palette**.
 - **Retention Script (`85–125 words` / `30s`, `~2.8–3.3 wps`)**:
   - **In-Medias-Res Hook (`0–3s`)**: Start inside shock (`"At 35,000 feet, he yanks..."`) — zero intros.
   - **Show, Don't Tell + 12s Re-Hook**: Visuals carry shock while voice reveals physics; pivot at `10–15s` (`"Now what if..."`, `"But in 2023..."`) in 8–12 word beats (`2nd-person "you"` explainers; `3rd-person past` events); loop `28–30s → 0s` back into Sentence 1.
 - **3-Shot Beat-1 Hook (`f=1..300`, `0–5s`) & Cadence (`cinema_camera.py`)**:
   - **Beat-1 Hook**: **`1A (0.0–1.3s)`** macro Mute Test (`65–105mm, f/1.8–2.2`) → **`1B (1.3–3.2s)`** front-3/4 human strain (crown `NDC Y <= 0.88`, hands `NDC Y >= -0.50`) → **`1C (3.2–5.0s)`** climax or cutaway dive.
-  - **3-Speed Cadence (`~1.4–2.0s` ASL)**: **`1.0–1.5s` setup cuts** → **`3.5–5.0s` sustained climax** → **`1.5–2.0s` payoff**; shift Kelvin/set every `5–6s` or bridge `>10⁶×` jumps via iris tunnels, momentum wipes, match-cuts, or monitor push-ins.
+  - **Single-Scene Continuous Storytelling Law (ZERO Disconnected Void Cuts)**: Explain the entire mechanism **inside the SAME continuous 3D scene & world** via real motion → slow-mo freeze → in-place translucent X-Ray / cutaway dive straight inside the actual object → pull back out to payoff. **NEVER teleport** mid-video to a separate floating black-void stage or disconnected bench!
+  - **3-Speed Cadence (`~1.4–2.0s` ASL)**: **`1.0–1.5s` setup** → **`3.5–5.0s` sustained climax** → **`1.5–2.0s` payoff**; bridge macro dives via smooth X-Ray push-ins & match-cuts.
 - **9:16 Framing, Motion Blur & Chromatic Discipline**:
   - **1st-Person 3-Tier (`18–22mm`)**: Gauges/horizon + hands/controls + pedals/feet + `20°–45°` Dutch rolls.
   - **3-Plane Macro (`85–120mm, f/1.4–f/2.4`)**: Blurred foreground (`5–12cm`) → hero at `NDC Y ≈ 0.0` (`-0.24..+0.60`) → backdrop (`35°–50°` diagonals).
