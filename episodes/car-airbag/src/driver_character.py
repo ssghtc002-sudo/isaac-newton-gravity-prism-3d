@@ -178,7 +178,7 @@ def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any
     ec_r = Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1], C.DRIVER_EYE[2]))
     rlamp = _make_disk_lamp("Beat4A_Raking_Key", Vector((ec_r.x - 0.42, ec_r.y - 0.24, ec_r.z + 0.16)),
                             ec_r, 0.25, 0.0, (0.96, 0.98, 1.0), col, root, spread_deg=68.0)
-    for fk, ev in ((1, 0.0), (870, 0.0), (871, 38.0), (975, 38.0), (976, 0.0), (total_frames, 0.0)):
+    for fk, ev in ((1, 0.0), (870, 0.0), (871, 4.5), (975, 4.5), (976, 0.0), (total_frames, 0.0)):  # 0.5 m macro range -> low watts (38 W blew skin to p50=0.88)
         rlamp.data.energy = ev; rlamp.data.keyframe_insert("energy", frame=fk)
     studio_animation.set_fcurve_interp(rlamp.data, interp="CONSTANT", data_paths=("energy",))
     return {"meniscus": meniscus, "catchlight": lamp, "raking_key": rlamp, "cornea_card": _build_cornea_airbag_card(ec_r, col, root, total_frames)}
