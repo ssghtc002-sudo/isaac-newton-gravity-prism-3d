@@ -172,6 +172,10 @@ def _build_seatbelt(col: Any, mats: dict[str, Any], rig: Any, root: Any) -> Any:
 
     mesh = bpy.data.meshes.new("Driver_Seatbelt_Mesh")
     smat = mats.get("Seatbelt_Web")
+    try:
+        _ = smat.name if smat is not None else None
+    except ReferenceError:
+        smat = None
     if smat is None:
         smat = bpy.data.materials.new("Seatbelt_Web"); smat.use_nodes = True
         if bsdf := smat.node_tree.nodes.get("Principled BSDF"):
