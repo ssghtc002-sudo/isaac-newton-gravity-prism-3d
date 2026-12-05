@@ -50,10 +50,10 @@ def _mat_canister_steel(root: Any) -> Any:
     wv.bands_direction, wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = "Z", 320.0, 0.4
     nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
     grain = mix_float(nt, fac=0.35, a_s=wv.outputs["Fac"], b_s=noise(nt, tc.outputs["Object"], 85.0, 6.0, 0.6))
-    set_bsdf(bsdf, ("Base Color",), (0.56, 0.59, 0.63, 1.0)); set_bsdf(bsdf, ("Metallic",), 0.96)
+    set_bsdf(bsdf, ("Base Color",), (0.24, 0.27, 0.31, 1.0)); set_bsdf(bsdf, ("Metallic",), 0.96)
     set_bsdf(bsdf, ("Anisotropic",), 0.58); set_bsdf(bsdf, ("Coat Weight", "Clearcoat"), 0.20)
-    nt.links.new(mix_float(nt, fac_s=grain, a=0.14, b=0.28), bsdf.inputs["Roughness"])
-    add_bump(nt, grain, bsdf, 0.12, 0.0004); return mat
+    nt.links.new(mix_float(nt, fac_s=grain, a=0.18, b=0.30), bsdf.inputs["Roughness"])
+    add_bump(nt, grain, bsdf, 0.14, 0.0004); return mat
 
 
 def _mat_mems_gold(root: Any) -> Any:
@@ -105,13 +105,14 @@ def _mat_propellant_pellet(root: Any) -> Any:
 def _mat_nitrogen_gas(root: Any) -> Any:
     mat, nt, _, out = new_mat("Nitrogen_Gas", with_bsdf=False)
     tc = texcoord(nt, root)
-    plume = noise(nt, tc.outputs["Object"], 16.0, 6.0, 0.65, 0.75)
-    core = _fresnel_pow(nt, 0.50, 1.4, invert=True)
+    plume = noise(nt, tc.outputs["Object"], 22.0, 7.0, 0.70, 1.35)
+    wisp = map_range(nt, plume, 0.34, 0.78, 0.0, 1.0)
+    core = _fresnel_pow(nt, 0.46, 1.8, invert=True)
     fn, fv = C.EV["nitrogen_surge"], C.EV["vent_open"]
     amp = _anim_val(nt, "N2_Surge", ((1, 0.0), (632, 0.0), (fn, 1.0), (760, 1.0), (862, 0.92), (872, 0.0), (1408, 0.0), (fv, 0.90), (1440, 1.0), (1560, 0.92), (1612, 0.45), (1624, 0.0), (C.TOTAL_FRAMES, 0.0)))
-    alpha = math_op(nt, "MULTIPLY", s0=math_op(nt, "MULTIPLY", s0=mix_float(nt, fac_s=core, a=0.38, b=1.0), s1=mix_float(nt, fac_s=plume, a=0.38, b=0.96), clamp=True), s1=amp, clamp=True)
-    col = mix_rgba(nt, fac_s=plume, a=(0.18, 0.88, 1.0, 1.0), b=(0.68, 0.97, 1.0, 1.0))
-    _emissive_translucent(nt, out, col, math_op(nt, "MULTIPLY", s0=amp, v1=6.5), math_op(nt, "MULTIPLY", s0=alpha, v1=0.82, clamp=True))
+    alpha = math_op(nt, "MULTIPLY", s0=math_op(nt, "MULTIPLY", s0=core, s1=mix_float(nt, fac_s=wisp, a=0.12, b=0.92), clamp=True), s1=amp, clamp=True)
+    col = mix_rgba(nt, fac_s=wisp, a=(0.06, 0.76, 1.0, 1.0), b=(0.62, 0.96, 1.0, 1.0))
+    _emissive_translucent(nt, out, col, math_op(nt, "MULTIPLY", s0=amp, v1=11.5), math_op(nt, "MULTIPLY", s0=alpha, v1=0.68, clamp=True))
     return mat
 
 
@@ -146,8 +147,8 @@ def _mat_shockwave_crimson(root: Any) -> Any:
     nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
     fn = C.EV["no_vent_hit"]
     amp = _anim_val(nt, "Shock_Amp", ((1, 0.0), (1292, 0.0), (1295, 0.75), (fn, 1.0), (1325, 0.95), (1350, 0.55), (1365, 0.0), (C.TOTAL_FRAMES, 0.0)))
-    alpha = math_op(nt, "MULTIPLY", s0=mix_float(nt, fac_s=wv.outputs["Fac"], a=0.58, b=1.0), s1=amp, clamp=True)
-    _emissive_translucent(nt, out, (1.0, 0.06, 0.04, 1.0), math_op(nt, "MULTIPLY", s0=amp, v1=10.0), math_op(nt, "MULTIPLY", s0=alpha, v1=0.94, clamp=True))
+    alpha = math_op(nt, "MULTIPLY", s0=mix_float(nt, fac_s=wv.outputs["Fac"], a=0.42, b=1.0), s1=amp, clamp=True)
+    _emissive_translucent(nt, out, (1.0, 0.022, 0.012, 1.0), math_op(nt, "MULTIPLY", s0=amp, v1=14.0), math_op(nt, "MULTIPLY", s0=alpha, v1=0.86, clamp=True))
     return mat
 
 

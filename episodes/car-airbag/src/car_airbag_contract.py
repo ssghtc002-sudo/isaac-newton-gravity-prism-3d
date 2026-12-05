@@ -103,17 +103,17 @@ SHAKE_WINDOWS = (
 )
 
 SCRIPT_BEATS: list[dict[str, Any]] = [
-    {"id": "B1A", "t0": 0.00, "t1": 3.10, "rate": "+3%",
-     "text": "You drive inches away from a live explosive, and it has zero point zero three seconds to save you."},
-    {"id": "B1B", "t0": 3.22, "t1": 9.10, "rate": "+2%",
-     "text": "The instant your bumper hits, a tiny chip feels twenty Gs, yanks your seatbelt tight, and fires an electric spark into your steering wheel."},
-    {"id": "B3", "t0": 9.32, "t1": 14.30, "rate": "+4%",
-     "text": "That spark detonates solid rocket-style pellets, flooding sixty liters of nitrogen gas in a heartbeat."},
-    {"id": "B4", "t0": 14.48, "t1": 20.30, "rate": "+5%",
-     "text": "The bag rips open the plastic cover at two hundred miles per hour, faster than your eye can even finish a blink."},
-    {"id": "B5", "t0": 20.52, "t1": 26.90, "rate": "-2%",
-     "text": "But here's the twist: a sealed bag would hit like concrete, so hidden rear vents deflate it before your head arrives, turning brick into pillow."},
-    {"id": "B6", "t0": 27.05, "t1": 29.00, "rate": "-4%",
+    {"id": "B1A", "t0": 0.00, "t1": 3.00, "rate": "+1%",
+     "text": "Your steering wheel hides a live explosive."},
+    {"id": "B1B", "t0": 3.15, "t1": 9.10, "rate": "+1%",
+     "text": "It has thirty milliseconds to save you. At impact, a chip feels twenty Gs and fires a spark."},
+    {"id": "B3", "t0": 9.30, "t1": 14.30, "rate": "+2%",
+     "text": "That spark ignites rocket-fuel pellets, flooding sixty liters of nitrogen gas in a single heartbeat."},
+    {"id": "B4", "t0": 14.50, "t1": 20.25, "rate": "+3%",
+     "text": "The bag rips through the cover at two hundred miles per hour, faster than you can blink."},
+    {"id": "B5", "t0": 20.50, "t1": 26.85, "rate": "-1%",
+     "text": "But here's the twist: a sealed bag would hit like concrete. So hidden rear vents deflate it before your head arrives."},
+    {"id": "B6", "t0": 27.05, "t1": 28.95, "rate": "-3%",
      "text": "Without that split-second blast..."},
 ]
 
@@ -188,15 +188,15 @@ def driver_head_offset_y_at(f: float) -> float:
     if fi < 1231.0:
         return -0.03
     if fi <= 1365.0:
-        # Sealed rock-hard bag: head hits at f=1300 then snaps sharply back!
-        hit = smoothstep(1231.0, 1298.0, fi)
-        snap = smoothstep(1300.0, 1345.0, fi)
-        return -0.03 - 0.14 * hit + 0.10 * snap
+        # Sealed rock-hard bag: face literally slams the rigid bag at f=1300 (-0.23m) then snaps sharply back!
+        hit = smoothstep(1231.0, 1299.0, fi)
+        snap = smoothstep(1301.0, 1348.0, fi)
+        return -0.03 - 0.21 * hit + 0.14 * snap
     if fi <= 1400.0:
-        return lerp(-0.07, -0.03, (fi - 1365.0) / 35.0)
+        return lerp(-0.10, -0.03, (fi - 1365.0) / 35.0)
     if fi <= 1620.0:
-        # Real vented bag: head sinks softly forward into cushion (-0.21m), zero whiplash rebound
-        return lerp(-0.03, -0.21, smoothstep(1410.0, 1560.0, fi))
+        # Real vented bag: head sinks softly forward deep into cushion (-0.25m), zero whiplash rebound
+        return lerp(-0.03, -0.25, smoothstep(1410.0, 1555.0, fi))
     return lerp(-0.21, -0.02, smoothstep(1621.0, 1720.0, fi))
 
 
@@ -244,12 +244,12 @@ def camera_pose_at(f: float) -> CameraPose:
         tgt = (CANISTER_ORIGIN[0], CANISTER_ORIGIN[1], CANISTER_ORIGIN[2] + 0.05 * u)
         return shot_cutaway_orbit(tgt, lerp(0.44, 0.56, u), 24.0, -30.0, 16.0, 56.0, 9.0, u)
 
-    # 4A (871..975): Sculpted cinema close-up of driver's eye mid-blink (airbag blooms in cornea!)
+    # 4A (871..975): Tight 115mm macro of driver's eye (~60% frame width) so cornea airbag reflection fills iris!
     if fi <= 975.0:
         u = (fi - 871.0) / 104.0
         eye_r = (DRIVER_EYE[0] - 0.032, DRIVER_EYE[1], DRIVER_EYE[2])
-        cam = (eye_r[0] - 0.06, eye_r[1] - lerp(0.36, 0.30, u), eye_r[2] + 0.01)
-        return (cam, eye_r, 76.0, 14.0, math.dist(cam, eye_r), 0.0)
+        cam = (eye_r[0] - 0.032, eye_r[1] - lerp(0.32, 0.28, u), eye_r[2] + 0.006)
+        return (cam, eye_r, 115.0, 22.0, math.dist(cam, eye_r), 0.0)
 
     # 4B (976..1230): 200 mph Rupture Climax (clean open-door side-3/4 crash-lab profile)
     if fi <= 1230.0:

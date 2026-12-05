@@ -105,7 +105,8 @@ def _build_cornea_airbag_card(ec_r: Vector, col: Any, root: Any, total_frames: i
     bm.normal_update(); bm.to_mesh(mesh); bm.free()
     for p in mesh.polygons: p.use_smooth = True
     card = bpy.data.objects.new("Driver_Cornea_AirbagCard", mesh)
-    cpos = Vector((ec_r.x + 0.02, ec_r.y - 0.14, ec_r.z - 0.01))
+    # Place big bright stitched airbag reflector right along the exact camera->cornea mirror reflection ray!
+    cpos = Vector((ec_r.x + 0.030, ec_r.y - 0.155, ec_r.z - 0.006))
     card.location, card.rotation_euler, card.parent = cpos, (ec_r - cpos).to_track_quat("Y", "Z").to_euler(), root
     card.visible_camera = card.visible_diffuse = card.visible_shadow = card.visible_transmission = card.visible_volume_scatter = False
     card.visible_glossy = True; _link_col(card, col)
@@ -119,10 +120,10 @@ def _build_cornea_airbag_card(ec_r: Vector, col: Any, root: Any, total_frames: i
     for w in (w1, w2):
         w.inputs["Scale"].default_value, w.inputs["Distortion"].default_value, w.inputs["Detail"].default_value = 18.0, 1.2, 3.0
     m_w.operation, m_f.operation, m_tot.operation, m_f.use_clamp = "MULTIPLY", "MULTIPLY_ADD", "MULTIPLY", True
-    m_f.inputs[1].default_value, m_f.inputs[2].default_value = -0.52, 1.0  # bright pillow center -> subtle shaded rim
-    mr_w.inputs["To Min"].default_value, mr_w.inputs["To Max"].default_value, lw.inputs["Blend"].default_value = 0.70, 1.0, 0.35
-    cmix.data_type, cmix.inputs[6].default_value, cmix.inputs[7].default_value = "RGBA", (0.68, 0.73, 0.80, 1.0), (1.0, 1.0, 1.0, 1.0)
-    em.inputs["Strength"].default_value = 14.0
+    m_f.inputs[1].default_value, m_f.inputs[2].default_value = -0.58, 1.0  # bright pillow center -> shaded edge
+    mr_w.inputs["To Min"].default_value, mr_w.inputs["To Max"].default_value, lw.inputs["Blend"].default_value = 0.55, 1.0, 0.42
+    cmix.data_type, cmix.inputs[6].default_value, cmix.inputs[7].default_value = "RGBA", (0.28, 0.34, 0.42, 1.0), (1.0, 0.99, 0.96, 1.0)
+    em.inputs["Strength"].default_value = 28.0
     for s, d in ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]),
                  (w1.outputs["Fac"], m_w.inputs[0]), (w2.outputs["Fac"], m_w.inputs[1]),
                  (m_w.outputs["Value"], mr_w.inputs["Value"]), (lw.outputs["Facing"], m_f.inputs[0]),
@@ -132,7 +133,7 @@ def _build_cornea_airbag_card(ec_r: Vector, col: Any, root: Any, total_frames: i
 
     studio_animation.keyframe_visibility(card, [(871, 975)], total_frames=total_frames)
     for fk in (871, 880, 895, 910, 920, 935, 950, 965, 975):
-        sc = 0.008 if fk <= 880 else C.lerp(0.008, 0.075, C.smoothstep(880, 965, fk))
+        sc = 0.035 if fk <= 880 else C.lerp(0.035, 0.24, C.smoothstep(880, 965, fk))
         card.scale = (sc, sc, sc); card.keyframe_insert("scale", frame=fk)
     return card
 
@@ -148,8 +149,8 @@ def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any
                 for k, v in (("OuterLayerRoughness", 0.008), ("PupilSize", 0.24), ("InnerLayerRoughness", 0.22)):
                     if k in n.inputs: n.inputs[k].default_value = v
                 for gn in n.node_tree.nodes:
-                    if gn.type == "BSDF_GLOSSY": gn.inputs["Roughness"].default_value = 0.008
-                    elif gn.type == "LAYER_WEIGHT": gn.inputs["Blend"].default_value = 0.44
+                    if gn.type == "BSDF_GLOSSY": gn.inputs["Roughness"].default_value = 0.006
+                    elif gn.type == "LAYER_WEIGHT": gn.inputs["Blend"].default_value = 0.58
 
     tmat = bpy.data.materials.new("Mat_Driver_TearMeniscus"); tmat.use_nodes = True
     nt = tmat.node_tree; nt.nodes.clear()
@@ -174,11 +175,15 @@ def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any
         _link_col(m_obj, col); _parent_to_bone(m_obj, rig, "head"); meniscus.append(m_obj)
 
     lamp = _make_disk_lamp("Driver_Eye_Catchlight", Vector((C.DRIVER_EYE[0] - 0.16, C.DRIVER_EYE[1] - 0.72, C.DRIVER_EYE[2] + 0.24)),
-                           Vector(C.DRIVER_EYE), 0.42, 55.0, (0.98, 0.99, 1.0), col, root, diff=0.10, spec=1.80)
+                           Vector(C.DRIVER_EYE), 0.42, 48.0, (0.98, 0.99, 1.0), col, root, diff=0.08, spec=1.70)
+    # Turn catchlight OFF during Beat 4A so the booming white airbag reflector is the crystal-clear cornea reflection!
+    for fk, ev in ((1, 48.0), (870, 48.0), (871, 0.0), (975, 0.0), (976, 48.0), (total_frames, 48.0)):
+        lamp.data.energy = ev; lamp.data.keyframe_insert("energy", frame=fk)
+    studio_animation.set_fcurve_interp(lamp.data, interp="CONSTANT", data_paths=("energy",))
     ec_r = Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1], C.DRIVER_EYE[2]))
     rlamp = _make_disk_lamp("Beat4A_Raking_Key", Vector((ec_r.x - 0.42, ec_r.y - 0.24, ec_r.z + 0.16)),
                             ec_r, 0.25, 0.0, (0.96, 0.98, 1.0), col, root, spread_deg=68.0)
-    for fk, ev in ((1, 0.0), (870, 0.0), (871, 4.5), (975, 4.5), (976, 0.0), (total_frames, 0.0)):  # 0.5 m macro range -> low watts (38 W blew skin to p50=0.88)
+    for fk, ev in ((1, 0.0), (870, 0.0), (871, 2.2), (975, 2.2), (976, 0.0), (total_frames, 0.0)):
         rlamp.data.energy = ev; rlamp.data.keyframe_insert("energy", frame=fk)
     studio_animation.set_fcurve_interp(rlamp.data, interp="CONSTANT", data_paths=("energy",))
     return {"meniscus": meniscus, "catchlight": lamp, "raking_key": rlamp, "cornea_card": _build_cornea_airbag_card(ec_r, col, root, total_frames)}
@@ -247,14 +252,18 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
                       ("head", pt * 0.22 + whip * 0.65, math.sin(t * 0.9) * 1.1)):
         mc.set_bone_char_rot(rig, b, rx, 0.0, rz, frame=f)
 
-    # Tightly tucked upper arms (ry=+36 L / -36 R) gripping 9 & 3 o'clock inside cabin (ZERO window clipping!)
-    blast = C.smoothstep(976, 1018, f) * (1.0 - C.smoothstep(1621, 1735, f))
-    for su, sgn in (("L", 1.0), ("R", -1.0)):
-        ua = (C.lerp(-30.0, -36.0, blast), sgn * C.lerp(36.0, 28.0, blast), sgn * C.lerp(-18.0, -4.0, blast))
-        la = (C.lerp(-40.0, -56.0, blast), sgn * C.lerp(6.0, 2.0, blast), sgn * C.lerp(-24.0, -10.0, blast))
-        mc.apply_arm_with_clavicle(rig, su, ua, la, frame=f)
-        if f <= 975 or f >= 1750: _set_wheel_grip(rig, su, 60.0 + 8.0 * brace, frame=f)
-        else: mc.apply_hand_gesture(rig, su.lower(), "shock" if f < 1621 else "relaxed", frame=f)
+    # True 2-Bone IK onto exact 9 & 3 o'clock wheel rim (f<=975, f>=1750); recoil on blast; relaxed hands on lap in calm finale!
+    if f <= 975 or f >= 1750:
+        for su, tgt_w, pole_w in (("L", (-0.21, -0.18, 1.05), (-0.10, 0.14, 0.84)), ("R", (-0.55, -0.18, 1.05), (-0.66, 0.14, 0.84))):
+            rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"hand.{su}", tgt_w, pole_w, (f"upperarm02.{su}", f"lowerarm02.{su}"), frame=f)
+            _set_wheel_grip(rig, su, 64.0 + 8.0 * brace, frame=f)
+    else:
+        calm = C.smoothstep(1621, 1720, f)
+        for su, sgn in (("L", 1.0), ("R", -1.0)):
+            ua = (C.lerp(-34.0, -10.0, calm), sgn * C.lerp(28.0, 44.0, calm), sgn * C.lerp(-6.0, -12.0, calm))
+            la = (C.lerp(-52.0, -30.0, calm), sgn * C.lerp(2.0, 6.0, calm), sgn * C.lerp(-10.0, -16.0, calm))
+            mc.apply_arm_with_clavicle(rig, su, ua, la, frame=f)
+            mc.apply_hand_gesture(rig, su.lower(), "shock" if f < 1621 else "relaxed", frame=f)
 
     jaw, brow, smile = 0.5, 0.05, 0.0
     if 85 <= f <= 192:
@@ -274,11 +283,11 @@ def _pose_driver_frame(rig: Any, f: int) -> None:
     mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(12.0, jaw), brow_lift=brow, smile=smile, blink_period=3.4, blink_phase=0.6, eye_yaw_deg=0.0, eye_pitch_deg=-2.5)
     if 85 <= f <= 192 or 976 <= f <= 1365:  # Wide startled shock eyes during impact & 200 mph blast
         for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -9.5, 0.0, 0.0, frame=f)
-    elif 871 <= f <= 975:  # Beat 4A Cornea Blink Macro: eyelids stay 85% open (-6.5 -> +3.0 deg)!
-        lid = C.lerp(-6.5, 3.0, C.smoothstep(892, 965, f))
-        for su, yaw in (("L", -0.7), ("R", 0.7)):
+    elif 871 <= f <= 975:  # Beat 4A Cornea Blink Macro: gaze at wheel hub, eyelids stay 85% open!
+        lid = C.lerp(-7.0, 2.5, C.smoothstep(892, 965, f))
+        for su, yaw in (("L", -2.0), ("R", -1.5)):
             mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
-            mc.set_bone_char_rot(rig, f"eye.{su}", -2.5, 0.0, yaw, frame=f)
+            mc.set_bone_char_rot(rig, f"eye.{su}", -5.0, 0.0, yaw, frame=f)
     elif 1420 <= f <= 1595:
         lid = C.lerp(10.0, 2.0, C.smoothstep(1420, 1595, f))
         for su in ("L", "R"): mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
@@ -305,6 +314,7 @@ def build_driver_character(col: Any, mats: dict[str, Any], roots: dict[str, Any]
     rig_ik.apply_underclothes_shrink(body, strength=-0.011)
     _override_garment_mat(equipped.get("Shirt"), (0.07, 0.11, 0.17), 0.78, 0.42, root or body)
     _override_garment_mat(equipped.get("Pants"), (0.045, 0.065, 0.105), 0.84, 0.35, root or body)
+    _override_garment_mat(equipped.get("Hair"), (0.036, 0.024, 0.018), 0.40, 0.05, root or body)
     _pose_driver_frame(rig, 1); bpy.context.view_layer.update()
     if eye_r := _bone_world(rig, "eye.R"):
         rig.location += Vector((C.DRIVER_EYE[0] - 0.032, C.DRIVER_EYE[1] + 0.016, C.DRIVER_EYE[2])) - eye_r; bpy.context.view_layer.update()

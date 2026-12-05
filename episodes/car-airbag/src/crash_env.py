@@ -290,9 +290,9 @@ def _build_stage2_chamber(col: Any, mats: dict[str, Any], s2_root: Any, total_fr
     l_key = _area_light("Light_S2_CoolKey_6500K", (-0.56, -0.52, 1.50), c_loc, (0.84, 0.92, 1.0), 0.0, 0.62, 0.42, col, s2_root)
     l_cmb = _area_light("Light_S2_CombustBounce", (0.0, -0.25, 1.05), c_loc, (1.0, 0.42, 0.10), 0.0, 0.24, 0.18, col, s2_root)
     l_cyn = _area_light("Light_S2_CyanSurge", (0.0, -0.20, 0.96), (0.0, 0.0, 1.03), (0.30, 0.88, 1.0), 0.0, 0.32, 0.24, col, s2_root)
-    _key_stage_energy(l_rim, 0.0, 90.0, total_frames); _key_stage_energy(l_key, 0.0, 56.0, total_frames)
-    _key_energy(l_cmb, ((1, 0.0), (300, 0.0), (439, 0.0), (440, 0.0), (455, 36.0), (571, 65.0), (720, 65.0), (870, 14.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 870, 871, total_frames))
-    _key_energy(l_cyn, ((1, 0.0), (300, 0.0), (301, 4.0), (638, 4.0), (645, 32.0), (870, 24.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 301, 870, 871, total_frames))
+    _key_stage_energy(l_rim, 0.0, 42.0, total_frames); _key_stage_energy(l_key, 0.0, 22.0, total_frames)
+    _key_energy(l_cmb, ((1, 0.0), (300, 0.0), (439, 0.0), (440, 0.0), (455, 18.0), (571, 26.0), (720, 26.0), (870, 8.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 870, 871, total_frames))
+    _key_energy(l_cyn, ((1, 0.0), (300, 0.0), (301, 2.0), (638, 2.0), (645, 18.0), (870, 14.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 301, 870, 871, total_frames))
     return backdrop, bench, [l_rim, l_key, l_cmb, l_cyn]
 
 def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
@@ -309,7 +309,10 @@ def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], tot
         _area_light("Light_S1_AmberWall_Rear", (3.90, 2.35, 2.55), (5.45, 1.60, 1.10), (1.0, 0.52, 0.12), 380.0, 1.1, 0.65, col, s1),
         _area_light("Light_S1_BumperAccent", (-1.65, -3.15, 1.85), C.BUMPER_MEMS, (0.95, 0.97, 1.0), 210.0, 1.1, 0.65, col, s1),
     ]
-    for lo in s1_lights: _key_stage_energy(lo, float(lo.data.energy), 0.0, total_frames)
+    # Dim cockpit/strobe lights during Beat 4A eye macro (f=871..975) so skin lands naturally at p50~0.48!
+    for lo, b4a_mult in zip(s1_lights, (0.28, 0.25, 0.16, 0.20, 0.22, 0.35, 0.35, 0.30)):
+        e0 = float(lo.data.energy); e_eye = e0 * b4a_mult
+        _key_energy(lo, ((1, e0), (300, e0), (301, 0.0), (870, 0.0), (871, e_eye), (975, e_eye), (976, e0), (total_frames, e0)), (1, 300, 301, 870, 871, 975, 976, total_frames))
     sedan, (barrier, lamp) = _build_sedan(col, mats, s1, total_frames), _build_barrier_and_lamp(col, mats, s1)
     (windshield, shards), (pretensioner, fiducials) = _build_windshield_and_shards(col, mats, s1, total_frames), _build_pretensioner_and_fiducials(col, mats, s1, total_frames)
     s2_backdrop, s2_bench, s2_lights = _build_stage2_chamber(col, mats, s2, total_frames)

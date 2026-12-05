@@ -271,10 +271,10 @@ def _build_stage2_canister(col: Any, mats: dict[str, Any], root_s2: Any, total_f
     for i in range(16):
         th = math.radians(-32.0 + i * (244.0 / 15.0)); ct, st = math.cos(th), math.sin(th)
         pts = [(0.036 * ct, 0.036 * st, 0.002), (0.062 * ct, 0.062 * st, 0.011), (0.078 * ct, 0.078 * st, 0.025), (0.058 * ct, 0.058 * st, 0.048), (0.034 * ct, 0.034 * st, 0.072)]
-        jet = _curve_obj(f"N2_GasJet_{i:02d}", pts, col, m_gas, 0.0026, c_root, [0.45, 0.78, 1.0, 1.15, 0.50], False)
+        jet = _curve_obj(f"N2_GasJet_{i:02d}", pts, col, m_gas, 0.0040, c_root, [0.55, 0.90, 1.15, 1.25, 0.55], False)
         f0 = 640 + (i % 4) * 4
         _key_pairs(jet.data, "bevel_factor_end", ((f0, 0.0), (f0 + 40, 1.0)))
-        _key_pairs(jet.data, "bevel_depth", ((640, 0.0022), (705, 0.0034), (780, 0.0026), (855, 0.0036)))
+        _key_pairs(jet.data, "bevel_depth", ((640, 0.0036), (705, 0.0052), (780, 0.0044), (855, 0.0054)))
         anim.keyframe_visibility(jet, [(f0, 870)], total_frames=total_frames); gas_jets.append(jet)
     return {"canister_root": c_root, "housing": housing, "flange": flange, "retainer_ring": ring, "squib": squib, "pellets": pellets, "gas_jets": gas_jets, "collar": collar, "sparks": sparks}
 

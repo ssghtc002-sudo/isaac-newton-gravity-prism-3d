@@ -1,13 +1,14 @@
 """hero_wheel.py — Cinema V2 Steering Wheel, Split Chrome Horn Boss, Tethered Airbag, Beat 5 VFX & Powder."""
 from __future__ import annotations
 import math, random
+from pathlib import Path
 from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Matrix, Vector  # type: ignore[import-not-found]
 import car_airbag_contract as C, cc0_assets, studio_animation as SA
 
 WHEEL_TILT_RAD = math.radians(20.0)
-AIRBAG_CENTER = (-0.38, 0.02, 1.04)  # 0.42w x 0.38h x 0.24d -> Z_top=1.23m (~15cm below Volvo roof rail)
+AIRBAG_CENTER = (-0.38, -0.05, 1.05)  # Back anchored at Y=-0.17 into steering hub (ZERO floating gap!)
 BAG_RADII = (0.206, 0.130, 0.186)
 # 2 circular rear vent holes (r=0.032m) on visible outboard-rear (-X/-Y) face facing Beat 5 cam (f=1510)
 VENT_SPECS: tuple[tuple[tuple[float, float, float], tuple[float, float, float]], ...] = (
@@ -150,15 +151,23 @@ def _build_horn_pad(col: Any, mats: dict[str, Any], wroot: Any, total_frames: in
         _key_vec(obj, "rotation_euler", tuple((f, (sgn * a, 0.0, 0.0)) for f, a in ((1, 0.0), (975, 0.0), (982, 0.55), (992, 1.85), (1002, 2.34), (1015, 2.16), (1735, 2.16), (1740, 0.0), (total_frames, 0.0))))
         SA.set_fcurve_interp(obj, interp="CONSTANT", frames=(1735,), data_paths=("rotation_euler",))
 
-    emblems, ca, sa = [], math.cos(math.radians(36.0)), math.sin(math.radians(36.0))
+    emblems = []
     for nm, par, is_up in (("HornPad_Emblem_Upper", flap_up, True), ("HornPad_Emblem_Lower", flap_lo, False)):
         bm, zh = bmesh.new(), (0.064 if is_up else -0.064)
-        a0, a1 = (math.radians(4.5), math.radians(175.5)) if is_up else (math.radians(184.5), math.radians(355.5))
-        _add_dome_strip(bm, [(0.0235 * math.cos(C.lerp(a0, a1, i / 22)), 0.0235 * math.sin(C.lerp(a0, a1, i / 22))) for i in range(23)], 0.0028, 0.0034, zh)
-        s0, s1 = (0.0045, 0.060) if is_up else (-0.060, -0.0045)
-        _add_dome_strip(bm, [(C.lerp(s0, s1, i / 12) * ca, C.lerp(s0, s1, i / 12) * sa) for i in range(13)], 0.0033, 0.0028, zh)
-        _add_dome_strip(bm, [(C.lerp(-0.017, 0.017, i / 8), 0.0034 if is_up else -0.0034) for i in range(9)], 0.0018, 0.0026, zh)
+        a0, a1 = (math.radians(6.0), math.radians(174.0)) if is_up else (math.radians(186.0), math.radians(354.0))
+        _add_dome_strip(bm, [(0.024 * math.cos(C.lerp(a0, a1, i / 22)), 0.024 * math.sin(C.lerp(a0, a1, i / 22))) for i in range(23)], 0.0026, 0.0032, zh)
+        _add_dome_strip(bm, [(0.015 * math.cos(C.lerp(a0, a1, i / 16)), 0.015 * math.sin(C.lerp(a0, a1, i / 16))) for i in range(17)], 0.0014, 0.0022, zh)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); emblems.append(_finish_mesh(nm, bm, m_ch, col, par))
+    # Embossed 3D "SRS AIRBAG" badge right on the lower horn pad face (authentic luxury steering wheel!)
+    srs_c = bpy.data.curves.new("HornPad_SRS_TextCurve", "FONT")
+    srs_c.body, srs_c.align_x, srs_c.align_y, srs_c.size, srs_c.extrude = "SRS AIRBAG", "CENTER", "CENTER", 0.0105, 0.0011
+    for fp in (Path(__file__).resolve().parent.parent / "subtitles/fonts/DejaVuSans-Bold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")):
+        if fp.is_file():
+            try: srs_c.font = bpy.data.fonts.load(str(fp), check_existing=True); break
+            except Exception: pass
+    srs_c.materials.append(m_ch); srs_obj = bpy.data.objects.new("HornPad_SRS_Text", srs_c)
+    srs_obj.parent, srs_obj.location, srs_obj.rotation_euler = flap_lo, (0.0, _boss_dome_y(0.0, -0.044) - 0.0265, 0.020), (math.radians(90.0), 0.0, math.pi)
+    col.objects.link(srs_obj); emblems.append(srs_obj)
 
     bm_s, rows_s = bmesh.new(), []  # Razor-thin 2.5mm jagged recessed fiery crack tucked INSIDE split gap
     for i in range(37):
@@ -188,9 +197,10 @@ def _airbag_pt(theta: float, phi: float, wrk: float) -> tuple[float, float, floa
     """Tethered Nylon-66 pillow (0.42 x 0.38 x 0.24m) with center dimple, creases & 2 rear vent recesses."""
     rx, ry, rz = BAG_RADII; st, ct = math.sin(theta), math.cos(theta)
     tether, stitch, eq = 0.28 * math.exp(-(st / 0.25) ** 2), 0.005 * math.exp(-((st - 0.25) / 0.045) ** 2), 0.003 * math.exp(-((theta - math.pi * 0.5) / 0.065) ** 2)
-    rip = (0.002 + 0.013 * wrk) * math.sin(16.0 * phi) * (st * st) + (0.001 + 0.007 * wrk) * math.sin(28.0 * phi + 0.8) * st
-    x, z = (rx * st + eq + rip) * math.cos(phi), (rz * st + eq + rip) * math.sin(phi)
-    y = ry * ct * (1.0 - tether) + (stitch if ct >= 0.0 else -stitch) - (0.044 * wrk * math.exp(-(st / 0.44) ** 2) if wrk > 0.01 and ct > 0.25 else 0.0)
+    rip = (0.0015 + 0.0045 * wrk) * math.sin(10.0 * phi) * (st * st) + (0.0008 + 0.0025 * wrk) * math.sin(18.0 * phi + 0.8) * st
+    sag_z = -0.055 * wrk * max(0.0, -math.sin(phi)) * st - 0.025 * wrk * (1.0 - abs(ct))
+    x, z = (rx * st + eq + rip) * math.cos(phi), (rz * st + eq + rip) * math.sin(phi) + sag_z
+    y = ry * ct * (1.0 - tether) + (stitch if ct >= 0.0 else -stitch) - (0.048 * wrk * math.exp(-(st / 0.48) ** 2) if wrk > 0.01 and ct > 0.25 else 0.0)
     if ct < 0.05:
         for (vx, vy, vz), (nx, ny, nz) in VENT_SPECS:
             d = math.sqrt((x - vx) ** 2 + (y - vy) ** 2 + (z - vz) ** 2)
@@ -206,13 +216,20 @@ def _build_airbag(col: Any, mats: dict[str, Any], stage1: Any, total_frames: int
     nu, nv, bm = 64, 34, bmesh.new()
     grid = [[bm.verts.new(_airbag_pt(max(0.02, min(math.pi - 0.02, math.pi * iv / nv)), 2.0 * math.pi * iu / nu, 0.0)) for iu in range(nu)] for iv in range(nv + 1)]
     _grid_faces(bm, grid, True, False); bm.faces.new(grid[0][::-1]); bm.faces.new(grid[nv])
-    bag = _finish_mesh("Hero_Airbag_Nylon66", bm, m_bag, col, stage1, loc=AIRBAG_CENTER)
+    bag = _finish_mesh("Hero_Airbag_Nylon66", bm, m_bag, col, stage1, loc=AIRBAG_CENTER, rot=(WHEEL_TILT_RAD, 0.0, 0.0))
     bag.shape_key_add(name="Basis", from_mix=False); sk = bag.shape_key_add(name="Wrinkle_Crease", from_mix=False)
     for iv in range(nv + 1):
         th = max(0.02, min(math.pi - 0.02, math.pi * iv / nv))
         for iu in range(nu): sk.data[iv * nu + iu].co = Vector(_airbag_pt(th, 2.0 * math.pi * iu / nu, 1.0))
 
-    vent_objs, seam_objs = [], []
+    # Pleated Nylon-66 fabric throat anchoring airbag directly into the split steering-wheel hub (ZERO floating!)
+    bm_nk, nk_rows = bmesh.new(), []
+    for ir in range(8):
+        u = ir / 7.0; yk = C.lerp(-0.19, -0.05, u); rk = C.lerp(0.056, 0.135, u ** 0.78)
+        nk_rows.append([bm_nk.verts.new(((rk + 0.004 * math.sin(12 * 2 * math.pi * k / 28)) * math.cos(2 * math.pi * k / 28), yk, (rk * 0.90 + 0.004 * math.sin(12 * 2 * math.pi * k / 28)) * math.sin(2 * math.pi * k / 28))) for k in range(28)])
+    _grid_faces(bm_nk, nk_rows, True, False)
+    neck = _finish_mesh("Airbag_Hub_Throat", bm_nk, m_bag, col, bag)
+    vent_objs, seam_objs = [neck], []
     for idx, (pos, nrm) in enumerate(VENT_SPECS):
         tx, ty, nz = _vent_basis(nrm); p0 = Vector(pos)
         bm_g, r_g, bm_b, bt, bb = bmesh.new(), [], bmesh.new(), [], []
@@ -248,8 +265,8 @@ def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, tota
     m_gas = _get_mat(mats, "Nitrogen_Gas", (0.68, 0.94, 1.0, 1.0), rough=0.35, emit=4.2, alpha=0.52)
     m_arr = _get_mat(mats, "Vent_Arrow_Cyan", (0.20, 0.88, 1.0, 1.0), rough=0.25, emit=4.8, alpha=0.94)
     shocks = []
-    for idx, kl in enumerate((((1295, 0.30), (1300, 0.72), (1330, 1.18), (1365, 1.35)), ((1295, 0.50), (1300, 1.22), (1330, 1.65), (1365, 1.82)), ((1295, 0.72), (1300, 1.72), (1330, 2.08), (1365, 2.22)))):
-        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.10, 0.011, 44, 12, m_crim, col, stage1, loc=(-0.38, 0.16, 1.15), rot=(math.radians(10.0), 0.0, math.radians(-18.0)), y_scale=1.85, shadow=False)
+    for idx, kl in enumerate((((1295, 0.25), (1300, 0.65), (1330, 1.10), (1365, 1.28)), ((1295, 0.42), (1300, 1.05), (1330, 1.50), (1365, 1.68)), ((1295, 0.60), (1300, 1.48), (1330, 1.92), (1365, 2.05)))):
+        r = _make_torus(f"Shockwave_Crimson_{idx}", 0.095, 0.0048, 48, 12, m_crim, col, stage1, loc=(-0.38, 0.09, 1.13), rot=(math.radians(12.0), 0.0, math.radians(-18.0)), y_scale=1.35, shadow=False)
         _key_vec(r, "scale", tuple((f, (sc, 1.0, sc)) for f, sc in kl)); SA.keyframe_visibility(r, [(1295, 1365)], total_frames); shocks.append(r)
 
     flash = _make_torus("Rewind_Flash_Ring", 0.14, 0.009, 40, 10, m_flash, col, stage1, loc=(-0.38, 0.06, 1.10), rot=(WHEEL_TILT_RAD, 0.0, 0.0), shadow=False)
@@ -259,9 +276,9 @@ def _build_beat5_vfx(col: Any, mats: dict[str, Any], stage1: Any, bag: Any, tota
     plumes, arrows, cam_dir = [], [], Vector((-0.96, -0.25, 0.12)).normalized()
     for idx, (pos, nrm) in enumerate(VENT_SPECS):
         tx, ty, nz = _vent_basis(nrm); p0, sgn = Vector(pos), (1.0 if idx == 0 else -1.0)
-        bm_p = bmesh.new()  # Double-wall open-ended fluted cyan N2 jet plume streaming out of dark vent bore
-        for r0, r1, ln in ((0.023, 0.056, 0.30), (0.030, 0.105, 0.36)):
-            rows = [[bm_p.verts.new(nz * (ln * ir / 11) + Vector((-0.05, -0.09, 0.025 * sgn)) * ((ir / 11) ** 2) + (tx * math.cos(2 * math.pi * k / 28) + ty * math.sin(2 * math.pi * k / 28)) * (r0 + (r1 - r0) * ((ir / 11) ** 0.85) + 0.007 * (ir / 11) * math.sin(12 * math.pi * k / 28))) for k in range(28)] for ir in range(12)]
+        bm_p = bmesh.new()  # Sleek wispy tapered multi-stream cyan N2 vent jet (never a solid cone!)
+        for r0, r1, ln in ((0.016, 0.036, 0.24), (0.024, 0.068, 0.31)):
+            rows = [[bm_p.verts.new(nz * (ln * ir / 11) + Vector((-0.04, -0.08, 0.022 * sgn)) * ((ir / 11) ** 2) + (tx * math.cos(2 * math.pi * k / 28) + ty * math.sin(2 * math.pi * k / 28)) * (r0 + (r1 - r0) * ((ir / 11) ** 0.85) + 0.008 * (ir / 11) * math.sin(10 * math.pi * k / 28))) for k in range(28)] for ir in range(12)]
             _grid_faces(bm_p, rows, True, False)
         plume = _finish_mesh(f"RearVent_Plume_{idx}", bm_p, m_gas, col, bag, loc=pos, shadow=False)
         _key_vec(plume, "scale", ((1415, (0.20, 0.15, 0.20)), (1440, (1.05, 1.08, 1.05)), (1510, (1.08, 1.12, 1.08)), (1575, (0.85, 0.78, 0.85)), (1620, (0.28, 0.20, 0.28))))
