@@ -34,12 +34,19 @@ def build_cinema_camera(col: bpy.types.Collection) -> bpy.types.Object:
         base_step=5,
         dense_windows=[(max(1, f - 10), min(C.TOTAL_FRAMES, f + 14)) for f in impact_frames],
     )
+    def _shake(f: float) -> tuple[float, float, float]:
+        sx = sy = sz = 0.0
+        for _, f0, dur, amp, freq in C.SHAKE_WINDOWS:
+            dx, dy, dz = studio_animation.impact_shake_offset(f, f0, dur, amp, freq)
+            sx += dx; sy += dy; sz += dz
+        return (sx, sy, sz)
+
     studio_animation.bake_camera_track(
         cam_obj,
         C.camera_pose_at,
         kfs,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES,
-        shake_windows=C.SHAKE_WINDOWS,
+        shake_fn=_shake,
     )
     for owner in (cam_obj, cam_data):
         if owner.animation_data and owner.animation_data.action:
