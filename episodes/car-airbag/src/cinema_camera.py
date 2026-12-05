@@ -31,10 +31,8 @@ def build_cinema_camera(col: bpy.types.Collection) -> bpy.types.Object:
     kfs = studio_animation.collect_adaptive_keyframes(
         C.TOTAL_FRAMES,
         C.HARD_CUT_PRE_FRAMES,
-        impact_frames=impact_frames,
-        step=5,
-        dense_radius=12,
-        dense_step=2,
+        base_step=5,
+        dense_windows=[(max(1, f - 10), min(C.TOTAL_FRAMES, f + 14)) for f in impact_frames],
     )
     studio_animation.bake_camera_track(
         cam_obj,
