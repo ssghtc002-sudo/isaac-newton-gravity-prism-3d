@@ -1,499 +1,625 @@
 {
-  "audio_version": "v1",
+  "audio_version": "v2",
   "fps": 60,
-  "total_frames": 1800,
-  "duration_s": 30.0,
+  "total_frames": 1920,
+  "duration_s": 32.0,
   "words": [
     {
-      "word": "Your",
+      "word": "You're",
       "start": 0.015,
-      "end": 0.213,
+      "end": 0.1988,
       "beat_id": "B1A"
     },
     {
-      "word": "steering",
-      "start": 0.2254,
-      "end": 0.6215,
+      "word": "sitting",
+      "start": 0.2111,
+      "end": 0.493,
       "beat_id": "B1A"
     },
     {
-      "word": "wheel",
-      "start": 0.6338,
-      "end": 0.7823,
+      "word": "inches",
+      "start": 0.5052,
+      "end": 0.8238,
       "beat_id": "B1A"
     },
     {
-      "word": "hides",
-      "start": 0.7947,
-      "end": 1.1041,
+      "word": "from",
+      "start": 0.8361,
+      "end": 0.9831,
       "beat_id": "B1A"
     },
     {
       "word": "a",
-      "start": 1.1165,
-      "end": 1.1784,
+      "start": 0.9954,
+      "end": 1.0444,
       "beat_id": "B1A"
     },
     {
-      "word": "live",
-      "start": 1.1907,
-      "end": 1.463,
+      "word": "literal",
+      "start": 1.0567,
+      "end": 1.4488,
       "beat_id": "B1A"
     },
     {
-      "word": "explosive",
-      "start": 1.4754,
-      "end": 2.119,
+      "word": "bomb",
+      "start": 1.4611,
+      "end": 1.7062,
       "beat_id": "B1A"
     },
     {
-      "word": "It",
-      "start": 3.165,
-      "end": 3.3135,
+      "word": "right",
+      "start": 1.7184,
+      "end": 1.9145,
+      "beat_id": "B1A"
+    },
+    {
+      "word": "now",
+      "start": 1.9267,
+      "end": 2.2331,
+      "beat_id": "B1A"
+    },
+    {
+      "word": "The",
+      "start": 3.315,
+      "end": 3.4498,
       "beat_id": "B1B"
     },
     {
-      "word": "has",
-      "start": 3.3259,
-      "end": 3.5239,
-      "beat_id": "B1B"
-    },
-    {
-      "word": "thirty",
-      "start": 3.5363,
-      "end": 3.8086,
-      "beat_id": "B1B"
-    },
-    {
-      "word": "milliseconds",
-      "start": 3.821,
-      "end": 4.5388,
-      "beat_id": "B1B"
-    },
-    {
-      "word": "to",
-      "start": 4.5511,
-      "end": 4.6501,
-      "beat_id": "B1B"
-    },
-    {
-      "word": "save",
-      "start": 4.6625,
-      "end": 4.9596,
+      "word": "millisecond",
+      "start": 3.462,
+      "end": 4.038,
       "beat_id": "B1B"
     },
     {
       "word": "you",
-      "start": 4.9719,
-      "end": 5.1575,
+      "start": 4.0503,
+      "end": 4.1728,
       "beat_id": "B1B"
     },
     {
-      "word": "At",
-      "start": 5.516,
-      "end": 5.7264,
-      "beat_id": "B1B"
-    },
-    {
-      "word": "impact",
-      "start": 5.7387,
-      "end": 6.1843,
+      "word": "crash",
+      "start": 4.1851,
+      "end": 4.7488,
       "beat_id": "B1B"
     },
     {
       "word": "a",
-      "start": 6.3081,
-      "end": 6.3576,
+      "start": 4.8346,
+      "end": 4.8836,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "tiny",
+      "start": 4.8959,
+      "end": 5.2267,
       "beat_id": "B1B"
     },
     {
       "word": "chip",
-      "start": 6.37,
-      "end": 6.6051,
+      "start": 5.239,
+      "end": 5.4841,
       "beat_id": "B1B"
     },
     {
       "word": "feels",
-      "start": 6.6175,
-      "end": 6.9021,
+      "start": 5.4964,
+      "end": 5.8272,
       "beat_id": "B1B"
     },
     {
       "word": "twenty",
-      "start": 6.9145,
-      "end": 7.2363,
+      "start": 5.8395,
+      "end": 6.1459,
       "beat_id": "B1B"
     },
     {
       "word": "Gs",
-      "start": 7.2487,
-      "end": 7.7066,
+      "start": 6.1581,
+      "end": 6.6483,
       "beat_id": "B1B"
     },
     {
       "word": "and",
-      "start": 7.719,
-      "end": 7.9046,
+      "start": 6.6973,
+      "end": 6.8199,
       "beat_id": "B1B"
     },
     {
       "word": "fires",
-      "start": 7.917,
-      "end": 8.313,
+      "start": 6.8322,
+      "end": 7.2488,
       "beat_id": "B1B"
     },
     {
       "word": "a",
-      "start": 8.3254,
-      "end": 8.3749,
+      "start": 7.2611,
+      "end": 7.3224,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "live",
+      "start": 7.3346,
+      "end": 7.6288,
       "beat_id": "B1B"
     },
     {
       "word": "spark",
-      "start": 8.3873,
-      "end": 8.8081,
+      "start": 7.641,
+      "end": 7.9841,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "straight",
+      "start": 7.9964,
+      "end": 8.3395,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "into",
+      "start": 8.3517,
+      "end": 8.5846,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "your",
+      "start": 8.5969,
+      "end": 8.7317,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "steering",
+      "start": 8.7439,
+      "end": 9.1238,
+      "beat_id": "B1B"
+    },
+    {
+      "word": "wheel",
+      "start": 9.1361,
+      "end": 9.4425,
       "beat_id": "B1B"
     },
     {
       "word": "That",
-      "start": 9.3139,
-      "end": 9.518,
+      "start": 9.8634,
+      "end": 10.0801,
       "beat_id": "B3"
     },
     {
       "word": "spark",
-      "start": 9.5293,
-      "end": 9.8015,
+      "start": 10.091,
+      "end": 10.3619,
       "beat_id": "B3"
     },
     {
-      "word": "ignites",
-      "start": 9.8129,
-      "end": 10.1644,
+      "word": "detonates",
+      "start": 10.3727,
+      "end": 10.7194,
       "beat_id": "B3"
     },
     {
-      "word": "rocket-fuel",
-      "start": 10.1758,
-      "end": 10.7428,
+      "word": "solid",
+      "start": 10.7302,
+      "end": 11.0661,
       "beat_id": "B3"
     },
     {
-      "word": "pellets",
-      "start": 10.7541,
-      "end": 11.1851,
+      "word": "rocket",
+      "start": 11.077,
+      "end": 11.3804,
       "beat_id": "B3"
     },
     {
-      "word": "flooding",
-      "start": 11.2645,
-      "end": 11.5707,
+      "word": "fuel",
+      "start": 11.3912,
+      "end": 11.7921,
+      "beat_id": "B3"
+    },
+    {
+      "word": "blasting",
+      "start": 11.8571,
+      "end": 12.2581,
       "beat_id": "B3"
     },
     {
       "word": "sixty",
-      "start": 11.582,
-      "end": 11.9789,
+      "start": 12.2689,
+      "end": 12.6481,
       "beat_id": "B3"
     },
     {
       "word": "liters",
-      "start": 11.9903,
-      "end": 12.3759,
+      "start": 12.659,
+      "end": 13.0382,
       "beat_id": "B3"
     },
     {
       "word": "of",
-      "start": 12.3872,
-      "end": 12.4666,
+      "start": 13.0491,
+      "end": 13.1141,
+      "beat_id": "B3"
+    },
+    {
+      "word": "hot",
+      "start": 13.1249,
+      "end": 13.385,
       "beat_id": "B3"
     },
     {
       "word": "nitrogen",
-      "start": 12.4779,
-      "end": 12.9996,
+      "start": 13.3958,
+      "end": 13.8184,
       "beat_id": "B3"
     },
     {
       "word": "gas",
-      "start": 13.0109,
-      "end": 13.3512,
+      "start": 13.8292,
+      "end": 14.1326,
       "beat_id": "B3"
     },
     {
       "word": "in",
-      "start": 13.3625,
-      "end": 13.4872,
+      "start": 14.1435,
+      "end": 14.2735,
       "beat_id": "B3"
     },
     {
       "word": "a",
-      "start": 13.4986,
-      "end": 13.5439,
+      "start": 14.2843,
+      "end": 14.3277,
       "beat_id": "B3"
     },
     {
-      "word": "single",
-      "start": 13.5553,
-      "end": 13.8728,
+      "word": "fraction",
+      "start": 14.3385,
+      "end": 14.7611,
+      "beat_id": "B3"
+    },
+    {
+      "word": "of",
+      "start": 14.7719,
+      "end": 14.8261,
+      "beat_id": "B3"
+    },
+    {
+      "word": "a",
+      "start": 14.8369,
+      "end": 14.8727,
       "beat_id": "B3"
     },
     {
       "word": "heartbeat",
-      "start": 13.8841,
-      "end": 14.2584,
+      "start": 14.8803,
+      "end": 15.2703,
       "beat_id": "B3"
     },
     {
       "word": "The",
-      "start": 14.515,
-      "end": 14.6728,
+      "start": 15.4027,
+      "end": 15.5498,
       "beat_id": "B4"
     },
     {
-      "word": "bag",
-      "start": 14.6849,
-      "end": 14.9519,
+      "word": "airbag",
+      "start": 15.5612,
+      "end": 16.0026,
       "beat_id": "B4"
     },
     {
       "word": "rips",
-      "start": 14.964,
-      "end": 15.2067,
+      "start": 16.0139,
+      "end": 16.2402,
+      "beat_id": "B4"
+    },
+    {
+      "word": "straight",
+      "start": 16.2516,
+      "end": 16.5572,
       "beat_id": "B4"
     },
     {
       "word": "through",
-      "start": 15.2189,
-      "end": 15.3402,
+      "start": 16.5685,
+      "end": 16.6817,
       "beat_id": "B4"
     },
     {
       "word": "the",
-      "start": 15.3524,
-      "end": 15.4373,
+      "start": 16.693,
+      "end": 16.7722,
+      "beat_id": "B4"
+    },
+    {
+      "word": "plastic",
+      "start": 16.7835,
+      "end": 17.1909,
       "beat_id": "B4"
     },
     {
       "word": "cover",
-      "start": 15.4495,
-      "end": 15.8621,
+      "start": 17.2023,
+      "end": 17.5758,
       "beat_id": "B4"
     },
     {
       "word": "at",
-      "start": 15.8742,
-      "end": 15.9713,
+      "start": 17.5871,
+      "end": 17.6777,
       "beat_id": "B4"
     },
     {
       "word": "two",
-      "start": 15.9835,
-      "end": 16.1776,
+      "start": 17.689,
+      "end": 17.8927,
       "beat_id": "B4"
     },
     {
       "word": "hundred",
-      "start": 16.1898,
-      "end": 16.5781,
+      "start": 17.904,
+      "end": 18.2549,
       "beat_id": "B4"
     },
     {
       "word": "miles",
-      "start": 16.5903,
-      "end": 16.8937,
+      "start": 18.2662,
+      "end": 18.5605,
       "beat_id": "B4"
     },
     {
       "word": "per",
-      "start": 16.9058,
-      "end": 17.1242,
+      "start": 18.5718,
+      "end": 18.7528,
       "beat_id": "B4"
     },
     {
       "word": "hour",
-      "start": 17.1364,
-      "end": 17.5005,
+      "start": 18.7642,
+      "end": 19.1037,
       "beat_id": "B4"
     },
     {
       "word": "faster",
-      "start": 17.5854,
-      "end": 18.0465,
+      "start": 19.1943,
+      "end": 19.6244,
       "beat_id": "B4"
     },
     {
       "word": "than",
-      "start": 18.0587,
-      "end": 18.1801,
+      "start": 19.6357,
+      "end": 19.7489,
       "beat_id": "B4"
     },
     {
-      "word": "you",
-      "start": 18.1922,
-      "end": 18.2892,
+      "word": "your",
+      "start": 19.7602,
+      "end": 19.896,
+      "beat_id": "B4"
+    },
+    {
+      "word": "eyes",
+      "start": 19.9073,
+      "end": 20.1676,
       "beat_id": "B4"
     },
     {
       "word": "can",
-      "start": 18.3014,
-      "end": 18.4106,
+      "start": 20.179,
+      "end": 20.3035,
+      "beat_id": "B4"
+    },
+    {
+      "word": "even",
+      "start": 20.3148,
+      "end": 20.5185,
       "beat_id": "B4"
     },
     {
       "word": "blink",
-      "start": 18.4228,
-      "end": 18.7747,
+      "start": 20.5298,
+      "end": 20.8581,
       "beat_id": "B4"
     },
     {
-      "word": "But",
-      "start": 20.515,
-      "end": 20.7044,
+      "word": "Wait",
+      "start": 21.1634,
+      "end": 21.506,
       "beat_id": "B5"
     },
     {
-      "word": "here's",
-      "start": 20.717,
-      "end": 20.9317,
+      "word": "if",
+      "start": 21.5391,
+      "end": 21.6275,
       "beat_id": "B5"
     },
     {
-      "word": "the",
-      "start": 20.9443,
-      "end": 21.0327,
-      "beat_id": "B5"
-    },
-    {
-      "word": "twist",
-      "start": 21.0453,
-      "end": 21.4998,
-      "beat_id": "B5"
-    },
-    {
-      "word": "a",
-      "start": 21.7145,
-      "end": 21.7545,
-      "beat_id": "B5"
-    },
-    {
-      "word": "sealed",
-      "start": 21.765,
-      "end": 22.0428,
+      "word": "that",
+      "start": 21.6385,
+      "end": 21.7822,
       "beat_id": "B5"
     },
     {
       "word": "bag",
-      "start": 22.0554,
-      "end": 22.3458,
+      "start": 21.7933,
+      "end": 22.0143,
       "beat_id": "B5"
     },
     {
-      "word": "would",
-      "start": 22.3584,
-      "end": 22.4594,
+      "word": "stayed",
+      "start": 22.0253,
+      "end": 22.2574,
       "beat_id": "B5"
     },
     {
-      "word": "hit",
-      "start": 22.4721,
-      "end": 22.6488,
-      "beat_id": "B5"
-    },
-    {
-      "word": "like",
-      "start": 22.6615,
-      "end": 22.8382,
-      "beat_id": "B5"
-    },
-    {
-      "word": "concrete",
-      "start": 22.8509,
-      "end": 23.3812,
-      "beat_id": "B5"
-    },
-    {
-      "word": "So",
-      "start": 23.7478,
-      "end": 24.0256,
-      "beat_id": "B5"
-    },
-    {
-      "word": "hidden",
-      "start": 24.0382,
-      "end": 24.3287,
-      "beat_id": "B5"
-    },
-    {
-      "word": "rear",
-      "start": 24.3412,
-      "end": 24.518,
-      "beat_id": "B5"
-    },
-    {
-      "word": "vents",
-      "start": 24.5307,
-      "end": 24.7832,
-      "beat_id": "B5"
-    },
-    {
-      "word": "deflate",
-      "start": 24.7958,
-      "end": 25.1872,
+      "word": "full",
+      "start": 22.2684,
+      "end": 22.5999,
       "beat_id": "B5"
     },
     {
       "word": "it",
-      "start": 25.1998,
-      "end": 25.3008,
+      "start": 22.6883,
+      "end": 22.7546,
       "beat_id": "B5"
     },
     {
-      "word": "before",
-      "start": 25.3135,
-      "end": 25.7049,
+      "word": "would",
+      "start": 22.7657,
+      "end": 22.843,
+      "beat_id": "B5"
+    },
+    {
+      "word": "shatter",
+      "start": 22.8541,
+      "end": 23.1635,
       "beat_id": "B5"
     },
     {
       "word": "your",
-      "start": 25.7175,
-      "end": 25.8438,
+      "start": 23.1745,
+      "end": 23.285,
+      "beat_id": "B5"
+    },
+    {
+      "word": "face",
+      "start": 23.2961,
+      "end": 23.5834,
+      "beat_id": "B5"
+    },
+    {
+      "word": "like",
+      "start": 23.5945,
+      "end": 23.727,
+      "beat_id": "B5"
+    },
+    {
+      "word": "concrete",
+      "start": 23.7381,
+      "end": 24.2132,
+      "beat_id": "B5"
+    },
+    {
+      "word": "So",
+      "start": 24.5333,
+      "end": 24.7874,
+      "beat_id": "B5"
+    },
+    {
+      "word": "hidden",
+      "start": 24.7985,
+      "end": 25.0526,
+      "beat_id": "B5"
+    },
+    {
+      "word": "rear",
+      "start": 25.0637,
+      "end": 25.2405,
+      "beat_id": "B5"
+    },
+    {
+      "word": "vents",
+      "start": 25.2515,
+      "end": 25.5167,
+      "beat_id": "B5"
+    },
+    {
+      "word": "instantly",
+      "start": 25.5388,
+      "end": 25.9366,
+      "beat_id": "B5"
+    },
+    {
+      "word": "deflate",
+      "start": 25.9477,
+      "end": 26.3786,
+      "beat_id": "B5"
+    },
+    {
+      "word": "it",
+      "start": 26.4007,
+      "end": 26.4781,
+      "beat_id": "B5"
+    },
+    {
+      "word": "the",
+      "start": 26.4891,
+      "end": 26.5665,
+      "beat_id": "B5"
+    },
+    {
+      "word": "exact",
+      "start": 26.5776,
+      "end": 26.9864,
+      "beat_id": "B5"
+    },
+    {
+      "word": "millisecond",
+      "start": 26.9975,
+      "end": 27.55,
+      "beat_id": "B5"
+    },
+    {
+      "word": "your",
+      "start": 27.561,
+      "end": 27.6605,
       "beat_id": "B5"
     },
     {
       "word": "head",
-      "start": 25.8564,
-      "end": 26.0205,
+      "start": 27.6715,
+      "end": 27.8262,
       "beat_id": "B5"
     },
     {
       "word": "arrives",
-      "start": 26.0332,
-      "end": 26.513,
+      "start": 27.8373,
+      "end": 28.2572,
       "beat_id": "B5"
     },
     {
-      "word": "Without",
-      "start": 27.065,
-      "end": 27.516,
+      "word": "And",
+      "start": 28.465,
+      "end": 28.6563,
       "beat_id": "B6"
     },
     {
-      "word": "that",
-      "start": 27.5289,
-      "end": 27.7093,
+      "word": "that's",
+      "start": 28.6691,
+      "end": 28.8732,
       "beat_id": "B6"
     },
     {
-      "word": "split-second",
-      "start": 27.7222,
-      "end": 28.315,
+      "word": "why",
+      "start": 28.8859,
+      "end": 29.2048,
       "beat_id": "B6"
     },
     {
-      "word": "blast",
-      "start": 28.3279,
-      "end": 28.7274,
+      "word": "every",
+      "start": 29.243,
+      "end": 29.4981,
+      "beat_id": "B6"
+    },
+    {
+      "word": "single",
+      "start": 29.5109,
+      "end": 29.8298,
+      "beat_id": "B6"
+    },
+    {
+      "word": "time",
+      "start": 29.8425,
+      "end": 30.0721,
+      "beat_id": "B6"
+    },
+    {
+      "word": "you",
+      "start": 30.0849,
+      "end": 30.187,
+      "beat_id": "B6"
+    },
+    {
+      "word": "drive",
+      "start": 30.1997,
+      "end": 30.6079,
       "beat_id": "B6"
     }
   ],
@@ -501,772 +627,940 @@
     {
       "id": "B1A",
       "start": 0.0,
-      "end": 2.164,
+      "end": 2.2781,
       "atempo": 1.0,
-      "rate": "+1%",
-      "word_count": 7,
-      "text": "Your steering wheel hides a live explosive."
+      "rate": "+2%",
+      "word_count": 9,
+      "text": "You're sitting inches from a literal bomb right now."
     },
     {
       "id": "B1B",
-      "start": 3.15,
-      "end": 8.8531,
+      "start": 3.3,
+      "end": 9.4875,
       "atempo": 1.0,
-      "rate": "+1%",
-      "word_count": 18,
-      "text": "It has thirty milliseconds to save you. At impact, a chip feels twenty Gs and fires a spark."
+      "rate": "+2%",
+      "word_count": 20,
+      "text": "The millisecond you crash, a tiny chip feels twenty Gs, and fires a live spark straight into your steering wheel."
     },
     {
       "id": "B3",
-      "start": 9.3,
-      "end": 14.2897,
-      "atempo": 1.0806,
-      "rate": "+2%",
-      "word_count": 15,
-      "text": "That spark ignites rocket-fuel pellets, flooding sixty liters of nitrogen gas in a single heartbeat."
+      "start": 9.85,
+      "end": 15.3087,
+      "atempo": 1.12,
+      "rate": "+3%",
+      "word_count": 19,
+      "text": "That spark detonates solid rocket fuel, blasting sixty liters of hot nitrogen gas in a fraction of a heartbeat."
     },
     {
       "id": "B4",
-      "start": 14.5,
-      "end": 18.8197,
-      "atempo": 1.0,
+      "start": 15.3887,
+      "end": 20.9085,
+      "atempo": 1.0723,
       "rate": "+3%",
-      "word_count": 17,
-      "text": "The bag rips through the cover at two hundred miles per hour, faster than you can blink."
+      "word_count": 21,
+      "text": "The airbag rips straight through the plastic cover at two hundred miles per hour, faster than your eyes can even blink."
     },
     {
       "id": "B5",
-      "start": 20.5,
-      "end": 26.558,
-      "atempo": 1.0,
-      "rate": "-1%",
-      "word_count": 21,
-      "text": "But here's the twist: a sealed bag would hit like concrete. So hidden rear vents deflate it before your head arrives."
+      "start": 21.15,
+      "end": 28.299,
+      "atempo": 1.12,
+      "rate": "+1%",
+      "word_count": 26,
+      "text": "Wait, if that bag stayed full, it would shatter your face like concrete. So hidden rear vents instantly deflate it the exact millisecond your head arrives."
     },
     {
       "id": "B6",
-      "start": 27.05,
-      "end": 28.7724,
+      "start": 28.45,
+      "end": 30.6529,
       "atempo": 1.0,
-      "rate": "-3%",
-      "word_count": 4,
-      "text": "Without that split-second blast..."
+      "rate": "-2%",
+      "word_count": 8,
+      "text": "And that's why, every single time you drive..."
     }
   ],
   "segments": [
     {
       "id": "B1A",
       "start_s": 0.0,
-      "end_s": 2.164,
+      "end_s": 2.2781,
       "atempo": 1.0,
-      "rate": "+1%",
-      "text": "Your steering wheel hides a live explosive.",
+      "rate": "+2%",
+      "text": "You're sitting inches from a literal bomb right now.",
       "words": [
         {
-          "word": "Your",
+          "word": "You're",
           "start": 0.015,
-          "end": 0.213,
+          "end": 0.1988,
           "beat_id": "B1A",
           "start_s": 0.015,
-          "end_s": 0.213
+          "end_s": 0.1988
         },
         {
-          "word": "steering",
-          "start": 0.2254,
-          "end": 0.6215,
+          "word": "sitting",
+          "start": 0.2111,
+          "end": 0.493,
           "beat_id": "B1A",
-          "start_s": 0.2254,
-          "end_s": 0.6215
+          "start_s": 0.2111,
+          "end_s": 0.493
         },
         {
-          "word": "wheel",
-          "start": 0.6338,
-          "end": 0.7823,
+          "word": "inches",
+          "start": 0.5052,
+          "end": 0.8238,
           "beat_id": "B1A",
-          "start_s": 0.6338,
-          "end_s": 0.7823
+          "start_s": 0.5052,
+          "end_s": 0.8238
         },
         {
-          "word": "hides",
-          "start": 0.7947,
-          "end": 1.1041,
+          "word": "from",
+          "start": 0.8361,
+          "end": 0.9831,
           "beat_id": "B1A",
-          "start_s": 0.7947,
-          "end_s": 1.1041
+          "start_s": 0.8361,
+          "end_s": 0.9831
         },
         {
           "word": "a",
-          "start": 1.1165,
-          "end": 1.1784,
+          "start": 0.9954,
+          "end": 1.0444,
           "beat_id": "B1A",
-          "start_s": 1.1165,
-          "end_s": 1.1784
+          "start_s": 0.9954,
+          "end_s": 1.0444
         },
         {
-          "word": "live",
-          "start": 1.1907,
-          "end": 1.463,
+          "word": "literal",
+          "start": 1.0567,
+          "end": 1.4488,
           "beat_id": "B1A",
-          "start_s": 1.1907,
-          "end_s": 1.463
+          "start_s": 1.0567,
+          "end_s": 1.4488
         },
         {
-          "word": "explosive",
-          "start": 1.4754,
-          "end": 2.119,
+          "word": "bomb",
+          "start": 1.4611,
+          "end": 1.7062,
           "beat_id": "B1A",
-          "start_s": 1.4754,
-          "end_s": 2.119
+          "start_s": 1.4611,
+          "end_s": 1.7062
+        },
+        {
+          "word": "right",
+          "start": 1.7184,
+          "end": 1.9145,
+          "beat_id": "B1A",
+          "start_s": 1.7184,
+          "end_s": 1.9145
+        },
+        {
+          "word": "now",
+          "start": 1.9267,
+          "end": 2.2331,
+          "beat_id": "B1A",
+          "start_s": 1.9267,
+          "end_s": 2.2331
         }
       ]
     },
     {
       "id": "B1B",
-      "start_s": 3.15,
-      "end_s": 8.8531,
+      "start_s": 3.3,
+      "end_s": 9.4875,
       "atempo": 1.0,
-      "rate": "+1%",
-      "text": "It has thirty milliseconds to save you. At impact, a chip feels twenty Gs and fires a spark.",
+      "rate": "+2%",
+      "text": "The millisecond you crash, a tiny chip feels twenty Gs, and fires a live spark straight into your steering wheel.",
       "words": [
         {
-          "word": "It",
-          "start": 3.165,
-          "end": 3.3135,
+          "word": "The",
+          "start": 3.315,
+          "end": 3.4498,
           "beat_id": "B1B",
-          "start_s": 3.165,
-          "end_s": 3.3135
+          "start_s": 3.315,
+          "end_s": 3.4498
         },
         {
-          "word": "has",
-          "start": 3.3259,
-          "end": 3.5239,
+          "word": "millisecond",
+          "start": 3.462,
+          "end": 4.038,
           "beat_id": "B1B",
-          "start_s": 3.3259,
-          "end_s": 3.5239
-        },
-        {
-          "word": "thirty",
-          "start": 3.5363,
-          "end": 3.8086,
-          "beat_id": "B1B",
-          "start_s": 3.5363,
-          "end_s": 3.8086
-        },
-        {
-          "word": "milliseconds",
-          "start": 3.821,
-          "end": 4.5388,
-          "beat_id": "B1B",
-          "start_s": 3.821,
-          "end_s": 4.5388
-        },
-        {
-          "word": "to",
-          "start": 4.5511,
-          "end": 4.6501,
-          "beat_id": "B1B",
-          "start_s": 4.5511,
-          "end_s": 4.6501
-        },
-        {
-          "word": "save",
-          "start": 4.6625,
-          "end": 4.9596,
-          "beat_id": "B1B",
-          "start_s": 4.6625,
-          "end_s": 4.9596
+          "start_s": 3.462,
+          "end_s": 4.038
         },
         {
           "word": "you",
-          "start": 4.9719,
-          "end": 5.1575,
+          "start": 4.0503,
+          "end": 4.1728,
           "beat_id": "B1B",
-          "start_s": 4.9719,
-          "end_s": 5.1575
+          "start_s": 4.0503,
+          "end_s": 4.1728
         },
         {
-          "word": "At",
-          "start": 5.516,
-          "end": 5.7264,
+          "word": "crash",
+          "start": 4.1851,
+          "end": 4.7488,
           "beat_id": "B1B",
-          "start_s": 5.516,
-          "end_s": 5.7264
-        },
-        {
-          "word": "impact",
-          "start": 5.7387,
-          "end": 6.1843,
-          "beat_id": "B1B",
-          "start_s": 5.7387,
-          "end_s": 6.1843
+          "start_s": 4.1851,
+          "end_s": 4.7488
         },
         {
           "word": "a",
-          "start": 6.3081,
-          "end": 6.3576,
+          "start": 4.8346,
+          "end": 4.8836,
           "beat_id": "B1B",
-          "start_s": 6.3081,
-          "end_s": 6.3576
+          "start_s": 4.8346,
+          "end_s": 4.8836
+        },
+        {
+          "word": "tiny",
+          "start": 4.8959,
+          "end": 5.2267,
+          "beat_id": "B1B",
+          "start_s": 4.8959,
+          "end_s": 5.2267
         },
         {
           "word": "chip",
-          "start": 6.37,
-          "end": 6.6051,
+          "start": 5.239,
+          "end": 5.4841,
           "beat_id": "B1B",
-          "start_s": 6.37,
-          "end_s": 6.6051
+          "start_s": 5.239,
+          "end_s": 5.4841
         },
         {
           "word": "feels",
-          "start": 6.6175,
-          "end": 6.9021,
+          "start": 5.4964,
+          "end": 5.8272,
           "beat_id": "B1B",
-          "start_s": 6.6175,
-          "end_s": 6.9021
+          "start_s": 5.4964,
+          "end_s": 5.8272
         },
         {
           "word": "twenty",
-          "start": 6.9145,
-          "end": 7.2363,
+          "start": 5.8395,
+          "end": 6.1459,
           "beat_id": "B1B",
-          "start_s": 6.9145,
-          "end_s": 7.2363
+          "start_s": 5.8395,
+          "end_s": 6.1459
         },
         {
           "word": "Gs",
-          "start": 7.2487,
-          "end": 7.7066,
+          "start": 6.1581,
+          "end": 6.6483,
           "beat_id": "B1B",
-          "start_s": 7.2487,
-          "end_s": 7.7066
+          "start_s": 6.1581,
+          "end_s": 6.6483
         },
         {
           "word": "and",
-          "start": 7.719,
-          "end": 7.9046,
+          "start": 6.6973,
+          "end": 6.8199,
           "beat_id": "B1B",
-          "start_s": 7.719,
-          "end_s": 7.9046
+          "start_s": 6.6973,
+          "end_s": 6.8199
         },
         {
           "word": "fires",
-          "start": 7.917,
-          "end": 8.313,
+          "start": 6.8322,
+          "end": 7.2488,
           "beat_id": "B1B",
-          "start_s": 7.917,
-          "end_s": 8.313
+          "start_s": 6.8322,
+          "end_s": 7.2488
         },
         {
           "word": "a",
-          "start": 8.3254,
-          "end": 8.3749,
+          "start": 7.2611,
+          "end": 7.3224,
           "beat_id": "B1B",
-          "start_s": 8.3254,
-          "end_s": 8.3749
+          "start_s": 7.2611,
+          "end_s": 7.3224
+        },
+        {
+          "word": "live",
+          "start": 7.3346,
+          "end": 7.6288,
+          "beat_id": "B1B",
+          "start_s": 7.3346,
+          "end_s": 7.6288
         },
         {
           "word": "spark",
-          "start": 8.3873,
-          "end": 8.8081,
+          "start": 7.641,
+          "end": 7.9841,
           "beat_id": "B1B",
-          "start_s": 8.3873,
-          "end_s": 8.8081
+          "start_s": 7.641,
+          "end_s": 7.9841
+        },
+        {
+          "word": "straight",
+          "start": 7.9964,
+          "end": 8.3395,
+          "beat_id": "B1B",
+          "start_s": 7.9964,
+          "end_s": 8.3395
+        },
+        {
+          "word": "into",
+          "start": 8.3517,
+          "end": 8.5846,
+          "beat_id": "B1B",
+          "start_s": 8.3517,
+          "end_s": 8.5846
+        },
+        {
+          "word": "your",
+          "start": 8.5969,
+          "end": 8.7317,
+          "beat_id": "B1B",
+          "start_s": 8.5969,
+          "end_s": 8.7317
+        },
+        {
+          "word": "steering",
+          "start": 8.7439,
+          "end": 9.1238,
+          "beat_id": "B1B",
+          "start_s": 8.7439,
+          "end_s": 9.1238
+        },
+        {
+          "word": "wheel",
+          "start": 9.1361,
+          "end": 9.4425,
+          "beat_id": "B1B",
+          "start_s": 9.1361,
+          "end_s": 9.4425
         }
       ]
     },
     {
       "id": "B3",
-      "start_s": 9.3,
-      "end_s": 14.2897,
-      "atempo": 1.0806,
-      "rate": "+2%",
-      "text": "That spark ignites rocket-fuel pellets, flooding sixty liters of nitrogen gas in a single heartbeat.",
+      "start_s": 9.85,
+      "end_s": 15.3087,
+      "atempo": 1.12,
+      "rate": "+3%",
+      "text": "That spark detonates solid rocket fuel, blasting sixty liters of hot nitrogen gas in a fraction of a heartbeat.",
       "words": [
         {
           "word": "That",
-          "start": 9.3139,
-          "end": 9.518,
+          "start": 9.8634,
+          "end": 10.0801,
           "beat_id": "B3",
-          "start_s": 9.3139,
-          "end_s": 9.518
+          "start_s": 9.8634,
+          "end_s": 10.0801
         },
         {
           "word": "spark",
-          "start": 9.5293,
-          "end": 9.8015,
+          "start": 10.091,
+          "end": 10.3619,
           "beat_id": "B3",
-          "start_s": 9.5293,
-          "end_s": 9.8015
+          "start_s": 10.091,
+          "end_s": 10.3619
         },
         {
-          "word": "ignites",
-          "start": 9.8129,
-          "end": 10.1644,
+          "word": "detonates",
+          "start": 10.3727,
+          "end": 10.7194,
           "beat_id": "B3",
-          "start_s": 9.8129,
-          "end_s": 10.1644
+          "start_s": 10.3727,
+          "end_s": 10.7194
         },
         {
-          "word": "rocket-fuel",
-          "start": 10.1758,
-          "end": 10.7428,
+          "word": "solid",
+          "start": 10.7302,
+          "end": 11.0661,
           "beat_id": "B3",
-          "start_s": 10.1758,
-          "end_s": 10.7428
+          "start_s": 10.7302,
+          "end_s": 11.0661
         },
         {
-          "word": "pellets",
-          "start": 10.7541,
-          "end": 11.1851,
+          "word": "rocket",
+          "start": 11.077,
+          "end": 11.3804,
           "beat_id": "B3",
-          "start_s": 10.7541,
-          "end_s": 11.1851
+          "start_s": 11.077,
+          "end_s": 11.3804
         },
         {
-          "word": "flooding",
-          "start": 11.2645,
-          "end": 11.5707,
+          "word": "fuel",
+          "start": 11.3912,
+          "end": 11.7921,
           "beat_id": "B3",
-          "start_s": 11.2645,
-          "end_s": 11.5707
+          "start_s": 11.3912,
+          "end_s": 11.7921
+        },
+        {
+          "word": "blasting",
+          "start": 11.8571,
+          "end": 12.2581,
+          "beat_id": "B3",
+          "start_s": 11.8571,
+          "end_s": 12.2581
         },
         {
           "word": "sixty",
-          "start": 11.582,
-          "end": 11.9789,
+          "start": 12.2689,
+          "end": 12.6481,
           "beat_id": "B3",
-          "start_s": 11.582,
-          "end_s": 11.9789
+          "start_s": 12.2689,
+          "end_s": 12.6481
         },
         {
           "word": "liters",
-          "start": 11.9903,
-          "end": 12.3759,
+          "start": 12.659,
+          "end": 13.0382,
           "beat_id": "B3",
-          "start_s": 11.9903,
-          "end_s": 12.3759
+          "start_s": 12.659,
+          "end_s": 13.0382
         },
         {
           "word": "of",
-          "start": 12.3872,
-          "end": 12.4666,
+          "start": 13.0491,
+          "end": 13.1141,
           "beat_id": "B3",
-          "start_s": 12.3872,
-          "end_s": 12.4666
+          "start_s": 13.0491,
+          "end_s": 13.1141
+        },
+        {
+          "word": "hot",
+          "start": 13.1249,
+          "end": 13.385,
+          "beat_id": "B3",
+          "start_s": 13.1249,
+          "end_s": 13.385
         },
         {
           "word": "nitrogen",
-          "start": 12.4779,
-          "end": 12.9996,
+          "start": 13.3958,
+          "end": 13.8184,
           "beat_id": "B3",
-          "start_s": 12.4779,
-          "end_s": 12.9996
+          "start_s": 13.3958,
+          "end_s": 13.8184
         },
         {
           "word": "gas",
-          "start": 13.0109,
-          "end": 13.3512,
+          "start": 13.8292,
+          "end": 14.1326,
           "beat_id": "B3",
-          "start_s": 13.0109,
-          "end_s": 13.3512
+          "start_s": 13.8292,
+          "end_s": 14.1326
         },
         {
           "word": "in",
-          "start": 13.3625,
-          "end": 13.4872,
+          "start": 14.1435,
+          "end": 14.2735,
           "beat_id": "B3",
-          "start_s": 13.3625,
-          "end_s": 13.4872
+          "start_s": 14.1435,
+          "end_s": 14.2735
         },
         {
           "word": "a",
-          "start": 13.4986,
-          "end": 13.5439,
+          "start": 14.2843,
+          "end": 14.3277,
           "beat_id": "B3",
-          "start_s": 13.4986,
-          "end_s": 13.5439
+          "start_s": 14.2843,
+          "end_s": 14.3277
         },
         {
-          "word": "single",
-          "start": 13.5553,
-          "end": 13.8728,
+          "word": "fraction",
+          "start": 14.3385,
+          "end": 14.7611,
           "beat_id": "B3",
-          "start_s": 13.5553,
-          "end_s": 13.8728
+          "start_s": 14.3385,
+          "end_s": 14.7611
+        },
+        {
+          "word": "of",
+          "start": 14.7719,
+          "end": 14.8261,
+          "beat_id": "B3",
+          "start_s": 14.7719,
+          "end_s": 14.8261
+        },
+        {
+          "word": "a",
+          "start": 14.8369,
+          "end": 14.8727,
+          "beat_id": "B3",
+          "start_s": 14.8369,
+          "end_s": 14.8727
         },
         {
           "word": "heartbeat",
-          "start": 13.8841,
-          "end": 14.2584,
+          "start": 14.8803,
+          "end": 15.2703,
           "beat_id": "B3",
-          "start_s": 13.8841,
-          "end_s": 14.2584
+          "start_s": 14.8803,
+          "end_s": 15.2703
         }
       ]
     },
     {
       "id": "B4",
-      "start_s": 14.5,
-      "end_s": 18.8197,
-      "atempo": 1.0,
+      "start_s": 15.3887,
+      "end_s": 20.9085,
+      "atempo": 1.0723,
       "rate": "+3%",
-      "text": "The bag rips through the cover at two hundred miles per hour, faster than you can blink.",
+      "text": "The airbag rips straight through the plastic cover at two hundred miles per hour, faster than your eyes can even blink.",
       "words": [
         {
           "word": "The",
-          "start": 14.515,
-          "end": 14.6728,
+          "start": 15.4027,
+          "end": 15.5498,
           "beat_id": "B4",
-          "start_s": 14.515,
-          "end_s": 14.6728
+          "start_s": 15.4027,
+          "end_s": 15.5498
         },
         {
-          "word": "bag",
-          "start": 14.6849,
-          "end": 14.9519,
+          "word": "airbag",
+          "start": 15.5612,
+          "end": 16.0026,
           "beat_id": "B4",
-          "start_s": 14.6849,
-          "end_s": 14.9519
+          "start_s": 15.5612,
+          "end_s": 16.0026
         },
         {
           "word": "rips",
-          "start": 14.964,
-          "end": 15.2067,
+          "start": 16.0139,
+          "end": 16.2402,
           "beat_id": "B4",
-          "start_s": 14.964,
-          "end_s": 15.2067
+          "start_s": 16.0139,
+          "end_s": 16.2402
+        },
+        {
+          "word": "straight",
+          "start": 16.2516,
+          "end": 16.5572,
+          "beat_id": "B4",
+          "start_s": 16.2516,
+          "end_s": 16.5572
         },
         {
           "word": "through",
-          "start": 15.2189,
-          "end": 15.3402,
+          "start": 16.5685,
+          "end": 16.6817,
           "beat_id": "B4",
-          "start_s": 15.2189,
-          "end_s": 15.3402
+          "start_s": 16.5685,
+          "end_s": 16.6817
         },
         {
           "word": "the",
-          "start": 15.3524,
-          "end": 15.4373,
+          "start": 16.693,
+          "end": 16.7722,
           "beat_id": "B4",
-          "start_s": 15.3524,
-          "end_s": 15.4373
+          "start_s": 16.693,
+          "end_s": 16.7722
+        },
+        {
+          "word": "plastic",
+          "start": 16.7835,
+          "end": 17.1909,
+          "beat_id": "B4",
+          "start_s": 16.7835,
+          "end_s": 17.1909
         },
         {
           "word": "cover",
-          "start": 15.4495,
-          "end": 15.8621,
+          "start": 17.2023,
+          "end": 17.5758,
           "beat_id": "B4",
-          "start_s": 15.4495,
-          "end_s": 15.8621
+          "start_s": 17.2023,
+          "end_s": 17.5758
         },
         {
           "word": "at",
-          "start": 15.8742,
-          "end": 15.9713,
+          "start": 17.5871,
+          "end": 17.6777,
           "beat_id": "B4",
-          "start_s": 15.8742,
-          "end_s": 15.9713
+          "start_s": 17.5871,
+          "end_s": 17.6777
         },
         {
           "word": "two",
-          "start": 15.9835,
-          "end": 16.1776,
+          "start": 17.689,
+          "end": 17.8927,
           "beat_id": "B4",
-          "start_s": 15.9835,
-          "end_s": 16.1776
+          "start_s": 17.689,
+          "end_s": 17.8927
         },
         {
           "word": "hundred",
-          "start": 16.1898,
-          "end": 16.5781,
+          "start": 17.904,
+          "end": 18.2549,
           "beat_id": "B4",
-          "start_s": 16.1898,
-          "end_s": 16.5781
+          "start_s": 17.904,
+          "end_s": 18.2549
         },
         {
           "word": "miles",
-          "start": 16.5903,
-          "end": 16.8937,
+          "start": 18.2662,
+          "end": 18.5605,
           "beat_id": "B4",
-          "start_s": 16.5903,
-          "end_s": 16.8937
+          "start_s": 18.2662,
+          "end_s": 18.5605
         },
         {
           "word": "per",
-          "start": 16.9058,
-          "end": 17.1242,
+          "start": 18.5718,
+          "end": 18.7528,
           "beat_id": "B4",
-          "start_s": 16.9058,
-          "end_s": 17.1242
+          "start_s": 18.5718,
+          "end_s": 18.7528
         },
         {
           "word": "hour",
-          "start": 17.1364,
-          "end": 17.5005,
+          "start": 18.7642,
+          "end": 19.1037,
           "beat_id": "B4",
-          "start_s": 17.1364,
-          "end_s": 17.5005
+          "start_s": 18.7642,
+          "end_s": 19.1037
         },
         {
           "word": "faster",
-          "start": 17.5854,
-          "end": 18.0465,
+          "start": 19.1943,
+          "end": 19.6244,
           "beat_id": "B4",
-          "start_s": 17.5854,
-          "end_s": 18.0465
+          "start_s": 19.1943,
+          "end_s": 19.6244
         },
         {
           "word": "than",
-          "start": 18.0587,
-          "end": 18.1801,
+          "start": 19.6357,
+          "end": 19.7489,
           "beat_id": "B4",
-          "start_s": 18.0587,
-          "end_s": 18.1801
+          "start_s": 19.6357,
+          "end_s": 19.7489
         },
         {
-          "word": "you",
-          "start": 18.1922,
-          "end": 18.2892,
+          "word": "your",
+          "start": 19.7602,
+          "end": 19.896,
           "beat_id": "B4",
-          "start_s": 18.1922,
-          "end_s": 18.2892
+          "start_s": 19.7602,
+          "end_s": 19.896
+        },
+        {
+          "word": "eyes",
+          "start": 19.9073,
+          "end": 20.1676,
+          "beat_id": "B4",
+          "start_s": 19.9073,
+          "end_s": 20.1676
         },
         {
           "word": "can",
-          "start": 18.3014,
-          "end": 18.4106,
+          "start": 20.179,
+          "end": 20.3035,
           "beat_id": "B4",
-          "start_s": 18.3014,
-          "end_s": 18.4106
+          "start_s": 20.179,
+          "end_s": 20.3035
+        },
+        {
+          "word": "even",
+          "start": 20.3148,
+          "end": 20.5185,
+          "beat_id": "B4",
+          "start_s": 20.3148,
+          "end_s": 20.5185
         },
         {
           "word": "blink",
-          "start": 18.4228,
-          "end": 18.7747,
+          "start": 20.5298,
+          "end": 20.8581,
           "beat_id": "B4",
-          "start_s": 18.4228,
-          "end_s": 18.7747
+          "start_s": 20.5298,
+          "end_s": 20.8581
         }
       ]
     },
     {
       "id": "B5",
-      "start_s": 20.5,
-      "end_s": 26.558,
-      "atempo": 1.0,
-      "rate": "-1%",
-      "text": "But here's the twist: a sealed bag would hit like concrete. So hidden rear vents deflate it before your head arrives.",
+      "start_s": 21.15,
+      "end_s": 28.299,
+      "atempo": 1.12,
+      "rate": "+1%",
+      "text": "Wait, if that bag stayed full, it would shatter your face like concrete. So hidden rear vents instantly deflate it the exact millisecond your head arrives.",
       "words": [
         {
-          "word": "But",
-          "start": 20.515,
-          "end": 20.7044,
+          "word": "Wait",
+          "start": 21.1634,
+          "end": 21.506,
           "beat_id": "B5",
-          "start_s": 20.515,
-          "end_s": 20.7044
+          "start_s": 21.1634,
+          "end_s": 21.506
         },
         {
-          "word": "here's",
-          "start": 20.717,
-          "end": 20.9317,
+          "word": "if",
+          "start": 21.5391,
+          "end": 21.6275,
           "beat_id": "B5",
-          "start_s": 20.717,
-          "end_s": 20.9317
+          "start_s": 21.5391,
+          "end_s": 21.6275
         },
         {
-          "word": "the",
-          "start": 20.9443,
-          "end": 21.0327,
+          "word": "that",
+          "start": 21.6385,
+          "end": 21.7822,
           "beat_id": "B5",
-          "start_s": 20.9443,
-          "end_s": 21.0327
-        },
-        {
-          "word": "twist",
-          "start": 21.0453,
-          "end": 21.4998,
-          "beat_id": "B5",
-          "start_s": 21.0453,
-          "end_s": 21.4998
-        },
-        {
-          "word": "a",
-          "start": 21.7145,
-          "end": 21.7545,
-          "beat_id": "B5",
-          "start_s": 21.7145,
-          "end_s": 21.7545
-        },
-        {
-          "word": "sealed",
-          "start": 21.765,
-          "end": 22.0428,
-          "beat_id": "B5",
-          "start_s": 21.765,
-          "end_s": 22.0428
+          "start_s": 21.6385,
+          "end_s": 21.7822
         },
         {
           "word": "bag",
-          "start": 22.0554,
-          "end": 22.3458,
+          "start": 21.7933,
+          "end": 22.0143,
           "beat_id": "B5",
-          "start_s": 22.0554,
-          "end_s": 22.3458
+          "start_s": 21.7933,
+          "end_s": 22.0143
         },
         {
-          "word": "would",
-          "start": 22.3584,
-          "end": 22.4594,
+          "word": "stayed",
+          "start": 22.0253,
+          "end": 22.2574,
           "beat_id": "B5",
-          "start_s": 22.3584,
-          "end_s": 22.4594
+          "start_s": 22.0253,
+          "end_s": 22.2574
         },
         {
-          "word": "hit",
-          "start": 22.4721,
-          "end": 22.6488,
+          "word": "full",
+          "start": 22.2684,
+          "end": 22.5999,
           "beat_id": "B5",
-          "start_s": 22.4721,
-          "end_s": 22.6488
-        },
-        {
-          "word": "like",
-          "start": 22.6615,
-          "end": 22.8382,
-          "beat_id": "B5",
-          "start_s": 22.6615,
-          "end_s": 22.8382
-        },
-        {
-          "word": "concrete",
-          "start": 22.8509,
-          "end": 23.3812,
-          "beat_id": "B5",
-          "start_s": 22.8509,
-          "end_s": 23.3812
-        },
-        {
-          "word": "So",
-          "start": 23.7478,
-          "end": 24.0256,
-          "beat_id": "B5",
-          "start_s": 23.7478,
-          "end_s": 24.0256
-        },
-        {
-          "word": "hidden",
-          "start": 24.0382,
-          "end": 24.3287,
-          "beat_id": "B5",
-          "start_s": 24.0382,
-          "end_s": 24.3287
-        },
-        {
-          "word": "rear",
-          "start": 24.3412,
-          "end": 24.518,
-          "beat_id": "B5",
-          "start_s": 24.3412,
-          "end_s": 24.518
-        },
-        {
-          "word": "vents",
-          "start": 24.5307,
-          "end": 24.7832,
-          "beat_id": "B5",
-          "start_s": 24.5307,
-          "end_s": 24.7832
-        },
-        {
-          "word": "deflate",
-          "start": 24.7958,
-          "end": 25.1872,
-          "beat_id": "B5",
-          "start_s": 24.7958,
-          "end_s": 25.1872
+          "start_s": 22.2684,
+          "end_s": 22.5999
         },
         {
           "word": "it",
-          "start": 25.1998,
-          "end": 25.3008,
+          "start": 22.6883,
+          "end": 22.7546,
           "beat_id": "B5",
-          "start_s": 25.1998,
-          "end_s": 25.3008
+          "start_s": 22.6883,
+          "end_s": 22.7546
         },
         {
-          "word": "before",
-          "start": 25.3135,
-          "end": 25.7049,
+          "word": "would",
+          "start": 22.7657,
+          "end": 22.843,
           "beat_id": "B5",
-          "start_s": 25.3135,
-          "end_s": 25.7049
+          "start_s": 22.7657,
+          "end_s": 22.843
+        },
+        {
+          "word": "shatter",
+          "start": 22.8541,
+          "end": 23.1635,
+          "beat_id": "B5",
+          "start_s": 22.8541,
+          "end_s": 23.1635
         },
         {
           "word": "your",
-          "start": 25.7175,
-          "end": 25.8438,
+          "start": 23.1745,
+          "end": 23.285,
           "beat_id": "B5",
-          "start_s": 25.7175,
-          "end_s": 25.8438
+          "start_s": 23.1745,
+          "end_s": 23.285
+        },
+        {
+          "word": "face",
+          "start": 23.2961,
+          "end": 23.5834,
+          "beat_id": "B5",
+          "start_s": 23.2961,
+          "end_s": 23.5834
+        },
+        {
+          "word": "like",
+          "start": 23.5945,
+          "end": 23.727,
+          "beat_id": "B5",
+          "start_s": 23.5945,
+          "end_s": 23.727
+        },
+        {
+          "word": "concrete",
+          "start": 23.7381,
+          "end": 24.2132,
+          "beat_id": "B5",
+          "start_s": 23.7381,
+          "end_s": 24.2132
+        },
+        {
+          "word": "So",
+          "start": 24.5333,
+          "end": 24.7874,
+          "beat_id": "B5",
+          "start_s": 24.5333,
+          "end_s": 24.7874
+        },
+        {
+          "word": "hidden",
+          "start": 24.7985,
+          "end": 25.0526,
+          "beat_id": "B5",
+          "start_s": 24.7985,
+          "end_s": 25.0526
+        },
+        {
+          "word": "rear",
+          "start": 25.0637,
+          "end": 25.2405,
+          "beat_id": "B5",
+          "start_s": 25.0637,
+          "end_s": 25.2405
+        },
+        {
+          "word": "vents",
+          "start": 25.2515,
+          "end": 25.5167,
+          "beat_id": "B5",
+          "start_s": 25.2515,
+          "end_s": 25.5167
+        },
+        {
+          "word": "instantly",
+          "start": 25.5388,
+          "end": 25.9366,
+          "beat_id": "B5",
+          "start_s": 25.5388,
+          "end_s": 25.9366
+        },
+        {
+          "word": "deflate",
+          "start": 25.9477,
+          "end": 26.3786,
+          "beat_id": "B5",
+          "start_s": 25.9477,
+          "end_s": 26.3786
+        },
+        {
+          "word": "it",
+          "start": 26.4007,
+          "end": 26.4781,
+          "beat_id": "B5",
+          "start_s": 26.4007,
+          "end_s": 26.4781
+        },
+        {
+          "word": "the",
+          "start": 26.4891,
+          "end": 26.5665,
+          "beat_id": "B5",
+          "start_s": 26.4891,
+          "end_s": 26.5665
+        },
+        {
+          "word": "exact",
+          "start": 26.5776,
+          "end": 26.9864,
+          "beat_id": "B5",
+          "start_s": 26.5776,
+          "end_s": 26.9864
+        },
+        {
+          "word": "millisecond",
+          "start": 26.9975,
+          "end": 27.55,
+          "beat_id": "B5",
+          "start_s": 26.9975,
+          "end_s": 27.55
+        },
+        {
+          "word": "your",
+          "start": 27.561,
+          "end": 27.6605,
+          "beat_id": "B5",
+          "start_s": 27.561,
+          "end_s": 27.6605
         },
         {
           "word": "head",
-          "start": 25.8564,
-          "end": 26.0205,
+          "start": 27.6715,
+          "end": 27.8262,
           "beat_id": "B5",
-          "start_s": 25.8564,
-          "end_s": 26.0205
+          "start_s": 27.6715,
+          "end_s": 27.8262
         },
         {
           "word": "arrives",
-          "start": 26.0332,
-          "end": 26.513,
+          "start": 27.8373,
+          "end": 28.2572,
           "beat_id": "B5",
-          "start_s": 26.0332,
-          "end_s": 26.513
+          "start_s": 27.8373,
+          "end_s": 28.2572
         }
       ]
     },
     {
       "id": "B6",
-      "start_s": 27.05,
-      "end_s": 28.7724,
+      "start_s": 28.45,
+      "end_s": 30.6529,
       "atempo": 1.0,
-      "rate": "-3%",
-      "text": "Without that split-second blast...",
+      "rate": "-2%",
+      "text": "And that's why, every single time you drive...",
       "words": [
         {
-          "word": "Without",
-          "start": 27.065,
-          "end": 27.516,
+          "word": "And",
+          "start": 28.465,
+          "end": 28.6563,
           "beat_id": "B6",
-          "start_s": 27.065,
-          "end_s": 27.516
+          "start_s": 28.465,
+          "end_s": 28.6563
         },
         {
-          "word": "that",
-          "start": 27.5289,
-          "end": 27.7093,
+          "word": "that's",
+          "start": 28.6691,
+          "end": 28.8732,
           "beat_id": "B6",
-          "start_s": 27.5289,
-          "end_s": 27.7093
+          "start_s": 28.6691,
+          "end_s": 28.8732
         },
         {
-          "word": "split-second",
-          "start": 27.7222,
-          "end": 28.315,
+          "word": "why",
+          "start": 28.8859,
+          "end": 29.2048,
           "beat_id": "B6",
-          "start_s": 27.7222,
-          "end_s": 28.315
+          "start_s": 28.8859,
+          "end_s": 29.2048
         },
         {
-          "word": "blast",
-          "start": 28.3279,
-          "end": 28.7274,
+          "word": "every",
+          "start": 29.243,
+          "end": 29.4981,
           "beat_id": "B6",
-          "start_s": 28.3279,
-          "end_s": 28.7274
+          "start_s": 29.243,
+          "end_s": 29.4981
+        },
+        {
+          "word": "single",
+          "start": 29.5109,
+          "end": 29.8298,
+          "beat_id": "B6",
+          "start_s": 29.5109,
+          "end_s": 29.8298
+        },
+        {
+          "word": "time",
+          "start": 29.8425,
+          "end": 30.0721,
+          "beat_id": "B6",
+          "start_s": 29.8425,
+          "end_s": 30.0721
+        },
+        {
+          "word": "you",
+          "start": 30.0849,
+          "end": 30.187,
+          "beat_id": "B6",
+          "start_s": 30.0849,
+          "end_s": 30.187
+        },
+        {
+          "word": "drive",
+          "start": 30.1997,
+          "end": 30.6079,
+          "beat_id": "B6",
+          "start_s": 30.1997,
+          "end_s": 30.6079
         }
       ]
     }

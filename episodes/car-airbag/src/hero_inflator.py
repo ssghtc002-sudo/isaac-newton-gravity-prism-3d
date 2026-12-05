@@ -99,7 +99,8 @@ def _inject_pellet_radial_burn(m_pellet: Any, c_root: Any) -> None:
     nt.links.new(sep.outputs["X"], comb.inputs["X"]); nt.links.new(sep.outputs["Y"], comb.inputs["Y"])
     vm = nt.nodes.new("ShaderNodeVectorMath"); vm.operation = "LENGTH"; nt.links.new(comb.outputs["Vector"], vm.inputs[0])
     rf = nt.nodes.new("ShaderNodeValue"); rf.name = "Pellet_Radial_Front"
-    _key_pairs(rf.outputs[0], "default_value", ((1, 0.006), (452, 0.008), (488, 0.026), (545, 0.043), (610, 0.064), (720, 0.075), (875, 0.075)))
+    f_sq, f_pb, f_n2, b3e = C.EV["squib_spark"], C.EV["rehook_pellet_burn"], C.EV["nitrogen_surge"], C.BEATS["B3"][1]
+    _key_pairs(rf.outputs[0], "default_value", ((1, 0.006), (f_sq + 12, 0.008), (f_sq + 48, 0.026), (f_sq + 105, 0.043), (f_pb + 38, 0.064), (f_n2 + 80, 0.075), (b3e + 5, 0.075)))
     sub = nt.nodes.new("ShaderNodeMath"); sub.operation = "SUBTRACT"
     nt.links.new(rf.outputs[0], sub.inputs[0]); nt.links.new(vm.outputs["Value"], sub.inputs[1])
     mr = nt.nodes.new("ShaderNodeMapRange"); mr.interpolation_type, mr.clamp = "SMOOTHSTEP", True
@@ -112,7 +113,7 @@ def _inject_pellet_radial_burn(m_pellet: Any, c_root: Any) -> None:
     else:
         bsdf.inputs["Emission Color"].default_value = (1.0, 0.36, 0.04, 1.0)
         amp = nt.nodes.new("ShaderNodeValue"); amp.name = "Pellet_Radial_Amp"
-        _key_pairs(amp.outputs[0], "default_value", ((301, 0.0), (454, 0.0), (520, 8.5), (640, 12.0), (720, 7.5), (840, 1.2), (871, 0.0)))
+        _key_pairs(amp.outputs[0], "default_value", ((C.BEATS["B2"][0], 0.0), (f_sq + 14, 0.0), (f_sq + 80, 8.5), (f_n2, 13.5), (f_n2 + 80, 8.5), (b3e - 30, 1.2), (b3e + 1, 0.0)))
         nt.links.new(amp.outputs[0], mul.inputs[0])
     nt.links.new(mr.outputs["Result"], mul.inputs[1]); nt.links.new(mul.outputs["Value"], em_in)
 
@@ -135,17 +136,18 @@ def _build_stage1_mems(col: Any, mats: dict[str, Any], root_s1: Any, total_frame
     _mesh_from_bm("MEMS_Gold_Traces", bm, col, _mat(mats, "MEMS_Gold"), mems, smooth=False)
     p0, p1 = Vector(C.BUMPER_MEMS), Vector(C.WHEEL_HUB); axis = (p1 - p0).normalized()
     u_vec = axis.cross(Vector((0.0, 0.0, 1.0))).normalized(); v_vec = u_vec.cross(axis).normalized()
-    harness = _curve_obj("MEMS_Wire_Harness", [C.mems_pulse_pos_at(193.0 + 107.0 * i / 24.0) for i in range(25)], col, _mat(mats, "Wire_Harness"), 0.0055, root_s1)
-    _curve_obj("MEMS_Wire_Braid", [tuple(Vector(C.mems_pulse_pos_at(193.0 + 107.0 * i / 48.0)) + 0.0062 * (math.cos(i * 0.9) * u_vec + math.sin(i * 0.9) * v_vec)) for i in range(49)], col, _mat(mats, "MEMS_Gold"), 0.0018, root_s1)
+    c0, c1 = C.SUBSHOTS["1C_sensor_dive"]; c_span = float(c1 - c0)
+    harness = _curve_obj("MEMS_Wire_Harness", [C.mems_pulse_pos_at(c0 + c_span * i / 24.0) for i in range(25)], col, _mat(mats, "Wire_Harness"), 0.0055, root_s1)
+    _curve_obj("MEMS_Wire_Braid", [tuple(Vector(C.mems_pulse_pos_at(c0 + c_span * i / 48.0)) + 0.0062 * (math.cos(i * 0.9) * u_vec + math.sin(i * 0.9) * v_vec)) for i in range(49)], col, _mat(mats, "MEMS_Gold"), 0.0018, root_s1)
     m_pulse = _mat(mats, "MEMS_Pulse")
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.024)
+    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=20, v_segments=12, radius=0.028)
     orb = _mesh_from_bm("MEMS_Pulse_Orb", bm, col, m_pulse, None, C.BUMPER_MEMS, shadow=False)
-    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=12, radius1=0.003, radius2=0.018, depth=0.18)
-    streak = _mesh_from_bm("MEMS_Pulse_Streak", bm, col, m_pulse, orb, (0.0, 0.0, -0.058), shadow=False)
+    bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=12, radius1=0.004, radius2=0.022, depth=0.22)
+    streak = _mesh_from_bm("MEMS_Pulse_Streak", bm, col, m_pulse, orb, (0.0, 0.0, -0.068), shadow=False)
     qd = axis.to_track_quat("Z", "Y").to_euler("XYZ")
-    anim.animate_world_handoff(orb, lambda f: (C.mems_pulse_pos_at(f), (qd.x, qd.y, qd.z)), list(range(193, 301, 2)) + [300], "LINEAR", [(193, 300)], total_frames)
-    anim.keyframe_visibility(streak, [(193, 300)], total_frames=total_frames)
-    _key_pairs(orb, "scale", ((193, (0.7,) * 3), (205, (1.25,) * 3), (250, (1.05,) * 3), (295, (1.35,) * 3), (300, (0.8,) * 3)))
+    anim.animate_world_handoff(orb, lambda f: (C.mems_pulse_pos_at(f), (qd.x, qd.y, qd.z)), list(range(c0, c1 + 1, 2)) + [c1], "LINEAR", [(c0, c1)], total_frames)
+    anim.keyframe_visibility(streak, [(c0, c1)], total_frames=total_frames)
+    _key_pairs(orb, "scale", ((c0, (0.7,) * 3), (c0 + 12, (1.35,) * 3), ((c0 + c1) // 2, (1.15,) * 3), (c1 - 5, (1.40,) * 3), (c1, (0.8,) * 3)))
     return {"mems_root": mems, "harness": harness, "pulse_orb": orb, "pulse_streak": streak}
 
 def _build_canister_base_and_bench(col: Any, mats: dict[str, Any], root_s2: Any, c_root: Any) -> tuple[Any, float]:
@@ -194,12 +196,13 @@ def _build_retainer_and_nylon_bundle(col: Any, mats: dict[str, Any], c_root: Any
         v.co.z += ruffle + puff
         v.co.x *= 1.0 + 0.04 * math.sin(v.co.z * 520.0)
     collar = _mesh_from_bm("Airbag_Folded_Collar", bm, col, _mat(mats, "Airbag_Nylon"), c_root, (0.0, 0.0, 0.0325), smooth=True)
-    _key_pairs(collar, "scale", ((301, (1.0, 1.0, 1.0)), (640, (1.0, 1.0, 1.0)), (695, (1.07, 1.07, 1.32)), (720, (1.10, 1.10, 1.46)), (800, (1.15, 1.15, 1.68)), (870, (1.18, 1.18, 1.80))))
+    b2s, f_n2, b3e = C.BEATS["B2"][0], C.EV["nitrogen_surge"], C.BEATS["B3"][1]
+    _key_pairs(collar, "scale", ((b2s, (1.0, 1.0, 1.0)), (f_n2, (1.0, 1.0, 1.0)), (f_n2 + 55, (1.07, 1.07, 1.32)), (f_n2 + 80, (1.10, 1.10, 1.46)), (b3e - 70, (1.15, 1.15, 1.68)), (b3e, (1.18, 1.18, 1.80))))
     bm_st = bmesh.new()
     for sx in (-0.022, 0.022):
         bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation((sx, 0.0, 0.0285)) @ Matrix.Diagonal((0.006, 0.080, 0.0014, 1.0)))
         for sy in (-0.0398, 0.0398): bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation((sx, sy, 0.0145)) @ Matrix.Diagonal((0.006, 0.0014, 0.028, 1.0)))
-    anim.keyframe_visibility(_mesh_from_bm("Airbag_Pack_TearBands", bm_st, col, _mat(mats, "Nylon_Band"), collar, smooth=False), [(301, 658)], total_frames=total_frames)
+    anim.keyframe_visibility(_mesh_from_bm("Airbag_Pack_TearBands", bm_st, col, _mat(mats, "Nylon_Band"), collar, smooth=False), [(b2s, f_n2 + 18)], total_frames=total_frames)
     return ring, collar
 
 def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_bot: float, total_frames: int) -> tuple[Any, list[Any], list[Any]]:
@@ -218,11 +221,12 @@ def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_b
     sc_obj = _mesh_from_bm("Squib_Spark_Core", bm, col, m_spark, c_root, (0.0, 0.0, 0.010), shadow=False)
     tex = bpy.data.textures.new("SquibSparkDispTex", "CLOUDS"); tex.noise_scale = 0.014
     dp = sc_obj.modifiers.new("SparkDisp", "DISPLACE"); dp.texture, dp.strength, dp.texture_coords, dp.texture_coords_object = tex, 0.0036, "OBJECT", c_root
-    _key_pairs(sc_obj, "scale", ((438, (0.25,) * 3), (440, (1.18, 1.18, 1.24)), (446, (0.94, 0.94, 1.02)), (515, (1.06, 1.06, 1.12)), (570, (0.42,) * 3)))
-    anim.keyframe_visibility(sc_obj, [(438, 572)], total_frames=total_frames)
+    b2s, f_sq, f_pb, f_n2, b3e = C.BEATS["B2"][0], C.EV["squib_spark"], C.EV["rehook_pellet_burn"], C.EV["nitrogen_surge"], C.BEATS["B3"][1]
+    _key_pairs(sc_obj, "scale", ((f_sq - 2, (0.25,) * 3), (f_sq, (1.18, 1.18, 1.24)), (f_sq + 6, (0.94, 0.94, 1.02)), (f_sq + 75, (1.06, 1.06, 1.12)), (f_pb, (0.42,) * 3)))
+    anim.keyframe_visibility(sc_obj, [(f_sq - 2, f_pb + 2)], total_frames=total_frames)
     ld = bpy.data.lights.new("Squib_2800K_Light", "POINT"); ld.color, ld.shadow_soft_size = (1.0, 0.66, 0.28), 0.006
     lo = bpy.data.objects.new("Squib_2800K_Light", ld); lo.parent, lo.location = c_root, (0.0, -0.008, 0.012); col.objects.link(lo)
-    _key_pairs(ld, "energy", ((1, 0.0), (438, 0.0), (440, 110.0), (447, 50.0), (490, 58.0), (650, 34.0), (760, 24.0), (865, 8.0), (871, 0.0)))
+    _key_pairs(ld, "energy", ((1, 0.0), (f_sq - 2, 0.0), (f_sq, 105.0), (f_sq + 7, 48.0), (f_sq + 50, 52.0), (f_n2 + 10, 26.0), (f_n2 + 120, 18.0), (b3e - 5, 6.0), (b3e + 1, 0.0)))
     sparks: list[Any] = []; org = Vector((0.0, 0.0, 0.010))
     for i in range(28):
         ang = math.radians(-162.0 + 144.0 * (i / 17.0)) if i < 18 else (i - 18) * (math.tau / 10.0) + 0.25
@@ -230,7 +234,7 @@ def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_b
         vd = Vector((math.cos(ang) * math.cos(el), math.sin(ang) * math.cos(el), math.sin(el))).normalized()
         bm = bmesh.new(); bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.00012, radius2=0.00085, depth=0.014 + 0.006 * (i % 3))
         so = _mesh_from_bm(f"Squib_Ember_{i:02d}", bm, col, m_spark, c_root, shadow=False); so.rotation_euler = vd.to_track_quat("Z", "Y").to_euler("XYZ")
-        f0, f1 = (438 if i < 18 else 442 + (i - 18) * 5), (472 if i < 18 else 476 + (i - 18) * 5) + (i % 4) * 5
+        f0, f1 = (f_sq - 2 if i < 18 else f_sq + 2 + (i - 18) * 5), (f_sq + 32 if i < 18 else f_sq + 36 + (i - 18) * 5) + (i % 4) * 5
         _key_pairs(so, "location", ((f0, org + vd * 0.006), (f0 + 3, org + vd * (0.019 + 0.022 * ((i * 5) % 9) / 8.0)), (f1, org + vd * (0.056 + 0.016 * (i % 3)))))
         anim.keyframe_visibility(so, [(f0, f1)], total_frames=total_frames); sparks.append(so)
     bm_p = _revolve([(0.0004, -0.0030), (0.0044, -0.0030), (0.0055, -0.0019), (0.0055, 0.0019), (0.0044, 0.0030), (0.0020, 0.0027), (0.0004, 0.0027)], 20)
@@ -238,15 +242,15 @@ def _build_squib_and_pellets(col: Any, mats: dict[str, Any], c_root: Any, z_fl_b
     pm = bpy.data.meshes.new("Propellant_Pellet_SharedMesh"); pm.materials.append(m_pellet); bm_p.to_mesh(pm); bm_p.free()
     pm.polygons.foreach_set("use_smooth", [False] * len(pm.polygons)); _inject_pellet_radial_burn(m_pellet, c_root)
     pellets: list[Any] = []
-    for rr, cnt, zs, fi, fb in ((0.0225, 8, (-0.0180, -0.0119), 455, 595), (0.0360, 10, (-0.0180, -0.0119), 485, 675), (0.0490, 12, (-0.0180,), 515, 725)):
+    for rr, cnt, zs, fi, fb in ((0.0225, 8, (-0.0180, -0.0119), f_sq + 15, f_pb + 24), (0.0360, 10, (-0.0180, -0.0119), f_sq + 45, f_n2 + 35), (0.0490, 12, (-0.0180,), f_sq + 75, f_n2 + 85)):
         for li, z0 in enumerate(zs):
             for k in range(cnt):
                 th = (k + 0.38 * li) * (math.tau / cnt); base = Vector((rr * math.cos(th), rr * math.sin(th), z0))
                 po = bpy.data.objects.new(f"Pellet_{len(pellets):02d}", pm); po.parent, po.location = c_root, base
                 po.rotation_euler = (math.radians(((k * 7 + li * 3) % 7 - 3) * 1.4), math.radians(((k * 5 + li * 4) % 7 - 3) * 1.4), th)
                 col.objects.link(po); df = fi + (k % 4) * 4; steps = (df, df + 18, df + 44, df + 78, fb)
-                _key_pairs(po, "location", ((301, base), (df - 2, base), *((fc, base + Vector(((0.0016 if si % 2 == 0 else -0.0016) * math.cos(th), (0.0016 if si % 2 == 0 else -0.0016) * math.sin(th), 0.0018 * si))) for si, fc in enumerate(steps))))
-                _key_pairs(po, "scale", ((301, (1.0,) * 3), (df - 2, (1.0,) * 3), *((fc, (sc,) * 3) for fc, sc in zip(steps, (1.08, 1.03, 0.90, 0.74, 0.56)))))
+                _key_pairs(po, "location", ((b2s, base), (df - 2, base), *((fc, base + Vector(((0.0016 if si % 2 == 0 else -0.0016) * math.cos(th), (0.0016 if si % 2 == 0 else -0.0016) * math.sin(th), 0.0018 * si))) for si, fc in enumerate(steps))))
+                _key_pairs(po, "scale", ((b2s, (1.0,) * 3), (df - 2, (1.0,) * 3), *((fc, (sc,) * 3) for fc, sc in zip(steps, (1.08, 1.03, 0.90, 0.74, 0.56)))))
                 pellets.append(po)
     return squib, sparks, pellets
 
@@ -269,15 +273,15 @@ def _build_stage2_canister(col: Any, mats: dict[str, Any], root_s2: Any, total_f
     phys.add_live_boolean_cutaway(filt, cutter, inner_cap_material=m_cap, bevel_cut_m=0.0)
     ring, collar = _build_retainer_and_nylon_bundle(col, mats, c_root, cutter, total_frames)
     squib, sparks, pellets = _build_squib_and_pellets(col, mats, c_root, z_fl_bot, total_frames)
-    gas_jets: list[Any] = []
+    gas_jets: list[Any] = []; f_n2, b3e = C.EV["nitrogen_surge"], C.BEATS["B3"][1]
     for i in range(16):
         th = math.radians(-32.0 + i * (244.0 / 15.0)); ct, st = math.cos(th), math.sin(th)
         pts = [(0.036 * ct, 0.036 * st, 0.002), (0.062 * ct, 0.062 * st, 0.011), (0.078 * ct, 0.078 * st, 0.025), (0.058 * ct, 0.058 * st, 0.048), (0.034 * ct, 0.034 * st, 0.072)]
         jet = _curve_obj(f"N2_GasJet_{i:02d}", pts, col, m_gas, 0.0040, c_root, [0.55, 0.90, 1.15, 1.25, 0.55], False)
-        f0 = 640 + (i % 4) * 4
+        f0 = f_n2 + (i % 4) * 4
         _key_pairs(jet.data, "bevel_factor_end", ((f0, 0.0), (f0 + 40, 1.0)))
-        _key_pairs(jet.data, "bevel_depth", ((640, 0.0036), (705, 0.0052), (780, 0.0044), (855, 0.0054)))
-        anim.keyframe_visibility(jet, [(f0, 870)], total_frames=total_frames); gas_jets.append(jet)
+        _key_pairs(jet.data, "bevel_depth", ((f_n2, 0.0036), (f_n2 + 65, 0.0052), (f_n2 + 140, 0.0044), (b3e - 15, 0.0054)))
+        anim.keyframe_visibility(jet, [(f0, b3e)], total_frames=total_frames); gas_jets.append(jet)
     return {"canister_root": c_root, "housing": housing, "flange": flange, "retainer_ring": ring, "squib": squib, "pellets": pellets, "gas_jets": gas_jets, "collar": collar, "sparks": sparks}
 
 def _build_odometer_unit(tag: str, col: Any, mats: dict[str, Any], parent: Any, loc: tuple[float, float, float], rot_deg: tuple[float, float, float], size_wh: tuple[float, float], foot_h: float, font_data: Any) -> dict[str, Any]:

@@ -12,31 +12,38 @@ Style: Watermark,DejaVu Sans,30,&H8CFFFFFF,&H8CFFFFFF,&H96000000,&H96000000,-1,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 1,0:00:00.00,0:00:30.00,Watermark,,0,0,0,,{\an8\pos(540,136)}Goyal S Mo
-Dialogue: 0,0:00:00.02,0:00:00.78,Default,,0,0,0,,{\pos(540,1504)}Your steering wheel
-Dialogue: 0,0:00:00.79,0:00:02.16,Default,,0,0,0,,{\pos(540,1504)}hides a live explosive.
-Dialogue: 0,0:00:03.16,0:00:03.81,Default,,0,0,0,,{\pos(540,1504)}It has thirty
-Dialogue: 0,0:00:03.82,0:00:04.96,Default,,0,0,0,,{\pos(540,1504)}milliseconds to save
-Dialogue: 0,0:00:04.97,0:00:05.20,Default,,0,0,0,,{\pos(540,1504)}you.
-Dialogue: 0,0:00:05.52,0:00:06.22,Default,,0,0,0,,{\pos(540,1504)}At impact,
-Dialogue: 0,0:00:06.31,0:00:07.24,Default,,0,0,0,,{\pos(540,1504)}a chip feels twenty
-Dialogue: 0,0:00:07.25,0:00:08.38,Default,,0,0,0,,{\pos(540,1504)}Gs and fires a
-Dialogue: 0,0:00:08.39,0:00:08.85,Default,,0,0,0,,{\pos(540,1504)}spark.
-Dialogue: 0,0:00:09.31,0:00:10.17,Default,,0,0,0,,{\pos(540,1504)}That spark ignites
-Dialogue: 0,0:00:10.18,0:00:11.23,Default,,0,0,0,,{\pos(540,1504)}rocket-fuel pellets,
-Dialogue: 0,0:00:11.26,0:00:12.47,Default,,0,0,0,,{\pos(540,1504)}flooding sixty liters of
-Dialogue: 0,0:00:12.48,0:00:13.55,Default,,0,0,0,,{\pos(540,1504)}nitrogen gas in a
-Dialogue: 0,0:00:13.56,0:00:14.30,Default,,0,0,0,,{\pos(540,1504)}single heartbeat.
-Dialogue: 0,0:00:14.52,0:00:15.34,Default,,0,0,0,,{\pos(540,1504)}The bag rips through
-Dialogue: 0,0:00:15.35,0:00:16.18,Default,,0,0,0,,{\pos(540,1504)}the cover at two
-Dialogue: 0,0:00:16.19,0:00:17.54,Default,,0,0,0,,{\pos(540,1504)}hundred miles per hour,
-Dialogue: 0,0:00:17.59,0:00:18.41,Default,,0,0,0,,{\pos(540,1504)}faster than you can
-Dialogue: 0,0:00:18.42,0:00:18.81,Default,,0,0,0,,{\pos(540,1504)}blink.
-Dialogue: 0,0:00:20.52,0:00:21.54,Default,,0,0,0,,{\pos(540,1504)}But here's the twist:
-Dialogue: 0,0:00:21.71,0:00:22.46,Default,,0,0,0,,{\pos(540,1504)}a sealed bag would
-Dialogue: 0,0:00:22.47,0:00:23.42,Default,,0,0,0,,{\pos(540,1504)}hit like concrete.
-Dialogue: 0,0:00:23.75,0:00:24.79,Default,,0,0,0,,{\pos(540,1504)}So hidden rear vents
-Dialogue: 0,0:00:24.80,0:00:25.85,Default,,0,0,0,,{\pos(540,1504)}deflate it before your
-Dialogue: 0,0:00:25.86,0:00:26.55,Default,,0,0,0,,{\pos(540,1504)}head arrives.
-Dialogue: 0,0:00:27.06,0:00:27.71,Default,,0,0,0,,{\pos(540,1504)}Without that
-Dialogue: 0,0:00:27.72,0:00:28.77,Default,,0,0,0,,{\pos(540,1504)}split-second blast...
+Dialogue: 1,0:00:00.00,0:00:32.00,Watermark,,0,0,0,,{\an8\pos(540,136)}Goyal S Mo
+Dialogue: 0,0:00:00.02,0:00:00.83,Default,,0,0,0,,{\pos(540,1504)}You're sitting inches
+Dialogue: 0,0:00:00.84,0:00:01.71,Default,,0,0,0,,{\pos(540,1504)}from a literal bomb
+Dialogue: 0,0:00:01.72,0:00:02.27,Default,,0,0,0,,{\pos(540,1504)}right now.
+Dialogue: 0,0:00:03.32,0:00:04.18,Default,,0,0,0,,{\pos(540,1504)}The millisecond you
+Dialogue: 0,0:00:04.19,0:00:04.79,Default,,0,0,0,,{\pos(540,1504)}crash,
+Dialogue: 0,0:00:04.83,0:00:05.83,Default,,0,0,0,,{\pos(540,1504)}a tiny chip feels
+Dialogue: 0,0:00:05.84,0:00:06.69,Default,,0,0,0,,{\pos(540,1504)}twenty Gs,
+Dialogue: 0,0:00:06.70,0:00:07.63,Default,,0,0,0,,{\pos(540,1504)}and fires a live
+Dialogue: 0,0:00:07.64,0:00:08.73,Default,,0,0,0,,{\pos(540,1504)}spark straight into your
+Dialogue: 0,0:00:08.74,0:00:09.48,Default,,0,0,0,,{\pos(540,1504)}steering wheel.
+Dialogue: 0,0:00:09.86,0:00:10.72,Default,,0,0,0,,{\pos(540,1504)}That spark detonates
+Dialogue: 0,0:00:10.73,0:00:11.83,Default,,0,0,0,,{\pos(540,1504)}solid rocket fuel,
+Dialogue: 0,0:00:11.86,0:00:13.11,Default,,0,0,0,,{\pos(540,1504)}blasting sixty liters of
+Dialogue: 0,0:00:13.12,0:00:14.27,Default,,0,0,0,,{\pos(540,1504)}hot nitrogen gas in
+Dialogue: 0,0:00:14.28,0:00:14.87,Default,,0,0,0,,{\pos(540,1504)}a fraction of a
+Dialogue: 0,0:00:14.88,0:00:15.31,Default,,0,0,0,,{\pos(540,1504)}heartbeat.
+Dialogue: 0,0:00:15.40,0:00:16.56,Default,,0,0,0,,{\pos(540,1504)}The airbag rips straight
+Dialogue: 0,0:00:16.57,0:00:17.19,Default,,0,0,0,,{\pos(540,1504)}through the plastic
+Dialogue: 0,0:00:17.20,0:00:18.26,Default,,0,0,0,,{\pos(540,1504)}cover at two hundred
+Dialogue: 0,0:00:18.27,0:00:19.14,Default,,0,0,0,,{\pos(540,1504)}miles per hour,
+Dialogue: 0,0:00:19.19,0:00:20.17,Default,,0,0,0,,{\pos(540,1504)}faster than your eyes
+Dialogue: 0,0:00:20.18,0:00:20.90,Default,,0,0,0,,{\pos(540,1504)}can even blink.
+Dialogue: 0,0:00:21.16,0:00:21.53,Default,,0,0,0,,{\pos(540,1504)}Wait,
+Dialogue: 0,0:00:21.54,0:00:22.26,Default,,0,0,0,,{\pos(540,1504)}if that bag stayed
+Dialogue: 0,0:00:22.27,0:00:22.64,Default,,0,0,0,,{\pos(540,1504)}full,
+Dialogue: 0,0:00:22.69,0:00:23.29,Default,,0,0,0,,{\pos(540,1504)}it would shatter your
+Dialogue: 0,0:00:23.30,0:00:24.25,Default,,0,0,0,,{\pos(540,1504)}face like concrete.
+Dialogue: 0,0:00:24.53,0:00:25.53,Default,,0,0,0,,{\pos(540,1504)}So hidden rear vents
+Dialogue: 0,0:00:25.54,0:00:26.57,Default,,0,0,0,,{\pos(540,1504)}instantly deflate it the
+Dialogue: 0,0:00:26.58,0:00:27.66,Default,,0,0,0,,{\pos(540,1504)}exact millisecond your
+Dialogue: 0,0:00:27.67,0:00:28.30,Default,,0,0,0,,{\pos(540,1504)}head arrives.
+Dialogue: 0,0:00:28.46,0:00:29.23,Default,,0,0,0,,{\pos(540,1504)}And that's why,
+Dialogue: 0,0:00:29.24,0:00:30.19,Default,,0,0,0,,{\pos(540,1504)}every single time you
+Dialogue: 0,0:00:30.20,0:00:30.65,Default,,0,0,0,,{\pos(540,1504)}drive...

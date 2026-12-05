@@ -81,7 +81,7 @@ def _room_tone_bed() -> np.ndarray:
     s1 = np.stack([0.62 * lab_l + hum, 0.62 * lab_r + hum], axis=-1).astype(np.float32)
     s2 = np.stack([_bp(_pink(n), 60.0, 440.0, 2), _bp(_pink(n), 68.0, 460.0, 2)], axis=-1).astype(np.float32) * 1.45
     mask = np.zeros(n, dtype=np.float32)
-    i0, i1, xf = int(round(301 / C.FPS * SR)), int(round(870 / C.FPS * SR)), int(round(0.18 * SR))
+    i0, i1, xf = int(round(C.BEATS["B2"][0] / C.FPS * SR)), int(round(C.BEATS["B3"][1] / C.FPS * SR)), int(round(0.18 * SR))
     mask[i0:i1] = 1.0
     mask[i0 - xf : i0] = np.linspace(0.0, 1.0, xf, dtype=np.float32)
     mask[i1 : i1 + xf] = np.linspace(1.0, 0.0, xf, dtype=np.float32)
@@ -211,8 +211,8 @@ def _rewind_flash_zip() -> np.ndarray:
     return _norm(_pan_sweep(((0.58 * (np.sin(ph) + 0.35 * np.sin(2 * ph)) + 0.52 * flutter) * safe_pow(np.sin(math.pi * u), 0.9)).astype(np.float32), 0.58, -0.58), 0.88, 1.15)
 
 def _vent_pssh_rush() -> np.ndarray:
-    """EV['vent_open'] (f=1415..1600): Soft rushing pressurized nitrogen vent PSSSSSHHH."""
-    n = int(round(((1600 - 1415) / float(C.FPS) + 0.25) * SR))
+    """EV['vent_open']..B5 end: Soft rushing pressurized nitrogen vent PSSSSSHHH."""
+    n = int(round(((C.BEATS["B5"][1] - C.EV["vent_open"]) / float(C.FPS) + 0.25) * SR))
     pressure = safe_pow(np.clip(1.0 - 0.72 * np.linspace(0.0, 1.0, n, dtype=np.float32), 0.0, 1.0), 1.2) * _asr(n, 0.06, 0.42)
     st = np.stack([0.65 * _bp(_wn(n), 1900.0, 9800.0, 2) + 0.48 * _bp(_pink(n), 280.0, 1250.0, 2), 0.65 * _bp(_wn(n), 2100.0, 10200.0, 2) + 0.48 * _bp(_pink(n), 310.0, 1300.0, 2)], axis=-1) * pressure[:, None]
     return _norm(st.astype(np.float32), 0.84)
@@ -253,7 +253,7 @@ def build_sfx(out_wav: Path | None = None) -> Path:
         ("squib_spark", _squib_relay_spark(), 0.82),
         ("rehook_pellet_burn", _pellet_ignition(), 0.74),
         ("nitrogen_surge", _nitrogen_jet_surge(), 0.72),
-        ("cornea_blink_start", _whip_pan_whoosh(0.42, 0.25, -0.25), 0.28),
+        ("cover_rupture_start", _whip_pan_whoosh(0.42, 0.25, -0.25), 0.34),
         ("climax_peak", _climax_airbag_blast(), 1.00),
         ("no_vent_hit", _no_vent_concrete_thud(), 0.90),
         ("rewind_flash", _rewind_flash_zip(), 0.76),
@@ -262,7 +262,8 @@ def build_sfx(out_wav: Path | None = None) -> Path:
         ("payoff_exhale", _whip_pan_whoosh(0.70, -0.18, 0.18), 0.22),
     ):
         _place(buf, ev[key], sig, gain=gain)
-    _place(buf, 1736, _whip_pan_whoosh((1800 - 1736) / float(C.FPS), -0.62, 0.62), gain=0.58)
+    f_lp0, f_lp1 = C.SUBSHOTS["6B_loop_return"]
+    _place(buf, f_lp0, _whip_pan_whoosh((f_lp1 - f_lp0) / float(C.FPS), -0.62, 0.62), gain=0.58)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
         buf *= 0.94 / peak

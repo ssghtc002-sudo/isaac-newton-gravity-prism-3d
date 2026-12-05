@@ -106,7 +106,7 @@ def build_scene(
     mats = airbag_materials.build_all_materials(roots)
     env = crash_env.build_environment(col, mats, roots, total_frames=C.TOTAL_FRAMES)
 
-    need_stage1 = not target_frames or any(f <= 300 or f >= 871 for f in target_frames)
+    need_stage1 = not target_frames or any(f <= C.BEATS["B1"][1] or f >= C.BEATS["B4"][0] for f in target_frames)
     wheel = hero_wheel.build_hero_wheel_and_airbag(col, mats, roots, total_frames=C.TOTAL_FRAMES) if need_stage1 else {}
     inflator = hero_inflator.build_hero_inflator(col, mats, roots, total_frames=C.TOTAL_FRAMES)
     chars = driver_character.build_driver_character(col, mats, roots, total_frames=C.TOTAL_FRAMES) if need_stage1 else {}
@@ -151,7 +151,7 @@ def main() -> int:
     out_dir = Path(args.frames_dir).resolve()
     out_dir.mkdir(parents=True, exist_ok=True)
     for f in flist:
-        scene.render.motion_blur_shutter = 0.60 if 871 <= f <= 1230 else 0.45
+        scene.render.motion_blur_shutter = 0.60 if C.BEATS["B4"][0] <= f <= C.BEATS["B4"][1] else 0.45
         scene.view_settings.exposure = -0.35
         scene.frame_set(f)
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")

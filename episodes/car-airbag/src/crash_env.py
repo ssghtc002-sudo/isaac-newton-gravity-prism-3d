@@ -4,7 +4,7 @@ import math, random
 from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
-import car_airbag_contract as C, cc0_assets, studio_animation as SA, studio_physics
+import car_airbag_contract as C, cc0_assets, studio_animation as SA, studio_physics, studio_vfx
 
 def _fallback_mat(mats: dict[str, Any], key: str, rgba: tuple[float, float, float, float], rough: float = 0.45, metal: float = 0.0, emit: float = 0.0, trans: float = 0.0, ior: float = 1.49) -> Any:
     """Return `mats[key]` if present, else cache a clean Cycles BSDF (with glass shadow bypass)."""
@@ -58,7 +58,8 @@ def _key_energy(light_obj: Any, pairs: tuple[tuple[int, float], ...], const_fram
     else: SA.set_fcurve_interp(ld, interp="CONSTANT", frames=const_frames, data_paths=("energy",))
 
 def _key_stage_energy(light_obj: Any, s1_val: float, s2_val: float, total_frames: int) -> None:
-    _key_energy(light_obj, ((1, s1_val), (300, s1_val), (301, s2_val), (870, s2_val), (871, s1_val), (total_frames, s1_val)))
+    b1e, b2s, b3e, b4s = C.BEATS["B1"][1], C.BEATS["B2"][0], C.BEATS["B3"][1], C.BEATS["B4"][0]
+    _key_energy(light_obj, ((1, s1_val), (b1e, s1_val), (b2s, s2_val), (b3e, s2_val), (b4s, s1_val), (total_frames, s1_val)))
 
 def _descendants(root: Any) -> list[Any]:
     out, stack = [], list(root.children)
@@ -82,7 +83,8 @@ def _apply_hdri_and_keyframe(total_frames: int) -> Any:
         nt.links.new(bg.outputs["Background"], out.inputs["Surface"])
     if world and world.use_nodes and world.node_tree:
         if (bg_node := next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)) is not None:
-            for f, s in ((1, 0.22), (300, 0.22), (301, 0.10), (870, 0.10), (871, 0.22), (total_frames, 0.22)):
+            b1e, b2s, b3e, b4s = C.BEATS["B1"][1], C.BEATS["B2"][0], C.BEATS["B3"][1], C.BEATS["B4"][0]
+            for f, s in ((1, 0.22), (b1e, 0.22), (b2s, 0.08), (b3e, 0.08), (b4s, 0.22), (total_frames, 0.22)):
                 bg_node.inputs["Strength"].default_value = s; bg_node.inputs["Strength"].keyframe_insert(data_path="default_value", frame=f)
             SA.set_fcurve_interp(world.node_tree, interp="CONSTANT")
     return world
@@ -164,10 +166,20 @@ def _build_sedan(col: Any, mats: dict[str, Any], s1_root: Any, total_frames: int
                                  ("Chassis_DriverSill", (0.12, 1.90, 0.34), (-0.82, 0.05, 0.38), m_body), ("Chassis_PassSide", (0.12, 2.20, 0.82), (0.82, 0.15, 0.72), m_body),
                                  ("Chassis_SeatBack", (0.50, 0.12, 0.72), (C.DRIVER_POS[0], C.DRIVER_POS[1] + 0.28, 0.74), m_seat)):
             _bm_obj(nm, _box_bm(*sc, bevel=0.018), mat, col, parent=sedan, loc=loc)
-    base_y = float(sedan.location.y)
-    for f, dy, rx in ((1, 0.0, 0.0), (84, 0.0, 0.0), (96, -0.016, 0.012), (118, -0.006, 0.005), (145, -0.008, 0.003), (1735, -0.008, 0.003), (total_frames, 0.0, 0.0)):
+    base_y, f_imp, f_pre, f_lp0 = float(sedan.location.y), C.EV["bumper_impact"], C.EV["pretensioner_fire"], C.SUBSHOTS["6B_loop_return"][0]
+    for f, dy, rx in ((1, 0.0, 0.0), (f_imp - 1, 0.0, 0.0), (f_imp + 11, -0.016, 0.012), (f_imp + 33, -0.006, 0.005), (f_pre, -0.008, 0.003), (f_lp0 - 1, -0.008, 0.003), (total_frames, 0.0, 0.0)):
         sedan.location.y, sedan.rotation_euler.x = base_y + dy, rx
         sedan.keyframe_insert(data_path="location", index=1, frame=f); sedan.keyframe_insert(data_path="rotation_euler", index=0, frame=f)
+    # Translucent cyan Fresnel X-Ray cutaway over front hood/fender ONLY during 1C_sensor_dive (f=211..330)!
+    xmask = bpy.data.objects.new("XRay_Hood_Mask", None); xmask.parent, xmask.location = s1_root, (-0.38, -1.18, 0.78); col.objects.link(xmask)
+    c0, c1 = C.SUBSHOTS["1C_sensor_dive"]
+    for obj in _descendants(sedan):
+        if obj.type == "MESH" and obj.data and not obj.hide_render and min((obj.matrix_world @ Vector(c)).y for c in obj.bound_box) < -0.45:
+            for mat in studio_vfx.inject_spatial_xray(obj, xmask, radius_m=1.28, feather_m=0.20, rim_color=(0.18, 0.88, 1.0), rim_strength=2.2):
+                if (vn := mat.node_tree.nodes.get("XRayEnable")) is not None:
+                    for fk, ev in ((1, 0.0), (c0 - 1, 0.0), (c0, 1.0), (c1, 1.0), (c1 + 1, 0.0), (total_frames, 0.0)):
+                        vn.outputs[0].default_value = ev; vn.outputs[0].keyframe_insert("default_value", frame=fk)
+                    SA.set_fcurve_interp(mat.node_tree, interp="CONSTANT")
     return sedan
 
 def _build_lab_hall(col: Any, mats: dict[str, Any], s1_root: Any) -> dict[str, Any]:
@@ -249,11 +261,11 @@ def _build_windshield_and_shards(col: Any, mats: dict[str, Any], s1_root: Any, t
     for sh in shards:
         sh.parent, p0 = s1_root, Vector(sh.location)
         vel, ang = Vector((rng.uniform(-0.85, -0.10), rng.uniform(-1.35, -0.35), rng.uniform(0.35, 1.55))), Vector((rng.uniform(-8.0, 8.0), rng.uniform(-8.0, 8.0), rng.uniform(-8.0, 8.0)))
-        for f in (f_hit, f_hit + 12, f_hit + 35, f_hit + 75, f_hit + 135, 300):
+        for f in (f_hit, f_hit + 12, f_hit + 35, f_hit + 75, f_hit + 135, C.BEATS["B1"][1]):
             t = (f - f_hit) / float(C.FPS) * 0.35
             sh.location, sh.rotation_euler = (p0.x + vel.x * t, p0.y + vel.y * t, max(0.02, p0.z + vel.z * t - 4.9 * t * t)), Euler((ang.x * t, ang.y * t, ang.z * t), "XYZ")
             sh.keyframe_insert(data_path="location", frame=f); sh.keyframe_insert(data_path="rotation_euler", frame=f)
-        for dp in ("hide_viewport", "hide_render"): setattr(sh, dp, True); sh.keyframe_insert(data_path=dp, frame=301); sh.keyframe_insert(data_path=dp, frame=total_frames)
+        for dp in ("hide_viewport", "hide_render"): setattr(sh, dp, True); sh.keyframe_insert(data_path=dp, frame=C.BEATS["B1"][1] + 1); sh.keyframe_insert(data_path=dp, frame=total_frames)
         SA.set_fcurve_interp(sh, interp="CONSTANT", data_paths=("hide_viewport", "hide_render"))
     return ws, shards
 
@@ -298,9 +310,11 @@ def _build_stage2_chamber(col: Any, mats: dict[str, Any], s2_root: Any, total_fr
     l_key = _area_light("Light_S2_CoolKey_6500K", (-0.56, -0.52, 1.50), c_loc, (0.84, 0.92, 1.0), 0.0, 0.62, 0.42, col, s2_root)
     l_cmb = _area_light("Light_S2_CombustBounce", (0.0, -0.25, 1.05), c_loc, (1.0, 0.42, 0.10), 0.0, 0.24, 0.18, col, s2_root)
     l_cyn = _area_light("Light_S2_CyanSurge", (0.0, -0.20, 0.96), (0.0, 0.0, 1.03), (0.30, 0.88, 1.0), 0.0, 0.32, 0.24, col, s2_root)
-    _key_stage_energy(l_rim, 0.0, 42.0, total_frames); _key_stage_energy(l_key, 0.0, 22.0, total_frames)
-    _key_energy(l_cmb, ((1, 0.0), (300, 0.0), (439, 0.0), (440, 0.0), (455, 18.0), (571, 26.0), (720, 26.0), (870, 8.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 870, 871, total_frames))
-    _key_energy(l_cyn, ((1, 0.0), (300, 0.0), (301, 2.0), (638, 2.0), (645, 18.0), (870, 14.0), (871, 0.0), (total_frames, 0.0)), (1, 300, 301, 870, 871, total_frames))
+    _key_stage_energy(l_rim, 0.0, 18.0, total_frames); _key_stage_energy(l_key, 0.0, 11.0, total_frames)
+    b1e, b2s, b3e, b4s = C.BEATS["B1"][1], C.BEATS["B2"][0], C.BEATS["B3"][1], C.BEATS["B4"][0]
+    f_sq, f_pb, f_n2 = C.EV["squib_spark"], C.EV["rehook_pellet_burn"], C.EV["nitrogen_surge"]
+    _key_energy(l_cmb, ((1, 0.0), (b1e, 0.0), (f_sq - 1, 0.0), (f_sq + 15, 11.0), (f_pb, 14.0), (f_n2 + 80, 14.0), (b3e, 5.0), (b4s, 0.0), (total_frames, 0.0)), (1, b1e, b3e, b4s, total_frames))
+    _key_energy(l_cyn, ((1, 0.0), (b1e, 0.0), (b2s, 1.5), (f_n2 - 2, 1.5), (f_n2 + 8, 10.0), (b3e, 8.0), (b4s, 0.0), (total_frames, 0.0)), (1, b1e, b2s, b3e, b4s, total_frames))
     return backdrop, bench, [l_rim, l_key, l_cmb, l_cyn]
 
 def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], total_frames: int = C.TOTAL_FRAMES) -> dict[str, Any]:
@@ -319,9 +333,10 @@ def build_environment(col: Any, mats: dict[str, Any], roots: dict[str, Any], tot
     ]
     for lo in s1_lights:
         _key_stage_energy(lo, float(lo.data.energy), 0.0, total_frames)
-    # Optical cyan-white rewind strobe pulse at f=1374..1386 (replaces deleted hula-hoop ring!)
-    l_rew = _area_light("Light_S1_RewindStrobe", (-1.10, -0.10, 1.85), (-0.38, 0.02, 1.10), (0.65, 0.94, 1.0), 0.0, 1.4, 0.9, col, s1)
-    _key_energy(l_rew, ((1, 0.0), (1373, 0.0), (1380, 520.0), (1387, 0.0), (total_frames, 0.0)), (1, 1373, 1387, total_frames))
+    # Optical cyan-white rewind strobe pulse at EV["rewind_flash"] (replaces deleted hula-hoop!)
+    fr = C.EV["rewind_flash"]
+    l_rew = _area_light("Light_S1_RewindStrobe", (-1.10, -0.10, 1.85), (-0.38, 0.02, 1.07), (0.65, 0.94, 1.0), 0.0, 1.4, 0.9, col, s1)
+    _key_energy(l_rew, ((1, 0.0), (fr - 7, 0.0), (fr, 520.0), (fr + 7, 0.0), (total_frames, 0.0)), (1, fr - 7, fr + 7, total_frames))
     s1_lights.append(l_rew)
     sedan, (barrier, lamp) = _build_sedan(col, mats, s1, total_frames), _build_barrier_and_lamp(col, mats, s1)
     (windshield, shards), (pretensioner, fiducials) = _build_windshield_and_shards(col, mats, s1, total_frames), _build_pretensioner_and_fiducials(col, mats, s1, total_frames)

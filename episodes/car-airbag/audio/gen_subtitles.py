@@ -46,7 +46,7 @@ Style: Watermark,DejaVu Sans,30,&H8CFFFFFF,&H8CFFFFFF,&H96000000,&H96000000,-1,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 1,0:00:00.00,0:00:30.00,Watermark,,0,0,0,,{{\\an8\\pos(540,136)}}Goyal S Mo
+Dialogue: 1,0:00:00.00,0:00:{int(C.DURATION_S):02d}.00,Watermark,,0,0,0,,{{\\an8\\pos(540,136)}}Goyal S Mo
 """
 
 

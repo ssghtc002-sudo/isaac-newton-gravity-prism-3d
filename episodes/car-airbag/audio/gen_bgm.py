@@ -135,73 +135,76 @@ def build_bgm(output_path: Path | str | None = None) -> Path:
     sil_start, sil_end = _ev_s("bgm_silence_start"), _ev_s("bgm_resume")
     t_all = np.arange(TOTAL_SAMPLES, dtype=np.float64) / SR
 
-    # Act 1 (0.0–5.0s, Beat 1): Tight pulsing dark synth bass + crisp mechanical countdown hi-hats
+    t_b2, t_b3, t_b4, t_b5 = C.BEATS["B2"][0] / C.FPS, C.BEATS["B3"][0] / C.FPS, C.BEATS["B4"][0] / C.FPS, C.BEATS["B5"][0] / C.FPS
+    # Act 1 (0.0..t_b2, Beat 1): Tight pulsing dark synth bass + crisp mechanical countdown hi-hats
     act1_notes = (26, 26, 33, 26, 29, 26, 36, 33)
-    for k in range(int(5.0 / EIGHTH_S)):
+    for k in range(int(t_b2 / EIGHTH_S)):
         acc = 1.08 if k % 4 == 0 else (0.92 if k % 2 == 0 else 0.76)
         _add(sub_bus, _synth_bass(act1_notes[k % 8], EIGHTH_S * 0.90, grit=0.40, cutoff=330.0), k * EIGHTH_S, gain=0.44 * acc)
-    for k in range(int(5.0 / SIXTEENTH_S)):
+    for k in range(int(t_b2 / SIXTEENTH_S)):
         _add(perc_bus, _synth_hat(rng, 0.024 if k % 4 == 0 else 0.014, 0.68), k * SIXTEENTH_S,
              gain=(0.17, 0.06, 0.10, 0.07)[k % 4], pan=-0.28 if k % 2 == 0 else 0.28)
     for tk, gk in ((0.002, 0.34), (_ev_s("bumper_impact"), 0.40), (_ev_s("pretensioner_fire"), 0.30)):
         _add(sub_bus, _synth_kick(36.71, 132.0), tk, gain=gk)
-    _add(orch_bus, _synth_pad([38, 45, 53], 4.95, 0.45, 0.40, 260.0, 820.0), 0.02, gain=0.24)
+    _add(orch_bus, _synth_pad([38, 45, 53], t_b2 - 0.05, 0.45, 0.40, 260.0, 820.0), 0.02, gain=0.24)
 
-    # Act 2A (5.0–9.5s, Beat 2 Macro Chamber): Sparse tense sub-drone (-7 dB) for electric squib spark
-    m2a = (t_all >= 5.0) & (t_all < 9.5)
-    t2a = t_all[m2a] - 5.0
+    # Act 2A (t_b2..t_b3, Beat 2 Macro Chamber): Sparse tense sub-drone (-7 dB) for electric squib spark
+    m2a = (t_all >= t_b2) & (t_all < t_b3)
+    t2a = t_all[m2a] - t_b2
     env2a = _rc_env(len(t2a), 0.22, 0.25) * (0.86 + 0.14 * np.sin(2.0 * math.pi * 0.45 * t2a)).astype(np.float32)
     drone2a = (0.68 * np.sin(2.0 * math.pi * 36.708 * t2a) + 0.32 * np.sin(2.0 * math.pi * 73.416 * t2a)).astype(np.float32)
     sub_bus[m2a, :] += (drone2a * env2a * 0.115)[:, None]
-    _add(orch_bus, _synth_pad([57, 58, 62], 4.3, 0.65, 0.55, 320.0, 860.0), 5.10, gain=0.065)
-    for k in range(int(4.5 / BEAT_S)):
-        _add(perc_bus, _synth_hat(rng, 0.011, 0.82), 5.0 + k * BEAT_S, gain=0.036, pan=0.18 if k % 2 else -0.18)
+    _add(orch_bus, _synth_pad([57, 58, 62], max(1.0, t_b3 - t_b2 - 0.2), 0.65, 0.55, 320.0, 860.0), t_b2 + 0.10, gain=0.065)
+    for k in range(int((t_b3 - t_b2) / BEAT_S)):
+        _add(perc_bus, _synth_hat(rng, 0.011, 0.82), t_b2 + k * BEAT_S, gain=0.036, pan=0.18 if k % 2 else -0.18)
 
-    # Act 2B (9.5–16.267s, Beat 3 & 4A): Escalating driving ostinato + rising tension pad -> 200 mph blast
-    for st_s, dur_s, notes in ((9.50, 1.80, [38, 45, 50, 53, 57]), (11.20, 1.75, [34, 46, 50, 53, 58]),
-                               (12.85, 1.75, [36, 48, 52, 55, 60]), (14.50, 1.76, [33, 45, 50, 55, 61])):
-        u_c = (st_s - 9.50) / 6.75
+    # Act 2B (t_b3..sil_start, Beat 3 & 4A): Escalating driving ostinato + rising tension pad -> 200 mph blast
+    span2b = max(1.0, sil_start - t_b3)
+    for idx_c, notes in enumerate(([38, 45, 50, 53, 57], [34, 46, 50, 53, 58], [36, 48, 52, 55, 60], [33, 45, 50, 55, 61])):
+        u_c, st_s, dur_s = idx_c / 4.0, t_b3 + (idx_c / 4.0) * span2b, span2b / 4.0 + 0.10
         _add(orch_bus, _synth_pad(notes, dur_s, 0.18, 0.14, 450.0 + 350.0 * u_c, 1450.0 + 1500.0 * u_c), st_s, gain=0.28 + 0.15 * u_c)
-    t_cur, step = 9.50, 0
+    t_cur, step = t_b3, 0
     while t_cur < sil_start - 0.02:
-        u = float(np.clip((t_cur - 9.50) / max(0.1, sil_start - 9.50), 0.0, 1.0))
-        root = 26 if t_cur < 11.20 else (34 if t_cur < 12.85 else (36 if t_cur < 14.50 else 33))
+        u = float(np.clip((t_cur - t_b3) / span2b, 0.0, 1.0))
+        root = (26, 34, 36, 33)[min(3, int(u * 4.0))]
         midi = root + (7 if step % 4 == 2 else (12 if step % 8 == 6 else 0))
         _add(sub_bus, _synth_bass(midi, SIXTEENTH_S * 0.90, 0.42 + 0.26 * u, 360.0 + 540.0 * u), t_cur, gain=(0.36 + 0.10 * u) * (1.1 if step % 4 == 0 else 0.78))
         _add(perc_bus, _synth_hat(rng, 0.015, 0.72), t_cur, gain=(0.14 if step % 4 == 0 else 0.075) * (1.0 + 0.35 * u), pan=-0.34 if step % 2 == 0 else 0.34)
-        if step % 4 == 0 or (t_cur >= 14.50 and step % 2 == 0):
+        if step % 4 == 0 or (t_cur >= t_b4 and step % 2 == 0):
             _add(sub_bus, _synth_kick(36.71, 138.0), t_cur, gain=0.35 + 0.10 * u)
         t_cur, step = t_cur + SIXTEENTH_S, step + 1
-    _add(orch_bus, _synth_riser(rng, max(0.25, sil_start - 14.45)), 14.45, gain=0.54)
+    _add(orch_bus, _synth_riser(rng, max(0.25, sil_start - t_b4 + 0.05)), t_b4 - 0.05, gain=0.54)
 
-    # Climax slam-in at EV["bgm_resume"] = f=996 (16.600s) across Beat 4B (16.60–20.50s)
+    # Climax slam-in at EV["bgm_resume"] across Beat 4B (sil_end..t_b5)
     _add(sub_bus, _synth_sub_drop(1.85), sil_end, gain=0.72)
-    _add(orch_bus, _synth_pad([38, 45, 50, 53, 57, 62, 65], 3.95, 0.025, 0.45, 1200.0, 3200.0, 0.86), sil_end, gain=0.54)
+    _add(orch_bus, _synth_pad([38, 45, 50, 53, 57, 62, 65], max(1.0, t_b5 - sil_end), 0.025, 0.45, 1200.0, 3200.0, 0.86), sil_end, gain=0.54)
     t_cur, step = sil_end, 0
-    while t_cur < 20.48:
+    while t_cur < t_b5 - 0.02:
         _add(sub_bus, _synth_bass(26 if step % 4 != 3 else 33, EIGHTH_S * 0.92, 0.52, 560.0), t_cur, gain=0.42 if step % 2 == 0 else 0.30)
         if step % 2 == 0:
             _add(sub_bus, _synth_kick(36.71, 140.0), t_cur, gain=0.40 if step % 4 == 0 else 0.28)
         _add(perc_bus, _synth_hat(rng, 0.020, 0.74), t_cur, gain=0.14, pan=-0.32 if step % 2 == 0 else 0.32)
         t_cur, step = t_cur + EIGHTH_S, step + 1
 
-    # Act 3 (20.5–30.0s, Beat 5 & 6): Tense concrete-hit -> rewind dip -> warm wide pillow chords -> seamless loop
+    # Act 3 (t_b5..DURATION_S, Beat 5 & 6): Tense concrete-hit -> rewind dip -> warm wide pillow chords -> seamless loop
     t_rewind, t_vent = _ev_s("rewind_flash"), _ev_s("vent_open")
-    t_cur, step = 20.50, 0
+    t_cur, step = t_b5, 0
     while t_cur < t_rewind - 0.12:
         _add(sub_bus, _synth_bass(26 if step % 2 == 0 else 29, EIGHTH_S * 0.85, 0.38, 340.0), t_cur, gain=0.35)
         if step % 4 == 0:
             _add(sub_bus, _synth_kick(36.71, 120.0), t_cur, gain=0.28)
         t_cur, step = t_cur + EIGHTH_S, step + 1
     _add(sub_bus, _synth_kick(34.0, 115.0), _ev_s("no_vent_hit"), gain=0.44)
-    for st_s, dur_s, notes, root_m, g_c in (
-        (t_vent, 1.85, [34, 46, 53, 57, 62, 65], 34, 0.44), (25.25, 1.90, [36, 48, 55, 57, 64, 67], 36, 0.46),
-        (27.00, 1.80, [38, 45, 50, 54, 57, 62, 66], 26, 0.50), (28.55, 1.45, [38, 45, 50, 53, 57, 64], 26, 0.36)):
+    span3 = max(1.0, DURATION_S - t_vent)
+    for idx_c, (notes, root_m, g_c) in enumerate((
+        ([34, 46, 53, 57, 62, 65], 34, 0.44), ([36, 48, 55, 57, 64, 67], 36, 0.46),
+        ([38, 45, 50, 54, 57, 62, 66], 26, 0.50), ([38, 45, 50, 53, 57, 64], 26, 0.36))):
+        st_s, dur_s = t_vent + (idx_c / 4.0) * span3, span3 / 4.0 + 0.25
         _add(orch_bus, _synth_pad(notes, dur_s, 0.28, 0.42, 660.0, 2550.0, 0.90), st_s, gain=g_c)
         _add(sub_bus, _synth_bass(root_m, min(dur_s * 0.85, 1.35), 0.15, 220.0), st_s, gain=0.26)
     for k in range(4):
-        _add(perc_bus, _synth_hat(rng, 0.016, 0.68), 29.60 + k * 0.10, gain=0.12 * ((k + 1) / 4.0), pan=-0.28 if k % 2 == 0 else 0.28)
-    _add(sub_bus, _synth_bass(26, 0.38, 0.36, 310.0), 29.62, gain=0.34)
+        _add(perc_bus, _synth_hat(rng, 0.016, 0.68), DURATION_S - 0.40 + k * 0.10, gain=0.12 * ((k + 1) / 4.0), pan=-0.28 if k % 2 == 0 else 0.28)
+    _add(sub_bus, _synth_bass(26, 0.38, 0.36, 310.0), DURATION_S - 0.38, gain=0.34)
 
     # Mastering: reverb on orch/perc only, vocal-pocket EQ, rewind dip, saturation, normalization
     bus = _butter((sub_bus + _apply_reverb(orch_bus, 0.18) + _apply_reverb(perc_bus, 0.10)).astype(np.float32), "highpass", 28.0, 2)
