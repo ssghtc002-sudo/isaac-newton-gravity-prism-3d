@@ -163,7 +163,6 @@ def _build_nose_and_altimeter(col: Any, parent: Any, mats: dict[str, Any]) -> No
     import bmesh  # type: ignore[import-not-found]
     import bpy  # type: ignore[import-not-found]
 
-    # Sealed nose cap below cutaway (Z = -1.78 .. -1.16)
     z_nose = [-1.78 + 0.62 * (i / 14) for i in range(15)]
     nose = _build_revolved_arc_shell(
         "Hero_Bomb_NoseCap", z_nose, _profile_radius, 0.022,
@@ -171,8 +170,8 @@ def _build_nose_and_altimeter(col: Any, parent: Any, mats: dict[str, Any]) -> No
     )
     nose.parent = parent
     col.objects.link(nose)
+    keyframe_visibility(nose, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # Brass nose sensor probe
     pm = bpy.data.meshes.new("Hero_Nose_Probe")
     pm.materials.append(mats["brass"])
     bm = bmesh.new()
@@ -184,26 +183,25 @@ def _build_nose_and_altimeter(col: Any, parent: Any, mats: dict[str, Any]) -> No
     p_obj = bpy.data.objects.new("Hero_Nose_Probe", pm)
     p_obj.parent = parent
     col.objects.link(p_obj)
+    keyframe_visibility(p_obj, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # 6 glowing crimson radar altimeter windows around Z = -1.36
     am = bpy.data.meshes.new("Hero_Altimeter_Windows")
     am.materials.append(mats["altimeter_red"])
     bm = bmesh.new()
     r_alt = _profile_radius(C.ALTIMETER_Z) + 0.004
     for i in range(6):
         ang = math.radians(-150.0 + i * 60.0)
-        ret = bmesh.ops.create_cube(bm, size=1.0)
-        for v in ret["verts"]:
+        ca, sa = math.cos(ang), math.sin(ang)
+        for v in bmesh.ops.create_cube(bm, size=1.0)["verts"]:
             lx, ly, lz = v.co.x * 0.075, v.co.y * 0.012, v.co.z * 0.026
-            ca, sa = math.cos(ang), math.sin(ang)
             v.co = (r_alt * ca - lx * sa + ly * ca, r_alt * sa + lx * ca + ly * sa, C.ALTIMETER_Z + lz)
     bm.to_mesh(am)
     bm.free()
     a_obj = bpy.data.objects.new("Hero_Altimeter_Windows", am)
     a_obj.parent = parent
     col.objects.link(a_obj)
+    keyframe_visibility(a_obj, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # Animate altimeter red flash right at detonation altitude (f=128)
     v_glow = mats["altimeter_red"].node_tree.nodes.get("GlowStrength")
     if v_glow:
         for f, val in ((1, 1.0), (118, 1.2), (128, 48.0), (138, 8.0), (146, 52.0), (170, 2.0), (2100, 1.0)):
@@ -216,75 +214,75 @@ def _build_tail_fins_and_branding(col: Any, parent: Any, mats: dict[str, Any]) -
     import bmesh  # type: ignore[import-not-found]
     import bpy  # type: ignore[import-not-found]
 
+    vis = [(1, 1990), (2068, C.TOTAL_FRAMES)]
     z_tail = [1.04 + 0.56 * (i / 12) for i in range(13)]
     tail = _build_revolved_arc_shell(
-        "Hero_Bomb_TailCone", z_tail, _profile_radius, 0.020,
-        0.0, 360.0, 48, mats["casing"], mats["hardware"], mats["cutaway_edge"],
+        "Hero_Bomb_TailCone", z_tail, _profile_radius, 0.020, 0.0, 360.0, 48,
+        mats["casing"], mats["hardware"], mats["cutaway_edge"],
     )
     tail.parent = parent
     col.objects.link(tail)
+    keyframe_visibility(tail, vis, total_frames=C.TOTAL_FRAMES)
 
-    # 4 swept cruciform tail fins (rotated 45 deg so all 4 frame heroically on camera)
     fm = bpy.data.meshes.new("Hero_Tail_Fins")
     fm.materials.append(mats["casing"])
     bm = bmesh.new()
     for i in range(4):
-        ang = math.radians(45.0 + i * 90.0)
-        ca, sa = math.cos(ang), math.sin(ang)
+        ca, sa = math.cos(math.radians(45.0 + i * 90.0)), math.sin(math.radians(45.0 + i * 90.0))
         t = 0.014
         pts = [(0.25, 1.06), (0.55, 1.38), (0.55, 1.76), (0.25, 1.62)]
-        front_v, back_v = [], []
-        for rad, zz in pts:
-            front_v.append(bm.verts.new((rad * ca - t * sa, rad * sa + t * ca, zz)))
-            back_v.append(bm.verts.new((rad * ca + t * sa, rad * sa - t * ca, zz)))
-        bm.faces.new(front_v)
-        bm.faces.new(list(reversed(back_v)))
+        fv = [bm.verts.new((r * ca - t * sa, r * sa + t * ca, zz)) for r, zz in pts]
+        bv = [bm.verts.new((r * ca + t * sa, r * sa - t * ca, zz)) for r, zz in pts]
+        bm.faces.new(fv)
+        bm.faces.new(list(reversed(bv)))
         for k in range(4):
-            kn = (k + 1) % 4
-            bm.faces.new((front_v[k], front_v[kn], back_v[kn], back_v[k]))
+            bm.faces.new((fv[k], fv[(k + 1) % 4], bv[(k + 1) % 4], bv[k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(fm)
     bm.free()
     f_obj = bpy.data.objects.new("Hero_Tail_Fins", fm)
     f_obj.parent = parent
     col.objects.link(f_obj)
+    keyframe_visibility(f_obj, vis, total_frames=C.TOTAL_FRAMES)
 
-    # Cylindrical tail stabilizer shroud ring
     ring = _build_revolved_arc_shell(
-        "Hero_Tail_ShroudRing", [1.44, 1.76], lambda _: 0.565, 0.018,
-        0.0, 360.0, 48, mats["casing"], mats["hardware"], mats["cutaway_edge"],
+        "Hero_Tail_ShroudRing", [1.44, 1.76], lambda _: 0.565, 0.018, 0.0, 360.0, 48,
+        mats["casing"], mats["hardware"], mats["cutaway_edge"],
     )
     ring.parent = parent
     col.objects.link(ring)
+    keyframe_visibility(ring, vis, total_frames=C.TOTAL_FRAMES)
 
-    # Diegetic 3D Channel Branding on the aft shroud: "GOYAL S MO" (100% in-world 3D, zero 2D overlay)
     curve = bpy.data.curves.new("Hero_Diegetic_Brand", type="FONT")
-    curve.body = "GOYAL S MO\nTEST-01"
-    curve.align_x = "CENTER"
-    curve.align_y = "CENTER"
-    curve.size = 0.082
-    curve.extrude = 0.004
-    curve.bevel_depth = 0.001
+    curve.body, curve.align_x, curve.align_y = "GOYAL S MO\nTEST-01", "CENTER", "CENTER"
+    curve.size, curve.extrude, curve.bevel_depth = 0.082, 0.004, 0.001
     curve.materials.append(mats["stencil_white"])
     t_obj = bpy.data.objects.new("Hero_Diegetic_Brand", curve)
-    t_obj.location = (0.0, -0.570, 1.60)
-    t_obj.rotation_euler = (math.radians(90.0), 0.0, 0.0)
-    t_obj.parent = parent
+    t_obj.location, t_obj.rotation_euler, t_obj.parent = (0.0, -0.570, 1.60), (math.radians(90.0), 0.0, 0.0), parent
     col.objects.link(t_obj)
+    keyframe_visibility(t_obj, vis, total_frames=C.TOTAL_FRAMES)
 
 
 def _build_glowing_seams(col: Any, parent: Any, mats: dict[str, Any]) -> None:
     """Internal plasma seam bands that blaze white-gold along the shell joints right before Beat-6 blast."""
-    import bpy  # type: ignore[import-not-found]
-
     for idx, z in enumerate((-1.15, -0.05, 1.04)):
         seam = _build_revolved_arc_shell(
-            f"Hero_PlasmaSeam_{idx}", [z - 0.008, z + 0.008], lambda _: C.BOMB_MAX_R + 0.006, 0.008,
+            f"Hero_PlasmaSeam_{idx}", [z - 0.009, z + 0.009], lambda _: C.BOMB_MAX_R + 0.007, 0.008,
             0.0, 360.0, 48, mats["seam_glow"], mats["seam_glow"], mats["seam_glow"],
         )
         seam.parent = parent
         col.objects.link(seam)
-        keyframe_visibility(seam, [(1, False), (1880, True), (1995, False)])
+        keyframe_visibility(seam, [(1880, 1990)], total_frames=C.TOTAL_FRAMES)
+
+    # 2 iconic aerospace hazard-yellow painted stripe rings (nose collar & aft shroud)
+    for idx, (z0, z1) in enumerate(((-1.25, -1.19), (1.07, 1.13))):
+        band = _build_revolved_arc_shell(
+            f"Hero_HazardStripe_{idx}", [z0, z1], lambda z: _profile_radius(z) + 0.003, 0.005,
+            0.0, 360.0, 48, mats["hazard_yellow"], mats["hazard_yellow"], mats["hazard_yellow"],
+        )
+        band.parent = parent
+        col.objects.link(band)
+        keyframe_visibility(band, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
     v_glow = mats["seam_glow"].node_tree.nodes.get("GlowStrength")
     if v_glow:
@@ -298,7 +296,6 @@ def build_nuke_shell(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, Any
     import bpy  # type: ignore[import-not-found]
 
     z_mid = [-1.16 + 2.20 * (i / 22) for i in range(23)]
-    # Main back 228-deg solid casing (CUT_END_DEG -> CUT_START_DEG + 360)
     body = _build_revolved_arc_shell(
         "Hero_Bomb_MainBody", z_mid, _profile_radius, 0.022,
         CUT_END_DEG, CUT_START_DEG + 360.0, 36,
@@ -307,7 +304,6 @@ def build_nuke_shell(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, Any
     body.parent = root
     col.objects.link(body)
 
-    # Peel-open front 132-deg cutaway door panel
     door_pivot = bpy.data.objects.new("Hero_CutawayDoor_Pivot", None)
     door_pivot.parent = root
     col.objects.link(door_pivot)
@@ -321,26 +317,26 @@ def build_nuke_shell(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, Any
     col.objects.link(door)
 
     for idx, zf in enumerate((-1.14, -0.05, 0.25, 1.03)):
-        _build_flange_and_bolts(col, body, f"Hero_FlangeBody_{idx}", zf, _profile_radius(zf), CUT_END_DEG, CUT_START_DEG + 360.0, mats)
+        fb = _build_flange_and_bolts(col, body, f"Hero_FlangeBody_{idx}", zf, _profile_radius(zf), CUT_END_DEG, CUT_START_DEG + 360.0, mats)
+        keyframe_visibility(fb, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
         _build_flange_and_bolts(col, door_pivot, f"Hero_FlangeDoor_{idx}", zf, _profile_radius(zf), CUT_START_DEG, CUT_END_DEG, mats)
 
-    # Animate smooth peel-open cutaway (f=148..238) and re-seal right before Beat-6 seam glow (f=1860..1935)
     for f in list(range(1, 260, 4)) + [1858] + list(range(1860, 1945, 4)) + [2100]:
         u = C.cutaway_open_at(f)
         door_pivot.location = (1.65 * u, -0.45 * u, 0.12 * u)
         door_pivot.rotation_euler = (0.0, math.radians(-18.0 * u), math.radians(38.0 * u))
         door_pivot.keyframe_insert("location", frame=f)
         door_pivot.keyframe_insert("rotation_euler", frame=f)
-    keyframe_visibility(door, [(1, True), (236, False), (1862, True)])
+
+    door_wins = [(1, 236), (1862, 1990), (2068, C.TOTAL_FRAMES)]
+    keyframe_visibility(door, door_wins, total_frames=C.TOTAL_FRAMES)
     for ch in door_pivot.children:
         if ch != door:
-            keyframe_visibility(ch, [(1, True), (236, False), (1862, True)])
+            keyframe_visibility(ch, door_wins, total_frames=C.TOTAL_FRAMES)
 
     _build_nose_and_altimeter(col, root, mats)
     _build_tail_fins_and_branding(col, root, mats)
     _build_glowing_seams(col, root, mats)
 
-    # Hide solid shell once fireball completely engulfs it at f=1988, restore at f=2065 for clean loop
-    for obj in (body,):
-        keyframe_visibility(obj, [(1, True), (1992, False), (2068, True)])
+    keyframe_visibility(body, [(1, 1990), (2068, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
     return {"body": body, "door_pivot": door_pivot}

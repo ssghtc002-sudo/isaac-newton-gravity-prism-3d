@@ -65,7 +65,7 @@ def _metal_mat(
 
 def _emissive_shell_mat(
     name: str, core_rgb: tuple[float, float, float], rim_rgb: tuple[float, float, float],
-    strength: float = 28.0, fresnel_pow: float = 2.4, noise_scale: float = 0.0,
+    strength: float = 16.0, fresnel_pow: float = 2.6, noise_scale: float = 0.0, rim_floor: float = 0.12,
 ) -> Any:
     """Open translucent additive plasma/shockwave shader with Shadow-Ray bypass (Blender 5.3)."""
     import bpy  # type: ignore[import-not-found]
@@ -101,7 +101,7 @@ def _emissive_shell_mat(
 
     rim_boost = nodes.new("ShaderNodeMath")
     rim_boost.operation = "MULTIPLY_ADD"
-    rim_boost.inputs[1].default_value, rim_boost.inputs[2].default_value = 0.80, 0.20
+    rim_boost.inputs[1].default_value, rim_boost.inputs[2].default_value = 1.0 - rim_floor, rim_floor
     links.new(pow_n.outputs["Value"], rim_boost.inputs[0])
 
     val_str = nodes.new("ShaderNodeValue")
@@ -115,7 +115,7 @@ def _emissive_shell_mat(
 
     if noise_scale > 0.0:
         tc, ns = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeTexNoise")
-        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = noise_scale, 6.0
+        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = noise_scale, 7.0
         links.new(tc.outputs["Object"], ns.inputs["Vector"])
         m_ns = nodes.new("ShaderNodeMath")
         m_ns.operation = "MULTIPLY"
@@ -142,28 +142,55 @@ def _emissive_shell_mat(
     return mat
 
 
+def _build_fireball_mat() -> Any:
+    """Opaque turbulent blackbody plasma fireball (molten crimson-orange plumes + white-gold core)."""
+    import bpy  # type: ignore[import-not-found]
+
+    mat = bpy.data.materials.new("Mat_Fireball_Plasma")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    nodes, links = nt.nodes, nt.links
+    nodes.clear()
+
+    out, emis = nodes.new("ShaderNodeOutputMaterial"), nodes.new("ShaderNodeEmission")
+    tc, ns = nodes.new("ShaderNodeTexCoord"), nodes.new("ShaderNodeTexNoise")
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 3.8, 10.0, 0.65
+    links.new(tc.outputs["Object"], ns.inputs["Vector"])
+
+    lw = nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.38
+    inv = nodes.new("ShaderNodeMath")
+    inv.operation, inv.inputs[0].default_value = "SUBTRACT", 1.0
+    links.new(lw.outputs["Facing"], inv.inputs[1])
+
+    heat = nodes.new("ShaderNodeMath")
+    heat.operation = "MULTIPLY_ADD"
+    heat.inputs[1].default_value = 0.62
+    links.new(ns.outputs["Fac"], heat.inputs[0])
+    links.new(inv.outputs["Value"], heat.inputs[2])
+
+    ramp = nodes.new("ShaderNodeValToRGB")
+    el = ramp.color_ramp.elements
+    el[0].position, el[0].color = 0.25, (0.35, 0.03, 0.005, 1.0)
+    el[1].position, el[1].color = 0.92, (1.0, 0.92, 0.64, 1.0)
+    e_mid = ramp.color_ramp.elements.new(0.55)
+    e_mid.color = (1.0, 0.24, 0.02, 1.0)
+    e_hi = ramp.color_ramp.elements.new(0.76)
+    e_hi.color = (1.0, 0.62, 0.08, 1.0)
+    links.new(heat.outputs["Value"], ramp.inputs["Fac"])
+    links.new(ramp.outputs["Color"], emis.inputs["Color"])
+    emis.inputs["Strength"].default_value = 11.5
+    links.new(emis.outputs["Emission"], out.inputs["Surface"])
+    return mat
+
+
 def _build_casing_pbr() -> Any:
-    """Military dark olive-gunmetal machined steel using Poly Haven `metal_plate` 2K PBR."""
-    try:
-        maps = cc0.fetch_polyhaven_pbr(C.ASSET_IDS["pbr_metal"], res="2k")
-        mat = cc0.build_pbr_material(
-            "Mat_Bomb_Casing", maps, uv_scale=2.2, box_projection=True,
-            metallic=0.84, roughness_scale=0.72, normal_strength=0.45,
-        )
-        nt = mat.node_tree
-        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
-        bc_in = bsdf.inputs["Base Color"]
-        if bc_in.is_linked:
-            src = bc_in.links[0].from_socket
-            nt.links.remove(bc_in.links[0])
-            tint = _mix_rgba(nt.nodes, nt.links, 0.72, src, (0.095, 0.115, 0.098, 1.0), blend="MULTIPLY")
-            nt.links.new(tint.outputs[2], bc_in)
-        if "Coat Weight" in bsdf.inputs:
-            bsdf.inputs["Coat Weight"].default_value = 0.14
-            bsdf.inputs["Coat Roughness"].default_value = 0.22
-        return mat
-    except Exception:  # noqa: BLE001
-        return _metal_mat("Mat_Bomb_Casing", (0.14, 0.165, 0.145), metallic=0.85, rough=0.28, coat=0.14)
+    """Sleek satin-brushed aerospace olive-gunmetal alloy with fine lathe grain & subtle wear."""
+    mat = _metal_mat("Mat_Bomb_Casing", (0.14, 0.168, 0.148), metallic=0.88, rough=0.25, coat=0.18, bump_scale=280.0, bump_str=0.03)
+    bsdf = next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    if "Anisotropic" in bsdf.inputs:
+        bsdf.inputs["Anisotropic"].default_value = 0.42
+    return mat
 
 
 def _build_plutonium_xray_mat(local_root: Any = None) -> Any:
@@ -232,31 +259,21 @@ def _build_cloud_mat(name: str, tint: tuple[float, float, float], alpha: float =
     mat, _, nodes, links = _new_mat(name)
     bsdf = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
     out = next(n for n in nodes if n.type == "OUTPUT_MATERIAL")
-    bsdf.inputs["Base Color"].default_value = (*tint, 1.0)
-    bsdf.inputs["Roughness"].default_value = 0.88
-    bsdf.inputs["Emission Color"].default_value = (*tint, 1.0)
-    bsdf.inputs["Emission Strength"].default_value = 0.45
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value = (*tint, 1.0), 0.88
+    bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = (*tint, 1.0), 0.45
 
-    lw = nodes.new("ShaderNodeLayerWeight")
+    lw, inv, fade = nodes.new("ShaderNodeLayerWeight"), nodes.new("ShaderNodeMath"), nodes.new("ShaderNodeMath")
     lw.inputs["Blend"].default_value = 0.48
-    inv = nodes.new("ShaderNodeMath")
-    inv.operation = "SUBTRACT"
-    inv.inputs[0].default_value = 1.0
+    inv.operation, inv.inputs[0].default_value = "SUBTRACT", 1.0
+    fade.operation, fade.inputs[1].default_value = "MULTIPLY", alpha
     links.new(lw.outputs["Facing"], inv.inputs[1])
-
-    fade = nodes.new("ShaderNodeMath")
-    fade.operation = "MULTIPLY"
-    fade.inputs[1].default_value = alpha
     links.new(inv.outputs["Value"], fade.inputs[0])
 
-    trans = nodes.new("ShaderNodeBsdfTransparent")
-    lp = nodes.new("ShaderNodeLightPath")
-    mix_a = nodes.new("ShaderNodeMixShader")
+    trans, lp = nodes.new("ShaderNodeBsdfTransparent"), nodes.new("ShaderNodeLightPath")
+    mix_a, mix_sh = nodes.new("ShaderNodeMixShader"), nodes.new("ShaderNodeMixShader")
     links.new(fade.outputs["Value"], mix_a.inputs["Fac"])
     links.new(trans.outputs["BSDF"], mix_a.inputs[1])
     links.new(bsdf.outputs["BSDF"], mix_a.inputs[2])
-
-    mix_sh = nodes.new("ShaderNodeMixShader")
     links.new(lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"])
     links.new(mix_a.outputs["Shader"], mix_sh.inputs[1])
     links.new(trans.outputs["BSDF"], mix_sh.inputs[2])
@@ -270,8 +287,7 @@ def _build_explosive_mat() -> Any:
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Emission Color"].default_value = (1.0, 0.56, 0.10, 1.0)
     v = nt.nodes.new("ShaderNodeValue")
-    v.name = "DetonateGlow"
-    v.outputs[0].default_value = 0.0
+    v.name, v.outputs[0].default_value = "DetonateGlow", 0.0
     nt.links.new(v.outputs[0], bsdf.inputs["Emission Strength"])
     return mat
 
@@ -282,8 +298,7 @@ def _build_simple_glow(name: str, rgb: tuple[float, float, float], strength: flo
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     bsdf.inputs["Emission Color"].default_value = (*rgb, 1.0)
     v = nt.nodes.new("ShaderNodeValue")
-    v.name = "GlowStrength"
-    v.outputs[0].default_value = strength
+    v.name, v.outputs[0].default_value = "GlowStrength", strength
     nt.links.new(v.outputs[0], bsdf.inputs["Emission Strength"])
     return mat
 
@@ -292,7 +307,7 @@ def build_all_materials(local_root: Any = None) -> dict[str, Any]:
     """Build and return the complete material registry for `how-nuke-works`."""
     try:
         desert_maps = cc0.fetch_polyhaven_pbr(C.ASSET_IDS["pbr_desert"], res="2k")
-        mat_desert = cc0.build_pbr_material("Mat_Desert_Floor", desert_maps, uv_scale=18.0, box_projection=True, roughness_scale=1.15)
+        mat_desert = cc0.build_pbr_material("Mat_Desert_Floor", desert_maps, scale=18.0, box_projection=True, roughness_mult=1.15)
     except Exception:  # noqa: BLE001
         mat_desert = _metal_mat("Mat_Desert_Floor", (0.52, 0.40, 0.28), metallic=0.0, rough=0.92, coat=0.0, bump_scale=40.0, bump_str=0.25)
 
@@ -305,6 +320,7 @@ def build_all_materials(local_root: Any = None) -> dict[str, Any]:
         "tungsten": _metal_mat("Mat_Tungsten_Tamper", (0.16, 0.18, 0.21), metallic=0.96, rough=0.20),
         "hohlraum": _metal_mat("Mat_Hohlraum_Gold", (0.82, 0.60, 0.22), metallic=1.0, rough=0.09, coat=0.20),
         "stage2_casing": _metal_mat("Mat_Stage2_Pusher", (0.20, 0.24, 0.30), metallic=0.92, rough=0.22, coat=0.18),
+        "hazard_yellow": _metal_mat("Mat_Hazard_Yellow", (0.86, 0.62, 0.06), metallic=0.18, rough=0.32, coat=0.28, bump_str=0.02),
         "stencil_white": _metal_mat("Mat_Stencil_White", (0.92, 0.90, 0.84), metallic=0.0, rough=0.52, coat=0.0, bump_str=0.01),
         "explosive": _build_explosive_mat(),
         "plutonium": _build_plutonium_xray_mat(local_root),
@@ -318,14 +334,14 @@ def build_all_materials(local_root: Any = None) -> dict[str, Any]:
         "neutron_fast": _build_simple_glow("Mat_Neutron_Fast", (0.12, 0.94, 1.0), 34.0, metallic=0.0, rough=0.08),
         "daughter": _build_simple_glow("Mat_Daughter_Frac", (1.0, 0.56, 0.08), 22.0, metallic=0.15, rough=0.14),
         "hydrogen": _build_simple_glow("Mat_Hydrogen_Atom", (0.14, 0.68, 1.0), 18.0, metallic=0.10, rough=0.12),
-        "shockwave_cyan": _emissive_shell_mat("Mat_Cyan_Shockwave", (0.72, 0.98, 1.0), (0.06, 0.82, 1.0), 26.0, 2.2),
-        "xray_violet": _emissive_shell_mat("Mat_Violet_XRay", (0.92, 0.84, 1.0), (0.56, 0.22, 1.0), 42.0, 2.0),
-        "orange_debris": _emissive_shell_mat("Mat_Orange_Debris", (1.0, 0.58, 0.10), (1.0, 0.18, 0.02), 24.0, 1.8, noise_scale=9.5),
-        "energy_ring": _emissive_shell_mat("Mat_Energy_Ring", (1.0, 0.88, 0.36), (1.0, 0.45, 0.05), 30.0, 1.6),
-        "fusion_star": _emissive_shell_mat("Mat_Fusion_Star", (0.92, 0.97, 1.0), (0.24, 0.72, 1.0), 72.0, 1.5),
-        "fireball": _emissive_shell_mat("Mat_Fireball_Plasma", (1.0, 0.95, 0.72), (1.0, 0.30, 0.04), 58.0, 1.7, noise_scale=4.2),
-        "wind_streak": _emissive_shell_mat("Mat_Wind_Streak", (0.95, 0.98, 1.0), (0.75, 0.88, 1.0), 3.6, 1.2),
+        "shockwave_cyan": _emissive_shell_mat("Mat_Cyan_Shockwave", (0.0, 0.14, 0.28), (0.02, 0.88, 1.0), 15.0, 3.2, rim_floor=0.02),
+        "xray_violet": _emissive_shell_mat("Mat_Violet_XRay", (0.36, 0.04, 0.96), (0.82, 0.34, 1.0), 9.5, 2.2, rim_floor=0.14),
+        "orange_debris": _emissive_shell_mat("Mat_Orange_Debris", (1.0, 0.36, 0.03), (0.95, 0.10, 0.01), 13.0, 1.8, noise_scale=8.0, rim_floor=0.22),
+        "energy_ring": _emissive_shell_mat("Mat_Energy_Ring", (1.0, 0.78, 0.16), (1.0, 0.36, 0.02), 18.0, 1.6, rim_floor=0.25),
+        "fusion_star": _emissive_shell_mat("Mat_Fusion_Star", (0.86, 0.96, 1.0), (0.08, 0.56, 1.0), 38.0, 1.6, rim_floor=0.32),
+        "fireball": _build_fireball_mat(),
+        "wind_streak": _emissive_shell_mat("Mat_Wind_Streak", (0.95, 0.98, 1.0), (0.75, 0.88, 1.0), 2.5, 1.4, rim_floor=0.05),
         "cloud": _build_cloud_mat("Mat_Sky_Cloud", (0.96, 0.95, 0.92), alpha=0.52),
-        "wilson_ring": _build_cloud_mat("Mat_Wilson_Cloud", (0.98, 0.97, 0.95), alpha=0.82),
+        "wilson_ring": _build_cloud_mat("Mat_Wilson_Cloud", (0.98, 0.98, 0.96), alpha=0.88),
         "desert": mat_desert,
     }

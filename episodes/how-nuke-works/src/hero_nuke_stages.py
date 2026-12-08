@@ -114,75 +114,56 @@ def _build_cutaway_cylinder(
 
 
 def _build_explosive_lenses_and_wires(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
-    """Faceted spherical array of high-explosive implosion lenses + braided copper detonator leads."""
+    """Tightly interlocking solid cutaway high-explosive implosion shell + 16 copper detonator caps."""
     import bmesh  # type: ignore[import-not-found]
     import bpy  # type: ignore[import-not-found]
 
-    lens_mesh = bpy.data.meshes.new("Hero_Stage1_ExplosiveLenses")
-    lens_mesh.materials.append(mats["explosive"])
-    lens_mesh.materials.append(mats["copper"])
-    bm = bmesh.new()
+    shell = _build_cutaway_sphere_shell(
+        "Hero_Stage1_ExplosiveShell", 0.278, 0.412,
+        CUT_END_DEG, CUT_START_DEG + 360.0,
+        mats["explosive"], mats["explosive"], mats["explosive"],
+        n_lat=12, n_lon=18,
+    )
+    shell.location = C.STAGE1_CENTER
+    shell.parent = parent
+    col.objects.link(shell)
 
-    # 3 latitude rings of beveled pyramidal lens blocks (skipping front viewing cone toward -Y)
-    lat_rings = [(-44.0, 7), (0.0, 10), (44.0, 7)]
-    r_in, r_out = 0.285, 0.415
-    for lat_deg, count in lat_rings:
+    # 16 beveled copper detonator caps + dark machined radial seam ribs around outer explosive shell
+    cap_mesh = bpy.data.meshes.new("Hero_Stage1_DetonatorCaps")
+    cap_mesh.materials.append(mats["copper"])
+    cap_mesh.materials.append(mats["brass"])
+    bm = bmesh.new()
+    for lat_deg, count in ((-40.0, 6), (0.0, 8), (40.0, 6)):
         phi = math.radians(lat_deg)
         cp, sp = math.cos(phi), math.sin(phi)
         for k in range(count):
             az_deg = -180.0 + (360.0 * (k + 0.5) / count)
-            if -146.0 < az_deg < -34.0:
-                continue  # Keep cutaway viewing channel wide open
+            if -152.0 < az_deg < -28.0:
+                continue
             ang = math.radians(az_deg)
             ca, sa = math.cos(ang), math.sin(ang)
             nx, ny, nz = cp * ca, cp * sa, sp
-            # Build tapered frustum block pointing radially inward
-            ret = bmesh.ops.create_cone(
-                bm, cap_ends=True, cap_tris=False, segments=6,
-                radius1=0.068, radius2=0.098, depth=(r_out - r_in),
-            )
-            # Basis vectors for radial orientation
             ux, uy, uz = -sa, ca, 0.0
-            vx = ny * uz - nz * uy
-            vy = nz * ux - nx * uz
-            vz = nx * uy - ny * ux
-            r_mid = 0.5 * (r_in + r_out)
+            vx, vy, vz = ny * uz - nz * uy, nz * ux - nx * uz, nx * uy - ny * ux
+            ret = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.022, radius2=0.015, depth=0.028)
             for v in ret["verts"]:
                 lx, ly, lz = v.co.x, v.co.y, v.co.z
-                rad = r_mid + lz
-                v.co = (
-                    rad * nx + lx * ux + ly * vx,
-                    rad * ny + lx * uy + ly * vy,
-                    rad * nz + lx * uz + ly * vz,
-                )
-            # Copper detonator cap + lead stud on outer face of each lens
-            cap = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.016, radius2=0.012, depth=0.022)
-            for v in cap["verts"]:
-                lx, ly, lz = v.co.x, v.co.y, v.co.z
-                rad = r_out + 0.011 + lz
-                v.co = (
-                    rad * nx + lx * ux + ly * vx,
-                    rad * ny + lx * uy + ly * vy,
-                    rad * nz + lx * uz + ly * vz,
-                )
-                for f in v.link_faces:
-                    f.material_index = 1
-
+                rad = 0.418 + lz
+                v.co = (rad * nx + lx * ux + ly * vx, rad * ny + lx * uy + ly * vy, rad * nz + lx * uz + ly * vz)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(lens_mesh)
+    bm.to_mesh(cap_mesh)
     bm.free()
-    obj = bpy.data.objects.new("Hero_Stage1_ExplosiveLenses", lens_mesh)
-    obj.location = C.STAGE1_CENTER
-    obj.parent = parent
-    col.objects.link(obj)
+    caps = bpy.data.objects.new("Hero_Stage1_DetonatorCaps", cap_mesh)
+    caps.location = C.STAGE1_CENTER
+    caps.parent = parent
+    col.objects.link(caps)
 
-    # Animate simultaneous detonation flash on all explosive lenses at EV["explosives_fire"]=250
     v_det = mats["explosive"].node_tree.nodes.get("DetonateGlow")
     if v_det:
-        for f, val in ((1, 0.0), (246, 0.0), (262, 36.0), (350, 22.0), (480, 6.0), (720, 0.0)):
+        for f, val in ((1, 0.0), (246, 0.0), (262, 34.0), (350, 20.0), (480, 5.0), (720, 0.0)):
             v_det.outputs[0].default_value = val
             v_det.outputs[0].keyframe_insert("default_value", frame=f)
-    return obj
+    return shell
 
 
 def _build_interstage_channel(col: Any, parent: Any, mats: dict[str, Any]) -> None:
@@ -190,7 +171,6 @@ def _build_interstage_channel(col: Any, parent: Any, mats: dict[str, Any]) -> No
     import bmesh  # type: ignore[import-not-found]
     import bpy  # type: ignore[import-not-found]
 
-    # Chamfered tungsten baffle plate between Stage 1 and Stage 2 (Z = -0.05)
     bm = bmesh.new()
     m = bpy.data.meshes.new("Hero_Interstage_Baffle")
     m.materials.append(mats["tungsten"])
@@ -204,7 +184,6 @@ def _build_interstage_channel(col: Any, parent: Any, mats: dict[str, Any]) -> No
     baffle.parent = parent
     col.objects.link(baffle)
 
-    # Gold reflective liner sleeve connecting Stage 1 -> Stage 2
     liner = _build_cutaway_cylinder(
         "Hero_Radiation_Channel", 0.395, 0.435, 0.56,
         CUT_END_DEG, CUT_START_DEG + 360.0,
@@ -222,7 +201,6 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
 
     lenses = _build_explosive_lenses_and_wires(col, root, mats)
 
-    # Stage-1 Tungsten Tamper/Reflector cutaway shell
     tamper = _build_cutaway_sphere_shell(
         "Hero_Stage1_Tamper", 0.215, 0.268,
         CUT_END_DEG, CUT_START_DEG + 360.0,
@@ -232,7 +210,6 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
     tamper.parent = root
     col.objects.link(tamper)
 
-    # Stage-1 Hollow Plutonium Pit (champagne-silver, crushes 1.0 -> 0.56, fades to X-ray in Beat 3)
     pit = _build_cutaway_sphere_shell(
         "Hero_Stage1_PlutoniumPit", 0.125, C.PIT_BASE_R,
         CUT_END_DEG, CUT_START_DEG + 360.0,
@@ -242,7 +219,6 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
     pit.parent = root
     col.objects.link(pit)
 
-    # Central Neutron Initiator ("Urchin")
     im = bpy.data.meshes.new("Hero_Stage1_Initiator")
     im.materials.append(mats["initiator"])
     bm = bmesh.new()
@@ -254,7 +230,6 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
     init_obj.parent = root
     col.objects.link(init_obj)
 
-    # Animate Stage-1 implosion compression & local-space X-ray fade
     v_xr = mats["plutonium"].node_tree.nodes.get("XRayFactor")
     v_ht = mats["plutonium"].node_tree.nodes.get("HeatGlow")
     v_in = mats["initiator"].node_tree.nodes.get("GlowStrength")
@@ -269,19 +244,18 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
             v_xr.outputs[0].default_value = C.pit_xray_at(f) * 0.92
             v_xr.outputs[0].keyframe_insert("default_value", frame=f)
     if v_ht:
-        for f, val in ((1, 0.0), (520, 0.5), (685, 6.5), (960, 14.0), (1160, 28.0), (1460, 42.0), (1960, 0.0)):
+        for f, val in ((1, 0.0), (685, 0.4), (960, 0.8), (1120, 18.0), (1460, 32.0), (1960, 0.0)):
             v_ht.outputs[0].default_value = val
             v_ht.outputs[0].keyframe_insert("default_value", frame=f)
     if v_in:
-        for f, val in ((1, 1.5), (665, 2.5), (685, 58.0), (750, 45.0), (820, 8.0), (1140, 0.0)):
+        for f, val in ((1, 1.2), (665, 2.0), (685, 36.0), (740, 16.0), (775, 2.0), (1140, 0.0)):
             v_in.outputs[0].default_value = val
             v_in.outputs[0].keyframe_insert("default_value", frame=f)
 
-    # Cyan spherical implosion shockwave rushing inward onto plutonium core (Beat 2)
     sw_mesh = bpy.data.meshes.new("FX_Implosion_Shockwave")
     sw_mesh.materials.append(mats["shockwave_cyan"])
     bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, segments=36, ring_count=20, radius=1.0)
+    bmesh.ops.create_uvsphere(bm, u_segments=36, v_segments=20, radius=1.0)
     bm.to_mesh(sw_mesh)
     bm.free()
     for p in sw_mesh.polygons:
@@ -296,7 +270,7 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
         r = lerp(0.41, 0.095, u)
         sw_obj.scale = (r, r, r)
         sw_obj.keyframe_insert("scale", frame=f)
-    keyframe_visibility(sw_obj, [(1, False), (362, True), (692, False)])
+    keyframe_visibility(sw_obj, [(362, 692)], total_frames=C.TOTAL_FRAMES)
 
     _build_interstage_channel(col, root, mats)
 
@@ -320,11 +294,14 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
         "Hero_Stage2_SparkPlug", 0.022, 0.056, 0.30,
         0.0, 360.0, mats["spark_plug"], mats["spark_plug"], mats["spark_plug"], segs=24,
     )
+    vis = [(1, 1982), (2068, C.TOTAL_FRAMES)]
     for part in (s2_pusher, s2_fuel, s2_spark):
         part.parent = s2_root
         col.objects.link(part)
+        keyframe_visibility(part, vis, total_frames=C.TOTAL_FRAMES)
+    for part in (lenses, tamper, pit, init_obj):
+        keyframe_visibility(part, vis, total_frames=C.TOTAL_FRAMES)
 
-    # Animate radial compression of Stage-2 fusion capsule under Beat-5 X-ray waves
     for f in [1, 1570] + list(range(1575, 1860, 6)) + [2100]:
         rs = C.stage2_radial_scale_at(f)
         s2_root.scale = (rs, rs, 1.0)
@@ -332,7 +309,7 @@ def build_nuke_stages(col: Any, root: Any, mats: dict[str, Any]) -> dict[str, An
 
     v_ff = mats["fusion_fuel"].node_tree.nodes.get("GlowStrength")
     if v_ff:
-        for f, val in ((1, 2.5), (1560, 3.2), (1715, 28.0), (1850, 42.0), (1970, 0.0)):
+        for f, val in ((1, 2.2), (1560, 3.0), (1715, 22.0), (1850, 34.0), (1970, 0.0)):
             v_ff.outputs[0].default_value = val
             v_ff.outputs[0].keyframe_insert("default_value", frame=f)
 

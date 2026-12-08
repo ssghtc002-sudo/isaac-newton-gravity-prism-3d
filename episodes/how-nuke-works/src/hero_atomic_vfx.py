@@ -119,147 +119,117 @@ def _build_fission_cascade(col: Any, root: Any, mats: dict[str, Any]) -> None:
 
     # Incoming Gen-0 stray neutron from left-bottom -> Nucleus #0
     n0 = bpy.data.objects.new("FX_Neutron_Gen0", neut_mesh)
-    n0.parent = root
-    n0.visible_shadow = False
+    n0.parent, n0.visible_shadow = root, False
     col.objects.link(n0)
     for f, p in ((742, (cx - 0.072, cy - 0.022, cz - 0.018)), (780, (cx, cy, cz))):
         n0.location = p
         n0.keyframe_insert("location", frame=f)
-    keyframe_visibility(n0, [(1, False), (742, True), (781, False)])
+    keyframe_visibility(n0, [(742, 780)], total_frames=C.TOTAL_FRAMES)
 
     for idx, (rel, f_split, p_idx) in enumerate(nodes_spec):
         pos = (cx + rel[0], cy + rel[1], cz + rel[2])
-        # Intact heavy nucleus visible from f=695 until split_frame
         nuc = bpy.data.objects.new(f"FX_Nucleus_{idx:02d}", nuc_mesh)
-        nuc.location = pos
-        nuc.parent = root
+        nuc.location, nuc.parent = pos, root
         col.objects.link(nuc)
-        # Pre-split wobble right before fission
         nuc.scale = (1.0, 1.0, 1.0)
         nuc.keyframe_insert("scale", frame=f_split - 12)
         nuc.scale = (1.38, 0.78, 0.85)
         nuc.keyframe_insert("scale", frame=f_split - 2)
-        keyframe_visibility(nuc, [(1, False), (695, True), (f_split, False)])
+        keyframe_visibility(nuc, [(695, f_split - 1)], total_frames=C.TOTAL_FRAMES)
 
-        # Incoming neutron from parent_idx -> this nucleus
         if p_idx >= 0:
             p_rel, p_split, _ = nodes_spec[p_idx]
             p_pos = (cx + p_rel[0], cy + p_rel[1], cz + p_rel[2])
             nt = bpy.data.objects.new(f"FX_Neutron_{p_idx:02d}_{idx:02d}", neut_mesh)
-            nt.parent = root
-            nt.visible_shadow = False
+            nt.parent, nt.visible_shadow = root, False
             col.objects.link(nt)
             nt.location = p_pos
             nt.keyframe_insert("location", frame=p_split)
             nt.location = pos
             nt.keyframe_insert("location", frame=f_split)
-            keyframe_visibility(nt, [(1, False), (p_split, True), (f_split, False)])
+            keyframe_visibility(nt, [(p_split, f_split - 1)], total_frames=C.TOTAL_FRAMES)
 
-        # 2 glowing amber daughter fragments flying apart after f_split
         for sign in (-1.0, 1.0):
             fg = bpy.data.objects.new(f"FX_Frag_{idx:02d}_{'a' if sign < 0 else 'b'}", frag_mesh)
-            fg.parent = root
-            fg.visible_shadow = False
+            fg.parent, fg.visible_shadow = root, False
             col.objects.link(fg)
             fg.location = pos
             fg.keyframe_insert("location", frame=f_split)
             fg.location = (pos[0] + sign * 0.026, pos[1] - 0.008, pos[2] + sign * 0.014)
             fg.keyframe_insert("location", frame=f_split + 42)
-            keyframe_visibility(fg, [(1, False), (f_split, True), (1120, False)])
+            keyframe_visibility(fg, [(f_split, 1118)], total_frames=C.TOTAL_FRAMES)
 
-        # Expanding golden energy wave ring on Gen 1 & Gen 2 splits
         if idx < 4:
             rg = bpy.data.objects.new(f"FX_SplitRing_{idx:02d}", ring_mesh)
-            rg.location = pos
-            rg.rotation_euler = (math.radians(90.0), 0.0, 0.0)
-            rg.parent = root
-            rg.visible_shadow = False
+            rg.location, rg.rotation_euler = pos, (math.radians(90.0), 0.0, 0.0)
+            rg.parent, rg.visible_shadow = root, False
             col.objects.link(rg)
             for df, sc in ((0, 0.006), (26, 0.045), (52, 0.082)):
                 rg.scale = (sc, sc, sc)
                 rg.keyframe_insert("scale", frame=f_split + df)
-            keyframe_visibility(rg, [(1, False), (f_split, True), (f_split + 54, False)])
+            keyframe_visibility(rg, [(f_split, f_split + 52)], total_frames=C.TOTAL_FRAMES)
 
-    # Blazing white-gold Stage-1 Fission Core bloom (swells across f=980..1460)
     fcore = bpy.data.objects.new("FX_Stage1_FissionBloom", _create_sphere_mesh("FX_S1Bloom_Mesh", mats["fireball"], 1.0, 3, 0.06))
-    fcore.location = C.STAGE1_CENTER
-    fcore.parent = root
-    fcore.visible_shadow = False
+    fcore.location, fcore.parent, fcore.visible_shadow = C.STAGE1_CENTER, root, False
     col.objects.link(fcore)
     for f, r in ((975, 0.015), (1080, 0.135), (1240, 0.245), (1460, 0.310), (1860, 0.360)):
         fcore.scale = (r, r, r)
         fcore.keyframe_insert("scale", frame=f)
-    keyframe_visibility(fcore, [(1, False), (975, True), (1965, False)])
+    keyframe_visibility(fcore, [(975, 1964)], total_frames=C.TOTAL_FRAMES)
 
 
 def _build_xray_race_and_fusion(col: Any, root: Any, mats: dict[str, Any]) -> None:
-    """Beat-5 speed-of-light violet X-ray wavefronts racing ahead of orange debris + Stage-2 fusion star."""
-    import bmesh  # type: ignore[import-not-found]
+    """Beat-5 speed-of-light violet X-ray energy rings racing ahead of orange debris + Stage-2 fusion star."""
     import bpy  # type: ignore[import-not-found]
 
-    # Open-ended curved X-ray wave cone shell
-    xmesh = bpy.data.meshes.new("FX_XRayWave_Mesh")
-    xmesh.materials.append(mats["xray_violet"])
-    bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=False, segments=36, radius1=0.38, radius2=0.14, depth=0.16)
-    bm.to_mesh(xmesh)
-    bm.free()
-    for p in xmesh.polygons:
-        p.use_smooth = True
-
-    for i in range(5):
+    # Sleek luminous electric-violet toroidal wavefront arcs (zero lampshade cones!)
+    xmesh = _create_torus_mesh("FX_XRayWaveArc_Mesh", mats["xray_violet"], 0.34, 0.024, n_maj=44, n_min=14)
+    for i in range(6):
         w = bpy.data.objects.new(f"FX_VioletXRay_{i:02d}", xmesh)
-        w.parent = root
-        w.visible_shadow = False
+        w.parent, w.visible_shadow = root, False
         col.objects.link(w)
-        f0 = 1460 + i * 16
+        f0 = 1460 + i * 14
         for f in range(f0, f0 + 115, 6):
             u = clamp((f - f0) / 108.0, 0.0, 1.0)
             w.location = (0.0, 0.0, lerp(-0.34, 1.06, u ** 0.72))
-            sc = lerp(0.75, 1.05, math.sin(u * math.pi))
-            w.scale = (sc, sc, 1.0)
+            sc = lerp(0.72, 1.10, math.sin(u * math.pi))
+            w.scale = (sc, sc, 1.35)
             w.keyframe_insert("location", frame=f)
             w.keyframe_insert("scale", frame=f)
-        keyframe_visibility(w, [(1, False), (f0, True), (f0 + 116, False)])
+        keyframe_visibility(w, [(f0, f0 + 114)], total_frames=C.TOTAL_FRAMES)
 
-    # Radial X-ray compression rings wrapping inward onto Stage-2 fusion cylinder (f=1565..1715)
-    wrap_mesh = _create_torus_mesh("FX_XRayWrapRing_Mesh", mats["xray_violet"], 1.0, 0.06, 36, 10)
+    wrap_mesh = _create_torus_mesh("FX_XRayWrapRing_Mesh", mats["xray_violet"], 1.0, 0.045, 40, 12)
     for idx, rz in enumerate((0.36, 0.54, 0.72, 0.88)):
         wr = bpy.data.objects.new(f"FX_XRayWrap_{idx:02d}", wrap_mesh)
-        wr.location = (0.0, 0.0, rz)
-        wr.parent = root
-        wr.visible_shadow = False
+        wr.location, wr.parent, wr.visible_shadow = (0.0, 0.0, rz), root, False
         col.objects.link(wr)
         for f in range(1565, 1720, 6):
             u = smootherstep(1565.0, 1715.0, float(f))
             r = lerp(0.40, 0.14, u)
             wr.scale = (r, r, 0.85)
             wr.keyframe_insert("scale", frame=f)
-        keyframe_visibility(wr, [(1, False), (1565, True), (1725, False)])
+        keyframe_visibility(wr, [(1565, 1724)], total_frames=C.TOTAL_FRAMES)
 
-    # Slower turbulent orange primary blast debris lagging far behind the light-speed X-rays
-    deb = bpy.data.objects.new("FX_OrangeBlastDebris", _create_sphere_mesh("FX_OrangeDebris_Mesh", mats["orange_debris"], 1.0, 3, 0.14))
-    deb.parent = root
-    deb.visible_shadow = False
+    # Smooth high-subdiv turbulent fiery orange primary blast plume lagging far behind violet X-rays
+    deb = bpy.data.objects.new("FX_OrangeBlastDebris", _create_sphere_mesh("FX_OrangeDebris_Mesh", mats["orange_debris"], 1.0, 4, 0.04))
+    deb.parent, deb.visible_shadow = root, False
     col.objects.link(deb)
     for f in range(1460, 1850, 10):
         z_f = C.debris_front_z_at(f)
         deb.location = (0.0, 0.0, 0.5 * (-0.38 + z_f))
         h = max(0.08, 0.5 * (z_f - (-0.38)))
-        deb.scale = (0.34, 0.34, h)
+        deb.scale = (0.32, 0.32, h)
         deb.keyframe_insert("location", frame=f)
         deb.keyframe_insert("scale", frame=f)
-    keyframe_visibility(deb, [(1, False), (1460, True), (1860, False)])
+    keyframe_visibility(deb, [(1460, 1858)], total_frames=C.TOTAL_FRAMES)
 
-    # 10 sapphire hydrogen nuclei spiraling inward inside Stage 2 -> fusing into Miniature Star!
-    h_mesh = _create_sphere_mesh("FX_HydrogenNucleus_Mesh", mats["hydrogen"], 0.018, subdiv=2)
+    h_mesh = _create_sphere_mesh("FX_HydrogenNucleus_Mesh", mats["hydrogen"], 0.019, subdiv=2)
     sx, sy, sz = C.STAGE2_CENTER
     for i in range(10):
         ang0 = (i / 10.0) * math.tau
         z_off = ((i % 5) - 2) * 0.09
         ho = bpy.data.objects.new(f"FX_Hydrogen_{i:02d}", h_mesh)
-        ho.parent = root
-        ho.visible_shadow = False
+        ho.parent, ho.visible_shadow = root, False
         col.objects.link(ho)
         for f in range(1600, 1722, 6):
             u = smootherstep(1600.0, 1716.0, float(f))
@@ -267,47 +237,55 @@ def _build_xray_race_and_fusion(col: Any, root: Any, mats: dict[str, Any]) -> No
             ang = ang0 + 2.4 * u
             ho.location = (sx + rad * math.cos(ang), sy + rad * math.sin(ang), sz + z_off * (1.0 - 0.85 * u))
             ho.keyframe_insert("location", frame=f)
-        keyframe_visibility(ho, [(1, False), (1600, True), (1718, False)])
+        keyframe_visibility(ho, [(1600, 1717)], total_frames=C.TOTAL_FRAMES)
 
-    # Blinding 100M-deg blue-white Miniature Fusion Star inside Stage 2!
-    star = bpy.data.objects.new("FX_Stage2_MiniatureStar", _create_sphere_mesh("FX_MinStar_Mesh", mats["fusion_star"], 1.0, 3, 0.04))
-    star.location = C.STAGE2_CENTER
-    star.parent = root
-    star.visible_shadow = False
+    # Blinding 100M-deg blue-white Miniature Fusion Star + twin tilted solar corona rings!
+    star = bpy.data.objects.new("FX_Stage2_MiniatureStar", _create_sphere_mesh("FX_MinStar_Mesh", mats["fusion_star"], 1.0, 4, 0.02))
+    star.location, star.parent, star.visible_shadow = C.STAGE2_CENTER, root, False
     col.objects.link(star)
+    corona_mesh = _create_torus_mesh("FX_StarCorona_Mesh", mats["fusion_star"], 1.0, 0.055, 44, 12)
+    coronas = []
+    for ci, tilt in enumerate(((58.0, 22.0, 0.0), (-52.0, -30.0, 15.0))):
+        co = bpy.data.objects.new(f"FX_StarCorona_{ci}", corona_mesh)
+        co.location, co.parent, co.visible_shadow = C.STAGE2_CENTER, root, False
+        co.rotation_euler = tuple(math.radians(a) for a in tilt)
+        col.objects.link(co)
+        keyframe_visibility(co, [(1715, 1967)], total_frames=C.TOTAL_FRAMES)
+        coronas.append(co)
     for f in range(1710, 1966, 6):
-        r = C.fusion_star_radius_at(f)
+        u_ig = smootherstep(1710.0, 1765.0, float(f))
+        r = lerp(0.04, 0.34, u_ig) + 0.14 * smootherstep(1765.0, 1950.0, float(f))
         star.scale = (r, r, r)
         star.keyframe_insert("scale", frame=f)
-    keyframe_visibility(star, [(1, False), (1710, True), (1968, False)])
+        for ci, co in enumerate(coronas):
+            rc = r * (1.35 + 0.12 * ci)
+            co.scale = (rc, rc, rc)
+            co.keyframe_insert("scale", frame=f)
+    keyframe_visibility(star, [(1710, 1967)], total_frames=C.TOTAL_FRAMES)
 
 
 def _build_midair_fireball_and_wilson(col: Any, root: Any, mats: dict[str, Any]) -> None:
-    """Beat-6 mid-air spherical plasma fireball + expanding horizontal white Wilson condensation ring."""
+    """Beat-6 smooth turbulent blackbody mid-air fireball + dramatic horizontal white Wilson condensation ring."""
     import bpy  # type: ignore[import-not-found]
 
-    fb = bpy.data.objects.new("FX_MidAir_Fireball", _create_sphere_mesh("FX_Fireball_Mesh", mats["fireball"], 1.0, 4, 0.08))
-    fb.location = (0.0, 0.0, 0.0)
-    fb.parent = root
-    fb.visible_shadow = False
+    fb = bpy.data.objects.new("FX_MidAir_Fireball", _create_sphere_mesh("FX_Fireball_Mesh", mats["fireball"], 1.0, 5, 0.025))
+    fb.location, fb.parent, fb.visible_shadow = (0.0, 0.0, -0.18), root, False
     col.objects.link(fb)
 
-    wc = bpy.data.objects.new("FX_Wilson_CondensationRing", _create_torus_mesh("FX_Wilson_Mesh", mats["wilson_ring"], 1.0, 0.16, 48, 16))
-    wc.location = (0.0, 0.0, -0.10)
-    wc.parent = root
-    wc.visible_shadow = False
+    wc = bpy.data.objects.new("FX_Wilson_CondensationRing", _create_torus_mesh("FX_Wilson_Mesh", mats["wilson_ring"], 1.0, 0.15, 56, 18))
+    wc.location, wc.parent, wc.visible_shadow = (0.0, 0.0, -0.18), root, False
     col.objects.link(wc)
 
     for f in range(1965, 2068, 4):
-        rf = C.fireball_radius_at(f)
+        rf = C.fireball_radius_at(f) * 0.72
         fb.scale = (rf, rf, rf)
         fb.keyframe_insert("scale", frame=f)
         u = clamp((f - 1972.0) / 82.0, 0.0, 1.0)
-        rw = lerp(0.55, 7.20, u ** 0.75)
-        wc.scale = (rw, rw, lerp(0.35, 1.45, u))
+        rw = lerp(0.75, 5.80, u ** 0.75)
+        wc.scale = (rw, rw, lerp(0.32, 1.15, u))
         wc.keyframe_insert("scale", frame=f)
-    keyframe_visibility(fb, [(1, False), (1965, True), (2068, False)])
-    keyframe_visibility(wc, [(1, False), (1972, True), (2068, False)])
+    keyframe_visibility(fb, [(1965, 2067)], total_frames=C.TOTAL_FRAMES)
+    keyframe_visibility(wc, [(1972, 2067)], total_frames=C.TOTAL_FRAMES)
 
 
 def build_atomic_and_vfx(col: Any, root: Any, mats: dict[str, Any]) -> None:
