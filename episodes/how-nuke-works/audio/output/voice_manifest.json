@@ -9,7 +9,7 @@
       "id": "b1",
       "text": "When a nuclear bomb drops to detonation altitude, explosives around a hollow plutonium core fire inward all at once.",
       "t0": 0.1,
-      "t1": 6.1171,
+      "t1": 6.1173,
       "atempo": 1.1066,
       "words": [
         {
@@ -207,7 +207,7 @@
       "id": "b3",
       "text": "One neutron splits an atom in half, releasing more neutrons that split trillions more in a millionth of a second.",
       "t0": 12.02,
-      "t1": 17.9138,
+      "t1": 17.9139,
       "atempo": 1.0,
       "words": [
         {
@@ -400,7 +400,7 @@
       "id": "b5",
       "text": "Its X-rays race ahead at light speed, crushing a second capsule of hydrogen until the atoms fuse into a miniature star.",
       "t0": 24.12,
-      "t1": 30.4475,
+      "t1": 30.4433,
       "atempo": 1.0,
       "words": [
         {
