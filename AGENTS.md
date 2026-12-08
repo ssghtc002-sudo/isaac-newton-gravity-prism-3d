@@ -10,9 +10,9 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views)
   2. **Multi-Source Search (`src/cc0_assets.py`)**: Query real `.blend`/`.glb`/`.mhclo`/`.stl`/`.exr`/`.fbx` first (`blendkit|polyhaven|ambientcg|hra|nasa|printables|icosa|hdrmaps|sketchfab`). **ZERO-BOXY-`bmesh` LAW**: NEVER hand-code `bmesh` cubes/cones/spheres for humans, clothes, gear, weapons, vehicles, furniture, organs, teeth, or spacecraft when real sculpted/scanned assets exist!
   3. **Surprising Insight**: Distill the #1 counter-intuitive fact driving the `0–3s` hook, `12s` re-hook, and Money-Shot.
 - **Zero-Clone DNA (`PRODUCTION_CONTRACT.md`)**: Never reuse camera paths, palettes, sets, or hooks. Lock: (1) **Lighting Mode (A–D) + `.exr` HDRI**, (2) **Hero Money-Shot**, (3) **narrative angle**, (4) **sonic palette**.
-- **Retention Script (`85–125 words` / `30s`, `~2.8–3.3 wps`)**:
-  - **In-Medias-Res Hook (`0–3s`)**: Start inside shock (`"At 35,000 feet, he yanks..."`) — zero intros.
-  - **Show, Don't Tell + 12s Re-Hook**: Visuals carry shock while voice reveals physics; pivot at `10–15s` (`"Now what if..."`, `"But in 2023..."`) in 8–12 word beats (`2nd-person "you"` explainers; `3rd-person past` events); loop `28–30s → 0s` back into Sentence 1.
+- **Zack D. Films Direct Script Law (`~2.8–3.2 wps`, duration fits script)**:
+  - **Direct Opener (`0–3s`)**: Start straight in the mechanism on Word 1 (`"When a nuclear bomb detonates, explosives fire inward..."`). **ZERO** meta-intros/fluff (`"How does X work?"`, `"Let's slice it open"`, `"Ever wonder..."`).
+  - **Simple Step-by-Step**: Plain words, 8–14 word beats, zero gimmicks; mid-video stage pivot (`"But in a modern..."`) → clean payoff/loop.
 - **3-Shot Beat-1 Hook (`f=1..300`, `0–5s`) & Cadence (`cinema_camera.py`)**:
   - **Beat-1 Hook**: **`1A (0.0–1.3s)`** macro Mute Test (`65–105mm, f/1.8–2.2`) → **`1B (1.3–3.2s)`** front-3/4 human strain (crown `NDC Y <= 0.88`, hands `NDC Y >= -0.50`) → **`1C (3.2–5.0s)`** climax or cutaway dive.
   - **Single-Scene Continuous Storytelling Law (ZERO Disconnected Void Cuts)**: Explain the entire mechanism **inside the SAME continuous 3D scene & world** via real motion → slow-mo freeze → in-place translucent X-Ray / cutaway dive straight inside the actual object → pull back out to payoff. **NEVER teleport** mid-video to a separate floating black-void stage or disconnected bench!

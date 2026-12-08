@@ -1,0 +1,583 @@
+{
+  "episode": "how-nuke-works",
+  "audio_version": "nuke_v1_direct_35s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 35.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1",
+      "text": "When a nuclear bomb drops to detonation altitude, explosives around a hollow plutonium core fire inward all at once.",
+      "t0": 0.1,
+      "t1": 6.1171,
+      "atempo": 1.1066,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.1,
+          "t1": 0.2024
+        },
+        {
+          "text": "a",
+          "t0": 0.2131,
+          "t1": 0.2531
+        },
+        {
+          "text": "nuclear",
+          "t0": 0.245,
+          "t1": 0.6393
+        },
+        {
+          "text": "bomb",
+          "t0": 0.65,
+          "t1": 0.8844
+        },
+        {
+          "text": "drops",
+          "t0": 0.8951,
+          "t1": 1.2255
+        },
+        {
+          "text": "to",
+          "t0": 1.2361,
+          "t1": 1.3107
+        },
+        {
+          "text": "detonation",
+          "t0": 1.3213,
+          "t1": 1.8648
+        },
+        {
+          "text": "altitude",
+          "t0": 1.8755,
+          "t1": 2.3763
+        },
+        {
+          "text": "explosives",
+          "t0": 2.4722,
+          "t1": 3.069
+        },
+        {
+          "text": "around",
+          "t0": 3.0796,
+          "t1": 3.3567
+        },
+        {
+          "text": "a",
+          "t0": 3.3674,
+          "t1": 3.41
+        },
+        {
+          "text": "hollow",
+          "t0": 3.4207,
+          "t1": 3.7723
+        },
+        {
+          "text": "plutonium",
+          "t0": 3.783,
+          "t1": 4.3584
+        },
+        {
+          "text": "core",
+          "t0": 4.3691,
+          "t1": 4.5822
+        },
+        {
+          "text": "fire",
+          "t0": 4.5929,
+          "t1": 4.9872
+        },
+        {
+          "text": "inward",
+          "t0": 4.9978,
+          "t1": 5.3708
+        },
+        {
+          "text": "all",
+          "t0": 5.4241,
+          "t1": 5.6585
+        },
+        {
+          "text": "at",
+          "t0": 5.6692,
+          "t1": 5.7438
+        },
+        {
+          "text": "once",
+          "t0": 5.7544,
+          "t1": 6.0635
+        }
+      ]
+    },
+    {
+      "id": "b2",
+      "text": "This shockwave crushes the metal ball smaller, packing its atoms so tight that they hit critical mass.",
+      "t0": 6.32,
+      "t1": 11.4762,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "This",
+          "t0": 6.32,
+          "t1": 6.419
+        },
+        {
+          "text": "shockwave",
+          "t0": 6.4312,
+          "t1": 6.9582
+        },
+        {
+          "text": "crushes",
+          "t0": 6.9704,
+          "t1": 7.3626
+        },
+        {
+          "text": "the",
+          "t0": 7.3748,
+          "t1": 7.4606
+        },
+        {
+          "text": "metal",
+          "t0": 7.4729,
+          "t1": 7.7793
+        },
+        {
+          "text": "ball",
+          "t0": 7.7915,
+          "t1": 8.0243
+        },
+        {
+          "text": "smaller",
+          "t0": 8.0366,
+          "t1": 8.6003
+        },
+        {
+          "text": "packing",
+          "t0": 8.6371,
+          "t1": 8.968
+        },
+        {
+          "text": "its",
+          "t0": 8.9802,
+          "t1": 9.115
+        },
+        {
+          "text": "atoms",
+          "t0": 9.1518,
+          "t1": 9.4827
+        },
+        {
+          "text": "so",
+          "t0": 9.495,
+          "t1": 9.7155
+        },
+        {
+          "text": "tight",
+          "t0": 9.7278,
+          "t1": 10.0709
+        },
+        {
+          "text": "that",
+          "t0": 10.1077,
+          "t1": 10.2425
+        },
+        {
+          "text": "they",
+          "t0": 10.2547,
+          "t1": 10.3405
+        },
+        {
+          "text": "hit",
+          "t0": 10.3528,
+          "t1": 10.5979
+        },
+        {
+          "text": "critical",
+          "t0": 10.6101,
+          "t1": 11.0145
+        },
+        {
+          "text": "mass",
+          "t0": 11.0268,
+          "t1": 11.4312
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "text": "One neutron splits an atom in half, releasing more neutrons that split trillions more in a millionth of a second.",
+      "t0": 12.02,
+      "t1": 17.9138,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "One",
+          "t0": 12.02,
+          "t1": 12.2085
+        },
+        {
+          "text": "neutron",
+          "t0": 12.2206,
+          "t1": 12.6697
+        },
+        {
+          "text": "splits",
+          "t0": 12.6818,
+          "t1": 13.0095
+        },
+        {
+          "text": "an",
+          "t0": 13.0216,
+          "t1": 13.1793
+        },
+        {
+          "text": "atom",
+          "t0": 13.1915,
+          "t1": 13.4221
+        },
+        {
+          "text": "in",
+          "t0": 13.4342,
+          "t1": 13.5798
+        },
+        {
+          "text": "half",
+          "t0": 13.592,
+          "t1": 14.0046
+        },
+        {
+          "text": "releasing",
+          "t0": 14.0895,
+          "t1": 14.5022
+        },
+        {
+          "text": "more",
+          "t0": 14.5143,
+          "t1": 14.7085
+        },
+        {
+          "text": "neutrons",
+          "t0": 14.7206,
+          "t1": 15.291
+        },
+        {
+          "text": "that",
+          "t0": 15.3031,
+          "t1": 15.4366
+        },
+        {
+          "text": "split",
+          "t0": 15.4488,
+          "t1": 15.7643
+        },
+        {
+          "text": "trillions",
+          "t0": 15.7765,
+          "t1": 16.2862
+        },
+        {
+          "text": "more",
+          "t0": 16.2983,
+          "t1": 16.5774
+        },
+        {
+          "text": "in",
+          "t0": 16.5895,
+          "t1": 16.7473
+        },
+        {
+          "text": "a",
+          "t0": 16.7595,
+          "t1": 16.7995
+        },
+        {
+          "text": "millionth",
+          "t0": 16.808,
+          "t1": 17.2934
+        },
+        {
+          "text": "of",
+          "t0": 17.3177,
+          "t1": 17.3905
+        },
+        {
+          "text": "a",
+          "t0": 17.4027,
+          "t1": 17.4512
+        },
+        {
+          "text": "second",
+          "t0": 17.4633,
+          "t1": 17.876
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "text": "That's an atomic bomb. But in a hydrogen bomb, that explosion is just the trigger.",
+      "t0": 19.05,
+      "t1": 23.5403,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That's",
+          "t0": 19.05,
+          "t1": 19.1941
+        },
+        {
+          "text": "an",
+          "t0": 19.2067,
+          "t1": 19.2825
+        },
+        {
+          "text": "atomic",
+          "t0": 19.2951,
+          "t1": 19.6613
+        },
+        {
+          "text": "bomb",
+          "t0": 19.6739,
+          "t1": 19.9643
+        },
+        {
+          "text": "But",
+          "t0": 20.331,
+          "t1": 20.5077
+        },
+        {
+          "text": "in",
+          "t0": 20.5204,
+          "t1": 20.6087
+        },
+        {
+          "text": "a",
+          "t0": 20.6214,
+          "t1": 20.6719
+        },
+        {
+          "text": "hydrogen",
+          "t0": 20.6845,
+          "t1": 21.2022
+        },
+        {
+          "text": "bomb",
+          "t0": 21.2148,
+          "t1": 21.5557
+        },
+        {
+          "text": "that",
+          "t0": 21.581,
+          "t1": 21.7451
+        },
+        {
+          "text": "explosion",
+          "t0": 21.7577,
+          "t1": 22.4648
+        },
+        {
+          "text": "is",
+          "t0": 22.4775,
+          "t1": 22.6542
+        },
+        {
+          "text": "just",
+          "t0": 22.6668,
+          "t1": 22.9194
+        },
+        {
+          "text": "the",
+          "t0": 22.932,
+          "t1": 23.0077
+        },
+        {
+          "text": "trigger",
+          "t0": 23.0204,
+          "t1": 23.4623
+        }
+      ]
+    },
+    {
+      "id": "b5",
+      "text": "Its X-rays race ahead at light speed, crushing a second capsule of hydrogen until the atoms fuse into a miniature star.",
+      "t0": 24.12,
+      "t1": 30.4475,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Its",
+          "t0": 24.12,
+          "t1": 24.2268
+        },
+        {
+          "text": "X-rays",
+          "t0": 24.2636,
+          "t1": 24.7538
+        },
+        {
+          "text": "race",
+          "t0": 24.766,
+          "t1": 24.9989
+        },
+        {
+          "text": "ahead",
+          "t0": 25.0111,
+          "t1": 25.3175
+        },
+        {
+          "text": "at",
+          "t0": 25.3298,
+          "t1": 25.4523
+        },
+        {
+          "text": "light",
+          "t0": 25.4646,
+          "t1": 25.6729
+        },
+        {
+          "text": "speed",
+          "t0": 25.6851,
+          "t1": 26.0651
+        },
+        {
+          "text": "crushing",
+          "t0": 26.1018,
+          "t1": 26.4817
+        },
+        {
+          "text": "a",
+          "t0": 26.494,
+          "t1": 26.543
+        },
+        {
+          "text": "second",
+          "t0": 26.5552,
+          "t1": 26.9229
+        },
+        {
+          "text": "capsule",
+          "t0": 26.9351,
+          "t1": 27.4008
+        },
+        {
+          "text": "of",
+          "t0": 27.4131,
+          "t1": 27.4989
+        },
+        {
+          "text": "hydrogen",
+          "t0": 27.5111,
+          "t1": 28.0994
+        },
+        {
+          "text": "until",
+          "t0": 28.1116,
+          "t1": 28.3935
+        },
+        {
+          "text": "the",
+          "t0": 28.4057,
+          "t1": 28.5038
+        },
+        {
+          "text": "atoms",
+          "t0": 28.5283,
+          "t1": 28.8836
+        },
+        {
+          "text": "fuse",
+          "t0": 28.8959,
+          "t1": 29.2268
+        },
+        {
+          "text": "into",
+          "t0": 29.2391,
+          "t1": 29.5699
+        },
+        {
+          "text": "a",
+          "t0": 29.5822,
+          "t1": 29.6222
+        },
+        {
+          "text": "miniature",
+          "t0": 29.6312,
+          "t1": 30.0234
+        },
+        {
+          "text": "star",
+          "t0": 30.0356,
+          "t1": 30.391
+        }
+      ]
+    },
+    {
+      "id": "b6",
+      "text": "All of this finishes in one microsecond, before the shell even breaks.",
+      "t0": 31.05,
+      "t1": 34.608,
+      "atempo": 1.0572,
+      "words": [
+        {
+          "text": "All",
+          "t0": 31.05,
+          "t1": 31.1951
+        },
+        {
+          "text": "of",
+          "t0": 31.2069,
+          "t1": 31.2779
+        },
+        {
+          "text": "this",
+          "t0": 31.2897,
+          "t1": 31.4552
+        },
+        {
+          "text": "finishes",
+          "t0": 31.467,
+          "t1": 31.8927
+        },
+        {
+          "text": "in",
+          "t0": 31.9045,
+          "t1": 32.0937
+        },
+        {
+          "text": "one",
+          "t0": 32.1055,
+          "t1": 32.3302
+        },
+        {
+          "text": "microsecond",
+          "t0": 32.342,
+          "t1": 33.0278
+        },
+        {
+          "text": "before",
+          "t0": 33.0515,
+          "t1": 33.3943
+        },
+        {
+          "text": "the",
+          "t0": 33.4062,
+          "t1": 33.4653
+        },
+        {
+          "text": "shell",
+          "t0": 33.4771,
+          "t1": 33.8082
+        },
+        {
+          "text": "even",
+          "t0": 33.891,
+          "t1": 34.1156
+        },
+        {
+          "text": "breaks",
+          "t0": 34.1274,
+          "t1": 34.5531
+        }
+      ]
+    }
+  ]
+}
