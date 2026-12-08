@@ -108,6 +108,7 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views)
   - **Clean Stripped Asset Cache**: Strip unused Blendkit weapons/scenes once into `/mnt/studio_cache/clean_blends/<id>.blend` (`452 MB → ~25 MB`, `55s → 2s` load).
   - **Persistent Warm QA + Beat-Skip + 3-Tier Ladder**: Use deployed `modal deploy` warm GPU (`scaledown_window=600`), skip hidden-beat assets on `--preview-frames`, and run **Tier 1 Turbo (`540×960, 4–8 spp/EEVEE`, 1 warm GPU for `<=6` frames)** for pose/face/label checks → **Tier 2 Fast HD (`724×1286, 10–12 spp`)** → **Tier 3 Full HD (`1080×1920, 16 spp`)** + `--qa-strip` / `--draft-preview`.
 - **Finishing**: Auto-run `generate_audio.py --rebuild-all` on drift. Encode `scale=2160:3840:flags=lanczos`, `unsharp=5:5:0.45:5:5:0.0`, `libx264 -preset fast, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart`.
+- **TURNA Fallback**: `/tmp/turna_key.json` + `/tmp/turna_12f.py` (`4× RTX 4090`; ignores `.blend` `frame_step`; free trial = `250` images cap, ~238 left — use for QA only & alert near 250).
 
 ---
 
