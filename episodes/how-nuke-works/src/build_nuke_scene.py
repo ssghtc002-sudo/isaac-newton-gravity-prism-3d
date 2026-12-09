@@ -44,6 +44,7 @@ def _parse_args() -> argparse.Namespace:
     ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--frames-dir", type=str, default="/tmp/nuke_frames")
     ap.add_argument("--use-8bit", action="store_true")
+    ap.add_argument("--render-fps", type=int, default=0)
     ap.add_argument("--save-blend", type=str, default="")
     return ap.parse_args(argv)
 
@@ -120,11 +121,13 @@ def main() -> None:
         out_dir = Path(args.frames_dir)
         out_dir.mkdir(parents=True, exist_ok=True)
         flist = [int(x.strip()) for x in args.preview_frames.split(",") if x.strip()]
+        ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
         for f in flist:
-            scene.frame_set(f)
+            src_f = 1.0 + (f - 1) * ratio
+            scene.frame_set(int(src_f), subframe=src_f - int(src_f))
             scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
             bpy.ops.render.render(write_still=True)
-            print(f"[Render] Wrote frame_{f:04d}.png", flush=True)
+            print(f"[Render] Wrote frame_{f:04d}.png (t={(src_f - 1.0) / C.FPS:.3f}s)", flush=True)
 
 
 if __name__ == "__main__":

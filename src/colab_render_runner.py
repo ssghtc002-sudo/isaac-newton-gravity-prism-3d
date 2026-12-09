@@ -98,11 +98,12 @@ def worker_env(gpu: dict, cache_dir: Path, threads: int) -> dict[str, str]:
 
 def blender_cmd(a: argparse.Namespace, build: Path, frames: list[int], out_dir: Path, scale: int, samples: int,
                 threads: int) -> list[str]:
+    extra = ["--render-fps", str(a.fps)] if getattr(a, "source_fps", a.fps) != a.fps else []
     return [
         a.blender, "-b", "--enable-autoexec", "--python-exit-code", "1", "-t", str(threads),
         "--python", str(build.relative_to(build.parents[1])), "--",
         "--preview-frames", ",".join(str(f) for f in frames), "--samples", str(samples),
-        "--scale", str(scale), "--frames-dir", str(out_dir), "--use-8bit",
+        "--scale", str(scale), "--frames-dir", str(out_dir), "--use-8bit", *extra,
     ]
 
 
@@ -226,7 +227,8 @@ class ChunkCheckpointer:
 
 def render_video(a, ep_dir: Path, build: Path, gpu: dict, env: dict, n_workers: int, threads: int) -> Path:
     scale, _, _, _, _, tag = enc.MODES[a.mode]
-    run = f"{a.episode}_{a.mode}_{a.samples}spp"
+    fps_tag = f"_{a.fps}fps" if getattr(a, "source_fps", a.fps) != a.fps else ""
+    run = f"{a.episode}_{a.mode}{fps_tag}_{a.samples}spp"
     frames_dir = Path(a.work_dir) / "frames" / run
     ckpt = Path(a.persist_dir or Path(a.work_dir) / "checkpoints") / run
     frames_dir.mkdir(parents=True, exist_ok=True)
@@ -254,7 +256,7 @@ def render_video(a, ep_dir: Path, build: Path, gpu: dict, env: dict, n_workers: 
     enc.check_or_rebuild_audio(ep_dir)
     out_dir = Path(a.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
-    final = out_dir / f"{a.episode.replace('-', '_')}_{tag}.mp4"
+    final = out_dir / f"{a.episode.replace('-', '_')}_{tag}{fps_tag}.mp4"
     lst = enc.write_concat_list([cp.chunk_path(k) for k in range(len(cp.ranges))], frames_dir.parent / "concat.txt")
     t0 = time.time()
     print(f"[Encode] studio finish -> {final.name} ({'h264_nvenc' if a.nvenc else 'libx264 CRF 15'})...", flush=True)
@@ -315,8 +317,9 @@ def main(argv: list[str] | None = None) -> int:
     ep_dir = REPO_ROOT / "episodes" / a.episode
     build = find_build_script(ep_dir)
     auto_f, auto_fps = detect_episode_timing(ep_dir)
-    a.total_frames = a.total_frames or auto_f
+    a.source_fps = auto_fps
     a.fps = a.fps or auto_fps
+    a.total_frames = a.total_frames or (round(auto_f * a.fps / auto_fps) if a.fps != auto_fps else auto_f)
     gpu, (cpus, ram) = detect_gpu(), host_resources()
     n_workers = a.workers or auto_workers(gpu, cpus, ram)
     threads = max(2, cpus // n_workers)
