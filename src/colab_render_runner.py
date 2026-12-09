@@ -68,6 +68,18 @@ def find_build_script(ep_dir: Path) -> Path:
     return hits[0]
 
 
+def detect_episode_timing(ep_dir: Path) -> tuple[int, int]:
+    """Auto-read `(TOTAL_FRAMES, FPS)` from `episodes/<ep>/src/*_contract.py` (fallback `(1800, 60)`)."""
+    import re
+    for path in sorted((ep_dir / "src").glob("*_contract.py")):
+        txt = path.read_text(encoding="utf-8", errors="ignore")
+        m_f = re.search(r"^\s*TOTAL_FRAMES\s*(?::[^=]+)?=\s*(\d+)", txt, re.M)
+        m_fps = re.search(r"^\s*FPS\s*(?::[^=]+)?=\s*(\d+)", txt, re.M)
+        if m_f:
+            return int(m_f.group(1)), (int(m_fps.group(1)) if m_fps else 60)
+    return 1800, 60
+
+
 def worker_env(gpu: dict, cache_dir: Path, threads: int) -> dict[str, str]:
     env = os.environ.copy()
     root = Path(os.environ.get("STUDIO_GPU_CACHE", "/content/.gpu_cache"))
@@ -277,8 +289,8 @@ def render_qa(a, ep_dir: Path, build: Path, env: dict, n_workers: int, threads: 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Colab / single-GPU resume-safe episode renderer")
-    ap.add_argument("--episode", default="tattoo-macrophage-war")
-    ap.add_argument("--mode", choices=("4k", "4k_up", "1080p", "draft", "qa"), default="4k")
+    ap.add_argument("--episode", default="how-nuke-works")
+    ap.add_argument("--mode", choices=("4k", "4k_up", "1080p", "720p", "draft", "qa"), default="720p")
     ap.add_argument("--samples", type=int, default=12)
     ap.add_argument("--workers", type=int, default=0, help="0 = auto from GPU VRAM / RAM / CPUs")
     ap.add_argument("--blender", default="/content/blender/blender")
@@ -286,8 +298,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--persist-dir", default="", help="chunk checkpoints (put on Google Drive for resume)")
     ap.add_argument("--cache-dir", default="/content/studio_cache/cc0")
     ap.add_argument("--out-dir", default="/content/studio_out")
-    ap.add_argument("--total-frames", type=int, default=1800)
-    ap.add_argument("--fps", type=int, default=60)
+    ap.add_argument("--total-frames", type=int, default=0, help="0 = auto-detect from *_contract.py")
+    ap.add_argument("--fps", type=int, default=0, help="0 = auto-detect from *_contract.py")
     ap.add_argument("--chunk-size", type=int, default=150)
     ap.add_argument("--qa-frames", default="strip", help="'strip' (every 0.5 s) or CSV like 1,48,135,480")
     ap.add_argument("--qa-scale", type=int, default=0)
@@ -302,17 +314,21 @@ def main(argv: list[str] | None = None) -> int:
 
     ep_dir = REPO_ROOT / "episodes" / a.episode
     build = find_build_script(ep_dir)
+    auto_f, auto_fps = detect_episode_timing(ep_dir)
+    a.total_frames = a.total_frames or auto_f
+    a.fps = a.fps or auto_fps
     gpu, (cpus, ram) = detect_gpu(), host_resources()
     n_workers = a.workers or auto_workers(gpu, cpus, ram)
     threads = max(2, cpus // n_workers)
     cache_dir = Path(a.cache_dir)
     cache_dir.mkdir(parents=True, exist_ok=True)
     env = worker_env(gpu, cache_dir, threads)
-    print(f"[Plan] {a.episode} | mode={a.mode} | {gpu['name']} {gpu['vram_gb']} GB (RT={gpu['rt_cores']}, "
-          f"{env['CYCLES_BACKEND']}) | {cpus} vCPU / {ram:.0f} GB RAM -> {n_workers} worker(s) x {threads} threads "
-          f"| build={build.name}", flush=True)
+    print(f"[Plan] {a.episode} ({a.total_frames}f @ {a.fps}fps) | mode={a.mode} | {gpu['name']} {gpu['vram_gb']} GB "
+          f"(RT={gpu['rt_cores']}, {env['CYCLES_BACKEND']}) | {cpus} vCPU / {ram:.0f} GB RAM -> {n_workers} worker(s) "
+          f"x {threads} threads | build={build.name}", flush=True)
     if a.dry_run:
-        print("[Dry-run] worker cmd:", " ".join(blender_cmd(a, build, [1, 2, 3], Path("/tmp/x"), 200, a.samples,
+        scale = enc.MODES[a.mode][0] if a.mode in enc.MODES else 100
+        print("[Dry-run] worker cmd:", " ".join(blender_cmd(a, build, [1, 2, 3], Path("/tmp/x"), scale, a.samples,
                                                               threads)))
         return 0
     if not Path(a.blender).is_file():

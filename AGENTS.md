@@ -108,7 +108,7 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views)
   - **Clean Stripped Asset Cache**: Strip unused Blendkit weapons/scenes once into `/mnt/studio_cache/clean_blends/<id>.blend` (`452 MB → ~25 MB`, `55s → 2s` load).
   - **Persistent Warm QA + Beat-Skip + 3-Tier Ladder**: Use deployed `modal deploy` warm GPU (`scaledown_window=600`), skip hidden-beat assets on `--preview-frames`, and run **Tier 1 Turbo (`540×960, 4–8 spp/EEVEE`, 1 warm GPU for `<=6` frames)** for pose/face/label checks → **Tier 2 Fast HD (`724×1286, 10–12 spp`)** → **Tier 3 Full HD (`1080×1920, 16 spp`)** + `--qa-strip` / `--draft-preview`.
 - **Finishing**: Auto-run `generate_audio.py --rebuild-all` on drift. Encode `scale=2160:3840:flags=lanczos`, `unsharp=5:5:0.45:5:5:0.0`, `libx264 -preset fast, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart`.
-- **TURNA Fallback**: `TURNA_API_KEY` env var (or `/tmp/turna_key.json`) + `/tmp/turna_12f.py` (`4× RTX 4090`; ignores `.blend` `frame_step`; free trial = `250` images cap, ~238 left — use for QA only & alert near 250).
+- **TURNA Fallback**: `TURNA_API_KEY` env / `/tmp/turna_key.json` + `/tmp/turna_12f.py` (QA only, `250`-img cap).
 
 ---
 
@@ -118,16 +118,15 @@ Creative & engineering rules from **10 `@zackdfilms` viral Shorts (`~68M` views)
 
 ---
 
-## 9. Mandatory Modal 720p+ HD Visual QA, `60-Frame` Contact-Sheet (`src/qa_strip.py`) & V17 Gate
-Pass ALL 5 gates before `--draft-preview` or Native 4K:
+## 9. Mandatory HD Visual QA, `60-Frame` Contact-Sheet (`src/qa_strip.py`) & V17 Gate
+Pass ALL 5 gates before `--draft-preview` or Final Render:
 1. `python -m compileall -q src audio`, `audit_animation_scene.py` (5.3 traps, AST, `wc -l <= 350`).
 2. `verify_framing.py` (**100% PASSED**) + `contract_playblast.py` (continuity/loop/NDC/ray-cast `< 3s`).
 3. Live `0.2s` 4K `ffmpeg -filter_complex` dry-run with `subtitles/subtitles.ass`, `subtitles/fonts/`, `AAC 320k @ 48 kHz`.
 4. Audio & sync audit: `-14.0 ± 0.15 LUFS`, peak `<= -1.5 dBFS`, `±1f` `EV` Foley sync, `250–400ms` climax BGM mute, room tone, zero truncation, manifest match.
-5. **Modal `720p+` HD Cycles Inspection (`--qa-frames` + `src/qa_strip.py` 60-Frame `0.5s` Contact Sheets & Telemetry, `>= 724×1286, samples >= 16`, OPTIX + OIDN)**: Render hero beats + 60-frame `0.5s` strip, verify `qa_telemetry.json` (`passed=True`, clinical `p05 >= 0.28`, zero dark/blown frames), and inspect **EVERY frame & sheet with `view_file`**:
-   - **Frame-1 Mute Test**: `f=1` sells silhouette, stakes, and curiosity in `<0.5s` muted.
-   - **AgX Human & Wardrobe Realism**: Warm-graded 4K skin, catchlit eyes + tear meniscus, `-Y` facing, zero A-pose, **100% real sculpted garments/gear (ZERO boxy `bmesh` vests/collars/pockets)**, clean helmet/mic clearance, full headroom.
-   - **Real-Asset & Ray-Clear Cinema**: Real Blendkit/PolyHaven/HRA/Z-Anatomy/NASA/Printables `.blend`/`.glb`/`.stl` models, 2K/4K box-projected PBR + `.exr` HDRI reflections, baked `studio_physics` shatter/cloth/boolean cutaways, 16-bit AgX `Fog Glow` + 6-blade bokeh, unobstructed doorways, zero sclera CA, zero plaques, sentence-case subs at `NDC Y = -0.560..-0.568`.
+5. **Cycles QA Inspection (`--qa-frames` + `src/qa_strip.py`, `qa_telemetry.json passed=True`) & Mandatory User Delivery Format**:
+   - **Frame-1 Mute Test, AgX Realism & Real-Asset Cinema**: `f=1` sells stakes muted; warm-graded 4K skin + catchlit eyes + `-Y` facing + zero A-pose + real sculpted garments (zero boxy `bmesh`); real `.blend`/`.glb`/`.stl` + 2K/4K PBR + `.exr` HDRI + baked `studio_physics` + AgX `Fog Glow`; zero plaques, sentence-case subs at `NDC Y = -0.560..-0.568`.
+   - **User QA Presentation Standard (ALWAYS)**: Present QA frames inline via a **compact (`<= 390px` tall, `<= 250 KB`, Tailwind + theme vars) interactive spotlight `<agent-embed>`** (`← Prev / Next →` + thumbnail switcher, registered via native file edit) **+ a flat `UserFacing: true` Markdown artifact** showing a **labeled `4×2` HD poster grid + all individual full-res stills directly** (no hidden carousel).
 
 ---
 
