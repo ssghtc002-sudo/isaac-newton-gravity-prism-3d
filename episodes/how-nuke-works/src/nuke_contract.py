@@ -41,10 +41,10 @@ PIT_BASE_R = 0.165
 PIT_CRUSH_SCALE = 0.56
 
 ASSET_IDS: dict[str, str] = {
-    "hdri_sky": "kloppenheim_06_puresky",
+    "hdri_sky": "kloofendal_48d_partly_cloudy_puresky",
     "pbr_metal": "metal_plate",
     "pbr_rust": "rust_coarse_01",
-    "pbr_desert": "sandstone_cracks",
+    "pbr_desert": "aerial_rocks_04",
 }
 
 BEATS: dict[str, tuple[int, int]] = {
@@ -163,15 +163,15 @@ def drop_speed_factor_at(f: float) -> float:
 
 
 def cutaway_open_at(f: float) -> float:
-    """0.0 = sealed shell, 1.0 = full 120-deg open cutaway; smoothly re-seals for Beat 6."""
+    """0.0 = sealed shell, 1.0 = full 132-deg open cutaway; smoothly re-seals during pullback (f=1812..1865)."""
     if f < 146.0:
         return 0.0
     if f <= 238.0:
         return smootherstep(146.0, 238.0, f)
-    if f < 1860.0:
+    if f < 1812.0:
         return 1.0
-    if f <= 1935.0:
-        return 1.0 - smootherstep(1860.0, 1935.0, f)
+    if f <= 1865.0:
+        return 1.0 - smootherstep(1812.0, 1865.0, f)
     return 0.0
 
 
