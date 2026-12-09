@@ -54,6 +54,7 @@ def encode_chunk_cmd(frames_dir: Path, f0: int, f1: int, fps: int, out_path: Pat
     return [
         "ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-start_number", str(f0),
         "-i", str(frames_dir / "frame_%04d.png"), "-frames:v", str(f1 - f0 + 1),
+        "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
         "-c:v", "libx264", "-preset", "veryfast", "-crf", "10", "-pix_fmt", "yuv420p",
         "-f", "mp4", str(out_path),
     ]
