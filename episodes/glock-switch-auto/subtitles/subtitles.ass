@@ -1,0 +1,40 @@
+[Script Info]
+Title: glock-switch-auto
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.08,0:00:00.44,Default,,0,0,0,,Normally a
+Dialogue: 0,0:00:00.44,0:00:01.15,Default,,0,0,0,,semi-automatic pistol
+Dialogue: 0,0:00:01.15,0:00:01.76,Default,,0,0,0,,fires just one
+Dialogue: 0,0:00:01.76,0:00:02.29,Default,,0,0,0,,bullet per trigger
+Dialogue: 0,0:00:02.29,0:00:02.95,Default,,0,0,0,,pull because an internal
+Dialogue: 0,0:00:02.95,0:00:03.54,Default,,0,0,0,,lever disconnects the
+Dialogue: 0,0:00:03.54,0:00:03.84,Default,,0,0,0,,striker
+Dialogue: 0,0:00:04.04,0:00:04.57,Default,,0,0,0,,Snap a tiny
+Dialogue: 0,0:00:04.57,0:00:05.40,Default,,0,0,0,,selector block onto the
+Dialogue: 0,0:00:05.40,0:00:06.04,Default,,0,0,0,,back of the slide
+Dialogue: 0,0:00:06.04,0:00:06.40,Default,,0,0,0,,and a hidden
+Dialogue: 0,0:00:06.40,0:00:07.05,Default,,0,0,0,,steel arm reaches
+Dialogue: 0,0:00:07.05,0:00:07.83,Default,,0,0,0,,straight down inside
+Dialogue: 0,0:00:08.04,0:00:08.66,Default,,0,0,0,,Now every time
+Dialogue: 0,0:00:08.66,0:00:09.21,Default,,0,0,0,,the slide slams
+Dialogue: 0,0:00:09.21,0:00:09.87,Default,,0,0,0,,forward that tiny
+Dialogue: 0,0:00:09.87,0:00:10.66,Default,,0,0,0,,arm trips the striker
+Dialogue: 0,0:00:10.66,0:00:11.44,Default,,0,0,0,,automatically before you
+Dialogue: 0,0:00:11.44,0:00:12.14,Default,,0,0,0,,ever release the trigger
+Dialogue: 0,0:00:12.60,0:00:12.96,Default,,0,0,0,,In under two
+Dialogue: 0,0:00:12.96,0:00:13.58,Default,,0,0,0,,seconds one simple
+Dialogue: 0,0:00:13.58,0:00:14.07,Default,,0,0,0,,metal cam turns
+Dialogue: 0,0:00:14.07,0:00:14.64,Default,,0,0,0,,a controlled pistol
+Dialogue: 0,0:00:14.64,0:00:15.01,Default,,0,0,0,,into a twelve
+Dialogue: 0,0:00:15.01,0:00:15.62,Default,,0,0,0,,hundred round per minute
+Dialogue: 0,0:00:15.62,0:00:15.88,Default,,0,0,0,,machine gun

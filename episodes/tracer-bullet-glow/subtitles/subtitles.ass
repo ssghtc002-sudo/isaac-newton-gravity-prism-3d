@@ -1,0 +1,35 @@
+[Script Info]
+Title: tracer-bullet-glow
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.08,0:00:00.88,Default,,0,0,0,,Tracer bullets streak
+Dialogue: 0,0:00:00.88,0:00:01.50,Default,,0,0,0,,across the night
+Dialogue: 0,0:00:01.50,0:00:02.27,Default,,0,0,0,,like red lasers
+Dialogue: 0,0:00:02.27,0:00:02.99,Default,,0,0,0,,each hides a tiny
+Dialogue: 0,0:00:02.99,0:00:03.80,Default,,0,0,0,,flare in its tail
+Dialogue: 0,0:00:03.98,0:00:04.98,Default,,0,0,0,,When gunpowder explodes
+Dialogue: 0,0:00:04.98,0:00:05.80,Default,,0,0,0,,scorching gas lights
+Dialogue: 0,0:00:05.80,0:00:06.56,Default,,0,0,0,,a chemical igniter
+Dialogue: 0,0:00:06.56,0:00:07.56,Default,,0,0,0,,packed inside its hollow
+Dialogue: 0,0:00:07.56,0:00:07.85,Default,,0,0,0,,base
+Dialogue: 0,0:00:08.02,0:00:08.72,Default,,0,0,0,,Fifty meters out
+Dialogue: 0,0:00:08.72,0:00:09.35,Default,,0,0,0,,that delay burns
+Dialogue: 0,0:00:09.35,0:00:10.54,Default,,0,0,0,,strontium and magnesium
+Dialogue: 0,0:00:10.54,0:00:10.81,Default,,0,0,0,,into a
+Dialogue: 0,0:00:10.81,0:00:11.54,Default,,0,0,0,,two-thousand-degree
+Dialogue: 0,0:00:11.54,0:00:12.12,Default,,0,0,0,,crimson flame
+Dialogue: 0,0:00:12.60,0:00:13.52,Default,,0,0,0,,Spinning at supersonic
+Dialogue: 0,0:00:13.52,0:00:14.24,Default,,0,0,0,,speed it paints
+Dialogue: 0,0:00:14.24,0:00:14.73,Default,,0,0,0,,a red streak
+Dialogue: 0,0:00:14.73,0:00:15.42,Default,,0,0,0,,so gunners steer
+Dialogue: 0,0:00:15.42,0:00:15.78,Default,,0,0,0,,their aim

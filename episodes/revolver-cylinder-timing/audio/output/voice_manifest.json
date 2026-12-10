@@ -1,0 +1,405 @@
+{
+  "episode": "revolver-cylinder-timing",
+  "audio_version": "v1_revolver_cylinder_timing_16s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 16.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_clockwork_reveal",
+      "text": "Pull a revolver's trigger, and it does not just fire \u2014 it runs a tiny mechanical clock inside the frame.",
+      "t0": 0.1,
+      "t1": 3.8631,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pull",
+          "t0": 0.1,
+          "t1": 0.2206
+        },
+        {
+          "text": "a",
+          "t0": 0.2291,
+          "t1": 0.2691
+        },
+        {
+          "text": "revolver's",
+          "t0": 0.2634,
+          "t1": 0.6316
+        },
+        {
+          "text": "trigger",
+          "t0": 0.6401,
+          "t1": 0.9654
+        },
+        {
+          "text": "and",
+          "t0": 1.0339,
+          "t1": 1.1024
+        },
+        {
+          "text": "it",
+          "t0": 1.111,
+          "t1": 1.1538
+        },
+        {
+          "text": "does",
+          "t0": 1.1624,
+          "t1": 1.2822
+        },
+        {
+          "text": "not",
+          "t0": 1.2908,
+          "t1": 1.4192
+        },
+        {
+          "text": "just",
+          "t0": 1.4278,
+          "t1": 1.5819
+        },
+        {
+          "text": "fire",
+          "t0": 1.5904,
+          "t1": 1.9158
+        },
+        {
+          "text": "it",
+          "t0": 1.95,
+          "t1": 2.0356
+        },
+        {
+          "text": "runs",
+          "t0": 2.0442,
+          "t1": 2.1898
+        },
+        {
+          "text": "a",
+          "t0": 2.1983,
+          "t1": 2.2383
+        },
+        {
+          "text": "tiny",
+          "t0": 2.2411,
+          "t1": 2.498
+        },
+        {
+          "text": "mechanical",
+          "t0": 2.5066,
+          "t1": 2.9261
+        },
+        {
+          "text": "clock",
+          "t0": 2.9346,
+          "t1": 3.1915
+        },
+        {
+          "text": "inside",
+          "t0": 3.2,
+          "t1": 3.4826
+        },
+        {
+          "text": "the",
+          "t0": 3.4911,
+          "t1": 3.5339
+        },
+        {
+          "text": "frame",
+          "t0": 3.5425,
+          "t1": 3.8165
+        }
+      ]
+    },
+    {
+      "id": "b2_hand_star_rotate",
+      "text": "A steel arm called the hand pushes a star gear, spinning the six-shot cylinder exactly sixty degrees.",
+      "t0": 4.05,
+      "t1": 7.9496,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 4.05,
+          "t1": 4.1176
+        },
+        {
+          "text": "steel",
+          "t0": 4.1261,
+          "t1": 4.3402
+        },
+        {
+          "text": "arm",
+          "t0": 4.3488,
+          "t1": 4.4943
+        },
+        {
+          "text": "called",
+          "t0": 4.5029,
+          "t1": 4.6826
+        },
+        {
+          "text": "the",
+          "t0": 4.6912,
+          "t1": 4.734
+        },
+        {
+          "text": "hand",
+          "t0": 4.7426,
+          "t1": 4.9909
+        },
+        {
+          "text": "pushes",
+          "t0": 4.9994,
+          "t1": 5.2391
+        },
+        {
+          "text": "a",
+          "t0": 5.2477,
+          "t1": 5.2877
+        },
+        {
+          "text": "star",
+          "t0": 5.282,
+          "t1": 5.5046
+        },
+        {
+          "text": "gear",
+          "t0": 5.5131,
+          "t1": 5.7272
+        },
+        {
+          "text": "spinning",
+          "t0": 5.8042,
+          "t1": 6.0268
+        },
+        {
+          "text": "the",
+          "t0": 6.0354,
+          "t1": 6.0868
+        },
+        {
+          "text": "six-shot",
+          "t0": 6.0953,
+          "t1": 6.4977
+        },
+        {
+          "text": "cylinder",
+          "t0": 6.5063,
+          "t1": 6.8659
+        },
+        {
+          "text": "exactly",
+          "t0": 6.8744,
+          "t1": 7.234
+        },
+        {
+          "text": "sixty",
+          "t0": 7.2426,
+          "t1": 7.5423
+        },
+        {
+          "text": "degrees",
+          "t0": 7.5508,
+          "t1": 7.9275
+        }
+      ]
+    },
+    {
+      "id": "b3_lockup_hammer",
+      "text": "Just before the hammer drops, a locking bolt snaps into a notch, aligning the chamber dead center with the barrel.",
+      "t0": 8.05,
+      "t1": 12.1337,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Just",
+          "t0": 8.05,
+          "t1": 8.181
+        },
+        {
+          "text": "before",
+          "t0": 8.1898,
+          "t1": 8.4115
+        },
+        {
+          "text": "the",
+          "t0": 8.4203,
+          "t1": 8.4647
+        },
+        {
+          "text": "hammer",
+          "t0": 8.4735,
+          "t1": 8.7129
+        },
+        {
+          "text": "drops",
+          "t0": 8.7217,
+          "t1": 9.032
+        },
+        {
+          "text": "a",
+          "t0": 9.0675,
+          "t1": 9.1118
+        },
+        {
+          "text": "locking",
+          "t0": 9.1207,
+          "t1": 9.4044
+        },
+        {
+          "text": "bolt",
+          "t0": 9.4132,
+          "t1": 9.6083
+        },
+        {
+          "text": "snaps",
+          "t0": 9.6171,
+          "t1": 9.9185
+        },
+        {
+          "text": "into",
+          "t0": 9.9274,
+          "t1": 10.1313
+        },
+        {
+          "text": "a",
+          "t0": 10.1402,
+          "t1": 10.1845
+        },
+        {
+          "text": "notch",
+          "t0": 10.1934,
+          "t1": 10.5302
+        },
+        {
+          "text": "aligning",
+          "t0": 10.61,
+          "t1": 10.8582
+        },
+        {
+          "text": "the",
+          "t0": 10.8671,
+          "t1": 10.9203
+        },
+        {
+          "text": "chamber",
+          "t0": 10.9292,
+          "t1": 11.2306
+        },
+        {
+          "text": "dead",
+          "t0": 11.2395,
+          "t1": 11.3636
+        },
+        {
+          "text": "center",
+          "t0": 11.3725,
+          "t1": 11.6473
+        },
+        {
+          "text": "with",
+          "t0": 11.6561,
+          "t1": 11.7448
+        },
+        {
+          "text": "the",
+          "t0": 11.7537,
+          "t1": 11.8069
+        },
+        {
+          "text": "barrel",
+          "t0": 11.8157,
+          "t1": 12.0905
+        }
+      ]
+    },
+    {
+      "id": "b4_gap_muzzle_fire",
+      "text": "No springs, no ejectors, no gas tubes \u2014 just pure steel timing that fires every single time.",
+      "t0": 12.55,
+      "t1": 15.92,
+      "atempo": 1.12,
+      "words": [
+        {
+          "text": "No",
+          "t0": 12.55,
+          "t1": 12.66
+        },
+        {
+          "text": "springs",
+          "t0": 12.6676,
+          "t1": 12.981
+        },
+        {
+          "text": "no",
+          "t0": 13.0116,
+          "t1": 13.1568
+        },
+        {
+          "text": "ejectors",
+          "t0": 13.1645,
+          "t1": 13.5085
+        },
+        {
+          "text": "no",
+          "t0": 13.5238,
+          "t1": 13.6767
+        },
+        {
+          "text": "gas",
+          "t0": 13.6843,
+          "t1": 13.8907
+        },
+        {
+          "text": "tubes",
+          "t0": 13.8983,
+          "t1": 14.1506
+        },
+        {
+          "text": "just",
+          "t0": 14.1659,
+          "t1": 14.3341
+        },
+        {
+          "text": "pure",
+          "t0": 14.3417,
+          "t1": 14.4869
+        },
+        {
+          "text": "steel",
+          "t0": 14.4946,
+          "t1": 14.6933
+        },
+        {
+          "text": "timing",
+          "t0": 14.701,
+          "t1": 14.915
+        },
+        {
+          "text": "that",
+          "t0": 14.9227,
+          "t1": 14.9991
+        },
+        {
+          "text": "fires",
+          "t0": 15.0068,
+          "t1": 15.2972
+        },
+        {
+          "text": "every",
+          "t0": 15.3201,
+          "t1": 15.4501
+        },
+        {
+          "text": "single",
+          "t0": 15.4578,
+          "t1": 15.6718
+        },
+        {
+          "text": "time",
+          "t0": 15.6794,
+          "t1": 15.8858
+        }
+      ]
+    }
+  ]
+}

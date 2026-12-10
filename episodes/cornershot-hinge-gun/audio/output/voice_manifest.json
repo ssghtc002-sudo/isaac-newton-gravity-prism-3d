@@ -1,0 +1,410 @@
+{
+  "episode": "cornershot-hinge-gun",
+  "audio_version": "v1_cornershot_hinge_16s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 16.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_hinge_swing",
+      "text": "A CornerShot rifle looks broken in half \u2014 until its steel hinge swings sixty degrees around a concrete wall.",
+      "t0": 0.08,
+      "t1": 3.897,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.08,
+          "t1": 0.1451
+        },
+        {
+          "text": "CornerShot",
+          "t0": 0.153,
+          "t1": 0.509
+        },
+        {
+          "text": "rifle",
+          "t0": 0.517,
+          "t1": 0.7622
+        },
+        {
+          "text": "looks",
+          "t0": 0.7701,
+          "t1": 0.9046
+        },
+        {
+          "text": "broken",
+          "t0": 0.9125,
+          "t1": 1.142
+        },
+        {
+          "text": "in",
+          "t0": 1.1499,
+          "t1": 1.2369
+        },
+        {
+          "text": "half",
+          "t0": 1.2448,
+          "t1": 1.5138
+        },
+        {
+          "text": "until",
+          "t0": 1.5771,
+          "t1": 1.7511
+        },
+        {
+          "text": "its",
+          "t0": 1.759,
+          "t1": 1.8302
+        },
+        {
+          "text": "steel",
+          "t0": 1.8382,
+          "t1": 2.036
+        },
+        {
+          "text": "hinge",
+          "t0": 2.0439,
+          "t1": 2.2338
+        },
+        {
+          "text": "swings",
+          "t0": 2.2417,
+          "t1": 2.479
+        },
+        {
+          "text": "sixty",
+          "t0": 2.4948,
+          "t1": 2.7717
+        },
+        {
+          "text": "degrees",
+          "t0": 2.7796,
+          "t1": 3.0565
+        },
+        {
+          "text": "around",
+          "t0": 3.0645,
+          "t1": 3.2702
+        },
+        {
+          "text": "a",
+          "t0": 3.278,
+          "t1": 3.318
+        },
+        {
+          "text": "concrete",
+          "t0": 3.3176,
+          "t1": 3.642
+        },
+        {
+          "text": "wall",
+          "t0": 3.6499,
+          "t1": 3.8714
+        }
+      ]
+    },
+    {
+      "id": "b2_optic_feed",
+      "text": "A tiny camera under the barrel feeds live video straight back to a fold-out screen behind cover.",
+      "t0": 4.02,
+      "t1": 7.8102,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 4.02,
+          "t1": 4.0897
+        },
+        {
+          "text": "tiny",
+          "t0": 4.099,
+          "t1": 4.3104
+        },
+        {
+          "text": "camera",
+          "t0": 4.3195,
+          "t1": 4.6412
+        },
+        {
+          "text": "under",
+          "t0": 4.6504,
+          "t1": 4.8159
+        },
+        {
+          "text": "the",
+          "t0": 4.825,
+          "t1": 4.8894
+        },
+        {
+          "text": "barrel",
+          "t0": 4.8986,
+          "t1": 5.1559
+        },
+        {
+          "text": "feeds",
+          "t0": 5.1651,
+          "t1": 5.4041
+        },
+        {
+          "text": "live",
+          "t0": 5.4133,
+          "t1": 5.6247
+        },
+        {
+          "text": "video",
+          "t0": 5.6339,
+          "t1": 5.882
+        },
+        {
+          "text": "straight",
+          "t0": 5.8912,
+          "t1": 6.121
+        },
+        {
+          "text": "back",
+          "t0": 6.1302,
+          "t1": 6.3416
+        },
+        {
+          "text": "to",
+          "t0": 6.3875,
+          "t1": 6.4519
+        },
+        {
+          "text": "a",
+          "t0": 6.4611,
+          "t1": 6.507
+        },
+        {
+          "text": "fold-out",
+          "t0": 6.5162,
+          "t1": 6.9115
+        },
+        {
+          "text": "screen",
+          "t0": 6.9206,
+          "t1": 7.1688
+        },
+        {
+          "text": "behind",
+          "t0": 7.178,
+          "t1": 7.4813
+        },
+        {
+          "text": "cover",
+          "t0": 7.4905,
+          "t1": 7.7662
+        }
+      ]
+    },
+    {
+      "id": "b3_linkage_cutaway",
+      "text": "Squeeze the rear trigger, and a flexible steel linkage snakes through the hinge to pull the pistol's own trigger.",
+      "t0": 8.04,
+      "t1": 12.1112,
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Squeeze",
+          "t0": 8.04,
+          "t1": 8.2955
+        },
+        {
+          "text": "the",
+          "t0": 8.305,
+          "t1": 8.3807
+        },
+        {
+          "text": "rear",
+          "t0": 8.3902,
+          "t1": 8.5607
+        },
+        {
+          "text": "trigger",
+          "t0": 8.5701,
+          "t1": 8.911
+        },
+        {
+          "text": "and",
+          "t0": 8.9773,
+          "t1": 9.0436
+        },
+        {
+          "text": "a",
+          "t0": 9.0531,
+          "t1": 9.0931
+        },
+        {
+          "text": "flexible",
+          "t0": 9.1004,
+          "t1": 9.4792
+        },
+        {
+          "text": "steel",
+          "t0": 9.4887,
+          "t1": 9.7444
+        },
+        {
+          "text": "linkage",
+          "t0": 9.7538,
+          "t1": 10.0095
+        },
+        {
+          "text": "snakes",
+          "t0": 10.019,
+          "t1": 10.3315
+        },
+        {
+          "text": "through",
+          "t0": 10.341,
+          "t1": 10.4451
+        },
+        {
+          "text": "the",
+          "t0": 10.4546,
+          "t1": 10.5114
+        },
+        {
+          "text": "hinge",
+          "t0": 10.5209,
+          "t1": 10.8428
+        },
+        {
+          "text": "to",
+          "t0": 10.8523,
+          "t1": 10.9186
+        },
+        {
+          "text": "pull",
+          "t0": 10.9281,
+          "t1": 11.0701
+        },
+        {
+          "text": "the",
+          "t0": 11.0796,
+          "t1": 11.1459
+        },
+        {
+          "text": "pistol's",
+          "t0": 11.1554,
+          "t1": 11.5531
+        },
+        {
+          "text": "own",
+          "t0": 11.5625,
+          "t1": 11.7235
+        },
+        {
+          "text": "trigger",
+          "t0": 11.733,
+          "t1": 12.0645
+        }
+      ]
+    },
+    {
+      "id": "b4_blind_corner_fire",
+      "text": "The front pistol fires around the blind corner while the operator never exposes a single inch of their body.",
+      "t0": 12.4,
+      "t1": 15.8816,
+      "atempo": 1.0725,
+      "words": [
+        {
+          "text": "The",
+          "t0": 12.4,
+          "t1": 12.4593
+        },
+        {
+          "text": "front",
+          "t0": 12.4666,
+          "t1": 12.6437
+        },
+        {
+          "text": "pistol",
+          "t0": 12.6511,
+          "t1": 12.8871
+        },
+        {
+          "text": "fires",
+          "t0": 12.8945,
+          "t1": 13.138
+        },
+        {
+          "text": "around",
+          "t0": 13.1453,
+          "t1": 13.3445
+        },
+        {
+          "text": "the",
+          "t0": 13.3592,
+          "t1": 13.4035
+        },
+        {
+          "text": "blind",
+          "t0": 13.4109,
+          "t1": 13.6469
+        },
+        {
+          "text": "corner",
+          "t0": 13.6543,
+          "t1": 13.8978
+        },
+        {
+          "text": "while",
+          "t0": 13.9199,
+          "t1": 14.0231
+        },
+        {
+          "text": "the",
+          "t0": 14.0305,
+          "t1": 14.0969
+        },
+        {
+          "text": "operator",
+          "t0": 14.1191,
+          "t1": 14.4289
+        },
+        {
+          "text": "never",
+          "t0": 14.4363,
+          "t1": 14.6355
+        },
+        {
+          "text": "exposes",
+          "t0": 14.6428,
+          "t1": 15.0043
+        },
+        {
+          "text": "a",
+          "t0": 15.019,
+          "t1": 15.059
+        },
+        {
+          "text": "single",
+          "t0": 15.0559,
+          "t1": 15.3141
+        },
+        {
+          "text": "inch",
+          "t0": 15.3214,
+          "t1": 15.4763
+        },
+        {
+          "text": "of",
+          "t0": 15.4838,
+          "t1": 15.5428
+        },
+        {
+          "text": "their",
+          "t0": 15.5501,
+          "t1": 15.6239
+        },
+        {
+          "text": "body",
+          "t0": 15.6313,
+          "t1": 15.8378
+        }
+      ]
+    }
+  ]
+}

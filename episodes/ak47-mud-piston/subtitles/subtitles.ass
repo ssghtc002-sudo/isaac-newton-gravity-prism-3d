@@ -1,0 +1,35 @@
+[Script Info]
+Title: ak47-mud-piston
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:00.56,Default,,0,0,0,,When you fire
+Dialogue: 0,0:00:00.56,0:00:01.99,Default,,0,0,0,,an AK-47 the bullet
+Dialogue: 0,0:00:01.99,0:00:02.76,Default,,0,0,0,,races down the barrel
+Dialogue: 0,0:00:02.76,0:00:03.36,Default,,0,0,0,,past a tiny
+Dialogue: 0,0:00:03.36,0:00:03.78,Default,,0,0,0,,gas port
+Dialogue: 0,0:00:03.95,0:00:05.05,Default,,0,0,0,,Superheated gas blasts
+Dialogue: 0,0:00:05.05,0:00:05.92,Default,,0,0,0,,upward through the tube
+Dialogue: 0,0:00:05.92,0:00:06.55,Default,,0,0,0,,slamming a heavy
+Dialogue: 0,0:00:06.55,0:00:07.51,Default,,0,0,0,,steel piston straight
+Dialogue: 0,0:00:07.51,0:00:07.87,Default,,0,0,0,,backward
+Dialogue: 0,0:00:08.10,0:00:08.89,Default,,0,0,0,,That piston twists
+Dialogue: 0,0:00:08.89,0:00:09.62,Default,,0,0,0,,the bolt open
+Dialogue: 0,0:00:09.62,0:00:10.44,Default,,0,0,0,,kicking out the brass
+Dialogue: 0,0:00:10.44,0:00:11.20,Default,,0,0,0,,while wide gaps
+Dialogue: 0,0:00:11.20,0:00:11.71,Default,,0,0,0,,shove wet mud
+Dialogue: 0,0:00:11.71,0:00:12.20,Default,,0,0,0,,straight out
+Dialogue: 0,0:00:12.60,0:00:13.06,Default,,0,0,0,,A thick spring
+Dialogue: 0,0:00:13.06,0:00:13.67,Default,,0,0,0,,snaps the bolt
+Dialogue: 0,0:00:13.67,0:00:14.38,Default,,0,0,0,,forward reloading
+Dialogue: 0,0:00:14.38,0:00:15.35,Default,,0,0,0,,cleanly even in filthy
+Dialogue: 0,0:00:15.35,0:00:15.77,Default,,0,0,0,,trenches

@@ -1,0 +1,425 @@
+{
+  "episode": "glock-switch-auto",
+  "audio_version": "v1_glock_switch_auto_16s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 16.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_semi_disconnect",
+      "text": "Normally, a semi-automatic pistol fires just one bullet per trigger pull because an internal lever disconnects the striker.",
+      "t0": 0.08,
+      "t1": 3.8642,
+      "atempo": 1.0425,
+      "rate_pct": 65,
+      "words": [
+        {
+          "text": "Normally",
+          "t0": 0.08,
+          "t1": 0.3841
+        },
+        {
+          "text": "a",
+          "t0": 0.4058,
+          "t1": 0.4458
+        },
+        {
+          "text": "semi-automatic",
+          "t0": 0.4422,
+          "t1": 0.9073
+        },
+        {
+          "text": "pistol",
+          "t0": 0.9145,
+          "t1": 1.1471
+        },
+        {
+          "text": "fires",
+          "t0": 1.1543,
+          "t1": 1.4159
+        },
+        {
+          "text": "just",
+          "t0": 1.4233,
+          "t1": 1.5831
+        },
+        {
+          "text": "one",
+          "t0": 1.5904,
+          "t1": 1.7575
+        },
+        {
+          "text": "bullet",
+          "t0": 1.7648,
+          "t1": 1.9828
+        },
+        {
+          "text": "per",
+          "t0": 1.9901,
+          "t1": 2.0627
+        },
+        {
+          "text": "trigger",
+          "t0": 2.07,
+          "t1": 2.2808
+        },
+        {
+          "text": "pull",
+          "t0": 2.288,
+          "t1": 2.4334
+        },
+        {
+          "text": "because",
+          "t0": 2.4479,
+          "t1": 2.6078
+        },
+        {
+          "text": "an",
+          "t0": 2.6151,
+          "t1": 2.6732
+        },
+        {
+          "text": "internal",
+          "t0": 2.6804,
+          "t1": 2.942
+        },
+        {
+          "text": "lever",
+          "t0": 2.9493,
+          "t1": 3.1019
+        },
+        {
+          "text": "disconnects",
+          "t0": 3.1092,
+          "t1": 3.4653
+        },
+        {
+          "text": "the",
+          "t0": 3.4726,
+          "t1": 3.5307
+        },
+        {
+          "text": "striker",
+          "t0": 3.538,
+          "t1": 3.836
+        }
+      ]
+    },
+    {
+      "id": "b2_switch_install",
+      "text": "Snap a tiny selector block onto the back of the slide, and a hidden steel arm reaches straight down inside.",
+      "t0": 4.04,
+      "t1": 7.8793,
+      "atempo": 1.0313,
+      "rate_pct": 44,
+      "words": [
+        {
+          "text": "Snap",
+          "t0": 4.04,
+          "t1": 4.2774
+        },
+        {
+          "text": "a",
+          "t0": 4.2858,
+          "t1": 4.3279
+        },
+        {
+          "text": "tiny",
+          "t0": 4.3363,
+          "t1": 4.5636
+        },
+        {
+          "text": "selector",
+          "t0": 4.572,
+          "t1": 4.9087
+        },
+        {
+          "text": "block",
+          "t0": 4.9171,
+          "t1": 5.1444
+        },
+        {
+          "text": "onto",
+          "t0": 5.1612,
+          "t1": 5.3211
+        },
+        {
+          "text": "the",
+          "t0": 5.3295,
+          "t1": 5.3884
+        },
+        {
+          "text": "back",
+          "t0": 5.3969,
+          "t1": 5.5736
+        },
+        {
+          "text": "of",
+          "t0": 5.582,
+          "t1": 5.622
+        },
+        {
+          "text": "the",
+          "t0": 5.6241,
+          "t1": 5.6746
+        },
+        {
+          "text": "slide",
+          "t0": 5.683,
+          "t1": 5.986
+        },
+        {
+          "text": "and",
+          "t0": 6.0449,
+          "t1": 6.1375
+        },
+        {
+          "text": "a",
+          "t0": 6.1459,
+          "t1": 6.1859
+        },
+        {
+          "text": "hidden",
+          "t0": 6.1796,
+          "t1": 6.39
+        },
+        {
+          "text": "steel",
+          "t0": 6.3984,
+          "t1": 6.6425
+        },
+        {
+          "text": "arm",
+          "t0": 6.6509,
+          "t1": 6.8024
+        },
+        {
+          "text": "reaches",
+          "t0": 6.8109,
+          "t1": 7.0465
+        },
+        {
+          "text": "straight",
+          "t0": 7.0549,
+          "t1": 7.2822
+        },
+        {
+          "text": "down",
+          "t0": 7.2906,
+          "t1": 7.4674
+        },
+        {
+          "text": "inside",
+          "t0": 7.4758,
+          "t1": 7.8293
+        }
+      ]
+    },
+    {
+      "id": "b3_auto_sear_trip",
+      "text": "Now, every time the slide slams forward, that tiny arm trips the striker automatically before you ever release the trigger.",
+      "t0": 8.04,
+      "t1": 12.1686,
+      "atempo": 1.0255,
+      "rate_pct": 60,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 8.04,
+          "t1": 8.2889
+        },
+        {
+          "text": "every",
+          "t0": 8.3193,
+          "t1": 8.4793
+        },
+        {
+          "text": "time",
+          "t0": 8.4869,
+          "t1": 8.6545
+        },
+        {
+          "text": "the",
+          "t0": 8.6621,
+          "t1": 8.7078
+        },
+        {
+          "text": "slide",
+          "t0": 8.7155,
+          "t1": 8.944
+        },
+        {
+          "text": "slams",
+          "t0": 8.9516,
+          "t1": 9.203
+        },
+        {
+          "text": "forward",
+          "t0": 9.2106,
+          "t1": 9.4773
+        },
+        {
+          "text": "that",
+          "t0": 9.5078,
+          "t1": 9.6297
+        },
+        {
+          "text": "tiny",
+          "t0": 9.6373,
+          "t1": 9.8658
+        },
+        {
+          "text": "arm",
+          "t0": 9.8734,
+          "t1": 10.0029
+        },
+        {
+          "text": "trips",
+          "t0": 10.0106,
+          "t1": 10.1934
+        },
+        {
+          "text": "the",
+          "t0": 10.201,
+          "t1": 10.2619
+        },
+        {
+          "text": "striker",
+          "t0": 10.2696,
+          "t1": 10.6505
+        },
+        {
+          "text": "automatically",
+          "t0": 10.6581,
+          "t1": 11.0618
+        },
+        {
+          "text": "before",
+          "t0": 11.0695,
+          "t1": 11.3209
+        },
+        {
+          "text": "you",
+          "t0": 11.3285,
+          "t1": 11.4199
+        },
+        {
+          "text": "ever",
+          "t0": 11.4351,
+          "t1": 11.5875
+        },
+        {
+          "text": "release",
+          "t0": 11.5952,
+          "t1": 11.8008
+        },
+        {
+          "text": "the",
+          "t0": 11.8085,
+          "t1": 11.8694
+        },
+        {
+          "text": "trigger",
+          "t0": 11.877,
+          "t1": 12.1436
+        }
+      ]
+    },
+    {
+      "id": "b4_full_auto_burst",
+      "text": "In under two seconds, one simple metal cam turns a controlled pistol into a twelve-hundred-round-per-minute machine gun.",
+      "t0": 12.6,
+      "t1": 15.92,
+      "atempo": 1.12,
+      "rate_pct": 65,
+      "words": [
+        {
+          "text": "In",
+          "t0": 12.6,
+          "t1": 12.7004
+        },
+        {
+          "text": "under",
+          "t0": 12.7072,
+          "t1": 12.8358
+        },
+        {
+          "text": "two",
+          "t0": 12.8425,
+          "t1": 12.9507
+        },
+        {
+          "text": "seconds",
+          "t0": 12.9575,
+          "t1": 13.2348
+        },
+        {
+          "text": "one",
+          "t0": 13.2551,
+          "t1": 13.3836
+        },
+        {
+          "text": "simple",
+          "t0": 13.3904,
+          "t1": 13.573
+        },
+        {
+          "text": "metal",
+          "t0": 13.5798,
+          "t1": 13.7353
+        },
+        {
+          "text": "cam",
+          "t0": 13.7421,
+          "t1": 13.8774
+        },
+        {
+          "text": "turns",
+          "t0": 13.8842,
+          "t1": 14.06
+        },
+        {
+          "text": "a",
+          "t0": 14.0668,
+          "t1": 14.1068
+        },
+        {
+          "text": "controlled",
+          "t0": 14.1006,
+          "t1": 14.3576
+        },
+        {
+          "text": "pistol",
+          "t0": 14.3644,
+          "t1": 14.6214
+        },
+        {
+          "text": "into",
+          "t0": 14.635,
+          "t1": 14.8108
+        },
+        {
+          "text": "a",
+          "t0": 14.8176,
+          "t1": 14.8576
+        },
+        {
+          "text": "twelve-hundred-round-per-minute",
+          "t0": 14.8582,
+          "t1": 15.609
+        },
+        {
+          "text": "machine",
+          "t0": 15.6157,
+          "t1": 15.8119
+        },
+        {
+          "text": "gun",
+          "t0": 15.8187,
+          "t1": 15.92
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

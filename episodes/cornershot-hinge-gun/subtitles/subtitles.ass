@@ -1,0 +1,38 @@
+[Script Info]
+Title: cornershot-hinge-gun
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.08,0:00:00.77,Default,,0,0,0,,A CornerShot rifle
+Dialogue: 0,0:00:00.77,0:00:01.58,Default,,0,0,0,,looks broken in half
+Dialogue: 0,0:00:01.58,0:00:02.04,Default,,0,0,0,,until its steel
+Dialogue: 0,0:00:02.04,0:00:02.78,Default,,0,0,0,,hinge swings sixty
+Dialogue: 0,0:00:02.78,0:00:03.32,Default,,0,0,0,,degrees around a
+Dialogue: 0,0:00:03.32,0:00:03.87,Default,,0,0,0,,concrete wall
+Dialogue: 0,0:00:04.02,0:00:04.65,Default,,0,0,0,,A tiny camera
+Dialogue: 0,0:00:04.65,0:00:05.17,Default,,0,0,0,,under the barrel
+Dialogue: 0,0:00:05.17,0:00:05.89,Default,,0,0,0,,feeds live video
+Dialogue: 0,0:00:05.89,0:00:06.52,Default,,0,0,0,,straight back to a
+Dialogue: 0,0:00:06.52,0:00:07.49,Default,,0,0,0,,fold-out screen behind
+Dialogue: 0,0:00:07.49,0:00:07.77,Default,,0,0,0,,cover
+Dialogue: 0,0:00:08.04,0:00:08.57,Default,,0,0,0,,Squeeze the rear
+Dialogue: 0,0:00:08.57,0:00:09.49,Default,,0,0,0,,trigger and a flexible
+Dialogue: 0,0:00:09.49,0:00:10.34,Default,,0,0,0,,steel linkage snakes
+Dialogue: 0,0:00:10.34,0:00:10.85,Default,,0,0,0,,through the hinge
+Dialogue: 0,0:00:10.85,0:00:11.56,Default,,0,0,0,,to pull the pistol's
+Dialogue: 0,0:00:11.56,0:00:12.06,Default,,0,0,0,,own trigger
+Dialogue: 0,0:00:12.40,0:00:12.89,Default,,0,0,0,,The front pistol
+Dialogue: 0,0:00:12.89,0:00:13.65,Default,,0,0,0,,fires around the blind
+Dialogue: 0,0:00:13.65,0:00:14.12,Default,,0,0,0,,corner while the
+Dialogue: 0,0:00:14.12,0:00:15.02,Default,,0,0,0,,operator never exposes
+Dialogue: 0,0:00:15.02,0:00:15.48,Default,,0,0,0,,a single inch
+Dialogue: 0,0:00:15.48,0:00:15.84,Default,,0,0,0,,of their body
