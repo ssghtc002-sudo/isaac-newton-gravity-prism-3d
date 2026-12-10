@@ -1,6 +1,6 @@
 # VIRAL SHORTS ROADMAP — `Goyal S Mo` 30-Episode Production Memory (4K 60fps)
 
-Permanent studio memory for **`Goyal S Mo`** YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V18): `Goyal S Mo` watermark + diegetic 3D branding, `Blender 5.3.0` Cycles OPTIX, Direct Native 4K (`2160×3840 @ 60 fps`, `1800` frames / `30.0s`), `<slug>_contract.py` SSOT, strict `<= 350 lines/file`, and Colab/Modal HD Cycles frame-by-frame QA.
+Permanent studio memory for **`Goyal S Mo`** YouTube Shorts. Every episode follows [AGENTS.md](AGENTS.md) (V19 Cinema Day-1): 100% in-world 3D `Goyal S Mo` branding (zero 2D overlays), `Blender 5.3.0` Cycles OPTIX + `AgX - Punchy`, real orchestral `FluidSynth` BGM + CC0/PD Foley, Direct Native 4K (`2160×3840 @ 60 fps`), `<slug>_contract.py` SSOT, strict `<= 350 lines/file`, and HD Cycles frame-by-frame QA.
 
 **Agents: when an episode starts / ships, update its status row below in the same commit.**
 
