@@ -1,0 +1,345 @@
+{
+  "episode": "how-silencer-works",
+  "audio_version": "v8_bullet_time_onetake_16s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 16.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_fire",
+      "text": "When you fire a gun with a silencer, the bullet shoots straight through the open center.",
+      "t0": 0.1,
+      "t1": 3.8707,
+      "atempo": 1.0558,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.1,
+          "t1": 0.2013
+        },
+        {
+          "text": "you",
+          "t0": 0.2127,
+          "t1": 0.3151
+        },
+        {
+          "text": "fire",
+          "t0": 0.3265,
+          "t1": 0.6794
+        },
+        {
+          "text": "a",
+          "t0": 0.6908,
+          "t1": 0.7364
+        },
+        {
+          "text": "gun",
+          "t0": 0.7477,
+          "t1": 0.9413
+        },
+        {
+          "text": "with",
+          "t0": 0.9526,
+          "t1": 1.0779
+        },
+        {
+          "text": "a",
+          "t0": 1.0893,
+          "t1": 1.1293
+        },
+        {
+          "text": "silencer",
+          "t0": 1.1348,
+          "t1": 1.7724
+        },
+        {
+          "text": "the",
+          "t0": 1.8065,
+          "t1": 1.9089
+        },
+        {
+          "text": "bullet",
+          "t0": 1.9204,
+          "t1": 2.2164
+        },
+        {
+          "text": "shoots",
+          "t0": 2.2277,
+          "t1": 2.5351
+        },
+        {
+          "text": "straight",
+          "t0": 2.5465,
+          "t1": 2.888
+        },
+        {
+          "text": "through",
+          "t0": 2.8994,
+          "t1": 3.0474
+        },
+        {
+          "text": "the",
+          "t0": 3.0588,
+          "t1": 3.1385
+        },
+        {
+          "text": "open",
+          "t0": 3.1498,
+          "t1": 3.4117
+        },
+        {
+          "text": "center",
+          "t0": 3.4231,
+          "t1": 3.8101
+        }
+      ]
+    },
+    {
+      "id": "b2_baffle_trap",
+      "text": "Right behind it, superheated gas rushes into the silencer and hits angled metal baffles.",
+      "t0": 3.95,
+      "t1": 8.1664,
+      "atempo": 1.12,
+      "words": [
+        {
+          "text": "Right",
+          "t0": 3.95,
+          "t1": 4.1233
+        },
+        {
+          "text": "behind",
+          "t0": 4.1336,
+          "t1": 4.485
+        },
+        {
+          "text": "it",
+          "t0": 4.4953,
+          "t1": 4.5986
+        },
+        {
+          "text": "superheated",
+          "t0": 4.64,
+          "t1": 5.136
+        },
+        {
+          "text": "gas",
+          "t0": 5.1463,
+          "t1": 5.415
+        },
+        {
+          "text": "rushes",
+          "t0": 5.4254,
+          "t1": 5.7354
+        },
+        {
+          "text": "into",
+          "t0": 5.7457,
+          "t1": 5.9834
+        },
+        {
+          "text": "the",
+          "t0": 5.9937,
+          "t1": 6.0661
+        },
+        {
+          "text": "silencer",
+          "t0": 6.0764,
+          "t1": 6.6654
+        },
+        {
+          "text": "and",
+          "t0": 6.6861,
+          "t1": 6.7481
+        },
+        {
+          "text": "hits",
+          "t0": 6.7584,
+          "t1": 7.0374
+        },
+        {
+          "text": "angled",
+          "t0": 7.0685,
+          "t1": 7.4198
+        },
+        {
+          "text": "metal",
+          "t0": 7.4302,
+          "t1": 7.6368
+        },
+        {
+          "text": "baffles",
+          "t0": 7.6472,
+          "t1": 8.1329
+        }
+      ]
+    },
+    {
+      "id": "b3_swirl_cool",
+      "text": "Each chamber traps the gas, forcing it to swirl, expand, and rapidly cool down.",
+      "t0": 8.36,
+      "t1": 12.4524,
+      "atempo": 1.12,
+      "words": [
+        {
+          "text": "Each",
+          "t0": 8.36,
+          "t1": 8.5356
+        },
+        {
+          "text": "chamber",
+          "t0": 8.5461,
+          "t1": 8.841
+        },
+        {
+          "text": "traps",
+          "t0": 8.8515,
+          "t1": 9.1569
+        },
+        {
+          "text": "the",
+          "t0": 9.1674,
+          "t1": 9.2516
+        },
+        {
+          "text": "gas",
+          "t0": 9.2621,
+          "t1": 9.6728
+        },
+        {
+          "text": "forcing",
+          "t0": 9.7465,
+          "t1": 10.0729
+        },
+        {
+          "text": "it",
+          "t0": 10.0834,
+          "t1": 10.136
+        },
+        {
+          "text": "to",
+          "t0": 10.1466,
+          "t1": 10.2097
+        },
+        {
+          "text": "swirl",
+          "t0": 10.2202,
+          "t1": 10.6309
+        },
+        {
+          "text": "expand",
+          "t0": 10.7678,
+          "t1": 11.2205
+        },
+        {
+          "text": "and",
+          "t0": 11.3047,
+          "t1": 11.4732
+        },
+        {
+          "text": "rapidly",
+          "t0": 11.4838,
+          "t1": 11.8523
+        },
+        {
+          "text": "cool",
+          "t0": 11.8628,
+          "t1": 12.0839
+        },
+        {
+          "text": "down",
+          "t0": 12.0944,
+          "t1": 12.3893
+        }
+      ]
+    },
+    {
+      "id": "b4_quiet_exit",
+      "text": "By the time it escapes the end, the pressure is gone\u2014leaving just a quiet puff.",
+      "t0": 12.54,
+      "t1": 15.85,
+      "atempo": 1.12,
+      "words": [
+        {
+          "text": "By",
+          "t0": 12.54,
+          "t1": 12.5999
+        },
+        {
+          "text": "the",
+          "t0": 12.6108,
+          "t1": 12.6874
+        },
+        {
+          "text": "time",
+          "t0": 12.6983,
+          "t1": 12.9172
+        },
+        {
+          "text": "it",
+          "t0": 12.9281,
+          "t1": 13.0047
+        },
+        {
+          "text": "escapes",
+          "t0": 13.0156,
+          "t1": 13.3548
+        },
+        {
+          "text": "the",
+          "t0": 13.3658,
+          "t1": 13.4424
+        },
+        {
+          "text": "end",
+          "t0": 13.4533,
+          "t1": 13.7706
+        },
+        {
+          "text": "the",
+          "t0": 13.8034,
+          "t1": 13.9128
+        },
+        {
+          "text": "pressure",
+          "t0": 13.9238,
+          "t1": 14.263
+        },
+        {
+          "text": "is",
+          "t0": 14.274,
+          "t1": 14.3943
+        },
+        {
+          "text": "gone",
+          "t0": 14.4053,
+          "t1": 14.7554
+        },
+        {
+          "text": "leaving",
+          "t0": 14.8539,
+          "t1": 15.0946
+        },
+        {
+          "text": "just",
+          "t0": 15.1055,
+          "t1": 15.2915
+        },
+        {
+          "text": "a",
+          "t0": 15.3025,
+          "t1": 15.3462
+        },
+        {
+          "text": "quiet",
+          "t0": 15.3572,
+          "t1": 15.6635
+        },
+        {
+          "text": "puff",
+          "t0": 15.6745,
+          "t1": 15.85
+        }
+      ]
+    }
+  ]
+}

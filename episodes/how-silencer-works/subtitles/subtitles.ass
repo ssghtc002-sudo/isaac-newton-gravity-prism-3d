@@ -1,0 +1,35 @@
+[Script Info]
+Title: how-silencer-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.10,0:00:00.69,Default,,0,0,0,,When you fire
+Dialogue: 0,0:00:00.69,0:00:01.13,Default,,0,0,0,,a gun with a
+Dialogue: 0,0:00:01.13,0:00:02.23,Default,,0,0,0,,silencer the bullet
+Dialogue: 0,0:00:02.23,0:00:02.90,Default,,0,0,0,,shoots straight
+Dialogue: 0,0:00:02.90,0:00:03.42,Default,,0,0,0,,through the open
+Dialogue: 0,0:00:03.42,0:00:03.95,Default,,0,0,0,,center
+Dialogue: 0,0:00:03.95,0:00:04.64,Default,,0,0,0,,Right behind it
+Dialogue: 0,0:00:04.64,0:00:05.75,Default,,0,0,0,,superheated gas rushes
+Dialogue: 0,0:00:05.75,0:00:06.69,Default,,0,0,0,,into the silencer
+Dialogue: 0,0:00:06.69,0:00:07.43,Default,,0,0,0,,and hits angled
+Dialogue: 0,0:00:07.43,0:00:08.13,Default,,0,0,0,,metal baffles
+Dialogue: 0,0:00:08.36,0:00:09.17,Default,,0,0,0,,Each chamber traps
+Dialogue: 0,0:00:09.17,0:00:10.08,Default,,0,0,0,,the gas forcing
+Dialogue: 0,0:00:10.08,0:00:10.77,Default,,0,0,0,,it to swirl
+Dialogue: 0,0:00:10.77,0:00:11.86,Default,,0,0,0,,expand and rapidly
+Dialogue: 0,0:00:11.86,0:00:12.39,Default,,0,0,0,,cool down
+Dialogue: 0,0:00:12.54,0:00:12.93,Default,,0,0,0,,By the time
+Dialogue: 0,0:00:12.93,0:00:13.80,Default,,0,0,0,,it escapes the end
+Dialogue: 0,0:00:13.80,0:00:14.85,Default,,0,0,0,,the pressure is gone
+Dialogue: 0,0:00:14.85,0:00:15.67,Default,,0,0,0,,leaving just a quiet
+Dialogue: 0,0:00:15.62,0:00:15.70,Default,,0,0,0,,puff

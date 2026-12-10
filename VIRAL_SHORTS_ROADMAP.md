@@ -39,7 +39,7 @@ Permanent studio memory for **`Goyal S Mo`** YouTube Shorts. Every episode follo
 | 29 | `woodpecker-brain` | Why a Woodpecker's Brain Never Explodes at 1,200 G's | ⬜ TODO |
 | 30 | `black-hole-fall` | What You Would Actually See Falling Into a Black Hole | ⬜ TODO |
 
-Already shipped outside this roadmap: `how-grenade-works` (✅ 4K), `how-stitches-work` (✅ 4K), `how-nuke-works` (✅ 4K V5.2 `2160×3840 @ 60fps`, `renders-how-nuke-works-v5-4k`).
+Already shipped outside this roadmap: `how-silencer-works` (✅ 4K V8.2 `2160×3840 @ 60fps`, `v8.2-sagemaker-4k`), `how-nuke-works` (✅ 4K V5.2 `2160×3840 @ 60fps`, `renders-how-nuke-works-v5-4k`), `how-grenade-works` (✅ 4K), `how-stitches-work` (✅ 4K).
 
 ---
 
