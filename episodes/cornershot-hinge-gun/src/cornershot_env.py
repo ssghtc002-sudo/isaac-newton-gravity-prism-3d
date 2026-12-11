@@ -1,4 +1,4 @@
-"""cornershot_env.py — Mode C Urban Tactical Concrete Courtyard HDRI, Corner Pillar & Lighting (<= 300 lines)."""
+"""cornershot_env.py — Mode C Urban Tactical Concrete Courtyard HDRI, Clean Architectural Pillar, Corridor & Silhouette Target (<= 340 lines)."""
 from __future__ import annotations
 
 import math
@@ -14,7 +14,7 @@ import cornershot_contract as C
 
 
 def _build_courtyard_world() -> Any:
-    """Real 4K `courtyard` .exr HDRI: sharp metallic IBL (1.42) + sunlit architecture camera BG (0.92)."""
+    """Real 4K `courtyard` .exr HDRI: sharp metallic IBL (1.42) + sunlit architecture camera BG (0.90)."""
     world = bpy.data.worlds.new("CornerShot_CourtyardWorld")
     bpy.context.scene.world = world
     if getattr(world, "node_tree", None) is None:
@@ -51,7 +51,7 @@ def _build_courtyard_world() -> Any:
         return bg
 
     bg_ibl = _branch(1.42, (0.0, 0.0, -42.0), (0.26, 0.30, 0.34, 1.0))
-    bg_cam = _branch(0.92, (-2.5, 0.0, -76.0), (0.14, 0.17, 0.21, 1.0), sat=1.12, val=0.85)
+    bg_cam = _branch(0.90, (-2.5, 0.0, -76.0), (0.14, 0.17, 0.21, 1.0), sat=1.10, val=0.84)
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -84,7 +84,7 @@ def _pbr_mat(name: str, asset_id: str, scale: float, norm_str: float, rough_mult
 
 
 def _add_urban_grime(mat: Any, coord_obj: Any) -> None:
-    """Layer local-space urban grime noise + Cycles Ambient Occlusion darkening onto hero concrete."""
+    """Layer local-space concrete weathering + Cycles Ambient Occlusion onto hero pillar."""
     nt, bsdf = mat.node_tree, mat.node_tree.nodes.get("Principled BSDF")
     if bsdf is None:
         return
@@ -93,15 +93,15 @@ def _add_urban_grime(mat: Any, coord_obj: Any) -> None:
     tc, ns, ao, ramp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeAmbientOcclusion"), nt.nodes.new("ShaderNodeValToRGB")
     if coord_obj is not None:
         tc.object = coord_obj
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 3.4, 8.0, 0.68
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 3.6, 8.0, 0.68
     ao.samples, ao.inputs["Distance"].default_value = 8, 0.24
-    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.24, (0.42, 0.41, 0.39, 1.0)
+    ramp.color_ramp.elements[0].position, ramp.color_ramp.elements[0].color = 0.24, (0.44, 0.43, 0.41, 1.0)
     ramp.color_ramp.elements[1].position, ramp.color_ramp.elements[1].color = 0.76, (1.0, 0.99, 0.97, 1.0)
     nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
     nt.links.new(ns.outputs["Fac"], ramp.inputs["Fac"])
     mg, ma = nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeMix")
-    mg.data_type, mg.blend_type, mg.inputs[0].default_value = "RGBA", "MULTIPLY", 0.52
-    ma.data_type, ma.blend_type, ma.inputs[0].default_value = "RGBA", "MULTIPLY", 0.62
+    mg.data_type, mg.blend_type, mg.inputs[0].default_value = "RGBA", "MULTIPLY", 0.48
+    ma.data_type, ma.blend_type, ma.inputs[0].default_value = "RGBA", "MULTIPLY", 0.58
     if src_sock is not None:
         nt.links.remove(bc_in.links[0])
         nt.links.new(src_sock, mg.inputs[6])
@@ -114,9 +114,9 @@ def _add_urban_grime(mat: Any, coord_obj: Any) -> None:
 
 
 def _build_courtyard_materials(coord_obj: Any) -> dict[str, Any]:
-    """Poly Haven 2K concrete & dark wet asphalt PBR + rebar, anchor iron, amber lamp & sunlit dust."""
+    """Poly Haven 2K concrete & gritty urban asphalt PBR + steel doorframe, tactical target & warm bulkhead lamp."""
     conc_id, asph_id = C.ASSET_IDS.get("pbr_concrete", "concrete_floor_worn_001"), C.ASSET_IDS.get("pbr_asphalt", "asphalt_pit_lane")
-    pillar_mat = _pbr_mat("Mat_Hero_ConcretePillar", conc_id, 1.15, 1.05, 0.96, (0.68, 0.66, 0.62, 1.0), 0.0, 0.2, (0.28, 0.27, 0.25, 1.0), 0.84, coord_obj)
+    pillar_mat = _pbr_mat("Mat_Hero_ConcretePillar", conc_id, 1.25, 1.22, 0.96, (0.64, 0.62, 0.59, 1.0), 0.0, 0.2, (0.28, 0.27, 0.25, 1.0), 0.86, coord_obj)
     _add_urban_grime(pillar_mat, coord_obj)
 
     m_dust = bpy.data.materials.new("Mat_BG_UrbanDustMote")
@@ -125,7 +125,7 @@ def _build_courtyard_materials(coord_obj: Any) -> dict[str, Any]:
     dnt.nodes.clear()
     dout, dbsdf, dlp, dtr, dmix = (dnt.nodes.new("ShaderNodeOutputMaterial"), dnt.nodes.new("ShaderNodeBsdfPrincipled"), dnt.nodes.new("ShaderNodeLightPath"), dnt.nodes.new("ShaderNodeBsdfTransparent"), dnt.nodes.new("ShaderNodeMixShader"))
     dbsdf.inputs["Base Color"].default_value, dbsdf.inputs["Roughness"].default_value, dbsdf.inputs["Transmission Weight"].default_value = (1.0, 0.94, 0.82, 1.0), 0.18, 0.72
-    dbsdf.inputs["Emission Color"].default_value, dbsdf.inputs["Emission Strength"].default_value = (1.0, 0.91, 0.74, 1.0), 0.55
+    dbsdf.inputs["Emission Color"].default_value, dbsdf.inputs["Emission Strength"].default_value = (1.0, 0.91, 0.74, 1.0), 0.50
     dnt.links.new(dlp.outputs["Is Shadow Ray"], dmix.inputs["Fac"])
     dnt.links.new(dbsdf.outputs["BSDF"], dmix.inputs[1])
     dnt.links.new(dtr.outputs["BSDF"], dmix.inputs[2])
@@ -133,122 +133,168 @@ def _build_courtyard_materials(coord_obj: Any) -> dict[str, Any]:
 
     return {
         "pillar_concrete": pillar_mat,
-        "wall_concrete": _pbr_mat("Mat_BG_CourtyardConcrete", conc_id, 0.52, 0.88, 1.04, (0.44, 0.43, 0.41, 1.0), 0.0, 0.2, (0.18, 0.18, 0.17, 1.0), 0.86, coord_obj),
-        "asphalt": _pbr_mat("Mat_BG_WetAsphalt", asph_id, 0.45, 0.90, 0.62, (0.18, 0.19, 0.21, 1.0), 0.55, 0.14, (0.045, 0.048, 0.052, 1.0), 0.42, coord_obj),
+        "pillar_chip": _pbr_mat("Mat_Hero_ConcreteChip", conc_id, 2.20, 1.30, 1.02, (0.48, 0.46, 0.43, 1.0), 0.0, 0.2, (0.20, 0.19, 0.18, 1.0), 0.90, coord_obj),
+        "wall_concrete": _pbr_mat("Mat_BG_CourtyardConcrete", conc_id, 0.56, 0.95, 1.04, (0.46, 0.45, 0.43, 1.0), 0.0, 0.2, (0.20, 0.19, 0.18, 1.0), 0.88, coord_obj),
+        "asphalt": _pbr_mat("Mat_BG_WetAsphalt", asph_id, 0.50, 1.12, 0.84, (0.16, 0.17, 0.19, 1.0), 0.22, 0.24, (0.042, 0.045, 0.049, 1.0), 0.56, coord_obj),
         "rebar_rust": _simple_mat("Mat_Hero_ExposedRebar", (0.145, 0.052, 0.024, 1.0), 0.62, met=0.72),
-        "anchor_steel": _simple_mat("Mat_Env_DarkSteel", (0.055, 0.058, 0.062, 1.0), 0.42, met=0.88),
-        "lamp_amber": _simple_mat("Mat_BG_StreetLampAmber", (1.0, 0.58, 0.18, 1.0), 0.10, emit=14.0),
+        "anchor_steel": _simple_mat("Mat_Env_DarkSteel", (0.052, 0.056, 0.062, 1.0), 0.38, met=0.88),
+        "target_board": _simple_mat("Mat_BG_TargetCardboard", (0.24, 0.19, 0.13, 1.0), 0.90, met=0.0),
+        "target_sil": _simple_mat("Mat_BG_TargetSilhouette", (0.022, 0.025, 0.028, 1.0), 0.84, met=0.0),
+        "target_ring": _simple_mat("Mat_BG_TargetRing", (0.42, 0.045, 0.025, 1.0), 0.72, met=0.0, emit=0.0),
+        "lamp_amber": _simple_mat("Mat_BG_StreetLampAmber", (1.0, 0.62, 0.22, 1.0), 0.10, emit=16.0),
         "dust_mote": m_dust,
     }
 
 
-def _link_mesh(col: Any, name: str, bm: Any, mat: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), smooth: bool = True, cast_shadow: bool = False) -> Any:
+def _link_mesh(col: Any, name: str, bm: Any, mat: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), smooth: bool = True, cast_shadow: bool = False, weighted_normals: bool = False) -> Any:
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     me = bpy.data.meshes.new(name)
-    me.materials.append(mat)
+    for m in (mat if isinstance(mat, (list, tuple)) else (mat,)):
+        if m is not None:
+            me.materials.append(m)
     bm.to_mesh(me)
     bm.free()
-    if smooth:
-        for p in me.polygons:
-            p.use_smooth = True
+    for p in me.polygons:
+        p.use_smooth = bool(smooth)
     obj = bpy.data.objects.new(name, me)
     obj.location, obj.rotation_euler, obj.visible_shadow = Vector(loc), tuple(math.radians(a) for a in rot_deg), cast_shadow
+    if weighted_normals:
+        wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+        wn.keep_sharp = True
     col.objects.link(obj)
     return obj
 
 
 def _build_hero_concrete_pillar(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Hero tactical concrete corner pillar strictly inside PILLAR_MIN..PILLAR_MAX + rebar & tie anchors."""
+    """Strictly planar beveled architectural concrete corner pillar (ZERO diagonal triangulation creases!)."""
     (x0, y0, z0), (x1, y1, z1) = C.PILLAR_MIN, C.PILLAR_MAX
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0)
-    bmesh.ops.scale(bm, vec=Vector((x1 - x0, y1 - y0, z1 - z0)), verts=bm.verts)
-    bmesh.ops.translate(bm, vec=Vector(((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5)), verts=bm.verts)
-    lead = [e for e in bm.edges if all(abs(v.co.x - x1) < 1e-4 and abs(v.co.y - y0) < 1e-4 for v in e.verts)]
-    if lead:
-        bmesh.ops.bevel(bm, geom=lead, offset=0.014, segments=3, affect="EDGES")
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(((x0 + x1) * 0.5, (y0 + y1) * 0.5, (z0 + z1) * 0.5)) @ Matrix.Diagonal((x1 - x0, y1 - y0, z1 - z0, 1.0)))
+    # Uniform architectural 11mm 3-segment bevel across all 12 edges + WeightedNormal -> ZERO shading facets!
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.011, segments=3, affect="EDGES", clamp_overlap=True)
+    body = _link_mesh(col, "Hero_ConcretePillar", bm, mats["pillar_concrete"], smooth=True, cast_shadow=True, weighted_normals=True)
 
-    for zc in (-1.10, -0.60, -0.34, -0.24, -0.20, -0.16, -0.12, -0.08, -0.04, 0.0, 0.04, 0.08, 0.12, 0.16, 0.20, 0.26, 0.34, 0.56, 0.92, 1.35):
-        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=Vector((0.0, 0.0, zc)), plane_no=Vector((0.0, 0.0, 1.0)))
-    for xc in (-0.36, -0.22, -0.09, -0.03):
-        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=Vector((xc, 0.0, 0.0)), plane_no=Vector((1.0, 0.0, 0.0)))
-    for yc in (0.22, 0.28, 0.38, 0.56):
-        bmesh.ops.bisect_plane(bm, geom=list(bm.verts) + list(bm.edges) + list(bm.faces), plane_co=Vector((0.0, yc, 0.0)), plane_no=Vector((0.0, 1.0, 0.0)))
-
+    # Crisp architectural formwork reveal seams + subtle weathered concrete corner plaster chips (strictly within bounds)
+    bm_ch = bmesh.new()
+    for z_seam in (-0.24, 0.26):
+        bmesh.ops.create_cube(bm_ch, size=1.0, matrix=Matrix.Translation(((x0 + x1) * 0.5 + 0.002, y0 + 0.0025, z_seam)) @ Matrix.Diagonal((x1 - x0 - 0.018, 0.003, 0.005, 1.0)))
+        bmesh.ops.create_cube(bm_ch, size=1.0, matrix=Matrix.Translation((x1 - 0.0025, (y0 + y1) * 0.5 - 0.002, z_seam)) @ Matrix.Diagonal((0.003, y1 - y0 - 0.018, 0.005, 1.0)))
     rng = random.Random(7063)
-    for v in bm.verts:
-        if (x1 - v.co.x) < 0.048 and (v.co.y - y0) < 0.048 and (-0.22 <= v.co.z <= 0.24):
-            spall = 0.014 * math.exp(-((v.co.z - 0.125) / 0.052) ** 2) + 0.011 * math.exp(-((v.co.z + 0.145) / 0.046) ** 2)
-            chip = max(0.0, (spall + rng.uniform(0.0, 0.0028)) * (1.0 - max(x1 - v.co.x, v.co.y - y0) / 0.052))
-            v.co.x, v.co.y = v.co.x - chip, v.co.y + chip
-        if abs(v.co.z + 0.24) < 0.004 or abs(v.co.z - 0.26) < 0.004:
-            if abs(v.co.y - y0) < 0.004:
-                v.co.y += 0.0035
-            if abs(v.co.x - x1) < 0.004:
-                v.co.x -= 0.0035
-        v.co = Vector((C.clamp(v.co.x, x0, x1), C.clamp(v.co.y, y0, y1), C.clamp(v.co.z, z0, z1)))
-    body = _link_mesh(col, "Hero_ConcretePillar", bm, mats["pillar_concrete"], smooth=False, cast_shadow=True)
+    for rz, n_chips in ((0.125, 7), (-0.145, 6)):
+        for k in range(n_chips):
+            cz = rz + (k - n_chips * 0.5) * 0.014 + rng.uniform(-0.003, 0.003)
+            sx, sy, sz = rng.uniform(0.010, 0.018), rng.uniform(0.010, 0.018), rng.uniform(0.010, 0.022)
+            mx = Matrix.Translation((x1 - 0.006 - sx * 0.35, y0 + 0.006 + sy * 0.35, cz)) @ Matrix.Rotation(math.radians(rng.uniform(-22, 22)), 4, "Z") @ Matrix.Diagonal((sx, sy, sz, 1.0))
+            bmesh.ops.create_cube(bm_ch, size=1.0, matrix=mx)
+    bmesh.ops.bevel(bm_ch, geom=list(bm_ch.edges), offset=0.0014, segments=2, affect="EDGES", clamp_overlap=True)
+    chips = _link_mesh(col, "Hero_ConcretePillar_WeatheredChips", bm_ch, mats["pillar_chip"], smooth=False, cast_shadow=True)
 
+    # Exposed rusted steel rebar nested cleanly inside the weathered corner pockets
     bm_rb = bmesh.new()
-    for rz, rlen in ((0.125, 0.105), (-0.145, 0.088)):
-        cx, cy = x1 - 0.0095, y0 + 0.0095
-        bmesh.ops.create_cone(bm_rb, cap_ends=True, cap_tris=False, segments=14, radius1=0.0046, radius2=0.0046, depth=rlen, matrix=Matrix.Translation((cx, cy, rz)))
+    for rz, rlen in ((0.125, 0.095), (-0.145, 0.082)):
+        cx, cy = x1 - 0.0065, y0 + 0.0065
+        bmesh.ops.create_cone(bm_rb, cap_ends=True, cap_tris=False, segments=16, radius1=0.0042, radius2=0.0042, depth=rlen, matrix=Matrix.Translation((cx, cy, rz)))
         for k in range(-3, 4):
-            bmesh.ops.create_cone(bm_rb, cap_ends=True, cap_tris=False, segments=12, radius1=0.0054, radius2=0.0054, depth=0.0035, matrix=Matrix.Translation((cx, cy, rz + k * 0.011)))
+            bmesh.ops.create_cone(bm_rb, cap_ends=True, cap_tris=False, segments=12, radius1=0.0050, radius2=0.0050, depth=0.0030, matrix=Matrix.Translation((cx, cy, rz + k * 0.011)))
     rebar = _link_mesh(col, "Hero_ConcretePillar_Rebar", bm_rb, mats["rebar_rust"], smooth=True, cast_shadow=True)
 
+    # Formwork steel tie-rod anchor plates on both faces
     bm_an, rot_y, rot_x = bmesh.new(), Matrix.Rotation(math.radians(90.0), 4, "X"), Matrix.Rotation(math.radians(90.0), 4, "Y")
     for az in (0.16, -0.20):
-        for seg, rad, dep, mtr in ((16, 0.018, 0.004, Matrix.Translation((-0.22, y0 + 0.004, az)) @ rot_y), (6, 0.0085, 0.005, Matrix.Translation((-0.22, y0 + 0.003, az)) @ rot_y), (16, 0.018, 0.004, Matrix.Translation((x1 - 0.004, 0.36, az)) @ rot_x), (6, 0.0085, 0.005, Matrix.Translation((x1 - 0.003, 0.36, az)) @ rot_x)):
+        for seg, rad, dep, mtr in ((16, 0.018, 0.004, Matrix.Translation((-0.22, y0 + 0.002, az)) @ rot_y), (6, 0.0085, 0.005, Matrix.Translation((-0.22, y0 + 0.001, az)) @ rot_y),
+                                   (16, 0.018, 0.004, Matrix.Translation((x1 - 0.002, 0.36, az)) @ rot_x), (6, 0.0085, 0.005, Matrix.Translation((x1 - 0.001, 0.36, az)) @ rot_x)):
             bmesh.ops.create_cone(bm_an, cap_ends=True, cap_tris=False, segments=seg, radius1=rad, radius2=rad, depth=dep, matrix=mtr)
     anchors = _link_mesh(col, "Hero_ConcretePillar_Anchors", bm_an, mats["anchor_steel"], smooth=False, cast_shadow=True)
-    return {"body": body, "rebar": rebar, "anchors": anchors}
+    return {"body": body, "chips": chips, "rebar": rebar, "anchors": anchors}
+
+
+def _build_corridor_and_target(col: Any, mats: dict[str, Any]) -> Any:
+    """Build downrange concrete corridor, steel doorway frame & 3D tactical human-silhouette target stand."""
+    # Downrange concrete corridor framing walls & recessed steel doorway opening centered at (-0.10, 4.65)
+    for wname, dims, loc, rot, mat_k in (
+        ("BG_Corridor_LeftWall", (2.40, 0.42, 2.90), (-1.92, 4.65, 1.12), (0.0, 0.0, 2.0), "wall_concrete"),
+        ("BG_Corridor_RightWall", (2.60, 0.42, 2.90), (1.78, 4.65, 1.12), (0.0, 0.0, -2.0), "wall_concrete"),
+        ("BG_Corridor_Lintel", (1.65, 0.44, 0.95), (-0.10, 4.65, 2.08), (0.0, 0.0, 0.0), "wall_concrete"),
+        ("BG_Corridor_BackHall", (4.60, 0.35, 2.95), (-0.10, 7.60, 1.12), (0.0, 0.0, 0.0), "wall_concrete"),
+        ("BG_DoorFrame_Left", (0.08, 0.48, 1.98), (-0.72, 4.62, 0.67), (0.0, 0.0, 0.0), "anchor_steel"),
+        ("BG_DoorFrame_Right", (0.08, 0.48, 1.98), (0.52, 4.62, 0.67), (0.0, 0.0, 0.0), "anchor_steel"),
+        ("BG_DoorFrame_Top", (1.32, 0.48, 0.09), (-0.10, 4.62, 1.62), (0.0, 0.0, 0.0), "anchor_steel"),
+    ):
+        bm_w = bmesh.new()
+        bmesh.ops.create_cube(bm_w, size=1.0, matrix=Matrix.Diagonal((*dims, 1.0)))
+        bmesh.ops.bevel(bm_w, geom=list(bm_w.edges), offset=0.010, segments=2, affect="EDGES", clamp_overlap=True)
+        _link_mesh(col, wname, bm_w, mats[mat_k], loc, rot, smooth=True, weighted_normals=True)
+
+    # Warm overhead industrial corridor bulkhead sconce above doorway
+    bm_lm = bmesh.new()
+    bmesh.ops.create_cube(bm_lm, size=1.0, matrix=Matrix.Diagonal((0.36, 0.08, 0.07, 1.0)))
+    bmesh.ops.bevel(bm_lm, geom=list(bm_lm.edges), offset=0.008, segments=2, affect="EDGES", clamp_overlap=True)
+    _link_mesh(col, "BG_Corridor_BulkheadLight", bm_lm, mats["lamp_amber"], (-0.10, 4.38, 1.46))
+
+    # Real 3D Tactical Human-Silhouette Target Stand downrange at (-0.12, 3.85, -0.32) (matches live LCD view!)
+    tx, ty, tz = -0.12, 3.85, -0.32
+    bm_st = bmesh.new()
+    for loc, dims in (((0.0, 0.035, 0.025), (0.48, 0.34, 0.030)), ((0.0, 0.032, 0.38), (0.030, 0.030, 0.72))):
+        bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation(loc) @ Matrix.Diagonal((*dims, 1.0)))
+    bmesh.ops.bevel(bm_st, geom=list(bm_st.edges), offset=0.004, segments=2, affect="EDGES", clamp_overlap=True)
+    _link_mesh(col, "BG_Target_SteelStand", bm_st, mats["anchor_steel"], (tx, ty, tz), (0.0, 0.0, -8.0), smooth=False, cast_shadow=True)
+
+    # Cardboard target backer + dark human silhouette torso/shoulders/rounded head + subtle bullseye circle
+    bm_tg = bmesh.new()
+    for loc, dims, mi in (
+        ((0.0, 0.014, 0.72), (0.44, 0.014, 0.68), 0),  # IPSC cardboard backer
+        ((0.0, 0.002, 0.66), (0.30, 0.008, 0.40), 1),  # Silhouette torso
+        ((0.0, 0.002, 0.85), (0.24, 0.008, 0.07), 1),  # Shoulders
+        ((0.0, 0.002, 0.90), (0.07, 0.008, 0.05), 1),  # Neck
+    ):
+        for v in bmesh.ops.create_cube(bm_tg, size=1.0, matrix=Matrix.Translation(loc) @ Matrix.Diagonal((*dims, 1.0)))["verts"]:
+            for f in v.link_faces:
+                f.material_index = mi
+    for v in bmesh.ops.create_cone(bm_tg, cap_ends=True, cap_tris=False, segments=20, radius1=0.068, radius2=0.068, depth=0.008,
+                                   matrix=Matrix.Translation((0.0, 0.002, 0.96)) @ Matrix.Rotation(math.pi * 0.5, 4, "X") @ Matrix.Diagonal((0.92, 1.15, 1.0, 1.0)))["verts"]:
+        for f in v.link_faces:
+            f.material_index = 1
+    for v in bmesh.ops.create_cone(bm_tg, cap_ends=True, cap_tris=False, segments=20, radius1=0.048, radius2=0.048, depth=0.004,
+                                   matrix=Matrix.Translation((0.0, -0.003, 0.73)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))["verts"]:
+        for f in v.link_faces:
+            f.material_index = 2
+    bmesh.ops.bevel(bm_tg, geom=list(bm_tg.edges), offset=0.002, segments=2, affect="EDGES", clamp_overlap=True)
+    return _link_mesh(col, "BG_Target_Silhouette", bm_tg, (mats["target_board"], mats["target_sil"], mats["target_ring"]), (tx, ty, tz), (0.0, 0.0, -8.0), smooth=False, cast_shadow=True)
 
 
 def _build_courtyard_background(col: Any, mats: dict[str, Any]) -> Any:
-    """Dark wet asphalt ground (Z=-0.32m), distant barriers/walls, amber street-lamp bokeh & 24 dust motes."""
+    """Gritty urban concrete/asphalt floor (Z=-0.32m), tactical barriers, corridor & target stand + dust motes."""
     bm_g = bmesh.new()
     bmesh.ops.create_grid(bm_g, x_segments=36, y_segments=28, size=1.0)
     for v in bm_g.verts:
         gx, gy = v.co.x * 6.5, 4.45 + v.co.y * 6.05
-        v.co = Vector((gx, gy, min(-0.314, -0.320 + 0.004 * math.sin(gx * 1.4 + gy * 0.9) + 0.002 * math.cos(gx * 3.1 - gy * 2.2))))
+        v.co = Vector((gx, gy, min(-0.314, -0.320 + 0.003 * math.sin(gx * 1.4 + gy * 0.9) + 0.002 * math.cos(gx * 3.1 - gy * 2.2))))
     _link_mesh(col, "BG_Courtyard_AsphaltGround", bm_g, mats["asphalt"], smooth=True)
 
     prof = ((-0.24, 0.0), (0.24, 0.0), (0.24, 0.14), (0.11, 0.34), (0.08, 0.78), (-0.08, 0.78), (-0.11, 0.34), (-0.24, 0.14))
-    for idx, (bx, by, blen, yaw) in enumerate(((-1.65, 3.35, 1.85, 8.0), (1.15, 3.65, 1.95, -11.0), (2.85, 4.75, 1.90, -24.0), (-2.95, 4.85, 1.90, 18.0)), start=1):
+    for idx, (bx, by, blen, yaw) in enumerate(((-1.95, 3.10, 1.85, 8.0), (1.75, 3.35, 1.90, -14.0), (3.05, 4.95, 1.90, -24.0)), start=1):
         bm_b = bmesh.new()
         v0, v1 = [bm_b.verts.new((-blen * 0.5, py, pz)) for py, pz in prof], [bm_b.verts.new((blen * 0.5, py, pz)) for py, pz in prof]
-        bm_b.faces.new(list(reversed(v0)))
-        bm_b.faces.new(v1)
+        bm_b.faces.new(list(reversed(v0))); bm_b.faces.new(v1)
         for i in range(len(prof)):
             bm_b.faces.new((v0[i], v1[i], v1[(i + 1) % len(prof)], v0[(i + 1) % len(prof)]))
         bmesh.ops.bevel(bm_b, geom=list(bm_b.edges), offset=0.012, segments=2, affect="EDGES")
-        _link_mesh(col, f"BG_JerseyBarrier_{idx:02d}", bm_b, mats["wall_concrete"], (bx, by, -0.32), (0.0, 0.0, yaw), smooth=False)
+        _link_mesh(col, f"BG_JerseyBarrier_{idx:02d}", bm_b, mats["wall_concrete"], (bx, by, -0.32), (0.0, 0.0, yaw), smooth=True, weighted_normals=True)
 
-    for wname, dims, loc, rot in (
-        ("BG_Courtyard_WallLeft", (4.8, 0.45, 2.85), (-2.85, 6.85, 1.10), (0.0, 0.0, 3.0)),
-        ("BG_Courtyard_WallRight", (4.4, 0.45, 2.95), (3.55, 7.25, 1.15), (0.0, 0.0, -5.0)),
-        ("BG_Courtyard_BackCurb", (7.8, 0.42, 0.92), (0.45, 9.20, 0.14), (0.0, 0.0, 0.0)),
-        ("BG_Courtyard_PilasterL", (0.44, 0.58, 3.10), (-0.52, 6.62, 1.23), (0.0, 0.0, 3.0)),
-        ("BG_Courtyard_PilasterR", (0.44, 0.58, 3.10), (1.42, 7.04, 1.23), (0.0, 0.0, -5.0)),
-    ):
-        bm_w = bmesh.new()
-        bmesh.ops.create_cube(bm_w, size=1.0)
-        bmesh.ops.scale(bm_w, vec=Vector(dims), verts=bm_w.verts)
-        bmesh.ops.bevel(bm_w, geom=list(bm_w.edges), offset=0.018, segments=2, affect="EDGES")
-        _link_mesh(col, wname, bm_w, mats["wall_concrete"], loc, rot, smooth=False)
+    _build_corridor_and_target(col, mats)
 
-    for idx, (lx, ly, lz) in enumerate(((-1.12, 5.20, 0.92), (1.58, 6.35, 1.06), (0.44, 8.65, 1.22)), start=1):
+    for idx, (lx, ly, lz) in enumerate(((-1.35, 5.20, 0.96), (1.58, 6.20, 1.06)), start=1):
         bm_p, bm_h, bm_o = bmesh.new(), bmesh.new(), bmesh.new()
         bmesh.ops.create_cone(bm_p, cap_ends=True, cap_tris=False, segments=14, radius1=0.036, radius2=0.028, depth=lz + 0.42)
         bmesh.ops.create_cone(bm_h, cap_ends=True, cap_tris=False, segments=18, radius1=0.088, radius2=0.034, depth=0.055)
-        bmesh.ops.create_icosphere(bm_o, subdivisions=3, radius=0.064)
+        bmesh.ops.create_icosphere(bm_o, subdivisions=3, radius=0.058)
         _link_mesh(col, f"BG_StreetLamp_{idx}_Pole", bm_p, mats["anchor_steel"], (lx, ly + 0.14, (lz - 0.32) * 0.5))
         _link_mesh(col, f"BG_StreetLamp_{idx}_Hood", bm_h, mats["anchor_steel"], (lx, ly, lz + 0.055))
         _link_mesh(col, f"BG_StreetLamp_{idx}_AmberOrb", bm_o, mats["lamp_amber"], (lx, ly, lz))
 
     rng, bm_d = random.Random(7077), bmesh.new()
-    for _ in range(24):
-        bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=rng.uniform(0.0014, 0.0027), matrix=Matrix.Translation((rng.uniform(-0.34, 0.62), rng.uniform(0.50, 2.20), rng.uniform(-0.18, 0.34))))
+    for _ in range(22):
+        bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=rng.uniform(0.0014, 0.0025), matrix=Matrix.Translation((rng.uniform(-0.34, 0.62), rng.uniform(0.50, 2.20), rng.uniform(-0.18, 0.34))))
     dust = _link_mesh(col, "BG_Urban_DustMotes", bm_d, mats["dust_mote"])
     for f, pos in ((1, (0.0, 0.0, 0.0)), (C.TOTAL_FRAMES, (0.024, 0.009, 0.018))):
         dust.location = pos
@@ -281,7 +327,7 @@ def _create_sun(col: Any, name: str, aim_dir: tuple[float, float, float], energy
 
 
 def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble 4K `courtyard` HDRI, hero tactical concrete corner pillar, urban courtyard BG & 6 cinema lights."""
+    """Assemble 4K `courtyard` HDRI, clean beveled concrete pillar, downrange corridor/target & 7 cinema lights."""
     del mats
     world = _build_courtyard_world()
     coord_obj = local_roots.get("env") or local_roots.get("stage1") or next(iter(local_roots.values()), None)
@@ -294,6 +340,7 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
         "under_fill": _create_area_light(col, "Light_Chassis_UnderFill", (-0.05, -0.62, -0.68), (0.0, 0.04, -0.03), 11.0, (0.76, 0.84, 0.92), 1.50, 120.0, 0.35),
         "glock_rim": _create_area_light(col, "Light_FrontGlock_Rim", (0.58, 0.64, 0.46), (0.16, 0.24, 0.0), 22.0, (1.0, 0.90, 0.74), 1.05, 92.0, 0.50),
         "cover_fill": _create_area_light(col, "Light_RearCover_Key", (-0.62, -0.74, 0.42), (-0.18, -0.04, 0.0), 14.0, (0.86, 0.91, 0.98), 1.40, 112.0, 0.40),
+        "corridor_lamp": _create_area_light(col, "Light_Corridor_TargetKey", (-0.10, 3.30, 1.32), (-0.12, 3.85, 0.38), 45.0, (1.0, 0.82, 0.56), 0.75, 95.0, 0.35),
     }
-    print(f"[Env] Built 4K courtyard HDRI + Hero Concrete Corner Pillar + Urban Courtyard BG + {len(lights)} lights", flush=True)
+    print(f"[Env] Built 4K courtyard HDRI + Clean Architectural Concrete Pillar + Corridor Target + {len(lights)} lights", flush=True)
     return {"world": world, "lights": lights, "bg_mats": bg_mats, "pillar": pillar, "dust": dust}

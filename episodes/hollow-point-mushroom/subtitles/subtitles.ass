@@ -12,28 +12,23 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.08,0:00:00.68,Default,,0,0,0,,Look closely at the
-Dialogue: 0,0:00:00.68,0:00:01.38,Default,,0,0,0,,tip of a hollow-point
-Dialogue: 0,0:00:01.38,0:00:01.97,Default,,0,0,0,,bullet that tiny
-Dialogue: 0,0:00:01.97,0:00:02.71,Default,,0,0,0,,scooped-out nose hides
-Dialogue: 0,0:00:02.71,0:00:03.58,Default,,0,0,0,,six razor-thin copper
-Dialogue: 0,0:00:03.58,0:00:03.82,Default,,0,0,0,,cuts
-Dialogue: 0,0:00:04.05,0:00:04.43,Default,,0,0,0,,The instant it
-Dialogue: 0,0:00:04.43,0:00:05.10,Default,,0,0,0,,hits soft gel
-Dialogue: 0,0:00:05.10,0:00:05.91,Default,,0,0,0,,intense fluid pressure
-Dialogue: 0,0:00:05.91,0:00:06.80,Default,,0,0,0,,rushes inside the hollow
-Dialogue: 0,0:00:06.80,0:00:07.58,Default,,0,0,0,,nose like a hydraulic
-Dialogue: 0,0:00:07.58,0:00:07.80,Default,,0,0,0,,wedge
-Dialogue: 0,0:00:08.05,0:00:08.48,Default,,0,0,0,,From the inside
-Dialogue: 0,0:00:08.48,0:00:08.95,Default,,0,0,0,,out all six
-Dialogue: 0,0:00:08.95,0:00:09.64,Default,,0,0,0,,copper petals peel
-Dialogue: 0,0:00:09.64,0:00:10.38,Default,,0,0,0,,violently backward
-Dialogue: 0,0:00:10.38,0:00:10.90,Default,,0,0,0,,doubling the bullet's
-Dialogue: 0,0:00:10.90,0:00:11.80,Default,,0,0,0,,diameter into a jagged
-Dialogue: 0,0:00:11.80,0:00:12.11,Default,,0,0,0,,mushroom
-Dialogue: 0,0:00:12.60,0:00:13.12,Default,,0,0,0,,That huge surface
-Dialogue: 0,0:00:13.12,0:00:13.59,Default,,0,0,0,,area acts like a
-Dialogue: 0,0:00:13.59,0:00:14.20,Default,,0,0,0,,parachute dumping all
-Dialogue: 0,0:00:14.20,0:00:14.77,Default,,0,0,0,,its energy inside
-Dialogue: 0,0:00:14.77,0:00:15.20,Default,,0,0,0,,and stopping dead
-Dialogue: 0,0:00:15.20,0:00:15.80,Default,,0,0,0,,without passing through
+Dialogue: 0,0:00:00.09,0:00:01.34,Default,,0,0,0,,A 9mm hollow-point
+Dialogue: 0,0:00:01.34,0:00:01.92,Default,,0,0,0,,fires from the
+Dialogue: 0,0:00:01.92,0:00:02.49,Default,,0,0,0,,barrel hiding
+Dialogue: 0,0:00:02.49,0:00:03.31,Default,,0,0,0,,six razor-thin
+Dialogue: 0,0:00:03.31,0:00:03.80,Default,,0,0,0,,nose cuts
+Dialogue: 0,0:00:04.01,0:00:04.62,Default,,0,0,0,,The instant it
+Dialogue: 0,0:00:04.62,0:00:05.50,Default,,0,0,0,,strikes the target
+Dialogue: 0,0:00:05.62,0:00:06.58,Default,,0,0,0,,hydraulic pressure
+Dialogue: 0,0:00:06.58,0:00:07.51,Default,,0,0,0,,floods the scooped-out
+Dialogue: 0,0:00:07.51,0:00:07.77,Default,,0,0,0,,tip
+Dialogue: 0,0:00:08.11,0:00:09.13,Default,,0,0,0,,Inside all six
+Dialogue: 0,0:00:09.13,0:00:09.77,Default,,0,0,0,,copper petals
+Dialogue: 0,0:00:09.77,0:00:10.53,Default,,0,0,0,,peel violently
+Dialogue: 0,0:00:10.53,0:00:11.27,Default,,0,0,0,,backward into a
+Dialogue: 0,0:00:11.27,0:00:12.04,Default,,0,0,0,,jagged mushroom
+Dialogue: 0,0:00:12.56,0:00:13.18,Default,,0,0,0,,Doubling its width
+Dialogue: 0,0:00:13.18,0:00:13.73,Default,,0,0,0,,dumps all its
+Dialogue: 0,0:00:13.73,0:00:14.46,Default,,0,0,0,,energy stopping
+Dialogue: 0,0:00:14.46,0:00:15.35,Default,,0,0,0,,dead without passing
+Dialogue: 0,0:00:15.35,0:00:15.58,Default,,0,0,0,,through

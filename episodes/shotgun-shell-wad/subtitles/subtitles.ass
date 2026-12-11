@@ -12,27 +12,21 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.10,0:00:00.55,Default,,0,0,0,,When a shotgun
-Dialogue: 0,0:00:00.55,0:00:01.20,Default,,0,0,0,,fires a single
-Dialogue: 0,0:00:01.20,0:00:01.95,Default,,0,0,0,,firing pin strikes
-Dialogue: 0,0:00:01.95,0:00:02.42,Default,,0,0,0,,a red shell
-Dialogue: 0,0:00:02.42,0:00:03.05,Default,,0,0,0,,packed with nine
-Dialogue: 0,0:00:03.05,0:00:03.82,Default,,0,0,0,,heavy steel pellets
-Dialogue: 0,0:00:04.02,0:00:04.97,Default,,0,0,0,,Exploding powder slams
-Dialogue: 0,0:00:04.97,0:00:05.54,Default,,0,0,0,,a plastic cup
-Dialogue: 0,0:00:05.54,0:00:06.14,Default,,0,0,0,,called a wad
-Dialogue: 0,0:00:06.14,0:00:06.73,Default,,0,0,0,,pushing all nine
-Dialogue: 0,0:00:06.73,0:00:07.50,Default,,0,0,0,,pellets down the barrel
-Dialogue: 0,0:00:07.50,0:00:07.84,Default,,0,0,0,,together
-Dialogue: 0,0:00:08.08,0:00:08.57,Default,,0,0,0,,At the muzzle
-Dialogue: 0,0:00:08.57,0:00:09.23,Default,,0,0,0,,air resistance rips
-Dialogue: 0,0:00:09.23,0:00:09.86,Default,,0,0,0,,the four plastic
-Dialogue: 0,0:00:09.86,0:00:10.54,Default,,0,0,0,,petals open like
-Dialogue: 0,0:00:10.54,0:00:11.33,Default,,0,0,0,,a parachute releasing
-Dialogue: 0,0:00:11.33,0:00:12.10,Default,,0,0,0,,every pellet at once
-Dialogue: 0,0:00:12.58,0:00:12.96,Default,,0,0,0,,While the empty
-Dialogue: 0,0:00:12.96,0:00:13.65,Default,,0,0,0,,plastic cup tumbles
-Dialogue: 0,0:00:13.65,0:00:14.54,Default,,0,0,0,,away nine supersonic
-Dialogue: 0,0:00:14.54,0:00:15.12,Default,,0,0,0,,pellets fan out
-Dialogue: 0,0:00:15.12,0:00:15.76,Default,,0,0,0,,into a devastating
-Dialogue: 0,0:00:15.76,0:00:15.88,Default,,0,0,0,,wall of lead
+Dialogue: 0,0:00:00.09,0:00:00.78,Default,,0,0,0,,Pull a shotgun
+Dialogue: 0,0:00:00.78,0:00:01.70,Default,,0,0,0,,trigger and one
+Dialogue: 0,0:00:01.70,0:00:02.55,Default,,0,0,0,,red shell packs
+Dialogue: 0,0:00:02.55,0:00:03.58,Default,,0,0,0,,nine steel pellets
+Dialogue: 0,0:00:04.01,0:00:04.76,Default,,0,0,0,,Blazing powder
+Dialogue: 0,0:00:04.76,0:00:05.66,Default,,0,0,0,,slams a plastic
+Dialogue: 0,0:00:05.66,0:00:06.58,Default,,0,0,0,,wad launching
+Dialogue: 0,0:00:06.58,0:00:07.40,Default,,0,0,0,,every pellet down
+Dialogue: 0,0:00:07.40,0:00:07.85,Default,,0,0,0,,the barrel
+Dialogue: 0,0:00:08.11,0:00:09.01,Default,,0,0,0,,Past the muzzle
+Dialogue: 0,0:00:09.01,0:00:09.63,Default,,0,0,0,,air rips four
+Dialogue: 0,0:00:09.63,0:00:10.47,Default,,0,0,0,,plastic petals
+Dialogue: 0,0:00:10.55,0:00:11.08,Default,,0,0,0,,open like a
+Dialogue: 0,0:00:11.08,0:00:11.61,Default,,0,0,0,,parachute
+Dialogue: 0,0:00:12.56,0:00:13.19,Default,,0,0,0,,The empty cup
+Dialogue: 0,0:00:13.19,0:00:14.06,Default,,0,0,0,,drops away while
+Dialogue: 0,0:00:14.06,0:00:14.97,Default,,0,0,0,,nine pellets spread
+Dialogue: 0,0:00:14.97,0:00:15.61,Default,,0,0,0,,into impact

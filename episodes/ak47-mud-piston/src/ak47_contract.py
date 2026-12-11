@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "ak47-mud-piston"
-AUDIO_VERSION = "v1_ak47_mud_piston_16s"
+AUDIO_VERSION = "v3_mud_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = TOTAL_FRAMES / FPS
@@ -38,8 +38,8 @@ BORE_Y, BORE_Z = 0.0, 0.0
 EJECT_PORT_POS = (-0.015, -0.018, 0.010)
 PISTON_HEAD_X0, PISTON_STROKE_M, BOLT_UNLOCK_DEG = 0.228, -0.105, 35.0
 RECOIL_SPRING_REAR_X = -0.192
-BRAND_MARK = "GOYAL S MO • 7.62"
-BRAND_POS = (0.019, -0.0141, -0.0145)
+BRAND_MARK = "GOYAL S MO AK-47"
+BRAND_POS = (0.017, -0.0142, -0.0152)
 
 # 4 Seamless One-Take Beats (ZERO hard cuts — 60 fps, 960 frames = 16.00s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -77,20 +77,20 @@ EV: dict[str, int] = {
 
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
-        "id": "b1_bore_race", "start_s": 0.10, "max_end_s": 3.85, "rate": "+4%",
-        "text": "When you fire an AK-47, the bullet races down the barrel past a tiny gas port.",
+        "id": "b1_bore_race", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+        "text": "When an AK-47 fires in thick mud, the bullet rips down the barrel.",
     },
     {
-        "id": "b2_gas_piston", "start_s": 3.95, "max_end_s": 7.95, "rate": "+4%",
-        "text": "Superheated gas blasts upward through the tube, slamming a heavy steel piston straight backward.",
+        "id": "b2_gas_piston", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+        "text": "Blazing gas shoots up the port, slamming a heavy steel piston straight back.",
     },
     {
-        "id": "b3_bolt_mud_eject", "start_s": 8.10, "max_end_s": 12.25, "rate": "+6%",
-        "text": "That piston twists the bolt open, kicking out the brass while wide gaps shove wet mud straight out.",
+        "id": "b3_bolt_mud_eject", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+        "text": "Oversized rails shatter packed mud chunks, blasting wet grit straight out the side.",
     },
     {
-        "id": "b4_spring_chamber", "start_s": 12.60, "max_end_s": 15.85, "rate": "+2%",
-        "text": "A thick spring snaps the bolt forward—reloading cleanly, even in filthy trenches.",
+        "id": "b4_spring_chamber", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+        "text": "A brutal spring slams forward—reloading cleanly in the filthiest trenches.",
     },
 )
 
@@ -101,12 +101,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "margin_v": 390,
     "outline_px": 4,
     "shadow_px": 2,
-    "max_words": 4,
-    "max_chars": 24,
+    "max_words": 3,
+    "max_chars": 22,
     "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (18, 65, 240, 340, 495, 585, 790, 910)
+QA_HERO_FRAMES: tuple[int, ...] = (32, 85, 248, 325, 495, 555, 790, 910)
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
@@ -128,6 +128,24 @@ def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: float
     return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
 
 
+def _damped_kick(f: float, f0: float, peak_dt: float, dur: float) -> float:
+    dt = f - f0
+    if dt <= 0.0 or dt >= dur:
+        return 0.0
+    if dt <= peak_dt:
+        return math.sin(0.5 * math.pi * (dt / peak_dt))
+    u = (dt - peak_dt) / (dur - peak_dt)
+    return math.exp(-3.4 * u) * math.cos(math.pi * 1.15 * u) * (1.0 - smoothstep(0.75, 1.0, u))
+
+
+def rifle_recoil_offset(f: float) -> tuple[float, float]:
+    """Physical AK-47 receiver recoil kick `(dx_m, pitch_deg)` on fire, piston slam & bolt clack."""
+    k1 = _damped_kick(f, 28.0, 7.0, 82.0)
+    k2 = _damped_kick(f, 290.0, 6.0, 52.0)
+    k3 = _damped_kick(f, 875.0, 5.0, 42.0)
+    return (-0.0095 * k1 - 0.0040 * k2 + 0.0036 * k3, 1.15 * k1 + 0.45 * k2 - 0.40 * k3)
+
+
 def trigger_pull_deg(f: float) -> float:
     """AK trigger squeeze f=14..26 (0 -> 18 deg), smooth release f=26..62."""
     if f <= 14.0 or f >= 62.0:
@@ -141,131 +159,154 @@ def bullet_x(f: float) -> float:
         return CHAMBER_X
     if f <= 235.0:
         u = (f - 28.0) / 207.0
-        return lerp(CHAMBER_X, GAS_PORT_X, 0.22 * (u * u) + 0.78 * u)
+        return lerp(CHAMBER_X, GAS_PORT_X, 0.28 * (u * u) + 0.72 * u)
     if f <= 378.0:
         return lerp(GAS_PORT_X, MUZZLE_X, (f - 235.0) / 143.0)
-    return MUZZLE_X + (f - 378.0) * 0.00145
+    return MUZZLE_X + (f - 378.0) * 0.00165
 
 
 def gas_tube_fill(f: float) -> float:
     """Normalized [0..1] superheated gas blasting up port (Z=0 -> +0.032) & into gas tube."""
     if f <= 233.0:
         return 0.0
-    if f <= 290.0:
-        return smoothstep(233.0, 290.0, f)
+    if f <= 282.0:
+        return smoothstep(233.0, 282.0, f)
     if f <= 520.0:
-        return lerp(1.0, 0.72, smoothstep(290.0, 520.0, f))
-    return max(0.0, 0.72 * (1.0 - smoothstep(520.0, 860.0, f)))
+        return lerp(1.0, 0.76, smoothstep(282.0, 520.0, f))
+    return max(0.0, 0.76 * (1.0 - smoothstep(520.0, 860.0, f)))
 
 
 def piston_offset_x(f: float) -> float:
-    """Long-stroke steel piston & bolt carrier offset dx: 0 -> -0.105m -> recoil spring snap back to 0."""
-    if f <= 268.0:
+    """Long-stroke steel piston & bolt carrier offset dx: explosive slam -> spring snap back to 0."""
+    if f <= 266.0:
         return 0.0
     if f <= 290.0:
-        return -0.012 * smoothstep(268.0, 290.0, f)
-    if f <= 480.0:
-        return lerp(-0.012, PISTON_STROKE_M, smoothstep(290.0, 480.0, f))
+        u = smoothstep(266.0, 290.0, f)
+        return -0.016 * (u * u)
+    if f <= 468.0:
+        u = clamp((f - 290.0) / 178.0, 0.0, 1.0)
+        return lerp(-0.016, PISTON_STROKE_M, 1.0 - (1.0 - u) * (1.0 - u) * (1.0 - 0.35 * u))
+    if f <= 496.0:
+        u = (f - 468.0) / 28.0
+        return PISTON_STROKE_M + 0.0045 * math.sin(math.pi * u)
     if f <= 760.0:
-        return lerp(PISTON_STROKE_M, -0.098, smoothstep(560.0, 760.0, f))
+        return lerp(PISTON_STROKE_M, -0.099, smoothstep(560.0, 760.0, f))
     if f <= 875.0:
-        return lerp(-0.098, 0.0, smoothstep(760.0, 875.0, f))
+        u = clamp((f - 760.0) / 115.0, 0.0, 1.0)
+        return lerp(-0.099, 0.0, u * u * (2.2 - 1.2 * u))
+    if f <= 889.0:
+        u = (f - 875.0) / 14.0
+        return -0.0014 * math.sin(math.pi * u) * (1.0 - u)
     return 0.0
 
 
 def bolt_rot_deg(f: float) -> float:
     """Rotating 2-lug bolt twist: 0 deg locked -> 35 deg unlocked -> 0 deg locked @ f=875."""
-    if f <= 315.0:
+    if f <= 310.0:
         return 0.0
-    if f <= 465.0:
-        return BOLT_UNLOCK_DEG * smoothstep(315.0, 465.0, f)
-    if f <= 835.0:
+    if f <= 455.0:
+        return BOLT_UNLOCK_DEG * smoothstep(310.0, 455.0, f)
+    if f <= 838.0:
         return BOLT_UNLOCK_DEG
     if f <= 875.0:
-        return BOLT_UNLOCK_DEG * (1.0 - smoothstep(835.0, 875.0, f))
+        return BOLT_UNLOCK_DEG * (1.0 - smoothstep(838.0, 875.0, f))
     return 0.0
 
 
 def casing_eject_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[float, float, float]]:
-    """Spent 7.62mm brass casing: seated -> extracted -> spinning out open port (f=460..620)."""
-    seat = (CHAMBER_X - 0.014, 0.0, 0.0)
+    """Spent 7.62mm brass casing: seated -> extracted -> spinning out open port (f=460..626)."""
+    rx, _ = rifle_recoil_offset(f)
+    seat = (CHAMBER_X - 0.014 + rx, 0.0, 0.0)
     if f < 1.0 or f > 626.0:
         return (False, seat, (0.0, 0.0, 0.0))
     if f <= 315.0:
         return (True, seat, (0.0, 0.0, 0.0))
-    p0 = (EJECT_PORT_POS[0] - 0.036, -0.014, 0.006)
+    p0 = (EJECT_PORT_POS[0] - 0.032, -0.016, 0.008)
     if f <= 460.0:
         u = smoothstep(315.0, 460.0, f)
-        return (True, lerp3(seat, p0, u), (0.15 * u, -0.45 * u, 0.35 * u))
-    t = clamp((f - 460.0) / 160.0, 0.0, 1.04)
-    loc = (p0[0] - 0.048 * t + 0.025 * t * t, p0[1] - 0.135 * t, p0[2] + 0.095 * t - 0.145 * t * t)
-    return (True, loc, (0.15 + 3.4 * t, -0.45 - 9.2 * t, 0.35 + 4.8 * t))
+        return (True, lerp3(seat, p0, u), (0.18 * u, -0.50 * u, 0.38 * u))
+    t = clamp((f - 460.0) / 155.0, 0.0, 1.06)
+    loc = (p0[0] - 0.056 * t + 0.028 * t * t, p0[1] - 0.165 * t, p0[2] + 0.115 * t - 0.155 * t * t)
+    return (True, loc, (0.18 + 4.4 * t, -0.50 - 11.8 * t, 0.38 + 6.2 * t))
 
 
 def fresh_round_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[float, float, float]]:
     """Fresh shiny brass 7.62mm round stripped from magazine lips into chamber (f=760..875)."""
-    mag_top, chambered = (CHAMBER_X - 0.008, 0.0, -0.036), (CHAMBER_X - 0.006, 0.0, 0.0)
+    rx, _ = rifle_recoil_offset(f)
+    mag_top, chambered = (CHAMBER_X - 0.006 + rx, 0.0, -0.035), (CHAMBER_X - 0.006 + rx, 0.0, 0.0)
     if f < 720.0:
         return (True, mag_top, (0.0, -0.14, 0.0))
     if f <= 875.0:
-        u = smoothstep(768.0, 872.0, f)
+        u = smoothstep(764.0, 872.0, f)
         loc = (lerp(mag_top[0], chambered[0], u), 0.0, lerp(mag_top[2], chambered[2], math.sin(u * math.pi * 0.5)))
-        return (True, loc, (0.0, lerp(-0.16, 0.0, smoothstep(0.35, 1.0, u)), 0.0))
+        return (True, loc, (0.0, lerp(-0.16, 0.0, smoothstep(0.32, 1.0, u)), 0.0))
     return (True, chambered, (0.0, 0.0, 0.0))
 
 
-# Deterministic wet mud chunks in wide AK receiver slots: (f_burst, x0, y0, z0, vx, vy, vz, scale)
+# 24 deterministic craggy wet mud chunks packed in wide AK slots: (f_burst, x0, y0, z0, vx, vy, vz, scale)
 _MUD_SEEDS: tuple[tuple[float, float, float, float, float, float, float, float], ...] = (
-    (488.0,  0.018, -0.019, 0.014,  0.042, -0.145, 0.088, 0.0095),
-    (494.0, -0.004, -0.020, 0.018, -0.025, -0.160, 0.102, 0.0110),
-    (500.0, -0.026, -0.021, 0.012, -0.058, -0.175, 0.074, 0.0125),
-    (506.0, -0.048, -0.020, 0.016, -0.072, -0.155, 0.095, 0.0105),
-    (512.0, -0.070, -0.021, 0.010, -0.045, -0.185, 0.064, 0.0130),
-    (518.0, -0.092, -0.020, 0.019, -0.082, -0.165, 0.112, 0.0115),
-    (520.0, -0.034, -0.022, 0.005,  0.018, -0.195, 0.052, 0.0140),
-    (524.0, -0.112, -0.020, 0.014, -0.095, -0.150, 0.084, 0.0100),
-    (528.0, -0.058, -0.021, 0.022,  0.032, -0.170, 0.118, 0.0090),
-    (532.0, -0.130, -0.020, 0.008, -0.105, -0.140, 0.068, 0.0120),
-    (536.0,  0.006, -0.019, 0.021,  0.055, -0.155, 0.105, 0.0085),
-    (540.0, -0.082, -0.021, 0.004, -0.038, -0.180, 0.045, 0.0110),
-    (546.0, -0.148, -0.019, 0.015, -0.088, -0.135, 0.090, 0.0095),
-    (552.0, -0.016, -0.020, 0.024,  0.028, -0.162, 0.125, 0.0080),
+    (486.0,  0.020, -0.0175, 0.012,  0.068, -0.195, 0.118, 0.0068),
+    (490.0,  0.004, -0.0185, 0.016,  0.036, -0.220, 0.132, 0.0076),
+    (494.0, -0.010, -0.0190, 0.011, -0.032, -0.245, 0.095, 0.0084),
+    (498.0, -0.026, -0.0185, 0.017, -0.064, -0.230, 0.142, 0.0072),
+    (502.0, -0.042, -0.0195, 0.009, -0.085, -0.255, 0.088, 0.0090),
+    (506.0, -0.058, -0.0185, 0.015, -0.052, -0.215, 0.126, 0.0065),
+    (510.0, -0.074, -0.0190, 0.011, -0.098, -0.265, 0.078, 0.0088),
+    (514.0, -0.090, -0.0185, 0.018, -0.075, -0.225, 0.148, 0.0074),
+    (518.0, -0.034, -0.0200, 0.006,  0.024, -0.285, 0.072, 0.0096),
+    (520.0, -0.018, -0.0195, 0.014,  0.052, -0.295, 0.138, 0.0086),
+    (521.0, -0.050, -0.0200, 0.012, -0.048, -0.310, 0.112, 0.0092),
+    (522.0, -0.066, -0.0195, 0.020, -0.018, -0.275, 0.155, 0.0070),
+    (524.0, -0.108, -0.0185, 0.013, -0.115, -0.210, 0.105, 0.0078),
+    (526.0,  0.012, -0.0180, 0.019,  0.088, -0.240, 0.145, 0.0062),
+    (528.0, -0.082, -0.0195, 0.007, -0.068, -0.260, 0.068, 0.0082),
+    (531.0, -0.126, -0.0185, 0.010, -0.128, -0.195, 0.092, 0.0074),
+    (534.0, -0.002, -0.0185, 0.021,  0.062, -0.235, 0.152, 0.0058),
+    (537.0, -0.044, -0.0195, 0.004, -0.022, -0.270, 0.058, 0.0076),
+    (540.0, -0.098, -0.0190, 0.016, -0.092, -0.220, 0.124, 0.0068),
+    (543.0, -0.144, -0.0180, 0.013, -0.112, -0.185, 0.102, 0.0064),
+    (547.0, -0.022, -0.0190, 0.022,  0.044, -0.245, 0.162, 0.0054),
+    (551.0, -0.062, -0.0195, 0.005, -0.056, -0.250, 0.062, 0.0066),
+    (556.0, -0.118, -0.0185, 0.019, -0.102, -0.205, 0.130, 0.0056),
+    (562.0,  0.028, -0.0175, 0.015,  0.095, -0.215, 0.116, 0.0050),
 )
 
 
 def mud_chunk_burst(f: float) -> list[dict[str, Any]]:
-    """Deterministic wet dark mud chunks shoved cleanly out of wide AK-47 receiver slots (f=488..735)."""
+    """24 craggy wet mud chunks vibrating in AK slots then violently blasting out (f=486..735)."""
+    rx, _ = rifle_recoil_offset(f)
     chunks: list[dict[str, Any]] = []
     for idx, (f0, x0, y0, z0, vx, vy, vz, scale) in enumerate(_MUD_SEEDS):
         if f < f0:
-            jiggle = 0.0012 * math.sin((f - 290.0) * 0.18 + idx) if f > 290.0 else 0.0
-            chunks.append({"id": idx, "active": True, "flying": False, "loc": (x0 + jiggle, y0, z0),
-                           "rot_rad": (idx * 0.7, idx * 1.1, idx * 0.5), "scale": scale})
+            vib = (0.0016 * math.sin((f - 290.0) * 0.34 + idx * 1.7)) if f > 290.0 else 0.0
+            chunks.append({"id": idx, "active": True, "flying": False, "loc": (x0 + rx + vib, y0, z0),
+                           "rot_rad": (idx * 0.9, idx * 1.3, idx * 0.7), "scale": scale})
             continue
-        t = (f - f0) / 175.0
-        if t > 1.15:
-            chunks.append({"id": idx, "active": False, "flying": True, "loc": (x0 + vx, y0 + vy, z0 - 0.12),
+        t = (f - f0) / 145.0
+        if t > 1.18:
+            chunks.append({"id": idx, "active": False, "flying": True, "loc": (x0 + vx, y0 + vy, z0 - 0.16),
                            "rot_rad": (0.0, 0.0, 0.0), "scale": scale})
             continue
-        loc = (x0 + vx * t, y0 + vy * t, z0 + vz * t - 0.165 * t * t)
-        rot = (idx * 0.7 + 6.5 * t, idx * 1.1 - 8.2 * t, idx * 0.5 + 5.1 * t)
+        loc = (x0 + vx * t, y0 + vy * t, z0 + vz * t - 0.21 * t * t)
+        rot = (idx * 0.9 + 9.2 * t, idx * 1.3 - 11.4 * t, idx * 0.7 + 7.6 * t)
         chunks.append({"id": idx, "active": True, "flying": True, "loc": loc, "rot_rad": rot, "scale": scale})
     return chunks
 
 
-# Unique AK-47 One-Take Camera: Low Receiver -> Bore Chase -> Gas-Port Vertical Climb ->
-# Reverse-Whip Along Upper Piston -> Open Port Mud Macro -> Pull-Back Hero Reveal.
+# Dynamic AK-47 One-Take Camera: Tight Muddy Receiver -> Explosive Bore Chase -> Gas-Port Surge ->
+# Reverse-Whip Piston Slam -> Tight Open-Port Mud Blast -> Heroic Mud-Splattered Reveal.
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   (-0.145, -0.345, -0.028), (-0.045, 0.0, -0.010), 42.0, 5.6,  2.8),
-    (65.0,  (-0.025, -0.315, -0.012), ( 0.025, 0.0, -0.004), 48.0, 5.8, -1.2),
-    (175.0, ( 0.145, -0.275,  0.002), ( 0.165, 0.0,  0.004), 54.0, 6.4, -4.2),
-    (240.0, ( 0.235, -0.265,  0.022), ( 0.215, 0.0,  0.015), 56.0, 6.6, -5.0),
-    (345.0, ( 0.175, -0.265,  0.048), ( 0.140, 0.0,  0.022), 56.0, 6.8, -3.2),
-    (495.0, (-0.025, -0.305,  0.040), (-0.018, 0.0,  0.010), 49.0, 6.3,  2.4),
-    (590.0, (-0.095, -0.335,  0.034), (-0.055, 0.0,  0.006), 46.0, 6.0,  3.6),
-    (755.0, (-0.155, -0.340,  0.022), (-0.088, 0.0,  0.006), 48.0, 6.2,  1.2),
-    (855.0, (-0.115, -0.455,  0.020), (-0.052, 0.0, -0.004), 43.0, 5.9,  0.4),
-    (960.0, (-0.055, -0.620,  0.018), (-0.020, 0.0, -0.012), 38.0, 5.8,  0.0),
+    (1.0,   (-0.085, -0.365, -0.020), (-0.012, 0.0, -0.006), 41.0, 5.6,  3.2),
+    (32.0,  (-0.048, -0.345, -0.014), ( 0.008, 0.0, -0.004), 43.0, 5.8,  1.2),
+    (85.0,  ( 0.012, -0.330, -0.006), ( 0.036, 0.0, -0.002), 45.0, 6.0, -2.0),
+    (175.0, ( 0.155, -0.252,  0.004), ( 0.172, 0.0,  0.005), 55.0, 6.4, -5.2),
+    (242.0, ( 0.232, -0.242,  0.024), ( 0.216, 0.0,  0.016), 57.0, 6.6, -6.0),
+    (345.0, ( 0.158, -0.248,  0.046), ( 0.132, 0.0,  0.022), 56.0, 6.8, -3.6),
+    (495.0, (-0.028, -0.274,  0.038), (-0.020, 0.0,  0.010), 50.0, 6.2,  3.6),
+    (585.0, (-0.090, -0.298,  0.030), (-0.056, 0.0,  0.006), 47.0, 6.0,  4.6),
+    (755.0, (-0.150, -0.315,  0.020), (-0.086, 0.0,  0.006), 49.0, 6.2,  1.6),
+    (855.0, (-0.105, -0.440,  0.018), (-0.046, 0.0, -0.004), 43.5, 5.9,  0.5),
+    (960.0, (-0.042, -0.605,  0.016), (-0.016, 0.0, -0.010), 38.0, 5.8,  0.0),
 )
 
 
@@ -299,7 +340,6 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         bx = clamp(bullet_x(f), CHAMBER_X, GAS_PORT_X)
         return ((bx - 0.095, -0.032, -0.055), (bx + 0.095, 0.032, 0.045))
     if f <= 480.0:
-        # Track long-stroke piston rod + carrier midpoint rearward from gas block toward receiver
         mx = 0.210 + 1.95 * piston_offset_x(f)
         return ((mx - 0.115, -0.032, -0.025), (min(GAS_PORT_X + 0.025, mx + 0.115), 0.032, 0.055))
     if f <= 730.0:

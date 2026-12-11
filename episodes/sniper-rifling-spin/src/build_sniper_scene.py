@@ -71,7 +71,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         shutter=0.42,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
-        exposure=-0.05,
+        exposure=-0.02,
     )
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
@@ -82,14 +82,14 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     scene.cycles.transmission_bounces = 12
     scene.cycles.glossy_bounces = 6
     scene.cycles.volume_bounces = 1
-    scene.cycles.volume_step_rate = 1.15
-    scene.cycles.volume_max_steps = 64
+    scene.cycles.volume_step_rate = 0.92
+    scene.cycles.volume_max_steps = 76
 
     studio_compositor.setup_agx_compositor(
         mode="cinema",
-        glare_threshold=1.35,
-        glare_size=0.48,
-        glare_strength=0.25,
+        glare_threshold=1.65,
+        glare_size=0.45,
+        glare_strength=0.22,
         dispersion=0.0,
         vignette_factor=0.10,
     )

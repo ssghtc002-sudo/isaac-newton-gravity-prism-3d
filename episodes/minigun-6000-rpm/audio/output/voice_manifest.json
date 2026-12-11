@@ -1,338 +1,287 @@
 {
   "episode": "minigun-6000-rpm",
-  "audio_version": "v1_minigun_6000rpm_16s",
+  "audio_version": "v3_brrrt_sync",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
-      "id": "b1_spinup",
-      "text": "Fire six thousand rounds a minute through one barrel, and solid steel melts in seconds.",
-      "t0": 0.1,
-      "t1": 3.8075,
-      "atempo": 1.0292,
+      "id": "b1",
+      "text": "A minigun unleashes one hundred bullets every second\u2014shredding solid steel on impact.",
+      "t0": 0.08,
+      "t1": 3.9525,
+      "rate": "+18%",
+      "atempo": 1.08,
       "words": [
         {
-          "text": "Fire",
-          "t0": 0.1,
-          "t1": 0.3045
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2167
         },
         {
-          "text": "six",
-          "t0": 0.3143,
-          "t1": 0.5689
+          "text": "minigun",
+          "t0": 0.2263,
+          "t1": 0.6005
         },
         {
-          "text": "thousand",
-          "t0": 0.5787,
-          "t1": 0.8921
-        },
-        {
-          "text": "rounds",
-          "t0": 0.9019,
-          "t1": 1.1468
-        },
-        {
-          "text": "a",
-          "t0": 1.1566,
-          "t1": 1.1966
-        },
-        {
-          "text": "minute",
-          "t0": 1.2056,
-          "t1": 1.47
-        },
-        {
-          "text": "through",
-          "t0": 1.4798,
-          "t1": 1.6855
+          "text": "unleashes",
+          "t0": 0.6101,
+          "t1": 1.0131
         },
         {
           "text": "one",
-          "t0": 1.6953,
-          "t1": 1.901
+          "t0": 1.0227,
+          "t1": 1.2051
         },
         {
-          "text": "barrel",
-          "t0": 1.9108,
-          "t1": 2.2536
+          "text": "hundred",
+          "t0": 1.2146,
+          "t1": 1.5121
         },
         {
-          "text": "and",
-          "t0": 2.3417,
-          "t1": 2.4201
+          "text": "bullets",
+          "t0": 1.5217,
+          "t1": 1.8095
+        },
+        {
+          "text": "every",
+          "t0": 1.8863,
+          "t1": 2.059
+        },
+        {
+          "text": "second",
+          "t0": 2.0686,
+          "t1": 2.4332
+        },
+        {
+          "text": "shredding",
+          "t0": 2.4716,
+          "t1": 2.7595
         },
         {
           "text": "solid",
-          "t0": 2.4299,
-          "t1": 2.7237
+          "t0": 2.7691,
+          "t1": 3.0665
         },
         {
           "text": "steel",
-          "t0": 2.7335,
-          "t1": 2.9784
+          "t0": 3.0761,
+          "t1": 3.3832
         },
         {
-          "text": "melts",
-          "t0": 2.9882,
-          "t1": 3.2232
+          "text": "on",
+          "t0": 3.4215,
+          "t1": 3.5175
         },
         {
-          "text": "in",
-          "t0": 3.233,
-          "t1": 3.3506
-        },
-        {
-          "text": "seconds",
-          "t0": 3.3604,
-          "t1": 3.7717
+          "text": "impact",
+          "t0": 3.5271,
+          "t1": 3.9205
         }
       ]
     },
     {
-      "id": "b2_cam_breech",
-      "text": "Instead, an electric motor spins six barrels together inside a rotary housing.",
-      "t0": 3.95,
-      "t1": 7.861,
-      "atempo": 1.0715,
+      "id": "b2",
+      "text": "Slow it down, and an electric motor spins six barrels in unison.",
+      "t0": 4.0,
+      "t1": 7.4887,
+      "rate": "+4%",
+      "atempo": 1.0,
       "words": [
         {
-          "text": "Instead",
-          "t0": 3.95,
-          "t1": 4.3856
-        },
-        {
-          "text": "an",
-          "t0": 4.4193,
-          "t1": 4.4866
-        },
-        {
-          "text": "electric",
-          "t0": 4.4978,
-          "t1": 4.9017
-        },
-        {
-          "text": "motor",
-          "t0": 4.9129,
-          "t1": 5.2157
-        },
-        {
-          "text": "spins",
-          "t0": 5.2269,
-          "t1": 5.541
-        },
-        {
-          "text": "six",
-          "t0": 5.5522,
-          "t1": 5.8214
-        },
-        {
-          "text": "barrels",
-          "t0": 5.8326,
-          "t1": 6.1804
-        },
-        {
-          "text": "together",
-          "t0": 6.1916,
-          "t1": 6.5842
-        },
-        {
-          "text": "inside",
-          "t0": 6.5954,
-          "t1": 6.9992
-        },
-        {
-          "text": "a",
-          "t0": 7.0104,
-          "t1": 7.0504
-        },
-        {
-          "text": "rotary",
-          "t0": 7.0553,
-          "t1": 7.3918
-        },
-        {
-          "text": "housing",
-          "t0": 7.403,
-          "t1": 7.7956
-        }
-      ]
-    },
-    {
-      "id": "b3_muzzle_cool",
-      "text": "As each barrel hits the top, a cam track locks a bolt, fires a round, and ejects the brass.",
-      "t0": 8.05,
-      "t1": 12.1004,
-      "atempo": 1.0249,
-      "words": [
-        {
-          "text": "As",
-          "t0": 8.05,
-          "t1": 8.1764
-        },
-        {
-          "text": "each",
-          "t0": 8.1863,
-          "t1": 8.3449
-        },
-        {
-          "text": "barrel",
-          "t0": 8.3549,
-          "t1": 8.5929
-        },
-        {
-          "text": "hits",
-          "t0": 8.6028,
-          "t1": 8.8309
-        },
-        {
-          "text": "the",
-          "t0": 8.8408,
-          "t1": 8.9201
-        },
-        {
-          "text": "top",
-          "t0": 8.93,
-          "t1": 9.2275
-        },
-        {
-          "text": "a",
-          "t0": 9.2969,
-          "t1": 9.3369
-        },
-        {
-          "text": "cam",
-          "t0": 9.3465,
-          "t1": 9.4853
-        },
-        {
-          "text": "track",
-          "t0": 9.4952,
-          "t1": 9.7431
-        },
-        {
-          "text": "locks",
-          "t0": 9.753,
-          "t1": 9.991
-        },
-        {
-          "text": "a",
-          "t0": 10.0009,
-          "t1": 10.0505
-        },
-        {
-          "text": "bolt",
-          "t0": 10.0604,
-          "t1": 10.3678
-        },
-        {
-          "text": "fires",
-          "t0": 10.4372,
-          "t1": 10.7248
-        },
-        {
-          "text": "a",
-          "t0": 10.7347,
-          "t1": 10.7747
-        },
-        {
-          "text": "round",
-          "t0": 10.7843,
-          "t1": 11.1314
-        },
-        {
-          "text": "and",
-          "t0": 11.1908,
-          "t1": 11.3198
-        },
-        {
-          "text": "ejects",
-          "t0": 11.3297,
-          "t1": 11.6172
-        },
-        {
-          "text": "the",
-          "t0": 11.6272,
-          "t1": 11.6966
-        },
-        {
-          "text": "brass",
-          "t0": 11.7065,
-          "t1": 12.0536
-        }
-      ]
-    },
-    {
-      "id": "b4_sunset_hero",
-      "text": "The other five barrels cool down in the air\u2014keeping it firing nonstop.",
-      "t0": 12.5,
-      "t1": 15.8101,
-      "atempo": 1.0733,
-      "words": [
-        {
-          "text": "The",
-          "t0": 12.5,
-          "t1": 12.5865
-        },
-        {
-          "text": "other",
-          "t0": 12.5978,
-          "t1": 12.7787
-        },
-        {
-          "text": "five",
-          "t0": 12.79,
-          "t1": 13.0388
-        },
-        {
-          "text": "barrels",
-          "t0": 13.0501,
-          "t1": 13.4006
-        },
-        {
-          "text": "cool",
-          "t0": 13.4119,
-          "t1": 13.6493
-        },
-        {
-          "text": "down",
-          "t0": 13.6606,
-          "t1": 13.9207
-        },
-        {
-          "text": "in",
-          "t0": 13.932,
-          "t1": 14.0564
-        },
-        {
-          "text": "the",
-          "t0": 14.0677,
-          "t1": 14.1469
-        },
-        {
-          "text": "air",
-          "t0": 14.1582,
-          "t1": 14.4861
-        },
-        {
-          "text": "keeping",
-          "t0": 14.52,
-          "t1": 14.8253
+          "text": "Slow",
+          "t0": 4.012,
+          "t1": 4.3752
         },
         {
           "text": "it",
-          "t0": 14.8366,
-          "t1": 14.9157
+          "t0": 4.3869,
+          "t1": 4.4455
         },
         {
-          "text": "firing",
-          "t0": 14.927,
-          "t1": 15.2775
+          "text": "down",
+          "t0": 4.4572,
+          "t1": 4.797
+        },
+        {
+          "text": "and",
+          "t0": 4.8439,
+          "t1": 4.9611
+        },
+        {
+          "text": "an",
+          "t0": 4.9728,
+          "t1": 5.0431
+        },
+        {
+          "text": "electric",
+          "t0": 5.0548,
+          "t1": 5.4766
+        },
+        {
+          "text": "motor",
+          "t0": 5.4883,
+          "t1": 5.8163
+        },
+        {
+          "text": "spins",
+          "t0": 5.8281,
+          "t1": 6.1327
+        },
+        {
+          "text": "six",
+          "t0": 6.1444,
+          "t1": 6.4256
+        },
+        {
+          "text": "barrels",
+          "t0": 6.4374,
+          "t1": 6.8357
+        },
+        {
+          "text": "in",
+          "t0": 6.8474,
+          "t1": 7.0232
+        },
+        {
+          "text": "unison",
+          "t0": 7.0349,
+          "t1": 7.4567
+        }
+      ]
+    },
+    {
+      "id": "b3",
+      "text": "Inside the housing, a curved cam locks each bolt, fires, and ejects.",
+      "t0": 8.1,
+      "t1": 11.8327,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 8.112,
+          "t1": 8.5089
+        },
+        {
+          "text": "the",
+          "t0": 8.5205,
+          "t1": 8.5672
+        },
+        {
+          "text": "housing",
+          "t0": 8.5789,
+          "t1": 9.0925
+        },
+        {
+          "text": "a",
+          "t0": 9.1275,
+          "t1": 9.1859
+        },
+        {
+          "text": "curved",
+          "t0": 9.1976,
+          "t1": 9.4661
+        },
+        {
+          "text": "cam",
+          "t0": 9.4777,
+          "t1": 9.6295
+        },
+        {
+          "text": "locks",
+          "t0": 9.6412,
+          "t1": 9.968
+        },
+        {
+          "text": "each",
+          "t0": 10.003,
+          "t1": 10.1664
+        },
+        {
+          "text": "bolt",
+          "t0": 10.1781,
+          "t1": 10.4933
+        },
+        {
+          "text": "fires",
+          "t0": 10.5867,
+          "t1": 11.1353
+        },
+        {
+          "text": "and",
+          "t0": 11.1703,
+          "t1": 11.3104
+        },
+        {
+          "text": "ejects",
+          "t0": 11.3221,
+          "t1": 11.8007
+        }
+      ]
+    },
+    {
+      "id": "b4",
+      "text": "Five barrels cool in open air while the sixth fires nonstop.",
+      "t0": 12.55,
+      "t1": 15.593,
+      "rate": "+13%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Five",
+          "t0": 12.562,
+          "t1": 12.8833
+        },
+        {
+          "text": "barrels",
+          "t0": 12.894,
+          "t1": 13.2261
+        },
+        {
+          "text": "cool",
+          "t0": 13.2368,
+          "t1": 13.4403
+        },
+        {
+          "text": "in",
+          "t0": 13.451,
+          "t1": 13.6331
+        },
+        {
+          "text": "open",
+          "t0": 13.6438,
+          "t1": 13.9437
+        },
+        {
+          "text": "air",
+          "t0": 13.9544,
+          "t1": 14.1579
+        },
+        {
+          "text": "while",
+          "t0": 14.1686,
+          "t1": 14.3293
+        },
+        {
+          "text": "the",
+          "t0": 14.34,
+          "t1": 14.4043
+        },
+        {
+          "text": "sixth",
+          "t0": 14.415,
+          "t1": 14.7363
+        },
+        {
+          "text": "fires",
+          "t0": 14.747,
+          "t1": 15.079
         },
         {
           "text": "nonstop",
-          "t0": 15.2889,
-          "t1": 15.7638
+          "t0": 15.0898,
+          "t1": 15.561
         }
       ]
     }

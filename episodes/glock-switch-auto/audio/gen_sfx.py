@@ -1,4 +1,4 @@
-"""gen_sfx.py — Precision Gunsmith & 1,200 RPM 9mm Glock-Switch Foley (CC0/PD layered, synced +/-1f to C.EV, <= 315 lines)."""
+"""gen_sfx.py — Precision Gunsmith & Explosive 1,200 RPM (20 rds/s) Glock-Switch Foley (<= 310 lines)."""
 from __future__ import annotations
 
 import sys
@@ -36,7 +36,7 @@ def _soft_clip(x: np.ndarray, drive: float = 1.35) -> np.ndarray:
     return (u / np.sqrt(1.0 + u * u)) / (drive / np.sqrt(1.0 + drive * drive))
 def _pinkish(rng: np.random.Generator, n: int) -> np.ndarray:
     wn = rng.standard_normal(n)
-    p = 0.74 * _lp(wn, 720.0, order=1) + 0.26 * _lp(wn, 3100.0, order=1)
+    p = 0.74 * _lp(wn, 740.0, order=1) + 0.26 * _lp(wn, 3200.0, order=1)
     return p / (float(np.std(p)) + 1e-9)
 def _delay(x: np.ndarray, ms: float) -> np.ndarray:
     d, out = int(round(ms * 1e-3 * SR)), np.zeros_like(x)
@@ -54,6 +54,10 @@ def _load_sample(name: str) -> np.ndarray | None:
         arr = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
     return np.column_stack([arr, arr]) if ch == 1 else arr.reshape(-1, ch)[:, :2]
 
+def _resample_stereo(sig: np.ndarray, rate_mul: float) -> np.ndarray:
+    n_in, n_out = len(sig), max(16, int(round(len(sig) / max(0.5, rate_mul))))
+    idx, x_in = np.linspace(0.0, n_in - 1.0, n_out), np.arange(n_in, dtype=np.float64)
+    return np.column_stack([np.interp(idx, x_in, sig[:, 0]), np.interp(idx, x_in, sig[:, 1])])
 
 def _mix(buf: np.ndarray, sig: np.ndarray, t_s: float, gain: float = 1.0, pan: float = 0.0) -> None:
     i0 = int(round(t_s * SR))
@@ -62,233 +66,246 @@ def _mix(buf: np.ndarray, sig: np.ndarray, t_s: float, gain: float = 1.0, pan: f
     n = min(len(sig), len(buf) - i0)
     if i0 >= len(buf) or n <= 0:
         return
+    ang = (float(np.clip(pan, -1.0, 1.0)) + 1.0) * (np.pi / 4.0)
     if sig.ndim == 2:
-        buf[i0 : i0 + n] += sig[:n] * gain
+        if abs(pan) > 1e-4:
+            buf[i0 : i0 + n, 0] += sig[:n, 0] * (gain * float(np.cos(ang)) * 1.4142)
+            buf[i0 : i0 + n, 1] += sig[:n, 1] * (gain * float(np.sin(ang)) * 1.4142)
+        else:
+            buf[i0 : i0 + n] += sig[:n] * gain
         return
-    ang = (pan + 1.0) * (np.pi / 4.0)
     buf[i0 : i0 + n, 0] += sig[:n] * (gain * float(np.cos(ang)))
     buf[i0 : i0 + n, 1] += sig[:n] * (gain * float(np.sin(ang)))
 
-
 def _machine_shop_room_tone(rng: np.random.Generator) -> np.ndarray:
-    """Subtle CNC gunsmith machine-shop room tone: filtered HVAC air + quiet tungsten bench hum."""
+    """Quiet CNC gunsmith bench room tone: subtle HVAC airflow + steel bench floor."""
     bed = np.zeros((N_SAMPLES, 2), dtype=np.float64)
     air = _load_sample("cc0_howling_wind.wav")
     if air is not None and len(air) > SR:
-        reps = int(np.ceil(N_SAMPLES / len(air))) + 1
-        tiled = np.tile(air, (reps, 1))[:N_SAMPLES]
+        tiled = np.tile(air, (int(np.ceil(N_SAMPLES / len(air))) + 1, 1))[:N_SAMPLES]
         for c in range(2):
-            bed[:, c] += _bp(tiled[:, c], 65.0, 290.0) * 0.009
+            bed[:, c] += _bp(tiled[:, c], 65.0, 280.0) * 0.0075
     t = np.arange(N_SAMPLES) / SR
-    hum = (0.55 * np.sin(2 * np.pi * 60.0 * t) + 0.30 * np.sin(2 * np.pi * 120.0 * t)) * 0.0014
+    hum = (0.55 * np.sin(2 * np.pi * 60.0 * t) + 0.25 * np.sin(2 * np.pi * 120.0 * t)) * 0.0012
     for c in range(2):
-        shop_air = _bp(_pinkish(rng, N_SAMPLES), 180.0, 1450.0) * 0.0022
-        bed[:, c] += shop_air + hum
+        bed[:, c] += _bp(_pinkish(rng, N_SAMPLES), 180.0, 1400.0) * 0.0018 + hum
     return bed
 
-
 def _safe_action_trigger_pull(rng: np.random.Generator) -> np.ndarray:
-    """Polymer-frame Safe-Action trigger safety take-up & crisp striker release snap."""
-    n = int(0.16 * SR)
+    n = int(0.15 * SR)
     t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    env = (1.0 - np.exp(-t / 0.010)) * np.exp(-t / 0.11)
-    glide = _norm(_bp(wn, 1900.0, 5600.0)) * env * 0.45
-    t_b = np.maximum(0.0, t - 0.115)
-    brk = (t >= 0.115) * (
-        _norm(_bp(wn, 2400.0, 7800.0)) * np.exp(-t_b / 0.0024)
-        + 0.60 * np.sin(2 * np.pi * 3180 * t_b) * np.exp(-t_b / 0.0045)
-    )
-    return _norm(glide + 0.92 * brk)
+    glide = _norm(_bp(wn, 2000.0, 5800.0)) * (1.0 - np.exp(-t / 0.010)) * np.exp(-t / 0.10) * 0.42
+    tb = np.maximum(0.0, t - 0.108)
+    brk = (t >= 0.108) * (_norm(_bp(wn, 2600.0, 8400.0)) * np.exp(-tb / 0.0022) + 0.62 * np.sin(2 * np.pi * 3240 * tb) * np.exp(-tb / 0.0042))
+    return _norm(glide + 0.95 * brk)
 
+def _pistol_9mm_crack(
+    rng: np.random.Generator, pd_bank: list[np.ndarray], sample_idx: int = 0,
+    tail_s: float = 0.85, pitch_shift: float = 1.0, burst: bool = False,
+) -> np.ndarray:
+    """Crisp 9mm crack + 55 Hz chest punch + staggered real pd_gunshot_a/b/c.wav + gunsmith slapback."""
+    n = int(round(tail_s * SR))
+    t, pink, wn = np.arange(n) / SR, _pinkish(rng, n), rng.standard_normal(n)
+    atk = 1.0 - np.exp(-t / 0.00026)
+    n_wave = (1.0 - t / 0.0015) * atk * np.exp(-t / 0.0014)
+    bore = (0.54 * np.sin(2 * np.pi * 1160 * pitch_shift * t) * np.exp(-t / 0.0042)
+            + 0.46 * np.sin(2 * np.pi * 2420 * pitch_shift * t) * np.exp(-t / 0.0028)
+            + 0.36 * np.sin(2 * np.pi * 4350 * pitch_shift * t) * np.exp(-t / 0.0018)) * atk
+    imp_mid = _norm(_bp(pink, 680.0, 3500.0)) * atk * np.exp(-t / (0.0048 if burst else 0.0068))
+    imp_hi = _norm(_bp(wn, 2800.0, 9200.0)) * atk * np.exp(-t / 0.0024)
+    crack = _soft_clip(_norm(0.82 * n_wave + 0.46 * bore + 0.78 * imp_mid + 0.54 * imp_hi), 1.50)
 
-def _pistol_9mm_shot(rng: np.random.Generator, tail_s: float = 0.88, pitch_shift: float = 1.0, burst_mode: bool = False) -> np.ndarray:
-    """Crisp 9x19mm pistol bark: 0.32ms transient + tight 185->48Hz punch + PD gunshot + indoor gunsmith slapback."""
-    n = int(tail_s * SR)
-    t = np.arange(n) / SR
-    pink, wn = _pinkish(rng, n), rng.standard_normal(n)
+    f_sub = (55.0 + 100.0 * np.exp(-t / (0.009 if burst else 0.014))) * (0.96 + 0.04 * pitch_shift)
+    phi = 2.0 * np.pi * np.cumsum(f_sub) / SR
+    sub_env = (1.0 - np.exp(-t / 0.00035)) * np.exp(-t / (0.024 if burst else 0.078))
+    punch_55 = _norm(_hp((np.sin(phi) + 0.34 * np.sin(2.0 * phi) * np.exp(-t / 0.016)) * sub_env, 36.0))
 
-    # Layer A: Razor-sharp 9mm supersonic crack & short steel barrel ring
-    atk = 1.0 - np.exp(-t / 0.00032)
-    n_wave = (1.0 - t / 0.0018) * atk * np.exp(-t / 0.0016)
-    bore = (
-        0.55 * np.sin(2 * np.pi * 1120 * pitch_shift * t) * np.exp(-t / 0.0048)
-        + 0.45 * np.sin(2 * np.pi * 2340 * pitch_shift * t) * np.exp(-t / 0.0032)
-        + 0.32 * np.sin(2 * np.pi * 4180 * pitch_shift * t) * np.exp(-t / 0.0020)
-    ) * atk
-    imp_mid = _norm(_bp(pink, 620.0, 3200.0)) * atk * np.exp(-t / 0.0065)
-    imp_hi = _norm(_bp(wn, 2600.0, 8200.0)) * (1.0 - np.exp(-t / 0.0003)) * np.exp(-t / 0.0028)
-    layer_a = _soft_clip(_norm(0.75 * n_wave + 0.48 * bore + 0.72 * imp_mid + 0.44 * imp_hi), 1.45)
+    bark_tau = 0.018 if burst else 0.038
+    bark = _soft_clip(_norm(0.82 * _norm(_bp(pink, 260.0, 1850.0, order=3)) * np.exp(-t / bark_tau)
+                            + 0.50 * _norm(_bp(pink, 140.0, 560.0)) * np.exp(-t / (bark_tau * 1.4))), 1.32)
+    dry = 1.24 * crack + (1.14 if burst else 1.04) * punch_55 + (0.82 if burst else 0.96) * bark
+    if burst:
+        r_src = _bp(dry, 260.0, 2400.0)
+        st = np.column_stack([dry + 0.14 * _delay(r_src, 16.5), dry + 0.14 * _delay(r_src, 21.0)])
+    else:
+        r1, r2 = _bp(0.65 * bark + 0.35 * _lp(crack, 3000.0), 220.0, 2800.0), _bp(bark, 130.0, 1350.0)
+        refl_l = 0.30 * _delay(r1, 17.5) + 0.19 * _delay(r2, 41.5) + 0.10 * _delay(r2, 76.0)
+        refl_r = 0.28 * _delay(r1, 21.5) + 0.18 * _delay(r2, 48.0) + 0.09 * _delay(r2, 84.0)
+        t_env = (1.0 - np.exp(-t / 0.015)) * np.exp(-t / 0.20)
+        st = np.column_stack([dry + refl_l + _bp(_pinkish(rng, n), 120.0, 920.0) * t_env * 0.13,
+                              dry + refl_r + _bp(_pinkish(rng, n), 120.0, 920.0) * t_env * 0.13])
 
-    # Layer B: Tight punchy 9mm sub thump (185 Hz -> 48 Hz)
-    phi = 2.0 * np.pi * np.cumsum((48.0 + 137.0 * np.exp(-t / 0.015)) * pitch_shift) / SR
-    sub_env = (1.0 - np.exp(-t / 0.00035)) * np.exp(-t / (0.068 if burst_mode else 0.092))
-    layer_b = _norm(_hp((np.sin(phi) + 0.30 * np.sin(2 * phi) * np.exp(-t / 0.025)) * sub_env, 32.0))
-
-    # Layer C: Short-barrel muzzle bark + crisp concrete/steel workshop room reflections
-    bark_tau = 0.028 if burst_mode else 0.040
-    bark = _soft_clip(_norm(0.78 * _norm(_bp(pink, 240.0, 1650.0, order=3)) * np.exp(-t / bark_tau) +
-                            0.52 * _norm(_bp(pink, 180.0, 620.0)) * np.exp(-t / (bark_tau * 1.45))), 1.32)
-    ref_src = 0.68 * bark + 0.32 * _lp(layer_a, 2800.0)
-    r1, r2 = _bp(ref_src, 220.0, 2600.0), _bp(ref_src, 140.0, 1300.0)
-    refl_l = 0.28 * _delay(r1, 18.5) + 0.18 * _delay(r2, 43.0) + 0.10 * _delay(r2, 78.0)
-    refl_r = 0.26 * _delay(r1, 22.0) + 0.17 * _delay(r2, 49.5) + 0.09 * _delay(r2, 86.0)
-    t_env = (1.0 - np.exp(-t / 0.016)) * np.exp(-t / (0.14 if burst_mode else 0.22))
-    tail_l = _bp(_pinkish(rng, n), 120.0, 900.0) * t_env * 0.14
-    tail_r = _bp(_pinkish(rng, n), 120.0, 900.0) * t_env * 0.14
-
-    dry = 1.18 * layer_a + 1.02 * layer_b + 0.96 * bark
-    st = np.column_stack([dry + refl_l + tail_l, dry + refl_r + tail_r])
-    for name, g in (("pd_gunshot_a.wav", 0.56), ("pd_gunshot_b.wav", 0.36)):
-        smp = _load_sample(name)
-        if smp is not None:
+    if pd_bank:
+        s1 = _resample_stereo(pd_bank[sample_idx % len(pd_bank)], pitch_shift)
+        s2 = _resample_stereo(pd_bank[(sample_idx + 1) % len(pd_bank)], pitch_shift * 1.03)
+        for smp, g, tau_w in ((s1, 0.72 if burst else 0.64, 0.036 if burst else 0.19),
+                              (s2, 0.32 if burst else 0.36, 0.026 if burst else 0.14)):
             m = min(n, len(smp))
-            w_env = np.exp(-t[:m] / (0.095 if burst_mode else 0.20))
-            st[:m] += smp[:m] * w_env[:, None] * g
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.18)
+            st[:m] += smp[:m] * np.exp(-t[:m] / tau_w)[:, None] * g
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.22)
 
-
-def _steel_slide_cycle(rng: np.random.Generator, dur_s: float = 0.28, fast: bool = False) -> np.ndarray:
-    """Nitride-steel Glock slide rail zip rearward + hardened-steel breech slam forward."""
+def _steel_slide_cycle(rng: np.random.Generator, dur_s: float = 0.36, fast: bool = False) -> np.ndarray:
+    """Nitride-steel Glock slide rail zip rearward + breech lock slam forward."""
     n = int(round(dur_s * SR))
     t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    # Rearward steel rail zip & stop clack
-    zip_tau = 0.045 if fast else 0.11
-    rail = _norm(_bp(wn, 2200.0, 7400.0)) * (1.0 - np.exp(-t / 0.004)) * np.exp(-t / zip_tau) * 0.62
-    stop_t = 0.045 if fast else 0.095
-    ts = np.maximum(0.0, t - stop_t)
-    stop = (t >= stop_t) * (
-        _norm(_bp(wn, 1200.0, 5800.0)) * np.exp(-ts / 0.0065)
-        + 0.55 * np.sin(2 * np.pi * 1940 * ts) * np.exp(-ts / 0.018)
-        + 0.42 * np.sin(2 * np.pi * 3420 * ts) * np.exp(-ts / 0.012)
-    )
-    # Forward slam into battery
-    slam_t = dur_s * 0.62
-    tf = np.maximum(0.0, t - slam_t)
-    slam = (t >= slam_t) * (
-        0.72 * np.sin(2 * np.pi * np.cumsum(92.0 + 180.0 * np.exp(-tf / 0.008)) / SR) * np.exp(-tf / 0.025)
-        + _norm(_bp(wn, 1400.0, 6800.0)) * np.exp(-tf / 0.0055)
-        + 0.48 * np.sin(2 * np.pi * 2560 * tf) * np.exp(-tf / 0.015)
-    )
-    return _soft_clip(_norm(0.65 * rail + 0.85 * stop + 0.92 * slam), 1.22)
+    rail = _norm(_bp(wn, 2200.0, 7800.0)) * (1.0 - np.exp(-t / 0.003)) * np.exp(-t / (0.026 if fast else 0.11)) * 0.58
+    t_st = 0.020 if fast else 0.095
+    ts, tf = np.maximum(0.0, t - t_st), np.maximum(0.0, t - dur_s * 0.60)
+    stop = (t >= t_st) * (_norm(_bp(wn, 1400.0, 6200.0)) * np.exp(-ts / 0.005)
+                          + 0.56 * np.sin(2 * np.pi * 2040 * ts) * np.exp(-ts / 0.014)
+                          + 0.44 * np.sin(2 * np.pi * 3560 * ts) * np.exp(-ts / 0.009))
+    slam = (t >= dur_s * 0.60) * (0.74 * np.sin(2 * np.pi * np.cumsum(72.0 + 185.0 * np.exp(-tf / 0.007)) / SR) * np.exp(-tf / 0.020)
+                                  + _norm(_bp(wn, 1600.0, 7400.0)) * np.exp(-tf / 0.0045)
+                                  + 0.52 * np.sin(2 * np.pi * 2680 * tf) * np.exp(-tf / 0.013))
+    return _soft_clip(_norm(0.62 * rail + 0.85 * stop + 0.94 * slam), 1.22)
 
+def _disconnector_sear_click(rng: np.random.Generator) -> np.ndarray:
+    """Crisp metallic disconnector drop + hardened-steel cruciform sear catch CLICK (f=142)."""
+    n = int(0.14 * SR)
+    t, wn, t2 = np.arange(n) / SR, rng.standard_normal(n), np.maximum(0.0, np.arange(n) / SR - 0.016)
+    disc = _norm(_bp(wn, 3400.0, 11400.0)) * np.exp(-t / 0.0018)
+    ping = 0.85 * np.sin(2 * np.pi * 3620 * t) * np.exp(-t / 0.013) + 0.72 * np.sin(2 * np.pi * 5840 * t) * np.exp(-t / 0.0085) + 0.48 * np.sin(2 * np.pi * 8460 * t) * np.exp(-t / 0.0045)
+    catch = (t >= 0.016) * (_norm(_bp(wn, 2600.0, 9200.0)) * np.exp(-t2 / 0.0026) + 0.60 * np.sin(2 * np.pi * 2920 * t2) * np.exp(-t2 / 0.012) + 0.42 * np.sin(2 * np.pi * 4920 * t2) * np.exp(-t2 / 0.008))
+    return _soft_clip(_norm(0.92 * disc + 0.82 * ping + 0.78 * catch), 1.24)
 
-def _sear_catch_click(rng: np.random.Generator) -> np.ndarray:
-    """Razor-sharp hardened-steel cruciform sear catch CLICK locking striker safely cocked (f=142)."""
-    n = int(0.11 * SR)
+def _aluminum_dovetail_slide(rng: np.random.Generator) -> np.ndarray:
+    """CNC anodized 7075 aluminum Glock switch sliding flush onto steel slide backplate (f=248..325)."""
+    n = int(1.30 * SR)
     t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    imp = _norm(_bp(wn, 3200.0, 10800.0)) * np.exp(-t / 0.0022)
-    ping = 0.80 * np.sin(2 * np.pi * 3480 * t) * np.exp(-t / 0.014) + 0.65 * np.sin(2 * np.pi * 5620 * t) * np.exp(-t / 0.009) + 0.40 * np.sin(2 * np.pi * 8140 * t) * np.exp(-t / 0.005)
-    t2 = np.maximum(0.0, t - 0.014)
-    settle = (t >= 0.014) * (_norm(_bp(wn, 2400.0, 7600.0)) * np.exp(-t2 / 0.003) + 0.45 * np.sin(2 * np.pi * 2780 * t2) * np.exp(-t2 / 0.011))
-    return _norm(0.88 * imp + 0.78 * ping + 0.56 * settle)
+    env = (1.0 - np.exp(-t / 0.04)) * np.clip((1.18 - t) / 0.06, 0.0, 1.0)
+    glide = (_norm(_bp(wn, 2800.0, 8800.0)) * (0.62 + 0.38 * np.sin(2 * np.pi * 44 * t)) * 0.44 + 0.16 * np.sin(2 * np.pi * 3140 * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 19 * t))) * env
+    ts = np.maximum(0.0, t - 1.15)
+    seat = (t >= 1.15) * (0.88 * np.sin(2 * np.pi * np.cumsum(92.0 + 210.0 * np.exp(-ts / 0.006)) / SR) * np.exp(-ts / 0.022)
+                          + _norm(_bp(wn, 2200.0, 9600.0)) * np.exp(-ts / 0.0032) + 0.70 * np.sin(2 * np.pi * 2880 * ts) * np.exp(-ts / 0.014) + 0.52 * np.sin(2 * np.pi * 4680 * ts) * np.exp(-ts / 0.009))
+    return _soft_clip(_norm(0.85 * glide + 1.18 * seat), 1.24)
 
+def _glock_switch_snap_lock(rng: np.random.Generator) -> np.ndarray:
+    """Authoritative machined aluminum Glock switch SNAP-LOCK + internal steel trip arm drop (f=360)."""
+    n = int(0.36 * SR)
+    t, wn, t2 = np.arange(n) / SR, rng.standard_normal(n), np.maximum(0.0, np.arange(n) / SR - 0.092)
+    body = np.sin(2 * np.pi * np.cumsum(62.0 + 145.0 * np.exp(-t / 0.0055)) / SR) * np.exp(-t / 0.024)
+    snap = _norm(_bp(wn, 3000.0, 12600.0)) * np.exp(-t / 0.0022)
+    alu = 0.90 * np.sin(2 * np.pi * 2880 * t) * np.exp(-t / 0.016) + 0.78 * np.sin(2 * np.pi * 4620 * t) * np.exp(-t / 0.011) + 0.56 * np.sin(2 * np.pi * 7180 * t) * np.exp(-t / 0.006)
+    arm = (t >= 0.092) * (0.58 * np.sin(2 * np.pi * np.cumsum(98.0 + 150.0 * np.exp(-t2 / 0.005)) / SR) * np.exp(-t2 / 0.016)
+                          + _norm(_bp(wn, 2600.0, 10800.0)) * np.exp(-t2 / 0.0030) + 0.76 * np.sin(2 * np.pi * 3260 * t2) * np.exp(-t2 / 0.016) + 0.54 * np.sin(2 * np.pi * 5420 * t2) * np.exp(-t2 / 0.010))
+    return _soft_clip(_norm(0.86 * body + 1.12 * snap + 0.94 * alu + 0.88 * arm), 1.30)
 
-def _cnc_dovetail_slide_on(rng: np.random.Generator) -> np.ndarray:
-    """Precision CNC titanium selector block sliding flush onto slide backplate dovetail (f=248..325)."""
-    n = int(1.22 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    glide_env = (1.0 - np.exp(-t / 0.04)) * np.clip((1.08 - t) / 0.08, 0.0, 1.0)
-    glide = _norm(_bp(wn, 2600.0, 7800.0)) * glide_env * (0.65 + 0.35 * np.sin(2 * np.pi * 38 * t)) * 0.42
-    ts = np.maximum(0.0, t - 1.06)
-    seat = (t >= 1.06) * (0.80 * np.sin(2 * np.pi * np.cumsum(115.0 + 210.0 * np.exp(-ts / 0.007)) / SR) * np.exp(-ts / 0.022)
-                          + _norm(_bp(wn, 2000.0, 8800.0)) * np.exp(-ts / 0.0035) + 0.62 * np.sin(2 * np.pi * 3920 * ts) * np.exp(-ts / 0.012))
-    return _norm(glide + 1.05 * seat)
+def _slowmo_slide_slam_sear_trip(rng: np.random.Generator) -> np.ndarray:
+    """Sharp slow-mo hardened-steel slide slam into battery + metallic steel sear-trip CLICK (f=636)."""
+    n = int(0.24 * SR)
+    t, wn, tc = np.arange(n) / SR, rng.standard_normal(n), np.maximum(0.0, np.arange(n) / SR - 0.038)
+    slam_thump = np.sin(2 * np.pi * np.cumsum(56.0 + 160.0 * np.exp(-t / 0.007)) / SR) * np.exp(-t / 0.028)
+    slam_steel = _norm(_bp(wn, 1400.0, 7400.0)) * np.exp(-t / 0.0055) + 0.64 * np.sin(2 * np.pi * 1840 * t) * np.exp(-t / 0.022) + 0.48 * np.sin(2 * np.pi * 3120 * t) * np.exp(-t / 0.014)
+    trip = (t >= 0.038) * (_norm(_bp(wn, 3100.0, 12200.0)) * np.exp(-tc / 0.0022) + 0.92 * np.sin(2 * np.pi * 3180 * tc) * np.exp(-tc / 0.015) + 0.78 * np.sin(2 * np.pi * 5480 * tc) * np.exp(-tc / 0.009) + 0.52 * np.sin(2 * np.pi * 8420 * tc) * np.exp(-tc / 0.005))
+    return _soft_clip(_norm(0.92 * slam_thump + 0.86 * slam_steel + 1.15 * trip), 1.28)
 
-
-def _selector_switch_snap_click(rng: np.random.Generator) -> np.ndarray:
-    """Authoritative CNC titanium selector detent SNAP-CLICK + spring-loaded trip arm drop (f=360)."""
-    n = int(0.32 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    detent = (_norm(_bp(wn, 2800.0, 11400.0)) * np.exp(-t / 0.0026) + 0.85 * np.sin(2 * np.pi * 3860 * t) * np.exp(-t / 0.015)
-              + 0.72 * np.sin(2 * np.pi * 6240 * t) * np.exp(-t / 0.010) + 0.50 * np.sin(2 * np.pi * 920 * t) * np.exp(-t / 0.020))
-    t2 = np.maximum(0.0, t - 0.11)
-    arm_drop = (t >= 0.11) * (_norm(_bp(wn, 2200.0, 9200.0)) * np.exp(-t2 / 0.004)
-                              + 0.68 * np.sin(2 * np.pi * 2940 * t2) * np.exp(-t2 / 0.019) + 0.45 * np.sin(2 * np.pi * 4880 * t2) * np.exp(-t2 / 0.012))
-    return _soft_clip(_norm(1.10 * detent + 0.78 * arm_drop), 1.24)
-
-
-def _auto_sear_trip_click(rng: np.random.Generator) -> np.ndarray:
-    """High-energy metallic cam impact as slide slams forward & auto-sear arm trips trigger bar (f=636)."""
-    n = int(0.16 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    cam_thump = np.sin(2 * np.pi * np.cumsum(140.0 + 260.0 * np.exp(-t / 0.006)) / SR) * np.exp(-t / 0.020)
-    cam_ping = 0.85 * np.sin(2 * np.pi * 2720 * t) * np.exp(-t / 0.018) + 0.70 * np.sin(2 * np.pi * 4940 * t) * np.exp(-t / 0.011) + 0.45 * np.sin(2 * np.pi * 7680 * t) * np.exp(-t / 0.006)
-    snap = _norm(_bp(wn, 2400.0, 10200.0)) * np.exp(-t / 0.0032)
-    return _soft_clip(_norm(0.75 * cam_thump + 0.90 * cam_ping + 0.95 * snap), 1.25)
-
-
-def _brass_9mm_casing_clink(rng: np.random.Generator, pitch_mul: float = 1.0, pan_start: float = -0.35, pan_end: float = 0.55) -> np.ndarray:
-    """Bright spinning 9mm brass casing ejection ping + metallic bench bounce clinks."""
-    n = int(0.72 * SR)
-    t, f0 = np.arange(n) / SR, 4680.0 * pitch_mul
-    u, wob, spin = t / 0.72, 1.0 + 0.015 * np.sin(2 * np.pi * 13.5 * t), 0.65 + 0.35 * np.sin(2 * np.pi * 13.5 * t + 0.4)
-    eject = (np.sin(2 * np.pi * np.cumsum(f0 * wob) / SR) * np.exp(-t / 0.14)
-             + 0.70 * np.sin(2 * np.pi * np.cumsum(f0 * 1.62 * wob) / SR) * np.exp(-t / 0.095)
-             + 0.40 * np.sin(2 * np.pi * np.cumsum(f0 * 2.31 * wob) / SR) * np.exp(-t / 0.065)) * spin
-    kick = _norm(_bp(rng.standard_normal(n), 5200.0, 12000.0)) * np.exp(-t / 0.0025) * 0.48
-    bounces = np.zeros(n)
-    for dt, g_b, fm in ((0.30, 0.58, 1.03), (0.46, 0.34, 0.98)):
+def _brass_casing_bench_bounce(
+    rng: np.random.Generator, pitch_mul: float = 1.0,
+    pan_start: float = -0.35, pan_end: float = 0.65, shower_mode: bool = False,
+) -> np.ndarray:
+    """Spinning 9mm brass casing ping + crisp tumbling bounces hitting a steel workbench."""
+    dur = 0.46 if shower_mode else 0.72
+    n = int(round(dur * SR))
+    t, f0, wn = np.arange(n) / SR, 4620.0 * pitch_mul, rng.standard_normal(n)
+    wob, spin = 1.0 + 0.016 * np.sin(2 * np.pi * 15.0 * t), 0.66 + 0.34 * np.sin(2 * np.pi * 15.0 * t + 0.35)
+    eject = (np.sin(2 * np.pi * np.cumsum(f0 * wob) / SR) * np.exp(-t / (0.065 if shower_mode else 0.13))
+             + 0.72 * np.sin(2 * np.pi * np.cumsum(f0 * 1.61 * wob) / SR) * np.exp(-t / (0.045 if shower_mode else 0.088))
+             + 0.44 * np.sin(2 * np.pi * np.cumsum(f0 * 2.29 * wob) / SR) * np.exp(-t / (0.030 if shower_mode else 0.055))) * spin
+    bounces = np.zeros(n, dtype=np.float64)
+    hits = ((0.04, 1.00, 1.04), (0.13, 0.78, 0.98), (0.21, 0.54, 1.07), (0.29, 0.34, 0.94)) if shower_mode else ((0.26, 0.74, 1.04), (0.42, 0.48, 0.98), (0.54, 0.28, 1.03))
+    for dt, gb, fm in hits:
         tb, m = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
-        bounces += m * g_b * (np.sin(2 * np.pi * f0 * fm * tb) * np.exp(-tb / 0.075)
-                              + 0.55 * np.sin(2 * np.pi * f0 * fm * 1.64 * tb) * np.exp(-tb / 0.045)
-                              + 0.32 * _norm(_bp(rng.standard_normal(n), 5600.0, 13000.0)) * np.exp(-tb / 0.002))
-    mono = _norm(0.82 * eject + kick + bounces)
-    ang = (np.clip(pan_start + (pan_end - pan_start) * (u ** 0.85), -1.0, 1.0) + 1.0) * (np.pi / 4.0)
+        steel_tap = _norm(_bp(wn, 5800.0, 13800.0)) * np.exp(-tb / 0.0018) * 0.65
+        brass_ring = np.sin(2 * np.pi * f0 * fm * tb) * np.exp(-tb / 0.055) + 0.65 * np.sin(2 * np.pi * f0 * fm * 1.63 * tb) * np.exp(-tb / 0.034) + 0.40 * np.sin(2 * np.pi * f0 * fm * 2.34 * tb) * np.exp(-tb / 0.022)
+        bounces += m * gb * (steel_tap + brass_ring)
+    mono = _norm((0.44 if shower_mode else 0.78) * eject + bounces)
+    ang = (np.clip(pan_start + (pan_end - pan_start) * ((t / dur) ** 0.85), -1.0, 1.0) + 1.0) * (np.pi / 4.0)
     return np.column_stack([mono * np.cos(ang), mono * np.sin(ang)])
+
+
+def _mix_full_auto_1200rpm_burst(
+    buf: np.ndarray, rng: np.random.Generator, pd_bank: list[np.ndarray], braam: np.ndarray | None,
+) -> None:
+    """EXPLOSIVE 1,200 RPM (20 rds/s, 50ms spacing) full-auto Glock burst (12.40–15.60s) + stereo brass shower."""
+    t_start, t_end, dt = 12.40, 15.60, 0.050  # Exact 1,200 RPM = 20.00 rounds/sec
+    n_rounds = int(round((t_end - t_start) / dt)) + 1
+    ev_bursts = tuple(C.EV[k] / float(C.FPS) for k in ("burst_1", "burst_2", "burst_3", "burst_4"))
+    if braam is not None:
+        _mix(buf, braam, t_start - 0.01, gain=0.22)
+        _mix(buf, braam, ev_bursts[0], gain=0.14)
+
+    burst_shots = [
+        _pistol_9mm_crack(rng, pd_bank, sample_idx=i % max(1, len(pd_bank)), tail_s=0.16, pitch_shift=0.94 + 0.026 * i, burst=True)
+        for i in range(6)
+    ]
+    slide_clacks = [_steel_slide_cycle(rng, dur_s=0.048, fast=True) for _ in range(3)]
+    tail_shot = _pistol_9mm_crack(rng, pd_bank, sample_idx=2, tail_s=0.40, pitch_shift=0.97, burst=False)
+
+    for k in range(n_rounds):
+        jitter = 0.0 if k in (0, n_rounds - 1) else float(rng.uniform(-0.0014, 0.0014))
+        t_shot = t_start + k * dt + jitter
+        near_ev = any(abs(t_shot - tb) <= 0.030 for tb in ev_bursts)
+        g_shot = (0.72 if near_ev else 0.60) * (0.94 + 0.06 * (k % 3 == 0))
+        if k == n_rounds - 1:
+            _mix(buf, tail_shot, t_shot, gain=0.80, pan=0.0)
+        else:
+            _mix(buf, burst_shots[(k + int(rng.integers(0, 2))) % len(burst_shots)], t_shot, gain=g_shot, pan=float(rng.uniform(-0.14, 0.14)))
+            _mix(buf, slide_clacks[k % len(slide_clacks)], t_shot + 0.022, gain=0.24, pan=-0.08)
+
+        # Frantic wide-stereo shower of tumbling brass casings hitting the steel workbench
+        t_cas = t_shot + float(rng.uniform(0.22, 0.28))
+        if t_cas < C.DURATION_S - 0.14:
+            side = -1.0 if (k % 2 == 0) else 1.0
+            p0 = float(np.clip(side * rng.uniform(0.18, 0.58), -0.92, 0.92))
+            p1 = float(np.clip(p0 + side * rng.uniform(0.18, 0.40), -0.95, 0.95))
+            casing = _brass_casing_bench_bounce(rng, pitch_mul=float(rng.uniform(0.84, 1.22)), pan_start=p0, pan_end=p1, shower_mode=True)
+            _mix(buf, casing, t_cas, gain=float(rng.uniform(0.32, 0.46)))
+
+    for dt_end, p0, p1, pm in ((15.58, -0.45, -0.88, 0.92), (15.66, 0.40, 0.86, 1.12), (15.74, -0.25, 0.55, 1.02)):
+        _mix(buf, _brass_casing_bench_bounce(rng, pitch_mul=pm, pan_start=p0, pan_end=p1, shower_mode=True), dt_end, gain=0.38)
 
 
 def build_sfx_stem(out_wav: Path) -> Path:
     rng = np.random.default_rng(202610)
     buf = _machine_shop_room_tone(rng)
     ev_s = lambda k: C.EV[k] / float(C.FPS)
+    pd_bank = [s for name in ("pd_gunshot_a.wav", "pd_gunshot_b.wav", "pd_gunshot_c.wav") if (s := _load_sample(name)) is not None]
     braam = _load_sample("cc0_sub_braam.wav")
 
-    # Beat 1: Semi-Auto single shot -> steel slide cycle -> brass ping -> sharp sear catch CLICK
-    _mix(buf, _safe_action_trigger_pull(rng), 16.0 / C.FPS, gain=0.28, pan=-0.12)
-    _mix(buf, _pistol_9mm_shot(rng, tail_s=0.92, pitch_shift=1.00, burst_mode=False), ev_s("semi_shot_fire"), gain=0.92)
+    # Beat 1: Crisp single semi-auto 9mm crack + steel slide cycle + brass ping + metallic disconnector click
+    _mix(buf, _safe_action_trigger_pull(rng), 16.0 / C.FPS, gain=0.30, pan=-0.10)
+    _mix(buf, _pistol_9mm_crack(rng, pd_bank, sample_idx=0, tail_s=0.90, pitch_shift=1.00, burst=False), ev_s("semi_shot_fire"), gain=0.96)
     _mix(buf, _steel_slide_cycle(rng, dur_s=0.42, fast=False), ev_s("semi_slide_back"), gain=0.58, pan=-0.06)
-    _mix(buf, _brass_9mm_casing_clink(rng, pitch_mul=1.00, pan_start=-0.30, pan_end=0.45), 54.0 / C.FPS, gain=0.44)
-    _mix(buf, _sear_catch_click(rng), ev_s("semi_sear_catch"), gain=0.76, pan=-0.04)
+    _mix(buf, _brass_casing_bench_bounce(rng, pitch_mul=1.00, pan_start=-0.30, pan_end=0.48), 54.0 / C.FPS, gain=0.48)
+    _mix(buf, _disconnector_sear_click(rng), ev_s("semi_sear_catch"), gain=0.86, pan=-0.04)
 
-    # Beat 2: CNC selector dovetail install -> authoritative switch SNAP-CLICK ON + trip arm drop
-    _mix(buf, _cnc_dovetail_slide_on(rng), 252.0 / C.FPS, gain=0.52, pan=-0.10)
-    _mix(buf, _selector_switch_snap_click(rng), ev_s("switch_click_on"), gain=0.88, pan=0.0)
+    # Beat 2: CNC anodized aluminum dovetail slide -> authoritative Glock switch SNAP-LOCK onto slide backplate
+    _mix(buf, _aluminum_dovetail_slide(rng), 248.0 / C.FPS, gain=0.60, pan=-0.08)
+    _mix(buf, _glock_switch_snap_lock(rng), ev_s("switch_click_on"), gain=0.96, pan=0.0)
     if braam is not None:
-        _mix(buf, braam, ev_s("switch_click_on") + 0.01, gain=0.14)
+        _mix(buf, braam, ev_s("switch_click_on") + 0.008, gain=0.18)
 
-    # Beat 3: Held trigger -> auto shot 1 -> slide cycle -> Money-Shot auto-sear trip CLICK + auto shot 2
-    _mix(buf, _safe_action_trigger_pull(rng), 482.0 / C.FPS, gain=0.24, pan=-0.10)
-    _mix(buf, _pistol_9mm_shot(rng, tail_s=0.85, pitch_shift=1.02, burst_mode=False), ev_s("auto_shot_1"), gain=0.88)
-    _mix(buf, _steel_slide_cycle(rng, dur_s=0.38, fast=False), ev_s("auto_slide_cycle_1"), gain=0.56, pan=-0.05)
-    _mix(buf, _brass_9mm_casing_clink(rng, pitch_mul=1.04, pan_start=-0.25, pan_end=0.52), 528.0 / C.FPS, gain=0.42)
-    _mix(buf, _auto_sear_trip_click(rng), ev_s("auto_sear_trip"), gain=0.86, pan=0.02)
-    _mix(buf, _pistol_9mm_shot(rng, tail_s=0.76, pitch_shift=0.98, burst_mode=True), 640.0 / C.FPS, gain=0.84)
-    _mix(buf, _steel_slide_cycle(rng, dur_s=0.30, fast=True), 652.0 / C.FPS, gain=0.50, pan=-0.05)
-    _mix(buf, _brass_9mm_casing_clink(rng, pitch_mul=0.96, pan_start=-0.20, pan_end=0.58), 662.0 / C.FPS, gain=0.44)
+    # Beat 3: Auto shot 1 -> slow-mo slide cycle -> sharp slow-mo slide slam + steel sear-trip click -> auto shot 2
+    _mix(buf, _safe_action_trigger_pull(rng), 482.0 / C.FPS, gain=0.26, pan=-0.08)
+    _mix(buf, _pistol_9mm_crack(rng, pd_bank, sample_idx=1, tail_s=0.82, pitch_shift=1.02, burst=False), ev_s("auto_shot_1"), gain=0.92)
+    _mix(buf, _steel_slide_cycle(rng, dur_s=0.40, fast=False), ev_s("auto_slide_cycle_1"), gain=0.58, pan=-0.05)
+    _mix(buf, _brass_casing_bench_bounce(rng, pitch_mul=1.05, pan_start=-0.25, pan_end=0.55), 528.0 / C.FPS, gain=0.46)
+    _mix(buf, _slowmo_slide_slam_sear_trip(rng), ev_s("auto_sear_trip") - 0.038, gain=0.94, pan=0.02)
+    _mix(buf, _pistol_9mm_crack(rng, pd_bank, sample_idx=2, tail_s=0.72, pitch_shift=0.98, burst=False), 640.0 / C.FPS, gain=0.88)
+    _mix(buf, _steel_slide_cycle(rng, dur_s=0.28, fast=True), 652.0 / C.FPS, gain=0.50, pan=-0.04)
+    _mix(buf, _brass_casing_bench_bounce(rng, pitch_mul=0.95, pan_start=-0.20, pan_end=0.60), 662.0 / C.FPS, gain=0.46)
 
-    # Beat 4: Blazing 4-shot 1,200 RPM full-auto rapid-fire burst + cascading brass ribbon clinks
-    if braam is not None:
-        _mix(buf, braam, ev_s("burst_1"), gain=0.18)
-    burst_specs = (
-        ("burst_1", 772.0, 0.99, 0.92, -0.38, 0.42),
-        ("burst_2", 806.0, 1.03, 0.94, -0.22, 0.56),
-        ("burst_3", 840.0, 0.97, 0.96, -0.10, 0.68),
-        ("burst_4", 874.0, 1.05, 0.98,  0.02, 0.78),
-    )
-    for ev_key, f_cas, pmul, gain_s, p0, p1 in burst_specs:
-        t_shot = ev_s(ev_key)
-        _mix(buf, _auto_sear_trip_click(rng), t_shot - 0.032, gain=0.42, pan=-0.04)
-        _mix(buf, _pistol_9mm_shot(rng, tail_s=0.68, pitch_shift=pmul, burst_mode=True), t_shot, gain=gain_s)
-        _mix(buf, _steel_slide_cycle(rng, dur_s=0.22, fast=True), t_shot + 0.035, gain=0.52, pan=-0.04)
-        _mix(buf, _brass_9mm_casing_clink(rng, pitch_mul=pmul, pan_start=p0, pan_end=p1), f_cas / C.FPS, gain=0.50)
+    # Beat 4: EXPLOSIVE 1,200 RPM (20 rds/s) FULL-AUTO GLOCK BURST (12.40–15.60s) + stereo brass shower
+    _mix_full_auto_1200rpm_burst(buf, rng, pd_bank, braam)
 
+    buf = _soft_clip(buf, drive=1.12)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
         buf *= 0.94 / peak
         peak = 0.94
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(str(out_wav), SR, (np.clip(buf, -1.0, 1.0) * 32767.0).astype(np.int16))
-    print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, {len(pd_bank)} PD gunshots, 1200 RPM burst, peak={peak:.2f})", flush=True)
     return out_wav
 
 

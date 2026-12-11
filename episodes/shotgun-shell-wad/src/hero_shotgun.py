@@ -71,14 +71,19 @@ def _revolve_x(bm: Any, prof: tuple[tuple[float, float, int], ...], segs: int = 
 def _add_tube_x(
     bm: Any, x0: float, x1: float, r_in: float, r_out: float, z0: float = 0.0,
     segs: int = 44, mi: int = 0, closed_arc: tuple[float, float] | None = None,
+    rib_n: int = 0, rib_amp: float = 0.0,
 ) -> None:
     ch = min(0.00045, 0.25 * max(1e-5, r_out - r_in))
-    prof = ((x0, r_in + ch), (x0 + ch, r_in), (x1 - ch, r_in), (x1, r_in + ch),
-            (x1, r_out - ch), (x1 - ch, r_out), (x0 + ch, r_out), (x0, r_out - ch))
+    prof = ((x0, r_in + ch, 0.0), (x0 + ch, r_in, 0.0), (x1 - ch, r_in, 0.0), (x1, r_in + ch, 0.0),
+            (x1, r_out - ch, 0.5), (x1 - ch, r_out, 1.0), (x0 + ch, r_out, 1.0), (x0, r_out - ch, 0.5))
     angs = [2.0 * math.pi * k / segs for k in range(segs)] if closed_arc is None else [
         closed_arc[0] + (closed_arc[1] - closed_arc[0]) * k / segs for k in range(segs + 1)
     ]
-    rings = [[bm.verts.new((x, r * math.cos(th), z0 + r * math.sin(th))) for th in angs] for x, r in prof]
+    rings = [
+        [bm.verts.new((x, (r + rib_amp * rw * math.cos(rib_n * th)) * math.cos(th),
+                       z0 + (r + rib_amp * rw * math.cos(rib_n * th)) * math.sin(th))) for th in angs]
+        for x, r, rw in prof
+    ]
     for i, r0 in enumerate(rings):
         r1, sm = rings[(i + 1) % len(rings)], abs(prof[(i + 1) % len(prof)][0] - prof[i][0]) >= 1e-5
         for k in range(segs):
@@ -169,16 +174,28 @@ def _build_sapphire_barrel_and_clamps(col: Any, mats: dict[str, Any], parent: An
 def _build_shell_and_firing_pin(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
     x0, br_x1, sh_x1 = C.CHAMBER_START_X, C.CHAMBER_START_X + C.BRASS_HEAD_LEN, C.CHAMBER_END_X
     bm_br = bmesh.new()
+    # Machined high-brass head + recessed headstamp channel + inset 209 chrome-nickel primer cup (slot 1)
     _revolve_x(bm_br, (
-        (x0, 0.0, 0), (x0, 0.0031, 0), (x0 + 0.0005, 0.0031, 0), (x0 + 0.0005, 0.0034, 0), (x0, 0.0034, 0),
-        (x0, 0.0112, 0), (x0 + 0.0018, 0.0112, 0), (x0 + 0.0022, 0.01032, 0), (x0 + 0.0052, 0.01032, 0),
-        (x0 + 0.0052, 0.0032, 0), (x0 + 0.0072, 0.0032, 0), (x0 + 0.0072, 0.0016, 0), (x0 + 0.0052, 0.0016, 0), (x0 + 0.0052, 0.0, 0),
-    ), segs=44)
-    _add_tube_x(bm_br, x0 + 0.0050, br_x1, 0.00935, 0.01032, 0.0, segs=40, closed_arc=(math.radians(-15.0), math.radians(195.0)))
-    brass = _finish_bmesh("SG_Shell_Brass_Head", bm_br, _mat(mats, "brass_head"), col, parent=parent)
+        (x0 + 0.00015, 0.0, 1), (x0 + 0.00015, 0.00295, 1), (x0 + 0.0005, 0.00315, 1), (x0 + 0.0005, 0.00335, 0),
+        (x0, 0.00335, 0), (x0, 0.0056, 0), (x0 + 0.00022, 0.0059, 0), (x0 + 0.00022, 0.0078, 0), (x0, 0.0081, 0),
+        (x0, 0.0109, 0), (x0 + 0.0004, 0.01125, 0), (x0 + 0.0018, 0.01125, 0), (x0 + 0.0022, 0.01038, 0),
+        (x0 + 0.0052, 0.01038, 0), (x0 + 0.0052, 0.0032, 0), (x0 + 0.0072, 0.0032, 0),
+        (x0 + 0.0072, 0.0016, 1), (x0 + 0.0052, 0.0016, 1), (x0 + 0.0052, 0.0, 1),
+    ), segs=48)
+    arc = (math.radians(-15.0), math.radians(195.0))
+    # High-brass sleeve with 2 crisp machined circumferential crimp grooves
+    for sx0, sx1, ro in ((x0 + 0.0050, x0 + 0.0088, 0.01036), (x0 + 0.0088, x0 + 0.0097, 0.01008),
+                         (x0 + 0.0097, x0 + 0.0128, 0.01036), (x0 + 0.0128, x0 + 0.0137, 0.01008),
+                         (x0 + 0.0137, br_x1, 0.01036)):
+        _add_tube_x(bm_br, sx0, sx1, 0.00935, ro, 0.0, segs=44, mi=0, closed_arc=arc)
+    brass = _finish_bmesh("SG_Shell_Brass_Head", bm_br, (_mat(mats, "brass_head"), _mat(mats, "buckshot_pellet")), col, parent=parent)
 
     bm_hu = bmesh.new()
-    _add_tube_x(bm_hu, br_x1 - 0.0004, sh_x1, 0.00935, C.SHELL_RADIUS, 0.0, segs=44, closed_arc=(math.radians(-10.0), math.radians(190.0)))
+    h_arc = (math.radians(-10.0), math.radians(190.0))
+    # Ribbed semi-translucent crimson polyethylene hull (32 longitudinal molded flutes + front crimp collar)
+    _add_tube_x(bm_hu, br_x1 - 0.0004, sh_x1 - 0.0022, 0.00935, C.SHELL_RADIUS - 0.00018, 0.0,
+                segs=72, closed_arc=h_arc, rib_n=32, rib_amp=0.00024)
+    _add_tube_x(bm_hu, sh_x1 - 0.0022, sh_x1, 0.00922, C.SHELL_RADIUS - 0.00035, 0.0, segs=48, closed_arc=h_arc)
     hull = _finish_bmesh("SG_Shell_Ruby_Hull", bm_hu, _mat(mats, "shell_ruby_hull"), col, parent=parent, cast_shadow=False)
 
     bm_pw = bmesh.new()
@@ -197,13 +214,13 @@ def _build_shell_and_firing_pin(col: Any, mats: dict[str, Any], parent: Any) -> 
 
 
 def _build_articulated_wad(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
-    wad_mat, sl, cl = _mat(mats, "wad_polymer"), C.WAD_SEAL_LEN, C.WAD_CUSHION_LEN
+    wad_mat, seal_mat, sl, cl = _mat(mats, "wad_polymer"), _mat(mats, "wad_gas_seal", "wad_polymer"), C.WAD_SEAL_LEN, C.WAD_CUSHION_LEN
     wad_root = _make_empty("Wad_Root", (C.WAD_START_X, 0.0, 0.0), col, parent=parent)
 
     bm_s = bmesh.new()
     _revolve_x(bm_s, ((0.0024, 0.0, 0), (0.0024, 0.0066, 0), (0.0004, 0.0079, 0), (0.0, 0.0085, 0),
                       (0.0, 0.00912, 0), (0.0018, 0.00912, 0), (0.0024, 0.00875, 0), (sl, 0.00875, 0), (sl, 0.0, 0)), segs=48)
-    gas_seal = _finish_bmesh("Wad_Gas_Seal", bm_s, wad_mat, col, parent=wad_root)
+    gas_seal = _finish_bmesh("Wad_Gas_Seal", bm_s, seal_mat, col, parent=wad_root)
 
     bm_c, c_prof = bmesh.new(), [(0.0, 0.0, 0)]
     for i in range(4):
@@ -219,14 +236,27 @@ def _build_articulated_wad(col: Any, mats: dict[str, Any], parent: Any) -> dict[
     bm_b = bmesh.new(); _revolve_x(bm_b, ((-0.0024, 0.0, 0), (-0.0024, 0.00908, 0), (0.0004, 0.00908, 0), (0.0004, 0.0, 0)), segs=48)
     _finish_bmesh("Wad_Cup_Floor", bm_b, wad_mat, col, parent=cup_base)
 
-    petals, r_in, r_out, p_len, arc_segs, half_arc = [], 0.00860, 0.00916, C.WAD_CUP_LEN, 14, math.radians(40.0)
+    petals, r_in, r_out, p_len, arc_segs, half_arc = [], 0.00856, 0.00916, C.WAD_CUP_LEN, 16, math.radians(39.0)
+    # Molded axial stiffening ribs + smooth beveled petal edges & tapered lip
+    p_stations = ((0.0, r_in + 0.00012, r_out - 0.00010, 0.96, 0.0), (0.0012, r_in, r_out, 1.0, 1.0),
+                  (0.012, r_in, r_out, 1.0, 1.0), (p_len - 0.0024, r_in, r_out, 0.98, 0.9),
+                  (p_len - 0.0008, r_in + 0.00014, r_out - 0.00012, 0.92, 0.4), (p_len, r_in + 0.00028, r_out - 0.00024, 0.84, 0.0))
     for idx, ang_d in enumerate(C.PETAL_ANGLES_DEG):
         frame_e = _make_empty(f"Wad_Petal_Frame_{idx}", (0.0, 0.0, 0.0), col, parent=cup_base)
         frame_e.rotation_euler = (math.radians(ang_d), 0.0, 0.0)
         bm_p, rings = bmesh.new(), []
-        for x_p, ri, ro in ((0.0, r_in, r_out), (0.0010, r_in, r_out), (p_len - 0.0012, r_in, r_out), (p_len, r_in + 0.00025, r_out - 0.00018)):
-            outer_r = [bm_p.verts.new((x_p, ro * math.cos(-half_arc + 2.0 * half_arc * k / arc_segs) - r_out, ro * math.sin(-half_arc + 2.0 * half_arc * k / arc_segs))) for k in range(arc_segs + 1)]
-            inner_r = [bm_p.verts.new((x_p, ri * math.cos(half_arc - 2.0 * half_arc * k / arc_segs) - r_out, ri * math.sin(half_arc - 2.0 * half_arc * k / arc_segs))) for k in range(arc_segs + 1)]
+        for x_p, ri, ro, aw, rw in p_stations:
+            ha = half_arc * aw
+            outer_r = []
+            for k in range(arc_segs + 1):
+                u = -1.0 + 2.0 * k / arc_segs
+                th = ha * u
+                # Subtle molded central + twin outer ribs + beveled lateral edge taper
+                rib = rw * (0.00022 * math.exp(-((u * 3.8) ** 2)) + 0.00014 * math.exp(-(((abs(u) - 0.56) * 5.0) ** 2)))
+                edge_bev = 0.00016 * max(0.0, (abs(u) - 0.86) / 0.14)
+                rk = ro + rib - edge_bev
+                outer_r.append(bm_p.verts.new((x_p, rk * math.cos(th) - r_out, rk * math.sin(th))))
+            inner_r = [bm_p.verts.new((x_p, ri * math.cos(ha - 2.0 * ha * k / arc_segs) - r_out, ri * math.sin(ha - 2.0 * ha * k / arc_segs))) for k in range(arc_segs + 1)]
             rings.append(outer_r + inner_r)
         n_loop = len(rings[0])
         for i in range(len(rings) - 1):
@@ -251,12 +281,12 @@ def _build_pellets_and_brand(col: Any, mats: dict[str, Any], parent: Any) -> tup
     font = next((bpy.data.fonts.load(str(p), check_existing=True)
                  for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     curve = bpy.data.curves.new("SG_Brand_Engraving_Curve", "FONT")
-    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0038, 0.0005, 0.00005, 2
-    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.04
+    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0033, 0.00045, 0.00005, 2
+    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.03
     if font is not None:
         curve.font = font
     brand = bpy.data.objects.new("Engraving_GoyalSMo", curve)
-    brand.location = (C.BRAND_RECEIVER_POS[0], -0.0234, C.BRAND_RECEIVER_POS[2])  # Flush on Part_18_low -Y flat
+    brand.location = C.BRAND_RECEIVER_POS  # Flush on uncut Part_18_low -Y flat beneath cutaway shell
     brand.rotation_euler, brand.parent = Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"), parent
     _set_mat(brand, _mat(mats, "brand_white")); col.objects.link(brand)
     return pellets, brand

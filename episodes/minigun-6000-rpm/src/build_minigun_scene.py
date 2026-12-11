@@ -23,6 +23,7 @@ _ensure_paths()
 
 import cinema_camera  # noqa: E402
 import hero_minigun  # noqa: E402
+import hero_minigun_mount  # noqa: E402
 import hero_minigun_vfx  # noqa: E402
 import minigun_contract as C  # noqa: E402
 import minigun_env  # noqa: E402
@@ -101,6 +102,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         col, mats, local_roots,
     )
     hero_info = _call_builder(hero_minigun, ("build_hero_minigun", "build_minigun"), col, mats, local_roots)
+    mount_info = hero_minigun_mount.build_minigun_mount_and_target(col, mats, local_roots, hero_info)
     vfx_info = _call_builder(
         hero_minigun_vfx, ("build_hero_minigun_vfx", "build_minigun_vfx", "build_hero_vfx"),
         col, mats, local_roots,
@@ -117,6 +119,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         "materials": mats,
         "env": env_info,
         "minigun": hero_info,
+        "mount": mount_info,
         "vfx": vfx_info,
         "camera": cam_obj,
     }

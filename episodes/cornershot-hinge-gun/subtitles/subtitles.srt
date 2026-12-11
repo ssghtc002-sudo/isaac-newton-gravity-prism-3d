@@ -1,95 +1,67 @@
 1
-00:00:00,080 --> 00:00:00,770
+00:00:00,092 --> 00:00:01,065
 A CornerShot rifle
 
 2
-00:00:00,770 --> 00:00:01,577
-looks broken in half
+00:00:01,065 --> 00:00:02,082
+bends sixty degrees
 
 3
-00:00:01,577 --> 00:00:02,044
-until its steel
+00:00:02,082 --> 00:00:03,000
+around any solid
 
 4
-00:00:02,044 --> 00:00:02,780
-hinge swings sixty
-
-5
-00:00:02,780 --> 00:00:03,318
-degrees around a
-
-6
-00:00:03,318 --> 00:00:03,871
+00:00:03,000 --> 00:00:03,766
 concrete wall
 
+5
+00:00:04,012 --> 00:00:04,890
+Its barrel camera
+
+6
+00:00:04,890 --> 00:00:05,534
+beams a live
+
 7
-00:00:04,020 --> 00:00:04,650
-A tiny camera
+00:00:05,534 --> 00:00:06,458
+target view straight
 
 8
-00:00:04,650 --> 00:00:05,165
-under the barrel
+00:00:06,458 --> 00:00:07,043
+to the screen
 
 9
-00:00:05,165 --> 00:00:05,891
-feeds live video
+00:00:08,112 --> 00:00:08,646
+Pull the rear
 
 10
-00:00:05,891 --> 00:00:06,516
-straight back to a
+00:00:08,646 --> 00:00:09,307
+trigger and a
 
 11
-00:00:06,516 --> 00:00:07,490
-fold-out screen behind
+00:00:09,307 --> 00:00:09,968
+steel linkage
 
 12
-00:00:07,490 --> 00:00:07,766
-cover
+00:00:09,968 --> 00:00:10,688
+fires the front
 
 13
-00:00:08,040 --> 00:00:08,570
-Squeeze the rear
+00:00:10,688 --> 00:00:11,129
+pistol
 
 14
-00:00:08,570 --> 00:00:09,489
-trigger and a flexible
+00:00:12,562 --> 00:00:13,289
+It lands shots
 
 15
-00:00:09,489 --> 00:00:10,341
-steel linkage snakes
+00:00:13,289 --> 00:00:14,324
+around blind corners
 
 16
-00:00:10,341 --> 00:00:10,852
-through the hinge
+00:00:14,324 --> 00:00:14,853
+while keeping
 
 17
-00:00:10,852 --> 00:00:11,562
-to pull the pistol's
-
-18
-00:00:11,562 --> 00:00:12,064
-own trigger
-
-19
-00:00:12,400 --> 00:00:12,894
-The front pistol
-
-20
-00:00:12,894 --> 00:00:13,654
-fires around the blind
-
-21
-00:00:13,654 --> 00:00:14,119
-corner while the
-
-22
-00:00:14,119 --> 00:00:15,019
-operator never exposes
-
-23
-00:00:15,019 --> 00:00:15,484
-a single inch
-
-24
-00:00:15,484 --> 00:00:15,838
-of their body
+00:00:14,853 --> 00:00:15,558
+the shooter hidden

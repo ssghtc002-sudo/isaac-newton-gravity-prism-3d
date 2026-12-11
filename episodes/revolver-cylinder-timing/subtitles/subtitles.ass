@@ -12,26 +12,22 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.10,0:00:00.64,Default,,0,0,0,,Pull a revolver's
-Dialogue: 0,0:00:00.64,0:00:01.16,Default,,0,0,0,,trigger and it
-Dialogue: 0,0:00:01.16,0:00:01.95,Default,,0,0,0,,does not just fire
-Dialogue: 0,0:00:01.95,0:00:02.51,Default,,0,0,0,,it runs a tiny
-Dialogue: 0,0:00:02.51,0:00:03.49,Default,,0,0,0,,mechanical clock inside
-Dialogue: 0,0:00:03.49,0:00:03.82,Default,,0,0,0,,the frame
-Dialogue: 0,0:00:04.05,0:00:04.50,Default,,0,0,0,,A steel arm
-Dialogue: 0,0:00:04.50,0:00:05.00,Default,,0,0,0,,called the hand
-Dialogue: 0,0:00:05.00,0:00:05.51,Default,,0,0,0,,pushes a star
-Dialogue: 0,0:00:05.51,0:00:06.10,Default,,0,0,0,,gear spinning the
-Dialogue: 0,0:00:06.10,0:00:06.87,Default,,0,0,0,,six-shot cylinder
-Dialogue: 0,0:00:06.87,0:00:08.05,Default,,0,0,0,,exactly sixty degrees
-Dialogue: 0,0:00:08.05,0:00:08.72,Default,,0,0,0,,Just before the hammer
-Dialogue: 0,0:00:08.72,0:00:09.41,Default,,0,0,0,,drops a locking
-Dialogue: 0,0:00:09.41,0:00:10.19,Default,,0,0,0,,bolt snaps into a
-Dialogue: 0,0:00:10.19,0:00:10.93,Default,,0,0,0,,notch aligning the
-Dialogue: 0,0:00:10.93,0:00:11.66,Default,,0,0,0,,chamber dead center
-Dialogue: 0,0:00:11.66,0:00:12.09,Default,,0,0,0,,with the barrel
-Dialogue: 0,0:00:12.55,0:00:13.52,Default,,0,0,0,,No springs no ejectors
-Dialogue: 0,0:00:13.52,0:00:14.17,Default,,0,0,0,,no gas tubes
-Dialogue: 0,0:00:14.17,0:00:14.70,Default,,0,0,0,,just pure steel
-Dialogue: 0,0:00:14.70,0:00:15.32,Default,,0,0,0,,timing that fires
-Dialogue: 0,0:00:15.32,0:00:15.88,Default,,0,0,0,,every single time
+Dialogue: 0,0:00:00.09,0:00:00.82,Default,,0,0,0,,Pull a revolver
+Dialogue: 0,0:00:00.82,0:00:01.69,Default,,0,0,0,,trigger and hidden
+Dialogue: 0,0:00:01.69,0:00:02.44,Default,,0,0,0,,clockwork wakes
+Dialogue: 0,0:00:02.44,0:00:03.05,Default,,0,0,0,,up inside the
+Dialogue: 0,0:00:03.05,0:00:03.43,Default,,0,0,0,,steel
+Dialogue: 0,0:00:04.01,0:00:04.60,Default,,0,0,0,,A metal hand
+Dialogue: 0,0:00:04.60,0:00:05.21,Default,,0,0,0,,pushes the star
+Dialogue: 0,0:00:05.21,0:00:05.81,Default,,0,0,0,,gear spinning
+Dialogue: 0,0:00:05.81,0:00:07.24,Default,,0,0,0,,six .357 rounds
+Dialogue: 0,0:00:07.24,0:00:08.00,Default,,0,0,0,,sixty degrees
+Dialogue: 0,0:00:08.11,0:00:08.84,Default,,0,0,0,,Before the hammer
+Dialogue: 0,0:00:08.84,0:00:09.71,Default,,0,0,0,,drops a locking
+Dialogue: 0,0:00:09.71,0:00:10.49,Default,,0,0,0,,bolt snaps the
+Dialogue: 0,0:00:10.49,0:00:11.45,Default,,0,0,0,,chamber dead center
+Dialogue: 0,0:00:12.56,0:00:13.31,Default,,0,0,0,,No gas tubes
+Dialogue: 0,0:00:13.31,0:00:14.25,Default,,0,0,0,,no magazines just
+Dialogue: 0,0:00:14.25,0:00:14.88,Default,,0,0,0,,pure mechanical
+Dialogue: 0,0:00:14.88,0:00:15.52,Default,,0,0,0,,timing that never
+Dialogue: 0,0:00:15.52,0:00:15.89,Default,,0,0,0,,jams

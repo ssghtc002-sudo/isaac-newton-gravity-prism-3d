@@ -1,4 +1,4 @@
-"""hero_glockswitch.py — Real Blendkit Glock Cutaway, Safe-Action Internals & Selector (<= 330 lines)."""
+"""hero_glockswitch.py — Real Blendkit Glock Clean Rear Slide Cutaway, High-Contrast Internals & CNC Switch (<= 340 lines)."""
 from __future__ import annotations
 
 import math
@@ -14,7 +14,7 @@ import glockswitch_contract as C
 import studio_animation as SA
 
 _TRIGGER_PIVOT = (0.0468, 0.0, -0.0272)
-_DENSE_WINS = ((32, 145), (240, 412), (496, 656), (756, 904))
+_DENSE_WINS = ((32, 145), (240, 412), (496, 656), (754, 926))
 
 
 def _mat(mats: dict[str, Any], key: str, fallback: str = "glock_slide_steel") -> Any:
@@ -163,13 +163,15 @@ def _load_and_split_glock(col: Any, mats: dict[str, Any], hero_root: Any, slide_
             key = "frame_steel"
         buckets[key].extend(isl)
 
-    m_steel, m_poly, m_sapph = _mat(mats, "glock_slide_steel"), _mat(mats, "glock_polymer_frame"), _mat(mats, "sapphire_cutaway_slide")
+    m_steel, m_poly, m_glass = _mat(mats, "glock_slide_steel"), _mat(mats, "glock_polymer_frame"), _mat(mats, "sapphire_cutaway_slide")
+    # Clean rear slide optical cutaway window ONLY (-0.0362..+0.0235, Z -0.0124..+0.0066); ZERO glass on polymer frame!
+    slide_win = lambda c: (-0.0362 <= c.x <= 0.0235 and c.y < -0.0038 and -0.0124 <= c.z <= 0.0066)
     parts = {
-        "slide": _extract_island_mesh("Glock_Slide", buckets["slide"], xf, (m_steel, m_sapph), col, slide_rig, cutaway_fn=lambda c: (-0.0385 <= c.x <= 0.0425 and c.y < -0.0012)),
+        "slide": _extract_island_mesh("Glock_Slide", buckets["slide"], xf, (m_steel, m_glass), col, slide_rig, cutaway_fn=slide_win),
         "slide_hardware": _extract_island_mesh("Glock_Slide_Hardware", buckets["slide_hw"], xf, m_steel, col, slide_rig),
         "backplate": _extract_island_mesh("Glock_Backplate", buckets["backplate"], xf, m_steel, col, slide_rig),
         "barrel": _extract_island_mesh("Glock_Barrel", buckets["barrel"], xf, m_steel, col, hero_root),
-        "frame": _extract_island_mesh("Glock_Frame", buckets["frame"], xf, (m_poly, m_sapph), col, hero_root, cutaway_fn=lambda c: (-0.0415 <= c.x <= 0.0445 and c.y < -0.0020 and c.z >= -0.0320)),
+        "frame": _extract_island_mesh("Glock_Frame", buckets["frame"], xf, m_poly, col, hero_root),
         "frame_polymer": _extract_island_mesh("Glock_Mag_And_Controls", buckets["frame_poly"], xf, m_poly, col, hero_root),
         "frame_steel": _extract_island_mesh("Glock_Frame_Pins", buckets["frame_steel"], xf, m_steel, col, hero_root),
         "trigger": _extract_island_mesh("Glock_Trigger", buckets["trigger"], xf, m_poly, col, trigger_rig, offset=_TRIGGER_PIVOT),
@@ -182,82 +184,97 @@ def _load_and_split_glock(col: Any, mats: dict[str, Any], hero_root: Any, slide_
 
 
 def _build_safe_action_internals(col: Any, mats: dict[str, Any], hero_root: Any, slide_rig: Any, striker_rig: Any, tbar_rig: Any) -> dict[str, Any]:
-    """Conceptual educational golden/chrome striker, spring, cruciform trigger bar & disconnector."""
-    m_gold, m_chrome, m_steel = _mat(mats, "internal_sear_gold"), _mat(mats, "connector_chrome"), _mat(mats, "glock_slide_steel")
+    """High-contrast chrome striker & helical spring, gold cruciform trigger bar, disconnector & dark cavity liner."""
+    m_gold, m_chrome = _mat(mats, "internal_sear_gold"), _mat(mats, "connector_chrome")
+    m_steel, m_liner = _mat(mats, "glock_slide_steel"), _mat(mats, "cavity_liner", "glock_slide_steel")
+
+    # Dark machined rear-slide cavity backdrop for razor-sharp chrome & gold internal contrast
+    bm_cv = bmesh.new()
+    _add_beveled_blocks(bm_cv, (((-0.0065, 0.0046, -0.0030), (0.0580, 0.0018, 0.0185), 0),), bev=0.00025)
+    cavity_liner = _finish_bmesh("Glock_Cavity_Liner", bm_cv, m_liner, col, parent=slide_rig, cast_shadow=False)
+
+    # Polished bright chrome-silver tool-steel Striker & Striker Lug (with dark gunmetal collar ring)
     bm_st = bmesh.new()
     _revolve_x(bm_st, (
-        (-0.017, 0.0, 0), (-0.017, 0.0028, 0), (-0.003, 0.0028, 0), (0.002, 0.0036, 0),
-        (0.012, 0.0036, 0), (0.013, 0.0017, 1), (0.030, 0.0015, 1), (0.032, 0.0008, 1), (0.032, 0.0, 1),
+        (-0.017, 0.0, 0), (-0.017, 0.0026, 0), (-0.004, 0.0026, 0), (-0.003, 0.0034, 1), (0.000, 0.0034, 1),
+        (0.001, 0.0035, 0), (0.012, 0.0035, 0), (0.013, 0.0017, 0), (0.029, 0.0015, 0), (0.031, 0.0007, 0), (0.031, 0.0, 0),
     ), segs=32)
-    _add_beveled_blocks(bm_st, (((-0.0020, -0.0008, -0.0072), (0.0078, 0.0044, 0.0122), 0), ((-0.0010, -0.0022, -0.0126), (0.0064, 0.0046, 0.0038), 0)), bev=0.00045)
-    striker_obj = _finish_bmesh("Glock_Striker_Assembly", bm_st, (m_gold, m_chrome), col, parent=striker_rig)
+    _add_beveled_blocks(bm_st, (((-0.0015, -0.0010, -0.0050), (0.0072, 0.0042, 0.0076), 0), ((-0.0008, -0.0018, -0.0086), (0.0062, 0.0046, 0.0030), 0)), bev=0.00040)
+    striker_obj = _finish_bmesh("Glock_Striker_Assembly", bm_st, (m_chrome, m_steel), col, parent=striker_rig)
 
-    spring_l0, bm_sp = 0.025, bmesh.new()
-    _add_coil_spring_x(bm_sp, spring_l0, coils=11, cr=0.0042, wr=0.00072)
+    # Polished bright chrome-silver 12-coil Helical Firing-Pin Spring
+    spring_l0, bm_sp = 0.0235, bmesh.new()
+    _add_coil_spring_x(bm_sp, spring_l0, coils=12, cr=0.0038, wr=0.00068)
     striker_spring = _finish_bmesh("Glock_Striker_Spring", bm_sp, m_chrome, col, parent=slide_rig)
-    striker_spring.location = (-0.0345, 0.0, C.STRIKER_Z)
+    striker_spring.location = (-0.0338, 0.0, C.STRIKER_Z)
 
+    # High-contrast machined Gold-Brass / TiN Trigger Bar & Cruciform Sear hooking chrome striker lug
     bm_tb = bmesh.new()
     _add_beveled_blocks(bm_tb, (
-        (( 0.0145, -0.0054, -0.0030), (0.0560, 0.0022, 0.0038), 0),
-        (( 0.0410, -0.0028, -0.0062), (0.0075, 0.0062, 0.0085), 0),
-        ((-0.0165, -0.0012,  0.0000), (0.0155, 0.0108, 0.0034), 0),
-        ((-0.0125, -0.0006,  0.0026), (0.0062, 0.0066, 0.0028), 0),
-        ((-0.0265, -0.0036,  0.0006), (0.0085, 0.0042, 0.0032), 0),
-    ), bev=0.00035)
+        (( 0.0145, -0.0048, -0.0012), (0.0500, 0.0022, 0.0028), 0),
+        (( 0.0385, -0.0026, -0.0055), (0.0068, 0.0056, 0.0095), 0),
+        ((-0.0155, -0.0015,  0.0002), (0.0152, 0.0092, 0.0028), 0),
+        ((-0.0132, -0.0014,  0.0024), (0.0068, 0.0058, 0.0026), 0),
+        ((-0.0252, -0.0032,  0.0006), (0.0086, 0.0042, 0.0028), 0),
+    ), bev=0.00032)
     tbar_obj = _finish_bmesh("Glock_Trigger_Bar", bm_tb, m_gold, col, parent=tbar_rig)
 
     bm_dc = bmesh.new()
     _add_beveled_blocks(bm_dc, (
-        (( 0.0000, 0.0000, -0.0035), (0.0046, 0.0024, 0.0155), 0),
-        (( 0.0038, 0.0004,  0.0048), (0.0095, 0.0026, 0.0034), 0),
-        ((-0.0022, 0.0012, -0.0105), (0.0072, 0.0038, 0.0032), 0),
-    ), bev=0.00032)
+        (( 0.0000, 0.0000, -0.0012), (0.0042, 0.0022, 0.0095), 0),
+        (( 0.0034, 0.0004,  0.0032), (0.0082, 0.0024, 0.0028), 0),
+        ((-0.0020, 0.0008, -0.0054), (0.0064, 0.0032, 0.0026), 0),
+    ), bev=0.00028)
     bmesh.ops.rotate(bm_dc, verts=bm_dc.verts, cent=(0.0, 0.0, 0.0), matrix=Matrix.Rotation(math.radians(-16.0), 3, "Y"))
-    disconnector = _finish_bmesh("Glock_Disconnector_Lever", bm_dc, m_chrome, col, parent=hero_root)
+    disconnector = _finish_bmesh("Glock_Disconnector_Lever", bm_dc, m_steel, col, parent=hero_root)
     disconnector.location = C.CONNECTOR_POS
 
     bm_rc = bmesh.new()
     _revolve_x(bm_rc, ((0.064, 0.0, 0), (0.064, 0.0030, 0), (0.146, 0.0030, 0), (0.146, 0.0, 0)), segs=24, xform=Matrix.Translation((0.0, 0.0, -0.0168)))
     recoil_rod = _finish_bmesh("Glock_Recoil_Guide", bm_rc, m_steel, col, parent=hero_root)
-    return {"striker": striker_obj, "striker_spring": striker_spring, "striker_spring_l0": spring_l0, "trigger_bar": tbar_obj, "disconnector": disconnector, "recoil_rod": recoil_rod}
+    return {
+        "cavity_liner": cavity_liner, "striker": striker_obj, "striker_spring": striker_spring,
+        "striker_spring_l0": spring_l0, "trigger_bar": tbar_obj, "disconnector": disconnector, "recoil_rod": recoil_rod,
+    }
 
 
 def _build_selector_and_brand(col: Any, mats: dict[str, Any], slide_rig: Any) -> dict[str, Any]:
-    """Anodized crimson rear selector block, sliding cross-bolt button, pivoted trip arm & slide stencil."""
-    m_red, m_chrome, m_gold = _mat(mats, "switch_crimson_anodized"), _mat(mats, "connector_chrome"), _mat(mats, "internal_sear_gold")
+    """CNC crimson anodized aluminum switch block, chrome toggle, gold-TiN trip arm & silver slide engraving."""
+    m_red, m_chrome = _mat(mats, "switch_crimson_anodized"), _mat(mats, "connector_chrome")
+    m_tin = _mat(mats, "sear_arm_tin", "internal_sear_gold")
     sel_rig = _make_empty("Glock_Selector_Rig", C.SELECTOR_MOUNT_POS, col, parent=slide_rig)
-    btn_rig = _make_empty("Glock_Selector_Button_Rig", (-0.0010, 0.0, -0.0010), col, parent=sel_rig)
+    btn_rig = _make_empty("Glock_Selector_Button_Rig", (-0.0010, 0.0, -0.0008), col, parent=sel_rig)
     arm_rig = _make_empty("Glock_Auto_Sear_Rig", tuple(C.SEAR_ARM_PIVOT[i] - C.SELECTOR_MOUNT_POS[i] for i in range(3)), col, parent=sel_rig)
 
     bm_sw = bmesh.new()
     _add_beveled_blocks(bm_sw, (
-        (( 0.0000,  0.0000,  0.0000), (0.0102, 0.0188, 0.0205), 0),
-        (( 0.0044,  0.0000,  0.0002), (0.0028, 0.0146, 0.0176), 1),
-        ((-0.0048,  0.0000,  0.0048), (0.0018, 0.0174, 0.0024), 0),
-        ((-0.0048,  0.0000, -0.0056), (0.0018, 0.0174, 0.0024), 0),
-        (( 0.0010, -0.0094,  0.0045), (0.0028, 0.0014, 0.0028), 1),
-        (( 0.0010, -0.0094, -0.0045), (0.0028, 0.0014, 0.0028), 1),
-    ), bev=0.00065)
+        (( 0.0000,  0.0000,  0.0000), (0.0104, 0.0192, 0.0208), 0),
+        (( 0.0046,  0.0000,  0.0002), (0.0028, 0.0148, 0.0178), 1),
+        ((-0.0049,  0.0000,  0.0050), (0.0020, 0.0178, 0.0025), 0),
+        ((-0.0049,  0.0000, -0.0054), (0.0020, 0.0178, 0.0025), 0),
+        (( 0.0012, -0.0096,  0.0048), (0.0030, 0.0016, 0.0030), 1),
+        (( 0.0012, -0.0096, -0.0048), (0.0030, 0.0016, 0.0030), 1),
+    ), bev=0.00070)
     sw_obj = _finish_bmesh("Glock_Selector_Housing", bm_sw, (m_red, m_chrome), col, parent=sel_rig)
 
     bm_bt = bmesh.new()
     _revolve_x(bm_bt, (
-        (-0.0112, 0.0, 0), (-0.0112, 0.0036, 0), (-0.0092, 0.0036, 0), (-0.0088, 0.0030, 1),
-        ( 0.0088, 0.0030, 1), ( 0.0092, 0.0036, 0), ( 0.0112, 0.0036, 0), ( 0.0112, 0.0, 0),
+        (-0.0114, 0.0, 0), (-0.0114, 0.0037, 0), (-0.0092, 0.0037, 0), (-0.0088, 0.0030, 1),
+        ( 0.0088, 0.0030, 1), ( 0.0092, 0.0037, 0), ( 0.0114, 0.0037, 0), ( 0.0114, 0.0, 0),
     ), segs=28, xform=Matrix.Rotation(math.pi * 0.5, 4, "Z"))
     btn_obj = _finish_bmesh("Glock_Selector_Button", bm_bt, (m_red, m_chrome), col, parent=btn_rig)
 
+    # Bright gold-TiN internal steel trip arm dropping cleanly down onto the cruciform sear
     bm_ar = bmesh.new()
-    _add_beveled_blocks(bm_ar, (((0.0085, 0.0, 0.0), (0.0190, 0.0030, 0.0034), 0), ((0.0172, 0.0, -0.0024), (0.0044, 0.0034, 0.0048), 0)), bev=0.00038)
-    _revolve_x(bm_ar, ((-0.0036, 0.0, 1), (-0.0036, 0.0022, 1), (0.0036, 0.0022, 1), (0.0036, 0.0, 1)), segs=24, xform=Matrix.Rotation(math.pi * 0.5, 4, "Z"))
-    arm_obj = _finish_bmesh("Glock_Auto_Sear_Arm", bm_ar, (m_gold, m_chrome), col, parent=arm_rig)
+    _add_beveled_blocks(bm_ar, (((0.0086, 0.0, 0.0), (0.0195, 0.0032, 0.0034), 0), ((0.0176, 0.0, -0.0026), (0.0048, 0.0036, 0.0052), 0)), bev=0.00038)
+    _revolve_x(bm_ar, ((-0.0036, 0.0, 1), (-0.0036, 0.0023, 1), (0.0036, 0.0023, 1), (0.0036, 0.0, 1)), segs=24, xform=Matrix.Rotation(math.pi * 0.5, 4, "Z"))
+    arm_obj = _finish_bmesh("Glock_Auto_Sear_Arm", bm_ar, (m_tin, m_chrome), col, parent=arm_rig)
 
     ep_font = Path(__file__).resolve().parents[1] / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf"
     font = next((bpy.data.fonts.load(str(p), check_existing=True)
                  for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     curve = bpy.data.curves.new("Glock_Brand_Curve", "FONT")
-    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0044, 0.0005, 0.00006, 2
+    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0044, 0.00025, 0.00005, 2
     curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.06
     if font is not None:
         curve.font = font
@@ -274,7 +291,7 @@ def _build_selector_and_brand(col: Any, mats: dict[str, Any], slide_rig: Any) ->
 
 def _animate_glock_mechanisms(
     slide_rig: Any, trigger_rig: Any, striker_rig: Any, tbar_rig: Any,
-    internals: dict[str, Any], sel: dict[str, Any], backplate: Any,
+    internals: dict[str, Any], sel: dict[str, Any], backplate: Any, mats: dict[str, Any],
 ) -> None:
     tf = C.TOTAL_FRAMES
     sp_obj, sp_l0 = internals["striker_spring"], float(internals["striker_spring_l0"])
@@ -285,10 +302,10 @@ def _animate_glock_mechanisms(
         slide_rig.location = (sdx, 0.0, 0.0); slide_rig.keyframe_insert("location", frame=f)
         trigger_rig.rotation_euler = (0.0, math.radians(tp), 0.0); trigger_rig.keyframe_insert("rotation_euler", frame=f)
         striker_rig.location = (sx, 0.0, C.STRIKER_Z); striker_rig.keyframe_insert("location", frame=f)
-        sp_obj.scale = (SA.clamp(max(0.008, (sx - 0.003) - (sdx - 0.0345)) / sp_l0, 0.32, 1.45), 1.0, 1.0); sp_obj.keyframe_insert("scale", frame=f)
+        sp_obj.scale = (SA.clamp(max(0.008, (sx - 0.003) - (sdx - 0.0338)) / sp_l0, 0.34, 1.45), 1.0, 1.0); sp_obj.keyframe_insert("scale", frame=f)
         tbar_rig.location = (-0.0028 * (tp / 16.0), 0.0, C.trigger_bar_z(ff)); tbar_rig.keyframe_insert("location", frame=f)
         sel_rig.location = (C.SELECTOR_MOUNT_POS[0], C.SELECTOR_MOUNT_POS[1], C.SELECTOR_MOUNT_POS[2] + C.selector_install_z(ff)); sel_rig.keyframe_insert("location", frame=f)
-        btn_rig.location = (-0.0010, C.selector_pos_y(ff), -0.0010); btn_rig.keyframe_insert("location", frame=f)
+        btn_rig.location = (-0.0010, C.selector_pos_y(ff), -0.0008); btn_rig.keyframe_insert("location", frame=f)
         arm_rig.rotation_euler = (0.0, -math.radians(C.sear_arm_angle_deg(ff)), 0.0); arm_rig.keyframe_insert("rotation_euler", frame=f)
 
     for blk, path in ((slide_rig, "location"), (trigger_rig, "rotation_euler"), (striker_rig, "location"), (sp_obj, "scale"), (tbar_rig, "location"), (sel_rig, "location"), (btn_rig, "location"), (arm_rig, "rotation_euler")):
@@ -297,9 +314,17 @@ def _animate_glock_mechanisms(
         SA.keyframe_visibility(obj, [(241, tf)], total_frames=tf)
     SA.keyframe_visibility(backplate, [(1, 312)], total_frames=tf)
 
+    # Subtle warm diegetic highlight pulse at exact auto-sear trip moment (f=636)
+    f_trip = int(C.EV["auto_sear_trip"])
+    for mkey, peak in (("sear_arm_tin", 0.55), ("internal_sear_gold", 0.30)):
+        mat = mats.get(mkey)
+        pv = mat.node_tree.nodes.get("Pulse_Emit") if (mat and mat.use_nodes) else None
+        if pv is not None:
+            SA.animate_highlight_pulse(pv, f_trip - 14, f_trip, f_trip + 20, peak_val=peak, base_val=0.0)
+
 
 def build_hero_glockswitch(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble aligned Blendkit Glock cutaway + golden internals + crimson rear selector & auto-sear."""
+    """Assemble aligned Blendkit Glock (clean rear slide cutaway, zero frame bleed) + CNC switch & internals."""
     hero_root = _make_empty("Hero_Glock_Root", (0.0, 0.0, 0.0), col, parent=local_roots.get("hero"))
     slide_rig = _make_empty("Glock_Slide_Rig", (0.0, 0.0, 0.0), col, parent=hero_root)
     trigger_rig = _make_empty("Glock_Trigger_Rig", _TRIGGER_PIVOT, col, parent=hero_root)
@@ -309,7 +334,7 @@ def build_hero_glockswitch(col: Any, mats: dict[str, Any], local_roots: dict[str
     bk = _load_and_split_glock(col, mats, hero_root, slide_rig, trigger_rig)
     internals = _build_safe_action_internals(col, mats, hero_root, slide_rig, striker_rig, tbar_rig)
     sel = _build_selector_and_brand(col, mats, slide_rig)
-    _animate_glock_mechanisms(slide_rig, trigger_rig, striker_rig, tbar_rig, internals, sel, bk["parts"]["backplate"])
+    _animate_glock_mechanisms(slide_rig, trigger_rig, striker_rig, tbar_rig, internals, sel, bk["parts"]["backplate"], mats)
     return {
         "root": hero_root, "bk_root": bk["bk_root"], "parts": bk["parts"], "bbox": bk["bbox"],
         "slide_rig": slide_rig, "trigger_rig": trigger_rig, "striker_rig": striker_rig,

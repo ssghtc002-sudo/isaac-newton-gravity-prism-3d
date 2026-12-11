@@ -1,87 +1,75 @@
 1
-00:00:00,080 --> 00:00:00,725
+00:00:00,092 --> 00:00:00,946
 Normal guns kick
 
 2
-00:00:00,725 --> 00:00:01,450
+00:00:00,946 --> 00:00:01,800
 backward and flip
 
 3
-00:00:01,450 --> 00:00:02,042
-your muzzle toward
+00:00:01,800 --> 00:00:02,399
+upward but the
 
 4
-00:00:02,042 --> 00:00:02,700
-the sky but the
+00:00:02,399 --> 00:00:03,275
+KRISS Vector cheats
 
 5
-00:00:02,700 --> 00:00:03,435
-KRISS Vector breaks
+00:00:03,275 --> 00:00:03,741
+physics
 
 6
-00:00:03,435 --> 00:00:03,788
-that rule
+00:00:04,012 --> 00:00:04,786
+Inside sits a
 
 7
-00:00:04,020 --> 00:00:04,814
-Inside its chunky
+00:00:04,786 --> 00:00:05,537
+slanted track
 
 8
-00:00:04,814 --> 00:00:05,876
-frame sits a slanted
+00:00:05,537 --> 00:00:06,276
+called the Super
 
 9
-00:00:05,876 --> 00:00:06,790
-steel track called
+00:00:06,276 --> 00:00:07,402
+V recoil reduction
 
 10
-00:00:06,790 --> 00:00:07,350
-the Super V
-
-11
-00:00:07,350 --> 00:00:07,761
+00:00:07,402 --> 00:00:07,824
 system
 
+11
+00:00:08,112 --> 00:00:09,004
+Instead of slamming
+
 12
-00:00:07,980 --> 00:00:08,359
-When the bolt
+00:00:09,004 --> 00:00:09,637
+straight back
 
 13
-00:00:08,359 --> 00:00:09,256
-slams backward curved
+00:00:09,731 --> 00:00:10,623
+curved cams drive
 
 14
-00:00:09,256 --> 00:00:10,008
-cams force a heavy
+00:00:10,623 --> 00:00:11,245
+the counterweight
 
 15
-00:00:10,008 --> 00:00:10,687
-steel counterweight
+00:00:11,245 --> 00:00:11,855
+straight down
 
 16
-00:00:10,687 --> 00:00:11,520
-straight down behind
+00:00:12,562 --> 00:00:13,435
+Watch twelve hundred
 
 17
-00:00:11,520 --> 00:00:12,028
-the magazine
+00:00:13,435 --> 00:00:13,990
+rounds a minute
 
 18
-00:00:12,520 --> 00:00:13,320
-By redirecting recoil
+00:00:13,990 --> 00:00:14,965
+fire flat zero
 
 19
-00:00:13,320 --> 00:00:14,004
-straight down instead
-
-20
-00:00:14,004 --> 00:00:14,452
-of up twelve
-
-21
-00:00:14,452 --> 00:00:15,136
-hundred rounds a minute
-
-22
-00:00:15,136 --> 00:00:15,900
-stay dead on target
+00:00:14,965 --> 00:00:15,561
+muzzle climb

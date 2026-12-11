@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "sniper-rifling-spin"
-AUDIO_VERSION = "v1_sniper_rifling_16s"
+AUDIO_VERSION = "v3_sniper_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = 16.0
@@ -89,35 +89,35 @@ EV: dict[str, int] = {
     "flight_cruise": 780,
 }
 
-# Direct Word-1 Hook Voice Script (~54 words, 16.0s)
+# Direct Word-1 Hook Voice Script (~46 words, 16.0s)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_ignite",
-        "start_s": 0.10,
+        "start_s": 0.08,
         "max_end_s": 3.85,
-        "rate": "+2%",
-        "text": "Without spin, a sniper bullet would tumble end-over-end and miss completely.",
+        "rate": "+4%",
+        "text": "Without spin, a .50 BMG sniper round tumbles wildly and misses.",
     },
     {
         "id": "b2_rifling_bite",
-        "start_s": 3.95,
+        "start_s": 4.00,
         "max_end_s": 7.95,
-        "rate": "+8%",
-        "text": "Inside the barrel, razor-sharp spiral grooves called rifling bite straight into the soft copper jacket.",
+        "rate": "+4%",
+        "text": "Inside the barrel, spiral rifling grooves bite deep into the copper jacket.",
     },
     {
         "id": "b3_spin_exit",
         "start_s": 8.10,
-        "max_end_s": 12.10,
-        "rate": "+10%",
-        "text": "As superheated gas blasts it forward, those grooves twist the bullet to one hundred fifty thousand RPM.",
+        "max_end_s": 12.15,
+        "rate": "+4%",
+        "text": "Exploding powder blasts it forward, twisting it to one hundred fifty thousand RPM.",
     },
     {
         "id": "b4_alpine_flight",
-        "start_s": 12.45,
-        "max_end_s": 15.85,
+        "start_s": 12.55,
+        "max_end_s": 15.65,
         "rate": "+4%",
-        "text": "That gyroscopic spin locks the tip dead-straight—cutting cleanly through wind for miles.",
+        "text": "That gyroscopic spin locks the tip dead straight for over a mile.",
     },
 )
 
@@ -128,8 +128,8 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "margin_v": 390,
     "outline_px": 4,
     "shadow_px": 2,
-    "max_words": 4,
-    "max_chars": 24,
+    "max_words": 3,
+    "max_chars": 22,
     "ndc_y_center": -0.562,
 }
 

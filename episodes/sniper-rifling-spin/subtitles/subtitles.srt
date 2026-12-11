@@ -1,79 +1,75 @@
 1
-00:00:00,100 --> 00:00:01,321
-Without spin a sniper
+00:00:00,092 --> 00:00:00,902
+Without spin a
 
 2
-00:00:01,321 --> 00:00:02,165
-bullet would tumble
+00:00:00,902 --> 00:00:02,216
+.50 BMG sniper
 
 3
-00:00:02,165 --> 00:00:03,188
-end-over-end and miss
+00:00:02,216 --> 00:00:02,816
+round tumbles
 
 4
-00:00:03,188 --> 00:00:03,747
-completely
+00:00:02,816 --> 00:00:03,752
+wildly and misses
 
 5
-00:00:03,950 --> 00:00:04,604
+00:00:04,012 --> 00:00:04,932
 Inside the barrel
 
 6
-00:00:04,604 --> 00:00:05,445
-razor-sharp spiral
+00:00:04,932 --> 00:00:05,771
+spiral rifling
 
 7
-00:00:05,445 --> 00:00:06,340
-grooves called rifling
+00:00:05,771 --> 00:00:06,609
+grooves bite deep
 
 8
-00:00:06,340 --> 00:00:07,073
-bite straight into the
+00:00:06,609 --> 00:00:07,262
+into the copper
 
 9
-00:00:07,073 --> 00:00:07,877
-soft copper jacket
+00:00:07,262 --> 00:00:07,646
+jacket
 
 10
-00:00:08,100 --> 00:00:08,876
-As superheated gas
+00:00:08,112 --> 00:00:08,916
+Exploding powder
 
 11
-00:00:08,876 --> 00:00:09,584
+00:00:08,916 --> 00:00:09,800
 blasts it forward
 
 12
-00:00:09,584 --> 00:00:10,153
-those grooves twist
+00:00:09,800 --> 00:00:10,327
+twisting it to
 
 13
-00:00:10,153 --> 00:00:10,747
-the bullet to one
+00:00:10,327 --> 00:00:11,191
+one hundred fifty
 
 14
-00:00:10,747 --> 00:00:11,618
-hundred fifty thousand
+00:00:11,191 --> 00:00:12,094
+thousand RPM
 
 15
-00:00:11,618 --> 00:00:12,017
-RPM
+00:00:12,562 --> 00:00:13,407
+That gyroscopic
 
 16
-00:00:12,450 --> 00:00:13,370
-That gyroscopic spin
+00:00:13,407 --> 00:00:14,057
+spin locks the
 
 17
-00:00:13,370 --> 00:00:13,895
-locks the tip
+00:00:14,057 --> 00:00:14,739
+tip dead straight
 
 18
-00:00:13,895 --> 00:00:14,540
-dead-straight cutting
+00:00:14,739 --> 00:00:15,195
+for over a
 
 19
-00:00:14,540 --> 00:00:15,314
-cleanly through wind
-
-20
-00:00:15,314 --> 00:00:15,783
-for miles
+00:00:15,205 --> 00:00:15,562
+mile

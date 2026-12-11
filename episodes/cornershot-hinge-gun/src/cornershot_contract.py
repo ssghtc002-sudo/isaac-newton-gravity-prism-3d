@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "cornershot-hinge-gun"
-AUDIO_VERSION = "v1_cornershot_hinge_16s"
+AUDIO_VERSION = "v3_cornershot_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = TOTAL_FRAMES / FPS
@@ -78,27 +78,27 @@ EV: dict[str, int] = {
 
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
-        "id": "b1_hinge_swing", "start_s": 0.08, "max_end_s": 3.92, "rate": "+10%",
-        "text": "A CornerShot rifle looks broken in half — until its steel hinge swings sixty degrees around a concrete wall.",
+        "id": "b1_hinge_swing", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+        "text": "A CornerShot rifle bends sixty degrees around any solid concrete wall.",
     },
     {
-        "id": "b2_optic_feed", "start_s": 4.02, "max_end_s": 7.92, "rate": "+8%",
-        "text": "A tiny camera under the barrel feeds live video straight back to a fold-out screen behind cover.",
+        "id": "b2_optic_feed", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+        "text": "Its barrel camera beams a live target view straight to the screen.",
     },
     {
-        "id": "b3_linkage_cutaway", "start_s": 8.04, "max_end_s": 12.22, "rate": "+8%",
-        "text": "Squeeze the rear trigger, and a flexible steel linkage snakes through the hinge to pull the pistol's own trigger.",
+        "id": "b3_linkage_cutaway", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+        "text": "Pull the rear trigger, and a steel linkage fires the front pistol.",
     },
     {
-        "id": "b4_blind_corner_fire", "start_s": 12.40, "max_end_s": 15.92, "rate": "+12%",
-        "text": "The front pistol fires around the blind corner while the operator never exposes a single inch of their body.",
+        "id": "b4_blind_corner_fire", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+        "text": "It lands shots around blind corners while keeping the shooter hidden.",
     },
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 4, "max_chars": 24, "ndc_y_center": -0.562,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
 QA_HERO_FRAMES: tuple[int, ...] = (18, 120, 215, 340, 455, 615, 762, 910)

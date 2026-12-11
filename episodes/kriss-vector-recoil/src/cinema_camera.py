@@ -18,21 +18,17 @@ import vector_contract as C  # noqa: E402
 
 # Ultra-crisp minimal downward-damped vibration windows: (tag, f0, dur, amp_z_m, freq_cpf)
 # Keeps muzzle visually dead-level while conveying tungsten counterweight vertical thud.
-SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
-    ("shot1_fire", C.EV["shot1_fire"], 16, 0.0020, 0.34),
-    ("counterweight_bottom", C.EV["counterweight_bottom"], 22, 0.0026, 0.28),
-    ("burst_shot_1", C.EV["burst_shot_1"], 14, 0.0017, 0.38),
-    ("burst_shot_2", C.EV["burst_shot_2"], 14, 0.0017, 0.38),
-    ("burst_shot_3", C.EV["burst_shot_3"], 16, 0.0019, 0.36),
+SHAKE_WINDOWS: tuple[tuple[str, float, int, float, float], ...] = (
+    ("shot1_fire", float(C.EV["shot1_fire"]), 16, 0.0020, 0.34),
+    ("counterweight_bottom", float(C.EV["counterweight_bottom"]), 22, 0.0026, 0.28),
+    *((f"burst_{i:02d}", ff, 8, 0.0014, 0.44) for i, ff in enumerate(C.BURST_FIRE_FRAMES)),
 )
 
 # 1-frame dense sampling windows around each Super-V impulse for crisp vibration capture
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["shot1_fire"] - 1, C.EV["shot1_fire"] + 17),
     (C.EV["counterweight_bottom"] - 1, C.EV["counterweight_bottom"] + 23),
-    (C.EV["burst_shot_1"] - 1, C.EV["burst_shot_1"] + 15),
-    (C.EV["burst_shot_2"] - 1, C.EV["burst_shot_2"] + 15),
-    (C.EV["burst_shot_3"] - 1, C.EV["burst_shot_3"] + 17),
+    (746, 940),
 )
 
 MAX_VIB_AMP_M = 0.0032
@@ -124,7 +120,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.40
+        scene.render.motion_blur_shutter = 0.45
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in (C.HARD_CUT_PRE_FRAMES or ())}

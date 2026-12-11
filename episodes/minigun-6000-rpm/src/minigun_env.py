@@ -1,4 +1,4 @@
-"""minigun_env.py — Golden Sunset Helicopter Gunship Doorway 4K HDRI, PBR Set & Cinema Lighting (<= 300 lines)."""
+"""minigun_env.py — Golden Sunset Ballistic Range Deck, 4K HDRI, Real 2K PBR & Cinema Lighting (<= 275 lines)."""
 from __future__ import annotations
 
 import math
@@ -43,7 +43,7 @@ def _wire_env_bg(
 
 
 def _build_sunset_world() -> Any:
-    """Real 4K 32-bit `industrial_sunset_02` .exr HDRI for golden-hour IBL & sunset-over-clouds camera sky."""
+    """Real 4K 32-bit `industrial_sunset_02` .exr HDRI for golden-hour IBL & warm sunset horizon sky."""
     scene = bpy.context.scene
     world = bpy.data.worlds.new("Minigun_SunsetSkyWorld")
     scene.world = world
@@ -63,9 +63,8 @@ def _build_sunset_world() -> Any:
     out = nt.nodes.new("ShaderNodeOutputWorld")
     lp = nt.nodes.new("ShaderNodeLightPath")
     mix_sh = nt.nodes.new("ShaderNodeMixShader")
-    # Branch 1 (IBL): golden sunset gold + deep twilight-blue reflections; Branch 2 (Camera): sunset clouds behind +Y
-    bg_hdri = _wire_env_bg(nt, exr_img, 1.45, (0.0, 0.0, -118.0), (0.62, 0.44, 0.34, 1.0))
-    bg_cam = _wire_env_bg(nt, exr_img, 1.05, (-8.0, 0.0, -140.0), (0.48, 0.32, 0.24, 1.0), sat=1.18, val=0.92)
+    bg_hdri = _wire_env_bg(nt, exr_img, 1.40, (0.0, 0.0, -118.0), (0.62, 0.44, 0.34, 1.0))
+    bg_cam = _wire_env_bg(nt, exr_img, 1.00, (-6.0, 0.0, -138.0), (0.48, 0.32, 0.24, 1.0), sat=1.15, val=0.88)
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_hdri.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -74,7 +73,7 @@ def _build_sunset_world() -> Any:
 
 
 def _simple_mat(
-    name: str, col4: tuple[float, float, float, float], rough: float, met: float = 0.0, emit: float = 0.0
+    name: str, col4: tuple[float, float, float, float], rough: float, met: float = 0.0, emit: float = 0.0,
 ) -> Any:
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
@@ -91,8 +90,8 @@ def _build_bg_materials(bg_root: Any) -> dict[str, Any]:
     try:
         m_maps = cc0.fetch_polyhaven_pbr(C.ASSET_IDS["pbr_metal"], res="2k")
         specs = (
-            ("bulkhead", "Mat_Heli_OliveBulkhead", 1.8, 0.95, 1.08, (0.05, 0.065, 0.048, 1.0), 0.65),
-            ("steel", "Mat_Heli_PintleSteel", 3.2, 0.85, 0.92, (0.024, 0.028, 0.034, 1.0), 0.88),
+            ("bulkhead", "Mat_Range_OliveSteel", 1.8, 0.95, 1.05, (0.048, 0.058, 0.046, 1.0), 0.72),
+            ("steel_deck", "Mat_Range_SteelDeck", 2.8, 0.90, 0.96, (0.030, 0.034, 0.040, 1.0), 0.86),
         )
         for key, mname, sc, nstr, rmult, tint, met in specs:
             m = cc0.build_pbr_material(
@@ -106,29 +105,37 @@ def _build_bg_materials(bg_root: Any) -> dict[str, Any]:
                 bsdf.inputs["Metallic"].default_value = met
             bmats[key] = m
     except Exception:  # noqa: BLE001
-        bmats["bulkhead"] = _simple_mat("Mat_Heli_OliveBulkhead", (0.05, 0.065, 0.048, 1.0), 0.48, met=0.65)
-        bmats["steel"] = _simple_mat("Mat_Heli_PintleSteel", (0.024, 0.028, 0.034, 1.0), 0.42, met=0.88)
+        bmats["bulkhead"] = _simple_mat("Mat_Range_OliveSteel", (0.048, 0.058, 0.046, 1.0), 0.46, met=0.72)
+        bmats["steel_deck"] = _simple_mat("Mat_Range_SteelDeck", (0.030, 0.034, 0.040, 1.0), 0.38, met=0.86)
 
-    bmats["rivet"] = _simple_mat("Mat_Heli_RivetAlum", (0.14, 0.16, 0.14, 1.0), 0.34, met=0.86)
-    bmats["rubber_deck"] = _simple_mat("Mat_Heli_AntiSkidDeck", (0.014, 0.017, 0.020, 1.0), 0.92)
-    bmats["perf_dark"] = _simple_mat("Mat_Heli_PerfSlotDark", (0.008, 0.009, 0.012, 1.0), 0.88)
-    bmats["ind_amber"] = _simple_mat("Mat_Heli_AmberIndicator", (1.0, 0.34, 0.05, 1.0), 0.14, emit=12.0)
-    bmats["ind_emerald"] = _simple_mat("Mat_Heli_EmeraldNavOrb", (0.10, 0.95, 0.42, 1.0), 0.14, emit=10.5)
-    bmats["mote"] = _simple_mat("Mat_Heli_SunsetMote", (1.0, 0.78, 0.38, 1.0), 0.20, emit=2.4)
+    try:
+        c_maps = cc0.fetch_polyhaven_pbr(C.ASSET_IDS["pbr_concrete"], res="2k")
+        bmats["concrete"] = cc0.build_pbr_material(
+            "Mat_Range_Concrete", c_maps, scale=1.6, box_projection=True, box_blend=0.25,
+            normal_strength=0.85, roughness_mult=1.05, tint_rgba=(0.14, 0.145, 0.15, 1.0), coord_object=bg_root,
+        )
+    except Exception:  # noqa: BLE001
+        bmats["concrete"] = _simple_mat("Mat_Range_Concrete", (0.14, 0.145, 0.15, 1.0), 0.82)
+
+    bmats["rivet"] = _simple_mat("Mat_Range_RivetAlum", (0.18, 0.20, 0.22, 1.0), 0.32, met=0.88)
+    bmats["hazard_amber"] = _simple_mat("Mat_Range_HazardAmber", (0.78, 0.42, 0.04, 1.0), 0.48, met=0.10)
+    bmats["ind_amber"] = _simple_mat("Mat_Range_AmberInd", (1.0, 0.36, 0.05, 1.0), 0.14, emit=11.0)
+    bmats["ind_emerald"] = _simple_mat("Mat_Range_EmeraldInd", (0.10, 0.95, 0.42, 1.0), 0.14, emit=9.5)
+    bmats["mote"] = _simple_mat("Mat_Range_SunsetMote", (1.0, 0.78, 0.38, 1.0), 0.20, emit=2.4)
     return bmats
 
 
-def _link_bg_mesh(col: Any, name: str, me: Any, loc: tuple[float, float, float], rot_deg: tuple[float, float, float]) -> Any:
+def _link_bg_mesh(col: Any, name: str, me: Any, loc: tuple[float, float, float], rot_deg: tuple[float, float, float], shadow: bool = True) -> Any:
     obj = bpy.data.objects.new(name, me)
     obj.location, obj.rotation_euler = Vector(loc), tuple(math.radians(a) for a in rot_deg)
-    obj.visible_shadow = False
+    obj.visible_shadow = shadow
     col.objects.link(obj)
     return obj
 
 
 def _make_box(
     col: Any, name: str, size: tuple[float, float, float], loc: tuple[float, float, float],
-    mat: Any, rot_xyz_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), bevel: float = 0.008,
+    mat: Any, rot_xyz_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), bevel: float = 0.008, shadow: bool = True,
 ) -> Any:
     me = bpy.data.meshes.new(name)
     me.materials.append(mat)
@@ -139,7 +146,7 @@ def _make_box(
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect="EDGES")
     bm.to_mesh(me)
     bm.free()
-    return _link_bg_mesh(col, name, me, loc, rot_xyz_deg)
+    return _link_bg_mesh(col, name, me, loc, rot_xyz_deg, shadow=shadow)
 
 
 def _make_cyl(
@@ -154,114 +161,83 @@ def _make_cyl(
     bm.free()
     for p in me.polygons:
         p.use_smooth = True
-    return _link_bg_mesh(col, name, me, loc, rot_xyz_deg)
-
-
-def _build_rivet_strips(col: Any, mat: Any) -> Any:
-    """Batched 3D aircraft aluminum rivets along upper doorway lintel & side jamb flanges."""
-    me = bpy.data.meshes.new("BG_Heli_DoorwayRivets")
-    me.materials.append(mat)
-    bm = bmesh.new()
-    pts = [(-2.62 + i * 0.21, 1.72, z) for i in range(18) for z in (1.00, 1.18)]
-    pts += [(x, 1.72, -0.78 + i * 0.175) for i in range(11) for x in (-2.62, 0.88)]
-    for pt in pts:
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.011, matrix=Matrix.Translation(pt))
-    bm.to_mesh(me)
-    bm.free()
-    return _link_bg_mesh(col, "BG_Heli_DoorwayRivets", me, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
-
-
-def _build_pintle_and_feed_tray(col: Any, bmats: dict[str, Any]) -> None:
-    """Heavy steel pintle stanchion & curved perforated ammo feed tray (Z=-0.35..-0.85, Y=+0.45..+1.8m)."""
-    _make_cyl(col, "BG_Pintle_Post", 0.048, 0.48, (-0.06, 0.62, -0.61), bmats["steel"], segs=28)
-    _make_cyl(col, "BG_Pintle_SwivelCollar", 0.068, 0.055, (-0.06, 0.62, -0.38), bmats["steel"], segs=28)
-    _make_cyl(col, "BG_Pintle_DeckFlange", 0.135, 0.036, (-0.06, 0.62, -0.84), bmats["steel"], segs=8)
-    _make_box(col, "BG_Pintle_AftBrace", (0.052, 0.82, 0.048), (-0.06, 1.02, -0.64), bmats["steel"], (-26.0, 0.0, 0.0), 0.006)
-    _make_box(col, "BG_Pintle_SideGusset", (0.34, 0.055, 0.11), (-0.20, 0.72, -0.79), bmats["steel"], (0.0, 12.0, -10.0), 0.006)
-
-    for i in range(12):
-        u = i / 11.0
-        x = C.lerp(-1.55, 0.42, u)
-        y = 0.56 + 1.08 * ((1.0 - u) ** 1.35) + 0.10 * math.sin(math.pi * u)
-        z = C.lerp(-0.78, -0.42, math.sin(math.pi * min(1.0, u * 0.88)))
-        rot = (8.0, -14.0 * (1.0 - u), -24.0 * (1.0 - u))
-        _make_box(col, f"BG_AmmoTray_Seg_{i:02d}", (0.20, 0.24, 0.032), (x, y, z), bmats["steel"], rot, 0.004)
-        _make_box(col, f"BG_AmmoTray_RailF_{i:02d}", (0.20, 0.020, 0.065), (x, y - 0.11, z + 0.028), bmats["steel"], rot, 0.003)
-        _make_box(col, f"BG_AmmoTray_Perf_{i:02d}", (0.11, 0.16, 0.012), (x, y, z + 0.014), bmats["perf_dark"], rot, 0.002)
+    return _link_bg_mesh(col, name, me, loc, rot_xyz_deg, shadow=False)
 
 
 def _build_sunset_motes(col: Any, mat: Any) -> Any:
-    """30 tiny warm golden high-altitude sunset mist/spark bokeh motes drifting aft in the slipstream."""
+    """24 tiny warm golden sunset bokeh motes drifting gently in the range breeze."""
     rng = random.Random(6000)
-    me = bpy.data.meshes.new("BG_Heli_SunsetMotes")
+    me = bpy.data.meshes.new("BG_Range_SunsetMotes")
     me.materials.append(mat)
     bm = bmesh.new()
-    for _ in range(30):
-        pt = (rng.uniform(-0.92, 1.12), rng.uniform(0.58, 2.25), rng.uniform(-0.28, 0.56))
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rng.uniform(0.0010, 0.0022), matrix=Matrix.Translation(pt))
+    for _ in range(24):
+        pt = (rng.uniform(-0.85, 1.55), rng.uniform(0.65, 2.35), rng.uniform(-0.22, 0.56))
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rng.uniform(0.0010, 0.0020), matrix=Matrix.Translation(pt))
     bm.to_mesh(me)
     bm.free()
-    obj = _link_bg_mesh(col, "BG_Heli_SunsetMotes", me, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+    obj = _link_bg_mesh(col, "BG_Range_SunsetMotes", me, (0.0, 0.0, 0.0), (0.0, 0.0, 0.0), shadow=False)
     obj.keyframe_insert(data_path="location", frame=1)
-    obj.location = (-0.18, 0.03, 0.045)
+    obj.location = (-0.16, 0.03, 0.04)
     obj.keyframe_insert(data_path="location", frame=C.TOTAL_FRAMES)
     SA.set_fcurve_interp(obj, "LINEAR")
     return obj
 
 
-def _build_gunship_doorway(col: Any, bmats: dict[str, Any]) -> dict[str, Any]:
-    """Assemble real-PBR olive-drab helicopter gunship doorway frame, stanchion, bokeh indicators & motes."""
+def _build_range_deck_and_bay(col: Any, bmats: dict[str, Any]) -> dict[str, Any]:
+    """Heavy grounded steel & concrete ballistic firing deck (top flush at Z=DECK_Z=-0.56m) + range bay frame."""
+    dz = C.DECK_Z
     z0 = (0.0, 0.0, 0.0)
-    frame_boxes = (
-        ("BG_Heli_UpperLintel", (5.8, 0.42, 0.36), (-0.85, 1.92, 1.14), "bulkhead", z0, 0.014),
-        ("BG_Heli_RoofHeader", (6.4, 1.45, 0.24), (-0.85, 2.65, 1.48), "bulkhead", (10.0, 0.0, 0.0), 0.016),
-        ("BG_Heli_DoorTrackRail", (4.6, 0.09, 0.065), (-0.85, 1.72, 0.92), "steel", z0, 0.006),
-        ("BG_Heli_PillarAft", (0.34, 0.58, 2.35), (-2.82, 2.02, 0.18), "bulkhead", z0, 0.014),
-        ("BG_Heli_PillarFwd", (0.32, 0.56, 2.35), (1.06, 2.02, 0.18), "bulkhead", z0, 0.014),
-        ("BG_Heli_GussetAft", (0.48, 0.36, 0.42), (-2.55, 1.95, 0.92), "bulkhead", (0.0, 42.0, 0.0), 0.010),
-        ("BG_Heli_GussetFwd", (0.46, 0.36, 0.40), (0.82, 1.95, 0.92), "bulkhead", (0.0, -42.0, 0.0), 0.010),
-        ("BG_Heli_WallAftDeep", (1.60, 2.20, 2.60), (-3.65, 3.40, 0.15), "bulkhead", (0.0, 0.0, 8.0), 0.018),
-        ("BG_Heli_WallFwdDeep", (1.60, 2.20, 2.60), (1.92, 3.40, 0.15), "bulkhead", (0.0, 0.0, -8.0), 0.018),
-        ("BG_Heli_DoorSill", (6.2, 0.42, 0.16), (-0.85, 1.56, -0.90), "bulkhead", z0, 0.012),
-        ("BG_Heli_CabinDeck", (8.4, 3.85, 0.22), (-0.85, 3.50, -0.98), "bulkhead", z0, 0.016),
-        ("BG_Heli_AntiSkidMat", (6.8, 2.65, 0.04), (-0.85, 2.85, -0.84), "rubber_deck", z0, 0.006),
-        ("BG_Heli_TieDownRail", (5.8, 0.08, 0.03), (-0.85, 2.18, -0.82), "steel", z0, 0.004),
+    boxes = (
+        # Primary heavy bolted steel firing deck directly underneath tripod, ammo can & AR500 target (top = dz!)
+        ("BG_Range_MainSteelDeck", (7.4, 4.6, 0.14), (0.55, 0.65, dz - 0.070), "steel_deck", z0, 0.008, True),
+        # Lower concrete apron extending far downrange so ZERO HDRI grass shows under the deck!
+        ("BG_Range_ConcreteApron", (14.0, 11.0, 0.24), (1.20, 3.20, dz - 0.20), "concrete", z0, 0.012, False),
+        # Bolted steel deck tie-down channels & safety amber range firing line strip
+        ("BG_Range_TieRail_Front", (4.4, 0.065, 0.012), (0.50, -0.46, dz + 0.005), "bulkhead", z0, 0.003, False),
+        ("BG_Range_TieRail_Back", (4.4, 0.065, 0.012), (0.50, 0.56, dz + 0.005), "bulkhead", z0, 0.003, False),
+        ("BG_Range_SafetyStrip", (0.065, 1.30, 0.004), (0.72, 0.02, dz + 0.002), "hazard_amber", z0, 0.001, False),
+        # Armored ballistic concrete & steel low parapet wall along +Y (keeps golden sunset sky wide open above!)
+        ("BG_Range_ParapetWall", (9.2, 0.34, 0.54), (0.65, 2.25, dz + 0.27), "concrete", z0, 0.014, False),
+        ("BG_Range_ParapetCap", (9.3, 0.40, 0.065), (0.65, 2.25, dz + 0.56), "steel_deck", z0, 0.008, False),
+        # Structural range bay side I-beam columns & overhead canopy header framing the sunset horizon
+        ("BG_Range_PillarAft", (0.32, 0.48, 2.55), (-1.95, 2.15, 0.62), "bulkhead", z0, 0.012, False),
+        ("BG_Range_PillarFwd", (0.32, 0.48, 2.55), (2.85, 2.15, 0.62), "bulkhead", z0, 0.012, False),
+        ("BG_Range_UpperLintel", (6.2, 0.44, 0.34), (0.45, 2.15, 1.56), "bulkhead", z0, 0.014, False),
+        ("BG_Range_GussetAft", (0.44, 0.36, 0.38), (-1.68, 2.15, 1.32), "bulkhead", (0.0, 42.0, 0.0), 0.010, False),
+        ("BG_Range_GussetFwd", (0.44, 0.36, 0.38), (2.58, 2.15, 1.32), "bulkhead", (0.0, -42.0, 0.0), 0.010, False),
     )
-    for name, sz, loc, mk, rot, bev in frame_boxes:
-        _make_box(col, name, sz, loc, bmats[mk], rot, bev)
-    for idx, rx in enumerate((-2.35, -1.25, -0.15, 0.78), start=1):
-        _make_box(col, f"BG_Heli_RoofRib_{idx}", (0.085, 1.35, 0.14), (rx, 2.48, 1.24), bmats["bulkhead"], bevel=0.008)
-    _build_rivet_strips(col, bmats["rivet"])
-    _build_pintle_and_feed_tray(col, bmats)
+    for name, sz, loc, mk, rot, bev, sh in boxes:
+        _make_box(col, name, sz, loc, bmats[mk], rot, bev, shadow=sh)
 
-    # Seated flush into BG_Heli_UpperLintel front steel face (Y=1.71, Z in [0.96..1.32], between rivet rows)
-    indicators = (
-        ("BG_Heli_AmberInd_L", (-1.18, 1.692, 1.08), 0.036, bmats["ind_amber"]),
-        ("BG_Heli_EmeraldNav", (-0.62, 1.692, 1.08), 0.030, bmats["ind_emerald"]),
-        ("BG_Heli_AmberInd_R", (-0.08, 1.692, 1.08), 0.036, bmats["ind_amber"]),
-    )
-    for name, pos, rad, imat in indicators:
-        _make_cyl(col, f"{name}_Bezel", rad * 1.48, 0.048, (pos[0], 1.714, pos[2]), bmats["steel"], (90.0, 0.0, 0.0), 20)
-        _make_cyl(col, name, rad, 0.022, pos, imat, (90.0, 0.0, 0.0), 20)
+    # Subtle bokeh tactical range status lamps on upper canopy lintel
+    for name, pos, rad, imat in (
+        ("BG_Range_AmberInd_L", (-0.65, 1.92, 1.52), 0.036, bmats["ind_amber"]),
+        ("BG_Range_EmeraldInd", (0.45, 1.92, 1.52), 0.032, bmats["ind_emerald"]),
+        ("BG_Range_AmberInd_R", (1.55, 1.92, 1.52), 0.036, bmats["ind_amber"]),
+    ):
+        _make_cyl(col, f"{name}_Bezel", rad * 1.48, 0.044, (pos[0], 1.94, pos[2]), bmats["steel_deck"], (90.0, 0.0, 0.0), 20)
+        _make_cyl(col, name, rad, 0.020, pos, imat, (90.0, 0.0, 0.0), 20)
+
     return {"mats": bmats, "motes": _build_sunset_motes(col, bmats["mote"])}
 
 
 def _build_sunset_lights(col: Any) -> dict[str, Any]:
-    """Low-angle golden sunset SUN + 5 wide glare-free DISK lights contrasting warm sunset vs cool cobalt sky."""
+    """Low-angle golden sunset SUN + 6 wide cinema DISK lights contrasting warm sunset vs cool cobalt sky."""
     lights: dict[str, Any] = {}
     ld_sun = bpy.data.lights.new("Light_GoldenSunset_Sun", type="SUN")
-    ld_sun.energy, ld_sun.color, ld_sun.angle = 6.5, (1.0, 0.80, 0.56), math.radians(1.2)
+    ld_sun.energy, ld_sun.color, ld_sun.angle = 6.2, (1.0, 0.80, 0.56), math.radians(1.2)
     sun_obj = bpy.data.objects.new("Light_GoldenSunset_Sun", ld_sun)
-    sun_obj.rotation_euler = tuple(math.radians(a) for a in (68.0, -24.0, -28.0))
+    sun_obj.rotation_euler = tuple(math.radians(a) for a in (66.0, -24.0, -28.0))
     col.objects.link(sun_obj)
     lights["sun"] = sun_obj
 
     area_specs = (
-        ("key", "Light_Sunset_Key", (-0.48, -0.88, 0.68), (0.08, 0.0, 0.0), 22.0, (1.0, 0.86, 0.68), 1.45, 112.0, 0.45),
-        ("rim", "Light_CobaltSky_Rim", (0.06, 0.86, 0.92), (0.05, 0.0, 0.02), 28.0, (0.45, 0.72, 1.0), 1.50, 105.0, 0.60),
-        ("fill", "Light_UnderDeck_AmberBounce", (-0.10, -0.62, -0.78), (0.02, 0.0, -0.02), 11.5, (1.0, 0.72, 0.42), 1.55, 120.0, 0.32),
-        ("downrange", "Light_Muzzle_SunsetKey", (0.42, -0.84, 0.74), (0.44, 0.0, 0.02), 24.0, (1.0, 0.88, 0.70), 1.50, 110.0, 0.48),
-        ("downrange_rim", "Light_Muzzle_CobaltRim", (0.46, 0.82, 0.88), (0.44, 0.0, 0.02), 26.0, (0.45, 0.72, 1.0), 1.45, 105.0, 0.60),
+        ("key", "Light_Sunset_Key", (-0.42, -0.96, 0.72), (0.04, 0.0, -0.04), 24.0, (1.0, 0.88, 0.72), 1.45, 112.0, 0.45),
+        ("rim", "Light_CobaltSky_Rim", (0.06, 0.90, 0.94), (0.04, 0.0, 0.02), 28.0, (0.48, 0.74, 1.0), 1.50, 105.0, 0.60),
+        ("fill", "Light_UnderDeck_Fill", (-0.06, -0.82, -0.26), (0.00, 0.0, -0.16), 14.0, (0.96, 0.88, 0.78), 1.40, 115.0, 0.28),
+        ("downrange", "Light_Muzzle_SunsetKey", (0.46, -0.88, 0.74), (0.44, 0.0, 0.02), 24.0, (1.0, 0.88, 0.70), 1.50, 110.0, 0.48),
+        ("downrange_rim", "Light_Muzzle_CobaltRim", (0.48, 0.86, 0.90), (0.44, 0.0, 0.02), 26.0, (0.48, 0.74, 1.0), 1.45, 105.0, 0.60),
+        ("target_rim", "Light_Target_Rim", (1.35, -0.78, 0.66), (C.TARGET_X, 0.0, 0.02), 22.0, (1.0, 0.86, 0.68), 1.25, 100.0, 0.55),
     )
     for key, name, loc, tgt, energy, color, sz, spread, spec in area_specs:
         ld = bpy.data.lights.new(name, type="AREA")
@@ -282,14 +258,14 @@ def _build_sunset_lights(col: Any) -> dict[str, Any]:
 
 
 def build_environment_and_lighting(
-    col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
+    col: Any, mats: dict[str, Any], local_roots: dict[str, Any],
 ) -> dict[str, Any]:
-    """Assemble 4K golden-sunset HDRI + 3D Helicopter Gunship Doorway BG + warm sunset vs cool sky lighting."""
+    """Assemble 4K golden-sunset HDRI + Grounded Ballistic Steel Range Deck + Cinema Lighting."""
     del mats
     world = _build_sunset_world()
     bg_root = local_roots.get("bg") or local_roots.get("stage1") or local_roots.get("hero")
     bmats = _build_bg_materials(bg_root)
-    bg_info = _build_gunship_doorway(col, bmats)
+    bg_info = _build_range_deck_and_bay(col, bmats)
     lights = _build_sunset_lights(col)
-    print(f"[Env] Built 4K industrial_sunset_02 HDRI + 3D Gunship Doorway BG + {len(lights)} sunset/cobalt lights", flush=True)
-    return {"world": world, "lights": lights, "gunship_bg": bg_info}
+    print(f"[Env] Built 4K industrial_sunset_02 HDRI + Grounded Steel Range Deck (Z={C.DECK_Z}) + {len(lights)} lights", flush=True)
+    return {"world": world, "lights": lights, "range_bg": bg_info}

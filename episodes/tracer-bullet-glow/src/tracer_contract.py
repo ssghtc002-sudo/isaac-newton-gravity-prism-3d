@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "tracer-bullet-glow"
-AUDIO_VERSION = "v1_tracer_bullet_glow_16s"
+AUDIO_VERSION = "v3_tracer_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = TOTAL_FRAMES / FPS
@@ -89,30 +89,30 @@ EV: dict[str, int] = {
     "night_arc_finale": 910,
 }
 
-# Direct Word-1 Hook Script (~58 words, calibrated for en-US-BrianNeural atempo <= 1.08, 16.0s)
+# Direct Word-1 Hook Script (crisp beats synced to studio_voice_sync, rate <= +18%, atempo <= 1.08, 16.0s)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
-        "id": "b1_tail_reveal", "start_s": 0.08, "max_end_s": 3.88, "rate": "+5%",
-        "text": "Tracer bullets streak across the night like red lasers—each hides a tiny flare in its tail.",
+        "id": "b1_tail_reveal", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+        "text": "Tracer bullets streak across the night hiding a flare inside their tail.",
     },
     {
-        "id": "b2_igniter_launch", "start_s": 3.98, "max_end_s": 7.90, "rate": "+6%",
-        "text": "When gunpowder explodes, scorching gas lights a chemical igniter packed inside its hollow base.",
+        "id": "b2_igniter_launch", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+        "text": "Exploding gunpowder ignites a tiny chemical fuse packed inside the hollow base.",
     },
     {
-        "id": "b3_strontium_erupt", "start_s": 8.02, "max_end_s": 12.20, "rate": "+8%",
-        "text": "Fifty meters out, that delay burns strontium and magnesium into a two-thousand-degree crimson flame.",
+        "id": "b3_strontium_erupt", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+        "text": "Fifty meters out, strontium and magnesium erupt into a blazing crimson flame.",
     },
     {
-        "id": "b4_laser_night_arc", "start_s": 12.60, "max_end_s": 15.85, "rate": "+4%",
-        "text": "Spinning at supersonic speed, it paints a red streak so gunners steer their aim.",
+        "id": "b4_laser_night_arc", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+        "text": "Spinning at supersonic speed, it paints a red laser to steer aim.",
     },
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 4, "max_chars": 24, "ndc_y_center": -0.562,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
 QA_HERO_FRAMES: tuple[int, ...] = (28, 155, 296, 468, 562, 665, 815, 920)

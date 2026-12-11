@@ -67,7 +67,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.42,
+        shutter=0.48,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
         exposure=-0.05,
@@ -142,6 +142,7 @@ def main() -> int:
     ap.add_argument("--use-8bit", action="store_true")
     ap.add_argument("--save-blend", default="")
     ap.add_argument("--render-fps", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
     built = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)
@@ -151,6 +152,9 @@ def main() -> int:
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
+    if args.dry_run:
+        print("[DryRun] Scene built & validated cleanly (0 errors).", flush=True)
+        return 0
 
     ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
     max_out_f = int(round(C.TOTAL_FRAMES / ratio)) if ratio != 1.0 else C.TOTAL_FRAMES

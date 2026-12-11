@@ -281,20 +281,47 @@ def _wad_tumble_flutter(rng: np.random.Generator) -> np.ndarray:
     return np.column_stack([mono * np.cos(ang), mono * np.sin(ang)])
 
 
+def _pump_rack_chkchk(rng: np.random.Generator) -> np.ndarray:
+    n = int(0.46 * SR)
+    t, wn, sig = np.arange(n) / SR, rng.standard_normal(n), np.zeros(n)
+    for dt, f1, f2, g in ((0.00, 1480.0, 3250.0, 0.85), (0.155, 1720.0, 3850.0, 1.00)):
+        ts, m = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
+        scrape = _norm(_bp(wn, 1100.0, 5600.0)) * m * np.exp(-ts / 0.022)
+        clack = (0.7 * np.sin(2 * np.pi * f1 * ts) + 0.5 * np.sin(2 * np.pi * f2 * ts)) * m * np.exp(-ts / 0.011)
+        sig += (0.8 * scrape + 0.75 * clack + np.sin(2 * np.pi * 165.0 * ts) * m * np.exp(-ts / 0.018) * 0.55) * g
+    return _soft_clip(_norm(sig), 1.32)
+
+def _buckshot_steel_impacts(rng: np.random.Generator) -> np.ndarray:
+    n = int(1.15 * SR)
+    t, sl, sr = np.arange(n) / SR, np.zeros(n), np.zeros(n)
+    hits = ((0.00, -0.72, 1620.0), (0.028, 0.68, 1890.0), (0.052, -0.22, 1480.0), (0.080, 0.34, 2040.0),
+            (0.112, -0.80, 1740.0), (0.140, 0.10, 1550.0), (0.168, 0.76, 1960.0), (0.198, -0.46, 1680.0), (0.232, 0.50, 1810.0))
+    for dt, pan, f0 in hits:
+        ts, m, wn = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64), rng.standard_normal(n)
+        ping = (0.7 * np.sin(2 * np.pi * f0 * ts) + 0.4 * np.sin(2 * np.pi * f0 * 1.49 * ts)) * m * np.exp(-ts / 0.075)
+        s = 0.85 * _norm(_bp(wn, 850.0, 5200.0)) * m * np.exp(-ts / 0.009) + 0.72 * ping + np.sin(2 * np.pi * 92.0 * ts) * m * np.exp(-ts / 0.032) * 0.65
+        ang = (pan + 1.0) * (np.pi / 4.0)
+        sl += s * float(np.cos(ang)); sr += s * float(np.sin(ang))
+    st = np.column_stack([sl, sr])
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.28)
+
+
 def build_sfx_stem(out_wav: Path) -> Path:
     rng, ev_s = np.random.default_rng(202612), lambda k: C.EV[k] / float(C.FPS)
     buf = _autumn_range_bed(rng)
-    _mix(buf, _firing_pin_click(rng), ev_s("pin_strike"), gain=0.62, pan=-0.18)
-    _mix(buf, _primer_pop(rng), ev_s("primer_flash"), gain=0.66, pan=-0.14)
-    _mix(buf, _powder_ignite_boom(rng), ev_s("powder_ignite"), gain=0.92)
-    _mix(buf, _wad_compress_squeeze(rng), ev_s("wad_compress"), gain=0.72, pan=-0.10)
+    _mix(buf, _pump_rack_chkchk(rng), 0.14, gain=0.72, pan=-0.12)
+    _mix(buf, _firing_pin_click(rng), ev_s("pin_strike"), gain=0.76, pan=-0.18)
+    _mix(buf, _primer_pop(rng), ev_s("primer_flash"), gain=0.78, pan=-0.14)
+    _mix(buf, _powder_ignite_boom(rng), ev_s("powder_ignite"), gain=1.00)
+    _mix(buf, _wad_compress_squeeze(rng), ev_s("wad_compress"), gain=0.80, pan=-0.10)
     bore_dur = max(0.80, ev_s("muzzle_exit") - ev_s("wad_compress") + 0.08)
-    _mix(buf, _bore_travel_whoosh(rng, dur_s=bore_dur), ev_s("wad_compress"), gain=0.58)
-    _mix(buf, _wad_compress_squeeze(rng), ev_s("barrel_mid"), gain=0.34, pan=0.05)
-    _mix(buf, _shotgun_muzzle_boom(rng), ev_s("muzzle_exit"), gain=0.98)
-    _mix(buf, _petals_peel_flutter(rng), ev_s("petals_peel"), gain=0.76)
-    _mix(buf, _pellet_supersonic_swarm(rng), ev_s("pellet_spread"), gain=0.86)
-    _mix(buf, _wad_tumble_flutter(rng), ev_s("wad_tumble"), gain=0.46)
+    _mix(buf, _bore_travel_whoosh(rng, dur_s=bore_dur), ev_s("wad_compress"), gain=0.68)
+    _mix(buf, _wad_compress_squeeze(rng), ev_s("barrel_mid"), gain=0.40, pan=0.05)
+    _mix(buf, _shotgun_muzzle_boom(rng), ev_s("muzzle_exit"), gain=1.12)
+    _mix(buf, _petals_peel_flutter(rng), ev_s("petals_peel"), gain=0.88)
+    _mix(buf, _pellet_supersonic_swarm(rng), ev_s("pellet_spread"), gain=0.96)
+    _mix(buf, _wad_tumble_flutter(rng), ev_s("wad_tumble"), gain=0.52)
+    _mix(buf, _buckshot_steel_impacts(rng), ev_s("wad_tumble") + 0.85, gain=0.88)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
         buf *= 0.94 / peak

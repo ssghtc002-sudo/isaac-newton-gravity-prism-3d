@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "glock-switch-auto"
-AUDIO_VERSION = "v1_glock_switch_auto_16s"
+AUDIO_VERSION = "v3_glock_sync"
 FPS, TOTAL_FRAMES, RES_X, RES_Y = 60, 960, 1080, 1920
 DURATION_S = TOTAL_FRAMES / FPS
 
@@ -34,14 +34,14 @@ REAR_TANG_X, BACKPLATE_X, MUZZLE_X, PISTOL_LENGTH_M = -0.0534, -0.0381, 0.1554, 
 CHAMBER_X, EJECT_PORT_X, SLIDE_STROKE_M = 0.0365, 0.0612, -0.0440
 BORE_Y, BORE_Z = 0.0, 0.0
 EJECT_PORT_POS = (0.0612, -0.0110, 0.0040)
-STRIKER_REST_X, STRIKER_FIRED_X, STRIKER_Z = -0.0140, 0.0180, -0.0020
-TRIGGER_BAR_REST_Z, TRIGGER_BAR_DROP_M = -0.0175, -0.0055
-CONNECTOR_POS = (-0.0210, -0.0065, -0.0195)
-SELECTOR_MOUNT_POS = (-0.0435, 0.0, -0.0050)
-SEAR_ARM_PIVOT = (-0.0365, -0.0035, -0.0095)
+STRIKER_REST_X, STRIKER_FIRED_X, STRIKER_Z = -0.0140, 0.0160, 0.0002
+TRIGGER_BAR_REST_Z, TRIGGER_BAR_DROP_M = -0.0108, -0.0036
+CONNECTOR_POS = (-0.0185, -0.0052, -0.0108)
+SELECTOR_MOUNT_POS = (-0.0432, 0.0, -0.0022)
+SEAR_ARM_PIVOT = (-0.0355, -0.0032, -0.0052)
 BENCH_BOKEH_Y_RANGE = (1.8, 8.5)
 BRAND_MARK = "GOYAL S MO 9MM"
-BRAND_POS = (0.0950, -0.0108, -0.0035)
+BRAND_POS = (0.0950, -0.01032, -0.0020)
 
 # 4 Continuous One-Take Beats (ZERO hard cuts — 60 fps, 960 frames = 16.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -78,45 +78,52 @@ EV: dict[str, int] = {
 }
 
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
-    {"id": "b1_semi_disconnect", "start_s": 0.08, "max_end_s": 3.92, "rate": "+6%",
-     "text": "Normally, a semi-automatic pistol fires just one bullet per trigger pull because an internal lever disconnects the striker."},
-    {"id": "b2_switch_install", "start_s": 4.04, "max_end_s": 7.92, "rate": "+7%",
-     "text": "Snap a tiny selector block onto the back of the slide, and a hidden steel arm reaches straight down inside."},
-    {"id": "b3_auto_sear_trip", "start_s": 8.04, "max_end_s": 12.22, "rate": "+6%",
-     "text": "Now, every time the slide slams forward, that tiny arm trips the striker automatically before you ever release the trigger."},
-    {"id": "b4_full_auto_burst", "start_s": 12.60, "max_end_s": 15.85, "rate": "+5%",
-     "text": "In under two seconds, one simple metal cam turns a controlled pistol into a twelve-hundred-round-per-minute machine gun."},
+    {"id": "b1_semi_disconnect", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+     "text": "Normally, a pistol fires one round per pull because a lever disconnects."},
+    {"id": "b2_switch_install", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+     "text": "Snap a tiny metal switch onto the slide, and one arm drops inside."},
+    {"id": "b3_auto_sear_trip", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+     "text": "Each time the slide slams forward, that cam trips the striker automatically."},
+    {"id": "b4_full_auto_burst", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+     "text": "One tiny block unleashes twelve hundred rounds a minute nonstop."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 4, "max_chars": 24, "ndc_y_center": -0.562,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (36, 142, 305, 368, 532, 636, 800, 882)
+QA_HERO_FRAMES: tuple[int, ...] = (36, 90, 142, 368, 532, 636, 850, 882)
+
+# Beat 4: 20 blistering 1,200 RPM rapid-fire full-auto cycles (f=762..914, 8f cadence -> f=850 & f=882 peak bursts)
+_BURST_FIRES: tuple[float, ...] = tuple(762.0 + 8.0 * i for i in range(20))
 
 # Slide cycles: (f_start, f_back_peak, f_hold_end, f_lock_shut)
 _SLIDE_CYCLES: tuple[tuple[float, float, float, float], ...] = (
     (38.0,  62.0,  94.0, 138.0),   # Beat 1: semi-auto single shot
     (504.0, 540.0, 554.0, 638.0),  # Beat 3: slow-mo cycle -> Money-Shot auto-sear slam
     (642.0, 678.0, 686.0, 732.0),  # Beat 3: follow-through cycle after auto-sear trip
-    (764.0, 777.0, 779.0, 795.0),  # Beat 4: burst 1
-    (798.0, 811.0, 813.0, 829.0),  # Beat 4: burst 2
-    (832.0, 845.0, 847.0, 863.0),  # Beat 4: burst 3
-    (866.0, 879.0, 881.0, 898.0),  # Beat 4: burst 4
-)
+) + tuple((fb + 0.5, fb + 3.2, fb + 3.8, fb + 7.4) for fb in _BURST_FIRES)
 
 # Shot ignition frames & ejected 9mm brass seeds: (f_eject, dur, vx, vy, vz, wx, wy, wz)
-_SHOT_FIRE_FRAMES: tuple[float, ...] = (36.0, 502.0, 640.0, 762.0, 796.0, 830.0, 864.0)
+_SHOT_FIRE_FRAMES: tuple[float, ...] = (36.0, 502.0, 640.0) + _BURST_FIRES
 _CASING_SEEDS: tuple[tuple[float, float, float, float, float, float, float, float], ...] = (
     (54.0,  112.0, -0.042, -0.115, 0.138, 4.2, -10.5, 5.4),  # Shot 0: Beat 1 semi
     (528.0, 114.0, -0.048, -0.108, 0.142, 4.6, -11.2, 5.8),  # Shot 1: Beat 3 auto 1
     (662.0, 108.0, -0.036, -0.120, 0.146, 3.8, -10.8, 6.2),  # Shot 2: Beat 3 auto trip
-    (772.0, 118.0, -0.020, -0.125, 0.172, 5.2, -12.4, 6.6),  # Shot 3: Burst 1 ribbon
-    (806.0, 118.0, -0.030, -0.132, 0.180, 5.6, -13.1, 7.0),  # Shot 4: Burst 2 ribbon
-    (840.0, 118.0, -0.040, -0.138, 0.188, 6.0, -13.8, 7.4),  # Shot 5: Burst 3 ribbon
-    (874.0, 118.0, -0.050, -0.144, 0.194, 6.4, -14.4, 7.8),  # Shot 6: Burst 4 ribbon
+) + tuple(
+    (
+        fb + 2.5,
+        76.0,
+        -0.068 - 0.056 * ((i * 7) % 5) / 4.0,
+        -0.088 - 0.042 * ((i * 3) % 5) / 4.0,
+        0.155 + 0.065 * ((i * 5) % 6) / 5.0,
+        5.4 + 0.8 * (i % 4),
+        -12.6 - 0.9 * (i % 5),
+        6.2 + 0.7 * (i % 4),
+    )
+    for i, fb in enumerate(_BURST_FIRES)
 )
 
 
@@ -167,13 +174,14 @@ def slide_x(f: float) -> float:
 
 
 def striker_x(f: float) -> float:
-    """Spring-loaded striker lug world X: cocked (-0.014), fired (+0.018), or riding slide recoil."""
+    """Spring-loaded striker lug world X: cocked (-0.014), fired (+0.016), or riding slide recoil."""
     sdx = slide_x(f)
     for f_fire in _SHOT_FIRE_FRAMES:
-        if f_fire - 3.0 <= f <= f_fire + 6.0:
+        win_pre, win_post = (1.5, 3.0) if f_fire >= 750.0 else (3.0, 6.0)
+        if f_fire - win_pre <= f <= f_fire + win_post:
             if f <= f_fire:
-                return lerp(STRIKER_REST_X, STRIKER_FIRED_X, smoothstep(f_fire - 3.0, f_fire, f))
-            return lerp(STRIKER_FIRED_X, STRIKER_REST_X + sdx, smoothstep(f_fire, f_fire + 6.0, f))
+                return lerp(STRIKER_REST_X, STRIKER_FIRED_X, smoothstep(f_fire - win_pre, f_fire, f))
+            return lerp(STRIKER_FIRED_X, STRIKER_REST_X + sdx, smoothstep(f_fire, f_fire + win_post, f))
     if 136.0 <= f <= 152.0:
         return STRIKER_REST_X + 0.0018 * math.sin(clamp((f - 136.0) / 16.0, 0.0, 1.0) * math.pi)
     return STRIKER_REST_X + 0.72 * sdx
@@ -183,13 +191,13 @@ def trigger_bar_z(f: float) -> float:
     """Cruciform trigger bar world Z: connector drop -> sear catch (B1); auto-sear drop (B3-B4)."""
     if 46.0 <= f <= 138.0:
         u = smoothstep(46.0, 66.0, f) if f <= 66.0 else (1.0 if f <= 112.0 else 1.0 - smoothstep(112.0, 138.0, f))
-        return TRIGGER_BAR_REST_Z - 0.0042 * u
+        return TRIGGER_BAR_REST_Z - 0.0032 * u
     if 614.0 <= f <= 654.0:
         u = smoothstep(614.0, 636.0, f) if f <= 636.0 else (1.0 - smoothstep(636.0, 654.0, f))
         return TRIGGER_BAR_REST_Z + TRIGGER_BAR_DROP_M * u
-    for f_b in (762.0, 796.0, 830.0, 864.0):
-        if f_b - 7.0 <= f <= f_b + 6.0:
-            u = smoothstep(f_b - 7.0, f_b - 1.0, f) if f <= f_b else (1.0 - smoothstep(f_b, f_b + 6.0, f))
+    for f_b in _BURST_FIRES:
+        if f_b - 2.2 <= f <= f_b + 2.5:
+            u = smoothstep(f_b - 2.2, f_b - 0.3, f) if f <= f_b else (1.0 - smoothstep(f_b, f_b + 2.5, f))
             return TRIGGER_BAR_REST_Z + TRIGGER_BAR_DROP_M * u
     return TRIGGER_BAR_REST_Z
 
@@ -209,22 +217,22 @@ def selector_pos_y(f: float) -> float:
 
 
 def sear_arm_angle_deg(f: float) -> float:
-    """Internal spring-loaded rear auto-sear trip arm pivot: 0 deg retracted -> -28 deg engaged."""
+    """Internal spring-loaded rear auto-sear trip arm pivot: 0 deg retracted -> -26 deg engaged."""
     if f <= 356.0:
         return 0.0
-    base = -28.0 * smoothstep(356.0, 405.0, f)
+    base = -26.0 * smoothstep(356.0, 405.0, f)
     if 618.0 <= f <= 652.0:
         dip = smoothstep(618.0, 636.0, f) if f <= 636.0 else (1.0 - smoothstep(636.0, 652.0, f))
         return base - 6.0 * dip
-    for f_b in (762.0, 796.0, 830.0, 864.0):
-        if f_b - 6.0 <= f <= f_b + 6.0:
-            dip = smoothstep(f_b - 6.0, f_b, f) if f <= f_b else (1.0 - smoothstep(f_b, f_b + 6.0, f))
+    for f_b in _BURST_FIRES:
+        if f_b - 2.2 <= f <= f_b + 2.4:
+            dip = smoothstep(f_b - 2.2, f_b, f) if f <= f_b else (1.0 - smoothstep(f_b, f_b + 2.4, f))
             return base - 5.5 * dip
     return base
 
 
 def casing_arc_pose(f: float, shot_idx: int) -> tuple[bool, tuple[float, float, float], tuple[float, float, float]]:
-    """Deterministic 9mm golden brass casing arc out of ejection port for shot_idx in 0..6."""
+    """Deterministic 9mm golden brass casing arc out of ejection port for shot_idx in 0..22."""
     if shot_idx < 0 or shot_idx >= len(_CASING_SEEDS):
         return (False, EJECT_PORT_POS, (0.0, 0.0, 0.0))
     f0, dur, vx, vy, vz, wx, wy, wz = _CASING_SEEDS[shot_idx]
@@ -236,11 +244,12 @@ def casing_arc_pose(f: float, shot_idx: int) -> tuple[bool, tuple[float, float, 
 
 
 def muzzle_flash(f: float) -> float:
-    """Normalized [0..1] crisp amber muzzle-flash envelope at every ignition event."""
+    """Normalized [0..1] crisp strobing molten-amber muzzle-flash envelope at every ignition event."""
     peak = 0.0
     for f_fire in _SHOT_FIRE_FRAMES:
-        if f_fire - 1.5 <= f <= f_fire + 8.0:
-            val = smoothstep(f_fire - 1.5, f_fire, f) if f <= f_fire else (1.0 - smoothstep(f_fire, f_fire + 8.0, f))
+        pre, post = (0.8, 4.6) if f_fire >= 750.0 else (1.5, 8.0)
+        if f_fire - pre <= f <= f_fire + post:
+            val = smoothstep(f_fire - pre, f_fire, f) if f <= f_fire else (1.0 - smoothstep(f_fire, f_fire + post, f))
             peak = val if val > peak else peak
     return peak
 

@@ -12,25 +12,22 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.08,0:00:00.73,Default,,0,0,0,,Normal guns kick
-Dialogue: 0,0:00:00.73,0:00:01.45,Default,,0,0,0,,backward and flip
-Dialogue: 0,0:00:01.45,0:00:02.04,Default,,0,0,0,,your muzzle toward
-Dialogue: 0,0:00:02.04,0:00:02.70,Default,,0,0,0,,the sky but the
-Dialogue: 0,0:00:02.70,0:00:03.44,Default,,0,0,0,,KRISS Vector breaks
-Dialogue: 0,0:00:03.44,0:00:03.79,Default,,0,0,0,,that rule
-Dialogue: 0,0:00:04.02,0:00:04.81,Default,,0,0,0,,Inside its chunky
-Dialogue: 0,0:00:04.81,0:00:05.88,Default,,0,0,0,,frame sits a slanted
-Dialogue: 0,0:00:05.88,0:00:06.79,Default,,0,0,0,,steel track called
-Dialogue: 0,0:00:06.79,0:00:07.35,Default,,0,0,0,,the Super V
-Dialogue: 0,0:00:07.35,0:00:07.76,Default,,0,0,0,,system
-Dialogue: 0,0:00:07.98,0:00:08.36,Default,,0,0,0,,When the bolt
-Dialogue: 0,0:00:08.36,0:00:09.26,Default,,0,0,0,,slams backward curved
-Dialogue: 0,0:00:09.26,0:00:10.01,Default,,0,0,0,,cams force a heavy
-Dialogue: 0,0:00:10.01,0:00:10.69,Default,,0,0,0,,steel counterweight
-Dialogue: 0,0:00:10.69,0:00:11.52,Default,,0,0,0,,straight down behind
-Dialogue: 0,0:00:11.52,0:00:12.03,Default,,0,0,0,,the magazine
-Dialogue: 0,0:00:12.52,0:00:13.32,Default,,0,0,0,,By redirecting recoil
-Dialogue: 0,0:00:13.32,0:00:14.00,Default,,0,0,0,,straight down instead
-Dialogue: 0,0:00:14.00,0:00:14.45,Default,,0,0,0,,of up twelve
-Dialogue: 0,0:00:14.45,0:00:15.14,Default,,0,0,0,,hundred rounds a minute
-Dialogue: 0,0:00:15.14,0:00:15.90,Default,,0,0,0,,stay dead on target
+Dialogue: 0,0:00:00.09,0:00:00.95,Default,,0,0,0,,Normal guns kick
+Dialogue: 0,0:00:00.95,0:00:01.80,Default,,0,0,0,,backward and flip
+Dialogue: 0,0:00:01.80,0:00:02.40,Default,,0,0,0,,upward but the
+Dialogue: 0,0:00:02.40,0:00:03.28,Default,,0,0,0,,KRISS Vector cheats
+Dialogue: 0,0:00:03.28,0:00:03.74,Default,,0,0,0,,physics
+Dialogue: 0,0:00:04.01,0:00:04.79,Default,,0,0,0,,Inside sits a
+Dialogue: 0,0:00:04.79,0:00:05.54,Default,,0,0,0,,slanted track
+Dialogue: 0,0:00:05.54,0:00:06.28,Default,,0,0,0,,called the Super
+Dialogue: 0,0:00:06.28,0:00:07.40,Default,,0,0,0,,V recoil reduction
+Dialogue: 0,0:00:07.40,0:00:07.82,Default,,0,0,0,,system
+Dialogue: 0,0:00:08.11,0:00:09.00,Default,,0,0,0,,Instead of slamming
+Dialogue: 0,0:00:09.00,0:00:09.64,Default,,0,0,0,,straight back
+Dialogue: 0,0:00:09.73,0:00:10.62,Default,,0,0,0,,curved cams drive
+Dialogue: 0,0:00:10.62,0:00:11.24,Default,,0,0,0,,the counterweight
+Dialogue: 0,0:00:11.24,0:00:11.86,Default,,0,0,0,,straight down
+Dialogue: 0,0:00:12.56,0:00:13.44,Default,,0,0,0,,Watch twelve hundred
+Dialogue: 0,0:00:13.44,0:00:13.99,Default,,0,0,0,,rounds a minute
+Dialogue: 0,0:00:13.99,0:00:14.97,Default,,0,0,0,,fire flat zero
+Dialogue: 0,0:00:14.97,0:00:15.56,Default,,0,0,0,,muzzle climb

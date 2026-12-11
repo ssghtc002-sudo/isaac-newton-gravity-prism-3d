@@ -1,338 +1,287 @@
 {
   "episode": "tracer-bullet-glow",
-  "audio_version": "v1_tracer_bullet_glow_16s",
+  "audio_version": "v3_tracer_sync",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
       "id": "b1_tail_reveal",
-      "text": "Tracer bullets streak across the night like red lasers\u2014each hides a tiny flare in its tail.",
+      "text": "Tracer bullets streak across the night hiding a flare inside their tail.",
       "t0": 0.08,
-      "t1": 3.8405,
+      "t1": 3.5384,
+      "rate": "+4%",
       "atempo": 1.0,
       "words": [
         {
           "text": "Tracer",
-          "t0": 0.08,
-          "t1": 0.3682
+          "t0": 0.092,
+          "t1": 0.548
         },
         {
           "text": "bullets",
-          "t0": 0.3777,
-          "t1": 0.6239
+          "t0": 0.5597,
+          "t1": 0.8637
         },
         {
           "text": "streak",
-          "t0": 0.6334,
-          "t1": 0.8701
+          "t0": 0.8754,
+          "t1": 1.1561
         },
         {
           "text": "across",
-          "t0": 0.8796,
-          "t1": 1.1731
+          "t0": 1.1678,
+          "t1": 1.5186
         },
         {
           "text": "the",
-          "t0": 1.1826,
-          "t1": 1.2489
+          "t0": 1.5303,
+          "t1": 1.6121
         },
         {
           "text": "night",
-          "t0": 1.2584,
-          "t1": 1.4857
+          "t0": 1.6238,
+          "t1": 1.8694
         },
         {
-          "text": "like",
-          "t0": 1.4951,
-          "t1": 1.6372
-        },
-        {
-          "text": "red",
-          "t0": 1.6466,
-          "t1": 1.8265
-        },
-        {
-          "text": "lasers",
-          "t0": 1.836,
-          "t1": 2.1959
-        },
-        {
-          "text": "each",
-          "t0": 2.2716,
-          "t1": 2.4231
-        },
-        {
-          "text": "hides",
-          "t0": 2.4326,
-          "t1": 2.641
+          "text": "hiding",
+          "t0": 1.8811,
+          "t1": 2.2319
         },
         {
           "text": "a",
-          "t0": 2.6504,
-          "t1": 2.6977
-        },
-        {
-          "text": "tiny",
-          "t0": 2.7072,
-          "t1": 2.9819
+          "t0": 2.2435,
+          "t1": 2.2903
         },
         {
           "text": "flare",
-          "t0": 2.9913,
-          "t1": 3.2754
+          "t0": 2.302,
+          "t1": 2.606
         },
         {
-          "text": "in",
-          "t0": 3.2849,
-          "t1": 3.4175
+          "text": "inside",
+          "t0": 2.6177,
+          "t1": 2.9919
         },
         {
-          "text": "its",
-          "t0": 3.4269,
-          "t1": 3.5311
+          "text": "their",
+          "t0": 3.0036,
+          "t1": 3.1322
         },
         {
           "text": "tail",
-          "t0": 3.5406,
-          "t1": 3.7962
+          "t0": 3.1439,
+          "t1": 3.5064
         }
       ]
     },
     {
       "id": "b2_igniter_launch",
-      "text": "When gunpowder explodes, scorching gas lights a chemical igniter packed inside its hollow base.",
-      "t0": 3.98,
-      "t1": 7.8921,
+      "text": "Exploding gunpowder ignites a tiny chemical fuse packed inside the hollow base.",
+      "t0": 4.0,
+      "t1": 7.8703,
+      "rate": "+16%",
       "atempo": 1.0,
       "words": [
         {
-          "text": "When",
-          "t0": 3.98,
-          "t1": 4.0829
+          "text": "Exploding",
+          "t0": 4.012,
+          "t1": 4.5242
         },
         {
           "text": "gunpowder",
-          "t0": 4.0925,
-          "t1": 4.5252
+          "t0": 4.5347,
+          "t1": 5.0365
         },
         {
-          "text": "explodes",
-          "t0": 4.5348,
-          "t1": 4.9482
-        },
-        {
-          "text": "scorching",
-          "t0": 4.9771,
-          "t1": 5.3232
-        },
-        {
-          "text": "gas",
-          "t0": 5.3329,
-          "t1": 5.5925
-        },
-        {
-          "text": "lights",
-          "t0": 5.6021,
-          "t1": 5.7944
+          "text": "ignites",
+          "t0": 5.047,
+          "t1": 5.3501
         },
         {
           "text": "a",
-          "t0": 5.804,
-          "t1": 5.8521
+          "t0": 5.3606,
+          "t1": 5.4129
+        },
+        {
+          "text": "tiny",
+          "t0": 5.4233,
+          "t1": 5.7579
         },
         {
           "text": "chemical",
-          "t0": 5.8617,
-          "t1": 6.1886
+          "t0": 5.7683,
+          "t1": 6.1238
         },
         {
-          "text": "igniter",
-          "t0": 6.1982,
-          "t1": 6.554
+          "text": "fuse",
+          "t0": 6.1342,
+          "t1": 6.4688
         },
         {
           "text": "packed",
-          "t0": 6.5636,
-          "t1": 6.8329
+          "t0": 6.4792,
+          "t1": 6.7719
         },
         {
           "text": "inside",
-          "t0": 6.8425,
-          "t1": 7.1982
+          "t0": 6.7824,
+          "t1": 7.1587
         },
         {
-          "text": "its",
-          "t0": 7.2079,
-          "t1": 7.2944
+          "text": "the",
+          "t0": 7.1692,
+          "t1": 7.2215
         },
         {
           "text": "hollow",
-          "t0": 7.304,
-          "t1": 7.554
+          "t0": 7.2319,
+          "t1": 7.5142
         },
         {
           "text": "base",
-          "t0": 7.5636,
-          "t1": 7.8521
+          "t0": 7.5247,
+          "t1": 7.8383
         }
       ]
     },
     {
       "id": "b3_strontium_erupt",
-      "text": "Fifty meters out, that delay burns strontium and magnesium into a two-thousand-degree crimson flame.",
-      "t0": 8.02,
-      "t1": 12.1671,
+      "text": "Fifty meters out, strontium and magnesium erupt into a blazing crimson flame.",
+      "t0": 8.1,
+      "t1": 12.1035,
+      "rate": "+8%",
       "atempo": 1.0,
       "words": [
         {
           "text": "Fifty",
-          "t0": 8.02,
-          "t1": 8.234
+          "t0": 8.112,
+          "t1": 8.4627
         },
         {
           "text": "meters",
-          "t0": 8.2434,
-          "t1": 8.5347
+          "t0": 8.474,
+          "t1": 8.836
         },
         {
           "text": "out",
-          "t0": 8.5442,
-          "t1": 8.704
-        },
-        {
-          "text": "that",
-          "t0": 8.7227,
-          "t1": 8.8355
-        },
-        {
-          "text": "delay",
-          "t0": 8.8449,
-          "t1": 9.0705
-        },
-        {
-          "text": "burns",
-          "t0": 9.0799,
-          "t1": 9.343
+          "t0": 8.8474,
+          "t1": 9.0397
         },
         {
           "text": "strontium",
-          "t0": 9.3525,
-          "t1": 9.8412
+          "t0": 9.0849,
+          "t1": 9.6506
         },
         {
           "text": "and",
-          "t0": 9.8505,
-          "t1": 9.9445
+          "t0": 9.6619,
+          "t1": 9.7637
         },
         {
           "text": "magnesium",
-          "t0": 9.954,
-          "t1": 10.5085
+          "t0": 9.775,
+          "t1": 10.4085
+        },
+        {
+          "text": "erupt",
+          "t0": 10.4311,
+          "t1": 10.7366
         },
         {
           "text": "into",
-          "t0": 10.5367,
-          "t1": 10.7434
+          "t0": 10.7479,
+          "t1": 10.9628
         },
         {
           "text": "a",
-          "t0": 10.7528,
-          "t1": 10.7998
+          "t0": 10.9742,
+          "t1": 11.0307
         },
         {
-          "text": "two-thousand-degree",
-          "t0": 10.8092,
-          "t1": 11.5329
+          "text": "blazing",
+          "t0": 11.042,
+          "t1": 11.3927
         },
         {
           "text": "crimson",
-          "t0": 11.5423,
-          "t1": 11.8242
+          "t0": 11.404,
+          "t1": 11.7208
         },
         {
           "text": "flame",
-          "t0": 11.8336,
-          "t1": 12.1156
+          "t0": 11.7321,
+          "t1": 12.0715
         }
       ]
     },
     {
       "id": "b4_laser_night_arc",
-      "text": "Spinning at supersonic speed, it paints a red streak so gunners steer their aim.",
-      "t0": 12.6,
-      "t1": 15.832,
+      "text": "Spinning at supersonic speed, it paints a red laser to steer aim.",
+      "t0": 12.55,
+      "t1": 15.5805,
+      "rate": "+16%",
       "atempo": 1.0,
       "words": [
         {
           "text": "Spinning",
-          "t0": 12.6,
-          "t1": 12.9267
+          "t0": 12.562,
+          "t1": 12.9484
         },
         {
           "text": "at",
-          "t0": 12.9371,
-          "t1": 12.9887
+          "t0": 12.9588,
+          "t1": 13.011
         },
         {
           "text": "supersonic",
-          "t0": 12.9991,
-          "t1": 13.5053
+          "t0": 13.0214,
+          "t1": 13.5227
         },
         {
           "text": "speed",
-          "t0": 13.5156,
-          "t1": 13.8359
+          "t0": 13.5331,
+          "t1": 13.8568
         },
         {
           "text": "it",
-          "t0": 13.9288,
-          "t1": 14.0114
+          "t0": 13.9612,
+          "t1": 14.0343
         },
         {
           "text": "paints",
-          "t0": 14.0218,
-          "t1": 14.2284
+          "t0": 14.0448,
+          "t1": 14.2641
         },
         {
           "text": "a",
-          "t0": 14.2387,
-          "t1": 14.2801
+          "t0": 14.2745,
+          "t1": 14.3163
         },
         {
           "text": "red",
-          "t0": 14.2904,
-          "t1": 14.4867
+          "t0": 14.3267,
+          "t1": 14.5565
         },
         {
-          "text": "streak",
-          "t0": 14.497,
-          "t1": 14.7243
+          "text": "laser",
+          "t0": 14.5669,
+          "t1": 14.8802
         },
         {
-          "text": "so",
-          "t0": 14.7346,
-          "t1": 14.8896
-        },
-        {
-          "text": "gunners",
-          "t0": 14.8999,
-          "t1": 15.1788
+          "text": "to",
+          "t0": 14.8906,
+          "t1": 14.995
         },
         {
           "text": "steer",
-          "t0": 15.1891,
-          "t1": 15.4061
-        },
-        {
-          "text": "their",
-          "t0": 15.4164,
-          "t1": 15.5507
+          "t0": 15.0054,
+          "t1": 15.3396
         },
         {
           "text": "aim",
-          "t0": 15.5611,
-          "t1": 15.778
+          "t0": 15.3501,
+          "t1": 15.5485
         }
       ]
     }

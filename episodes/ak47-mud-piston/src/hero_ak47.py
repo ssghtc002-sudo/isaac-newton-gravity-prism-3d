@@ -226,7 +226,7 @@ def _build_762_ammo(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, An
     fresh = _finish_bmesh("AK_Fresh_Round", bm_f, m_tri, col)
 
     bm_m = bmesh.new()
-    for loc, ang_deg in (((C.CHAMBER_X - 0.004, 0.0, -0.050), -10.0), ((C.CHAMBER_X + 0.002, 0.0, -0.064), -13.0)):
+    for loc, ang_deg in (((-0.029, 0.0, -0.047), -11.0), ((-0.023, 0.0, -0.061), -14.0)):
         _revolve_x(bm_m, full_prof, segs=32, xform=Matrix.Translation(loc) @ Matrix.Rotation(math.radians(ang_deg), 4, "Y"))
     mag_stack = _finish_bmesh("AK_Mag_Stack", bm_m, m_tri, col, parent=parent)
     return {"bullet": bul, "casing": cas, "fresh_round": fresh, "mag_stack": mag_stack}
@@ -237,20 +237,37 @@ def _build_brand_engraving(col: Any, mats: dict[str, Any], parent: Any) -> Any:
     font = next((bpy.data.fonts.load(str(p), check_existing=True)
                  for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     curve = bpy.data.curves.new("AK_Brand_Engraving_Curve", "FONT")
-    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0056, 0.0006, 0.00008, 2
-    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.06
+    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0050, 0.00055, 0.00007, 2
+    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.05
     if font is not None:
         curve.font = font
     obj = bpy.data.objects.new("Engraving_GoyalSMo", curve)
-    obj.location, obj.rotation_euler, obj.parent = C.BRAND_POS, Euler((math.pi * 0.5 - 0.09, 0.0, 0.0), "XYZ"), parent
+    obj.location, obj.rotation_euler, obj.parent = C.BRAND_POS, Euler((math.pi * 0.5 - 0.07, 0.0, 0.0), "XYZ"), parent
     _set_mat(obj, _mat(mats, "brand_white"))
     col.objects.link(obj)
     return obj
 
 
-def _animate_mechanisms(piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_l0: float, ammo: dict[str, Any]) -> None:
+def _animate_mechanisms(
+    hero_root: Any, trig_piv: Any, piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_l0: float, ammo: dict[str, Any],
+) -> None:
     tf, lr = C.TOTAL_FRAMES, ("location", "rotation_euler")
-    for f in SA.collect_adaptive_keyframes(tf, base_step=6, dense_windows=((265, 305), (465, 495), (755, 882))):
+    # Crisp physical AK-47 barrel/rifle recoil kick on shot_fire (f=28), piston_slam (f=290) & bolt_clack (f=875)
+    if hero_root is not None:
+        for f in SA.collect_adaptive_keyframes(tf, base_step=12, dense_windows=((26, 112), (288, 348), (873, 922))):
+            rx, rpitch = C.rifle_recoil_offset(float(f))
+            hero_root.location = (rx, 0.0, 0.0)
+            hero_root.rotation_euler = (0.0, -math.radians(0.38 * rpitch), 0.0)
+            hero_root.keyframe_insert("location", frame=f); hero_root.keyframe_insert("rotation_euler", frame=f)
+        SA.set_fcurve_interp(hero_root, interp="LINEAR", data_paths=lr)
+
+    if trig_piv is not None:
+        for f in sorted(set(range(12, 65, 2)) | {1, 14, 26, 28, 62, tf}):
+            trig_piv.rotation_euler = (0.0, math.radians(C.trigger_pull_deg(float(f))), 0.0)
+            trig_piv.keyframe_insert("rotation_euler", frame=f)
+        SA.set_fcurve_interp(trig_piv, interp="LINEAR", data_paths=("rotation_euler",))
+
+    for f in SA.collect_adaptive_keyframes(tf, base_step=6, dense_windows=((264, 310), (462, 502), (755, 892))):
         dx = C.piston_offset_x(float(f))
         piston_rig.location = (dx, 0.0, 0.0); piston_rig.keyframe_insert("location", frame=f)
         bolt_rig.rotation_euler = (math.radians(C.bolt_rot_deg(float(f))), 0.0, 0.0); bolt_rig.keyframe_insert("rotation_euler", frame=f)
@@ -267,7 +284,7 @@ def _animate_mechanisms(piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_
     SA.set_fcurve_interp(bul, interp="LINEAR", data_paths=lr); SA.keyframe_visibility(bul, [(1, 560)], total_frames=tf)
 
     cas, prev_e = ammo["casing"], None
-    for f in sorted(set(range(1, 627, 4)) | set(range(312, 627, 2)) | {1, 315, 460, 626}):
+    for f in sorted(set(range(1, 627, 4)) | set(range(26, 105, 2)) | set(range(312, 627, 2)) | {1, 315, 460, 626}):
         _, loc, rot = C.casing_eject_pose(float(f))
         prev_e = SA.unwrap_euler_xyz(rot, prev_e)
         cas.location, cas.rotation_euler = loc, prev_e
@@ -275,7 +292,7 @@ def _animate_mechanisms(piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_
     SA.set_fcurve_interp(cas, interp="LINEAR", data_paths=lr); SA.keyframe_visibility(cas, [(1, 626)], total_frames=tf)
 
     fresh = ammo["fresh_round"]
-    for f in SA.collect_adaptive_keyframes(tf, base_step=10, dense_windows=((755, 882),)):
+    for f in SA.collect_adaptive_keyframes(tf, base_step=10, dense_windows=((755, 915),)):
         _, loc, rot = C.fresh_round_pose(float(f))
         fresh.location, fresh.rotation_euler = loc, rot
         fresh.keyframe_insert("location", frame=f); fresh.keyframe_insert("rotation_euler", frame=f)
@@ -284,17 +301,25 @@ def _animate_mechanisms(piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_
 
 def build_hero_ak47(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
     """Assemble aligned Blendkit AK-47 + sapphire gas tube, chrome piston, 2-lug bolt, spring & 7.62mm ammo."""
-    ak_root = _make_empty("Hero_AK47_Root", (0.0, 0.0, 0.0), col, parent=local_roots.get("hero"))
+    hero_root = local_roots.get("hero")
+    ak_root = _make_empty("Hero_AK47_Root", (0.0, 0.0, 0.0), col, parent=hero_root)
     piston_rig = _make_empty("AK_Piston_Rig", (0.0, 0.0, 0.0), col, parent=ak_root)
     bolt_rig = _make_empty("AK_Bolt_Rig", (0.0, 0.0, 0.0), col, parent=piston_rig)
 
     bk = _load_and_align_ak47(col, mats, ak_root, piston_rig)
+    trig_piv = None
+    if "Trigger" in bk["parts"]:
+        trig_piv = _make_empty("AK_Trigger_Pivot", (-0.088, 0.0, -0.034), col, parent=ak_root)
+        bpy.context.view_layer.update()
+        tr = bk["parts"]["Trigger"]
+        mw = tr.matrix_world.copy()
+        tr.parent, tr.matrix_parent_inverse, tr.matrix_world = trig_piv, Matrix.Identity(4), mw
     gas_tube, gas_block = _build_gas_system(col, mats, ak_root)
     piston_obj, bolt_obj = _build_piston_and_bolt(col, mats, piston_rig, bolt_rig)
     spring_obj, rod_obj, spring_l0 = _build_recoil_spring(col, mats, ak_root)
     ammo = _build_762_ammo(col, mats, ak_root)
     engraving = _build_brand_engraving(col, mats, ak_root)
-    _animate_mechanisms(piston_rig, bolt_rig, spring_obj, spring_l0, ammo)
+    _animate_mechanisms(hero_root, trig_piv, piston_rig, bolt_rig, spring_obj, spring_l0, ammo)
     return {
         "root": ak_root, "bk_root": bk["bk_root"], "parts": bk["parts"], "bbox": bk["bbox"],
         "piston_rig": piston_rig, "bolt_rig": bolt_rig, "gas_tube": gas_tube, "gas_block": gas_block,

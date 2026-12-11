@@ -18,49 +18,49 @@ import studio_compositor as SC  # noqa: E402
 
 MOTION_BLUR_SHUTTER = 0.45
 
-# Crisp rotary recoil vibration specs keyed to `C.SHOT_FRAMES` & `C.EV` (zero on endpoints/cuts)
-_SHOT_PULSE_SPEC: dict[int, tuple[str, int, float, float]] = {
-    C.EV["shot_1"]: ("shot_1", 18, 0.0044, 0.38),
-    C.EV["shot_2"]: ("shot_2", 14, 0.0028, 0.40),
-    C.EV["shot_3"]: ("shot_3", 16, 0.0030, 0.42),
-    C.EV["shot_4"]: ("shot_4", 16, 0.0038, 0.40),
-    C.EV["shot_5"]: ("shot_5", 18, 0.0048, 0.38),
-    C.EV["burst_finale"]: ("burst_finale", 20, 0.0056, 0.44),
-}
-
-SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = tuple(
-    (
-        _SHOT_PULSE_SPEC[sf][0],
-        int(sf),
-        _SHOT_PULSE_SPEC[sf][1],
-        _SHOT_PULSE_SPEC[sf][2],
-        _SHOT_PULSE_SPEC[sf][3],
-    )
-    if sf in _SHOT_PULSE_SPEC
-    else (f"burst_f{sf}", int(sf), min(18, max(6, C.TOTAL_FRAMES - int(sf) - 2)), 0.0052, 0.44)
-    for sf in C.SHOT_FRAMES
-) + (("cam_lock", C.EV["cam_lock"], 10, 0.0014, 0.45),)
-
-# 1-frame dense sampling windows covering every rotary recoil pulse onset through settle
-IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = tuple(
-    (max(1, f0 - 1), min(C.TOTAL_FRAMES, f0 + dur + 1)) for _, f0, dur, _, _ in SHAKE_WINDOWS
+# Crisp rotary recoil pulses for slow-mo shots & cam lock (zero on endpoints/cuts)
+SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
+    ("shot_2", C.EV["shot_2"], 14, 0.0028, 0.40),
+    ("cam_lock", C.EV["cam_lock"], 10, 0.0014, 0.45),
+    ("shot_3", C.EV["shot_3"], 15, 0.0030, 0.42),
+    ("shot_4", C.EV["shot_4"], 16, 0.0036, 0.40),
+    ("shot_5", C.EV["shot_5"], 16, 0.0038, 0.40),
+    ("burst_finale", C.EV["burst_finale"], 22, 0.0052, 0.44),
 )
+
+# Dense sampling covering rapid-fire vibration (Beat 1 & Beat 4) + slow-mo recoil windows
+IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
+    (10, 204),
+    (738, C.TOTAL_FRAMES - 1),
+) + tuple((max(1, f0 - 1), min(C.TOTAL_FRAMES, f0 + dur + 1)) for _, f0, dur, _, _ in SHAKE_WINDOWS)
 
 
 def shake_offset_at(f: float) -> tuple[float, float, float]:
-    """Return decaying 3-axis rotary recoil camera impulse at frame `f` (zero on endpoints/cuts)."""
-    return SA.impact_shake_offset(
-        f,
+    """Return rotary firing micro-vibration (Beat 1 & 4) + decaying slow-mo recoil pulses (zero at endpoints)."""
+    ff = float(f)
+    if ff <= 2.0 or ff >= float(C.TOTAL_FRAMES - 1):
+        return (0.0, 0.0, 0.0)
+    sx, sy, sz = SA.impact_shake_offset(
+        ff,
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0065,
+        max_amp_m=0.0062,
         decay_k=2.8,
     )
+    # Subtle, energetic high-frequency 6,000 RPM chassis vibration during rapid-fire bursts (Beat 1 & Beat 4)
+    b1_env = SA.smoothstep(10.0, 22.0, ff) * (1.0 - SA.smoothstep(186.0, 202.0, ff))
+    b4_env = SA.smoothstep(742.0, 775.0, ff) * (1.0 - SA.smoothstep(948.0, 959.0, ff))
+    vib = max(b1_env * 0.0034, b4_env * 0.0040)
+    if vib > 1e-6:
+        sx += vib * (0.65 * math.sin(ff * 2.15) + 0.35 * math.cos(ff * 3.70))
+        sy += vib * 0.45 * math.sin(ff * 2.85 + 0.9)
+        sz += vib * (0.75 * math.cos(ff * 2.45 + 0.4) + 0.25 * math.sin(ff * 4.10))
+    return (sx, sy, sz)
 
 
 def collect_camera_keyframes() -> list[int]:
-    """Return sorted adaptive camera keyframes (`step=3` smooth one-take + 1f recoil windows)."""
+    """Return sorted adaptive camera keyframes (`step=3` smooth one-take + 1f rapid/recoil windows)."""
     return SA.collect_adaptive_keyframes(
         total_frames=C.TOTAL_FRAMES,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
@@ -71,9 +71,7 @@ def collect_camera_keyframes() -> list[int]:
 
 def _apply_fcurve_interp(blocks: tuple[Any, ...], cut_frames: set[int]) -> tuple[int, int, int]:
     """Enforce smooth `BEZIER` (`AUTO_CLAMPED`) across Slotted Action F-curves; `CONSTANT` only on cuts."""
-    fcurve_count = 0
-    bezier_keys_set = 0
-    cut_keys_set = 0
+    fcurve_count, bezier_keys_set, cut_keys_set = 0, 0, 0
     for block in blocks:
         ad = getattr(block, "animation_data", None)
         if ad is None or ad.action is None:
@@ -96,7 +94,7 @@ def _apply_fcurve_interp(blocks: tuple[Any, ...], cut_frames: set[int]) -> tuple
 
 
 def build_cinema_camera(col: Any) -> Any:
-    """Create & bake continuous one-take `Cinema_Camera` (6-blade bokeh, shutter=0.45, rotary recoil)."""
+    """Create & bake continuous one-take `Cinema_Camera` (6-blade bokeh, shutter=0.45, rapid-fire vibration)."""
     import bpy  # type: ignore[import-not-found]
 
     cam_data = bpy.data.cameras.new("Cinema_Camera")
@@ -105,12 +103,7 @@ def build_cinema_camera(col: Any) -> Any:
     cam_data.clip_start = 0.005
     cam_data.clip_end = 150.0
     SC.configure_cinema_dof(
-        cam_data,
-        focus_distance=0.60,
-        fstop=6.0,
-        blades=6,
-        ratio=1.05,
-        rotation_rad=0.26,
+        cam_data, focus_distance=0.60, fstop=6.0, blades=6, ratio=1.05, rotation_rad=0.26,
     )
 
     cam_obj = bpy.data.objects.new("Cinema_Camera", cam_data)
@@ -133,11 +126,7 @@ def build_cinema_camera(col: Any) -> Any:
         shaken_loc = (float(loc[0]) + sx, float(loc[1]) + sy, float(loc[2]) + sz)
 
         prev_euler = SA.orient_camera_look_at(
-            cam_obj,
-            shaken_loc,
-            tgt,
-            roll_deg=float(pose["roll_deg"]),
-            prev_euler=prev_euler,
+            cam_obj, shaken_loc, tgt, roll_deg=float(pose["roll_deg"]), prev_euler=prev_euler,
         )
         cam_data.lens = float(pose["lens"])
         cam_data.dof.focus_distance = max(0.05, math.dist(shaken_loc, tgt))

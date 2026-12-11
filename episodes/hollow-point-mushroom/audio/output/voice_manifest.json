@@ -1,426 +1,289 @@
 {
   "episode": "hollow-point-mushroom",
-  "audio_version": "v1_hollow_point_mushroom_16s",
+  "audio_version": "v3_action_sync",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
       "id": "b1_nose_macro",
-      "text": "Look closely at the tip of a hollow-point bullet \u2014 that tiny scooped-out nose hides six razor-thin copper cuts.",
+      "text": "A 9mm hollow-point fires from the barrel hiding six razor-thin nose cuts.",
       "t0": 0.08,
-      "t1": 3.864,
-      "atempo": 1.0592,
-      "rate": "+48%",
+      "t1": 3.8317,
+      "rate": "+18%",
+      "atempo": 1.037,
       "words": [
         {
-          "text": "Look",
-          "t0": 0.08,
-          "t1": 0.1873
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2019
         },
         {
-          "text": "closely",
-          "t0": 0.1952,
-          "t1": 0.5541
-        },
-        {
-          "text": "at",
-          "t0": 0.562,
-          "t1": 0.6179
-        },
-        {
-          "text": "the",
-          "t0": 0.6259,
-          "t1": 0.6737
-        },
-        {
-          "text": "tip",
-          "t0": 0.6817,
-          "t1": 0.8332
-        },
-        {
-          "text": "of",
-          "t0": 0.8412,
-          "t1": 0.8812
-        },
-        {
-          "text": "a",
-          "t0": 0.889,
-          "t1": 0.929
+          "text": "9mm",
+          "t0": 0.2119,
+          "t1": 0.7916
         },
         {
           "text": "hollow-point",
-          "t0": 0.9209,
-          "t1": 1.3674
+          "t0": 0.8016,
+          "t1": 1.3313
         },
         {
-          "text": "bullet",
-          "t0": 1.3754,
-          "t1": 1.5907
+          "text": "fires",
+          "t0": 1.3412,
+          "t1": 1.731
         },
         {
-          "text": "that",
-          "t0": 1.6067,
-          "t1": 1.7263
+          "text": "from",
+          "t0": 1.741,
+          "t1": 1.8409
         },
         {
-          "text": "tiny",
-          "t0": 1.7343,
-          "t1": 1.9576
+          "text": "the",
+          "t0": 1.8509,
+          "t1": 1.9109
         },
         {
-          "text": "scooped-out",
-          "t0": 1.9655,
-          "t1": 2.3005
+          "text": "barrel",
+          "t0": 1.9209,
+          "t1": 2.1807
         },
         {
-          "text": "nose",
-          "t0": 2.3084,
-          "t1": 2.4918
-        },
-        {
-          "text": "hides",
-          "t0": 2.4998,
-          "t1": 2.6992
+          "text": "hiding",
+          "t0": 2.1907,
+          "t1": 2.4805
         },
         {
           "text": "six",
-          "t0": 2.7071,
-          "t1": 2.9384
+          "t0": 2.4905,
+          "t1": 2.7804
         },
         {
           "text": "razor-thin",
-          "t0": 2.9463,
-          "t1": 3.3211
+          "t0": 2.7903,
+          "t1": 3.3
         },
         {
-          "text": "copper",
-          "t0": 3.3291,
-          "t1": 3.5683
+          "text": "nose",
+          "t0": 3.31,
+          "t1": 3.5099
         },
         {
           "text": "cuts",
-          "t0": 3.5763,
-          "t1": 3.8235
+          "t0": 3.5199,
+          "t1": 3.7997
         }
       ]
     },
     {
       "id": "b2_gel_hydraulic",
-      "text": "The instant it hits soft gel, intense fluid pressure rushes inside the hollow nose like a hydraulic wedge.",
-      "t0": 4.05,
-      "t1": 7.8518,
-      "atempo": 1.0596,
-      "rate": "+40%",
+      "text": "The instant it strikes the target, hydraulic pressure floods the scooped-out tip.",
+      "t0": 4.0,
+      "t1": 7.8023,
+      "rate": "+4%",
+      "atempo": 1.0,
       "words": [
         {
           "text": "The",
-          "t0": 4.05,
-          "t1": 4.1301
+          "t0": 4.012,
+          "t1": 4.1876
         },
         {
           "text": "instant",
-          "t0": 4.1386,
-          "t1": 4.3661
+          "t0": 4.1993,
+          "t1": 4.5271
         },
         {
           "text": "it",
-          "t0": 4.3745,
-          "t1": 4.4251
+          "t0": 4.5389,
+          "t1": 4.6091
         },
         {
-          "text": "hits",
-          "t0": 4.4335,
-          "t1": 4.6105
-        },
-        {
-          "text": "soft",
-          "t0": 4.6189,
-          "t1": 4.8464
-        },
-        {
-          "text": "gel",
-          "t0": 4.8548,
-          "t1": 5.0655
-        },
-        {
-          "text": "intense",
-          "t0": 5.0992,
-          "t1": 5.3772
-        },
-        {
-          "text": "fluid",
-          "t0": 5.3857,
-          "t1": 5.6047
-        },
-        {
-          "text": "pressure",
-          "t0": 5.6132,
-          "t1": 5.8997
-        },
-        {
-          "text": "rushes",
-          "t0": 5.9081,
-          "t1": 6.1609
-        },
-        {
-          "text": "inside",
-          "t0": 6.1693,
-          "t1": 6.4895
+          "text": "strikes",
+          "t0": 4.6208,
+          "t1": 4.9721
         },
         {
           "text": "the",
-          "t0": 6.4979,
-          "t1": 6.54
+          "t0": 4.9838,
+          "t1": 5.0891
         },
         {
-          "text": "hollow",
-          "t0": 6.5485,
-          "t1": 6.7928
-        },
-        {
-          "text": "nose",
-          "t0": 6.8013,
-          "t1": 7.0203
-        },
-        {
-          "text": "like",
-          "t0": 7.0288,
-          "t1": 7.1215
-        },
-        {
-          "text": "a",
-          "t0": 7.1383,
-          "t1": 7.1783
+          "text": "target",
+          "t0": 5.1009,
+          "t1": 5.4989
         },
         {
           "text": "hydraulic",
-          "t0": 7.172,
-          "t1": 7.568
+          "t0": 5.616,
+          "t1": 6.1663
         },
         {
-          "text": "wedge",
-          "t0": 7.5765,
-          "t1": 7.804
+          "text": "pressure",
+          "t0": 6.178,
+          "t1": 6.5643
+        },
+        {
+          "text": "floods",
+          "t0": 6.5761,
+          "t1": 6.9156
+        },
+        {
+          "text": "the",
+          "t0": 6.9273,
+          "t1": 7.021
+        },
+        {
+          "text": "scooped-out",
+          "t0": 7.0327,
+          "t1": 7.501
+        },
+        {
+          "text": "tip",
+          "t0": 7.5127,
+          "t1": 7.7703
         }
       ]
     },
     {
       "id": "b3_mushroom_bloom",
-      "text": "From the inside out, all six copper petals peel violently backward, doubling the bullet's diameter into a jagged mushroom.",
-      "t0": 8.05,
-      "t1": 12.1532,
-      "atempo": 1.0598,
-      "rate": "+52%",
+      "text": "Inside, all six copper petals peel violently backward into a jagged mushroom.",
+      "t0": 8.1,
+      "t1": 12.0719,
+      "rate": "+13%",
+      "atempo": 1.0,
       "words": [
         {
-          "text": "From",
-          "t0": 8.05,
-          "t1": 8.1559
-        },
-        {
-          "text": "the",
-          "t0": 8.1636,
-          "t1": 8.2036
-        },
-        {
-          "text": "inside",
-          "t0": 8.2102,
-          "t1": 8.4741
-        },
-        {
-          "text": "out",
-          "t0": 8.4818,
-          "t1": 8.5904
+          "text": "Inside",
+          "t0": 8.112,
+          "t1": 8.6408
         },
         {
           "text": "all",
-          "t0": 8.6137,
-          "t1": 8.7379
+          "t0": 8.6947,
+          "t1": 8.8458
         },
         {
           "text": "six",
-          "t0": 8.7456,
-          "t1": 8.9396
+          "t0": 8.8566,
+          "t1": 9.1156
         },
         {
           "text": "copper",
-          "t0": 8.9474,
-          "t1": 9.1879
+          "t0": 9.1264,
+          "t1": 9.4285
         },
         {
           "text": "petals",
-          "t0": 9.1956,
-          "t1": 9.444
+          "t0": 9.4393,
+          "t1": 9.763
         },
         {
           "text": "peel",
-          "t0": 9.4517,
-          "t1": 9.6224
+          "t0": 9.7738,
+          "t1": 10.0112
         },
         {
           "text": "violently",
-          "t0": 9.6379,
-          "t1": 9.9871
+          "t0": 10.0436,
+          "t1": 10.5184
         },
         {
           "text": "backward",
-          "t0": 9.9949,
-          "t1": 10.3053
-        },
-        {
-          "text": "doubling",
-          "t0": 10.3829,
-          "t1": 10.5613
-        },
-        {
-          "text": "the",
-          "t0": 10.5691,
-          "t1": 10.6312
-        },
-        {
-          "text": "bullet's",
-          "t0": 10.6389,
-          "t1": 10.895
-        },
-        {
-          "text": "diameter",
-          "t0": 10.9027,
-          "t1": 11.2907
+          "t0": 10.5292,
+          "t1": 10.9392
         },
         {
           "text": "into",
-          "t0": 11.2985,
-          "t1": 11.4924
+          "t0": 10.95,
+          "t1": 11.1982
         },
         {
           "text": "a",
-          "t0": 11.5002,
-          "t1": 11.5402
+          "t0": 11.209,
+          "t1": 11.263
         },
         {
           "text": "jagged",
-          "t0": 11.5468,
-          "t1": 11.7951
+          "t0": 11.2738,
+          "t1": 11.6083
         },
         {
           "text": "mushroom",
-          "t0": 11.8028,
-          "t1": 12.1132
+          "t0": 11.6191,
+          "t1": 12.0399
         }
       ]
     },
     {
       "id": "b4_cavity_stop",
-      "text": "That huge surface area acts like a parachute, dumping all its energy inside and stopping dead without passing through.",
-      "t0": 12.6,
-      "t1": 15.8373,
-      "atempo": 1.0699,
-      "rate": "+82%",
+      "text": "Doubling its width dumps all its energy\u2014stopping dead without passing through.",
+      "t0": 12.55,
+      "t1": 15.6148,
+      "rate": "+18%",
+      "atempo": 1.0,
       "words": [
         {
-          "text": "That",
-          "t0": 12.6,
-          "t1": 12.7006
-        },
-        {
-          "text": "huge",
-          "t0": 12.7071,
-          "t1": 12.8804
-        },
-        {
-          "text": "surface",
-          "t0": 12.8868,
-          "t1": 13.1115
-        },
-        {
-          "text": "area",
-          "t0": 13.1179,
-          "t1": 13.3105
-        },
-        {
-          "text": "acts",
-          "t0": 13.3169,
-          "t1": 13.4581
-        },
-        {
-          "text": "like",
-          "t0": 13.4645,
-          "t1": 13.5544
-        },
-        {
-          "text": "a",
-          "t0": 13.5608,
-          "t1": 13.6008
-        },
-        {
-          "text": "parachute",
-          "t0": 13.5929,
-          "t1": 13.9011
-        },
-        {
-          "text": "dumping",
-          "t0": 13.9267,
-          "t1": 14.1129
-        },
-        {
-          "text": "all",
-          "t0": 14.1193,
-          "t1": 14.1899
+          "text": "Doubling",
+          "t0": 12.562,
+          "t1": 12.859
         },
         {
           "text": "its",
-          "t0": 14.1963,
-          "t1": 14.267
+          "t0": 12.8692,
+          "t1": 12.9716
+        },
+        {
+          "text": "width",
+          "t0": 12.9818,
+          "t1": 13.1661
+        },
+        {
+          "text": "dumps",
+          "t0": 13.1764,
+          "t1": 13.4016
+        },
+        {
+          "text": "all",
+          "t0": 13.4119,
+          "t1": 13.586
+        },
+        {
+          "text": "its",
+          "t0": 13.5962,
+          "t1": 13.7089
         },
         {
           "text": "energy",
-          "t0": 14.2927,
-          "t1": 14.4852
-        },
-        {
-          "text": "inside",
-          "t0": 14.4917,
-          "t1": 14.7677
-        },
-        {
-          "text": "and",
-          "t0": 14.7741,
-          "t1": 14.8576
+          "t0": 13.7293,
+          "t1": 14.057
         },
         {
           "text": "stopping",
-          "t0": 14.864,
-          "t1": 15.063
+          "t0": 14.1082,
+          "t1": 14.4461
         },
         {
           "text": "dead",
-          "t0": 15.0694,
-          "t1": 15.1914
+          "t0": 14.4564,
+          "t1": 14.6304
         },
         {
           "text": "without",
-          "t0": 15.1978,
-          "t1": 15.4289
+          "t0": 14.6407,
+          "t1": 14.9786
         },
         {
           "text": "passing",
-          "t0": 15.4353,
-          "t1": 15.6536
+          "t0": 14.9888,
+          "t1": 15.337
         },
         {
           "text": "through",
-          "t0": 15.66,
-          "t1": 15.8012
+          "t0": 15.3473,
+          "t1": 15.5828
         }
       ]
     }
-  ],
-  "passed": true,
-  "audit": {
-    "passed": true,
-    "issues": [],
-    "warnings": [],
-    "segment_count": 4
-  }
+  ]
 }

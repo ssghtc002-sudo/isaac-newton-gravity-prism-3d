@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "revolver-cylinder-timing"
-AUDIO_VERSION = "v1_revolver_cylinder_timing_16s"
+AUDIO_VERSION = "v3_revolver_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = TOTAL_FRAMES / FPS
@@ -68,20 +68,20 @@ EV: dict[str, int] = {
 
 # Direct Word-1 Mechanism Script (4 beats, 0.0..16.0 s, ZERO meta-intros)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
-    {"id": "b1_clockwork_reveal", "start_s": 0.10, "max_end_s": 3.95, "rate": "+12%",
-     "text": "Pull a revolver's trigger, and it does not just fire — it runs a tiny mechanical clock inside the frame."},
-    {"id": "b2_hand_star_rotate", "start_s": 4.05, "max_end_s": 7.95, "rate": "+10%",
-     "text": "A steel arm called the hand pushes a star gear, spinning the six-shot cylinder exactly sixty degrees."},
-    {"id": "b3_lockup_hammer", "start_s": 8.05, "max_end_s": 12.25, "rate": "+12%",
-     "text": "Just before the hammer drops, a locking bolt snaps into a notch, aligning the chamber dead center with the barrel."},
-    {"id": "b4_gap_muzzle_fire", "start_s": 12.55, "max_end_s": 15.88, "rate": "+12%",
-     "text": "No springs, no ejectors, no gas tubes — just pure steel timing that fires every single time."},
+    {"id": "b1_clockwork_reveal", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+     "text": "Pull a revolver trigger, and hidden clockwork wakes up inside the steel."},
+    {"id": "b2_hand_star_rotate", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+     "text": "A metal hand pushes the star gear, spinning six .357 rounds sixty degrees."},
+    {"id": "b3_lockup_hammer", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+     "text": "Before the hammer drops, a locking bolt snaps the chamber dead center."},
+    {"id": "b4_gap_muzzle_fire", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+     "text": "No gas tubes, no magazines—just pure mechanical timing that never jams."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 4, "max_chars": 24, "ndc_y_center": -0.562,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
 QA_HERO_FRAMES: tuple[int, ...] = (24, 195, 290, 390, 558, 756, 788, 856)

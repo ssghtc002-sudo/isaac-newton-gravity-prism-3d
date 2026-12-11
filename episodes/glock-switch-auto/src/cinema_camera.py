@@ -16,14 +16,13 @@ import glockswitch_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Crisp snappy 9mm spring recoil at semi-auto, auto-sear first shot & 4-round 1200 RPM burst (zero at endpoints)
+# Crisp snappy 9mm spring recoil at semi-auto, auto-sear first shot & blistering 1,200 RPM full-auto burst
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("semi_shot_fire", C.EV["semi_shot_fire"], 16, 0.0026, 0.36),
     ("auto_shot_1", C.EV["auto_shot_1"], 16, 0.0022, 0.38),
-    ("burst_1", C.EV["burst_1"], 15, 0.0036, 0.42),
-    ("burst_2", C.EV["burst_2"], 15, 0.0036, 0.43),
-    ("burst_3", C.EV["burst_3"], 15, 0.0037, 0.44),
-    ("burst_4", C.EV["burst_4"], 16, 0.0038, 0.42),
+) + tuple(
+    (f"burst_rapid_{i:02d}", int(round(fb)), 8, 0.0032, 0.44 + 0.02 * (i % 3))
+    for i, fb in enumerate(C._BURST_FIRES)
 )
 
 # 1-frame dense sampling windows covering recoil onset through spring settle
@@ -104,7 +103,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.40
+        scene.render.motion_blur_shutter = 0.45
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in (C.HARD_CUT_PRE_FRAMES or ())}

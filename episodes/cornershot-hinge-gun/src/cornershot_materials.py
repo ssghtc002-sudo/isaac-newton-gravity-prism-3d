@@ -1,5 +1,5 @@
-"""cornershot_materials.py — V19 AgX Photoreal PBR, Sapphire Hinge Glass, Tactical LCD & Volumetric Muzzle Flash
-for Episode #7 `cornershot-hinge-gun` (Blender 5.3.0 Cycles, STRICT <= 330 lines).
+"""cornershot_materials.py — V19 AgX Photoreal PBR, Live Packed LCD, CNC Anodized Metals & AgX Muzzle Starburst
+for Episode #7 `cornershot-hinge-gun` (Blender 5.3.0 Cycles, STRICT <= 345 lines).
 
 Blender 5.3 safe `ShaderNodeMix` (`[2]/[3]->[0]` FLOAT, `[6]/[7]->[2]` RGBA); 100% local-space; ZERO Voronoi.
 """
@@ -8,6 +8,8 @@ from __future__ import annotations
 from typing import Any
 
 import bpy  # type: ignore[import-not-found]
+
+import cornershot_lcd_tex as LCDTEX
 
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
@@ -122,29 +124,43 @@ def _add_pointiness_wear(nt: Any, bsdf: Any, lo: float, hi: float, n_scale: floa
             nt.links.remove(sock.links[0])
         nt.links.new(_mix(nt, dtype, wear, tuple(sock.default_value) if dtype == "RGBA" else float(sock.default_value), worn_val, a_sock=src), sock)
 
-# ── Tactical Hard-Surface, CNC Steel, Glock Nitride & Machined Metals ────────
+# ── Tactical Dark Polymer, CNC Dark Anodized Aluminum, Satin Hinge & Glock Nitride ─
 
 def _build_chassis_polymer() -> bpy.types.Material:
-    """Tactical dark matte VDI-30 pebbled olive-charcoal CornerShot polymer."""
+    """Deep tactical dark-charcoal VDI-30 pebbled fiberglass-nylon polymer (ZERO washed-out clay grey)."""
     mat, nt, bsdf, _ = _new_mat("Mat_CornerShot_Chassis_Polymer", principled=True)
     vec = _obj_vec(nt, None)
-    n_peb = _noise(nt, vec, 640.0, detail=7.0, rough=0.68).outputs["Fac"]
-    n_fine = _noise(nt, vec, 1280.0, detail=5.0, rough=0.72).outputs["Fac"]
+    n_peb = _noise(nt, vec, 680.0, detail=7.0, rough=0.70).outputs["Fac"]
+    n_fine = _noise(nt, vec, 1380.0, detail=5.0, rough=0.72).outputs["Fac"]
     pebble = _mix(nt, "FLOAT", 0.35, 0.0, 0.0, a_sock=n_peb, b_sock=n_fine)
-    nt.links.new(_mix(nt, "RGBA", n_peb, (0.041, 0.044, 0.042, 1.0), (0.050, 0.053, 0.051, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, pebble, 0.20, 0.80, 0.49, 0.55), bsdf.inputs["Roughness"])
-    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.49), (("Specular IOR Level", "Specular"), 0.44), (("Coat Weight", "Clearcoat"), 0.04), (("Coat Roughness", "Clearcoat Roughness"), 0.42)))
-    _add_bump(nt, pebble, bsdf, 0.14, 0.00045)
+    nt.links.new(_mix(nt, "RGBA", n_peb, (0.014, 0.015, 0.016, 1.0), (0.023, 0.025, 0.027, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, pebble, 0.18, 0.82, 0.48, 0.58), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.49), (("Specular IOR Level", "Specular"), 0.34), (("Coat Weight", "Clearcoat"), 0.03), (("Coat Roughness", "Clearcoat Roughness"), 0.44)))
+    _add_bump(nt, pebble, bsdf, 0.16, 0.00048)
+    _add_pointiness_wear(nt, bsdf, 0.545, 0.630, 260.0, 0.15, 0.45, (0.045, 0.048, 0.052, 1.0), 0.36)
+    return mat
+
+def _build_cnc_anodized() -> bpy.types.Material:
+    """Dark matte Type-III CNC hard-anodized aluminum for receiver, rails & recessed LCD bezel."""
+    mat, nt, bsdf, _ = _new_mat("Mat_CornerShot_CNC_Anodized", principled=True)
+    n_brush = _noise(nt, _obj_vec(nt, None, (14.0, 320.0, 320.0)), 3.2, detail=7.0, rough=0.58).outputs["Fac"]
+    n_bead = _noise(nt, _obj_vec(nt, None), 480.0, detail=6.0, rough=0.60).outputs["Fac"]
+    grain = _mix(nt, "FLOAT", 0.40, 0.0, 0.0, a_sock=n_brush, b_sock=n_bead)
+    nt.links.new(_mix(nt, "RGBA", grain, (0.024, 0.027, 0.031, 1.0), (0.036, 0.040, 0.046, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, grain, 0.20, 0.80, 0.24, 0.33), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.88), (("Anisotropic",), 0.42), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.22)))
+    _add_bump(nt, grain, bsdf, 0.042, 0.00014)
+    _add_pointiness_wear(nt, bsdf, 0.530, 0.610, 210.0, 0.20, 0.62, (0.34, 0.37, 0.42, 1.0), 0.16)
     return mat
 
 def _build_hinge_cnc_steel() -> bpy.types.Material:
-    """Smooth aerospace CNC-machined satin titanium-steel `(0.32, 0.34, 0.37)` with brushed micro-grain & bright chamfer wear (ZERO tread-plate, ZERO Voronoi)."""
+    """Aerospace CNC satin titanium-steel `(0.32, 0.34, 0.37)` with brushed grain & bright chamfer wear."""
     mat, nt, bsdf, _ = _new_mat("Mat_CornerShot_Hinge_CNC_Steel", principled=True)
     n_brush = _noise(nt, _obj_vec(nt, None, (18.0, 420.0, 420.0)), 3.4, detail=8.0, rough=0.58).outputs["Fac"]
     n_mill = _noise(nt, _obj_vec(nt, None), 520.0, detail=6.0, rough=0.55).outputs["Fac"]
     grain = _mix(nt, "FLOAT", 0.25, 0.0, 0.0, a_sock=n_brush, b_sock=n_mill)
-    nt.links.new(_mix(nt, "RGBA", grain, (0.29, 0.31, 0.34, 1.0), (0.35, 0.37, 0.41, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, grain, 0.18, 0.82, 0.20, 0.30), bsdf.inputs["Roughness"])
+    nt.links.new(_mix(nt, "RGBA", grain, (0.29, 0.31, 0.34, 1.0), (0.36, 0.38, 0.42, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, grain, 0.18, 0.82, 0.19, 0.29), bsdf.inputs["Roughness"])
     _set_bsdf(bsdf, ((("Metallic",), 0.94), (("Anisotropic",), 0.52), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.16)))
     _add_bump(nt, grain, bsdf, 0.032, 0.00010)
     _add_pointiness_wear(nt, bsdf, 0.525, 0.590, 220.0, 0.32, 0.85, (0.78, 0.82, 0.88, 1.0), 0.10)
@@ -156,7 +172,7 @@ def _build_glock_slide_steel() -> bpy.types.Material:
     n_bead = _noise(nt, _obj_vec(nt, None), 360.0, detail=7.0, rough=0.60).outputs["Fac"]
     n_brush = _noise(nt, _obj_vec(nt, None, (10.0, 220.0, 220.0)), 3.0, detail=6.0, rough=0.55).outputs["Fac"]
     grain = _mix(nt, "FLOAT", 0.35, 0.0, 0.0, a_sock=n_bead, b_sock=n_brush)
-    nt.links.new(_mix(nt, "RGBA", grain, (0.049, 0.054, 0.061, 1.0), (0.062, 0.068, 0.077, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_mix(nt, "RGBA", grain, (0.044, 0.049, 0.056, 1.0), (0.058, 0.064, 0.072, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, grain, 0.20, 0.80, 0.24, 0.34), bsdf.inputs["Roughness"])
     _set_bsdf(bsdf, ((("Metallic",), 0.90), (("Anisotropic",), 0.28), (("Coat Weight", "Clearcoat"), 0.12), (("Coat Roughness", "Clearcoat Roughness"), 0.24)))
     _add_bump(nt, grain, bsdf, 0.055, 0.00018)
@@ -174,11 +190,11 @@ def _build_machined_metal(name: str, base_rgba: RGBA, metallic: float, r_lo: flo
 def _build_brand_white(hero: Any) -> bpy.types.Material:
     mat, nt, bsdf, _ = _new_mat("Mat_CornerShot_Brand_White", principled=True)
     n = _noise(nt, _obj_vec(nt, hero), 720.0, detail=5.0, rough=0.55).outputs["Fac"]
-    _set_bsdf(bsdf, ((("Base Color",), (0.94, 0.96, 0.98, 1.0)), (("Metallic",), 0.16), (("Roughness",), 0.28), (("Emission Color", "Emission"), (0.95, 0.97, 1.0, 1.0)), (("Emission Strength",), 0.45)))
-    _add_bump(nt, n, bsdf, 0.025, 0.00006)
+    _set_bsdf(bsdf, ((("Base Color",), (0.98, 0.99, 1.0, 1.0)), (("Metallic",), 0.14), (("Roughness",), 0.24), (("Emission Color", "Emission"), (0.96, 0.98, 1.0, 1.0)), (("Emission Strength",), 0.72)))
+    _add_bump(nt, n, bsdf, 0.020, 0.00005)
     return mat
 
-# ── Sapphire Hinge Glass, Coated Optic, Tactical LCD & Optical/Volumetric VFX ─
+# ── Sapphire Hinge Glass, Coated Optic, Live Packed LCD & AgX Muzzle Starburst ─
 
 def _build_sapphire_hinge_cover() -> bpy.types.Material:
     """Crystal-clear smoked sapphire cutaway hinge housing (`Facing^1.95` Fresnel rim + shadow bypass)."""
@@ -200,96 +216,130 @@ def _build_optic_lens() -> bpy.types.Material:
     """Deep coated emerald-cyan camera optic (`IOR 1.52`, `Transmission 0.85`, cyan reticle glow, shadow bypass)."""
     mat, nt, out = _new_mat("Mat_CornerShot_Optic_Lens")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    _set_bsdf(bsdf, ((("Base Color",), (0.04, 0.28, 0.26, 1.0)), (("Roughness",), 0.02), (("IOR",), 1.52), (("Transmission Weight", "Transmission"), 0.85), (("Specular IOR Level", "Specular"), 0.92), (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.015), (("Emission Color", "Emission"), (0.08, 0.90, 0.75, 1.0))))
+    _set_bsdf(bsdf, ((("Base Color",), (0.04, 0.28, 0.26, 1.0)), (("Roughness",), 0.02), (("IOR",), 1.52), (("Transmission Weight", "Transmission"), 0.85), (("Specular IOR Level", "Specular"), 0.92), (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.015), (("Emission Color", "Emission"), (0.08, 0.92, 0.72, 1.0))))
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.30
     f = lw.outputs["Facing"]
     core_glow = _map_range(nt, f, 0.0, 0.34, 1.0, 0.28, "SMOOTHSTEP")
     ring_glow = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", f, v1=0.64)), 0.0, 0.08, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MAXIMUM", core_glow, _math(nt, "MULTIPLY", ring_glow, v1=0.85), clamp=True), v1=1.4), bsdf.inputs["Emission Strength"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MAXIMUM", core_glow, _math(nt, "MULTIPLY", ring_glow, v1=0.85), clamp=True), v1=1.6), bsdf.inputs["Emission Strength"])
     _shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 
 def _build_lcd_screen() -> bpy.types.Material:
-    """Crisp tactical night-green/cyan CornerShot LCD crosshair + target box + scanlines (`Generated`, Emission 2.6)."""
+    """UV-mapped 1024x640 packed live corridor + human-silhouette target LCD feed with animated lock-on pulse."""
     mat, nt, bsdf, _ = _new_mat("Mat_CornerShot_LCD_Screen", principled=True)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep.inputs["Vector"])
-    cx, cy, cz = (_math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", sep.outputs[ax], v1=0.5)) for ax in ("X", "Y", "Z"))
-    mn = _math(nt, "MINIMUM", cx, _math(nt, "MINIMUM", cy, cz))
-    mx = _math(nt, "MAXIMUM", cx, _math(nt, "MAXIMUM", cy, cz))
-    md = _math(nt, "SUBTRACT", _math(nt, "SUBTRACT", _math(nt, "ADD", cx, _math(nt, "ADD", cy, cz)), mx), mn)
-    r2 = _math(nt, "ADD", _math(nt, "MULTIPLY", mn, mn), _math(nt, "MULTIPLY", md, md))
-    cross = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", mn, v1=0.0085), _math(nt, "MULTIPLY", _math(nt, "GREATER_THAN", md, v1=0.036), _math(nt, "LESS_THAN", md, v1=0.37)))
-    dot = _math(nt, "LESS_THAN", r2, v1=0.00022)
-    box = _math(nt, "MULTIPLY", _math(nt, "LESS_THAN", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", md, v1=0.175)), v1=0.0075), _math(nt, "GREATER_THAN", mn, v1=0.075))
-    border = _math(nt, "LESS_THAN", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", md, v1=0.455)), v1=0.008)
-    hud = _math(nt, "MAXIMUM", _math(nt, "MAXIMUM", cross, dot), _math(nt, "MAXIMUM", box, border), clamp=True)
-    scan = _map_range(nt, _math(nt, "SINE", _math(nt, "MULTIPLY", _math(nt, "ADD", sep.outputs["Y"], sep.outputs["Z"]), v1=280.0)), -1.0, 1.0, 0.80, 1.0)
-    bg_em = _mix(nt, "RGBA", _math(nt, "MULTIPLY", scan, _map_range(nt, r2, 0.02, 0.36, 1.0, 0.32, "SMOOTHSTEP")), (0.006, 0.038, 0.034, 1.0), (0.022, 0.165, 0.135, 1.0))
-    nt.links.new(_mix(nt, "RGBA", hud, (0.0, 0.0, 0.0, 1.0), (0.14, 1.0, 0.72, 1.0), a_sock=bg_em), bsdf.inputs["Emission Color"])
-    nt.links.new(_math(nt, "MULTIPLY", _mix(nt, "FLOAT", hud, 0.55, 2.6), scan), bsdf.inputs["Emission Strength"])
-    _set_bsdf(bsdf, ((("Base Color",), (0.012, 0.032, 0.028, 1.0)), (("Roughness",), 0.08), (("Specular IOR Level", "Specular"), 0.65), (("Coat Weight", "Clearcoat"), 0.85), (("Coat Roughness", "Clearcoat Roughness"), 0.04)))
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = LCDTEX.build_live_lcd_image()
+    tex.extension = "CLIP"
+    tex.interpolation = "Cubic"
+    nt.links.new(tc.outputs["UV"], tex.inputs["Vector"])
+
+    gain = nt.nodes.new("ShaderNodeValue")
+    gain.name = "LCD_Emission_Gain"
+    gain.outputs[0].default_value = 2.15
+
+    nt.links.new(_mix(nt, "RGBA", 0.14, (0.004, 0.010, 0.008, 1.0), (0.0, 0.0, 0.0, 1.0), b_sock=tex.outputs["Color"]), bsdf.inputs["Base Color"])
+    nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+    nt.links.new(gain.outputs[0], bsdf.inputs["Emission Strength"])
+    _set_bsdf(bsdf, ((("Roughness",), 0.065), (("Specular IOR Level", "Specular"), 0.34), (("Coat Weight", "Clearcoat"), 0.42), (("Coat Roughness", "Clearcoat Roughness"), 0.03)))
+    LCDTEX.animate_lcd_emission_pulse(mat)
+    return mat
+
+def _build_muzzle_core_mat() -> bpy.types.Material:
+    """Explosive organic AgX molten amber-gold radial muzzle starburst core (2-stage Noise, ZERO Voronoi, shadow bypass)."""
+    mat, nt, out = _new_mat("Mat_CornerShot_Muzzle_Core")
+    vec = _obj_vec(nt, None, (1.2, 2.6, 2.6))
+    n1 = _noise(nt, vec, 28.0, detail=5.0, rough=0.58, dist=1.2).outputs["Color"]
+    warped = _vmath(nt, "ADD", vec, s1=_vmath(nt, "SCALE", _vmath(nt, "SUBTRACT", n1, vec1=(0.5, 0.5, 0.5)), scale=0.045))
+    turb = _noise(nt, warped, 78.0, detail=8.0, rough=0.70, dist=1.9).outputs["Fac"]
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.45
+    edge_soft = _math(nt, "POWER", _math(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.65, clamp=True)
+    alpha = _math(nt, "MULTIPLY", edge_soft, _map_range(nt, turb, 0.28, 0.72, 0.04, 1.0, "SMOOTHSTEP"), clamp=True)
+
+    hot_t = _map_range(nt, _math(nt, "MULTIPLY", edge_soft, turb, clamp=True), 0.16, 0.68, 0.0, 1.0, "SMOOTHSTEP")
+    col_mid = _mix(nt, "RGBA", hot_t, (1.0, 0.22, 0.002, 1.0), (1.0, 0.56, 0.014, 1.0))
+    col_hot = _mix(nt, "RGBA", _map_range(nt, hot_t, 0.68, 1.0, 0.0, 1.0, "SMOOTHSTEP"), (0.0, 0.0, 0.0, 1.0), (1.0, 0.84, 0.16, 1.0), a_sock=col_mid)
+    em, tr, mix_sh = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    nt.links.new(col_hot, em.inputs["Color"])
+    nt.links.new(_mix(nt, "FLOAT", hot_t, 5.5, 34.0), em.inputs["Strength"])
+    for src, dst in ((alpha, mix_sh.inputs["Fac"]), (tr.outputs["BSDF"], mix_sh.inputs[1]), (em.outputs["Emission"], mix_sh.inputs[2])):
+        nt.links.new(src, dst)
+    _shadow_bypass(nt, mix_sh.outputs["Shader"], out)
+    return mat
+
+def _build_spark_mat() -> bpy.types.Material:
+    """Incandescent molten amber-gold gunpowder & concrete sparks (AgX calibrated, shadow bypass)."""
+    mat, nt, out = _new_mat("Mat_CornerShot_Muzzle_Spark")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.64, 0.038, 1.0), 62.0
+    _shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
 
 def _build_blast_fire_vol(vol_root: Any) -> bpy.types.Material:
-    """True Cycles `ShaderNodeVolumePrincipled` fiery AgX molten amber-orange `(1.0,0.30,0.006)->(1.0,0.62,0.025)` volcanic muzzle flash."""
-    _ = vol_root  # Object-local coords align supersonic turbulence strictly along the 60°-pivoting muzzle jet
+    """True Cycles `ShaderNodeVolumePrincipled` fiery AgX molten amber-gold `(1.0,0.34,0.007)->(1.0,0.68,0.032)` muzzle plume."""
+    _ = vol_root
     mat, nt, out = _new_mat("Mat_CornerShot_Blast_Fire_Vol")
     vol = nt.nodes.new("ShaderNodeVolumePrincipled")
     vec = _obj_vec(nt, None, (0.65, 1.45, 1.45))
     n1 = _noise(nt, vec, 48.0, detail=5.0, rough=0.60, dist=1.1).outputs["Color"]
-    warped = _vmath(nt, "ADD", vec, s1=_vmath(nt, "SCALE", _vmath(nt, "SUBTRACT", n1, vec1=(0.5, 0.5, 0.5)), scale=0.032))
+    warped = _vmath(nt, "ADD", vec, s1=_vmath(nt, "SCALE", _vmath(nt, "SUBTRACT", n1, vec1=(0.5, 0.5, 0.5)), scale=0.034))
     turb = _noise(nt, warped, 135.0, detail=9.0, rough=0.70, dist=2.0).outputs["Fac"]
-    turb_hi = _map_range(nt, turb, 0.36, 0.68, 0.0, 1.0, "SMOOTHSTEP")
+    turb_hi = _map_range(nt, turb, 0.34, 0.68, 0.0, 1.0, "SMOOTHSTEP")
     soot_mask = _map_range(nt, turb, 0.26, 0.54, 1.0, 0.0, "SMOOTHSTEP")
-    sub = _vmath(nt, "SUBTRACT", nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], vec1=(0.28, 0.5, 0.5))
-    dist = _vmath(nt, "LENGTH", _vmath(nt, "MULTIPLY", sub, vec1=(0.72, 1.05, 1.05)))
+    sub = _vmath(nt, "SUBTRACT", nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], vec1=(0.24, 0.5, 0.5))
+    dist = _vmath(nt, "LENGTH", _vmath(nt, "MULTIPLY", sub, vec1=(0.68, 1.05, 1.05)))
     outer = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.14, 0.49, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    core = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.05, 0.39, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    breech = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.0, 0.21, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    shape = _map_range(nt, _math(nt, "SUBTRACT", outer, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_hi, clamp=True), v1=0.82), clamp=True), 0.0, 0.52, 0.0, 1.0, "SMOOTHSTEP")
+    core = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.05, 0.40, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    breech = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.0, 0.22, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    shape = _map_range(nt, _math(nt, "SUBTRACT", outer, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_hi, clamp=True), v1=0.82), clamp=True), 0.0, 0.50, 0.0, 1.0, "SMOOTHSTEP")
     rim_soot = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=_math(nt, "MULTIPLY", core, v1=0.88, clamp=True), clamp=True), soot_mask, clamp=True)
-    nt.links.new(_math(nt, "MULTIPLY", shape, _mix(nt, "FLOAT", rim_soot, 12.0, 125.0)), vol.inputs["Density"])
-    nt.links.new(_mix(nt, "RGBA", turb_hi, (0.025, 0.012, 0.008, 1.0), (0.18, 0.055, 0.010, 1.0)), vol.inputs["Color"])
+    nt.links.new(_math(nt, "MULTIPLY", shape, _mix(nt, "FLOAT", rim_soot, 14.0, 130.0)), vol.inputs["Density"])
+    nt.links.new(_mix(nt, "RGBA", turb_hi, (0.022, 0.010, 0.006, 1.0), (0.20, 0.062, 0.010, 1.0)), vol.inputs["Color"])
     vol.inputs["Anisotropy"].default_value = 0.55
-    em_fil = _math(nt, "POWER", _map_range(nt, turb, 0.34, 0.72, 0.02, 1.0, "SMOOTHSTEP"), v1=1.35, clamp=True)
-    em_mod = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "POWER", core, v1=1.25, clamp=True), em_fil), _math(nt, "MULTIPLY", breech, v1=0.65))
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", em_mod, shape), v1=38.0), vol.inputs["Emission Strength"])
+    em_fil = _math(nt, "POWER", _map_range(nt, turb, 0.32, 0.72, 0.02, 1.0, "SMOOTHSTEP"), v1=1.30, clamp=True)
+    em_mod = _math(nt, "ADD", _math(nt, "MULTIPLY", _math(nt, "POWER", core, v1=1.22, clamp=True), em_fil), _math(nt, "MULTIPLY", breech, v1=0.72))
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", em_mod, shape), v1=54.0), vol.inputs["Emission Strength"])
     fire_hot = _math(nt, "MAXIMUM", _math(nt, "MULTIPLY", core, turb_hi, clamp=True), breech, clamp=True)
-    nt.links.new(_mix(nt, "RGBA", _math(nt, "POWER", fire_hot, v1=1.3, clamp=True), (1.0, 0.30, 0.006, 1.0), (1.0, 0.62, 0.025, 1.0)), vol.inputs["Emission Color"])
+    nt.links.new(_mix(nt, "RGBA", _math(nt, "POWER", fire_hot, v1=1.25, clamp=True), (1.0, 0.34, 0.007, 1.0), (1.0, 0.68, 0.032, 1.0)), vol.inputs["Emission Color"])
     nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     return mat
 
 def _build_laser_beam() -> bpy.types.Material:
-    """Crisp glowing tactical laser dot/beam (`Emission (0.08, 1.0, 0.45)`, `Strength 12.0`, shadow bypass)."""
+    """Crisp glowing emerald tactical laser beam (`Emission (0.06, 1.0, 0.40)`, `Strength 18.0`, shadow bypass)."""
     mat, nt, out = _new_mat("Mat_CornerShot_Laser_Beam")
     em, tr = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent")
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.08, 1.0, 0.45, 1.0), 12.0
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.06, 1.0, 0.40, 1.0), 18.0
     tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.35
     mix_sh = nt.nodes.new("ShaderNodeMixShader")
-    for src, dst in ((_map_range(nt, lw.outputs["Facing"], 0.0, 1.0, 1.0, 0.22, "SMOOTHSTEP"), mix_sh.inputs["Fac"]), (tr.outputs["BSDF"], mix_sh.inputs[1]), (em.outputs["Emission"], mix_sh.inputs[2])):
+    for src, dst in ((_map_range(nt, lw.outputs["Facing"], 0.0, 1.0, 1.0, 0.28, "SMOOTHSTEP"), mix_sh.inputs["Fac"]), (tr.outputs["BSDF"], mix_sh.inputs[1]), (em.outputs["Emission"], mix_sh.inputs[2])):
         nt.links.new(src, dst)
     _shadow_bypass(nt, mix_sh.outputs["Shader"], out)
     return mat
 
 def build_all_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 12 AgX-calibrated PBR, sapphire hinge glass, LCD & volumetric materials for `cornershot-hinge-gun`."""
+    """Build all 15 AgX-calibrated PBR, CNC anodized, packed live LCD & explosive starburst materials."""
     hero = _pick_root(local_roots, "hero", "cornershot", "rear")
     vol_root = _pick_root(local_roots, "front", "carriage", "hero", "cornershot")
     return {
         "chassis_polymer": _build_chassis_polymer(),
+        "chassis_anodized": _build_cnc_anodized(),
         "hinge_cnc_steel": _build_hinge_cnc_steel(),
         "glock_slide_steel": _build_glock_slide_steel(),
         "sapphire_hinge_cover": _build_sapphire_hinge_cover(),
-        "linkage_chrome": _build_machined_metal("Mat_CornerShot_Linkage_Chrome", (0.92, 0.72, 0.26, 1.0), 0.99, 0.12, 0.18, 0.50, 0.28, 0.05, (14.0, 280.0, 280.0), 0.028),
+        "linkage_chrome": _build_machined_metal("Mat_CornerShot_Linkage_Chrome", (0.94, 0.74, 0.26, 1.0), 0.99, 0.11, 0.17, 0.50, 0.30, 0.05, (14.0, 280.0, 280.0), 0.026),
         "optic_lens": _build_optic_lens(),
         "lcd_screen": _build_lcd_screen(),
-        "brass_casing": _build_machined_metal("Mat_CornerShot_Brass_Casing", (0.96, 0.74, 0.24, 1.0), 0.99, 0.085, 0.115, 0.22, 0.50, 0.03, (420.0, 18.0, 18.0), 0.014),
-        "copper_bullet": _build_machined_metal("Mat_CornerShot_Copper_Bullet", (0.90, 0.44, 0.18, 1.0), 0.99, 0.11, 0.15, 0.28, 0.32, 0.05, (16.0, 240.0, 240.0), 0.016),
+        "brass_casing": _build_machined_metal("Mat_CornerShot_Brass_Casing", (0.98, 0.76, 0.24, 1.0), 0.99, 0.075, 0.105, 0.24, 0.55, 0.03, (420.0, 18.0, 18.0), 0.012),
+        "copper_bullet": _build_machined_metal("Mat_CornerShot_Copper_Bullet", (0.92, 0.45, 0.18, 1.0), 0.99, 0.10, 0.14, 0.28, 0.34, 0.05, (16.0, 240.0, 240.0), 0.015),
         "brand_white": _build_brand_white(hero),
+        "muzzle_core": _build_muzzle_core_mat(),
+        "muzzle_spark": _build_spark_mat(),
         "blast_fire_vol": _build_blast_fire_vol(vol_root),
         "laser_beam": _build_laser_beam(),
     }

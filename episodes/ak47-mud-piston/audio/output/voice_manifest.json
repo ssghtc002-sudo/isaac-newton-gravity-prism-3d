@@ -1,348 +1,297 @@
 {
   "episode": "ak47-mud-piston",
-  "audio_version": "v1_ak47_mud_piston_16s",
+  "audio_version": "v3_mud_sync",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
       "id": "b1_bore_race",
-      "text": "When you fire an AK-47, the bullet races down the barrel past a tiny gas port.",
-      "t0": 0.1,
-      "t1": 3.8074,
-      "atempo": 1.0616,
+      "text": "When an AK-47 fires in thick mud, the bullet rips down the barrel.",
+      "t0": 0.08,
+      "t1": 3.7967,
+      "rate": "+15%",
+      "atempo": 1.0,
       "words": [
         {
           "text": "When",
-          "t0": 0.1,
-          "t1": 0.2022
-        },
-        {
-          "text": "you",
-          "t0": 0.211,
-          "t1": 0.2901
-        },
-        {
-          "text": "fire",
-          "t0": 0.2989,
-          "t1": 0.5537
+          "t0": 0.092,
+          "t1": 0.2719
         },
         {
           "text": "an",
-          "t0": 0.5625,
-          "t1": 0.6767
+          "t0": 0.2825,
+          "t1": 0.4307
         },
         {
           "text": "AK-47",
-          "t0": 0.6943,
-          "t1": 1.6169
+          "t0": 0.4519,
+          "t1": 1.3833
+        },
+        {
+          "text": "fires",
+          "t0": 1.3939,
+          "t1": 1.7431
+        },
+        {
+          "text": "in",
+          "t0": 1.7537,
+          "t1": 1.8807
+        },
+        {
+          "text": "thick",
+          "t0": 1.8913,
+          "t1": 2.1665
+        },
+        {
+          "text": "mud",
+          "t0": 2.1771,
+          "t1": 2.4205
         },
         {
           "text": "the",
-          "t0": 1.6345,
-          "t1": 1.7136
+          "t0": 2.4735,
+          "t1": 2.5687
         },
         {
           "text": "bullet",
-          "t0": 1.7224,
-          "t1": 1.986
+          "t0": 2.5793,
+          "t1": 2.9074
         },
         {
-          "text": "races",
-          "t0": 1.9948,
-          "t1": 2.2672
+          "text": "rips",
+          "t0": 2.918,
+          "t1": 3.1402
         },
         {
           "text": "down",
-          "t0": 2.276,
-          "t1": 2.443
+          "t0": 3.1508,
+          "t1": 3.3625
         },
         {
           "text": "the",
-          "t0": 2.4517,
-          "t1": 2.5045
+          "t0": 3.3731,
+          "t1": 3.4366
         },
         {
           "text": "barrel",
-          "t0": 2.5132,
-          "t1": 2.7505
-        },
-        {
-          "text": "past",
-          "t0": 2.7593,
-          "t1": 3.0142
-        },
-        {
-          "text": "a",
-          "t0": 3.0317,
-          "t1": 3.0717
-        },
-        {
-          "text": "tiny",
-          "t0": 3.0757,
-          "t1": 3.3481
-        },
-        {
-          "text": "gas",
-          "t0": 3.3568,
-          "t1": 3.5677
-        },
-        {
-          "text": "port",
-          "t0": 3.5765,
-          "t1": 3.7786
+          "t0": 3.4472,
+          "t1": 3.7647
         }
       ]
     },
     {
       "id": "b2_gas_piston",
-      "text": "Superheated gas blasts upward through the tube, slamming a heavy steel piston straight backward.",
-      "t0": 3.95,
-      "t1": 7.9123,
+      "text": "Blazing gas shoots up the port, slamming a heavy steel piston straight back.",
+      "t0": 4.0,
+      "t1": 7.6616,
+      "rate": "+4%",
       "atempo": 1.0,
       "words": [
         {
-          "text": "Superheated",
-          "t0": 3.95,
-          "t1": 4.4262
+          "text": "Blazing",
+          "t0": 4.012,
+          "t1": 4.4217
         },
         {
           "text": "gas",
-          "t0": 4.4361,
-          "t1": 4.7019
+          "t0": 4.4335,
+          "t1": 4.7028
         },
         {
-          "text": "blasts",
-          "t0": 4.7117,
-          "t1": 5.0365
+          "text": "shoots",
+          "t0": 4.7144,
+          "t1": 4.9954
         },
         {
-          "text": "upward",
-          "t0": 5.0463,
-          "t1": 5.3317
-        },
-        {
-          "text": "through",
-          "t0": 5.3416,
-          "t1": 5.4696
+          "text": "up",
+          "t0": 5.0071,
+          "t1": 5.1125
         },
         {
           "text": "the",
-          "t0": 5.4794,
-          "t1": 5.5581
+          "t0": 5.1242,
+          "t1": 5.1944
         },
         {
-          "text": "tube",
-          "t0": 5.568,
-          "t1": 5.8337
+          "text": "port",
+          "t0": 5.2061,
+          "t1": 5.5105
         },
         {
           "text": "slamming",
-          "t0": 5.9223,
-          "t1": 6.2471
+          "t0": 5.5574,
+          "t1": 5.9437
         },
         {
           "text": "a",
-          "t0": 6.2569,
-          "t1": 6.2969
+          "t0": 5.9554,
+          "t1": 5.9954
         },
         {
           "text": "heavy",
-          "t0": 6.2963,
-          "t1": 6.5424
+          "t0": 6.0022,
+          "t1": 6.3066
         },
         {
           "text": "steel",
-          "t0": 6.5522,
-          "t1": 6.8574
+          "t0": 6.3183,
+          "t1": 6.6461
         },
         {
           "text": "piston",
-          "t0": 6.8672,
-          "t1": 7.2117
+          "t0": 6.6578,
+          "t1": 7.0442
         },
         {
           "text": "straight",
-          "t0": 7.2215,
-          "t1": 7.4971
+          "t0": 7.0559,
+          "t1": 7.3486
         },
         {
-          "text": "backward",
-          "t0": 7.5069,
-          "t1": 7.8711
+          "text": "back",
+          "t0": 7.3603,
+          "t1": 7.6296
         }
       ]
     },
     {
       "id": "b3_bolt_mud_eject",
-      "text": "That piston twists the bolt open, kicking out the brass while wide gaps shove wet mud straight out.",
+      "text": "Oversized rails shatter packed mud chunks, blasting wet grit straight out the side.",
       "t0": 8.1,
-      "t1": 12.2184,
+      "t1": 12.0909,
+      "rate": "+15%",
       "atempo": 1.0,
       "words": [
         {
-          "text": "That",
-          "t0": 8.1,
-          "t1": 8.2104
+          "text": "Oversized",
+          "t0": 8.112,
+          "t1": 8.6849
         },
         {
-          "text": "piston",
-          "t0": 8.2211,
-          "t1": 8.5309
+          "text": "rails",
+          "t0": 8.6956,
+          "t1": 8.9926
         },
         {
-          "text": "twists",
-          "t0": 8.5416,
-          "t1": 8.8835
+          "text": "shatter",
+          "t0": 9.0032,
+          "t1": 9.2897
         },
         {
-          "text": "the",
-          "t0": 8.8942,
-          "t1": 8.9796
-        },
-        {
-          "text": "bolt",
-          "t0": 8.9904,
-          "t1": 9.2574
-        },
-        {
-          "text": "open",
-          "t0": 9.3002,
-          "t1": 9.5886
-        },
-        {
-          "text": "kicking",
-          "t0": 9.6207,
-          "t1": 9.9091
-        },
-        {
-          "text": "out",
-          "t0": 9.9198,
-          "t1": 10.048
-        },
-        {
-          "text": "the",
-          "t0": 10.0587,
-          "t1": 10.1228
-        },
-        {
-          "text": "brass",
-          "t0": 10.1335,
-          "t1": 10.4326
-        },
-        {
-          "text": "while",
-          "t0": 10.4434,
-          "t1": 10.6143
-        },
-        {
-          "text": "wide",
-          "t0": 10.625,
-          "t1": 10.9134
-        },
-        {
-          "text": "gaps",
-          "t0": 10.9241,
-          "t1": 11.1912
-        },
-        {
-          "text": "shove",
-          "t0": 11.2019,
-          "t1": 11.3621
-        },
-        {
-          "text": "wet",
-          "t0": 11.3728,
-          "t1": 11.5438
+          "text": "packed",
+          "t0": 9.3003,
+          "t1": 9.5867
         },
         {
           "text": "mud",
-          "t0": 11.5544,
-          "t1": 11.704
+          "t0": 9.5974,
+          "t1": 9.799
+        },
+        {
+          "text": "chunks",
+          "t0": 9.8096,
+          "t1": 10.1915
+        },
+        {
+          "text": "blasting",
+          "t0": 10.2552,
+          "t1": 10.722
+        },
+        {
+          "text": "wet",
+          "t0": 10.7327,
+          "t1": 10.913
+        },
+        {
+          "text": "grit",
+          "t0": 10.9236,
+          "t1": 11.1464
         },
         {
           "text": "straight",
-          "t0": 11.7147,
-          "t1": 11.9925
+          "t0": 11.1571,
+          "t1": 11.4541
         },
         {
           "text": "out",
-          "t0": 12.0031,
-          "t1": 12.1954
+          "t0": 11.4647,
+          "t1": 11.592
+        },
+        {
+          "text": "the",
+          "t0": 11.6133,
+          "t1": 11.6769
+        },
+        {
+          "text": "side",
+          "t0": 11.6875,
+          "t1": 12.0589
         }
       ]
     },
     {
       "id": "b4_spring_chamber",
-      "text": "A thick spring snaps the bolt forward\u2014reloading cleanly, even in filthy trenches.",
-      "t0": 12.6,
-      "t1": 15.8039,
-      "atempo": 1.0361,
+      "text": "A brutal spring slams forward\u2014reloading cleanly in the filthiest trenches.",
+      "t0": 12.55,
+      "t1": 15.6428,
+      "rate": "+18%",
+      "atempo": 1.0702,
       "words": [
         {
           "text": "A",
-          "t0": 12.6,
-          "t1": 12.6508
+          "t0": 12.562,
+          "t1": 12.6966
         },
         {
-          "text": "thick",
-          "t0": 12.6598,
-          "t1": 12.8128
+          "text": "brutal",
+          "t0": 12.7063,
+          "t1": 12.9467
         },
         {
           "text": "spring",
-          "t0": 12.8218,
-          "t1": 13.0469
+          "t0": 12.9563,
+          "t1": 13.1968
         },
         {
-          "text": "snaps",
-          "t0": 13.0559,
-          "t1": 13.3621
-        },
-        {
-          "text": "the",
-          "t0": 13.3711,
-          "t1": 13.4431
-        },
-        {
-          "text": "bolt",
-          "t0": 13.4521,
-          "t1": 13.6592
+          "text": "slams",
+          "t0": 13.2064,
+          "t1": 13.5334
         },
         {
           "text": "forward",
-          "t0": 13.6682,
-          "t1": 13.9833
+          "t0": 13.543,
+          "t1": 13.87
         },
         {
           "text": "reloading",
-          "t0": 14.0824,
-          "t1": 14.3705
+          "t0": 13.8988,
+          "t1": 14.1873
         },
         {
           "text": "cleanly",
-          "t0": 14.3795,
-          "t1": 14.7576
-        },
-        {
-          "text": "even",
-          "t0": 14.8206,
-          "t1": 14.9737
+          "t0": 14.1969,
+          "t1": 14.6009
         },
         {
           "text": "in",
-          "t0": 14.9827,
-          "t1": 15.0637
+          "t0": 14.6105,
+          "t1": 14.6779
         },
         {
-          "text": "filthy",
-          "t0": 15.0727,
-          "t1": 15.3428
+          "text": "the",
+          "t0": 14.6874,
+          "t1": 14.7548
+        },
+        {
+          "text": "filthiest",
+          "t0": 14.7644,
+          "t1": 15.1683
         },
         {
           "text": "trenches",
-          "t0": 15.3518,
-          "t1": 15.766
+          "t0": 15.178,
+          "t1": 15.6108
         }
       ]
     }

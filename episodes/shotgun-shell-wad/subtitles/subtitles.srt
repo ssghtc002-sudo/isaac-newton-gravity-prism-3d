@@ -1,95 +1,71 @@
 1
-00:00:00,100 --> 00:00:00,552
-When a shotgun
+00:00:00,092 --> 00:00:00,780
+Pull a shotgun
 
 2
-00:00:00,552 --> 00:00:01,204
-fires a single
+00:00:00,780 --> 00:00:01,701
+trigger and one
 
 3
-00:00:01,204 --> 00:00:01,952
-firing pin strikes
+00:00:01,701 --> 00:00:02,552
+red shell packs
 
 4
-00:00:01,952 --> 00:00:02,419
-a red shell
+00:00:02,552 --> 00:00:03,577
+nine steel pellets
 
 5
-00:00:02,419 --> 00:00:03,052
-packed with nine
+00:00:04,012 --> 00:00:04,759
+Blazing powder
 
 6
-00:00:03,052 --> 00:00:03,818
-heavy steel pellets
+00:00:04,759 --> 00:00:05,663
+slams a plastic
 
 7
-00:00:04,020 --> 00:00:04,968
-Exploding powder slams
+00:00:05,663 --> 00:00:06,577
+wad launching
 
 8
-00:00:04,968 --> 00:00:05,539
-a plastic cup
+00:00:06,577 --> 00:00:07,403
+every pellet down
 
 9
-00:00:05,539 --> 00:00:06,136
-called a wad
+00:00:07,403 --> 00:00:07,849
+the barrel
 
 10
-00:00:06,136 --> 00:00:06,725
-pushing all nine
+00:00:08,112 --> 00:00:09,007
+Past the muzzle
 
 11
-00:00:06,725 --> 00:00:07,504
-pellets down the barrel
+00:00:09,007 --> 00:00:09,635
+air rips four
 
 12
-00:00:07,504 --> 00:00:07,839
-together
+00:00:09,635 --> 00:00:10,472
+plastic petals
 
 13
-00:00:08,080 --> 00:00:08,573
-At the muzzle
+00:00:10,553 --> 00:00:11,077
+open like a
 
 14
-00:00:08,573 --> 00:00:09,230
-air resistance rips
+00:00:11,077 --> 00:00:11,611
+parachute
 
 15
-00:00:09,230 --> 00:00:09,862
-the four plastic
+00:00:12,562 --> 00:00:13,187
+The empty cup
 
 16
-00:00:09,862 --> 00:00:10,536
-petals open like
+00:00:13,187 --> 00:00:14,062
+drops away while
 
 17
-00:00:10,536 --> 00:00:11,334
-a parachute releasing
+00:00:14,062 --> 00:00:14,971
+nine pellets spread
 
 18
-00:00:11,334 --> 00:00:12,098
-every pellet at once
-
-19
-00:00:12,580 --> 00:00:12,957
-While the empty
-
-20
-00:00:12,957 --> 00:00:13,647
-plastic cup tumbles
-
-21
-00:00:13,647 --> 00:00:14,538
-away nine supersonic
-
-22
-00:00:14,538 --> 00:00:15,120
-pellets fan out
-
-23
-00:00:15,120 --> 00:00:15,763
-into a devastating
-
-24
-00:00:15,763 --> 00:00:15,880
-wall of lead
+00:00:14,971 --> 00:00:15,607
+into impact

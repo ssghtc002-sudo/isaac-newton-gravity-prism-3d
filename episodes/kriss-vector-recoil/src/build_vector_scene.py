@@ -68,10 +68,10 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.40,
+        shutter=0.45,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
-        exposure=-0.05,
+        exposure=0.0,
     )
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":

@@ -100,10 +100,10 @@ def master_mix() -> dict[str, float]:
 
     voice_mono = 0.5 * (voice[:, 0] + voice[:, 1])
     duck_bgm = _sidechain_duck(voice_mono, depth_db=-9.5)[:, None]
-    duck_sfx = _sidechain_duck(voice_mono, depth_db=-3.0)[:, None]
-    sfx_eq = _vocal_pocket_eq(sfx, depth=0.14)
+    duck_sfx = _sidechain_duck(voice_mono, depth_db=-4.8)[:, None]
+    sfx_eq = _vocal_pocket_eq(sfx, depth=0.26)
 
-    mix = voice * 1.00 + sfx_eq * 0.50 * duck_sfx + bgm_eq * 0.30 * duck_bgm
+    mix = voice * 1.00 + sfx_eq * 0.48 * duck_sfx + bgm_eq * 0.30 * duck_bgm
     mix = (np.tanh(mix * 1.16) / np.tanh(1.16)).astype(np.float32)
     pk = float(np.max(np.abs(mix))) or 1.0
     if pk > 0.88:

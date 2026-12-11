@@ -99,16 +99,16 @@ def master_mix() -> dict[str, float]:
     if bgm_sil_pk > 0.0:
         raise RuntimeError(f"BGM silence window {C.EV['bgm_silence_start']}..{C.EV['bgm_resume']} not silent: peak={bgm_sil_pk:.6f}")
 
-    bgm_eq = _vocal_pocket_eq(bgm, depth=0.34)
+    bgm_eq = _vocal_pocket_eq(bgm, depth=0.36)
     bgm_eq[s0:s1, :] = 0.0
 
     voice_mono = 0.5 * (voice[:, 0] + voice[:, 1])
     duck_bgm = _sidechain_duck(voice_mono, depth_db=-9.5)[:, None]
-    duck_sfx = _sidechain_duck(voice_mono, depth_db=-2.8)[:, None]
-    sfx_eq = _vocal_pocket_eq(sfx, depth=0.14)
+    duck_sfx = _sidechain_duck(voice_mono, depth_db=-2.0)[:, None]
+    sfx_eq = _vocal_pocket_eq(sfx, depth=0.18)
 
-    mix = voice * 1.00 + sfx_eq * 0.48 * duck_sfx + bgm_eq * 0.30 * duck_bgm
-    mix = (np.tanh(mix * 1.16) / np.tanh(1.16)).astype(np.float32)
+    mix = voice * 1.00 + sfx_eq * 0.78 * duck_sfx + bgm_eq * 0.28 * duck_bgm
+    mix = (np.tanh(mix * 1.12) / np.tanh(1.12)).astype(np.float32)
     pk = float(np.max(np.abs(mix))) or 1.0
     if pk > 0.88:
         mix *= 0.88 / pk

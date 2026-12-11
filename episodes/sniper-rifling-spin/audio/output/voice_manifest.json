@@ -1,323 +1,282 @@
 {
   "episode": "sniper-rifling-spin",
-  "audio_version": "v1_sniper_rifling_16s",
+  "audio_version": "v3_sniper_sync",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
       "id": "b1_ignite",
-      "text": "Without spin, a sniper bullet would tumble end-over-end and miss completely.",
-      "t0": 0.1,
-      "t1": 3.8117,
-      "atempo": 1.0307,
+      "text": "Without spin, a .50 BMG sniper round tumbles wildly and misses.",
+      "t0": 0.08,
+      "t1": 3.784,
+      "rate": "+15%",
+      "atempo": 1.0,
       "words": [
         {
           "text": "Without",
-          "t0": 0.1,
-          "t1": 0.4295
+          "t0": 0.092,
+          "t1": 0.4391
         },
         {
           "text": "spin",
-          "t0": 0.4414,
-          "t1": 0.8219
+          "t0": 0.4496,
+          "t1": 0.7967
         },
         {
           "text": "a",
-          "t0": 0.8814,
-          "t1": 0.9214
+          "t0": 0.8597,
+          "t1": 0.8997
+        },
+        {
+          "text": ".50 BMG",
+          "t0": 0.9018,
+          "t1": 1.7748
         },
         {
           "text": "sniper",
-          "t0": 0.9289,
-          "t1": 1.3094
+          "t0": 1.7853,
+          "t1": 2.206
         },
         {
-          "text": "bullet",
-          "t0": 1.3213,
-          "t1": 1.6185
+          "text": "round",
+          "t0": 2.2165,
+          "t1": 2.4584
         },
         {
-          "text": "would",
-          "t0": 1.6304,
-          "t1": 1.7731
+          "text": "tumbles",
+          "t0": 2.4689,
+          "t1": 2.8055
         },
         {
-          "text": "tumble",
-          "t0": 1.785,
-          "t1": 2.1536
-        },
-        {
-          "text": "end-over-end",
-          "t0": 2.1654,
-          "t1": 2.8313
+          "text": "wildly",
+          "t0": 2.816,
+          "t1": 3.2682
         },
         {
           "text": "and",
-          "t0": 2.8432,
-          "t1": 2.9858
+          "t0": 3.2787,
+          "t1": 3.3629
         },
         {
-          "text": "miss",
-          "t0": 2.9977,
-          "t1": 3.1761
-        },
-        {
-          "text": "completely",
-          "t0": 3.188,
-          "t1": 3.7468
+          "text": "misses",
+          "t0": 3.3734,
+          "t1": 3.752
         }
       ]
     },
     {
       "id": "b2_rifling_bite",
-      "text": "Inside the barrel, razor-sharp spiral grooves called rifling bite straight into the soft copper jacket.",
-      "t0": 3.95,
-      "t1": 7.8939,
-      "atempo": 1.0972,
+      "text": "Inside the barrel, spiral rifling grooves bite deep into the copper jacket.",
+      "t0": 4.0,
+      "t1": 7.6781,
+      "rate": "+4%",
+      "atempo": 1.0,
       "words": [
         {
           "text": "Inside",
-          "t0": 3.95,
-          "t1": 4.2155
+          "t0": 4.012,
+          "t1": 4.4313
         },
         {
           "text": "the",
-          "t0": 4.2246,
-          "t1": 4.2698
+          "t0": 4.443,
+          "t1": 4.5012
         },
         {
           "text": "barrel",
-          "t0": 4.2788,
-          "t1": 4.5772
-        },
-        {
-          "text": "razor-sharp",
-          "t0": 4.6043,
-          "t1": 5.0655
+          "t0": 4.5129,
+          "t1": 4.9089
         },
         {
           "text": "spiral",
-          "t0": 5.0745,
-          "t1": 5.4361
-        },
-        {
-          "text": "grooves",
-          "t0": 5.4452,
-          "t1": 5.6984
-        },
-        {
-          "text": "called",
-          "t0": 5.7074,
-          "t1": 5.9425
+          "t0": 4.9321,
+          "t1": 5.3864
         },
         {
           "text": "rifling",
-          "t0": 5.9515,
-          "t1": 6.3313
+          "t0": 5.3981,
+          "t1": 5.7591
+        },
+        {
+          "text": "grooves",
+          "t0": 5.7708,
+          "t1": 6.0969
         },
         {
           "text": "bite",
-          "t0": 6.3403,
-          "t1": 6.5031
+          "t0": 6.1086,
+          "t1": 6.3881
         },
         {
-          "text": "straight",
-          "t0": 6.5121,
-          "t1": 6.7834
+          "text": "deep",
+          "t0": 6.3998,
+          "t1": 6.5978
         },
         {
           "text": "into",
-          "t0": 6.7924,
-          "t1": 6.9913
+          "t0": 6.6094,
+          "t1": 6.8424
         },
         {
           "text": "the",
-          "t0": 7.0004,
-          "t1": 7.0637
-        },
-        {
-          "text": "soft",
-          "t0": 7.0727,
-          "t1": 7.3169
+          "t0": 6.854,
+          "t1": 6.9356
         },
         {
           "text": "copper",
-          "t0": 7.3259,
-          "t1": 7.57
+          "t0": 6.9472,
+          "t1": 7.25
         },
         {
           "text": "jacket",
-          "t0": 7.579,
-          "t1": 7.8774
+          "t0": 7.2617,
+          "t1": 7.6461
         }
       ]
     },
     {
       "id": "b3_spin_exit",
-      "text": "As superheated gas blasts it forward, those grooves twist the bullet to one hundred fifty thousand RPM.",
+      "text": "Exploding powder blasts it forward, twisting it to one hundred fifty thousand RPM.",
       "t0": 8.1,
-      "t1": 12.0551,
-      "atempo": 1.1131,
+      "t1": 12.1265,
+      "rate": "+18%",
+      "atempo": 1.0467,
       "words": [
         {
-          "text": "As",
-          "t0": 8.1,
-          "t1": 8.2164
+          "text": "Exploding",
+          "t0": 8.112,
+          "t1": 8.5986
         },
         {
-          "text": "superheated",
-          "t0": 8.2246,
-          "t1": 8.6152
-        },
-        {
-          "text": "gas",
-          "t0": 8.6233,
-          "t1": 8.8675
+          "text": "powder",
+          "t0": 8.6086,
+          "t1": 8.9065
         },
         {
           "text": "blasts",
-          "t0": 8.8756,
-          "t1": 9.1361
+          "t0": 8.9164,
+          "t1": 9.2442
         },
         {
           "text": "it",
-          "t0": 9.1441,
-          "t1": 9.2092
+          "t0": 9.2541,
+          "t1": 9.3335
         },
         {
           "text": "forward",
-          "t0": 9.2174,
-          "t1": 9.5348
+          "t0": 9.3435,
+          "t1": 9.7209
         },
         {
-          "text": "those",
-          "t0": 9.5836,
-          "t1": 9.7057
+          "text": "twisting",
+          "t0": 9.8003,
+          "t1": 10.1479
         },
         {
-          "text": "grooves",
-          "t0": 9.7138,
-          "t1": 9.9336
-        },
-        {
-          "text": "twist",
-          "t0": 9.9417,
-          "t1": 10.1451
-        },
-        {
-          "text": "the",
-          "t0": 10.1533,
-          "t1": 10.2102
-        },
-        {
-          "text": "bullet",
-          "t0": 10.2184,
-          "t1": 10.4544
+          "text": "it",
+          "t0": 10.1579,
+          "t1": 10.2274
         },
         {
           "text": "to",
-          "t0": 10.4625,
-          "t1": 10.5276
+          "t0": 10.2373,
+          "t1": 10.3168
         },
         {
           "text": "one",
-          "t0": 10.5357,
-          "t1": 10.7392
+          "t0": 10.3267,
+          "t1": 10.5452
         },
         {
           "text": "hundred",
-          "t0": 10.7474,
-          "t1": 10.9915
+          "t0": 10.5551,
+          "t1": 10.853
         },
         {
           "text": "fifty",
-          "t0": 10.9996,
-          "t1": 11.2519
+          "t0": 10.863,
+          "t1": 11.1808
         },
         {
           "text": "thousand",
-          "t0": 11.26,
-          "t1": 11.61
+          "t0": 11.1907,
+          "t1": 11.5979
         },
         {
           "text": "RPM",
-          "t0": 11.6181,
-          "t1": 12.0168
+          "t0": 11.6079,
+          "t1": 12.0945
         }
       ]
     },
     {
       "id": "b4_alpine_flight",
-      "text": "That gyroscopic spin locks the tip dead-straight\u2014cutting cleanly through wind for miles.",
-      "t0": 12.45,
-      "t1": 15.8241,
-      "atempo": 1.1125,
+      "text": "That gyroscopic spin locks the tip dead straight for over a mile.",
+      "t0": 12.55,
+      "t1": 15.5941,
+      "rate": "+11%",
+      "atempo": 1.0,
       "words": [
         {
           "text": "That",
-          "t0": 12.45,
-          "t1": 12.5506
+          "t0": 12.562,
+          "t1": 12.757
         },
         {
           "text": "gyroscopic",
-          "t0": 12.5598,
-          "t1": 13.1032
+          "t0": 12.7678,
+          "t1": 13.396
         },
         {
           "text": "spin",
-          "t0": 13.1124,
-          "t1": 13.3611
+          "t0": 13.4068,
+          "t1": 13.6559
         },
         {
           "text": "locks",
-          "t0": 13.3703,
-          "t1": 13.619
+          "t0": 13.6668,
+          "t1": 13.9484
         },
         {
           "text": "the",
-          "t0": 13.6282,
-          "t1": 13.7019
+          "t0": 13.9592,
+          "t1": 14.0458
         },
         {
           "text": "tip",
-          "t0": 13.7111,
-          "t1": 13.8861
+          "t0": 14.0566,
+          "t1": 14.2624
         },
         {
-          "text": "dead-straight",
-          "t0": 13.8953,
-          "t1": 14.2914
+          "text": "dead",
+          "t0": 14.2733,
+          "t1": 14.4357
         },
         {
-          "text": "cutting",
-          "t0": 14.319,
-          "t1": 14.5308
-        },
-        {
-          "text": "cleanly",
-          "t0": 14.54,
-          "t1": 14.8808
-        },
-        {
-          "text": "through",
-          "t0": 14.89,
-          "t1": 15.0742
-        },
-        {
-          "text": "wind",
-          "t0": 15.0834,
-          "t1": 15.3045
+          "text": "straight",
+          "t0": 14.4466,
+          "t1": 14.7282
         },
         {
           "text": "for",
-          "t0": 15.3137,
-          "t1": 15.3966
+          "t0": 14.739,
+          "t1": 14.9448
         },
         {
-          "text": "miles",
-          "t0": 15.4058,
-          "t1": 15.7834
+          "text": "over",
+          "t0": 14.9664,
+          "t1": 15.1614
+        },
+        {
+          "text": "a",
+          "t0": 15.1722,
+          "t1": 15.2122
+        },
+        {
+          "text": "mile",
+          "t0": 15.2047,
+          "t1": 15.5621
         }
       ]
     }

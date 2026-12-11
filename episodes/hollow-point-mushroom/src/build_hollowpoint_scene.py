@@ -1,4 +1,4 @@
-"""build_hollowpoint_scene.py — Blender 5.3.0 Master Scene Assembler for `hollow-point-mushroom` (<= 220 lines)."""
+"""build_hollowpoint_scene.py — Blender 5.3.0 Master Action-Scene Assembler for `hollow-point-mushroom` (<= 215 lines)."""
 from __future__ import annotations
 
 import argparse
@@ -24,6 +24,8 @@ _ensure_paths()
 import cinema_camera  # noqa: E402
 import hero_hollowpoint  # noqa: E402
 import hero_hollowpoint_vfx  # noqa: E402
+import hero_hp_actor  # noqa: E402
+import hero_hp_gun  # noqa: E402
 import hollowpoint_contract as C  # noqa: E402
 import hollowpoint_env  # noqa: E402
 import hollowpoint_materials  # noqa: E402
@@ -45,9 +47,9 @@ def _create_local_roots(col: Any) -> dict[str, Any]:
     return {
         "stage1": _make_empty("Root_Stage1", (0.0, 0.0, 0.0), col),
         "hero": _make_empty("Root_Hero", (0.0, 0.0, 0.0), col),
-        "gel": _make_empty("Root_Gel", C.GEL_CENTER, col),
-        "entry": _make_empty("Root_GelEntry", (C.GEL_ENTRY_X, C.BORE_Y, C.BORE_Z), col),
-        "lab": _make_empty("Root_Lab", (0.0, 0.0, C.TABLE_TOP_Z), col),
+        "gel": _make_empty("Root_XRayTorso", C.XRAY_CENTER, col),
+        "entry": _make_empty("Root_ChestEntry", (C.CHEST_ENTRY_X, C.BORE_Y, C.BORE_Z), col),
+        "lab": _make_empty("Root_Warehouse", (0.0, 0.0, C.FLOOR_Z), col),
     }
 
 
@@ -68,70 +70,51 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.38,
+        shutter=0.44,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
-        exposure=0.0,
+        exposure=0.05,
     )
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
-    scene.cycles.transparent_max_bounces = 28
-    scene.cycles.transmission_bounces = 14
-    scene.cycles.glossy_bounces = 6
-    scene.cycles.volume_bounces = 1
-    scene.cycles.volume_step_rate = 1.15
-    scene.cycles.volume_max_steps = 64
+    scene.cycles.transparent_max_bounces = 20
+    scene.cycles.transmission_bounces = 8
+    scene.cycles.glossy_bounces = 5
+    scene.cycles.volume_bounces = 0
 
     studio_compositor.setup_agx_compositor(
         mode="cinema",
-        glare_threshold=1.30,
-        glare_size=0.48,
-        glare_strength=0.25,
+        glare_threshold=1.20,
+        glare_size=0.50,
+        glare_strength=0.28,
         dispersion=0.0,
-        vignette_factor=0.10,
+        vignette_factor=0.14,
     )
 
     col = scene.collection
     local_roots = _create_local_roots(col)
-    mats = _resolve(
-        hollowpoint_materials,
-        "build_all_materials",
-        "build_materials",
-        "build_hollowpoint_materials",
-    )(local_roots)
-    env_info = _resolve(
-        hollowpoint_env,
-        "build_environment_and_lighting",
-        "build_hollowpoint_environment",
-        "build_environment",
-    )(col, mats, local_roots)
-    hero_info = _resolve(
-        hero_hollowpoint,
-        "build_hero_hollowpoint",
-        "build_hollowpoint",
-        "build_hero",
-    )(col, mats, local_roots)
-    vfx_info = _resolve(
-        hero_hollowpoint_vfx,
-        "build_hero_hollowpoint_vfx",
-        "build_hollowpoint_vfx",
-        "build_hero_vfx",
-        "build_vfx",
-    )(col, mats, local_roots)
+    mats = _resolve(hollowpoint_materials, "build_all_materials", "build_materials")(local_roots)
+    env_info = _resolve(hollowpoint_env, "build_environment_and_lighting", "build_environment")(col, mats, local_roots)
+    gun_info = hero_hp_gun.build_hero_glock(col, mats, local_roots)
+    actor_info = hero_hp_actor.build_hero_actor(col, mats, local_roots)
+    hero_info = _resolve(hero_hollowpoint, "build_hero_hollowpoint", "build_hero")(col, mats, local_roots)
+    vfx_info = _resolve(hero_hollowpoint_vfx, "build_hero_hollowpoint_vfx", "build_vfx")(col, mats, local_roots)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
     scene.frame_set(1)
     bpy.context.view_layer.update()
-    print(f"[Build DONE] `{C.EPISODE_SLUG}` assembled in {time.time() - t0:.1f}s", flush=True)
+    print(f"[Build DONE] `{C.EPISODE_SLUG}` action scene assembled in {time.time() - t0:.1f}s", flush=True)
     return {
         "scene": scene,
         "local_roots": local_roots,
         "materials": mats,
         "env": env_info,
+        "gun": gun_info,
+        "actor": actor_info,
         "hero": hero_info,
         "vfx": vfx_info,
         "camera": cam_obj,

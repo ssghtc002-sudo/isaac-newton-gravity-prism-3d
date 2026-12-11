@@ -16,18 +16,22 @@ import ak47_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Subtle ballistic & mechanical spring recoil camera impulses (zero at endpoints & any cuts)
+# Visceral ballistic & mechanical spring recoil camera impulses (zero at endpoints & any cuts)
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
-    ("shot_fire", C.EV["shot_fire"], 24, 0.0068, 0.30),
-    ("piston_slam", C.EV["piston_slam"], 16, 0.0032, 0.36),
-    ("bolt_clack_shut", C.EV["bolt_clack_shut"], 12, 0.0020, 0.42),
+    ("shot_fire", C.EV["shot_fire"], 30, 0.0115, 0.34),
+    ("gas_port_hit", C.EV["gas_port_hit"], 16, 0.0042, 0.38),
+    ("piston_slam", C.EV["piston_slam"], 22, 0.0065, 0.36),
+    ("mud_burst", C.EV["mud_burst"], 22, 0.0055, 0.32),
+    ("bolt_clack_shut", C.EV["bolt_clack_shut"], 16, 0.0040, 0.44),
 )
 
 # 1-frame dense sampling windows covering impact onset through full spring settle
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
-    (C.EV["shot_fire"] - 1, C.EV["shot_fire"] + 25),
-    (C.EV["piston_slam"] - 1, C.EV["piston_slam"] + 17),
-    (C.EV["bolt_clack_shut"] - 1, C.EV["bolt_clack_shut"] + 13),
+    (C.EV["shot_fire"] - 1, C.EV["shot_fire"] + 31),
+    (C.EV["gas_port_hit"] - 1, C.EV["gas_port_hit"] + 17),
+    (C.EV["piston_slam"] - 1, C.EV["piston_slam"] + 23),
+    (C.EV["mud_burst"] - 1, C.EV["mud_burst"] + 23),
+    (C.EV["bolt_clack_shut"] - 1, C.EV["bolt_clack_shut"] + 17),
 )
 
 
@@ -38,8 +42,8 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0075,
-        decay_k=2.8,
+        max_amp_m=0.0125,
+        decay_k=2.6,
     )
 
 
@@ -103,7 +107,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.42
+        scene.render.motion_blur_shutter = 0.48
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in (C.HARD_CUT_PRE_FRAMES or ())}

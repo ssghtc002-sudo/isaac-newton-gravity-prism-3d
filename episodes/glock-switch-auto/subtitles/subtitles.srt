@@ -1,103 +1,71 @@
 1
-00:00:00,080 --> 00:00:00,442
-Normally a
+00:00:00,092 --> 00:00:01,060
+Normally a pistol
 
 2
-00:00:00,442 --> 00:00:01,154
-semi-automatic pistol
+00:00:01,060 --> 00:00:02,006
+fires one round
 
 3
-00:00:01,154 --> 00:00:01,765
-fires just one
+00:00:02,006 --> 00:00:02,694
+per pull because
 
 4
-00:00:01,765 --> 00:00:02,288
-bullet per trigger
+00:00:02,694 --> 00:00:03,674
+a lever disconnects
 
 5
-00:00:02,288 --> 00:00:02,949
-pull because an internal
-
-6
-00:00:02,949 --> 00:00:03,538
-lever disconnects the
-
-7
-00:00:03,538 --> 00:00:03,836
-striker
-
-8
-00:00:04,040 --> 00:00:04,572
+00:00:04,012 --> 00:00:04,798
 Snap a tiny
 
+6
+00:00:04,798 --> 00:00:05,595
+metal switch onto
+
+7
+00:00:05,595 --> 00:00:06,369
+the slide and
+
+8
+00:00:06,369 --> 00:00:07,143
+one arm drops
+
 9
-00:00:04,572 --> 00:00:05,397
-selector block onto the
+00:00:07,143 --> 00:00:07,635
+inside
 
 10
-00:00:05,397 --> 00:00:06,045
-back of the slide
+00:00:08,112 --> 00:00:08,756
+Each time the
 
 11
-00:00:06,045 --> 00:00:06,398
-and a hidden
+00:00:08,756 --> 00:00:09,962
+slide slams forward
 
 12
-00:00:06,398 --> 00:00:07,055
-steel arm reaches
+00:00:09,962 --> 00:00:10,501
+that cam trips
 
 13
-00:00:07,055 --> 00:00:07,829
-straight down inside
+00:00:10,501 --> 00:00:11,215
+the striker
 
 14
-00:00:08,040 --> 00:00:08,662
-Now every time
+00:00:11,215 --> 00:00:11,836
+automatically
 
 15
-00:00:08,662 --> 00:00:09,211
-the slide slams
+00:00:12,562 --> 00:00:13,466
+One tiny block
 
 16
-00:00:09,211 --> 00:00:09,873
-forward that tiny
+00:00:13,466 --> 00:00:14,206
+unleashes twelve
 
 17
-00:00:09,873 --> 00:00:10,658
-arm trips the striker
+00:00:14,206 --> 00:00:14,816
+hundred rounds
 
 18
-00:00:10,658 --> 00:00:11,435
-automatically before you
-
-19
-00:00:11,435 --> 00:00:12,144
-ever release the trigger
-
-20
-00:00:12,600 --> 00:00:12,958
-In under two
-
-21
-00:00:12,958 --> 00:00:13,580
-seconds one simple
-
-22
-00:00:13,580 --> 00:00:14,067
-metal cam turns
-
-23
-00:00:14,067 --> 00:00:14,635
-a controlled pistol
-
-24
-00:00:14,635 --> 00:00:15,008
-into a twelve
-
-25
-00:00:15,008 --> 00:00:15,616
-hundred round per minute
-
-26
-00:00:15,616 --> 00:00:15,880
-machine gun
+00:00:14,816 --> 00:00:15,578
+a minute nonstop

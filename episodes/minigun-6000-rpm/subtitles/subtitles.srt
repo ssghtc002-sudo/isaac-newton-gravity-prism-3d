@@ -1,79 +1,67 @@
 1
-00:00:00,100 --> 00:00:00,902
-Fire six thousand
+00:00:00,092 --> 00:00:01,023
+A minigun unleashes
 
 2
-00:00:00,902 --> 00:00:01,480
-rounds a minute
+00:00:01,023 --> 00:00:01,886
+one hundred bullets
 
 3
-00:00:01,480 --> 00:00:02,342
-through one barrel
+00:00:01,886 --> 00:00:02,769
+every second shredding
 
 4
-00:00:02,342 --> 00:00:02,988
-and solid steel
+00:00:02,769 --> 00:00:03,527
+solid steel on
 
 5
-00:00:02,988 --> 00:00:03,772
-melts in seconds
+00:00:03,527 --> 00:00:03,920
+impact
 
 6
-00:00:03,950 --> 00:00:04,913
-Instead an electric
+00:00:04,012 --> 00:00:04,844
+Slow it down
 
 7
-00:00:04,913 --> 00:00:05,833
-motor spins six
+00:00:04,844 --> 00:00:05,488
+and an electric
 
 8
-00:00:05,833 --> 00:00:07,010
-barrels together inside
+00:00:05,488 --> 00:00:06,437
+motor spins six
 
 9
-00:00:07,010 --> 00:00:07,796
-a rotary housing
+00:00:06,437 --> 00:00:07,457
+barrels in unison
 
 10
-00:00:08,050 --> 00:00:08,603
-As each barrel
+00:00:08,112 --> 00:00:09,128
+Inside the housing
 
 11
-00:00:08,603 --> 00:00:09,297
-hits the top
+00:00:09,128 --> 00:00:09,641
+a curved cam
 
 12
-00:00:09,297 --> 00:00:09,753
-a cam track
+00:00:09,641 --> 00:00:10,493
+locks each bolt
 
 13
-00:00:09,753 --> 00:00:10,437
-locks a bolt
+00:00:10,587 --> 00:00:11,801
+fires and ejects
 
 14
-00:00:10,437 --> 00:00:11,191
-fires a round
+00:00:12,562 --> 00:00:13,451
+Five barrels cool
 
 15
-00:00:11,191 --> 00:00:12,054
-and ejects the brass
+00:00:13,451 --> 00:00:14,169
+in open air
 
 16
-00:00:12,500 --> 00:00:13,050
-The other five
+00:00:14,169 --> 00:00:14,747
+while the sixth
 
 17
-00:00:13,050 --> 00:00:13,932
-barrels cool down
-
-18
-00:00:13,932 --> 00:00:14,520
-in the air
-
-19
-00:00:14,520 --> 00:00:15,289
-keeping it firing
-
-20
-00:00:15,289 --> 00:00:15,764
-nonstop
+00:00:14,747 --> 00:00:15,561
+fires nonstop

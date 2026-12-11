@@ -17,8 +17,8 @@ import studio_animation as SA
 # Right-handed canonical transform (det=+1): Xw = -yn + 0.0440 ([-0.530..+0.618]), Yw = xn - 0.0060, Zw = zn - 0.0590.
 _SNIPER_CANON_MAT = Matrix(((0.0, -1.0, 0.0, 0.0440), (1.0, 0.0, 0.0, -0.0060), (0.0, 0.0, 1.0, -0.0590), (0.0, 0.0, 0.0, 1.0)))
 _BARREL_R_OUT, _BARREL_R_IN = 0.0145, 0.0068
-_LAND_R_BASE, _LAND_R_CREST = 0.00682, 0.00638
-_RIFLING_STEPS = 160
+_LAND_R_BASE, _LAND_R_CREST = 0.00682, 0.00634
+_RIFLING_STEPS = 200
 _RAD_PER_M = (2.0 * math.pi * C.RIFLING_TURNS) / C.BARREL_LEN
 
 
@@ -130,7 +130,7 @@ def _load_and_prep_m40(col: Any, mats: dict[str, Any], hero_parent: Any) -> tupl
         if z0 > 0.008:  # Tactical scope, rings & rail: seated flush on receiver rail (centerline Z=+0.042m)
             sh.data.transform(Matrix.Translation((-0.088, 0.0, 0.0074)))
             sh.name = f"Sniper_Scope_{idx:02d}"
-            _set_mat(sh, _mat(mats, "crystal_rifled_barrel") if (x1 - x0) < 0.004 else _mat(mats, "steel_machined"))
+            _set_mat(sh, _mat(mats, "scope_lens_emerald", "crystal_rifled_barrel") if (x1 - x0) < 0.004 else _mat(mats, "steel_machined"))
         elif y0 < -0.020 and z0 < 0.008:  # External bolt handle aligned cleanly to rear breech bolt
             sh.data.transform(Matrix.Translation((-0.100, 0.0, 0.0)))
             sh.name = f"Sniper_BoltHandle_{idx:02d}"
@@ -163,8 +163,8 @@ def _build_receiver_and_collars(col: Any, mats: dict[str, Any], parent: Any) -> 
     _revolve(bm_rec, [(-0.266, r_rec), (-0.152, r_rec), (-0.152, r_in), (-0.266, r_in)], segs=40, arc=(math.radians(-142.0), math.radians(136.0)))
     # Cantilevered CNC steel Picatinny rail base anchoring both scope rings flush to receiver (ZERO gap)
     bmesh.ops.create_cube(bm_rec, size=1.0, matrix=Matrix.Translation((-0.163, 0.0, 0.0168)) @ Matrix.Diagonal((0.190, 0.0210, 0.0032, 1.0)))
-    # Lower-cheek CNC engraving boss right beneath cutaway window for `GOYAL S MO • .50`
-    bmesh.ops.create_cube(bm_rec, size=1.0, matrix=Matrix.Translation((-0.155, -0.0165, -0.0120)) @ Matrix.Diagonal((0.068, 0.0062, 0.0064, 1.0)))
+    # Lower-cheek CNC engraving boss right beneath cutaway window for `GOYAL S MO • .50` (generous machined margins)
+    bmesh.ops.create_cube(bm_rec, size=1.0, matrix=Matrix.Translation((-0.155, -0.0165, -0.0120)) @ Matrix.Diagonal((0.078, 0.0062, 0.0074, 1.0)))
     rec = _finish_bm("Sniper_Cutaway_Receiver", bm_rec, _mat(mats, "steel_machined"), col, parent, bevel=0.00035, split_deg=36.0)
 
     bm_col = bmesh.new()
@@ -177,14 +177,14 @@ def _build_receiver_and_collars(col: Any, mats: dict[str, Any], parent: Any) -> 
 
 
 def _build_crystal_rifled_barrel(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any]:
-    """Precision Crystal-Sapphire barrel sleeve (48 segs) + 6 swept helical trapezoidal rifling lands (160 steps)."""
+    """Precision Crystal-Sapphire barrel sleeve (48 segs) + 6 swept helical trapezoidal rifling lands (200 steps)."""
     x0, x1 = C.BARREL_START_X, C.BARREL_END_X
     bm_slv = bmesh.new()
     _revolve(bm_slv, [(x0, _BARREL_R_OUT), (x1, _BARREL_R_OUT), (x1, _BARREL_R_IN), (x0, _BARREL_R_IN)], segs=48)
     sleeve = _finish_bm("Hero_Crystal_Sapphire_Barrel", bm_slv, _mat(mats, "crystal_rifled_barrel"), col, parent, bevel=0.00025, shadow=False)
 
     bm_rif = bmesh.new()
-    d_base, d_crest = 0.148, 0.098
+    d_base, d_crest = 0.138, 0.088
     for land_i in range(C.RIFLING_LANDS):
         phi0 = land_i * (2.0 * math.pi / C.RIFLING_LANDS)
         rings = []
@@ -199,7 +199,7 @@ def _build_crystal_rifled_barrel(col: Any, mats: dict[str, Any], parent: Any) ->
                 bm_rif.faces.new((rings[s][j], rings[s + 1][j], rings[s + 1][(j + 1) % 4], rings[s][(j + 1) % 4]))
         bm_rif.faces.new(list(reversed(rings[0])))
         bm_rif.faces.new(rings[-1])
-    lands = _finish_bm("Hero_Helical_Rifling_Lands", bm_rif, _mat(mats, "rifling_land_glow"), col, parent, split_deg=38.0, shadow=False)
+    lands = _finish_bm("Hero_Helical_Rifling_Lands", bm_rif, _mat(mats, "rifling_land_glow"), col, parent, split_deg=30.0, shadow=False)
     return sleeve, lands
 
 
@@ -280,17 +280,22 @@ def _load_and_animate_cart50(col: Any, mats: dict[str, Any], parent: Any) -> tup
     bm_g = bmesh.new()
     for i in range(C.RIFLING_LANDS):
         phi0 = i * (2.0 * math.pi / C.RIFLING_LANDS)
-        rings = [[bm_g.verts.new((-0.0175 + 0.0185 * (s / 12.0), r * math.cos(th), r * math.sin(th)))
-                  for r, th in ((0.00638, phi0 + _RAD_PER_M * (0.0185 * s / 12.0) - 0.11),
-                                (0.00662, phi0 + _RAD_PER_M * (0.0185 * s / 12.0) - 0.075),
-                                (0.00662, phi0 + _RAD_PER_M * (0.0185 * s / 12.0) + 0.075),
-                                (0.00638, phi0 + _RAD_PER_M * (0.0185 * s / 12.0) + 0.11))] for s in range(13)]
-        for s in range(12):
+        rings = []
+        for s in range(17):
+            u = s / 16.0
+            sx = -0.0172 + 0.0202 * u
+            taper = max(0.0, math.sin(math.pi * max(0.02, min(0.98, u)))) ** 0.35
+            r_hi = 0.00642 + 0.00010 * taper
+            ang = phi0 + _RAD_PER_M * (0.0202 * u)
+            rings.append([bm_g.verts.new((sx, r * math.cos(th), r * math.sin(th)))
+                          for r, th in ((0.00638, ang - 0.072), (r_hi, ang - 0.044),
+                                        (r_hi, ang + 0.044), (0.00638, ang + 0.072))])
+        for s in range(16):
             for j in range(4):
                 bm_g.faces.new((rings[s][j], rings[s + 1][j], rings[s + 1][(j + 1) % 4], rings[s][(j + 1) % 4]))
         bm_g.faces.new(list(reversed(rings[0])))
         bm_g.faces.new(rings[-1])
-    _finish_bm("Hero_Bullet_Grip_Bands", bm_g, _mat(mats, "brass_casing"), col, bul, split_deg=42.0)
+    _finish_bm("Hero_Bullet_Grip_Bands", bm_g, _mat(mats, "copper_engraved", "copper_bullet"), col, bul, split_deg=34.0)
     for f in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=4, dense_windows=((34, 70), (225, 260), (665, 710))):
         bx, spin = C.bullet_pose(float(f))
         bul.location, bul.rotation_euler = (bx, 0.0, 0.0), (spin, 0.0, 0.0)
@@ -305,12 +310,12 @@ def _build_brand_engraving(col: Any, mats: dict[str, Any], parent: Any) -> Any:
     font = next((bpy.data.fonts.load(str(p), check_existing=True)
                  for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     cu = bpy.data.curves.new("Engraving_GoyalSMo_Curve", "FONT")
-    cu.body, cu.size, cu.extrude, cu.bevel_depth, cu.bevel_resolution = C.ENGRAVING_TEXT, 0.0038, 0.00028, 0.00006, 2
-    cu.align_x, cu.align_y, cu.space_character = "CENTER", "CENTER", 1.05
+    cu.body, cu.size, cu.extrude, cu.bevel_depth, cu.bevel_resolution = C.ENGRAVING_TEXT, 0.0044, 0.00026, 0.00005, 2
+    cu.align_x, cu.align_y, cu.space_character = "CENTER", "CENTER", 1.07
     if font is not None:
         cu.font = font
     obj = bpy.data.objects.new("Engraving_GoyalSMo", cu)
-    obj.location, obj.rotation_euler, obj.parent = (C.ENGRAVING_POS[0], -0.0198, -0.0120), Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"), parent
+    obj.location, obj.rotation_euler, obj.parent = (C.ENGRAVING_POS[0], -0.01975, -0.0120), Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"), parent
     _set_mat(obj, _mat(mats, "brand_white"))
     col.objects.link(obj)
     return obj

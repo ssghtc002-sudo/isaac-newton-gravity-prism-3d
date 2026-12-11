@@ -16,15 +16,17 @@ import hollowpoint_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Crisp subtle spring impact recoil at gel entry & cavitation collapse (strictly zero at endpoints/cuts)
+# Crisp spring impact recoil at Glock shot (f=12), chest impact (f=260) & energy dump (f=760)
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
-    ("gel_impact", C.EV["gel_impact"], 18, 0.0024, 0.34),
-    ("cavity_collapse", C.EV["cavity_collapse"], 22, 0.0036, 0.30),
+    ("gun_fire", C.EV["bullet_spin_approach"], 16, 0.0055, 0.36),
+    ("gel_impact", C.EV["gel_impact"], 20, 0.0075, 0.32),
+    ("cavity_collapse", C.EV["cavity_collapse"], 22, 0.0045, 0.30),
 )
 
-# 1-frame dense sampling windows covering impact onset through full spring settle
+# 1-frame dense sampling windows covering gunshot & impact onsets through full spring settle
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
-    (C.EV["gel_impact"] - 1, C.EV["gel_impact"] + 19),
+    (C.EV["bullet_spin_approach"] - 1, C.EV["bullet_spin_approach"] + 18),
+    (C.EV["gel_impact"] - 1, C.EV["gel_impact"] + 21),
     (C.EV["cavity_collapse"] - 1, C.EV["cavity_collapse"] + 23),
 )
 
@@ -36,7 +38,7 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0042,
+        max_amp_m=0.0085,
         decay_k=3.0,
     )
 

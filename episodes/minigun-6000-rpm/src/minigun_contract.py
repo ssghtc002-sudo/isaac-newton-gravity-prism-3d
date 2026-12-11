@@ -1,11 +1,11 @@
-"""minigun_contract.py — Pure-Python SSOT for `minigun-6000-rpm` (ZERO `bpy`, ZERO cuts, <= 320 lines)."""
+"""minigun_contract.py — Pure-Python SSOT for `minigun-6000-rpm` (ZERO `bpy`, ZERO cuts, <= 330 lines)."""
 from __future__ import annotations
 
 import math
 from typing import Any
 
 EPISODE_SLUG = "minigun-6000-rpm"
-AUDIO_VERSION = "v1_minigun_6000rpm_16s"
+AUDIO_VERSION = "v3_brrrt_sync"
 FPS = 60
 TOTAL_FRAMES = 960
 DURATION_S = 16.0
@@ -36,57 +36,71 @@ BARREL_OUTER_R, BARREL_BORE_R = 0.0115, 0.0039
 CLAMP_DISC_XS: tuple[float, float] = (0.34, 0.60)
 CLAMP_DISC_R = 0.056
 
+# Heavy Grounded Military Tripod, Deck & Downrange Armored AR500 Steel Target Plate
+DECK_Z = -0.56
+MOUNT_PIVOT_X = 0.015
+TARGET_X = 1.26
+TARGET_IMPACT_POS: tuple[float, float, float] = (TARGET_X - 0.016, 0.0, R_BARREL)
+
 FIRING_ANGLE_DEG = 90.0
 FIRING_ANGLE_RAD = math.pi * 0.5
 MUZZLE_FIRE_POS: tuple[float, float, float] = (BARREL_END_X, 0.0, R_BARREL)
-BREECH_FIRE_POS: tuple[float, float, float] = (0.04, 0.0, R_BARREL)
-EJECT_CHUTE_POS: tuple[float, float, float] = (-0.04, -HOUSING_OUTER_R, -0.006)
-BRANDING_TEXT = "GOYAL S MO • M134"
-BRANDING_PLATE_POS: tuple[float, float, float] = (-0.03, -HOUSING_OUTER_R - 0.002, -0.022)
+BREECH_FIRE_POS: tuple[float, float, float] = (0.042, 0.0, R_BARREL)
+EJECT_CHUTE_POS: tuple[float, float, float] = (-0.04, -HOUSING_OUTER_R - 0.004, -0.006)
+BRANDING_TEXT = "GOYAL S MO M134"
+# Dedicated opaque CNC dark-gunmetal nameplate mounted cleanly OUTSIDE & BELOW sapphire housing (ZERO blue glass behind!)
+BRANDING_PLATE_POS: tuple[float, float, float] = (-0.028, -0.086, -0.072)
 
-# 4 Seamless Bullet-Time One-Take Beats (ZERO hard cuts — 60 fps, 960 frames = 16.00 s)
+# 4 Seamless Beats (ZERO hard cuts — 60 fps, 960 frames = 16.00 s)
 BEATS: dict[str, tuple[int, int]] = {
-    "B1_SPINUP": (1, 230), "B2_CAM_BREECH": (231, 480),
-    "B3_MUZZLE_COOL": (481, 730), "B4_SUNSET_HERO": (731, 960),
+    "B1_RAPID_FIRE": (1, 240), "B2_MOTOR_GEARS": (241, 480),
+    "B3_CAM_CUTAWAY": (481, 740), "B4_COOL_FINALE": (741, 960),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
-    ("1_onetake_spinup_cluster", 1, 230),
-    ("2_onetake_sapphire_breech", 231, 480),
-    ("3_onetake_muzzle_cooling", 481, 730),
-    ("4_onetake_sunset_doorway", 731, 960),
+    ("1_rapid_6000rpm_steel_impact", 1, 240),
+    ("2_slowmo_motor_gears_barrels", 241, 480),
+    ("3_sapphire_cam_bolts_eject", 481, 740),
+    ("4_thermal_cooling_burst_finale", 741, 960),
 )
 HARD_CUT_PRE_FRAMES: tuple[int, ...] = ()
 
-# Frame-Accurate Event Dictionary (Synced +/- 1f to Audio & Foley)
+# Frame-Accurate Event Dictionary (LOCKED & Synced +/- 1f to Audio & Foley)
 EV: dict[str, int] = {
     "motor_spinup": 18, "shot_1": 90, "shot_2": 210, "cam_lock": 300,
     "shot_3": 340, "shot_4": 480, "shot_5": 620,
     "bgm_silence_start": 716, "bgm_resume": 736, "burst_finale": 740,
 }
 
-# Firing frames: each aligns barrel `idx % 6` strictly at 12 o'clock (+90 deg)
-SHOT_FRAMES: tuple[int, ...] = (90, 210, 340, 480, 620, 740, 805, 870, 935)
-TRACER_LIFE_FRAMES = 55.0
+# Firing schedules: Beat 1 blazing 6,000 RPM -> Beats 2-3 slow-mo mechanism -> Beat 4 rapid finale
+RAPID_B1_SHOTS: tuple[int, ...] = tuple(range(12, 198, 6))
+SLOW_SHOTS: tuple[int, ...] = (210, 340, 480, 620)
+RAPID_B4_SHOTS: tuple[int, ...] = (
+    740, 764, 784, 802, 818, 832, 844, 854, 864, 872, 880, 888, 896, 904, 912, 920, 928, 936, 944, 952,
+)
+SHOT_FRAMES: tuple[int, ...] = tuple(sorted(set(RAPID_B1_SHOTS + SLOW_SHOTS + RAPID_B4_SHOTS)))
+TRACER_LIFE_RAPID = 10.0
+TRACER_LIFE_SLOW = 46.0
+TRACER_LIFE_FRAMES = 46.0
 
-# Direct Word-1 Hook Voiceover Script (58 words, 16.0 s)
+# Direct Word-1 Hook Voiceover Script (LOCKED — DO NOT MODIFY!)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
-    {"id": "b1_spinup", "start_s": 0.10, "max_end_s": 3.85, "rate": "+6%",
-     "text": "Fire six thousand rounds a minute through one barrel, and solid steel melts in seconds."},
-    {"id": "b2_cam_breech", "start_s": 3.95, "max_end_s": 7.90, "rate": "+4%",
-     "text": "Instead, an electric motor spins six barrels together inside a rotary housing."},
-    {"id": "b3_muzzle_cool", "start_s": 8.05, "max_end_s": 12.15, "rate": "+7%",
-     "text": "As each barrel hits the top, a cam track locks a bolt, fires a round, and ejects the brass."},
-    {"id": "b4_sunset_hero", "start_s": 12.50, "max_end_s": 15.85, "rate": "+3%",
-     "text": "The other five barrels cool down in the air—keeping it firing nonstop."},
+    {"id": "b1", "start_s": 0.08, "max_end_s": 3.85, "rate": "+4%",
+     "text": "A minigun unleashes one hundred bullets every second—shredding solid steel on impact."},
+    {"id": "b2", "start_s": 4.00, "max_end_s": 7.95, "rate": "+4%",
+     "text": "Slow it down, and an electric motor spins six barrels in unison."},
+    {"id": "b3", "start_s": 8.10, "max_end_s": 12.15, "rate": "+4%",
+     "text": "Inside the housing, a curved cam locks each bolt, fires, and ejects."},
+    {"id": "b4", "start_s": 12.55, "max_end_s": 15.65, "rate": "+4%",
+     "text": "Five barrels cool in open air while the sixth fires nonstop."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 4, "max_chars": 24, "ndc_y_center": -0.562,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (22, 110, 260, 360, 500, 625, 760, 905)
+QA_HERO_FRAMES: tuple[int, ...] = (36, 126, 280, 360, 482, 622, 765, 905)
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
@@ -104,11 +118,15 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-# Monotone PCHIP knots (frame, barrel_step_k); integer k locks barrel `k % 6` at exact 12 o'clock (+pi/2)
+# Monotone PCHIP knots (frame, barrel_step_k):
+#   Beat 1 (f=12..192): super-fast high-RPM spin (k=0 -> 30, 5 full revs!)
+#   f=192..245: dramatic bullet-time deceleration (k=30 -> 32)
+#   Beats 2-3 (f=245..740): crisp slow-mo (integer k locks active barrel strictly at 12 o'clock on 340, 480, 620, 740)
+#   Beat 4 (f=740..960): thermal showcase -> unstoppable rapid-fire burst (k=36 -> 58)
 _ROTOR_KNOTS: tuple[tuple[float, float], ...] = (
-    (1.0, -0.45), (18.0, -0.42), (90.0, 0.0), (210.0, 1.0),
-    (340.0, 2.0), (480.0, 3.0), (620.0, 4.0), (740.0, 5.0),
-    (805.0, 6.0), (870.0, 7.0), (935.0, 8.0), (960.0, 8.38),
+    (1.0, -1.2), (12.0, 0.0), (90.0, 13.0), (192.0, 30.0), (210.0, 31.0),
+    (245.0, 32.0), (340.0, 33.0), (480.0, 34.0), (620.0, 35.0),
+    (740.0, 36.0), (802.0, 39.0), (864.0, 45.0), (912.0, 51.0), (960.0, 58.0),
 )
 
 
@@ -164,73 +182,104 @@ def bolt_cam_x(angle_rad: float) -> float:
 
 
 def barrel_heat(f: float, barrel_idx: int) -> float:
-    """Normalized thermal glow [0.0..1.0]: cherry-red hot at 12 o'clock firing, cooling to gunmetal blue resting."""
+    """Crisp per-barrel thermal glow [0..1]: 12 o'clock firing barrel cherry-amber hot, other 5 cool in open air."""
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    idx = int(barrel_idx) % BARREL_COUNT
-    heat = 0.06
-    if idx == 0 and ff < 140.0:
-        heat = max(heat, 0.72 * (1.0 - smoothstep(95.0, 140.0, ff)) + 0.16 * smoothstep(1.0, 88.0, ff))
-    for s_idx, sf in enumerate(SHOT_FRAMES):
-        if s_idx % BARREL_COUNT != idx or ff < sf - 4.0:
-            continue
-        rise = smoothstep(sf - 4.0, sf + 2.0, ff)
-        tau = 220.0 if sf < 700 else 165.0
-        cool = math.exp(-max(0.0, ff - sf) / tau)
-        heat = max(heat, rise * (0.08 + 0.92 * cool))
-    return clamp(heat, 0.0, 1.0)
+    ang = barrel_angle_rad(ff, barrel_idx)
+    # Angular lag behind 12 o'clock (+pi/2) in direction of rotation (+theta): 0 = firing, 2pi = approaching
+    lag = (ang - FIRING_ANGLE_RAD) % math.tau
+    orbit_cool = math.exp(-lag / 1.08)
+    near_top_pre = 0.96 * math.exp(-((math.tau - lag) / 0.42) ** 2)
+    orbit_profile = clamp(max(orbit_cool, near_top_pre), 0.0, 1.0)
+
+    if ff <= 215.0:
+        ramp = smoothstep(8.0, 32.0, ff)
+        return clamp(ramp * (0.14 + 0.84 * orbit_profile), 0.04, 0.98)
+    if ff <= 732.0:
+        base = 0.05 + 0.14 * orbit_profile * (1.0 - smoothstep(215.0, 320.0, ff))
+        pulse = 0.0
+        for sf in SLOW_SHOTS:
+            if ff >= sf - 4.0:
+                dt = max(0.0, ff - sf)
+                dist_top = abs(((barrel_angle_rad(sf, barrel_idx) - FIRING_ANGLE_RAD + math.pi) % math.tau) - math.pi)
+                if dist_top < 0.35:
+                    pulse = max(pulse, smoothstep(sf - 4.0, sf + 2.0, ff) * math.exp(-dt / 65.0))
+        return clamp(max(base, 0.06 + 0.90 * pulse), 0.04, 0.96)
+    b4_env = smoothstep(732.0, 744.0, ff)
+    return clamp(0.04 + b4_env * (0.94 * (orbit_profile ** 1.18)), 0.04, 0.98)
+
+
+def target_gouge_heat(f: float) -> float:
+    """Normalized molten impact crater glow [0..1] on the downrange AR500 steel target plate."""
+    ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
+    b1 = smoothstep(14.0, 34.0, ff) * (1.0 - 0.85 * smoothstep(200.0, 290.0, ff))
+    b4 = smoothstep(744.0, 775.0, ff)
+    return clamp(max(b1 * 0.95, b4 * 0.98), 0.0, 1.0)
+
+
+def shot_life_frames(sf: int) -> float:
+    return TRACER_LIFE_SLOW if (205 <= sf <= 730) else TRACER_LIFE_RAPID
 
 
 def active_tracers(f: float) -> list[dict[str, Any]]:
-    """Active glowing 7.62mm copper tracer rounds streaking from 12 o'clock muzzle along +X."""
+    """Active glowing 7.62mm copper tracer rounds streaking from 12 o'clock muzzle into AR500 target plate."""
     ff = float(f)
     tracers: list[dict[str, Any]] = []
+    span_m = (TARGET_X - 0.025) - (BARREL_END_X + 0.015)
     for idx, sf in enumerate(SHOT_FRAMES):
+        life = shot_life_frames(sf)
         age = ff - float(sf)
-        if age < 0.0 or age > TRACER_LIFE_FRAMES:
+        if age < 0.0 or age > life:
             continue
-        u = age / TRACER_LIFE_FRAMES
-        span_m = 0.92 if sf < 700 else 1.25
+        u = age / life
         x = BARREL_END_X + 0.015 + span_m * u
-        y = 0.0012 * math.sin(idx * 2.1) * u
-        z = R_BARREL + 0.0010 * math.cos(idx * 1.7) * u - 0.004 * (u * u)
+        y = 0.0035 * math.sin(idx * 2.3) * u
+        z = R_BARREL + 0.0030 * math.cos(idx * 1.7) * u - 0.003 * (u * u)
         tracers.append({
             "shot_idx": idx, "barrel_idx": idx % BARREL_COUNT, "fire_frame": sf, "age_f": age,
-            "pos": (x, y, z), "vel_x": span_m * (FPS / TRACER_LIFE_FRAMES),
-            "intensity": clamp(1.0 - 0.35 * u, 0.25, 1.0),
+            "pos": (x, y, z), "vel_x": span_m * (FPS / life),
+            "intensity": clamp(1.0 - 0.25 * u, 0.35, 1.0), "impacted": u >= 0.92,
         })
     return tracers
 
 
 def casing_eject_poses(f: float) -> list[dict[str, Any]]:
-    """Deterministic cascading brass casings ejected downward from 3 o'clock chute (-Y) after each shot."""
+    """Deterministic cascading brass casings ejected from 3 o'clock chute (-Y) after each shot."""
     ff = float(f)
     casings: list[dict[str, Any]] = []
     for idx, sf in enumerate(SHOT_FRAMES):
-        age = ff - (float(sf) + 34.0)
-        if age < 0.0 or age > 95.0:
+        is_slow = 205 <= sf <= 730
+        delay = 30.0 if is_slow else 4.0
+        life = 88.0 if is_slow else 30.0
+        age = ff - (float(sf) + delay)
+        if age < 0.0 or age > life:
             continue
-        t = age / 95.0
+        t = age / life
         pos = (
-            EJECT_CHUTE_POS[0] - 0.045 * t + 0.008 * math.sin(idx * 1.9) * t,
-            EJECT_CHUTE_POS[1] - 0.145 * t - 0.015 * (idx % 3) * t,
-            EJECT_CHUTE_POS[2] + 0.025 * t - 0.340 * (t * t),
+            EJECT_CHUTE_POS[0] - 0.055 * t + 0.014 * math.sin(idx * 1.9) * t,
+            EJECT_CHUTE_POS[1] - 0.190 * t - 0.022 * (idx % 3) * t,
+            EJECT_CHUTE_POS[2] + 0.032 * t - 0.440 * (t * t),
         )
-        rot = (0.4 + 9.2 * t + idx * 0.7, -0.6 - 11.4 * t, 0.3 + 5.8 * t)
+        rot = (0.4 + 10.5 * t + idx * 0.7, -0.6 - 12.2 * t, 0.3 + 6.4 * t)
         casings.append({"shot_idx": idx, "pos": pos, "rot": rot, "age_f": age})
     return casings
 
 
-# Continuous Rotary-Cannon One-Take Camera Knots: (frame, loc, tgt, lens, fstop, roll_deg)
+# Continuous 4-Beat One-Take Camera Knots: (frame, loc, tgt, lens, fstop, roll_deg)
+#   B1 (1..240): Wide action 3/4 showcasing full tripod-mounted M134 + blazing tracers + erupting AR500 steel plate
+#   B2 (241..480): Smooth push-in on 28V electric drive motor, meshed spur gears, nameplate & 6 spinning barrels
+#   B3 (481..740): Macro sapphire cutaway on helical gold cam track, 6 bolts, chamber flash & ejecting brass
+#   B4 (741..960): Barrel cluster thermal contrast (1 hot vs 5 cooling) -> dramatic pull-back full mounted finale
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   ( 0.92, -0.46, -0.02), ( 0.34, 0.0,  0.008), 38.0, 5.8, -4.0),
-    (120.0, ( 0.64, -0.52,  0.03), ( 0.24, 0.0,  0.012), 42.0, 6.0, -2.0),
-    (230.0, ( 0.20, -0.46,  0.04), ( 0.03, 0.0,  0.006), 45.0, 6.4,  1.2),
-    (335.0, (-0.08, -0.40,  0.04), (-0.03, 0.0,  0.004), 48.0, 6.8,  3.0),
-    (455.0, ( 0.14, -0.42,  0.03), ( 0.08, 0.0,  0.008), 48.0, 6.8,  1.5),
-    (565.0, ( 0.44, -0.48,  0.04), ( 0.34, 0.0,  0.012), 46.0, 6.4, -2.8),
-    (680.0, ( 0.86, -0.50,  0.05), ( 0.46, 0.0,  0.016), 44.0, 6.0, -4.5),
-    (815.0, ( 0.78, -0.96,  0.13), ( 0.18, 0.0, -0.012), 34.0, 5.8, -2.0),
-    (960.0, ( 0.68, -1.24,  0.16), ( 0.16, 0.0, -0.020), 29.0, 5.6,  0.0),
+    (1.0,   (-0.26, -1.74,  0.14), ( 0.44, 0.0, -0.06), 22.0, 5.8, -2.0),
+    (120.0, (-0.12, -1.68,  0.12), ( 0.48, 0.0, -0.06), 22.5, 5.8, -1.5),
+    (220.0, (-0.16, -1.24,  0.08), ( 0.14, 0.0, -0.04), 27.0, 6.0,  0.4),
+    (310.0, (-0.12, -1.08,  0.06), ( 0.06, 0.0, -0.02), 30.0, 6.4,  1.6),
+    (430.0, (-0.08, -0.82,  0.05), ( 0.02, 0.0, -0.02), 34.0, 6.6,  1.2),
+    (520.0, (-0.03, -0.58,  0.04), (-0.02, 0.0, -0.015), 38.0, 6.8, 0.6),
+    (645.0, ( 0.05, -0.58,  0.04), ( 0.00, 0.0, -0.012), 38.0, 6.6, -0.6),
+    (765.0, ( 0.78, -0.88,  0.08), ( 0.34, 0.0, -0.010), 33.0, 6.0, -2.0),
+    (865.0, ( 0.08, -1.56,  0.12), ( 0.42, 0.0, -0.06), 23.0, 5.8, -1.0),
+    (960.0, (-0.18, -1.72,  0.14), ( 0.44, 0.0, -0.06), 22.0, 5.6,  0.0),
 )
 
 
@@ -272,22 +321,22 @@ def _lerp_aabb(
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    """Smoothly blended hero M134 assembly AABB (min_xyz, max_xyz) for 8-corner 9:16 framing QA."""
+    """Smoothly blended hero M134 + tripod + target assembly AABB for 8-corner 9:16 framing QA."""
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    b1 = ((0.06, -0.072, -0.100), (0.64, 0.072, 0.095))
-    b2 = ((-0.18, -0.072, -0.115), (0.12, 0.072, 0.105))
-    b3 = ((0.14, -0.072, -0.100), (0.66, 0.072, 0.100))
-    b4 = ((-0.28, -0.090, -0.220), (0.64, 0.090, 0.160))
-    if ff < 190.0:
+    b1 = ((-0.26, -0.140, -0.340), (1.36, 0.140, 0.180))
+    b2 = ((-0.28, -0.095, -0.180), (0.32, 0.095, 0.110))
+    b3 = ((-0.16, -0.090, -0.140), (0.14, 0.090, 0.105))
+    b4 = ((-0.26, -0.140, -0.360), (1.18, 0.140, 0.180))
+    if ff < 195.0:
         return b1
-    if ff < 270.0:
-        return _lerp_aabb(b1, b2, smoothstep(190.0, 270.0, ff))
-    if ff < 440.0:
+    if ff < 275.0:
+        return _lerp_aabb(b1, b2, smoothstep(195.0, 275.0, ff))
+    if ff < 450.0:
         return b2
-    if ff < 520.0:
-        return _lerp_aabb(b2, b3, smoothstep(440.0, 520.0, ff))
-    if ff < 700.0:
+    if ff < 515.0:
+        return _lerp_aabb(b2, b3, smoothstep(450.0, 515.0, ff))
+    if ff < 710.0:
         return b3
-    if ff < 780.0:
-        return _lerp_aabb(b3, b4, smoothstep(700.0, 780.0, ff))
+    if ff < 790.0:
+        return _lerp_aabb(b3, b4, smoothstep(710.0, 790.0, ff))
     return b4

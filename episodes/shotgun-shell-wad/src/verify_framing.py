@@ -135,10 +135,47 @@ def _collect_samples() -> list[tuple[str, int]]:
     return samples
 
 
+def _audit_brand_and_swarm_bounds() -> tuple[list[str], dict[str, float]]:
+    """Verify Beat 1 brand/shell (|NDC X| <= 0.72) & Beats 3-4 ALL 9 pellets + 4-petal wad (|NDC X| <= 0.78)."""
+    errs: list[str] = []
+    worst_b1_brand = 0.0
+    for f in (1, 24, 60, 85, 120, 160, 175):
+        p = C.camera_pose_at(float(f))
+        bx, by, bz = C.BRAND_RECEIVER_POS
+        for px, py, pz in ((bx - 0.020, by, bz), (bx + 0.020, by, bz), (C.CHAMBER_START_X, 0.0, 0.0), (C.CHAMBER_END_X, 0.0, 0.0)):
+            nx, ny, _ = QA.project_world_to_ndc((px, py, pz), p["loc"], p["tgt"], float(p["lens"]), float(p["roll_deg"]), SENSOR_H_MM, SENSOR_W_MM)
+            worst_b1_brand = max(worst_b1_brand, abs(nx))
+            if abs(nx) > 0.72 or ny < -0.45:
+                errs.append(f"B1 f={f} pt({px:+.3f}) out of safe bounds NDC=({nx:+.2f},{ny:+.2f})")
+
+    worst_b34_x, worst_b34_f = 0.0, 515
+    for f in sorted(set(range(515, C.TOTAL_FRAMES + 1, 10)) | {515, 522, 565, 635, 740, 795, 855, 925, C.TOTAL_FRAMES}):
+        p = C.camera_pose_at(float(f))
+        loc, tgt, lens, roll = p["loc"], p["tgt"], float(p["lens"]), float(p["roll_deg"])
+        if f >= 741 and not (45.0 <= lens <= 52.0):
+            errs.append(f"B4 f={f} lens={lens:.1f}mm outside [45,52]mm")
+        wloc, _ = C.wad_tumble_pose(float(f))
+        pts = [C.pellet_pos(float(f), i) for i in range(C.PELLET_COUNT)] + [
+            (wloc[0] - 0.010, wloc[1] - 0.024, wloc[2] - 0.024),
+            (wloc[0] + 0.032, wloc[1] + 0.024, wloc[2] + 0.024),
+            (wloc[0] - 0.010, wloc[1] + 0.024, wloc[2] + 0.024),
+            (wloc[0] + 0.032, wloc[1] - 0.024, wloc[2] - 0.024),
+        ]
+        for pt in pts:
+            nx, ny, nd = QA.project_world_to_ndc(pt, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+            if abs(nx) > worst_b34_x:
+                worst_b34_x, worst_b34_f = abs(nx), f
+            if abs(nx) > 0.78 or ny < -0.45 or ny > 0.78 or nd < MIN_DEPTH_M:
+                errs.append(f"B34 f={f} wad/pellet out of frame NDC=({nx:+.2f},{ny:+.2f}) d={nd:.3f}m")
+                break
+    return errs, {"worst_b1_brand_x": worst_b1_brand, "worst_b34_x": worst_b34_x, "worst_b34_f": float(worst_b34_f)}
+
+
 def main() -> int:
     t0 = time.perf_counter()
     samples = _collect_samples()
     results = [_evaluate_frame(tag, f) for tag, f in samples]
+    extra_errs, stats = _audit_brand_and_swarm_bounds()
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
 
     bar = "=" * 118
@@ -174,20 +211,27 @@ def main() -> int:
             advisory_rows.append(r)
 
     print(bar)
+    print(
+        f"BRAND & SWARM LOCK: B1 worst brand/shell |NDC X| = {stats['worst_b1_brand_x']:.3f} (<= 0.72) | "
+        f"B3-B4 worst ALL-9-pellets+wad |NDC X| = {stats['worst_b34_x']:.3f} at f={int(stats['worst_b34_f'])} (<= 0.78)"
+    )
+    print(bar)
     if advisory_rows:
         print(f"TIGHT MACRO / DoF ADVISORIES ({len(advisory_rows)}/{len(results)} samples, non-blocking):")
         for r in advisory_rows:
             print(f"  [INFO] {r['tag']:28s} (f={r['frame']:4d}): {', '.join(r['advisories'])}")
         print(bar)
 
-    if failed_rows:
-        print(f"FAILED: {len(failed_rows)}/{len(results)} checks failed ({elapsed_ms:.1f} ms):")
+    if failed_rows or extra_errs:
+        print(f"FAILED: {len(failed_rows)} sample(s), {len(extra_errs)} brand/swarm check(s) failed ({elapsed_ms:.1f} ms):")
         for r in failed_rows:
             print(f"  [FAIL] {r['tag']} (f={r['frame']}): {'; '.join(r['failures'])}")
+        for e in extra_errs[:12]:
+            print(f"  [FAIL] {e}")
         return 1
 
     print(
-        f"PASSED: 100% ({len(results)}/{len(results)}) 9:16 target, 8-corner AABB, subtitle & axis QA "
+        f"PASSED: 100% ({len(results)}/{len(results)}) 9:16 target, 8-corner AABB, brand & ALL-9-pellets+wad QA "
         f"in {elapsed_ms:.1f} ms."
     )
     return 0

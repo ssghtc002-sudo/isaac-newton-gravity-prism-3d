@@ -58,10 +58,10 @@ def _build_shop_world() -> Any:
         nt.links.new(col_out, bg.inputs["Color"])
         return bg
 
-    # Non-camera IBL puts skylight & warm shop lamps on -Y/+X/-X for Tenifer slide, crimson switch & golden sear;
-    # Camera-ray BG frames dark warm tool-wall sectors (u=0.78..0.98) behind +Y with zero window glare.
-    bg_ibl = _bg_branch(1.42, (0.0, 0.0, 138.0), (0.14, 0.13, 0.12, 1.0))
-    bg_cam = _bg_branch(0.78, (-3.0, 0.0, 126.0), (0.032, 0.034, 0.038, 1.0), sat=1.08, val=0.75)
+    # Non-camera IBL puts skylight at oblique 3/4 grazing angle (215 deg) so flat -Y metallic faces
+    # (crimson switch & chrome striker lug) show deep anodized contrast without flat white window glare.
+    bg_ibl = _bg_branch(0.68, (0.0, 0.0, 215.0), (0.09, 0.08, 0.07, 1.0))
+    bg_cam = _bg_branch(0.62, (-3.0, 0.0, 126.0), (0.022, 0.024, 0.028, 1.0), sat=1.12, val=0.64)
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -109,8 +109,8 @@ def _pbr_mat(
 def _build_shop_materials(coord_obj: Any) -> dict[str, Any]:
     """2K box-projected gunsmith walnut/steel/concrete PBR + matte charcoal rubber bench mat & 2900K bokeh."""
     mats: dict[str, Any] = {
-        "walnut": _pbr_mat("Mat_BG_WalnutBench", "wood_plank_wall", 1.20, 0.80, 0.88, (0.10, 0.058, 0.032, 1.0), 0.0, 0.16, 0.34, (0.042, 0.025, 0.015, 1.0), 0.64, coord_obj),
-        "steel": _pbr_mat("Mat_BG_MachinedSteel", C.ASSET_IDS.get("pbr_metal", "metal_plate"), 1.85, 0.62, 0.72, (0.42, 0.45, 0.50, 1.0), 0.92, 0.0, 0.12, (0.28, 0.30, 0.34, 1.0), 0.34, coord_obj),
+        "walnut": _pbr_mat("Mat_BG_WalnutBench", "wood_plank_wall", 1.20, 0.85, 0.86, (0.042, 0.022, 0.011, 1.0), 0.0, 0.20, 0.30, (0.022, 0.012, 0.006, 1.0), 0.62, coord_obj),
+        "steel": _pbr_mat("Mat_BG_MachinedSteel", C.ASSET_IDS.get("pbr_metal", "metal_plate"), 1.85, 0.62, 0.72, (0.34, 0.37, 0.42, 1.0), 0.92, 0.0, 0.12, (0.22, 0.24, 0.28, 1.0), 0.34, coord_obj),
         "wall": _pbr_mat("Mat_BG_ShopPlinth", C.ASSET_IDS.get("pbr_bench", "concrete_floor_worn_001"), 0.80, 0.65, 0.95, (0.055, 0.060, 0.068, 1.0), 0.0, 0.0, 0.24, (0.024, 0.026, 0.030, 1.0), 0.90, coord_obj),
         "mat_trim": _simple_mat("Mat_BG_RubberTrim", (0.018, 0.020, 0.024, 1.0), 0.88),
         "vise_anodized": _simple_mat("Mat_BG_ViseAnodized", (0.040, 0.064, 0.098, 1.0), 0.32, met=0.88, coat=0.22, coat_rough=0.14),
@@ -207,8 +207,15 @@ def _build_precision_tools_and_vise(col: Any, mats: dict[str, Any]) -> None:
 
 
 def _build_workshop_lamps_bokeh(col: Any, mats: dict[str, Any]) -> None:
-    """Articulated warm 2900K tungsten bench-lamp bokeh orbs at Y=+2.25..+5.30m (clear of hero & subs)."""
-    specs = ((-0.46, 2.25, 0.36, 0.042, 0.078), (0.56, 3.25, 0.44, 0.052, 0.092), (1.48, 3.55, 0.42, 0.054, 0.095), (0.08, 5.30, 0.64, 0.072, 0.125))
+    """Articulated warm 2900K tungsten bench-lamp bokeh orbs at Y=+2.25..+5.80m (clear of hero & subs)."""
+    specs = (
+        (-0.46, 2.25, 0.36, 0.042, 0.078),
+        ( 0.56, 3.25, 0.44, 0.052, 0.092),
+        ( 1.48, 3.55, 0.42, 0.054, 0.095),
+        ( 0.08, 5.30, 0.64, 0.072, 0.125),
+        (-1.12, 4.10, 0.50, 0.056, 0.096),
+        ( 0.92, 5.80, 0.58, 0.068, 0.118),
+    )
     for idx, (lx, ly, lz, orb_r, hood_r) in enumerate(specs, start=1):
         bm_arm = bmesh.new()
         bmesh.ops.create_cone(bm_arm, cap_ends=True, cap_tris=False, segments=20, radius1=0.012, radius2=0.010, depth=0.58)
@@ -241,7 +248,7 @@ def _create_area_light(
 
 
 def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Mode C/D Precision Gunsmith Machine Shop HDRI, PBR bench/tools depth & 6 cinema lights."""
+    """Assemble Mode C/D Precision Gunsmith Armory HDRI, rich walnut/steel bench & 6 sculpted rim lights."""
     del mats
     world = _build_shop_world()
     coord_obj = local_roots.get("env") or local_roots.get("stage1") or next(iter(local_roots.values()), None)
@@ -252,12 +259,12 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
     _build_workshop_lamps_bokeh(col, bg_mats)
 
     lights: dict[str, Any] = {
-        "overhead_key": _create_area_light(col, "Light_Shop_TungstenKey", (-0.18, -0.58, 0.78), (0.02, 0.0, -0.01), 18.5, (1.0, 0.88, 0.70), 0.95, 96.0, 0.48),
-        "steel_rim": _create_area_light(col, "Light_Shop_SteelTopRim", (0.08, 0.62, 0.72), (0.02, 0.0, 0.005), 22.0, (0.62, 0.82, 1.0), 1.15, 92.0, 0.52),
-        "backplate_rim": _create_area_light(col, "Light_Shop_BackplateSwitchRim", (-0.34, 0.24, 0.22), (-0.040, -0.002, -0.008), 4.8, (1.0, 0.90, 0.76), 0.36, 68.0, 0.55),
-        "cutaway_fill": _create_area_light(col, "Light_Shop_CutawayFill", (0.02, -0.72, 0.14), (-0.015, 0.0, -0.012), 4.5, (0.82, 0.90, 1.0), 1.05, 110.0, 0.38),
-        "muzzle_accent": _create_area_light(col, "Light_Shop_MuzzleAccent", (0.44, -0.46, 0.34), (0.095, -0.008, -0.004), 10.5, (1.0, 0.92, 0.80), 0.55, 78.0, 0.50),
-        "bench_bounce": _create_area_light(col, "Light_Shop_BenchBounce", (0.02, -0.42, -0.58), (0.01, 0.0, -0.025), 5.8, (0.76, 0.72, 0.66), 1.25, 118.0, 0.35),
+        "overhead_key": _create_area_light(col, "Light_Shop_TungstenKey", (-0.22, -0.45, 0.72), (0.02, 0.0, -0.01), 4.2, (1.0, 0.86, 0.66), 0.58, 74.0, 0.50),
+        "steel_rim": _create_area_light(col, "Light_Shop_SteelTopRim", (0.06, 0.56, 0.68), (0.02, 0.0, 0.005), 6.5, (0.62, 0.84, 1.0), 0.82, 72.0, 0.62),
+        "backplate_rim": _create_area_light(col, "Light_Shop_BackplateSwitchRim", (-0.32, 0.22, 0.20), (-0.040, -0.002, -0.004), 1.4, (1.0, 0.88, 0.74), 0.30, 58.0, 0.60),
+        "cutaway_fill": _create_area_light(col, "Light_Shop_CutawayFill", (-0.08, -0.58, 0.16), (-0.014, 0.0, -0.004), 0.75, (0.86, 0.92, 1.0), 0.40, 60.0, 0.40),
+        "muzzle_accent": _create_area_light(col, "Light_Shop_MuzzleAccent", (0.42, -0.38, 0.36), (0.095, -0.008, -0.002), 2.6, (1.0, 0.90, 0.76), 0.42, 66.0, 0.55),
+        "bench_bounce": _create_area_light(col, "Light_Shop_BenchBounce", (0.02, -0.42, -0.58), (0.01, 0.0, -0.025), 0.45, (0.85, 0.60, 0.38), 0.95, 108.0, 0.22),
     }
-    print(f"[Env] Built 4K machine_shop_02 HDRI + Precision Gunsmith Bench BG + {len(lights)} cinema lights", flush=True)
+    print(f"[Env] Built 4K machine_shop_02 HDRI + Precision Gunsmith Armory Bench BG + {len(lights)} cinema lights", flush=True)
     return {"world": world, "lights": lights, "bg_mats": bg_mats}

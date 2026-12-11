@@ -1,18 +1,20 @@
-"""hero_sniper_vfx.py — Chamber/Bore Propellant Plume, Twin Muzzle Brake Jets & Gyro Slipstream (<= 330 lines)."""
+"""hero_sniper_vfx.py — Chamber/Bore Propellant, Twin Muzzle Jets, Sparks & Mach Shock Shimmer (<= 340 lines)."""
 from __future__ import annotations
 
 import math
+import random
 from typing import Any, Callable
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
+from mathutils import Matrix  # type: ignore[import-not-found]
 
 import sniper_contract as C
 import studio_animation as SA
 
-_BORE_SAFE_R = 0.00615   # Strictly inside 0.00638m rifling crest & 0.00680m crystal barrel bore
+_BORE_SAFE_R = 0.00615   # Strictly inside 0.00634m rifling crest & 0.00680m crystal barrel bore
 _CHAMBER_SAFE_R = 0.0088  # Snug inside cutaway steel receiver & casing neck
-_RIBBON_NOMINAL_LEN = 0.320
+_RIBBON_NOMINAL_LEN = 0.300
 
 
 def _soft_cap(val: float, limit: float, margin: float = 0.0005) -> float:
@@ -48,15 +50,16 @@ def _key(obj: Any, f: int, loc: Any = None, rot: Any = None, scale: Any = None) 
             obj.keyframe_insert(attr, frame=f)
 
 
-def _loft_watertight_shell(
+def _loft_shell(
     name: str, mat: Any, col: Any, parent: Any,
     x_fn: Callable[[float], float], r_fn: Callable[[float, float], float],
-    n_u: int = 36, n_t: int = 24, axis: str = "X", cast_shadow: bool = False,
+    n_u: int = 36, n_t: int = 24, axis: str = "X", closed: bool = True,
 ) -> Any:
-    """Build a watertight manifold displaced volumetric envelope along local `+X` or `+Y`."""
+    """Build watertight volumetric envelope (`closed=True`) or open-lathe Mach wave (`closed=False`)."""
     bm = bmesh.new()
     rings: list[list[Any]] = []
-    for i in range(1, n_u):
+    u_rng = range(1, n_u) if closed else range(0, n_u + 1)
+    for i in u_rng:
         u = i / float(n_u)
         ax_v = x_fn(u)
         ring: list[Any] = []
@@ -71,13 +74,14 @@ def _loft_watertight_shell(
         for j in range(n_t):
             jn = (j + 1) % n_t
             bm.faces.new((r0[j], r0[jn], r1[jn], r1[j]))
-    p0 = bm.verts.new((x_fn(0.0), 0.0, 0.0) if axis == "X" else (0.0, x_fn(0.0), 0.0))
-    p1 = bm.verts.new((x_fn(1.0), 0.0, 0.0) if axis == "X" else (0.0, x_fn(1.0), 0.0))
-    for j in range(n_t):
-        jn = (j + 1) % n_t
-        bm.faces.new((p0, rings[0][jn], rings[0][j]))
-        bm.faces.new((rings[-1][j], rings[-1][jn], p1))
-    return _finish_vfx_mesh(name, bm, mat, col, parent=parent, cast_shadow=cast_shadow)
+    if closed:
+        p0 = bm.verts.new((x_fn(0.0), 0.0, 0.0) if axis == "X" else (0.0, x_fn(0.0), 0.0))
+        p1 = bm.verts.new((x_fn(1.0), 0.0, 0.0) if axis == "X" else (0.0, x_fn(1.0), 0.0))
+        for j in range(n_t):
+            jn = (j + 1) % n_t
+            bm.faces.new((p0, rings[0][jn], rings[0][j]))
+            bm.faces.new((rings[-1][j], rings[-1][jn], p1))
+    return _finish_vfx_mesh(name, bm, mat, col, parent=parent, cast_shadow=False)
 
 
 def _make_point_light(
@@ -97,36 +101,34 @@ def _make_point_light(
 
 
 def _build_chamber_and_bore_plume(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any, Any]:
-    """1. Chamber ignition burst + expanding bore propellant column (`f=38..690`) + 55W amber chamber light."""
+    """1. Chamber ignition burst + expanding bore propellant column (`f=38..690`) + 85W amber chamber light."""
     mat_vol = mats.get("propellant_vol")
 
-    # A. Compact high-energy chamber burst (`X=-0.195..-0.145`, f=38..140)
     def _ch_r(u: float, th: float) -> float:
         env = max(0.0, math.sin(math.pi * u)) ** 0.72
-        turb = 1.0 + 0.14 * math.sin(4.0 * th + 9.0 * u) + 0.08 * math.cos(3.0 * th - 7.0 * u)
+        turb = 1.0 + 0.16 * math.sin(4.0 * th + 9.0 * u) + 0.09 * math.cos(3.0 * th - 7.0 * u)
         return _soft_cap(0.0080 * env * turb, _CHAMBER_SAFE_R)
 
-    ch_burst = _loft_watertight_shell(
+    ch_burst = _loft_shell(
         "VFX_Chamber_Ignition_Burst", mat_vol, col, parent,
-        lambda u: 0.052 * u - 0.014, _ch_r, n_u=28, n_t=24, axis="X",
+        lambda u: 0.052 * u - 0.014, _ch_r, n_u=30, n_t=24, axis="X",
     )
     ch_burst.location = (C.CHAMBER_X, 0.0, 0.0)
     for f in sorted(set(range(38, 141, 2)) | {38, 40, 44, 52, 64, 88, 110, 140}):
         glow = C.propellant_glow(float(f))
         fade = 1.0 - C.smoothstep(86.0, 140.0, float(f))
-        s = max(0.06, (0.28 + 0.88 * glow) * fade)
+        s = max(0.06, (0.28 + 0.90 * glow) * fade)
         _key(ch_burst, f, rot=(0.14 * (f - 38), 0.0, 0.0), scale=(s * 1.08, s, s))
     SA.set_fcurve_interp(ch_burst, interp="LINEAR", data_paths=("rotation_euler", "scale"))
     SA.keyframe_visibility(ch_burst, [(38, 140)], total_frames=C.TOTAL_FRAMES)
 
-    # B. Expanding volumetric propellant column trailing bullet down crystal sapphire barrel (`f=38..690`)
     def _bore_r(u: float, th: float) -> float:
         c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.07))
         c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.10))
-        wave = 1.0 + 0.11 * math.sin(3.0 * th + 16.0 * u) + 0.06 * math.cos(5.0 * th - 22.0 * u)
+        wave = 1.0 + 0.12 * math.sin(3.0 * th + 16.0 * u) + 0.07 * math.cos(5.0 * th - 22.0 * u)
         return _soft_cap(0.00595 * c0 * c1 * wave, _BORE_SAFE_R)
 
-    bore_plume = _loft_watertight_shell(
+    bore_plume = _loft_shell(
         "VFX_Bore_Propellant_Plume", mat_vol, col, parent,
         lambda u: -u, _bore_r, n_u=48, n_t=26, axis="X",
     )
@@ -145,85 +147,102 @@ def _build_chamber_and_bore_plume(col: Any, mats: dict[str, Any], parent: Any) -
     SA.set_fcurve_interp(bore_plume, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
     SA.keyframe_visibility(bore_plume, [(38, 690)], total_frames=C.TOTAL_FRAMES)
 
-    # C. Focused 55W amber chamber ignition point light (`f=38..110`)
     ch_light = _make_point_light(
-        "VFX_Chamber_Ignition_Light", (C.CHAMBER_X + 0.008, -0.011, 0.004), (1.0, 0.40, 0.04), 0.010,
-        ((1, 0.0), (37, 0.0), (40, 55.0), (54, 55.0), (76, 26.0), (96, 8.0), (110, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        "VFX_Chamber_Ignition_Light", (C.CHAMBER_X + 0.008, -0.012, 0.005), (1.0, 0.42, 0.04), 0.012,
+        ((1, 0.0), (37, 0.0), (40, 85.0), (54, 82.0), (76, 36.0), (96, 10.0), (110, 0.0), (C.TOTAL_FRAMES, 0.0)),
         col, parent=parent,
     )
     return ch_burst, bore_plume, ch_light
 
 
 def _build_muzzle_brake_jets(col: Any, mats: dict[str, Any], parent: Any) -> tuple[list[Any], Any]:
-    """2. Symmetrical twin side-port muzzle brake gas jets (`f=660..815`, peak `680..695`) + 60W muzzle flash."""
-    mat_vol = mats.get("propellant_vol")
+    """2. Supersonic flame-diamond twin side-port muzzle brake jets + incandescent powder sparks + 115W flash."""
+    mat_vol, mat_spk = mats.get("propellant_vol"), mats.get("muzzle_sparks")
     jets: list[Any] = []
     f0, f1 = 660, 815
     kfs = sorted(set(range(f0, f1 + 1, 2)) | {660, 672, 680, 685, 690, 710, 745, 790, 815})
 
-    # 4 symmetrical side-port jets (rear & front baffles x left/+Y & right/-Y), swept -14 deg aft
     for port_i, px in enumerate((0.579, 0.603)):
-        len_nom = 0.148 if port_i == 0 else 0.126
-        rad_nom = 0.022 if port_i == 0 else 0.019
+        len_nom = 0.168 if port_i == 0 else 0.142
+        rad_nom = 0.021 if port_i == 0 else 0.0175
         for side_s, tag in ((-1.0, "R"), (1.0, "L")):
             seed = 1.9 * port_i + (0.7 if side_s > 0.0 else 2.3)
 
             def _jet_r(u: float, th: float, _rn: float = rad_nom, _sd: float = seed) -> float:
-                c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.10))
-                c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.24))
-                flare = 0.34 + 0.96 * (u ** 0.72)
-                turb = 1.0 + 0.17 * math.sin(3.0 * th + 10.0 * u + _sd) + 0.10 * math.cos(5.0 * th - 13.0 * u)
+                c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.08))
+                c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.28))
+                # Supersonic shock-diamond taper (tighter neck at port exit, feathered flame tongues outward)
+                flare = (0.24 + 0.92 * (max(0.0, u) ** 0.62)) * (1.0 + 0.11 * math.sin(10.5 * u + _sd))
+                turb = 1.0 + 0.22 * math.sin(3.0 * th + 12.0 * u + _sd) + 0.12 * math.cos(5.0 * th - 15.0 * u)
                 return _rn * flare * c0 * c1 * turb
 
-            jet = _loft_watertight_shell(
+            jet = _loft_shell(
                 f"VFX_Muzzle_SideJet_P{port_i + 1}_{tag}", mat_vol, col, parent,
-                lambda u, _ln=len_nom, _ss=side_s: _ss * (_ln * u), _jet_r, n_u=32, n_t=24, axis="Y",
+                lambda u, _ln=len_nom, _ss=side_s: _ss * (_ln * u), _jet_r, n_u=36, n_t=26, axis="Y",
             )
-            jet.location = (px, side_s * 0.0205, 0.0)
-            yaw_z = side_s * math.radians(14.0)  # Sweeps jet slightly backward (-X) like a real tank brake
+            jet.location = (px, side_s * 0.0195, 0.0)
+            yaw_z = side_s * math.radians(16.0)
             for f in kfs:
                 amp = C.muzzle_jet_scale(float(f))
-                s_len = max(0.04, 0.12 + 0.96 * (amp ** 0.75))
-                s_rad = max(0.04, 0.18 + 0.88 * amp)
-                _key(jet, f, rot=(0.0, 0.09 * side_s * (f - f0), yaw_z), scale=(s_rad, s_len, s_rad))
+                s_len = max(0.04, 0.10 + 1.02 * (max(0.0, amp) ** 0.72))
+                s_rad = max(0.04, 0.16 + 0.88 * amp)
+                _key(jet, f, rot=(0.0, 0.10 * side_s * (f - f0), yaw_z), scale=(s_rad, s_len, s_rad))
             SA.set_fcurve_interp(jet, interp="LINEAR", data_paths=("rotation_euler", "scale"))
             SA.keyframe_visibility(jet, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
             jets.append(jet)
 
-    # Forward crown flash plume (`X=+0.620..+0.685`) emerging right behind bullet at muzzle exit
+    # Crisp forward crown flame jet trailing right behind bullet at muzzle exit
     def _fwd_r(u: float, th: float) -> float:
-        c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.10))
-        c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.22))
-        return (0.0075 + 0.0165 * (u ** 0.85)) * c0 * c1 * (1.0 + 0.15 * math.sin(4.0 * th + 9.0 * u))
+        c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.08))
+        c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.26))
+        return (0.0068 + 0.0145 * (max(0.0, u) ** 0.80)) * c0 * c1 * (1.0 + 0.18 * math.sin(4.0 * th + 10.0 * u))
 
-    fwd_jet = _loft_watertight_shell(
+    fwd_jet = _loft_shell(
         "VFX_Muzzle_Crown_Plume", mat_vol, col, parent,
-        lambda u: 0.068 * u, _fwd_r, n_u=26, n_t=22, axis="X",
+        lambda u: 0.062 * u, _fwd_r, n_u=28, n_t=22, axis="X",
     )
     fwd_jet.location = (C.MUZZLE_BRAKE_END_X - 0.002, 0.0, 0.0)
     for f in kfs:
         amp = C.muzzle_jet_scale(float(f))
-        s = max(0.04, 0.10 + 0.92 * amp)
-        _key(fwd_jet, f, rot=(0.11 * (f - f0), 0.0, 0.0), scale=(s, s * 0.90, s * 0.90))
+        s = max(0.04, 0.08 + 0.94 * amp)
+        _key(fwd_jet, f, rot=(0.12 * (f - f0), 0.0, 0.0), scale=(s, s * 0.86, s * 0.86))
     SA.set_fcurve_interp(fwd_jet, interp="LINEAR", data_paths=("rotation_euler", "scale"))
     SA.keyframe_visibility(fwd_jet, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
     jets.append(fwd_jet)
 
-    # Focused 60W amber muzzle flash point light (`f=668..755`)
+    # Incandescent ballistic powder sparks erupting symmetrically out of the side ports (`f=666..765`)
+    rng = random.Random(5050)
+    for side_s, tag in ((-1.0, "R"), (1.0, "L")):
+        bm_s = bmesh.new()
+        for _ in range(10):
+            dist = rng.uniform(0.022, 0.145)
+            dx, dz = rng.uniform(-0.024, 0.018) - 0.24 * dist, rng.uniform(-0.018, 0.018)
+            r_sp = rng.uniform(0.00045, 0.00095)
+            m_sp = Matrix.Translation((dx, side_s * dist, dz)) @ Matrix.Diagonal((1.0, 3.8, 1.0, 1.0))
+            bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=r_sp, matrix=m_sp)
+        spk = _finish_vfx_mesh(f"VFX_Muzzle_Sparks_{tag}", bm_s, mat_spk, col, parent=parent, cast_shadow=False)
+        spk.location = (0.591, side_s * 0.020, 0.0)
+        for f in range(666, 766, 3):
+            u = (f - 666) / 99.0
+            sc = max(0.05, 0.18 + 1.15 * (max(0.0, u) ** 0.65))
+            _key(spk, f, scale=(sc, sc, sc))
+        SA.set_fcurve_interp(spk, interp="LINEAR", data_paths=("scale",))
+        SA.keyframe_visibility(spk, [(666, 765)], total_frames=C.TOTAL_FRAMES)
+        jets.append(spk)
+
     m_light = _make_point_light(
-        "VFX_Muzzle_Flash_Light", (0.605, -0.032, 0.010), (1.0, 0.46, 0.06), 0.018,
-        ((1, 0.0), (666, 0.0), (678, 48.0), (684, 60.0), (694, 52.0), (718, 22.0), (748, 4.0), (760, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        "VFX_Muzzle_Flash_Light", (0.602, -0.036, 0.012), (1.0, 0.48, 0.05), 0.020,
+        ((1, 0.0), (664, 0.0), (676, 78.0), (684, 115.0), (694, 90.0), (718, 34.0), (748, 6.0), (762, 0.0), (C.TOTAL_FRAMES, 0.0)),
         col, parent=parent,
     )
     return jets, m_light
 
 
 def _build_gyro_slipstream_ribbons(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """3. Three sleek helical gyroscopic aerodynamic slipstream ribbons trailing the `.50` bullet (`f=682..960`)."""
+    """3. Three sleek helical supersonic air-vortex ribbons trailing the `.50` bullet (`f=682..960`)."""
     mat_rib = mats.get("slipstream_ribbon")
     ribbons: list[Any] = []
-    n_u, n_sec = 120, 10
-    turns = 3.25
+    n_u, n_sec, turns = 128, 10, 3.35
     f0, f1 = 682, C.TOTAL_FRAMES
     kfs = sorted(set(range(f0, f1 + 1, 2)) | {682, 685, 695, 720, 748, 795, 860, 910, f1})
 
@@ -232,33 +251,27 @@ def _build_gyro_slipstream_ribbons(col: Any, mats: dict[str, Any], parent: Any) 
         phi0 = idx * (2.0 * math.pi / 3.0)
         rings: list[list[Any]] = []
         for i in range(1, n_u):
-            u = i / float(n_u)  # 0 = bullet boat-tail -> 1 = far wake tail
+            u = i / float(n_u)
             x = -_RIBBON_NOMINAL_LEN * u
-            # Helical path expands gently from bullet radius (6.8mm) to supersonic wake (19.5mm)
-            rad = 0.0068 + 0.0128 * (u ** 0.78)
+            rad = 0.0066 + 0.0118 * (u ** 0.78)
             th = phi0 - 2.0 * math.pi * turns * u
             ct, st = math.cos(th), math.sin(th)
-            # Sleek flattened airfoil cross-section: wide tangentially, thin radially -> soft Facing glow
-            taper = math.sin(0.5 * math.pi * min(1.0, u / 0.12)) * math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.30))
-            w_rad = max(0.00012, 0.00075 * taper)
-            w_tan = max(0.00028, 0.00245 * taper)
+            taper = math.sin(0.5 * math.pi * min(1.0, u / 0.10)) * math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.34))
+            w_rad, w_tan = max(0.00010, 0.00048 * taper), max(0.00022, 0.00165 * taper)
             cy, cz = rad * ct, rad * st
-            # Radial normal (ct, st) and tangential vector (-st, ct)
-            ring: list[Any] = []
-            for j in range(n_sec):
-                a = 2.0 * math.pi * j / float(n_sec)
-                dr, dt = w_rad * math.cos(a), w_tan * math.sin(a)
-                ring.append(bm.verts.new((x + 0.35 * dt, cy + dr * ct - dt * st, cz + dr * st + dt * ct)))
+            ring = [bm.verts.new((x + 0.32 * w_tan * math.sin(2.0 * math.pi * j / n_sec),
+                                  cy + w_rad * math.cos(2.0 * math.pi * j / n_sec) * ct - w_tan * math.sin(2.0 * math.pi * j / n_sec) * st,
+                                  cz + w_rad * math.cos(2.0 * math.pi * j / n_sec) * st + w_tan * math.sin(2.0 * math.pi * j / n_sec) * ct))
+                    for j in range(n_sec)]
             rings.append(ring)
         for i in range(len(rings) - 1):
             r0, r1 = rings[i], rings[i + 1]
             for j in range(n_sec):
                 jn = (j + 1) % n_sec
                 bm.faces.new((r0[j], r1[j], r1[jn], r0[jn]))
-        # Cap sharp aerodynamic nose & wake tip
-        p_head = bm.verts.new((0.0, 0.0068 * math.cos(phi0), 0.0068 * math.sin(phi0)))
+        p_head = bm.verts.new((0.0, 0.0066 * math.cos(phi0), 0.0066 * math.sin(phi0)))
         th_e = phi0 - 2.0 * math.pi * turns
-        p_tail = bm.verts.new((-_RIBBON_NOMINAL_LEN, 0.0196 * math.cos(th_e), 0.0196 * math.sin(th_e)))
+        p_tail = bm.verts.new((-_RIBBON_NOMINAL_LEN, 0.0184 * math.cos(th_e), 0.0184 * math.sin(th_e)))
         for j in range(n_sec):
             jn = (j + 1) % n_sec
             bm.faces.new((p_head, rings[0][j], rings[0][jn]))
@@ -268,11 +281,9 @@ def _build_gyro_slipstream_ribbons(col: Any, mats: dict[str, Any], parent: Any) 
         for f in kfs:
             bx, spin = C.bullet_pose(float(f))
             alpha = C.slipstream_alpha(float(f))
-            # Clamp wake length so helical ribbons never poke backward into the solid muzzle brake
             clear_len = max(0.018, bx - C.MUZZLE_BRAKE_END_X + 0.006)
             sx = min(1.0, clear_len / _RIBBON_NOMINAL_LEN) * C.lerp(0.28, 1.00, alpha)
             syz = C.lerp(0.32, 1.00, alpha)
-            # Spin continuously around +X in lockstep with bullet's 150,000 RPM gyroscopic twist
             _key(rib, f, loc=(bx - 0.016, 0.0, 0.0), rot=(spin * 1.15, 0.0, 0.0), scale=(max(0.04, sx), max(0.08, syz), max(0.08, syz)))
         SA.set_fcurve_interp(rib, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
         SA.keyframe_visibility(rib, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
@@ -280,14 +291,47 @@ def _build_gyro_slipstream_ribbons(col: Any, mats: dict[str, Any], parent: Any) 
     return ribbons
 
 
+def _build_mach_shock_shimmer(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
+    """4. Crisp open-lathe Mach ~2.5 supersonic bow-wave cone & trailing Mach pressure shimmer ring (`f=684..960`)."""
+    mat_shk = mats.get("mach_shock_shimmer")
+    f0, f1 = 684, C.TOTAL_FRAMES
+    kfs = sorted(set(range(f0, f1 + 1, 3)) | {684, 692, 710, 745, 795, 860, 910, f1})
+
+    # A. Supersonic Mach bow-wave cone sweeping cleanly from bullet ogive tip (+0.021m -> -0.040m)
+    cone = _loft_shell(
+        "VFX_Mach_Shock_Cone", mat_shk, col, parent,
+        lambda u: 0.021 - 0.061 * u,
+        lambda u, th: (0.0014 + 0.0265 * (max(0.0, u) ** 0.92)) * (1.0 + 0.022 * math.sin(6.0 * th + 14.0 * u)),
+        n_u=32, n_t=36, axis="X", closed=False,
+    )
+    # B. Concentric trailing Mach shock shimmer ring around boat-tail (-0.014m -> -0.032m)
+    ring = _loft_shell(
+        "VFX_Mach_Shock_Ring", mat_shk, col, parent,
+        lambda u: -0.013 - 0.018 * u,
+        lambda u, th: (0.0105 + 0.0125 * math.sin(math.pi * u)) * (1.0 + 0.028 * math.cos(5.0 * th - 10.0 * u)),
+        n_u=22, n_t=36, axis="X", closed=False,
+    )
+    for obj in (cone, ring):
+        for f in kfs:
+            bx, spin = C.bullet_pose(float(f))
+            alpha = C.smoothstep(684.0, 742.0, float(f))
+            sc = C.lerp(0.22, 1.00, alpha)
+            _key(obj, f, loc=(bx, 0.0, 0.0), rot=(spin * 0.18, 0.0, 0.0), scale=(sc, sc, sc))
+        SA.set_fcurve_interp(obj, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+        SA.keyframe_visibility(obj, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
+    return [cone, ring]
+
+
 def build_hero_sniper_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Build & keyframe chamber/bore propellant plumes, twin muzzle brake jets & gyro slipstream ribbons."""
+    """Build & keyframe chamber/bore plumes, twin muzzle jets, sparks, gyro ribbons & Mach shock shimmer."""
     parent = local_roots.get("hero")
     ch_burst, bore_plume, ch_light = _build_chamber_and_bore_plume(col, mats, parent)
     muzzle_jets, m_light = _build_muzzle_brake_jets(col, mats, parent)
     slipstreams = _build_gyro_slipstream_ribbons(col, mats, parent)
+    mach_waves = _build_mach_shock_shimmer(col, mats, parent)
     return {
         "chamber_burst": ch_burst, "bore_plume": bore_plume, "ignition_light": ch_light,
-        "muzzle_jets": muzzle_jets, "muzzle_light": m_light, "slipstream_ribbons": slipstreams,
-        "all_objects": [ch_burst, bore_plume, ch_light, *muzzle_jets, m_light, *slipstreams],
+        "muzzle_jets": muzzle_jets, "muzzle_light": m_light,
+        "slipstream_ribbons": slipstreams, "mach_waves": mach_waves,
+        "all_objects": [ch_burst, bore_plume, ch_light, *muzzle_jets, m_light, *slipstreams, *mach_waves],
     }

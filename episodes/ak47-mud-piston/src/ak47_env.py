@@ -60,8 +60,8 @@ def _build_forest_world() -> Any:
         return bg
 
     # Non-camera IBL (1.45) for wet mud/chrome/brass/sapphire reflections + camera-ray pine canopy (0.95)
-    bg_ibl = _bg_branch(1.45, (0.0, 0.0, -112.0), (0.14, 0.24, 0.16, 1.0))
-    bg_cam = _bg_branch(0.95, (-4.5, 0.0, -148.0), (0.06, 0.13, 0.07, 1.0), sat=1.18, val=0.88)
+    bg_ibl = _bg_branch(1.65, (0.0, 0.0, -112.0), (0.14, 0.24, 0.16, 1.0))
+    bg_cam = _bg_branch(1.42, (-4.5, 0.0, -148.0), (0.06, 0.13, 0.07, 1.0), sat=1.18, val=0.96)
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -106,7 +106,7 @@ def _pbr_mat(
 def _build_trench_materials(coord_obj: Any) -> dict[str, Any]:
     """Real 2K Poly Haven PBR wet mud + trench timber, woven burlap, puddles, 2600K orb & rain droplets."""
     mats: dict[str, Any] = {
-        "mud": _pbr_mat("Mat_BG_WetMud", C.ASSET_IDS.get("pbr_mud", "brown_mud_leaves_01"), 0.65, 0.95, 0.56, (0.24, 0.21, 0.17, 1.0), 0.72, 0.10, (0.042, 0.032, 0.022, 1.0), 0.36, coord_obj),
+        "mud": _pbr_mat("Mat_BG_WetMud", C.ASSET_IDS.get("pbr_mud", "brown_mud_leaves_01"), 0.75, 1.05, 0.84, (0.20, 0.16, 0.12, 1.0), 0.24, 0.22, (0.042, 0.030, 0.020, 1.0), 0.68, coord_obj),
         "timber": _pbr_mat("Mat_BG_TrenchTimber", C.ASSET_IDS.get("pbr_wood", "wood_plank_wall"), 0.90, 0.85, 0.72, (0.34, 0.27, 0.21, 1.0), 0.35, 0.22, (0.09, 0.065, 0.042, 1.0), 0.68, coord_obj),
         "puddle": _simple_mat("Mat_BG_RainPuddle", (0.015, 0.018, 0.014, 1.0), 0.04, coat=1.0, coat_rough=0.03),
         "iron": _simple_mat("Mat_BG_LanternIron", (0.024, 0.026, 0.028, 1.0), 0.46, met=0.85),
