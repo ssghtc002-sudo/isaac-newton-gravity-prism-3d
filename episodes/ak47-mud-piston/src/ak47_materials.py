@@ -130,135 +130,208 @@ def _try_polyhaven_pbr(name: str, pbr_id: str, scale: float, normal_str: float, 
     return None
 
 
+def _attach_gold_pulse(
+    nt: Any, bsdf: Any, keyframes: tuple[tuple[int, float], ...],
+    color: RGBA = (1.0, 0.56, 0.06, 1.0), fresnel_pow: float = 0.0,
+) -> None:
+    """Animate Zack D. Films diegetic warm-gold/amber highlight pulses on `Principled BSDF` emission."""
+    val_node = nt.nodes.new("ShaderNodeValue")
+    val_node.outputs[0].default_value = 0.0
+    if "Emission Color" in bsdf.inputs:
+        bsdf.inputs["Emission Color"].default_value = color
+    elif "Emission" in bsdf.inputs:
+        bsdf.inputs["Emission"].default_value = color
+    if "Emission Strength" in bsdf.inputs:
+        em_sock = val_node.outputs[0]
+        if fresnel_pow > 0.0:
+            lw = nt.nodes.new("ShaderNodeLayerWeight")
+            lw.inputs["Blend"].default_value = 0.35
+            em_sock = _math(nt, "MULTIPLY", em_sock, _math(nt, "POWER", lw.outputs["Facing"], v1=fresnel_pow, clamp=True), clamp=False)
+        nt.links.new(em_sock, bsdf.inputs["Emission Strength"])
+    for frame, strength in keyframes:
+        val_node.outputs[0].default_value = float(strength)
+        val_node.outputs[0].keyframe_insert("default_value", frame=int(frame))
+
+
 # ── Hard-Surface, Wood, Mud & Stencil PBR Materials ──────────────────────────
 
-def _build_receiver_steel(hero: Any) -> bpy.types.Material:
-    """Authentic stamped parkerized Russian gunmetal steel (ZERO diamond tread-plate, ZERO Voronoi)."""
-    mat, nt, bsdf, _ = _new_mat("Mat_AK47_Receiver_Steel", principled=True)
-    grain = _noise(nt, _obj_vec(nt, hero), 180.0, detail=9.0, rough=0.65).outputs["Fac"]
-    brush = _noise(nt, _obj_vec(nt, hero, (2.2, 48.0, 48.0)), 4.5, detail=6.0, rough=0.55).outputs["Fac"]
-    oil = _noise(nt, _obj_vec(nt, hero, (6.0, 2.0, 14.0)), 3.2, detail=5.0, rough=0.60, dist=0.5).outputs["Fac"]
+def _build_receiver_steel(hero: Any, name: str = "Mat_AK47_Receiver_Steel", muddy_mag: bool = False) -> bpy.types.Material:
+    """Dark Russian parkerized steel (`0.024..0.046`, Met 0.88, Rough 0.30..0.42) + cohesive wet espresso mud smears."""
+    mat, nt, bsdf, _ = _new_mat(name, principled=True)
+    vec = _obj_vec(nt, hero)
+    grain = _noise(nt, vec, 260.0, detail=9.0, rough=0.68).outputs["Fac"]
+    brush = _noise(nt, _obj_vec(nt, hero, (2.2, 56.0, 56.0)), 4.6, detail=6.0, rough=0.55).outputs["Fac"]
+    oil = _noise(nt, _obj_vec(nt, hero, (5.5, 1.8, 16.0)), 3.2, detail=5.0, rough=0.62, dist=0.45).outputs["Fac"]
     surf = _mix(nt, "FLOAT", oil, 0.0, 1.0, a_sock=grain)
-    base_col = _mix(nt, "RGBA", surf, (0.040, 0.043, 0.049, 1.0), (0.070, 0.073, 0.080, 1.0))
-    base_r = _map_range(nt, _mix(nt, "FLOAT", brush, 0.0, 1.0, a_sock=oil), 0.18, 0.82, 0.28, 0.40)
+    base_col = _mix(nt, "RGBA", surf, (0.022, 0.025, 0.030, 1.0), (0.044, 0.048, 0.054, 1.0))
+    base_r = _map_range(nt, _mix(nt, "FLOAT", brush, 0.0, 1.0, a_sock=oil), 0.14, 0.86, 0.30, 0.42)
+    # Cohesive wet dark espresso mud smears/streaks (heavier organic streaks on magazine, subtle grime on receiver)
+    streak_vec = _obj_vec(nt, hero, (1.8, 2.5, 0.62) if muddy_mag else (2.4, 2.0, 1.8))
+    mud_smear = _noise(nt, streak_vec, 18.0 if muddy_mag else 30.0, detail=9.0, rough=0.70, dist=0.85 if muddy_mag else 0.45).outputs["Fac"]
+    mud_grit = _noise(nt, vec, 210.0, detail=10.0, rough=0.74).outputs["Fac"]
+    mud_pat = _map_range(nt, mud_smear, 0.46 if muddy_mag else 0.66, 0.68 if muddy_mag else 0.82, 0.0, 0.88 if muddy_mag else 0.42, "SMOOTHSTEP")
+    mud_rgb = _mix(nt, "RGBA", mud_grit, (0.017, 0.011, 0.006, 1.0), (0.030, 0.019, 0.012, 1.0))
+    steel_mud = _mix(nt, "RGBA", mud_pat, (0.030, 0.033, 0.038, 1.0), (0.025, 0.016, 0.010, 1.0), a_sock=base_col)
+    if muddy_mag:
+        mx_m = nt.nodes.new("ShaderNodeMix")
+        mx_m.data_type = "RGBA"
+        nt.links.new(mud_pat, mx_m.inputs[0]); nt.links.new(base_col, mx_m.inputs[6]); nt.links.new(mud_rgb, mx_m.inputs[7])
+        steel_mud = mx_m.outputs[2]
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    chip_n = _noise(nt, _obj_vec(nt, hero), 165.0, detail=7.0, rough=0.62).outputs["Fac"]
-    wear = _math(nt, "MULTIPLY", _map_range(nt, geom.outputs["Pointiness"], 0.510, 0.565, 0.0, 1.0, "SMOOTHSTEP"), _map_range(nt, chip_n, 0.28, 0.82, 0.20, 0.58), clamp=True)
-    nt.links.new(_mix(nt, "RGBA", wear, (0.055, 0.058, 0.064, 1.0), (0.56, 0.59, 0.64, 1.0), a_sock=base_col), bsdf.inputs["Base Color"])
-    nt.links.new(_mix(nt, "FLOAT", wear, 0.34, 0.18, a_sock=base_r), bsdf.inputs["Roughness"])
-    _add_bump(nt, _mix(nt, "FLOAT", _map_range(nt, brush, 0.0, 1.0, 0.0, 0.28), 0.0, 1.0, a_sock=grain), bsdf, 0.14, 0.00022)
-    _set_bsdf(bsdf, ((("Metallic",), 0.90), (("Anisotropic",), 0.34), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.24)))
-    return mat
-
-
-def _build_walnut_wood(hero: Any) -> bpy.types.Material:
-    """Rich lacquered Russian reddish-brown laminated birch/walnut stock & grip via Poly Haven 2K `wood_plank_wall`."""
-    res = _try_polyhaven_pbr("Mat_AK47_Walnut_Wood", C.ASSET_IDS.get("pbr_wood", "wood_plank_wall"), 4.5, 0.38, (0.72, 0.25, 0.09, 1.0), hero)
-    if res is not None:
-        mat, nt, bsdf = res
-        _calibrate_socket(nt, bsdf.inputs["Roughness"], 0.28, 0.40, 0.34)
-        _set_bsdf(bsdf, ((("Metallic",), 0.0),))
-    else:
-        mat, nt, bsdf, _ = _new_mat("Mat_AK47_Walnut_Wood", principled=True)
-        w = nt.nodes.new("ShaderNodeTexWave")
-        w.wave_type, w.bands_direction, w.inputs["Scale"].default_value = "BANDS", "Z", 18.0
-        w.inputs["Distortion"].default_value, w.inputs["Detail"].default_value = 5.5, 6.0
-        nt.links.new(_obj_vec(nt, hero, (1.2, 5.0, 5.0)), w.inputs["Vector"])
-        nt.links.new(_mix(nt, "RGBA", w.outputs["Fac"], (0.16, 0.048, 0.016, 1.0), (0.34, 0.115, 0.038, 1.0)), bsdf.inputs["Base Color"])
-        nt.links.new(_map_range(nt, w.outputs["Fac"], 0.15, 0.85, 0.28, 0.40), bsdf.inputs["Roughness"])
-        _add_bump(nt, w.outputs["Fac"], bsdf, 0.10, 0.00035)
-    _set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), 0.25), (("Coat Roughness", "Clearcoat Roughness"), 0.14), (("Specular IOR Level", "Specular"), 0.52)))
-    return mat
-
-
-def _build_wet_mud() -> bpy.types.Material:
-    """Photoreal multi-scale gritty wet trench mud: dark grey-brown soil, sand/gravel bump, variable 0.22..0.86 rough."""
-    res = _try_polyhaven_pbr("Mat_AK47_Wet_Mud", C.ASSET_IDS.get("pbr_mud", "brown_mud_leaves_01"), 95.0, 0.55, (0.38, 0.32, 0.25, 1.0), None)
-    if res is not None:
-        mat, nt, bsdf = res
-    else:
-        mat, nt, bsdf, _ = _new_mat("Mat_AK47_Wet_Mud", principled=True)
-
-    vec = _obj_vec(nt, None)
-    n_patch = _noise(nt, vec, 26.0, detail=7.0, rough=0.66, dist=0.25).outputs["Fac"]
-    n_med = _noise(nt, vec, 120.0, detail=10.0, rough=0.74, dist=0.18).outputs["Fac"]
-    n_fine = _noise(nt, vec, 480.0, detail=12.0, rough=0.78).outputs["Fac"]
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
-    vor.feature, vor.inputs["Scale"].default_value = "F1", 260.0
-    nt.links.new(vec, vor.inputs["Vector"])
-    sand = vor.outputs["Distance"]
-
-    # Variable wet-sludge pockets vs matte dry-crust soil (ZERO uniform glossy chocolate coat)
-    wet_raw = _map_range(nt, n_patch, 0.38, 0.70, 0.0, 1.0, "SMOOTHSTEP")
-    wet_mask = _math(nt, "MULTIPLY", wet_raw, _map_range(nt, sand, 0.10, 0.75, 0.45, 1.0), clamp=True)
-
-    # Deep dark earthy grey-brown trench humus + wet dark sludge + fine mineral sand grit flecks
-    soil_a = _mix(nt, "RGBA", n_med, (0.015, 0.012, 0.009, 1.0), (0.038, 0.029, 0.020, 1.0))
-    soil_b = _mix(nt, "RGBA", _map_range(nt, sand, 0.58, 0.94, 0.0, 1.0, "SMOOTHSTEP"), (0.028, 0.021, 0.015, 1.0), (0.066, 0.052, 0.038, 1.0), a_sock=soil_a)
-    mud_col = _mix(nt, "RGBA", wet_mask, (0.028, 0.021, 0.015, 1.0), (0.009, 0.007, 0.005, 1.0), a_sock=soil_b)
-    if bsdf.inputs["Base Color"].is_linked:
-        pbr_col = bsdf.inputs["Base Color"].links[0].from_socket
-        nt.links.remove(bsdf.inputs["Base Color"].links[0])
-        mx_col = nt.nodes.new("ShaderNodeMix")
-        mx_col.data_type = "RGBA"
-        mx_col.inputs[0].default_value = 0.82
-        nt.links.new(pbr_col, mx_col.inputs[6])
-        nt.links.new(mud_col, mx_col.inputs[7])
-        nt.links.new(mx_col.outputs[2], bsdf.inputs["Base Color"])
-    else:
-        nt.links.new(mud_col, bsdf.inputs["Base Color"])
-
-    if bsdf.inputs["Roughness"].is_linked:
-        nt.links.remove(bsdf.inputs["Roughness"].links[0])
-    nt.links.new(_mix(nt, "FLOAT", wet_mask, 0.88, 0.24), bsdf.inputs["Roughness"])
-
-    # High-frequency gravel/sand multi-scale bump chained over any PBR normal
-    grit_h = _mix(nt, "FLOAT", _map_range(nt, n_fine, 0.0, 1.0, 0.25, 0.65), 0.0, 1.0, a_sock=n_med)
-    h_tot = _mix(nt, "FLOAT", _map_range(nt, sand, 0.0, 1.0, 0.0, 0.48), 0.0, 1.0, a_sock=grit_h)
-    bp = nt.nodes.new("ShaderNodeBump")
-    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.92, 0.0024
-    nt.links.new(h_tot, bp.inputs["Height"])
-    if bsdf.inputs["Normal"].is_linked:
-        prev_n = bsdf.inputs["Normal"].links[0].from_socket
-        nt.links.remove(bsdf.inputs["Normal"].links[0])
-        nt.links.new(prev_n, bp.inputs["Normal"])
-    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
-
-    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.32), (("Coat Roughness", "Clearcoat Roughness"), 0.18), (("Coat IOR",), 1.333)))
+    chip_n = _noise(nt, vec, 185.0, detail=7.0, rough=0.62).outputs["Fac"]
+    wear = _math(nt, "MULTIPLY", _map_range(nt, geom.outputs["Pointiness"], 0.545, 0.592, 0.0, 1.0, "SMOOTHSTEP"), _map_range(nt, chip_n, 0.36, 0.86, 0.06, 0.26), clamp=True)
+    nt.links.new(_mix(nt, "RGBA", wear, (0.030, 0.033, 0.038, 1.0), (0.14, 0.16, 0.19, 1.0), a_sock=steel_mud), bsdf.inputs["Base Color"])
+    r_mud = _mix(nt, "FLOAT", mud_pat, 0.36, 0.28, a_sock=base_r)
+    nt.links.new(_mix(nt, "FLOAT", wear, 0.35, 0.22, a_sock=r_mud), bsdf.inputs["Roughness"])
+    nt.links.new(_mix(nt, "FLOAT", mud_pat, 0.88, 0.04), bsdf.inputs["Metallic"])
+    bump_h = _mix(nt, "FLOAT", mud_pat, 0.0, 1.0, a_sock=grain) if not muddy_mag else _mix(nt, "FLOAT", mud_pat, 0.0, 1.0, a_sock=_mix(nt, "FLOAT", _map_range(nt, mud_grit, 0.0, 1.0, 0.35, 0.85), 0.0, 1.0, a_sock=mud_smear))
+    _add_bump(nt, bump_h, bsdf, 0.44 if muddy_mag else 0.18, 0.00065 if muddy_mag else 0.00024)
     coat_sock = bsdf.inputs.get("Coat Weight") or bsdf.inputs.get("Clearcoat")
     if coat_sock is not None:
-        nt.links.new(_mix(nt, "FLOAT", wet_mask, 0.0, 0.30), coat_sock)
+        nt.links.new(_mix(nt, "FLOAT", mud_pat, 0.06, 0.85), coat_sock)
+    _set_bsdf(bsdf, ((("Anisotropic",), 0.34), (("Coat Roughness", "Clearcoat Roughness"), 0.08 if muddy_mag else 0.14)))
     return mat
 
 
-def _build_machined_metal(name: str, base_rgba: RGBA, metallic: float, r_lo: float, r_hi: float, aniso: float, coat: float, coat_r: float, brush: VEC3, bump_s: float) -> bpy.types.Material:
+def _build_walnut_wood(hero: Any, name: str = "Mat_AK47_Walnut_Wood") -> bpy.types.Material:
+    """Rich dark Russian lacquered birch wood with cohesive wet espresso mud streaks along lower crevices."""
+    res = _try_polyhaven_pbr(name, C.ASSET_IDS.get("pbr_wood", "wood_plank_wall"), 5.4, 0.34, (0.44, 0.140, 0.046, 1.0), hero)
+    if res is not None:
+        mat, nt, bsdf = res
+        _calibrate_socket(nt, bsdf.inputs["Roughness"], 0.28, 0.42, 0.34)
+        _set_bsdf(bsdf, ((("Metallic",), 0.0),))
+    else:
+        mat, nt, bsdf, _ = _new_mat(name, principled=True)
+        w = nt.nodes.new("ShaderNodeTexWave")
+        w.wave_type, w.bands_direction, w.inputs["Scale"].default_value = "BANDS", "Z", 22.0
+        w.inputs["Distortion"].default_value, w.inputs["Detail"].default_value = 5.5, 6.0
+        nt.links.new(_obj_vec(nt, hero, (1.1, 5.5, 5.5)), w.inputs["Vector"])
+        nt.links.new(_mix(nt, "RGBA", w.outputs["Fac"], (0.11, 0.032, 0.010, 1.0), (0.24, 0.078, 0.024, 1.0)), bsdf.inputs["Base Color"])
+        nt.links.new(_map_range(nt, w.outputs["Fac"], 0.15, 0.85, 0.28, 0.42), bsdf.inputs["Roughness"])
+        _add_bump(nt, w.outputs["Fac"], bsdf, 0.12, 0.00035)
+    # Cohesive dark wet espresso mud smears along lower handguard crevices (ZERO pebbles!)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(_obj_vec(nt, hero), sep.inputs["Vector"])
+    low_z = _map_range(nt, sep.outputs["Z"], -0.026, -0.011, 1.0, 0.0, "SMOOTHSTEP")
+    smear_n = _noise(nt, _obj_vec(nt, hero, (1.6, 3.0, 3.0)), 22.0, detail=8.0, rough=0.70, dist=0.75).outputs["Fac"]
+    mud_m = _math(nt, "MULTIPLY", low_z, _map_range(nt, smear_n, 0.44, 0.68, 0.0, 0.85, "SMOOTHSTEP"), clamp=True)
+    if bsdf.inputs["Base Color"].is_linked:
+        src_col = bsdf.inputs["Base Color"].links[0].from_socket
+        nt.links.remove(bsdf.inputs["Base Color"].links[0])
+        nt.links.new(_mix(nt, "RGBA", mud_m, (0.18, 0.06, 0.02, 1.0), (0.024, 0.015, 0.009, 1.0), a_sock=src_col), bsdf.inputs["Base Color"])
+    coat_sock = bsdf.inputs.get("Coat Weight") or bsdf.inputs.get("Clearcoat")
+    if coat_sock is not None:
+        nt.links.new(_mix(nt, "FLOAT", mud_m, 0.20, 0.85), coat_sock)
+    _set_bsdf(bsdf, ((("Coat Roughness", "Clearcoat Roughness"), 0.09), (("Specular IOR Level", "Specular"), 0.48)))
+    return mat
+
+
+def _build_wet_mud(hero: Any) -> bpy.types.Material:
+    """Cohesive dark wet espresso mud sludge: Base~(0.025,0.016,0.010), Rough 0.28, Coat 0.85/0.08, strong organic 3D Noise bump."""
+    mat, nt, bsdf, _ = _new_mat("Mat_AK47_Wet_Mud", principled=True)
+    vec = _obj_vec(nt, hero)
+    n_clump = _noise(nt, vec, 42.0, detail=9.0, rough=0.68, dist=0.62).outputs["Fac"]
+    n_grit = _noise(nt, vec, 185.0, detail=10.0, rough=0.74, dist=0.22).outputs["Fac"]
+    n_sand = _noise(nt, vec, 520.0, detail=12.0, rough=0.78).outputs["Fac"]
+
+    wet_mask = _map_range(nt, n_clump, 0.26, 0.72, 0.0, 1.0, "SMOOTHSTEP")
+    soil_a = _mix(nt, "RGBA", n_grit, (0.015, 0.010, 0.006, 1.0), (0.029, 0.019, 0.012, 1.0))
+    mud_col = _mix(nt, "RGBA", wet_mask, (0.025, 0.016, 0.010, 1.0), (0.016, 0.010, 0.006, 1.0), a_sock=soil_a)
+    nt.links.new(mud_col, bsdf.inputs["Base Color"])
+    nt.links.new(_mix(nt, "FLOAT", wet_mask, 0.30, 0.25), bsdf.inputs["Roughness"])
+
+    # Strong organic multi-scale displaced silt/clod bump (kills smooth plastic/coffee-bean speculars!)
+    h_mid = _mix(nt, "FLOAT", _map_range(nt, n_grit, 0.0, 1.0, 0.25, 0.75), 0.0, 1.0, a_sock=n_clump)
+    h_all = _mix(nt, "FLOAT", _map_range(nt, n_sand, 0.0, 1.0, 0.20, 0.55), 0.0, 1.0, a_sock=h_mid)
+    _add_bump(nt, h_all, bsdf, 0.68, 0.00115)
+
+    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.52), (("Coat IOR",), 1.333)))
+    coat_sock = bsdf.inputs.get("Coat Weight") or bsdf.inputs.get("Clearcoat")
+    coat_r_sock = bsdf.inputs.get("Coat Roughness") or bsdf.inputs.get("Clearcoat Roughness")
+    if coat_sock is not None:
+        nt.links.new(_mix(nt, "FLOAT", wet_mask, 0.80, 0.88), coat_sock)
+    if coat_r_sock is not None:
+        nt.links.new(_mix(nt, "FLOAT", wet_mask, 0.10, 0.07), coat_r_sock)
+    return mat
+
+
+def _build_machined_metal(
+    name: str, base_rgba: RGBA, metallic: float, r_lo: float, r_hi: float, aniso: float,
+    coat: float, coat_r: float, brush: VEC3, bump_s: float,
+    pulse_keys: tuple[tuple[int, float], ...] | None = None, pulse_col: RGBA = (1.0, 0.48, 0.04, 1.0), fresnel_pow: float = 0.0,
+    spec_tint: RGBA | None = None,
+) -> bpy.types.Material:
     mat, nt, bsdf, _ = _new_mat(name, principled=True)
-    grain = _noise(nt, _obj_vec(nt, None, brush), 3.4, detail=7.0, rough=0.55).outputs["Fac"]
-    _set_bsdf(bsdf, ((("Base Color",), base_rgba), (("Metallic",), metallic), (("Anisotropic",), aniso), (("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), coat_r)))
+    grain = _noise(nt, _obj_vec(nt, None, brush), 3.6, detail=7.0, rough=0.58).outputs["Fac"]
+    specs: list[tuple[tuple[str, ...], Any]] = [(("Base Color",), base_rgba), (("Metallic",), metallic), (("Anisotropic",), aniso), (("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), coat_r)]
+    if spec_tint is not None: specs.append((("Specular Tint",), spec_tint))
+    _set_bsdf(bsdf, tuple(specs))
     nt.links.new(_map_range(nt, grain, 0.2, 0.8, r_lo, r_hi), bsdf.inputs["Roughness"])
     _add_bump(nt, grain, bsdf, bump_s, 0.00012)
+    if pulse_keys:
+        _attach_gold_pulse(nt, bsdf, pulse_keys, color=pulse_col, fresnel_pow=fresnel_pow)
     return mat
-
 
 def _build_brand_white(hero: Any) -> bpy.types.Material:
     mat, nt, bsdf, _ = _new_mat("Mat_AK47_Brand_White", principled=True)
     n = _noise(nt, _obj_vec(nt, hero), 720.0, detail=5.0, rough=0.55).outputs["Fac"]
-    _set_bsdf(bsdf, ((("Base Color",), (0.95, 0.96, 0.99, 1.0)), (("Metallic",), 0.12), (("Roughness",), 0.26), (("Emission Color", "Emission"), (0.96, 0.98, 1.0, 1.0)), (("Emission Strength",), 0.44)))
+    _set_bsdf(bsdf, ((("Base Color",), (0.94, 0.96, 0.98, 1.0)), (("Metallic",), 0.10), (("Roughness",), 0.26), (("Emission Color", "Emission"), (0.94, 0.96, 1.0, 1.0)), (("Emission Strength",), 0.42)))
     _add_bump(nt, n, bsdf, 0.02, 0.00005)
     return mat
 
-
 def build_all_materials(local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Build all 14 AgX-calibrated surface, photoreal gritty mud, spark & volumetric materials."""
+    """Build dark parkerized Russian steel, CNC cutaways, muddy magazine/wood, dark wet espresso mud & internals."""
     hero = _pick_hero_root(local_roots)
+    recv_cut = MV.apply_cnc_cutaway(
+        _build_receiver_steel(hero, "Mat_AK47_Receiver_Cutaway"), hero,
+        boxes=((-0.188, 0.064, -0.040, -0.003, -0.0075, 0.042), (-0.144, -0.056, -0.040, -0.003, -0.036, -0.007)),
+        edge_w=0.0012, rim_rgba=(0.11, 0.12, 0.14, 1.0), rim_metal=0.90,
+    )
+    dust_cut = MV.apply_cnc_cutaway(
+        _build_receiver_steel(hero, "Mat_AK47_DustCover_Cutaway"), hero,
+        boxes=((-0.194, 0.044, -0.035, 0.002, 0.002, 0.042),),
+        edge_w=0.0011, rim_rgba=(0.09, 0.10, 0.12, 1.0), rim_metal=0.90,
+    )
+    barrel_cut = MV.apply_cnc_cutaway(
+        _build_receiver_steel(hero, "Mat_AK47_Barrel_Cutaway"), hero,
+        boxes=((0.214, 0.258, -0.025, 0.025, -0.022, 0.048), (0.258, 0.278, -0.025, 0.001, -0.012, 0.044)),
+        edge_w=0.0010, rim_rgba=(0.09, 0.10, 0.12, 1.0), rim_metal=0.90,
+    )
     mats = {
         "receiver_steel": _build_receiver_steel(hero),
+        "magazine_steel": _build_receiver_steel(hero, "Mat_AK47_Magazine_Muddy", muddy_mag=True),
+        "receiver_cutaway": recv_cut,
+        "dust_cover_cutaway": dust_cut,
+        "barrel_cutaway": barrel_cut,
+        "bolt_carrier_steel": _build_machined_metal(
+            "Mat_AK47_BoltCarrier_Steel", (0.048, 0.053, 0.060, 1.0), 0.90, 0.28, 0.38, 0.45, 0.08, 0.18, (10.0, 220.0, 220.0), 0.04,
+        ),
         "walnut_wood": _build_walnut_wood(hero),
-        "piston_chrome": _build_machined_metal("Mat_AK47_Piston_Chrome", (0.82, 0.85, 0.90, 1.0), 0.98, 0.10, 0.16, 0.55, 0.20, 0.07, (10.0, 260.0, 260.0), 0.04),
-        "brass_casing": _build_machined_metal("Mat_AK47_Brass_Casing", (0.98, 0.76, 0.22, 1.0), 0.99, 0.08, 0.12, 0.18, 0.58, 0.03, (480.0, 16.0, 16.0), 0.015),
-        "copper_bullet": _build_machined_metal("Mat_AK47_Copper_Bullet", (0.92, 0.45, 0.18, 1.0), 0.98, 0.11, 0.17, 0.28, 0.38, 0.04, (14.0, 220.0, 220.0), 0.018),
-        "wet_mud": _build_wet_mud(),
-        "spring_steel": _build_machined_metal("Mat_AK47_Spring_Steel", (0.30, 0.34, 0.42, 1.0), 0.96, 0.18, 0.26, 0.36, 0.15, 0.12, (16.0, 200.0, 200.0), 0.035),
+        "trigger_hammer_steel": _build_machined_metal(
+            "Mat_AK47_Trigger_Hammer", (0.16, 0.18, 0.21, 1.0), 0.94, 0.20, 0.30, 0.36, 0.14, 0.12, (16.0, 180.0, 180.0), 0.035,
+            pulse_keys=((1, 0.0), (14, 0.0), (26, 0.92), (34, 0.68), (52, 0.0), (C.TOTAL_FRAMES, 0.0)),
+            pulse_col=(1.0, 0.46, 0.03, 1.0),
+        ),
+        "gas_block_steel": _build_machined_metal("Mat_AK47_GasBlock_Steel", (0.021, 0.024, 0.028, 1.0), 0.84, 0.50, 0.56, 0.28, 0.0, 0.24, (14.0, 190.0, 190.0), 0.06, spec_tint=(0.18, 0.20, 0.22, 1.0)),
+        "bore_rifled": _build_machined_metal("Mat_AK47_Bore_Rifled", (0.015, 0.017, 0.021, 1.0), 0.80, 0.46, 0.54, 0.34, 0.0, 0.24, (24.0, 240.0, 240.0), 0.06, spec_tint=(0.18, 0.20, 0.22, 1.0)),
+        "cut_edge_steel": _build_machined_metal("Mat_AK47_Cut_Edge", (0.023, 0.026, 0.030, 1.0), 0.84, 0.50, 0.56, 0.28, 0.0, 0.22, (18.0, 220.0, 220.0), 0.045, spec_tint=(0.18, 0.20, 0.22, 1.0)),
+        "piston_chrome": _build_machined_metal("Mat_AK47_Piston_Chrome", (0.60, 0.63, 0.68, 1.0), 0.96, 0.16, 0.23, 0.54, 0.16, 0.08, (10.0, 260.0, 260.0), 0.035),
+        "bolt_chrome": _build_machined_metal("Mat_AK47_Bolt_Chrome", (0.58, 0.61, 0.66, 1.0), 0.96, 0.16, 0.24, 0.50, 0.16, 0.08, (12.0, 240.0, 240.0), 0.035),
+        "rail_steel": _build_machined_metal(
+            "Mat_AK47_Oversized_Rail", (0.065, 0.072, 0.084, 1.0), 0.94, 0.22, 0.32, 0.48, 0.10, 0.14, (8.0, 240.0, 240.0), 0.035,
+            pulse_keys=((1, 0.0), (488, 0.0), (532, 0.42), (620, 0.30), (690, 0.0), (C.TOTAL_FRAMES, 0.0)),
+            pulse_col=(1.0, 0.46, 0.04, 1.0), fresnel_pow=2.4,
+        ),
+        "brass_casing": _build_machined_metal(
+            "Mat_AK47_Brass_Casing", (0.88, 0.64, 0.16, 1.0), 0.98, 0.12, 0.18, 0.22, 0.32, 0.06, (420.0, 18.0, 18.0), 0.018,
+            pulse_keys=((1, 0.0), (470, 0.0), (520, 0.42), (595, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        ),
+        "copper_bullet": _build_machined_metal("Mat_AK47_Copper_Bullet", (0.84, 0.36, 0.12, 1.0), 0.98, 0.14, 0.20, 0.28, 0.26, 0.06, (14.0, 220.0, 220.0), 0.020),
+        "wet_mud": _build_wet_mud(hero),
+        "spring_steel": _build_machined_metal(
+            "Mat_AK47_Spring_Steel", (0.38, 0.42, 0.48, 1.0), 0.95, 0.18, 0.26, 0.36, 0.14, 0.10, (16.0, 200.0, 200.0), 0.035,
+            pulse_keys=((1, 0.0), (745, 0.0), (785, 0.72), (860, 0.45), (900, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        ),
         "brand_white": _build_brand_white(hero),
     }
     mats.update(MV.build_vfx_materials(hero))

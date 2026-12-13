@@ -21,7 +21,10 @@ SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("semi_shot_fire", C.EV["semi_shot_fire"], 16, 0.0026, 0.36),
     ("auto_shot_1", C.EV["auto_shot_1"], 16, 0.0022, 0.38),
 ) + tuple(
-    (f"burst_rapid_{i:02d}", int(round(fb)), 8, 0.0032, 0.44 + 0.02 * (i % 3))
+    (f"burst_rapid_{i:02d}", int(round(fb)), 8, 0.0040, 0.46 + 0.02 * (i % 3))
+    for i, fb in enumerate(C._BURST_FIRES)
+) + tuple(
+    (f"burst_slam_{i:02d}", int(round(fb + 6.0)), 4, 0.0018, 0.58)
     for i, fb in enumerate(C._BURST_FIRES)
 )
 
@@ -38,8 +41,8 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0045,
-        decay_k=3.2,
+        max_amp_m=0.0055,
+        decay_k=3.0,
     )
 
 

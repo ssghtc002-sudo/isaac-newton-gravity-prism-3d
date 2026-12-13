@@ -6,3 +6,5 @@ render_frames/
 /output/
 .cache/
 *.blend1
+
+*_stem.wav

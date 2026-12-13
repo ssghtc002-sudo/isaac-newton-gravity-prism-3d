@@ -109,48 +109,38 @@ SUBTITLE_SPEC: dict[str, Any] = {
 QA_HERO_FRAMES: tuple[int, ...] = (32, 85, 248, 325, 495, 555, 790, 910)
 
 
-def clamp(v: float, lo: float, hi: float) -> float:
-    return lo if v < lo else (hi if v > hi else v)
-
-
-def lerp(a: float, b: float, t: float) -> float:
-    return a + (b - a) * t
-
-
+def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
+def lerp(a: float, b: float, t: float) -> float: return a + (b - a) * t
+def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: float) -> tuple[float, float, float]:
+    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
 def smoothstep(e0: float, e1: float, x: float) -> float:
-    if e1 == e0:
-        return 1.0 if x >= e1 else 0.0
+    if e1 == e0: return 1.0 if x >= e1 else 0.0
     t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
-
-def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: float) -> tuple[float, float, float]:
-    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
-
-
 def _damped_kick(f: float, f0: float, peak_dt: float, dur: float) -> float:
     dt = f - f0
-    if dt <= 0.0 or dt >= dur:
-        return 0.0
-    if dt <= peak_dt:
-        return math.sin(0.5 * math.pi * (dt / peak_dt))
+    if dt <= 0.0 or dt >= dur: return 0.0
+    if dt <= peak_dt: return math.sin(0.5 * math.pi * (dt / peak_dt))
     u = (dt - peak_dt) / (dur - peak_dt)
     return math.exp(-3.4 * u) * math.cos(math.pi * 1.15 * u) * (1.0 - smoothstep(0.75, 1.0, u))
 
-
 def rifle_recoil_offset(f: float) -> tuple[float, float]:
     """Physical AK-47 receiver recoil kick `(dx_m, pitch_deg)` on fire, piston slam & bolt clack."""
-    k1 = _damped_kick(f, 28.0, 7.0, 82.0)
-    k2 = _damped_kick(f, 290.0, 6.0, 52.0)
-    k3 = _damped_kick(f, 875.0, 5.0, 42.0)
+    k1, k2, k3 = _damped_kick(f, 28.0, 7.0, 82.0), _damped_kick(f, 290.0, 6.0, 52.0), _damped_kick(f, 875.0, 5.0, 42.0)
     return (-0.0095 * k1 - 0.0040 * k2 + 0.0036 * k3, 1.15 * k1 + 0.45 * k2 - 0.40 * k3)
-
 
 def trigger_pull_deg(f: float) -> float:
     """AK trigger squeeze f=14..26 (0 -> 18 deg), smooth release f=26..62."""
-    if f <= 14.0 or f >= 62.0:
-        return 0.0
+    if f <= 14.0 or f >= 62.0: return 0.0
     return 18.0 * smoothstep(14.0, 26.0, f) if f <= 26.0 else 18.0 * (1.0 - smoothstep(26.0, 62.0, f))
+
+def hammer_angle_deg(f: float) -> float:
+    """Internal AK hammer: cocked (-52 deg) -> strike (0 deg @ f=28) -> recocked (f=345..465)."""
+    if f <= 24.0: return -52.0
+    if f <= 28.0: return lerp(-52.0, 0.0, smoothstep(24.0, 28.0, f))
+    if f <= 345.0: return 0.0
+    return lerp(0.0, -52.0, smoothstep(345.0, 465.0, f)) if f <= 465.0 else -52.0
 
 
 def bullet_x(f: float) -> float:
@@ -243,44 +233,44 @@ def fresh_round_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[
     return (True, chambered, (0.0, 0.0, 0.0))
 
 
-# 24 deterministic craggy wet mud chunks packed in wide AK slots: (f_burst, x0, y0, z0, vx, vy, vz, scale)
+# 24 dark wet espresso mud globs (varied sizes 1.2mm..5.4mm, ZERO uniform coffee beans) tucked inside AK rail groove -> dynamic Beat 3 spray
 _MUD_SEEDS: tuple[tuple[float, float, float, float, float, float, float, float], ...] = (
-    (486.0,  0.020, -0.0175, 0.012,  0.068, -0.195, 0.118, 0.0068),
-    (490.0,  0.004, -0.0185, 0.016,  0.036, -0.220, 0.132, 0.0076),
-    (494.0, -0.010, -0.0190, 0.011, -0.032, -0.245, 0.095, 0.0084),
-    (498.0, -0.026, -0.0185, 0.017, -0.064, -0.230, 0.142, 0.0072),
-    (502.0, -0.042, -0.0195, 0.009, -0.085, -0.255, 0.088, 0.0090),
-    (506.0, -0.058, -0.0185, 0.015, -0.052, -0.215, 0.126, 0.0065),
-    (510.0, -0.074, -0.0190, 0.011, -0.098, -0.265, 0.078, 0.0088),
-    (514.0, -0.090, -0.0185, 0.018, -0.075, -0.225, 0.148, 0.0074),
-    (518.0, -0.034, -0.0200, 0.006,  0.024, -0.285, 0.072, 0.0096),
-    (520.0, -0.018, -0.0195, 0.014,  0.052, -0.295, 0.138, 0.0086),
-    (521.0, -0.050, -0.0200, 0.012, -0.048, -0.310, 0.112, 0.0092),
-    (522.0, -0.066, -0.0195, 0.020, -0.018, -0.275, 0.155, 0.0070),
-    (524.0, -0.108, -0.0185, 0.013, -0.115, -0.210, 0.105, 0.0078),
-    (526.0,  0.012, -0.0180, 0.019,  0.088, -0.240, 0.145, 0.0062),
-    (528.0, -0.082, -0.0195, 0.007, -0.068, -0.260, 0.068, 0.0082),
-    (531.0, -0.126, -0.0185, 0.010, -0.128, -0.195, 0.092, 0.0074),
-    (534.0, -0.002, -0.0185, 0.021,  0.062, -0.235, 0.152, 0.0058),
-    (537.0, -0.044, -0.0195, 0.004, -0.022, -0.270, 0.058, 0.0076),
-    (540.0, -0.098, -0.0190, 0.016, -0.092, -0.220, 0.124, 0.0068),
-    (543.0, -0.144, -0.0180, 0.013, -0.112, -0.185, 0.102, 0.0064),
-    (547.0, -0.022, -0.0190, 0.022,  0.044, -0.245, 0.162, 0.0054),
-    (551.0, -0.062, -0.0195, 0.005, -0.056, -0.250, 0.062, 0.0066),
-    (556.0, -0.118, -0.0185, 0.019, -0.102, -0.205, 0.130, 0.0056),
-    (562.0,  0.028, -0.0175, 0.015,  0.095, -0.215, 0.116, 0.0050),
+    (486.0,  0.016, -0.0144, 0.0058,  0.072, -0.215, 0.125, 0.0046),
+    (490.0,  0.002, -0.0146, 0.0062,  0.038, -0.238, 0.140, 0.0020),
+    (494.0, -0.012, -0.0146, 0.0055, -0.034, -0.256, 0.098, 0.0052),
+    (498.0, -0.028, -0.0144, 0.0066, -0.068, -0.242, 0.152, 0.0016),
+    (502.0, -0.044, -0.0146, 0.0054, -0.092, -0.268, 0.088, 0.0042),
+    (506.0, -0.060, -0.0145, 0.0064, -0.054, -0.224, 0.132, 0.0014),
+    (510.0, -0.076, -0.0146, 0.0058, -0.105, -0.278, 0.082, 0.0054),
+    (514.0, -0.092, -0.0145, 0.0065, -0.078, -0.236, 0.156, 0.0022),
+    (518.0, -0.034, -0.0148, 0.0052,  0.026, -0.295, 0.076, 0.0038),
+    (520.0, -0.018, -0.0146, 0.0062,  0.056, -0.310, 0.148, 0.0015),
+    (521.0, -0.050, -0.0148, 0.0056, -0.052, -0.322, 0.118, 0.0048),
+    (522.0, -0.066, -0.0146, 0.0066, -0.020, -0.288, 0.165, 0.0018),
+    (524.0, -0.106, -0.0144, 0.0058, -0.118, -0.222, 0.108, 0.0032),
+    (526.0,  0.010, -0.0142, 0.0064,  0.094, -0.252, 0.154, 0.0013),
+    (528.0, -0.082, -0.0146, 0.0054, -0.072, -0.270, 0.070, 0.0044),
+    (531.0, -0.122, -0.0144, 0.0058, -0.132, -0.206, 0.096, 0.0019),
+    (534.0, -0.004, -0.0144, 0.0066,  0.066, -0.246, 0.160, 0.0028),
+    (537.0, -0.044, -0.0146, 0.0050, -0.024, -0.282, 0.062, 0.0014),
+    (540.0, -0.096, -0.0146, 0.0062, -0.096, -0.230, 0.130, 0.0036),
+    (543.0, -0.138, -0.0142, 0.0058, -0.116, -0.194, 0.106, 0.0012),
+    (547.0, -0.022, -0.0144, 0.0068,  0.048, -0.256, 0.170, 0.0024),
+    (551.0, -0.062, -0.0146, 0.0054, -0.060, -0.260, 0.066, 0.0015),
+    (556.0, -0.114, -0.0144, 0.0064, -0.106, -0.214, 0.136, 0.0030),
+    (562.0,  0.022, -0.0142, 0.0062,  0.098, -0.226, 0.122, 0.0013),
 )
 
 
 def mud_chunk_burst(f: float) -> list[dict[str, Any]]:
-    """24 craggy wet mud chunks vibrating in AK slots then violently blasting out (f=486..735)."""
+    """24 dark wet espresso mud clods tucked inside AK rail gap then spraying dynamically (f=486..735)."""
     rx, _ = rifle_recoil_offset(f)
     chunks: list[dict[str, Any]] = []
     for idx, (f0, x0, y0, z0, vx, vy, vz, scale) in enumerate(_MUD_SEEDS):
         if f < f0:
-            vib = (0.0016 * math.sin((f - 290.0) * 0.34 + idx * 1.7)) if f > 290.0 else 0.0
+            vib = (0.0008 * math.sin((f - 290.0) * 0.34 + idx * 1.7)) if f > 290.0 else 0.0
             chunks.append({"id": idx, "active": True, "flying": False, "loc": (x0 + rx + vib, y0, z0),
-                           "rot_rad": (idx * 0.9, idx * 1.3, idx * 0.7), "scale": scale})
+                           "rot_rad": (0.0, 0.0, 0.0), "scale": scale})
             continue
         t = (f - f0) / 145.0
         if t > 1.18:
@@ -288,24 +278,23 @@ def mud_chunk_burst(f: float) -> list[dict[str, Any]]:
                            "rot_rad": (0.0, 0.0, 0.0), "scale": scale})
             continue
         loc = (x0 + vx * t, y0 + vy * t, z0 + vz * t - 0.21 * t * t)
-        rot = (idx * 0.9 + 9.2 * t, idx * 1.3 - 11.4 * t, idx * 0.7 + 7.6 * t)
+        rot = (idx * 0.6 + 8.4 * t, idx * 0.9 - 10.2 * t, idx * 0.5 + 6.8 * t)
         chunks.append({"id": idx, "active": True, "flying": True, "loc": loc, "rot_rad": rot, "scale": scale})
     return chunks
 
 
-# Dynamic AK-47 One-Take Camera: Tight Muddy Receiver -> Explosive Bore Chase -> Gas-Port Surge ->
-# Reverse-Whip Piston Slam -> Tight Open-Port Mud Blast -> Heroic Mud-Splattered Reveal.
+# Wider Beat 1-4 Hero AK-47 Cutaway (Beat 1 panned left so golden hammer/sear + bullet + brand are cleanly framed).
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   (-0.085, -0.365, -0.020), (-0.012, 0.0, -0.006), 41.0, 5.6,  3.2),
-    (32.0,  (-0.048, -0.345, -0.014), ( 0.008, 0.0, -0.004), 43.0, 5.8,  1.2),
-    (85.0,  ( 0.012, -0.330, -0.006), ( 0.036, 0.0, -0.002), 45.0, 6.0, -2.0),
-    (175.0, ( 0.155, -0.252,  0.004), ( 0.172, 0.0,  0.005), 55.0, 6.4, -5.2),
-    (242.0, ( 0.232, -0.242,  0.024), ( 0.216, 0.0,  0.016), 57.0, 6.6, -6.0),
-    (345.0, ( 0.158, -0.248,  0.046), ( 0.132, 0.0,  0.022), 56.0, 6.8, -3.6),
-    (495.0, (-0.028, -0.274,  0.038), (-0.020, 0.0,  0.010), 50.0, 6.2,  3.6),
-    (585.0, (-0.090, -0.298,  0.030), (-0.056, 0.0,  0.006), 47.0, 6.0,  4.6),
-    (755.0, (-0.150, -0.315,  0.020), (-0.086, 0.0,  0.006), 49.0, 6.2,  1.6),
-    (855.0, (-0.105, -0.440,  0.018), (-0.046, 0.0, -0.004), 43.5, 5.9,  0.5),
+    (1.0,   (-0.086, -0.442, -0.014), (-0.044, 0.0, -0.010), 37.5, 6.2,  2.0),
+    (32.0,  (-0.070, -0.432, -0.011), (-0.036, 0.0, -0.007), 38.0, 6.2,  1.0),
+    (85.0,  ( 0.008, -0.374, -0.005), ( 0.030, 0.0, -0.002), 41.5, 6.4, -1.6),
+    (175.0, ( 0.148, -0.295,  0.006), ( 0.165, 0.0,  0.008), 49.0, 6.6, -4.4),
+    (242.0, ( 0.208, -0.278,  0.020), ( 0.202, 0.0,  0.016), 49.5, 6.8, -4.2),
+    (345.0, ( 0.146, -0.285,  0.036), ( 0.128, 0.0,  0.020), 50.0, 6.8, -2.8),
+    (495.0, (-0.032, -0.352,  0.030), (-0.018, 0.0,  0.008), 41.5, 6.4,  2.4),
+    (585.0, (-0.048, -0.395,  0.024), (-0.026, 0.0,  0.004), 38.5, 6.2,  3.0),
+    (755.0, (-0.082, -0.458,  0.018), (-0.048, 0.0,  0.002), 37.5, 6.2,  1.2),
+    (855.0, (-0.072, -0.495,  0.016), (-0.038, 0.0, -0.004), 38.5, 6.0,  0.5),
     (960.0, (-0.042, -0.605,  0.016), (-0.016, 0.0, -0.010), 38.0, 5.8,  0.0),
 )
 

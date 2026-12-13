@@ -1,0 +1,50 @@
+[Script Info]
+Title: how-taser-freezes-body
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.79,Default,,0,0,0,,Pull a Taser's
+Dialogue: 0,0:00:00.79,0:00:01.39,Default,,0,0,0,,trigger and a
+Dialogue: 0,0:00:01.40,0:00:02.30,Default,,0,0,0,,nitrogen capsule
+Dialogue: 0,0:00:02.30,0:00:03.26,Default,,0,0,0,,blasts two barbed
+Dialogue: 0,0:00:03.26,0:00:03.93,Default,,0,0,0,,darts forward
+Dialogue: 0,0:00:04.09,0:00:04.85,Default,,0,0,0,,Both darts fly
+Dialogue: 0,0:00:04.85,0:00:05.83,Default,,0,0,0,,out trailing hair-thin
+Dialogue: 0,0:00:05.83,0:00:06.63,Default,,0,0,0,,copper wires
+Dialogue: 0,0:00:07.01,0:00:07.93,Default,,0,0,0,,On contact a
+Dialogue: 0,0:00:07.93,0:00:08.81,Default,,0,0,0,,fifty-thousand-volt
+Dialogue: 0,0:00:08.81,0:00:09.77,Default,,0,0,0,,spike jumps straight
+Dialogue: 0,0:00:09.77,0:00:10.15,Default,,0,0,0,,through thick
+Dialogue: 0,0:00:10.15,0:00:10.53,Default,,0,0,0,,clothing
+Dialogue: 0,0:00:10.69,0:00:11.45,Default,,0,0,0,,Once connected
+Dialogue: 0,0:00:11.57,0:00:12.28,Default,,0,0,0,,voltage drops
+Dialogue: 0,0:00:12.28,0:00:13.07,Default,,0,0,0,,to twelve hundred
+Dialogue: 0,0:00:13.07,0:00:13.88,Default,,0,0,0,,volts pulsing
+Dialogue: 0,0:00:13.88,0:00:14.70,Default,,0,0,0,,nineteen times
+Dialogue: 0,0:00:14.70,0:00:15.24,Default,,0,0,0,,per second
+Dialogue: 0,0:00:15.41,0:00:16.60,Default,,0,0,0,,Inside those pulses
+Dialogue: 0,0:00:16.60,0:00:17.69,Default,,0,0,0,,mimic brain signals
+Dialogue: 0,0:00:17.69,0:00:18.28,Default,,0,0,0,,locking every
+Dialogue: 0,0:00:18.28,0:00:19.00,Default,,0,0,0,,muscle between
+Dialogue: 0,0:00:19.00,0:00:19.50,Default,,0,0,0,,the darts
+Dialogue: 0,0:00:19.67,0:00:20.38,Default,,0,0,0,,Because the current
+Dialogue: 0,0:00:20.38,0:00:21.52,Default,,0,0,0,,stays ultra-tiny
+Dialogue: 0,0:00:21.52,0:00:22.23,Default,,0,0,0,,a healthy heart
+Dialogue: 0,0:00:22.23,0:00:22.77,Default,,0,0,0,,keeps beating
+Dialogue: 0,0:00:22.77,0:00:23.18,Default,,0,0,0,,steadily
+Dialogue: 0,0:00:23.37,0:00:24.68,Default,,0,0,0,,Frozen solid outside
+Dialogue: 0,0:00:24.68,0:00:25.34,Default,,0,0,0,,the body tips
+Dialogue: 0,0:00:25.34,0:00:25.91,Default,,0,0,0,,straight over
+Dialogue: 0,0:00:25.91,0:00:26.63,Default,,0,0,0,,like a statue
+Dialogue: 0,0:00:26.77,0:00:27.79,Default,,0,0,0,,Five seconds later
+Dialogue: 0,0:00:27.88,0:00:28.98,Default,,0,0,0,,every muscle unlocks
+Dialogue: 0,0:00:28.98,0:00:29.51,Default,,0,0,0,,completely

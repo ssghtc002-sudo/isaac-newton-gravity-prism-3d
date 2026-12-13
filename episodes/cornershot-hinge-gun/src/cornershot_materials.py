@@ -10,6 +10,7 @@ from typing import Any
 import bpy  # type: ignore[import-not-found]
 
 import cornershot_lcd_tex as LCDTEX
+import cornershot_mat_xray as XRAYMAT
 
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
@@ -323,23 +324,19 @@ def _build_laser_beam() -> bpy.types.Material:
     return mat
 
 def build_all_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 15 AgX-calibrated PBR, CNC anodized, packed live LCD & explosive starburst materials."""
+    """Build all AgX-calibrated PBR, CNC anodized, packed live LCD, Beat-3 X-ray & highlight materials."""
     hero = _pick_root(local_roots, "hero", "cornershot", "rear")
     vol_root = _pick_root(local_roots, "front", "carriage", "hero", "cornershot")
-    return {
-        "chassis_polymer": _build_chassis_polymer(),
-        "chassis_anodized": _build_cnc_anodized(),
-        "hinge_cnc_steel": _build_hinge_cnc_steel(),
-        "glock_slide_steel": _build_glock_slide_steel(),
+    base = {
+        "chassis_polymer": _build_chassis_polymer(), "chassis_anodized": _build_cnc_anodized(),
+        "hinge_cnc_steel": _build_hinge_cnc_steel(), "glock_slide_steel": _build_glock_slide_steel(),
         "sapphire_hinge_cover": _build_sapphire_hinge_cover(),
         "linkage_chrome": _build_machined_metal("Mat_CornerShot_Linkage_Chrome", (0.94, 0.74, 0.26, 1.0), 0.99, 0.11, 0.17, 0.50, 0.30, 0.05, (14.0, 280.0, 280.0), 0.026),
-        "optic_lens": _build_optic_lens(),
-        "lcd_screen": _build_lcd_screen(),
+        "optic_lens": _build_optic_lens(), "lcd_screen": _build_lcd_screen(),
         "brass_casing": _build_machined_metal("Mat_CornerShot_Brass_Casing", (0.98, 0.76, 0.24, 1.0), 0.99, 0.075, 0.105, 0.24, 0.55, 0.03, (420.0, 18.0, 18.0), 0.012),
         "copper_bullet": _build_machined_metal("Mat_CornerShot_Copper_Bullet", (0.92, 0.45, 0.18, 1.0), 0.99, 0.10, 0.14, 0.28, 0.34, 0.05, (16.0, 240.0, 240.0), 0.015),
-        "brand_white": _build_brand_white(hero),
-        "muzzle_core": _build_muzzle_core_mat(),
-        "muzzle_spark": _build_spark_mat(),
-        "blast_fire_vol": _build_blast_fire_vol(vol_root),
-        "laser_beam": _build_laser_beam(),
+        "brand_white": _build_brand_white(hero), "muzzle_core": _build_muzzle_core_mat(),
+        "muzzle_spark": _build_spark_mat(), "blast_fire_vol": _build_blast_fire_vol(vol_root), "laser_beam": _build_laser_beam(),
     }
+    base.update(XRAYMAT.build_xray_and_highlight_materials(base, local_roots))
+    return base

@@ -1,5 +1,5 @@
-"""hero_minigun.py — CNC-Machined M134 6-Barrel Rotary Cannon + Spur Gearbox + Opaque CNC Nameplate
-for `minigun-6000-rpm` (Blender 5.3.0 Cycles + AgX - Punchy, smooth 32-48 seg, <= 330 lines).
+"""hero_minigun.py — CNC-Machined M134 6-Barrel Rotary Cannon + Carved Inner Helical Cam Housing +
+Machined Multi-Lug Bolts + Opaque Nameplate for `minigun-6000-rpm` (Blender 5.3.0, <= 240 lines).
 """
 from __future__ import annotations
 
@@ -17,89 +17,12 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import cc0_assets as cc0, minigun_contract as C, studio_animation as sa  # noqa: E402
+from hero_minigun_mesh import (  # noqa: E402, F401
+    CAM_OFFSET_X, _add_bevel, _add_hex_bolt, _add_spur_gear_x, _bm_mesh, _bm_obj,
+    _lathe_x, _set_box_mat, _sweep_tube, add_cnc_cutaway_shell, build_machined_bolt_bmesh,
+)
 
-CASING_MESH_NAME, BULLET_MESH_NAME, CAM_OFFSET_X = "M134_BK_Casing_Mesh", "M134_BK_Bullet_Mesh", -0.012
-
-
-def _bm_mesh(name: str, bm: Any, mats_list: list[Any], smooth: bool = True) -> Any:
-    """Append materials BEFORE `bm.to_mesh()` (mandatory Blender 5.3 rule)."""
-    mesh = bpy.data.meshes.new(name)
-    for m in mats_list:
-        if m is not None: mesh.materials.append(m)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    if smooth:
-        for f in bm.faces: f.smooth = True
-    bm.to_mesh(mesh); bm.free()
-    return mesh
-
-
-def _bm_obj(name: str, bm: Any, mats_list: list[Any], col: Any, parent: Any = None, smooth: bool = True, shadow: bool = True) -> Any:
-    obj = bpy.data.objects.new(name, _bm_mesh(f"{name}_Mesh", bm, mats_list, smooth=smooth))
-    obj.visible_shadow = shadow; col.objects.link(obj)
-    if parent is not None: obj.parent = parent
-    return obj
-
-
-def _add_bevel(obj: Any, width: float = 0.0010, segs: int = 2) -> None:
-    bv = obj.modifiers.new("CNC_Bevel", "BEVEL")
-    bv.width, bv.segments, bv.limit_method = width, segs, "ANGLE"
-
-
-def _lathe_x(
-    bm: Any, prof: list[tuple[float, float]], segs: int = 48, mat_idx: int = 0, cap0: bool = True, cap1: bool = True,
-    y0: float = 0.0, z0: float = 0.0, flute_n: int = 0, flute_amp: float = 0.0, flute_x: tuple[float, float] = (0.0, 0.0),
-) -> None:
-    """Revolve `(x, r)` around `+X` axis at `(y0, z0)` with optional CNC cooling flutes."""
-    rings = []
-    for x, r in prof:
-        in_f = flute_n > 0 and flute_x[0] <= x <= flute_x[1]
-        rings.append([bm.verts.new((x, y0 + (r - flute_amp * max(0.0, math.cos(flute_n * math.tau * k / segs)) if in_f else r) * math.cos(math.tau * k / segs), z0 + (r - flute_amp * max(0.0, math.cos(flute_n * math.tau * k / segs)) if in_f else r) * math.sin(math.tau * k / segs))) for k in range(segs)])
-    for r0, r1 in zip(rings, rings[1:]):
-        for k in range(segs):
-            f = bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k])); f.material_index, f.smooth = mat_idx, True
-    if cap0 and rings: f = bm.faces.new(list(reversed(rings[0]))); f.material_index, f.smooth = mat_idx, False
-    if cap1 and rings: f = bm.faces.new(rings[-1]); f.material_index, f.smooth = mat_idx, False
-
-
-def _add_hex_bolt(bm: Any, pos: Vector, rot_m: Matrix, r: float = 0.0034, h: float = 0.0032, mat_idx: int = 1) -> None:
-    """Add a CNC-chamfered hex socket cap screw aligned to `rot_m`'s local `+Z`."""
-    prof = ((0.0, r * 1.15), (h * 0.25, r * 1.15), (h * 0.28, r), (h * 0.88, r), (h, r * 0.78))
-    rings = [[bm.verts.new(pos + rot_m @ Vector((rad * math.cos(math.tau * k / 6), rad * math.sin(math.tau * k / 6), z))) for k in range(6)] for z, rad in prof]
-    for r0, r1 in zip(rings, rings[1:]):
-        for k in range(6):
-            f = bm.faces.new((r0[k], r0[(k + 1) % 6], r1[(k + 1) % 6], r1[k])); f.material_index, f.smooth = mat_idx, False
-    bm.faces.new(list(reversed(rings[0]))).material_index = mat_idx; bm.faces.new(rings[-1]).material_index = mat_idx
-
-
-def _add_spur_gear_x(bm: Any, x0: float, x1: float, r_root: float, r_tip: float, teeth: int, mat_idx: int = 0) -> None:
-    """Build a CNC involute-style toothed spur gear centered on `+X` axis."""
-    n = teeth * 4
-    r0_v, r1_v = [], []
-    for k in range(n):
-        ang, r = math.tau * k / n, (r_tip if (k % 4) in (1, 2) else r_root)
-        cy, cz = r * math.cos(ang), r * math.sin(ang)
-        r0_v.append(bm.verts.new((x0, cy, cz))); r1_v.append(bm.verts.new((x1, cy, cz)))
-    c0, c1 = bm.verts.new((x0, 0.0, 0.0)), bm.verts.new((x1, 0.0, 0.0))
-    for k in range(n):
-        kn = (k + 1) % n
-        f = bm.faces.new((r0_v[k], r0_v[kn], r1_v[kn], r1_v[k])); f.material_index, f.smooth = mat_idx, False
-        bm.faces.new((c0, r0_v[kn], r0_v[k])).material_index = mat_idx; bm.faces.new((c1, r1_v[k], r1_v[kn])).material_index = mat_idx
-
-
-def _sweep_tube(bm: Any, pts: list[Vector], radius: float, segs: int = 16, mat_idx: int = 0, closed: bool = False) -> None:
-    """Sweep a smooth circular tube along a 3D polyline."""
-    n, rings = len(pts), []
-    for i, p in enumerate(pts):
-        p0, p1 = pts[(i - 1) % n] if closed else pts[max(0, i - 1)], pts[(i + 1) % n] if closed else pts[min(n - 1, i + 1)]
-        t = (p1 - p0).normalized()
-        u = t.cross(Vector((1.0, 0.0, 0.0)) if abs(t.x) < 0.85 else Vector((0.0, 0.0, 1.0))).normalized()
-        v = t.cross(u).normalized()
-        rings.append([bm.verts.new(p + (u * math.cos(math.tau * k / segs) + v * math.sin(math.tau * k / segs)) * radius) for k in range(segs)])
-    for r0, r1 in list(zip(rings, rings[1:])) + ([(rings[-1], rings[0])] if closed else []):
-        for k in range(segs):
-            f = bm.faces.new((r0[k], r0[(k + 1) % segs], r1[(k + 1) % segs], r1[k])); f.material_index, f.smooth = mat_idx, True
-    if not closed:
-        bm.faces.new(list(reversed(rings[0]))).material_index = mat_idx; bm.faces.new(rings[-1]).material_index = mat_idx
+CASING_MESH_NAME, BULLET_MESH_NAME = "M134_BK_Casing_Mesh", "M134_BK_Bullet_Mesh"
 
 
 def _vis_windows(pred: Callable[[int], bool], total: int) -> list[tuple[int, int]]:
@@ -149,19 +72,18 @@ def ensure_cartridge_meshes(mats: dict[str, Any]) -> tuple[Any, Any]:
 
 
 def _build_motor_gears_and_housing(col: Any, mats: dict[str, Any], root: Any, rot_kfs: list[int]) -> dict[str, Any]:
-    """28V finned electric motor + copper armature + meshed spur gear pinion + crystal sapphire housing + cam track."""
+    """28V finned motor + copper coils + spur pinion + 190-deg CNC cutaway housing with carved inner cam groove."""
     bm_m = bmesh.new()
     m_prof: list[tuple[float, float]] = [(-0.282, 0.024), (-0.280, 0.044), (-0.272, 0.050)]
     for k in range(6):
         x0 = -0.268 + k * 0.0082
         m_prof.extend([(x0, 0.0485), (x0 + 0.0012, 0.0545), (x0 + 0.0038, 0.0545), (x0 + 0.0050, 0.0485)])
     m_prof.extend([(-0.218, 0.0485), (-0.214, 0.0460)])
-    _lathe_x(bm_m, m_prof, segs=48, mat_idx=0)
-    _lathe_x(bm_m, [(-0.214, 0.0435), (-0.184, 0.0435)], segs=48, mat_idx=2)
+    _lathe_x(bm_m, m_prof, segs=48, mat_idx=0); _lathe_x(bm_m, [(-0.214, 0.0435), (-0.184, 0.0435)], segs=48, mat_idx=2)
     for k in range(4):
         a = math.radians(25.0 + k * 90.0)
         _lathe_x(bm_m, [(-0.218, 0.0042), (-0.180, 0.0042)], segs=12, mat_idx=0, y0=0.050 * math.cos(a), z0=0.050 * math.sin(a))
-    bmesh.ops.create_cube(bm_m, size=1.0, matrix=Matrix.Translation((-0.258, 0.036, -0.044)) @ Matrix.Diagonal((0.036, 0.028, 0.024, 1.0)))
+    _set_box_mat(bm_m, Matrix.Translation((-0.258, 0.036, -0.044)) @ Matrix.Diagonal((0.036, 0.028, 0.024, 1.0)), 0)
     for dy, dz in ((0.007, -0.004), (-0.007, 0.004)):
         _sweep_tube(bm_m, [Vector((-0.262 + dy * 0.3, 0.042 + dy, -0.054 + dz)), Vector((-0.272, 0.068 + dy, -0.125)), Vector((-0.255, 0.120 + dy, -0.215)), Vector((-0.220, 0.190 + dy, -0.310))], 0.0052, segs=16, mat_idx=0)
     motor = _bm_obj("M134_DriveMotor", bm_m, [mats["motor_black"], mats["bolt_chrome"], mats["copper_coil"]], col, parent=root)
@@ -177,12 +99,12 @@ def _build_motor_gears_and_housing(col: Any, mats: dict[str, Any], root: Any, ro
 
     bm_g = bmesh.new()
     _lathe_x(bm_g, [(-0.185, 0.046), (-0.178, 0.058), (-0.174, 0.058), (-0.174, 0.046)], segs=48, mat_idx=0)
-    _lathe_x(bm_g, [(-0.144, 0.046), (-0.140, 0.0725), (-0.125, 0.0725), (-0.123, 0.0645)], segs=48, mat_idx=0)
-    _lathe_x(bm_g, [(0.065, 0.050), (0.065, 0.0725), (0.082, 0.0725), (0.084, 0.0700), (0.084, 0.0520), (0.080, 0.0500), (0.065, 0.050)], segs=48, mat_idx=0, cap0=False, cap1=False)
-    bmesh.ops.create_cube(bm_g, size=1.0, matrix=Matrix.Translation((-0.160, -0.024, 0.068)) @ Matrix.Diagonal((0.044, 0.028, 0.012, 1.0)))
+    _lathe_x(bm_g, [(-0.144, 0.046), (-0.140, 0.0725), (-0.126, 0.0725), (-0.125, 0.0620)], segs=48, mat_idx=0)
+    _lathe_x(bm_g, [(0.070, 0.050), (0.070, 0.0725), (0.082, 0.0725), (0.084, 0.0700), (0.084, 0.0520), (0.080, 0.0500), (0.070, 0.050)], segs=48, mat_idx=0, cap0=False, cap1=False)
+    _set_box_mat(bm_g, Matrix.Translation((-0.160, -0.024, 0.068)) @ Matrix.Diagonal((0.044, 0.028, 0.012, 1.0)), 0)
     for ang_deg in (-36.0, 36.0):
         a = math.radians(ang_deg)
-        _lathe_x(bm_g, [(-0.128, 0.0052), (0.068, 0.0052)], segs=16, mat_idx=0, y0=0.071 * math.cos(a), z0=0.071 * math.sin(a))
+        _lathe_x(bm_g, [(-0.128, 0.0046), (0.072, 0.0046)], segs=16, mat_idx=0, y0=0.0745 * math.cos(a), z0=0.0745 * math.sin(a))
     rx_neg, rx_pos = Matrix.Rotation(-math.pi * 0.5, 4, "Y"), Matrix.Rotation(math.pi * 0.5, 4, "Y")
     for k in range(12):
         a = math.tau * k / 12
@@ -195,25 +117,35 @@ def _build_motor_gears_and_housing(col: Any, mats: dict[str, Any], root: Any, ro
     _add_bevel(gearbox, 0.0010, 2)
 
     bm_dc = bmesh.new()
-    bmesh.ops.create_cube(bm_dc, size=1.0, matrix=Matrix.Translation((-0.065, 0.0, -0.082)) @ Matrix.Diagonal((0.098, 0.056, 0.038, 1.0)))
-    bmesh.ops.create_cube(bm_dc, size=1.0, matrix=Matrix.Translation((-0.040, -0.072, -0.006)) @ Matrix.Diagonal((0.066, 0.014, 0.025, 1.0)))
+    _set_box_mat(bm_dc, Matrix.Translation((-0.065, 0.0, -0.082)) @ Matrix.Diagonal((0.098, 0.056, 0.036, 1.0)), 0)
     delinker_chute = _bm_obj("M134_DelinkerChute", bm_dc, [mats["gunmetal_steel"]], col, parent=root, smooth=True)
-    _add_bevel(delinker_chute, 0.0025, 3)
+    _add_bevel(delinker_chute, 0.0022, 3)
 
-    bm_s = bmesh.new()
-    _lathe_x(bm_s, [(-0.125, 0.0645), (-0.125, 0.0680), (0.066, 0.0680), (0.066, 0.0645), (-0.125, 0.0645)], segs=48, mat_idx=0, cap0=False, cap1=False)
-    sapphire = _bm_obj("M134_SapphireHousing", bm_s, [mats["sapphire_housing"]], col, parent=root, shadow=False)
+    # 192-deg solid CNC cutaway housing with bold recessed helical S-curve cam groove & warm amber-gold trace!
+    bm_cut = bmesh.new()
+    add_cnc_cutaway_shell(bm_cut, a0_deg=-96.0, a1_deg=96.0, segs=64)
+    cutaway = _bm_obj(
+        "M134_CNC_CutawayHousing", bm_cut,
+        [mats["gunmetal_steel"], mats["housing_interior_dark"], mats["cut_section_steel"], mats["cam_track_gold"], mats["cam_groove_floor"]],
+        col, parent=root, smooth=False,
+    )
+    _add_bevel(cutaway, 0.0007, 2)
+    return {"motor": motor, "pinion": pinion, "gearbox": gearbox, "delinker_chute": delinker_chute, "cutaway": cutaway}
 
-    bm_c, n_cam = bmesh.new(), 96
-    for dx_r, r_c, r_t in ((-0.0072, 0.0592, 0.0028), (0.0072, 0.0592, 0.0028), (0.0, 0.0628, 0.0018)):
-        pts = [Vector((C.bolt_cam_x(math.tau * i / n_cam) + CAM_OFFSET_X + dx_r, r_c * math.cos(math.tau * i / n_cam), r_c * math.sin(math.tau * i / n_cam))) for i in range(n_cam)]
-        _sweep_tube(bm_c, pts, r_t, segs=12, mat_idx=0, closed=True)
-    cam_track = _bm_obj("M134_HelicalCamTrack", bm_c, [mats["cam_track_gold"]], col, parent=root)
-    return {"motor": motor, "pinion": pinion, "gearbox": gearbox, "delinker_chute": delinker_chute, "sapphire": sapphire, "cam_track": cam_track}
+
+def _bolt_pulse_at(f: int, barrel_idx: int) -> float:
+    if not (240 <= f <= 740): return 0.0
+    best = 0.0
+    for sf in C.SLOW_SHOTS:
+        if sf - 14 <= f <= sf + 26:
+            dist = abs(((C.barrel_angle_rad(sf, barrel_idx) - C.FIRING_ANGLE_RAD + math.pi) % math.tau) - math.pi)
+            if dist < 0.35:
+                best = max(best, sa.smoothstep(float(sf - 14), float(sf), float(f)) * (1.0 - sa.smoothstep(float(sf + 6), float(sf + 26), float(f))))
+    return best
 
 
 def _build_rotor_and_bolts(col: Any, mats: dict[str, Any], root: Any, casing_mesh: Any, bullet_mesh: Any, rot_kfs: list[int]) -> dict[str, Any]:
-    """Spinning Rotor_Empty + 24T drive gear + 6 fluted thermal barrels + 2 CNC clamps + 6 bolts + rounds."""
+    """Spinning Rotor_Empty + 24T gear + skeletonized dark rotor + 6 dark fluted barrels + 6 machined bolts + 6 rounds."""
     rotor = bpy.data.objects.new("Rotor_Empty", None)
     rotor.empty_display_type, rotor.empty_display_size, rotor.rotation_mode = "ARROWS", 0.06, "XYZ"
     rotor.parent = root; col.objects.link(rotor)
@@ -225,10 +157,11 @@ def _build_rotor_and_bolts(col: Any, mats: dict[str, Any], root: Any, casing_mes
     main_gear = _bm_obj("M134_MainRotorGear", bm_rg, [mats["gear_steel"]], col, parent=rotor, smooth=False)
 
     bm_d = bmesh.new()
-    _lathe_x(bm_d, [(-0.180, 0.015), (-0.145, 0.018), (-0.115, 0.023), (0.062, 0.023), (0.064, 0.049), (0.082, 0.049), (0.084, 0.025)], segs=48, mat_idx=0)
+    _lathe_x(bm_d, [(-0.180, 0.015), (-0.145, 0.016), (-0.125, 0.0155), (0.066, 0.0155)], segs=48, mat_idx=2)
+    _lathe_x(bm_d, [(0.066, 0.0155), (0.068, 0.049), (0.082, 0.049), (0.084, 0.025)], segs=48, mat_idx=0)
     for i in range(C.BARREL_COUNT):
         ang = -i * (math.pi / 3.0) + math.pi / 6.0
-        bmesh.ops.create_cube(bm_d, size=1.0, matrix=Matrix.Translation((-0.022, 0.032 * math.cos(ang), 0.032 * math.sin(ang))) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Diagonal((0.168, 0.019, 0.0055, 1.0)))
+        _set_box_mat(bm_d, Matrix.Translation((-0.028, 0.0205 * math.cos(ang), 0.0205 * math.sin(ang))) @ Matrix.Rotation(ang, 4, "X") @ Matrix.Diagonal((0.186, 0.0095, 0.0038, 1.0)), 2)
     for x_disc, thick in ((C.CLAMP_DISC_XS[0], 0.015), (C.CLAMP_DISC_XS[1], 0.020)):
         x0, x1 = x_disc - 0.5 * thick, x_disc + 0.5 * thick
         _lathe_x(bm_d, [(x0, 0.049), (x0, C.CLAMP_DISC_R), (x1, C.CLAMP_DISC_R), (x1, 0.049), (x0, 0.049)], segs=48, mat_idx=0, cap0=False, cap1=False)
@@ -236,9 +169,9 @@ def _build_rotor_and_bolts(col: Any, mats: dict[str, Any], root: Any, casing_mes
         for i in range(C.BARREL_COUNT):
             a_b, a_s = -i * (math.pi / 3.0), -i * (math.pi / 3.0) + math.pi / 6.0
             _lathe_x(bm_d, [(x0, 0.0114), (x0, 0.0165), (x1, 0.0165), (x1, 0.0114), (x0, 0.0114)], segs=32, mat_idx=0, cap0=False, cap1=False, y0=C.R_BARREL * math.cos(a_b), z0=C.R_BARREL * math.sin(a_b))
-            bmesh.ops.create_cube(bm_d, size=1.0, matrix=Matrix.Translation((x_disc, 0.036 * math.cos(a_s), 0.036 * math.sin(a_s))) @ Matrix.Rotation(a_s, 4, "X") @ Matrix.Diagonal((thick * 0.86, 0.027, 0.0065, 1.0)))
+            _set_box_mat(bm_d, Matrix.Translation((x_disc, 0.036 * math.cos(a_s), 0.036 * math.sin(a_s))) @ Matrix.Rotation(a_s, 4, "X") @ Matrix.Diagonal((thick * 0.86, 0.027, 0.0065, 1.0)), 0)
             _add_hex_bolt(bm_d, Vector((x_disc, C.CLAMP_DISC_R * math.cos(a_s), C.CLAMP_DISC_R * math.sin(a_s))), Matrix.Rotation(a_s - math.pi * 0.5, 4, "X"), r=0.0026, h=0.0028, mat_idx=1)
-    drum = _bm_obj("M134_RotorDrum_Clamps", bm_d, [mats["gunmetal_steel"], mats["bolt_chrome"]], col, parent=rotor)
+    drum = _bm_obj("M134_RotorDrum_Clamps", bm_d, [mats["gunmetal_steel"], mats["bolt_chrome"], mats["housing_interior_dark"]], col, parent=rotor)
 
     dense_wins = [(1, 215), (735, C.TOTAL_FRAMES)] + [(max(1, sf - 4), min(C.TOTAL_FRAMES, sf + 6)) for sf in C.SLOW_SHOTS]
     barrels, heat_kfs = [], sa.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=4, dense_windows=dense_wins)
@@ -250,53 +183,50 @@ def _build_rotor_and_bolts(col: Any, mats: dict[str, Any], root: Any, casing_mes
         b_obj = _bm_obj(f"M134_Barrel_{i}", bm_b, [mat_i], col, parent=rotor)
         b_obj.location = Vector((0.0, C.R_BARREL * math.cos(ang), C.R_BARREL * math.sin(ang))); barrels.append(b_obj)
         nt = getattr(mat_i, "node_tree", None)
-        h_node = (nt.nodes.get("BarrelHeat") or next((n for n in nt.nodes if getattr(n, "label", "") == "BarrelHeat"), None)) if nt else None
-        if h_node is not None and h_node.outputs:
-            sock = h_node.outputs[0]
-            for fi in heat_kfs:
-                sock.default_value = float(C.barrel_heat(fi, i)); sock.keyframe_insert("default_value", frame=fi)
+        if nt is not None:
+            for n in nt.nodes:
+                if n.type == "TEX_COORD": n.object = b_obj
+            h_node = nt.nodes.get("BarrelHeat") or next((n for n in nt.nodes if getattr(n, "label", "") == "BarrelHeat"), None)
+            if h_node is not None and h_node.outputs:
+                sock = h_node.outputs[0]
+                for fi in heat_kfs: sock.default_value = float(C.barrel_heat(fi, i)); sock.keyframe_insert("default_value", frame=fi)
 
     bolts, bolt_kfs = [], sa.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=2, dense_windows=[(1, 215), (735, C.TOTAL_FRAMES)])
     for i in range(C.BARREL_COUNT):
-        ang, bm_bt = -i * (math.pi / 3.0), bmesh.new()
-        _lathe_x(bm_bt, [(-0.028, 0.0086), (-0.025, 0.0102), (0.018, 0.0102), (0.022, 0.0112), (0.027, 0.0108), (0.028, 0.0072)], segs=24, mat_idx=0)
-        bmesh.ops.create_cone(bm_bt, cap_ends=True, cap_tris=False, segments=20, radius1=0.0044, radius2=0.0046, depth=0.015, matrix=Matrix.Translation((CAM_OFFSET_X, 0.0155, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
-        bolt_obj = _bm_obj(f"M134_Bolt_{i}", bm_bt, [mats["bolt_chrome"]], col, parent=rotor)
+        ang, bmat_i = -i * (math.pi / 3.0), mats[f"bolt_chrome_{i}"]
+        bolt_obj = _bm_obj(f"M134_Bolt_{i}", build_machined_bolt_bmesh(), [bmat_i, mats["cam_roller_gold"], mats["housing_interior_dark"]], col, parent=rotor, smooth=False)
+        _add_bevel(bolt_obj, 0.0006, 2)
         bolt_obj.rotation_mode, bolt_obj.rotation_euler = "XYZ", Euler((ang, 0.0, 0.0), "XYZ")
         yb, zb = C.R_BARREL * math.cos(ang), C.R_BARREL * math.sin(ang)
-        for fi in bolt_kfs:
-            bolt_obj.location = Vector((C.bolt_cam_x(C.barrel_angle_rad(fi, i)), yb, zb)); bolt_obj.keyframe_insert("location", frame=fi)
+        for fi in bolt_kfs: bolt_obj.location = Vector((C.bolt_cam_x(C.barrel_angle_rad(fi, i)), yb, zb)); bolt_obj.keyframe_insert("location", frame=fi)
+        p_node = bmat_i.node_tree.nodes.get("BoltPulse") if getattr(bmat_i, "node_tree", None) else None
+        if p_node is not None and p_node.outputs:
+            for fi in heat_kfs: p_node.outputs[0].default_value = float(_bolt_pulse_at(fi, i)); p_node.outputs[0].keyframe_insert("default_value", frame=fi)
         bolts.append(bolt_obj)
         c_obj, b_obj = bpy.data.objects.new(f"M134_ChamberCasing_{i}", casing_mesh), bpy.data.objects.new(f"M134_ChamberBullet_{i}", bullet_mesh)
-        for o in (c_obj, b_obj):
-            o.parent, o.location = bolt_obj, Vector((0.062, 0.0, 0.0)); col.objects.link(o)
-        sa.keyframe_visibility(c_obj, _vis_windows(lambda f, _i=i: not (195.0 <= math.degrees(C.barrel_angle_rad(f, _i)) % 360.0 <= 258.0), C.TOTAL_FRAMES), C.TOTAL_FRAMES)
-        sa.keyframe_visibility(b_obj, _vis_windows(lambda f, _i=i: not (93.0 <= math.degrees(C.barrel_angle_rad(f, _i)) % 360.0 <= 258.0), C.TOTAL_FRAMES), C.TOTAL_FRAMES)
+        for o in (c_obj, b_obj): o.parent, o.location, o.scale = bolt_obj, Vector((0.0525, 0.0, 0.0)), Vector((1.0, 1.15, 1.15)); col.objects.link(o)
+        sa.keyframe_visibility(c_obj, _vis_windows(lambda f, _i=i: not (224.0 <= math.degrees(C.barrel_angle_rad(f, _i)) % 360.0 <= 244.0), C.TOTAL_FRAMES), C.TOTAL_FRAMES)
+        sa.keyframe_visibility(b_obj, _vis_windows(lambda f, _i=i: not (92.5 <= math.degrees(C.barrel_angle_rad(f, _i)) % 360.0 <= 244.0), C.TOTAL_FRAMES), C.TOTAL_FRAMES)
     return {"rotor": rotor, "main_gear": main_gear, "drum": drum, "barrels": barrels, "bolts": bolts}
 
 
 def _build_opaque_cnc_nameplate(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Dedicated opaque brushed dark-gunmetal CNC nameplate OUTSIDE & BELOW sapphire glass (ZERO blue tint!)."""
     px, py, pz = C.BRANDING_PLATE_POS
     bm_p = bmesh.new()
-    bmesh.ops.create_cube(bm_p, size=1.0, matrix=Matrix.Translation((px, py + 0.005, pz)) @ Matrix.Diagonal((0.172, 0.010, 0.030, 1.0)))
-    for lx in (-0.104, 0.048):
-        bmesh.ops.create_cube(bm_p, size=1.0, matrix=Matrix.Translation((lx, py + 0.022, pz + 0.008)) @ Matrix.Diagonal((0.020, 0.038, 0.022, 1.0)))
+    _set_box_mat(bm_p, Matrix.Translation((px, py + 0.005, pz)) @ Matrix.Diagonal((0.172, 0.010, 0.030, 1.0)), 0)
+    for lx in (-0.104, 0.048): _set_box_mat(bm_p, Matrix.Translation((lx, py + 0.022, pz + 0.008)) @ Matrix.Diagonal((0.020, 0.038, 0.022, 1.0)), 0)
     rx_cam = Matrix.Rotation(math.pi * 0.5, 4, "X")
     for dx in (-0.076, 0.076):
-        for dz in (-0.009, 0.009):
-            _add_hex_bolt(bm_p, Vector((px + dx, py - 0.0002, pz + dz)), rx_cam, r=0.0020, h=0.0018, mat_idx=1)
+        for dz in (-0.009, 0.009): _add_hex_bolt(bm_p, Vector((px + dx, py - 0.0002, pz + dz)), rx_cam, r=0.0020, h=0.0018, mat_idx=1)
     plate = _bm_obj("M134_BrandPlate", bm_p, [mats["anodized_plate"], mats["bolt_chrome"]], col, parent=root, smooth=False)
     _add_bevel(plate, 0.0012, 3)
-
-    f_curve = bpy.data.curves.new(name="M134_BrandText_Curve", type="FONT")
-    f_curve.body, f_curve.align_x, f_curve.align_y, f_curve.space_character = C.BRANDING_TEXT, "CENTER", "CENTER", 1.04
-    f_curve.size, f_curve.extrude, f_curve.bevel_depth, f_curve.bevel_resolution = 0.0124, 0.0011, 0.00022, 2
-    f_curve.materials.append(mats["brand_white"])
-    txt_obj = bpy.data.objects.new("M134_BrandText", f_curve)
-    txt_obj.parent, txt_obj.location, txt_obj.rotation_mode = root, Vector((px, py - 0.0009, pz)), "XYZ"
-    txt_obj.rotation_euler = Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"); col.objects.link(txt_obj)
-    return {"brand_plate": plate, "brand_text": txt_obj}
+    fc = bpy.data.curves.new(name="M134_BrandText_Curve", type="FONT")
+    fc.body, fc.align_x, fc.align_y, fc.space_character = C.BRANDING_TEXT, "CENTER", "CENTER", 1.04
+    fc.size, fc.extrude, fc.bevel_depth, fc.bevel_resolution = 0.0124, 0.0011, 0.00022, 2
+    fc.materials.append(mats["brand_white"])
+    txt_obj = bpy.data.objects.new("M134_BrandText", fc)
+    txt_obj.parent, txt_obj.location, txt_obj.rotation_mode, txt_obj.rotation_euler = root, Vector((px, py - 0.0009, pz)), "XYZ", Euler((math.pi * 0.5, 0.0, 0.0), "XYZ")
+    col.objects.link(txt_obj); return {"brand_plate": plate, "brand_text": txt_obj}
 
 
 def build_hero_minigun(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
@@ -306,7 +236,4 @@ def build_hero_minigun(col: Any, mats: dict[str, Any], local_roots: dict[str, An
     root.empty_display_type, root.empty_display_size = "PLAIN_AXES", 0.08; col.objects.link(root)
     casing_mesh, bullet_mesh = ensure_cartridge_meshes(mats)
     rot_kfs = sa.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=2, dense_windows=[(1, 220), (735, C.TOTAL_FRAMES)])
-    housing = _build_motor_gears_and_housing(col, mats, root, rot_kfs)
-    rotor_info = _build_rotor_and_bolts(col, mats, root, casing_mesh, bullet_mesh, rot_kfs)
-    brand_info = _build_opaque_cnc_nameplate(col, mats, root)
-    return {"root": root, "casing_mesh": casing_mesh, "bullet_mesh": bullet_mesh, **housing, **rotor_info, **brand_info}
+    return {"root": root, "casing_mesh": casing_mesh, "bullet_mesh": bullet_mesh, **_build_motor_gears_and_housing(col, mats, root, rot_kfs), **_build_rotor_and_bolts(col, mats, root, casing_mesh, bullet_mesh, rot_kfs), **_build_opaque_cnc_nameplate(col, mats, root)}

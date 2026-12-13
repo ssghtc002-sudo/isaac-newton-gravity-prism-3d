@@ -1,0 +1,554 @@
+{
+  "episode": "how-bomb-disposal-suit-works",
+  "audio_version": "v1_bomb_disposal_suit_32s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 32.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_armor_face",
+      "text": "Strapping into 80 pounds of heavy armor, a bomb technician faces a live explosive.",
+      "t0": 0.08,
+      "t1": 4.4162,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Strapping",
+          "t0": 0.092,
+          "t1": 0.5414
+        },
+        {
+          "text": "into",
+          "t0": 0.5527,
+          "t1": 0.7661
+        },
+        {
+          "text": "80 pounds",
+          "t0": 0.7886,
+          "t1": 1.3729
+        },
+        {
+          "text": "of",
+          "t0": 1.3841,
+          "t1": 1.4628
+        },
+        {
+          "text": "heavy",
+          "t0": 1.474,
+          "t1": 1.7212
+        },
+        {
+          "text": "armor",
+          "t0": 1.7324,
+          "t1": 2.0695
+        },
+        {
+          "text": "a",
+          "t0": 2.1257,
+          "t1": 2.1707
+        },
+        {
+          "text": "bomb",
+          "t0": 2.1819,
+          "t1": 2.4403
+        },
+        {
+          "text": "technician",
+          "t0": 2.4516,
+          "t1": 2.9797
+        },
+        {
+          "text": "faces",
+          "t0": 2.9909,
+          "t1": 3.4066
+        },
+        {
+          "text": "a",
+          "t0": 3.4179,
+          "t1": 3.474
+        },
+        {
+          "text": "live",
+          "t0": 3.4853,
+          "t1": 3.7437
+        },
+        {
+          "text": "explosive",
+          "t0": 3.7549,
+          "t1": 4.3842
+        }
+      ]
+    },
+    {
+      "id": "s2_nomex_flash",
+      "text": "When it blows, fire-resistant Nomex fabric blocks the blistering flash of heat.",
+      "t0": 4.62,
+      "t1": 8.3769,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 4.632,
+          "t1": 4.8093
+        },
+        {
+          "text": "it",
+          "t0": 4.8204,
+          "t1": 4.898
+        },
+        {
+          "text": "blows",
+          "t0": 4.9091,
+          "t1": 5.2637
+        },
+        {
+          "text": "fire-resistant",
+          "t0": 5.3081,
+          "t1": 5.9842
+        },
+        {
+          "text": "Nomex",
+          "t0": 5.9952,
+          "t1": 6.3942
+        },
+        {
+          "text": "fabric",
+          "t0": 6.4053,
+          "t1": 6.8265
+        },
+        {
+          "text": "blocks",
+          "t0": 6.8376,
+          "t1": 7.1701
+        },
+        {
+          "text": "the",
+          "t0": 7.1812,
+          "t1": 7.2588
+        },
+        {
+          "text": "blistering",
+          "t0": 7.2698,
+          "t1": 7.6577
+        },
+        {
+          "text": "flash",
+          "t0": 7.6688,
+          "t1": 7.9902
+        },
+        {
+          "text": "of",
+          "t0": 8.0013,
+          "t1": 8.0678
+        },
+        {
+          "text": "heat",
+          "t0": 8.0789,
+          "t1": 8.3449
+        }
+      ]
+    },
+    {
+      "id": "s3_kevlar_catch",
+      "text": "Woven Kevlar layers catch supersonic shrapnel before it can pierce skin.",
+      "t0": 8.64,
+      "t1": 12.197,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Woven",
+          "t0": 8.652,
+          "t1": 8.9866
+        },
+        {
+          "text": "Kevlar",
+          "t0": 8.9977,
+          "t1": 9.3323
+        },
+        {
+          "text": "layers",
+          "t0": 9.3434,
+          "t1": 9.6669
+        },
+        {
+          "text": "catch",
+          "t0": 9.678,
+          "t1": 9.9233
+        },
+        {
+          "text": "supersonic",
+          "t0": 9.9345,
+          "t1": 10.559
+        },
+        {
+          "text": "shrapnel",
+          "t0": 10.5702,
+          "t1": 10.9939
+        },
+        {
+          "text": "before",
+          "t0": 11.0051,
+          "t1": 11.3954
+        },
+        {
+          "text": "it",
+          "t0": 11.4066,
+          "t1": 11.4624
+        },
+        {
+          "text": "can",
+          "t0": 11.4735,
+          "t1": 11.585
+        },
+        {
+          "text": "pierce",
+          "t0": 11.5962,
+          "t1": 11.8304
+        },
+        {
+          "text": "skin",
+          "t0": 11.8415,
+          "t1": 12.165
+        }
+      ]
+    },
+    {
+      "id": "s4_visor_plate",
+      "text": "A thick visor and angled chest plate deflect bigger shards away from vital organs.",
+      "t0": 12.4,
+      "t1": 16.6442,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 12.412,
+          "t1": 12.5457
+        },
+        {
+          "text": "thick",
+          "t0": 12.5568,
+          "t1": 12.7685
+        },
+        {
+          "text": "visor",
+          "t0": 12.7797,
+          "t1": 13.2922
+        },
+        {
+          "text": "and",
+          "t0": 13.3033,
+          "t1": 13.4035
+        },
+        {
+          "text": "angled",
+          "t0": 13.4147,
+          "t1": 13.7489
+        },
+        {
+          "text": "chest",
+          "t0": 13.7601,
+          "t1": 14.0832
+        },
+        {
+          "text": "plate",
+          "t0": 14.0943,
+          "t1": 14.3283
+        },
+        {
+          "text": "deflect",
+          "t0": 14.3394,
+          "t1": 14.7294
+        },
+        {
+          "text": "bigger",
+          "t0": 14.7405,
+          "t1": 14.9967
+        },
+        {
+          "text": "shards",
+          "t0": 15.0079,
+          "t1": 15.331
+        },
+        {
+          "text": "away",
+          "t0": 15.3421,
+          "t1": 15.5983
+        },
+        {
+          "text": "from",
+          "t0": 15.6095,
+          "t1": 15.81
+        },
+        {
+          "text": "vital",
+          "t0": 15.8212,
+          "t1": 16.1554
+        },
+        {
+          "text": "organs",
+          "t0": 16.1665,
+          "t1": 16.6122
+        }
+      ]
+    },
+    {
+      "id": "s5_hidden_threat",
+      "text": "Yet even full armor cannot stop the explosion's deadliest hidden threat.",
+      "t0": 16.92,
+      "t1": 20.2793,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Yet",
+          "t0": 16.932,
+          "t1": 17.1981
+        },
+        {
+          "text": "even",
+          "t0": 17.2314,
+          "t1": 17.442
+        },
+        {
+          "text": "full",
+          "t0": 17.4531,
+          "t1": 17.6971
+        },
+        {
+          "text": "armor",
+          "t0": 17.7082,
+          "t1": 18.0519
+        },
+        {
+          "text": "cannot",
+          "t0": 18.063,
+          "t1": 18.3513
+        },
+        {
+          "text": "stop",
+          "t0": 18.3624,
+          "t1": 18.6285
+        },
+        {
+          "text": "the",
+          "t0": 18.6395,
+          "t1": 18.7061
+        },
+        {
+          "text": "explosion's",
+          "t0": 18.7172,
+          "t1": 19.3381
+        },
+        {
+          "text": "deadliest",
+          "t0": 19.3492,
+          "t1": 19.8038
+        },
+        {
+          "text": "hidden",
+          "t0": 19.8149,
+          "t1": 20.0034
+        },
+        {
+          "text": "threat",
+          "t0": 20.0145,
+          "t1": 20.2473
+        }
+      ]
+    },
+    {
+      "id": "s6_pressure_wave",
+      "text": "An invisible supersonic pressure wave passes straight through the suit.",
+      "t0": 20.65,
+      "t1": 23.833,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "An",
+          "t0": 20.662,
+          "t1": 20.8156
+        },
+        {
+          "text": "invisible",
+          "t0": 20.8266,
+          "t1": 21.2217
+        },
+        {
+          "text": "supersonic",
+          "t0": 21.2327,
+          "t1": 21.7925
+        },
+        {
+          "text": "pressure",
+          "t0": 21.8034,
+          "t1": 22.1656
+        },
+        {
+          "text": "wave",
+          "t0": 22.1766,
+          "t1": 22.462
+        },
+        {
+          "text": "passes",
+          "t0": 22.4729,
+          "t1": 22.901
+        },
+        {
+          "text": "straight",
+          "t0": 22.9119,
+          "t1": 23.2302
+        },
+        {
+          "text": "through",
+          "t0": 23.2412,
+          "t1": 23.3729
+        },
+        {
+          "text": "the",
+          "t0": 23.3839,
+          "t1": 23.4717
+        },
+        {
+          "text": "suit",
+          "t0": 23.4827,
+          "t1": 23.801
+        }
+      ]
+    },
+    {
+      "id": "s7_lungs_eardrums",
+      "text": "Too close, and it violently squeezes air-filled lungs and ruptures eardrums.",
+      "t0": 24.15,
+      "t1": 27.9197,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Too close",
+          "t0": 24.162,
+          "t1": 24.7978
+        },
+        {
+          "text": "and",
+          "t0": 24.8313,
+          "t1": 24.954
+        },
+        {
+          "text": "it",
+          "t0": 24.9652,
+          "t1": 25.0321
+        },
+        {
+          "text": "violently",
+          "t0": 25.0432,
+          "t1": 25.5229
+        },
+        {
+          "text": "squeezes",
+          "t0": 25.534,
+          "t1": 26.1141
+        },
+        {
+          "text": "air-filled",
+          "t0": 26.1252,
+          "t1": 26.5491
+        },
+        {
+          "text": "lungs",
+          "t0": 26.5603,
+          "t1": 26.8726
+        },
+        {
+          "text": "and",
+          "t0": 26.8838,
+          "t1": 27.0065
+        },
+        {
+          "text": "ruptures",
+          "t0": 27.0176,
+          "t1": 27.3523
+        },
+        {
+          "text": "eardrums",
+          "t0": 27.3634,
+          "t1": 27.8877
+        }
+      ]
+    },
+    {
+      "id": "s8_safe_distance",
+      "text": "That is why bomb techs still rely on safe distance to survive.",
+      "t0": 28.2,
+      "t1": 31.3375,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 28.212,
+          "t1": 28.3894
+        },
+        {
+          "text": "is",
+          "t0": 28.4005,
+          "t1": 28.4781
+        },
+        {
+          "text": "why",
+          "t0": 28.4892,
+          "t1": 28.6444
+        },
+        {
+          "text": "bomb",
+          "t0": 28.6555,
+          "t1": 28.8884
+        },
+        {
+          "text": "techs",
+          "t0": 28.8994,
+          "t1": 29.1767
+        },
+        {
+          "text": "still",
+          "t0": 29.1877,
+          "t1": 29.4539
+        },
+        {
+          "text": "rely",
+          "t0": 29.4649,
+          "t1": 29.8309
+        },
+        {
+          "text": "on",
+          "t0": 29.8419,
+          "t1": 29.975
+        },
+        {
+          "text": "safe",
+          "t0": 29.9861,
+          "t1": 30.3077
+        },
+        {
+          "text": "distance",
+          "t0": 30.3187,
+          "t1": 30.7401
+        },
+        {
+          "text": "to",
+          "t0": 30.7512,
+          "t1": 30.851
+        },
+        {
+          "text": "survive",
+          "t0": 30.862,
+          "t1": 31.3055
+        }
+      ]
+    }
+  ]
+}

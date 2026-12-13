@@ -1,0 +1,82 @@
+#!/usr/bin/env python3
+"""generate_audio.py — Master Audio & Subtitle Orchestrator via `studio_sfx_engine.master_zackd_mix` (<= 95 lines)."""
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+AUDIO_DIR = Path(__file__).resolve().parent
+OUT_DIR = AUDIO_DIR / "output"
+MASTER_WAV = OUT_DIR / "master_audio.wav"
+
+for _p in (str(AUDIO_DIR), str(AUDIO_DIR.parent / "src"), str(AUDIO_DIR.parents[2] / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import crossbow_contract as C  # noqa: E402
+import gen_bgm  # noqa: E402
+import gen_sfx  # noqa: E402
+import gen_subtitles  # noqa: E402
+import gen_voice  # noqa: E402
+from studio_audio_dsp import audit_voice_manifest_overlaps  # noqa: E402
+import studio_sfx_engine as SFX  # noqa: E402
+
+
+def master_mix() -> dict[str, float]:
+    sfx_audit = SFX.audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
+    if not sfx_audit["passed"]:
+        raise RuntimeError(f"Real-Foley SFX audit failed: {sfx_audit}")
+    metrics = SFX.master_zackd_mix(
+        voice=gen_voice.VOICE_WAV,
+        sfx=gen_sfx.SFX_WAV,
+        bgm=gen_bgm.BGM_WAV,
+        ev_dict=C.EV,
+        fps=C.FPS,
+        duration_s=C.DURATION_S,
+        out_wav=MASTER_WAV,
+        sfx_gain=0.84,
+        bgm_gain=0.28,
+        voice_gain=1.00,
+    )
+    audit = audit_voice_manifest_overlaps(gen_voice.MANIFEST_JSON, ev_dict=C.EV, fps=C.FPS, max_atempo=1.06)
+    if not audit["passed"]:
+        raise RuntimeError(f"Voice manifest audit failed: {audit['issues']}")
+    print(
+        f"[Master] {MASTER_WAV.name}: dur={metrics['duration_s']:.4f}s, "
+        f"I={metrics['input_i']:.2f} LUFS (target -14.0 +/- 0.15), "
+        f"TP={metrics['input_tp']:.2f} dBFS (<= -1.5), "
+        f"bgm_sil_pk={metrics['bgm_silence_peak']:.6f} ({metrics['bgm_silence_ms']:.0f}ms), "
+        f"sfx_foley_calls={sfx_audit['foley_calls']}, synth_violations=0",
+        flush=True,
+    )
+    if abs(metrics["duration_s"] - C.DURATION_S) > 0.005:
+        raise RuntimeError(f"Master duration mismatch: {metrics['duration_s']:.4f}s != {C.DURATION_S:.4f}s")
+    return metrics
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description="Build all audio stems, subtitles, and mastered 48kHz WAV.")
+    ap.add_argument("--rebuild-all", action="store_true", help="Rebuild voice, subtitles, sfx, bgm, and master WAV.")
+    ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild ONLY sfx_stem.wav + master_audio.wav, preserving approved voice/BGM/subtitles.")
+    args = ap.parse_args()
+    if args.sfx_only:
+        if not gen_voice.VOICE_WAV.is_file():
+            orig_man = gen_voice.MANIFEST_JSON.read_bytes() if gen_voice.MANIFEST_JSON.is_file() else None
+            gen_voice.generate_voice()
+            if orig_man is not None:
+                gen_voice.MANIFEST_JSON.write_bytes(orig_man)
+        if not gen_bgm.BGM_WAV.is_file():
+            gen_bgm.generate_bgm()
+        gen_sfx.generate_sfx()
+    elif not args.mix_only:
+        gen_voice.generate_voice()
+        gen_subtitles.generate_subtitles()
+        gen_sfx.generate_sfx()
+        gen_bgm.generate_bgm()
+    master_mix()
+
+
+if __name__ == "__main__":
+    main()

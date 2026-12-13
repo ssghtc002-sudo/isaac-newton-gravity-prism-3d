@@ -1,0 +1,293 @@
+{
+  "episode_slug": "how-smoke-grenade-works",
+  "episode_number": "S2-29",
+  "title": "How a Smoke Grenade Works",
+  "duration_s": 25.75,
+  "lighting_mode": "Mode C — Sunlit Tactical Concrete Proving Yard",
+  "stage": "Stage 1 Real Asset Scout",
+  "verified_blender_version": "5.3.0",
+  "diegetic_branding": "Physical matte ordnance stencil 'M18 // GOYAL S MO' on -Y olive-drab AN-M18 canister face (Emission=0.0, zero 2D overlay).",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true, "zero_blend_files_in_assets": true, "blocked_domains_violated": false,
+    "excluded_textures_verified_absent": ["polyhaven:metal_plate", "ambientcg:PaintedMetal012", "ambientcg:Metal058C"],
+    "budget_mb": 15.0, "total_staged_bytes": 6342872, "total_staged_mb": 6.34, "budget_compliant": true,
+    "staged_glb_count": 14, "stray_cameras_lights_total": 0, "all_blender_dry_run_passed": true
+  },
+  "engineer_notes": {
+    "brushed_metal_404_fix": "Poly Haven has NO asset ID 'brushed_metal' (HTTP 404). Use warm-cached AmbientCG 'Metal038' or 'Metal049A' (2K-JPG) for inner sheet-metal liner, CNC cutaway bevels & top vent ports instead of calling fetch_polyhaven_pbr('brushed_metal').",
+    "m18_hero_assembly": "No commercial-safe (CC0/CC-BY/RF) pure M18 STL exists on Printables (1413063 & 1198449 are NC/ND). Mount real artist-sculpted Fuze, Handle (spoon), Pins & Rings submeshes from tactical_canister_grenade.glb (or tactical_grenade_fuze_alt.glb) atop the true-scale CNC-cutaway 64mm OD x 114mm AN-M18 olive-drab sheet-metal canister.",
+    "mpfb_gloves_cached": "MakeHuman gloves01_cc0.zip and full MPFB2 tactical wardrobe packs are warm-cached in /tmp/studio_cc0_cache/mpfb_packs/ for Beat 1A gloved pin yank."
+  },
+  "warm_cached_hdris_4k": {
+    "primary_proving_yard": {
+      "source": "polyhaven", "id": "kloofendal_48d_partly_cloudy_puresky", "res": "4k", "format": "exr", "license": "CC0", "size_mb": 75.64,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "loader": "cc0_assets.apply_hdri_world('kloofendal_48d_partly_cloudy_puresky', res='4k', strength=1.0)",
+      "dry_run_passed": true
+    },
+    "secondary_open_sky": {
+      "source": "polyhaven", "id": "kloppenheim_06_puresky", "res": "4k", "format": "exr", "license": "CC0", "size_mb": 73.95,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "loader": "cc0_assets.apply_hdri_world('kloppenheim_06_puresky', res='4k', strength=1.0)",
+      "dry_run_passed": true
+    }
+  },
+  "warm_cached_pbr_2k": {
+    "m18_canister_and_ordnance_metals": [
+      {
+        "source": "ambientcg", "id": "PaintedMetal006", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "ao", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal006_2K-JPG",
+        "use": "Olive-drab painted AN-M18 steel canister body & bright emerald-green identification top band",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal009", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG",
+        "use": "Machined steel M201A1 fuze head, spring striker hammer, cotter pin, pull ring & safety spoon",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal038", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal038_2K-JPG",
+        "use": "Smooth brushed/satin steel inner sheet-metal liner, delay-fuse tube & range AR500 target plates",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal049A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal049A_2K-JPG",
+        "use": "Machined 1.8mm CNC cutaway wall cross-section bevels, top vent port rims & starter cup collar",
+        "dry_run_passed": true
+      }
+    ],
+    "proving_yard_concrete_terrain_sandbags": [
+      {
+        "source": "polyhaven", "id": "concrete_floor_worn_001", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_floor_worn_001_2k",
+        "use": "Sunlit tactical concrete proving yard slab (Z=0.000m) with expansion-joint weathering",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "concrete_wall_006", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_wall_006_2k",
+        "use": "Weathered proving-yard concrete Jersey barriers & blast backstop blocks",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "aerial_rocks_04", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k",
+        "use": "Distant sunlit arid proving-ground perimeter berm terrain beyond concrete yard",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "hessian_230", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k",
+        "use": "Coarse woven burlap for stacked proving-yard sandbag barricades (box_projection=True)",
+        "dry_run_passed": true
+      }
+    ]
+  },
+  "staged_models": [
+    {
+      "id": "tactical_canister_grenade", "role": "hero_fuze_lever_pin_ring_and_secondary_canister",
+      "file": "episodes/how-smoke-grenade-works/assets/tactical_canister_grenade.glb",
+      "source": "blendkit", "source_id": "718de840-4cab-4663-9bc7-99e778b77039", "license": "royalty_free",
+      "source_name": "Tactical Canister Grenade (7 modular meshes: Base, Fuze, Handle, Inner Part, Pins, Rings, Triangle)",
+      "size_bytes": 422016, "size_mb": 0.422, "meshes": 7, "verts": 5784, "polys": 7628, "has_uv": true,
+      "mesh_names": ["Base", "Fuze", "Handle", "Inner Part", "Pins", "Rings", "Triangle"],
+      "bbox_min_m": [-0.0226, -0.0395, 0.0], "bbox_max_m": [0.0416, 0.0196, 0.1334], "dims_m": [0.0642, 0.0591, 0.1334],
+      "pivot": "Canister Base centered at X=0, Y=0, grounded at Z=0.0; curved safety Handle (spoon) on +X",
+      "material_slots": ["Flashbang"],
+      "embedded_textures": ["Flashbang_albedo (1024x1024)", "FlashbangMetalness-FlashbangRoughness (1024x1024)", "Flashbang_normal (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Mount sculpted Fuze, Handle (spoon), Pins & Rings onto true-scale 64mm OD AN-M18 cutaway canister; also secondary ordnance prop."
+    },
+    {
+      "id": "tactical_grenade_fuze_alt", "role": "alt_highdetail_grenade_fuze_assembly",
+      "file": "episodes/how-smoke-grenade-works/assets/tactical_grenade_fuze_alt.glb",
+      "source": "blendkit", "source_id": "d5725df1-6050-4be4-ae04-2f7a28817395", "license": "royalty_free",
+      "source_name": "High-Detail Tactical Canister Grenade (8 renamed modular meshes)",
+      "size_bytes": 467792, "size_mb": 0.468, "meshes": 8, "verts": 6530, "polys": 8240, "has_uv": true,
+      "mesh_names": ["Canister_Body", "Cotter_Pin_A", "Cotter_Pin_B", "Fuze_Head", "Inner_Core", "Pull_Ring_A", "Pull_Ring_B", "Safety_Spoon"],
+      "bbox_min_m": [-0.0223, -0.0419, 0.0], "bbox_max_m": [0.0397, 0.0193, 0.1313], "dims_m": [0.062, 0.0612, 0.1313],
+      "pivot": "Canister_Body centered at X=0, Y=0, grounded at Z=0.0; Safety_Spoon on +X",
+      "material_slots": ["Flashbang4096"],
+      "embedded_textures": ["Flashbang_Base_color (1024x1024)", "Flashbang_Metallic-Roughness (1024x1024)", "Flashbang_Normal_OpenGL (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Alternate higher-poly M201A1-style fuze/spoon/ring/cotter-pin hardware kit and secondary range canister."
+    },
+    {
+      "id": "concrete_jersey_barrier_01", "role": "env_concrete_jersey_barrier_primary",
+      "file": "episodes/how-smoke-grenade-works/assets/concrete_jersey_barrier_01.glb",
+      "source": "polyhaven", "source_id": "concrete_road_barrier", "license": "CC0",
+      "source_name": "Concrete Road Barrier (Weathered Jersey Wall)",
+      "size_bytes": 268140, "size_mb": 0.268, "meshes": 1, "verts": 31541, "polys": 60928, "has_uv": true,
+      "mesh_names": ["concrete_road_barrier"],
+      "bbox_min_m": [-0.7727, -0.3194, 0.0], "bbox_max_m": [0.7727, 0.3194, 0.831], "dims_m": [1.5454, 0.6388, 0.831],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (1.55m)",
+      "material_slots": ["concrete_road_barrier"],
+      "embedded_textures": ["concrete_road_barrier_arm_1k (512x512)", "concrete_road_barrier_diff_1k (512x512)", "concrete_road_barrier_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Tactical proving yard Jersey perimeter barriers at BARRIER_Y = 6.20m."
+    },
+    {
+      "id": "concrete_jersey_barrier_02", "role": "env_concrete_jersey_barrier_tall",
+      "file": "episodes/how-smoke-grenade-works/assets/concrete_jersey_barrier_02.glb",
+      "source": "polyhaven", "source_id": "concrete_road_barrier_02", "license": "CC0",
+      "source_name": "Concrete Road Barrier 02 (Tall Blast Jersey Wall)",
+      "size_bytes": 227284, "size_mb": 0.227, "meshes": 1, "verts": 12499, "polys": 23822, "has_uv": true,
+      "mesh_names": ["concrete_road_barrier_02"],
+      "bbox_min_m": [-0.7827, -0.221, 0.0], "bbox_max_m": [0.7827, 0.2211, 1.1119], "dims_m": [1.5654, 0.4421, 1.1119],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (1.57m)",
+      "material_slots": ["concrete_road_barrier_02"],
+      "embedded_textures": ["concrete_road_barrier_02_arm_1k (512x512)", "concrete_road_barrier_02_diff_1k (512x512)", "concrete_road_barrier_02_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Alternate tall concrete Jersey blast wall breaking up perimeter repetition."
+    },
+    {
+      "id": "concrete_blast_barrier_scan", "role": "env_scanned_long_jersey_wall",
+      "file": "episodes/how-smoke-grenade-works/assets/concrete_blast_barrier_scan.glb",
+      "source": "blendkit", "source_id": "977a36c4-2023-4d2e-b672-21d554a46a74", "license": "royalty_free",
+      "source_name": "Weathered Concrete Barrier Photogrammetry Scan (4.08m)",
+      "size_bytes": 542716, "size_mb": 0.543, "meshes": 1, "verts": 19553, "polys": 34207, "has_uv": true,
+      "mesh_names": ["Mesh_ConcreteJerseyRoadBarrier"],
+      "bbox_min_m": [-2.0389, -0.3075, 0.0], "bbox_max_m": [2.0389, 0.3076, 0.9727], "dims_m": [4.0778, 0.6151, 0.9727],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (4.08m)",
+      "material_slots": ["Material_0"],
+      "embedded_textures": ["BASE_ConcreteJerseyRoadBarrier (1024x1024)", "ROUGH_ConcreteJerseyRoadBarrier (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Hero wide photogrammetry concrete blast barrier silhouetted behind emerald dye smoke wall in Beat 4."
+    },
+    {
+      "id": "concrete_blast_blocks", "role": "env_concrete_blast_blocks",
+      "file": "episodes/how-smoke-grenade-works/assets/concrete_blast_blocks.glb",
+      "source": "blendkit", "source_id": "e5aa38d3-22be-47b6-a3c3-28f901f64bfb", "license": "royalty_free",
+      "source_name": "Weathered Concrete Blast Blocks",
+      "size_bytes": 220544, "size_mb": 0.221, "meshes": 1, "verts": 2882, "polys": 1344, "has_uv": true,
+      "mesh_names": ["Concrete Blocks"],
+      "bbox_min_m": [-2.2731, -0.7764, 0.0], "bbox_max_m": [2.2731, 0.7765, 0.3885], "dims_m": [4.5462, 1.5529, 0.3885],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (4.55m)",
+      "material_slots": ["LoPo_u1_v1.002"],
+      "embedded_textures": ["LoPo_u1_v1_diffuse_2 (1024x1024)", "LoPo_u1_v1_normal (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Low concrete proving-yard range divider & ordnance bay kerb blocks."
+    },
+    {
+      "id": "sandbag_barricade", "role": "env_sandbag_emplacement",
+      "file": "episodes/how-smoke-grenade-works/assets/sandbag_barricade.glb",
+      "source": "printables", "source_id": "460216", "license": "CC0-1.0",
+      "source_name": "Stacked Tactical Sandbag Barricade",
+      "size_bytes": 47768, "size_mb": 0.048, "meshes": 1, "verts": 7867, "polys": 14330, "has_uv": false,
+      "mesh_names": ["Sandbag_Barricade"],
+      "bbox_min_m": [-0.9, -0.1202, 0.0], "bbox_max_m": [0.9, 0.12, 0.239], "dims_m": [1.8, 0.2402, 0.239],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (1.80m)",
+      "material_slots": ["Mat_Sandbag_Burlap"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Stack 2-3 tiers beside Jersey barriers; assign box-projected hessian_230 2K burlap PBR."
+    },
+    {
+      "id": "military_ordnance_crate", "role": "env_wooden_ammo_crate",
+      "file": "episodes/how-smoke-grenade-works/assets/military_ordnance_crate.glb",
+      "source": "polyhaven", "source_id": "wooden_military_crate", "license": "CC0",
+      "source_name": "Wooden Military Ordnance Crate (3 modular meshes)",
+      "size_bytes": 2445712, "size_mb": 2.446, "meshes": 3, "verts": 17177, "polys": 22986, "has_uv": true,
+      "mesh_names": ["wooden_military_crate", "wooden_military_crate_latch", "wooden_military_crate_lid"],
+      "bbox_min_m": [-0.621, -0.2599, 0.0], "bbox_max_m": [0.621, 0.2599, 0.4648], "dims_m": [1.242, 0.5198, 0.4648],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (1.24m)",
+      "material_slots": ["wooden_military_crate"],
+      "embedded_textures": ["wooden_military_crate_arm_1k (1024x1024)", "wooden_military_crate_diff_1k (1024x1024)", "wooden_military_crate_nor_gl_1k (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Weathered military pyrotechnic ordnance crate for midground parallax & bokeh."
+    },
+    {
+      "id": "steel_ammo_box", "role": "env_steel_ammo_can",
+      "file": "episodes/how-smoke-grenade-works/assets/steel_ammo_box.glb",
+      "source": "polyhaven", "source_id": "ammo_box", "license": "CC0",
+      "source_name": "Military Steel Ordnance Ammo Box (5 modular meshes)",
+      "size_bytes": 113064, "size_mb": 0.113, "meshes": 5, "verts": 4096, "polys": 4382, "has_uv": true,
+      "mesh_names": ["ammo_box", "ammo_box_handle", "ammo_box_handle_ring_a", "ammo_box_handle_ring_b", "ammo_box_latch"],
+      "bbox_min_m": [-0.0433, -0.1289, 0.0], "bbox_max_m": [0.0433, 0.1289, 0.1775], "dims_m": [0.0866, 0.2578, 0.1775],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along Y (0.26m)",
+      "material_slots": ["ammo_box"],
+      "embedded_textures": ["ammo_box_arm_1k (512x512)", "ammo_box_diff_1k (512x512)", "ammo_box_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Compact olive steel ammo can near proving-yard staging crates & sandbags."
+    },
+    {
+      "id": "range_steel_barrel_01", "role": "env_range_steel_drum_primary",
+      "file": "episodes/how-smoke-grenade-works/assets/range_steel_barrel_01.glb",
+      "source": "polyhaven", "source_id": "Barrel_01", "license": "CC0",
+      "source_name": "Weathered 55-Gallon Steel Range Drum 01",
+      "size_bytes": 162848, "size_mb": 0.163, "meshes": 1, "verts": 2088, "polys": 2682, "has_uv": true,
+      "mesh_names": ["Barrel_01"],
+      "bbox_min_m": [-0.2815, -0.2815, 0.0], "bbox_max_m": [0.2815, 0.2815, 0.88], "dims_m": [0.563, 0.563, 0.88],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0)",
+      "material_slots": ["Barrel_01"],
+      "embedded_textures": ["Barrel_01_explosive_arm_1k (512x512)", "Barrel_01_explosive_diff_1k (512x512)", "Barrel_01_explosive_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Tactical range steel obstacle drum positioned near concrete Jersey barriers."
+    },
+    {
+      "id": "range_steel_barrel_02", "role": "env_range_steel_drum_secondary",
+      "file": "episodes/how-smoke-grenade-works/assets/range_steel_barrel_02.glb",
+      "source": "polyhaven", "source_id": "barrel_03", "license": "CC0",
+      "source_name": "Weathered 55-Gallon Painted Steel Drum 02",
+      "size_bytes": 133348, "size_mb": 0.133, "meshes": 1, "verts": 1126, "polys": 1473, "has_uv": true,
+      "mesh_names": ["barrel_03"],
+      "bbox_min_m": [-0.317, -0.3193, 0.0], "bbox_max_m": [0.317, 0.3193, 0.9305], "dims_m": [0.634, 0.6386, 0.9305],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0)",
+      "material_slots": ["barrel_03"],
+      "embedded_textures": ["barrel_03_arm_1k (512x512)", "barrel_03_diff_1k (512x512)", "barrel_03_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Second distinct steel range barrel for asymmetrical proving-yard depth."
+    },
+    {
+      "id": "range_steel_target_plates", "role": "env_ar500_steel_target_plates",
+      "file": "episodes/how-smoke-grenade-works/assets/range_steel_target_plates.glb",
+      "source": "printables", "source_id": "350018", "license": "CC-BY-4.0",
+      "source_name": "Tactical Range Steel Target Plates & Hanger Bracket (3 modular meshes)",
+      "size_bytes": 23904, "size_mb": 0.024, "meshes": 3, "verts": 5898, "polys": 3804, "has_uv": false,
+      "mesh_names": ["AR500_Target_Plate_Heavy", "AR500_Target_Plate_Square", "Target_Hanger_Bracket"],
+      "bbox_min_m": [-0.33, -0.0243, 0.0], "bbox_max_m": [0.33, 0.0243, 0.4658], "dims_m": [0.66, 0.0486, 0.4658],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, plates face -Y toward camera",
+      "material_slots": ["Mat_Range_AR500_Steel"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Mount on proving-yard target rack/post beside barrels; assign box-projected Metal038 or Metal009 PBR."
+    },
+    {
+      "id": "military_jerrycan_green", "role": "env_olive_military_jerrycan",
+      "file": "episodes/how-smoke-grenade-works/assets/military_jerrycan_green.glb",
+      "source": "polyhaven", "source_id": "metal_jerrycan_green", "license": "CC0",
+      "source_name": "Olive-Drab Military Steel Jerrycan (5 modular meshes)",
+      "size_bytes": 215804, "size_mb": 0.216, "meshes": 5, "verts": 6768, "polys": 9636, "has_uv": true,
+      "mesh_names": ["metal_jerrycan_green_body", "metal_jerrycan_green_cap", "metal_jerrycan_green_fastener", "metal_jerrycan_green_latch", "metal_jerrycan_green_pin"],
+      "bbox_min_m": [-0.1802, -0.0854, 0.0], "bbox_max_m": [0.1802, 0.0854, 0.4999], "dims_m": [0.3604, 0.1708, 0.4999],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0)",
+      "material_slots": ["metal_jerrycan_green"],
+      "embedded_textures": ["metal_jerrycan_green_arm_1k (512x512)", "metal_jerrycan_green_diff_1k (512x512)", "metal_jerrycan_green_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Authentic NATO olive-drab steel jerrycan beside wooden ordnance crate."
+    },
+    {
+      "id": "chainlink_perimeter_fence", "role": "env_proving_yard_perimeter_fence",
+      "file": "episodes/how-smoke-grenade-works/assets/chainlink_perimeter_fence.glb",
+      "source": "polyhaven", "source_id": "modular_chainlink_fence", "license": "CC0",
+      "source_name": "Modular Chainlink Security Perimeter Fence (20 modular meshes)",
+      "size_bytes": 1051932, "size_mb": 1.052, "meshes": 20, "verts": 87329, "polys": 89232, "has_uv": true,
+      "mesh_names": ["modular_chainlink_fence", "modular_chainlink_fence_post", "modular_chainlink_fence_double", "modular_chainlink_fence_door_gate", "... (20 total)"],
+      "bbox_min_m": [-4.0575, -1.0746, 0.0], "bbox_max_m": [4.0576, 1.0746, 2.5229], "dims_m": [8.1151, 2.1492, 2.5229],
+      "pivot": "Base grounded at Z=0.0, X/Y centered, long axis along X (8.12m)",
+      "material_slots": ["modular_chainlink_fence_posts", "modular_chainlink_fence_wire"],
+      "embedded_textures": ["modular_chainlink_fence_posts_arm/diff/nor_gl_1k (512x512)", "modular_chainlink_fence_wire_arm/diff/nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Proving-yard perimeter security fence behind concrete Jersey barriers (Y >= 8.5m)."
+    }
+  ]
+}

@@ -91,37 +91,46 @@ Studio engineering & look-dev playbook for **`Goyal S Mo`** viral 9:16 3D Shorts
   - Compose a real multi-track MIDI score matched to the episode's genre (e.g., Contrabass, Cello ostinato, Tremolo Strings, Violins, French Horns, Brass, Choir, Timpani, Taiko) and render via **`fluidsynth` + `/usr/share/sounds/sf2/FluidR3_GM.sf2`** + concert-hall stereo reverb.
   - Cache the rendered score as portable `audio/samples/bgm_<slug>.ogg` (~500 KB) so Colab/Modal/CI rebuild deterministically without needing the 142 MB SoundFont.
   - Enforce a crisp **`250–400 ms` true digital BGM silence (`peak = 0.00000`)** across `EV["bgm_silence_start"]..EV["bgm_resume"]` right before the climax swell.
-- **Real CC0/PD Foley + Sub-Bass Layering (`gen_sfx.py` — ZERO Atari Sine Beeps)**:
-  - Layer **real curated CC0/PD WAV recordings** committed in `audio/samples/` (wind, blasts, mechanical latches, metal impacts, shatters, sub-braams) with chamber reverb, stereo motion, room-tone bed, and sub-bass (`40–80 Hz`) locked **`±1f` (`16 ms`)** to `EV`.
-- **Voiceover (`gen_voice.py`) & Broadcast Mastering**:
+- **Real CC0/PD Foley Engine (`src/studio_sfx_engine.py` + `assets/sfx_library/` — ZERO Synthetic `sin/randn` Toy SFX)**:
+  - **HARD LAW**: NEVER synthesize primary Foley with raw `np.sin()` / `np.cos()` / `rng.standard_normal()` / `randn`! ALWAYS import `src/studio_sfx_engine.py` (`place_foley`, `place_layered`, `place_bed`) drawing from the **64 genuine recorded CC0 1.0 studio WAVs** in `assets/sfx_library/` (gunshots, cannons, latches, hydraulics, explosions, glass shatters, fire, water, taser arcs, jet/rocket roars, parachute cracks, airbag blasts, body thuds) locked **`±1f` (`16 ms`)** to `EV`. Every `gen_sfx.py` MUST pass `studio_sfx_engine.audit_sfx_script()` with **0 violations**.
+- **Voiceover (`gen_voice.py`) & `@zackdfilms` Broadcast Mastering (`master_zackd_mix`)**:
   - `en-US-BrianNeural` (`edge-tts`); NEVER hard-slice (`[:max_samples]`) — use comma phrasing + `atempo <= 1.12x` + `120–220 ms` pre-twist breath + vocal EQ (`+2 dB @ 120 Hz`, `+2.5 dB @ 3.2 kHz`, de-ess). Never touch an already-approved voiceover when upgrading visuals/BGM/SFX.
-  - Master `48 kHz` stereo: vocal-pocket EQ (`250–3500 Hz`), `-9.5 dB` sidechain ducking, **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.5 dBFS`**, `AAC 320k @ 48 kHz`.
+  - Master via `studio_sfx_engine.master_zackd_mix`: forward punchy SFX (`0.84x`, NO dulling vocal-pocket EQ carve on SFX, gentle `-1.2 dB` speech duck), `-9.5 dB` BGM sidechain duck + BGM vocal-pocket EQ, **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.5 dBFS`**, `AAC 320k @ 48 kHz`.
 
 ---
 
 ## 7. Native 4K Rendering (`SageMaker` + `Colab CLI` + `Modal`), Fast-QA & Delivery (`src/colab_render_runner.py`, `src/studio_modal.py`)
 - **Primary Cloud Renderers**:
-  1. **Amazon SageMaker GPU (Custom Slim ECR `studio-blender53-gpu:latest`)**: Pre-baked Blender `5.3.0` + CUDA 12.4 + FFmpeg + `boto3` (zero `apt-get`/download). Use `ml.g5.2xlarge` (`A10G`) with `KeepAlivePeriodInSeconds=900` Warm Pool for ~25s Fast-QA → 720p preview reuse, and multi-shard On-Demand `ml.g6.12xlarge` (`4× L4`, Ada RT-core ~16s/4K frame) + `ml.g5/g6.4xlarge` (zero `KeepAlive`, max 4 concurrent instances) with interleaved striping & 1 `.tar`/shard to S3.
-  2. **Colab CLI (`colab` + `src/colab_render_runner.py`)**: Supports `--mode 4k` (`2160×3840 @ 60fps`), `1080p`, `720p`, and subframe-accurate `--fps 24` (`--render-fps` in `build_*_scene.py`, zero audio/sub drift). Uses RT-core `OPTIX + OIDN_GPU=1` (`L4`: 2 workers, `G4`: 3 workers, `T4`: 1 worker), `chunk_XXX.mp4` auto-checkpoints, local incremental chunk backups, and **zero-loss live `T4 → L4` migration**. **ALWAYS run `colab stop` immediately after downloading & SHA-256 verifying the MP4.** *(Never rotate multiple free accounts — use concurrent sessions on the single paid account for 2× chunk-sharded speed at identical CU cost.)*
-  3. **Modal Turbo (`src/studio_modal.py` / `.github/workflows/render-episode-4k.yml`)**: `gpu=["RTX-PRO-6000", "L40S"]` (`scaledown_window=15`, NEVER non-RT `A100/H100/B200`), `workers=10`, interleaved striping (`frames[i::workers]`), local NVMe `/tmp` tarballs, post-AgX `8-bit PNG` + `adaptive_threshold=0.032` (`12 spp`).
-- **Fast-QA Ladder**: Strip unused Blendkit assets once into clean cache; run local/warm GPU **Tier 1 Turbo (`540×960, 8 spp`)** for look/pose checks → **Tier 2 Fast HD (`724×1286, 12 spp`)** → **Final Native 4K (`2160×3840 @ 60fps, 12–14 spp`)**.
-- **Finishing & 1-Click Delivery (ZERO Git Branch MP4 Bloat)**: Encode `scale=2160:3840:flags=lanczos`, `unsharp=5:5:0.45:5:5:0.0`, `libx264 -preset fast, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart`. **NEVER push MP4 videos to Git branches** (including orphan `renders-*-4k` branches — avoids repo bloat and 100 MB bitrate compromises). Deliver the full uncompromised `CRF 15` Native 4K master via **Amazon S3 presigned URL** (primary) or **GitHub Releases** (`gh release`, 2 GB/file limit, zero git history bloat) + a `UserFacing: true` `.url.json` card.
+  1. **Amazon SageMaker Turbo GPU (`src/sm_turbo_runner.py` + ECR `studio-blender53-gpu:latest`)**:
+     - **Split-Channel S3 Architecture**: Heavy static assets (`hdris`, `blendkit`, `textures_ph`, `hra_organs`) stay permanently on S3 (`bundles/static_assets_v1.tar.gz`); per-run bundles pack **code+audio only (~300 KB–3 MB, `< 2s` upload)**!
+     - **ZERO Local CPU Cycles Renders Law**: NEVER run local CPU Blender Cycles renders inside subagents (wastes 8–12 min fighting over CPU cores). Subagents run ONLY fast local checks (`compileall` + `audit_animation_scene.py` + `verify_framing.py` + 3s `--dry-run`); render ALL visual QA frames together on **Warm AWS Multi-GPU**!
+     - **Multi-GPU Pool (10 Live GPUs across 4 Instances)**: `ml.g6.12xlarge` (`4× L4` = 8 OPTIX workers, ~45s QA / ~75s 720p24) + `ml.g5.12xlarge` (`4× A10G` = 8 workers) + `ml.g6.8xlarge` (`1× L4`) + `ml.g5.8xlarge` (`1× A10G`). Use `KeepAlivePeriodInSeconds=900` Warm Pool ONLY during active QA loops (`~15s` re-QA boot), and **`0` KeepAlive** on all final 720p/4K renders (`$0` idle verified).
+  2. **Colab CLI (`colab` + `src/colab_render_runner.py`)**: Supports `--mode 4k` (`2160×3840 @ 60fps`), `1080p`, `720p`, and subframe-accurate `--fps 24` (`--render-fps`, zero audio/sub drift). Uses RT-core `OPTIX + OIDN_GPU=1` (`L4`: 2w, `G4`: 3w, `T4`: 1w), `chunk_XXX.mp4` checkpoints, and **always `colab stop` immediately after SHA-256 verification**.
+  3. **Modal Turbo (`src/studio_modal.py` / `.github/workflows/render-episode-4k.yml`)**: `gpu=["RTX-PRO-6000", "L40S"]` (`scaledown_window=15`, NEVER non-RT `A100/H100/B200`), `workers=10`, interleaved striping, post-AgX `8-bit PNG` + `adaptive_threshold=0.032` (`12 spp`).
+- **Finishing & 1-Click Delivery (ZERO Git Branch MP4 Bloat)**: Encode `scale=2160:3840:flags=lanczos`, `unsharp=5:5:0.45:5:5:0.0`, `libx264 -preset fast, High@L5.2, CRF 15, yuv420p, AAC 320k @ 48 kHz, +faststart`. **NEVER push MP4 videos to Git branches** — deliver via **Amazon S3 presigned URL** (primary) or **GitHub Releases** (`gh release`) + `UserFacing: true` `.url.json` card.
 
 ---
 
 ## 8. Strict `1 Agent = 1 Focused Task` & Hard `<= 350 Lines/File` Modularity Law
 - **HARD `<= 350` LINES/FILE CAP (ZERO EXCEPTIONS)**: **NO episode file (`src/*.py`, `audio/*.py`, `render_on_modal.py`, `*.md`) may exceed `350` lines!** Split heavy modules cleanly (`*_materials.py` + `*_mat_vfx.py`; `hero_shell.py` + `hero_stages.py` + `hero_vfx.py`).
 - **1 Agent = 1 Role**: Never combine 2–3 roles in one subagent. Split cleanly across non-overlapping `<350`-line files bound by `*_contract.py`: (1) `*_contract.py + PRODUCTION_CONTRACT.md`, (2) `*_materials.py` / `*_mat_vfx.py`, (3) `*_env.py`, (4) `hero_*.py`, (5) `characters.py`, (6) `cinema_camera.py + verify_framing.py`, (7) `gen_voice.py`, (8) `gen_subtitles.py`, (9) `gen_sfx.py`, (10) `gen_bgm.py`, (11) `generate_audio.py + build_*_scene.py`.
+- **5-Stage Specialist Director Roster (Mandatory for All New Episodes)**:
+  1. **`real-asset-scout`**: Hunts real scanned/sculpted `.glb`/`.stl` models & 2K/4K PBR maps (`Blendkit`/`PolyHaven`/`NIH HRA`/`Z-Anatomy`/`Printables`/`NASA`) and stages compact episode assets in `episodes/<slug>/assets/` BEFORE geometry coding.
+  2. **`gunsmith-anatomy-director`** *(Read-Only Pre-GPU Gate)*: Audits `--dry-run` firearm/cartridge proportions (solid CNC wall-thickness cutaways, zero skeleton/birdcage rings), `0` BVH collisions, `100%` camera-to-hero raycast clearance, and zero banana-peel hair/business suits BEFORE GPU QA.
+  3. **`motion-physics-director`**: Directs one-take 9:16 camera choreography, shallow bokeh, ballistic slow-mo ramps, expressive faces, and YouTube-safe `@zackdfilms` comedic ragdoll reactions (zero pitch-black void).
+  4. **`viral-hook-audio-director`**: Audits `0–3s` Word-1 hooks, waveform-locked subtitles, orchestral FluidSynth BGM (`0.00000` climax silence), `±1f` Foley/ragdoll sync, and `-14.0 ± 0.15 LUFS` mastering.
+  5. **`zackd-qa-director`** *(Read-Only Pixel Gate)*: Pure `@zackdfilms` Full-HD pixel audit looping until `VERDICT: APPROVED`.
 
 ---
 
-## 9. Mandatory 5-Gate QA, User Presentation Standard & Roadmap Shipping
+## 9. Mandatory 5-Gate QA, Pure `@zackdfilms` QA Director Loop & Roadmap Shipping
 Pass ALL 5 gates before any full render:
 1. `python -m compileall -q src audio` + `audit_animation_scene.py` (`0 FAIL`, all files `<= 350` lines).
-2. `verify_framing.py` (`100% PASSED`) + `contract_playblast.py` (`< 3s`, `loop_err=0.00`).
+2. `verify_framing.py` (`100% PASSED`) + 3s Blender `--dry-run` (ZERO local CPU Cycles renders inside subagents!).
 3. Live `0.25s` `ffmpeg` burn-in dry-run (`subtitles.ass` + `subtitles/fonts/` + `master_audio.wav`).
-4. Audio & sync audit: `-14.0 ± 0.15 LUFS`, peak `<= -1.5 dBFS`, `±1f` `EV` sync, `250–400ms` exact `0.00000` climax BGM mute, zero truncation, manifest match.
-5. **Cycles + AgX Visual QA (`--qa-frames` + `src/qa_strip.py`, `qa_telemetry.json passed=True, 0 warnings`)**:
-   - Inspect EVERY keyframe via `view_file`: Frame-1 Mute Test, real 4K HDRI/PBR (zero muddy clouds/Voronoi webs/pink fire/floating doors/basic low-poly), warm-graded skin + catchlit eyes + real garments, zero plaques, sentence-case subs at `NDC Y = -0.560..-0.568`, in-world `Goyal S Mo` mark.
-   - **User QA Presentation Standard (ALWAYS)**: Deliver QA frames inline via a **compact (`<= 390px` desktop / `<= 450px` mobile, `<= 250 KB`, Tailwind + theme vars) interactive spotlight `<agent-embed>`** (`← Prev / Next →` + thumbnail switcher, registered via native edit) **+ a flat `UserFacing: true` Markdown artifact** showing a **labeled `4×2` HD poster grid + all individual full-res stills directly** (zero hidden carousel).
+4. Audio & sync audit (`src/studio_voice_sync.py`): `-14.0 ± 0.15 LUFS`, peak `<= -1.5 dBFS`, `±1f` `EV` sync, waveform-anchored zero-drift 1–3 word subs, `rate <= +18%`, `atempo <= 1.08`, `250–400ms` exact `0.00000` climax BGM mute.
+5. **Independent Pure `@zackdfilms` QA Director Loop (`zackd-qa-director` on Warm SageMaker FHD QA)**:
+   - Render Full-HD (`1080×1920, 20 spp`) QA grids on Warm `ml.g6.12xlarge` (`4× L4`), then invoke read-only **`zackd-qa-director`** calibrated strictly to **100% pure `@zackdfilms`** gritty photoreal science/mechanics/medical cutaway realism (ZERO cartoon/Pixar style).
+   - Every episode MUST receive **`VERDICT: APPROVED`** before final `720p24`/`4K60` rendering; any `REJECTED` episode loops through Fix Engineer -> 15s Warm re-QA -> `zackd-qa-director` re-review until `APPROVED`.
+   - **User QA Presentation Standard (ALWAYS)**: Deliver QA frames inline via a **compact (`<= 390px` desktop / `<= 450px` mobile, `<= 250 KB`, Tailwind + theme vars) interactive spotlight `<agent-embed>`** (`← Prev / Next →` + thumbnail switcher, registered via native edit) **+ a flat `UserFacing: true` Markdown artifact** showing a **labeled poster grid + all individual full-res stills directly**.
 - **Pre-Push & Roadmap ([`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md))**: Clean `*_stem.wav` & `__pycache__`, write episode `README.md`, keep `AGENTS.md < 23.5 KB`. On `"next video"`, pick the first `⬜ TODO` row, mark `🟡 IN PROGRESS` at start and `✅ 4K` on verified Native 4K delivery.

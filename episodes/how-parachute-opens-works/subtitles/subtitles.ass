@@ -1,0 +1,48 @@
+[Script Info]
+Title: how-parachute-opens-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.72,Default,,0,0,0,,Falling at one
+Dialogue: 0,0:00:00.72,0:00:01.40,Default,,0,0,0,,hundred twenty
+Dialogue: 0,0:00:01.40,0:00:02.35,Default,,0,0,0,,miles per hour
+Dialogue: 0,0:00:02.35,0:00:02.77,Default,,0,0,0,,you pull the
+Dialogue: 0,0:00:02.77,0:00:03.24,Default,,0,0,0,,ripcord
+Dialogue: 0,0:00:03.43,0:00:04.24,Default,,0,0,0,,A tiny spring
+Dialogue: 0,0:00:04.24,0:00:05.28,Default,,0,0,0,,pilot chute pops
+Dialogue: 0,0:00:05.28,0:00:05.95,Default,,0,0,0,,straight into the
+Dialogue: 0,0:00:05.95,0:00:06.60,Default,,0,0,0,,roaring wind
+Dialogue: 0,0:00:06.81,0:00:07.62,Default,,0,0,0,,Its drag yanks
+Dialogue: 0,0:00:07.62,0:00:08.31,Default,,0,0,0,,the folded main
+Dialogue: 0,0:00:08.31,0:00:09.02,Default,,0,0,0,,canopy off your
+Dialogue: 0,0:00:09.02,0:00:09.28,Default,,0,0,0,,back
+Dialogue: 0,0:00:09.49,0:00:10.27,Default,,0,0,0,,Snapping open
+Dialogue: 0,0:00:10.27,0:00:10.84,Default,,0,0,0,,now hits with
+Dialogue: 0,0:00:10.84,0:00:11.86,Default,,0,0,0,,twenty G-forces
+Dialogue: 0,0:00:11.96,0:00:12.73,Default,,0,0,0,,ripping fabric
+Dialogue: 0,0:00:12.73,0:00:13.19,Default,,0,0,0,,or bone
+Dialogue: 0,0:00:13.39,0:00:14.32,Default,,0,0,0,,Instead a small
+Dialogue: 0,0:00:14.32,0:00:15.20,Default,,0,0,0,,cloth square called
+Dialogue: 0,0:00:15.20,0:00:15.89,Default,,0,0,0,,a slider hugs
+Dialogue: 0,0:00:15.89,0:00:16.55,Default,,0,0,0,,the lines tight
+Dialogue: 0,0:00:16.77,0:00:17.72,Default,,0,0,0,,Upward wind pins
+Dialogue: 0,0:00:17.72,0:00:18.53,Default,,0,0,0,,it high letting
+Dialogue: 0,0:00:18.53,0:00:19.24,Default,,0,0,0,,air fill each
+Dialogue: 0,0:00:19.24,0:00:19.98,Default,,0,0,0,,cell slowly
+Dialogue: 0,0:00:20.37,0:00:21.13,Default,,0,0,0,,As you slow
+Dialogue: 0,0:00:21.13,0:00:21.89,Default,,0,0,0,,outward pressure
+Dialogue: 0,0:00:21.89,0:00:22.72,Default,,0,0,0,,pushes the slider
+Dialogue: 0,0:00:22.72,0:00:23.50,Default,,0,0,0,,down the lines
+Dialogue: 0,0:00:23.75,0:00:24.51,Default,,0,0,0,,The full canopy
+Dialogue: 0,0:00:24.51,0:00:25.60,Default,,0,0,0,,blooms wide leaving
+Dialogue: 0,0:00:25.60,0:00:26.43,Default,,0,0,0,,a gentle four-G
+Dialogue: 0,0:00:26.43,0:00:26.81,Default,,0,0,0,,glide

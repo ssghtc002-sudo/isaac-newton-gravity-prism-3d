@@ -1,0 +1,439 @@
+{
+  "episode": "how-claymore-mine-works",
+  "audio_version": "v1_claymore_mine_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_clacker_wire",
+      "text": "Squeezing a handheld clacker sends an electric pulse down a long firing wire.",
+      "t0": 0.08,
+      "t1": 4.1517,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Squeezing",
+          "t0": 0.092,
+          "t1": 0.6194
+        },
+        {
+          "text": "a",
+          "t0": 0.6314,
+          "t1": 0.6717
+        },
+        {
+          "text": "handheld",
+          "t0": 0.6794,
+          "t1": 1.2308
+        },
+        {
+          "text": "clacker",
+          "t0": 1.2428,
+          "t1": 1.6383
+        },
+        {
+          "text": "sends",
+          "t0": 1.6503,
+          "t1": 1.938
+        },
+        {
+          "text": "an",
+          "t0": 1.95,
+          "t1": 2.0699
+        },
+        {
+          "text": "electric",
+          "t0": 2.0819,
+          "t1": 2.5014
+        },
+        {
+          "text": "pulse",
+          "t0": 2.5134,
+          "t1": 2.8011
+        },
+        {
+          "text": "down",
+          "t0": 2.8131,
+          "t1": 3.0528
+        },
+        {
+          "text": "a",
+          "t0": 3.0648,
+          "t1": 3.1248
+        },
+        {
+          "text": "long",
+          "t0": 3.1367,
+          "t1": 3.4005
+        },
+        {
+          "text": "firing",
+          "t0": 3.4125,
+          "t1": 3.7721
+        },
+        {
+          "text": "wire",
+          "t0": 3.784,
+          "t1": 4.1197
+        }
+      ]
+    },
+    {
+      "id": "s2_blasting_cap",
+      "text": "It triggers a tiny blasting cap inside a curved Claymore mine.",
+      "t0": 4.38,
+      "t1": 7.6697,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 4.392,
+          "t1": 4.5471
+        },
+        {
+          "text": "triggers",
+          "t0": 4.5591,
+          "t1": 4.9171
+        },
+        {
+          "text": "a",
+          "t0": 4.929,
+          "t1": 4.9767
+        },
+        {
+          "text": "tiny",
+          "t0": 4.9886,
+          "t1": 5.3347
+        },
+        {
+          "text": "blasting",
+          "t0": 5.3466,
+          "t1": 5.8358
+        },
+        {
+          "text": "cap",
+          "t0": 5.8478,
+          "t1": 6.1342
+        },
+        {
+          "text": "inside",
+          "t0": 6.1461,
+          "t1": 6.5279
+        },
+        {
+          "text": "a",
+          "t0": 6.5399,
+          "t1": 6.5876
+        },
+        {
+          "text": "curved",
+          "t0": 6.5995,
+          "t1": 6.8859
+        },
+        {
+          "text": "Claymore",
+          "t0": 6.8979,
+          "t1": 7.3036
+        },
+        {
+          "text": "mine",
+          "t0": 7.3155,
+          "t1": 7.6377
+        }
+      ]
+    },
+    {
+      "id": "s3_c4_steel_balls",
+      "text": "That shock detonates a curved slab of C-4 packed behind 700 steel balls.",
+      "t0": 7.9,
+      "t1": 12.3868,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 7.912,
+          "t1": 8.1264
+        },
+        {
+          "text": "shock",
+          "t0": 8.1383,
+          "t1": 8.448
+        },
+        {
+          "text": "detonates",
+          "t0": 8.4599,
+          "t1": 8.853
+        },
+        {
+          "text": "a",
+          "t0": 8.8649,
+          "t1": 8.9125
+        },
+        {
+          "text": "curved",
+          "t0": 8.9244,
+          "t1": 9.2341
+        },
+        {
+          "text": "slab",
+          "t0": 9.246,
+          "t1": 9.5676
+        },
+        {
+          "text": "of",
+          "t0": 9.5795,
+          "t1": 9.651
+        },
+        {
+          "text": "C-4",
+          "t0": 9.6629,
+          "t1": 10.2585
+        },
+        {
+          "text": "packed",
+          "t0": 10.2704,
+          "t1": 10.592
+        },
+        {
+          "text": "behind",
+          "t0": 10.6039,
+          "t1": 10.9613
+        },
+        {
+          "text": "700",
+          "t0": 10.9731,
+          "t1": 11.6521
+        },
+        {
+          "text": "steel",
+          "t0": 11.664,
+          "t1": 11.9499
+        },
+        {
+          "text": "balls",
+          "t0": 11.9618,
+          "t1": 12.3548
+        }
+      ]
+    },
+    {
+      "id": "s4_curved_angles",
+      "text": "Because the front curves outward, every ball launches straight along its angle.",
+      "t0": 12.66,
+      "t1": 16.2133,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Because",
+          "t0": 12.672,
+          "t1": 12.9823
+        },
+        {
+          "text": "the",
+          "t0": 12.9943,
+          "t1": 13.0898
+        },
+        {
+          "text": "front",
+          "t0": 13.1017,
+          "t1": 13.3643
+        },
+        {
+          "text": "curves",
+          "t0": 13.3762,
+          "t1": 13.6747
+        },
+        {
+          "text": "outward",
+          "t0": 13.6866,
+          "t1": 14.0566
+        },
+        {
+          "text": "every",
+          "t0": 14.1521,
+          "t1": 14.367
+        },
+        {
+          "text": "ball",
+          "t0": 14.3789,
+          "t1": 14.6176
+        },
+        {
+          "text": "launches",
+          "t0": 14.6296,
+          "t1": 15.0354
+        },
+        {
+          "text": "straight",
+          "t0": 15.0473,
+          "t1": 15.3696
+        },
+        {
+          "text": "along",
+          "t0": 15.4054,
+          "t1": 15.6681
+        },
+        {
+          "text": "its",
+          "t0": 15.68,
+          "t1": 15.7993
+        },
+        {
+          "text": "angle",
+          "t0": 15.8113,
+          "t1": 16.1813
+        }
+      ]
+    },
+    {
+      "id": "s5_supersonic_fan",
+      "text": "They rip forward at supersonic speed in a wide 60-degree fan.",
+      "t0": 16.46,
+      "t1": 20.1523,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "They",
+          "t0": 16.472,
+          "t1": 16.6628
+        },
+        {
+          "text": "rip",
+          "t0": 16.6747,
+          "t1": 16.8654
+        },
+        {
+          "text": "forward",
+          "t0": 16.8774,
+          "t1": 17.2351
+        },
+        {
+          "text": "at",
+          "t0": 17.247,
+          "t1": 17.39
+        },
+        {
+          "text": "supersonic",
+          "t0": 17.402,
+          "t1": 18.0577
+        },
+        {
+          "text": "speed",
+          "t0": 18.0696,
+          "t1": 18.475
+        },
+        {
+          "text": "in",
+          "t0": 18.4869,
+          "t1": 18.6419
+        },
+        {
+          "text": "a",
+          "t0": 18.6539,
+          "t1": 18.7015
+        },
+        {
+          "text": "wide",
+          "t0": 18.7134,
+          "t1": 19.0473
+        },
+        {
+          "text": "60-degree",
+          "t0": 19.0592,
+          "t1": 19.7746
+        },
+        {
+          "text": "fan",
+          "t0": 19.7865,
+          "t1": 20.1203
+        }
+      ]
+    },
+    {
+      "id": "s6_backblast_safe",
+      "text": "Hot gas still blasts backward, yet zero steel balls fly toward the covered soldier.",
+      "t0": 20.68,
+      "t1": 25.0473,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Hot",
+          "t0": 20.692,
+          "t1": 20.9675
+        },
+        {
+          "text": "gas",
+          "t0": 20.9794,
+          "t1": 21.2549
+        },
+        {
+          "text": "still",
+          "t0": 21.2669,
+          "t1": 21.4824
+        },
+        {
+          "text": "blasts",
+          "t0": 21.4944,
+          "t1": 21.8776
+        },
+        {
+          "text": "backward",
+          "t0": 21.8896,
+          "t1": 22.3447
+        },
+        {
+          "text": "yet",
+          "t0": 22.4285,
+          "t1": 22.6081
+        },
+        {
+          "text": "zero",
+          "t0": 22.6201,
+          "t1": 22.9794
+        },
+        {
+          "text": "steel",
+          "t0": 22.9914,
+          "t1": 23.3147
+        },
+        {
+          "text": "balls",
+          "t0": 23.3267,
+          "t1": 23.6261
+        },
+        {
+          "text": "fly",
+          "t0": 23.6381,
+          "t1": 23.8776
+        },
+        {
+          "text": "toward",
+          "t0": 23.8895,
+          "t1": 24.153
+        },
+        {
+          "text": "the",
+          "t0": 24.165,
+          "t1": 24.2369
+        },
+        {
+          "text": "covered",
+          "t0": 24.2488,
+          "t1": 24.5482
+        },
+        {
+          "text": "soldier",
+          "t0": 24.5602,
+          "t1": 25.0153
+        }
+      ]
+    }
+  ]
+}

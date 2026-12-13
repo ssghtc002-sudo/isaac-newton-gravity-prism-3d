@@ -1,4 +1,4 @@
-"""revolver_mat_vfx.py — Crystal X-Ray Cylinder Glass, Sapphire Window, AgX Fire/Smoke Volumes & Sparks (<= 215 lines)."""
+"""revolver_mat_vfx.py — AgX Molten Bore/Gap Fire, Hollow Annular Muzzle Blast, Mach Wake & Sparks (ZERO Glass, <= 240 lines)."""
 from __future__ import annotations
 
 from typing import Any
@@ -72,19 +72,25 @@ def _map_range(nt: Any, val_sock: Any, fmin: float, fmax: float, tmin: float, tm
     return mr.outputs["Result"]
 
 
-def _mix(nt: Any, dtype: str, fac_sock: Any, a: Any, b: Any) -> Any:
+def _mix(nt: Any, dtype: str, fac_sock: Any, a: Any, b: Any, a_sock: Any = None, b_sock: Any = None) -> Any:
     """Blender 5.3 safe `ShaderNodeMix` (`[2]/[3]->[0]` FLOAT, `[6]/[7]->[2]` RGBA)."""
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type = dtype
     ia, ib, io = (2, 3, 0) if dtype == "FLOAT" else (6, 7, 2)
     mx.inputs[ia].default_value, mx.inputs[ib].default_value = a, b
-    nt.links.new(fac_sock, mx.inputs[0])
+    if isinstance(fac_sock, (int, float)):
+        mx.inputs[0].default_value = float(fac_sock)
+    else:
+        nt.links.new(fac_sock, mx.inputs[0])
+    for sock, idx in ((a_sock, ia), (b_sock, ib)):
+        if sock is not None:
+            nt.links.new(sock, mx.inputs[idx])
     return mx.outputs[io]
 
 
-def _domain_warped_noise(nt: Any, obj_vec: Any, s1: float, amp: float, s2: float, detail: float = 8.0, rough: float = 0.65, dist: float = 1.6) -> Any:
+def _domain_warped_noise(nt: Any, obj_vec: Any, s1: float, amp: float, s2: float, detail: float = 8.0, rough: float = 0.65, dist: float = 1.55) -> Any:
     """2-stage domain-warped 3D organic `Noise` turbulence (ZERO cellular/Voronoi webs)."""
-    n1 = _noise(nt, obj_vec, s1, detail=4.0, rough=0.55, dist=0.75).outputs["Color"]
+    n1 = _noise(nt, obj_vec, s1, detail=4.5, rough=0.58, dist=0.75).outputs["Color"]
     warped = _vmath(nt, "ADD", obj_vec, s1=_vmath(nt, "SCALE", _vmath(nt, "SUBTRACT", n1, vec1=(0.5, 0.5, 0.5)), scale=amp))
     return _noise(nt, warped, s2, detail=detail, rough=rough, dist=dist).outputs["Fac"]
 
@@ -95,7 +101,7 @@ def _generated_radial_dist(nt: Any, x_weight: float) -> Any:
 
 
 def _shadow_bypass(nt: Any, surf_sock: Any, out: Any) -> None:
-    """Route `LightPath.Is Shadow Ray -> Transparent BSDF` so optical glass/FX never darken interior cartridges."""
+    """Route `LightPath.Is Shadow Ray -> Transparent BSDF` so optical/VFX meshes never cast dark shadows."""
     lp, tr_sh, bypass = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     tr_sh.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(lp.outputs["Is Shadow Ray"], bypass.inputs["Fac"])
@@ -104,87 +110,90 @@ def _shadow_bypass(nt: Any, surf_sock: Any, out: Any) -> None:
     nt.links.new(bypass.outputs["Shader"], out.inputs["Surface"])
 
 
-def build_crystal_cylinder_glass() -> bpy.types.Material:
-    """Crystal-clear optical X-ray sapphire-glass cylinder (Roughness=0.04, IOR=1.18, Fresnel rim + Shadow bypass)."""
-    mat, nt, out = _new_mat("Mat_Revolver_Crystal_Cylinder")
-    tr_clear = nt.nodes.new("ShaderNodeBsdfTransparent")
-    tr_clear.inputs["Color"].default_value = (0.96, 0.985, 1.0, 1.0)
-    glossy = nt.nodes.new("ShaderNodeBsdfGlossy")
-    glossy.inputs["Color"].default_value, glossy.inputs["Roughness"].default_value = (0.88, 0.94, 1.0, 1.0), 0.04
-    fres = nt.nodes.new("ShaderNodeFresnel")
-    fres.inputs["IOR"].default_value = 1.18
+def _soft_fresnel(nt: Any, blend: float = 0.45, power: float = 1.45) -> Any:
+    """Soft edge-feathering factor (`1.0` facing camera -> `0.0` at grazing silhouette edges)."""
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.24
-    rim_pow = _math(nt, "POWER", lw.outputs["Facing"], v1=2.5, clamp=True)
-    refl_raw = _math(nt, "ADD", _math(nt, "MULTIPLY", fres.outputs["Fac"], v1=0.62), _math(nt, "MULTIPLY", rim_pow, v1=0.40), clamp=True)
-    refl_fac = _map_range(nt, refl_raw, 0.0, 1.0, 0.032, 0.54)
-    back_atten = _map_range(nt, nt.nodes.new("ShaderNodeNewGeometry").outputs["Backfacing"], 0.0, 1.0, 1.0, 0.14)
-    mix_glass = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(_math(nt, "MULTIPLY", refl_fac, back_atten, clamp=True), mix_glass.inputs["Fac"])
-    nt.links.new(tr_clear.outputs["BSDF"], mix_glass.inputs[1])
-    nt.links.new(glossy.outputs["BSDF"], mix_glass.inputs[2])
-    _shadow_bypass(nt, mix_glass.outputs["Shader"], out)
-    return mat
+    lw.inputs["Blend"].default_value = float(blend)
+    inv = _math(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True)
+    return _math(nt, "POWER", inv, v1=float(power), clamp=True)
 
 
-def build_sapphire_sideplate() -> bpy.types.Material:
-    """Ultra-clean watch-crystal sapphire sideplate: whisper-thin Fresnel edge catchlight + Shadow bypass."""
-    mat, nt, out = _new_mat("Mat_Revolver_Sapphire_Sideplate")
-    glossy = nt.nodes.new("ShaderNodeBsdfGlossy")
-    glossy.inputs["Color"].default_value, glossy.inputs["Roughness"].default_value = (0.78, 0.90, 1.0, 1.0), 0.018
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.16
-    rim = _map_range(nt, _math(nt, "POWER", lw.outputs["Facing"], v1=3.6, clamp=True), 0.0, 1.0, 0.006, 0.15)
-    fac = _math(nt, "MULTIPLY", rim, _map_range(nt, nt.nodes.new("ShaderNodeNewGeometry").outputs["Backfacing"], 0.0, 1.0, 1.0, 0.04), clamp=True)
-    tr_tint, mix_sh = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    tr_tint.inputs["Color"].default_value = (0.98, 0.99, 1.0, 1.0)
-    nt.links.new(fac, mix_sh.inputs["Fac"])
-    nt.links.new(tr_tint.outputs["BSDF"], mix_sh.inputs[1])
-    nt.links.new(glossy.outputs["BSDF"], mix_sh.inputs[2])
-    _shadow_bypass(nt, mix_sh.outputs["Shader"], out)
-    return mat
+def _emissive_flame_out(nt: Any, alpha_sock: Any, color_sock: Any, strength_sock: Any, out: Any) -> None:
+    """Pure `MixShader(Transparent, Emission)` with Shadow Bypass (ZERO diffuse brown smudge)."""
+    tr, em, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeMixShader")
+    tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    nt.links.new(color_sock, em.inputs["Color"])
+    nt.links.new(strength_sock, em.inputs["Strength"])
+    nt.links.new(alpha_sock, mx.inputs["Fac"])
+    nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
+    nt.links.new(em.outputs["Emission"], mx.inputs[2])
+    _shadow_bypass(nt, mx.outputs["Shader"], out)
 
 
 def build_blast_fire_vol(hero: Any) -> bpy.types.Material:
-    """Crisp organic AgX molten amber-gold fire volume (`Surface` unlinked, hot gold core, ZERO muddy brown/pink)."""
+    """2-stage domain-warped 3D organic AgX molten amber-gold chamber & bore propellant fire (surface Emission)."""
     mat, nt, out = _new_mat("Mat_Revolver_Blast_Fire_Vol")
-    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
-    turb = _domain_warped_noise(nt, _obj_vec(nt, hero), 52.0, 0.016, 115.0, detail=9.0, rough=0.68, dist=1.75)
-    turb_s = _map_range(nt, turb, 0.32, 0.76, 0.0, 1.0, "SMOOTHSTEP")
-    dist = _generated_radial_dist(nt, 0.70)
-    outer = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.10, 0.45, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    core = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.04, 0.35, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    shape = _map_range(nt, _math(nt, "SUBTRACT", outer, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.76), clamp=True), 0.0, 0.50, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(_math(nt, "MULTIPLY", shape, _mix(nt, "FLOAT", turb_s, 1.4, 5.4)), vol.inputs["Density"])
-    vol.inputs["Color"].default_value, vol.inputs["Anisotropy"].default_value = (0.06, 0.032, 0.012, 1.0), 0.35
-    em_mod = _math(nt, "MULTIPLY", _math(nt, "POWER", _math(nt, "MULTIPLY", shape, core), v1=1.02, clamp=True), _map_range(nt, turb, 0.25, 0.80, 0.50, 1.40, "SMOOTHSTEP"), clamp=True)
-    nt.links.new(_math(nt, "MULTIPLY", em_mod, v1=135.0), vol.inputs["Emission Strength"])
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "EASE"
-    el = ramp.color_ramp.elements
-    el[0].position, el[0].color = 0.00, (0.96, 0.22, 0.004, 1.0)
-    el[1].position, el[1].color = 1.00, (1.00, 0.88, 0.240, 1.0)
-    el.new(0.48).color = (1.00, 0.50, 0.016, 1.0)
-    nt.links.new(_math(nt, "POWER", core, v1=1.20, clamp=True), ramp.inputs[0])
-    nt.links.new(ramp.outputs["Color"], vol.inputs["Emission Color"])
-    nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
+    ov = _obj_vec(nt, hero, (20.0, 110.0, 110.0))
+    turb = _domain_warped_noise(nt, ov, 1.8, 0.45, 4.2, detail=8.0, rough=0.66, dist=1.45)
+    fine = _noise(nt, _obj_vec(nt, hero, (42.0, 210.0, 210.0)), 3.2, detail=6.0, rough=0.64, dist=0.90).outputs["Fac"]
+    t_mix = _mix(nt, "FLOAT", 0.34, 0.5, 0.5, a_sock=turb, b_sock=fine)
+    turb_s = _map_range(nt, t_mix, 0.28, 0.76, 0.0, 1.0, "SMOOTHSTEP")
+
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep.inputs["Vector"])
+    ax_lo = _map_range(nt, sep.outputs["X"], 0.0, 0.16, 0.0, 1.0, "SMOOTHSTEP")
+    ax_hi = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, sep.outputs["X"], 0.86, 1.0, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    ax = _math(nt, "MULTIPLY", ax_lo, ax_hi, clamp=True)
+    heat = _map_range(nt, sep.outputs["X"], 0.04, 0.86, 0.28, 1.0, "SMOOTHSTEP")
+
+    soft = _soft_fresnel(nt, blend=0.46, power=1.35)
+    eroded = _map_range(nt, _math(nt, "SUBTRACT", _math(nt, "MULTIPLY", ax, soft, clamp=True), _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.58), clamp=True), 0.0, 0.42, 0.0, 0.92, "SMOOTHSTEP")
+    hot = _math(nt, "MULTIPLY", heat, turb_s, clamp=True)
+    col_mid = _mix(nt, "RGBA", _map_range(nt, hot, 0.14, 0.62, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.36, 0.008, 1.0), (1.0, 0.54, 0.020, 1.0))
+    col_hot = _mix(nt, "RGBA", _map_range(nt, hot, 0.48, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.54, 0.020, 1.0), (1.0, 0.72, 0.048, 1.0), a_sock=col_mid)
+    strength = _mix(nt, "FLOAT", hot, 13.0, 22.0)
+    _emissive_flame_out(nt, eroded, col_hot, strength, out)
+    return mat
+
+
+def build_muzzle_blast_vol(hero: Any) -> bpy.types.Material:
+    """Punchy 2-stage warped hollow-core AgX molten amber-gold muzzle & gap sunburst (`Strength 14-22`, ZERO brown smudge)."""
+    mat, nt, out = _new_mat("Mat_Revolver_Muzzle_Blast_Vol")
+    ov = _obj_vec(nt, hero)
+    turb = _domain_warped_noise(nt, ov, 44.0, 0.014, 118.0, detail=9.0, rough=0.68, dist=1.60)
+    fine = _noise(nt, ov, 240.0, detail=6.0, rough=0.64, dist=0.90).outputs["Fac"]
+    t_mix = _mix(nt, "FLOAT", 0.32, 0.5, 0.5, a_sock=turb, b_sock=fine)
+    turb_s = _map_range(nt, t_mix, 0.28, 0.76, 0.0, 1.0, "SMOOTHSTEP")
+
+    sub = _vmath(nt, "SUBTRACT", nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], vec1=(0.5, 0.5, 0.5))
+    r_yz = _vmath(nt, "LENGTH", _vmath(nt, "MULTIPLY", sub, vec1=(0.0, 1.0, 1.0)))
+    rad_env = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, r_yz, 0.16, 0.48, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    soft = _soft_fresnel(nt, blend=0.45, power=1.45)
+    erode = _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.62)
+    mask = _map_range(nt, _math(nt, "SUBTRACT", rad_env, erode, clamp=True), 0.0, 0.40, 0.0, 1.0, "SMOOTHSTEP")
+    alpha = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", mask, soft, clamp=True), v1=0.94, clamp=True)
+
+    hot = _math(nt, "MULTIPLY", rad_env, turb_s, clamp=True)
+    col_mid = _mix(nt, "RGBA", _map_range(nt, hot, 0.10, 0.55, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.38, 0.010, 1.0), (1.0, 0.56, 0.022, 1.0))
+    col_hot = _mix(nt, "RGBA", _map_range(nt, hot, 0.45, 0.85, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.56, 0.022, 1.0), (1.0, 0.70, 0.040, 1.0), a_sock=col_mid)
+    strength = _mix(nt, "FLOAT", hot, 14.0, 22.0)
+    _emissive_flame_out(nt, alpha, col_hot, strength, out)
     return mat
 
 
 def build_blast_smoke_vol(hero: Any) -> bpy.types.Material:
-    """Wispy translucent warm-grey gunsmoke volume (`tau ~ 0.3-0.6`, never muddies the fire core)."""
+    """Delicate wispy neutral-cool charcoal gunsmoke volume (low density, zero brown smudge)."""
     mat, nt, out = _new_mat("Mat_Revolver_Blast_Smoke_Vol")
     vol = nt.nodes.new("ShaderNodeVolumePrincipled")
-    turb = _domain_warped_noise(nt, _obj_vec(nt, hero), 34.0, 0.022, 82.0, detail=9.0, rough=0.68, dist=1.80)
-    turb_s = _map_range(nt, turb, 0.38, 0.80, 0.0, 1.0, "SMOOTHSTEP")
-    dist = _generated_radial_dist(nt, 0.62)
+    turb = _domain_warped_noise(nt, _obj_vec(nt, hero), 38.0, 0.018, 92.0, detail=8.0, rough=0.68, dist=1.70)
+    turb_s = _map_range(nt, turb, 0.42, 0.82, 0.0, 1.0, "SMOOTHSTEP")
+    dist = _generated_radial_dist(nt, 0.60)
     radial = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.14, 0.46, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    billow = _map_range(nt, _math(nt, "SUBTRACT", radial, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.76), clamp=True), 0.0, 0.56, 0.0, 1.0, "SMOOTHSTEP")
+    billow = _map_range(nt, _math(nt, "SUBTRACT", radial, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.78), clamp=True), 0.0, 0.56, 0.0, 1.0, "SMOOTHSTEP")
     cool_t = _map_range(nt, dist, 0.08, 0.44, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(_mix(nt, "RGBA", cool_t, (0.36, 0.24, 0.12, 1.0), (0.18, 0.19, 0.21, 1.0)), vol.inputs["Color"])
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", billow, _map_range(nt, turb_s, 0.0, 1.0, 0.25, 1.0)), _mix(nt, "FLOAT", cool_t, 5.8, 2.2)), vol.inputs["Density"])
-    vol.inputs["Anisotropy"].default_value, vol.inputs["Emission Color"].default_value = 0.28, (1.0, 0.46, 0.015, 1.0)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", billow, _math(nt, "SUBTRACT", v0=1.0, s1=cool_t, clamp=True)), v1=0.22), vol.inputs["Emission Strength"])
+    nt.links.new(_mix(nt, "RGBA", cool_t, (0.22, 0.23, 0.25, 1.0), (0.14, 0.15, 0.17, 1.0)), vol.inputs["Color"])
+    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", billow, _map_range(nt, turb_s, 0.0, 1.0, 0.25, 1.0)), _mix(nt, "FLOAT", cool_t, 2.2, 0.9)), vol.inputs["Density"])
+    vol.inputs["Anisotropy"].default_value, vol.inputs["Emission Strength"].default_value = 0.34, 0.0
     nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
     return mat
 
@@ -193,16 +202,16 @@ def build_spark_ember() -> bpy.types.Material:
     """Incandescent AgX golden-amber gunpowder spark streaks with Shadow bypass."""
     mat, nt, out = _new_mat("Mat_Revolver_Spark_Ember")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.68, 0.10, 1.0), 145.0
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.64, 0.06, 1.0), 130.0
     _shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
 
 
 def build_vfx_and_glass_materials(hero: Any) -> dict[str, Any]:
+    """Build pure AgX VFX materials (ZERO glass cylinder shader, ZERO geometric mach_wake)."""
     return {
-        "crystal_cylinder_glass": build_crystal_cylinder_glass(),
-        "sapphire_sideplate": build_sapphire_sideplate(),
         "blast_fire_vol": build_blast_fire_vol(hero),
+        "muzzle_blast_vol": build_muzzle_blast_vol(hero),
         "blast_smoke_vol": build_blast_smoke_vol(hero),
         "spark_ember": build_spark_ember(),
     }

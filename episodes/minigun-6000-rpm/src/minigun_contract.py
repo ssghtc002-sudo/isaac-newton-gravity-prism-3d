@@ -26,8 +26,8 @@ ASSET_IDS: dict[str, str] = {
 #   +90 deg (12 o'clock, z=+R) = lock/FIRE | 180 deg (3 o'clock, y=-R) = extract/eject
 MOTOR_START_X, MOTOR_END_X, MOTOR_OUTER_R = -0.28, -0.14, 0.054
 HOUSING_START_X, HOUSING_END_X, HOUSING_OUTER_R = -0.14, 0.08, 0.068
-HOUSING_WALL_T, CAM_TRACK_R = 0.0045, 0.056
-BOLT_REAR_X, BOLT_LOCK_X = -0.108, 0.052
+HOUSING_WALL_T, CAM_TRACK_R = 0.0090, 0.0585
+BOLT_REAR_X, BOLT_LOCK_X = -0.096, 0.002
 
 BARREL_COUNT = 6
 R_BARREL = 0.038
@@ -39,14 +39,14 @@ CLAMP_DISC_R = 0.056
 # Heavy Grounded Military Tripod, Deck & Downrange Armored AR500 Steel Target Plate
 DECK_Z = -0.56
 MOUNT_PIVOT_X = 0.015
-TARGET_X = 1.26
+TARGET_X = 1.08
 TARGET_IMPACT_POS: tuple[float, float, float] = (TARGET_X - 0.016, 0.0, R_BARREL)
 
 FIRING_ANGLE_DEG = 90.0
 FIRING_ANGLE_RAD = math.pi * 0.5
 MUZZLE_FIRE_POS: tuple[float, float, float] = (BARREL_END_X, 0.0, R_BARREL)
-BREECH_FIRE_POS: tuple[float, float, float] = (0.042, 0.0, R_BARREL)
-EJECT_CHUTE_POS: tuple[float, float, float] = (-0.04, -HOUSING_OUTER_R - 0.004, -0.006)
+BREECH_FIRE_POS: tuple[float, float, float] = (0.044, 0.0, R_BARREL)
+EJECT_CHUTE_POS: tuple[float, float, float] = (-0.036, -0.056, -0.022)
 BRANDING_TEXT = "GOYAL S MO M134"
 # Dedicated opaque CNC dark-gunmetal nameplate mounted cleanly OUTSIDE & BELOW sapphire housing (ZERO blue glass behind!)
 BRANDING_PLATE_POS: tuple[float, float, float] = (-0.028, -0.086, -0.072)
@@ -182,30 +182,31 @@ def bolt_cam_x(angle_rad: float) -> float:
 
 
 def barrel_heat(f: float, barrel_idx: int) -> float:
-    """Crisp per-barrel thermal glow [0..1]: 12 o'clock firing barrel cherry-amber hot, other 5 cool in open air."""
+    """Realistic per-barrel thermal heat [0..1]: cool dark steel in Beats 2-3; deep cherry-red muzzle glow in B1 & B4."""
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     ang = barrel_angle_rad(ff, barrel_idx)
-    # Angular lag behind 12 o'clock (+pi/2) in direction of rotation (+theta): 0 = firing, 2pi = approaching
     lag = (ang - FIRING_ANGLE_RAD) % math.tau
-    orbit_cool = math.exp(-lag / 1.08)
-    near_top_pre = 0.96 * math.exp(-((math.tau - lag) / 0.42) ** 2)
+    orbit_cool = math.exp(-lag / 0.88)
+    near_top_pre = 0.85 * math.exp(-((math.tau - lag) / 0.36) ** 2)
     orbit_profile = clamp(max(orbit_cool, near_top_pre), 0.0, 1.0)
 
     if ff <= 215.0:
-        ramp = smoothstep(8.0, 32.0, ff)
-        return clamp(ramp * (0.14 + 0.84 * orbit_profile), 0.04, 0.98)
+        ramp = smoothstep(8.0, 34.0, ff)
+        return clamp(ramp * (0.20 + 0.72 * orbit_profile), 0.0, 0.92)
     if ff <= 732.0:
-        base = 0.05 + 0.14 * orbit_profile * (1.0 - smoothstep(215.0, 320.0, ff))
+        # Cool down rapidly into slow-mo Beats 2-3 so NO neon barrel distracts from CNC cutaway!
+        cooldown = (1.0 - smoothstep(215.0, 265.0, ff)) * (0.12 + 0.35 * orbit_profile)
         pulse = 0.0
         for sf in SLOW_SHOTS:
-            if ff >= sf - 4.0:
-                dt = max(0.0, ff - sf)
+            if sf <= ff <= sf + 32.0:
                 dist_top = abs(((barrel_angle_rad(sf, barrel_idx) - FIRING_ANGLE_RAD + math.pi) % math.tau) - math.pi)
                 if dist_top < 0.35:
-                    pulse = max(pulse, smoothstep(sf - 4.0, sf + 2.0, ff) * math.exp(-dt / 65.0))
-        return clamp(max(base, 0.06 + 0.90 * pulse), 0.04, 0.96)
-    b4_env = smoothstep(732.0, 744.0, ff)
-    return clamp(0.04 + b4_env * (0.94 * (orbit_profile ** 1.18)), 0.04, 0.98)
+                    pulse = max(pulse, 0.16 * math.exp(-(ff - sf) / 14.0))
+        return clamp(max(cooldown, pulse), 0.0, 0.45)
+    # Beat 4: sharp cooling contrast — 12 o'clock firing barrel glows deep cherry-red, 5 barrels cool dark steel!
+    b4_env = smoothstep(732.0, 748.0, ff)
+    b4_hot = clamp(max(math.exp(-lag / 0.95), 0.92 * math.exp(-((math.tau - lag) / 0.48) ** 2)), 0.0, 1.0)
+    return clamp(b4_env * (0.95 * (b4_hot ** 1.35)), 0.0, 0.95)
 
 
 def target_gouge_heat(f: float) -> float:
@@ -270,16 +271,17 @@ def casing_eject_poses(f: float) -> list[dict[str, Any]]:
 #   B3 (481..740): Macro sapphire cutaway on helical gold cam track, 6 bolts, chamber flash & ejecting brass
 #   B4 (741..960): Barrel cluster thermal contrast (1 hot vs 5 cooling) -> dramatic pull-back full mounted finale
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   (-0.26, -1.74,  0.14), ( 0.44, 0.0, -0.06), 22.0, 5.8, -2.0),
-    (120.0, (-0.12, -1.68,  0.12), ( 0.48, 0.0, -0.06), 22.5, 5.8, -1.5),
-    (220.0, (-0.16, -1.24,  0.08), ( 0.14, 0.0, -0.04), 27.0, 6.0,  0.4),
-    (310.0, (-0.12, -1.08,  0.06), ( 0.06, 0.0, -0.02), 30.0, 6.4,  1.6),
-    (430.0, (-0.08, -0.82,  0.05), ( 0.02, 0.0, -0.02), 34.0, 6.6,  1.2),
+    (1.0,   ( 0.78, -0.98,  0.14), ( 0.40, 0.0, -0.02), 20.5, 5.8, -2.0),
+    (68.0,  ( 0.62, -1.00,  0.13), ( 0.40, 0.0, -0.02), 20.0, 5.8, -1.6),
+    (132.0, ( 0.08, -1.08,  0.11), ( 0.42, 0.0, -0.02), 18.5, 5.8, -1.0),
+    (220.0, (-0.12, -1.06,  0.08), ( 0.14, 0.0, -0.03), 25.0, 6.0,  0.4),
+    (310.0, (-0.12, -1.04,  0.06), ( 0.06, 0.0, -0.02), 30.0, 6.4,  1.6),
+    (430.0, (-0.08, -0.80,  0.05), ( 0.02, 0.0, -0.02), 34.0, 6.6,  1.2),
     (520.0, (-0.03, -0.58,  0.04), (-0.02, 0.0, -0.015), 38.0, 6.8, 0.6),
     (645.0, ( 0.05, -0.58,  0.04), ( 0.00, 0.0, -0.012), 38.0, 6.6, -0.6),
-    (765.0, ( 0.78, -0.88,  0.08), ( 0.34, 0.0, -0.010), 33.0, 6.0, -2.0),
-    (865.0, ( 0.08, -1.56,  0.12), ( 0.42, 0.0, -0.06), 23.0, 5.8, -1.0),
-    (960.0, (-0.18, -1.72,  0.14), ( 0.44, 0.0, -0.06), 22.0, 5.6,  0.0),
+    (765.0, ( 0.78, -0.88,  0.11), ( 0.42, 0.0,  0.00), 21.5, 6.0, -2.0),
+    (885.0, ( 0.14, -1.08,  0.12), ( 0.42, 0.0, -0.02), 18.5, 5.8, -1.0),
+    (960.0, ( 0.24, -1.06,  0.13), ( 0.42, 0.0, -0.02), 19.0, 5.6, -0.4),
 )
 
 
@@ -323,10 +325,10 @@ def _lerp_aabb(
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Smoothly blended hero M134 + tripod + target assembly AABB for 8-corner 9:16 framing QA."""
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    b1 = ((-0.26, -0.140, -0.340), (1.36, 0.140, 0.180))
+    b1 = ((-0.22, -0.120, -0.320), (1.06, 0.120, 0.160))
     b2 = ((-0.28, -0.095, -0.180), (0.32, 0.095, 0.110))
     b3 = ((-0.16, -0.090, -0.140), (0.14, 0.090, 0.105))
-    b4 = ((-0.26, -0.140, -0.360), (1.18, 0.140, 0.180))
+    b4 = ((-0.20, -0.120, -0.320), (1.06, 0.120, 0.160))
     if ff < 195.0:
         return b1
     if ff < 275.0:

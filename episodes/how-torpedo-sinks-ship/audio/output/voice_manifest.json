@@ -1,0 +1,579 @@
+{
+  "episode": "how-torpedo-sinks-ship",
+  "audio_version": "v1_torpedo_sinks_ship_32s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 32.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_no_side_hit",
+      "text": "A modern torpedo never even hits a warship's armored side.",
+      "t0": 0.06,
+      "t1": 3.2916,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.072,
+          "t1": 0.2111
+        },
+        {
+          "text": "modern",
+          "t0": 0.2227,
+          "t1": 0.5704
+        },
+        {
+          "text": "torpedo",
+          "t0": 0.582,
+          "t1": 1.092
+        },
+        {
+          "text": "never",
+          "t0": 1.1037,
+          "t1": 1.4862
+        },
+        {
+          "text": "even",
+          "t0": 1.5325,
+          "t1": 1.7528
+        },
+        {
+          "text": "hits",
+          "t0": 1.7643,
+          "t1": 1.9962
+        },
+        {
+          "text": "a",
+          "t0": 2.0078,
+          "t1": 2.0541
+        },
+        {
+          "text": "warship's",
+          "t0": 2.0657,
+          "t1": 2.5294
+        },
+        {
+          "text": "armored",
+          "t0": 2.541,
+          "t1": 2.8887
+        },
+        {
+          "text": "side",
+          "t0": 2.9003,
+          "t1": 3.2596
+        }
+      ]
+    },
+    {
+      "id": "s2_dives_underneath",
+      "text": "Instead, it dives right underneath without ever touching the hull.",
+      "t0": 3.42,
+      "t1": 6.3918,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 3.432,
+          "t1": 3.9602
+        },
+        {
+          "text": "it",
+          "t0": 3.9946,
+          "t1": 4.052
+        },
+        {
+          "text": "dives",
+          "t0": 4.0635,
+          "t1": 4.339
+        },
+        {
+          "text": "right",
+          "t0": 4.3505,
+          "t1": 4.5687
+        },
+        {
+          "text": "underneath",
+          "t0": 4.5801,
+          "t1": 5.0279
+        },
+        {
+          "text": "without",
+          "t0": 5.0394,
+          "t1": 5.4068
+        },
+        {
+          "text": "ever",
+          "t0": 5.4183,
+          "t1": 5.6135
+        },
+        {
+          "text": "touching",
+          "t0": 5.625,
+          "t1": 5.9465
+        },
+        {
+          "text": "the",
+          "t0": 5.958,
+          "t1": 6.0154
+        },
+        {
+          "text": "hull",
+          "t0": 6.0268,
+          "t1": 6.3598
+        }
+      ]
+    },
+    {
+      "id": "s3_magnetic_fuse",
+      "text": "Inside its nose, a magnetic fuse senses the massive steel keel passing overhead.",
+      "t0": 6.58,
+      "t1": 10.7639,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 6.592,
+          "t1": 6.9874
+        },
+        {
+          "text": "its",
+          "t0": 6.999,
+          "t1": 7.1269
+        },
+        {
+          "text": "nose",
+          "t0": 7.1386,
+          "t1": 7.4758
+        },
+        {
+          "text": "a",
+          "t0": 7.5107,
+          "t1": 7.5572
+        },
+        {
+          "text": "magnetic",
+          "t0": 7.5688,
+          "t1": 8.0107
+        },
+        {
+          "text": "fuse",
+          "t0": 8.0224,
+          "t1": 8.3131
+        },
+        {
+          "text": "senses",
+          "t0": 8.3247,
+          "t1": 8.7317
+        },
+        {
+          "text": "the",
+          "t0": 8.7434,
+          "t1": 8.8248
+        },
+        {
+          "text": "massive",
+          "t0": 8.8364,
+          "t1": 9.255
+        },
+        {
+          "text": "steel",
+          "t0": 9.2666,
+          "t1": 9.6155
+        },
+        {
+          "text": "keel",
+          "t0": 9.6271,
+          "t1": 9.8713
+        },
+        {
+          "text": "passing",
+          "t0": 9.883,
+          "t1": 10.3016
+        },
+        {
+          "text": "overhead",
+          "t0": 10.3133,
+          "t1": 10.7319
+        }
+      ]
+    },
+    {
+      "id": "s4_open_water_blast",
+      "text": "Directly beneath the middle, its warhead explodes in open water.",
+      "t0": 11.02,
+      "t1": 14.2346,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Directly",
+          "t0": 11.032,
+          "t1": 11.5047
+        },
+        {
+          "text": "beneath",
+          "t0": 11.5162,
+          "t1": 11.8852
+        },
+        {
+          "text": "the",
+          "t0": 11.8967,
+          "t1": 11.9544
+        },
+        {
+          "text": "middle",
+          "t0": 11.9659,
+          "t1": 12.3003
+        },
+        {
+          "text": "its",
+          "t0": 12.3348,
+          "t1": 12.4732
+        },
+        {
+          "text": "warhead",
+          "t0": 12.4847,
+          "t1": 12.8537
+        },
+        {
+          "text": "explodes",
+          "t0": 12.8652,
+          "t1": 13.361
+        },
+        {
+          "text": "in",
+          "t0": 13.3725,
+          "t1": 13.5916
+        },
+        {
+          "text": "open",
+          "t0": 13.6031,
+          "t1": 13.8221
+        },
+        {
+          "text": "water",
+          "t0": 13.8337,
+          "t1": 14.2026
+        }
+      ]
+    },
+    {
+      "id": "s5_gas_bubble_heave",
+      "text": "That blast creates a gigantic gas bubble, heaving the ship's center upward.",
+      "t0": 14.44,
+      "t1": 17.9556,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 14.452,
+          "t1": 14.6712
+        },
+        {
+          "text": "blast",
+          "t0": 14.6827,
+          "t1": 14.9826
+        },
+        {
+          "text": "creates",
+          "t0": 14.9941,
+          "t1": 15.3632
+        },
+        {
+          "text": "a",
+          "t0": 15.3747,
+          "t1": 15.4208
+        },
+        {
+          "text": "gigantic",
+          "t0": 15.4324,
+          "t1": 15.9975
+        },
+        {
+          "text": "gas",
+          "t0": 16.009,
+          "t1": 16.2628
+        },
+        {
+          "text": "bubble",
+          "t0": 16.2743,
+          "t1": 16.5857
+        },
+        {
+          "text": "heaving",
+          "t0": 16.6203,
+          "t1": 16.8395
+        },
+        {
+          "text": "the",
+          "t0": 16.851,
+          "t1": 16.9087
+        },
+        {
+          "text": "ship's",
+          "t0": 16.9202,
+          "t1": 17.1855
+        },
+        {
+          "text": "center",
+          "t0": 17.197,
+          "t1": 17.5777
+        },
+        {
+          "text": "upward",
+          "t0": 17.5892,
+          "t1": 17.9236
+        }
+      ]
+    },
+    {
+      "id": "s6_hydrostatic_void",
+      "text": "A second later, crushing ocean pressure collapses that bubble into a void.",
+      "t0": 18.22,
+      "t1": 22.0494,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 18.232,
+          "t1": 18.382
+        },
+        {
+          "text": "second",
+          "t0": 18.3936,
+          "t1": 18.7167
+        },
+        {
+          "text": "later",
+          "t0": 18.7283,
+          "t1": 19.063
+        },
+        {
+          "text": "crushing",
+          "t0": 19.1091,
+          "t1": 19.5246
+        },
+        {
+          "text": "ocean",
+          "t0": 19.5361,
+          "t1": 19.8362
+        },
+        {
+          "text": "pressure",
+          "t0": 19.8477,
+          "t1": 20.2286
+        },
+        {
+          "text": "collapses",
+          "t0": 20.2401,
+          "t1": 20.7826
+        },
+        {
+          "text": "that",
+          "t0": 20.7941,
+          "t1": 20.9672
+        },
+        {
+          "text": "bubble",
+          "t0": 20.9787,
+          "t1": 21.2788
+        },
+        {
+          "text": "into",
+          "t0": 21.2903,
+          "t1": 21.5904
+        },
+        {
+          "text": "a",
+          "t0": 21.602,
+          "t1": 21.642
+        },
+        {
+          "text": "void",
+          "t0": 21.6481,
+          "t1": 22.0174
+        }
+      ]
+    },
+    {
+      "id": "s7_water_hammer_whip",
+      "text": "Water blasts upward like a hammer, whipping the heavy hull violently.",
+      "t0": 22.52,
+      "t1": 25.6518,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Water",
+          "t0": 22.532,
+          "t1": 22.8649
+        },
+        {
+          "text": "blasts",
+          "t0": 22.8763,
+          "t1": 23.2322
+        },
+        {
+          "text": "upward",
+          "t0": 23.2437,
+          "t1": 23.5421
+        },
+        {
+          "text": "like",
+          "t0": 23.5536,
+          "t1": 23.7143
+        },
+        {
+          "text": "a",
+          "t0": 23.7258,
+          "t1": 23.7658
+        },
+        {
+          "text": "hammer",
+          "t0": 23.7602,
+          "t1": 24.1275
+        },
+        {
+          "text": "whipping",
+          "t0": 24.2309,
+          "t1": 24.4604
+        },
+        {
+          "text": "the",
+          "t0": 24.4719,
+          "t1": 24.5293
+        },
+        {
+          "text": "heavy",
+          "t0": 24.5408,
+          "t1": 24.8048
+        },
+        {
+          "text": "hull",
+          "t0": 24.8163,
+          "t1": 25.0458
+        },
+        {
+          "text": "violently",
+          "t0": 25.1033,
+          "t1": 25.6198
+        }
+      ]
+    },
+    {
+      "id": "s8_steel_spine_snaps",
+      "text": "Bent past its limit, the giant ship's steel spine snaps clean in half.",
+      "t0": 25.92,
+      "t1": 29.6148,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Bent",
+          "t0": 25.932,
+          "t1": 26.2296
+        },
+        {
+          "text": "past",
+          "t0": 26.241,
+          "t1": 26.5271
+        },
+        {
+          "text": "its",
+          "t0": 26.5386,
+          "t1": 26.653
+        },
+        {
+          "text": "limit",
+          "t0": 26.6645,
+          "t1": 26.9506
+        },
+        {
+          "text": "the",
+          "t0": 26.9734,
+          "t1": 27.0764
+        },
+        {
+          "text": "giant",
+          "t0": 27.0879,
+          "t1": 27.4198
+        },
+        {
+          "text": "ship's",
+          "t0": 27.4312,
+          "t1": 27.6944
+        },
+        {
+          "text": "steel",
+          "t0": 27.7059,
+          "t1": 28.0149
+        },
+        {
+          "text": "spine",
+          "t0": 28.0263,
+          "t1": 28.3926
+        },
+        {
+          "text": "snaps",
+          "t0": 28.404,
+          "t1": 28.8045
+        },
+        {
+          "text": "clean",
+          "t0": 28.816,
+          "t1": 29.1021
+        },
+        {
+          "text": "in",
+          "t0": 29.1136,
+          "t1": 29.2509
+        },
+        {
+          "text": "half",
+          "t0": 29.2623,
+          "t1": 29.5828
+        }
+      ]
+    },
+    {
+      "id": "s9_ocean_finishes",
+      "text": "The ocean finishes the rest.",
+      "t0": 29.96,
+      "t1": 31.3251,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 29.972,
+          "t1": 30.1481
+        },
+        {
+          "text": "ocean",
+          "t0": 30.1592,
+          "t1": 30.4344
+        },
+        {
+          "text": "finishes",
+          "t0": 30.4454,
+          "t1": 30.8197
+        },
+        {
+          "text": "the",
+          "t0": 30.8308,
+          "t1": 30.9078
+        },
+        {
+          "text": "rest",
+          "t0": 30.9188,
+          "t1": 31.2931
+        }
+      ]
+    }
+  ]
+}

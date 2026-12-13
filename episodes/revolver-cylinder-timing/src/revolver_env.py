@@ -11,6 +11,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
 import revolver_contract as C
+import studio_animation as SA
 
 
 def _build_quarry_world() -> Any:
@@ -106,25 +107,54 @@ def _build_quarry_materials(coord_obj: Any) -> dict[str, Any]:
         "bench_shadow": _pbr_mat("Mat_BG_BenchUnderTrestle", wood_id, 0.68, 0.75, 0.98, (0.045, 0.024, 0.012, 1.0), (0.022, 0.012, 0.007, 1.0), 0.92, coord_obj),
         "sandstone": _pbr_mat("Mat_BG_QuarrySandstone", rock_id, 0.54, 1.05, 0.96, (0.64, 0.44, 0.27, 1.0), (0.28, 0.19, 0.11, 1.0), 0.88, coord_obj),
         "quarry_floor": _pbr_mat("Mat_BG_QuarryFloor", rock_id, 0.42, 0.90, 0.98, (0.28, 0.19, 0.12, 1.0), (0.14, 0.095, 0.058, 1.0), 0.92, coord_obj),
+        "desert_sand": _pbr_mat("Mat_BG_Beat5_DesertSand", rock_id, 1.85, 0.92, 0.98, (0.76, 0.58, 0.38, 1.0), (0.34, 0.24, 0.14, 1.0), 0.94, coord_obj),
         "bench_iron": _simple_mat("Mat_BG_BenchIron", (0.028, 0.024, 0.020, 1.0), 0.52, met=0.84),
     }
+    # Break up Beat-5 desert sand tiling via dual-scale noise-blended Mapping A (1.8) vs rotated Mapping B (0.65, 37 deg)
+    ds_mat = mats["desert_sand"]
+    nt_d = ds_mat.node_tree if ds_mat else None
+    bsdf_d = next((n for n in nt_d.nodes if n.type == "BSDF_PRINCIPLED"), None) if nt_d else None
+    mp_a = next((n for n in nt_d.nodes if n.type == "MAPPING"), None) if nt_d else None
+    tc_src = mp_a.inputs["Vector"].links[0].from_socket if (mp_a and mp_a.inputs["Vector"].is_linked) else None
+    if bsdf_d is not None and mp_a is not None and tc_src is not None:
+        mp_a.inputs["Scale"].default_value = (1.8, 1.8, 1.8)
+        mp_b, ns_tile, mr_tile = (nt_d.nodes.new(t) for t in ("ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
+        mp_b.inputs["Scale"].default_value, mp_b.inputs["Rotation"].default_value = (0.65, 0.65, 0.65), (0.0, 0.0, math.radians(37.0))
+        ns_tile.inputs["Scale"].default_value, ns_tile.inputs["Detail"].default_value, ns_tile.inputs["Roughness"].default_value = 0.35, 4.0, 0.55
+        mr_tile.clamp, mr_tile.inputs["From Min"].default_value, mr_tile.inputs["From Max"].default_value = True, 0.32, 0.68
+        for a, b in ((tc_src, mp_b.inputs["Vector"]), (tc_src, ns_tile.inputs["Vector"]), (ns_tile.outputs["Fac"], mr_tile.inputs["Value"])):
+            nt_d.links.new(a, b)
+        for tex_a in [n for n in nt_d.nodes if n.type == "TEX_IMAGE" and n.image is not None and n.outputs["Color"].is_linked]:
+            targets = [lk.to_socket for lk in list(tex_a.outputs["Color"].links)]
+            tex_b, mx_ab = nt_d.nodes.new("ShaderNodeTexImage"), nt_d.nodes.new("ShaderNodeMix")
+            tex_b.image, tex_b.projection, tex_b.projection_blend, mx_ab.data_type = tex_a.image, tex_a.projection, tex_a.projection_blend, "RGBA"
+            for lk in list(tex_a.outputs["Color"].links):
+                nt_d.links.remove(lk)
+            for a, b in ((mp_b.outputs["Vector"], tex_b.inputs["Vector"]), (mr_tile.outputs["Result"], mx_ab.inputs[0]), (tex_a.outputs["Color"], mx_ab.inputs[6]), (tex_b.outputs["Color"], mx_ab.inputs[7])):
+                nt_d.links.new(a, b)
+            for dst in targets:
+                nt_d.links.new(mx_ab.outputs[2], dst)
+        ns_d, vr_d, mx_d, bp_d = (nt_d.nodes.new(t) for t in ("ShaderNodeTexNoise", "ShaderNodeTexVoronoi", "ShaderNodeMix", "ShaderNodeBump"))
+        ns_d.inputs["Scale"].default_value, ns_d.inputs["Detail"].default_value, ns_d.inputs["Roughness"].default_value = 180.0, 10.0, 0.75
+        vr_d.inputs["Scale"].default_value, mx_d.data_type, mx_d.inputs[0].default_value = 95.0, "FLOAT", 0.42
+        bp_d.inputs["Strength"].default_value, bp_d.inputs["Distance"].default_value = 0.48, 0.008
+        n_in = bsdf_d.inputs["Normal"]
+        if n_in.is_linked:
+            prev_n = n_in.links[0].from_socket
+            nt_d.links.remove(n_in.links[0])
+            nt_d.links.new(prev_n, bp_d.inputs["Normal"])
+        for a, b in ((tc_src, ns_d.inputs["Vector"]), (tc_src, vr_d.inputs["Vector"]), (ns_d.outputs["Fac"], mx_d.inputs[2]), (vr_d.outputs["Distance"], mx_d.inputs[3]), (mx_d.outputs[0], bp_d.inputs["Height"]), (bp_d.outputs["Normal"], n_in)):
+            nt_d.links.new(a, b)
 
-    # Sunlit warm golden desert dust motes with mandatory LightPath shadow-ray bypass
     m_dust = bpy.data.materials.new("Mat_BG_DesertDustMote")
-    if getattr(m_dust, "node_tree", None) is None:
-        m_dust.use_nodes = True
+    m_dust.use_nodes = True
     nt = m_dust.node_tree
     nt.nodes.clear()
-    out, bsdf, lp, tr, mix_sh = (
-        nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"),
-        nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader"),
-    )
+    out, bsdf, lp, tr, mix_sh = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeLightPath", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
     bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["Alpha"].default_value = (1.0, 0.78, 0.40, 1.0), 0.60, 0.42
     bsdf.inputs["Emission Color"].default_value, bsdf.inputs["Emission Strength"].default_value = (1.0, 0.74, 0.34, 1.0), 0.65
-    nt.links.new(lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"])
-    nt.links.new(bsdf.outputs["BSDF"], mix_sh.inputs[1])
-    nt.links.new(tr.outputs["BSDF"], mix_sh.inputs[2])
-    nt.links.new(mix_sh.outputs["Shader"], out.inputs["Surface"])
+    for a, b in ((lp.outputs["Is Shadow Ray"], mix_sh.inputs["Fac"]), (bsdf.outputs["BSDF"], mix_sh.inputs[1]), (tr.outputs["BSDF"], mix_sh.inputs[2]), (mix_sh.outputs["Shader"], out.inputs["Surface"])):
+        nt.links.new(a, b)
     mats["dust_mote"] = m_dust
     return mats
 
@@ -181,7 +211,7 @@ def _build_quarry_ground_and_boulders(col: Any, bg_mats: dict[str, Any]) -> list
         shelf = 0.52 / (1.0 + math.exp(-(y - 6.8) * 0.95))
         ripple = 0.055 * math.sin(x * 0.95 + y * 0.72) + 0.032 * math.cos(x * 2.3 - y * 1.6)
         v.co = Vector((x, y, -0.92 + shelf + ripple))
-    _link_mesh(col, "BG_Quarry_RangeFloor", bm_g, bg_mats["quarry_floor"], smooth=True)
+    floor = _link_mesh(col, "BG_Quarry_RangeFloor", bm_g, bg_mats["quarry_floor"], smooth=True)
 
     # 4 natural sculpted weathered sandstone quarry boulders (subdiv=3 crag displacement, 2K box PBR)
     specs = (
@@ -202,7 +232,42 @@ def _build_quarry_ground_and_boulders(col: Any, bg_mats: dict[str, Any]) -> list
             rad_mul = 1.0 + strata + crag
             v.co = Vector((ux * sx * rad_mul, uy * sy * rad_mul, uz * sz * rad_mul * (0.68 if uz < -0.35 else 1.0)))
         boulders.append(_link_mesh(col, f"BG_Quarry_Boulder_{idx:02d}", bm, bg_mats["sandstone"], (bx, by, bz), rot, smooth=True))
-    return boulders
+    return [floor, *boulders]
+
+
+def _build_beat5_desert_range(col: Any, bg_mats: dict[str, Any]) -> list[Any]:
+    """Seamless Beat-5 desert floor (Z=-1.720 pad) with undulating rear berm into cliff + 3 deeply grounded boulders."""
+    bm_d = bmesh.new()
+    bmesh.ops.create_grid(bm_d, x_segments=68, y_segments=68, size=1.0)
+    for v in bm_d.verts:
+        x, y = 7.0 + v.co.x * 11.5, 5.0 + v.co.y * 17.0  # X=[-4.5..+18.5], Y=[-12..+22]
+        ridge = 0.62 * math.sin(x * 0.34 + 0.6) + 0.36 * math.cos(x * 0.78 - 1.1) + 0.22 * math.sin(x * 1.62 + 2.2)
+        berm = (2.68 + ridge) * (C.smoothstep(5.2, 21.2, y) ** 1.22)
+        und = (0.045 * math.sin(x * 0.55 + y * 0.42) + 0.024 * math.cos(x * 1.4 - y * 1.1)) * C.smoothstep(1.2, 3.2, math.hypot(x - 1.65, y))
+        berm_crag = (0.16 * math.sin(x * 0.92 + y * 0.58) + 0.10 * math.cos(x * 2.1 - y * 1.3)) * C.smoothstep(5.0, 14.5, y)
+        v.co = Vector((x, y, -1.720 + berm + und + berm_crag))
+    sand_floor = _link_mesh(col, "BG_Beat5_DesertFloor", bm_d, bg_mats["desert_sand"], smooth=True)
+    sand_floor.visible_shadow = True
+    objs, b_specs = [sand_floor], (
+        (-0.85, 7.20, -1.56, (1.30, 0.94, 0.76), (3.0, -5.0, 18.0), 1.9, False),
+        ( 4.05, 8.80, -1.32, (1.42, 1.08, 0.96), (-6.0, 9.0, -34.0), 3.7, True),
+        ( 1.95, 11.60, -0.90, (2.15, 1.40, 1.08), (2.0, 4.0, 42.0), 5.3, False),
+    )
+    for idx, (bx, by, bz, (sx, sy, sz), rot, seed, jagged) in enumerate(b_specs, start=1):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
+        for v in bm.verts:
+            ux, uy, uz = v.co.x, v.co.y, v.co.z
+            rad = 1.0 + 0.10 * math.sin(uz * 6.8 + seed) + 0.12 * math.sin(ux * 3.1 - uz * 2.5 + seed) * math.cos(uy * 2.8 + seed)
+            if jagged:
+                rad += 0.18 * math.sin(ux * 2.4 + uz * 3.2 + 0.9) * math.cos(uy * 2.3 - 0.6) + 0.12 * math.cos(ux * 4.5 - uy * 3.4 + seed)
+                ux = ux * (1.0 - 0.24 * max(0.0, uz)) - 0.16 * max(0.0, uz)
+            sk = 1.14 if uz < -0.15 else 1.0
+            v.co = Vector((ux * sx * rad * sk, uy * sy * rad * sk, uz * sz * rad * (0.78 if uz < -0.35 else 1.0)))
+        bo = _link_mesh(col, f"BG_Beat5_Boulder_{idx:02d}", bm, bg_mats["sandstone"], (bx, by, bz), rot, smooth=True)
+        bo.visible_shadow = True
+        objs.append(bo)
+    return objs
 
 
 def _build_desert_dust_motes(col: Any, bg_mats: dict[str, Any]) -> Any:
@@ -262,7 +327,14 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
 
     bench = _build_shooting_bench(col, bg_mats)
     boulders = _build_quarry_ground_and_boulders(col, bg_mats)
+    beat5_range = _build_beat5_desert_range(col, bg_mats)
     dust_motes = _build_desert_dust_motes(col, bg_mats)
+
+    # STRICT BEAT 1-4 PRESERVATION: bench & Beats 1-4 quarry floor visible f=1..879; seamless Beat-5 desert range visible f=880..960!
+    for obj in (*bench, *boulders):
+        SA.keyframe_visibility(obj, [(1, 879)], total_frames=C.TOTAL_FRAMES)
+    for obj in beat5_range:
+        SA.keyframe_visibility(obj, [(880, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
     lights: dict[str, Any] = {
         "sun": _create_sun(col, "Light_Desert_Sun", (64.0, -24.0, -32.0), 4.2, 1.0, (1.0, 0.88, 0.68)),
@@ -272,5 +344,5 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
         "gap_fill": _create_area_light(col, "Light_CylinderGap_RimFill", (0.24, -0.46, 0.34), (C.CYL_GAP_X, 0.0, -0.006), 5.5, (1.0, 0.92, 0.76), 0.58, 74.0, 0.18),
         "muzzle_rim": _create_area_light(col, "Light_Muzzle_RimFill", (0.44, 0.48, 0.28), (C.MUZZLE_X - 0.03, 0.0, 0.004), 12.0, (1.0, 0.84, 0.58), 0.88, 86.0, 0.44),
     }
-    print(f"[Env] Built 4K quarry_02 HDRI + Mode C Desert Quarry PBR depth + {len(lights)} golden-hour lights", flush=True)
-    return {"world": world, "lights": lights, "bg_mats": bg_mats, "bench": bench, "boulders": boulders, "dust_motes": dust_motes}
+    print(f"[Env] Built 4K quarry_02 HDRI + Mode C Quarry (f=1..879) + Seamless Beat-5 Desert Range (f=880..960) + {len(lights)} lights", flush=True)
+    return {"world": world, "lights": lights, "bg_mats": bg_mats, "bench": bench, "boulders": boulders, "beat5_range": beat5_range, "dust_motes": dust_motes}

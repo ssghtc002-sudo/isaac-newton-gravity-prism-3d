@@ -1,0 +1,564 @@
+{
+  "episode": "how-heat-seeking-missile-works",
+  "audio_version": "v1_heat_seeking_missile_34s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 34.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_ir_eye",
+      "text": "Inside a heat-seeking missile's clear nose sits an ice-cold infrared eye.",
+      "t0": 0.08,
+      "t1": 3.9514,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 0.092,
+          "t1": 0.543
+        },
+        {
+          "text": "a",
+          "t0": 0.5552,
+          "t1": 0.5952
+        },
+        {
+          "text": "heat-seeking",
+          "t0": 0.6039,
+          "t1": 1.1768
+        },
+        {
+          "text": "missile's",
+          "t0": 1.189,
+          "t1": 1.5669
+        },
+        {
+          "text": "clear",
+          "t0": 1.5791,
+          "t1": 1.8594
+        },
+        {
+          "text": "nose",
+          "t0": 1.8716,
+          "t1": 2.1276
+        },
+        {
+          "text": "sits",
+          "t0": 2.1398,
+          "t1": 2.4567
+        },
+        {
+          "text": "an",
+          "t0": 2.4689,
+          "t1": 2.6761
+        },
+        {
+          "text": "ice-cold",
+          "t0": 2.6883,
+          "t1": 3.2124
+        },
+        {
+          "text": "infrared",
+          "t0": 3.2246,
+          "t1": 3.6878
+        },
+        {
+          "text": "eye",
+          "t0": 3.7122,
+          "t1": 3.9194
+        }
+      ]
+    },
+    {
+      "id": "s2_cryo_cooler",
+      "text": "A tiny cryo-cooler chills that sensor so its own heat never blinds it.",
+      "t0": 4.3,
+      "t1": 8.1429,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 4.312,
+          "t1": 4.4935
+        },
+        {
+          "text": "tiny",
+          "t0": 4.5056,
+          "t1": 4.8201
+        },
+        {
+          "text": "cryo-cooler",
+          "t0": 4.8322,
+          "t1": 5.5097
+        },
+        {
+          "text": "chills",
+          "t0": 5.5218,
+          "t1": 5.8606
+        },
+        {
+          "text": "that",
+          "t0": 5.8727,
+          "t1": 6.0058
+        },
+        {
+          "text": "sensor",
+          "t0": 6.0179,
+          "t1": 6.4776
+        },
+        {
+          "text": "so",
+          "t0": 6.5018,
+          "t1": 6.6591
+        },
+        {
+          "text": "its",
+          "t0": 6.6712,
+          "t1": 6.7922
+        },
+        {
+          "text": "own",
+          "t0": 6.8526,
+          "t1": 7.0462
+        },
+        {
+          "text": "heat",
+          "t0": 7.0583,
+          "t1": 7.3608
+        },
+        {
+          "text": "never",
+          "t0": 7.3729,
+          "t1": 7.6148
+        },
+        {
+          "text": "blinds",
+          "t0": 7.6269,
+          "t1": 7.9899
+        },
+        {
+          "text": "it",
+          "t0": 8.002,
+          "t1": 8.1109
+        }
+      ]
+    },
+    {
+      "id": "s3_scan_plume",
+      "text": "Scanning ahead, it sees more than just one hot exhaust plume.",
+      "t0": 8.6,
+      "t1": 11.5907,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Scanning",
+          "t0": 8.612,
+          "t1": 9.0709
+        },
+        {
+          "text": "ahead",
+          "t0": 9.083,
+          "t1": 9.4453
+        },
+        {
+          "text": "it",
+          "t0": 9.4694,
+          "t1": 9.554
+        },
+        {
+          "text": "sees",
+          "t0": 9.566,
+          "t1": 9.7955
+        },
+        {
+          "text": "more",
+          "t0": 9.8076,
+          "t1": 9.9887
+        },
+        {
+          "text": "than",
+          "t0": 10.0008,
+          "t1": 10.1216
+        },
+        {
+          "text": "just",
+          "t0": 10.1336,
+          "t1": 10.3389
+        },
+        {
+          "text": "one",
+          "t0": 10.351,
+          "t1": 10.5442
+        },
+        {
+          "text": "hot",
+          "t0": 10.5563,
+          "t1": 10.7978
+        },
+        {
+          "text": "exhaust",
+          "t0": 10.8099,
+          "t1": 11.2084
+        },
+        {
+          "text": "plume",
+          "t0": 11.2205,
+          "t1": 11.5587
+        }
+      ]
+    },
+    {
+      "id": "s4_wing_shape",
+      "text": "Its thermal camera maps the target jet's exact glowing wing shape.",
+      "t0": 11.95,
+      "t1": 15.3369,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Its",
+          "t0": 11.962,
+          "t1": 12.1761
+        },
+        {
+          "text": "thermal",
+          "t0": 12.188,
+          "t1": 12.5092
+        },
+        {
+          "text": "camera",
+          "t0": 12.5211,
+          "t1": 12.878
+        },
+        {
+          "text": "maps",
+          "t0": 12.8899,
+          "t1": 13.1992
+        },
+        {
+          "text": "the",
+          "t0": 13.2111,
+          "t1": 13.3182
+        },
+        {
+          "text": "target",
+          "t0": 13.3301,
+          "t1": 13.6989
+        },
+        {
+          "text": "jet's",
+          "t0": 13.7108,
+          "t1": 13.9487
+        },
+        {
+          "text": "exact",
+          "t0": 13.9606,
+          "t1": 14.4127
+        },
+        {
+          "text": "glowing",
+          "t0": 14.4246,
+          "t1": 14.7696
+        },
+        {
+          "text": "wing",
+          "t0": 14.7815,
+          "t1": 14.948
+        },
+        {
+          "text": "shape",
+          "t0": 14.9599,
+          "t1": 15.3049
+        }
+      ]
+    },
+    {
+      "id": "s5_decoy_flares",
+      "text": "When the drone dumps blinding decoy flares, the missile spots the fake dots.",
+      "t0": 15.85,
+      "t1": 19.7839,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 15.862,
+          "t1": 16.068
+        },
+        {
+          "text": "the",
+          "t0": 16.0801,
+          "t1": 16.1528
+        },
+        {
+          "text": "drone",
+          "t0": 16.165,
+          "t1": 16.5043
+        },
+        {
+          "text": "dumps",
+          "t0": 16.5164,
+          "t1": 16.8072
+        },
+        {
+          "text": "blinding",
+          "t0": 16.8193,
+          "t1": 17.2435
+        },
+        {
+          "text": "decoy",
+          "t0": 17.2556,
+          "t1": 17.6434
+        },
+        {
+          "text": "flares",
+          "t0": 17.6555,
+          "t1": 18.1039
+        },
+        {
+          "text": "the",
+          "t0": 18.1523,
+          "t1": 18.2493
+        },
+        {
+          "text": "missile",
+          "t0": 18.2614,
+          "t1": 18.5886
+        },
+        {
+          "text": "spots",
+          "t0": 18.6007,
+          "t1": 18.9764
+        },
+        {
+          "text": "the",
+          "t0": 18.9885,
+          "t1": 19.0733
+        },
+        {
+          "text": "fake",
+          "t0": 19.0854,
+          "t1": 19.3399
+        },
+        {
+          "text": "dots",
+          "t0": 19.352,
+          "t1": 19.7519
+        }
+      ]
+    },
+    {
+      "id": "s6_ignores_flares",
+      "text": "It ignores every flare and stays locked onto the real aircraft.",
+      "t0": 20.15,
+      "t1": 23.3958,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 20.162,
+          "t1": 20.3185
+        },
+        {
+          "text": "ignores",
+          "t0": 20.3305,
+          "t1": 20.7398
+        },
+        {
+          "text": "every",
+          "t0": 20.7518,
+          "t1": 20.9564
+        },
+        {
+          "text": "flare",
+          "t0": 20.9685,
+          "t1": 21.4259
+        },
+        {
+          "text": "and",
+          "t0": 21.4379,
+          "t1": 21.5222
+        },
+        {
+          "text": "stays",
+          "t0": 21.5342,
+          "t1": 21.9073
+        },
+        {
+          "text": "locked",
+          "t0": 21.9194,
+          "t1": 22.2564
+        },
+        {
+          "text": "onto",
+          "t0": 22.2684,
+          "t1": 22.4851
+        },
+        {
+          "text": "the",
+          "t0": 22.4971,
+          "t1": 22.5814
+        },
+        {
+          "text": "real",
+          "t0": 22.5934,
+          "t1": 22.8342
+        },
+        {
+          "text": "aircraft",
+          "t0": 22.8462,
+          "t1": 23.3638
+        }
+      ]
+    },
+    {
+      "id": "s7_fins_vanes",
+      "text": "Its computer adjusts fins and exhaust vanes dozens of times each second.",
+      "t0": 23.95,
+      "t1": 27.682,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Its",
+          "t0": 23.962,
+          "t1": 24.1548
+        },
+        {
+          "text": "computer",
+          "t0": 24.1669,
+          "t1": 24.6128
+        },
+        {
+          "text": "adjusts",
+          "t0": 24.6249,
+          "t1": 24.9744
+        },
+        {
+          "text": "fins",
+          "t0": 24.9865,
+          "t1": 25.336
+        },
+        {
+          "text": "and",
+          "t0": 25.348,
+          "t1": 25.4444
+        },
+        {
+          "text": "exhaust",
+          "t0": 25.4565,
+          "t1": 25.9145
+        },
+        {
+          "text": "vanes",
+          "t0": 25.9265,
+          "t1": 26.2519
+        },
+        {
+          "text": "dozens",
+          "t0": 26.264,
+          "t1": 26.6858
+        },
+        {
+          "text": "of",
+          "t0": 26.6979,
+          "t1": 26.7823
+        },
+        {
+          "text": "times",
+          "t0": 26.7943,
+          "t1": 27.1318
+        },
+        {
+          "text": "each",
+          "t0": 27.1438,
+          "t1": 27.2885
+        },
+        {
+          "text": "second",
+          "t0": 27.3005,
+          "t1": 27.65
+        }
+      ]
+    },
+    {
+      "id": "s8_50g_laser_blast",
+      "text": "Pulling fifty-G turns no human could survive, its laser fuse blasts the tail.",
+      "t0": 28.3,
+      "t1": 32.9405,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pulling",
+          "t0": 28.312,
+          "t1": 28.6787
+        },
+        {
+          "text": "fifty-G",
+          "t0": 28.691,
+          "t1": 29.3144
+        },
+        {
+          "text": "turns",
+          "t0": 29.3267,
+          "t1": 29.6812
+        },
+        {
+          "text": "no",
+          "t0": 29.6934,
+          "t1": 29.8768
+        },
+        {
+          "text": "human",
+          "t0": 29.889,
+          "t1": 30.2924
+        },
+        {
+          "text": "could",
+          "t0": 30.3046,
+          "t1": 30.4758
+        },
+        {
+          "text": "survive",
+          "t0": 30.488,
+          "t1": 31.0137
+        },
+        {
+          "text": "its",
+          "t0": 31.1115,
+          "t1": 31.2337
+        },
+        {
+          "text": "laser",
+          "t0": 31.246,
+          "t1": 31.6249
+        },
+        {
+          "text": "fuse",
+          "t0": 31.6372,
+          "t1": 31.9917
+        },
+        {
+          "text": "blasts",
+          "t0": 32.0039,
+          "t1": 32.4073
+        },
+        {
+          "text": "the",
+          "t0": 32.4195,
+          "t1": 32.5173
+        },
+        {
+          "text": "tail",
+          "t0": 32.5296,
+          "t1": 32.9085
+        }
+      ]
+    }
+  ]
+}

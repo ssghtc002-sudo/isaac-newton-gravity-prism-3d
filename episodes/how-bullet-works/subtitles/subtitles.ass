@@ -1,0 +1,46 @@
+[Script Info]
+Title: how-bullet-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:00.68,Default,,0,0,0,,When a firing
+Dialogue: 0,0:00:00.68,0:00:01.17,Default,,0,0,0,,pin hits a
+Dialogue: 0,0:00:01.17,0:00:02.10,Default,,0,0,0,,cartridge it crushes
+Dialogue: 0,0:00:02.10,0:00:02.87,Default,,0,0,0,,the soft primer
+Dialogue: 0,0:00:03.09,0:00:04.03,Default,,0,0,0,,Inside a tiny
+Dialogue: 0,0:00:04.03,0:00:04.94,Default,,0,0,0,,explosive pellet
+Dialogue: 0,0:00:04.94,0:00:05.86,Default,,0,0,0,,gets pinched against
+Dialogue: 0,0:00:05.86,0:00:06.66,Default,,0,0,0,,a metal anvil
+Dialogue: 0,0:00:06.66,0:00:07.51,Default,,0,0,0,,sparking instantly
+Dialogue: 0,0:00:07.73,0:00:08.47,Default,,0,0,0,,Flame shoots through
+Dialogue: 0,0:00:08.47,0:00:09.11,Default,,0,0,0,,a flash hole
+Dialogue: 0,0:00:09.11,0:00:09.99,Default,,0,0,0,,into packed smokeless
+Dialogue: 0,0:00:09.99,0:00:10.36,Default,,0,0,0,,powder
+Dialogue: 0,0:00:10.57,0:00:11.39,Default,,0,0,0,,That powder burns
+Dialogue: 0,0:00:11.39,0:00:12.04,Default,,0,0,0,,rapidly into
+Dialogue: 0,0:00:12.04,0:00:12.89,Default,,0,0,0,,blistering gas
+Dialogue: 0,0:00:12.97,0:00:13.70,Default,,0,0,0,,swelling the brass
+Dialogue: 0,0:00:13.70,0:00:14.32,Default,,0,0,0,,case outward
+Dialogue: 0,0:00:14.55,0:00:15.17,Default,,0,0,0,,The tight seal
+Dialogue: 0,0:00:15.17,0:00:16.04,Default,,0,0,0,,blocks thirty-five
+Dialogue: 0,0:00:16.04,0:00:17.24,Default,,0,0,0,,thousand PSI from
+Dialogue: 0,0:00:17.24,0:00:17.89,Default,,0,0,0,,leaking backward
+Dialogue: 0,0:00:18.13,0:00:18.90,Default,,0,0,0,,Trapped pressure
+Dialogue: 0,0:00:18.90,0:00:19.27,Default,,0,0,0,,shoves the
+Dialogue: 0,0:00:19.27,0:00:20.30,Default,,0,0,0,,copper-jacketed bullet
+Dialogue: 0,0:00:20.30,0:00:21.23,Default,,0,0,0,,into spiral barrel
+Dialogue: 0,0:00:21.23,0:00:21.60,Default,,0,0,0,,grooves
+Dialogue: 0,0:00:21.87,0:00:22.41,Default,,0,0,0,,Those grooves
+Dialogue: 0,0:00:22.41,0:00:23.29,Default,,0,0,0,,bite deep spinning
+Dialogue: 0,0:00:23.29,0:00:24.08,Default,,0,0,0,,it eighty thousand
+Dialogue: 0,0:00:24.08,0:00:24.97,Default,,0,0,0,,RPM to fly
+Dialogue: 0,0:00:24.97,0:00:25.30,Default,,0,0,0,,straight

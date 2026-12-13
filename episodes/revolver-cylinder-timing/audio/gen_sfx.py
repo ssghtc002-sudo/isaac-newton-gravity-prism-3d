@@ -312,6 +312,10 @@ def build_sfx_stem(out_wav: Path) -> Path:
     _mix(buf, _primer_anvil_clack(rng), ev_s("primer_strike"), gain=0.98, pan=-0.08)
     _mix(buf, _cylinder_gap_jet(rng), ev_s("gap_flash"), gain=0.86)
     _mix(buf, _magnum_357_canyon_cannon(rng), ev_s("muzzle_exit"), gain=1.10)
+    import gen_sfx_impact as SIMP  # noqa: E402
+    _mix(buf, SIMP.comedic_head_bonk_ricochet(rng), ev_s("head_impact"), gain=1.08)
+    _mix(buf, SIMP.cap_glasses_pop_whizz(rng), ev_s("cap_launch"), gain=0.72)
+    _mix(buf, SIMP.ragdoll_collapse_thud(rng), ev_s("ragdoll_thud"), gain=0.96)
     braam = _load_sample("cc0_sub_braam.wav")
     if braam is not None:
         braam_lo = np.column_stack([_lp(braam[:, 0], 115.0), _lp(braam[:, 1], 115.0)])

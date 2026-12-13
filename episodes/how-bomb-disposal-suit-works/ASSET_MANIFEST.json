@@ -1,0 +1,269 @@
+{
+  "episode_slug": "how-bomb-disposal-suit-works",
+  "episode_number": 18,
+  "title": "How a Bomb Disposal Suit Saves You",
+  "duration_s": 32,
+  "lighting_mode": "Mode C - Concrete Desert EOD Proving Pad",
+  "verified_blender_version": "5.3.0",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_files_in_assets": true,
+    "blocked_domains_violated": false,
+    "polyhaven_metal_plate_diamond_excluded": true,
+    "budget_limit_mb": 15.0,
+    "total_staged_bytes": 7391336,
+    "total_staged_mb": 7.391,
+    "staged_glb_count": 15,
+    "stray_cameras_lights_total": 0,
+    "all_dry_run_passed": true
+  },
+  "diegetic_branding_note": "Apply physical 'EOD // GOYAL S MO' stencil on dark-olive EOD-9 ceramic chest blast plate & concrete barrier (zero 2D watermark).",
+  "warm_cached_hdris_4k": {
+    "primary_desert_proving_pad": {
+      "source": "polyhaven",
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "res_px": [
+        4096,
+        2048
+      ],
+      "size_mb": 75.64,
+      "loader": "cc0_assets.apply_hdri_world('kloofendal_48d_partly_cloudy_puresky', res='4k', strength=1.1)"
+    },
+    "secondary_open_sky": {
+      "source": "polyhaven",
+      "id": "kloppenheim_06_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "res_px": [
+        4096,
+        2048
+      ],
+      "size_mb": 73.95,
+      "loader": "cc0_assets.apply_hdri_world('kloppenheim_06_puresky', res='4k', strength=1.0)"
+    }
+  },
+  "warm_cached_pbr_2k": {
+    "nomex_kevlar_aramid_weave": [
+      {"source": "ambientcg", "id": "Fabric018", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric018_2K-JPG", "use": "Dark-olive tinted outer flame-retardant Nomex weave"},
+      {"source": "ambientcg", "id": "Fabric004", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric004_2K-JPG", "use": "Tight ballistic Kevlar/aramid multi-layer inner weave"},
+      {"source": "ambientcg", "id": "Fabric031", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric031_2K-JPG", "use": "Heavy coarse khaki webbing & blast-flap cloth"},
+      {"source": "polyhaven", "id": "denim_fabric_06", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/denim_fabric_06_2k", "use": "Heavy twill Cordura/Nomex suit shell"},
+      {"source": "polyhaven", "id": "hessian_230", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k", "use": "Coarse burlap sandbag & raw aramid fibers"},
+      {"source": "polyhaven", "id": "hessian_380", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_380_2k", "use": "Fine woven ballistic aramid laminate"},
+      {"source": "polyhaven", "id": "fabric_pattern_07", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/fabric_pattern_07_2k", "use": "Secondary woven ballistic fabric"}
+    ],
+    "ceramic_composite_blast_plate": [
+      {"source": "ambientcg", "id": "Porcelain003", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Porcelain003_2K-JPG", "use": "Sintered boron-carbide/alumina ceramic chest strike plate"},
+      {"source": "ambientcg", "id": "Plastic012A", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic012A_2K-JPG", "use": "Matte dark ballistic composite helmet/plate housing"},
+      {"source": "ambientcg", "id": "Plastic013A", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic013A_2K-JPG", "use": "Ceramic/UHMWPE composite backing layer"},
+      {"source": "ambientcg", "id": "Rubber004", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Rubber004_2K-JPG", "use": "Robot rubber tracks, visor gasket & suit edge trim"}
+    ],
+    "matte_parkerized_steel_no_diamond": [
+      {"source": "ambientcg", "id": "Metal009", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG", "use": "Matte parkerized steel for pipe-bomb casing, robot chassis & hardware"},
+      {"source": "ambientcg", "id": "Metal046B", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal046B_2K-JPG", "use": "Dark weathered parkerized steel for shrapnel & robot claw arm"}
+    ],
+    "concrete_proving_pad_and_barriers": [
+      {"source": "polyhaven", "id": "concrete_floor_worn_001", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_floor_worn_001_2k", "use": "Primary EOD concrete proving pad slab"},
+      {"source": "polyhaven", "id": "concrete_layers_02", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_layers_02_2k", "use": "Blast-scarred proving pad edges"},
+      {"source": "polyhaven", "id": "cracked_concrete_wall", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/cracked_concrete_wall_2k", "use": "Weathered Jersey concrete barriers"},
+      {"source": "polyhaven", "id": "concrete_wall_006", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_wall_006_2k", "use": "Poured concrete range bunker wall"},
+      {"source": "ambientcg", "id": "Concrete031", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Concrete031_2K-JPG", "use": "Aggregate concrete blast pad"},
+      {"source": "ambientcg", "id": "Concrete036", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Concrete036_2K-JPG", "use": "Weathered pad expansion-joint concrete"}
+    ],
+    "desert_gravel_and_terrain": [
+      {"source": "polyhaven", "id": "sandy_gravel_02", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/sandy_gravel_02_2k", "use": "Desert proving ground gravel perimeter"},
+      {"source": "polyhaven", "id": "dry_ground_01", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/dry_ground_01_2k", "use": "Sun-baked cracked desert floor"},
+      {"source": "polyhaven", "id": "aerial_rocks_04", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k", "use": "Distant desert mesa/terrain rocks"},
+      {"source": "ambientcg", "id": "Gravel043", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Gravel043_2K-JPG", "use": "Fine desert gravel shoulder"},
+      {"source": "ambientcg", "id": "Ground093A", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Ground093A_2K-JPG", "use": "Arid sandy proving range terrain"}
+    ]
+  },
+  "staged_3d_models": [
+    {
+      "filename": "ballistic_test_mannequin.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/ballistic_test_mannequin.glb", "role": "hero_test_mannequin",
+      "source": "printables", "source_id": "1267056", "license": "Printables Standard Digital",
+      "source_name": "Articulated Crash/Ballistic Test Dummy (standing 1.78m)",
+      "size_mb": 0.139, "meshes": 1, "verts": 3833, "polys": 7710, "dry_run": "PASSED",
+      "mesh_names": ["Ballistic_Test_Mannequin"],
+      "bbox_min_m": [-0.4163, -0.238, 0.0], "bbox_max_m": [0.4163, 0.238, 1.78], "dimensions_m": [0.8326, 0.476, 1.78],
+      "orientation": "Standing upright +Z (1.78m tall), shoulder span along X (0.83m), depth along Y (0.48m)",
+      "pivot": "Feet grounded at Z=0.0 (X=0, Y=0)",
+      "material_slots": ["Mat_Ballistic_Mannequin"],
+      "usage": "Standing ballistic test mannequin inside the EOD-9 bomb disposal suit on the concrete proving pad."
+    },
+    {
+      "filename": "concrete_blast_barrier.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/concrete_blast_barrier.glb", "role": "env_concrete_jersey_barrier",
+      "source": "polyhaven", "source_id": "concrete_road_barrier_02", "license": "CC0",
+      "source_name": "Concrete Road Barrier 02 (weathered Jersey blast barrier)",
+      "size_mb": 0.337, "meshes": 1, "verts": 5266, "polys": 9500, "dry_run": "PASSED",
+      "mesh_names": ["concrete_road_barrier_02"],
+      "bbox_min_m": [-1.0, -0.2822, 0.0], "bbox_max_m": [1.0, 0.2822, 1.4201], "dimensions_m": [2.0, 0.5644, 1.4201],
+      "orientation": "Long axis along X (2.00m W x 0.56m D x 1.42m H), +Z up",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["concrete_road_barrier_02"],
+      "usage": "Mode C desert EOD proving-pad perimeter Jersey blast walls."
+    },
+    {
+      "filename": "controlled_explosive_charge.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/controlled_explosive_charge.glb", "role": "hero_explosive_charge_c4",
+      "source": "printables", "source_id": "901936", "license": "BSD License",
+      "source_name": "Controlled Explosive Charge / Timed C4 Block (Time Bomb.stl)",
+      "size_mb": 0.226, "meshes": 1, "verts": 6236, "polys": 12596, "dry_run": "PASSED",
+      "mesh_names": ["Controlled_Explosive_Charge"],
+      "bbox_min_m": [-0.0852, -0.0982, 0.0], "bbox_max_m": [0.0852, 0.0982, 0.26], "dimensions_m": [0.1704, 0.1964, 0.26],
+      "orientation": "Upright +Z (0.26m tall), compact bundled charge",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["Mat_Explosive_Charge_C4"],
+      "usage": "Controlled proving-pad explosive charge with timer/wiring placed downrange of the EOD-9 suit."
+    },
+    {
+      "filename": "desert_boulder_rock.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/desert_boulder_rock.glb", "role": "env_desert_boulder",
+      "source": "polyhaven", "source_id": "namaqualand_boulder_02", "license": "CC0",
+      "source_name": "Namaqualand Desert Boulder 02",
+      "size_mb": 0.478, "meshes": 1, "verts": 8348, "polys": 11999, "dry_run": "PASSED",
+      "mesh_names": ["boulder_02"],
+      "bbox_min_m": [-1.25, -0.6091, 0.0], "bbox_max_m": [1.25, 0.6091, 0.8688], "dimensions_m": [2.5, 1.2182, 0.8688],
+      "orientation": "Natural desert outcrop (2.50m x 1.22m x 0.87m), +Z up",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["boulder_02"],
+      "usage": "Sun-baked desert perimeter rocks framing the concrete proving pad."
+    },
+    {
+      "filename": "eod_blast_helmet_real.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/eod_blast_helmet_real.glb", "role": "hero_eod9_blast_helmet",
+      "source": "blendkit", "source_id": "380114db-6f84-4ca7-809e-ab073a0ae356", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Full-Visor Blast Helmet (8 separate meshes: shell, visor, liner, chin vent, pivot bolts)",
+      "size_mb": 1.315, "meshes": 8, "verts": 34476, "polys": 46176, "dry_run": "PASSED",
+      "mesh_names": ["button", "button.002", "button.003", "button.004", "helmet_base", "inner.001", "net", "visor"],
+      "bbox_min_m": [-0.1281, -0.17, -0.0006], "bbox_max_m": [0.128, 0.17, 0.264], "dimensions_m": [0.2561, 0.34, 0.2646],
+      "orientation": "Faces -Y (visor center Y=-0.0529, chin vent Y=-0.154); +Z up",
+      "pivot": "Bottom-center grounded at Z=0.0 (X=0, Y=0)",
+      "material_slots": ["helmet", "helmet_black", "inner_fabric", "metal_helmet_net"],
+      "usage": "Hero EOD-9 blast helmet on test mannequin; override shell with dark-olive Kevlar/composite PBR + 38mm tinted polycarbonate visor glass."
+    },
+    {
+      "filename": "eod_detonator_box.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/eod_detonator_box.glb", "role": "prop_eod_firing_box",
+      "source": "blendkit", "source_id": "b225a277-2412-4a0c-a3a9-4968b0c28854", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Detonator Box With Handle And Cable (6 meshes)",
+      "size_mb": 0.488, "meshes": 6, "verts": 6480, "polys": 4126, "dry_run": "PASSED",
+      "mesh_names": ["Box", "Cable", "Screw Head", "Trigger Hand Part", "Trigger Lower Part", "Trigger Upper Part"],
+      "bbox_min_m": [-0.1085, -0.1085, -0.0], "bbox_max_m": [0.1085, 0.1085, 0.34], "dimensions_m": [0.2169, 0.2169, 0.34],
+      "orientation": "Upright +Z (0.34m tall), plunger handle at Z=+0.33m",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["Metal Worn Red", "Old Metal", "Old Metal.001", "Procedural Charger Plastic"],
+      "usage": "Controlled detonation firing box behind concrete safety barrier."
+    },
+    {
+      "filename": "eod_operator_kneeling.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/eod_operator_kneeling.glb", "role": "hero_eod9_kneeling_operator",
+      "source": "printables", "source_id": "1919481", "license": "Printables Standard Digital",
+      "source_name": "EOD Bomb Disposal Technician - Kneeling Operator with Controller",
+      "size_mb": 0.613, "meshes": 1, "verts": 16990, "polys": 34000, "dry_run": "PASSED",
+      "mesh_names": ["EOD_Operator_Kneeling"],
+      "bbox_min_m": [-0.3869, -0.4538, 0.0], "bbox_max_m": [0.3869, 0.4538, 1.28], "dimensions_m": [0.7737, 0.9076, 1.28],
+      "orientation": "Upright +Z (1.28m kneeling height), full sculpted EOD-9 visor helmet, blast collar, padded suit, hose & controller",
+      "pivot": "Knee/boot base grounded at Z=0.0",
+      "material_slots": ["Mat_EOD9_Olive_Nomex"],
+      "usage": "Remote EOD bomb technician kneeling behind blast barrier operating the tracked robot / secondary full-suit visual anchor."
+    },
+    {
+      "filename": "eod_tracked_robot.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/eod_tracked_robot.glb", "role": "hero_eod_tracked_robot",
+      "source": "printables", "source_id": "1919487", "license": "Printables Standard Digital",
+      "source_name": "Tracked Utility Robot with Claw Arm - Bomb Disposal UGV",
+      "size_mb": 0.612, "meshes": 1, "verts": 16944, "polys": 34000, "dry_run": "PASSED",
+      "mesh_names": ["EOD_Tracked_Robot"],
+      "bbox_min_m": [-0.3859, -0.44, 0.0], "bbox_max_m": [0.3859, 0.44, 0.7342], "dimensions_m": [0.7719, 0.88, 0.7342],
+      "orientation": "Upright +Z (0.73m H), length 0.88m along Y (claw arm & chassis), tread width 0.77m along X",
+      "pivot": "Bottom of rubber treads grounded at Z=0.0",
+      "material_slots": ["Mat_EOD_Robot_Gunmetal"],
+      "usage": "Tracked EOD bomb-disposal robot with articulated claw arm, camera mast, antenna, and treads positioning the proving-pad charge."
+    },
+    {
+      "filename": "explosive_warning_sign.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/explosive_warning_sign.glb", "role": "env_explosive_hazard_sign",
+      "source": "blendkit", "source_id": "01c3baa4-aa49-42af-8cb2-ee05ae877d03", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Warning Sign Against Explosive Substances",
+      "size_mb": 0.162, "meshes": 1, "verts": 3194, "polys": 3188, "dry_run": "PASSED",
+      "mesh_names": ["Explosive_Warning_Sign"],
+      "bbox_min_m": [-0.325, -0.0022, 0.0], "bbox_max_m": [0.325, 0.0022, 0.5689], "dimensions_m": [0.65, 0.0043, 0.5689],
+      "orientation": "Standing vertical triangle (0.65m W x 0.57m H), faces -Y/+Y",
+      "pivot": "Bottom edge grounded at Z=0.0",
+      "material_slots": ["Material.001", "Material.002"],
+      "usage": "Diegetic proving-pad blast danger placard mounted on barrier/post."
+    },
+    {
+      "filename": "hra_human_lungs.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/hra_human_lungs.glb", "role": "anatomy_beat3_human_lungs",
+      "source": "nih_hra", "source_id": "3d-vh-m-lung", "license": "CC-BY-4.0",
+      "source_name": "NIH HuBMAP HRA Male Lungs (4 clean anatomical meshes: Left/Right Lungs, Bronchial Tree, Cartilage)",
+      "size_mb": 1.327, "meshes": 4, "verts": 35901, "polys": 34449, "dry_run": "PASSED",
+      "mesh_names": ["HRA_Bronchial_Cartilage", "HRA_Bronchial_Tree", "HRA_Lung_Left", "HRA_Lung_Right"],
+      "bbox_min_m": [-0.13, -0.0951, -0.1148], "bbox_max_m": [0.13, 0.0951, 0.1148], "dimensions_m": [0.26, 0.1901, 0.2297],
+      "orientation": "Anatomical upright +Z; Left Lung at X=+0.065m, Right Lung at X=-0.068m, anterior -Y",
+      "pivot": "Volume-centered at (0, 0, 0) for direct placement inside mannequin chest cavity",
+      "material_slots": ["VH_M_leftFBXASC032lobarFBXASC032bronchusFBXASC032bronchial_cartilage", "VH_M_leftFBXASC032tertiaryFBXASC032bronchial_cartilage", "VH_M_rightFBXASC032lobarFBXASC032bronchial_cartilage2", "VH_M_rightFBXASC032tertiaryFBXASC032bronchial_cartilage1", "lung_mat1", "mucosa_mat1"],
+      "usage": "Beat 3 X-ray cutaway: supersonic blast overpressure wave passing straight through the suit and slamming air-filled lung tissue."
+    },
+    {
+      "filename": "inner_ear_labyrinth_zanatomy.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/inner_ear_labyrinth_zanatomy.glb", "role": "anatomy_beat3_inner_ear",
+      "source": "zanatomy", "source_id": "Z-Anatomy/Startup.blend", "license": "CC-BY-SA-4.0",
+      "source_name": "Z-Anatomy Left Middle & Inner Ear (6 meshes: Tympanic Membrane, Malleus, Incus, Stapes, Vestibule, Cochlea)",
+      "size_mb": 0.905, "meshes": 6, "verts": 20591, "polys": 39532, "dry_run": "PASSED",
+      "mesh_names": ["Cochlea.l", "Incus.l", "Malleus.l", "Stapes.l", "Tympanic membrane.l", "Vestibule.l"],
+      "bbox_min_m": [-0.0134, -0.016, -0.0138], "bbox_max_m": [0.0134, 0.016, 0.0138], "dimensions_m": [0.0268, 0.032, 0.0277],
+      "orientation": "Anatomical upright +Z; Tympanic membrane lateral at X=+0.0093m, Cochlea medial at X=-0.0052m",
+      "pivot": "Volume-centered at (0, 0, 0), exact 1:1 anatomical scale (32mm max span)",
+      "material_slots": ["Bone-1", "Cartilage", "Ligament"],
+      "usage": "Beat 3 supersonic overpressure wave rupturing/vibrating the eardrum and cochlea inside the helmet."
+    },
+    {
+      "filename": "ordnance_ammo_box.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/ordnance_ammo_box.glb", "role": "env_ordnance_ammo_box",
+      "source": "polyhaven", "source_id": "ammo_box", "license": "CC0",
+      "source_name": "Military Steel Ordnance Ammo Box (5 meshes)",
+      "size_mb": 0.227, "meshes": 5, "verts": 4068, "polys": 4382, "dry_run": "PASSED",
+      "mesh_names": ["ammo_box", "ammo_box_handle", "ammo_box_handle_ring_a", "ammo_box_handle_ring_b", "ammo_box_latch"],
+      "bbox_min_m": [-0.047, -0.14, 0.0], "bbox_max_m": [0.047, 0.14, 0.1927], "dimensions_m": [0.094, 0.28, 0.1927],
+      "orientation": "Long axis along Y (0.094m x 0.28m x 0.193m), +Z up",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["ammo_box"],
+      "usage": "Proving-pad EOD tool & charge storage box beside concrete barrier."
+    },
+    {
+      "filename": "sandbag_barricade.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/sandbag_barricade.glb", "role": "env_sandbag_berm",
+      "source": "printables", "source_id": "460216", "license": "CC0",
+      "source_name": "Stacked Sandbag Barricade (460216_sandbags.stl)",
+      "size_mb": 0.265, "meshes": 1, "verts": 7380, "polys": 14494, "dry_run": "PASSED",
+      "mesh_names": ["Sandbag_Barricade"],
+      "bbox_min_m": [-0.9, -0.1201, 0.0], "bbox_max_m": [0.9, 0.1201, 0.2391], "dimensions_m": [1.8, 0.2402, 0.2391],
+      "orientation": "Long axis along X (1.80m W x 0.24m D x 0.24m H), +Z up",
+      "pivot": "Base grounded at Z=0.0",
+      "material_slots": ["Mat_Sandbag_Burlap"],
+      "usage": "Proving-pad sandbag blast containment wall (pair with hessian_230/380 burlap PBR)."
+    },
+    {
+      "filename": "steel_pipe_bomb_casing.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/steel_pipe_bomb_casing.glb", "role": "hero_pipe_bomb_casing",
+      "source": "polyhaven", "source_id": "modular_industrial_pipes_01", "license": "CC0",
+      "source_name": "Flanged Industrial Steel Pipe Section (pipe01, horizontal)",
+      "size_mb": 0.138, "meshes": 1, "verts": 836, "polys": 600, "dry_run": "PASSED",
+      "mesh_names": ["Steel_Pipe_Bomb_Casing"],
+      "bbox_min_m": [-0.17, -0.0408, 0.0], "bbox_max_m": [0.17, 0.0408, 0.082], "dimensions_m": [0.34, 0.0817, 0.082],
+      "orientation": "Horizontal pipe axis along X (0.34m length, 82mm flange dia), +Z up",
+      "pivot": "Bottom tangent grounded at Z=0.0",
+      "material_slots": ["modular_industrial_pipes_01_group01"],
+      "usage": "Controlled steel pipe-bomb casing prop (textured with Metal009/Metal046B parkerized steel) paired with explosive charge for fragmentation blast."
+    },
+    {
+      "filename": "tactical_armor_vest.glb", "path": "episodes/how-bomb-disposal-suit-works/assets/tactical_armor_vest.glb", "role": "hero_eod9_ballistic_vest_shell",
+      "source": "blendkit", "source_id": "59abf4d9-db17-4f1f-8e2a-de3c1fec051c", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Sculpted Tactical Ballistic Vest Shell",
+      "size_mb": 0.158, "meshes": 1, "verts": 3620, "polys": 6856, "dry_run": "PASSED",
+      "mesh_names": ["EOD_Ballistic_Vest_Shell"],
+      "bbox_min_m": [-0.1823, -0.15, 0.0], "bbox_max_m": [0.1823, 0.15, 0.6], "dimensions_m": [0.3647, 0.3, 0.6],
+      "orientation": "Upright +Z, torso symmetric in X, front/back along Y",
+      "pivot": "Bottom-center grounded at Z=0.0",
+      "material_slots": ["Mat_EOD9_Vest_Olive_Nomex"],
+      "usage": "Core heavy aramid torso vest layer for 80-lb EOD-9 suit; pair with olive Nomex PBR (Fabric018/denim_fabric_06) + chest ceramic blast plate with 'EOD // GOYAL S MO' stencil."
+    }
+  ]
+}

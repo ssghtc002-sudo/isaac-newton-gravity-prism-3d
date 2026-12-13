@@ -1,0 +1,564 @@
+{
+  "episode": "how-fighter-jet-lands-ship",
+  "audio_version": "v1_fighter_jet_lands_ship_34s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 34.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_approach_slam",
+      "text": "Screaming down at 150 miles per hour, a fighter slams onto a ship.",
+      "t0": 0.08,
+      "t1": 4.3714,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Screaming",
+          "t0": 0.092,
+          "t1": 0.5807
+        },
+        {
+          "text": "down",
+          "t0": 0.5924,
+          "t1": 0.8716
+        },
+        {
+          "text": "at",
+          "t0": 0.8833,
+          "t1": 0.988
+        },
+        {
+          "text": "150 miles",
+          "t0": 0.9996,
+          "t1": 2.2098
+        },
+        {
+          "text": "per",
+          "t0": 2.2215,
+          "t1": 2.4076
+        },
+        {
+          "text": "hour",
+          "t0": 2.4193,
+          "t1": 2.7335
+        },
+        {
+          "text": "a",
+          "t0": 2.8266,
+          "t1": 2.869
+        },
+        {
+          "text": "fighter",
+          "t0": 2.8731,
+          "t1": 3.2455
+        },
+        {
+          "text": "slams",
+          "t0": 3.2572,
+          "t1": 3.6761
+        },
+        {
+          "text": "onto",
+          "t0": 3.6877,
+          "t1": 3.9903
+        },
+        {
+          "text": "a",
+          "t0": 4.0019,
+          "t1": 4.0443
+        },
+        {
+          "text": "ship",
+          "t0": 4.0484,
+          "t1": 4.3394
+        }
+      ]
+    },
+    {
+      "id": "s2_tire_crush",
+      "text": "Heavy landing tires crush straight down onto the steel flight deck.",
+      "t0": 4.6,
+      "t1": 7.8172,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Heavy",
+          "t0": 4.612,
+          "t1": 4.9026
+        },
+        {
+          "text": "landing",
+          "t0": 4.9142,
+          "t1": 5.2397
+        },
+        {
+          "text": "tires",
+          "t0": 5.2513,
+          "t1": 5.6348
+        },
+        {
+          "text": "crush",
+          "t0": 5.6465,
+          "t1": 5.9138
+        },
+        {
+          "text": "straight",
+          "t0": 5.9254,
+          "t1": 6.2509
+        },
+        {
+          "text": "down",
+          "t0": 6.2625,
+          "t1": 6.5647
+        },
+        {
+          "text": "onto",
+          "t0": 6.5763,
+          "t1": 6.7855
+        },
+        {
+          "text": "the",
+          "t0": 6.7972,
+          "t1": 6.8785
+        },
+        {
+          "text": "steel",
+          "t0": 6.8902,
+          "t1": 7.1924
+        },
+        {
+          "text": "flight",
+          "t0": 7.204,
+          "t1": 7.4946
+        },
+        {
+          "text": "deck",
+          "t0": 7.5062,
+          "t1": 7.7852
+        }
+      ]
+    },
+    {
+      "id": "s3_full_throttle",
+      "text": "Instantly, the pilot jams both throttles to full power instead of idle.",
+      "t0": 8.05,
+      "t1": 11.8088,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instantly",
+          "t0": 8.062,
+          "t1": 8.6128
+        },
+        {
+          "text": "the",
+          "t0": 8.6479,
+          "t1": 8.7417
+        },
+        {
+          "text": "pilot",
+          "t0": 8.7534,
+          "t1": 9.0932
+        },
+        {
+          "text": "jams",
+          "t0": 9.105,
+          "t1": 9.3979
+        },
+        {
+          "text": "both",
+          "t0": 9.4096,
+          "t1": 9.6909
+        },
+        {
+          "text": "throttles",
+          "t0": 9.7026,
+          "t1": 10.148
+        },
+        {
+          "text": "to",
+          "t0": 10.1597,
+          "t1": 10.2534
+        },
+        {
+          "text": "full",
+          "t0": 10.2651,
+          "t1": 10.4995
+        },
+        {
+          "text": "power",
+          "t0": 10.5112,
+          "t1": 10.9448
+        },
+        {
+          "text": "instead",
+          "t0": 10.9565,
+          "t1": 11.3667
+        },
+        {
+          "text": "of",
+          "t0": 11.3784,
+          "t1": 11.4487
+        },
+        {
+          "text": "idle",
+          "t0": 11.4604,
+          "t1": 11.7768
+        }
+      ]
+    },
+    {
+      "id": "s4_bolter_escape",
+      "text": "If the tailhook misses every cable, the jet can rocket right back skyward.",
+      "t0": 12.06,
+      "t1": 15.7673,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "If",
+          "t0": 12.072,
+          "t1": 12.2592
+        },
+        {
+          "text": "the",
+          "t0": 12.271,
+          "t1": 12.3529
+        },
+        {
+          "text": "tailhook",
+          "t0": 12.3646,
+          "t1": 12.8211
+        },
+        {
+          "text": "misses",
+          "t0": 12.8327,
+          "t1": 13.2658
+        },
+        {
+          "text": "every",
+          "t0": 13.2775,
+          "t1": 13.5116
+        },
+        {
+          "text": "cable",
+          "t0": 13.5233,
+          "t1": 13.9446
+        },
+        {
+          "text": "the",
+          "t0": 13.968,
+          "t1": 14.0851
+        },
+        {
+          "text": "jet",
+          "t0": 14.0968,
+          "t1": 14.3074
+        },
+        {
+          "text": "can",
+          "t0": 14.3191,
+          "t1": 14.483
+        },
+        {
+          "text": "rocket",
+          "t0": 14.4947,
+          "t1": 14.8575
+        },
+        {
+          "text": "right",
+          "t0": 14.8692,
+          "t1": 15.0564
+        },
+        {
+          "text": "back",
+          "t0": 15.0681,
+          "t1": 15.2554
+        },
+        {
+          "text": "skyward",
+          "t0": 15.2671,
+          "t1": 15.7353
+        }
+      ]
+    },
+    {
+      "id": "s5_wire1_risk",
+      "text": "Pilots aim past the risky first wire right at the stern edge.",
+      "t0": 16.02,
+      "t1": 19.355,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pilots",
+          "t0": 16.032,
+          "t1": 16.4855
+        },
+        {
+          "text": "aim",
+          "t0": 16.5437,
+          "t1": 16.7413
+        },
+        {
+          "text": "past",
+          "t0": 16.753,
+          "t1": 17.0902
+        },
+        {
+          "text": "the",
+          "t0": 17.1018,
+          "t1": 17.1832
+        },
+        {
+          "text": "risky",
+          "t0": 17.1949,
+          "t1": 17.5437
+        },
+        {
+          "text": "first",
+          "t0": 17.5554,
+          "t1": 17.8926
+        },
+        {
+          "text": "wire",
+          "t0": 17.9042,
+          "t1": 18.2647
+        },
+        {
+          "text": "right",
+          "t0": 18.288,
+          "t1": 18.4973
+        },
+        {
+          "text": "at",
+          "t0": 18.5322,
+          "t1": 18.6252
+        },
+        {
+          "text": "the",
+          "t0": 18.6368,
+          "t1": 18.7066
+        },
+        {
+          "text": "stern",
+          "t0": 18.7183,
+          "t1": 19.0322
+        },
+        {
+          "text": "edge",
+          "t0": 19.0439,
+          "t1": 19.323
+        }
+      ]
+    },
+    {
+      "id": "s6_wire3_snag",
+      "text": "Instead, the forged steel hook snags Wire Three in a shower of sparks.",
+      "t0": 19.84,
+      "t1": 23.6787,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 19.852,
+          "t1": 20.3439
+        },
+        {
+          "text": "the",
+          "t0": 20.3907,
+          "t1": 20.4961
+        },
+        {
+          "text": "forged",
+          "t0": 20.5079,
+          "t1": 20.8709
+        },
+        {
+          "text": "steel",
+          "t0": 20.8827,
+          "t1": 21.1989
+        },
+        {
+          "text": "hook",
+          "t0": 21.2106,
+          "t1": 21.4097
+        },
+        {
+          "text": "snags",
+          "t0": 21.4214,
+          "t1": 21.8079
+        },
+        {
+          "text": "Wire",
+          "t0": 21.8196,
+          "t1": 22.1944
+        },
+        {
+          "text": "Three",
+          "t0": 22.2061,
+          "t1": 22.5106
+        },
+        {
+          "text": "in",
+          "t0": 22.5223,
+          "t1": 22.6043
+        },
+        {
+          "text": "a",
+          "t0": 22.6161,
+          "t1": 22.6561
+        },
+        {
+          "text": "shower",
+          "t0": 22.6512,
+          "t1": 23.0611
+        },
+        {
+          "text": "of",
+          "t0": 23.0728,
+          "t1": 23.1431
+        },
+        {
+          "text": "sparks",
+          "t0": 23.1548,
+          "t1": 23.6467
+        }
+      ]
+    },
+    {
+      "id": "s7_pulley_hydraulic",
+      "text": "Spinning pulleys below deck yank massive pistons inside hydraulic brake cylinders.",
+      "t0": 24.08,
+      "t1": 28.4452,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Spinning",
+          "t0": 24.092,
+          "t1": 24.5125
+        },
+        {
+          "text": "pulleys",
+          "t0": 24.5241,
+          "t1": 24.8745
+        },
+        {
+          "text": "below",
+          "t0": 24.8862,
+          "t1": 25.1782
+        },
+        {
+          "text": "deck",
+          "t0": 25.1898,
+          "t1": 25.4234
+        },
+        {
+          "text": "yank",
+          "t0": 25.4351,
+          "t1": 25.692
+        },
+        {
+          "text": "massive",
+          "t0": 25.7037,
+          "t1": 26.1008
+        },
+        {
+          "text": "pistons",
+          "t0": 26.1125,
+          "t1": 26.5563
+        },
+        {
+          "text": "inside",
+          "t0": 26.568,
+          "t1": 27.0118
+        },
+        {
+          "text": "hydraulic",
+          "t0": 27.0234,
+          "t1": 27.6308
+        },
+        {
+          "text": "brake",
+          "t0": 27.6424,
+          "t1": 27.8526
+        },
+        {
+          "text": "cylinders",
+          "t0": 27.8643,
+          "t1": 28.4132
+        }
+      ]
+    },
+    {
+      "id": "s8_halt_320ft",
+      "text": "In two seconds, they halt the roaring jet in just 320 feet.",
+      "t0": 28.88,
+      "t1": 32.5625,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "In",
+          "t0": 28.892,
+          "t1": 29.089
+        },
+        {
+          "text": "two",
+          "t0": 29.1006,
+          "t1": 29.2512
+        },
+        {
+          "text": "seconds",
+          "t0": 29.2628,
+          "t1": 29.7032
+        },
+        {
+          "text": "they",
+          "t0": 29.7379,
+          "t1": 29.8538
+        },
+        {
+          "text": "halt",
+          "t0": 29.8654,
+          "t1": 30.1087
+        },
+        {
+          "text": "the",
+          "t0": 30.1203,
+          "t1": 30.213
+        },
+        {
+          "text": "roaring",
+          "t0": 30.2246,
+          "t1": 30.607
+        },
+        {
+          "text": "jet",
+          "t0": 30.6186,
+          "t1": 30.8851
+        },
+        {
+          "text": "in",
+          "t0": 30.8967,
+          "t1": 31.0473
+        },
+        {
+          "text": "just",
+          "t0": 31.0589,
+          "t1": 31.2906
+        },
+        {
+          "text": "320 feet",
+          "t0": 31.3022,
+          "t1": 32.5305
+        }
+      ]
+    }
+  ]
+}

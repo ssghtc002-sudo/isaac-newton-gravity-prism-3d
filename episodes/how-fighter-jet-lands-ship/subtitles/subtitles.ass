@@ -1,0 +1,50 @@
+[Script Info]
+Title: how-fighter-jet-lands-ship
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:00.88,Default,,0,0,0,,Screaming down
+Dialogue: 0,0:00:00.88,0:00:02.42,Default,,0,0,0,,at 150 miles per
+Dialogue: 0,0:00:02.42,0:00:03.26,Default,,0,0,0,,hour a fighter
+Dialogue: 0,0:00:03.26,0:00:04.05,Default,,0,0,0,,slams onto a
+Dialogue: 0,0:00:04.05,0:00:04.34,Default,,0,0,0,,ship
+Dialogue: 0,0:00:04.61,0:00:05.25,Default,,0,0,0,,Heavy landing
+Dialogue: 0,0:00:05.25,0:00:06.26,Default,,0,0,0,,tires crush straight
+Dialogue: 0,0:00:06.26,0:00:06.89,Default,,0,0,0,,down onto the
+Dialogue: 0,0:00:06.89,0:00:07.79,Default,,0,0,0,,steel flight deck
+Dialogue: 0,0:00:08.06,0:00:09.10,Default,,0,0,0,,Instantly the pilot
+Dialogue: 0,0:00:09.10,0:00:10.16,Default,,0,0,0,,jams both throttles
+Dialogue: 0,0:00:10.16,0:00:10.96,Default,,0,0,0,,to full power
+Dialogue: 0,0:00:10.96,0:00:11.78,Default,,0,0,0,,instead of idle
+Dialogue: 0,0:00:12.07,0:00:12.83,Default,,0,0,0,,If the tailhook
+Dialogue: 0,0:00:12.83,0:00:13.97,Default,,0,0,0,,misses every cable
+Dialogue: 0,0:00:13.97,0:00:14.49,Default,,0,0,0,,the jet can
+Dialogue: 0,0:00:14.49,0:00:15.27,Default,,0,0,0,,rocket right back
+Dialogue: 0,0:00:15.27,0:00:15.74,Default,,0,0,0,,skyward
+Dialogue: 0,0:00:16.03,0:00:17.10,Default,,0,0,0,,Pilots aim past
+Dialogue: 0,0:00:17.10,0:00:17.90,Default,,0,0,0,,the risky first
+Dialogue: 0,0:00:17.90,0:00:18.64,Default,,0,0,0,,wire right at
+Dialogue: 0,0:00:18.64,0:00:19.32,Default,,0,0,0,,the stern edge
+Dialogue: 0,0:00:19.85,0:00:20.88,Default,,0,0,0,,Instead the forged
+Dialogue: 0,0:00:20.88,0:00:21.82,Default,,0,0,0,,steel hook snags
+Dialogue: 0,0:00:21.82,0:00:22.62,Default,,0,0,0,,Wire Three in
+Dialogue: 0,0:00:22.62,0:00:23.15,Default,,0,0,0,,a shower of
+Dialogue: 0,0:00:23.15,0:00:23.65,Default,,0,0,0,,sparks
+Dialogue: 0,0:00:24.09,0:00:24.89,Default,,0,0,0,,Spinning pulleys
+Dialogue: 0,0:00:24.89,0:00:25.70,Default,,0,0,0,,below deck yank
+Dialogue: 0,0:00:25.70,0:00:26.57,Default,,0,0,0,,massive pistons
+Dialogue: 0,0:00:26.57,0:00:27.64,Default,,0,0,0,,inside hydraulic
+Dialogue: 0,0:00:27.64,0:00:28.41,Default,,0,0,0,,brake cylinders
+Dialogue: 0,0:00:28.89,0:00:29.74,Default,,0,0,0,,In two seconds
+Dialogue: 0,0:00:29.74,0:00:30.22,Default,,0,0,0,,they halt the
+Dialogue: 0,0:00:30.22,0:00:31.06,Default,,0,0,0,,roaring jet in
+Dialogue: 0,0:00:31.06,0:00:32.53,Default,,0,0,0,,just 320 feet

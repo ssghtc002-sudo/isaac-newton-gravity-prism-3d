@@ -1,17 +1,8 @@
-"""vector_materials.py — AAA AgX Two-Tone Polymer, CNC Metal, EOTech Optics, Animated Sapphire & Volumetric Fire (<= 330 lines)."""
+"""vector_materials.py — AAA AgX Two-Tone Polymer, CNC Metal, EOTech Optics, Sapphire, Highlights & Optical Shimmer (<= 335 lines)."""
 from __future__ import annotations
 
-from pathlib import Path
-import sys
 from typing import Any
-
 import bpy  # type: ignore[import-not-found]
-
-_EP_SRC = Path(__file__).resolve().parent
-_REPO_SRC = _EP_SRC.parent.parent.parent / "src"
-for _p in (str(_EP_SRC), str(_REPO_SRC), "/opt/newton_repo/src"):
-    if Path(_p).exists() and _p not in sys.path:
-        sys.path.insert(0, _p)
 
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
@@ -45,12 +36,11 @@ def _obj_vec(nt: Any, local_root: Any = None, scale: VEC3 | None = None) -> Any:
     tc = nt.nodes.new("ShaderNodeTexCoord")
     if local_root is not None:
         tc.object = local_root
-    vec = tc.outputs["Object"]
     if scale is None:
-        return vec
+        return tc.outputs["Object"]
     mp = nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = scale
-    nt.links.new(vec, mp.inputs["Vector"])
+    nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     return mp.outputs["Vector"]
 
 def _noise(nt: Any, vec_sock: Any, scale: float, detail: float = 6.0, rough: float = 0.55, dist: float = 0.0) -> Any:
@@ -149,9 +139,9 @@ def _build_tactical_polymer(
     _add_bump(nt, pebble, bsdf, bump_s, bump_d)
     return mat
 
-def _build_black_steel(hero: Any) -> bpy.types.Material:
+def _build_black_steel(hero: Any, name: str = "Mat_Vector_Black_Steel", highlight: bool = False) -> bpy.types.Material:
     """Parkerized gunmetal-black CNC steel with anisotropic brushing, cavity AO & worn silver bevel chips."""
-    mat, nt, bsdf, _ = _new_mat("Mat_Vector_Black_Steel", principled=True)
+    mat, nt, bsdf, _ = _new_mat(name, principled=True)
     vec = _obj_vec(nt, hero)
     cnc = _noise(nt, _obj_vec(nt, hero, (22.0, 260.0, 260.0)), 3.6, detail=8.0, rough=0.58).outputs["Fac"]
     park = _noise(nt, vec, 420.0, detail=8.0, rough=0.64).outputs["Fac"]
@@ -165,6 +155,8 @@ def _build_black_steel(hero: Any) -> bpy.types.Material:
     nt.links.new(_mix(nt, "FLOAT", wear, 0.25, 0.13, a_sock=base_rough), bsdf.inputs["Roughness"])
     _set_bsdf(bsdf, ((("Metallic",), 0.94), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.18)))
     _add_bump(nt, grain, bsdf, 0.055, 0.00014)
+    if highlight:
+        _attach_highlight_pulse(nt, bsdf, (0.08, 0.88, 1.0, 1.0), 0.72, 1.95, glow_alt=(1.0, 0.56, 0.05, 1.0))
     return mat
 
 def _build_sapphire_side_cover() -> bpy.types.Material:
@@ -220,19 +212,38 @@ def _build_emissive_bypass(name: str, rgba: RGBA, strength: float) -> bpy.types.
         nt.links.new(src, dst)
     return mat
 
-def _build_superv_cam_gold() -> bpy.types.Material:
-    """Precision 24K titanium-nitride machined Super-V V-track guide rails & pivoting slider arm."""
-    mat, nt, bsdf, _ = _new_mat("Mat_Vector_SuperV_Cam_Gold", principled=True)
+def _attach_highlight_pulse(
+    nt: Any, bsdf: Any, glow_rgba: RGBA, rim_lo: float = 0.65, rim_hi: float = 1.60, glow_alt: RGBA | None = None,
+) -> Any:
+    """Attach Fresnel-boosted Zack D. Films diegetic `HighlightPulse` (+ optional dual-color `HighlightColorMix`)."""
+    val = nt.nodes.new("ShaderNodeValue")
+    val.name, val.label, val.outputs[0].default_value = "HighlightPulse", "HighlightPulse", 0.0
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.34
+    rim = _map_range(nt, lw.outputs["Facing"], 0.0, 1.0, rim_lo, rim_hi)
+    if glow_alt is not None:
+        cm = nt.nodes.new("ShaderNodeValue")
+        cm.name, cm.label, cm.outputs[0].default_value = "HighlightColorMix", "HighlightColorMix", 0.0
+        nt.links.new(_mix(nt, "RGBA", cm.outputs[0], glow_rgba, glow_alt), bsdf.inputs["Emission Color"])
+    else:
+        _set_bsdf(bsdf, ((("Emission Color", "Emission"), glow_rgba),))
+    nt.links.new(_math(nt, "MULTIPLY", val.outputs[0], rim), bsdf.inputs["Emission Strength"])
+    return val
+
+def _build_superv_cam_gold(name: str = "Mat_Vector_SuperV_Cam_Gold", glow_rgba: RGBA = (1.0, 0.52, 0.04, 1.0), glow_alt: RGBA | None = None) -> bpy.types.Material:
+    """Precision 24K titanium-nitride machined Super-V cam linkage / V-track rails with diegetic highlight pulse."""
+    mat, nt, bsdf, _ = _new_mat(name, principled=True)
     grain = _noise(nt, _obj_vec(nt, None, (12.0, 260.0, 260.0)), 3.2, detail=7.0, rough=0.52).outputs["Fac"]
     chamfer = _bevel_edge_mask(nt, 0.0014, 0.008, 0.085, 0.50)
     nt.links.new(_mix(nt, "RGBA", chamfer, (0.96, 0.64, 0.10, 1.0), (1.0, 0.86, 0.36, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(_map_range(nt, grain, 0.20, 0.80, 0.11, 0.17), bsdf.inputs["Roughness"])
     _set_bsdf(bsdf, ((("Metallic",), 0.99), (("Anisotropic",), 0.52), (("Coat Weight", "Clearcoat"), 0.28), (("Coat Roughness", "Clearcoat Roughness"), 0.05)))
     _add_bump(nt, grain, bsdf, 0.030, 0.00010)
+    _attach_highlight_pulse(nt, bsdf, glow_rgba, 0.70, 1.80, glow_alt=glow_alt)
     return mat
 
 def _build_tungsten_counterweight() -> bpy.types.Material:
-    """Heavy CNC-fluted tungsten-chrome counterweight with micro-milled grooves & bright silver-cyan chamfers."""
+    """Heavy CNC-fluted tungsten-chrome counterweight with micro-milled grooves & diegetic cyan/amber highlight."""
     mat, nt, bsdf, _ = _new_mat("Mat_Vector_Tungsten_Counterweight", principled=True)
     grooves = nt.nodes.new("ShaderNodeTexWave")
     grooves.wave_type, grooves.bands_direction = "BANDS", "X"
@@ -249,14 +260,17 @@ def _build_tungsten_counterweight() -> bpy.types.Material:
     nt.links.new(_mix(nt, "FLOAT", chamfer, 0.18, 0.11, a_sock=_map_range(nt, height, 0.18, 0.82, 0.15, 0.22)), bsdf.inputs["Roughness"])
     _set_bsdf(bsdf, ((("Metallic",), 0.99), (("Anisotropic",), 0.56), (("Coat Weight", "Clearcoat"), 0.22), (("Coat Roughness", "Clearcoat Roughness"), 0.07)))
     _add_bump(nt, height, bsdf, 0.055, 0.00014)
+    _attach_highlight_pulse(nt, bsdf, (0.08, 0.88, 1.0, 1.0), 0.72, 1.85, glow_alt=(1.0, 0.56, 0.06, 1.0))
     return mat
 
-def _build_machined_metal(name: str, base_rgba: RGBA, metallic: float, r_lo: float, r_hi: float, aniso: float, coat: float, coat_r: float, brush: VEC3, bump_s: float) -> bpy.types.Material:
+def _build_machined_metal(name: str, base_rgba: RGBA, metallic: float, r_lo: float, r_hi: float, aniso: float, coat: float, coat_r: float, brush: VEC3, bump_s: float, glow_rgba: RGBA | None = None) -> bpy.types.Material:
     mat, nt, bsdf, _ = _new_mat(name, principled=True)
     grain = _noise(nt, _obj_vec(nt, None, brush), 3.4, detail=7.0, rough=0.55).outputs["Fac"]
     _set_bsdf(bsdf, ((("Base Color",), base_rgba), (("Metallic",), metallic), (("Anisotropic",), aniso), (("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), coat_r)))
     nt.links.new(_map_range(nt, grain, 0.20, 0.80, r_lo, r_hi), bsdf.inputs["Roughness"])
     _add_bump(nt, grain, bsdf, bump_s, 0.00012)
+    if glow_rgba is not None:
+        _attach_highlight_pulse(nt, bsdf, glow_rgba, 0.75, 1.85)
     return mat
 
 def _build_brand_white(hero: Any) -> bpy.types.Material:
@@ -286,50 +300,49 @@ def _build_blast_fire_vol(hero: Any) -> bpy.types.Material:
     return mat
 
 def _build_blast_smoke_vol(hero: Any) -> bpy.types.Material:
-    """True Cycles `ShaderNodeVolumePrincipled` wispy dark-slate translucent gunsmoke wake."""
-    mat, nt, out = _new_mat("Mat_Vector_Blast_Smoke_Vol")
-    vol = nt.nodes.new("ShaderNodeVolumePrincipled")
-    turb = _domain_warped_noise(nt, _obj_vec(nt, hero), 28.0, 0.022, 68.0, detail=9.0, rough=0.66, dist=1.75)
-    turb_s = _map_range(nt, turb, 0.36, 0.76, 0.0, 1.0, "SMOOTHSTEP")
-    dist = _generated_radial_dist(nt, 0.58)
-    radial = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, dist, 0.14, 0.46, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    wisp = _map_range(nt, _math(nt, "SUBTRACT", radial, _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=turb_s, clamp=True), v1=0.72), clamp=True), 0.0, 0.56, 0.0, 1.0, "SMOOTHSTEP")
-    cool_t = _map_range(nt, dist, 0.08, 0.44, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(_mix(nt, "RGBA", cool_t, (0.32, 0.28, 0.25, 1.0), (0.16, 0.19, 0.23, 1.0)), vol.inputs["Color"])
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wisp, _map_range(nt, turb_s, 0.0, 1.0, 0.28, 0.90)), _mix(nt, "FLOAT", cool_t, 9.5, 2.8)), vol.inputs["Density"])
-    vol.inputs["Anisotropy"].default_value, vol.inputs["Emission Color"].default_value = 0.48, (1.0, 0.46, 0.025, 1.0)
-    nt.links.new(_math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wisp, _math(nt, "SUBTRACT", v0=1.0, s1=cool_t, clamp=True)), v1=0.04), vol.inputs["Emission Strength"])
-    nt.links.new(vol.outputs["Volume"], out.inputs["Volume"])
+    """Ultra-thin turbulent optical heat shimmer + micro-mirage glint (ZERO puffy grey volume clouds!)."""
+    mat, nt, out = _new_mat("Mat_Vector_Heat_Shimmer")
+    turb = _domain_warped_noise(nt, _obj_vec(nt, hero, (2.2, 6.0, 6.0)), 38.0, 0.018, 92.0, detail=7.0, rough=0.62, dist=1.9)
+    wisp = _map_range(nt, turb, 0.54, 0.84, 0.0, 1.0, "SMOOTHSTEP")
+    lw = nt.nodes.new("ShaderNodeLayerWeight")
+    lw.inputs["Blend"].default_value = 0.26
+    rim = _math(nt, "POWER", lw.outputs["Facing"], v1=2.4, clamp=True)
+    alpha = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", wisp, rim, clamp=True), v1=0.085, clamp=True)
+    refr, em = nt.nodes.new("ShaderNodeBsdfRefraction"), nt.nodes.new("ShaderNodeEmission")
+    refr.inputs["IOR"].default_value, refr.inputs["Roughness"].default_value = 1.018, 0.08
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.66, 0.22, 1.0), 0.35
+    add_s, tr = nt.nodes.new("ShaderNodeAddShader"), nt.nodes.new("ShaderNodeBsdfTransparent")
+    tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+    nt.links.new(refr.outputs["BSDF"], add_s.inputs[0])
+    nt.links.new(em.outputs["Emission"], add_s.inputs[1])
+    mix_v, lp, bypass = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeMixShader")
+    for src, dst in ((alpha, mix_v.inputs["Fac"]), (tr.outputs["BSDF"], mix_v.inputs[1]), (add_s.outputs["Shader"], mix_v.inputs[2]),
+                     (lp.outputs["Is Shadow Ray"], bypass.inputs["Fac"]), (mix_v.outputs["Shader"], bypass.inputs[1]), (tr.outputs["BSDF"], bypass.inputs[2]), (bypass.outputs["Shader"], out.inputs["Surface"])):
+        nt.links.new(src, dst)
     return mat
 
 def build_all_materials(local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Build all 16 AgX-calibrated AAA surface, optic, sapphire & volumetric materials."""
+    """Build all 19 AgX-calibrated AAA surface, optic, sapphire, Zack-D highlight, heat-shimmer & spark materials."""
     hero = _pick_hero_root(local_roots)
     return {
-        "vector_fde_polymer": _build_tactical_polymer(
-            "Mat_Vector_FDE_Polymer", hero, (0.064, 0.039, 0.019, 1.0), (0.098, 0.062, 0.031, 1.0),
-            (0.024, 0.014, 0.007, 1.0), (0.175, 0.118, 0.066, 1.0), 0.42, 0.52, 680.0, 0.36, 0.00052, 0.42,
-        ),
-        "vector_polymer_black": _build_tactical_polymer(
-            "Mat_Vector_Polymer_Black", hero, (0.009, 0.010, 0.013, 1.0), (0.016, 0.018, 0.022, 1.0),
-            (0.003, 0.004, 0.005, 1.0), (0.068, 0.075, 0.088, 1.0), 0.44, 0.54, 720.0, 0.38, 0.00052, 0.44,
-        ),
-        "vector_rubber_grip": _build_tactical_polymer(
-            "Mat_Vector_Rubber_Grip", hero, (0.008, 0.009, 0.011, 1.0), (0.014, 0.016, 0.019, 1.0),
-            (0.003, 0.003, 0.004, 1.0), (0.042, 0.046, 0.054, 1.0), 0.68, 0.78, 920.0, 0.54, 0.00078, 0.24,
-        ),
+        "vector_fde_polymer": _build_tactical_polymer("Mat_Vector_FDE_Polymer", hero, (0.064, 0.039, 0.019, 1.0), (0.098, 0.062, 0.031, 1.0), (0.024, 0.014, 0.007, 1.0), (0.175, 0.118, 0.066, 1.0), 0.42, 0.52, 680.0, 0.36, 0.00052, 0.42),
+        "vector_polymer_black": _build_tactical_polymer("Mat_Vector_Polymer_Black", hero, (0.009, 0.010, 0.013, 1.0), (0.016, 0.018, 0.022, 1.0), (0.003, 0.004, 0.005, 1.0), (0.068, 0.075, 0.088, 1.0), 0.44, 0.54, 720.0, 0.38, 0.00052, 0.44),
+        "vector_rubber_grip": _build_tactical_polymer("Mat_Vector_Rubber_Grip", hero, (0.008, 0.009, 0.011, 1.0), (0.014, 0.016, 0.019, 1.0), (0.003, 0.003, 0.004, 1.0), (0.042, 0.046, 0.054, 1.0), 0.68, 0.78, 920.0, 0.54, 0.00078, 0.24),
         "vector_black_steel": _build_black_steel(hero),
+        "superv_bolt_steel": _build_black_steel(hero, "Mat_Vector_SuperV_Bolt_Steel", highlight=True),
         "vector_titanium": _build_machined_metal("Mat_Vector_Titanium", (0.26, 0.29, 0.34, 1.0), 0.95, 0.20, 0.28, 0.42, 0.14, 0.12, (20.0, 220.0, 220.0), 0.035),
         "sapphire_side_cover": _build_sapphire_side_cover(),
         "eotech_optic_glass": _build_eotech_optic_glass(),
         "eotech_reticle_red": _build_emissive_bypass("Mat_Vector_EOTech_Reticle", (1.0, 0.03, 0.015, 1.0), 22.0),
         "selector_red": _build_emissive_bypass("Mat_Vector_Selector_Red", (0.95, 0.06, 0.03, 1.0), 1.4),
-        "superv_cam_gold": _build_superv_cam_gold(),
+        "superv_track_rail": _build_superv_cam_gold("Mat_Vector_SuperV_Track_Rail", (0.06, 0.88, 1.0, 1.0)),
+        "superv_cam_gold": _build_superv_cam_gold("Mat_Vector_SuperV_Cam_Gold", (0.08, 0.88, 1.0, 1.0), (1.0, 0.52, 0.04, 1.0)),
         "tungsten_counterweight": _build_tungsten_counterweight(),
-        "spring_steel": _build_machined_metal("Mat_Vector_Spring_Steel", (0.36, 0.43, 0.54, 1.0), 0.97, 0.16, 0.22, 0.42, 0.18, 0.09, (16.0, 210.0, 210.0), 0.030),
+        "spring_steel": _build_machined_metal("Mat_Vector_Spring_Steel", (0.36, 0.43, 0.54, 1.0), 0.97, 0.16, 0.22, 0.42, 0.18, 0.09, (16.0, 210.0, 210.0), 0.030, (1.0, 0.72, 0.08, 1.0)),
         "brass_casing": _build_machined_metal("Mat_Vector_Brass_Casing", (0.98, 0.76, 0.24, 1.0), 0.99, 0.08, 0.11, 0.22, 0.52, 0.03, (440.0, 18.0, 18.0), 0.014),
         "copper_bullet": _build_machined_metal("Mat_Vector_Copper_Bullet", (0.94, 0.46, 0.18, 1.0), 0.99, 0.10, 0.14, 0.28, 0.38, 0.04, (16.0, 240.0, 240.0), 0.018),
         "brand_white": _build_brand_white(hero),
         "blast_fire_vol": _build_blast_fire_vol(hero),
         "blast_smoke_vol": _build_blast_smoke_vol(hero),
+        "muzzle_spark_molten": _build_emissive_bypass("Mat_Vector_Muzzle_Spark", (1.0, 0.58, 0.05, 1.0), 34.0),
     }

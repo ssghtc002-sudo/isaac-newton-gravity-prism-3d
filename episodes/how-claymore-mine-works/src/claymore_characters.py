@@ -1,0 +1,249 @@
+"""claymore_characters.py — Unburied Kneeling Tactical Soldier, Clean Gloved M57 Grip & Berm Peek (<= 175 lines)."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import bpy  # type: ignore[import-not-found]
+from mathutils import Euler, Vector  # type: ignore[import-not-found]
+
+import cc0_assets as cc0
+import claymore_character_gear as CG
+import claymore_contract as C
+import studio_animation as SA
+import studio_rig_ik as RIK
+
+ACTOR_BLENDKIT_ID = "a748124d-1a85-41f8-859f-77b2f457ac05"
+
+
+def _purge_widgets_and_fk_all(arm: Any) -> int:
+    removed = 0
+    for obj in list(bpy.data.objects):
+        up = obj.name.upper()
+        if up.startswith(("WGT-", "WGT_", "CS_", "WGTS_")) or "WIDGET" in up:
+            bpy.data.objects.remove(obj, do_unlink=True)
+            removed += 1
+    RIK.force_rigify_fk_arms(arm)
+    leg_t = ("thigh", "shin", "foot", "leg", "toe")
+    ad = getattr(arm, "animation_data", None)
+    if ad is not None and getattr(ad, "drivers", None):
+        for drv in list(ad.drivers):
+            dp = getattr(drv, "data_path", "").lower()
+            if "constraints[" in dp and any(t in dp for t in leg_t):
+                try:
+                    ad.drivers.remove(drv)
+                except Exception:  # noqa: BLE001
+                    pass
+    for pb in arm.pose.bones:
+        if any(t in pb.name.lower() for t in leg_t):
+            if "IK_FK" in pb.keys():
+                pb["IK_FK"] = 1.0
+            if "IK_Stretch" in pb.keys():
+                pb["IK_Stretch"] = 0.0
+            for con in pb.constraints:
+                sub, cn = getattr(con, "subtarget", "").lower(), con.name.lower()
+                if "_ik" in sub or "ik_" in sub or con.type == "IK" or ("ik" in cn and "fk" not in cn):
+                    con.influence, con.mute = 0.0, True
+                elif "_fk" in sub or "fk_" in sub or ("fk" in cn and "ik" not in cn):
+                    con.influence, con.mute = 1.0, False
+    return removed
+
+
+def _rot(arm: Any, bname: str, rx: float, ry: float, rz: float, f: int) -> None:
+    pb = arm.pose.bones.get(bname)
+    if pb is None:
+        return
+    eul = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
+    if pb.rotation_mode == "QUATERNION":
+        pb.rotation_quaternion = eul.to_quaternion(); pb.keyframe_insert("rotation_quaternion", frame=f)
+    else:
+        pb.rotation_euler = eul; pb.keyframe_insert("rotation_euler", frame=f)
+
+
+def _apply_slotted_bezier(blocks: tuple[Any, ...]) -> None:
+    """Apply smooth AUTO_CLAMPED BEZIER across Blender 5.3 Slotted Actions via `iter_action_fcurves`."""
+    for blk in blocks:
+        ad = getattr(blk, "animation_data", None)
+        if ad is None or ad.action is None:
+            continue
+        for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
+            for kp in fc.keyframe_points:
+                kp.interpolation = "BEZIER"
+                kp.handle_left_type = kp.handle_right_type = "AUTO_CLAMPED"
+
+
+def _orient_hand_world(arm: Any, bname: str, y_dir: Vector, palm_dir: Vector, f: int) -> None:
+    """Set pose bone `bname` so local +Y aligns with `y_dir` and local +Z (palm curl) aligns with `palm_dir`."""
+    pb = arm.pose.bones.get(bname)
+    if pb is None:
+        return
+    from mathutils import Matrix  # type: ignore[import-not-found]
+    yw = y_dir.normalized()
+    xw = yw.cross(palm_dir.normalized()).normalized()
+    zw = xw.cross(yw).normalized()
+    m_des_arm = arm.matrix_world.to_3x3().inverted() @ Matrix((xw, yw, zw)).transposed()
+    m_cur_basis = (pb.matrix.to_3x3() @ pb.matrix_basis.to_3x3().inverted())
+    m_basis = m_cur_basis.inverted() @ m_des_arm
+    if pb.rotation_mode == "QUATERNION":
+        pb.rotation_quaternion = m_basis.to_quaternion(); pb.keyframe_insert("rotation_quaternion", frame=f)
+    else:
+        pb.rotation_euler = m_basis.to_euler(pb.rotation_mode); pb.keyframe_insert("rotation_euler", frame=f)
+
+
+def _animate_soldier(actor_root: Any, arm: Any) -> None:
+    """Animate covered kneeling soldier: Beat-1 active M57 top-lever squeeze -> Beat-2/3 duck -> Beat-4 low berm peek."""
+    kfs = (1, 18, 52, 74, 78, 84, 126, 220, 420, 984, 1245, 1370, 1410, 1446, 1460, 1486, 1490, 1495, 1528, 1560)
+    prev_q: dict[str, Any] = {}
+    for f in kfs:
+        ff = float(f)
+        sq = C.clacker_squeeze_progress(ff)
+        duck = C.smoothstep(220.0, 420.0, ff) * (1.0 - C.smoothstep(1375.0, 1440.0, ff))
+        peek = C.smoothstep(1380.0, 1446.0, ff)
+        breath = math.sin(ff * 0.045)
+
+        # Deep tactical crouch behind 1.05m berm: chest hidden, ONLY helmet, goggles/eyes (Z~1.12m) & gloved hands peek!
+        actor_root.location = Vector((-0.04 * duck - 0.02 * peek, 0.0, -0.34 - 0.24 * duck - 0.10 * peek))
+        actor_root.rotation_euler = Euler((0.0, 0.0, math.radians(82.0 - 6.0 * peek)), "XYZ")
+        actor_root.keyframe_insert("location", frame=f); actor_root.keyframe_insert("rotation_euler", frame=f)
+
+        _rot(arm, "torso", 18.0 + 26.0 * duck + 5.0 * peek, 0.0, 3.0 * peek, f)
+        _rot(arm, "chest", 8.0 + 18.0 * duck + 2.0 * peek + 1.2 * breath, 0.0, -4.0 * peek, f)
+        _rot(arm, "neck", -4.0 + 16.0 * duck - 8.0 * peek, 0.0, -3.0 * peek, f)
+        _rot(arm, "head", 10.0 * (1.0 - duck - peek) + 16.0 * duck - 6.0 * peek, -6.0 * (1.0 - duck - peek) + 4.0 * peek, -8.0 * (1.0 - duck - peek) - 6.0 * peek, f)
+
+        _rot(arm, "thigh_fk.L", -98.0 - 8.0 * duck - 6.0 * peek, 0.0, 10.0, f)
+        _rot(arm, "shin_fk.L", 94.0 + 8.0 * duck + 6.0 * peek, 0.0, 0.0, f)
+        _rot(arm, "foot_fk.L", -2.0, 0.0, 0.0, f)
+        _rot(arm, "thigh_fk.R", -4.0 - 10.0 * duck - 8.0 * peek, 0.0, -10.0, f)
+        _rot(arm, "shin_fk.R", 84.0 + 8.0 * duck + 8.0 * peek, 0.0, 0.0, f)
+        _rot(arm, "foot_fk.R", -20.0, 0.0, 0.0, f)
+        _rot(arm, "shoulder.R", -6.0, 0.0, 5.0, f); _rot(arm, "shoulder.L", -8.0, 0.0, -5.0, f)
+        bpy.context.view_layer.update()
+
+        # Right wrist cleanly above rear wire bail, palm down OVER M57 top squeeze handle actively depressing at f=74..84
+        rh_w = Vector((C.CLACKER_POS[0] - 0.064, C.CLACKER_POS[1] + 0.016, C.CLACKER_POS[2] + 0.056 - 0.018 * sq - 0.14 * duck))
+        rp_w = Vector((-3.94, -0.34, 0.80 - 0.18 * duck - 0.06 * peek))
+        # Left gloved hand braces naturally atop the 1.05m slumped sandbag crest during Beat-4 peek
+        lh_w = Vector((-3.46 + 0.14 * peek, 0.22, 0.94 - 0.14 * duck + 0.12 * peek))
+        lp_w = Vector((-3.90, 0.42, 0.76 - 0.18 * duck - 0.06 * peek))
+        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.R", "forearm_fk.R", "hand_fk.R", rh_w, rp_w, prev_quats=prev_q, frame=f)
+        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.L", "forearm_fk.L", "hand_fk.L", lh_w, lp_w, prev_quats=prev_q, frame=f)
+        bpy.context.view_layer.update()
+
+        # Exact closed-form world hand orientation: +Y along clacker top lever, fingers curling straight DOWN (-Z, -Y) onto lever
+        _orient_hand_world(arm, "hand_fk.R", Vector((0.96, -0.12, -0.10 - 0.16 * sq)), Vector((0.0, 0.95, -0.30)), f)
+        grip = 24.0 + 34.0 * sq * (1.0 - duck)
+        for idx_f, fn in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")):
+            k = 1.0 - 0.05 * idx_f
+            _rot(arm, f"{fn}.01.R", grip * k, 0.0, 0.0, f)
+            _rot(arm, f"{fn}.02.R", grip * 0.90 * k, 0.0, 0.0, f)
+            _rot(arm, f"{fn}.03.R", grip * 0.65 * k, 0.0, 0.0, f)
+            _rot(arm, f"{fn}.01.L", 22.0 + 10.0 * peek, 0.0, 0.0, f)
+            _rot(arm, f"{fn}.02.L", 18.0 + 12.0 * peek, 0.0, 0.0, f)
+        _rot(arm, "thumb.01.R", 26.0 + 14.0 * sq, 18.0, -22.0, f)
+        _rot(arm, "thumb.02.R", 18.0 + 12.0 * sq, 0.0, 0.0, f)
+
+        blink = math.exp(-(((ff - 1490.0) / 3.0) ** 2))
+        _rot(arm, "jaw_master", 0.5 * peek, 0.0, 0.0, f)
+        for s in ("L", "R"):
+            pb_l = arm.pose.bones.get(f"lid.T.{s}.002")
+            if pb_l is not None:
+                pb_l.location = Vector((0.0, 0.0, -0.0085 * blink)); pb_l.keyframe_insert("location", frame=f)
+
+    _apply_slotted_bezier((actor_root, arm))
+
+
+def _equip_tactical_goggles(arm: Any, col: Any, frame_mat: Any) -> list[Any]:
+    """Equip wraparound ballistic tactical goggles + clear smoked polycarbonate visor aligned to eyes (+Z forward)."""
+    import bmesh  # type: ignore[import-not-found]
+    from mathutils import Matrix  # type: ignore[import-not-found]
+
+    lens_mat = bpy.data.materials.new("Mat_Soldier_GoggleLens"); lens_mat.use_nodes = True; nt = lens_mat.node_tree; nt.nodes.clear()
+    out, tr, gls, lw, lp, m_g, m_s = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeLayerWeight", "ShaderNodeLightPath", "ShaderNodeMixShader", "ShaderNodeMixShader"))
+    tr.inputs["Color"].default_value = (0.58, 0.63, 0.62, 1.0)
+    gls.inputs["Color"].default_value, gls.inputs["Roughness"].default_value = (0.80, 0.88, 0.94, 1.0), 0.04
+    lw.inputs["Blend"].default_value = 0.26
+    for a, b in ((lw.outputs["Fresnel"], m_g.inputs["Fac"]), (tr.outputs["BSDF"], m_g.inputs[1]), (gls.outputs["BSDF"], m_g.inputs[2]), (lp.outputs["Is Shadow Ray"], m_s.inputs["Fac"]), (m_g.outputs["Shader"], m_s.inputs[1]), (tr.outputs["BSDF"], m_s.inputs[2]), (m_s.outputs["Shader"], out.inputs["Surface"])):
+        nt.links.new(a, b)
+
+    bm = bmesh.new()
+    # DEF-spine.006 local coords verified via probe: +X left, +Y up (bone tail offset -0.145m -> eyes at y=+0.035), +Z forward
+    n_seg, yc = 24, 0.035
+    for y_off in (-0.022, 0.022):
+        pts = [Vector((0.082 * math.sin(a), yc + y_off - 0.004 * (1.0 - abs(math.sin(a))), 0.092 + 0.022 * math.cos(a))) for a in (-0.98 + 1.96 * k / n_seg for k in range(n_seg + 1))]
+        for k in range(n_seg):
+            dv = pts[k + 1] - pts[k]
+            if dv.length > 1e-5:
+                bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((pts[k] + pts[k + 1]) * 0.5) @ dv.normalized().to_track_quat("X", "Z").to_matrix().to_4x4() @ Matrix.Diagonal((dv.length * 1.15, 0.009, 0.012, 1.0)))
+    for side in (-1.0, 1.0):
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((side * 0.068, yc, 0.104)) @ Matrix.Diagonal((0.011, 0.046, 0.013, 1.0)))
+    # Elastic retention strap wrapping around helmet shell
+    for k in range(28):
+        a0, a1 = -1.0 + 4.28 * k / 28, -1.0 + 4.28 * (k + 1) / 28
+        p0, p1 = Vector((0.096 * math.cos(a0), yc + 0.004, -0.008 - 0.106 * math.sin(a0))), Vector((0.096 * math.cos(a1), yc + 0.004, -0.008 - 0.106 * math.sin(a1)))
+        dv = p1 - p0
+        if dv.length > 1e-5:
+            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((p0 + p1) * 0.5) @ dv.normalized().to_track_quat("X", "Z").to_matrix().to_4x4() @ Matrix.Diagonal((dv.length * 1.1, 0.024, 0.003, 1.0)))
+    for fc in bm.faces: fc.material_index = 0
+    g_lo, g_hi = [], []
+    for k in range(n_seg + 1):
+        a = -0.94 + 1.88 * k / n_seg
+        g_lo.append(bm.verts.new((0.079 * math.sin(a), yc - 0.020, 0.094 + 0.021 * math.cos(a))))
+        g_hi.append(bm.verts.new((0.079 * math.sin(a), yc + 0.020, 0.094 + 0.021 * math.cos(a))))
+    for k in range(n_seg):
+        bm.faces.new((g_lo[k], g_lo[k + 1], g_hi[k + 1], g_hi[k])).material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("Soldier_TacticalGoggles_Mesh")
+    me.materials.append(frame_mat); me.materials.append(lens_mat)
+    bm.to_mesh(me); bm.free()
+    me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.update()
+    obj = bpy.data.objects.new("Soldier_TacticalGoggles", me)
+    obj.parent, obj.parent_type, obj.parent_bone = arm, "BONE", "DEF-spine.006"
+    obj.matrix_parent_inverse, obj.rotation_mode = Matrix.Identity(4), "XYZ"
+    obj.location = (0.0, -0.145, 0.0)
+    obj.visible_shadow = False
+    col.objects.link(obj)
+    return [obj]
+
+
+def build_claymore_soldier(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
+    """Assemble covered tactical soldier behind 1.05m sandbag berm with woodland BDU, black gloves, goggles & helmet."""
+    _ = mats
+    soldier_root = local_roots.get("soldier") or bpy.data.objects.new("Root_Soldier", None)
+    if soldier_root.name not in col.objects:
+        col.objects.link(soldier_root)
+    soldier_root.location, soldier_root.hide_render, soldier_root.hide_viewport = C.SOLDIER_POS, False, False
+
+    actor_root = cc0.load_blendkit_model(ACTOR_BLENDKIT_ID, root_name="Soldier_Actor_Root", collection=col, target_max_dim_m=None, ground_z0=True)
+    actor_root.parent, actor_root.rotation_mode = soldier_root, "XYZ"
+    actor_root.location, actor_root.rotation_euler = (0.0, 0.0, 0.0), Euler((0.0, 0.0, math.radians(82.0)), "XYZ")
+    bpy.context.view_layer.update()
+
+    arm = next((o for o in actor_root.children_recursive if o.type == "ARMATURE"), None)
+    meshes = [o for o in actor_root.children_recursive if o.type == "MESH"]
+    if arm is None:
+        raise RuntimeError("Blendkit Rigify soldier import produced no armature!")
+    purged = _purge_widgets_and_fk_all(arm)
+    body_obj = next((o for o in meshes if o.name.lower() == "human"), None)
+    meshes = CG.grade_skin_eyes_and_shrink(meshes, body_obj)
+
+    m_jacket = CG.make_fabric_mat("Mat_Soldier_BDU_Jacket", (0.022, 0.028, 0.018, 1.0), (0.010, 0.012, 0.007, 1.0), 0.90, 0.22)
+    m_pants = CG.make_fabric_mat("Mat_Soldier_BDU_Pants", (0.020, 0.025, 0.016, 1.0), (0.009, 0.011, 0.007, 1.0), 0.92, 0.20)
+    m_boots = CG.make_leather_mat("Mat_Soldier_CombatBoots", (0.022, 0.017, 0.012, 1.0), (0.038, 0.030, 0.022, 1.0), 0.56, 360.0)
+    m_glove = CG.make_leather_mat("Mat_Soldier_TacticalGlove", (0.008, 0.009, 0.009, 1.0), (0.015, 0.016, 0.016, 1.0), 0.64, 560.0, ribbed=True)
+    m_kevlar = CG.make_leather_mat("Mat_Soldier_KevlarHelmet", (0.022, 0.029, 0.019, 1.0), (0.032, 0.042, 0.028, 1.0), 0.68, 760.0)
+    m_helm_hw = CG.make_leather_mat("Mat_Soldier_HelmetHardware", (0.012, 0.013, 0.014, 1.0), (0.020, 0.022, 0.024, 1.0), 0.44, 480.0)
+
+    jacket = CG.load_mhclo_garment(CG.MHCLO_DIR / "jacket_tactical" / "elvs_emt_uniform_jacket_male.mhclo", body_obj, arm, col, "Soldier_MHCLO_BDUJacket", m_jacket, normal_inflate_m=0.0040)
+    CG.cinch_and_retract_jacket_cuffs(jacket, arm)
+    pants = CG.load_mhclo_garment(CG.MHCLO_DIR / "pants_tactical" / "elvs_emt_uniform_pants_male.mhclo", body_obj, arm, col, "Soldier_MHCLO_BDUPants", m_pants, normal_inflate_m=0.0025)
+    boots = CG.load_mhclo_garment(CG.MHCLO_DIR / "boots_combat" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Soldier_MHCLO_CombatBoots", m_boots, normal_inflate_m=0.0020)
+    gloves = CG.build_fitted_tactical_gloves(body_obj, arm, col, m_glove)
+    helmet = CG.equip_tactical_helmet(arm, col, m_kevlar, m_helm_hw)
+    goggles = _equip_tactical_goggles(arm, col, m_helm_hw)
+    garments = [jacket, pants, boots, gloves, *helmet, *goggles]
+    meshes.extend(garments)
+
+    _animate_soldier(actor_root, arm)
+    print(f"[Soldier] Built covered Rigify tactical soldier ({len(meshes)} meshes, {len(garments)} garments/gear, purged {purged} WGTs).", flush=True)
+    return {"root": soldier_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "garments": garments, "meshes": meshes}

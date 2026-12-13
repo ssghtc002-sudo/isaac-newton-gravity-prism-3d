@@ -1,0 +1,345 @@
+{
+  "episode_slug": "what-happens-plug-gun-barrel-mud",
+  "episode_number": "S2-30",
+  "title": "What Happens If You Plug a Gun Barrel with Mud?",
+  "duration_s": 26.5,
+  "lighting_mode": "Mode C — Sunlit Outdoor Muddy Tactical Proving Range",
+  "stage": "Stage 1 Real Asset Scout",
+  "verified_blender_version": "5.3.0",
+  "diegetic_branding": "Physical stencil 'TEST-30 // GOYAL S MO' on -Y gun-steel receiver at (-0.250, -0.0225, 1.062), Emission=0.0 (zero 2D overlay).",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_files_in_assets": true,
+    "blocked_domains_violated": false,
+    "excluded_textures_verified_absent": [
+      "polyhaven:metal_plate",
+      "ambientcg:PaintedMetal012",
+      "ambientcg:Metal058C"
+    ],
+    "budget_mb": 15.0,
+    "total_staged_bytes": 8002340,
+    "total_staged_mb": 8.002,
+    "budget_compliant": true,
+    "staged_glb_count": 13,
+    "stray_cameras_lights_total": 0,
+    "all_blender_dry_run_passed": true
+  },
+  "warm_cached_hdris_4k": {
+    "primary_muddy_proving_range": {
+      "source": "polyhaven",
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "size_mb": 75.64,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "loader": "cc0_assets.apply_hdri_world('kloofendal_48d_partly_cloudy_puresky', res='4k', strength=1.0)",
+      "dry_run_passed": true
+    }
+  },
+  "warm_cached_pbr_2k": {
+    "gun_steel_and_machined_metals": [
+      {
+        "source": "ambientcg", "id": "Metal009", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG",
+        "use": "Primary smooth blued/parkerized gun-steel barrel, receiver & banana-peel outer strips",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal038", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal038_2K-JPG",
+        "use": "Brushed rifled bore lands/grooves, bolt body, vise jaws & brass cartridge case (replaces 404 brushed_metal)",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal049A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal049A_2K-JPG",
+        "use": "Smooth machined CNC barrel cutaway wall cross-section faces, firing pin & sheared steel peel rims",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "PaintedMetal006", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "ao", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal006_2K-JPG",
+        "use": "Painted OD-green / gunmetal steel test vise chassis & shield frame steel",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal047A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal047A_2K-JPG",
+        "use": "Burnished solid copper .308 FMJ bullet jacket (replaces 404 copper_rust)",
+        "dry_run_passed": true
+      }
+    ],
+    "wet_mud_and_proving_range_terrain": [
+      {
+        "source": "polyhaven", "id": "brown_mud_leaves_01", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/brown_mud_leaves_01_2k",
+        "use": "Primary wet glossy outdoor range mud puddles, mud trough & spattered mud clumps",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "brown_mud_02", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/brown_mud_02_2k",
+        "use": "Dense smooth clay mud alternate for the 1-inch (25.4mm) packed bore plug",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "aerial_rocks_04", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k",
+        "use": "Sculpted 128x128 rocky muddy hillside proving-range berm terrain",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "concrete_floor_worn_001", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_floor_worn_001_2k",
+        "use": "Weathered outdoor firing-line concrete pad under bench & operator shield",
+        "dry_run_passed": true
+      }
+    ],
+    "wood_bench_and_sandbags": [
+      {
+        "source": "polyhaven", "id": "wood_plank_wall", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/wood_plank_wall_2k",
+        "use": "Weathered proving-range timber bench planks, rifle stock accents & range backstop posts",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "hessian_230", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k",
+        "use": "Coarse woven burlap for stacked proving-ground sandbag barricades",
+        "dry_run_passed": true
+      }
+    ]
+  },
+  "staged_models": [
+    {
+      "id": "m40_bolt_rifle",
+      "role": "hero_308_bolt_action_rifle",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/m40_bolt_rifle.glb",
+      "source": "blendkit", "source_id": "f74a2209-1c8a-477f-9db8-67e1258f993d", "license": "royalty_free",
+      "source_name": "M40 Sniper Rifle (.308 Win Bolt-Action + Cartridge)",
+      "size_bytes": 1870492, "size_mb": 1.870, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 2, "mesh_names": ["M40_Bolt_Rifle_Body", "M40_Cartridge_308"],
+      "verts": 11097, "polys": 11494, "has_uv": true,
+      "bbox_min_m": [-0.5737, -0.0352, -0.1751], "bbox_max_m": [0.5737, 0.0233, 0.0579],
+      "dims_m": [1.1474, 0.0585, 0.2330],
+      "pivot": "Bore centerline at Y=0.0, Z=0.0; X centered; muzzle points +X (+0.5737m), buttstock at -X (-0.5737m)",
+      "material_slots": ["gun", "main", "primer", "tip"],
+      "embedded_textures": ["diffuse (1024x1024)", "normal2 (1024x1024)", "roughness metallic (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Hero .308 bolt-action rifle chassis/stock/receiver reference; offset X by -0.1537m to align muzzle to MUZZLE_X=0.420m & bore to BORE_Z=1.060m."
+    },
+    {
+      "id": "steel_shooting_vise",
+      "role": "hero_remote_test_steel_vise",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/steel_shooting_vise.glb",
+      "source": "polyhaven", "source_id": "bench_vice_01", "license": "CC0",
+      "source_name": "Bench Vice 01 (4-Part Cast-Steel Machinist Vise, Armature/Icosphere Stripped)",
+      "size_bytes": 2318256, "size_mb": 2.318, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 4, "mesh_names": ["bench_vice_bar", "bench_vice_clamp", "bench_vice_dial", "bench_vice_frame"],
+      "verts": 2186, "polys": 2863, "has_uv": true,
+      "bbox_min_m": [-0.1002, -0.1979, 0.0], "bbox_max_m": [0.1002, 0.1979, 0.2851],
+      "dims_m": [0.2004, 0.3958, 0.2851],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0); jaws open along Y to clamp rifle barrel/stock along +X",
+      "material_slots": ["bench_vice_01"],
+      "embedded_textures": ["bench_vice_01_arm_1k (1024x1024)", "bench_vice_01_diff_1k (1024x1024)", "bench_vice_01_nor_gl_1k (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Bolted heavy cast-steel shooting vise on wooden bench top (Z=0.880m) gripping the test rifle at VISE_POS."
+    },
+    {
+      "id": "cartridge_308_cad",
+      "role": "hero_308_winchester_cartridge",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/cartridge_308_cad.glb",
+      "source": "printables", "source_id": "101902", "license": "CC-BY-4.0",
+      "source_name": ".308 Winchester SAAMI True-Scale CAD Cartridge",
+      "size_bytes": 49480, "size_mb": 0.049, "scale_applied": [0.001, 0.001, 0.001],
+      "meshes": 1, "mesh_names": ["Cartridge_308_Win"],
+      "verts": 14952, "polys": 7178, "has_uv": false,
+      "bbox_min_m": [-0.0356, -0.0060, -0.0060], "bbox_max_m": [0.0356, 0.0060, 0.0060],
+      "dims_m": [0.0712, 0.0120, 0.0120],
+      "pivot": "Volume-centered on bore axis (0,0,0); spitzer bullet tip points +X, rim at -X",
+      "material_slots": ["Cartridge_308_Brass"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "True SAAMI .308 cartridge for bench staging & chamber cutaway; pair with Metal038 brass & Metal047A copper."
+    },
+    {
+      "id": "ballistic_safety_shield",
+      "role": "hero_polycarbonate_blast_shield",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/ballistic_safety_shield.glb",
+      "source": "blendkit", "source_id": "f5063421-2d62-42f1-99c1-48a7d4f83474", "license": "royalty_free",
+      "source_name": "Police Riot Shield (24-Part Framed Polycarbonate Ballistic Shield)",
+      "size_bytes": 665548, "size_mb": 0.666, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 24, "mesh_names": ["Front_Plate", "Window_Frame_Front", "Window_Frame_Back", "Shield_Glass", "Handle", "Rubber_Gasket", "Screw_01..13"],
+      "verts": 9550, "polys": 16596, "has_uv": true,
+      "bbox_min_m": [-0.3201, -0.0650, 0.0], "bbox_max_m": [0.3201, 0.0650, 1.2625],
+      "dims_m": [0.6402, 0.1300, 1.2625],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0); rotate +90 deg Z at SHIELD_X=-1.650m to face +X rifle",
+      "material_slots": ["Material.016", "Material.017", "Material.018", "Material.019", "Material.020", "Material.021", "Material.022", "Material.023", "Material.024", "Material.025"],
+      "embedded_textures": ["1830255 (512x512)", "Fabric005_2K-JPG (512x512)", "Fabric039_2K-JPG (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Framed polycarbonate safety shield protecting remote-lanyard operator in Beat 4 (apply LightPath shadow bypass on Shield_Glass)."
+    },
+    {
+      "id": "wooden_shooting_bench",
+      "role": "hero_proving_range_bench",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/wooden_shooting_bench.glb",
+      "source": "polyhaven", "source_id": "WoodenTable_03", "license": "CC0",
+      "source_name": "Wooden Workbench Table 03 (6 Modular Meshes, Exact 0.880m Top)",
+      "size_bytes": 535136, "size_mb": 0.535, "scale_applied": [1.06024, 1.06024, 1.06024],
+      "meshes": 6, "mesh_names": ["WoodenTable_03_body", "WoodenTable_03_door", "WoodenTable_03_drawer01", "WoodenTable_03_drawer02", "WoodenTable_03_drawer03", "WoodenTable_03_drawer04"],
+      "verts": 3283, "polys": 2298, "has_uv": true,
+      "bbox_min_m": [-0.7033, -0.3049, 0.0], "bbox_max_m": [0.7033, 0.3049, 0.8800],
+      "dims_m": [1.4066, 0.6098, 0.8800],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0); exact tabletop at Z=0.880m (BENCH_TOP_Z), long axis along X",
+      "material_slots": ["WoodenTable_03"],
+      "embedded_textures": ["WoodenTable_03_arm_1k (1024x1024)", "WoodenTable_03_diff_1k (1024x1024)", "WoodenTable_03_nor_gl_1k (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Heavy weathered wooden range shooting bench supporting the bolted steel vise, rifle, and mud trough."
+    },
+    {
+      "id": "range_timber_barrier",
+      "role": "env_timber_range_barrier",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/range_timber_barrier.glb",
+      "source": "blendkit", "source_id": "04b935f6-8f0a-43ef-ba64-6b03a87ef657", "license": "royalty_free",
+      "source_name": "Wooden Barricade (Upright Timber Range Plank Barrier)",
+      "size_bytes": 642032, "size_mb": 0.642, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["Range_Timber_Barricade"],
+      "verts": 1339, "polys": 772, "has_uv": true,
+      "bbox_min_m": [-0.0358, -0.7391, 0.0], "bbox_max_m": [0.0358, 0.7391, 1.0030],
+      "dims_m": [0.0716, 1.4782, 1.0030],
+      "pivot": "Base grounded upright at Z=0.0, X/Y centered (0,0); barrier face along Y (1.478m wide x 1.003m tall)",
+      "material_slots": ["Wooden Barricade"],
+      "embedded_textures": ["DefaultMaterial_BaseColor (1024x1024)", "DefaultMaterial_Metallic-Roughness (1024x1024)", "DefaultMaterial_Normal (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Weathered timber shooting-bay safety barrier & flanking range backstop wings."
+    },
+    {
+      "id": "sandbag_barricade",
+      "role": "env_sandbag_berm",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/sandbag_barricade.glb",
+      "source": "printables", "source_id": "460216", "license": "CC0-1.0",
+      "source_name": "Stacked Sandbag Barricade",
+      "size_bytes": 509116, "size_mb": 0.509, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["Sandbag_Barricade"],
+      "verts": 149092, "polys": 51200, "has_uv": false,
+      "bbox_min_m": [-0.9000, -0.1200, 0.0], "bbox_max_m": [0.9000, 0.1200, 0.2391],
+      "dims_m": [1.8000, 0.2400, 0.2391],
+      "pivot": "Base grounded at Z=0.0, long axis along X (1.80m)",
+      "material_slots": ["Mat_Sandbag_Burlap"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Stacked proving-range firing-line & berm sandbags; assign box-projected hessian_230 2K burlap PBR."
+    },
+    {
+      "id": "tactical_military_crate",
+      "role": "env_tactical_ordnance_crate",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/tactical_military_crate.glb",
+      "source": "polyhaven", "source_id": "wooden_military_crate", "license": "CC0",
+      "source_name": "Wooden Military Crate (3 Modular Meshes w/ Lid & Latch)",
+      "size_bytes": 239644, "size_mb": 0.240, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 3, "mesh_names": ["wooden_military_crate", "wooden_military_crate_latch", "wooden_military_crate_lid"],
+      "verts": 17177, "polys": 22986, "has_uv": true,
+      "bbox_min_m": [-0.6210, -0.2599, 0.0], "bbox_max_m": [0.6210, 0.2599, 0.4648],
+      "dims_m": [1.2420, 0.5198, 0.4648],
+      "pivot": "Base grounded at Z=0.0, long axis along X (1.242m)",
+      "material_slots": ["wooden_military_crate"],
+      "embedded_textures": ["wooden_military_crate_arm_1k (512x512)", "wooden_military_crate_diff_1k (512x512)", "wooden_military_crate_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Weathered olive wooden ordnance crate near shooting bench & blast shield for midground parallax."
+    },
+    {
+      "id": "ammo_box_308",
+      "role": "env_steel_ammo_box",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/ammo_box_308.glb",
+      "source": "polyhaven", "source_id": "ammo_box", "license": "CC0",
+      "source_name": "Military Steel Ammo Box (5 Modular Meshes)",
+      "size_bytes": 113064, "size_mb": 0.113, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 5, "mesh_names": ["ammo_box", "ammo_box_handle", "ammo_box_handle_ring_a", "ammo_box_handle_ring_b", "ammo_box_latch"],
+      "verts": 4096, "polys": 4382, "has_uv": true,
+      "bbox_min_m": [-0.0433, -0.1289, 0.0], "bbox_max_m": [0.0433, 0.1289, 0.1775],
+      "dims_m": [0.0866, 0.2578, 0.1775],
+      "pivot": "Base grounded at Z=0.0, long axis along Y (0.258m)",
+      "material_slots": ["ammo_box"],
+      "embedded_textures": ["ammo_box_arm_1k (512x512)", "ammo_box_diff_1k (512x512)", "ammo_box_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Compact olive steel .308 ammo can resting on wooden bench & stacked crates."
+    },
+    {
+      "id": "uspsa_target_stand",
+      "role": "env_range_silhouette_target",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/uspsa_target_stand.glb",
+      "source": "printables", "source_id": "569518", "license": "CC-BY-4.0",
+      "source_name": "USPSA Silhouette Shooting Target",
+      "size_bytes": 4012, "size_mb": 0.004, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["USPSA_Silhouette_Target"],
+      "verts": 748, "polys": 492, "has_uv": false,
+      "bbox_min_m": [-0.2296, -0.0210, 0.0], "bbox_max_m": [0.2297, 0.0210, 0.7600],
+      "dims_m": [0.4593, 0.0420, 0.7600],
+      "pivot": "Base grounded upright at Z=0.0, X/Y centered (0,0); 0.459m wide x 0.760m tall",
+      "material_slots": ["Mat_Cardboard_Target"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Downrange silhouette target mounted on wooden 2x2 stakes downrange (+X) in front of the muddy berm."
+    },
+    {
+      "id": "concrete_range_barrier",
+      "role": "env_concrete_jersey_barrier",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/concrete_range_barrier.glb",
+      "source": "polyhaven", "source_id": "concrete_road_barrier_02", "license": "CC0",
+      "source_name": "Concrete Road Barrier 02 (Weathered Jersey Blast Wall)",
+      "size_bytes": 227284, "size_mb": 0.227, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["concrete_road_barrier_02"],
+      "verts": 12499, "polys": 23822, "has_uv": true,
+      "bbox_min_m": [-0.7827, -0.2210, 0.0], "bbox_max_m": [0.7827, 0.2211, 1.1119],
+      "dims_m": [1.5654, 0.4421, 1.1119],
+      "pivot": "Base grounded at Z=0.0, long axis along X (1.565m)",
+      "material_slots": ["concrete_road_barrier_02"],
+      "embedded_textures": ["concrete_road_barrier_02_arm_1k (512x512)", "concrete_road_barrier_02_diff_1k (512x512)", "concrete_road_barrier_02_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Weathered proving-range perimeter concrete blast barriers flanking the firing bay."
+    },
+    {
+      "id": "muddy_range_boulders",
+      "role": "env_muddy_moss_boulders",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/muddy_range_boulders.glb",
+      "source": "polyhaven", "source_id": "rock_moss_set_02", "license": "CC0",
+      "source_name": "Mossy Wet Rock & Boulder Set 02 (7 Modular Rocks)",
+      "size_bytes": 387292, "size_mb": 0.387, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 7, "mesh_names": ["rock_moss_set_02_rock07", "rock_moss_set_02_rock08", "rock_moss_set_02_rock09", "rock_moss_set_02_rock10", "rock_moss_set_02_rock11", "rock_moss_set_02_rock12", "rock_moss_set_02_rock13"],
+      "verts": 30334, "polys": 57647, "has_uv": true,
+      "bbox_min_m": [-4.1391, -1.7052, 0.0], "bbox_max_m": [4.1391, 1.7052, 1.3684],
+      "dims_m": [8.2782, 3.4104, 1.3684],
+      "pivot": "Base grounded at Z=0.0; 7 separate mossy wet rock meshes scatterable across muddy berm & puddles",
+      "material_slots": ["rock_moss_set_02"],
+      "embedded_textures": ["rock_moss_set_02_diff_1k (512x512)", "rock_moss_set_02_nor_gl_1k (512x512)", "rock_moss_set_02_rough_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Wet mossy rocks embedded into the muddy hillside berm and foreground mud puddles."
+    },
+    {
+      "id": "range_woodland_fern",
+      "role": "env_muddy_berm_foliage",
+      "file": "episodes/what-happens-plug-gun-barrel-mud/assets/range_woodland_fern.glb",
+      "source": "polyhaven", "source_id": "fern_02", "license": "CC0",
+      "source_name": "Woodland Fern Cluster 02 (4 Modular Clusters w/ Alpha)",
+      "size_bytes": 440984, "size_mb": 0.441, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 4, "mesh_names": ["fern_02_a", "fern_02_b", "fern_02_c", "fern_02_d"],
+      "verts": 4403, "polys": 6232, "has_uv": true,
+      "bbox_min_m": [-0.9863, -0.8620, 0.0], "bbox_max_m": [0.9863, 0.8620, 0.4277],
+      "dims_m": [1.9726, 1.7240, 0.4277],
+      "pivot": "Base grounded at Z=0.0; 4 independent fern meshes for organic muddy berm edges",
+      "material_slots": ["fern_02"],
+      "embedded_textures": ["fern_02_arm_1k (512x512)", "fern_02_diff_1k (512x512)", "fern_02_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Organic damp woodland fern clusters breaking up the muddy range berm and bokeh background."
+    }
+  ]
+}

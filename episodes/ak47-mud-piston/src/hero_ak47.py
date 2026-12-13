@@ -11,84 +11,50 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import ak47_contract as C
 import cc0_assets as cc0
+import hero_ak47_parts as HP
 import studio_animation as SA
 
 _RIFLING_TWIST_M = 0.240
 _PART_MATS: dict[str, str] = {
-    "Dust Cover": "sapphire_glass", "Handguard": "sapphire_glass",
-    "Stock": "walnut_wood", "Grip": "walnut_wood", "Breechblock": "piston_chrome",
-    "Barrel": "receiver_steel", "Receiver": "receiver_steel", "Sights": "receiver_steel",
-    "Fire Selector": "receiver_steel", "Trigger": "receiver_steel", "Detail": "receiver_steel", "Plane.001": "receiver_steel",
+    "Dust Cover": "dust_cover_cutaway", "Handguard": "walnut_wood",
+    "Stock": "walnut_wood", "Grip": "walnut_wood", "Breechblock": "bolt_carrier_steel",
+    "Barrel": "barrel_cutaway", "Receiver": "receiver_cutaway", "Sights": "receiver_steel",
+    "Fire Selector": "receiver_steel", "Trigger": "receiver_steel", "Detail": "receiver_steel", "Plane.001": "magazine_steel",
 }
 
 
-def _mat(mats: dict[str, Any], key: str, fallback: str = "receiver_steel") -> Any:
-    return mats.get(key) or mats.get(fallback)
-
+def _mat(mats: dict[str, Any], key: str, fallback: str = "receiver_steel") -> Any: return mats.get(key) or mats.get(fallback)
 
 def _set_mat(obj: Any, mat: Any) -> None:
-    if mat is None or obj.type not in ("MESH", "FONT", "CURVE"):
-        return
-    if not obj.data.materials:
-        obj.data.materials.append(mat)
+    if mat is None or obj.type not in ("MESH", "FONT", "CURVE"): return
+    if not obj.data.materials: obj.data.materials.append(mat)
     else:
-        for i in range(len(obj.data.materials)):
-            obj.data.materials[i] = mat
-
+        for i in range(len(obj.data.materials)): obj.data.materials[i] = mat
 
 def _make_empty(name: str, loc: tuple[float, float, float], col: Any, parent: Any = None) -> Any:
     emp = bpy.data.objects.new(name, None)
     emp.empty_display_type, emp.empty_display_size, emp.location, emp.parent, emp.rotation_mode = "PLAIN_AXES", 0.025, loc, parent, "XYZ"
-    col.objects.link(emp)
-    return emp
-
+    col.objects.link(emp); return emp
 
 def _finish_bmesh(name: str, bm: Any, mats_in: Any, col: Any, parent: Any = None, cast_shadow: bool = True) -> Any:
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     for m in (mats_in if isinstance(mats_in, (list, tuple)) else (mats_in,)):
-        if m is not None:
-            mesh.materials.append(m)  # Blender 5.3: append ALL materials BEFORE bm.to_mesh
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(mesh); bm.free(); mesh.update()
+        if m is not None: mesh.materials.append(m)  # Blender 5.3: append ALL materials BEFORE bm.to_mesh
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(mesh); bm.free(); mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     obj.parent, obj.rotation_mode, obj.visible_shadow = parent, "XYZ", bool(cast_shadow)
-    col.objects.link(obj)
-    return obj
+    col.objects.link(obj); return obj
 
-
-def _revolve_x(bm: Any, prof: tuple[tuple[float, float, int], ...], segs: int = 40, xform: Matrix | None = None) -> None:
+def _revolve_x(bm: Any, prof: tuple[tuple[float, float, int], ...], segs: int = 44, xform: Matrix | None = None) -> None:
     pt = (lambda p: xform @ Vector(p)) if xform is not None else (lambda p: p)
     step = 2.0 * math.pi / segs
-    rings = [
-        [bm.verts.new(pt((x, 0.0, 0.0)))] if r <= 1e-6 else [
-            bm.verts.new(pt((x, r * math.cos(k * step), r * math.sin(k * step)))) for k in range(segs)
-        ] for x, r, _ in prof
-    ]
+    rings = [[bm.verts.new(pt((x, 0.0, 0.0)))] if r <= 1e-6 else [bm.verts.new(pt((x, r * math.cos(k * step), r * math.sin(k * step)))) for k in range(segs)] for x, r, _ in prof]
     for i in range(len(rings) - 1):
         r0, r1, mi, sm = rings[i], rings[i + 1], prof[i][2], abs(prof[i + 1][0] - prof[i][0]) >= 1e-5
         for k in range(segs):
             kn = (k + 1) % segs
-            f = bm.faces.new(
-                (r0[0], r1[kn], r1[k]) if len(r0) == 1
-                else ((r0[k], r0[kn], r1[0]) if len(r1) == 1 else (r0[k], r0[kn], r1[kn], r1[k]))
-            )
+            f = bm.faces.new((r0[0], r1[kn], r1[k]) if len(r0) == 1 else ((r0[k], r0[kn], r1[0]) if len(r1) == 1 else (r0[k], r0[kn], r1[kn], r1[k])))
             f.material_index, f.smooth = mi, sm
-
-
-def _add_tube_x(
-    bm: Any, x0: float, x1: float, r_in: float, r_out: float, z0: float, segs: int = 44, xform: Matrix | None = None,
-) -> None:
-    ch, step = min(0.0005, 0.25 * (r_out - r_in)), 2.0 * math.pi / segs
-    pt = (lambda p: xform @ Vector(p)) if xform is not None else (lambda p: p)
-    prof = ((x0, r_in + ch), (x0 + ch, r_in), (x1 - ch, r_in), (x1, r_in + ch),
-            (x1, r_out - ch), (x1 - ch, r_out), (x0 + ch, r_out), (x0, r_out - ch))
-    rings = [[bm.verts.new(pt((x, r * math.cos(k * step), z0 + r * math.sin(k * step)))) for k in range(segs)] for x, r in prof]
-    for i, r0 in enumerate(rings):
-        r1, sm = rings[(i + 1) % len(rings)], abs(prof[(i + 1) % len(prof)][0] - prof[i][0]) >= 1e-5
-        for k in range(segs):
-            kn = (k + 1) % segs
-            bm.faces.new((r0[k], r0[kn], r1[kn], r1[k])).smooth = sm
-
 
 def _add_beveled_blocks(bm: Any, specs: tuple[tuple[tuple[float, float, float], tuple[float, float, float], int], ...], bev: float) -> None:
     bverts: set[Any] = set()
@@ -96,15 +62,43 @@ def _add_beveled_blocks(bm: Any, specs: tuple[tuple[tuple[float, float, float], 
         res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(loc) @ Matrix.Diagonal((*dims, 1.0)))
         for v in res["verts"]:
             bverts.add(v)
-            for f in v.link_faces:
-                f.material_index = mi
-    edges = [e for e in bm.edges if e.verts[0] in bverts and e.verts[1] in bverts]
-    bmesh.ops.bevel(bm, geom=edges, offset=bev, segments=2, affect="EDGES", clamp_overlap=True)
-
+            for f in v.link_faces: f.material_index = mi
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if e.verts[0] in bverts and e.verts[1] in bverts], offset=bev, segments=2, affect="EDGES", clamp_overlap=True)
 
 def _world_bbox(objs: list[Any]) -> tuple[float, float, float, float, float, float]:
     pts = [o.matrix_world @ Vector(c) for o in objs if o.type == "MESH" for c in o.bound_box]
     return (min(p.x for p in pts), max(p.x for p in pts), min(p.y for p in pts), max(p.y for p in pts), min(p.z for p in pts), max(p.z for p in pts))
+
+
+def _strip_blendkit_trigger_blade(trig_obj: Any) -> None:
+    """Keep Blendkit's dark steel trigger guard + mag catch stationary while stripping its old trigger blade."""
+    bm = bmesh.new()
+    bm.from_mesh(trig_obj.data)
+    mw = trig_obj.matrix_world
+    visited: set[Any] = set()
+    to_del: list[Any] = []
+    for v in bm.verts:
+        if v in visited:
+            continue
+        stack, comp = [v], []
+        while stack:
+            cur = stack.pop()
+            if cur in visited:
+                continue
+            visited.add(cur)
+            comp.append(cur)
+            for e in cur.link_edges:
+                ov = e.other_vert(cur)
+                if ov not in visited:
+                    stack.append(ov)
+        pts = [mw @ x.co for x in comp]
+        if max(p.x for p in pts) < -0.095 and min(p.z for p in pts) > -0.058:
+            to_del.extend(comp)
+    if to_del:
+        bmesh.ops.delete(bm, geom=to_del, context="VERTS")
+        bm.to_mesh(trig_obj.data)
+        trig_obj.data.update()
+    bm.free()
 
 
 def _load_and_align_ak47(col: Any, mats: dict[str, Any], ak_root: Any, piston_rig: Any) -> dict[str, Any]:
@@ -128,59 +122,57 @@ def _load_and_align_ak47(col: Any, mats: dict[str, Any], ak_root: Any, piston_ri
         bk_root.location.x += C.MUZZLE_X - bx1
     bpy.context.view_layer.update()
 
+    # Hide faceted low-poly Blendkit Handguard (replaced by precision opaque Russian birch lower handguard)
+    if "Handguard" in parts:
+        parts["Handguard"].hide_render = True
+        parts["Handguard"].hide_viewport = True
+    if "Trigger" in parts:
+        _strip_blendkit_trigger_blade(parts["Trigger"])
     if "Breechblock" in parts:
         br = parts["Breechblock"]
         mw = br.matrix_world.copy()
         br.parent, br.matrix_parent_inverse, br.matrix_world = piston_rig, Matrix.Identity(4), mw
+    if "Fire Selector" in parts:
+        sel_piv = _make_empty("AK_Selector_FirePivot", (-0.140, -0.020, -0.012), col, parent=ak_root)
+        bpy.context.view_layer.update()
+        fs = parts["Fire Selector"]
+        mw = fs.matrix_world.copy()
+        fs.parent, fs.matrix_parent_inverse, fs.matrix_world = sel_piv, Matrix.Identity(4), mw
+        sel_piv.rotation_euler = (0.0, math.radians(22.0), 0.0)
     return {"bk_root": bk_root, "parts": parts, "bbox": _world_bbox(meshes)}
 
 
-def _build_gas_system(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any]:
-    bm_g = bmesh.new()
-    _add_tube_x(bm_g, -0.024, C.GAS_PORT_X + 0.002, 0.0052, 0.0074, 0.0, segs=44)
-    _add_tube_x(bm_g, 0.052, C.GAS_PORT_X + 0.004, 0.0080, 0.0102, C.GAS_TUBE_Z, segs=44)
-    p0, p1 = Vector((C.GAS_PORT_X - 0.004, 0.0, 0.005)), Vector((C.GAS_PORT_X + 0.003, 0.0, C.GAS_TUBE_Z - 0.006))
-    q_port = Vector((1.0, 0.0, 0.0)).rotation_difference((p1 - p0).normalized()).to_matrix().to_4x4()
-    _add_tube_x(bm_g, 0.0, (p1 - p0).length, 0.0030, 0.0046, 0.0, segs=32, xform=Matrix.Translation(p0) @ q_port)
-    glass_obj = _finish_bmesh("AK_Glass_Gas_Tube", bm_g, _mat(mats, "sapphire_glass"), col, parent=parent, cast_shadow=False)
-
-    bm_s = bmesh.new()
-    for x0, x1, ri, ro, z0 in ((0.048, 0.062, 0.0098, 0.0124, C.GAS_TUBE_Z), (0.222, 0.246, 0.0098, 0.0132, C.GAS_TUBE_Z),
-                               (0.222, 0.248, 0.0072, 0.0112, 0.0), (-0.028, -0.014, 0.0072, 0.0114, 0.0)):
-        _add_tube_x(bm_s, x0, x1, ri, ro, z0, segs=36)
-    for sy in (-0.0072, 0.0072):
-        m_r = Matrix.Translation((C.GAS_PORT_X + 0.001, sy, 0.5 * C.GAS_TUBE_Z)) @ Matrix.Rotation(math.radians(-14.0), 4, "Y")
-        bmesh.ops.create_cube(bm_s, size=1.0, matrix=m_r @ Matrix.Diagonal((0.011, 0.0032, 0.026, 1.0)))
-    return glass_obj, _finish_bmesh("AK_Gas_Block_Collars", bm_s, _mat(mats, "receiver_steel"), col, parent=parent)
-
-
 def _build_piston_and_bolt(col: Any, mats: dict[str, Any], piston_rig: Any, bolt_rig: Any) -> tuple[Any, Any]:
+    """Machined stainless long-stroke gas piston with 3 crisp dark-contrasted pressure-relief grooves + 2-lug bolt."""
     bm_p = bmesh.new()
     piston_prof = (
-        (0.015, 0.0000, 0), (0.015, 0.0068, 0), (0.056, 0.0068, 0), (0.062, 0.0052, 0), (0.186, 0.0042, 0),
-        (0.194, 0.0058, 0), (0.200, 0.0073, 0), (0.206, 0.0073, 0), (0.207, 0.0060, 1), (0.210, 0.0060, 1),
-        (0.211, 0.0074, 0), (0.215, 0.0074, 0), (0.216, 0.0060, 1), (0.219, 0.0060, 1), (0.220, 0.0074, 0),
-        (0.224, 0.0074, 0), (0.225, 0.0060, 1), (0.227, 0.0060, 1), (0.228, 0.0074, 0), (0.231, 0.0071, 0),
-        (0.231, 0.0050, 0), (0.228, 0.0046, 0), (0.228, 0.0000, 0),
+        (0.015, 0.0000, 0), (0.015, 0.0068, 0), (0.056, 0.0068, 0), (0.062, 0.0052, 0), (0.184, 0.0042, 0),
+        (0.193, 0.0060, 0), (0.199, 0.0074, 0), (0.205, 0.0074, 1), (0.206, 0.0056, 1), (0.209, 0.0056, 1),
+        (0.210, 0.0075, 0), (0.214, 0.0075, 1), (0.215, 0.0056, 1), (0.218, 0.0056, 1), (0.219, 0.0075, 0),
+        (0.223, 0.0075, 1), (0.224, 0.0056, 1), (0.227, 0.0056, 1), (0.228, 0.0075, 0), (0.231, 0.0072, 0),
+        (0.231, 0.0050, 0), (0.229, 0.0046, 0), (0.229, 0.0000, 0),
     )
-    _revolve_x(bm_p, piston_prof, segs=44, xform=Matrix.Translation((0.0, 0.0, C.GAS_TUBE_Z)))
+    _revolve_x(bm_p, piston_prof, segs=48, xform=Matrix.Translation((0.0, 0.0, C.GAS_TUBE_Z)))
     _add_beveled_blocks(bm_p, (
-        ((-0.022, 0.0, 0.022), (0.095, 0.0135, 0.016), 0), ((-0.028, 0.0, 0.010), (0.078, 0.0170, 0.010), 0),
-        ((-0.012, -0.010, 0.014), (0.048, 0.0055, 0.009), 1),
-    ), bev=0.0009)
-    pair_mats = (_mat(mats, "piston_chrome"), _mat(mats, "receiver_steel"))
-    piston_obj = _finish_bmesh("AK_Gas_Piston_Carrier", bm_p, pair_mats, col, parent=piston_rig)
+        ((-0.009, 0.0, 0.0145), (0.066, 0.0145, 0.0110), 2), ((-0.012, 0.0, 0.0090), (0.056, 0.0160, 0.0075), 2),
+        ((-0.008, -0.0095, 0.0125), (0.044, 0.0046, 0.0072), 1),
+    ), bev=0.0008)
+    piston_obj = _finish_bmesh(
+        "AK_Gas_Piston_Carrier", bm_p,
+        (_mat(mats, "piston_chrome"), _mat(mats, "bore_rifled"), _mat(mats, "bolt_carrier_steel")),
+        col, parent=piston_rig,
+    )
 
     bm_b = bmesh.new()
     _revolve_x(bm_b, (
         (-0.062, 0.0, 0), (-0.062, 0.0046, 0), (-0.048, 0.0046, 0), (-0.045, 0.0066, 0), (-0.022, 0.0066, 0),
         (-0.022, 0.0050, 0), (-0.024, 0.0048, 1), (-0.024, 0.0014, 1), (-0.021, 0.0011, 1), (-0.021, 0.0, 1),
-    ), segs=40)
+    ), segs=44)
     _add_beveled_blocks(bm_b, (
         ((-0.027,  0.0078, 0.0), (0.0095, 0.0055, 0.0062), 0), ((-0.027, -0.0078, 0.0), (0.0095, 0.0055, 0.0062), 0),
         ((-0.041, 0.0, 0.0085), (0.0085, 0.0048, 0.0065), 1), ((-0.026, -0.0062, 0.0025), (0.0150, 0.0032, 0.0034), 1),
     ), bev=0.0006)
-    return piston_obj, _finish_bmesh("AK_Rotating_Bolt", bm_b, pair_mats, col, parent=bolt_rig)
+    return piston_obj, _finish_bmesh("AK_Rotating_Bolt", bm_b, (_mat(mats, "bolt_chrome"), _mat(mats, "bore_rifled")), col, parent=bolt_rig)
 
 
 def _build_recoil_spring(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any, float]:
@@ -237,8 +229,8 @@ def _build_brand_engraving(col: Any, mats: dict[str, Any], parent: Any) -> Any:
     font = next((bpy.data.fonts.load(str(p), check_existing=True)
                  for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     curve = bpy.data.curves.new("AK_Brand_Engraving_Curve", "FONT")
-    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0050, 0.00055, 0.00007, 2
-    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.05
+    curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = C.BRAND_MARK, 0.0046, 0.00050, 0.00007, 2
+    curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.04
     if font is not None:
         curve.font = font
     obj = bpy.data.objects.new("Engraving_GoyalSMo", curve)
@@ -249,15 +241,13 @@ def _build_brand_engraving(col: Any, mats: dict[str, Any], parent: Any) -> Any:
 
 
 def _animate_mechanisms(
-    hero_root: Any, trig_piv: Any, piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_l0: float, ammo: dict[str, Any],
+    hero_root: Any, trig_piv: Any, ham_piv: Any, piston_rig: Any, bolt_rig: Any, spring_obj: Any, spring_l0: float, ammo: dict[str, Any],
 ) -> None:
     tf, lr = C.TOTAL_FRAMES, ("location", "rotation_euler")
-    # Crisp physical AK-47 barrel/rifle recoil kick on shot_fire (f=28), piston_slam (f=290) & bolt_clack (f=875)
     if hero_root is not None:
         for f in SA.collect_adaptive_keyframes(tf, base_step=12, dense_windows=((26, 112), (288, 348), (873, 922))):
             rx, rpitch = C.rifle_recoil_offset(float(f))
-            hero_root.location = (rx, 0.0, 0.0)
-            hero_root.rotation_euler = (0.0, -math.radians(0.38 * rpitch), 0.0)
+            hero_root.location, hero_root.rotation_euler = (rx, 0.0, 0.0), (0.0, -math.radians(0.38 * rpitch), 0.0)
             hero_root.keyframe_insert("location", frame=f); hero_root.keyframe_insert("rotation_euler", frame=f)
         SA.set_fcurve_interp(hero_root, interp="LINEAR", data_paths=lr)
 
@@ -266,6 +256,12 @@ def _animate_mechanisms(
             trig_piv.rotation_euler = (0.0, math.radians(C.trigger_pull_deg(float(f))), 0.0)
             trig_piv.keyframe_insert("rotation_euler", frame=f)
         SA.set_fcurve_interp(trig_piv, interp="LINEAR", data_paths=("rotation_euler",))
+
+    if ham_piv is not None:
+        for f in sorted({1, 24, 25, 26, 27, 28, 344, 345, 465, tf} | set(range(345, 466, 6))):
+            ham_piv.rotation_euler = (0.0, math.radians(C.hammer_angle_deg(float(f))), 0.0)
+            ham_piv.keyframe_insert("rotation_euler", frame=f)
+        SA.set_fcurve_interp(ham_piv, interp="LINEAR", data_paths=("rotation_euler",))
 
     for f in SA.collect_adaptive_keyframes(tf, base_step=6, dense_windows=((264, 310), (462, 502), (755, 892))):
         dx = C.piston_offset_x(float(f))
@@ -300,29 +296,26 @@ def _animate_mechanisms(
 
 
 def build_hero_ak47(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble aligned Blendkit AK-47 + sapphire gas tube, chrome piston, 2-lug bolt, spring & 7.62mm ammo."""
+    """Assemble CNC-cutaway Blendkit AK-47 + hammer, oversized rails, chrome piston, 2-lug bolt, spring & 7.62mm ammo."""
     hero_root = local_roots.get("hero")
     ak_root = _make_empty("Hero_AK47_Root", (0.0, 0.0, 0.0), col, parent=hero_root)
     piston_rig = _make_empty("AK_Piston_Rig", (0.0, 0.0, 0.0), col, parent=ak_root)
     bolt_rig = _make_empty("AK_Bolt_Rig", (0.0, 0.0, 0.0), col, parent=piston_rig)
 
     bk = _load_and_align_ak47(col, mats, ak_root, piston_rig)
-    trig_piv = None
-    if "Trigger" in bk["parts"]:
-        trig_piv = _make_empty("AK_Trigger_Pivot", (-0.088, 0.0, -0.034), col, parent=ak_root)
-        bpy.context.view_layer.update()
-        tr = bk["parts"]["Trigger"]
-        mw = tr.matrix_world.copy()
-        tr.parent, tr.matrix_parent_inverse, tr.matrix_world = trig_piv, Matrix.Identity(4), mw
-    gas_tube, gas_block = _build_gas_system(col, mats, ak_root)
+    gas_parts = HP.build_cnc_gas_system_and_handguard(col, mats, ak_root)
     piston_obj, bolt_obj = _build_piston_and_bolt(col, mats, piston_rig, bolt_rig)
+    fcu_parts = HP.build_trigger_hammer_and_rails(col, mats, ak_root)
     spring_obj, rod_obj, spring_l0 = _build_recoil_spring(col, mats, ak_root)
     ammo = _build_762_ammo(col, mats, ak_root)
     engraving = _build_brand_engraving(col, mats, ak_root)
-    _animate_mechanisms(hero_root, trig_piv, piston_rig, bolt_rig, spring_obj, spring_l0, ammo)
+    _animate_mechanisms(hero_root, fcu_parts["trigger_pivot"], fcu_parts["hammer_pivot"], piston_rig, bolt_rig, spring_obj, spring_l0, ammo)
     return {
         "root": ak_root, "bk_root": bk["bk_root"], "parts": bk["parts"], "bbox": bk["bbox"],
-        "piston_rig": piston_rig, "bolt_rig": bolt_rig, "gas_tube": gas_tube, "gas_block": gas_block,
-        "piston": piston_obj, "bolt": bolt_obj, "recoil_spring": spring_obj, "guide_rod": rod_obj,
+        "piston_rig": piston_rig, "bolt_rig": bolt_rig,
+        "gas_tube": gas_parts["gas_tube"], "gas_block": gas_parts["gas_block"],
+        "handguard": gas_parts["handguard"], "piston": piston_obj, "bolt": bolt_obj,
+        "trigger_pivot": fcu_parts["trigger_pivot"], "hammer_pivot": fcu_parts["hammer_pivot"],
+        "rails": fcu_parts["rails"], "recoil_spring": spring_obj, "guide_rod": rod_obj,
         "engraving": engraving, **ammo,
     }

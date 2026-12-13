@@ -97,6 +97,20 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
     ray = QA.check_ray_clearance_y(loc, tgt, max_allowed_y=0.005)
     if not ray["passed"]:
         failures.append(f"ray_y={ray['worst_y']:+.3f}>0.005")
+    if f == 262:
+        crown = (C.ACTOR_POS[0] + 0.145, C.ACTOR_POS[1] + 0.045, 1.810)
+        _, crown_y, _ = QA.project_world_to_ndc(
+            crown, loc, tgt, lens, roll, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM,
+        )
+        if crown_y > 0.85:
+            failures.append(f"head_crown_Y={crown_y:+.3f}>0.85")
+    elif f >= 830:
+        if min_y < -0.48:
+            failures.append(f"b4_min_Y={min_y:+.3f}<-0.48 (subtitle zone)")
+        if max_y > 0.86:
+            failures.append(f"b4_crown_Y={max_y:+.3f}>0.86")
+        if float(loc[2]) < 0.25:
+            failures.append(f"cam_floor_clip_Z={loc[2]:.3f}<0.25")
 
     advisories: list[str] = []
     if abs(cx) > 0.85:
@@ -132,6 +146,8 @@ def _collect_samples() -> list[tuple[str, int]]:
         samples.append((f"{name}:end", int(f1)))
     for f in C.QA_HERO_FRAMES:
         samples.append((f"QA_HERO_f{f}", int(f)))
+    for f in (830, 895, 945):
+        samples.append((f"B4_RAGDOLL_f{f}", f))
     return samples
 
 

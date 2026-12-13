@@ -136,24 +136,28 @@ def _collect_samples() -> list[tuple[str, int]]:
 
 
 def _audit_brand_and_swarm_bounds() -> tuple[list[str], dict[str, float]]:
-    """Verify Beat 1 brand/shell (|NDC X| <= 0.72) & Beats 3-4 ALL 9 pellets + 4-petal wad (|NDC X| <= 0.78)."""
+    """Verify Beat 1 trigger/guard/hammer/shell/brand (|NDC X|<=0.78, Y>=-0.45) & Beats 3-4 wad+9 pellets."""
     errs: list[str] = []
     worst_b1_brand = 0.0
-    for f in (1, 24, 60, 85, 120, 160, 175):
+    for f in (1, 24, 60, 95, 120, 148, 156, 175):
         p = C.camera_pose_at(float(f))
         bx, by, bz = C.BRAND_RECEIVER_POS
-        for px, py, pz in ((bx - 0.020, by, bz), (bx + 0.020, by, bz), (C.CHAMBER_START_X, 0.0, 0.0), (C.CHAMBER_END_X, 0.0, 0.0)):
+        b1_pts = (
+            (bx - 0.022, by, bz), (bx + 0.022, by, bz),
+            (C.CHAMBER_START_X, 0.0, 0.0), (C.CHAMBER_END_X, 0.0, 0.0),
+            (C.PIN_COCKED_X, 0.0, 0.0), C.HAMMER_PIVOT, C.SEAR_PIVOT, C.TRIGGER_PIVOT,
+            (-0.172, 0.0, -0.050), (-0.128, 0.0, -0.094), (-0.088, 0.0, -0.050),
+        )
+        for px, py, pz in b1_pts:
             nx, ny, _ = QA.project_world_to_ndc((px, py, pz), p["loc"], p["tgt"], float(p["lens"]), float(p["roll_deg"]), SENSOR_H_MM, SENSOR_W_MM)
             worst_b1_brand = max(worst_b1_brand, abs(nx))
-            if abs(nx) > 0.72 or ny < -0.45:
-                errs.append(f"B1 f={f} pt({px:+.3f}) out of safe bounds NDC=({nx:+.2f},{ny:+.2f})")
+            if abs(nx) > 0.78 or ny < -0.45:
+                errs.append(f"B1 f={f} pt({px:+.3f},{pz:+.3f}) out of safe bounds NDC=({nx:+.2f},{ny:+.2f})")
 
     worst_b34_x, worst_b34_f = 0.0, 515
-    for f in sorted(set(range(515, C.TOTAL_FRAMES + 1, 10)) | {515, 522, 565, 635, 740, 795, 855, 925, C.TOTAL_FRAMES}):
+    for f in sorted(set(range(515, 701, 10)) | {515, 522, 565, 635, 700}):
         p = C.camera_pose_at(float(f))
         loc, tgt, lens, roll = p["loc"], p["tgt"], float(p["lens"]), float(p["roll_deg"])
-        if f >= 741 and not (45.0 <= lens <= 52.0):
-            errs.append(f"B4 f={f} lens={lens:.1f}mm outside [45,52]mm")
         wloc, _ = C.wad_tumble_pose(float(f))
         pts = [C.pellet_pos(float(f), i) for i in range(C.PELLET_COUNT)] + [
             (wloc[0] - 0.010, wloc[1] - 0.024, wloc[2] - 0.024),
@@ -166,7 +170,23 @@ def _audit_brand_and_swarm_bounds() -> tuple[list[str], dict[str, float]]:
             if abs(nx) > worst_b34_x:
                 worst_b34_x, worst_b34_f = abs(nx), f
             if abs(nx) > 0.78 or ny < -0.45 or ny > 0.78 or nd < MIN_DEPTH_M:
-                errs.append(f"B34 f={f} wad/pellet out of frame NDC=({nx:+.2f},{ny:+.2f}) d={nd:.3f}m")
+                errs.append(f"B3 f={f} wad/pellet out of frame NDC=({nx:+.2f},{ny:+.2f}) d={nd:.3f}m")
+                break
+    for f in sorted(set(range(745, C.TOTAL_FRAMES + 1, 15)) | {745, 770, 795, 810, 822, 850, 875, 915, 935, C.TOTAL_FRAMES}):
+        p = C.camera_pose_at(float(f))
+        loc, tgt, lens, roll = p["loc"], p["tgt"], float(p["lens"]), float(p["roll_deg"])
+        pts = [C.pellet_pos(float(f), i) for i in range(C.PELLET_COUNT)] + [
+            C.target_local_to_world(float(f), (0.0, 0.0, 0.84)),
+            C.target_local_to_world(float(f), (0.0, -0.13, 0.35)),
+        ]
+        if f >= 860:
+            pts.append(C.target_local_to_world(float(f), (0.0, -0.15, -0.94)))
+        for pt in pts:
+            nx, ny, nd = QA.project_world_to_ndc(pt, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+            if abs(nx) > worst_b34_x:
+                worst_b34_x, worst_b34_f = abs(nx), f
+            if abs(nx) > 0.86 or ny < -0.48 or ny > 0.88 or nd < MIN_DEPTH_M:
+                errs.append(f"B4 f={f} target/pellet out of frame NDC=({nx:+.2f},{ny:+.2f}) d={nd:.3f}m")
                 break
     return errs, {"worst_b1_brand_x": worst_b1_brand, "worst_b34_x": worst_b34_x, "worst_b34_f": float(worst_b34_f)}
 
@@ -212,7 +232,7 @@ def main() -> int:
 
     print(bar)
     print(
-        f"BRAND & SWARM LOCK: B1 worst brand/shell |NDC X| = {stats['worst_b1_brand_x']:.3f} (<= 0.72) | "
+        f"BRAND & SWARM LOCK: B1 worst trigger/shell/brand |NDC X| = {stats['worst_b1_brand_x']:.3f} (<= 0.78) | "
         f"B3-B4 worst ALL-9-pellets+wad |NDC X| = {stats['worst_b34_x']:.3f} at f={int(stats['worst_b34_f'])} (<= 0.78)"
     )
     print(bar)

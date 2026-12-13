@@ -80,7 +80,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         scene.render.image_settings.compression = 0
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
-    scene.cycles.transparent_max_bounces = 28
+    scene.cycles.transparent_max_bounces = 36
     scene.cycles.transmission_bounces = 12
     scene.cycles.glossy_bounces = 6
     scene.cycles.volume_bounces = 1

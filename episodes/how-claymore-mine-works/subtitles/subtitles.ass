@@ -1,0 +1,44 @@
+[Script Info]
+Title: how-claymore-mine-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.24,Default,,0,0,0,,Squeezing a handheld
+Dialogue: 0,0:00:01.24,0:00:01.95,Default,,0,0,0,,clacker sends
+Dialogue: 0,0:00:01.95,0:00:02.81,Default,,0,0,0,,an electric pulse
+Dialogue: 0,0:00:02.81,0:00:03.41,Default,,0,0,0,,down a long
+Dialogue: 0,0:00:03.41,0:00:04.12,Default,,0,0,0,,firing wire
+Dialogue: 0,0:00:04.39,0:00:04.99,Default,,0,0,0,,It triggers a
+Dialogue: 0,0:00:04.99,0:00:05.85,Default,,0,0,0,,tiny blasting
+Dialogue: 0,0:00:05.85,0:00:06.60,Default,,0,0,0,,cap inside a
+Dialogue: 0,0:00:06.60,0:00:07.32,Default,,0,0,0,,curved Claymore
+Dialogue: 0,0:00:07.32,0:00:07.64,Default,,0,0,0,,mine
+Dialogue: 0,0:00:07.91,0:00:08.86,Default,,0,0,0,,That shock detonates
+Dialogue: 0,0:00:08.86,0:00:09.58,Default,,0,0,0,,a curved slab
+Dialogue: 0,0:00:09.58,0:00:10.60,Default,,0,0,0,,of C-4 packed
+Dialogue: 0,0:00:10.60,0:00:11.96,Default,,0,0,0,,behind 700 steel
+Dialogue: 0,0:00:11.96,0:00:12.35,Default,,0,0,0,,balls
+Dialogue: 0,0:00:12.67,0:00:13.38,Default,,0,0,0,,Because the front
+Dialogue: 0,0:00:13.38,0:00:14.06,Default,,0,0,0,,curves outward
+Dialogue: 0,0:00:14.15,0:00:15.05,Default,,0,0,0,,every ball launches
+Dialogue: 0,0:00:15.05,0:00:15.68,Default,,0,0,0,,straight along
+Dialogue: 0,0:00:15.68,0:00:16.18,Default,,0,0,0,,its angle
+Dialogue: 0,0:00:16.47,0:00:17.25,Default,,0,0,0,,They rip forward
+Dialogue: 0,0:00:17.25,0:00:18.07,Default,,0,0,0,,at supersonic
+Dialogue: 0,0:00:18.07,0:00:18.71,Default,,0,0,0,,speed in a
+Dialogue: 0,0:00:18.71,0:00:19.79,Default,,0,0,0,,wide 60-degree
+Dialogue: 0,0:00:19.79,0:00:20.12,Default,,0,0,0,,fan
+Dialogue: 0,0:00:20.69,0:00:21.49,Default,,0,0,0,,Hot gas still
+Dialogue: 0,0:00:21.49,0:00:22.34,Default,,0,0,0,,blasts backward
+Dialogue: 0,0:00:22.43,0:00:23.33,Default,,0,0,0,,yet zero steel
+Dialogue: 0,0:00:23.33,0:00:24.16,Default,,0,0,0,,balls fly toward
+Dialogue: 0,0:00:24.16,0:00:25.02,Default,,0,0,0,,the covered soldier

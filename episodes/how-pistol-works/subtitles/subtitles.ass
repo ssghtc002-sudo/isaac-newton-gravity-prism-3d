@@ -1,0 +1,43 @@
+[Script Info]
+Title: how-pistol-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.13,0:00:00.90,Default,,0,0,0,,Pull a pistol's
+Dialogue: 0,0:00:00.90,0:00:01.58,Default,,0,0,0,,trigger and a
+Dialogue: 0,0:00:01.58,0:00:02.63,Default,,0,0,0,,hidden latch releases
+Dialogue: 0,0:00:02.63,0:00:03.27,Default,,0,0,0,,a spring-loaded
+Dialogue: 0,0:00:03.27,0:00:03.56,Default,,0,0,0,,pin
+Dialogue: 0,0:00:03.85,0:00:04.57,Default,,0,0,0,,It smashes the
+Dialogue: 0,0:00:04.57,0:00:05.75,Default,,0,0,0,,brass primer igniting
+Dialogue: 0,0:00:05.75,0:00:06.41,Default,,0,0,0,,packed powder
+Dialogue: 0,0:00:06.41,0:00:06.94,Default,,0,0,0,,instantly
+Dialogue: 0,0:00:07.31,0:00:08.34,Default,,0,0,0,,Thirty-five thousand
+Dialogue: 0,0:00:08.34,0:00:09.19,Default,,0,0,0,,PSI of gas
+Dialogue: 0,0:00:09.19,0:00:10.04,Default,,0,0,0,,rockets the bullet
+Dialogue: 0,0:00:10.04,0:00:10.68,Default,,0,0,0,,down the barrel
+Dialogue: 0,0:00:10.97,0:00:11.65,Default,,0,0,0,,That same kick
+Dialogue: 0,0:00:11.65,0:00:12.47,Default,,0,0,0,,slams the steel
+Dialogue: 0,0:00:12.47,0:00:13.03,Default,,0,0,0,,slide straight
+Dialogue: 0,0:00:13.03,0:00:13.47,Default,,0,0,0,,backward
+Dialogue: 0,0:00:13.77,0:00:14.48,Default,,0,0,0,,As the barrel
+Dialogue: 0,0:00:14.48,0:00:15.39,Default,,0,0,0,,unlocks a claw
+Dialogue: 0,0:00:15.39,0:00:16.40,Default,,0,0,0,,flings spent brass
+Dialogue: 0,0:00:16.40,0:00:17.18,Default,,0,0,0,,out sideways
+Dialogue: 0,0:00:17.49,0:00:18.28,Default,,0,0,0,,Inside the grip
+Dialogue: 0,0:00:18.36,0:00:19.18,Default,,0,0,0,,a zigzag spring
+Dialogue: 0,0:00:19.18,0:00:19.95,Default,,0,0,0,,pushes the next
+Dialogue: 0,0:00:19.95,0:00:20.62,Default,,0,0,0,,round upward
+Dialogue: 0,0:00:20.89,0:00:21.76,Default,,0,0,0,,The recoil spring
+Dialogue: 0,0:00:21.76,0:00:22.56,Default,,0,0,0,,slams the slide
+Dialogue: 0,0:00:22.56,0:00:23.31,Default,,0,0,0,,forward loading
+Dialogue: 0,0:00:23.31,0:00:23.94,Default,,0,0,0,,the next shot

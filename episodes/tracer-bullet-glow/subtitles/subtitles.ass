@@ -12,11 +12,10 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.09,0:00:00.88,Default,,0,0,0,,Tracer bullets
-Dialogue: 0,0:00:00.88,0:00:01.53,Default,,0,0,0,,streak across
-Dialogue: 0,0:00:01.53,0:00:02.24,Default,,0,0,0,,the night hiding
-Dialogue: 0,0:00:02.24,0:00:03.00,Default,,0,0,0,,a flare inside
-Dialogue: 0,0:00:03.00,0:00:03.51,Default,,0,0,0,,their tail
+Dialogue: 0,0:00:00.09,0:00:00.99,Default,,0,0,0,,A tracer bullet
+Dialogue: 0,0:00:00.99,0:00:01.88,Default,,0,0,0,,rips through midnight
+Dialogue: 0,0:00:01.88,0:00:02.30,Default,,0,0,0,,air like a
+Dialogue: 0,0:00:02.30,0:00:03.32,Default,,0,0,0,,blazing red laser
 Dialogue: 0,0:00:04.01,0:00:05.05,Default,,0,0,0,,Exploding gunpowder
 Dialogue: 0,0:00:05.05,0:00:05.77,Default,,0,0,0,,ignites a tiny
 Dialogue: 0,0:00:05.77,0:00:06.48,Default,,0,0,0,,chemical fuse

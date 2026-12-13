@@ -188,6 +188,35 @@ def front_trigger_t(f: float) -> float:
     return 1.0 if f <= 835.0 else (1.0 - smoothstep(835.0, 905.0, f))
 
 
+def xray_envelope(f: float) -> float:
+    """Normalized [0..1] Beat-3 crystal-clear optical X-ray envelope (f=474..746, sealed before shot)."""
+    if f <= 474.0 or f >= 746.0:
+        return 0.0
+    if f <= 496.0:
+        return smoothstep(474.0, 496.0, f)
+    return 1.0 if f <= 724.0 else (1.0 - smoothstep(724.0, 746.0, f))
+
+
+def sear_drop_t(f: float) -> float:
+    """Normalized [0..1] internal Glock cruciform sear drop right at EV['front_trigger_break']=685."""
+    if f <= 668.0 or f >= 840.0:
+        return 0.0
+    if f <= 686.0:
+        return smoothstep(668.0, 686.0, f)
+    return 1.0 if f <= 790.0 else (1.0 - smoothstep(790.0, 840.0, f))
+
+
+def striker_offset_m(f: float) -> float:
+    """Internal chrome striker local +lx travel: cocks back -6.5mm -> snaps forward +7.5mm @ f=685."""
+    if f <= 595.0 or f >= 840.0:
+        return 0.0
+    if f <= 684.0:
+        return -0.0065 * smoothstep(595.0, 684.0, f)
+    if f <= 694.0:
+        return lerp(-0.0065, 0.0075, smoothstep(684.0, 694.0, f))
+    return 0.0075 if f <= 758.0 else lerp(0.0075, 0.0, smoothstep(758.0, 840.0, f))
+
+
 def slide_recoil_m(f: float) -> float:
     """Front Glock steel slide local -lx blowback recoil: 0 -> -0.026 m (f=760..792) -> 0 (f=875)."""
     if f <= 760.0 or f >= 875.0:
@@ -247,10 +276,11 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (240.0, ( 0.44, -0.66,  0.12), ( 0.09,  0.14, -0.035), 36.0, 8.0, -1.6),
     (340.0, ( 0.36, -0.26,  0.05), ( 0.14,  0.24, -0.030), 42.0, 8.0, -2.0),
     (415.0, ( 0.06, -0.44,  0.08), (-0.02,  0.06, -0.010), 40.0, 8.0,  0.8),
-    (480.0, (-0.18, -0.50,  0.07), (-0.15, -0.04,  0.000), 42.0, 8.0,  1.8),
-    (545.0, (-0.14, -0.46,  0.04), (-0.11, -0.01, -0.030), 44.0, 8.0,  1.4),
-    (625.0, ( 0.08, -0.42,  0.06), ( 0.00,  0.01, -0.035), 44.0, 8.0,  0.0),
-    (695.0, ( 0.28, -0.38,  0.06), ( 0.08,  0.14, -0.035), 42.0, 8.0, -1.4),
+    (480.0, (-0.18, -0.50,  0.06), (-0.15, -0.04, -0.002), 42.0, 8.0,  1.6),
+    (545.0, (-0.12, -0.43,  0.01), (-0.10, -0.01, -0.036), 40.0, 8.0,  1.0),
+    (615.0, ( 0.10, -0.40,  0.02), ( 0.00,  0.01, -0.030), 40.0, 8.0,  0.0),
+    (660.0, ( 0.32, -0.33,  0.03), ( 0.05,  0.08, -0.032), 39.0, 8.0, -0.9),
+    (705.0, ( 0.37, -0.37,  0.05), ( 0.08,  0.13, -0.030), 39.0, 8.0, -1.2),
     (755.0, ( 0.38, -0.76,  0.14), ( 0.08,  0.13, -0.035), 35.0, 8.0, -1.2),
     (855.0, ( 0.24, -0.94,  0.17), ( 0.04,  0.12, -0.035), 34.0, 7.1, -0.4),
     (960.0, ( 0.14, -1.08,  0.19), (-0.01,  0.11, -0.040), 33.0, 7.1,  0.0),
@@ -292,11 +322,15 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         c = lerp3(p_h, p_c, smoothstep(240.0, 340.0, f)) if f <= 340.0 else lerp3(p_c, p_l, smoothstep(340.0, 475.0, f))
         return ((c[0] - 0.058, c[1] - 0.038, c[2] - 0.088), (c[0] + 0.058, c[1] + 0.038, c[2] + 0.084))
     if f <= 740.0:
-        p_r, p_h, p_f = (-0.125, -0.010, -0.030), (0.0, 0.005, -0.035), front_local_to_world(GLOCK_TRIGGER_LOCAL[0], 0.0, -0.035, f)
+        p_r, p_h, p_m, p_f = (-0.105, -0.010, -0.036), (0.005, 0.010, -0.030), (0.050, 0.080, -0.032), front_local_to_world(GLOCK_TRIGGER_LOCAL[0], 0.0, -0.032, f)
         if f <= 545.0:
-            c = lerp3((-0.150, -0.040, 0.0), p_r, smoothstep(480.0, 545.0, f))
+            c = lerp3((-0.150, -0.040, -0.002), p_r, smoothstep(480.0, 545.0, f))
+        elif f <= 615.0:
+            c = lerp3(p_r, p_h, smoothstep(545.0, 615.0, f))
+        elif f <= 660.0:
+            c = lerp3(p_h, p_m, smoothstep(615.0, 660.0, f))
         else:
-            c = lerp3(p_r, p_h, smoothstep(545.0, 625.0, f)) if f <= 625.0 else lerp3(p_h, p_f, smoothstep(625.0, 700.0, f))
+            c = lerp3(p_m, p_f, smoothstep(660.0, 705.0, f))
         return ((c[0] - 0.052, c[1] - 0.035, c[2] - 0.074), (c[0] + 0.052, c[1] + 0.035, c[2] + 0.074))
     u, u0 = smoothstep(741.0, 930.0, f), smoothstep(741.0, 765.0, f)
     return ((lerp(0.015, lerp(-0.025, -0.175, u), u0), lerp(0.050, -0.035, u0), -0.145),

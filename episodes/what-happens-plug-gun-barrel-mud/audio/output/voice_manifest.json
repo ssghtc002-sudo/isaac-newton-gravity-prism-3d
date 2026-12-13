@@ -1,0 +1,494 @@
+{
+  "episode": "what-happens-plug-gun-barrel-mud",
+  "audio_version": "v1_mudplug_26p50s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.5,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_mud_plug_hook",
+      "text": "When one inch of wet mud plugs a rifle barrel, firing turns catastrophic.",
+      "t0": 0.06,
+      "t1": 3.5953,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.072,
+          "t1": 0.2853
+        },
+        {
+          "text": "one",
+          "t0": 0.2965,
+          "t1": 0.4649
+        },
+        {
+          "text": "inch",
+          "t0": 0.4761,
+          "t1": 0.6221
+        },
+        {
+          "text": "of",
+          "t0": 0.6333,
+          "t1": 0.7231
+        },
+        {
+          "text": "wet",
+          "t0": 0.7343,
+          "t1": 0.9027
+        },
+        {
+          "text": "mud",
+          "t0": 0.9139,
+          "t1": 1.116
+        },
+        {
+          "text": "plugs",
+          "t0": 1.1272,
+          "t1": 1.3967
+        },
+        {
+          "text": "a",
+          "t0": 1.4079,
+          "t1": 1.464
+        },
+        {
+          "text": "rifle",
+          "t0": 1.4752,
+          "t1": 1.8232
+        },
+        {
+          "text": "barrel",
+          "t0": 1.8345,
+          "t1": 2.1712
+        },
+        {
+          "text": "firing",
+          "t0": 2.1937,
+          "t1": 2.553
+        },
+        {
+          "text": "turns",
+          "t0": 2.5642,
+          "t1": 2.8561
+        },
+        {
+          "text": "catastrophic",
+          "t0": 2.8673,
+          "t1": 3.5633
+        }
+      ]
+    },
+    {
+      "id": "s2_60k_psi_blast",
+      "text": "Burning powder blasts the bullet forward with sixty thousand PSI behind it.",
+      "t0": 3.7,
+      "t1": 7.7344,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Burning",
+          "t0": 3.712,
+          "t1": 4.038
+        },
+        {
+          "text": "powder",
+          "t0": 4.0492,
+          "t1": 4.3977
+        },
+        {
+          "text": "blasts",
+          "t0": 4.4089,
+          "t1": 4.7911
+        },
+        {
+          "text": "the",
+          "t0": 4.8023,
+          "t1": 4.9035
+        },
+        {
+          "text": "bullet",
+          "t0": 4.9147,
+          "t1": 5.2407
+        },
+        {
+          "text": "forward",
+          "t0": 5.252,
+          "t1": 5.6566
+        },
+        {
+          "text": "with",
+          "t0": 5.6678,
+          "t1": 5.8027
+        },
+        {
+          "text": "sixty",
+          "t0": 5.814,
+          "t1": 6.2074
+        },
+        {
+          "text": "thousand",
+          "t0": 6.2186,
+          "t1": 6.6458
+        },
+        {
+          "text": "PSI",
+          "t0": 6.657,
+          "t1": 7.1516
+        },
+        {
+          "text": "behind",
+          "t0": 7.1628,
+          "t1": 7.59
+        },
+        {
+          "text": "it",
+          "t0": 7.6012,
+          "t1": 7.7024
+        }
+      ]
+    },
+    {
+      "id": "s3_trapped_air_mud",
+      "text": "Ahead, the speeding bullet crushes trapped air into that dense mud plug.",
+      "t0": 7.84,
+      "t1": 11.2048,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Ahead",
+          "t0": 7.852,
+          "t1": 8.2657
+        },
+        {
+          "text": "the",
+          "t0": 8.3216,
+          "t1": 8.4334
+        },
+        {
+          "text": "speeding",
+          "t0": 8.4446,
+          "t1": 8.8024
+        },
+        {
+          "text": "bullet",
+          "t0": 8.8136,
+          "t1": 9.1043
+        },
+        {
+          "text": "crushes",
+          "t0": 9.1155,
+          "t1": 9.4956
+        },
+        {
+          "text": "trapped",
+          "t0": 9.5068,
+          "t1": 9.8422
+        },
+        {
+          "text": "air",
+          "t0": 9.8534,
+          "t1": 9.9764
+        },
+        {
+          "text": "into",
+          "t0": 9.9876,
+          "t1": 10.2224
+        },
+        {
+          "text": "that",
+          "t0": 10.2336,
+          "t1": 10.4125
+        },
+        {
+          "text": "dense",
+          "t0": 10.4237,
+          "t1": 10.6809
+        },
+        {
+          "text": "mud",
+          "t0": 10.6921,
+          "t1": 10.8598
+        },
+        {
+          "text": "plug",
+          "t0": 10.8709,
+          "t1": 11.1728
+        }
+      ]
+    },
+    {
+      "id": "s4_reflected_shockwave",
+      "text": "On impact, a reflected shockwave bounces straight back down the bore.",
+      "t0": 11.34,
+      "t1": 14.8654,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "On",
+          "t0": 11.352,
+          "t1": 11.5766
+        },
+        {
+          "text": "impact",
+          "t0": 11.5878,
+          "t1": 12.0033
+        },
+        {
+          "text": "a",
+          "t0": 12.1831,
+          "t1": 12.228
+        },
+        {
+          "text": "reflected",
+          "t0": 12.2392,
+          "t1": 12.6771
+        },
+        {
+          "text": "shockwave",
+          "t0": 12.6884,
+          "t1": 13.2163
+        },
+        {
+          "text": "bounces",
+          "t0": 13.2275,
+          "t1": 13.6542
+        },
+        {
+          "text": "straight",
+          "t0": 13.6654,
+          "t1": 13.9911
+        },
+        {
+          "text": "back",
+          "t0": 14.0024,
+          "t1": 14.227
+        },
+        {
+          "text": "down",
+          "t0": 14.2382,
+          "t1": 14.4516
+        },
+        {
+          "text": "the",
+          "t0": 14.4628,
+          "t1": 14.5302
+        },
+        {
+          "text": "bore",
+          "t0": 14.5414,
+          "t1": 14.8334
+        }
+      ]
+    },
+    {
+      "id": "s5_headon_gas_slam",
+      "text": "It slams head-on into roaring powder gas rushing right behind.",
+      "t0": 15.0,
+      "t1": 18.0149,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 15.012,
+          "t1": 15.169
+        },
+        {
+          "text": "slams",
+          "t0": 15.1802,
+          "t1": 15.5053
+        },
+        {
+          "text": "head-on",
+          "t0": 15.5165,
+          "t1": 15.7968
+        },
+        {
+          "text": "into",
+          "t0": 15.808,
+          "t1": 16.0434
+        },
+        {
+          "text": "roaring",
+          "t0": 16.0546,
+          "t1": 16.4021
+        },
+        {
+          "text": "powder",
+          "t0": 16.4134,
+          "t1": 16.7161
+        },
+        {
+          "text": "gas",
+          "t0": 16.7273,
+          "t1": 17.0075
+        },
+        {
+          "text": "rushing",
+          "t0": 17.0188,
+          "t1": 17.3439
+        },
+        {
+          "text": "right",
+          "t0": 17.3551,
+          "t1": 17.5233
+        },
+        {
+          "text": "behind",
+          "t0": 17.5345,
+          "t1": 17.9829
+        }
+      ]
+    },
+    {
+      "id": "s6_banana_peel_steel",
+      "text": "Pressure spikes past the thin muzzle's limit, peeling steel open like a banana.",
+      "t0": 18.16,
+      "t1": 21.9261,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pressure",
+          "t0": 18.172,
+          "t1": 18.5781
+        },
+        {
+          "text": "spikes",
+          "t0": 18.5893,
+          "t1": 18.9277
+        },
+        {
+          "text": "past",
+          "t0": 18.939,
+          "t1": 19.2661
+        },
+        {
+          "text": "the",
+          "t0": 19.2774,
+          "t1": 19.3563
+        },
+        {
+          "text": "thin",
+          "t0": 19.3676,
+          "t1": 19.6495
+        },
+        {
+          "text": "muzzle's",
+          "t0": 19.6609,
+          "t1": 20.0105
+        },
+        {
+          "text": "limit",
+          "t0": 20.0218,
+          "t1": 20.3376
+        },
+        {
+          "text": "peeling",
+          "t0": 20.3715,
+          "t1": 20.676
+        },
+        {
+          "text": "steel",
+          "t0": 20.6872,
+          "t1": 21.0369
+        },
+        {
+          "text": "open",
+          "t0": 21.0708,
+          "t1": 21.3076
+        },
+        {
+          "text": "like",
+          "t0": 21.3189,
+          "t1": 21.4768
+        },
+        {
+          "text": "a",
+          "t0": 21.4881,
+          "t1": 21.5281
+        },
+        {
+          "text": "banana",
+          "t0": 21.5332,
+          "t1": 21.8941
+        }
+      ]
+    },
+    {
+      "id": "s7_startled_shooter",
+      "text": "All that's left is a shredded rifle, and one very startled shooter.",
+      "t0": 22.1,
+      "t1": 25.238,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "All",
+          "t0": 22.112,
+          "t1": 22.3138
+        },
+        {
+          "text": "that's",
+          "t0": 22.325,
+          "t1": 22.5156
+        },
+        {
+          "text": "left",
+          "t0": 22.5268,
+          "t1": 22.7622
+        },
+        {
+          "text": "is",
+          "t0": 22.7734,
+          "t1": 22.8743
+        },
+        {
+          "text": "a",
+          "t0": 22.8855,
+          "t1": 22.9304
+        },
+        {
+          "text": "shredded",
+          "t0": 22.9416,
+          "t1": 23.2667
+        },
+        {
+          "text": "rifle",
+          "t0": 23.2779,
+          "t1": 23.7151
+        },
+        {
+          "text": "and",
+          "t0": 23.7599,
+          "t1": 23.8944
+        },
+        {
+          "text": "one",
+          "t0": 23.9056,
+          "t1": 24.0962
+        },
+        {
+          "text": "very",
+          "t0": 24.1074,
+          "t1": 24.4437
+        },
+        {
+          "text": "startled",
+          "t0": 24.455,
+          "t1": 24.8137
+        },
+        {
+          "text": "shooter",
+          "t0": 24.8249,
+          "t1": 25.206
+        }
+      ]
+    }
+  ]
+}

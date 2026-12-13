@@ -1,0 +1,52 @@
+[Script Info]
+Title: how-torpedo-sinks-ship
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:01.10,Default,,0,0,0,,A modern torpedo
+Dialogue: 0,0:00:01.10,0:00:02.01,Default,,0,0,0,,never even hits
+Dialogue: 0,0:00:02.01,0:00:02.90,Default,,0,0,0,,a warship's armored
+Dialogue: 0,0:00:02.90,0:00:03.26,Default,,0,0,0,,side
+Dialogue: 0,0:00:03.43,0:00:04.35,Default,,0,0,0,,Instead it dives
+Dialogue: 0,0:00:04.35,0:00:05.04,Default,,0,0,0,,right underneath
+Dialogue: 0,0:00:05.04,0:00:05.96,Default,,0,0,0,,without ever touching
+Dialogue: 0,0:00:05.96,0:00:06.36,Default,,0,0,0,,the hull
+Dialogue: 0,0:00:06.59,0:00:07.51,Default,,0,0,0,,Inside its nose
+Dialogue: 0,0:00:07.51,0:00:08.32,Default,,0,0,0,,a magnetic fuse
+Dialogue: 0,0:00:08.32,0:00:09.27,Default,,0,0,0,,senses the massive
+Dialogue: 0,0:00:09.27,0:00:10.31,Default,,0,0,0,,steel keel passing
+Dialogue: 0,0:00:10.31,0:00:10.73,Default,,0,0,0,,overhead
+Dialogue: 0,0:00:11.03,0:00:11.90,Default,,0,0,0,,Directly beneath
+Dialogue: 0,0:00:11.90,0:00:12.48,Default,,0,0,0,,the middle its
+Dialogue: 0,0:00:12.48,0:00:13.37,Default,,0,0,0,,warhead explodes
+Dialogue: 0,0:00:13.37,0:00:14.20,Default,,0,0,0,,in open water
+Dialogue: 0,0:00:14.45,0:00:15.37,Default,,0,0,0,,That blast creates
+Dialogue: 0,0:00:15.37,0:00:16.27,Default,,0,0,0,,a gigantic gas
+Dialogue: 0,0:00:16.27,0:00:16.85,Default,,0,0,0,,bubble heaving
+Dialogue: 0,0:00:16.85,0:00:17.59,Default,,0,0,0,,the ship's center
+Dialogue: 0,0:00:17.59,0:00:17.92,Default,,0,0,0,,upward
+Dialogue: 0,0:00:18.23,0:00:19.11,Default,,0,0,0,,A second later
+Dialogue: 0,0:00:19.11,0:00:19.85,Default,,0,0,0,,crushing ocean
+Dialogue: 0,0:00:19.85,0:00:20.79,Default,,0,0,0,,pressure collapses
+Dialogue: 0,0:00:20.79,0:00:21.60,Default,,0,0,0,,that bubble into
+Dialogue: 0,0:00:21.60,0:00:22.02,Default,,0,0,0,,a void
+Dialogue: 0,0:00:22.53,0:00:23.55,Default,,0,0,0,,Water blasts upward
+Dialogue: 0,0:00:23.55,0:00:24.13,Default,,0,0,0,,like a hammer
+Dialogue: 0,0:00:24.23,0:00:24.82,Default,,0,0,0,,whipping the heavy
+Dialogue: 0,0:00:24.82,0:00:25.62,Default,,0,0,0,,hull violently
+Dialogue: 0,0:00:25.93,0:00:26.66,Default,,0,0,0,,Bent past its
+Dialogue: 0,0:00:26.66,0:00:27.43,Default,,0,0,0,,limit the giant
+Dialogue: 0,0:00:27.43,0:00:28.40,Default,,0,0,0,,ship's steel spine
+Dialogue: 0,0:00:28.40,0:00:29.26,Default,,0,0,0,,snaps clean in
+Dialogue: 0,0:00:29.26,0:00:29.58,Default,,0,0,0,,half
+Dialogue: 0,0:00:29.97,0:00:30.83,Default,,0,0,0,,The ocean finishes
+Dialogue: 0,0:00:30.83,0:00:31.29,Default,,0,0,0,,the rest

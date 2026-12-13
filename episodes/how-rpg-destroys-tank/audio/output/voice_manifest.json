@@ -1,0 +1,554 @@
+{
+  "episode": "how-rpg-destroys-tank",
+  "audio_version": "v1_rpg_tank_32s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 32.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_booster",
+      "text": "When an RPG fires, a small booster kicks the rocket out safely.",
+      "t0": 0.08,
+      "t1": 3.8143,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.092,
+          "t1": 0.2672
+        },
+        {
+          "text": "an",
+          "t0": 0.2788,
+          "t1": 0.4423
+        },
+        {
+          "text": "RPG",
+          "t0": 0.454,
+          "t1": 1.0029
+        },
+        {
+          "text": "fires",
+          "t0": 1.0146,
+          "t1": 1.4934
+        },
+        {
+          "text": "a",
+          "t0": 1.5167,
+          "t1": 1.5868
+        },
+        {
+          "text": "small",
+          "t0": 1.5985,
+          "t1": 1.9255
+        },
+        {
+          "text": "booster",
+          "t0": 1.9371,
+          "t1": 2.3459
+        },
+        {
+          "text": "kicks",
+          "t0": 2.3576,
+          "t1": 2.6612
+        },
+        {
+          "text": "the",
+          "t0": 2.6729,
+          "t1": 2.7663
+        },
+        {
+          "text": "rocket",
+          "t0": 2.778,
+          "t1": 3.1517
+        },
+        {
+          "text": "out",
+          "t0": 3.1633,
+          "t1": 3.2918
+        },
+        {
+          "text": "safely",
+          "t0": 3.3035,
+          "t1": 3.7823
+        }
+      ]
+    },
+    {
+      "id": "s2_fins",
+      "text": "Tail fins snap open immediately as it clears the tube.",
+      "t0": 4.1,
+      "t1": 6.9399,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Tail",
+          "t0": 4.112,
+          "t1": 4.4409
+        },
+        {
+          "text": "fins",
+          "t0": 4.4527,
+          "t1": 4.6876
+        },
+        {
+          "text": "snap",
+          "t0": 4.6994,
+          "t1": 5.0753
+        },
+        {
+          "text": "open",
+          "t0": 5.1105,
+          "t1": 5.3454
+        },
+        {
+          "text": "immediately",
+          "t0": 5.3572,
+          "t1": 5.9328
+        },
+        {
+          "text": "as",
+          "t0": 5.9446,
+          "t1": 6.0621
+        },
+        {
+          "text": "it",
+          "t0": 6.0738,
+          "t1": 6.156
+        },
+        {
+          "text": "clears",
+          "t0": 6.1678,
+          "t1": 6.4967
+        },
+        {
+          "text": "the",
+          "t0": 6.5084,
+          "t1": 6.6024
+        },
+        {
+          "text": "tube",
+          "t0": 6.6142,
+          "t1": 6.9079
+        }
+      ]
+    },
+    {
+      "id": "s3_motor",
+      "text": "Ten meters out, the main rocket motor finally ignites\u2014saving the shooter's face.",
+      "t0": 7.2,
+      "t1": 11.2809,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Ten",
+          "t0": 7.212,
+          "t1": 7.4694
+        },
+        {
+          "text": "meters",
+          "t0": 7.4811,
+          "t1": 7.7854
+        },
+        {
+          "text": "out",
+          "t0": 7.7971,
+          "t1": 7.9843
+        },
+        {
+          "text": "the",
+          "t0": 8.0077,
+          "t1": 8.1013
+        },
+        {
+          "text": "main",
+          "t0": 8.113,
+          "t1": 8.3938
+        },
+        {
+          "text": "rocket",
+          "t0": 8.4055,
+          "t1": 8.78
+        },
+        {
+          "text": "motor",
+          "t0": 8.7916,
+          "t1": 9.0608
+        },
+        {
+          "text": "finally",
+          "t0": 9.0725,
+          "t1": 9.4703
+        },
+        {
+          "text": "ignites",
+          "t0": 9.482,
+          "t1": 9.9501
+        },
+        {
+          "text": "saving",
+          "t0": 10.0554,
+          "t1": 10.3713
+        },
+        {
+          "text": "the",
+          "t0": 10.383,
+          "t1": 10.4532
+        },
+        {
+          "text": "shooter's",
+          "t0": 10.4649,
+          "t1": 10.8393
+        },
+        {
+          "text": "face",
+          "t0": 10.8511,
+          "t1": 11.2489
+        }
+      ]
+    },
+    {
+      "id": "s4_piezo",
+      "text": "The instant its nose hits steel, a tiny pressure crystal crushes inside.",
+      "t0": 11.6,
+      "t1": 15.4084,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 11.612,
+          "t1": 11.7645
+        },
+        {
+          "text": "instant",
+          "t0": 11.7762,
+          "t1": 12.1045
+        },
+        {
+          "text": "its",
+          "t0": 12.1163,
+          "t1": 12.257
+        },
+        {
+          "text": "nose",
+          "t0": 12.2687,
+          "t1": 12.5267
+        },
+        {
+          "text": "hits",
+          "t0": 12.5384,
+          "t1": 12.7612
+        },
+        {
+          "text": "steel",
+          "t0": 12.773,
+          "t1": 13.1834
+        },
+        {
+          "text": "a",
+          "t0": 13.242,
+          "t1": 13.289
+        },
+        {
+          "text": "tiny",
+          "t0": 13.3007,
+          "t1": 13.6173
+        },
+        {
+          "text": "pressure",
+          "t0": 13.629,
+          "t1": 14.0043
+        },
+        {
+          "text": "crystal",
+          "t0": 14.016,
+          "t1": 14.4265
+        },
+        {
+          "text": "crushes",
+          "t0": 14.4382,
+          "t1": 14.8135
+        },
+        {
+          "text": "inside",
+          "t0": 14.8252,
+          "t1": 15.3764
+        }
+      ]
+    },
+    {
+      "id": "s5_jolt",
+      "text": "It shoots an electric jolt straight back to the tail detonator.",
+      "t0": 15.65,
+      "t1": 18.57,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 15.662,
+          "t1": 15.8367
+        },
+        {
+          "text": "shoots",
+          "t0": 15.8483,
+          "t1": 16.1161
+        },
+        {
+          "text": "an",
+          "t0": 16.1277,
+          "t1": 16.2325
+        },
+        {
+          "text": "electric",
+          "t0": 16.2442,
+          "t1": 16.6401
+        },
+        {
+          "text": "jolt",
+          "t0": 16.6517,
+          "t1": 16.9311
+        },
+        {
+          "text": "straight",
+          "t0": 16.9428,
+          "t1": 17.2572
+        },
+        {
+          "text": "back",
+          "t0": 17.2688,
+          "t1": 17.5367
+        },
+        {
+          "text": "to",
+          "t0": 17.5599,
+          "t1": 17.6298
+        },
+        {
+          "text": "the",
+          "t0": 17.6414,
+          "t1": 17.7229
+        },
+        {
+          "text": "tail",
+          "t0": 17.7346,
+          "t1": 18.0257
+        },
+        {
+          "text": "detonator",
+          "t0": 18.0373,
+          "t1": 18.538
+        }
+      ]
+    },
+    {
+      "id": "s6_munroe",
+      "text": "The blast turns a hollow copper cone inside-out into a Mach twenty-five spear.",
+      "t0": 18.8,
+      "t1": 23.031,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 18.812,
+          "t1": 18.9528
+        },
+        {
+          "text": "blast",
+          "t0": 18.9645,
+          "t1": 19.2811
+        },
+        {
+          "text": "turns",
+          "t0": 19.2929,
+          "t1": 19.5626
+        },
+        {
+          "text": "a",
+          "t0": 19.5743,
+          "t1": 19.6213
+        },
+        {
+          "text": "hollow",
+          "t0": 19.633,
+          "t1": 20.0083
+        },
+        {
+          "text": "copper",
+          "t0": 20.02,
+          "t1": 20.407
+        },
+        {
+          "text": "cone",
+          "t0": 20.4188,
+          "t1": 20.7354
+        },
+        {
+          "text": "inside-out",
+          "t0": 20.7589,
+          "t1": 21.3922
+        },
+        {
+          "text": "into",
+          "t0": 21.4039,
+          "t1": 21.7206
+        },
+        {
+          "text": "a",
+          "t0": 21.7323,
+          "t1": 21.7792
+        },
+        {
+          "text": "Mach",
+          "t0": 21.791,
+          "t1": 22.0373
+        },
+        {
+          "text": "twenty-five",
+          "t0": 22.049,
+          "t1": 22.6002
+        },
+        {
+          "text": "spear",
+          "t0": 22.612,
+          "t1": 22.999
+        }
+      ]
+    },
+    {
+      "id": "s7_solid",
+      "text": "Shockingly, this solid copper spear never even melts the tank.",
+      "t0": 23.5,
+      "t1": 26.709,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Shockingly",
+          "t0": 23.512,
+          "t1": 24.1171
+        },
+        {
+          "text": "this",
+          "t0": 24.1403,
+          "t1": 24.3149
+        },
+        {
+          "text": "solid",
+          "t0": 24.3265,
+          "t1": 24.6523
+        },
+        {
+          "text": "copper",
+          "t0": 24.664,
+          "t1": 25.0363
+        },
+        {
+          "text": "spear",
+          "t0": 25.0479,
+          "t1": 25.3505
+        },
+        {
+          "text": "never",
+          "t0": 25.3621,
+          "t1": 25.7112
+        },
+        {
+          "text": "even",
+          "t0": 25.7461,
+          "t1": 25.9555
+        },
+        {
+          "text": "melts",
+          "t0": 25.9671,
+          "t1": 26.2115
+        },
+        {
+          "text": "the",
+          "t0": 26.2232,
+          "t1": 26.3163
+        },
+        {
+          "text": "tank",
+          "t0": 26.3279,
+          "t1": 26.677
+        }
+      ]
+    },
+    {
+      "id": "s8_splash",
+      "text": "Under crushing kinetic pressure, solid steel armor simply splashes apart like liquid.",
+      "t0": 26.88,
+      "t1": 31.39,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Under",
+          "t0": 26.892,
+          "t1": 27.1616
+        },
+        {
+          "text": "crushing",
+          "t0": 27.1733,
+          "t1": 27.5484
+        },
+        {
+          "text": "kinetic",
+          "t0": 27.5601,
+          "t1": 27.9118
+        },
+        {
+          "text": "pressure",
+          "t0": 27.9235,
+          "t1": 28.3338
+        },
+        {
+          "text": "solid",
+          "t0": 28.4158,
+          "t1": 28.7909
+        },
+        {
+          "text": "steel",
+          "t0": 28.8026,
+          "t1": 29.1895
+        },
+        {
+          "text": "armor",
+          "t0": 29.2012,
+          "t1": 29.5294
+        },
+        {
+          "text": "simply",
+          "t0": 29.5411,
+          "t1": 29.8928
+        },
+        {
+          "text": "splashes",
+          "t0": 29.9045,
+          "t1": 30.4437
+        },
+        {
+          "text": "apart",
+          "t0": 30.4554,
+          "t1": 30.8071
+        },
+        {
+          "text": "like",
+          "t0": 30.8188,
+          "t1": 31.0064
+        },
+        {
+          "text": "liquid",
+          "t0": 31.0181,
+          "t1": 31.358
+        }
+      ]
+    }
+  ]
+}

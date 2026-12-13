@@ -1,0 +1,554 @@
+{
+  "episode": "how-rocket-engine-works-space",
+  "audio_version": "v1_rocket_space_32p5s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 32.5,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_jet_choke_hook",
+      "text": "Jet engines breathe sky air, so they choke instantly in empty space.",
+      "t0": 0.06,
+      "t1": 3.4615,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Jet",
+          "t0": 0.072,
+          "t1": 0.3902
+        },
+        {
+          "text": "engines",
+          "t0": 0.4012,
+          "t1": 0.7084
+        },
+        {
+          "text": "breathe",
+          "t0": 0.7194,
+          "t1": 0.9498
+        },
+        {
+          "text": "sky",
+          "t0": 0.9608,
+          "t1": 1.2241
+        },
+        {
+          "text": "air",
+          "t0": 1.2351,
+          "t1": 1.4874
+        },
+        {
+          "text": "so",
+          "t0": 1.5423,
+          "t1": 1.7069
+        },
+        {
+          "text": "they",
+          "t0": 1.7178,
+          "t1": 1.8276
+        },
+        {
+          "text": "choke",
+          "t0": 1.8385,
+          "t1": 2.1348
+        },
+        {
+          "text": "instantly",
+          "t0": 2.1567,
+          "t1": 2.5956
+        },
+        {
+          "text": "in",
+          "t0": 2.6066,
+          "t1": 2.7492
+        },
+        {
+          "text": "empty",
+          "t0": 2.7602,
+          "t1": 2.9797
+        },
+        {
+          "text": "space",
+          "t0": 2.9906,
+          "t1": 3.4295
+        }
+      ]
+    },
+    {
+      "id": "s2_fuel_lox_onboard",
+      "text": "Instead, rockets haul both liquid fuel and freezing liquid oxygen onboard.",
+      "t0": 3.6,
+      "t1": 7.6074,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 3.612,
+          "t1": 4.1005
+        },
+        {
+          "text": "rockets",
+          "t0": 4.1782,
+          "t1": 4.5224
+        },
+        {
+          "text": "haul",
+          "t0": 4.5334,
+          "t1": 4.7555
+        },
+        {
+          "text": "both",
+          "t0": 4.7666,
+          "t1": 4.9776
+        },
+        {
+          "text": "liquid",
+          "t0": 4.9886,
+          "t1": 5.3217
+        },
+        {
+          "text": "fuel",
+          "t0": 5.3328,
+          "t1": 5.7214
+        },
+        {
+          "text": "and",
+          "t0": 5.7436,
+          "t1": 5.8324
+        },
+        {
+          "text": "freezing",
+          "t0": 5.8435,
+          "t1": 6.2654
+        },
+        {
+          "text": "liquid",
+          "t0": 6.2765,
+          "t1": 6.5651
+        },
+        {
+          "text": "oxygen",
+          "t0": 6.5873,
+          "t1": 7.1091
+        },
+        {
+          "text": "onboard",
+          "t0": 7.1313,
+          "t1": 7.5754
+        }
+      ]
+    },
+    {
+      "id": "s3_cryo_183c_tanks",
+      "text": "Chilled to minus one hundred eighty-three Celsius, that oxygen fills massive tanks.",
+      "t0": 7.76,
+      "t1": 11.8719,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Chilled",
+          "t0": 7.772,
+          "t1": 8.0594
+        },
+        {
+          "text": "to",
+          "t0": 8.0705,
+          "t1": 8.1368
+        },
+        {
+          "text": "minus",
+          "t0": 8.1478,
+          "t1": 8.5237
+        },
+        {
+          "text": "one",
+          "t0": 8.5347,
+          "t1": 8.6895
+        },
+        {
+          "text": "hundred",
+          "t0": 8.7005,
+          "t1": 9.0764
+        },
+        {
+          "text": "eighty-three",
+          "t0": 9.1206,
+          "t1": 9.4522
+        },
+        {
+          "text": "Celsius",
+          "t0": 9.4632,
+          "t1": 10.0381
+        },
+        {
+          "text": "that",
+          "t0": 10.0602,
+          "t1": 10.2371
+        },
+        {
+          "text": "oxygen",
+          "t0": 10.2481,
+          "t1": 10.7124
+        },
+        {
+          "text": "fills",
+          "t0": 10.7234,
+          "t1": 11.0329
+        },
+        {
+          "text": "massive",
+          "t0": 11.044,
+          "t1": 11.4087
+        },
+        {
+          "text": "tanks",
+          "t0": 11.4198,
+          "t1": 11.8399
+        }
+      ]
+    },
+    {
+      "id": "s4_turbopumps_chamber",
+      "text": "High-speed turbopumps blast both liquids into a pressurized combustion chamber.",
+      "t0": 12.02,
+      "t1": 15.9949,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "High-speed",
+          "t0": 12.032,
+          "t1": 12.5856
+        },
+        {
+          "text": "turbopumps",
+          "t0": 12.5967,
+          "t1": 13.1503
+        },
+        {
+          "text": "blast",
+          "t0": 13.1614,
+          "t1": 13.4825
+        },
+        {
+          "text": "both",
+          "t0": 13.4936,
+          "t1": 13.7151
+        },
+        {
+          "text": "liquids",
+          "t0": 13.7262,
+          "t1": 14.1026
+        },
+        {
+          "text": "into",
+          "t0": 14.1137,
+          "t1": 14.4016
+        },
+        {
+          "text": "a",
+          "t0": 14.4127,
+          "t1": 14.4791
+        },
+        {
+          "text": "pressurized",
+          "t0": 14.4902,
+          "t1": 15.0992
+        },
+        {
+          "text": "combustion",
+          "t0": 15.1103,
+          "t1": 15.5421
+        },
+        {
+          "text": "chamber",
+          "t0": 15.5532,
+          "t1": 15.9629
+        }
+      ]
+    },
+    {
+      "id": "s5_3000c_hourglass",
+      "text": "Burning past three thousand degrees, blazing gas squeezes through an hourglass throat.",
+      "t0": 16.14,
+      "t1": 20.1813,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Burning",
+          "t0": 16.152,
+          "t1": 16.4502
+        },
+        {
+          "text": "past",
+          "t0": 16.4612,
+          "t1": 16.7262
+        },
+        {
+          "text": "three",
+          "t0": 16.7373,
+          "t1": 16.9802
+        },
+        {
+          "text": "thousand",
+          "t0": 16.9912,
+          "t1": 17.3445
+        },
+        {
+          "text": "degrees",
+          "t0": 17.3556,
+          "t1": 17.7973
+        },
+        {
+          "text": "blazing",
+          "t0": 17.8636,
+          "t1": 18.2059
+        },
+        {
+          "text": "gas",
+          "t0": 18.2169,
+          "t1": 18.493
+        },
+        {
+          "text": "squeezes",
+          "t0": 18.504,
+          "t1": 18.9788
+        },
+        {
+          "text": "through",
+          "t0": 18.9899,
+          "t1": 19.1997
+        },
+        {
+          "text": "an",
+          "t0": 19.2107,
+          "t1": 19.3322
+        },
+        {
+          "text": "hourglass",
+          "t0": 19.3432,
+          "t1": 19.8401
+        },
+        {
+          "text": "throat",
+          "t0": 19.8512,
+          "t1": 20.1493
+        }
+      ]
+    },
+    {
+      "id": "s6_flared_bell_7000mph",
+      "text": "Then it expands through a flared bell nozzle past seven thousand miles per hour.",
+      "t0": 20.38,
+      "t1": 24.1097,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Then",
+          "t0": 20.392,
+          "t1": 20.6017
+        },
+        {
+          "text": "it",
+          "t0": 20.6127,
+          "t1": 20.69
+        },
+        {
+          "text": "expands",
+          "t0": 20.701,
+          "t1": 21.1424
+        },
+        {
+          "text": "through",
+          "t0": 21.1534,
+          "t1": 21.2748
+        },
+        {
+          "text": "a",
+          "t0": 21.2858,
+          "t1": 21.341
+        },
+        {
+          "text": "flared",
+          "t0": 21.352,
+          "t1": 21.6941
+        },
+        {
+          "text": "bell",
+          "t0": 21.7052,
+          "t1": 21.8818
+        },
+        {
+          "text": "nozzle",
+          "t0": 21.8928,
+          "t1": 22.2569
+        },
+        {
+          "text": "past",
+          "t0": 22.268,
+          "t1": 22.6101
+        },
+        {
+          "text": "seven",
+          "t0": 22.6211,
+          "t1": 22.908
+        },
+        {
+          "text": "thousand",
+          "t0": 22.919,
+          "t1": 23.2832
+        },
+        {
+          "text": "miles",
+          "t0": 23.2942,
+          "t1": 23.6032
+        },
+        {
+          "text": "per",
+          "t0": 23.6142,
+          "t1": 23.7908
+        },
+        {
+          "text": "hour",
+          "t0": 23.8018,
+          "t1": 24.0777
+        }
+      ]
+    },
+    {
+      "id": "s7_newton_recoil",
+      "text": "Throwing heavy exhaust backward drives the rocket forward by pure recoil.",
+      "t0": 24.26,
+      "t1": 27.8169,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Throwing",
+          "t0": 24.272,
+          "t1": 24.6476
+        },
+        {
+          "text": "heavy",
+          "t0": 24.6586,
+          "t1": 24.9127
+        },
+        {
+          "text": "exhaust",
+          "t0": 24.9238,
+          "t1": 25.3325
+        },
+        {
+          "text": "backward",
+          "t0": 25.3436,
+          "t1": 25.7412
+        },
+        {
+          "text": "drives",
+          "t0": 25.7522,
+          "t1": 26.0615
+        },
+        {
+          "text": "the",
+          "t0": 26.0726,
+          "t1": 26.161
+        },
+        {
+          "text": "rocket",
+          "t0": 26.172,
+          "t1": 26.5145
+        },
+        {
+          "text": "forward",
+          "t0": 26.5255,
+          "t1": 26.8901
+        },
+        {
+          "text": "by",
+          "t0": 26.9011,
+          "t1": 27.0337
+        },
+        {
+          "text": "pure",
+          "t0": 27.0448,
+          "t1": 27.3651
+        },
+        {
+          "text": "recoil",
+          "t0": 27.3761,
+          "t1": 27.7849
+        }
+      ]
+    },
+    {
+      "id": "s8_better_in_vacuum",
+      "text": "With zero outside air, it actually works even better in vacuum.",
+      "t0": 27.96,
+      "t1": 31.1698,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "With",
+          "t0": 27.972,
+          "t1": 28.1595
+        },
+        {
+          "text": "zero",
+          "t0": 28.1705,
+          "t1": 28.5015
+        },
+        {
+          "text": "outside",
+          "t0": 28.5125,
+          "t1": 28.9648
+        },
+        {
+          "text": "air",
+          "t0": 28.9758,
+          "t1": 29.1964
+        },
+        {
+          "text": "it",
+          "t0": 29.2295,
+          "t1": 29.3288
+        },
+        {
+          "text": "actually",
+          "t0": 29.3398,
+          "t1": 29.7148
+        },
+        {
+          "text": "works",
+          "t0": 29.7259,
+          "t1": 30.0347
+        },
+        {
+          "text": "even",
+          "t0": 30.134,
+          "t1": 30.3326
+        },
+        {
+          "text": "better",
+          "t0": 30.3436,
+          "t1": 30.5863
+        },
+        {
+          "text": "in",
+          "t0": 30.5973,
+          "t1": 30.6855
+        },
+        {
+          "text": "vacuum",
+          "t0": 30.6966,
+          "t1": 31.1378
+        }
+      ]
+    }
+  ]
+}

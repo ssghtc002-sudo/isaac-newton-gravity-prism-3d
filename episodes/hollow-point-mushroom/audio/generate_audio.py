@@ -114,11 +114,12 @@ def master_mix() -> dict[str, float]:
         mix *= 0.88 / pk
     if not np.isfinite(mix).all():
         raise RuntimeError("Non-finite values detected in master mix buffer")
+    return _loudnorm_to_master(mix, bgm_sil_pk=bgm_sil_pk)
 
+
+def _loudnorm_to_master(mix: np.ndarray, bgm_sil_pk: float = 0.0) -> dict[str, float]:
     pre_wav = OUT_DIR / "_pre_master.wav"
     _write_wav(pre_wav, mix)
-
-    # Two-pass EBU R128 loudnorm targeting exact -14.0 ± 0.15 LUFS, TP <= -1.5 dBFS
     m1 = _measure_loudnorm(pre_wav)
     ln_filter = (
         f"loudnorm=I=-14.0:TP=-1.6:LRA=9.0:measured_I={m1['input_i']:.2f}:"
@@ -130,7 +131,6 @@ def master_mix() -> dict[str, float]:
         check=True,
     )
     pre_wav.unlink(missing_ok=True)
-
     m2 = _measure_loudnorm(MASTER_WAV)
     if abs(m2["input_i"] - (-14.0)) > 0.10 or m2["input_tp"] > -1.55:
         tmp_wav = OUT_DIR / "_trim_master.wav"
@@ -146,10 +146,8 @@ def master_mix() -> dict[str, float]:
         )
         tmp_wav.unlink(missing_ok=True)
         m2 = _measure_loudnorm(MASTER_WAV)
-
     with wave.open(str(MASTER_WAV), "rb") as wf:
         dur_s = wf.getnframes() / float(wf.getframerate())
-
     print(
         f"[Master] {MASTER_WAV.name}: dur={dur_s:.4f}s, I={m2['input_i']:.2f} LUFS (target -14.0 ± 0.15), "
         f"TP={m2['input_tp']:.2f} dBFS (<= -1.5), bgm_sil_pk={bgm_sil_pk:.6f}",
@@ -162,11 +160,37 @@ def master_mix() -> dict[str, float]:
     return m2
 
 
+def master_mix_sfx_only() -> dict[str, float]:
+    """Rebuild SFX stem & layer ragdoll floor-thud onto existing approved master without touching voiceover/manifest."""
+    gen_sfx.generate_sfx()
+    if gen_voice.VOICE_WAV.is_file():
+        if not gen_bgm.BGM_WAV.is_file():
+            gen_bgm.generate_bgm()
+        return master_mix()
+    n_tot = int(round(C.DURATION_S * SR))
+    base = _read_stereo(MASTER_WAV, n_tot)
+    thud = gen_sfx._ragdoll_floor_thud(np.random.default_rng(2026915))
+    thud_buf = np.zeros((n_tot, 2), dtype=np.float32)
+    t_s = C.EV["ragdoll_floor_thud"] / float(C.FPS)
+    i0 = int(round(t_s * SR))
+    m = min(len(thud), n_tot - i0)
+    if m > 0:
+        thud_buf[i0 : i0 + m] = (thud[:m] * 0.44).astype(np.float32)
+    thud_eq = _vocal_pocket_eq(thud_buf, depth=0.18)
+    mix = np.clip(base + thud_eq, -0.98, 0.98).astype(np.float32)
+    print(f"[SFX-Only] Synced ragdoll floor-thud at f={C.EV['ragdoll_floor_thud']} ({t_s:.3f}s) preserving approved VO.", flush=True)
+    return _loudnorm_to_master(mix, bgm_sil_pk=0.0)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build all audio stems, subtitles, and mastered 48kHz WAV.")
     ap.add_argument("--rebuild-all", action="store_true", help="Rebuild voice, subtitles, sfx, bgm, and master WAV.")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild ONLY SFX + master mix (preserve approved VO).")
     args = ap.parse_args()
+    if args.sfx_only:
+        master_mix_sfx_only()
+        return
     if not args.mix_only:
         gen_voice.generate_voice()
         gen_subtitles.generate_subtitles()

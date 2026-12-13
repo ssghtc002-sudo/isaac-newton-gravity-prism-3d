@@ -1,0 +1,235 @@
+{
+  "episode_slug": "how-torpedo-sinks-ship",
+  "episode_number": 8,
+  "episode_title": "How a Torpedo Sinks a Giant Ship",
+  "duration_sec": 32,
+  "lighting_mode": "Mode D — Subsea / Ocean Surface Light Shafts",
+  "stage": "Stage 1 Real Asset Scout — Verified Blender 5.3.0 Dry-Run",
+  "total_staged_assets_mb": 9.729,
+  "budget_limit_mb": 15.0,
+  "zero_boxy_bmesh_enforced": true,
+  "blocked_domains_checked": [
+    "ihdri.com",
+    "freepbr.com",
+    "rigmodels.com",
+    "readyplayer.me",
+    "sharetextures.com"
+  ],
+  "staged_3d_models": [
+    {
+      "role": "hero_warship_hull",
+      "file": "episodes/how-torpedo-sinks-ship/assets/destroyer_hull_real.glb",
+      "format": "glb",
+      "file_size_mb": 5.939,
+      "source": "printables",
+      "source_id": "310157",
+      "source_name": "Arleigh Burke class destroyer (USN ddg.stl)",
+      "source_url": "https://www.printables.com/model/310157-arleigh-burke-class-destroyer",
+      "license": "CC0 Public Domain",
+      "mesh_count": 1,
+      "part_names": ["ArleighBurke_DDG_Hull"],
+      "poly_count": 262152,
+      "vert_count": 119128,
+      "embedded_images": 0,
+      "stray_cameras_lights": 0,
+      "material_slots": [
+        "Hull_Upper_BattleshipGrey",
+        "Hull_Lower_AntiFoulingRed"
+      ],
+      "bbox_dims_m": [155.0, 29.243, 50.759],
+      "bbox_centered_min_m": [-77.5, -14.621, -25.379],
+      "bbox_centered_max_m": [77.5, 14.621, 25.379],
+      "orientation_notes": "Full-hull Arleigh Burke DDG (incl. bulbous AN/SQS-53 bow sonar dome, underwater keel, stern skeg/rudders, AEGIS bridge & radar mast). Bow = -X, Stern = +X, Port/Starboard = +/-Y, Up = +Z. Raw GLB grounded at keel Z=0.0m with waterline material split at Z=9.38m (slot 1 = Hull_Lower_AntiFoulingRed below waterline, slot 0 = Hull_Upper_BattleshipGrey above).",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "hero_torpedo_textured",
+      "file": "episodes/how-torpedo-sinks-ship/assets/torpedo_real.glb",
+      "format": "glb",
+      "file_size_mb": 2.475,
+      "source": "blendkit",
+      "source_id": "7df42657-4203-47c6-9310-2e815a21483a",
+      "source_name": "Torpedo (PBR Textured 4-Part Naval Torpedo)",
+      "source_url": "https://www.blendkit.com/asset-gallery-detail/7df42657-4203-47c6-9310-2e815a21483a/",
+      "license": "Royalty-Free Commercial",
+      "mesh_count": 4,
+      "part_names": [
+        "Torpedo_LR_01",
+        "Propeller_01",
+        "Rear_Fins_01",
+        "Fins_LR_01"
+      ],
+      "poly_count": 6068,
+      "vert_count": 4504,
+      "embedded_images": 12,
+      "stray_cameras_lights": 0,
+      "material_slots": [
+        "Fins_LR_01",
+        "Propeller_01",
+        "Rear_Fins_01",
+        "Torpedo_LR_01"
+      ],
+      "bbox_dims_m": [0.837, 5.789, 0.837],
+      "bbox_centered_min_m": [-0.418, -2.895, -0.418],
+      "bbox_centered_max_m": [0.418, 2.895, 0.418],
+      "orientation_notes": "Scaled to authentic Mk 48 heavyweight torpedo length (5.79m). Nose = -Y, Tail/Propeller = +Y. Propeller_01 is an independent child mesh (2,560 polys) ready for high-RPM spin keyframes. Includes 12 embedded baked 2K/1K PBR textures (Diffuse, Metallic-Roughness, Normal, AO).",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "hero_torpedo_cad_cutaway_shell",
+      "file": "episodes/how-torpedo-sinks-ship/assets/torpedo_cad_mk13.glb",
+      "format": "glb",
+      "file_size_mb": 0.715,
+      "source": "printables",
+      "source_id": "270377",
+      "source_name": "Mark 13 Naval Torpedo (Torpedo_Mk13_v2 + Prop_v1)",
+      "source_url": "https://www.printables.com/model/270377-mark-13-aerial-torpedo",
+      "license": "CC-BY 4.0",
+      "mesh_count": 2,
+      "part_names": [
+        "Torpedo_CAD_Body",
+        "Torpedo_CAD_Propeller"
+      ],
+      "poly_count": 39646,
+      "vert_count": 19807,
+      "embedded_images": 0,
+      "stray_cameras_lights": 0,
+      "material_slots": [
+        "Torpedo_Olive_Anodized",
+        "Torpedo_Bronze_Propeller"
+      ],
+      "bbox_dims_m": [5.79, 0.843, 0.843],
+      "bbox_centered_min_m": [-2.895, -0.421, -0.421],
+      "bbox_centered_max_m": [2.895, 0.421, 0.421],
+      "orientation_notes": "High-density watertight CAD torpedo shell (32,616 polys) + separate shroud propeller (7,030 polys), scaled to Mk 48 length 5.79m along X (Nose = -X, Propeller = +X). Ideal for crisp Solidify + Boolean cutaway to expose internal PBX-103 warhead, Otto fuel tank, acoustic seeker & swashplate engine.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "hero_marine_propeller_screw",
+      "file": "episodes/how-torpedo-sinks-ship/assets/marine_propeller_real.glb",
+      "format": "glb",
+      "file_size_mb": 0.6,
+      "source": "printables",
+      "source_id": "205171",
+      "source_name": "4-Blade Marine Ship Propeller (40-10-M4-4R)",
+      "source_url": "https://www.printables.com/model/205171-ships-propeller",
+      "license": "CC-BY 4.0",
+      "mesh_count": 1,
+      "part_names": ["Ship_Propeller_4Blade"],
+      "poly_count": 33296,
+      "vert_count": 16648,
+      "embedded_images": 0,
+      "stray_cameras_lights": 0,
+      "material_slots": ["Naval_Manganese_Bronze"],
+      "bbox_dims_m": [5.18, 5.18, 1.361],
+      "bbox_centered_min_m": [-2.59, -2.59, -0.68],
+      "bbox_centered_max_m": [2.59, 2.59, 0.68],
+      "orientation_notes": "Real sculpted 4-blade naval marine screw scaled to authentic Arleigh Burke 5.18m (17 ft) propeller diameter; spin axis = Z. Can also be scaled down (0.50m) as contra-rotating Mk 48 pumpjet/propeller blades.",
+      "blender_dry_run": "PASS"
+    }
+  ],
+  "hdri_environments": [
+    {
+      "role": "primary_ocean_surface_hdri",
+      "source": "polyhaven",
+      "id": "kloppenheim_06_puresky",
+      "resolution": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "file_size_mb": 73.95,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "usage": "Mode D Subsea / Ocean surface IBL + crisp overhead directional sun shafts piercing down through agitated ocean surface onto destroyer keel and torpedo.",
+      "blender_dry_run": "PASS"
+    }
+  ],
+  "pbr_textures_warm_cached": [
+    {
+      "role": "lower_hull_antifouling_red_primary",
+      "source": "ambientcg",
+      "id": "PaintedMetal004",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal004_2K-JPG",
+      "maps": ["albedo", "roughness", "normal", "metallic", "displacement", "opacity"],
+      "usage": "Rusted oxide-red copper anti-fouling paint on submerged destroyer lower hull & keel; blend with vertical marine grime and barnacle micro-roughness.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "lower_hull_rust_streaks_blend",
+      "source": "polyhaven",
+      "id": "rusty_painted_metal",
+      "resolution": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/rusty_painted_metal_2k",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "usage": "Weathered salt-water corrosion streaks along waterline boot-topping and keel welds.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "keel_fracture_heavy_rust",
+      "source": "polyhaven",
+      "id": "rusty_metal_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/rusty_metal_02_2k",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "usage": "Heavy oxidized steel interior bulkheads, keel ribs, and torn hull plates during whip-fracture climax.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "upper_hull_battleship_grey_plates",
+      "source": "ambientcg",
+      "id": "MetalPlates013",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/MetalPlates013_2K-JPG",
+      "maps": ["albedo", "roughness", "normal", "metallic", "ao", "displacement"],
+      "usage": "Riveted/welded battleship grey naval hull steel plates (tint Haze Grey ~linear 0.24, 0.27, 0.30) on upper freeboard & AEGIS superstructure.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "internal_bulkhead_steel_plate",
+      "source": "polyhaven",
+      "id": "metal_plate_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/metal_plate_02_2k",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "metallic", "displacement"],
+      "usage": "Machined structural steel keel girder, transverse ribs, and watertight compartment walls.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "torpedo_olive_anodized_primary",
+      "source": "polyhaven",
+      "id": "green_metal_rust",
+      "resolution": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/green_metal_rust_2k",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "usage": "Dark olive military painted/anodized Mk 48 torpedo outer casing with subtle marine salt wear.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "torpedo_olive_military_coat",
+      "source": "ambientcg",
+      "id": "PaintedMetal006",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal006_2K-JPG",
+      "maps": ["albedo", "roughness", "normal", "metallic", "ao", "displacement"],
+      "usage": "Secondary military olive coat for torpedo guidance collar, tail shroud, and warhead housing.",
+      "blender_dry_run": "PASS"
+    },
+    {
+      "role": "torpedo_dark_anodized_trim",
+      "source": "ambientcg",
+      "id": "Metal027",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal027_2K-JPG",
+      "maps": ["albedo", "roughness", "normal", "metallic", "displacement"],
+      "usage": "Dark gunmetal powder-coated / black anodized transducer nose cone, seeker array, and control fins.",
+      "blender_dry_run": "PASS"
+    }
+  ]
+}

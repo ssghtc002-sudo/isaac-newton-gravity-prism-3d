@@ -1,0 +1,559 @@
+{
+  "episode": "how-navy-railgun-works",
+  "audio_version": "v1_navy_railgun_32s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 32.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_mach7_hook",
+      "text": "A Navy railgun launches solid metal past Mach seven with zero gunpowder.",
+      "t0": 0.06,
+      "t1": 4.1167,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.072,
+          "t1": 0.2177
+        },
+        {
+          "text": "Navy",
+          "t0": 0.2289,
+          "t1": 0.5091
+        },
+        {
+          "text": "railgun",
+          "t0": 0.5203,
+          "t1": 1.0472
+        },
+        {
+          "text": "launches",
+          "t0": 1.0584,
+          "t1": 1.4619
+        },
+        {
+          "text": "solid",
+          "t0": 1.4955,
+          "t1": 1.8542
+        },
+        {
+          "text": "metal",
+          "t0": 1.8654,
+          "t1": 2.1232
+        },
+        {
+          "text": "past",
+          "t0": 2.1344,
+          "t1": 2.4595
+        },
+        {
+          "text": "Mach",
+          "t0": 2.4707,
+          "t1": 2.6836
+        },
+        {
+          "text": "seven",
+          "t0": 2.6948,
+          "t1": 3.0535
+        },
+        {
+          "text": "with",
+          "t0": 3.0647,
+          "t1": 3.2217
+        },
+        {
+          "text": "zero",
+          "t0": 3.2329,
+          "t1": 3.5467
+        },
+        {
+          "text": "gunpowder",
+          "t0": 3.5579,
+          "t1": 4.0847
+        }
+      ]
+    },
+    {
+      "id": "s2_capacitor_dump",
+      "text": "Giant capacitor banks dump millions of amps down one copper rail.",
+      "t0": 4.3,
+      "t1": 7.8161,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Giant",
+          "t0": 4.312,
+          "t1": 4.7053
+        },
+        {
+          "text": "capacitor",
+          "t0": 4.7165,
+          "t1": 5.2558
+        },
+        {
+          "text": "banks",
+          "t0": 5.2671,
+          "t1": 5.5255
+        },
+        {
+          "text": "dump",
+          "t0": 5.5368,
+          "t1": 5.7615
+        },
+        {
+          "text": "millions",
+          "t0": 5.7727,
+          "t1": 6.2222
+        },
+        {
+          "text": "of",
+          "t0": 6.2334,
+          "t1": 6.3121
+        },
+        {
+          "text": "amps",
+          "t0": 6.3233,
+          "t1": 6.593
+        },
+        {
+          "text": "down",
+          "t0": 6.6042,
+          "t1": 6.8739
+        },
+        {
+          "text": "one",
+          "t0": 6.8851,
+          "t1": 7.0986
+        },
+        {
+          "text": "copper",
+          "t0": 7.1099,
+          "t1": 7.4582
+        },
+        {
+          "text": "rail",
+          "t0": 7.4695,
+          "t1": 7.7841
+        }
+      ]
+    },
+    {
+      "id": "s3_armature_sled",
+      "text": "That current jumps across a metal sled locked behind a heavy dart.",
+      "t0": 7.98,
+      "t1": 10.9426,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 7.992,
+          "t1": 8.1918
+        },
+        {
+          "text": "current",
+          "t0": 8.2029,
+          "t1": 8.4248
+        },
+        {
+          "text": "jumps",
+          "t0": 8.4359,
+          "t1": 8.68
+        },
+        {
+          "text": "across",
+          "t0": 8.6911,
+          "t1": 9.0352
+        },
+        {
+          "text": "a",
+          "t0": 9.0463,
+          "t1": 9.0863
+        },
+        {
+          "text": "metal",
+          "t0": 9.0907,
+          "t1": 9.3792
+        },
+        {
+          "text": "sled",
+          "t0": 9.3903,
+          "t1": 9.6788
+        },
+        {
+          "text": "locked",
+          "t0": 9.6899,
+          "t1": 9.9563
+        },
+        {
+          "text": "behind",
+          "t0": 9.9673,
+          "t1": 10.3446
+        },
+        {
+          "text": "a",
+          "t0": 10.3669,
+          "t1": 10.4069
+        },
+        {
+          "text": "heavy",
+          "t0": 10.4002,
+          "t1": 10.6221
+        },
+        {
+          "text": "dart",
+          "t0": 10.6332,
+          "t1": 10.9106
+        }
+      ]
+    },
+    {
+      "id": "s4_return_rail",
+      "text": "Then electricity races back down a second parallel rail, completing the circuit.",
+      "t0": 11.14,
+      "t1": 15.1309,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Then",
+          "t0": 11.152,
+          "t1": 11.3881
+        },
+        {
+          "text": "electricity",
+          "t0": 11.3994,
+          "t1": 12.0066
+        },
+        {
+          "text": "races",
+          "t0": 12.0179,
+          "t1": 12.4227
+        },
+        {
+          "text": "back",
+          "t0": 12.4339,
+          "t1": 12.6926
+        },
+        {
+          "text": "down",
+          "t0": 12.7038,
+          "t1": 12.9511
+        },
+        {
+          "text": "a",
+          "t0": 12.9624,
+          "t1": 13.0074
+        },
+        {
+          "text": "second",
+          "t0": 13.0186,
+          "t1": 13.3897
+        },
+        {
+          "text": "parallel",
+          "t0": 13.401,
+          "t1": 13.8957
+        },
+        {
+          "text": "rail",
+          "t0": 13.907,
+          "t1": 14.2106
+        },
+        {
+          "text": "completing",
+          "t0": 14.2556,
+          "t1": 14.6604
+        },
+        {
+          "text": "the",
+          "t0": 14.6716,
+          "t1": 14.7391
+        },
+        {
+          "text": "circuit",
+          "t0": 14.7503,
+          "t1": 15.0989
+        }
+      ]
+    },
+    {
+      "id": "s5_magnetic_field",
+      "text": "That loop traps a crushing magnetic field right between both rails.",
+      "t0": 15.34,
+      "t1": 18.5619,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 15.352,
+          "t1": 15.575
+        },
+        {
+          "text": "loop",
+          "t0": 15.5862,
+          "t1": 15.7645
+        },
+        {
+          "text": "traps",
+          "t0": 15.7757,
+          "t1": 16.0768
+        },
+        {
+          "text": "a",
+          "t0": 16.0879,
+          "t1": 16.1437
+        },
+        {
+          "text": "crushing",
+          "t0": 16.1549,
+          "t1": 16.5563
+        },
+        {
+          "text": "magnetic",
+          "t0": 16.5674,
+          "t1": 16.9912
+        },
+        {
+          "text": "field",
+          "t0": 17.0023,
+          "t1": 17.2922
+        },
+        {
+          "text": "right",
+          "t0": 17.3145,
+          "t1": 17.5152
+        },
+        {
+          "text": "between",
+          "t0": 17.5264,
+          "t1": 17.8275
+        },
+        {
+          "text": "both",
+          "t0": 17.8386,
+          "t1": 18.0839
+        },
+        {
+          "text": "rails",
+          "t0": 18.0951,
+          "t1": 18.5299
+        }
+      ]
+    },
+    {
+      "id": "s6_lorentz_launch",
+      "text": "That magnetic push, the Lorentz force, rockets the dart down the barrel.",
+      "t0": 18.78,
+      "t1": 22.0175,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 18.792,
+          "t1": 18.9825
+        },
+        {
+          "text": "magnetic",
+          "t0": 18.9937,
+          "t1": 19.3747
+        },
+        {
+          "text": "push",
+          "t0": 19.3859,
+          "t1": 19.7109
+        },
+        {
+          "text": "the",
+          "t0": 19.7332,
+          "t1": 19.8341
+        },
+        {
+          "text": "Lorentz",
+          "t0": 19.8453,
+          "t1": 20.2151
+        },
+        {
+          "text": "force",
+          "t0": 20.2263,
+          "t1": 20.5849
+        },
+        {
+          "text": "rockets",
+          "t0": 20.6185,
+          "t1": 20.9659
+        },
+        {
+          "text": "the",
+          "t0": 20.9771,
+          "t1": 21.0779
+        },
+        {
+          "text": "dart",
+          "t0": 21.0891,
+          "t1": 21.3468
+        },
+        {
+          "text": "down",
+          "t0": 21.358,
+          "t1": 21.5597
+        },
+        {
+          "text": "the",
+          "t0": 21.571,
+          "t1": 21.6382
+        },
+        {
+          "text": "barrel",
+          "t0": 21.6494,
+          "t1": 21.9855
+        }
+      ]
+    },
+    {
+      "id": "s7_mach7_plasma",
+      "text": "Screaming out past Mach seven, vaporized rail metal and crushed air flash into plasma.",
+      "t0": 22.28,
+      "t1": 26.6913,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Screaming",
+          "t0": 22.292,
+          "t1": 22.7547
+        },
+        {
+          "text": "out",
+          "t0": 22.766,
+          "t1": 22.9014
+        },
+        {
+          "text": "past",
+          "t0": 22.9127,
+          "t1": 23.24
+        },
+        {
+          "text": "Mach",
+          "t0": 23.2512,
+          "t1": 23.4543
+        },
+        {
+          "text": "seven",
+          "t0": 23.4656,
+          "t1": 23.8381
+        },
+        {
+          "text": "vaporized",
+          "t0": 23.9283,
+          "t1": 24.4587
+        },
+        {
+          "text": "rail",
+          "t0": 24.47,
+          "t1": 24.707
+        },
+        {
+          "text": "metal",
+          "t0": 24.7183,
+          "t1": 25.0568
+        },
+        {
+          "text": "and",
+          "t0": 25.0681,
+          "t1": 25.1358
+        },
+        {
+          "text": "crushed",
+          "t0": 25.1471,
+          "t1": 25.4969
+        },
+        {
+          "text": "air",
+          "t0": 25.5082,
+          "t1": 25.6662
+        },
+        {
+          "text": "flash",
+          "t0": 25.6775,
+          "t1": 26.0386
+        },
+        {
+          "text": "into",
+          "t0": 26.0499,
+          "t1": 26.2192
+        },
+        {
+          "text": "plasma",
+          "t0": 26.2304,
+          "t1": 26.6593
+        }
+      ]
+    },
+    {
+      "id": "s8_steel_armor",
+      "text": "Pure kinetic speed punches clean through steel armor miles away.",
+      "t0": 26.96,
+      "t1": 30.0355,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pure",
+          "t0": 26.972,
+          "t1": 27.1974
+        },
+        {
+          "text": "kinetic",
+          "t0": 27.2086,
+          "t1": 27.5016
+        },
+        {
+          "text": "speed",
+          "t0": 27.5129,
+          "t1": 27.8059
+        },
+        {
+          "text": "punches",
+          "t0": 27.8172,
+          "t1": 28.2004
+        },
+        {
+          "text": "clean",
+          "t0": 28.2117,
+          "t1": 28.5498
+        },
+        {
+          "text": "through",
+          "t0": 28.561,
+          "t1": 28.7188
+        },
+        {
+          "text": "steel",
+          "t0": 28.73,
+          "t1": 29.1132
+        },
+        {
+          "text": "armor",
+          "t0": 29.1245,
+          "t1": 29.4288
+        },
+        {
+          "text": "miles",
+          "t0": 29.44,
+          "t1": 29.7443
+        },
+        {
+          "text": "away",
+          "t0": 29.7556,
+          "t1": 30.0035
+        }
+      ]
+    }
+  ]
+}

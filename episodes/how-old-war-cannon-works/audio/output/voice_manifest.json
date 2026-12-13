@@ -1,0 +1,444 @@
+{
+  "episode": "how-old-war-cannon-works",
+  "audio_version": "v1_old_war_cannon_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_ram_powder",
+      "text": "Crewmen ram a cloth bag of black powder down a bronze cannon barrel.",
+      "t0": 0.08,
+      "t1": 3.5267,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Crewmen",
+          "t0": 0.092,
+          "t1": 0.4896
+        },
+        {
+          "text": "ram",
+          "t0": 0.5013,
+          "t1": 0.6649
+        },
+        {
+          "text": "a",
+          "t0": 0.6767,
+          "t1": 0.7351
+        },
+        {
+          "text": "cloth",
+          "t0": 0.7468,
+          "t1": 1.121
+        },
+        {
+          "text": "bag",
+          "t0": 1.1327,
+          "t1": 1.425
+        },
+        {
+          "text": "of",
+          "t0": 1.4367,
+          "t1": 1.5186
+        },
+        {
+          "text": "black",
+          "t0": 1.5303,
+          "t1": 1.7992
+        },
+        {
+          "text": "powder",
+          "t0": 1.8109,
+          "t1": 2.1734
+        },
+        {
+          "text": "down",
+          "t0": 2.1851,
+          "t1": 2.419
+        },
+        {
+          "text": "a",
+          "t0": 2.4306,
+          "t1": 2.4774
+        },
+        {
+          "text": "bronze",
+          "t0": 2.4891,
+          "t1": 2.8282
+        },
+        {
+          "text": "cannon",
+          "t0": 2.8399,
+          "t1": 3.1205
+        },
+        {
+          "text": "barrel",
+          "t0": 3.1323,
+          "t1": 3.4947
+        }
+      ]
+    },
+    {
+      "id": "s2_ram_ball",
+      "text": "Next, they shove a solid iron cannonball tightly against the charge.",
+      "t0": 3.7,
+      "t1": 7.3395,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Next",
+          "t0": 3.712,
+          "t1": 4.1673
+        },
+        {
+          "text": "they",
+          "t0": 4.2373,
+          "t1": 4.3541
+        },
+        {
+          "text": "shove",
+          "t0": 4.3657,
+          "t1": 4.5642
+        },
+        {
+          "text": "a",
+          "t0": 4.5758,
+          "t1": 4.6342
+        },
+        {
+          "text": "solid",
+          "t0": 4.6459,
+          "t1": 5.0778
+        },
+        {
+          "text": "iron",
+          "t0": 5.0895,
+          "t1": 5.358
+        },
+        {
+          "text": "cannonball",
+          "t0": 5.3697,
+          "t1": 5.9184
+        },
+        {
+          "text": "tightly",
+          "t0": 5.93,
+          "t1": 6.3969
+        },
+        {
+          "text": "against",
+          "t0": 6.4086,
+          "t1": 6.7588
+        },
+        {
+          "text": "the",
+          "t0": 6.7705,
+          "t1": 6.8289
+        },
+        {
+          "text": "charge",
+          "t0": 6.8406,
+          "t1": 7.3075
+        }
+      ]
+    },
+    {
+      "id": "s3_touchhole",
+      "text": "A burning match lights loose powder at the tiny rear touchhole.",
+      "t0": 7.55,
+      "t1": 10.8203,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 7.562,
+          "t1": 7.7367
+        },
+        {
+          "text": "burning",
+          "t0": 7.7483,
+          "t1": 8.0279
+        },
+        {
+          "text": "match",
+          "t0": 8.0395,
+          "t1": 8.2958
+        },
+        {
+          "text": "lights",
+          "t0": 8.3074,
+          "t1": 8.5637
+        },
+        {
+          "text": "loose",
+          "t0": 8.5753,
+          "t1": 8.8548
+        },
+        {
+          "text": "powder",
+          "t0": 8.8665,
+          "t1": 9.3906
+        },
+        {
+          "text": "at",
+          "t0": 9.4023,
+          "t1": 9.4838
+        },
+        {
+          "text": "the",
+          "t0": 9.4955,
+          "t1": 9.577
+        },
+        {
+          "text": "tiny",
+          "t0": 9.5886,
+          "t1": 9.973
+        },
+        {
+          "text": "rear",
+          "t0": 9.9846,
+          "t1": 10.2292
+        },
+        {
+          "text": "touchhole",
+          "t0": 10.2409,
+          "t1": 10.7883
+        }
+      ]
+    },
+    {
+      "id": "s4_gas_expand",
+      "text": "Fire jets inside, flashing solid grains into superheated gas expanding a thousand times.",
+      "t0": 11.0,
+      "t1": 16.2921,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Fire",
+          "t0": 11.012,
+          "t1": 11.4103
+        },
+        {
+          "text": "jets",
+          "t0": 11.422,
+          "t1": 11.6797
+        },
+        {
+          "text": "inside",
+          "t0": 11.6914,
+          "t1": 12.2303
+        },
+        {
+          "text": "flashing",
+          "t0": 12.3357,
+          "t1": 12.7575
+        },
+        {
+          "text": "solid",
+          "t0": 12.7692,
+          "t1": 13.1323
+        },
+        {
+          "text": "grains",
+          "t0": 13.144,
+          "t1": 13.5423
+        },
+        {
+          "text": "into",
+          "t0": 13.554,
+          "t1": 13.8
+        },
+        {
+          "text": "superheated",
+          "t0": 13.8117,
+          "t1": 14.4326
+        },
+        {
+          "text": "gas",
+          "t0": 14.4443,
+          "t1": 14.784
+        },
+        {
+          "text": "expanding",
+          "t0": 14.7958,
+          "t1": 15.3464
+        },
+        {
+          "text": "a",
+          "t0": 15.3581,
+          "t1": 15.4105
+        },
+        {
+          "text": "thousand",
+          "t0": 15.4167,
+          "t1": 15.8267
+        },
+        {
+          "text": "times",
+          "t0": 15.8383,
+          "t1": 16.2601
+        }
+      ]
+    },
+    {
+      "id": "s5_supersonic",
+      "text": "Trapped inside the breech, crushing pressure blasts the iron ball faster than sound.",
+      "t0": 16.72,
+      "t1": 20.9298,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Trapped",
+          "t0": 16.732,
+          "t1": 17.0968
+        },
+        {
+          "text": "inside",
+          "t0": 17.1086,
+          "t1": 17.4498
+        },
+        {
+          "text": "the",
+          "t0": 17.4616,
+          "t1": 17.5322
+        },
+        {
+          "text": "breech",
+          "t0": 17.544,
+          "t1": 17.9323
+        },
+        {
+          "text": "crushing",
+          "t0": 17.9559,
+          "t1": 18.3089
+        },
+        {
+          "text": "pressure",
+          "t0": 18.3207,
+          "t1": 18.6854
+        },
+        {
+          "text": "blasts",
+          "t0": 18.6972,
+          "t1": 19.0856
+        },
+        {
+          "text": "the",
+          "t0": 19.0974,
+          "t1": 19.2033
+        },
+        {
+          "text": "iron",
+          "t0": 19.215,
+          "t1": 19.6033
+        },
+        {
+          "text": "ball",
+          "t0": 19.6151,
+          "t1": 19.874
+        },
+        {
+          "text": "faster",
+          "t0": 19.8858,
+          "t1": 20.333
+        },
+        {
+          "text": "than",
+          "t0": 20.3448,
+          "t1": 20.4742
+        },
+        {
+          "text": "sound",
+          "t0": 20.4859,
+          "t1": 20.8978
+        }
+      ]
+    },
+    {
+      "id": "s6_recoil_rope",
+      "text": "Equal recoil hurls the heavy carriage backward until thick deck ropes yank it still.",
+      "t0": 21.12,
+      "t1": 25.3564,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Equal",
+          "t0": 21.132,
+          "t1": 21.4725
+        },
+        {
+          "text": "recoil",
+          "t0": 21.4843,
+          "t1": 21.9188
+        },
+        {
+          "text": "hurls",
+          "t0": 21.9305,
+          "t1": 22.2359
+        },
+        {
+          "text": "the",
+          "t0": 22.2476,
+          "t1": 22.3181
+        },
+        {
+          "text": "heavy",
+          "t0": 22.3298,
+          "t1": 22.6234
+        },
+        {
+          "text": "carriage",
+          "t0": 22.6352,
+          "t1": 23.0344
+        },
+        {
+          "text": "backward",
+          "t0": 23.0462,
+          "t1": 23.4924
+        },
+        {
+          "text": "until",
+          "t0": 23.5042,
+          "t1": 23.786
+        },
+        {
+          "text": "thick",
+          "t0": 23.7978,
+          "t1": 24.0679
+        },
+        {
+          "text": "deck",
+          "t0": 24.0796,
+          "t1": 24.3027
+        },
+        {
+          "text": "ropes",
+          "t0": 24.3145,
+          "t1": 24.6198
+        },
+        {
+          "text": "yank",
+          "t0": 24.6316,
+          "t1": 24.8899
+        },
+        {
+          "text": "it",
+          "t0": 24.9016,
+          "t1": 24.9721
+        },
+        {
+          "text": "still",
+          "t0": 24.9838,
+          "t1": 25.3244
+        }
+      ]
+    }
+  ]
+}

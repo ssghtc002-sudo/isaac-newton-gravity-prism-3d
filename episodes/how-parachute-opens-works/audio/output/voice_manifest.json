@@ -1,0 +1,529 @@
+{
+  "episode": "how-parachute-opens-works",
+  "audio_version": "v1_parachute_slider_29s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 29.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_freefall_ripcord",
+      "text": "Falling at one hundred twenty miles per hour, you pull the ripcord.",
+      "t0": 0.06,
+      "t1": 3.2757,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Falling",
+          "t0": 0.072,
+          "t1": 0.4568
+        },
+        {
+          "text": "at",
+          "t0": 0.4685,
+          "t1": 0.5384
+        },
+        {
+          "text": "one",
+          "t0": 0.5501,
+          "t1": 0.7133
+        },
+        {
+          "text": "hundred",
+          "t0": 0.725,
+          "t1": 1.0865
+        },
+        {
+          "text": "twenty",
+          "t0": 1.0982,
+          "t1": 1.3897
+        },
+        {
+          "text": "miles",
+          "t0": 1.4013,
+          "t1": 1.7278
+        },
+        {
+          "text": "per",
+          "t0": 1.7395,
+          "t1": 1.926
+        },
+        {
+          "text": "hour",
+          "t0": 1.9377,
+          "t1": 2.2875
+        },
+        {
+          "text": "you",
+          "t0": 2.3458,
+          "t1": 2.4858
+        },
+        {
+          "text": "pull",
+          "t0": 2.4974,
+          "t1": 2.6723
+        },
+        {
+          "text": "the",
+          "t0": 2.684,
+          "t1": 2.754
+        },
+        {
+          "text": "ripcord",
+          "t0": 2.7656,
+          "t1": 3.2437
+        }
+      ]
+    },
+    {
+      "id": "s2_pilot_chute",
+      "text": "A tiny spring pilot chute pops straight into the roaring wind.",
+      "t0": 3.42,
+      "t1": 6.6335,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 3.432,
+          "t1": 3.5951
+        },
+        {
+          "text": "tiny",
+          "t0": 3.6068,
+          "t1": 3.8865
+        },
+        {
+          "text": "spring",
+          "t0": 3.8981,
+          "t1": 4.2244
+        },
+        {
+          "text": "pilot",
+          "t0": 4.236,
+          "t1": 4.5973
+        },
+        {
+          "text": "chute",
+          "t0": 4.6089,
+          "t1": 4.9235
+        },
+        {
+          "text": "pops",
+          "t0": 4.9352,
+          "t1": 5.2731
+        },
+        {
+          "text": "straight",
+          "t0": 5.2848,
+          "t1": 5.611
+        },
+        {
+          "text": "into",
+          "t0": 5.6227,
+          "t1": 5.8441
+        },
+        {
+          "text": "the",
+          "t0": 5.8558,
+          "t1": 5.9373
+        },
+        {
+          "text": "roaring",
+          "t0": 5.949,
+          "t1": 6.3102
+        },
+        {
+          "text": "wind",
+          "t0": 6.3218,
+          "t1": 6.6015
+        }
+      ]
+    },
+    {
+      "id": "s3_main_bag_yank",
+      "text": "Its drag yanks the folded main canopy off your back.",
+      "t0": 6.8,
+      "t1": 9.315,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Its",
+          "t0": 6.812,
+          "t1": 7.0208
+        },
+        {
+          "text": "drag",
+          "t0": 7.0324,
+          "t1": 7.3108
+        },
+        {
+          "text": "yanks",
+          "t0": 7.3224,
+          "t1": 7.6125
+        },
+        {
+          "text": "the",
+          "t0": 7.6241,
+          "t1": 7.7052
+        },
+        {
+          "text": "folded",
+          "t0": 7.7169,
+          "t1": 8.0765
+        },
+        {
+          "text": "main",
+          "t0": 8.0881,
+          "t1": 8.2969
+        },
+        {
+          "text": "canopy",
+          "t0": 8.3085,
+          "t1": 8.7378
+        },
+        {
+          "text": "off",
+          "t0": 8.7493,
+          "t1": 8.9002
+        },
+        {
+          "text": "your",
+          "t0": 8.9118,
+          "t1": 9.0046
+        },
+        {
+          "text": "back",
+          "t0": 9.0162,
+          "t1": 9.283
+        }
+      ]
+    },
+    {
+      "id": "s4_twenty_g_snap",
+      "text": "Snapping open now hits with twenty G-forces, ripping fabric or bone.",
+      "t0": 9.48,
+      "t1": 13.2213,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Snapping",
+          "t0": 9.492,
+          "t1": 10.0084
+        },
+        {
+          "text": "open",
+          "t0": 10.0202,
+          "t1": 10.2549
+        },
+        {
+          "text": "now",
+          "t0": 10.2667,
+          "t1": 10.4075
+        },
+        {
+          "text": "hits",
+          "t0": 10.4193,
+          "t1": 10.701
+        },
+        {
+          "text": "with",
+          "t0": 10.7127,
+          "t1": 10.8301
+        },
+        {
+          "text": "twenty",
+          "t0": 10.8418,
+          "t1": 11.147
+        },
+        {
+          "text": "G-forces",
+          "t0": 11.1588,
+          "t1": 11.863
+        },
+        {
+          "text": "ripping",
+          "t0": 11.9569,
+          "t1": 12.1916
+        },
+        {
+          "text": "fabric",
+          "t0": 12.2034,
+          "t1": 12.6729
+        },
+        {
+          "text": "or",
+          "t0": 12.7316,
+          "t1": 12.8372
+        },
+        {
+          "text": "bone",
+          "t0": 12.849,
+          "t1": 13.1893
+        }
+      ]
+    },
+    {
+      "id": "s5_cloth_slider",
+      "text": "Instead, a small cloth square called a slider hugs the lines tight.",
+      "t0": 13.38,
+      "t1": 16.5791,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 13.392,
+          "t1": 13.8986
+        },
+        {
+          "text": "a",
+          "t0": 13.9447,
+          "t1": 13.9908
+        },
+        {
+          "text": "small",
+          "t0": 14.0023,
+          "t1": 14.3132
+        },
+        {
+          "text": "cloth",
+          "t0": 14.3247,
+          "t1": 14.6126
+        },
+        {
+          "text": "square",
+          "t0": 14.6241,
+          "t1": 14.9465
+        },
+        {
+          "text": "called",
+          "t0": 14.958,
+          "t1": 15.1883
+        },
+        {
+          "text": "a",
+          "t0": 15.1998,
+          "t1": 15.2459
+        },
+        {
+          "text": "slider",
+          "t0": 15.2574,
+          "t1": 15.6259
+        },
+        {
+          "text": "hugs",
+          "t0": 15.6374,
+          "t1": 15.8792
+        },
+        {
+          "text": "the",
+          "t0": 15.8907,
+          "t1": 15.9713
+        },
+        {
+          "text": "lines",
+          "t0": 15.9829,
+          "t1": 16.2708
+        },
+        {
+          "text": "tight",
+          "t0": 16.2823,
+          "t1": 16.5471
+        }
+      ]
+    },
+    {
+      "id": "s6_wind_pins_high",
+      "text": "Upward wind pins it high, letting air fill each cell slowly.",
+      "t0": 16.76,
+      "t1": 20.0085,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Upward",
+          "t0": 16.772,
+          "t1": 17.1332
+        },
+        {
+          "text": "wind",
+          "t0": 17.1449,
+          "t1": 17.4479
+        },
+        {
+          "text": "pins",
+          "t0": 17.4595,
+          "t1": 17.7042
+        },
+        {
+          "text": "it",
+          "t0": 17.7159,
+          "t1": 17.7974
+        },
+        {
+          "text": "high",
+          "t0": 17.8091,
+          "t1": 18.182
+        },
+        {
+          "text": "letting",
+          "t0": 18.2752,
+          "t1": 18.5199
+        },
+        {
+          "text": "air",
+          "t0": 18.5316,
+          "t1": 18.6714
+        },
+        {
+          "text": "fill",
+          "t0": 18.6831,
+          "t1": 18.9627
+        },
+        {
+          "text": "each",
+          "t0": 19.021,
+          "t1": 19.2307
+        },
+        {
+          "text": "cell",
+          "t0": 19.2424,
+          "t1": 19.4638
+        },
+        {
+          "text": "slowly",
+          "t0": 19.4987,
+          "t1": 19.9765
+        }
+      ]
+    },
+    {
+      "id": "s7_slider_descent",
+      "text": "As you slow, outward pressure pushes the slider down the lines.",
+      "t0": 20.36,
+      "t1": 23.5357,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "As",
+          "t0": 20.372,
+          "t1": 20.5785
+        },
+        {
+          "text": "you",
+          "t0": 20.59,
+          "t1": 20.6703
+        },
+        {
+          "text": "slow",
+          "t0": 20.6817,
+          "t1": 21.0947
+        },
+        {
+          "text": "outward",
+          "t0": 21.1291,
+          "t1": 21.4847
+        },
+        {
+          "text": "pressure",
+          "t0": 21.4962,
+          "t1": 21.8747
+        },
+        {
+          "text": "pushes",
+          "t0": 21.8862,
+          "t1": 22.1959
+        },
+        {
+          "text": "the",
+          "t0": 22.2074,
+          "t1": 22.2992
+        },
+        {
+          "text": "slider",
+          "t0": 22.3107,
+          "t1": 22.7122
+        },
+        {
+          "text": "down",
+          "t0": 22.7236,
+          "t1": 22.9301
+        },
+        {
+          "text": "the",
+          "t0": 22.9416,
+          "t1": 23.0104
+        },
+        {
+          "text": "lines",
+          "t0": 23.0219,
+          "t1": 23.5037
+        }
+      ]
+    },
+    {
+      "id": "s8_gentle_4g_glide",
+      "text": "The full canopy blooms wide, leaving a gentle four-G glide.",
+      "t0": 23.74,
+      "t1": 26.8376,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 23.752,
+          "t1": 23.8913
+        },
+        {
+          "text": "full",
+          "t0": 23.9029,
+          "t1": 24.1351
+        },
+        {
+          "text": "canopy",
+          "t0": 24.1468,
+          "t1": 24.4951
+        },
+        {
+          "text": "blooms",
+          "t0": 24.5067,
+          "t1": 24.8202
+        },
+        {
+          "text": "wide",
+          "t0": 24.8318,
+          "t1": 25.2149
+        },
+        {
+          "text": "leaving",
+          "t0": 25.3427,
+          "t1": 25.5865
+        },
+        {
+          "text": "a",
+          "t0": 25.5981,
+          "t1": 25.6445
+        },
+        {
+          "text": "gentle",
+          "t0": 25.6562,
+          "t1": 26.0161
+        },
+        {
+          "text": "four-G",
+          "t0": 26.0277,
+          "t1": 26.4225
+        },
+        {
+          "text": "glide",
+          "t0": 26.4341,
+          "t1": 26.8056
+        }
+      ]
+    }
+  ]
+}

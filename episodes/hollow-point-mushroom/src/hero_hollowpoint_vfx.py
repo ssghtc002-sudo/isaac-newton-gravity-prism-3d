@@ -1,4 +1,4 @@
-"""hero_hollowpoint_vfx.py — Chest-Impact Shock Rings, Hydraulic Wedge, X-Ray Stretch Cavity & Kinetic Energy Shockwaves (<= 315 lines)."""
+"""hero_hollowpoint_vfx.py — Center-Mass Cloth Crater, Linear Mach Air-Wake, Hydraulic Wedge & Seam-Free Cavitation (<= 255 lines)."""
 from __future__ import annotations
 
 import math
@@ -11,9 +11,14 @@ from mathutils import Vector  # type: ignore[import-not-found]
 import hollowpoint_contract as C
 import studio_animation as SA
 
-_FLASH_POS = (0.150, C.BORE_Y, C.BORE_Z)
-_FLASH_LIGHT_POS = (0.150, -0.025, C.BORE_Z + 0.010)
-_FLASH_RGB = (1.0, 0.54, 0.10)  # AgX-safe molten amber-gold energy dump
+_S = C.BULLET_RADIUS_M / 0.0074
+_FLASH_LIGHT_POS = (0.175, -0.085, C.BORE_Z + 0.055)
+_FLASH_RGB = (1.0, 0.50, 0.14)
+_CAVITY_START_X = 0.068  # Strictly inside recoiled chest front (ZERO protrusion outside jacket!)
+_CHEST_NORM = Vector((-0.680, -0.680, 0.240)).normalized()
+_CHEST_ROT = tuple(_CHEST_NORM.to_track_quat("-X", "Z").to_euler("XYZ"))
+# Tightly aligned to penetrating copper hollow-point nose on upper sternum chest front at f=260..262!
+_IMPACT_POS = Vector((0.058, -0.002, C.BORE_Z + 0.002))
 
 
 def _mat(mats: dict[str, Any], key: str, fallback: str = "cavity_wall_glass") -> Any:
@@ -44,286 +49,237 @@ def _key(obj: Any, frame: int, loc: Any = None, rot: Any = None, scale: Any = No
             obj.keyframe_insert(attr, frame=frame)
 
 
-def _make_torus_x(name: str, r_min: float, mat: Any, col: Any, parent: Any, ax_scale: float = 0.60) -> Any:
-    bm, n_t, n_c = bmesh.new(), 48, 12
-    rings = [[
-        bm.verts.new((
-            ax_scale * r_min * math.sin(2.0 * math.pi * j / n_c),
-            (1.0 + r_min * math.cos(2.0 * math.pi * j / n_c)) * math.cos(2.0 * math.pi * i / n_t),
-            (1.0 + r_min * math.cos(2.0 * math.pi * j / n_c)) * math.sin(2.0 * math.pi * i / n_t),
-        )) for j in range(n_c)
-    ] for i in range(n_t)]
-    for i in range(n_t):
-        r0, r1 = rings[i], rings[(i + 1) % n_t]
-        for j in range(n_c):
-            jn = (j + 1) % n_c
-            bm.faces.new((r0[j], r0[jn], r1[jn], r1[j])).smooth = True
-    return _finish_vfx_mesh(name, bm, mat, col, parent=parent, cast_shadow=False)
-
-
-def _loft_closed_x(name: str, mat: Any, col: Any, x_fn: Callable[[float], float], r_fn: Callable[[float, float], float], n_u: int = 34, n_t: int = 32, parent: Any = None) -> Any:
+def _loft_closed_x(name: str, mat: Any, col: Any, x_fn: Callable[[float], float], r_fn: Callable[[float, float], float], n_u: int = 32, n_t: int = 28, parent: Any = None) -> Any:
     bm = bmesh.new()
-    rings = [[
-        bm.verts.new((
+    rings = [
+        [bm.verts.new((
             x_fn(i / float(n_u)),
             max(1e-5, r_fn(i / float(n_u), 2.0 * math.pi * j / n_t)) * math.cos(2.0 * math.pi * j / n_t),
             max(1e-5, r_fn(i / float(n_u), 2.0 * math.pi * j / n_t)) * math.sin(2.0 * math.pi * j / n_t),
-        )) for j in range(n_t)
-    ] for i in range(1, n_u)]
+        )) for j in range(n_t)]
+        for i in range(1, n_u)
+    ]
     for i in range(len(rings) - 1):
-        r0, r1 = rings[i], rings[i + 1]
         for j in range(n_t):
-            jn = (j + 1) % n_t
-            bm.faces.new((r0[j], r0[jn], r1[jn], r1[j])).smooth = True
+            bm.faces.new((rings[i][j], rings[i][(j + 1) % n_t], rings[i + 1][(j + 1) % n_t], rings[i + 1][j])).smooth = True
     for u_cap, ring, is_end in ((0.0, rings[0], False), (1.0, rings[-1], True)):
         pole = bm.verts.new((x_fn(u_cap), 0.0, 0.0))
         for j in range(n_t):
-            jn = (j + 1) % n_t
-            bm.faces.new((ring[j], ring[jn], pole) if is_end else (pole, ring[jn], ring[j])).smooth = True
+            bm.faces.new((ring[j], ring[(j + 1) % n_t], pole) if is_end else (pole, ring[(j + 1) % n_t], ring[j])).smooth = True
     return _finish_vfx_mesh(name, bm, mat, col, parent=parent, cast_shadow=False)
 
 
-def _build_chest_impact_shock(col: Any, mats: dict[str, Any], parent: Any) -> tuple[list[Any], Any]:
-    """Explosive white-gold kinetic chest-impact shock rings + 65W warm impact flash @ f=260."""
-    tf = C.TOTAL_FRAMES
-    mat_imp = _mat(mats, "impact_shock_ring", "cavitation_flash")
-    rings = [_make_torus_x(f"VFX_Chest_Impact_Ring_{i}", 0.16 - 0.02 * i, mat_imp, col, parent, ax_scale=0.55) for i in range(3)]
-    for ro in rings:
-        ro.location = (C.CHEST_ENTRY_X + 0.005, C.BORE_Y, C.BORE_Z)
-
-    ld = bpy.data.lights.new("Light_Chest_Impact_Flash", type="POINT")
-    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.72, 0.28), 0.045, 0.0
-    light_obj = bpy.data.objects.new("Light_Chest_Impact_Flash", ld)
-    light_obj.location, light_obj.parent = (C.CHEST_ENTRY_X - 0.08, -0.10, C.BORE_Z + 0.02), parent
-    col.objects.link(light_obj)
-
-    imp_node = mat_imp.node_tree.nodes.get("ImpactStrength") if (mat_imp and mat_imp.use_nodes and mat_imp.node_tree) else None
-    kfs = sorted(set(range(258, 346, 2)) | {258, 260, 262, 265, 272, 290, 345})
-    for f in kfs:
+def _build_mach_air_wake(col: Any, mats: dict[str, Any], parent: Any) -> Any:
+    """Sleek linear supersonic Schlieren Mach air-wake cone trailing behind flying 9mm bullet (ZERO blunt glove!)."""
+    tf, bm, n_u, n_t = C.TOTAL_FRAMES, bmesh.new(), 28, 40
+    rings = []
+    for iu in range(n_u + 1):
+        u = iu / float(n_u)
+        x = C.lerp(0.010, -0.095, u)
+        # Pure linear oblique Mach shock angle (zero parabolic finger bulb, tiny micro-shimmer only)
+        r = 0.0092 + 0.044 * u + 0.00025 * math.sin(10.0 * math.pi * u) * u
+        rings.append([bm.verts.new((x, r * math.cos(2.0 * math.pi * it / n_t), r * math.sin(2.0 * math.pi * it / n_t))) for it in range(n_t)])
+    for iu in range(n_u):
+        for it in range(n_t):
+            bm.faces.new((rings[iu][it], rings[iu][(it + 1) % n_t], rings[iu + 1][(it + 1) % n_t], rings[iu + 1][it])).smooth = True
+    wake = _finish_vfx_mesh("VFX_Bullet_Mach_Wake", bm, _mat(mats, "mach_wake"), col, parent=parent, cast_shadow=False)
+    for f in sorted(set(range(34, 260, 4)) | {35, 115, 185, 258}):
         ff = float(f)
-        amp = C.impact_ripple_amp(ff)
-        rt = C.impact_ripple_t(ff)
-        ld.energy = 68.0 * amp
+        s = max(0.05, C.smoothstep(35.0, 62.0, ff) * (1.0 - C.smoothstep(238.0, 258.0, ff)))
+        _key(wake, f, loc=(C.bullet_x(ff), C.BORE_Y, C.BORE_Z), rot=(0.06 * ff, 0.0, 0.0), scale=(s, s, s))
+    SA.set_fcurve_interp(wake, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+    SA.keyframe_visibility(wake, [(35, 258)], total_frames=tf)
+    return wake
+
+
+def _build_impact_crater_and_fibers(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, list[Any]]:
+    """Center-mass recessed matte black torn-cloth impact crater with sharp ripples + 32 torn fibers (ZERO grey disc!)."""
+    tf, bm_d, nr, nt = C.TOTAL_FRAMES, bmesh.new(), 22, 48
+    rings = []
+    for ir in range(1, nr + 1):
+        u = ir / float(nr)
+        r_ring = 0.003 + 0.029 * u
+        ring = []
+        for it in range(nt):
+            th = 2.0 * math.pi * it / nt
+            crater = 0.024 * math.exp(-3.6 * u)
+            ripple = -0.0062 * math.sin(4.5 * math.pi * u) * (1.0 - 0.85 * u)
+            fold = 0.0044 * math.sin(11.0 * th + 0.35) * math.sin(math.pi * u) * (1.0 - 0.30 * u)
+            ring.append(bm_d.verts.new((crater + ripple + fold, r_ring * math.cos(th), r_ring * math.sin(th))))
+        rings.append(ring)
+    for ir in range(len(rings) - 1):
+        for it in range(nt):
+            bm_d.faces.new((rings[ir][it], rings[ir][(it + 1) % nt], rings[ir + 1][(it + 1) % nt], rings[ir + 1][it])).smooth = True
+    dent = _finish_vfx_mesh("VFX_Jacket_Impact_Dent", bm_d, _mat(mats, "impact_dent_fabric"), col, parent=parent, cast_shadow=False)
+    for f in (259, 260, 262, 266, 274, 286, 294):
+        amp, rt = C.impact_ripple_amp(float(f)), C.impact_ripple_t(float(f))
+        s, p_c = C.lerp(0.78, 1.12, rt), _IMPACT_POS + Vector((0.012, 0.006, -0.003)) * C.smoothstep(260.0, 268.0, float(f))
+        _key(dent, f, loc=tuple(p_c), rot=_CHEST_ROT, scale=(max(0.55, amp * 1.18), s, s))
+    SA.set_fcurve_interp(dent, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+    SA.keyframe_visibility(dent, [(260, 294)], total_frames=tf)
+
+    m_fab, burst = _mat(mats, "fabric_fiber"), []
+    n_t = Vector((0.0, 0.0, 1.0)).cross(_CHEST_NORM).normalized()
+    n_b = _CHEST_NORM.cross(n_t).normalized()
+    for i in range(32):
+        bm_p = bmesh.new()
+        bmesh.ops.create_icosphere(bm_p, subdivisions=1, radius=1.0)
+        sx = 0.0085 + 0.0055 * ((i * 3) % 5) / 4.0
+        for v in bm_p.verts:
+            v.co = Vector((v.co.x * sx, v.co.y * 0.0018 + 0.0012 * (v.co.x**2) * (1.0 if i % 2 == 0 else -1.0), v.co.z * 0.0009))
+        po = _finish_vfx_mesh(f"VFX_Impact_Fiber_{i:02d}", bm_p, m_fab, col, parent=parent, cast_shadow=False)
+        phi, spd, cone = (i * 2.39996) % (2.0 * math.pi), 0.22 + 0.26 * ((i * 7) % 11) / 10.0, 0.32 + 0.54 * ((i * 5) % 9) / 8.0
+        v_dir = (_CHEST_NORM * math.cos(cone * 0.65) + (n_t * math.cos(phi) + n_b * math.sin(phi)) * math.sin(cone)).normalized() * spd
+        for f in (260, 262, 268, 280, 298, 316):
+            dt, drag = (f - 260) / 60.0, 1.0 - math.exp(-((f - 260) / 60.0) * 3.2)
+            sc = max(0.22, (1.0 - (f - 260) / 56.0) ** 0.68)
+            p = _IMPACT_POS + v_dir * (0.014 + drag * 0.25) + Vector((0.0, 0.0, -0.14 * dt * dt))
+            _key(po, f, loc=tuple(p), rot=(phi + 4.5 * dt, 1.1 * dt, phi), scale=(sc, sc, sc))
+        SA.set_fcurve_interp(po, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+        SA.keyframe_visibility(po, [(260, 316)], total_frames=tf)
+        burst.append(po)
+    return dent, burst
+
+
+def _build_impact_sparks(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
+    """26 crisp molten white-gold sparks erupting cleanly from center-mass upper sternum (ZERO flat grey dust disc!)."""
+    tf, m_spk, sparks = C.TOTAL_FRAMES, _mat(mats, "impact_spark"), []
+    n_t = Vector((0.0, 0.0, 1.0)).cross(_CHEST_NORM).normalized()
+    n_b = _CHEST_NORM.cross(n_t).normalized()
+    for i in range(26):
+        bm_s = bmesh.new()
+        bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=1.0)
+        slen = 0.0082 + 0.0058 * ((i * 3) % 5) / 4.0
+        for v in bm_s.verts:
+            v.co = Vector((v.co.x * slen, v.co.y * 0.00080, v.co.z * 0.00080))
+        so = _finish_vfx_mesh(f"VFX_Impact_Spark_{i:02d}", bm_s, m_spk, col, parent=parent, cast_shadow=False)
+        phi, spd, cone = (i * 2.39996 + 0.25) % (2.0 * math.pi), 0.62 + 0.56 * ((i * 5) % 7) / 6.0, 0.30 + 0.62 * ((i * 3) % 5) / 4.0
+        v_dir = (_CHEST_NORM * math.cos(cone * 0.55) + (n_t * math.cos(phi) + n_b * math.sin(phi)) * math.sin(cone)).normalized() * spd
+        rot_e = tuple(v_dir.normalized().to_track_quat("X", "Z").to_euler("XYZ"))
+        for f in (260, 261, 262, 265, 270, 278):
+            dt, sc = (f - 260) / 60.0, max(0.08, (1.0 - (f - 260) / 18.0) ** 0.80)
+            p = _IMPACT_POS + v_dir * (0.006 + 0.46 * dt) + Vector((0.0, 0.0, -0.18 * dt * dt))
+            _key(so, f, loc=tuple(p), rot=rot_e, scale=(sc, sc, sc))
+        SA.set_fcurve_interp(so, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+        SA.keyframe_visibility(so, [(260, 278)], total_frames=tf)
+        sparks.append(so)
+    return sparks
+
+
+def _build_chest_impact_shock(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
+    """Center-mass visceral chest entry impact: recessed matte crater, 32 fibers, 26 crisp sparks (ZERO grey disc!)."""
+    tf = C.TOTAL_FRAMES
+    ld = bpy.data.lights.new("Light_Chest_Impact_Flash", type="POINT")
+    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.58, 0.14), 0.022, 0.0
+    if hasattr(ld, "specular_factor"):
+        ld.specular_factor = 0.26
+    light_obj = bpy.data.objects.new("Light_Chest_Impact_Flash", ld)
+    light_obj.location, light_obj.parent = tuple(_IMPACT_POS + _CHEST_NORM * 0.065), parent
+    col.objects.link(light_obj)
+    for f in (1, 258, 260, 262, 266, 274, 290, 320, tf):
+        ld.energy = 5.5 * C.impact_ripple_amp(float(f))
         ld.keyframe_insert("energy", frame=f)
-        if imp_node is not None:
-            imp_node.outputs[0].default_value = 16.0 * amp
-            imp_node.outputs[0].keyframe_insert("default_value", frame=f)
-        for idx, ro in enumerate(rings):
-            u = C.clamp((rt - 0.10 * idx) / max(0.25, 1.0 - 0.10 * idx), 0.0, 1.0)
-            r_cur = C.lerp(0.036, 0.175 - 0.022 * idx, u)
-            sx = max(0.004, 0.058 * amp * (1.0 - 0.40 * u))
-            _key(ro, f, rot=(0.08 * (f - 260), 0.0, math.radians(-18.0)), scale=(sx, r_cur, r_cur))
-    for f0 in (1, 257, 346, tf):
-        ld.energy = 0.0
-        ld.keyframe_insert("energy", frame=f0)
-        if imp_node is not None:
-            imp_node.outputs[0].default_value = 0.0
-            imp_node.outputs[0].keyframe_insert("default_value", frame=f0)
-    SA.set_fcurve_interp(rings, interp="LINEAR", data_paths=("rotation_euler", "scale"))
     SA.set_fcurve_interp(ld, interp="LINEAR", data_paths=("energy",))
-    if imp_node is not None and mat_imp.node_tree is not None:
-        SA.set_fcurve_interp(mat_imp.node_tree, interp="LINEAR")
-    for ro in rings:
-        SA.keyframe_visibility(ro, [(259, 344)], total_frames=tf)
-    return rings, light_obj
+    dent, burst = _build_impact_crater_and_fibers(col, mats, parent)
+    sparks = _build_impact_sparks(col, mats, parent)
+    return {"impact_rings": [], "impact_light": light_obj, "impact_dent": dent, "impact_burst": burst, "impact_dust": [], "impact_sparks": sparks}
 
 
 def _build_hydraulic_wedge(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any]:
-    """Pressurized glowing amber-cyan hydraulic fluid wedge packing hollow nose + 6 radial skive jets."""
-    tf = C.TOTAL_FRAMES
-    mat_hyd = _mat(mats, "hydraulic_jet_vol", "cavity_wall_glass")
+    """Translucent pressurized fluid wedge flooding the 2.25x scooped-out hollow nose + 6 micro skive jets."""
+    tf, mat_hyd = C.TOTAL_FRAMES, _mat(mats, "hydraulic_jet_vol", "cavity_wall_glass")
 
     def _wedge_r(u: float, th: float) -> float:
-        c0 = math.sin(0.5 * math.pi * min(1.0, u / 0.14))
-        c1 = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.22))
-        belly = 0.0046 * (0.68 + 0.56 * math.sin(math.pi * (max(0.0, u) ** 0.82)))
-        rip = 0.12 * math.sin(6.0 * th + 8.0 * u) + 0.07 * math.cos(3.0 * th - 11.0 * u)
-        return max(0.0002, belly * c0 * c1 * (1.0 + min(c0, c1) * rip))
+        c0, c1 = math.sin(0.5 * math.pi * min(1.0, u / 0.14)), math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.22))
+        belly = (0.0038 * _S) * (0.68 + 0.50 * math.sin(math.pi * (max(0.0, u) ** 0.82)))
+        return max(0.0002, belly * c0 * c1 * (1.0 + min(c0, c1) * (0.10 * math.sin(6.0 * th + 8.0 * u))))
 
-    wedge = _loft_closed_x("VFX_Hydraulic_Wedge", mat_hyd, col, lambda u: C.lerp(0.0020, 0.0175, u), _wedge_r, 34, 32, parent=parent)
-
+    wedge = _loft_closed_x("VFX_Hydraulic_Wedge", mat_hyd, col, lambda u: C.lerp(0.0020 * _S, 0.0145 * _S, u), _wedge_r, 28, 24, parent=parent)
     bm_s = bmesh.new()
     for idx in range(C.PETAL_COUNT):
         phi = math.radians(idx * (360.0 / C.PETAL_COUNT) + 45.0)
-        cp, sp = math.cos(phi), math.sin(phi)
-        n_l, n_c = 12, 12
+        cp, sp, n_l, n_c = math.cos(phi), math.sin(phi), 10, 8
         rings = [[
             bm_s.verts.new((
-                C.lerp(0.0085, 0.0032, il / float(n_l)) + 0.0016 * math.sin(math.pi * il / float(n_l)) * math.cos(2.0 * math.pi * ic / n_c),
-                C.lerp(0.0028, 0.0110, il / float(n_l)) * cp - 0.0016 * math.sin(math.pi * il / float(n_l)) * math.sin(2.0 * math.pi * ic / n_c) * sp,
-                C.lerp(0.0028, 0.0110, il / float(n_l)) * sp + 0.0016 * math.sin(math.pi * il / float(n_l)) * math.sin(2.0 * math.pi * ic / n_c) * cp,
+                (C.lerp(0.0075, 0.0030, il / float(n_l)) + 0.0011 * math.sin(math.pi * il / float(n_l)) * math.cos(2.0 * math.pi * ic / n_c)) * _S,
+                (C.lerp(0.0026, 0.0090, il / float(n_l)) * cp - 0.0011 * math.sin(math.pi * il / float(n_l)) * math.sin(2.0 * math.pi * ic / n_c) * sp) * _S,
+                (C.lerp(0.0026, 0.0090, il / float(n_l)) * sp + 0.0011 * math.sin(math.pi * il / float(n_l)) * math.sin(2.0 * math.pi * ic / n_c) * cp) * _S,
             )) for ic in range(n_c)
         ] for il in range(1, n_l)]
         for il in range(len(rings) - 1):
-            r0, r1 = rings[il], rings[il + 1]
             for ic in range(n_c):
-                icn = (ic + 1) % n_c
-                bm_s.faces.new((r0[ic], r0[icn], r1[icn], r1[ic])).smooth = True
-        for p_end, ring, is_end in (((0.0085, 0.0028 * cp, 0.0028 * sp), rings[0], False), ((0.0032, 0.0110 * cp, 0.0110 * sp), rings[-1], True)):
+                bm_s.faces.new((rings[il][ic], rings[il][(ic + 1) % n_c], rings[il + 1][(ic + 1) % n_c], rings[il + 1][ic])).smooth = True
+        for p_end, ring, is_end in (((0.0075 * _S, 0.0026 * _S * cp, 0.0026 * _S * sp), rings[0], False), ((0.0030 * _S, 0.0090 * _S * cp, 0.0090 * _S * sp), rings[-1], True)):
             pole = bm_s.verts.new(p_end)
             for ic in range(n_c):
-                icn = (ic + 1) % n_c
-                bm_s.faces.new((ring[ic], ring[icn], pole) if is_end else (pole, ring[icn], ring[ic])).smooth = True
+                bm_s.faces.new((ring[ic], ring[(ic + 1) % n_c], pole) if is_end else (pole, ring[(ic + 1) % n_c], ring[ic])).smooth = True
     spray = _finish_vfx_mesh("VFX_Hydraulic_Spray_Crown", bm_s, mat_hyd, col, parent=parent, cast_shadow=False)
 
-    kfs = sorted(set(range(260, 741, 4)) | set(range(260, 410, 2)) | set(range(475, 680, 3)) | {260, 340, 390, 485, 560, 670, 740})
-    for f in kfs:
+    for f in sorted(set(range(286, 721, 4)) | set(range(475, 665, 3)) | {286, 340, 390, 485, 560, 670, 720}):
         ff, bx, w, bloom = float(f), C.bullet_x(float(f)), C.hydraulic_wedge_t(float(f)), C.petal_bloom_t(float(f))
-        sx = max(0.08, C.lerp(0.18, 1.08, w) * (1.0 - 0.30 * bloom))
-        syz = max(0.08, C.lerp(0.24, 1.04, w) * (1.0 + 0.90 * bloom))
+        sx, syz = max(0.08, C.lerp(0.18, 0.92, w) * (1.0 - 0.35 * bloom)), max(0.08, C.lerp(0.24, 0.90, w) * (1.0 + 0.62 * bloom))
         _key(wedge, f, loc=(bx, C.BORE_Y, C.BORE_Z), rot=(0.06 * (f - 260), 0.0, 0.0), scale=(sx, syz, syz))
-        sp_env = w * C.smoothstep(320.0, 435.0, ff) * (1.0 - 0.85 * C.smoothstep(585.0, 715.0, ff))
-        sp_r = max(0.05, (0.32 + 0.98 * bloom) * max(0.08, sp_env))
+        sp_env = w * C.smoothstep(320.0, 435.0, ff) * (1.0 - 0.85 * C.smoothstep(580.0, 700.0, ff))
+        sp_r = max(0.05, (0.28 + 0.78 * bloom) * max(0.08, sp_env))
         _key(spray, f, loc=(bx, C.BORE_Y, C.BORE_Z), rot=(C.bullet_spin_rad(ff), 0.0, 0.0), scale=(max(0.08, sp_env), sp_r, sp_r))
-
     SA.set_fcurve_interp((wedge, spray), interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
-    SA.keyframe_visibility(wedge, [(286, 740)], total_frames=tf)
-    SA.keyframe_visibility(spray, [(320, 715)], total_frames=tf)
+    SA.keyframe_visibility(wedge, [(286, 720)], total_frames=tf)
+    SA.keyframe_visibility(spray, [(320, 700)], total_frames=tf)
     return wedge, spray
 
 
-def _make_displaced_cavity_mesh(name: str, subdiv: int, mat: Any, col: Any, parent: Any, phase: float = 0.0) -> Any:
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=subdiv, radius=1.0)
-    coords: list[tuple[Any, float, float, float, float]] = []
-    max_r = 1e-6
+def _build_stretch_cavity(col: Any, mats: dict[str, Any], parent: Any) -> Any:
+    """Seam-free dual-end-faded Fresnel cavitation cavity (`u in [0..1]`, ZERO cellophane cut-off or soap bubbles)."""
+    tf, mat_cav = C.TOTAL_FRAMES, _mat(mats, "cavity_wall_glass")
+    bm, coords, max_r = bmesh.new(), [], 1e-6
+    bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
     for v in bm.verts:
         nx, ny, nz = v.co.x, v.co.y, v.co.z
         u = C.clamp(0.5 * (nx + 1.0), 0.0, 1.0)
-        env_in = math.sin(0.5 * math.pi * min(1.0, u / 0.14))
-        env_out = math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.18))
-        belly = (max(0.0, u) ** 0.72) * (max(0.0, 1.0 - u) ** 0.42)
-        base_r = max(0.02, env_in * env_out * (0.20 + 1.72 * belly))
+        ei, eo = math.sin(0.5 * math.pi * min(1.0, u / 0.18)), math.sin(0.5 * math.pi * min(1.0, (1.0 - u) / 0.20))
+        base_r = max(0.02, ei * eo * (0.26 + 1.74 * (max(0.0, u) ** 0.65) * (max(0.0, 1.0 - u) ** 0.40)))
         th = math.atan2(nz, ny)
-        rip = (
-            0.095 * math.sin(5.0 * th + 12.0 * u + phase) + 0.060 * math.cos(3.0 * th - 16.0 * u + 1.3 * phase)
-            + 0.038 * math.sin(8.0 * th + 9.0 * u - 0.7 * phase) + 0.025 * math.cos(14.0 * u + phase)
-        )
-        r_raw = max(1e-4, base_r * (1.0 + min(env_in, env_out) * rip))
+        rip = 0.078 * math.sin(6.0 * th + 12.0 * u) + 0.052 * math.cos(4.0 * th - 18.0 * u) + 0.032 * math.sin(20.0 * u)
+        r_raw = max(1e-4, base_r * (1.0 + min(ei, eo) * rip))
         max_r = max(max_r, r_raw)
         coords.append((v, u, r_raw, math.cos(th), math.sin(th)))
     for v, u, r_raw, ct, st in coords:
-        rn = r_raw / max_r
-        v.co = Vector((u, rn * ct, rn * st))
-    return _finish_vfx_mesh(name, bm, mat, col, parent=parent, cast_shadow=False)
+        v.co = Vector((u, (r_raw / max_r) * ct, (r_raw / max_r) * st))
+    cavity = _finish_vfx_mesh("VFX_Stretch_Cavity", bm, mat_cav, col, parent=parent, cast_shadow=False)
 
-
-def _build_stretch_cavity(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, Any]:
-    """Pulsing `subdiv=4` translucent cavitation stretch cavity strictly bounded inside X-ray torso."""
-    tf, mat_cav = C.TOTAL_FRAMES, _mat(mats, "cavity_wall_glass")
-    cavity = _make_displaced_cavity_mesh("VFX_Stretch_Cavity", 4, mat_cav, col, parent, phase=0.0)
-    veil = _make_displaced_cavity_mesh("VFX_Cavity_Shock_Veil", 3, mat_cav, col, parent, phase=2.15)
-    x_start = C.CHEST_ENTRY_X + 0.010
-    kfs = sorted(set(range(286, tf + 1, 4)) | set(range(480, 700, 3)) | set(range(730, 825, 1)) | {286, 485, 670, 735, 755, 760, 768, 808, 860, tf})
-    for f in kfs:
+    for f in sorted(set(range(370, tf + 1, 4)) | set(range(480, 700, 3)) | set(range(730, 825, 2)) | {370, 485, 540, 620, 670, 735, 755, 762, 768, 808, 860, tf}):
         ff = float(f)
-        cav_len = max(0.012, (C.bullet_x(ff) + 0.004) - x_start)
-        r_cav = max(0.003, min(0.078, C.cavity_radius(ff)))
-        swirl = 0.014 * min(max(0.0, ff - 260.0), 600.0)
-        _key(cavity, f, loc=(x_start, C.BORE_Y, C.BORE_Z), rot=(swirl, 0.0, 0.0), scale=(cav_len, r_cav, r_cav))
-        if 460 <= f <= 825:
-            v_env = C.smoothstep(460.0, 520.0, ff) * (1.0 - C.smoothstep(778.0, 825.0, ff))
-            r_v = max(0.002, r_cav * C.lerp(0.55, 0.85, v_env))
-            _key(veil, f, loc=(x_start + 0.008, C.BORE_Y, C.BORE_Z), rot=(-1.35 * swirl, 0.0, 0.0), scale=(max(0.008, cav_len - 0.012), r_v, r_v))
-    SA.set_fcurve_interp((cavity, veil), interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
-    SA.keyframe_visibility(cavity, [(286, tf)], total_frames=tf)
-    SA.keyframe_visibility(veil, [(460, 825)], total_frames=tf)
-    return cavity, veil
+        x_end = max(_CAVITY_START_X + 0.012, C.bullet_x(ff) - 0.002)
+        cav_len = max(0.012, x_end - _CAVITY_START_X)
+        base_cav = C.cavity_radius(ff)
+        r_cav = max(0.014, min(0.050, base_cav * 0.76 + 0.012 * C.cavity_flash_intensity(ff)))
+        _key(cavity, f, loc=(_CAVITY_START_X, C.BORE_Y, C.BORE_Z), rot=(0.014 * min(max(0.0, ff - 360.0), 500.0), 0.0, 0.0), scale=(cav_len, r_cav, r_cav))
+    SA.set_fcurve_interp(cavity, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+    SA.keyframe_visibility(cavity, [(370, 814)], total_frames=tf)
+    return cavity
 
 
-def _build_energy_dump_shockwaves(col: Any, mats: dict[str, Any], parent: Any) -> tuple[Any, list[Any], Any]:
-    """Massive concentric amber-gold kinetic energy-transfer shockwaves + collapse flash + 95W light @ f=760."""
-    tf, mat_fl = C.TOTAL_FRAMES, _mat(mats, "cavitation_flash", "cavity_wall_glass")
-    bm_c = bmesh.new()
-    bmesh.ops.create_icosphere(bm_c, subdivisions=4, radius=1.0)
-    for v in bm_c.verts:
-        nx, ny, nz = v.co.x, v.co.y, v.co.z
-        disp = 1.0 + 0.22 * math.sin(4.2 * nx + 3.1 * ny) * math.cos(3.7 * nz) + 0.12 * math.cos(7.5 * ny - 6.2 * nz)
-        v.co = Vector((nx * disp * 0.028, ny * disp * 0.019, nz * disp * 0.019))
-    flash_core = _finish_vfx_mesh("VFX_Cavitation_Flash", bm_c, mat_fl, col, parent=parent, cast_shadow=False)
-    flash_core.location = _FLASH_POS
-
-    shock_rings = [_make_torus_x(f"VFX_Energy_Shock_Ring_{i}", 0.10 - 0.015 * i, mat_fl, col, parent, ax_scale=0.65) for i in range(3)]
-    for sr in shock_rings:
-        sr.location = _FLASH_POS
-
+def _build_collapse_flash_light(col: Any, parent: Any) -> Any:
+    """Subtle warm amber rim-bounce light peaking at collapse f=760 (ZERO bright-white torus shock rings!)."""
+    tf = C.TOTAL_FRAMES
     ld = bpy.data.lights.new("VFX_Cavitation_Flash_Light", type="POINT")
-    ld.color, ld.shadow_soft_size, ld.energy = _FLASH_RGB, 0.022, 0.0
+    ld.color, ld.shadow_soft_size, ld.energy = _FLASH_RGB, 0.045, 0.0
     light_obj = bpy.data.objects.new("VFX_Cavitation_Flash_Light", ld)
     light_obj.location, light_obj.parent = _FLASH_LIGHT_POS, parent
     col.objects.link(light_obj)
-
-    flash_node = mat_fl.node_tree.nodes.get("FlashStrength") if (mat_fl and mat_fl.use_nodes and mat_fl.node_tree) else None
-    for f in range(744, 818):
-        ff, inten = float(f), C.cavity_flash_intensity(float(f))
-        s = max(0.03, inten * (1.0 + 0.08 * math.sin(1.4 * (f - 746))))
-        _key(flash_core, f, rot=(0.18 * (f - 746), 0.0, 0.0), scale=(s, s, s))
-        for idx, sr in enumerate(shock_rings):
-            u_r = C.clamp((ff - (752.0 + 6.0 * idx)) / 44.0, 0.0, 1.0)
-            r_ring = C.lerp(0.010, 0.105 - 0.012 * idx, u_r ** 0.72)
-            _key(sr, f, scale=(max(0.001, 0.022 * max(0.15, inten) * (1.0 - 0.65 * u_r)), r_ring, r_ring))
-        ld.energy = 95.0 * inten
+    for f in sorted(set(range(746, 836, 4)) | {1, 745, 760, 762, 835, tf}):
+        ld.energy = 4.2 * C.cavity_flash_intensity(float(f))
         ld.keyframe_insert("energy", frame=f)
-        if flash_node is not None:
-            flash_node.outputs[0].default_value = 18.0 * inten
-            flash_node.outputs[0].keyframe_insert("default_value", frame=f)
-    for f_zero in (1, 743, 818, tf):
-        ld.energy = 0.0
-        ld.keyframe_insert("energy", frame=f_zero)
-        if flash_node is not None:
-            flash_node.outputs[0].default_value = 0.0
-            flash_node.outputs[0].keyframe_insert("default_value", frame=f_zero)
-
-    SA.set_fcurve_interp([flash_core, *shock_rings], interp="LINEAR", data_paths=("rotation_euler", "scale"))
     SA.set_fcurve_interp(ld, interp="LINEAR", data_paths=("energy",))
-    if flash_node is not None and mat_fl.node_tree is not None:
-        SA.set_fcurve_interp(mat_fl.node_tree, interp="LINEAR")
-    SA.keyframe_visibility(flash_core, [(746, 798)], total_frames=tf)
-    for sr in shock_rings:
-        SA.keyframe_visibility(sr, [(752, 816)], total_frames=tf)
-    return flash_core, shock_rings, light_obj
-
-
-def _build_bubble_wake(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    tf, mat_bub = C.TOTAL_FRAMES, _mat(mats, "cavity_wall_glass")
-    n_hero = len(C.CAVITY_BUBBLES)
-    all_specs = list(C.CAVITY_BUBBLES) + [
-        (f_sp + 10.0, x - 0.007, y * -0.65 + 0.003 * math.sin(i * 1.9), C.BORE_Z + (z - C.BORE_Z) * -0.60, r_max * 0.45)
-        for i, (f_sp, x, y, z, r_max) in enumerate(C.CAVITY_BUBBLES)
-    ]
-    bubbles: list[Any] = []
-    for idx, (f_sp, bx, by, bz, r_max) in enumerate(all_specs):
-        bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=3 if idx < n_hero else 2, radius=1.0)
-        p1, p2 = idx * 1.43 + 0.4, idx * 2.17 + 0.9
-        for v in bm.verts:
-            nx, ny, nz = v.co.x, v.co.y, v.co.z
-            wob = 1.0 + 0.08 * math.sin(3.2 * nx + p1) * math.cos(2.8 * ny + p2)
-            v.co = Vector((nx * wob * 1.12, ny * wob, nz * wob * 0.92))
-        name = f"VFX_Cavity_Bubble_{idx:02d}" if idx < n_hero else f"VFX_Micro_Bubble_{idx - n_hero:02d}"
-        bo = _finish_vfx_mesh(name, bm, mat_bub, col, parent=parent, cast_shadow=False)
-        f0 = max(288, int(round(f_sp)))
-        for f in sorted(f for f in {f0, f0 + 4, f0 + 10, f0 + 18, f0 + 36, 760, 770, 810, 860, tf} if f0 <= f <= tf):
-            dt = float(f - f0)
-            r_cur = max(0.0002, r_max * C.smoothstep(0.0, 14.0, dt) * (1.0 - 0.22 * C.cavity_flash_intensity(float(f))))
-            _key(bo, f, loc=(bx, by, bz + 0.0028 * C.clamp(dt / 550.0, 0.0, 1.0)), scale=(r_cur, r_cur, r_cur))
-        SA.set_fcurve_interp(bo, interp="LINEAR", data_paths=("location", "scale"))
-        SA.keyframe_visibility(bo, [(f0, tf)], total_frames=tf)
-        bubbles.append(bo)
-    return bubbles
+    return light_obj
 
 
 def build_hero_hollowpoint_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble chest-impact shock rings, hydraulic wedge, X-ray stretch cavity, energy shockwaves & bubbles."""
+    """Assemble linear Mach air-wake, clean center-mass impact crater, hydraulic wedge & seam-free cavitation."""
     parent = local_roots.get("hero")
-    impact_rings, impact_light = _build_chest_impact_shock(col, mats, parent)
+    mach_wake = _build_mach_air_wake(col, mats, parent)
+    impact = _build_chest_impact_shock(col, mats, parent)
     wedge, spray = _build_hydraulic_wedge(col, mats, parent)
-    cavity, veil = _build_stretch_cavity(col, mats, parent)
-    flash_core, shock_rings, flash_light = _build_energy_dump_shockwaves(col, mats, parent)
-    bubbles = _build_bubble_wake(col, mats, parent)
-    return {
-        "impact_rings": impact_rings, "impact_light": impact_light,
-        "hydraulic_wedge": wedge, "hydraulic_spray": spray, "stretch_cavity": cavity, "cavity_veil": veil,
-        "cavitation_flash": flash_core, "collapse_shock_rings": shock_rings, "cavitation_flash_light": flash_light,
-        "bubbles": bubbles,
-    }
+    cavity = _build_stretch_cavity(col, mats, parent)
+    flash_light = _build_collapse_flash_light(col, parent)
+    return {**impact, "mach_wake": mach_wake, "hydraulic_wedge": wedge, "hydraulic_spray": spray, "stretch_cavity": cavity, "collapse_shock_rings": [], "cavitation_flash_light": flash_light, "bubbles": []}

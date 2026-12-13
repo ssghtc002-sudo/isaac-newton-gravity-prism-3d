@@ -41,11 +41,11 @@ def _animate_sapphire_cutaway(mats: dict[str, Any]) -> None:
 
 
 def _animate_superv_and_selector(recoil_rig: Any, selector: Any, mech: dict[str, Any]) -> None:
-    """Bake 1-frame dense keyframes across Shot 1, Slow-Mo Beat 3 & ALL 22 blistering 1,200 RPM Beat 4 strokes."""
+    """Bake dense keyframes across Beat 1 (4 shots), Beat 2 demo cycles, Beat 3 slow-mo & Beat 4 1,200 RPM burst."""
     kfs = SA.collect_adaptive_keyframes(
         C.TOTAL_FRAMES,
-        base_step=6,
-        dense_windows=((38, 118), (488, 738), (744, 948)),
+        base_step=2,
+        dense_windows=((14, 240), (488, 738), (744, 948)),
     )
     bolt, slider, link = mech["bolt"], mech["slider"], mech["push_link"]
     cw, spring = mech["counterweight"], mech["spring"]

@@ -1,0 +1,444 @@
+{
+  "episode": "how-landmine-explodes",
+  "audio_version": "v2_landmine_explodes_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_boot_prong_pin",
+      "text": "When a heavy boot bends a buried landmine prong, a brass pin snaps.",
+      "t0": 0.08,
+      "t1": 3.5788,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.092,
+          "t1": 0.2625
+        },
+        {
+          "text": "a",
+          "t0": 0.2738,
+          "t1": 0.3138
+        },
+        {
+          "text": "heavy",
+          "t0": 0.3079,
+          "t1": 0.5579
+        },
+        {
+          "text": "boot",
+          "t0": 0.5693,
+          "t1": 0.842
+        },
+        {
+          "text": "bends",
+          "t0": 0.8534,
+          "t1": 1.0807
+        },
+        {
+          "text": "a",
+          "t0": 1.0921,
+          "t1": 1.1489
+        },
+        {
+          "text": "buried",
+          "t0": 1.1603,
+          "t1": 1.5239
+        },
+        {
+          "text": "landmine",
+          "t0": 1.5353,
+          "t1": 1.9557
+        },
+        {
+          "text": "prong",
+          "t0": 1.9671,
+          "t1": 2.3535
+        },
+        {
+          "text": "a",
+          "t0": 2.4785,
+          "t1": 2.5185
+        },
+        {
+          "text": "brass",
+          "t0": 2.524,
+          "t1": 2.8081
+        },
+        {
+          "text": "pin",
+          "t0": 2.8195,
+          "t1": 3.0467
+        },
+        {
+          "text": "snaps",
+          "t0": 3.0581,
+          "t1": 3.5468
+        }
+      ]
+    },
+    {
+      "id": "s2_spring_striker",
+      "text": "A coiled spring slams a striker straight into the primer.",
+      "t0": 3.75,
+      "t1": 6.475,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 3.762,
+          "t1": 3.9217
+        },
+        {
+          "text": "coiled",
+          "t0": 3.9331,
+          "t1": 4.2069
+        },
+        {
+          "text": "spring",
+          "t0": 4.2183,
+          "t1": 4.5035
+        },
+        {
+          "text": "slams",
+          "t0": 4.515,
+          "t1": 4.8686
+        },
+        {
+          "text": "a",
+          "t0": 4.88,
+          "t1": 4.9257
+        },
+        {
+          "text": "striker",
+          "t0": 4.9371,
+          "t1": 5.3592
+        },
+        {
+          "text": "straight",
+          "t0": 5.3706,
+          "t1": 5.6901
+        },
+        {
+          "text": "into",
+          "t0": 5.7014,
+          "t1": 5.941
+        },
+        {
+          "text": "the",
+          "t0": 5.9524,
+          "t1": 6.0323
+        },
+        {
+          "text": "primer",
+          "t0": 6.0437,
+          "t1": 6.443
+        }
+      ]
+    },
+    {
+      "id": "s3_lifting_charge",
+      "text": "Instead of exploding underground where dirt blocks it, a small charge fires.",
+      "t0": 6.68,
+      "t1": 10.4536,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 6.692,
+          "t1": 7.0695
+        },
+        {
+          "text": "of",
+          "t0": 7.081,
+          "t1": 7.1382
+        },
+        {
+          "text": "exploding",
+          "t0": 7.1496,
+          "t1": 7.6759
+        },
+        {
+          "text": "underground",
+          "t0": 7.6873,
+          "t1": 8.2365
+        },
+        {
+          "text": "where",
+          "t0": 8.2479,
+          "t1": 8.4195
+        },
+        {
+          "text": "dirt",
+          "t0": 8.4309,
+          "t1": 8.6941
+        },
+        {
+          "text": "blocks",
+          "t0": 8.7055,
+          "t1": 9.0487
+        },
+        {
+          "text": "it",
+          "t0": 9.0602,
+          "t1": 9.186
+        },
+        {
+          "text": "a",
+          "t0": 9.2203,
+          "t1": 9.2661
+        },
+        {
+          "text": "small",
+          "t0": 9.2775,
+          "t1": 9.5864
+        },
+        {
+          "text": "charge",
+          "t0": 9.5979,
+          "t1": 9.9068
+        },
+        {
+          "text": "fires",
+          "t0": 9.9182,
+          "t1": 10.4216
+        }
+      ]
+    },
+    {
+      "id": "s4_waist_launch",
+      "text": "It launches the steel canister three feet up to waist height.",
+      "t0": 10.65,
+      "t1": 13.4729,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 10.662,
+          "t1": 10.8314
+        },
+        {
+          "text": "launches",
+          "t0": 10.8427,
+          "t1": 11.159
+        },
+        {
+          "text": "the",
+          "t0": 11.1703,
+          "t1": 11.2494
+        },
+        {
+          "text": "steel",
+          "t0": 11.2607,
+          "t1": 11.577
+        },
+        {
+          "text": "canister",
+          "t0": 11.5883,
+          "t1": 12.0402
+        },
+        {
+          "text": "three",
+          "t0": 12.0514,
+          "t1": 12.3451
+        },
+        {
+          "text": "feet",
+          "t0": 12.3564,
+          "t1": 12.6049
+        },
+        {
+          "text": "up",
+          "t0": 12.6162,
+          "t1": 12.7179
+        },
+        {
+          "text": "to",
+          "t0": 12.7292,
+          "t1": 12.8082
+        },
+        {
+          "text": "waist",
+          "t0": 12.8196,
+          "t1": 13.1132
+        },
+        {
+          "text": "height",
+          "t0": 13.1245,
+          "t1": 13.4409
+        }
+      ]
+    },
+    {
+      "id": "s5_tether_snap",
+      "text": "Trailing below, an anchored steel wire suddenly snaps tight.",
+      "t0": 13.72,
+      "t1": 16.7415,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Trailing",
+          "t0": 13.732,
+          "t1": 14.1509
+        },
+        {
+          "text": "below",
+          "t0": 14.1622,
+          "t1": 14.5245
+        },
+        {
+          "text": "an",
+          "t0": 14.5584,
+          "t1": 14.7056
+        },
+        {
+          "text": "anchored",
+          "t0": 14.717,
+          "t1": 15.0453
+        },
+        {
+          "text": "steel",
+          "t0": 15.0566,
+          "t1": 15.3509
+        },
+        {
+          "text": "wire",
+          "t0": 15.3623,
+          "t1": 15.6453
+        },
+        {
+          "text": "suddenly",
+          "t0": 15.6566,
+          "t1": 16.0529
+        },
+        {
+          "text": "snaps",
+          "t0": 16.0642,
+          "t1": 16.4265
+        },
+        {
+          "text": "tight",
+          "t0": 16.4378,
+          "t1": 16.7095
+        }
+      ]
+    },
+    {
+      "id": "s6_midair_detonator",
+      "text": "That sharp yank triggers the internal detonator mid-air.",
+      "t0": 16.9,
+      "t1": 19.3701,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 16.912,
+          "t1": 17.1264
+        },
+        {
+          "text": "sharp",
+          "t0": 17.1377,
+          "t1": 17.3972
+        },
+        {
+          "text": "yank",
+          "t0": 17.4085,
+          "t1": 17.6568
+        },
+        {
+          "text": "triggers",
+          "t0": 17.668,
+          "t1": 18.0292
+        },
+        {
+          "text": "the",
+          "t0": 18.0404,
+          "t1": 18.1194
+        },
+        {
+          "text": "internal",
+          "t0": 18.1307,
+          "t1": 18.5708
+        },
+        {
+          "text": "detonator",
+          "t0": 18.5821,
+          "t1": 18.9771
+        },
+        {
+          "text": "mid-air",
+          "t0": 18.9883,
+          "t1": 19.3381
+        }
+      ]
+    },
+    {
+      "id": "s7_circle_erupt",
+      "text": "Instantly, the hovering canister erupts outward in a full circle.",
+      "t0": 19.8,
+      "t1": 23.0939,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instantly",
+          "t0": 19.812,
+          "t1": 20.3498
+        },
+        {
+          "text": "the",
+          "t0": 20.3842,
+          "t1": 20.4872
+        },
+        {
+          "text": "hovering",
+          "t0": 20.4986,
+          "t1": 20.8762
+        },
+        {
+          "text": "canister",
+          "t0": 20.8877,
+          "t1": 21.3912
+        },
+        {
+          "text": "erupts",
+          "t0": 21.4026,
+          "t1": 21.7688
+        },
+        {
+          "text": "outward",
+          "t0": 21.826,
+          "t1": 22.1922
+        },
+        {
+          "text": "in",
+          "t0": 22.2037,
+          "t1": 22.3639
+        },
+        {
+          "text": "a",
+          "t0": 22.3753,
+          "t1": 22.4211
+        },
+        {
+          "text": "full",
+          "t0": 22.4325,
+          "t1": 22.6499
+        },
+        {
+          "text": "circle",
+          "t0": 22.6614,
+          "t1": 23.0619
+        }
+      ]
+    }
+  ]
+}

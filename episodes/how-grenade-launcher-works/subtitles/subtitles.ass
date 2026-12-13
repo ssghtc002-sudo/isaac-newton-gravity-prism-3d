@@ -1,0 +1,47 @@
+[Script Info]
+Title: how-grenade-launcher-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.80,Default,,0,0,0,,Pulling a grenade
+Dialogue: 0,0:00:00.80,0:00:01.52,Default,,0,0,0,,launcher's trigger
+Dialogue: 0,0:00:01.52,0:00:02.22,Default,,0,0,0,,ignites powder
+Dialogue: 0,0:00:02.22,0:00:03.00,Default,,0,0,0,,inside a sealed
+Dialogue: 0,0:00:03.00,0:00:03.70,Default,,0,0,0,,high-pressure cup
+Dialogue: 0,0:00:03.93,0:00:04.67,Default,,0,0,0,,Pressure spikes
+Dialogue: 0,0:00:04.67,0:00:06.10,Default,,0,0,0,,to 35,000 pounds
+Dialogue: 0,0:00:06.10,0:00:06.82,Default,,0,0,0,,per square inch
+Dialogue: 0,0:00:07.13,0:00:07.90,Default,,0,0,0,,Instead of slamming
+Dialogue: 0,0:00:07.90,0:00:08.76,Default,,0,0,0,,the grenade gas
+Dialogue: 0,0:00:08.76,0:00:09.51,Default,,0,0,0,,bleeds slowly
+Dialogue: 0,0:00:09.51,0:00:10.04,Default,,0,0,0,,through small
+Dialogue: 0,0:00:10.04,0:00:10.62,Default,,0,0,0,,vent holes
+Dialogue: 0,0:00:10.89,0:00:11.38,Default,,0,0,0,,It fills a
+Dialogue: 0,0:00:11.38,0:00:12.20,Default,,0,0,0,,wide low-pressure
+Dialogue: 0,0:00:12.20,0:00:12.93,Default,,0,0,0,,chamber at just
+Dialogue: 0,0:00:12.93,0:00:14.23,Default,,0,0,0,,3,000 PSI
+Dialogue: 0,0:00:14.49,0:00:15.24,Default,,0,0,0,,That drop turns
+Dialogue: 0,0:00:15.24,0:00:16.03,Default,,0,0,0,,brutal recoil
+Dialogue: 0,0:00:16.03,0:00:16.69,Default,,0,0,0,,into a gentle
+Dialogue: 0,0:00:16.69,0:00:17.35,Default,,0,0,0,,shoulder push
+Dialogue: 0,0:00:17.61,0:00:18.37,Default,,0,0,0,,Rifled grooves
+Dialogue: 0,0:00:18.37,0:00:19.48,Default,,0,0,0,,spin the 40-millimeter
+Dialogue: 0,0:00:19.48,0:00:20.21,Default,,0,0,0,,grenade down the
+Dialogue: 0,0:00:20.21,0:00:20.54,Default,,0,0,0,,barrel
+Dialogue: 0,0:00:21.01,0:00:21.74,Default,,0,0,0,,Spinning force
+Dialogue: 0,0:00:21.74,0:00:22.46,Default,,0,0,0,,flings safety
+Dialogue: 0,0:00:22.46,0:00:23.15,Default,,0,0,0,,weights outward
+Dialogue: 0,0:00:23.15,0:00:23.82,Default,,0,0,0,,arming it past
+Dialogue: 0,0:00:23.82,0:00:24.71,Default,,0,0,0,,15 meters
+Dialogue: 0,0:00:25.06,0:00:26.06,Default,,0,0,0,,Hit anything closer
+Dialogue: 0,0:00:26.06,0:00:26.32,Default,,0,0,0,,and it will
+Dialogue: 0,0:00:26.32,0:00:26.97,Default,,0,0,0,,not explode

@@ -1,0 +1,599 @@
+{
+  "episode": "how-submarine-dives-surfaces",
+  "audio_version": "v1_submarine_dives_surfaces_33s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 33.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_surface_ballast",
+      "text": "Floating on the surface, a submarine keeps giant outer ballast tanks packed with air.",
+      "t0": 0.06,
+      "t1": 4.3234,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Floating",
+          "t0": 0.072,
+          "t1": 0.4854
+        },
+        {
+          "text": "on",
+          "t0": 0.4976,
+          "t1": 0.5705
+        },
+        {
+          "text": "the",
+          "t0": 0.5827,
+          "t1": 0.6557
+        },
+        {
+          "text": "surface",
+          "t0": 0.6678,
+          "t1": 1.1542
+        },
+        {
+          "text": "a",
+          "t0": 1.2029,
+          "t1": 1.2515
+        },
+        {
+          "text": "submarine",
+          "t0": 1.2637,
+          "t1": 1.8716
+        },
+        {
+          "text": "keeps",
+          "t0": 1.8838,
+          "t1": 2.1635
+        },
+        {
+          "text": "giant",
+          "t0": 2.1756,
+          "t1": 2.5891
+        },
+        {
+          "text": "outer",
+          "t0": 2.6012,
+          "t1": 2.8444
+        },
+        {
+          "text": "ballast",
+          "t0": 2.8566,
+          "t1": 3.2578
+        },
+        {
+          "text": "tanks",
+          "t0": 3.27,
+          "t1": 3.6105
+        },
+        {
+          "text": "packed",
+          "t0": 3.6226,
+          "t1": 3.9266
+        },
+        {
+          "text": "with",
+          "t0": 3.9388,
+          "t1": 4.0604
+        },
+        {
+          "text": "air",
+          "t0": 4.0725,
+          "t1": 4.2914
+        }
+      ]
+    },
+    {
+      "id": "s2_lighter_water",
+      "text": "That air makes the whole sub lighter than the water around it.",
+      "t0": 4.48,
+      "t1": 6.9343,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 4.492,
+          "t1": 4.7047
+        },
+        {
+          "text": "air",
+          "t0": 4.7165,
+          "t1": 4.811
+        },
+        {
+          "text": "makes",
+          "t0": 4.8228,
+          "t1": 5.0473
+        },
+        {
+          "text": "the",
+          "t0": 5.0591,
+          "t1": 5.1418
+        },
+        {
+          "text": "whole",
+          "t0": 5.1536,
+          "t1": 5.3781
+        },
+        {
+          "text": "sub",
+          "t0": 5.3899,
+          "t1": 5.6144
+        },
+        {
+          "text": "lighter",
+          "t0": 5.6262,
+          "t1": 5.9216
+        },
+        {
+          "text": "than",
+          "t0": 5.9334,
+          "t1": 6.0398
+        },
+        {
+          "text": "the",
+          "t0": 6.0516,
+          "t1": 6.1225
+        },
+        {
+          "text": "water",
+          "t0": 6.1343,
+          "t1": 6.406
+        },
+        {
+          "text": "around",
+          "t0": 6.4179,
+          "t1": 6.7841
+        },
+        {
+          "text": "it",
+          "t0": 6.7959,
+          "t1": 6.9023
+        }
+      ]
+    },
+    {
+      "id": "s3_open_top_vents",
+      "text": "To dive, the crew opens wide vents along the top of the tanks.",
+      "t0": 7.2,
+      "t1": 10.4406,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "To",
+          "t0": 7.212,
+          "t1": 7.3562
+        },
+        {
+          "text": "dive",
+          "t0": 7.3682,
+          "t1": 7.7167
+        },
+        {
+          "text": "the",
+          "t0": 7.7528,
+          "t1": 7.8489
+        },
+        {
+          "text": "crew",
+          "t0": 7.8609,
+          "t1": 8.1253
+        },
+        {
+          "text": "opens",
+          "t0": 8.1494,
+          "t1": 8.4979
+        },
+        {
+          "text": "wide",
+          "t0": 8.5099,
+          "t1": 8.8223
+        },
+        {
+          "text": "vents",
+          "t0": 8.8343,
+          "t1": 9.0747
+        },
+        {
+          "text": "along",
+          "t0": 9.0867,
+          "t1": 9.3871
+        },
+        {
+          "text": "the",
+          "t0": 9.3992,
+          "t1": 9.4953
+        },
+        {
+          "text": "top",
+          "t0": 9.5073,
+          "t1": 9.7597
+        },
+        {
+          "text": "of",
+          "t0": 9.7717,
+          "t1": 9.8318
+        },
+        {
+          "text": "the",
+          "t0": 9.8438,
+          "t1": 9.9159
+        },
+        {
+          "text": "tanks",
+          "t0": 9.9279,
+          "t1": 10.4086
+        }
+      ]
+    },
+    {
+      "id": "s4_air_erupts",
+      "text": "Trapped air erupts upward in foamy white sprays.",
+      "t0": 10.6,
+      "t1": 13.0053,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Trapped",
+          "t0": 10.612,
+          "t1": 11.0036
+        },
+        {
+          "text": "air",
+          "t0": 11.0154,
+          "t1": 11.0866
+        },
+        {
+          "text": "erupts",
+          "t0": 11.0985,
+          "t1": 11.3833
+        },
+        {
+          "text": "upward",
+          "t0": 11.3952,
+          "t1": 11.6681
+        },
+        {
+          "text": "in",
+          "t0": 11.6799,
+          "t1": 11.8698
+        },
+        {
+          "text": "foamy",
+          "t0": 11.8817,
+          "t1": 12.2258
+        },
+        {
+          "text": "white",
+          "t0": 12.2376,
+          "t1": 12.475
+        },
+        {
+          "text": "sprays",
+          "t0": 12.4868,
+          "t1": 12.9733
+        }
+      ]
+    },
+    {
+      "id": "s5_seawater_floods",
+      "text": "Meanwhile, heavy seawater floods up through open grates underneath.",
+      "t0": 13.22,
+      "t1": 16.5582,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Meanwhile",
+          "t0": 13.232,
+          "t1": 13.8211
+        },
+        {
+          "text": "heavy",
+          "t0": 13.8812,
+          "t1": 14.1097
+        },
+        {
+          "text": "seawater",
+          "t0": 14.1217,
+          "t1": 14.6146
+        },
+        {
+          "text": "floods",
+          "t0": 14.6266,
+          "t1": 14.9753
+        },
+        {
+          "text": "up",
+          "t0": 14.9873,
+          "t1": 15.1316
+        },
+        {
+          "text": "through",
+          "t0": 15.1436,
+          "t1": 15.372
+        },
+        {
+          "text": "open",
+          "t0": 15.4081,
+          "t1": 15.6365
+        },
+        {
+          "text": "grates",
+          "t0": 15.6486,
+          "t1": 15.9732
+        },
+        {
+          "text": "underneath",
+          "t0": 15.9852,
+          "t1": 16.5262
+        }
+      ]
+    },
+    {
+      "id": "s6_loses_buoyancy",
+      "text": "Soon, the flooded sub loses buoyancy and slips beneath the waves.",
+      "t0": 16.82,
+      "t1": 20.4552,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Soon",
+          "t0": 16.832,
+          "t1": 17.3036
+        },
+        {
+          "text": "the",
+          "t0": 17.364,
+          "t1": 17.4608
+        },
+        {
+          "text": "flooded",
+          "t0": 17.4728,
+          "t1": 17.7993
+        },
+        {
+          "text": "sub",
+          "t0": 17.8114,
+          "t1": 18.0411
+        },
+        {
+          "text": "loses",
+          "t0": 18.0532,
+          "t1": 18.4039
+        },
+        {
+          "text": "buoyancy",
+          "t0": 18.416,
+          "t1": 19.0326
+        },
+        {
+          "text": "and",
+          "t0": 19.0447,
+          "t1": 19.1898
+        },
+        {
+          "text": "slips",
+          "t0": 19.2019,
+          "t1": 19.5405
+        },
+        {
+          "text": "beneath",
+          "t0": 19.5526,
+          "t1": 19.9153
+        },
+        {
+          "text": "the",
+          "t0": 19.9274,
+          "t1": 20.0
+        },
+        {
+          "text": "waves",
+          "t0": 20.0121,
+          "t1": 20.4232
+        }
+      ]
+    },
+    {
+      "id": "s7_diving_planes",
+      "text": "Forward diving planes then tilt the nose downward into the dark ocean.",
+      "t0": 20.66,
+      "t1": 24.3749,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Forward",
+          "t0": 20.672,
+          "t1": 21.061
+        },
+        {
+          "text": "diving",
+          "t0": 21.0731,
+          "t1": 21.4256
+        },
+        {
+          "text": "planes",
+          "t0": 21.4378,
+          "t1": 21.8024
+        },
+        {
+          "text": "then",
+          "t0": 21.8146,
+          "t1": 22.0455
+        },
+        {
+          "text": "tilt",
+          "t0": 22.0698,
+          "t1": 22.3494
+        },
+        {
+          "text": "the",
+          "t0": 22.3616,
+          "t1": 22.4345
+        },
+        {
+          "text": "nose",
+          "t0": 22.4467,
+          "t1": 22.7262
+        },
+        {
+          "text": "downward",
+          "t0": 22.7384,
+          "t1": 23.2367
+        },
+        {
+          "text": "into",
+          "t0": 23.2489,
+          "t1": 23.5285
+        },
+        {
+          "text": "the",
+          "t0": 23.5406,
+          "t1": 23.65
+        },
+        {
+          "text": "dark",
+          "t0": 23.6622,
+          "t1": 23.9417
+        },
+        {
+          "text": "ocean",
+          "t0": 23.9904,
+          "t1": 24.3429
+        }
+      ]
+    },
+    {
+      "id": "s8_surface_air_blow",
+      "text": "To surface, top vents slam shut and high-pressure air blasts water back out.",
+      "t0": 24.72,
+      "t1": 28.7366,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "To",
+          "t0": 24.732,
+          "t1": 24.889
+        },
+        {
+          "text": "surface",
+          "t0": 24.901,
+          "t1": 25.3357
+        },
+        {
+          "text": "top",
+          "t0": 25.372,
+          "t1": 25.6135
+        },
+        {
+          "text": "vents",
+          "t0": 25.6255,
+          "t1": 25.8549
+        },
+        {
+          "text": "slam",
+          "t0": 25.867,
+          "t1": 26.181
+        },
+        {
+          "text": "shut",
+          "t0": 26.193,
+          "t1": 26.519
+        },
+        {
+          "text": "and",
+          "t0": 26.5311,
+          "t1": 26.6277
+        },
+        {
+          "text": "high-pressure",
+          "t0": 26.6398,
+          "t1": 27.3884
+        },
+        {
+          "text": "air",
+          "t0": 27.4005,
+          "t1": 27.5333
+        },
+        {
+          "text": "blasts",
+          "t0": 27.5454,
+          "t1": 27.9076
+        },
+        {
+          "text": "water",
+          "t0": 27.9197,
+          "t1": 28.2095
+        },
+        {
+          "text": "back",
+          "t0": 28.2216,
+          "t1": 28.4631
+        },
+        {
+          "text": "out",
+          "t0": 28.4751,
+          "t1": 28.7046
+        }
+      ]
+    },
+    {
+      "id": "s9_rockets_upward",
+      "text": "Instantly buoyant again, the submarine rockets straight upward.",
+      "t0": 29.08,
+      "t1": 32.2093,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instantly",
+          "t0": 29.092,
+          "t1": 29.576
+        },
+        {
+          "text": "buoyant",
+          "t0": 29.5881,
+          "t1": 29.9148
+        },
+        {
+          "text": "again",
+          "t0": 29.9269,
+          "t1": 30.2535
+        },
+        {
+          "text": "the",
+          "t0": 30.3019,
+          "t1": 30.4108
+        },
+        {
+          "text": "submarine",
+          "t0": 30.4229,
+          "t1": 31.04
+        },
+        {
+          "text": "rockets",
+          "t0": 31.0521,
+          "t1": 31.4272
+        },
+        {
+          "text": "straight",
+          "t0": 31.4393,
+          "t1": 31.7902
+        },
+        {
+          "text": "upward",
+          "t0": 31.8023,
+          "t1": 32.1773
+        }
+      ]
+    }
+  ]
+}

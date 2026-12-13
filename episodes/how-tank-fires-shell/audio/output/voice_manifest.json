@@ -1,0 +1,579 @@
+{
+  "episode": "how-tank-fires-shell",
+  "audio_version": "v1_tank_fires_shell_34s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 34.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_load_ram",
+      "text": "Inside a tank, a loader rams a forty-five-pound shell into the cannon.",
+      "t0": 0.08,
+      "t1": 3.6993,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 0.092,
+          "t1": 0.5023
+        },
+        {
+          "text": "a",
+          "t0": 0.514,
+          "t1": 0.5726
+        },
+        {
+          "text": "tank",
+          "t0": 0.5843,
+          "t1": 0.9477
+        },
+        {
+          "text": "a",
+          "t0": 1.0063,
+          "t1": 1.0532
+        },
+        {
+          "text": "loader",
+          "t0": 1.0649,
+          "t1": 1.3931
+        },
+        {
+          "text": "rams",
+          "t0": 1.4049,
+          "t1": 1.6862
+        },
+        {
+          "text": "a",
+          "t0": 1.6979,
+          "t1": 1.7565
+        },
+        {
+          "text": "forty-five-pound",
+          "t0": 1.7683,
+          "t1": 2.6122
+        },
+        {
+          "text": "shell",
+          "t0": 2.624,
+          "t1": 2.9405
+        },
+        {
+          "text": "into",
+          "t0": 2.9522,
+          "t1": 3.1749
+        },
+        {
+          "text": "the",
+          "t0": 3.1866,
+          "t1": 3.2687
+        },
+        {
+          "text": "cannon",
+          "t0": 3.2804,
+          "t1": 3.6673
+        }
+      ]
+    },
+    {
+      "id": "s2_breech_lock",
+      "text": "Instantly, a heavy steel wedge snaps upward, locking the breech shut.",
+      "t0": 4.05,
+      "t1": 7.2545,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instantly",
+          "t0": 4.062,
+          "t1": 4.6197
+        },
+        {
+          "text": "a",
+          "t0": 4.6546,
+          "t1": 4.6946
+        },
+        {
+          "text": "heavy",
+          "t0": 4.7011,
+          "t1": 4.9799
+        },
+        {
+          "text": "steel",
+          "t0": 4.9916,
+          "t1": 5.3169
+        },
+        {
+          "text": "wedge",
+          "t0": 5.3285,
+          "t1": 5.5493
+        },
+        {
+          "text": "snaps",
+          "t0": 5.5609,
+          "t1": 5.9444
+        },
+        {
+          "text": "upward",
+          "t0": 5.956,
+          "t1": 6.2929
+        },
+        {
+          "text": "locking",
+          "t0": 6.3511,
+          "t1": 6.6299
+        },
+        {
+          "text": "the",
+          "t0": 6.6415,
+          "t1": 6.7229
+        },
+        {
+          "text": "breech",
+          "t0": 6.7345,
+          "t1": 6.9669
+        },
+        {
+          "text": "shut",
+          "t0": 6.9785,
+          "t1": 7.2225
+        }
+      ]
+    },
+    {
+      "id": "s3_electric_primer",
+      "text": "The gunner fires, sending an electric jolt straight into the primer.",
+      "t0": 7.65,
+      "t1": 10.8645,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 7.662,
+          "t1": 7.8014
+        },
+        {
+          "text": "gunner",
+          "t0": 7.813,
+          "t1": 8.0452
+        },
+        {
+          "text": "fires",
+          "t0": 8.0569,
+          "t1": 8.4866
+        },
+        {
+          "text": "sending",
+          "t0": 8.5563,
+          "t1": 8.8582
+        },
+        {
+          "text": "an",
+          "t0": 8.8698,
+          "t1": 8.9395
+        },
+        {
+          "text": "electric",
+          "t0": 8.9511,
+          "t1": 9.3808
+        },
+        {
+          "text": "jolt",
+          "t0": 9.3924,
+          "t1": 9.706
+        },
+        {
+          "text": "straight",
+          "t0": 9.7176,
+          "t1": 10.0893
+        },
+        {
+          "text": "into",
+          "t0": 10.1009,
+          "t1": 10.3331
+        },
+        {
+          "text": "the",
+          "t0": 10.3448,
+          "t1": 10.4145
+        },
+        {
+          "text": "primer",
+          "t0": 10.4261,
+          "t1": 10.8325
+        }
+      ]
+    },
+    {
+      "id": "s4_combustible_burn",
+      "text": "Propellant and the entire combustible casing burn away in milliseconds.",
+      "t0": 11.2,
+      "t1": 14.9567,
+      "rate": "+4%",
+      "atempo": 1.0163,
+      "words": [
+        {
+          "text": "Propellant",
+          "t0": 11.212,
+          "t1": 11.762
+        },
+        {
+          "text": "and",
+          "t0": 11.7735,
+          "t1": 11.8652
+        },
+        {
+          "text": "the",
+          "t0": 11.8766,
+          "t1": 11.9454
+        },
+        {
+          "text": "entire",
+          "t0": 11.9568,
+          "t1": 12.461
+        },
+        {
+          "text": "combustible",
+          "t0": 12.4725,
+          "t1": 13.0225
+        },
+        {
+          "text": "casing",
+          "t0": 13.034,
+          "t1": 13.4236
+        },
+        {
+          "text": "burn",
+          "t0": 13.4351,
+          "t1": 13.7101
+        },
+        {
+          "text": "away",
+          "t0": 13.7788,
+          "t1": 14.0996
+        },
+        {
+          "text": "in",
+          "t0": 14.1111,
+          "t1": 14.2372
+        },
+        {
+          "text": "milliseconds",
+          "t0": 14.2486,
+          "t1": 14.9247
+        }
+      ]
+    },
+    {
+      "id": "s5_mach5_sabot",
+      "text": "Eighty thousand PSI blasts a Mach-five dart out, shedding its outer sleeve.",
+      "t0": 15.32,
+      "t1": 19.0899,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Eighty",
+          "t0": 15.332,
+          "t1": 15.6123
+        },
+        {
+          "text": "thousand",
+          "t0": 15.624,
+          "t1": 16.0094
+        },
+        {
+          "text": "PSI",
+          "t0": 16.0211,
+          "t1": 16.4883
+        },
+        {
+          "text": "blasts",
+          "t0": 16.5117,
+          "t1": 16.9438
+        },
+        {
+          "text": "a",
+          "t0": 16.9555,
+          "t1": 17.0022
+        },
+        {
+          "text": "Mach-five",
+          "t0": 17.0139,
+          "t1": 17.5512
+        },
+        {
+          "text": "dart",
+          "t0": 17.5629,
+          "t1": 17.8081
+        },
+        {
+          "text": "out",
+          "t0": 17.8198,
+          "t1": 17.96
+        },
+        {
+          "text": "shedding",
+          "t0": 17.995,
+          "t1": 18.2987
+        },
+        {
+          "text": "its",
+          "t0": 18.3104,
+          "t1": 18.4155
+        },
+        {
+          "text": "outer",
+          "t0": 18.4272,
+          "t1": 18.6841
+        },
+        {
+          "text": "sleeve",
+          "t0": 18.6958,
+          "t1": 19.0579
+        }
+      ]
+    },
+    {
+      "id": "s6_hydraulic_recoil",
+      "text": "Massive hydraulic cylinders soak up that violent fifty-ton kick.",
+      "t0": 19.5,
+      "t1": 23.0443,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Massive",
+          "t0": 19.512,
+          "t1": 19.9335
+        },
+        {
+          "text": "hydraulic",
+          "t0": 19.9451,
+          "t1": 20.5656
+        },
+        {
+          "text": "cylinders",
+          "t0": 20.5773,
+          "t1": 21.0573
+        },
+        {
+          "text": "soak",
+          "t0": 21.069,
+          "t1": 21.3617
+        },
+        {
+          "text": "up",
+          "t0": 21.3734,
+          "t1": 21.5139
+        },
+        {
+          "text": "that",
+          "t0": 21.5256,
+          "t1": 21.6543
+        },
+        {
+          "text": "violent",
+          "t0": 21.6661,
+          "t1": 22.1343
+        },
+        {
+          "text": "fifty-ton",
+          "t0": 22.146,
+          "t1": 22.6963
+        },
+        {
+          "text": "kick",
+          "t0": 22.708,
+          "t1": 23.0123
+        }
+      ]
+    },
+    {
+      "id": "s7_nitrogen_return",
+      "text": "Compressed nitrogen then glides the heavy barrel forward again.",
+      "t0": 23.55,
+      "t1": 26.3518,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Compressed",
+          "t0": 23.562,
+          "t1": 23.9693
+        },
+        {
+          "text": "nitrogen",
+          "t0": 23.9809,
+          "t1": 24.458
+        },
+        {
+          "text": "then",
+          "t0": 24.4696,
+          "t1": 24.6442
+        },
+        {
+          "text": "glides",
+          "t0": 24.6558,
+          "t1": 24.9584
+        },
+        {
+          "text": "the",
+          "t0": 24.97,
+          "t1": 25.0399
+        },
+        {
+          "text": "heavy",
+          "t0": 25.0515,
+          "t1": 25.354
+        },
+        {
+          "text": "barrel",
+          "t0": 25.3657,
+          "t1": 25.6333
+        },
+        {
+          "text": "forward",
+          "t0": 25.6449,
+          "t1": 25.9708
+        },
+        {
+          "text": "again",
+          "t0": 25.9824,
+          "t1": 26.3198
+        }
+      ]
+    },
+    {
+      "id": "s8_breech_stub_eject",
+      "text": "The breech drops open, spitting out only the smoking metal base stub.",
+      "t0": 26.7,
+      "t1": 29.9899,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 26.712,
+          "t1": 26.8754
+        },
+        {
+          "text": "breech",
+          "t0": 26.8871,
+          "t1": 27.1674
+        },
+        {
+          "text": "drops",
+          "t0": 27.179,
+          "t1": 27.541
+        },
+        {
+          "text": "open",
+          "t0": 27.5643,
+          "t1": 27.8796
+        },
+        {
+          "text": "spitting",
+          "t0": 27.9029,
+          "t1": 28.2299
+        },
+        {
+          "text": "out",
+          "t0": 28.2415,
+          "t1": 28.4167
+        },
+        {
+          "text": "only",
+          "t0": 28.4284,
+          "t1": 28.6736
+        },
+        {
+          "text": "the",
+          "t0": 28.6852,
+          "t1": 28.7669
+        },
+        {
+          "text": "smoking",
+          "t0": 28.7786,
+          "t1": 29.199
+        },
+        {
+          "text": "metal",
+          "t0": 29.2106,
+          "t1": 29.4325
+        },
+        {
+          "text": "base",
+          "t0": 29.4442,
+          "t1": 29.6543
+        },
+        {
+          "text": "stub",
+          "t0": 29.666,
+          "t1": 29.9579
+        }
+      ]
+    },
+    {
+      "id": "s9_next_shell_ready",
+      "text": "Seconds later, the loader already has the next shell ready.",
+      "t0": 30.38,
+      "t1": 33.3676,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Seconds",
+          "t0": 30.392,
+          "t1": 30.8574
+        },
+        {
+          "text": "later",
+          "t0": 30.869,
+          "t1": 31.2646
+        },
+        {
+          "text": "the",
+          "t0": 31.2879,
+          "t1": 31.4043
+        },
+        {
+          "text": "loader",
+          "t0": 31.4159,
+          "t1": 31.7998
+        },
+        {
+          "text": "already",
+          "t0": 31.8114,
+          "t1": 32.1605
+        },
+        {
+          "text": "has",
+          "t0": 32.1722,
+          "t1": 32.37
+        },
+        {
+          "text": "the",
+          "t0": 32.3816,
+          "t1": 32.4514
+        },
+        {
+          "text": "next",
+          "t0": 32.463,
+          "t1": 32.7655
+        },
+        {
+          "text": "shell",
+          "t0": 32.7772,
+          "t1": 33.0448
+        },
+        {
+          "text": "ready",
+          "t0": 33.0564,
+          "t1": 33.3356
+        }
+      ]
+    }
+  ]
+}

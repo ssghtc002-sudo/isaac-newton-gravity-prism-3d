@@ -19,14 +19,14 @@ import vector_contract as C  # noqa: E402
 # Ultra-crisp minimal downward-damped vibration windows: (tag, f0, dur, amp_z_m, freq_cpf)
 # Keeps muzzle visually dead-level while conveying tungsten counterweight vertical thud.
 SHAKE_WINDOWS: tuple[tuple[str, float, int, float, float], ...] = (
-    ("shot1_fire", float(C.EV["shot1_fire"]), 16, 0.0020, 0.34),
+    *((f"b1_shot_{i:02d}", ff, 14, 0.0018, 0.36) for i, ff in enumerate(C.B1_FIRE_FRAMES)),
     ("counterweight_bottom", float(C.EV["counterweight_bottom"]), 22, 0.0026, 0.28),
     *((f"burst_{i:02d}", ff, 8, 0.0014, 0.44) for i, ff in enumerate(C.BURST_FIRE_FRAMES)),
 )
 
 # 1-frame dense sampling windows around each Super-V impulse for crisp vibration capture
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
-    (C.EV["shot1_fire"] - 1, C.EV["shot1_fire"] + 17),
+    *((int(ff) - 1, int(ff) + 15) for ff in C.B1_FIRE_FRAMES),
     (C.EV["counterweight_bottom"] - 1, C.EV["counterweight_bottom"] + 23),
     (746, 940),
 )

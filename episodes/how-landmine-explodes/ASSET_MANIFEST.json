@@ -1,0 +1,963 @@
+{
+  "episode_slug": "how-landmine-explodes",
+  "episode_title": "#07 How a Landmine Explodes",
+  "duration_sec": 26,
+  "lighting_mode": "Mode C \u2014 Overcast Outdoor Proving Ground",
+  "scout_stage": "STAGE 1 REAL ASSET SCOUT",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_in_episode_assets": true,
+    "blocked_domains_checked": true,
+    "staged_assets_total_bytes": 9785396,
+    "staged_assets_total_mb": 9.79,
+    "staged_assets_budget_mb": 15.0,
+    "all_blender_dry_run_passed": true
+  },
+  "hdri_4k": {
+    "source": "polyhaven",
+    "asset_id": "kloofendal_48d_partly_cloudy_puresky",
+    "resolution": "4k",
+    "format": "exr",
+    "license": "CC0",
+    "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+    "size_mb": 75.64,
+    "verified_cached": true
+  },
+  "staged_3d_models": [
+    {
+      "filename": "ammo_box_military.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/ammo_box_military.glb",
+      "role": "env_ordnance_ammo_box",
+      "source": "polyhaven",
+      "source_id": "ammo_box",
+      "source_name": "Ammo Box",
+      "license": "CC0",
+      "usage": "Proving-ground olive steel munitions box with handle & latch, packed CC0 PBR.",
+      "size_bytes": 229816,
+      "size_mb": 0.23,
+      "mesh_count": 5,
+      "polygons": 4382,
+      "vertices": 4074,
+      "bbox_grounded_min_m": [
+        -0.0433,
+        -0.1289,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0433,
+        0.1289,
+        0.1775
+      ],
+      "dimensions_m": [
+        0.0866,
+        0.2579,
+        0.1775
+      ],
+      "material_slots": [
+        "ammo_box"
+      ],
+      "embedded_images": [
+        "opt_0(512x512)",
+        "opt_1(512x512)",
+        "opt_2(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "ammo_box",
+          "polygons": 3394,
+          "vertices": 3375,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle",
+          "polygons": 148,
+          "vertices": 177,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle_ring_a",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle_ring_b",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_latch",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "blast_cage_fence.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/blast_cage_fence.glb",
+      "role": "env_blast_cage_fence",
+      "source": "polyhaven",
+      "source_id": "modular_chainlink_fence",
+      "source_name": "Modular Chainlink Fence (double panel + flush steel posts)",
+      "license": "CC0",
+      "usage": "Proving-ground blast-cage / perimeter chainlink barrier panel (2.07m x 2.52m) with packed CC0 PBR textures.",
+      "size_bytes": 475264,
+      "size_mb": 0.475,
+      "mesh_count": 3,
+      "polygons": 5322,
+      "vertices": 4740,
+      "bbox_grounded_min_m": [
+        -1.0347,
+        -0.0747,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        1.0347,
+        0.0747,
+        2.5229
+      ],
+      "dimensions_m": [
+        2.0694,
+        0.1494,
+        2.5229
+      ],
+      "material_slots": [
+        "modular_chainlink_fence_posts",
+        "modular_chainlink_fence_wire"
+      ],
+      "embedded_images": [
+        "opt_0(512x512)",
+        "opt_1(512x512)",
+        "opt_2(512x512)",
+        "opt_3(512x512)",
+        "opt_4(512x512)",
+        "opt_5(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "modular_chainlink_fence_double",
+          "polygons": 3054,
+          "vertices": 2722,
+          "materials": [
+            "modular_chainlink_fence_wire",
+            "modular_chainlink_fence_posts"
+          ]
+        },
+        {
+          "name": "modular_chainlink_fence_post",
+          "polygons": 1134,
+          "vertices": 1009,
+          "materials": [
+            "modular_chainlink_fence_posts"
+          ]
+        },
+        {
+          "name": "modular_chainlink_fence_post_R",
+          "polygons": 1134,
+          "vertices": 1009,
+          "materials": [
+            "modular_chainlink_fence_posts"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "bounding_mine_ozm72.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/bounding_mine_ozm72.glb",
+      "role": "hero_bounding_mine_launch_cup",
+      "source": "printables",
+      "source_id": "793474",
+      "source_name": "OZM-72 Antipersonnel Landmine (Case.STL + Body.STL + Upper_cover.STL)",
+      "license": "Printables Standard Digital File License",
+      "usage": "Bounding fragmentation mine assembly with separate buried launch cup (OZM72_LaunchCup), ejecting fragmentation body (OZM72_BoundingBody), and upper cap (OZM72_UpperCap) for waist-height bounding jump sequence.",
+      "size_bytes": 907596,
+      "size_mb": 0.908,
+      "mesh_count": 3,
+      "polygons": 26499,
+      "vertices": 23287,
+      "bbox_grounded_min_m": [
+        -0.0536,
+        -0.0535,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0536,
+        0.0535,
+        0.168
+      ],
+      "dimensions_m": [
+        0.1073,
+        0.107,
+        0.168
+      ],
+      "material_slots": [
+        "Mine_FragSteel",
+        "Mine_FuzeBrass",
+        "Mine_LaunchCupOlive"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "OZM72_BoundingBody",
+          "polygons": 12000,
+          "vertices": 11201,
+          "materials": [
+            "Mine_FragSteel"
+          ]
+        },
+        {
+          "name": "OZM72_LaunchCup",
+          "polygons": 10000,
+          "vertices": 7441,
+          "materials": [
+            "Mine_LaunchCupOlive"
+          ]
+        },
+        {
+          "name": "OZM72_UpperCap",
+          "polygons": 4499,
+          "vertices": 4645,
+          "materials": [
+            "Mine_FuzeBrass"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "bounding_mine_prom1.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/bounding_mine_prom1.glb",
+      "role": "hero_bounding_mine_pronged",
+      "source": "printables",
+      "source_id": "886924",
+      "source_name": "PROM - 1 Antipersonnel Landmine (PROM1.STL + Fuse.STL)",
+      "license": "Printables Standard Digital File License",
+      "usage": "Valmara-69 / PROM-1 class bounding anti-personnel mine with separate canister (PROM1_Canister) and iconic pronged pressure/tilt fuze (PROM1_ProngFuze) for independent trigger/cutaway animation.",
+      "size_bytes": 814128,
+      "size_mb": 0.814,
+      "mesh_count": 2,
+      "polygons": 23998,
+      "vertices": 20868,
+      "bbox_grounded_min_m": [
+        -0.0376,
+        -0.0375,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0376,
+        0.0375,
+        0.252
+      ],
+      "dimensions_m": [
+        0.0752,
+        0.075,
+        0.252
+      ],
+      "material_slots": [
+        "Mine_CorrodedBrass",
+        "Mine_OliveSteel"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "PROM1_Canister",
+          "polygons": 14000,
+          "vertices": 11814,
+          "materials": [
+            "Mine_OliveSteel"
+          ]
+        },
+        {
+          "name": "PROM1_ProngFuze",
+          "polygons": 9998,
+          "vertices": 9054,
+          "materials": [
+            "Mine_CorrodedBrass"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "combat_boot_real.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/combat_boot_real.glb",
+      "role": "hero_combat_boot",
+      "source": "blendkit",
+      "source_id": "bf65aff9-8556-4a82-b17d-10d0f61e6315",
+      "source_name": "Army boots (boots.001 single upright sculpted boot)",
+      "license": "Royalty-Free (Blendkit Free)",
+      "usage": "0-3s macro stomp & pressure-prong trigger beat; real sculpted laces, collar & lugged tread sole.",
+      "size_bytes": 1314560,
+      "size_mb": 1.315,
+      "mesh_count": 1,
+      "polygons": 43727,
+      "vertices": 32780,
+      "bbox_grounded_min_m": [
+        -0.0766,
+        -0.15,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0766,
+        0.15,
+        0.2187
+      ],
+      "dimensions_m": [
+        0.1533,
+        0.3,
+        0.2187
+      ],
+      "material_slots": [
+        "CombatBoot_Hardware",
+        "CombatBoot_Leather",
+        "CombatBoot_SoleRubber"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "CombatBoot_Hero",
+          "polygons": 43727,
+          "vertices": 32780,
+          "materials": [
+            "CombatBoot_Leather",
+            "CombatBoot_SoleRubber",
+            "CombatBoot_Hardware"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "concrete_barrier.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/concrete_barrier.glb",
+      "role": "env_jersey_barrier",
+      "source": "polyhaven",
+      "source_id": "concrete_road_barrier_02",
+      "source_name": "Concrete Road Barrier 02",
+      "license": "CC0",
+      "usage": "Weathered proving-ground blast deflection jersey barrier with packed CC0 PBR textures.",
+      "size_bytes": 358732,
+      "size_mb": 0.359,
+      "mesh_count": 1,
+      "polygons": 10000,
+      "vertices": 5523,
+      "bbox_grounded_min_m": [
+        -0.7825,
+        -0.2211,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.7825,
+        0.2211,
+        1.1112
+      ],
+      "dimensions_m": [
+        1.565,
+        0.4421,
+        1.1112
+      ],
+      "material_slots": [
+        "concrete_road_barrier_02"
+      ],
+      "embedded_images": [
+        "opt_0(512x512)",
+        "opt_1(512x512)",
+        "opt_2(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "Concrete_JerseyBarrier",
+          "polygons": 10000,
+          "vertices": 5523,
+          "materials": [
+            "concrete_road_barrier_02"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "crash_test_dummy.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/crash_test_dummy.glb",
+      "role": "actor_crash_test_dummy",
+      "source": "printables",
+      "source_id": "1267056",
+      "source_name": "crash test dummy",
+      "license": "CC0 Public Domain",
+      "usage": "Optional 1.78m proving-ground ballistic mannequin / ragdoll target for fragmentation blast test.",
+      "size_bytes": 238948,
+      "size_mb": 0.239,
+      "mesh_count": 1,
+      "polygons": 7710,
+      "vertices": 5981,
+      "bbox_grounded_min_m": [
+        -0.4163,
+        -0.238,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.4163,
+        0.238,
+        1.78
+      ],
+      "dimensions_m": [
+        0.8326,
+        0.476,
+        1.78
+      ],
+      "material_slots": [
+        "Dummy_HighVisYellow"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "CrashTestDummy_Range",
+          "polygons": 7710,
+          "vertices": 5981,
+          "materials": [
+            "Dummy_HighVisYellow"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "military_crate.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/military_crate.glb",
+      "role": "env_ordnance_crate",
+      "source": "polyhaven",
+      "source_id": "old_military_crate",
+      "source_name": "Old Military Crate (crate A + lid/latch/cloth)",
+      "license": "CC0",
+      "usage": "Weathered wooden ordnance crate for proving-ground staging area, packed CC0 PBR.",
+      "size_bytes": 451252,
+      "size_mb": 0.451,
+      "mesh_count": 5,
+      "polygons": 10476,
+      "vertices": 8590,
+      "bbox_grounded_min_m": [
+        -0.4077,
+        -0.2688,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.4077,
+        0.2688,
+        0.3009
+      ],
+      "dimensions_m": [
+        0.8154,
+        0.5376,
+        0.3009
+      ],
+      "material_slots": [
+        "military_crate_m_01"
+      ],
+      "embedded_images": [
+        "opt_0(512x512)",
+        "opt_1(512x512)",
+        "opt_2(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "old_military_crate_a",
+          "polygons": 4705,
+          "vertices": 3932,
+          "materials": [
+            "military_crate_m_01"
+          ]
+        },
+        {
+          "name": "old_military_crate_cloth_a",
+          "polygons": 1806,
+          "vertices": 1038,
+          "materials": [
+            "military_crate_m_01"
+          ]
+        },
+        {
+          "name": "old_military_crate_latch_a",
+          "polygons": 1128,
+          "vertices": 1301,
+          "materials": [
+            "military_crate_m_01"
+          ]
+        },
+        {
+          "name": "old_military_crate_lid_a",
+          "polygons": 2177,
+          "vertices": 1923,
+          "materials": [
+            "military_crate_m_01"
+          ]
+        },
+        {
+          "name": "old_military_crate_loop_a",
+          "polygons": 660,
+          "vertices": 396,
+          "materials": [
+            "military_crate_m_01"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "sandbag_wall_bunker.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/sandbag_wall_bunker.glb",
+      "role": "env_sandbag_bunker_wall",
+      "source": "icosa",
+      "source_id": "aA5O7n9GeN3",
+      "source_name": "Sandbag Wall (sandbags.glb)",
+      "license": "CC-BY (Icosa Gallery)",
+      "usage": "Wide curved proving-ground sandbag parapet wall; apply Poly Haven hessian_230 2K PBR.",
+      "size_bytes": 1167604,
+      "size_mb": 1.168,
+      "mesh_count": 1,
+      "polygons": 16000,
+      "vertices": 33438,
+      "bbox_grounded_min_m": [
+        -2.0277,
+        -0.5882,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        2.0277,
+        0.5882,
+        0.3669
+      ],
+      "dimensions_m": [
+        4.0554,
+        1.1765,
+        0.3669
+      ],
+      "material_slots": [
+        "Sandbag_Burlap"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "Sandbag_BunkerWall",
+          "polygons": 16000,
+          "vertices": 33438,
+          "materials": [
+            "Sandbag_Burlap"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "sandbags_barricade.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/sandbags_barricade.glb",
+      "role": "env_sandbags_row",
+      "source": "printables",
+      "source_id": "460216",
+      "source_name": "Wargame sandbag (sandbags.stl)",
+      "license": "CC0 Public Domain",
+      "usage": "Stackable sculpted sandbag barricade row for proving-ground blast pits; apply Poly Haven hessian_230 2K PBR.",
+      "size_bytes": 439364,
+      "size_mb": 0.439,
+      "mesh_count": 1,
+      "polygons": 14994,
+      "vertices": 10879,
+      "bbox_grounded_min_m": [
+        -0.975,
+        -0.1301,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.975,
+        0.1301,
+        0.259
+      ],
+      "dimensions_m": [
+        1.95,
+        0.2601,
+        0.259
+      ],
+      "material_slots": [
+        "Sandbag_Burlap"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "Sandbags_BarricadeRow",
+          "polygons": 14994,
+          "vertices": 10879,
+          "materials": [
+            "Sandbag_Burlap"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "warning_sign_explosive.glb",
+      "rel_path": "episodes/how-landmine-explodes/assets/warning_sign_explosive.glb",
+      "role": "env_explosive_warning_sign",
+      "source": "blendkit",
+      "source_id": "01c3baa4-aa49-42af-8cb2-ee05ae877d03",
+      "source_name": "Warning sign explosive substances",
+      "license": "Royalty-Free (Blendkit Free)",
+      "usage": "Triangular explosive hazard sign for blast-cage fence or proving-ground stake (native flat in XY 0.450 x 0.394 x 0.003 m; rotate X=+90deg to mount vertically).",
+      "size_bytes": 188072,
+      "size_mb": 0.188,
+      "mesh_count": 1,
+      "polygons": 3188,
+      "vertices": 3194,
+      "bbox_grounded_min_m": [
+        -0.225,
+        -0.1969,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.225,
+        0.1969,
+        0.003
+      ],
+      "dimensions_m": [
+        0.45,
+        0.3939,
+        0.003
+      ],
+      "material_slots": [
+        "Sign_HazardBlack",
+        "Sign_HazardYellow"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "WarningSign_Explosive",
+          "polygons": 3188,
+          "vertices": 3194,
+          "materials": [
+            "Sign_HazardYellow",
+            "Sign_HazardBlack"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    }
+  ],
+  "staged_mpfb2_range_outfit": [
+    {
+      "name": "boots_combat",
+      "pack": "shoes01_cc0.zip",
+      "asset": "toigo_ankle_boots_male",
+      "license": "CC0",
+      "role": "MPFB2 range technician lace-up combat boots",
+      "mhclo_rel_path": "episodes/how-landmine-explodes/assets/mhclo/boots_combat/toigo_ankle_boots_male.mhclo",
+      "obj_rel_path": "episodes/how-landmine-explodes/assets/mhclo/boots_combat/boots_ankle_male.obj",
+      "mhmat_rel_path": "episodes/how-landmine-explodes/assets/mhclo/boots_combat/boots_ankle_male.mhmat",
+      "size_bytes": 1140579,
+      "size_mb": 1.141,
+      "polygons": 2060,
+      "vertices": 2084,
+      "files": [
+        "BootsAnkle-norm.png",
+        "BootsAnkle-spec.jpg",
+        "BootsAnkleM.jpg",
+        "boots_ankle_male.mhmat",
+        "boots_ankle_male.obj",
+        "toigo_ankle_boots_male.mhclo"
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "name": "hair_short04",
+      "pack": "makehuman_hair",
+      "asset": "short04",
+      "license": "CC0",
+      "role": "MPFB2 short sculpted hair (zero banana-peel)",
+      "mhclo_rel_path": "episodes/how-landmine-explodes/assets/mhclo/hair_short04/short04.mhclo",
+      "obj_rel_path": "episodes/how-landmine-explodes/assets/mhclo/hair_short04/short04.obj",
+      "mhmat_rel_path": "episodes/how-landmine-explodes/assets/mhclo/hair_short04/short04.mhmat",
+      "size_bytes": 991170,
+      "size_mb": 0.991,
+      "polygons": 525,
+      "vertices": 865,
+      "files": [
+        "short04.mhclo",
+        "short04.mhmat",
+        "short04.obj",
+        "short04_diffuse.png"
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "name": "pants_cargo",
+      "pack": "pants01_cc0.zip",
+      "asset": "cortu_cargo_pants",
+      "license": "CC0",
+      "role": "MPFB2 range technician cargo pants",
+      "mhclo_rel_path": "episodes/how-landmine-explodes/assets/mhclo/pants_cargo/cortu_cargo_pants.mhclo",
+      "obj_rel_path": "episodes/how-landmine-explodes/assets/mhclo/pants_cargo/cargo_pants.obj",
+      "mhmat_rel_path": "episodes/how-landmine-explodes/assets/mhclo/pants_cargo/cargo_pants.mhmat",
+      "size_bytes": 580882,
+      "size_mb": 0.581,
+      "polygons": 196,
+      "vertices": 211,
+      "files": [
+        "cargo_pants.mhmat",
+        "cargo_pants.obj",
+        "cargo_pants_diff.png",
+        "cargo_pants_norm.png",
+        "cortu_cargo_pants.mhclo"
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "name": "shirt_tactical",
+      "pack": "shirts01_cc0.zip",
+      "asset": "toigo_basic_tucked_t-shirt",
+      "license": "CC0",
+      "role": "MPFB2 range technician tactical t-shirt",
+      "mhclo_rel_path": "episodes/how-landmine-explodes/assets/mhclo/shirt_tactical/toigo_basic_tucked_t-shirt.mhclo",
+      "obj_rel_path": "episodes/how-landmine-explodes/assets/mhclo/shirt_tactical/t_shirt_basic_tucked.obj",
+      "mhmat_rel_path": "episodes/how-landmine-explodes/assets/mhclo/shirt_tactical/t_shirt_basic_tucked.mhmat",
+      "size_bytes": 487429,
+      "size_mb": 0.487,
+      "polygons": 1350,
+      "vertices": 1391,
+      "files": [
+        "T-shirt_basic-bump.jpg",
+        "T-shirt_basic.jpg",
+        "t_shirt_basic_tucked.mhmat",
+        "t_shirt_basic_tucked.obj",
+        "toigo_basic_tucked_t-shirt.mhclo"
+      ],
+      "blender_dry_run": "PASSED"
+    }
+  ],
+  "warm_cached_pbr_maps": [
+    {
+      "role": "muddy_soil_primary",
+      "source": "polyhaven",
+      "asset_id": "brown_mud_leaves_01",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Proving-ground damp forest/muddy soil terrain",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/brown_mud_leaves_01_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "muddy_soil_crater",
+      "source": "polyhaven",
+      "asset_id": "brown_mud_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Excavated wet mud soil cutaway trench & blast crater",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/brown_mud_02_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "terrain_rocky_soil",
+      "source": "polyhaven",
+      "asset_id": "aerial_rocks_04",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Proving-ground outer berm & rocky earth",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "olive_military_steel",
+      "source": "polyhaven",
+      "asset_id": "green_metal_rust",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Weathered olive-drab landmine steel casing",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/green_metal_rust_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "machined_steel_plate",
+      "source": "polyhaven",
+      "asset_id": "metal_plate_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Internal firing pin, striker spring & CNC cutaway walls",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/metal_plate_02_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "weathered_steel_rust",
+      "source": "polyhaven",
+      "asset_id": "rusty_metal_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Outer buried launch cup & aged shrapnel fragments",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/rusty_metal_02_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "painted_military_metal",
+      "source": "ambientcg",
+      "asset_id": "PaintedMetal006",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Chipped military olive/steel painted canister shell",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal006_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "corroded_brass_primary",
+      "source": "ambientcg",
+      "asset_id": "Metal008",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Corroded brass fuze collar, detonator & percussion cap",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal008_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "oxidized_brass_fuze",
+      "source": "ambientcg",
+      "asset_id": "Metal063",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Heavily oxidized brass/copper shear pin & delay train housing",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal063_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "tarnished_brass_accent",
+      "source": "ambientcg",
+      "asset_id": "Metal048B",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Aged brass striker pin & internal primer cup",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal048B_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "patina_copper_detonator",
+      "source": "ambientcg",
+      "asset_id": "Metal058A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Copper-lined booster / detonator sleeve",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal058A_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "sandbag_burlap",
+      "source": "polyhaven",
+      "asset_id": "hessian_230",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Woven burlap/hessian cloth for sandbag barricade & bunker wall",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k",
+      "verified_cached": true
+    }
+  ]
+}

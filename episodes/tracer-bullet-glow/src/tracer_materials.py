@@ -140,15 +140,15 @@ def _build_midnight_barrel_steel(hero: Any) -> bpy.types.Material:
 
 
 def _build_cutaway_section_steel(hero: Any) -> bpy.types.Material:
-    """Dark CNC-milled cutaway cross-section steel (contrasts cleanly against fluted barrel & brass)."""
+    """Dark matte CNC-milled cutaway cross-section steel (high-contrast receiver flat for white branding)."""
     mat, nt, bsdf, _ = _new_mat("Mat_Tracer_Cutaway_Section_Steel")
     mill = _noise(nt, _obj_vec(nt, hero, (220.0, 650.0, 650.0)), 3.2, detail=6.0, rough=0.58).outputs["Fac"]
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples, ao.inputs["Distance"].default_value = 2, 0.018
-    col_var = _mix(nt, "RGBA", mill, (0.030, 0.035, 0.044, 1.0), (0.056, 0.064, 0.078, 1.0))
-    nt.links.new(_mix(nt, "RGBA", _map_range(nt, ao.outputs["AO"], 0.25, 1.0, 0.35, 1.0), (0.008, 0.010, 0.014, 1.0), (0.04, 0.045, 0.055, 1.0), b_sock=col_var), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, mill, 0.20, 0.80, 0.26, 0.36), bsdf.inputs["Roughness"])
-    _set_bsdf(bsdf, ((("Metallic",), 0.94), (("Anisotropic",), 0.56), (("Coat Weight", "Clearcoat"), 0.06)))
+    col_var = _mix(nt, "RGBA", mill, (0.018, 0.022, 0.028, 1.0), (0.036, 0.042, 0.052, 1.0))
+    nt.links.new(_mix(nt, "RGBA", _map_range(nt, ao.outputs["AO"], 0.25, 1.0, 0.35, 1.0), (0.006, 0.008, 0.011, 1.0), (0.03, 0.035, 0.042, 1.0), b_sock=col_var), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, mill, 0.20, 0.80, 0.36, 0.46), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.0)))
     _add_bump(nt, mill, bsdf, 0.065, 0.00012)
     return mat
 
@@ -172,10 +172,10 @@ def _build_smokeless_powder(hero: Any) -> bpy.types.Material:
     g1 = _noise(nt, _obj_vec(nt, hero), 850.0, detail=8.0, rough=0.72).outputs["Fac"]
     g2 = _noise(nt, _obj_vec(nt, hero), 1900.0, detail=6.0, rough=0.68).outputs["Fac"]
     gran = _mix(nt, "FLOAT", 0.45, 0.0, 0.0, a_sock=g1, b_sock=g2)
-    nt.links.new(_mix(nt, "RGBA", gran, (0.014, 0.015, 0.018, 1.0), (0.048, 0.050, 0.056, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, gran, 0.20, 0.80, 0.28, 0.48), bsdf.inputs["Roughness"])
-    _set_bsdf(bsdf, ((("Metallic",), 0.36), (("Specular IOR Level", "Specular"), 0.55)))
-    _add_bump(nt, gran, bsdf, 0.45, 0.00035)
+    nt.links.new(_mix(nt, "RGBA", gran, (0.008, 0.009, 0.011, 1.0), (0.032, 0.034, 0.040, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, gran, 0.20, 0.80, 0.42, 0.64), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.26), (("Specular IOR Level", "Specular"), 0.48)))
+    _add_bump(nt, gran, bsdf, 0.58, 0.00042)
     return mat
 
 
@@ -214,97 +214,134 @@ def _build_chemical_charge(
 
 
 def _build_brand_white(hero: Any) -> bpy.types.Material:
-    """Crisp laser-etched titanium-white stencil (`Emission 0.34`, zero bloom blur) for `GOYAL S MO TRACER`."""
+    """Crisp laser-etched titanium-white stencil (`Emission 0.42`, zero bloom blur) for `GOYAL S MO TRACER`."""
     mat, nt, bsdf, _ = _new_mat("Mat_Tracer_Brand_White")
     n = _noise(nt, _obj_vec(nt, hero), 780.0, detail=5.0, rough=0.54).outputs["Fac"]
-    _set_bsdf(bsdf, ((("Base Color",), (0.94, 0.96, 0.98, 1.0)), (("Metallic",), 0.18), (("Roughness",), 0.28),
-                     (("Emission Color", "Emission"), (0.94, 0.96, 1.0, 1.0)), (("Emission Strength",), 0.34)))
-    _add_bump(nt, n, bsdf, 0.018, 0.00004)
+    _set_bsdf(bsdf, ((("Base Color",), (0.95, 0.97, 0.99, 1.0)), (("Metallic",), 0.14), (("Roughness",), 0.26),
+                     (("Emission Color", "Emission"), (0.95, 0.97, 1.0, 1.0)), (("Emission Strength",), 0.42)))
+    _add_bump(nt, n, bsdf, 0.016, 0.00004)
     return mat
 
 
-def build_burlap_sandbag_mat(coord_obj: Any = None) -> bpy.types.Material:
-    """Dark olive-drab / khaki coarse woven military burlap (box-projected 2K `hessian_230` PBR + jute fuzz + AO dirt creases)."""
-    mat, nt, bsdf, _ = _new_mat("Mat_BG_Military_Burlap")
-    vec = _obj_vec(nt, None)  # Local Object coordinates per sandbag
-    jute_coarse = _noise(nt, vec, 115.0, detail=8.0, rough=0.76).outputs["Fac"]
-    jute_fine = _noise(nt, vec, 420.0, detail=8.0, rough=0.80).outputs["Fac"]
-    grime = _noise(nt, vec, 9.5, detail=5.0, rough=0.66).outputs["Fac"]
-    bump_h = _mix(nt, "FLOAT", 0.45, 0.0, 0.0, a_sock=jute_coarse, b_sock=jute_fine)
-
-    # Box-projected Poly Haven 2K hessian_230 coarse woven burlap (Scale 15.0 = authentic 1-2mm jute threads on ALL faces!)
-    ph_col_sock, ph_norm_sock = None, None
+def _load_ph_box_maps(nt: Any, asset_id: str, vec: Any, scale: VEC3, norm_strength: float) -> tuple[Any, Any]:
+    """Load Poly Haven 2K albedo + normalGL with BOX projection (zero UV seams)."""
+    ph_col, ph_norm = None, None
     try:
-        maps = cc0.fetch_polyhaven_pbr("hessian_230", res="2k")
+        maps = cc0.fetch_polyhaven_pbr(asset_id, res="2k")
         mp = nt.nodes.new("ShaderNodeMapping")
-        mp.inputs["Scale"].default_value = (15.0, 15.0, 15.0)
+        mp.inputs["Scale"].default_value = scale
         nt.links.new(vec, mp.inputs["Vector"])
-        if maps.get("diff"):
+        alb_p = maps.get("albedo") or maps.get("diff")
+        if alb_p:
             tx = nt.nodes.new("ShaderNodeTexImage")
-            tx.image, tx.projection, tx.projection_blend = bpy.data.images.load(str(maps["diff"]), check_existing=True), "BOX", 0.30
-            nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"])
-            ph_col_sock = tx.outputs["Color"]
-        if maps.get("nor_gl"):
+            tx.image, tx.projection, tx.projection_blend = bpy.data.images.load(str(alb_p), check_existing=True), "BOX", 0.25
+            nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"]); ph_col = tx.outputs["Color"]
+        nor_p = maps.get("normal") or maps.get("nor_gl")
+        if nor_p:
             tn = nt.nodes.new("ShaderNodeTexImage")
-            tn.image, tn.projection, tn.projection_blend = bpy.data.images.load(str(maps["nor_gl"]), check_existing=True), "BOX", 0.30
+            tn.image, tn.projection, tn.projection_blend = bpy.data.images.load(str(nor_p), check_existing=True), "BOX", 0.25
             tn.image.colorspace_settings.name = "Non-Color"
             nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
-            nm = nt.nodes.new("ShaderNodeNormalMap")
-            nm.inputs["Strength"].default_value = 1.35
-            nt.links.new(tn.outputs["Color"], nm.inputs["Color"])
-            ph_norm_sock = nm.outputs["Normal"]
+            nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = float(norm_strength)
+            nt.links.new(tn.outputs["Color"], nm.inputs["Color"]); ph_norm = nm.outputs["Normal"]
     except Exception:  # noqa: BLE001
         pass
+    return ph_col, ph_norm
 
-    # Olive-drab & weathered military khaki burlap color + AO deep crease/soil darkening (ZERO smooth grey or stripes!)
-    yarn = _mix(nt, "RGBA", jute_coarse, (0.018, 0.020, 0.011, 1.0), (0.056, 0.052, 0.028, 1.0))
-    if ph_col_sock is not None:
-        # Multiply real photographic hessian weave albedo by dark military olive-khaki tint
+
+def build_burlap_sandbag_mat(coord_obj: Any = None) -> bpy.types.Material:
+    """Coarse military burlap: 2K `hessian_230` @ 4x (3-5mm weave), Normal 1.4 + Bump 0.90/6mm, olive-drab + grime."""
+    mat, nt, bsdf, _ = _new_mat("Mat_BG_Military_Burlap")
+    vec = _obj_vec(nt, None)
+    dirt = _noise(nt, vec, 5.0, detail=6.0, rough=0.66).outputs["Fac"]
+    ph_col, ph_norm = _load_ph_box_maps(nt, "hessian_230", vec, (4.0, 4.0, 4.0), 1.40)
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    bag_tint = _mix(nt, "RGBA", oi.outputs["Random"], (0.36, 0.43, 0.55, 1.0), (0.48, 0.56, 0.70, 1.0))
+    if ph_col is not None:
         mx_t = nt.nodes.new("ShaderNodeMix")
         mx_t.data_type, mx_t.blend_type, mx_t.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
-        nt.links.new(ph_col_sock, mx_t.inputs[6])
-        mx_t.inputs[7].default_value = (0.115, 0.108, 0.060, 1.0)
-        yarn = _mix(nt, "RGBA", 0.78, (0.04, 0.04, 0.02, 1.0), (0.04, 0.04, 0.02, 1.0), a_sock=yarn, b_sock=mx_t.outputs[2])
-    soiled = _mix(nt, "RGBA", _map_range(nt, grime, 0.24, 0.78, 0.0, 0.58), (0.0, 0.0, 0.0, 1.0), (0.010, 0.010, 0.006, 1.0), a_sock=yarn)
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.inputs["Distance"].default_value = 2, 0.14
-    ao_fac = _map_range(nt, ao.outputs["AO"], 0.18, 0.96, 0.14, 1.0, "SMOOTHSTEP")
-    nt.links.new(_mix(nt, "RGBA", ao_fac, (0.004, 0.005, 0.003, 1.0), (0.05, 0.05, 0.03, 1.0), b_sock=soiled), bsdf.inputs["Base Color"])
-    nt.links.new(_map_range(nt, bump_h, 0.15, 0.85, 0.87, 0.96), bsdf.inputs["Roughness"])
-    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.12),
-                     (("Sheen Weight",), 0.45), (("Sheen Roughness",), 0.82)))
+        nt.links.new(ph_col, mx_t.inputs[6]); nt.links.new(bag_tint, mx_t.inputs[7]); fabric = mx_t.outputs[2]
+        bw = nt.nodes.new("ShaderNodeRGBToBW")
+        nt.links.new(ph_col, bw.inputs["Color"]); bump_h = bw.outputs["Val"]
+    else:
+        fb_w = _noise(nt, _obj_vec(nt, None, (1.0, 1.0, 1.0)), 48.0, detail=5.0, rough=0.62).outputs["Fac"]
+        fabric = _mix(nt, "RGBA", fb_w, (0.095, 0.080, 0.054, 1.0), (0.145, 0.120, 0.082, 1.0))
+        bump_h = fb_w
+    soiled = _mix(nt, "RGBA", _map_range(nt, dirt, 0.34, 0.76, 0.0, 0.62), (0.0, 0.0, 0.0, 1.0), (0.032, 0.026, 0.018, 1.0), a_sock=fabric)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value = 4, 0.18
+    nt.links.new(_mix(nt, "RGBA", _map_range(nt, ao.outputs["AO"], 0.14, 0.92, 0.18, 1.0, "SMOOTHSTEP"), (0.010, 0.008, 0.006, 1.0), (0.12, 0.10, 0.068, 1.0), b_sock=soiled), bsdf.inputs["Base Color"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.92), (("Specular IOR Level", "Specular"), 0.15), (("Sheen Weight",), 0.25), (("Sheen Roughness",), 0.85)))
     if "Sheen Tint" in bsdf.inputs and hasattr(bsdf.inputs["Sheen Tint"], "default_value"):
         st = bsdf.inputs["Sheen Tint"].default_value
-        bsdf.inputs["Sheen Tint"].default_value = (0.24, 0.22, 0.12, 1.0) if hasattr(st, "__len__") else 0.35
-    _add_bump(nt, bump_h, bsdf, 0.42, 0.0022, prev_norm=ph_norm_sock)
+        bsdf.inputs["Sheen Tint"].default_value = (0.24, 0.21, 0.14, 1.0) if hasattr(st, "__len__") else 0.28
+    _add_bump(nt, bump_h, bsdf, 0.90, 0.006, prev_norm=ph_norm)
     del coord_obj
     return mat
 
 
+def build_weathered_timber_mat() -> bpy.types.Material:
+    """Parapet horizontal planks: 2K `wood_plank_wall` @ 0.42x (22cm wide planks, 4-6/wall) in weathered dark brown-grey timber."""
+    mat, nt, bsdf, _ = _new_mat("Mat_BG_BenchTimber")
+    vec = _obj_vec(nt, None)
+    grain = _noise(nt, _obj_vec(nt, None, (2.2, 42.0, 42.0)), 3.0, detail=7.0, rough=0.66).outputs["Fac"]
+    dirt = _noise(nt, vec, 3.2, detail=5.0, rough=0.70).outputs["Fac"]
+    ph_col, ph_norm = _load_ph_box_maps(nt, "wood_plank_wall", vec, (0.42, 0.42, 0.42), 0.95)
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    wood_tone = _mix(nt, "RGBA", oi.outputs["Random"], (0.58, 0.86, 0.98, 1.0), (0.84, 1.00, 1.00, 1.0))
+    if ph_col is not None:
+        hsv = nt.nodes.new("ShaderNodeHueSaturation")
+        hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.48, 1.12
+        nt.links.new(ph_col, hsv.inputs["Color"])
+        mx_t = nt.nodes.new("ShaderNodeMix")
+        mx_t.data_type, mx_t.blend_type, mx_t.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
+        nt.links.new(hsv.outputs["Color"], mx_t.inputs[6]); nt.links.new(wood_tone, mx_t.inputs[7]); base = mx_t.outputs[2]
+    else:
+        base = _mix(nt, "RGBA", grain, (0.024, 0.022, 0.018, 1.0), (0.056, 0.050, 0.042, 1.0))
+    soiled = _mix(nt, "RGBA", _map_range(nt, dirt, 0.36, 0.78, 0.0, 0.50), (0.0, 0.0, 0.0, 1.0), (0.012, 0.011, 0.010, 1.0), a_sock=base)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value = 4, 0.18
+    nt.links.new(_mix(nt, "RGBA", _map_range(nt, ao.outputs["AO"], 0.16, 0.94, 0.14, 1.0), (0.005, 0.005, 0.004, 1.0), (0.04, 0.036, 0.03, 1.0), b_sock=soiled), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, dirt, 0.20, 0.80, 0.80, 0.94), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.16)))
+    _add_bump(nt, grain, bsdf, 0.22, 0.0014, prev_norm=ph_norm)
+    return mat
+
+
+def build_timber_post_mat() -> bpy.types.Material:
+    """Dedicated vertical-grain weathered brown-grey timber for support posts (Scale=(18,18,1.5) along Z, ZERO horizontal seams)."""
+    mat, nt, bsdf, _ = _new_mat("Mat_BG_TimberPost")
+    vec = _obj_vec(nt, None)
+    vg_main = _noise(nt, _obj_vec(nt, None, (18.0, 18.0, 1.5)), 2.4, detail=8.0, rough=0.68, dist=0.32).outputs["Fac"]
+    vg_fine = _noise(nt, _obj_vec(nt, None, (46.0, 46.0, 3.0)), 2.2, detail=6.0, rough=0.65).outputs["Fac"]
+    vgrain = _mix(nt, "FLOAT", 0.35, 0.0, 0.0, a_sock=vg_main, b_sock=vg_fine)
+    dirt = _noise(nt, vec, 3.4, detail=5.0, rough=0.68).outputs["Fac"]
+    oi = nt.nodes.new("ShaderNodeObjectInfo")
+    post_hi = _mix(nt, "RGBA", oi.outputs["Random"], (0.038, 0.034, 0.028, 1.0), (0.064, 0.056, 0.046, 1.0))
+    base = _mix(nt, "RGBA", vgrain, (0.015, 0.014, 0.012, 1.0), (0.05, 0.044, 0.036, 1.0), b_sock=post_hi)
+    soiled = _mix(nt, "RGBA", _map_range(nt, dirt, 0.36, 0.78, 0.0, 0.46), (0.0, 0.0, 0.0, 1.0), (0.011, 0.010, 0.009, 1.0), a_sock=base)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value = 4, 0.18
+    nt.links.new(_mix(nt, "RGBA", _map_range(nt, ao.outputs["AO"], 0.16, 0.94, 0.16, 1.0), (0.005, 0.005, 0.004, 1.0), (0.04, 0.036, 0.03, 1.0), b_sock=soiled), bsdf.inputs["Base Color"])
+    nt.links.new(_map_range(nt, dirt, 0.20, 0.80, 0.80, 0.94), bsdf.inputs["Roughness"])
+    _set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.16)))
+    _add_bump(nt, vgrain, bsdf, 0.38, 0.0022)
+    return mat
+
+
 def build_all_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all AgX-calibrated nocturnal PBR, coarse burlap, gunmetal, cartridge & blazing crimson VFX materials."""
-    hero = _pick_root(local_roots, "hero", "rifle", "barrel")
-    bullet_root = _pick_root(local_roots, "bullet", fallback_any=False)
+    """Build all AgX-calibrated nocturnal PBR, burlap, weathered timber, gunmetal, cartridge & blazing crimson VFX materials."""
+    hero, bullet_root = _pick_root(local_roots, "hero", "rifle", "barrel"), _pick_root(local_roots, "bullet", fallback_any=False)
     flare_root = _pick_root(local_roots, "flare", "bullet", fallback_any=False)
     mats: dict[str, Any] = {
-        "midnight_barrel_steel": _build_midnight_barrel_steel(hero),
-        "cutaway_section_steel": _build_cutaway_section_steel(hero),
+        "midnight_barrel_steel": _build_midnight_barrel_steel(hero), "cutaway_section_steel": _build_cutaway_section_steel(hero),
         "bore_chrome_steel": _build_machined_metal("Mat_Tracer_Bore_Chrome", hero, (0.26, 0.29, 0.34, 1.0), 0.96, 0.16, 0.24, 0.58, 0.14, 0.12, (20.0, 260.0, 260.0), 0.045),
         "copper_jacket": _build_machined_metal("Mat_Tracer_Copper_Jacket", bullet_root, (0.88, 0.36, 0.12, 1.0), 0.99, 0.11, 0.16, 0.42, 0.36, 0.04, (14.0, 280.0, 280.0), 0.028),
         "crimson_tip_paint": _build_crimson_tip_paint(bullet_root),
         "lead_steel_core": _build_machined_metal("Mat_Tracer_Lead_Steel_Core", bullet_root, (0.20, 0.22, 0.26, 1.0), 0.89, 0.30, 0.37, 0.28, 0.05, 0.24, (180.0, 45.0, 45.0), 0.068, 0.00014),
         "smokeless_powder": _build_smokeless_powder(hero),
-        "sub_igniter_pellet": _build_chemical_charge(
-            "Mat_Tracer_Sub_Igniter_Pellet", bullet_root, "IgniterGlow", (0.44, 0.34, 0.18, 1.0), (0.62, 0.48, 0.28, 1.0),
-            0.70, 0.80, 0.34, (1.0, 0.42, 0.04, 1.0), (1.0, 0.92, 0.76, 1.0), 18.0,
-        ),
-        "strontium_charge": _build_chemical_charge(
-            "Mat_Tracer_Strontium_Charge", bullet_root, "StrontiumGlow", (0.34, 0.09, 0.09, 1.0), (0.52, 0.14, 0.13, 1.0),
-            0.74, 0.84, 0.44, (1.0, 0.04, 0.015, 1.0), (1.0, 0.94, 0.88, 1.0), 42.0,
-        ),
+        "sub_igniter_pellet": _build_chemical_charge("Mat_Tracer_Sub_Igniter_Pellet", bullet_root, "IgniterGlow", (0.44, 0.34, 0.18, 1.0), (0.62, 0.48, 0.28, 1.0), 0.70, 0.80, 0.34, (1.0, 0.42, 0.015, 1.0), (1.0, 0.72, 0.12, 1.0), 14.0),
+        "strontium_charge": _build_chemical_charge("Mat_Tracer_Strontium_Charge", bullet_root, "StrontiumGlow", (0.36, 0.08, 0.07, 1.0), (0.52, 0.13, 0.10, 1.0), 0.74, 0.84, 0.44, (1.0, 0.012, 0.004, 1.0), (1.0, 0.42, 0.015, 1.0), 16.0),
         "brass_casing": _build_machined_metal("Mat_Tracer_Brass_Casing", None, (0.95, 0.72, 0.22, 1.0), 0.99, 0.085, 0.125, 0.24, 0.48, 0.03, (600.0, 14.0, 14.0), 0.018, 0.00005),
-        "brand_white": _build_brand_white(hero),
-        "burlap_sandbag": build_burlap_sandbag_mat(hero),
+        "brand_white": _build_brand_white(hero), "burlap_sandbag": build_burlap_sandbag_mat(hero),
+        "bench_timber": build_weathered_timber_mat(), "timber_post": build_timber_post_mat(),
     }
     mats.update(_vfx_mats.build_vfx_materials(hero, flare_root))
     return mats

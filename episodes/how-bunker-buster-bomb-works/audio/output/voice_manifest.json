@@ -1,0 +1,599 @@
+{
+  "episode": "how-bunker-buster-bomb-works",
+  "audio_version": "v1_bunker_buster_34s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 34.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_normal_bomb",
+      "text": "Drop a normal bomb on an underground bunker, and it explodes on the roof.",
+      "t0": 0.06,
+      "t1": 3.3111,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Drop",
+          "t0": 0.072,
+          "t1": 0.3456
+        },
+        {
+          "text": "a",
+          "t0": 0.3566,
+          "t1": 0.3966
+        },
+        {
+          "text": "normal",
+          "t0": 0.4004,
+          "t1": 0.7506
+        },
+        {
+          "text": "bomb",
+          "t0": 0.7616,
+          "t1": 1.0134
+        },
+        {
+          "text": "on",
+          "t0": 1.0352,
+          "t1": 1.1228
+        },
+        {
+          "text": "an",
+          "t0": 1.1338,
+          "t1": 1.2542
+        },
+        {
+          "text": "underground",
+          "t0": 1.2651,
+          "t1": 1.692
+        },
+        {
+          "text": "bunker",
+          "t0": 1.7029,
+          "t1": 2.0641
+        },
+        {
+          "text": "and",
+          "t0": 2.1407,
+          "t1": 2.2174
+        },
+        {
+          "text": "it",
+          "t0": 2.2283,
+          "t1": 2.294
+        },
+        {
+          "text": "explodes",
+          "t0": 2.3049,
+          "t1": 2.7975
+        },
+        {
+          "text": "on",
+          "t0": 2.8085,
+          "t1": 2.907
+        },
+        {
+          "text": "the",
+          "t0": 2.9179,
+          "t1": 2.9836
+        },
+        {
+          "text": "roof",
+          "t0": 2.9945,
+          "t1": 3.2791
+        }
+      ]
+    },
+    {
+      "id": "s2_thick_casing",
+      "text": "Instead, this bomb wears a thick casing of hardened steel alloy.",
+      "t0": 3.55,
+      "t1": 6.6523,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 3.562,
+          "t1": 4.0402
+        },
+        {
+          "text": "this",
+          "t0": 4.0736,
+          "t1": 4.2515
+        },
+        {
+          "text": "bomb",
+          "t0": 4.2626,
+          "t1": 4.5407
+        },
+        {
+          "text": "wears",
+          "t0": 4.5518,
+          "t1": 4.7742
+        },
+        {
+          "text": "a",
+          "t0": 4.7853,
+          "t1": 4.8298
+        },
+        {
+          "text": "thick",
+          "t0": 4.8409,
+          "t1": 5.0745
+        },
+        {
+          "text": "casing",
+          "t0": 5.0856,
+          "t1": 5.486
+        },
+        {
+          "text": "of",
+          "t0": 5.4971,
+          "t1": 5.5638
+        },
+        {
+          "text": "hardened",
+          "t0": 5.5749,
+          "t1": 5.9197
+        },
+        {
+          "text": "steel",
+          "t0": 5.9308,
+          "t1": 6.2756
+        },
+        {
+          "text": "alloy",
+          "t0": 6.2867,
+          "t1": 6.6203
+        }
+      ]
+    },
+    {
+      "id": "s3_punches_concrete",
+      "text": "That heavy nose punches straight through dozens of feet of concrete without breaking.",
+      "t0": 6.92,
+      "t1": 10.5703,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 6.932,
+          "t1": 7.1195
+        },
+        {
+          "text": "heavy",
+          "t0": 7.1305,
+          "t1": 7.3401
+        },
+        {
+          "text": "nose",
+          "t0": 7.3511,
+          "t1": 7.5717
+        },
+        {
+          "text": "punches",
+          "t0": 7.5827,
+          "t1": 7.9797
+        },
+        {
+          "text": "straight",
+          "t0": 7.9907,
+          "t1": 8.2885
+        },
+        {
+          "text": "through",
+          "t0": 8.2995,
+          "t1": 8.4429
+        },
+        {
+          "text": "dozens",
+          "t0": 8.4539,
+          "t1": 8.8399
+        },
+        {
+          "text": "of",
+          "t0": 8.851,
+          "t1": 8.9061
+        },
+        {
+          "text": "feet",
+          "t0": 8.9171,
+          "t1": 9.1597
+        },
+        {
+          "text": "of",
+          "t0": 9.1708,
+          "t1": 9.248
+        },
+        {
+          "text": "concrete",
+          "t0": 9.259,
+          "t1": 9.7442
+        },
+        {
+          "text": "without",
+          "t0": 9.7553,
+          "t1": 10.1192
+        },
+        {
+          "text": "breaking",
+          "t0": 10.1302,
+          "t1": 10.5383
+        }
+      ]
+    },
+    {
+      "id": "s4_smart_fuse",
+      "text": "Inside the tail sits a smart fuse measuring every shockwave.",
+      "t0": 10.88,
+      "t1": 13.88,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 10.892,
+          "t1": 11.2766
+        },
+        {
+          "text": "the",
+          "t0": 11.2876,
+          "t1": 11.3535
+        },
+        {
+          "text": "tail",
+          "t0": 11.3645,
+          "t1": 11.6612
+        },
+        {
+          "text": "sits",
+          "t0": 11.6722,
+          "t1": 11.9469
+        },
+        {
+          "text": "a",
+          "t0": 11.9579,
+          "t1": 12.0019
+        },
+        {
+          "text": "smart",
+          "t0": 12.0129,
+          "t1": 12.3205
+        },
+        {
+          "text": "fuse",
+          "t0": 12.3315,
+          "t1": 12.6392
+        },
+        {
+          "text": "measuring",
+          "t0": 12.6502,
+          "t1": 13.0898
+        },
+        {
+          "text": "every",
+          "t0": 13.1008,
+          "t1": 13.2766
+        },
+        {
+          "text": "shockwave",
+          "t0": 13.2876,
+          "t1": 13.848
+        }
+      ]
+    },
+    {
+      "id": "s5_decel_drops",
+      "text": "When concrete gives way to open air, deceleration suddenly drops.",
+      "t0": 14.18,
+      "t1": 17.5878,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 14.192,
+          "t1": 14.3789
+        },
+        {
+          "text": "concrete",
+          "t0": 14.3899,
+          "t1": 14.8625
+        },
+        {
+          "text": "gives",
+          "t0": 14.8736,
+          "t1": 15.1044
+        },
+        {
+          "text": "way",
+          "t0": 15.1154,
+          "t1": 15.2693
+        },
+        {
+          "text": "to",
+          "t0": 15.2803,
+          "t1": 15.3902
+        },
+        {
+          "text": "open",
+          "t0": 15.4012,
+          "t1": 15.72
+        },
+        {
+          "text": "air",
+          "t0": 15.731,
+          "t1": 15.9839
+        },
+        {
+          "text": "deceleration",
+          "t0": 16.0388,
+          "t1": 16.7643
+        },
+        {
+          "text": "suddenly",
+          "t0": 16.7753,
+          "t1": 17.1381
+        },
+        {
+          "text": "drops",
+          "t0": 17.1491,
+          "t1": 17.5558
+        }
+      ]
+    },
+    {
+      "id": "s6_counts_floors",
+      "text": "The tiny computer counts each empty floor it smashes straight through.",
+      "t0": 17.88,
+      "t1": 20.9878,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 17.892,
+          "t1": 18.0347
+        },
+        {
+          "text": "tiny",
+          "t0": 18.0457,
+          "t1": 18.3203
+        },
+        {
+          "text": "computer",
+          "t0": 18.3312,
+          "t1": 18.7485
+        },
+        {
+          "text": "counts",
+          "t0": 18.7595,
+          "t1": 19.056
+        },
+        {
+          "text": "each",
+          "t0": 19.0999,
+          "t1": 19.2647
+        },
+        {
+          "text": "empty",
+          "t0": 19.3086,
+          "t1": 19.5282
+        },
+        {
+          "text": "floor",
+          "t0": 19.5392,
+          "t1": 19.8796
+        },
+        {
+          "text": "it",
+          "t0": 19.8906,
+          "t1": 19.9674
+        },
+        {
+          "text": "smashes",
+          "t0": 19.9784,
+          "t1": 20.3847
+        },
+        {
+          "text": "straight",
+          "t0": 20.3957,
+          "t1": 20.6922
+        },
+        {
+          "text": "through",
+          "t0": 20.7032,
+          "t1": 20.9558
+        }
+      ]
+    },
+    {
+      "id": "s7_floor_count",
+      "text": "Floor one. Floor two. Floor three.",
+      "t0": 21.28,
+      "t1": 23.7576,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Floor",
+          "t0": 21.292,
+          "t1": 21.5885
+        },
+        {
+          "text": "one",
+          "t0": 21.5995,
+          "t1": 21.8521
+        },
+        {
+          "text": "Floor",
+          "t0": 22.1662,
+          "t1": 22.4847
+        },
+        {
+          "text": "two",
+          "t0": 22.4957,
+          "t1": 22.8141
+        },
+        {
+          "text": "Floor",
+          "t0": 23.1326,
+          "t1": 23.4511
+        },
+        {
+          "text": "three",
+          "t0": 23.4621,
+          "t1": 23.7256
+        }
+      ]
+    },
+    {
+      "id": "s8_triggers_warhead",
+      "text": "Waiting until the deepest command vault, it finally triggers the warhead.",
+      "t0": 24.08,
+      "t1": 27.1556,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Waiting",
+          "t0": 24.092,
+          "t1": 24.4105
+        },
+        {
+          "text": "until",
+          "t0": 24.4215,
+          "t1": 24.6522
+        },
+        {
+          "text": "the",
+          "t0": 24.6632,
+          "t1": 24.7621
+        },
+        {
+          "text": "deepest",
+          "t0": 24.773,
+          "t1": 25.1026
+        },
+        {
+          "text": "command",
+          "t0": 25.1136,
+          "t1": 25.4431
+        },
+        {
+          "text": "vault",
+          "t0": 25.454,
+          "t1": 25.7176
+        },
+        {
+          "text": "it",
+          "t0": 25.7726,
+          "t1": 25.8495
+        },
+        {
+          "text": "finally",
+          "t0": 25.8605,
+          "t1": 26.2229
+        },
+        {
+          "text": "triggers",
+          "t0": 26.2339,
+          "t1": 26.5854
+        },
+        {
+          "text": "the",
+          "t0": 26.5964,
+          "t1": 26.6843
+        },
+        {
+          "text": "warhead",
+          "t0": 26.6953,
+          "t1": 27.1236
+        }
+      ]
+    },
+    {
+      "id": "s9_collapse_within",
+      "text": "Trapped underground, the shockwave bounces off concrete walls, collapsing the entire fortress from within.",
+      "t0": 27.6,
+      "t1": 32.7253,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Trapped",
+          "t0": 27.612,
+          "t1": 27.9686
+        },
+        {
+          "text": "underground",
+          "t0": 27.9797,
+          "t1": 28.5369
+        },
+        {
+          "text": "the",
+          "t0": 28.5592,
+          "t1": 28.6483
+        },
+        {
+          "text": "shockwave",
+          "t0": 28.6594,
+          "t1": 29.1943
+        },
+        {
+          "text": "bounces",
+          "t0": 29.2055,
+          "t1": 29.6289
+        },
+        {
+          "text": "off",
+          "t0": 29.64,
+          "t1": 29.8183
+        },
+        {
+          "text": "concrete",
+          "t0": 29.8295,
+          "t1": 30.3198
+        },
+        {
+          "text": "walls",
+          "t0": 30.3309,
+          "t1": 30.7098
+        },
+        {
+          "text": "collapsing",
+          "t0": 30.7321,
+          "t1": 31.2001
+        },
+        {
+          "text": "the",
+          "t0": 31.2112,
+          "t1": 31.2781
+        },
+        {
+          "text": "entire",
+          "t0": 31.2892,
+          "t1": 31.7127
+        },
+        {
+          "text": "fortress",
+          "t0": 31.7238,
+          "t1": 32.1361
+        },
+        {
+          "text": "from",
+          "t0": 32.1473,
+          "t1": 32.2921
+        },
+        {
+          "text": "within",
+          "t0": 32.3033,
+          "t1": 32.6932
+        }
+      ]
+    }
+  ]
+}

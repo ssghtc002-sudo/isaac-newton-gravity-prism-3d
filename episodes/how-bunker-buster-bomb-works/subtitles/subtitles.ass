@@ -1,0 +1,58 @@
+[Script Info]
+Title: how-bunker-buster-bomb-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.76,Default,,0,0,0,,Drop a normal
+Dialogue: 0,0:00:00.76,0:00:01.27,Default,,0,0,0,,bomb on an
+Dialogue: 0,0:00:01.27,0:00:02.14,Default,,0,0,0,,underground bunker,
+Dialogue: 0,0:00:02.14,0:00:02.81,Default,,0,0,0,,and it explodes
+Dialogue: 0,0:00:02.81,0:00:03.28,Default,,0,0,0,,on the roof.
+Dialogue: 0,0:00:03.56,0:00:04.07,Default,,0,0,0,,Instead,
+Dialogue: 0,0:00:04.07,0:00:04.79,Default,,0,0,0,,this bomb wears
+Dialogue: 0,0:00:04.79,0:00:05.50,Default,,0,0,0,,a thick casing
+Dialogue: 0,0:00:05.50,0:00:06.29,Default,,0,0,0,,of hardened steel
+Dialogue: 0,0:00:06.29,0:00:06.62,Default,,0,0,0,,alloy.
+Dialogue: 0,0:00:06.93,0:00:07.58,Default,,0,0,0,,That heavy nose
+Dialogue: 0,0:00:07.58,0:00:08.30,Default,,0,0,0,,punches straight
+Dialogue: 0,0:00:08.30,0:00:08.85,Default,,0,0,0,,through dozens
+Dialogue: 0,0:00:08.85,0:00:09.26,Default,,0,0,0,,of feet of
+Dialogue: 0,0:00:09.26,0:00:10.13,Default,,0,0,0,,concrete without
+Dialogue: 0,0:00:10.13,0:00:10.54,Default,,0,0,0,,breaking.
+Dialogue: 0,0:00:10.89,0:00:11.67,Default,,0,0,0,,Inside the tail
+Dialogue: 0,0:00:11.67,0:00:12.33,Default,,0,0,0,,sits a smart
+Dialogue: 0,0:00:12.33,0:00:13.10,Default,,0,0,0,,fuse measuring
+Dialogue: 0,0:00:13.10,0:00:13.85,Default,,0,0,0,,every shockwave.
+Dialogue: 0,0:00:14.19,0:00:14.87,Default,,0,0,0,,When concrete
+Dialogue: 0,0:00:14.87,0:00:15.40,Default,,0,0,0,,gives way to
+Dialogue: 0,0:00:15.40,0:00:16.04,Default,,0,0,0,,open air,
+Dialogue: 0,0:00:16.04,0:00:17.15,Default,,0,0,0,,deceleration suddenly
+Dialogue: 0,0:00:17.15,0:00:17.56,Default,,0,0,0,,drops.
+Dialogue: 0,0:00:17.89,0:00:18.76,Default,,0,0,0,,The tiny computer
+Dialogue: 0,0:00:18.76,0:00:19.54,Default,,0,0,0,,counts each empty
+Dialogue: 0,0:00:19.54,0:00:20.40,Default,,0,0,0,,floor it smashes
+Dialogue: 0,0:00:20.40,0:00:20.96,Default,,0,0,0,,straight through.
+Dialogue: 0,0:00:21.29,0:00:21.85,Default,,0,0,0,,Floor one.
+Dialogue: 0,0:00:22.17,0:00:22.81,Default,,0,0,0,,Floor two.
+Dialogue: 0,0:00:23.13,0:00:23.73,Default,,0,0,0,,Floor three.
+Dialogue: 0,0:00:24.09,0:00:24.77,Default,,0,0,0,,Waiting until the
+Dialogue: 0,0:00:24.77,0:00:25.45,Default,,0,0,0,,deepest command
+Dialogue: 0,0:00:25.45,0:00:25.77,Default,,0,0,0,,vault,
+Dialogue: 0,0:00:25.77,0:00:26.60,Default,,0,0,0,,it finally triggers
+Dialogue: 0,0:00:26.60,0:00:27.12,Default,,0,0,0,,the warhead.
+Dialogue: 0,0:00:27.61,0:00:28.56,Default,,0,0,0,,Trapped underground,
+Dialogue: 0,0:00:28.56,0:00:29.21,Default,,0,0,0,,the shockwave
+Dialogue: 0,0:00:29.21,0:00:30.33,Default,,0,0,0,,bounces off concrete
+Dialogue: 0,0:00:30.33,0:00:30.73,Default,,0,0,0,,walls,
+Dialogue: 0,0:00:30.73,0:00:31.72,Default,,0,0,0,,collapsing the entire
+Dialogue: 0,0:00:31.72,0:00:32.30,Default,,0,0,0,,fortress from
+Dialogue: 0,0:00:32.30,0:00:32.69,Default,,0,0,0,,within.

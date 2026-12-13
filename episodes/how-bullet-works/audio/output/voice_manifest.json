@@ -1,0 +1,474 @@
+{
+  "episode": "how-bullet-works",
+  "audio_version": "v1_bullet_works_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1a_pin_primer",
+      "text": "When a firing pin hits a cartridge, it crushes the soft primer.",
+      "t0": 0.08,
+      "t1": 2.9051,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.092,
+          "t1": 0.2531
+        },
+        {
+          "text": "a",
+          "t0": 0.2638,
+          "t1": 0.3068
+        },
+        {
+          "text": "firing",
+          "t0": 0.3175,
+          "t1": 0.6718
+        },
+        {
+          "text": "pin",
+          "t0": 0.6826,
+          "t1": 0.8759
+        },
+        {
+          "text": "hits",
+          "t0": 0.8866,
+          "t1": 1.1014
+        },
+        {
+          "text": "a",
+          "t0": 1.1121,
+          "t1": 1.155
+        },
+        {
+          "text": "cartridge",
+          "t0": 1.1658,
+          "t1": 1.6168
+        },
+        {
+          "text": "it",
+          "t0": 1.649,
+          "t1": 1.7349
+        },
+        {
+          "text": "crushes",
+          "t0": 1.7457,
+          "t1": 2.0893
+        },
+        {
+          "text": "the",
+          "t0": 2.1,
+          "t1": 2.1752
+        },
+        {
+          "text": "soft",
+          "t0": 2.1859,
+          "t1": 2.4866
+        },
+        {
+          "text": "primer",
+          "t0": 2.4973,
+          "t1": 2.8731
+        }
+      ]
+    },
+    {
+      "id": "b1b_anvil_spark",
+      "text": "Inside, a tiny explosive pellet gets pinched against a metal anvil, sparking instantly.",
+      "t0": 3.08,
+      "t1": 7.5438,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 3.092,
+          "t1": 3.594
+        },
+        {
+          "text": "a",
+          "t0": 3.6486,
+          "t1": 3.6928
+        },
+        {
+          "text": "tiny",
+          "t0": 3.7031,
+          "t1": 4.0196
+        },
+        {
+          "text": "explosive",
+          "t0": 4.0305,
+          "t1": 4.598
+        },
+        {
+          "text": "pellet",
+          "t0": 4.6089,
+          "t1": 4.9254
+        },
+        {
+          "text": "gets",
+          "t0": 4.9363,
+          "t1": 5.1546
+        },
+        {
+          "text": "pinched",
+          "t0": 5.1655,
+          "t1": 5.5256
+        },
+        {
+          "text": "against",
+          "t0": 5.5475,
+          "t1": 5.8421
+        },
+        {
+          "text": "a",
+          "t0": 5.8639,
+          "t1": 5.9081
+        },
+        {
+          "text": "metal",
+          "t0": 5.9076,
+          "t1": 6.2677
+        },
+        {
+          "text": "anvil",
+          "t0": 6.2786,
+          "t1": 6.6169
+        },
+        {
+          "text": "sparking",
+          "t0": 6.6606,
+          "t1": 7.0535
+        },
+        {
+          "text": "instantly",
+          "t0": 7.0644,
+          "t1": 7.5118
+        }
+      ]
+    },
+    {
+      "id": "b2a_flash_hole",
+      "text": "Flame shoots through a flash hole into packed smokeless powder.",
+      "t0": 7.72,
+      "t1": 10.3895,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Flame",
+          "t0": 7.732,
+          "t1": 8.0333
+        },
+        {
+          "text": "shoots",
+          "t0": 8.0441,
+          "t1": 8.3238
+        },
+        {
+          "text": "through",
+          "t0": 8.3346,
+          "t1": 8.4637
+        },
+        {
+          "text": "a",
+          "t0": 8.4745,
+          "t1": 8.5175
+        },
+        {
+          "text": "flash",
+          "t0": 8.5282,
+          "t1": 8.8403
+        },
+        {
+          "text": "hole",
+          "t0": 8.8511,
+          "t1": 9.0986
+        },
+        {
+          "text": "into",
+          "t0": 9.1093,
+          "t1": 9.303
+        },
+        {
+          "text": "packed",
+          "t0": 9.3138,
+          "t1": 9.6043
+        },
+        {
+          "text": "smokeless",
+          "t0": 9.6151,
+          "t1": 9.9809
+        },
+        {
+          "text": "powder",
+          "t0": 9.9917,
+          "t1": 10.3575
+        }
+      ]
+    },
+    {
+      "id": "b2b_brass_swell",
+      "text": "That powder burns rapidly into blistering gas, swelling the brass case outward.",
+      "t0": 10.56,
+      "t1": 14.3532,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 10.572,
+          "t1": 10.7785
+        },
+        {
+          "text": "powder",
+          "t0": 10.7893,
+          "t1": 11.0719
+        },
+        {
+          "text": "burns",
+          "t0": 11.0828,
+          "t1": 11.3762
+        },
+        {
+          "text": "rapidly",
+          "t0": 11.387,
+          "t1": 11.8326
+        },
+        {
+          "text": "into",
+          "t0": 11.8435,
+          "t1": 12.0282
+        },
+        {
+          "text": "blistering",
+          "t0": 12.0391,
+          "t1": 12.4521
+        },
+        {
+          "text": "gas",
+          "t0": 12.4629,
+          "t1": 12.8867
+        },
+        {
+          "text": "swelling",
+          "t0": 12.9737,
+          "t1": 13.2997
+        },
+        {
+          "text": "the",
+          "t0": 13.3106,
+          "t1": 13.3975
+        },
+        {
+          "text": "brass",
+          "t0": 13.4084,
+          "t1": 13.6909
+        },
+        {
+          "text": "case",
+          "t0": 13.7018,
+          "t1": 13.9409
+        },
+        {
+          "text": "outward",
+          "t0": 13.9626,
+          "t1": 14.3212
+        }
+      ]
+    },
+    {
+      "id": "b3a_psi_seal",
+      "text": "The tight seal blocks thirty-five thousand PSI from leaking backward.",
+      "t0": 14.54,
+      "t1": 17.9226,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 14.552,
+          "t1": 14.6929
+        },
+        {
+          "text": "tight",
+          "t0": 14.7038,
+          "t1": 14.9639
+        },
+        {
+          "text": "seal",
+          "t0": 14.9747,
+          "t1": 15.159
+        },
+        {
+          "text": "blocks",
+          "t0": 15.1699,
+          "t1": 15.4951
+        },
+        {
+          "text": "thirty-five",
+          "t0": 15.5059,
+          "t1": 16.0262
+        },
+        {
+          "text": "thousand",
+          "t0": 16.037,
+          "t1": 16.449
+        },
+        {
+          "text": "PSI",
+          "t0": 16.4598,
+          "t1": 17.0451
+        },
+        {
+          "text": "from",
+          "t0": 17.056,
+          "t1": 17.2294
+        },
+        {
+          "text": "leaking",
+          "t0": 17.2403,
+          "t1": 17.4788
+        },
+        {
+          "text": "backward",
+          "t0": 17.4896,
+          "t1": 17.8906
+        }
+      ]
+    },
+    {
+      "id": "b3b_bullet_shove",
+      "text": "Trapped pressure shoves the copper-jacketed bullet into spiral barrel grooves.",
+      "t0": 18.12,
+      "t1": 21.6296,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Trapped",
+          "t0": 18.132,
+          "t1": 18.4785
+        },
+        {
+          "text": "pressure",
+          "t0": 18.4894,
+          "t1": 18.8793
+        },
+        {
+          "text": "shoves",
+          "t0": 18.9009,
+          "t1": 19.1717
+        },
+        {
+          "text": "the",
+          "t0": 19.1825,
+          "t1": 19.2583
+        },
+        {
+          "text": "copper-jacketed",
+          "t0": 19.2691,
+          "t1": 19.9731
+        },
+        {
+          "text": "bullet",
+          "t0": 19.9839,
+          "t1": 20.2872
+        },
+        {
+          "text": "into",
+          "t0": 20.298,
+          "t1": 20.5146
+        },
+        {
+          "text": "spiral",
+          "t0": 20.5254,
+          "t1": 20.9369
+        },
+        {
+          "text": "barrel",
+          "t0": 20.9478,
+          "t1": 21.2185
+        },
+        {
+          "text": "grooves",
+          "t0": 21.2294,
+          "t1": 21.5976
+        }
+      ]
+    },
+    {
+      "id": "b4_rifling_exit",
+      "text": "Those grooves bite deep, spinning it eighty thousand RPM to fly straight.",
+      "t0": 21.86,
+      "t1": 25.3285,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Those",
+          "t0": 21.872,
+          "t1": 22.1197
+        },
+        {
+          "text": "grooves",
+          "t0": 22.1305,
+          "t1": 22.3997
+        },
+        {
+          "text": "bite",
+          "t0": 22.4105,
+          "t1": 22.6151
+        },
+        {
+          "text": "deep",
+          "t0": 22.6258,
+          "t1": 22.9058
+        },
+        {
+          "text": "spinning",
+          "t0": 22.9597,
+          "t1": 23.2828
+        },
+        {
+          "text": "it",
+          "t0": 23.2935,
+          "t1": 23.4119
+        },
+        {
+          "text": "eighty",
+          "t0": 23.455,
+          "t1": 23.6273
+        },
+        {
+          "text": "thousand",
+          "t0": 23.6381,
+          "t1": 24.0689
+        },
+        {
+          "text": "RPM",
+          "t0": 24.0796,
+          "t1": 24.6181
+        },
+        {
+          "text": "to",
+          "t0": 24.6288,
+          "t1": 24.7365
+        },
+        {
+          "text": "fly",
+          "t0": 24.7473,
+          "t1": 24.9627
+        },
+        {
+          "text": "straight",
+          "t0": 24.9735,
+          "t1": 25.2965
+        }
+      ]
+    }
+  ]
+}

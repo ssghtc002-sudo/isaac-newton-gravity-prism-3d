@@ -1,0 +1,47 @@
+[Script Info]
+Title: how-flamethrower-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:00.71,Default,,0,0,0,,When you squeeze
+Dialogue: 0,0:00:00.71,0:00:01.45,Default,,0,0,0,,a flamethrower's
+Dialogue: 0,0:00:01.45,0:00:02.30,Default,,0,0,0,,trigger you aren't
+Dialogue: 0,0:00:02.30,0:00:03.10,Default,,0,0,0,,actually spraying
+Dialogue: 0,0:00:03.10,0:00:03.83,Default,,0,0,0,,burning gas
+Dialogue: 0,0:00:04.09,0:00:05.20,Default,,0,0,0,,Inside the backpack
+Dialogue: 0,0:00:05.20,0:00:06.29,Default,,0,0,0,,pressurized nitrogen
+Dialogue: 0,0:00:06.29,0:00:07.45,Default,,0,0,0,,pushes down inside
+Dialogue: 0,0:00:07.45,0:00:08.48,Default,,0,0,0,,twin steel tanks
+Dialogue: 0,0:00:08.73,0:00:09.83,Default,,0,0,0,,With zero oxygen
+Dialogue: 0,0:00:09.83,0:00:10.48,Default,,0,0,0,,fuel can never
+Dialogue: 0,0:00:10.48,0:00:11.23,Default,,0,0,0,,burn inside the
+Dialogue: 0,0:00:11.23,0:00:11.67,Default,,0,0,0,,tanks
+Dialogue: 0,0:00:11.91,0:00:12.72,Default,,0,0,0,,Those tanks hold
+Dialogue: 0,0:00:12.72,0:00:13.76,Default,,0,0,0,,sticky jelly-like
+Dialogue: 0,0:00:13.76,0:00:14.64,Default,,0,0,0,,fuel not thin
+Dialogue: 0,0:00:14.64,0:00:15.17,Default,,0,0,0,,gasoline
+Dialogue: 0,0:00:15.43,0:00:16.25,Default,,0,0,0,,Squeezing the valve
+Dialogue: 0,0:00:16.25,0:00:16.93,Default,,0,0,0,,shoots a dense
+Dialogue: 0,0:00:16.93,0:00:17.50,Default,,0,0,0,,rope straight
+Dialogue: 0,0:00:17.50,0:00:18.12,Default,,0,0,0,,through the barrel
+Dialogue: 0,0:00:18.51,0:00:19.22,Default,,0,0,0,,At the muzzle
+Dialogue: 0,0:00:19.22,0:00:19.92,Default,,0,0,0,,a blazing flare
+Dialogue: 0,0:00:19.92,0:00:20.79,Default,,0,0,0,,ignites that rushing
+Dialogue: 0,0:00:20.79,0:00:21.12,Default,,0,0,0,,stream
+Dialogue: 0,0:00:21.31,0:00:22.31,Default,,0,0,0,,Heavy gel slices
+Dialogue: 0,0:00:22.31,0:00:23.18,Default,,0,0,0,,through wind arcing
+Dialogue: 0,0:00:23.18,0:00:23.82,Default,,0,0,0,,over a hundred
+Dialogue: 0,0:00:23.82,0:00:24.10,Default,,0,0,0,,feet
+Dialogue: 0,0:00:24.29,0:00:25.05,Default,,0,0,0,,When it splashes
+Dialogue: 0,0:00:25.05,0:00:25.92,Default,,0,0,0,,onto concrete
+Dialogue: 0,0:00:25.92,0:00:26.65,Default,,0,0,0,,it sticks tight
+Dialogue: 0,0:00:26.65,0:00:27.40,Default,,0,0,0,,and keeps burning

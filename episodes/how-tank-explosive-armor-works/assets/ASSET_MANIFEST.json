@@ -1,0 +1,316 @@
+{
+  "episode_slug": "how-tank-explosive-armor-works",
+  "episode_number": "S2-24",
+  "title": "How Tank Explosive Armor Stops Rockets",
+  "duration_s": 30,
+  "lighting_mode": "Mode C — Sunlit Arid Armored Proving Ground",
+  "stage": "Stage 1 Real Asset Scout",
+  "verified_blender_version": "5.3.0",
+  "diegetic_branding": "Physical stencil 'ERA // GOYAL S MO' on sloped olive-green steel ERA brick mounted to tank turret (zero 2D overlay).",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_files_in_assets": true,
+    "blocked_domains_violated": false,
+    "excluded_textures_verified_absent": [
+      "polyhaven:metal_plate",
+      "ambientcg:PaintedMetal012",
+      "ambientcg:Metal058C"
+    ],
+    "budget_mb": 15.0,
+    "total_staged_bytes": 13449904,
+    "total_staged_mb": 13.45,
+    "budget_compliant": true,
+    "staged_glb_count": 10,
+    "stray_cameras_lights_total": 0,
+    "all_blender_dry_run_passed": true
+  },
+  "warm_cached_hdris_4k": {
+    "primary_arid_proving_ground": {
+      "source": "polyhaven",
+      "id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "size_mb": 75.64,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "loader": "cc0_assets.apply_hdri_world('kloofendal_48d_partly_cloudy_puresky', res='4k', strength=1.0)",
+      "dry_run_passed": true
+    },
+    "secondary_open_desert_sky": {
+      "source": "polyhaven",
+      "id": "kloppenheim_06_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "size_mb": 73.95,
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "loader": "cc0_assets.apply_hdri_world('kloppenheim_06_puresky', res='4k', strength=1.0)",
+      "dry_run_passed": true
+    }
+  },
+  "warm_cached_pbr_2k": {
+    "neutral_rolled_armor_steel": [
+      {
+        "source": "ambientcg", "id": "Metal009", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG",
+        "use": "Primary smooth rolled homogeneous armor (RHA) main tank hull & flat 2.3mm ERA steel flyer plates",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal049A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal049A_2K-JPG",
+        "use": "Smooth machined steel bevels, cutaway cross-section faces & ERA mounting brackets",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Metal032", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal032_2K-JPG",
+        "use": "Dark brushed gunmetal/steel for bolts, studs, backing hull & sheared steel rims",
+        "dry_run_passed": true
+      }
+    ],
+    "olive_military_era_and_turret_paint": [
+      {
+        "source": "polyhaven", "id": "green_metal_rust", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/green_metal_rust_2k",
+        "use": "Weathered Soviet olive-green painted armor steel for T-72 turret & Kontakt-1/5 ERA outer bricks",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "PaintedMetal006", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "ao", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/PaintedMetal006_2K-JPG",
+        "use": "Alternate smooth painted military armor steel (tint olive-drab under AgX)",
+        "dry_run_passed": true
+      }
+    ],
+    "burnished_pure_copper_shaped_charge": [
+      {
+        "source": "ambientcg", "id": "Metal047A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal047A_2K-JPG",
+        "use": "Gleaming solid Mach-25 burnished pure copper spear jet & chopped tumbling copper droplets/shards",
+        "dry_run_passed": true
+      }
+    ],
+    "arid_proving_ground_terrain": [
+      {
+        "source": "polyhaven", "id": "aerial_rocks_04", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k",
+        "use": "Primary sun-baked arid desert rocky proving-ground terrain & distant mesa berms",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "sandy_gravel_02", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/sandy_gravel_02_2k",
+        "use": "Compacted dusty gravel range floor around tank tracks",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "dry_ground_01", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/dry_ground_01_2k",
+        "use": "Cracked sun-baked desert hardpan terrain",
+        "dry_run_passed": true
+      },
+      {
+        "source": "ambientcg", "id": "Ground093A", "res": "2K-JPG", "license": "CC0",
+        "channels": ["albedo", "ao", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Ground093A_2K-JPG",
+        "use": "Arid sandy proving-range ground alternate",
+        "dry_run_passed": true
+      }
+    ],
+    "sandbags_and_range_barriers": [
+      {
+        "source": "polyhaven", "id": "hessian_230", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "metallic", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k",
+        "use": "Coarse woven burlap for stacked proving-ground sandbag barricades",
+        "dry_run_passed": true
+      },
+      {
+        "source": "polyhaven", "id": "cracked_concrete_wall", "res": "2k", "license": "CC0",
+        "channels": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+        "cache_dir": "/tmp/studio_cc0_cache/textures_ph/cracked_concrete_wall_2k",
+        "use": "Weathered proving-ground concrete blast barriers",
+        "dry_run_passed": true
+      }
+    ]
+  },
+  "staged_models": [
+    {
+      "id": "t72_mbt_target",
+      "role": "primary_hero_mbt_era_carrier",
+      "file": "episodes/how-tank-explosive-armor-works/assets/t72_mbt_target.glb",
+      "source": "printables", "source_id": "1285308", "license": "CC-BY-4.0",
+      "source_name": "T-72 Russian Main Battle Tank (T72_Hull + T72_Turret)",
+      "size_bytes": 1349076, "size_mb": 1.349, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 2, "mesh_names": ["T72_Hull", "T72_Turret"],
+      "verts": 37291, "polys": 75329, "has_uv": false,
+      "bbox_min_m": [-1.6048, -3.5574, 0.0], "bbox_max_m": [1.6048, 3.5574, 2.9295],
+      "dims_m": [3.2096, 7.1149, 2.9295],
+      "pivot": "Base of tracks grounded at Z=0.0, X/Y centered (0,0); 125mm gun points +Y",
+      "material_slots": ["T72_RHA_Armor"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Primary hero Soviet T-72 MBT turret/hull carrying sloped Kontakt-1/5 ERA bricks; pair with box-projected green_metal_rust & Metal009."
+    },
+    {
+      "id": "m1a2_abrams_tank",
+      "role": "secondary_or_alternate_hero_mbt",
+      "file": "episodes/how-tank-explosive-armor-works/assets/m1a2_abrams_tank.glb",
+      "source": "blendkit", "source_id": "6ff87b83-2b1b-43fb-a5a8-0d87b55741c6", "license": "royalty_free",
+      "source_name": "M1A2 Abrams US Tank (23 modular meshes w/ 2K PBR)",
+      "size_bytes": 6894972, "size_mb": 6.895, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 23, "mesh_names": ["1Main", "1Tower", "left_caterpillar", "right_caterpillar", "support", "Wheel..Wheel.019"],
+      "verts": 168019, "polys": 139950, "has_uv": true,
+      "bbox_min_m": [-1.9746, -4.6952, 0.0], "bbox_max_m": [1.9746, 4.6952, 3.7512],
+      "dims_m": [3.9492, 9.3905, 3.7512],
+      "pivot": "Base of tracks grounded at Z=0.0, X/Y centered (0,0); 120mm cannon points -Y",
+      "material_slots": ["Main_tank"],
+      "embedded_textures": ["Main_tank_BaseColor (2048x2048)", "Main_tank_Emission (2048x2048)", "Main_tank_Metallic-Roughness (2048x2048)", "Main_tank_Normal (2048x2048)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Photoreal 2K-textured MBT with modular turret/hull/tracks for alternate hero turret cheek or background proving-ground armored silhouette."
+    },
+    {
+      "id": "pg7vm_rocket_full",
+      "role": "hero_incoming_antitank_rocket",
+      "file": "episodes/how-tank-explosive-armor-works/assets/pg7vm_rocket_full.glb",
+      "source": "printables", "source_id": "1110887", "license": "CC0-1.0",
+      "source_name": "RPG-7VM Rocket Propelled Grenade (85mm caliber, 0.925m)",
+      "size_bytes": 401048, "size_mb": 0.401, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["PG7VM_Rocket_Full"],
+      "verts": 11515, "polys": 20586, "has_uv": false,
+      "bbox_min_m": [-0.0437, -0.4625, -0.0437], "bbox_max_m": [0.0437, 0.4625, 0.0437],
+      "dims_m": [0.0875, 0.925, 0.0875],
+      "pivot": "Volume-centered at (0,0,0); piezoelectric nose fuze points +Y, booster tail at -Y",
+      "material_slots": ["PG7VM_Olive_Steel"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Full incoming anti-tank RPG rocket approaching tank ERA brick in Beat 1A before forming the Mach-25 copper spear."
+    },
+    {
+      "id": "pg7v_warhead_textured",
+      "role": "hero_closeup_rpg_warhead",
+      "file": "episodes/how-tank-explosive-armor-works/assets/pg7v_warhead_textured.glb",
+      "source": "blendkit", "source_id": "1efbef44-2746-41f3-95c4-e37fcd7e14cc", "license": "royalty_free",
+      "source_name": "PG-7V Stenciled Anti-Tank Warhead (2K PBR)",
+      "size_bytes": 839516, "size_mb": 0.84, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["PG7V_Warhead_Textured"],
+      "verts": 2433, "polys": 3566, "has_uv": true,
+      "bbox_min_m": [-0.0454, -0.19, -0.047], "bbox_max_m": [0.0454, 0.19, 0.047],
+      "dims_m": [0.0908, 0.38, 0.0941],
+      "pivot": "Volume-centered at (0,0,0); nose fuze at +Y, rear neck at -Y",
+      "material_slots": ["bomb"],
+      "embedded_textures": ["BOMB_color (2048x2048)", "BOMB_metalic-BOMB_roughness (2048x2048)", "BOMB_normal (2048x2048)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Hero macro close-up stenciled olive-drab RPG warhead nose."
+    },
+    {
+      "id": "anti_tank_barrier",
+      "role": "env_czech_hedgehog_obstacle",
+      "file": "episodes/how-tank-explosive-armor-works/assets/anti_tank_barrier.glb",
+      "source": "blendkit", "source_id": "483c7ea3-dcd8-4b65-8e41-e88b15b6b06c", "license": "royalty_free",
+      "source_name": "Anti-Tank Barrier (Riveted Steel Czech Hedgehog)",
+      "size_bytes": 2303460, "size_mb": 2.303, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["Anti-Tank Barrier"],
+      "verts": 57956, "polys": 49844, "has_uv": true,
+      "bbox_min_m": [-1.0557, -1.0233, 0.0], "bbox_max_m": [1.0557, 1.0233, 1.6345],
+      "dims_m": [2.1115, 2.0465, 1.6345],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0)",
+      "material_slots": ["TankBarrier"],
+      "embedded_textures": ["Metal038_2K-JPG_Color (1024x1024)", "Metal038_2K-JPG_Metalness-Roughness (1024x1024)", "Metal038_2K-JPG_NormalGL (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Midground/background proving-ground armored range obstacle for parallax & shallow-DoF bokeh."
+    },
+    {
+      "id": "concrete_blast_barrier",
+      "role": "env_concrete_jersey_barrier",
+      "file": "episodes/how-tank-explosive-armor-works/assets/concrete_blast_barrier.glb",
+      "source": "polyhaven", "source_id": "concrete_road_barrier_02", "license": "CC0",
+      "source_name": "Concrete Road Barrier 02 (Weathered Jersey Wall)",
+      "size_bytes": 337324, "size_mb": 0.337, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["concrete_road_barrier_02"],
+      "verts": 5266, "polys": 9500, "has_uv": true,
+      "bbox_min_m": [-1.0, -0.2822, 0.0], "bbox_max_m": [1.0, 0.2822, 1.4201],
+      "dims_m": [2.0, 0.5644, 1.4201],
+      "pivot": "Base grounded at Z=0.0, long axis along X (2.00m)",
+      "material_slots": ["concrete_road_barrier_02"],
+      "embedded_textures": ["concrete_road_barrier_02_arm_1k (512x512)", "concrete_road_barrier_02_diff_1k (512x512)", "concrete_road_barrier_02_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Proving-ground ballistic range perimeter blast walls."
+    },
+    {
+      "id": "sandbag_barricade",
+      "role": "env_sandbag_berm",
+      "file": "episodes/how-tank-explosive-armor-works/assets/sandbag_barricade.glb",
+      "source": "printables", "source_id": "460216", "license": "CC0-1.0",
+      "source_name": "Stacked Sandbag Barricade",
+      "size_bytes": 265204, "size_mb": 0.265, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["Sandbag_Barricade"],
+      "verts": 7380, "polys": 14494, "has_uv": false,
+      "bbox_min_m": [-0.9, -0.1201, 0.0], "bbox_max_m": [0.9, 0.1201, 0.2391],
+      "dims_m": [1.8, 0.2402, 0.2391],
+      "pivot": "Base grounded at Z=0.0, long axis along X (1.80m)",
+      "material_slots": ["Mat_Sandbag_Burlap"], "embedded_textures": [],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Stacked proving-ground firing berm sandbags; assign box-projected hessian_230 burlap PBR."
+    },
+    {
+      "id": "desert_boulder_rock",
+      "role": "env_desert_boulder",
+      "file": "episodes/how-tank-explosive-armor-works/assets/desert_boulder_rock.glb",
+      "source": "polyhaven", "source_id": "namaqualand_boulder_02", "license": "CC0",
+      "source_name": "Namaqualand Desert Boulder 02",
+      "size_bytes": 477628, "size_mb": 0.478, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 1, "mesh_names": ["boulder_02"],
+      "verts": 8348, "polys": 11999, "has_uv": true,
+      "bbox_min_m": [-1.25, -0.6091, 0.0], "bbox_max_m": [1.25, 0.6091, 0.8688],
+      "dims_m": [2.5, 1.2182, 0.8688],
+      "pivot": "Base grounded at Z=0.0, X/Y centered (0,0)",
+      "material_slots": ["boulder_02"],
+      "embedded_textures": ["namaqualand_boulder_02_arm_1k (512x512)", "namaqualand_boulder_02_diff_1k (512x512)", "namaqualand_boulder_02_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Sun-baked arid desert rock outcrops breaking up the horizon and terrain berm."
+    },
+    {
+      "id": "military_crate",
+      "role": "env_military_ordnance_crate",
+      "file": "episodes/how-tank-explosive-armor-works/assets/military_crate.glb",
+      "source": "polyhaven", "source_id": "wooden_military_crate", "license": "CC0",
+      "source_name": "Wooden Military Crate (4 modular meshes w/ latch & lid)",
+      "size_bytes": 354704, "size_mb": 0.355, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 4, "mesh_names": ["old_military_crate_a", "old_military_crate_latch_a", "old_military_crate_lid_a", "old_military_crate_loop_a"],
+      "verts": 7554, "polys": 8670, "has_uv": true,
+      "bbox_min_m": [-0.4023, -0.2334, 0.0], "bbox_max_m": [0.4023, 0.2334, 0.3009],
+      "dims_m": [0.8047, 0.4667, 0.3009],
+      "pivot": "Base grounded at Z=0.0, long axis along X (0.805m)",
+      "material_slots": ["military_crate_m_01"],
+      "embedded_textures": ["old_military_crate_arm_1k (1024x1024)", "old_military_crate_diff_1k (1024x1024)", "old_military_crate_nor_gl_1k (1024x1024)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Proving-ground ordnance supply crate for foreground/midground depth & bokeh."
+    },
+    {
+      "id": "ordnance_ammo_box",
+      "role": "env_steel_ammo_box",
+      "file": "episodes/how-tank-explosive-armor-works/assets/ordnance_ammo_box.glb",
+      "source": "polyhaven", "source_id": "ammo_box", "license": "CC0",
+      "source_name": "Military Steel Ordnance Ammo Box (5 modular meshes)",
+      "size_bytes": 226972, "size_mb": 0.227, "scale_applied": [1.0, 1.0, 1.0],
+      "meshes": 5, "mesh_names": ["ammo_box", "ammo_box_handle", "ammo_box_handle_ring_a", "ammo_box_handle_ring_b", "ammo_box_latch"],
+      "verts": 4068, "polys": 4382, "has_uv": true,
+      "bbox_min_m": [-0.047, -0.14, 0.0], "bbox_max_m": [0.047, 0.14, 0.1927],
+      "dims_m": [0.094, 0.28, 0.1927],
+      "pivot": "Base grounded at Z=0.0, long axis along Y (0.28m)",
+      "material_slots": ["ammo_box"],
+      "embedded_textures": ["ammo_box_arm_1k (512x512)", "ammo_box_diff_1k (512x512)", "ammo_box_nor_gl_1k (512x512)"],
+      "stray_cameras": 0, "stray_lights": 0, "dry_run_passed": true,
+      "usage": "Compact olive steel ordnance box beside sandbag berm & crates."
+    }
+  ]
+}

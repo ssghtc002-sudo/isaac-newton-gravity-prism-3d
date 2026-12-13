@@ -1,0 +1,479 @@
+{
+  "episode": "how-molotov-cocktail-explodes",
+  "audio_version": "v1_molotov_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_wick_hook",
+      "text": "Fire burns right on a Molotov wick, yet the bottle won't explode.",
+      "t0": 0.06,
+      "t1": 3.273,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Fire",
+          "t0": 0.072,
+          "t1": 0.4461
+        },
+        {
+          "text": "burns",
+          "t0": 0.4571,
+          "t1": 0.7432
+        },
+        {
+          "text": "right",
+          "t0": 0.7542,
+          "t1": 1.0073
+        },
+        {
+          "text": "on",
+          "t0": 1.0183,
+          "t1": 1.1283
+        },
+        {
+          "text": "a",
+          "t0": 1.1394,
+          "t1": 1.1794
+        },
+        {
+          "text": "Molotov",
+          "t0": 1.1833,
+          "t1": 1.7225
+        },
+        {
+          "text": "wick",
+          "t0": 1.7335,
+          "t1": 1.9646
+        },
+        {
+          "text": "yet",
+          "t0": 2.0196,
+          "t1": 2.1627
+        },
+        {
+          "text": "the",
+          "t0": 2.1737,
+          "t1": 2.2397
+        },
+        {
+          "text": "bottle",
+          "t0": 2.2507,
+          "t1": 2.6028
+        },
+        {
+          "text": "won't",
+          "t0": 2.6138,
+          "t1": 2.7789
+        },
+        {
+          "text": "explode",
+          "t0": 2.7899,
+          "t1": 3.241
+        }
+      ]
+    },
+    {
+      "id": "s2_neck_vapor",
+      "text": "Inside the tightly plugged neck, gasoline vapor crowds out the oxygen.",
+      "t0": 3.48,
+      "t1": 7.0997,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 3.492,
+          "t1": 3.8794
+        },
+        {
+          "text": "the",
+          "t0": 3.8905,
+          "t1": 3.9459
+        },
+        {
+          "text": "tightly",
+          "t0": 3.957,
+          "t1": 4.3223
+        },
+        {
+          "text": "plugged",
+          "t0": 4.3333,
+          "t1": 4.6433
+        },
+        {
+          "text": "neck",
+          "t0": 4.6544,
+          "t1": 4.9643
+        },
+        {
+          "text": "gasoline",
+          "t0": 5.0751,
+          "t1": 5.5843
+        },
+        {
+          "text": "vapor",
+          "t0": 5.5954,
+          "t1": 5.9164
+        },
+        {
+          "text": "crowds",
+          "t0": 5.9275,
+          "t1": 6.3039
+        },
+        {
+          "text": "out",
+          "t0": 6.3149,
+          "t1": 6.4699
+        },
+        {
+          "text": "the",
+          "t0": 6.481,
+          "t1": 6.5585
+        },
+        {
+          "text": "oxygen",
+          "t0": 6.5696,
+          "t1": 7.0677
+        }
+      ]
+    },
+    {
+      "id": "s3_liquid_alone",
+      "text": "Liquid fuel never burns alone.",
+      "t0": 7.3,
+      "t1": 8.8199,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Liquid",
+          "t0": 7.312,
+          "t1": 7.6114
+        },
+        {
+          "text": "fuel",
+          "t0": 7.6222,
+          "t1": 7.9216
+        },
+        {
+          "text": "never",
+          "t0": 7.9323,
+          "t1": 8.1676
+        },
+        {
+          "text": "burns",
+          "t0": 8.1783,
+          "t1": 8.4136
+        },
+        {
+          "text": "alone",
+          "t0": 8.4243,
+          "t1": 8.7879
+        }
+      ]
+    },
+    {
+      "id": "s4_vapor_air",
+      "text": "Only vapor mixed with air catches fire.",
+      "t0": 9.02,
+      "t1": 10.8886,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Only",
+          "t0": 9.032,
+          "t1": 9.3218
+        },
+        {
+          "text": "vapor",
+          "t0": 9.3325,
+          "t1": 9.633
+        },
+        {
+          "text": "mixed",
+          "t0": 9.6437,
+          "t1": 9.8906
+        },
+        {
+          "text": "with",
+          "t0": 9.9013,
+          "t1": 10.0087
+        },
+        {
+          "text": "air",
+          "t0": 10.0194,
+          "t1": 10.1053
+        },
+        {
+          "text": "catches",
+          "t0": 10.116,
+          "t1": 10.4916
+        },
+        {
+          "text": "fire",
+          "t0": 10.5024,
+          "t1": 10.8566
+        }
+      ]
+    },
+    {
+      "id": "s5_flame_trapped",
+      "text": "So the flame stays trapped outside on the soaked cloth wick.",
+      "t0": 11.1,
+      "t1": 13.7213,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "So",
+          "t0": 11.112,
+          "t1": 11.3094
+        },
+        {
+          "text": "the",
+          "t0": 11.3204,
+          "t1": 11.3862
+        },
+        {
+          "text": "flame",
+          "t0": 11.3972,
+          "t1": 11.6604
+        },
+        {
+          "text": "stays",
+          "t0": 11.6713,
+          "t1": 11.9675
+        },
+        {
+          "text": "trapped",
+          "t0": 11.9784,
+          "t1": 12.2745
+        },
+        {
+          "text": "outside",
+          "t0": 12.2855,
+          "t1": 12.7352
+        },
+        {
+          "text": "on",
+          "t0": 12.7461,
+          "t1": 12.8119
+        },
+        {
+          "text": "the",
+          "t0": 12.8229,
+          "t1": 12.8777
+        },
+        {
+          "text": "soaked",
+          "t0": 12.8887,
+          "t1": 13.1739
+        },
+        {
+          "text": "cloth",
+          "t0": 13.1848,
+          "t1": 13.4371
+        },
+        {
+          "text": "wick",
+          "t0": 13.4481,
+          "t1": 13.6893
+        }
+      ]
+    },
+    {
+      "id": "s6_bottle_smashes",
+      "text": "When the bottle smashes, shattering glass blasts fuel into a fine mist.",
+      "t0": 14.0,
+      "t1": 17.6527,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 14.012,
+          "t1": 14.199
+        },
+        {
+          "text": "the",
+          "t0": 14.21,
+          "t1": 14.276
+        },
+        {
+          "text": "bottle",
+          "t0": 14.287,
+          "t1": 14.5511
+        },
+        {
+          "text": "smashes",
+          "t0": 14.5621,
+          "t1": 15.0572
+        },
+        {
+          "text": "shattering",
+          "t0": 15.1012,
+          "t1": 15.5083
+        },
+        {
+          "text": "glass",
+          "t0": 15.5193,
+          "t1": 15.8714
+        },
+        {
+          "text": "blasts",
+          "t0": 15.8824,
+          "t1": 16.3005
+        },
+        {
+          "text": "fuel",
+          "t0": 16.3115,
+          "t1": 16.6086
+        },
+        {
+          "text": "into",
+          "t0": 16.6305,
+          "t1": 16.8836
+        },
+        {
+          "text": "a",
+          "t0": 16.8946,
+          "t1": 16.9496
+        },
+        {
+          "text": "fine",
+          "t0": 16.9606,
+          "t1": 17.2907
+        },
+        {
+          "text": "mist",
+          "t0": 17.3017,
+          "t1": 17.6207
+        }
+      ]
+    },
+    {
+      "id": "s7_vapor_cloud",
+      "text": "Those tiny droplets instantly evaporate into an oxygen-rich vapor cloud.",
+      "t0": 17.85,
+      "t1": 21.6878,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Those",
+          "t0": 17.862,
+          "t1": 18.1053
+        },
+        {
+          "text": "tiny",
+          "t0": 18.1164,
+          "t1": 18.4151
+        },
+        {
+          "text": "droplets",
+          "t0": 18.4261,
+          "t1": 18.8574
+        },
+        {
+          "text": "instantly",
+          "t0": 18.8685,
+          "t1": 19.2778
+        },
+        {
+          "text": "evaporate",
+          "t0": 19.2888,
+          "t1": 19.8087
+        },
+        {
+          "text": "into",
+          "t0": 19.8198,
+          "t1": 20.0963
+        },
+        {
+          "text": "an",
+          "t0": 20.1073,
+          "t1": 20.2511
+        },
+        {
+          "text": "oxygen-rich",
+          "t0": 20.2732,
+          "t1": 20.9479
+        },
+        {
+          "text": "vapor",
+          "t0": 20.959,
+          "t1": 21.2687
+        },
+        {
+          "text": "cloud",
+          "t0": 21.2798,
+          "t1": 21.6558
+        }
+      ]
+    },
+    {
+      "id": "s8_fireball_ignite",
+      "text": "One touch from the tumbling rag ignites a roaring fireball.",
+      "t0": 22.08,
+      "t1": 24.7788,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "One",
+          "t0": 22.092,
+          "t1": 22.3542
+        },
+        {
+          "text": "touch",
+          "t0": 22.3651,
+          "t1": 22.6055
+        },
+        {
+          "text": "from",
+          "t0": 22.6164,
+          "t1": 22.7366
+        },
+        {
+          "text": "the",
+          "t0": 22.7475,
+          "t1": 22.824
+        },
+        {
+          "text": "tumbling",
+          "t0": 22.8349,
+          "t1": 23.2172
+        },
+        {
+          "text": "rag",
+          "t0": 23.2282,
+          "t1": 23.4795
+        },
+        {
+          "text": "ignites",
+          "t0": 23.4904,
+          "t1": 23.8072
+        },
+        {
+          "text": "a",
+          "t0": 23.8182,
+          "t1": 23.8582
+        },
+        {
+          "text": "roaring",
+          "t0": 23.8619,
+          "t1": 24.2115
+        },
+        {
+          "text": "fireball",
+          "t0": 24.2224,
+          "t1": 24.7468
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,51 @@
+[Script Info]
+Title: how-bomb-disposal-suit-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:00.93,Default,,0,0,0,,Strapping into 80
+Dialogue: 0,0:00:00.93,0:00:01.73,Default,,0,0,0,,pounds of heavy
+Dialogue: 0,0:00:01.73,0:00:02.45,Default,,0,0,0,,armor a bomb
+Dialogue: 0,0:00:02.45,0:00:03.42,Default,,0,0,0,,technician faces
+Dialogue: 0,0:00:03.42,0:00:04.38,Default,,0,0,0,,a live explosive
+Dialogue: 0,0:00:04.63,0:00:05.31,Default,,0,0,0,,When it blows
+Dialogue: 0,0:00:05.31,0:00:06.41,Default,,0,0,0,,fire-resistant Nomex
+Dialogue: 0,0:00:06.41,0:00:07.18,Default,,0,0,0,,fabric blocks
+Dialogue: 0,0:00:07.18,0:00:07.67,Default,,0,0,0,,the blistering
+Dialogue: 0,0:00:07.67,0:00:08.34,Default,,0,0,0,,flash of heat
+Dialogue: 0,0:00:08.65,0:00:09.68,Default,,0,0,0,,Woven Kevlar layers
+Dialogue: 0,0:00:09.68,0:00:10.57,Default,,0,0,0,,catch supersonic
+Dialogue: 0,0:00:10.57,0:00:11.47,Default,,0,0,0,,shrapnel before it
+Dialogue: 0,0:00:11.47,0:00:12.16,Default,,0,0,0,,can pierce skin
+Dialogue: 0,0:00:12.41,0:00:13.30,Default,,0,0,0,,A thick visor
+Dialogue: 0,0:00:13.30,0:00:14.09,Default,,0,0,0,,and angled chest
+Dialogue: 0,0:00:14.09,0:00:14.74,Default,,0,0,0,,plate deflect
+Dialogue: 0,0:00:14.74,0:00:15.34,Default,,0,0,0,,bigger shards
+Dialogue: 0,0:00:15.34,0:00:16.17,Default,,0,0,0,,away from vital
+Dialogue: 0,0:00:16.17,0:00:16.61,Default,,0,0,0,,organs
+Dialogue: 0,0:00:16.93,0:00:17.71,Default,,0,0,0,,Yet even full
+Dialogue: 0,0:00:17.71,0:00:18.64,Default,,0,0,0,,armor cannot stop
+Dialogue: 0,0:00:18.64,0:00:19.35,Default,,0,0,0,,the explosion's
+Dialogue: 0,0:00:19.35,0:00:20.01,Default,,0,0,0,,deadliest hidden
+Dialogue: 0,0:00:20.01,0:00:20.25,Default,,0,0,0,,threat
+Dialogue: 0,0:00:20.66,0:00:21.23,Default,,0,0,0,,An invisible
+Dialogue: 0,0:00:21.23,0:00:22.18,Default,,0,0,0,,supersonic pressure
+Dialogue: 0,0:00:22.18,0:00:23.24,Default,,0,0,0,,wave passes straight
+Dialogue: 0,0:00:23.24,0:00:23.80,Default,,0,0,0,,through the suit
+Dialogue: 0,0:00:24.16,0:00:24.97,Default,,0,0,0,,Too close and
+Dialogue: 0,0:00:24.97,0:00:26.13,Default,,0,0,0,,it violently squeezes
+Dialogue: 0,0:00:26.13,0:00:26.88,Default,,0,0,0,,air-filled lungs
+Dialogue: 0,0:00:26.88,0:00:27.89,Default,,0,0,0,,and ruptures eardrums
+Dialogue: 0,0:00:28.21,0:00:28.66,Default,,0,0,0,,That is why
+Dialogue: 0,0:00:28.66,0:00:29.46,Default,,0,0,0,,bomb techs still
+Dialogue: 0,0:00:29.46,0:00:30.32,Default,,0,0,0,,rely on safe
+Dialogue: 0,0:00:30.32,0:00:31.31,Default,,0,0,0,,distance to survive

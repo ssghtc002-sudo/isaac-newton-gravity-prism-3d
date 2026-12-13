@@ -1,0 +1,464 @@
+{
+  "episode": "how-crossbow-launches-bolt",
+  "audio_version": "v1_crossbow_launches_bolt_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_limb_draw",
+      "text": "Pulling a crossbow string back bends two stiff fiberglass limbs tight.",
+      "t0": 0.08,
+      "t1": 3.5037,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pulling",
+          "t0": 0.092,
+          "t1": 0.4013
+        },
+        {
+          "text": "a",
+          "t0": 0.4128,
+          "t1": 0.4586
+        },
+        {
+          "text": "crossbow",
+          "t0": 0.4701,
+          "t1": 0.9513
+        },
+        {
+          "text": "string",
+          "t0": 0.9627,
+          "t1": 1.2376
+        },
+        {
+          "text": "back",
+          "t0": 1.2491,
+          "t1": 1.4897
+        },
+        {
+          "text": "bends",
+          "t0": 1.5011,
+          "t1": 1.7417
+        },
+        {
+          "text": "two",
+          "t0": 1.7532,
+          "t1": 1.9709
+        },
+        {
+          "text": "stiff",
+          "t0": 1.9823,
+          "t1": 2.3146
+        },
+        {
+          "text": "fiberglass",
+          "t0": 2.326,
+          "t1": 2.9217
+        },
+        {
+          "text": "limbs",
+          "t0": 2.9332,
+          "t1": 3.1738
+        },
+        {
+          "text": "tight",
+          "t0": 3.1852,
+          "t1": 3.4717
+        }
+      ]
+    },
+    {
+      "id": "s2_elastic_limbs",
+      "text": "That pull packs huge elastic energy into the limbs, not the string.",
+      "t0": 3.74,
+      "t1": 7.1104,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 3.752,
+          "t1": 3.9614
+        },
+        {
+          "text": "pull",
+          "t0": 3.973,
+          "t1": 4.1358
+        },
+        {
+          "text": "packs",
+          "t0": 4.1474,
+          "t1": 4.4266
+        },
+        {
+          "text": "huge",
+          "t0": 4.4382,
+          "t1": 4.6941
+        },
+        {
+          "text": "elastic",
+          "t0": 4.7057,
+          "t1": 5.1826
+        },
+        {
+          "text": "energy",
+          "t0": 5.2407,
+          "t1": 5.6246
+        },
+        {
+          "text": "into",
+          "t0": 5.6362,
+          "t1": 5.8456
+        },
+        {
+          "text": "the",
+          "t0": 5.8572,
+          "t1": 5.9502
+        },
+        {
+          "text": "limbs",
+          "t0": 5.9619,
+          "t1": 6.3224
+        },
+        {
+          "text": "not",
+          "t0": 6.3922,
+          "t1": 6.6132
+        },
+        {
+          "text": "the",
+          "t0": 6.6248,
+          "t1": 6.7062
+        },
+        {
+          "text": "string",
+          "t0": 6.7179,
+          "t1": 7.0784
+        }
+      ]
+    },
+    {
+      "id": "s3_steel_latch",
+      "text": "The taut string locks behind a steel latch, holding hundreds of pounds still.",
+      "t0": 7.42,
+      "t1": 11.0625,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 7.432,
+          "t1": 7.594
+        },
+        {
+          "text": "taut",
+          "t0": 7.6056,
+          "t1": 7.8023
+        },
+        {
+          "text": "string",
+          "t0": 7.8138,
+          "t1": 8.0915
+        },
+        {
+          "text": "locks",
+          "t0": 8.1031,
+          "t1": 8.3923
+        },
+        {
+          "text": "behind",
+          "t0": 8.4039,
+          "t1": 8.751
+        },
+        {
+          "text": "a",
+          "t0": 8.7626,
+          "t1": 8.8026
+        },
+        {
+          "text": "steel",
+          "t0": 8.8089,
+          "t1": 9.1213
+        },
+        {
+          "text": "latch",
+          "t0": 9.1329,
+          "t1": 9.4569
+        },
+        {
+          "text": "holding",
+          "t0": 9.4916,
+          "t1": 9.7693
+        },
+        {
+          "text": "hundreds",
+          "t0": 9.7808,
+          "t1": 10.2205
+        },
+        {
+          "text": "of",
+          "t0": 10.2321,
+          "t1": 10.3247
+        },
+        {
+          "text": "pounds",
+          "t0": 10.3362,
+          "t1": 10.6718
+        },
+        {
+          "text": "still",
+          "t0": 10.6834,
+          "t1": 11.0305
+        }
+      ]
+    },
+    {
+      "id": "s4_calm_aim",
+      "text": "Now the shooter aims calmly without fighting that heavy draw weight.",
+      "t0": 11.42,
+      "t1": 14.3939,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 11.432,
+          "t1": 11.6723
+        },
+        {
+          "text": "the",
+          "t0": 11.6838,
+          "t1": 11.7525
+        },
+        {
+          "text": "shooter",
+          "t0": 11.7639,
+          "t1": 12.1416
+        },
+        {
+          "text": "aims",
+          "t0": 12.1645,
+          "t1": 12.3819
+        },
+        {
+          "text": "calmly",
+          "t0": 12.3934,
+          "t1": 12.8054
+        },
+        {
+          "text": "without",
+          "t0": 12.8168,
+          "t1": 13.1945
+        },
+        {
+          "text": "fighting",
+          "t0": 13.206,
+          "t1": 13.5264
+        },
+        {
+          "text": "that",
+          "t0": 13.5378,
+          "t1": 13.6408
+        },
+        {
+          "text": "heavy",
+          "t0": 13.6523,
+          "t1": 13.8926
+        },
+        {
+          "text": "draw",
+          "t0": 13.9041,
+          "t1": 14.1101
+        },
+        {
+          "text": "weight",
+          "t0": 14.1215,
+          "t1": 14.3619
+        }
+      ]
+    },
+    {
+      "id": "s5_trigger_drop",
+      "text": "Squeezing the trigger drops the steel catch in one millisecond.",
+      "t0": 14.92,
+      "t1": 17.8382,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Squeezing",
+          "t0": 14.932,
+          "t1": 15.4432
+        },
+        {
+          "text": "the",
+          "t0": 15.4546,
+          "t1": 15.5227
+        },
+        {
+          "text": "trigger",
+          "t0": 15.5341,
+          "t1": 15.8181
+        },
+        {
+          "text": "drops",
+          "t0": 15.8295,
+          "t1": 16.1589
+        },
+        {
+          "text": "the",
+          "t0": 16.1703,
+          "t1": 16.2612
+        },
+        {
+          "text": "steel",
+          "t0": 16.2725,
+          "t1": 16.6361
+        },
+        {
+          "text": "catch",
+          "t0": 16.6474,
+          "t1": 16.8974
+        },
+        {
+          "text": "in",
+          "t0": 16.9087,
+          "t1": 16.9996
+        },
+        {
+          "text": "one",
+          "t0": 17.011,
+          "t1": 17.2041
+        },
+        {
+          "text": "millisecond",
+          "t0": 17.2155,
+          "t1": 17.8062
+        }
+      ]
+    },
+    {
+      "id": "s6_limbs_snap",
+      "text": "The bent limbs snap straight, whipping a steel-tipped bolt down the rail.",
+      "t0": 18.24,
+      "t1": 21.4324,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 18.252,
+          "t1": 18.3899
+        },
+        {
+          "text": "bent",
+          "t0": 18.4014,
+          "t1": 18.6312
+        },
+        {
+          "text": "limbs",
+          "t0": 18.6427,
+          "t1": 18.884
+        },
+        {
+          "text": "snap",
+          "t0": 18.8955,
+          "t1": 19.1942
+        },
+        {
+          "text": "straight",
+          "t0": 19.2057,
+          "t1": 19.5504
+        },
+        {
+          "text": "whipping",
+          "t0": 19.6423,
+          "t1": 19.8951
+        },
+        {
+          "text": "a",
+          "t0": 19.9066,
+          "t1": 19.9526
+        },
+        {
+          "text": "steel-tipped",
+          "t0": 19.964,
+          "t1": 20.4696
+        },
+        {
+          "text": "bolt",
+          "t0": 20.4812,
+          "t1": 20.7109
+        },
+        {
+          "text": "down",
+          "t0": 20.7224,
+          "t1": 20.9522
+        },
+        {
+          "text": "the",
+          "t0": 20.9637,
+          "t1": 21.0327
+        },
+        {
+          "text": "rail",
+          "t0": 21.0442,
+          "t1": 21.4004
+        }
+      ]
+    },
+    {
+      "id": "s7_300_mph",
+      "text": "It rockets out at over 300 miles per hour.",
+      "t0": 21.8,
+      "t1": 24.338,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 21.812,
+          "t1": 22.0074
+        },
+        {
+          "text": "rockets",
+          "t0": 22.0189,
+          "t1": 22.3522
+        },
+        {
+          "text": "out",
+          "t0": 22.3636,
+          "t1": 22.513
+        },
+        {
+          "text": "at",
+          "t0": 22.5245,
+          "t1": 22.628
+        },
+        {
+          "text": "over",
+          "t0": 22.6395,
+          "t1": 22.8579
+        },
+        {
+          "text": "300 miles",
+          "t0": 22.8694,
+          "t1": 23.8233
+        },
+        {
+          "text": "per",
+          "t0": 23.8348,
+          "t1": 24.0186
+        },
+        {
+          "text": "hour",
+          "t0": 24.0301,
+          "t1": 24.306
+        }
+      ]
+    }
+  ]
+}

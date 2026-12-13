@@ -1,0 +1,235 @@
+{
+  "episode_slug": "how-parachute-opens-works",
+  "episode_number": 26,
+  "season": 2,
+  "title": "How a Parachute Opens Without Ripping Apart",
+  "duration_s": 29.0,
+  "lighting_mode": "Mode C - High-Altitude Blue Sky Drop Zone (10,000 ft above Cumulus Clouds & Patchwork Farmland)",
+  "verified_blender_version": "5.3.0",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_files_in_assets": true,
+    "blocked_domains_violated": false,
+    "polyhaven_metal_plate_excluded": true,
+    "ambientcg_paintedmetal012_excluded": true,
+    "ambientcg_metal058c_excluded": true,
+    "budget_limit_mb": 15.0,
+    "total_staged_bytes": 8467816,
+    "total_staged_mb": 8.468,
+    "staged_glb_count": 13,
+    "stray_cameras_lights_total": 0,
+    "all_dry_run_passed": true
+  },
+  "diegetic_branding_note": "Apply physical stencil 'AIRBORNE // GOYAL S MO' on the navy/orange parachute container rig pack (BRAND_PACK_OFFSET) and main canopy center rib (BRAND_CANOPY_RIB_OFFSET); zero 2D overlays.",
+  "materials_engineer_warning": "OVERRIDE parachute_contract.ASSET_IDS['pbr_grommet_steel']: NEVER load Poly Haven 'metal_plate' (diamond tread). Use warm-cached smooth brushed stainless AmbientCG 'Metal038' / 'Metal049A' (or matte 'Metal009') for slider corner grommets, 3-ring hardware, curved pin, and ripcord handle.",
+  "warm_cached_hdris_4k": {
+    "primary_high_altitude_blue_sky": {
+      "source": "polyhaven", "id": "kloofendal_48d_partly_cloudy_puresky", "res": "4k", "format": "exr", "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "res_px": [4096, 2048], "size_mb": 75.64,
+      "loader": "cc0_assets.apply_hdri_world('kloofendal_48d_partly_cloudy_puresky', res='4k', strength=1.15)"
+    },
+    "secondary_open_clear_sky": {
+      "source": "polyhaven", "id": "kloppenheim_06_puresky", "res": "4k", "format": "exr", "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "res_px": [4096, 2048], "size_mb": 73.95,
+      "loader": "cc0_assets.apply_hdri_world('kloppenheim_06_puresky', res='4k', strength=1.05)"
+    }
+  },
+  "warm_cached_pbr_2k": {
+    "ripstop_parachute_nylon_and_slider": [
+      {"source": "polyhaven", "id": "fabric_pattern_07", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/fabric_pattern_07_2k", "use": "Primary 9-cell ram-air zero-porosity ripstop nylon canopy panels (navy/orange/white tint + subtle translucency)"},
+      {"source": "polyhaven", "id": "fabric_pattern_05", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/fabric_pattern_05_2k", "use": "Rectangular ripstop cloth slider square (golden-amber highlight weave) & pilot chute fabric"},
+      {"source": "ambientcg", "id": "Fabric004", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric004_2K-JPG", "use": "Fine micro-grid ripstop nylon normal/roughness detail for Beat 2B macro slider closeup"},
+      {"source": "ambientcg", "id": "Fabric080", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric080_2K-JPG", "use": "Skydiver aerodynamic nylon jumpsuit shell"},
+      {"source": "ambientcg", "id": "Fabric031", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric031_2K-JPG", "use": "Main deployment bag (D-bag) & pilot-chute mesh trim"}
+    ],
+    "woven_harness_webbing_and_container": [
+      {"source": "ambientcg", "id": "Fabric018", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Fabric018_2K-JPG", "use": "Heavy Type-7 / Type-8 nylon harness webbing straps, chest strap, leg straps & risers"},
+      {"source": "polyhaven", "id": "denim_fabric_06", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/denim_fabric_06_2k", "use": "1000D Cordura navy/orange parachute container rig pack shell"}
+    ],
+    "braided_dacron_spectra_suspension_lines": [
+      {"source": "ambientcg", "id": "Rope001", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Rope001_2K-JPG", "use": "Primary braided Dacron/Spectra A/B/C/D suspension lines & steering toggle lines"},
+      {"source": "ambientcg", "id": "Rope002", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Rope002_2K-JPG", "use": "Pilot-chute kill-line bridle webbing & closing loop cord"}
+    ],
+    "brushed_stainless_grommet_and_3ring_steel": [
+      {"source": "ambientcg", "id": "Metal038", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal038_2K-JPG", "use": "Smooth brushed 316 stainless steel for 4 slider corner grommets, curved closing pin & ripcord handle"},
+      {"source": "ambientcg", "id": "Metal049A", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal049A_2K-JPG", "use": "Forged stainless steel 3-ring release rings, carabiners & riser shackles"},
+      {"source": "ambientcg", "id": "Metal009", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG", "use": "Dark anodized hardware for harness friction adapters & altimeter bezel"}
+    ],
+    "helmet_gloves_boots_trim": [
+      {"source": "ambientcg", "id": "Plastic012A", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic012A_2K-JPG", "use": "Matte carbon/composite full-face skydiving helmet shell & buckle housings"},
+      {"source": "ambientcg", "id": "Rubber004", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Rubber004_2K-JPG", "use": "Visor gasket, goggle seal, boot outsole & stow rubber bands"},
+      {"source": "ambientcg", "id": "Leather034D", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Leather034D_2K-JPG", "use": "Tactical skydiving gloves & reinforced harness pads"}
+    ],
+    "patchwork_aerial_farmland_terrain": [
+      {"source": "polyhaven", "id": "aerial_rocks_04", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k", "use": "High-altitude drop-zone terrain base relief (Z=-180m)"},
+      {"source": "polyhaven", "id": "aerial_grass_rock", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_grass_rock_2k", "use": "Aerial green drop-zone pastures & tree-lined ridges"},
+      {"source": "polyhaven", "id": "farm_furrows", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/farm_furrows_2k", "use": "Plowed patchwork crop field tiles visible beneath cumulus cloud deck"},
+      {"source": "polyhaven", "id": "farm_soil", "res": "2k", "cache_dir": "/tmp/studio_cc0_cache/textures_ph/farm_soil_2k", "use": "Alternating dark tilled farmland parcels"},
+      {"source": "ambientcg", "id": "Grass004", "res": "2K-JPG", "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Grass004_2K-JPG", "use": "Sunlit green agricultural field patchwork"}
+    ]
+  },
+  "staged_3d_models": [
+    {
+      "filename": "skydiver_helmet_visor.glb", "path": "episodes/how-parachute-opens-works/assets/skydiver_helmet_visor.glb", "role": "hero_skydiver_fullface_helmet",
+      "source": "blendkit", "source_id": "380114db-6f84-4ca7-809e-ab073a0ae356", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Full-Face Aero Skydiving Helmet (8 meshes: shell, polycarbonate visor, liner, chin vent, pivot bolts)",
+      "size_mb": 0.966, "meshes": 8, "verts": 20402, "polys": 49600, "dry_run": "PASSED",
+      "mesh_names": ["button", "button.002", "button.003", "button.004", "helmet_base", "inner.001", "net", "visor"],
+      "bbox_min_m": [-0.1308, -0.1738, 0.0], "bbox_max_m": [0.1308, 0.1738, 0.265], "dimensions_m": [0.2616, 0.3476, 0.265],
+      "orientation": "Faces -Y (matching MPFB2 human -Y forward); +Z up; real Cookie-G4 aero proportions (0.265m tall)",
+      "pivot": "Bottom-center grounded at Z=0.0 (X=0, Y=0)",
+      "material_slots": ["helmet", "helmet_black", "inner_fabric", "metal_helmet_net"],
+      "usage": "Parent to MPFB2 skydiver head bone; override 'helmet' with glossy navy/orange composite PBR and 'visor' with clear anti-fog polycarbonate glass (shadow-ray bypass)."
+    },
+    {
+      "filename": "skydiver_sport_goggles.glb", "path": "episodes/how-parachute-opens-works/assets/skydiver_sport_goggles.glb", "role": "prop_skydiver_goggles",
+      "source": "blendkit", "source_id": "e6eeb6ee-cd4b-4f9c-bb7c-450377bcc39b", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Wrap-Around Sport Skydiving Goggles / Eyewear (7 meshes: frame, wrap lens, hinge hardware)",
+      "size_mb": 0.53, "meshes": 7, "verts": 11996, "polys": 23213, "dry_run": "PASSED",
+      "mesh_names": ["Cylinder", "Plane", "Plane.001", "Plane.002", "Plane.003", "Plane.004", "Vert"],
+      "bbox_min_m": [-0.081, -0.087, -0.0251], "bbox_max_m": [0.081, 0.087, 0.0251], "dimensions_m": [0.162, 0.1741, 0.0501],
+      "orientation": "Lens span along X (0.162m W), depth along Y (0.174m), +Z up",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Material.002", "Material.003", "Matte black.001", "glass.002", "steel.002"],
+      "usage": "Optional open-face skydiving eyewear or inside-visor tactical goggles on MPFB2 skydiver face."
+    },
+    {
+      "filename": "parachute_container_rig.glb", "path": "episodes/how-parachute-opens-works/assets/parachute_container_rig.glb", "role": "hero_parachute_container_pack",
+      "source": "blendkit", "source_id": "639cf1dc-24e8-46db-a181-6082910b72c2", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Sculpted Parachute Container Rig Pack (real 35x25x54cm sport container silhouette)",
+      "size_mb": 0.803, "meshes": 1, "verts": 20558, "polys": 23998, "dry_run": "PASSED",
+      "mesh_names": ["Parachute_Container_Rig"],
+      "bbox_min_m": [-0.1752, -0.1268, 0.0], "bbox_max_m": [0.1752, 0.1268, 0.54], "dimensions_m": [0.3505, 0.2535, 0.54],
+      "orientation": "Upright +Z (0.540m tall x 0.351m wide x 0.254m deep); rotate +90 deg X to lie flat on belly-to-earth skydiver back at PACK_POS",
+      "pivot": "Bottom-center grounded at Z=0.0 (X=0, Y=0)",
+      "material_slots": ["backpack"],
+      "usage": "Hero sport parachute container rig worn on skydiver's back (navy/orange 1000D Cordura PBR + physical 'AIRBORNE // GOYAL S MO' stencil + curved closing pin flap)."
+    },
+    {
+      "filename": "slider_grommet_eyelet.glb", "path": "episodes/how-parachute-opens-works/assets/slider_grommet_eyelet.glb", "role": "hero_slider_corner_grommet",
+      "source": "printables", "source_id": "579887", "license": "Printables Standard Digital",
+      "source_name": "Rolled-Lip Stainless #8/#10 Parachute Slider Corner Grommet Eyelet (CAD STL)",
+      "size_mb": 0.091, "meshes": 1, "verts": 2500, "polys": 5000, "dry_run": "PASSED",
+      "mesh_names": ["Slider_Grommet_Eyelet"],
+      "bbox_min_m": [-0.019, -0.019, -0.0063], "bbox_max_m": [0.019, 0.019, 0.0063], "dimensions_m": [0.038, 0.038, 0.0127],
+      "orientation": "Circular ring bore aligned along Z axis (38mm OD x 12.7mm flange thickness) so vertical suspension line groups pass cleanly through Z bore",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Mat_Slider_Stainless_Steel"],
+      "usage": "Instance 4x at the 4 corners of the rectangular ripstop cloth slider (Beat 2B 82mm f/1.8 macro hero!); apply brushed stainless AmbientCG Metal038."
+    },
+    {
+      "filename": "harness_riser_shackle.glb", "path": "episodes/how-parachute-opens-works/assets/harness_riser_shackle.glb", "role": "hero_3ring_riser_shackle",
+      "source": "blendkit", "source_id": "14761546-78e6-450e-b51f-ac5ea0680aa3", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "High-Strength Forged Steel Riser Shackle & Clevis Pin (4 meshes)",
+      "size_mb": 0.593, "meshes": 4, "verts": 15078, "polys": 17798, "dry_run": "PASSED",
+      "mesh_names": ["Bolt", "Bolt.001", "Cylinder", "Nut"],
+      "bbox_min_m": [-0.034, -0.0135, -0.0338], "bbox_max_m": [0.034, 0.0135, 0.0338], "dimensions_m": [0.068, 0.0271, 0.0677],
+      "orientation": "U-bow upright +Z (0.068m H x 0.068m W x 0.027m D), clevis pin along X",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["iron", "iron.blue", "iron.red"],
+      "usage": "Instance 2x at left/right shoulder 3-ring riser junctions (RISER_TOP_Z=0.56m) connecting main risers to harness shoulders; override with Metal049A stainless."
+    },
+    {
+      "filename": "harness_carabiner.glb", "path": "episodes/how-parachute-opens-works/assets/harness_carabiner.glb", "role": "prop_riser_carabiner",
+      "source": "blendkit", "source_id": "5082ea09-d983-422a-b985-a37bf0c0bc08", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Forged Steel Parachute/Climbing Carabiner",
+      "size_mb": 0.334, "meshes": 1, "verts": 8017, "polys": 12740, "dry_run": "PASSED",
+      "mesh_names": ["Carabiner"],
+      "bbox_min_m": [-0.0266, -0.0525, -0.0062], "bbox_max_m": [0.0266, 0.0525, 0.0062], "dimensions_m": [0.0532, 0.105, 0.0123],
+      "orientation": "Long axis along Y (0.105m L x 0.053m W x 0.012m thick), flat in XY plane",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Frozen white metal"],
+      "usage": "Riser rapid-link / harness attachment hardware at shoulder risers & reserve link junctions; apply Metal049A brushed steel."
+    },
+    {
+      "filename": "harness_dring_hardware.glb", "path": "episodes/how-parachute-opens-works/assets/harness_dring_hardware.glb", "role": "prop_ripcord_dring_adapter",
+      "source": "printables", "source_id": "415716", "license": "Printables Standard Digital",
+      "source_name": "Rounded Stainless D-Ring / Webbing Friction Adapter (CAD STL)",
+      "size_mb": 0.109, "meshes": 1, "verts": 2998, "polys": 6000, "dry_run": "PASSED",
+      "mesh_names": ["Harness_DRing_Hardware"],
+      "bbox_min_m": [-0.022, -0.029, -0.005], "bbox_max_m": [0.022, 0.029, 0.005], "dimensions_m": [0.044, 0.058, 0.01],
+      "orientation": "Flat in XY plane (0.044m W x 0.058m L x 0.010m thick)",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Mat_Harness_Brushed_Steel"],
+      "usage": "Chest/leg harness friction adapters & stainless steel ripcord D-ring handle hardware (RIPCORD_POS) with Metal038 brushed steel."
+    },
+    {
+      "filename": "harness_quick_buckle.glb", "path": "episodes/how-parachute-opens-works/assets/harness_quick_buckle.glb", "role": "prop_harness_strap_buckle",
+      "source": "blendkit", "source_id": "41f3bcb1-0c61-4126-ac9e-c29220484206", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Quick-Release Harness Buckle with Webbing Strap Stubs (4 meshes)",
+      "size_mb": 0.532, "meshes": 4, "verts": 12184, "polys": 23026, "dry_run": "PASSED",
+      "mesh_names": ["buckle_father.006", "buckle_mother.006", "strap_bottom.006", "strap_bottom.007"],
+      "bbox_min_m": [-0.0234, -0.09, -0.004], "bbox_max_m": [0.0234, 0.09, 0.004], "dimensions_m": [0.0469, 0.18, 0.008],
+      "orientation": "Strap axis along Y (0.180m L x 0.047m W x 0.008m thick)",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Fabric", "plastic_simple_black"],
+      "usage": "Mount on skydiver chest strap & waist harness; apply Fabric018 webbing & Metal009/Plastic012A buckle body."
+    },
+    {
+      "filename": "harness_chest_buckle.glb", "path": "episodes/how-parachute-opens-works/assets/harness_chest_buckle.glb", "role": "prop_chest_leg_buckle",
+      "source": "blendkit", "source_id": "23b72797-694e-4ff2-97fc-79a333e7eeae", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Side-Release Tactical Harness Buckle (2 meshes: male + female)",
+      "size_mb": 0.543, "meshes": 2, "verts": 12168, "polys": 19396, "dry_run": "PASSED",
+      "mesh_names": ["Plane", "male"],
+      "bbox_min_m": [-0.032, -0.0183, -0.0066], "bbox_max_m": [0.032, 0.0183, 0.0066], "dimensions_m": [0.064, 0.0367, 0.0131],
+      "orientation": "Long axis along X (0.064m L x 0.037m W x 0.013m thick)",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["Black Plastic"],
+      "usage": "Secondary quick-ejector chest/leg strap buckles on skydiver harness."
+    },
+    {
+      "filename": "skydiver_tactical_gloves.glb", "path": "episodes/how-parachute-opens-works/assets/skydiver_tactical_gloves.glb", "role": "hero_beat1a_gloved_hand",
+      "source": "blendkit", "source_id": "bba28c72-a684-4e66-be81-0db1f8245163", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Sculpted Tactical Skydiving Glove (single hand, mirror X for pair)",
+      "size_mb": 0.848, "meshes": 1, "verts": 20447, "polys": 31982, "dry_run": "PASSED",
+      "mesh_names": ["Skydiver_Tactical_Glove"],
+      "bbox_min_m": [-0.0685, -0.0605, 0.0], "bbox_max_m": [0.0685, 0.0605, 0.22], "dimensions_m": [0.1371, 0.1211, 0.22],
+      "orientation": "Wrist-to-fingertip length along +Z (0.220m tall)",
+      "pivot": "Wrist cuff grounded at Z=0.0",
+      "material_slots": ["3DModel_Custom"],
+      "usage": "Hero Beat 1A macro gloved hand pulling the metal ripcord handle (mirror scale X=-1 for opposite hand); apply Leather034D PBR."
+    },
+    {
+      "filename": "skydiver_boots.glb", "path": "episodes/how-parachute-opens-works/assets/skydiver_boots.glb", "role": "prop_skydiver_jump_boots",
+      "source": "blendkit", "source_id": "bf65aff9-8556-4a82-b17d-10d0f61e6315", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Lace-Up Airborne Jump Boots (pair: left & right meshes)",
+      "size_mb": 1.445, "meshes": 2, "verts": 36774, "polys": 43723, "dry_run": "PASSED",
+      "mesh_names": ["boots", "boots.001"],
+      "bbox_min_m": [-0.227, -0.1961, 0.0], "bbox_max_m": [0.227, 0.1961, 0.27], "dimensions_m": [0.4539, 0.3922, 0.27],
+      "orientation": "Standing pair +Z up (0.270m ankle-boot height), soles flat on Z=0",
+      "pivot": "Soles grounded at Z=0.0 (X=0, Y=0)",
+      "material_slots": ["Procedural milletary boots", "plastic", "plastic BOOTS"],
+      "usage": "Separate left/right boot meshes and parent to MPFB2 skydiver foot bones; apply Leather034D & Rubber004 sole PBR."
+    },
+    {
+      "filename": "wrist_altimeter.glb", "path": "episodes/how-parachute-opens-works/assets/wrist_altimeter.glb", "role": "prop_skydiver_wrist_altimeter",
+      "source": "polyhaven", "source_id": "digital_wrist_watch", "license": "CC0",
+      "source_name": "Digital Wrist Altimeter / Watch (4 meshes: case, glass lens, straps, clasp)",
+      "size_mb": 0.433, "meshes": 4, "verts": 11442, "polys": 10390, "dry_run": "PASSED",
+      "mesh_names": ["digital_wrist_watch", "digital_wrist_watch_clasp", "digital_wrist_watch_strap_a", "digital_wrist_watch_strap_b"],
+      "bbox_min_m": [-0.026, -0.1548, -0.0059], "bbox_max_m": [0.026, 0.1548, 0.0059], "dimensions_m": [0.052, 0.3095, 0.0119],
+      "orientation": "Case width along X (0.052m), strap length along Y (0.310m), dial face +Z",
+      "pivot": "Centered at (0, 0, 0)",
+      "material_slots": ["digital_wrist_watch", "digital_wrist_watch_glass"],
+      "usage": "Wrap/mount on skydiver left forearm wrist in Beat 1A/4B for authentic 10,000 ft drop-zone detail."
+    },
+    {
+      "filename": "jump_plane_cessna172.glb", "path": "episodes/how-parachute-opens-works/assets/jump_plane_cessna172.glb", "role": "env_distant_jump_plane",
+      "source": "blendkit", "source_id": "bf57181d-36c4-4da6-bad4-50384eff0f25", "license": "Blendkit Royalty-Free Commercial",
+      "source_name": "Cessna 172 High-Wing Jump Aircraft Exterior Airframe (7 meshes: body, glass, prop, cowling, gear)",
+      "size_mb": 1.24, "meshes": 7, "verts": 29423, "polys": 48570, "dry_run": "PASSED",
+      "mesh_names": ["body", "detail", "detail2", "engine", "engine2", "glass", "tire"],
+      "bbox_min_m": [-5.5, -4.0605, -1.1266], "bbox_max_m": [5.5, 4.0605, 1.1266], "dimensions_m": [11.0, 8.121, 2.2532],
+      "orientation": "True-scale 11.0m wingspan along X, nose pointing -Y (tail +Y), +Z up",
+      "pivot": "Airframe centered at (0, 0, 0)",
+      "material_slots": ["Glass", "Material.001", "Material.003", "metal", "plastic"],
+      "usage": "Place distant upper-background (e.g. X=-28, Y=+42, Z=+16m) banking gently away in Beat 1 establishing freefall depth."
+    }
+  ],
+  "assembly_notes": {
+    "skydiver_human": "Build real human skydiver via src/mpfb_characters.py (MPFB2 rigged human facing -Y, warm AgX skin grade, zero A-pose via force_rigify_fk_arms) wearing aerodynamic navy/orange jumpsuit (Fabric080 PBR) + staged skydiver_helmet_visor.glb, skydiver_sport_goggles.glb, parachute_container_rig.glb, skydiver_tactical_gloves.glb, skydiver_boots.glb, wrist_altimeter.glb, and harness hardware .glbs.",
+    "dynamic_canopy_and_slider": "Because Beat 2–4 require continuous inflation of 9 distinct ram-air airfoil cells (CANOPY_SPAN_M=7.40m, CANOPY_CHORD_M=2.65m), dynamic spreading of 4 braided suspension-line groups, and smooth sliding of the 0.68x0.52m rectangular ripstop slider from Z=3.45m to Z=0.58m, construct the animated ram-air canopy, cloth slider, spring pilot chute, and taut lines in hero_*.py (>= 24x48 smooth profiles + Solidify/Bevel) combined with 4x instanced slider_grommet_eyelet.glb and 2x harness_riser_shackle.glb."
+  }
+}

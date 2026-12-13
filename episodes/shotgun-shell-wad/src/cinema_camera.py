@@ -16,16 +16,20 @@ import shotgun_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Crisp 12-gauge recoil impulses at powder ignition & choke muzzle uncork (strictly zero at endpoints)
+# Crisp 12-gauge recoil impulses at ignition, muzzle uncork, chest slam & comedic floor-flop
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("powder_ignite", C.EV["powder_ignite"], 22, 0.0062, 0.30),
     ("muzzle_exit", C.EV["muzzle_exit"], 20, 0.0056, 0.34),
+    ("target_impact", C.EV["target_impact_start"] + 4, 18, 0.015, 0.36),
+    ("ragdoll_flop", C.EV["ragdoll_flop"], 18, 0.019, 0.28),
 )
 
 # 1-frame dense sampling windows covering impact onset through spring settle
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["powder_ignite"] - 1, C.EV["powder_ignite"] + 23),
     (C.EV["muzzle_exit"] - 1, C.EV["muzzle_exit"] + 21),
+    (C.EV["target_impact_start"] + 3, C.EV["target_impact_start"] + 23),
+    (C.EV["ragdoll_flop"] - 1, C.EV["ragdoll_flop"] + 19),
 )
 
 
@@ -36,19 +40,20 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0072,
+        max_amp_m=0.022,
         decay_k=2.8,
     )
 
 
 def collect_camera_keyframes() -> list[int]:
-    """Return sorted adaptive camera keyframes (`step=3` smooth one-take + 1f recoil windows)."""
-    return SA.collect_adaptive_keyframes(
+    """Return sorted adaptive camera keyframes (`step=3` smooth one-take + 1f recoil windows + Beat-4 QA locks)."""
+    base = SA.collect_adaptive_keyframes(
         total_frames=C.TOTAL_FRAMES,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         base_step=3,
         dense_windows=IMPACT_DENSE_WINDOWS,
     )
+    return sorted(set(base) | {745, 795, 822, 875, 935})
 
 
 def _apply_fcurve_interp(blocks: tuple[Any, ...], cut_frames: set[int]) -> tuple[int, int, int]:
@@ -101,10 +106,24 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.42
+        scene.render.motion_blur_shutter = 0.55
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in (C.HARD_CUT_PRE_FRAMES or ())}
+    target_root = bpy.data.objects.get("Shotgun_Target_Root")
+    target_arm = (
+        next((o for o in target_root.children_recursive if o.type == "ARMATURE"), None)
+        if target_root is not None else None
+    )
+    chest_by_frame: dict[int, tuple[float, float, float]] = {}
+    if target_arm is not None and scene is not None:
+        for fi in keyframes:
+            if fi > 700:
+                scene.frame_set(fi)
+                bpy.context.view_layer.update()
+                pb_ch = target_arm.pose.bones.get("spine_fk.003") or target_arm.pose.bones.get("chest")
+                cw = target_arm.matrix_world @ pb_ch.tail
+                chest_by_frame[fi] = (float(cw.x), float(cw.y), float(cw.z))
     prev_euler: tuple[float, float, float] | None = None
 
     for fi in keyframes:
@@ -123,7 +142,13 @@ def build_cinema_camera(col: Any) -> Any:
             roll_deg=float(pose["roll_deg"]),
             prev_euler=prev_euler,
         )
-        focus_dist = max(0.05, math.dist(shaken_loc, tgt))
+        if fi <= 700:
+            focus_pt = tgt
+        else:
+            w_f = C.smoothstep(700.0, 745.0, float(fi))
+            hero_pt = chest_by_frame.get(fi) or C.target_local_to_world(float(fi), (0.0, -0.04, 0.36))
+            focus_pt = tuple(C.lerp(tgt[j], hero_pt[j], w_f) for j in range(3))
+        focus_dist = max(0.05, math.dist(shaken_loc, focus_pt))
         cam_data.lens = float(pose["lens"])
         cam_data.dof.focus_distance = focus_dist
         cam_data.dof.aperture_fstop = float(pose["fstop"])

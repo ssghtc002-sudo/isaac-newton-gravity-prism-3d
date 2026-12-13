@@ -159,14 +159,18 @@ def _download_cached(url: str, dest: Path, expected_md5: str = "", timeout: int 
         digest = hashlib.md5(dest.read_bytes()).hexdigest()
         if digest.lower() == expected_md5.lower():
             return dest
-    tmp_dest = dest.with_suffix(dest.suffix + ".part")
+    import uuid as _uuid
+    tmp_dest = dest.with_suffix(f"{dest.suffix}.{os.getpid()}.{_uuid.uuid4().hex[:8]}.part")
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "*/*"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp, tmp_dest.open("wb") as out_f:
-        shutil.copyfileobj(resp, out_f, length=1024 * 1024)
-    if tmp_dest.stat().st_size == 0:
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp, tmp_dest.open("wb") as out_f:
+            shutil.copyfileobj(resp, out_f, length=1024 * 1024)
+        if tmp_dest.stat().st_size == 0:
+            raise RuntimeError(f"Downloaded empty 0-byte file from {url}")
+        tmp_dest.replace(dest)
+    except Exception:
         tmp_dest.unlink(missing_ok=True)
-        raise RuntimeError(f"Downloaded empty 0-byte file from {url}")
-    tmp_dest.replace(dest)
+        raise
     return dest
 
 
@@ -952,10 +956,21 @@ def build_pbr_material(
             t_met = _tex_node(maps["metallic"], non_color=True)
             nt.links.new(t_met.outputs["Color"], n_bsdf.inputs["Metallic"])
 
-    if "normal" in maps:
+    if box_projection:
+        # Tangent-space PBR normal maps cannot be fed into OBJECT-space NormalMap (forces +Z normals on vertical walls).
+        # Drive box-projection-safe surface relief via ShaderNodeBump from displacement/roughness instead.
+        bump_src = maps.get("displacement") or maps.get("roughness")
+        if bump_src and normal_strength > 1e-4:
+            t_bmp = _tex_node(bump_src, non_color=True)
+            n_bmp = nt.nodes.new("ShaderNodeBump")
+            n_bmp.inputs["Strength"].default_value = min(0.45, normal_strength * 0.35)
+            n_bmp.inputs["Distance"].default_value = 0.0025
+            nt.links.new(t_bmp.outputs["Color"], n_bmp.inputs["Height"])
+            nt.links.new(n_bmp.outputs["Normal"], n_bsdf.inputs["Normal"])
+    elif "normal" in maps:
         t_nor = _tex_node(maps["normal"], non_color=True)
         n_nmap = nt.nodes.new("ShaderNodeNormalMap")
-        n_nmap.space = "OBJECT" if box_projection else "TANGENT"
+        n_nmap.space = "TANGENT"
         n_nmap.inputs["Strength"].default_value = normal_strength
         nt.links.new(t_nor.outputs["Color"], n_nmap.inputs["Color"])
         nt.links.new(n_nmap.outputs["Normal"], n_bsdf.inputs["Normal"])

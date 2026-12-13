@@ -220,17 +220,23 @@ def _build_armory_bench(col: Any, bg_mats: dict[str, Any]) -> None:
 
 
 def _build_laser_and_floor(col: Any, bg_mats: dict[str, Any]) -> Any:
-    """Razor-flat horizontal bore-axis cyan laser reference line (Z=0.0, Y=+0.068m) + concrete floor."""
+    """Razor-flat horizontal bore-axis cyan laser strictly forward of muzzle (X >= MUZZLE_X, +X ONLY) + floor."""
+    x_start, x_end = C.MUZZLE_X + 0.004, 1.44
+    beam_len = x_end - x_start
     bm_las = bmesh.new()
-    bmesh.ops.create_cone(bm_las, cap_ends=True, cap_tris=False, segments=16, radius1=0.0012, radius2=0.0012, depth=2.50)
-    laser_obj = _link_mesh(col, "BG_Laser_AlignmentLine", bm_las, bg_mats["laser_line"], (0.28, 0.068, 0.0), (0.0, 90.0, 0.0))
+    bmesh.ops.create_cone(bm_las, cap_ends=True, cap_tris=False, segments=16, radius1=0.00095, radius2=0.00095, depth=beam_len)
+    laser_obj = _link_mesh(
+        col, "BG_Laser_AlignmentLine", bm_las, bg_mats["laser_line"],
+        (0.5 * (x_start + x_end), 0.0, C.BORE_Z), (0.0, 90.0, 0.0),
+    )
 
-    for tag, mx in (("Emitter", -0.88), ("Sensor", 1.44)):
-        _add_beveled_box(col, f"BG_Laser_{tag}_Mast", (0.028, 0.028, 0.34), bg_mats["column_steel"], (mx, 0.425, -0.14), 0.003)
-        _add_beveled_box(col, f"BG_Laser_{tag}_Arm", (0.024, 0.365, 0.024), bg_mats["rail_steel"], (mx, 0.245, 0.0), 0.002)
-        bm_opt = bmesh.new()
-        bmesh.ops.create_cone(bm_opt, cap_ends=True, cap_tris=False, segments=24, radius1=0.014, radius2=0.014, depth=0.055)
-        _link_mesh(col, f"BG_Laser_{tag}_Optic", bm_opt, bg_mats["rail_steel"], (mx, 0.068, 0.0), (0.0, 90.0, 0.0))
+    # Downrange optical zero-climb sensor mast strictly forward at X=+1.44m (ZERO rear emitter behind stock!)
+    mx = x_end
+    _add_beveled_box(col, "BG_Laser_Sensor_Mast", (0.028, 0.028, 0.34), bg_mats["column_steel"], (mx, 0.425, -0.14), 0.003)
+    _add_beveled_box(col, "BG_Laser_Sensor_Arm", (0.024, 0.425, 0.024), bg_mats["rail_steel"], (mx, 0.2125, 0.0), 0.002)
+    bm_opt = bmesh.new()
+    bmesh.ops.create_cone(bm_opt, cap_ends=True, cap_tris=False, segments=24, radius1=0.014, radius2=0.014, depth=0.055)
+    _link_mesh(col, "BG_Laser_Sensor_Optic", bm_opt, bg_mats["rail_steel"], (mx, 0.0, 0.0), (0.0, 90.0, 0.0))
 
     bm_fl = bmesh.new()
     bmesh.ops.create_grid(bm_fl, x_segments=12, y_segments=12, size=1.0)

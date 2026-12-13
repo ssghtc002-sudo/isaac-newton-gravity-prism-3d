@@ -1,0 +1,449 @@
+{
+  "episode": "how-bulletproof-glass-works",
+  "audio_version": "v1_bulletproof_glass_26s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 26.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1a_outer_shatter",
+      "text": "When a speeding bullet hits bulletproof glass, the hard outer layer shatters on purpose.",
+      "t0": 0.08,
+      "t1": 4.5579,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.092,
+          "t1": 0.2985
+        },
+        {
+          "text": "a",
+          "t0": 0.3107,
+          "t1": 0.3592
+        },
+        {
+          "text": "speeding",
+          "t0": 0.3714,
+          "t1": 0.748
+        },
+        {
+          "text": "bullet",
+          "t0": 0.7601,
+          "t1": 1.0881
+        },
+        {
+          "text": "hits",
+          "t0": 1.1002,
+          "t1": 1.3553
+        },
+        {
+          "text": "bulletproof",
+          "t0": 1.3675,
+          "t1": 1.9263
+        },
+        {
+          "text": "glass",
+          "t0": 1.9384,
+          "t1": 2.3879
+        },
+        {
+          "text": "the",
+          "t0": 2.4243,
+          "t1": 2.5215
+        },
+        {
+          "text": "hard",
+          "t0": 2.5337,
+          "t1": 2.8131
+        },
+        {
+          "text": "outer",
+          "t0": 2.8252,
+          "t1": 3.0924
+        },
+        {
+          "text": "layer",
+          "t0": 3.1046,
+          "t1": 3.384
+        },
+        {
+          "text": "shatters",
+          "t0": 3.3961,
+          "t1": 3.8213
+        },
+        {
+          "text": "on",
+          "t0": 3.8334,
+          "t1": 3.9914
+        },
+        {
+          "text": "purpose",
+          "t0": 4.0035,
+          "t1": 4.5259
+        }
+      ]
+    },
+    {
+      "id": "b1b_blunt_mushroom",
+      "text": "That crunch flattens the soft metal tip into a blunt mushroom.",
+      "t0": 4.74,
+      "t1": 7.8236,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 4.752,
+          "t1": 4.9812
+        },
+        {
+          "text": "crunch",
+          "t0": 4.9932,
+          "t1": 5.2948
+        },
+        {
+          "text": "flattens",
+          "t0": 5.3069,
+          "t1": 5.6928
+        },
+        {
+          "text": "the",
+          "t0": 5.7049,
+          "t1": 5.7893
+        },
+        {
+          "text": "soft",
+          "t0": 5.8014,
+          "t1": 6.1995
+        },
+        {
+          "text": "metal",
+          "t0": 6.2115,
+          "t1": 6.4648
+        },
+        {
+          "text": "tip",
+          "t0": 6.4769,
+          "t1": 6.7061
+        },
+        {
+          "text": "into",
+          "t0": 6.7181,
+          "t1": 6.9835
+        },
+        {
+          "text": "a",
+          "t0": 6.9955,
+          "t1": 7.0559
+        },
+        {
+          "text": "blunt",
+          "t0": 7.0679,
+          "t1": 7.3333
+        },
+        {
+          "text": "mushroom",
+          "t0": 7.3453,
+          "t1": 7.7916
+        }
+      ]
+    },
+    {
+      "id": "b2_hertzian_cone",
+      "text": "Next, the cracked glass spreads that deadly punch outward in a wide cone.",
+      "t0": 8.04,
+      "t1": 12.0837,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Next",
+          "t0": 8.052,
+          "t1": 8.5032
+        },
+        {
+          "text": "the",
+          "t0": 8.5764,
+          "t1": 8.6739
+        },
+        {
+          "text": "cracked",
+          "t0": 8.6861,
+          "t1": 9.0153
+        },
+        {
+          "text": "glass",
+          "t0": 9.0275,
+          "t1": 9.3446
+        },
+        {
+          "text": "spreads",
+          "t0": 9.3568,
+          "t1": 9.747
+        },
+        {
+          "text": "that",
+          "t0": 9.7592,
+          "t1": 9.9177
+        },
+        {
+          "text": "deadly",
+          "t0": 9.9299,
+          "t1": 10.2714
+        },
+        {
+          "text": "punch",
+          "t0": 10.2836,
+          "t1": 10.625
+        },
+        {
+          "text": "outward",
+          "t0": 10.686,
+          "t1": 11.1006
+        },
+        {
+          "text": "in",
+          "t0": 11.1128,
+          "t1": 11.2835
+        },
+        {
+          "text": "a",
+          "t0": 11.2957,
+          "t1": 11.3445
+        },
+        {
+          "text": "wide",
+          "t0": 11.3567,
+          "t1": 11.6737
+        },
+        {
+          "text": "cone",
+          "t0": 11.6859,
+          "t1": 12.0517
+        }
+      ]
+    },
+    {
+      "id": "b3_pvb_stretch",
+      "text": "Behind it, tough plastic layers between the glass stretch to soak up the force.",
+      "t0": 12.3,
+      "t1": 16.3346,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Behind",
+          "t0": 12.312,
+          "t1": 12.7608
+        },
+        {
+          "text": "it",
+          "t0": 12.7729,
+          "t1": 12.8942
+        },
+        {
+          "text": "tough",
+          "t0": 13.0519,
+          "t1": 13.2824
+        },
+        {
+          "text": "plastic",
+          "t0": 13.2945,
+          "t1": 13.7312
+        },
+        {
+          "text": "layers",
+          "t0": 13.7433,
+          "t1": 14.1072
+        },
+        {
+          "text": "between",
+          "t0": 14.1193,
+          "t1": 14.4225
+        },
+        {
+          "text": "the",
+          "t0": 14.4347,
+          "t1": 14.5075
+        },
+        {
+          "text": "glass",
+          "t0": 14.5196,
+          "t1": 14.8349
+        },
+        {
+          "text": "stretch",
+          "t0": 14.8471,
+          "t1": 15.2352
+        },
+        {
+          "text": "to",
+          "t0": 15.2474,
+          "t1": 15.3323
+        },
+        {
+          "text": "soak",
+          "t0": 15.3444,
+          "t1": 15.6234
+        },
+        {
+          "text": "up",
+          "t0": 15.6355,
+          "t1": 15.7447
+        },
+        {
+          "text": "the",
+          "t0": 15.7568,
+          "t1": 15.8296
+        },
+        {
+          "text": "force",
+          "t0": 15.8417,
+          "t1": 16.3026
+        }
+      ]
+    },
+    {
+      "id": "b4a_polycarb_bow",
+      "text": "Finally, a flexible polycarbonate sheet on the back bows outward like a trampoline.",
+      "t0": 16.64,
+      "t1": 21.0807,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Finally",
+          "t0": 16.652,
+          "t1": 17.2016
+        },
+        {
+          "text": "a",
+          "t0": 17.2504,
+          "t1": 17.2944
+        },
+        {
+          "text": "flexible",
+          "t0": 17.2993,
+          "t1": 17.8
+        },
+        {
+          "text": "polycarbonate",
+          "t0": 17.8122,
+          "t1": 18.5939
+        },
+        {
+          "text": "sheet",
+          "t0": 18.6061,
+          "t1": 18.9725
+        },
+        {
+          "text": "on",
+          "t0": 18.9969,
+          "t1": 19.0946
+        },
+        {
+          "text": "the",
+          "t0": 19.1068,
+          "t1": 19.1801
+        },
+        {
+          "text": "back",
+          "t0": 19.1923,
+          "t1": 19.4732
+        },
+        {
+          "text": "bows",
+          "t0": 19.4976,
+          "t1": 19.7785
+        },
+        {
+          "text": "outward",
+          "t0": 19.8152,
+          "t1": 20.1938
+        },
+        {
+          "text": "like",
+          "t0": 20.2182,
+          "t1": 20.4136
+        },
+        {
+          "text": "a",
+          "t0": 20.4258,
+          "t1": 20.4747
+        },
+        {
+          "text": "trampoline",
+          "t0": 20.4869,
+          "t1": 21.0487
+        }
+      ]
+    },
+    {
+      "id": "b4b_safe_trap",
+      "text": "It traps the flattened slug and every razor-sharp shard completely safely.",
+      "t0": 21.3,
+      "t1": 25.3155,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 21.312,
+          "t1": 21.4699
+        },
+        {
+          "text": "traps",
+          "t0": 21.482,
+          "t1": 21.7857
+        },
+        {
+          "text": "the",
+          "t0": 21.7978,
+          "t1": 21.8828
+        },
+        {
+          "text": "flattened",
+          "t0": 21.895,
+          "t1": 22.2836
+        },
+        {
+          "text": "slug",
+          "t0": 22.2958,
+          "t1": 22.6965
+        },
+        {
+          "text": "and",
+          "t0": 22.7087,
+          "t1": 22.903
+        },
+        {
+          "text": "every",
+          "t0": 22.9152,
+          "t1": 23.1824
+        },
+        {
+          "text": "razor-sharp",
+          "t0": 23.1945,
+          "t1": 23.8868
+        },
+        {
+          "text": "shard",
+          "t0": 23.8989,
+          "t1": 24.2754
+        },
+        {
+          "text": "completely",
+          "t0": 24.2876,
+          "t1": 24.7855
+        },
+        {
+          "text": "safely",
+          "t0": 24.7977,
+          "t1": 25.2835
+        }
+      ]
+    }
+  ]
+}

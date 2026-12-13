@@ -1,0 +1,509 @@
+{
+  "episode": "how-flamethrower-works",
+  "audio_version": "v1_flamethrower_28s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 28.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_hook",
+      "text": "When you squeeze a flamethrower's trigger, you aren't actually spraying burning gas.",
+      "t0": 0.08,
+      "t1": 3.8605,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 0.092,
+          "t1": 0.2666
+        },
+        {
+          "text": "you",
+          "t0": 0.2782,
+          "t1": 0.3714
+        },
+        {
+          "text": "squeeze",
+          "t0": 0.383,
+          "t1": 0.6973
+        },
+        {
+          "text": "a",
+          "t0": 0.7089,
+          "t1": 0.7671
+        },
+        {
+          "text": "flamethrower's",
+          "t0": 0.7788,
+          "t1": 1.4422
+        },
+        {
+          "text": "trigger",
+          "t0": 1.4539,
+          "t1": 1.8613
+        },
+        {
+          "text": "you",
+          "t0": 1.8846,
+          "t1": 2.0475
+        },
+        {
+          "text": "aren't",
+          "t0": 2.0592,
+          "t1": 2.2803
+        },
+        {
+          "text": "actually",
+          "t0": 2.3036,
+          "t1": 2.6994
+        },
+        {
+          "text": "spraying",
+          "t0": 2.711,
+          "t1": 3.0835
+        },
+        {
+          "text": "burning",
+          "t0": 3.0951,
+          "t1": 3.3745
+        },
+        {
+          "text": "gas",
+          "t0": 3.3861,
+          "t1": 3.8285
+        }
+      ]
+    },
+    {
+      "id": "s2_nitrogen",
+      "text": "Inside the backpack, pressurized nitrogen pushes down inside twin steel tanks.",
+      "t0": 4.08,
+      "t1": 8.5099,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 4.092,
+          "t1": 4.5247
+        },
+        {
+          "text": "the",
+          "t0": 4.5365,
+          "t1": 4.5949
+        },
+        {
+          "text": "backpack",
+          "t0": 4.6066,
+          "t1": 5.168
+        },
+        {
+          "text": "pressurized",
+          "t0": 5.2031,
+          "t1": 5.7996
+        },
+        {
+          "text": "nitrogen",
+          "t0": 5.8113,
+          "t1": 6.2791
+        },
+        {
+          "text": "pushes",
+          "t0": 6.2908,
+          "t1": 6.6533
+        },
+        {
+          "text": "down",
+          "t0": 6.6651,
+          "t1": 6.9341
+        },
+        {
+          "text": "inside",
+          "t0": 6.9457,
+          "t1": 7.4369
+        },
+        {
+          "text": "twin",
+          "t0": 7.4486,
+          "t1": 7.741
+        },
+        {
+          "text": "steel",
+          "t0": 7.7527,
+          "t1": 8.0451
+        },
+        {
+          "text": "tanks",
+          "t0": 8.0568,
+          "t1": 8.4779
+        }
+      ]
+    },
+    {
+      "id": "s3_zero_o2",
+      "text": "With zero oxygen, fuel can never burn inside the tanks.",
+      "t0": 8.72,
+      "t1": 11.6978,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "With",
+          "t0": 8.732,
+          "t1": 8.9399
+        },
+        {
+          "text": "zero",
+          "t0": 8.9515,
+          "t1": 9.2749
+        },
+        {
+          "text": "oxygen",
+          "t0": 9.2864,
+          "t1": 9.7946
+        },
+        {
+          "text": "fuel",
+          "t0": 9.8293,
+          "t1": 10.095
+        },
+        {
+          "text": "can",
+          "t0": 10.1065,
+          "t1": 10.222
+        },
+        {
+          "text": "never",
+          "t0": 10.2336,
+          "t1": 10.4646
+        },
+        {
+          "text": "burn",
+          "t0": 10.4761,
+          "t1": 10.7187
+        },
+        {
+          "text": "inside",
+          "t0": 10.7302,
+          "t1": 11.1345
+        },
+        {
+          "text": "the",
+          "t0": 11.146,
+          "t1": 11.2153
+        },
+        {
+          "text": "tanks",
+          "t0": 11.2269,
+          "t1": 11.6658
+        }
+      ]
+    },
+    {
+      "id": "s4_gel_fuel",
+      "text": "Those tanks hold sticky, jelly-like fuel, not thin gasoline.",
+      "t0": 11.9,
+      "t1": 15.2041,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Those",
+          "t0": 11.912,
+          "t1": 12.1914
+        },
+        {
+          "text": "tanks",
+          "t0": 12.2031,
+          "t1": 12.4709
+        },
+        {
+          "text": "hold",
+          "t0": 12.4825,
+          "t1": 12.7038
+        },
+        {
+          "text": "sticky",
+          "t0": 12.7154,
+          "t1": 13.1346
+        },
+        {
+          "text": "jelly-like",
+          "t0": 13.2393,
+          "t1": 13.7516
+        },
+        {
+          "text": "fuel",
+          "t0": 13.7633,
+          "t1": 14.1475
+        },
+        {
+          "text": "not",
+          "t0": 14.2639,
+          "t1": 14.4386
+        },
+        {
+          "text": "thin",
+          "t0": 14.4502,
+          "t1": 14.6249
+        },
+        {
+          "text": "gasoline",
+          "t0": 14.6365,
+          "t1": 15.1721
+        }
+      ]
+    },
+    {
+      "id": "s5_valve_rope",
+      "text": "Squeezing the valve shoots a dense rope straight through the barrel.",
+      "t0": 15.42,
+      "t1": 18.1529,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Squeezing",
+          "t0": 15.432,
+          "t1": 15.9304
+        },
+        {
+          "text": "the",
+          "t0": 15.9419,
+          "t1": 15.9999
+        },
+        {
+          "text": "valve",
+          "t0": 16.0115,
+          "t1": 16.2433
+        },
+        {
+          "text": "shoots",
+          "t0": 16.2549,
+          "t1": 16.5678
+        },
+        {
+          "text": "a",
+          "t0": 16.5794,
+          "t1": 16.6374
+        },
+        {
+          "text": "dense",
+          "t0": 16.6489,
+          "t1": 16.9155
+        },
+        {
+          "text": "rope",
+          "t0": 16.9271,
+          "t1": 17.1357
+        },
+        {
+          "text": "straight",
+          "t0": 17.1473,
+          "t1": 17.4834
+        },
+        {
+          "text": "through",
+          "t0": 17.495,
+          "t1": 17.6225
+        },
+        {
+          "text": "the",
+          "t0": 17.6341,
+          "t1": 17.7152
+        },
+        {
+          "text": "barrel",
+          "t0": 17.7268,
+          "t1": 18.1209
+        }
+      ]
+    },
+    {
+      "id": "s6_muzzle_flare",
+      "text": "At the muzzle, a blazing flare ignites that rushing stream.",
+      "t0": 18.5,
+      "t1": 21.1553,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "At",
+          "t0": 18.512,
+          "t1": 18.6985
+        },
+        {
+          "text": "the",
+          "t0": 18.7102,
+          "t1": 18.7685
+        },
+        {
+          "text": "muzzle",
+          "t0": 18.7801,
+          "t1": 19.1998
+        },
+        {
+          "text": "a",
+          "t0": 19.2231,
+          "t1": 19.2698
+        },
+        {
+          "text": "blazing",
+          "t0": 19.2814,
+          "t1": 19.6428
+        },
+        {
+          "text": "flare",
+          "t0": 19.6545,
+          "t1": 19.9109
+        },
+        {
+          "text": "ignites",
+          "t0": 19.9226,
+          "t1": 20.284
+        },
+        {
+          "text": "that",
+          "t0": 20.2957,
+          "t1": 20.4705
+        },
+        {
+          "text": "rushing",
+          "t0": 20.4822,
+          "t1": 20.7736
+        },
+        {
+          "text": "stream",
+          "t0": 20.7853,
+          "t1": 21.1233
+        }
+      ]
+    },
+    {
+      "id": "s7_arc_100ft",
+      "text": "Heavy gel slices through wind, arcing over a hundred feet.",
+      "t0": 21.3,
+      "t1": 24.1315,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Heavy",
+          "t0": 21.312,
+          "t1": 21.5988
+        },
+        {
+          "text": "gel",
+          "t0": 21.6103,
+          "t1": 21.8282
+        },
+        {
+          "text": "slices",
+          "t0": 21.8397,
+          "t1": 22.2985
+        },
+        {
+          "text": "through",
+          "t0": 22.31,
+          "t1": 22.5165
+        },
+        {
+          "text": "wind",
+          "t0": 22.528,
+          "t1": 22.8148
+        },
+        {
+          "text": "arcing",
+          "t0": 22.8491,
+          "t1": 23.1703
+        },
+        {
+          "text": "over",
+          "t0": 23.1818,
+          "t1": 23.3883
+        },
+        {
+          "text": "a",
+          "t0": 23.3998,
+          "t1": 23.4398
+        },
+        {
+          "text": "hundred",
+          "t0": 23.4457,
+          "t1": 23.8127
+        },
+        {
+          "text": "feet",
+          "t0": 23.8242,
+          "t1": 24.0995
+        }
+      ]
+    },
+    {
+      "id": "s8_concrete_stick",
+      "text": "When it splashes onto concrete, it sticks tight and keeps burning.",
+      "t0": 24.28,
+      "t1": 27.4341,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 24.292,
+          "t1": 24.4791
+        },
+        {
+          "text": "it",
+          "t0": 24.4908,
+          "t1": 24.5609
+        },
+        {
+          "text": "splashes",
+          "t0": 24.5726,
+          "t1": 25.0403
+        },
+        {
+          "text": "onto",
+          "t0": 25.052,
+          "t1": 25.3092
+        },
+        {
+          "text": "concrete",
+          "t0": 25.3209,
+          "t1": 25.8822
+        },
+        {
+          "text": "it",
+          "t0": 25.9172,
+          "t1": 26.0224
+        },
+        {
+          "text": "sticks",
+          "t0": 26.0342,
+          "t1": 26.3265
+        },
+        {
+          "text": "tight",
+          "t0": 26.3382,
+          "t1": 26.6305
+        },
+        {
+          "text": "and",
+          "t0": 26.6538,
+          "t1": 26.7591
+        },
+        {
+          "text": "keeps",
+          "t0": 26.7708,
+          "t1": 27.028
+        },
+        {
+          "text": "burning",
+          "t0": 27.0397,
+          "t1": 27.4021
+        }
+      ]
+    }
+  ]
+}

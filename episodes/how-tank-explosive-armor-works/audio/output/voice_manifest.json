@@ -1,0 +1,534 @@
+{
+  "episode": "how-tank-explosive-armor-works",
+  "audio_version": "v1_era_armor_30s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 30.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_rpg_mach25",
+      "text": "An RPG hits a tank and fires a solid copper spear past Mach twenty-five.",
+      "t0": 0.06,
+      "t1": 4.3599,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "An",
+          "t0": 0.072,
+          "t1": 0.3269
+        },
+        {
+          "text": "RPG",
+          "t0": 0.338,
+          "t1": 0.9032
+        },
+        {
+          "text": "hits",
+          "t0": 0.9143,
+          "t1": 1.136
+        },
+        {
+          "text": "a",
+          "t0": 1.1471,
+          "t1": 1.2025
+        },
+        {
+          "text": "tank",
+          "t0": 1.2136,
+          "t1": 1.5571
+        },
+        {
+          "text": "and",
+          "t0": 1.5793,
+          "t1": 1.6791
+        },
+        {
+          "text": "fires",
+          "t0": 1.6901,
+          "t1": 2.067
+        },
+        {
+          "text": "a",
+          "t0": 2.0891,
+          "t1": 2.1334
+        },
+        {
+          "text": "solid",
+          "t0": 2.1445,
+          "t1": 2.5435
+        },
+        {
+          "text": "copper",
+          "t0": 2.5546,
+          "t1": 2.8871
+        },
+        {
+          "text": "spear",
+          "t0": 2.8982,
+          "t1": 3.1863
+        },
+        {
+          "text": "past",
+          "t0": 3.1974,
+          "t1": 3.4967
+        },
+        {
+          "text": "Mach",
+          "t0": 3.5077,
+          "t1": 3.674
+        },
+        {
+          "text": "twenty-five",
+          "t0": 3.6851,
+          "t1": 4.3279
+        }
+      ]
+    },
+    {
+      "id": "s2_ordinary_steel",
+      "text": "That razor-thin jet punches straight through ordinary steel tank armor.",
+      "t0": 4.46,
+      "t1": 7.8653,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 4.472,
+          "t1": 4.6917
+        },
+        {
+          "text": "razor-thin",
+          "t0": 4.7027,
+          "t1": 5.186
+        },
+        {
+          "text": "jet",
+          "t0": 5.197,
+          "t1": 5.4167
+        },
+        {
+          "text": "punches",
+          "t0": 5.4277,
+          "t1": 5.8231
+        },
+        {
+          "text": "straight",
+          "t0": 5.8341,
+          "t1": 6.1416
+        },
+        {
+          "text": "through",
+          "t0": 6.1526,
+          "t1": 6.4383
+        },
+        {
+          "text": "ordinary",
+          "t0": 6.4602,
+          "t1": 6.8557
+        },
+        {
+          "text": "steel",
+          "t0": 6.8667,
+          "t1": 7.2182
+        },
+        {
+          "text": "tank",
+          "t0": 7.2292,
+          "t1": 7.5148
+        },
+        {
+          "text": "armor",
+          "t0": 7.5257,
+          "t1": 7.8333
+        }
+      ]
+    },
+    {
+      "id": "s3_bolted_bricks",
+      "text": "So tanks bolt angled explosive bricks right onto their outside hull.",
+      "t0": 7.98,
+      "t1": 11.3992,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "So",
+          "t0": 7.992,
+          "t1": 8.2236
+        },
+        {
+          "text": "tanks",
+          "t0": 8.2347,
+          "t1": 8.5325
+        },
+        {
+          "text": "bolt",
+          "t0": 8.5435,
+          "t1": 8.8082
+        },
+        {
+          "text": "angled",
+          "t0": 8.8413,
+          "t1": 9.1392
+        },
+        {
+          "text": "explosive",
+          "t0": 9.1502,
+          "t1": 9.6906
+        },
+        {
+          "text": "bricks",
+          "t0": 9.7017,
+          "t1": 9.9554
+        },
+        {
+          "text": "right",
+          "t0": 9.9664,
+          "t1": 10.2311
+        },
+        {
+          "text": "onto",
+          "t0": 10.2421,
+          "t1": 10.4958
+        },
+        {
+          "text": "their",
+          "t0": 10.5069,
+          "t1": 10.6944
+        },
+        {
+          "text": "outside",
+          "t0": 10.7054,
+          "t1": 11.0805
+        },
+        {
+          "text": "hull",
+          "t0": 11.0915,
+          "t1": 11.3672
+        }
+      ]
+    },
+    {
+      "id": "s4_sandwich_plates",
+      "text": "Each brick sandwiches thin explosive between two flat steel plates.",
+      "t0": 11.5,
+      "t1": 14.883,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Each",
+          "t0": 11.512,
+          "t1": 11.7756
+        },
+        {
+          "text": "brick",
+          "t0": 11.7866,
+          "t1": 11.9843
+        },
+        {
+          "text": "sandwiches",
+          "t0": 11.9953,
+          "t1": 12.5335
+        },
+        {
+          "text": "thin",
+          "t0": 12.5445,
+          "t1": 12.6982
+        },
+        {
+          "text": "explosive",
+          "t0": 12.7092,
+          "t1": 13.2584
+        },
+        {
+          "text": "between",
+          "t0": 13.2694,
+          "t1": 13.5879
+        },
+        {
+          "text": "two",
+          "t0": 13.5989,
+          "t1": 13.8735
+        },
+        {
+          "text": "flat",
+          "t0": 13.8955,
+          "t1": 14.1701
+        },
+        {
+          "text": "steel",
+          "t0": 14.1811,
+          "t1": 14.4666
+        },
+        {
+          "text": "plates",
+          "t0": 14.4776,
+          "t1": 14.851
+        }
+      ]
+    },
+    {
+      "id": "s5_pierce_detonate",
+      "text": "When the copper spear pierces in, it detonates that hidden charge.",
+      "t0": 15.0,
+      "t1": 17.8804,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 15.012,
+          "t1": 15.1763
+        },
+        {
+          "text": "the",
+          "t0": 15.1872,
+          "t1": 15.2529
+        },
+        {
+          "text": "copper",
+          "t0": 15.2639,
+          "t1": 15.5486
+        },
+        {
+          "text": "spear",
+          "t0": 15.5595,
+          "t1": 15.8333
+        },
+        {
+          "text": "pierces",
+          "t0": 15.8443,
+          "t1": 16.2385
+        },
+        {
+          "text": "in",
+          "t0": 16.2495,
+          "t1": 16.4904
+        },
+        {
+          "text": "it",
+          "t0": 16.5452,
+          "t1": 16.6328
+        },
+        {
+          "text": "detonates",
+          "t0": 16.6437,
+          "t1": 17.038
+        },
+        {
+          "text": "that",
+          "t0": 17.0489,
+          "t1": 17.1803
+        },
+        {
+          "text": "hidden",
+          "t0": 17.1913,
+          "t1": 17.4213
+        },
+        {
+          "text": "charge",
+          "t0": 17.4322,
+          "t1": 17.8484
+        }
+      ]
+    },
+    {
+      "id": "s6_flyer_plates",
+      "text": "The blast hurls both angled plates sliding sideways across the jet's path.",
+      "t0": 17.98,
+      "t1": 21.6701,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 17.992,
+          "t1": 18.1343
+        },
+        {
+          "text": "blast",
+          "t0": 18.1453,
+          "t1": 18.4519
+        },
+        {
+          "text": "hurls",
+          "t0": 18.4628,
+          "t1": 18.7475
+        },
+        {
+          "text": "both",
+          "t0": 18.7585,
+          "t1": 18.9884
+        },
+        {
+          "text": "angled",
+          "t0": 18.9993,
+          "t1": 19.3169
+        },
+        {
+          "text": "plates",
+          "t0": 19.3278,
+          "t1": 19.5906
+        },
+        {
+          "text": "sliding",
+          "t0": 19.6016,
+          "t1": 19.9629
+        },
+        {
+          "text": "sideways",
+          "t0": 19.9739,
+          "t1": 20.5323
+        },
+        {
+          "text": "across",
+          "t0": 20.5542,
+          "t1": 20.9045
+        },
+        {
+          "text": "the",
+          "t0": 20.9155,
+          "t1": 21.0031
+        },
+        {
+          "text": "jet's",
+          "t0": 21.014,
+          "t1": 21.2549
+        },
+        {
+          "text": "path",
+          "t0": 21.2659,
+          "t1": 21.6381
+        }
+      ]
+    },
+    {
+      "id": "s7_chops_spear",
+      "text": "Moving steel continuously chops the copper spear into scattered pieces.",
+      "t0": 21.78,
+      "t1": 25.3046,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Moving",
+          "t0": 21.792,
+          "t1": 22.1224
+        },
+        {
+          "text": "steel",
+          "t0": 22.1335,
+          "t1": 22.4199
+        },
+        {
+          "text": "continuously",
+          "t0": 22.4308,
+          "t1": 23.0477
+        },
+        {
+          "text": "chops",
+          "t0": 23.0587,
+          "t1": 23.4002
+        },
+        {
+          "text": "the",
+          "t0": 23.4111,
+          "t1": 23.4882
+        },
+        {
+          "text": "copper",
+          "t0": 23.4993,
+          "t1": 23.8407
+        },
+        {
+          "text": "spear",
+          "t0": 23.8517,
+          "t1": 24.2042
+        },
+        {
+          "text": "into",
+          "t0": 24.2152,
+          "t1": 24.4245
+        },
+        {
+          "text": "scattered",
+          "t0": 24.4355,
+          "t1": 24.788
+        },
+        {
+          "text": "pieces",
+          "t0": 24.799,
+          "t1": 25.2726
+        }
+      ]
+    },
+    {
+      "id": "s8_intact_hull",
+      "text": "Those broken fragments splatter harmlessly off the thick main hull underneath.",
+      "t0": 25.42,
+      "t1": 28.9356,
+      "rate": "+10%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Those",
+          "t0": 25.432,
+          "t1": 25.6956
+        },
+        {
+          "text": "broken",
+          "t0": 25.7066,
+          "t1": 26.0033
+        },
+        {
+          "text": "fragments",
+          "t0": 26.0143,
+          "t1": 26.4208
+        },
+        {
+          "text": "splatter",
+          "t0": 26.4317,
+          "t1": 26.7503
+        },
+        {
+          "text": "harmlessly",
+          "t0": 26.7613,
+          "t1": 27.4095
+        },
+        {
+          "text": "off",
+          "t0": 27.4205,
+          "t1": 27.5963
+        },
+        {
+          "text": "the",
+          "t0": 27.6072,
+          "t1": 27.6841
+        },
+        {
+          "text": "thick",
+          "t0": 27.6951,
+          "t1": 27.9588
+        },
+        {
+          "text": "main",
+          "t0": 27.9698,
+          "t1": 28.1456
+        },
+        {
+          "text": "hull",
+          "t0": 28.1565,
+          "t1": 28.3982
+        },
+        {
+          "text": "underneath",
+          "t0": 28.4202,
+          "t1": 28.9036
+        }
+      ]
+    }
+  ]
+}

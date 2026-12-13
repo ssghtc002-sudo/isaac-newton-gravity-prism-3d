@@ -1,0 +1,346 @@
+"""crossbow_contract.py — Episode #20 `how-crossbow-launches-bolt` Pure-Python SSOT (ZERO `bpy`, <= 345 lines)."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+EPISODE_SLUG = "how-crossbow-launches-bolt"
+AUDIO_VERSION = "v1_crossbow_launches_bolt_26s"
+FPS = 60
+TOTAL_FRAMES = 1560
+DURATION_S = TOTAL_FRAMES / FPS
+RES_X, RES_Y = 1080, 1920
+
+ASSET_IDS: dict[str, str] = {
+    "hdri_pine_range": "kloofendal_48d_partly_cloudy_puresky",
+    "pbr_pine_ground": "brown_mud_leaves_01",
+    "pbr_timber_bench": "stained_pine",
+    "pbr_anodized_gunmetal": "Metal038",
+    "pbr_brushed_aluminum": "Metal038",
+    "pbr_carbon_limb": "Fabric004",
+    "pbr_steel_latch": "Metal009",
+    "pbr_dyneema_string": "Rope001",
+    "pbr_target_straw": "ThatchedRoof001A",
+}
+
+# Canonical World Coordinates (Mode C Sunlit Pine Timber Archery Range; Ground Z=0, Crossbow aiming +X)
+GROUND_Z = 0.000
+SHOOTER_POS: tuple[float, float, float] = (-0.445, 0.000, 0.000)
+CROSSBOW_POS: tuple[float, float, float] = (0.000, 0.000, 1.380)
+RAIL_Z = 1.380
+RISER_X = 0.440
+LIMB_ROOT_Y = 0.045
+LIMB_CHORD_BRACE_M = 0.385
+LIMB_CHORD_DRAWN_M = 0.370
+LIMB_ANGLE_BRACE_DEG = 20.0
+LIMB_ANGLE_DRAWN_DEG = 43.0
+STRING_HALF_LEN_M = 0.4068        # Inextensible Dyneema half-string length (0.000 mm stretch)
+STRING_BRACE_X = 0.3045           # Exact brace resting string center X (0.000 mm exit continuity)
+STRING_LATCH_X = -0.0690          # Full-draw latched string center X (14.70 in / 0.3735 m power stroke)
+POWER_STROKE_M = STRING_BRACE_X - STRING_LATCH_X
+DRAW_WEIGHT_LBS = 200.0           # 200 lb (890 N) tactical recurve draw weight
+STORED_ENERGY_J = 174.0           # ~174 J elastic strain energy stored inside fiberglass limbs
+BOLT_SPEED_MPH = 305.0            # 305 mph (~447 fps / 136.3 m/s) launch velocity
+BOLT_LENGTH_M = 0.500             # 19.7 in carbon-shaft bolt with 100-grain steel field point
+BOLT_MASS_GRAINS = 400.0
+SEAR_DROP_MS = 0.8                # < 1 ms hardened 4140 steel catch drop
+
+LATCH_POS: tuple[float, float, float] = (STRING_LATCH_X, 0.000, RAIL_Z)
+TRIGGER_POS: tuple[float, float, float] = (-0.128, 0.000, 1.308)
+TARGET_POS: tuple[float, float, float] = (8.400, 0.000, 1.360)
+TARGET_RADIUS_M = 0.420
+BRAND_MARK = "GOYAL S MO X-BOW"
+BRAND_LOCAL_OFFSET: tuple[float, float, float] = (0.095, -0.0255, 1.318)
+
+# 4 Cinematic Beats (60 fps, 1560 frames = 26.00 s)
+BEATS: dict[str, tuple[int, int]] = {
+    "B1_LIMB_DRAW_ELASTIC_STORE": (1, 444),
+    "B2_STEEL_LATCH_CALM_AIM": (445, 890),
+    "B3_SEAR_DROP_LIMB_SNAP": (891, 1302),
+    "B4_BOLT_300MPH_BULLSEYE": (1303, 1560),
+}
+
+SUBSHOTS: tuple[tuple[str, int, int], ...] = (
+    ("1a_string_draw_limb_bend", 1, 222),
+    ("1b_elastic_energy_in_limbs", 223, 444),
+    ("2a_cnc_steel_latch_lock", 445, 682),
+    ("2b_calm_shooter_aim_hold", 683, 890),
+    ("3a_trigger_squeeze_sear_drop", 891, 1090),
+    ("3b_limbs_snap_bolt_rail_whip", 1091, 1302),
+    ("4_bolt_300mph_bullseye_thwack", 1303, 1560),
+)
+
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (444, 682, 890, 1090, 1302)
+
+# Frame-Accurate Event Dictionary (Locked +/- 1f to verified voice_manifest.json word boundaries)
+EV: dict[str, int] = {
+    "draw_start": 6,               # "Pulling" (f=6..24)
+    "limb_bend_peak": 90,          # "bends" (f=90..105) -> full flex through "tight" (f=191..208)
+    "elastic_glow_start": 225,     # "That pull" (f=225..248)
+    "elastic_glow_peak": 282,      # "elastic energy" (f=282..337)
+    "latch_cutaway_open": 446,     # "The taut string" (f=446..485)
+    "latch_clack_lock": 486,       # "locks" (f=486..503) -> "steel latch" (f=528..567)
+    "latch_cutaway_close": 676,    # Seals 100% before Beat 2B exterior calm aim
+    "calm_aim_settle": 730,        # "aims calmly" (f=730..769)
+    "breath_hold_start": 872,      # Tense breath hold after "weight." (f=848..862)
+    "trigger_cutaway_open": 891,   # Beat 3A CNC trigger-box macro opens
+    "trigger_squeeze_start": 896,  # "Squeezing" (f=896..927)
+    "bgm_silence_start": 932,      # 15.533s exact start of 300.0ms true 0.00000 silence on "trigger"
+    "bgm_resume": 950,             # 15.833s exact 300.0ms (18f) resume right on <1ms sear drop!
+    "trigger_sear_drop": 950,      # "drops" (f=950..970) -> steel catch clears in <1 ms
+    "trigger_cutaway_close": 1084, # Seals 100% before Beat 3B exterior limb snap
+    "limb_snap_start": 1134,       # "snap" (f=1134..1152) -> bent fiberglass limbs whip straight
+    "bolt_rail_launch": 1142,      # Bolt accelerates violently down the flight rail
+    "bolt_muzzle_exit": 1229,      # "bolt" (f=1229..1243) clears rail into 300+ mph flight
+    "bolt_doppler_pass": 1321,     # "rockets" (f=1321..1341) supersonic-style Doppler pass
+    "target_bullseye_hit": 1442,   # "hour." (f=1442..1458) -> dead-center bullseye *THWACK*
+}
+
+# Verbatim Director-Approved Voiceover (78 words, en-US-BrianNeural, rate=+5%, atempo=1.000)
+VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
+    {"id": "s1_limb_draw", "start_s": 0.08, "max_end_s": 3.60, "rate": "+5%",
+     "text": "Pulling a crossbow string back bends two stiff fiberglass limbs tight."},
+    {"id": "s2_elastic_limbs", "start_s": 3.74, "max_end_s": 7.28, "rate": "+5%",
+     "text": "That pull packs huge elastic energy into the limbs, not the string."},
+    {"id": "s3_steel_latch", "start_s": 7.42, "max_end_s": 11.22, "rate": "+5%",
+     "text": "The taut string locks behind a steel latch, holding hundreds of pounds still."},
+    {"id": "s4_calm_aim", "start_s": 11.42, "max_end_s": 14.62, "rate": "+5%",
+     "text": "Now the shooter aims calmly without fighting that heavy draw weight."},
+    {"id": "s5_trigger_drop", "start_s": 14.92, "max_end_s": 18.02, "rate": "+5%",
+     "text": "Squeezing the trigger drops the steel catch in one millisecond."},
+    {"id": "s6_limbs_snap", "start_s": 18.24, "max_end_s": 21.62, "rate": "+5%",
+     "text": "The bent limbs snap straight, whipping a steel-tipped bolt down the rail."},
+    {"id": "s7_300_mph", "start_s": 21.80, "max_end_s": 24.60, "rate": "+5%",
+     "text": "It rockets out at over 300 miles per hour."},
+)
+
+SUBTITLE_SPEC: dict[str, Any] = {
+    "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
+    "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
+    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
+}
+
+# 8 QA Hero Frames covering all 4 beats cleanly
+QA_HERO_FRAMES: tuple[int, ...] = (96, 312, 510, 780, 960, 1146, 1260, 1464)
+
+
+def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
+def lerp(a: float, b: float, t: float) -> float: return a + (b - a) * t
+def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: float) -> tuple[float, float, float]:
+    return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
+def smoothstep(e0: float, e1: float, x: float) -> float:
+    if e1 == e0: return 1.0 if x >= e1 else 0.0
+    t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
+    return t * t * (3.0 - 2.0 * t)
+
+
+def draw_progress(f: float) -> float:
+    """Normalized limb flex / draw factor [0..1] (explosive Beat 3B whip snap + damped brace oscillation)."""
+    f_draw0, f_lock = float(EV["draw_start"]), float(EV["latch_clack_lock"])
+    f_snap = float(EV["limb_snap_start"])
+    f_brace = f_snap + 44.0  # Rapid 44f power-stroke whip -> 50% snapped by f=1146, brace at f=1178
+    if f <= f_draw0:
+        return 0.0
+    if f < f_lock:
+        u = clamp((f - f_draw0) / max(1.0, f_lock - f_draw0), 0.0, 1.0)
+        return clamp(0.86 * smoothstep(0.0, 0.72, u) + 0.14 * smoothstep(0.72, 1.0, u), 0.0, 1.0)
+    if f < f_snap:
+        return 1.0
+    if f <= f_brace:
+        u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0)
+        return max(0.0, (1.0 - u) ** 2.2)
+    dt = (f - f_brace) / float(FPS)
+    return max(0.0, 0.055 * math.exp(-dt * 8.5) * abs(math.sin(dt * 58.0)))
+
+
+def limb_and_string_pose(f: float) -> dict[str, Any]:
+    """Exact inextensible-string & cantilevered fiberglass limb tip pose at frame `f`."""
+    d = draw_progress(f)
+    ang = math.radians(lerp(LIMB_ANGLE_BRACE_DEG, LIMB_ANGLE_DRAWN_DEG, d))
+    chord = lerp(LIMB_CHORD_BRACE_M, LIMB_CHORD_DRAWN_M, clamp(d, 0.0, 1.0))
+    tip_x = RISER_X - chord * math.sin(ang)
+    tip_y = LIMB_ROOT_Y + chord * math.cos(ang)
+    dx_sq = max(0.0, STRING_HALF_LEN_M * STRING_HALF_LEN_M - tip_y * tip_y)
+    str_x = tip_x - math.sqrt(dx_sq)
+    return {
+        "draw": d,
+        "tip_left": (tip_x, +tip_y, RAIL_Z),
+        "tip_right": (tip_x, -tip_y, RAIL_Z),
+        "string_center": (str_x, 0.0, RAIL_Z),
+        "limb_angle_deg": math.degrees(ang),
+        "draw_lbs": max(0.0, d) * DRAW_WEIGHT_LBS,
+    }
+
+
+def limb_elastic_glow(f: float) -> float:
+    """Diegetic internal limb flexural-strain glow [0..1] (peaks Beat 1B, fades to <=0.08 in Beat 2B, 0.0 on snap)."""
+    f0, f_snap = float(EV["elastic_glow_start"]), float(EV["limb_snap_start"])
+    if f < f0:
+        return 0.08 * smoothstep(float(EV["draw_start"]), f0, f)
+    if f < 460.0:
+        return clamp(0.08 + 0.92 * smoothstep(f0, float(EV["elastic_glow_peak"]), f), 0.0, 1.0)
+    if f < 890.0:
+        return lerp(1.0, 0.08, smoothstep(460.0, 680.0, f))
+    if f < f_snap:
+        return lerp(0.08, 0.42, smoothstep(1080.0, f_snap, f))
+    return max(0.0, 0.42 * (1.0 - smoothstep(f_snap, f_snap + 36.0, f)))
+
+
+def trigger_box_cutaway(f: float) -> float:
+    """Solid CNC trigger housing cutaway [0..1]: opens Beat 2A & Beat 3A, seals 100% before exterior snap."""
+    if float(EV["latch_cutaway_open"]) <= f <= float(EV["latch_cutaway_close"]):
+        a = smoothstep(float(EV["latch_cutaway_open"]), float(EV["latch_cutaway_open"]) + 24.0, f)
+        b = 1.0 - smoothstep(float(EV["latch_cutaway_close"]) - 24.0, float(EV["latch_cutaway_close"]), f)
+        return a * b
+    if float(EV["trigger_cutaway_open"]) <= f <= float(EV["trigger_cutaway_close"]):
+        a = smoothstep(float(EV["trigger_cutaway_open"]), float(EV["trigger_cutaway_open"]) + 16.0, f)
+        b = 1.0 - smoothstep(float(EV["trigger_cutaway_close"]) - 20.0, float(EV["trigger_cutaway_close"]), f)
+        return a * b
+    return 0.0
+
+
+def trigger_and_latch_state(f: float) -> dict[str, float]:
+    """Hardened 4140 steel latch rotation (44 deg), sear pawl drop [0..1], and trigger pull [0..1]."""
+    f_lock = float(EV["latch_clack_lock"])
+    f_sq = float(EV["trigger_squeeze_start"])
+    f_drop = float(EV["trigger_sear_drop"])
+    locked = smoothstep(f_lock - 10.0, f_lock, f)
+    pull = smoothstep(f_sq, f_drop, f) if f >= f_sq else 0.0
+    # <1 ms sear drop dramatized crisply over 4 frames at 60fps slow-mo macro
+    sear_drop = smoothstep(f_drop, f_drop + 4.0, f) if f >= f_drop else 0.0
+    latch_open_deg = lerp(0.0, 44.0, sear_drop)
+    return {"locked": locked * (1.0 - sear_drop), "trigger_pull": pull, "sear_drop": sear_drop, "latch_deg": latch_open_deg}
+
+
+def bolt_pose_at(f: float) -> dict[str, Any]:
+    """Deterministic steel-tipped carbon bolt nock/tip position, velocity & bullseye penetration depth."""
+    f_snap = float(EV["limb_snap_start"])
+    f_brace = f_snap + 44.0
+    f_exit = float(EV["bolt_muzzle_exit"])
+    f_hit = float(EV["target_bullseye_hit"])
+    if f <= f_snap:
+        nock_x = STRING_LATCH_X
+        z = RAIL_Z
+        vel_mph = 0.0
+        embedded = 0.0
+    elif f <= f_brace:
+        pose = limb_and_string_pose(f)
+        nock_x = pose["string_center"][0]
+        z = RAIL_Z
+        u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0)
+        vel_mph = BOLT_SPEED_MPH * (u ** 0.65)
+        embedded = 0.0
+    elif f <= f_exit:
+        u = clamp((f - f_brace) / max(1.0, f_exit - f_brace), 0.0, 1.0)
+        nock_x = lerp(STRING_BRACE_X, 0.560, u)
+        z = RAIL_Z
+        vel_mph = BOLT_SPEED_MPH
+        embedded = 0.0
+    elif f < f_hit:
+        u = clamp((f - f_exit) / max(1.0, f_hit - f_exit), 0.0, 1.0)
+        nock_x = lerp(0.560, TARGET_POS[0] - BOLT_LENGTH_M + 0.145, u)
+        z = lerp(RAIL_Z, TARGET_POS[2], u * u)
+        vel_mph = BOLT_SPEED_MPH * lerp(1.0, 0.96, u)
+        embedded = 0.0
+    else:
+        dt = (f - f_hit) / float(FPS)
+        nock_x = TARGET_POS[0] - BOLT_LENGTH_M + 0.145
+        z = TARGET_POS[2] + 0.005 * math.exp(-dt * 12.0) * math.sin(dt * 72.0)
+        vel_mph = 0.0
+        embedded = 1.0
+    return {
+        "nock": (nock_x, 0.0, z),
+        "tip": (nock_x + BOLT_LENGTH_M, 0.0, z),
+        "center": (nock_x + 0.5 * BOLT_LENGTH_M, 0.0, z),
+        "vel_mph": vel_mph,
+        "embedded": embedded,
+    }
+
+
+# 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
+# Strictly -Y looking +Y (180 deg axis); respects HARD_CUT_PRE_FRAMES = (444, 682, 890, 1090, 1302)
+_CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
+    # Shot 1A-1B (1..444): Tight dynamic front-3/4 telephoto macro (52-55mm) showcasing CNC cams, flexing glowing limbs & stencil
+    (1.0,    ( 1.34, -2.12, 1.58), ( 0.22,  0.00, 1.37), 52.0, 4.0, -0.5),
+    (222.0,  ( 1.18, -2.18, 1.68), ( 0.22,  0.00, 1.37), 53.0, 4.0, -0.2),
+    (312.0,  ( 0.94, -2.20, 1.68), ( 0.21,  0.00, 1.37), 54.0, 4.0,  0.3),
+    (444.0,  ( 0.82, -2.18, 1.66), ( 0.21,  0.00, 1.37), 54.0, 4.2,  0.0),
+    # Shot 2A (445..682): Ultra-matte pitch-obsidian CNC trigger cutaway — taut string locked inside rotary U-claw
+    (445.0,  (-0.09, -0.70, 1.37), (-0.09,  0.00, 1.35), 55.0, 4.6,  0.2),
+    (530.0,  (-0.09, -0.67, 1.37), (-0.09,  0.00, 1.35), 56.0, 4.6,  0.0),
+    (682.0,  (-0.09, -0.73, 1.38), (-0.09,  0.00, 1.35), 53.0, 4.8, -0.2),
+    # Shot 2B (683..890): Real tactical marksman calmly shouldering compound crossbow on sunlit pine range
+    (683.0,  (-0.05, -2.96, 1.50), (-0.05,  0.00, 1.40), 38.0, 3.6,  0.0),
+    (780.0,  (-0.04, -2.88, 1.49), (-0.05,  0.00, 1.40), 39.0, 3.4,  0.2),
+    (890.0,  (-0.05, -2.82, 1.48), (-0.05,  0.00, 1.40), 39.0, 3.4,  0.0),
+    # Shot 3A (891..1090): Gloved index finger trigger squeeze & <1 ms steel catch sear drop
+    (891.0,  (-0.095, -0.71, 1.36), (-0.095, 0.00, 1.345), 53.0, 4.6, -0.2),
+    (960.0,  (-0.095, -0.68, 1.36), (-0.095, 0.00, 1.345), 55.0, 4.6,  0.0),
+    (1090.0, (-0.095, -0.74, 1.37), (-0.095, 0.00, 1.350), 51.0, 4.8,  0.2),
+    # Shot 3B (1091..1302): Distinct rear-3/4 launch macro (stationary f=1091..1160 for tack-sharp stencil) -> bolt ride
+    (1091.0, (-0.66, -2.14, 1.62), ( 0.25,  0.00, 1.37), 52.0, 4.0,  0.0),
+    (1160.0, (-0.66, -2.14, 1.62), ( 0.25,  0.00, 1.37), 52.0, 4.0,  0.0),
+    (1245.0, ( 2.10, -1.26, 1.48), ( 1.25,  0.00, 1.38), 58.0, 2.4,  0.0),
+    (1302.0, ( 4.10, -1.24, 1.46), ( 3.20,  0.00, 1.38), 58.0, 2.4,  0.0),
+    # Shot 4 (1303..1560): Heroic 3/4 front-side bullseye impact (*THWACK*) showing rings & 14.5cm penetration
+    (1303.0, ( 6.94, -2.18, 1.45), ( 8.28,  0.00, 1.33), 41.5, 4.6,  0.2),
+    (1442.0, ( 7.02, -2.14, 1.45), ( 8.28,  0.00, 1.33), 42.0, 4.6,  0.0),
+    (1560.0, ( 7.06, -2.12, 1.45), ( 8.28,  0.00, 1.33), 42.5, 4.8,  0.0),
+)
+
+
+def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
+    t2, t3 = t * t, t * t * t
+    return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
+
+
+def camera_pose_at(f: float) -> dict[str, Any]:
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting HARD_CUT_PRE_FRAMES)."""
+    f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
+    cuts = (0.0, 444.0, 682.0, 890.0, 1090.0, 1302.0, float(TOTAL_FRAMES))
+    lo, hi = 0.0, float(TOTAL_FRAMES)
+    for a, b in zip(cuts, cuts[1:]):
+        if a < f <= b or (a == 0.0 and f <= b):
+            lo, hi = a, b
+            break
+    knots = tuple(k for k in _CAM_KNOTS if lo < k[0] <= hi or (lo == 0.0 and k[0] <= hi))
+    seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
+    k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
+    t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
+    loc = tuple(_catmull(k0[1][j], k1[1][j], k2[1][j], k3[1][j], t) for j in range(3))
+    tgt = tuple(_catmull(k0[2][j], k1[2][j], k2[2][j], k3[2][j], t) for j in range(3))
+    lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
+    fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 6.4)
+    roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
+    if 1091.0 <= f <= 1302.0:
+        if f <= 1160.0:
+            loc, tgt, lens, fstop, roll = (-0.66, -2.14, 1.62), (0.25, 0.0, 1.37), 52.0, 4.0, 0.0
+        else:
+            cx = max(0.24, bolt_pose_at(f)["center"][0])
+            lead_t = smoothstep(1160.0, 1228.0, f)
+            pan_t = smoothstep(1160.0, 1188.0, f)
+            loc = (lerp(-0.66, cx + 0.88, lead_t), lerp(-2.14, -1.26, lead_t), lerp(1.62, 1.47, lead_t))
+            tgt = (lerp(0.25, cx, pan_t), 0.0, lerp(1.37, RAIL_Z, pan_t))
+            lens = lerp(52.0, 56.0, lead_t)
+            fstop = lerp(4.0, 2.4, lead_t)
+            roll = 0.0
+    ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
+    return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
+
+
+def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+    """Active hero focus AABB per subshot for 8-corner 9:16 framing QA."""
+    if f <= 444.0:
+        return ((0.00, -0.34, 1.28), (0.48, 0.34, 1.46))
+    if f <= 682.0:
+        return ((-0.16, -0.04, 1.29), (0.00, 0.04, 1.41))
+    if f <= 890.0:
+        return ((-0.60, -0.24, 1.00), (0.48, 0.24, 1.76))
+    if f <= 1090.0:
+        return ((-0.17, -0.04, 1.28), (-0.01, 0.04, 1.41))
+    if f <= 1160.0:
+        return ((0.00, -0.30, 1.28), (0.48, 0.30, 1.46))
+    if f <= 1302.0:
+        cx = max(0.24, bolt_pose_at(f)["center"][0])
+        return ((cx - 0.24, -0.04, 1.33), (cx + 0.24, 0.04, 1.43))
+    return ((7.98, -0.38, 0.99), (8.56, 0.38, 1.74))

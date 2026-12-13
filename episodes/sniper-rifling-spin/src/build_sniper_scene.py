@@ -71,7 +71,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         shutter=0.42,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
-        exposure=-0.02,
+        exposure=-0.18,
     )
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
@@ -82,13 +82,13 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     scene.cycles.transmission_bounces = 12
     scene.cycles.glossy_bounces = 6
     scene.cycles.volume_bounces = 1
-    scene.cycles.volume_step_rate = 0.92
-    scene.cycles.volume_max_steps = 76
+    scene.cycles.volume_step_rate = 0.85
+    scene.cycles.volume_max_steps = 80
 
     studio_compositor.setup_agx_compositor(
         mode="cinema",
-        glare_threshold=1.65,
-        glare_size=0.45,
+        glare_threshold=1.55,
+        glare_size=0.44,
         glare_strength=0.22,
         dispersion=0.0,
         vignette_factor=0.10,
@@ -135,6 +135,16 @@ def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     return sorted(set(f for f in out if 1 <= f <= max_frame))
 
 
+def _print_material_audit() -> None:
+    print("=== DRY-RUN MESH & MATERIAL SLOT AUDIT ===", flush=True)
+    meshes = sorted((o for o in bpy.data.objects if o.type == "MESH"), key=lambda x: x.name)
+    for o in meshes:
+        slots = [f"{i}:{s.link}:{s.material.name if s.material else None}" for i, s in enumerate(o.material_slots)]
+        print(f"  {o.name:34s} | slots={slots}", flush=True)
+    stray = [m.name for m in bpy.data.materials if not m.name.startswith("Mat_")]
+    print(f"[Material Audit] total_meshes={len(meshes)}, stray_non_studio_mats={stray}", flush=True)
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -147,6 +157,7 @@ def main() -> int:
     ap.add_argument("--use-8bit", action="store_true")
     ap.add_argument("--save-blend", default="")
     ap.add_argument("--render-fps", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
     built = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)
@@ -156,6 +167,9 @@ def main() -> int:
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
+    if args.dry_run:
+        _print_material_audit()
+        return 0
 
     ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
     max_out_f = int(round(C.TOTAL_FRAMES / ratio)) if ratio != 1.0 else C.TOTAL_FRAMES

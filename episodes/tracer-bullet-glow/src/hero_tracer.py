@@ -214,14 +214,14 @@ def _build_picatinny_rail(col: Any, m_st: Any, hero_root: Any) -> Any:
     bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.00045, segments=2, affect="EDGES")
     return _finish_bm("Rifle_Picatinny_Rail", bm, m_st, col, parent=hero_root)
 
-def _add_engraving(col: Any, name: str, text: str, loc: tuple[float, float, float], size: float, font: Any, mat: Any, parent: Any) -> Any:
+def _add_engraving(col: Any, name: str, text: str, loc: tuple[float, float, float], size: float, font: Any, mat: Any, parent: Any, rot_x_deg: float = 90.0) -> Any:
     curve = bpy.data.curves.new(f"{name}_Curve", "FONT")
     curve.body, curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = text, float(size), 0.00042, 0.00005, 2
     curve.align_x, curve.align_y, curve.space_character = "CENTER", "CENTER", 1.05
     if font is not None:
         curve.font = font
     obj = bpy.data.objects.new(name, curve)
-    obj.location, obj.rotation_euler, obj.parent = loc, Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"), parent
+    obj.location, obj.rotation_euler, obj.parent = loc, Euler((math.radians(rot_x_deg), 0.0, 0.0), "XYZ"), parent
     _set_mat(obj, mat); col.objects.link(obj)
     return obj
 
@@ -269,9 +269,8 @@ def _build_fluted_barrel_and_muzzle(col: Any, mats: dict[str, Any], hero_root: A
     ep_font = Path(__file__).resolve().parents[1] / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf"
     font = next((bpy.data.fonts.load(str(p), check_existing=True) for p in (ep_font, Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")) if p.is_file()), None)
     m_br = _mat(mats, "brand_white")
-    brand_rec = _add_engraving(col, "Engraving_GoyalSMo_Receiver", "GOYAL S MO TRACER", (-0.146, -0.0108, 0.0250), 0.0040, font, m_br, hero_root)
-    brand_muz = _add_engraving(col, "Engraving_GoyalSMo_Muzzle", C.BRAND_MARK, C.MUZZLE_BRAND_POS, 0.0044, font, m_br, hero_root)
-    return {"barrel": barrel, "rail": rail, "window": window, "muzzle_brake": muzzle_brake, "brand": brand_rec, "brand_muzzle": brand_muz}
+    brand_rec = _add_engraving(col, "Engraving_GoyalSMo_Receiver", "GOYAL S MO TRACER", (-0.146, -0.0079, 0.0209), 0.0038, font, m_br, hero_root, rot_x_deg=110.0)
+    return {"barrel": barrel, "rail": rail, "window": window, "muzzle_brake": muzzle_brake, "brand": brand_rec}
 
 
 def _find_val_node(mat: Any, name: str) -> Any:
@@ -283,7 +282,7 @@ def _find_val_node(mat: Any, name: str) -> Any:
 def _animate_tracer_hero(bullet_root: Any, bullet_track: Any, bparts: dict[str, Any], breech: dict[str, Any], mats: dict[str, Any]) -> None:
     tf = C.TOTAL_FRAMES
     bolt_head = breech["bolt_head"]
-    kfs = SA.collect_adaptive_keyframes(tf, base_step=4, dense_windows=((1, 32), (252, 310), (465, 575), (730, 775)))
+    kfs = SA.collect_adaptive_keyframes(tf, base_step=4, dense_windows=((144, 195), (252, 310), (465, 575), (730, 775), (818, 915)))
     ign_node = _find_val_node(mats.get("sub_igniter_pellet"), "IgniterGlow")
     str_node = _find_val_node(mats.get("strontium_charge"), "StrontiumGlow")
 
@@ -295,13 +294,14 @@ def _animate_tracer_hero(bullet_root: Any, bullet_track: Any, bparts: dict[str, 
         bullet_track.location = (bx, 0.0, 0.0); bullet_track.keyframe_insert("location", frame=f)
         bparts["seal"].rotation_euler = (math.radians(140.0 * C.cutaway_open_factor(ff)), 0.0, 0.0)
         bparts["seal"].keyframe_insert("rotation_euler", frame=f)
-        lock_t = C.smoothstep(1.0, float(C.EV["chamber_lock"]), ff)
+        lock_t = C.smoothstep(145.0, float(C.EV["chamber_lock"]), ff)
         bolt_head.location, bolt_head.rotation_euler = (C.CASING_BASE_X - 0.004 + 0.003 * lock_t, 0.0, 0.0), (math.radians(30.0 * lock_t), 0.0, 0.0)
         bolt_head.keyframe_insert("location", frame=f); bolt_head.keyframe_insert("rotation_euler", frame=f)
+        hl = C.b1_tail_highlight(ff)
         if ign_node is not None:
-            ign_node.outputs[0].default_value = C.sub_igniter_glow(ff); ign_node.outputs[0].keyframe_insert("default_value", frame=f)
+            ign_node.outputs[0].default_value = max(C.sub_igniter_glow(ff), 0.075 * hl); ign_node.outputs[0].keyframe_insert("default_value", frame=f)
         if str_node is not None:
-            str_node.outputs[0].default_value = C.clamp(C.strontium_flame_len(ff) / 0.235, 0.0, 1.0); str_node.outputs[0].keyframe_insert("default_value", frame=f)
+            str_node.outputs[0].default_value = max(C.clamp(C.strontium_flame_len(ff) / 0.235, 0.0, 1.0), 0.042 * hl); str_node.outputs[0].keyframe_insert("default_value", frame=f)
 
     SA.set_fcurve_interp(bullet_root, interp="LINEAR", data_paths=("location", "rotation_euler"))
     SA.set_fcurve_interp(bullet_track, interp="LINEAR", data_paths=("location",))

@@ -23,6 +23,7 @@ _ensure_paths()
 
 import cinema_camera  # noqa: E402
 import hero_shotgun  # noqa: E402
+import hero_shotgun_target  # noqa: E402
 import hero_shotgun_vfx  # noqa: E402
 import shotgun_contract as C  # noqa: E402
 import shotgun_env  # noqa: E402
@@ -69,7 +70,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.42,
+        shutter=0.55,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
         exposure=-0.05,
@@ -107,6 +108,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     vfx_info = _resolve(hero_shotgun_vfx, "build_hero_shotgun_vfx", "build_hero_vfx", "build_shotgun_vfx")(
         col, mats, local_roots,
     )
+    target_info = hero_shotgun_target.build_shotgun_target(col, mats, local_roots)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
@@ -120,6 +122,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         "env": env_info,
         "shotgun": shotgun_info,
         "vfx": vfx_info,
+        "target": target_info,
         "camera": cam_obj,
     }
 
@@ -138,9 +141,60 @@ def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     return sorted(set(f for f in out if 1 <= f <= max_frame))
 
 
+def verify_wad_pellet_clearance(scene: Any) -> dict[str, Any]:
+    """Mathematical BVHTree proof: ZERO pellet-vs-wad intersections across barrel + f=500..850 (step=5)."""
+    from mathutils.bvhtree import BVHTree  # type: ignore[import-not-found]
+
+    wad_names = ("Wad_Gas_Seal", "Wad_Cushion", "Wad_Cup_Floor", "Wad_Petal_0", "Wad_Petal_1", "Wad_Petal_2", "Wad_Petal_3")
+    wad_objs = [bpy.data.objects[n] for n in wad_names]
+    pellets = [bpy.data.objects[f"Pellet_{i}"] for i in range(C.PELLET_COUNT)]
+    cup_base = bpy.data.objects["Wad_Cup_Base"]
+    check_frames = [1, 258, 390] + list(range(500, 855, 5))
+    hits, min_clr_m, worst_info, min_pp_m = 0, 1e9, (0, 0, ""), 1e9
+    for f in check_frames:
+        scene.frame_set(f)
+        deps = bpy.context.evaluated_depsgraph_get()
+        trees = []
+        for obj in wad_objs:
+            ev = obj.evaluated_get(deps)
+            me = ev.to_mesh()
+            verts = [ev.matrix_world @ v.co for v in me.vertices]
+            polys = [p.vertices[:] for p in me.polygons]
+            trees.append((obj.name, BVHTree.FromPolygons(verts, polys)))
+            ev.to_mesh_clear()
+        cup_inv = cup_base.evaluated_get(deps).matrix_world.inverted()
+        p_world = [p.evaluated_get(deps).matrix_world.translation.copy() for p in pellets]
+        for i, pc in enumerate(p_world):
+            for j in range(i + 1, len(p_world)):
+                min_pp_m = min(min_pp_m, (pc - p_world[j]).length - 2.0 * C.PELLET_RADIUS)
+            if f <= 525:
+                pl = cup_inv @ pc
+                r_loc = (pl.y * pl.y + pl.z * pl.z) ** 0.5
+                assert pl.x >= C.WAD_CUP_FLOOR_X + C.PELLET_RADIUS + 0.0006, f"f={f} P{i} x_local={pl.x*1000:.2f}mm behind floor margin"
+                assert r_loc <= C.WAD_CUP_INNER_R - C.PELLET_RADIUS - 0.0003, f"f={f} P{i} r_local={r_loc*1000:.2f}mm exceeds cup wall margin"
+            for wname, bvh in trees:
+                _, _, _, dist = bvh.find_nearest(pc)
+                clr = dist - C.PELLET_RADIUS
+                if clr < min_clr_m:
+                    min_clr_m, worst_info = clr, (f, i, wname)
+                if clr < 0.0:
+                    hits += 1
+                    print(f"[COLLISION FAIL] f={f} Pellet_{i} vs {wname}: clr={clr*1000:+.3f}mm", flush=True)
+    assert hits == 0, f"Pellet-vs-wad collision proof FAILED: {hits} intersections (worst {min_clr_m*1000:+.3f}mm at f={worst_info[0]} P{worst_info[1]} vs {worst_info[2]})"
+    assert min_pp_m >= 0.0, f"Pellet-vs-pellet overlap detected: {min_pp_m*1000:+.3f}mm"
+    print(
+        f"[COLLISION PROOF PASSED] 0 intersections across {len(check_frames)} frames (barrel + f=500..850 step=5) | "
+        f"min wad-pellet clearance={min_clr_m*1000:+.3f}mm (f={worst_info[0]} Pellet_{worst_info[1]} vs {worst_info[2]}) | "
+        f"min pellet-pellet gap={min_pp_m*1000:+.3f}mm",
+        flush=True,
+    )
+    return {"frames_checked": len(check_frames), "hits": hits, "min_clr_mm": min_clr_m * 1000.0, "min_pp_mm": min_pp_m * 1000.0}
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
+    ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--preview-frames", default="")
     ap.add_argument("--qa-frames", action="store_true")
     ap.add_argument("--frame-start", type=int, default=1)
@@ -160,6 +214,10 @@ def main() -> int:
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
+    if args.dry_run:
+        verify_wad_pellet_clearance(scene)
+        hero_shotgun_target.audit_target_dry_run(scene)
+        return 0
 
     ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
     max_out_f = int(round(C.TOTAL_FRAMES / ratio)) if ratio != 1.0 else C.TOTAL_FRAMES

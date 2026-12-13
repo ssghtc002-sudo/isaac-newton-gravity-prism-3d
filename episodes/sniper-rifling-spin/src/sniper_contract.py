@@ -20,6 +20,7 @@ ASSET_IDS: dict[str, str] = {
     "hdri_sky": "alps_field",
     "pbr_metal": "metal_plate",
     "pbr_rock": "aerial_rocks_04",
+    "pbr_burlap": "hessian_230",
 }
 
 # Verified Blendkit Native Mesh Bounds (/tmp/batch1_mesh_report.json)
@@ -217,9 +218,9 @@ def slipstream_alpha(f: float) -> float:
 # Unique Alpine One-Take Camera Knots: (frame, loc, tgt, lens_mm, fstop, roll_deg)
 # Sweeping ridge crane -> breech dive -> low sapphire rifling track -> muzzle pullback -> alpine flight chase
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   (-0.820, -0.860,  0.148), (-0.045, 0.0, -0.018), 36.5, 3.0,  4.2),
-    (24.0,  (-0.740, -0.780,  0.125), (-0.075, 0.0, -0.016), 38.0, 3.2,  3.4),
-    (52.0,  (-0.440, -0.460,  0.070), (-0.175, 0.0, -0.006), 42.0, 4.0,  2.2),
+    (1.0,   (-0.565, -0.605,  0.096), (-0.135, 0.0, -0.016), 40.0, 3.2,  3.6),
+    (24.0,  (-0.495, -0.525,  0.080), (-0.158, 0.0, -0.012), 41.5, 3.5,  2.8),
+    (52.0,  (-0.415, -0.435,  0.062), (-0.178, 0.0, -0.006), 43.0, 4.0,  2.0),
     (165.0, (-0.285, -0.495,  0.028), (-0.165, 0.0,  0.000), 42.0, 5.6, -3.0),
     (245.0, (-0.040, -0.405, -0.026), (-0.135, 0.0,  0.000), 44.0, 6.4, -9.0),
     (380.0, ( 0.115, -0.405, -0.020), ( 0.005, 0.0,  0.000), 44.0, 6.6, -9.5),
@@ -292,7 +293,7 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     """Smoothly blended active focal hero AABB for 9:16 8-corner framing & subtitle QA."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     bx, _ = bullet_pose(f)
-    b_ridge = ((-0.420, -0.045, -0.155), (0.300, 0.045, 0.140))
+    b_ridge = ((-0.340, -0.042, -0.110), (0.090, 0.042, 0.095))
     b_breech = ((-0.250, -0.032, -0.072), (-0.098, 0.032, 0.072))
     b_barrel = ((bx - 0.056, -0.024, -0.056), (bx + 0.056, 0.024, 0.056))
     b_muzzle = ((bx - 0.088, -0.075, -0.082), (bx + 0.072, 0.075, 0.082))

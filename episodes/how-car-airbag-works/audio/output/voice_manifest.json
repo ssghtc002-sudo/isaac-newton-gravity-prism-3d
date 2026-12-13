@@ -1,0 +1,529 @@
+{
+  "episode": "how-car-airbag-works",
+  "audio_version": "v1_car_airbag_28s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 28.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_crash_sensor",
+      "text": "The instant your car crashes, a front sensor detects the sudden stop.",
+      "t0": 0.06,
+      "t1": 3.1187,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 0.072,
+          "t1": 0.2401
+        },
+        {
+          "text": "instant",
+          "t0": 0.2513,
+          "t1": 0.5315
+        },
+        {
+          "text": "your",
+          "t0": 0.5427,
+          "t1": 0.6436
+        },
+        {
+          "text": "car",
+          "t0": 0.6548,
+          "t1": 0.8453
+        },
+        {
+          "text": "crashes",
+          "t0": 0.8565,
+          "t1": 1.3272
+        },
+        {
+          "text": "a",
+          "t0": 1.3832,
+          "t1": 1.4393
+        },
+        {
+          "text": "front",
+          "t0": 1.4505,
+          "t1": 1.6747
+        },
+        {
+          "text": "sensor",
+          "t0": 1.6858,
+          "t1": 2.0669
+        },
+        {
+          "text": "detects",
+          "t0": 2.0781,
+          "t1": 2.4479
+        },
+        {
+          "text": "the",
+          "t0": 2.4591,
+          "t1": 2.5488
+        },
+        {
+          "text": "sudden",
+          "t0": 2.56,
+          "t1": 2.8178
+        },
+        {
+          "text": "stop",
+          "t0": 2.8289,
+          "t1": 3.0867
+        }
+      ]
+    },
+    {
+      "id": "s2_electric_pulse",
+      "text": "In milliseconds, it fires an electric pulse into your steering wheel.",
+      "t0": 3.34,
+      "t1": 6.4876,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "In",
+          "t0": 3.352,
+          "t1": 3.5089
+        },
+        {
+          "text": "milliseconds",
+          "t0": 3.5201,
+          "t1": 4.1363
+        },
+        {
+          "text": "it",
+          "t0": 4.1699,
+          "t1": 4.282
+        },
+        {
+          "text": "fires",
+          "t0": 4.2931,
+          "t1": 4.6405
+        },
+        {
+          "text": "an",
+          "t0": 4.6517,
+          "t1": 4.7413
+        },
+        {
+          "text": "electric",
+          "t0": 4.7525,
+          "t1": 5.1671
+        },
+        {
+          "text": "pulse",
+          "t0": 5.1783,
+          "t1": 5.4136
+        },
+        {
+          "text": "into",
+          "t0": 5.4248,
+          "t1": 5.6713
+        },
+        {
+          "text": "your",
+          "t0": 5.6825,
+          "t1": 5.7945
+        },
+        {
+          "text": "steering",
+          "t0": 5.8057,
+          "t1": 6.1643
+        },
+        {
+          "text": "wheel",
+          "t0": 6.1755,
+          "t1": 6.4556
+        }
+      ]
+    },
+    {
+      "id": "s3_metal_canister",
+      "text": "Inside sits a metal canister packed with solid chemical pellets.",
+      "t0": 6.72,
+      "t1": 9.8644,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 6.732,
+          "t1": 7.1349
+        },
+        {
+          "text": "sits",
+          "t0": 7.1461,
+          "t1": 7.3924
+        },
+        {
+          "text": "a",
+          "t0": 7.4036,
+          "t1": 7.4483
+        },
+        {
+          "text": "metal",
+          "t0": 7.4595,
+          "t1": 7.7282
+        },
+        {
+          "text": "canister",
+          "t0": 7.7393,
+          "t1": 8.1758
+        },
+        {
+          "text": "packed",
+          "t0": 8.187,
+          "t1": 8.5452
+        },
+        {
+          "text": "with",
+          "t0": 8.5564,
+          "t1": 8.6796
+        },
+        {
+          "text": "solid",
+          "t0": 8.6907,
+          "t1": 9.0489
+        },
+        {
+          "text": "chemical",
+          "t0": 9.0601,
+          "t1": 9.4071
+        },
+        {
+          "text": "pellets",
+          "t0": 9.4183,
+          "t1": 9.8324
+        }
+      ]
+    },
+    {
+      "id": "s4_igniter_nitrogen",
+      "text": "An igniter sparks them, unleashing a surge of harmless nitrogen gas.",
+      "t0": 10.1,
+      "t1": 13.3741,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "An",
+          "t0": 10.112,
+          "t1": 10.2573
+        },
+        {
+          "text": "igniter",
+          "t0": 10.2685,
+          "t1": 10.5926
+        },
+        {
+          "text": "sparks",
+          "t0": 10.6038,
+          "t1": 10.8944
+        },
+        {
+          "text": "them",
+          "t0": 10.9055,
+          "t1": 11.1179
+        },
+        {
+          "text": "unleashing",
+          "t0": 11.185,
+          "t1": 11.5985
+        },
+        {
+          "text": "a",
+          "t0": 11.6097,
+          "t1": 11.6544
+        },
+        {
+          "text": "surge",
+          "t0": 11.6656,
+          "t1": 11.9673
+        },
+        {
+          "text": "of",
+          "t0": 11.9785,
+          "t1": 12.0456
+        },
+        {
+          "text": "harmless",
+          "t0": 12.0568,
+          "t1": 12.5038
+        },
+        {
+          "text": "nitrogen",
+          "t0": 12.515,
+          "t1": 12.9397
+        },
+        {
+          "text": "gas",
+          "t0": 12.9509,
+          "t1": 13.3421
+        }
+      ]
+    },
+    {
+      "id": "s5_200mph_blast",
+      "text": "That blast rockets the folded bag out at two hundred miles per hour.",
+      "t0": 13.74,
+      "t1": 17.0674,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 13.752,
+          "t1": 13.9537
+        },
+        {
+          "text": "blast",
+          "t0": 13.9649,
+          "t1": 14.2563
+        },
+        {
+          "text": "rockets",
+          "t0": 14.2675,
+          "t1": 14.6709
+        },
+        {
+          "text": "the",
+          "t0": 14.6821,
+          "t1": 14.7606
+        },
+        {
+          "text": "folded",
+          "t0": 14.7718,
+          "t1": 15.1192
+        },
+        {
+          "text": "bag",
+          "t0": 15.1304,
+          "t1": 15.3881
+        },
+        {
+          "text": "out",
+          "t0": 15.3993,
+          "t1": 15.5562
+        },
+        {
+          "text": "at",
+          "t0": 15.5674,
+          "t1": 15.6683
+        },
+        {
+          "text": "two",
+          "t0": 15.6795,
+          "t1": 15.8812
+        },
+        {
+          "text": "hundred",
+          "t0": 15.8924,
+          "t1": 16.251
+        },
+        {
+          "text": "miles",
+          "t0": 16.2622,
+          "t1": 16.5423
+        },
+        {
+          "text": "per",
+          "t0": 16.5535,
+          "t1": 16.7328
+        },
+        {
+          "text": "hour",
+          "t0": 16.7441,
+          "t1": 17.0354
+        }
+      ]
+    },
+    {
+      "id": "s6_30ms_full",
+      "text": "In thirty milliseconds, faster than a blink, it's completely full.",
+      "t0": 17.28,
+      "t1": 20.3645,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "In",
+          "t0": 17.292,
+          "t1": 17.482
+        },
+        {
+          "text": "thirty",
+          "t0": 17.4932,
+          "t1": 17.7391
+        },
+        {
+          "text": "milliseconds",
+          "t0": 17.7503,
+          "t1": 18.3986
+        },
+        {
+          "text": "faster",
+          "t0": 18.4322,
+          "t1": 18.8346
+        },
+        {
+          "text": "than",
+          "t0": 18.8458,
+          "t1": 18.9576
+        },
+        {
+          "text": "a",
+          "t0": 18.9687,
+          "t1": 19.0134
+        },
+        {
+          "text": "blink",
+          "t0": 19.0246,
+          "t1": 19.3935
+        },
+        {
+          "text": "it's",
+          "t0": 19.4606,
+          "t1": 19.5835
+        },
+        {
+          "text": "completely",
+          "t0": 19.5947,
+          "t1": 19.9971
+        },
+        {
+          "text": "full",
+          "t0": 20.0083,
+          "t1": 20.3325
+        }
+      ]
+    },
+    {
+      "id": "s7_rear_vents",
+      "text": "Immediately, rear vents bleed gas out under your weight.",
+      "t0": 20.62,
+      "t1": 23.0172,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Immediately",
+          "t0": 20.632,
+          "t1": 21.2258
+        },
+        {
+          "text": "rear",
+          "t0": 21.3468,
+          "t1": 21.4787
+        },
+        {
+          "text": "vents",
+          "t0": 21.4897,
+          "t1": 21.7206
+        },
+        {
+          "text": "bleed",
+          "t0": 21.7316,
+          "t1": 21.9735
+        },
+        {
+          "text": "gas",
+          "t0": 21.9845,
+          "t1": 22.2704
+        },
+        {
+          "text": "out",
+          "t0": 22.2814,
+          "t1": 22.4464
+        },
+        {
+          "text": "under",
+          "t0": 22.4574,
+          "t1": 22.6223
+        },
+        {
+          "text": "your",
+          "t0": 22.6333,
+          "t1": 22.7433
+        },
+        {
+          "text": "weight",
+          "t0": 22.7543,
+          "t1": 22.9852
+        }
+      ]
+    },
+    {
+      "id": "s8_soft_sink",
+      "text": "Instead of bouncing off a hard balloon, your head sinks softly in.",
+      "t0": 23.26,
+      "t1": 26.2704,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 23.272,
+          "t1": 23.6316
+        },
+        {
+          "text": "of",
+          "t0": 23.6428,
+          "t1": 23.7214
+        },
+        {
+          "text": "bouncing",
+          "t0": 23.7327,
+          "t1": 24.1035
+        },
+        {
+          "text": "off",
+          "t0": 24.1147,
+          "t1": 24.2383
+        },
+        {
+          "text": "a",
+          "t0": 24.2496,
+          "t1": 24.2896
+        },
+        {
+          "text": "hard",
+          "t0": 24.2945,
+          "t1": 24.5866
+        },
+        {
+          "text": "balloon",
+          "t0": 24.5979,
+          "t1": 24.9575
+        },
+        {
+          "text": "your",
+          "t0": 25.0248,
+          "t1": 25.1372
+        },
+        {
+          "text": "head",
+          "t0": 25.1485,
+          "t1": 25.3395
+        },
+        {
+          "text": "sinks",
+          "t0": 25.3507,
+          "t1": 25.6316
+        },
+        {
+          "text": "softly",
+          "t0": 25.6428,
+          "t1": 26.0361
+        },
+        {
+          "text": "in",
+          "t0": 26.0473,
+          "t1": 26.2384
+        }
+      ]
+    }
+  ]
+}

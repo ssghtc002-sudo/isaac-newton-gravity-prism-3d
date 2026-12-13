@@ -154,29 +154,42 @@ def _add_curved_buttpad(bm: Any, mi: int = 0) -> None:
 
 
 def build_rear_chassis_and_lcd(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Build sleek CNC rear receiver, sculpted ergonomic grip, folding stock, recessed LCD & sharp branding."""
-    bm = bmesh.new()
-    add_blocks(bm, (
-        ((-0.140, 0.000,  0.003), (0.236, 0.056, 0.040), 1), ((-0.140, 0.000, -0.018), (0.230, 0.052, 0.008), 0),
-        ((-0.212, 0.000, -0.024), (0.092, 0.044, 0.022), 0), ((-0.090, 0.012, -0.026), (0.140, 0.026, 0.022), 1),
-        ((-0.090, 0.000, -0.042), (0.146, 0.044, 0.009), 1), ((-0.342, 0.000,  0.010), (0.178, 0.030, 0.022), 1),
-        ((-0.340, 0.000, -0.064), (0.164, 0.020, 0.013), 0), ((-0.264, 0.000, -0.010), (0.022, 0.036, 0.044), 2),
-        ((-0.312, 0.000, -0.026), (0.016, 0.020, 0.068), 1), ((-0.140, 0.000,  0.025), (0.214, 0.021, 0.006), 1),
+    """Build solid sculpted ergonomic grip/stock + Beat-3 X-ray CNC rear receiver housing, recessed LCD & branding."""
+    # 1. Solid Sculpted Grip, Folding Buttstock & Picatinny Top Rail (stays crisp solid dark polymer/CNC!)
+    bm_solid = bmesh.new()
+    add_blocks(bm_solid, (
+        ((-0.342, 0.000,  0.010), (0.178, 0.030, 0.022), 1), ((-0.340, 0.000, -0.064), (0.164, 0.020, 0.013), 0),
+        ((-0.264, 0.000, -0.010), (0.022, 0.036, 0.044), 2), ((-0.312, 0.000, -0.026), (0.016, 0.020, 0.068), 1),
+        ((-0.140, 0.000,  0.025), (0.214, 0.021, 0.006), 1),
         *(((-0.238 + i * 0.0155, 0.0, 0.0305), (0.0098, 0.022, 0.0046), 1) for i in range(13)),
     ), bev=0.0014)
-    _add_ergonomic_grip(bm, mi=0)
-    _add_curved_trigger_guard(bm, mi=0)
-    _add_curved_buttpad(bm, mi=0)
-    for bx in (-0.234, -0.186, -0.118, -0.022):
-        add_cyl(bm, "Y", -0.0294, -0.0265, bx, 0.011, 0.0, 0.0026, segs=6, mi=2)
-    add_cyl(bm, "Y", -0.018, 0.018, -0.395, 0.010, 0.0042, 0.0072, segs=24, mi=2)
-    rear_obj = finish_bmesh("CS_Rear_Chassis", bm, (mat_or(mats, "chassis_polymer"), mat_or(mats, "chassis_anodized"), mat_or(mats, "hinge_cnc_steel")), col, parent=root)
+    _add_ergonomic_grip(bm_solid, mi=0)
+    _add_curved_buttpad(bm_solid, mi=0)
+    add_cyl(bm_solid, "Y", -0.018, 0.018, -0.395, 0.010, 0.0042, 0.0072, segs=24, mi=2)
+    rear_solid = finish_bmesh(
+        "CS_Rear_Chassis", bm_solid,
+        (mat_or(mats, "chassis_polymer"), mat_or(mats, "chassis_anodized"), mat_or(mats, "hinge_cnc_steel")),
+        col, parent=root,
+    )
 
-    trig_rig = make_empty("CS_Rear_Trigger_Rig", C.REAR_TRIGGER_POS, col, parent=root)
-    bm_t = bmesh.new()
-    add_blocks(bm_t, (((0.002, 0.0, -0.016), (0.0075, 0.0075, 0.032), 0), ((0.005, 0.0, 0.008), (0.010, 0.010, 0.016), 0)), bev=0.0012)
-    add_cyl(bm_t, "Z", -0.003, 0.003, 0.0, 0.0, 0.0, 0.0040, segs=20, mi=0)
-    rear_trig = finish_bmesh("CS_Rear_Trigger", bm_t, mat_or(mats, "glock_slide_steel"), col, parent=trig_rig)
+    # 2. Rear Receiver Housing & Trigger Guard (animates smoothly into crystal-clear Beat-3 X-ray!)
+    bm_rx = bmesh.new()
+    add_blocks(bm_rx, (
+        ((-0.140, 0.000,  0.003), (0.236, 0.056, 0.040), 1), ((-0.140, 0.000, -0.018), (0.230, 0.052, 0.008), 0),
+        ((-0.212, 0.000, -0.024), (0.092, 0.044, 0.022), 0), ((-0.090, 0.012, -0.026), (0.140, 0.026, 0.022), 1),
+        ((-0.090, 0.000, -0.042), (0.146, 0.044, 0.009), 1),
+        ((-0.090, -0.024, -0.027), (0.142, 0.005, 0.026), 1),
+    ), bev=0.0014)
+    _add_curved_trigger_guard(bm_rx, mi=0)
+    for bx in (-0.234, -0.186, -0.118, -0.022):
+        add_cyl(bm_rx, "Y", -0.0294, -0.0265, bx, 0.011, 0.0, 0.0026, segs=6, mi=2)
+    rear_rx = finish_bmesh(
+        "CS_Rear_Receiver_Housing", bm_rx,
+        (mat_or(mats, "xray_receiver_polymer", "chassis_polymer"),
+         mat_or(mats, "xray_receiver_anodized", "chassis_anodized"),
+         mat_or(mats, "xray_hinge_steel", "hinge_cnc_steel")),
+        col, parent=root,
+    )
 
     lcd_rig = make_empty("CS_LCD_Rig", C.LCD_SCREEN_POS, col, parent=root)
     lcd_rig.rotation_euler = Euler((math.radians(6.0), 0.0, math.radians(-10.0)), "XYZ")
@@ -221,5 +234,5 @@ def build_rear_chassis_and_lcd(col: Any, mats: dict[str, Any], root: Any) -> dic
     if mat_or(mats, "brand_white") is not None:
         brand.data.materials.append(mat_or(mats, "brand_white"))
     col.objects.link(brand)
-    return {"rear_chassis": rear_obj, "rear_trig_rig": trig_rig, "rear_trigger": rear_trig,
+    return {"rear_chassis": rear_solid, "rear_receiver": rear_rx,
             "lcd_rig": lcd_rig, "lcd_housing": lcd_housing, "lcd_panel": lcd_panel, "rear_cable": rear_cable, "brand": brand}

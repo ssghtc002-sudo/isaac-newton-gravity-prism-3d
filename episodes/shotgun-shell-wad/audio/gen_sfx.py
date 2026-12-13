@@ -50,12 +50,8 @@ def _load_sample(name: str) -> np.ndarray | None:
     if not p.is_file():
         return None
     with wave.open(str(p), "rb") as wf:
-        ch = wf.getnchannels()
-        arr = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
-    if ch == 1:
-        return np.column_stack([arr, arr])
-    return arr.reshape(-1, ch)[:, :2]
-
+        ch, arr = wf.getnchannels(), np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
+    return np.column_stack([arr, arr]) if ch == 1 else arr.reshape(-1, ch)[:, :2]
 
 def _mix(buf: np.ndarray, sig: np.ndarray, t_s: float, gain: float = 1.0, pan: float = 0.0) -> None:
     i0 = int(round(t_s * SR))
@@ -71,44 +67,27 @@ def _mix(buf: np.ndarray, sig: np.ndarray, t_s: float, gain: float = 1.0, pan: f
     buf[i0 : i0 + n, 0] += sig[:n] * (gain * float(np.cos(ang)))
     buf[i0 : i0 + n, 1] += sig[:n] * (gain * float(np.sin(ang)))
 
-
 def _autumn_range_bed(rng: np.random.Generator) -> np.ndarray:
-    """Subtle golden-hour autumn shooting-range breeze: real wind loop + crisp dry leaves rustle."""
     bed = np.zeros((N_SAMPLES, 2), dtype=np.float64)
     wind = _load_sample("cc0_howling_wind.wav")
     if wind is not None and len(wind) > SR:
-        reps = int(np.ceil(N_SAMPLES / len(wind))) + 1
-        tiled = np.tile(wind, (reps, 1))[:N_SAMPLES]
+        tiled = np.tile(wind, (int(np.ceil(N_SAMPLES / len(wind))) + 1, 1))[:N_SAMPLES]
         for c in range(2):
             bed[:, c] += _bp(tiled[:, c], 95.0, 540.0) * 0.014
-    t = np.arange(N_SAMPLES) / SR
-    breeze_mod = 0.72 + 0.28 * np.sin(2.0 * np.pi * 0.22 * t + 0.6)
+    breeze_mod = 0.72 + 0.28 * np.sin(2.0 * np.pi * 0.22 * (np.arange(N_SAMPLES) / SR) + 0.6)
     for c in range(2):
-        leaves = _bp(_pinkish(rng, N_SAMPLES), 2200.0, 6200.0) * 0.0028 * breeze_mod
-        air = _bp(_pinkish(rng, N_SAMPLES), 65.0, 290.0) * 0.0024
-        bed[:, c] += leaves + air
+        bed[:, c] += _bp(_pinkish(rng, N_SAMPLES), 2200.0, 6200.0) * 0.0028 * breeze_mod + _bp(_pinkish(rng, N_SAMPLES), 65.0, 290.0) * 0.0024
     return bed
 
-
 def _firing_pin_click(rng: np.random.Generator) -> np.ndarray:
-    """Crisp SPAS-12 hardened-steel firing-pin strike & hammer release (f=148)."""
-    n = int(0.068 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
+    n = int(0.068 * SR); t, wn = np.arange(n) / SR, rng.standard_normal(n)
     snap = _norm(_bp(wn, 2100.0, 8200.0)) * np.exp(-t / 0.0024)
-    pin = (
-        0.72 * np.sin(2 * np.pi * 2840 * t) * np.exp(-t / 0.0052)
-        + 0.54 * np.sin(2 * np.pi * 4760 * t) * np.exp(-t / 0.0036)
-        + 0.36 * np.sin(2 * np.pi * 1380 * t) * np.exp(-t / 0.0095)
-    )
+    pin = 0.72 * np.sin(2 * np.pi * 2840 * t) * np.exp(-t / 0.0052) + 0.54 * np.sin(2 * np.pi * 4760 * t) * np.exp(-t / 0.0036) + 0.36 * np.sin(2 * np.pi * 1380 * t) * np.exp(-t / 0.0095)
     knock = np.sin(2 * np.pi * np.cumsum(190.0 + 320.0 * np.exp(-t / 0.004)) / SR) * np.exp(-t / 0.011)
     return _soft_clip(_norm(0.85 * snap + 0.75 * pin + 0.45 * knock), 1.25)
 
-
 def _primer_pop(rng: np.random.Generator) -> np.ndarray:
-    """Sharp 209 brass primer cap pop & incandescent spark flash (f=156)."""
-    n = int(0.18 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.00035)
+    n = int(0.18 * SR); t, wn = np.arange(n) / SR, rng.standard_normal(n); atk = 1.0 - np.exp(-t / 0.00035)
     cap_snap = _norm(_bp(wn, 1600.0, 7600.0)) * atk * np.exp(-t / 0.0055)
     pop_body = np.sin(2 * np.pi * np.cumsum(220.0 + 780.0 * np.exp(-t / 0.007)) / SR) * atk * np.exp(-t / 0.018)
     sizzle = _norm(_bp(wn, 3400.0, 9800.0)) * (1.0 - np.exp(-t / 0.006)) * np.exp(-t / 0.068) * 0.42
@@ -291,20 +270,49 @@ def _pump_rack_chkchk(rng: np.random.Generator) -> np.ndarray:
         sig += (0.8 * scrape + 0.75 * clack + np.sin(2 * np.pi * 165.0 * ts) * m * np.exp(-ts / 0.018) * 0.55) * g
     return _soft_clip(_norm(sig), 1.32)
 
-def _buckshot_steel_impacts(rng: np.random.Generator) -> np.ndarray:
-    n = int(1.15 * SR)
+def _pellet_chest_impacts(rng: np.random.Generator) -> np.ndarray:
+    """9 rapid punchy tactical-fabric chest-thump impacts synced to f=808..824 (ZERO gore, crisp action!)."""
+    n = int(0.62 * SR)
     t, sl, sr = np.arange(n) / SR, np.zeros(n), np.zeros(n)
-    hits = ((0.00, -0.72, 1620.0), (0.028, 0.68, 1890.0), (0.052, -0.22, 1480.0), (0.080, 0.34, 2040.0),
-            (0.112, -0.80, 1740.0), (0.140, 0.10, 1550.0), (0.168, 0.76, 1960.0), (0.198, -0.46, 1680.0), (0.232, 0.50, 1810.0))
-    for dt, pan, f0 in hits:
+    t0 = C.EV["target_impact_start"] / float(C.FPS)
+    for i in range(C.PELLET_COUNT):
+        dt = max(0.0, C.pellet_impact_frame(i) / float(C.FPS) - t0)
+        pan = float(np.clip(-C.pellet_hit_local(i)[0] * 6.5, -0.75, 0.75))
         ts, m, wn = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64), rng.standard_normal(n)
-        ping = (0.7 * np.sin(2 * np.pi * f0 * ts) + 0.4 * np.sin(2 * np.pi * f0 * 1.49 * ts)) * m * np.exp(-ts / 0.075)
-        s = 0.85 * _norm(_bp(wn, 850.0, 5200.0)) * m * np.exp(-ts / 0.009) + 0.72 * ping + np.sin(2 * np.pi * 92.0 * ts) * m * np.exp(-ts / 0.032) * 0.65
+        thud = np.sin(2.0 * np.pi * np.cumsum(52.0 + 95.0 * np.exp(-ts / 0.014)) / SR) * m * np.exp(-ts / 0.042)
+        cloth = _norm(_bp(wn, 420.0, 2600.0)) * m * np.exp(-ts / 0.0075)
+        snap = _norm(_bp(wn, 2400.0, 6800.0)) * m * np.exp(-ts / 0.0032) * 0.45
+        sig = 1.05 * thud + 0.82 * cloth + snap
         ang = (pan + 1.0) * (np.pi / 4.0)
-        sl += s * float(np.cos(ang)); sr += s * float(np.sin(ang))
+        sl += sig * float(np.cos(ang)); sr += sig * float(np.sin(ang))
     st = np.column_stack([sl, sr])
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.28)
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.32)
 
+def _comedic_launch_whoosh(rng: np.random.Generator) -> np.ndarray:
+    """Cartoonishly punchy ballistic knockback air-whoosh + subtle comic descending whistle (f=835..915)."""
+    n = int(1.30 * SR)
+    t = np.arange(n) / SR
+    u = t / 1.30
+    env = (1.0 - np.exp(-t / 0.035)) * np.exp(-t / 0.52)
+    air = _norm(_bp(_pinkish(rng, n), 160.0, 1450.0)) * env * 0.92
+    whistle = np.sin(2.0 * np.pi * np.cumsum(540.0 * np.exp(-u * 1.15) + 140.0) / SR) * env * 0.16
+    mono = _soft_clip(_norm(air + whistle), 1.22)
+    ang = (np.clip(-0.30 + 0.70 * u, -1.0, 1.0) + 1.0) * (np.pi / 4.0)
+    return np.column_stack([mono * np.cos(ang), mono * np.sin(ang)])
+
+def _ragdoll_floor_flop(rng: np.random.Generator) -> np.ndarray:
+    """Heavy comical autumn-dirt body-flop THUD + dirt scatter + tiny comedic bounce thump (f=915)."""
+    n = int(0.85 * SR)
+    t, wn, pk = np.arange(n) / SR, rng.standard_normal(n), _pinkish(rng, n)
+    sig = np.zeros(n)
+    for dt, g, f0 in ((0.00, 1.00, 34.0), (0.34, 0.38, 44.0)):
+        ts, m = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
+        sub = np.sin(2.0 * np.pi * np.cumsum(f0 + 68.0 * np.exp(-ts / 0.022)) / SR) * m * np.exp(-ts / 0.115)
+        slap = _norm(_bp(pk, 120.0, 780.0)) * m * np.exp(-ts / 0.032) * 0.85
+        dirt = _norm(_bp(wn, 1400.0, 5400.0)) * m * (1.0 - np.exp(-ts / 0.015)) * np.exp(-ts / 0.095) * 0.36
+        sig += (1.18 * sub + slap + dirt) * g
+    mono = _soft_clip(_norm(sig), 1.30)
+    return np.column_stack([mono, _delay(mono, 1.8) * 0.95 + mono * 0.05])
 
 def build_sfx_stem(out_wav: Path) -> Path:
     rng, ev_s = np.random.default_rng(202612), lambda k: C.EV[k] / float(C.FPS)
@@ -319,22 +327,21 @@ def build_sfx_stem(out_wav: Path) -> Path:
     _mix(buf, _wad_compress_squeeze(rng), ev_s("barrel_mid"), gain=0.40, pan=0.05)
     _mix(buf, _shotgun_muzzle_boom(rng), ev_s("muzzle_exit"), gain=1.12)
     _mix(buf, _petals_peel_flutter(rng), ev_s("petals_peel"), gain=0.88)
-    _mix(buf, _pellet_supersonic_swarm(rng), ev_s("pellet_spread"), gain=0.96)
-    _mix(buf, _wad_tumble_flutter(rng), ev_s("wad_tumble"), gain=0.52)
-    _mix(buf, _buckshot_steel_impacts(rng), ev_s("wad_tumble") + 0.85, gain=0.88)
+    _mix(buf, _pellet_supersonic_swarm(rng), ev_s("pellet_spread"), gain=0.90)
+    _mix(buf, _wad_tumble_flutter(rng), ev_s("wad_tumble"), gain=0.48)
+    _mix(buf, _pellet_chest_impacts(rng), ev_s("target_impact_start"), gain=1.06)
+    _mix(buf, _comedic_launch_whoosh(rng), ev_s("ragdoll_launch"), gain=0.82)
+    _mix(buf, _ragdoll_floor_flop(rng), ev_s("ragdoll_flop"), gain=1.10)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
-        buf *= 0.94 / peak
-        peak = 0.94
+        buf *= 0.94 / peak; peak = 0.94
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(str(out_wav), SR, (np.clip(buf, -1.0, 1.0) * 32767.0).astype(np.int16))
     print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
-
 def generate_sfx() -> Path:
     return build_sfx_stem(SFX_WAV)
-
 
 if __name__ == "__main__":
     generate_sfx()

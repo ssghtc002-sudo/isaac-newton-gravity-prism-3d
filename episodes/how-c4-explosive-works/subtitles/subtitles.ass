@@ -1,0 +1,47 @@
+[Script Info]
+Title: how-c4-explosive-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.89,Default,,0,0,0,,Hold a blowtorch
+Dialogue: 0,0:00:00.89,0:00:01.83,Default,,0,0,0,,to C-4 and
+Dialogue: 0,0:00:01.83,0:00:02.62,Default,,0,0,0,,it calmly burns
+Dialogue: 0,0:00:02.62,0:00:03.46,Default,,0,0,0,,like candle wax
+Dialogue: 0,0:00:03.75,0:00:04.37,Default,,0,0,0,,Even a heavy
+Dialogue: 0,0:00:04.37,0:00:05.26,Default,,0,0,0,,sledgehammer blow
+Dialogue: 0,0:00:05.26,0:00:05.78,Default,,0,0,0,,won't make this
+Dialogue: 0,0:00:05.78,0:00:06.77,Default,,0,0,0,,plastic explosive
+Dialogue: 0,0:00:06.77,0:00:07.15,Default,,0,0,0,,detonate
+Dialogue: 0,0:00:07.43,0:00:08.51,Default,,0,0,0,,Fire and impact
+Dialogue: 0,0:00:08.51,0:00:09.47,Default,,0,0,0,,move too slowly
+Dialogue: 0,0:00:09.47,0:00:10.05,Default,,0,0,0,,to snap its
+Dialogue: 0,0:00:10.05,0:00:10.68,Default,,0,0,0,,tightly locked
+Dialogue: 0,0:00:10.68,0:00:11.33,Default,,0,0,0,,molecules
+Dialogue: 0,0:00:11.57,0:00:12.47,Default,,0,0,0,,Instead a tiny
+Dialogue: 0,0:00:12.47,0:00:13.14,Default,,0,0,0,,metal blasting
+Dialogue: 0,0:00:13.14,0:00:14.07,Default,,0,0,0,,cap sits pressed
+Dialogue: 0,0:00:14.07,0:00:14.83,Default,,0,0,0,,inside the putty
+Dialogue: 0,0:00:15.11,0:00:15.90,Default,,0,0,0,,When sparked that
+Dialogue: 0,0:00:15.90,0:00:16.52,Default,,0,0,0,,cap fires a
+Dialogue: 0,0:00:16.52,0:00:17.62,Default,,0,0,0,,supersonic shockwave
+Dialogue: 0,0:00:17.62,0:00:18.15,Default,,0,0,0,,straight through
+Dialogue: 0,0:00:18.15,0:00:18.51,Default,,0,0,0,,the brick
+Dialogue: 0,0:00:18.79,0:00:19.67,Default,,0,0,0,,Ripping past eight
+Dialogue: 0,0:00:19.67,0:00:20.34,Default,,0,0,0,,thousand meters
+Dialogue: 0,0:00:20.34,0:00:21.03,Default,,0,0,0,,per second it
+Dialogue: 0,0:00:21.03,0:00:21.87,Default,,0,0,0,,breaks every bond
+Dialogue: 0,0:00:21.87,0:00:22.32,Default,,0,0,0,,at once
+Dialogue: 0,0:00:22.55,0:00:23.47,Default,,0,0,0,,In microseconds
+Dialogue: 0,0:00:23.47,0:00:24.16,Default,,0,0,0,,the solid brick
+Dialogue: 0,0:00:24.16,0:00:24.91,Default,,0,0,0,,turns into a
+Dialogue: 0,0:00:24.91,0:00:25.64,Default,,0,0,0,,crushing wall
+Dialogue: 0,0:00:25.64,0:00:26.17,Default,,0,0,0,,of gas

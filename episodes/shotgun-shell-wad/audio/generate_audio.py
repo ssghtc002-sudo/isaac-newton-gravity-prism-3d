@@ -165,9 +165,16 @@ def master_mix() -> dict[str, float]:
 def main() -> None:
     ap = argparse.ArgumentParser(description="Build all audio stems, subtitles, and mastered 48kHz WAV.")
     ap.add_argument("--rebuild-all", action="store_true", help="Rebuild voice, subtitles, sfx, bgm, and master WAV.")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild ONLY sfx_stem.wav & master_audio.wav (keep voice/bgm/subtitles untouched).")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
     args = ap.parse_args()
-    if not args.mix_only:
+    if args.sfx_only:
+        if not gen_voice.VOICE_WAV.is_file():
+            gen_voice.generate_voice()
+        if not gen_bgm.BGM_WAV.is_file():
+            gen_bgm.generate_bgm()
+        gen_sfx.generate_sfx()
+    elif not args.mix_only:
         gen_voice.generate_voice()
         gen_subtitles.generate_subtitles()
         gen_sfx.generate_sfx()

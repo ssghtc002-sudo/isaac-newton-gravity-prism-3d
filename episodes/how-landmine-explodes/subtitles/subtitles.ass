@@ -1,0 +1,43 @@
+[Script Info]
+Title: how-landmine-explodes
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:00.57,Default,,0,0,0,,When a heavy
+Dialogue: 0,0:00:00.57,0:00:01.16,Default,,0,0,0,,boot bends a
+Dialogue: 0,0:00:01.16,0:00:01.97,Default,,0,0,0,,buried landmine
+Dialogue: 0,0:00:01.97,0:00:02.82,Default,,0,0,0,,prong a brass
+Dialogue: 0,0:00:02.82,0:00:03.55,Default,,0,0,0,,pin snaps
+Dialogue: 0,0:00:03.76,0:00:04.51,Default,,0,0,0,,A coiled spring
+Dialogue: 0,0:00:04.51,0:00:05.37,Default,,0,0,0,,slams a striker
+Dialogue: 0,0:00:05.37,0:00:06.04,Default,,0,0,0,,straight into the
+Dialogue: 0,0:00:06.04,0:00:06.44,Default,,0,0,0,,primer
+Dialogue: 0,0:00:06.69,0:00:07.69,Default,,0,0,0,,Instead of exploding
+Dialogue: 0,0:00:07.69,0:00:08.43,Default,,0,0,0,,underground where
+Dialogue: 0,0:00:08.43,0:00:09.22,Default,,0,0,0,,dirt blocks it
+Dialogue: 0,0:00:09.22,0:00:09.92,Default,,0,0,0,,a small charge
+Dialogue: 0,0:00:09.92,0:00:10.42,Default,,0,0,0,,fires
+Dialogue: 0,0:00:10.66,0:00:11.26,Default,,0,0,0,,It launches the
+Dialogue: 0,0:00:11.26,0:00:12.05,Default,,0,0,0,,steel canister
+Dialogue: 0,0:00:12.05,0:00:12.73,Default,,0,0,0,,three feet up
+Dialogue: 0,0:00:12.73,0:00:13.44,Default,,0,0,0,,to waist height
+Dialogue: 0,0:00:13.73,0:00:14.56,Default,,0,0,0,,Trailing below
+Dialogue: 0,0:00:14.56,0:00:15.36,Default,,0,0,0,,an anchored steel
+Dialogue: 0,0:00:15.36,0:00:16.06,Default,,0,0,0,,wire suddenly
+Dialogue: 0,0:00:16.06,0:00:16.71,Default,,0,0,0,,snaps tight
+Dialogue: 0,0:00:16.91,0:00:17.67,Default,,0,0,0,,That sharp yank
+Dialogue: 0,0:00:17.67,0:00:18.58,Default,,0,0,0,,triggers the internal
+Dialogue: 0,0:00:18.58,0:00:19.34,Default,,0,0,0,,detonator mid-air
+Dialogue: 0,0:00:19.81,0:00:20.89,Default,,0,0,0,,Instantly the hovering
+Dialogue: 0,0:00:20.89,0:00:21.83,Default,,0,0,0,,canister erupts
+Dialogue: 0,0:00:21.83,0:00:22.43,Default,,0,0,0,,outward in a
+Dialogue: 0,0:00:22.43,0:00:23.06,Default,,0,0,0,,full circle

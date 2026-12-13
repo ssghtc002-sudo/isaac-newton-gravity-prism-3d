@@ -262,8 +262,8 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
         "overhead_key": _create_area_light(col, "Light_Shop_TungstenKey", (-0.22, -0.45, 0.72), (0.02, 0.0, -0.01), 4.2, (1.0, 0.86, 0.66), 0.58, 74.0, 0.50),
         "steel_rim": _create_area_light(col, "Light_Shop_SteelTopRim", (0.06, 0.56, 0.68), (0.02, 0.0, 0.005), 6.5, (0.62, 0.84, 1.0), 0.82, 72.0, 0.62),
         "backplate_rim": _create_area_light(col, "Light_Shop_BackplateSwitchRim", (-0.32, 0.22, 0.20), (-0.040, -0.002, -0.004), 1.4, (1.0, 0.88, 0.74), 0.30, 58.0, 0.60),
-        "cutaway_fill": _create_area_light(col, "Light_Shop_CutawayFill", (-0.08, -0.58, 0.16), (-0.014, 0.0, -0.004), 0.75, (0.86, 0.92, 1.0), 0.40, 60.0, 0.40),
-        "muzzle_accent": _create_area_light(col, "Light_Shop_MuzzleAccent", (0.42, -0.38, 0.36), (0.095, -0.008, -0.002), 2.6, (1.0, 0.90, 0.76), 0.42, 66.0, 0.55),
+        "cutaway_fill": _create_area_light(col, "Light_Shop_CutawayFill", (-0.26, -0.46, 0.34), (-0.014, 0.0, -0.004), 0.60, (0.88, 0.93, 1.0), 0.28, 56.0, 0.32),
+        "muzzle_accent": _create_area_light(col, "Light_Shop_MuzzleAccent", (0.36, -0.34, 0.44), (0.095, -0.008, -0.002), 1.9, (1.0, 0.90, 0.78), 0.38, 62.0, 0.40),
         "bench_bounce": _create_area_light(col, "Light_Shop_BenchBounce", (0.02, -0.42, -0.58), (0.01, 0.0, -0.025), 0.45, (0.85, 0.60, 0.38), 0.95, 108.0, 0.22),
     }
     print(f"[Env] Built 4K machine_shop_02 HDRI + Precision Gunsmith Armory Bench BG + {len(lights)} cinema lights", flush=True)

@@ -1,4 +1,4 @@
-"""hero_revolver_parts.py — Crystal X-Ray Fluted Cylinder, 6 Vivid .357 Cartridges & Precision DA Clockwork (<= 245 lines)."""
+"""hero_revolver_parts.py — Solid CNC Cutaway 6-Chamber Cylinder, 6 .357 Rounds, Rifled Barrel & DA Clockwork (<= 340 lines)."""
 from __future__ import annotations
 
 import math
@@ -9,9 +9,9 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Matrix, Vector  # type: ignore[import-not-found]
 
 import revolver_contract as C
-import studio_animation as SA
 
 FIRE_CHAMBER_START_DEG = 150.0  # Camera-facing -Y upper flank -> rotates 60 deg to 90 deg dead top
+_RIFLING_K = 2.0 * math.pi / 0.476  # Authentic .357 Magnum 1:18.75" right-hand rifling twist
 
 
 def mat_lookup(mats: dict[str, Any], key: str, fallback: str = "stainless_frame") -> Any:
@@ -51,7 +51,7 @@ def revolve_x(bm: Any, prof: tuple[tuple[float, float, int], ...], segs: int = 4
             ring = []
             for k in range(segs):
                 th = k * step
-                rr = r + (0.00014 * math.sin(6.0 * th + 160.0 * x) if (rifling and -0.0055 <= x <= 0.0028) else 0.0)
+                rr = r + (0.00020 * math.tanh(3.5 * math.sin(6.0 * th + 170.0 * x)) if (rifling and -0.0058 <= x <= 0.0030) else 0.0)
                 ring.append(bm.verts.new(pt((x, rr * math.cos(th), rr * math.sin(th)))))
             rings.append(ring)
     for i in range(len(rings) - 1):
@@ -94,65 +94,107 @@ def add_pins(bm: Any, specs: tuple[tuple[tuple[float, float, float], float, floa
         )
         for v in res["verts"]:
             for f in v.link_faces:
-                f.material_index = mi
-                f.smooth = True
+                f.material_index, f.smooth = mi, True
+
+
+def _build_solid_fluted_cylinder(col: Any, mats: dict[str, Any], cyl_root: Any, rev_root: Any) -> tuple[Any, Any]:
+    """Heavy monolithic solid 6-fluted S&W/Python stainless cylinder drum with 6 bored chambers + live -Y CNC cutaway."""
+    hl, r_out, rp, n_seg = 0.5 * C.CYL_LEN_M, C.CYL_OUTER_R, C.CYL_PITCH_R, 96
+    m_ss, m_cut, m_bore = mat_lookup(mats, "stainless_frame"), mat_lookup(mats, "cutaway_steel", "stainless_frame"), mat_lookup(mats, "bore_steel", "dark_blued_steel")
+    xs = (
+        -hl, -hl + 0.0009, -hl + 0.0038, -hl + 0.0062, -hl + 0.0095, -hl + 0.0155,
+        -0.0055, -0.0032, -0.0025, 0.0, 0.0025, 0.0032, 0.0055,
+        hl - 0.0160, hl - 0.0115, hl - 0.0085, hl - 0.0052, hl - 0.0014, hl,
+    )
+    bm_d, rings = bmesh.new(), []
+    for x in xs:
+        ch_end = 0.00085 if x <= -hl + 1e-4 else (0.00125 if x >= hl - 1e-4 else 0.0)
+        fx = min(1.0, max(0.0, (x - (-hl + 0.0046)) / 0.0042)) * min(1.0, max(0.0, ((hl - 0.0082) - x) / 0.0048))
+        fx = fx * fx * (3.0 - 2.0 * fx)
+        in_nx, ring = abs(x) <= 0.00265, []
+        for k in range(n_seg):
+            th = 2.0 * math.pi * k / float(n_seg)
+            deg, ro = (math.degrees(th) + 360.0) % 360.0, r_out - ch_end
+            fd = min(abs(((deg - 60.0 * i + 180.0) % 360.0) - 180.0) for i in range(6))
+            if fx > 0.0 and fd < 15.5:
+                ro -= 0.00265 * fx * (max(0.0, math.cos(0.5 * math.pi * (fd / 15.5))) ** 1.35)
+            if in_nx:
+                nds = min((((deg - (30.0 + 60.0 * i) + 180.0) % 360.0) - 180.0 for i in range(6)), key=abs)
+                if abs(nds) < 5.2:
+                    ro -= 0.00235
+                elif 5.2 <= nds < 14.5:
+                    ro -= 0.00135 * max(0.0, 1.0 - (nds - 5.2) / 9.3)
+            ring.append(bm_d.verts.new((x, ro * math.cos(th), ro * math.sin(th))))
+        rings.append(ring)
+    for ix in range(len(rings) - 1):
+        r0, r1, sm = rings[ix], rings[ix + 1], not (abs(xs[ix]) <= 0.0033 and abs(xs[ix + 1]) <= 0.0033)
+        for k in range(n_seg):
+            kn = (k + 1) % n_seg
+            f = bm_d.faces.new((r0[k], r0[kn], r1[kn], r1[k]))
+            f.material_index, f.smooth = 0, sm
+    p0, p1 = bm_d.verts.new((-hl, 0.0, 0.0)), bm_d.verts.new((hl, 0.0, 0.0))
+    for k in range(n_seg):
+        kn = (k + 1) % n_seg
+        bm_d.faces.new((p0, rings[0][kn], rings[0][k])).material_index = 0
+        bm_d.faces.new((rings[-1][k], rings[-1][kn], p1)).material_index = 0
+    cyl_obj = finish_bmesh("Hero_Fluted_Cylinder", bm_d, (m_ss, m_cut, m_bore), col, parent=cyl_root, cast_shadow=True)
+
+    # 2. Pre-bake all 6 precision bored cylindrical chambers (r=0.00512m) + central arbor bore ONCE via Exact Boolean
+    bm_b, rot_x = bmesh.new(), Matrix.Rotation(math.pi * 0.5, 4, "Y")
+    bore_specs = [((0.0, rp * math.cos(math.radians(90.0 + 60.0 * ci)), rp * math.sin(math.radians(90.0 + 60.0 * ci))), 0.00512, 32) for ci in range(C.CYL_CHAMBERS)] + [((0.0, 0.0, 0.0), 0.0032, 24)]
+    for loc_b, rad_b, seg_b in bore_specs:
+        res = bmesh.ops.create_cone(bm_b, cap_ends=True, cap_tris=False, segments=seg_b, radius1=rad_b, radius2=rad_b, depth=C.CYL_LEN_M + 0.012, matrix=Matrix.Translation(loc_b) @ rot_x)
+        for v in res["verts"]:
+            for f in v.link_faces:
+                f.material_index, f.smooth = 0, True
+    bore_cut = finish_bmesh("_Tmp_Cyl_Bores", bm_b, m_bore, col, parent=cyl_root, cast_shadow=False)
+    mod_b = cyl_obj.modifiers.new("Bake_Chambers", "BOOLEAN")
+    mod_b.operation, mod_b.solver, mod_b.object = "DIFFERENCE", "EXACT", bore_cut
+    bpy.context.view_layer.update()
+    baked_me = bpy.data.meshes.new_from_object(cyl_obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    old_me, bc_me = cyl_obj.data, bore_cut.data
+    cyl_obj.modifiers.remove(mod_b)
+    cyl_obj.data = baked_me
+    bpy.data.objects.remove(bore_cut, do_unlink=True)
+    for m_tmp in (old_me, bc_me):
+        if m_tmp.users == 0:
+            bpy.data.meshes.remove(m_tmp)
+
+    # 3. Solid central stainless arbor & front ejector rod running cleanly through center bore
+    bm_ar = bmesh.new()
+    revolve_x(bm_ar, ((-hl - 0.003, 0.0, 0), (-hl - 0.003, 0.0030, 0), (hl, 0.0030, 0), (hl, 0.0027, 0), (hl + 0.016, 0.0027, 0), (hl + 0.016, 0.0, 0)), segs=28)
+    arbor_obj = finish_bmesh("Hero_Cylinder_Arbor", bm_ar, m_ss, col, parent=cyl_root, cast_shadow=True)
+
+    # 4. Fixed camera-facing -Y concentric radial-sector CNC cutaway (r in [0.0126, 0.0280], th in [88, 244] deg)
+    bm_cw = bmesh.new()
+    x0_c, x1_c, r_in_c, r_out_c, n_arc = C.CYL_CENTER_X - hl + 0.0044, C.CYL_CENTER_X + hl - 0.0044, 0.0126, 0.0280, 28
+    in0, in1, ou0, ou1 = [], [], [], []
+    for k in range(n_arc + 1):
+        a = math.radians(88.0 + 156.0 * (k / float(n_arc)))
+        ca, sa = math.cos(a), math.sin(a)
+        in0.append(bm_cw.verts.new((x0_c, r_in_c * ca, C.CYL_AXIS_Z + r_in_c * sa)))
+        in1.append(bm_cw.verts.new((x1_c, r_in_c * ca, C.CYL_AXIS_Z + r_in_c * sa)))
+        ou0.append(bm_cw.verts.new((x0_c, r_out_c * ca, C.CYL_AXIS_Z + r_out_c * sa)))
+        ou1.append(bm_cw.verts.new((x1_c, r_out_c * ca, C.CYL_AXIS_Z + r_out_c * sa)))
+    for k in range(n_arc):
+        for quad in ((ou0[k], ou0[k + 1], ou1[k + 1], ou1[k]), (in0[k + 1], in0[k], in1[k], in1[k + 1]), (in0[k], in0[k + 1], ou0[k + 1], ou0[k]), (ou1[k], ou1[k + 1], in1[k + 1], in1[k])):
+            bm_cw.faces.new(quad)
+    bm_cw.faces.new((in0[0], ou0[0], ou1[0], in1[0]))
+    bm_cw.faces.new((ou0[-1], in0[-1], in1[-1], ou1[-1]))
+    cut_box = finish_bmesh("Hero_Cyl_CNC_Cutter", bm_cw, m_cut, col, parent=rev_root, cast_shadow=False)
+    cut_box.hide_render = cut_box.hide_viewport = True
+    mod_cw = cyl_obj.modifiers.new("CNC_Cutaway_Window", "BOOLEAN")
+    mod_cw.operation, mod_cw.solver, mod_cw.object = "DIFFERENCE", "EXACT", cut_box
+    return cyl_obj, arbor_obj
 
 
 def build_cylinder_and_ammo(col: Any, mats: dict[str, Any], rev_root: Any) -> dict[str, Any]:
-    """Crystal X-ray 48-seg fluted sapphire-glass cylinder + stainless end-rings/notches + bronze star gear + 6 .357 rounds."""
+    """Heavy solid 6-fluted CNC cutaway stainless cylinder + star gear + 6 sleek .357 Magnum JHP cartridges."""
     cyl_root = make_empty("Cylinder_Root", (C.CYL_CENTER_X, C.BORE_Y, C.CYL_AXIS_Z), col, parent=rev_root)
-    hl, r_out, rp, n_seg = 0.5 * C.CYL_LEN_M, C.CYL_OUTER_R, C.CYL_PITCH_R, 48
+    hl, rp = 0.5 * C.CYL_LEN_M, C.CYL_PITCH_R
+    cyl_obj, arbor_obj = _build_solid_fluted_cylinder(col, mats, cyl_root, rev_root)
 
-    # 1. Crystal-clear optical sapphire-glass fluted cylinder body (cast_shadow=False -> 100% vivid lit cartridges)
-    x_glass = (-hl + 0.0020, -0.0205, -0.0155, -0.0032, -0.0024, 0.0024, 0.0032, 0.0155, 0.0205, hl - 0.0020)
-    bm_gl, rings = bmesh.new(), []
-    for x in x_glass:
-        ring = []
-        for k in range(n_seg):
-            th = 2.0 * math.pi * k / n_seg
-            deg = (math.degrees(th) + 360.0) % 360.0
-            fd = min(abs(((deg - 60.0 * i + 180.0) % 360.0) - 180.0) for i in range(6))
-            nd = min(abs(((deg - (30.0 + 60.0 * i) + 180.0) % 360.0) - 180.0) for i in range(6))
-            r = r_out
-            if -0.0200 <= x <= 0.0200 and fd < 16.0:
-                ax_w = SA.smoothstep(-0.0200, -0.0155, x) * (1.0 - SA.smoothstep(0.0155, 0.0200, x))
-                r -= 0.0030 * ax_w * (max(0.0, math.cos(0.5 * math.pi * (fd / 16.0))) ** 1.35)
-            if -0.0028 <= x <= 0.0028 and nd < 8.5:
-                r -= 0.0024 * (1.0 if abs(x) <= 0.0025 else 0.35)
-            ring.append(bm_gl.verts.new((x, r * math.cos(th), r * math.sin(th))))
-        rings.append(ring)
-    for i in range(len(rings) - 1):
-        for k in range(n_seg):
-            kn = (k + 1) % n_seg
-            f = bm_gl.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k]))
-            f.material_index, f.smooth = 0, True
-    cyl_obj = finish_bmesh("Hero_Fluted_Cylinder", bm_gl, mat_lookup(mats, "crystal_cylinder_glass"), col, parent=cyl_root, cast_shadow=False)
-
-    # 2. Brushed-stainless end-rings, narrow front/rear chamber collars, slim locking-notch rims & arbor shaft
-    bm_hw = bmesh.new()
-    for x0, x1 in ((-hl, -hl + 0.0022), (hl - 0.0022, hl)):
-        revolve_x(bm_hw, (
-            (x0, r_out - 0.0034, 0), (x0, r_out - 0.0007, 0), (x0 + 0.0005, r_out, 0),
-            (x1 - 0.0005, r_out, 0), (x1, r_out - 0.0006, 0), (x1, r_out - 0.0034, 0), (x0, r_out - 0.0034, 0),
-        ), segs=n_seg)
-    for ci in range(C.CYL_CHAMBERS):
-        th = math.radians(90.0 + 60.0 * ci)
-        cy, cz = rp * math.cos(th), rp * math.sin(th)
-        for rx0, rx1 in ((-hl - 0.0001, -hl + 0.0022), (hl - 0.0022, hl + 0.0001)):
-            revolve_x(bm_hw, (
-                (rx0, 0.00575, 0), (rx0, 0.00496, 0), (rx1, 0.00496, 0), (rx1, 0.00575, 0), (rx0, 0.00575, 0),
-            ), segs=28, xform=Matrix.Translation((0.0, cy, cz)))
-        # Slim machined stainless twin notch-edge rails (zero visual obstruction over brass cartridges!)
-        nth = math.radians(30.0 + 60.0 * ci)
-        for sx in (-0.0029, 0.0029):
-            nmat = Matrix.Rotation(nth, 4, "X") @ Matrix.Translation((sx, r_out - 0.0007, 0.0)) @ Matrix.Diagonal((0.0008, 0.0014, 0.0048, 1.0))
-            for v in bmesh.ops.create_cube(bm_hw, size=1.0, matrix=nmat)["verts"]:
-                for f in v.link_faces:
-                    f.material_index = 0
-    revolve_x(bm_hw, ((-hl - 0.003, 0.0, 0), (-hl - 0.003, 0.0029, 0), (hl + 0.016, 0.0029, 0), (hl + 0.016, 0.0, 0)), segs=24)
-    cyl_hw = finish_bmesh("Hero_Cylinder_Hardware", bm_hw, mat_lookup(mats, "stainless_frame"), col, parent=cyl_root)
-
-    # 3. Machined phosphor-bronze 6-tooth star ratchet gear
+    # 2. Machined phosphor-bronze 6-tooth star ratchet gear
     bm_st = bmesh.new()
     rx0, rx1 = (C.STAR_RATCHET_X - C.CYL_CENTER_X) - 0.0018, (C.STAR_RATCHET_X - C.CYL_CENTER_X) + 0.0018
     s_pts = [
@@ -168,35 +210,48 @@ def build_cylinder_and_ammo(col: Any, mats: dict[str, Any], rev_root: Any) -> di
     bmesh.ops.bevel(bm_st, geom=list(bm_st.edges), offset=0.00020, segments=2, affect="EDGES", clamp_overlap=True)
     star_obj = finish_bmesh("Hero_Star_Ratchet", bm_st, mat_lookup(mats, "ratchet_bronze", "clockwork_gold"), col, parent=cyl_root)
 
-    # 4. ALL SIX gleaming .357 Magnum cartridges: bright silver primer + polished brass case + copper JHP bullet
+    # 3. ALL SIX sleek dimensionally authentic .357 Magnum cartridges (~71% slender straight brass case + ~29% tapered JHP ogive)
+    # Material slots: 0=brass_casing, 1=copper_bullet, 2=primer_chrome, 3=lead_core, 4=dark_blued_steel
     case_p = (
-        (-0.0002, 0.0, 2), (-0.0002, 0.00215, 2), (0.0001, 0.00235, 2),
-        (0.0001, 0.00235, 0), (0.0, 0.00555, 0), (0.0015, 0.00555, 0),
-        (0.0017, 0.00486, 0), (0.0315, 0.00486, 0), (0.0327, 0.00472, 0),
-        (0.0327, 0.00438, 0), (0.0290, 0.00438, 0), (0.0290, 0.0, 0),
+        (-0.0002, 0.0, 2), (-0.0002, 0.00205, 2), (0.00005, 0.00215, 4), (0.00005, 0.00242, 4),
+        (0.0, 0.00525, 0), (0.0003, 0.00542, 0), (0.00125, 0.00542, 0), (0.00148, 0.00442, 0),
+        (0.00215, 0.00442, 0), (0.00245, 0.00468, 0), (0.0342, 0.00460, 0), (0.0351, 0.00438, 0),
+        (0.0352, 0.00412, 4), (0.0290, 0.00412, 4), (0.0290, 0.0, 4),
     )
+    # Sleek 12-station tangent-ogive .357 copper-jacketed JHP bullet (base tucked in case, crisp cannelure, graceful tapered nose)
     bul_p = (
-        (-0.0065, 0.0, 1), (-0.0065, 0.00452, 1), (-0.0006, 0.00456, 1),
-        (0.0000, 0.00426, 1), (0.0006, 0.00456, 1), (0.0026, 0.00452, 1),
-        (0.0056, 0.00408, 1), (0.0080, 0.00295, 1), (0.0096, 0.00168, 1),
-        (0.0098, 0.00125, 1), (0.0076, 0.00085, 1), (0.0076, 0.0, 1),
+        (-0.0076, 0.0, 1), (-0.0076, 0.00426, 1), (-0.0040, 0.00432, 1), (-0.0038, 0.00398, 4),
+        (-0.0029, 0.00398, 4), (-0.0027, 0.00432, 1), (-0.0004, 0.00432, 1), (0.0015, 0.00414, 1),
+        (0.0033, 0.00378, 1), (0.0051, 0.00328, 1), (0.0068, 0.00270, 1), (0.0082, 0.00214, 1),
+        (0.0084, 0.00204, 3), (0.0094, 0.00160, 3), (0.0102, 0.00122, 3), (0.0101, 0.00086, 3),
+        (0.0076, 0.00062, 3), (0.0076, 0.0, 3),
     )
     bm_ammo = bmesh.new()
     for ci in range(C.CYL_CHAMBERS):
         deg = 90.0 + 60.0 * ci
         cy, cz = rp * math.cos(math.radians(deg)), rp * math.sin(math.radians(deg))
-        revolve_x(bm_ammo, case_p, segs=32, xform=Matrix.Translation((-hl, cy, cz)))
+        revolve_x(bm_ammo, case_p, segs=36, xform=Matrix.Translation((-hl, cy, cz)))
         if abs(deg - FIRE_CHAMBER_START_DEG) > 1.0:
-            revolve_x(bm_ammo, bul_p, segs=32, xform=Matrix.Translation((C.BULLET_SEAT_X - C.CYL_CENTER_X, cy, cz)))
+            revolve_x(bm_ammo, bul_p, segs=36, xform=Matrix.Translation((C.BULLET_SEAT_X - C.CYL_CENTER_X, cy, cz)))
     ammo_obj = finish_bmesh(
         "Hero_Cylinder_Cartridges", bm_ammo,
-        (mat_lookup(mats, "brass_casing"), mat_lookup(mats, "copper_bullet"), mat_lookup(mats, "primer_chrome", "stainless_frame")),
+        (mat_lookup(mats, "brass_casing"), mat_lookup(mats, "copper_bullet"), mat_lookup(mats, "primer_chrome"),
+         mat_lookup(mats, "lead_core", "dark_blued_steel"), mat_lookup(mats, "dark_blued_steel")),
         col, parent=cyl_root,
     )
+    # Active firing .357 JHP projectile (slots: 0=copper_bullet, 1=lead_core, 2=dark_blued_steel) + helical rifling grooves
+    act_map = {1: 0, 3: 1, 4: 2}
     bm_bul = bmesh.new()
-    revolve_x(bm_bul, tuple((x, r, 0) for x, r, _ in bul_p), segs=36, rifling=True)
-    active_bul = finish_bmesh("Hero_Active_Bullet_357", bm_bul, mat_lookup(mats, "copper_bullet"), col)
-    return {"cyl_root": cyl_root, "cylinder": cyl_obj, "cyl_hardware": cyl_hw, "star_ratchet": star_obj, "cartridges": ammo_obj, "active_bullet": active_bul}
+    revolve_x(bm_bul, tuple((x, r, act_map[m]) for x, r, m in bul_p), segs=40, rifling=True)
+    active_bul = finish_bmesh(
+        "Hero_Active_Bullet_357", bm_bul,
+        (mat_lookup(mats, "copper_bullet"), mat_lookup(mats, "lead_core", "dark_blued_steel"), mat_lookup(mats, "dark_blued_steel")),
+        col,
+    )
+    return {
+        "cyl_root": cyl_root, "cylinder": cyl_obj, "cyl_hardware": arbor_obj,
+        "star_ratchet": star_obj, "cartridges": ammo_obj, "active_bullet": active_bul,
+    }
 
 
 def _build_helical_spring(name: str, p0: Vector, p1: Vector, mat: Any, col: Any, parent: Any) -> Any:
@@ -220,11 +275,8 @@ def _build_helical_spring(name: str, p0: Vector, p1: Vector, mat: Any, col: Any,
 
 def build_clockwork(col: Any, mats: dict[str, Any], rev_root: Any) -> dict[str, Any]:
     """High-contrast precision DA clockwork with round machined pivot pins & distinct metallic finishes."""
-    m_tr = mat_lookup(mats, "trigger_steel", "dark_blued_steel")
-    m_gd = mat_lookup(mats, "hand_gold_tin", "clockwork_gold")
-    m_lk = mat_lookup(mats, "lockup_steel")
-    m_hm = mat_lookup(mats, "hammer_tool_steel", "stainless_frame")
-    m_ss = mat_lookup(mats, "stainless_frame")
+    m_tr, m_gd = mat_lookup(mats, "trigger_steel", "dark_blued_steel"), mat_lookup(mats, "hand_gold_tin", "clockwork_gold")
+    m_lk, m_hm, m_ss = mat_lookup(mats, "lockup_steel"), mat_lookup(mats, "hammer_tool_steel", "stainless_frame"), mat_lookup(mats, "stainless_frame")
 
     trig_piv, bm_t = make_empty("DA_Trigger_Pivot", C.TRIGGER_PIVOT, col, parent=rev_root), bmesh.new()
     extrude_xz(bm_t, (

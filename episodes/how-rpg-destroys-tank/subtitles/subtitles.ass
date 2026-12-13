@@ -1,0 +1,53 @@
+[Script Info]
+Title: how-rpg-destroys-tank
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.01,Default,,0,0,0,,When an RPG
+Dialogue: 0,0:00:01.01,0:00:01.94,Default,,0,0,0,,fires a small
+Dialogue: 0,0:00:01.94,0:00:02.67,Default,,0,0,0,,booster kicks
+Dialogue: 0,0:00:02.67,0:00:03.30,Default,,0,0,0,,the rocket out
+Dialogue: 0,0:00:03.30,0:00:03.78,Default,,0,0,0,,safely
+Dialogue: 0,0:00:04.11,0:00:05.11,Default,,0,0,0,,Tail fins snap
+Dialogue: 0,0:00:05.11,0:00:05.94,Default,,0,0,0,,open immediately
+Dialogue: 0,0:00:05.94,0:00:06.51,Default,,0,0,0,,as it clears
+Dialogue: 0,0:00:06.51,0:00:06.91,Default,,0,0,0,,the tube
+Dialogue: 0,0:00:07.21,0:00:08.01,Default,,0,0,0,,Ten meters out
+Dialogue: 0,0:00:08.01,0:00:08.79,Default,,0,0,0,,the main rocket
+Dialogue: 0,0:00:08.79,0:00:09.48,Default,,0,0,0,,motor finally
+Dialogue: 0,0:00:09.48,0:00:10.38,Default,,0,0,0,,ignites saving
+Dialogue: 0,0:00:10.38,0:00:10.85,Default,,0,0,0,,the shooter's
+Dialogue: 0,0:00:10.85,0:00:11.25,Default,,0,0,0,,face
+Dialogue: 0,0:00:11.61,0:00:12.27,Default,,0,0,0,,The instant its
+Dialogue: 0,0:00:12.27,0:00:13.24,Default,,0,0,0,,nose hits steel
+Dialogue: 0,0:00:13.24,0:00:14.02,Default,,0,0,0,,a tiny pressure
+Dialogue: 0,0:00:14.02,0:00:14.83,Default,,0,0,0,,crystal crushes
+Dialogue: 0,0:00:14.83,0:00:15.38,Default,,0,0,0,,inside
+Dialogue: 0,0:00:15.66,0:00:16.24,Default,,0,0,0,,It shoots an
+Dialogue: 0,0:00:16.24,0:00:16.94,Default,,0,0,0,,electric jolt
+Dialogue: 0,0:00:16.94,0:00:17.56,Default,,0,0,0,,straight back
+Dialogue: 0,0:00:17.56,0:00:18.04,Default,,0,0,0,,to the tail
+Dialogue: 0,0:00:18.04,0:00:18.54,Default,,0,0,0,,detonator
+Dialogue: 0,0:00:18.81,0:00:19.57,Default,,0,0,0,,The blast turns
+Dialogue: 0,0:00:19.57,0:00:20.42,Default,,0,0,0,,a hollow copper
+Dialogue: 0,0:00:20.42,0:00:21.40,Default,,0,0,0,,cone inside-out
+Dialogue: 0,0:00:21.40,0:00:22.05,Default,,0,0,0,,into a Mach
+Dialogue: 0,0:00:22.05,0:00:23.00,Default,,0,0,0,,twenty-five spear
+Dialogue: 0,0:00:23.51,0:00:24.66,Default,,0,0,0,,Shockingly this solid
+Dialogue: 0,0:00:24.66,0:00:25.75,Default,,0,0,0,,copper spear never
+Dialogue: 0,0:00:25.75,0:00:26.33,Default,,0,0,0,,even melts the
+Dialogue: 0,0:00:26.33,0:00:26.68,Default,,0,0,0,,tank
+Dialogue: 0,0:00:26.89,0:00:27.56,Default,,0,0,0,,Under crushing
+Dialogue: 0,0:00:27.56,0:00:28.33,Default,,0,0,0,,kinetic pressure
+Dialogue: 0,0:00:28.42,0:00:29.54,Default,,0,0,0,,solid steel armor
+Dialogue: 0,0:00:29.54,0:00:30.46,Default,,0,0,0,,simply splashes
+Dialogue: 0,0:00:30.46,0:00:31.36,Default,,0,0,0,,apart like liquid

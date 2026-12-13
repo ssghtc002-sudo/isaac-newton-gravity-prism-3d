@@ -83,17 +83,23 @@ EV: dict[str, int] = {
     "burst_shot_3": 867,
 }
 
+# Beat 1 Immediate Nonstop Action: 4 crisp punchy recoil shots across f=16..238 (ZERO static idle pause!)
+B1_FIRE_FRAMES: tuple[float, ...] = (16.0, 72.0, 138.0, 198.0)
+B1_SHOT_COUNT = len(B1_FIRE_FRAMES)
+HERO_SLOWMO_IDX = B1_SHOT_COUNT
+BURST_START_IDX = HERO_SLOWMO_IDX + 1
+
 # Blistering 1,200 RPM Beat 4 Rapid-Fire Burst: 22 violent strokes across f=748.0..926.5 (12.47..15.44s)
 # Exact 8.5f period hits burst_shot_1 (765.0), burst_shot_2 (816.0), burst_shot_3 (867.0) with 0.0f drift!
 BURST_PERIOD_F = 8.5
 BURST_COUNT = 22
 BURST_FIRE_FRAMES: tuple[float, ...] = tuple(748.0 + BURST_PERIOD_F * i for i in range(BURST_COUNT))
 
-# Shot schedule: (shot_idx, f_fire, f_muzzle_exit, downrange_m_per_frame)
+# Shot schedule: (shot_idx, f_fire, f_muzzle_exit, downrange_m_per_frame) — 27 total .45 ACP shots
 SHOT_SPECS: tuple[tuple[int, float, float, float], ...] = (
-    (0, 42.0, 52.0, 0.0110),
-    (1, 492.0, 568.0, 0.0040),
-    *((2 + i, ff, ff + 2.5, 0.0220) for i, ff in enumerate(BURST_FIRE_FRAMES)),
+    *((i, ff, ff + 3.0, 0.0185) for i, ff in enumerate(B1_FIRE_FRAMES)),
+    (HERO_SLOWMO_IDX, 492.0, 568.0, 0.0040),
+    *((BURST_START_IDX + i, ff, ff + 2.5, 0.0220) for i, ff in enumerate(BURST_FIRE_FRAMES)),
 )
 
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
@@ -127,16 +133,14 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (18, 45, 285, 420, 555, 632, 845, 912)
+QA_HERO_FRAMES: tuple[int, ...] = (20, 76, 298, 415, 555, 610, 845, 912)
 
 
 def clamp(v: float, lo: float, hi: float) -> float:
     return lo if v < lo else (hi if v > hi else v)
 
-
 def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * t
-
 
 def smoothstep(e0: float, e1: float, x: float) -> float:
     if e1 == e0:
@@ -144,22 +148,36 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
     t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 
-
 def _pulse(f: float, f0: float, f_peak: float, f_hold: float, f_end: float) -> float:
-    """Smooth [0..1] mechanical stroke pulse: rise f0->f_peak, dwell f_peak->f_hold, return f_hold->f_end."""
     if f <= f0 or f >= f_end:
         return 0.0
     if f < f_peak:
         return smoothstep(f0, f_peak, f)
-    if f <= f_hold:
-        return 1.0
-    return 1.0 - smoothstep(f_hold, f_end, f)
-
+    return 1.0 if f <= f_hold else (1.0 - smoothstep(f_hold, f_end, f))
 
 def _rapid_cycle(f: float, f0: float, lag: float = 0.0) -> float:
-    """Blistering 1,200 RPM violent Super-V stroke pulse (8.5f period: 2.3f slam, 1.2f anvil dwell, 4.4f snap)."""
     t0 = f0 + lag
     return _pulse(f, t0, t0 + 2.3, t0 + 3.5, t0 + 7.9)
+
+
+def _b1_max(f: float, lag: float = 0.0) -> float:
+    """Crisp punchy Beat 1 Super-V strokes across all 4 immediate shots (f=16, 72, 138, 198)."""
+    if f > 246.0:
+        return 0.0
+    best = 0.0
+    for f0 in B1_FIRE_FRAMES:
+        t0 = f0 + lag
+        if t0 <= f <= t0 + 38.0:
+            v = _pulse(f, t0, t0 + 7.5, t0 + 11.5, t0 + 36.0)
+            if v > best:
+                best = v
+    return best
+
+
+def _b2_demo(f: float, lag: float = 0.0, reb_lag: float = 0.0) -> float:
+    """Asymmetric Beat 2 slow-mo Super-V demo: plunge (~85% @ f=298) -> dwell -> spring rebound (@ f=415)."""
+    f0, f_pk, f_hold, f_end = 244.0 + lag, 312.0 + lag, 334.0 + reb_lag, 462.0 + reb_lag
+    return 0.95 * _pulse(f, f0, f_pk, f_hold, f_end)
 
 
 def _burst_max(f: float, lag: float = 0.0) -> float:
@@ -175,25 +193,22 @@ def _burst_max(f: float, lag: float = 0.0) -> float:
 
 
 def superv_phase(f: float) -> float:
-    """Master [0..1] Super-V downward counterweight stroke phase across Shots 1, 2 & 22-round 1,200 RPM burst."""
-    p_s1 = _pulse(f, 48.0, 68.0, 74.0, 112.0)
+    """Master [0..1] Super-V downward counterweight stroke across Beats 1-4 (ZERO idle pauses)."""
     p_s2 = _pulse(f, 536.0, 632.0, 668.0, 730.0)
-    return max(p_s1, p_s2, _burst_max(f, lag=1.4))
+    return max(_b1_max(f, lag=1.5), _b2_demo(f, lag=6.0, reb_lag=-6.0), p_s2, _burst_max(f, lag=1.4))
 
 
 def bolt_x(f: float) -> float:
     """Horizontal delayed-blowback bolt center X (m): -0.018 locked -> -0.074 full rearward stroke."""
-    p_s1 = _pulse(f, 44.0, 64.0, 74.0, 110.0)
     p_s2 = _pulse(f, 516.0, 616.0, 672.0, 730.0)
-    u = max(p_s1, p_s2, _burst_max(f, lag=0.5))
+    u = max(_b1_max(f, lag=0.5), _b2_demo(f, lag=0.0, reb_lag=6.0), p_s2, _burst_max(f, lag=0.5))
     return BOLT_LOCK_X + BOLT_STROKE_X * u
 
 
 def slider_angle_deg(f: float) -> float:
     """Articulated steel pivot slider arm angle (deg): +18.0 rest -> -48.0 full downward cam deflection."""
-    p_s1 = _pulse(f, 46.0, 66.0, 74.0, 111.0)
     p_s2 = _pulse(f, 526.0, 626.0, 670.0, 730.0)
-    u = max(p_s1, p_s2, _burst_max(f, lag=1.0))
+    u = max(_b1_max(f, lag=1.0), _b2_demo(f, lag=3.0, reb_lag=0.0), p_s2, _burst_max(f, lag=1.0))
     return lerp(SLIDER_REST_DEG, SLIDER_DEFLECT_DEG, u)
 
 
@@ -209,7 +224,7 @@ def spring_scale_z(f: float) -> float:
 
 
 def bullet_x(f: float, shot_idx: int = 0) -> float:
-    """Dead-level .45 ACP copper bullet center X (m) for shot_idx in 0..23."""
+    """Dead-level .45 ACP copper bullet center X (m) across all 27 shots."""
     idx = int(clamp(float(shot_idx), 0.0, float(len(SHOT_SPECS) - 1)))
     _, f_fire, f_exit, v_free = SHOT_SPECS[idx]
     if f <= f_fire:
@@ -221,12 +236,12 @@ def bullet_x(f: float, shot_idx: int = 0) -> float:
 
 
 def muzzle_flash(f: float) -> float:
-    """Normalized [0..1] strobing AgX muzzle flash intensity across all 24 .45 ACP shots."""
+    """Normalized [0..1] strobing AgX muzzle flash intensity across all 27 .45 ACP shots."""
     peak = 0.0
     for idx, _, f_exit, _ in SHOT_SPECS:
-        if idx == 0:
-            t0, t_pk, t_end = f_exit - 1.5, f_exit + 1.5, f_exit + 14.0
-        elif idx == 1:
+        if idx < B1_SHOT_COUNT:
+            t0, t_pk, t_end = f_exit - 1.0, f_exit + 1.0, f_exit + 10.5
+        elif idx == HERO_SLOWMO_IDX:
             t0, t_pk, t_end = f_exit - 6.0, f_exit + 4.0, f_exit + 28.0
         else:
             t0, t_pk, t_end = f_exit - 0.8, f_exit + 1.0, f_exit + 5.2
@@ -240,9 +255,9 @@ def chamber_glow(f: float) -> float:
     """Normalized [0..1] molten amber-gold .45 ACP breech ignition glow inside cutaway chamber."""
     peak = 0.0
     for idx, f_fire, _, _ in SHOT_SPECS:
-        dur = 48.0 if idx == 1 else (16.0 if idx == 0 else 5.8)
+        dur = 48.0 if idx == HERO_SLOWMO_IDX else (14.0 if idx < B1_SHOT_COUNT else 5.8)
         if f_fire <= f <= f_fire + dur:
-            t_pk = f_fire + (8.0 if idx == 1 else (3.0 if idx == 0 else 1.4))
+            t_pk = f_fire + (8.0 if idx == HERO_SLOWMO_IDX else (2.5 if idx < B1_SHOT_COUNT else 1.4))
             val = smoothstep(f_fire, t_pk, f) if f <= t_pk else (1.0 - smoothstep(t_pk, f_fire + dur, f))
             peak = max(peak, val)
     return clamp(peak, 0.0, 1.0)
@@ -263,10 +278,12 @@ def recoil_pitch_deg(f: float) -> float:
     deg = 0.0
     for idx, f_fire, _, _ in SHOT_SPECS:
         dt = f - f_fire
-        win = 40.0 if idx < 2 else 9.0
+        win = 40.0 if idx == HERO_SLOWMO_IDX else (28.0 if idx < B1_SHOT_COUNT else 9.0)
         if 0.0 < dt < win:
-            amp = 0.26 if idx == 0 else (0.16 if idx == 1 else 0.14)
-            deg += amp * math.exp(-dt * (0.12 if idx < 2 else 0.34)) * math.sin(dt * (0.24 if idx < 2 else 0.72))
+            amp = 0.24 if idx < B1_SHOT_COUNT else (0.16 if idx == HERO_SLOWMO_IDX else 0.14)
+            decay = 0.16 if idx < B1_SHOT_COUNT else (0.12 if idx == HERO_SLOWMO_IDX else 0.34)
+            freq = 0.30 if idx < B1_SHOT_COUNT else (0.24 if idx == HERO_SLOWMO_IDX else 0.72)
+            deg += amp * math.exp(-dt * decay) * math.sin(dt * freq)
     return clamp(deg, -0.18, 0.28)
 
 
@@ -274,17 +291,17 @@ def recoil_pitch_deg(f: float) -> float:
 # Low Front-3/4 Exterior Flat Shot -> Smooth Side Orbit & Sapphire Cutaway Push-In ->
 # Vertical Crane Tracking Downward Counterweight Slam -> Tight Rapid-Fire Cutaway + Muzzle Showcase.
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   ( 0.305, -0.945, -0.024), ( 0.045, 0.0, -0.046), 36.0, 8.0, -1.5),
-    (56.0,  ( 0.275, -0.920, -0.026), ( 0.048, 0.0, -0.046), 36.5, 8.0, -1.2),
-    (155.0, ( 0.130, -0.835, -0.035), ( 0.018, 0.0, -0.052), 38.5, 8.0, -0.3),
-    (245.0, (-0.014, -0.525, -0.048), (-0.018, 0.0, -0.062), 43.0, 9.0,  0.8),
-    (360.0, (-0.024, -0.500, -0.052), (-0.022, 0.0, -0.064), 43.0, 9.0,  1.0),
-    (480.0, (-0.024, -0.495, -0.052), (-0.022, 0.0, -0.066), 43.0, 9.0,  0.5),
-    (560.0, (-0.030, -0.492, -0.064), (-0.025, 0.0, -0.072), 43.0, 9.0, -1.2),
-    (632.0, (-0.032, -0.502, -0.078), (-0.026, 0.0, -0.078), 43.0, 9.0, -2.0),
-    (735.0, (-0.018, -0.555, -0.056), (-0.012, 0.0, -0.062), 41.5, 8.5, -0.4),
-    (835.0, ( 0.088, -0.945, -0.032), ( 0.086, 0.0, -0.050), 34.5, 7.2,  0.0),
-    (960.0, ( 0.160, -1.210, -0.026), ( 0.155, 0.0, -0.050), 32.0, 6.4,  0.0),
+    (1.0,   ( 0.855, -0.458, -0.026), ( 0.098, 0.0, -0.056), 41.6, 8.0, -1.0),
+    (76.0,  ( 0.862, -0.454, -0.028), ( 0.100, 0.0, -0.056), 41.8, 8.0, -0.6),
+    (138.0, ( 0.720, -0.495, -0.034), ( 0.068, 0.0, -0.058), 41.2, 8.4,  0.0),
+    (245.0, (-0.064, -0.538, -0.046), (-0.022, 0.0, -0.060), 42.5, 9.0,  1.4),
+    (355.0, (-0.018, -0.496, -0.060), (-0.024, 0.0, -0.066), 43.8, 9.0,  0.2),
+    (455.0, ( 0.044, -0.494, -0.048), (-0.012, 0.0, -0.062), 44.2, 9.0, -1.0),
+    (555.0, (-0.030, -0.492, -0.064), (-0.024, 0.0, -0.070), 43.2, 9.0, -1.4),
+    (632.0, (-0.034, -0.498, -0.080), (-0.026, 0.0, -0.078), 43.0, 9.0, -2.0),
+    (735.0, ( 0.165, -0.538, -0.048), ( 0.020, 0.0, -0.058), 41.6, 8.5, -0.5),
+    (845.0, ( 0.858, -0.456, -0.026), ( 0.098, 0.0, -0.056), 41.8, 7.8, -0.3),
+    (960.0, ( 0.892, -0.452, -0.024), ( 0.106, 0.0, -0.056), 42.4, 7.6,  0.3),
 )
 
 
@@ -315,13 +332,14 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Active mechanical focus AABB per beat for 8-corner 9:16 framing & subtitle clearance QA."""
     if f <= 240.0:
-        u = smoothstep(115.0, 240.0, f)
-        return ((lerp(-0.125, -0.088, u), -0.025, lerp(-0.158, -0.156, u)),
-                (lerp(0.220, 0.055, u), 0.025, lerp(0.068, 0.048, u)))
+        u = smoothstep(85.0, 235.0, f)
+        return ((lerp(-0.330, -0.086, u), -0.024, lerp(-0.180, -0.154, u)),
+                (lerp(0.335, 0.050, u), 0.024, lerp(0.088, 0.044, u)))
     if f <= 480.0:
-        return ((-0.088, -0.024, -0.156), (0.048, 0.024, 0.045))
+        return ((-0.086, -0.024, -0.154), (0.046, 0.024, 0.042))
     if f <= 740.0:
         cw_z = counterweight_z(f)
         return ((-0.086, -0.024, min(-0.148, cw_z - 0.036)), (0.042, 0.024, 0.032))
-    u = smoothstep(741.0, 925.0, f)
-    return ((lerp(-0.088, -0.110, u), -0.026, -0.158), (lerp(0.060, 0.400, u), 0.026, 0.068))
+    u = smoothstep(741.0, 840.0, f)
+    return ((lerp(-0.086, -0.330, u), -0.024, lerp(-0.154, -0.180, u)),
+            (lerp(0.055, 0.335, u), 0.024, lerp(0.045, 0.088, u)))

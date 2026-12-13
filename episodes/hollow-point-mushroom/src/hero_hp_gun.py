@@ -53,17 +53,17 @@ def _finish_bm(name: str, bm: Any, mats_in: Any, col: Any, parent: Any = None, s
     return obj
 
 
-def _split_glock_slide_and_frame(glock_mesh_obj: Any, col: Any, frame_parent: Any, slide_parent: Any) -> tuple[Any, Any]:
-    """Split Blendkit Glock 19 `Box.001` into fixed Frame+Barrel and moving Slide+Sights+Extractor."""
+def _split_glock_slide_and_frame(glock_mesh_obj: Any, mats: dict[str, Any], col: Any, frame_parent: Any, slide_parent: Any) -> tuple[Any, Any]:
+    """Split Blendkit Glock 19 `Box.001` into dark charcoal polymer Frame + parkerized gunmetal Barrel/Slide."""
     src_mesh = glock_mesh_obj.data
-    src_mats = [m for m in src_mesh.materials if m is not None]
+    m_metal, m_poly = mats.get("glock_gunmetal"), mats.get("glock_polymer")
     bm_all = bmesh.new()
     bm_all.from_mesh(src_mesh)
     bm_all.verts.ensure_lookup_table()
 
-    # Partition connected mesh islands: slide + sights + extractor + backplate sit at x >= 0.030 (excluding barrel)
     visited: set[int] = set()
     slide_vert_ids: set[int] = set()
+    frame_metal_ids: set[int] = set()
     for v in bm_all.verts:
         if v.index in visited:
             continue
@@ -78,8 +78,7 @@ def _split_glock_slide_and_frame(glock_mesh_obj: Any, col: Any, frame_parent: An
                 ov = e.other_vert(cur)
                 if ov.index not in visited:
                     stack.append(ov)
-        xs = [c.co.x for c in comp]
-        ys = [c.co.y for c in comp]
+        xs, ys = [c.co.x for c in comp], [c.co.y for c in comp]
         mn_x, mx_x, mn_y, mx_y = min(xs), max(xs), min(ys), max(ys)
         is_barrel = (mn_x >= 0.048 and mn_y <= -0.212 and mx_y <= -0.045 and len(comp) > 400)
         is_recoil_rod = (0.034 <= mn_x <= 0.040 and mx_x <= 0.050 and mx_y <= -0.150)
@@ -90,17 +89,29 @@ def _split_glock_slide_and_frame(glock_mesh_obj: Any, col: Any, frame_parent: An
         if is_slide_part:
             for c in comp:
                 slide_vert_ids.add(c.index)
+        elif is_barrel or is_recoil_rod or len(comp) < 300:
+            for c in comp:
+                frame_metal_ids.add(c.index)
     bm_all.free()
 
     def _extract(keep_slide: bool, out_name: str, parent: Any) -> Any:
         bm = bmesh.new()
         bm.from_mesh(src_mesh)
+        bm.verts.ensure_lookup_table()
+        metal_set = set() if keep_slide else frame_metal_ids
+        if not keep_slide:
+            for f in bm.faces:
+                f.material_index = 1 if any(v.index in metal_set for v in f.verts) else 0
+        else:
+            for f in bm.faces:
+                f.material_index = 0
         del_verts = [v for v in bm.verts if (v.index in slide_vert_ids) != keep_slide]
         if del_verts:
             bmesh.ops.delete(bm, geom=del_verts, context="VERTS")
         mesh = bpy.data.meshes.new(f"{out_name}_Mesh")
-        for m in src_mats:
-            mesh.materials.append(m)
+        for m in ((m_metal,) if keep_slide else (m_poly, m_metal)):
+            if m is not None:
+                mesh.materials.append(m)
         bm.to_mesh(mesh)
         bm.free()
         mesh.update()
@@ -109,19 +120,7 @@ def _split_glock_slide_and_frame(glock_mesh_obj: Any, col: Any, frame_parent: An
         col.objects.link(obj)
         return obj
 
-    frame_obj = _extract(False, "Glock19_Frame_Barrel", frame_parent)
-    slide_obj = _extract(True, "Glock19_Slide", slide_parent)
-
-    # Enhance Glock metal/polymer material specular richness under nocturnal action lighting
-    for m in src_mats:
-        if m and m.use_nodes and m.node_tree:
-            bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is not None:
-                if "Coat Weight" in bsdf.inputs:
-                    bsdf.inputs["Coat Weight"].default_value = 0.25
-                if "Coat Roughness" in bsdf.inputs:
-                    bsdf.inputs["Coat Roughness"].default_value = 0.16
-    return frame_obj, slide_obj
+    return _extract(False, "Glock19_Frame_Barrel", frame_parent), _extract(True, "Glock19_Slide", slide_parent)
 
 
 def _build_slide_engraving(col: Any, mats: dict[str, Any], slide_anim_root: Any) -> Any:
@@ -146,47 +145,47 @@ def _build_slide_engraving(col: Any, mats: dict[str, Any], slide_anim_root: Any)
     return obj
 
 
-def _build_muzzle_flash(col: Any, mats: dict[str, Any], gun_pivot: Any) -> tuple[Any, Any]:
-    """Sleek jagged multi-spike 3D AgX molten amber-gold muzzle flash + 280W warm blast light @ f=12."""
-    mat_mf = mats.get("muzzle_flash")
+def _build_muzzle_flash(col: Any, mats: dict[str, Any], gun_pivot: Any) -> tuple[Any, Any, list[Any]]:
+    """Turbulent 3D AgX fiery molten amber-gold muzzle blast + 36 dense radial golden sparks + controlled amber flash light."""
+    mat_mf, mat_spk = mats.get("muzzle_flash"), mats.get("impact_spark")
     bm = bmesh.new()
-    # Forward spear plume + sharp 6-petal star-burst crown (keeps bullet silhouette crystal-clear!)
     bmesh.ops.create_icosphere(bm, subdivisions=4, radius=1.0)
     for v in bm.verts:
         nx, ny, nz = v.co.x, v.co.y, v.co.z
         th = math.atan2(nz, ny)
         u = C.clamp(0.5 * (nx + 1.0), 0.0, 1.0)
-        spike = max(0.0, math.cos(3.0 * th)) ** 2.2
-        star = 0.35 + 1.45 * spike * (max(0.0, math.sin(math.pi * min(1.0, u * 1.45))) ** 1.4)
-        turb = 1.0 + 0.28 * math.sin(8.5 * nx + 5.0 * ny) * math.cos(6.5 * nz) + 0.16 * math.cos(12.0 * u + 4.0 * th)
-        rx = (0.088 * (u ** 0.90)) * turb
-        taper = (u ** 0.45) * ((1.0 - u) ** 1.15)
-        ryz = (0.026 * (0.18 + 1.35 * taper) * star) * turb
+        lobe = (0.38 + 0.62 * (max(0.0, math.cos(5.0 * th + 2.1 * u)) ** 1.8)) * (0.62 + 0.38 * math.cos(3.0 * th - 2.6 * u))
+        crown = math.exp(-((u - 0.22) / 0.14) ** 2) * (0.45 + 1.25 * (max(0.0, math.cos(6.0 * th)) ** 2.4))
+        turb = 1.0 + 0.30 * math.sin(11.0 * nx + 7.5 * ny) * math.cos(9.0 * nz) + 0.16 * math.cos(15.0 * u + 5.0 * th)
+        rx = (0.102 * (u ** 0.84)) * turb
+        jet_env = (u ** 0.40) * ((1.0 - u) ** 1.02)
+        ryz = (0.024 * (0.20 + 1.22 * jet_env * lobe + 0.92 * crown)) * turb
         v.co = Vector((rx, ny * ryz, nz * ryz))
     flash_obj = _finish_bm("VFX_Glock_Muzzle_Flash", bm, mat_mf, col, parent=gun_pivot, shadow=False, smooth=True)
-    flash_obj.location = (0.166, 0.0, 0.075)
+    flash_obj.location = (0.168, 0.0, 0.075)
 
     ld = bpy.data.lights.new("Light_Glock_Muzzle_Flash", type="POINT")
-    ld.color = (1.0, 0.50, 0.10)
-    ld.shadow_soft_size = 0.030
-    ld.energy = 0.0
+    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.28, 0.004), 0.024, 0.0
+    if hasattr(ld, "specular_factor"):
+        ld.specular_factor = 0.22
+    if hasattr(ld, "diffuse_factor"):
+        ld.diffuse_factor = 0.38
     light_obj = bpy.data.objects.new("Light_Glock_Muzzle_Flash", ld)
-    light_obj.parent = gun_pivot
-    light_obj.location = (0.215, -0.028, 0.078)
+    light_obj.parent, light_obj.location = gun_pivot, (0.215, -0.026, 0.078)
     col.objects.link(light_obj)
 
     val_node = mat_mf.node_tree.nodes.get("MuzzleStrength") if (mat_mf and mat_mf.use_nodes and mat_mf.node_tree) else None
     for f in range(10, 30):
         mt = C.muzzle_flash_t(float(f))
-        s = max(0.04, 0.22 + 0.95 * mt)
-        flash_obj.scale = (s * (1.0 + 0.25 * mt), s, s)
-        flash_obj.rotation_euler = (0.45 * (f - 12), 0.0, 0.0)
+        s = max(0.04, 0.24 + 0.94 * mt)
+        flash_obj.scale = (s * (1.0 + 0.24 * mt), s, s)
+        flash_obj.rotation_euler = (0.38 * (f - 12), 0.0, 0.0)
         flash_obj.keyframe_insert("scale", frame=f)
         flash_obj.keyframe_insert("rotation_euler", frame=f)
-        ld.energy = 280.0 * mt
+        ld.energy = 62.0 * mt
         ld.keyframe_insert("energy", frame=f)
         if val_node is not None:
-            val_node.outputs[0].default_value = 14.5 * mt
+            val_node.outputs[0].default_value = 9.5 * mt
             val_node.outputs[0].keyframe_insert("default_value", frame=f)
     for f0 in (1, 10, 30, C.TOTAL_FRAMES):
         ld.energy = 0.0
@@ -199,7 +198,32 @@ def _build_muzzle_flash(col: Any, mats: dict[str, Any], gun_pivot: Any) -> tuple
     if val_node is not None and mat_mf.node_tree is not None:
         SA.set_fcurve_interp(mat_mf.node_tree, interp="LINEAR")
     SA.keyframe_visibility(flash_obj, [(11, 28)], total_frames=C.TOTAL_FRAMES)
-    return flash_obj, light_obj
+
+    # 36 dense crisp radial molten-gold gunpowder sparks bursting outward from the muzzle at f=12..26
+    sparks: list[Any] = []
+    for i in range(36):
+        bm_s = bmesh.new()
+        bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=1.0)
+        slen = 0.0052 + 0.0060 * ((i * 5) % 9) / 8.0
+        for v in bm_s.verts:
+            v.co = Vector((v.co.x * slen, v.co.y * 0.00062, v.co.z * 0.00062))
+        so = _finish_bm(f"VFX_Muzzle_Spark_{i:02d}", bm_s, mat_spk, col, parent=gun_pivot, shadow=False, smooth=True)
+        phi = (i * 2.39996 + 0.15) % (2.0 * math.pi)
+        cone = 0.10 + 0.80 * ((i * 3) % 11) / 10.0
+        spd = 0.55 + 0.90 * ((i * 7) % 10) / 9.0
+        vx, vy, vz = spd * math.cos(cone), spd * math.sin(cone) * math.cos(phi), spd * math.sin(cone) * math.sin(phi)
+        rot_e = Vector((vx, vy, vz)).normalized().to_track_quat("X", "Z").to_euler("XYZ")
+        for f in (12, 14, 18, 22, 26):
+            dt = (f - 12.0) / 60.0
+            sc = max(0.06, (1.0 - (f - 12.0) / 16.0) ** 0.78)
+            so.location = (0.172 + vx * (0.008 + 0.92 * dt), vy * (0.008 + 0.92 * dt), 0.075 + vz * (0.008 + 0.92 * dt))
+            so.rotation_euler, so.scale = rot_e, (sc, sc, sc)
+            for attr in ("location", "rotation_euler", "scale"):
+                so.keyframe_insert(attr, frame=f)
+        SA.set_fcurve_interp(so, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
+        SA.keyframe_visibility(so, [(12, 26)], total_frames=C.TOTAL_FRAMES)
+        sparks.append(so)
+    return flash_obj, light_obj, sparks
 
 
 def _build_ejecting_brass(col: Any, mats: dict[str, Any], parent: Any) -> Any:
@@ -241,11 +265,9 @@ def build_hero_glock(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
     if src_obj is None:
         raise RuntimeError("Blendkit Glock 19 import produced no mesh object!")
 
-    # Recoil pivot at grip wrist so muzzle flips upward realistically on shot
     pivot_loc = (C.MUZZLE_X - 0.165, C.BORE_Y, C.BORE_Z - 0.075)
     gun_pivot = _make_empty("Glock19_Recoil_Pivot", pivot_loc, col, parent=hero_parent)
 
-    # Align native Glock bore tip `(0.0645, -0.216, 0.0175)` to exact world `(MUZZLE_X, 0, BORE_Z)`
     bore_world_offset = _GLOCK_ROT_MAT @ Vector((_NATIVE_BORE_X, _NATIVE_MUZZLE_Y, _NATIVE_MID_Z))
     align_loc = (
         (C.MUZZLE_X - pivot_loc[0]) - bore_world_offset.x,
@@ -261,17 +283,15 @@ def build_hero_glock(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
     slide_align = _make_empty("Glock19_Slide_Align", (-bore_world_offset.x, -bore_world_offset.y, -bore_world_offset.z), col, parent=slide_anim)
     slide_align.rotation_euler = align_rot
 
-    frame_obj, slide_obj = _split_glock_slide_and_frame(src_obj, col, frame_align, slide_align)
-    # Remove raw unsplit import wrapper cleanly so ZERO duplicate geometry exists
+    frame_obj, slide_obj = _split_glock_slide_and_frame(src_obj, mats, col, frame_align, slide_align)
     for obj in list(imported_root.children_recursive) + [imported_root]:
         bpy.data.objects.remove(obj, do_unlink=True)
 
     engraving = _build_slide_engraving(col, mats, slide_anim)
-    flash_obj, flash_light = _build_muzzle_flash(col, mats, gun_pivot)
+    flash_obj, flash_light, muzzle_sparks = _build_muzzle_flash(col, mats, gun_pivot)
     brass_obj = _build_ejecting_brass(col, mats, hero_parent)
 
-    # Animate Glock recoil pitch & real mechanical slide blowback!
-    for f in sorted(set(range(1, 75, 2)) | {1, 12, 16, 19, 24, 32, 40, 72, C.TOTAL_FRAMES}):
+    for f in sorted(set(range(1, 75, 2)) | {1, 12, 16, 18, 20, 24, 28, 36, 48, 72, C.TOTAL_FRAMES}):
         ff = float(f)
         gun_pivot.rotation_euler = (0.0, -math.radians(C.gun_recoil_pitch_deg(ff)), 0.0)
         gun_pivot.keyframe_insert("rotation_euler", frame=f)
@@ -281,5 +301,6 @@ def build_hero_glock(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
     SA.set_fcurve_interp(slide_anim, interp="LINEAR", data_paths=("location",))
     return {
         "gun_pivot": gun_pivot, "frame": frame_obj, "slide": slide_obj,
-        "engraving": engraving, "muzzle_flash": flash_obj, "muzzle_light": flash_light, "ejecting_brass": brass_obj,
+        "engraving": engraving, "muzzle_flash": flash_obj, "muzzle_light": flash_light,
+        "muzzle_sparks": muzzle_sparks, "ejecting_brass": brass_obj,
     }

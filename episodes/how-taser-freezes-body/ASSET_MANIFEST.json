@@ -1,0 +1,273 @@
+{
+  "episode": "how-taser-freezes-body",
+  "episode_number": 10,
+  "title": "How a Taser Freezes Your Whole Body",
+  "lighting_mode": "Mode B — Clean Clinical Ballistics Lab",
+  "staged_assets_dir": "episodes/how-taser-freezes-body/assets",
+  "total_staged_bytes": 10497582,
+  "total_staged_mb": 10.5,
+  "budget_limit_mb": 15.0,
+  "blend_files_in_assets": 0,
+  "blocked_domains_checked": [
+    "ihdri.com",
+    "freepbr.com",
+    "rigmodels.com",
+    "readyplayer.me",
+    "sharetextures.com"
+  ],
+  "verified_blender_version": "5.3.0",
+  "staged_3d_models": {
+    "taser_body_real": {
+      "path": "episodes/how-taser-freezes-body/assets/taser_body_real.glb",
+      "source": "printables",
+      "source_id": "989166",
+      "source_name": "Taser T7 (X26P/T7 pistol-grip CEW 5-part modular CAD)",
+      "source_url": "https://www.printables.com/model/989166-taser-t7",
+      "license": "CC0 (Public Domain)",
+      "size_bytes": 1142184,
+      "size_mb": 1.14,
+      "mesh_count": 5,
+      "mesh_names": [
+        "Taser_Body_Lower",
+        "Taser_Body_Upper",
+        "Taser_Cartridge_Bay",
+        "Taser_Cartridge_Front",
+        "Taser_Trigger"
+      ],
+      "verts": 31593,
+      "polys": 63190,
+      "bbox_min_m": [-0.022, -0.0954, 0.0],
+      "bbox_max_m": [0.022, 0.0954, 0.1008],
+      "dimensions_m": [0.044, 0.1908, 0.1008],
+      "orientation": "Muzzle +Y, symmetric width X, upright +Z grounded at Z=0.0",
+      "material_slots": [
+        "Taser_SafetyYellow_Polymer",
+        "Taser_UpperShroud_Yellow",
+        "Taser_CartridgeBay_Black",
+        "Taser_Cartridge_Charcoal",
+        "Taser_Trigger_Black"
+      ],
+      "blender_dry_run_ok": true,
+      "notes": "Modular 5-part CAD assembly with separate trigger (Taser_Trigger) and front cartridge bay (Taser_Cartridge_Front) for live trigger-pull animation and cartridge blast-door/wire-spool cutaway."
+    },
+    "hra_human_heart": {
+      "path": "episodes/how-taser-freezes-body/assets/hra_human_heart.glb",
+      "source": "nih_hra",
+      "source_id": "3d-vh-m-heart",
+      "source_name": "NIH HuBMAP Human Reference Atlas Male Heart (v1.3)",
+      "source_url": "https://cdn.humanatlas.io/digital-objects/ref-organ/heart-male/v1.3/assets/3d-vh-m-heart.glb",
+      "license": "CC-BY-4.0",
+      "size_bytes": 4071772,
+      "size_mb": 4.07,
+      "mesh_count": 14,
+      "mesh_names": [
+        "VH_M_aortic_valve",
+        "VH_M_heart_left_ventricle",
+        "VH_M_heart_right_ventricle",
+        "VH_M_interventricular_septum",
+        "VH_M_left_cardiac_atrium",
+        "VH_M_mitral_valve",
+        "VH_M_papillary_muscle_of_heart_anterior",
+        "VH_M_papillary_muscle_of_heart_anterolateral",
+        "VH_M_papillary_muscle_of_heart_medial",
+        "VH_M_papillary_muscle_of_heart_posterior",
+        "VH_M_papillary_muscle_of_heart_posteromedial",
+        "VH_M_pulmonary_valve",
+        "VH_M_right_cardiac_atrium",
+        "VH_M_tricuspid_valve"
+      ],
+      "verts": 82066,
+      "polys": 164107,
+      "bbox_min_m": [-0.0622, -0.0526, 0.0],
+      "bbox_max_m": [0.0622, 0.0526, 0.1054],
+      "dimensions_m": [0.1244, 0.1052, 0.1054],
+      "material_slots": ["heart_mat", "heart_mat.001"],
+      "blender_dry_run_ok": true,
+      "notes": "Real anatomical scan with ventricles, atria, septum, valves, and papillary muscles for the safe-vs-lethal cardiac contrast cutaway."
+    },
+    "gym_crash_mat": {
+      "path": "episodes/how-taser-freezes-body/assets/gym_crash_mat.glb",
+      "source": "blendkit",
+      "source_id": "9275ceda-ed69-4aa6-8894-769e5dd96efe",
+      "source_name": "Sculpted Padded Crash Mat (converted from Blendkit Mattress, stripped lights/cameras/bed textures)",
+      "license": "Royalty-Free (Blendkit Free)",
+      "size_bytes": 548824,
+      "size_mb": 0.55,
+      "mesh_count": 1,
+      "mesh_names": ["Gym_Crash_Mat"],
+      "verts": 12645,
+      "polys": 6752,
+      "bbox_min_m": [-1.0075, -0.7995, 0.0],
+      "bbox_max_m": [1.0075, 0.7995, 0.215],
+      "dimensions_m": [2.015, 1.599, 0.215],
+      "material_slots": ["CrashMat_Vinyl_Blue", "CrashMat_Seam_Piping"],
+      "blender_dry_run_ok": true,
+      "notes": "2.02m x 1.60m x 21.5cm cushioned crash mat grounded at Z=0.0 with clean perimeter piping slot for royal-blue heavy vinyl PBR."
+    }
+  },
+  "staged_mhclo_wardrobe": {
+    "jacket_denim": {
+      "mhclo_path": "episodes/how-taser-freezes-body/assets/mhclo/jacket_denim/elvs_emt_uniform_jacket_male.mhclo",
+      "obj_path": "episodes/how-taser-freezes-body/assets/mhclo/jacket_denim/rescueteam_jacket_male.obj",
+      "source_pack": "MakeHuman suits03_cc-by.zip",
+      "license": "CC-BY",
+      "folder_size_bytes": 1719575,
+      "verts": 11152,
+      "polys": 10806,
+      "mhclo_lines": 11178,
+      "blender_dry_run_ok": true,
+      "recommended_pbr": "polyhaven:denim_fabric (2k) or denim_fabric_06 (2k)"
+    },
+    "pants_jeans": {
+      "mhclo_path": "episodes/how-taser-freezes-body/assets/mhclo/pants_jeans/punkduck_male_classic_jeans.mhclo",
+      "obj_path": "episodes/how-taser-freezes-body/assets/mhclo/pants_jeans/male-classic-jeans.obj",
+      "source_pack": "MakeHuman pants02_ccby.zip",
+      "license": "CC-BY",
+      "folder_size_bytes": 1255168,
+      "verts": 2614,
+      "polys": 2295,
+      "mhclo_lines": 2638,
+      "blender_dry_run_ok": true,
+      "baked_maps": ["male-classic-jeans.jpg", "male-classic-jeans-norm.png"],
+      "recommended_pbr": "polyhaven:denim_fabric (2k) layered with baked seam normal"
+    },
+    "boots_ankle": {
+      "mhclo_path": "episodes/how-taser-freezes-body/assets/mhclo/boots_ankle/toigo_ankle_boots_male.mhclo",
+      "obj_path": "episodes/how-taser-freezes-body/assets/mhclo/boots_ankle/boots_ankle_male.obj",
+      "source_pack": "MakeHuman shoes01_cc0.zip",
+      "license": "CC0",
+      "folder_size_bytes": 768889,
+      "verts": 2084,
+      "polys": 2060,
+      "mhclo_lines": 2104,
+      "blender_dry_run_ok": true,
+      "baked_maps": ["BootsAnkleM.jpg", "BootsAnkle-norm.png", "BootsAnkle-spec.jpg"]
+    },
+    "hair_short04": {
+      "mhclo_path": "episodes/how-taser-freezes-body/assets/mhclo/hair_short04/short04.mhclo",
+      "obj_path": "episodes/how-taser-freezes-body/assets/mhclo/hair_short04/short04.obj",
+      "source_pack": "MakeHuman Official Hair",
+      "license": "CC0",
+      "folder_size_bytes": 991170,
+      "verts": 865,
+      "polys": 525,
+      "mhclo_lines": 895,
+      "blender_dry_run_ok": true,
+      "baked_maps": ["short04_diffuse.png"]
+    }
+  },
+  "warm_cached_hdris": {
+    "primary_clinical_lab": {
+      "source": "polyhaven",
+      "asset_id": "hospital_room_2",
+      "resolution": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/hospital_room_2_4k.exr",
+      "size_mb": 92.0,
+      "usage": "Primary Mode B Clean Clinical Ballistics Lab IBL & specular eye/metal reflections"
+    },
+    "secondary_studio_clean": {
+      "source": "polyhaven",
+      "asset_id": "studio_small_09",
+      "resolution": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/studio_small_09_4k.exr",
+      "size_mb": 18.0,
+      "usage": "Backup / macro cutaway softbox catchlight HDRI"
+    }
+  },
+  "warm_cached_pbr_maps": {
+    "taser_yellow_polymer": {
+      "source": "ambientcg",
+      "asset_id": "Plastic013A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic013A_2K-JPG",
+      "usage": "Tint with Axon safety-yellow (#F5C71A) + procedural VDI-30 pebbled micro-bump (Noise 550 + Voronoi Smooth F1 1100)"
+    },
+    "taser_black_grip": {
+      "source": "ambientcg",
+      "asset_id": "Plastic012A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic012A_2K-JPG",
+      "usage": "Matte rubberized black polymer grip, trigger, and front probe cartridge bay"
+    },
+    "copper_wire_clean": {
+      "source": "ambientcg",
+      "asset_id": "Metal057A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "metallic", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal057A_2K-JPG",
+      "usage": "Brushed conductive copper filament wires, spool windings, and internal transformer coils"
+    },
+    "copper_wire_shiny": {
+      "source": "ambientcg",
+      "asset_id": "Metal047A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "metallic", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal047A_2K-JPG",
+      "usage": "High-gloss machined copper electrodes and dart contact contacts"
+    },
+    "denim_weave_classic": {
+      "source": "polyhaven",
+      "asset_id": "denim_fabric",
+      "resolution": "2k",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/denim_fabric_2k",
+      "usage": "Denim jacket & jeans weave PBR for test mannequin"
+    },
+    "denim_weave_dark": {
+      "source": "polyhaven",
+      "asset_id": "denim_fabric_06",
+      "resolution": "2k",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/denim_fabric_06_2k",
+      "usage": "Dark indigo worn twill contrast for jeans vs jacket"
+    },
+    "clinical_lab_floor_tiles": {
+      "source": "ambientcg",
+      "asset_id": "Tiles107",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Tiles107_2K-JPG",
+      "usage": "Primary Mode B clean white/light-grey clinical ballistics lab floor tiles"
+    },
+    "lab_square_tiles_alt": {
+      "source": "polyhaven",
+      "asset_id": "floor_tiles_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/floor_tiles_02_2k",
+      "usage": "Secondary clinical wall/floor architectural tile variation"
+    },
+    "ballistics_rubber_tiles": {
+      "source": "polyhaven",
+      "asset_id": "rubber_tiles",
+      "resolution": "2k",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "arm", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/rubber_tiles_2k",
+      "usage": "Test-zone safety rubber flooring beneath the gym crash mat"
+    },
+    "crash_mat_vinyl_grain": {
+      "source": "ambientcg",
+      "asset_id": "Leather034D",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "maps": ["albedo", "roughness", "normal", "ao", "displacement"],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Leather034D_2K-JPG",
+      "usage": "Pebbled vinyl/leatherette normal & roughness micro-grain for gym crash mat and work boots"
+    }
+  }
+}

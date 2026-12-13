@@ -1,0 +1,49 @@
+[Script Info]
+Title: what-happens-plug-gun-barrel-mud
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.63,Default,,0,0,0,,When one inch
+Dialogue: 0,0:00:00.63,0:00:01.13,Default,,0,0,0,,of wet mud
+Dialogue: 0,0:00:01.13,0:00:01.83,Default,,0,0,0,,plugs a rifle
+Dialogue: 0,0:00:01.83,0:00:02.56,Default,,0,0,0,,barrel firing
+Dialogue: 0,0:00:02.56,0:00:03.56,Default,,0,0,0,,turns catastrophic
+Dialogue: 0,0:00:03.71,0:00:04.41,Default,,0,0,0,,Burning powder
+Dialogue: 0,0:00:04.41,0:00:05.25,Default,,0,0,0,,blasts the bullet
+Dialogue: 0,0:00:05.25,0:00:06.22,Default,,0,0,0,,forward with sixty
+Dialogue: 0,0:00:06.22,0:00:07.60,Default,,0,0,0,,thousand PSI behind
+Dialogue: 0,0:00:07.60,0:00:07.70,Default,,0,0,0,,it
+Dialogue: 0,0:00:07.85,0:00:08.81,Default,,0,0,0,,Ahead the speeding
+Dialogue: 0,0:00:08.81,0:00:09.51,Default,,0,0,0,,bullet crushes
+Dialogue: 0,0:00:09.51,0:00:10.23,Default,,0,0,0,,trapped air into
+Dialogue: 0,0:00:10.23,0:00:10.87,Default,,0,0,0,,that dense mud
+Dialogue: 0,0:00:10.87,0:00:11.17,Default,,0,0,0,,plug
+Dialogue: 0,0:00:11.35,0:00:12.24,Default,,0,0,0,,On impact a
+Dialogue: 0,0:00:12.24,0:00:13.23,Default,,0,0,0,,reflected shockwave
+Dialogue: 0,0:00:13.23,0:00:14.00,Default,,0,0,0,,bounces straight
+Dialogue: 0,0:00:14.00,0:00:14.54,Default,,0,0,0,,back down the
+Dialogue: 0,0:00:14.54,0:00:14.83,Default,,0,0,0,,bore
+Dialogue: 0,0:00:15.01,0:00:15.81,Default,,0,0,0,,It slams head-on
+Dialogue: 0,0:00:15.81,0:00:16.73,Default,,0,0,0,,into roaring powder
+Dialogue: 0,0:00:16.73,0:00:17.53,Default,,0,0,0,,gas rushing right
+Dialogue: 0,0:00:17.53,0:00:17.98,Default,,0,0,0,,behind
+Dialogue: 0,0:00:18.17,0:00:18.94,Default,,0,0,0,,Pressure spikes
+Dialogue: 0,0:00:18.94,0:00:19.66,Default,,0,0,0,,past the thin
+Dialogue: 0,0:00:19.66,0:00:20.37,Default,,0,0,0,,muzzle's limit
+Dialogue: 0,0:00:20.37,0:00:21.07,Default,,0,0,0,,peeling steel
+Dialogue: 0,0:00:21.07,0:00:21.53,Default,,0,0,0,,open like a
+Dialogue: 0,0:00:21.53,0:00:21.89,Default,,0,0,0,,banana
+Dialogue: 0,0:00:22.11,0:00:22.77,Default,,0,0,0,,All that's left
+Dialogue: 0,0:00:22.77,0:00:23.28,Default,,0,0,0,,is a shredded
+Dialogue: 0,0:00:23.28,0:00:24.11,Default,,0,0,0,,rifle and one
+Dialogue: 0,0:00:24.11,0:00:24.82,Default,,0,0,0,,very startled
+Dialogue: 0,0:00:24.82,0:00:25.21,Default,,0,0,0,,shooter

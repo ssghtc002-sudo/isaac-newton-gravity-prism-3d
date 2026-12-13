@@ -1,0 +1,524 @@
+{
+  "episode": "how-flashbang-works",
+  "audio_version": "v1_flashbang_works_30s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 30.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_pin_lever",
+      "text": "Pull a flashbang's pin, and the spring-loaded lever snaps away.",
+      "t0": 0.06,
+      "t1": 2.9634,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Pull",
+          "t0": 0.072,
+          "t1": 0.2787
+        },
+        {
+          "text": "a",
+          "t0": 0.2902,
+          "t1": 0.3361
+        },
+        {
+          "text": "flashbang's",
+          "t0": 0.3476,
+          "t1": 0.9333
+        },
+        {
+          "text": "pin",
+          "t0": 0.9447,
+          "t1": 1.2893
+        },
+        {
+          "text": "and",
+          "t0": 1.3237,
+          "t1": 1.4156
+        },
+        {
+          "text": "the",
+          "t0": 1.4271,
+          "t1": 1.496
+        },
+        {
+          "text": "spring-loaded",
+          "t0": 1.5074,
+          "t1": 2.0931
+        },
+        {
+          "text": "lever",
+          "t0": 2.1046,
+          "t1": 2.3342
+        },
+        {
+          "text": "snaps",
+          "t0": 2.3458,
+          "t1": 2.6558
+        },
+        {
+          "text": "away",
+          "t0": 2.6673,
+          "t1": 2.9314
+        }
+      ]
+    },
+    {
+      "id": "s2_striker_fuse",
+      "text": "A striker sparks a fuse burning for one and a half seconds.",
+      "t0": 3.12,
+      "t1": 6.1423,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 3.132,
+          "t1": 3.2899
+        },
+        {
+          "text": "striker",
+          "t0": 3.3012,
+          "t1": 3.651
+        },
+        {
+          "text": "sparks",
+          "t0": 3.6622,
+          "t1": 3.9894
+        },
+        {
+          "text": "a",
+          "t0": 4.0007,
+          "t1": 4.0571
+        },
+        {
+          "text": "fuse",
+          "t0": 4.0684,
+          "t1": 4.373
+        },
+        {
+          "text": "burning",
+          "t0": 4.3842,
+          "t1": 4.7114
+        },
+        {
+          "text": "for",
+          "t0": 4.7227,
+          "t1": 4.9258
+        },
+        {
+          "text": "one",
+          "t0": 4.937,
+          "t1": 5.253
+        },
+        {
+          "text": "and",
+          "t0": 5.2755,
+          "t1": 5.3658
+        },
+        {
+          "text": "a",
+          "t0": 5.377,
+          "t1": 5.417
+        },
+        {
+          "text": "half",
+          "t0": 5.4222,
+          "t1": 5.6252
+        },
+        {
+          "text": "seconds",
+          "t0": 5.6365,
+          "t1": 6.1103
+        }
+      ]
+    },
+    {
+      "id": "s3_magnesium_intact",
+      "text": "Inside, magnesium powder flashes violently, yet the steel body stays intact.",
+      "t0": 6.32,
+      "t1": 10.5349,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 6.332,
+          "t1": 6.8605
+        },
+        {
+          "text": "magnesium",
+          "t0": 6.9065,
+          "t1": 7.5384
+        },
+        {
+          "text": "powder",
+          "t0": 7.5499,
+          "t1": 7.8602
+        },
+        {
+          "text": "flashes",
+          "t0": 7.8717,
+          "t1": 8.2738
+        },
+        {
+          "text": "violently",
+          "t0": 8.2853,
+          "t1": 8.8368
+        },
+        {
+          "text": "yet",
+          "t0": 8.8598,
+          "t1": 9.0206
+        },
+        {
+          "text": "the",
+          "t0": 9.0321,
+          "t1": 9.1011
+        },
+        {
+          "text": "steel",
+          "t0": 9.1126,
+          "t1": 9.4228
+        },
+        {
+          "text": "body",
+          "t0": 9.4343,
+          "t1": 9.6985
+        },
+        {
+          "text": "stays",
+          "t0": 9.7101,
+          "t1": 10.0088
+        },
+        {
+          "text": "intact",
+          "t0": 10.0203,
+          "t1": 10.5029
+        }
+      ]
+    },
+    {
+      "id": "s4_no_shrapnel",
+      "text": "Not a single piece of deadly shrapnel flies out.",
+      "t0": 10.7,
+      "t1": 12.9337,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Not",
+          "t0": 10.712,
+          "t1": 10.9343
+        },
+        {
+          "text": "a",
+          "t0": 10.9454,
+          "t1": 10.9899
+        },
+        {
+          "text": "single",
+          "t0": 11.001,
+          "t1": 11.2789
+        },
+        {
+          "text": "piece",
+          "t0": 11.29,
+          "t1": 11.5568
+        },
+        {
+          "text": "of",
+          "t0": 11.5679,
+          "t1": 11.6457
+        },
+        {
+          "text": "deadly",
+          "t0": 11.6568,
+          "t1": 11.9458
+        },
+        {
+          "text": "shrapnel",
+          "t0": 11.9569,
+          "t1": 12.3682
+        },
+        {
+          "text": "flies",
+          "t0": 12.3793,
+          "t1": 12.7128
+        },
+        {
+          "text": "out",
+          "t0": 12.7239,
+          "t1": 12.9017
+        }
+      ]
+    },
+    {
+      "id": "s5_vent_blast",
+      "text": "Instead, blinding light and hot gas blast through circular side holes.",
+      "t0": 13.38,
+      "t1": 17.0685,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 13.392,
+          "t1": 13.9061
+        },
+        {
+          "text": "blinding",
+          "t0": 13.9747,
+          "t1": 14.3631
+        },
+        {
+          "text": "light",
+          "t0": 14.3746,
+          "t1": 14.6487
+        },
+        {
+          "text": "and",
+          "t0": 14.683,
+          "t1": 14.7858
+        },
+        {
+          "text": "hot",
+          "t0": 14.7972,
+          "t1": 15.0714
+        },
+        {
+          "text": "gas",
+          "t0": 15.0829,
+          "t1": 15.4028
+        },
+        {
+          "text": "blast",
+          "t0": 15.4142,
+          "t1": 15.7455
+        },
+        {
+          "text": "through",
+          "t0": 15.757,
+          "t1": 15.894
+        },
+        {
+          "text": "circular",
+          "t0": 15.9055,
+          "t1": 16.3739
+        },
+        {
+          "text": "side",
+          "t0": 16.3853,
+          "t1": 16.6252
+        },
+        {
+          "text": "holes",
+          "t0": 16.6367,
+          "t1": 17.0365
+        }
+      ]
+    },
+    {
+      "id": "s6_retina_bleach",
+      "text": "Seven million candela instantly overloads and bleaches your retina, turning everything pure white.",
+      "t0": 17.24,
+      "t1": 21.7901,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Seven",
+          "t0": 17.252,
+          "t1": 17.6409
+        },
+        {
+          "text": "million",
+          "t0": 17.6523,
+          "t1": 17.9611
+        },
+        {
+          "text": "candela",
+          "t0": 17.9725,
+          "t1": 18.4529
+        },
+        {
+          "text": "instantly",
+          "t0": 18.4643,
+          "t1": 18.9561
+        },
+        {
+          "text": "overloads",
+          "t0": 18.979,
+          "t1": 19.4822
+        },
+        {
+          "text": "and",
+          "t0": 19.4936,
+          "t1": 19.6537
+        },
+        {
+          "text": "bleaches",
+          "t0": 19.6652,
+          "t1": 20.0312
+        },
+        {
+          "text": "your",
+          "t0": 20.0426,
+          "t1": 20.157
+        },
+        {
+          "text": "retina",
+          "t0": 20.1684,
+          "t1": 20.4886
+        },
+        {
+          "text": "turning",
+          "t0": 20.5343,
+          "t1": 20.8432
+        },
+        {
+          "text": "everything",
+          "t0": 20.8546,
+          "t1": 21.1977
+        },
+        {
+          "text": "pure",
+          "t0": 21.2092,
+          "t1": 21.4493
+        },
+        {
+          "text": "white",
+          "t0": 21.4722,
+          "t1": 21.7581
+        }
+      ]
+    },
+    {
+      "id": "s7_175db_ear",
+      "text": "At the same instant, a 175-decibel sound blast slams your inner ear.",
+      "t0": 21.96,
+      "t1": 26.5233,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "At",
+          "t0": 21.972,
+          "t1": 22.1564
+        },
+        {
+          "text": "the",
+          "t0": 22.168,
+          "t1": 22.2371
+        },
+        {
+          "text": "same",
+          "t0": 22.2487,
+          "t1": 22.5023
+        },
+        {
+          "text": "instant",
+          "t0": 22.5139,
+          "t1": 22.9174
+        },
+        {
+          "text": "a",
+          "t0": 22.952,
+          "t1": 23.0211
+        },
+        {
+          "text": "175-decibel",
+          "t0": 23.0327,
+          "t1": 24.7504
+        },
+        {
+          "text": "sound",
+          "t0": 24.762,
+          "t1": 25.1194
+        },
+        {
+          "text": "blast",
+          "t0": 25.1309,
+          "t1": 25.4537
+        },
+        {
+          "text": "slams",
+          "t0": 25.4652,
+          "t1": 25.8687
+        },
+        {
+          "text": "your",
+          "t0": 25.8802,
+          "t1": 25.984
+        },
+        {
+          "text": "inner",
+          "t0": 25.9955,
+          "t1": 26.2376
+        },
+        {
+          "text": "ear",
+          "t0": 26.2607,
+          "t1": 26.4913
+        }
+      ]
+    },
+    {
+      "id": "s8_fluid_drop",
+      "text": "It violently sloshes your balance fluid until you drop.",
+      "t0": 26.7,
+      "t1": 29.3245,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 26.712,
+          "t1": 26.8818
+        },
+        {
+          "text": "violently",
+          "t0": 26.8931,
+          "t1": 27.3458
+        },
+        {
+          "text": "sloshes",
+          "t0": 27.3571,
+          "t1": 27.8438
+        },
+        {
+          "text": "your",
+          "t0": 27.8551,
+          "t1": 27.9683
+        },
+        {
+          "text": "balance",
+          "t0": 27.9796,
+          "t1": 28.3192
+        },
+        {
+          "text": "fluid",
+          "t0": 28.3305,
+          "t1": 28.6247
+        },
+        {
+          "text": "until",
+          "t0": 28.636,
+          "t1": 28.8963
+        },
+        {
+          "text": "you",
+          "t0": 28.9077,
+          "t1": 28.9982
+        },
+        {
+          "text": "drop",
+          "t0": 29.0095,
+          "t1": 29.2925
+        }
+      ]
+    }
+  ]
+}

@@ -281,23 +281,52 @@ def _supersonic_doppler_zip(rng: np.random.Generator, dur_s: float = 0.94, pan0:
     return np.column_stack([left + 0.14 * _delay(_bp(left, 200.0, 1800.0), 95.0), right + 0.14 * _delay(_bp(right, 200.0, 1800.0), 112.0)])
 
 
+def _helmet_impact_burst(rng: np.random.Generator, is_exit: bool = False) -> np.ndarray:
+    """Ballistic composite helmet crack, crunch, 42-65Hz pass-through sub-bass boom & exit spark hiss."""
+    dur_s = 1.45 if is_exit else 1.05
+    n = int(round(dur_s * SR))
+    t, wn, pk = np.arange(n) / SR, rng.standard_normal(n), _pinkish(rng, n)
+    atk = 1.0 - np.exp(-t / 0.00025)
+    crack = _soft_clip(_norm(0.92 * _norm(_bp(wn, 2200.0, 11800.0)) * atk * np.exp(-t / 0.0065) +
+                             0.85 * _norm(_bp(pk, 620.0, 3400.0)) * atk * np.exp(-t / (0.042 if is_exit else 0.028))), 1.45)
+    f_sub = (40.0 + 25.0 * np.exp(-t / 0.095)) if is_exit else (46.0 + 38.0 * np.exp(-t / 0.060))
+    sub = _norm(_hp(np.sin(2.0 * np.pi * np.cumsum(f_sub) / SR) * atk * np.exp(-t / (0.28 if is_exit else 0.19)), 26.0))
+    crunch = _crackle_shower(rng, n, count=68 if is_exit else 42, t_lo=0.002, t_hi=0.52 if is_exit else 0.24, lo_hz=900.0, hi_hz=8800.0)
+    hiss = _norm(_bp(wn, 3200.0, 11500.0)) * (1.0 - np.exp(-t / 0.012)) * np.exp(-t / (0.42 if is_exit else 0.14)) * (0.62 if is_exit else 0.28)
+    dry = 1.10 * crack + (1.42 if is_exit else 1.24) * sub + hiss
+    st = np.column_stack([dry + 0.72 * crunch[:, 0], dry + 0.72 * crunch[:, 1]]) + 0.28 * _valley_echo(dry, dry)
+    smp = _load_sample("pd_gunshot_b.wav" if is_exit else "pd_gunshot_a.wav")
+    if smp is not None:
+        s2 = _resample_pitch(smp, 0.76 if is_exit else 1.18)
+        st[: min(n, len(s2))] += s2[: min(n, len(s2))] * (0.72 if is_exit else 0.68)
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.30)
+
+
 def build_sfx_stem(out_wav: Path) -> Path:
     rng, ev_s = np.random.default_rng(202650), lambda k: C.EV[k] / float(C.FPS)
     buf = _nocturnal_range_bed(rng)
+    t_open = ev_s("opening_shot")
+    _mix(buf, _night_range_rifle_crack(rng), t_open, gain=0.86)
+    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.92, pan0=-0.78, pan1=0.94), t_open + 0.02, gain=0.90)
+    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.82, pan0=-0.62, pan1=0.84), t_open + 0.46, gain=0.44)
     _mix(buf, _heavy_bolt_lock(rng), ev_s("chamber_lock"), gain=0.76, pan=-0.14)
     _mix(buf, _bmg50_powder_blast(rng), ev_s("powder_ignite"), gain=0.98)
     braam = _load_sample("cc0_sub_braam.wav")
     if braam is not None:
         _mix(buf, braam, ev_s("powder_ignite") + 0.015, gain=0.20)
         _mix(buf, braam, ev_s("strontium_eruption") + 0.010, gain=0.24)
+        _mix(buf, braam, ev_s("impact_entry") + 0.005, gain=0.28)
+        _mix(buf, braam, ev_s("exit_burst") + 0.005, gain=0.34)
     _mix(buf, _chemical_fuse_sizzle(rng, dur_s=2.40, ramp_up=False), ev_s("sub_igniter_lit"), gain=0.72)
     _mix(buf, _rifled_barrel_roar(rng, dur_s=max(0.80, ev_s("muzzle_exit") - ev_s("barrel_travel") + 0.05)), ev_s("barrel_travel"), gain=0.58)
     _mix(buf, _night_range_rifle_crack(rng), ev_s("muzzle_exit"), gain=1.00)
     _mix(buf, _chemical_fuse_sizzle(rng, dur_s=max(0.32, ev_s("strontium_eruption") - ev_s("delay_burn_end") + 0.06), ramp_up=True), ev_s("delay_burn_end"), gain=0.68)
     _mix(buf, _strontium_flare_eruption(rng, dur_s=max(2.80, ev_s("bgm_silence_start") - ev_s("strontium_eruption") + 0.14)), ev_s("strontium_eruption"), gain=0.94)
-    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.92, pan0=-0.94, pan1=0.94), ev_s("bgm_resume") + 0.06, gain=0.84)
-    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.88, pan0=-0.88, pan1=0.92), ev_s("laser_streak_peak") - 0.16, gain=0.92)
-    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.96, pan0=-0.80, pan1=0.94), ev_s("night_arc_finale") - 0.34, gain=0.78)
+    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.92, pan0=-0.94, pan1=0.60), ev_s("bgm_resume") + 0.06, gain=0.84)
+    _mix(buf, _helmet_impact_burst(rng, is_exit=False), ev_s("impact_entry"), gain=1.02)
+    _mix(buf, _chemical_fuse_sizzle(rng, dur_s=0.95, ramp_up=False), ev_s("impact_entry") + 0.08, gain=0.58)
+    _mix(buf, _helmet_impact_burst(rng, is_exit=True), ev_s("exit_burst"), gain=1.10)
+    _mix(buf, _supersonic_doppler_zip(rng, dur_s=0.86, pan0=-0.10, pan1=0.96), ev_s("exit_burst") + 0.04, gain=0.86)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
         buf *= 0.94 / peak

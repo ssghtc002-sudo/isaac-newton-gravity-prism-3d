@@ -13,11 +13,6 @@ import cc0_assets as cc0
 import tracer_contract as C
 
 
-def _srgb_to_linear(c: int) -> float:
-    s = max(0.0, min(1.0, float(c) / 255.0))
-    return s / 12.92 if s <= 0.04045 else ((s + 0.055) / 1.055) ** 2.4
-
-
 def _mix_rgba(nt: Any, blend: str, fac: Any, col_a: Any, col_b: Any) -> Any:
     """Blender 5.3 ShaderNodeMix RGBA helper (strictly uses inputs[0],[6],[7] -> outputs[2])."""
     node = nt.nodes.new("ShaderNodeMix")
@@ -28,7 +23,6 @@ def _mix_rgba(nt: Any, blend: str, fac: Any, col_a: Any, col_b: Any) -> Any:
         else:
             nt.links.new(val, node.inputs[idx])
     return node.outputs[2]
-
 
 def _math(nt: Any, op: str, s0: Any = None, s1: Any = None, v0: float | None = None, v1: float | None = None, clamp: bool = True) -> Any:
     m = nt.nodes.new("ShaderNodeMath")
@@ -49,7 +43,7 @@ def _map_range(nt: Any, val: Any, f0: float, f1: float, t0: float, t1: float, in
     return mr.outputs["Result"]
 
 def _build_nocturnal_world() -> Any:
-    """4K `courtyard_night` .exr IBL + midnight sky with subtle moonlit horizon mist & ultra-fine 1-2px pinpoint shader stars."""
+    """4K `courtyard_night` .exr IBL + moonlit midnight-indigo atmospheric sky gradient, subtle wisps & pinpoint stars."""
     world = bpy.data.worlds.new("Tracer_NocturnalRangeWorld")
     bpy.context.scene.world = world
     if getattr(world, "node_tree", None) is None:
@@ -64,10 +58,8 @@ def _build_nocturnal_world() -> Any:
             break
         except Exception:  # noqa: BLE001
             exr_img = None
-
-    bg_ibl = nt.nodes.new("ShaderNodeBackground")
-    bg_ibl.inputs["Strength"].default_value = 0.68
-    tc = nt.nodes.new("ShaderNodeTexCoord")
+    bg_ibl, tc = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeTexCoord")
+    bg_ibl.inputs["Strength"].default_value = 0.72
     if exr_img is not None:
         mp_i, env_i = nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexEnvironment")
         mp_i.inputs["Rotation"].default_value, env_i.image = (0.0, 0.0, math.radians(-125.0)), exr_img
@@ -75,34 +67,31 @@ def _build_nocturnal_world() -> Any:
         nt.links.new(_mix_rgba(nt, "MULTIPLY", 1.0, env_i.outputs["Color"], (0.68, 0.82, 1.0, 1.0)), bg_ibl.inputs["Color"])
     else:
         bg_ibl.inputs["Color"].default_value = (0.036, 0.052, 0.088, 1.0)
-
-    cam_str = 0.30
-    sky_lin = tuple(_srgb_to_linear(ch) / cam_str for ch in C.SKY_SRGB)
-    zenith = (sky_lin[0] * 1.15, sky_lin[1] * 1.25, sky_lin[2] * 1.48, 1.0)
-    horizon = (sky_lin[0] * 5.20, sky_lin[1] * 6.40, sky_lin[2] * 8.20, 1.0)
-    bg_cam = nt.nodes.new("ShaderNodeBackground")
-    bg_cam.inputs["Strength"].default_value = cam_str
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    # Full 9:16 vertical FOV moonlit midnight-indigo atmospheric gradient (lifts dead black upper 45% sky void!)
+    bg_cam, sep = nt.nodes.new("ShaderNodeBackground"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    bg_cam.inputs["Strength"].default_value = 0.56
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-    cam_col = _mix_rgba(nt, "MIX", _map_range(nt, sep.outputs["Z"], -0.02, 0.24, 0.0, 1.0), horizon, zenith)
-    mist_band = _math(nt, "MULTIPLY", _map_range(nt, sep.outputs["Z"], -0.02, 0.03, 0.0, 1.0), _map_range(nt, sep.outputs["Z"], 0.03, 0.14, 1.0, 0.0))
-    cam_col = _mix_rgba(nt, "ADD", mist_band, cam_col, (0.012, 0.022, 0.044, 1.0))
-    if exr_img is not None:
-        mp_c, env_c = nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexEnvironment")
-        mp_c.inputs["Rotation"].default_value, env_c.image = (math.radians(-26.0), 0.0, math.radians(-148.0)), exr_img
-        nt.links.new(tc.outputs["Generated"], mp_c.inputs["Vector"]); nt.links.new(mp_c.outputs["Vector"], env_c.inputs["Vector"])
-        cam_col = _mix_rgba(nt, "MIX", 0.10, cam_col, _mix_rgba(nt, "MULTIPLY", 1.0, env_c.outputs["Color"], (0.010, 0.018, 0.042, 1.0)))
-
-    # Ultra-fine 1-2px distant pinpoint shader micro-stars (strictly above horizon Z > 0.07, ZERO huge floating spheres!)
-    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    cam_col = _mix_rgba(nt, "MIX", _map_range(nt, sep.outputs["Z"], -0.02, 0.24, 0.0, 1.0), (0.095, 0.145, 0.275, 1.0), (0.030, 0.055, 0.132, 1.0))
+    cam_col = _mix_rgba(nt, "MIX", _map_range(nt, sep.outputs["Z"], 0.22, 0.68, 0.0, 1.0), cam_col, (0.011, 0.022, 0.062, 1.0))
+    cam_col = _mix_rgba(nt, "MIX", _map_range(nt, sep.outputs["Z"], -0.06, -0.01, 0.0, 1.0), (0.004, 0.006, 0.010, 1.0), cam_col)
+    mist_band = _math(nt, "MULTIPLY", _map_range(nt, sep.outputs["Z"], -0.03, 0.04, 0.0, 1.0), _map_range(nt, sep.outputs["Z"], 0.04, 0.18, 1.0, 0.0))
+    cam_col = _mix_rgba(nt, "ADD", mist_band, cam_col, (0.042, 0.068, 0.135, 1.0))
+    # Subtle moonlit high-altitude nocturnal cloud wisps across upper 45% sky (Z = 0.06..0.72)
+    mp_cl, cl_n = nt.nodes.new("ShaderNodeMapping"), nt.nodes.new("ShaderNodeTexNoise")
+    mp_cl.inputs["Scale"].default_value = (1.8, 1.8, 8.5)
+    cl_n.inputs["Scale"].default_value, cl_n.inputs["Detail"].default_value, cl_n.inputs["Roughness"].default_value = 3.2, 6.0, 0.62
+    nt.links.new(tc.outputs["Generated"], mp_cl.inputs["Vector"]); nt.links.new(mp_cl.outputs["Vector"], cl_n.inputs["Vector"])
+    cl_vis = _math(nt, "MULTIPLY", _map_range(nt, cl_n.outputs["Fac"], 0.44, 0.78, 0.0, 0.85),
+                   _math(nt, "MULTIPLY", _map_range(nt, sep.outputs["Z"], 0.05, 0.16, 0.0, 1.0), _map_range(nt, sep.outputs["Z"], 0.55, 0.85, 1.0, 0.25)))
+    cam_col = _mix_rgba(nt, "ADD", cl_vis, cam_col, (0.022, 0.038, 0.088, 1.0))
+    # Ultra-fine 1-2px distant pinpoint shader micro-stars (strictly above horizon Z > 0.08)
+    vor, sparse = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeTexNoise")
     vor.feature, vor.inputs["Scale"].default_value = "F1", 195.0
-    nt.links.new(tc.outputs["Generated"], vor.inputs["Vector"])
-    pinpoint = _math(nt, "POWER", _map_range(nt, vor.outputs["Distance"], 0.0, 0.052, 1.0, 0.0, "LINEAR"), v1=2.4)
-    sparse = nt.nodes.new("ShaderNodeTexNoise")
     sparse.inputs["Scale"].default_value, sparse.inputs["Detail"].default_value = 38.0, 3.0
-    nt.links.new(tc.outputs["Generated"], sparse.inputs["Vector"])
-    star_vis = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pinpoint, _map_range(nt, sparse.outputs["Fac"], 0.58, 0.80, 0.0, 1.0)), _map_range(nt, sep.outputs["Z"], 0.07, 0.22, 0.0, 1.0))
-    star_col = _mix_rgba(nt, "MULTIPLY", 1.0, _mix_rgba(nt, "MIX", vor.outputs["Color"], (0.68, 0.82, 1.0, 1.0), (1.0, 0.92, 0.78, 1.0)), (7.20, 7.20, 7.20, 1.0))
+    nt.links.new(tc.outputs["Generated"], vor.inputs["Vector"]); nt.links.new(tc.outputs["Generated"], sparse.inputs["Vector"])
+    pinpoint = _math(nt, "POWER", _map_range(nt, vor.outputs["Distance"], 0.0, 0.052, 1.0, 0.0, "LINEAR"), v1=2.4)
+    star_vis = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", pinpoint, _map_range(nt, sparse.outputs["Fac"], 0.56, 0.78, 0.0, 1.0)), _map_range(nt, sep.outputs["Z"], 0.08, 0.22, 0.0, 1.0))
+    star_col = _mix_rgba(nt, "MULTIPLY", 1.0, _mix_rgba(nt, "MIX", vor.outputs["Color"], (0.68, 0.82, 1.0, 1.0), (1.0, 0.92, 0.78, 1.0)), (6.5, 6.5, 6.5, 1.0))
     nt.links.new(_mix_rgba(nt, "ADD", star_vis, cam_col, star_col), bg_cam.inputs["Color"])
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_sh.inputs[1]); nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -124,24 +113,46 @@ def _pbr_mat(name: str, asset_id: str, scale: float, norm_str: float, rough_mult
     except Exception:  # noqa: BLE001
         return _simple_mat(name, fb_rgba, fb_r)
 
+def _add_moonlit_ridge_rim(mat: Any) -> Any:
+    """Inject subtle moonlit silver-indigo rim emission on upper mountain ridge crests for clear night-sky separation."""
+    nt = getattr(mat, "node_tree", None)
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None) if nt else None
+    if nt is None or bsdf is None or "Emission Strength" not in bsdf.inputs:
+        return mat
+    lw, sep_n = nt.nodes.new("ShaderNodeLayerWeight"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    lw.inputs["Blend"].default_value = 0.28
+    nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], sep_n.inputs["Vector"])
+    up_rim = _math(nt, "MULTIPLY", _math(nt, "POWER", lw.outputs["Facing"], v1=2.4), _map_range(nt, sep_n.outputs["Z"], 0.12, 0.72, 0.0, 1.0))
+    bsdf.inputs["Emission Color"].default_value = (0.14, 0.24, 0.48, 1.0)
+    nt.links.new(_math(nt, "MULTIPLY", up_rim, v1=0.26, clamp=False), bsdf.inputs["Emission Strength"])
+    return mat
+
 def _build_range_materials(coord_obj: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    burlap = mats.get("burlap_sandbag")
-    if burlap is None:
+    burlap, timber, post = mats.get("burlap_sandbag"), mats.get("bench_timber"), mats.get("timber_post")
+    if burlap is None or timber is None or post is None:
         import tracer_materials as TM
-        burlap = TM.build_burlap_sandbag_mat(coord_obj)
+        burlap, timber, post = burlap or TM.build_burlap_sandbag_mat(coord_obj), timber or TM.build_weathered_timber_mat(), post or TM.build_timber_post_mat()
+    ridge = _add_moonlit_ridge_rim(_pbr_mat("Mat_BG_MountainRidge", C.ASSET_IDS.get("pbr_ground", "aerial_rocks_04"), 0.14, 0.95, 1.00, (0.032, 0.046, 0.082, 1.0), (0.012, 0.018, 0.032, 1.0), 0.94, coord_obj))
     return {
-        "timber": _pbr_mat("Mat_BG_BenchTimber", "wood_plank_wall", 1.35, 1.05, 0.96, (0.040, 0.044, 0.056, 1.0), (0.012, 0.014, 0.018, 1.0), 0.84, coord_obj),
-        "ridge": _pbr_mat("Mat_BG_MountainRidge", C.ASSET_IDS.get("pbr_ground", "aerial_rocks_04"), 0.14, 0.90, 1.00, (0.022, 0.030, 0.052, 1.0), (0.008, 0.011, 0.018, 1.0), 0.95, coord_obj),
-        "steel": _simple_mat("Mat_BG_RangeSteel", (0.016, 0.020, 0.028, 1.0), 0.44, met=0.88),
+        "timber": timber, "timber_post": post, "burlap": burlap, "ridge": ridge,
+        "earth": _pbr_mat("Mat_BG_TrenchEarth", C.ASSET_IDS.get("pbr_ground", "aerial_rocks_04"), 0.65, 1.35, 0.98, (0.022, 0.024, 0.018, 1.0), (0.010, 0.011, 0.008, 1.0), 0.95, coord_obj),
+        "steel": _simple_mat("Mat_BG_RangeSteel", (0.018, 0.022, 0.030, 1.0), 0.42, met=0.88),
         "beacon_warm": _simple_mat("Mat_BG_TungstenBeacon", (1.0, 0.48, 0.10, 1.0), 0.12, emit=9.0),
         "beacon_red": _simple_mat("Mat_BG_TowerRedBeacon", (1.0, 0.08, 0.03, 1.0), 0.12, emit=6.5),
-        "burlap": burlap,
     }
 
-def _link_mesh(col: Any, name: str, bm: Any, mat: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), smooth: bool = True, cast_shadow: bool = False) -> Any:
+def _link_mesh(col: Any, name: str, bm: Any, mat: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), smooth: bool = True, cast_shadow: bool = False, box_uv: bool = False) -> Any:
     me = bpy.data.meshes.new(name)
     me.materials.append(mat)  # Blender 5.3: append materials BEFORE bm.to_mesh
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if box_uv:
+        bm.normal_update()
+        uv_l = bm.loops.layers.uv.verify()
+        for f in bm.faces:
+            ax, ay, az = abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)
+            for lp in f.loops:
+                c = lp.vert.co
+                lp[uv_l].uv = (c.x, c.y) if az >= ax and az >= ay else ((c.y, c.z) if ax >= ay else (c.x, c.z))
     bm.to_mesh(me); bm.free()
     if smooth:
         for p in me.polygons:
@@ -152,32 +163,36 @@ def _link_mesh(col: Any, name: str, bm: Any, mat: Any, loc: tuple[float, float, 
     return obj
 
 def _build_sandbag_bm(sx: float, sy: float, sz: float, seed: int) -> Any:
-    """Sculpt organically slumped rectangular/gusseted military burlap sandbag with pinched stitched end ears & gravity creases."""
+    """Heavy slumped burlap sandbag with unique seeded sand lumpiness, cloth fold creases & pinched stitched seam ridge."""
+    rng = random.Random(seed)
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=2.0)
-    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=14, use_grid_fill=True)
-    ph1, ph2, ph3 = seed * 1.37, seed * 2.71, seed * 0.91
+    bmesh.ops.subdivide_edges(bm, edges=list(bm.edges), cuts=16, use_grid_fill=True)
+    ph1, ph2, ph3, ph4 = (rng.uniform(0.0, 6.28) for _ in range(4))
+    asym_x, asym_y = rng.uniform(-0.28, 0.28), rng.uniform(-0.22, 0.22)
+    sag_w, tilt_x, lump_amp = rng.uniform(0.14, 0.28), rng.uniform(-0.08, 0.08), rng.uniform(0.068, 0.095)
     for v in bm.verts:
         ux, uy, uz = v.co.x, v.co.y, v.co.z
-        ax, ay = abs(ux), abs(uy)
-        body_round = 1.0 - 0.16 * max(0.0, math.hypot(ux * 0.92, uy * 0.92) - 0.72) ** 2
-        end_pinch = max(0.0, (ax - 0.66) / 0.34)
-        ear_flare = 1.0 + 0.16 * (end_pinch ** 1.6) * (ay ** 1.4) - 0.12 * (end_pinch ** 1.2) * (1.0 - ay * ay)
-        z_pinch = 1.0 - 0.80 * (end_pinch ** 1.65)
-        seam_lip = 0.085 * math.exp(-((ax - 0.92) / 0.045) ** 2) * (1.0 if uz >= 0 else -0.4)
-        lower_bulge = 1.0 + 0.16 * (1.0 - ux * ux) * max(0.0, 0.35 - uz)
-        top_saddle = -0.15 * (1.0 - ux * ux) * (1.0 - uy * uy) * max(0.0, uz)
-        z_flat = max(-0.88, uz) if uz < -0.55 else uz
-        corner_creases = 0.055 * math.sin(13.0 * uy + 5.0 * ux + ph1) * (end_pinch ** 0.7) + 0.032 * math.cos(10.0 * ux - 8.0 * uy + ph2) * (1.0 - 0.4 * end_pinch)
-        lump = 0.036 * math.sin(3.4 * ux + ph1) * math.cos(3.1 * uy + ph2) + 0.024 * math.sin(8.5 * ux + 6.2 * uy + ph3) + 0.015 * math.cos(15.0 * ux - 12.0 * uy + ph1)
-        gusset = 0.042 * math.exp(-((abs(uz) - 0.04) / 0.10) ** 2) * (ay ** 3.0)
-        z_raw = (z_flat * z_pinch + top_saddle + seam_lip + corner_creases + lump) * sz
-        v.co = Vector((ux * sx * (1.0 + 0.035 * lump), uy * sy * body_round * ear_flare * lower_bulge + gusset * (1.0 if uy >= 0 else -1.0) * sy, max(-sz * 0.90, z_raw - 0.05 * sz * (end_pinch ** 1.5))))
+        p_yz = max(1e-5, (abs(uy) ** 2.5 + abs(uz) ** 2.5) ** (1.0 / 2.5))
+        ry, rz = uy / p_yz, uz / p_yz
+        slump = 1.0 + 0.14 * (1.0 - 0.55 * ux * ux) * (0.5 - 0.5 * rz) + tilt_x * ux * (0.5 - 0.5 * rz)
+        end_pinch = max(0.0, (abs(ux) - 0.54) / 0.46)
+        ear_flare = 1.0 + 0.18 * (end_pinch ** 1.5) * (abs(uy) ** 1.3) - 0.11 * (end_pinch ** 1.2) * (1.0 - uy * uy)
+        z_pinch = 1.0 - 0.82 * (end_pinch ** 1.5)
+        top_sag = -sag_w * 0.58 * (1.0 - (ux - asym_x) ** 2 * 0.58) * (1.0 - (uy - asym_y) ** 2 * 0.58) * (max(0.0, rz) ** 1.35)
+        lump = lump_amp * (0.58 * math.sin(3.2 * ux + ph1) * math.cos(2.8 * uy + ph2) + 0.30 * math.sin(6.5 * ux - 5.4 * uy + ph3) + 0.16 * math.cos(11.2 * ux + 8.6 * uy + ph4))
+        fold_c = 0.052 * math.sin(12.5 * uy + 6.5 * ux + ph1) * (end_pinch ** 1.15) + 0.028 * math.sin(9.0 * ux - 11.0 * uy + ph2) * abs(ux) * abs(uy)
+        seam_band = math.exp(-((rz - 0.045 * math.sin(3.6 * ux + ph2) * (1.0 - end_pinch)) / 0.105) ** 2)
+        seam_lip = seam_band * (0.046 + 0.016 * math.sin(28.0 * ux + 18.0 * uy + ph3))
+        v.co = Vector((
+            ux * sx * 0.97 * (1.0 - 0.07 * (1.0 - abs(ux)) * (ry * ry)) * (1.0 + 0.04 * lump + 0.85 * seam_lip),
+            ry * sy * slump * ear_flare * (1.0 + 0.045 * lump + seam_lip),
+            max(-0.88, rz * z_pinch * (1.0 - 0.14 * seam_band) + top_sag + lump + fold_c) * sz,
+        ))
     return bm
 
-
 def _build_firing_bench_and_sandbags(col: Any, bg_mats: dict[str, Any]) -> None:
-    """Weathered dark timber + bolted steel shooting-bench parapet with 2-tier stacked sculpted burlap sandbags."""
+    """Fortified timber parapet (horizontal planks + vertical-grain posts) + 24 grounded burlap sandbags + seamless earth berm."""
     rng = random.Random(5017)
 
     def _bevel_box(name: str, dims: tuple[float, float, float], bev: float, mat: Any, loc: tuple[float, float, float], rot: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> None:
@@ -185,76 +200,85 @@ def _build_firing_bench_and_sandbags(col: Any, bg_mats: dict[str, Any]) -> None:
         bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=Vector(dims), verts=bm.verts)
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bev, segments=2, affect="EDGES")
-        _link_mesh(col, name, bm, mat, loc, rot, smooth=False, cast_shadow=True)
+        _link_mesh(col, name, bm, mat, loc, rot, smooth=False, cast_shadow=True, box_uv=True)
 
-    # Heavy weathered timber parapet planks spanning X = -1.35..+1.85m, Y = +0.58..+2.10m, top at Z = -0.352m
     for idx, py in enumerate((0.72, 1.04, 1.36, 1.68, 2.00), start=1):
-        _bevel_box(
-            f"BG_Bench_Plank_{idx:02d}", (3.25, 0.295, 0.046), 0.004, bg_mats["timber"],
-            (0.25 + rng.uniform(-0.015, 0.015), py, -0.375 + rng.uniform(-0.002, 0.002)),
-            (rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2), rng.uniform(-0.25, 0.25)),
-        )
-    # Continuous dark steel parapet lip angle-beam & lag-bolted heavy brackets along front bench edge
-    _bevel_box("BG_Bench_SteelRail", (3.26, 0.022, 0.052), 0.002, bg_mats["steel"], (0.25, 0.562, -0.376))
-    for idx, bx in enumerate((-0.95, -0.20, 0.55, 1.30), start=1):
+        _bevel_box(f"BG_Bench_Plank_{idx:02d}", (4.35, 0.295, 0.046), 0.004, bg_mats["timber"], (0.72 + rng.uniform(-0.015, 0.015), py, -0.375 + rng.uniform(-0.002, 0.002)), (rng.uniform(-0.25, 0.25), rng.uniform(-0.2, 0.2), rng.uniform(-0.25, 0.25)))
+    _bevel_box("BG_Bench_SteelRail", (4.36, 0.022, 0.052), 0.002, bg_mats["steel"], (0.72, 0.562, -0.376))
+    for idx, bx in enumerate((-0.95, -0.20, 0.55, 1.30, 2.05, 2.75), start=1):
         _bevel_box(f"BG_Bench_Bracket_{idx:02d}", (0.068, 0.032, 0.056), 0.0025, bg_mats["steel"], (bx, 0.565, -0.376))
+        _bevel_box(f"BG_Bench_Post_{idx:02d}", (0.11, 0.11, 2.50), 0.005, bg_mats["timber_post"], (bx, 0.62, -1.64))
+    _bevel_box("BG_Trench_RevetmentWall", (4.50, 0.14, 2.50), 0.006, bg_mats["timber"], (0.72, 0.68, -1.64))
 
-    # 2-tier naturally stacked military burlap sandbags (all crests Z <= -0.195m, zero hero/camera clipping!)
-    # Format: (x, y, z_center, yaw_deg, pitch_deg, roll_deg, half_L, half_W, half_H)
+    # Continuous dark earthen berm + foreground trench apron X=[-12,+48], Y=[-4,+35] + solid -8.0m perimeter skirt & floor
+    bm_berm = bmesh.new()
+    bmesh.ops.create_grid(bm_berm, x_segments=96, y_segments=48, size=1.0)
+    for v in bm_berm.verts:
+        x = -12.0 + (v.co.x + 1.0) * 30.0  # -12.0 .. +48.0m
+        y = -4.0 + (v.co.y + 1.0) * 19.5   #  -4.0 .. +35.0m
+        right_slope = max(0.0, (x - 2.45) / 5.0)
+        left_slope = max(0.0, (-1.45 - x) / 3.8)
+        front_trench = 1.0 - C.smoothstep(0.42, 0.96, y)
+        back_dip = 1.55 * min(1.0, max(0.0, (y - 3.0) / 14.0)) ** 1.1
+        z_base = -0.395 - 1.40 * (1.0 - math.exp(-right_slope * 1.15)) - 1.05 * (1.0 - math.exp(-left_slope)) - 1.65 * front_trench - back_dip
+        undul = 0.16 * math.sin(x * 0.58 + y * 0.44) + 0.08 * math.cos(x * 1.45 - y * 1.15) + 0.03 * math.sin(x * 3.8 + y * 3.1)
+        z_final = min(-0.405, z_base + undul * 0.22) if (-1.5 <= x <= 2.95 and 0.66 <= y <= 2.25) else min(-0.42, z_base + undul * (0.45 if y < 0.7 else 1.0))
+        v.co = Vector((x, y, z_final))
+    b_edges = [e for e in bm_berm.edges if e.is_boundary]
+    ext = bmesh.ops.extrude_edge_only(bm_berm, edges=b_edges)
+    for ele in ext["geom"]:
+        if isinstance(ele, bmesh.types.BMVert):
+            ele.co.z = -8.0
+    bmesh.ops.create_grid(bm_berm, x_segments=4, y_segments=4, size=36.0, matrix=Matrix.Translation((18.0, 15.5, -8.0)))
+    _link_mesh(col, "BG_Trench_Earthen_Berm", bm_berm, bg_mats["earth"], smooth=True, cast_shadow=True)
+
+    # All 24 sandbags clamped strictly inside timber parapet top-deck X=[-1.455,+2.895] (ZERO floating spillover bags!)
     bag_specs = (
-        # Tier 1: resting squarely on timber deck (z_base ~ -0.352m)
-        (-0.98, 0.88, -0.304,   5.5,  0.8, -1.2, 0.215, 0.125, 0.054),
-        (-0.54, 0.85, -0.303,  -4.2, -0.6,  1.5, 0.220, 0.128, 0.055),
-        (-0.09, 0.87, -0.304,   3.4,  0.5, -0.8, 0.225, 0.126, 0.054),
-        ( 0.36, 0.86, -0.303,  -5.8, -0.7,  1.1, 0.218, 0.128, 0.055),
-        ( 0.81, 0.89, -0.304,   4.6,  0.6, -1.4, 0.222, 0.124, 0.054),
-        ( 1.26, 0.87, -0.303,  -3.9, -0.5,  0.9, 0.216, 0.126, 0.055),
-        ( 1.66, 0.90, -0.304,   7.2,  0.4, -1.1, 0.210, 0.122, 0.054),
-        # Back-row Tier 1
-        (-0.74, 1.26, -0.302,  -6.5,  0.6,  1.2, 0.224, 0.130, 0.056),
-        (-0.26, 1.24, -0.301,   4.8, -0.8, -1.0, 0.228, 0.128, 0.056),
-        ( 0.22, 1.27, -0.302,  -4.4,  0.7,  1.4, 0.220, 0.130, 0.056),
-        ( 0.70, 1.25, -0.301,   6.1, -0.6, -1.2, 0.226, 0.128, 0.056),
-        ( 1.18, 1.28, -0.302,  -5.2,  0.5,  0.9, 0.220, 0.126, 0.055),
-        # Tier 2: nestled organically in staggered brickwork saddles (crests <= -0.195m)
-        (-0.76, 1.04, -0.236,  -2.8,  2.2, -3.5, 0.212, 0.122, 0.052),
-        (-0.31, 1.03, -0.235,   3.5, -1.8,  2.8, 0.218, 0.124, 0.052),
-        ( 0.14, 1.05, -0.236,  -3.2,  1.5, -2.4, 0.215, 0.122, 0.051),
-        ( 0.59, 1.04, -0.235,   2.9, -2.0,  3.1, 0.216, 0.124, 0.052),
-        ( 1.04, 1.06, -0.236,  -4.1,  1.6, -2.6, 0.212, 0.120, 0.051),
+        (-0.98, 0.88, -0.309,   5.5,  0.8, -1.2, 0.215, 0.125, 0.054), (-0.54, 0.85, -0.308,  -4.2, -0.6,  1.5, 0.220, 0.128, 0.055),
+        (-0.09, 0.87, -0.309,   3.4,  0.5, -0.8, 0.225, 0.126, 0.054), ( 0.36, 0.86, -0.308,  -5.8, -0.7,  1.1, 0.218, 0.128, 0.055),
+        ( 0.81, 0.89, -0.309,   4.6,  0.6, -1.4, 0.222, 0.124, 0.054), ( 1.26, 0.87, -0.308,  -3.9, -0.5,  0.9, 0.216, 0.126, 0.055),
+        ( 1.70, 0.89, -0.309,   5.8,  0.4, -1.1, 0.218, 0.124, 0.054), ( 2.14, 0.87, -0.308,  -4.5, -0.6,  1.0, 0.216, 0.125, 0.055),
+        ( 2.58, 0.89, -0.309,   4.2,  0.8, -1.0, 0.218, 0.126, 0.054), (-0.74, 1.26, -0.307,  -6.5,  0.6,  1.2, 0.224, 0.130, 0.056),
+        (-0.26, 1.24, -0.306,   4.8, -0.8, -1.0, 0.228, 0.128, 0.056), ( 0.22, 1.27, -0.307,  -4.4,  0.7,  1.4, 0.220, 0.130, 0.056),
+        ( 0.70, 1.25, -0.306,   6.1, -0.6, -1.2, 0.226, 0.128, 0.056), ( 1.18, 1.28, -0.307,  -5.2,  0.5,  0.9, 0.220, 0.126, 0.055),
+        ( 1.66, 1.26, -0.306,   4.4, -0.5, -1.1, 0.222, 0.128, 0.056), ( 2.14, 1.27, -0.307,  -3.8,  0.6,  1.0, 0.218, 0.126, 0.055),
+        ( 2.58, 1.27, -0.307,   4.8,  0.7, -1.1, 0.218, 0.126, 0.055), (-0.76, 1.04, -0.242,  -2.8,  2.2, -3.5, 0.212, 0.122, 0.052),
+        (-0.31, 1.03, -0.241,   3.5, -1.8,  2.8, 0.218, 0.124, 0.052), ( 0.14, 1.05, -0.242,  -3.2,  1.5, -2.4, 0.215, 0.122, 0.051),
+        ( 0.59, 1.04, -0.241,   2.9, -2.0,  3.1, 0.216, 0.124, 0.052), ( 1.04, 1.06, -0.242,  -4.1,  1.6, -2.6, 0.212, 0.120, 0.051),
+        ( 1.49, 1.04, -0.241,   3.6, -1.6,  2.4, 0.216, 0.122, 0.052), ( 1.94, 1.06, -0.242,  -3.4,  1.4, -2.2, 0.214, 0.122, 0.051),
     )
     for idx, (bx, by, bz, yaw, pitch, roll, sx, sy, sz) in enumerate(bag_specs, start=1):
-        bm_bag = _build_sandbag_bm(sx, sy, sz, seed=idx * 19 + 7)
-        _link_mesh(col, f"BG_Bench_Sandbag_{idx:02d}", bm_bag, bg_mats["burlap"], (bx, by, bz), (roll, pitch, yaw), smooth=True, cast_shadow=True)
-
+        bm_bag = _build_sandbag_bm(sx, sy, sz, seed=idx * 29 + 11)
+        _link_mesh(col, f"BG_Bench_Sandbag_{idx:02d}", bm_bag, bg_mats["burlap"], (bx, by, bz), (roll, pitch, yaw), smooth=True, cast_shadow=True, box_uv=True)
 
 def _build_ridges_and_range_towers(col: Any, bg_mats: dict[str, Any]) -> list[Any]:
-    """Distant nocturnal mountain ridge silhouettes (Y=+14..+23m) & slender range-tower warm tungsten beacons."""
+    """Rim-lit elevated nocturnal mountain ridges (X=[-18,+52], Y=+14..+28m) & slender range-tower warm tungsten beacons."""
     bm_near = bmesh.new()
-    bmesh.ops.create_grid(bm_near, x_segments=56, y_segments=14, size=1.0)
+    bmesh.ops.create_grid(bm_near, x_segments=76, y_segments=14, size=1.0)
     for v in bm_near.verts:
-        x, y = 3.2 + v.co.x * 19.0, 14.5 + v.co.y * 2.25
-        crest = math.exp(-((y - 15.0) / 1.8) ** 2)
-        h = 0.88 * math.sin(x * 0.26 + 0.7) + 0.46 * math.cos(x * 0.58 - 0.4) + 0.22 * math.sin(x * 1.3 + y * 0.6)
-        skirt = -9.0 * max(0.0, (12.6 - y) / 0.45)
-        v.co = Vector((x, y, -3.45 + crest * (2.10 + h) + skirt))
+        x, y = 16.0 + v.co.x * 34.0, 14.5 + v.co.y * 2.45
+        crest = math.exp(-((y - 15.0) / 1.9) ** 2)
+        h = 1.15 * math.sin(x * 0.26 + 0.7) + 0.58 * math.cos(x * 0.58 - 0.4) + 0.28 * math.sin(x * 1.3 + y * 0.6)
+        skirt = -6.0 * max(0.0, (12.4 - y) / 0.45)
+        v.co = Vector((x, y, -3.25 + crest * (2.65 + h) + skirt))
     _link_mesh(col, "BG_RangeBerm_NearRidge", bm_near, bg_mats["ridge"])
 
     bm_far = bmesh.new()
-    bmesh.ops.create_grid(bm_far, x_segments=68, y_segments=16, size=1.0)
+    bmesh.ops.create_grid(bm_far, x_segments=96, y_segments=18, size=1.0)
     for v in bm_far.verts:
-        x, y = 4.2 + v.co.x * 26.0, 21.8 + v.co.y * 3.0
-        ridge = math.exp(-((y - 22.0) / 2.2) ** 2)
+        x, y = 16.0 + v.co.x * 38.0, 23.5 + v.co.y * 3.6
+        ridge = math.exp(-((y - 24.0) / 2.6) ** 2)
         peaks = (
-            1.65 * math.exp(-((x + 6.2) / 4.0) ** 2) + 1.15 * math.exp(-((x - 3.2) / 3.2) ** 2)
-            + 2.05 * math.exp(-((x - 12.0) / 4.8) ** 2) + 0.52 * math.sin(x * 0.34 - 0.5) + 0.28 * math.cos(x * 0.86 + y * 0.35)
+            2.95 * math.exp(-((x + 6.5) / 4.2) ** 2) + 2.45 * math.exp(-((x - 1.2) / 3.4) ** 2)
+            + 3.40 * math.exp(-((x - 9.8) / 4.8) ** 2) + 2.80 * math.exp(-((x - 19.5) / 5.2) ** 2)
+            + 3.10 * math.exp(-((x - 32.0) / 5.8) ** 2) + 0.82 * math.sin(x * 0.34 - 0.5) + 0.44 * math.cos(x * 0.86 + y * 0.35)
         )
-        v.co = Vector((x, y, -4.65 + ridge * (4.55 + peaks)))
+        skirt = -5.5 * max(0.0, (20.2 - y) / 0.45)
+        v.co = Vector((x, y, -3.60 + ridge * (5.95 + peaks) + skirt))
     _link_mesh(col, "BG_Mountain_FarRidge", bm_far, bg_mats["ridge"])
 
-    # 3 slender nocturnal range-tower silhouettes with tiny crisp warm tungsten + red aviation beacons (NO oversized orbs!)
     beacon_objs: list[Any] = []
-    for idx, (bx, by, bz, mat_key) in enumerate(((-1.35, 16.5, -0.42, "beacon_warm"), (2.15, 18.0, -0.25, "beacon_warm"), (5.80, 17.0, -0.32, "beacon_red")), start=1):
+    for idx, (bx, by, bz, mat_key) in enumerate(((-1.35, 16.5, -0.15, "beacon_warm"), (2.15, 18.0, 0.05, "beacon_warm"), (5.80, 17.0, -0.05, "beacon_red")), start=1):
         bm_t = bmesh.new()
         for dx in (-0.09, 0.09):
             bmesh.ops.create_cube(bm_t, size=1.0, matrix=Matrix.Translation((dx, 0.0, -0.95)) @ Matrix.Diagonal((0.022, 0.022, 1.95, 1.0)))
@@ -300,7 +324,7 @@ def _create_sun(
 
 
 def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Mode D 4K HDRI + pinpoint shader starfield + sculpted burlap sandbag parapet + range towers."""
+    """Assemble Mode D 4K HDRI + moonlit midnight-indigo sky + slumped burlap sandbags + seamless berm + rim-lit ridges."""
     world = _build_nocturnal_world()
     coord_obj = local_roots.get("env") or local_roots.get("stage1") or next(iter(local_roots.values()), None)
     bg_mats = _build_range_materials(coord_obj, mats)
@@ -308,12 +332,12 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
     beacons = _build_ridges_and_range_towers(col, bg_mats)
 
     lights: dict[str, Any] = {
-        "moon": _create_sun(col, "Light_Nocturnal_Moon", (46.0, -26.0, -34.0), 2.6, 0.8, (0.60, 0.78, 1.0)),
+        "moon": _create_sun(col, "Light_Nocturnal_Moon", (46.0, -26.0, -34.0), 2.8, 0.8, (0.62, 0.80, 1.0)),
         "top_rim": _create_area_light(col, "Light_Moon_TopRim", (0.18, 0.98, 1.15), (0.15, 0.0, 0.0), 22.0, (0.56, 0.78, 1.0), 1.55, 96.0, 0.56),
-        "cutaway_key": _create_area_light(col, "Light_Cutaway_Key", (-0.42, -0.68, 0.62), (-0.10, 0.0, 0.0), 9.2, (0.78, 0.86, 1.0), 0.95, 86.0, 0.42),
+        "cutaway_key": _create_area_light(col, "Light_Cutaway_Key", (-0.42, -0.68, 0.62), (-0.10, 0.0, 0.0), 11.5, (0.84, 0.90, 1.0), 0.95, 86.0, 0.44),
         "under_bounce": _create_area_light(col, "Light_UnderBench_Bounce", (0.12, -0.64, -0.68), (0.10, 0.0, -0.01), 4.2, (0.48, 0.64, 0.84), 1.50, 114.0, 0.36),
         "downrange_fill": _create_area_light(col, "Light_Downrange_MoonFill", (1.28, -0.92, 0.92), (1.18, 0.0, 0.0), 14.5, (0.64, 0.82, 1.0), 1.45, 100.0, 0.50),
         "arc_rim": _create_area_light(col, "Light_NightArc_Rim", (3.35, 1.35, 1.45), (3.20, 0.0, 0.05), 24.0, (0.58, 0.78, 1.0), 2.10, 110.0, 0.54),
     }
-    print(f"[Env] Built Mode D 4K HDRI + Pinpoint Shader Stars + 17 Sculpted Burlap Sandbags + {len(beacons)} Range Towers + {len(lights)} lights", flush=True)
+    print(f"[Env] Built Mode D Moonlit Sky + 24 Grounded Burlap Sandbags + Vertical-Grain Posts + Continuous Berm + {len(beacons)} Towers", flush=True)
     return {"world": world, "lights": lights, "bg_mats": bg_mats, "stars": [], "beacons": beacons}

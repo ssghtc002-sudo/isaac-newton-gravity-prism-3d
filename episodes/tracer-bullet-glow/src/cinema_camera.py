@@ -16,18 +16,23 @@ import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 import tracer_contract as C  # noqa: E402
 
-# Crisp .50 BMG spring recoil at chamber ignition & muzzle exit + subtle shock thump at strontium eruption.
+# Crisp .50 BMG spring recoil at opening shot, chamber ignition, muzzle exit, strontium eruption & Beat 5 head entry/exit.
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
+    ("opening_shot", C.EV["opening_shot"], 18, 0.0052, 0.34),
     ("powder_ignite", C.EV["powder_ignite"], 22, 0.0068, 0.30),
     ("muzzle_exit", C.EV["muzzle_exit"], 20, 0.0056, 0.34),
     ("strontium_eruption", C.EV["strontium_eruption"], 16, 0.0028, 0.28),
+    ("impact_entry", C.EV["impact_entry"], 18, 0.0058, 0.34),
+    ("exit_burst", C.EV["exit_burst"], 20, 0.0066, 0.32),
 )
 
-# 1-frame dense sampling windows covering ballistic recoil & flare eruption onset through spring settle.
+# 1-frame dense sampling windows covering ballistic recoil, flare eruption & Beat 5 slow-mo head pass-through.
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
+    (C.EV["opening_shot"] - 1, C.EV["opening_shot"] + 19),
     (C.EV["powder_ignite"] - 1, C.EV["powder_ignite"] + 23),
     (C.EV["muzzle_exit"] - 1, C.EV["muzzle_exit"] + 21),
     (C.EV["strontium_eruption"] - 1, C.EV["strontium_eruption"] + 17),
+    (C.EV["impact_entry"] - 2, C.EV["exit_burst"] + 24),
 )
 
 

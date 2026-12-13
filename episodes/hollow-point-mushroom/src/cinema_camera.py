@@ -16,18 +16,20 @@ import hollowpoint_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Crisp spring impact recoil at Glock shot (f=12), chest impact (f=260) & energy dump (f=760)
+# Crisp spring impact recoil at Glock shot (f=12), chest impact (f=260), energy dump (f=760) & floor thud (f=915)
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
-    ("gun_fire", C.EV["bullet_spin_approach"], 16, 0.0055, 0.36),
-    ("gel_impact", C.EV["gel_impact"], 20, 0.0075, 0.32),
-    ("cavity_collapse", C.EV["cavity_collapse"], 22, 0.0045, 0.30),
+    ("gun_fire", C.EV["bullet_spin_approach"] + 8, 16, 0.0042, 0.34),
+    ("gel_impact", C.EV["gel_impact"] + 3, 20, 0.0052, 0.28),
+    ("cavity_collapse", C.EV["cavity_collapse"], 24, 0.0056, 0.30),
+    ("floor_thud", C.EV["ragdoll_floor_thud"], 18, 0.0048, 0.30),
 )
 
-# 1-frame dense sampling windows covering gunshot & impact onsets through full spring settle
+# 1-frame dense sampling windows covering gunshot, impacts & ragdoll floor thud through full spring settle
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["bullet_spin_approach"] - 1, C.EV["bullet_spin_approach"] + 18),
-    (C.EV["gel_impact"] - 1, C.EV["gel_impact"] + 21),
-    (C.EV["cavity_collapse"] - 1, C.EV["cavity_collapse"] + 23),
+    (C.EV["gel_impact"] - 1, C.EV["gel_impact"] + 23),
+    (C.EV["cavity_collapse"] - 1, C.EV["cavity_collapse"] + 25),
+    (C.EV["ragdoll_floor_thud"] - 3, C.EV["ragdoll_floor_thud"] + 22),
 )
 
 
@@ -38,8 +40,8 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0085,
-        decay_k=3.0,
+        max_amp_m=0.0115,
+        decay_k=2.9,
     )
 
 
@@ -103,7 +105,10 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.38
+        for f_sh, sh_v in ((1, 0.38), (814, 0.38), (815, 0.50), (C.TOTAL_FRAMES, 0.50)):
+            scene.render.motion_blur_shutter = sh_v
+            scene.render.keyframe_insert("motion_blur_shutter", frame=f_sh)
+        SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in (C.HARD_CUT_PRE_FRAMES or ())}

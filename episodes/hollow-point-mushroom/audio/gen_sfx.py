@@ -82,12 +82,10 @@ def _lab_room_bed(rng: np.random.Generator) -> np.ndarray:
         bed[:, c] += _bp(_pinkish(rng, N_SAMPLES), 160.0, 1200.0) * 0.0018
     return bed
 
-
 def _glock_slide_rack(rng: np.random.Generator) -> np.ndarray:
     """Crisp metallic Glock slide pull-back & spring-loaded breech clack right before ignition."""
     n = int(0.19 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    st = np.zeros((n, 2), dtype=np.float64)
+    t, wn, st = np.arange(n) / SR, rng.standard_normal(n), np.zeros((n, 2), dtype=np.float64)
     for dt, f_hi, f_ring, decay, gain, pan in (
         (0.000, 3400.0, 1980.0, 0.018, 0.72, -0.25), (0.036, 4800.0, 2740.0, 0.011, 0.64, -0.15),
         (0.088, 2900.0, 1460.0, 0.022, 1.00,  0.10), (0.102, 6200.0, 3850.0, 0.014, 0.68,  0.18),
@@ -101,25 +99,24 @@ def _glock_slide_rack(rng: np.random.Generator) -> np.ndarray:
         st[:, 0] += sig * float(np.cos(ang)); st[:, 1] += sig * float(np.sin(ang))
     return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.35)
 
-
 def _gunshot_9mm_crack(rng: np.random.Generator) -> np.ndarray:
-    """Explosive real 9mm pistol gunshot crack (pd_gunshot_a/b) + 55 Hz chest punch + range slapback."""
+    """Harder-hitting 9mm action gunshot crack (pd_gunshot_a/b) + 48 Hz chest punch + supersonic whip."""
     n = int(1.15 * SR)
     t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.00035)
-    phi = 2.0 * np.pi * np.cumsum(36.0 + 19.0 * np.exp(-t / 0.095) + 73.0 * np.exp(-t / 0.014)) / SR
-    punch = _norm(_hp((np.sin(phi) + 0.32 * np.sin(2.0 * phi) * np.exp(-t / 0.032)) * atk * np.exp(-t / 0.145), 28.0))
-    crack = _norm(_bp(wn, 2200.0, 9800.0, order=2)) * atk * np.exp(-t / 0.016)
-    st = np.column_stack([0.82 * punch + 0.44 * crack, 0.82 * punch + 0.42 * _delay(crack, 0.6)])
+    atk = 1.0 - np.exp(-t / 0.00028)
+    phi = 2.0 * np.pi * np.cumsum(38.0 + 22.0 * np.exp(-t / 0.090) + 92.0 * np.exp(-t / 0.011)) / SR
+    punch = _norm(_hp((np.sin(phi) + 0.40 * np.sin(2.0 * phi) * np.exp(-t / 0.028)) * atk * np.exp(-t / 0.155), 26.0))
+    crack = _norm(_bp(wn, 2600.0, 11500.0, order=2)) * atk * np.exp(-t / 0.015)
+    st = np.column_stack([0.92 * punch + 0.54 * crack, 0.92 * punch + 0.52 * _delay(crack, 0.5)])
     gun_a, gun_b = _load_sample("pd_gunshot_a.wav"), _load_sample("pd_gunshot_b.wav")
     if gun_a is not None:
         m = min(n, len(gun_a))
-        st[:m] += _norm(gun_a[:m]) * 1.18
+        st[:m] += _norm(gun_a[:m]) * 1.28
     if gun_b is not None:
         m = min(n, len(gun_b))
-        st[:m, 0] += _norm(_delay(_hp(gun_b[:m, 0], 320.0), 13.0)) * 0.44
-        st[:m, 1] += _norm(_delay(_hp(gun_b[:m, 1], 320.0), 21.0)) * 0.46
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.38)
+        st[:m, 0] += _norm(_delay(_hp(gun_b[:m, 0], 300.0), 12.0)) * 0.50
+        st[:m, 1] += _norm(_delay(_hp(gun_b[:m, 1], 300.0), 19.0)) * 0.52
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.44)
 
 
 def _brass_casing_ping(rng: np.random.Generator) -> np.ndarray:
@@ -158,19 +155,21 @@ def _bullet_time_whoosh(rng: np.random.Generator, dur_s: float) -> np.ndarray:
 
 
 def _tactical_impact_thud(rng: np.random.Generator) -> np.ndarray:
-    """Heavy cinematic tactical torso impact thud: low-passed explosion + 45 Hz shockwave sub-drop + wet slam."""
-    n = int(1.45 * SR)
+    """Visceral bone-shaking chest impact THUD + tactical fabric tear rip + kinetic rib crunch (f=260)."""
+    n = int(1.50 * SR)
     t, pink, wn = np.arange(n) / SR, _pinkish(rng, n), rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.0009)
-    phi = 2.0 * np.pi * np.cumsum(30.0 + 15.0 * np.exp(-t / 0.16) + 78.0 * np.exp(-t / 0.024)) / SR
-    sub = _norm(_hp((np.sin(phi) + 0.34 * np.sin(2.0 * phi) * np.exp(-t / 0.048)) * atk * np.exp(-t / 0.21), 24.0))
-    slap = _norm(_bp(pink, 180.0, 1650.0, order=3)) * atk * np.exp(-t / 0.048)
-    crack = _norm(_bp(wn, 1900.0, 6800.0)) * (1.0 - np.exp(-t / 0.0005)) * np.exp(-t / 0.012)
-    dry = 1.15 * sub + 0.88 * slap + 0.46 * crack
-    st = np.column_stack([dry + 0.24 * _delay(_lp(dry, 1200.0), 26.0), dry + 0.22 * _delay(_lp(dry, 1200.0), 34.0)])
+    atk = 1.0 - np.exp(-t / 0.0007)
+    phi = 2.0 * np.pi * np.cumsum(28.0 + 16.0 * np.exp(-t / 0.18) + 86.0 * np.exp(-t / 0.022)) / SR
+    sub = _norm(_hp((np.sin(phi) + 0.42 * np.sin(2.0 * phi) * np.exp(-t / 0.045)) * atk * np.exp(-t / 0.24), 22.0))
+    slap = _norm(_bp(pink, 160.0, 1750.0, order=3)) * atk * np.exp(-t / 0.052)
+    # Crisp tactical jacket cordura fabric tear + sternum/rib kinetic crunch micro-bursts
+    fab_rip = _norm(_bp(wn, 1400.0, 6400.0)) * atk * np.exp(-t / 0.068) * (0.62 + 0.38 * np.sin(2.0 * np.pi * 68.0 * t))
+    crunch = _norm(_bp(pink, 320.0, 1450.0, order=3)) * (np.exp(-((t - 0.014) / 0.011) ** 2) + 0.72 * np.exp(-((t - 0.042) / 0.014) ** 2))
+    dry = 1.32 * sub + 0.92 * slap + 0.68 * fab_rip + 0.62 * crunch
+    st = np.column_stack([dry + 0.26 * _delay(_lp(dry, 1200.0), 24.0), dry + 0.24 * _delay(_lp(dry, 1200.0), 33.0)])
     for name, fn, dec, g in (
-        ("pd_explosion_heavy.wav", lambda x: _lp(x, 310.0, order=3), 0.42, 1.05),
-        ("pd_water_plunge.wav", lambda x: _bp(x, 140.0, 2400.0), 0.34, 0.68),
+        ("pd_explosion_heavy.wav", lambda x: _lp(x, 340.0, order=3), 0.45, 1.18),
+        ("pd_water_plunge.wav", lambda x: _bp(x, 140.0, 2600.0), 0.36, 0.74),
     ):
         smp = _load_sample(name)
         if smp is not None:
@@ -178,158 +177,174 @@ def _tactical_impact_thud(rng: np.random.Generator) -> np.ndarray:
             env_s = np.exp(-t[:m] / dec)
             for c in range(2):
                 st[:m, c] += _norm(fn(smp[:m, c])) * env_s * g
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.30)
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.36)
 
 
 def _hydraulic_pressure_surge(rng: np.random.Generator) -> np.ndarray:
-    """Pressurized fluid rushing violently into the scooped-out hollow tip (f=340)."""
-    n = int(1.80 * SR)
+    """Pressurized wet hydraulic cavitation surge flooding hollow tip & stretching pectoral wall (f=340)."""
+    n = int(1.90 * SR)
     t = np.arange(n) / SR
-    env = (1.0 - np.exp(-t / 0.055)) * np.exp(-np.maximum(0.0, t - 0.65) / 0.50)
+    env = (1.0 - np.exp(-t / 0.050)) * np.exp(-np.maximum(0.0, t - 0.70) / 0.52)
     p1, p2 = _pinkish(rng, n), _pinkish(rng, n)
-    rush_l = (_norm(_bp(p1, 200.0, 1550.0)) * 0.78 + _norm(_bp(p2, 1300.0, 4200.0)) * 0.42) * env
-    rush_r = (_norm(_bp(p2, 200.0, 1550.0)) * 0.78 + _norm(_bp(p1, 1300.0, 4200.0)) * 0.42) * env
-    wedge = np.sin(2.0 * np.pi * np.cumsum(145.0 + 380.0 * ((t / 1.80) ** 1.3)) / SR) * env * 0.30
+    rush_l = (_norm(_bp(p1, 180.0, 1650.0)) * 0.84 + _norm(_bp(p2, 1300.0, 4400.0)) * 0.46) * env
+    rush_r = (_norm(_bp(p2, 180.0, 1650.0)) * 0.84 + _norm(_bp(p1, 1300.0, 4400.0)) * 0.46) * env
+    wedge = np.sin(2.0 * np.pi * np.cumsum(135.0 + 410.0 * ((t / 1.90) ** 1.3)) / SR) * env * 0.34
     st = np.column_stack([rush_l + wedge, rush_r + wedge * 0.92])
-    for name, lo, hi, g in (("pd_water_bubbles.wav", 300.0, 3600.0, 0.72), ("pd_water_plunge.wav", 180.0, 1800.0, 0.46)):
+    for name, lo, hi, g in (("pd_water_bubbles.wav", 260.0, 3800.0, 0.86), ("pd_water_plunge.wav", 150.0, 1900.0, 0.58)):
         smp = _load_sample(name)
         if smp is not None:
             m = min(n, len(smp))
             for c in range(2):
                 st[:m, c] += _norm(_bp(smp[:m, c], lo, hi)) * env[:m] * g
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.22)
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.26)
 
 
-def _copper_petal_tear_screech(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Visceral slow-mo 6-petal copper tearing/peeling metallic screech & shear snaps (f=485..670)."""
+def _copper_petal_and_vessel_tear(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+    """6-petal copper peel screech + visceral wet tissue/vascular filament tearing rips (f=485..740)."""
     n = int(round(dur_s * SR))
-    t, wn, st = np.arange(n) / SR, rng.standard_normal(n), np.zeros((n, 2), dtype=np.float64)
+    t, wn, pk, st = np.arange(n) / SR, rng.standard_normal(n), _pinkish(rng, n), np.zeros((n, 2), dtype=np.float64)
     skives = (
-        (0.00, 1580.0, 3190.0, -0.52), (0.36, 1890.0, 3720.0,  0.48), (0.76, 1460.0, 2940.0, -0.34),
-        (1.18, 2120.0, 4180.0,  0.40), (1.64, 1740.0, 3490.0, -0.44), (2.14, 1420.0, 2860.0,  0.32),
+        (0.00, 1580.0, 3190.0, -0.52), (0.34, 1890.0, 3720.0,  0.48), (0.72, 1460.0, 2940.0, -0.34),
+        (1.12, 2120.0, 4180.0,  0.40), (1.56, 1740.0, 3490.0, -0.44), (2.04, 1420.0, 2860.0,  0.32),
     )
     for dt, f1, f2, pan in skives:
         ts, mask = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
-        env = mask * (1.0 - np.exp(-ts / 0.009)) * np.exp(-ts / 0.38)
+        env = mask * (1.0 - np.exp(-ts / 0.008)) * np.exp(-ts / 0.36)
         f_sw1, f_sw2 = f1 * (0.82 + 0.18 * np.exp(-ts / 0.16)), f2 * (0.85 + 0.15 * np.exp(-ts / 0.12))
-        screech = (
-            0.52 * np.sin(2.0 * np.pi * np.cumsum(f_sw1) / SR)
-            + 0.36 * np.sin(2.0 * np.pi * np.cumsum(f_sw2) / SR)
-            + 0.22 * np.sin(2.0 * np.pi * np.cumsum(f_sw1 * 2.41) / SR)
-        ) * env * (0.64 + 0.36 * np.sin(2.0 * np.pi * 44.0 * ts))
-        rip = _norm(_bp(wn, f1 * 0.72, min(12000.0, f2 * 1.65))) * mask * (1.0 - np.exp(-ts / 0.003)) * np.exp(-ts / 0.11) * 0.92
-        snap = _norm(_bp(wn, 3600.0, 10500.0)) * mask * np.exp(-ts / 0.008) * 0.46
+        screech = (0.50 * np.sin(2.0 * np.pi * np.cumsum(f_sw1) / SR) + 0.34 * np.sin(2.0 * np.pi * np.cumsum(f_sw2) / SR) + 0.20 * np.sin(2.0 * np.pi * np.cumsum(f_sw1 * 2.41) / SR)) * env * (0.64 + 0.36 * np.sin(2.0 * np.pi * 44.0 * ts))
+        # Visceral wet elastic tissue & vascular strand tearing rip synced with petal peel
+        t_rip = _norm(_bp(pk, 280.0, 2400.0)) * mask * (1.0 - np.exp(-ts / 0.004)) * np.exp(-ts / 0.16) * (0.60 + 0.40 * np.sin(2.0 * np.pi * 58.0 * ts)) * 0.96
+        v_snap = _norm(_bp(wn, 2400.0, 8800.0)) * mask * np.exp(-ts / 0.012) * 0.62
         ang = (pan + 1.0) * (np.pi / 4.0)
-        st[:, 0] += (screech + rip + snap) * float(np.cos(ang))
-        st[:, 1] += (screech + rip + snap) * float(np.sin(ang))
+        st[:, 0] += (screech + t_rip + v_snap) * float(np.cos(ang))
+        st[:, 1] += (screech + t_rip + v_snap) * float(np.sin(ang))
     u = t / max(dur_s, 1e-6)
-    g_env = np.clip(u / 0.10, 0.0, 1.0) * np.clip((1.0 - u) / 0.12, 0.0, 1.0)
-    grind = _norm(_bp(wn, 1450.0, 5600.0)) * g_env * (0.68 + 0.32 * np.sin(2.0 * np.pi * 29.0 * t)) * 0.40
-    st[:, 0] += grind; st[:, 1] += _delay(grind, 7.0)
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.28)
+    g_env = np.clip(u / 0.08, 0.0, 1.0) * np.clip((1.0 - u) / 0.10, 0.0, 1.0)
+    wet_tear = _norm(_bp(pk, 220.0, 1850.0)) * g_env * (0.65 + 0.35 * np.sin(2.0 * np.pi * 24.0 * t)) * 0.56
+    st[:, 0] += wet_tear; st[:, 1] += _delay(wet_tear, 8.0)
+    bub = _load_sample("pd_water_bubbles.wav")
+    if bub is not None:
+        m = min(n, len(bub))
+        for c in range(2):
+            st[:m, c] += _norm(_bp(bub[:m, c], 240.0, 3200.0)) * g_env[:m] * 0.52
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.32)
 
-
-def _cavitation_bass_swell(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Resonant bass swell & cavitation balloon (cc0_sub_braam.wav) cutting cleanly into pre-climax mute."""
+def _cavitation_roar_and_heartbeat(rng: np.random.Generator, dur_s: float) -> np.ndarray:
+    """Pressurized cavitation expansion roar + deep 55 Hz anatomical lub-dub heartbeat inside X-ray chest."""
     n = int(round(dur_s * SR))
     t = np.arange(n) / SR
     u = t / max(dur_s, 1e-6)
-    env = (np.sin(np.pi * np.clip(u / 0.98, 0.0, 1.0)) ** 0.70) * np.clip((1.0 - u) / 0.04, 0.0, 1.0)
-    f_sub = 34.0 + 28.0 * (u ** 0.92) * (1.0 - 0.30 * u)
-    sub = (np.sin(2.0 * np.pi * np.cumsum(f_sub) / SR) + 0.34 * np.sin(2.0 * np.pi * np.cumsum(f_sub * 2.0) / SR)) * env
-    strain = _norm(_bp(_pinkish(rng, n), 70.0, 360.0)) * env * 0.44
-    st = np.column_stack([0.84 * sub + strain, 0.84 * sub + _delay(strain, 9.0)])
+    env = (np.sin(np.pi * np.clip(u / 0.98, 0.0, 1.0)) ** 0.68) * np.clip((1.0 - u) / 0.04, 0.0, 1.0)
+    f_sub = 32.0 + 30.0 * (u ** 0.92) * (1.0 - 0.28 * u)
+    sub = (np.sin(2.0 * np.pi * np.cumsum(f_sub) / SR) + 0.38 * np.sin(2.0 * np.pi * np.cumsum(f_sub * 2.0) / SR)) * env
+    roar = _norm(_bp(_pinkish(rng, n), 65.0, 420.0)) * env * 0.56
+    st = np.column_stack([0.88 * sub + roar, 0.88 * sub + _delay(roar, 9.0)])
+    # Deep 55 Hz anatomical lub-dub heartbeat pulsing inside chest cavity (stops cleanly before silence!)
+    hb_t = 0.12
+    while hb_t < dur_s - 0.42:
+        for dt, f0, f1, dec, g in ((0.0, 62.0, 46.0, 0.065, 0.82), (0.185, 54.0, 36.0, 0.095, 0.64)):
+            ts = np.maximum(0.0, t - (hb_t + dt))
+            m = (t >= (hb_t + dt)).astype(np.float64)
+            phi = 2.0 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-ts / 0.025)) / SR
+            beat = np.sin(phi) * m * (1.0 - np.exp(-ts / 0.0025)) * np.exp(-ts / dec) * g * np.clip((dur_s - t) / 0.12, 0.0, 1.0)
+            st[:, 0] += beat; st[:, 1] += beat
+        hb_t += 0.84
     braam = _load_sample("cc0_sub_braam.wav")
     if braam is not None:
-        for off_s, g in ((0.05, 0.82), (max(0.1, dur_s - 1.90), 0.96)):
+        for off_s, g in ((0.05, 0.86), (max(0.1, dur_s - 1.95), 1.02)):
             i0 = int(round(off_s * SR))
             m = min(len(braam), n - i0)
             if m > 0:
                 for c in range(2):
-                    st[i0 : i0 + m, c] += _norm(_lp(braam[:m, c], 280.0)) * env[i0 : i0 + m] * g
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.24)
-
+                    st[i0 : i0 + m, c] += _norm(_lp(braam[:m, c], 290.0)) * env[i0 : i0 + m] * g
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.28)
 
 def _energy_dump_shockwave(rng: np.random.Generator) -> np.ndarray:
-    """Deep cinematic energy-dump shockwave boom right after the 333ms digital silence (f=760)."""
-    n = int(1.90 * SR)
+    """Seismic sub-bass energy-dump boom right after the 333ms digital silence (f=760)."""
+    n = int(1.95 * SR)
     t, pink, wn = np.arange(n) / SR, _pinkish(rng, n), rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.0006)
-    phi = 2.0 * np.pi * np.cumsum(28.0 + 84.0 * np.exp(-t / 0.030)) / SR
-    sub = _norm(_hp((np.sin(phi) + 0.38 * np.sin(2.0 * phi) * np.exp(-t / 0.055)) * atk * np.exp(-t / 0.28), 22.0))
-    dry = 1.20 * sub + 0.94 * _norm(_bp(pink, 85.0, 920.0, order=3)) * atk * np.exp(-t / 0.092) + 0.58 * _norm(_bp(wn, 1400.0, 7400.0)) * atk * np.exp(-t / 0.011)
-    st = np.column_stack([dry + 0.28 * _delay(_lp(dry, 1100.0), 34.0), dry + 0.26 * _delay(_lp(dry, 1100.0), 43.0)])
-    for name, cut, g in (("pd_explosion_heavy.wav", 460.0, 0.98), ("cc0_sub_braam.wav", 260.0, 0.68), ("pd_water_plunge.wav", 1800.0, 0.52)):
+    atk = 1.0 - np.exp(-t / 0.0005)
+    phi = 2.0 * np.pi * np.cumsum(26.0 + 92.0 * np.exp(-t / 0.028)) / SR
+    sub = _norm(_hp((np.sin(phi) + 0.44 * np.sin(2.0 * phi) * np.exp(-t / 0.052)) * atk * np.exp(-t / 0.30), 20.0))
+    dry = 1.36 * sub + 0.98 * _norm(_bp(pink, 80.0, 960.0, order=3)) * atk * np.exp(-t / 0.095) + 0.62 * _norm(_bp(wn, 1400.0, 7600.0)) * atk * np.exp(-t / 0.011)
+    st = np.column_stack([dry + 0.30 * _delay(_lp(dry, 1100.0), 34.0), dry + 0.28 * _delay(_lp(dry, 1100.0), 43.0)])
+    for name, cut, g in (("pd_explosion_heavy.wav", 480.0, 1.12), ("cc0_sub_braam.wav", 260.0, 0.82), ("pd_water_plunge.wav", 1800.0, 0.56)):
         smp = _load_sample(name)
         if smp is not None:
             m = min(n, len(smp))
-            env_s = np.exp(-t[:m] / 0.58)
+            env_s = np.exp(-t[:m] / 0.60)
             for c in range(2):
                 st[:m, c] += _norm(_lp(smp[:m, c], cut)) * env_s * g
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.30)
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.34)
 
 
 def _dead_stop_heartbeat_thump(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Heartbeat-tight dead-stop thump ('lub-DUB' arrest) + damped elastic settling tail (f=860..960)."""
+    """Deep 55 Hz anatomical dead-stop heartbeat ('lub-DUB' arrest) + damped cavity settling (f=860..960)."""
     n = int(round(dur_s * SR))
     t, u, st = np.arange(n) / SR, np.arange(n) / max(1.0, dur_s * SR), np.zeros((n, 2), dtype=np.float64)
-    for dt, f0, f1, dec, g in ((0.000, 68.0, 36.0, 0.068, 0.74), (0.175, 56.0, 28.0, 0.145, 1.00)):
+    for dt, f0, f1, dec, g in ((0.000, 64.0, 38.0, 0.072, 0.84), (0.180, 56.0, 28.0, 0.160, 1.08)):
         ts, m = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
         phi = 2.0 * np.pi * np.cumsum(f1 + (f0 - f1) * np.exp(-ts / 0.022)) / SR
-        thump = (np.sin(phi) + 0.25 * np.sin(2.0 * phi) * np.exp(-ts / 0.03)) * m * (1.0 - np.exp(-ts / 0.0022)) * np.exp(-ts / dec) * g
+        thump = (np.sin(phi) + 0.28 * np.sin(2.0 * phi) * np.exp(-ts / 0.03)) * m * (1.0 - np.exp(-ts / 0.0020)) * np.exp(-ts / dec) * g
         st[:, 0] += thump; st[:, 1] += thump
     exp_h = _load_sample("pd_explosion_heavy.wav")
     if exp_h is not None:
-        i0 = int(round(0.175 * SR))
+        i0 = int(round(0.180 * SR))
         m = min(len(exp_h), n - i0)
         if m > 0:
-            env_d = np.exp(-np.arange(m) / (0.14 * SR))
+            env_d = np.exp(-np.arange(m) / (0.15 * SR))
             for c in range(2):
-                st[i0 : i0 + m, c] += _norm(_lp(exp_h[:m, c], 130.0, order=3)) * env_d * 0.52
+                st[i0 : i0 + m, c] += _norm(_lp(exp_h[:m, c], 130.0, order=3)) * env_d * 0.56
     tail_env = (1.0 - np.exp(-t / 0.05)) * np.exp(-t / 0.62) * np.clip((1.0 - u) / 0.16, 0.0, 1.0)
     bub = _load_sample("pd_water_bubbles.wav")
     if bub is not None:
         m = min(n, len(bub))
         for c in range(2):
-            st[:m, c] += _norm(_bp(bub[:m, c], 280.0, 3000.0)) * tail_env[:m] * 0.30
-    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.24)
+            st[:m, c] += _norm(_bp(bub[:m, c], 280.0, 3000.0)) * tail_env[:m] * 0.34
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.26)
 
-
+def _ragdoll_floor_thud(rng: np.random.Generator) -> np.ndarray:
+    """Heavy kinetic body-thud & concrete floor-drop Foley + secondary limb/boot flop synced to f=915."""
+    n = int(0.72 * SR)
+    t, pink, wn = np.arange(n) / SR, _pinkish(rng, n), rng.standard_normal(n)
+    atk = 1.0 - np.exp(-t / 0.0012)
+    phi = 2.0 * np.pi * np.cumsum(30.0 + 48.0 * np.exp(-t / 0.032)) / SR
+    sub = _norm(_hp((np.sin(phi) + 0.35 * np.sin(2.0 * phi) * np.exp(-t / 0.04)) * atk * np.exp(-t / 0.14), 22.0))
+    slap = _norm(_bp(pink, 110.0, 920.0, order=3)) * atk * np.exp(-t / 0.048)
+    cloth = _norm(_bp(wn, 650.0, 3200.0)) * atk * np.exp(-t / 0.055) * 0.48
+    ts2, m2 = np.maximum(0.0, t - 0.105), (t >= 0.105).astype(np.float64)
+    limb = _norm(_bp(pink, 95.0, 680.0, order=2)) * m2 * (1.0 - np.exp(-ts2 / 0.002)) * np.exp(-ts2 / 0.062) * 0.54
+    dry = 1.32 * sub + 0.94 * slap + cloth + limb
+    st = np.column_stack([dry + 0.22 * _delay(_lp(dry, 820.0), 19.0), dry + 0.20 * _delay(_lp(dry, 820.0), 27.0)])
+    exp_h = _load_sample("pd_explosion_heavy.wav")
+    if exp_h is not None:
+        m = min(n, len(exp_h))
+        env_e = np.exp(-t[:m] / 0.19)
+        for c in range(2):
+            st[:m, c] += _norm(_lp(exp_h[:m, c], 190.0, order=3)) * env_e * 0.88
+    return _soft_clip(st / (float(np.max(np.abs(st))) + 1e-9), 1.34)
 def build_sfx_stem(out_wav: Path) -> Path:
-    rng = np.random.default_rng(202606)
-    buf, ev_s = _lab_room_bed(rng), (lambda k: C.EV[k] / float(C.FPS))
-
-    # Beat 1 (0.0-3.8s): Glock slide rack -> explosive 9mm gunshot crack -> brass casing ping -> bullet-time air whoosh
-    _mix(buf, _glock_slide_rack(rng), 0.015, gain=0.66)
-    _mix(buf, _gunshot_9mm_crack(rng), ev_s("bullet_spin_approach"), gain=1.00)
+    rng, ev_s = np.random.default_rng(202606), (lambda k: C.EV[k] / float(C.FPS))
+    buf = _lab_room_bed(rng)
+    _mix(buf, _glock_slide_rack(rng), 0.015, gain=0.68)
+    _mix(buf, _gunshot_9mm_crack(rng), ev_s("bullet_spin_approach"), gain=1.06)
     _mix(buf, _brass_casing_ping(rng), ev_s("bullet_spin_approach") + 0.28, gain=0.44)
     _mix(buf, _bullet_time_whoosh(rng, max(1.0, ev_s("gel_impact") - ev_s("bullet_spin_approach") - 0.08)), ev_s("bullet_spin_approach") + 0.14, gain=0.58)
-
-    # Beat 2 (4.0-8.0s): Heavy tactical torso impact thud (f=260) + pressurized fluid hydraulic surge (f=340)
-    _mix(buf, _tactical_impact_thud(rng), ev_s("gel_impact"), gain=1.00)
-    _mix(buf, _hydraulic_pressure_surge(rng), ev_s("hydraulic_fill"), gain=0.74)
-
-    # Beat 3 (8.0-12.2s): 6-petal copper tearing metallic screech + resonant bass swell cutting cleanly before silence
-    _mix(buf, _copper_petal_tear_screech(rng, max(1.5, ev_s("cavity_peak") - ev_s("petals_start_peel") + 0.60)), ev_s("petals_start_peel"), gain=0.74)
-    _mix(buf, _cavitation_bass_swell(rng, max(1.5, ev_s("bgm_silence_start") - ev_s("petals_start_peel") - 0.02)), ev_s("petals_start_peel"), gain=0.84)
-
-    # Beat 4 (12.2-16.0s): Energy-dump shockwave boom (f=760) + heartbeat-tight dead-stop thump (f=860)
-    _mix(buf, _energy_dump_shockwave(rng), ev_s("cavity_collapse"), gain=1.00)
-    _mix(buf, _dead_stop_heartbeat_thump(rng, max(0.8, C.DURATION_S - ev_s("bullet_stop") - 0.06)), ev_s("bullet_stop"), gain=0.82)
-
+    _mix(buf, _tactical_impact_thud(rng), ev_s("gel_impact"), gain=1.08)
+    _mix(buf, _hydraulic_pressure_surge(rng), ev_s("hydraulic_fill"), gain=0.80)
+    _mix(buf, _copper_petal_and_vessel_tear(rng, max(1.5, ev_s("cavity_peak") - ev_s("petals_start_peel") + 0.60)), ev_s("petals_start_peel"), gain=0.82)
+    _mix(buf, _cavitation_roar_and_heartbeat(rng, max(1.5, ev_s("bgm_silence_start") - ev_s("hydraulic_fill") + 0.45)), ev_s("hydraulic_fill") - 0.50, gain=0.86)
+    _mix(buf, _energy_dump_shockwave(rng), ev_s("cavity_collapse"), gain=1.08)
+    _mix(buf, _dead_stop_heartbeat_thump(rng, max(0.8, C.DURATION_S - ev_s("bullet_stop") - 0.06)), ev_s("bullet_stop"), gain=0.88)
+    _mix(buf, _ragdoll_floor_thud(rng), ev_s("ragdoll_floor_thud"), gain=1.04)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.94:
-        buf *= 0.94 / peak
-        peak = 0.94
+        buf *= 0.94 / peak; peak = 0.94
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(str(out_wav), SR, (np.clip(buf, -1.0, 1.0) * 32767.0).astype(np.int16))
     print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
-
-
 def generate_sfx() -> Path:
     return build_sfx_stem(SFX_WAV)
-
-
 if __name__ == "__main__":
     generate_sfx()

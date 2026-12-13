@@ -16,18 +16,20 @@ import revolver_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 import studio_compositor as SC  # noqa: E402
 
-# Crisp bolt-lockup micro-click vibration + heavy .357 Magnum spring recoil impulses (strictly zero at endpoints)
+# Crisp bolt-lockup micro-click vibration + heavy .357 Magnum spring recoil + Beat 5 forehead bonk micro-jolt
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("bolt_snap_lock", C.EV["bolt_snap_lock"], 10, 0.0014, 0.48),
     ("primer_strike", C.EV["primer_strike"], 22, 0.0058, 0.30),
     ("muzzle_exit", C.EV["muzzle_exit"], 26, 0.0078, 0.27),
+    ("head_impact", C.EV["head_impact"], 10, 0.0045, 0.36),
 )
 
-# 1-frame dense sampling windows covering latch click & recoil impulse settle
+# 1-frame dense sampling windows covering latch click, recoil impulse & Beat 5 bullet-chase/bonk
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["bolt_snap_lock"] - 1, C.EV["bolt_snap_lock"] + 11),
     (C.EV["primer_strike"] - 1, C.EV["primer_strike"] + 23),
     (C.EV["muzzle_exit"] - 1, C.EV["muzzle_exit"] + 27),
+    (869, C.TOTAL_FRAMES),
 )
 
 
@@ -79,8 +81,8 @@ def _apply_fcurve_interp(blocks: tuple[Any, ...], cut_frames: set[int]) -> tuple
     return fcurve_count, bezier_keys_set, cut_keys_set
 
 
-def build_cinema_camera(col: Any) -> Any:
-    """Create & bake 100% continuous One-Take Revolver `Cinema_Camera` (6-blade bokeh, BEZIER)."""
+def build_cinema_camera(col: Any, face_track: dict[int, tuple[float, float, float]] | None = None) -> Any:
+    """Create & bake 100% continuous One-Take Revolver `Cinema_Camera` (6-blade bokeh, BEZIER, exact Beat-5 face DoF)."""
     import bpy  # type: ignore[import-not-found]
 
     cam_data = bpy.data.cameras.new("Cinema_Camera")
@@ -125,7 +127,13 @@ def build_cinema_camera(col: Any) -> Any:
             roll_deg=float(pose["roll_deg"]),
             prev_euler=prev_euler,
         )
-        focus_dist = max(0.05, math.dist(shaken_loc, tgt))
+        base_dist = max(0.05, math.dist(shaken_loc, tgt))
+        if face_track and fi > 870:
+            f_key = fi if fi in face_track else min(face_track.keys(), key=lambda k: abs(k - fi))
+            face_dist = max(0.05, math.dist(shaken_loc, face_track[f_key]))
+            focus_dist = face_dist if fi >= 875 else C.lerp(base_dist, face_dist, C.smoothstep(870.0, 875.0, float(fi)))
+        else:
+            focus_dist = base_dist
         cam_data.lens = float(pose["lens"])
         cam_data.dof.focus_distance = focus_dist
         cam_data.dof.aperture_fstop = float(pose["fstop"])

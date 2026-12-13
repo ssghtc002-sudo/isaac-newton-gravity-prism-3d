@@ -23,6 +23,7 @@ _ensure_paths()
 
 import cinema_camera  # noqa: E402
 import hero_tracer  # noqa: E402
+import hero_tracer_impact  # noqa: E402
 import hero_tracer_vfx  # noqa: E402
 import studio_compositor  # noqa: E402
 import tracer_contract as C  # noqa: E402
@@ -107,6 +108,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
     vfx_info = _resolve(hero_tracer_vfx, "build_hero_tracer_vfx", "build_hero_vfx", "build_tracer_vfx", "build_vfx")(
         col, mats, local_roots,
     )
+    impact_info = hero_tracer_impact.build_hero_tracer_impact(col, mats, local_roots)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
@@ -120,6 +122,7 @@ def build_scene(samples: int = 16, scale_pct: int = 200, use_8bit: bool = False)
         "env": env_info,
         "tracer": tracer_info,
         "vfx": vfx_info,
+        "impact": impact_info,
         "camera": cam_obj,
     }
 
@@ -138,6 +141,64 @@ def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     return sorted(set(f for f in out if 1 <= f <= max_frame))
 
 
+def _print_dry_run_telemetry(built: dict[str, Any]) -> None:
+    from mathutils import Vector  # type: ignore[import-not-found]
+
+    scene, cam = built["scene"], built["camera"]
+    b_root = built["tracer"]["bullet_root"]
+    helm = built["impact"]["helmet"]
+    skull = built["impact"]["skull"]
+    print("=== DRY-RUN BEAT 5 IMPACT & PASS-THROUGH TELEMETRY ===", flush=True)
+    for tag, f in (("ENTRY_IMPACT", 825), ("XRAY_MID_SKULL", 855), ("EXIT_PUNCH", 875), ("EXIT_BURST_QA", 905)):
+        scene.frame_set(f)
+        bpy.context.view_layer.update()
+        bx = b_root.matrix_world.translation.x
+        tip_x = bx + C.TRACER_BULLET_LEN
+        h_pts = [helm.matrix_world @ Vector(c) for c in helm.bound_box]
+        s_pts = [skull.matrix_world @ Vector(c) for c in skull.bound_box]
+        cam_p = cam.matrix_world.translation
+        cam_clr = (cam_p - Vector(C.HEAD_CENTER)).length
+        print(
+            f"  [f={f:3d} {tag:14s}] bullet=[{bx:.3f}..{tip_x:.3f}] "
+            f"helmet_X=[{min(p.x for p in h_pts):.3f}..{max(p.x for p in h_pts):.3f}] "
+            f"skull_X=[{min(p.x for p in s_pts):.3f}..{max(p.x for p in s_pts):.3f}] "
+            f"xray={C.impact_xray_factor(float(f)):.2f} cam_dist={cam_clr:.3f}m cam_y={cam_p.y:+.3f}",
+            flush=True,
+        )
+    print("=== DRY-RUN BEAT 5 TACTICAL MATERIAL & CHIN-SPIKE AUDIT ===", flush=True)
+    for oname in ("Helmet_Shell", "Helmet_Hardware", "Tactical_PlateCarrier_Vest", "Human", "Tactical_MockNeck_Collar"):
+        obj = bpy.data.objects.get(oname)
+        if obj is None:
+            print(f"  [MISSING] {oname}", flush=True)
+            continue
+        for idx, ms in enumerate(obj.material_slots):
+            m = ms.material
+            bsdf = next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None) if (m and m.node_tree) else None
+            if bsdf is None:
+                print(f"  {oname}[{idx}]={m.name if m else None} (no BSDF)", flush=True)
+                continue
+            bc = bsdf.inputs["Base Color"]
+            bc_s = f"LINK({bc.links[0].from_node.type})" if bc.is_linked else str(tuple(round(x, 4) for x in bc.default_value[:3]))
+            if bc.is_linked and bc.links[0].from_node.type == "MIX":
+                mn = bc.links[0].from_node
+                bc_s += f" A={tuple(round(x, 4) for x in mn.inputs[6].default_value[:3])} B={tuple(round(x, 4) for x in mn.inputs[7].default_value[:3])}"
+            sh_t = tuple(round(x, 3) for x in bsdf.inputs["Sheen Tint"].default_value[:3]) if "Sheen Tint" in bsdf.inputs else None
+            sp_t = tuple(round(x, 3) for x in bsdf.inputs["Specular Tint"].default_value[:3]) if "Specular Tint" in bsdf.inputs else None
+            print(f"  {oname}[{idx}]={m.name}: BC={bc_s} R={bsdf.inputs['Roughness'].default_value:.2f} Met={bsdf.inputs['Metallic'].default_value:.2f} Sp={bsdf.inputs['Specular IOR Level'].default_value:.2f} SpT={sp_t} Sh={bsdf.inputs['Sheen Weight'].default_value:.2f} ShT={sh_t}", flush=True)
+    hw = bpy.data.objects.get("Helmet_Hardware")
+    if hw is not None:
+        spikes = [v for v in hw.data.vertices if v.co.z < -0.120 or (v.co.z < -0.112 and abs(v.co.y) < 0.065 and v.co.x < -0.058)]
+        print(f"  [CHIN-SPIKE CHECK] Helmet_Hardware chin-zone protrusions: {len(spikes)} (min_z={min(v.co.z for v in hw.data.vertices):+.4f}m)", flush=True)
+    scene.frame_set(855); bpy.context.view_layer.update()
+    vis_in = sum(1 for o in bpy.data.objects if o.name.startswith("VFX_BoneSplinter_In_") and not o.hide_render)
+    sh0 = bpy.data.objects.get("VFX_EntryShard_00")
+    sh_cnt = {i: sum(1 for p in sh0.data.polygons if p.material_index == i) for i in (0, 1)} if sh0 else {}
+    scene.frame_set(905); bpy.context.view_layer.update()
+    ex_lt = bpy.data.objects.get("Impact_Exit_Flash_Light")
+    ex_w = ex_lt.data.energy if ex_lt else -1.0
+    print(f"  [DEBRIS/FLASH CHECK] f=855 BoneSplinter_In visible={vis_in} | EntryShard_00 faces(outer:rim)={sh_cnt} | f=905 ExitFlash={ex_w:.1f}W", flush=True)
+
+
 def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
@@ -150,6 +211,7 @@ def main() -> int:
     ap.add_argument("--use-8bit", action="store_true")
     ap.add_argument("--save-blend", default="")
     ap.add_argument("--render-fps", type=int, default=0)
+    ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
 
     built = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)
@@ -159,6 +221,9 @@ def main() -> int:
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
+    if args.dry_run:
+        _print_dry_run_telemetry(built)
+        return 0
 
     ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
     max_out_f = int(round(C.TOTAL_FRAMES / ratio)) if ratio != 1.0 else C.TOTAL_FRAMES

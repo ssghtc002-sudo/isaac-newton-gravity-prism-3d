@@ -63,7 +63,7 @@ def _build_autumn_world() -> Any:
     # Non-camera IBL (1.45): golden afternoon sun + warm sky reflections across steel, sapphire, brass & pellets.
     # Camera-ray BG (0.98, Sat 1.16, Val 0.90): golden autumn foliage treeline & crisp sky cleanly behind +Y.
     bg_ibl = _bg_branch(1.45, (0.0, 0.0, 12.0), (0.34, 0.28, 0.18, 1.0))
-    bg_cam = _bg_branch(0.98, (-3.5, 0.0, 202.0), (0.22, 0.19, 0.13, 1.0), sat=1.16, val=0.90)
+    bg_cam = _bg_branch(0.94, (-3.5, 0.0, 202.0), (0.20, 0.17, 0.12, 1.0), sat=1.14, val=0.84)
     nt.links.new(lp.outputs["Is Camera Ray"], mix_sh.inputs["Fac"])
     nt.links.new(bg_ibl.outputs["Background"], mix_sh.inputs[1])
     nt.links.new(bg_cam.outputs["Background"], mix_sh.inputs[2])
@@ -101,14 +101,55 @@ def _pbr_mat(
         return _simple_mat(name, fallback_rgba, fallback_rough)
 
 
+def _build_ground_pbr(asset_id: str) -> Any:
+    """Seamless planar-UV tangent-space 2K autumn dirt/leaves PBR with warm ochre grade & macro variation."""
+    try:
+        maps = cc0.fetch_polyhaven_pbr(asset_id, res="2k")
+        mat = cc0.build_pbr_material("Mat_BG_AutumnEarth", maps, scale=1.0, box_projection=False, normal_strength=0.85, roughness_mult=0.96, tint_rgba=(0.48, 0.36, 0.24, 1.0))
+        nt, bsdf = mat.node_tree, next(n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+        bc = bsdf.inputs["Base Color"]
+        if bc.is_linked:
+            src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
+            tc, ns, mr, mx = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeMix"))
+            ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 0.28, 4.0
+            mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.25, 0.78
+            mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.74, 1.18
+            mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
+            for a, b in ((tc.outputs["Object"], ns.inputs["Vector"]), (ns.outputs["Fac"], mr.inputs["Value"]), (src, mx.inputs[6]), (mr.outputs["Result"], mx.inputs[7]), (mx.outputs[2], bc)):
+                nt.links.new(a, b)
+        return mat
+    except Exception:  # noqa: BLE001
+        return _simple_mat("Mat_BG_AutumnEarth", (0.068, 0.046, 0.028, 1.0), 0.90)
+
+
+def _build_vertical_leg_wood(asset_id: str, coord_obj: Any) -> Any:
+    """Weathered vertical-grain walnut post PBR (90deg rotated box-projected wood + luminance Bump, ZERO stripes)."""
+    try:
+        maps = cc0.fetch_polyhaven_pbr(asset_id, res="2k")
+        mat = cc0.build_pbr_material("Mat_BG_BenchLegWood", {k: v for k, v in maps.items() if k != "normal"}, scale=0.38, box_projection=True, box_blend=0.30, roughness_mult=1.10, tint_rgba=(0.14, 0.092, 0.056, 1.0), coord_object=coord_obj)
+        nt = mat.node_tree
+        mp = next((n for n in nt.nodes if n.type == "MAPPING"), None)
+        if mp is not None:
+            mp.inputs["Rotation"].default_value = (0.0, math.pi * 0.5, 0.0)
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        alb_tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE" and n.image and "diff" in n.image.name.lower()), None)
+        if alb_tex is not None:
+            bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.30, 0.0020
+            nt.links.new(alb_tex.outputs["Color"], bp.inputs["Height"]); nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
+        return mat
+    except Exception:  # noqa: BLE001
+        return _simple_mat("Mat_BG_BenchLegWood", (0.036, 0.022, 0.013, 1.0), 0.84)
+
+
 def _build_range_materials(coord_obj: Any) -> dict[str, Any]:
-    """2K Poly Haven PBR dark walnut bench, weathered range posts, autumn earth, orange clays & pollen."""
+    """2K Poly Haven PBR dark walnut bench, weathered vertical timber legs, seamless autumn earth, orange clays & pollen."""
     wood_id, ground_id = C.ASSET_IDS.get("pbr_wood", "wood_plank_wall"), C.ASSET_IDS.get("pbr_ground", "brown_mud_leaves_01")
     mats: dict[str, Any] = {
-        "bench_walnut": _pbr_mat("Mat_BG_BenchWalnut", wood_id, 1.35, 0.78, 1.08, (0.13, 0.082, 0.048, 1.0), (0.042, 0.026, 0.015, 1.0), 0.78, coord_obj),
-        "range_timber": _pbr_mat("Mat_BG_RangeTimber", wood_id, 0.42, 0.75, 0.96, (0.26, 0.19, 0.125, 1.0), (0.095, 0.068, 0.042, 1.0), 0.80, coord_obj),
-        "autumn_ground": _pbr_mat("Mat_BG_AutumnEarth", ground_id, 0.48, 0.90, 0.95, (0.20, 0.135, 0.082, 1.0), (0.050, 0.034, 0.020, 1.0), 0.88, coord_obj),
-        "iron": _simple_mat("Mat_BG_RangeIron", (0.032, 0.034, 0.036, 1.0), 0.48, met=0.86),
+        "bench_walnut": _pbr_mat("Mat_BG_BenchWalnut", wood_id, 1.35, 0.78, 1.08, (0.11, 0.070, 0.040, 1.0), (0.036, 0.022, 0.013, 1.0), 0.80, coord_obj),
+        "bench_leg_wood": _build_vertical_leg_wood(wood_id, coord_obj),
+        "range_timber": _pbr_mat("Mat_BG_RangeTimber", wood_id, 0.42, 0.62, 1.18, (0.062, 0.046, 0.032, 1.0), (0.026, 0.019, 0.013, 1.0), 0.90, coord_obj),
+        "autumn_ground": _build_ground_pbr(ground_id),
+        "iron": _simple_mat("Mat_BG_RangeIron", (0.028, 0.030, 0.032, 1.0), 0.50, met=0.84),
         "clay_orange": _simple_mat("Mat_BG_ClayPigeonOrange", (0.94, 0.18, 0.015, 1.0), 0.34, coat=0.22, coat_rough=0.18, emit=0.18),
     }
 
@@ -160,51 +201,60 @@ def _add_beveled_beam(
 
 
 def _build_autumn_ground_and_bench(col: Any, mats: dict[str, Any]) -> None:
-    """Dark walnut shooting bench (Y=1.2..2.8m, Z=-0.22..-0.45m) + autumn leaf range floor (Y=0.9..12.0m)."""
+    """One continuous seamless 2K autumn range floor (`X=[-8..+24], Y=[-12..+18], Z=-1.33m`) + grounded walnut bench."""
     bm_g = bmesh.new()
-    bmesh.ops.create_grid(bm_g, x_segments=40, y_segments=28, size=1.0)
+    bmesh.ops.create_grid(bm_g, x_segments=64, y_segments=60, size=1.0)
+    uv_lay = bm_g.loops.layers.uv.new("UVMap")
     for v in bm_g.verts:
-        x, y = 0.5 + v.co.x * 8.5, 6.45 + v.co.y * 5.55  # spans Y = +0.9m .. +12.0m (no bottom HDRI seam)
-        berm = 0.78 / (1.0 + math.exp(-(y - 9.4) * 1.05))
-        undul = 0.042 * math.sin(x * 0.8 + y * 0.6) + 0.022 * math.cos(x * 1.9 - y * 1.4)
-        v.co = Vector((x, y, -1.02 + berm + undul))
+        x, y = 8.0 + v.co.x * 16.0, 3.0 + v.co.y * 15.0  # X=[-8..+24], Y=[-12..+18]
+        berm = 1.12 * C.smoothstep(4.6, 15.0, y)
+        flat_zone = 1.0 - 0.85 * math.exp(-(((x - 2.3) / 1.8) ** 2 + ((y - 0.05) / 1.4) ** 2))
+        undul = (0.024 * math.sin(x * 0.7 + y * 0.55) + 0.012 * math.cos(x * 1.7 - y * 1.3)) * flat_zone
+        v.co = Vector((x, y, C.FLOOR_Z + berm + undul))
+    for f in bm_g.faces:
+        if f.normal.z < 0.0:
+            f.normal_flip()
+        for lp in f.loops:
+            lp[uv_lay].uv = (lp.vert.co.x * 0.42, lp.vert.co.y * 0.42)
     _link_mesh(col, "BG_AutumnRange_Earth", bm_g, mats["autumn_ground"], smooth=True)
 
-    # Dark walnut firing-line bench & rest rail grounding the lower third so white ASS subtitles pop
-    _add_beveled_beam(col, "BG_Bench_FrontRestRail", (5.8, 0.11, 0.048), (0.65, 1.28, -0.244), mats["bench_walnut"], bevel=0.006)
+    # Dark walnut firing-line bench spans X=[-2.35..+1.18m] (Beats 1-3 max visible X=+1.12m -> 100% untouched; clears Beat-4 ragdoll line!)
+    by, bx = 0.75, -0.585
+    _add_beveled_beam(col, "BG_Bench_FrontRestRail", (3.48, 0.11, 0.048), (bx, 1.28 + by, -0.244), mats["bench_walnut"], bevel=0.006)
     for idx, (py, pz) in enumerate(((1.56, -0.315), (1.84, -0.320), (2.14, -0.325), (2.46, -0.332)), start=1):
-        _add_beveled_beam(col, f"BG_Bench_TopPlank_{idx}", (6.0, 0.255, 0.054), (0.65, py, pz), mats["bench_walnut"], bevel=0.006)
-    _add_beveled_beam(col, "BG_Bench_FrontApron", (5.9, 0.075, 0.105), (0.65, 1.38, -0.398), mats["bench_walnut"], bevel=0.005)
-    _add_beveled_beam(col, "BG_Bench_BackRail", (6.0, 0.085, 0.095), (0.65, 2.70, -0.402), mats["bench_walnut"], bevel=0.005)
+        _add_beveled_beam(col, f"BG_Bench_TopPlank_{idx}", (3.53, 0.255, 0.054), (bx, py + by, pz), mats["bench_walnut"], bevel=0.006)
+    _add_beveled_beam(col, "BG_Bench_FrontApron", (3.48, 0.075, 0.105), (bx, 1.38 + by, -0.398), mats["bench_walnut"], bevel=0.005)
+    _add_beveled_beam(col, "BG_Bench_BackRail", (3.53, 0.085, 0.095), (bx, 2.70 + by, -0.402), mats["bench_walnut"], bevel=0.005)
 
-    for idx, lx in enumerate((-1.55, -0.45, 0.65, 1.75, 2.85), start=1):
-        _add_beveled_beam(col, f"BG_Bench_LegF_{idx}", (0.095, 0.095, 0.72), (lx, 1.44, -0.70), mats["bench_walnut"], bevel=0.006)
-        _add_beveled_beam(col, f"BG_Bench_LegB_{idx}", (0.095, 0.095, 0.72), (lx, 2.58, -0.70), mats["bench_walnut"], bevel=0.006)
-        _add_beveled_beam(col, f"BG_Bench_Bracket_{idx}", (0.115, 0.125, 0.022), (lx, 1.38, -0.345), mats["iron"], bevel=0.002)
+    leg_mat = mats["bench_leg_wood"]
+    for idx, lx in enumerate((-1.55, -0.45, 0.65, 1.08), start=1):
+        _add_beveled_beam(col, f"BG_Bench_LegF_{idx}", (0.095, 0.095, 1.06), (lx, 1.44 + by, -0.87), leg_mat, bevel=0.006)
+        _add_beveled_beam(col, f"BG_Bench_LegB_{idx}", (0.095, 0.095, 1.06), (lx, 2.58 + by, -0.87), leg_mat, bevel=0.006)
+        _add_beveled_beam(col, f"BG_Bench_Bracket_{idx}", (0.115, 0.125, 0.022), (lx, 1.38 + by, -0.345), mats["iron"], bevel=0.002)
 
 
 def _build_range_posts_and_clays(col: Any, mats: dict[str, Any]) -> None:
-    """Distant weathered wooden target range posts (Y=4.2..8.5m) + 2 orange clay pigeons on trap post (Y=6.5m)."""
+    """Sparse distant darkened timber range markers (Y=8.4..10.4m, zero picket-fence clutter) + 2 orange clays."""
     rng = random.Random(1200)
     posts = (
-        (-1.85, 4.35, 1.92, 0.068), (-0.72, 4.65, 1.78, 0.064), (1.88, 4.45, 1.86, 0.066),
-        (-1.32, 6.25, 2.08, 0.074), (2.48, 6.35, 2.04, 0.072),
-        (-0.22, 8.15, 2.15, 0.078), (1.35, 8.35, 2.12, 0.078), (2.95, 8.20, 2.18, 0.080),
+        (-2.35, 8.40, 1.38, 0.056),
+        (3.45, 9.20, 1.44, 0.058),
+        (0.42, 10.45, 1.28, 0.054),
     )
     for idx, (px, py, h, rad) in enumerate(posts, start=1):
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=20, radius1=rad * 1.06, radius2=rad * 0.94, depth=h)
-        tilt = (rng.uniform(-1.6, 1.6), rng.uniform(-1.6, 1.6), rng.uniform(0.0, 360.0))
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=20, radius1=rad * 1.06, radius2=rad * 0.90, depth=h)
+        tilt = (rng.uniform(-2.4, 2.4), rng.uniform(-2.4, 2.4), rng.uniform(0.0, 360.0))
         _link_mesh(col, f"BG_Range_TargetPost_{idx:02d}", bm, mats["range_timber"], (px, py, -0.96 + h * 0.5), tilt)
 
-    _add_beveled_beam(col, "BG_Range_CrossRail_Near", (4.2, 0.065, 0.095), (0.05, 4.48, -0.38), mats["range_timber"], (0.0, 0.0, 1.2))
-    _add_beveled_beam(col, "BG_Range_CrossRail_Far", (4.8, 0.072, 0.105), (1.15, 8.25, -0.18), mats["range_timber"], (0.0, 0.0, -0.8))
+    # Subtle low distant rail tucked well below hero horizon
+    _add_beveled_beam(col, "BG_Range_CrossRail_Far", (4.6, 0.055, 0.075), (1.35, 9.80, -0.52), mats["range_timber"], (0.0, 0.0, -1.2))
 
-    # Clay-trap timber stanchion post at Y = +6.50m (well above/away from hero bore silhouette)
-    trap_x, trap_y, shelf_z = 0.88, 6.50, 0.96
-    _add_beveled_beam(col, "BG_ClayTrap_Post", (0.115, 0.115, 1.98), (trap_x, trap_y, shelf_z - 0.99), mats["range_timber"], (0.0, 0.0, 4.0))
-    _add_beveled_beam(col, "BG_ClayTrap_Shelf", (0.48, 0.24, 0.042), (trap_x, trap_y, shelf_z), mats["range_timber"], (0.0, 0.0, 4.0))
-    _add_beveled_beam(col, "BG_ClayTrap_Backstop", (0.42, 0.025, 0.10), (trap_x, trap_y + 0.095, shelf_z + 0.065), mats["iron"], (0.0, 0.0, 4.0), bevel=0.003)
+    # Clay-trap timber stanchion pushed into deep bokeh at Y = +8.80m (well outside pellet flight corridor)
+    trap_x, trap_y, shelf_z = 2.15, 8.80, 0.84
+    _add_beveled_beam(col, "BG_ClayTrap_Post", (0.095, 0.095, 1.78), (trap_x, trap_y, shelf_z - 0.89), mats["range_timber"], (0.0, 0.0, 4.0))
+    _add_beveled_beam(col, "BG_ClayTrap_Shelf", (0.44, 0.22, 0.038), (trap_x, trap_y, shelf_z), mats["range_timber"], (0.0, 0.0, 4.0))
+    _add_beveled_beam(col, "BG_ClayTrap_Backstop", (0.38, 0.022, 0.09), (trap_x, trap_y + 0.088, shelf_z + 0.060), mats["iron"], (0.0, 0.0, 4.0), bevel=0.003)
 
     # 2 sculpted saucer-domed bright-orange clay pigeons resting on the distant trap shelf (Y = +6.5m)
     clay_specs = (
@@ -287,8 +337,8 @@ def build_environment_and_lighting(col: Any, mats: dict[str, Any], local_roots: 
         "hero_key": _create_area_light(col, "Light_Autumn_HeroKey", (-0.36, -0.88, 0.76), (-0.04, 0.0, 0.0), 18.0, (1.0, 0.92, 0.78), 1.45, 112.0, 0.45),
         "sky_rim": _create_area_light(col, "Light_Autumn_SkyRim", (0.12, 0.86, 0.96), (0.08, 0.0, 0.01), 24.0, (0.58, 0.80, 1.0), 1.55, 104.0, 0.48),
         "warm_bounce": _create_area_light(col, "Light_Autumn_WarmBounce", (0.24, -0.62, -0.72), (0.18, 0.0, -0.02), 10.5, (1.0, 0.82, 0.62), 1.60, 120.0, 0.35),
-        "muzzle_key": _create_area_light(col, "Light_Autumn_MuzzleKey", (0.72, -0.88, 0.72), (0.76, 0.0, 0.0), 21.0, (1.0, 0.90, 0.74), 1.45, 108.0, 0.46),
-        "muzzle_rim": _create_area_light(col, "Light_Autumn_MuzzleRim", (0.86, 0.88, 0.62), (0.74, 0.0, 0.0), 22.0, (1.0, 0.84, 0.60), 1.40, 102.0, 0.50),
+        "muzzle_key": _create_area_light(col, "Light_Autumn_MuzzleKey", (0.72, -0.88, 0.72), (0.76, 0.0, 0.0), 16.0, (0.94, 0.96, 1.0), 1.45, 108.0, 0.30),
+        "muzzle_rim": _create_area_light(col, "Light_Autumn_MuzzleRim", (0.86, 0.88, 0.62), (0.74, 0.0, 0.0), 18.0, (0.70, 0.84, 1.0), 1.40, 102.0, 0.34),
     }
     print(f"[Env] Built 4K autumn_field HDRI + Golden Autumn Range BG + {len(lights)} cinema lights", flush=True)
     return {"world": world, "lights": lights, "bg_mats": bg_mats, "pollen": pollen}

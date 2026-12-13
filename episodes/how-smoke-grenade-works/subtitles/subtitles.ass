@@ -1,0 +1,45 @@
+[Script Info]
+Title: how-smoke-grenade-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.64,Default,,0,0,0,,Pull a smoke
+Dialogue: 0,0:00:00.64,0:00:01.39,Default,,0,0,0,,grenade's pin
+Dialogue: 0,0:00:01.39,0:00:02.21,Default,,0,0,0,,and nothing inside
+Dialogue: 0,0:00:02.21,0:00:03.24,Default,,0,0,0,,actually explodes
+Dialogue: 0,0:00:03.41,0:00:04.26,Default,,0,0,0,,A spring striker
+Dialogue: 0,0:00:04.26,0:00:05.11,Default,,0,0,0,,sparks a slow
+Dialogue: 0,0:00:05.11,0:00:05.77,Default,,0,0,0,,cool chemical
+Dialogue: 0,0:00:05.77,0:00:06.50,Default,,0,0,0,,burn instead
+Dialogue: 0,0:00:06.67,0:00:07.85,Default,,0,0,0,,Inside sugar and
+Dialogue: 0,0:00:07.85,0:00:08.89,Default,,0,0,0,,an oxidizer burn
+Dialogue: 0,0:00:08.89,0:00:09.44,Default,,0,0,0,,gently through
+Dialogue: 0,0:00:09.44,0:00:10.35,Default,,0,0,0,,packed solid dye
+Dialogue: 0,0:00:10.53,0:00:11.19,Default,,0,0,0,,That controlled
+Dialogue: 0,0:00:11.19,0:00:12.10,Default,,0,0,0,,heat vaporizes
+Dialogue: 0,0:00:12.10,0:00:12.67,Default,,0,0,0,,the dye into
+Dialogue: 0,0:00:12.67,0:00:13.61,Default,,0,0,0,,hot gas without
+Dialogue: 0,0:00:13.61,0:00:14.06,Default,,0,0,0,,charring it
+Dialogue: 0,0:00:14.31,0:00:15.21,Default,,0,0,0,,Pressurized vapor
+Dialogue: 0,0:00:15.21,0:00:15.76,Default,,0,0,0,,shoots out the
+Dialogue: 0,0:00:15.76,0:00:16.56,Default,,0,0,0,,canister's top
+Dialogue: 0,0:00:16.56,0:00:17.16,Default,,0,0,0,,vent holes
+Dialogue: 0,0:00:17.35,0:00:18.18,Default,,0,0,0,,Hitting cool air
+Dialogue: 0,0:00:18.18,0:00:19.18,Default,,0,0,0,,it instantly condenses
+Dialogue: 0,0:00:19.18,0:00:19.95,Default,,0,0,0,,into billions
+Dialogue: 0,0:00:19.95,0:00:20.64,Default,,0,0,0,,of colored dye
+Dialogue: 0,0:00:20.64,0:00:21.07,Default,,0,0,0,,specks
+Dialogue: 0,0:00:21.25,0:00:21.92,Default,,0,0,0,,It's not fire
+Dialogue: 0,0:00:21.92,0:00:22.49,Default,,0,0,0,,smoke at all
+Dialogue: 0,0:00:22.71,0:00:23.41,Default,,0,0,0,,Just a blinding
+Dialogue: 0,0:00:23.41,0:00:24.06,Default,,0,0,0,,wall of colored
+Dialogue: 0,0:00:24.06,0:00:24.39,Default,,0,0,0,,dust

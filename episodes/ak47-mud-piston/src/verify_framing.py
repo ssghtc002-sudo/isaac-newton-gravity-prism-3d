@@ -93,6 +93,11 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
     ray = QA.check_ray_clearance_y(loc, tgt, max_allowed_y=0.005)
     if not ray["passed"]:
         failures.append(f"ray_y={ray['worst_y']:+.3f}>0.005")
+    bx, by, bz = C.BRAND_POS
+    blx, _, _ = QA.project_world_to_ndc((bx - 0.026, by, bz), loc, tgt, lens, roll, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
+    brx, _, _ = QA.project_world_to_ndc((bx + 0.026, by, bz), loc, tgt, lens, roll, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
+    if (tag.startswith("QA_HERO_") or f >= 480) and not (brx < -1.04 or blx > 1.04 or (blx >= -0.85 and brx <= 0.85)):
+        failures.append(f"brand_clipped X=[{blx:+.2f},{brx:+.2f}]")
 
     advisories: list[str] = []
     if min_x < -1.0 or max_x > 1.0:

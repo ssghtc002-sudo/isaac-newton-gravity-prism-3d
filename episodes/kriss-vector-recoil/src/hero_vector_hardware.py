@@ -193,7 +193,11 @@ def build_superv_internals(col: Any, mats: dict[str, Any], parent: Any) -> dict[
     for gx in (C.CW_X - 0.017, C.CW_X + 0.017):
         HB.add_cyl(bm_c, (gx, 0.002, C.SPRING_FLOOR_Z), (gx, 0.002, -0.016), 0.0025, segs=24, mi=2)
     HB.add_cyl(bm_c, (C.CW_X, 0.0, C.SPRING_FLOOR_Z), (C.CW_X, 0.0, -0.060), 0.0038, segs=28, mi=2)
-    cam_rails = HB.finish_bmesh("Vector_SuperV_Cam_Rails", bm_c, (_mat(mats, "superv_cam_gold"), _mat(mats, "vector_black_steel"), _mat(mats, "vector_titanium")), col, parent=parent)
+    cam_rails = HB.finish_bmesh(
+        "Vector_SuperV_Cam_Rails", bm_c,
+        (_mat(mats, "superv_track_rail", "superv_cam_gold"), _mat(mats, "vector_black_steel"), _mat(mats, "superv_track_rail", "vector_titanium")),
+        col, parent=parent,
+    )
 
     # 2. Horizontal Delayed-Blowback Bolt with extractor claw, machined relief flutes & gold cam roller
     bm_b = bmesh.new()
@@ -204,7 +208,7 @@ def build_superv_internals(col: Any, mats: dict[str, Any], parent: Any) -> dict[
         ((-0.004, -0.0122, 0.007), (0.022, 0.0020, 0.0030), 2),   # Titanium flute highlight
     ), bev=0.0005)
     HB.add_cyl(bm_b, (-0.010, -0.0145, -0.007), (-0.010, 0.0145, -0.007), 0.0034, segs=24, mi=1)
-    bolt = HB.finish_bmesh("Vector_SuperV_Bolt", bm_b, (_mat(mats, "vector_black_steel"), _mat(mats, "superv_cam_gold"), _mat(mats, "vector_titanium")), col, parent=parent)
+    bolt = HB.finish_bmesh("Vector_SuperV_Bolt", bm_b, (_mat(mats, "superv_bolt_steel", "vector_black_steel"), _mat(mats, "superv_cam_gold"), _mat(mats, "vector_titanium")), col, parent=parent)
 
     # 3. Forged Articulated Pivoting V-Cam Slider Arm hinged at SLIDER_PIVOT_POS (-0.046, 0, -0.022)
     bm_sl = bmesh.new()

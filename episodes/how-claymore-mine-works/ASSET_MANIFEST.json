@@ -1,0 +1,1211 @@
+{
+  "episode_slug": "how-claymore-mine-works",
+  "episode_title": "#13 How a Claymore Mine Fires Forward Only",
+  "duration_sec": 26,
+  "lighting_mode": "Mode C \u2014 Sun-Dappled Pine Proving Ground",
+  "scout_stage": "STAGE 1 REAL ASSET SCOUT",
+  "compliance": {
+    "zero_boxy_bmesh_enforced": true,
+    "zero_blend_in_episode_assets": true,
+    "blocked_domains_checked": true,
+    "staged_model_count": 13,
+    "staged_assets_total_bytes": 11021224,
+    "staged_assets_total_mb": 11.02,
+    "staged_assets_budget_mb": 15.0,
+    "all_blender_dry_run_passed": true,
+    "total_stray_cameras_lights": 0
+  },
+  "precision_machined_internal_cutaway_note": "Internal horizontal cutaway of the curved 680 g C-4 slab (18 mm thick, R=360 mm) + 700x 3.2 mm steel ball-bearing convex matrix (20x35) + canted M4 copper blasting cap + thin olive fiberglass CNC wall-thickness rear shell will be built with precision machined geometry paired with the warm-cached 2K CC0 PBR maps below (Plastic017A/Plastic018B/painted_metal_shutter, Metal009/Metal011/metal_plate, Plastic013A, Metal058A/Metal008).",
+  "hdri_4k": {
+    "source": "polyhaven",
+    "asset_id": "kloofendal_48d_partly_cloudy_puresky",
+    "resolution": "4k",
+    "format": "exr",
+    "license": "CC0",
+    "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+    "size_mb": 75.64,
+    "verified_cached": true
+  },
+  "staged_3d_models": [
+    {
+      "filename": "ammo_box_military.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/ammo_box_military.glb",
+      "role": "env_ordnance_ammo_box",
+      "source": "polyhaven",
+      "source_id": "ammo_box",
+      "source_name": "Ammo Box (olive steel military munitions box)",
+      "license": "CC0",
+      "usage": "Proving-ground olive steel ordnance box beside operator cover berm.",
+      "facing": "Grounded at Z=0.0",
+      "size_bytes": 242248,
+      "size_mb": 0.242,
+      "mesh_count": 5,
+      "polygons": 4382,
+      "vertices": 4074,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.0433,
+        -0.1289,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0433,
+        0.1289,
+        0.1775
+      ],
+      "dimensions_m": [
+        0.0866,
+        0.2579,
+        0.1775
+      ],
+      "material_slots": [
+        "ammo_box"
+      ],
+      "embedded_images": [
+        "ammo_box_arm_1k(512x512)",
+        "ammo_box_diff_1k(512x512)",
+        "ammo_box_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "ammo_box",
+          "polygons": 3394,
+          "vertices": 3375,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle",
+          "polygons": 148,
+          "vertices": 177,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle_ring_a",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_handle_ring_b",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        },
+        {
+          "name": "ammo_box_latch",
+          "polygons": 280,
+          "vertices": 174,
+          "materials": [
+            "ammo_box"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "dry_pine_branches.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/dry_pine_branches.glb",
+      "role": "env_dry_pine_branches",
+      "source": "polyhaven",
+      "source_id": "dry_branches_medium_01",
+      "source_name": "Dry Branches Medium 01 (3 scanned forest-floor deadwood branches)",
+      "license": "CC0",
+      "usage": "Natural forest-floor twigs/branches grounding the M18A1 Claymore and twin-conductor firing wire.",
+      "facing": "Flat on forest floor, grounded at Z=0.0",
+      "size_bytes": 682648,
+      "size_mb": 0.683,
+      "mesh_count": 3,
+      "polygons": 8398,
+      "vertices": 7344,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.5296,
+        -0.6486,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.5296,
+        0.6486,
+        0.3403
+      ],
+      "dimensions_m": [
+        1.0592,
+        1.2971,
+        0.3403
+      ],
+      "material_slots": [
+        "dry_branches_medium_01"
+      ],
+      "embedded_images": [
+        "dry_branches_medium_01_arm_1k(512x512)",
+        "dry_branches_medium_01_diff_1k(512x512)",
+        "dry_branches_medium_01_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "dry_branches_medium_01_a",
+          "polygons": 2800,
+          "vertices": 2819,
+          "materials": [
+            "dry_branches_medium_01"
+          ]
+        },
+        {
+          "name": "dry_branches_medium_01_b",
+          "polygons": 2799,
+          "vertices": 2278,
+          "materials": [
+            "dry_branches_medium_01"
+          ]
+        },
+        {
+          "name": "dry_branches_medium_01_c",
+          "polygons": 2799,
+          "vertices": 2247,
+          "materials": [
+            "dry_branches_medium_01"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "fallen_pine_log.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/fallen_pine_log.glb",
+      "role": "env_fallen_pine_log",
+      "source": "polyhaven",
+      "source_id": "dead_tree_trunk_02",
+      "source_name": "Dead Tree Trunk 02 (4.05 m photogrammetry fallen forest log)",
+      "license": "CC0",
+      "usage": "Timber reinforcement log & woodland proving-ground cover berm / foreground forest floor dressing with real bark PBR.",
+      "facing": "Horizontal log along X, grounded at Z=0.0",
+      "size_bytes": 759128,
+      "size_mb": 0.759,
+      "mesh_count": 1,
+      "polygons": 13999,
+      "vertices": 9631,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -2.0256,
+        -0.5281,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        2.0256,
+        0.5281,
+        1.0572
+      ],
+      "dimensions_m": [
+        4.0512,
+        1.0562,
+        1.0572
+      ],
+      "material_slots": [
+        "dead_tree_trunk_02"
+      ],
+      "embedded_images": [
+        "dead_tree_trunk_02_arm_1k(512x512)",
+        "dead_tree_trunk_02_diff_1k(512x512)",
+        "dead_tree_trunk_02_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "dead_tree_trunk_02",
+          "polygons": 13999,
+          "vertices": 9631,
+          "materials": [
+            "dead_tree_trunk_02"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "forest_tree_stump.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/forest_tree_stump.glb",
+      "role": "env_forest_tree_stump",
+      "source": "polyhaven",
+      "source_id": "tree_stump_01",
+      "source_name": "Tree Stump 01 (photogrammetry cut forest stump)",
+      "license": "CC0",
+      "usage": "Proving-ground forest floor landmark stump near firing wire / Claymore emplacement.",
+      "facing": "Upright +Z, grounded at Z=0.0",
+      "size_bytes": 719036,
+      "size_mb": 0.719,
+      "mesh_count": 1,
+      "polygons": 12000,
+      "vertices": 7567,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.7124,
+        -0.7951,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.7124,
+        0.7951,
+        0.5732
+      ],
+      "dimensions_m": [
+        1.4249,
+        1.5902,
+        0.5732
+      ],
+      "material_slots": [
+        "tree_stump_01"
+      ],
+      "embedded_images": [
+        "tree_stump_01_arm_1k(512x512)",
+        "tree_stump_01_diff_1k(512x512)",
+        "tree_stump_01_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "tree_stump_01",
+          "polygons": 12000,
+          "vertices": 7567,
+          "materials": [
+            "tree_stump_01"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "m18a1_claymore_mine.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/m18a1_claymore_mine.glb",
+      "role": "hero_m18a1_claymore_mine",
+      "source": "blendkit",
+      "source_id": "620c5d5c-008f-4a77-8604-2b65ec0d80ed",
+      "source_name": "M18A1 Claymore Directional Anti-Personnel Mine (sci-fi laser stripped, 1:1 216mm width, +X front)",
+      "license": "Blendkit Royalty-Free Commercial",
+      "usage": "Hero exterior M18A1 Claymore curved casing, canted top detonator wells/peep-sight, embossed front lettering, and 4 folding steel scissor legs. Convex FRONT faces +X (downrange). Pairs with precision machined CNC horizontal cutaway for internal 680g C-4 slab + 700x 3.2mm steel balls.",
+      "facing": "+X (convex FRONT face points downrange along +X; width 0.216 m along Y; grounded at Z=0.0)",
+      "size_bytes": 2150060,
+      "size_mb": 2.15,
+      "mesh_count": 4,
+      "polygons": 53724,
+      "vertices": 48658,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.0561,
+        -0.108,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0561,
+        0.108,
+        0.1901
+      ],
+      "dimensions_m": [
+        0.1122,
+        0.216,
+        0.1901
+      ],
+      "material_slots": [
+        "MAIN",
+        "metal"
+      ],
+      "embedded_images": [
+        "1metal_texture_big_100405(1024x683)",
+        "1metal_texture_big_100405.001(1024x683)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "M18A1_CasingBody",
+          "polygons": 12368,
+          "vertices": 10490,
+          "materials": [
+            "MAIN"
+          ]
+        },
+        {
+          "name": "M18A1_EmbossedText",
+          "polygons": 18404,
+          "vertices": 14213,
+          "materials": [
+            "MAIN"
+          ]
+        },
+        {
+          "name": "M18A1_ScissorLegs",
+          "polygons": 3312,
+          "vertices": 3394,
+          "materials": [
+            "metal"
+          ]
+        },
+        {
+          "name": "M18A1_TopWellsSight",
+          "polygons": 19640,
+          "vertices": 20561,
+          "materials": [
+            "MAIN"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "m57_firing_clacker.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/m57_firing_clacker.glb",
+      "role": "hero_m57_firing_clacker",
+      "source": "printables",
+      "source_id": "765969",
+      "source_name": "M57 Firing Device ('Clacker') \u2014 ClackerBottom + ClackerTop + articulated ClackerLever",
+      "license": "CC-BY-SA 4.0",
+      "usage": "Hero handheld M57 electric firing clacker (105 mm length) with separate M57_ClackerBody and M57_SqueezeLever sub-meshes for Beat 1 gloved-hand double-click squeeze animation.",
+      "facing": "Lever sits on +Z top of body; body length along X (0.105 m); grounded at Z=0.0",
+      "size_bytes": 665680,
+      "size_mb": 0.666,
+      "mesh_count": 2,
+      "polygons": 9964,
+      "vertices": 18861,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.0525,
+        -0.0198,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.0525,
+        0.0198,
+        0.1003
+      ],
+      "dimensions_m": [
+        0.105,
+        0.0397,
+        0.1003
+      ],
+      "material_slots": [
+        "M57_LeverPolymer",
+        "M57_OlivePolymer"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "M57_ClackerBody",
+          "polygons": 7692,
+          "vertices": 14402,
+          "materials": [
+            "M57_OlivePolymer"
+          ]
+        },
+        {
+          "name": "M57_SqueezeLever",
+          "polygons": 2272,
+          "vertices": 4459,
+          "materials": [
+            "M57_LeverPolymer"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "military_supply_crate.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/military_supply_crate.glb",
+      "role": "env_military_supply_crate",
+      "source": "polyhaven",
+      "source_id": "wooden_military_crate",
+      "source_name": "Wooden Military Crate (weathered ordnance transport crate)",
+      "license": "CC0",
+      "usage": "Proving-ground wooden munitions crate behind sandbag cover berm.",
+      "facing": "Grounded at Z=0.0",
+      "size_bytes": 776968,
+      "size_mb": 0.777,
+      "mesh_count": 3,
+      "polygons": 20438,
+      "vertices": 15775,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.621,
+        -0.2599,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.621,
+        0.2599,
+        0.4648
+      ],
+      "dimensions_m": [
+        1.2421,
+        0.5198,
+        0.4648
+      ],
+      "material_slots": [
+        "wooden_military_crate"
+      ],
+      "embedded_images": [
+        "wooden_military_crate_arm_1k(512x512)",
+        "wooden_military_crate_diff_1k(512x512)",
+        "wooden_military_crate_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "wooden_military_crate",
+          "polygons": 12000,
+          "vertices": 9643,
+          "materials": [
+            "wooden_military_crate"
+          ]
+        },
+        {
+          "name": "wooden_military_crate_latch",
+          "polygons": 1440,
+          "vertices": 936,
+          "materials": [
+            "wooden_military_crate"
+          ]
+        },
+        {
+          "name": "wooden_military_crate_lid",
+          "polygons": 6998,
+          "vertices": 5196,
+          "materials": [
+            "wooden_military_crate"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "pine_tree_scots.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/pine_tree_scots.glb",
+      "role": "env_pine_tree_scots",
+      "source": "blendkit",
+      "source_id": "ed46d40b-8d53-4237-802a-78ffe426d56d",
+      "source_name": "Scots Pine Tree (Pinus sylvestris) with RGBA alpha needle canopy",
+      "license": "Blendkit Royalty-Free Commercial",
+      "usage": "Hero Mode C sun-dappled pine forest backdrop trees casting realistic dappled golden-afternoon shadows across the proving ground.",
+      "facing": "Upright +Z (16.9 m full height, instance-ready)",
+      "size_bytes": 2454196,
+      "size_mb": 2.454,
+      "mesh_count": 2,
+      "polygons": 17883,
+      "vertices": 45633,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -4.6853,
+        -4.6163,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        4.6853,
+        4.6163,
+        16.9093
+      ],
+      "dimensions_m": [
+        9.3706,
+        9.2325,
+        16.9093
+      ],
+      "material_slots": [
+        "Pine_Tree_tf5kfenr.001",
+        "Plant_Trees_rfeiT2.001"
+      ],
+      "embedded_images": [
+        "Pine_Needles_RGBA(512x512)",
+        "trunk_2K_Bump(512x512)",
+        "trunk_4K_Albedo(512x512)",
+        "trunk_4K_Roughness(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "Pine_Needles",
+          "polygons": 8000,
+          "vertices": 16000,
+          "materials": [
+            "Plant_Trees_rfeiT2.001"
+          ]
+        },
+        {
+          "name": "Pine_TrunkBranches",
+          "polygons": 9883,
+          "vertices": 29633,
+          "materials": [
+            "Pine_Tree_tf5kfenr.001"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "plywood_human_silhouette.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/plywood_human_silhouette.glb",
+      "role": "target_plywood_human_silhouette",
+      "source": "printables",
+      "source_id": "224459",
+      "source_name": "Human Silhouette Target Cutout (1.35 m x 0.42 m x 18 mm 3/4-in plywood)",
+      "license": "CC-BY 4.0",
+      "usage": "Downrange tactical human silhouette plywood target arrayed along the 60-degree forward fan arc (radius 4.60 m) for Beat 3 supersonic steel-ball shredding.",
+      "facing": "Flat face normal along +/-X (faces Claymore at origin), width along Y, height 1.35 m along Z, grounded at Z=0.0",
+      "size_bytes": 311804,
+      "size_mb": 0.312,
+      "mesh_count": 1,
+      "polygons": 4500,
+      "vertices": 8860,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.009,
+        -0.2115,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.009,
+        0.2115,
+        1.35
+      ],
+      "dimensions_m": [
+        0.018,
+        0.4231,
+        1.35
+      ],
+      "material_slots": [
+        "Plywood_Target"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "Plywood_HumanSilhouette",
+          "polygons": 4500,
+          "vertices": 8860,
+          "materials": [
+            "Plywood_Target"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "plywood_uspsa_target.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/plywood_uspsa_target.glb",
+      "role": "target_plywood_uspsa_silhouette",
+      "source": "printables",
+      "source_id": "569518",
+      "source_name": "USPSA / E-Type Torso Target Cutout (0.76 m x 0.46 m x 18 mm 3/4-in plywood)",
+      "license": "CC-BY-SA 4.0",
+      "usage": "Classic military E-type / USPSA plywood torso silhouette target for Beat 3 60-degree steel-ball pattern verification.",
+      "facing": "Flat face normal along +/-X (faces Claymore at origin), width along Y, height 0.76 m along Z, grounded at Z=0.0",
+      "size_bytes": 28004,
+      "size_mb": 0.028,
+      "mesh_count": 1,
+      "polygons": 492,
+      "vertices": 744,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.009,
+        -0.2296,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.009,
+        0.2296,
+        0.76
+      ],
+      "dimensions_m": [
+        0.018,
+        0.4593,
+        0.76
+      ],
+      "material_slots": [
+        "Plywood_Target"
+      ],
+      "embedded_images": [],
+      "sub_meshes": [
+        {
+          "name": "Plywood_USPSATarget",
+          "polygons": 492,
+          "vertices": 744,
+          "materials": [
+            "Plywood_Target"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "sandbag_barricade.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/sandbag_barricade.glb",
+      "role": "env_sandbag_cover_berm",
+      "source": "icosa",
+      "source_id": "aA5O7n9GeN3",
+      "source_name": "Sandbag Wall Barricade (scaled to 0.95 m cover berm height, stray lights stripped)",
+      "license": "CC-BY 3.0",
+      "usage": "Tactical sandbag cover berm at X=-3.20 m shielding the covered operator during Beats 1 & 4 backblast payoff.",
+      "facing": "Grounded at Z=0.0, height 0.95 m",
+      "size_bytes": 1088504,
+      "size_mb": 1.089,
+      "mesh_count": 1,
+      "polygons": 13999,
+      "vertices": 30299,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -5.4364,
+        -1.5771,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        5.4364,
+        1.5771,
+        0.9821
+      ],
+      "dimensions_m": [
+        10.8728,
+        3.1542,
+        0.9821
+      ],
+      "material_slots": [
+        "Material"
+      ],
+      "embedded_images": [
+        "Material-diffuse-image(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "Sandbag_BermWall",
+          "polygons": 13999,
+          "vertices": 30299,
+          "materials": [
+            "Material"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "woodland_fern_cluster.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/woodland_fern_cluster.glb",
+      "role": "env_woodland_fern_cluster",
+      "source": "polyhaven",
+      "source_id": "fern_02",
+      "source_name": "Fern 02 (4 scanned forest undergrowth fern clusters)",
+      "license": "CC0",
+      "usage": "Low forest-floor pine woodland undergrowth around Claymore scissor legs, firing wire, and berm edges.",
+      "facing": "Upright +Z, grounded at Z=0.0",
+      "size_bytes": 584576,
+      "size_mb": 0.585,
+      "mesh_count": 4,
+      "polygons": 6232,
+      "vertices": 4393,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -0.9863,
+        -0.862,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        0.9863,
+        0.862,
+        0.4277
+      ],
+      "dimensions_m": [
+        1.9725,
+        1.724,
+        0.4277
+      ],
+      "material_slots": [
+        "fern_02"
+      ],
+      "embedded_images": [
+        "fern_02_arm_1k(512x512)",
+        "fern_02_diff_1k(512x512)",
+        "fern_02_nor_gl_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "fern_02_a",
+          "polygons": 784,
+          "vertices": 547,
+          "materials": [
+            "fern_02"
+          ]
+        },
+        {
+          "name": "fern_02_b",
+          "polygons": 2384,
+          "vertices": 1685,
+          "materials": [
+            "fern_02"
+          ]
+        },
+        {
+          "name": "fern_02_c",
+          "polygons": 2248,
+          "vertices": 1588,
+          "materials": [
+            "fern_02"
+          ]
+        },
+        {
+          "name": "fern_02_d",
+          "polygons": 816,
+          "vertices": 573,
+          "materials": [
+            "fern_02"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    },
+    {
+      "filename": "woodland_moss_boulders.glb",
+      "rel_path": "episodes/how-claymore-mine-works/assets/woodland_moss_boulders.glb",
+      "role": "env_woodland_moss_boulders",
+      "source": "polyhaven",
+      "source_id": "rock_moss_set_02",
+      "source_name": "Rock Moss Set 02 (3 mossy woodland rocks: rock07, rock08, rock11)",
+      "license": "CC0",
+      "usage": "Mossy forest rocks anchoring earth berm edges and pine clearing.",
+      "facing": "Grounded at Z=0.0",
+      "size_bytes": 558372,
+      "size_mb": 0.558,
+      "mesh_count": 3,
+      "polygons": 10499,
+      "vertices": 5865,
+      "stray_cameras_lights": 0,
+      "bbox_grounded_min_m": [
+        -1.7566,
+        -1.622,
+        0.0
+      ],
+      "bbox_grounded_max_m": [
+        1.7566,
+        1.622,
+        1.3076
+      ],
+      "dimensions_m": [
+        3.5131,
+        3.244,
+        1.3076
+      ],
+      "material_slots": [
+        "rock_moss_set_02"
+      ],
+      "embedded_images": [
+        "rock_moss_set_02_diff_1k(512x512)",
+        "rock_moss_set_02_nor_gl_1k(512x512)",
+        "rock_moss_set_02_rough_1k(512x512)"
+      ],
+      "sub_meshes": [
+        {
+          "name": "rock_moss_set_02_rock07",
+          "polygons": 3500,
+          "vertices": 1997,
+          "materials": [
+            "rock_moss_set_02"
+          ]
+        },
+        {
+          "name": "rock_moss_set_02_rock08",
+          "polygons": 3499,
+          "vertices": 1897,
+          "materials": [
+            "rock_moss_set_02"
+          ]
+        },
+        {
+          "name": "rock_moss_set_02_rock11",
+          "polygons": 3500,
+          "vertices": 1971,
+          "materials": [
+            "rock_moss_set_02"
+          ]
+        }
+      ],
+      "blender_dry_run": "PASSED"
+    }
+  ],
+  "pbr_textures_warm_cached": [
+    {
+      "role": "olive_fiberglass_painted",
+      "source": "polyhaven",
+      "asset_id": "painted_metal_shutter",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Weathered olive-drab fiberglass/painted casing base for M18A1 Claymore & M57 clacker",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/painted_metal_shutter_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "olive_military_metal",
+      "source": "polyhaven",
+      "asset_id": "green_metal_rust",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Olive military painted hardware, brackets & field-worn casing accents",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/green_metal_rust_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "olive_military_polymer",
+      "source": "ambientcg",
+      "asset_id": "Plastic017A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Olive-green molded fiberglass-reinforced polymer shell texture",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic017A_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "scratched_polymer_wear",
+      "source": "ambientcg",
+      "asset_id": "Plastic018B",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Scratched tactical polymer roughness/normal micro-detail for M18A1 & M57 clacker",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic018B_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "dark_polymer_grip",
+      "source": "ambientcg",
+      "asset_id": "Plastic012A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Matte dark polymer/insulation detail for clacker connectors & blasting cap plug",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic012A_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "c4_explosive_slab",
+      "source": "ambientcg",
+      "asset_id": "Plastic013A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Off-white malleable putty/clay micro-texture for curved 680 g C-4 explosive slab",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic013A_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "brushed_steel_balls_primary",
+      "source": "ambientcg",
+      "asset_id": "Metal009",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Brushed/machined steel specular & micro-scratches for 700x 3.2 mm steel ball bearings",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "brushed_steel_balls_alt",
+      "source": "ambientcg",
+      "asset_id": "Metal011",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Secondary brushed steel normal/roughness for folding scissor legs & CNC cutaway bevels",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal011_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "machined_steel_plate",
+      "source": "polyhaven",
+      "asset_id": "metal_plate",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Machined aerospace/military steel plate for CNC cutaway walls & metallic brackets",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/metal_plate_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "machined_steel_plate_02",
+      "source": "polyhaven",
+      "asset_id": "metal_plate_02",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Alternate weathered steel plate for M57 hinge hardware & brackets",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/metal_plate_02_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "copper_blasting_cap",
+      "source": "ambientcg",
+      "asset_id": "Metal058A",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Copper/bronze M4 electric blasting cap & detonator sleeve",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal058A_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "brass_detonator_collar",
+      "source": "ambientcg",
+      "asset_id": "Metal008",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Corroded brass detonator well threads & shipping plug cap",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal008_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "firing_wire_rubber",
+      "source": "ambientcg",
+      "asset_id": "Rubber004",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Matte insulated twin-conductor olive/black firing wire sheath",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Rubber004_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "pine_forest_floor_primary",
+      "source": "polyhaven",
+      "asset_id": "brown_mud_leaves_01",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Sun-dappled pine forest floor mud, needles, and organic woodland debris",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/brown_mud_leaves_01_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "pine_forest_floor_dry",
+      "source": "polyhaven",
+      "asset_id": "forest_floor",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Dry pine-needle & woodland soil blend for proving ground clearing",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/forest_floor_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "pine_forest_ground_rocky",
+      "source": "polyhaven",
+      "asset_id": "forest_ground_04",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Uneven stony forest clearing path & firing range soil",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/forest_ground_04_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "earth_berm_soil",
+      "source": "polyhaven",
+      "asset_id": "aerial_rocks_04",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Compacted earth berm & rocky proving-ground terrain",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/aerial_rocks_04_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "pine_trunk_bark",
+      "source": "polyhaven",
+      "asset_id": "pine_bark",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Rough weathered pine bark for timber cover logs & woodland trunks",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/pine_bark_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "plywood_target_primary",
+      "source": "polyhaven",
+      "asset_id": "plywood",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Natural plywood grain for 5 downrange tactical silhouette targets",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/plywood_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "plywood_target_splinter",
+      "source": "ambientcg",
+      "asset_id": "Wood089",
+      "resolution": "2K-JPG",
+      "license": "CC0",
+      "usage": "Secondary plywood edge-ply/splinter texture for Beat 3 supersonic steel-ball tearing",
+      "cached_channels": [
+        "albedo",
+        "displacement",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Wood089_2K-JPG",
+      "verified_cached": true
+    },
+    {
+      "role": "sandbag_burlap_primary",
+      "source": "polyhaven",
+      "asset_id": "hessian_230",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Coarse woven burlap/hessian cloth for timber-and-sandbag cover berm",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "displacement",
+        "metallic",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/hessian_230_2k",
+      "verified_cached": true
+    },
+    {
+      "role": "sandbag_fabric_alt",
+      "source": "polyhaven",
+      "asset_id": "fabric_pattern_07",
+      "resolution": "2k",
+      "license": "CC0",
+      "usage": "Secondary heavy tactical canvas/burlap weave for sandbag cover wall",
+      "cached_channels": [
+        "albedo",
+        "ao",
+        "arm",
+        "normal",
+        "roughness"
+      ],
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/fabric_pattern_07_2k",
+      "verified_cached": true
+    }
+  ]
+}

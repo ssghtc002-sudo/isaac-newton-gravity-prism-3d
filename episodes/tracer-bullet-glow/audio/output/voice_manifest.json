@@ -1,77 +1,77 @@
 {
   "episode": "tracer-bullet-glow",
-  "audio_version": "v3_tracer_sync",
+  "audio_version": "v4_tracer_hook",
   "voice": "en-US-BrianNeural",
   "duration_s": 16.0,
   "fps": 60,
   "lines": [
     {
       "id": "b1_tail_reveal",
-      "text": "Tracer bullets streak across the night hiding a flare inside their tail.",
+      "text": "A tracer bullet rips through midnight air like a blazing red laser.",
       "t0": 0.08,
-      "t1": 3.5384,
+      "t1": 3.3531,
       "rate": "+4%",
       "atempo": 1.0,
       "words": [
         {
-          "text": "Tracer",
+          "text": "A",
           "t0": 0.092,
-          "t1": 0.548
+          "t1": 0.2552
         },
         {
-          "text": "bullets",
-          "t0": 0.5597,
-          "t1": 0.8637
+          "text": "tracer",
+          "t0": 0.2669,
+          "t1": 0.6632
         },
         {
-          "text": "streak",
-          "t0": 0.8754,
-          "t1": 1.1561
+          "text": "bullet",
+          "t0": 0.6749,
+          "t1": 0.978
         },
         {
-          "text": "across",
-          "t0": 1.1678,
-          "t1": 1.5186
+          "text": "rips",
+          "t0": 0.9896,
+          "t1": 1.2345
         },
         {
-          "text": "the",
-          "t0": 1.5303,
-          "t1": 1.6121
+          "text": "through",
+          "t0": 1.2461,
+          "t1": 1.386
         },
         {
-          "text": "night",
-          "t0": 1.6238,
-          "t1": 1.8694
+          "text": "midnight",
+          "t0": 1.3976,
+          "t1": 1.8523
         },
         {
-          "text": "hiding",
-          "t0": 1.8811,
-          "t1": 2.2319
+          "text": "air",
+          "t0": 1.8756,
+          "t1": 2.0038
+        },
+        {
+          "text": "like",
+          "t0": 2.0155,
+          "t1": 2.202
         },
         {
           "text": "a",
-          "t0": 2.2435,
-          "t1": 2.2903
+          "t0": 2.2253,
+          "t1": 2.2836
         },
         {
-          "text": "flare",
-          "t0": 2.302,
-          "t1": 2.606
+          "text": "blazing",
+          "t0": 2.2952,
+          "t1": 2.7032
         },
         {
-          "text": "inside",
-          "t0": 2.6177,
-          "t1": 2.9919
+          "text": "red",
+          "t0": 2.7149,
+          "t1": 2.9131
         },
         {
-          "text": "their",
-          "t0": 3.0036,
-          "t1": 3.1322
-        },
-        {
-          "text": "tail",
-          "t0": 3.1439,
-          "t1": 3.5064
+          "text": "laser",
+          "t0": 2.9247,
+          "t1": 3.3211
         }
       ]
     },

@@ -1,0 +1,494 @@
+{
+  "episode": "how-c4-explosive-works",
+  "audio_version": "v1_c4_explosive_28s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 28.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_torch_wax",
+      "text": "Hold a blowtorch to C-4, and it calmly burns like candle wax.",
+      "t0": 0.06,
+      "t1": 3.4907,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Hold",
+          "t0": 0.072,
+          "t1": 0.3299
+        },
+        {
+          "text": "a",
+          "t0": 0.3412,
+          "t1": 0.386
+        },
+        {
+          "text": "blowtorch",
+          "t0": 0.3972,
+          "t1": 0.8794
+        },
+        {
+          "text": "to",
+          "t0": 0.8906,
+          "t1": 0.9691
+        },
+        {
+          "text": "C-4",
+          "t0": 0.9803,
+          "t1": 1.6644
+        },
+        {
+          "text": "and",
+          "t0": 1.7429,
+          "t1": 1.8214
+        },
+        {
+          "text": "it",
+          "t0": 1.8326,
+          "t1": 1.8999
+        },
+        {
+          "text": "calmly",
+          "t0": 1.9111,
+          "t1": 2.27
+        },
+        {
+          "text": "burns",
+          "t0": 2.2812,
+          "t1": 2.6064
+        },
+        {
+          "text": "like",
+          "t0": 2.6176,
+          "t1": 2.7298
+        },
+        {
+          "text": "candle",
+          "t0": 2.741,
+          "t1": 3.0438
+        },
+        {
+          "text": "wax",
+          "t0": 3.055,
+          "t1": 3.4587
+        }
+      ]
+    },
+    {
+      "id": "s2_hammer_test",
+      "text": "Even a heavy sledgehammer blow won't make this plastic explosive detonate.",
+      "t0": 3.74,
+      "t1": 7.187,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Even",
+          "t0": 3.752,
+          "t1": 4.0207
+        },
+        {
+          "text": "a",
+          "t0": 4.0318,
+          "t1": 4.0718
+        },
+        {
+          "text": "heavy",
+          "t0": 4.0766,
+          "t1": 4.3565
+        },
+        {
+          "text": "sledgehammer",
+          "t0": 4.3677,
+          "t1": 4.9386
+        },
+        {
+          "text": "blow",
+          "t0": 4.9498,
+          "t1": 5.252
+        },
+        {
+          "text": "won't",
+          "t0": 5.2632,
+          "t1": 5.4647
+        },
+        {
+          "text": "make",
+          "t0": 5.4759,
+          "t1": 5.6326
+        },
+        {
+          "text": "this",
+          "t0": 5.6438,
+          "t1": 5.7669
+        },
+        {
+          "text": "plastic",
+          "t0": 5.7781,
+          "t1": 6.2259
+        },
+        {
+          "text": "explosive",
+          "t0": 6.2483,
+          "t1": 6.7632
+        },
+        {
+          "text": "detonate",
+          "t0": 6.7744,
+          "t1": 7.155
+        }
+      ]
+    },
+    {
+      "id": "s3_slow_bonds",
+      "text": "Fire and impact move too slowly to snap its tightly locked molecules.",
+      "t0": 7.42,
+      "t1": 11.3602,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Fire",
+          "t0": 7.432,
+          "t1": 7.9246
+        },
+        {
+          "text": "and",
+          "t0": 7.9358,
+          "t1": 8.0814
+        },
+        {
+          "text": "impact",
+          "t0": 8.0926,
+          "t1": 8.4956
+        },
+        {
+          "text": "move",
+          "t0": 8.5068,
+          "t1": 8.7755
+        },
+        {
+          "text": "too",
+          "t0": 8.7867,
+          "t1": 8.9994
+        },
+        {
+          "text": "slowly",
+          "t0": 9.0106,
+          "t1": 9.4585
+        },
+        {
+          "text": "to",
+          "t0": 9.4697,
+          "t1": 9.548
+        },
+        {
+          "text": "snap",
+          "t0": 9.5592,
+          "t1": 9.9063
+        },
+        {
+          "text": "its",
+          "t0": 9.9175,
+          "t1": 10.0407
+        },
+        {
+          "text": "tightly",
+          "t0": 10.0518,
+          "t1": 10.3877
+        },
+        {
+          "text": "locked",
+          "t0": 10.3989,
+          "t1": 10.6676
+        },
+        {
+          "text": "molecules",
+          "t0": 10.6788,
+          "t1": 11.3282
+        }
+      ]
+    },
+    {
+      "id": "s4_blasting_cap",
+      "text": "Instead, a tiny metal blasting cap sits pressed inside the putty.",
+      "t0": 11.56,
+      "t1": 14.8659,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 11.572,
+          "t1": 12.0781
+        },
+        {
+          "text": "a",
+          "t0": 12.1119,
+          "t1": 12.1569
+        },
+        {
+          "text": "tiny",
+          "t0": 12.1681,
+          "t1": 12.4606
+        },
+        {
+          "text": "metal",
+          "t0": 12.4718,
+          "t1": 12.7193
+        },
+        {
+          "text": "blasting",
+          "t0": 12.7305,
+          "t1": 13.1242
+        },
+        {
+          "text": "cap",
+          "t0": 13.1354,
+          "t1": 13.3941
+        },
+        {
+          "text": "sits",
+          "t0": 13.4167,
+          "t1": 13.7203
+        },
+        {
+          "text": "pressed",
+          "t0": 13.7316,
+          "t1": 14.0578
+        },
+        {
+          "text": "inside",
+          "t0": 14.069,
+          "t1": 14.4402
+        },
+        {
+          "text": "the",
+          "t0": 14.4514,
+          "t1": 14.5189
+        },
+        {
+          "text": "putty",
+          "t0": 14.5302,
+          "t1": 14.8339
+        }
+      ]
+    },
+    {
+      "id": "s5_spark_shockwave",
+      "text": "When sparked, that cap fires a supersonic shockwave straight through the brick.",
+      "t0": 15.1,
+      "t1": 18.5435,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "When",
+          "t0": 15.112,
+          "t1": 15.3034
+        },
+        {
+          "text": "sparked",
+          "t0": 15.3146,
+          "t1": 15.6861
+        },
+        {
+          "text": "that",
+          "t0": 15.7424,
+          "t1": 15.8887
+        },
+        {
+          "text": "cap",
+          "t0": 15.8999,
+          "t1": 16.1026
+        },
+        {
+          "text": "fires",
+          "t0": 16.1138,
+          "t1": 16.4515
+        },
+        {
+          "text": "a",
+          "t0": 16.4628,
+          "t1": 16.5078
+        },
+        {
+          "text": "supersonic",
+          "t0": 16.5191,
+          "t1": 17.1157
+        },
+        {
+          "text": "shockwave",
+          "t0": 17.1269,
+          "t1": 17.611
+        },
+        {
+          "text": "straight",
+          "t0": 17.6222,
+          "t1": 17.9712
+        },
+        {
+          "text": "through",
+          "t0": 17.9824,
+          "t1": 18.14
+        },
+        {
+          "text": "the",
+          "t0": 18.1513,
+          "t1": 18.2301
+        },
+        {
+          "text": "brick",
+          "t0": 18.2413,
+          "t1": 18.5115
+        }
+      ]
+    },
+    {
+      "id": "s6_8000_ms_bonds",
+      "text": "Ripping past eight thousand meters per second, it breaks every bond at once.",
+      "t0": 18.78,
+      "t1": 22.352,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Ripping",
+          "t0": 18.792,
+          "t1": 19.1179
+        },
+        {
+          "text": "past",
+          "t0": 19.1291,
+          "t1": 19.4437
+        },
+        {
+          "text": "eight",
+          "t0": 19.5223,
+          "t1": 19.6572
+        },
+        {
+          "text": "thousand",
+          "t0": 19.6684,
+          "t1": 20.0392
+        },
+        {
+          "text": "meters",
+          "t0": 20.0504,
+          "t1": 20.3313
+        },
+        {
+          "text": "per",
+          "t0": 20.3425,
+          "t1": 20.4886
+        },
+        {
+          "text": "second",
+          "t0": 20.4998,
+          "t1": 20.8706
+        },
+        {
+          "text": "it",
+          "t0": 20.938,
+          "t1": 21.0167
+        },
+        {
+          "text": "breaks",
+          "t0": 21.0279,
+          "t1": 21.2864
+        },
+        {
+          "text": "every",
+          "t0": 21.3313,
+          "t1": 21.5335
+        },
+        {
+          "text": "bond",
+          "t0": 21.5448,
+          "t1": 21.8594
+        },
+        {
+          "text": "at",
+          "t0": 21.8706,
+          "t1": 21.9492
+        },
+        {
+          "text": "once",
+          "t0": 21.9605,
+          "t1": 22.32
+        }
+      ]
+    },
+    {
+      "id": "s7_wall_of_gas",
+      "text": "In microseconds, the solid brick turns into a crushing wall of gas.",
+      "t0": 22.54,
+      "t1": 26.2017,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "In",
+          "t0": 22.552,
+          "t1": 22.7093
+        },
+        {
+          "text": "microseconds",
+          "t0": 22.7205,
+          "t1": 23.4283
+        },
+        {
+          "text": "the",
+          "t0": 23.4733,
+          "t1": 23.5631
+        },
+        {
+          "text": "solid",
+          "t0": 23.5744,
+          "t1": 23.9676
+        },
+        {
+          "text": "brick",
+          "t0": 23.9788,
+          "t1": 24.1474
+        },
+        {
+          "text": "turns",
+          "t0": 24.1586,
+          "t1": 24.4956
+        },
+        {
+          "text": "into",
+          "t0": 24.5069,
+          "t1": 24.8214
+        },
+        {
+          "text": "a",
+          "t0": 24.8327,
+          "t1": 24.9001
+        },
+        {
+          "text": "crushing",
+          "t0": 24.9113,
+          "t1": 25.327
+        },
+        {
+          "text": "wall",
+          "t0": 25.3383,
+          "t1": 25.6191
+        },
+        {
+          "text": "of",
+          "t0": 25.6416,
+          "t1": 25.7315
+        },
+        {
+          "text": "gas",
+          "t0": 25.7427,
+          "t1": 26.1697
+        }
+      ]
+    }
+  ]
+}

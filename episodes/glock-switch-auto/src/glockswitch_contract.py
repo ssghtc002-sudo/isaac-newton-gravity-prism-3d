@@ -41,7 +41,7 @@ SELECTOR_MOUNT_POS = (-0.0432, 0.0, -0.0022)
 SEAR_ARM_PIVOT = (-0.0355, -0.0032, -0.0052)
 BENCH_BOKEH_Y_RANGE = (1.8, 8.5)
 BRAND_MARK = "GOYAL S MO 9MM"
-BRAND_POS = (0.0950, -0.01032, -0.0020)
+BRAND_POS = (0.0890, -0.01032, -0.0020)
 
 # 4 Continuous One-Take Beats (ZERO hard cuts — 60 fps, 960 frames = 16.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -146,21 +146,41 @@ def lerp3(a: tuple[float, float, float], b: tuple[float, float, float], t: float
     return (lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t))
 
 
+def _hold_env(f: float, a0: float, a1: float, b0: float, b1: float, c0: float, c1: float, d0: float, d1: float) -> float:
+    if f < a0: return 0.0
+    if f <= a1: return smoothstep(a0, a1, f)
+    if f <= b0: return 1.0
+    if f <= b1: return 1.0 - smoothstep(b0, b1, f)
+    if f < c0: return 0.0
+    if f <= c1: return smoothstep(c0, c1, f)
+    return 1.0 if f <= d0 else 1.0 - smoothstep(d0, d1, f)
+
+
+def trigger_safety_deg(f: float) -> float:
+    """Safe-Action center safety blade depresses flush FIRST (`f=12..22`), held through B1 & B3-B4."""
+    return 13.0 * _hold_env(f, 12.0, 22.0, 208.0, 232.0, 478.0, 490.0, 934.0, 956.0)
+
+
 def trigger_pull_deg(f: float) -> float:
-    """Trigger squeeze: held after B1 shot (proves semi stop), continuously held across B3-B4."""
-    if f < 16.0:
-        return 0.0
-    if f <= 34.0:
-        return 16.0 * smoothstep(16.0, 34.0, f)
-    if f <= 205.0:
-        return 16.0
-    if f <= 232.0:
-        return 16.0 * (1.0 - smoothstep(205.0, 232.0, f))
-    if f < 482.0:
-        return 0.0
-    if f <= 500.0:
-        return 16.0 * smoothstep(482.0, 500.0, f)
-    return 16.0 if f <= 930.0 else 16.0 * (1.0 - smoothstep(930.0, 956.0, f))
+    """Trigger squeeze (`f=13..36` -> 24 deg): visibly forward f=1..12, held rearward in B1 & B3-B4 full-auto."""
+    return 24.0 * _hold_env(f, 13.0, 36.0, 205.0, 232.0, 480.0, 502.0, 932.0, 956.0)
+
+
+def pistol_recoil_kick(f: float) -> tuple[float, float]:
+    """Beat 4 (`f=760..930`) crisp slide-slam recoil punch `(dx_m, pitch_deg)`; strictly zero in B1-B3."""
+    if 760.0 <= f <= 930.0:
+        for fb in _BURST_FIRES:
+            dt = f - fb
+            if 0.0 <= dt <= 7.8:
+                if dt <= 2.6:
+                    u = smoothstep(0.0, 2.6, dt)
+                    return (-0.0024 * u, -1.65 * u)
+                if dt <= 6.2:
+                    u = smoothstep(2.6, 6.2, dt)
+                    return (lerp(-0.0024, 0.0005, u), lerp(-1.65, 0.45, u))
+                u = smoothstep(6.2, 7.8, dt)
+                return (lerp(0.0005, 0.0, u), lerp(0.45, 0.0, u))
+    return (0.0, 0.0)
 
 
 def slide_x(f: float) -> float:
@@ -257,18 +277,20 @@ def muzzle_flash(f: float) -> float:
 # Unique Glock-Switch One-Take Camera: Front-3/4 Sapphire Cutaway -> Rear Backplate Orbital Swing ->
 # Tight Rear Auto-Sear Money-Shot -> Hero Pull-Back 4-Casing Brass Ribbon Full-Auto Reveal.
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,   ( 0.055, -0.280, -0.008), ( 0.005, 0.0, -0.014), 44.0, 5.8,  1.6),
-    (65.0,  ( 0.030, -0.265,  0.002), ( 0.000, 0.0, -0.013), 46.0, 6.0,  0.8),
-    (165.0, (-0.018, -0.255,  0.006), (-0.014, 0.0, -0.012), 48.0, 6.3, -0.6),
-    (255.0, (-0.112, -0.215,  0.010), (-0.028, 0.0, -0.009), 50.0, 6.4, -2.4),
-    (360.0, (-0.140, -0.205,  0.008), (-0.034, 0.0, -0.008), 52.0, 6.5, -2.8),
-    (460.0, (-0.105, -0.218,  0.004), (-0.026, 0.0, -0.010), 52.0, 6.5, -1.6),
-    (540.0, (-0.048, -0.230,  0.002), (-0.022, 0.0, -0.012), 52.0, 6.5,  0.5),
-    (636.0, (-0.024, -0.220,  0.004), (-0.020, 0.0, -0.012), 54.0, 6.8,  1.2),
-    (725.0, ( 0.020, -0.415,  0.020), ( 0.026, 0.0, -0.013), 42.0, 6.2,  0.8),
-    (775.0, ( 0.046, -0.515,  0.028), ( 0.048, 0.0, -0.015), 39.0, 6.0,  0.4),
-    (875.0, ( 0.054, -0.545,  0.034), ( 0.050, 0.0, -0.016), 38.0, 5.8,  0.2),
-    (960.0, ( 0.056, -0.555,  0.036), ( 0.050, 0.0, -0.016), 38.0, 5.8,  0.0),
+    (1.0,   ( 0.042, -0.382, -0.008), ( 0.032, 0.0, -0.016), 37.5, 5.8,  1.2),
+    (52.0,  ( 0.032, -0.372, -0.002), ( 0.025, 0.0, -0.015), 38.0, 6.0,  0.6),
+    (95.0,  ( 0.002, -0.345,  0.003), (-0.004, 0.0, -0.013), 40.5, 6.1,  0.1),
+    (165.0, (-0.022, -0.270,  0.006), (-0.016, 0.0, -0.012), 46.5, 6.3, -0.6),
+    (255.0, (-0.112, -0.220,  0.010), (-0.028, 0.0, -0.009), 50.0, 6.4, -2.4),
+    (360.0, (-0.140, -0.210,  0.008), (-0.034, 0.0, -0.008), 51.0, 6.5, -2.8),
+    (460.0, (-0.100, -0.248,  0.004), (-0.036, 0.0, -0.010), 47.0, 6.5, -1.2),
+    (532.0, (-0.068, -0.292,  0.002), (-0.046, 0.0, -0.011), 44.0, 6.5,  0.3),
+    (580.0, (-0.052, -0.285,  0.003), (-0.042, 0.0, -0.011), 45.0, 6.5,  0.6),
+    (636.0, (-0.026, -0.245,  0.004), (-0.022, 0.0, -0.012), 49.0, 6.8,  1.0),
+    (725.0, ( 0.068, -0.585,  0.026), ( 0.066, 0.0, -0.014), 36.0, 6.2,  0.5),
+    (775.0, ( 0.120, -0.768,  0.038), ( 0.116, 0.0, -0.014), 34.0, 6.0,  0.2),
+    (875.0, ( 0.129, -0.785,  0.040), ( 0.125, 0.0, -0.014), 34.0, 5.8,  0.1),
+    (960.0, ( 0.131, -0.790,  0.042), ( 0.125, 0.0, -0.014), 34.0, 5.8,  0.0),
 )
 
 
@@ -299,14 +321,15 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Smooth continuous active mechanical focus AABB per beat for 8-corner 9:16 framing QA."""
     if f <= 240.0:
-        u1 = smoothstep(1.0, 165.0, f)
-        u2 = smoothstep(165.0, 240.0, f)
-        x0 = lerp(lerp(-0.032, -0.048, u1), -0.052, u2)
-        x1 = lerp(lerp(0.042, 0.020, u1), -0.006, u2)
-        return ((x0, -0.013, lerp(-0.036, -0.026, u2)), (x1, 0.013, 0.012))
+        u1 = smoothstep(1.0, 120.0, f)
+        u2 = smoothstep(120.0, 240.0, f)
+        x0 = lerp(lerp(-0.036, -0.048, u1), -0.052, u2)
+        x1 = lerp(lerp(0.104, 0.045, u1), -0.006, u2)
+        return ((x0, -0.013, lerp(-0.054, -0.026, u2)), (x1, 0.013, 0.014))
     if f <= 480.0:
         return ((-0.054, -0.013, -0.026), (-0.008, 0.013, 0.014))
     if f <= 665.0:
-        return ((-0.046, -0.013, -0.030), (0.006, 0.013, 0.012))
-    u = smoothstep(665.0, 815.0, f)
-    return ((lerp(-0.046, -0.054, u), -0.014, lerp(-0.030, -0.102, u)), (lerp(0.006, 0.155, u), 0.014, lerp(0.012, 0.022, u)))
+        sx = min(0.0, slide_x(f))
+        return ((-0.049 + sx, -0.013, -0.030), (0.014, 0.013, 0.014))
+    u = smoothstep(665.0, 755.0, f)
+    return ((lerp(-0.049, -0.054, u), -0.014, lerp(-0.030, -0.115, u)), (lerp(0.014, 0.250, u), 0.014, lerp(0.014, 0.036, u)))

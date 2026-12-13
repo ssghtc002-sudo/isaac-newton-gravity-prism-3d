@@ -1,0 +1,49 @@
+[Script Info]
+Title: how-flashbang-works
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.94,Default,,0,0,0,,Pull a flashbang's
+Dialogue: 0,0:00:00.94,0:00:01.51,Default,,0,0,0,,pin and the
+Dialogue: 0,0:00:01.51,0:00:02.35,Default,,0,0,0,,spring-loaded lever
+Dialogue: 0,0:00:02.35,0:00:02.93,Default,,0,0,0,,snaps away
+Dialogue: 0,0:00:03.13,0:00:04.00,Default,,0,0,0,,A striker sparks
+Dialogue: 0,0:00:04.00,0:00:04.72,Default,,0,0,0,,a fuse burning
+Dialogue: 0,0:00:04.72,0:00:05.38,Default,,0,0,0,,for one and
+Dialogue: 0,0:00:05.38,0:00:06.11,Default,,0,0,0,,a half seconds
+Dialogue: 0,0:00:06.33,0:00:07.55,Default,,0,0,0,,Inside magnesium
+Dialogue: 0,0:00:07.55,0:00:08.29,Default,,0,0,0,,powder flashes
+Dialogue: 0,0:00:08.29,0:00:09.03,Default,,0,0,0,,violently yet
+Dialogue: 0,0:00:09.03,0:00:09.71,Default,,0,0,0,,the steel body
+Dialogue: 0,0:00:09.71,0:00:10.50,Default,,0,0,0,,stays intact
+Dialogue: 0,0:00:10.71,0:00:11.29,Default,,0,0,0,,Not a single
+Dialogue: 0,0:00:11.29,0:00:11.96,Default,,0,0,0,,piece of deadly
+Dialogue: 0,0:00:11.96,0:00:12.72,Default,,0,0,0,,shrapnel flies
+Dialogue: 0,0:00:12.72,0:00:12.90,Default,,0,0,0,,out
+Dialogue: 0,0:00:13.39,0:00:14.37,Default,,0,0,0,,Instead blinding
+Dialogue: 0,0:00:14.37,0:00:15.08,Default,,0,0,0,,light and hot
+Dialogue: 0,0:00:15.08,0:00:15.91,Default,,0,0,0,,gas blast through
+Dialogue: 0,0:00:15.91,0:00:16.64,Default,,0,0,0,,circular side
+Dialogue: 0,0:00:16.64,0:00:17.04,Default,,0,0,0,,holes
+Dialogue: 0,0:00:17.25,0:00:17.97,Default,,0,0,0,,Seven million
+Dialogue: 0,0:00:17.97,0:00:18.98,Default,,0,0,0,,candela instantly
+Dialogue: 0,0:00:18.98,0:00:20.04,Default,,0,0,0,,overloads and bleaches
+Dialogue: 0,0:00:20.04,0:00:20.85,Default,,0,0,0,,your retina turning
+Dialogue: 0,0:00:20.85,0:00:21.47,Default,,0,0,0,,everything pure
+Dialogue: 0,0:00:21.47,0:00:21.76,Default,,0,0,0,,white
+Dialogue: 0,0:00:21.97,0:00:22.51,Default,,0,0,0,,At the same
+Dialogue: 0,0:00:22.51,0:00:24.76,Default,,0,0,0,,instant a 175-decibel
+Dialogue: 0,0:00:24.76,0:00:25.88,Default,,0,0,0,,sound blast slams
+Dialogue: 0,0:00:25.88,0:00:26.49,Default,,0,0,0,,your inner ear
+Dialogue: 0,0:00:26.71,0:00:27.86,Default,,0,0,0,,It violently sloshes
+Dialogue: 0,0:00:27.86,0:00:28.64,Default,,0,0,0,,your balance fluid
+Dialogue: 0,0:00:28.64,0:00:29.29,Default,,0,0,0,,until you drop

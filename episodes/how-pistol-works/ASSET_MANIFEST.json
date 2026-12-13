@@ -1,0 +1,287 @@
+{
+  "episode_slug": "how-pistol-works",
+  "episode_title": "#01 How a Pistol Works (28s)",
+  "lighting_mode": "Mode C - Sunlit Outdoor Tactical Shooting Bench (4K PureSky EXR)",
+  "total_staged_assets_mb": 7.46,
+  "max_budget_mb": 15.0,
+  "zero_blend_files_in_episode_assets": true,
+  "blender_dry_run_verified": true,
+  "blender_version": "5.3.0",
+  "blocked_domains_checked": true,
+  "staged_hero_models": {
+    "pistol_glock_9mm": {
+      "file": "episodes/how-pistol-works/assets/pistol_glock_9mm.glb",
+      "source": "blendkit",
+      "asset_id": "57046a86-0d6b-4253-a105-462afcfe3c26",
+      "catalog_name": "Glock",
+      "license": "royalty_free",
+      "size_mb": 1.396,
+      "mesh_count": 1,
+      "vertices": 24006,
+      "faces": 29270,
+      "bbox_min_m": [-0.1152, -0.2159, -0.0008],
+      "bbox_max_m": [0.0846, 0.0741, 0.0342],
+      "bbox_size_m": [0.1998, 0.29, 0.035],
+      "material_slots": ["Glock"],
+      "notes": "Primary striker-fired 9mm hero (proven in glock-switch-auto & how-silencer-works). Native -Y=muzzle, +X=up, +Z=right; align Euler XYZ (+90, -90, 0) deg * 0.72 -> +X muzzle, -Y cutaway right, +Z up. Run bmesh.ops.remove_doubles(dist=1e-5) to split cleanly into 21 islands (frame 11981f, slide 9566f, barrel 1576f, trigger, trigger_safety, backplate, sights, pins, mag baseplate)."
+    },
+    "pistol_service_9mm": {
+      "file": "episodes/how-pistol-works/assets/pistol_service_9mm.glb",
+      "source": "blendkit",
+      "asset_id": "f88b709c-45fc-4d2b-8e41-438667245c86",
+      "catalog_name": "Service Pistol",
+      "license": "cc_zero",
+      "size_mb": 1.34,
+      "mesh_count": 7,
+      "vertices": 19926,
+      "faces": 19344,
+      "bbox_min_m": [-0.1471, -0.1245, -0.0018],
+      "bbox_max_m": [0.1698, 0.1696, 0.0327],
+      "bbox_size_m": [0.3169, 0.2941, 0.0345],
+      "material_slots": ["service_pistol"],
+      "submeshes": {
+        "service_pistol_pistol_a": {"verts": 5351, "faces": 4946, "size_m": [0.2379, 0.1583, 0.0345]},
+        "service_pistol_slide_a": {"verts": 2443, "faces": 2212, "size_m": [0.1458, 0.0519, 0.0308]},
+        "service_pistol_trigger_a": {"verts": 136, "faces": 126, "size_m": [0.0246, 0.0372, 0.0075]},
+        "service_pistol_hammer_a": {"verts": 294, "faces": 272, "size_m": [0.0192, 0.0182, 0.0045]},
+        "service_pistol_magazine_loaded": {"verts": 8471, "faces": 9094, "size_m": [0.0714, 0.1142, 0.0191]},
+        "service_pistol_magazine_empty": {"verts": 2576, "faces": 1894, "size_m": [0.0712, 0.1129, 0.019]},
+        "service_pistol_bullet": {"verts": 655, "faces": 800, "size_m": [0.0138, 0.0305, 0.0101]}
+      },
+      "notes": "CC0 semi-auto 9mm service pistol with pre-separated slide, frame, trigger, external hammer, loaded magazine (with stacked rounds), empty magazine, and bullet. Ideal for either hammer-fired hero OR borrowing real sculpted 9mm magazines."
+    },
+    "cartridge_9mm_parabellum": {
+      "file": "episodes/how-pistol-works/assets/cartridge_9mm_parabellum.glb",
+      "source": "blendkit",
+      "asset_id": "4f000bdf-e84f-4f94-a880-c105f9ad4560",
+      "catalog_name": "9mm Parabellum",
+      "license": "royalty_free",
+      "size_mb": 0.086,
+      "mesh_count": 4,
+      "vertices": 1355,
+      "faces": 2198,
+      "bbox_min_m": [-0.005, -0.005, 0.0],
+      "bbox_max_m": [0.005, 0.005, 0.0297],
+      "bbox_size_m": [0.01, 0.01, 0.0297],
+      "material_slots": ["BulJacket", "BulCore", "Material.001", "Material.002", "Material.005", "Material.003", "Material.004"],
+      "submeshes": {
+        "bullet": {"verts": 516, "faces": 830, "size_m": [0.009, 0.009, 0.014]},
+        "Casing": {"verts": 493, "faces": 896, "size_m": [0.01, 0.01, 0.0192]},
+        "powder": {"verts": 98, "faces": 124, "size_m": [0.009, 0.009, 0.0127]},
+        "primer": {"verts": 248, "faces": 348, "size_m": [0.005, 0.005, 0.0018]}
+      },
+      "notes": "Real 9x19mm cutaway-ready cartridge with 4 independent meshes (primer, powder charge, brass casing, copper-jacketed bullet)."
+    }
+  },
+  "staged_range_props": {
+    "shooting_bench": {
+      "file": "episodes/how-pistol-works/assets/shooting_bench.glb",
+      "source": "polyhaven",
+      "asset_id": "WoodenTable_03",
+      "catalog_name": "Wooden Table 03",
+      "license": "CC0",
+      "size_mb": 0.635,
+      "mesh_count": 6,
+      "vertices": 3264,
+      "faces": 2298,
+      "bbox_min_m": [-0.6587, -0.2944, 0.0],
+      "bbox_max_m": [0.6681, 0.2809, 0.8301],
+      "bbox_size_m": [1.3269, 0.5753, 0.8301],
+      "material_slots": ["WoodenTable_03"],
+      "notes": "Steel-framed weathered wooden workbench (1.33m x 0.58m x 0.83m) with 4 drawers and side cabinet door, grounded at Z=0."
+    },
+    "ammo_box_steel": {
+      "file": "episodes/how-pistol-works/assets/ammo_box_steel.glb",
+      "source": "blendkit",
+      "asset_id": "204a699e-273b-494a-a567-4f340491a451",
+      "catalog_name": "Ammo Box",
+      "license": "cc_zero",
+      "size_mb": 0.299,
+      "mesh_count": 5,
+      "vertices": 3977,
+      "faces": 4382,
+      "bbox_min_m": [-0.0433, -0.1291, 0.0],
+      "bbox_max_m": [0.0433, 0.1288, 0.1775],
+      "bbox_size_m": [0.0866, 0.2579, 0.1775],
+      "material_slots": ["ammo_box"],
+      "notes": "Real CC0 steel military ammo can with hinged latch and folding carry handle, grounded at Z=0."
+    },
+    "ear_muffs": {
+      "file": "episodes/how-pistol-works/assets/ear_muffs.glb",
+      "source": "blendkit",
+      "asset_id": "0f4a02a2-fccb-4fb7-85b8-a9bede41aeac",
+      "catalog_name": "Headphones KM",
+      "license": "royalty_free",
+      "size_mb": 0.686,
+      "mesh_count": 1,
+      "vertices": 16166,
+      "faces": 27622,
+      "bbox_min_m": [-0.1139, -0.1165, -0.0006],
+      "bbox_max_m": [0.1139, 0.1338, 0.103],
+      "bbox_size_m": [0.2278, 0.2503, 0.1035],
+      "material_slots": ["almohadilla", "soporte", "letras"],
+      "notes": "Over-ear hearing protection muffs (zero-face curves stripped). Rest flat on bench or rotate upright onto range dummy head; shade olive/matte black polycarbonate + foam ear cushions."
+    },
+    "range_cap": {
+      "file": "episodes/how-pistol-works/assets/range_cap.glb",
+      "source": "blendkit",
+      "asset_id": "45e233ff-978b-46c3-80d3-c3757bcbde1e",
+      "catalog_name": "Red Cap",
+      "license": "royalty_free",
+      "size_mb": 0.531,
+      "mesh_count": 1,
+      "vertices": 4328,
+      "faces": 7101,
+      "bbox_min_m": [-0.071, -0.0704, -0.0152],
+      "bbox_max_m": [0.0733, 0.0702, 0.062],
+      "bbox_size_m": [0.1443, 0.1406, 0.0772],
+      "material_slots": ["3DModel_Retopo.008"],
+      "notes": "Sculpted baseball cap for shooting range dummy or bench prop (scale ~1.35x to fit adult cranium; tint olive/navy/khaki)."
+    },
+    "ammo_tray_9mm": {
+      "file": "episodes/how-pistol-works/assets/ammo_tray_9mm.stl",
+      "source": "printables",
+      "asset_id": "232187",
+      "catalog_name": "Ammo Box - 9mm",
+      "license": "Printables CC",
+      "size_mb": 0.096,
+      "mesh_count": 1,
+      "vertices": 916,
+      "faces": 1912,
+      "bbox_min_m": [-30.0, -20.7, 0.0],
+      "bbox_max_m": [43.9, 19.9, 3.2],
+      "bbox_size_m": [73.9, 40.6, 3.2],
+      "material_slots": [],
+      "notes": "STL is in millimeters (73.9 x 40.6 x 3.2 mm); apply scale=(0.001, 0.001, 0.001) on import -> 0.074m x 0.041m x 0.003m 9mm cartridge tray."
+    }
+  },
+  "range_dummy_actor_and_mhclo_outfit": {
+    "rigged_actor_blendkit": {
+      "source": "blendkit",
+      "asset_id": "a748124d-1a85-41f8-859f-77b2f457ac05",
+      "cache_path": "/tmp/studio_cc0_cache/blendkit/a748124d-1a85-41f8-859f-77b2f457ac05.blend",
+      "s3_static_bundle": "s3://sagemaker-ap-southeast-2-444127970371/bundles/static_assets_v1.tar.gz",
+      "notes": "Standard MakeHuman-compatible rigged male actor already cached locally and in S3 static bundle; load via cc0.load_blendkit_model()."
+    },
+    "mhclo_garments": {
+      "shirt_tactical": {
+        "mhclo": "episodes/how-pistol-works/assets/mhclo/shirt_tactical.mhclo",
+        "obj": "episodes/how-pistol-works/assets/mhclo/shirt_tactical.obj",
+        "vertices": 2126,
+        "faces": 2082,
+        "bbox_size_mh": [10.2284, 3.164, 5.7783]
+      },
+      "pants_cargo": {
+        "mhclo": "episodes/how-pistol-works/assets/mhclo/pants_cargo.mhclo",
+        "obj": "episodes/how-pistol-works/assets/mhclo/pants_cargo.obj",
+        "vertices": 4117,
+        "faces": 3854,
+        "bbox_size_mh": [5.4952, 2.7969, 10.3225]
+      },
+      "boots_ankle": {
+        "mhclo": "episodes/how-pistol-works/assets/mhclo/boots_ankle/toigo_ankle_boots_male.mhclo",
+        "obj": "episodes/how-pistol-works/assets/mhclo/boots_ankle/boots_ankle_male.obj",
+        "diffuse": "episodes/how-pistol-works/assets/mhclo/boots_ankle/BootsAnkleM.jpg",
+        "vertices": 2084,
+        "faces": 2060,
+        "bbox_size_mh": [5.1952, 2.9993, 1.917]
+      },
+      "hair_short04": {
+        "mhclo": "episodes/how-pistol-works/assets/mhclo/hair_short04/short04.mhclo",
+        "obj": "episodes/how-pistol-works/assets/mhclo/hair_short04/short04.obj",
+        "diffuse": "episodes/how-pistol-works/assets/mhclo/hair_short04/short04_diffuse.png",
+        "vertices": 865,
+        "faces": 525,
+        "bbox_size_mh": [1.5791, 1.8851, 2.0479]
+      },
+      "safety_glasses": {
+        "mhclo": "episodes/how-pistol-works/assets/mhclo/safety_glasses/spamrakuen_sagerfrogs_glasses_01.mhclo",
+        "obj": "episodes/how-pistol-works/assets/mhclo/safety_glasses/Sagerfrog's_Glasses_01.obj",
+        "source_pack": "glasses01_cc0.zip (MakeHuman CC0)",
+        "vertices": 660,
+        "faces": 642,
+        "bbox_size_mh": [1.4652, 1.4201, 0.393],
+        "notes": "Apply clear ballistic polycarbonate glass shader with LightPath Shadow Ray bypass."
+      }
+    }
+  },
+  "warm_cached_hdris_4k_exr": {
+    "primary_mode_c_sunlit": {
+      "source": "polyhaven",
+      "asset_id": "kloofendal_48d_partly_cloudy_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "size_mb": 75.64,
+      "notes": "Midday sunlit outdoor pure sky with crisp shadows for Mode C tactical shooting range."
+    },
+    "alt_golden_outdoor": {
+      "source": "polyhaven",
+      "asset_id": "kloppenheim_06_puresky",
+      "res": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloppenheim_06_puresky_4k.exr",
+      "size_mb": 73.95
+    }
+  },
+  "warm_cached_pbr_textures_2k": {
+    "metal_plate": {
+      "source": "polyhaven",
+      "asset_id": "metal_plate",
+      "res": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/metal_plate_2k",
+      "use": "Slide/barrel steel base & machined bench hardware"
+    },
+    "gunmetal_dark_steel": {
+      "source": "ambientcg",
+      "asset_id": "Metal046B",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal046B_2K-JPG",
+      "use": "Nitride/Tenifer dark gunmetal slide & barrel wear"
+    },
+    "brass_casing": {
+      "source": "ambientcg",
+      "asset_id": "Metal048A",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal048A_2K-JPG",
+      "use": "9mm cartridge brass casing & copper jacket highlight"
+    },
+    "machined_internals_steel": {
+      "source": "ambientcg",
+      "asset_id": "Metal032",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal032_2K-JPG",
+      "use": "Polished/brushed CNC striker, trigger bar, feed ramp, recoil guide rod"
+    },
+    "concrete_range_pad": {
+      "source": "polyhaven",
+      "asset_id": "concrete_floor_worn_001",
+      "res": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_floor_worn_001_2k",
+      "use": "Shooting line concrete slab"
+    },
+    "range_dirt_ground": {
+      "source": "polyhaven",
+      "asset_id": "dirt_floor",
+      "res": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/dirt_floor_2k",
+      "use": "Outdoor range dirt & impact berm (also aerial_rocks_04_2k cached)"
+    },
+    "weathered_bench_wood": {
+      "source": "polyhaven",
+      "asset_id": "wood_table_worn",
+      "res": "2k",
+      "license": "CC0",
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/wood_table_worn_2k",
+      "use": "Weathered shooting bench planks & target stands"
+    }
+  }
+}
