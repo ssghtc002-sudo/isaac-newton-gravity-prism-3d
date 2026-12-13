@@ -22,7 +22,7 @@ _set_val = HMB.set_val_node
 def _make_neck_ring_mesh(name: str, mats: dict[str, Any], rng: random.Random) -> Any:
     """Recognizable broken emerald bottle neck collar & beaded mouth lip (`220-310deg` arc, jagged lower break)."""
     mesh = bpy.data.meshes.new(name)
-    mesh.materials.append(mats["bottle_glass"]); mesh.materials.append(mats["glass_shard_edge"])
+    mesh.materials.append(mats["glass_shard_body"]); mesh.materials.append(mats["glass_shard_edge"])
     bm, segs, rings = bmesh.new(), 20, 7
     arc = rng.uniform(math.radians(220.0), math.radians(310.0))
     go, gi = [], []
@@ -59,7 +59,7 @@ def _make_curved_shard_mesh(name: str, mats: dict[str, Any], rng: random.Random,
     if kind == "neck_ring":
         return _make_neck_ring_mesh(name, mats, rng)
     mesh = bpy.data.meshes.new(name)
-    mesh.materials.append(mats["bottle_glass"])      # slot 0: curved outer/inner emerald glass face
+    mesh.materials.append(mats["glass_shard_body"])  # slot 0: glossy dark-emerald glass face (ZERO black clump/confetti)
     mesh.materials.append(mats["glass_shard_edge"])  # slot 1: crisp glinting fractured emerald edge
     bm = bmesh.new()
     taper = 0.0
@@ -144,163 +144,186 @@ def _build_glass_shards(col: Any, mats: dict[str, Any]) -> list[Any]:
     return shards
 
 
-def _build_liquid_sheets_and_ligaments(col: Any, mats: dict[str, Any], rng: random.Random) -> list[Any]:
-    """Thin undulating translucent gasoline splash sheets + beaded droplet spray arcs (ZERO opaque spaghetti!)."""
-    f_hit, f_ign, imp = C.EV["glass_shatter"], C.EV["fireball_ignite"], Vector(C.WALL_IMPACT_POS)
-    kfs = sorted(set(list(range(f_hit, f_ign + 1, 12)) + [f_hit, 900, 960, C.EV["vapor_cloud_bloom"], f_ign]))
-    bm_sheets, bm_spray = bmesh.new(), bmesh.new()
-
-    # 16 separate broken thin undulating translucent liquid fan sheets peeling off concrete wall
-    for si in range(16):
-        a_ctr = (2.0 * math.pi * si / 16.0) + rng.uniform(-0.10, 0.10)
-        a_span = rng.uniform(0.16, 0.30)
-        r_max, x_curl = rng.uniform(0.24, 0.48), rng.uniform(0.11, 0.24)
-        ph, n_u, n_v = rng.uniform(0.0, 6.28), 8, 6
-        grid = []
-        for ui in range(n_u):
-            u = ui / (n_u - 1)
-            row = []
-            for vi in range(n_v):
-                v = vi / (n_v - 1)
-                a = a_ctr + (v - 0.5) * a_span * (0.75 + 0.55 * u)
-                edge_j = 0.72 + 0.28 * math.sin(v * math.pi) + 0.14 * math.sin(v * 9.0 + ph) * u
-                rad = C.lerp(0.045, r_max, u ** 0.85) * edge_j
-                px = -0.016 - x_curl * (u ** 1.38) + 0.012 * math.sin(u * 6.5 + v * 4.0 + ph) * u
-                row.append(bm_sheets.verts.new((px, rad * math.cos(a), rad * math.sin(a))))
-            grid.append(row)
-        for ui in range(n_u - 1):
-            for vi in range(n_v - 1):
-                bm_sheets.faces.new((grid[ui][vi], grid[ui][vi + 1], grid[ui + 1][vi + 1], grid[ui + 1][vi]))
-
-    # 28 fine beaded radial droplet spray streaks (detached glistening beads, ZERO thick spaghetti ribbons!)
-    for li in range(28):
-        az = (2.0 * math.pi * li / 28.0) + rng.uniform(-0.12, 0.12)
-        reach, x_pull, ph = rng.uniform(0.26, 0.64), rng.uniform(0.12, 0.34), rng.uniform(0.0, 6.28)
-        for k in range(9):
-            u = (k + 0.5) / 9.0
-            r_cur = 0.10 + reach * u + rng.uniform(-0.018, 0.018)
-            ang = az + 0.12 * math.sin(u * 4.5 + ph) * u
-            px = -0.024 - x_pull * (u ** 1.35) + rng.uniform(-0.012, 0.012)
-            rad = rng.uniform(0.0014, 0.0034) * (1.25 - 0.55 * u)
-            bmesh.ops.create_icosphere(
-                bm_spray, subdivisions=1, radius=rad,
-                matrix=Matrix.Translation((px, r_cur * math.cos(ang), r_cur * math.sin(ang))) @ Matrix.Diagonal((1.6, 0.85, 0.85, 1.0)),
-            )
-
-    objs = []
-    for nm, bm, s_peak in (("VFX_Fuel_Splash_Core", bm_sheets, 1.02), ("VFX_Fuel_Ligaments", bm_spray, 1.15)):
-        ob = HMF._finish_mesh(col, nm, bm, mats["fuel_mist_droplet"])
-        ob.location = imp
-        if nm == "VFX_Fuel_Splash_Core":
-            sol = ob.modifiers.new("Sheet_Thin_Film", "SOLIDIFY"); sol.thickness = 0.0014
-        SA.keyframe_visibility(ob, ((f_hit, C.EV["vapor_cloud_bloom"] + 45),), total_frames=C.TOTAL_FRAMES)
-        for f in kfs:
-            if f > C.EV["vapor_cloud_bloom"] + 45: continue
-            mr = C.shatter_and_vapor_cloud_state(float(f))["mist_r_m"]
-            evap = 1.0 - 0.76 * C.smoothstep(float(C.EV["mist_atomize"] + 24), float(C.EV["vapor_cloud_bloom"] + 40), float(f))
-            sc = max(0.10, (0.34 + mr * s_peak) * evap)
-            ob.scale = (sc, sc, sc); ob.keyframe_insert("scale", frame=f)
-        objs.append(ob)
-    return objs
+import hero_molotov_flight_vfx as HMFV
 
 
 def _build_fuel_mist_droplets(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """Thin undulating translucent liquid sheets + 672 fine glistening 0.9-2.6mm micro-droplets + backlit mist veil."""
+    """Subdivided organic splash crown + curling ligaments + 864 velocity-streaked varied-scale amber fuel droplets."""
     rng = random.Random(210953)
-    out_objs = _build_liquid_sheets_and_ligaments(col, mats, rng)
+    out_objs = HMFV.build_liquid_sheets_and_ligaments(col, mats, rng)
     f_hit, f_ign, imp = C.EV["glass_shatter"], C.EV["fireball_ignite"], Vector(C.WALL_IMPACT_POS)
-    kfs = sorted(set(list(range(f_hit, f_ign + 11, 12)) + [f_hit, 960, C.EV["vapor_cloud_bloom"], C.EV["wick_vapor_touch"], f_ign + 10]))
+    kfs = sorted(set(
+        list(range(f_hit, f_ign + 11, 10))
+        + list(range(948, 974, 2))
+        + [f_hit, 960, C.EV["vapor_cloud_bloom"], C.EV["wick_vapor_touch"], f_ign + 10]
+    ))
 
-    # 48 radial mini-clusters * 14 droplets = 672 fine glistening translucent micro-droplets (location-only!)
+    # 48 velocity-aligned radial clusters * 14 smooth spherical droplets (fade smoothly on ground contact & evaporation — ZERO cornmeal puddle dots!)
     for ci in range(48):
+        az, el, spd = rng.uniform(-1.38, 1.38), rng.uniform(-0.68, 0.72), rng.uniform(0.32, 1.48)
+        vx, vy, vz = -abs(math.cos(el) * math.cos(az)) * spd - 0.12, math.cos(el) * math.sin(az) * spd * 0.95, math.sin(el) * spd * 0.92
+        rot_q = Vector((vx, vy, vz)).normalized().to_track_quat("X", "Z").to_euler()
         bm = bmesh.new()
-        for _ in range(14):
-            off = Vector((rng.uniform(-0.048, 0.048), rng.uniform(-0.056, 0.056), rng.uniform(-0.056, 0.056)))
-            rad = rng.uniform(0.0009, 0.0026)
-            bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rad, matrix=Matrix.Translation(off) @ Matrix.Diagonal((1.38, 0.92, 0.92, 1.0)))
-        ob = HMF._finish_mesh(col, f"VFX_Fuel_Droplets_{ci:02d}", bm, mats["fuel_mist_droplet"])
-        SA.keyframe_visibility(ob, ((f_hit, f_ign + 10),), total_frames=C.TOTAL_FRAMES)
+        for di in range(14):
+            off = Vector((rng.uniform(-0.058, 0.058), rng.uniform(-0.054, 0.054), rng.uniform(-0.054, 0.054)))
+            rad = rng.uniform(0.0028, 0.0052) if di < 3 else rng.uniform(0.0011, 0.0028)
+            elong = rng.uniform(1.15, 1.55) if di < 5 else rng.uniform(1.02, 1.28)
+            bmesh.ops.create_icosphere(
+                bm, subdivisions=2, radius=rad,
+                matrix=Matrix.Translation(off) @ Matrix.Diagonal((elong, 0.94, 0.94, 1.0)),
+            )
+        ob = HMF._finish_mesh(col, f"VFX_Fuel_Droplets_{ci:02d}", bm, mats["fuel_mist_droplet"], smooth=True)
+        ob.rotation_euler = rot_q
+        SA.keyframe_visibility(ob, ((f_hit, 1205),), total_frames=C.TOTAL_FRAMES)
 
-        az, el, spd = rng.uniform(-1.38, 1.38), rng.uniform(-0.68, 0.72), rng.uniform(0.30, 1.32)
-        vx, vy, vz = -abs(math.cos(el) * math.cos(az)) * spd - 0.10, math.cos(el) * math.sin(az) * spd * 0.95, math.sin(el) * spd * 0.92
         for f in kfs:
+            if f > 1205: continue
             mr = C.shatter_and_vapor_cloud_state(float(f))["mist_r_m"]
-            ob.location = Vector((
-                min(C.WALL_X - 0.055, imp.x + vx * (0.06 + mr * 1.26)),
-                imp.y + vy * (0.06 + mr * 1.26),
-                max(0.055, imp.z + vz * (0.06 + mr * 1.26)),
-            ))
-            ob.keyframe_insert("location", frame=f)
+            burst_u = (f - f_hit) / float(C.FPS)
+            reach = 0.06 + mr * 1.32 + 0.08 * burst_u
+            z_cur = imp.z + vz * reach - 0.14 * burst_u * burst_u
+            ob.location = Vector((min(C.WALL_X - 0.055, imp.x + vx * reach), imp.y + vy * reach, max(0.06, z_cur)))
+            gnd_fade = C.smoothstep(0.14, 0.34, z_cur)
+            evap_fade = 1.0 - C.smoothstep(1060.0, 1200.0, float(f))
+            sc = max(0.001, gnd_fade * evap_fade)
+            ob.scale = (sc, sc, sc)
+            ob.keyframe_insert("location", frame=f); ob.keyframe_insert("scale", frame=f)
         out_objs.append(ob)
 
-    # Shimmering fine backlit aerosol mist spray veil cone (f=874..1280)
-    bm_v = bmesh.new()
-    for vi in range(6):
-        HMF._add_cauliflower_lobe(bm_v, (-0.16 - 0.08 * vi, rng.uniform(-0.18, 0.18), rng.uniform(-0.16, 0.16)),
-                                  (0.20, 0.34, 0.32), subdiv=2, amp=0.16, freq=3.2 + 0.3 * vi, seed=vi * 1.7)
-    veil = HMF._finish_mesh(col, "VFX_Aerosol_Mist_Veil", bm_v, mats["vapor_cloud"])
-    veil.location = imp
-    SA.keyframe_visibility(veil, ((f_hit, C.EV["bgm_silence_start"]),), total_frames=C.TOTAL_FRAMES)
-    for f in [k for k in kfs if k <= C.EV["bgm_silence_start"]]:
-        mr = C.shatter_and_vapor_cloud_state(float(f))["mist_r_m"]
-        sc = 0.25 + mr * 1.15
-        veil.scale = (sc, sc, sc); veil.keyframe_insert("scale", frame=f)
-    out_objs.append(veil)
+    # Shimmering suspended gasoline micro-droplets localized 0.05..0.88m off wet impact wall (hides cleanly at f=1358!)
+    bm_aero = bmesh.new()
+    for ai in range(300):
+        ax, ay, az = rng.uniform(-0.88, -0.05), rng.uniform(-0.68, 0.68), rng.uniform(-0.46, 0.58)
+        if math.hypot(ax + 0.44, ay * 0.92, az * 0.95) > 0.68: continue
+        r_a = rng.uniform(0.0014, 0.0029)
+        bmesh.ops.create_icosphere(bm_aero, subdivisions=1, radius=r_a, matrix=Matrix.Translation((ax, ay, az)))
+    aero = HMF._finish_mesh(col, "VFX_Aerosol_Suspended_Spray", bm_aero, mats["fuel_mist_droplet"], smooth=True)
+    aero.location = imp
+    f_aero0, f_aero1 = 980, C.EV["wick_vapor_touch"] + 14  # f=1356: fully consumed BEFORE f=1368!
+    SA.keyframe_visibility(aero, ((f_aero0, f_aero1),), total_frames=C.TOTAL_FRAMES)
+    for f in sorted(set(list(range(f_aero0, f_aero1 + 1, 16)) + [1215, C.EV["wick_vapor_touch"], f_aero1])):
+        vr = max(0.32, C.shatter_and_vapor_cloud_state(float(f))["vapor_r_m"])
+        sc = 0.52 + 0.44 * vr
+        aero.scale = (sc, sc, sc)
+        aero.location = Vector((C.WALL_X - 0.04, 0.0, imp.z + 0.04 * vr))
+        aero.keyframe_insert("scale", frame=f); aero.keyframe_insert("location", frame=f)
+    out_objs.append(aero)
     return out_objs
 
 
 def _build_tumbling_wick(col: Any, mats: dict[str, Any], local_roots: dict[str, Any], lights: dict[str, Any]) -> dict[str, Any]:
-    """Curved fluttering tumbling rag with buoyant velocity-aligned flame & ember wake (|NDC X|<=0.78 on f=1215)."""
+    """Limp matte damp burlap rag + billowing curved AgX amber-orange flame tail + 24 crisp sparks (hides f=1356!)."""
     f_hit, f_ign = C.EV["glass_shatter"], C.EV["fireball_ignite"]
+    f_rag_end = C.EV["wick_vapor_touch"] + 14  # f=1356: fully engulfed & hidden BEFORE frame 1368!
     t_root = bpy.data.objects.new("VFX_Tumbling_Wick_Root", None)
     t_root.empty_display_type, t_root.empty_display_size = "PLAIN_AXES", 0.05
     col.objects.link(t_root)
 
-    t_mat = mats["cotton_wick"].copy()
-    t_mat.name = "Mat_Cotton_Wick_Tumbling"
+    t_mat = mats["tumbling_burlap_rag"]
     MM.bind_material_coord_object(t_mat, t_root, "Wick_Coord")
     t_wick = HMB.build_cotton_wick_mesh(col, "VFX_Tumbling_Wick", t_mat, parent=t_root, curved_tumble=True)
-    SA.keyframe_visibility(t_wick, ((f_hit, f_ign + 14),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(t_wick, ((f_hit, f_rag_end),), total_frames=C.TOTAL_FRAMES)
 
     flame_root = local_roots["wick"]
-    t_flame = HMB.build_wick_flame_mesh(col, "VFX_Wick_Flame_Tumbling", mats["wick_flame"], parent=flame_root)
+    tf_mat = mats["tumbling_wick_flame"]
+    t_flame = HMB.build_wick_flame_mesh(col, "VFX_Wick_Flame_Tumbling", tf_mat, parent=flame_root, tumbling=True)
     t_soot = HMB._build_wick_soot_curl(col, "VFX_Wick_Soot_Tumbling", mats["wick_soot_curl"], parent=flame_root)
-    SA.keyframe_visibility(t_flame, ((f_hit, f_ign + 12),), total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(t_soot, ((f_hit, f_ign + 12),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(t_flame, ((f_hit, f_rag_end),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(t_soot, ((f_hit, f_rag_end),), total_frames=C.TOTAL_FRAMES)
 
     wick_light = lights.get("wick_practical")
-    kfs = sorted(set(list(range(f_hit, f_ign + 15, 4)) + [f_hit, 1215, 1250, C.EV["bgm_silence_start"], C.EV["bgm_resume"], C.EV["wick_vapor_touch"], f_ign, f_ign + 14]))
+    kb_tw = t_wick.data.shape_keys.key_blocks if (t_wick.data.shape_keys is not None) else {}
+    kb_tf = t_flame.data.shape_keys.key_blocks if (t_flame.data.shape_keys is not None) else {}
+    kfs = sorted(set(list(range(f_hit, f_rag_end + 1, 4)) + [f_hit, 960, 1080, 1180, 1215, 1250, C.EV["bgm_silence_start"], C.EV["bgm_resume"], C.EV["wick_vapor_touch"], f_rag_end, f_rag_end + 2]))
     for f in kfs:
         tw = C.tumbling_wick_state(float(f))
-        tw_n = C.tumbling_wick_state(float(min(f_ign + 14, f + 2)))
+        tw_n = C.tumbling_wick_state(float(min(f_rag_end, f + 2)))
         t_s = f / float(C.FPS)
         pos, rot, g = Vector(tw["pos"]), math.radians(tw["rot_deg"]), tw["flame_gain"]
         vel = Vector(tw_n["pos"]) - pos
+        b2c = C.smoothstep(1080.0, 1180.0, float(f))
         t_root.location = pos
-        t_root.rotation_euler = Euler((0.18 * math.sin(t_s * 5.0), rot, 0.22 * math.cos(t_s * 4.2)), "XYZ")
+        t_root.rotation_euler = Euler((0.20 * math.sin(t_s * 5.0) + 0.34 * b2c, rot + math.radians(66.0) * b2c, 0.24 * math.cos(t_s * 4.2) - 0.32 * b2c), "XYZ")
         t_root.keyframe_insert("location", frame=f)
         t_root.keyframe_insert("rotation_euler", frame=f)
+        if "B2C_Drape" in kb_tw:
+            kb_tw["B2C_Drape"].value = b2c
+            kb_tw["B2C_Drape"].keyframe_insert("value", frame=f)
 
-        # Anchor flame to burning rag tip & stream upward along blended buoyancy (+Z) + opposite flight drag (-vel)
-        tip_off = t_root.rotation_euler.to_matrix() @ Vector((-0.014, 0.0, 0.072))
+        tip_off = t_root.rotation_euler.to_matrix() @ Vector((-0.014, 0.0, 0.086))
         tip_pos = pos + tip_off
-        drag_dir = (-vel.normalized() * 0.42) if vel.length > 1e-4 else Vector((-0.25, 0.0, 0.0))
-        stream_dir = (Vector((0.0, 0.0, 1.0)) + drag_dir).normalized()
+        boost = C.smoothstep(1060.0, 1215.0, float(f))
+        drag_dir = (-vel.normalized() * 0.45) if vel.length > 1e-4 else Vector((-0.36, 0.0, 0.16))
+        # Keep f<=1080 (0960) 100% bit-identical; on Beat-2C lift flame into splayed buoyant upward-left tongues clear of tripod light!
+        s_orig = (Vector((C.lerp(-0.24, -0.56, boost), -0.06 * boost, C.lerp(0.95, 0.80, boost))) + 0.35 * drag_dir).normalized()
+        stream_dir = s_orig.lerp(Vector((-0.36, -0.04, 0.93)).normalized(), b2c).normalized()
         flame_root.location = tip_pos
         flame_root.rotation_euler = stream_dir.to_track_quat("Z", "Y").to_euler()
-        flame_root.scale = (1.08 * g, 1.08 * g, 1.28 * g)
+        sc_xy = C.lerp(C.lerp(0.84, 1.18, boost), 0.94, b2c)
+        sc_z = C.lerp(C.lerp(0.88, 1.32, boost), 1.08, b2c)
+        flame_root.scale = (sc_xy, sc_xy, sc_z)
         for prop in ("location", "rotation_euler", "scale"):
             flame_root.keyframe_insert(prop, frame=f)
-        _set_val(mats["wick_flame"], "Flame_Phase", t_s * 2.2, frame=f)
-        _set_val(mats["wick_soot_curl"], "Flame_Phase", t_s * 1.9, frame=f)
-        _set_val(mats["wick_flame"], "Flame_Gain", 1.12 * g, frame=f)
+        if "Flicker_A" in kb_tf:
+            kb_tf["Flicker_A"].value = 0.85 * math.sin(t_s * 6.8 + 0.5)
+            kb_tf["Flicker_B"].value = 0.78 * math.cos(t_s * 9.4 + 1.1)
+            kb_tf["Flicker_C"].value = 0.65 * math.sin(t_s * 12.2)
+            kb_tf["Wind_Sweep"].value = C.lerp(C.lerp(0.28, 0.68, boost), 0.16, b2c)
+            if "B2C_Fork" in kb_tf:
+                kb_tf["B2C_Fork"].value = b2c
+            for sk_nm in ("Flicker_A", "Flicker_B", "Flicker_C", "Wind_Sweep", "B2C_Fork"):
+                if sk_nm in kb_tf:
+                    kb_tf[sk_nm].keyframe_insert("value", frame=f)
+        _set_val(tf_mat, "Flame_Phase", t_s * 3.1, frame=f)
+        _set_val(mats["wick_soot_curl"], "Flame_Phase", t_s * 2.1, frame=f)
+        _set_val(tf_mat, "Flame_Gain", C.lerp(C.lerp(0.92, 1.08, boost), 0.88, b2c), frame=f)
+        _set_val(tf_mat, "B2C_Blend", b2c, frame=f)
+        _set_val(t_mat, "B2C_Char_Boost", b2c, frame=f)
         if wick_light is not None:
-            fade = 1.0 - C.smoothstep(float(f_ign), float(f_ign + 14), float(f))
-            wick_light.location = Vector((tip_pos.x, -0.04, tip_pos.z + 0.05))
+            fade = 1.0 - C.smoothstep(float(C.EV["wick_vapor_touch"] + 2), float(f_rag_end), float(f))
+            wick_light.location = Vector((tip_pos.x - 0.05 * b2c, tip_pos.y - 0.16, tip_pos.z + 0.08 + 0.06 * b2c))
             wick_light.keyframe_insert("location", frame=f)
-            wick_light.data.energy = (44.0 * g + 38.0 * C.smoothstep(float(C.EV["wick_vapor_touch"] - 8), float(f_ign), float(f))) * fade
+            wick_light.data.energy = (C.lerp(16.5, 9.5, b2c) * g) * fade
             wick_light.data.keyframe_insert("energy", frame=f)
-    return {"root": t_root, "wick": t_wick, "flame": t_flame, "soot": t_soot}
+
+    # 38 crisp glowing amber-orange embers/sparks (Em 34) in a rich curved wake trailing behind the tumbling flame tail!
+    rng_s = random.Random(211215)
+    sp_mesh = bpy.data.meshes.new("Mesh_Tumble_Wick_Spark")
+    sp_mesh.materials.append(mats["tumble_ember_spark"])
+    bms = bmesh.new()
+    bmesh.ops.create_icosphere(bms, subdivisions=1, radius=0.0028, matrix=Matrix.Diagonal((4.0, 0.85, 0.85, 1.0)))
+    for fc in bms.faces: fc.smooth = True
+    bms.to_mesh(sp_mesh); bms.free()
+    f_sp0, f_sp1 = 910, C.EV["wick_vapor_touch"] + 16  # f=1358: hides cleanly 10 frames BEFORE locked 1368!
+    kfs_sp = sorted(set(list(range(f_sp0, f_sp1 + 1, 8)) + [960, 1215, C.EV["wick_vapor_touch"], f_sp1]))
+    t_sparks = []
+    for si in range(38):
+        so = bpy.data.objects.new(f"VFX_Wick_Tumble_Spark_{si:02d}", sp_mesh)
+        col.objects.link(so)
+        SA.keyframe_visibility(so, ((f_sp0, f_sp1),), total_frames=C.TOTAL_FRAMES)
+        # 30 embers stream backward-upward in a curved swirling wake behind the flame tail (-X/+Z); 8 flick toward vapor (+X)
+        is_wake = (si < 30)
+        dx = rng_s.uniform(-0.74, -0.05) if is_wake else rng_s.uniform(0.06, 0.44)
+        dy = rng_s.uniform(-0.18, 0.22)
+        dz = rng_s.uniform(0.08, 0.62) if is_wake else rng_s.uniform(-0.12, 0.34)
+        swirl = rng_s.uniform(-0.12, 0.12)
+        ph, per = rng_s.uniform(0.0, 1.0), rng_s.uniform(34.0, 62.0)
+        sc0 = rng_s.uniform(0.85, 1.55)
+        for f in kfs_sp:
+            u = ((float(f - f_sp0) / per) + ph) % 1.0
+            wp = Vector(C.tumbling_wick_state(float(f))["pos"])
+            arc_x = dx * (u ** 0.88) + swirl * math.sin(u * 5.2 + si)
+            arc_y = dy * u + 0.04 * math.cos(u * 4.6 - si)
+            arc_z = 0.06 + dz * (u ** 0.92) - 0.14 * u * u
+            pos = Vector((min(C.WALL_X - 0.10, wp.x + arc_x), wp.y + arc_y, max(0.24, wp.z + arc_z)))
+            vel = Vector((dx * 0.9, dy, dz * 0.9 - 0.28 * u))
+            so.location = pos
+            so.rotation_euler = (vel.normalized() if vel.length > 1e-4 else Vector((-1.0, 0.0, 0.3))).to_track_quat("X", "Z").to_euler()
+            sc = max(0.02, sc0 * (max(0.0, math.sin(math.pi * C.clamp(u, 0.04, 0.96))) ** 0.65))
+            so.scale = (sc, sc, sc)
+            for pr in ("location", "rotation_euler", "scale"): so.keyframe_insert(pr, frame=f)
+        t_sparks.append(so)
+    return {"root": t_root, "wick": t_wick, "flame": t_flame, "soot": t_soot, "sparks": t_sparks}
 
 
 def build_molotov_shatter_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any], lights: dict[str, Any]) -> dict[str, Any]:

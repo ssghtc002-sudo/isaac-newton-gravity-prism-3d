@@ -33,22 +33,25 @@ ERA_SLOPE_DEG = 60.0  # 60° obliquity to horizontal incoming shaped-charge jet
 ERA_FLYER_THICK_MM = 12.0  # Bold 12mm chamfered 3D hardened steel flyer plates
 ERA_EXPLOSIVE_THICK_MM = 9.6  # High-contrast golden C-4/RDX explosive sheet sandwiched between steel plates
 JET_AXIS_Z = 1.350
-BEAT1_IMPACT_Z = 1.600  # Strikes broad sloped M1A2 turret cheek (strictly above turret ring & below 120mm barrel!)
-JET_START_X = -4.850  # 4.83m dynamic incoming RPG-7 streak across desert proving ground
+BEAT1_IMPACT_Z = 1.680  # Strikes sloped M1A2 turret cheek directly (+0.37m above driver periscope, +0.24m clear of barrel!)
+RPG_YAW_DEG = 30.0      # Angled +30 deg into +X/+Y directly into sloped turret cheek normal (-0.30, -0.84, +0.45)
+BEAT1_HIT_PT: tuple[float, float, float] = (0.3440, -0.0669, 1.6800)
+RPG_DIR: tuple[float, float, float] = (0.8660254, 0.5000000, 0.0)
+JET_START_X = -4.850  # 4.60m dynamic incoming RPG-7 streak across desert proving ground
 JET_IMPACT_X = -0.024
 JET_SPEED_MACH = 25.0  # >8,500 m/s solid hypervelocity copper shaped-charge spear
 FLYER_VELOCITY_MS = 1000.0  # ~1 km/s violent outward & lateral flyer-plate acceleration across jet path
 PROVE_BERM_Y = 16.0
 
-# Beat 1A-1B Heroic Front-3/4 M1A2 Abrams Pose: angled glacis, 120mm gun, dark tracks & broad turret cheek at (0.02, 0, 1.60)
+# Beat 1A-1B Heroic Front-3/4 M1A2 Abrams Pose: angled glacis, 120mm gun & sloped turret cheek at BEAT1_HIT_PT
 BEAT1_MBT_LOC: tuple[float, float, float] = (0.610, 1.170, 0.000)
 BEAT1_MBT_ROT_Z_DEG = -58.0
 BEAT1_MBT_SCALE = 0.88
-RPG_START_X = -4.850
-RPG_STRIKE_X = -0.024
+RPG_START_X = -3.640
+RPG_STRIKE_X = 0.335
 
 BRAND_MARK = "ERA // GOYAL S MO"
-BRAND_LOCAL_OFFSET: tuple[float, float, float] = (-0.0342, 0.000, 0.004)  # Centered on bolt-free flat front armor panel
+BRAND_LOCAL_OFFSET: tuple[float, float, float] = (-0.0338, 0.000, 0.004)  # Flush flat stencil on bolt-free front armor panel
 
 # 4 Cinematic Beats (60 fps, 1800 frames = 30.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -134,21 +137,29 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
     return t * t * (3.0 - 2.0 * t)
 
 
-def rpg_nose_x_at(f: float) -> float:
-    """Incoming RPG-7 nose world X streaking 4.83m w/ ballistic slow-mo ramp f=35..55 onto sloped M1A2 turret cheek."""
+def rpg_nose_pos_at(f: float) -> tuple[float, float, float]:
+    """Incoming RPG-7 nose 3D world position streaking directly INTO sloped M1A2 turret cheek (+0.37m above periscope)."""
     f_hit, f_slow = float(EV["rpg_nose_strike"]), 35.0
     if f <= f_slow:
         u = clamp((f - 1.0) / max(1.0, f_slow - 1.0), 0.0, 1.0)
-        return lerp(RPG_START_X, -0.580, u ** 0.92)
-    if f <= f_hit:
+        dist = lerp(4.60, 0.56, u ** 0.92)
+    elif f <= f_hit:
         v = clamp((f - f_slow) / max(1.0, f_hit - f_slow), 0.0, 1.0)
-        return lerp(-0.580, RPG_STRIKE_X, 1.0 - (1.0 - v) ** 1.28)
-    # Piezo nose stands flush against sloped turret cheek while solid-cutaway warhead fires Mach-25 copper spear (f=55..268)
-    return lerp(RPG_STRIKE_X, -0.008, smoothstep(f_hit, 108.0, f))
+        dist = lerp(0.56, 0.016, 1.0 - (1.0 - v) ** 1.25)
+    else:
+        # Piezo nose seated flush against sloped M1A2 turret cheek while firing Mach-25 hypersonic copper jet (f=55..268)
+        dist = lerp(0.016, 0.008, smoothstep(f_hit, 118.0, f))
+    hx, hy, hz = BEAT1_HIT_PT
+    dx, dy, dz = RPG_DIR
+    return (hx - dist * dx, hy - dist * dy, hz - dist * dz)
+
+
+def rpg_nose_x_at(f: float) -> float:
+    return rpg_nose_pos_at(f)[0]
 
 
 def era_sandwich_and_flyer_state(f: float) -> dict[str, float]:
-    """In-place ERA cutaway, bright detonation flash & monotonic 3D twin-flyer travel (ZERO reversal, ZERO clip)."""
+    """In-place ERA cutaway, bright detonation flash & monotonic 3D twin-flyer travel (ZERO overlap w/ adjacent bricks!)."""
     f_op, f_cl, f_det = float(EV["cutaway_open"]), float(EV["cutaway_close"]), float(EV["era_detonate"])
     cutaway = smoothstep(f_op, f_op + 24.0, f) * (1.0 - smoothstep(f_cl - 24.0, f_cl, f))
     if f < f_det:
@@ -165,9 +176,9 @@ def era_sandwich_and_flyer_state(f: float) -> dict[str, float]:
     return {
         "cutaway": cutaway, "explosive_flash": clamp(flash, 0.0, 1.0),
         "outer_disp_m": 0.435 * u_fly,   # 43.5cm outward normal (-X_loc)
-        "outer_lat_m": -0.115 * u_fly,   # -11.5cm along-plane -> 45.0cm total travel sweeping across Z=1.35!
-        "inner_disp_m": 0.068 * u_fly,   # 6.8cm inward normal (+X_loc, strictly clear of RHA at +0.105)
-        "inner_lat_m": -0.185 * u_fly,   # -18.5cm lateral shear (-Z_loc) cleanly inside unobstructed blast channel!
+        "outer_lat_m": -0.105 * u_fly,   # -10.5cm along-plane -> 44.8cm total travel sweeping across Z=1.35!
+        "inner_disp_m": 0.068 * u_fly,   # 6.8cm inward normal (+X_loc, slams cleanly against recessed RHA face)
+        "inner_lat_m": -0.024 * u_fly,   # Strictly inside center brick cavity (ZERO overlap w/ adjacent intact bricks!)
         "u_fly": u_fly, "plate_normal_x": -0.866, "plate_normal_z": 0.500,
     }
 
@@ -177,11 +188,11 @@ def copper_spear_kinematics(f: float) -> dict[str, float]:
     f_fir, f_prc = float(EV["copper_spear_fire"]), float(EV["outer_plate_pierce"])
     f_det, f_chp = float(EV["era_detonate"]), float(EV["copper_jet_chop"])
     if f <= 268.0:
-        # Launches straight out of collapsing copper cone inside solid-cutaway PG-7V warhead into sloped turret cheek!
+        # Signed travel along RPG_DIR from BEAT1_HIT_PT: fires straight from seated PG-7V nose INTO sloped cheek!
         u = clamp((f - f_fir) / max(1.0, 268.0 - f_fir), 0.0, 1.0)
-        tip_x = lerp(-0.08, 0.24, u ** 0.65)
-        jlen = lerp(0.18, 0.44, smoothstep(f_fir - 3.0, 185.0, f))
-        return {"tip_x": tip_x, "jet_len": jlen, "intact": 1.0, "scatter": 0.0}
+        tip_s = lerp(0.03, 0.36, u ** 0.65)
+        jlen = lerp(0.24, 0.44, smoothstep(f_fir - 3.0, 155.0, f))
+        return {"tip_x": tip_s, "jet_len": jlen, "intact": 1.0, "scatter": 0.0}
     if f <= 478.0:
         if f <= 316.0:
             tip_x = lerp(-0.24, 0.050, clamp((f - 269.0) / 47.0, 0.0, 1.0))
@@ -200,7 +211,7 @@ def copper_spear_kinematics(f: float) -> dict[str, float]:
         return {"tip_x": lerp(JET_IMPACT_X, -0.004, u_in), "jet_len": 0.50, "intact": 1.0, "scatter": 0.0}
     od = era_sandwich_and_flyer_state(f)["outer_disp_m"]
     outer_face_x = (-0.019 - od) / 0.8660254
-    tip_x = outer_face_x + 0.016
+    tip_x = outer_face_x + 0.014
     scatter = smoothstep(f_det + 14.0, f_chp + 40.0, f)
     return {"tip_x": tip_x, "jet_len": 0.52, "intact": 1.0 - 0.35 * scatter, "scatter": scatter}
 
@@ -218,32 +229,32 @@ def hull_payoff_state(f: float) -> dict[str, float]:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -Y looking +Y (SSOT)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1A-1B (1..268): Heroic front-3/4 low-angle Abrams (glacis, turret cheek, 120mm gun, dark tracks) -> tight PG-7V cutaway macro!
-    (1.0,    (-4.78, -3.72, 1.38), (-4.82, 0.05, 1.60), 34.0, 3.8, -0.8),
-    (35.0,   (-2.08, -3.95, 1.40), (-0.42, 0.12, 1.56), 34.0, 3.8, -0.4),
-    (54.0,   (-1.90, -3.90, 1.42), (-0.02, 0.16, 1.58), 35.0, 3.8, -0.3),
-    (108.0,  (-0.54, -1.96, 1.62), (-0.15, 0.00, 1.60), 44.0, 3.8,  0.0),
-    (188.0,  (-0.48, -1.94, 1.62), (-0.15, 0.00, 1.60), 45.0, 3.8,  0.1),
-    (268.0,  (-0.42, -1.90, 1.62), (-0.15, 0.00, 1.60), 45.0, 3.8,  0.2),
+    # Beat 1A-1B (1..268): Tight 65-82mm 3-Plane Macro (RPG streaking into sloped cheek -> piezo strike -> Mach-25 jet!)
+    (1.0,    (-4.52, -5.85, 1.62), (-3.88, -2.50, 1.68), 65.0, 3.6, -1.0),
+    (35.0,   (-1.02, -3.72, 1.64), (-0.16, -0.34, 1.68), 66.0, 3.6, -0.6),
+    (54.0,   (-0.56, -3.12, 1.66), ( 0.14, -0.18, 1.68), 72.0, 3.6, -0.3),
+    (108.0,  (-0.32, -2.64, 1.67), ( 0.18, -0.15, 1.68), 78.0, 3.8,  0.0),
+    (188.0,  (-0.28, -2.58, 1.67), ( 0.20, -0.14, 1.68), 80.0, 3.8,  0.1),
+    (268.0,  (-0.24, -2.52, 1.67), ( 0.22, -0.13, 1.68), 82.0, 3.8,  0.2),
     # Beat 1C (269..478): Thick dark charcoal-gunmetal 140mm RHA plate cutaway + glowing molten bore tunnel & exit slag
     (269.0,  (-0.62, -2.24, 1.46), ( 0.12, 0.00, 1.35), 45.0, 3.6,  0.0),
     (360.0,  (-0.52, -2.02, 1.44), ( 0.14, 0.00, 1.35), 48.0, 3.6, -0.3),
     (478.0,  (-0.42, -1.88, 1.42), ( 0.16, 0.00, 1.35), 50.0, 3.6,  0.2),
-    # Beat 2A (479..688): Closer front-3/4 deep NATO olive ERA bricks + bold bolt-free "ERA // GOYAL S MO" stencil!
-    (479.0,  (-1.08, -1.94, 1.50), ( 0.02, 0.00, 1.34), 48.0, 3.8,  0.0),
-    (560.0,  (-0.96, -1.78, 1.47), ( 0.01, 0.00, 1.34), 52.0, 3.8, -0.2),
-    (688.0,  (-0.76, -1.76, 1.44), ( 0.01, 0.00, 1.34), 52.0, 3.8,  0.0),
-    # Beat 2B (689..900): Crisp in-place CNC sandwich cutaway (Steel - Golden C-4/RDX - Steel) w/ sequential highlights
+    # Beat 2A (479..688): Squarer front-3/4 CARC olive bolted ERA array (all 5 columns framed) + razor-sharp "ERA // GOYAL S MO" stencil!
+    (479.0,  (-1.46, -1.68, 1.56), ( 0.03, 0.14, 1.34), 43.0, 4.0,  0.0),
+    (560.0,  (-1.38, -1.56, 1.55), ( 0.02, 0.13, 1.34), 45.0, 4.0, -0.2),
+    (688.0,  (-1.12, -1.58, 1.48), ( 0.01, 0.06, 1.34), 49.0, 4.0,  0.0),
+    # Beat 2B (689..900): Crisp in-place CNC sandwich cutaway (Machined Steel - Glowing Amber Core - Steel)
     (689.0,  (-0.16, -1.64, 1.39), (-0.01, 0.00, 1.34), 60.0, 4.0,  0.3),
     (790.0,  (-0.14, -1.56, 1.38), (-0.01, 0.00, 1.34), 62.0, 4.0,  0.5),
     (900.0,  (-0.14, -1.60, 1.39), (-0.01, 0.00, 1.34), 60.0, 4.0,  0.0),
-    # Beat 3 (901..1524): Pierce -> high-contrast amber-gold + volcanic soot blast -> +24° azimuth 3D twin steel flyer faces!
+    # Beat 3 (901..1524): Pierce -> directional amber-gold blast -> volumetric dark smoke + sheared tumbling copper slugs!
     (901.0,  (-0.28, -2.06, 1.42), (-0.08, 0.02, 1.34), 50.0, 3.6, -0.3),
     (1008.0, (-0.54, -2.18, 1.45), (-0.10, 0.02, 1.34), 45.0, 3.8,  0.4),
     (1188.0, (-1.38, -2.22, 1.54), (-0.14, 0.03, 1.32), 40.0, 4.2, -0.3),
     (1380.0, (-1.46, -2.32, 1.54), (-0.14, 0.03, 1.32), 38.0, 4.2,  0.2),
     (1524.0, (-1.52, -2.40, 1.52), (-0.14, 0.03, 1.32), 37.0, 4.2,  0.0),
-    # Beat 4 (1525..1800): Heroic front-3/4 sunlit reveal of blown-away center ERA cassette, intact dark RHA & CARC M1A2
+    # Beat 4 (1525..1800): Heroic front-3/4 sunlit reveal of scorched blown ERA cavity, welded A-frame RHA & CARC M1A2
     (1525.0, (-1.68, -2.48, 1.54), ( 0.10, 0.10, 1.30), 40.0, 3.8, -0.3),
     (1680.0, (-2.04, -2.84, 1.65), ( 0.15, 0.14, 1.32), 38.0, 3.8,  0.2),
     (1800.0, (-2.34, -3.18, 1.76), ( 0.18, 0.16, 1.34), 36.0, 3.8,  0.0),
@@ -285,14 +296,15 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Active hero focus AABB per beat for 8-corner 9:16 framing QA."""
     if f <= 55.0:
-        nx = rpg_nose_x_at(f)
-        return ((nx - 0.56, -0.08, BEAT1_IMPACT_Z - 0.28), (min(0.32, nx + 0.22), 0.12, BEAT1_IMPACT_Z + 0.26))
+        nx, ny, nz = rpg_nose_pos_at(f)
+        return ((nx - 0.34, ny - 0.20, nz - 0.18), (nx + 0.14, ny + 0.08, nz + 0.18))
     if f <= 268.0:
-        return ((-0.42, -0.06, BEAT1_IMPACT_Z - 0.11), (0.12, 0.06, BEAT1_IMPACT_Z + 0.11))
+        hx, hy, hz = BEAT1_HIT_PT
+        return ((hx - 0.36, hy - 0.22, hz - 0.12), (hx + 0.08, hy + 0.06, hz + 0.12))
     if f <= 478.0:
         return ((-0.16, -0.09, 1.18), (0.38, 0.09, 1.52))
     if f <= 688.0:
-        return ((-0.22, -0.10, 1.16), (0.28, 0.14, 1.54))
+        return ((-0.20, -0.10, 1.16), (0.24, 0.14, 1.54))
     if f <= 900.0:
         return ((-0.12, -0.07, 1.21), (0.16, 0.07, 1.49))
     if f <= 1524.0:

@@ -228,12 +228,12 @@ def _place_glb_dressing(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         for ci in range(2):
             _dup_root(col, cb0, f"Cinder_South_{row}_{ci}", (5.98, -2.52 - ci * block_l - (0.14 if row % 2 else 0.0), row * block_h), (0.0, 0.0, 90.0))
 
-    bl0 = _import_glb(col, "concrete_barrier_low.glb", "Perimeter_Barrier_0", (-2.40, 4.95, 0.0))
-    for i, (bx, by, rz) in enumerate(((-0.75, 4.95, 0.0), (0.90, 4.95, 0.0), (2.55, 4.95, 0.0), (4.20, 4.95, 0.0), (-3.75, 2.55, 76.0), (6.38, -4.65, 90.0)), 1):
+    bl0 = _import_glb(col, "concrete_barrier_low.glb", "Perimeter_Barrier_0", (-2.40, 4.95, 0.0), override_mat=mats["concrete_pilaster"])
+    for i, (bx, by, rz) in enumerate(((-2.35, 5.35, 10.0), (3.15, 5.25, 0.0), (4.45, 5.05, 0.0), (5.55, 4.95, 0.0), (-3.75, 2.55, 76.0), (6.38, -4.65, 90.0)), 1):
         _dup_root(col, bl0, f"Perimeter_Barrier_{i}", (bx, by, 0.0), (0.0, 0.0, rz))
 
     sb0 = _import_glb(col, "sandbag_barricade.glb", "Sandbag_Berm_0", (-1.60, 3.85, 0.0), (0.0, 0.0, 8.0), override_mat=mats["sandbag_burlap"])
-    for i, (sx, sy, rz) in enumerate(((1.70, 4.05, -6.0), (4.45, 3.75, -18.0), (5.72, -4.25, 72.0)), 1):
+    for i, (sx, sy, rz) in enumerate(((2.45, 4.35, -6.0), (4.45, 3.75, -18.0), (5.72, -4.25, 72.0)), 1):
         _dup_root(col, sb0, f"Sandbag_Berm_{i}", (sx, sy, 0.0), (0.0, 0.0, rz))
 
     # Strip circular photogrammetry pancake skirt BEFORE duplicating so ONLY jagged 3D rubble emerges from ground!
@@ -257,10 +257,20 @@ def _place_glb_dressing(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     for i in range(1, 15): _dup_root(col, fn0, f"Fence_Back_{i}", (-5.60 + i * 0.934, 6.45, 0.0))
     for i in range(12): _dup_root(col, fn0, f"Fence_Right_{i}", (7.85, 5.95 - i * 0.934, 0.0), (0.0, 0.0, 90.0))
 
+    # Continuous nocturnal concrete range retaining wall + soft 2600K bokeh behind bottle (ZERO pitch-black void box on 0054/0300/0620!)
+    _make_bevel_box(col, "Range_Back_Retaining_Wall", (0.80, 7.55, 1.32), (17.0, 0.35, 2.64), mats["concrete_pilaster"], 0.015)
+    for bi, (bx, bz) in enumerate(((-0.95, 1.62), (-0.36, 1.88), (0.42, 1.76), (1.05, 1.54))):
+        _make_bevel_box(col, f"Range_Bokeh_Lamp_{bi}", (bx, 6.28, bz), (0.075, 0.04, 0.075), mats["floodlight_glass"], 0.008)
+
+    # Mid-range yardage stanchions + subtle dim 2600K beacon markers (Z=2.52m, non-competing on f=0855)
+    for idx, sx in enumerate((2.35, 3.45, 4.55)):
+        _make_bevel_box(col, f"Range_Stanchion_{idx}", (sx, 5.55, 1.38), (0.08, 0.08, 2.76), mats["fence_galv_steel"], 0.008)
+        _make_bevel_box(col, f"Range_Beacon_{idx}", (sx, 5.49, 2.52), (0.09, 0.04, 0.06), mats["floodlight_glass"], 0.005)
+
     wl_l = _import_glb(col, "tripod_worklight.glb", "Tripod_Worklight_Left", (-1.35, 3.15, 0.0), (0.0, 0.0, -24.0),
                        slot_map={"flood_lights_glass": mats["floodlight_glass"]})
     wl_r = _dup_root(col, wl_l, "Tripod_Worklight_Right", (4.25, 4.15, 0.0), (0.0, 0.0, 36.0))
-    wl_m = _dup_root(col, wl_l, "Tripod_Worklight_Mid", (1.65, 5.25, 0.0), (0.0, 0.0, 15.0))
+    wl_m = _dup_root(col, wl_l, "Tripod_Worklight_Mid", (2.65, 5.45, 0.0), (0.0, 0.0, 15.0))
     return {"target_barrier": t0, "cinder_proto": cb0, "rubble_proto": rb0, "rubble_stripped_faces": stripped_n, "fence_proto": fn0, "worklights": (wl_l, wl_r, wl_m)}
 
 
@@ -271,49 +281,54 @@ def _aim_obj(obj: Any, target: VEC3) -> None:
 def _build_mode_d_lights(col: Any) -> dict[str, Any]:
     lights: dict[str, Any] = {}
     sun_d = bpy.data.lights.new("Light_Dusk_Rim_Sun", type="SUN")
-    sun_d.color, sun_d.energy, sun_d.angle = (0.48, 0.68, 1.0), 0.48, math.radians(2.2)
+    sun_d.color, sun_d.energy, sun_d.angle = (0.48, 0.68, 1.0), 0.42, math.radians(2.2)
     sun = bpy.data.objects.new("Light_Dusk_Rim_Sun", sun_d); sun.location = Vector((-4.5, 6.5, 7.5))
     _aim_obj(sun, (2.5, 0.0, 1.2)); col.objects.link(sun); lights["dusk_sun"] = sun
 
-    for name, loc, tgt, col_rgb, en, sz, sz_y in (
-        ("Light_Dusk_Sky_Fill", (2.4, -5.8, 5.2), (2.4, 0.5, 1.3), (0.36, 0.54, 0.94), 34.0, 6.0, 0.0),
-        ("Light_Bottle_Rim_Area", (-1.45, 1.15, 1.85), (0.0, 0.0, 1.48), (0.64, 0.84, 1.0), 42.0, 0.07, 0.95),
-        ("Light_Bottle_Backlight", (0.55, 0.95, 1.65), (0.0, 0.0, 1.42), (1.0, 0.86, 0.62), 62.0, 1.10, -1.0),
-        ("Light_Launcher_Steel_Graze", (0.58, -0.82, 1.18), (0.0, 0.0, 1.33), (0.66, 0.86, 1.0), 54.0, 0.16, 0.85),
+    # AREA lights: ALL visible_camera=False, visible_glossy=False, visible_transmission=False (ZERO vertical mirror-bar slicing GOYAL S MO!)
+    for name, loc, tgt, col_rgb, en, sz, sz_y, gloss in (
+        ("Light_Dusk_Sky_Fill", (2.4, -5.8, 5.2), (2.4, 0.5, 1.3), (0.36, 0.54, 0.94), 32.0, 6.0, 0.0, False),
+        ("Light_Bottle_Rim_Area", (-1.45, 1.15, 1.85), (0.0, 0.0, 1.48), (0.64, 0.84, 1.0), 62.0, 0.08, 0.95, False),
+        ("Light_Bottle_Backlight", (0.08, 0.72, 1.48), (0.0, 0.0, 1.46), (1.0, 0.68, 0.22), 185.0, 0.65, -1.0, False),
+        ("Light_Launcher_Steel_Graze", (0.52, -0.78, 1.06), (0.0, 0.0, 1.18), (0.72, 0.80, 0.94), 42.0, 0.22, 0.72, False),
+        ("Light_Bg_Range_Wash", (0.20, 4.40, 2.55), (0.20, 7.40, 1.35), (1.0, 0.56, 0.20), 135.0, 3.80, 1.40, False),
     ):
         ld = bpy.data.lights.new(name, type="AREA"); ld.color, ld.energy, ld.size = col_rgb, en, sz
-        if sz_y > 0.0:
-            ld.shape, ld.size_y = "RECTANGLE", sz_y
-        elif sz_y < 0.0:
-            ld.shape = "DISK"
+        if sz_y > 0.0: ld.shape, ld.size_y = "RECTANGLE", sz_y
+        elif sz_y < 0.0: ld.shape = "DISK"
         lo = bpy.data.objects.new(name, ld); lo.location = Vector(loc)
-        lo.visible_camera = False
-        lo.visible_glossy = (name == "Light_Bottle_Rim_Area")
-        lo.visible_transmission = False
+        lo.visible_camera = lo.visible_transmission = False; lo.visible_glossy = gloss
         _aim_obj(lo, tgt); col.objects.link(lo); lights[name] = lo
 
-    # Cool grazing SPOT accent across "GOYAL S MO" glass emboss + broad feathered worklights (ZERO circular wall disc!)
-    for name, loc, tgt, col_rgb, en, deg, rad, blend in (
-        ("Light_Bottle_Emboss_Graze", (-0.46, -0.62, 1.58), (0.0, -0.036, 1.466), (0.82, 0.94, 1.0), 44.0, 32.0, 0.030, 0.48),
-        ("Light_Worklight_Left_Spot", (-1.32, 3.05, 1.57), (0.0, 0.0, 1.42), (1.0, 0.68, 0.34), 145.0, 92.0, 0.28, 0.85),
-        ("Light_Worklight_Right_Spot", (4.22, 4.05, 1.57), (4.85, 0.30, 0.65), (1.0, 0.72, 0.42), 78.0, 122.0, 0.48, 0.96),
-        ("Light_Worklight_Mid_Spot", (1.68, 5.15, 1.57), (0.40, 0.0, 1.25), (1.0, 0.68, 0.34), 95.0, 94.0, 0.32, 0.88),
-        ("Light_Bottle_Throw_Rim", (2.0, 1.05, 2.55), (2.4, 0.0, 1.85), (0.78, 0.90, 1.0), 0.0, 38.0, 0.08, 0.46),
+    # SPOT lights: ALL visible_camera=False; front bottle/clamp spots have visible_glossy=False (rely on 4K HDRI for curved glass!)
+    for name, loc, tgt, col_rgb, en, deg, rad, blend, gloss in (
+        ("Light_Bottle_Emboss_Graze", (-0.46, -0.62, 1.58), (0.0, -0.036, 1.466), (0.88, 0.92, 0.96), 42.0, 34.0, 0.055, 0.56, False),
+        ("Light_Launcher_Clamp_Rim", (-0.58, -0.62, 1.12), (0.0, 0.0, 1.24), (0.68, 0.80, 0.96), 34.0, 34.0, 0.08, 0.58, False),
+        ("Light_Worklight_Left_Spot", (-1.32, 3.05, 1.57), (0.0, 0.0, 1.42), (1.0, 0.58, 0.22), 115.0, 92.0, 0.28, 0.85, False),
+        ("Light_Worklight_Right_Spot", (4.22, 4.05, 1.57), (4.85, 0.30, 0.65), (1.0, 0.60, 0.24), 68.0, 122.0, 0.48, 0.96, False),
+        ("Light_Worklight_Mid_Spot", (2.60, 5.35, 1.57), (1.40, 0.0, 1.35), (1.0, 0.58, 0.22), 76.0, 94.0, 0.32, 0.88, False),
+        ("Light_Bottle_Throw_Rim", (2.0, 0.95, 2.35), (2.4, 0.0, 1.85), (1.0, 0.72, 0.28), 0.0, 46.0, 0.10, 0.52, True),
     ):
         sd = bpy.data.lights.new(name, type="SPOT"); sd.color, sd.energy = col_rgb, en
         sd.spot_size, sd.spot_blend, sd.shadow_soft_size = math.radians(deg), blend, rad
         so = bpy.data.objects.new(name, sd); so.location = Vector(loc)
-        if name == "Light_Worklight_Right_Spot":
-            so.visible_glossy = False
+        so.visible_camera = False; so.visible_glossy = gloss
+        so.visible_transmission = (name == "Light_Bottle_Throw_Rim")
         _aim_obj(so, tgt); col.objects.link(so); lights[name] = so
     lights["throw_rim"] = lights["Light_Bottle_Throw_Rim"]
 
+    # ALL POINT lights: visible_camera=False, visible_glossy=False, visible_transmission=False (ZERO white porch-light orb!)
     for key, name, loc, en, rad, rgb in (
-        ("wick_practical", "Light_Wick_Practical", (0.0, 0.0, 1.72), 28.0, 0.025, (1.0, 0.44, 0.08)),
-        ("fireball_practical", "Light_Fireball_Practical", (5.80, 0.0, 1.55), 0.0, 1.18, (1.0, 0.36, 0.035)),
+        ("wick_practical", "Light_Wick_Practical", (0.0, -0.04, 1.74), 5.0, 0.045, (1.0, 0.38, 0.05)),
+        ("vapor_backlight", "Light_Vapor_Backlight", (5.32, 0.68, 1.98), 0.0, 0.46, (1.0, 0.76, 0.42)),
+        ("fireball_practical", "Light_Fireball_Practical", (5.65, 0.0, 1.55), 0.0, 0.30, (1.0, 0.34, 0.04)),
+        ("fireball_ground_fill", "Light_Fireball_Ground_Fill", (4.85, -0.65, 0.82), 0.0, 0.42, (1.0, 0.34, 0.04)),
+        ("fireball_yard_bounce", "Light_Fireball_Yard_Bounce", (3.85, 1.45, 1.40), 0.0, 0.55, (1.0, 0.34, 0.04)),
     ):
         pd = bpy.data.lights.new(name, type="POINT"); pd.color, pd.energy, pd.shadow_soft_size = rgb, en, rad
         po = bpy.data.objects.new(name, pd); po.location = Vector(loc)
+        po.visible_camera = False
+        po.visible_glossy = po.visible_transmission = (key == "vapor_backlight")
         col.objects.link(po); lights[key] = po
     return lights
 

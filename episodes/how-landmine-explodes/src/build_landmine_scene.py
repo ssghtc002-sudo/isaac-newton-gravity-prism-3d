@@ -232,12 +232,15 @@ def _print_dry_run_telemetry(built: dict[str, Any]) -> int:
                 collisions.append(f"f=1215: boot-to-sandbag clearance {bd:.3f}m < 0.25m")
         if f == 1465 and boots_obj and helmet_obj:
             hd_b = _min_mesh_dist(helmet_obj, boots_obj, deps)
+            hl = arm_obj.matrix_world @ arm_obj.pose.bones["hand_fk.L"].tail
+            hr = arm_obj.matrix_world @ arm_obj.pose.bones["hand_fk.R"].tail
+            hd_h = min((helmet_obj.location - hl).length, (helmet_obj.location - hr).length)
             pz = dummy_d["pivot"].location.z
-            el_z = (arm_obj.matrix_world @ arm_obj.pose.bones["forearm_fk.L"].head).z
-            er_z = (arm_obj.matrix_world @ arm_obj.pose.bones["forearm_fk.R"].head).z
-            extra = f" | pivZ={pz:.2f}m | helm_boot={hd_b:.3f}m | elbowsZ=({el_z:.2f},{er_z:.2f})"
+            extra = f" | pivZ={pz:.2f}m | helm_boot={hd_b:.3f}m | helm_hand={hd_h:.3f}m"
             if hd_b < 0.55:
                 collisions.append(f"f=1465: helmet-to-boot dist {hd_b:.3f}m < 0.55m")
+            if hd_h < 0.30:
+                collisions.append(f"f=1465: helmet-to-hand dist {hd_h:.3f}m < 0.30m")
         pose = C.camera_pose_at(float(f))
         cam_pos, tgt_pos = cam.matrix_world.translation.copy(), Vector(pose["tgt"])
         ray_v = tgt_pos - cam_pos

@@ -20,7 +20,7 @@ ASSET_IDS: dict[str, str] = {
     "pbr_asphalt": "asphalt_02",
     "pbr_launcher_steel": "Metal049A",
     "pbr_launcher_machined": "Metal038",
-    "pbr_wick_cloth": "terry_cloth",
+    "pbr_wick_cloth": "rough_linen",
     "pbr_sandbag": "rough_linen",
 }
 
@@ -176,7 +176,7 @@ def tumble_slosh_state(f: float) -> dict[str, float]:
     if f < f_toss:
         return {"tilt": clamp(cutaway_and_headspace_state(f)["slosh_deg"] / 3.0, -0.9, 0.9), "surge": 0.0}
     u = clamp((f - f_toss) / max(1.0, f_hit - f_toss), 0.0, 1.0)
-    rad = math.radians(lerp(-18.0, -290.0, u))
+    rad = math.radians(lerp(-18.0, -745.0, u))
     tilt = clamp(math.sin(rad) * 1.15 + 0.35 * math.sin(u * 10.5), -1.0, 1.0)
     surge = smoothstep(0.0, 0.22, u) * (0.68 + 0.32 * abs(math.cos(rad)))
     return {"tilt": tilt, "surge": clamp(surge, 0.0, 1.0)}
@@ -196,10 +196,10 @@ def bottle_kinematics_at(f: float) -> dict[str, Any]:
         p0 = (0.300 * math.sin(rad0), 0.0, 1.02 + 0.300 * math.cos(rad0))
         x = lerp(p0[0], WALL_IMPACT_POS[0], u)
         z = lerp(p0[2], WALL_IMPACT_POS[2], u) + 0.64 * math.sin(math.pi * u)
-        pitch = lerp(-18.0, -290.0, u)  # Crisp readable end-over-end tumble for sharp hero tracking
+        pitch = lerp(-18.0, -745.0, u)  # Dramatic ~2-turn toss (-40 deg diagonal at f=855)
         arm_deg = lerp(-18.0, 42.0, smoothstep(0.0, 0.28, u))
         return {"pos": (x, 0.0, z), "pitch_deg": pitch, "intact": True, "arm_deg": arm_deg}
-    return {"pos": WALL_IMPACT_POS, "pitch_deg": -290.0, "intact": False, "arm_deg": 42.0}
+    return {"pos": WALL_IMPACT_POS, "pitch_deg": -745.0, "intact": False, "arm_deg": 42.0}
 
 
 def bottle_center_at(f: float) -> tuple[float, float, float]:
@@ -215,37 +215,41 @@ def shatter_and_vapor_cloud_state(f: float) -> dict[str, float]:
     if f < f_hit:
         return {"shard_r_m": 0.0, "mist_r_m": 0.0, "vapor_r_m": 0.0, "vapor_op": 0.0, "time_scale": 1.0}
     u_sh = clamp((f - f_hit) / max(1.0, float(EV["bgm_resume"]) - f_hit), 0.0, 1.0)
-    shard_r = 0.05 + 0.92 * (1.0 - (1.0 - u_sh) ** 1.65)
-    mist_r = 0.04 + 0.78 * smoothstep(0.0, 0.55, u_sh)
-    u_vp = smoothstep(f_vap - 45.0, float(EV["bgm_silence_start"]), f)
-    vapor_r = 0.18 + 1.02 * u_vp
-    vapor_op = u_vp * (1.0 - smoothstep(f_ign, f_ign + 24.0, f))
+    shard_r = 0.11 + 0.94 * (1.0 - (1.0 - u_sh) ** 1.85)
+    mist_r = 0.05 + 0.78 * smoothstep(0.0, 0.55, u_sh)
+    u_vp = smoothstep(1010.0, 1130.0, f)
+    vapor_r = 0.32 + 1.02 * smoothstep(1010.0, 1280.0, f)
+    vapor_op = u_vp * (1.0 - smoothstep(f_ign - 14.0, f_ign + 16.0, f))
     time_scale = 0.02 if f < float(EV["bgm_resume"]) else lerp(0.02, 1.0, smoothstep(float(EV["bgm_resume"]), f_ign, f))
     return {"shard_r_m": shard_r, "mist_r_m": mist_r, "vapor_r_m": vapor_r, "vapor_op": vapor_op, "time_scale": time_scale}
 
 
 def tumbling_wick_state(f: float) -> dict[str, Any]:
-    """Tumbling flaming rag rebounds 0.76m off wall at f=1215, then arcs cleanly into mid-air vapor rim (5.65, 1.35) at f=1342."""
+    """Tumbling flaming rag rebounds cleanly to front-left vapor rim (5.06,-0.32,1.48) at f=1215, then plunges into cloud at f=1342."""
     f_hit, f_tch, f_ign = float(EV["glass_shatter"]), float(EV["wick_vapor_touch"]), float(EV["fireball_ignite"])
     if f < f_hit:
         bk = bottle_kinematics_at(f)
         p, rad = bk["pos"], math.radians(bk["pitch_deg"])
         return {"pos": (p[0] + BOTTLE_H_M * math.sin(rad), 0.0, p[2] + BOTTLE_H_M * math.cos(rad)), "rot_deg": bk["pitch_deg"], "flame_gain": 1.0}
-    rad0 = math.radians(-290.0)
+    rad0 = math.radians(-745.0)
     wx0, wz0 = min(WALL_X - 0.16, WALL_IMPACT_POS[0] + 0.10 * math.sin(rad0)), WALL_IMPACT_POS[2] + 0.10 * math.cos(rad0)
-    # Rebound cleanly to X = 5.44 (0.76m off wall) at f=1215, then swing into vapor rim (5.65, 1.35) at f=1342
+    # Rebound cleanly to outer edge of golden vapor cloud (5.06, -0.32, 1.48) at f=1215, then plunge into cloud core (5.64, -0.02, 1.38) at f=1342
     if f <= 1215.0:
         u1 = clamp((f - f_hit) / max(1.0, 1215.0 - f_hit), 0.0, 1.0)
-        wx = lerp(wx0, WALL_X - 0.76, 1.0 - (1.0 - u1) ** 1.55)
-        wz = lerp(wz0, 1.46, u1) + 0.14 * math.sin(math.pi * u1)
+        wx = lerp(wx0, 5.06, 1.0 - (1.0 - u1) ** 1.55)
+        wy = lerp(0.0, -0.32, smoothstep(0.0, 0.85, u1))
+        wz = lerp(wz0, 1.48, u1) + 0.15 * math.sin(math.pi * u1)
     else:
         u2 = clamp((f - 1215.0) / max(1.0, f_tch - 1215.0), 0.0, 1.25)
-        wx = lerp(WALL_X - 0.76, 5.65, smoothstep(0.0, 1.0, u2))
-        wz = lerp(1.46, 1.35, u2) + 0.04 * math.sin(math.pi * clamp(u2, 0.0, 1.0))
+        wx = lerp(5.06, 5.64, smoothstep(0.0, 1.0, u2))
+        wy = lerp(-0.32, -0.02, smoothstep(0.0, 1.0, u2))
+        wz = lerp(1.48, 1.38, u2) + 0.04 * math.sin(math.pi * clamp(u2, 0.0, 1.0))
+    w_b2c = smoothstep(1080.0, 1200.0, f) * (1.0 - smoothstep(1260.0, f_tch, f))
+    wx, wy, wz = wx + 0.14 * w_b2c, wy + 0.04 * w_b2c, wz - 0.07 * w_b2c
     u = clamp((f - f_hit) / max(1.0, f_ign - f_hit), 0.0, 1.0)
-    rot = -290.0 - 230.0 * u
-    gain = 1.0 + 0.55 * smoothstep(f_tch - 12.0, f_ign, f)
-    return {"pos": (wx, 0.0, wz), "rot_deg": rot, "flame_gain": gain}
+    rot = -745.0 - 245.0 * u
+    gain = 1.0 + 0.45 * smoothstep(f_tch - 12.0, f_ign, f)
+    return {"pos": (wx, wy, wz), "rot_deg": rot, "flame_gain": gain}
 
 
 def fireball_and_wall_burn_state(f: float) -> dict[str, float]:
@@ -267,21 +271,23 @@ def fireball_and_wall_burn_state(f: float) -> dict[str, float]:
 
 # 9:16 Cinema Camera Knots synced 100% with `cinema_camera._SHOT_KNOTS` — strictly -Y looking +Y
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1 (1..828): Continuous unbroken macro glide — Wick Hook -> Transparent Glass Headspace -> Pre-Toss (ZERO cut at 194!)
-    (1.0,    ( 0.03, -1.68, 1.51),  ( 0.00, 0.0, 1.500), 82.0, 2.8, -0.4),
-    (110.0,  (-0.02, -1.62, 1.505), ( 0.00, 0.0, 1.492), 84.0, 3.0, -0.1),
-    (215.0,  (-0.14, -1.64, 1.495), ( 0.00, 0.0, 1.475), 82.0, 3.4,  0.3),
-    (360.0,  (-0.20, -1.64, 1.490), ( 0.00, 0.0, 1.470), 82.0, 3.6,  0.5),
-    (540.0,  ( 0.14, -1.64, 1.490), ( 0.00, 0.0, 1.470), 80.0, 3.6, -0.2),
-    (680.0,  ( 0.22, -1.67, 1.490), ( 0.00, 0.0, 1.470), 78.0, 3.6, -0.4),
-    (828.0,  ( 0.10, -1.78, 1.490), ( 0.04, 0.0, 1.472), 72.0, 3.4,  0.0),
-    # Shot 2A–2C (829..1323): 72mm hero-locked tracking throw -> shatter (f=960) -> vapor cloud & wick (f=1215)
-    (829.0,  (-0.05, -2.05, 1.52), ( 0.05, 0.0, 1.44), 72.0, 3.4, -0.4),
+    # Beat 1 (1..828): Establishing (82mm) -> Full Cutaway (78mm @ f=300) -> Dramatic Bottleneck/Wick Macro (92mm @ f=620) -> Pullback (72mm @ 828)
+    (1.0,    ( 0.04, -1.66, 1.505), ( 0.00, 0.0, 1.495), 82.0, 2.8, -0.4),
+    (120.0,  (-0.02, -1.66, 1.508), ( 0.00, 0.0, 1.496), 81.5, 3.0, -0.1),
+    (194.0,  (-0.06, -1.72, 1.512), ( 0.00, 0.0, 1.498), 80.0, 3.2,  0.2),
+    (300.0,  (-0.14, -1.84, 1.515), ( 0.00, 0.0, 1.500), 78.0, 3.6,  0.6),
+    (540.0,  (-0.06, -1.82, 1.518), ( 0.00, 0.0, 1.502), 78.0, 3.6,  0.2),
+    (595.0,  ( 0.11, -1.06, 1.648), ( 0.00, 0.0, 1.635), 88.0, 5.6, -0.6),
+    (620.0,  ( 0.14, -1.02, 1.652), ( 0.00, 0.0, 1.638), 88.0, 5.6, -0.8),
+    (725.0,  ( 0.12, -1.06, 1.646), ( 0.00, 0.0, 1.634), 86.0, 5.6, -0.5),
+    (828.0,  ( 0.08, -1.86, 1.495), ( 0.04, 0.0, 1.478), 72.0, 3.4,  0.0),
+    # Shot 2A–2C (829..1323): 72mm tighter hero track -> shatter (f=960) -> aerosol vapor cloud & wick (f=1215)
+    (829.0,  (-0.12, -2.02, 1.50), (-0.06, 0.0, 1.46), 72.0, 4.4, -0.4),
     (874.0,  ( 5.42, -3.55, 1.54), ( 5.88, 0.0, 1.48), 58.0, 3.4,  0.4),
     (960.0,  ( 5.46, -3.65, 1.52), ( 5.86, 0.0, 1.47), 60.0, 3.4,  0.6),
     (1157.0, ( 5.06, -5.05, 1.58), ( 5.62, 0.0, 1.58), 50.0, 3.4,  0.3),
     (1323.0, ( 4.86, -5.35, 1.58), ( 5.58, 0.0, 1.60), 46.0, 3.6,  0.0),
-    # Shot 3A–3B (1324..1560): 3D cauliflower AgX fireball, rolling volcanic soot & unclipped wall stencil
+    # Shot 3A–3B (1324..1560): Incandescent vapor flash -> grounded roaring wall/asphalt inferno & unclipped stencil
     (1324.0, ( 4.78, -5.45, 1.54), ( 5.52, 0.0, 1.50), 46.0, 3.6,  0.2),
     (1409.0, ( 4.10, -6.25, 1.48), ( 5.42, 0.0, 1.42), 42.0, 3.8, -0.3),
     (1485.0, ( 3.45, -7.35, 1.44), ( 5.34, 0.0, 1.38), 38.0, 4.0, -0.2),
@@ -319,11 +325,15 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     """Active hero focus AABB per beat for 8-corner 9:16 framing QA."""
     if f <= 194.0:
         return ((-0.055, -0.050, 1.32), (0.055, 0.050, 1.70))
+    if f <= 540.0:
+        return ((-0.052, -0.046, 1.32), (0.052, 0.046, 1.76))
+    if f <= 760.0:
+        return ((-0.032, -0.030, 1.56), (0.032, 0.030, 1.75))
     if f <= 828.0:
-        return ((-0.052, -0.048, 1.32), (0.052, 0.048, 1.69))
+        return ((-0.052, -0.048, 1.34), (0.052, 0.048, 1.72))
     if f <= 873.0:
         p = bottle_center_at(f)
-        return ((p[0] - 0.16, -0.10, p[2] - 0.18), (p[0] + 0.16, 0.10, p[2] + 0.20))
+        return ((p[0] - 0.17, -0.07, p[2] - 0.14), (p[0] + 0.12, 0.07, p[2] + 0.18))
     if f <= 1323.0:
         r = max(0.28, shatter_and_vapor_cloud_state(f)["vapor_r_m"] * 0.62)
         return ((5.68 - r, -r * 0.60, 1.48 - r * 0.66), (6.20, r * 0.60, 1.48 + r * 0.72))

@@ -10,6 +10,8 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
+import hero_landmine_boots as BOOTS
+import hero_landmine_gear as GEAR
 import landmine_contract as C
 import studio_rig_ik as RIK
 
@@ -94,15 +96,9 @@ def _load_mhclo_garment(
         if tuck_crown and p.z > 1.715:
             u = min(1.0, (p.z - 1.715) / 0.12); ctr = Vector((0.0, -0.028, 1.705)); rel = p - ctr
             p = ctr + Vector((rel.x * (1.0 - 0.14 * u), rel.y * (1.0 - 0.12 * u), rel.z * (1.0 - 0.16 * u)))
-        if trim_belly and p.z < 1.15:
-            w = C.clamp((1.15 - p.z) / 0.15, 0.0, 1.0)
-            p.z -= 0.050 * w + 0.055 * (w * w)
-        if trim_belly and p.z < 1.04:
-            w_in = C.clamp((1.04 - p.z) / 0.07, 0.0, 1.0)
-            rad_v = Vector((p.x, p.y + 0.015, 0.0))
-            if rad_v.length > 1e-4:
-                p.x -= (rad_v.x / rad_v.length) * (0.006 * w_in)
-                p.y -= (rad_v.y / rad_v.length) * (0.006 * w_in)
+        if trim_belly and p.z < 1.12:
+            w = C.clamp((1.12 - p.z) / 0.14, 0.0, 1.0)
+            p.z -= 0.045 * w + 0.030 * (w * w)
         fitted.append(p)
     me = bpy.data.meshes.new(f"{name}_Mesh"); me.materials.append(mat)
     me.from_pydata([tuple(p) for p in fitted], [], [[vi for vi, _ in f] for f in faces])
@@ -115,15 +111,12 @@ def _load_mhclo_garment(
     for poly in me.polygons: poly.use_smooth = True
     me.update()
     if normal_inflate_m != 0.0:
-        for v in me.vertices:
-            inf = normal_inflate_m * (C.clamp((v.co.z - 1.02) / 0.05, 0.0, 1.0) if trim_belly else 1.0)
-            v.co = v.co + v.normal * inf
+        for v in me.vertices: v.co = v.co + v.normal * normal_inflate_m
         me.update()
     obj = bpy.data.objects.new(name, me)
     obj.parent, obj.matrix_parent_inverse, obj.matrix_local, obj.visible_shadow = arm, body_obj.matrix_parent_inverse.copy(), body_obj.matrix_local.copy(), bool(shadow)
     col.objects.link(obj)
     base_vgs, dst_vgs = {vg.index: vg.name for vg in body_obj.vertex_groups}, {}
-    pelvis_vg = "DEF-spine" if "DEF-spine" in base_vgs.values() else None
     for i in range(min(len(me.vertices), len(mappings))):
         m = mappings[i]
         refs = ((m[0], 1.0),) if len(m) == 1 else ((m[0], max(0.0, m[3])), (m[1], max(0.0, m[4])), (m[2], max(0.0, m[5])))
@@ -132,58 +125,12 @@ def _load_mhclo_garment(
             if bvi < n_base and bw > 0.0:
                 for ge in base_vs[bvi].groups:
                     gn = base_vgs.get(ge.group)
-                    if gn and not gn.startswith(("UnderClothes", "Delete")): acc[gn] = acc.get(gn, 0.0) + ge.weight * (bw / wsum)
-        if trim_belly and pelvis_vg and fitted[i].z < 1.06:
-            hb = 0.85 * C.clamp((1.06 - fitted[i].z) / 0.08, 0.0, 1.0)
-            for gn in list(acc): acc[gn] *= (1.0 - hb)
-            acc[pelvis_vg] = acc.get(pelvis_vg, 0.0) + hb
+                    if gn and not gn.startswith(("UnderClothes", "Delete", "Masked")): acc[gn] = acc.get(gn, 0.0) + ge.weight * (bw / wsum)
         for gn, wt in acc.items():
             if wt > 0.004:
                 dvg = dst_vgs.get(gn) or obj.vertex_groups.new(name=gn); dst_vgs[gn] = dvg; dvg.add([i], min(1.0, wt), "REPLACE")
     obj.modifiers.new("Armature", "ARMATURE").object = arm
     return obj
-
-
-def _build_woven_shirt_mat(name: str, tint: tuple[float, float, float, float]) -> Any:
-    """Real 2K woven cotton PBR (`Fabric031` / `rough_linen`) normalized warm olive-khaki (Rough 0.92, Spec 0.08)."""
-    mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-    out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    maps: dict[str, Path] = {}
-    for src, aid in (("ambientcg", "Fabric031"), ("polyhaven", "rough_linen")):
-        try:
-            maps = cc0.fetch_ambientcg_pbr(aid, res="2K-JPG") if src == "ambientcg" else cc0.fetch_polyhaven_pbr(aid, res="2k")
-            if maps: break
-        except Exception: continue
-    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
-    mp.inputs["Scale"].default_value = (4.2, 4.2, 4.2); nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    if "albedo" in maps:
-        tx = nt.nodes.new("ShaderNodeTexImage"); tx.image = bpy.data.images.load(str(maps["albedo"]), check_existing=True)
-        nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"])
-        bw = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(tx.outputs["Color"], bw.inputs["Color"])
-        mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp = True
-        mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.08, 0.34
-        mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.72, 1.24
-        nt.links.new(bw.outputs["Val"], mr.inputs["Value"])
-        mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.blend_type, mx.inputs[0].default_value, mx.inputs[7].default_value = "RGBA", "MULTIPLY", 1.0, tint
-        nt.links.new(mr.outputs["Result"], mx.inputs[6]); nt.links.new(mx.outputs[2], bsdf.inputs["Base Color"])
-    else:
-        bsdf.inputs["Base Color"].default_value = tint
-    norm_s = None
-    if "normal" in maps:
-        tn = nt.nodes.new("ShaderNodeTexImage"); img = bpy.data.images.load(str(maps["normal"]), check_existing=True); img.colorspace_settings.name = "Non-Color"; tn.image = img
-        nt.links.new(mp.outputs["Vector"], tn.inputs["Vector"])
-        nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.72
-        nt.links.new(tn.outputs["Color"], nm.inputs["Color"]); norm_s = nm.outputs["Normal"]
-    nf = nt.nodes.new("ShaderNodeTexNoise"); nf.inputs["Scale"].default_value, nf.inputs["Detail"].default_value, nf.inputs["Roughness"].default_value = 16.0, 5.0, 0.58
-    nt.links.new(tc.outputs["Object"], nf.inputs["Vector"])
-    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.38, 0.0022
-    nt.links.new(nf.outputs["Fac"], bp.inputs["Height"])
-    if norm_s is not None: nt.links.new(norm_s, bp.inputs["Normal"])
-    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
-    _set_bsdf(bsdf, (("Roughness", 0.92), ("Specular IOR Level", 0.08), ("Specular Tint", (0.14, 0.13, 0.09, 1.0)),
-                     ("Sheen Weight", 0.08), ("Sheen Roughness", 0.86), ("Sheen Tint", (0.14, 0.13, 0.09, 1.0)), ("Coat Weight", 0.0)))
-    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
 
 
 def _build_garment_mat(
@@ -222,10 +169,10 @@ def _build_garment_mat(
         nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
     elif norm_sock is not None:
         nt.links.new(norm_sock, bsdf.inputs["Normal"])
-    sheen_w = 0.04 if alpha_clip else 0.10
-    spec_ior = 0.09 if alpha_clip else 0.10
-    _set_bsdf(bsdf, (("Roughness", rough), ("Specular IOR Level", spec_ior), ("Specular Tint", (0.14, 0.12, 0.10, 1.0)),
-                     ("Sheen Weight", sheen_w), ("Sheen Roughness", 0.84), ("Sheen Tint", (0.12, 0.10, 0.08, 1.0)), ("Coat Weight", 0.0)))
+    sheen_w = 0.04 if alpha_clip else 0.45
+    spec_ior = 0.09 if alpha_clip else 0.14
+    _set_bsdf(bsdf, (("Roughness", rough), ("Specular IOR Level", spec_ior), ("Specular Tint", (0.16, 0.18, 0.12, 1.0)),
+                     ("Sheen Weight", sheen_w), ("Sheen Roughness", 0.72), ("Sheen Tint", (0.18, 0.20, 0.13, 1.0)), ("Coat Weight", 0.0)))
     if alpha_clip:
         lp, tr, mx_s = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
         for a, b in ((lp.outputs["Is Shadow Ray"], mx_s.inputs["Fac"]), (bsdf.outputs["BSDF"], mx_s.inputs[1]), (tr.outputs["BSDF"], mx_s.inputs[2]), (mx_s.outputs["Shader"], out.inputs["Surface"])):
@@ -279,7 +226,7 @@ def _build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual
 def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
     kept: list[Any] = []
     for obj in list(meshes):
-        if any(k in obj.name.lower() for k in ("suit", "afro", "hair", "dread", "wig", "shoes04")):
+        if any(k in obj.name.lower() for k in ("suit", "afro", "hair", "dread", "wig", "shoe", "sock", "boot", "sneaker")):
             md = obj.data if obj.type == "MESH" else None; bpy.data.objects.remove(obj, do_unlink=True)
             if md is not None and md.users == 0: bpy.data.meshes.remove(md)
         else: kept.append(obj)
@@ -289,18 +236,9 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
         while len(body_obj.data.materials) > 1: body_obj.data.materials.pop()
         for p in body_obj.data.polygons: p.material_index = 0
         body_obj.data.update()
-        if body_obj.material_slots and body_obj.material_slots[0].material:
-            mat = body_obj.material_slots[0].material = body_obj.material_slots[0].material.copy()
-            nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is not None:
-                bc = bsdf.inputs["Base Color"]
-                if bc.is_linked:
-                    src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
-                    gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value, hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.15, 0.498, 1.00, 0.82
-                    nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-                _set_bsdf(bsdf, (("Roughness", 0.66), ("Specular IOR Level", 0.10), ("Coat Weight", 0.0), ("Subsurface Weight", 0.22), ("Subsurface Scale", 0.006), ("Subsurface Radius", (1.0, 0.35, 0.20))))
-        RIK.apply_underclothes_shrink(body_obj, strength=-0.011)
+        BOOTS.grade_matte_battle_skin(body_obj)
+        RIK.apply_underclothes_shrink(body_obj, strength=-0.014)
+        GEAR.mask_clothed_body_vertices(body_obj)
     for obj in kept:
         low = obj.name.lower()
         if "eyelash" in low: obj.visible_shadow = False
@@ -319,7 +257,7 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
 
 
 def assemble_rigify_dummy(col: Any, mats: dict[str, Any], pivot: Any) -> dict[str, Any]:
-    """Load Blendkit MPFB2 Rigify humanoid, purge widgets, grade skin/eyes & equip weathered olive tactical `.mhclo`."""
+    """Load Blendkit MPFB2 Rigify soldier, purge widgets, matte dusty skin, Cordura/MOLLE vest & 3-slot combat boots."""
     actor_root = cc0.load_blendkit_model(C.ASSET_IDS["actor_blendkit_id"], root_name="Dummy_Actor_Root", collection=col, target_max_dim_m=None, ground_z0=True)
     actor_root.parent, actor_root.location, actor_root.rotation_euler = pivot, Vector((0.0, 0.0, -0.88)), Euler((0.0, 0.0, math.radians(-68.0)), "XYZ")
     bpy.context.view_layer.update()
@@ -330,13 +268,22 @@ def assemble_rigify_dummy(col: Any, mats: dict[str, Any], pivot: Any) -> dict[st
     purged, body_obj = purge_widgets_and_fk_limbs(arm), next((o for o in meshes if o.name.lower() == "human"), None)
     meshes = _grade_skin_eyes_and_shrink(meshes, body_obj)
 
-    m_shirt = _build_woven_shirt_mat("Mat_Dummy_TestTee", (0.17, 0.16, 0.10, 1.0))
-    m_pants = _build_garment_mat("Mat_Dummy_CargoPants", _MHCLO_DIR / "pants_cargo" / "cargo_pants_diff.png", _MHCLO_DIR / "pants_cargo" / "cargo_pants_norm.png", (0.34, 0.36, 0.25, 1.0), rough=0.92, bump_str=0.42)
+    m_shirt = GEAR.build_combat_fabric_mat("Mat_Dummy_CombatShirt", (0.032, 0.040, 0.023, 1.0), rough=0.89, sheen=0.10, uv_scale=16.0, weave_str=0.16, use_box=False, bump_dist=0.0005)
+    m_olive_gear = GEAR.build_combat_fabric_mat("Mat_Dummy_OliveGear", (0.030, 0.038, 0.021, 1.0), rough=0.89, sheen=0.10, uv_scale=14.0, weave_str=0.16, use_box=False, bump_dist=0.0005)
+    m_coyote = GEAR.build_combat_fabric_mat("Mat_Dummy_CoyoteRig", (0.088, 0.064, 0.035, 1.0), rough=0.90, sheen=0.12, uv_scale=10.0, weave_str=0.22, use_box=False, bump_dist=0.0008)
+    m_webbing = GEAR.build_combat_fabric_mat("Mat_Dummy_WebbingDark", (0.020, 0.018, 0.014, 1.0), rough=0.89, sheen=0.08, uv_scale=10.0, weave_str=0.20, use_box=False, bump_dist=0.0007)
+    m_pants = GEAR.build_combat_fabric_mat("Mat_Dummy_CargoPants", (0.030, 0.038, 0.022, 1.0), rough=0.90, sheen=0.10, uv_scale=18.0, weave_str=0.16, use_box=False, extra_norm_path=_MHCLO_DIR / "pants_cargo" / "cargo_pants_norm.png", bump_dist=0.0005)
     m_hair = _build_garment_mat("Mat_Dummy_ShortHair", _MHCLO_DIR / "hair_short04" / "short04_diffuse.png", None, (0.072, 0.046, 0.026, 1.0), rough=0.62, alpha_clip=True)
-    shirt = _load_mhclo_garment(_MHCLO_DIR / "shirt_tactical" / "toigo_basic_tucked_t-shirt.mhclo", body_obj, arm, col, "Dummy_MHCLO_Shirt", m_shirt, normal_inflate_m=0.0028, trim_belly=True)
-    pants = _load_mhclo_garment(_MHCLO_DIR / "pants_cargo" / "cortu_cargo_pants.mhclo", body_obj, arm, col, "Dummy_MHCLO_CargoPants", m_pants, normal_inflate_m=0.0020)
-    boots = _load_mhclo_garment(_MHCLO_DIR / "boots_combat" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_Boots", mats["boot_leather"], normal_inflate_m=0.0020)
+    shirt = _load_mhclo_garment(_MHCLO_DIR / "shirt_tactical" / "toigo_basic_tucked_t-shirt.mhclo", body_obj, arm, col, "Dummy_MHCLO_Shirt", m_shirt, normal_inflate_m=0.0055, trim_belly=True)
+    GEAR.shrink_shirt_under_vest(shirt)
+    GEAR.mask_clothed_body_vertices(body_obj, shirt)
+    pants = _load_mhclo_garment(_MHCLO_DIR / "pants_cargo" / "cortu_cargo_pants.mhclo", body_obj, arm, col, "Dummy_MHCLO_CargoPants", m_pants, normal_inflate_m=0.0030)
+    boots = _load_mhclo_garment(_MHCLO_DIR / "boots_combat" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_Boots", m_olive_gear, normal_inflate_m=0.0025)
+    boot_hw = BOOTS.upgrade_soldier_boots(boots, body_obj, arm, col, pants_obj=pants)
     hair = _load_mhclo_garment(_MHCLO_DIR / "hair_short04" / "short04.mhclo", body_obj, arm, col, "Dummy_MHCLO_Hair", m_hair, tuck_crown=True, shadow=False)
-    meshes.extend([shirt, pants, boots, hair])
-    print(f"[DummyRig] Assembled MPFB2 Rigify humanoid ({len(meshes)} meshes, 2K woven olive-khaki cotton, purged {purged} WGTs).", flush=True)
+    gear_objs = GEAR.build_tactical_combat_gear(body_obj, arm, col, m_olive_gear, m_coyote, m_webbing)
+    meshes.extend([shirt, pants, boots, hair, *gear_objs])
+    if boot_hw is not None:
+        meshes.append(boot_hw)
+    print(f"[DummyRig] Assembled MPFB2 Rigify soldier ({len(meshes)} meshes, ripstop/Cordura+MOLLE + coyote suede boots + matte dusty skin, purged {purged} WGTs).", flush=True)
     return {"actor_root": actor_root, "armature": arm, "body": body_obj, "meshes": meshes, "shirt": shirt, "pants": pants, "boots": boots}

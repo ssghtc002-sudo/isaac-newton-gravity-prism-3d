@@ -121,19 +121,20 @@ def pistol_trigger_deg(f: float) -> float:
 
 def pistol_slide_dx(f: float) -> float:
     f = float(f)
-    if f < 17.0 or f > 72.0:
+    if f < 28.0 or f > 72.0:
         return 0.0
-    if f <= 36.0:
-        return PISTOL_SLIDE_STROKE_M * (smoothstep(17.0, 36.0, f) ** 0.72)
-    return PISTOL_SLIDE_STROKE_M * (1.0 - smoothstep(36.0, 68.0, f))
+    if f <= 42.0:
+        return PISTOL_SLIDE_STROKE_M * (smoothstep(28.0, 42.0, f) ** 0.78)
+    return PISTOL_SLIDE_STROKE_M * (1.0 - smoothstep(42.0, 68.0, f))
 
 
 def casing_pose(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    f, p0 = float(f), PISTOL_EJECT_PORT_POS
-    if f <= 26.0:
+    f = float(f)
+    p0 = (-0.9850, -0.0200, 0.0220)
+    if f <= 29.0:
         return (p0, (0.0, 0.0, 0.0))
-    t = (f - 26.0) / float(FPS)
-    return ((p0[0] + 0.24 * t, p0[1] - 0.30 * t, p0[2] + 1.08 * t - 1.48 * t * t), (t * 28.0, t * 44.0, t * 19.0))
+    t = (f - 29.0) / float(FPS)
+    return ((p0[0] + 0.30 * t, p0[1] - 0.36 * t, p0[2] + 1.52 * t - 2.20 * t * t), (t * 32.0, t * 48.0, t * 22.0))
 
 
 def outer_shatter_progress(f: float) -> float:
@@ -153,7 +154,7 @@ def hertzian_cone_progress(f: float) -> float:
 
 def pvb_stretch_factor(f: float) -> float:
     f = float(f)
-    return clamp(smoothstep(EV["pvb_engage"] - 24, EV["pvb_soak_peak"] + 28, f) * (1.0 - 0.14 * smoothstep(EV["slug_dead_stop"], EV["slug_trapped"] + 40, f)), 0.0, 1.0)
+    return clamp(smoothstep(EV["pvb_engage"] - 24, EV["pvb_soak_peak"] + 28, f) * (1.0 - 0.10 * smoothstep(EV["slug_dead_stop"], EV["slug_trapped"] + 40, f)), 0.0, 1.0)
 
 
 def polycarb_bulge_m(f: float) -> float:
@@ -193,17 +194,20 @@ def bullet_pose(f: float) -> tuple[float, float, float, float]:
 
 
 def ply_bulge_displacements(f: float) -> dict[str, float]:
-    """Rigid brittle glass (`L1=0`, `L3<=1.5mm`, `L5<=2.5mm`) vs thin elastic PVB membranes (`L6==L7`) & L7 trampoline."""
+    """Rigid brittle glass (`L1=0`, `L3<=1.8mm`, `L5<=3.0mm`) vs monotonic permanently-bowed PVB (`L2/L4/L6`) & smooth L7 dome."""
     ff = float(f)
     sh, cn, pvb = outer_shatter_progress(ff), hertzian_cone_progress(ff), pvb_stretch_factor(ff)
     pb = clamp(polycarb_bulge_m(ff) / max(1e-6, POLYCARB_MAX_BULGE_M), 0.0, 1.0)
+    pvb_pre_l6 = 0.0185 * pvb * smoothstep(float(EV["pvb_engage"] - 20), float(EV["pvb_stretch"] + 10), ff)
     d1 = 0.0
-    d2 = clamp(0.0010 * sh + 0.0012 * cn + 0.0013 * pvb, 0.0, 0.0035)
-    d3 = clamp(0.0005 * sh + 0.0010 * cn, 0.0, 0.0015)
-    d4 = clamp(0.0012 * cn + 0.0035 * pvb + 0.0008 * pb, 0.0, 0.0055)
-    d5 = clamp(0.0010 * cn + 0.0015 * pvb, 0.0, 0.0025)
-    d7 = clamp(POLYCARB_MAX_BULGE_M * pb, 0.0, POLYCARB_MAX_BULGE_M)
-    d6 = d7
+    # L2 permanently bows forward visibly by f=444 (17.5mm) and stays stretched at 22mm across f=620..1560 (zero snap-back)
+    d2 = clamp(0.0175 * smoothstep(285.0, 440.0, ff) + 0.0045 * smoothstep(440.0, 560.0, ff), 0.0, 0.0220)
+    d3 = clamp(0.0006 * sh + 0.0012 * cn, 0.0, 0.0018)
+    # L4 bows early by f=620, stretches deeply to 26mm by f=900, and stays permanently bowed through f=1560
+    d4 = clamp(0.0095 * smoothstep(540.0, 660.0, ff) + 0.0165 * smoothstep(660.0, 895.0, ff), 0.0, 0.0260)
+    d5 = clamp(0.0010 * cn + 0.0020 * pvb, 0.0, 0.0030)
+    d7 = clamp(max(POLYCARB_MAX_BULGE_M * pb, pvb_pre_l6 * 0.78), 0.0, POLYCARB_MAX_BULGE_M)
+    d6 = clamp(max(d7, pvb_pre_l6), 0.0, POLYCARB_MAX_BULGE_M)
     return {
         "L1_outer_glass": d1, "L2_pvb_1": d2, "L3_mid_glass": d3, "L4_pvb_2": d4,
         "L5_inner_glass": d5, "L6_pvb_3": d6, "L7_polycarb": d7,
@@ -212,21 +216,21 @@ def ply_bulge_displacements(f: float) -> dict[str, float]:
 
 # Dynamic 3-Speed One-Take 9:16 Camera Knots: (frame, loc, tgt, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,    (-2.920, -1.720, -0.150), (-0.675, 0.0, -0.440), 47.2, 3.0,  0.3),
-    (24.0,   (-2.880, -1.710, -0.150), (-0.665, 0.0, -0.440), 47.4, 2.8,  0.2),
-    (36.0,   (-2.520, -1.840, -0.180), (-0.370, 0.0, -0.440), 53.0, 2.7,  0.1),
-    (44.0,   (-2.120, -1.860, -0.100), (-0.200, 0.0, -0.300), 58.0, 2.5, -0.1),
+    (1.0,    (-2.960, -1.140, -0.020), (-0.750, 0.0, -0.220), 55.5, 3.2,  0.3),
+    (24.0,   (-2.940, -1.140, -0.020), (-0.740, 0.0, -0.220), 56.0, 3.0,  0.2),
+    (36.0,   (-2.450, -1.300, -0.020), (-0.370, 0.0, -0.200), 59.5, 2.8,  0.1),
+    (44.0,   (-1.950, -1.480,  0.020), (-0.180, 0.0, -0.140), 62.5, 2.6, -0.1),
     (66.0,   (-0.340, -1.490,  0.105), ( 0.090, 0.0, -0.002), 73.5, 2.1, -0.6),
     (140.0,  (-0.340, -1.520,  0.105), ( 0.100, 0.0, -0.002), 75.5, 2.1, -0.7),
     (218.0,  (-0.340, -1.520,  0.105), ( 0.105, 0.0, -0.002), 75.5, 2.1, -0.8),
     (360.0,  (-0.260, -1.520,  0.100), ( 0.115, 0.0, -0.015), 76.0, 2.2, -0.5),
     (476.0,  (-0.160, -1.520,  0.095), ( 0.128, 0.0, -0.025), 76.5, 2.2,  0.2),
     (620.0,  (-0.020, -1.580,  0.100), ( 0.148, 0.0, -0.034), 76.0, 2.3,  0.7),
-    (732.0,  ( 0.140, -1.580,  0.105), ( 0.158, 0.0, -0.034), 76.0, 2.3,  0.6),
-    (890.0,  ( 0.340, -1.500,  0.110), ( 0.172, 0.0, -0.036), 76.0, 2.2, -0.5),
-    (1068.0, ( 0.740, -1.360,  0.130), ( 0.222, 0.0, -0.042), 72.0, 2.3, -0.9),
-    (1245.0, ( 0.960, -1.260,  0.145), ( 0.238, 0.0, -0.052), 70.0, 2.2, -1.1),
-    (1278.0, ( 1.000, -1.280,  0.145), ( 0.236, 0.0, -0.056), 68.0, 2.3, -0.8),
+    (732.0,  ( 0.140, -1.620,  0.105), ( 0.154, 0.0,  0.004), 75.0, 2.3,  0.5),
+    (890.0,  ( 0.355, -1.650,  0.112), ( 0.160, 0.0,  0.018), 74.6, 2.3, -0.4),
+    (1068.0, ( 0.780, -1.600,  0.132), ( 0.195, 0.0, -0.022), 66.0, 2.4, -0.8),
+    (1245.0, ( 1.045, -1.565,  0.146), ( 0.232, 0.0, -0.026), 60.5, 2.4, -0.9),
+    (1278.0, ( 1.050, -1.585,  0.146), ( 0.226, 0.0, -0.032), 59.5, 2.4, -0.7),
     (1450.0, ( 0.900, -1.660,  0.145), ( 0.165, 0.0, -0.095), 52.0, 2.8,  0.3),
     (1560.0, ( 0.840, -1.760,  0.140), ( 0.155, 0.0, -0.100), 50.0, 3.0,  0.4),
 )

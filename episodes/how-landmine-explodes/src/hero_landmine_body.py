@@ -235,14 +235,16 @@ def build_hero_landmine(col: Any, mats: dict[str, Any], local_roots: dict[str, A
 
     cup = _make_lathe("OZM72_LaunchCup", [(0.008, -0.190), (0.065, -0.190), (0.065, -0.002), (0.0595, -0.002), (0.0595, -0.178), (0.008, -0.178)],
                       48, col, mats["mine_olive"], arc_deg=240.0, start_deg=-30.0, cut_mat=mats["mine_cut"], inner_mat=mats["launch_cup_interior"], inner_r_thresh=0.060)
+    cup_s = _make_lathe("OZM72_LaunchCup_Sealed", [(0.008, -0.190), (0.065, -0.190), (0.065, -0.025), (0.0595, -0.025), (0.0595, -0.178), (0.008, -0.178)],
+                        40, col, mats["launch_cup_interior"])
+    SA.keyframe_visibility(cup, [(1, 1187)], total_frames=C.TOTAL_FRAMES); SA.keyframe_visibility(cup_s, [(1188, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
     _make_lathe("Pot_AnchorPlate", [(0.005, -0.186), (0.058, -0.186), (0.058, -0.175), (0.052, -0.175), (0.050, -0.178), (0.044, -0.178), (0.042, -0.175), (0.016, -0.175), (0.014, -0.179), (0.005, -0.179)], 40, col, mats["launch_cup_interior"])
     lift_cup = _make_lathe("Pot_LiftChargeCup", [(0.005, -0.175), (0.039, -0.175), (0.039, -0.150), (0.0365, -0.150), (0.0365, -0.172), (0.005, -0.172)],
                            32, col, mats["brass_pin"], arc_deg=230.0, start_deg=-25.0, cut_mat=mats["brass_pin"])
     lift_pwd = _make_lathe("Pot_LiftCharge", [(0.005, -0.172), (0.0362, -0.172), (0.0362, -0.151), (0.005, -0.151)],
                            32, col, mats["black_powder"], arc_deg=230.0, start_deg=-25.0, cut_mat=mats["black_powder"])
     _anim_mat_value(mats["launch_cup_interior"], "Cup_Char_Factor", [(1, 0.0), (594, 0.0), (605, 1.0), (C.TOTAL_FRAMES, 1.0)])
-    for lc_obj in (lift_cup, lift_pwd):
-        SA.keyframe_visibility(lc_obj, [(1, 604)], total_frames=C.TOTAL_FRAMES)
+    for lc_obj in (lift_cup, lift_pwd): SA.keyframe_visibility(lc_obj, [(1, 604)], total_frames=C.TOTAL_FRAMES)
 
     can_root = local_roots.get("canister") or bpy.data.objects.new("Canister_Root", None)
     if can_root.name not in col.objects:

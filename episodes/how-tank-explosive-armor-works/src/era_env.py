@@ -1,10 +1,4 @@
-"""era_env.py — Mode C Sunlit Arid Armored Proving Ground Environment & Lighting for S2-24 V2.2 (<= 350 lines).
-
-Builds:
-- Real 4K 32-bit `.exr` HDRI (`kloofendal_48d_partly_cloudy_puresky`) + balanced front-3/4 desert sun from `-Y`.
-- Sculpted `128x128` arid proving-ground terrain flat at `Z = 0.000 m` along firing lane, rising into rocky berms.
-- All 8 real `.glb` props from `ASSET_MANIFEST.json`, fixing M1A2 lower glacis normals & CARC tan assignment.
-"""
+"""era_env.py — Mode C Sunlit Arid Proving Ground Environment & Clean M1A2 Staging for S2-24 V2.4 (<= 350 lines)."""
 from __future__ import annotations
 
 import math
@@ -21,9 +15,8 @@ import era_contract as C
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
 GROUND_Z = C.RANGE_GROUND_Z  # 0.000 m
 
-# Canonical staged prop world anchors (exported for Stage-2B & framing QA reference)
-HERO_MBT_POSE: tuple[float, float, float] = (4.15, 5.55, -52.0)     # Multi-material weathered M1A2 framed in Beat 4
-FLANK_T72_POSE: tuple[float, float, float] = (12.40, 17.50, 128.0)  # Secondary flank T-72 w/ turret seated flush
+HERO_MBT_POSE: tuple[float, float, float] = (4.15, 5.55, -52.0)
+FLANK_T72_POSE: tuple[float, float, float] = (12.40, 17.50, 128.0)
 HERO_T72_POSE = HERO_MBT_POSE
 
 
@@ -89,12 +82,15 @@ def _build_terrain_mesh(col: Any, ground_mat: Any) -> Any:
 
 
 def _build_range_apron(col: Any, pad_mat: Any) -> Any:
-    """Flush concrete proving-range testing apron embedded at `Z=0.002 m` with tapered skirt into gravel."""
-    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=16, y_segments=16, size=1.0)
+    """Flush concrete proving-range testing apron (`32x32`) with organic noise-perturbed skirt sinking beneath desert sand."""
+    bm = bmesh.new(); bmesh.ops.create_grid(bm, x_segments=32, y_segments=32, size=1.0)
     uv_layer = bm.loops.layers.uv.new("UVMap")
     for v in bm.verts:
         nx, ny = v.co.x, v.co.y
-        v.co = Vector((0.5 + nx * 5.2, 0.6 + ny * 5.2, GROUND_Z + 0.003 - 0.022 * C.smoothstep(0.84, 1.0, max(abs(nx), abs(ny)))))
+        px, py = 0.5 + nx * 5.2, 0.6 + ny * 5.2
+        wob = 0.08 * math.sin(px * 1.4 + py * 0.9) + 0.05 * math.cos(px * 2.7 - py * 2.1)
+        edge = C.smoothstep(0.68, 0.98, max(abs(nx), abs(ny)) + wob)
+        v.co = Vector((px, py, terrain_height(px, py) + 0.003 - 0.058 * edge))
     for f in bm.faces:
         if f.normal.z < 0.0: f.normal_flip()
         for lp in f.loops: lp[uv_layer].uv = (lp.vert.co.x * 0.32, lp.vert.co.y * 0.32)
@@ -136,79 +132,82 @@ def _set_mesh_mats(me: Any, mat_list: list[Any]) -> None:
             me.materials.append(m)
 
 
-def _recalc_mesh_normals_outside(me: Any) -> None:
-    """Recalculate mesh normals consistently outside to eliminate inverted pitch-black faces on imported GLB hulls."""
-    bm = bmesh.new()
-    bm.from_mesh(me)
+def _recalc_mesh_normals_outside(obj: Any, me: Any) -> None:
+    """Recalculate normals outside + EdgeSplit(30deg) & WeightedNormal to eliminate side-skirt shading pinches."""
+    bm = bmesh.new(); bm.from_mesh(me)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bm.normal_update()
-    bm.to_mesh(me)
-    bm.free()
-    if hasattr(me, "update"):
-        me.update()
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    if hasattr(me, "update"): me.update()
+    if not any(m.type == "EDGE_SPLIT" for m in obj.modifiers):
+        es = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT")
+        es.use_edge_angle, es.split_angle = True, math.radians(30.0)
+    if not any(m.type == "WEIGHTED_NORMAL" for m in obj.modifiers):
+        wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+        wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, False
 
 
 def _paint_m1a2_multimaterial(root: Any, mats: dict[str, Any]) -> None:
-    """Assign multi-material battle-worn M1A2 shaders & fix lower-glacis normals/slot (ZERO pitch-black lower glacis!)."""
-    m_tan, m_rub, m_gun, m_opt = mats.get("tank_desert_camo"), mats.get("tank_rubber_track"), mats.get("tank_gunmetal"), mats.get("tank_optics_glass")
-    if not (m_tan and m_rub and m_gun and m_opt):
+    """Assign weathered CARC desert tan, dark honed steel barrel bore, gunmetal & rubber (ZERO blue mirror mantlet!)."""
+    m_tan, m_rub, m_gun = mats.get("tank_desert_camo"), mats.get("tank_rubber_track"), mats.get("tank_gunmetal")
+    m_bore = mats.get("tank_barrel_bore") or m_gun
+    if not (m_tan and m_rub and m_gun and m_bore):
         return
     bpy.context.view_layer.update()
     inv_r = root.matrix_world.inverted()
     for obj in _iter_hierarchy(root):
-        if obj.type != "MESH" or obj.data is None:
-            continue
+        if obj.type != "MESH" or obj.data is None: continue
         nm, me = obj.name.lower(), obj.data
         if any(k in nm for k in ("caterpillar", "track", "support")):
             _set_mesh_mats(me, [m_rub]); continue
         if "wheel" in nm:
-            if nm.endswith(("001", "011")):
-                _set_mesh_mats(me, [m_gun])
+            if nm.endswith(("001", "011")): _set_mesh_mats(me, [m_gun])
             else:
                 _set_mesh_mats(me, [m_rub, m_tan])
                 for p in me.polygons: p.material_index = 1 if abs(p.normal.x) >= 0.65 else 0
             continue
-        _recalc_mesh_normals_outside(me)
+        _recalc_mesh_normals_outside(obj, me)
         to_root = inv_r @ obj.matrix_world
         if "tower" in nm or "turret" in nm:
-            _set_mesh_mats(me, [m_tan, m_gun, m_opt])
+            # Slots: 0=CARC tan armor/mantlet/roof shields, 1=weathered gunmetal hardware, 2=dark honed bare steel barrel bore
+            _set_mesh_mats(me, [m_tan, m_gun, m_bore])
             for p in me.polygons:
                 c = to_root @ p.center
-                if c.z > 2.32 and -1.15 < c.y < 0.35 and abs(c.x) < 0.95 and abs(p.normal.z) < 0.55:
+                if c.y < -2.65 and abs(c.x) < 0.28 and 1.74 < c.z < 2.20:
                     p.material_index = 2
-                elif c.y < -1.52 or c.z > 2.46 or (abs(c.x) > 1.32 and -1.15 < c.y < 0.25 and c.z > 1.82) or (c.y > 2.45 and c.z > 2.15):
+                elif (-2.65 <= c.y < -1.84 and abs(c.x) < 0.26 and 1.74 < c.z < 2.20) or (abs(c.x) > 1.32 and -1.15 < c.y < 0.25 and c.z > 1.82) or (c.y > 2.45 and c.z > 2.15):
+                    p.material_index = 1
+                elif c.z > 2.62 and (abs(c.x) < 0.24 or p.normal.y < -0.78):
                     p.material_index = 1
                 else:
                     p.material_index = 0
         else:
-            # 1Main hull: ALL front upper & lower glacis faces (c.y < 4.20) receive weathered CARC desert tan (`m_tan`)!
-            # Only rear engine exhaust louver (c.y > 4.25) gets gunmetal; lower side rubber skirt flaps get rubber.
+            # Sink detached flat circular hull-deck fuel-cap disks cleanly inside hull (`0036-0120` zero protruding disk!)
+            from_root = to_root.inverted()
+            for v in me.vertices:
+                rc = to_root @ v.co
+                if 0.80 <= abs(rc.x) <= 1.12 and -1.68 <= rc.y <= -1.26 and 1.38 <= rc.z <= 1.52:
+                    v.co = from_root @ Vector((rc.x, rc.y, rc.z - 0.12))
+            if hasattr(me, "update"): me.update()
             _set_mesh_mats(me, [m_tan, m_gun, m_rub])
             for p in me.polygons:
                 c = to_root @ p.center
-                if c.z < 0.60 and abs(c.x) > 1.80 and c.y > -2.30:
-                    p.material_index = 2
-                elif c.y > 4.25 and c.z > 0.85:
-                    p.material_index = 1
-                else:
-                    p.material_index = 0
+                if c.z < 0.60 and abs(c.x) > 1.80 and c.y > -2.30: p.material_index = 2
+                elif c.y > 4.25 and c.z > 0.85: p.material_index = 1
+                else: p.material_index = 0
 
 
 def _apply_or_tune_materials(root: Any, override_mat: Any = None, max_metallic: float = 0.30, min_roughness: float = 0.62) -> None:
     """Assign 2K PBR override material (when requested) or clamp native GLB shaders cleanly for AgX."""
     for obj in _iter_hierarchy(root):
-        if obj.type != "MESH" or obj.data is None:
-            continue
+        if obj.type != "MESH" or obj.data is None: continue
         if override_mat is not None:
-            _set_mesh_mats(obj.data, [override_mat] * max(1, len(obj.data.materials)))
-            continue
+            _set_mesh_mats(obj.data, [override_mat] * max(1, len(obj.data.materials))); continue
         for slot in obj.material_slots:
             mat = slot.material
-            if mat is None or not mat.use_nodes or mat.node_tree is None:
-                continue
+            if mat is None or not mat.use_nodes or mat.node_tree is None: continue
             bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is None:
-                continue
+            if bsdf is None: continue
             if "Metallic" in bsdf.inputs and not bsdf.inputs["Metallic"].is_linked:
                 bsdf.inputs["Metallic"].default_value = min(max_metallic, float(bsdf.inputs["Metallic"].default_value))
             if "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
@@ -297,7 +296,6 @@ def _stage_proving_ground_props(col: Any, mats: dict[str, Any]) -> dict[str, lis
 
 
 def _create_sun(col: Any, name: str, ray_dir: tuple[float, float, float], energy: float, angle_deg: float, color: tuple[float, float, float]) -> Any:
-    """Create directional desert sun aiming along `ray_dir` (from `-Y/-X/+Z` so hero armor is front-3/4 sunlit)."""
     ld = bpy.data.lights.new(name, type="SUN")
     ld.energy, ld.color, ld.angle = float(energy), color, math.radians(angle_deg)
     obj = bpy.data.objects.new(name, ld)
@@ -311,7 +309,6 @@ def _create_area_light(
     energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 105.0,
     spec_fac: float = 0.40, visible_glossy: bool = False,
 ) -> Any:
-    """Create Cycles area light with `visible_camera=False` and `visible_glossy=False` on large fill panels."""
     ld = bpy.data.lights.new(name, type="AREA")
     ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
     if hasattr(ld, "spread"): ld.spread = math.radians(spread_deg)
@@ -326,25 +323,23 @@ def _create_area_light(
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble Mode C Sunlit Arid Armored Proving Ground: 4K HDRI, balanced desert sun, terrain, pad & 8 GLB prop groups."""
+    """Assemble Mode C Sunlit Arid Armored Proving Ground: 4K HDRI, sun, lifted desert bounce, terrain & 8 GLB prop groups."""
     world = _setup_world()
     env_root = (local_roots or {}).get("env") or (local_roots or {}).get("hero")
     ground_mat = _ensure_mat(mats, "arid_terrain", "aerial_rocks_04", (0.68, 0.56, 0.42, 1.0), env_root)
     pad_mat = _ensure_mat(mats, "concrete_pad", "concrete_floor_worn_001", (0.56, 0.50, 0.43, 1.0), env_root)
-
-    terrain = _build_terrain_mesh(col, ground_mat)
-    apron = _build_range_apron(col, pad_mat)
+    terrain, apron = _build_terrain_mesh(col, ground_mat), _build_range_apron(col, pad_mat)
     props = _stage_proving_ground_props(col, mats or {})
-
-    # Balanced front-3/4 sunlit contrast -> deep rich NATO olive ERA bricks & gunmetal RHA without chalky overexposure!
     hero_pt = C.ERA_BRICK_CENTER
     lights: dict[str, Any] = {
         "sun": _create_sun(col, "Light_ProvingGround_Sun", (0.44, 0.60, -0.66), energy=4.2, angle_deg=0.85, color=(1.0, 0.94, 0.83)),
         "key_fill": _create_area_light(col, "Light_ERA_KeyFill", (-0.95, -1.65, 1.98), hero_pt, 16.0, (1.0, 0.95, 0.86), 1.45, 104.0, 0.22, visible_glossy=False),
-        "cutaway_spec": _create_area_light(col, "Light_Cutaway_SpecAccent", (-0.28, -0.92, 1.62), (0.04, 0.0, 1.35), 12.0, (0.96, 0.98, 1.0), 0.34, 70.0, 0.80, visible_glossy=False),
-        "sky_rim": _create_area_light(col, "Light_Desert_SkyRim", (0.38, 1.45, 2.40), hero_pt, 20.0, (0.68, 0.86, 1.0), 1.55, 100.0, 0.32, visible_glossy=False),
-        "ground_bounce": _create_area_light(col, "Light_Arid_GroundBounce", (-0.15, -1.15, 0.26), (0.06, 0.0, 1.35), 10.0, (0.94, 0.78, 0.54), 1.80, 118.0, 0.16, visible_glossy=False),
+        "cutaway_spec": _create_area_light(col, "Light_Cutaway_SpecAccent", (-0.28, -0.92, 1.62), (0.04, 0.0, 1.35), 14.0, (0.96, 0.98, 1.0), 0.34, 70.0, 0.85, visible_glossy=False),
+        "sky_rim": _create_area_light(col, "Light_Desert_SkyRim", (0.38, 1.45, 2.40), hero_pt, 22.0, (0.68, 0.86, 1.0), 1.55, 100.0, 0.32, visible_glossy=False),
+        "ground_bounce": _create_area_light(col, "Light_Arid_GroundBounce", (-0.15, -1.25, 0.28), (0.06, 0.0, 1.25), 24.0, (0.98, 0.82, 0.58), 2.10, 122.0, 0.16, visible_glossy=False),
+        # FIX 9: Wide warm desert ground-bounce fill lifting crushed black M1A2 tracks & lower glacis shadows (p05 >= 0.06!)
+        "track_bounce": _create_area_light(col, "Light_Desert_TrackBounce", (-1.55, -2.60, 0.30), (0.65, 0.95, 0.72), 75.0, (1.0, 0.85, 0.62), 3.00, 132.0, 0.12, visible_glossy=False),
     }
     n_props = sum(len(v) for v in props.values())
-    print(f"[Env] Mode C Arid Proving Ground V2.2 ready: 4K kloofendal HDRI + balanced sun + 128x128 terrain + {n_props} GLB props", flush=True)
+    print(f"[Env] Mode C Arid Proving Ground V2.3 ready: 4K HDRI + lifted desert bounce + 128x128 terrain + {n_props} GLB props", flush=True)
     return {"world": world, "terrain": terrain, "apron": apron, "props": props, "lights": lights, "ground_z": GROUND_Z}

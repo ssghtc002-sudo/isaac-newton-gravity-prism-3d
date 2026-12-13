@@ -1,9 +1,4 @@
-"""glass_mat_vfx.py — Blender 5.3 AgX Ballistics VFX Shaders & Node Helpers (<= 340 lines).
-
-Exports `build_vfx_materials(local_roots)` returning `"stress_cone"`, `"shard_sparkle"`,
-`"impact_flash"`, `"glass_dust"`, `"muzzle_flash"`, and `"muzzle_smoke"` — 100% shadow-bypassed,
-local-space, zero Voronoi `DISTANCE_TO_EDGE`, zero `ShaderNodeVolumePrincipled`.
-"""
+"""glass_mat_vfx.py — Blender 5.3 AgX Ballistics VFX Shaders: Frosted Cone/Dust, Feathered Muzzle Blast & Curling Smoke (<= 350 lines)."""
 from __future__ import annotations
 
 from typing import Any, Sequence
@@ -146,8 +141,27 @@ def shadow_bypass(nt: Any, surface_sock: Any, out_node: Any) -> Any:
     return mx
 
 
+def _link_mix(nt: Any, fac: Any, s1: Any, s2: Any) -> Any:
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    bind_input(nt, mx.inputs["Fac"], fac)
+    nt.links.new(s1, mx.inputs[1])
+    nt.links.new(s2, mx.inputs[2])
+    return mx.outputs["Shader"]
+
+
+def _feathered_dot_ni(nt: Any, power: float) -> Any:
+    """True view-normal grazing feathering `abs(dot(N, I))^power * (1 - Backfacing)` -> 0.0 cleanly at every rim."""
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    dot_v = nt.nodes.new("ShaderNodeVectorMath")
+    dot_v.operation = "DOT_PRODUCT"
+    nt.links.new(geom.outputs["Normal"], dot_v.inputs[0])
+    nt.links.new(geom.outputs["Incoming"], dot_v.inputs[1])
+    front = math_n(nt, "SUBTRACT", 1.0, geom.outputs["Backfacing"], True)
+    return math_n(nt, "MULTIPLY", math_n(nt, "POWER", math_n(nt, "ABSOLUTE", dot_v.outputs["Value"], clamp=True), float(power), True), front, True)
+
+
 def _build_stress_cone(cone_root: Any) -> bpy.types.Material:
-    """Organic 3D radial fracture streak Hertzian cone (smooth gaussian fade, white-emerald blaze)."""
+    """Delicate translucent icy-cyan Hertzian refractive shimmer (NEVER an opaque white haze wall)."""
     mat, nt, out = new_mat("Mat_BG_Stress_Cone")
     v_int = nt.nodes.new("ShaderNodeValue")
     v_int.name = v_int.label = "StressIntensity"
@@ -159,160 +173,138 @@ def _build_stress_cone(cone_root: Any) -> bpy.types.Material:
     r_rad = math_n(nt, "SQRT", math_n(nt, "ADD", math_n(nt, "MULTIPLY", sep.outputs["Y"], sep.outputs["Y"]), math_n(nt, "MULTIPLY", sep.outputs["Z"], sep.outputs["Z"])))
     theta = math_n(nt, "ARCTAN2", sep.outputs["Z"], sep.outputs["Y"])
 
-    dx_n = math_n(nt, "DIVIDE", math_n(nt, "SUBTRACT", sep.outputs["X"], 0.132), 0.042)
-    gauss_x = math_n(nt, "EXPONENT", math_n(nt, "MULTIPLY", -0.5, math_n(nt, "MULTIPLY", dx_n, dx_n)))
-    env = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", gauss_x, math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], 0.040, 0.072, 0.0, 1.0), map_range(nt, sep.outputs["X"], 0.165, 0.228, 1.0, 0.0), True), True), map_range(nt, r_rad, 0.145, 0.212, 1.0, 0.0), True)
-
+    env = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], 0.018, 0.045, 0.0, 1.0), map_range(nt, sep.outputs["X"], 0.125, 0.162, 1.0, 0.0), True), map_range(nt, r_rad, 0.115, 0.180, 1.0, 0.0), True)
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(math_n(nt, "MULTIPLY", sep.outputs["X"], 1.5), comb.inputs["X"])
-    nt.links.new(math_n(nt, "MULTIPLY", theta, 5.4), comb.inputs["Y"])
-    nt.links.new(math_n(nt, "MULTIPLY", r_rad, 2.8), comb.inputs["Z"])
-    raw_s = domain_warped_noise(nt, comb.outputs["Vector"], 2.4, 0.18, 6.2, detail=6.0, rough=0.66, dist=0.55)
-    streaks = math_n(nt, "POWER", map_range(nt, raw_s, 0.42, 0.78, 0.0, 1.0), 1.65, True)
-    ragged = map_range(nt, domain_warped_noise(nt, vec, 11.0, 0.09, 41.0, detail=5.0, rough=0.62, dist=1.1), 0.32, 0.56, 0.0, 1.0)
-    hair = math_n(nt, "POWER", map_range(nt, domain_warped_noise(nt, comb.outputs["Vector"], 5.6, 0.12, 17.0, detail=6.0, rough=0.70, dist=0.8), 0.48, 0.68, 0.0, 1.0), 2.0, True)
-    pat = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "ADD", math_n(nt, "MULTIPLY", streaks, 0.72, True), math_n(nt, "MULTIPLY", hair, 0.65, True), True), env, True), ragged, True)
+    nt.links.new(math_n(nt, "MULTIPLY", sep.outputs["X"], 1.8), comb.inputs["X"])
+    nt.links.new(math_n(nt, "MULTIPLY", theta, 6.4), comb.inputs["Y"])
+    nt.links.new(math_n(nt, "MULTIPLY", r_rad, 3.2), comb.inputs["Z"])
+    streaks = math_n(nt, "POWER", map_range(nt, domain_warped_noise(nt, comb.outputs["Vector"], 2.6, 0.18, 7.5, detail=6.0, rough=0.68, dist=0.60), 0.42, 0.82, 0.0, 1.0), 1.65, True)
+    pat = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", streaks, env, True), _feathered_dot_ni(nt, 1.6), True)
 
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mix_n(nt, "RGBA", streaks, (0.12, 0.94, 0.72, 1.0), (0.86, 1.00, 0.96, 1.0)), em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", pat, v_int.outputs[0]), em.inputs["Strength"])
+    em.inputs["Color"].default_value = (0.34, 0.90, 0.98, 1.0)
+    nt.links.new(math_n(nt, "MULTIPLY", pat, v_int.outputs[0], True), em.inputs["Strength"])
 
-    tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     tr.inputs["Color"].default_value = (0.99, 0.998, 1.0, 1.0)
-    vis = map_range(nt, v_int.outputs[0], 0.0, 1.4, 0.0, 0.76)
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, pat, 0.02, 0.46, 0.0, 1.0), vis, True), mx.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-    nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    shadow_bypass(nt, mx.outputs["Shader"], out)
+    vis = map_range(nt, v_int.outputs[0], 0.0, 0.35, 0.0, 0.14)
+    shadow_bypass(nt, _link_mix(nt, math_n(nt, "MULTIPLY", map_range(nt, pat, 0.06, 0.50, 0.0, 1.0), vis, True), tr.outputs["BSDF"], em.outputs["Emission"]), out)
     return mat
 
 
-def _link_mix(nt: Any, fac: Any, s1: Any, s2: Any) -> Any:
-    mx = nt.nodes.new("ShaderNodeMixShader")
-    bind_input(nt, mx.inputs["Fac"], fac)
-    nt.links.new(s1, mx.inputs[1])
-    nt.links.new(s2, mx.inputs[2])
-    return mx.outputs["Shader"]
-
-
 def _build_shard_sparkle() -> bpy.types.Material:
-    """Faceted transparent emerald-crystal shards (`Transparent + Fresnel(1.54) Glass/Glossy`, ZERO white confetti)."""
+    """Faceted crystalline emerald-white glass shards w/ crisp optical refraction."""
     mat, nt, out = new_mat("Mat_BG_Shard_Sparkle", principled=False)
     geom, lp, fr = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeFresnel")
     fr.inputs["IOR"].default_value = 1.54
-    bevel = map_range(nt, geom.outputs["Pointiness"], 0.506, 0.560, 0.0, 1.0, "SMOOTHSTEP")
+    bevel = map_range(nt, geom.outputs["Pointiness"], 0.506, 0.558, 0.0, 1.0, "SMOOTHSTEP")
     tr, gl, gs = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeBsdfGlass"), nt.nodes.new("ShaderNodeBsdfGlossy")
-    tr.inputs["Color"].default_value = (0.80, 0.98, 0.92, 1.0)
-    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (0.82, 0.99, 0.93, 1.0), 0.015, 1.54
-    gs.inputs["Roughness"].default_value = 0.015
-    nt.links.new(mix_n(nt, "RGBA", bevel, (0.86, 1.00, 0.95, 1.0), (1.00, 1.00, 1.00, 1.0)), gs.inputs["Color"])
+    tr.inputs["Color"].default_value = (0.86, 0.98, 0.96, 1.0)
+    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (0.88, 0.99, 0.96, 1.0), 0.025, 1.54
+    gs.inputs["Roughness"].default_value = 0.020
+    nt.links.new(mix_n(nt, "RGBA", bevel, (0.90, 0.99, 0.98, 1.0), (1.00, 1.00, 1.00, 1.0)), gs.inputs["Color"])
     opt = _link_mix(nt, math_n(nt, "MULTIPLY", math_n(nt, "LESS_THAN", lp.outputs["Transmission Depth"], 2.5), 0.35, True), gs.outputs["BSDF"], gl.outputs["BSDF"])
-    front = _link_mix(nt, map_range(nt, math_n(nt, "MAXIMUM", fr.outputs["Fac"], math_n(nt, "MULTIPLY", bevel, 0.55, True), True), 0.0, 1.0, 0.24, 0.88, "LINEAR"), tr.outputs["BSDF"], opt)
-    side = _link_mix(nt, math_n(nt, "MULTIPLY", geom.outputs["Backfacing"], 0.88, True), front, tr.outputs["BSDF"])
+    front = _link_mix(nt, map_range(nt, math_n(nt, "MAXIMUM", fr.outputs["Fac"], math_n(nt, "MULTIPLY", bevel, 0.65, True), True), 0.0, 1.0, 0.36, 0.92, "LINEAR"), tr.outputs["BSDF"], opt)
+    side = _link_mix(nt, math_n(nt, "MULTIPLY", geom.outputs["Backfacing"], 0.78, True), front, tr.outputs["BSDF"])
     shadow_bypass(nt, side, out)
     return mat
 
 
 def _build_impact_flash() -> bpy.types.Material:
-    """AgX molten amber-gold flash fading via `spark_u` into hot micro-spark tips."""
+    """AgX fiery molten amber-gold arcing powder embers & impact sparks (`spark_u` cooled tips)."""
     mat, nt, out = new_mat("Mat_BG_Impact_Flash")
     v_str = nt.nodes.new("ShaderNodeValue")
     v_str.name = v_str.label = "FlashStrength"
-    v_str.outputs[0].default_value = 6.2
+    v_str.outputs[0].default_value = 9.0
 
     attr_su = nt.nodes.new("ShaderNodeAttribute")
     attr_su.attribute_name = "spark_u"
     tip_cool = math_n(nt, "SUBTRACT", 1.0, math_n(nt, "POWER", attr_su.outputs["Fac"], 1.15, True), True)
-    turb = domain_warped_noise(nt, obj_vec(nt, None), 22.0, 0.04, 68.0, detail=7.0, rough=0.68, dist=1.45)
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.42
-    core = math_n(nt, "ADD", 0.50, math_n(nt, "MULTIPLY", math_n(nt, "POWER", math_n(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], True), 1.35, True), 0.50, True), True)
-    heat = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", core, map_range(nt, turb, 0.14, 0.86, 0.45, 1.0), True), math_n(nt, "ADD", 0.14, math_n(nt, "MULTIPLY", tip_cool, 0.86, True), True), True)
+    turb = domain_warped_noise(nt, obj_vec(nt, None), 24.0, 0.04, 72.0, detail=6.0, rough=0.68, dist=1.35)
+    heat = math_n(nt, "MULTIPLY", map_range(nt, turb, 0.12, 0.88, 0.50, 1.0), math_n(nt, "ADD", 0.22, math_n(nt, "MULTIPLY", tip_cool, 0.78, True), True), True)
 
-    c_mid = mix_n(nt, "RGBA", map_range(nt, heat, 0.24, 0.68, 0.0, 1.0), (1.0, 0.42, 0.015, 1.0), (1.0, 0.72, 0.050, 1.0))
-    c_hot = mix_n(nt, "RGBA", map_range(nt, heat, 0.66, 0.96, 0.0, 1.0), c_mid, (1.0, 0.90, 0.34, 1.0))
-    em, tr, mx = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    c_mid = mix_n(nt, "RGBA", map_range(nt, heat, 0.16, 0.62, 0.0, 1.0), (1.0, 0.26, 0.005, 1.0), (1.0, 0.46, 0.012, 1.0))
+    c_hot = mix_n(nt, "RGBA", map_range(nt, heat, 0.62, 0.95, 0.0, 1.0), c_mid, (1.0, 0.70, 0.036, 1.0))
+    em, tr = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent")
     tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(c_hot, em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", v_str.outputs[0], map_range(nt, heat, 0.12, 0.95, 0.28, 1.55)), em.inputs["Strength"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, heat, 0.10, 0.52, 0.0, 0.98), map_range(nt, attr_su.outputs["Fac"], 0.65, 1.0, 1.0, 0.14), True), mx.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-    nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    shadow_bypass(nt, mx.outputs["Shader"], out)
+    nt.links.new(math_n(nt, "MULTIPLY", v_str.outputs[0], map_range(nt, heat, 0.12, 0.95, 0.35, 1.35)), em.inputs["Strength"])
+    fac = math_n(nt, "MULTIPLY", map_range(nt, heat, 0.12, 0.52, 0.0, 0.95), map_range(nt, attr_su.outputs["Fac"], 0.65, 1.0, 1.0, 0.16), True)
+    shadow_bypass(nt, _link_mix(nt, fac, tr.outputs["BSDF"], em.outputs["Emission"]), out)
     return mat
 
 
-def _build_muzzle_flash(pistol_root: Any) -> bpy.types.Material:
-    """Blazing organic AgX molten amber-gold supersonic gas plume (`(1.0,0.42,0.015)->(1.0,0.72,0.05)`, feathered)."""
-    mat, nt, out = new_mat("Mat_BG_Muzzle_Flash")
+def _build_feathered_fire_mat(
+    name: str, val_name: str, pistol_root: Any, feather_pow: float, alpha_max: float, keys: tuple[tuple[int, float], ...],
+) -> bpy.types.Material:
+    """Organic feathered AgX molten amber-gold plasma / hot gas bloom (LOCKED 10/10 at f=24)."""
+    mat, nt, out = new_mat(name)
     v_int = nt.nodes.new("ShaderNodeValue")
-    v_int.name = v_int.label = "MuzzleFlashStrength"
+    v_int.name = v_int.label = val_name
     v_int.outputs[0].default_value = 0.0
 
-    turb = domain_warped_noise(nt, obj_vec(nt, pistol_root), 24.0, 0.05, 72.0, detail=7.0, rough=0.70, dist=1.55)
+    turb = domain_warped_noise(nt, obj_vec(nt, pistol_root), 22.0, 0.065, 68.0, detail=7.0, rough=0.72, dist=1.55)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.42
-    feather = math_n(nt, "POWER", math_n(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], True), 1.95, True)
-    heat = math_n(nt, "MULTIPLY", feather, map_range(nt, turb, 0.22, 0.84, 0.12, 1.0), True)
+    lw.inputs["Blend"].default_value = 0.44
+    feather = math_n(nt, "POWER", math_n(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], True), feather_pow, True)
+    heat = math_n(nt, "MULTIPLY", feather, map_range(nt, turb, 0.18, 0.84, 0.14, 1.0), True)
 
-    c_amber = mix_n(nt, "RGBA", map_range(nt, heat, 0.08, 0.60, 0.0, 1.0), (1.0, 0.42, 0.015, 1.0), (1.0, 0.72, 0.050, 1.0))
-    c_core = mix_n(nt, "RGBA", map_range(nt, heat, 0.64, 0.94, 0.0, 1.0), c_amber, (1.0, 0.90, 0.26, 1.0))
-    em, tr, mx = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    c_deep = mix_n(nt, "RGBA", map_range(nt, heat, 0.06, 0.48, 0.0, 1.0), (1.0, 0.24, 0.004, 1.0), (1.0, 0.38, 0.009, 1.0))
+    c_core = mix_n(nt, "RGBA", map_range(nt, heat, 0.48, 0.90, 0.0, 1.0), c_deep, (1.0, 0.68, 0.034, 1.0))
+    em, tr = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent")
     tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     nt.links.new(c_core, em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", v_int.outputs[0], map_range(nt, heat, 0.05, 0.92, 0.35, 1.50)), em.inputs["Strength"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, heat, 0.06, 0.56, 0.0, 0.92), map_range(nt, v_int.outputs[0], 0.0, 1.5, 0.0, 1.0), True), mx.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-    nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    shadow_bypass(nt, mx.outputs["Shader"], out)
-    for fi, val in ((1, 0.0), (17, 0.0), (19, 8.2), (22, 12.6), (24, 15.8), (26, 10.4), (28, 4.2), (31, 0.0), (1560, 0.0)):
+    nt.links.new(math_n(nt, "MULTIPLY", v_int.outputs[0], map_range(nt, heat, 0.08, 0.90, 0.35, 1.25)), em.inputs["Strength"])
+    fac = math_n(nt, "MULTIPLY", map_range(nt, heat, 0.10, 0.62, 0.0, alpha_max), map_range(nt, v_int.outputs[0], 0.0, 1.2, 0.0, 1.0), True)
+    shadow_bypass(nt, _link_mix(nt, fac, tr.outputs["BSDF"], em.outputs["Emission"]), out)
+    for fi, val in keys:
         v_int.outputs[0].default_value = float(val)
         v_int.outputs[0].keyframe_insert("default_value", frame=fi)
     return mat
 
 
-def _build_muzzle_smoke(pistol_root: Any) -> bpy.types.Material:
-    """Delicate translucent post-flash wisp (`f=27..43` ONLY — ZERO solid cream barrel plug at f=24)."""
-    mat, nt, out = new_mat("Mat_BG_Muzzle_Smoke")
+def _build_feathered_cloud_mat(
+    name: str, val_name: str, root: Any, attr_name: str, pow_ni: float, alpha_cap: float,
+    color_rgba: tuple[float, float, float, float], rough: float, keys: tuple[tuple[int, float], ...],
+) -> bpy.types.Material:
+    """Shared feathered translucent cloud shader: `abs(dot(N,I))^pow * domain_warped_3D_noise * attr <= alpha_cap` + shadow_bypass."""
+    mat, nt, out = new_mat(name)
     v_op = nt.nodes.new("ShaderNodeValue")
-    v_op.name = v_op.label = "SmokeOpacity"
+    v_op.name = v_op.label = val_name
     v_op.outputs[0].default_value = 0.0
-
-    wisp = domain_warped_noise(nt, obj_vec(nt, pistol_root), 22.0, 0.04, 56.0, detail=6.0, rough=0.66, dist=1.15)
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.45
-    soft = math_n(nt, "POWER", math_n(nt, "SUBTRACT", 1.0, lw.outputs["Facing"], True), 2.8, True)
-    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft, map_range(nt, wisp, 0.44, 0.88, 0.0, 0.14), True), v_op.outputs[0], True)
-
+    wisp = domain_warped_noise(nt, obj_vec(nt, root), 18.0, 0.055, 44.0, detail=7.0, rough=0.70, dist=1.35)
+    soft = _feathered_dot_ni(nt, pow_ni)
+    attr_f = nt.nodes.new("ShaderNodeAttribute")
+    attr_f.attribute_name = attr_name
+    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft, map_range(nt, wisp, 0.34, 0.84, 0.0, alpha_cap), True), attr_f.outputs["Fac"], True)
+    alpha = math_n(nt, "MULTIPLY", raw_a, v_op.outputs[0], True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(bsdf, ((("Base Color",), (0.34, 0.40, 0.44, 1.0)), (("Roughness",), 0.88), (("Emission Strength",), 0.0)))
-    tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    set_bsdf(bsdf, ((("Base Color",), color_rgba), (("Roughness",), rough), (("Specular IOR Level",), 0.08), (("Emission Strength",), 0.0)))
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
     tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
-    nt.links.new(alpha, mx.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-    nt.links.new(bsdf.outputs["BSDF"], mx.inputs[2])
-    shadow_bypass(nt, mx.outputs["Shader"], out)
-    for fi, val in ((1, 0.0), (26, 0.0), (30, 0.42), (36, 0.24), (44, 0.0), (1560, 0.0)):
+    shadow_bypass(nt, _link_mix(nt, alpha, tr.outputs["BSDF"], bsdf.outputs["BSDF"]), out)
+    for fi, val in keys:
         v_op.outputs[0].default_value = float(val)
         v_op.outputs[0].keyframe_insert("default_value", frame=fi)
     return mat
 
 
 def _build_glass_dust() -> bpy.types.Material:
-    """Delicate TIR-proof translucent sparkling emerald micro-glass powder (zero white opaque blobs)."""
+    """Translucent frosted crystalline glass micro-flecks (ZERO opaque white emission blowout; shadow-bypassed)."""
     mat, nt, out = new_mat("Mat_BG_Glass_Dust")
-    sparkle = noise_n(nt, obj_vec(nt, None), 320.0, detail=4.0, rough=0.50).outputs["Fac"]
+    sparkle = noise_n(nt, obj_vec(nt, None), 240.0, detail=5.0, rough=0.58).outputs["Fac"]
     fr = nt.nodes.new("ShaderNodeFresnel")
     fr.inputs["IOR"].default_value = 1.52
-    tr, gs = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeBsdfGlossy")
-    tr.inputs["Color"].default_value = (0.84, 0.99, 0.94, 1.0)
-    gs.inputs["Color"].default_value, gs.inputs["Roughness"].default_value = (0.90, 1.00, 0.96, 1.0), 0.025
+    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
+    tr.inputs["Color"].default_value = (0.92, 0.98, 0.99, 1.0)
+    gl = nt.nodes.new("ShaderNodeBsdfGlass")
+    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (0.84, 0.95, 0.97, 1.0), 0.18, 1.52
     em, add_sh = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader")
-    em.inputs["Color"].default_value = (0.86, 0.99, 0.96, 1.0)
-    nt.links.new(map_range(nt, sparkle, 0.68, 0.96, 0.0, 0.35), em.inputs["Strength"])
-    nt.links.new(gs.outputs["BSDF"], add_sh.inputs[0])
+    em.inputs["Color"].default_value = (0.68, 0.94, 0.98, 1.0)
+    nt.links.new(map_range(nt, sparkle, 0.52, 0.94, 0.0, 0.12), em.inputs["Strength"])
+    nt.links.new(gl.outputs["BSDF"], add_sh.inputs[0])
     nt.links.new(em.outputs["Emission"], add_sh.inputs[1])
-    shadow_bypass(nt, _link_mix(nt, map_range(nt, fr.outputs["Fac"], 0.0, 1.0, 0.14, 0.48, "LINEAR"), tr.outputs["BSDF"], add_sh.outputs["Shader"]), out)
+    shadow_bypass(nt, _link_mix(nt, map_range(nt, fr.outputs["Fac"], 0.0, 1.0, 0.24, 0.58, "LINEAR"), tr.outputs["BSDF"], add_sh.outputs["Shader"]), out)
     return mat
 
 
@@ -324,8 +316,8 @@ def animate_stress_cone_shader(mat: bpy.types.Material) -> None:
     if v_int is None:
         return
     for fi, inten in (
-        (1, 0.0), (C.EV["mushroom_peak"], 0.0), (C.EV["crack_start"], 0.42), (C.EV["cone_spread"], 0.62),
-        (620, 0.70), (C.EV["cone_peak"], 0.50), (C.EV["pvb_engage"], 0.12), (860, 0.0), (C.TOTAL_FRAMES, 0.0),
+        (1, 0.0), (C.EV["outer_shatter"], 0.0), (300, 0.16), (C.EV["mushroom_peak"], 0.22),
+        (C.EV["crack_start"], 0.28), (620, 0.30), (C.EV["cone_peak"], 0.22), (C.EV["pvb_engage"], 0.10), (960, 0.0), (C.TOTAL_FRAMES, 0.0),
     ):
         v_int.outputs[0].default_value = float(inten)
         v_int.outputs[0].keyframe_insert("default_value", frame=fi)
@@ -334,10 +326,18 @@ def animate_stress_cone_shader(mat: bpy.types.Material) -> None:
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
     cone_root = pick_root(local_roots, "cone", "hero", "glass", "stage1")
     pistol_root = pick_root(local_roots, "pistol", "hero", "stage1")
+    hero_root = pick_root(local_roots, "hero", "glass", "stage1")
     stress_mat = _build_stress_cone(cone_root)
     animate_stress_cone_shader(stress_mat)
+    flash_keys = ((1, 0.0), (17, 0.0), (19, 8.2), (22, 10.6), (24, 12.2), (26, 7.6), (29, 0.0), (1560, 0.0))
+    bloom_keys = ((1, 0.0), (17, 0.0), (19, 3.8), (22, 5.2), (24, 6.0), (26, 4.2), (31, 0.0), (1560, 0.0))
+    smoke_keys = ((1, 0.0), (25, 0.0), (30, 0.78), (36, 0.92), (46, 0.54), (64, 0.0), (1560, 0.0))
+    dust_keys = ((1, 0.0), (65, 0.0), (68, 0.85), (72, 0.95), (78, 0.58), (88, 0.0), (1560, 0.0))
     return {
         "stress_cone": stress_mat, "shard_sparkle": _build_shard_sparkle(),
         "impact_flash": _build_impact_flash(), "glass_dust": _build_glass_dust(),
-        "muzzle_flash": _build_muzzle_flash(pistol_root), "muzzle_smoke": _build_muzzle_smoke(pistol_root),
+        "impact_dust_cloud": _build_feathered_cloud_mat("Mat_BG_Impact_Dust_Cloud", "DustCloudOp", hero_root, "cloud_fade", 2.2, 0.34, (0.86, 0.94, 0.96, 1.0), 0.76, dust_keys),
+        "muzzle_flash": _build_feathered_fire_mat("Mat_BG_Muzzle_Flash", "MuzzleFlashStrength", pistol_root, 1.85, 0.88, flash_keys),
+        "muzzle_bloom": _build_feathered_fire_mat("Mat_BG_Muzzle_Bloom", "MuzzleBloomStrength", pistol_root, 2.35, 0.56, bloom_keys),
+        "muzzle_smoke": _build_feathered_cloud_mat("Mat_BG_Muzzle_Smoke", "SmokeOpacity", pistol_root, "smoke_fade", 2.4, 0.32, (0.62, 0.65, 0.68, 1.0), 0.90, smoke_keys),
     }

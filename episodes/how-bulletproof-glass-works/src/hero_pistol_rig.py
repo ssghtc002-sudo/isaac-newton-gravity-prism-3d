@@ -207,88 +207,18 @@ def _build_ransom_clamp(col: Any, mats: dict[str, Any], p_root: Any) -> list[Any
     ]
 
 
-def _build_muzzle_vfx(col: Any, mats: dict[str, Any], p_root: Any) -> dict[str, Any]:
-    """Blazing organic AgX molten amber-gold supersonic gas plume, 54 directional sparks & live 3200K POINT flash."""
-    mx, rng = C.PISTOL_MUZZLE_X, random.Random(1442)
-
-    bm_f = bmesh.new()
-    res_core = bmesh.ops.create_icosphere(bm_f, subdivisions=4, radius=0.022)
-    for v in res_core["verts"]:
-        x, y, z = v.co.x, v.co.y, v.co.z
-        ang, u = math.atan2(z, y), C.clamp((x + 0.022) / 0.044, 0.0, 1.0)
-        star = 0.72 + 0.58 * (max(0.0, math.sin(5.0 * ang + 0.35)) ** 1.25) + 0.28 * math.cos(9.0 * ang - 22.0 * x)
-        if x >= 0.0:
-            v.co = Vector((x * 6.80, y * (1.0 - 0.68 * (u ** 1.35)) * star * 1.18, z * (1.0 - 0.68 * (u ** 1.35)) * star * 1.18))
-        else:
-            v.co = Vector((x * 0.22, y * star * 1.32, z * star * 1.32))
-    for k in range(5):
-        ang = k * (0.4 * math.pi) + 0.24
-        dy, dz = math.cos(ang), math.sin(ang)
-        for v in bmesh.ops.create_icosphere(bm_f, subdivisions=3, radius=0.014)["verts"]:
-            rad_l = (v.co.y * dy + v.co.z * dz) * 3.1
-            v.co = Vector((0.016 + v.co.x * 1.65 + 0.52 * abs(rad_l), dy * 0.028 + v.co.y * 0.62 + dy * rad_l, dz * 0.028 + v.co.z * 0.62 + dz * rad_l))
-    for f in bm_f.faces:
-        f.smooth = True
-    flash_obj = _finish_bm("Pistol_Muzzle_Flash", bm_f, mats.get("muzzle_flash"), col, p_root, (mx + 0.006, 0.0, 0.0))
-
-    bm_g = bmesh.new()
-    bmesh.ops.create_icosphere(bm_g, subdivisions=3, radius=0.020)
-    for v in bm_g.verts:
-        u = C.clamp((v.co.x + 0.020) / 0.040, 0.0, 1.0)
-        wob = 1.0 + 0.18 * math.sin(5.0 * math.atan2(v.co.z, v.co.y) + 6.0 * u)
-        v.co = Vector(((v.co.x + 0.020) * 1.85, v.co.y * (0.72 + 0.68 * u) * wob, v.co.z * (0.72 + 0.68 * u) * wob))
-    for f in bm_g.faces:
-        f.smooth = True
-    smoke_obj = _finish_bm("Pistol_Muzzle_GasPlume", bm_g, mats.get("muzzle_smoke"), col, p_root, (mx + 0.014, 0.0, 0.0))
-
-    bm_sp, su_vals, fly = bmesh.new(), [], []
-    for k in range(54):
-        az, spread = 2.0 * math.pi * k / 54.0 + rng.uniform(-0.10, 0.10), rng.uniform(0.08, 0.52)
-        d = Vector((1.0, math.cos(az) * spread, math.sin(az) * spread)).normalized()
-        u = d.cross(Vector((0.0, 1.0, 0.0)) if abs(d.y) < 0.85 else Vector((0.0, 0.0, 1.0))).normalized()
-        v_ax = d.cross(u).normalized()
-        orig = Vector((0.005, math.cos(az) * rng.uniform(0.003, 0.018), math.sin(az) * rng.uniform(0.003, 0.018)))
-        l0, l1, w, travel = rng.uniform(0.003, 0.010), rng.uniform(0.018, 0.042), rng.uniform(0.00065, 0.0014), rng.uniform(0.14, 0.34)
-        r0 = [bm_sp.verts.new(orig + d * l0 + (u * math.cos(a) + v_ax * math.sin(a)) * w) for a in (0.0, 1.57, 3.14, 4.71)]
-        r1 = [bm_sp.verts.new(orig + d * l1 + (u * math.cos(a) + v_ax * math.sin(a)) * (w * 0.14)) for a in (0.0, 1.57, 3.14, 4.71)]
-        su_vals.extend((0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0))
-        fly.extend([d * (travel * 0.85)] * 4 + [d * travel] * 4)
-        for i in range(4):
-            bm_sp.faces.new((r0[i], r0[(i + 1) % 4], r1[(i + 1) % 4], r1[i])).smooth = False
-        bm_sp.faces.new(r1).smooth = False
-    sp_obj = _finish_bm("Pistol_Muzzle_Sparks", bm_sp, mats.get("impact_flash"), col, p_root, (mx + 0.005, 0.0, 0.0))
-    sp_obj.data.attributes.new(name="spark_u", type="FLOAT", domain="POINT").data.foreach_set("value", su_vals)
-    sp_obj.shape_key_add(name="Basis", from_mix=False)
-    sp_fly = sp_obj.shape_key_add(name="Muzzle_Spark_Fly", from_mix=False)
-    for i, vtx in enumerate(sp_obj.data.vertices):
-        sp_fly.data[i].co = vtx.co + fly[i]
-
-    # Live warm 3200K POINT flash light keyframed ON at f=22..26 illuminating muzzle, brass casing & front glass
-    ld = bpy.data.lights.new("Pistol_Muzzle_Flash_Light", type="POINT")
-    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.62, 0.22), 0.045, 0.0
-    lobj = bpy.data.objects.new("Pistol_Muzzle_Flash_Light", ld)
-    lobj.location, lobj.parent = (mx + 0.075, -0.065, 0.025), p_root
-    col.objects.link(lobj)
-
-    for fi, fsc, gsc in ((1, 0.01, 0.05), (17, 0.01, 0.05), (19, 0.92, 0.25), (22, 1.18, 0.45), (24, 1.28, 0.62), (26, 0.96, 0.78), (28, 0.58, 0.90), (31, 0.01, 1.04), (44, 0.01, 1.24)):
-        flash_obj.scale, smoke_obj.scale = (fsc, fsc, fsc), (gsc, gsc, gsc)
-        flash_obj.keyframe_insert("scale", frame=fi)
-        smoke_obj.keyframe_insert("scale", frame=fi)
-    for fi, pw in ((1, 0.0), (21, 0.0), (22, 185.0), (24, 260.0), (26, 150.0), (27, 0.0), (1560, 0.0)):
-        ld.energy = float(pw)
-        ld.keyframe_insert("energy", frame=fi)
-    for fi, val in ((17, 0.0), (19, 0.14), (24, 0.50), (30, 0.86), (35, 1.0)):
-        sp_fly.value = val
-        sp_fly.keyframe_insert("value", frame=fi)
-
-    SA.keyframe_visibility(flash_obj, [(18, 29)], total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(smoke_obj, [(27, 43)], total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(sp_obj, [(18, 34)], total_frames=C.TOTAL_FRAMES)
-    return {"flash": flash_obj, "smoke": smoke_obj, "sparks": sp_obj, "light": lobj}
+def _build_breech_chamber(col: Any, mats: dict[str, Any], p_root: Any) -> Any:
+    """Dark recessed inner breech cavity block exposed cleanly inside the open ejection port when slide cycles f=29..62."""
+    mx = C.PISTOL_MUZZLE_X
+    bm = bmesh.new()
+    _add_box(bm, (mx - 0.435, 0.0, -0.002), (0.095, 0.042, 0.044), 0.002, 2)
+    for f in bm.faces:
+        f.smooth = False
+    return _finish_bm("Hero_Pistol_Breech_Block", bm, mats.get("rubber_clamp") or mats.get("pistol_polymer"), col, p_root)
 
 
 def _build_ejected_casing(col: Any, mats: dict[str, Any], p_root: Any) -> Any:
-    """Crisp CNC-turned cylindrical 9x19mm Parabellum brass casing (rim, extractor groove, open hollow mouth, `f=20..120`)."""
+    """Crisp CNC-turned cylindrical 9x19mm Parabellum brass casing (hidden inside closed breech at f<=28; ejects cleanly f=29..120)."""
     bm, n_seg, L, R_rim, R_base, R_mouth, R_in = bmesh.new(), 48, 0.082, 0.0216, 0.0215, 0.0209, 0.0185
     prof = (
         (-0.50 * L, 0.0005), (-0.50 * L, 0.0095), (-0.49 * L, 0.0095), (-0.50 * L, R_rim * 0.96),
@@ -306,20 +236,23 @@ def _build_ejected_casing(col: Any, mats: dict[str, Any], p_root: Any) -> Any:
     if sharp:
         bmesh.ops.split_edges(bm, edges=sharp)
     casing = _finish_bm("Hero_Ejected_9mm_Casing", bm, mats.get("brass_casing"), col, p_root)
-    for fi in range(18, 124, 2):
+    for fi in range(28, 124, 2):
         pos, rot = C.casing_pose(float(fi))
         casing.location, casing.rotation_euler = pos, Euler(rot, "XYZ")
         casing.keyframe_insert("location", frame=fi)
         casing.keyframe_insert("rotation_euler", frame=fi)
-    SA.keyframe_visibility(casing, [(20, 120)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(casing, [(29, 120)], total_frames=C.TOTAL_FRAMES)
     return casing
 
 
 def build_hero_pistol_rig(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble dark nitrided 9mm Glock in chamfered Ransom rest + `f=18..28` AgX plasma burst, blowback & CNC 9mm brass."""
+    """Assemble dark nitrided 9mm Glock in chamfered Ransom rest + feathered AgX muzzle blast, blowback & f=29+ brass ejection."""
+    from hero_pistol_vfx import build_muzzle_vfx  # noqa: PLC0415
+
     p_root = local_roots.get("pistol") or local_roots.get("hero")
     glock = _load_and_split_glock(col, mats, p_root)
-    clamp_parts, vfx, casing = _build_ransom_clamp(col, mats, p_root), _build_muzzle_vfx(col, mats, p_root), _build_ejected_casing(col, mats, p_root)
+    breech = _build_breech_chamber(col, mats, p_root)
+    clamp_parts, vfx, casing = _build_ransom_clamp(col, mats, p_root), build_muzzle_vfx(col, mats, p_root), _build_ejected_casing(col, mats, p_root)
 
     slide_rig, barrel_rig, trig_rig = glock["slide_rig"], glock["barrel_rig"], glock["trig_rig"]
     for fi in range(1, 76, 2):
@@ -331,4 +264,4 @@ def build_hero_pistol_rig(col: Any, mats: dict[str, Any], local_roots: dict[str,
         barrel_rig.keyframe_insert("rotation_euler", frame=fi)
         trig_rig.rotation_euler = Euler((0.0, math.radians(C.pistol_trigger_deg(ff)), 0.0), "XYZ")
         trig_rig.keyframe_insert("rotation_euler", frame=fi)
-    return {"root": p_root, "glock": glock, "clamp": clamp_parts, "vfx": vfx, "casing": casing}
+    return {"root": p_root, "glock": glock, "breech": breech, "clamp": clamp_parts, "vfx": vfx, "casing": casing}

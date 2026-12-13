@@ -42,20 +42,22 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 
 # Piecewise knots (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg) — strictly -Y looking +Y
 _SHOT_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 1 (1..828): Continuous unbroken macro glide — Wick Hook -> Transparent Glass Headspace -> Pre-Toss (ZERO cut at 194!)
-    (1.0,    ( 0.03, -1.68, 1.510), ( 0.00, 0.0, 1.500), 82.0, 2.8, -0.4),
-    (110.0,  (-0.02, -1.62, 1.505), ( 0.00, 0.0, 1.492), 84.0, 3.0, -0.1),
-    (215.0,  (-0.14, -1.64, 1.495), ( 0.00, 0.0, 1.475), 82.0, 3.4,  0.3),
-    (360.0,  (-0.20, -1.64, 1.490), ( 0.00, 0.0, 1.470), 82.0, 3.6,  0.5),
-    (540.0,  ( 0.14, -1.64, 1.490), ( 0.00, 0.0, 1.470), 80.0, 3.6, -0.2),
-    (680.0,  ( 0.22, -1.67, 1.490), ( 0.00, 0.0, 1.470), 78.0, 3.6, -0.4),
-    (828.0,  ( 0.10, -1.78, 1.490), ( 0.04, 0.0, 1.472), 72.0, 3.4,  0.0),
-    # Shot 2B–2C (874..1323): Closer 1/50x shatter (f=960) -> spreading fire film & wick (f=1215)
+    # Beat 1 (1..828): Establishing (82mm) -> Full Cutaway (78mm @ f=300) -> Bottleneck/Wick Macro (92mm @ f=620) -> Pullback (72mm @ 828)
+    (1.0,    ( 0.04, -1.66, 1.505), ( 0.00, 0.0, 1.495), 82.0, 2.8, -0.4),
+    (120.0,  (-0.02, -1.66, 1.508), ( 0.00, 0.0, 1.496), 81.5, 3.0, -0.1),
+    (194.0,  (-0.06, -1.72, 1.512), ( 0.00, 0.0, 1.498), 80.0, 3.2,  0.2),
+    (300.0,  (-0.14, -1.84, 1.515), ( 0.00, 0.0, 1.500), 78.0, 3.6,  0.6),
+    (540.0,  (-0.06, -1.82, 1.518), ( 0.00, 0.0, 1.502), 78.0, 3.6,  0.2),
+    (595.0,  ( 0.11, -1.06, 1.648), ( 0.00, 0.0, 1.635), 88.0, 5.6, -0.6),
+    (620.0,  ( 0.14, -1.02, 1.652), ( 0.00, 0.0, 1.638), 88.0, 5.6, -0.8),
+    (725.0,  ( 0.12, -1.06, 1.646), ( 0.00, 0.0, 1.634), 86.0, 5.6, -0.5),
+    (828.0,  ( 0.08, -1.86, 1.495), ( 0.04, 0.0, 1.478), 72.0, 3.4,  0.0),
+    # Shot 2B–2C (874..1323): Closer 1/50x shatter (f=960) -> aerosol vapor cloud & tumbling wick (f=1215)
     (874.0,  ( 5.42, -3.55, 1.54), ( 5.88, 0.0, 1.48), 58.0, 3.4,  0.4),
     (960.0,  ( 5.46, -3.65, 1.52), ( 5.86, 0.0, 1.47), 60.0, 3.4,  0.6),
     (1157.0, ( 5.06, -5.05, 1.58), ( 5.62, 0.0, 1.58), 50.0, 3.4,  0.3),
     (1323.0, ( 4.86, -5.35, 1.58), ( 5.58, 0.0, 1.60), 46.0, 3.6,  0.0),
-    # Shot 3A–3B (1324..1560): 3D cauliflower fireball & rolling volcanic soot plume + unclipped stencil
+    # Shot 3A–3B (1324..1560): Incandescent vapor flash -> grounded roaring wall/asphalt inferno + unclipped stencil
     (1324.0, ( 4.78, -5.45, 1.54), ( 5.52, 0.0, 1.50), 46.0, 3.6,  0.2),
     (1409.0, ( 4.10, -6.25, 1.48), ( 5.42, 0.0, 1.42), 42.0, 3.8, -0.3),
     (1485.0, ( 3.45, -7.35, 1.44), ( 5.34, 0.0, 1.38), 38.0, 4.0, -0.2),
@@ -78,14 +80,18 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
     ff = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
     if ff <= 194.0:
         return ((-0.055, -0.048, 1.35), (0.055, 0.048, 1.66), (0.00, 0.0, 1.50))
+    if ff <= 540.0:
+        return ((-0.052, -0.046, 1.32), (0.052, 0.046, 1.76), (0.00, 0.0, 1.54))
+    if ff <= 760.0:
+        return ((-0.032, -0.028, 1.56), (0.032, 0.028, 1.75), (0.00, 0.0, 1.65))
     if ff <= 828.0:
-        return ((-0.052, -0.046, 1.34), (0.052, 0.046, 1.66), (0.00, 0.0, 1.50))
+        return ((-0.052, -0.046, 1.34), (0.052, 0.046, 1.70), (0.00, 0.0, 1.51))
     if ff <= 873.0:
         p = C.bottle_center_at(ff)
         return (
-            (p[0] - 0.14, -0.08, p[2] - 0.15),
-            (p[0] + 0.14, 0.08, p[2] + 0.15),
-            (p[0], 0.0, p[2]),
+            (p[0] - 0.18, -0.07, p[2] - 0.14),
+            (p[0] + 0.11, 0.07, p[2] + 0.18),
+            (p[0] - 0.035, 0.0, p[2] + 0.02),
         )
     if ff <= 1323.0:
         r = max(0.28, C.shatter_and_vapor_cloud_state(ff)["vapor_r_m"] * 0.58)
@@ -114,18 +120,18 @@ def _enforce_macro_fstop(
 
 
 def _pose_toss_track(f: float) -> tuple[Vec3, Vec3, float, float, float]:
-    """Shot 2A (829..873): 1:1 velocity-locked 72mm hero track keeping airborne bottle razor-sharp & centered."""
+    """Shot 2A (829..873): Tighter 72mm 1:1 velocity-matched track (bottle+flame fills 36-42% height, centered cleanly!)."""
     u_seg = C.clamp((f - 829.0) / (874.0 - 829.0), 0.0, 1.0)
     p = C.bottle_center_at(f)
     u_end = C.smoothstep(866.0, 874.0, f)
-    tgt_x = C.lerp(p[0], 5.94, u_end * 0.45)
-    tgt_z = C.lerp(p[2], 1.48, u_end * 0.55)
-    cam_x = C.lerp(p[0] - 0.04, 5.48, u_end * 0.70)
-    cam_y = C.lerp(-2.24, -3.15, u_end)
-    cam_z = C.lerp(p[2] + 0.01, 1.54, u_end * 0.55)
+    tgt_x = C.lerp(p[0] - 0.09, 5.90, u_end * 0.45)
+    tgt_z = C.lerp(p[2] + 0.02, 1.48, u_end * 0.55)
+    cam_x = C.lerp(p[0] - 0.12, 5.46, u_end * 0.70)
+    cam_y = C.lerp(-2.06, -2.90, u_end)
+    cam_z = C.lerp(p[2] + 0.04, 1.54, u_end * 0.55)
     lens = C.lerp(72.0, 60.0, u_end)
-    fstop = 3.6
-    roll = C.lerp(-0.3, 0.3, u_seg)
+    fstop = 4.4
+    roll = C.lerp(-0.8, 0.4, u_seg)
     return (cam_x, cam_y, cam_z), (tgt_x, 0.0, tgt_z), lens, fstop, roll
 
 
@@ -216,7 +222,10 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.52
+        scene.render.motion_blur_shutter = 0.54
+        for f_sh, sh_val in ((1, 0.54), (828, 0.54), (829, 0.38), (873, 0.38), (874, 0.54), (C.TOTAL_FRAMES, 0.54)):
+            scene.render.motion_blur_shutter = sh_val
+            scene.render.keyframe_insert("motion_blur_shutter", frame=f_sh)
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}
@@ -238,6 +247,8 @@ def build_cinema_camera(col: Any) -> Any:
         cam_data.dof.keyframe_insert("focus_distance", frame=fi)
         cam_data.dof.keyframe_insert("aperture_fstop", frame=fi)
 
+    if scene is not None:
+        SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
     n_fc, n_bez, n_cuts = _apply_fcurve_interp((cam_obj, cam_data), cut_set)
     print(f"[Cinema_Camera] Baked {len(keyframes)} keys across {n_fc} Slotted F-curves ({n_bez} BEZIER, {n_cuts} CONSTANT on {sorted(cut_set)}).", flush=True)
     return cam_obj

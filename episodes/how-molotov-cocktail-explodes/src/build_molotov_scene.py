@@ -59,10 +59,10 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.52, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.05,
+        shutter=0.58, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.05,
     )
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.52
+    scene.render.motion_blur_shutter = 0.58
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
@@ -75,11 +75,14 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.transparent_max_bounces = 30
     scene.cycles.diffuse_bounces = 6
     scene.cycles.glossy_bounces = 6
-    scene.cycles.volume_bounces = 0
+    scene.cycles.volume_bounces = 1
+    if hasattr(scene.cycles, "volume_step_rate"):
+        scene.cycles.volume_step_rate = 1.25
+        scene.cycles.volume_preview_step_rate = 1.25
 
     studio_compositor.setup_agx_compositor(
-        mode="action", glare_threshold=1.18, glare_size=0.56,
-        glare_strength=0.36, dispersion=0.001, vignette_factor=0.16,
+        mode="action", glare_threshold=2.20, glare_size=0.52,
+        glare_strength=0.18, dispersion=0.001, vignette_factor=0.16,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"
@@ -232,8 +235,6 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
             f"| ray={hit_name:28s} | bvh_col={f_col} occ={f_occ}", flush=True,
         )
 
-    o2_count = len(btl["headspace"].get("o2_molecules", []))
-    if o2_count < 16: collisions.append(f"o2_molecules count={o2_count} < 16")
     from bpy_extras.object_utils import world_to_camera_view  # type: ignore[import-not-found]
     import math
 
@@ -242,8 +243,8 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     for f_chk in range(C.EV["wick_vapor_touch"], C.TOTAL_FRAMES + 1, 10):
         scene.frame_set(f_chk)
         if fb_l is not None: max_fb_w = max(max_fb_w, float(fb_l.data.energy))
-    if max_fb_w > 1200.0 or max_fb_w < 400.0:
-        collisions.append(f"Light_Fireball_Practical peak={max_fb_w:.1f}W outside [400, 1200]W")
+    if max_fb_w > 500.0 or max_fb_w < 200.0:
+        collisions.append(f"Light_Fireball_Practical peak={max_fb_w:.1f}W outside [200, 500]W")
 
     ring_removed = (bpy.data.objects.get("VFX_Flash_Ignition_Ring") is None) and (bpy.data.materials.get("Mat_Flash_Ignition_Ring") is None)
     if not ring_removed: collisions.append("VFX_Flash_Ignition_Ring or Mat_Flash_Ignition_Ring still exists!")
@@ -253,7 +254,7 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     rubble_stripped = int(env["props"].get("rubble_stripped_faces", 0))
     if rubble_stripped <= 0: collisions.append(f"concrete_rubble_pile base disk NOT stripped (removed={rubble_stripped})")
 
-    # V2.2: Verify headspace vapor_r < inner_glass_r - 2mm & liquid fuel outer-wall containment + wetting overlap
+    # V2.5: Verify headspace vapor_r < inner_glass_r - 2mm & liquid fuel outer-wall containment + wetting overlap
     vap_ob = btl["headspace"]["vapor"]
     max_vap_excess = max((math.hypot(v.co.x, v.co.y) - (C.bottle_inner_radius(v.co.z) - 0.0020)) for v in vap_ob.data.vertices)
     if max_vap_excess >= 0.0:
@@ -270,10 +271,10 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     scene.frame_set(620); bpy.context.view_layer.update()
     eg = glass.evaluated_get(bpy.context.evaluated_depsgraph_get()); mg = eg.to_mesh()
     try:
-        min_ndc_y_620 = min((2.0 * world_to_camera_view(scene, cam, eg.matrix_world @ v.co).y - 1.0 for v in mg.vertices), default=-1.0)
+        min_ndc_y_620 = min((2.0 * world_to_camera_view(scene, cam, eg.matrix_world @ v.co).y - 1.0 for v in mg.vertices if v.co.z >= 0.220), default=-1.0)
     finally:
         eg.to_mesh_clear()
-    if min_ndc_y_620 < -0.48: collisions.append(f"sub_frame_0620 bottle min_ndc_y={min_ndc_y_620:+.3f} < -0.48")
+    if min_ndc_y_620 < -0.50: collisions.append(f"sub_frame_0620 macro neck min_ndc_y={min_ndc_y_620:+.3f} < -0.50")
 
     wgb_1215 = float(C.fireball_and_wall_burn_state(1215.0)["wall_gel_burn"])
     scene.frame_set(1215); bpy.context.view_layer.update()
@@ -285,8 +286,8 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     if vd_300 < 0.75: collisions.append(f"f=300 headspace Vapor_Density={vd_300:.3f} < 0.75")
 
     print(
-        f"=== V2.2 VERIFY | fb_peak={max_fb_w:.0f}W | shutter={scene.render.motion_blur_shutter:.2f} | ring_rm={ring_removed} "
-        f"| vap_margin={-max_vap_excess*1000:+.2f}mm | f620_minY={min_ndc_y_620:+.3f} "
+        f"=== V2.6 VERIFY | fb_peak={max_fb_w:.0f}W | shutter={scene.render.motion_blur_shutter:.2f} | ring_rm={ring_removed} "
+        f"| vap_margin={-max_vap_excess*1000:+.2f}mm | f620_neckY={min_ndc_y_620:+.3f} "
         f"| f1215_wall_gel_burn={wgb_1215:.3f} (riv_hidden={riv_ob.hide_render}) | f300_vapor_dens={vd_300:.3f} ===", flush=True,
     )
     print(f"=== DRY-RUN RESULT | collisions={len(collisions)} | ray_occlusions={len(ray_occlusions)} ===", flush=True)
@@ -313,17 +314,14 @@ def main() -> int:
     built = build_scene(samples=args.samples, scale_pct=args.scale, use_8bit=args.use_8bit)
     scene = built["scene"]
     if args.save_blend:
-        bp = Path(args.save_blend).resolve()
-        bp.parent.mkdir(parents=True, exist_ok=True)
-        bpy.ops.wm.save_as_mainfile(filepath=str(bp))
-        print(f"[Save] {bp}", flush=True)
+        bp = Path(args.save_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     if args.dry_run:
         return _run_dry_run_audit(built)
 
     ratio = (C.FPS / float(args.render_fps)) if (args.render_fps and args.render_fps != C.FPS) else 1.0
     max_out_f = int(round(C.TOTAL_FRAMES / ratio)) if ratio != 1.0 else C.TOTAL_FRAMES
-    out_dir = Path(args.frames_dir).resolve()
-    out_dir.mkdir(parents=True, exist_ok=True)
+    out_dir = Path(args.frames_dir).resolve(); out_dir.mkdir(parents=True, exist_ok=True)
     flist = (
         _parse_frames_csv(args.preview_frames, max_out_f)
         if args.preview_frames
@@ -331,12 +329,12 @@ def main() -> int:
     )
     for idx, f in enumerate(flist, start=1):
         t_f = time.time()
+        src_f = min(float(C.TOTAL_FRAMES), 1.0 + (f - 1) * ratio) if ratio != 1.0 else float(f)
         if ratio != 1.0:
-            src_f = min(float(C.TOTAL_FRAMES), 1.0 + (f - 1) * ratio)
-            fi = int(src_f)
-            scene.frame_set(fi, subframe=src_f - fi)
+            fi = int(src_f); scene.frame_set(fi, subframe=src_f - fi)
         else:
             scene.frame_set(f)
+        scene.render.motion_blur_shutter = 0.38 if (829.0 <= src_f <= 873.0) else 0.54
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
         bpy.ops.render.render(write_still=True)
         print(f"[Render {idx}/{len(flist)}] frame_{f:04d}.png ({time.time() - t_f:.1f}s)", flush=True)

@@ -104,12 +104,28 @@ def _verify_physics_invariants() -> list[str]:
     bx, by, bd = QA.project_world_to_ndc(b_world, p54["loc"], p54["tgt"], p54["lens"], p54["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
     if abs(bx) > 0.72 or not (-0.42 <= by <= 0.62) or bd < 0.12:
         errs.append(f"f=54 bottle emboss NDC=({bx:+.3f},{by:+.3f}) d={bd:.3f}m out of safe frame")
-    # Verify bottle base clears subtitles on f=620 (min_ndc_y >= -0.45)
+    # Verify ENTIRE bottle (base z=1.32 to flame tip z=1.825) inside NDC Y=[-0.45, +0.78] on f=300, and macro neck/wick/flame on f=620!
+    p300 = CAM.camera_pose_at(300.0)
+    base_y = QA.project_world_to_ndc((0.0, 0.0, 1.32), p300["loc"], p300["tgt"], p300["lens"], p300["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    emb_y = QA.project_world_to_ndc((0.0, -0.0375, 1.466), p300["loc"], p300["tgt"], p300["lens"], p300["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    tip_y = QA.project_world_to_ndc((0.0, 0.0, 1.825), p300["loc"], p300["tgt"], p300["lens"], p300["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    if base_y < -0.45 or tip_y > 0.78 or emb_y < -0.30:
+        errs.append(f"f=300 full bottle NDC Y base={base_y:+.3f} emb={emb_y:+.3f} tip={tip_y:+.3f} violates [-0.45,+0.78]")
     p620 = CAM.camera_pose_at(620.0)
-    b620_pts = [(dx, dy, 1.32) for dx in (-0.038, 0.038) for dy in (-0.038, 0.038)]
-    min_y620 = min(QA.project_world_to_ndc(pt, p620["loc"], p620["tgt"], p620["lens"], p620["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1] for pt in b620_pts)
-    if min_y620 < -0.45:
-        errs.append(f"f=620 bottle base min_ndc_y={min_y620:+.3f} < -0.45 (too close to subtitles)")
+    neck_y = QA.project_world_to_ndc((0.0, 0.0, 1.56), p620["loc"], p620["tgt"], p620["lens"], p620["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    wick_y = QA.project_world_to_ndc((0.0, 0.0, 1.66), p620["loc"], p620["tgt"], p620["lens"], p620["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    tip620_y = QA.project_world_to_ndc((0.0, 0.0, 1.79), p620["loc"], p620["tgt"], p620["lens"], p620["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[1]
+    if neck_y < -0.50 or tip620_y > 0.85 or not (-0.20 <= wick_y <= 0.35):
+        errs.append(f"f=620 macro neck/wick/flame NDC Y neck={neck_y:+.3f} wick={wick_y:+.3f} tip={tip620_y:+.3f}")
+    # Verify f=855 spinning bottle + trailing flame sit cleanly inside |NDC X| <= 0.84 (ZERO left flame clip!)
+    p855, bk855 = CAM.camera_pose_at(855.0), C.bottle_kinematics_at(855.0)
+    bp855, rad855 = bk855["pos"], math.radians(bk855["pitch_deg"])
+    fx855, fz855 = bp855[0] + 0.354 * math.sin(rad855), bp855[2] + 0.354 * math.cos(rad855)
+    ft855 = (fx855 + 0.22 * math.sin(math.radians(-64.0)), 0.0, fz855 + 0.22 * math.cos(math.radians(-64.0)))
+    for lbl, pt in (("base", bp855), ("flame_tip", ft855)):
+        px855 = QA.project_world_to_ndc(pt, p855["loc"], p855["tgt"], p855["lens"], p855["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)[0]
+        if abs(px855) > 0.84:
+            errs.append(f"f=855 {lbl} NDC X={px855:+.3f} exceeds |X|<=0.84")
     # Verify tumbling wick cleanly inside |NDC X| <= 0.78 on f=1215
     p1215 = CAM.camera_pose_at(1215.0)
     w1215 = C.tumbling_wick_state(1215.0)["pos"]

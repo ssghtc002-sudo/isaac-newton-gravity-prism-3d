@@ -242,7 +242,8 @@ def _stage_bokeh_props(col: bpy.types.Collection, mats: dict[str, Any]) -> dict[
 
     full_tripod = _load("lab_tripod_full.glb", "Env_LabTripodFull", 1.56, ground_z0=True)
     if full_tripod is not None:
-        full_tripod.location = Vector((-1.15, 2.25, Z_STUDIO_FLOOR))
+        # Placed well left & deep off-axis so ZERO black vertical pole tangent appears behind the glass frame at f=1450
+        full_tripod.location = Vector((-2.85, 2.90, Z_STUDIO_FLOOR))
         full_tripod.rotation_euler = Euler((0.0, 0.0, math.radians(-18.0)), "XYZ")
         staged["lab_tripod_full"] = full_tripod
 
@@ -286,17 +287,17 @@ def _create_area_light(
 
 
 def _build_lights(col: bpy.types.Collection) -> dict[str, bpy.types.Object]:
-    """Zero-glare Mode A rig: ALL lights `visible_camera/transmission=False`; glossy ONLY on narrow off-axis strips."""
+    """Calibrated AgX Mode A tabletop studio rig: crisp dark metals/charcoal polymer + luminous emerald glass."""
     return {
-        "key_softbox": _create_area_light(col, "Env_Key_Softbox_5400K", (-0.36, -0.56, 0.78), (0.14, 0.04, 0.0), 62.0, (1.00, 0.98, 0.94), 1.05, 0.58, 62.0, visible_glossy=False, visible_transmission=False),
-        "bevel_rim_top": _create_area_light(col, "Env_Bevel_RimStrip_6600K", (0.14, -0.14, 0.96), (0.15, 0.02, 0.0), 54.0, (0.92, 0.98, 1.00), 0.78, 0.07, 44.0, visible_glossy=True, visible_transmission=False),
-        "glass_backlight": _create_area_light(col, "Env_Glass_Backlight_Emerald", (0.15, 0.64, 0.02), (0.15, -0.50, 0.0), 72.0, (0.52, 0.98, 0.86), 0.72, 0.54, 74.0, visible_glossy=False, visible_transmission=False),
-        "rim_cyan": _create_area_light(col, "Env_Rim_CyanWhite_7200K", (0.14, 0.68, 0.74), (0.15, 0.06, 0.0), 86.0, (0.82, 0.96, 1.00), 0.94, 0.12, 48.0, visible_glossy=True, visible_transmission=False),
-        "rim_polycarb": _create_area_light(col, "Env_RearRight_Rim_6800K", (0.92, 0.48, 0.46), (0.28, 0.02, 0.0), 74.0, (0.78, 0.93, 1.00), 0.44, 0.14, 48.0, visible_glossy=True, visible_transmission=False),
-        "kick_copper": _create_area_light(col, "Env_Copper_Kick_3600K", (-0.28, -0.44, 0.04), (0.06, 0.0, 0.0), 28.0, (1.00, 0.84, 0.56), 0.34, None, 40.0, visible_glossy=False, visible_transmission=False),
-        "fill_cutface": _create_area_light(col, "Env_CrossSection_Fill_6200K", (0.15, -0.62, -0.18), (0.15, 0.0, 0.02), 18.0, (0.88, 0.96, 1.00), 0.85, 0.28, 72.0, visible_glossy=False, visible_transmission=False),
-        "pistol_rim": _create_area_light(col, "Env_Pistol_Rim_5600K", (-0.96, 0.44, 0.78), (-0.90, 0.0, -0.06), 68.0, (0.96, 0.99, 1.00), 0.90, 0.12, 46.0, visible_glossy=True, visible_transmission=False),
-        "pistol_grazing": _create_area_light(col, "Env_Pistol_Grazing_4200K", (-1.42, -0.82, 0.26), (-0.88, -0.02, -0.10), 46.0, (1.00, 0.92, 0.80), 0.64, 0.12, 46.0, visible_glossy=True, visible_transmission=False),
+        "key_softbox": _create_area_light(col, "Env_Key_Softbox_5400K", (-0.36, -0.62, 0.82), (0.14, 0.04, 0.0), 15.0, (1.00, 0.98, 0.94), 1.05, 0.58, 76.0, visible_glossy=False, visible_transmission=False),
+        "bevel_rim_top": _create_area_light(col, "Env_Bevel_RimStrip_6600K", (0.14, -0.14, 0.96), (0.15, 0.02, 0.0), 13.0, (0.92, 0.98, 1.00), 0.78, 0.07, 56.0, visible_glossy=True, visible_transmission=False),
+        "glass_backlight": _create_area_light(col, "Env_Glass_Backlight_Emerald", (0.15, 0.64, 0.02), (0.15, -0.50, 0.0), 28.0, (0.52, 0.98, 0.86), 0.72, 0.54, 82.0, visible_glossy=False, visible_transmission=False),
+        "rim_cyan": _create_area_light(col, "Env_Rim_CyanWhite_7200K", (0.14, 0.68, 0.74), (0.15, 0.06, 0.0), 19.0, (0.82, 0.96, 1.00), 0.94, 0.12, 60.0, visible_glossy=True, visible_transmission=False),
+        "rim_polycarb": _create_area_light(col, "Env_RearRight_Rim_6800K", (0.92, 0.48, 0.46), (0.28, 0.02, 0.0), 20.0, (0.78, 0.93, 1.00), 0.44, 0.14, 58.0, visible_glossy=True, visible_transmission=False),
+        "kick_copper": _create_area_light(col, "Env_Copper_Kick_3600K", (-0.28, -0.44, 0.04), (0.06, 0.0, 0.0), 9.0, (1.00, 0.84, 0.56), 0.34, None, 54.0, visible_glossy=False, visible_transmission=False),
+        "fill_cutface": _create_area_light(col, "Env_CrossSection_Fill_6200K", (0.15, -0.62, -0.18), (0.15, 0.0, 0.02), 6.0, (0.88, 0.96, 1.00), 0.85, 0.28, 84.0, visible_glossy=False, visible_transmission=False),
+        "pistol_rim": _create_area_light(col, "Env_Pistol_Rim_5600K", (-0.96, 0.44, 0.78), (-0.90, 0.0, -0.06), 14.0, (0.96, 0.99, 1.00), 0.90, 0.12, 58.0, visible_glossy=True, visible_transmission=False),
+        "pistol_grazing": _create_area_light(col, "Env_Pistol_Grazing_4200K", (-1.42, -0.82, 0.26), (-0.88, -0.02, -0.10), 4.5, (1.00, 0.92, 0.80), 0.64, 0.12, 58.0, visible_glossy=False, visible_transmission=False),
     }
 
 

@@ -32,7 +32,7 @@ PRONG_TIP_Z, BRASS_PIN_Z = 0.042, -0.022
 STRIKER_ARMED_Z, STRIKER_PRIMER_Z = -0.024, -0.082
 LIFT_CHARGE_Z, TETHER_ANCHOR_Z = -0.160, -0.182
 TETHER_LEN_M = 0.914
-SANDBAG_BERM_X, DUMMY_START_X, DUMMY_LAND_X, HELMET_LAND_X = 2.120, 0.880, 2.860, 3.280
+SANDBAG_BERM_X, DUMMY_START_X, DUMMY_LAND_X, HELMET_LAND_X = 2.120, 0.880, 2.860, 2.420
 BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO\nV-69", (0.000, -0.058, -0.031)
 
 # 4 Cinematic Beats (60 fps, 1560 frames = 26.00 s)
@@ -218,29 +218,27 @@ def dummy_tumble_pose(f: float) -> dict[str, Any]:
                 "helmet_rot_deg": (lerp(72.0, 140.0, u), lerp(-120.0, -175.0, u), lerp(48.0, 96.0, u))}
     if f <= 1446.0:
         u = clamp((f - 1395.0) / 51.0, 0.0, 1.0)
-        x = lerp(2.08, 2.38, u)
-        z = lerp(0.24, 0.02, u * u) + 0.06 * math.sin(math.pi * u)
-        return {"loc": (x, 0.08, z), "pitch_deg": lerp(-86.0, -82.0, u), "roll_deg": lerp(56.0, 68.0, u),
-                "helmet_loc": (lerp(2.58, 2.86, u), lerp(-0.26, -0.38, u), lerp(1.15, 0.20, u * u)),
-                "helmet_rot_deg": (lerp(140.0, 46.0, u), lerp(-175.0, -42.0, u), lerp(96.0, 118.0, u))}
+        x = lerp(2.08, 2.48, u)
+        z = lerp(0.24, 0.00, u * u) + 0.04 * math.sin(math.pi * u)
+        return {"loc": (x, lerp(0.08, -0.16, u), z), "pitch_deg": lerp(-86.0, -89.5, u), "roll_deg": lerp(56.0, 26.0, u),
+                "helmet_loc": (lerp(2.58, 2.26, u), lerp(-0.26, -0.86, u), lerp(1.15, 0.06, u * u)),
+                "helmet_rot_deg": (lerp(140.0, 22.0, u), lerp(-175.0, -18.0, u), lerp(96.0, 128.0, u))}
     if f <= 1494.0:
         u = clamp((f - 1446.0) / 48.0, 0.0, 1.0)
-        x = lerp(2.38, 2.72, u)
-        z = 0.02 + 0.045 * math.sin(math.pi * u)
-        return {"loc": (x, 0.08, z), "pitch_deg": lerp(-82.0, -86.0, u) + 7.5 * math.sin(math.pi * u), "roll_deg": lerp(68.0, 108.0, u),
-                "helmet_loc": (lerp(2.86, 3.16, u), lerp(-0.38, -0.46, u), lerp(0.20, 0.11, u) + 0.02 * math.sin(math.pi * u)),
-                "helmet_rot_deg": (lerp(46.0, 22.0, u), lerp(-42.0, -16.0, u), lerp(118.0, 145.0, u))}
+        x = lerp(2.48, 2.74, u)
+        z = 0.012 * math.sin(math.pi * u) * (1.0 - u)
+        return {"loc": (x, lerp(-0.16, -0.18, u), z), "pitch_deg": -89.5, "roll_deg": lerp(26.0, 20.0, u),
+                "helmet_loc": (lerp(2.26, 2.36, u), lerp(-0.86, -0.92, u), 0.056 + 0.016 * math.sin(math.pi * u) * (1.0 - u)),
+                "helmet_rot_deg": (lerp(22.0, 16.0, u), lerp(-18.0, -14.0, u), lerp(128.0, 140.0, u))}
     u = clamp((f - 1494.0) / 66.0, 0.0, 1.0)
-    x = lerp(2.72, DUMMY_LAND_X, 1.0 - math.exp(-3.4 * u))
-    bounce = 0.03 * abs(math.sin(math.pi * 1.5 * u)) * math.exp(-3.6 * u)
-    hx = lerp(3.16, HELMET_LAND_X, 1.0 - math.exp(-3.2 * u))
-    hb = 0.03 * abs(math.sin(math.pi * 2.0 * u)) * math.exp(-3.8 * u)
-    return {"loc": (x, 0.08, 0.02 + bounce), "pitch_deg": -86.0 - 2.0 * u, "roll_deg": 108.0 + 10.0 * u,
-            "helmet_loc": (hx, lerp(-0.46, -0.50, u), 0.11 + hb), "helmet_rot_deg": (22.0 - 8.0 * u, -16.0 + 6.0 * u, 145.0 + 28.0 * u)}
+    x = lerp(2.74, DUMMY_LAND_X, 1.0 - math.exp(-3.4 * u))
+    hx = lerp(2.36, HELMET_LAND_X, 1.0 - math.exp(-3.2 * u))
+    return {"loc": (x, -0.18, 0.0), "pitch_deg": -89.5, "roll_deg": lerp(20.0, 18.0, u),
+            "helmet_loc": (hx, -0.94, 0.056), "helmet_rot_deg": (16.0, -14.0, 140.0 + 8.0 * u)}
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-# Single continuous tight 2.3-2.6m 3/4 action tracking shot from airburst detonation through direct blast impact (f=1188..1560)
+# Single continuous tight 2.3-3.1m 3/4 action tracking shot from airburst detonation through direct blast impact (f=1188..1560)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
     (1.0,    (-0.26, -0.78,  0.16), ( 0.00, 0.00,  0.02),  68.0, 5.0,  1.2),
     (72.0,   (-0.18, -0.66,  0.10), ( 0.00, 0.00,  0.00),  72.0, 5.0,  0.6),
@@ -259,8 +257,8 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (1264.0, ( 0.14, -2.48,  1.06), ( 0.72, 0.10,  0.96),  24.0, 4.4, -1.2),
     (1300.0, ( 0.46, -2.44,  1.06), ( 1.04, 0.11,  0.96),  25.0, 4.4, -0.9),
     (1392.0, ( 1.24, -2.36,  1.02), ( 1.92, 0.10,  0.76),  25.5, 4.6,  0.6),
-    (1468.0, ( 1.94, -2.32,  0.90), ( 2.52, 0.02,  0.44),  25.0, 4.8,  0.8),
-    (1560.0, ( 2.34, -2.32,  0.82), ( 2.86, 0.00,  0.34),  26.0, 4.8,  0.0),
+    (1468.0, ( 2.40, -2.96,  1.06), ( 2.58, -0.15, 0.32),  22.8, 4.8,  0.5),
+    (1560.0, ( 2.66, -3.00,  1.00), ( 2.78, -0.18, 0.28),  23.2, 4.8,  0.0),
 )
 
 
@@ -297,4 +295,6 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     dp = dummy_tumble_pose(f)["loc"]
     if f <= 1255.0:
         return ((-0.25, -0.35, 0.35), (dp[0] + 0.30, 0.35, 1.55))
+    if f >= 1425.0:
+        return ((dp[0] - 0.90, dp[1] - 0.72, max(0.0, dp[2] - 0.02)), (dp[0] + 0.90, dp[1] + 0.35, dp[2] + 0.45))
     return ((dp[0] - 0.45, dp[1] - 0.30, max(0.0, dp[2] - 0.05)), (dp[0] + 0.45, dp[1] + 0.30, dp[2] + 1.05))

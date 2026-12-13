@@ -74,7 +74,9 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
     scene.cycles.max_bounces, scene.cycles.diffuse_bounces, scene.cycles.glossy_bounces = 20, 6, 6
-    scene.cycles.transmission_bounces, scene.cycles.transparent_max_bounces, scene.cycles.volume_bounces = 20, 28, 0
+    scene.cycles.transmission_bounces, scene.cycles.transparent_max_bounces, scene.cycles.volume_bounces = 20, 28, 2
+    if hasattr(scene.cycles, "volume_step_rate"):
+        scene.cycles.volume_step_rate = 0.75
     studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.18, glare_size=0.56, glare_strength=0.36, dispersion=0.0, vignette_factor=0.14)
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"
@@ -163,13 +165,14 @@ def _run_dry_run_qa(built: dict[str, Any]) -> int:
             ("cap_vs_bolts", br["outer_cap"], br["hex_bolts"]), ("cap_vs_outer_flyer", br["outer_cap"], br["outer_flyer"]),
             ("outer_flyer_vs_exp", br["outer_flyer"], br["explosive_sheet"]), ("exp_vs_inner_flyer", br["explosive_sheet"], br["inner_flyer"]),
             ("inner_flyer_vs_rear", br["inner_flyer"], br["rear_wall"]), ("studs_vs_rha", br["mount_studs"], br["rha_back"]),
-            ("rha_back_vs_front", br["rha_back"], br["rha_front"]), ("rha_back_vs_interior", br["rha_back"], br["rha_interior"]),
-            ("rha_back_vs_glacis", br["rha_back"], gn), ("array_back_vs_casing", br["array_back"], br["casing_back"]),
+            ("rha_back_vs_front", br["rha_back"], br["rha_front"]), ("rha_front_vs_interior", br["rha_front"], br["rha_interior"]),
+            ("rha_front_vs_glacis", br["rha_front"], gn), ("array_back_vs_casing", br["array_back"], br["casing_back"]),
         ] + [("glacis_vs_mbt", gn, m) for m in mbt_meshes]),
         (780, [
             ("cap_vs_outer_flyer", br["outer_cap"], br["outer_flyer"]), ("outer_flyer_vs_exp", br["outer_flyer"], br["explosive_sheet"]),
             ("exp_vs_inner_flyer", br["explosive_sheet"], br["inner_flyer"]), ("inner_flyer_vs_rear", br["inner_flyer"], br["rear_wall"]),
             ("inner_flyer_vs_studs", br["inner_flyer"], br["mount_studs"]), ("studs_vs_rha", br["mount_studs"], br["rha_back"]),
+            ("rha_back_vs_glacis", br["rha_back"], gn),
         ]),
         (1188, [
             ("outer_flyer_vs_casing_blast", br["outer_flyer"], br["casing_back"]),
@@ -187,7 +190,7 @@ def _run_dry_run_qa(built: dict[str, Any]) -> int:
         (1710, [
             ("intact_rha_front_vs_back", br["rha_front"], br["rha_back"]), ("intact_rha_vs_scorch", br["rha_back"], vf["vfx"]["scorch"]),
             ("intact_rha_front_vs_scorch", br["rha_front"], vf["vfx"]["scorch"]), ("array_back_vs_front", br["array_back"], br["array_front"]),
-            ("rha_vs_glacis", br["rha_back"], gn), ("rha_interior_vs_glacis", br["rha_interior"], gn),
+            ("rha_front_vs_glacis", br["rha_front"], gn), ("rha_interior_vs_glacis", br["rha_interior"], gn),
             ("blown_payoff_vs_rha_back", br["blown_payoff"], br["rha_back"]), ("blown_payoff_vs_rha_front", br["blown_payoff"], br["rha_front"]),
         ] + [("glacis_vs_mbt", gn, m) for m in mbt_meshes]),
     )

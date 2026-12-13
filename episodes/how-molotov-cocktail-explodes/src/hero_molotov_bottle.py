@@ -104,14 +104,14 @@ def _build_launch_pedestal(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         _make_box(col, f"Hero_Launcher_Collar_Band_{bi}", (0.0, 0.055, bz), (0.078, 0.044, 0.014), st, 0.0025, arm_pivot)
     cradle = _make_cyl(col, "Hero_Launcher_Cradle_Plate", (0.0, 0.0, 0.290), 0.048, 0.016, st, 48, parent=arm_pivot)
     grips = [
-        _make_box(col, "Hero_Launcher_Grip_Back", (0.0, 0.046, 0.326), (0.056, 0.014, 0.068), st, 0.003, arm_pivot),
-        _make_box(col, "Hero_Launcher_Grip_Left", (-0.044, 0.012, 0.318), (0.012, 0.036, 0.044), st, 0.0025, arm_pivot),
-        _make_box(col, "Hero_Launcher_Grip_Right", (0.044, 0.012, 0.318), (0.012, 0.036, 0.044), st, 0.0025, arm_pivot),
+        _make_box(col, "Hero_Launcher_Grip_Back", (0.0, 0.046, 0.304), (0.052, 0.012, 0.024), st, 0.0025, arm_pivot),
+        _make_box(col, "Hero_Launcher_Grip_Left", (-0.044, 0.012, 0.304), (0.012, 0.036, 0.026), st, 0.0025, arm_pivot),
+        _make_box(col, "Hero_Launcher_Grip_Right", (0.044, 0.012, 0.304), (0.012, 0.036, 0.026), st, 0.0025, arm_pivot),
     ]
-    _make_box(col, "Hero_Launcher_Clamp_Bridge_L", (-0.028, 0.036, 0.318), (0.038, 0.012, 0.024), st, 0.002, arm_pivot)
-    _make_box(col, "Hero_Launcher_Clamp_Bridge_R", (0.028, 0.036, 0.318), (0.038, 0.012, 0.024), st, 0.002, arm_pivot)
+    _make_box(col, "Hero_Launcher_Clamp_Bridge_L", (-0.028, 0.036, 0.304), (0.036, 0.012, 0.016), st, 0.002, arm_pivot)
+    _make_box(col, "Hero_Launcher_Clamp_Bridge_R", (0.028, 0.036, 0.304), (0.036, 0.012, 0.016), st, 0.002, arm_pivot)
     for tag, bx in (("L", -0.052), ("R", 0.052)):
-        _make_cyl(col, f"Hero_Launcher_Clamp_Bolt_{tag}", (bx, 0.012, 0.318), 0.0055, 0.012, mach, 6, (0.0, 90.0, 0.0), arm_pivot)
+        _make_cyl(col, f"Hero_Launcher_Clamp_Bolt_{tag}", (bx, 0.012, 0.304), 0.0052, 0.011, mach, 6, (0.0, 90.0, 0.0), arm_pivot)
 
     for f in sorted(set(list(range(1, C.TOTAL_FRAMES + 1, 10)) + list(range(805, 860)) + [1, C.TOTAL_FRAMES])):
         arm_pivot.rotation_euler = Euler((0.0, math.radians(C.bottle_kinematics_at(float(f))["arm_deg"]), 0.0), "XYZ")
@@ -149,12 +149,12 @@ def _import_hero_bottle(col: Any, mats: dict[str, Any], bottle_root: Any) -> dic
         if fuel_obj.data.materials: fuel_obj.data.materials[0] = mats["gasoline_fuel"]
         else: fuel_obj.data.materials.append(mats["gasoline_fuel"])
         bm_f, segs_f = bmesh.new(), 48
-        # Smooth continuous heel over punt + +0.5mm Cycles wetting overlap (ZERO air gap & ZERO lower 15% seam!)
+        # Smooth continuous heel over punt + concave capillary wetting collar climbing gently around central wick!
         body_zs = (0.022, 0.032, 0.048, 0.072, 0.100, 0.128, 0.154, 0.172, 0.184, 0.1862)
         prof = (
             [(0.0140, 0.0120), (0.0148, 0.0220), (0.0166, 0.0286), (0.0190, 0.0316)]
             + [(z, C.bottle_inner_radius(z) + 0.0005) for z in body_zs]
-            + [(0.1856, 0.0328), (0.1847, 0.0285), (0.1841, 0.0190), (0.1838, 0.0078)]
+            + [(0.1856, 0.0326), (0.1845, 0.0278), (0.1842, 0.0205), (0.1862, 0.0138), (0.1895, 0.0075)]
         )
         rf = [[bm_f.verts.new((r * math.cos(2.0 * math.pi * s / segs_f), r * math.sin(2.0 * math.pi * s / segs_f), z)) for s in range(segs_f)] for z, r in prof]
         for ri in range(len(rf) - 1):
@@ -187,8 +187,8 @@ def _import_hero_bottle(col: Any, mats: dict[str, Any], bottle_root: Any) -> dic
             sk_slosh.keyframe_insert("value", frame=f); sk_surge.keyframe_insert("value", frame=f)
 
     fc = bpy.data.curves.new("Hero_Brand_Emboss_Curve", type="FONT")
-    fc.body, fc.size, fc.extrude, fc.bevel_depth = C.BRAND_MARK, 0.0090, 0.00072, 0.00024
-    fc.align_x, fc.align_y, fc.space_character = "CENTER", "CENTER", 0.96
+    fc.body, fc.size, fc.extrude, fc.bevel_depth = "GOYAL  S  MO", 0.0086, 0.00065, 0.00022
+    fc.align_x, fc.align_y, fc.space_character = "CENTER", "CENTER", 1.04
     emboss_piv = bpy.data.objects.new("Hero_Brand_Emboss_Pivot", None)
     emboss_piv.location, emboss_piv.parent, emboss_piv.hide_render, emboss_piv.hide_viewport = Vector(C.BRAND_BOTTLE_LOCAL), bottle_root, True, True
     col.objects.link(emboss_piv)
@@ -196,6 +196,8 @@ def _import_hero_bottle(col: Any, mats: dict[str, Any], bottle_root: Any) -> dic
     emboss.data.materials.append(mats["bottle_glass_emboss"])
     emboss.location, emboss.parent = Vector(C.BRAND_BOTTLE_LOCAL), bottle_root
     emboss.rotation_euler = Euler((math.radians(90.0), 0.0, 0.0), "XYZ")
+    # Kill mirrored 'OM' ghost reflection inside bottle glass/liquid (camera-only decal!)
+    emboss.visible_glossy = emboss.visible_transmission = emboss.visible_shadow = False
     bend = emboss.modifiers.new("Wrap_Bottle_Cylinder", "SIMPLE_DEFORM")
     bend.deform_method, bend.deform_axis, bend.origin, bend.angle = "BEND", "Z", emboss_piv, math.radians(42.0)
     col.objects.link(emboss)
@@ -205,43 +207,41 @@ def _import_hero_bottle(col: Any, mats: dict[str, Any], bottle_root: Any) -> dic
         xr = C.cutaway_and_headspace_state(float(f))["cutaway"]
         set_val_node(mats["bottle_glass"], "XRay_Amount", xr, frame=f)
         set_val_node(mats["bottle_glass_emboss"], "XRay_Fade", xr, frame=f)
-    for f, gv in ((1, 0.04), (192, 0.05), (222, 0.12), (430, 0.10), (455, 0.36), (520, 0.14), (822, 0.04)):
+    for f, gv in ((1, 0.06), (192, 0.06), (222, 0.08), (430, 0.08), (455, 0.14), (520, 0.08), (822, 0.08), (836, 0.16), (873, 0.16)):
         set_val_node(mats["gasoline_fuel"], "Fuel_Glow", gv, frame=f)
     return {"glass": glass_obj, "glass_cut": None, "fuel": fuel_obj, "emboss": emboss, "cutter": None}
 
 
 from hero_molotov_wick import (
-    build_cotton_wick_mesh, build_o2_diatomic_mesh, build_wick_flame_mesh, build_wick_soot_curl, finish_bm as _finish_bm,
+    build_cotton_wick_mesh, build_wick_flame_mesh, build_wick_soot_curl, finish_bm as _finish_bm,
 )
+import hero_molotov_flight_vfx as HMFV
 _build_wick_soot_curl = build_wick_soot_curl
 
 
 def _build_headspace_and_o2(col: Any, mats: dict[str, Any], bottle_root: Any) -> dict[str, Any]:
-    """Soft swirling golden-amber vapor strictly clamped `< inner_glass_r - 2.3mm` + 20 3D sapphire O=O."""
+    """Delicate multi-layer feathered rising amber vapor sleeves inside shoulder (< inner_r - 2.3mm; ZERO cyan dots/yellow fins!)."""
     bm = bmesh.new()
-    for ri_idx in range(12):
-        ang0, r_base = ri_idx * (2.0 * math.pi / 12.0) + 0.15, 0.015 + 0.005 * (ri_idx % 3)
-        z0, z1, width = 0.186 + 0.002 * (ri_idx % 2), 0.272 + 0.004 * (ri_idx % 3), 0.009 + 0.002 * (ri_idx % 2)
-        prev_l = prev_r = None
-        for k in range(16):
-            u = k / 15.0
+    rings, segs = 22, 28
+    for layer_i, r_frac in enumerate((0.56, 0.78, 0.94)):
+        z0, z1 = 0.188 + 0.002 * layer_i, 0.278 - 0.004 * layer_i
+        grid = []
+        for ri in range(rings):
+            u = ri / (rings - 1)
             z = C.lerp(z0, z1, u)
-            r_cap = max(0.0022, C.bottle_inner_radius(z) - 0.0038)
-            r_cur = min(r_cap, r_base * (1.0 - 0.55 * u))
-            ang = ang0 + u * 3.4 + 0.30 * math.sin(u * 5.2 + ri_idx)
-            cx, cy = r_cur * math.cos(ang), r_cur * math.sin(ang)
-            hw = min(r_cap * 0.65, width * math.sin(math.pi * C.clamp(u * 0.90 + 0.05, 0.05, 0.95)))
-            tx, ty = -math.sin(ang) * hw, math.cos(ang) * hw
-            vl, vr = bm.verts.new((cx - tx, cy - ty, z)), bm.verts.new((cx + tx, cy + ty, z))
-            if prev_l is not None: bm.faces.new((prev_l, prev_r, vr, vl))
-            prev_l, prev_r = vl, vr
-    for px, py, pz, rx, ry, rz in (
-        (0.006, -0.005, 0.194, 0.014, 0.013, 0.012), (-0.006, 0.005, 0.196, 0.014, 0.013, 0.012),
-        (0.000, -0.001, 0.204, 0.012, 0.012, 0.012), (0.001, 0.002, 0.216, 0.008, 0.008, 0.013),
-        (-0.001, -0.001, 0.242, 0.0055, 0.0055, 0.015), (0.000, 0.001, 0.266, 0.0050, 0.0050, 0.012),
-    ):
-        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=1.0, matrix=Matrix.Translation((px, py, pz)) @ Matrix.Diagonal((rx, ry, rz, 1.0)))
-    # Hard vertex clamp: guarantee 100% of headspace vapor stays strictly `< inner_glass_r - 2.3mm`!
+            r_cap = max(0.0020, C.bottle_inner_radius(z) - 0.0026)
+            r_cur = r_cap * r_frac * (0.82 + 0.18 * math.sin(math.pi * C.clamp(u, 0.02, 0.98)))
+            row = []
+            for si in range(segs):
+                a = 2.0 * math.pi * si / segs
+                wob = 1.0 + 0.08 * math.sin(3.0 * a + u * 5.0 + layer_i * 1.9)
+                rr = min(r_cap, r_cur * wob)
+                row.append(bm.verts.new((rr * math.cos(a), rr * math.sin(a), z)))
+            grid.append(row)
+        for ri in range(rings - 1):
+            for si in range(segs):
+                sn = (si + 1) % segs
+                bm.faces.new((grid[ri][si], grid[ri][sn], grid[ri + 1][sn], grid[ri + 1][si]))
     for v in bm.verts:
         r_lim = max(0.0018, C.bottle_inner_radius(v.co.z) - 0.0023)
         r_xy = math.hypot(v.co.x, v.co.y)
@@ -252,47 +252,16 @@ def _build_headspace_and_o2(col: Any, mats: dict[str, Any], bottle_root: Any) ->
 
     for f in range(192, 824, 6):
         t_s = f / float(C.FPS)
-        ramp_early = C.smoothstep(215.0, 296.0, float(f))
-        ramp_full = C.smoothstep(296.0, 440.0, float(f))
+        ramp_early, ramp_full = C.smoothstep(215.0, 296.0, float(f)), C.smoothstep(296.0, 440.0, float(f))
         fade_out = 1.0 - C.smoothstep(794.0, 822.0, float(f))
-        v_dens = (C.lerp(0.10, 0.90, ramp_early) + 0.36 * ramp_full) * fade_out
+        v_dens = (C.lerp(0.14, 0.88, ramp_early) + 0.24 * ramp_full) * fade_out
         set_val_node(mats["headspace_vapor"], "Vapor_Density", v_dens, frame=f)
         set_val_node(mats["headspace_vapor"], "Vapor_Phase", t_s * 2.2, frame=f)
-        set_val_node(mats["cotton_wick"], "Capillary_Rise", C.smoothstep(225.0, 480.0, float(f)) * fade_out, frame=f)
-        set_val_node(mats["o2_molecule"], "O2_Pulse", C.lerp(1.15, 1.75, C.smoothstep(480.0, 660.0, float(f))) * fade_out, frame=f)
-
-    o2_mesh, o2_objs = build_o2_diatomic_mesh(mats["o2_molecule"]), []
-    kfs_o2 = sorted(set(list(range(194, 823, 8)) + [210, 300, 356, 396, 542, 684, 821]))
-    for i in range(12):
-        ob = bpy.data.objects.new(f"VFX_O2_Inner_{i:02d}", o2_mesh); ob.parent = bottle_root; col.objects.link(ob)
-        SA.keyframe_visibility(ob, ((194, 465),), total_frames=C.TOTAL_FRAMES)
-        a0, r0 = i * (2.0 * math.pi / 12.0) + 0.35, (0.015 if i < 7 else 0.0055)
-        z0 = (0.195 + 0.0040 * i) if i < 7 else (0.228 + 0.0085 * (i - 7))
-        for f in [k for k in kfs_o2 if k <= 465]:
-            t_s, rep = f / float(C.FPS), C.cutaway_and_headspace_state(float(f))["o2_repel"]
-            fade_in, crowd_out = C.smoothstep(194.0, 224.0, float(f)), 1.0 - C.smoothstep(365.0, 448.0, float(f))
-            ang, z_cur = a0 + t_s * (1.2 + 0.18 * (i % 3)), z0 + 0.056 * rep + 0.004 * math.sin(t_s * 3.8 + i)
-            r_cap = max(0.0032, C.bottle_inner_radius(z_cur) - 0.0046) if z_cur < 0.296 else 0.036
-            r_cur = min(r_cap, r0 * (1.0 - 0.35 * rep) if z_cur < 0.296 else (0.018 + 0.024 * rep))
-            ob.location, ob.rotation_euler = Vector((r_cur * math.cos(ang), r_cur * math.sin(ang), z_cur)), Euler((t_s * 2.1 + i, t_s * 1.7, ang), "XYZ")
-            sc = max(0.01, fade_in * crowd_out * (1.05 - 0.10 * (i % 2))); ob.scale = (sc, sc, sc)
-            for p in ("location", "rotation_euler", "scale"): ob.keyframe_insert(p, frame=f)
-        o2_objs.append(ob)
-    for i in range(8):
-        ob = bpy.data.objects.new(f"VFX_O2_Air_{i:02d}", o2_mesh); ob.parent = bottle_root; col.objects.link(ob)
-        SA.keyframe_visibility(ob, ((194, 821),), total_frames=C.TOTAL_FRAMES)
-        a0, r_base, z_base = i * (2.0 * math.pi / 8.0) + 0.22, 0.030 + 0.008 * (i % 3), 0.312 + 0.013 * i
-        for f in kfs_o2:
-            t_s, draw_in = f / float(C.FPS), C.smoothstep(520.0, 680.0, float(f))
-            vis_env = C.smoothstep(196.0, 232.0, float(f)) * (1.0 - C.smoothstep(794.0, 821.0, float(f)))
-            ang = a0 + t_s * (1.55 + 0.22 * (i % 3))
-            r_cur = C.lerp(r_base + 0.010, r_base - 0.004, draw_in) + 0.004 * math.sin(t_s * 4.2 + i)
-            ob.location = Vector((r_cur * math.cos(ang), r_cur * math.sin(ang), z_base + 0.008 * math.cos(t_s * 3.1 + i * 1.3)))
-            ob.rotation_euler = Euler((t_s * 2.4 + i, t_s * 1.9, ang), "XYZ")
-            sc = max(0.01, vis_env * (1.05 + 0.14 * draw_in)); ob.scale = (sc, sc, sc)
-            for p in ("location", "rotation_euler", "scale"): ob.keyframe_insert(p, frame=f)
-        o2_objs.append(ob)
-    return {"vapor": vapor_obj, "o2_molecules": o2_objs}
+        wv_boost = (0.28 + 0.56 * C.smoothstep(525.0, 610.0, float(f))) * fade_out
+        set_val_node(mats["wick_vapor_wisps"], "Vapor_Density", wv_boost, frame=f)
+        set_val_node(mats["wick_vapor_wisps"], "Vapor_Phase", t_s * 2.9, frame=f)
+        set_val_node(mats["cotton_wick"], "Capillary_Rise", C.smoothstep(225.0, 360.0, float(f)) * fade_out, frame=f)
+    return {"vapor": vapor_obj, "streamlines": None, "o2_molecules": []}
 
 
 def build_hero_molotov_bottle(col: Any, mats: dict[str, Any], local_roots: dict[str, Any], lights: dict[str, Any]) -> dict[str, Any]:
@@ -309,35 +278,46 @@ def build_hero_molotov_bottle(col: Any, mats: dict[str, Any], local_roots: dict[
     flame_obj = build_wick_flame_mesh(col, "VFX_Wick_Flame_Attached", mats["wick_flame"], parent=flame_root)
     soot_obj = _build_wick_soot_curl(col, "VFX_Wick_Soot_Curl", mats["wick_soot_curl"], parent=flame_root)
     headspace = _build_headspace_and_o2(col, mats, bottle_root)
+    wick_embers = HMFV.build_wick_drifting_embers(col, mats, bottle_root)
+    wick_vapor = HMFV.build_wick_exposed_vapor_wisps(col, mats, bottle_root)
+    flight_trail = HMFV.build_flight_ember_and_droplet_trail(col, mats)
     for ob in (parts["glass"], parts["emboss"], parts["fuel"], wick_mesh, flame_obj, soot_obj):
         if ob is not None: SA.keyframe_visibility(ob, ((1, 873),), total_frames=C.TOTAL_FRAMES)
 
     wick_light, throw_rim = lights.get("wick_practical"), lights.get("throw_rim")
-    for f in sorted(set(list(range(1, 874, 4)) + list(range(808, 874)) + [1, 822, 834, 873])):
+    kb_f = flame_obj.data.shape_keys.key_blocks if (flame_obj.data.shape_keys is not None) else {}
+    for f in sorted(set(list(range(1, 874, 4)) + list(range(808, 874)) + [1, 54, 300, 620, 822, 834, 855, 873])):
         bk, t_s = C.bottle_kinematics_at(float(f)), f / float(C.FPS)
         bottle_root.location, bottle_root.rotation_euler = Vector(bk["pos"]), Euler((0.0, math.radians(bk["pitch_deg"]), 0.0), "XYZ")
         bottle_root.keyframe_insert("location", frame=f); bottle_root.keyframe_insert("rotation_euler", frame=f)
         rad = math.radians(bk["pitch_deg"])
-        fx, fz = bk["pos"][0] + 0.352 * math.sin(rad), bk["pos"][2] + 0.352 * math.cos(rad)
-        sc = 1.0 + 0.07 * math.sin(t_s * 19.0) + 0.04 * math.cos(t_s * 31.0)
+        fx, fz = bk["pos"][0] + 0.354 * math.sin(rad), bk["pos"][2] + 0.354 * math.cos(rad)
+        sc = 1.0 + 0.08 * math.sin(t_s * 17.0) + 0.05 * math.cos(t_s * 29.0)
         in_flight = C.smoothstep(float(C.EV["bottle_toss"]), float(C.EV["bottle_toss"] + 6), float(f))
-        trail_pitch = C.lerp(bk["pitch_deg"] * 0.22 + 3.5 * math.sin(t_s * 14.0), -64.0, in_flight)
+        trail_pitch = C.lerp(bk["pitch_deg"] * 0.22 + 5.5 * math.sin(t_s * 8.3 + 0.4), -62.0, in_flight)
         flame_root.location, flame_root.rotation_euler = Vector((fx, 0.0, fz)), Euler((0.0, math.radians(trail_pitch), 0.0), "XYZ")
-        flame_root.scale = (sc, sc, C.lerp(1.0 + 0.11 * math.sin(t_s * 15.0 + 0.7), 1.55, in_flight))
+        flame_root.scale = (sc, sc, C.lerp(1.0 + 0.14 * math.sin(t_s * 12.7 + 0.7), 1.62, in_flight))
         for prop in ("location", "rotation_euler", "scale"): flame_root.keyframe_insert(prop, frame=f)
-        flk = 1.0 + 0.14 * math.sin(t_s * 23.0) + 0.08 * math.cos(t_s * 37.0)
-        set_val_node(mats["wick_flame"], "Flame_Phase", t_s * 2.2, frame=f)
-        set_val_node(mats["wick_soot_curl"], "Flame_Phase", t_s * 1.9, frame=f)
-        set_val_node(mats["wick_flame"], "Flame_Gain", 1.02 * flk, frame=f)
-        set_val_node(mats["cotton_wick"], "Wick_Glow", 2.1 * flk, frame=f)
+        if "Flicker_A" in kb_f:
+            kb_f["Flicker_A"].value = 0.85 * math.sin(t_s * 5.7 + 0.3) + 0.25 * math.cos(t_s * 13.1)
+            kb_f["Flicker_B"].value = 0.80 * math.cos(t_s * 7.9 + 1.4) + 0.25 * math.sin(t_s * 17.3)
+            kb_f["Flicker_C"].value = 0.75 * math.sin(t_s * 11.3 + 2.2)
+            kb_f["Wind_Sweep"].value = in_flight
+            for sk_nm in ("Flicker_A", "Flicker_B", "Flicker_C", "Wind_Sweep"):
+                kb_f[sk_nm].keyframe_insert("value", frame=f)
+        flk = 1.0 + 0.12 * math.sin(t_s * 23.0) + 0.07 * math.cos(t_s * 37.0)
+        set_val_node(mats["wick_flame"], "Flame_Phase", t_s * 3.1, frame=f)
+        set_val_node(mats["wick_soot_curl"], "Flame_Phase", t_s * 2.1, frame=f)
+        set_val_node(mats["wick_flame"], "Flame_Gain", C.lerp(1.04, 1.32, in_flight) * flk, frame=f)
+        set_val_node(mats["cotton_wick"], "Wick_Glow", 5.4 * flk, frame=f)
         if wick_light is not None:
-            wick_light.location, wick_light.data.energy = Vector((fx, -0.02, fz + 0.045)), C.lerp(28.0, 92.0, in_flight) * flk
+            wick_light.location, wick_light.data.energy = Vector((fx, -0.04, fz + 0.065)), C.lerp(5.0, 42.0, in_flight) * flk
             wick_light.keyframe_insert("location", frame=f); wick_light.data.keyframe_insert("energy", frame=f)
         if throw_rim is not None and f >= 826:
             bp = Vector(C.bottle_center_at(float(f)))
-            throw_rim.location = Vector((bp.x - 0.55, 1.15, bp.z + 0.65))
+            throw_rim.location = Vector((bp.x - 0.14, 1.05, bp.z + 0.24))
             throw_rim.rotation_euler = (bp - throw_rim.location).to_track_quat("-Z", "Y").to_euler()
-            throw_rim.data.energy = 420.0 * in_flight if f <= 872 else 0.0
+            throw_rim.data.energy = 820.0 * in_flight if f <= 872 else 0.0
             throw_rim.keyframe_insert("location", frame=f); throw_rim.keyframe_insert("rotation_euler", frame=f); throw_rim.data.keyframe_insert("energy", frame=f)
 
     SA.set_fcurve_interp(bottle_root, interp="BEZIER", handle_type="AUTO_CLAMPED")
@@ -345,4 +325,5 @@ def build_hero_molotov_bottle(col: Any, mats: dict[str, Any], local_roots: dict[
         "launcher": launcher, "bottle_root": bottle_root, "glass": parts["glass"], "glass_cut": None,
         "fuel": parts["fuel"], "emboss": parts["emboss"], "cutter": None, "wick_cloth_root": wick_cloth_root,
         "wick_mesh": wick_mesh, "flame_root": flame_root, "flame_obj": flame_obj, "headspace": headspace,
+        "wick_embers": wick_embers, "wick_vapor": wick_vapor, "flight_trail": flight_trail,
     }
