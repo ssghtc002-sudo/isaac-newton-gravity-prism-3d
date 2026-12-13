@@ -14,14 +14,14 @@ Season-2 V1 Baseline (30 Eps)   [########################] 30/30 (100.0%)  All 3
 Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations!
 Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30/30 | <=350L=30/30 | VF=30/30 | AUD=30/30
 Season-2 V2 >=9.5/10 QA Gate    [########################] 25/25 (100.0%)  ALL 25 Modal-QA eps APPROVED >=9.5/10!
-Season-2 V2 720p24 Master MP4s  [#####################---] 22/25 ( 88.0%)  22 LIVE on Portal | 3 rendering now on Modal
+Season-2 V2 720p24 Master MP4s  [########################] 25/25 (100.0%)  ALL 25 LIVE on Portal (HTTP/2 206, $0 idle)!
 ```
 
 ### Completed Milestones
 - **25 / 25 (100%) Season-2 V2 Episodes Approved (`>= 9.5/10`)** by strict `zackd-qa-director` (0 P0, 0 P1, 0 distracting P2) and pushed to `origin/main`.
+- **25 / 25 (100%) Master `720×1280 @ 24fps` MP4s Delivered & Verified (`HTTP/2 206`)**: `14 spp` OPTIX + OIDN GPU denoiser, burned `subtitles.ass`, `320k AAC` Real-Foley `-14.0 LUFS` audio — ALL 25 live on `studio-cc0-volume/renders_720p24/` with `0` running GPU containers (`$0` idle).
 - **30 / 30 (100%) Season-2 Local 5-Gate & Real-Foley Ready**: `compileall`, `<= 350L/file`, `verify_framing`, `audit_animation_scene (0 FAIL)`, `audit_sfx_script (0 synth violations, -14.0 LUFS)`.
 - **Zero-Idle Direct HTTPS MP4 Portal (`scripts/modal_mp4_server.py`)**: Deployed on Modal (`studio-s2-videos`), serving `studio-cc0-volume/renders_720p24/` with `HTTP/2 206` byte-range streaming (`scaledown_window=15`, `$0` idle).
-- **22 / 25 Master `720×1280 @ 24fps` MP4s Live** (`14 spp` OPTIX + OIDN GPU denoiser, burned `subtitles.ass`, `320k AAC` Real-Foley audio). Only **3** detached cloud renders remain running (`S2-12` Flashbang, `S2-20` Crossbow, `S2-29` Smoke Grenade).
 
 ---
 
@@ -61,7 +61,7 @@ Season-2 V2 720p24 Master MP4s  [#####################---] 22/25 ( 88.0%)  22 LI
 | **S2-09** | `how-flamethrower-works` | `build_flamethrower_scene` | **9.6/10** ✅ | ✅ LIVE (`25.4 MB`) |
 | **S2-10** | `how-taser-freezes-body` | `build_taser_scene` | **9.6/10 (V8)** ✅ | ✅ LIVE (`30.4 MB`) |
 | **S2-11** | `how-bulletproof-glass-works` | `build_glass_scene` | **9.7/10** ✅ | ✅ LIVE (`13.1 MB`) |
-| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **9.6/10 (V2.12)** ✅ | 🔄 Rendering (`L4`, `ap-D7utCsLvDmSAMHGwyfz7pl`) |
+| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **9.6/10 (V2.12)** ✅ | ✅ LIVE (`17.8 MB`) |
 | **S2-13** | `how-claymore-mine-works` | `build_claymore_scene` | **9.6/10** ✅ | ✅ LIVE (`39.2 MB`) |
 | **S2-14** | `how-old-war-cannon-works` | `build_cannon_scene` | **9.6/10** ✅ | ✅ LIVE (`14.5 MB`) |
 | **S2-15** | `how-submarine-dives-surfaces` | `build_submarine_scene` | **9.6/10** ✅ | ✅ LIVE (`21.9 MB`) |
@@ -69,7 +69,7 @@ Season-2 V2 720p24 Master MP4s  [#####################---] 22/25 ( 88.0%)  22 LI
 | **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **9.6/10** ✅ | ✅ LIVE (`19.7 MB`) |
 | **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **9.6/10 (V2.11)** ✅ | ✅ LIVE (`30.8 MB`) |
 | **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **9.55/10** ✅ | ✅ LIVE (`19.2 MB`) |
-| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **9.6/10 (V2.17)** ✅ | 🔄 Rendering (`L4`, `ap-c03uSIquratZlnMWVuj4Lp`) |
+| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **9.6/10 (V2.17)** ✅ | ✅ LIVE (`22.8 MB`) |
 | **S2-21** | `how-molotov-cocktail-explodes` | `build_molotov_scene` | **9.6/10** ✅ | ✅ LIVE (`21.0 MB`) |
 | **S2-22** | `how-c4-explosive-works` | `build_c4_scene` | **9.7/10** ✅ | ✅ LIVE (`12.6 MB`) |
 | **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **9.6/10** ✅ | ✅ LIVE (`49.6 MB`) |
@@ -78,7 +78,7 @@ Season-2 V2 720p24 Master MP4s  [#####################---] 22/25 ( 88.0%)  22 LI
 | **S2-26** | `how-parachute-opens-works` | `build_chute_scene` | **9.6/10** ✅ | ✅ LIVE (`17.0 MB`) |
 | **S2-27** | `how-car-airbag-works` | `build_airbag_scene` | **9.6/10** ✅ | ✅ LIVE (`15.0 MB`) |
 | **S2-28** | `how-rocket-engine-works-space` | `build_rocket_scene` | **9.7/10** ✅ | ✅ LIVE (`25.2 MB`) |
-| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **9.6/10** ✅ | 🔄 Rendering (`L40S`, `ap-rE4Y1RYDqSoIPHsMCdets0`) |
+| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **9.6/10** ✅ | ✅ LIVE (`13.1 MB`) |
 | **S2-30** | `what-happens-plug-gun-barrel-mud` | `build_mudplug_scene` | **9.6/10** ✅ | ✅ LIVE (`12.3 MB`) |
 
 ---
