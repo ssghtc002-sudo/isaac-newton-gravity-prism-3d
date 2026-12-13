@@ -230,7 +230,7 @@ def _build_warning_sign_posts(col: Any, mats: dict[str, Any]) -> list[Any]:
     path = ASSETS_DIR / "explosive_warning_sign.glb"
     placed, sign_proto = [], None
     slot_pair = (mats.get("hazard_sign_black"), mats.get("hazard_sign_yellow"))
-    for idx, (name, px, py, yaw) in enumerate((("Env_WarnSign_W", -2.90, 3.05, 14.0), ("Env_WarnSign_E", 2.95, 3.00, -14.0))):
+    for idx, (name, px, py, yaw) in enumerate((("Env_WarnSign_W", -2.72, 3.05, 18.0),)):
         root = bpy.data.objects.new(name, None)
         root.empty_display_type, root.empty_display_size = "PLAIN_AXES", 0.15
         root.location, root.rotation_euler = Vector((px, py, surface_z(px, py))), Euler((0.0, 0.0, math.radians(yaw)), "XYZ")
@@ -282,9 +282,9 @@ def _stage_range_props(col: Any, mats: dict[str, Any], include_hero_ibeam: bool 
         ("Env_CinderStack_E0",  1.46, 0.48, 0.0, (0.0, 0.0, -12.0), 1.0),
         ("Env_CinderStack_E1",  1.45, 0.49, 0.2043, (0.0, 0.0, -18.0), 1.0),
     )
-    drums = (("Env_SteelDrum_W1", -2.55, 2.55, 0.0, (0.0, 0.0, 28.0), 1.0), ("Env_SteelDrum_E1", 2.60, 2.65, 0.0, (0.0, 0.0, -42.0), 1.0), ("Env_SteelDrum_E2", 3.22, 2.15, 0.0, (0.0, 0.0, 118.0), 1.0))
-    crates = (("Env_MilCrate_W0", -2.15, 1.55, 0.0, (0.0, 0.0, 16.0), 1.0), ("Env_MilCrate_W1", -2.12, 1.58, 0.3009, (0.0, 0.0, 11.0), 1.0), ("Env_MilCrate_E0", 2.30, 1.70, 0.0, (0.0, 0.0, -22.0), 1.0))
-    ammos = (("Env_AmmoBox_TableEdge", -0.82, 0.04, C.BENCH_TOP_Z, (0.0, 0.0, 18.0), 1.0), ("Env_AmmoBox_PadW", -1.58, 1.82, 0.0, (0.0, 0.0, -28.0), 1.15), ("Env_AmmoBox_PadE", 1.88, 1.92, 0.0, (0.0, 0.0, 64.0), 1.15))
+    drums = (("Env_SteelDrum_W1", -2.55, 2.55, 0.0, (0.0, 0.0, 28.0), 1.0), ("Env_SteelDrum_E1", 2.02, 2.26, 0.0, (0.0, 0.0, -76.0), 1.0), ("Env_SteelDrum_E2", 3.52, 2.74, 0.0, (0.0, 0.0, 142.0), 1.0))
+    crates = (("Env_MilCrate_W0", -2.15, 1.55, 0.0, (0.0, 0.0, 16.0), 1.0), ("Env_MilCrate_W1", -2.12, 1.58, 0.3009, (0.0, 0.0, 11.0), 1.0), ("Env_MilCrate_E0", 1.78, 2.04, 0.0, (0.0, 0.0, -54.0), 1.0))
+    ammos = (("Env_AmmoBox_TableEdge", -0.82, 0.04, C.BENCH_TOP_Z, (0.0, 0.0, 18.0), 1.0), ("Env_AmmoBox_PadW", -1.58, 1.82, 0.0, (0.0, 0.0, -28.0), 1.15), ("Env_AmmoBox_PadE", 2.48, 1.44, 0.0, (0.0, 0.0, 24.0), 1.15))
     boulders = (
         ("Env_DesertBoulder_N1", -11.5, 17.8, -0.15, (0.0, 0.0, 22.0), 1.35), ("Env_DesertBoulder_N2", -3.6, 19.2, -0.16, (0.0, 0.0, 114.0), 1.55),
         ("Env_DesertBoulder_N3", 5.4, 18.6, -0.15, (0.0, 0.0, 208.0), 1.48), ("Env_DesertBoulder_N4", 13.2, 17.6, -0.16, (0.0, 0.0, 292.0), 1.62),

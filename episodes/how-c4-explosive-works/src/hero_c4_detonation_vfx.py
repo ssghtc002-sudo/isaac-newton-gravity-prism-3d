@@ -145,26 +145,25 @@ def _build_detonation_fireball_and_rings(col: Any, mats: dict[str, Any], root: A
                 bm_du.faces.new((du_grid[ir][ip], du_grid[ir2][ip], du_grid[ir2][ip + 1], du_grid[ir][ip + 1]))
     dust_plume = _mesh_from_bm(col, "VFX_Blast_Dust_Plume", bm_du, [mats.get("blast_dust_plume")], True, root, (0.0, 0.14, 0.02))
 
-    mr_op, mr_gl, du_op = [(1362, 0.0)], [(1362, 0.0)], [(1362, 0.0)]
-    for f in sorted(set(list(range(1363, 1681, 4)) + [1363, 1368, 1398, 1455, 1456, 1459, 1460, 1495, 1548, 1680])):
+    mr_op, du_op = [(1362, 0.0)], [(1362, 0.0)]
+    for f in sorted(set(list(range(1363, 1681, 4)) + [1363, 1368, 1380, 1390, 1392, 1393, 1398, 1455, 1456, 1459, 1460, 1495, 1548, 1680])):
         st = C.detonation_and_ibeam_state(float(f))
         dt = (f - C.EV["c4_detonation_boom"]) / float(C.FPS)
         r_mr, op_mr = st["condensation_r"] * 1.12, st["condensation_op"]
         mach_ring.scale = (r_mr, r_mr * 0.94, r_mr * 0.96)
         mach_ring.keyframe_insert("scale", frame=f)
-        mr_op.append((f, min(0.095, 0.15 * op_mr) if f < 1460 else 0.0))
-        mr_gl.append((f, min(2.6, 4.2 * op_mr) if f < 1460 else 0.0))
+        mr_fade = 1.0 - C.smoothstep(1380.0, 1392.0, float(f))
+        mr_op.append((f, min(0.10, 0.16 * op_mr) * mr_fade if f <= 1392 else 0.0))
 
         r_du = 0.62 + 3.45 * (max(0.0, dt) ** 0.66)
-        dust_plume.scale = (r_du, r_du * 0.90, 0.65 + 0.62 * min(1.0, dt * 0.55))
+        dust_plume.scale = (r_du, r_du * 0.90, 0.42 + 0.46 * min(1.0, dt * 0.55))
         dust_plume.keyframe_insert("scale", frame=f)
-        du_op.append((f, 0.62 * C.smoothstep(0.0, 0.12, dt) * math.exp(-dt * 0.24) * (1.0 - 0.42 * C.smoothstep(1500.0, 1680.0, float(f)))))
+        du_op.append((f, 0.20 * C.smoothstep(1455.0, 1515.0, float(f)) * math.exp(-dt * 0.24) * (1.0 - 0.42 * C.smoothstep(1500.0, 1680.0, float(f)))))
 
     _key_val(mats.get("mach_blast_ring"), "Blast_Ring_Opacity", mr_op)
-    _key_val(mats.get("mach_blast_ring"), "Blast_Ring_Glow", mr_gl)
     _key_val(mats.get("blast_dust_plume"), "Dust_Opacity", du_op)
-    SA.keyframe_visibility(mach_ring, [(C.EV["c4_detonation_boom"], 1459)], C.TOTAL_FRAMES)
-    SA.keyframe_visibility(dust_plume, [(C.EV["c4_detonation_boom"] + 1, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
+    SA.keyframe_visibility(mach_ring, [(C.EV["c4_detonation_boom"], 1392)], C.TOTAL_FRAMES)
+    SA.keyframe_visibility(dust_plume, [(1455, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
     return {**fb_info, "mach_ring": mach_ring, "dust_plume": dust_plume}
 
 
@@ -215,17 +214,21 @@ def _split_ibeam_half(src_mesh: Any, col: Any, name: str, keep_sign: float, mats
 
 
 def _ibeam_pose_at(rest: Vector, f: float) -> tuple[Vector, Euler, Vector, Euler]:
-    """Closer dramatic asymmetric I-beam flight: Left tumbles high-left; Right gouges concrete pad foreground-right."""
-    st = C.detonation_and_ibeam_state(float(f))
-    u = C.clamp(st["ibeam_shear_m"] / 1.38, 0.0, 1.0)
-    u_ref = C.clamp(C.detonation_and_ibeam_state(1548.0)["ibeam_shear_m"] / 1.38, 0.1, 1.0)
-    k = u / u_ref  # exact 1.000 at f=1548
-    k_g = min(1.0, k)
-    crack = 0.025 * C.smoothstep(1372.0, 1480.0, float(f))
-    l_loc = rest + Vector((-(0.0015 + crack + 1.24 * k), -1.28 * k, 0.92 * k))
-    l_rot = Euler((math.radians(28.0 * k), math.radians(66.0 * k), math.radians(-42.0 * k)), "XYZ")
-    r_z_off = 0.44 * math.sin(math.pi * k_g) - 0.88 * (k_g ** 1.35)
-    r_loc = Vector((rest.x + 0.0015 + crack + 1.16 * k, rest.y - 1.88 * k, max(0.24, rest.z + r_z_off)))
+    """Asymmetric I-beam flight: Left blasts high-left with ~6 m/s + tumble across 1547..1549; Right gouges pad."""
+    ff = float(f)
+    u = C.clamp(C.detonation_and_ibeam_state(ff)["ibeam_shear_m"] / 1.38, 0.0, 1.0)
+    k = u / C.clamp(C.detonation_and_ibeam_state(1548.0)["ibeam_shear_m"] / 1.38, 0.1, 1.0)
+    k_g, crack, u_early = min(1.0, k), 0.025 * C.smoothstep(1372.0, 1480.0, ff), 0.16 * C.smoothstep(1364.0, 1412.0, ff)
+    if ff <= 1548.0:
+        tb = max(0.0, (ff - 1518.0) / 30.0)
+        kl, kr = u_early + 0.84 * (tb ** 1.75), u_early + 0.84 * (tb ** 2.25)
+        l_loc = rest + Vector((-(0.0015 + crack + 1.24 * kl), -1.28 * kl, 0.92 * kl))
+        l_rot = Euler((math.radians(28.0 * kr), math.radians(66.0 * kr), math.radians(-42.0 * kr)), "XYZ")
+    else:
+        dfp, v_s, w_s = ff - 1548.0, 0.84 * 1.75 / 30.0, 0.84 * 2.25 / 30.0
+        l_loc = rest + Vector((-(0.0265 + 1.24 * (1.0 + v_s * dfp)), -1.28 * (1.0 + v_s * dfp), max(-rest.z + 0.24, 0.92 * (1.0 + v_s * dfp) - 0.5 * (5.8 / 3600.0) * dfp * dfp)))
+        l_rot = Euler((math.radians(28.0 * (1.0 + w_s * dfp)), math.radians(66.0 * (1.0 + w_s * dfp)), math.radians(-42.0 * (1.0 + w_s * dfp))), "XYZ")
+    r_loc = Vector((rest.x + 0.0015 + crack + 1.16 * k, rest.y - 1.88 * k, max(0.24, rest.z + 0.44 * math.sin(math.pi * k_g) - 0.88 * (k_g ** 1.35))))
     r_rot = Euler((math.radians(-22.0 * k_g), math.radians(46.0 * k_g), math.radians(34.0 * k_g)), "XYZ")
     return l_loc, l_rot, r_loc, r_rot
 
@@ -234,28 +237,23 @@ def _build_sheared_ibeam_and_sparks(col: Any, mats: dict[str, Any], root: Any) -
     """Intact I-beam `f=1..1362` -> closer dramatic halves + gouge dust + 84 razor-thin needle ember streaks."""
     tmp_root = cc0.import_3d_asset(ASSETS_DIR / "steel_ibeam_target.glb", root_name="_Tmp_IBeam_Src", collection=col, ground_z0=True)
     src_obj = next((o for o in [tmp_root, *tmp_root.children_recursive] if o.type == "MESH" and o.data is not None), None)
-    if src_obj is None:
-        raise RuntimeError("steel_ibeam_target.glb contained no mesh")
+    if src_obj is None: raise RuntimeError("steel_ibeam_target.glb contained no mesh")
     me_src = src_obj.data.copy()
     me_src.transform(tmp_root.matrix_world.inverted() @ src_obj.matrix_world)
-    for o in [tmp_root, *list(tmp_root.children_recursive)]:
-        bpy.data.objects.remove(o, do_unlink=True)
-
+    for o in [tmp_root, *list(tmp_root.children_recursive)]: bpy.data.objects.remove(o, do_unlink=True)
     rest = Vector((c4_env.IBEAM_REST_POS[0], c4_env.IBEAM_REST_POS[1], c4_env.IBEAM_REST_POS[2] + 0.0015))
     bm_int = bmesh.new(); bm_int.from_mesh(me_src)
     intact = _mesh_from_bm(col, "Hero_IBeam_Intact", bm_int, [mats.get("ibeam_rusted_steel")], False, root, tuple(rest))
     left = _split_ibeam_half(me_src, col, "Hero_IBeam_Left", -1.0, mats, root)
     right = _split_ibeam_half(me_src, col, "Hero_IBeam_Right", +1.0, mats, root)
     bpy.data.meshes.remove(me_src, do_unlink=True)
-
     SA.keyframe_visibility(intact, [(1, C.EV["c4_detonation_boom"] - 1)], C.TOTAL_FRAMES)
     SA.keyframe_visibility(left, [(C.EV["c4_detonation_boom"], C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
     SA.keyframe_visibility(right, [(C.EV["c4_detonation_boom"], C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
-    for f in sorted(set([1, 1362, 1363, 1372] + list(range(1376, 1681, 4)) + [1495, 1548, 1680])):
+    for f in sorted(set([1, 1362, 1363, 1372] + list(range(1376, 1681, 4)) + [1495, 1545, 1546, 1547, 1548, 1549, 1550, 1551, 1680])):
         l_loc, l_rot, r_loc, r_rot = _ibeam_pose_at(rest, float(f))
         left.location, left.rotation_euler, right.location, right.rotation_euler = l_loc, l_rot, r_loc, r_rot
-        for obj in (left, right):
-            obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_euler", frame=f)
+        for obj in (left, right): obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_euler", frame=f)
     _key_val(mats.get("ibeam_sheared_hot_edge"), "Shear_Heat", [(1, 0.0), (1362, 0.0), (1376, 12.0), (1495, 24.0), (1548, 22.0), (1680, 11.0)])
 
     # Grounded concrete gouge dust puff erupting where Hero_IBeam_Right slams into foreground pad

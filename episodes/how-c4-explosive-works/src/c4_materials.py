@@ -14,6 +14,7 @@ import bpy  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
 import c4_contract as C
+import c4_mat_fireball as FB
 import c4_mat_vfx as MV
 
 RGBA = MV.RGBA
@@ -288,29 +289,31 @@ def _add_fresnel_rim_glow(mat: bpy.types.Material, val_name: str, rgba: RGBA, po
 
 
 def _build_blast_crater_scorch() -> bpy.types.Material:
-    """Alpha-feathered irregular star-ray radial blast scorch (r=1.6..2.8m smooth fade to 0.0, ZERO circular edge)."""
+    """Multi-octave (Scale 2.5 + 8.0) warped irregular feathered ash/char crater (ZERO polar rays or circle)."""
     mat, nt, out = MV.new_mat("Mat_C4_Blast_Crater_Scorch")
     o_vec = MV.obj_vec(nt, None)
-    xy = MV.vmath(nt, "MULTIPLY", o_vec, vec1=(1.0, 1.0, 0.0))
-    r = MV.vmath(nt, "LENGTH", xy)
-    dir_xy = MV.vmath(nt, "NORMALIZE", MV.vmath(nt, "ADD", xy, vec1=(0.002, 0.001, 0.0)))
-    rays = MV.noise(nt, dir_xy, 5.8, detail=6.0, rough=0.68, dist=0.55).outputs["Fac"]
-    grit = MV.domain_warped_noise(nt, o_vec, 1.4, 0.28, 4.2, detail=6.5, rough=0.66, dist=0.72)
-    ray_mix = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=rays, b_sock=grit)
-    r_eff = MV.math_n(nt, "ADD", r, MV.map_range(nt, ray_mix, 0.22, 0.80, -0.58, 0.72, "SMOOTHSTEP"))
-    r_fade = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, r_eff, 0.70, 2.75, 1.0, 0.0, "SMOOTHSTEP"), MV.map_range(nt, r, 2.20, 2.92, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    alpha = MV.math_n(nt, "MULTIPLY", r_fade, MV.map_range(nt, grit, 0.14, 0.82, 0.52, 0.96, "SMOOTHSTEP"), clamp=True)
+    n25 = MV.noise(nt, o_vec, 2.5, detail=5.5, rough=0.62, dist=0.45)
+    n80 = MV.noise(nt, o_vec, 8.0, detail=6.5, rough=0.68, dist=0.55)
+    w1 = MV.vmath(nt, "SCALE", MV.vmath(nt, "SUBTRACT", n25.outputs["Color"], vec1=(0.5, 0.5, 0.5)), scale=1.05)
+    w2 = MV.vmath(nt, "SCALE", MV.vmath(nt, "SUBTRACT", n80.outputs["Color"], vec1=(0.5, 0.5, 0.5)), scale=0.38)
+    xy_w = MV.vmath(nt, "MULTIPLY", MV.vmath(nt, "ADD", o_vec, s1=MV.vmath(nt, "ADD", w1, s1=w2)), vec1=(0.90, 1.14, 0.0))
+    r_w, r_raw = MV.vmath(nt, "LENGTH", xy_w), MV.vmath(nt, "LENGTH", MV.vmath(nt, "MULTIPLY", o_vec, vec1=(1.0, 1.0, 0.0)))
+    ash_n = MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=n25.outputs["Fac"], b_sock=n80.outputs["Fac"])
+    r_eff = MV.math_n(nt, "ADD", r_w, MV.map_range(nt, ash_n, 0.18, 0.82, -0.68, 0.72, "SMOOTHSTEP"))
+    r_fade = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, r_eff, 0.85, 3.05, 1.0, 0.0, "SMOOTHSTEP"), MV.map_range(nt, r_raw, 3.45, 4.30, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    alpha = MV.math_n(nt, "MULTIPLY", r_fade, MV.map_range(nt, ash_n, 0.14, 0.84, 0.42, 0.98, "SMOOTHSTEP"), clamp=True)
     bsdf, tr, m1 = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, r, 0.45, 2.10, 0.0, 1.0, "SMOOTHSTEP"), (0.014, 0.013, 0.012, 1.0), (0.088, 0.080, 0.070, 1.0)), bsdf.inputs["Base Color"])
-    MV.add_bump(nt, grit, bsdf, 0.35, 0.006)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.06), (("Sheen Weight",), 0.0)))
+    c_ch = MV.mix_n(nt, "RGBA", MV.map_range(nt, r_eff, 0.55, 2.55, 0.0, 1.0, "SMOOTHSTEP"), (0.005, 0.0045, 0.004, 1.0), (0.042, 0.038, 0.034, 1.0))
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n80.outputs["Fac"], 0.25, 0.82, 0.0, 0.35, "SMOOTHSTEP"), (0.015, 0.014, 0.013, 1.0), (0.095, 0.088, 0.080, 1.0), a_sock=c_ch), bsdf.inputs["Base Color"])
+    MV.add_bump(nt, ash_n, bsdf, 0.44, 0.008)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.96), (("Specular IOR Level", "Specular"), 0.02), (("Sheen Weight",), 0.0)))
     nt.links.new(alpha, m1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], m1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m1.inputs[2])
     MV.shadow_bypass(nt, m1.outputs["Shader"], out)
     return mat
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 26 cinema 2K PBR & spatial RDX crystal materials and merge AgX VFX shaders."""
+    """Build all 27 cinema 2K PBR & spatial RDX crystal materials and merge AgX VFX shaders."""
     roots = local_roots or {}
     env, shk = MV.pick_root(roots, "env", "range", "hero"), roots.get("shockwave")
     putty_rim = _build_fabric_or_plastic("Mat_C4_Putty_Cutaway_Rim", "ambientcg", "Plastic013A", ("ambientcg", "Plastic012A"), 14.0, (0.12, 0.115, 0.108, 1.0), (0.10, 0.095, 0.090, 1.0), (0.78, 0.90), 0.01, DARK_SHEEN, vdi=True)
@@ -332,12 +335,13 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
         "rdx_chemical_bond": _build_rdx_bond(shk), "rdx_polymer_binder": _build_rdx_polymer_binder(),
         "ibeam_rusted_steel": _build_metal_pbr("Mat_C4_IBeam_Rusted", "polyhaven", "rusty_metal_02", ("polyhaven", "rusty_metal_04"), 2.4, (0.86, 0.78, 0.72, 1.0), (0.34, 0.22, 0.15, 1.0), (0.64, 0.66, 0.68, 1.0), (0.42, 0.72), 0.74, 0.32),
         "ibeam_sheared_hot_edge": _build_ibeam_sheared_hot_edge(),
-        "concrete_test_slab": _build_ground_or_concrete("Mat_C4_Concrete_TestSlab", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), 1.0, False, (0.78, 0.75, 0.70, 1.0), (0.38, 0.36, 0.33, 1.0), (0.68, 0.88), 0.88, env, macro_scale=0.16),
+        "concrete_test_slab": FB.inject_beat4a_pad_scorch(_build_ground_or_concrete("Mat_C4_Concrete_TestSlab", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), 1.0, False, (0.78, 0.75, 0.70, 1.0), (0.38, 0.36, 0.33, 1.0), (0.68, 0.88), 0.88, env, macro_scale=0.16), env),
         "concrete_table_macro": _build_ground_or_concrete("Mat_C4_Concrete_Table", "ambientcg", "Concrete031", ("polyhaven", "concrete_wall_006"), 2.2, True, (0.76, 0.74, 0.70, 1.0), (0.40, 0.38, 0.35, 1.0), (0.66, 0.84), 0.78, None, macro_scale=0.0),
-        "concrete_scorched_crater": _build_ground_or_concrete("Mat_C4_Concrete_Scorched", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 1.6, True, (0.11, 0.10, 0.095, 1.0), (0.06, 0.055, 0.05, 1.0), (0.84, 0.96), 0.92, None, macro_scale=0.0),
-        "blast_crater_scorch": _build_blast_crater_scorch(),
+        "concrete_scorched_crater": FB.inject_beat4a_charred_shard_hook(_build_ground_or_concrete("Mat_C4_Concrete_Scorched", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 6.8, True, (0.095, 0.090, 0.086, 1.0), (0.040, 0.038, 0.036, 1.0), (0.86, 0.96), 1.00, None, macro_scale=0.0)),
+        "concrete_rubble_charred": FB.inject_beat4a_charred_shard_hook(_build_ground_or_concrete("Mat_C4_Concrete_RubbleChar", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 7.8, True, (0.125, 0.118, 0.112, 1.0), (0.042, 0.040, 0.038, 1.0), (0.86, 0.96), 1.00, None, macro_scale=0.0)),
+        "blast_crater_scorch": FB.inject_beat4a_crater_gate(_build_blast_crater_scorch()),
         "concrete_cracked_wall": _build_ground_or_concrete("Mat_C4_Concrete_CrackedWall", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 0.85, True, (0.74, 0.71, 0.66, 1.0), (0.36, 0.34, 0.31, 1.0), (0.74, 0.90), 0.82, env, macro_scale=0.0),
-        "sandbag_burlap": _build_fabric_or_plastic("Mat_C4_Sandbag_Burlap", "polyhaven", "hessian_230", ("ambientcg", "Fabric018"), 4.2, (0.68, 0.58, 0.41, 1.0), (0.36, 0.29, 0.19, 1.0), (0.82, 0.94), 0.30, (0.14, 0.11, 0.07, 1.0)),
+        "sandbag_burlap": FB.inject_beat4a_sandbag_scorch(_build_fabric_or_plastic("Mat_C4_Sandbag_Burlap", "polyhaven", "hessian_230", ("ambientcg", "Fabric018"), 4.2, (0.68, 0.58, 0.41, 1.0), (0.36, 0.29, 0.19, 1.0), (0.82, 0.94), 0.30, (0.14, 0.11, 0.07, 1.0)), env),
         "desert_gravel_terrain": _build_ground_or_concrete("Mat_C4_Desert_Gravel", "polyhaven", "aerial_rocks_04", ("polyhaven", "sandy_gravel_02"), 1.0, False, (0.82, 0.70, 0.54, 1.0), (0.44, 0.35, 0.24, 1.0), (0.80, 0.95), 0.94, env, macro_scale=0.09),
         "hazard_sign_yellow": _build_sign_enamel("Mat_C4_Hazard_Yellow", (0.88, 0.64, 0.04, 1.0), 0.42),
         "hazard_sign_black": _build_sign_enamel("Mat_C4_Hazard_Black", (0.04, 0.04, 0.045, 1.0), 0.48),
