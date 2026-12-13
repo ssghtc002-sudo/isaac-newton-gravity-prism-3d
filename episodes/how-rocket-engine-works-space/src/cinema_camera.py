@@ -51,16 +51,16 @@ _SEG1_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
     # Beat 1A (1..109): Air-breathing jet turbofan choking in deep orbital space above Earth's glowing blue limb
     (1.0,    (-2.35, -3.70,  0.22), (-2.05, 0.90,  0.04), 48.0, 2.4, -0.6),
     (48.0,   (-2.22, -3.60,  0.18), (-2.05, 0.90,  0.04), 49.0, 2.4, -0.3),
-    (109.0,  (-2.05, -4.15,  0.18), (-2.00, 0.85,  0.05), 46.0, 2.6,  0.0),
-    # Beat 1B (110..212): Continuous orbital glide from starved dark jet -> gleaming white rocket + glowing vacuum bell
-    (156.0,  ( 0.55, -16.20, 0.35), (-0.15, 0.00,  0.15), 35.0, 3.2, -0.4),
-    (212.0,  ( 0.42, -16.10, 0.42), ( 0.00, 0.00,  0.20), 35.0, 3.2,  0.0),
+    (109.0,  (-2.05, -4.15,  0.18), (-2.00, 0.85,  0.05), 46.0, 2.8,  0.0),
+    # Beat 1B (110..212): Wide exterior orbital reveal stopped down to f/6.3 for crisp Earth clouds & limb!
+    (156.0,  ( 0.55, -16.20, 0.35), (-0.15, 0.00,  0.15), 35.0, 6.3, -0.4),
+    (212.0,  ( 0.42, -16.10, 0.42), ( 0.00, 0.00,  0.20), 35.0, 6.3,  0.0),
 )
 
 _SEG2_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 2A (213..461): CNC fairing slices open; tanks + lower turbopump bay clear cleanly above NDC Y=-0.45!
-    (213.0,  ( 0.42, -11.40, 2.02), ( 0.00, 0.00,  1.88), 44.0, 3.2,  0.0),
-    (360.0,  ( 0.14, -11.20, 1.98), ( 0.00, 0.00,  1.85), 44.0, 3.2,  0.3),
+    # Beat 2A (213..461): Shifted slightly lower/wider so entire twin-tank cutaway clears Y=1470-1540px subtitles!
+    (213.0,  ( 0.45, -12.80, 1.56), ( 0.00, 0.00,  1.44), 40.0, 3.6,  0.0),
+    (360.0,  ( 0.16, -12.60, 1.52), ( 0.00, 0.00,  1.40), 40.0, 3.6,  0.3),
     (461.0,  (-0.24,  -8.40, 1.66), ( 0.00, 0.00,  1.52), 48.0, 3.0,  0.2),
     # Beat 2B (462..718): -183C frost-rimmed icy-blue LOX tank macro
     (560.0,  (-0.18,  -8.10, 1.62), ( 0.00, 0.00,  1.48), 48.0, 3.0,  0.2),
@@ -68,7 +68,7 @@ _SEG2_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
 )
 
 _SEG3_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 2C (719..964): Screaming 36,000 RPM silver turbopumps blasting propellants through injector plate
+    # Beat 2C (719..964): Screaming 36,000 RPM spiral-scroll turbopumps blasting propellants through injector plate
     (719.0,  (-0.34,  -6.30, -0.18), ( 0.00, 0.00, -0.28), 48.0, 2.8,  0.4),
     (816.0,  ( 0.14,  -6.00, -0.22), ( 0.00, 0.00, -0.32), 49.0, 2.8, -0.2),
     (964.0,  ( 0.02,  -5.85, -0.30), ( 0.00, 0.00, -0.38), 50.0, 2.8,  0.0),
@@ -85,13 +85,25 @@ _SEG4_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
 )
 
 _SEG5_REL_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 4 (1451..1950): Heroic Dynamic 3/4 Low-Angle Orbital Sweep & Climb (distinct from straight-on Beat 1B!)
-    (1451.0, (-4.20, -15.80, -2.10), ( 0.00, 0.00,  0.45), 32.0, 3.2, -1.4),
-    (1560.0, (-3.10, -16.20, -1.55), ( 0.00, 0.00,  0.50), 32.5, 3.2, -0.9),
-    (1700.0, ( 0.60, -16.80, -0.75), ( 0.00, 0.00,  0.55), 33.5, 3.4,  0.3),
-    (1830.0, ( 3.20, -17.40, -0.05), ( 0.00, 0.00,  0.60), 34.0, 3.6,  1.0),
-    (1950.0, ( 4.20, -18.00,  0.35), ( 0.00, 0.00,  0.65), 33.5, 3.6,  0.5),
+    # Beat 4A (1451..1674): Low-left Newton recoil wide exterior (f/6.3); Beat 4B (1675..1950): Sweeping 3/4 banking chase!
+    (1451.0, (-4.40, -16.40, -2.05), ( 0.00, 0.00,  0.45), 32.0, 6.3, -1.4),
+    (1560.0, (-3.40, -16.80, -1.50), ( 0.00, 0.00,  0.50), 32.5, 6.3, -0.9),
+    (1675.0, ( 2.20, -17.60,  0.45), ( 0.15, 0.00,  0.65), 31.5, 7.1, -1.6),
+    (1830.0, ( 7.20, -18.40,  2.40), ( 0.40, 0.00,  0.80), 30.0, 7.6, -4.2),
+    (1950.0, ( 8.80, -19.00,  3.10), ( 0.50, 0.00,  0.90), 29.5, 8.0, -4.6),
 )
+
+
+def _rot_xyz(pt: Vec3, rx_d: float, ry_d: float, rz_d: float) -> Vec3:
+    x, y, z = pt
+    rx, ry, rz = math.radians(rx_d), math.radians(ry_d), math.radians(rz_d)
+    cy, sy = math.cos(ry), math.sin(ry)
+    cz, sz = math.cos(rz), math.sin(rz)
+    cx, sx = math.cos(rx), math.sin(rx)
+    y, z = y * cx - z * sx, y * sx + z * cx
+    x, z = x * cy + z * sy, -x * sy + z * cy
+    x, y = x * cz - y * sz, x * sz + y * cz
+    return (x, y, z)
 
 
 def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
@@ -144,7 +156,15 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
         a1 = C.lerp3((0.62, 0.52, -0.55), (0.94, 0.94, -0.60), u)
         return a0, a1, C.lerp3((0.0, 0.0, -1.20), (0.0, 0.0, -2.05), u)
     ox, oy, oz = C.rocket_orbital_offset(ff)
-    return ((-1.18 + ox, -1.18 + oy, -3.42 + oz), (1.18 + ox, 1.18 + oy, 4.98 + oz), (ox, oy, 0.65 + oz))
+    rx, ry, rz = C.rocket_orbital_bank_deg(ff)
+    pts = [
+        _rot_xyz((x, y, z), rx, ry, rz)
+        for x in (-1.18, 1.18) for y in (-1.18, 1.18) for z in (-3.42, 4.98)
+    ]
+    a0 = (min(p[0] for p in pts) + ox, min(p[1] for p in pts) + oy, min(p[2] for p in pts) + oz)
+    a1 = (max(p[0] for p in pts) + ox, max(p[1] for p in pts) + oy, max(p[2] for p in pts) + oz)
+    c_rot = _rot_xyz((0.0, 0.0, 0.65), rx, ry, rz)
+    return a0, a1, (c_rot[0] + ox, c_rot[1] + oy, c_rot[2] + oz)
 
 
 def _enforce_macro_fstop(

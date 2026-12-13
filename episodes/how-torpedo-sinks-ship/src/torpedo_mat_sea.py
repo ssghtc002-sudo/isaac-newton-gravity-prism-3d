@@ -27,50 +27,55 @@ def _sea_height(nt: Any, root: Any, t_sock: Any) -> tuple[Any, Any, Any]:
 
 
 def _build_ocean_surface(root: Any) -> bpy.types.Material:
-    """Real North-Atlantic sea plane: animated 3-octave bump, Fresnel sky reflection, teal body, crest + hull-contact + shock foam.
-
-    Mostly see-through (alpha 0.34..0.9) so the underwater torpedo, bubble and red antifouling stay readable beneath the waterline;
-    camera sits above the plane in B2-B4. Local-space only (TexCoord object = env root), shadow-ray bypass, ZERO volume.
-    """
+    """Backlit undulating subsea ceiling underside: Snell's window turquoise refraction, wave ripples, foam & smooth distance fade (zero hard cutoff wall)."""
     mat, nt, out = MV.new_mat("Mat_Subsea_OceanSurface")
     t = nt.nodes.new("ShaderNodeValue"); t.name = "SeaTime"; t.outputs[0].default_value = 0.0
     shock = nt.nodes.new("ShaderNodeValue"); shock.name = "ShockFoam"; shock.outputs[0].default_value = 0.0
     h, crest, chop = _sea_height(nt, root, t.outputs[0])
-    bump_n = MV.add_bump(nt, h, None, 0.62, 0.55)
-    fr = nt.nodes.new("ShaderNodeFresnel"); fr.inputs["IOR"].default_value = 1.33
-    nt.links.new(bump_n, fr.inputs["Normal"])
+    bump_n = MV.add_bump(nt, h, None, 0.68, 0.45)
+
+    # Snell's window refraction from underwater looking up + smooth distance dissolution (ZERO horizon cutoff wall!)
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.34
+    nt.links.new(bump_n, lw.inputs["Normal"])
+    snell = MV.map_range(nt, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), 0.14, 0.82, 0.0, 1.0, "SMOOTHSTEP")
     cam_d = nt.nodes.new("ShaderNodeCameraData")
-    far = MV.map_range(nt, cam_d.outputs["View Z Depth"], 140.0, 900.0, 0.0, 1.0, "SMOOTHSTEP")
+    dist_fade = MV.map_range(nt, cam_d.outputs["View Z Depth"], 160.0, 740.0, 1.0, 0.0, "SMOOTHSTEP")
 
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 6, False, 3.4
     pos = MV.obj_vec(nt, root, (1.0, 1.0, 0.0))
     dist_xy = nt.nodes.new("ShaderNodeVectorMath"); dist_xy.operation = "LENGTH"; nt.links.new(pos, dist_xy.inputs[0])
     fine_r = MV.noise(nt, MV.obj_vec(nt, root, (1.0, 1.0, 1.0)), 5.8, detail=8.0, rough=0.68, dist=0.25).outputs["Fac"]
     hull_foam = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, ao.outputs["AO"], 0.30, 0.88, 1.0, 0.0, "SMOOTHSTEP"), MV.map_range(nt, fine_r, 0.36, 0.68, 0.30, 1.0), clamp=True)
-    # Localized radial shock-ring whitewater directly over detonation (r=0..22m) — ZERO global white blotches!
-    rad_ring = MV.map_range(nt, dist_xy.outputs["Value"], 22.0, 4.0, 0.0, 1.0, "SMOOTHSTEP")
-    shock_f = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", shock.outputs[0], rad_ring), MV.map_range(nt, fine_r, 0.42, 0.72, 0.0, 0.90), clamp=True)
-    foam = MV.math_n(nt, "ADD", MV.math_n(nt, "ADD", hull_foam, MV.math_n(nt, "MULTIPLY", crest, v1=0.12)), shock_f, clamp=True)
+    rad_ring = MV.map_range(nt, dist_xy.outputs["Value"], 24.0, 4.0, 0.0, 1.0, "SMOOTHSTEP")
+    shock_f = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", shock.outputs[0], rad_ring), MV.map_range(nt, fine_r, 0.40, 0.72, 0.0, 0.88), clamp=True)
+    foam = MV.math_n(nt, "ADD", MV.math_n(nt, "ADD", hull_foam, MV.math_n(nt, "MULTIPLY", crest, v1=0.14)), shock_f, clamp=True)
 
-    body = nt.nodes.new("ShaderNodeBsdfDiffuse"); body.inputs["Color"].default_value = (0.020, 0.105, 0.130, 1.0)
+    # Dark subsea TIR underside outside Snell's window vs backlit translucent turquoise refraction inside Snell's window
+    body = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    nt.links.new(MV.mix_n(nt, "RGBA", snell, (0.006, 0.036, 0.056, 1.0), (0.055, 0.280, 0.360, 1.0)), body.inputs["Color"])
     nt.links.new(bump_n, body.inputs["Normal"])
-    glint = nt.nodes.new("ShaderNodeBsdfGlossy"); glint.inputs["Color"].default_value = (0.90, 0.96, 1.0, 1.0)
-    nt.links.new(MV.map_range(nt, far, 0.0, 1.0, 0.05, 0.16), glint.inputs["Roughness"]); nt.links.new(bump_n, glint.inputs["Normal"])
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.05, 0.30, 0.36, 1.0), 0.22
+    glint = nt.nodes.new("ShaderNodeBsdfGlossy"); glint.inputs["Color"].default_value = (0.48, 0.84, 0.92, 1.0)
+    nt.links.new(MV.map_range(nt, snell, 0.0, 1.0, 0.14, 0.05), glint.inputs["Roughness"]); nt.links.new(bump_n, glint.inputs["Normal"])
+
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", snell, MV.map_range(nt, chop, 0.25, 0.80, 0.4, 1.0)),
+                          (0.018, 0.105, 0.145, 1.0), (0.24, 0.66, 0.76, 1.0)), em.inputs["Color"])
+    snell_str = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, snell, 0.0, 1.0, 0.10, 0.82), MV.map_range(nt, crest, 0.0, 1.0, 0.75, 1.35))
+    nt.links.new(MV.math_n(nt, "MULTIPLY", snell_str, dist_fade), em.inputs["Strength"])
+
     teal = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(body.outputs["BSDF"], teal.inputs[0]); nt.links.new(em.outputs["Emission"], teal.inputs[1])
-    mix_fr = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(fr.outputs["Fac"], mix_fr.inputs["Fac"])
+    mix_fr = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, lw.outputs["Fresnel"], 0.15, 0.88, 0.18, 0.56, "SMOOTHSTEP"), mix_fr.inputs["Fac"])
     nt.links.new(teal.outputs["Shader"], mix_fr.inputs[1]); nt.links.new(glint.outputs["BSDF"], mix_fr.inputs[2])
-    foam_sh = nt.nodes.new("ShaderNodeBsdfDiffuse"); foam_sh.inputs["Color"].default_value = (0.86, 0.91, 0.92, 1.0)
-    foam_em = nt.nodes.new("ShaderNodeEmission"); foam_em.inputs["Color"].default_value, foam_em.inputs["Strength"].default_value = (0.78, 0.88, 0.90, 1.0), 0.34
+
+    foam_sh = nt.nodes.new("ShaderNodeBsdfDiffuse"); foam_sh.inputs["Color"].default_value = (0.76, 0.88, 0.92, 1.0)
+    foam_em = nt.nodes.new("ShaderNodeEmission"); foam_em.inputs["Color"].default_value, foam_em.inputs["Strength"].default_value = (0.58, 0.82, 0.88, 1.0), 0.30
     foam_add = nt.nodes.new("ShaderNodeAddShader"); nt.links.new(foam_sh.outputs["BSDF"], foam_add.inputs[0]); nt.links.new(foam_em.outputs["Emission"], foam_add.inputs[1])
-    mix_f = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, foam, 0.12, 0.62, 0.0, 1.0, "SMOOTHSTEP"), mix_f.inputs["Fac"])
+    mix_f = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, foam, 0.14, 0.64, 0.0, 1.0, "SMOOTHSTEP"), mix_f.inputs["Fac"])
     nt.links.new(mix_fr.outputs["Shader"], mix_f.inputs[1]); nt.links.new(foam_add.outputs["Shader"], mix_f.inputs[2])
-    haze = nt.nodes.new("ShaderNodeEmission"); haze.inputs["Color"].default_value, haze.inputs["Strength"].default_value = (0.14, 0.19, 0.24, 1.0), 1.0
-    mix_h = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, far, 0.50, 1.0, 0.0, 1.0), mix_h.inputs["Fac"])
-    nt.links.new(mix_f.outputs["Shader"], mix_h.inputs[1]); nt.links.new(haze.outputs["Emission"], mix_h.inputs[2])
-    alpha = MV.math_n(nt, "ADD", MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", fr.outputs["Fac"], v1=0.55), MV.math_n(nt, "MULTIPLY", foam, v1=0.7)), far, clamp=True)
-    alpha = MV.math_n(nt, "ADD", alpha, v1=0.32, clamp=True)
-    MV._mix_transparent(nt, alpha, mix_h.outputs["Shader"], out)
+
+    raw_a = MV.math_n(nt, "ADD", MV.map_range(nt, snell, 0.0, 1.0, 0.34, 0.78), MV.math_n(nt, "MULTIPLY", foam, v1=0.42), clamp=True)
+    alpha = MV.math_n(nt, "MULTIPLY", raw_a, dist_fade, clamp=True)
+    MV._mix_transparent(nt, alpha, mix_f.outputs["Shader"], out)
     return mat
 
 

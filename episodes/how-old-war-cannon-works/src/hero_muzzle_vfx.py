@@ -73,16 +73,17 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
     """Solid-muzzle AgX molten amber-gold fireball + thick volcanic-black soot torus/puffs + 80 sparks & Beat 4 wisps."""
     mx0 = C.MUZZLE_X - 0.04  # Align cleanly with solid recoiled muzzle mouth at f=1054 (rx ~ -0.055)
 
-    # 1. Compact dense AgX molten amber-gold core erupting radially from muzzle mouth (crisp gap before ball at X=3.35m)
-    m_core = _jagged_flame_tongue("VFX_Muzzle_GoldCore", 0.34, 0.175, 2.3, col, mats["muzzle_core"], env_root, (mx0, 0.0, C.BORE_Z), (0.0, 0.0, 0.0))
+    # 1. Blazing incandescent AgX molten amber-gold throat core surging out of solid muzzle mouth
+    m_core = _jagged_flame_tongue("VFX_Muzzle_GoldCore", 0.48, 0.168, 2.3, col, mats["muzzle_core"], env_root, (mx0, 0.0, C.BORE_Z), (0.0, 0.0, 0.0))
 
-    # 2. 5 organic billowing radial molten fireball blooms flaring from muzzle mouth (ZERO spear glued behind ball!)
+    # 2. 6 volumetric billowing molten fireball plumes flaring forward & radially (stops 0.18m clear before ball at X=3.35m)
     tongue_specs = (
-        (0.42, 0.195, (0.00,  0.00,  0.00), ( 0.0,   0.0,   0.0), 5.1),
-        (0.36, 0.165, (0.01, -0.03,  0.07), ( 0.0, -24.0, -14.0), 8.4),
-        (0.38, 0.168, (0.01,  0.03, -0.07), ( 0.0,  24.0,  14.0), 11.7),
-        (0.34, 0.158, (0.02, -0.06, -0.04), ( 0.0,  16.0, -24.0), 15.0),
-        (0.35, 0.158, (0.02,  0.06,  0.05), ( 0.0, -16.0,  22.0), 18.3),
+        (0.60, 0.195, (0.00,  0.00,  0.00), ( 0.0,   0.0,   0.0), 5.1),
+        (0.48, 0.175, (0.01, -0.02,  0.08), ( 0.0, -26.0, -10.0), 8.4),
+        (0.48, 0.175, (0.01,  0.02, -0.08), ( 0.0,  26.0,  10.0), 11.7),
+        (0.42, 0.162, (0.02, -0.05, -0.05), ( 0.0,  18.0, -18.0), 15.0),
+        (0.44, 0.165, (0.02,  0.06,  0.06), ( 0.0, -18.0,  20.0), 18.3),
+        (0.36, 0.185, (-0.01, -0.04, 0.02), ( 0.0,  -6.0, -12.0), 21.6),
     )
     m_tongues = [
         _jagged_flame_tongue(f"VFX_Muzzle_FlameTongue_{i}", lx, rb, sd, col, mats["muzzle_flame"], env_root,
@@ -90,15 +91,15 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
         for i, (lx, rb, (ox, oy, oz), rot, sd) in enumerate(tongue_specs)
     ]
 
-    # 3. Thick rolling volcanic charcoal-black gunsmoke torus + 6 outer billowing dark-soot clouds framing the gold blast
-    soot_torus = _volcanic_soot_torus("VFX_Muzzle_SootTorus", 0.27, 0.185, 4.7, col, mats["volcanic_soot"], env_root, (mx0 + 0.03, 0.0, C.BORE_Z))
+    # 3. Open-front backlit volcanic gunsmoke collar framing the golden fireball (ZERO near-side -Y blob occluding fire!)
+    soot_torus = _volcanic_soot_torus("VFX_Muzzle_SootTorus", 0.30, 0.155, 4.7, col, mats["volcanic_soot"], env_root, (mx0 - 0.02, 0.04, C.BORE_Z))
     puff_specs = (
-        ((0.08, -0.04,  0.26), (0.22, 0.19, 0.20), 2.1),
-        ((0.10,  0.05, -0.25), (0.23, 0.19, 0.19), 5.8),
-        ((0.24,  0.10,  0.18), (0.24, 0.20, 0.20), 9.4),
-        ((0.22, -0.10, -0.18), (0.21, 0.19, 0.18), 13.2),
-        ((0.14,  0.18,  0.02), (0.22, 0.20, 0.19), 16.5),
-        ((0.12, -0.16,  0.04), (0.19, 0.17, 0.17), 19.9),
+        ((0.04,  0.04,  0.29), (0.22, 0.18, 0.20), 2.1),
+        ((0.06,  0.05, -0.28), (0.23, 0.18, 0.19), 5.8),
+        ((0.20,  0.14,  0.22), (0.24, 0.19, 0.20), 9.4),
+        ((0.18,  0.12, -0.22), (0.22, 0.18, 0.19), 13.2),
+        ((0.10,  0.22,  0.02), (0.24, 0.20, 0.22), 16.5),
+        ((0.00, -0.04, -0.24), (0.18, 0.14, 0.16), 19.9),
     )
     soot_puffs = [
         BVFX._organic_lobe(f"VFX_Muzzle_SootPuff_{i}", 4, rads, 0.32, sd, col, mats["volcanic_soot"], env_root,
@@ -119,8 +120,8 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
     m_sparks = BVFX.mesh_obj("VFX_Muzzle_Sparks", bm_ms, col, [mats["spark_amber"]], parent=env_root, loc=(mx0 + 0.05, 0.0, C.BORE_Z), shadow=False)
 
     # 5. AgX warm molten amber-gold muzzle flash + riding golden rim-light behind the dark cast-iron ball
-    mlight = BVFX._point_light("Light_Muzzle_Blast", (mx0 + 0.28, -0.18, C.BORE_Z + 0.06), (1.0, 0.58, 0.08), 0.16, col, env_root)
-    rim_light = BVFX._point_light("Light_Ball_BlastRim", (mx0 + 0.25, -0.12, C.BORE_Z + 0.05), (1.0, 0.66, 0.12), 0.10, col, env_root)
+    mlight = BVFX._point_light("Light_Muzzle_Blast", (mx0 + 0.28, -0.22, C.BORE_Z + 0.06), (1.0, 0.56, 0.07), 0.16, col, env_root)
+    rim_light = BVFX._point_light("Light_Ball_BlastRim", (mx0 + 0.25, -0.12, C.BORE_Z + 0.05), (1.0, 0.66, 0.10), 0.10, col, env_root)
 
     kfs = sorted(set(range(m_exit - 2, m_exit + 86, 3)) | {m_exit - 1, m_exit, 1050, 1054, m_exit + 18, m_exit + 45, m_exit + 84})
     for f in kfs:
@@ -128,27 +129,27 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
         fade = 1.0 - C.smoothstep(float(m_exit + 18), float(m_exit + 82), float(f))
         _, bx = C.cannonball_pose(float(f))
 
-        mlight.data.energy = 150.0 * C.smoothstep(float(m_exit - 1), float(m_exit + 3), float(f)) * fade
+        mlight.data.energy = 195.0 * C.smoothstep(float(m_exit - 1), float(m_exit + 3), float(f)) * fade
         mlight.data.keyframe_insert("energy", frame=f)
 
         rim_fade = C.smoothstep(float(m_exit + 1), float(m_exit + 5), float(f)) * (1.0 - C.smoothstep(float(m_exit + 16), float(m_exit + 34), float(f)))
         rim_light.location = (max(mx0 + 0.08, bx - 0.20), -0.10, C.BORE_Z + 0.05)
-        rim_light.data.energy = 78.0 * rim_fade
+        rim_light.data.energy = 92.0 * rim_fade
         rim_light.keyframe_insert("location", frame=f)
         rim_light.data.keyframe_insert("energy", frame=f)
 
-        core_sc = max(0.02, (0.62 + 0.46 * u) * (0.15 + 0.85 * fade))
-        m_core.scale = (core_sc * (0.92 + 0.14 * u), core_sc * 1.08, core_sc * 1.08)
+        core_sc = max(0.02, (0.68 + 0.44 * u) * (0.15 + 0.85 * fade))
+        m_core.scale = (core_sc * (0.94 + 0.14 * u), core_sc * 1.06, core_sc * 1.06)
         m_core.keyframe_insert("scale", frame=f)
 
         for i, tg in enumerate(m_tongues):
-            t_sc = max(0.02, (0.58 + 0.50 * u) * (0.12 + 0.88 * fade))
-            tg.scale = (t_sc * (0.90 + 0.14 * u), t_sc * (1.02 + 0.14 * (i % 2)), t_sc * 1.04)
+            t_sc = max(0.02, (0.64 + 0.48 * u) * (0.12 + 0.88 * fade))
+            tg.scale = (t_sc * (0.92 + 0.14 * u), t_sc * (1.02 + 0.12 * (i % 2)), t_sc * 1.04)
             tg.keyframe_insert("scale", frame=f)
 
         s_u = C.smoothstep(float(m_exit), float(m_exit + 54), float(f))
-        soot_torus.location = (mx0 + 0.03 + 0.50 * s_u, 0.0, C.BORE_Z + 0.07 * s_u)
-        soot_torus.scale = (0.76 + 0.90 * s_u, 0.84 + 1.48 * s_u, 0.84 + 1.48 * s_u)
+        soot_torus.location = (mx0 - 0.02 + 0.46 * s_u, 0.04, C.BORE_Z + 0.07 * s_u)
+        soot_torus.scale = (0.74 + 0.88 * s_u, 0.84 + 1.44 * s_u, 0.84 + 1.44 * s_u)
         soot_torus.keyframe_insert("location", frame=f)
         soot_torus.keyframe_insert("scale", frame=f)
 

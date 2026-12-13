@@ -135,20 +135,23 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
 
 
 def draw_progress(f: float) -> float:
-    """Normalized limb flex / draw factor [0..1] (explosive Beat 3B whip snap + damped brace oscillation)."""
+    """Normalized limb flex / draw factor [0..1] (lock -> slow-mo nut release -> explosive Beat 3B whip snap)."""
     f_draw0, f_lock = float(EV["draw_start"]), float(EV["latch_clack_lock"])
-    f_snap = float(EV["limb_snap_start"])
-    f_brace = f_snap + 44.0  # Rapid 44f power-stroke whip -> 50% snapped by f=1146, brace at f=1178
+    f_drop, f_snap = float(EV["trigger_sear_drop"]), float(EV["limb_snap_start"])
+    f_brace = f_snap + 44.0
     if f <= f_draw0:
         return 0.0
     if f < f_lock:
         u = clamp((f - f_draw0) / max(1.0, f_lock - f_draw0), 0.0, 1.0)
         return clamp(0.86 * smoothstep(0.0, 0.72, u) + 0.14 * smoothstep(0.72, 1.0, u), 0.0, 1.0)
-    if f < f_snap:
+    if f < f_drop:
         return 1.0
+    if f < f_snap:
+        # True slow-mo mechanical release: string springs ~25mm off rotated rolling-nut hook at f=950..962
+        return lerp(1.0, 0.935, smoothstep(f_drop + 1.0, f_drop + 11.0, f))
     if f <= f_brace:
         u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0)
-        return max(0.0, (1.0 - u) ** 2.2)
+        return max(0.0, 0.935 * ((1.0 - u) ** 2.2))
     dt = (f - f_brace) / float(FPS)
     return max(0.0, 0.055 * math.exp(-dt * 8.5) * abs(math.sin(dt * 58.0)))
 
@@ -173,17 +176,17 @@ def limb_and_string_pose(f: float) -> dict[str, Any]:
 
 
 def limb_elastic_glow(f: float) -> float:
-    """Diegetic internal limb flexural-strain glow [0..1] (peaks Beat 1B, fades to <=0.08 in Beat 2B, 0.0 on snap)."""
+    """Diegetic internal limb flexural-strain glow [0..1] (peaks Beat 1B, warm discharge on Beat 3B snap)."""
     f0, f_snap = float(EV["elastic_glow_start"]), float(EV["limb_snap_start"])
     if f < f0:
-        return 0.08 * smoothstep(float(EV["draw_start"]), f0, f)
+        return 0.16 * smoothstep(float(EV["draw_start"]), f0, f)
     if f < 460.0:
-        return clamp(0.08 + 0.92 * smoothstep(f0, float(EV["elastic_glow_peak"]), f), 0.0, 1.0)
+        return clamp(0.16 + 0.84 * smoothstep(f0, float(EV["elastic_glow_peak"]), f), 0.0, 1.0)
     if f < 890.0:
-        return lerp(1.0, 0.08, smoothstep(460.0, 680.0, f))
+        return lerp(1.0, 0.10, smoothstep(460.0, 680.0, f))
     if f < f_snap:
-        return lerp(0.08, 0.42, smoothstep(1080.0, f_snap, f))
-    return max(0.0, 0.42 * (1.0 - smoothstep(f_snap, f_snap + 36.0, f)))
+        return lerp(0.10, 0.62, smoothstep(1080.0, f_snap, f))
+    return max(0.0, 0.62 * (1.0 - smoothstep(f_snap, f_snap + 38.0, f)))
 
 
 def trigger_box_cutaway(f: float) -> float:
@@ -200,39 +203,33 @@ def trigger_box_cutaway(f: float) -> float:
 
 
 def trigger_and_latch_state(f: float) -> dict[str, float]:
-    """Hardened 4140 steel latch rotation (44 deg), sear pawl drop [0..1], and trigger pull [0..1]."""
+    """Hardened 4140 steel rolling-nut rotation (0->+42 deg), sear pawl drop [0..1], and trigger pull [0..1]."""
     f_lock = float(EV["latch_clack_lock"])
     f_sq = float(EV["trigger_squeeze_start"])
     f_drop = float(EV["trigger_sear_drop"])
     locked = smoothstep(f_lock - 10.0, f_lock, f)
     pull = smoothstep(f_sq, f_drop, f) if f >= f_sq else 0.0
-    # <1 ms sear drop dramatized crisply over 4 frames at 60fps slow-mo macro
     sear_drop = smoothstep(f_drop, f_drop + 4.0, f) if f >= f_drop else 0.0
-    latch_open_deg = lerp(0.0, 44.0, sear_drop)
+    latch_open_deg = lerp(0.0, 42.0, sear_drop)
     return {"locked": locked * (1.0 - sear_drop), "trigger_pull": pull, "sear_drop": sear_drop, "latch_deg": latch_open_deg}
 
 
 def bolt_pose_at(f: float) -> dict[str, Any]:
-    """Deterministic steel-tipped carbon bolt nock/tip position, velocity & bullseye penetration depth."""
+    """Deterministic steel-tipped carbon bolt nock/tip position seated cleanly against front of bowstring."""
     f_snap = float(EV["limb_snap_start"])
     f_brace = f_snap + 44.0
     f_exit = float(EV["bolt_muzzle_exit"])
     f_hit = float(EV["target_bullseye_hit"])
-    if f <= f_snap:
-        nock_x = STRING_LATCH_X
-        z = RAIL_Z
-        vel_mph = 0.0
-        embedded = 0.0
-    elif f <= f_brace:
+    if f <= f_brace:
         pose = limb_and_string_pose(f)
-        nock_x = pose["string_center"][0]
+        nock_x = pose["string_center"][0] + 0.0040
         z = RAIL_Z
-        u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0)
+        u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0) if f > f_snap else 0.0
         vel_mph = BOLT_SPEED_MPH * (u ** 0.65)
         embedded = 0.0
     elif f <= f_exit:
         u = clamp((f - f_brace) / max(1.0, f_exit - f_brace), 0.0, 1.0)
-        nock_x = lerp(STRING_BRACE_X, 0.560, u)
+        nock_x = lerp(STRING_BRACE_X + 0.0040, 0.560, u)
         z = RAIL_Z
         vel_mph = BOLT_SPEED_MPH
         embedded = 0.0

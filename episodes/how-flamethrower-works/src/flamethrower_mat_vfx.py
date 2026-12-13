@@ -8,12 +8,12 @@ import bpy  # type: ignore[import-not-found]
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
 
-# AgX - Punchy calibrated fire palette (molten amber-gold core + deep volcanic-black soot, ZERO salmon-pink)
-CRIMSON_EDGE: RGBA = (0.94, 0.16, 0.003, 1.0)
-AMBER_DEEP: RGBA = (1.0, 0.36, 0.008, 1.0)
-AMBER_GOLD: RGBA = (1.0, 0.56, 0.020, 1.0)
-AMBER_HOT: RGBA = (1.0, 0.62, 0.025, 1.0)
-SOOT_BLACK: RGBA = (0.007, 0.006, 0.006, 1.0)
+# AgX - Punchy calibrated fire palette (deep molten crimson/amber-gold + volcanic-black soot, ZERO salmon-pink)
+CRIMSON_EDGE: RGBA = (1.0, 0.09, 0.001, 1.0)
+AMBER_DEEP: RGBA = (1.0, 0.24, 0.003, 1.0)
+AMBER_GOLD: RGBA = (1.0, 0.44, 0.008, 1.0)
+AMBER_HOT: RGBA = (1.0, 0.56, 0.015, 1.0)
+SOOT_BLACK: RGBA = (0.006, 0.005, 0.005, 1.0)
 FLARE_AMBER: RGBA = (1.0, 0.42, 0.012, 1.0)
 FLARE_GOLD: RGBA = (1.0, 0.72, 0.040, 1.0)
 N2_CYAN_A: RGBA = (0.08, 0.70, 1.0, 1.0)
@@ -173,22 +173,23 @@ def _build_n2_sphere_mist(pack_root: Any) -> bpy.types.Material:
 
 
 def _build_nitrogen_flow(pack_root: Any) -> bpy.types.Material:
-    """Soft volumetric feathered pressurized N2 gas mist shells (`fresnel_pow=2.8`, domain-warped dissolution)."""
+    """Sharpened vertical compressed N2 gas-jet streaks + soft volumetric feathered mist (`fresnel_pow=2.55`)."""
     mat, nt, out = new_mat("Mat_FT_Nitrogen_Flow")
-    o_vec = obj_vec(nt, pack_root, (5.8, 5.8, 3.0))
-    turb = domain_warped_noise(nt, o_vec, 4.2, 0.14, 10.5, detail=7.0, rough=0.62, dist=1.45)
-    fine = noise(nt, o_vec, 22.0, detail=5.0, rough=0.60).outputs["Fac"]
-    wisp = mix_n(nt, "FLOAT", 0.32, 0.5, 0.5, a_sock=turb, b_sock=fine)
+    o_vec, s_vec = obj_vec(nt, pack_root, (5.8, 5.8, 2.6)), obj_vec(nt, pack_root, (24.0, 24.0, 1.8))
+    turb = domain_warped_noise(nt, o_vec, 4.2, 0.14, 10.5, detail=6.5, rough=0.60, dist=1.30)
+    jet_raw = domain_warped_noise(nt, s_vec, 1.8, 0.05, 5.8, detail=6.0, rough=0.52, dist=0.45)
+    streaks = math_n(nt, "POWER", map_range(nt, jet_raw, 0.34, 0.72, 0.0, 1.0, "SMOOTHSTEP"), v1=1.65, clamp=True)
+    wisp = mix_n(nt, "FLOAT", 0.66, 0.5, 0.5, a_sock=turb, b_sock=streaks)
     uv_tc, sep_uv = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(uv_tc.outputs["UV"], sep_uv.inputs["Vector"])
-    v_fade = math_n(nt, "MULTIPLY", map_range(nt, sep_uv.outputs["Y"], 0.0, 0.24, 0.0, 1.0, "SMOOTHSTEP"),
-                    map_range(nt, sep_uv.outputs["Y"], 0.68, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    edge_fade = math_n(nt, "MULTIPLY", _facing_core_mask(nt, 0.46, 2.80), v_fade, clamp=True)
-    alpha = math_n(nt, "MULTIPLY", edge_fade, map_range(nt, wisp, 0.34, 0.78, 0.0, 0.32, "SMOOTHSTEP"), clamp=True)
+    v_fade = math_n(nt, "MULTIPLY", map_range(nt, sep_uv.outputs["Y"], 0.0, 0.18, 0.0, 1.0, "SMOOTHSTEP"),
+                    map_range(nt, sep_uv.outputs["Y"], 0.72, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    edge_fade = math_n(nt, "MULTIPLY", _facing_core_mask(nt, 0.46, 2.55), v_fade, clamp=True)
+    alpha = math_n(nt, "MULTIPLY", edge_fade, map_range(nt, wisp, 0.22, 0.76, 0.0, 0.54, "SMOOTHSTEP"), clamp=True)
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "N2_Flow_Strength", 1.35
-    col = mix_n(nt, "RGBA", map_range(nt, wisp, 0.30, 0.80, 0.0, 1.0, "SMOOTHSTEP"), N2_CYAN_A, N2_CYAN_B)
-    _wire_alpha_emission(nt, col, math_n(nt, "MULTIPLY", val.outputs[0], map_range(nt, wisp, 0.28, 0.82, 0.65, 1.25)), alpha, out)
+    val.name, val.outputs[0].default_value = "N2_Flow_Strength", 2.15
+    col = mix_n(nt, "RGBA", map_range(nt, streaks, 0.15, 0.85, 0.0, 1.0, "SMOOTHSTEP"), N2_CYAN_A, N2_CYAN_B)
+    _wire_alpha_emission(nt, col, math_n(nt, "MULTIPLY", val.outputs[0], map_range(nt, wisp, 0.22, 0.82, 0.75, 1.45)), alpha, out)
     return mat
 
 
@@ -221,44 +222,46 @@ def _build_flare_ring(vfx_root: Any) -> bpy.types.Material:
 
 
 def _build_splash_gel(wall_root: Any) -> bpy.types.Material:
-    """Dark charred boiling tar-napalm crust (`Base 0.006 -> 0.11 caramel`, ZERO pink!) + molten amber fissures."""
+    """Wet dark charred burning tar (`Base 0.003->0.024, Rough 0.08..0.22, Coat 0.85`) + boiling amber-gold fissures."""
     mat, nt, bsdf, out = new_mat("Mat_FT_Splash_Gel", principled=True)
-    o_vec = obj_vec(nt, wall_root, (3.6, 3.6, 2.4))
-    swirl = domain_warped_noise(nt, o_vec, 4.4, 0.10, 13.0, detail=7.5, rough=0.66, dist=1.40)
-    blist = noise(nt, o_vec, 34.0, detail=6.0, rough=0.64).outputs["Fac"]
+    o_vec = obj_vec(nt, wall_root, (3.8, 3.8, 2.6))
+    swirl = domain_warped_noise(nt, o_vec, 4.8, 0.12, 14.5, detail=7.5, rough=0.68, dist=1.45)
+    blist = noise(nt, o_vec, 38.0, detail=6.0, rough=0.64).outputs["Fac"]
     mix_t = mix_n(nt, "FLOAT", 0.36, 0.5, 0.5, a_sock=swirl, b_sock=blist)
     nt.links.new(mix_n(nt, "RGBA", map_range(nt, mix_t, 0.24, 0.80, 0.0, 1.0, "SMOOTHSTEP"),
-                       (0.006, 0.003, 0.001, 1.0), (0.11, 0.040, 0.002, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(map_range(nt, mix_t, 0.18, 0.82, 0.24, 0.48), bsdf.inputs["Roughness"])
+                       (0.003, 0.0015, 0.0005, 1.0), (0.024, 0.007, 0.0008, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(map_range(nt, mix_t, 0.18, 0.82, 0.08, 0.22), bsdf.inputs["Roughness"])
     set_bsdf(bsdf, (
-        (("Metallic",), 0.0), (("IOR",), 1.48), (("Transmission Weight", "Transmission"), 0.0),
-        (("Subsurface Weight",), 0.0), (("Specular IOR Level", "Specular"), 0.35), (("Specular Tint",), (1.0, 0.62, 0.14, 1.0)),
-        (("Coat Weight", "Clearcoat"), 0.30), (("Coat Roughness", "Clearcoat Roughness"), 0.22), (("Sheen Weight",), 0.0),
+        (("Metallic",), 0.0), (("IOR",), 1.52), (("Transmission Weight", "Transmission"), 0.0),
+        (("Subsurface Weight",), 0.0), (("Specular IOR Level", "Specular"), 0.50), (("Specular Tint",), (1.0, 0.54, 0.08, 1.0)),
+        (("Coat Weight", "Clearcoat"), 0.85), (("Coat Roughness", "Clearcoat Roughness"), 0.06), (("Sheen Weight",), 0.0),
     ))
-    crack = map_range(nt, swirl, 0.60, 0.84, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(mix_n(nt, "RGBA", crack, AMBER_DEEP, AMBER_HOT), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", crack, map_range(nt, blist, 0.18, 0.84, 2.5, 6.5)), bsdf.inputs["Emission Strength"])
-    add_bump(nt, mix_t, bsdf, 0.78, 0.0046)
-    shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.25, 0.09, 0.01, 1.0))
+    crack = map_range(nt, swirl, 0.56, 0.82, 0.0, 1.0, "SMOOTHSTEP")
+    nt.links.new(mix_n(nt, "RGBA", crack, AMBER_DEEP, AMBER_GOLD), bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", crack, map_range(nt, blist, 0.18, 0.84, 5.5, 11.0)), bsdf.inputs["Emission Strength"])
+    add_bump(nt, mix_t, bsdf, 0.86, 0.0042)
+    shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.14, 0.05, 0.005, 1.0))
     return mat
 
 
 def _build_agx_fire_shader(
     name: str, root: Any, scale: VEC3, s1: float, amp: float, s2: float,
-    max_em: float, fresnel_pow: float, val_name: str, soot_crown: float = 0.0, tip_erode: bool = False,
+    max_em: float, fresnel_pow: float, val_name: str, soot_crown: float = 0.0, tip_erode: bool = False, root_fade: bool = False,
 ) -> bpy.types.Material:
-    """Turbulent 2-stage domain-warped AgX molten amber-gold flame with UV tip erosion & rolling volcanic-soot crown."""
+    """Turbulent 2-stage domain-warped AgX molten flame with longitudinal root alpha fade, UV tip erosion & soot crown."""
     mat, nt, out = new_mat(name)
     o_vec = obj_vec(nt, root, scale)
     turb = domain_warped_noise(nt, o_vec, s1, amp, s2, detail=7.5, rough=0.66, dist=1.55)
     t_mix = mix_n(nt, "FLOAT", 0.30, 0.5, 0.5, a_sock=turb, b_sock=noise(nt, o_vec, s2 * 2.1, detail=5.5, rough=0.62, dist=0.80).outputs["Fac"])
-    t_use, tip_ramp = t_mix, None
-    if tip_erode:
+    t_use, tip_ramp, edge_fade = t_mix, None, _facing_core_mask(nt, 0.45, fresnel_pow)
+    if tip_erode or root_fade:
         uv_tc, sep_uv = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(uv_tc.outputs["UV"], sep_uv.inputs["Vector"])
-        tip_ramp = map_range(nt, sep_uv.outputs["Y"], 0.36, 0.98, 0.0, 1.0, "SMOOTHSTEP")
-        t_use = math_n(nt, "SUBTRACT", t_mix, math_n(nt, "MULTIPLY", tip_ramp, v1=0.56), clamp=True)
-    edge_fade = _facing_core_mask(nt, 0.45, fresnel_pow)
+        if root_fade:
+            edge_fade = math_n(nt, "MULTIPLY", edge_fade, map_range(nt, sep_uv.outputs["X"], 0.0, 0.05, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+        if tip_erode:
+            tip_ramp = map_range(nt, sep_uv.outputs["Y"], 0.36, 0.98, 0.0, 1.0, "SMOOTHSTEP")
+            t_use = math_n(nt, "SUBTRACT", t_mix, math_n(nt, "MULTIPLY", tip_ramp, v1=0.56), clamp=True)
     fire_fac = map_range(nt, t_use, 0.26 if soot_crown > 0.0 else 0.22, 0.74, 0.0, 1.0, "SMOOTHSTEP")
     c_mid = mix_n(nt, "RGBA", map_range(nt, t_use, 0.28, 0.54, 0.0, 1.0, "SMOOTHSTEP"),
                   CRIMSON_EDGE if soot_crown > 0.0 else AMBER_DEEP, AMBER_DEEP if soot_crown > 0.0 else AMBER_GOLD)
@@ -310,9 +313,7 @@ def _build_soot_wisp(vfx_root: Any) -> bpy.types.Material:
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     set_bsdf(bsdf, ((("Base Color",), SOOT_BLACK), (("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Sheen Weight",), 0.0)))
     tr, mix1 = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(alpha, mix1.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], mix1.inputs[1])
-    nt.links.new(bsdf.outputs["BSDF"], mix1.inputs[2])
+    nt.links.new(alpha, mix1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mix1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mix1.inputs[2])
     shadow_bypass(nt, mix1.outputs["Shader"], out)
     return mat
 
@@ -329,13 +330,13 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "flare_ring": _build_flare_ring(vfx_root),
         "splash_gel": _build_splash_gel(wall_root),
         "burning_gel_core": _build_agx_fire_shader(
-            "Mat_FT_Burning_Gel_Core", vfx_root, (0.75, 2.0, 2.0), 4.2, 0.12, 11.5, 10.5, 1.45, "Gel_Core_Fire_Strength", soot_crown=0.0, tip_erode=True,
+            "Mat_FT_Burning_Gel_Core", vfx_root, (0.75, 2.0, 2.0), 4.2, 0.12, 11.5, 12.0, 1.65, "Gel_Core_Fire_Strength", soot_crown=0.0, tip_erode=True, root_fade=True,
         ),
         "burning_gel_rope": _build_agx_fire_shader(
-            "Mat_FT_Burning_Gel_Rope", vfx_root, (0.55, 1.7, 1.7), 3.8, 0.14, 10.0, 15.0, 1.85, "Gel_Rope_Fire_Strength", soot_crown=0.40, tip_erode=False,
+            "Mat_FT_Burning_Gel_Rope", vfx_root, (0.55, 1.7, 1.7), 3.8, 0.14, 10.0, 7.5, 2.35, "Gel_Rope_Fire_Strength", soot_crown=0.44, tip_erode=False, root_fade=True,
         ),
         "splash_fire": _build_agx_fire_shader(
-            "Mat_FT_Splash_Fire", wall_root, (1.8, 1.8, 1.0), 4.4, 0.15, 12.0, 12.5, 2.15, "Splash_Fire_Strength", soot_crown=0.62, tip_erode=True,
+            "Mat_FT_Splash_Fire", wall_root, (1.8, 1.8, 1.0), 4.4, 0.15, 12.0, 9.5, 2.35, "Splash_Fire_Strength", soot_crown=0.62, tip_erode=True, root_fade=False,
         ),
         "spark_amber": _build_spark_amber(vfx_root),
         "soot_wisp": _build_soot_wisp(vfx_root),

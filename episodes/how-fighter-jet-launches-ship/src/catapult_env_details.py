@@ -208,6 +208,13 @@ def build_island_superstructure(col: Any, mats: dict[str, Any], root: Any, make_
         make_cyl(col, f"Env_Island_CommWhip_{wi}", (wx, wy, wz0), (wx, wy, wz1), 0.075, rad_m, isl_root, segs=12, r1=0.022)
     for di, (dx, dy, dz, dr) in enumerate(((4.2, -5.4, 34.4, 1.15), (-4.4, 5.6, 34.4, 1.05), (4.2, 6.2, 34.4, 0.95)), start=1):
         _make_satcom_dome(col, f"Env_Island_SatcomDome_{di}", (dx, dy, dz), dr, mats["satcom_radome_white"], rad_m, make_cyl, isl_root)
+    # Crisp painted white US Navy hull number "78" mounted flush on Haze Grey island +X flight-deck face
+    hn_c = bpy.data.curves.new("Env_Island_HullNum_Curve", type="FONT")
+    hn_c.body, hn_c.size, hn_c.extrude, hn_c.align_x, hn_c.align_y = "78", 5.8, 0.04, "CENTER", "CENTER"
+    hn_o = bpy.data.objects.new("Env_Island_HullNum_78", hn_c)
+    hn_o.location, hn_o.rotation_euler = (7.22, -2.60, 26.80), Euler((0.5 * math.pi, 0.0, 0.5 * math.pi), "XYZ")
+    hn_o.data.materials.append(mats["stencil_brand"])
+    _link(col, hn_o, isl_root)
     return isl_root
 
 
@@ -255,7 +262,8 @@ def build_gallery_machinery(col: Any, mats: dict[str, Any], gal: Any, floor_z: f
     bh, pipe_m, br_m, rd_m = mats["trough_bulkhead"], mats["steam_pipe_insulated"], mats["brass_valve"], mats["valve_wheel_red"]
     rib_xs = [round(-5.2 + 1.2 * k, 2) for k in range(24)] + [85.4, 86.2, 87.0, 87.8, 88.6, 89.4, 90.2, 91.0, 91.36]
     for ri, rx in enumerate(rib_xs):
-        make_box(col, f"Env_Gal_FloorRib_{ri:02d}", (rx - 0.08, rx + 0.08, -6.10, 2.65, floor_z, floor_z + 0.11), bh, gal, uv_scale=0.35)
+        y_min = -1.65 if rx >= 86.0 else -6.10
+        make_box(col, f"Env_Gal_FloorRib_{ri:02d}", (rx - 0.08, rx + 0.08, y_min, 2.65, floor_z, floor_z + 0.11), bh, gal, uv_scale=0.35)
     for rx in (-4.0, 0.0, 4.0, 8.0, 12.0, 16.0, 20.0, 32.0, 48.0, 64.0, 80.0, 86.8, 88.4, 89.8, 91.28):
         make_box(col, f"Env_Gal_Rib_{int(rx*10)}", (rx - 0.10, rx + 0.10, 2.38, 2.66, floor_z, -0.18), bh, gal)
 

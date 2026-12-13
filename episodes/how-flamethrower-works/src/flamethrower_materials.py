@@ -96,13 +96,13 @@ def _build_weathered_dark_metal(
     name: str, root: Any, scale: VEC3, pbr_spec: tuple[str, str], fb_spec: tuple[str, str],
     tint: RGBA, fallback_rgba: RGBA, edge_rgba: RGBA, rough_rng: tuple[float, float],
     metallic: float, norm_str: float, spec_tint: RGBA, sheen_tint: RGBA, aniso: float,
-    wear_max: float = 0.36, gritty: bool = False,
+    wear_max: float = 0.36, gritty: bool = False, spec_level: float = 0.40,
 ) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     vec = MV.obj_vec(nt, root, scale)
     base_s, rough_s = _wire_pbr_core(
         nt, bsdf, _fetch_pbr(pbr_spec[0], pbr_spec[1], fb_spec), vec, box=True, tint=tint,
-        fallback_rgba=fallback_rgba, rough_range=rough_rng, metallic_val=metallic, norm_str=norm_str,
+        fallback_rgba=fallback_rgba, rough_range=rough_rng, metallic_val=metallic, norm_str=norm_str, ao_mix=0.65 if gritty else 0.55,
     )
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.028
@@ -110,20 +110,21 @@ def _build_weathered_dark_metal(
     dark_c = (fallback_rgba[0] * 0.42, fallback_rgba[1] * 0.42, fallback_rgba[2] * 0.42, 1.0)
     ao_col = MV.mix_n(nt, "RGBA", ao_fac, dark_c, fallback_rgba, b_sock=base_s)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    chip = MV.noise(nt, vec, 165.0, detail=6.0, rough=0.62).outputs["Fac"]
-    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.535 if gritty else 0.552, 0.615, 0.0, 1.0, "SMOOTHSTEP"),
-                     MV.map_range(nt, chip, 0.22, 0.80, 0.22 if gritty else 0.14, wear_max), clamp=True)
+    chip = MV.noise(nt, vec, 165.0, detail=6.0, rough=0.64).outputs["Fac"]
+    brk = MV.noise(nt, vec, 28.0, detail=5.0, rough=0.60).outputs["Fac"]
+    chip_m = MV.map_range(nt, MV.math_n(nt, "MULTIPLY", chip, brk, clamp=True), 0.24, 0.52, 0.0, wear_max, "SMOOTHSTEP")
+    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.570, 0.640, 0.0, 1.0, "SMOOTHSTEP"), chip_m, clamp=True)
     if gritty:
-        streak = MV.noise(nt, MV.obj_vec(nt, root, (4.8, 4.8, 0.52)), 10.5, detail=6.5, rough=0.66).outputs["Fac"]
-        grit = MV.mix_n(nt, "FLOAT", 0.52, 0.5, 0.5, a_sock=streak, b_sock=chip)
+        streak = MV.noise(nt, MV.obj_vec(nt, root, (4.8, 4.8, 0.46)), 11.5, detail=6.5, rough=0.68).outputs["Fac"]
+        grit = MV.mix_n(nt, "FLOAT", 0.54, 0.5, 0.5, a_sock=streak, b_sock=chip)
         nt.links.new(MV.mix_n(nt, "FLOAT", 0.60, 0.45, 0.45, a_sock=rough_s, b_sock=MV.map_range(nt, grit, 0.20, 0.80, rough_rng[0], rough_rng[1])), bsdf.inputs["Roughness"])
-        nt.links.new(MV.mix_n(nt, "FLOAT", wear, metallic, 0.94), bsdf.inputs["Metallic"])
+        nt.links.new(MV.mix_n(nt, "FLOAT", wear, metallic, 0.90), bsdf.inputs["Metallic"])
         prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
-        MV.add_bump(nt, MV.noise(nt, vec, 185.0, detail=7.0, rough=0.68).outputs["Fac"], bsdf, 0.22, 0.0010, normal_in=prev_n)
-        ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, streak, 0.24, 0.72, 0.0, 0.52, "SMOOTHSTEP"), fallback_rgba, (0.010, 0.013, 0.006, 1.0), a_sock=ao_col)
+        MV.add_bump(nt, MV.noise(nt, vec, 185.0, detail=7.0, rough=0.68).outputs["Fac"], bsdf, 0.26, 0.0011, normal_in=prev_n)
+        ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, streak, 0.22, 0.70, 0.0, 0.68, "SMOOTHSTEP"), fallback_rgba, (0.006, 0.008, 0.004, 1.0), a_sock=ao_col)
     nt.links.new(MV.mix_n(nt, "RGBA", wear, fallback_rgba, edge_rgba, a_sock=ao_col), bsdf.inputs["Base Color"])
     MV.set_bsdf(bsdf, (
-        (("Anisotropic",), aniso), (("Specular IOR Level", "Specular"), 0.40), (("Specular Tint",), spec_tint),
+        (("Anisotropic",), aniso), (("Specular IOR Level", "Specular"), spec_level), (("Specular Tint",), spec_tint),
         (("Sheen Weight",), 0.02), (("Sheen Roughness",), 0.72), (("Sheen Tint",), sheen_tint), (("Coat Weight", "Clearcoat"), 0.0),
     ))
     return mat
@@ -166,25 +167,27 @@ def _build_brass_valve(root: Any) -> bpy.types.Material:
 
 
 def _build_gel_fuel(root: Any) -> bpy.types.Material:
-    """Rich viscous translucent honey-amber napalm jelly (`Trans 0.76, Rough 0.08..0.16, Coat 0.45, CoatRough 0.11`)."""
+    """Glass-clear glossy honey-amber napalm (`Trans 0.92, IOR 1.44, Rough 0.02..0.06, Coat 1.0`) + Beer-Lambert VolumeAbsorption."""
     mat, nt, bsdf, out = MV.new_mat("Mat_FT_Gel_Fuel", principled=True)
     vec = MV.obj_vec(nt, root, (4.2, 4.2, 4.2))
-    swirl = MV.domain_warped_noise(nt, vec, 6.0, 0.07, 15.0, detail=6.5, rough=0.56, dist=0.95)
-    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, swirl, 0.20, 0.80, 0.0, 1.0, "SMOOTHSTEP"),
-                   (0.20, 0.036, 0.001, 1.0), (0.64, 0.175, 0.003, 1.0))
-    nt.links.new(col, bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, swirl, 0.20, 0.80, 0.08, 0.16), bsdf.inputs["Roughness"])
+    swirl = MV.domain_warped_noise(nt, vec, 6.0, 0.07, 15.0, detail=6.5, rough=0.52, dist=0.95)
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, swirl, 0.20, 0.80, 0.0, 1.0, "SMOOTHSTEP"),
+                          (0.86, 0.46, 0.04, 1.0), (0.98, 0.70, 0.12, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, swirl, 0.20, 0.80, 0.02, 0.06), bsdf.inputs["Roughness"])
     MV.set_bsdf(bsdf, (
-        (("Metallic",), 0.0), (("IOR",), 1.40), (("Transmission Weight", "Transmission"), 0.76),
-        (("Subsurface Weight",), 0.0), (("Specular IOR Level", "Specular"), 0.52), (("Specular Tint",), (0.98, 0.54, 0.10, 1.0)),
-        (("Coat Weight", "Clearcoat"), 0.45), (("Coat Roughness", "Clearcoat Roughness"), 0.11), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN),
+        (("Metallic",), 0.0), (("IOR",), 1.44), (("Transmission Weight", "Transmission"), 0.92),
+        (("Subsurface Weight",), 0.0), (("Specular IOR Level", "Specular"), 0.56), (("Specular Tint",), (1.0, 0.68, 0.18, 1.0)),
+        (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.02), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN),
     ))
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "Gel_Glow", 0.04
+    val.name, val.outputs[0].default_value = "Gel_Glow", 0.0
     bsdf.inputs["Emission Color"].default_value = (1.0, 0.36, 0.008, 1.0)
-    nt.links.new(MV.math_n(nt, "MULTIPLY", val.outputs[0], MV.map_range(nt, swirl, 0.24, 0.82, 0.50, 1.25)), bsdf.inputs["Emission Strength"])
-    MV.add_bump(nt, swirl, bsdf, 0.32, 0.0022)
-    MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.86, 0.42, 0.06, 1.0))
+    nt.links.new(val.outputs[0], bsdf.inputs["Emission Strength"])
+    MV.add_bump(nt, swirl, bsdf, 0.14, 0.0014)
+    MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.92, 0.56, 0.08, 1.0))
+    va = nt.nodes.new("ShaderNodeVolumeAbsorption")
+    va.inputs["Color"].default_value, va.inputs["Density"].default_value = (0.48, 0.14, 0.006, 1.0), 22.0
+    nt.links.new(va.outputs["Volume"], out.inputs["Volume"])
     return mat
 
 
@@ -309,40 +312,35 @@ def _build_stencil_brand(root: Any) -> bpy.types.Material:
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 14 Episode #09 2K PBR hardware/range materials (ZERO diamond-plate!) and merge 10 AgX VFX shaders."""
+    """Build all 14 Episode #09 2K PBR hardware/range materials and merge 10 AgX VFX shaders."""
     roots = local_roots or {}
     hero, tank = MV.pick_root(roots, "hero", "wand"), MV.pick_root(roots, "backpack", "tank", "hero")
     wand, wall, env = MV.pick_root(roots, "wand", "hero"), MV.pick_root(roots, "wall", "env", "hero"), MV.pick_root(roots, "env", "wall", "hero")
     return {
         "tank_olive": _build_weathered_dark_metal(
             "Mat_FT_Tank_Olive", tank, (2.8, 2.8, 2.8), ("polyhaven", "green_metal_rust"), ("ambientcg", "PaintedMetal006"),
-            (0.22, 0.28, 0.14, 1.0), (0.048, 0.066, 0.028, 1.0), (0.38, 0.42, 0.46, 1.0),
-            (0.36, 0.72), 0.30, 0.76, (0.20, 0.24, 0.16, 1.0), (0.05, 0.07, 0.04, 1.0), 0.24, wear_max=0.62, gritty=True,
+            (0.30, 0.36, 0.19, 1.0), (0.048, 0.066, 0.028, 1.0), (0.22, 0.25, 0.24, 1.0),
+            (0.38, 0.76), 0.28, 0.88, (0.20, 0.24, 0.16, 1.0), (0.05, 0.07, 0.04, 1.0), 0.22, wear_max=0.24, gritty=True,
         ),
-        "tank_cut": _build_tank_cut(tank),
+        "tank_cut": _build_tank_cut(tank), "brass_valve": _build_brass_valve(wand),
         "nitrogen_steel": _build_weathered_dark_metal(
             "Mat_FT_Nitrogen_Steel", tank, (2.6, 2.6, 2.6), ("ambientcg", "Metal032"), ("polyhaven", "metal_plate_02"),
-            (0.18, 0.21, 0.26, 1.0), (0.052, 0.062, 0.076, 1.0), (0.34, 0.38, 0.44, 1.0),
-            (0.28, 0.44), 0.88, 0.54, DARK_SPEC, DARK_SHEEN, 0.40,
+            (0.18, 0.21, 0.26, 1.0), (0.052, 0.062, 0.076, 1.0), (0.30, 0.34, 0.40, 1.0),
+            (0.28, 0.44), 0.88, 0.54, DARK_SPEC, DARK_SHEEN, 0.40, wear_max=0.26,
         ),
-        "brass_valve": _build_brass_valve(wand),
         "wand_gunmetal": _build_weathered_dark_metal(
             "Mat_FT_Wand_Gunmetal", wand, (3.0, 3.0, 3.0), ("ambientcg", "Metal063"), ("polyhaven", "metal_plate_02"),
-            (0.055, 0.064, 0.078, 1.0), (0.020, 0.024, 0.030, 1.0), (0.24, 0.28, 0.34, 1.0),
-            (0.30, 0.48), 0.86, 0.62, DARK_SPEC, DARK_SHEEN, 0.38, wear_max=0.38,
+            (0.030, 0.036, 0.046, 1.0), (0.014, 0.017, 0.022, 1.0), (0.20, 0.24, 0.30, 1.0),
+            (0.30, 0.48), 0.86, 0.62, DARK_SPEC, DARK_SHEEN, 0.38, wear_max=0.28,
         ),
-        "gel_fuel": _build_gel_fuel(tank),
-        "gel_bubble": _build_gel_bubble(),
-        "braided_hose": _build_braided_hose(wand),
-        "tactical_grip": _build_tactical_grip(wand),
-        "concrete_wall": _build_concrete_wall(wall),
-        "gravel_ground": _build_gravel_ground(env),
+        "gel_fuel": _build_gel_fuel(tank), "gel_bubble": _build_gel_bubble(),
+        "braided_hose": _build_braided_hose(wand), "tactical_grip": _build_tactical_grip(wand),
+        "concrete_wall": _build_concrete_wall(wall), "gravel_ground": _build_gravel_ground(env),
         "tripod_steel": _build_weathered_dark_metal(
             "Mat_FT_Tripod_Steel", env, (2.4, 2.4, 2.4), ("ambientcg", "Metal063"), ("polyhaven", "metal_plate_02"),
-            (0.08, 0.09, 0.11, 1.0), (0.028, 0.032, 0.038, 1.0), (0.20, 0.22, 0.26, 1.0),
-            (0.48, 0.66), 0.78, 0.62, DARK_SPEC, DARK_SHEEN, 0.28, wear_max=0.28,
+            (0.016, 0.018, 0.022, 1.0), (0.010, 0.012, 0.015, 1.0), (0.08, 0.09, 0.11, 1.0),
+            (0.64, 0.84), 0.32, 0.62, DARK_SPEC, DARK_SHEEN, 0.16, wear_max=0.14, spec_level=0.14,
         ),
-        "gold_highlight": _build_gold_highlight(hero),
-        "stencil_brand": _build_stencil_brand(tank),
+        "gold_highlight": _build_gold_highlight(hero), "stencil_brand": _build_stencil_brand(tank),
         **MV.build_vfx_materials(roots),
     }

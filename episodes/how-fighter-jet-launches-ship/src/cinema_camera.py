@@ -63,13 +63,13 @@ def effective_camera_pose(f: float) -> dict[str, Any]:
         lens = C.lerp(min(lens, 38.0), 33.0, u)
         fstop = 3.2
     elif ff <= 785.0:
-        # 3/4 aft-starboard (X=-19.5..-20.5, Y=-11.5, Z=2.05): BOTH twin F414 nozzles & Mach-diamond plumes roar side-by-side into 48-deg JBD
+        # Dramatic 3/4 aft-starboard clearing JBD top edge cleanly: BOTH twin F414 nozzles & shock-diamond plumes separate!
         u_jbd = 1.0 - C.smoothstep(695.0, 775.0, ff)
         u_ab = C.smoothstep(520.0, 680.0, ff)
-        jbd_loc = (C.lerp(-19.50, -20.45, u_ab), -11.50, 2.05)
+        jbd_loc = (C.lerp(-21.80, -22.40, u_ab), C.lerp(-11.80, -11.40, u_ab), 3.05)
         loc = _lerp3(loc, jbd_loc, u_jbd)
-        tgt = _lerp3(tgt, (-14.80, 0.0, 1.85), u_jbd)
-        lens = C.lerp(min(lens, 38.0), 21.6, u_jbd)
+        tgt = _lerp3(tgt, (-14.70, 0.0, 1.82), u_jbd)
+        lens = C.lerp(min(lens, 38.0), 21.5, u_jbd)
         fstop = C.lerp(5.4, 2.9, u_jbd)
     elif ff <= 1390.0:
         # Raised below-deck C-13 cutaway (Z=+0.05..+0.01, lens 37mm) looking down into BOTH parallel 18-in cylinders
@@ -93,18 +93,18 @@ def effective_camera_pose(f: float) -> dict[str, Any]:
         lens = 20.8
         fstop = 2.9
     else:
-        # Low bow water-brake cylinder + chrome spear plunge & spray (f=1811..1892) -> crane-pan to sealed bow + climbing F/A-18E
+        # Clean 3/4 bow water-brake cutaway inside bay (X=87.95, Y=-4.05, Z=+0.05 -> machined ribs + glowing hydraulic bore + chrome lance)
         jp = C.jet_pose(ff)["loc"]
         jx, jz = float(jp[0]), float(jp[2])
-        wb_loc = (94.2, -6.25, 0.06)
-        wb_tgt = (89.65, 0.0, -0.58)
+        wb_loc = (87.95, -4.05, 0.05)
+        wb_tgt = (89.80, 0.0, -0.60)
         u_climb = C.smoothstep(1955.0, 2040.0, ff)
-        sky_loc = (102.2 + 0.65 * max(0.0, jx - 103.0), -30.5, 5.20 + 0.22 * jz)
-        sky_tgt = (C.lerp(jx - 1.80, jx + 0.20, u_climb), 0.0, C.lerp(jz + 1.15, jz + 1.85, u_climb))
+        sky_loc = (91.50 + 0.55 * max(0.0, jx - 98.0), -27.5, 4.60 + 0.22 * jz)
+        sky_tgt = (C.lerp(jx - 1.40, jx + 0.10, u_climb), 0.0, C.lerp(jz + 1.25, jz + 1.85, u_climb))
         u_pan = C.smoothstep(1892.0, 1924.0, ff)
         loc = _lerp3(wb_loc, sky_loc, u_pan)
         tgt = _lerp3(wb_tgt, sky_tgt, u_pan)
-        lens = C.lerp(36.5, 24.0, u_pan)
+        lens = C.lerp(21.6, 24.0, u_pan)
         fstop = C.lerp(5.4, 3.0, u_pan)
 
     return {

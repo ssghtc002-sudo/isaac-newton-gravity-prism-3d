@@ -141,39 +141,41 @@ def _add_em_bypass(nt: Any, col_sock: Any, str_sock: Any, out: Any) -> None:
 
 
 def _build_afterburner_plume() -> bpy.types.Material:
-    """Soft feathered coaxial violet-blue/cyan supersonic exhaust sheath (Fresnel edge falloff, zero white blow-out)."""
+    """Tight deep-cobalt/amber supersonic outer exhaust sheath (zero lavender wash, visible from side & rear-3/4)."""
     mat, nt, out = new_mat("Mat_Arrestor_Afterburner_Plume")
     raw_v = obj_vec(nt, None)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(raw_v, sep.inputs["Vector"])
-    exit_fade = map_range(nt, sep.outputs["X"], -0.22, -0.01, 1.0, 0.15, "SMOOTHSTEP")
-    tail_fade = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -4.40, -0.15, 0.0, 1.0, "SMOOTHSTEP"), v1=1.35, clamp=True)
+    exit_fade = map_range(nt, sep.outputs["X"], -0.20, -0.01, 1.0, 0.18, "SMOOTHSTEP")
+    tail_fade = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -4.10, -0.12, 0.0, 1.0, "SMOOTHSTEP"), v1=1.45, clamp=True)
     axial = math_n(nt, "MULTIPLY", exit_fade, tail_fade, clamp=True)
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (0.95, 2.4, 2.4)), 2.6, 0.14, 6.8, detail=5.5, rough=0.58, dist=0.85)
-    core = _facing_core(nt, 0.48, 2.25)
-    shear = math_n(nt, "MULTIPLY", core, map_range(nt, turb, 0.22, 0.84, 0.45, 0.92, "SMOOTHSTEP"), clamp=True)
-    c_env = mix_n(nt, "RGBA", map_range(nt, core, 0.12, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (0.14, 0.42, 1.0, 1.0), (0.42, 0.26, 0.98, 1.0))
-    c_warm = mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", core, map_range(nt, sep.outputs["X"], -2.4, -0.05, 0.0, 0.42, "SMOOTHSTEP"), clamp=True), (0.42, 0.26, 0.98, 1.0), (1.0, 0.42, 0.04, 1.0), a_sock=c_env)
-    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Afterburner_Strength", 2.4
+    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.05, 2.6, 2.6)), 2.8, 0.12, 7.2, detail=5.5, rough=0.58, dist=0.80)
+    core = _facing_core(nt, 0.42, 2.45)
+    view_f = map_range(nt, core, 0.0, 1.0, 0.14, 1.0, "SMOOTHSTEP")
+    shear = math_n(nt, "MULTIPLY", view_f, map_range(nt, turb, 0.24, 0.84, 0.40, 0.92, "SMOOTHSTEP"), clamp=True)
+    c_env = mix_n(nt, "RGBA", map_range(nt, core, 0.18, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.04, 0.16, 0.88, 1.0), (0.09, 0.30, 0.96, 1.0))
+    c_warm = mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", core, map_range(nt, sep.outputs["X"], -2.6, -0.05, 0.0, 0.68, "SMOOTHSTEP"), clamp=True), (0.09, 0.30, 0.96, 1.0), (1.0, 0.44, 0.018, 1.0), a_sock=c_env)
+    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Afterburner_Strength", 2.6
     _add_em_bypass(nt, c_warm, math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", shear, axial), val.outputs[0]), out)
     return mat
 
 
 def _build_afterburner_core() -> bpy.types.Material:
-    """Soft feathered AgX amber-gold/warm-orange Mach shock diamonds tapering smoothly along -X (zero white beads)."""
+    """5-6 sharp molten amber-gold Mach shock diamonds (Scale 1.75, POWER 3.2, Strength 14, clear dark gaps, rear-3/4 visible)."""
     mat, nt, out = new_mat("Mat_Arrestor_Afterburner_Core")
     raw_v = obj_vec(nt, None)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(raw_v, sep.inputs["Vector"])
-    axial = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -3.50, -0.04, 0.0, 1.0, "SMOOTHSTEP"), v1=1.30, clamp=True)
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.2, 3.2, 3.2)), 3.0, 0.10, 7.2, detail=4.5, rough=0.56, dist=0.65)
+    axial = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -3.45, -0.04, 0.0, 1.0, "SMOOTHSTEP"), v1=1.20, clamp=True)
+    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.2, 3.2, 3.2)), 3.0, 0.08, 7.2, detail=4.5, rough=0.56, dist=0.55)
     wv = nt.nodes.new("ShaderNodeTexWave")
     wv.wave_type, wv.bands_direction, wv.wave_profile = "BANDS", "X", "SIN"
-    wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value, wv.inputs["Detail"].default_value = 0.56, 0.28, 1.4
+    wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value, wv.inputs["Detail"].default_value = 1.75, 0.16, 1.2
     nt.links.new(raw_v, wv.inputs["Vector"])
-    peak = math_n(nt, "POWER", map_range(nt, wv.outputs["Fac"], 0.36, 0.98, 0.0, 1.0, "SMOOTHSTEP"), v1=1.75, clamp=True)
-    spine = math_n(nt, "MULTIPLY", math_n(nt, "ADD", v0=0.20, s1=math_n(nt, "MULTIPLY", peak, v1=0.80), clamp=True), map_range(nt, turb, 0.18, 0.85, 0.68, 1.0, "SMOOTHSTEP"), clamp=True)
-    sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", _facing_core(nt, 0.40, 2.75), spine, clamp=True), axial, clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, peak, 0.15, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.32, 0.015, 1.0), (1.0, 0.54, 0.045, 1.0))
-    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Afterburner_Core_Strength", 4.6
+    peak = math_n(nt, "POWER", map_range(nt, wv.outputs["Fac"], 0.42, 0.98, 0.0, 1.0, "SMOOTHSTEP"), v1=3.2, clamp=True)
+    spine = math_n(nt, "MULTIPLY", math_n(nt, "ADD", v0=0.04, s1=math_n(nt, "MULTIPLY", peak, v1=0.96), clamp=True), map_range(nt, turb, 0.18, 0.85, 0.72, 1.0, "SMOOTHSTEP"), clamp=True)
+    view_f = map_range(nt, _facing_core(nt, 0.42, 1.85), 0.0, 1.0, 0.28, 1.0, "SMOOTHSTEP")
+    sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", view_f, spine, clamp=True), axial, clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, peak, 0.15, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.46, 0.018, 1.0), (1.0, 0.72, 0.06, 1.0))
+    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Afterburner_Core_Strength", 14.0
     _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
     return mat
 
@@ -206,16 +208,16 @@ def _build_wire_tension_glow() -> bpy.types.Material:
 
 
 def _build_tire_smoke() -> bpy.types.Material:
-    """Wispy translucent noise-feathered cool blue-grey rubber tire smoke (ZERO opaque white cotton balls)."""
+    """Swirling burnt-rubber blue-charcoal tire smoke (Opacity 0.55..0.65, soft edge falloff, zero cotton balls)."""
     mat, nt, out = new_mat("Mat_Arrestor_Tire_Smoke")
-    wisp = domain_warped_noise(nt, obj_vec(nt, None, (2.6, 2.6, 2.6)), 4.6, 0.26, 11.5, detail=7.5, rough=0.68, dist=1.35)
+    wisp = domain_warped_noise(nt, obj_vec(nt, None, (2.6, 2.6, 2.6)), 4.6, 0.28, 11.5, detail=7.5, rough=0.68, dist=1.35)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     dot_ni = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    edge_soft = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.35, clamp=True), map_range(nt, dot_ni, 0.24, 0.86, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    op_v = nt.nodes.new("ShaderNodeValue"); op_v.name, op_v.outputs[0].default_value = "Tire_Smoke_Opacity", 0.36
-    raw_a = math_n(nt, "MULTIPLY", edge_soft, map_range(nt, wisp, 0.40, 0.80, 0.0, 0.62, "SMOOTHSTEP"), clamp=True)
+    edge_soft = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.10, clamp=True), map_range(nt, dot_ni, 0.20, 0.84, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    op_v = nt.nodes.new("ShaderNodeValue"); op_v.name, op_v.outputs[0].default_value = "Tire_Smoke_Opacity", 0.60
+    raw_a = math_n(nt, "MULTIPLY", edge_soft, map_range(nt, wisp, 0.34, 0.78, 0.0, 0.78, "SMOOTHSTEP"), clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", wisp, (0.24, 0.28, 0.34, 1.0), (0.46, 0.50, 0.56, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", wisp, (0.18, 0.21, 0.25, 1.0), (0.42, 0.46, 0.52, 1.0)), bsdf.inputs["Base Color"])
     set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.01), (("Sheen Weight",), 0.0)))
     tr, mix_sh = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(math_n(nt, "MULTIPLY", raw_a, op_v.outputs[0], clamp=True), mix_sh.inputs["Fac"])
@@ -225,11 +227,11 @@ def _build_tire_smoke() -> bpy.types.Material:
 
 
 def inject_deck_xray_glass(nt: Any, opaque_sock: Any, out: Any, env_root: Any, alpha_xray: float = 0.03, grid_strength: float = 0.0) -> Any:
-    """Single-sided crystal-clear X-ray deck cutaway (alpha<=0.05, sleek thin rim, ZERO neon wireframe grid)."""
+    """Single-sided crystal-clear X-ray deck cutaway strictly inside Mk 7 bay footprint (X=12.2..38.4, Y=-5.6..+5.2)."""
     vec = obj_vec(nt, env_root)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, sep.inputs["Vector"])
-    wx = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], 10.2, 12.2, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["X"], 40.8, 42.8, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    wy = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Y"], -14.4, -12.8, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["Y"], 10.6, 12.6, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    wx = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], 12.2, 12.9, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["X"], 37.7, 38.4, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    wy = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Y"], -5.6, -5.0, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["Y"], 4.6, 5.2, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
     w_xy = math_n(nt, "MULTIPLY", wx, wy, clamp=True)
     xv = nt.nodes.new("ShaderNodeValue"); xv.name, xv.outputs[0].default_value = "Deck_XRay_Factor", 0.0
     mask = math_n(nt, "MULTIPLY", xv.outputs[0], w_xy, clamp=True)
@@ -241,7 +243,7 @@ def inject_deck_xray_glass(nt: Any, opaque_sock: Any, out: Any, env_root: Any, a
     lp, geom = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeNewGeometry")
     # Sleek thin understated beveled cutaway rim (NO loud neon-cyan border or wireframe grid!)
     border = math_n(nt, "MULTIPLY", map_range(nt, w_xy, 0.14, 0.48, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, w_xy, 0.48, 0.84, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    em_str = math_n(nt, "MULTIPLY", lp.outputs["Is Camera Ray"], math_n(nt, "MULTIPLY", border, v1=(0.65 if grid_strength >= 0.0 else 0.0)))
+    em_str = math_n(nt, "MULTIPLY", lp.outputs["Is Camera Ray"], math_n(nt, "MULTIPLY", border, v1=(0.55 if grid_strength >= 0.0 else 0.0)))
     em_x, add_x = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader")
     em_x.inputs["Color"].default_value = (0.34, 0.58, 0.72, 1.0)
     nt.links.new(em_str, em_x.inputs["Strength"]); nt.links.new(mix_g.outputs["Shader"], add_x.inputs[0]); nt.links.new(em_x.outputs["Emission"], add_x.inputs[1])
@@ -258,27 +260,27 @@ def inject_deck_xray_glass(nt: Any, opaque_sock: Any, out: Any, env_root: Any, a
 
 
 def _build_hydraulic_fluid() -> bpy.types.Material:
-    """Rich translucent AgX amber-gold pressurized hydraulic oil (Emission 1.8..2.5, never clipped pale white)."""
+    """Glossy deep ruby-crimson pressurized hydraulic oil (Hydraulic_Glow 0.25..0.55 max, zero blown-out peach)."""
     mat, nt, out = new_mat("Mat_Arrestor_Hydraulic_Fluid")
     flow = domain_warped_noise(nt, obj_vec(nt, None, (1.4, 5.2, 5.2)), 3.6, 0.22, 11.0, detail=7.0, rough=0.58, dist=1.45)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", flow, (0.72, 0.26, 0.010, 1.0), (0.95, 0.42, 0.020, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", flow, (0.28, 0.025, 0.004, 1.0), (0.52, 0.085, 0.008, 1.0)), bsdf.inputs["Base Color"])
     add_bump(nt, flow, bsdf, 0.16, 0.004)
-    gv = nt.nodes.new("ShaderNodeValue"); gv.name, gv.outputs[0].default_value = "Hydraulic_Glow", 2.10
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, flow, 0.28, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.96, 0.36, 0.012, 1.0), (1.0, 0.48, 0.022, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, flow, 0.22, 0.86, 0.78, 1.16, "SMOOTHSTEP"), gv.outputs[0]), bsdf.inputs["Emission Strength"])
-    set_bsdf(bsdf, ((("Roughness",), 0.06), (("Metallic",), 0.0), (("IOR",), 1.46), (("Specular IOR Level", "Specular"), 0.72), (("Coat Weight", "Clearcoat"), 0.88), (("Coat Roughness", "Clearcoat Roughness"), 0.03), (("Transmission Weight", "Transmission"), 0.34)))
-    shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.95, 0.52, 0.14, 1.0))
+    gv = nt.nodes.new("ShaderNodeValue"); gv.name, gv.outputs[0].default_value = "Hydraulic_Glow", 0.42
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, flow, 0.28, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.68, 0.075, 0.006, 1.0), (0.85, 0.12, 0.008, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, flow, 0.22, 0.86, 0.82, 1.06, "SMOOTHSTEP"), gv.outputs[0]), bsdf.inputs["Emission Strength"])
+    set_bsdf(bsdf, ((("Roughness",), 0.05), (("Metallic",), 0.0), (("IOR",), 1.46), (("Specular IOR Level", "Specular"), 0.76), (("Coat Weight", "Clearcoat"), 0.92), (("Coat Roughness", "Clearcoat Roughness"), 0.025), (("Transmission Weight", "Transmission"), 0.20)))
+    shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.58, 0.08, 0.02, 1.0))
     return mat
 
 
 def _build_hydraulic_arrow() -> bpy.types.Material:
-    """Bold glowing directional chevron/pressure arrows popping crisply inside/beside amber hydraulic chamber."""
+    """High-contrast bright amber-gold pressure chevrons (Hyd_Arrow_Glow 3.2..4.0) popping crisply over deep ruby oil."""
     mat, nt, out = new_mat("Mat_Arrestor_Hydraulic_Arrow")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    gv = nt.nodes.new("ShaderNodeValue"); gv.name, gv.outputs[0].default_value = "Hyd_Arrow_Glow", 5.8
+    gv = nt.nodes.new("ShaderNodeValue"); gv.name, gv.outputs[0].default_value = "Hyd_Arrow_Glow", 3.6
     nt.links.new(gv.outputs[0], bsdf.inputs["Emission Strength"])
-    set_bsdf(bsdf, ((("Base Color",), (1.0, 0.68, 0.04, 1.0)), (("Roughness",), 0.14), (("Metallic",), 0.15), (("Emission Color", "Emission"), (1.0, 0.64, 0.035, 1.0))))
+    set_bsdf(bsdf, ((("Base Color",), (1.0, 0.82, 0.14, 1.0)), (("Roughness",), 0.14), (("Metallic",), 0.12), (("Emission Color", "Emission"), (1.0, 0.78, 0.10, 1.0))))
     shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 

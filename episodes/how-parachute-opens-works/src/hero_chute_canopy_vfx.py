@@ -76,14 +76,14 @@ def _build_cloth_slider(col: Any, mats: dict[str, Any], root: Any, slider_root: 
         for iy in range(ny):
             vs = (grid[ix][iy], grid[ix + 1][iy], grid[ix + 1][iy + 1], grid[ix][iy + 1])
             cx, cy = 0.25 * sum(v.co.x for v in vs), 0.25 * sum(v.co.y for v in vs)
-            if not any(math.hypot(cx - gx, cy - gy) < 0.042 for _, gx, gy in GROMMET_OFFSETS):
+            if not any(math.hypot(cx - gx, cy - gy) < 0.046 for _, gx, gy in GROMMET_OFFSETS):
                 bm.faces.new(vs)
     for v in [v for v in list(bm.verts) if not v.link_faces]: bm.verts.remove(v)
     for _, gx, gy in GROMMET_OFFSETS:
         gz = VFX.slider_dome_z(gx, gy, sx, sy)
-        outer = [v for v in bm.verts if v.is_boundary and math.hypot(v.co.x - gx, v.co.y - gy) < 0.064]
+        outer = [v for v in bm.verts if v.is_boundary and math.hypot(v.co.x - gx, v.co.y - gy) < 0.068]
         outer.sort(key=lambda v: math.atan2(v.co.y - gy, v.co.x - gx))
-        inner = [bm.verts.new((gx + 0.0315 * math.cos(math.atan2(v.co.y - gy, v.co.x - gx)), gy + 0.0315 * math.sin(math.atan2(v.co.y - gy, v.co.x - gx)), gz)) for v in outer]
+        inner = [bm.verts.new((gx + 0.0345 * math.cos(math.atan2(v.co.y - gy, v.co.x - gx)), gy + 0.0345 * math.sin(math.atan2(v.co.y - gy, v.co.x - gx)), gz)) for v in outer]
         n = len(outer)
         for i in range(n):
             ni = (i + 1) % n
@@ -93,7 +93,7 @@ def _build_cloth_slider(col: Any, mats: dict[str, Any], root: Any, slider_root: 
     sub = cloth.modifiers.new("CupSmooth", "SUBSURF")
     sub.levels, sub.render_levels = 1, 1
     sol = cloth.modifiers.new("Solidify", "SOLIDIFY")
-    sol.thickness, sol.offset = 0.0055, 0.0
+    sol.thickness, sol.offset = 0.0050, 0.0
 
     cloth.shape_key_add(name="Basis", from_mix=False)
     sk_col = cloth.shape_key_add(name="Collapsed", from_mix=False)
@@ -133,7 +133,7 @@ def _naca_ram_air_z(uc: float, pil: float) -> tuple[float, float]:
 
 
 def _build_ram_air_canopy_wing(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Smoothly pillowed 9-cell ram-air airfoil wing (`ns_cell=10`) with sunlit translucent interior cells & shape-key reefing."""
+    """Smoothly pillowed 9-cell ram-air airfoil wing (`ns_cell=10`) with wingtip stabilizers, sunlit interiors & reefing."""
     bm = bmesh.new()
     n_cells, ns_cell, nc = C.CANOPY_CELLS, 10, 18
     span, chord = C.CANOPY_SPAN_M, C.CANOPY_CHORD_M
@@ -149,7 +149,6 @@ def _build_ram_air_canopy_wing(col: Any, mats: dict[str, Any], parent: Any) -> A
         tr, br = [], []
         for ic in range(nc + 1):
             uc = ic / float(nc)
-            # Subtle forward-nose curvature on upper leading edge for rounded pressurized cell lip
             y_lip = -0.045 * (max(0.0, pil) ** 0.75) * max(0.0, 1.0 - uc * 3.5)
             y = -0.5 * chord + chord * uc + y_lip
             zt, zb = _naca_ram_air_z(uc, pil)
@@ -171,6 +170,11 @@ def _build_ram_air_canopy_wing(col: Any, mats: dict[str, Any], parent: Any) -> A
             bm.faces.new((bg[ci][ic], tg[ci][ic], tg[ci][ic + 1], bg[ci][ic + 1])).material_index = 3
     for col_i in range(n_cols):
         bm.faces.new((bg[col_i][6], bg[col_i + 1][6], tg[col_i + 1][6], tg[col_i][6])).material_index = 4
+    # Tapered ram-air wingtip stabilizer panels on left & right end ribs
+    for end_ci in (0, n_cols):
+        s_row = [bm.verts.new((bg[end_ci][ic].co.x, bg[end_ci][ic].co.y, bg[end_ci][ic].co.z - 0.24 * math.sin(math.pi * ic / float(nc)))) for ic in range(nc + 1)]
+        for ic in range(nc):
+            bm.faces.new((bg[end_ci][ic], s_row[ic], s_row[ic + 1], bg[end_ci][ic + 1])).material_index = 0
 
     wing_mats = [
         mats.get("canopy_nylon_navy"), mats.get("canopy_nylon_orange"),
@@ -248,7 +252,7 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any]) -> None:
         sk_reef.value = C.clamp(1.0 - ci, 0.0, 1.0); sk_reef.keyframe_insert("value", frame=f)
         c_mat = Matrix.Translation(c_r.location) @ c_r.rotation_euler.to_matrix().to_4x4()
 
-        # Pilot Chute & Soft D-Bag: extract upward in 1B/2A -> deflate & trail CLEANLY AFT behind trailing edge at f>=1001!
+        # Pilot Chute & Soft D-Bag: extract tautly upward in 1B/2A -> deflate & trail CLEANLY AFT behind trailing edge at f>=1001!
         exit_u = C.smoothstep(f_bag + 22.0, f_bag + 54.0, ff)
         trail_u = C.smoothstep(940.0, 1080.0, ff)
         c_trail = c_mat @ Vector((0.0, 0.5 * C.CANOPY_CHORD_M, 0.02))
@@ -256,7 +260,7 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any]) -> None:
         bag_aft = Vector((0.42, c_trail.y + 1.55, c_trail.z + 0.14))
         pil_aft = Vector((0.92 + 0.09 * math.sin(ts * 5.2), c_trail.y + 3.25, c_trail.z + 0.22 + 0.06 * math.cos(ts * 4.4)))
         bag_pos = Vector((0.0, 0.14 * exit_u, C.lerp(dep["bag_z"], 5.20, exit_u))).lerp(bag_aft, trail_u)
-        pil_pos = Vector((0.05 * math.sin(ts * 5.0), 0.14 + 0.22 * exit_u, max(0.32, C.lerp(dep["pilot_z"], 6.18, exit_u)))).lerp(pil_aft, trail_u)
+        pil_pos = Vector((0.03 * math.sin(ts * 5.0), 0.10 + 0.20 * exit_u, max(0.32, C.lerp(dep["pilot_z"], 6.18, exit_u)))).lerp(pil_aft, trail_u)
         p_r.location = pil_pos
         p_r.scale = (p_sc * C.lerp(1.0, 0.82, trail_u), p_sc * C.lerp(1.0, 0.82, trail_u), C.lerp(0.22, 1.0, dep["pilot_inflate"]))
         p_r.rotation_euler = Euler((math.radians(86.0 * trail_u), math.radians(6.0 * math.sin(ts * 6.0) * trail_u), math.radians(-16.0 * trail_u)), "XYZ")
@@ -266,19 +270,19 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any]) -> None:
         sk_bcol.value = C.clamp(exit_u * 0.65 + trail_u * 0.35, 0.0, 1.0); sk_bcol.keyframe_insert("value", frame=f)
         for obj in (p_r, d_r): _key_trs(obj, f)
 
-        # Continuous curved fabric bridle: pack->pilot (1B) -> canopy_apex->D-bag->pilot (2A..4B, connected at f=666 too!)
+        # Taut Beat 1B bridle (pack->pilot) -> continuous curved bridle (canopy_apex->D-bag->pilot) across Beats 2..4!
         bag_u = C.smoothstep(f_bag - 6.0, f_bag + 14.0, ff)
         pil_apex = pil_pos + Euler(p_r.rotation_euler, "XYZ").to_matrix() @ Vector((0.0, 0.0, -0.30 * p_r.scale.z))
-        br_p0 = Vector((0.0, 0.0, C.PACK_POS[2] + 0.04)).lerp(bag_pos + Vector((0.0, 0.05 * trail_u, 0.04 * (1.0 - trail_u))), bag_u)
-        sag_u = Vector((0.06 * math.sin(ts * 4.5), 0.06 * (1.0 - trail_u), -0.16 * trail_u))
-        sag_l = Vector((0.08 * trail_u, 0.14 * (1.0 - trail_u), -0.18 * trail_u + 0.08 * (1.0 - trail_u)))
+        br_p0 = Vector((0.04, -0.02, 0.34)).lerp(bag_pos + Vector((0.0, 0.05 * trail_u, 0.04 * (1.0 - trail_u))), bag_u)
+        sag_u = Vector((0.015 * math.sin(ts * 4.5), 0.015 * (1.0 - trail_u), -0.16 * trail_u))
+        sag_l = Vector((0.08 * trail_u, 0.06 * (1.0 - trail_u), -0.18 * trail_u + 0.04 * (1.0 - trail_u)))
         VFX.orient_curved_bridle(br_up, br_p0, pil_apex, sag_u, f)
         VFX.orient_curved_bridle(br_lo, c_top_ctr, bag_pos, sag_l, f)
 
-        # Slider: cupped billowing hero at f=924 -> collapsed & tucked strictly BELOW helmet behind neck at f=1488/1656!
+        # Slider: cupped billowing hero at f=924 -> cleanly seated on riser bumper stops (`Z=0.66m`) above helmet in Beat 4!
         macro_u = C.smoothstep(792.0, 812.0, ff) * (1.0 - C.smoothstep(992.0, 1012.0, ff))
-        s_tilt = math.radians(16.0 * macro_u + 8.0 * seat_u + 1.6 * math.sin(ts * 6.0) * (1.0 - 0.85 * ci))
-        s_sc = (C.lerp(1.0, 0.62, seat_u), C.lerp(1.0, 0.48, seat_u), C.lerp(1.0, 0.50, seat_u))
+        s_tilt = math.radians(16.0 * macro_u + 1.6 * math.sin(ts * 6.0) * (1.0 - 0.85 * ci))
+        s_sc = (C.lerp(1.0, 0.74, seat_u), C.lerp(1.0, 0.70, seat_u), C.lerp(1.0, 0.65, seat_u))
         s_r.location = Vector((0.0, sy_w, sz))
         s_r.rotation_euler, s_r.scale = Euler((s_tilt, 0.0, 0.0), "XYZ"), s_sc
         sk_scol.value = seat_u; sk_scol.keyframe_insert("value", frame=f)
@@ -304,10 +308,12 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any]) -> None:
             _key_trs(lo, f)
 
         wisp_op = 1.0 - C.smoothstep(540.0, 668.0, ff)
+        can_glow = 0.72 * st["shock_warn"] + 0.24 * st["slider_glow"]
         for mk, nm, val in (
             ("twenty_g_stress_pulse", "Shock_Phase", -ts * 5.0), ("twenty_g_stress_pulse", "Shock_Strength", 12.5 * st["shock_warn"]),
             ("suspension_lines", "Line_Shock_Glow", 3.8 * st["shock_warn"]), ("harness_webbing", "Riser_Shock_Glow", 3.2 * st["shock_warn"]),
             ("slider_ripstop_cloth", "Slider_Rim_Pulse", 1.8 * st["slider_glow"]),
+            ("canopy_nylon_orange", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_navy", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_white", "Canopy_Tension_Glow", can_glow),
             ("slipstream_ribbon", "Slipstream_Phase", -ts * 10.0), ("slipstream_ribbon", "Slipstream_Opacity", wisp_op),
         ):
             _key_val(mats, mk, nm, val, f)

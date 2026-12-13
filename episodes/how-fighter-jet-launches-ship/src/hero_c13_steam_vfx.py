@@ -182,38 +182,39 @@ def build_steam_sparks_and_highlights(col: Any, mats: dict[str, Any], root: Any,
             sv.scale = (sv_s, sv_s * (0.94 + 0.10 * math.sin(fi * 0.19 + k)), sv_s * 1.06)
             sv.keyframe_insert("scale", frame=fi)
 
-    # 3. Low deck-hugging steam wisps (Z<=0.72m, rise_h<=0.42m, r1<=0.38m) drifting AWAY (+Y), hidden ahead of shuttle during launch!
+    # 3. Low wispy deck catapult steam curling out of slot (bounded Z<=0.62m, drifting +Y away from camera, zero smudge blobs!)
     deck_wisps: list[Any] = []
     deck_specs = (
-        (-3.60,  2.8, 0.10, 0.22, 0.22, 0.55),
-        ( 1.35,  4.4, 0.11, 0.26, 0.26, 0.72),
-        ( 6.60,  9.0, 0.13, 0.30, 0.32, 0.90),
-        (16.50, 12.0, 0.14, 0.34, 0.36, 1.05),
-        (29.50, 14.0, 0.14, 0.36, 0.38, 1.15),
-        (45.00, 15.0, 0.14, 0.36, 0.38, 1.15),
-        (62.00, 14.0, 0.14, 0.34, 0.36, 1.10),
+        (-3.60,  3.1, 0.09, 0.22, 0.18, 0.58, 0.44),
+        (-0.55,  2.6, 0.08, 0.20, 0.16, 0.52, 0.40),
+        ( 1.45,  4.8, 0.10, 0.26, 0.24, 0.76, 0.52),
+        ( 6.80,  9.5, 0.12, 0.30, 0.28, 0.94, 0.58),
+        (17.00, 12.5, 0.13, 0.34, 0.32, 1.08, 0.62),
+        (30.00, 14.5, 0.13, 0.36, 0.34, 1.16, 0.62),
+        (46.00, 15.5, 0.13, 0.36, 0.34, 1.16, 0.62),
+        (63.00, 14.5, 0.13, 0.34, 0.32, 1.10, 0.60),
     )
-    for idx, (x0, ln, r0, r1, rh, dy) in enumerate(deck_specs, start=1):
+    for idx, (x0, ln, r0, r1, rh, dy, mz) in enumerate(deck_specs, start=1):
         # Hide deck steam ahead of shuttle (X > shuttle_x - 1.5) during launch f=1391..1810
         f_pass = next((fi for fi in range(1391, 1811) if C.shuttle_x(float(fi)) - 1.5 >= x0 + ln), 1811)
         vis_wins: list[tuple[int, int]] = [(1, C.EV["cutaway_dive"] - 1)]
         if f_pass <= 1806:
             vis_wins.append((f_pass, 1810))
         vis_wins.append((1911, C.TOTAL_FRAMES))
-        w_out = make_3d_billow_plume(col, f"Hero_Deck_SteamWisp_{idx}", ln, r0, r1, rh, dy, mats["steam_plume"], vfx_root, (x0, 0.08, 0.02), seed=idx * 1.9, max_z=0.72)
-        w_core = make_3d_billow_plume(col, f"Hero_Deck_SteamCore_{idx}", ln * 0.88, r0 * 0.70, r1 * 0.72, rh * 0.76, dy * 0.82, mats["steam_plume"], vfx_root, (x0 + 0.25, 0.14, 0.02), seed=idx * 3.3, max_z=0.62)
+        w_out = make_3d_billow_plume(col, f"Hero_Deck_SteamWisp_{idx}", ln, r0, r1, rh, dy, mats["steam_plume"], vfx_root, (x0, 0.14, 0.015), seed=idx * 1.9, max_z=mz)
+        w_core = make_3d_billow_plume(col, f"Hero_Deck_SteamCore_{idx}", ln * 0.88, r0 * 0.72, r1 * 0.74, rh * 0.74, dy * 0.82, mats["steam_plume"], vfx_root, (x0 + 0.25, 0.20, 0.015), seed=idx * 3.3, max_z=mz * 0.86)
         for w_o in (w_out, w_core):
             SA.keyframe_visibility(w_o, tuple(vis_wins), total_frames=C.TOTAL_FRAMES)
             deck_wisps.append(w_o)
     for fi in (1, 380, 767, 1391, 1620, 1810, 1911, 2040):
-        boost = 1.04 if fi >= 1391 else 0.92
+        boost = 1.08 if fi >= 1391 else 0.96
         for idx, w_o in enumerate(deck_wisps):
             w_o.scale = (1.0, boost * (0.94 + 0.04 * (idx % 3)), boost * 0.96)
             w_o.keyframe_insert("scale", frame=fi)
 
-    # 4. Low aft catapult steam trail strictly behind nose gear (X <= shuttle_x - 1.2) & below Z=0.82m, drifting +Y away from camera
+    # 4. Low aft catapult steam trail strictly behind nose gear (X <= shuttle_x - 1.0) & below Z=0.72m, drifting +Y
     trails = [
-        make_3d_billow_plume(col, f"Hero_Catapult_SteamTrail_{k}", -1.0, 0.11 + 0.025 * k, 0.24 + 0.04 * k, 0.18 + 0.06 * k, 0.55 + 0.28 * k, mats["steam_plume"], vfx_root, (0.0, 0.14, 0.02), seed=k * 3.7, max_z=0.80)
+        make_3d_billow_plume(col, f"Hero_Catapult_SteamTrail_{k}", -1.0, 0.12 + 0.03 * k, 0.28 + 0.05 * k, 0.20 + 0.06 * k, 0.65 + 0.30 * k, mats["steam_plume"], vfx_root, (0.0, 0.14, 0.018), seed=k * 3.7, max_z=0.72)
         for k in (1, 2, 3)
     ]
     for tr in trails:
@@ -223,8 +224,8 @@ def build_steam_sparks_and_highlights(col: Any, mats: dict[str, Any], root: Any,
             continue
         sx, fade = C.shuttle_x(float(fi)), 1.0 - C.smoothstep(1795.0, 1810.0, float(fi))
         for k, tr in enumerate(trails, start=1):
-            tr.location = (sx - 1.35 - 0.55 * (k - 1), 0.12 + 0.16 * (k - 1), 0.02)
-            tr.scale = (min(26.0, max(2.8, sx - 2.0)) * (0.76 + 0.12 * k), (0.86 + 0.12 * k) * fade, (0.88 + 0.05 * k) * fade)
+            tr.location = (sx - 1.10 - 0.55 * (k - 1), 0.12 + 0.16 * (k - 1), 0.018)
+            tr.scale = (min(28.0, max(3.2, sx - 1.6)) * (0.78 + 0.12 * k), (0.94 + 0.14 * k) * fade, (0.90 + 0.06 * k) * fade)
             tr.keyframe_insert("location", frame=fi)
             tr.keyframe_insert("scale", frame=fi)
 

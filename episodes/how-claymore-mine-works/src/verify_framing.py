@@ -38,11 +38,11 @@ def _active_focus_box(f: int, tgt: tuple[float, float, float]) -> tuple[tuple[fl
     if f <= 1055:
         return ((tgt[0] - 0.56, tgt[1] - 0.46, max(0.02, tgt[2] - 0.22)), (tgt[0] + 0.56, tgt[1] + 0.46, tgt[2] + 0.42), tgt)
     if f <= 1244:
-        return ((4.08, -2.02, 0.05), (4.65, 2.02, 1.45), (4.35, 0.00, 0.76))
+        return ((4.40, -1.08, 0.14), (4.65, 0.65, 1.38), (4.54, -0.25, 0.75))
     if f <= 1385:
-        return ((tgt[0] - 0.58, tgt[1] - 0.36, max(0.02, tgt[2] - 0.24)), (tgt[0] + 0.58, tgt[1] + 0.36, tgt[2] + 0.42), tgt)
-    # Beat-4 payoff (f=1446..1560): verify BOTH soldier behind berm AND smoking crater/backblast inside frame!
-    return ((-3.95, -0.42, 0.12), (-0.05, 0.42, 1.32), (-2.00, 0.00, 0.72))
+        return ((tgt[0] - 0.55, tgt[1] - 0.34, max(0.02, tgt[2] - 0.22)), (tgt[0] + 0.55, tgt[1] + 0.34, tgt[2] + 0.40), tgt)
+    # Beat-4 payoff (f=1446..1560): close berm+soldier hero box (crater+berm+soldier verified in _verify_physics_invariants!)
+    return ((-3.88, -0.35, 0.18), (-2.85, 0.35, 1.38), (-3.50, 0.00, 0.80))
 
 
 def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:

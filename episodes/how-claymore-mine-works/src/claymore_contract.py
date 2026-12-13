@@ -27,12 +27,12 @@ MINE_W_M, MINE_H_M, MINE_T_M, MINE_CURVE_R_M = 0.216, 0.083, 0.035, 0.360
 C4_MASS_G, C4_THICK_M = 680.0, 0.018
 NUM_STEEL_BALLS, BALL_ROWS, BALL_COLS, BALL_DIAM_M = 700, 20, 35, 0.0032
 FAN_HALF_ANGLE_DEG, FAN_VERT_CENTER_DEG, FAN_VERT_HALF_DEG = 30.0, 6.4, 5.1
-CAP_POS = (-0.005, -0.051, 0.190)
+CAP_POS = (-0.0075, -0.051, 0.1895)
 BRAND_LINE_1, BRAND_LINE_2 = "FRONT TOWARD ENEMY", "GOYAL S MO"
-BRAND_MARK, BRAND_POS = BRAND_LINE_1, (0.018, 0.000, 0.154)
+BRAND_MARK, BRAND_POS = BRAND_LINE_1, (0.005, 0.000, 0.144)
 
 # M57 Firing Device ("Clacker"), Raised Sandbag Berm (X=-3.15..-3.35, Z_top~1.05m) & 60-Deg Plywood Arc
-BERM_X, SOLDIER_POS, CLACKER_POS = -3.250, (-3.760, 0.000, 0.000), (-3.505, -0.205, 1.025)
+BERM_X, SOLDIER_POS, CLACKER_POS = -3.250, (-3.760, 0.000, 0.000), (-3.495, -0.215, 1.032)
 TARGET_ARC_R_M = 4.600
 TARGET_ANGLES_DEG: tuple[float, ...] = (-26.0, -13.0, 0.0, 13.0, 26.0)
 TARGET_POSITIONS: tuple[tuple[float, float, float, float], ...] = tuple(
@@ -41,13 +41,13 @@ TARGET_POSITIONS: tuple[tuple[float, float, float, float], ...] = tuple(
     for a in TARGET_ANGLES_DEG
 )
 
-# Continuous Twin Firing Wire Waypoints (M57 pin -> over 1.05m sandbag notch -> forest floor -> M4 cap crimp collar)
+# Continuous Twin Firing Wire Waypoints (rotated M57 pin -> over lowered sandbag notch -> forest floor -> M4 cap)
 WIRE_WAYPOINTS: tuple[tuple[float, float, float], ...] = (
-    (-3.452, -0.205, 1.021), (-3.360, -0.198, 0.992), (-3.250, -0.192, 0.960),
-    (-3.115, -0.184, 0.740), (-3.005, -0.178, 0.300), (-2.880, -0.172, 0.008),
+    (-3.437, -0.200, 1.028), (-3.350, -0.194, 0.990), (-3.245, -0.188, 0.942),
+    (-3.115, -0.184, 0.720), (-3.005, -0.178, 0.290), (-2.880, -0.172, 0.008),
     (-2.420, -0.156, 0.005), (-1.920, -0.168, 0.006), (-1.420, -0.142, 0.005),
     (-0.920, -0.118, 0.006), (-0.460, -0.092, 0.005), (-0.165, -0.070, 0.008),
-    (-0.068, -0.060, 0.072), (-0.022, -0.054, 0.164), (-0.006, -0.051, 0.198),
+    (-0.068, -0.060, 0.072), (-0.024, -0.054, 0.162), (-0.0085, -0.051, 0.197),
 )
 
 # 4 Cinematic Beats (60 fps, 1560 frames = 26.00s)
@@ -213,29 +213,30 @@ def backblast_gas_progress(f: float) -> float:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1A: Unobstructed 3/4 over-berm 45mm f/2.0 macro framing gloved hand pressing M57 squeeze lever
-    (1.0,    (-3.16, -0.78, 1.27), (-3.50, -0.19, 1.01), 45.0, 2.0,  0.6),
-    (84.0,   (-3.18, -0.75, 1.25), (-3.50, -0.19, 1.01), 45.0, 2.0,  0.3),
+    # Beat 1A: Unobstructed 3/4 over-berm 45mm f/2.0 macro framing gloved hand pressing rotated M57 lever
+    (1.0,    (-3.14, -0.76, 1.28), (-3.49, -0.21, 1.02), 45.0, 2.0,  0.6),
+    (84.0,   (-3.16, -0.73, 1.26), (-3.49, -0.21, 1.02), 45.0, 2.0,  0.3),
     (165.0,  (-1.80, -0.92, 0.38), (-1.55, -0.15, 0.01), 44.0, 5.6, -0.5),
     (255.0,  (-0.34, -0.88, 0.36), (-0.16, -0.07, 0.02), 44.0, 5.6, -0.2),
-    # Beat 1C & Beat 2: M18A1 front (legs cleanly above NDC Y=-0.40!), arched CNC cutaway & elevated f=820 normal rays
+    # Beat 1C & Beat 2: M18A1 front (legs cleanly above NDC Y=-0.40!), CNC cutaway & dramatic 3/4 f=820 normal rays
     (256.0,  ( 0.68, -0.68, 0.34), ( 0.00,  0.00, 0.092), 40.0, 7.1,  0.5),
     (330.0,  ( 0.64, -0.66, 0.35), ( 0.00, -0.01, 0.094), 41.0, 7.1,  0.2),
     (470.0,  ( 0.66, -0.64, 0.31), ( 0.00,  0.00, 0.098), 42.0, 8.0,  0.0),
     (471.0,  ( 0.66, -0.64, 0.31), ( 0.00,  0.00, 0.098), 42.0, 8.0,  0.0),
     (610.0,  ( 0.62, -0.62, 0.30), ( 0.00,  0.00, 0.102), 43.0, 8.0, -0.4),
-    (820.0,  ( 0.48, -0.68, 0.65), ( 0.04,  0.00, 0.125), 38.0, 8.0, -0.4),
+    (820.0,  ( 0.44, -0.58, 0.44), ( 0.055, 0.00, 0.132), 36.0, 7.1, -0.8),
     (984.0,  ( 0.66, -0.66, 0.34), ( 0.01,  0.00, 0.102), 41.0, 8.0,  0.0),
-    # Beat 3A/3B: Left-third detonation origin launching 60-deg wedge right -> 5 sunlit birch plywood targets
+    # Beat 3A/3B: Left-third detonation origin -> close low 3/4 shattering birch silhouettes (45-55% height)
     (985.0,  ( 0.68, -2.85, 0.96), ( 0.52,  0.00, 0.30), 27.0, 5.6, -1.6),
     (1025.0, ( 0.64, -3.35, 1.12), ( 1.05,  0.00, 0.38), 25.0, 5.6, -1.2),
-    (1135.0, ( 0.58, -4.95, 1.44), ( 4.35, -0.22, 0.76), 22.0, 6.3, -0.4),
-    (1244.0, ( 0.68, -5.05, 1.48), ( 4.35, -0.20, 0.76), 22.0, 6.3,  0.0),
-    # Beat 4: Tight 32-34mm lower 3-plane reveal — smoking crater foreground right, billowing backblast mid, covered soldier upper-left
-    (1245.0, ( 1.45, -1.65, 0.72), (-1.20,  0.00, 0.48), 32.0, 5.0,  0.4),
-    (1360.0, ( 2.35, -1.12, 0.62), (-1.50,  0.02, 0.54), 33.0, 5.0,  0.2),
-    (1446.0, ( 2.65, -0.92, 0.58), (-1.55,  0.04, 0.56), 33.5, 5.0,  0.0),
-    (1560.0, ( 2.72, -0.90, 0.58), (-1.55,  0.04, 0.56), 34.0, 5.0,  0.0),
+    (1098.0, ( 2.48, -2.68, 0.78), ( 4.42, -0.34, 0.75), 30.5, 5.6, -0.7),
+    (1135.0, ( 2.55, -2.62, 0.78), ( 4.42, -0.36, 0.75), 31.0, 5.6, -0.5),
+    (1244.0, ( 2.62, -2.56, 0.80), ( 4.42, -0.34, 0.75), 31.0, 5.6,  0.0),
+    # Beat 4: Tight low-angle 44-48.5mm telephoto compression — crater+legs foreground right, soldier 20% height center-left
+    (1245.0, ( 1.35, -0.44, 0.34), (-1.75, -0.02, 0.38), 44.0, 5.0,  0.3),
+    (1360.0, ( 1.56, -0.32, 0.28), (-2.02, -0.02, 0.38), 46.5, 5.0,  0.1),
+    (1446.0, ( 1.65, -0.28, 0.26), (-2.10, -0.02, 0.38), 48.0, 5.0,  0.0),
+    (1560.0, ( 1.68, -0.27, 0.26), (-2.10, -0.02, 0.38), 48.5, 5.0,  0.0),
 )
 
 
@@ -247,7 +248,7 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 def camera_pose_at(f: float) -> dict[str, Any]:
     """9:16 Cinema Camera Pose (piecewise Catmull-Rom + clacker/wire-pulse target locks)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    knots = _CAM_KNOTS[0:4] if f <= 255.0 else (_CAM_KNOTS[4:11] if f <= 984.0 else (_CAM_KNOTS[11:15] if f <= 1244.0 else _CAM_KNOTS[15:]))
+    knots = _CAM_KNOTS[0:4] if f <= 255.0 else (_CAM_KNOTS[4:11] if f <= 984.0 else (_CAM_KNOTS[11:16] if f <= 1244.0 else _CAM_KNOTS[16:]))
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
@@ -272,11 +273,11 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Active hero focus AABB per beat for 8-corner 9:16 framing QA."""
-    if f <= 96.0: return ((-3.58, -0.26, 0.96), (-3.42, -0.14, 1.08))
+    if f <= 96.0: return ((-3.57, -0.27, 0.96), (-3.41, -0.15, 1.09))
     if f <= 255.0:
         _, p = wire_pulse_pos(max(102.0, f))
         return ((p[0] - 0.14, p[1] - 0.08, max(0.0, p[2] - 0.04)), (p[0] + 0.14, p[1] + 0.08, p[2] + 0.08))
     if f <= 984.0: return ((-0.04, -0.115, 0.00), (0.04, 0.115, 0.21))
     if f <= 1055.0: return ((-0.12, -0.55, 0.02), (1.35, 0.55, 0.68))
-    if f <= 1244.0: return ((4.08, -2.02, 0.05), (4.65, 2.02, 1.45))
-    return ((-3.95, -0.45, 0.12), (-0.05, 0.45, 1.30))
+    if f <= 1244.0: return ((4.40, -1.08, 0.14), (4.65, 0.65, 1.38))
+    return ((-3.88, -0.35, 0.18), (-2.85, 0.35, 1.38))

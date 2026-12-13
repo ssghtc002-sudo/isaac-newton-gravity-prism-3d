@@ -153,8 +153,8 @@ def _add_crater_scorch_ring(mat: bpy.types.Material) -> bpy.types.Material:
     bc_inp, r_inp = bsdf.inputs["Base Color"], bsdf.inputs["Roughness"]
     bc_s = bc_inp.links[0].from_socket if bc_inp.is_linked else None
     r_s = r_inp.links[0].from_socket if r_inp.is_linked else None
-    nt.links.new(MV.mix_n(nt, "RGBA", scorch, (0.13, 0.15, 0.18, 1.0), (0.014, 0.014, 0.015, 1.0), a_sock=bc_s), bc_inp)
-    nt.links.new(MV.mix_n(nt, "FLOAT", scorch, 0.48, 0.88, a_sock=r_s), r_inp)
+    nt.links.new(MV.mix_n(nt, "RGBA", scorch, (0.28, 0.31, 0.36, 1.0), (0.014, 0.014, 0.015, 1.0), a_sock=bc_s), bc_inp)
+    nt.links.new(MV.mix_n(nt, "FLOAT", scorch, 0.42, 0.88, a_sock=r_s), r_inp)
     return mat
 
 
@@ -197,17 +197,24 @@ def _build_bridge_glass() -> bpy.types.Material:
     return mat
 
 
+def _build_ceramic_insulator() -> bpy.types.Material:
+    """Glazed off-white HV ceramic porcelain shed insulators for 32-MJ capacitor bank & busbar taps."""
+    mat, _, bsdf, _ = MV.new_mat("Mat_Rail_CeramicInsulator", principled=True)
+    MV.set_bsdf(bsdf, ((("Base Color",), (0.82, 0.80, 0.75, 1.0)), (("Roughness",), 0.16), (("Metallic",), 0.0), (("IOR",), 1.54), (("Coat Weight", "Clearcoat"), 0.85), (("Coat Roughness", "Clearcoat Roughness"), 0.05)))
+    return mat
+
+
 def _build_ocean_water_uv() -> bpy.types.Material:
-    """Choppy deep North Atlantic slate-navy ocean surface (`UV` + multi-scale chop + crisp sky reflections)."""
+    """Deep North Atlantic slate-navy ocean with 4x fine wind chop & thin whitecaps (`crest 0.78..0.94, foam<=0.22`)."""
     mat, nt, bsdf, out = MV.new_mat("Mat_Rail_OceanWaterUV", principled=True)
     uv = nt.nodes.new("ShaderNodeTexCoord").outputs["UV"]
     fm = _fetch_pbr(("ambientcg", "Foam003"))
-    swell = MV.domain_warped_noise(nt, uv, 0.68, 0.34, 3.2, detail=8.0, rough=0.62, dist=1.05)
-    chop = MV.noise(nt, uv, 18.0, detail=7.0, rough=0.64, dist=0.45).outputs["Fac"]
-    ripple = MV.noise(nt, uv, 64.0, detail=6.0, rough=0.60).outputs["Fac"]
-    crest = MV.map_range(nt, MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", swell, v1=0.72), MV.math_n(nt, "MULTIPLY", chop, v1=0.28)), 0.58, 0.83, 0.0, 1.0, "SMOOTHSTEP")
-    sea_c = MV.mix_n(nt, "RGBA", MV.map_range(nt, swell, 0.16, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.002, 0.017, 0.042, 1.0), (0.007, 0.048, 0.084, 1.0))
-    foam_f = MV.math_n(nt, "MULTIPLY", crest, v1=0.62, clamp=True)
+    swell = MV.domain_warped_noise(nt, uv, 0.92, 0.42, 4.2, detail=8.0, rough=0.64, dist=1.25)
+    chop = MV.noise(nt, uv, 26.0, detail=7.0, rough=0.66, dist=0.55).outputs["Fac"]
+    ripple = MV.noise(nt, uv, 92.0, detail=6.0, rough=0.62).outputs["Fac"]
+    crest = MV.map_range(nt, MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", swell, v1=0.62), MV.math_n(nt, "MULTIPLY", chop, v1=0.38)), 0.78, 0.94, 0.0, 1.0, "SMOOTHSTEP")
+    sea_c = MV.mix_n(nt, "RGBA", MV.map_range(nt, swell, 0.14, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.0015, 0.010, 0.026, 1.0), (0.0045, 0.026, 0.052, 1.0))
+    foam_f = MV.math_n(nt, "MULTIPLY", crest, v1=0.22, clamp=True)
     if "albedo" in fm:
         t_fa = nt.nodes.new("ShaderNodeTexImage")
         img = bpy.data.images.load(str(fm["albedo"]), check_existing=True)
@@ -220,28 +227,28 @@ def _build_ocean_water_uv() -> bpy.types.Material:
             img_o.colorspace_settings.name = "Non-Color"
             t_op.image = img_o
             nt.links.new(uv, t_op.inputs["Vector"])
-            foam_f = MV.math_n(nt, "MULTIPLY", crest, t_op.outputs["Color"], clamp=True)
-        nt.links.new(MV.mix_n(nt, "RGBA", foam_f, (0.007, 0.048, 0.084, 1.0), (0.88, 0.93, 0.96, 1.0), a_sock=sea_c, b_sock=t_fa.outputs["Color"]), bsdf.inputs["Base Color"])
+            foam_f = MV.math_n(nt, "MULTIPLY", foam_f, t_op.outputs["Color"], clamp=True)
+        nt.links.new(MV.mix_n(nt, "RGBA", foam_f, (0.0045, 0.026, 0.052, 1.0), (0.84, 0.90, 0.94, 1.0), a_sock=sea_c, b_sock=t_fa.outputs["Color"]), bsdf.inputs["Base Color"])
     else:
-        nt.links.new(MV.mix_n(nt, "RGBA", foam_f, (0.007, 0.048, 0.084, 1.0), (0.86, 0.92, 0.96, 1.0), a_sock=sea_c), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, foam_f, 0.0, 0.72, 0.045, 0.54), bsdf.inputs["Roughness"])
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.333), (("Coat Weight", "Clearcoat"), 0.88), (("Coat Roughness", "Clearcoat Roughness"), 0.035)))
-    h_base = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", swell, v1=0.52), MV.math_n(nt, "MULTIPLY", chop, v1=0.31))
-    h_mix = MV.math_n(nt, "ADD", h_base, MV.math_n(nt, "MULTIPLY", ripple, v1=0.17))
-    MV.add_bump(nt, h_mix, bsdf, strength=0.72, distance=0.28)
+        nt.links.new(MV.mix_n(nt, "RGBA", foam_f, (0.0045, 0.026, 0.052, 1.0), (0.84, 0.90, 0.94, 1.0), a_sock=sea_c), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, foam_f, 0.0, 0.22, 0.042, 0.42), bsdf.inputs["Roughness"])
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.333), (("Coat Weight", "Clearcoat"), 0.88), (("Coat Roughness", "Clearcoat Roughness"), 0.032)))
+    h_base = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", swell, v1=0.38), MV.math_n(nt, "MULTIPLY", chop, v1=0.38))
+    h_mix = MV.math_n(nt, "ADD", h_base, MV.math_n(nt, "MULTIPLY", ripple, v1=0.24))
+    MV.add_bump(nt, h_mix, bsdf, strength=0.55, distance=0.14)
     MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat
 
 
 _ROUGH_CLAMPS: dict[str, tuple[float, float]] = {
-    "tungsten_dart": (0.19, 0.25),
+    "tungsten_dart": (0.17, 0.25),
     "sabot_dark_metal": (0.24, 0.32),
-    "bore_obsidian_liner": (0.94, 0.98),
+    "bore_obsidian_liner": (0.68, 0.78),
     "turret_gunmetal": (0.40, 0.50),
     "muzzle_dark_clamp": (0.32, 0.42),
     "cutaway_bevel_steel": (0.36, 0.46),
     "piston_chrome": (0.24, 0.34),
-    "rha_armor_plate": (0.44, 0.54),
+    "rha_armor_plate": (0.36, 0.48),
 }
 
 # Declarative smooth 2K PBR table:
@@ -249,16 +256,16 @@ _ROUGH_CLAMPS: dict[str, tuple[float, float]] = {
 _PBR_SPECS: tuple[tuple[Any, ...], ...] = (
     ("titanium_shroud", "Mat_Rail_TitaniumShroud", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 0.72, True, (0.34, 0.38, 0.44, 1.0), (0.68, 0.72, 0.78, 1.0), 1.06, 0.36, 0.84, 0.36, 0.46, 0.04, 0.26, NAVAL_SPEC, False),
     ("cutaway_bevel_steel", "Mat_Rail_CutawayBevel", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 1.65, True, (0.36, 0.40, 0.46, 1.0), (0.66, 0.70, 0.76, 1.0), 1.05, 0.42, 0.62, 0.30, 0.32, 0.02, 0.22, NAVAL_SPEC, False),
-    # (a) Dark machined gunmetal-tungsten penetrator (0.10, 0.11, 0.13), Metallic 0.96, Roughness 0.22
-    ("tungsten_dart", "Mat_Rail_TungstenDart", ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), 2.40, True, (0.10, 0.11, 0.13, 1.0), (0.38, 0.42, 0.48, 1.0), 0.78, 0.22, 0.96, 0.28, 0.58, 0.06, 0.26, (0.55, 0.60, 0.68, 1.0), False),
-    # (b) Rich anodized titanium-amber/gold sabot petals (0.78, 0.44, 0.08), Metallic 0.85, Roughness 0.28
+    # Gleaming satin-tungsten penetrator (0.44, 0.48, 0.54), edge (0.84, 0.88, 0.94), Metallic 0.92, Aniso 0.62
+    ("tungsten_dart", "Mat_Rail_TungstenDart", ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), 2.40, True, (0.44, 0.48, 0.54, 1.0), (0.84, 0.88, 0.94, 1.0), 0.76, 0.21, 0.92, 0.26, 0.62, 0.08, 0.28, (0.84, 0.88, 0.94, 1.0), False),
+    # Rich anodized titanium-amber/gold sabot petals (0.78, 0.44, 0.08), Metallic 0.85, Roughness 0.28
     ("sabot_dark_metal", "Mat_Rail_SabotTitaniumAmber", ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), 2.20, True, (0.78, 0.44, 0.08, 1.0), (0.98, 0.72, 0.28, 1.0), 0.88, 0.28, 0.85, 0.30, 0.48, 0.08, 0.24, (1.00, 0.72, 0.28, 1.0), False),
-    # Ultra-matte dark obsidian bore liner (0.025, 0.028, 0.032) for 0.1s figure-ground contrast
-    ("bore_obsidian_liner", "Mat_Rail_BoreObsidianLiner", ("ambientcg", "Concrete034"), ("ambientcg", "Asphalt033"), 2.40, True, (0.025, 0.028, 0.032, 1.0), (0.030, 0.034, 0.040, 1.0), 1.05, 0.96, 0.00, 0.18, 0.0, 0.0, 0.0, NAVAL_SPEC, False),
+    # Dark brushed gunmetal-slate bore liner (0.065, 0.075, 0.090), Rough (0.68..0.78) for high contrast without void crush
+    ("bore_obsidian_liner", "Mat_Rail_BoreObsidianLiner", ("ambientcg", "Metal009"), ("ambientcg", "Concrete034"), 2.40, True, (0.065, 0.075, 0.090, 1.0), (0.12, 0.14, 0.16, 1.0), 1.04, 0.73, 0.35, 0.22, 0.25, 0.0, 0.08, NAVAL_SPEC, False),
     ("turret_gunmetal", "Mat_Rail_TurretGunmetal", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 0.68, True, (0.24, 0.28, 0.34, 1.0), (0.52, 0.56, 0.62, 1.0), 1.14, 0.45, 0.58, 0.40, 0.28, 0.02, 0.24, NAVAL_SPEC, False),
     ("muzzle_dark_clamp", "Mat_Rail_MuzzleDarkClamp", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 1.25, True, (0.09, 0.10, 0.12, 1.0), (0.34, 0.38, 0.44, 1.0), 1.05, 0.36, 0.88, 0.42, 0.34, 0.02, 0.26, NAVAL_SPEC, False),
     ("piston_chrome", "Mat_Rail_PistonChrome", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 1.20, True, (0.52, 0.56, 0.60, 1.0), (0.78, 0.82, 0.86, 1.0), 0.96, 0.28, 0.84, 0.22, 0.42, 0.04, 0.18, NAVAL_SPEC, False),
-    ("rha_armor_plate", "Mat_Rail_RHAArmorPlate", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 0.85, True, (0.14, 0.16, 0.19, 1.0), (0.38, 0.42, 0.47, 1.0), 1.18, 0.48, 0.84, 0.44, 0.28, 0.0, 0.24, NAVAL_SPEC, False),
+    ("rha_armor_plate", "Mat_Rail_RHAArmorPlate", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), 0.85, True, (0.28, 0.31, 0.36, 1.0), (0.56, 0.60, 0.66, 1.0), 1.08, 0.42, 0.84, 0.42, 0.30, 0.0, 0.24, NAVAL_SPEC, False),
     ("busbar_insulator", "Mat_Rail_BusbarInsulator", ("ambientcg", "Concrete034"), ("ambientcg", "Asphalt033"), 2.40, True, (0.032, 0.036, 0.044, 1.0), (0.085, 0.092, 0.105, 1.0), 0.88, 0.72, 0.02, 0.28, 0.0, 0.0, 0.06, NAVAL_SPEC, False),
     ("deck_nonskid", "Mat_Rail_DeckNonSkid", ("ambientcg", "Asphalt033"), ("polyhaven", "asphalt_pit_lane"), 0.26, True, (0.24, 0.26, 0.30, 1.0), (0.40, 0.42, 0.46, 1.0), 1.04, 0.76, 0.06, 0.72, 0.0, 0.14, 0.10, NAVAL_SPEC, True),
     ("deck_nonskid_uv", "Mat_Rail_DeckNonSkidUV", ("ambientcg", "Asphalt033"), ("polyhaven", "asphalt_pit_lane"), 1.00, False, (0.24, 0.26, 0.30, 1.0), (0.40, 0.42, 0.46, 1.0), 1.04, 0.76, 0.06, 0.78, 0.0, 0.14, 0.0, NAVAL_SPEC, True),
@@ -276,8 +283,7 @@ _PBR_SPECS: tuple[tuple[Any, ...], ...] = (
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
     """Build all smooth 2K PBR railgun, copper rail, split feed/return busbar, deck, bay & ocean materials."""
-    env_r = MV.pick_root(local_roots, "env", "deck")
-    rail_r = MV.pick_root(local_roots, "railgun", "hero")
+    env_r, rail_r = MV.pick_root(local_roots, "env", "deck"), MV.pick_root(local_roots, "railgun", "hero")
     mats: dict[str, bpy.types.Material] = {
         k: _build_pbr_enhanced(
             nm, pri, fbk, scale=sc, box=bx, tint=ti, edge=ed, rough_mult=rm, rough_fallback=rf,
@@ -287,17 +293,16 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         for k, nm, pri, fbk, sc, bx, ti, ed, rm, rf, mt, ns, an, ct, wr, sp, use_env in _PBR_SPECS
     }
     if (obs_b := _find_bsdf(mats["bore_obsidian_liner"].node_tree)) is not None:
-        MV.set_bsdf(obs_b, ((("Specular IOR Level", "Specular"), 0.02),))
+        MV.set_bsdf(obs_b, ((("Specular IOR Level", "Specular"), 0.24),))
     _add_grazing_heat_glow(mats["sabot_dark_metal"], "Sabot_Heat", (1.00, 0.34, 0.008, 1.0), (1.00, 0.68, 0.08, 1.0), power=2.3)
-    _add_grazing_heat_glow(mats["tungsten_dart"], "Dart_Nose_Heat", (1.00, 0.38, 0.010, 1.0), (1.00, 0.78, 0.22, 1.0), power=2.6)
+    _add_grazing_heat_glow(mats["tungsten_dart"], "Dart_Nose_Heat", (1.00, 0.42, 0.012, 1.0), (1.00, 0.86, 0.34, 1.0), power=1.65)
     mats["rha_armor_breached"] = _add_crater_scorch_ring(_build_pbr_enhanced(
         "Mat_Rail_RHAArmorBreached", ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), scale=0.85, box=True,
-        tint=(0.13, 0.15, 0.18, 1.0), edge=(0.36, 0.40, 0.45, 1.0), rough_mult=1.18, rough_fallback=0.48,
-        metallic=0.85, normal_str=0.48, aniso=0.28, coat=0.0, wear_max=0.22, spec_tint=NAVAL_SPEC,
-        coord_obj=rail_r, rough_range=(0.44, 0.54),
+        tint=(0.28, 0.31, 0.36, 1.0), edge=(0.56, 0.60, 0.66, 1.0), rough_mult=1.08, rough_fallback=0.42,
+        metallic=0.85, normal_str=0.44, aniso=0.30, coat=0.0, wear_max=0.22, spec_tint=NAVAL_SPEC,
+        coord_obj=rail_r, rough_range=(0.36, 0.48),
     ))
     mats["rha_charred_steel"] = _build_charred_rha_steel()
-
     for key, nm, pri, sc, tint, r_rng, wave_s in (
         ("copper_rail_1", "Mat_Rail_CopperRail1", ("ambientcg", "Metal047A"), 1.65, (0.98, 0.58, 0.32, 1.0), (0.14, 0.24), 3.4),
         ("copper_rail_2", "Mat_Rail_CopperRail2", ("ambientcg", "Metal047A"), 1.65, (0.96, 0.56, 0.30, 1.0), (0.14, 0.24), 3.4),
@@ -312,13 +317,11 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
             wear_max=0.22, spec_tint=COPPER_SPEC, coord_obj=rail_r, rough_range=r_rng,
         )
         mats[key] = _add_animatable_current_glow(c_mat, rail_r, wave_scale=wave_s)
-
-    # Dark-mid brushed aluminum armature body (0.28, 0.30, 0.33), Metallic 0.94, Rough 0.24, Emission=0.0!
     mats["armature_aluminum"] = _add_armature_brushed_bump(_build_pbr_enhanced(
         "Mat_Rail_ArmatureAluminum", ("ambientcg", "Metal051A"), ("ambientcg", "Metal049A"), scale=2.20, box=True,
-        tint=(0.28, 0.30, 0.33, 1.0), edge=(0.48, 0.52, 0.56, 1.0), rough_mult=0.78, rough_fallback=0.24,
-        metallic=0.94, normal_str=0.24, aniso=0.68, coat=0.02, wear_max=0.18, spec_tint=NAVAL_SPEC,
-        coord_obj=rail_r, rough_range=(0.21, 0.27),
+        tint=(0.30, 0.33, 0.37, 1.0), edge=(0.56, 0.60, 0.65, 1.0), rough_mult=0.76, rough_fallback=0.24,
+        metallic=0.94, normal_str=0.24, aniso=0.68, coat=0.02, wear_max=0.20, spec_tint=NAVAL_SPEC,
+        coord_obj=rail_r, rough_range=(0.20, 0.26),
     ))
     mats["armature_contact_strip"] = _build_armature_contact_strip(_build_pbr_enhanced(
         "Mat_Rail_ArmatureContactStrip", ("ambientcg", "Metal048A"), ("ambientcg", "Metal047A"), scale=2.10, box=True,
@@ -326,7 +329,8 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         metallic=0.96, normal_str=0.24, aniso=0.60, coat=0.04, wear_max=0.14, spec_tint=COPPER_SPEC,
         coord_obj=rail_r, rough_range=(0.14, 0.22),
     ))
-    mats["cap_module_glass"], mats["bridge_glass"], mats["ocean_water_uv"] = _build_cap_module_glass(), _build_bridge_glass(), _build_ocean_water_uv()
+    mats["cap_module_glass"], mats["bridge_glass"], mats["ceramic_insulator"] = _build_cap_module_glass(), _build_bridge_glass(), _build_ceramic_insulator()
+    mats["ocean_water_uv"] = _build_ocean_water_uv()
     mats.update(MV.build_vfx_materials(local_roots))
     mats["shroud_stencil"] = mats["stencil_brand"]
     return mats

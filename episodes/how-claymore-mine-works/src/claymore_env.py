@@ -121,6 +121,11 @@ def _tune_glb_materials(root: Any, override_mat: Any = None, is_foliage: bool = 
                 bsdf.inputs["Sheen Tint"].default_value = (0.06, 0.07, 0.05, 1.0)
             if "Specular Tint" in bsdf.inputs and hasattr(bsdf.inputs["Specular Tint"].default_value, "__len__"):
                 bsdf.inputs["Specular Tint"].default_value = (0.20, 0.22, 0.18, 1.0) if is_foliage else (0.24, 0.23, 0.20, 1.0)
+            if is_foliage and bsdf.inputs["Base Color"].is_linked:
+                lk = bsdf.inputs["Base Color"].links[0]; src = lk.from_socket; mat.node_tree.links.remove(lk)
+                hsv = mat.node_tree.nodes.new("ShaderNodeHueSaturation")
+                hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.496, 1.14, 1.48
+                mat.node_tree.links.new(src, hsv.inputs["Color"]); mat.node_tree.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
             if is_foliage and "Roughness" in bsdf.inputs and not bsdf.inputs["Roughness"].is_linked:
                 bsdf.inputs["Roughness"].default_value = max(0.54, float(bsdf.inputs["Roughness"].default_value))
 
@@ -164,7 +169,7 @@ def _place_glb_group(
 
 
 def _stage_woodland_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
-    """Stage upright Scots pine forest, plump sandbag berm, crater & clean woodland GLBs."""
+    """Stage upright Scots pine forest, slumped sandbag berm, organic crater & sunlit mid-ground bushes/ferns."""
     return {
         "scots_pines": CF.build_scots_pine_forest(col, mats, terrain_height),
         "sandbag_barricade": [CF.build_sandbag_barricade(col, mats)],
@@ -183,9 +188,17 @@ def _stage_woodland_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]
             ("Env_Ferns_BermFlank", -4.15, 1.55, -0.02, (0.0, 0.0, -35.0), 0.52),
             ("Env_Ferns_TargetNorth", 3.15, 2.85, -0.02, (0.0, 0.0, 66.0), 0.64),
             ("Env_Ferns_TargetSouth", 5.45, -2.85, -0.02, (0.0, 0.0, 188.0), 0.60),
-            ("Env_Ferns_HillCrestW", -9.40, 5.80, -0.04, (0.0, 0.0, 48.0), 0.72),
-            ("Env_Ferns_HillCrestN", -6.20, 8.20, -0.04, (0.0, 0.0, 142.0), 0.76),
-            ("Env_Ferns_HillCrestE", 2.40, 9.60, -0.04, (0.0, 0.0, -28.0), 0.78),
+            # Sunlit mid-ground bushes & fern clusters breaking up hillside transition (NO pitch-black stripe!)
+            ("Env_Bushes_MidSlope_01", -5.20, 4.40, -0.03, (0.0, 0.0,  34.0), 0.86),
+            ("Env_Bushes_MidSlope_02", -2.40, 4.85, -0.03, (0.0, 0.0, 118.0), 0.92),
+            ("Env_Bushes_MidSlope_03",  0.80, 5.10, -0.03, (0.0, 0.0, -42.0), 0.88),
+            ("Env_Bushes_MidSlope_04",  3.90, 5.40, -0.03, (0.0, 0.0,  76.0), 0.94),
+            ("Env_Bushes_MidSlope_05",  6.80, 4.60, -0.03, (0.0, 0.0, 162.0), 0.90),
+            ("Env_Ferns_HillCrestW", -9.40, 5.80, -0.04, (0.0, 0.0, 48.0), 0.82),
+            ("Env_Ferns_HillCrestN", -6.20, 8.20, -0.04, (0.0, 0.0, 142.0), 0.88),
+            ("Env_Ferns_HillCrestC", -1.20, 8.40, -0.04, (0.0, 0.0,  18.0), 0.92),
+            ("Env_Ferns_HillCrestE",  2.40, 9.60, -0.04, (0.0, 0.0, -28.0), 0.90),
+            ("Env_Ferns_HillEast",    6.20, 8.60, -0.04, (0.0, 0.0,  94.0), 0.88),
         ), is_foliage=True),
         "woodland_moss_boulders": _place_glb_group(col, "woodland_moss_boulders.glb", (
             ("Env_MossBoulders_Berm", -4.75, 2.65, -0.06, (0.0, 0.0, 32.0), 0.45),
@@ -252,7 +265,7 @@ def _keyframe_energy(light_obj: Any, keys: tuple[tuple[int, float], ...], cut_fr
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Mode C Sun-Dappled Pine Proving Ground with upright pines, plump berm & sunlit targets."""
+    """Assemble Mode C Sun-Dappled Pine Proving Ground with upright pines, slumped berm & sunlit hillside."""
     world = _setup_world()
     env_root = (local_roots or {}).get("env") or (local_roots or {}).get("stage1") or (local_roots or {}).get("hero")
     floor_mat = _ensure_floor_mat(mats or {}, env_root)
@@ -260,39 +273,36 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     props = _stage_woodland_props(col, mats or {})
 
     lights: dict[str, Any] = {
-        # Crisp 0.9deg golden afternoon sun grazing northern hillside, pine trunks/crowns, mine, sandbags & targets
         "sun": _create_sun(col, "Light_PineWoodland_Sun", (48.0, 0.0, 26.0), energy=7.2, angle_deg=0.9),
-        # Controlled warm cavity fill (7W, spread=42deg) revealing C-4 & steel balls WITHOUT bleaching casing/dirt
-        "cutaway_fill": _create_area(col, "Light_Cutaway_CavityFill", (0.28, -0.78, 0.36), C.MINE_POS, 7.0, (1.0, 0.94, 0.84), 0.56, 42.0, 0.35, 1.0),
-        # Tight grazing metallic specular key (11W, spread=34deg, diff=0.15, spec=1.8) for dark-chrome steel balls & copper cap
-        "cutaway_spec": _create_area(col, "Light_Cutaway_SpecKey", (0.54, 0.44, 0.46), C.MINE_POS, 11.0, (1.0, 0.96, 0.88), 0.24, 34.0, 1.80, 0.15),
-        # Subtle cool sky rim light separating dark OD fiberglass & stamped scissor legs pre-detonation
-        "sky_rim": _create_area(col, "Light_Pine_SkyRim", (0.35, 1.35, 2.10), C.MINE_POS, 12.0, (0.76, 0.89, 1.0), 1.55, 106.0, 0.40),
-        # Restrained woodland fill + grazing key for Beat-1A M57 macro (dark gritty OD clacker & woodland BDU)
+        # Lowered cutaway fill (2.8W) + controlled specular key (6.5W) for dark gritty C-4 putty & OD casing contrast
+        "cutaway_fill": _create_area(col, "Light_Cutaway_CavityFill", (0.28, -0.78, 0.36), C.MINE_POS, 2.8, (1.0, 0.94, 0.84), 0.56, 42.0, 0.30, 1.0),
+        "cutaway_spec": _create_area(col, "Light_Cutaway_SpecKey", (0.54, 0.44, 0.46), C.MINE_POS, 6.5, (1.0, 0.96, 0.88), 0.24, 34.0, 1.65, 0.14),
+        "sky_rim": _create_area(col, "Light_Pine_SkyRim", (0.35, 1.35, 2.10), C.MINE_POS, 10.0, (0.76, 0.89, 1.0), 1.55, 106.0, 0.35),
+        # Broad woodland sky-bounce fill eliminating pitch-black northern hillside stripe & canopy shadow void
+        "hill_bounce": _create_area(col, "Light_Hillside_SkyBounce", (0.0, 2.2, 8.5), (0.0, 10.5, 1.8), 260.0, (0.86, 0.92, 0.98), 12.0, 135.0, 0.12),
         "clacker_fill": _create_area(col, "Light_Clacker_BermFill", (-2.75, -1.35, 1.70), (-3.52, -0.05, 1.05), 8.0, (1.0, 0.94, 0.84), 1.15, 92.0, 0.36),
         "clacker_key": _create_area(col, "Light_Clacker_GrazingKey", (-3.05, -0.95, 1.52), C.CLACKER_POS, 16.0, (1.0, 0.90, 0.72), 0.46, 68.0, 0.55),
-        # Sunlit golden key + bounce illuminating all 5 birch plywood silhouettes & explosive wood splinters
         "target_key": _create_area(col, "Light_Targets_SunKey", (3.20, -2.40, 2.75), (4.45, 0.00, 0.82), 145.0, (1.0, 0.90, 0.70), 2.20, 96.0, 0.36),
         "target_fill": _create_area(col, "Light_Targets_GoldBounce", (2.55, -2.95, 1.65), (4.45, 0.00, 0.78), 75.0, (1.0, 0.93, 0.80), 2.40, 114.0, 0.30),
     }
     _keyframe_energy(
         lights["cutaway_fill"],
-        ((1, 5.0), (470, 5.0), (474, 7.0), (930, 7.0), (936, 5.0), (983, 5.0), (984, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        ((1, 2.2), (470, 2.2), (474, 2.8), (930, 2.8), (936, 2.2), (983, 2.2), (984, 0.0), (C.TOTAL_FRAMES, 0.0)),
         (983,),
     )
     lights["cutaway_fill"].hide_render = False; lights["cutaway_fill"].keyframe_insert("hide_render", frame=983)
     lights["cutaway_fill"].hide_render = True; lights["cutaway_fill"].keyframe_insert("hide_render", frame=984)
     _keyframe_energy(
         lights["cutaway_spec"],
-        ((1, 0.0), (470, 0.0), (474, 11.0), (930, 11.0), (936, 0.0), (C.TOTAL_FRAMES, 0.0)),
+        ((1, 0.0), (470, 0.0), (474, 6.5), (930, 6.5), (936, 0.0), (C.TOTAL_FRAMES, 0.0)),
         (470, 936),
     )
     for f, h in ((1, True), (473, True), (474, False), (934, False), (935, True)):
         lights["cutaway_spec"].hide_render = h; lights["cutaway_spec"].keyframe_insert("hide_render", frame=f)
-    _keyframe_energy(lights["sky_rim"], ((1, 12.0), (984, 12.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)), (984,))
-    _keyframe_energy(lights["clacker_fill"], ((1, 8.0), (1244, 8.0), (1245, 5.0), (C.TOTAL_FRAMES, 5.0)), (1244,))
-    _keyframe_energy(lights["clacker_key"], ((1, 16.0), (1244, 16.0), (1245, 9.0), (C.TOTAL_FRAMES, 9.0)), (1244,))
+    _keyframe_energy(lights["sky_rim"], ((1, 10.0), (984, 10.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)), (984,))
+    _keyframe_energy(lights["clacker_fill"], ((1, 8.0), (1244, 8.0), (1245, 6.5), (C.TOTAL_FRAMES, 6.5)), (1244,))
+    _keyframe_energy(lights["clacker_key"], ((1, 16.0), (1244, 16.0), (1245, 11.0), (C.TOTAL_FRAMES, 11.0)), (1244,))
 
     n_props = sum(len(v) for v in props.values())
-    print(f"[Env] Mode C Sun-Dappled Pine Proving Ground ready: 4K HDRI + 0.9deg Front-Cross Sun + 128x128 floor + {n_props} props + {len(lights)} lights", flush=True)
+    print(f"[Env] Mode C Sun-Dappled Pine Proving Ground ready: 4K HDRI + Sun + SkyBounce + 128x128 floor + {n_props} props + {len(lights)} lights", flush=True)
     return {"world": world, "terrain": terrain, "props": props, "lights": lights, "ground_z": C.GROUND_Z}

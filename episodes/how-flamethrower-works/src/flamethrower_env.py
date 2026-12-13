@@ -166,34 +166,42 @@ def _stage_bunker_target_wall(col: Any, mats: dict[str, Any]) -> list[Any]:
             xf = Matrix.Translation((C.WALL_X - 0.004, iy, iz)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y")
             bmesh.ops.create_cone(bm_t, cap_ends=True, segments=12, radius1=0.022, radius2=0.016, depth=0.014, matrix=xf)
     mt = bpy.data.meshes.new("Env_Bunker_TieBolts")
-    if mats.get("tripod_steel") is not None:
-        mt.materials.append(mats["tripod_steel"])
-    bm_t.to_mesh(mt); bm_t.free()
-    ties = bpy.data.objects.new("Env_Bunker_TieBolts", mt)
-    col.objects.link(ties); placed.append(ties)
+    m_bolt = bpy.data.materials.get("Mat_FT_TieBolt_DustSteel") or bpy.data.materials.new("Mat_FT_TieBolt_DustSteel")
+    m_bolt.use_nodes = True
+    b_bsdf = next(n for n in m_bolt.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    b_bsdf.inputs["Base Color"].default_value, b_bsdf.inputs["Roughness"].default_value, b_bsdf.inputs["Metallic"].default_value = (0.018, 0.019, 0.021, 1.0), 0.88, 0.18
+    if "Specular IOR Level" in b_bsdf.inputs:
+        b_bsdf.inputs["Specular IOR Level"].default_value = 0.10
+    if "Sheen Weight" in b_bsdf.inputs:
+        b_bsdf.inputs["Sheen Weight"].default_value = 0.0
+    mt.materials.append(m_bolt); bm_t.to_mesh(mt); bm_t.free()
+    ties = bpy.data.objects.new("Env_Bunker_TieBolts", mt); col.objects.link(ties); placed.append(ties)
     return placed
 
 
-def _build_military_aframe_stand(name: str, cx: float, cy: float, top_z: float, cross_w: float, leg_span: float, mat: Any, col: Any) -> Any:
+def _build_military_aframe_stand(name: str, cx: float, cy: float, top_z: float, cross_w: float, leg_span: float, mat: Any, col: Any, slim: bool = False) -> Any:
     """Build heavy matte dark-gunmetal military box-section steel proving-ground stand with gusseted clamp cradle."""
     bm = bmesh.new()
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, 0.015)) @ Matrix.Diagonal((leg_span + 0.16, 0.26, 0.030, 1.0)))
+    bd, bo, lt, cw = (0.10, 0.032, 0.026, max(cross_w, 0.42 * leg_span)) if slim else (0.26, 0.090, 0.044, max(cross_w, 0.42 * leg_span))
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, 0.015)) @ Matrix.Diagonal((leg_span + 0.14, bd, 0.028, 1.0)))
     for bx in (-0.5 * leg_span - 0.03, 0.5 * leg_span + 0.03):
-        for by in (-0.09, 0.09):
-            bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.013, radius2=0.013, depth=0.020, matrix=Matrix.Translation((cx + bx, cy + by, 0.035)))
+        for by in (-bo, bo):
+            bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.011 if slim else 0.013, radius2=0.011 if slim else 0.013, depth=0.018, matrix=Matrix.Translation((cx + bx, cy + by, 0.033)))
     tilt, leg_len = math.atan2(0.24 * leg_span, top_z - 0.04), math.hypot(0.24 * leg_span, top_z - 0.04)
     for sx in (-1.0, 1.0):
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * 0.34 * leg_span, cy, 0.5 * top_z)) @ Matrix.Rotation(-sx * tilt, 4, "Y") @ Matrix.Diagonal((0.044, 0.044, leg_len, 1.0)))
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * 0.42 * leg_span, cy, 0.075)) @ Matrix.Diagonal((0.065, 0.016, 0.095, 1.0)))
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * 0.34 * leg_span, cy, 0.5 * top_z)) @ Matrix.Rotation(-sx * tilt, 4, "Y") @ Matrix.Diagonal((lt, lt, leg_len, 1.0)))
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * 0.42 * leg_span, cy, 0.075)) @ Matrix.Diagonal((0.055 if slim else 0.065, 0.014, 0.085, 1.0)))
     for z_tie, w_frac in ((0.28 * top_z, 0.78), (0.66 * top_z, 0.58)):
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, z_tie)) @ Matrix.Diagonal((leg_span * w_frac, 0.034, 0.036, 1.0)))
-    cw = max(cross_w, 0.42 * leg_span)
-    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy - 0.010, top_z - 0.018)) @ Matrix.Diagonal((cw, 0.072, 0.032, 1.0)))
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, z_tie)) @ Matrix.Diagonal((leg_span * w_frac, lt * 0.78, lt * 0.82, 1.0)))
+    cd = 0.038 if slim else 0.072
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy - 0.008, top_z - 0.018)) @ Matrix.Diagonal((cw, cd, 0.026 if slim else 0.032, 1.0)))
+    if slim:
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy - 0.032, top_z - 0.014)) @ Matrix.Diagonal((0.036, 0.052, 0.020, 1.0)))
     for sx in (-0.42, 0.42):
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * cw, cy - 0.010, top_z - 0.042)) @ Matrix.Diagonal((0.022, 0.056, 0.052, 1.0)))
-        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.0085, radius2=0.0085, depth=0.014,
-                              matrix=Matrix.Translation((cx + sx * cw, cy - 0.046, top_z - 0.018)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.0022, segments=2, affect="EDGES", clamp_overlap=True)
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx + sx * cw, cy - 0.008, top_z - 0.038)) @ Matrix.Diagonal((0.018 if slim else 0.022, cd * 0.78, 0.044, 1.0)))
+        bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.0075 if slim else 0.0085, radius2=0.0075 if slim else 0.0085, depth=0.010,
+                              matrix=Matrix.Translation((cx + sx * cw, cy - 0.008 - 0.5 * cd - 0.004, top_z - 0.018)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.0020, segments=2, affect="EDGES", clamp_overlap=True)
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     me = bpy.data.meshes.new(name)
     if mat is not None:
@@ -204,7 +212,7 @@ def _build_military_aframe_stand(name: str, cx: float, cy: float, top_z: float, 
 
 
 def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Stage angled Jersey barriers cleanly off the firing lane (`Y>=8.2m`, NEVER behind pack/muzzle!) & dark steel A-frame stands."""
+    """Stage angled Jersey barriers cleanly off the firing lane (`Y>=8.2m`) & slim recessed matte steel A-frame stands."""
     staged: dict[str, Any] = {"barriers": [], "tripods": [], "tanks_cart": None}
     bar_path = ASSETS_DIR / "concrete_barrier_real.glb"
     if bar_path.is_file():
@@ -215,14 +223,13 @@ def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         nm0, x0, y0, rz0 = bar_slots[0]
         b0 = cc0.import_3d_asset(bar_path, root_name=nm0, collection=col, ground_z0=True)
         b0.location, b0.rotation_euler, b0.scale = Vector((x0, y0, terrain_height(x0, y0) - 0.02)), Euler((0.0, 0.0, math.radians(rz0)), "XYZ"), (1.05, 1.05, 1.05)
-        _tune_imported_materials(b0)
-        staged["barriers"].append(b0)
+        _tune_imported_materials(b0); staged["barriers"].append(b0)
         for nm, px, py, rz in bar_slots[1:]:
             staged["barriers"].append(_dup_root(col, b0, nm, (px, py, terrain_height(px, py) - 0.02), rz, (1.05, 1.05, 1.05)))
     steel_mat = mats.get("tripod_steel")
     staged["tripods"].extend([
         _build_military_aframe_stand("Env_TestStand_Pack", C.PACK_X, 0.175, 1.050, 0.48, 0.42, steel_mat, col),
-        _build_military_aframe_stand("Env_TestStand_Wand", 0.485, 0.015, 1.242, 0.09, 0.18, steel_mat, col),
+        _build_military_aframe_stand("Env_TestStand_Wand", 0.485, 0.095, 1.240, 0.075, 0.14, steel_mat, col, slim=True),
     ])
     return staged
 
@@ -253,43 +260,26 @@ def _create_area_light(
     col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
     energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 100.0, spec_fac: float = 0.45, hide_glossy: bool = True,
 ) -> Any:
-    ld = bpy.data.lights.new(name, type="AREA")
-    ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
-    if hasattr(ld, "spread"):
-        ld.spread = math.radians(spread_deg)
-    if hasattr(ld, "specular_factor"):
-        ld.specular_factor = float(spec_fac)
-    obj = bpy.data.objects.new(name, ld)
-    obj.location = Vector(loc)
-    d = Vector(tgt) - Vector(loc)
+    ld = bpy.data.lights.new(name, type="AREA"); ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
+    if hasattr(ld, "spread"): ld.spread = math.radians(spread_deg)
+    if hasattr(ld, "specular_factor"): ld.specular_factor = float(spec_fac)
+    obj = bpy.data.objects.new(name, ld); obj.location = Vector(loc); d = Vector(tgt) - Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
     for attr in (("visible_camera", "visible_glossy", "visible_transmission") if hide_glossy else ("visible_camera", "visible_transmission")):
-        if hasattr(obj, attr):
-            setattr(obj, attr, False)
-    col.objects.link(obj)
-    return obj
+        if hasattr(obj, attr): setattr(obj, attr, False)
+    col.objects.link(obj); return obj
 
 
 def _create_sun_light(col: Any, name: str, energy: float, color: tuple[float, float, float], elev_deg: float, azim_deg: float, angle_deg: float = 1.1) -> Any:
-    ld = bpy.data.lights.new(name, type="SUN")
-    ld.energy, ld.color, ld.angle = float(energy), color, math.radians(angle_deg)
-    obj = bpy.data.objects.new(name, ld)
-    obj.rotation_euler = Euler((math.radians(90.0 - elev_deg), 0.0, math.radians(azim_deg)), "XYZ")
-    col.objects.link(obj)
-    return obj
+    ld = bpy.data.lights.new(name, type="SUN"); ld.energy, ld.color, ld.angle = float(energy), color, math.radians(angle_deg)
+    obj = bpy.data.objects.new(name, ld); obj.rotation_euler = Euler((math.radians(90.0 - elev_deg), 0.0, math.radians(azim_deg)), "XYZ")
+    col.objects.link(obj); return obj
 
 
-def _create_fire_point(
-    col: Any, name: str, loc: tuple[float, float, float], radius: float, color: tuple[float, float, float],
-    spec_fac: float = 1.0,
-) -> Any:
-    ld = bpy.data.lights.new(name, type="POINT")
-    ld.energy, ld.color, ld.shadow_soft_size = 0.0, color, float(radius)
-    if hasattr(ld, "specular_factor"):
-        ld.specular_factor = float(spec_fac)
-    obj = bpy.data.objects.new(name, ld); obj.location = Vector(loc)
-    col.objects.link(obj)
-    return obj
+def _create_fire_point(col: Any, name: str, loc: tuple[float, float, float], radius: float, color: tuple[float, float, float], spec_fac: float = 1.0) -> Any:
+    ld = bpy.data.lights.new(name, type="POINT"); ld.energy, ld.color, ld.shadow_soft_size = 0.0, color, float(radius)
+    if hasattr(ld, "specular_factor"): ld.specular_factor = float(spec_fac)
+    obj = bpy.data.objects.new(name, ld); obj.location = Vector(loc); col.objects.link(obj); return obj
 
 
 def _animate_fire_practicals(muzzle_pt: Any, arc_pt: Any, splash_pt: Any) -> None:
@@ -297,8 +287,7 @@ def _animate_fire_practicals(muzzle_pt: Any, arc_pt: Any, splash_pt: Any) -> Non
         for f in (1, f_off):
             pt.data.energy = 0.0; pt.data.keyframe_insert(data_path="energy", frame=f)
     for f in range(1100, 1665, 5):
-        fl = C.flare_ignition_intensity(f)
-        jet = C.smoothstep(1124.0, 1142.0, f) * (1.0 - C.smoothstep(1595.0, 1648.0, f))
+        fl, jet = C.flare_ignition_intensity(f), C.smoothstep(1124.0, 1142.0, f) * (1.0 - C.smoothstep(1595.0, 1648.0, f))
         muzzle_pt.data.energy = 115.0 * fl + 420.0 * jet * (0.86 + 0.14 * math.sin(f * 0.77))
         muzzle_pt.data.keyframe_insert(data_path="energy", frame=f)
     for f in range(1180, 1660, 10):
@@ -318,9 +307,7 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     world = _setup_world()
     env_root = (local_roots or {}).get("env") or (local_roots or {}).get("hero")
     terrain = _build_terrain_mesh(col, _ensure_ground_material(mats, env_root))
-    bunker_wall = _stage_bunker_target_wall(col, mats or {})
-    props = _stage_range_props(col, mats or {})
-    bollards = _build_range_bollards(col, mats or {})
+    bunker_wall, props, bollards = _stage_bunker_target_wall(col, mats or {}), _stage_range_props(col, mats or {}), _build_range_bollards(col, mats or {})
 
     fire_amber = (1.0, 0.36, 0.012)
     muzzle_pt = _create_fire_point(col, "Light_Muzzle_Flare_2200K", (1.06, -0.28, 1.32), 0.24, fire_amber, spec_fac=1.15)
@@ -331,10 +318,10 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     lights: dict[str, Any] = {
         "twilight_sun": _create_sun_light(col, "Light_Dusk_TwilightSun", 1.45, (1.0, 0.64, 0.36), 11.0, -48.0, 1.1),
         "dusk_sky_rim": _create_area_light(col, "Light_Dusk_SkyRim", (-0.15, 2.10, 3.00), (-0.15, 0.0, 1.30), 84.0, (0.52, 0.72, 1.0), 2.40, 108.0, 0.42, True),
-        "wand_rim": _create_area_light(col, "Light_Wand_TwilightRim", (0.58, -1.55, 1.92), (0.48, 0.0, 1.26), 88.0, (0.78, 0.86, 1.0), 1.25, 68.0, 0.55, False),
-        "barrel_key": _create_area_light(col, "Light_Barrel_SteelKey", (0.66, -1.02, 1.66), (0.65, 0.0, 1.26), 74.0, (0.74, 0.84, 1.0), 0.85, 62.0, 0.65, False),
+        "wand_rim": _create_area_light(col, "Light_Wand_TwilightRim", (0.58, -1.55, 1.92), (0.48, 0.0, 1.26), 88.0, (0.78, 0.86, 1.0), 1.25, 68.0, 0.55, True),
+        "barrel_key": _create_area_light(col, "Light_Barrel_SteelKey", (0.66, -1.02, 1.66), (0.65, 0.0, 1.26), 74.0, (0.74, 0.84, 1.0), 0.85, 62.0, 0.65, True),
         "range_flood": _create_area_light(col, "Light_Range_Flood", (-1.95, -2.55, 2.85), (-0.30, 0.0, 1.34), 48.0, (1.0, 0.78, 0.54), 1.65, 96.0, 0.30, True),
-        "cutaway_fill": _create_area_light(col, "Light_Cutaway_Interior", (-0.50, -1.35, 1.48), (-0.42, -0.04, 1.32), 46.0, (1.0, 0.88, 0.70), 0.90, 84.0, 0.25, True),
+        "cutaway_fill": _create_area_light(col, "Light_Cutaway_Interior", (-0.50, -1.35, 1.48), (-0.42, -0.04, 1.32), 26.0, (1.0, 0.90, 0.78), 0.90, 84.0, 0.25, True),
         "gel_backlight": _create_area_light(col, "Light_Gel_Backlight", (-0.82, 0.22, 1.32), (-0.82, -0.05, 1.32), 26.0, (1.0, 0.46, 0.04), 0.24, 70.0, 0.20, True),
         "bunker_rim": _create_area_light(col, "Light_Bunker_TwilightRim", (28.50, 3.20, 5.20), (C.WALL_X, 0.0, 1.60), 96.0, (0.56, 0.72, 0.96), 3.40, 110.0, 0.36, True),
         "muzzle_fire": muzzle_pt, "arc_fire": arc_pt, "splash_fire": splash_pt,

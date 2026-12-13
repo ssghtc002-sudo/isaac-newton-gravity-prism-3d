@@ -48,29 +48,6 @@ def _import_glb_first_mesh(glb_path: Path, col: Any) -> Any:
     return meshes[0]
 
 
-def _carve_clean_cnc_window(bm: Any, x_lo: float, x_hi: float) -> None:
-    """Planar-bisect starboard underwater midships faces along exact CNC bounds before deletion (ZERO sawtooth!)."""
-    cand = [f for f in bm.faces if f.calc_center_median().y < -2.2 and (x_lo - 3.5) <= f.calc_center_median().x <= (x_hi + 3.5) and (WIN_Z0 - 2.2) <= f.calc_center_median().z <= (WIN_Z1 + 2.2)]
-    if not cand:
-        return
-    for co, no in (((x_lo, 0.0, 0.0), (1.0, 0.0, 0.0)), ((x_hi, 0.0, 0.0), (1.0, 0.0, 0.0)),
-                   ((0.0, 0.0, WIN_Z0), (0.0, 0.0, 1.0)), ((0.0, 0.0, WIN_Z1), (0.0, 0.0, 1.0))):
-        sub_f = [f for f in bm.faces if f.calc_center_median().y < -2.2 and (x_lo - 3.5) <= f.calc_center_median().x <= (x_hi + 3.5) and (WIN_Z0 - 2.2) <= f.calc_center_median().z <= (WIN_Z1 + 2.2)]
-        sub_e = list({e for f in sub_f for e in f.edges})
-        sub_v = list({v for f in sub_f for v in f.verts})
-        if sub_f:
-            bmesh.ops.bisect_plane(bm, geom=sub_v + sub_e + sub_f, plane_co=co, plane_no=no, clear_inner=False, clear_outer=False)
-
-    to_del = [
-        f for f in bm.faces
-        if f.calc_center_median().y < -2.5
-        and (x_lo + 0.02) <= f.calc_center_median().x <= (x_hi - 0.02)
-        and (WIN_Z0 + 0.02) <= f.calc_center_median().z <= (WIN_Z1 - 0.02)
-    ]
-    if to_del:
-        bmesh.ops.delete(bm, geom=to_del, context="FACES")
-
-
 def _assign_waterline_materials(bm: Any) -> None:
     """Planar-bisect hull at Z=-0.60m and Z=+0.30m for razor-straight naval boot-top waterline band."""
     boot_lo = -0.60 - KEEL_PIVOT_Z
@@ -86,64 +63,65 @@ def _assign_waterline_materials(bm: Any) -> None:
         f.material_index = 1 if cz < boot_lo else (2 if cz <= boot_hi else 0)
 
 
-def _add_elastic_flex_shape_keys(obj: Any) -> tuple[Any, Any]:
-    """Add smooth continuous `HogArch` (+3.40m arch) & C2 V-bend `SagWhip` (-3.80m, 9.5deg matching f=1704 snap)."""
+def _add_elastic_flex_shape_keys(obj: Any) -> tuple[Any, Any, Any]:
+    """Add smooth `HogArch` (+3.40m), C2 V-bend `SagWhip` (-3.80m, 9.5deg), and pre-snap `YieldCrease` buckling at X=0."""
     obj.shape_key_add(name="Basis", from_mix=False)
     sk_hog = obj.shape_key_add(name="HogArch", from_mix=False)
     sk_sag = obj.shape_key_add(name="SagWhip", from_mix=False)
+    sk_cr = obj.shape_key_add(name="YieldCrease", from_mix=False)
     r_hinge, v_tan = 5.5, math.tan(math.radians(9.5))
     for idx, v in enumerate(obj.data.vertices):
         x, y, z = v.co.x, v.co.y, v.co.z
         g = math.exp(-((x / 32.0) ** 2))
         dz_h = 3.40 * g - 1.35 * (1.0 - g)
         slope_h = -(3.40 + 1.35) * (2.0 * x / (32.0 * 32.0)) * g
-        dx_h = -z * slope_h * 0.55
-        sk_hog.data[idx].co = Vector((x + dx_h, y, z + dz_h))
-        # C2 V-bend sag past yield: midships drops -3.80m while bow/stern pitch UP 9.5deg seamlessly into f=1704 snap!
+        sk_hog.data[idx].co = Vector((x - z * slope_h * 0.55, y, z + dz_h))
         dist_h = math.hypot(x, r_hinge)
         dz_s = -3.80 + (dist_h - r_hinge) * v_tan
         slope_s = (x / dist_h) * v_tan
-        dx_s = -z * slope_s * 0.62
-        sk_sag.data[idx].co = Vector((x + dx_s, y, z + dz_s))
-    return sk_hog, sk_sag
+        sk_sag.data[idx].co = Vector((x - z * slope_s * 0.62, y, z + dz_s))
+        # Localized structural steel buckling crease right at X=0 (f=1660..1703)
+        cw = math.exp(-((x / 1.45) ** 2)) * C.clamp(1.0 - max(0.0, z - 6.5) / 5.5, 0.0, 1.0)
+        wrinkle = 0.24 * math.sin(z * 1.85 + x * 1.4) + 0.14 * math.cos(z * 3.1)
+        in_y = -math.copysign(0.42 * cw * (0.65 + 0.35 * math.sin(z * 2.2)), y) if abs(y) > 0.2 else 0.0
+        sk_cr.data[idx].co = Vector((x + 0.16 * cw * math.sin(z * 2.4), y + in_y, z - (0.38 - wrinkle) * cw))
+    return sk_hog, sk_sag, sk_cr
 
 
-def _build_keel_spine_bm(x_lo: float, x_hi: float, include_bezel: bool = True) -> tuple[Any, Any]:
-    """Build dark parkerized steel I-beam keel girder, transverse bulkheads & CNC cutaway bezel."""
+def _build_keel_spine_bm(x_lo: float, x_hi: float) -> Any:
+    """Build compact interior steel I-beam keel girder strictly inside red hull (Y=0, sy<=1.8, Z=1.8..3.6)."""
     bm_beam = bmesh.new()
-    span = x_hi - x_lo
-    x_ctr = 0.5 * (x_lo + x_hi)
-    # Main longitudinal steel I-beam keel spine (lower/upper flange + center web)
-    for zc, sy, sz in ((0.92, 2.30, 0.34), (3.32, 2.30, 0.34), (2.12, 0.42, 2.25)):
-        SNAP.add_box(bm_beam, (x_ctr, -1.95, zc), (span, sy, sz))
-    # Longitudinal mid-web stiffener stringer
-    SNAP.add_box(bm_beam, (x_ctr, -2.50, 2.12), (span, 0.55, 0.24))
-    # Transverse structural frames / bulkheads spaced every 2.40m
-    k = math.ceil(x_lo / 2.40) * 2.40
+    span, x_ctr = x_hi - x_lo, 0.5 * (x_lo + x_hi)
+    # Main longitudinal steel I-beam keel spine (lower/upper flange + center web + stiffener)
+    for zc, sy, sz in ((1.96, 1.64, 0.28), (3.44, 1.64, 0.28), (2.70, 0.36, 1.38), (2.70, 0.88, 0.22)):
+        SNAP.add_box(bm_beam, (x_ctr, 0.0, zc), (span, sy, sz))
+    # Compact transverse structural frames strictly sy <= 1.72 inside red hull skin
+    k = math.ceil(x_lo / 1.25) * 1.25
     while k <= x_hi + 0.05:
-        if abs(k) > 0.35:
-            SNAP.add_box(bm_beam, (k, -1.55, 2.15), (0.26, 4.40, 3.45))
-        k += 2.40
-    # Dark interior backing bulkhead plate (prevents any see-through)
-    SNAP.add_box(bm_beam, (x_ctr, 0.45, 2.18), (span + 0.4, 0.40, 4.20))
-    if include_bezel:
-        # Flush recessed CNC cutaway frame (+0.55m inward in Y inside red hull skin — ZERO proud drop-shadow!)
-        SNAP.add_box(bm_beam, (x_ctr, -1.90, WIN_Z0 - 0.02), (span + 0.20, 0.68, 0.18))
-        SNAP.add_box(bm_beam, (x_ctr, -5.03, WIN_Z1 + 0.02), (span + 0.20, 0.80, 0.20))
-        slant_x = math.atan2(3.13, WIN_Z1 - WIN_Z0)
-        slant_h = math.hypot(3.13, WIN_Z1 - WIN_Z0)
-        for x_post in (x_lo, x_hi):
-            if abs(x_post) > 1.0:
-                SNAP.add_box(bm_beam, (x_post, -3.47, 0.5 * (WIN_Z0 + WIN_Z1)), (0.24, 0.50, slant_h), rot_x=slant_x)
+        if abs(k) > 0.30:
+            SNAP.add_box(bm_beam, (k, 0.0, 2.70), (0.22, 1.72, 1.72))
+        k += 1.25
+    SNAP.add_box(bm_beam, (x_ctr, 0.38, 2.70), (span + 0.1, 0.28, 1.76))
+    return bm_beam
 
-    # Flush central structural stress-zone overlay (shaded by smooth exp(-(x/2.2)^2) deep amber gradient)
-    bm_stress = bmesh.new()
-    sx0, sx1 = max(x_lo, -4.4), min(x_hi, 4.4)
-    if sx1 > sx0 + 0.2:
-        sc, ss = 0.5 * (sx0 + sx1), sx1 - sx0
-        for zc, sy, sz in ((0.92, 2.34, 0.36), (3.32, 2.34, 0.36), (2.12, 0.46, 2.28)):
-            SNAP.add_box(bm_stress, (sc, -1.96, zc), (ss, sy, sz))
-    return bm_beam, bm_stress
+
+def _build_yield_stress_band(src_mesh: Any, mat: Any, col: Any, parent: Any) -> Any:
+    """Build hull-conforming localized molten-amber structural yield stress band around X=0 (f=1660..1703)."""
+    bm = bmesh.new()
+    bm.from_mesh(src_mesh)
+    to_del = [f for f in bm.faces if abs(f.calc_center_median().x) > 4.6 or f.calc_center_median().z > 7.8]
+    if to_del:
+        bmesh.ops.delete(bm, geom=to_del, context="FACES")
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * 0.065
+        v.co.z -= 0.04
+    for f in bm.faces:
+        f.material_index = 0
+    obj = SNAP.create_bmesh_obj("Intact_Keel_YieldBand", bm, [mat], col, parent, edge_split=False)
+    obj.visible_shadow = False
+    return obj
 
 
 def _build_split_half(src_mesh: Any, name: str, keep_bow: bool, mats: dict[str, Any], col: Any, parent: Any) -> Any:
@@ -207,39 +185,31 @@ def build_hero_warship(col: Any, mats: dict[str, Any], local_roots: dict[str, An
         bmesh.ops.delete(bm_int, geom=stray, context="FACES")
     bm_int.to_mesh(raw_ship.data)
     intact_hull = SNAP.create_bmesh_obj("Destroyer_Intact_Hull", bm_int, [mats["hull_grey"], mats["hull_red_antifoul"], mats["hull_boottop"]], col, intact_root, edge_split=True)
-    hog_h, sag_h = _add_elastic_flex_shape_keys(intact_hull)
+    hog_h, sag_h, cr_h = _add_elastic_flex_shape_keys(intact_hull)
 
-    bm_ik, bm_is = _build_keel_spine_bm(WIN_X0, WIN_X1, include_bezel=False)
-    intact_keel = SNAP.create_bmesh_obj("Intact_Keel_IBeam", bm_ik, [mats["keel_steel"]], col, intact_root, edge_split=True)
-    intact_keel.visible_shadow = False
-    intact_keel.hide_render = intact_keel.hide_viewport = True
-    intact_stress = SNAP.create_bmesh_obj("Intact_Keel_Stress", bm_is, [mats["gold_highlight"]], col, intact_root, edge_split=True)
-    intact_stress.visible_shadow = False
-    intact_stress.hide_render = intact_stress.hide_viewport = True
-    hog_k, sag_k = _add_elastic_flex_shape_keys(intact_keel)
-    hog_s, sag_s = _add_elastic_flex_shape_keys(intact_stress)
+    # Localized molten-amber diegetic structural yield stress band + buckling crease at X=0 (f=1660..1703)
+    yield_band = _build_yield_stress_band(raw_ship.data, mats["gold_highlight"], col, intact_root)
+    hog_y, sag_y, cr_y = _add_elastic_flex_shape_keys(yield_band)
     intact_screws, prop_mesh = _build_stern_propellers(col, mats, intact_root, "Intact")
 
-    # 2. Fractured Bow & Stern Halves (f = 1704..1920) with buckled torn plates & glowing snapped girders
+    # 2. Fractured Bow & Stern Halves (f = 1704..1920) with asymmetric torn plates & interior keel I-beams (X in 0.25..2.80)
     bow_hull = _build_split_half(raw_ship.data, "Destroyer_Bow_Hull", True, mats, col, bow_root)
     stern_hull = _build_split_half(raw_ship.data, "Destroyer_Stern_Hull", False, mats, col, stern_root)
     raw_mesh = raw_ship.data
     bpy.data.objects.remove(raw_ship, do_unlink=True)
     bpy.data.meshes.remove(raw_mesh)
 
-    bm_bk, bm_bs = _build_keel_spine_bm(0.25, WIN_X1, include_bezel=False)
-    bm_sk, bm_ss = _build_keel_spine_bm(WIN_X0, -0.25, include_bezel=False)
+    bm_bk = _build_keel_spine_bm(0.25, 2.80)
+    bm_sk = _build_keel_spine_bm(-2.80, -0.25)
     snap_screws, _ = _build_stern_propellers(col, mats, stern_root, "Snap", shared_mesh=prop_mesh)
     bow_objs = [
         bow_hull,
         SNAP.create_bmesh_obj("Bow_Keel_IBeam", bm_bk, [mats["keel_steel"]], col, bow_root, edge_split=True),
-        SNAP.create_bmesh_obj("Bow_Keel_Stress", bm_bs, [mats["gold_highlight"]], col, bow_root, edge_split=True),
         *SNAP.build_fracture_bulkhead_and_girders("Bow", +1.0, mats, col, bow_root),
     ]
     stern_objs = [
         stern_hull,
         SNAP.create_bmesh_obj("Stern_Keel_IBeam", bm_sk, [mats["keel_steel"]], col, stern_root, edge_split=True),
-        SNAP.create_bmesh_obj("Stern_Keel_Stress", bm_ss, [mats["gold_highlight"]], col, stern_root, edge_split=True),
         *SNAP.build_fracture_bulkhead_and_girders("Stern", -1.0, mats, col, stern_root),
         *snap_screws,
     ]
@@ -259,24 +229,27 @@ def build_hero_warship(col: Any, mats: dict[str, Any], local_roots: dict[str, An
         ld.energy = e_l
         ld.keyframe_insert("energy", frame=fi_l)
 
-    # Animate intact elastic hog/sag (f<1704) + snapped dramatic 21deg+ V-sink (f>=1704)
+    # Animate intact elastic hog/sag (f<1704) + pre-snap buckling crease + snapped dramatic 21deg+ V-sink (f>=1704)
     snap_f = int(C.EV["keel_snap"])
     kfs = SA.collect_adaptive_keyframes(
         total_frames=C.TOTAL_FRAMES, hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES, base_step=5,
         dense_windows=((C.EV["warhead_detonate"] - 2, C.EV["bubble_heave_peak"] + 16),
                        (C.EV["water_hammer_jet"] - 4, C.EV["hull_whip_impact"] + 30),
-                       (snap_f - 4, snap_f + 48)),
+                       (1658, snap_f + 48)),
     )
     for fi in kfs:
-        st = C.ship_hull_state(float(fi))
+        ff = float(fi)
+        st = C.ship_hull_state(ff)
+        crease_u = C.smoothstep(1660.0, 1702.0, ff) if fi < snap_f else 0.0
         intact_root.location = Vector((0.0, 0.0, KEEL_PIVOT_Z + float(st["heave_z"])))
         intact_root.keyframe_insert("location", frame=fi)
         bay_light.location = Vector((0.0, -3.4, 2.18 + 3.40 * float(st["hog_u"]) - 3.80 * float(st["sag_u"])))
         bay_light.keyframe_insert("location", frame=fi)
-        for hk, sk in ((hog_h, sag_h), (hog_k, sag_k), (hog_s, sag_s)):
-            hk.value, sk.value = float(st["hog_u"]), float(st["sag_u"])
+        for hk, sk, ck in ((hog_h, sag_h, cr_h), (hog_y, sag_y, cr_y)):
+            hk.value, sk.value, ck.value = float(st["hog_u"]), float(st["sag_u"]), crease_u
             hk.keyframe_insert("value", frame=fi)
             sk.keyframe_insert("value", frame=fi)
+            ck.keyframe_insert("value", frame=fi)
 
         bx, by, bz = st["bow_loc"]
         sx, sy, sz = st["stern_loc"]
@@ -292,16 +265,17 @@ def build_hero_warship(col: Any, mats: dict[str, Any], local_roots: dict[str, An
             sc.rotation_euler = Euler(((1.0 if idx == 0 else -1.0) * t_s * 3.8, 0.0, 0.0), "XYZ")
             sc.keyframe_insert("rotation_euler", frame=fi)
 
-    # Animate diegetic keel stress glow node ONLY during hogging/whipping/snapping
+    # Animate localized diegetic pre-snap keel stress glow node ONLY during f=1660..1703
     stress_mat = mats.get("gold_highlight")
     stress_node = stress_mat.node_tree.nodes.get("StressGlowFactor") if stress_mat else None
     if stress_node is not None:
-        for fi in sorted(set(range(1, C.TOTAL_FRAMES + 1, 12)) | {1, 785, 975, 1290, 1440, 1625, 1704, 1740, 1840, C.TOTAL_FRAMES}):
+        for fi in sorted({1, 1655, 1660, 1672, 1684, 1696, 1700, 1703, 1704, 1740, 1840, C.TOTAL_FRAMES}):
             stress_node.outputs[0].default_value = C.keel_stress_glow(float(fi))
             stress_node.outputs[0].keyframe_insert("default_value", frame=fi)
 
     for o in [intact_hull, *intact_screws]:
         SA.keyframe_visibility(o, [(1, snap_f - 1)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(yield_band, [(1660, snap_f - 1)], total_frames=C.TOTAL_FRAMES)
     for o in [*bow_objs, *stern_objs]:
         SA.keyframe_visibility(o, [(snap_f, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
     return {

@@ -181,45 +181,43 @@ def _build_glow_vfx(
 
 
 def _build_c4_detonation() -> bpy.types.Material:
-    """Blinding white-gold core (Em=60) -> AgX molten amber fire (Em=26) + pure black soot & dot(N,I)^2.4 edges."""
+    """Blinding white-gold core -> AgX molten amber fire + volcanic-black soot with smooth organic feathered edges."""
     mat, nt, out = new_mat("Mat_Claymore_C4_Detonation")
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.15, 1.15, 1.25)), 2.8, 0.28, 5.6, detail=7.0, rough=0.64, dist=1.15)
+    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.10, 1.10, 1.20)), 2.4, 0.22, 4.8, detail=6.0, rough=0.58, dist=0.82)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     dot_ni = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    edge_f = math_n(nt, "POWER", dot_ni, v1=2.4, clamp=True)
-    fire_m = map_range(nt, turb, 0.44, 0.72, 0.0, 1.0, "SMOOTHSTEP")
-    hot_m = map_range(nt, turb, 0.54, 0.84, 0.0, 1.0, "SMOOTHSTEP")
+    edge_f = math_n(nt, "POWER", dot_ni, v1=2.8, clamp=True)
+    fire_m = map_range(nt, turb, 0.42, 0.74, 0.0, 1.0, "SMOOTHSTEP")
+    hot_m = map_range(nt, turb, 0.54, 0.86, 0.0, 1.0, "SMOOTHSTEP")
     core_m = map_range(nt, math_n(nt, "MULTIPLY", hot_m, edge_f, clamp=True), 0.58, 0.88, 0.0, 1.0, "SMOOTHSTEP")
-    soot_cut = map_range(nt, turb, 0.45, 0.56, 0.0, 1.0, "SMOOTHSTEP")
-
+    soot_cut = map_range(nt, turb, 0.42, 0.58, 0.0, 1.0, "SMOOTHSTEP")
     soot = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", turb, (0.004, 0.004, 0.004, 1.0), (0.008, 0.007, 0.007, 1.0)), soot.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", turb, (0.004, 0.004, 0.004, 1.0), (0.009, 0.008, 0.008, 1.0)), soot.inputs["Base Color"])
     set_bsdf(soot, ((("Roughness",), 0.98), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.005), (("Sheen Weight",), 0.0)))
     val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "C4_Detonation_Strength", 26.0
     em_c = mix_n(nt, "RGBA", hot_m, (1.0, 0.36, 0.006, 1.0), (1.0, 0.66, 0.025, 1.0))
     em_hi = mix_n(nt, "RGBA", core_m, (1.0, 0.66, 0.025, 1.0), (1.0, 0.96, 0.65, 1.0), a_sock=em_c)
     em_str = math_n(nt, "ADD", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, edge_f, clamp=True), val.outputs[0]), math_n(nt, "MULTIPLY", core_m, v1=34.0))
     em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(em_hi, em.inputs["Color"]); nt.links.new(em_str, em.inputs["Strength"])
-
     m_sf, tr, m_tr = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(soot_cut, m_sf.inputs["Fac"]); nt.links.new(soot.outputs["BSDF"], m_sf.inputs[1]); nt.links.new(em.outputs["Emission"], m_sf.inputs[2])
-    op = map_range(nt, math_n(nt, "MULTIPLY", edge_f, map_range(nt, turb, 0.22, 0.68, 0.30, 1.0, "SMOOTHSTEP"), clamp=True), 0.05, 0.56, 0.0, 0.96, "SMOOTHSTEP")
+    op = map_range(nt, math_n(nt, "MULTIPLY", edge_f, map_range(nt, turb, 0.24, 0.72, 0.32, 1.0, "SMOOTHSTEP"), clamp=True), 0.06, 0.72, 0.0, 0.94, "SMOOTHSTEP")
     nt.links.new(op, m_tr.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], m_tr.inputs[1]); nt.links.new(m_sf.outputs["Shader"], m_tr.inputs[2])
     shadow_bypass(nt, m_tr.outputs["Shader"], out)
     return mat
 
 
 def _build_c4_soot() -> bpy.types.Material:
-    """True volcanic-black charcoal blast soot (`0.004..0.008`, `Spec=0.005`, `dot_ni^2.4`, ember veins)."""
+    """Volcanic-black charcoal blast soot with smooth feathered rolling edges & ember veins."""
     mat, nt, out = new_mat("Mat_Claymore_C4_Soot")
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.15, 1.15, 1.25)), 2.4, 0.24, 5.2, detail=6.0, rough=0.66, dist=1.05)
+    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.10, 1.10, 1.20)), 2.2, 0.20, 4.6, detail=5.5, rough=0.60, dist=0.80)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     dot_ni = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    op = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.4, clamp=True), map_range(nt, turb, 0.24, 0.74, 0.16, 0.94, "SMOOTHSTEP"), clamp=True)
+    op = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.8, clamp=True), map_range(nt, turb, 0.26, 0.76, 0.14, 0.92, "SMOOTHSTEP"), clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, turb, 0.30, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.004, 0.004, 0.004, 1.0), (0.008, 0.007, 0.007, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, turb, 0.30, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.004, 0.004, 0.004, 1.0), (0.009, 0.008, 0.008, 1.0)), bsdf.inputs["Base Color"])
     set_bsdf(bsdf, ((("Roughness",), 0.98), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.005), (("Sheen Weight",), 0.0), (("Emission Color", "Emission"), (1.0, 0.34, 0.006, 1.0))))
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, turb, 0.76, 0.93, 0.0, 1.0, "SMOOTHSTEP"), v1=11.0), bsdf.inputs["Emission Strength"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, turb, 0.78, 0.94, 0.0, 1.0, "SMOOTHSTEP"), v1=10.0), bsdf.inputs["Emission Strength"])
     tr, m1 = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(op, m1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], m1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m1.inputs[2])
     shadow_bypass(nt, m1.outputs["Shader"], out)
@@ -227,33 +225,31 @@ def _build_c4_soot() -> bpy.types.Material:
 
 
 def _build_c4_shock_ring(mine_root: Any) -> bpy.types.Material:
-    """High-contrast supersonic C-4 shock ring (`band=2.4mm`, `Em=22`) + rich charred-orange reaction wake."""
+    """High-energy amber-gold supersonic C-4 detonation wave front (`band=6.2mm`, `Em=34`) + ionized reaction wake."""
     mat, nt, out = new_mat("Mat_Claymore_C4_ShockRing")
     pos = obj_vec(nt, mine_root)
-    cap_tip = (C.CAP_POS[0] - 0.002, C.CAP_POS[1], C.CAP_POS[2] - 0.022)
+    cap_tip = (C.CAP_POS[0] - 0.001, C.CAP_POS[1], C.CAP_POS[2] - 0.024)
     dist_raw = vmath(nt, "LENGTH", vmath(nt, "SUBTRACT", pos, vec1=cap_tip))
-    t_lo = noise(nt, pos, 58.0, detail=5.0, rough=0.60, dist=0.45).outputs["Fac"]
-    t_hi = noise(nt, pos, 135.0, detail=6.0, rough=0.68, dist=0.35).outputs["Fac"]
-    dist_j = math_n(nt, "ADD", dist_raw, math_n(nt, "ADD", map_range(nt, t_lo, 0.0, 1.0, -0.0018, 0.0018), map_range(nt, t_hi, 0.0, 1.0, -0.0011, 0.0011)))
+    warp = domain_warped_noise(nt, pos, 42.0, 0.003, 115.0, detail=6.0, rough=0.66, dist=0.55)
+    dist_j = math_n(nt, "ADD", dist_raw, map_range(nt, warp, 0.0, 1.0, -0.0034, 0.0034))
     rad_v, str_v = nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeValue")
-    rad_v.name, rad_v.outputs[0].default_value = "Shock_Radius", 0.046
-    str_v.name, str_v.outputs[0].default_value = "Shock_Ring_Strength", 22.0
+    rad_v.name, rad_v.outputs[0].default_value = "Shock_Radius", 0.054
+    str_v.name, str_v.outputs[0].default_value = "Shock_Ring_Strength", 34.0
     dr = math_n(nt, "SUBTRACT", dist_j, rad_v.outputs[0])
-    ring_band = map_range(nt, math_n(nt, "ABSOLUTE", dr), 0.0, 0.0024, 1.0, 0.0, "SMOOTHSTEP")
-    ring_core = map_range(nt, math_n(nt, "ABSOLUTE", dr), 0.0, 0.00095, 1.0, 0.0, "SMOOTHSTEP")
-    frac_n = noise(nt, pos, 150.0, detail=7.0, rough=0.72, dist=0.55).outputs["Fac"]
-    wake_env = math_n(nt, "MULTIPLY", map_range(nt, dr, -0.16, -0.0024, 0.14, 0.42, "SMOOTHSTEP"), map_range(nt, dr, -0.0024, 0.0010, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    wake_dark = math_n(nt, "MULTIPLY", wake_env, map_range(nt, frac_n, 0.22, 0.78, 0.25, 1.0, "SMOOTHSTEP"), clamp=True)
-    trail_env = math_n(nt, "MULTIPLY", map_range(nt, dr, -0.028, -0.0022, 0.0, 0.44, "SMOOTHSTEP"), map_range(nt, dr, -0.0022, 0.0006, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    wake_glow = math_n(nt, "MULTIPLY", trail_env, map_range(nt, frac_n, 0.44, 0.84, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-
+    ring_band = map_range(nt, math_n(nt, "ABSOLUTE", dr), 0.0, 0.0062, 1.0, 0.0, "SMOOTHSTEP")
+    ring_core = map_range(nt, math_n(nt, "ABSOLUTE", dr), 0.0, 0.0020, 1.0, 0.0, "SMOOTHSTEP")
+    frac_n = noise(nt, pos, 145.0, detail=7.0, rough=0.72, dist=0.60).outputs["Fac"]
+    wake_env = math_n(nt, "MULTIPLY", map_range(nt, dr, -0.18, -0.004, 0.20, 0.56, "SMOOTHSTEP"), map_range(nt, dr, -0.004, 0.0012, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    wake_dark = math_n(nt, "MULTIPLY", wake_env, map_range(nt, frac_n, 0.22, 0.78, 0.28, 1.0, "SMOOTHSTEP"), clamp=True)
+    trail_env = math_n(nt, "MULTIPLY", map_range(nt, dr, -0.042, -0.003, 0.0, 0.68, "SMOOTHSTEP"), map_range(nt, dr, -0.003, 0.0008, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    wake_glow = math_n(nt, "MULTIPLY", trail_env, map_range(nt, frac_n, 0.34, 0.84, 0.22, 1.0, "SMOOTHSTEP"), clamp=True)
     char_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(char_bsdf, ((("Base Color",), (0.018, 0.009, 0.004, 1.0)), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.03)))
+    set_bsdf(char_bsdf, ((("Base Color",), (0.015, 0.008, 0.004, 1.0)), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.03)))
     tr, mx_w = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(math_n(nt, "MULTIPLY", wake_dark, map_range(nt, str_v.outputs[0], 0.0, 4.0, 0.0, 1.0)), mx_w.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx_w.inputs[1]); nt.links.new(char_bsdf.outputs["BSDF"], mx_w.inputs[2])
-    col_mid = mix_n(nt, "RGBA", ring_band, (1.0, 0.30, 0.004, 1.0), AMBER_GOLD)
-    col_hi = mix_n(nt, "RGBA", ring_core, AMBER_GOLD, (1.0, 0.92, 0.45, 1.0), a_sock=col_mid)
+    col_mid = mix_n(nt, "RGBA", ring_band, (1.0, 0.32, 0.005, 1.0), AMBER_GOLD)
+    col_hi = mix_n(nt, "RGBA", ring_core, AMBER_GOLD, (1.0, 0.96, 0.58, 1.0), a_sock=col_mid)
     em, add_sh = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader"); nt.links.new(col_hi, em.inputs["Color"])
     nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "ADD", ring_band, wake_glow, clamp=True), str_v.outputs[0]), em.inputs["Strength"])
     nt.links.new(mx_w.outputs["Shader"], add_sh.inputs[0]); nt.links.new(em.outputs["Emission"], add_sh.inputs[1])
@@ -262,7 +258,7 @@ def _build_c4_shock_ring(mine_root: Any) -> bpy.types.Material:
 
 
 def _build_optical_ring() -> bpy.types.Material:
-    """Delicate ultra-feathered supersonic shock-arc shimmer ONLY at leading lip (`uv_y 0.93..0.99`, `wake=0`, `Facing^3.4`)."""
+    """Delicate ultra-feathered supersonic shock-arc shimmer ONLY at leading lip (`uv_y 0.93..0.99`, `Facing^3.4`)."""
     mat, nt, out = new_mat("Mat_Claymore_OpticalShockRing")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
@@ -272,25 +268,25 @@ def _build_optical_ring() -> bpy.types.Material:
     rim = math_n(nt, "POWER", lw.outputs["Facing"], v1=3.4, clamp=True)
     wisp = domain_warped_noise(nt, obj_vec(nt, None, (2.4, 4.5, 4.5)), 5.0, 0.12, 12.0, detail=5.0, rough=0.58, dist=0.70)
     sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", lip, rim, clamp=True), map_range(nt, wisp, 0.28, 0.84, 0.35, 1.0, "SMOOTHSTEP"), clamp=True)
-    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Optical_Ring_Strength", 1.6
+    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Optical_Ring_Strength", 1.5
     col = mix_n(nt, "RGBA", lip, (0.58, 0.78, 1.0, 1.0), (1.0, 0.94, 0.80, 1.0))
     _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
     return mat
 
 
 def _build_ball_streak() -> bpy.types.Material:
-    """Razor-sharp incandescent steel-ball glints + tapered supersonic Mach vapor/spark streaks (`Em=12.5`)."""
+    """Wispy translucent Mach vapor tail + razor-tight metallic silver-amber leading tip glint (NO white bristle wall)."""
     mat, nt, out = new_mat("Mat_Claymore_Ball_Streak")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     uv_y = sep.outputs["Y"]
-    tail = math_n(nt, "POWER", map_range(nt, uv_y, 0.06, 0.92, 0.0, 1.0, "SMOOTHSTEP"), v1=2.2, clamp=True)
-    glint_hd = map_range(nt, uv_y, 0.84, 0.995, 0.0, 1.0, "SMOOTHSTEP")
-    wisp = noise(nt, obj_vec(nt, None, (1.5, 18.0, 18.0)), 16.0, detail=4.0, rough=0.55).outputs["Fac"]
-    body = math_n(nt, "MULTIPLY", tail, map_range(nt, wisp, 0.25, 0.84, 0.35, 1.0, "SMOOTHSTEP"), clamp=True)
-    sig = math_n(nt, "MULTIPLY", math_n(nt, "ADD", math_n(nt, "MULTIPLY", body, v1=0.28), glint_hd, clamp=True), _facing_core(nt, 0.44, 1.30), clamp=True)
-    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Ball_Streak_Strength", 12.5
-    col = mix_n(nt, "RGBA", glint_hd, (0.82, 0.86, 0.92, 1.0), (1.0, 0.92, 0.62, 1.0))
+    tail = math_n(nt, "POWER", map_range(nt, uv_y, 0.12, 0.92, 0.0, 1.0, "SMOOTHSTEP"), v1=3.4, clamp=True)
+    glint_hd = map_range(nt, uv_y, 0.90, 0.996, 0.0, 1.0, "SMOOTHSTEP")
+    wisp = noise(nt, obj_vec(nt, None, (1.5, 18.0, 18.0)), 18.0, detail=4.0, rough=0.58).outputs["Fac"]
+    body = math_n(nt, "MULTIPLY", tail, map_range(nt, wisp, 0.32, 0.86, 0.18, 0.90, "SMOOTHSTEP"), clamp=True)
+    sig = math_n(nt, "MULTIPLY", math_n(nt, "ADD", math_n(nt, "MULTIPLY", body, v1=0.14), glint_hd, clamp=True), _facing_core(nt, 0.44, 1.55), clamp=True)
+    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Ball_Streak_Strength", 5.8
+    col = mix_n(nt, "RGBA", glint_hd, (0.50, 0.58, 0.70, 1.0), (1.0, 0.88, 0.52, 1.0))
     _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
     return mat
 
@@ -321,14 +317,17 @@ def _build_feathered_plume(
 
 
 def _build_normal_vector_ray() -> bpy.types.Material:
-    """Bold luminous cyan-gold 60-deg surface-normal ray (`Em=5.5`, shadow bypass)."""
+    """Sleek translucent glowing golden-amber -> electric-cyan Fresnel trajectory beams (100% shadow bypass)."""
     mat, nt, out = new_mat("Mat_Claymore_Normal_Vector_Ray")
-    pulse = noise(nt, obj_vec(nt, None, (6.0, 2.0, 2.0)), 6.0, detail=3.0, rough=0.48).outputs["Fac"]
+    tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
+    u_ax = sep.outputs["X"]
     lw, val = nt.nodes.new("ShaderNodeLayerWeight"), nt.nodes.new("ShaderNodeValue")
-    lw.inputs["Blend"].default_value, val.name, val.outputs[0].default_value = 0.42, "Normal_Vector_Strength", 5.5
-    core = math_n(nt, "MULTIPLY", map_range(nt, lw.outputs["Facing"], 0.0, 1.0, 0.95, 0.34, "SMOOTHSTEP"), map_range(nt, pulse, 0.20, 0.85, 0.82, 1.0, "SMOOTHSTEP"), clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, lw.outputs["Facing"], 0.12, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.86, 0.34, 1.0), (0.06, 0.82, 1.0, 1.0))
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", core, val.outputs[0]), out)
+    lw.inputs["Blend"].default_value, val.name, val.outputs[0].default_value = 0.45, "Normal_Vector_Strength", 6.2
+    fres = map_range(nt, lw.outputs["Facing"], 0.0, 1.0, 0.28, 1.0, "SMOOTHSTEP")
+    ax_fade = math_n(nt, "MULTIPLY", map_range(nt, u_ax, 0.0, 0.08, 0.65, 1.0, "SMOOTHSTEP"), map_range(nt, u_ax, 0.88, 1.0, 1.0, 0.72, "SMOOTHSTEP"), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, u_ax, 0.05, 0.62, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.78, 0.22, 1.0), (0.06, 0.86, 1.0, 1.0))
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fres, ax_fade, clamp=True), val.outputs[0]), out)
     return mat
 
 
@@ -336,14 +335,12 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
     """Build all 11 AgX-calibrated, 100% shadow-bypassed VFX materials for Episode #13."""
     mine_root = pick_root(local_roots, "mine", "hero", "stage")
     return {
-        "wire_pulse": _build_glow_vfx("Mat_Claymore_Wire_Pulse", "Wire_Pulse_Strength", (8.0, 2.5, 2.5), 10.0, 0.05, 26.0, 0.44, 1.65, 11.5, CYAN_ELECTRIC, AMBER_GOLD, CYAN_HOT),
-        "cap_flash": _build_glow_vfx("Mat_Claymore_Cap_Flash", "Cap_Flash_Strength", (5.0, 5.0, 5.0), 12.0, 0.06, 28.0, 0.48, 2.20, 18.0, AMBER_DEEP, AMBER_GOLD, AMBER_CORE),
-        "c4_detonation": _build_c4_detonation(),
-        "c4_soot": _build_c4_soot(),
-        "c4_shock_ring": _build_c4_shock_ring(mine_root),
-        "optical_ring": _build_optical_ring(),
+        "wire_pulse": _build_glow_vfx("Mat_Claymore_Wire_Pulse", "Wire_Pulse_Strength", (8.0, 2.5, 2.5), 10.0, 0.05, 26.0, 0.44, 1.65, 14.5, CYAN_ELECTRIC, AMBER_GOLD, CYAN_HOT),
+        "cap_flash": _build_glow_vfx("Mat_Claymore_Cap_Flash", "Cap_Flash_Strength", (5.0, 5.0, 5.0), 12.0, 0.06, 28.0, 0.48, 2.20, 22.0, AMBER_DEEP, AMBER_GOLD, AMBER_CORE),
+        "c4_detonation": _build_c4_detonation(), "c4_soot": _build_c4_soot(),
+        "c4_shock_ring": _build_c4_shock_ring(mine_root), "optical_ring": _build_optical_ring(),
         "ball_streak": _build_ball_streak(),
-        "backblast_gas": _build_feathered_plume("Mat_Claymore_Backblast_Gas", "Backblast_Opacity", (1.2, 1.6, 1.6), (0.095, 0.085, 0.072, 1.0), (0.34, 0.28, 0.20, 1.0), 1.9, 0.62, 1.40),
+        "backblast_gas": _build_feathered_plume("Mat_Claymore_Backblast_Gas", "Backblast_Opacity", (1.2, 1.6, 1.6), (0.095, 0.085, 0.072, 1.0), (0.34, 0.28, 0.20, 1.0), 2.1, 0.54, 1.25),
         "ground_dust": _build_feathered_plume("Mat_Claymore_Ground_Dust", "Ground_Dust_Opacity", (1.6, 1.6, 1.8), (0.12, 0.085, 0.050, 1.0), (0.30, 0.21, 0.12, 1.0), 2.2, 0.42, 0.15),
         "wood_splinter_dust": _build_feathered_plume("Mat_Claymore_Wood_Splinter_Dust", "Dust_Opacity", (1.8, 1.8, 2.0), (0.24, 0.16, 0.09, 1.0), (0.48, 0.36, 0.21, 1.0), 2.3, 0.38, 0.0),
         "normal_vector_ray": _build_normal_vector_ray(),

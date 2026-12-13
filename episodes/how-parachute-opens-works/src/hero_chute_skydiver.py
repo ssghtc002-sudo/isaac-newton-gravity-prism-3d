@@ -66,41 +66,42 @@ def _pose_mpfb_frame(rig: Any, f: int, dep: dict[str, float], st: dict[str, floa
     mc.set_bone_char_rot(rig, "neck01", neck_rx, 0.0, head_rz * 0.4, frame=f)
     mc.set_bone_char_rot(rig, "head", head_rx, 0.0, head_rz * 0.6, frame=f)
 
-    # 2. Arms: boxman freefall -> ripcord yank -> 20-G jolt -> natural INWARD riser reach (1134/1344) -> firm toggle grip (1488/1656)
+    # 2. Arms: boxman freefall -> BOC ripcord yank -> 20-G jolt -> natural INWARD riser reach (1134/1344) -> toggle grip (1488/1656)
     flutter = 2.4 * math.sin(t_s * 9.0) * (1.0 - 0.85 * hang_u)
     l_ua_ff, l_la_ff = (-36.0 + flutter, -34.0, -18.0), (-54.0, 0.0, -32.0)
     l_ua_jolt, l_la_jolt = (16.0 + 8.0 * snap_pulse, -18.0, -10.0), (-26.0, 0.0, -14.0)
-    l_ua_hang, l_la_hang = (-114.0, 12.0, -12.0), (-58.0, 8.0, 26.0)
-    l_ua_tog, l_la_tog = (-94.0, 10.0, -8.0), (-72.0, 10.0, 24.0)
+    l_ua_hang, l_la_hang = (-96.0, -26.0, -8.0), (-42.0, -6.0, 4.0)
+    l_ua_tog, l_la_tog = (-70.0, -24.0, -10.0), (-60.0, -6.0, 4.0)
     l_ua_mid = tuple(C.lerp(C.lerp(l_ua_ff[i], l_ua_jolt[i], jolt), l_ua_hang[i], hang_u) for i in range(3))
     l_la_mid = tuple(C.lerp(C.lerp(l_la_ff[i], l_la_jolt[i], jolt), l_la_hang[i], hang_u) for i in range(3))
     mc.apply_arm_with_clavicle(rig, "L", tuple(C.lerp(l_ua_mid[i], l_ua_tog[i], toggle_u) for i in range(3)), tuple(C.lerp(l_la_mid[i], l_la_tog[i], toggle_u) for i in range(3)), frame=f)
 
     r_ua_ff, r_la_ff = (-36.0 - flutter, 34.0, 18.0), (-54.0, 0.0, 32.0)
-    r_ua_rip = (C.lerp(22.0, -6.0, pull), C.lerp(12.0, 34.0, pull), C.lerp(-16.0, 8.0, pull))
-    r_la_rip = (C.lerp(-78.0, -46.0, pull), C.lerp(10.0, 4.0, pull), C.lerp(24.0, 14.0, pull))
+    r_ua_rip = (C.lerp(36.0, 6.0, pull), C.lerp(-52.0, 18.0, pull), C.lerp(-18.0, 12.0, pull))
+    r_la_rip = (C.lerp(-52.0, -36.0, pull), C.lerp(4.0, 2.0, pull), C.lerp(-24.0, 14.0, pull))
     r_ua_b1 = tuple(C.lerp(r_ua_ff[i], r_ua_rip[i], reach) for i in range(3))
     r_la_b1 = tuple(C.lerp(r_la_ff[i], r_la_rip[i], reach) for i in range(3))
     r_ua_jolt, r_la_jolt = (16.0 - 8.0 * snap_pulse, 18.0, 10.0), (-26.0, 0.0, 14.0)
-    r_ua_hang, r_la_hang = (-114.0, -12.0, 12.0), (-58.0, -8.0, -26.0)
-    r_ua_tog, r_la_tog = (-94.0, -10.0, 8.0), (-72.0, -10.0, -24.0)
+    r_ua_hang, r_la_hang = (-96.0, 26.0, 8.0), (-42.0, 6.0, -4.0)
+    r_ua_tog, r_la_tog = (-70.0, 24.0, 10.0), (-60.0, 6.0, -4.0)
     r_ua_mid = tuple(C.lerp(C.lerp(r_ua_b1[i], r_ua_jolt[i], jolt), r_ua_hang[i], hang_u) for i in range(3))
     r_la_mid = tuple(C.lerp(C.lerp(r_la_b1[i], r_la_jolt[i], jolt), r_la_hang[i], hang_u) for i in range(3))
     mc.apply_arm_with_clavicle(rig, "R", tuple(C.lerp(r_ua_mid[i], r_ua_tog[i], toggle_u) for i in range(3)), tuple(C.lerp(r_la_mid[i], r_la_tog[i], toggle_u) for i in range(3)), frame=f)
 
     if hang_u > 0.40 or toggle_u > 0.25:
-        curl = C.lerp(64.0, 78.0, toggle_u)
+        curl = C.lerp(64.0, 82.0, toggle_u)
         _apply_grip_fingers(rig, "L", curl, f)
         _apply_grip_fingers(rig, "R", curl, f)
     else:
         mc.apply_hand_gesture(rig, "L", "shock" if jolt > 0.35 else "present", frame=f)
         mc.apply_hand_gesture(rig, "R", "relaxed" if reach > 0.35 else ("shock" if jolt > 0.35 else "present"), frame=f)
 
-    # 3. Separate legs: arched freefall -> 20-G jolt -> hanging -> natural seated-in-harness bent knees
+    # 3. Separate legs: arched freefall -> 20-G jolt -> hanging -> natural asymmetric seated-in-harness bent knees
     for su, sgn in (("L", 1.0), ("R", -1.0)):
         leg_flt = 2.0 * math.sin(t_s * 8.2 + sgn) * (1.0 - 0.85 * hang_u)
-        thigh_rx = C.lerp(C.lerp(20.0 + leg_flt, -22.0, hang_u), -68.0, seat_u) + 8.0 * jolt * (1.0 - hang_u)
-        shin_rx = C.lerp(C.lerp(52.0, 32.0, hang_u), 78.0, seat_u) - 14.0 * jolt * (1.0 - hang_u)
+        asym = (5.0 if su == "L" else -4.0) * seat_u
+        thigh_rx = C.lerp(C.lerp(20.0 + leg_flt, -22.0, hang_u), -66.0 + asym, seat_u) + 8.0 * jolt * (1.0 - hang_u)
+        shin_rx = C.lerp(C.lerp(52.0, 32.0, hang_u), 76.0 - asym * 1.3, seat_u) - 14.0 * jolt * (1.0 - hang_u)
         mc.set_bone_char_rot(rig, f"upperleg01.{su}", thigh_rx, sgn * C.lerp(13.0, 7.0, hang_u), sgn * 5.0, frame=f)
         mc.set_bone_char_rot(rig, f"lowerleg01.{su}", shin_rx, 0.0, 0.0, frame=f)
         mc.set_bone_char_rot(rig, f"foot.{su}", C.lerp(28.0, 12.0, hang_u), 0.0, 0.0, frame=f)
@@ -163,12 +164,12 @@ def _animate_skydiver(parts: dict[str, Any]) -> None:
         pin.keyframe_insert("location", frame=f); pin.keyframe_insert("rotation_euler", frame=f)
 
         r_dep = C.smoothstep(f_bag - 4.0, f_bag + 24.0, ff)
-        sh_l_w = P.bone_world_pos(rig, "clavicle.L", tail=True, offset_rig=(0.02, 0.03, 0.03))
-        sh_r_w = P.bone_world_pos(rig, "clavicle.R", tail=True, offset_rig=(-0.02, 0.03, 0.03))
+        sh_l_w = P.bone_world_pos(rig, "spine03", offset_rig=( 0.118, -0.095, 0.422))
+        sh_r_w = P.bone_world_pos(rig, "spine03", offset_rig=(-0.118, -0.095, 0.422))
         for ris, (tag, _, _) in zip(risers, C.GROMMET_OFFSETS):
             sh_base = sh_r_w if "L" in tag else sh_l_w
-            dy_off = -0.015 if "F" in tag else 0.020
-            p0 = sh_base + Vector((0.0, dy_off, 0.01))
+            dy_off = -0.014 if "F" in tag else 0.018
+            p0 = sh_base + Vector((0.0, dy_off, 0.008))
             top_pt = Vector(C.riser_top_at(tag, sp, seat_u))
             p1 = (p0 + Vector((0.0, 0.0, 0.10))).lerp(top_pt, r_dep)
             P.orient_bar(ris, p0, p1)
@@ -177,20 +178,20 @@ def _animate_skydiver(parts: dict[str, Any]) -> None:
         for side, kr in carabs.items():
             sh_base = sh_l_w if side == "L" else sh_r_w
             rt = C.riser_top_at("FR" if side == "L" else "FL", sp, seat_u)
-            kr.location = (sh_base + Vector((0.0, 0.0, 0.03))).lerp(Vector((rt[0], rt[1], rt[2] - 0.005)), r_dep)
+            kr.location = (sh_base + Vector((0.0, 0.0, 0.02))).lerp(Vector((rt[0], rt[1], rt[2] - 0.005)), r_dep)
             kr.keyframe_insert("location", frame=f)
 
         # Bright yellow D-toggles seated firmly INSIDE curled gloved palms in Beat 4 (f=1488/1656)!
         tog_grip = C.smoothstep(1375.0, 1468.0, ff)
         for side, tg in toggles.items():
             rt = Vector(C.riser_top_at("RR" if side == "L" else "RL", sp, seat_u))
-            park = rt + Vector((0.0, 0.02, -0.08))
+            park = rt + Vector((0.0, 0.01, -0.10))
             hand_w = P.bone_world_pos(rig, f"wrist.{side}", tail=True)
-            tg_pos = park.lerp(hand_w + Vector((0.0, -0.015, 0.025)), tog_grip)
+            tg_pos = park.lerp(hand_w + Vector((0.0, -0.015, 0.020)), tog_grip)
             tg.location = tg_pos
             tg.rotation_euler = Euler((math.radians(8.0), 0.0, math.radians(rz_deg)), "XYZ")
             tg.keyframe_insert("location", frame=f); tg.keyframe_insert("rotation_euler", frame=f)
-            brake_top = Vector((rt.x * 1.15, rt.y + 0.04, max(rt.z + 0.05, 0.58)))
+            brake_top = Vector((rt.x, rt.y + 0.015, rt.z - 0.01))
             P.orient_bar(brakes[side], tg_pos + Vector((0.0, 0.0, 0.01)), brake_top)
             for prop in ("location", "rotation_euler", "scale"):
                 brakes[side].keyframe_insert(prop, frame=f)
@@ -249,16 +250,16 @@ def build_hero_skydiver(col: Any, mats: dict[str, Any], local_roots: dict[str, A
     P.link(col, pack_r)
     pack_r.location = sp3_w.copy()
     cr, cm = P.glb(col, "parachute_container_rig.glb", "Hero_Parachute_Container", pack_r)
-    cr.location, cr.scale = Vector((0.0, 0.268, 0.145)), (0.90, 0.80, 0.86)
+    cr.location, cr.scale = Vector((0.0, 0.236, 0.145)), (0.90, 0.80, 0.86)
     P.set_mat(cm, mats.get("container_cordura_navy"))
-    patch_r = P.build_brand_patch(col, "Hero_PackBrandPatch", C.BRAND_MARK, (0.0, 0.328, 0.215), (-90.0, 180.0, 0.0), mats, pack_r, conform_target=(cm[0] if cm else None))
+    patch_r = P.build_brand_patch(col, "Hero_PackBrandPatch", C.BRAND_MARK, (0.0, 0.300, 0.215), (-90.0, 180.0, 0.0), mats, pack_r, conform_target=(cm[0] if cm else None))
     P.parent_to_bone(pack_r, rig, "spine03")
 
     harness, risers, toggles, brakes = P.build_mpfb_harness_and_toggles(col, mats, rig, root)
     hw_m, carab_roots = [], {}
-    for side, sx in (("L", 0.134), ("R", -0.134)):
+    for side, sx in (("L", 0.118), ("R", -0.118)):
         sr, sm = P.glb(col, "harness_riser_shackle.glb", f"Hero_3RingShackle_{side}", None)
-        sr.location, sr.rotation_euler, sr.scale = sp3_w + Vector((sx, -0.045, 0.338)), Euler((math.radians(78.0), 0.0, 0.0), "XYZ"), (0.52, 0.52, 0.52)
+        sr.location, sr.rotation_euler, sr.scale = sp3_w + Vector((sx, -0.100, 0.425)), Euler((math.radians(78.0), 0.0, 0.0), "XYZ"), (0.52, 0.52, 0.52)
         P.set_mat(sm, mats.get("hardware_3ring_steel"))
         P.parent_to_bone(sr, rig, "spine03")
         kr, km = P.glb(col, "harness_carabiner.glb", f"Hero_RiserCarabiner_{side}", root)
@@ -268,14 +269,14 @@ def build_hero_skydiver(col: Any, mats: dict[str, Any], local_roots: dict[str, A
         hw_m.extend([*sm, *km])
 
     qr, qm = P.glb(col, "harness_quick_buckle.glb", "Hero_ChestQuickBuckle", None)
-    qr.location, qr.rotation_euler, qr.scale = sp3_w + Vector((0.0, -0.184, 0.175)), Euler((math.radians(90.0), 0.0, math.radians(90.0)), "XYZ"), (0.62, 0.62, 0.62)
+    qr.location, qr.rotation_euler, qr.scale = sp3_w + Vector((0.0, -0.228, 0.182)), Euler((math.radians(90.0), 0.0, math.radians(90.0)), "XYZ"), (0.62, 0.62, 0.62)
     P.set_mat(qm, mats.get("buckle_anodized_dark"), {"fabric": mats.get("harness_webbing")})
     P.parent_to_bone(qr, rig, "spine03")
 
     cbr, cbm = P.glb(col, "harness_chest_buckle.glb", "Hero_WaistBuckle", None)
-    cbr.location, cbr.scale = sp5_w + Vector((-0.155, -0.055, 0.065)), (0.50, 0.50, 0.50)
+    cbr.location, cbr.rotation_euler, cbr.scale = sp3_w + Vector((-0.148, -0.194, 0.025)), Euler((math.radians(90.0), 0.0, 0.0), "XYZ"), (0.46, 0.46, 0.46)
     P.set_mat(cbm, mats.get("buckle_anodized_dark"))
-    P.parent_to_bone(cbr, rig, "spine05")
+    P.parent_to_bone(cbr, rig, "spine03")
 
     rip_r, rip_m = P.glb(col, "harness_dring_hardware.glb", "Hero_Ripcord_DRing", root)
     rip_r.scale = (1.05, 1.05, 1.05)

@@ -79,7 +79,7 @@ def _build_c4_putty_and_cutaway(col: Any, mats: dict[str, Any], root: Any) -> di
         v.co = Vector((nx * hx * soft, ny * hy * soft + knead * 0.42, vz))
     putty = _mesh_from_bm(col, "Hero_C4_Putty", bm, [mats.get("c4_putty")], True, root)
 
-    # Shape key: 7.0mm flat-bottomed sledgehammer dent matching exact head footprint X=[0.006, 0.097] (Z_floor=0.9568m)
+    # Shape key: 7.0mm flat-bottomed dent + 3.2mm lateral clay lip extrusion + raised shoulders (Z_floor=0.9568m)
     putty.shape_key_add(name="Basis")
     sk = putty.shape_key_add(name="Hammer_Dent")
     sx0, sz_top = 0.052, C.C4_POS[2] + hz
@@ -88,16 +88,21 @@ def _build_c4_putty_and_cutaway(col: Any, mats: dict[str, Any], root: Any) -> di
         if v.co.z > C.C4_POS[2] - 0.004 and v.co.x > -0.016 and abs(dx) < 1.85:
             zf = C.clamp((v.co.z - (C.C4_POS[2] - 0.004)) / max(1e-4, sz_top - (C.C4_POS[2] - 0.004)), 0.0, 1.0)
             dep = math.exp(-0.92 * (dx ** 6) - 0.35 * (dy ** 2)) * 0.0078 * zf
-            ridge = max(0.0, math.exp(-9.0 * ((abs(dx) - 1.38) ** 2))) * 0.0012 * zf if abs(dx) > 1.05 else 0.0
+            sh_l = math.exp(-((v.co.x + 0.004) / 0.010) ** 2) * C.smoothstep(-0.016, -0.008, v.co.x)
+            sh_r = math.exp(-((v.co.x - 0.114) / 0.014) ** 2)
+            ridge = (sh_l + sh_r) * 0.0028 * zf if (v.co.x < 0.001 or v.co.x > 0.103) else 0.0
             z_def = v.co.z - dep + ridge
             if 0.002 <= v.co.x <= 0.102 and v.co.z > 0.955:
                 z_def = min(z_def, 0.9568)
             if v.co.z > 0.955:
                 z_def = max(0.9564, z_def)
-            kv.co = Vector((v.co.x, v.co.y, z_def))
-    for f in (1, 293, 294, 295, 296, 297, 300, 301, 440, 1362):
-        sk.value = C.clamp(C.hammer_impact_state(float(f))["dent_mm"] / 7.0, 0.0, 1.0)
-        sk.keyframe_insert("value", frame=f)
+            bx = math.exp(-1.15 * (((v.co.x - sx0) / 0.052) ** 4)) * C.smoothstep(-0.015, -0.004, v.co.x)
+            bz = C.smoothstep(0.928, 0.952, v.co.z)
+            sy = 1.0 if v.co.y >= 0.0 else -1.0
+            y_def = v.co.y + sy * (0.0032 * bx * bz * (C.clamp(abs(v.co.y) / hy, 0.0, 1.0) ** 0.7))
+            kv.co = Vector((v.co.x, y_def, z_def))
+    for f, val in ((1, 0.0), (293, 0.0), (294, 0.0), (295, 0.26), (296, 0.64), (297, 0.89), (298, 0.94), (299, 0.98), (300, 1.0), (301, 1.0), (440, 1.0), (1362, 1.0)):
+        sk.value = val; sk.keyframe_insert("value", frame=f)
 
     # Boolean solid CNC cutaway cutter (`Z=[0.9300, 0.9550]`, opens Beat 2B f=445, seals 100% by f=1339)
     bm_c = bmesh.new()
@@ -301,9 +306,10 @@ def _build_sledgehammer(col: Any, mats: dict[str, Any], root: Any) -> dict[str, 
     for f in sorted(set(list(range(223, 441, 4)) + list(range(292, 326)) + [223, 245, 440])):
         st = C.hammer_impact_state(float(f))
         if f < f_imp:
-            deg = C.lerp(28.0, 0.0, C.clamp((62.0 - st["swing_deg"]) / 62.0, 0.0, 1.0))
+            deg = C.lerp(28.0, 0.042, C.clamp((62.0 - st["swing_deg"]) / 62.0, 0.0, 1.0))
         elif f <= f_dw_end:
-            deg = 0.0
+            # 0.70mm clay compression settle across f=297..300 -> dead-flush 0.0 deg at f=300..301
+            deg = 0.042 * (1.0 - C.smoothstep(float(f_imp), float(f_imp + 3), float(f)))
         else:
             dt_r = (f - f_dw_end) / float(C.FPS)
             kick = 4.6 * math.sin(min(math.pi * 2.0, dt_r * 22.0)) * math.exp(-dt_r * 8.5)

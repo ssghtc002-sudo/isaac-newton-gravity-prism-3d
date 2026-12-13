@@ -189,3 +189,10 @@ def rocket_orbital_offset(f: float) -> tuple[float, float, float]:
         return (0.0, 0.0, 0.0)
     u = clamp((f - f0) / max(1.0, float(TOTAL_FRAMES) - f0), 0.0, 1.0)
     return (1.60 * (u * u), 0.0, 6.20 * (u * u))
+
+
+def rocket_orbital_bank_deg(f: float) -> tuple[float, float, float]:
+    """Beat-4B orbital banking attitude `(rx_deg, ry_deg, rz_deg)`: pitches ~22 deg toward +X across sunlit Earth limb."""
+    u = smoothstep(1645.0, 1785.0, float(f))
+    return (0.0, 22.0 * u, -16.0 * u)
+

@@ -219,11 +219,12 @@ def hull_payoff_state(f: float) -> dict[str, float]:
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -Y looking +Y (SSOT)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
     # Beat 1A-1B (1..268): Heroic front-3/4 low-angle Abrams (glacis, turret cheek, 120mm gun, dark tracks) -> tight PG-7V cutaway macro!
-    (1.0,    (-4.55, -3.70, 1.38), (-4.40, 0.05, 1.60), 34.0, 3.8, -0.8),
+    (1.0,    (-4.78, -3.72, 1.38), (-4.82, 0.05, 1.60), 34.0, 3.8, -0.8),
     (35.0,   (-2.08, -3.95, 1.40), (-0.42, 0.12, 1.56), 34.0, 3.8, -0.4),
     (54.0,   (-1.90, -3.90, 1.42), (-0.02, 0.16, 1.58), 35.0, 3.8, -0.3),
-    (108.0,  (-0.56, -1.68, 1.62), (-0.14, 0.00, 1.60), 50.0, 3.8,  0.0),
-    (268.0,  (-0.42, -1.58, 1.62), (-0.10, 0.00, 1.60), 52.0, 3.8,  0.2),
+    (108.0,  (-0.54, -1.96, 1.62), (-0.15, 0.00, 1.60), 44.0, 3.8,  0.0),
+    (188.0,  (-0.48, -1.94, 1.62), (-0.15, 0.00, 1.60), 45.0, 3.8,  0.1),
+    (268.0,  (-0.42, -1.90, 1.62), (-0.15, 0.00, 1.60), 45.0, 3.8,  0.2),
     # Beat 1C (269..478): Thick dark charcoal-gunmetal 140mm RHA plate cutaway + glowing molten bore tunnel & exit slag
     (269.0,  (-0.62, -2.24, 1.46), ( 0.12, 0.00, 1.35), 45.0, 3.6,  0.0),
     (360.0,  (-0.52, -2.02, 1.44), ( 0.14, 0.00, 1.35), 48.0, 3.6, -0.3),

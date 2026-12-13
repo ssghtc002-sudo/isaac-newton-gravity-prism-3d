@@ -287,8 +287,30 @@ def _add_fresnel_rim_glow(mat: bpy.types.Material, val_name: str, rgba: RGBA, po
     return mat
 
 
+def _build_blast_crater_scorch() -> bpy.types.Material:
+    """Alpha-feathered irregular star-ray radial blast scorch (r=1.6..2.8m smooth fade to 0.0, ZERO circular edge)."""
+    mat, nt, out = MV.new_mat("Mat_C4_Blast_Crater_Scorch")
+    o_vec = MV.obj_vec(nt, None)
+    xy = MV.vmath(nt, "MULTIPLY", o_vec, vec1=(1.0, 1.0, 0.0))
+    r = MV.vmath(nt, "LENGTH", xy)
+    dir_xy = MV.vmath(nt, "NORMALIZE", MV.vmath(nt, "ADD", xy, vec1=(0.002, 0.001, 0.0)))
+    rays = MV.noise(nt, dir_xy, 5.8, detail=6.0, rough=0.68, dist=0.55).outputs["Fac"]
+    grit = MV.domain_warped_noise(nt, o_vec, 1.4, 0.28, 4.2, detail=6.5, rough=0.66, dist=0.72)
+    ray_mix = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=rays, b_sock=grit)
+    r_eff = MV.math_n(nt, "ADD", r, MV.map_range(nt, ray_mix, 0.22, 0.80, -0.58, 0.72, "SMOOTHSTEP"))
+    r_fade = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, r_eff, 0.70, 2.75, 1.0, 0.0, "SMOOTHSTEP"), MV.map_range(nt, r, 2.20, 2.92, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    alpha = MV.math_n(nt, "MULTIPLY", r_fade, MV.map_range(nt, grit, 0.14, 0.82, 0.52, 0.96, "SMOOTHSTEP"), clamp=True)
+    bsdf, tr, m1 = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, r, 0.45, 2.10, 0.0, 1.0, "SMOOTHSTEP"), (0.014, 0.013, 0.012, 1.0), (0.088, 0.080, 0.070, 1.0)), bsdf.inputs["Base Color"])
+    MV.add_bump(nt, grit, bsdf, 0.35, 0.006)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.06), (("Sheen Weight",), 0.0)))
+    nt.links.new(alpha, m1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], m1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m1.inputs[2])
+    MV.shadow_bypass(nt, m1.outputs["Shader"], out)
+    return mat
+
+
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 25 cinema 2K PBR & spatial RDX crystal materials and merge AgX VFX shaders."""
+    """Build all 26 cinema 2K PBR & spatial RDX crystal materials and merge AgX VFX shaders."""
     roots = local_roots or {}
     env, shk = MV.pick_root(roots, "env", "range", "hero"), roots.get("shockwave")
     putty_rim = _build_fabric_or_plastic("Mat_C4_Putty_Cutaway_Rim", "ambientcg", "Plastic013A", ("ambientcg", "Plastic012A"), 14.0, (0.12, 0.115, 0.108, 1.0), (0.10, 0.095, 0.090, 1.0), (0.78, 0.90), 0.01, DARK_SHEEN, vdi=True)
@@ -313,6 +335,7 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
         "concrete_test_slab": _build_ground_or_concrete("Mat_C4_Concrete_TestSlab", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), 1.0, False, (0.78, 0.75, 0.70, 1.0), (0.38, 0.36, 0.33, 1.0), (0.68, 0.88), 0.88, env, macro_scale=0.16),
         "concrete_table_macro": _build_ground_or_concrete("Mat_C4_Concrete_Table", "ambientcg", "Concrete031", ("polyhaven", "concrete_wall_006"), 2.2, True, (0.76, 0.74, 0.70, 1.0), (0.40, 0.38, 0.35, 1.0), (0.66, 0.84), 0.78, None, macro_scale=0.0),
         "concrete_scorched_crater": _build_ground_or_concrete("Mat_C4_Concrete_Scorched", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 1.6, True, (0.11, 0.10, 0.095, 1.0), (0.06, 0.055, 0.05, 1.0), (0.84, 0.96), 0.92, None, macro_scale=0.0),
+        "blast_crater_scorch": _build_blast_crater_scorch(),
         "concrete_cracked_wall": _build_ground_or_concrete("Mat_C4_Concrete_CrackedWall", "polyhaven", "cracked_concrete_wall", ("ambientcg", "Concrete036"), 0.85, True, (0.74, 0.71, 0.66, 1.0), (0.36, 0.34, 0.31, 1.0), (0.74, 0.90), 0.82, env, macro_scale=0.0),
         "sandbag_burlap": _build_fabric_or_plastic("Mat_C4_Sandbag_Burlap", "polyhaven", "hessian_230", ("ambientcg", "Fabric018"), 4.2, (0.68, 0.58, 0.41, 1.0), (0.36, 0.29, 0.19, 1.0), (0.82, 0.94), 0.30, (0.14, 0.11, 0.07, 1.0)),
         "desert_gravel_terrain": _build_ground_or_concrete("Mat_C4_Desert_Gravel", "polyhaven", "aerial_rocks_04", ("polyhaven", "sandy_gravel_02"), 1.0, False, (0.82, 0.70, 0.54, 1.0), (0.44, 0.35, 0.24, 1.0), (0.80, 0.95), 0.94, env, macro_scale=0.09),

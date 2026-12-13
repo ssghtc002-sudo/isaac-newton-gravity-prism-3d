@@ -100,33 +100,34 @@ def _set_constant_wrap_keys(obj: Any, wrap_frames: set[int]) -> None:
 
 
 def animate_deck_vfx(vfx: dict[str, Any], mats: dict[str, Any]) -> None:
-    """Animate wispy low-deck tire smoke anchored to main tire patches, contact-gated sparks & spark light."""
+    """Animate swirling burnt-rubber tire smoke anchored behind crushing main tires, sparks & dynamic spark light."""
     smk_val = mats["tire_smoke"].node_tree.nodes.get("Tire_Smoke_Opacity")
     if smk_val is not None:
-        for fi in range(190, 472, 6):
+        for fi in range(190, 474, 6):
             ff = float(fi)
-            op = 0.36 * C.smoothstep(194.0, 212.0, ff) * (1.0 - C.smoothstep(348.0, 456.0, ff))
+            op = 0.62 * C.smoothstep(194.0, 212.0, ff) * (1.0 - C.smoothstep(356.0, 464.0, ff))
             smk_val.outputs[0].default_value = op
             smk_val.outputs[0].keyframe_insert("default_value", frame=fi)
 
-    # 36 wispy low aft rubber-smoke puffs anchored strictly to main tire contact patches (ZERO tailhook/brand occlusion @ f=336!)
+    # 36 dense swirling burnt-rubber smoke puffs anchored directly behind crushing main tires (X=jet_x-1.4, Y=+/-1.62, Z=0.08..0.58)
     for i, smk in enumerate(vfx["smokes"]):
         is_main = i < 30
-        f0 = (196 + i * 5) if is_main else (370 + (i - 30) * 12)
-        f1 = min(456, f0 + (96 if is_main else 78))
+        f0 = (196 + i * 5) if is_main else (366 + (i - 30) * 12)
+        f1 = min(462, f0 + (98 if is_main else 78))
         y_base = (1.62 if i % 2 == 0 else -1.62) if is_main else (0.24 if i % 2 == 0 else -0.24)
-        y_jit = ((i % 5) - 2.0) * 0.08
-        x_base = C.jet_pose(float(f0))["x"] + (-1.38 if is_main else 4.45)
-        # Keep starboard (-Y) smoke extra low & flat along deck so GOYAL S MO HOOK-3 (Z=0.35..0.75) stays 100% razor-sharp!
-        z_cap = (0.14 + (i % 3) * 0.04) if (is_main and y_base < 0.0) else ((0.24 + (i % 4) * 0.05) if is_main else 0.14)
-        trail_dx = (1.8 + (i % 4) * 0.48) if (is_main and y_base < 0.0) else (2.4 + (i % 5) * 0.55)
+        y_jit = ((i % 5) - 2.0) * 0.09
+        x_base = C.jet_pose(float(f0))["x"] + (-1.40 if is_main else 4.45)
+        z_rise = (0.34 + (i % 4) * 0.05) if is_main else 0.18
+        trail_dx = (2.2 + (i % 5) * 0.55) if is_main else 1.8
         for f in range(f0, f1 + 1, 8):
             u = (f - f0) / max(1.0, float(f1 - f0))
-            sc = (0.28 + 0.62 * (u ** 0.60)) * (0.85 + 0.10 * (i % 3))
-            smk.location = Vector((x_base - trail_dx * u, y_base + y_jit + (0.42 if y_base > 0 else -0.46) * u, 0.06 + z_cap * (u ** 0.65)))
-            smk.scale = (sc * 1.45, sc * 0.85, sc * 0.42)
-            smk.keyframe_insert("location", frame=f)
-            smk.keyframe_insert("scale", frame=f)
+            sc = (0.36 + 0.72 * (u ** 0.58)) * (0.88 + 0.10 * (i % 3))
+            swirl = 0.16 * math.sin(u * math.pi * 2.0 + i)
+            smk.location = Vector((x_base - trail_dx * u, y_base + y_jit + (0.48 if y_base > 0 else -0.52) * u + swirl, 0.08 + z_rise * (u ** 0.62)))
+            smk.rotation_euler = Euler((0.18 * (i % 4) + 0.6 * u, 0.14 * (i % 5) + 0.9 * u, 0.61 * i + 1.1 * u), "XYZ")
+            smk.scale = (sc * 1.48, sc * 0.94, sc * 0.62)
+            for prop in ("location", "rotation_euler", "scale"):
+                smk.keyframe_insert(prop, frame=f)
         SA.keyframe_visibility(smk, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
 
     # Compute exact deck-contact visibility windows for scrape sparks (zero mid-air sparks when hz > 0.065m!)
@@ -244,11 +245,11 @@ def animate_xray_and_hyd_arrows(arrows: list[Any], mats: dict[str, Any]) -> None
     if (an := mats["hydraulic_arrow"].node_tree.nodes.get("Hyd_Arrow_Glow")) is not None:
         for fi in sorted({1, 1405, 1445, 1584, 1705, 1758, C.TOTAL_FRAMES}):
             xr = C.deck_xray_factor(float(fi))
-            psi_k = max(0.85, C.hydraulic_pressure_psi(float(fi)) / 4200.0)
-            an.outputs[0].default_value = 5.8 * xr * psi_k
+            psi_k = C.clamp(C.hydraulic_pressure_psi(float(fi)) / 4200.0, 0.0, 1.0)
+            an.outputs[0].default_value = (3.2 + 0.8 * psi_k) * xr
             an.outputs[0].keyframe_insert("default_value", frame=fi)
 
-    # Stream 5 bold glowing directional chevron arrows proudly along cutaway bore -> brass orifice valve (X=18.35)
+    # Stream 5 high-contrast amber-gold pressure chevrons cleanly centered along open cutaway bore (y=-0.08, z=MK7_Z+0.34)
     win0, win1, cycle_f = 1412, 1754, 48
     for idx, arr in enumerate(arrows):
         wrap_frames: set[int] = set()
@@ -260,21 +261,12 @@ def animate_xray_and_hyd_arrows(arrows: list[Any], mats: dict[str, Any]) -> None
                 wrap_frames.add(fi)
             px = C.mk7_piston_x(float(fi))
             x_start = max(19.6, px - 0.36)
-            if u < 0.74:
-                s = u / 0.74
-                x = C.lerp(x_start, 18.46, s)
-                y = -0.38 - 0.05 * (idx % 2)
-                z = C.MK7_Z + 0.24 + 0.06 * ((idx % 3) - 1)
-                pitch = 0.0
-            else:
-                s = (u - 0.74) / 0.26
-                x = C.lerp(18.46, 18.35, s)
-                y = -0.40
-                z = C.lerp(C.MK7_Z + 0.26, C.MK7_Z + 0.88, s)
-                pitch = math.radians(90.0 * s)  # Curves sharply UP into brass metered valve!
-            sc = 1.24 * C.deck_xray_factor(float(fi)) * (max(0.0, math.sin(math.pi * C.clamp(u, 0.04, 0.96))) ** 0.30)
+            x = C.lerp(x_start, 18.16, u)
+            y = -0.08
+            z = C.MK7_Z + 0.34
+            sc = 1.18 * C.deck_xray_factor(float(fi)) * (max(0.0, math.sin(math.pi * C.clamp(u, 0.04, 0.96))) ** 0.30)
             arr.location = Vector((x, y, z))
-            arr.rotation_euler = Euler((0.0, pitch, 0.0), "XYZ")
+            arr.rotation_euler = Euler((0.0, 0.0, 0.0), "XYZ")
             arr.scale = (sc, sc, sc)
             for prop in ("location", "rotation_euler", "scale"):
                 arr.keyframe_insert(prop, frame=fi)

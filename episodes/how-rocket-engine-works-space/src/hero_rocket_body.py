@@ -17,6 +17,7 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
 import hero_rocket_cutaway as CUT
+import hero_rocket_pumps as PUMPS
 import rocket_contract as C
 import rocket_mat_vfx as MV
 import studio_animation as SA
@@ -126,45 +127,16 @@ def _build_rs25_bell(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str,
 
 
 def _build_turbopumps(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str, Any]:
-    """Instance twin real `cryo_turbopump.glb` volutes + spinning rotors at `FUEL_PUMP_POS` & `LOX_PUMP_POS`."""
-    rotors: list[Any] = []
-    housings: list[Any] = []
-    for side, pos, rz in (("Fuel", C.FUEL_PUMP_POS, 0.0), ("LOX", C.LOX_PUMP_POS, math.pi)):
-        pr, pmeshes = _import_glb(col, "cryo_turbopump.glb", f"Hero_{side}_Turbopump_Root", rkt_root)
-        pr.location = Vector(pos)
-        pr.scale = Vector((1.40, 1.40, 1.40))
-        pr.rotation_euler = Euler((0.0, 0.0, rz), "XYZ")
-        for mo in pmeshes:
-            mo.name = f"Hero_{side}_{mo.name}"
-            if "rotor" in mo.name.lower() or "impeller" in mo.name.lower():
-                _assign_mat(mo, mats["cryo_tank_aluminum"])
-                rotors.append(mo)
-            else:
-                _assign_mat(mo, mats["turbopump_stainless"])
-                housings.append(mo)
-    return {"pump_rotors": rotors, "pump_housings": housings}
+    """Build machined spiral-scroll centrifugal volutes with chamfered cutaway windows & curved 3D swept impellers."""
+    return PUMPS.build_spiral_scroll_turbopumps(col, mats, rkt_root)
 
 
 def _build_hardware_details(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str, Any]:
-    """Mount real thrust bulkhead, cryo regulator/globe valves, pressure gauges, pipe fittings, harness & 4x RCS."""
-    # 1. Intertank Aft Thrust Bulkhead Frame (Z=0.44m, compact Z-scale -> zero overlap with pumps or LOX tank!)
-    tf_r, tf_m = _import_glb(col, "rocket_thrust_frame.glb", "Hero_ThrustFrame_Root", rkt_root)
-    tf_r.location = Vector((0.0, 0.0, 0.44))
-    tf_r.scale = Vector((0.82, 0.82, 0.072))
-    for mo in tf_m:
-        mo.name = "Hero_Rocket_Thrust_Frame"
-        for i, sl in enumerate(mo.material_slots):
-            low = sl.name.lower()
-            if "foil" in low:
-                mo.data.materials[i] = mats["mli_gold_foil"]
-            elif "copper" in low:
-                mo.data.materials[i] = mats["copper_manifold"]
-            elif "aluminum" in low:
-                mo.data.materials[i] = mats["cryo_tank_aluminum"]
-            else:
-                mo.data.materials[i] = mats["titanium_alloy"]
+    """Mount machined octagonal titanium thrust truss, real valves/gauge, rear-wall clamped braided harnesses & 4x RCS."""
+    # 1. True machined octagonal titanium thrust truss + diagonal load struts (replaces squashed frisbee!)
+    tf_m = PUMPS.build_octagonal_thrust_truss(col, mats, rkt_root)
 
-    # 2. Cryo Regulator Valve mounted cleanly on center intertank manifold (real brushed steel/brass PBR!)
+    # 2. Cryo Regulator Valve mounted cleanly on center intertank manifold
     reg_r, reg_m = _import_glb(col, "cryo_regulator_valve.glb", "Hero_CryoRegulator_Root", rkt_root)
     reg_r.location = Vector((0.0, -0.18, 0.04))
     reg_r.scale = Vector((0.82, 0.82, 0.82))
@@ -179,12 +151,12 @@ def _build_hardware_details(col: Any, mats: dict[str, Any], rkt_root: Any) -> di
                 else:
                     mo.data.materials[i] = mats["gold_anodized_fittings"] if i % 2 else mats["turbopump_stainless"]
 
-    # 3. Twin Inline Main Propellant Shutoff Globe Valves above Fuel & LOX turbopumps (20mm clear of thrust frame)
+    # 3. Twin Inline Main Propellant Shutoff Globe Valves above Fuel & LOX spiral volutes (45mm clear of volutes & truss)
     valves: list[Any] = []
     for side, vx in (("Fuel", -0.78), ("LOX", 0.78)):
         vr, vm = _import_glb(col, "cryo_globe_valve.glb", f"Hero_{side}_GlobeValve_Root", rkt_root)
-        vr.location = Vector((vx, 0.06, 0.15))
-        vr.scale = Vector((0.52, 0.52, 0.52))
+        vr.location = Vector((vx, 0.06, 0.22))
+        vr.scale = Vector((0.46, 0.46, 0.46))
         vr.rotation_euler = Euler((0.0, math.radians(90.0), 0.0), "XYZ")
         for mo in vm:
             mo.name = f"Hero_{side}_Cryo_Globe_Valve"
@@ -212,24 +184,8 @@ def _build_hardware_details(col: Any, mats: dict[str, Any], rkt_root: Any) -> di
                     mo.data.materials[i] = mats["gold_anodized_fittings"] if i % 2 == 0 else mats["copper_manifold"]
         gauges.append(mo)
 
-    # 5. Selected Cryo Flanged Wheel Valve & Couplers + Rear Avionics Harness Cables (+Y raceway, 0 overlaps)
-    pr, pm = _import_glb(col, "cryo_flanged_pipes.glb", "Hero_CryoPipes_Root", rkt_root)
-    pr.location = Vector((0.0, 0.50, -0.22))
-    pr.scale = Vector((0.42, 0.42, 0.42))
-    cryo_pipes: list[Any] = []
-    for mo in pm:
-        if mo.name in ("Pipe_Wheel_Valve", "Pipe_Tee_Manifold", "Pipe_Flange_Coupler"):
-            mo.name = f"Hero_{mo.name}"
-            _assign_mat(mo, mats["turbopump_stainless"])
-            cryo_pipes.append(mo)
-        else:
-            bpy.data.objects.remove(mo, do_unlink=True)
-
-    hr, hm = _import_glb(col, "aerospace_harness_cables.glb", "Hero_AvionicsHarness_Root", rkt_root)
-    hr.location = Vector((0.0, 0.74, -0.10))
-    hr.scale = Vector((0.48, 0.48, 0.48))
-    for mo in hm:
-        mo.name = f"Hero_{mo.name}"
+    # 5. Braided aerospace harnesses clamped flush onto rear hull inner wall (ZERO floating GLB pieces!)
+    rear_hw = PUMPS.build_clamped_rear_harnesses(col, mats, rkt_root)
 
     # 6. Four Real NASA Space Shuttle RCS Attitude Vernier Thrusters around stationary main fairing collar
     rcs_list: list[Any] = []
@@ -237,7 +193,6 @@ def _build_hardware_details(col: Any, mats: dict[str, Any], rkt_root: Any) -> di
         rr, rm = _import_glb(col, "nasa_rcs_thruster.glb", f"Hero_RCS_Root_{idx}", rkt_root)
         a = math.radians(az_deg)
         rr.location = Vector(((C.R_HULL + 0.015) * math.cos(a), (C.R_HULL + 0.015) * math.sin(a), 0.52))
-        # Orient nozzle -Z pointing radially outward from hull
         out_dir = Vector((math.cos(a), math.sin(a), -0.18)).normalized()
         rr.rotation_euler = out_dir.to_track_quat("-Z", "Y").to_euler("XYZ")
         rr.scale = Vector((0.72, 0.72, 0.72))
@@ -247,7 +202,7 @@ def _build_hardware_details(col: Any, mats: dict[str, Any], rkt_root: Any) -> di
             rcs_list.append(mo)
     return {
         "thrust_frame": tf_m, "regulator": reg_m, "valves": valves,
-        "gauges": gauges, "cryo_pipes": cryo_pipes, "harness": hm, "rcs": rcs_list,
+        "gauges": gauges, "cryo_pipes": rear_hw["cryo_pipes"], "harness": rear_hw["harness"], "rcs": rcs_list,
     }
 
 
@@ -257,16 +212,25 @@ def _animate_rocket_mechanisms(
     pump_info: dict[str, Any],
     mats: dict[str, Any],
 ) -> None:
-    """Animate orbital Beat-4 thrust acceleration, CNC cutaway door closure, turbopump spin & bell thermal glow."""
-    # 1. Rocket orbital acceleration across Earth's horizon in Beat 4 (stationary f=1..1456, accelerating f=1456..1950)
+    """Animate orbital Beat-4 thrust acceleration + ~22deg banking chase, CNC cutaway door, impellers & bell glow."""
+    # 1. Rocket orbital acceleration & Beat-4B ~22 deg orbital banking attitude across sunlit Earth limb
     rkt_root.location = Vector((0.0, 0.0, 0.0))
+    rkt_root.rotation_euler = Euler((0.0, 0.0, 0.0), "XYZ")
     rkt_root.keyframe_insert("location", frame=1)
+    rkt_root.keyframe_insert("rotation_euler", frame=1)
     rkt_root.keyframe_insert("location", frame=C.EV["newton_recoil_surge"])
+    rkt_root.keyframe_insert("rotation_euler", frame=1644)
     for f in range(C.EV["newton_recoil_surge"] + 6, C.TOTAL_FRAMES + 1, 6):
         rkt_root.location = Vector(C.rocket_orbital_offset(float(f)))
         rkt_root.keyframe_insert("location", frame=f)
+        rx, ry, rz = C.rocket_orbital_bank_deg(float(f))
+        rkt_root.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
+        rkt_root.keyframe_insert("rotation_euler", frame=f)
     rkt_root.location = Vector(C.rocket_orbital_offset(float(C.TOTAL_FRAMES)))
+    rx, ry, rz = C.rocket_orbital_bank_deg(float(C.TOTAL_FRAMES))
+    rkt_root.rotation_euler = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
     rkt_root.keyframe_insert("location", frame=C.TOTAL_FRAMES)
+    rkt_root.keyframe_insert("rotation_euler", frame=C.TOTAL_FRAMES)
 
     # 2. Retractable CNC Fairing + Chamber Cutaway Door (100% SEALED Beats 1 & 4; cleanly retracted & hidden Beats 2-3)
     door_root = cut_info["door_root"]
@@ -280,30 +244,25 @@ def _animate_rocket_mechanisms(
         cs = C.cutaway_state(float(f))
         door_root.location = Vector((2.65 * cs, -0.14 * min(1.0, cs * 3.0), 0.0))
         door_root.keyframe_insert("location", frame=f)
-    # Hide fully-retracted door during Beats 2-3 (f=244..1420) so zero stray geometry in peripheral shots
     for dm in door_meshes:
         SA.keyframe_visibility(dm, [(1, 243), (1421, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # 3. Twin 36,000 RPM Turbopump Rotors + Front CNC Impeller Wheels
+    # 3. Twin 36,000 RPM Curved 3D Swept Centrifugal Impeller Rotors (spin around local Y facing camera -Y!)
     for f in range(1, C.TOTAL_FRAMES + 1, 8):
         ang = C.propulsion_state(float(f))["turbopump_angle_rad"]
         for r_idx, rot in enumerate(pump_info["pump_rotors"]):
             sign = 1.0 if r_idx == 0 else -1.0
-            rot.rotation_euler = Euler((0.0, 0.0, sign * ang), "XYZ")
+            rot.rotation_euler = Euler((0.0, sign * ang, 0.0), "XYZ")
             rot.keyframe_insert("rotation_euler", frame=f)
-        for w_idx, whl in enumerate(cut_info["impeller_wheels"]):
-            sign = 1.0 if w_idx == 0 else -1.0
-            whl.rotation_euler = Euler((math.radians(90.0), sign * ang, 0.0), "XYZ")
-            whl.keyframe_insert("rotation_euler", frame=f)
-    for obj in pump_info["pump_rotors"] + cut_info["impeller_wheels"]:
+    for obj in pump_info["pump_rotors"]:
         SA.set_fcurve_interp(obj, "LINEAR", data_paths=("rotation_euler",))
 
-    # 4. Radiative Inconel Bell (0.0 Beat 2 -> 1.4..2.6 hot burn) & Copper Throat Glow (0.0 -> 1.2..2.4)
+    # 4. Smooth Radiative Inconel Bell (0.0 Beat 2 -> 1.8..2.8 hot burn) & Rich Copper Rib Glow (capped <= 1.15, zero blowout!)
     glow_frames = sorted(set(range(1, C.TOTAL_FRAMES + 1, 12)) | set(C.QA_HERO_FRAMES) | {C.TOTAL_FRAMES})
     for f in glow_frames:
         ps = C.propulsion_state(float(f))
-        bell_glow = 0.0 if (240 <= f <= 964) else min(2.6, 2.0 * ps["plume_power"] + 0.55 * ps["bell_supersonic"])
-        cu_glow = 0.0 if (f <= 964) else min(2.4, 1.65 * ps["chamber_burn"] + 0.70 * ps["throat_choke"])
+        bell_glow = 0.0 if (240 <= f <= 964) else min(2.8, 2.1 * ps["plume_power"] + 0.65 * ps["bell_supersonic"])
+        cu_glow = 0.0 if (f <= 964) else min(1.15, 0.72 * ps["chamber_burn"] + 0.42 * ps["throat_choke"])
         _set_shader_val(mats["bell_inconel_outer"], "Bell_Heat_Glow", bell_glow, f)
         _set_shader_val(mats["copper_cooling_channels"], "Copper_Heat_Glow", cu_glow, f)
 

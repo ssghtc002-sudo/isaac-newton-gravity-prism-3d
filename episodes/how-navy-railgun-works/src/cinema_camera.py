@@ -45,10 +45,10 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 
 # Piecewise knots (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg) — strictly -Y looking +Y
 _SHOT_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 1A (1..126): Dramatic low-angle front-3/4 establishing shot (full bolted muzzle + barrel + turret + EMRG // GOYAL S MO!)
-    (1.0,   ( 8.35, -6.90, 1.38), ( 2.45, 0.0, 2.00), 27.0, 3.2, -0.8),
-    (54.0,  ( 7.65, -6.75, 1.48), ( 2.35, 0.0, 2.00), 27.0, 3.2, -0.7),
-    (126.0, ( 6.65, -6.30, 1.62), ( 2.10, 0.0, 2.02), 28.0, 3.2, -0.3),
+    # Beat 1A (1..126): Tighter (~20%) heroic low-angle front-3/4 establishing shot (unclipped breech/busbar + bolted muzzle + EMRG // GOYAL S MO!)
+    (1.0,   (10.35, -5.05, 1.46), ( 2.68, 0.0, 1.96), 33.0, 3.2, -0.7),
+    (54.0,  ( 9.75, -4.90, 1.54), ( 2.60, 0.0, 1.96), 33.5, 3.2, -0.6),
+    (126.0, ( 9.10, -4.75, 1.62), ( 2.42, 0.0, 1.98), 34.0, 3.2, -0.3),
     # Beat 1B (127..252) [Angle 1/5]: Elevated front-3/4 breech CNC cutaway reveal
     (127.0, (-0.35, -3.65, 2.52), (-2.65, 0.0, 2.08), 35.0, 3.0,  0.3),
     (186.0, (-0.62, -3.45, 2.48), (-2.72, 0.0, 2.08), 36.0, 3.0,  0.4),

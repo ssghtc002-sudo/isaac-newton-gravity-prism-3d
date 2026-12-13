@@ -267,11 +267,11 @@ def _build_rails_and_busbars(col: Any, mats: dict[str, Any], root: Any) -> dict[
         contactor.keyframe_insert("location", frame=fi)
     SA.set_fcurve_interp(contactor, "BEZIER", handle_type="AUTO_CLAMPED", data_paths=("location",))
 
-    # Pure burnished copper with subtle sleek cyan edge sheen (NO muddy zebra stripes!)
+    # Burnished copper rails & busbars with crisp high-voltage electric-cyan edge glow (peak 1.35)
     for m_key, state_key, peak_g, phase_dir in (
-        ("copper_rail_1", "rail1_current", 0.48, -1.0), ("copper_rail_2", "rail2_current", 0.48, 1.0),
-        ("copper_bore_polish", "rail1_current", 0.42, -1.0), ("copper_bore_polish_r2", "rail2_current", 0.42, 1.0),
-        ("copper_busbar_feed", "rail1_current", 0.45, -1.0), ("copper_busbar_return", "rail2_current", 0.45, 1.0),
+        ("copper_rail_1", "rail1_current", 1.35, -1.0), ("copper_rail_2", "rail2_current", 1.35, 1.0),
+        ("copper_bore_polish", "rail1_current", 1.20, -1.0), ("copper_bore_polish_r2", "rail2_current", 1.20, 1.0),
+        ("copper_busbar_feed", "rail1_current", 1.25, -1.0), ("copper_busbar_return", "rail2_current", 1.25, 1.0),
     ):
         nt = mats[m_key].node_tree
         vn_g, vn_p = nt.nodes.get("Rail_Current_Glow"), nt.nodes.get("Rail_Surge_Phase")

@@ -98,24 +98,19 @@ def _load_mhclo_garment(
             p = ctr + Vector((rel.x * (1.0 - 0.12 * u), rel.y * (1.0 - 0.10 * u), rel.z * (1.0 - 0.14 * u)))
         fitted.append(p)
 
-    me = bpy.data.meshes.new(f"{name}_Mesh")
-    me.materials.append(mat)
+    me = bpy.data.meshes.new(f"{name}_Mesh"); me.materials.append(mat)
     me.from_pydata([tuple(p) for p in fitted], [], [[vi for vi, _ in f] for f in faces])
     if uvs:
         uv_l, li = me.uv_layers.new(name="UVMap"), 0
         for f in faces:
             for _, ti in f:
-                if li < len(uv_l.data) and 0 <= ti < len(uvs):
-                    uv_l.data[li].uv = uvs[ti]
+                if li < len(uv_l.data) and 0 <= ti < len(uvs): uv_l.data[li].uv = uvs[ti]
                 li += 1
-    for poly in me.polygons:
-        poly.use_smooth = True
+    for poly in me.polygons: poly.use_smooth = True
     me.update()
     if normal_inflate_m != 0.0:
-        for v in me.vertices:
-            v.co = v.co + v.normal * normal_inflate_m
+        for v in me.vertices: v.co = v.co + v.normal * normal_inflate_m
         me.update()
-
     obj = bpy.data.objects.new(name, me)
     obj.parent, obj.matrix_parent_inverse, obj.matrix_local, obj.visible_shadow = arm, body_obj.matrix_parent_inverse.copy(), body_obj.matrix_local.copy(), bool(shadow)
     col.objects.link(obj)
@@ -123,19 +118,15 @@ def _load_mhclo_garment(
     for i in range(min(len(me.vertices), len(mappings))):
         m = mappings[i]
         refs = ((m[0], 1.0),) if len(m) == 1 else ((m[0], max(0.0, m[3])), (m[1], max(0.0, m[4])), (m[2], max(0.0, m[5])))
-        wsum = sum(w for _, w in refs) or 1.0
-        acc: dict[str, float] = {}
+        wsum, acc = (sum(w for _, w in refs) or 1.0), {}
         for bvi, bw in refs:
             if bvi < n_base and bw > 0.0:
                 for ge in base_vs[bvi].groups:
                     gn = base_vgs.get(ge.group)
-                    if gn and not gn.startswith(("UnderClothes", "Delete")):
-                        acc[gn] = acc.get(gn, 0.0) + ge.weight * (bw / wsum)
+                    if gn and not gn.startswith(("UnderClothes", "Delete")): acc[gn] = acc.get(gn, 0.0) + ge.weight * (bw / wsum)
         for gn, wt in acc.items():
             if wt > 0.004:
-                dvg = dst_vgs.get(gn) or obj.vertex_groups.new(name=gn)
-                dst_vgs[gn] = dvg
-                dvg.add([i], min(1.0, wt), "REPLACE")
+                dvg = dst_vgs.get(gn) or obj.vertex_groups.new(name=gn); dst_vgs[gn] = dvg; dvg.add([i], min(1.0, wt), "REPLACE")
     obj.modifiers.new("Armature", "ARMATURE").object = arm
     return obj
 
@@ -152,8 +143,7 @@ def _build_garment_mats() -> dict[str, Any]:
         if bsdf.inputs["Roughness"].is_linked:
             s = bsdf.inputs["Roughness"].links[0].from_socket; nt.links.remove(bsdf.inputs["Roughness"].links[0])
             nt.links.new(MV.map_range(nt, s, 0.1, 0.9, r_lo, r_hi), bsdf.inputs["Roughness"])
-        else:
-            bsdf.inputs["Roughness"].default_value = 0.5 * (r_lo + r_hi)
+        else: bsdf.inputs["Roughness"].default_value = 0.5 * (r_lo + r_hi)
         _set_bsdf(bsdf, (("Metallic", 0.0), ("Sheen Weight", sheen), ("Sheen Roughness", 0.65), ("Sheen Tint", (0.06, 0.06, 0.06, 1.0)), ("Specular IOR Level", 0.30)))
         bc = bsdf.inputs["Base Color"]
         if sat != 1.0 and bc.is_linked:
@@ -162,15 +152,13 @@ def _build_garment_mats() -> dict[str, Any]:
         return mat
 
     hair, nt, out = MV.new_mat("Mat_Shooter_ShortHair")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tex_p = _MHCLO_DIR / "hair_short04" / "short04_diffuse.png"
+    bsdf, tex_p = nt.nodes.new("ShaderNodeBsdfPrincipled"), _MHCLO_DIR / "hair_short04" / "short04_diffuse.png"
     if tex_p.is_file():
         tex, hsv = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeHueSaturation")
         tex.image = bpy.data.images.load(str(tex_p), check_existing=True)
         hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.72, 0.09
         nt.links.new(tex.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"]); nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-    else:
-        bsdf.inputs["Base Color"].default_value = (0.014, 0.010, 0.006, 1.0)
+    else: bsdf.inputs["Base Color"].default_value = (0.014, 0.010, 0.006, 1.0)
     _set_bsdf(bsdf, (("Roughness", 0.94), ("Specular IOR Level", 0.03), ("Coat Weight", 0.0), ("Sheen Weight", 0.0)))
     MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     boots = _pbr("Mat_Shooter_Boots", "ambientcg", "Leather034D", 6.5, (0.085, 0.062, 0.044, 1.0), 0.68, 0.80, 0.02)
@@ -179,14 +167,18 @@ def _build_garment_mats() -> dict[str, Any]:
     MV.add_bump(nt_b, MV.noise(nt_b, MV.obj_vec(nt_b, None), 320.0, detail=6.0, rough=0.65).outputs["Fac"], bsdf_b, 0.24, 0.0008, normal_in=(bsdf_b.inputs["Normal"].links[0].from_socket if bsdf_b.inputs["Normal"].is_linked else None))
     jacket, nt_j, bsdf_j, _ = MV.new_mat("Mat_Shooter_TacticalJacket", principled=True)
     rip = MV.mix_n(nt_j, "FLOAT", 0.5, 0.5, 0.5, a_sock=MV.noise(nt_j, MV.obj_vec(nt_j, None, (260.0, 260.0, 12.0)), 1.4, detail=4.0, rough=0.55).outputs["Fac"], b_sock=MV.noise(nt_j, MV.obj_vec(nt_j, None, (12.0, 260.0, 260.0)), 1.4, detail=4.0, rough=0.55).outputs["Fac"])
-    nt_j.links.new(MV.mix_n(nt_j, "RGBA", MV.noise(nt_j, MV.obj_vec(nt_j, None), 7.5, detail=5.0, rough=0.60).outputs["Fac"], (0.036, 0.044, 0.035, 1.0), (0.054, 0.066, 0.052, 1.0)), bsdf_j.inputs["Base Color"])
-    nt_j.links.new(MV.map_range(nt_j, rip, 0.15, 0.85, 0.80, 0.92), bsdf_j.inputs["Roughness"]); MV.add_bump(nt_j, rip, bsdf_j, 0.22, 0.00032)
-    _set_bsdf(bsdf_j, (("Metallic", 0.0), ("Specular IOR Level", 0.16), ("Coat Weight", 0.0), ("Sheen Weight", 0.26), ("Sheen Roughness", 0.72), ("Sheen Tint", (0.05, 0.06, 0.05, 1.0))))
+    ao_j = nt_j.nodes.new("ShaderNodeAmbientOcclusion"); ao_j.samples, ao_j.only_local, ao_j.inputs["Distance"].default_value = 8, True, 0.08
+    j_col = MV.mix_n(nt_j, "RGBA", MV.noise(nt_j, MV.obj_vec(nt_j, None), 7.5, detail=5.0, rough=0.60).outputs["Fac"], (0.036, 0.045, 0.034, 1.0), (0.058, 0.072, 0.054, 1.0))
+    nt_j.links.new(MV.mix_n(nt_j, "RGBA", MV.map_range(nt_j, ao_j.outputs["AO"], 0.18, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.014, 0.018, 0.014, 1.0), (0.05, 0.06, 0.05, 1.0), b_sock=j_col), bsdf_j.inputs["Base Color"])
+    nt_j.links.new(MV.map_range(nt_j, rip, 0.15, 0.85, 0.82, 0.94), bsdf_j.inputs["Roughness"]); MV.add_bump(nt_j, rip, bsdf_j, 0.24, 0.00035)
+    _set_bsdf(bsdf_j, (("Metallic", 0.0), ("Specular IOR Level", 0.14), ("Coat Weight", 0.0), ("Sheen Weight", 0.30), ("Sheen Roughness", 0.72), ("Sheen Tint", (0.05, 0.06, 0.05, 1.0))))
     gloves, nt_gl, bsdf_gl, _ = MV.new_mat("Mat_Shooter_TacticalGloves", principled=True)
     suede = MV.noise(nt_gl, MV.obj_vec(nt_gl, None), 820.0, detail=6.0, rough=0.66).outputs["Fac"]
-    nt_gl.links.new(MV.mix_n(nt_gl, "RGBA", suede, (0.018, 0.019, 0.022, 1.0), (0.028, 0.030, 0.034, 1.0)), bsdf_gl.inputs["Base Color"])
-    nt_gl.links.new(MV.map_range(nt_gl, suede, 0.15, 0.85, 0.74, 0.86), bsdf_gl.inputs["Roughness"]); MV.add_bump(nt_gl, suede, bsdf_gl, 0.14, 0.00014)
-    _set_bsdf(bsdf_gl, (("Metallic", 0.0), ("Specular IOR Level", 0.14), ("Coat Weight", 0.0), ("Sheen Weight", 0.12), ("Sheen Roughness", 0.78), ("Sheen Tint", (0.04, 0.04, 0.05, 1.0))))
+    ao_g = nt_gl.nodes.new("ShaderNodeAmbientOcclusion"); ao_g.samples, ao_g.only_local, ao_g.inputs["Distance"].default_value = 8, True, 0.035
+    g_col = MV.mix_n(nt_gl, "RGBA", suede, (0.020, 0.022, 0.026, 1.0), (0.034, 0.036, 0.042, 1.0))
+    nt_gl.links.new(MV.mix_n(nt_gl, "RGBA", MV.map_range(nt_gl, ao_g.outputs["AO"], 0.20, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.008, 0.009, 0.011, 1.0), (0.03, 0.03, 0.03, 1.0), b_sock=g_col), bsdf_gl.inputs["Base Color"])
+    nt_gl.links.new(MV.map_range(nt_gl, suede, 0.15, 0.85, 0.74, 0.88), bsdf_gl.inputs["Roughness"]); MV.add_bump(nt_gl, suede, bsdf_gl, 0.16, 0.00016)
+    _set_bsdf(bsdf_gl, (("Metallic", 0.0), ("Specular IOR Level", 0.12), ("Coat Weight", 0.0), ("Sheen Weight", 0.14), ("Sheen Roughness", 0.78), ("Sheen Tint", (0.04, 0.04, 0.05, 1.0))))
     return {"jacket": jacket, "jeans": _pbr("Mat_Shooter_TacticalJeans", "polyhaven", "denim_fabric_06", 7.0, (0.055, 0.064, 0.078, 1.0), 0.78, 0.90, 0.30, sat=0.7), "boots": boots, "gloves": gloves, "hair": hair}
 
 
@@ -199,9 +191,8 @@ def _polish_eye_materials(eye_obj: Any) -> None:
         for n in mat.node_tree.nodes:
             if n.type == "BSDF_PRINCIPLED":
                 _set_bsdf(n, (("Roughness", 0.03), ("Specular IOR Level", 0.72), ("Coat Weight", 1.0), ("Coat Roughness", 0.01)))
-                if "sclera" in mat.name.lower() or "eye" in eye_obj.name.lower():
-                    if not n.inputs["Emission Strength"].is_linked:
-                        _set_bsdf(n, (("Emission Color", (0.95, 0.92, 0.89, 1.0)), ("Emission Strength", 0.022)))
+                if ("sclera" in mat.name.lower() or "eye" in eye_obj.name.lower()) and not n.inputs["Emission Strength"].is_linked:
+                    _set_bsdf(n, (("Emission Color", (0.95, 0.92, 0.89, 1.0)), ("Emission Strength", 0.022)))
             elif n.type == "GROUP":
                 for k, v in (("PupilSize", 0.24), ("InnerLayerRoughness", 0.22), ("ScleraColor", (0.95, 0.92, 0.89, 1.0))):
                     if k in n.inputs: n.inputs[k].default_value = v
@@ -233,10 +224,13 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
                     gam.inputs["Gamma"].default_value, hsv.inputs["Hue"].default_value = 1.16, 0.495
                     hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.14, 0.84
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-                MV.add_bump(nt, MV.noise(nt, MV.obj_vec(nt, None), 1750.0, detail=8.0, rough=0.60).outputs["Fac"], bsdf, 0.056, 0.00038)
+                for sk in ("Roughness", "Specular IOR Level", "Coat Weight"):
+                    if sk in bsdf.inputs and bsdf.inputs[sk].is_linked:
+                        for lk in list(bsdf.inputs[sk].links): nt.links.remove(lk)
+                MV.add_bump(nt, MV.noise(nt, MV.obj_vec(nt, None), 1750.0, detail=8.0, rough=0.60).outputs["Fac"], bsdf, 0.058, 0.00038)
                 oil = MV.noise(nt, MV.obj_vec(nt, None), 48.0, detail=4.0, rough=0.55).outputs["Fac"]
-                nt.links.new(MV.map_range(nt, oil, 0.20, 0.80, 0.50, 0.64), bsdf.inputs["Roughness"])
-                _set_bsdf(bsdf, (("Specular IOR Level", 0.26), ("Coat Weight", 0.0), ("Subsurface Weight", 0.28), ("Subsurface Scale", 0.006), ("Subsurface Radius", (1.0, 0.35, 0.20))))
+                nt.links.new(MV.map_range(nt, oil, 0.20, 0.80, 0.48, 0.62), bsdf.inputs["Roughness"])
+                _set_bsdf(bsdf, (("Specular IOR Level", 0.28), ("Coat Weight", 0.0), ("Subsurface Weight", 0.28), ("Subsurface Scale", 0.006), ("Subsurface Radius", (1.0, 0.35, 0.20))))
         inc = ("spine", "pelvis", "breast", "clavicle", "upperarm", "lowerarm", "upperleg", "lowerleg", "thigh", "shin", "hip", "hand", "finger", "thumb", "palm")
         exc = ("neck", "head", "jaw", "eye", "foot", "toe")
         sel = {g.index for g in body_obj.vertex_groups if any(t in g.name.lower() for t in inc) and not any(e in g.name.lower() for e in exc)}
@@ -277,7 +271,7 @@ def _aim_hand_bone(arm: Any, bname: str, tgt_dir_w: Vector, prev_q: dict[str, Qu
 
 
 def _animate_shooter_pose(arm: Any) -> None:
-    """Pose marksman with shoulder-seated stock, bent elbows, cheek weld & clean non-clipping gloved trigger finger."""
+    """Pose grounded marksman with shoulder-seated stock, bent elbows, cheek weld & zero-clip gloved pistol grip."""
     keyframes = (1, 220, 444, 683, 780, 891, 896, 932, 950, 960, 1084, 1134, 1146, 1185, 1302, C.TOTAL_FRAMES)
     prev_q: dict[str, Quaternion] = {}
     for f in keyframes:
@@ -296,20 +290,20 @@ def _animate_shooter_pose(arm: Any) -> None:
             ("foot_fk.L", -4.0, 0.0, 0.0), ("foot_fk.R", -16.0, 0.0, 0.0),
         ):
             _rot(arm, bn, rx, ry, rz, f)
-        # Drop right palm cleanly on pistol grip (Z=1.214, X=-0.195) so ONLY index finger presses trigger blade (ZERO housing clip!)
-        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.R", "forearm_fk.R", "hand_fk.R", (-0.195 - 0.006 * recoil, -0.028, 1.214 + 0.002 * breath), (-0.36, -0.44, 1.02), prev_quats=prev_q, frame=f)
-        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.L", "forearm_fk.L", "hand_fk.L", (0.115 - 0.005 * recoil, 0.048, 1.288 + 0.002 * breath), (-0.10, 0.36, 1.00), prev_quats=prev_q, frame=f)
-        _aim_hand_bone(arm, "hand_fk.R", Vector((0.84, 0.22, 0.48)), prev_q, f); _aim_hand_bone(arm, "hand_fk.L", Vector((0.92, -0.22, 0.30)), prev_q, f)
+        # Solve right wrist directly in grounded world space so palm grips pistol grip BELOW trigger box (Z<=1.306, ZERO clip!)
+        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.R", "forearm_fk.R", "hand_fk.R", (-0.214 - 0.006 * recoil, -0.026, 1.202 + 0.002 * breath), (-0.36, -0.44, 1.00), prev_quats=prev_q, frame=f)
+        RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.L", "forearm_fk.L", "hand_fk.L", (0.112 - 0.005 * recoil, 0.046, 1.284 + 0.002 * breath), (-0.10, 0.36, 1.00), prev_quats=prev_q, frame=f)
+        _aim_hand_bone(arm, "hand_fk.R", Vector((0.88, 0.14, 0.38)), prev_q, f); _aim_hand_bone(arm, "hand_fk.L", Vector((0.92, -0.22, 0.30)), prev_q, f)
         for grp in ("f_middle", "f_ring", "f_pinky"):
-            _rot(arm, f"{grp}.01_master.R", 74.0, 0.0, 0.0, f); _rot(arm, f"{grp}.01_master.L", 48.0, 0.0, 0.0, f)
+            _rot(arm, f"{grp}.01_master.R", 78.0, 0.0, 0.0, f); _rot(arm, f"{grp}.01_master.L", 48.0, 0.0, 0.0, f)
         _rot(arm, "f_index.01_master.L", 44.0, 0.0, 0.0, f)
-        _rot(arm, "thumb.01_master.R", 32.0, -16.0, 14.0, f); _rot(arm, "thumb.01_master.L", 24.0, 12.0, -10.0, f)
-        _rot(arm, "f_index.01_master.R", 4.0 + 10.0 * pull, 0.0, 0.0, f); _rot(arm, "f_index.01.R", 2.0 + 8.0 * pull, 0.0, 0.0, f)
-        _rot(arm, "f_index.02.R", 18.0 + 22.0 * pull, 0.0, 0.0, f); _rot(arm, "f_index.03.R", 16.0 + 20.0 * pull, 0.0, 0.0, f)
+        _rot(arm, "thumb.01_master.R", 34.0, -16.0, 14.0, f); _rot(arm, "thumb.01_master.L", 24.0, 12.0, -10.0, f)
+        _rot(arm, "f_index.01_master.R", 6.0 + 10.0 * pull, 0.0, 0.0, f); _rot(arm, "f_index.01.R", 4.0 + 8.0 * pull, 0.0, 0.0, f)
+        _rot(arm, "f_index.02.R", 20.0 + 22.0 * pull, 0.0, 0.0, f); _rot(arm, "f_index.03.R", 18.0 + 20.0 * pull, 0.0, 0.0, f)
 
 
 def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[str, Any]) -> dict[str, Any]:
-    """Assemble photoreal MPFB2 Rigify tactical crossbow shooter shoulder-seated at `SHOOTER_POS` facing `+X`."""
+    """Assemble photoreal MPFB2 Rigify tactical crossbow shooter grounded at `SHOOTER_POS` facing `+X`."""
     shooter_root = bpy.data.objects.new("Crossbow_Shooter_Root", None)
     shooter_root.empty_display_type, shooter_root.empty_display_size = "PLAIN_AXES", 0.16
     shooter_root.location, shooter_root.rotation_euler = Vector((C.SHOOTER_POS[0], C.SHOOTER_POS[1] + 0.112, C.GROUND_Z)), Euler((0.0, 0.0, math.radians(64.0)), "XYZ")
@@ -331,7 +325,6 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     sub_g = gloves.modifiers.new("Glove_Subsurf", "SUBSURF"); sub_g.levels = sub_g.render_levels = 1
     hair = _load_mhclo_garment(_MHCLO_DIR / "hair_short04" / "short04.mhclo", body_obj, arm, col, "Shooter_ShortHair", gmats["hair"], normal_inflate_m=0.0028, tuck_crown=False, shadow=False)
     meshes.extend([jacket, jeans, boots, gloves, hair])
-    # Narrow 20W glossy eye catchlight aimed strictly at shooter eyes (spread=32deg, ZERO crossbow/glove specular wash!)
     ld = bpy.data.lights.new("Light_Shooter_EyeCatchlight", type="AREA")
     ld.energy, ld.color, ld.size = 20.0, (1.0, 0.97, 0.92), 0.22
     if hasattr(ld, "spread"): ld.spread = math.radians(32.0)
@@ -341,10 +334,13 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     for attr, val in (("visible_camera", False), ("visible_diffuse", False), ("visible_glossy", True)):
         if hasattr(cl_obj, attr): setattr(cl_obj, attr, val)
     col.objects.link(cl_obj)
-    _animate_shooter_pose(arm)
+    # Ground boots FIRST in stance pose, THEN run two-bone IK so gloved hands stay exact to pistol grip & trigger!
+    for bn, rx, ry, rz in (("torso", 9.0, 0.0, 0.0), ("thigh_fk.L", -10.0, 0.0, -5.0), ("thigh_fk.R", 7.0, 0.0, 5.0), ("shin_fk.L", 14.0, 0.0, 0.0), ("shin_fk.R", 10.0, 0.0, 0.0), ("foot_fk.L", -4.0, 0.0, 0.0), ("foot_fk.R", -16.0, 0.0, 0.0)):
+        _rot(arm, bn, rx, ry, rz, 780)
     bpy.context.scene.frame_set(780); bpy.context.view_layer.update()
     ev_b = boots.evaluated_get(bpy.context.evaluated_depsgraph_get()); mb = ev_b.to_mesh()
     min_z = min((ev_b.matrix_world @ v.co).z for v in mb.vertices) if mb.vertices else 0.0
     ev_b.to_mesh_clear(); shooter_root.location.z += C.GROUND_Z - min_z; bpy.context.view_layer.update()
-    print(f"[Shooter] Built Rigify tactical shooter ({len(meshes)} meshes, {purged} WGTs purged, ripstop jacket + subsurf suede gloves, foot_dz={min_z:+.4f}m)", flush=True)
+    _animate_shooter_pose(arm)
+    print(f"[Shooter] Built Rigify tactical shooter ({len(meshes)} meshes, {purged} WGTs purged, AO ripstop jacket + suede gloves, foot_dz={min_z:+.4f}m)", flush=True)
     return {"shooter_root": shooter_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": jacket, "jeans": jeans, "boots": boots, "gloves": gloves, "hair": hair, "catchlight": cl_obj, "meshes": meshes}

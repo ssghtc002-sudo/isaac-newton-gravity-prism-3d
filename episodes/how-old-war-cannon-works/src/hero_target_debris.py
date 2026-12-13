@@ -257,7 +257,7 @@ def build_target_debris_and_impact_vfx(col: Any, mats: dict[str, Any], local_roo
     sol_h = hat.modifiers.new("HatThick", type="SOLIDIFY")
     sol_h.thickness, sol_h.offset = 0.0035, 0.0
     hat_rot0 = Euler((math.radians(10.0), math.radians(-8.0), math.radians(-38.0)), "XYZ")
-    _animate_ballistic_piece(hat, Vector((tx + 0.02, 0.0, tz + 0.115)), Vector((0.45, -0.18, 3.25)), Vector((2.6, 1.8, 3.2)), t_imp, pre_visible=True, pre_rot=hat_rot0)
+    _animate_ballistic_piece(hat, Vector((tx + 0.02, 0.0, tz + 0.205)), Vector((0.45, -0.18, 3.25)), Vector((2.6, 1.8, 3.2)), t_imp, pre_visible=True, pre_rot=hat_rot0)
     plume = _mesh_obj("Debris_Tricorne_Plume", _build_plume_bm(), col, [m_plume], parent=hat, loc=(0.042, -0.112, 0.088))
     SA.keyframe_visibility(plume, [(1100, 1270)], total_frames=C.TOTAL_FRAMES)
     pieces.extend([hat, plume])

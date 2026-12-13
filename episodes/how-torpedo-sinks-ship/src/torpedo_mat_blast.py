@@ -36,47 +36,51 @@ def _build_subsea_blast(root: Any) -> bpy.types.Material:
 
 
 def _build_gas_bubble(root: Any) -> bpy.types.Material:
-    """V2.1: Pressurized mercury-silver/teal subsea refraction + deep boiling turbulence + restrained <=1.8 deep-center amber glow."""
+    """V2.2: Deep translucent pressurized cavitation gas (smoky-teal/charcoal boiling turbulence + amber combustion veins + silvery-aqua Fresnel rim, ZERO BsdfGlass white sticker!)."""
     mat, nt, out = MV.new_mat("Mat_VFX_GasBubble")
     gl = nt.nodes.new("ShaderNodeValue"); gl.name = "BubbleGlow"; gl.outputs[0].default_value = 0.55
     vec = MV.obj_vec(nt, root, (0.34, 0.34, 0.34))
     w_big = MV.domain_warp_noise(nt, vec, 1.15, 0.85, 2.8, detail=7.5, rough=0.66)
     w_fin = MV.domain_warp_noise(nt, vec, 2.60, 0.50, 7.2, detail=7.0, rough=0.68)
     boil = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=w_big, b_sock=w_fin)
+    vein = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", w_fin, v1=2.0), v1=1.0)), clamp=True), v1=3.2, clamp=True)
 
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.34
-    rim = MV.math_n(nt, "POWER", lw.outputs["Fresnel"], v1=2.1, clamp=True)
-    deep_ctr = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=3.0, clamp=True)
+    rim = MV.math_n(nt, "POWER", lw.outputs["Fresnel"], v1=2.3, clamp=True)
+    deep_ctr = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=2.4, clamp=True)
 
-    # Pressurized subsea refractive glass + mercury-silver Fresnel TIR sheen + dark boiling creases
-    glass = nt.nodes.new("ShaderNodeBsdfGlass")
-    nt.links.new(MV.mix_n(nt, "RGBA", boil, (0.04, 0.16, 0.22, 1.0), (0.48, 0.74, 0.82, 1.0)), glass.inputs["Color"])
-    glass.inputs["Roughness"].default_value, glass.inputs["IOR"].default_value = 0.055, 1.09
-    MV.add_bump(nt, boil, glass, 0.56, 0.085)
+    # Dark smoky-teal / volcanic-charcoal boiling gas body (ZERO flat white glass center!)
+    body = nt.nodes.new("ShaderNodeBsdfDiffuse"); body.inputs["Roughness"].default_value = 0.88
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, boil, 0.24, 0.82, 0.0, 1.0, "SMOOTHSTEP"),
+                          (0.005, 0.013, 0.020, 1.0), (0.032, 0.118, 0.150, 1.0)), body.inputs["Color"])
+    MV.add_bump(nt, boil, body, 0.58, 0.09)
 
-    merc = nt.nodes.new("ShaderNodeBsdfGlossy")
-    nt.links.new(MV.mix_n(nt, "RGBA", boil, (0.24, 0.48, 0.56, 1.0), (0.72, 0.86, 0.92, 1.0)), merc.inputs["Color"])
-    merc.inputs["Roughness"].default_value = 0.11
-    MV.add_bump(nt, boil, merc, 0.52, 0.075)
+    # Crisp silvery-aqua grazing Fresnel cavitation interface rim
+    rim_gl = nt.nodes.new("ShaderNodeBsdfGlossy")
+    rim_gl.inputs["Color"].default_value, rim_gl.inputs["Roughness"].default_value = (0.58, 0.88, 0.96, 1.0), 0.16
+    MV.add_bump(nt, boil, rim_gl, 0.42, 0.06)
+    rim_em = nt.nodes.new("ShaderNodeEmission")
+    rim_em.inputs["Color"].default_value, rim_em.inputs["Strength"].default_value = (0.48, 0.84, 0.94, 1.0), 0.92
+    rim_sh = nt.nodes.new("ShaderNodeMixShader"); rim_sh.inputs["Fac"].default_value = 0.44
+    nt.links.new(rim_gl.outputs["BSDF"], rim_sh.inputs[1]); nt.links.new(rim_em.outputs["Emission"], rim_sh.inputs[2])
 
     shell = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.map_range(nt, rim, 0.08, 0.88, 0.16, 0.72, "SMOOTHSTEP"), shell.inputs["Fac"])
-    nt.links.new(glass.outputs["BSDF"], shell.inputs[1]); nt.links.new(merc.outputs["BSDF"], shell.inputs[2])
+    nt.links.new(MV.map_range(nt, rim, 0.10, 0.88, 0.06, 0.78, "SMOOTHSTEP"), shell.inputs["Fac"])
+    nt.links.new(body.outputs["BSDF"], shell.inputs[1]); nt.links.new(rim_sh.outputs["Shader"], shell.inputs[2])
 
-    # Restrained molten-amber glow ONLY in deep boiling center (strength strictly <= 1.8, MixShader = ZERO chalk blowout!)
-    fil = MV.map_range(nt, boil, 0.54, 0.86, 0.0, 1.0, "SMOOTHSTEP")
-    core_mask = MV.math_n(nt, "MULTIPLY", deep_ctr, fil, clamp=True)
+    # Subtle warm amber residual combustion veins deep inside boiling core (strength <= 1.65)
+    vein_m = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", deep_ctr, vein), MV.map_range(nt, boil, 0.44, 0.84, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, boil, 0.66, 0.90, 0.0, 1.0, "SMOOTHSTEP"),
-                          (1.0, 0.36, 0.015, 1.0), (1.0, 0.64, 0.06, 1.0)), em.inputs["Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", core_mask, gl.outputs[0]), v1=1.75), em.inputs["Strength"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, boil, 0.62, 0.88, 0.0, 1.0, "SMOOTHSTEP"),
+                          (1.0, 0.36, 0.012, 1.0), (1.0, 0.64, 0.045, 1.0)), em.inputs["Color"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", vein_m, gl.outputs[0]), v1=1.65), em.inputs["Strength"])
 
     final_sh = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.math_n(nt, "MULTIPLY", core_mask, v1=0.58, clamp=True), final_sh.inputs["Fac"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", vein_m, v1=0.52, clamp=True), final_sh.inputs["Fac"])
     nt.links.new(shell.outputs["Shader"], final_sh.inputs[1]); nt.links.new(em.outputs["Emission"], final_sh.inputs[2])
 
-    alpha = MV.math_n(nt, "ADD", MV.map_range(nt, rim, 0.02, 0.86, 0.34, 0.88, "SMOOTHSTEP"),
-                      MV.math_n(nt, "MULTIPLY", MV.map_range(nt, boil, 0.35, 0.85, 0.0, 0.24), v1=1.0), clamp=True)
+    alpha = MV.math_n(nt, "ADD", MV.map_range(nt, rim, 0.02, 0.86, 0.58, 0.94, "SMOOTHSTEP"),
+                      MV.map_range(nt, boil, 0.30, 0.84, 0.0, 0.22, "SMOOTHSTEP"), clamp=True)
     MV._mix_transparent(nt, alpha, final_sh.outputs["Shader"], out)
     return mat
 
@@ -115,17 +119,18 @@ def _build_toroid_froth(root: Any) -> bpy.types.Material:
 
 
 def _build_void_core(root: Any) -> bpy.types.Material:
-    """V2.1: Turbulent dark inward-rushing implosion cavity core with faint cyan-teal shear edge (shadow-ray bypass)."""
+    """V2.2: Deep abyssal pitch-navy implosion vacuum pocket with crisp cyan-white outer shear rim (clearly legible at f=1290)."""
     mat, nt, out = MV.new_mat("Mat_VFX_VoidCore")
     turb = MV.domain_warp_noise(nt, MV.obj_vec(nt, root, (0.65, 0.65, 0.55)), 1.4, 0.62, 4.4, detail=7.0, rough=0.68)
-    dif = nt.nodes.new("ShaderNodeBsdfDiffuse"); dif.inputs["Color"].default_value = (0.002, 0.009, 0.018, 1.0)
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.14, 0.56, 0.72, 1.0)
-    nt.links.new(MV.map_range(nt, turb, 0.58, 0.88, 0.0, 0.55, "SMOOTHSTEP"), em.inputs["Strength"])
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.36
-    core = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.55, clamp=True)
-    ms = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, lw.outputs["Fresnel"], 0.20, 0.85, 0.0, 0.38, "SMOOTHSTEP"), ms.inputs["Fac"])
+    dif = nt.nodes.new("ShaderNodeBsdfDiffuse"); dif.inputs["Color"].default_value = (0.0004, 0.0022, 0.006, 1.0)
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.34, 0.84, 0.98, 1.0)
+    nt.links.new(MV.map_range(nt, turb, 0.42, 0.86, 0.18, 1.15, "SMOOTHSTEP"), em.inputs["Strength"])
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.34
+    core = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.20, clamp=True)
+    rim = MV.math_n(nt, "POWER", lw.outputs["Fresnel"], v1=3.2, clamp=True)
+    ms = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.map_range(nt, rim, 0.18, 0.88, 0.0, 0.72, "SMOOTHSTEP"), ms.inputs["Fac"])
     nt.links.new(dif.outputs["BSDF"], ms.inputs[1]); nt.links.new(em.outputs["Emission"], ms.inputs[2])
-    MV._mix_transparent(nt, MV.math_n(nt, "MULTIPLY", core, MV.map_range(nt, turb, 0.20, 0.68, 0.25, 0.88, "SMOOTHSTEP"), clamp=True), ms.outputs["Shader"], out)
+    MV._mix_transparent(nt, MV.map_range(nt, core, 0.06, 0.72, 0.25, 0.94, "SMOOTHSTEP"), ms.outputs["Shader"], out)
     return mat
 
 
@@ -182,20 +187,19 @@ def _build_spray_breakup(root: Any) -> bpy.types.Material:
 
 
 def _build_blast_compression(root: Any) -> bpy.types.Material:
-    """V2.1: Turbulent acoustic shockwave rim with noisy pressure ripples & caustics (breaks up rigid CGI soap-bubble circle!)."""
+    """V2.2: Soft-feathered underwater acoustic pressure ripple (strictly alpha <= 0.22, zero spiky jellyfish!)."""
     mat, nt, out = MV.new_mat("Mat_VFX_BlastCompression")
-    vec = MV.obj_vec(nt, root, (0.48, 0.48, 0.48))
-    rip = MV.domain_warp_noise(nt, vec, 1.4, 0.62, 4.8, detail=7.0, rough=0.66)
-    caust = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", rip, v1=2.0), v1=1.0)), clamp=True), v1=2.6, clamp=True)
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.30
-    rim = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.8, clamp=True)
-    mod = MV.math_n(nt, "MULTIPLY", rim, MV.map_range(nt, rip, 0.22, 0.82, 0.20, 1.0, "SMOOTHSTEP"), clamp=True)
+    vec = MV.obj_vec(nt, root, (0.42, 0.42, 0.42))
+    rip = MV.domain_warp_noise(nt, vec, 1.2, 0.42, 3.8, detail=6.0, rough=0.60)
+    caust = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", rip, v1=2.0), v1=1.0)), clamp=True), v1=3.0, clamp=True)
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.28
+    rim = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=3.2, clamp=True)
+    mod = MV.math_n(nt, "MULTIPLY", rim, MV.map_range(nt, rip, 0.24, 0.84, 0.28, 1.0, "SMOOTHSTEP"), clamp=True)
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(MV.mix_n(nt, "RGBA", caust, (0.46, 0.86, 1.0, 1.0), (0.94, 0.98, 1.0, 1.0)), em.inputs["Color"])
-    s_tot = MV.math_n(nt, "ADD", MV.map_range(nt, mod, 0.0, 1.0, 0.0, 2.4), MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", caust, rim), v1=1.8))
-    nt.links.new(s_tot, em.inputs["Strength"])
-    alpha = MV.math_n(nt, "ADD", MV.map_range(nt, mod, 0.04, 0.92, 0.03, 0.64, "SMOOTHSTEP"), MV.math_n(nt, "MULTIPLY", caust, v1=0.14), clamp=True)
-    MV._mix_transparent(nt, alpha, em.outputs["Emission"], out)
+    nt.links.new(MV.mix_n(nt, "RGBA", caust, (0.42, 0.84, 0.98, 1.0), (0.86, 0.96, 1.0, 1.0)), em.inputs["Color"])
+    nt.links.new(MV.map_range(nt, mod, 0.0, 1.0, 0.0, 1.35), em.inputs["Strength"])
+    alpha = MV.math_n(nt, "ADD", MV.map_range(nt, mod, 0.05, 0.92, 0.0, 0.19, "SMOOTHSTEP"), MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", caust, rim), v1=0.03), clamp=True)
+    MV._mix_transparent(nt, MV.math_n(nt, "MINIMUM", alpha, v1=0.22), em.outputs["Emission"], out)
     return mat
 
 

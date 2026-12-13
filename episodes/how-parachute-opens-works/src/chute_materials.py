@@ -299,10 +299,10 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
     m_agras = _fetch_pbr("polyhaven", "aerial_grass_rock", fallback=("polyhaven", "aerial_rocks_04"))
 
     mats: dict[str, bpy.types.Material] = {
-        "canopy_nylon_orange": _build_ripstop_nylon("Mat_Canopy_Nylon_Orange", m_rip7, (0.84, 0.20, 0.018, 1.0), scale=2.2, grid_scale=42.0, translucency=0.32, sss_weight=0.22, coord_obj=chute_r),
+        "canopy_nylon_orange": _build_ripstop_nylon("Mat_Canopy_Nylon_Orange", m_rip7, (0.84, 0.20, 0.018, 1.0), scale=2.2, grid_scale=42.0, translucency=0.32, sss_weight=0.22, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
         "canopy_nylon_charcoal": _build_ripstop_nylon("Mat_Canopy_Nylon_Charcoal", m_rip7, (0.072, 0.082, 0.098, 1.0), scale=2.2, grid_scale=42.0, translucency=0.18, sss_weight=0.14, coord_obj=chute_r),
-        "canopy_nylon_navy": _build_ripstop_nylon("Mat_Canopy_Nylon_Navy", m_rip7, (0.028, 0.068, 0.185, 1.0), scale=2.2, grid_scale=42.0, translucency=0.24, sss_weight=0.20, coord_obj=chute_r),
-        "canopy_nylon_white": _build_ripstop_nylon("Mat_Canopy_Nylon_White", m_rip7, (0.86, 0.88, 0.90, 1.0), scale=2.2, grid_scale=42.0, translucency=0.34, sss_weight=0.22, coord_obj=chute_r),
+        "canopy_nylon_navy": _build_ripstop_nylon("Mat_Canopy_Nylon_Navy", m_rip7, (0.028, 0.068, 0.185, 1.0), scale=2.2, grid_scale=42.0, translucency=0.24, sss_weight=0.20, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
+        "canopy_nylon_white": _build_ripstop_nylon("Mat_Canopy_Nylon_White", m_rip7, (0.86, 0.88, 0.90, 1.0), scale=2.2, grid_scale=42.0, translucency=0.34, sss_weight=0.22, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
         "canopy_rib_fabric": _build_ripstop_nylon("Mat_Canopy_Rib_Fabric", m_rip5, (0.24, 0.26, 0.30, 1.0), scale=2.8, grid_scale=48.0, translucency=0.26, sss_weight=0.22, coord_obj=chute_r),
         "canopy_intake_dark": _build_ripstop_nylon("Mat_Canopy_Intake_Interior", m_rip5, (0.095, 0.088, 0.098, 1.0), scale=3.2, grid_scale=48.0, translucency=0.24, sss_weight=0.20, rough_rng=(0.82, 0.94), coord_obj=chute_r),
         "slider_ripstop_cloth": _build_ripstop_nylon("Mat_Slider_RipstopCloth", m_fab4, (0.88, 0.66, 0.075, 1.0), scale=7.8, grid_scale=135.0, translucency=0.16, sss_weight=0.16, rough_rng=(0.72, 0.84), pulse_val_name="Slider_Rim_Pulse", coord_obj=slider_r, crease_bump=0.18),
@@ -316,7 +316,7 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         "container_cordura_orange": _build_textile_pbr("Mat_Container_Cordura_Orange", m_cord, (0.82, 0.22, 0.024, 1.0), scale=5.2, rough_rng=(0.74, 0.88), sheen=0.36, norm_str=0.65, coord_obj=pack_r),
         "harness_webbing": _build_textile_pbr("Mat_Harness_Webbing", m_fab18, (0.052, 0.056, 0.066, 1.0), scale=7.5, rough_rng=(0.74, 0.88), sheen=0.34, norm_str=0.72, shock_val_name="Riser_Shock_Glow", coord_obj=pack_r),
         "harness_pad_leather": _build_textile_pbr("Mat_Harness_Leather", m_lth, (0.048, 0.046, 0.044, 1.0), scale=5.0, rough_rng=(0.48, 0.68), sheen=0.18, norm_str=0.58, coord_obj=diver_r),
-        "grommet_stainless": _build_metal_pbr("Mat_Grommet_Brass", m_st38, (0.92, 0.68, 0.18, 1.0), (0.99, 0.90, 0.54, 1.0), scale=6.0, met=0.98, rough_rng=(0.10, 0.22), aniso=0.55, norm_str=0.30, edge_wear=0.25, coord_obj=slider_r),
+        "grommet_stainless": _build_metal_pbr("Mat_Grommet_Stainless", m_st38, (0.76, 0.79, 0.84, 1.0), (0.96, 0.97, 0.99, 1.0), scale=6.0, met=0.98, rough_rng=(0.10, 0.22), aniso=0.58, norm_str=0.30, edge_wear=0.25, coord_obj=slider_r),
         "hardware_3ring_steel": _build_metal_pbr("Mat_Hardware_3RingSteel", m_st49, (0.64, 0.67, 0.71, 1.0), (0.88, 0.90, 0.93, 1.0), scale=4.8, met=0.95, rough_rng=(0.18, 0.34), aniso=0.42, norm_str=0.40, edge_wear=0.26, coord_obj=pack_r),
         "ripcord_anodized_alu": _build_metal_pbr("Mat_Ripcord_AnodizedAlu", m_m009, (0.78, 0.14, 0.045, 1.0), (0.86, 0.88, 0.90, 1.0), scale=5.5, met=0.88, rough_rng=(0.24, 0.40), aniso=0.36, norm_str=0.36, edge_wear=0.30, coord_obj=pack_r),
         "ripcord_cable_steel": _build_metal_pbr("Mat_Ripcord_CableSteel", m_st38, (0.58, 0.61, 0.65, 1.0), (0.86, 0.88, 0.90, 1.0), scale=12.0, met=0.94, rough_rng=(0.20, 0.36), aniso=0.48, norm_str=0.44, coord_obj=pack_r),

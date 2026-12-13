@@ -84,20 +84,25 @@ def _build_wires_and_fairleads(col: Any, mats: dict[str, Any]) -> dict[str, Any]
             bm_s = bmesh.new(); bmesh.ops.create_cube(bm_s, size=1.0, matrix=Matrix.Translation((wx, sy, 0.020)) @ Matrix.Diagonal((0.18, 0.06, 0.04, 1.0)))
             _make_obj(col, f"Hero_WireLeaf_W{idx}_{sy:+.0f}", bm_s, [mats["tailhook_forged_steel"]], smooth=False)
 
-    # Continuous steel purchase cables from Mk 7 crosshead sheaves -> floor-bolted turning sheaves -> deck fairlead plates!
+    # Wall-hugging purchase cables: deck fairlead -> bulkhead conduit (25.45, +/-5.35, -0.45) -> wall sheave (-3.83) -> Mk 7 sheaves!
     drop_sheaves: list[Any] = []
+    drop_glows: list[Any] = []
     bm_br = bmesh.new()
-    for s_nm, sy_edge, sy_drop, sy_shv in (("Port", C.WIRE_HALF_SPAN_Y, 2.35, 0.88), ("Stbd", -C.WIRE_HALF_SPAN_Y, -2.35, -0.88)):
+    z_shv = C.MK7_Z + 0.37  # -3.83m: exact top tangent of twin-bank Mk 7 anchor sheaves
+    for s_nm, sy_edge, sy_wall, sy_shv in (("Port", C.WIRE_HALF_SPAN_Y, 5.35, 0.88), ("Stbd", -C.WIRE_HALF_SPAN_Y, -5.35, -0.88)):
         p_deck = (C.WIRE3_X, sy_edge, 0.02)
-        p_top = (C.WIRE3_X, sy_drop, -0.58)
-        p_bot = (C.WIRE3_X, sy_drop, C.MK7_Z)
-        p_mk7 = (C.MK7_ANCHOR_SHEAVE_X, sy_shv, C.MK7_Z + 0.37)
+        p_top = (C.MK7_ANCHOR_SHEAVE_X, sy_wall, -0.45)
+        p_bot = (C.MK7_ANCHOR_SHEAVE_X, sy_wall, z_shv)
+        p_mk7 = (C.MK7_ANCHOR_SHEAVE_X, sy_shv, z_shv)
         for seg_nm, pa, pb in (("Inboard", p_deck, p_top), ("VertDrop", p_top, p_bot), ("FeedMk7", p_bot, p_mk7)):
             _orient_unit_x(_make_unit_tube_x(col, f"Hero_Mk7_DropCable_{s_nm}_{seg_nm}", 0.028, 18, mats["arresting_wire_steel"]), pa, pb)
-        # Solid cast-iron floor pedestal under lower turning sheave + steel deck hanger bracket on upper turning sheave (ZERO floating!)
-        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.WIRE3_X, sy_drop, 0.5 * (C.MK7_FLOOR_Z + C.MK7_Z))) @ Matrix.Diagonal((0.44, 0.32, abs(C.MK7_Z - C.MK7_FLOOR_Z), 1.0)))
-        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.WIRE3_X, sy_drop, C.MK7_FLOOR_Z + 0.08)) @ Matrix.Diagonal((0.76, 0.62, 0.16, 1.0)))
-        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.WIRE3_X, sy_drop, -0.44)) @ Matrix.Diagonal((0.46, 0.34, 0.24, 1.0)))
+            if seg_nm != "Inboard":
+                gl = _make_unit_tube_x(col, f"VFX_Mk7_DropGlow_{s_nm}_{seg_nm}", 0.044, 14, mats["wire_tension_glow"])
+                _orient_unit_x(gl, pa, pb); gl.visible_shadow = False; drop_glows.append(gl)
+        # Bulkhead conduit collar + floor-bolted cast-iron turning sheave pedestal (ZERO floating, ZERO pipe intersection!)
+        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.MK7_ANCHOR_SHEAVE_X, sy_wall, 0.5 * (C.MK7_FLOOR_Z + z_shv))) @ Matrix.Diagonal((0.44, 0.34, abs(z_shv - C.MK7_FLOOR_Z), 1.0)))
+        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.MK7_ANCHOR_SHEAVE_X, sy_wall, C.MK7_FLOOR_Z + 0.08)) @ Matrix.Diagonal((0.76, 0.62, 0.16, 1.0)))
+        bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((C.MK7_ANCHOR_SHEAVE_X, sy_wall, -0.45)) @ Matrix.Diagonal((0.52, 0.42, 0.28, 1.0)))
         drop_sheaves.append(_dup_glb(col, fl_tpl, f"Hero_Mk7_DropSheave_{s_nm}_Top", p_top, (90.0, 0.0, 0.0), 1.05))
         drop_sheaves.append(_dup_glb(col, fl_tpl, f"Hero_Mk7_DropSheave_{s_nm}_Bot", p_bot, (90.0, 0.0, 0.0), 1.05))
     bmesh.ops.recalc_face_normals(bm_br, faces=bm_br.faces)
@@ -122,7 +127,7 @@ def _build_wires_and_fairleads(col: Any, mats: dict[str, Any]) -> dict[str, Any]
     if (n := hl_w3_mat.node_tree.nodes.get("Highlight_Glow")) is not None: SA.animate_highlight_pulse(n, 1184, 1230, 1340, peak_val=2.8, base_val=0.0)
     if (n := mats["wire_tension_glow"].node_tree.nodes.get("Wire_Heat_Glow")) is not None: SA.animate_highlight_pulse(n, 1186, 1320, 1715, peak_val=6.5, base_val=0.0)
     SA.keyframe_visibility(w3_wrap, [(1188, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    for g_obj in (w3_heat, w3_glow_p, w3_glow_s):
+    for g_obj in (w3_heat, w3_glow_p, w3_glow_s, *drop_glows):
         SA.keyframe_visibility(g_obj, [(1188, 1720)], total_frames=C.TOTAL_FRAMES)
     return {"w3_port": w3_port, "w3_stbd": w3_stbd, "w3_glow_p": w3_glow_p, "w3_glow_s": w3_glow_s, "w3_wrap": w3_wrap, "w3_hl": w3_hl, "w3_fairleads": wire3_fairleads, "drop_sheaves": drop_sheaves}
 
@@ -217,25 +222,17 @@ def _add_pillow_block(bm: Any, bx: float, cy: float, bz: float, hy: float, rot_x
 
 
 def _build_mk7_engine(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Build Below-Deck Mk 7 Mod 3 Arresting Engine: GLB hardware, CNC cutaway, piston, 4000 PSI oil & split sheaves."""
-    cyl_glb = cc0.import_3d_asset(ASSETS_DIR / "mk7_hydraulic_cylinder.glb", root_name="Hero_Mk7_RealHydHardware", collection=col, ground_z0=False)
-    cyl_glb.location, cyl_glb.scale = Vector((16.55, 0.92, C.MK7_Z - 0.10)), (0.85, 0.85, 0.85)
-    cyl_glb.rotation_euler = Euler((0.0, 0.0, -math.pi * 0.5), "XYZ")
-    for ch in cyl_glb.children:
-        if ch.type == "MESH":
-            mat_c = mats["oleo_chrome"] if ("piston" in ch.name.lower() or "bolt" in ch.name.lower()) else mats["mk7_navy_machinery"]
-            for i in range(len(ch.data.materials)): ch.data.materials[i] = mat_c
-            if not ch.data.materials: ch.data.materials.append(mat_c)
-
+    """Build Below-Deck Mk 7 Mod 3 Arresting Engine: CNC cutaway, aft end-cap valve, chrome piston, ruby oil & split sheaves."""
     barrel = _build_cutaway_cylinder(col, mats)
     rot_y90 = Matrix.Rotation(math.pi * 0.5, 4, "Y")
 
+    # Metered brass orifice valve & safety red wheel mounted cleanly on aft end-cap X=17.58/+Y (ZERO cutaway obstruction!)
     bm_v = bmesh.new()
-    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=28, radius1=0.16, radius2=0.16, depth=0.46, matrix=Matrix.Translation((18.35, -0.42, C.MK7_Z + 0.50)))
-    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.075, radius2=0.075, depth=0.58, matrix=Matrix.Translation((18.65, -0.42, C.MK7_Z + 0.66)) @ rot_y90)
+    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=28, radius1=0.16, radius2=0.16, depth=0.44, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.42)))
+    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.075, radius2=0.075, depth=0.42, matrix=Matrix.Translation((17.58, 0.54, C.MK7_Z + 0.42)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
     _make_obj(col, "Hero_Mk7_OrificeValve_Brass", bm_v, [mats["mk7_brass_valve"]])
     bm_w = bmesh.new()
-    bmesh.ops.create_cone(bm_w, cap_ends=True, segments=24, radius1=0.22, radius2=0.22, depth=0.04, matrix=Matrix.Translation((18.35, -0.66, C.MK7_Z + 0.50)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
+    bmesh.ops.create_cone(bm_w, cap_ends=True, segments=24, radius1=0.22, radius2=0.22, depth=0.04, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.68)))
     _make_obj(col, "Hero_Mk7_OrificeWheel_Red", bm_w, [mats["valve_safety_red"]])
 
     fluid = _make_unit_tube_x(col, "Hero_Mk7_HydraulicFluid", 0.346, 36, mats["hydraulic_fluid"])
@@ -328,7 +325,7 @@ def _animate_all(wires: dict[str, Any], mk7: dict[str, Any], vfx: dict[str, Any]
         for ds in wires["drop_sheaves"]:
             ds.rotation_euler = Euler((math.pi * 0.5, rot_y, 0.0), "XYZ"); ds.keyframe_insert("rotation_euler", frame=fi)
         if hyd_val is not None:
-            hyd_val.outputs[0].default_value = 0.55 + 1.75 * (C.hydraulic_pressure_psi(ff) / 4200.0)
+            hyd_val.outputs[0].default_value = 0.25 + 0.30 * (C.hydraulic_pressure_psi(ff) / 4200.0)
             hyd_val.outputs[0].keyframe_insert("default_value", frame=fi)
         if pulse_ph is not None and ff >= 1188.0:
             pulse_ph.outputs[0].default_value = 0.24 * (ff - 1188.0)

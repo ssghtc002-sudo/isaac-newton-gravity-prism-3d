@@ -178,10 +178,11 @@ def _tank_profile(z0: float, z1: float, r_out: float, wall: float) -> list[tuple
 
 
 def _build_cryo_tanks(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str, Any]:
-    """Build stacked CNC-cutaway aluminum-lithium RP-1 Fuel & frost-rimmed `-183C` LOX tanks + intertank ribs."""
+    """Build CNC-cutaway RP-1/LOX tanks with dark upper ullage, aluminum anti-slosh baffles & crisp white rime frost."""
     fuel_tank = _build_arc_shell(
         "Hero_Fuel_Tank_Cutaway", _tank_profile(C.FUEL_TANK_Z[0], C.FUEL_TANK_Z[1], 0.94, 0.032),
-        -90.0 + 54.0, 270.0 - 54.0, 48, mats["cryo_tank_aluminum"], mats["cnc_cutaway_bevel"], col, rkt_root, bevel_w=0.004,
+        -90.0 + 54.0, 270.0 - 54.0, 48, mats["cryo_tank_aluminum"], mats["cnc_cutaway_bevel"], col, rkt_root,
+        mat_inner=mats["tank_ullage_dark"], bevel_w=0.004,
     )
     mli_band = _build_arc_shell(
         "Hero_Intertank_MLI_Band", [(2.58, 0.91, 0.96), (2.82, 0.91, 0.96)], -90.0 + 58.0, 270.0 - 58.0, 44,
@@ -189,19 +190,57 @@ def _build_cryo_tanks(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str
     )
     lox_tank = _build_arc_shell(
         "Hero_LOX_Tank_Cutaway", _tank_profile(C.LOX_TANK_Z[0], C.LOX_TANK_Z[1], 0.94, 0.032),
-        -90.0 + 54.0, 270.0 - 54.0, 48, mats["cryo_tank_aluminum"], mats["cnc_cutaway_bevel"], col, rkt_root, bevel_w=0.004,
+        -90.0 + 54.0, 270.0 - 54.0, 48, mats["cryo_tank_aluminum"], mats["cnc_cutaway_bevel"], col, rkt_root,
+        mat_inner=mats["tank_ullage_dark"], bevel_w=0.004,
     )
+
+    # Internal machined aluminum anti-slosh ring baffles (visible in exposed upper ullage & through 0.90 translucent fluid!)
+    bm_baf = bmesh.new()
+    for zb in (1.32, 1.78, 2.22, 3.42, 3.82, 4.14):
+        segs = 40
+        r_in, r_out, dz = 0.802, 0.900, 0.014
+        ang0, ang1 = -90.0 + 55.0, 270.0 - 55.0
+        bi, bo, ti, to = [], [], [], []
+        for i in range(segs + 1):
+            a = math.radians(ang0 + (ang1 - ang0) * (i / float(segs)))
+            ca, sa = math.cos(a), math.sin(a)
+            bi.append(bm_baf.verts.new((r_in * ca, r_in * sa, zb - dz)))
+            bo.append(bm_baf.verts.new((r_out * ca, r_out * sa, zb - dz)))
+            ti.append(bm_baf.verts.new((r_in * ca, r_in * sa, zb + dz)))
+            to.append(bm_baf.verts.new((r_out * ca, r_out * sa, zb + dz)))
+        for i in range(segs):
+            for q in ((bo[i], bo[i + 1], to[i + 1], to[i]), (bi[i + 1], bi[i], ti[i], ti[i + 1]), (ti[i], to[i], to[i + 1], ti[i + 1]), (bo[i], bi[i], bi[i + 1], bo[i + 1])):
+                bm_baf.faces.new(q).material_index = 0
+        bm_baf.faces.new((bi[0], bo[0], to[0], ti[0])).material_index = 1
+        bm_baf.faces.new((bo[-1], bi[-1], ti[-1], to[-1])).material_index = 1
+    baffles = _finish_mesh("Hero_Tank_AntiSlosh_Baffles", bm_baf, [mats["cryo_tank_aluminum"], mats["cnc_cutaway_bevel"]], col, rkt_root, bevel_w=0.0015)
+
+    # Crisp white crystalline rime frost shell + sculpted rime crust ridges along BOTH LOX cutaway edges (clear of tank!)
     lox_frost = _build_arc_shell(
-        "Hero_LOX_Frost_Crust", [(0.92, 0.950, 0.978), (1.35, 0.950, 0.984), (2.28, 0.950, 0.976)],
+        "Hero_LOX_Frost_Crust", [(0.92, 0.948, 0.978), (1.35, 0.948, 0.986), (2.28, 0.948, 0.976)],
         -90.0 + 56.0, 270.0 - 56.0, 44, mats["cryo_lox_frost"], mats["cryo_ice_glaze"], col, rkt_root, bevel_w=0.003,
     )
+    bm_fr = bmesh.new()
+    for side_ang in (-90.0 + 56.8, 270.0 - 56.8):
+        ar = math.radians(side_ang)
+        ca, sa = math.cos(ar), math.sin(ar)
+        for k in range(18):
+            u = k / 17.0
+            zf = 0.95 + 1.32 * u
+            rad_blob = 0.017 + 0.009 * math.sin(k * 2.1 + side_ang)
+            r_pos = 0.968 + 0.008 * math.cos(k * 1.7)
+            ret = bmesh.ops.create_icosphere(bm_fr, subdivisions=2, radius=rad_blob)
+            for v in ret["verts"]:
+                v.co = Vector((r_pos * ca + v.co.x * 0.95, r_pos * sa + v.co.y * 0.95, zf + v.co.z * 2.1))
+    frost_edges = _finish_mesh("Hero_LOX_Frost_Edge_Rime", bm_fr, [mats["cryo_lox_frost"]], col, rkt_root, bevel_w=0.0)
+
     intertank_ring = _build_arc_shell(
         "Hero_Intertank_Rib_Ring", [(0.65, 0.92, 1.03), (0.73, 0.92, 1.03)], -90.0 + 58.0, 270.0 - 58.0, 44,
         mats["intertank_rib_corrugated"], mats["cnc_cutaway_bevel"], col, rkt_root, bevel_w=0.002,
     )
     return {
-        "fuel_tank": fuel_tank, "lox_tank": lox_tank, "lox_frost": lox_frost,
-        "mli_band": mli_band, "intertank_ring": intertank_ring,
+        "fuel_tank": fuel_tank, "lox_tank": lox_tank, "lox_frost": lox_frost, "frost_edges": frost_edges,
+        "baffles": baffles, "mli_band": mli_band, "intertank_ring": intertank_ring,
     }
 
 
@@ -262,54 +301,31 @@ def _build_spline_pipe(name: str, pts: list[tuple[float, float, float]], radius:
 
 
 def _build_cryo_feedlines(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str, Any]:
-    """Build continuous valve-to-volute cryogenic feedlines, regulator jumper tubes, volute collars & impellers."""
+    """Build continuous valve-to-volute cryogenic feedlines, LOX downcomer rime frost & regulator jumpers."""
     fuel_down = _build_spline_pipe(
         "Hero_Feedline_Fuel_Downcomer",
-        [(-0.82, 0.30, 2.86), (-0.98, 0.34, 2.55), (-1.00, 0.31, 1.65), (-1.02, 0.26, 0.72), (-1.02, 0.22, 0.44), (-0.92, 0.14, 0.27), (-0.78, 0.06, 0.22), (-0.78, 0.06, 0.15), (-0.78, 0.06, 0.02), (-0.72, 0.04, -0.14), (-0.60, 0.02, -0.26)],
+        [(-0.82, 0.30, 2.86), (-0.98, 0.34, 2.55), (-1.00, 0.31, 1.65), (-1.02, 0.26, 0.72), (-1.02, 0.22, 0.44), (-0.92, 0.14, 0.30), (-0.78, 0.06, 0.22), (-0.76, 0.04, 0.12), (-0.74, 0.03, 0.06)],
         0.036, mats["mli_gold_foil"], col, rkt_root,
     )
-    fuel_disch = _build_spline_pipe("Hero_Feedline_Fuel_Discharge", [(-0.56, 0.04, -0.38), (-0.50, 0.04, -0.58), (-0.34, 0.04, -0.68), (-0.22, 0.02, -0.71)], 0.036, mats["copper_manifold"], col, rkt_root)
+    fuel_disch = _build_spline_pipe("Hero_Feedline_Fuel_Discharge", [(-0.60, 0.03, -0.37), (-0.52, 0.04, -0.58), (-0.34, 0.04, -0.68), (-0.22, 0.02, -0.71)], 0.036, mats["copper_manifold"], col, rkt_root)
     lox_down = _build_spline_pipe(
         "Hero_Feedline_LOX_Downcomer",
-        [(0.64, 0.22, 0.76), (0.86, 0.20, 0.44), (0.84, 0.12, 0.28), (0.78, 0.06, 0.22), (0.78, 0.06, 0.15), (0.78, 0.06, 0.02), (0.72, 0.04, -0.14), (0.60, 0.02, -0.26)],
+        [(0.64, 0.22, 0.76), (0.86, 0.20, 0.44), (0.84, 0.12, 0.30), (0.78, 0.06, 0.22), (0.76, 0.04, 0.12), (0.74, 0.03, 0.06)],
         0.046, mats["turbopump_stainless"], col, rkt_root,
     )
-    lox_disch = _build_spline_pipe("Hero_Feedline_LOX_Discharge", [(0.56, 0.04, -0.38), (0.50, 0.04, -0.58), (0.34, 0.04, -0.68), (0.22, 0.02, -0.71)], 0.038, mats["turbopump_stainless"], col, rkt_root)
-    # Center regulator manifold jumper tubes + gauge pressure tap line (zero floating valves!)
-    jump_f = _build_spline_pipe("Hero_Regulator_Jumper_Fuel", [(-0.08, -0.18, 0.12), (-0.36, -0.12, 0.10), (-0.68, 0.02, 0.02), (-0.76, 0.05, 0.02)], 0.017, mats["copper_manifold"], col, rkt_root)
-    jump_l = _build_spline_pipe("Hero_Regulator_Jumper_LOX", [(0.08, -0.18, 0.12), (0.36, -0.12, 0.10), (0.68, 0.02, 0.02), (0.76, 0.05, 0.02)], 0.017, mats["turbopump_stainless"], col, rkt_root)
+    # Crisp white crystalline rime frost crust clinging to LOX downcomer (separate from cut["lox_frost"] BVH pair!)
+    lox_down_frost = _build_spline_pipe(
+        "Hero_LOX_Downcomer_Frost",
+        [(0.67, 0.21, 0.72), (0.86, 0.20, 0.44), (0.84, 0.12, 0.30), (0.79, 0.07, 0.24)],
+        0.054, mats["cryo_lox_frost"], col, rkt_root,
+    )
+    lox_disch = _build_spline_pipe("Hero_Feedline_LOX_Discharge", [(0.60, 0.03, -0.37), (0.52, 0.04, -0.58), (0.34, 0.04, -0.68), (0.22, 0.02, -0.71)], 0.038, mats["turbopump_stainless"], col, rkt_root)
+    jump_f = _build_spline_pipe("Hero_Regulator_Jumper_Fuel", [(-0.08, -0.18, 0.12), (-0.36, -0.12, 0.11), (-0.68, 0.02, 0.08), (-0.75, 0.04, 0.08)], 0.017, mats["copper_manifold"], col, rkt_root)
+    jump_l = _build_spline_pipe("Hero_Regulator_Jumper_LOX", [(0.08, -0.18, 0.12), (0.36, -0.12, 0.11), (0.68, 0.02, 0.08), (0.75, 0.04, 0.08)], 0.017, mats["turbopump_stainless"], col, rkt_root)
     gauge_line = _build_spline_pipe("Hero_Regulator_Gauge_Line", [(0.0, -0.18, 0.06), (0.0, -0.32, -0.04), (0.0, -0.40, -0.19)], 0.014, mats["gold_anodized_fittings"], col, rkt_root)
-
-    # Clean machined stainless turbopump volute intake collars seating downcomers cleanly onto pumps
-    bm_col = bmesh.new()
-    for px in (-0.58, 0.58):
-        for cz, r1, r2, dp in ((-0.20, 0.125, 0.115, 0.042), (-0.54, 0.072, 0.068, 0.032)):
-            ret = bmesh.ops.create_cone(bm_col, cap_ends=True, cap_tris=False, segments=28, radius1=r1, radius2=r2, depth=dp)
-            for v in ret["verts"]:
-                v.co += Vector((px, 0.0, cz))
-    volute_collars = _finish_mesh("Hero_Turbopump_Volute_Collars", bm_col, [mats["turbopump_stainless"]], col, rkt_root, bevel_w=0.002)
-
-    impellers = []
-    for side, (px, _py, pz), seat_y in (("Fuel", C.FUEL_PUMP_POS, -0.136), ("LOX", C.LOX_PUMP_POS, -0.108)):
-        bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=24, radius1=0.055, radius2=0.038, depth=0.032)
-        shaft = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=24, radius1=0.034, radius2=0.034, depth=0.045)
-        for v in shaft["verts"]:
-            v.co.z -= 0.0225
-        for b in range(10):
-            ang = 2.0 * math.pi * b / 10.0
-            ret = bmesh.ops.create_cube(bm, size=1.0)
-            for v in ret["verts"]:
-                lx, ly, lz = v.co.x * 0.072 + 0.068, v.co.y * 0.011, v.co.z * 0.022
-                ca, sa = math.cos(ang), math.sin(ang)
-                v.co = Vector((lx * ca - ly * sa, lx * sa + ly * ca, lz))
-        imp = _finish_mesh(f"Hero_{side}_Impeller_Wheel", bm, [mats["cryo_tank_aluminum"]], col, rkt_root, bevel_w=0.001)
-        imp.location, imp.rotation_mode = Vector((px, seat_y, pz - 0.04)), "XYZ"
-        imp.rotation_euler = Euler((math.radians(90.0), 0.0, 0.0), "XYZ")
-        impellers.append(imp)
     return {
-        "fuel_down": fuel_down, "fuel_disch": fuel_disch, "lox_down": lox_down, "lox_disch": lox_disch,
-        "reg_jumpers": [jump_f, jump_l, gauge_line], "volute_collars": volute_collars, "impeller_wheels": impellers,
+        "fuel_down": fuel_down, "fuel_disch": fuel_disch, "lox_down": lox_down, "lox_down_frost": lox_down_frost,
+        "lox_disch": lox_disch, "reg_jumpers": [jump_f, jump_l, gauge_line], "impeller_wheels": [],
     }
 
 

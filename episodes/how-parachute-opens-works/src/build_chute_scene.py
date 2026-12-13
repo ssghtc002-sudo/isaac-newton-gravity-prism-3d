@@ -267,10 +267,10 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
             if p_w.y < c_trail.y + 1.0 or d_w.y < c_trail.y + 0.7: qa_fails.append(f"f={f}: pilot/dbag not aft of trailing edge!")
             if not ch["ribbons"].hide_render: qa_fails.append(f"f={f}: wind streaks visible under canopy!")
             if f in (1488, 1656):
-                h_z0, _ = _eval_world_z_bounds(div["helmet_meshes"], deps)
-                _, sl_z1 = _eval_world_z_bounds([ch["slider_cloth"], ch["slider_tapes"], *ch["grommets"]], deps)
-                extra += f" | slMaxZ={sl_z1:.3f}<hMinZ={h_z0:.3f}"
-                if sl_z1 >= h_z0: qa_fails.append(f"f={f}: slider_max_z={sl_z1:.3f} >= helmet_min_z={h_z0:.3f}!")
+                _, h_z1 = _eval_world_z_bounds(div["helmet_meshes"], deps)
+                sl_z0, _ = _eval_world_z_bounds([ch["slider_cloth"], ch["slider_tapes"], *ch["grommets"]], deps)
+                extra += f" | slMinZ={sl_z0:.3f}>hMaxZ={h_z1:.3f}"
+                if sl_z0 <= h_z1 + 0.06: qa_fails.append(f"f={f}: slider_min_z={sl_z0:.3f} <= helmet_max_z+0.06={h_z1+0.06:.3f}!")
         print(f"  [f={f:4d}] helm_d={h_dist:.3f}m | divY=[{div_lo_y:+.2f},{div_hi_y:+.2f}] | ray={hit_name:22s} | col={f_col} occ={f_occ}{extra}", flush=True)
 
     print(f"=== DRY-RUN RESULT | collisions={len(collisions)} | ray_occlusions={len(ray_occlusions)} | qa_fails={len(qa_fails)} ===", flush=True)

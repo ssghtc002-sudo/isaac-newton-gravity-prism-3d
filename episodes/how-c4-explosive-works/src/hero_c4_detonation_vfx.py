@@ -1,21 +1,13 @@
-"""hero_c4_detonation_vfx.py — Cap Spark, 8,092 m/s Shockwave, AgX Fireball, Mach Ring & Sheared Steel I-Beam (<= 350 lines)."""
+"""hero_c4_detonation_vfx.py — Cap Spark, 8,092 m/s Shockwave, 3-Shell Fireball, Wilson Edge & Sheared I-Beam (<= 350 lines)."""
 from __future__ import annotations
-
 import math
 from pathlib import Path
 from typing import Any
-
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
-
-import cc0_assets as cc0
-import c4_contract as C
-import c4_env
-import studio_animation as SA
-
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
-VEC3 = tuple[float, float, float]
+import cc0_assets as cc0, c4_contract as C, c4_env, studio_animation as SA
+ASSETS_DIR, VEC3 = Path(__file__).resolve().parent.parent / "assets", tuple[float, float, float]
 
 
 def _key_val(mat: Any, node_name: str, pairs: list[tuple[int, float]]) -> None:
@@ -34,8 +26,7 @@ def _mesh_from_bm(col: Any, name: str, bm: Any, mat_list: list[Any], smooth: boo
     bm.to_mesh(me); bm.free()
     if smooth:
         for p in me.polygons: p.use_smooth = True
-    obj = bpy.data.objects.new(name, me)
-    obj.location = Vector(loc)
+    obj = bpy.data.objects.new(name, me); obj.location = Vector(loc)
     if parent is not None: obj.parent = parent
     col.objects.link(obj)
     return obj
@@ -106,14 +97,14 @@ def _build_cap_spark_and_shockwave(col: Any, mats: dict[str, Any], root: Any, sh
 
 
 def _build_detonation_fireball_and_rings(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Beat 4 unified opaque cauliflower fireball + thin open-skirt supersonic Mach ring + low ground dust wave."""
+    """Beat 4 3-shell feathered fireball + razor-thin ice-white Wilson shock dome (Opacity <= 0.10) + low ground dust wave."""
     import hero_c4_aftermath as AFT
 
     fb_info = AFT.build_three_layer_fireball(col, mats, root)
 
-    # Thin crisp open-lathe supersonic shock-wave condensation halo (hollow open center -> ZERO milky fill!)
+    # Razor-thin hemispherical Wilson shock-front shell (Fresnel^4.2 grazing edge only -> ZERO milky grey fill!)
     bm_mr = bmesh.new()
-    r_segs, p_segs = 72, 16
+    r_segs, p_segs = 84, 22
     mr_grid = []
     for ir in range(r_segs):
         a = 2.0 * math.pi * ir / float(r_segs)
@@ -121,17 +112,16 @@ def _build_detonation_fireball_and_rings(col: Any, mats: dict[str, Any], root: A
         ring = []
         for ip in range(p_segs + 1):
             u = ip / float(p_segs)
-            th = (u - 0.5) * math.pi  # -pi/2 .. +pi/2 open crescent band around r=1.0
-            rip = 1.0 + 0.018 * math.sin(a * 7.0 + u * 6.0) * math.cos(th)
-            rad = (0.94 + 0.09 * math.cos(th)) * rip
-            ring.append(bm_mr.verts.new((rad * ca, rad * sa, 0.22 * math.sin(th) * rip)))
+            phi = 0.02 + u * (math.pi * 0.47)
+            rip = 1.0 + 0.007 * math.sin(a * 9.0 + u * 8.0) * math.cos(phi)
+            rad = math.cos(phi) * rip
+            ring.append(bm_mr.verts.new((rad * ca, rad * sa, math.sin(phi) * rip)))
         mr_grid.append(ring)
     for ir in range(r_segs):
         ir2 = (ir + 1) % r_segs
         for ip in range(p_segs):
             bm_mr.faces.new((mr_grid[ir][ip], mr_grid[ir2][ip], mr_grid[ir2][ip + 1], mr_grid[ir][ip + 1]))
-    mach_ring = _mesh_from_bm(col, "VFX_Mach_Blast_Ring", bm_mr, [mats.get("mach_blast_ring")], True, root, (0.0, 0.14, 1.56))
-    mach_ring.rotation_euler = Euler((math.radians(14.0), 0.0, 0.0), "XYZ")
+    mach_ring = _mesh_from_bm(col, "VFX_Mach_Blast_Ring", bm_mr, [mats.get("mach_blast_ring")], True, root, (0.0, 0.14, 0.04))
 
     # Low rolling toroidal ground shockwave dust wave hugging concrete pad (Z <= 0.85m, never crosses sky!)
     bm_du = bmesh.new()
@@ -159,16 +149,16 @@ def _build_detonation_fireball_and_rings(col: Any, mats: dict[str, Any], root: A
     for f in sorted(set(list(range(1363, 1681, 4)) + [1363, 1368, 1398, 1455, 1456, 1459, 1460, 1495, 1548, 1680])):
         st = C.detonation_and_ibeam_state(float(f))
         dt = (f - C.EV["c4_detonation_boom"]) / float(C.FPS)
-        r_mr, op_mr = st["condensation_r"], st["condensation_op"]
-        mach_ring.scale = (r_mr, r_mr * 0.92, max(0.35, 0.65 + 0.35 * r_mr))
+        r_mr, op_mr = st["condensation_r"] * 1.12, st["condensation_op"]
+        mach_ring.scale = (r_mr, r_mr * 0.94, r_mr * 0.96)
         mach_ring.keyframe_insert("scale", frame=f)
-        mr_op.append((f, min(0.22, 0.36 * op_mr) if f < 1460 else 0.0))
-        mr_gl.append((f, min(2.2, 3.8 * op_mr) if f < 1460 else 0.0))
+        mr_op.append((f, min(0.095, 0.15 * op_mr) if f < 1460 else 0.0))
+        mr_gl.append((f, min(2.6, 4.2 * op_mr) if f < 1460 else 0.0))
 
         r_du = 0.62 + 3.45 * (max(0.0, dt) ** 0.66)
         dust_plume.scale = (r_du, r_du * 0.90, 0.65 + 0.62 * min(1.0, dt * 0.55))
         dust_plume.keyframe_insert("scale", frame=f)
-        du_op.append((f, 0.58 * C.smoothstep(0.0, 0.12, dt) * math.exp(-dt * 0.24) * (1.0 - 0.42 * C.smoothstep(1500.0, 1680.0, float(f)))))
+        du_op.append((f, 0.62 * C.smoothstep(0.0, 0.12, dt) * math.exp(-dt * 0.24) * (1.0 - 0.42 * C.smoothstep(1500.0, 1680.0, float(f)))))
 
     _key_val(mats.get("mach_blast_ring"), "Blast_Ring_Opacity", mr_op)
     _key_val(mats.get("mach_blast_ring"), "Blast_Ring_Glow", mr_gl)
@@ -225,21 +215,23 @@ def _split_ibeam_half(src_mesh: Any, col: Any, name: str, keep_sign: float, mats
 
 
 def _ibeam_pose_at(rest: Vector, f: float) -> tuple[Vector, Euler, Vector, Euler]:
-    """Asymmetric sheared steel I-beam flight: Left higher & steeper, Right lower & forward (ZERO mirror symmetry!)."""
+    """Closer dramatic asymmetric I-beam flight: Left tumbles high-left; Right gouges concrete pad foreground-right."""
     st = C.detonation_and_ibeam_state(float(f))
     u = C.clamp(st["ibeam_shear_m"] / 1.38, 0.0, 1.0)
     u_ref = C.clamp(C.detonation_and_ibeam_state(1548.0)["ibeam_shear_m"] / 1.38, 0.1, 1.0)
     k = u / u_ref  # exact 1.000 at f=1548
+    k_g = min(1.0, k)
     crack = 0.025 * C.smoothstep(1372.0, 1480.0, float(f))
-    l_loc = rest + Vector((-(0.0015 + crack + 1.45 * k), -0.06 * k, 0.95 * k))
-    l_rot = Euler((math.radians(22.0 * k), math.radians(62.0 * k), math.radians(-38.0 * k)), "XYZ")
-    r_loc = rest + Vector((+(0.0015 + crack + 1.22 * k), -0.26 * k, 0.56 * k))
-    r_rot = Euler((math.radians(-18.0 * k), math.radians(-36.0 * k), math.radians(54.0 * k)), "XYZ")
+    l_loc = rest + Vector((-(0.0015 + crack + 1.24 * k), -1.28 * k, 0.92 * k))
+    l_rot = Euler((math.radians(28.0 * k), math.radians(66.0 * k), math.radians(-42.0 * k)), "XYZ")
+    r_z_off = 0.44 * math.sin(math.pi * k_g) - 0.88 * (k_g ** 1.35)
+    r_loc = Vector((rest.x + 0.0015 + crack + 1.16 * k, rest.y - 1.88 * k, max(0.24, rest.z + r_z_off)))
+    r_rot = Euler((math.radians(-22.0 * k_g), math.radians(46.0 * k_g), math.radians(34.0 * k_g)), "XYZ")
     return l_loc, l_rot, r_loc, r_rot
 
 
 def _build_sheared_ibeam_and_sparks(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Intact I-beam `f=1..1362` -> asymmetric shearing halves + 48 burst sparks + 28 torn-end glowing amber slag trails."""
+    """Intact I-beam `f=1..1362` -> closer dramatic halves + gouge dust + 84 razor-thin needle ember streaks."""
     tmp_root = cc0.import_3d_asset(ASSETS_DIR / "steel_ibeam_target.glb", root_name="_Tmp_IBeam_Src", collection=col, ground_z0=True)
     src_obj = next((o for o in [tmp_root, *tmp_root.children_recursive] if o.type == "MESH" and o.data is not None), None)
     if src_obj is None:
@@ -250,8 +242,7 @@ def _build_sheared_ibeam_and_sparks(col: Any, mats: dict[str, Any], root: Any) -
         bpy.data.objects.remove(o, do_unlink=True)
 
     rest = Vector((c4_env.IBEAM_REST_POS[0], c4_env.IBEAM_REST_POS[1], c4_env.IBEAM_REST_POS[2] + 0.0015))
-    bm_int = bmesh.new()
-    bm_int.from_mesh(me_src)
+    bm_int = bmesh.new(); bm_int.from_mesh(me_src)
     intact = _mesh_from_bm(col, "Hero_IBeam_Intact", bm_int, [mats.get("ibeam_rusted_steel")], False, root, tuple(rest))
     left = _split_ibeam_half(me_src, col, "Hero_IBeam_Left", -1.0, mats, root)
     right = _split_ibeam_half(me_src, col, "Hero_IBeam_Right", +1.0, mats, root)
@@ -260,68 +251,82 @@ def _build_sheared_ibeam_and_sparks(col: Any, mats: dict[str, Any], root: Any) -
     SA.keyframe_visibility(intact, [(1, C.EV["c4_detonation_boom"] - 1)], C.TOTAL_FRAMES)
     SA.keyframe_visibility(left, [(C.EV["c4_detonation_boom"], C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
     SA.keyframe_visibility(right, [(C.EV["c4_detonation_boom"], C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
-
     for f in sorted(set([1, 1362, 1363, 1372] + list(range(1376, 1681, 4)) + [1495, 1548, 1680])):
         l_loc, l_rot, r_loc, r_rot = _ibeam_pose_at(rest, float(f))
-        left.location, left.rotation_euler = l_loc, l_rot
-        right.location, right.rotation_euler = r_loc, r_rot
+        left.location, left.rotation_euler, right.location, right.rotation_euler = l_loc, l_rot, r_loc, r_rot
         for obj in (left, right):
             obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_euler", frame=f)
     _key_val(mats.get("ibeam_sheared_hot_edge"), "Shear_Heat", [(1, 0.0), (1362, 0.0), (1376, 12.0), (1495, 24.0), (1548, 22.0), (1680, 11.0)])
 
+    # Grounded concrete gouge dust puff erupting where Hero_IBeam_Right slams into foreground pad
+    bm_gd = bmesh.new(); bmesh.ops.create_icosphere(bm_gd, subdivisions=3, radius=0.38)
+    for v in bm_gd.verts:
+        v.co = Vector((v.co.x * 1.45, v.co.y * 1.15, max(0.02, (v.co.z + 0.30) * 0.65) * (1.0 + 0.22 * math.sin(v.co.x * 9.0 + v.co.y * 8.0))))
+    gouge_dust = _mesh_from_bm(col, "VFX_IBeam_Gouge_Dust", bm_gd, [mats.get("blast_dust_plume")], True, root, (1.06, -1.62, 0.02))
+    for f in (1516, 1526, 1540, 1548, 1575, 1620, 1680):
+        ug = C.smoothstep(1516.0, 1600.0, float(f))
+        gouge_dust.scale = (0.35 + 1.35 * ug, 0.35 + 1.15 * ug, 0.28 + 0.95 * ug)
+        gouge_dust.rotation_euler = Euler((0.0, 0.0, 0.45 * ug), "XYZ")
+        gouge_dust.keyframe_insert("scale", frame=f); gouge_dust.keyframe_insert("rotation_euler", frame=f)
+    SA.keyframe_visibility(gouge_dust, [(1516, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
+
+    # Razor-thin needle-fine hot-amber/orange ballistic ember streaks (radius1=0.0018, radius2=0.0003, depth=0.045..0.085)
     sparks: list[Any] = []
     origin = Vector((0.0, c4_env.IBEAM_REST_POS[1], c4_env.IBEAM_REST_POS[2] + 0.115))
+    gouge_pt = Vector((1.06, -1.62, 0.07))
     bm_proto, bm_sl = bmesh.new(), bmesh.new()
-    bmesh.ops.create_cone(bm_proto, cap_ends=True, cap_tris=False, segments=6, radius1=0.006, radius2=0.0008, depth=0.105)
-    bmesh.ops.create_icosphere(bm_sl, subdivisions=1, radius=0.014)
-    for v in bm_sl.verts:
-        v.co = Vector((v.co.x * 0.65, v.co.y * 0.65, v.co.z * 2.65))
+    bmesh.ops.create_cone(bm_proto, cap_ends=True, cap_tris=False, segments=6, radius1=0.0018, radius2=0.0003, depth=0.064)
+    bmesh.ops.create_cone(bm_sl, cap_ends=True, cap_tris=False, segments=6, radius1=0.0019, radius2=0.0003, depth=0.056)
     me_sp, me_sl = bpy.data.meshes.new("VFX_IBeam_Spark_Proto"), bpy.data.meshes.new("VFX_IBeam_MoltenSlag_Proto")
     for me, bm_p in ((me_sp, bm_proto), (me_sl, bm_sl)):
         if mats.get("ibeam_shear_sparks") is not None:
             me.materials.append(mats["ibeam_shear_sparks"])
         bm_p.to_mesh(me); bm_p.free()
 
-    for idx in range(76):
-        is_slag = idx >= 48
-        sp = bpy.data.objects.new(f"VFX_IBeam_Molten_Slag_{idx-48:02d}" if is_slag else f"VFX_IBeam_Shear_Spark_{idx:02d}", me_sl if is_slag else me_sp)
-        sp.parent = root
-        col.objects.link(sp)
-        if is_slag:
+    for idx in range(84):
+        is_gouge, is_slag = idx >= 60, 36 <= idx < 60
+        nm = f"VFX_IBeam_Gouge_Spark_{idx-60:02d}" if is_gouge else (f"VFX_IBeam_Molten_Slag_{idx-36:02d}" if is_slag else f"VFX_IBeam_Shear_Spark_{idx:02d}")
+        sp = bpy.data.objects.new(nm, me_sl if (is_slag or is_gouge) else me_sp)
+        sp.parent = root; col.objects.link(sp)
+        if is_gouge:
+            f0 = 1520 + (idx - 60) * 2
+            f1 = min(C.TOTAL_FRAMES, f0 + 58)
+            o_pt = gouge_pt + Vector((0.08 * math.cos(idx * 2.1), 0.08 * math.sin(idx * 1.7), 0.0))
+            ang, spd = -math.pi * 0.9 + ((idx - 60) / 24.0) * math.pi * 1.6, 1.8 + (idx % 6) * 0.48
+            vx, vy, vz = spd * math.cos(ang), spd * math.sin(ang) * 0.65 - 0.35, 1.35 + (idx % 5) * 0.42
+        elif is_slag:
             side_r = (idx % 2 == 1)
-            f0 = 1492 + ((idx - 48) % 14) * 5
-            f1 = min(C.TOTAL_FRAMES, f0 + 92)
+            f0 = 1492 + ((idx - 36) % 12) * 5
+            f1 = min(C.TOTAL_FRAMES, f0 + 82)
             l_loc, l_rot, r_loc, r_rot = _ibeam_pose_at(rest, float(f0))
             base_loc, base_rot = (r_loc, r_rot) if side_r else (l_loc, l_rot)
-            cut_off = base_rot.to_matrix() @ Vector((0.02 if side_r else -0.02, 0.02 * math.sin(idx), 0.05 + 0.12 * ((idx % 4) / 3.0)))
-            o_pt = base_loc + cut_off
-            vx = (0.75 if side_r else -0.95) * (0.45 + 0.14 * (idx % 5))
-            vy = (-0.28 if side_r else -0.08) + 0.20 * math.sin(idx * 1.7)
-            vz = (0.45 if side_r else 0.78) + 0.24 * (idx % 3)
+            o_pt = base_loc + (base_rot.to_matrix() @ Vector((0.02 if side_r else -0.02, 0.02 * math.sin(idx), 0.05 + 0.12 * ((idx % 4) / 3.0))))
+            vx, vy, vz = (0.85 if side_r else -1.05) * (0.45 + 0.14 * (idx % 5)), (-0.32 if side_r else -0.12) + 0.22 * math.sin(idx * 1.7), (0.55 if side_r else 0.85) + 0.24 * (idx % 3)
         else:
-            f0 = (C.EV["c4_detonation_boom"] + 5 + (idx % 14) * 2) if idx < 24 else (C.EV["steel_beam_shear"] - 14 + (idx % 24) * 2)
-            f1 = min(C.TOTAL_FRAMES, f0 + 96)
+            f0 = (C.EV["c4_detonation_boom"] + 5 + (idx % 12) * 2) if idx < 22 else (C.EV["steel_beam_shear"] - 14 + (idx % 14) * 2)
+            f1 = min(C.TOTAL_FRAMES, f0 + 86)
             o_pt = origin
             ang, spd = (idx * 2.39996) % (2.0 * math.pi), 2.8 + (idx % 7) * 0.62
-            vx, vy, vz = spd * math.cos(ang), 0.52 * spd * math.sin(ang) + 0.45, 1.55 + (idx % 5) * 0.58
+            vx, vy, vz = spd * math.cos(ang), 0.52 * spd * math.sin(ang) + 0.45, 1.65 + (idx % 5) * 0.58
+        len_mul = 0.72 + 0.58 * ((idx % 5) / 4.0)  # depth 0.045..0.085m
         for f in range(f0, f1 + 1, 6):
             t = (f - f0) / float(C.FPS)
-            sp.location = Vector((o_pt.x + vx * t, o_pt.y + vy * t, max(0.035, o_pt.z + vz * t - 4.60 * t * t)))
-            vel = Vector((vx, vy, vz - 9.20 * t))
+            sp.location = Vector((o_pt.x + vx * t, o_pt.y + vy * t, max(0.03, o_pt.z + vz * t - 4.80 * t * t)))
+            vel = Vector((vx, vy, vz - 9.60 * t))
             if vel.length > 1e-4:
                 sp.rotation_euler = vel.normalized().to_track_quat("Z", "X").to_euler("XYZ")
-            sc = (1.0 - 0.45 * C.clamp((f - f0) / float(f1 - f0 + 1), 0.0, 1.0)) * (1.20 if is_slag else 1.0)
-            sp.scale = (sc, sc, sc * (1.15 + 0.55 * (idx % 3)))
+            sc = 1.0 - 0.40 * C.clamp((f - f0) / float(f1 - f0 + 1), 0.0, 1.0)
+            sp.scale = (sc, sc, sc * len_mul)
             sp.keyframe_insert("location", frame=f); sp.keyframe_insert("rotation_euler", frame=f); sp.keyframe_insert("scale", frame=f)
         SA.keyframe_visibility(sp, [(f0, f1)], C.TOTAL_FRAMES)
         sparks.append(sp)
-    return {"ibeam_intact": intact, "ibeam_left": left, "ibeam_right": right, "sparks": sparks}
+    return {"ibeam_intact": intact, "ibeam_left": left, "ibeam_right": right, "gouge_dust": gouge_dust, "sparks": sparks}
 
 
 def build_c4_detonation_vfx(
     col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None, env_info: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Assemble Beat 3B cap spark & shockwave + Beat 4 cauliflower blast, Wilson dome, torn I-beam & 64 chunks."""
+    """Assemble Beat 3B cap spark & shockwave + Beat 4 3-shell blast, ice-white Wilson edge, torn I-beam & 96 chunks."""
     import hero_c4_aftermath as AFT
 
     root = bpy.data.objects.new("Hero_C4_Detonation_VFX_Root", None)
@@ -333,5 +338,5 @@ def build_c4_detonation_vfx(
     det_vfx = _build_detonation_fireball_and_rings(col, mats, root)
     ibeam_vfx = _build_sheared_ibeam_and_sparks(col, mats, root)
     debris = AFT.animate_aftermath_destruction(col, mats, root, env_info)
-    print(f"[Hero_C4_Detonation_VFX] Built cauliflower blast + Wilson dome + torn I-beam + {len(ibeam_vfx['sparks'])} sparks/slag + {len(debris)} concrete chunks.", flush=True)
+    print(f"[Hero_C4_Detonation_VFX] Built 3-shell blast + Wilson edge + torn I-beam + {len(ibeam_vfx['sparks'])} needle embers + {len(debris)} debris.", flush=True)
     return {"root": root, **cap_vfx, **det_vfx, **ibeam_vfx, "debris": debris}

@@ -172,7 +172,11 @@ def _build_carrier_hull_and_wingmen(col: Any, mats: dict[str, Any], root: Any) -
             if sl.name in slot_map: m_obj.data.materials[i] = slot_map[sl.name]
         mw, rot3 = m_obj.matrix_world, m_obj.matrix_world.to_3x3()
         bm = bmesh.new(); bm.from_mesh(m_obj.data)
-        kill = [f for f in bm.faces if abs((rot3 @ f.normal).normalized().z) > 0.65 and (lambda c: -28.0 <= c.x <= 92.2 and -13.5 <= c.y <= 13.5 and -1.20 <= c.z <= 0.45)(mw @ f.calc_center_median())]
+        kill = [
+            f for f in bm.faces
+            if (lambda c, nz: (nz > 0.65 and -28.0 <= c.x <= 92.2 and -13.5 <= c.y <= 13.5 and -1.20 <= c.z <= 0.45)
+                or (-8.5 <= c.x <= 92.2 and -6.5 <= c.y <= 2.9 and -1.55 <= c.z <= 0.45))(mw @ f.calc_center_median(), abs((rot3 @ f.normal).normalized().z))
+        ]
         if kill:
             bmesh.ops.delete(bm, geom=kill, context="FACES")
             bm.to_mesh(m_obj.data); m_obj.data.update()
@@ -210,15 +214,15 @@ def _build_hero_deck_and_stripes(col: Any, mats: dict[str, Any], root: Any) -> d
         ("Env_HeroDeck_Aft", (-28.0, -4.5, -13.5, 13.5, -0.14, 0.0), dk, 0.16, 0.0),
         ("Env_HeroDeck_NearOuter", (-4.5, 91.44, -13.5, -4.20, -0.14, 0.0), dk, 0.16, 0.0),
         ("Env_HeroDeck_FarOuter", (-4.5, 91.44, 1.08, 13.5, -0.14, 0.0), dk, 0.16, 0.0),
-        ("Env_Deck_CoverFar", (-4.5, 22.5, 0.14, 1.08, -0.22, 0.0), dk, 0.16, 0.015),
-        ("Env_Deck_CutFaceFar", (-4.5, 22.5, 0.12, 0.16, -0.22, -0.04), st_c, 0.25, 0.006),
-        ("Env_Deck_CoverLipL", (-1.5, 22.5, 0.12, 0.22, -0.05, 0.0005), sh_m, 0.25, 0.0),
-        ("Env_HeroDeck_MidNear", (22.5, 86.78, -4.20, -0.14, -0.14, 0.0), dk, 0.16, 0.015),
-        ("Env_HeroDeck_MidFar", (22.5, 86.8, 0.14, 1.08, -0.14, 0.0), dk, 0.16, 0.015),
-        ("Env_HeroDeck_BowFar", (86.8, 91.44, 0.14, 1.08, -0.22, 0.0), dk, 0.16, 0.015),
+        ("Env_Deck_CoverFar", (-4.5, 22.5, 0.20, 1.08, -0.22, 0.0), dk, 0.16, 0.012),
+        ("Env_Deck_CutFaceFar", (-4.5, 22.5, 0.18, 0.22, -0.22, -0.04), st_c, 0.25, 0.006),
+        ("Env_Deck_CoverLipL", (-3.5, 22.5, 0.185, 0.285, -0.048, 0.0015), sh_m, 0.25, 0.004),
+        ("Env_HeroDeck_MidNear", (22.5, 86.78, -4.20, -0.20, -0.14, 0.0), dk, 0.16, 0.012),
+        ("Env_HeroDeck_MidFar", (22.5, 86.8, 0.20, 1.08, -0.14, 0.0), dk, 0.16, 0.012),
+        ("Env_HeroDeck_BowFar", (86.8, 91.44, 0.20, 1.08, -0.22, 0.0), dk, 0.16, 0.012),
         ("Env_HeroDeck_CutRimFar", (-4.5, 91.44, 1.02, 1.08, -0.22, -0.002), st_c, 0.25, 0.004),
-        ("Env_HeroDeck_SlotLipL", (22.5, 86.62, 0.12, 0.22, -0.05, 0.0), sh_m, 0.25, 0.0),
-        ("Env_HeroDeck_SlotLipR", (22.5, 86.62, -0.22, -0.12, -0.05, 0.0), sh_m, 0.25, 0.0),
+        ("Env_HeroDeck_SlotLipL", (22.5, 86.62, 0.185, 0.285, -0.048, 0.0015), sh_m, 0.25, 0.004),
+        ("Env_HeroDeck_SlotLipR", (22.5, 86.62, -0.285, -0.185, -0.048, 0.0015), sh_m, 0.25, 0.004),
         ("Env_Stripe_FarYellow", (-18.0, 90.6, 1.12, 1.28, 0.0005, 0.0035), yw, 0.25, 0.0),
         ("Env_Stripe_MidNearYellow", (22.5, 86.6, -1.28, -1.12, 0.0005, 0.0035), yw, 0.25, 0.0),
         ("Env_Stripe_FarWhite", (-18.0, 90.6, 2.85, 3.02, 0.0005, 0.0035), wh, 0.25, 0.0),
@@ -231,8 +235,10 @@ def _build_hero_deck_and_stripes(col: Any, mats: dict[str, Any], root: Any) -> d
 
     cover = _link(col, bpy.data.objects.new("Env_Deck_CutawayCover_Root", None), root)
     for nm, b, mt, uvs, bvw in (
-        ("Env_Deck_CoverNear", (-4.5, 22.5, -4.20, -0.14, -0.14, 0.0), dk, 0.16, 0.015),
-        ("Env_Deck_CoverLipR", (-1.5, 22.5, -0.22, -0.12, -0.05, 0.001), sh_m, 0.25, 0.0),
+        ("Env_Deck_CoverNear", (-4.5, 22.5, -4.20, -0.20, -0.14, 0.0), dk, 0.16, 0.012),
+        ("Env_Deck_CoverLipR", (-3.5, 22.5, -0.285, -0.185, -0.048, 0.0015), sh_m, 0.25, 0.004),
+        ("Env_Deck_TrackWellFloorL", (-3.5, 22.5, 0.042, 0.195, -0.050, -0.026), st_c, 0.25, 0.002),
+        ("Env_Deck_TrackWellFloorR", (-3.5, 22.5, -0.195, -0.042, -0.050, -0.026), st_c, 0.25, 0.002),
         ("Env_Stripe_CoverNearYellow", (-4.5, 22.5, -1.28, -1.12, 0.0005, 0.0035), yw, 0.25, 0.0),
     ):
         _make_box(col, nm, b, mt, cover, uv_scale=uvs, bevel_w=bvw)
@@ -313,9 +319,9 @@ def _build_lights(col: Any, root: Any) -> dict[str, Any]:
     for i, lx in enumerate((-2.4, 1.6, 6.2, 11.5, 17.0, 88.0, 90.2), start=1):
         _add_area(col, f"Env_Trough_WarmLamp_{i}", (lx, 2.02, -0.32), (lx, 0.0, -0.82), 560.0, (1.0, 0.82, 0.58), 1.05, 0.24, 64.0, lroot, visible_glossy=True)
     _add_area(col, "Env_Trough_SteamBacklight", (-1.05, 1.28, -0.80), (-1.05, -0.42, -0.82), 840.0, (0.88, 0.96, 1.0), 2.3, 0.48, 74.0, lroot, visible_glossy=True)
-    # Dedicated bright interior trough key & aqua-clear backlight onto chrome water-brake spear & pressurized water (f=1868)
-    _add_area(col, "Env_Trough_WaterBrakeKey", (90.10, -1.72, -0.20), (89.80, -0.42, -0.82), 1200.0, (0.94, 0.98, 1.0), 2.0, 0.36, 60.0, lroot, visible_glossy=True)
-    _add_area(col, "Env_Trough_WaterBrakeBack", (89.85, 0.48, -0.46), (89.80, -0.42, -0.82), 950.0, (0.82, 0.95, 1.0), 1.8, 0.30, 68.0, lroot, visible_glossy=True)
+    # Dedicated bright interior trough key & glowing cyan hydraulic backlight onto machined water-brake ribs & chrome lance (f=1868)
+    _add_area(col, "Env_Trough_WaterBrakeKey", (89.30, -2.10, -0.18), (90.15, -0.42, -0.82), 1450.0, (0.96, 0.99, 1.0), 2.4, 0.34, 58.0, lroot, visible_glossy=True)
+    _add_area(col, "Env_Trough_WaterBrakeBack", (90.05, 0.32, -0.52), (90.05, -0.42, -0.82), 1650.0, (0.14, 0.86, 1.0), 2.2, 0.30, 72.0, lroot, visible_glossy=True)
     for i, lx in enumerate((-1.2, 2.4, 8.8, 15.6, 89.4), start=1):
         _add_area(col, f"Env_Trough_CoolRim_{i}", (lx, -2.55, -0.26), (lx + 0.35, 0.0, -0.82), 250.0, (0.74, 0.89, 1.0), 2.2, 0.30, 56.0, lroot, visible_glossy=True)
     for i, lx in enumerate((-0.4, 6.0, 13.5, 89.2), start=1):

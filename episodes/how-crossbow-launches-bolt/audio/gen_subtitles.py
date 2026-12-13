@@ -57,14 +57,26 @@ def generate_subtitles() -> int:
     max_chars = min(22, int(spec.get("max_chars", 22)))
     all_cards: list[dict[str, Any]] = []
     max_end = C.DURATION_S - 1.00  # Drop >= 1.0s early on silent finale
+    phrase_splits: dict[str, tuple[str, ...]] = {
+        "s3_steel_latch": ("a",),
+        "s4_calm_aim": ("without", "draw"),
+        "s5_trigger_drop": ("drops", "steel", "in"),
+        "s6_limbs_snap": ("a", "down"),
+    }
     for line in manifest["lines"]:
         words = _split_multiword_tokens(line.get("words") or [])
-        if line.get("id") == "s3_steel_latch":
-            split_i = next((idx for idx, w in enumerate(words) if w["text"].lower() == "a"), -1)
-            if 0 < split_i < len(words):
-                all_cards.extend(_chunk_words(words[:split_i], max_words=max_words, max_chars=max_chars))
-                all_cards.extend(_chunk_words(words[split_i:], max_words=max_words, max_chars=max_chars))
-                continue
+        cuts = phrase_splits.get(str(line.get("id", "")), ())
+        if cuts:
+            idxs = [0]
+            for kw in cuts:
+                si = next((i for i in range(idxs[-1] + 1, len(words)) if words[i]["text"].lower() == kw), -1)
+                if si > idxs[-1]:
+                    idxs.append(si - 1 if kw == "steel" and words[si - 1]["text"].lower() == "the" else si)
+            idxs.append(len(words))
+            for a, b in zip(idxs, idxs[1:]):
+                if a < b:
+                    all_cards.extend(_chunk_words(words[a:b], max_words=max_words, max_chars=max_chars))
+            continue
         all_cards.extend(_chunk_words(words, max_words=max_words, max_chars=max_chars))
 
     for i, c in enumerate(all_cards):

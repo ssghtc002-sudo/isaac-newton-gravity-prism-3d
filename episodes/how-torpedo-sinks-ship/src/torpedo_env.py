@@ -52,35 +52,17 @@ def _setup_subsea_world() -> Any:
         ibl_col = MV.mix_n(nt, "RGBA", ibl_up, (0.015, 0.055, 0.085, 1.0), (0.34, 0.56, 0.68, 1.0), b_sock=mx.outputs[2])
         nt.links.new(ibl_col, bg_ibl.inputs["Color"])
 
-    # Below-water deep Mode-D dark navy-teal ocean depth gradient + subtle subsea caustic shimmer
-    under_fac = MV.map_range(nt, sep.outputs["Z"], -0.45, 0.25, 0.0, 1.0, "SMOOTHSTEP")
+    # 100% continuous Mode-D subsea gradient across ALL beats (ZERO sky-horizon band at sep.Z=0!)
+    low_fac = MV.map_range(nt, sep.outputs["Z"], -0.48, -0.08, 0.0, 1.0, "SMOOTHSTEP")
+    mid_fac = MV.map_range(nt, sep.outputs["Z"], -0.08, 0.08, 0.0, 1.0, "SMOOTHSTEP")
+    hi_fac = MV.map_range(nt, sep.outputs["Z"], 0.08, 0.44, 0.0, 1.0, "SMOOTHSTEP")
+    deep_col = MV.mix_n(nt, "RGBA", low_fac, (0.0006, 0.0038, 0.010, 1.0), (0.0016, 0.011, 0.026, 1.0))
+    mid_col = MV.mix_n(nt, "RGBA", mid_fac, (0.0016, 0.011, 0.026, 1.0), (0.014, 0.072, 0.104, 1.0), a_sock=deep_col)
+    sub_grad = MV.mix_n(nt, "RGBA", hi_fac, (0.014, 0.072, 0.104, 1.0), (0.036, 0.155, 0.195, 1.0), a_sock=mid_col)
     caustic = MV.noise(nt, tc.outputs["Generated"], 7.5, detail=4.0, rough=0.58).outputs["Fac"]
-    under_base = MV.mix_n(nt, "RGBA", under_fac, (0.0014, 0.010, 0.024, 1.0), (0.007, 0.038, 0.064, 1.0))
-    under_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, caustic, 0.35, 0.82, 0.0, 0.14, "SMOOTHSTEP"),
-                         (0.003, 0.018, 0.036, 1.0), (0.015, 0.066, 0.098, 1.0), a_sock=under_base)
-
-    # Above-water overcast North-Atlantic sky blended cleanly down to sep.Z=-0.02 matching sea horizon mist (0.14,0.19,0.24)
-    sky_vec = nt.nodes.new("ShaderNodeMapping")
-    sky_vec.inputs["Scale"].default_value = (2.2, 2.2, 9.5)
-    nt.links.new(tc.outputs["Generated"], sky_vec.inputs["Vector"])
-    clouds = MV.noise(nt, sky_vec.outputs["Vector"], 2.8, detail=7.0, rough=0.64, dist=0.35).outputs["Fac"]
-    sky_alt = MV.map_range(nt, sep.outputs["Z"], -0.02, 0.46, 0.0, 1.0, "SMOOTHSTEP")
-    sky_base = MV.mix_n(nt, "RGBA", sky_alt, (0.140, 0.190, 0.240, 1.0), (0.048, 0.076, 0.112, 1.0))
-    cloud_w = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, clouds, 0.34, 0.78, 0.0, 0.52, "SMOOTHSTEP"),
-                        MV.map_range(nt, sep.outputs["Z"], 0.02, 0.16, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    sky_col = MV.mix_n(nt, "RGBA", cloud_w, (0.14, 0.19, 0.24, 1.0), (0.24, 0.30, 0.36, 1.0), a_sock=sky_base)
-
-    # Gate world sky split: 0.0 in Beat 1 (f=1..660 pure subsea), 1.0 in Beats 2-4 (f=661..1920 maritime sky above Z=0)
-    sky_gate = nt.nodes.new("ShaderNodeValue")
-    sky_gate.name = "WorldSkyMix"
-    for f, v in ((1, 0.0), (660, 0.0), (661, 1.0), (C.TOTAL_FRAMES, 1.0)):
-        sky_gate.outputs[0].default_value = v
-        sky_gate.outputs[0].keyframe_insert("default_value", frame=f)
-    SA.set_fcurve_interp(nt, "CONSTANT", frames=(660, 661))
-
-    horizon_mask = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, sep.outputs["Z"], -0.025, 0.025, 0.0, 1.0, "SMOOTHSTEP"), sky_gate.outputs[0], clamp=True)
-    cam_col = MV.mix_n(nt, "RGBA", horizon_mask, (0.004, 0.028, 0.052, 1.0), (0.14, 0.19, 0.24, 1.0),
-                       a_sock=under_col, b_sock=sky_col)
+    caust_w = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, caustic, 0.36, 0.84, 0.0, 0.16, "SMOOTHSTEP"),
+                        MV.map_range(nt, sep.outputs["Z"], -0.05, 0.25, 0.15, 1.0, "SMOOTHSTEP"), clamp=True)
+    cam_col = MV.mix_n(nt, "RGBA", caust_w, (0.003, 0.018, 0.036, 1.0), (0.048, 0.210, 0.255, 1.0), a_sock=sub_grad)
 
     bg_cam = nt.nodes.new("ShaderNodeBackground")
     bg_cam.inputs["Strength"].default_value = 1.0
@@ -96,15 +78,19 @@ def _setup_subsea_world() -> Any:
 
 
 def _build_ocean_surface(col: Any, surface_mat: Any) -> Any:
-    """Undulating Z=0 ocean surface spanning Y=-120..+280m (Beats 2-4 ONLY so Beat 1 stays 100% subsea)."""
+    """Undulating Z=0 backlit subsea ceiling spanning X[-900,900], Y[-200,1500] (Beats 2-4, zero cutoff wall)."""
     bm = bmesh.new()
-    bmesh.ops.create_grid(bm, x_segments=160, y_segments=140, size=1.0)
+    bmesh.ops.create_grid(bm, x_segments=168, y_segments=156, size=1.0)
     uv_layer = bm.loops.layers.uv.new("UVMap")
     xs, ys = [v.co.x for v in bm.verts], [v.co.y for v in bm.verts]
     x0, dx, y0, dy = min(xs), max(1e-6, max(xs) - min(xs)), min(ys), max(1e-6, max(ys) - min(ys))
     for v in bm.verts:
-        x, y = C.lerp(-360.0, 360.0, (v.co.x - x0) / dx), C.lerp(-120.0, 280.0, (v.co.y - y0) / dy)
-        w = 0.24 * math.sin(x * 0.068 + y * 0.048) + 0.13 * math.cos(x * 0.16 - y * 0.13 + 0.7) + 0.055 * math.sin(x * 0.42 + y * 0.38)
+        sx = 2.0 * ((v.co.x - x0) / dx) - 1.0
+        uy = (v.co.y - y0) / dy
+        x = math.copysign(900.0 * (0.26 * abs(sx) + 0.74 * (abs(sx) ** 2.0)), sx)
+        y = -200.0 + 1700.0 * (0.24 * uy + 0.76 * (uy ** 2.15))
+        dist_damp = 1.0 - 0.78 * C.smoothstep(220.0, 1100.0, math.hypot(x, y))
+        w = (0.26 * math.sin(x * 0.068 + y * 0.048) + 0.14 * math.cos(x * 0.16 - y * 0.13 + 0.7) + 0.06 * math.sin(x * 0.42 + y * 0.38)) * dist_damp
         v.co = Vector((x, y, C.WATERLINE_Z + w * (0.55 + 0.45 * C.smoothstep(4.0, 22.0, abs(y)))))
     for face in bm.faces:
         if face.normal.z > 0.0: face.normal_flip()
@@ -219,9 +205,9 @@ def _keyframe_b1_tracking_lights(
     """Track Beat 1 macro + elevated hull daylight + soft radial keel bounce + nose cutaway lights."""
     for f in sorted(set(range(1, 661, 15)) | {1, 244, 396, 454, 495, 578, 636, 660}):
         tx, _, tz = C.torpedo_pose(float(f))["loc"]
-        _aim_object(key_l, (tx + 2.2, -10.5, tz - 0.4), (tx + 0.4, 0.0, tz))
+        _aim_object(key_l, (tx + 2.2, -10.5, tz + 0.55), (tx + 0.4, 0.0, tz - 0.10))
         _aim_object(fill_l, (tx - 1.4, -6.4, tz - 1.4), (tx + 0.2, 0.0, tz))
-        _aim_object(rim_l, (tx - 1.8, 9.5, tz - 1.2), (tx + 0.5, 0.0, tz))
+        _aim_object(rim_l, (tx - 1.8, 9.5, tz + 0.55), (tx + 0.5, 0.0, tz - 0.10))
         _aim_object(hull_l, (tx + 2.0, -20.0, 2.0), (tx, -6.5, -1.0))
         for obj in (key_l, fill_l, rim_l, hull_l):
             obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_euler", frame=f)
@@ -235,10 +221,10 @@ def _keyframe_b1_tracking_lights(
         tx, _, tz = C.torpedo_pose(float(min(f, 772)))["loc"]
         open_u, flux_s = C.nose_cutaway_open(float(f)), C.magnetic_flux_strength(float(f))
         flux_l.location = Vector((tx + 1.74, -0.36, tz + 0.54)); flux_l.keyframe_insert("location", frame=f)
-        flux_l.data.energy = 18.0 * flux_s; flux_l.data.keyframe_insert("energy", frame=f)
+        flux_l.data.energy = 24.0 * flux_s; flux_l.data.keyframe_insert("energy", frame=f)
         _aim_object(keel_flux_l, (tx + 1.76, -1.2, C.SHIP_KEEL_Z - 1.15), (tx + 1.76, 0.0, C.SHIP_KEEL_Z + 0.20))
         keel_flux_l.keyframe_insert("location", frame=f); keel_flux_l.keyframe_insert("rotation_euler", frame=f)
-        keel_flux_l.data.energy = 115.0 * flux_s; keel_flux_l.data.keyframe_insert("energy", frame=f)
+        keel_flux_l.data.energy = 165.0 * flux_s; keel_flux_l.data.keyframe_insert("energy", frame=f)
         _aim_object(bay_l, (tx + 1.66, -0.92, tz - 0.02), (tx + 1.66, 0.0, tz))
         bay_l.keyframe_insert("location", frame=f); bay_l.keyframe_insert("rotation_euler", frame=f)
         bay_l.data.energy = 44.0 * open_u; bay_l.data.keyframe_insert("energy", frame=f)
@@ -246,10 +232,10 @@ def _keyframe_b1_tracking_lights(
         bay_in_l.data.energy = 14.0 * open_u; bay_in_l.data.keyframe_insert("energy", frame=f)
 
 def _keyframe_blast_lights(blast_l: Any, keel_bounce_l: Any) -> None:
-    """Sync subsea blast & wide keel bounce lights strictly below keel (cool cyan during collapse/jet, zero salmon hotdog!)."""
+    """Sync subsea blast & wide keel bounce lights strictly below keel (cool aqua-white during jet, zero salmon hotdog!)."""
     det_f, jet_f = C.EV["warhead_detonate"], C.EV["water_hammer_jet"]
     dense = set(range(det_f - 2, det_f + 46, 2)) | set(range(jet_f - 6, jet_f + 92, 4))
-    kfs = sorted(dense | set(range(det_f, 1860, 18)) | {1, det_f - 2, det_f, C.EV["bubble_heave_peak"], 1010, 1120, 1140, jet_f - 2, jet_f, 1620, C.TOTAL_FRAMES})
+    kfs = sorted(dense | set(range(det_f, 1860, 18)) | {1, det_f - 2, det_f, C.EV["bubble_heave_peak"], 1010, 1120, 1140, jet_f - 2, jet_f, 1440, 1620, C.TOTAL_FRAMES})
     for f in kfs:
         ff = float(f)
         flash, bub, jet = C.detonation_flash_intensity(ff), C.gas_bubble_state(ff), C.water_hammer_jet_state(ff)
@@ -261,10 +247,10 @@ def _keyframe_blast_lights(blast_l: Any, keel_bounce_l: Any) -> None:
             pos = (cx, cy, min(-8.0, cz))
             cool_u = C.smoothstep(1080.0, 1210.0, ff)
             e_kb = (26000.0 * flash + 5800.0 * bub["glow"]) * fade_warm + 14000.0 * cool_u
-            col_kb = (0.40, 0.86, 1.0) if cool_u > 0.18 else (1.0, 0.50, 0.06)
+            col_kb = (0.56, 0.90, 1.0) if cool_u > 0.18 else (1.0, 0.50, 0.06)
         else:
-            e, col = 22000.0 * jet["intensity"], (0.36, 0.84, 1.0)
-            e_kb, col_kb = 18000.0 * max(0.25 * (1.0 - C.smoothstep(1550.0, 1660.0, ff)), jet["intensity"]), (0.42, 0.86, 1.0)
+            e, col = 26000.0 * jet["intensity"], (0.52, 0.90, 1.0)
+            e_kb, col_kb = 26000.0 * max(0.25 * (1.0 - C.smoothstep(1550.0, 1660.0, ff)), jet["intensity"]), (0.64, 0.93, 1.0)
             pos = (0.0, -1.5, min(-9.0, C.lerp(-16.5, -10.5, jet["intensity"])))
         blast_l.location = Vector(pos); blast_l.keyframe_insert("location", frame=f)
         blast_l.data.energy, blast_l.data.color = e, col
@@ -280,9 +266,9 @@ def _build_subsea_lighting(col: Any) -> dict[str, Any]:
     sun_o.rotation_euler = Vector((-0.30, 0.36, -0.88)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     col.objects.link(sun_o)
 
-    b1_key = _make_area_light(col, "Light_B1_Macro_Key", (-24.0, -10.5, -7.75), (-25.0, 0.0, -7.3), 760.0, (0.68, 0.90, 1.0), 3.6, spread_deg=62.0)
+    b1_key = _make_area_light(col, "Light_B1_Macro_Key", (-24.0, -10.5, -7.50), (-25.0, 0.0, -8.15), 760.0, (0.68, 0.90, 1.0), 3.6, spread_deg=42.0)
     b1_fill = _make_area_light(col, "Light_B1_Macro_Fill", (-26.0, -6.4, -8.8), (-25.0, 0.0, -7.3), 185.0, (0.24, 0.58, 0.78), 5.2, spread_deg=110.0)
-    b1_rim = _make_area_light(col, "Light_B1_Macro_Rim", (-27.0, 9.5, -8.55), (-25.0, 0.0, -7.3), 920.0, (0.42, 0.86, 1.0), 4.0, spread_deg=85.0)
+    b1_rim = _make_area_light(col, "Light_B1_Macro_Rim", (-27.0, 9.5, -7.50), (-25.0, 0.0, -8.15), 920.0, (0.42, 0.86, 1.0), 4.0, spread_deg=42.0)
     b1_hull = _make_area_light(col, "Light_B1_Hull_Caustic", (-23.0, -20.0, 2.0), (-25.0, -6.5, -1.0), 2800.0, (0.66, 0.86, 0.98), 20.0, 8.0, spread_deg=95.0)
     ship_top = _make_area_light(col, "Light_Ship_Top_Caustic", (0.0, -8.0, 24.0), (0.0, 0.0, 2.0), 28000.0, (0.68, 0.80, 0.90), 112.0, 32.0, spread_deg=118.0)
     ship_fill = _make_area_light(col, "Light_Ship_Starboard_Fill", (0.0, -38.0, -9.0), (0.0, 0.0, -4.5), 82000.0, (0.38, 0.66, 0.80), 118.0, 34.0, spread_deg=128.0)

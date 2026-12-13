@@ -1,19 +1,15 @@
 """era_mat_vfx.py — Blender 5.3 Node Helpers & AgX Shadow-Bypassed VFX Shaders for S2-24 V2.2 (<= 350 lines).
 
-100% local-space (`TexCoord(object=local_root).Object`), Blender 5.3 safe `ShaderNodeMix` (`[2]/[3]->[0]` FLOAT,
-`[6]/[7]->[2]` RGBA), 2-stage domain-warped organic 3D `Noise` (ZERO Voronoi, ZERO Principled Volume),
-high-contrast AgX molten amber-gold `(1.0, 0.42, 0.01) -> (1.0, 0.72, 0.04)` vs deep volcanic-black soot
-(`soot_cut = 0.42, albedo < 0.015`), bold molten copper slugs, and 100% LightPath shadow bypass on all VFX.
+100% local-space (`TexCoord(object=local_root).Object`), 5.3-safe `ShaderNodeMix`, 2-stage domain-warped 3D `Noise`,
+AgX amber-gold vs volcanic soot (`soot_cut=0.42`), molten copper slugs, and 100% LightPath shadow bypass.
 """
 from __future__ import annotations
 
 from typing import Any
-
 import bpy  # type: ignore[import-not-found]
 
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
-
 AMBER_DEEP: RGBA = (1.0, 0.42, 0.010, 1.0)
 AMBER_GOLD: RGBA = (1.0, 0.72, 0.040, 1.0)
 AMBER_WHITE: RGBA = (1.0, 0.88, 0.260, 1.0)
@@ -136,11 +132,13 @@ def _facing_core_mask(nt: Any, blend: float = 0.44, power: float = 1.55) -> Any:
     return math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=float(power), clamp=True)
 
 
-def _axial_fade(nt: Any, x_in: float = 0.08, x_out: float = 0.34, reverse_x: bool = False) -> Any:
+def _axial_fade(nt: Any, x_in: float = 0.08, x_out: float = 0.34, reverse_x: bool = False, x_end: float = 1.0, out_pow: float = 1.0) -> Any:
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep.inputs["Vector"])
     gx = math_n(nt, "SUBTRACT", v0=1.0, s1=sep.outputs["X"], clamp=True) if reverse_x else sep.outputs["X"]
-    return math_n(nt, "MULTIPLY", map_range(nt, gx, 0.0, x_in, 0.0, 1.0, "SMOOTHSTEP"), math_n(nt, "SUBTRACT", v0=1.0, s1=map_range(nt, gx, x_out, 1.0, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
+    f_out = math_n(nt, "SUBTRACT", v0=1.0, s1=map_range(nt, gx, x_out, x_end, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    if out_pow != 1.0: f_out = math_n(nt, "POWER", f_out, v1=out_pow, clamp=True)
+    return math_n(nt, "MULTIPLY", map_range(nt, gx, 0.0, x_in, 0.0, 1.0, "SMOOTHSTEP"), f_out, clamp=True)
 
 
 def _mix_transparent(nt: Any, fac_sock: Any, shader_sock: Any, out: Any) -> None:
@@ -170,17 +168,13 @@ def _wire_soot_fire_shell(nt: Any, out: Any, turb: Any, core_f: Any, soot_cut: f
     em_col = mix_n(nt, "RGBA", hot_mask, AMBER_DEEP, AMBER_GOLD)
     em_peak = mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", hot_mask, core_f, clamp=True), AMBER_GOLD, AMBER_WHITE, a_sock=em_col)
     em_str = map_range(nt, fire_mask, 0.0, 1.0, em_lo, em_hi)
-    if intensity_sock is not None:
-        em_str = math_n(nt, "MULTIPLY", em_str, intensity_sock)
-    if axial_mask is not None:
-        em_str = math_n(nt, "MULTIPLY", em_str, axial_mask)
-    em = nt.nodes.new("ShaderNodeEmission")
+    if intensity_sock is not None: em_str = math_n(nt, "MULTIPLY", em_str, intensity_sock)
+    if axial_mask is not None: em_str = math_n(nt, "MULTIPLY", em_str, axial_mask)
+    em, mix_sf = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(em_peak, em.inputs["Color"]); nt.links.new(em_str, em.inputs["Strength"])
-    mix_sf = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fire_mask, mix_sf.inputs["Fac"]); nt.links.new(soot.outputs["BSDF"], mix_sf.inputs[1]); nt.links.new(em.outputs["Emission"], mix_sf.inputs[2])
     edge_op = map_range(nt, math_n(nt, "MULTIPLY", core_f, map_range(nt, turb, 0.24, 0.64, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), 0.05, 0.40, 0.0, edge_max, "SMOOTHSTEP")
-    if axial_mask is not None:
-        edge_op = math_n(nt, "MULTIPLY", edge_op, axial_mask, clamp=True)
+    if axial_mask is not None: edge_op = math_n(nt, "MULTIPLY", edge_op, axial_mask, clamp=True)
     _mix_transparent(nt, edge_op, mix_sf.outputs["Shader"], out)
 
 
@@ -198,17 +192,13 @@ def _build_copper_jet_glow(vfx_root: Any) -> bpy.types.Material:
 def _build_copper_molten_slug(vfx_root: Any) -> bpy.types.Material:
     """Bold sheared molten copper slug: incandescent copper-gold core `(1.0, 0.55, 0.06)` fading to heated dark-copper edges."""
     mat, nt, bsdf, _ = new_mat("Mat_ERA_Copper_MoltenSlug", principled=True)
-    vec = obj_vec(nt, vfx_root, (18.0, 18.0, 18.0))
-    turb = domain_warped_noise(nt, vec, 4.5, 0.08, 14.0, detail=6.0, rough=0.62, dist=1.15)
-    core = _facing_core_mask(nt, 0.42, 1.25)
-    hot = math_n(nt, "MULTIPLY", map_range(nt, core, 0.05, 0.85, 0.28, 1.0, "SMOOTHSTEP"), map_range(nt, turb, 0.24, 0.82, 0.42, 1.0, "SMOOTHSTEP"), clamp=True)
-    base_col = mix_n(nt, "RGBA", hot, (0.24, 0.085, 0.032, 1.0), (0.98, 0.50, 0.14, 1.0))
-    nt.links.new(base_col, bsdf.inputs["Base Color"])
+    turb = domain_warped_noise(nt, obj_vec(nt, vfx_root, (18.0, 18.0, 18.0)), 4.5, 0.08, 14.0, detail=6.0, rough=0.62, dist=1.15)
+    hot = math_n(nt, "MULTIPLY", map_range(nt, _facing_core_mask(nt, 0.42, 1.25), 0.05, 0.85, 0.28, 1.0, "SMOOTHSTEP"), map_range(nt, turb, 0.24, 0.82, 0.42, 1.0, "SMOOTHSTEP"), clamp=True)
+    nt.links.new(mix_n(nt, "RGBA", hot, (0.24, 0.085, 0.032, 1.0), (0.98, 0.50, 0.14, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(map_range(nt, hot, 0.0, 1.0, 0.32, 0.10), bsdf.inputs["Roughness"])
     set_bsdf(bsdf, ((("Metallic",), 0.96), (("Specular IOR Level", "Specular"), 0.65), (("Coat Weight", "Clearcoat"), 0.08)))
     add_bump(nt, turb, bsdf, 0.28, 0.0008)
-    em_col = mix_n(nt, "RGBA", map_range(nt, hot, 0.45, 0.95, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.44, 0.025, 1.0), (1.0, 0.68, 0.10, 1.0))
-    nt.links.new(em_col, bsdf.inputs["Emission Color"])
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, hot, 0.45, 0.95, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.44, 0.025, 1.0), (1.0, 0.68, 0.10, 1.0)), bsdf.inputs["Emission Color"])
     nt.links.new(map_range(nt, hot, 0.20, 0.92, 0.35, 10.5, "SMOOTHSTEP"), bsdf.inputs["Emission Strength"])
     return mat
 
@@ -222,15 +212,10 @@ def _build_copper_splash_glow(vfx_root: Any) -> bpy.types.Material:
 
 
 def _build_ordinary_exit_jet(vfx_root: Any) -> bpy.types.Material:
-    """Beat-1C wispy plasma-jet exit plume with strong axial fade (0.05->0.56 fading to 0 before u=1.0)."""
+    """Beat-1C wispy plasma-jet exit plume with strong axial fade (0.05->0.62 fading to 0 before u=1.0)."""
     mat, nt, out = new_mat("Mat_ERA_Ordinary_Exit_Jet")
     turb = domain_warped_noise(nt, obj_vec(nt, vfx_root, (1.6, 11.5, 11.5)), 8.5, 0.08, 26.0, detail=7.5, rough=0.68, dist=1.55)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep.inputs["Vector"])
-    gx = sep.outputs["X"]
-    f_in = map_range(nt, gx, 0.0, 0.05, 0.0, 1.0, "SMOOTHSTEP")
-    f_out = math_n(nt, "SUBTRACT", v0=1.0, s1=map_range(nt, gx, 0.14, 0.62, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    ax = math_n(nt, "MULTIPLY", f_in, math_n(nt, "POWER", f_out, v1=1.35, clamp=True), clamp=True)
+    ax = _axial_fade(nt, 0.05, 0.14, x_end=0.62, out_pow=1.35)
     _wire_soot_fire_shell(nt, out, turb, _facing_core_mask(nt, 0.46, 1.60), soot_cut=0.42, em_lo=2.4, em_hi=11.0, intensity_sock=val_node(nt, "Exit_Jet_Strength", 1.25), edge_max=0.88, axial_mask=ax)
     return mat
 
@@ -307,20 +292,17 @@ def _build_dust_kickup_plume(vfx_root: Any, name: str = "Mat_ERA_Dust_Kickup_Plu
 def _build_hull_scorch_splatter(vfx_root: Any) -> bpy.types.Material:
     """Broad charred soot fan + bright scattered metallic copper flecks across 100% UNBREACHED dark RHA hull."""
     mat, nt, bsdf, out = new_mat("Mat_ERA_Hull_Scorch_Splatter", principled=True)
-    o_vec = obj_vec(nt, vfx_root, (1.0, 1.0, 1.0))
-    fan_vec = obj_vec(nt, vfx_root, (1.0, 1.10, 0.68))
+    o_vec, fan_vec = obj_vec(nt, vfx_root, (1.0, 1.0, 1.0)), obj_vec(nt, vfx_root, (1.0, 1.10, 0.68))
     turb = domain_warped_noise(nt, fan_vec, 10.5, 0.048, 34.0, detail=6.5, rough=0.68, dist=1.30)
     flecks = map_range(nt, noise(nt, o_vec, 92.0, detail=5.5, rough=0.72).outputs["Fac"], 0.54, 0.72, 0.0, 1.0, "SMOOTHSTEP")
     rad_mask = math_n(nt, "SUBTRACT", v0=1.0, s1=map_range(nt, vmath(nt, "LENGTH", fan_vec), 0.070, 0.280, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     soot_a = math_n(nt, "MULTIPLY", rad_mask, map_range(nt, turb, 0.20, 0.68, 0.22, 0.78, "SMOOTHSTEP"), clamp=True)
     fleck_a = math_n(nt, "MULTIPLY", rad_mask, flecks, clamp=True)
-    tot_a = math_n(nt, "MAXIMUM", soot_a, fleck_a, clamp=True)
     nt.links.new(mix_n(nt, "RGBA", flecks, (0.010, 0.009, 0.009, 1.0), (0.98, 0.52, 0.20, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(mix_n(nt, "FLOAT", flecks, 0.05, 0.96), bsdf.inputs["Metallic"])
-    nt.links.new(mix_n(nt, "FLOAT", flecks, 0.94, 0.16), bsdf.inputs["Roughness"])
+    nt.links.new(mix_n(nt, "FLOAT", flecks, 0.05, 0.96), bsdf.inputs["Metallic"]); nt.links.new(mix_n(nt, "FLOAT", flecks, 0.94, 0.16), bsdf.inputs["Roughness"])
     bsdf.inputs["Emission Color"].default_value = AMBER_DEEP
     nt.links.new(math_n(nt, "MULTIPLY", fleck_a, val_node(nt, "Scorch_Heat", 0.55)), bsdf.inputs["Emission Strength"])
-    _mix_transparent(nt, tot_a, bsdf.outputs["BSDF"], out)
+    _mix_transparent(nt, math_n(nt, "MAXIMUM", soot_a, fleck_a, clamp=True), bsdf.outputs["BSDF"], out)
     return mat
 
 
@@ -336,8 +318,7 @@ def _build_shock_ring_optical(vfx_root: Any) -> bpy.types.Material:
 def _build_velocity_arrow_mat() -> bpy.types.Material:
     """Bright `@zackdfilms` emissive cyan directional flyer-plate velocity arrow (shadow-bypassed)."""
     mat, nt, out = new_mat("Mat_ERA_Velocity_Arrow")
-    em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (0.14, 0.90, 1.0, 1.0)
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.14, 0.90, 1.0, 1.0)
     nt.links.new(val_node(nt, "Arrow_Glow_Strength", 5.8), em.inputs["Strength"])
     shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
@@ -345,21 +326,14 @@ def _build_velocity_arrow_mat() -> bpy.types.Material:
 
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build all 14 AgX-calibrated, 100% local-space & shadow-bypassed VFX materials for S2-24 V2.2."""
-    vfx_root = pick_root(local_roots, "vfx", "era", "hero")
-    scorch_root = pick_root(local_roots, "hull", "armor", "hero")
+    vr, sr = pick_root(local_roots, "vfx", "era", "hero"), pick_root(local_roots, "hull", "armor", "hero")
     return {
-        "copper_jet_glow": _build_copper_jet_glow(vfx_root),
-        "copper_molten_slug": _build_copper_molten_slug(vfx_root),
-        "copper_splash_glow": _build_copper_splash_glow(vfx_root),
-        "ordinary_exit_jet": _build_ordinary_exit_jet(vfx_root),
-        "era_blast_wave": _build_era_blast_wave(vfx_root),
-        "era_blast_flash": _build_era_blast_flash(vfx_root),
-        "rpg_det_wave": _build_rpg_det_wave(vfx_root),
-        "deflection_sparks": _build_deflection_sparks(vfx_root),
-        "rpg_rocket_exhaust": _build_rpg_exhaust(vfx_root),
-        "dust_kickup_plume": _build_dust_kickup_plume(vfx_root),
-        "blast_smoke_pale": _build_dust_kickup_plume(vfx_root, "Mat_ERA_Blast_Smoke", (0.34, 0.32, 0.30, 1.0), "Smoke_Opacity", 0.065, axial_wisp=True),
-        "hull_scorch_splatter": _build_hull_scorch_splatter(scorch_root),
-        "shock_ring_optical": _build_shock_ring_optical(vfx_root),
+        "copper_jet_glow": _build_copper_jet_glow(vr), "copper_molten_slug": _build_copper_molten_slug(vr),
+        "copper_splash_glow": _build_copper_splash_glow(vr), "ordinary_exit_jet": _build_ordinary_exit_jet(vr),
+        "era_blast_wave": _build_era_blast_wave(vr), "era_blast_flash": _build_era_blast_flash(vr),
+        "rpg_det_wave": _build_rpg_det_wave(vr), "deflection_sparks": _build_deflection_sparks(vr),
+        "rpg_rocket_exhaust": _build_rpg_exhaust(vr), "dust_kickup_plume": _build_dust_kickup_plume(vr),
+        "blast_smoke_pale": _build_dust_kickup_plume(vr, "Mat_ERA_Blast_Smoke", (0.34, 0.32, 0.30, 1.0), "Smoke_Opacity", 0.065, axial_wisp=True),
+        "hull_scorch_splatter": _build_hull_scorch_splatter(sr), "shock_ring_optical": _build_shock_ring_optical(vr),
         "velocity_arrow": _build_velocity_arrow_mat(),
     }

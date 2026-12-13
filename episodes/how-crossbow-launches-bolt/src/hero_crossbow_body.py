@@ -67,7 +67,7 @@ def _limb_pose_for_draw(draw: float) -> tuple[float, float, float, float]:
 
 
 def _limb_verts_for_draw(side: int, draw: float, inflate: float = 0.0, u_lo: float = 0.0, u_hi: float = 1.0) -> list[Vector]:
-    """Evaluate 30-station chamfered cantilever carbon prod limb vertices for `side in (+1, -1)`."""
+    """Evaluate 30-station split quad-limb laminated fiberglass vertices (upper + lower straddling CNC cam)."""
     tip_x, tip_y, _, ang = _limb_pose_for_draw(draw)
     p0, p3 = Vector((C.RISER_X, side * C.LIMB_ROOT_Y, 0.0)), Vector((tip_x, side * tip_y, 0.0))
     chord, a_root, a_tip = (p3 - p0).length, math.radians(9.0), ang * 1.32
@@ -75,32 +75,36 @@ def _limb_verts_for_draw(side: int, draw: float, inflate: float = 0.0, u_lo: flo
     p2 = p3 - Vector((-math.sin(a_tip), side * math.cos(a_tip), 0.0)) * (0.40 * chord)
     prof = ((-0.82, -1.0), (0.82, -1.0), (1.0, -0.72), (1.0, 0.72), (0.82, 1.0), (-0.82, 1.0), (-1.0, 0.72), (-1.0, -0.72))
     verts: list[Vector] = []
-    for iu in range(31):
-        u = C.lerp(u_lo, u_hi, iu / 30.0)
-        om = 1.0 - u
-        pos = (om ** 3) * p0 + 3.0 * (om ** 2) * u * p1 + 3.0 * om * (u ** 2) * p2 + (u ** 3) * p3
-        dpos = 3.0 * (om ** 2) * (p1 - p0) + 6.0 * om * u * (p2 - p1) + 3.0 * (u ** 2) * (p3 - p2)
-        tang = dpos.normalized()
-        nrm = Vector((side * tang.y, -side * tang.x, 0.0)).normalized()
-        ht, hh = C.lerp(0.0086, 0.0044, u) + inflate, C.lerp(0.0225, 0.0115, u) + inflate
-        for px, pz in prof:
-            verts.append(pos + nrm * (px * ht) + Vector((0.0, 0.0, pz * hh)))
+    for z_off in (0.0148, -0.0148):
+        for iu in range(31):
+            u = C.lerp(u_lo, u_hi, iu / 30.0)
+            om = 1.0 - u
+            pos = (om ** 3) * p0 + 3.0 * (om ** 2) * u * p1 + 3.0 * om * (u ** 2) * p2 + (u ** 3) * p3
+            dpos = 3.0 * (om ** 2) * (p1 - p0) + 6.0 * om * u * (p2 - p1) + 3.0 * (u ** 2) * (p3 - p2)
+            tang = dpos.normalized()
+            nrm = Vector((side * tang.y, -side * tang.x, 0.0)).normalized()
+            ht, hh = C.lerp(0.0088, 0.0046, u) + inflate, C.lerp(0.0074, 0.0046, u) + inflate
+            for px, pz in prof:
+                verts.append(pos + nrm * (px * ht) + Vector((0.0, 0.0, z_off + pz * hh)))
     return verts
 
 
 def _build_flexing_limb(col: Any, name: str, side: int, mat: Any, parent: Any, inflate: float = 0.0, u_lo: float = 0.0, u_hi: float = 1.0) -> Any:
-    """Create smooth beveled flexing carbon limb (or flexural-strain glow shell) with 4 shape keys."""
+    """Create smooth beveled split quad-limb fiberglass prod (or strain glow shell) with 4 shape keys."""
     n_u, n_p = 30, 8
+    stride = (n_u + 1) * n_p
     bm = bmesh.new()
     bverts = [bm.verts.new(co) for co in _limb_verts_for_draw(side, 0.0, inflate=inflate, u_lo=u_lo, u_hi=u_hi)]
-    for iu in range(n_u):
-        r0, r1 = iu * n_p, (iu + 1) * n_p
-        for ip in range(n_p):
-            ip2 = (ip + 1) % n_p
-            bm.faces.new((bverts[r0 + ip], bverts[r1 + ip], bverts[r1 + ip2], bverts[r0 + ip2]))
-    if inflate == 0.0:
-        bm.faces.new(tuple(bverts[ip] for ip in range(n_p - 1, -1, -1)))
-        bm.faces.new(tuple(bverts[n_u * n_p + ip] for ip in range(n_p)))
+    for b_idx in (0, 1):
+        off = b_idx * stride
+        for iu in range(n_u):
+            r0, r1 = off + iu * n_p, off + (iu + 1) * n_p
+            for ip in range(n_p):
+                ip2 = (ip + 1) % n_p
+                bm.faces.new((bverts[r0 + ip], bverts[r1 + ip], bverts[r1 + ip2], bverts[r0 + ip2]))
+        if inflate == 0.0:
+            bm.faces.new(tuple(bverts[off + ip] for ip in range(n_p - 1, -1, -1)))
+            bm.faces.new(tuple(bverts[off + n_u * n_p + ip] for ip in range(n_p)))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     obj = _make_mesh(col, name, bm, [mat], parent=parent, smooth=True)
     obj.shape_key_add(name="Basis", from_mix=False)
@@ -129,7 +133,7 @@ def _string_verts_for_draw(draw: float, pluck_x: float = 0.0, harm2_x: float = 0
     for idx, p in enumerate(pts):
         tang = (pts[min(len(pts) - 1, idx + 1)] - pts[max(0, idx - 1)]).normalized()
         side_v = tang.cross(up).normalized()
-        rad = 0.0033 if abs(idx - n_half) <= 3 else 0.0022
+        rad = 0.0024 if abs(idx - n_half) <= 3 else 0.0019
         for k in range(n_seg):
             a = 2.0 * math.pi * k / float(n_seg)
             verts.append(p + side_v * (rad * math.cos(a)) + up * (rad * math.sin(a)))
@@ -163,7 +167,7 @@ def _build_bowstring(col: Any, mats: dict[str, Any], parent: Any) -> Any:
 
 
 def _build_cutaway_housing_and_springs(col: Any, mats: dict[str, Any], hero_root: Any) -> dict[str, Any]:
-    """Build CNC cutaway trigger pocket with open U-claw string slot, ultra-matte obsidian liner, axles & front-visible bronze coil springs."""
+    """Build CNC cutaway trigger pocket with full recessed pitch-obsidian cavity liner (0 overlap), axles & TiN coil springs."""
     import hero_crossbow_cnc as CNC
 
     bm = bmesh.new()
@@ -180,26 +184,27 @@ def _build_cutaway_housing_and_springs(col: Any, mats: dict[str, Any], hero_root
         f.material_index = 1 if (f.normal.y < -0.75 and f.calc_center_median().y < -0.015) else 0
     cut_box = _make_mesh(col, "Crossbow_Trigger_CutawayHousing", bm, [mats["anodized_gunmetal"], mats["cnc_cutaway_bevel"]], parent=hero_root, smooth=False)
 
+    # Full 5-wall recessed pitch-obsidian cavity liner strictly inside cut_box (>=0.9mm air gap, ZERO BVH overlap!)
     bm_o = bmesh.new()
     for pos, dim in (
-        ((-0.07225, 0.01725, -0.0365), (0.1735, 0.0015, 0.0500)), ((-0.07225, 0.01725, 0.0130), (0.1735, 0.0015, 0.0048)),
-        ((-0.1235, 0.01725, 0.0005), (0.0710, 0.0015, 0.0220)), ((-0.07225, 0.0155, -0.0585), (0.168, 0.0020, 0.0045)),
-        ((-0.1550, 0.0155, -0.0250), (0.005, 0.0020, 0.068)), ((0.0110, 0.0155, -0.0360), (0.005, 0.0020, 0.046)),
+        ((-0.0725, 0.0168, -0.0365), (0.1720, 0.0014, 0.0475)), ((-0.0725, 0.0168, 0.0121), (0.1720, 0.0014, 0.0028)),
+        ((-0.1245, 0.0168, -0.0010), (0.0680, 0.0014, 0.0240)), ((-0.1578, 0.0002, -0.0235), (0.0014, 0.0308, 0.0730)),
+        ((0.0128, 0.0002, -0.0385), (0.0014, 0.0308, 0.0435)), ((-0.0435, 0.0002, -0.0600), (0.1110, 0.0308, 0.0014)),
+        ((-0.1538, 0.0002, -0.0600), (0.0065, 0.0308, 0.0014)),
     ):
         bmesh.ops.create_cube(bm_o, size=1.0, matrix=Matrix.Translation(pos) @ Matrix.Diagonal((*dim, 1.0)))
     obs_liner = _make_mesh(col, "Crossbow_Trigger_ObsidianLiner", bm_o, [mats["obsidian_liner"]], parent=hero_root, smooth=False)
 
     bm_a, rot_x = bmesh.new(), Matrix.Rotation(math.radians(90.0), 4, "X")
-    for px, pz, r in ((-0.0745, -0.0075, 0.0034), (-0.1000, -0.0315, 0.0031), (-0.1280, -0.0645, 0.0029)):
-        for cy, dep in ((-0.0094, 0.0032), (0.0114, 0.0062)):
+    for px, pz, r in ((-0.0785, -0.0120, 0.0032), (-0.1020, -0.0360, 0.0029), (-0.1280, -0.0675, 0.0027)):
+        for cy, dep in ((-0.0094, 0.0032), (0.0114, 0.0056)):
             bmesh.ops.create_cone(bm_a, cap_ends=True, segments=24, radius1=r, radius2=r, depth=dep, matrix=Matrix.Translation((px, cy, pz)) @ rot_x)
     axles = _make_mesh(col, "Crossbow_Trigger_AxlePins", bm_a, [mats["cnc_cutaway_bevel"]], parent=hero_root, smooth=True)
 
-    # Front-visible warm bronze/steel helical coil springs around axle hubs (zero BVH overlap vs nut/sear/blade/axles)
     bm_sp = bmesh.new()
-    CNC.add_coil_spring(bm_sp, -0.0745, -0.0080, -0.0075, rad=0.0062, wire_r=0.00078, turns=3.0, span_y=0.0022)
-    CNC.add_coil_spring(bm_sp, -0.1000, -0.0082, -0.0315, rad=0.0058, wire_r=0.00078, turns=3.0, span_y=0.0022)
-    CNC.add_coil_spring(bm_sp, -0.1280, -0.0080, -0.0645, rad=0.0049, wire_r=0.00072, turns=2.5, span_y=0.0020)
+    CNC.add_coil_spring(bm_sp, -0.0785, -0.0082, -0.0120, rad=0.0058, wire_r=0.00075, turns=3.0, span_y=0.0022)
+    CNC.add_coil_spring(bm_sp, -0.1020, -0.0084, -0.0360, rad=0.0054, wire_r=0.00075, turns=3.0, span_y=0.0022)
+    CNC.add_coil_spring(bm_sp, -0.1280, -0.0082, -0.0675, rad=0.0046, wire_r=0.00070, turns=2.5, span_y=0.0020)
     bmesh.ops.recalc_face_normals(bm_sp, faces=list(bm_sp.faces))
     springs = _make_mesh(col, "Crossbow_Trigger_Springs", bm_sp, [mats["spring_steel"]], parent=hero_root, smooth=True)
     for obj in (cut_box, obs_liner, axles, springs):
@@ -267,9 +272,9 @@ def _assemble_cad_parts(col: Any, mats: dict[str, Any], hero_root: Any) -> dict[
 
     trg_root = _import_cad(col, "crossbow_trigger_nut_sear.glb", "Crossbow_Trigger_Internals", hero_root)
     trg_map = _place_cad_dict(trg_root, {
-        "trigger_rolling_nut": ((-0.0745, 0.0, -0.0075), (90, 0, 0), (0.60, 0.60, 0.84), "hardened_steel_sear"),
-        "trigger_sear_lever": ((-0.1000, 0.0, -0.0315), (90, 0, 0), (0.44, 0.44, 0.64), "hardened_steel_sear"),
-        "trigger_blade_tactical": ((-0.1280, 0.0, -0.0645), (0, 0, 0), (0.58, 0.46, 0.72), "anodized_gunmetal"),
+        "trigger_rolling_nut": ((-0.0785, 0.0, -0.0120), (90, 0, 0), (0.58, 0.58, 0.78), "hardened_steel_sear"),
+        "trigger_sear_lever": ((-0.1020, 0.0, -0.0360), (90, 0, 0), (0.42, 0.42, 0.62), "spring_steel"),
+        "trigger_blade_tactical": ((-0.1280, 0.0, -0.0675), (0, 0, 0), (0.54, 0.44, 0.64), "brushed_aluminum_rail"),
         "trigger_cutaway_cap": ((-0.0720, -0.022, -0.0240), (0, 0, 0), (1.30, 0.75, 1.95), "anodized_gunmetal"),
     }, mats)
     for k in ("trigger_rolling_nut", "trigger_sear_lever", "trigger_blade_tactical"):
@@ -290,7 +295,7 @@ def _animate_mechanics(limbs: list[Any], bowstring: Any, cnc: dict[str, Any], tr
     """Bake flexing limb, cam, yoke & dual-harmonic string whip keys, trigger/sear kinematics & vivid amber limb glow."""
     import hero_crossbow_cnc as CNC
 
-    frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=5, dense_windows=((1, 20), (470, 505), (891, 970), (1130, 1285)))
+    frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=5, dense_windows=((1, 20), (470, 505), (891, 975), (1130, 1285)))
     CNC.animate_compound_cams(cnc["cams"], frames)
     nut, sear, blade = (trg_map.get(k) for k in ("trigger_rolling_nut", "trigger_sear_lever", "trigger_blade_tactical"))
     v_mat, v_vfx = mats["carbon_fiber_limb"].node_tree.nodes.get("Limb_Stress_Emit"), mats["limb_flex_stress_glow"].node_tree.nodes.get("Limb_Stress_Strength")
@@ -309,11 +314,11 @@ def _animate_mechanics(limbs: list[Any], bowstring: Any, cnc: dict[str, Any], tr
         sk_h2.value = math.exp(-dt_w * 7.8) * math.sin(dt_w * 262.0) if in_w else 0.0
         sk_p.keyframe_insert("value", frame=f); sk_h2.keyframe_insert("value", frame=f)
         st = C.trigger_and_latch_state(ff)
-        for obj, rot in ((nut, (90.0, st["latch_deg"], 0.0)), (sear, (90.0, 20.0 * st["sear_drop"], 0.0)), (blade, (0.0, 22.0 * st["trigger_pull"], 0.0))):
+        for obj, rot in ((nut, (90.0, st["latch_deg"], 0.0)), (sear, (90.0, 18.0 * st["sear_drop"], 0.0)), (blade, (0.0, 22.0 * st["trigger_pull"], 0.0))):
             if obj is not None:
                 obj.rotation_euler = Euler(tuple(math.radians(a) for a in rot), "XYZ"); obj.keyframe_insert("rotation_euler", frame=f)
         g = C.limb_elastic_glow(ff)
-        for node, mult in ((v_mat, 5.2), (v_vfx, 5.8)):
+        for node, mult in ((v_mat, 6.0), (v_vfx, 6.4)):
             if node is not None:
                 node.outputs[0].default_value = mult * g; node.outputs[0].keyframe_insert("default_value", frame=f)
 

@@ -73,30 +73,30 @@ def _xray_oblique_pose(ff: float) -> tuple[tuple[float, float, float], tuple[flo
 
 def _dead_stop_pose(ff: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float]:
     u = C.smoothstep(1775.0, 2040.0, ff)
-    loc = (C.lerp(105.0, 108.2, u), C.lerp(-22.2, -21.4, u), C.lerp(9.20, 9.60, u))
-    tgt = (C.lerp(124.2, 126.4, u), 0.8, 0.90)
-    return loc, tgt, C.lerp(21.4, 21.8, u), C.lerp(5.2, 5.4, u)
+    loc = (C.lerp(107.6, 108.4, u), C.lerp(-19.8, -19.6, u), C.lerp(3.25, 3.15, u))
+    tgt = (C.lerp(128.4, 128.8, u), 0.6, C.lerp(1.18, 1.15, u))
+    return loc, tgt, C.lerp(29.2, 29.6, u), C.lerp(3.0, 2.9, u)
 
 
 def effective_camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 cinema camera pose: grounded front-3/4 stern approach -> deck tracking (1..1188), unbroken crane (1189..2040)."""
+    """9:16 cinema camera pose: grounded front-3/4 stern approach -> tight tire+hook macro (f=336) -> AB surge -> unbroken crane."""
     ff = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
     base = C.camera_pose_at(ff)
     roll = float(base["roll_deg"])
 
-    # Shot 1 & 2 (1..1188): Grounded deck-level front-3/4 stern approach (37.5mm) -> wide tire crush -> AB surge & Wire #1 skip
+    # Shot 1 & 2 (1..1188): Grounded front-3/4 stern approach -> tight crushing-tire+oleo+HOOK-3 macro -> AB surge & Wire #1 skip
     if ff <= 1188.0:
         a0, a1 = C.hero_aabb_at(ff)
         cx, cz = 0.5 * (a0[0] + a1[0]), 0.5 * (a0[2] + a1[2])
         u12 = C.smoothstep(196.0, 275.0, ff)
         u23 = C.smoothstep(465.0, 560.0, ff)
         u34 = C.smoothstep(820.0, 960.0, ff)
-        cam_dx = C.lerp(C.lerp(C.lerp(27.2, 1.8, u12), -1.8, u23), 1.4, u34)
-        cam_y = C.lerp(C.lerp(C.lerp(-10.4, -16.0, u12), -15.2, u23), -11.2, u34) - 2.8 * math.sin(math.pi * u12)
-        cam_z = C.lerp(C.lerp(C.lerp(4.25, 1.05, u12), 1.15, u23), 0.88, u34)
-        lens = C.lerp(C.lerp(C.lerp(37.5, 24.5, u12), 27.5, u23), 30.0, u34)
-        fstop = C.lerp(C.lerp(C.lerp(4.8, 4.4, u12), 4.2, u23), 4.0, u34)
-        tgt_dz = C.lerp(-0.62, -0.08, u12)
+        cam_dx = C.lerp(C.lerp(C.lerp(27.2, 3.4, u12), -1.8, u23), 1.4, u34)
+        cam_y = C.lerp(C.lerp(C.lerp(-10.4, -12.6, u12), -15.2, u23), -11.2, u34) - 3.8 * math.sin(math.pi * u12)
+        cam_z = C.lerp(C.lerp(C.lerp(4.25, 0.84, u12), 1.15, u23), 0.88, u34)
+        lens = C.lerp(C.lerp(C.lerp(37.5, 29.5, u12), 27.5, u23), 30.0, u34)
+        fstop = C.lerp(C.lerp(C.lerp(4.8, 4.2, u12), 4.2, u23), 4.0, u34)
+        tgt_dz = C.lerp(-0.62, -0.06, u12)
         tgt = (cx + C.lerp(1.0, 0.0, u12), 0.0, max(0.55, cz + tgt_dz))
         return {"subshot": base["subshot"], "loc": (cx + cam_dx, cam_y, cam_z), "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
@@ -120,9 +120,9 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
         a0, a1 = C.hero_aabb_at(ff)
         hc = (0.5 * (a0[0] + a1[0]), 0.0, 0.5 * (a0[2] + a1[2]))
         s_arc = math.sin(math.pi * u)
-        loc = (hc[0] + C.lerp(l0[0] - t0[0], l1[0] - t1[0], u), C.lerp(l0[1], l1[1], u) - 8.5 * s_arc, C.lerp(l0[2], l1[2], u) + 1.6 * s_arc)
+        loc = (hc[0] + C.lerp(l0[0] - t0[0], l1[0] - t1[0], u), C.lerp(l0[1], l1[1], u) - 10.5 * s_arc, C.lerp(l0[2], l1[2], u) + 1.8 * s_arc)
         tgt = C.lerp3(C.lerp3(t0, t1, u), hc, s_arc)
-        lens, fstop = C.lerp(ln0, ln1, u), C.lerp(fs0, fs1, u)
+        lens, fstop = C.lerp(ln0, ln1, u) - 2.6 * s_arc, C.lerp(fs0, fs1, u)
     else:
         loc, tgt, lens, fstop = _dead_stop_pose(ff)
     return {"subshot": base["subshot"], "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}

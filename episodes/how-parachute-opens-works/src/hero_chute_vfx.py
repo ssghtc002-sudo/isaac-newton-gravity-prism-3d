@@ -103,8 +103,8 @@ def build_slider_webbing_tapes(col: Any, mats: dict[str, Any], s_root: Any, sx: 
     ):
         _add_tape(p0, p1, w, z_lift=zl)
 
-    # Reinforced stitched webbing collars surrounding (NEVER blocking!) each of the 4 brass grommets
-    r_in, r_out, r_segs = 0.0305, 0.041, 20
+    # Reinforced stitched webbing collars surrounding (NEVER blocking!) each of the 4 stainless grommets
+    r_in, r_out, r_segs = 0.0315, 0.045, 24
     for _, gx, gy in C.GROMMET_OFFSETS:
         vi = [bm_w.verts.new((gx + r_in * math.cos(2 * math.pi * k / r_segs), gy + r_in * math.sin(2 * math.pi * k / r_segs), slider_dome_z(gx, gy, sx, sy) + 0.0052)) for k in range(r_segs)]
         vo = [bm_w.verts.new((gx + r_out * math.cos(2 * math.pi * k / r_segs), gy + r_out * math.sin(2 * math.pi * k / r_segs), slider_dome_z(gx, gy, sx, sy) + 0.0050)) for k in range(r_segs)]
@@ -189,7 +189,7 @@ def build_pilot_and_dbag(col: Any, mats: dict[str, Any], root: Any) -> dict[str,
         sk_bc.data[idx].co = Vector((v.co.x * 1.08, v.co.y * 1.15, v.co.z * 0.24 + wave))
     sk_bc.value = 0.0
 
-    # Continuous multi-segment flat fabric bridle webbing strips (4 smooth curved segments lower + 4 upper)
+    # Continuous multi-segment flat fabric bridle webbing strips (8 smooth segments lower + 8 upper)
     bm_t = bmesh.new()
     for v in bmesh.ops.create_cube(bm_t, size=1.0)["verts"]:
         v.co = Vector((v.co.x * 0.024, v.co.y * 0.0030, v.co.z + 0.5))
@@ -200,7 +200,7 @@ def build_pilot_and_dbag(col: Any, mats: dict[str, Any], root: Any) -> dict[str,
     bm_t.normal_update(); bm_t.to_mesh(tape_me); bm_t.free()
     bridle_upper = []
     bridle_lower = []
-    for k in range(4):
+    for k in range(8):
         o_u = bpy.data.objects.new(f"Hero_PilotBridle_Seg{k}", tape_me)
         col.objects.link(o_u); o_u.parent = root; bridle_upper.append(o_u)
         o_l = bpy.data.objects.new(f"Hero_CanopyBridle_Seg{k}", tape_me)

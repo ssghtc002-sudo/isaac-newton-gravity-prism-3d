@@ -11,8 +11,8 @@ import claymore_mat_vfx as MV
 
 RGBA = MV.RGBA
 DARK_SHEEN: RGBA = (0.04, 0.05, 0.04, 1.0)
-DARK_SPEC: RGBA = (0.14, 0.15, 0.12, 1.0)
-OD_DRAB: RGBA = (0.042, 0.050, 0.028, 1.0)
+DARK_SPEC: RGBA = (0.12, 0.13, 0.10, 1.0)
+OD_DRAB: RGBA = (0.026, 0.034, 0.018, 1.0)
 
 
 def _fetch_pbr(source: str, asset_id: str, fallback: tuple[str, str] | None = None) -> dict[str, Path]:
@@ -49,7 +49,7 @@ def _wire_pbr_core(
         alb_out = t_alb.outputs["Color"]
         if desat_albedo:
             hsv = nt.nodes.new("ShaderNodeHueSaturation")
-            hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.08, 1.15
+            hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.08, 1.05
             nt.links.new(alb_out, hsv.inputs["Color"])
             alb_out = hsv.outputs["Color"]
         base_sock = MV.mix_n(nt, "RGBA", 1.0, fallback_rgba, tint, a_sock=alb_out)
@@ -104,17 +104,17 @@ def _add_od_wear(nt: Any, bsdf: Any, base_sock: Any, vec: Any, base_rgba: RGBA, 
     crevice_col = MV.mix_n(nt, "RGBA", ao_fac, dust_rgba, base_rgba, b_sock=base_sock)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     chip = MV.noise(nt, vec, 180.0, detail=6.0, rough=0.62).outputs["Fac"]
-    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.555, 0.620, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, chip, 0.28, 0.82, 0.06, 0.28), clamp=True)
+    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.555, 0.620, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, chip, 0.28, 0.82, 0.05, 0.22), clamp=True)
     nt.links.new(MV.mix_n(nt, "RGBA", wear, base_rgba, edge_rgba, a_sock=crevice_col), bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.10), (("Specular IOR Level", "Specular"), 0.28), (("Specular Tint",), DARK_SPEC), (("Sheen Weight",), 0.04), (("Sheen Roughness",), 0.80), (("Sheen Tint",), DARK_SHEEN), (("Coat Weight", "Clearcoat"), 0.0)))
+    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.10), (("Specular IOR Level", "Specular"), 0.22), (("Specular Tint",), DARK_SPEC), (("Sheen Weight",), 0.03), (("Sheen Roughness",), 0.80), (("Sheen Tint",), DARK_SHEEN), (("Coat Weight", "Clearcoat"), 0.0)))
 
 
 def _build_claymore_olive() -> bpy.types.Material:
-    """Authentic dark desaturated OD-drab matte fiberglass-reinforced polymer (`Plastic017A` + micro-fiber weave)."""
+    """Dark desaturated OD-drab matte fiberglass-reinforced polymer (`Plastic017A` + micro-fiber weave)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_Olive_Fiberglass", principled=True)
     vec = MV.obj_vec(nt, None, (6.5, 6.5, 6.5))
     maps = _fetch_pbr("ambientcg", "Plastic017A", ("ambientcg", "Plastic018B"))
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.072, 0.086, 0.048, 1.0), fallback_rgba=OD_DRAB, rough_range=(0.52, 0.70), metallic_val=0.02, norm_str=0.38, desat_albedo=True)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.042, 0.052, 0.028, 1.0), fallback_rgba=OD_DRAB, rough_range=(0.56, 0.74), metallic_val=0.02, norm_str=0.38, desat_albedo=True)
     wx, wy = nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeTexWave")
     wx.wave_type, wx.bands_direction, wx.inputs["Scale"].default_value = "BANDS", "X", 260.0
     wy.wave_type, wy.bands_direction, wy.inputs["Scale"].default_value = "BANDS", "Y", 260.0
@@ -122,41 +122,43 @@ def _build_claymore_olive() -> bpy.types.Material:
     weave = MV.mix_n(nt, "FLOAT", 0.5, 0.5, 0.5, a_sock=wx.outputs["Fac"], b_sock=wy.outputs["Fac"])
     grain = MV.mix_n(nt, "FLOAT", 0.55, 0.5, 0.5, a_sock=weave, b_sock=MV.noise(nt, vec, 420.0, detail=6.0, rough=0.66).outputs["Fac"])
     MV.add_bump(nt, grain, bsdf, 0.14, 0.00022, normal_in=norm_s)
-    _add_od_wear(nt, bsdf, base_s, vec, OD_DRAB, (0.115, 0.125, 0.095, 1.0), (0.048, 0.042, 0.030, 1.0))
+    _add_od_wear(nt, bsdf, base_s, vec, OD_DRAB, (0.072, 0.080, 0.056, 1.0), (0.034, 0.030, 0.021, 1.0))
     MV.set_bsdf(bsdf, ((("IOR",), 1.49),))
     return mat
 
 
 def _build_claymore_cut() -> bpy.types.Material:
-    """Dark machined OD composite CNC cutaway wall matching f=330 casing (`(0.085,0.098,0.068)`, own space)."""
+    """Dark machined OD-drab composite CNC cutaway wall matched 1:1 to intact M18A1 fiberglass (no pale sage jump)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_CNC_Cut", principled=True)
     vec = MV.obj_vec(nt, None, (8.0, 8.0, 8.0))
-    maps = _fetch_pbr("ambientcg", "Plastic018B", ("ambientcg", "Metal034"))
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.085, 0.098, 0.068, 1.0), fallback_rgba=(0.085, 0.098, 0.068, 1.0), rough_range=(0.34, 0.48), metallic_val=0.08, norm_str=0.34, desat_albedo=True)
+    maps = _fetch_pbr("ambientcg", "Plastic017A", ("ambientcg", "Plastic018B"))
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.038, 0.048, 0.026, 1.0), fallback_rgba=(0.030, 0.038, 0.021, 1.0), rough_range=(0.50, 0.66), metallic_val=0.03, norm_str=0.34, desat_albedo=True)
     if base_s is not None:
         nt.links.new(base_s, bsdf.inputs["Base Color"])
     mill = MV.noise(nt, MV.obj_vec(nt, None, (22.0, 260.0, 260.0)), 3.6, detail=6.0, rough=0.52).outputs["Fac"]
-    MV.add_bump(nt, mill, bsdf, 0.10, 0.00016, normal_in=norm_s)
-    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.20), (("Specular IOR Level", "Specular"), 0.26), (("Specular Tint",), (0.14, 0.16, 0.12, 1.0)), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN), (("Coat Weight", "Clearcoat"), 0.0)))
+    MV.add_bump(nt, mill, bsdf, 0.12, 0.00018, normal_in=norm_s)
+    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.14), (("Specular IOR Level", "Specular"), 0.20), (("Specular Tint",), (0.10, 0.12, 0.08, 1.0)), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN), (("Coat Weight", "Clearcoat"), 0.0)))
     return mat
 
 
 def _build_c4_putty() -> bpy.types.Material:
-    """Matte olive-khaki military 680 g Composition C-4 putty (`(0.24,0.22,0.17)`, kneaded bump 0.45 + AO)."""
+    """Dark matte olive-khaki 680 g Composition C-4 putty (`linear (0.13,0.12,0.085)`, kneaded bump + crevice AO)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_C4_Putty", principled=True)
     vec = MV.obj_vec(nt, None, (7.0, 7.0, 7.0))
     maps = _fetch_pbr("ambientcg", "Plastic013A")
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.24, 0.22, 0.17, 1.0), fallback_rgba=(0.24, 0.22, 0.17, 1.0), rough_range=(0.76, 0.90), metallic_val=0.0, norm_str=0.52)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.13, 0.12, 0.085, 1.0), fallback_rgba=(0.13, 0.12, 0.085, 1.0), rough_range=(0.80, 0.94), metallic_val=0.0, norm_str=0.56)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.024
-    ao_c = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.10, 0.09, 0.068, 1.0), (0.24, 0.22, 0.17, 1.0), b_sock=base_s)
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.026
+    ao_c = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.042, 0.038, 0.026, 1.0), (0.13, 0.12, 0.085, 1.0), b_sock=base_s)
     nt.links.new(ao_c, bsdf.inputs["Base Color"])
-    knead = MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=MV.noise(nt, vec, 20.0, detail=6.0, rough=0.64).outputs["Fac"], b_sock=MV.noise(nt, vec, 130.0, detail=6.0, rough=0.66).outputs["Fac"])
-    MV.add_bump(nt, knead, bsdf, 0.45, 0.0012, normal_in=norm_s)
+    k_lo = MV.noise(nt, vec, 16.0, detail=6.0, rough=0.66, dist=0.45).outputs["Fac"]
+    k_hi = MV.noise(nt, vec, 145.0, detail=6.0, rough=0.68).outputs["Fac"]
+    knead = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=k_lo, b_sock=k_hi)
+    MV.add_bump(nt, knead, bsdf, 0.62, 0.0016, normal_in=norm_s)
     glow = nt.nodes.new("ShaderNodeValue")
     glow.name, glow.outputs[0].default_value = "C4_Glow", 0.0
     nt.links.new(glow.outputs[0], bsdf.inputs["Emission Strength"])
-    MV.set_bsdf(bsdf, ((("Subsurface Weight",), 0.04), (("Subsurface Scale",), 0.0025), (("Subsurface Radius",), (0.75, 0.60, 0.40)), (("Specular IOR Level", "Specular"), 0.12), (("Specular Tint",), (0.22, 0.20, 0.16, 1.0)), (("Sheen Weight",), 0.02), (("Sheen Tint",), (0.12, 0.11, 0.09, 1.0)), (("Emission Color", "Emission"), (1.0, 0.52, 0.02, 1.0))))
+    MV.set_bsdf(bsdf, ((("Subsurface Weight",), 0.03), (("Subsurface Scale",), 0.0020), (("Subsurface Radius",), (0.70, 0.56, 0.36)), (("Specular IOR Level", "Specular"), 0.08), (("Specular Tint",), (0.16, 0.15, 0.12, 1.0)), (("Sheen Weight",), 0.01), (("Sheen Tint",), (0.09, 0.08, 0.06, 1.0)), (("Emission Color", "Emission"), (1.0, 0.52, 0.02, 1.0))))
     return mat
 
 
@@ -240,30 +242,35 @@ def _build_forest_floor(env_root: Any) -> bpy.types.Material:
 
 
 def _build_burlap(env_root: Any) -> bpy.types.Material:
-    """Coarse woven burlap/hessian cloth for plump sandbag cover barricade (`hessian_230`/`fabric_pattern_07`)."""
+    """Coarse woven burlap sandbags (`hessian_230`) with per-bag dirt mottling & damp lower-course mud stains."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_Burlap", principled=True)
+    e_vec = MV.obj_vec(nt, env_root)
     maps = _fetch_pbr("polyhaven", "hessian_230", ("polyhaven", "fabric_pattern_07"))
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, env_root, (3.8, 3.8, 3.8)), box=True, tint=(0.64, 0.53, 0.36, 1.0), fallback_rgba=(0.28, 0.22, 0.14, 1.0), rough_range=(0.82, 0.95), metallic_val=0.0, norm_str=0.86)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, env_root, (3.8, 3.8, 3.8)), box=True, tint=(0.62, 0.51, 0.34, 1.0), fallback_rgba=(0.28, 0.22, 0.14, 1.0), rough_range=(0.82, 0.95), metallic_val=0.0, norm_str=0.88)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.09
-    col_ao = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.11, 0.085, 0.055, 1.0), (0.28, 0.22, 0.14, 1.0), b_sock=base_s)
-    nt.links.new(col_ao, bsdf.inputs["Base Color"])
-    MV.add_bump(nt, MV.noise(nt, MV.obj_vec(nt, env_root, (18.0, 18.0, 18.0)), 6.0, detail=6.0, rough=0.64).outputs["Fac"], bsdf, 0.20, 0.0022, normal_in=norm_s)
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.14), (("Specular Tint",), (0.18, 0.15, 0.10, 1.0)), (("Sheen Weight",), 0.38), (("Sheen Roughness",), 0.84), (("Sheen Tint",), (0.22, 0.18, 0.12, 1.0))))
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.10
+    col_ao = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.095, 0.074, 0.046, 1.0), (0.28, 0.22, 0.14, 1.0), b_sock=base_s)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(e_vec, sep.inputs["Vector"])
+    dirt_n = MV.noise(nt, e_vec, 2.2, detail=5.0, rough=0.66).outputs["Fac"]
+    mud_m = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, sep.outputs["Z"], 0.05, 0.52, 0.65, 0.0, "SMOOTHSTEP"), MV.map_range(nt, dirt_n, 0.25, 0.78, 0.35, 1.0, "SMOOTHSTEP"), clamp=True)
+    col_v = MV.mix_n(nt, "RGBA", MV.map_range(nt, dirt_n, 0.22, 0.80, 0.0, 0.36, "SMOOTHSTEP"), (0.28, 0.22, 0.14, 1.0), (0.14, 0.11, 0.068, 1.0), a_sock=col_ao)
+    nt.links.new(MV.mix_n(nt, "RGBA", mud_m, (0.22, 0.17, 0.10, 1.0), (0.075, 0.056, 0.034, 1.0), a_sock=col_v), bsdf.inputs["Base Color"])
+    MV.add_bump(nt, MV.noise(nt, MV.obj_vec(nt, env_root, (18.0, 18.0, 18.0)), 6.0, detail=6.0, rough=0.64).outputs["Fac"], bsdf, 0.22, 0.0024, normal_in=norm_s)
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.14), (("Specular Tint",), (0.18, 0.15, 0.10, 1.0)), (("Sheen Weight",), 0.36), (("Sheen Roughness",), 0.84), (("Sheen Tint",), (0.22, 0.18, 0.12, 1.0))))
     return mat
 
 
 def _build_pine_bark() -> bpy.types.Material:
-    """Fissured Scots pine trunk bark (`bark_brown_02` 2K PBR + reddish-brown upper trunk gradient)."""
+    """Warm furrowed Scots pine trunk bark (`bark_brown_02` 2K PBR + cinnamon-brown furrow relief)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_Pine_Bark", principled=True)
     vec = MV.obj_vec(nt, None, (2.2, 2.2, 0.75))
     maps = _fetch_pbr("polyhaven", "bark_brown_02", ("ambientcg", "Bark012"))
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.68, 0.50, 0.36, 1.0), fallback_rgba=(0.14, 0.09, 0.055, 1.0), rough_range=(0.82, 0.96), metallic_val=0.0, norm_str=1.05)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=(0.78, 0.54, 0.36, 1.0), fallback_rgba=(0.20, 0.12, 0.072, 1.0), rough_range=(0.82, 0.96), metallic_val=0.0, norm_str=1.10)
     if base_s is not None:
         nt.links.new(base_s, bsdf.inputs["Base Color"])
     furrow = MV.noise(nt, MV.obj_vec(nt, None, (9.0, 9.0, 1.8)), 4.5, detail=8.0, rough=0.72).outputs["Fac"]
-    MV.add_bump(nt, furrow, bsdf, 0.45, 0.009, normal_in=norm_s)
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.16), (("Specular Tint",), (0.14, 0.11, 0.08, 1.0)), (("Sheen Weight",), 0.02), (("Sheen Tint",), DARK_SHEEN)))
+    MV.add_bump(nt, furrow, bsdf, 0.55, 0.011, normal_in=norm_s)
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.16), (("Specular Tint",), (0.16, 0.12, 0.08, 1.0)), (("Sheen Weight",), 0.02), (("Sheen Tint",), DARK_SHEEN)))
     return mat
 
 
@@ -315,8 +322,7 @@ def _build_scorch_crater() -> bpy.types.Material:
     """Matte charred-black blast pit `(0.004, 0.003, 0.003)` blending seamlessly into pine forest floor."""
     mat, nt, out = MV.new_mat("Mat_Claymore_Scorch_Crater")
     o_vec = MV.obj_vec(nt, None)
-    r = MV.vmath(nt, "LENGTH", o_vec)
-    n1 = MV.noise(nt, o_vec, 7.5, detail=7.0, rough=0.74).outputs["Fac"]
+    r, n1 = MV.vmath(nt, "LENGTH", o_vec), MV.noise(nt, o_vec, 7.5, detail=7.0, rough=0.74).outputs["Fac"]
     rj = MV.math_n(nt, "ADD", r, MV.map_range(nt, n1, 0.0, 1.0, -0.24, 0.24))
     alpha = MV.map_range(nt, rj, 0.18, 0.86, 0.98, 0.0, "SMOOTHSTEP")
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -330,17 +336,14 @@ def _build_scorch_crater() -> bpy.types.Material:
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 16 core 2K PBR & woodland materials and merge 9 AgX shadow-bypassed VFX shaders."""
+    """Build all 16 core 2K PBR & woodland materials and merge 11 AgX shadow-bypassed VFX shaders."""
     roots = local_roots or {}
     env = MV.pick_root(roots, "env", "stage1", "hero")
     return {
-        "claymore_olive": _build_claymore_olive(), "claymore_cut": _build_claymore_cut(),
-        "c4_putty": _build_c4_putty(), "steel_ball": _build_steel_ball(),
-        "blasting_cap": _build_blasting_cap(), "clacker_olive": _build_clacker_olive(),
-        "firing_wire": _build_firing_wire(), "plywood_target": _build_plywood_target(),
-        "charred_wood": _build_charred_wood(), "target_ink": _build_target_ink(),
-        "forest_floor": _build_forest_floor(env), "burlap": _build_burlap(env),
-        "pine_bark": _build_pine_bark(), "pine_needles": _build_pine_needles(),
-        "stencil_brand": _build_stencil_brand(), "scorch_crater": _build_scorch_crater(),
-        **MV.build_vfx_materials(roots),
+        "claymore_olive": _build_claymore_olive(), "claymore_cut": _build_claymore_cut(), "c4_putty": _build_c4_putty(),
+        "steel_ball": _build_steel_ball(), "blasting_cap": _build_blasting_cap(), "clacker_olive": _build_clacker_olive(),
+        "firing_wire": _build_firing_wire(), "plywood_target": _build_plywood_target(), "charred_wood": _build_charred_wood(),
+        "target_ink": _build_target_ink(), "forest_floor": _build_forest_floor(env), "burlap": _build_burlap(env),
+        "pine_bark": _build_pine_bark(), "pine_needles": _build_pine_needles(), "stencil_brand": _build_stencil_brand(),
+        "scorch_crater": _build_scorch_crater(), **MV.build_vfx_materials(roots),
     }

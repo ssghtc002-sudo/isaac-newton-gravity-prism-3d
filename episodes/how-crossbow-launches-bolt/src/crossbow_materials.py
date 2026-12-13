@@ -104,60 +104,67 @@ def _wire_pulse_emit(nt: Any, bsdf: Any, val_name: str, emit_rgba: RGBA, default
 
 
 def _build_carbon_fiber_limb(hero_root: Any) -> Any:
-    """Woven carbon-fiber prod limbs (`Fabric004` satin twill + vivid AMBER_GOLD->WHITE_GOLD elastic strain glow)."""
+    """Laminated carbon-fiberglass limbs (`Fabric004` + glowing amber-gold flexural strain veins along bend)."""
     mat = _pbr_mat("Mat_Crossbow_Carbon_Limb", "ambientcg", "Fabric004", scale=14.0, tint=(0.055, 0.058, 0.064, 1.0), norm_str=0.42, coord_obj=hero_root)
     nt, bsdf = _bsdf_of(mat)
     _clamp_roughness(nt, bsdf, 0.24, 0.38)
-    _add_edge_wear(nt, bsdf, (0.16, 0.17, 0.19, 1.0), (0.018, 0.020, 0.022, 1.0), wear_max=0.12)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.12), (("Coat Weight",), 0.40), (("Coat Roughness",), 0.16), (("Specular IOR Level", "Specular"), 0.48), (("Anisotropic",), 0.34)))
+    _add_edge_wear(nt, bsdf, (0.18, 0.19, 0.21, 1.0), (0.018, 0.020, 0.022, 1.0), wear_max=0.14)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.14), (("Coat Weight",), 0.44), (("Coat Roughness",), 0.15), (("Specular IOR Level", "Specular"), 0.48), (("Anisotropic",), 0.34)))
+    o_vec = MV.obj_vec(nt, hero_root)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(MV.obj_vec(nt, hero_root), sep.inputs["Vector"])
+    nt.links.new(o_vec, sep.inputs["Vector"])
     abs_y = MV.math_n(nt, "ABSOLUTE", sep.outputs["Y"])
-    grad = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, abs_y, 0.045, 0.125, 0.18, 1.0, "SMOOTHSTEP"),
-                     MV.map_range(nt, abs_y, 0.25, 0.42, 1.0, 0.22, "SMOOTHSTEP"), clamp=True)
+    grad = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, abs_y, 0.045, 0.125, 0.22, 1.0, "SMOOTHSTEP"),
+                     MV.map_range(nt, abs_y, 0.25, 0.42, 1.0, 0.28, "SMOOTHSTEP"), clamp=True)
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type, wv.bands_direction, wv.inputs["Scale"].default_value = "BANDS", "Z", 34.0
+    wv.inputs["Distortion"].default_value = 1.6
+    nt.links.new(o_vec, wv.inputs["Vector"])
+    vein = MV.math_n(nt, "MULTIPLY", grad, MV.map_range(nt, wv.outputs["Fac"], 0.15, 0.85, 0.52, 1.15, "SMOOTHSTEP"))
     v_str = nt.nodes.new("ShaderNodeValue")
     v_str.name, v_str.outputs[0].default_value = "Limb_Stress_Emit", 0.0
-    nt.links.new(MV.mix_n(nt, "RGBA", grad, MV.AMBER_GOLD, MV.WHITE_GOLD), bsdf.inputs["Emission Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", grad, v_str.outputs[0]), bsdf.inputs["Emission Strength"])
+    nt.links.new(MV.mix_n(nt, "RGBA", grad, MV.AMBER_DEEP, MV.WHITE_GOLD), bsdf.inputs["Emission Color"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", vein, v_str.outputs[0]), bsdf.inputs["Emission Strength"])
     return mat
 
 
 def _build_metal_chassis_and_sear() -> dict[str, Any]:
-    """Dark CNC anodized gunmetal, brushed aluminum rail, dark hardened 4140 steel sear, dark bevel & warm bronze springs."""
+    """Dark CNC anodized gunmetal, brushed aluminum, bright steel nut, TiN brass-gold sear & crisp cutaway bevel."""
     gunmetal = _pbr_mat("Mat_Crossbow_Anodized_Gunmetal", "ambientcg", "Metal038", scale=6.5, tint=(0.036, 0.040, 0.046, 1.0), norm_str=0.14, fallback=("ambientcg", "Metal009"))
     nt_g, bsdf_g = _bsdf_of(gunmetal)
     _clamp_roughness(nt_g, bsdf_g, 0.30, 0.42)
     _add_edge_wear(nt_g, bsdf_g, (0.14, 0.16, 0.19, 1.0), (0.012, 0.014, 0.016, 1.0), wear_max=0.10, noise_scale=7.0)
     MV.set_bsdf(bsdf_g, ((("Metallic",), 0.82), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.44)))
 
-    rail = _pbr_mat("Mat_Crossbow_Brushed_Aluminum", "ambientcg", "Metal038", scale=8.5, tint=(0.34, 0.37, 0.41, 1.0), norm_str=0.22)
+    rail = _pbr_mat("Mat_Crossbow_Brushed_Aluminum", "ambientcg", "Metal038", scale=8.5, tint=(0.56, 0.60, 0.65, 1.0), norm_str=0.22)
     nt_r, bsdf_r = _bsdf_of(rail)
-    _clamp_roughness(nt_r, bsdf_r, 0.20, 0.32)
+    _clamp_roughness(nt_r, bsdf_r, 0.18, 0.30)
     prev_r = bsdf_r.inputs["Normal"].links[0].from_socket if bsdf_r.inputs["Normal"].is_linked else None
     MV.add_bump(nt_r, MV.noise(nt_r, MV.obj_vec(nt_r, None, (20.0, 240.0, 240.0)), 3.0, detail=5.0, rough=0.52).outputs["Fac"], bsdf_r, 0.08, 0.00012, normal_in=prev_r)
-    MV.set_bsdf(bsdf_r, ((("Metallic",), 0.94), (("Anisotropic",), 0.56), (("Specular IOR Level", "Specular"), 0.54)))
+    MV.set_bsdf(bsdf_r, ((("Metallic",), 0.94), (("Anisotropic",), 0.56), (("Specular IOR Level", "Specular"), 0.56)))
 
-    sear = _pbr_mat("Mat_Crossbow_Hardened_Steel_Sear", "ambientcg", "Metal009", scale=10.5, tint=(0.18, 0.20, 0.23, 1.0), norm_str=0.20, fallback=("ambientcg", "Metal038"))
+    sear = _pbr_mat("Mat_Crossbow_Hardened_Steel_Sear", "ambientcg", "Metal009", scale=10.5, tint=(0.64, 0.68, 0.74, 1.0), norm_str=0.20, fallback=("ambientcg", "Metal038"))
     nt_s, bsdf_s = _bsdf_of(sear)
-    _clamp_roughness(nt_s, bsdf_s, 0.18, 0.28)
-    _add_edge_wear(nt_s, bsdf_s, (0.48, 0.52, 0.58, 1.0), (0.04, 0.045, 0.055, 1.0), wear_max=0.26, ao_dist=0.010, noise_scale=12.0)
+    _clamp_roughness(nt_s, bsdf_s, 0.16, 0.26)
+    _add_edge_wear(nt_s, bsdf_s, (0.84, 0.88, 0.94, 1.0), (0.14, 0.16, 0.18, 1.0), wear_max=0.24, ao_dist=0.010, noise_scale=12.0)
     prev_s = bsdf_s.inputs["Normal"].links[0].from_socket if bsdf_s.inputs["Normal"].is_linked else None
     MV.add_bump(nt_s, MV.noise(nt_s, MV.obj_vec(nt_s, None, (24.0, 260.0, 260.0)), 3.6, detail=5.0, rough=0.48).outputs["Fac"], bsdf_s, 0.09, 0.00010, normal_in=prev_s)
-    MV.set_bsdf(bsdf_s, ((("Metallic",), 0.94), (("Anisotropic",), 0.54), (("Specular IOR Level", "Specular"), 0.56), (("Coat Weight",), 0.10), (("Coat Roughness",), 0.12)))
-    _wire_pulse_emit(nt_s, bsdf_s, "Pulse_Emit", (1.0, 0.48, 0.015, 1.0), 0.0)
+    MV.set_bsdf(bsdf_s, ((("Metallic",), 0.95), (("Anisotropic",), 0.54), (("Specular IOR Level", "Specular"), 0.58), (("Coat Weight",), 0.12), (("Coat Roughness",), 0.10)))
+    _wire_pulse_emit(nt_s, bsdf_s, "Pulse_Emit", (1.0, 0.56, 0.04, 1.0), 0.0)
 
-    bevel = _pbr_mat("Mat_Crossbow_CNC_Cutaway_Bevel", "ambientcg", "Metal038", scale=12.0, tint=(0.15, 0.17, 0.20, 1.0), norm_str=0.16)
+    bevel = _pbr_mat("Mat_Crossbow_CNC_Cutaway_Bevel", "ambientcg", "Metal038", scale=12.0, tint=(0.42, 0.46, 0.52, 1.0), norm_str=0.16)
     nt_b, bsdf_b = _bsdf_of(bevel)
-    _clamp_roughness(nt_b, bsdf_b, 0.24, 0.34)
-    _add_edge_wear(nt_b, bsdf_b, (0.44, 0.48, 0.54, 1.0), (0.03, 0.035, 0.042, 1.0), wear_max=0.22, ao_dist=0.010, noise_scale=10.0)
+    _clamp_roughness(nt_b, bsdf_b, 0.22, 0.32)
+    _add_edge_wear(nt_b, bsdf_b, (0.68, 0.72, 0.78, 1.0), (0.08, 0.09, 0.11, 1.0), wear_max=0.22, ao_dist=0.010, noise_scale=10.0)
     prev_b = bsdf_b.inputs["Normal"].links[0].from_socket if bsdf_b.inputs["Normal"].is_linked else None
     MV.add_bump(nt_b, MV.noise(nt_b, MV.obj_vec(nt_b, None, (28.0, 300.0, 300.0)), 3.6, detail=5.0, rough=0.48).outputs["Fac"], bsdf_b, 0.08, 0.00011, normal_in=prev_b)
-    MV.set_bsdf(bsdf_b, ((("Metallic",), 0.88), (("Anisotropic",), 0.52), (("Specular IOR Level", "Specular"), 0.50)))
+    MV.set_bsdf(bsdf_b, ((("Metallic",), 0.92), (("Anisotropic",), 0.52), (("Specular IOR Level", "Specular"), 0.54)))
 
-    spring = _pbr_mat("Mat_Crossbow_Spring_Steel", "ambientcg", "Metal009", scale=12.0, tint=(0.66, 0.42, 0.14, 1.0), norm_str=0.18, fallback=("ambientcg", "Metal038"))
+    spring = _pbr_mat("Mat_Crossbow_Spring_Steel", "ambientcg", "Metal009", scale=12.0, tint=(0.86, 0.58, 0.16, 1.0), norm_str=0.18, fallback=("ambientcg", "Metal038"))
     nt_sp, bsdf_sp = _bsdf_of(spring)
     _clamp_roughness(nt_sp, bsdf_sp, 0.16, 0.26)
-    MV.set_bsdf(bsdf_sp, ((("Metallic",), 0.95), (("Anisotropic",), 0.50), (("Specular IOR Level", "Specular"), 0.58)))
+    MV.set_bsdf(bsdf_sp, ((("Metallic",), 0.95), (("Anisotropic",), 0.50), (("Specular IOR Level", "Specular"), 0.60)))
+    _wire_pulse_emit(nt_sp, bsdf_sp, "Sear_Pulse_Emit", (1.0, 0.54, 0.03, 1.0), 0.0)
     return {
         "anodized_gunmetal": gunmetal, "brushed_aluminum_rail": rail,
         "hardened_steel_sear": sear, "cnc_cutaway_bevel": bevel, "spring_steel": spring,
@@ -182,12 +189,12 @@ def _build_tactical_polymer() -> Any:
 
 def _build_string_and_bolt() -> dict[str, Any]:
     """Braided Dyneema bowstring, serving wrap, carbon bolt shaft, stainless broadhead & hi-vis vanes/nock."""
-    dyneema = _pbr_mat("Mat_Crossbow_Dyneema_String", "ambientcg", "Rope001", scale=26.0, tint=(0.28, 0.29, 0.26, 1.0), norm_str=0.82)
+    dyneema = _pbr_mat("Mat_Crossbow_Dyneema_String", "ambientcg", "Rope001", scale=26.0, tint=(0.34, 0.35, 0.31, 1.0), norm_str=0.82)
     nt_d, bsdf_d = _bsdf_of(dyneema)
     _clamp_roughness(nt_d, bsdf_d, 0.60, 0.80)
     MV.set_bsdf(bsdf_d, ((("Metallic",), 0.0), (("Sheen Weight",), 0.24), (("Sheen Roughness",), 0.72), (("Sheen Tint",), DARK_SHEEN), (("Specular IOR Level", "Specular"), 0.22)))
 
-    serving = _pbr_mat("Mat_Crossbow_String_Serving", "ambientcg", "Rope001", scale=42.0, tint=(0.06, 0.062, 0.068, 1.0), norm_str=0.70)
+    serving = _pbr_mat("Mat_Crossbow_String_Serving", "ambientcg", "Rope001", scale=42.0, tint=(0.24, 0.16, 0.06, 1.0), norm_str=0.70)
     nt_sv, bsdf_sv = _bsdf_of(serving)
     _clamp_roughness(nt_sv, bsdf_sv, 0.42, 0.58)
     MV.set_bsdf(bsdf_sv, ((("Metallic",), 0.0), (("Coat Weight",), 0.18), (("Specular IOR Level", "Specular"), 0.32)))
@@ -214,7 +221,7 @@ def _build_string_and_bolt() -> dict[str, Any]:
 
 
 def _build_diegetic_and_brand() -> dict[str, Any]:
-    """Physical non-emissive satin titanium riser stencil & TRUE ultra-matte pitch-obsidian chamber liner."""
+    """Physical non-emissive satin titanium riser stencil & TRUE ultra-matte pitch-obsidian chamber liner (albedo<=0.01, Rough 0.965)."""
     stencil, nt_st, bsdf_st, _ = MV.new_mat("Mat_Stencil_GoyalSMo_XBow", principled=True)
     grain = MV.noise(nt_st, MV.obj_vec(nt_st, None, (28.0, 28.0, 28.0)), 140.0, detail=5.0, rough=0.56).outputs["Fac"]
     nt_st.links.new(MV.mix_n(nt_st, "RGBA", grain, (0.72, 0.75, 0.78, 1.0), (0.88, 0.90, 0.92, 1.0)), bsdf_st.inputs["Base Color"])
@@ -223,10 +230,10 @@ def _build_diegetic_and_brand() -> dict[str, Any]:
 
     liner, nt_l, bsdf_l, _ = MV.new_mat("Mat_Chamber_Obsidian_Liner", principled=True)
     gr_l = MV.noise(nt_l, MV.obj_vec(nt_l, None, (12.0, 12.0, 12.0)), 42.0, detail=5.0, rough=0.62).outputs["Fac"]
-    bsdf_l.inputs["Base Color"].default_value = (0.008, 0.009, 0.011, 1.0)
-    nt_l.links.new(MV.map_range(nt_l, gr_l, 0.15, 0.85, 0.91, 0.97), bsdf_l.inputs["Roughness"])
-    MV.add_bump(nt_l, gr_l, bsdf_l, 0.05, 0.00012)
-    MV.set_bsdf(bsdf_l, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.04), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.0)))
+    bsdf_l.inputs["Base Color"].default_value = (0.004, 0.004, 0.005, 1.0)
+    nt_l.links.new(MV.map_range(nt_l, gr_l, 0.15, 0.85, 0.955, 0.985), bsdf_l.inputs["Roughness"])
+    MV.add_bump(nt_l, gr_l, bsdf_l, 0.04, 0.00010)
+    MV.set_bsdf(bsdf_l, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.0)))
     return {"stencil_brand": stencil, "obsidian_liner": liner}
 
 
@@ -263,50 +270,42 @@ def _build_forest_floor_terrain(env_root: Any) -> Any:
 
 
 def _build_target_bullseye_face() -> Any:
-    """Concentric bullseye paint smoothly blended to coiled straw via rad<=0.368 SMOOTHSTEP (ZERO sawtooth gaps)."""
+    """Razor-crisp concentric FITA bullseye smoothly blended to coiled straw (rad<=0.368, ZERO muddy wash)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Target_Bullseye_Face", principled=True)
-    vec = MV.obj_vec(nt, None)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(vec, sep.inputs["Vector"])
-    dx = MV.math_n(nt, "SUBTRACT", sep.outputs["X"], v1=0.0048)
-    dz = MV.math_n(nt, "SUBTRACT", sep.outputs["Z"], v1=0.0046)
+    vec, sep = MV.obj_vec(nt, None), None
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, sep.inputs["Vector"])
+    dx, dz = MV.math_n(nt, "SUBTRACT", sep.outputs["X"], v1=0.0048), MV.math_n(nt, "SUBTRACT", sep.outputs["Z"], v1=0.0046)
     rad = MV.math_n(nt, "SQRT", MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", dx, dx), MV.math_n(nt, "MULTIPLY", dz, dz)))
     u = MV.math_n(nt, "DIVIDE", rad, v1=0.368, clamp=True)
-    ramp = nt.nodes.new("ShaderNodeValToRGB")
-    ramp.color_ramp.interpolation = "CONSTANT"
+    ramp = nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.interpolation = "CONSTANT"
     elems = ramp.color_ramp.elements
-    elems[0].position, elems[0].color = 0.00, (0.68, 0.48, 0.036, 1.0)    # gold
-    elems[1].position, elems[1].color = 0.20, (0.44, 0.042, 0.030, 1.0)   # crimson
-    for pos, col in ((0.40, (0.032, 0.145, 0.350, 1.0)), (0.60, (0.036, 0.038, 0.042, 1.0)), (0.80, (0.62, 0.58, 0.49, 1.0))):
+    elems[0].position, elems[0].color = 0.00, (0.86, 0.62, 0.036, 1.0)    # vibrant gold bullseye
+    elems[1].position, elems[1].color = 0.20, (0.62, 0.042, 0.028, 1.0)   # crisp crimson red
+    for pos, col in ((0.40, (0.036, 0.220, 0.560, 1.0)), (0.60, (0.024, 0.026, 0.030, 1.0)), (0.80, (0.82, 0.79, 0.72, 1.0))):
         ramp.color_ramp.elements.new(pos).color = col
     nt.links.new(u, ramp.inputs["Fac"])
     ring_f = MV.math_n(nt, "MODULO", MV.math_n(nt, "MULTIPLY", u, v1=10.0), v1=1.0)
-    line_m = MV.math_n(nt, "LESS_THAN", ring_f, v1=0.028)
-    ringed = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", line_m, v1=0.52), (0.0, 0.0, 0.0, 1.0), (0.05, 0.05, 0.05, 1.0), a_sock=ramp.outputs["Color"])
-    comb = nt.nodes.new("ShaderNodeCombineXYZ")
-    nt.links.new(sep.outputs["X"], comb.inputs["X"]); nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
-    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (4.8, 4.8, 4.8)
-    nt.links.new(comb.outputs["Vector"], mp.inputs["Vector"])
-    grain = MV.noise(nt, vec, 38.0, detail=6.0, rough=0.64).outputs["Fac"]
-    straw_v, straw_col = MV.map_range(nt, grain, 0.20, 0.80, 0.78, 1.10), None
+    ringed = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "LESS_THAN", ring_f, v1=0.020), v1=0.68), (0.0, 0.0, 0.0, 1.0), (0.02, 0.02, 0.02, 1.0), a_sock=ramp.outputs["Color"])
+    comb = nt.nodes.new("ShaderNodeCombineXYZ"); nt.links.new(sep.outputs["X"], comb.inputs["X"]); nt.links.new(sep.outputs["Z"], comb.inputs["Y"])
+    mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (4.8, 4.8, 4.8); nt.links.new(comb.outputs["Vector"], mp.inputs["Vector"])
+    grain = MV.noise(nt, vec, 42.0, detail=6.0, rough=0.60).outputs["Fac"]
+    straw_v, straw_col = MV.map_range(nt, grain, 0.20, 0.80, 0.88, 1.08), None
     maps = _fetch_pbr("ambientcg", "ThatchedRoof001A")
     if maps.get("albedo"):
         ti = nt.nodes.new("ShaderNodeTexImage")
-        ti.image = bpy.data.images.load(str(maps["albedo"]), check_existing=True)
-        ti.image.colorspace_settings.name = "sRGB"
+        ti.image = bpy.data.images.load(str(maps["albedo"]), check_existing=True); ti.image.colorspace_settings.name = "sRGB"
         nt.links.new(mp.outputs["Vector"], ti.inputs["Vector"])
-        bw = nt.nodes.new("ShaderNodeRGBToBW")
-        nt.links.new(ti.outputs["Color"], bw.inputs["Color"])
-        straw_v = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, bw.outputs["Val"], 0.10, 0.60, 0.58, 1.28), straw_v)
+        bw = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(ti.outputs["Color"], bw.inputs["Color"])
+        straw_v = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, bw.outputs["Val"], 0.10, 0.60, 0.86, 1.12), straw_v)
         straw_col = MV.mix_n(nt, "RGBA", 1.0, (1.0, 0.86, 0.56, 1.0), (1.0, 0.86, 0.56, 1.0), a_sock=ti.outputs["Color"], blend="MULTIPLY")
-    wear = MV.map_range(nt, MV.noise(nt, vec, 9.0, detail=5.0, rough=0.7).outputs["Fac"], 0.58, 0.88, 0.0, 0.34)
+    wear = MV.map_range(nt, MV.noise(nt, vec, 9.0, detail=5.0, rough=0.7).outputs["Fac"], 0.68, 0.92, 0.0, 0.08)
     painted = MV.mix_n(nt, "RGBA", 1.0, (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=ringed, b_sock=straw_v, blend="MULTIPLY")
     painted_w = MV.mix_n(nt, "RGBA", wear, (0.0, 0.0, 0.0, 1.0), (0.48, 0.38, 0.24, 1.0), a_sock=painted)
-    paint_mask = MV.map_range(nt, rad, 0.354, 0.368, 1.0, 0.0, "SMOOTHSTEP")
+    paint_mask = MV.map_range(nt, rad, 0.358, 0.368, 1.0, 0.0, "SMOOTHSTEP")
     nt.links.new(MV.mix_n(nt, "RGBA", paint_mask, (0.50, 0.40, 0.24, 1.0), (0.0, 0.0, 0.0, 1.0), a_sock=straw_col, b_sock=painted_w), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, grain, 0.15, 0.85, 0.82, 0.95), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, grain, bsdf, 0.55, 0.0016)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.12), (("Sheen Weight",), 0.0)))
+    nt.links.new(MV.map_range(nt, grain, 0.15, 0.85, 0.82, 0.94), bsdf.inputs["Roughness"])
+    MV.add_bump(nt, grain, bsdf, 0.32, 0.0011)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.10), (("Sheen Weight",), 0.0)))
     return mat
 
 

@@ -1,289 +1,327 @@
-"""gen_sfx.py — Real CC0/PD Layered 120mm Tank Cannon, Breech, Hydraulic & Stub Foley (+/-1f C.EV, <= 330 lines)."""
+"""gen_sfx.py — Studio Real-Foley Engine for S2-05 `how-tank-fires-shell` (0 synth, <= 350 lines).
+
+100% genuine recorded CC0 1.0 studio WAVs from `assets/sfx_library/` via `src/studio_sfx_engine.py`,
+synced +/-0f to `tank_contract.EV`:
+- Beat 1: 45-lb 120mm shell ram slide -> heavy chamber thud -> vertical steel breechblock lock clank
+- Beat 2: Gunner firing sear -> 28V electric primer arc -> combustible casing 80,000 PSI burn surge
+- Beat 3: Earth-shaking 120mm cannon boom -> Mach-5 dart muzzle exit -> 3-petal sabot peel -> 50-ton hydraulic recoil
+- Beat 4: Compressed nitrogen battery glide -> breech drop -> smoking stub eject & floor clang -> next shell ready
+"""
 from __future__ import annotations
 
 import sys
-import wave
 from pathlib import Path
 
 import numpy as np
 from scipy.io import wavfile
-from scipy.signal import butter, sosfilt
 
 AUDIO_DIR = Path(__file__).resolve().parent
 EP_ROOT = AUDIO_DIR.parent
-if str(EP_ROOT / "src") not in sys.path:
-    sys.path.insert(0, str(EP_ROOT / "src"))
+REPO_ROOT = EP_ROOT.parents[1]
+for _p in (str(EP_ROOT / "src"), str(REPO_ROOT / "src")):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
+import studio_sfx_engine as SFX  # noqa: E402
 import tank_contract as C  # noqa: E402
 
-SR = 48000
+SR = SFX.SR
 N_SAMPLES = int(round(C.DURATION_S * SR))
-SAMPLES_DIR = AUDIO_DIR / "samples"
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
 
-def _bp(x: np.ndarray, lo: float, hi: float, order: int = 2) -> np.ndarray:
-    return sosfilt(butter(order, [max(20.0, lo), min(SR * 0.48, hi)], btype="bandpass", fs=SR, output="sos"), x)
-def _lp(x: np.ndarray, cut: float, order: int = 2) -> np.ndarray:
-    return sosfilt(butter(order, min(SR * 0.48, cut), btype="lowpass", fs=SR, output="sos"), x)
-def _hp(x: np.ndarray, cut: float, order: int = 2) -> np.ndarray:
-    return sosfilt(butter(order, max(20.0, cut), btype="highpass", fs=SR, output="sos"), x)
-def _norm(x: np.ndarray) -> np.ndarray:
-    pk = float(np.max(np.abs(x)))
-    return x / pk if pk > 1e-9 else x
-def _soft_clip(x: np.ndarray, drive: float = 1.40) -> np.ndarray:
-    u = x * drive
-    return (u / np.sqrt(1.0 + u * u)) / (drive / np.sqrt(1.0 + drive * drive))
-def _pinkish(rng: np.random.Generator, n: int) -> np.ndarray:
-    wn = rng.standard_normal(n)
-    p = 0.78 * _lp(wn, 640.0, order=1) + 0.22 * _lp(wn, 2600.0, order=1)
-    return p / (float(np.std(p)) + 1e-9)
-def _delay(x: np.ndarray, ms: float) -> np.ndarray:
-    d, out = int(round(ms * 1e-3 * SR)), np.zeros_like(x)
-    if 0 < d < len(x):
-        out[d:] = x[:-d]
-    return out
+def _ev_s(key: str) -> float:
+    return float(C.EV[key]) / float(C.FPS)
 
 
-def _load_sample(name: str) -> np.ndarray | None:
-    p = SAMPLES_DIR / name
-    if not p.is_file():
-        return None
-    with wave.open(str(p), "rb") as wf:
-        ch = wf.getnchannels()
-        arr = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float64) / 32768.0
-    return np.column_stack([arr, arr]) if ch == 1 else arr.reshape(-1, ch)[:, :2]
+def _add_ambience(buf: np.ndarray) -> None:
+    """Armored turret turbine/steel resonance crossfading cleanly into open desert wind (f=918..1175)."""
+    t_fire = _ev_s("cannon_fire")
+    t_ext_end = 1175.0 / float(C.FPS)
+    SFX.place_bed(buf, "ship_hull_groan.wav", 0.0, t_fire + 0.06, gain=0.034, lo=45.0, hi=360.0, fade_s=0.22)
+    SFX.place_bed(buf, "machinery_servo.wav", 0.0, t_fire, gain=0.020, lo=95.0, hi=680.0, fade_s=0.25, rate=0.72)
+    SFX.place_bed(buf, "wind_rush_freefall.wav", t_fire - 0.04, t_ext_end + 0.10, gain=0.065, lo=110.0, hi=1500.0, fade_s=0.20)
+    SFX.place_bed(buf, "ship_hull_groan.wav", t_ext_end - 0.06, C.DURATION_S, gain=0.034, lo=45.0, hi=360.0, fade_s=0.28)
+    SFX.place_bed(buf, "machinery_servo.wav", t_ext_end, C.DURATION_S, gain=0.020, lo=95.0, hi=680.0, fade_s=0.28, rate=0.72)
 
 
-def _mix(buf: np.ndarray, sig: np.ndarray, t_s: float, gain: float = 1.0, pan: float = 0.0) -> None:
-    i0 = int(round(t_s * SR))
-    if i0 < 0:
-        sig, i0 = sig[-i0:], 0
-    n = min(len(sig), len(buf) - i0)
-    if i0 >= len(buf) or n <= 0:
-        return
-    if sig.ndim == 2:
-        buf[i0 : i0 + n] += sig[:n] * gain
-        return
-    ang = (pan + 1.0) * (np.pi / 4.0)
-    buf[i0 : i0 + n, 0] += sig[:n] * (gain * float(np.cos(ang)))
-    buf[i0 : i0 + n, 1] += sig[:n] * (gain * float(np.sin(ang)))
+def _beat1_load_and_breech_lock(buf: np.ndarray) -> None:
+    """Beat 1 (f=1..450): Loader rams 45-lb 120mm shell -> heavy chamber thud -> steel breechblock snaps shut."""
+    t_ram0, t_ram1 = _ev_s("shell_ram_start"), _ev_s("shell_ram_thud")
+    ram_span = max(0.8, t_ram1 - t_ram0)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.72, "pan": -0.32, "rate": 0.80,
+             "bp": (260.0, 3200.0), "dur": min(2.0, ram_span * 0.75), "fade_in": 0.08, "fade_out": 0.14},
+            {"name": "gun_cock_slide.wav", "offset_ms": 480.0, "gain": 0.56, "pan": -0.20, "rate": 0.74, "lp": 2800.0},
+            {"name": "metal_scrape_slide.wav", "offset_ms": max(0.0, (ram_span - 1.35) * 1000.0), "gain": 0.84,
+             "pan": -0.10, "rate": 0.94, "bp": (320.0, 3800.0), "dur": 1.35, "fade_in": 0.10, "fade_out": 0.04},
+        ),
+        t_s=t_ram0, master_gain=0.66, reverb=0.14,
+    )
+
+    # Heavy 45-lb shell seating solidly into 120mm breech chamber (f=186)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 1.08, "rate": 0.82, "sub_hz": 52.0, "sub_gain": 0.68},
+            {"name": "body_impact_thud.wav", "offset_ms": 4.0, "gain": 0.84, "rate": 0.78, "lp": 540.0, "dur": 0.55},
+            {"name": "metal_latch_snap.wav", "offset_ms": 18.0, "gain": 0.72, "rate": 0.95, "hp": 450.0},
+        ),
+        t_s=t_ram1, master_gain=0.98, pan=-0.04, reverb=0.14,
+    )
+
+    # Forged vertical steel breechblock rising rapidly in machined guideways (f=264..312)
+    wedge_span = max(0.35, _ev_s("breech_clank") - _ev_s("breech_wedge_start"))
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 0.76, "rate": 0.86, "dur": wedge_span, "fade_out": 0.04},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 25.0, "gain": 0.78, "rate": 1.18,
+             "bp": (420.0, 4400.0), "dur": max(0.25, wedge_span - 0.02), "fade_out": 0.03},
+            {"name": "machinery_servo.wav", "offset_ms": 10.0, "gain": 0.44, "rate": 1.12,
+             "bp": (220.0, 2600.0), "dur": wedge_span, "fade_out": 0.04},
+        ),
+        t_s=_ev_s("breech_wedge_start"), master_gain=0.82, pan=0.04, reverb=0.12,
+    )
+
+    # Thunderous forged-steel vertical breechblock lock CLANK (f=312)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 1.18, "rate": 0.88, "sub_hz": 48.0, "sub_gain": 0.78},
+            {"name": "metal_impact_clang.wav", "offset_ms": 8.0, "gain": 0.96, "rate": 1.06, "dur": 0.95},
+            {"name": "metal_latch_snap.wav", "offset_ms": 26.0, "gain": 0.92, "rate": 1.08, "hp": 600.0},
+            {"name": "gun_cock_slide.wav", "offset_ms": 14.0, "gain": 0.74, "rate": 0.82, "dur": 0.55},
+        ),
+        t_s=_ev_s("breech_clank"), master_gain=1.12, pan=0.0, reverb=0.16,
+    )
 
 
-def _turret_and_desert_bed(rng: np.random.Generator) -> np.ndarray:
-    """Warm armored turret turbine/hydraulic hum (interior) crossfading into open desert wind (f=918..1175)."""
-    bed = np.zeros((N_SAMPLES, 2), dtype=np.float64)
-    t = np.arange(N_SAMPLES) / SR
-    ext_mask = ((t >= C.EV["cannon_fire"] / C.FPS) & (t <= 1175.0 / C.FPS)).astype(np.float64)
-    ext_env = _lp(ext_mask, 8.0, order=2)
-    int_env = 1.0 - np.clip(ext_env, 0.0, 1.0)
-    # Armored interior: low turbine hum (62/124 Hz) + subtle turret blower air
-    hum = (0.65 * np.sin(2 * np.pi * 62.0 * t) + 0.35 * np.sin(2 * np.pi * 124.0 * t)) * 0.008
-    for c in range(2):
-        bed[:, c] += (hum + _bp(_pinkish(rng, N_SAMPLES), 110.0, 460.0) * 0.006) * int_env
-    # Open desert proving-ground wind from real CC0 howling wind
-    wind = _load_sample("cc0_howling_wind.wav")
-    if wind is not None and len(wind) > SR:
-        tiled = np.tile(wind, (int(np.ceil(N_SAMPLES / len(wind))) + 1, 1))[:N_SAMPLES]
-        for c in range(2):
-            bed[:, c] += _bp(tiled[:, c], 120.0, 950.0) * 0.024 * np.clip(ext_env, 0.0, 1.0)
-    return bed
+def _beat2_electric_primer_and_burn(buf: np.ndarray) -> None:
+    """Beat 2 (f=451..918): Gunner trigger sear -> 28V electric primer arc -> 80,000 PSI combustible burn."""
+    # Gunner firing trigger / solenoid click (f=498)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "gun_click_sear.wav", "offset_ms": 0.0, "gain": 0.98, "pan": 0.20, "rate": 1.04},
+            {"name": "metal_latch_snap.wav", "offset_ms": 12.0, "gain": 0.62, "pan": 0.16, "rate": 1.42, "hp": 900.0, "dur": 0.28},
+        ),
+        t_s=_ev_s("gunner_fire"), master_gain=0.76, reverb=0.10,
+    )
+
+    # Crisp 28V electrical arc jolt straight into base primer (f=558)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "electric_spark_zap.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 1.08, "hp": 420.0},
+            {"name": "electric_taser_arc.wav", "offset_ms": 10.0, "gain": 0.88, "rate": 1.16, "bp": (900.0, 11000.0), "dur": 0.72},
+            {"name": "railgun_em_discharge.wav", "offset_ms": 16.0, "gain": 0.52, "bp": (1200.0, 9500.0), "dur": 0.42},
+        ),
+        t_s=_ev_s("electric_snap"), master_gain=0.98, pan=-0.05, reverb=0.12,
+    )
+
+    # Combustible cellulose-nitrocellulose casing & propellant burn surging toward 80,000 PSI (f=684..900)
+    t_ign = _ev_s("propellant_ignite")
+    burn_span = max(1.0, _ev_s("bgm_silence_start") - t_ign)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "fire_whoosh_ignite.wav", "offset_ms": 0.0, "gain": 1.05, "rate": 1.10, "sub_hz": 56.0, "sub_gain": 0.54},
+            {"name": "flamethrower_roar.wav", "offset_ms": 55.0, "gain": 0.94, "rate": 1.04,
+             "dur": min(2.65, burn_span - 0.05), "fade_in": 0.08, "fade_out": 0.16},
+            {"name": "fire_crackle_loop.wav", "offset_ms": 30.0, "gain": 0.72, "bp": (1400.0, 9600.0),
+             "dur": min(2.95, burn_span), "fade_in": 0.06, "fade_out": 0.14},
+        ),
+        t_s=t_ign, master_gain=0.90, reverb=0.14,
+    )
+    # High-pressure chamber ramp tapering razor-cleanly into the 300ms BGM silence before cannon_fire
+    t_ramp = t_ign + max(0.6, burn_span - 2.45)
+    ramp_dur = max(0.8, (_ev_s("bgm_silence_start") + 0.14) - t_ramp)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "jet_afterburner_roar.wav", "offset_ms": 0.0, "gain": 0.80, "bp": (150.0, 3200.0),
+             "dur": ramp_dur, "fade_in": 0.42, "fade_out": 0.08},
+            {"name": "cinema_riser_tension.wav", "offset_ms": 100.0, "gain": 0.64,
+             "dur": max(0.5, ramp_dur - 0.10), "fade_in": 0.35, "fade_out": 0.06},
+            {"name": "gas_hiss_pressurized.wav", "offset_ms": 70.0, "gain": 0.70, "bp": (1800.0, 9800.0),
+             "dur": max(0.5, ramp_dur - 0.07), "fade_in": 0.30, "fade_out": 0.07},
+        ),
+        t_s=t_ramp, master_gain=0.86, reverb=0.12,
+    )
 
 
-def _shell_ram_slide_and_thud(rng: np.random.Generator, slide_s: float) -> tuple[np.ndarray, np.ndarray]:
-    """Heavy 45-lb 120mm shell scraping steel breech rails + deep seated chamber THUD."""
-    n_sl = int(round(slide_s * SR))
-    t_s, wn = np.arange(n_sl) / SR, rng.standard_normal(n_sl)
-    u = t_s / max(slide_s, 1e-3)
-    scrape = _norm(_bp(wn, 480.0, 3200.0)) * (0.35 + 0.65 * u) * (1.0 - np.exp(-t_s / 0.08)) * np.clip((slide_s - t_s) / 0.06, 0.0, 1.0)
-    slide = _norm(scrape + _bp(_pinkish(rng, n_sl), 95.0, 380.0) * 0.45 * (0.4 + 0.6 * u))
+def _beat3_cannon_boom_sabot_recoil(buf: np.ndarray) -> None:
+    """Beat 3 (f=918..1410): 120mm cannon BOOM -> Mach-5 dart exit -> 3-petal sabot peel -> 50-ton hydraulic recoil."""
+    # HERO MONEY-SHOT: Earth-shaking 120mm tank cannon BOOM right on f=918 (exact BGM resume!)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "cannon_boom.wav", "offset_ms": 0.0, "gain": 1.32, "rate": 0.92, "sub_hz": 44.0, "sub_gain": 0.96},
+            {"name": "explosion_deep_boom.wav", "offset_ms": 6.0, "gain": 1.18, "rate": 0.88},
+            {"name": "explosion_concussion.wav", "offset_ms": 14.0, "gain": 1.04, "rate": 0.96},
+            {"name": "gunshot_heavy.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 0.86, "hp": 220.0},
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.92, "lp": 150.0},
+        ),
+        t_s=_ev_s("cannon_fire"), master_gain=1.30, pan=0.0, reverb=0.22,
+    )
 
-    n_th = int(0.65 * SR)
-    t = np.arange(n_th) / SR
-    atk = 1.0 - np.exp(-t / 0.0012)
-    thud = np.sin(2 * np.pi * np.cumsum(48.0 + 110.0 * np.exp(-t / 0.018)) / SR) * atk * np.exp(-t / 0.095)
-    ring = (0.72 * np.sin(2 * np.pi * 410 * t) * np.exp(-t / 0.068) + 0.55 * np.sin(2 * np.pi * 920 * t) * np.exp(-t / 0.045) +
-            0.38 * np.sin(2 * np.pi * 1760 * t) * np.exp(-t / 0.026))
-    hit = _norm(_bp(rng.standard_normal(n_th), 260.0, 3400.0)) * atk * np.exp(-t / 0.018)
-    st = np.column_stack([1.25 * thud + 0.78 * ring + 0.90 * hit, _delay(1.25 * thud + 0.78 * ring + 0.90 * hit, 1.8)])
-    snap = _load_sample("pd_gunshot_b.wav")
-    if snap is not None:
-        m = min(int(0.06 * SR), len(snap))
-        for c in range(2):
-            st[:m, c] += _norm(_lp(snap[:m, c], 950.0)) * np.exp(-t[:m] / 0.022) * 0.58
-    return slide, _soft_clip(_norm(st), 1.32)
+    # Supersonic Mach-5 tungsten dart ripping out of the 120mm muzzle blast wave (f=996)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "explosion_crack_c4.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 1.15, "hp": 240.0, "dur": 0.85},
+            {"name": "gunshot_rifle.wav", "offset_ms": 4.0, "gain": 0.92, "rate": 1.10, "hp": 350.0, "dur": 0.75},
+            {"name": "bullet_whizz.wav", "offset_ms": 18.0, "gain": 1.08, "rate": 1.18, "pan": -0.14},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 24.0, "gain": 0.82, "rate": 1.22, "pan": 0.14},
+        ),
+        t_s=_ev_s("muzzle_exit"), master_gain=1.06, reverb=0.16,
+    )
 
+    # 3-petal CNC aluminum sabot peeling symmetrically outward in Mach-5 slipstream (f=1074)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 1.16, "pan": -0.22},
+            {"name": "bullet_whizz.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.28, "pan": -0.68},
+            {"name": "metal_latch_snap.wav", "offset_ms": 12.0, "gain": 0.84, "rate": 1.42, "pan": -0.58, "hp": 1200.0},
+            {"name": "bullet_whizz.wav", "offset_ms": 45.0, "gain": 0.90, "rate": 1.14, "pan": 0.68},
+            {"name": "metal_latch_snap.wav", "offset_ms": 56.0, "gain": 0.78, "rate": 1.28, "pan": 0.62, "hp": 1200.0},
+            {"name": "gas_hiss_pressurized.wav", "offset_ms": 20.0, "gain": 0.76, "bp": (2000.0, 10500.0), "dur": 1.45},
+            {"name": "bullet_ricochet.wav", "offset_ms": 95.0, "gain": 0.68, "rate": 1.34, "pan": -0.32, "hp": 900.0, "dur": 0.65},
+        ),
+        t_s=_ev_s("sabot_shed"), master_gain=0.98, reverb=0.14,
+    )
 
-def _steel_breech_clank(rng: np.random.Generator) -> np.ndarray:
-    """Thunderous forged-steel vertical breechblock upward snap & locked steel CLANK."""
-    n = int(0.85 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.00045)
-    mass = np.sin(2 * np.pi * np.cumsum(42.0 + 130.0 * np.exp(-t / 0.014)) / SR) * atk * np.exp(-t / 0.095)
-    anvil = (0.95 * np.sin(2 * np.pi * 540 * t) * np.exp(-t / 0.115) +
-             0.82 * np.sin(2 * np.pi * 1185 * t) * np.exp(-t / 0.088) +
-             0.64 * np.sin(2 * np.pi * 2310 * t) * np.exp(-t / 0.056) +
-             0.42 * np.sin(2 * np.pi * 3840 * t) * np.exp(-t / 0.032))
-    crunch = _norm(_bp(wn, 750.0, 7400.0)) * atk * np.exp(-t / 0.014)
-    t2 = np.maximum(0.0, t - 0.028)
-    latch = (t >= 0.028) * (_norm(_bp(wn, 1600.0, 8200.0)) * np.exp(-t2 / 0.008) + 0.65 * np.sin(2 * np.pi * 1890 * t2) * np.exp(-t2 / 0.042))
-    dry = 1.25 * mass + 1.10 * anvil + 1.15 * crunch + 0.85 * latch
-    st = np.column_stack([dry + 0.24 * _delay(dry, 24.0), _delay(dry, 1.5) + 0.22 * _delay(dry, 31.0)])
-    for name, g in (("pd_gunshot_a.wav", 0.68), ("pd_gunshot_c.wav", 0.45)):
-        smp = _load_sample(name)
-        if smp is not None:
-            m = min(int(0.045 * SR), len(smp))
-            for c in range(2):
-                st[:m, c] += _norm(_hp(smp[:m, c], 950.0)) * np.exp(-t[:m] / 0.012) * g
-    return _soft_clip(_norm(st), 1.42)
+    # Violent 50-ton hydraulic recoil slam back into turret cradle (f=1188)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 0.76, "sub_hz": 46.0, "sub_gain": 0.84},
+            {"name": "punch_hit_heavy.wav", "offset_ms": 4.0, "gain": 0.92, "rate": 0.74, "lp": 650.0},
+            {"name": "car_crash_crunch.wav", "offset_ms": 12.0, "gain": 0.64, "rate": 0.82, "bp": (120.0, 2200.0), "dur": 0.75},
+        ),
+        t_s=_ev_s("recoil_kick"), master_gain=1.08, reverb=0.16,
+    )
 
+    # Pressurized hydraulic cylinders soaking up the 50-ton recoil stroke (f=1206..1332)
+    groan_dur = max(1.2, _ev_s("recoil_peak") - _ev_s("hydraulic_groan") + 0.15)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "hydraulic_hiss.wav", "offset_ms": 0.0, "gain": 1.02, "rate": 0.92, "dur": groan_dur, "fade_out": 0.12},
+            {"name": "ship_hull_groan.wav", "offset_ms": 25.0, "gain": 0.88, "rate": 0.86,
+             "bp": (65.0, 950.0), "dur": groan_dur, "fade_out": 0.12},
+            {"name": "machinery_servo.wav", "offset_ms": 40.0, "gain": 0.62, "rate": 0.74,
+             "bp": (140.0, 2600.0), "dur": max(0.8, groan_dur - 0.10), "fade_out": 0.10},
+        ),
+        t_s=_ev_s("hydraulic_groan"), master_gain=0.92, reverb=0.14,
+    )
 
-def _electric_primer_snap(rng: np.random.Generator) -> np.ndarray:
-    """Crisp 28V high-voltage electrical arc jolt & primer flash crack."""
-    n = int(0.42 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    zap = _norm(_bp(wn, 2600.0, 11500.0, order=3)) * (1.0 - np.exp(-t / 0.00025)) * np.exp(-t / 0.018)
-    arc_buzz = np.sin(2 * np.pi * 120.0 * t + 3.2 * np.sin(2 * np.pi * 1950.0 * t)) * np.exp(-t / 0.045) * 0.65
-    spark = (0.70 * np.sin(2 * np.pi * 4120 * t) + 0.50 * np.sin(2 * np.pi * 6840 * t)) * np.exp(-t / 0.024)
-    crackle = _norm(_bp(wn, 4200.0, 12800.0)) * (np.sin(2 * np.pi * 88 * t) > 0.5) * np.exp(-t / 0.12) * 0.42
-    return _soft_clip(_norm(1.20 * zap + arc_buzz + spark + crackle), 1.35)
-
-
-def _combustible_burn_surge(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Rapid propellant & combustible cellulose-nitrocellulose casing burn roar surging to 80,000 PSI."""
-    n = int(round(dur_s * SR))
-    t, u = np.arange(n) / SR, np.arange(n) / max(dur_s * SR, 1.0)
-    rise = (1.0 - np.exp(-t / 0.08)) * (0.28 + 0.72 * (u ** 1.65)) * np.clip((dur_s - t) / 0.04, 0.0, 1.0)
-    roar_l = _norm(_bp(_pinkish(rng, n), 140.0, 1450.0)) * rise
-    roar_r = _norm(_bp(_pinkish(rng, n), 140.0, 1450.0)) * rise
-    sizzle = _norm(_bp(rng.standard_normal(n), 2200.0, 7800.0)) * rise * 0.58
-    chamber_tone = np.sin(2 * np.pi * np.cumsum(95.0 + 340.0 * (u ** 1.8)) / SR) * rise * 0.36
-    return _soft_clip(_norm(np.column_stack([roar_l + sizzle + chamber_tone, roar_r + sizzle * 0.92 + chamber_tone])), 1.30)
-
-
-def _seismic_120mm_cannon_boom(rng: np.random.Generator) -> np.ndarray:
-    """Earth-shaking 120mm tank cannon BOOM: real PD explosions + sub braam + 40Hz concussion + desert slapback."""
-    n = int(2.85 * SR)
-    t, pink, wn = np.arange(n) / SR, _pinkish(rng, n), rng.standard_normal(n)
-    atk = 1.0 - np.exp(-t / 0.00035)
-    crack = _norm(_bp(wn, 1800.0, 7200.0, order=3)) * atk * np.exp(-t / 0.0065)
-    conc = np.sin(2 * np.pi * np.cumsum(36.0 + 98.0 * np.exp(-t / 0.026)) / SR) * atk * (0.70 * np.exp(-t / 0.18) + 0.30 * np.exp(-t / 0.52))
-    roar = _norm(_bp(pink, 65.0, 680.0, order=3)) * atk * np.exp(-t / 0.24)
-    dry = 1.15 * crack + 1.40 * conc + 1.10 * roar
-    r1 = _bp(dry, 90.0, 1400.0)
-    st = np.column_stack([dry + 0.35 * _delay(r1, 58.0) + 0.22 * _delay(r1, 142.0),
-                          dry + 0.33 * _delay(r1, 69.0) + 0.20 * _delay(r1, 165.0)])
-    for name, g, d_ms in (("pd_explosion_heavy.wav", 1.35, 0.0), ("pd_explosion_blast.wav", 1.15, 6.0),
-                          ("pd_gunshot_a.wav", 0.95, 0.0), ("cc0_sub_braam.wav", 0.72, 12.0)):
-        smp = _load_sample(name)
-        if smp is not None:
-            smp_n, d = _norm(smp), int(round(d_ms * 1e-3 * SR))
-            m = min(n - d, len(smp_n))
-            if m > 0:
-                st[d : d + m] += smp_n[:m] * g
-    return _soft_clip(_norm(st), 1.42)
+    # Heavy hydraulic stop cushioning at full -0.305m recoil stroke (f=1332)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.74, "rate": 0.78, "lp": 1400.0, "sub_hz": 50.0, "sub_gain": 0.50},
+            {"name": "pneumatic_release.wav", "offset_ms": 15.0, "gain": 0.64, "rate": 0.94, "dur": 0.72},
+        ),
+        t_s=_ev_s("recoil_peak"), master_gain=0.84, reverb=0.14,
+    )
 
 
-def _sabot_wind_peel_hiss(rng: np.random.Generator) -> np.ndarray:
-    """Mach-5 supersonic dart whoosh + 3-petal aluminum sabot aerodynamic wind-peel hiss panning stereo outward."""
-    n = int(1.65 * SR)
-    t, wn, u = np.arange(n) / SR, rng.standard_normal(n), np.arange(n) / (1.65 * SR)
-    env = (1.0 - np.exp(-t / 0.015)) * np.exp(-t / 0.58)
-    hiss_l = _norm(_bp(wn, 2400.0, 10800.0, order=3)) * env
-    hiss_r = _norm(_bp(rng.standard_normal(n), 2400.0, 10800.0, order=3)) * env
-    whip = np.sin(2 * np.pi * np.cumsum(2650.0 * (520.0 / 2650.0) ** u) / SR) * env * 0.42
-    peel_l, peel_r = hiss_l * 0.95 + whip, hiss_r * 0.95 + whip * 0.90
-    for dt, pan in ((0.00, -0.70), (0.045, 0.72), (0.095, -0.35)):
-        ts = np.maximum(0.0, t - dt)
-        snap = (t >= dt) * (_norm(_bp(wn, 3200.0, 9600.0)) * np.exp(-ts / 0.009) + 0.55 * np.sin(2 * np.pi * 3420 * ts) * np.exp(-ts / 0.032))
-        ang = (pan + 1.0) * (np.pi / 4.0)
-        peel_l += snap * 0.72 * float(np.cos(ang))
-        peel_r += snap * 0.72 * float(np.sin(ang))
-    return _soft_clip(_norm(np.column_stack([peel_l, peel_r])), 1.28)
+def _beat4_nitrogen_stub_and_reload(buf: np.ndarray) -> None:
+    """Beat 4 (f=1411..2040): Nitrogen barrel return -> breech drop -> smoking stub eject/clang -> next shell."""
+    # Compressed-nitrogen recuperator gliding barrel smoothly forward to battery (f=1428..1566)
+    glide_dur = max(1.0, _ev_s("battery_return") - _ev_s("nitrogen_glide"))
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "pneumatic_release.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 0.86, "dur": min(1.45, glide_dur)},
+            {"name": "steam_catapult_hiss.wav", "offset_ms": 55.0, "gain": 0.76, "rate": 0.94,
+             "bp": (650.0, 6800.0), "dur": max(0.8, glide_dur - 0.05), "fade_in": 0.12, "fade_out": 0.14},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 110.0, "gain": 0.50, "rate": 0.78,
+             "bp": (180.0, 2400.0), "dur": max(0.8, glide_dur - 0.12), "fade_in": 0.14, "fade_out": 0.12},
+        ),
+        t_s=_ev_s("nitrogen_glide"), master_gain=0.82, reverb=0.14,
+    )
 
+    # Heavy barrel locking back into forward battery (f=1566)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.94, "rate": 0.86, "sub_hz": 52.0, "sub_gain": 0.58},
+            {"name": "metal_latch_snap.wav", "offset_ms": 18.0, "gain": 0.76, "rate": 1.02},
+        ),
+        t_s=_ev_s("battery_return"), master_gain=0.86, reverb=0.14,
+    )
 
-def _hydraulic_recoil_groan(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Heavy 50-ton hydraulic recoil slam + pressurized oil-orifice groan & mechanical strain."""
-    n = int(round(dur_s * SR))
-    t, u = np.arange(n) / SR, np.arange(n) / max(dur_s * SR, 1.0)
-    slam = np.sin(2 * np.pi * np.cumsum(38.0 + 95.0 * np.exp(-t / 0.025)) / SR) * np.exp(-t / 0.14) * 1.15
-    env = (1.0 - np.exp(-t / 0.04)) * np.exp(-np.maximum(0.0, t - dur_s * 0.65) / 0.32)
-    f_g = 118.0 * (64.0 / 118.0) ** (u ** 0.8)
-    groan = (0.75 * np.sin(2 * np.pi * np.cumsum(f_g) / SR) + 0.45 * np.sin(2 * np.pi * np.cumsum(f_g * 2.02) / SR) +
-             0.28 * np.sin(2 * np.pi * np.cumsum(f_g * 3.05) / SR)) * env
-    oil_hiss = _norm(_bp(rng.standard_normal(n), 1100.0, 5200.0)) * env * 0.65
-    mono = slam + 0.85 * groan + oil_hiss
-    return _soft_clip(_norm(np.column_stack([mono, _delay(mono, 2.2)])), 1.32)
+    # Vertical breechblock dropping open cleanly (f=1614)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 0.94},
+            {"name": "spring_release.wav", "offset_ms": 14.0, "gain": 0.78, "rate": 1.08, "dur": 0.68},
+            {"name": "gun_cock_slide.wav", "offset_ms": 22.0, "gain": 0.74, "rate": 0.92, "dur": 0.55},
+        ),
+        t_s=_ev_s("breech_drop"), master_gain=0.92, reverb=0.14,
+    )
 
+    # Extractor kicking smoking 3.4 kg steel base stub out of chamber (f=1662)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 0.86, "rate": 1.22, "pan": -0.12, "dur": 0.45},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 16.0, "gain": 0.78, "rate": 1.04, "bp": (900.0, 8200.0), "dur": 1.25},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.66, "rate": 1.28, "dur": 0.42},
+        ),
+        t_s=_ev_s("stub_eject"), master_gain=0.86, reverb=0.12,
+    )
 
-def _nitrogen_pneumatic_glide(rng: np.random.Generator, dur_s: float) -> np.ndarray:
-    """Smooth compressed-nitrogen recuperator pneumatic hiss gliding the heavy barrel forward to battery."""
-    n = int(round(dur_s * SR))
-    t, u = np.arange(n) / SR, np.arange(n) / max(dur_s * SR, 1.0)
-    env = (1.0 - np.exp(-t / 0.06)) * (0.55 + 0.45 * np.sin(np.pi * u)) * np.clip((dur_s - t) / 0.08, 0.0, 1.0)
-    pneu_l = _norm(_bp(rng.standard_normal(n), 1600.0, 6800.0, order=3)) * env
-    pneu_r = _norm(_bp(rng.standard_normal(n), 1600.0, 6800.0, order=3)) * env
-    whir = np.sin(2 * np.pi * np.cumsum(260.0 + 180.0 * np.sin(np.pi * u)) / SR) * env * 0.30
-    return _soft_clip(_norm(np.column_stack([pneu_l + whir, pneu_r + whir * 0.92])), 1.22)
+    # Hollow 3.4 kg metal base stub clanging & bouncing twice on armored turret catcher basket (f=1758)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 1.06, "sub_hz": 64.0, "sub_gain": 0.46},
+            {"name": "brass_casing_drop.wav", "offset_ms": 6.0, "gain": 0.96, "rate": 0.74},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 2.0, "gain": 0.78, "rate": 1.14, "hp": 260.0, "dur": 0.55},
+            {"name": "metal_impact_clang.wav", "offset_ms": 230.0, "gain": 0.64, "rate": 1.12, "pan": -0.14, "dur": 0.45},
+            {"name": "brass_casing_drop.wav", "offset_ms": 238.0, "gain": 0.58, "rate": 0.78, "pan": -0.10},
+            {"name": "brass_casing_drop.wav", "offset_ms": 410.0, "gain": 0.38, "rate": 0.82, "pan": -0.18, "dur": 0.35},
+        ),
+        t_s=_ev_s("stub_clang"), master_gain=1.08, pan=-0.08, reverb=0.18,
+    )
 
-
-def _metal_stub_floor_clang(rng: np.random.Generator) -> np.ndarray:
-    """Unmistakable heavy 3.4 kg hollow steel base stub clanging & bouncing twice on armored turret floor."""
-    n = int(1.35 * SR)
-    t, wn = np.arange(n) / SR, rng.standard_normal(n)
-    out = np.zeros(n)
-    for dt, amp, pitch_mul in ((0.00, 1.00, 1.00), (0.23, 0.56, 1.03), (0.41, 0.28, 1.06)):
-        ts, m = np.maximum(0.0, t - dt), (t >= dt).astype(np.float64)
-        modes = (0.95 * np.sin(2 * np.pi * 890 * pitch_mul * ts) * np.exp(-ts / 0.24) +
-                 0.84 * np.sin(2 * np.pi * 1645 * pitch_mul * ts) * np.exp(-ts / 0.19) +
-                 0.68 * np.sin(2 * np.pi * 2780 * pitch_mul * ts) * np.exp(-ts / 0.13) +
-                 0.46 * np.sin(2 * np.pi * 4320 * pitch_mul * ts) * np.exp(-ts / 0.08))
-        hit = _norm(_bp(wn, 950.0, 8600.0)) * np.exp(-ts / 0.007)
-        thud = np.sin(2 * np.pi * 135 * ts) * np.exp(-ts / 0.025) * 0.55
-        out += m * (modes + 0.85 * hit + thud) * amp
-    st = np.column_stack([out + 0.20 * _delay(out, 19.0), _delay(out, 1.4) + 0.18 * _delay(out, 27.0)])
-    return _soft_clip(_norm(st), 1.30)
+    # Loader swinging fresh 45-lb 120mm shell up into open-breech ready position (f=1860)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.64, "rate": 0.90, "pan": -0.24, "dur": 0.78},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 120.0, "gain": 0.82, "rate": 0.92, "pan": -0.10, "sub_hz": 54.0, "sub_gain": 0.44},
+            {"name": "metal_latch_snap.wav", "offset_ms": 145.0, "gain": 0.72, "rate": 1.08},
+        ),
+        t_s=_ev_s("next_shell_ready"), master_gain=0.82, reverb=0.14,
+    )
 
 
 def build_sfx_stem(out_wav: Path) -> Path:
-    rng, ev_s = np.random.default_rng(202605), (lambda k: C.EV[k] / float(C.FPS))
-    buf = _turret_and_desert_bed(rng)
+    SFX.set_episode_samples_dir(None)
+    buf = np.zeros((N_SAMPLES, 2), dtype=np.float32)
+    _add_ambience(buf)
+    _beat1_load_and_breech_lock(buf)
+    _beat2_electric_primer_and_burn(buf)
+    _beat3_cannon_boom_sabot_recoil(buf)
+    _beat4_nitrogen_stub_and_reload(buf)
 
-    slide, ram_thud = _shell_ram_slide_and_thud(rng, max(0.8, ev_s("shell_ram_thud") - ev_s("shell_ram_start")))
-    _mix(buf, slide, ev_s("shell_ram_start"), gain=0.42, pan=-0.22)
-    _mix(buf, ram_thud, ev_s("shell_ram_thud"), gain=0.96)
-    _mix(buf, _steel_breech_clank(rng), ev_s("breech_clank"), gain=1.12)
-
-    _mix(buf, _electric_primer_snap(rng), ev_s("gunner_fire"), gain=0.38, pan=0.18)
-    _mix(buf, _electric_primer_snap(rng), ev_s("electric_snap"), gain=0.88, pan=-0.05)
-    _mix(buf, _combustible_burn_surge(rng, max(1.0, ev_s("bgm_silence_start") - ev_s("propellant_ignite"))),
-         ev_s("propellant_ignite"), gain=0.84)
-
-    _mix(buf, _seismic_120mm_cannon_boom(rng), ev_s("cannon_fire"), gain=1.28)
-    crack = _load_sample("pd_gunshot_c.wav")
-    if crack is not None:
-        _mix(buf, _norm(crack), ev_s("muzzle_exit"), gain=0.86)
-    _mix(buf, _sabot_wind_peel_hiss(rng), ev_s("sabot_shed"), gain=0.88)
-
-    _mix(buf, _hydraulic_recoil_groan(rng, max(1.2, ev_s("nitrogen_glide") - ev_s("recoil_kick"))),
-         ev_s("recoil_kick"), gain=0.95)
-    _mix(buf, _nitrogen_pneumatic_glide(rng, max(1.0, ev_s("battery_return") - ev_s("nitrogen_glide"))),
-         ev_s("nitrogen_glide"), gain=0.72)
-    _mix(buf, ram_thud, ev_s("battery_return"), gain=0.72)
-
-    _mix(buf, _steel_breech_clank(rng), ev_s("breech_drop"), gain=0.84)
-    _mix(buf, _nitrogen_pneumatic_glide(rng, 0.55), ev_s("stub_eject"), gain=0.52)
-    _mix(buf, _metal_stub_floor_clang(rng), ev_s("stub_clang"), gain=1.02)
-    _mix(buf, ram_thud, ev_s("next_shell_ready"), gain=0.68)
-
-    buf = _soft_clip(buf, drive=1.18)
+    buf = (np.tanh(buf * 1.15) / np.tanh(1.15)).astype(np.float32)
     peak = float(np.max(np.abs(buf)))
     if peak > 0.95:
         buf *= 0.95 / peak
         peak = 0.95
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     wavfile.write(str(out_wav), SR, (np.clip(buf, -1.0, 1.0) * 32767.0).astype(np.int16))
-    print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] Wrote {out_wav.name} ({C.DURATION_S:.2f}s, real-Foley peak={peak:.2f})", flush=True)
     return out_wav
 
 

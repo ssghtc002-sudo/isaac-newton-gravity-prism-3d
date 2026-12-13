@@ -27,8 +27,8 @@ SHIP_FRACTURE_X = 0.0
 TORPEDO_LEN_M, TORPEDO_DIAM_M, TORPEDO_RADIUS_M = 5.79, 0.533, 0.2665
 TORPEDO_START_X, TORPEDO_APPROACH_Z, TORPEDO_DET_Z = -30.0, -8.05, -10.50
 DET_POS = (0.0, 0.0, TORPEDO_DET_Z)  # 3.38m open water directly beneath amidships steel keel
-BUBBLE_MAX_RADIUS_M = 10.60
-BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO MK-48", (-0.15, -0.268, 0.02)
+BUBBLE_MAX_RADIUS_M = 12.50
+BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO MK-48", (0.36, -0.268, 0.02)
 
 # 4 Cinematic Beats (60 fps, 1920 frames = 32.00s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -159,11 +159,10 @@ def detonation_flash_intensity(f: float) -> float:
 
 
 def keel_stress_glow(f: float) -> float:
-    """Diegetic warm amber-gold keel stress pulse [0..1] ONLY during hogging, whipping, and snapping."""
-    hog = 0.65 * smoothstep(900.0, 976.0, f) * (1.0 - smoothstep(1010.0, 1110.0, f))
-    whip = 0.85 * smoothstep(1380.0, 1460.0, f) * (1.0 - smoothstep(1530.0, 1610.0, f))
-    snap = 1.00 * smoothstep(1620.0, 1708.0, f) * (1.0 - 0.55 * smoothstep(1760.0, 1920.0, f))
-    return clamp(max(hog, whip, snap), 0.0, 1.0)
+    """Diegetic molten-amber keel structural yield stress band [0..1] localized at X=0 during pre-snap f=1660..1703."""
+    if f < 1660.0 or f >= float(EV["keel_snap"]):
+        return 0.0
+    return clamp(smoothstep(1660.0, 1696.0, f), 0.0, 1.0)
 
 
 def gas_bubble_state(f: float) -> dict[str, Any]:
@@ -175,20 +174,20 @@ def gas_bubble_state(f: float) -> dict[str, Any]:
         return {"visible": False, "center": DET_POS, "radius_m": 0.2, "oblate_z": 1.0, "collapse_u": 0.0, "glow": 0.0}
     if f <= peak_f:
         u = clamp((f - det_f) / max(1.0, peak_f - det_f), 0.0, 1.0)
-        r = lerp(1.2, BUBBLE_MAX_RADIUS_M, 1.0 - (1.0 - u) ** 2.2)
-        cz = lerp(TORPEDO_DET_Z, -11.60, smoothstep(0.0, 1.0, u))
+        r = lerp(1.4, BUBBLE_MAX_RADIUS_M, 1.0 - (1.0 - u) ** 2.2)
+        cz = lerp(TORPEDO_DET_Z, -10.80, smoothstep(0.0, 1.0, u))
         return {"visible": True, "center": (0.0, 0.0, cz), "radius_m": r, "oblate_z": lerp(1.0, 0.84, u),
                 "collapse_u": 0.0, "glow": clamp(1.0 - 0.55 * u, 0.35, 1.0)}
     if f <= void_f:
         u = clamp((f - peak_f) / max(1.0, void_f - peak_f), 0.0, 1.0)
         cu = smoothstep(0.10, 1.0, u)
-        r = lerp(BUBBLE_MAX_RADIUS_M, 6.40, cu ** 1.25)
-        cz = lerp(-11.60, -11.00, cu)
+        r = lerp(BUBBLE_MAX_RADIUS_M, 6.80, cu ** 1.25)
+        cz = lerp(-10.80, -10.50, cu)
         return {"visible": True, "center": (0.0, 0.0, cz), "radius_m": r, "oblate_z": lerp(0.84, 0.68, cu),
-                "collapse_u": cu, "glow": lerp(0.45, 0.18, cu)}
+                "collapse_u": cu, "glow": lerp(0.45, 0.16, cu)}
     u2 = clamp((f - void_f) / 180.0, 0.0, 1.0)
-    r = lerp(6.40, 7.20, smoothstep(0.0, 0.30, u2)) * (1.0 - 0.92 * smoothstep(0.35, 0.85, u2))
-    cz = lerp(-11.00, -8.20, u2)
+    r = lerp(6.80, 7.60, smoothstep(0.0, 0.30, u2)) * (1.0 - 0.92 * smoothstep(0.35, 0.85, u2))
+    cz = lerp(-10.50, -8.20, u2)
     return {"visible": f <= 1410.0, "center": (0.0, 0.0, cz), "radius_m": max(0.4, r), "oblate_z": 0.68,
             "collapse_u": 1.0, "glow": 0.10 * (1.0 - u2)}
 
@@ -197,12 +196,12 @@ def water_hammer_jet_state(f: float) -> dict[str, Any]:
     """Supersonic upward hydrostatic water-hammer column blasting straight into amidships keel (f=1348..1640)."""
     j0 = float(EV["water_hammer_jet"])
     if f < j0 - 4.0 or f > 1640.0:
-        return {"visible": False, "base_z": -16.8, "tip_z": -16.8, "radius_m": 1.4, "intensity": 0.0}
+        return {"visible": False, "base_z": -19.0, "tip_z": -19.0, "radius_m": 2.8, "intensity": 0.0}
     u_shoot = smoothstep(j0 - 4.0, j0 + 78.0, f)
     fade = 1.0 - smoothstep(1520.0, 1640.0, f)
-    tip_z = lerp(-16.0, -5.8, 1.0 - (1.0 - u_shoot) ** 2.3)
-    rad = lerp(2.35, 1.85, u_shoot) * (0.75 + 0.25 * fade)
-    return {"visible": True, "base_z": -16.8, "tip_z": tip_z, "radius_m": rad, "intensity": clamp(u_shoot * fade, 0.0, 1.0)}
+    tip_z = lerp(-18.5, -5.8, 1.0 - (1.0 - u_shoot) ** 2.3)
+    rad = lerp(4.20, 3.85, u_shoot) * (0.78 + 0.22 * fade)
+    return {"visible": True, "base_z": -19.0, "tip_z": tip_z, "radius_m": rad, "intensity": clamp(u_shoot * fade, 0.0, 1.0)}
 
 
 def ship_hull_state(f: float) -> dict[str, Any]:

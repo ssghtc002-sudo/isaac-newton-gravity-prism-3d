@@ -104,8 +104,8 @@ def build_xray_bore_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, A
         embers.keyframe_insert("location", frame=f)
         embers.keyframe_insert("scale", frame=f)
 
-        bore_light.location = (min(C.MUZZLE_X - 0.06, max(0.22, tip_x - 0.08)), -0.02, C.BORE_Z)
-        bore_light.data.energy = 85.0 * (0.50 + 0.50 * ramp) * fade
+        bore_light.location = (min(C.MUZZLE_X - 0.06, max(0.22, tip_x - 0.06)), -0.04, C.BORE_Z + 0.02)
+        bore_light.data.energy = 110.0 * (0.50 + 0.50 * ramp) * fade
         bore_light.keyframe_insert("location", frame=f)
         bore_light.data.keyframe_insert("energy", frame=f)
 

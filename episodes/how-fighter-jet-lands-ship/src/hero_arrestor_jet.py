@@ -297,10 +297,10 @@ def _animate_jet_and_hook(jet_root: Any, gears: list[dict[str, Any]], hook: dict
             obj.scale = (sx, syz, syz)
             obj.keyframe_insert("scale", frame=fi)
         if ab_plume_val is not None:
-            ab_plume_val.outputs[0].default_value = 2.4 * ab_i
+            ab_plume_val.outputs[0].default_value = 2.6 * ab_i
             ab_plume_val.outputs[0].keyframe_insert("default_value", frame=fi)
         if ab_core_val is not None:
-            ab_core_val.outputs[0].default_value = 4.6 * ab_i
+            ab_core_val.outputs[0].default_value = 14.0 * ab_i
             ab_core_val.outputs[0].keyframe_insert("default_value", frame=fi)
 
     for obj in ab["plumes"] + ab["cores"]:

@@ -124,28 +124,44 @@ def _build_cnc_riser_and_stirrup(col: Any, mats: dict[str, Any], parent: Any) ->
 
 
 def _build_compound_cam(col: Any, name: str, mats: dict[str, Any], parent: Any) -> Any:
-    """Build a 28-segment machined compound pulley cam with grooved rim, spoke web, hub & steel axle pin."""
+    """Build precision eccentric CNC-machined compound cam with grooved rim, 6 brushed spokes, TiN hub & steel axle."""
     bm = bmesh.new()
-    # Dual machined cam flanges (top & bottom string/cable tracks)
-    for dz, r_out, dep, mi in (
-        (0.0055, 0.036, 0.0036, 0), (-0.0055, 0.036, 0.0036, 0),
-        (0.0000, 0.028, 0.0095, 1), (-0.0140, 0.026, 0.0055, 0),
+    ecc = Matrix.Translation((-0.0085, 0.0, 0.0)) @ Matrix.Diagonal((1.22, 0.94, 1.0, 1.0))
+    # Dual machined eccentric cam flanges straddling Z=0 string track + inner grooved hub + lower bus-cable track
+    for dz, r_out, dep, mi, use_ecc in (
+        (0.0052, 0.038, 0.0034, 0, True), (-0.0052, 0.038, 0.0034, 0, True),
+        (0.0000, 0.031, 0.0086, 1, True), (-0.0138, 0.027, 0.0052, 0, True),
+        (0.0068, 0.039, 0.0014, 1, True), (-0.0068, 0.039, 0.0014, 1, True),
     ):
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=r_out, radius2=r_out, depth=dep, matrix=Matrix.Translation((0.0, 0.0, dz)))
+        mtx = Matrix.Translation((0.0, 0.0, dz)) @ (ecc if use_ecc else Matrix.Identity(4))
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=36, radius1=r_out, radius2=r_out, depth=dep, matrix=mtx)
         for v in res["verts"]:
             for f in v.link_faces:
                 f.material_index = mi
-    # Raised radial machining spokes & bronze/steel center axle hub
-    for k in range(3):
+    # 6 CNC brushed-aluminum radial spokes + outer rim lug bolts on both top & bottom faces
+    for k in range(6):
         ang = math.radians(k * 60.0)
-        res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0.0, 0.0, 0.0076)) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Diagonal((0.056, 0.0065, 0.0022, 1.0)))
-        for v in res["verts"]:
+        for sz in (0.0076, -0.0076):
+            res = bmesh.ops.create_cube(
+                bm, size=1.0,
+                matrix=Matrix.Translation((-0.004, 0.0, sz)) @ Matrix.Rotation(ang, 4, "Z") @ Matrix.Translation((0.017, 0.0, 0.0)) @ Matrix.Diagonal((0.028, 0.0056, 0.0020, 1.0)),
+            )
+            for v in res["verts"]:
+                for f in v.link_faces:
+                    f.material_index = 1
+        res_p = bmesh.ops.create_cone(
+            bm, cap_ends=True, segments=12, radius1=0.0024, radius2=0.0024, depth=0.016,
+            matrix=Matrix.Translation((-0.0085 + 0.033 * 1.22 * math.cos(ang), 0.033 * 0.94 * math.sin(ang), 0.0)),
+        )
+        for v in res_p["verts"]:
             for f in v.link_faces:
-                f.material_index = 1
-    res_ax = bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.0052, radius2=0.0052, depth=0.034, matrix=Matrix.Translation((0.0, 0.0, -0.004)))
-    for v in res_ax["verts"]:
-        for f in v.link_faces:
-            f.material_index = 2
+                f.material_index = 2
+    # TiN brass-gold central bearing collar + stainless steel axle pin spanning upper & lower split limbs
+    for r_c, dep_c, cz_c, mi in ((0.0115, 0.0175, 0.0, 2), (0.0056, 0.044, 0.0, 1), (0.0088, 0.0045, 0.021, 2), (0.0088, 0.0045, -0.021, 2)):
+        res_ax = bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=r_c, radius2=r_c, depth=dep_c, matrix=Matrix.Translation((0.0, 0.0, cz_c)))
+        for v in res_ax["verts"]:
+            for f in v.link_faces:
+                f.material_index = mi
     return _make_mesh(col, name, bm, [mats["anodized_gunmetal"], mats["brushed_aluminum_rail"], mats["spring_steel"]], parent=parent, smooth=True)
 
 

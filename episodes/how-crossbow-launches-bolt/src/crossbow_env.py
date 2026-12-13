@@ -244,12 +244,13 @@ def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
         ("Env_PineTree_09", 3.80, 16.40, -0.34, (0, 0, 248), 1.02), ("Env_PineTree_10", 8.60, 15.60, -0.34, (0, 0, 316), 1.10),
         ("Env_PineTree_11", 13.80, 14.20, -0.34, (0, 0, 62), 1.06), ("Env_PineTree_12", 14.60, 2.80, -0.28, (0, 0, 134), 0.94),
         ("Env_PineTree_13", 15.40, -2.40, -0.28, (0, 0, 206), 0.96), ("Env_PineTree_14", 14.20, -7.20, -0.28, (0, 0, 288), 0.90),
-        ("Env_PineSapling_01", -4.60, 4.90, -1.80, (0, 0, 54), 0.56), ("Env_PineSapling_02", -0.35, 5.40, -2.20, (0, 0, 140), 0.58),
-        ("Env_PineSapling_03", 2.95, 5.55, -2.10, (0, 0, 232), 0.56), ("Env_PineSapling_04", 6.40, 5.20, -2.20, (0, 0, 318), 0.62),
-        ("Env_PineSapling_05", 10.15, 5.30, -2.00, (0, 0, 74), 0.58),
+        ("Env_PineSapling_01", -4.60, 4.90, -2.20, (0, 0, 54), 0.56), ("Env_PineSapling_02", -0.35, 5.40, -2.50, (0, 0, 140), 0.58),
+        ("Env_PineSapling_03", 2.95, 5.55, -2.40, (0, 0, 232), 0.56), ("Env_PineSapling_04", 6.40, 5.20, -2.50, (0, 0, 318), 0.62),
+        ("Env_PineSapling_05", 10.15, 5.30, -2.30, (0, 0, 74), 0.58),
+        *tuple((f"Env_MidPine_{i + 1:02d}", -5.8 + i * 2.1, 9.2 + (i % 3) * 2.1, -2.8 - (i % 2) * 0.5, (0, 0, (i * 47 + 19) % 360), 0.60 + 0.08 * (i % 3)) for i in range(10)),
         # Dense distant pine treeline along upper ridge (Y=18..27m, lowered needle canopies sealing bald mud horizon!)
-        *tuple((f"Env_RidgePine_{i + 1:02d}", -9.5 + i * 2.15, 19.0 + (i % 3) * 3.4, -3.6 - (i % 2) * 0.9, (0, 0, (i * 53) % 360), 0.86 + 0.14 * (i % 3)) for i in range(16)),
-        *tuple((f"Env_FarPine_{i + 1:02d}", -7.5 + i * 2.6, 25.2 + (i % 2) * 2.2, -2.4 - (i % 3) * 0.8, (0, 0, (i * 71) % 360), 1.05 + 0.12 * (i % 2)) for i in range(12)),
+        *tuple((f"Env_RidgePine_{i + 1:02d}", -9.5 + i * 2.15, 19.0 + (i % 3) * 3.4, -3.8 - (i % 2) * 0.9, (0, 0, (i * 53) % 360), 0.88 + 0.14 * (i % 3)) for i in range(16)),
+        *tuple((f"Env_FarPine_{i + 1:02d}", -7.5 + i * 2.6, 25.2 + (i % 2) * 2.2, -2.6 - (i % 3) * 0.8, (0, 0, (i * 71) % 360), 1.05 + 0.12 * (i % 2)) for i in range(12)),
     )
     return {
         "archery_straw_target": target_list,

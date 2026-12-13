@@ -125,11 +125,15 @@ def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) 
 
 
 def _build_sear_and_string_vfx(col: Any, mats: dict[str, Any], hero_root: Any) -> dict[str, Any]:
-    """Animate sear `Pulse_Emit` (2.8-3.2 amber-gold), 5 micro sear sparks, string whip blur & rail friction sparks."""
-    v_pulse = mats["hardened_steel_sear"].node_tree.nodes.get("Pulse_Emit")
-    if v_pulse is not None:
-        SA.animate_highlight_pulse(v_pulse, C.EV["latch_clack_lock"] - 8, C.EV["latch_clack_lock"] + 24, C.EV["latch_clack_lock"] + 64, peak_val=2.85)
-        SA.animate_highlight_pulse(v_pulse, C.EV["trigger_sear_drop"] - 14, C.EV["trigger_sear_drop"] + 2, C.EV["trigger_sear_drop"] + 28, peak_val=3.20)
+    """Animate rolling-nut & sear amber-gold pulses, 5 micro sear sparks, string whip blur & rail friction sparks."""
+    for mat_k, node_k, pk1, pk2 in (
+        ("hardened_steel_sear", "Pulse_Emit", 1.85, 2.40),
+        ("spring_steel", "Sear_Pulse_Emit", 1.45, 2.10),
+    ):
+        vp = mats[mat_k].node_tree.nodes.get(node_k)
+        if vp is not None:
+            SA.animate_highlight_pulse(vp, C.EV["latch_clack_lock"] - 14, C.EV["latch_clack_lock"] + 24, C.EV["latch_clack_lock"] + 96, peak_val=pk1)
+            SA.animate_highlight_pulse(vp, C.EV["trigger_sear_drop"] - 18, C.EV["trigger_sear_drop"] + 6, C.EV["trigger_sear_drop"] + 48, peak_val=pk2)
 
     f_drop = C.EV["trigger_sear_drop"]
     sear_sparks: list[Any] = []
@@ -291,7 +295,7 @@ def _build_flight_and_impact_vfx(col: Any, mats: dict[str, Any], bolt_root: Any)
         dust_plumes.append(dp)
     v_sd = mats["target_straw_burst_dust"].node_tree.nodes.get("Straw_Dust_Opacity")
     if v_sd is not None:
-        for fr, val in ((f_hit, 0.0), (f_hit + 4, 0.21), (f_hit + 24, 0.16), (f_hit + 56, 0.0)):
+        for fr, val in ((f_hit, 0.0), (f_hit + 4, 0.13), (f_hit + 24, 0.08), (f_hit + 56, 0.0)):
             v_sd.outputs[0].default_value = val; v_sd.outputs[0].keyframe_insert("default_value", frame=fr)
 
     # 5. 56 crisp sunlit tapered golden straw splinters & fine chaff bursting radially from (tx, 0, tz)

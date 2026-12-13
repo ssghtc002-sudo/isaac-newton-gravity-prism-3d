@@ -158,22 +158,24 @@ def _build_electrodynamics(col: Any, mats: dict[str, Any], root: Any) -> dict[st
         lt_c.data.energy = e; lt_c.data.keyframe_insert("energy", frame=fi)
 
     # Sleek glowing cyan edge-current ribbons clamped strictly ABOVE capacitor floor plinth (`Z >= -2.20`)!
+    import railgun_vfx_circuit as CIRC
+
     f_r1, f_arm, f_r2, f_end = fc, C.EV["armature_arc_jump"], C.EV["return_rail_complete"], C.EV["cutaway_close"]
-    bus_up = _make_arc_ribbon(col, "VFX_Current_BusbarUp", Vector((-3.58, -0.068, -2.20)), Vector((-3.58, -0.068, 2.21)), 0.0065, 0.0020, 11, mats["current_surge_rail1"], root)
-    bus_dn = _make_arc_ribbon(col, "VFX_Current_BusbarDown", Vector((-3.37, -0.068, 1.99)), Vector((-3.37, -0.068, -2.20)), 0.0065, 0.0020, 12, mats["current_surge_rail2"], root)
-    r1_s = _make_arc_ribbon(col, "VFX_Current_Rail1", Vector((0.0, -0.078, 2.182)), Vector((1.0, -0.078, 2.182)), 0.0055, 0.0014, 13, mats["current_surge_rail1"], root)
-    r2_s = _make_arc_ribbon(col, "VFX_Current_Rail2", Vector((0.0, -0.078, 2.018)), Vector((1.0, -0.078, 2.018)), 0.0055, 0.0014, 14, mats["current_surge_rail2"], root)
+    bus_up = _make_arc_ribbon(col, "VFX_Current_BusbarUp", Vector((-3.58, -0.068, -2.20)), Vector((-3.58, -0.068, 2.21)), 0.0068, 0.0020, 11, mats["current_surge_rail1"], root)
+    bus_dn = _make_arc_ribbon(col, "VFX_Current_BusbarDown", Vector((-3.37, -0.068, 1.99)), Vector((-3.37, -0.068, -2.20)), 0.0068, 0.0020, 12, mats["current_surge_rail2"], root)
+    r1_s = _make_arc_ribbon(col, "VFX_Current_Rail1", Vector((0.0, -0.082, 2.180)), Vector((1.0, -0.082, 2.180)), 0.0058, 0.0014, 13, mats["current_surge_rail1"], root)
+    # Move VFX_Current_Rail2 forward (y=-0.082, z=2.020) so it is 100% unoccluded in front of lower copper rail!
+    r2_s = _make_arc_ribbon(col, "VFX_Current_Rail2", Vector((0.0, -0.082, 2.020)), Vector((1.0, -0.082, 2.020)), 0.0058, 0.0014, 14, mats["current_surge_rail2"], root)
     r1_s.location, r2_s.location = (-3.58, 0.0, 0.0), (-3.37, 0.0, 0.0)
-    arm_arcs = [_make_arc_ribbon(col, f"VFX_Armature_PlasmaArc_{i}", Vector((-0.05 + 0.05 * i, -0.065, 2.170)), Vector((-0.04 + 0.04 * i, -0.065, 2.030)), 0.0030, 0.008, 20 + i, mats["armature_plasma_arc"], root) for i in range(2)]
-    for obj, w0 in ((bus_up, f_r1), (r1_s, f_r1 + 4), (r2_s, f_r2), (bus_dn, f_r2), *((a, f_arm - 4) for a in arm_arcs)):
+    for obj, w0 in ((bus_up, f_r1), (r1_s, f_r1 + 4), (r2_s, f_r2), (bus_dn, f_r2)):
         SA.keyframe_visibility(obj, ((w0, f_end),), total_frames=C.TOTAL_FRAMES)
 
-    # Refined thin electric-cyan B-field torus loops with 3D right-hand-rule curl arrowheads (ZERO white blob!)
+    # Verified right-hand-rule B-field torus loops: Top rail (+X -> curl_sign=+1.0), Bot rail (-X -> curl_sign=-1.0) -> +Y inside bore!
     f_bf, f_lnc = C.EV["magnetic_rings_ignite"], C.EV["lorentz_launch_slam"]
     bf_rings: list[tuple[Any, float]] = []
     for idx, u_frac in enumerate((0.12, 0.28, 0.44, 0.60, 0.76, 0.90)):
-        for r_idx, (rz, c_sgn) in enumerate(((C.RAIL_TOP_Z, -1.0), (C.RAIL_BOT_Z, 1.0))):
-            tr = _make_torus(col, f"VFX_BField_Ring_{idx}_{r_idx}", 0.092, 0.0044, mats["bfield_ring_glow"], root, curl_sign=c_sgn)
+        for r_idx, (rz, c_sgn) in enumerate(((C.RAIL_TOP_Z, 1.0), (C.RAIL_BOT_Z, -1.0))):
+            tr = _make_torus(col, f"VFX_BField_Ring_{idx}_{r_idx}", 0.092, 0.0046, mats["bfield_ring_glow"], root, curl_sign=c_sgn)
             tr.location = (-3.45 + 0.25 * idx, 0.0, rz)
             SA.keyframe_visibility(tr, ((f_bf - 6, f_end),), total_frames=C.TOTAL_FRAMES)
             bf_rings.append((tr, u_frac))
@@ -189,15 +191,14 @@ def _build_electrodynamics(col: Any, mats: dict[str, Any], root: Any) -> dict[st
         f_show = next((f for f in range(f_lnc - 4, f_end + 1) if min(C.projectile_kinematics(float(f))["sled_x"], C.BARREL_MUZZLE_X - 0.06) - 0.232 - 0.18 * idx >= -3.50), f_end + 1)
         SA.keyframe_visibility(ch, ((f_show, f_end),) if f_show <= f_end else (), total_frames=C.TOTAL_FRAMES)
 
-    lt_arm = _add_point_light(col, "VFX_Armature_GlowLight", (C.ARMATURE_START_X, -0.26, C.BARREL_Z + 0.06), (0.06, 0.68, 1.0), 0.10, root)
+    lt_arm = _add_point_light(col, "VFX_Armature_GlowLight", (C.ARMATURE_START_X, -0.26, C.BARREL_Z + 0.06), (0.08, 0.72, 1.0), 0.12, root)
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((f_lnc - 4, C.EV["mach7_plasma_crack"] + 8),))
+    circ_out = CIRC.build_armature_arcs_and_pulses(col, mats, root, make_arc_fn=_make_arc_ribbon, make_cone_fn=_make_open_plume_cone, kfs=kfs)
     for fi in kfs:
         sx_rail = min(C.projectile_kinematics(float(fi))["sled_x"], C.BARREL_MUZZLE_X - 0.06)
         st = C.electrical_circuit_state(float(fi))
         r1_s.scale, r2_s.scale = (max(0.18, sx_rail + 3.58), 1.0, 1.0), (max(0.12, sx_rail + 3.37), 1.0, 1.0)
         r1_s.keyframe_insert("scale", frame=fi); r2_s.keyframe_insert("scale", frame=fi)
-        for aa in arm_arcs:
-            aa.location = (sx_rail, 0.0, 0.0); aa.keyframe_insert("location", frame=fi)
         bf_s = 0.88 + 0.20 * st["bfield_rings"] * (0.92 + 0.08 * math.sin(fi * 0.32))
         for tr, u_frac in bf_rings:
             tr.location.x, tr.scale = C.lerp(-3.50, max(-3.00, sx_rail - 0.16), u_frac), (1.0, bf_s, bf_s)
@@ -210,28 +211,30 @@ def _build_electrodynamics(col: Any, mats: dict[str, Any], root: Any) -> dict[st
             ch.location, ch.scale = (max(-3.50, sx_rail - 0.232 - 0.18 * idx), -0.020, C.BARREL_Z), (sc, sc, sc)
             ch.keyframe_insert("location", frame=fi); ch.keyframe_insert("scale", frame=fi)
         lt_arm.location = (sx_rail + 0.04, -0.26, C.BARREL_Z + 0.06)
-        lt_arm.data.energy = 6.0 * st["armature_arc"] * C.cutaway_state(float(fi))
+        lt_arm.data.energy = 11.0 * st["armature_arc"] * C.cutaway_state(float(fi))
         lt_arm.keyframe_insert("location", frame=fi); lt_arm.data.keyframe_insert("energy", frame=fi)
 
     for mk, sn, pn, stk, g, ps in (
-        ("current_surge_rail1", "Surge_Strength", "Surge_Phase", "rail1_current", 6.2, -24.0),
-        ("current_surge_rail2", "Surge_Strength", "Surge_Phase", "rail2_current", 5.8, 24.0),
-        ("armature_plasma_arc", "Arc_Strength", "", "armature_arc", 4.6, 0.0),
-        ("bfield_ring_glow", "BField_Strength", "BField_Phase", "bfield_rings", 4.8, 12.0),
+        ("current_surge_rail1", "Surge_Strength", "Surge_Phase", "rail1_current", 7.2, -26.0),
+        ("current_surge_rail2", "Surge_Strength", "Surge_Phase", "rail2_current", 6.8, 26.0),
+        ("armature_plasma_arc", "Arc_Strength", "", "armature_arc", 11.2, 0.0),
+        ("bfield_ring_glow", "BField_Strength", "BField_Phase", "bfield_rings", 5.4, 12.0),
         ("lorentz_force_chevron", "Lorentz_Strength", "Lorentz_Phase", "lorentz_arrows", 6.5, -24.0),
     ):
-        _set_val_keys(mats[mk], sn, [(fi, g * C.electrical_circuit_state(float(fi))[stk]) for fi in range(1, C.TOTAL_FRAMES + 1, 6)])
+        _set_val_keys(mats[mk], sn, [(fi, g * C.electrical_circuit_state(float(fi))[stk] * (0.92 + 0.08 * math.sin(fi * 0.55) if mk == "armature_plasma_arc" else 1.0)) for fi in range(1, C.TOTAL_FRAMES + 1, 6)])
         if pn:
             _set_val_keys(mats[mk], pn, [(1, 0.0), (C.TOTAL_FRAMES, ps * C.DURATION_S)])
-    return {"bus_up": bus_up, "bus_dn": bus_dn, "r1_stream": r1_s, "r2_stream": r2_s, "arm_arcs": arm_arcs, "bf_rings": [t for t, _ in bf_rings] + [a for a, _ in arm_rings], "chevrons": chevrons, "armature_light": lt_arm}
+    res = {"bus_up": bus_up, "bus_dn": bus_dn, "r1_stream": r1_s, "r2_stream": r2_s, "bf_rings": [t for t, _ in bf_rings] + [a for a, _ in arm_rings], "chevrons": chevrons, "armature_light": lt_arm}
+    res.update(circ_out)
+    return res
 
 
 def _build_mach7_plume_and_slipstream(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Incandescent amber-gold Mach-7 jet + clean feathered Mach shock envelope + 128 up/down radial sparks + clean dart wake."""
+    """Incandescent amber-gold Mach-7 jet + soft feathered Mach shock-diamond halo + 128 radial sparks + clean dart wake."""
     f_ex = C.EV["mach7_plasma_crack"]
     plume = _make_open_plume_cone(col, "VFX_Mach7_MuzzlePlume", 1.82, 0.082, 0.28, 0.18, 301, mats["mach7_plasma_plume"], root)
-    core = _make_open_plume_cone(col, "VFX_Mach7_MuzzleCore", 1.38, 0.048, 0.13, 0.12, 302, mats["mach7_plasma_core"], root)
-    shock = _make_open_plume_cone(col, "VFX_Mach7_ShockCone", 2.05, 0.095, 0.42, 0.06, 305, mats["mach7_shock_envelope"], root)
+    core = _make_open_plume_cone(col, "VFX_Mach7_MuzzleCore", 1.38, 0.044, 0.11, 0.12, 302, mats["mach7_plasma_core"], root)
+    shock = _make_open_plume_cone(col, "VFX_Mach7_ShockCone", 2.05, 0.095, 0.42, 0.08, 305, mats["mach7_shock_envelope"], root)
     plume.location = core.location = shock.location = C.MUZZLE_EXIT_POS
     SA.keyframe_visibility(plume, ((f_ex - 1, f_ex + 165),), total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(core, ((f_ex - 1, f_ex + 140),), total_frames=C.TOTAL_FRAMES)
@@ -291,7 +294,7 @@ def _build_mach7_plume_and_slipstream(col: Any, mats: dict[str, Any], root: Any)
         lt_m.data.energy = 6800.0 * pf
         lt_m.data.keyframe_insert("energy", frame=fi)
     _set_val_keys(mats["mach7_plasma_plume"], "Plume_Intensity", [(fi, 0.48 + 0.92 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
-    _set_val_keys(mats["mach7_shock_envelope"], "Shock_Strength", [(fi, 2.8 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
+    _set_val_keys(mats["mach7_shock_envelope"], "Shock_Strength", [(fi, 1.4 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
     _set_val_keys(mats["muzzle_copper_arc"], "Muzzle_Arc_Strength", [(fi, 14.0 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
     return {"muzzle_plume": plume, "muzzle_core": core, "muzzle_shock": shock, "muzzle_arcs": m_arcs, "muzzle_sparks": m_sparks, "dart_slipstream": slip, "dart_tail": tail, "muzzle_light": lt_m}
 

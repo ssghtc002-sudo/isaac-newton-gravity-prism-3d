@@ -134,14 +134,14 @@ def _build_solid_pbr(
         MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.16)))
         spec_lvl = 0.56
     elif naval_hull:
-        # Weathered naval warship steel: vertical salt-spray streaks, rust weepers & seam grime
-        vvec = MV.obj_vec(nt, coord_obj, (0.55, 0.55, 0.14))
-        rust = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.2, 0.38, 3.2, detail=6.0, rough=0.62), 0.56, 0.84, 0.0, 0.42, "SMOOTHSTEP")
-        salt = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.8, 0.30, 4.6, detail=5.0, rough=0.58), 0.58, 0.86, 0.0, 0.24, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", rust, fb, (0.16, 0.068, 0.032, 1.0), a_sock=col_s)
-        col_s = MV.mix_n(nt, "RGBA", salt, fb, (0.46, 0.49, 0.53, 1.0), a_sock=col_s)
-        MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.22)))
-        spec_lvl = 0.48
+        # Authentic US Navy Haze Grey (FED-STD-595 #26270) marine enamel: subtle vertical salt streaks & faint grime (ZERO rusty bark!)
+        vvec = MV.obj_vec(nt, coord_obj, (0.45, 0.45, 0.12))
+        grime = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.4, 0.30, 3.8, detail=5.0, rough=0.58), 0.62, 0.88, 0.0, 0.10, "SMOOTHSTEP")
+        salt = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 2.0, 0.28, 5.2, detail=4.0, rough=0.56), 0.60, 0.88, 0.0, 0.12, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", grime, fb, (0.14, 0.15, 0.17, 1.0), a_sock=col_s)
+        col_s = MV.mix_n(nt, "RGBA", salt, fb, (0.58, 0.62, 0.66, 1.0), a_sock=col_s)
+        MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.28)))
+        spec_lvl = 0.44
     else:
         MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.18)))
 
@@ -178,13 +178,20 @@ def _build_deck_nonskid_uv() -> bpy.types.Material:
 
 
 def _build_canopy_glass() -> bpy.types.Material:
-    """Sleek smoked gold-iridescent fighter canopy (`Base (0.08,0.06,0.03)` + warm amber Fresnel `(0.75,0.52,0.16)`)."""
-    mat, nt, bsdf, out = MV.new_mat("Mat_Cat_CanopyGlass", principled=True)
+    """Clean blown gold-smoke tinted fighter canopy (thin optical Fresnel + LightPath.Is Shadow Ray -> Transparent)."""
+    mat, nt, out = MV.new_mat("Mat_Cat_CanopyGlass")
+    tr_tint = nt.nodes.new("ShaderNodeBsdfTransparent")
+    tr_tint.inputs["Color"].default_value = (0.72, 0.64, 0.46, 1.0)
+    gl = nt.nodes.new("ShaderNodeBsdfGlossy")
+    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value = (1.0, 0.86, 0.56, 1.0), 0.016
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.32
-    nt.links.new(MV.mix_n(nt, "RGBA", lw.outputs["Fresnel"], (0.08, 0.06, 0.03, 1.0), (0.75, 0.52, 0.16, 1.0)), bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Roughness",), 0.02), (("Metallic",), 0.22), (("IOR",), 1.54), (("Transmission Weight", "Transmission"), 0.58), (("Specular IOR Level", "Specular"), 0.72), (("Specular Tint",), (0.85, 0.62, 0.22, 1.0)), (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.015), (("Coat Tint",), (0.95, 0.76, 0.32, 1.0))))
-    MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
+    lw.inputs["Blend"].default_value = 0.20
+    refl = MV.map_range(nt, lw.outputs["Fresnel"], 0.0, 1.0, 0.07, 0.68, "SMOOTHSTEP")
+    ms = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(refl, ms.inputs["Fac"])
+    nt.links.new(tr_tint.outputs["BSDF"], ms.inputs[1])
+    nt.links.new(gl.outputs["BSDF"], ms.inputs[2])
+    MV.shadow_bypass(nt, ms.outputs["Shader"], out)
     return mat
 
 
@@ -311,11 +318,11 @@ _SOLID_SPECS: tuple[tuple[Any, ...], ...] = (
     ("deck_stripe_white", "Mat_Cat_DeckStripeWhite", 0.45, ("ambientcg", "Asphalt033"), None, (0.86, 0.87, 0.88, 1.0), (0.74, 0.76, 0.78, 1.0), (0.45, 0.46, 0.48, 1.0), (0.70, 0.88), 0.02, 0.26, 0.0, 0.0, 0.18, True),
     ("deck_stripe_yellow", "Mat_Cat_DeckStripeYellow", 0.45, ("ambientcg", "Asphalt033"), None, (0.92, 0.66, 0.07, 1.0), (0.78, 0.54, 0.05, 1.0), (0.44, 0.36, 0.14, 1.0), (0.68, 0.86), 0.02, 0.26, 0.0, 0.0, 0.18, True),
     ("deck_stripe_red", "Mat_Cat_DeckStripeRed", 0.45, ("ambientcg", "Asphalt033"), None, (0.74, 0.10, 0.07, 1.0), (0.54, 0.08, 0.05, 1.0), (0.36, 0.14, 0.12, 1.0), (0.68, 0.86), 0.02, 0.26, 0.0, 0.0, 0.18, True),
-    ("carrier_hull_grey", "Mat_Cat_CarrierHullGrey", 0.35, ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal009"), (0.24, 0.27, 0.31, 1.0), (0.21, 0.24, 0.28, 1.0), (0.40, 0.43, 0.48, 1.0), (0.50, 0.72), 0.32, 0.32, 0.16, 0.0, 0.22, False),
+    ("carrier_hull_grey", "Mat_Cat_CarrierHullGrey", 0.55, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.44, 0.48, 0.53, 1.0), (0.36, 0.40, 0.45, 1.0), (0.58, 0.62, 0.67, 1.0), (0.56, 0.74), 0.14, 0.14, 0.10, 0.0, 0.14, False),
     ("carrier_hull_red", "Mat_Cat_CarrierHullRed", 0.30, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.34, 0.075, 0.055, 1.0), (0.30, 0.06, 0.045, 1.0), (0.42, 0.18, 0.15, 1.0), (0.52, 0.74), 0.16, 0.20, 0.10, 0.0, 0.16, False),
-    ("island_radar_panel", "Mat_Cat_IslandRadarPanel", 0.35, ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal009"), (0.18, 0.21, 0.25, 1.0), (0.15, 0.18, 0.22, 1.0), (0.36, 0.40, 0.46, 1.0), (0.48, 0.70), 0.36, 0.32, 0.16, 0.0, 0.20, False),
+    ("island_radar_panel", "Mat_Cat_IslandRadarPanel", 0.55, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.31, 0.35, 0.40, 1.0), (0.25, 0.29, 0.34, 1.0), (0.46, 0.50, 0.56, 1.0), (0.52, 0.70), 0.20, 0.16, 0.12, 0.0, 0.14, False),
     ("island_window_frame", "Mat_Cat_IslandWindowFrame", 0.80, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.09, 0.10, 0.12, 1.0), (0.032, 0.036, 0.044, 1.0), (0.18, 0.20, 0.22, 1.0), (0.58, 0.76), 0.55, 0.16, 0.10, 0.0, 0.12, False),
-    ("island_spy1_face", "Mat_Cat_IslandSpy1Face", 0.35, ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal009"), (0.28, 0.31, 0.36, 1.0), (0.24, 0.27, 0.32, 1.0), (0.44, 0.48, 0.54, 1.0), (0.50, 0.68), 0.28, 0.30, 0.14, 0.0, 0.18, False),
+    ("island_spy1_face", "Mat_Cat_IslandSpy1Face", 0.55, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.52, 0.56, 0.61, 1.0), (0.42, 0.46, 0.51, 1.0), (0.62, 0.66, 0.71, 1.0), (0.48, 0.64), 0.16, 0.14, 0.10, 0.0, 0.14, False),
     ("satcom_radome_white", "Mat_Cat_SatcomRadomeWhite", 0.60, ("ambientcg", "Metal049A"), None, (0.78, 0.80, 0.82, 1.0), (0.74, 0.76, 0.78, 1.0), (0.86, 0.88, 0.90, 1.0), (0.36, 0.52), 0.04, 0.08, 0.0, 0.16, 0.08, False),
     ("trough_bulkhead", "Mat_Cat_TroughBulkhead", 0.36, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.085, 0.108, 0.142, 1.0), (0.062, 0.082, 0.112, 1.0), (0.28, 0.32, 0.38, 1.0), (0.46, 0.66), 0.68, 0.22, 0.22, 0.0, 0.18, True),
     ("trough_catwalk_grate", "Mat_Cat_TroughCatwalkGrate", 1.35, ("ambientcg", "DiamondPlate001"), ("ambientcg", "Metal009"), (0.075, 0.084, 0.098, 1.0), (0.032, 0.036, 0.044, 1.0), (0.20, 0.22, 0.24, 1.0), (0.54, 0.74), 0.56, 0.50, 0.20, 0.0, 0.18, True),

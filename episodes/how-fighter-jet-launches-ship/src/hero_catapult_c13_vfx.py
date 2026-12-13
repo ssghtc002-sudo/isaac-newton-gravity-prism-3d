@@ -175,10 +175,40 @@ def _build_c13_cylinders(col: Any, mats: dict[str, Any], root: Any) -> dict[str,
     return {"cyl_root": cyl_root, "cyl_cover": cov}
 
 
+def _make_machined_lance(col: Any, name: str, sy: float, ch_m: Any, st_m: Any, parent: Any) -> Any:
+    """Precision CNC stepped chrome water-brake arrest lance (flange collar + grooved barrel + tapered spear nose)."""
+    bm, segs = bmesh.new(), 32
+    prof = (
+        (0.502, 0.192, 0), (0.575, 0.192, 0), (0.585, 0.152, 0), (0.640, 0.152, 0),
+        (0.650, 0.136, 1), (0.680, 0.136, 1), (0.690, 0.150, 0), (0.745, 0.150, 0),
+        (0.755, 0.134, 1), (0.785, 0.134, 1), (0.795, 0.146, 0), (0.880, 0.136, 0),
+        (1.080, 0.104, 0), (1.300, 0.068, 0), (1.460, 0.044, 0), (1.530, 0.030, 0), (1.560, 0.014, 0),
+    )
+    rings = []
+    for x, r, _ in prof:
+        rings.append([bm.verts.new((x, sy + r * math.cos(2.0 * math.pi * j / segs), C.CYL_Z + r * math.sin(2.0 * math.pi * j / segs))) for j in range(segs)])
+    for i in range(len(prof) - 1):
+        mi = prof[i][2]
+        for j in range(segs):
+            jn = (j + 1) % segs
+            bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn])).material_index = mi
+    bm.faces.new(list(reversed(rings[0]))).material_index = 0
+    bm.faces.new(rings[-1]).material_index = 0
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    me = bpy.data.meshes.new(f"{name}_Mesh")
+    me.materials.append(ch_m); me.materials.append(st_m)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    obj = bpy.data.objects.new(name, me)
+    es = obj.modifiers.new("Lance_EdgeSplit", "EDGE_SPLIT")
+    es.use_edge_angle, es.split_angle = True, math.radians(38.0)
+    return _link(col, obj, parent)
+
+
 def _build_pistons_and_water_brake(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Twin reciprocating chrome pistons, chamfered CNC cross-yoke, arched slot seal, bolted bow transition & sealed water-brake."""
+    """Twin reciprocating chrome pistons, CNC cross-yoke, machined ribbed water-brake cylinder, choke baffles & chrome lance."""
     p_root = _link(col, bpy.data.objects.new("Hero_C13_Pistons_Root", None), root)
-    ch_m, st_m = mats["piston_chrome"], mats["shuttle_forged_steel"]
+    ch_m, st_m, br_m = mats["piston_chrome"], mats["shuttle_forged_steel"], mats["brass_valve"]
 
     spears: list[Any] = []
     for side, sy in (("L", C.CYL_Y_OFFSET), ("R", -C.CYL_Y_OFFSET)):
@@ -186,12 +216,11 @@ def _build_pistons_and_water_brake(col: Any, mats: dict[str, Any], root: Any) ->
         for rx in (-0.56, -0.34, -0.12, 0.08):
             _make_cyl(col, f"Hero_Piston_Ring_{side}_{int((rx+1)*100)}", (rx - 0.022, sy, C.CYL_Z), (rx + 0.022, sy, C.CYL_Z), _R_IN - 0.003, _R_IN - 0.003, st_m, p_root, segs=32)
         _make_box(col, f"Hero_Piston_SlotKey_{side}", (0.14, 0.56, sy - 0.028, sy + 0.028, -0.601, -0.478), st_m, p_root, bevel_w=0.005)
-        _make_seal_arch_strip(col, f"Hero_Piston_SealArch_{side}", sy, mats["brass_valve"], p_root)
+        _make_seal_arch_strip(col, f"Hero_Piston_SealArch_{side}", sy, br_m, p_root)
         _make_box(col, f"Hero_Yoke_ClampCap_{side}", (0.12, 0.64, sy - 0.085, sy + 0.085, -0.485, -0.328), mats["cyl_outer_steel"], p_root, bevel_w=0.010)
         for bx in (0.20, 0.56):
             _make_cyl(col, f"Hero_Yoke_Bolt_{side}_{int(bx*100)}", (bx, sy, -0.328), (bx, sy, -0.304), 0.016, 0.016, ch_m, p_root, segs=6)
-        spears.append(_make_cyl(col, f"Hero_WaterBrake_Spear_{side}", (0.502, sy, C.CYL_Z), (1.56, sy, C.CYL_Z), 0.145, 0.042, ch_m, p_root, segs=28))
-    # Chamfered CNC cross-yoke bridge with angled structural ribs uniting both twin pistons to deck shuttle
+        spears.append(_make_machined_lance(col, f"Hero_WaterBrake_Spear_{side}", sy, ch_m, st_m, p_root))
     _make_box(col, "Hero_Piston_YokeBridge", (0.15, 0.61, -C.CYL_Y_OFFSET - 0.05, C.CYL_Y_OFFSET + 0.05, -0.475, -0.345), st_m, p_root, bevel_w=0.016)
     _make_box(col, "Hero_Piston_YokeWebFwd", (0.56, 0.62, -C.CYL_Y_OFFSET + 0.08, C.CYL_Y_OFFSET - 0.08, -0.495, -0.335), mats["cutaway_section_steel"], p_root, bevel_w=0.008)
     _make_box(col, "Hero_Piston_YokeWebAft", (0.14, 0.20, -C.CYL_Y_OFFSET + 0.08, C.CYL_Y_OFFSET - 0.08, -0.495, -0.335), mats["cutaway_section_steel"], p_root, bevel_w=0.008)
@@ -203,16 +232,24 @@ def _build_pistons_and_water_brake(col: Any, mats: dict[str, Any], root: Any) ->
     wb_root = _link(col, bpy.data.objects.new("Hero_WaterBrake_Root", None), root)
     m3 = (mats["cyl_outer_steel"], mats["cyl_bore_stainless"], mats["cutaway_section_steel"])
     fl_m3 = (st_m, st_m, mats["cutaway_section_steel"])
+    wat_m3 = (mats["water_brake_water"], mats["water_brake_water"], mats["water_brake_water"])
     wb_ro = _R_OUT + 0.056
+    wb_cut = ((100.0, 122.0), (242.0, 440.0))
     _make_arc_tube(col, "Hero_WaterBrake_CylFar", _WB_X0, _WB_X1, C.CYL_Y_OFFSET, C.CYL_Z, _R_IN + 0.008, wb_ro, ((100.0, 440.0),), m3, wb_root)
-    wb_near = _make_arc_tube(col, "Hero_WaterBrake_CylNear", _WB_X0 + 0.08, _WB_X1, -C.CYL_Y_OFFSET, C.CYL_Z, _R_IN + 0.008, wb_ro, ((100.0, 128.0), (236.0, 440.0)), m3, wb_root)
+    wb_near = _make_arc_tube(col, "Hero_WaterBrake_CylNear", _WB_X0 + 0.08, _WB_X1, -C.CYL_Y_OFFSET, C.CYL_Z, _R_IN + 0.008, wb_ro, wb_cut, m3, wb_root, segs=32)
     if wb_near.modifiers.get("CNC_Bevel"):
-        wb_near.modifiers["CNC_Bevel"].width, wb_near.modifiers["CNC_Bevel"].segments = 0.007, 3
-    # Seal bow water-brake cutaway cover during f<=1810 and f>=1911 (ZERO exposed water tube at f=1955!)
-    wb_cov = _make_arc_tube(col, "Hero_WaterBrake_CutawayCover", _WB_X0 + 0.08, _WB_X1, -C.CYL_Y_OFFSET, C.CYL_Z, _R_IN + 0.008, wb_ro, ((128.0, 236.0),), m3, wb_root)
+        wb_near.modifiers["CNC_Bevel"].width, wb_near.modifiers["CNC_Bevel"].segments = 0.006, 3
+    wb_cov = _make_arc_tube(col, "Hero_WaterBrake_CutawayCover", _WB_X0 + 0.08, _WB_X1, -C.CYL_Y_OFFSET, C.CYL_Z, _R_IN + 0.008, wb_ro, ((122.0, 242.0),), m3, wb_root)
     SA.keyframe_visibility(wb_cov, ((1, 1810), (1911, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
 
-    # Heavy bolted steel transition collar flanges cleanly uniting Hero_C13_CylNear_Fwd into Hero_WaterBrake_CylNear
+    # Machined CNC stiffening rib collars & internal tapered hydraulic choke baffle rings inside cutaway
+    for ri, rx in enumerate((89.08, 89.64, 90.20, 90.76, 91.24)):
+        _make_arc_tube(col, f"Hero_WB_RibNear_{ri}", rx - 0.036, rx + 0.036, -C.CYL_Y_OFFSET, C.CYL_Z, wb_ro - 0.004, wb_ro + 0.036, wb_cut, fl_m3, wb_root, segs=28)
+        _make_arc_tube(col, f"Hero_WB_RibFar_{ri}", rx - 0.036, rx + 0.036, C.CYL_Y_OFFSET, C.CYL_Z, wb_ro - 0.004, wb_ro + 0.036, ((100.0, 440.0),), fl_m3, wb_root, segs=24)
+    for bi, (bx, r_choke) in enumerate(((89.55, 0.192), (90.05, 0.172), (90.55, 0.148), (91.02, 0.122))):
+        _make_arc_tube(col, f"Hero_WB_ChokeBaffle_{bi}", bx - 0.028, bx + 0.028, -C.CYL_Y_OFFSET, C.CYL_Z, r_choke, _R_IN + 0.006, wb_cut, fl_m3, wb_root, segs=28)
+
+    # Heavy bolted steel transition collar flanges + bolted stepped CNC end caps with brass bleed manifolds
     _make_box(col, "Hero_WaterBrake_FlangePedestal", (_WB_X0 - 0.14, _WB_X0 + 0.14, -0.82, 0.82, _FLOOR_Z, C.CYL_Z - wb_ro - 0.01), st_m, wb_root, bevel_w=0.012)
     for side, sy in (("L", C.CYL_Y_OFFSET), ("R", -C.CYL_Y_OFFSET)):
         _make_arc_tube(col, f"Hero_WaterBrake_TransitionFlange_{side}", _WB_X0 - 0.09, _WB_X0 + 0.09, sy, C.CYL_Z, _R_IN + 0.006, wb_ro + 0.055, ((100.0, 440.0),), fl_m3, wb_root, segs=24)
@@ -220,33 +257,30 @@ def _build_pistons_and_water_brake(col: Any, mats: dict[str, Any], root: Any) ->
             th = math.radians(115.0 + bi * 31.0)
             by, bz = sy + (wb_ro + 0.028) * math.cos(th), C.CYL_Z + (wb_ro + 0.028) * math.sin(th)
             _make_cyl(col, f"Hero_WB_FlangeBolt_{side}_{bi:02d}", (_WB_X0 - 0.125, by, bz), (_WB_X0 + 0.125, by, bz), 0.016, 0.016, ch_m, wb_root, segs=6)
-        _make_cyl(col, f"Hero_WaterBrake_EndCap_{side}", (_WB_X1 + 0.002, sy, C.CYL_Z), (_WB_X1 + 0.14, sy, C.CYL_Z), wb_ro + 0.025, wb_ro + 0.025, st_m, wb_root, segs=28)
-        wat = _make_cyl(col, f"Hero_WaterBrake_Water_{side}", (_WB_X0 + 0.08, sy, C.CYL_Z), (_WB_X1 - 0.005, sy, C.CYL_Z), _R_IN - 0.002, _R_IN - 0.002, mats["water_brake_water"], wb_root, segs=28)
+        _make_cyl(col, f"Hero_WaterBrake_EndCap_{side}", (_WB_X1 + 0.002, sy, C.CYL_Z), (_WB_X1 + 0.10, sy, C.CYL_Z), wb_ro + 0.028, wb_ro + 0.018, st_m, wb_root, segs=28)
+        _make_cyl(col, f"Hero_WB_EndBoss_{side}", (_WB_X1 + 0.098, sy, C.CYL_Z), (_WB_X1 + 0.16, sy, C.CYL_Z), 0.14, 0.11, mats["cyl_outer_steel"], wb_root, segs=24)
+        _make_cyl(col, f"Hero_WB_BleedValve_{side}", (_WB_X1 + 0.155, sy, C.CYL_Z), (_WB_X1 + 0.22, sy, C.CYL_Z), 0.048, 0.048, br_m, wb_root, segs=16)
+        for ei in range(8):
+            eth = math.radians(ei * 45.0)
+            ey, ez = sy + (wb_ro - 0.03) * math.cos(eth), C.CYL_Z + (wb_ro - 0.03) * math.sin(eth)
+            _make_cyl(col, f"Hero_WB_CapBolt_{side}_{ei}", (_WB_X1 + 0.08, ey, ez), (_WB_X1 + 0.125, ey, ez), 0.015, 0.015, ch_m, wb_root, segs=6)
+        # Glowing cyan pressurized hydraulic fluid lining cutaway bore (open on -Y so chrome lance reads razor-sharp!)
+        wat = _make_arc_tube(col, f"Hero_WaterBrake_Water_{side}", _WB_X0 + 0.09, _WB_X1 - 0.006, sy, C.CYL_Z, _R_IN - 0.022, _R_IN - 0.002, ((242.0, 482.0),) if side == "R" else ((0.0, 360.0),), wat_m3, wb_root, segs=28)
         wat.visible_shadow = False
         SA.keyframe_visibility(wat, ((1811, 1910),), total_frames=C.TOTAL_FRAMES)
 
-    # Crisp white cavitation bubble collar & turbulent foam clouds trailing chrome spear tip inside pressurized brake water
-    cav_puffs: list[Any] = []
-    for ci, (cx_off, rad_c, rx_c, sd) in enumerate(((1.56, 0.12, 0.24, 1.3), (1.28, 0.16, 0.28, 2.7), (0.98, 0.18, 0.30, 4.1), (0.72, 0.17, 0.26, 5.9)), start=1):
-        cf = SVFX.make_soft_steam_puff(col, f"Hero_WaterBrake_Cavitation_{ci}", rx_c, rad_c, rad_c, mats["water_brake_spray"], p_root, (cx_off, -C.CYL_Y_OFFSET, C.CYL_Z), seed=sd)
-        SA.keyframe_visibility(cf, ((1850, 1910),), total_frames=C.TOTAL_FRAMES)
-        cav_puffs.append(cf)
-    for fi in range(1850, 1911, 3):
-        wb_i = C.water_brake_intensity(float(fi))
-        for k, cf in enumerate(cav_puffs):
-            cs = 0.25 + 0.85 * wb_i * (0.92 + 0.08 * math.sin(fi * 0.7 + k))
-            cf.scale = (cs, cs, cs)
-            cf.keyframe_insert("scale", frame=fi)
+    # Glowing pressurized hydraulic core glow ring tracking the lance tip inside the cutaway bore
+    glow_ring = _make_cyl(col, "Hero_WaterBrake_PressureCore", (0.86, -C.CYL_Y_OFFSET, C.CYL_Z), (1.58, -C.CYL_Y_OFFSET, C.CYL_Z), 0.178, 0.095, mats["water_brake_water"], p_root, segs=28)
+    glow_ring.visible_shadow = False
+    SA.keyframe_visibility(glow_ring, ((1850, 1910),), total_frames=C.TOTAL_FRAMES)
 
-    # Compact bright white bow hydraulic water-brake spray (~40% reduced scale so chrome spear entering cylinder reads sharp)
+    # Crisp high-key white-cyan hydraulic blowback spray erupting aft/upward from water-brake mouth (zero lance occlusion!)
     sprays: list[Any] = []
     for idx, (loc, rot_d, ln, r0, r1) in enumerate((
-        ((89.30, -0.36, -0.46), (0.0, -44.0, -8.0), 1.9, 0.07, 0.42),
-        ((89.45,  0.36, -0.46), (0.0, -48.0, 12.0), 1.8, 0.07, 0.40),
-        ((89.80,  0.00, -0.10), (0.0, -32.0,  2.0), 2.3, 0.09, 0.60),
-        ((90.05, -0.22, -0.28), (0.0, -54.0, -14.0), 1.7, 0.07, 0.38),
-        ((90.25,  0.22, -0.34), (0.0, -58.0, 14.0), 1.7, 0.07, 0.38),
-        ((90.50,  0.00, -0.42), (0.0, -24.0,  0.0), 2.1, 0.08, 0.50),
+        ((89.30, -0.38, -0.46), (0.0, -52.0, -14.0), 1.65, 0.06, 0.34),
+        ((89.40,  0.38, -0.46), (0.0, -54.0,  14.0), 1.60, 0.06, 0.32),
+        ((89.65,  0.00, -0.18), (0.0, -40.0,   0.0), 1.90, 0.08, 0.46),
+        ((89.95,  0.22, -0.34), (0.0, -60.0,  16.0), 1.55, 0.06, 0.32),
     ), start=1):
         sp_o = SVFX.make_wispy_shell(col, f"Hero_WaterBrake_Spray_{idx}", ln, r0, r1, mats["water_brake_spray"], wb_root, loc, amp=0.14, seed=idx * 2.1)
         sp_o.rotation_euler = Euler(tuple(math.radians(a) for a in rot_d), "XYZ")
@@ -255,9 +289,9 @@ def _build_pistons_and_water_brake(col: Any, mats: dict[str, Any], root: Any) ->
     for fi in range(1850, 2006, 3):
         wb_i = C.water_brake_intensity(float(fi))
         for sp_o in sprays:
-            sp_o.scale = (0.16 + 0.62 * wb_i, 0.22 + 0.56 * wb_i, 0.22 + 0.56 * wb_i)
+            sp_o.scale = (0.18 + 0.62 * wb_i, 0.24 + 0.56 * wb_i, 0.24 + 0.56 * wb_i)
             sp_o.keyframe_insert("scale", frame=fi)
-    return {"pistons_root": p_root, "spears": spears, "water_brake_root": wb_root, "sprays": sprays, "cavitation": cav_puffs}
+    return {"pistons_root": p_root, "spears": spears, "water_brake_root": wb_root, "sprays": sprays, "cavitation": [glow_ring]}
 
 
 def build_hero_c13_and_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:

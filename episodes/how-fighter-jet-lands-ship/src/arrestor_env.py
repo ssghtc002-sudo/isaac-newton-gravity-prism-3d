@@ -112,18 +112,20 @@ def _build_ocean_and_wake(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_belowdeck_mk7_room(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """Build open-top/open-cam-side Below-Deck Mk 7 Bay + connected hydraulic accumulators & manifold piping."""
+    """Build watertight 4-wall Below-Deck Mk 7 Bay + I-beam cutaway girders, right-floor catwalk & connected piping."""
     blk, flr, mach = mats.get("bulkhead_steel"), mats.get("catwalk_treadplate"), mats.get("mk7_navy_machinery")
-    x0, x1, y0, y1, z0, z1 = 11.5, 39.0, -6.20, 5.80, C.MK7_FLOOR_Z, C.MK7_CEIL_Z
+    x0, x1, y0, y1, z0 = 11.5, 39.0, -7.60, 5.80, C.MK7_FLOOR_Z
     parts: list[Any] = [
         _make_box(col, "Env_Mk7Room_Floor", x0, x1, y0, y1, z0 - 0.25, z0, flr, 0.55),
         _make_box(col, "Env_Mk7Room_Wall_BackPosY", x0, x1, y1, y1 + 0.35, z0 - 0.25, C.DECK_Z - 0.40, blk, 0.25),
-        _make_box(col, "Env_Mk7Room_Wall_AftNegX", x0 - 0.35, x0, 0.60, y1 + 0.35, z0 - 0.25, z1, blk, 0.25),
+        _make_box(col, "Env_Mk7Room_Wall_StbdNegY", x0, x1, y0 - 0.35, y0, z0 - 0.25, C.DECK_Z - 0.40, blk, 0.25),
+        _make_box(col, "Env_Mk7Room_Wall_AftNegX", x0 - 0.35, x0, y0, y1 + 0.35, z0 - 0.25, C.DECK_Z - 0.40, blk, 0.25),
         _make_box(col, "Env_Mk7Room_Wall_FwdPosX", x1, x1 + 0.35, y0, y1 + 0.35, z0 - 0.25, C.DECK_Z - 0.40, blk, 0.25),
         _make_box(col, "Env_Mk7Room_MachineryPlinth", 16.2, 34.2, -0.95, 0.95, z0, -5.05, mach, 0.45),
         _make_box(col, "Env_Mk7Room_PlinthRail_L", 16.4, 34.0, -1.02, -0.84, -5.08, -4.94, mats.get("mk7_sheave_castiron"), 0.8),
         _make_box(col, "Env_Mk7Room_PlinthRail_R", 16.4, 34.0, 0.84, 1.02, -5.08, -4.94, mats.get("mk7_sheave_castiron"), 0.8),
         *EP.build_mk7_connected_piping(col, mats),
+        *EP.build_mk7_floor_and_girders(col, mats),
     ]
     for idx, rx in enumerate(range(13, 39, 4)):
         fx = float(rx)
@@ -188,8 +190,9 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
                 wvs = [mw @ v.co for v in f.verts]
                 xs, ys, zs = [v.x for v in wvs], [v.y for v in wvs], [v.z for v in wvs]
                 ov_bay = (max(xs) >= 8.0 and min(xs) <= 44.0 and max(ys) >= -16.0 and min(ys) <= 8.0 and max(zs) >= -7.0)
-                if max(zs) > -2.40 or ov_bay or max(xs) > 246.0:
-                    dead.append(f)  # Strip all upper CVN-78 deck/bow mound polygons; solid steel slab + freeboard own Z>-2.4m!
+                out_hull = (min(ys) < -14.0 or max(ys) > 53.6 or min(xs) < -31.0 or max(xs) > 245.5)
+                if max(zs) > -2.50 or ov_bay or out_hull:
+                    dead.append(f)  # Strip upper deck/bow mound & protruding faceted CVN-78 sponson triangles!
             if dead:
                 bmesh.ops.delete(bm_h, geom=dead, context="FACES"); bm_h.to_mesh(m.data)
             bm_h.free()
@@ -251,7 +254,7 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
 
     # Inline red gate valves mounted DIRECTLY ON connected manifold steel pipes (ZERO floating floor valves!)
     valves = _place_glb_group(col, "mk7_hydraulic_gate_valve.glb", (
-        ("Env_Mk7_InlineValve_Aft", (18.35, 1.35, -4.18), (0.0, 0.0, 90.0), 1.35),
+        ("Env_Mk7_InlineValve_Aft", (17.58, 1.45, -3.85), (0.0, 0.0, 90.0), 1.35),
         ("Env_Mk7_InlineValve_Fwd", (24.65, 1.35, -5.28), (0.0, 0.0, 90.0), 1.35),
     ), ground_z0=False)
     for root in valves:
@@ -272,10 +275,10 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
         "belowdeck_pipes": _place_glb_group(col, "belowdeck_industrial_pipes.glb", (
             ("Env_Mk7_Pipes_Back01", (15.8, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
             ("Env_Mk7_Pipes_Back02", (21.0, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_Back03", (26.4, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_Back04", (31.8, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
+            ("Env_Mk7_Pipes_Back03", (27.6, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
+            ("Env_Mk7_Pipes_Back04", (32.4, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
             ("Env_Mk7_Pipes_High01", (21.5, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
-            ("Env_Mk7_Pipes_High02", (29.5, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
+            ("Env_Mk7_Pipes_High02", (29.8, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
         )),
         "belowdeck_valves": valves,
         "belowdeck_gauges": _place_glb_group(col, "mk7_pressure_gauge.glb", (
@@ -302,7 +305,7 @@ def _create_area(col: Any, name: str, loc: VEC3, tgt: VEC3, energy: float, color
 
 
 def _build_lights(col: Any) -> dict[str, Any]:
-    """Mode C golden sun + maritime deck specular fills & bright glossy below-deck Mk 7 hero rig (`visible_glossy=True`)."""
+    """Mode C golden sun + maritime deck fills & dramatic Mode D 2900K tungsten pools + cool steel rim in Mk 7 bay."""
     sun_d = bpy.data.lights.new("Light_Carrier_GoldenSun", type="SUN")
     sun_d.energy, sun_d.color, sun_d.angle = 6.8, (1.0, 0.88, 0.68), math.radians(1.0)
     sun_o = bpy.data.objects.new("Light_Carrier_GoldenSun", sun_d)
@@ -314,16 +317,16 @@ def _build_lights(col: Any) -> dict[str, Any]:
         "deck_up_bounce": _create_area(col, "Light_Deck_UpBounce", (32.5, -9.0, 0.40), (32.5, 0.0, 2.2), 1450.0, (0.86, 0.91, 0.98), 85.0, 135.0, 0.22, False, 2.4),
         "stop_golden_fill": _create_area(col, "Light_Stop_GoldenFill", (124.0, -16.0, 14.0), (126.0, 0.0, 1.2), 1100.0, (1.0, 0.88, 0.72), 12.0, 110.0, 0.52, True),
         "stop_up_bounce": _create_area(col, "Light_Stop_UpBounce", (126.0, -9.0, 0.40), (126.0, 0.0, 2.2), 780.0, (0.88, 0.90, 0.95), 32.0, 135.0, 0.18, False, 2.4),
-        # High-output glossy below-deck Mk 7 lighting so chrome ram, cutaway barrel & spinning sheaves gleam through X-ray deck
-        "mk7_xray_hero_rim": _create_area(col, "Light_Mk7_XRayHeroRim", (24.5, -2.6, -1.35), (24.5, 0.0, C.MK7_Z), 950.0, (0.86, 0.94, 1.0), 12.0, 115.0, 0.92, True, 2.6),
-        "mk7_warm_key_1": _create_area(col, "Light_Mk7_WarmKey_Cyl", (19.5, -2.30, -2.15), (20.5, 0.0, C.MK7_Z), 760.0, (1.0, 0.78, 0.44), 2.40, 96.0, 0.88, True),
-        "mk7_warm_key_2": _create_area(col, "Light_Mk7_WarmKey_Mid", (25.2, -2.30, -2.15), (25.4, 0.0, C.MK7_Z), 780.0, (1.0, 0.78, 0.44), 2.40, 96.0, 0.88, True),
-        "mk7_warm_key_3": _create_area(col, "Light_Mk7_WarmKey_Sheave", (30.5, -2.30, -2.15), (29.5, 0.0, C.MK7_Z), 720.0, (1.0, 0.78, 0.44), 2.40, 96.0, 0.88, True),
-        "mk7_cool_rim_1": _create_area(col, "Light_Mk7_CoolRim_Cyl", (21.5, 3.65, -2.85), (21.5, 0.0, C.MK7_Z), 520.0, (0.50, 0.82, 1.0), 2.60, 110.0, 0.92, True),
-        "mk7_cool_rim_2": _create_area(col, "Light_Mk7_CoolRim_Sheave", (29.2, 3.65, -2.85), (28.5, 0.0, C.MK7_Z), 520.0, (0.50, 0.82, 1.0), 2.60, 110.0, 0.92, True),
-        "mk7_cutaway_fill": _create_area(col, "Light_Mk7_CutawayFill", (21.2, -3.10, -3.75), (21.2, 0.0, C.MK7_Z), 420.0, (1.0, 0.86, 0.64), 2.20, 102.0, 0.84, True),
-        "mk7_catwalk_bounce": _create_area(col, "Light_Mk7_CatwalkBounce", (24.5, -2.8, -1.85), (24.5, 0.4, -6.1), 640.0, (0.78, 0.88, 1.0), 14.0, 140.0, 0.25, True, 5.0),
-        "mk7_backwall_wash": _create_area(col, "Light_Mk7_BackwallWash", (24.0, 1.4, -3.15), (24.0, 5.4, -4.3), 680.0, (0.98, 0.84, 0.66), 14.0, 140.0, 0.30, True, 3.2),
+        # Dramatic Mode D 2900K tungsten pools + cool steel rim (flat wash bounces strictly <= 160W!)
+        "mk7_xray_hero_rim": _create_area(col, "Light_Mk7_XRayHeroRim", (24.5, -2.6, -1.35), (24.5, 0.0, C.MK7_Z), 620.0, (0.62, 0.84, 1.0), 10.5, 92.0, 0.95, True, 2.2),
+        "mk7_warm_key_1": _create_area(col, "Light_Mk7_WarmKey_Cyl", (19.5, -2.20, -2.15), (20.5, 0.0, C.MK7_Z), 680.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
+        "mk7_warm_key_2": _create_area(col, "Light_Mk7_WarmKey_Mid", (25.2, -2.20, -2.15), (25.4, 0.0, C.MK7_Z), 700.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
+        "mk7_warm_key_3": _create_area(col, "Light_Mk7_WarmKey_Sheave", (30.5, -2.20, -2.15), (29.5, 0.0, C.MK7_Z), 640.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
+        "mk7_cool_rim_1": _create_area(col, "Light_Mk7_CoolRim_Cyl", (21.5, 3.65, -2.85), (21.5, 0.0, C.MK7_Z), 480.0, (0.42, 0.78, 1.0), 2.20, 82.0, 0.95, True),
+        "mk7_cool_rim_2": _create_area(col, "Light_Mk7_CoolRim_Sheave", (29.2, 3.65, -2.85), (28.5, 0.0, C.MK7_Z), 480.0, (0.42, 0.78, 1.0), 2.20, 82.0, 0.95, True),
+        "mk7_cutaway_fill": _create_area(col, "Light_Mk7_CutawayFill", (21.2, -3.00, -3.70), (21.2, 0.0, C.MK7_Z), 250.0, (1.0, 0.74, 0.40), 1.70, 76.0, 0.88, True),
+        "mk7_catwalk_bounce": _create_area(col, "Light_Mk7_CatwalkBounce", (24.5, -2.8, -1.85), (24.5, 0.4, -6.1), 135.0, (0.68, 0.82, 1.0), 12.0, 120.0, 0.25, True, 4.4),
+        "mk7_backwall_wash": _create_area(col, "Light_Mk7_BackwallWash", (24.0, 1.4, -3.15), (24.0, 5.4, -4.3), 145.0, (0.98, 0.76, 0.48), 12.0, 120.0, 0.30, True, 2.8),
     }
 
 

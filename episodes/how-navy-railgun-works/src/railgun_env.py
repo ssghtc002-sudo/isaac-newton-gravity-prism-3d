@@ -101,13 +101,14 @@ def _build_ocean_headland_and_fleet(col: Any, mats: dict[str, Any], root: Any) -
         ux, uy = v.co.x, v.co.y
         x = 55.0 + math.copysign(125.0 * abs(ux) + 210.0 * (abs(ux) ** 3), ux)
         y = 95.0 + math.copysign(110.0 * abs(uy) + 195.0 * (abs(uy) ** 3), uy)
-        z = C.SEA_LEVEL_Z + 0.42 * math.sin(x * 0.058 + y * 0.042) + 0.22 * math.cos(x * 0.14 - y * 0.105) + 0.09 * math.sin(x * 0.34 + y * 0.29)
+        z = C.SEA_LEVEL_Z + 0.34 * math.sin(x * 0.052 + y * 0.048) + 0.24 * math.cos(x * 0.13 - y * 0.115) + 0.11 * math.sin(x * 0.31 - y * 0.27) + 0.07 * math.cos(x * 0.44 + y * 0.38)
         v.co = Vector((x, y, z))
     for f in bm.faces:
         if f.normal.z < 0.0:
             f.normal_flip()
         for lp in f.loops:
-            lp[uv_l].uv = (lp.vert.co.x * 0.048, lp.vert.co.y * 0.048)
+            # 4x UV chop frequency (0.192 vs 0.048) eliminates zebra-striped ocean bands!
+            lp[uv_l].uv = (lp.vert.co.x * 0.192, lp.vert.co.y * 0.192)
     me_o = bpy.data.meshes.new("Env_AtlanticOcean_Mesh")
     me_o.materials.append(mats["ocean_water_uv"])
     bm.to_mesh(me_o)
@@ -144,14 +145,15 @@ def _build_ocean_headland_and_fleet(col: Any, mats: dict[str, Any], root: Any) -
         p.use_smooth = True
     headland = _link(col, bpy.data.objects.new("Env_CoastalHeadland", me_h), root)
 
+    # Relocate coastal boulders & Zumwalt escort 100% clear of barrel sightlines in f=540 (x~-45) & f=1020 (x~+52..110)!
     boulders: list[Any] = []
-    for idx, (bx, by, bz, sc, yaw) in enumerate(((-48.0, 114.0, -3.8, 3.6, 18.0), (28.0, 118.0, -4.2, 3.8, -32.0), (68.0, 112.0, -3.4, 4.6, 44.0), (114.0, 118.0, -2.9, 5.0, -55.0), (158.0, 124.0, -2.5, 4.5, 22.0), (-92.0, 126.0, -2.8, 5.0, 74.0)), start=1):
+    for idx, (bx, by, bz, sc, yaw) in enumerate(((-136.0, 128.0, -2.8, 4.8, 18.0), (-106.0, 122.0, -3.2, 4.2, -32.0), (-82.0, 118.0, -3.6, 3.8, 44.0), (104.0, 120.0, -3.0, 4.6, -55.0), (144.0, 124.0, -2.6, 4.8, 22.0), (182.0, 130.0, -2.4, 5.0, 74.0)), start=1):
         br, _ = _import_glb(col, "coastal_boulder_real.glb", f"Env_CoastalBoulder_{idx}", root)
         br.location, br.rotation_euler, br.scale = (bx, by, bz), Euler((0.0, 0.0, math.radians(yaw)), "XYZ"), (sc, sc, sc * 0.82)
         boulders.append(br)
 
     zm_root, zm_meshes = _import_glb(col, "zumwalt_railgun_destroyer.glb", "Env_Escort_Zumwalt_DDG1000", root)
-    zm_root.location = (148.0, 238.0, C.SEA_LEVEL_Z - 0.50)
+    zm_root.location = (225.0, 255.0, C.SEA_LEVEL_Z - 0.50)
     zm_root.rotation_euler = Euler((0.0, 0.0, math.radians(-16.0)), "XYZ")
     zm_root.scale = (0.76, 0.76, 0.76)
     for mo in zm_meshes:
@@ -196,23 +198,21 @@ def _build_destroyer_deck(col: Any, mats: dict[str, Any], root: Any) -> dict[str
         _make_box(col, nm, b, mt, hatch, uv_scale=0.22, bevel_w=0.008)
     for obj in [hatch, *hatch.children_recursive]:
         SA.keyframe_visibility(obj, ((1, 252), (475, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
-    # Structural deck-cutaway support bridge anchoring recessed busbar plate back into far deck during Beat 2A (f=253..474)
     bus_br = _make_box(col, "Env_CapBay_BusBridge", (-3.78, -3.12, 0.068, 1.04, -0.158, -0.002), gm, root, uv_scale=0.35, bevel_w=0.006)
     SA.keyframe_visibility(bus_br, ((253, 474),), total_frames=C.TOTAL_FRAMES)
     return {"cutaway_hatch": hatch, "superstructure": sup}
 
 
 def _build_capacitor_bay(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Below-deck 32-MJ capacitor bay enclosed cleanly down below waterline (ZERO mirror shelf below floor!)."""
+    """Below-deck 32-MJ capacitor bay with ceramic HV insulators, copper clamps, braided jumpers & cyan capacitor ribs."""
     bay = bpy.data.objects.new("Env_CapacitorBay_Root", None)
     _link(col, bay, root)
     st, fl, gm = mats["cap_bay_steel"], mats["cap_bay_floor"], mats["turret_gunmetal"]
     bf, br, ins = mats["copper_busbar_feed"], mats["copper_busbar_return"], mats["busbar_insulator"]
 
-    # Trim LowerBulkhead strictly to Y=-1.78..2.86 (flush under bay lip -> ZERO protruding mirror ledge!)
     for nm, b, mt, uvs in (
         ("Env_CapBay_Floor", (-7.10, 0.45, -1.72, 2.75, _CAP_FLOOR_Z - 0.14, _CAP_FLOOR_Z), fl, 0.42),
-        ("Env_CapBay_LowerBulkhead", (-7.24, 0.56, -1.78, 2.86, -3.60, _CAP_FLOOR_Z - 0.14), mats["busbar_insulator"], 0.22),
+        ("Env_CapBay_LowerBulkhead", (-7.24, 0.56, -1.78, 2.86, -3.60, _CAP_FLOOR_Z - 0.14), ins, 0.22),
         ("Env_CapBay_CutCoamingBot", (-7.24, 0.56, -1.80, -1.66, _CAP_FLOOR_Z - 0.18, _CAP_FLOOR_Z + 0.02), gm, 0.35),
         ("Env_CapBay_WallFar", (-7.10, 0.45, 2.62, 2.86, -3.60, -0.12), st, 0.25),
         ("Env_CapBay_WallAft", (-7.24, -7.00, -1.78, 2.86, -3.60, -0.12), st, 0.25),
@@ -247,6 +247,7 @@ def _build_capacitor_bay(col: Any, mats: dict[str, Any], root: Any) -> dict[str,
         _make_box(col, f"Env_CapBay_StandoffPost_{idx}", (cx - 0.05, cx + 0.05, 0.34, 0.48, _CAP_FLOOR_Z, -1.86), st, bay, uv_scale=0.50, bevel_w=0.004)
         _make_box(col, f"Env_CapBay_InsulatorLow_{idx}", (cx - 0.065, cx + 0.065, 0.32, 0.50, -1.86, -1.78), ins, bay, uv_scale=0.80, bevel_w=0.004)
         _make_box(col, f"Env_CapBay_InsulatorMid_{idx}", (cx - 0.065, cx + 0.065, 0.32, 0.50, -1.68, -1.24), ins, bay, uv_scale=0.80, bevel_w=0.004)
+    hv_det = SUP.build_capbay_hv_details(col, mats, bay, cap_xs, _CAP_FLOOR_Z)
 
     cab_bay, _ = _import_glb(col, "hv_control_cabinet.glb", "Env_HV_ControlCabinet_Bay", bay)
     cab_bay.location, cab_bay.rotation_euler = (-0.18, 2.02, _CAP_FLOOR_Z), Euler((0.0, 0.0, math.radians(-18.0)), "XYZ")
@@ -259,7 +260,7 @@ def _build_capacitor_bay(col: Any, mats: dict[str, Any], root: Any) -> dict[str,
 
     for idx, lx in enumerate((-5.50, -3.65, -1.85, -0.35), start=1):
         _make_box(col, f"Env_CapBay_Lamp_{idx}", (lx - 0.14, lx + 0.14, 2.34, 2.52, -0.44, -0.30), mats["worklamp_glow"], bay)
-    return {"cap_bay_root": bay, "cap_modules": cap_mods}
+    return {"cap_bay_root": bay, "cap_modules": cap_mods, "cap_hv_details": hv_det}
 
 
 def _build_target_barge(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
@@ -279,56 +280,10 @@ def _build_target_barge(col: Any, mats: dict[str, Any], root: Any) -> dict[str, 
     return {"target_barge_root": barge, "barriers": barriers}
 
 
-def _add_area(
-    col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
-    energy: float, color: tuple[float, float, float], sx: float, sy: float, spread_deg: float, parent: Any,
-    *, hide_glossy: bool = False,
-) -> Any:
-    ld = bpy.data.lights.new(name, type="AREA")
-    ld.energy, ld.color, ld.shape, ld.size, ld.size_y, ld.spread = float(energy), color, "RECTANGLE", float(sx), float(sy), math.radians(spread_deg)
-    obj = bpy.data.objects.new(name, ld)
-    obj.location = Vector(loc)
-    d = Vector(tgt) - Vector(loc)
-    obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0, 0, 0), "XYZ")
-    obj.visible_glossy = not hide_glossy
-    return _link(col, obj, parent)
-
-
-def _build_lights(col: Any, root: Any) -> dict[str, Any]:
-    """FRONT-3/4 sunlight + sky/bay lights + dialed 18W/14W overhead bore lights (ZERO white armature blowout)."""
-    lroot = bpy.data.objects.new("Env_Lights_Root", None)
-    _link(col, lroot, root)
-    sun_d = bpy.data.lights.new("Env_Sun_Key", type="SUN")
-    sun_d.energy, sun_d.color, sun_d.angle = 4.8, (1.0, 0.96, 0.89), math.radians(0.85)
-    sun = bpy.data.objects.new("Env_Sun_Key", sun_d)
-    sun.rotation_euler = Vector((-0.42, 0.62, -0.66)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
-    _link(col, sun, lroot)
-
-    _add_area(col, "Env_Deck_SkyFill", (-1.0, -10.5, 6.2), (-0.5, 0.0, 2.1), 1050.0, (0.82, 0.91, 1.0), 12.0, 4.5, 110.0, lroot)
-    _add_area(col, "Env_Muzzle_SkyFill", (10.0, -11.5, 6.0), (5.0, 0.0, 2.1), 1200.0, (0.84, 0.92, 1.0), 11.0, 4.5, 110.0, lroot)
-    _add_area(col, "Env_Target_SkyFill", (33.5, -10.0, 5.8), (34.15, 0.0, 2.1), 720.0, (0.84, 0.92, 1.0), 10.0, 4.5, 110.0, lroot)
-    _add_area(col, "Env_CapBay_CoolFill", (-3.0, -4.6, -0.45), (-3.0, 1.0, -1.25), 340.0, (0.72, 0.89, 1.0), 4.8, 1.2, 115.0, lroot)
-    for idx, lx in enumerate((-5.50, -3.65, -1.85, -0.35), start=1):
-        _add_area(col, f"Env_CapBay_WarmLamp_{idx}", (lx, 2.15, -0.38), (lx, 0.60, -1.45), 250.0, (1.0, 0.78, 0.48), 1.2, 0.35, 112.0, lroot)
-
-    # Dialed overhead/grazing bore lights (`18W / 14W`) so brushed dark-mid aluminum armature & cyan B-loops stay crisp!
-    b_key = _add_area(col, "Env_Bore_KeyLight", (C.ARMATURE_START_X + 0.45, -0.95, 2.55), (C.ARMATURE_START_X + 0.16, 0.0, C.BARREL_Z), 0.0, (0.94, 0.97, 1.0), 0.80, 0.22, 52.0, lroot)
-    b_rim = _add_area(col, "Env_Bore_CopperRimLight", (C.ARMATURE_START_X - 0.18, -0.88, 1.82), (C.ARMATURE_START_X + 0.12, 0.0, C.BARREL_Z + 0.02), 0.0, (1.0, 0.72, 0.42), 0.75, 0.20, 56.0, lroot)
-    kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((C.EV["cutaway_open"] - 2, C.EV["cutaway_open"] + 28), (C.EV["lorentz_launch_slam"] - 4, C.EV["mach7_plasma_crack"] + 6)))
-    for fi in kfs:
-        pk = C.projectile_kinematics(float(fi))
-        dx = min(pk["dart_x"], C.BARREL_MUZZLE_X - 0.15)
-        cut = C.cutaway_state(float(fi)) * (1.0 if pk["dart_x"] <= C.BARREL_MUZZLE_X + 0.15 else 0.0)
-        b_key.location, b_rim.location = (dx + 0.45, -0.95, 2.55), (dx - 0.18, -0.88, 1.82)
-        b_key.data.energy, b_rim.data.energy = 18.0 * cut, 14.0 * cut
-        b_key.keyframe_insert("location", frame=fi); b_rim.keyframe_insert("location", frame=fi)
-        b_key.data.keyframe_insert("energy", frame=fi); b_rim.data.keyframe_insert("energy", frame=fi)
-    SA.set_fcurve_interp(b_key, "LINEAR", data_paths=("location",)); SA.set_fcurve_interp(b_rim, "LINEAR", data_paths=("location",))
-    return {"lights_root": lroot, "sun": sun, "bore_lights": [b_key, b_rim]}
-
-
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
     """Build Mode C coastal proving ground, destroyer foredeck, 32-MJ capacitor bay & downrange target barge."""
+    import railgun_lights as RLT
+
     world = _setup_mode_c_world()
     root = (local_roots or {}).get("env") or bpy.data.objects.new("Env_RailgunWorld_Root", None)
     _link(col, root)
@@ -339,5 +294,5 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     out.update(_build_destroyer_deck(col, mats, root))
     out.update(_build_capacitor_bay(col, mats, root))
     out.update(_build_target_barge(col, mats, root))
-    out.update(_build_lights(col, root))
+    out.update(RLT.build_lights(col, root))
     return out

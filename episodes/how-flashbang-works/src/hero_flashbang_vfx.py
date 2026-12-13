@@ -46,7 +46,7 @@ def _make_shock_arc_bm(rad: float, tube_r: float = 0.0016, arc_deg: float = 115.
     for iu in range(n_u + 1):
         s = iu / n_u
         u = C.lerp(-half, half, s)
-        taper = max(0.08, math.sin(math.pi * s) ** 0.75)
+        taper = max(0.08, max(0.0, math.sin(math.pi * s)) ** 0.75)
         rt = tube_r * taper
         # Curved wavefront bow in XZ plane, gently bowed along travel +Y
         cu, su = math.cos(u), math.sin(u)

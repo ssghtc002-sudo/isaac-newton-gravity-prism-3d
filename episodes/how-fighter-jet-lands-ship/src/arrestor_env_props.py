@@ -32,27 +32,20 @@ def _add_cyl(bm: Any, r0: float, r1: float, length: float, segs: int, loc: VEC3,
 
 def _finish_bm(col: Any, name: str, bm: Any, mat: Any, parent: Any, smooth: bool = False) -> Any:
     me = bpy.data.meshes.new(name)
-    if mat is not None:
-        me.materials.append(mat)
+    if mat is not None: me.materials.append(mat)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(me)
-    bm.free()
+    bm.to_mesh(me); bm.free()
     if smooth:
-        for p in me.polygons:
-            p.use_smooth = True
-    obj = bpy.data.objects.new(name, me)
-    col.objects.link(obj)
-    obj.parent = parent
+        for p in me.polygons: p.use_smooth = True
+    obj = bpy.data.objects.new(name, me); col.objects.link(obj); obj.parent = parent
     return obj
 
 
 def _load_bold_font() -> Any:
     for fp in FONT_CANDIDATES:
         if fp.is_file():
-            try:
-                return bpy.data.fonts.load(str(fp), check_existing=True)
-            except Exception:  # noqa: BLE001
-                continue
+            try: return bpy.data.fonts.load(str(fp), check_existing=True)
+            except Exception: continue  # noqa: BLE001
     return None
 
 
@@ -272,7 +265,7 @@ def build_carrier_freeboard_and_catwalk(col: Any, mats: dict[str, Any]) -> list[
 def build_deck_padeyes(col: Any, mats: dict[str, Any]) -> Any:
     """Build recessed circular US Navy flight-deck tie-down padeyes (star/cross pockets flush at Z=0.001..0.002m)."""
     bm = bmesh.new()
-    for px in range(-24, 145, 6):
+    for px in range(-24, 174, 6):
         fx = float(px)
         for py in (-9.6, -6.0, -2.4, 2.4, 6.0, 9.6):
             _add_cyl(bm, 0.115, 0.115, 0.0022, 12, (fx, py, 0.0012))
@@ -281,25 +274,26 @@ def build_deck_padeyes(col: Any, mats: dict[str, Any]) -> Any:
 
 
 def build_mk7_connected_piping(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """Build floor-cradled hydraulic accumulator tanks & flanged steel manifold pipes physically linked to Mk 7 cylinder."""
+    """Build floor-cradled accumulators & flanged manifold pipes routed cleanly into aft end-cap X=17.58/+Y (ZERO cutaway crossing)."""
     bm_p, bm_f, bm_b = bmesh.new(), bmesh.new(), bmesh.new()
-    # 1. Twin horizontal high-pressure accumulator tanks on steel floor cradles (Y=+2.65, X=18.6..24.4)
     for tz in (-4.95, -3.85):
         _add_cyl(bm_p, 0.36, 0.36, 5.6, 28, (21.5, 2.65, tz), (0.0, 90.0, 0.0))
         for ex in (18.7, 24.3):
             _add_cyl(bm_f, 0.40, 0.40, 0.14, 24, (ex, 2.65, tz), (0.0, 90.0, 0.0))
     for cx in (19.6, 23.4):
         _add_box(bm_f, cx - 0.16, cx + 0.16, 2.15, 3.15, -6.20, -3.85)
-    # 2. Connected flanged pipes: Mk 7 aft/fwd manifolds -> inline gate valves -> accumulators -> back wall pipes!
-    for px, py0, py1, pz in ((18.35, -0.42, 5.05, -3.85), (24.65, 0.0, 5.05, -4.95)):
+    # Aft manifold strictly along +Y at aft end-cap X=17.58 (ZERO pipes crossing cutaway bore X=18.06..24.50!)
+    for px, py0, py1, pz in ((17.58, 0.36, 5.05, -3.85), (24.65, 0.40, 5.05, -4.95)):
         _add_cyl(bm_p, 0.095, 0.095, py1 - py0, 20, (px, 0.5 * (py0 + py1), pz), (90.0, 0.0, 0.0))
-        for fy in (0.65, 1.35, 2.05, 3.25, 4.65):
+        for fy in (0.75, 1.45, 2.10, 3.25, 4.65):
             _add_cyl(bm_f, 0.145, 0.145, 0.08, 18, (px, fy, pz), (90.0, 0.0, 0.0))
-    _add_cyl(bm_p, 0.095, 0.095, 0.90, 20, (18.35, -0.42, -3.70))  # Riser connecting brass orifice valve to manifold
-    _add_cyl(bm_p, 0.095, 0.095, 0.85, 20, (24.65, 0.0, -4.58))    # Drop connecting Mk 7 fwd gland cap to return pipe
-    _add_cyl(bm_p, 0.085, 0.085, 1.25, 18, (18.35, 2.65, -4.40))   # Accumulator crossover riser
-    _add_cyl(bm_p, 0.085, 0.085, 1.25, 18, (24.65, 2.65, -4.40))   # Accumulator crossover riser
-    # 3. Brass pressure-gauge riser stalks & tee fittings directly on manifold pipe (Y=1.95, X=19.4 & 23.6)
+    _add_cyl(bm_p, 0.095, 0.095, 0.44, 18, (17.58, 0.18, -4.12), (90.0, 0.0, 0.0))  # Aft end-cap elbow
+    _add_cyl(bm_p, 0.095, 0.095, 0.36, 18, (17.58, 0.36, -3.98))                    # Aft end-cap riser
+    _add_cyl(bm_p, 0.090, 0.090, 1.18, 18, (18.14, 2.65, -3.85), (0.0, 90.0, 0.0))  # Aft manifold -> accumulator stub
+    _add_cyl(bm_p, 0.095, 0.095, 0.48, 18, (24.65, 0.20, -4.95), (90.0, 0.0, 0.0))  # Fwd gland return stub
+    _add_cyl(bm_p, 0.095, 0.095, 0.46, 18, (24.65, 0.0, -4.74))                     # Fwd gland drop
+    for rx in (18.75, 24.30):
+        _add_cyl(bm_p, 0.085, 0.085, 1.18, 18, (rx, 2.65, -4.40))
     _add_cyl(bm_p, 0.075, 0.075, 6.40, 18, (21.5, 1.95, -3.85), (0.0, 90.0, 0.0))
     for gx in (19.4, 23.6):
         _add_cyl(bm_b, 0.042, 0.042, 0.42, 14, (gx, 1.95, -3.64))
@@ -308,3 +302,46 @@ def build_mk7_connected_piping(col: Any, mats: dict[str, Any]) -> list[Any]:
         _finish_bm(col, "Env_Mk7_PipeFlangesAndCradles", bm_f, mats["mk7_sheave_castiron"], None, smooth=False),
         _finish_bm(col, "Env_Mk7_GaugeRiserStalks", bm_b, mats["mk7_brass_valve"], None, smooth=True),
     ]
+
+
+def build_mk7_floor_and_girders(col: Any, mats: dict[str, Any]) -> list[Any]:
+    """Build steel I-beam cross-girders framing deck cutaway (X=12.2..38.4, Y=-5.6..5.2) & right-floor catwalk/hazard/conduits."""
+    bm_st, bm_gr, bm_yl, bm_bk = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
+    # 1. Steel I-beam perimeter coaming & transverse cross-girders directly beneath cutaway edge (Z=-0.82..-0.40)
+    def _ibeam_x(xa: float, xb: float, yc: float) -> None:
+        _add_box(bm_st, xa, xb, yc - 0.18, yc + 0.18, -0.47, -0.40)
+        _add_box(bm_st, xa, xb, yc - 0.05, yc + 0.05, -0.75, -0.47)
+        _add_box(bm_st, xa, xb, yc - 0.18, yc + 0.18, -0.82, -0.75)
+    def _ibeam_y(xc: float, ya: float, yb: float) -> None:
+        _add_box(bm_st, xc - 0.18, xc + 0.18, ya, yb, -0.47, -0.40)
+        _add_box(bm_st, xc - 0.05, xc + 0.05, ya, yb, -0.75, -0.47)
+        _add_box(bm_st, xc - 0.18, xc + 0.18, ya, yb, -0.82, -0.75)
+    for yc in (-5.60, 5.20): _ibeam_x(12.02, 38.58, yc)
+    for xc in (12.20, 14.35, 36.10, 38.40): _ibeam_y(xc, -5.60, 5.20)
+    for xc in (18.8, 22.8, 27.6, 31.8):
+        _ibeam_y(xc, 4.10, 5.20); _ibeam_y(xc, -5.60, -4.50)
+    # 2. Right-floor (Y=-5.8..-1.2) steel catwalk grating, yellow/black hazard striping, cable conduits & floor stiffener ribs
+    z_f = -6.20
+    for sy in (-3.84, -1.66): _add_box(bm_gr, 12.8, 37.4, sy - 0.05, sy + 0.05, z_f, z_f + 0.15)
+    for gx in range(13, 38):
+        fx = float(gx)
+        _add_box(bm_gr, fx - 0.04, fx + 0.04, -3.82, -1.68, z_f + 0.06, z_f + 0.13)
+        _add_box(bm_gr, fx + 0.46, fx + 0.54, -3.82, -1.68, z_f + 0.06, z_f + 0.13)
+    for cy in (-3.45, -2.75, -2.05): _add_box(bm_gr, 12.8, 37.4, cy - 0.025, cy + 0.025, z_f + 0.03, z_f + 0.11)
+    for idx, hx in enumerate(range(13, 37)):
+        bm_tgt = bm_yl if (idx % 2 == 0) else bm_bk
+        _add_box(bm_tgt, float(hx), float(hx) + 0.96, -1.32, -1.08, z_f, z_f + 0.045)
+        _add_box(bm_tgt, float(hx), float(hx) + 0.96, -4.12, -3.88, z_f, z_f + 0.045)
+    for cy, rad in ((-4.52, 0.065), (-4.78, 0.055), (-5.02, 0.060)):
+        _add_cyl(bm_st, rad, rad, 25.6, 14, (25.2, cy, z_f + rad + 0.02), (0.0, 90.0, 0.0))
+    for rx in range(13, 38, 3):
+        fx = float(rx)
+        _add_box(bm_st, fx - 0.09, fx + 0.09, -5.80, -1.15, z_f, z_f + 0.085)
+        _add_box(bm_gr, fx - 0.08, fx + 0.08, -5.16, -4.38, z_f, z_f + 0.165)
+    return [
+        _finish_bm(col, "Env_Mk7_CutawayIBeamsAndConduits", bm_st, mats["bulkhead_steel"], None, smooth=False),
+        _finish_bm(col, "Env_Mk7_RightFloor_CatwalkGrating", bm_gr, mats["catwalk_treadplate"], None, smooth=False),
+        _finish_bm(col, "Env_Mk7_FloorHazard_Yellow", bm_yl, mats["wheel_chock_yellow"], None, smooth=False),
+        _finish_bm(col, "Env_Mk7_FloorHazard_Black", bm_bk, mats["jet_tire_rubber"], None, smooth=False),
+    ]
+

@@ -112,11 +112,89 @@ def build_naval_superstructure(col: Any, mats: dict[str, Any], root: Any) -> Any
     for idx, rx in enumerate((-8.5, -5.5, -2.5, 0.5, 3.5, 6.5, 9.1), start=1):
         _cyl(col, f"Env_Deck_FarPost_{idx}", (rx, 8.85, 0.70), (rx, 8.85, 1.48), 0.022, gm, sup)
 
-    # Vertical industrial conduit pipes + clamps + upper comms mast
+    # Vertical industrial conduit pipes + clamps + upper comms mast + X-band nav bar + whip antennas
     for idx, cy in enumerate((4.04, 4.16, 5.65, 5.77), start=1):
         _cyl(col, f"Env_Sup_Conduit_{idx}", (-9.20, cy, 0.02), (-9.20, cy, 3.56), 0.032, gm, sup)
     for idx, cx in enumerate((-9.72, -9.86, -11.95), start=1):
         _cyl(col, f"Env_Sup_ConduitY_{idx}", (cx, 3.80, 0.02), (cx, 3.80, 3.56), 0.030, gm, sup)
-    _cyl(col, "Env_Sup_RadarMastMain", (-11.60, 7.20, 7.55), (-11.60, 7.20, 10.60), 0.085, gm, sup)
-    _cyl(col, "Env_Sup_RadarYardarm", (-11.60, 5.80, 9.20), (-11.60, 8.60, 9.20), 0.042, gm, sup)
+    _cyl(col, "Env_Sup_RadarMastMain", (-11.60, 7.20, 7.55), (-11.60, 7.20, 10.80), 0.085, gm, sup)
+    _cyl(col, "Env_Sup_RadarYardarm", (-11.60, 5.55, 9.20), (-11.60, 8.85, 9.20), 0.042, gm, sup)
+    _box(col, "Env_Sup_XBandRadarBar", (-11.72, -11.48, 6.20, 8.20, 9.95, 10.12), mats["deck_stripe_white"], sup, bw=0.010)
+    # Port-side (-Y) SPY phased-array radar panel + spherical SATCOM radome on bridge roof!
+    _box(col, "Env_Sup_RadarFramePort", (-12.55, -10.75, 3.74, 3.88, 2.25, 3.35), gm, sup, bw=0.015)
+    _box(col, "Env_Sup_RadarArrayPort", (-12.38, -10.92, 3.69, 3.76, 2.40, 3.20), mats["cap_bay_steel"], sup, bw=0.010)
+    _cyl(col, "Env_Sup_RadomeBase", (-10.45, 5.10, 6.24), (-10.45, 5.10, 6.68), 0.34, gm, sup)
+    bm_r = bmesh.new()
+    bmesh.ops.create_uvsphere(bm_r, u_segments=24, v_segments=16, radius=0.62)
+    me_r = bpy.data.meshes.new("Env_Sup_SatcomRadome_Mesh")
+    me_r.materials.append(mats["deck_stripe_white"])
+    bm_r.to_mesh(me_r); bm_r.free()
+    for p in me_r.polygons:
+        p.use_smooth = True
+    radome = bpy.data.objects.new("Env_Sup_SatcomRadome", me_r)
+    radome.location = (-10.45, 5.10, 7.24)
+    _link(col, radome, sup)
+    # Naval steel ladder on -Y lower face (Z=0.10..3.68) + 3 tall whip comms antennas
+    for lx in (-10.22, -9.84):
+        _cyl(col, f"Env_Sup_LadderRail_{int(abs(lx)*100)}", (lx, 3.74, 0.10), (lx, 3.74, 3.68), 0.018, ch, sup)
+    for ri in range(10):
+        zr = 0.32 + 0.34 * ri
+        _cyl(col, f"Env_Sup_LadderRung_{ri:02d}", (-10.22, 3.74, zr), (-9.84, 3.74, zr), 0.012, ch, sup)
+    for idx, (ax, ay, z0, z1) in enumerate(((-9.70, 4.35, 6.24, 9.85), (-12.70, 4.45, 6.24, 10.40), (-11.60, 8.80, 9.20, 12.10)), start=1):
+        _cyl(col, f"Env_Sup_WhipAntenna_{idx}", (ax, ay, z0), (ax, ay, z1), 0.014, ch, sup)
+    # Armored deck cable conduits & junction boxes along far deck coaming (100% clear of turret & cutaway hatch!)
+    for idx, (cy, cz) in enumerate(((2.15, 0.042), (2.32, 0.042), (3.40, 0.052)), start=1):
+        _cyl(col, f"Env_Deck_CableConduit_{idx}", (-9.20, cy, cz), (7.60, cy, cz), 0.036, gm, sup)
+    for idx, bx in enumerate((-7.80, -4.40, 0.40, 4.10), start=1):
+        _box(col, f"Env_Deck_JunctionBox_{idx}", (bx - 0.22, bx + 0.22, 2.08, 2.42, 0.002, 0.16), mats["cap_bay_steel"], sup, bw=0.008)
     return sup
+
+
+def build_capbay_hv_details(
+    col: Any, mats: dict[str, Any], bay: Any, cap_xs: tuple[float, ...], floor_z: float,
+) -> list[Any]:
+    """Add ceramic HV shed insulators, copper clamps, curved braided jumpers & cyan capacitor ribs behind glass (`f=354`)."""
+    cer, bf, br = mats["ceramic_insulator"], mats["copper_busbar_feed"], mats["copper_busbar_return"]
+    ch, gm, glow = mats["piston_chrome"], mats["turret_gunmetal"], mats["capacitor_charge_glow"]
+    objs: list[Any] = []
+    for idx, cx in enumerate(cap_xs, start=1):
+        # 1. Ribbed stacked ceramic HV shed insulators on each standoff post & module tap
+        for tag, zy_list in (("Low", (-1.85, -1.82, -1.79)), ("Mid", (-1.62, -1.52, -1.42, -1.32))):
+            for si, zs in enumerate(zy_list):
+                objs.append(_cyl(col, f"Env_CapBay_CerShed_{idx}_{tag}_{si}", (cx, 0.41, zs - 0.014), (cx, 0.41, zs + 0.014), 0.088, cer, bay))
+        for tag, zt in (("TapF", -1.19), ("TapR", -1.73)):
+            for si, ys in enumerate((0.52, 0.58, 0.64)):
+                objs.append(_cyl(col, f"Env_CapBay_TapIns_{idx}_{tag}_{si}", (cx, ys - 0.012, zt), (cx, ys + 0.012, zt), 0.056, cer, bay))
+        # 2. Heavy bolted copper clamps gripping Feed & Return manifolds at each tap
+        for tag, zc, cm in (("Feed", -1.19, bf), ("Ret", -1.73, br)):
+            objs.append(_box(col, f"Env_CapBay_CuClamp_{idx}_{tag}", (cx - 0.072, cx + 0.072, 0.342, 0.478, zc - 0.068, zc + 0.068), cm, bay, bw=0.005, uvs=0.80))
+            for bx_o in (-0.048, 0.048):
+                objs.append(_cyl(col, f"Env_CapBay_ClampBolt_{idx}_{tag}_{int(bx_o*100)}", (cx + bx_o, 0.326, zc), (cx + bx_o, 0.346, zc), 0.012, ch, bay))
+        # 3. Curved braided copper flexible jumpers arcing from module terminals to Feed/Return copper manifolds
+        for tag, z0, z1, y0, y1, cm in (
+            ("JmpF", -1.19, -0.96, 0.41, 0.74, bf),
+            ("JmpR", -1.73, -1.96, 0.41, 0.74, br),
+        ):
+            bm = bmesh.new()
+            steps, segs, rings = 10, 10, []
+            for s in range(steps + 1):
+                t = s / steps
+                arc = math.sin(math.pi * t)
+                ctr = Vector((cx + 0.06 * arc, y0 + (y1 - y0) * t, z0 + (z1 - z0) * t + (0.065 if tag == "JmpF" else -0.065) * arc))
+                rings.append([bm.verts.new(ctr + Vector((0.022 * math.cos(2 * math.pi * k / segs), 0.0, 0.022 * math.sin(2 * math.pi * k / segs)))) for k in range(segs)])
+            for s in range(steps):
+                for k in range(segs):
+                    kn = (k + 1) % segs
+                    bm.faces.new((rings[s][k], rings[s + 1][k], rings[s + 1][kn], rings[s][kn]))
+            me = bpy.data.meshes.new(f"Env_CapBay_{tag}_{idx}_Mesh")
+            me.materials.append(cm)
+            bm.to_mesh(me); bm.free()
+            for p in me.polygons:
+                p.use_smooth = True
+            objs.append(_link(col, bpy.data.objects.new(f"Env_CapBay_{tag}_{idx}", me), bay))
+        # 4. Crisp glowing cyan vertical capacitor bank ribs nested behind armored viewing glass (`Y=0.98`)
+        for ri, dx_r in enumerate((-0.24, -0.08, 0.08, 0.24)):
+            objs.append(_box(col, f"Env_CapBay_CyanRib_{idx}_{ri}", (cx + dx_r - 0.022, cx + dx_r + 0.022, 0.94, 0.99, floor_z + 0.26, -0.52), glow, bay, bw=0.002))
+        objs.append(_box(col, f"Env_CapBay_BusTieBar_{idx}", (cx - 0.34, cx + 0.34, 0.72, 0.78, -1.50, -1.42), gm, bay, bw=0.004))
+    return objs
+

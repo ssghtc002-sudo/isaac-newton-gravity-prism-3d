@@ -8,6 +8,7 @@ from typing import Any
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
+import cc0_assets as cc0
 import studio_rig_ik as RIK
 
 ASSETS_DIR = Path(__file__).resolve().parents[1] / "assets"
@@ -17,56 +18,70 @@ _DARK_SHEEN = (0.04, 0.05, 0.04, 1.0)
 
 def _set_bsdf(bsdf: Any, pairs: tuple[tuple[str, Any], ...]) -> None:
     for k, v in pairs:
-        if k in bsdf.inputs:
-            bsdf.inputs[k].default_value = v
+        if k in bsdf.inputs: bsdf.inputs[k].default_value = v
 
+def _load_img(nt: Any, path: Path, vec: Any, nc: bool) -> Any:
+    tex = nt.nodes.new("ShaderNodeTexImage"); img = bpy.data.images.load(str(path), check_existing=True)
+    img.colorspace_settings.name = "Non-Color" if nc else "sRGB"; tex.image = img
+    nt.links.new(vec, tex.inputs["Vector"]); return tex
+
+def _fetch_fabric_pbr() -> dict[str, Path]:
+    for src, aid in (("ambientcg", "Fabric031"), ("polyhaven", "denim_fabric_06"), ("polyhaven", "rough_linen")):
+        try: return cc0.fetch_polyhaven_pbr(aid, res="2k") if src == "polyhaven" else cc0.fetch_ambientcg_pbr(aid, res="2K-JPG")
+        except Exception: continue  # noqa: BLE001
+    return {}
 
 def make_fabric_mat(name: str, base_rgb: tuple[float, float, float, float], dark_rgb: tuple[float, float, float, float], rough: float, sheen_w: float = 0.24) -> Any:
-    """Fine military ripstop crosshatch grid on UV + subtle woodland camo patches & crevice AO."""
+    """Real 2K woven ripstop/canvas PBR (`Fabric031`/`denim_fabric_06`) + woodland camo mottling & crevice AO."""
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-    out, bsdf, tc = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexCoord")
-    ns, brk, cm = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeTexBrick"), nt.nodes.new("ShaderNodeTexNoise")
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 420.0, 6.0
-    cm.inputs["Scale"].default_value, cm.inputs["Detail"].default_value, cm.inputs["Distortion"].default_value = 7.5, 4.0, 0.85
-    brk.offset, brk.squash = 0.0, 1.0
-    brk.inputs["Scale"].default_value, brk.inputs["Mortar Size"].default_value, brk.inputs["Mortar Smooth"].default_value = 135.0, 0.06, 0.25
-    brk.inputs["Brick Width"].default_value, brk.inputs["Row Height"].default_value = 0.5, 0.5
-    mx_w, mx_c, ao, mx_ao, bp, mr = (nt.nodes.new(t) for t in ("ShaderNodeMix", "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMix", "ShaderNodeBump", "ShaderNodeMapRange"))
-    mx_w.data_type, mx_w.inputs[0].default_value = "FLOAT", 0.38
-    mr.interpolation_type, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = "SMOOTHSTEP", 0.42, 0.58
+    out, bsdf, tc, mp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping"))
+    mp.inputs["Scale"].default_value = (16.0, 16.0, 16.0); nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
+    cm, mr, mx_c, ao, mx_ao = (nt.nodes.new(t) for t in ("ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMix"))
+    cm.inputs["Scale"].default_value, cm.inputs["Detail"].default_value, cm.inputs["Distortion"].default_value = 7.2, 4.0, 0.85
+    mr.interpolation_type, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = "SMOOTHSTEP", 0.40, 0.60
     mx_c.data_type, mx_c.inputs[6].default_value, mx_c.inputs[7].default_value = "RGBA", dark_rgb, base_rgb
     ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.06
     mx_ao.data_type, mx_ao.blend_type, mx_ao.inputs[0].default_value = "RGBA", "MULTIPLY", 0.55
-    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.16, 0.00045
-    for a, b in (
-        (tc.outputs["UV"], brk.inputs["Vector"]), (tc.outputs["Object"], ns.inputs["Vector"]), (tc.outputs["Object"], cm.inputs["Vector"]),
-        (brk.outputs["Fac"], mx_w.inputs[2]), (ns.outputs["Fac"], mx_w.inputs[3]), (cm.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], mx_c.inputs[0]),
-        (mx_c.outputs[2], mx_ao.inputs[6]), (ao.outputs["Color"], mx_ao.inputs[7]), (mx_ao.outputs[2], bsdf.inputs["Base Color"]),
-        (mx_w.outputs[0], bp.inputs["Height"]), (bp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"]),
-    ):
-        nt.links.new(a, b)
-    _set_bsdf(bsdf, (("Roughness", rough), ("Metallic", 0.0), ("Specular IOR Level", 0.12), ("Specular Tint", (0.12, 0.14, 0.11, 1.0)), ("Sheen Weight", sheen_w), ("Sheen Roughness", 0.76), ("Sheen Tint", _DARK_SHEEN), ("Coat Weight", 0.0)))
+    nt.links.new(tc.outputs["Object"], cm.inputs["Vector"]); nt.links.new(cm.outputs["Fac"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], mx_c.inputs[0])
+    maps, base_in, norm_in = _fetch_fabric_pbr(), mx_c.outputs[2], None
+    if "albedo" in maps:
+        ta, hsv, mx_p = _load_img(nt, maps["albedo"], mp.outputs["Vector"], False), nt.nodes.new("ShaderNodeHueSaturation"), nt.nodes.new("ShaderNodeMix")
+        hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.08, 1.12
+        mx_p.data_type, mx_p.blend_type, mx_p.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
+        nt.links.new(ta.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], mx_p.inputs[6]); nt.links.new(mx_c.outputs[2], mx_p.inputs[7]); base_in = mx_p.outputs[2]
+    nt.links.new(base_in, mx_ao.inputs[6]); nt.links.new(ao.outputs["Color"], mx_ao.inputs[7]); nt.links.new(mx_ao.outputs[2], bsdf.inputs["Base Color"])
+    if "roughness" in maps:
+        tr, rmr = _load_img(nt, maps["roughness"], mp.outputs["Vector"], True), nt.nodes.new("ShaderNodeMapRange")
+        rmr.clamp, rmr.inputs["From Min"].default_value, rmr.inputs["From Max"].default_value = True, 0.15, 0.85
+        rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value = max(0.74, rough - 0.10), min(0.96, rough + 0.04)
+        nt.links.new(tr.outputs["Color"], rmr.inputs["Value"]); nt.links.new(rmr.outputs["Result"], bsdf.inputs["Roughness"])
+    else: bsdf.inputs["Roughness"].default_value = rough
+    if "normal" in maps:
+        tn, nm = _load_img(nt, maps["normal"], mp.outputs["Vector"], True), nt.nodes.new("ShaderNodeNormalMap")
+        nm.space, nm.inputs["Strength"].default_value = "TANGENT", 0.65; nt.links.new(tn.outputs["Color"], nm.inputs["Color"]); norm_in = nm.outputs["Normal"]
+    brk, bp = nt.nodes.new("ShaderNodeTexBrick"), nt.nodes.new("ShaderNodeBump")
+    brk.offset, brk.squash, brk.inputs["Scale"].default_value, brk.inputs["Mortar Size"].default_value = 0.0, 1.0, 145.0, 0.05
+    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.12, 0.00035
+    nt.links.new(tc.outputs["UV"], brk.inputs["Vector"]); nt.links.new(brk.outputs["Fac"], bp.inputs["Height"])
+    if norm_in is not None: nt.links.new(norm_in, bp.inputs["Normal"])
+    nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    _set_bsdf(bsdf, (("Metallic", 0.0), ("Specular IOR Level", 0.12), ("Specular Tint", (0.12, 0.14, 0.11, 1.0)), ("Sheen Weight", sheen_w), ("Sheen Roughness", 0.78), ("Sheen Tint", _DARK_SHEEN), ("Coat Weight", 0.0)))
     return mat
-
 
 def make_leather_mat(name: str, col_a: tuple[float, float, float, float], col_b: tuple[float, float, float, float], rough: float, vor_sc: float = 420.0, ribbed: bool = False) -> Any:
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     out, bsdf, tc = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexCoord")
     vor, ns, mx, bp = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeBump")
-    vor.feature, vor.inputs["Scale"].default_value = "F1", vor_sc
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 130.0, 6.0
+    vor.feature, vor.inputs["Scale"].default_value, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = "F1", vor_sc, 130.0, 6.0
     mx.data_type, mx.inputs[6].default_value, mx.inputs[7].default_value = "RGBA", col_a, col_b
     bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = (0.48 if ribbed else 0.34), 0.00075
     nt.links.new(tc.outputs["Object"], vor.inputs["Vector"]); nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
     nt.links.new(ns.outputs["Fac"], mx.inputs[0]); nt.links.new(mx.outputs[2], bsdf.inputs["Base Color"])
     if ribbed:
         wv, mx_h = nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeMix")
-        wv.wave_type, wv.bands_direction, wv.inputs["Scale"].default_value = "BANDS", "Y", 280.0
-        mx_h.data_type, mx_h.inputs[0].default_value = "FLOAT", 0.45
-        nt.links.new(tc.outputs["Object"], wv.inputs["Vector"])
-        nt.links.new(vor.outputs["Distance"], mx_h.inputs[2]); nt.links.new(wv.outputs["Fac"], mx_h.inputs[3]); nt.links.new(mx_h.outputs[0], bp.inputs["Height"])
-    else:
-        nt.links.new(vor.outputs["Distance"], bp.inputs["Height"])
+        wv.wave_type, wv.bands_direction, wv.inputs["Scale"].default_value, mx_h.data_type, mx_h.inputs[0].default_value = "BANDS", "Y", 280.0, "FLOAT", 0.45
+        nt.links.new(tc.outputs["Object"], wv.inputs["Vector"]); nt.links.new(vor.outputs["Distance"], mx_h.inputs[2]); nt.links.new(wv.outputs["Fac"], mx_h.inputs[3]); nt.links.new(mx_h.outputs[0], bp.inputs["Height"])
+    else: nt.links.new(vor.outputs["Distance"], bp.inputs["Height"])
     nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     _set_bsdf(bsdf, (("Roughness", rough), ("Metallic", 0.0), ("Specular IOR Level", 0.22), ("Specular Tint", (0.14, 0.15, 0.13, 1.0)), ("Sheen Weight", 0.06), ("Sheen Tint", _DARK_SHEEN), ("Coat Weight", 0.0)))
     return mat
@@ -136,7 +151,7 @@ def load_mhclo_garment(mhclo_path: Path, body_obj: Any, arm: Any, col: Any, name
 
 
 def cinch_and_retract_jacket_cuffs(jacket_obj: Any, arm: Any) -> None:
-    """Smoothly taper jacket cuffs over the extended glove gauntlet (monotonic C1, zero jagged fold or skin gap)."""
+    """Retract right BDU cuff >=22mm behind glove wrist, flare neatly outside gauntlet & strip hand weights."""
     if jacket_obj is None or jacket_obj.type != "MESH": return
     me, vgs = jacket_obj.data, {vg.index: vg.name.lower() for vg in jacket_obj.vertex_groups}
     for side in ("r", "l"):
@@ -144,21 +159,31 @@ def cinch_and_retract_jacket_cuffs(jacket_obj: Any, arm: Any) -> None:
         if fa is None or (fa.tail_local - fa.head_local).length < 1e-4: continue
         p0, ax = fa.head_local.copy(), (fa.tail_local - fa.head_local)
         blen, u_dir = ax.length, ax.normalized()
-        for v in me.vertices:
-            if sum(g.weight for g in v.groups if (f"hand.{side}" in vgs.get(g.group, "") or f"forearm.{side}.001" in vgs.get(g.group, ""))) < 0.20: continue
+        cuff_max = blen - (0.022 if side == "r" else 0.018)
+        fa_vg = jacket_obj.vertex_groups.get(f"DEF-forearm.{side.upper()}.001")
+        hand_vgs = [vg for vg in jacket_obj.vertex_groups if (f"hand.{side}" in vg.name.lower() or f"palm" in vg.name.lower())]
+        arm_vs = [v for v in me.vertices if sum(g.weight for g in v.groups if (f"hand.{side}" in vgs.get(g.group, "") or f"forearm.{side}.001" in vgs.get(g.group, ""))) >= 0.15]
+        max_proj = max(((v.co - p0).dot(u_dir) for v in arm_vs), default=blen)
+        span_in = max(0.025, max_proj - blen * 0.25)
+        span_out = max(0.020, cuff_max - blen * 0.25)
+        for v in arm_vs:
             proj = (v.co - p0).dot(u_dir)
-            if proj > blen * 0.44:
-                t = min(1.0, (proj - blen * 0.44) / max(0.02, blen * 0.56))
-                ts = t * t * (3.0 - 2.0 * t)
-                new_p = blen * 0.44 + (proj - blen * 0.44) * 0.78
+            if proj > blen * 0.25:
+                t = min(1.0, (proj - blen * 0.25) / span_in)
+                new_p = blen * 0.25 + t * span_out
                 rad = v.co - (p0 + u_dir * proj)
-                scale_r = max(0.039 / max(rad.length, 1e-4), 1.0 - 0.14 * ts) if rad.length > 0.039 else 1.0
+                r_len = rad.length
+                scale_r = (0.044 / r_len) if (0.001 < r_len < 0.044) else (min(1.0, 0.052 / r_len) if r_len > 0.052 else 1.0)
                 v.co = p0 + u_dir * new_p + rad * scale_r
+            hw = sum(g.weight for g in v.groups if any(h.index == g.group for h in hand_vgs))
+            if hw > 0.001 and fa_vg is not None:
+                for hv in hand_vgs: hv.remove([v.index])
+                fa_vg.add([v.index], hw, "ADD")
     me.update()
 
 
 def build_fitted_tactical_gloves(body_obj: Any, arm: Any, col: Any, glove_mat: Any) -> Any:
-    """Extract anatomical hand + 8.8cm gauntlet tucked cleanly under sleeve cuff (ZERO bare wrist skin)."""
+    """Extract anatomical hand + 8.8cm tapered gauntlet tucked cleanly inside retracted BDU sleeve cuff."""
     hand_toks = ("hand", "palm", "thumb", "f_index", "f_middle", "f_ring", "f_pinky")
     vg_map = {vg.index: vg.name for vg in body_obj.vertex_groups}
     hand_g = {vg.index for vg in body_obj.vertex_groups if any(t in vg.name.lower() for t in hand_toks)}
@@ -167,37 +192,29 @@ def build_fitted_tactical_gloves(body_obj: Any, arm: Any, col: Any, glove_mat: A
         fa = arm.data.bones.get(f"DEF-forearm.{side}.001")
         if fa is not None and (fa.tail_local - fa.head_local).length > 1e-4:
             ax = fa.tail_local - fa.head_local
-            gset = {vg.index for vg in body_obj.vertex_groups if f"forearm.{side.lower()}" in vg.name.lower()}
-            fa_info[side] = (fa.head_local.copy(), ax.normalized(), ax.length, gset)
+            fa_info[side] = (fa.head_local.copy(), ax.normalized(), ax.length, {vg.index for vg in body_obj.vertex_groups if f"forearm.{side.lower()}" in vg.name.lower()})
     me_src, hand_vs = body_obj.data, set()
     for v in me_src.vertices:
-        if sum(g.weight for g in v.groups if g.group in hand_g) >= 0.05:
-            hand_vs.add(v.index); continue
+        if sum(g.weight for g in v.groups if g.group in hand_g) >= 0.05: hand_vs.add(v.index); continue
         for p0, u_dir, blen, gset in fa_info.values():
-            if sum(g.weight for g in v.groups if g.group in gset) >= 0.15 and (v.co - p0).dot(u_dir) >= blen - 0.088:
-                hand_vs.add(v.index); break
+            if sum(g.weight for g in v.groups if g.group in gset) >= 0.15 and (v.co - p0).dot(u_dir) >= blen - 0.088: hand_vs.add(v.index); break
     old_to_new, new_verts, new_faces = {}, [], []
     for p in me_src.polygons:
         if not all(vi in hand_vs for vi in p.vertices): continue
         f_idx = []
         for vi in p.vertices:
-            if vi not in old_to_new:
-                v = me_src.vertices[vi]; old_to_new[vi] = len(new_verts); new_verts.append(tuple(v.co + v.normal * 0.0032))
+            if vi not in old_to_new: v = me_src.vertices[vi]; old_to_new[vi] = len(new_verts); new_verts.append(tuple(v.co + v.normal * 0.0028))
             f_idx.append(old_to_new[vi])
         new_faces.append(f_idx)
-    me = bpy.data.meshes.new("Soldier_TacticalGloves_Mesh"); me.materials.append(glove_mat)
-    me.from_pydata(new_verts, [], new_faces)
+    me = bpy.data.meshes.new("Soldier_TacticalGloves_Mesh"); me.materials.append(glove_mat); me.from_pydata(new_verts, [], new_faces)
     bm = bmesh.new(); bm.from_mesh(me)
     for v in bm.verts:
         side = "L" if v.co.x > 0.0 else "R"
         if side not in fa_info: continue
-        p0, u_dir, blen, _ = fa_info[side]
-        proj = (v.co - p0).dot(u_dir)
-        if proj < blen - 0.012:
-            t_cuff = min(1.0, max(0.0, (blen - 0.012 - proj) / 0.076))
-            rad_scale = 1.0 - 0.14 * t_cuff
-            tgt_proj = (blen - 0.088) if v.is_boundary else proj
-            v.co = p0 + u_dir * tgt_proj + (v.co - (p0 + u_dir * proj)) * rad_scale
+        p0, u_dir, blen, _ = fa_info[side]; proj = (v.co - p0).dot(u_dir)
+        if proj < blen - 0.015:
+            t_cuff = min(1.0, max(0.0, (blen - 0.015 - proj) / 0.073))
+            v.co = p0 + u_dir * ((blen - 0.088) if v.is_boundary else proj) + (v.co - (p0 + u_dir * proj)) * (1.0 - 0.18 * t_cuff)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(me); bm.free()
     me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); me.update()
     obj = bpy.data.objects.new("Soldier_TacticalGloves", me)
@@ -208,10 +225,8 @@ def build_fitted_tactical_gloves(body_obj: Any, arm: Any, col: Any, glove_mat: A
             gn = vg_map.get(ge.group)
             if gn and not gn.startswith(("UnderClothes", "Delete")) and ge.weight > 0.004:
                 dvg = dst_vgs.get(gn) or obj.vertex_groups.new(name=gn); dst_vgs[gn] = dvg; dvg.add([new_vi], min(1.0, ge.weight), "REPLACE")
-    sol = obj.modifiers.new("GloveCuffSolidify", "SOLIDIFY")
-    sol.thickness, sol.offset, sol.use_rim = 0.0020, -1.0, True
-    obj.modifiers.new("Armature", "ARMATURE").object = arm
-    return obj
+    sol = obj.modifiers.new("GloveCuffSolidify", "SOLIDIFY"); sol.thickness, sol.offset, sol.use_rim = 0.0018, -1.0, True
+    obj.modifiers.new("Armature", "ARMATURE").object = arm; return obj
 
 
 def _build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual: bool) -> tuple[Any, Any]:
@@ -259,18 +274,13 @@ def grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
     for obj in list(meshes):
         if any(k in obj.name.lower() for k in ("suit", "afro", "hair", "dread", "wig", "shoes04")):
             md = obj.data if obj.type == "MESH" else None; bpy.data.objects.remove(obj, do_unlink=True)
-            if md is not None and md.users == 0:
-                bpy.data.meshes.remove(md)
-        else:
-            kept.append(obj)
+            if md is not None and md.users == 0: bpy.data.meshes.remove(md)
+        else: kept.append(obj)
     if body_obj is not None and body_obj.type == "MESH":
         for mod in list(body_obj.modifiers):
-            if mod.type == "MASK" and ("suit" in mod.name.lower() or "shoes" in mod.name.lower()):
-                body_obj.modifiers.remove(mod)
-        while len(body_obj.data.materials) > 1:
-            body_obj.data.materials.pop()
-        for p in body_obj.data.polygons:
-            p.material_index = 0
+            if mod.type == "MASK" and ("suit" in mod.name.lower() or "shoes" in mod.name.lower()): body_obj.modifiers.remove(mod)
+        while len(body_obj.data.materials) > 1: body_obj.data.materials.pop()
+        for p in body_obj.data.polygons: p.material_index = 0
         body_obj.data.update()
         if body_obj.material_slots and body_obj.material_slots[0].material:
             mat = body_obj.material_slots[0].material = body_obj.material_slots[0].material.copy()
@@ -286,33 +296,27 @@ def grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
         RIK.apply_underclothes_shrink(body_obj, strength=-0.011)
     for obj in kept:
         low = obj.name.lower()
-        if "eyelash" in low:
-            obj.visible_shadow = False
+        if "eyelash" in low: obj.visible_shadow = False
         elif "default simple" in low:
             obj.visible_shadow = False
             for m in obj.modifiers:
-                if m.type == "MASK":
-                    m.show_render = m.show_viewport = False
+                if m.type == "MASK": m.show_render = m.show_viewport = False
             me = obj.data; s0 = [me.vertices[vi].co for p in me.polygons if p.material_index == 0 for vi in p.vertices]
-            if not s0:
-                continue
+            if not s0: continue
             dual = (min(p.x for p in s0) < -0.005 and max(p.x for p in s0) > 0.005)
             cl = [p for p in s0 if p.x > 0.0] if dual else s0
             cx, cy, cz = 0.5 * (min(p.x for p in cl) + max(p.x for p in cl)), 0.5 * (min(p.y for p in cl) + max(p.y for p in cl)), 0.5 * (min(p.z for p in cl) + max(p.z for p in cl))
             m_ir, m_sc = _build_eye_mats(obj.name, cx, cy, cz, max(0.006, 0.5 * (max(p.x for p in cl) - min(p.x for p in cl))), dual)
-            if len(me.materials) >= 2:
-                me.materials[0], me.materials[1] = m_ir, m_sc
+            if len(me.materials) >= 2: me.materials[0], me.materials[1] = m_ir, m_sc
     return kept
 
 
 def equip_tactical_helmet(arm: Any, col: Any, kevlar_mat: Any, hw_mat: Any) -> list[Any]:
     """Import `helmet_real.glb`, purge all stray chinstrap/rail spikes, align NVG mount strictly onto FOREHEAD."""
     hp = ASSETS_DIR / "helmet_real.glb"
-    if not hp.is_file():
-        return []
-    before = set(bpy.data.objects.keys())
+    if not hp.is_file(): return []
+    before, h_objs = set(bpy.data.objects.keys()), []
     bpy.ops.import_scene.gltf(filepath=str(hp))
-    h_objs: list[Any] = []
     for name in sorted(set(bpy.data.objects.keys()) - before):
         obj = bpy.data.objects[name]
         for c in list(obj.users_collection): c.objects.unlink(obj)
@@ -330,14 +334,12 @@ def equip_tactical_helmet(arm: Any, col: Any, kevlar_mat: Any, hw_mat: Any) -> l
                 for e in cur.link_edges:
                     nb = e.other_vert(cur)
                     if nb.index not in visited: visited.add(nb.index); st.append(nb)
-            if not ((len(comp) >= 120 or (len(comp) >= 18 and min(p.co.z for p in comp) >= -0.004)) if is_hw else len(comp) >= 500):
-                kill.extend(comp)
+            if not ((len(comp) >= 120 or (len(comp) >= 18 and min(p.co.z for p in comp) >= -0.004)) if is_hw else len(comp) >= 500): kill.extend(comp)
         if kill: bmesh.ops.delete(bm, geom=kill, context="VERTS")
         for v in bm.verts: v.co = Vector((-v.co.y, v.co.z, -v.co.x))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(obj.data); bm.free(); obj.data.update()
         mat = hw_mat if is_hw else kevlar_mat
-        if obj.data.materials:
-            for i in range(len(obj.data.materials)): obj.data.materials[i] = mat
+        if obj.data.materials: [obj.data.materials.__setitem__(i, mat) for i in range(len(obj.data.materials))]
         else: obj.data.materials.append(mat)
         obj.parent, obj.parent_type, obj.parent_bone = arm, "BONE", "DEF-spine.006"
         obj.matrix_parent_inverse, obj.rotation_mode = Matrix.Identity(4), "XYZ"

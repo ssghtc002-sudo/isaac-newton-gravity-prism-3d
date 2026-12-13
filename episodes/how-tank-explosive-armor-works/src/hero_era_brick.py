@@ -23,20 +23,15 @@ def _link_mesh(
 ) -> Any:
     """Append materials BEFORE `bm.to_mesh` (5.3 rule) + EdgeSplit(35deg) & WeightedNormal."""
     me = bpy.data.meshes.new(name)
-    for m in mat_list:
-        me.materials.append(m)
+    for m in mat_list: me.materials.append(m)
     bm.normal_update(); bm.to_mesh(me); bm.free()
-    for p in me.polygons:
-        p.use_smooth = True
+    for p in me.polygons: p.use_smooth = True
     obj = bpy.data.objects.new(name, me)
     obj.location, obj.rotation_euler = Vector(loc), Euler(rot, "XYZ")
-    if parent is not None:
-        obj.parent = parent
+    if parent is not None: obj.parent = parent
     if sharp_cutaway:
-        es = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT")
-        es.use_edge_angle, es.split_angle = True, math.radians(35.0)
-        wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
-        wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, False
+        es = obj.modifiers.new("EdgeSplit", "EDGE_SPLIT"); es.use_edge_angle, es.split_angle = True, math.radians(35.0)
+        wn = obj.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL"); wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, False
     col.objects.link(obj)
     return obj
 
@@ -50,8 +45,7 @@ def _add_beveled_box(bm: Any, x0: float, x1: float, y0: float, y1: float, z0: fl
     if bevel > 0.0:
         bmesh.ops.bevel(bm, geom=list({e for v in verts for e in v.link_edges}), offset=min(bevel, 0.25 * min(sx, sy, sz)), segments=segs, affect="EDGES", clamp_overlap=True)
     if mat_idx != 0:
-        for f in bm.faces[prev_n:]:
-            f.material_index = mat_idx
+        for f in bm.faces[prev_n:]: f.material_index = mat_idx
 
 
 def _assign_cut_face_mat(bm: Any, y_thresh: float, *, less_than: bool = True, cut_idx: int = 1) -> None:
@@ -61,26 +55,20 @@ def _assign_cut_face_mat(bm: Any, y_thresh: float, *, less_than: bool = True, cu
 
 
 def _build_box_obj(name: str, bounds: tuple[float, float, float, float, float, float], mats: list[Any], col: Any, parent: Any, *, bevel: float = 0.0014, cut_y: float | None = None, cut_lt: bool = True) -> Any:
-    bm = bmesh.new()
-    _add_beveled_box(bm, *bounds, bevel=bevel, segs=2)
-    if cut_y is not None and len(mats) > 1:
-        _assign_cut_face_mat(bm, cut_y, less_than=cut_lt, cut_idx=1)
+    bm = bmesh.new(); _add_beveled_box(bm, *bounds, bevel=bevel, segs=2)
+    if cut_y is not None and len(mats) > 1: _assign_cut_face_mat(bm, cut_y, less_than=cut_lt, cut_idx=1)
     return _link_mesh(name, bm, mats, col, parent=parent)
 
 
 def _build_full_3d_flyer(name: str, bounds: tuple[float, float, float, float, float, float], is_outer: bool, mats: dict[str, Any], col: Any, parent: Any) -> Any:
     """Thick 12mm chamfered full-width 3D steel flyer plate: dark NATO olive outer + glowing scorched inner + sheared rim."""
     x0, x1, y0, y1, z0, z1 = bounds
-    bm = bmesh.new()
-    _add_beveled_box(bm, x0, x1, y0, y1, z0, z1, bevel=0.0018, segs=2)
+    bm = bmesh.new(); _add_beveled_box(bm, x0, x1, y0, y1, z0, z1, bevel=0.0018, segs=2)
     for f in bm.faces:
         c = f.calc_center_median()
-        if (is_outer and c.x >= x1 - 0.0016) or ((not is_outer) and c.x <= x0 + 0.0016):
-            f.material_index = 2  # Glowing scorched inner blast face!
-        elif c.y <= y0 + 0.0024 or c.y >= y1 - 0.0024 or abs(c.z) >= max(abs(z0), abs(z1)) - 0.0030:
-            f.material_index = 1  # Bright sheared CNC bevel rim!
-        else:
-            f.material_index = 0  # Broad deep military NATO olive-steel plate face!
+        if (is_outer and c.x >= x1 - 0.0016) or ((not is_outer) and c.x <= x0 + 0.0016): f.material_index = 2
+        elif c.y <= y0 + 0.0024 or c.y >= y1 - 0.0024 or abs(c.z) >= max(abs(z0), abs(z1)) - 0.0030: f.material_index = 1
+        else: f.material_index = 0
     return _link_mesh(name, bm, [mats["flyer_plate_outer"], mats["flyer_plate_sheared_edge"], mats["flyer_plate_scorched_inner"]], col, parent=parent)
 
 
@@ -95,16 +83,10 @@ def _build_casing_frame(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
 
 def _load_bold_font() -> Any:
     ep_root = Path(__file__).resolve().parent.parent
-    for cand in (
-        ep_root / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf",
-        Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
-        Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf"),
-    ):
+    for cand in (ep_root / "subtitles/fonts/DejaVuSans-Bold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"), Path("/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf")):
         if cand.is_file():
-            try:
-                return bpy.data.fonts.load(str(cand), check_existing=True)
-            except Exception:  # noqa: BLE001
-                continue
+            try: return bpy.data.fonts.load(str(cand), check_existing=True)
+            except Exception: continue  # noqa: BLE001
     return None
 
 
@@ -152,20 +134,13 @@ def _build_torn_frame_rails(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
     """Bent/torn outer frame rails & scorched mounting lugs remaining when center ERA brick is blown away (f >= 1004)."""
     bm = bmesh.new()
     for sgn in (-1.0, 1.0):
-        # Bent top/bottom mounting rail lips curled outward from blast
         res = bmesh.ops.create_cube(bm, size=1.0)
-        m_rail = Matrix.Translation((0.046, 0.008, sgn * 0.128)) @ Matrix.Rotation(math.radians(sgn * 42.0), 4, "Y") @ Matrix.Diagonal((0.058, 0.116, 0.008, 1.0))
-        bmesh.ops.transform(bm, matrix=m_rail, verts=res["verts"])
-        for v in res["verts"]:
-            v.co.x -= 0.006 * math.sin(v.co.y * 46.0 + sgn)
-        # Torn curled side-flange tabs welded to RHA mount studs
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((0.046, 0.008, sgn * 0.128)) @ Matrix.Rotation(math.radians(sgn * 42.0), 4, "Y") @ Matrix.Diagonal((0.058, 0.116, 0.008, 1.0)), verts=res["verts"])
+        for v in res["verts"]: v.co.x -= 0.006 * math.sin(v.co.y * 46.0 + sgn)
         res_t = bmesh.ops.create_cube(bm, size=1.0)
-        m_tab = Matrix.Translation((0.072, sgn * 0.068, 0.006)) @ Matrix.Rotation(math.radians(sgn * 38.0), 4, "Z") @ Matrix.Diagonal((0.046, 0.007, 0.155, 1.0))
-        bmesh.ops.transform(bm, matrix=m_tab, verts=res_t["verts"])
-        for v in res_t["verts"]:
-            v.co.x -= 0.005 * math.cos(v.co.z * 34.0)
-    for f in bm.faces:
-        f.material_index = 1 if abs(f.calc_center_median().x - 0.046) < 0.010 else 0
+        bmesh.ops.transform(bm, matrix=Matrix.Translation((0.072, sgn * 0.068, 0.006)) @ Matrix.Rotation(math.radians(sgn * 38.0), 4, "Z") @ Matrix.Diagonal((0.046, 0.007, 0.155, 1.0)), verts=res_t["verts"])
+        for v in res_t["verts"]: v.co.x -= 0.005 * math.cos(v.co.z * 34.0)
+    for f in bm.faces: f.material_index = 1 if abs(f.calc_center_median().x - 0.046) < 0.010 else 0
     obj = _link_mesh("Hero_ERA_TornFrameRails", bm, [mats["scorch_blackened"], mats["era_brick_cut"]], col, parent=parent, sharp_cutaway=False)
     SA.keyframe_visibility(obj, ((1004, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
     return obj
@@ -173,26 +148,20 @@ def _build_torn_frame_rails(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
 
 def _build_array_bricks(col: Any, parent: Any, mats: dict[str, Any]) -> tuple[Any, Any]:
     """Surrounding 60-deg deep NATO olive Kontakt-5 bricks w/ welded lugs (center slot (0,0) strictly empty on blast!)."""
-    bm_back = bmesh.new()
-    back_coords = (
-        (0.0, 0.268), (0.144, 0.0), (0.144, 0.268), (0.144, -0.268),
-        (0.288, 0.0), (0.288, 0.268), (0.288, -0.268), (0.432, 0.0), (0.432, 0.268),
-        (0.432, -0.268), (0.576, 0.0), (0.576, 0.268), (0.576, -0.268),
-    )
-    for cy, cz in back_coords:
+    def _add_brick(bm: Any, y0: float, y1: float, cz: float, lug_hw: float) -> None:
+        ym = 0.5 * (y0 + y1)
+        _add_beveled_box(bm, -0.0285, 0.0265, y0, y1, cz - 0.124, cz + 0.124, bevel=0.0024)
+        for z0, z1 in ((cz - 0.110, cz - 0.082), (cz + 0.082, cz + 0.110)):
+            _add_beveled_box(bm, 0.0285, 0.1032, ym - lug_hw, ym + lug_hw, z0, z1, bevel=0.0014, mat_idx=1)
+
+    bm_back, bm_front = bmesh.new(), bmesh.new()
+    for cy, cz in ((0.0, 0.268), (0.144, 0.0), (0.144, 0.268), (0.144, -0.268), (0.288, 0.0), (0.288, 0.268), (0.288, -0.268), (0.432, 0.0), (0.432, 0.268), (0.432, -0.268), (0.576, 0.0), (0.576, 0.268), (0.576, -0.268)):
         y0, y1 = (0.003, 0.065) if abs(cy) < 1e-3 else (cy - 0.064, cy + 0.064)
-        ym = 0.5 * (y0 + y1)
-        _add_beveled_box(bm_back, -0.0285, 0.0265, y0, y1, cz - 0.124, cz + 0.124, bevel=0.0024)
-        _add_beveled_box(bm_back, 0.0285, 0.1032, ym - 0.026, ym + 0.026, cz - 0.110, cz - 0.082, bevel=0.0014, mat_idx=1)
-        _add_beveled_box(bm_back, 0.0285, 0.1032, ym - 0.026, ym + 0.026, cz + 0.082, cz + 0.110, bevel=0.0014, mat_idx=1)
-    arr_back = _link_mesh("Hero_ERA_ArrayBack", bm_back, [mats["era_brick_outer"], mats["era_brick_bolt"]], col, parent=parent)
-    bm_front = bmesh.new()
+        _add_brick(bm_back, y0, y1, cz, 0.026)
     for y0, y1, cz in ((-0.065, -0.003, 0.268), (-0.065, -0.003, -0.268), (0.003, 0.065, -0.268)):
-        ym = 0.5 * (y0 + y1)
-        _add_beveled_box(bm_front, -0.0285, 0.0265, y0, y1, cz - 0.124, cz + 0.124, bevel=0.0024)
-        _add_beveled_box(bm_front, 0.0285, 0.1032, ym - 0.024, ym + 0.024, cz - 0.110, cz - 0.082, bevel=0.0014, mat_idx=1)
-        _add_beveled_box(bm_front, 0.0285, 0.1032, ym - 0.024, ym + 0.024, cz + 0.082, cz + 0.110, bevel=0.0014, mat_idx=1)
-    return arr_back, _link_mesh("Hero_ERA_ArrayFront", bm_front, [mats["era_brick_outer"], mats["era_brick_bolt"]], col, parent=parent)
+        _add_brick(bm_front, y0, y1, cz, 0.024)
+    arr_mats = [mats["era_brick_outer"], mats["era_brick_bolt"]]
+    return _link_mesh("Hero_ERA_ArrayBack", bm_back, arr_mats, col, parent=parent), _link_mesh("Hero_ERA_ArrayFront", bm_front, arr_mats, col, parent=parent)
 
 
 def _add_bend_shape_key(obj: Any, sign: float, bow_m: float = 0.018) -> Any:

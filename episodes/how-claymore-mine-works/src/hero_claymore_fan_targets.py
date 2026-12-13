@@ -107,9 +107,9 @@ def _build_700_steel_balls(col: Any, mats: dict[str, Any], parent: Any) -> dict[
         ov_hide, ov_base = Vector((org[0] - 0.008, org[1], org[2])), Vector(org)
         for vi in range(v0, v1):
             c_co[vi].co = ov_hide if hide_cut else b_co[vi].co
-            lp = (b_co[vi].co - ov_base) * 3.85
-            # Velocity-aligned supersonic metallic glint elongation along trajectory dv (full 100% by f=996)
-            g_co[vi].co = ov_base + lp + dv * (lp.dot(dv) * 1.45)
+            lp = (b_co[vi].co - ov_base) * 2.25
+            # Distinct staggered supersonic metallic steel pellets (no fused white broom-bristle rods)
+            g_co[vi].co = ov_base + lp + dv * (lp.dot(dv) * 1.15)
             f_co[vi].co = b_co[vi].co + shift
 
     for f, cv in ((1, 1.0), (475, 1.0), (929, 1.0), (930, 0.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)):
@@ -126,20 +126,20 @@ def _build_700_steel_balls(col: Any, mats: dict[str, Any], parent: Any) -> dict[
 
 
 def _build_supersonic_ball_streaks(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """340 razor-sharp incandescent steel-ball glints & tapered supersonic Mach vapor/spark streaks in a curved 60-deg wave."""
+    """150 deeply staggered wispy Mach vapor trails + metallic leading tip glints (breaks up white bristle wall)."""
     bm, rng = bmesh.new(), random.Random(2026)
     uv_layer = bm.loops.layers.uv.new("UVMap")
     ranges: list[tuple[int, int, tuple[float, float, float], tuple[float, float, float], float]] = []
-    for b_idx in rng.sample(range(C.NUM_STEEL_BALLS), 340):
+    for b_idx in rng.sample(range(C.NUM_STEEL_BALLS), 150):
         org, d = C.steel_ball_origin_and_dir(b_idx)
         az = math.atan2(d[1], max(1e-4, d[0]))
-        jitter = rng.uniform(0.80, 1.18) * (0.94 + 0.06 * math.cos(az * 2.0))
+        jitter = rng.uniform(0.58, 1.28) * (0.94 + 0.06 * math.cos(az * 2.0))
         dv = Vector(d).normalized()
-        s_len, s_rad = rng.uniform(0.24, 0.52), rng.uniform(0.00055, 0.00125)
+        s_len, s_rad = rng.uniform(0.12, 0.42), rng.uniform(0.00030, 0.00080)
         head_pt, tail_pt = Vector(org), Vector(org) - dv * s_len
         v0 = len(bm.verts)
         ret = bmesh.ops.create_cone(
-            bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.00012, radius2=s_rad, depth=s_len,
+            bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.00008, radius2=s_rad, depth=s_len,
             matrix=Matrix.Translation((head_pt + tail_pt) * 0.5) @ dv.to_track_quat("Z", "Y").to_matrix().to_4x4(),
         )
         v_set = set(ret["verts"])
@@ -169,20 +169,27 @@ def _build_supersonic_ball_streaks(col: Any, mats: dict[str, Any], parent: Any) 
 
 
 def _build_normal_vector_rays(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """9 bold luminous cyan-gold 60-deg diverging normal arrows (`r=0.0014m`, head `0.0045m`) centered on steel-ball face."""
-    mat_ray, rays, z0 = mats.get("normal_vector_ray", mats.get("wire_pulse")), [], C.MINE_POS[2] + 0.002
-    for idx, ang_deg in enumerate((-28.0, -21.0, -14.0, -7.0, 0.0, 7.0, 14.0, 21.0, 28.0)):
-        u_col = ang_deg / (2.0 * C.FAN_HALF_ANGLE_DEG)
-        y0 = u_col * (C.MINE_W_M * 0.88)
-        x0 = C.MINE_POS[0] + 0.0156 - (y0 * y0) / (2.0 * C.MINE_CURVE_R_M)
+    """9 sleek translucent golden-amber/cyan Fresnel trajectory beams anchored DIRECTLY to visible steel balls (row 4)."""
+    mat_ray, rays = mats.get("normal_vector_ray", mats.get("wire_pulse")), []
+    # Row 4 (z0=0.1298m < 0.1375m) has 100% visible steel balls across ALL 35 columns (ZERO floating tails over C-4 cavity!)
+    row_vis, cols = 4, (1, 5, 9, 13, 17, 21, 25, 29, 33)
+    shaft_len, tip_len = 0.145, 0.020
+    for idx, col_i in enumerate(cols):
+        org, d = C.steel_ball_origin_and_dir(row_vis * C.BALL_COLS + col_i)
+        dv = Vector(d).normalized()
+        start_pt = Vector(org) + dv * (C.BALL_DIAM_M * 0.5)
         bm = bmesh.new()
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=14, radius1=0.0014, radius2=0.0014, depth=0.148,
-                              matrix=Matrix.Translation((0.074, 0.0, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
-        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.0045, radius2=0.00018, depth=0.022,
-                              matrix=Matrix.Translation((0.159, 0.0, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
+        uv_l = bm.loops.layers.uv.new("UVMap")
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=14, radius1=0.00095, radius2=0.00060, depth=shaft_len,
+                              matrix=Matrix.Translation((shaft_len * 0.5, 0.0, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
+        bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=16, radius1=0.0034, radius2=0.00014, depth=tip_len,
+                              matrix=Matrix.Translation((shaft_len + tip_len * 0.5, 0.0, 0.0)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        ray = _mesh_obj(f"Claymore_NormalRay_{idx:02d}", bm, col, [mat_ray], parent=parent, loc=(x0, y0, z0))
-        ray.rotation_euler = Euler((0.0, math.radians(-C.FAN_VERT_CENTER_DEG * 0.65), math.radians(ang_deg)), "XYZ")
+        for fc in bm.faces:
+            for lp in fc.loops:
+                lp[uv_l].uv = (C.clamp(lp.vert.co.x / (shaft_len + tip_len), 0.0, 1.0), 0.5)
+        ray = _mesh_obj(f"Claymore_NormalRay_{idx:02d}", bm, col, [mat_ray], parent=parent, loc=tuple(start_pt))
+        ray.rotation_euler = dv.to_track_quat("X", "Z").to_euler("XYZ")
         ray.visible_shadow = False
         for f in sorted(set(range(784, 922, 3)) | {786, 820, 882, 918}):
             g = C.normal_vector_glow(float(f))
@@ -194,23 +201,23 @@ def _build_normal_vector_rays(col: Any, mats: dict[str, Any], parent: Any) -> li
 
 
 def _build_plywood_splinter_burst(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """680 bright sunlit birch & charred plywood splinters exploding out all 5 targets (f=1098..1244)."""
+    """760 bright sunlit birch & charred plywood splinters exploding out all 5 targets (f=1098..1244)."""
     bm, shards, rng = bmesh.new(), [], random.Random(9001)
     for _t_idx, (tx, ty, tz, ang_deg) in enumerate(C.TARGET_POSITIONS):
         az = math.radians(ang_deg)
         rad_dir, tan_dir = Vector((math.cos(az), math.sin(az), 0.0)), Vector((-math.sin(az), math.cos(az), 0.0))
-        for s_i in range(136):
+        for s_i in range(152):
             start = Vector((tx, ty, tz)) + rad_dir * rng.uniform(-0.02, 0.08) + tan_dir * rng.uniform(-0.24, 0.24) + Vector((0.0, 0.0, rng.uniform(-0.46, 0.46)))
-            sx, sy, sz = rng.uniform(0.005, 0.015), rng.uniform(0.012, 0.044), rng.uniform(0.045, 0.180)
+            sx, sy, sz = rng.uniform(0.004, 0.014), rng.uniform(0.010, 0.042), rng.uniform(0.055, 0.210)
             rot_m = Euler((rng.uniform(0, 6.28), rng.uniform(0, 6.28), az + rng.uniform(-1.5, 1.5)), "XYZ").to_matrix().to_4x4()
             v0 = len(bm.verts)
             ret = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(start) @ rot_m @ Matrix.Diagonal((sx, sy, sz, 1.0)))
             mat_i = 0 if (s_i % 4 != 0) else 1
             for v in ret["verts"]:
-                if (v.co - start).z > 0.0: v.co = start + (v.co - start) * 0.46
+                if (v.co - start).z > 0.0: v.co = start + (v.co - start) * 0.38
             for fc in {fc for v in ret["verts"] for fc in v.link_faces}: fc.material_index = mat_i
             bm.verts.ensure_lookup_table()
-            vel = rad_dir * rng.uniform(1.6, 5.2) + tan_dir * rng.uniform(-1.25, 1.25) + Vector((0.0, 0.0, rng.uniform(0.45, 1.85)))
+            vel = rad_dir * rng.uniform(1.6, 5.4) + tan_dir * rng.uniform(-1.30, 1.30) + Vector((0.0, 0.0, rng.uniform(0.45, 1.90)))
             shards.append((v0, len(bm.verts), start, vel))
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
@@ -231,7 +238,7 @@ def _build_plywood_splinter_burst(col: Any, mats: dict[str, Any], parent: Any) -
 
 
 def _build_plywood_targets(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """5 sunlit birch plywood silhouettes shredded by large charred blast clusters, exit blowouts & 12-22deg recoil."""
+    """5 sunlit birch plywood silhouettes shredded by jagged charred blowouts, ragged torn edges & birch splinters."""
     m_ply, m_scar = mats.get("plywood_target"), mats.get("charred_wood", mats.get("plywood_target"))
     m_ink, targets = mats.get("target_ink", m_scar), []
     for idx, (tx, ty, _tz, ang_deg) in enumerate(C.TARGET_POSITIONS):
@@ -262,28 +269,31 @@ def _build_plywood_targets(col: Any, mats: dict[str, Any], parent: Any) -> list[
         bmesh.ops.recalc_face_normals(bm_r, faces=bm_r.faces)
         rings_obj = _mesh_obj(f"PlywoodTarget_Rings_{idx}", bm_r, col, [m_ink], parent=pivot, smooth=False); rings_obj.visible_shadow = False
 
-        # Large jagged dark-charred multi-hole blast clusters + ragged birch exit blowouts & torn edge chunks
+        # Jagged charred blast holes + ragged torn perimeter edge blowouts & peeled birch veneer exit splinters
         bm_h, rng_t = bmesh.new(), random.Random(1337 + idx * 7919)
-        z_lo, z_hi = (0.34, 1.24) if use_human else (0.58, 1.16)
-        for hi in range(54):
-            is_cluster = hi < 14
-            pz = rng_t.uniform(z_lo + (0.08 if is_cluster else 0.0), z_hi - (0.08 if is_cluster else 0.0))
-            half_w = 0.065 if (use_human and pz > 1.08) else (0.155 if use_human else 0.175)
-            py = rng_t.choice((-half_w, half_w)) * rng_t.uniform(0.86, 1.02) if hi < 5 else rng_t.uniform(-half_w, half_w)
-            r = rng_t.uniform(0.016, 0.036) if is_cluster else rng_t.uniform(0.007, 0.018)
-            ret = bmesh.ops.create_cone(bm_h, cap_ends=True, cap_tris=False, segments=9, radius1=r, radius2=r * rng_t.uniform(1.35, 1.85), depth=0.034,
+        z_lo, z_hi = (0.34, 1.26) if use_human else (0.58, 1.16)
+        for hi in range(62):
+            is_edge, is_cluster = hi < 10, 10 <= hi < 26
+            pz = rng_t.uniform(z_lo + (0.06 if is_cluster else 0.0), z_hi - (0.06 if is_cluster else 0.0))
+            half_w = 0.068 if (use_human and pz > 1.08) else (0.160 if use_human else 0.178)
+            py = rng_t.choice((-half_w, half_w)) * rng_t.uniform(0.90, 1.04) if is_edge else rng_t.uniform(-half_w * 0.92, half_w * 0.92)
+            r = rng_t.uniform(0.018, 0.040) if (is_cluster or is_edge) else rng_t.uniform(0.008, 0.019)
+            ret = bmesh.ops.create_cone(bm_h, cap_ends=True, cap_tris=False, segments=9, radius1=r, radius2=r * rng_t.uniform(1.40, 1.95), depth=0.036,
                                         matrix=Matrix.Translation((0.003, py, pz)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
             ctr = Vector((0.003, py, pz))
             for v in ret["verts"]:
                 dv = v.co - ctr
                 if math.hypot(dv.y, dv.z) > 1e-4:
-                    j = rng_t.uniform(0.54, 1.56)
+                    j = rng_t.uniform(0.50, 1.62)
                     v.co = Vector((v.co.x, ctr.y + dv.y * j, ctr.z + dv.z * j))
             for fc in {fc for v in ret["verts"] for fc in v.link_faces}: fc.material_index = 0
-            if is_cluster:
-                for sp_k in range(3):
-                    a_sp = sp_k * 2.1 + rng_t.uniform(-0.4, 0.4)
-                    ret_e = bmesh.ops.create_cube(bm_h, size=1.0, matrix=Matrix.Translation((0.022, py + math.cos(a_sp) * r * 0.9, pz + math.sin(a_sp) * r * 0.9)) @ Euler((a_sp, rng_t.uniform(0.35, 0.85), 0.0), "XYZ").to_matrix().to_4x4() @ Matrix.Diagonal((0.036, 0.010, rng_t.uniform(0.032, 0.072), 1.0)))
+            if is_cluster or is_edge:
+                for sp_k in range(4):
+                    a_sp = sp_k * 1.57 + rng_t.uniform(-0.35, 0.35)
+                    sp_c = Vector((0.024, py + math.cos(a_sp) * r * 0.95, pz + math.sin(a_sp) * r * 0.95))
+                    ret_e = bmesh.ops.create_cube(bm_h, size=1.0, matrix=Matrix.Translation(sp_c) @ Euler((a_sp, rng_t.uniform(0.32, 0.92), 0.0), "XYZ").to_matrix().to_4x4() @ Matrix.Diagonal((0.048, 0.009, rng_t.uniform(0.042, 0.095), 1.0)))
+                    for v in ret_e["verts"]:
+                        if (v.co - sp_c).x > 0.01: v.co = sp_c + (v.co - sp_c) * Vector((1.0, 0.35, 0.35))
                     for fc in {fc for v in ret_e["verts"] for fc in v.link_faces}: fc.material_index = 1
         holes = _mesh_obj(f"PlywoodTarget_Holes_{idx}", bm_h, col, [m_scar, m_ply], parent=pivot, smooth=False)
         SA.keyframe_visibility(holes, [(1099 + idx * 2, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)

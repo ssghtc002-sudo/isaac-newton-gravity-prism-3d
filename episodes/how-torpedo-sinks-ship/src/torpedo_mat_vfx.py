@@ -130,38 +130,47 @@ def _mix_transparent(nt: Any, alpha_sock: Any, active_shader: Any, out_node: Any
 
 
 def _build_magnetic_flux(root: Any) -> bpy.types.Material:
-    """Thick translucent electric-cyan dipole filaments with a travelling bright pulse (FluxPhase) + amber fuse-trigger pulse (TriggerAmber)."""
+    """Silky feathered Fresnel cyan dipole field lines with travelling wave (FluxPhase) + amber fuse-trigger pulse."""
     mat, nt, out = new_mat("Mat_VFX_MagneticFlux")
     fv = nt.nodes.new("ShaderNodeValue"); fv.name = "FluxStrength"; fv.outputs[0].default_value = 1.0
     ph = nt.nodes.new("ShaderNodeValue"); ph.name = "FluxPhase"; ph.outputs[0].default_value = 0.0
     amb = nt.nodes.new("ShaderNodeValue"); amb.name = "TriggerAmber"; amb.outputs[0].default_value = 0.0
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
-    frac = math_n(nt, "FRACT", math_n(nt, "SUBTRACT", sep.outputs["Z"], ph.outputs[0]))
-    pulse = math_n(nt, "MULTIPLY", map_range(nt, frac, 0.0, 0.30, 1.0, 0.0, "SMOOTHSTEP"), map_range(nt, frac, 0.0, 0.02, 0.0, 1.0), clamp=True)
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.42
-    body = map_range(nt, math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), 0.10, 0.85, 0.30, 0.82, "SMOOTHSTEP")
-    core = math_n(nt, "MULTIPLY", math_n(nt, "ADD", body, math_n(nt, "MULTIPLY", pulse, v1=0.35)), fv.outputs[0], clamp=True)
+    frac = math_n(nt, "FRACT", math_n(nt, "SUBTRACT", math_n(nt, "MULTIPLY", sep.outputs["Z"], v1=2.0), ph.outputs[0]))
+    pulse = math_n(nt, "MULTIPLY", map_range(nt, frac, 0.0, 0.34, 1.0, 0.0, "SMOOTHSTEP"), map_range(nt, frac, 0.0, 0.04, 0.0, 1.0), clamp=True)
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.38
+    feath = math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.85, clamp=True)
+    core = math_n(nt, "MULTIPLY", math_n(nt, "ADD", map_range(nt, feath, 0.06, 0.85, 0.0, 0.72, "SMOOTHSTEP"), math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", pulse, feath), v1=0.35)), fv.outputs[0], clamp=True)
     em = nt.nodes.new("ShaderNodeEmission")
-    base_s = math_n(nt, "ADD", math_n(nt, "MULTIPLY", pulse, v1=6.0), math_n(nt, "ADD", math_n(nt, "MULTIPLY", amb.outputs[0], v1=3.0), v1=3.0))
+    base_s = math_n(nt, "ADD", math_n(nt, "MULTIPLY", pulse, v1=7.2), math_n(nt, "ADD", math_n(nt, "MULTIPLY", amb.outputs[0], v1=3.2), v1=2.8))
     nt.links.new(math_n(nt, "MULTIPLY", fv.outputs[0], base_s), em.inputs["Strength"])
-    cyan = mix_n(nt, "RGBA", lw.outputs["Facing"], (0.06, 0.82, 1.0, 1.0), (0.0, 0.48, 1.0, 1.0))
-    nt.links.new(mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", amb.outputs[0], pulse, clamp=True), (0.0, 0.0, 0.0, 1.0), (1.0, 0.52, 0.045, 1.0), a_sock=cyan), em.inputs["Color"])
+    cyan = mix_n(nt, "RGBA", lw.outputs["Facing"], (0.14, 0.88, 1.0, 1.0), (0.0, 0.46, 1.0, 1.0))
+    nt.links.new(mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", amb.outputs[0], pulse, clamp=True), (0.0, 0.0, 0.0, 1.0), (1.0, 0.54, 0.05, 1.0), a_sock=cyan), em.inputs["Color"])
     _mix_transparent(nt, core, em.outputs["Emission"], out)
     return mat
 
 
 def _build_magnetic_aura(root: Any) -> bpy.types.Material:
-    """Soft radial glowing cyan magnetic induction aura seated flush on steel keel underside."""
+    """Boosted overhead keel ferromagnetic lock aura with concentric pulsing cyan-amber induction rings."""
     mat, nt, out = new_mat("Mat_VFX_MagneticAura")
     fv = nt.nodes.new("ShaderNodeValue"); fv.name = "FluxStrength"; fv.outputs[0].default_value = 1.0
+    ph = nt.nodes.new("ShaderNodeValue"); ph.name = "FluxPhase"; ph.outputs[0].default_value = 0.0
+    amb = nt.nodes.new("ShaderNodeValue"); amb.name = "TriggerAmber"; amb.outputs[0].default_value = 0.35
     tc_uv = nt.nodes.new("ShaderNodeTexCoord")
     rad = vmath(nt, "LENGTH", vmath(nt, "SUBTRACT", tc_uv.outputs["UV"], vec1=(0.5, 0.5, 0.0)))
-    soft = map_range(nt, rad, 0.04, 0.49, 1.0, 0.0, "SMOOTHSTEP")
+    soft = map_range(nt, rad, 0.02, 0.48, 1.0, 0.0, "SMOOTHSTEP")
+    # Concentric pulsing ferromagnetic induction rings seated on matte keel underside
+    ring_w = math_n(nt, "SINE", math_n(nt, "SUBTRACT", math_n(nt, "MULTIPLY", rad, v1=30.0), math_n(nt, "MULTIPLY", ph.outputs[0], v1=6.283)))
+    rings = math_n(nt, "MULTIPLY", map_range(nt, ring_w, 0.45, 0.98, 0.0, 1.0, "SMOOTHSTEP"),
+                   math_n(nt, "MULTIPLY", map_range(nt, rad, 0.08, 0.16, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, rad, 0.38, 0.48, 1.0, 0.0, "SMOOTHSTEP")), clamp=True)
     n = domain_warp_noise(nt, obj_vec(nt, root, (1.4, 1.4, 1.4)), 1.2, 0.35, 3.0, detail=5.0, rough=0.58)
-    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft, soft), map_range(nt, n, 0.18, 0.82, 0.38, 0.82)), fv.outputs[0], clamp=True)
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (0.04, 0.78, 1.0, 1.0)
-    nt.links.new(math_n(nt, "MULTIPLY", fv.outputs[0], v1=4.4), em.inputs["Strength"])
+    base_a = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft, soft), map_range(nt, n, 0.16, 0.82, 0.42, 0.90))
+    alpha = math_n(nt, "MULTIPLY", math_n(nt, "ADD", base_a, math_n(nt, "MULTIPLY", rings, v1=0.65), clamp=True), fv.outputs[0], clamp=True)
+    em = nt.nodes.new("ShaderNodeEmission")
+    amb_ring = math_n(nt, "MULTIPLY", rings, math_n(nt, "ADD", v0=0.35, s1=amb.outputs[0], clamp=True), clamp=True)
+    nt.links.new(mix_n(nt, "RGBA", amb_ring, (0.04, 0.82, 1.0, 1.0), (1.0, 0.58, 0.06, 1.0)), em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", fv.outputs[0], math_n(nt, "ADD", v0=5.8, s1=math_n(nt, "MULTIPLY", rings, v1=4.8))), em.inputs["Strength"])
     _mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
@@ -177,6 +186,21 @@ def _build_cavitation_bubble(root: Any) -> bpy.types.Material:
     ms = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(map_range(nt, rim, 0.10, 0.85, 0.18, 0.62, "SMOOTHSTEP"), ms.inputs["Fac"])
     nt.links.new(glass.outputs["BSDF"], ms.inputs[1]); nt.links.new(em.outputs["Emission"], ms.inputs[2])
     _mix_transparent(nt, map_range(nt, rim, 0.04, 0.85, 0.16, 0.84, "SMOOTHSTEP"), ms.outputs["Shader"], out)
+    return mat
+
+
+def _build_marine_snow(root: Any) -> bpy.types.Material:
+    """Soft understated pelagic marine snow specks (alpha 0.14..0.28, emission 0.05, shadow-ray bypass)."""
+    mat, nt, out = new_mat("Mat_VFX_MarineSnow")
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.35
+    dif = nt.nodes.new("ShaderNodeBsdfDiffuse")
+    dif.inputs["Color"].default_value, dif.inputs["Roughness"].default_value = (0.48, 0.68, 0.74, 1.0), 0.92
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.42, 0.68, 0.76, 1.0), 0.05
+    add = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(dif.outputs["BSDF"], add.inputs[0]); nt.links.new(em.outputs["Emission"], add.inputs[1])
+    alpha = map_range(nt, math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), 0.0, 1.0, 0.14, 0.28, "SMOOTHSTEP")
+    _mix_transparent(nt, alpha, add.outputs["Shader"], out)
     return mat
 
 
@@ -225,6 +249,6 @@ def build_vfx_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Mate
     r_env = pick_root(local_roots, "env", "ocean", "hero")
     return {
         "magnetic_flux": _build_magnetic_flux(r_torp), "magnetic_aura": _build_magnetic_aura(r_torp),
-        "cavitation_bubble": _build_cavitation_bubble(r_torp), "cavitation_cone": _build_cavitation_cone(r_torp),
-        "surface_foam": _build_surface_foam(r_env),
+        "cavitation_bubble": _build_cavitation_bubble(r_torp), "marine_snow": _build_marine_snow(r_env),
+        "cavitation_cone": _build_cavitation_cone(r_torp), "surface_foam": _build_surface_foam(r_env),
     }

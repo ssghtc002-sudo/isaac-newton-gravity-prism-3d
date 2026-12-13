@@ -99,6 +99,7 @@ def _build_naval_metal(
     metallic: float, norm_str: float, spec_tint: RGBA = DARK_SPEC, sheen_tint: RGBA = DARK_SHEEN,
     aniso: float = 0.40, coat_w: float = 0.20, coat_r: float = 0.18, ao_dist: float = 0.12,
     streak_scale: VEC3 | None = None, streak_max: float = 0.26, albedo_sat: float = 1.0,
+    spec_ior: float = 0.42,
 ) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     vec = MV.obj_vec(nt, root, scale)
@@ -128,7 +129,7 @@ def _build_naval_metal(
     )
     nt.links.new(MV.mix_n(nt, "RGBA", wear, fallback_rgba, edge_rgba, a_sock=col_s), bsdf.inputs["Base Color"])
     MV.set_bsdf(bsdf, (
-        (("Specular IOR Level",), 0.42), (("Specular Tint",), spec_tint),
+        (("Specular IOR Level",), spec_ior), (("Specular Tint",), spec_tint),
         (("Sheen Weight",), 0.06), (("Sheen Roughness",), 0.65), (("Sheen Tint",), sheen_tint),
         (("Anisotropic",), aniso), (("Coat Weight",), coat_w), (("Coat Roughness",), coat_r),
     ))
@@ -232,17 +233,20 @@ def _build_subsea_backdrop(root: Any) -> bpy.types.Material:
 
 
 def _build_gold_highlight(root: Any) -> bpy.types.Material:
-    """Diegetic keel stress shader: smooth exp(-(x/2.2)^2) falloff, deep molten amber (1.8 emission, zero yellow bars!)."""
-    mat, nt, bsdf, _ = MV.new_mat("Mat_Diegetic_GoldHighlight", principled=True)
+    """Diegetic pre-snap molten-amber structural yield stress band at X=0 (smooth transparent falloff, zero rectangular seams)."""
+    mat, nt, out = MV.new_mat("Mat_Diegetic_GoldHighlight")
     stress_v = nt.nodes.new("ShaderNodeValue"); stress_v.name = "StressGlowFactor"; stress_v.outputs[0].default_value = 0.0
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MV.obj_vec(nt, None), sep.inputs["Vector"])
-    xn = MV.math_n(nt, "DIVIDE", sep.outputs["X"], v1=2.2)
+    vec = MV.obj_vec(nt, None)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, sep.inputs["Vector"])
+    xn = MV.math_n(nt, "DIVIDE", sep.outputs["X"], v1=1.85)
     gauss = MV.math_n(nt, "EXPONENT", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", xn, xn), v1=-1.0), clamp=True)
-    eff = MV.math_n(nt, "MULTIPLY", stress_v.outputs[0], gauss, clamp=True)
-    nt.links.new(MV.mix_n(nt, "RGBA", eff, (0.11, 0.12, 0.14, 1.0), (1.0, 0.34, 0.015, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", eff, v1=1.8), bsdf.inputs["Emission Strength"])
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.88), (("Roughness",), 0.34), (("Specular IOR Level",), 0.42),
-                       (("Sheen Tint",), DARK_SHEEN), (("Emission Color",), (1.0, 0.34, 0.015, 1.0))))
+    crk = MV.domain_warp_noise(nt, vec, 0.55, 0.42, 1.45, detail=6.0, rough=0.66)
+    vein = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", crk, v1=2.0), v1=1.0)), clamp=True), v1=1.8, clamp=True)
+    eff = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", stress_v.outputs[0], gauss), MV.map_range(nt, vein, 0.12, 0.88, 0.38, 1.0, "SMOOTHSTEP"), clamp=True)
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, eff, 0.25, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.34, 0.010, 1.0), (1.0, 0.68, 0.045, 1.0)), em.inputs["Color"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", eff, v1=4.4), em.inputs["Strength"])
+    MV._mix_transparent(nt, MV.map_range(nt, eff, 0.04, 0.78, 0.0, 0.92, "SMOOTHSTEP"), em.outputs["Emission"], out)
     return mat
 
 
@@ -260,14 +264,14 @@ def _build_charred_hull_red(root: Any) -> bpy.types.Material:
     return mat
 
 
-def _build_fracture_hot_tip(root: Any) -> bpy.types.Material:
-    """Razor-thin sheared molten-orange steel edges with charred dark metal marbling (ZERO pastel peach!)."""
-    mat, nt, bsdf, _ = MV.new_mat("Mat_Fracture_HotTip", principled=True)
-    n = MV.noise(nt, MV.obj_vec(nt, root, (2.2, 2.2, 2.2)), 3.2, detail=6.0, rough=0.65).outputs["Fac"]
-    hot = MV.map_range(nt, n, 0.34, 0.80, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(MV.mix_n(nt, "RGBA", hot, (0.032, 0.022, 0.018, 1.0), (1.0, 0.30, 0.012, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", hot, v1=4.8), bsdf.inputs["Emission Strength"])
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.82), (("Roughness",), 0.42), (("Emission Color",), (1.0, 0.28, 0.010, 1.0))))
+def _build_fracture_cold_edge(root: Any) -> bpy.types.Material:
+    """Sheared raw cold naval steel fracture edges (bright brushed bare steel, zero underwater molten orange)."""
+    mat, nt, bsdf, _ = MV.new_mat("Mat_Fracture_ColdSteel", principled=True)
+    n = MV.noise(nt, MV.obj_vec(nt, root, (2.4, 2.4, 2.4)), 4.0, detail=6.0, rough=0.62).outputs["Fac"]
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n, 0.25, 0.80, 0.0, 1.0), (0.26, 0.30, 0.34, 1.0), (0.64, 0.70, 0.74, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, n, 0.20, 0.82, 0.18, 0.38), bsdf.inputs["Roughness"])
+    MV.add_bump(nt, n, bsdf, 0.28, 0.002)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Specular IOR Level",), 0.52), (("Anisotropic",), 0.55)))
     return mat
 
 
@@ -315,8 +319,8 @@ def build_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material
         "hull_red_antifoul": _build_naval_metal(
             "Mat_Ship_HullRedAntifoul", r_ship, (0.22, 0.22, 0.22), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
             tint=(0.64, 0.075, 0.052, 1.0), fallback_rgba=(0.22, 0.028, 0.020, 1.0), edge_rgba=(0.38, 0.078, 0.052, 1.0),
-            rough_rng=(0.44, 0.72), metallic=0.18, norm_str=0.62, aniso=0.16, coat_w=0.12, coat_r=0.26, ao_dist=0.85,
-            streak_scale=None, albedo_sat=0.12,
+            rough_rng=(0.64, 0.88), metallic=0.06, norm_str=0.62, aniso=0.08, coat_w=0.0, coat_r=0.40, ao_dist=0.85,
+            streak_scale=None, albedo_sat=0.12, spec_ior=0.20,
         ),
         "hull_red_charred": _build_charred_hull_red(r_ship),
         "keel_steel": _build_naval_metal(
@@ -325,7 +329,7 @@ def build_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material
             rough_rng=(0.22, 0.44), metallic=0.92, norm_str=0.68, aniso=0.48, coat_w=0.22, coat_r=0.14, ao_dist=0.45,
         ),
         "subsea_backdrop": _build_subsea_backdrop(r_env),
-        "gold_highlight": _build_gold_highlight(r_ship), "fracture_hot": _build_fracture_hot_tip(r_ship),
+        "gold_highlight": _build_gold_highlight(r_ship), "fracture_hot": _build_fracture_cold_edge(r_ship),
         "stencil_brand": _build_stencil_brand(r_torp),
     }
     mats.update(MV.build_vfx_materials(local_roots))

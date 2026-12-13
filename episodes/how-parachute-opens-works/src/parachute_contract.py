@@ -24,16 +24,16 @@ SKYDIVER_POS: tuple[float, float, float] = (0.0, 0.0, 0.0)
 PACK_POS: tuple[float, float, float] = (0.0, 0.0, 0.222)
 RIPCORD_POS: tuple[float, float, float] = (-0.18, -0.22, 0.05)
 CURVED_PIN_POS: tuple[float, float, float] = (0.02, -0.02, 0.278)
-RISER_TOP_Z = 0.56
+RISER_TOP_Z = 0.62
 LINE_LENGTH_M = 3.80
 CANOPY_BASE_Z = 4.35
 CANOPY_SPAN_M = 7.40       # 9-cell rectangular ram-air main canopy wingspan
 CANOPY_CHORD_M = 2.65      # Ram-air airfoil chord
 CANOPY_CELLS = 9
 PILOT_CHUTE_DIAM_M = 0.72  # 28-inch spring-loaded pilot chute
-SLIDER_DIMS_M: tuple[float, float, float] = (0.68, 0.52, 0.012)  # Rectangular ripstop cloth slider w/ 4 brass grommets
+SLIDER_DIMS_M: tuple[float, float, float] = (0.68, 0.52, 0.012)  # Rectangular ripstop cloth slider w/ 4 stainless grommets
 SLIDER_TOP_Z = 3.45
-SLIDER_BOTTOM_Z = 0.172
+SLIDER_BOTTOM_Z = 0.66
 CLOUD_DECK_Z = -135.0
 FARMLAND_Z = -210.0
 
@@ -153,9 +153,9 @@ def slider_and_canopy_state(f: float) -> dict[str, float]:
     descent_u = 0.18 * smoothstep(f_desc, f_push, f) + 0.82 * smoothstep(f_push - 10.0, f_blm + 10.0, f)
     descent_c = clamp(descent_u, 0.0, 1.0)
     slider_z = lerp(SLIDER_TOP_Z, SLIDER_BOTTOM_Z, descent_c)
-    # Seat collapsed slider tightly behind neck/shoulders (+Y aft, strictly below helmet_min_z in Beat 4!)
+    # Seat collapsed slider neatly on top of the 4 riser links (`SLIDER_BOTTOM_Z=0.66m`, cleanly above helmet!)
     seat_u = smoothstep(f_push + 45.0, f_blm + 10.0, f)
-    slider_y = lerp(0.0, 0.125, seat_u)
+    slider_y = lerp(0.0, 0.020, seat_u)
     center_fill = 0.42 * smoothstep(f_fill - 24.0, f_desc + 24.0, f)
     full_bloom = 0.58 * smoothstep(f_push - 8.0, f_blm + 32.0, f)
     canopy_inflate = clamp(center_fill + full_bloom, 0.0, 1.0)
@@ -184,14 +184,14 @@ GROMMET_OFFSETS: tuple[tuple[str, float, float], ...] = (
 
 
 def riser_top_at(tag: str, line_spread: float, seat_u: float = 0.0) -> tuple[float, float, float]:
-    """Return dynamic riser top anchor spreading smoothly underneath the 4 slider grommets & seating behind neck in Beat 4."""
+    """Return dynamic riser top anchor aligned vertically below each grommet bore (zero oblique bore/cloth clip)."""
     gx = -0.29 if "L" in tag else 0.29
     gy = -0.21 if "F" in tag else 0.21
     u = clamp((line_spread - 0.24) / 0.76, 0.0, 1.0)
     x_open = gx * lerp(0.78, 0.88, u)
     y_open = gy * lerp(0.54, 0.72, u)
-    x = lerp(x_open, gx * 0.62, seat_u)
-    y = lerp(y_open, gy * 0.22 + 0.065, seat_u)
+    x = lerp(x_open, gx * 0.74, seat_u)
+    y = lerp(y_open, gy * 0.70 + 0.020, seat_u)
     z = lerp(RISER_TOP_Z - 0.02, SLIDER_BOTTOM_Z - 0.045, seat_u)
     return (x, y, z)
 
