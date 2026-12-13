@@ -95,7 +95,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     mats = mudplug_materials.build_materials(local_roots)
     env_info = mudplug_env.build_environment(col, mats, local_roots)
     rifle_info = hero_mudplug_rifle.build_hero_rifle_assembly(col, mats, local_roots)
-    op_info = hero_mudplug_operator.build_remote_operator(col, mats, local_roots)
+    op_info = hero_mudplug_operator.build_remote_operator(col, mats, local_roots, lanyard_obj=rifle_info["extras"]["lanyard"])
     vfx_info = hero_mudplug_vfx.build_mudplug_vfx(col, mats, local_roots, rifle_info)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
@@ -199,9 +199,9 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
         bpy.context.view_layer.update()
         deps = bpy.context.evaluated_depsgraph_get()
 
-        # 1. Cutaway Closure Law invariants (sealed Beat 1 & Beat 4; open & hidden Beats 2-3)
+        # 1. Cutaway Closure Law invariants (sealed Beat 1 via seamless tube & Beat 4 via door; open Beats 2-3)
         cs = C.cutaway_state(float(f))
-        door_vis = not b_main["door"].hide_render
+        door_vis = (not b_main["door"].hide_render) or (not b_main["sealed_b1"].hide_render)
         if cs > 0.95 and door_vis:
             collisions.append(f"f={f}: barrel cutaway door must be hidden while open")
         if cs < 0.01 and not door_vis:
@@ -209,13 +209,13 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
 
         # 2. World-space BVH mechanical collision suite (including dipped barrel vs wooden mud trough frame!)
         group_pairs = [
-            ("barrel_vs_door", [b_main["back"]], [b_main["door"]]),
-            ("barrel_vs_petals", [b_main["back"], b_main["door"]], petals),
-            ("barrel_vs_trough_frame", [b_main["back"], b_main["door"]] + petals, [mud["trough_frame"]]),
+            ("barrel_vs_door", [b_main["back"], b_main["seamless"]], [b_main["door"]]),
+            ("barrel_vs_petals", [b_main["back"], b_main["door"], b_main["seamless"]], petals),
+            ("barrel_vs_trough_frame", [b_main["sealed_b1"], b_main["seamless"], b_main["back"], b_main["door"]] + petals, [mud["trough_frame"]]),
             ("petal_12_vs_34", petals[:2], petals[2:]),
             ("petal_1_vs_2", [petals[0]], [petals[1]]),
             ("petal_3_vs_4", [petals[2]], [petals[3]]),
-            ("bullet_vs_barrel_mud", [bal["bullet"]], [b_main["back"], b_main["door"], mud["mud_plug"]] + petals),
+            ("bullet_vs_barrel_mud", [bal["bullet"]], [b_main["seamless"], b_main["back"], b_main["door"], mud["mud_plug"]] + petals),
             ("vise_vs_chassis", vise_meshes, [chassis]),
             ("vise_vs_bench", vise_meshes, bench_meshes),
             ("trough_vs_bench", [mud["trough_frame"]], bench_meshes),

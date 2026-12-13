@@ -51,27 +51,27 @@ DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 # Piecewise 9:16 cinema camera knots: (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg)
 # Strictly on -Y looking +Y (180-deg proving-range axis; zero corridor obstructions).
 _SEG1_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 1A (1..109): High-angle macro (~30 deg down) — blued muzzle visibly plunges into glossy wet mud sludge
-    (1.0,    ( 0.44, -0.66, 1.34), ( 0.41, 0.00, 0.98), 64.0, 2.2, -0.4),
-    (54.0,   ( 0.44, -0.62, 1.30), ( 0.41, 0.00, 0.93), 66.0, 2.2, -0.3),
-    (109.0,  ( 0.43, -0.68, 1.24), ( 0.40, 0.00, 1.01), 64.0, 2.2,  0.0),
-    # Beat 1B (110..222): Wide vise-clamped profile framing BOTH "GOYAL S MO // TEST-30" receiver & mud-packed muzzle crown
-    (166.0,  ( 0.06, -1.60, 1.13), ( 0.06, 0.00, 1.05), 33.5, 2.8,  0.2),
-    (222.0,  ( 0.06, -1.58, 1.12), ( 0.06, 0.00, 1.05), 33.5, 2.8,  0.0),
+    # Beat 1A (1..109): High-angle tighter macro (~20% tighter) — sealed blued muzzle & wet mud collar dead-center
+    (1.0,    ( 0.40, -0.58, 1.24), ( 0.37, 0.00, 1.03), 72.0, 2.2, -0.4),
+    (54.0,   ( 0.38, -0.52, 1.21), ( 0.36, 0.00, 0.93), 76.0, 2.2, -0.3),
+    (109.0,  ( 0.39, -0.58, 1.20), ( 0.37, 0.00, 1.00), 72.0, 2.2,  0.0),
+    # Beat 1B (110..222): Tighter vise profile framing VDI-30 stock, crisp GOYAL S MO & protruding mud plug (|NDC X|<=0.82)
+    (166.0,  ( 0.07, -1.46, 1.12), ( 0.07, 0.00, 1.04), 32.5, 2.8,  0.2),
+    (222.0,  ( 0.07, -1.44, 1.12), ( 0.07, 0.00, 1.04), 32.5, 2.8,  0.0),
 )
 
 _SEG2_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 2A (223..470): CNC lengthwise cutaway opens — 60,000 PSI chamber blast launches .308 copper bullet
-    (223.0,  (-0.04, -0.86, 1.08), (-0.04, 0.00, 1.04), 54.0, 2.4,  0.0),
-    (330.0,  ( 0.02, -0.84, 1.08), ( 0.02, 0.00, 1.04), 54.0, 2.4, -0.2),
-    (470.0,  ( 0.19, -0.84, 1.08), ( 0.19, 0.00, 1.04), 56.0, 2.4, -0.2),
-    # Beat 2B (471..680): Speeding bullet crushes glowing silvery-blue trapped air against 1-inch wet mud plug
-    (565.0,  ( 0.30, -0.82, 1.08), ( 0.30, 0.00, 1.04), 58.0, 2.4,  0.2),
-    (680.0,  ( 0.32, -0.80, 1.08), ( 0.32, 0.00, 1.04), 58.0, 2.4,  0.0),
+    # Beat 2A (223..470): Tight hero-centered CNC chamber cutaway (bolt face, .308 brass, burning powder & launch)
+    (223.0,  (-0.085, -0.72, 1.075), (-0.085, 0.00, 1.048), 55.0, 2.4,  0.0),
+    (330.0,  (-0.080, -0.70, 1.075), (-0.080, 0.00, 1.048), 56.0, 2.4, -0.2),
+    (470.0,  ( 0.110, -0.76, 1.080), ( 0.110, 0.00, 1.045), 57.0, 2.4, -0.2),
+    # Beat 2B (471..680): Speeding bullet crushes glowing cyan trapped air against jagged 1-inch wet mud plug
+    (565.0,  ( 0.285, -0.78, 1.080), ( 0.285, 0.00, 1.045), 59.0, 2.4,  0.2),
+    (680.0,  ( 0.315, -0.76, 1.080), ( 0.315, 0.00, 1.045), 60.0, 2.4,  0.0),
 )
 
 _SEG3_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 3A (681..900): Dead-stop mud plug impact -> electric reflected pressure shockwave rebounds down bore
+    # Beat 3A (681..900): Dead-stop mud plug impact -> razor Fresnel reflected shockwave arcs rebound down bore
     (681.0,  ( 0.35, -0.74, 1.08), ( 0.35, 0.00, 1.04), 64.0, 2.4, -0.3),
     (775.0,  ( 0.34, -0.74, 1.08), ( 0.34, 0.00, 1.04), 64.0, 2.4,  0.0),
     (900.0,  ( 0.32, -0.76, 1.08), ( 0.32, 0.00, 1.04), 62.0, 2.4,  0.2),
@@ -81,22 +81,25 @@ _SEG3_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
 )
 
 _SEG4_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 3C (1090..1326): Thin muzzle bulges -> 300ms silence -> 4-strip steel banana-peel rupture + mud spray!
-    (1090.0, ( 0.44, -0.96, 1.11), ( 0.34, 0.00, 1.04), 52.0, 2.6, -0.6),
-    (1222.0, ( 0.48, -1.04, 1.12), ( 0.34, 0.00, 1.04), 48.0, 2.6,  0.4),
-    (1258.0, ( 0.50, -1.08, 1.13), ( 0.34, 0.00, 1.04), 46.0, 2.8,  0.3),
-    (1326.0, ( 0.46, -1.14, 1.14), ( 0.31, 0.00, 1.04), 45.0, 2.8,  0.0),
+    # Beat 3C (1090..1326): Centered (~X=0.50, ~18% tighter) volumetric molten blast & asymmetric banana-peel rupture!
+    (1090.0, ( 0.36, -0.88, 1.10), ( 0.34, 0.00, 1.05), 52.0, 2.6, -0.5),
+    (1222.0, ( 0.38, -0.92, 1.11), ( 0.36, 0.00, 1.05), 50.0, 2.6,  0.3),
+    (1258.0, ( 0.39, -0.94, 1.11), ( 0.37, 0.00, 1.05), 49.0, 2.8,  0.2),
+    (1326.0, ( 0.37, -1.00, 1.12), ( 0.34, 0.00, 1.05), 48.0, 2.8,  0.0),
 )
 
-_SEG5_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 4A (1327..1433): Wide exterior reveal of shredded smoking banana-peeled rifle clamped in vise
-    (1327.0, ( 0.03, -2.22, 1.16), ( 0.03, 0.00, 1.00), 37.0, 3.2,  0.0),
-    (1385.0, ( 0.03, -2.22, 1.17), ( 0.03, 0.00, 1.00), 37.0, 3.2,  0.0),
-    (1428.0, (-0.34, -2.42, 1.24), (-0.36, 0.04, 1.08), 36.5, 3.4, -0.2),
-    # Beat 4B (1434..1590): Swing to startled remote-lanyard operator behind polycarbonate ballistic shield!
-    (1467.0, (-1.88, -2.62, 1.38), (-1.92, 0.14, 1.24), 36.0, 3.6, -0.3),
-    (1500.0, (-1.92, -2.64, 1.38), (-1.94, 0.14, 1.24), 36.0, 3.6, -0.1),
-    (1590.0, (-1.96, -2.68, 1.39), (-1.96, 0.14, 1.25), 35.5, 3.8,  0.0),
+_SEG5A_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
+    # Beat 4A (1327..1433): Centered hero reveal of shredded, heat-blued, smoking banana-peeled muzzle (~58% frame width)
+    (1327.0, ( 0.30, -0.98, 1.11), ( 0.33, 0.00, 1.05), 48.0, 3.2,  0.0),
+    (1385.0, ( 0.31, -0.94, 1.11), ( 0.33, 0.00, 1.05), 49.0, 3.2,  0.0),
+    (1433.0, ( 0.32, -0.92, 1.11), ( 0.33, 0.00, 1.05), 50.0, 3.2,  0.0),
+)
+
+_SEG5B_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
+    # Beat 4B (1434..1590): Cinematic 3/4 knee/mid-thigh-up payoff with shallow f/2.8 bokeh + outer brass pulley fairlead!
+    (1434.0, (-2.02, -2.54, 1.39), (-2.08, 0.16, 1.29), 44.5, 2.8, -0.15),
+    (1500.0, (-2.04, -2.56, 1.40), (-2.09, 0.16, 1.29), 44.5, 2.8, -0.08),
+    (1590.0, (-2.06, -2.60, 1.40), (-2.10, 0.16, 1.30), 44.0, 2.8,  0.0),
 )
 
 
@@ -133,24 +136,24 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
     """Return active hero `(aabb_min, aabb_max, hero_center)` synced 100% to `mudplug_contract`."""
     ff = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
     if ff <= 222.0:
-        # Beat 1A: dipped muzzle + 1-inch wet mud plug -> smoothly transitions to Beat 1B vise + receiver stencil
+        # Beat 1A: dipped muzzle + wet mud collar -> smoothly transitions to Beat 1B vise + receiver stencil + mud plug
         pitch = math.radians(C.muzzle_dip_pitch_deg(ff))
-        mx = -0.080 + 0.500 * math.cos(pitch)
-        mz = C.BORE_Z + 0.500 * math.sin(pitch)
-        a_min_1a = (mx - 0.065, -0.035, mz - 0.045)
-        a_max_1a = (mx + 0.045,  0.035, mz + 0.045)
-        ctr_1a = (mx - 0.010, 0.000, mz)
-        a_min_1b = (-0.295, -0.055, 0.895)
-        a_max_1b = ( 0.425,  0.055, 1.130)
-        ctr_1b = ( 0.060, 0.000, 1.052)
+        mx = -0.080 + 0.460 * math.cos(pitch)
+        mz = C.BORE_Z + 0.460 * math.sin(pitch)
+        a_min_1a = (mx - 0.055, -0.032, mz - 0.038)
+        a_max_1a = (mx + 0.045,  0.032, mz + 0.040)
+        ctr_1a = (mx - 0.005, 0.000, mz)
+        a_min_1b = (-0.285, -0.055, 0.905)
+        a_max_1b = ( 0.425,  0.055, 1.125)
+        ctr_1b = ( 0.055, 0.000, 1.048)
         u = C.smoothstep(110.0, 158.0, ff)
         return _lerp3(a_min_1a, a_min_1b, u), _lerp3(a_max_1a, a_max_1b, u), _lerp3(ctr_1a, ctr_1b, u)
 
     if ff <= 680.0:
-        # Beat 2: Chamber cutaway & 60k PSI blast -> speeding copper bullet crushing trapped air into mud plug
-        u = C.smoothstep(240.0, 620.0, ff)
-        cx = C.lerp(-0.040, 0.320, u)
-        return ((cx - 0.095, -0.028, 1.015), (cx + 0.095, 0.028, 1.105), (cx, 0.000, C.BORE_Z))
+        # Beat 2: Centered CNC chamber cutaway & 60k PSI blast -> speeding copper bullet crushing trapped air into mud
+        u = C.smoothstep(330.0, 620.0, ff)
+        cx = C.lerp(-0.082, 0.315, u)
+        return ((cx - 0.082, -0.028, 1.015), (cx + 0.082, 0.028, 1.102), (cx, 0.000, C.BORE_Z))
 
     if ff <= 1089.0:
         # Beat 3A+3B: Mud impact, reflected pressure wave & head-on collision with roaring gas
@@ -159,19 +162,21 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
         return ((cx - 0.088, -0.028, 1.018), (cx + 0.088, 0.028, 1.102), (cx, 0.000, C.BORE_Z))
 
     if ff <= 1326.0:
-        # Beat 3C: Bulging muzzle -> 4 curled forged steel banana-peel strips & mud/spark spray
+        # Beat 3C: Bulging muzzle -> centered 4-petal asymmetric banana-peel & volumetric molten blast
         peel = C.ballistic_state(ff)["peel_progress"]
-        rad = C.lerp(0.032, 0.125, peel)
-        return ((0.220, -rad * 0.72, C.BORE_Z - rad), (0.455, rad * 0.72, C.BORE_Z + rad), (0.340, 0.000, C.BORE_Z))
+        rad = C.lerp(0.032, 0.118, peel)
+        return ((0.245, -rad * 0.72, C.BORE_Z - rad), (0.455, rad * 0.72, C.BORE_Z + rad), (0.360, 0.000, C.BORE_Z))
 
-    # Beat 4A: Exterior shredded smoking rifle in vise -> Beat 4B: Startled operator behind polycarbonate shield
-    a_min_4a, a_max_4a, ctr_4a = (-0.360, -0.090, 0.880), (0.430, 0.090, 1.190), (0.020, 0.000, 1.050)
-    jmp = 0.09 * C.ballistic_state(ff)["shooter_jump"]
-    a_min_4b = (-2.380, -0.080, 0.840)
-    a_max_4b = (-1.580,  0.340, 1.780 + jmp)
-    ctr_4b = (-1.980, 0.140, 1.360 + jmp * 0.5)
-    u = C.smoothstep(1418.0, 1465.0, ff)
-    return _lerp3(a_min_4a, a_min_4b, u), _lerp3(a_max_4a, a_max_4b, u), _lerp3(ctr_4a, ctr_4b, u)
+    if ff <= 1433.0:
+        # Beat 4A: Centered ruined, heat-blued, smoking banana-peeled muzzle hero focal subject!
+        return ((0.205, -0.095, 0.945), (0.445, 0.095, 1.185), (0.330, 0.000, C.BORE_Z))
+
+    # Beat 4B: Crouched PPE operator pulled cleanly behind clear blast shield gripping T-handle (3/4 knee-up portrait)
+    jmp = 0.06 * C.ballistic_state(ff)["shooter_jump"]
+    a_min_4b = (-2.540, -0.060, 0.900)
+    a_max_4b = (-1.650,  0.380, 1.760 + jmp)
+    ctr_4b = (-2.095, 0.160, 1.310 + jmp * 0.5)
+    return a_min_4b, a_max_4b, ctr_4b
 
 
 def _enforce_macro_fstop(
@@ -196,8 +201,10 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         loc, tgt, lens, base_f, roll = _eval_knots(_SEG3_KNOTS, ff)
     elif ff <= 1326.0:
         loc, tgt, lens, base_f, roll = _eval_knots(_SEG4_KNOTS, ff)
+    elif ff <= 1433.0:
+        loc, tgt, lens, base_f, roll = _eval_knots(_SEG5A_KNOTS, ff)
     else:
-        loc, tgt, lens, base_f, roll = _eval_knots(_SEG5_KNOTS, ff)
+        loc, tgt, lens, base_f, roll = _eval_knots(_SEG5B_KNOTS, ff)
 
     focus_dist = max(0.25, math.dist(loc, tgt))
     a0, a1, _ = hero_focus_aabb_at(ff)

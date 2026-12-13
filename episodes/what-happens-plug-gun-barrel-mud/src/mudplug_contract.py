@@ -22,9 +22,14 @@ ASSET_IDS: dict[str, str] = {
     "pbr_wet_mud": "brown_mud_leaves_01",
     "pbr_mud_plug": "brown_mud_02",
     "pbr_wood_bench": "wood_plank_wall",
-    "pbr_concrete_pad": "concrete_floor_worn_001",
+    "pbr_concrete_pad": "concrete_floor_02",
     "pbr_proving_ground": "aerial_rocks_04",
     "pbr_sandbag": "hessian_230",
+    "pbr_shirt_cloth": "rough_linen",
+    "pbr_pants_denim": "denim_fabric_06",
+    "pbr_boots_leather": "Leather034D",
+    "pbr_lanyard_rope": "Rope001",
+    "pbr_stock_plastic": "Plastic012A",
 }
 
 # Canonical World Coordinates (Mode C Sunlit Muddy Tactical Proving Range; Rifle along +X; Camera -Y looking +Y)
@@ -39,14 +44,14 @@ CHAMBER_X: tuple[float, float] = (-0.140, -0.068)
 BARREL_X: tuple[float, float] = (-0.068, 0.420)
 MUZZLE_X = 0.420
 BARREL_BREECH_OD = 0.0300    # Thick reinforced chamber/breech OD (30.0 mm)
-BARREL_MUZZLE_OD = 0.0175    # Thinner tapered muzzle steel OD (17.5 mm -> 4.8 mm wall)
+BARREL_MUZZLE_OD = 0.0206    # Heavy tactical tapered muzzle OD (20.6 mm -> 6.1 mm steel wall)
 MUD_PLUG_X: tuple[float, float] = (0.3946, 0.4200)  # Exact 25.4 mm (1.00 inch) dense wet clay plug
 MUD_TROUGH_POS: tuple[float, float, float] = (0.425, 0.000, 0.895)
-TRIGGER_POS: tuple[float, float, float] = (-0.228, 0.000, 1.004)
-PEEL_ZONE_X: tuple[float, float] = (0.250, 0.420)
-PEEL_STRIPS = 4              # 4 symmetric banana-peel steel strips curling outward
+TRIGGER_POS: tuple[float, float, float] = (-0.342, 0.000, 1.022)
+PEEL_ZONE_X: tuple[float, float] = (0.280, 0.420)
+PEEL_STRIPS = 4              # 4 asymmetric thick banana-peel steel strips curling outward
 SHIELD_X = -1.650            # Polycarbonate ballistic safety glass shield
-OPERATOR_POS: tuple[float, float, float] = (-2.150, 0.140, 0.000)  # Remote-lanyard test operator
+OPERATOR_POS: tuple[float, float, float] = (-2.300, 0.220, 0.000)  # Remote-lanyard operator well clear behind shield
 
 # Verified Ballistic Physics (.308 Win / 7.62x51mm Obstructed Muzzle Yield)
 CHAMBER_PRESSURE_PSI = 60000.0   # Peak burning-powder chamber pressure (~60,000 PSI)
@@ -56,9 +61,9 @@ MUZZLE_YIELD_PSI = 75000.0       # Thinner muzzle steel hoop-stress yield limit
 BULLET_SPEED_MPS = 840.0         # Supersonic rifle bullet (~2,750 ft/s)
 MUD_PLUG_INCHES = 1.00           # Exact one-inch dense wet range mud plug
 
-# Official Channel Branding (100% physical in-world painted stencil; Emission=0.0, ZERO 2D overlay)
-BRAND_MARK = "GOYAL S MO // TEST-30"
-BRAND_LOCAL_OFFSET: tuple[float, float, float] = (-0.245, -0.0242, 1.044)
+# Official Channel Branding (100% physical in-world laser engraving; Emission=0.0, ZERO 2D overlay)
+BRAND_MARK = "GOYAL  S  MO"
+BRAND_LOCAL_OFFSET: tuple[float, float, float] = (-0.238, -0.0245, 1.046)
 
 # 4 Cinematic Beats (60 fps, 1590 frames = 26.50 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -80,7 +85,7 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("4b_startled_shooter_payoff", 1434, 1590),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (222, 680, 1089, 1326)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (222, 680, 1089, 1326, 1433)
 
 # Frame-Accurate Event Dictionary (Locked +/-0f to verified voice_manifest.json word boundaries)
 EV: dict[str, int] = {
@@ -140,9 +145,9 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
 
 
 def cutaway_state(f: float) -> float:
-    """Smooth CNC lengthwise barrel cutaway [0..1]; 100% sealed before Beat 4 exterior payoff."""
-    f_op, f_cl = float(EV["cutaway_open"]), float(EV["cutaway_close"])
-    return smoothstep(f_op, f_op + 24.0, f) * (1.0 - smoothstep(f_cl - 22.0, f_cl, f))
+    """Smooth CNC lengthwise barrel cutaway [0..1]; 100% sealed BEFORE Beat 3C rupture (f>=1090) & Beat 4."""
+    f_op, f_cl = float(EV["cutaway_open"]), 1090.0
+    return smoothstep(f_op, f_op + 24.0, f) * (1.0 - smoothstep(f_cl - 12.0, f_cl, f))
 
 
 def muzzle_dip_pitch_deg(f: float) -> float:
@@ -164,10 +169,11 @@ def ballistic_state(f: float) -> dict[str, float]:
     bullet_u = smoothstep(f_fire, f_imp, f)
     bullet_x = lerp(-0.088, MUD_PLUG_X[0] - 0.015, bullet_u)
     air_compress = smoothstep(float(EV["air_crush_squeeze"]) - 42.0, f_imp, f)
-    gas_front_x = lerp(-0.120, 0.315, smoothstep(f_fire, f_col, f))
-    shock_back_x = lerp(MUD_PLUG_X[0], 0.315, smoothstep(f_reb - 14.0, f_col, f)) if f >= f_reb - 14.0 else MUD_PLUG_X[0]
+    gas_front_x = lerp(-0.115, MUD_PLUG_X[0] - 0.030, smoothstep(f_fire, f_imp, f))
+    shock_back_x = lerp(MUD_PLUG_X[0] - 0.035, 0.312, smoothstep(f_reb - 14.0, f_col, f)) if f >= f_reb - 14.0 else MUD_PLUG_X[0] - 0.035
     collision_glow = smoothstep(f_col - 6.0, f_col + 16.0, f) * (1.0 - smoothstep(f_pel + 48.0, f_pel + 100.0, f))
-    bulge = smoothstep(f_blg, f_pel, f)
+    # Unmistakable radial hoop-stress bulge begins on head-on collision (0.45 @ f=960) and swells to 1.0 by rupture
+    bulge = 0.45 * smoothstep(f_col - 10.0, 960.0, f) + 0.55 * smoothstep(f_blg - 35.0, f_pel, f)
     peel = smoothstep(f_pel, f_pel + 68.0, f)
     peel_curl_deg = 128.0 * peel
     mud_eject = smoothstep(f_pel, f_pel + 54.0, f)
@@ -204,10 +210,12 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (1090.0, ( 0.44, -0.58, 1.09), ( 0.34, 0.0, 1.06), 70.0, 2.0, -0.8),
     (1222.0, ( 0.50, -0.66, 1.11), ( 0.34, 0.0, 1.06), 64.0, 2.2,  0.5),
     (1326.0, ( 0.46, -0.74, 1.12), ( 0.30, 0.0, 1.06), 60.0, 2.4,  0.0),
-    # Beat 4 (1327..1590): Wide safe-distance payoff — shredded smoking banana-barrel + startled shooter behind shield
-    (1327.0, (-0.28, -1.95, 1.18), (-0.10, 0.0, 1.08), 44.0, 2.8,  0.0),
-    (1458.0, (-0.98, -2.85, 1.30), (-1.05, 0.0, 1.24), 38.0, 3.2, -0.3),
-    (1590.0, (-1.15, -3.10, 1.34), (-1.22, 0.0, 1.26), 36.0, 3.4,  0.0),
+    # Beat 4A (1327..1433): Centered shredded smoking banana-barrel hero reveal
+    (1327.0, ( 0.30, -0.98, 1.11), ( 0.33, 0.0, 1.05), 48.0, 3.2,  0.0),
+    (1433.0, ( 0.32, -0.92, 1.11), ( 0.33, 0.0, 1.05), 50.0, 3.2,  0.0),
+    # Beat 4B (1434..1590): Cinematic 3/4 knee-up PPE operator behind polycarbonate shield + outer brass pulley
+    (1434.0, (-2.02, -2.54, 1.39), (-2.08, 0.16, 1.29), 44.5, 2.8, -0.15),
+    (1590.0, (-2.06, -2.60, 1.40), (-2.10, 0.16, 1.30), 44.0, 2.8,  0.0),
 )
 
 
@@ -219,7 +227,7 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 def camera_pose_at(f: float) -> dict[str, Any]:
     """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting hard cuts)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    ranges = ((1.0, 222.0), (223.0, 680.0), (681.0, 1089.0), (1090.0, 1326.0), (1327.0, float(TOTAL_FRAMES)))
+    ranges = ((1.0, 222.0), (223.0, 680.0), (681.0, 1089.0), (1090.0, 1326.0), (1327.0, 1433.0), (1434.0, float(TOTAL_FRAMES)))
     lo, hi = next((r for r in ranges if r[0] <= f <= r[1]), ranges[-1])
     knots = tuple(k for k in _CAM_KNOTS if lo <= k[0] <= hi)
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)

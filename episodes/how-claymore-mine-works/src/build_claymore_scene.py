@@ -84,13 +84,14 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
         shutter=0.48,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
-        exposure=-0.05,
+        exposure=0.04,
     )
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
+    scene.cycles.diffuse_bounces = 6
     scene.cycles.transparent_max_bounces = 24
     scene.cycles.transmission_bounces = 10
     scene.cycles.glossy_bounces = 4

@@ -34,20 +34,22 @@ BRAND_MARK, BRAND_POS = BRAND_LINE_1, (0.005, 0.000, 0.144)
 # M57 Firing Device ("Clacker"), Raised Sandbag Berm (X=-3.15..-3.35, Z_top~1.05m) & 60-Deg Plywood Arc
 BERM_X, SOLDIER_POS, CLACKER_POS = -3.250, (-3.760, 0.000, 0.000), (-3.495, -0.215, 1.032)
 TARGET_ARC_R_M = 4.600
-TARGET_ANGLES_DEG: tuple[float, ...] = (-26.0, -13.0, 0.0, 13.0, 26.0)
+TARGET_ANGLES_DEG: tuple[float, ...] = (-28.5, -13.5, 0.0, 13.5, 28.5)
 TARGET_POSITIONS: tuple[tuple[float, float, float, float], ...] = tuple(
     (round(TARGET_ARC_R_M * math.cos(math.radians(a)), 3),
      round(TARGET_ARC_R_M * math.sin(math.radians(a)), 3), 0.850, a)
     for a in TARGET_ANGLES_DEG
 )
 
-# Continuous Twin Firing Wire Waypoints (rotated M57 pin -> over lowered sandbag notch -> forest floor -> M4 cap)
+# Continuous Twin Firing Wire Waypoints (slack drape from M57 -> forest floor -> loops UP left flank INTO top-left M4 cap well)
 WIRE_WAYPOINTS: tuple[tuple[float, float, float], ...] = (
-    (-3.437, -0.200, 1.028), (-3.350, -0.194, 0.990), (-3.245, -0.188, 0.942),
-    (-3.115, -0.184, 0.720), (-3.005, -0.178, 0.290), (-2.880, -0.172, 0.008),
-    (-2.420, -0.156, 0.005), (-1.920, -0.168, 0.006), (-1.420, -0.142, 0.005),
-    (-0.920, -0.118, 0.006), (-0.460, -0.092, 0.005), (-0.165, -0.070, 0.008),
-    (-0.068, -0.060, 0.072), (-0.024, -0.054, 0.162), (-0.0085, -0.051, 0.197),
+    (-3.435, -0.202, 1.022), (-3.392, -0.208, 0.986), (-3.332, -0.202, 0.976),
+    (-3.255, -0.194, 0.985), (-3.175, -0.190, 0.968), (-3.105, -0.186, 0.865),
+    (-3.035, -0.182, 0.560), (-2.960, -0.176, 0.215), (-2.870, -0.172, 0.008),
+    (-2.420, -0.156, 0.005), (-1.920, -0.168, 0.006), (-1.420, -0.148, 0.005),
+    (-0.920, -0.132, 0.006), (-0.460, -0.128, 0.005), (-0.175, -0.142, 0.012),
+    (-0.042, -0.144, 0.105), (-0.012, -0.126, 0.192), (-0.008, -0.084, 0.222),
+    (-0.0062, -0.052, 0.203), (-0.0062, -0.051, 0.193),
 )
 
 # 4 Cinematic Beats (60 fps, 1560 frames = 26.00s)
@@ -150,11 +152,11 @@ def blasting_cap_flash(f: float) -> float:
 
 
 def cutaway_open_progress(f: float) -> float:
-    """Solid CNC casing cutaway [0..1]: opens f=474..522, seals 100% shut f=900..930 before climax."""
-    if f <= 474.0 or f >= 930.0: return 0.0
+    """Solid CNC casing cutaway [0..1]: opens f=474..522, seals 100% shut f=742..780 before f=820 launch-fan view."""
+    if f <= 474.0 or f >= 780.0: return 0.0
     if f <= 522.0: return smoothstep(474.0, 522.0, f)
-    if f <= 900.0: return 1.0
-    return 1.0 - smoothstep(900.0, 930.0, f)
+    if f <= 742.0: return 1.0
+    return 1.0 - smoothstep(742.0, 780.0, f)
 
 
 def c4_shock_wave_u(f: float) -> float:
@@ -213,30 +215,32 @@ def backblast_gas_progress(f: float) -> float:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1A: Unobstructed 3/4 over-berm 45mm f/2.0 macro framing gloved hand pressing rotated M57 lever
-    (1.0,    (-3.14, -0.76, 1.28), (-3.49, -0.21, 1.02), 45.0, 2.0,  0.6),
-    (84.0,   (-3.16, -0.73, 1.26), (-3.49, -0.21, 1.02), 45.0, 2.0,  0.3),
-    (165.0,  (-1.80, -0.92, 0.38), (-1.55, -0.15, 0.01), 44.0, 5.6, -0.5),
-    (255.0,  (-0.34, -0.88, 0.36), (-0.16, -0.07, 0.02), 44.0, 5.6, -0.2),
-    # Beat 1C & Beat 2: M18A1 front (legs cleanly above NDC Y=-0.40!), CNC cutaway & dramatic 3/4 f=820 normal rays
-    (256.0,  ( 0.68, -0.68, 0.34), ( 0.00,  0.00, 0.092), 40.0, 7.1,  0.5),
-    (330.0,  ( 0.64, -0.66, 0.35), ( 0.00, -0.01, 0.094), 41.0, 7.1,  0.2),
-    (470.0,  ( 0.66, -0.64, 0.31), ( 0.00,  0.00, 0.098), 42.0, 8.0,  0.0),
-    (471.0,  ( 0.66, -0.64, 0.31), ( 0.00,  0.00, 0.098), 42.0, 8.0,  0.0),
-    (610.0,  ( 0.62, -0.62, 0.30), ( 0.00,  0.00, 0.102), 43.0, 8.0, -0.4),
-    (820.0,  ( 0.44, -0.58, 0.44), ( 0.055, 0.00, 0.132), 36.0, 7.1, -0.8),
-    (984.0,  ( 0.66, -0.66, 0.34), ( 0.01,  0.00, 0.102), 41.0, 8.0,  0.0),
-    # Beat 3A/3B: Left-third detonation origin -> close low 3/4 shattering birch silhouettes (45-55% height)
-    (985.0,  ( 0.68, -2.85, 0.96), ( 0.52,  0.00, 0.30), 27.0, 5.6, -1.6),
-    (1025.0, ( 0.64, -3.35, 1.12), ( 1.05,  0.00, 0.38), 25.0, 5.6, -1.2),
-    (1098.0, ( 2.48, -2.68, 0.78), ( 4.42, -0.34, 0.75), 30.5, 5.6, -0.7),
-    (1135.0, ( 2.55, -2.62, 0.78), ( 4.42, -0.36, 0.75), 31.0, 5.6, -0.5),
-    (1244.0, ( 2.62, -2.56, 0.80), ( 4.42, -0.34, 0.75), 31.0, 5.6,  0.0),
-    # Beat 4: Tight low-angle 44-48.5mm telephoto compression — crater+legs foreground right, soldier 20% height center-left
-    (1245.0, ( 1.35, -0.44, 0.34), (-1.75, -0.02, 0.38), 44.0, 5.0,  0.3),
-    (1360.0, ( 1.56, -0.32, 0.28), (-2.02, -0.02, 0.38), 46.5, 5.0,  0.1),
-    (1446.0, ( 1.65, -0.28, 0.26), (-2.10, -0.02, 0.38), 48.0, 5.0,  0.0),
-    (1560.0, ( 1.68, -0.27, 0.26), (-2.10, -0.02, 0.38), 48.5, 5.0,  0.0),
+    # Beat 1A (0078): 35mm f/2.8 comfortable headroom (helmet crown NDC Y <= 0.82), clear M57 clacker & gloved grip
+    (1.0,    (-2.95, -0.95, 1.32), (-3.49, -0.17, 1.09), 35.0, 2.8,  0.4),
+    (84.0,   (-2.96, -0.93, 1.31), (-3.49, -0.17, 1.08), 35.0, 2.8,  0.2),
+    # Beat 1B (0210): ~16% tighter low 3/4 diagonal macro tracking cyan-white wire arcs toward Claymore
+    (165.0,  (-2.05, -0.68, 0.17), (-1.55, -0.15, 0.01), 40.5, 5.6, -0.4),
+    (255.0,  (-0.69, -0.61, 0.17), (-0.18, -0.14, 0.02), 40.5, 5.6, -0.2),
+    # Beat 1C (0330) & Beat 2 (0590 4-layer cutaway, 0820 ~36-deg behind/above mine showing 60-deg kill-zone + targets)
+    (256.0,  ( 0.54, -0.54, 0.28), ( 0.00,  0.00, 0.098), 43.0, 7.1,  0.4),
+    (330.0,  ( 0.51, -0.53, 0.28), ( 0.00, -0.008, 0.100), 43.0, 7.1,  0.2),
+    (470.0,  ( 0.52, -0.52, 0.27), ( 0.00,  0.00, 0.102), 43.5, 8.0,  0.0),
+    (471.0,  ( 0.52, -0.52, 0.27), ( 0.00,  0.00, 0.102), 43.5, 8.0,  0.0),
+    (610.0,  ( 0.50, -0.51, 0.26), ( 0.00,  0.00, 0.104), 43.5, 8.0, -0.4),
+    (727.0,  (-0.14, -0.66, 0.92), ( 0.22,  0.00, 0.150), 30.0, 7.1, -0.3),
+    (820.0,  (-1.54, -0.05, 1.66), ( 0.78,  0.00, 0.220), 17.6, 6.3, -0.3),
+    (984.0,  ( 0.54, -0.54, 0.28), ( 0.01,  0.00, 0.104), 42.5, 8.0,  0.0),
+    # Beat 3A (1005) ~15% tighter/lower directional +X C4 detonation -> Beat 3B (1135) 3 unclipped birch silhouettes
+    (985.0,  ( 0.48, -2.14, 0.48), ( 0.48,  0.00, 0.30), 24.0, 5.6, -1.2),
+    (1025.0, ( 0.62, -2.30, 0.52), ( 0.80,  0.00, 0.34), 24.0, 5.6, -0.8),
+    (1098.0, ( 2.34, -2.86, 0.78), ( 4.54, -0.34, 0.75), 30.2, 5.6, -0.5),
+    (1135.0, ( 2.36, -2.86, 0.78), ( 4.54, -0.34, 0.75), 30.2, 5.6, -0.3),
+    (1244.0, ( 2.40, -2.82, 0.80), ( 4.54, -0.32, 0.75), 30.2, 5.6,  0.0),
+    # Beat 4 (1460): f/5.6 crisp foreground 3D crater+wreckage & clean soldier peeking over sandbags
+    (1245.0, ( 1.42, -0.42, 0.36), (-1.75, -0.02, 0.36), 41.0, 5.6,  0.2),
+    (1360.0, ( 1.60, -0.34, 0.32), (-1.92, -0.02, 0.35), 42.0, 5.6,  0.1),
+    (1446.0, ( 1.68, -0.32, 0.32), (-1.95, -0.02, 0.34), 43.0, 5.6,  0.0),
+    (1560.0, ( 1.70, -0.31, 0.32), (-1.95, -0.02, 0.34), 43.0, 5.6,  0.0),
 )
 
 
@@ -248,7 +252,7 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 def camera_pose_at(f: float) -> dict[str, Any]:
     """9:16 Cinema Camera Pose (piecewise Catmull-Rom + clacker/wire-pulse target locks)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    knots = _CAM_KNOTS[0:4] if f <= 255.0 else (_CAM_KNOTS[4:11] if f <= 984.0 else (_CAM_KNOTS[11:16] if f <= 1244.0 else _CAM_KNOTS[16:]))
+    knots = _CAM_KNOTS[0:4] if f <= 255.0 else (_CAM_KNOTS[4:12] if f <= 984.0 else (_CAM_KNOTS[12:17] if f <= 1244.0 else _CAM_KNOTS[17:]))
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
@@ -259,14 +263,15 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         u = smoothstep(1.0, 84.0, f)
         loc = lerp3(_CAM_KNOTS[0][1], _CAM_KNOTS[1][1], u)
         tgt = lerp3(_CAM_KNOTS[0][2], _CAM_KNOTS[1][2], u)
-        lens, fstop = 45.0, 2.0
+        lens, fstop = 35.0, 2.8
     elif f <= 255.0:
         _, p = wire_pulse_pos(max(102.0, f))
         w = smoothstep(84.0, 102.0, f)
-        track_loc = (p[0] + 0.22, p[1] - 0.88, max(0.32, p[2] + 0.30))
+        # ~16% tighter low 3/4 diagonal macro chase hugging the crackling electric pulse toward the Claymore
+        track_loc = (p[0] - 0.50, p[1] - 0.52, max(0.165, p[2] + 0.155))
         loc = lerp3(_CAM_KNOTS[1][1], track_loc, w)
         tgt = lerp3(_CAM_KNOTS[1][2], p, w)
-        lens, fstop = lerp(45.0, 44.0, w), lerp(2.0, 5.6, w)
+        lens, fstop = lerp(35.0, 40.5, w), lerp(2.8, 5.6, w)
     ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
     return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
@@ -276,7 +281,7 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     if f <= 96.0: return ((-3.57, -0.27, 0.96), (-3.41, -0.15, 1.09))
     if f <= 255.0:
         _, p = wire_pulse_pos(max(102.0, f))
-        return ((p[0] - 0.14, p[1] - 0.08, max(0.0, p[2] - 0.04)), (p[0] + 0.14, p[1] + 0.08, p[2] + 0.08))
+        return ((p[0] - 0.12, p[1] - 0.06, max(0.0, p[2] - 0.04)), (p[0] + 0.12, p[1] + 0.06, p[2] + 0.07))
     if f <= 984.0: return ((-0.04, -0.115, 0.00), (0.04, 0.115, 0.21))
     if f <= 1055.0: return ((-0.12, -0.55, 0.02), (1.35, 0.55, 0.68))
     if f <= 1244.0: return ((4.40, -1.08, 0.14), (4.65, 0.65, 1.38))

@@ -210,11 +210,10 @@ def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100) -> dict:
         str(repo), slug, spec["builder"], frames_csv, str(out_dir), str(samples), str(scale),
     ]
     print(f"[START] {slug} | frames={spec['frames']} | {samples}spp", flush=True)
-    proc = subprocess.run(cmd, env=env, capture_output=True, text=True)
+    proc = subprocess.run(cmd, env=env, text=True)
     if proc.returncode != 0:
-        tail = (proc.stdout + "\n" + proc.stderr)[-2000:]
-        print(f"[FAIL] {slug} rc={proc.returncode}\n{tail}", flush=True)
-        return {"slug": slug, "elapsed": time.time() - t0, "files": {}, "error": tail}
+        print(f"[FAIL] {slug} rc={proc.returncode}", flush=True)
+        return {"slug": slug, "elapsed": time.time() - t0, "files": {}, "error": f"rc={proc.returncode}"}
 
     ep_dir = repo / "episodes" / slug
     ass_path = ep_dir / "subtitles" / "subtitles.ass"

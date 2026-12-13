@@ -125,54 +125,34 @@ def _build_concrete_pad(col: Any, mats: dict[str, Any]) -> bpy.types.Object:
 
 
 def _force_xyz_and_clean(root: bpy.types.Object) -> list[bpy.types.Object]:
-    root.rotation_mode = "XYZ"
-    kept: list[bpy.types.Object] = []
-    stack = list(root.children)
+    root.rotation_mode, kept, stack = "XYZ", [], list(root.children)
     while stack:
-        o = stack.pop()
-        stack.extend(list(o.children))
-        if o.type in ("CAMERA", "LIGHT", "LIGHT_PROBE"):
-            bpy.data.objects.remove(o, do_unlink=True)
-            continue
-        o.rotation_mode = "XYZ"
-        kept.append(o)
+        o = stack.pop(); stack.extend(list(o.children))
+        if o.type in ("CAMERA", "LIGHT", "LIGHT_PROBE"): bpy.data.objects.remove(o, do_unlink=True); continue
+        o.rotation_mode = "XYZ"; kept.append(o)
     return kept
 
 
 def _override_materials(objs: list[bpy.types.Object], default_mat: Any = None, name_map: dict[str, Any] | None = None) -> None:
     for o in objs:
-        if o.type != "MESH" or o.data is None:
-            continue
-        matched = next((m for tok, m in (name_map or {}).items() if tok.lower() in o.name.lower()), None)
-        mat = matched or default_mat
-        if mat is None:
-            continue
-        if len(o.data.materials) == 0:
-            o.data.materials.append(mat)
+        if o.type != "MESH" or o.data is None: continue
+        mat = next((m for tok, m in (name_map or {}).items() if tok.lower() in o.name.lower()), None) or default_mat
+        if mat is None: continue
+        if len(o.data.materials) == 0: o.data.materials.append(mat)
         else:
-            for i in range(len(o.data.materials)):
-                o.data.materials[i] = mat
+            for i in range(len(o.data.materials)): o.data.materials[i] = mat
 
 
-def _place_glb(
-    col: Any, filename: str, root_name: str, loc: tuple[float, float, float],
-    rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), scale: float = 1.0,
-    ground_z0: bool = True, default_mat: Any = None, name_map: dict[str, Any] | None = None,
-) -> bpy.types.Object:
+def _place_glb(col: Any, filename: str, root_name: str, loc: tuple[float, float, float], rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), scale: float = 1.0, ground_z0: bool = True, default_mat: Any = None, name_map: dict[str, Any] | None = None) -> bpy.types.Object:
     root = cc0.import_3d_asset(ASSETS_DIR / filename, root_name=root_name, collection=col, ground_z0=ground_z0)
     children = _force_xyz_and_clean(root)
-    if default_mat is not None or name_map:
-        _override_materials(children, default_mat=default_mat, name_map=name_map)
+    if default_mat is not None or name_map: _override_materials(children, default_mat=default_mat, name_map=name_map)
     root.location, root.rotation_euler = Vector(loc), Euler(tuple(math.radians(a) for a in rot_deg), "XYZ")
-    if abs(scale - 1.0) > 1e-5:
-        root.scale = (scale, scale, scale)
+    if abs(scale - 1.0) > 1e-5: root.scale = (scale, scale, scale)
     return root
 
 
-def _clone_root(
-    col: Any, src_root: bpy.types.Object, new_name: str,
-    loc: tuple[float, float, float], rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), scale: float = 1.0,
-) -> bpy.types.Object:
+def _clone_root(col: Any, src_root: bpy.types.Object, new_name: str, loc: tuple[float, float, float], rot_deg: tuple[float, float, float] = (0.0, 0.0, 0.0), scale: float = 1.0) -> bpy.types.Object:
     new_root = bpy.data.objects.new(new_name, None)
     new_root.empty_display_type, new_root.empty_display_size, new_root.rotation_mode = "PLAIN_AXES", 0.15, "XYZ"
     new_root.location, new_root.rotation_euler, new_root.scale = Vector(loc), Euler(tuple(math.radians(a) for a in rot_deg), "XYZ"), (scale, scale, scale)
@@ -180,10 +160,8 @@ def _clone_root(
 
     def _dup(p_src: Any, p_dst: Any) -> None:
         for ch in p_src.children:
-            d = ch.copy()
-            d.name, d.rotation_mode, d.parent = f"{new_name}_{ch.name}", "XYZ", p_dst
-            col.objects.link(d)
-            _dup(ch, d)
+            d = ch.copy(); d.name, d.rotation_mode, d.parent = f"{new_name}_{ch.name}", "XYZ", p_dst
+            col.objects.link(d); _dup(ch, d)
 
     _dup(src_root, new_root)
     return new_root
@@ -193,25 +171,18 @@ def _add_target_stakes(col: Any, prefix: str, tx: float, ty: float, rot_z_deg: f
     tz, rad = terrain_height(tx, ty), math.radians(rot_z_deg)
     dx, dy = math.cos(rad) * 0.14, math.sin(rad) * 0.14
     for idx, sign in enumerate((-1.0, 1.0), start=1):
-        bm = bmesh.new()
-        bmesh.ops.create_cube(bm, size=1.0)
+        bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
         bmesh.ops.scale(bm, vec=Vector((0.042, 0.042, 1.15)), verts=bm.verts)
         bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.003, segments=2, affect="EDGES")
         _link_bm(col, f"{prefix}_Stake_{idx}", bm, [mat], (tx + dx * sign, ty + dy * sign, tz + 0.50), (0.0, 0.0, rot_z_deg), False)
 
 
-def _place_group(
-    col: Any, filename: str, prefix: str, specs: tuple[tuple[float, float, float, float], ...],
-    default_mat: Any = None, z_mode: str = "terrain",
-) -> list[bpy.types.Object]:
+def _place_group(col: Any, filename: str, prefix: str, specs: tuple[tuple[float, float, float, float], ...], default_mat: Any = None, z_mode: str = "terrain") -> list[bpy.types.Object]:
     """Place a primary `.glb` and lightweight clones from `(x, y, z_off, rot_z_deg)` specs."""
     out: list[bpy.types.Object] = []
     for i, (x, y, z_off, rz) in enumerate(specs, start=1):
         z = (terrain_height(x, y) + z_off) if z_mode == "terrain" else z_off
-        if i == 1:
-            out.append(_place_glb(col, filename, f"{prefix}_01", (x, y, z), (0.0, 0.0, rz), ground_z0=True, default_mat=default_mat))
-        else:
-            out.append(_clone_root(col, out[0], f"{prefix}_{i:02d}", (x, y, z), (0.0, 0.0, rz)))
+        out.append(_place_glb(col, filename, f"{prefix}_01", (x, y, z), (0.0, 0.0, rz), ground_z0=True, default_mat=default_mat) if i == 1 else _clone_root(col, out[0], f"{prefix}_{i:02d}", (x, y, z), (0.0, 0.0, rz)))
     return out
 
 
@@ -220,10 +191,7 @@ def _stage_environment_props(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     crate_z = terrain_height(-0.95, 1.48)
     props: dict[str, Any] = {
         "bench": _place_glb(col, "wooden_shooting_bench.glb", "Env_WoodenShootingBench", BENCH_POS, ground_z0=True),
-        "shield": _place_glb(
-            col, "ballistic_safety_shield.glb", "Env_BallisticSafetyShield", SHIELD_ANCHOR, (0.0, 0.0, 90.0),
-            ground_z0=True, name_map={"shield_glass": mats["ballistic_shield_glass"]},
-        ),
+        "shield": _build_clean_ballistic_shield(col, mats),
         "timber_barriers": _place_group(col, "range_timber_barrier.glb", "Env_TimberBarrier", ((-1.55, 2.35, 0.0, 86.0), (2.55, 2.25, 0.0, 94.0))),
         "sandbags": _place_group(
             col, "sandbag_barricade.glb", "Env_Sandbag",
@@ -245,7 +213,8 @@ def _stage_environment_props(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         ),
         "boulders": _place_group(
             col, "muddy_range_boulders.glb", "Env_MuddyBoulders",
-            ((2.40, 6.20, -0.14, 6.0), (-3.20, 6.40, -0.14, -24.0)),
+            ((4.40, 8.40, -0.58, 12.0), (-3.80, 7.20, -0.58, -28.0)),
+            default_mat=mats["wet_berm_rocks"],
         ),
         "ferns": _place_group(
             col, "range_woodland_fern.glb", "Env_WoodlandFern",
@@ -254,39 +223,57 @@ def _stage_environment_props(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     }
     _add_target_stakes(col, "Env_Target01", 6.20, 0.55, -90.0, mats["bench_wood"])
     _add_target_stakes(col, "Env_Target02", 7.10, 1.55, -84.0, mats["bench_wood"])
-    _add_shield_base_stand(col, mats)
     return props
 
 
-def _add_shield_base_stand(col: Any, mats: dict[str, Any]) -> bpy.types.Object:
-    """Heavy steel/aluminum H-base stand & clamping channel grounding the polycarbonate blast shield."""
+def _build_clean_ballistic_shield(col: Any, mats: dict[str, Any]) -> bpy.types.Object:
+    """Clean angled full-height TIR-proof transparent polycarbonate range blast shield + outer `-Y` lanyard eyelet."""
     sx, sy, sz = SHIELD_ANCHOR
-    bm = bmesh.new()
+    root = bpy.data.objects.new("Env_BallisticSafetyShield", None)
+    root.empty_display_type, root.empty_display_size, root.rotation_mode = "PLAIN_AXES", 0.15, "XYZ"
+    root.location, root.rotation_euler = Vector((sx, sy, sz)), Euler((0.0, 0.0, math.radians(-26.0)), "XYZ")
+    col.objects.link(root)
+
+    bm_g = bmesh.new()
+    bmesh.ops.create_cube(bm_g, size=1.0)
+    for v in bm_g.verts: v.co = Vector((v.co.x * 0.018, v.co.y * 0.84, 0.92 + v.co.z * 1.70))
+    bmesh.ops.bevel(bm_g, geom=list(bm_g.edges), offset=0.0022, segments=2, affect="EDGES")
+    for f in bm_g.faces:
+        f.material_index, f.smooth = (0 if abs(f.normal.x) > 0.72 else 1), False
+    glass_ob = _link_bm(col, "Env_BallisticShield_GlassPane", bm_g, [mats["ballistic_shield_glass"], mats["ballistic_shield_edge"]], smooth=False)
+    glass_ob.visible_shadow, glass_ob.parent = False, root
+
+    bm_f = bmesh.new()
     parts = (
-        ((0.0,  0.0,  0.032), (0.070, 0.860, 0.044)),  # central shield clamping channel
-        ((0.0, -0.34, 0.018), (0.640, 0.056, 0.036)),  # -Y floor stabilizer rail
-        ((0.0,  0.34, 0.018), (0.640, 0.056, 0.036)),  # +Y floor stabilizer rail
-        ((-0.28, -0.34, 0.008), (0.090, 0.090, 0.016)),  # 4 grounded leveling feet
-        (( 0.28, -0.34, 0.008), (0.090, 0.090, 0.016)),
-        ((-0.28,  0.34, 0.008), (0.090, 0.090, 0.016)),
-        (( 0.28,  0.34, 0.008), (0.090, 0.090, 0.016)),
-        ((-0.12, -0.34, 0.075), (0.200, 0.032, 0.085)),  # gusset brackets
-        (( 0.12, -0.34, 0.075), (0.200, 0.032, 0.085)),
-        ((-0.12,  0.34, 0.075), (0.200, 0.032, 0.085)),
-        (( 0.12,  0.34, 0.075), (0.200, 0.032, 0.085)),
+        ((0.0, -0.432, 0.92), (0.036, 0.028, 1.76)), ((0.0, 0.432, 0.92), (0.036, 0.028, 1.76)),
+        ((0.0, 0.000, 1.786), (0.036, 0.892, 0.028)), ((0.0, 0.000, 0.056), (0.054, 0.892, 0.046)),
+        ((0.0, -0.360, 0.018), (0.440, 0.052, 0.034)), ((0.0, 0.360, 0.018), (0.440, 0.052, 0.034)),
+        ((-0.19, -0.360, 0.008), (0.080, 0.080, 0.016)), ((0.19, -0.360, 0.008), (0.080, 0.080, 0.016)),
+        ((-0.19, 0.360, 0.008), (0.080, 0.080, 0.016)), ((0.19, 0.360, 0.008), (0.080, 0.080, 0.016)),
+        ((-0.09, -0.360, 0.085), (0.140, 0.026, 0.105)), ((0.09, -0.360, 0.085), (0.140, 0.026, 0.105)),
+        ((-0.09, 0.360, 0.085), (0.140, 0.026, 0.105)), ((0.09, 0.360, 0.085), (0.140, 0.026, 0.105)),
+        ((0.0, -0.478, 1.073), (0.032, 0.068, 0.008)), ((0.0, -0.478, 1.039), (0.032, 0.068, 0.008)),
+        ((0.0, -0.494, 1.056), (0.010, 0.010, 0.044)),  # CNC steel clevis arms + vertical axle pin outside upright!
     )
     for pos, dim in parts:
-        bmesh.ops.create_cube(bm, size=1.0, matrix=Euler((0.0, 0.0, 0.0)).to_matrix().to_4x4())
-        for v in bm.verts[-8:]:
+        for v in bmesh.ops.create_cube(bm_f, size=1.0)["verts"]:
             v.co = Vector((v.co.x * dim[0] + pos[0], v.co.y * dim[1] + pos[1], v.co.z * dim[2] + pos[2]))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.003, segments=2, affect="EDGES")
-    return _link_bm(col, "Env_BallisticShield_SteelStand", bm, [mats["gunmetal_barrel"]], (sx, sy, sz), (0.0, 0.0, 0.0), False)
+    bmesh.ops.bevel(bm_f, geom=list(bm_f.edges), offset=0.0020, segments=2, affect="EDGES")
+    # Revolved grooved 24-seg brass pulley wheel strictly outside steel upright (local y=-0.494, z=1.056)
+    p_prof = ((0.0235, -0.012), (0.0235, -0.008), (0.0185, 0.000), (0.0235, 0.008), (0.0235, 0.012), (0.007, 0.012), (0.007, -0.012))
+    p_rings = [[bm_f.verts.new((r * math.cos(2.0 * math.pi * k / 24), -0.494 + r * math.sin(2.0 * math.pi * k / 24), 1.056 + dz)) for r, dz in p_prof] for k in range(24)]
+    for k in range(24):
+        kn = (k + 1) % 24
+        for j in range(len(p_prof)):
+            jn = (j + 1) % len(p_prof)
+            f = bm_f.faces.new([p_rings[k][j], p_rings[kn][j], p_rings[kn][jn], p_rings[k][jn]])
+            f.material_index, f.smooth = 1, True
+    frame_ob = _link_bm(col, "Env_BallisticShield_SteelFrame", bm_f, [mats["gunmetal_barrel"], mats["brass_cartridge_308"]], smooth=False)
+    frame_ob.parent = root
+    return root
 
 
-def _create_sun(
-    col: Any, name: str, rot_deg: tuple[float, float, float],
-    energy: float = 5.4, angle_deg: float = 0.9, color: tuple[float, float, float] = (1.0, 0.94, 0.85),
-) -> bpy.types.Object:
+def _create_sun(col: Any, name: str, rot_deg: tuple[float, float, float], energy: float = 5.4, angle_deg: float = 0.9, color: tuple[float, float, float] = (1.0, 0.94, 0.85)) -> bpy.types.Object:
     ld = bpy.data.lights.new(name, type="SUN")
     ld.energy, ld.color, ld.angle = float(energy), color, math.radians(angle_deg)
     obj = bpy.data.objects.new(name, ld)
@@ -295,42 +282,52 @@ def _create_sun(
     return obj
 
 
-def _create_area_light(
-    col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
-    energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 105.0,
-) -> bpy.types.Object:
+def _create_area_light(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 105.0) -> bpy.types.Object:
     ld = bpy.data.lights.new(name, type="AREA")
     ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
-    if hasattr(ld, "spread"):
-        ld.spread = math.radians(spread_deg)
+    if hasattr(ld, "spread"): ld.spread = math.radians(spread_deg)
     obj, d = bpy.data.objects.new(name, ld), Vector(tgt) - Vector(loc)
     obj.rotation_mode, obj.location = "XYZ", Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
-    if hasattr(obj, "visible_camera"):
-        obj.visible_camera = False
+    for attr in ("visible_camera", "visible_glossy", "visible_transmission"):
+        if hasattr(obj, attr): setattr(obj, attr, False)
     col.objects.link(obj)
     return obj
+
+
+def _key_light_cut(light_obj: Any, e_before: float, e_after: float, col_after: tuple[float, float, float] | None = None, cut_f: int = 1433) -> None:
+    import studio_animation as SA
+    ld = light_obj.data
+    for fi, e in ((1, e_before), (cut_f, e_before), (cut_f + 1, e_after), (C.TOTAL_FRAMES, e_after)):
+        ld.energy = float(e); ld.keyframe_insert("energy", frame=fi)
+    if col_after is not None:
+        c0 = tuple(ld.color)
+        for fi, col_v in ((1, c0), (cut_f, c0), (cut_f + 1, col_after), (C.TOTAL_FRAMES, col_after)):
+            ld.color = col_v; ld.keyframe_insert("color", frame=fi)
+    SA.set_fcurve_interp(ld, interp="CONSTANT")
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
     """Assemble Mode C muddy outdoor proving range, 4K HDRI, terrain, 10 real GLBs & studio lighting."""
     del local_roots
-    world = _build_mode_c_world()
-    terrain, concrete_pad = _build_muddy_terrain(col, mats), _build_concrete_pad(col, mats)
-    props = _stage_environment_props(col, mats)
-
+    world, terrain, concrete_pad, props = _build_mode_c_world(), _build_muddy_terrain(col, mats), _build_concrete_pad(col, mats), _stage_environment_props(col, mats)
+    op_fill = _create_area_light(col, "Light_Range_OperatorFill", (-2.15, -1.45, 1.92), (-2.35, 0.22, 1.40), 14.0, (1.0, 0.93, 0.86), 1.40, 105.0)
+    sh_rim = _create_area_light(col, "Light_Shield_BlastRim", (-1.15, -0.25, 1.38), (-2.15, 0.20, 1.28), 16.0, (1.0, 0.72, 0.36), 0.85, 86.0)
+    op_sun_key = _create_area_light(col, "Light_Operator_SunKey", (-0.72, -1.36, 2.68), (-2.40, 0.22, 1.44), 0.0, (1.0, 0.92, 0.80), 0.45, 76.0)
+    op_sun_rim = _create_area_light(col, "Light_Operator_SunRim", (-2.98, 1.35, 2.15), (-2.38, 0.22, 1.48), 0.0, (1.0, 0.88, 0.72), 0.38, 66.0)
+    _key_light_cut(op_fill, 14.0, 3.5, col_after=(0.64, 0.82, 1.0))
+    _key_light_cut(sh_rim, 16.0, 2.5)
+    _key_light_cut(op_sun_key, 0.0, 50.0)
+    _key_light_cut(op_sun_rim, 0.0, 38.0)
     lights: dict[str, bpy.types.Object] = {
         "sun": _create_sun(col, "Light_Range_Sun", (58.0, -16.0, -32.0), energy=5.4, angle_deg=0.9, color=(1.0, 0.94, 0.85)),
-        "hero_key": _create_area_light(col, "Light_Range_HeroKey", (-0.30, -1.05, 1.72), (0.10, 0.0, C.BORE_Z), 55.0, (1.0, 0.96, 0.90), 1.35, 110.0),
+        "hero_key": _create_area_light(col, "Light_Range_HeroKey", (-0.30, -1.05, 1.72), (0.10, 0.0, C.BORE_Z), 52.0, (1.0, 0.96, 0.90), 1.35, 110.0),
         "sky_rim": _create_area_light(col, "Light_Range_SkyRim", (0.28, 1.10, 1.92), (0.18, 0.0, C.BORE_Z), 28.0, (0.64, 0.82, 1.0), 1.50, 102.0),
-        "cutaway_fill": _create_area_light(col, "Light_Range_CutawayFill", (-0.35, -0.65, 1.68), (0.18, 0.0, C.BORE_Z), 16.0, (0.94, 0.96, 1.0), 0.95, 96.0),
-        "operator_fill": _create_area_light(col, "Light_Range_OperatorFill", (-2.25, -1.55, 2.05), (-2.15, 0.14, 1.35), 26.0, (0.98, 0.96, 0.92), 1.45, 108.0),
+        "cutaway_fill": _create_area_light(col, "Light_Range_CutawayFill", (-0.35, -0.65, 1.68), (0.18, 0.0, C.BORE_Z), 14.0, (0.94, 0.96, 1.0), 0.95, 96.0),
+        "operator_fill": op_fill, "shield_rim": sh_rim, "op_sun_key": op_sun_key, "op_sun_rim": op_sun_rim,
     }
-    anchors = {
-        "bench_pos": BENCH_POS, "bench_top": BENCH_ANCHOR, "vise_base": VISE_BASE_ANCHOR,
-        "mud_trough_base": MUD_TROUGH_ANCHOR, "shield_pos": SHIELD_ANCHOR, "operator_pos": C.OPERATOR_POS,
-    }
-    print(f"[MudPlugEnv] Mode C 4K HDRI + 128x128 terrain + {len(props)} GLB groups + {len(lights)} lights ready", flush=True)
+    anchors = {"bench_pos": BENCH_POS, "bench_top": BENCH_ANCHOR, "vise_base": VISE_BASE_ANCHOR, "mud_trough_base": MUD_TROUGH_ANCHOR, "shield_pos": SHIELD_ANCHOR, "operator_pos": C.OPERATOR_POS}
+    print(f"[MudPlugEnv] Mode C 4K HDRI + 128x128 terrain + {len(props)} GLB/prop groups + {len(lights)} lights ready", flush=True)
     return {"world": world, "lights": lights, "terrain": terrain, "concrete_pad": concrete_pad, "props": props, "anchors": anchors}
 
 

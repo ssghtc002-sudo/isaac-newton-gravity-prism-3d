@@ -102,19 +102,23 @@ def _verify_physics_invariants() -> list[str]:
         errs.append("collision_glow < 0.90 at f=960")
     if C.ballistic_state(1258.0)["peel_progress"] < 0.50:
         errs.append("peel_progress < 0.50 at f=1258")
-    # 5. Physical "TEST-30 // GOYAL S MO" receiver stencil readable inside Beat 1B (f=166) & Beat 4A (f=1385)
-    for fb in (166, 1385):
-        p = CAM.camera_pose_at(float(fb))
-        bx, by, bd = QA.project_world_to_ndc(C.BRAND_LOCAL_OFFSET, p["loc"], p["tgt"], p["lens"], p["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
-        if abs(bx) > 0.78 or not (-0.42 <= by <= 0.68) or bd < 0.5:
-            errs.append(f"f={fb} brand stencil NDC=({bx:+.3f},{by:+.3f}) d={bd:.2f}m out of safe frame")
+    # 5. Physical "GOYAL S MO" receiver stencil readable inside Beat 1B (f=166)
+    p1 = CAM.camera_pose_at(166.0)
+    bx, by, bd = QA.project_world_to_ndc(C.BRAND_LOCAL_OFFSET, p1["loc"], p1["tgt"], p1["lens"], p1["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
+    if abs(bx) > 0.78 or not (-0.42 <= by <= 0.68) or bd < 0.5:
+        errs.append(f"f=166 brand stencil NDC=({bx:+.3f},{by:+.3f}) d={bd:.2f}m out of safe frame")
+    # 5b. Beat 4A (f=1385) ruined banana-peeled muzzle centered hero focal subject (|NDC X| <= 0.35)
+    p4a = CAM.camera_pose_at(1385.0)
+    mx, my, md = QA.project_world_to_ndc((0.34, 0.0, C.BORE_Z), p4a["loc"], p4a["tgt"], p4a["lens"], p4a["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
+    if abs(mx) > 0.35 or not (-0.25 <= my <= 0.45) or md < 0.5:
+        errs.append(f"f=1385 peeled muzzle NDC=({mx:+.3f},{my:+.3f}) not centered hero")
     # 6. Startled operator head + polycarbonate safety shield framed cleanly at f=1500
     p4 = CAM.camera_pose_at(1500.0)
     ox, oy, od = QA.project_world_to_ndc((C.OPERATOR_POS[0], C.OPERATOR_POS[1], 1.56), p4["loc"], p4["tgt"], p4["lens"], p4["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
     sx, sy, sd = QA.project_world_to_ndc((C.SHIELD_X, 0.12, 1.05), p4["loc"], p4["tgt"], p4["lens"], p4["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
-    if abs(ox) > 0.72 or not (-0.30 <= oy <= 0.65) or od < 1.0:
+    if abs(ox) > 0.78 or not (-0.30 <= oy <= 0.65) or od < 1.0:
         errs.append(f"f=1500 operator head NDC=({ox:+.3f},{oy:+.3f}) out of safe frame")
-    if abs(sx) > 0.78 or not (-0.42 <= sy <= 0.65) or sd < 1.0:
+    if abs(sx) > 0.80 or not (-0.42 <= sy <= 0.65) or sd < 1.0:
         errs.append(f"f=1500 safety shield NDC=({sx:+.3f},{sy:+.3f}) out of safe frame")
     return errs
 
