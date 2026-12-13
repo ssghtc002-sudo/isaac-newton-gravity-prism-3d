@@ -41,7 +41,7 @@ POWER_STROKE_M = STRING_BRACE_X - STRING_LATCH_X
 DRAW_WEIGHT_LBS = 200.0           # 200 lb (890 N) tactical recurve draw weight
 STORED_ENERGY_J = 174.0           # ~174 J elastic strain energy stored inside fiberglass limbs
 BOLT_SPEED_MPH = 305.0            # 305 mph (~447 fps / 136.3 m/s) launch velocity
-BOLT_LENGTH_M = 0.500             # 19.7 in carbon-shaft bolt with 100-grain steel field point
+BOLT_LENGTH_M = 0.560             # 22.0 in carbon-shaft bolt with gleaming 3-blade broadhead into stirrup
 BOLT_MASS_GRAINS = 400.0
 SEAR_DROP_MS = 0.8                # < 1 ms hardened 4140 steel catch drop
 
@@ -50,7 +50,7 @@ TRIGGER_POS: tuple[float, float, float] = (-0.128, 0.000, 1.308)
 TARGET_POS: tuple[float, float, float] = (8.400, 0.000, 1.360)
 TARGET_RADIUS_M = 0.420
 BRAND_MARK = "GOYAL S MO X-BOW"
-BRAND_LOCAL_OFFSET: tuple[float, float, float] = (0.095, -0.0255, 1.318)
+BRAND_LOCAL_OFFSET: tuple[float, float, float] = (0.108, -0.0315, 1.320)
 
 # 4 Cinematic Beats (60 fps, 1560 frames = 26.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -70,7 +70,7 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("4_bolt_300mph_bullseye_thwack", 1303, 1560),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (444, 682, 890, 1090, 1302)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (222, 444, 682, 890, 1090, 1195, 1302)
 
 # Frame-Accurate Event Dictionary (Locked +/- 1f to verified voice_manifest.json word boundaries)
 EV: dict[str, int] = {
@@ -138,7 +138,7 @@ def draw_progress(f: float) -> float:
     """Normalized limb flex / draw factor [0..1] (lock -> slow-mo nut release -> explosive Beat 3B whip snap)."""
     f_draw0, f_lock = float(EV["draw_start"]), float(EV["latch_clack_lock"])
     f_drop, f_snap = float(EV["trigger_sear_drop"]), float(EV["limb_snap_start"])
-    f_brace = f_snap + 44.0
+    f_brace = f_snap + 28.0
     if f <= f_draw0:
         return 0.0
     if f < f_lock:
@@ -176,17 +176,21 @@ def limb_and_string_pose(f: float) -> dict[str, Any]:
 
 
 def limb_elastic_glow(f: float) -> float:
-    """Diegetic internal limb flexural-strain glow [0..1] (peaks Beat 1B, warm discharge on Beat 3B snap)."""
+    """Diegetic internal limb flexural-strain glow [0..1]: dark carbon at 0096/0780, pulsing amber-gold at 0312 & snap."""
     f0, f_snap = float(EV["elastic_glow_start"]), float(EV["limb_snap_start"])
     if f < f0:
-        return 0.16 * smoothstep(float(EV["draw_start"]), f0, f)
-    if f < 460.0:
-        return clamp(0.16 + 0.84 * smoothstep(f0, float(EV["elastic_glow_peak"]), f), 0.0, 1.0)
-    if f < 890.0:
-        return lerp(1.0, 0.10, smoothstep(460.0, 680.0, f))
+        return 0.0
+    if f < 445.0:
+        base = smoothstep(f0, float(EV["elastic_glow_peak"]), f)
+        pulse = 0.86 + 0.14 * math.sin((f - f0) * 0.24)
+        return clamp(base * pulse, 0.0, 1.0)
+    if f < 490.0:
+        return lerp(0.90, 0.0, smoothstep(445.0, 490.0, f))
+    if f < 1090.0:
+        return 0.0
     if f < f_snap:
-        return lerp(0.10, 0.62, smoothstep(1080.0, f_snap, f))
-    return max(0.0, 0.62 * (1.0 - smoothstep(f_snap, f_snap + 38.0, f)))
+        return lerp(0.0, 0.72, smoothstep(1095.0, f_snap, f))
+    return max(0.0, 0.72 * (1.0 - smoothstep(f_snap, f_snap + 38.0, f)))
 
 
 def trigger_box_cutaway(f: float) -> float:
@@ -217,7 +221,7 @@ def trigger_and_latch_state(f: float) -> dict[str, float]:
 def bolt_pose_at(f: float) -> dict[str, Any]:
     """Deterministic steel-tipped carbon bolt nock/tip position seated cleanly against front of bowstring."""
     f_snap = float(EV["limb_snap_start"])
-    f_brace = f_snap + 44.0
+    f_brace = f_snap + 28.0
     f_exit = float(EV["bolt_muzzle_exit"])
     f_hit = float(EV["target_bullseye_hit"])
     if f <= f_brace:
@@ -255,34 +259,39 @@ def bolt_pose_at(f: float) -> dict[str, Any]:
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-# Strictly -Y looking +Y (180 deg axis); respects HARD_CUT_PRE_FRAMES = (444, 682, 890, 1090, 1302)
+# Strictly -Y looking +Y (180 deg axis); respects HARD_CUT_PRE_FRAMES = (222, 444, 682, 890, 1090, 1195, 1302)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1A-1B (1..444): Tight dynamic front-3/4 telephoto macro (52-55mm) showcasing CNC cams, flexing glowing limbs & stencil
-    (1.0,    ( 1.34, -2.12, 1.58), ( 0.22,  0.00, 1.37), 52.0, 4.0, -0.5),
-    (222.0,  ( 1.18, -2.18, 1.68), ( 0.22,  0.00, 1.37), 53.0, 4.0, -0.2),
-    (312.0,  ( 0.94, -2.20, 1.68), ( 0.21,  0.00, 1.37), 54.0, 4.0,  0.3),
-    (444.0,  ( 0.82, -2.18, 1.66), ( 0.21,  0.00, 1.37), 54.0, 4.2,  0.0),
-    # Shot 2A (445..682): Ultra-matte pitch-obsidian CNC trigger cutaway — taut string locked inside rotary U-claw
-    (445.0,  (-0.09, -0.70, 1.37), (-0.09,  0.00, 1.35), 55.0, 4.6,  0.2),
-    (530.0,  (-0.09, -0.67, 1.37), (-0.09,  0.00, 1.35), 56.0, 4.6,  0.0),
-    (682.0,  (-0.09, -0.73, 1.38), (-0.09,  0.00, 1.35), 53.0, 4.8, -0.2),
-    # Shot 2B (683..890): Real tactical marksman calmly shouldering compound crossbow on sunlit pine range
-    (683.0,  (-0.05, -2.96, 1.50), (-0.05,  0.00, 1.40), 38.0, 3.6,  0.0),
-    (780.0,  (-0.04, -2.88, 1.49), (-0.05,  0.00, 1.40), 39.0, 3.4,  0.2),
-    (890.0,  (-0.05, -2.82, 1.48), (-0.05,  0.00, 1.40), 39.0, 3.4,  0.0),
-    # Shot 3A (891..1090): Gloved index finger trigger squeeze & <1 ms steel catch sear drop
-    (891.0,  (-0.095, -0.71, 1.36), (-0.095, 0.00, 1.345), 53.0, 4.6, -0.2),
-    (960.0,  (-0.095, -0.68, 1.36), (-0.095, 0.00, 1.345), 55.0, 4.6,  0.0),
-    (1090.0, (-0.095, -0.74, 1.37), (-0.095, 0.00, 1.350), 51.0, 4.8,  0.2),
-    # Shot 3B (1091..1302): Distinct rear-3/4 launch macro (stationary f=1091..1160 for tack-sharp stencil) -> bolt ride
-    (1091.0, (-0.66, -2.14, 1.62), ( 0.25,  0.00, 1.37), 52.0, 4.0,  0.0),
-    (1160.0, (-0.66, -2.14, 1.62), ( 0.25,  0.00, 1.37), 52.0, 4.0,  0.0),
-    (1245.0, ( 2.10, -1.26, 1.48), ( 1.25,  0.00, 1.38), 58.0, 2.4,  0.0),
-    (1302.0, ( 4.10, -1.24, 1.46), ( 3.20,  0.00, 1.38), 58.0, 2.4,  0.0),
-    # Shot 4 (1303..1560): Heroic 3/4 front-side bullseye impact (*THWACK*) showing rings & 14.5cm penetration
-    (1303.0, ( 6.94, -2.18, 1.45), ( 8.28,  0.00, 1.33), 41.5, 4.6,  0.2),
-    (1442.0, ( 7.02, -2.14, 1.45), ( 8.28,  0.00, 1.33), 42.0, 4.6,  0.0),
-    (1560.0, ( 7.06, -2.12, 1.45), ( 8.28,  0.00, 1.33), 42.5, 4.8,  0.0),
+    # Shot 1A (1..222, f=96): Tightened ~16% closer to cut empty top pine canopy void while keeping full archer & crossbow clean
+    (1.0,    ( 2.14, -2.08, 1.28), ( 0.08, -0.01, 0.96), 39.2, 3.6, -0.5),
+    (96.0,   ( 2.10, -2.04, 1.28), ( 0.08, -0.01, 0.96), 39.6, 3.6, -0.3),
+    (222.0,  ( 2.06, -2.00, 1.29), ( 0.09, -0.01, 0.96), 40.0, 3.6,  0.0),
+    # Shot 1B (223..444, f=312): Raised & tightened ~18% so crossbow centers cleanly, broadhead gleams in stirrup & GOYAL S MO sits +6cm above limb!
+    (223.0,  ( 0.86, -1.48, 2.30), ( 0.33, -0.01, 1.38), 49.0, 4.0,  0.2),
+    (312.0,  ( 0.84, -1.46, 2.28), ( 0.33, -0.01, 1.38), 49.5, 4.0,  0.1),
+    (444.0,  ( 0.82, -1.44, 2.26), ( 0.33, -0.01, 1.38), 50.0, 4.0,  0.0),
+    # Shot 2A (445..682, f=510): Tight CNC trigger-box cutaway — anchored springs, latch claw, bolt nock & gloved trigger finger
+    (445.0,  (-0.068, -0.60, 1.392), (-0.072,  0.00, 1.330), 56.0, 4.8,  0.2),
+    (530.0,  (-0.068, -0.58, 1.392), (-0.072,  0.00, 1.330), 57.0, 4.8,  0.0),
+    (682.0,  (-0.068, -0.62, 1.394), (-0.072,  0.00, 1.332), 55.0, 5.0, -0.2),
+    # Shot 2B (683..890, f=780): Dramatic 66.5mm rear-3/4 OTS tightly beside right shoulder down dark scope, rail & GOYAL S MO!
+    (683.0,  (-1.92, -1.22, 1.57), ( 0.04,  0.00, 1.42), 65.0, 3.6,  0.2),
+    (780.0,  (-1.86, -1.16, 1.56), ( 0.06,  0.00, 1.42), 66.5, 3.6,  0.0),
+    (890.0,  (-1.80, -1.12, 1.55), ( 0.08,  0.00, 1.42), 68.0, 3.6, -0.2),
+    # Shot 3A (891..1090, f=960): Pebbled leather gloved finger pressing trigger -> sear drops -> feathered micro-flash + 14 sparks!
+    (891.0,  (-0.074, -0.61, 1.394), (-0.080,  0.00, 1.326), 55.5, 4.8, -0.2),
+    (960.0,  (-0.074, -0.60, 1.394), (-0.080,  0.00, 1.326), 56.5, 4.8,  0.0),
+    (1090.0, (-0.074, -0.63, 1.396), (-0.080,  0.00, 1.328), 54.5, 5.0,  0.2),
+    # Shot 3B-Launch (1091..1195, f=1146): Elevated & tightened ~25% so GOYAL S MO X-BOW, kinetic streamlines & broadhead command center frame!
+    (1091.0, ( 0.94, -1.48, 2.26), ( 0.38, -0.01, 1.38), 45.5, 4.0, -1.0),
+    (1146.0, ( 0.92, -1.46, 2.24), ( 0.38, -0.01, 1.38), 46.0, 4.0, -0.8),
+    (1195.0, ( 0.90, -1.44, 2.22), ( 0.39, -0.01, 1.38), 46.5, 4.0, -0.6),
+    # Shot 3B-Chase (1196..1302, f=1260): Overridden dynamically below for level ballistic chase cam aimed straight at bullseye
+    (1196.0, (-0.15, -0.50, 1.37), ( 1.10, -0.03, 1.37), 31.0, 3.2,  0.0),
+    (1302.0, ( 2.65, -0.46, 1.37), ( 3.90, -0.02, 1.37), 32.0, 3.2,  0.0),
+    # Shot 4 (1303..1560, f=1464): Heroic 3/4 bullseye impact pulled back ~7% so target right edge clears border cleanly
+    (1303.0, ( 7.04, -2.14, 1.44), ( 8.34,  0.00, 1.33), 39.5, 4.6,  0.2),
+    (1442.0, ( 7.08, -2.10, 1.44), ( 8.34,  0.00, 1.33), 40.0, 4.6,  0.0),
+    (1560.0, ( 7.10, -2.08, 1.44), ( 8.34,  0.00, 1.33), 40.2, 4.8,  0.0),
 )
 
 
@@ -294,7 +303,7 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 def camera_pose_at(f: float) -> dict[str, Any]:
     """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting HARD_CUT_PRE_FRAMES)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    cuts = (0.0, 444.0, 682.0, 890.0, 1090.0, 1302.0, float(TOTAL_FRAMES))
+    cuts = (0.0, 222.0, 444.0, 682.0, 890.0, 1090.0, 1195.0, 1302.0, float(TOTAL_FRAMES))
     lo, hi = 0.0, float(TOTAL_FRAMES)
     for a, b in zip(cuts, cuts[1:]):
         if a < f <= b or (a == 0.0 and f <= b):
@@ -309,35 +318,33 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
     fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 6.4)
     roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
-    if 1091.0 <= f <= 1302.0:
-        if f <= 1160.0:
-            loc, tgt, lens, fstop, roll = (-0.66, -2.14, 1.62), (0.25, 0.0, 1.37), 52.0, 4.0, 0.0
-        else:
-            cx = max(0.24, bolt_pose_at(f)["center"][0])
-            lead_t = smoothstep(1160.0, 1228.0, f)
-            pan_t = smoothstep(1160.0, 1188.0, f)
-            loc = (lerp(-0.66, cx + 0.88, lead_t), lerp(-2.14, -1.26, lead_t), lerp(1.62, 1.47, lead_t))
-            tgt = (lerp(0.25, cx, pan_t), 0.0, lerp(1.37, RAIL_Z, pan_t))
-            lens = lerp(52.0, 56.0, lead_t)
-            fstop = lerp(4.0, 2.4, lead_t)
-            roll = 0.0
+    if 1196.0 <= f <= 1302.0:
+        # Level ballistic 3/4 chase cam: bolt flies dead-level (0..-1.5 deg) aimed straight at unclipped bullseye target!
+        bp = bolt_pose_at(f)
+        cx, cz = float(bp["center"][0]), float(bp["center"][2])
+        u_c = smoothstep(1196.0, 1302.0, f)
+        loc = (cx - lerp(1.38, 1.32, u_c), lerp(-0.52, -0.48, u_c), cz - 0.006)
+        tgt = (cx + 0.34, -0.04, cz - 0.008)
+        lens, fstop, roll = lerp(30.5, 32.0, u_c), 3.2, 0.0
     ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
     return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Active hero focus AABB per subshot for 8-corner 9:16 framing QA."""
+    if f <= 222.0:
+        return ((-0.44, -0.34, 1.24), (0.54, 0.34, 1.72))
     if f <= 444.0:
-        return ((0.00, -0.34, 1.28), (0.48, 0.34, 1.46))
+        return ((0.18, -0.30, 1.32), (0.56, 0.30, 1.44))
     if f <= 682.0:
-        return ((-0.16, -0.04, 1.29), (0.00, 0.04, 1.41))
+        return ((-0.15, -0.04, 1.26), (0.00, 0.04, 1.40))
     if f <= 890.0:
-        return ((-0.60, -0.24, 1.00), (0.48, 0.24, 1.76))
+        return ((-0.18, -0.12, 1.30), (0.48, 0.12, 1.48))
     if f <= 1090.0:
-        return ((-0.17, -0.04, 1.28), (-0.01, 0.04, 1.41))
-    if f <= 1160.0:
-        return ((0.00, -0.30, 1.28), (0.48, 0.30, 1.46))
+        return ((-0.16, -0.04, 1.25), (-0.01, 0.04, 1.40))
+    if f <= 1195.0:
+        return ((0.20, -0.30, 1.31), (0.62, 0.30, 1.43))
     if f <= 1302.0:
-        cx = max(0.24, bolt_pose_at(f)["center"][0])
-        return ((cx - 0.24, -0.04, 1.33), (cx + 0.24, 0.04, 1.43))
-    return ((7.98, -0.38, 0.99), (8.56, 0.38, 1.74))
+        cx = float(bolt_pose_at(f)["center"][0])
+        return ((cx - 0.24, -0.02, 1.34), (cx + 0.24, 0.02, 1.42))
+    return ((7.98, -0.45, 0.92), (8.60, 0.45, 1.81))

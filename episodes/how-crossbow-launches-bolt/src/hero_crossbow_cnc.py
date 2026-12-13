@@ -162,16 +162,21 @@ def _build_compound_cam(col: Any, name: str, mats: dict[str, Any], parent: Any) 
         for v in res_ax["verts"]:
             for f in v.link_faces:
                 f.material_index = mi
-    return _make_mesh(col, name, bm, [mats["anodized_gunmetal"], mats["brushed_aluminum_rail"], mats["spring_steel"]], parent=parent, smooth=True)
+    # Subtle pulsing amber-gold cam tension collar (invisible at 0096/0780, pulses with limbs at 0312!)
+    res_gl = bmesh.ops.create_cone(bm, cap_ends=False, segments=36, radius1=0.0398, radius2=0.0398, depth=0.0052, matrix=ecc)
+    for v in res_gl["verts"]:
+        for f in v.link_faces:
+            f.material_index = 3
+    return _make_mesh(col, name, bm, [mats["anodized_gunmetal"], mats["brushed_aluminum_rail"], mats["spring_steel"], mats["limb_flex_stress_glow"]], parent=parent, smooth=True)
 
 
 def _yoke_verts(draw: float) -> list[Vector]:
-    """Evaluate crossed Dyneema bus/yoke cables running from lower cam grooves to under-rail cable slide."""
+    """Evaluate crossed Dyneema bus/yoke cables strictly inside lower cam bus-track & under-rail cable slide (zero vane tangle)."""
     tx, ty = _limb_tip(draw)
-    slide_x = C.lerp(0.245, 0.165, C.clamp(draw, 0.0, 1.0))
+    slide_x = C.lerp(0.285, 0.215, C.clamp(draw, 0.0, 1.0))
     paths = (
-        (Vector((tx, +ty, -0.014)), Vector((slide_x, 0.0, -0.034)), Vector((tx, -ty, -0.014))),
-        (Vector((tx, +ty, -0.018)), Vector((0.405, -0.032, -0.028)), Vector((tx, -ty, -0.018))),
+        (Vector((tx - 0.008, +ty, -0.016)), Vector((slide_x, -0.004, -0.038)), Vector((tx - 0.008, -ty, -0.016))),
+        (Vector((tx - 0.006, +ty, -0.021)), Vector((slide_x + 0.018, +0.004, -0.042)), Vector((tx - 0.006, -ty, -0.021))),
     )
     verts: list[Vector] = []
     up = Vector((0.0, 0.0, 1.0))
@@ -182,7 +187,7 @@ def _yoke_verts(draw: float) -> list[Vector]:
             side = tang.cross(up).normalized()
             for k in range(8):
                 a = 2.0 * math.pi * k / 8.0
-                verts.append(p + side * (0.0014 * math.cos(a)) + up * (0.0014 * math.sin(a)))
+                verts.append(p + side * (0.0013 * math.cos(a)) + up * (0.0013 * math.sin(a)))
     return verts
 
 
@@ -207,33 +212,47 @@ def _build_yoke_cables(col: Any, mats: dict[str, Any], parent: Any) -> Any:
 
 
 def _build_tactical_optic(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Build sleek CNC rail-mounted tactical red-dot/scope optic with Picatinny rings & turrets."""
-    bm, rot_y = bmesh.new(), Matrix.Rotation(math.radians(90.0), 4, "Y")
-    # Main 32-seg optic body, objective bell (+X), ocular bell (-X), and recessed emerald lens
+    """Build dark matte anodized black/charcoal scope, mount rings, turret caps, rail clamp & hex bolts (ZERO white glare!)."""
+    bm, rot_y, rot_x = bmesh.new(), Matrix.Rotation(math.radians(90.0), 4, "Y"), Matrix.Rotation(math.radians(90.0), 4, "X")
+    # Main 48-seg scope tube, sunshade objective bell (+X), ocular diopter ring (-X) & recessed dark optic glass
     for cx, r1, r2, dep, mi in (
-        (-0.042, 0.0135, 0.0135, 0.140, 0),
-        (0.046, 0.0140, 0.0205, 0.042, 0),
-        (-0.125, 0.0175, 0.0140, 0.032, 0),
-        (0.065, 0.0180, 0.0180, 0.003, 2),
+        (-0.044, 0.0132, 0.0132, 0.144, 0),
+        ( 0.048, 0.0136, 0.0205, 0.046, 0),
+        (-0.128, 0.0178, 0.0138, 0.034, 0),
+        ( 0.070, 0.0182, 0.0182, 0.003, 2),
     ):
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=28, radius1=r1, radius2=r2, depth=dep, matrix=Matrix.Translation((cx, 0.0, 0.056)) @ rot_y)
+        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=48, radius1=r1, radius2=r2, depth=dep, matrix=Matrix.Translation((cx, 0.0, 0.056)) @ rot_y)
         for v in res["verts"]:
             for f in v.link_faces:
                 f.material_index = mi
-    # Elevation & windage adjustment turrets
-    res_el = bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.0075, radius2=0.0075, depth=0.012, matrix=Matrix.Translation((-0.036, 0.0, 0.072)))
-    res_wd = bmesh.ops.create_cone(bm, cap_ends=True, segments=20, radius1=0.0075, radius2=0.0075, depth=0.012, matrix=Matrix.Translation((-0.036, -0.016, 0.056)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
-    for res in (res_el, res_wd):
-        for v in res["verts"]:
-            for f in v.link_faces:
-                f.material_index = 1
-    # Dual Picatinny mount rings (cleanly above Z=+0.026 so zero trigger cutaway overlap)
-    for rx in (-0.088, 0.008):
-        res_m = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((rx, 0.0, 0.038)) @ Matrix.Diagonal((0.016, 0.022, 0.022, 1.0)))
-        for v in res_m["verts"]:
-            for f in v.link_faces:
-                f.material_index = 0
-    return _make_mesh(col, "Crossbow_Tactical_Optic", bm, [mats["anodized_gunmetal"], mats["brushed_aluminum_rail"], mats["bolt_carbon_shaft"]], parent=parent, smooth=True)
+    # Dark-anodized knurled elevation & windage turret drums with stepped cap collar & central dark dial screw
+    for mtx_b, mtx_c in (
+        (Matrix.Translation((-0.038, 0.0, 0.073)), Matrix.Translation((-0.038, 0.0, 0.079))),
+        (Matrix.Translation((-0.038, -0.0165, 0.056)) @ rot_x, Matrix.Translation((-0.038, -0.0218, 0.056)) @ rot_x),
+    ):
+        for mtx, r_t, d_t, mi in ((mtx_b, 0.0074, 0.010, 0), (mtx_c, 0.0056, 0.0022, 1), (mtx_c, 0.0022, 0.0028, 2)):
+            res = bmesh.ops.create_cone(bm, cap_ends=True, segments=32, radius1=r_t, radius2=r_t, depth=d_t, matrix=mtx)
+            for v in res["verts"]:
+                for f in v.link_faces:
+                    f.material_index = mi
+    # Dual bolted CNC split scope rings + Picatinny clamp feet + dark-anodized hex-socket cross-bolts (6-sided recess!)
+    for rx in (-0.090, 0.006):
+        res_ring = bmesh.ops.create_cone(bm, cap_ends=True, segments=36, radius1=0.0168, radius2=0.0168, depth=0.018, matrix=Matrix.Translation((rx, 0.0, 0.056)) @ rot_y)
+        res_foot = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((rx, 0.0, 0.036)) @ Matrix.Diagonal((0.018, 0.025, 0.016, 1.0)))
+        for res in (res_ring, res_foot):
+            for v in res["verts"]:
+                for f in v.link_faces:
+                    f.material_index = 0
+        for cz_b, cy_b in ((0.035, -0.0132), (0.056, -0.0176)):
+            for r_h, d_h, dy, segs, mi in ((0.0028, 0.0028, 0.0, 16, 0), (0.0014, 0.0010, -0.0012, 6, 2)):
+                res_b = bmesh.ops.create_cone(bm, cap_ends=True, segments=segs, radius1=r_h, radius2=r_h, depth=d_h, matrix=Matrix.Translation((rx, cy_b + dy, cz_b)) @ rot_x)
+                for v in res_b["verts"]:
+                    for f in v.link_faces:
+                        f.material_index = mi
+    optic = _make_mesh(col, "Crossbow_Tactical_Optic", bm, [mats["dark_anodized_bolt"], mats["anodized_gunmetal"], mats["tactical_polymer"]], parent=parent, smooth=False)
+    for p in optic.data.polygons:
+        p.use_smooth = abs(p.normal.x) < 0.85 and abs(p.normal.y) < 0.96
+    return optic
 
 
 def _build_cnc_buttstock(col: Any, mats: dict[str, Any], parent: Any) -> Any:

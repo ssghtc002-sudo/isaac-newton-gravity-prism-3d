@@ -59,10 +59,10 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.40, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.06,
+        shutter=0.60, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.04,
     )
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.40
+    scene.render.motion_blur_shutter = 0.60
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
@@ -144,7 +144,7 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     comp_dev = getattr(scene.render, "compositor_device", "CPU")
     terrain = env["terrain"]
     target_root = env["target_obj"]
-    target_mesh = next((o for o in target_root.children_recursive if o.type == "MESH" and "bullseye" in o.name.lower()), None) if target_root else None
+    target_mesh = env.get("target_face") or (next((o for o in target_root.children_recursive if o.type == "MESH" and "tautbullseye" in o.name.lower()), None) if target_root else None)
     bench_obj = env["bench_obj"]
     bench_mesh = bench_obj if (bench_obj and bench_obj.type == "MESH") else (next((o for o in bench_obj.children_recursive if o.type == "MESH"), None) if bench_obj else None)
 
@@ -168,7 +168,7 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
 
     collisions: list[str] = []
     ray_occlusions: list[str] = []
-    allowed_prefixes = ("Crossbow_", "cb_", "trigger_", "Hero_Bolt", "VFX_", "Env_ArcheryTarget", "archery_straw", "target_timber", "Rope", "rope")
+    allowed_prefixes = ("Crossbow_", "cb_", "trigger_", "Hero_Bolt", "VFX_", "Env_ArcheryTarget", "Env_Target_", "archery_straw", "target_timber", "Rope", "rope")
     occluder_prefixes = ("Env_Forest_Range_Terrain", "Env_PineTree_", "Env_PineSapling_", "Env_PineStump_", "Env_RangeCrate_", "Env_ShootingBench_", "Env_Range_Timber_Fence")
 
     # Verify exact bullseye strike-face alignment (|Z - 1.36| <= 0.12 -> X = 8.4000m +/- 1mm)
@@ -185,6 +185,7 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
         finally:
             ev_t.to_mesh_clear()
 
+    sear_sp, trig_sp = cb["cad"]["trg"].get("sear_spring"), cb["cad"]["trg"].get("trig_spring")
     for f in C.QA_HERO_FRAMES:
         scene.frame_set(f)
         bpy.context.view_layer.update()
@@ -209,6 +210,8 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
             ("nut_vs_bowstring", nut, bowstring), ("nut_vs_bolt", nut, bolt_mesh),
             ("springs_vs_nut", springs, nut), ("springs_vs_sear", springs, sear), ("springs_vs_blade", springs, blade),
             ("springs_vs_liner", springs, obs_liner), ("springs_vs_cutbox", springs, cut_box),
+            ("sear_sp_vs_sear", sear_sp, sear), ("sear_sp_vs_liner", sear_sp, obs_liner),
+            ("trig_sp_vs_blade", trig_sp, blade), ("trig_sp_vs_liner", trig_sp, obs_liner),
             ("cutbox_vs_bowstring", cut_box, bowstring), ("cutbox_vs_bolt", cut_box, bolt_mesh),
             ("cutbox_vs_nut", cut_box, nut), ("cutbox_vs_sear", cut_box, sear),
             ("cutbox_vs_blade", cut_box, blade), ("cutbox_vs_safety", cut_box, safety),

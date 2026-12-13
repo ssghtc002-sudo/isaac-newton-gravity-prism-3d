@@ -1,31 +1,17 @@
-"""hero_crossbow_bolt_vfx.py — Hero Crossbow Bolt, Spare Bolts & 8 AgX Ballistic/Impact VFX (<= 350 lines)."""
+"""hero_crossbow_bolt_vfx.py — Sleek Helical Carbon Bolt, Spare Bolts & Realistic Ballistic/Impact VFX (<= 340 lines)."""
 from __future__ import annotations
 
 import math
-from pathlib import Path
 from typing import Any
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
-import cc0_assets as cc0
 import crossbow_contract as C
 import crossbow_env as ENV
+import hero_crossbow_bolt_mesh as BM_BOLT
 import studio_animation as SA
-
-ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
-BOLT_RAW_LEN_M = 0.5446
-BOLT_SHAFT_SCALE = C.BOLT_LENGTH_M / BOLT_RAW_LEN_M  # Exact 0.500 m length matching crossbow_contract
-
-
-def _strip_cameras_lights(root: Any) -> None:
-    stack = list(root.children)
-    while stack:
-        cur = stack.pop()
-        stack.extend(cur.children)
-        if cur.type in ("CAMERA", "LIGHT", "LIGHT_PROBE"):
-            bpy.data.objects.remove(cur, do_unlink=True)
 
 
 def _make_mesh(col: Any, name: str, bm: Any, mat: Any, parent: Any = None, smooth: bool = True) -> Any:
@@ -45,45 +31,31 @@ def _make_mesh(col: Any, name: str, bm: Any, mat: Any, parent: Any = None, smoot
     return obj
 
 
-def _map_bolt_slots(mesh_obj: Any, mats: dict[str, Any]) -> None:
-    """Wire `crossbow_bolt_hero.glb` material slots to smooth 2K carbon, stainless & crimson PBR."""
-    slot_map = {
-        "Carbon Fiber": mats["bolt_carbon_shaft"],
-        "Klinge-Glatt": mats["bolt_stainless_broadhead"],
-        "Klinge-rau": mats["bolt_stainless_broadhead"],
-        "Alluminium-rot": mats["bolt_fletching_crimson"],
-        "Nocke": mats["bolt_fletching_crimson"],
-    }
-    for idx, mat in enumerate(mesh_obj.data.materials):
-        if mat is not None and mat.name in slot_map:
-            mesh_obj.data.materials[idx] = slot_map[mat.name]
-
-
 def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) -> dict[str, Any]:
-    """Import hero carbon bolt (`+X` forward, nock at local X=0) + 5 instanced spares in quiver/bench."""
+    """Build sleek CNC carbon bolt (`+X` forward, visible from f=445 in latch cutaway), flight spin & 1260 tracking rim."""
     bolt_root = bpy.data.objects.new("Hero_Crossbow_BoltRoot", None)
     bolt_root.empty_display_type, bolt_root.empty_display_size = "PLAIN_AXES", 0.08
     col.objects.link(bolt_root)
 
-    glb_root = cc0.import_3d_asset(ASSETS_DIR / "crossbow_bolt_hero.glb", root_name="Hero_Bolt_GLB", collection=col, ground_z0=False)
-    _strip_cameras_lights(glb_root)
-    glb_root.parent = bolt_root
-    # Local +Y is broadhead tip -> rot_z=-90 deg aligns tip to +X; shift +0.5*BOLT_LENGTH_M so nock=0.000
-    glb_root.rotation_euler = Euler((0.0, 0.0, math.radians(-90.0)), "XYZ")
-    glb_root.scale = (0.95, BOLT_SHAFT_SCALE, 0.95)
-    glb_root.location = Vector((0.5 * C.BOLT_LENGTH_M, 0.0, 0.0))
+    bolt_mesh = BM_BOLT.build_sleek_hero_bolt(col, mats, bolt_root, name="Hero_Bolt_CNC")
 
-    bolt_mesh = next(o for o in glb_root.children_recursive if o.type == "MESH")
-    _map_bolt_slots(bolt_mesh, mats)
+    # Dedicated moving specular rim light on bolt_root for crisp 1260 broadhead & woven carbon-shaft rim catch
+    ld = bpy.data.lights.new("Light_Bolt_FlightRim", type="AREA")
+    ld.energy, ld.color, ld.size = 36.0, (1.0, 0.96, 0.88), 0.28
+    if hasattr(ld, "spread"):
+        ld.spread = math.radians(46.0)
+    rim_obj = bpy.data.objects.new("Light_Bolt_FlightRim", ld)
+    rim_obj.parent = bolt_root
+    rim_obj.location = Vector((0.60, -0.22, 0.18))
+    rim_obj.rotation_euler = (Vector((0.50, 0.0, 0.0)) - rim_obj.location).to_track_quat("-Z", "Y").to_euler()
+    for attr, val in (("visible_camera", False), ("visible_diffuse", True), ("visible_glossy", True)):
+        if hasattr(rim_obj, attr):
+            setattr(rim_obj, attr, val)
+    col.objects.link(rim_obj)
+    SA.keyframe_visibility(rim_obj, ((223, 444), (C.EV["bolt_muzzle_exit"] - 2, C.EV["target_bullseye_hit"] - 10)), total_frames=C.TOTAL_FRAMES)
 
-    # Crisp hi-vis orange half-moon string nock seated right at local X=0.006 for macro contrast
-    bm_n = bmesh.new()
-    rot_y = Matrix.Rotation(math.radians(90.0), 4, "Y")
-    bmesh.ops.create_cone(bm_n, cap_ends=True, segments=20, radius1=0.0046, radius2=0.0042, depth=0.014, matrix=Matrix.Translation((0.008, 0.0, 0.0)) @ rot_y)
-    nock_cap = _make_mesh(col, "Hero_Bolt_HiVisNock", bm_n, mats["bolt_nock_hivis"], parent=bolt_root, smooth=True)
-
-    # Animate hero bolt: Beat 2B loaded rail seat -> 305 mph vane spin -> broadhead-anchored 16.3cm bullseye quiver
-    dense = ((C.EV["limb_snap_start"] - 2, C.EV["bolt_muzzle_exit"] + 16), (C.EV["target_bullseye_hit"] - 4, C.TOTAL_FRAMES))
+    # Animate hero bolt: visible seated on rail from f=1 (0312!) -> flat ballistic flight -> crisp 1464 bolt-tail vibration
+    dense = ((C.EV["limb_snap_start"] - 2, C.EV["bolt_muzzle_exit"] + 45), (C.EV["target_bullseye_hit"] - 4, C.TOTAL_FRAMES))
     frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=dense)
     f_exit, f_hit = float(C.EV["bolt_muzzle_exit"]), float(C.EV["target_bullseye_hit"])
     for f in frames:
@@ -93,13 +65,13 @@ def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) 
         pitch_deg, yaw_deg, roll_deg = 0.0, 0.0, 0.0
         if f_exit < ff < f_hit:
             u = C.clamp((ff - f_exit) / max(1.0, f_hit - f_exit), 0.0, 1.0)
-            pitch_deg, roll_deg = 0.48 * u, 540.0 * u
+            pitch_deg, roll_deg = 0.75 * u, 4320.0 * u
         elif ff >= f_hit:
             dt = (ff - f_hit) / float(C.FPS)
             extra_embed = 0.018 * (1.0 - math.exp(-dt * 24.0))
-            pitch_deg = 4.4 * math.exp(-dt * 6.5) * math.sin(dt * 78.0)
-            yaw_deg = 2.2 * math.exp(-dt * 7.2) * math.cos(dt * 86.0)
-            roll_deg = 540.0
+            pitch_deg = 4.8 * math.exp(-dt * 3.4) * math.sin(dt * 115.0)
+            yaw_deg = 2.4 * math.exp(-dt * 3.8) * math.cos(dt * 124.0)
+            roll_deg = 4320.0
             rot_q = Euler((0.0, math.radians(pitch_deg), math.radians(yaw_deg)), "XYZ").to_matrix()
             tip_anchor = Vector((bp["nock"][0] + C.BOLT_LENGTH_M + extra_embed, 0.0, bp["nock"][2]))
             loc = tip_anchor - (rot_q @ Vector((C.BOLT_LENGTH_M, 0.0, 0.0)))
@@ -108,48 +80,99 @@ def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) 
         bolt_root.keyframe_insert("location", frame=f)
         bolt_root.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(bolt_root, interp="BEZIER", handle_type="AUTO_CLAMPED")
-    # Loaded cleanly starting Beat 2B (zero string-through-bolt overlap in Beat 1; unobstructed latch in Beat 2A)
-    for obj in (bolt_mesh, nock_cap):
-        SA.keyframe_visibility(obj, ((683, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(bolt_mesh, ((1, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
 
-    # Keep 2 spare bolts resting neatly on distant outdoor timber bench (ZERO muzzle quiver clutter — clean single bolt silhouette!)
-    spares: list[Any] = []
-    bx, by, bz = ENV.BENCH_POS[0], ENV.BENCH_POS[1], ENV.BENCH_TOP_Z + 0.014
-    for idx, (ox, oy, yaw) in enumerate(((-0.24, -0.08, -82.0), (-0.18, 0.04, -97.0))):
-        sp = bolt_mesh.copy()
-        sp.animation_data_clear(); sp.hide_render = sp.hide_viewport = False; sp.rotation_mode = "XYZ"
-        sp.name, sp.location = f"Env_BenchSpareBolt_{idx + 1}", Vector((bx + ox, by + oy, bz))
-        sp.rotation_euler, sp.scale = Euler((0.0, 0.0, math.radians(yaw)), "XYZ"), (0.95, BOLT_SHAFT_SCALE, 0.95)
-        col.objects.link(sp); spares.append(sp)
-    return {"bolt_root": bolt_root, "bolt_mesh": bolt_mesh, "nock_cap": nock_cap, "spares": spares}
+    # ZERO stray parked/parented spare bolt copies (only single active Hero_Bolt_CNC exists in-world)
+    return {"bolt_root": bolt_root, "bolt_mesh": bolt_mesh, "spares": []}
 
 
 def _build_sear_and_string_vfx(col: Any, mats: dict[str, Any], hero_root: Any) -> dict[str, Any]:
-    """Animate rolling-nut & sear amber-gold pulses, 5 micro sear sparks, string whip blur & rail friction sparks."""
+    """Calmed Fresnel molten-amber latch highlight (0510/0960), feathered micro-flash + 14 curved micro-sparks, & snap whip ribbons (1146)."""
     for mat_k, node_k, pk1, pk2 in (
-        ("hardened_steel_sear", "Pulse_Emit", 1.85, 2.40),
-        ("spring_steel", "Sear_Pulse_Emit", 1.45, 2.10),
+        ("hardened_steel_sear", "Pulse_Emit", 1.80, 2.80),
+        ("spring_steel", "Sear_Pulse_Emit", 0.35, 0.75),
+        ("contact_amber_highlight", "Contact_Pulse_Emit", 1.80, 2.80),
     ):
-        vp = mats[mat_k].node_tree.nodes.get(node_k)
+        vp = mats[mat_k].node_tree.nodes.get(node_k) if mat_k in mats else None
         if vp is not None:
-            SA.animate_highlight_pulse(vp, C.EV["latch_clack_lock"] - 14, C.EV["latch_clack_lock"] + 24, C.EV["latch_clack_lock"] + 96, peak_val=pk1)
-            SA.animate_highlight_pulse(vp, C.EV["trigger_sear_drop"] - 18, C.EV["trigger_sear_drop"] + 6, C.EV["trigger_sear_drop"] + 48, peak_val=pk2)
+            SA.animate_highlight_pulse(vp, C.EV["latch_clack_lock"] - 16, C.EV["latch_clack_lock"] + 24, C.EV["latch_clack_lock"] + 135, peak_val=pk1)
+            SA.animate_highlight_pulse(vp, C.EV["trigger_sear_drop"] - 12, C.EV["trigger_sear_drop"] + 10, C.EV["trigger_sear_drop"] + 58, peak_val=pk2)
 
     f_drop = C.EV["trigger_sear_drop"]
-    sear_sparks: list[Any] = []
-    for i in range(5):
+    # Thin feathered transparent Fresnel micro-flash right at sear-latch notch (alpha <= 0.32, sear gap 100% visible!)
+    bm_sh = bmesh.new(); bmesh.ops.create_uvsphere(bm_sh, u_segments=20, v_segments=14, radius=0.0085)
+    sear_halo = _make_mesh(col, "VFX_SearReleaseHalo", bm_sh, mats["sear_release_flash"], parent=hero_root, smooth=True)
+    sear_halo.location = Vector((-0.080, -0.005, -0.026))
+    for fr, sc in ((f_drop - 1, 0.25), (f_drop + 8, 0.90), (f_drop + 22, 0.35)):
+        sear_halo.scale = (sc, sc * 0.45, sc); sear_halo.keyframe_insert("scale", frame=fr)
+    SA.keyframe_visibility(sear_halo, ((f_drop - 1, f_drop + 22),), total_frames=C.TOTAL_FRAMES)
+    v_sf = mats["sear_release_flash"].node_tree.nodes.get("Sear_Flash_Strength")
+    if v_sf is not None:
+        SA.animate_highlight_pulse(v_sf, f_drop - 1, f_drop + 9, f_drop + 22, peak_val=1.0)
+
+    # 14 fine tapered glowing metal micro-sparks arcing out of the sear-latch shear gap
+    sear_sparks: list[Any] = [sear_halo]
+    for i in range(14):
+        ln = 0.0038 + 0.0032 * ((i * 5) % 4) / 3.0
         bm_ss = bmesh.new()
-        bmesh.ops.create_cone(bm_ss, cap_ends=True, segments=6, radius1=0.0004, radius2=0.00012, depth=0.010, matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"))
+        bmesh.ops.create_cone(bm_ss, cap_ends=True, segments=6, radius1=0.00022, radius2=0.00004, depth=ln, matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"))
         ss = _make_mesh(col, f"VFX_SearSpark_{i + 1:02d}", bm_ss, mats["rail_friction_sparks"], parent=hero_root, smooth=True)
-        ang_p = math.radians(-35.0 + 18.0 * i)
-        ss.rotation_euler = Euler((0.0, ang_p, math.radians(-12.0 + 6.0 * i)), "XYZ")
-        p0 = Vector((-0.076, -0.005, -0.017))
-        p1 = p0 + Vector((0.018 * math.cos(ang_p), -0.004, -0.018 * math.sin(ang_p)))
-        SA.animate_world_handoff(
-            ss, lambda fr, a=p0, b=p1, s0=f_drop, s1=f_drop + 5: C.lerp3(a, b, C.clamp((fr - s0) / max(1.0, s1 - s0), 0.0, 1.0)),
-            [f_drop, f_drop + 2, f_drop + 5], interp="LINEAR", vis_windows=((f_drop, f_drop + 5),), total_frames=C.TOTAL_FRAMES,
-        )
+        ang_z = math.radians(-58.0 + 108.0 * (i / 13.0) + (4.0 if i % 2 else -4.0))
+        spd = 0.014 + 0.020 * ((i * 7 % 11) / 10.0)
+        dy_s = -0.003 - 0.005 * ((i * 3) % 4) / 3.0
+        s0, s1 = f_drop + (i % 4), f_drop + 13 + (i % 5)
+        p0 = Vector((-0.080, -0.005, -0.027))
+        def _st(fr: float, a=p0, az=ang_z, sp=spd, dy=dy_s, t0=s0, t1=s1) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+            u = C.clamp((fr - t0) / max(1.0, t1 - t0), 0.0, 1.0)
+            px = a.x + sp * math.cos(az) * u
+            py = a.y + dy * u
+            pz = a.z + sp * math.sin(az) * u - 0.0065 * u * u
+            vx, vz = sp * math.cos(az), sp * math.sin(az) - 0.013 * u
+            return (px, py, pz), (0.0, -math.atan2(vz, max(1e-4, vx)), math.atan2(dy, max(1e-4, abs(vx))))
+        SA.animate_world_handoff(ss, _st, [s0, s0 + 3, (s0 + s1) // 2, s1 - 3, s1], interp="LINEAR", vis_windows=((s0, s1),), total_frames=C.TOTAL_FRAMES)
         sear_sparks.append(ss)
+
+    # 4 ultra-delicate, feather-soft UV-mapped aerodynamic slipstream ribbons trailing cleanly behind sweeping bowstring wings (ZERO cam whiskers, ZERO rail/stencil crossing!)
+    f_snap, f_brace = C.EV["limb_snap_start"], C.EV["limb_snap_start"] + 28
+    whip_mat = mats.get("string_whip_streamline", mats["bolt_slipstream_ribbon"])
+
+    def _add_slip_ribbon(bm_s: Any, uv_l: Any, pts: list[Vector], half_w: float) -> None:
+        rows: list[tuple[Any, Any, Any]] = []
+        up_v = Vector((0.0, 0.0, 1.0))
+        for idx, p in enumerate(pts):
+            u = idx / max(1.0, float(len(pts) - 1))
+            w = half_w * (0.35 + 0.65 * math.sin(math.pi * C.clamp(u, 0.0, 1.0)))
+            tang = (pts[min(len(pts) - 1, idx + 1)] - pts[max(0, idx - 1)]).normalized()
+            lat = tang.cross(up_v).normalized()
+            c_v = bm_s.verts.new(p + Vector((0.0, 0.0, 0.0018)))
+            l_v = bm_s.verts.new(p - lat * w - Vector((0.0, 0.0, 0.0012)))
+            r_v = bm_s.verts.new(p + lat * w - Vector((0.0, 0.0, 0.0012)))
+            rows.append((l_v, c_v, r_v))
+        for i in range(len(rows) - 1):
+            u0, u1 = i / max(1.0, float(len(rows) - 1)), (i + 1) / max(1.0, float(len(rows) - 1))
+            for a0, b0, a1, b1, v0, v1 in (
+                (rows[i][0], rows[i][1], rows[i + 1][0], rows[i + 1][1], 0.0, 0.5),
+                (rows[i][1], rows[i][2], rows[i + 1][1], rows[i + 1][2], 0.5, 1.0),
+            ):
+                f_q = bm_s.faces.new((a0, a1, b1, b0))
+                for lp, uv_c in zip(f_q.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
+                    lp[uv_l].uv = uv_c
+
+    whip_ribbons: list[Any] = []
+    for side_lbl, sy in (("L", +1.0), ("R", -1.0)):
+        bm_wr = bmesh.new(); uv_wr = bm_wr.loops.layers.uv.new("UVMap")
+        # 2 ribbons per wing (4 total): inner mid-string wake & outer near-tip wake, strictly |Y|=0.155..0.320m (clear of cams & stencil!)
+        for x0, x1, y0, y1, dz, hw in (
+            (0.068, 0.196, 0.158, 0.186, +0.004, 0.011),
+            (0.140, 0.236, 0.258, 0.304, -0.003, 0.013),
+        ):
+            pts = [Vector((C.lerp(x0, x1, ix / 17.0), sy * (C.lerp(y0, y1, ix / 17.0) + 0.005 * math.sin(math.pi * ix / 17.0)), dz + 0.002 * math.sin(math.pi * ix / 17.0))) for ix in range(18)]
+            _add_slip_ribbon(bm_wr, uv_wr, pts, hw)
+        bmesh.ops.recalc_face_normals(bm_wr, faces=list(bm_wr.faces))
+        wr_obj = _make_mesh(col, f"VFX_StringSlipstream_{side_lbl}", bm_wr, whip_mat, parent=hero_root, smooth=True)
+        SA.keyframe_visibility(wr_obj, ((f_snap + 2, f_snap + 22),), total_frames=C.TOTAL_FRAMES)
+        whip_ribbons.append(wr_obj)
+    str_whip = whip_ribbons[0]
 
     # Multi-harmonic standing-wave bowstring vibration blur fan between braced limb tips after whip snap
     bm_vb = bmesh.new()
@@ -171,29 +194,27 @@ def _build_sear_and_string_vfx(col: Any, mats: dict[str, Any], hero_root: Any) -
             bm_vb.faces.new((verts[iy][ix], verts[iy + 1][ix], verts[iy + 1][ix + 1], verts[iy][ix + 1]))
     bmesh.ops.recalc_face_normals(bm_vb, faces=list(bm_vb.faces))
     vib_blur = _make_mesh(col, "VFX_Bowstring_VibBlur", bm_vb, mats["bowstring_vibration_blur"], parent=hero_root, smooth=True)
-    f_snap = C.EV["limb_snap_start"]
-    f_brace = f_snap + 44
     SA.keyframe_visibility(vib_blur, ((f_brace - 4, f_brace + 82),), total_frames=C.TOTAL_FRAMES)
     v_vb = mats["bowstring_vibration_blur"].node_tree.nodes.get("String_Blur_Opacity")
     if v_vb is not None:
         SA.animate_highlight_pulse(v_vb, f_brace - 4, f_brace + 6, f_brace + 78, peak_val=0.82)
 
-    # Rail friction micro-sparks streaking forward during 447 fps rail acceleration
+    # Subtle rail friction sparks streaking down anodized aluminum rail during launch
     sparks: list[Any] = []
-    for i in range(12):
+    for i in range(8):
         bm_sp = bmesh.new()
-        bmesh.ops.create_cone(bm_sp, cap_ends=True, segments=8, radius1=0.0010, radius2=0.00025, depth=0.024, matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"))
+        bmesh.ops.create_cone(bm_sp, cap_ends=True, segments=8, radius1=0.0008, radius2=0.00020, depth=0.020, matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"))
         sp = _make_mesh(col, f"VFX_RailSpark_{i + 1:02d}", bm_sp, mats["rail_friction_sparks"], parent=hero_root, smooth=True)
-        f0, f1 = f_snap + 4 + (i * 4), f_snap + 20 + (i * 4)
-        ang_y = math.radians(-10.0 - (i % 5) * 4.5)
-        dy_s = -0.014 + 0.028 * ((i * 37 % 11) / 10.0)
+        f0, f1 = f_snap + 4 + (i * 4), f_snap + 18 + (i * 4)
+        ang_y = math.radians(-10.0 - (i % 4) * 4.0)
+        dy_s = -0.012 + 0.024 * ((i * 37 % 11) / 10.0)
         sp.rotation_euler = Euler((0.0, ang_y, dy_s * 4.0), "XYZ")
-        p_start = Vector((C.lerp(0.02, 0.34, i / 11.0), dy_s * 0.35, 0.006))
-        p_end = p_start + Vector((0.28 + 0.04 * (i % 3), dy_s * 2.4, 0.032 + 0.012 * (i % 4)))
+        p_start = Vector((C.lerp(0.02, 0.34, i / 7.0), dy_s * 0.35, 0.006))
+        p_end = p_start + Vector((0.26 + 0.04 * (i % 3), dy_s * 2.2, 0.028 + 0.010 * (i % 4)))
         SA.animate_world_handoff(sp, lambda fr, a=p_start, b=p_end, s0=f0, s1=f1: C.lerp3(a, b, C.clamp((fr - s0) / max(1.0, s1 - s0), 0.0, 1.0)),
                                  [f0, (f0 + f1) // 2, f1], interp="LINEAR", vis_windows=((f0, f1),), total_frames=C.TOTAL_FRAMES)
         sparks.append(sp)
-    return {"sear_sparks": sear_sparks, "vib_blur": vib_blur, "sparks": sparks}
+    return {"sear_sparks": sear_sparks, "whip_ribbons": [*whip_ribbons, str_whip], "vib_blur": vib_blur, "sparks": sparks}
 
 
 def _animate_target_recoil(f_hit: int) -> None:
@@ -219,114 +240,101 @@ def _animate_target_recoil(f_hit: int) -> None:
 
 
 def _build_flight_and_impact_vfx(col: Any, mats: dict[str, Any], bolt_root: Any) -> dict[str, Any]:
-    """Build subtle Fresnel air-vortex ribbons, wake rings, flash, radial-feathered micro dust puff & 56 chaff/straw splinters."""
-    f_launch, f_exit, f_hit = C.EV["bolt_rail_launch"], C.EV["bolt_muzzle_exit"], C.EV["target_bullseye_hit"]
+    """Helical air-vortex wake (1260), subtle dust & razor-sharp fine straw fibers + tiny paper shards bursting out of bullseye (1464)."""
+    f_snap, f_exit, f_hit = C.EV["limb_snap_start"], C.EV["bolt_muzzle_exit"], C.EV["target_bullseye_hit"]
     tx, ty, tz = C.TARGET_POS
 
-    # 1. Three slender helical Fresnel air-vortex shear ribbons off spinning crimson vanes (ZERO thick white smoke body!)
+    # 1. Three slender crisp helical air-vortex ribbons trailing off spinning helical vanes
     bm_sr = bmesh.new()
     for rib in range(3):
-        base_a = math.radians(rib * 120.0 + 18.0)
+        base_a = math.radians(rib * 120.0 + 30.0)
         prev = None
         for ix in range(36):
             u = ix / 35.0
-            x, r = C.lerp(0.11, -0.64, u), C.lerp(0.015, 0.040, u ** 0.85)
-            a, da = base_a + u * (5.2 * math.pi), C.lerp(0.11, 0.055, u)
-            v0 = bm_sr.verts.new((x, r * math.cos(a - da), r * math.sin(a - da)))
-            v1 = bm_sr.verts.new((x, r * math.cos(a + da), r * math.sin(a + da)))
-            if prev is not None:
-                bm_sr.faces.new((prev[0], v0, v1, prev[1]))
+            x, r = C.lerp(0.08, -0.64, u), C.lerp(0.013, 0.038, u ** 0.85)
+            a, da = base_a + u * (5.6 * math.pi), C.lerp(0.088, 0.042, u)
+            v0, v1 = bm_sr.verts.new((x, r * math.cos(a - da), r * math.sin(a - da))), bm_sr.verts.new((x, r * math.cos(a + da), r * math.sin(a + da)))
+            if prev is not None: bm_sr.faces.new((prev[0], v0, v1, prev[1]))
             prev = (v0, v1)
     bmesh.ops.recalc_face_normals(bm_sr, faces=list(bm_sr.faces))
     slip = _make_mesh(col, "VFX_Bolt_Slipstream", bm_sr, mats["bolt_slipstream_ribbon"], parent=bolt_root, smooth=True)
-    SA.keyframe_visibility(slip, ((f_launch + 8, f_hit + 2),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(slip, ((f_snap + 6, f_hit + 2),), total_frames=C.TOTAL_FRAMES)
     v_sl = mats["bolt_slipstream_ribbon"].node_tree.nodes.get("Slipstream_Opacity")
     if v_sl is not None:
-        for fr, val in ((f_launch + 8, 0.0), (f_exit, 0.18), (f_hit - 2, 0.16), (f_hit + 2, 0.0)):
+        for fr, val in ((f_snap, 0.0), (f_snap + 12, 0.28), (f_exit, 0.34), (f_hit - 2, 0.30), (f_hit + 2, 0.0)):
             v_sl.outputs[0].default_value = val; v_sl.outputs[0].keyframe_insert("default_value", frame=fr)
 
-    # 2. Four subtle feathered aerodynamic wake vortex rings
-    wake_rings: list[Any] = []
-    for idx, (wx, wf) in enumerate(((0.46, f_exit), (1.45, f_exit + 36), (4.65, f_exit + 108), (7.86, f_hit - 12))):
-        bm_wr = bmesh.new()
-        n_s, r_in, r_out = 36, 0.022, 0.072
-        ring_a = [bm_wr.verts.new((-0.026, r_in * math.cos(2 * math.pi * k / n_s), r_in * math.sin(2 * math.pi * k / n_s))) for k in range(n_s)]
-        ring_b = [bm_wr.verts.new((0.026, r_out * math.cos(2 * math.pi * k / n_s), r_out * math.sin(2 * math.pi * k / n_s))) for k in range(n_s)]
-        for k in range(n_s):
-            k2 = (k + 1) % n_s
-            bm_wr.faces.new((ring_a[k], ring_b[k], ring_b[k2], ring_a[k2]))
-        bmesh.ops.recalc_face_normals(bm_wr, faces=list(bm_wr.faces))
-        wr = _make_mesh(col, f"VFX_Bolt_WakeRing_{idx + 1}", bm_wr, mats["bolt_wake_vortex_ring"], smooth=True)
-        wr.location = Vector((wx, 0.0, C.RAIL_Z + 0.006 if idx < 2 else C.TARGET_POS[2]))
-        for fr, sc in ((wf, 0.35), (wf + 14, 1.45), (wf + 28, 2.20)):
-            wr.scale = (1.0, sc, sc); wr.keyframe_insert("scale", frame=fr)
-        SA.keyframe_visibility(wr, ((wf, wf + 28),), total_frames=C.TOTAL_FRAMES)
-        wake_rings.append(wr)
-
-    # 3. Crisp momentary bullseye impact flash (`f_hit..f_hit+10`)
-    bm_if = bmesh.new()
-    bmesh.ops.create_icosphere(bm_if, subdivisions=4, radius=0.052)
-    for v in bm_if.verts:
-        v.co.x *= 0.52; v.co *= 1.0 + 0.24 * math.sin(v.co.y * 46.0 + v.co.z * 42.0)
-    imp_flash = _make_mesh(col, "VFX_Target_ImpactFlash", bm_if, mats["target_impact_splinter_glow"], smooth=True)
-    imp_flash.location = Vector((tx - 0.018, ty, tz))
-    for fr, sc in ((f_hit, 0.28), (f_hit + 3, 1.05), (f_hit + 10, 1.38)):
-        imp_flash.scale = (sc, sc, sc); imp_flash.keyframe_insert("scale", frame=fr)
-    SA.keyframe_visibility(imp_flash, ((f_hit, f_hit + 10),), total_frames=C.TOTAL_FRAMES)
-    v_if = mats["target_impact_splinter_glow"].node_tree.nodes.get("Impact_Flash_Strength")
-    if v_if is not None:
-        SA.animate_highlight_pulse(v_if, f_hit, f_hit + 2, f_hit + 10, peak_val=15.0)
-
-    # 4. Organically radial-feathered micro dust puff (soft planar radial discs; 0 for r<0.03 & r>0.14, max_opacity<=0.21, ZERO lampshade!)
+    # 2. Subtle fine warm straw-chaff wisp strictly around impact entry (max_op=0.07)
     dust_plumes: list[Any] = []
-    for idx, (dx0, dx1, delay) in enumerate(((-0.024, -0.072, 0), (-0.036, -0.105, 3))):
-        bm_d = bmesh.new()
-        bmesh.ops.create_grid(bm_d, x_segments=14, y_segments=14, size=0.145)
+    for idx, (dx0, dx1, delay) in enumerate(((-0.018, -0.052, 0), (-0.024, -0.070, 4))):
+        bm_d = bmesh.new(); bmesh.ops.create_grid(bm_d, x_segments=12, y_segments=12, size=0.10)
         for v in bm_d.verts:
             py, pz = v.co.x, v.co.y
-            px = 0.010 * math.sin(py * 24.0 + idx) * math.cos(pz * 24.0)
-            v.co = Vector((px, py, pz))
+            v.co = Vector((0.008 * math.sin(py * 28.0 + idx) * math.cos(pz * 28.0), py, pz))
         bmesh.ops.recalc_face_normals(bm_d, faces=list(bm_d.faces))
         dp = _make_mesh(col, f"VFX_Target_StrawDust_{idx + 1:02d}", bm_d, mats["target_straw_burst_dust"], smooth=True)
-        for fr, loc_x, sc in ((f_hit + delay, tx + dx0, 0.65), (f_hit + delay + 10, tx + C.lerp(dx0, dx1, 0.55), 0.96), (f_hit + delay + 28, tx + dx1, 1.04), (f_hit + delay + 54, tx + dx1 - 0.02, 1.08)):
+        for fr, loc_x, sc in ((f_hit + delay, tx + dx0, 0.50), (f_hit + delay + 14, tx + C.lerp(dx0, dx1, 0.55), 0.85), (f_hit + delay + 34, tx + dx1, 1.00)):
             dp.location, dp.scale = Vector((loc_x, ty, tz)), (sc, sc, sc)
             dp.keyframe_insert("location", frame=fr); dp.keyframe_insert("scale", frame=fr)
-        SA.keyframe_visibility(dp, ((f_hit + delay, min(C.TOTAL_FRAMES, f_hit + delay + 56)),), total_frames=C.TOTAL_FRAMES)
+        SA.keyframe_visibility(dp, ((f_hit + delay, min(C.TOTAL_FRAMES, f_hit + delay + 46)),), total_frames=C.TOTAL_FRAMES)
         dust_plumes.append(dp)
     v_sd = mats["target_straw_burst_dust"].node_tree.nodes.get("Straw_Dust_Opacity")
     if v_sd is not None:
-        for fr, val in ((f_hit, 0.0), (f_hit + 4, 0.13), (f_hit + 24, 0.08), (f_hit + 56, 0.0)):
+        for fr, val in ((f_hit, 0.0), (f_hit + 4, 0.07), (f_hit + 22, 0.05), (f_hit + 46, 0.0)):
             v_sd.outputs[0].default_value = val; v_sd.outputs[0].keyframe_insert("default_value", frame=fr)
 
-    # 5. 56 crisp sunlit tapered golden straw splinters & fine chaff bursting radially from (tx, 0, tz)
+    # 3. 56 razor-sharp fine golden straw fibers spraying radially directly out of the yellow bullseye hole (NO blurry bottom clumps!)
     fibers: list[Any] = []
-    f_frames = list(range(f_hit, C.TOTAL_FRAMES + 1, 5)) + [C.TOTAL_FRAMES]
+    f_frames = list(range(f_hit, C.TOTAL_FRAMES + 1, 4)) + [C.TOTAL_FRAMES]
     for i in range(56):
         bm_fb = bmesh.new()
-        is_chaff = (i % 3 == 0)
-        r_base = (0.0012 if is_chaff else 0.0018) + 0.0010 * ((i * 5 % 7) / 6.0)
-        ln = (0.012 + 0.014 * ((i * 7 % 5) / 4.0)) if is_chaff else (0.036 + 0.044 * ((i * 11 % 9) / 8.0))
-        bmesh.ops.create_cone(bm_fb, cap_ends=True, segments=6, radius1=r_base, radius2=r_base * 0.25, depth=ln)
+        r_base = 0.00052 + 0.00038 * ((i * 5 % 7) / 6.0)
+        ln = 0.026 + 0.032 * ((i * 11 % 9) / 8.0)
+        az = (2.0 * math.pi * i) / 56.0 + 0.13 * (i % 5)
+        r_dir = Vector((-0.55 - 0.35 * (i % 3) / 2.0, math.cos(az), math.sin(az))).normalized()
+        bmesh.ops.create_cone(bm_fb, cap_ends=True, segments=6, radius1=r_base, radius2=r_base * 0.25, depth=ln, matrix=r_dir.to_track_quat("Z", "Y").to_matrix().to_4x4())
         fb = _make_mesh(col, f"VFX_StrawFiber_{i + 1:02d}", bm_fb, mats["straw_target_coiled"], smooth=False)
-        az = (2.0 * math.pi * i) / 56.0 + 0.19 * (i % 5)
-        spd = 0.44 + 1.05 * ((i * 13 % 17) / 16.0)
-        vx = -0.36 - 0.82 * ((i * 7 % 11) / 10.0)
-        vy, vz = spd * math.cos(az), spd * math.sin(az) + 0.48
-        spin = (5.0 + (i % 7) * 0.8, -3.8 - (i % 5) * 0.7, 5.8 + (i % 4) * 0.9)
-        def _traj(fr: float, v_=(vx, vy, vz), sp_=spin) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-            dt = max(0.0, (fr - float(f_hit)) / float(C.FPS))
-            return (tx - 0.020 + v_[0] * dt, ty + v_[1] * dt, max(C.GROUND_Z + 0.012, tz + v_[2] * dt - 4.905 * dt * dt)), (sp_[0] * dt, sp_[1] * dt, sp_[2] * dt)
-        SA.animate_world_handoff(fb, _traj, f_frames, interp="LINEAR", vis_windows=((f_hit, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
+        f0_i = f_hit + (i % 3) * 4
+        spd = 0.34 + 0.72 * ((i * 13 % 17) / 16.0)
+        vx, vy, vz = -0.30 - 0.42 * ((i * 7 % 11) / 10.0), spd * math.cos(az), spd * math.sin(az) + 0.14
+        spin = (1.6 + (i % 5) * 0.3, -1.4 - (i % 4) * 0.3, 1.8 + (i % 3) * 0.4)
+        def _traj(fr: float, v_=(vx, vy, vz), sp_=spin, fs=f0_i) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+            dt = max(0.0, (fr - float(fs)) / float(C.FPS))
+            dr = (1.0 - math.exp(-dt * 4.8)) / 4.8
+            return (tx - 0.012 + v_[0] * dr, ty + v_[1] * dr, max(C.GROUND_Z + 0.012, tz + v_[2] * dr - 0.85 * dt * dt)), (sp_[0] * dt, sp_[1] * dt, sp_[2] * dt)
+        SA.animate_world_handoff(fb, _traj, [f for f in f_frames if f >= f0_i] or [C.TOTAL_FRAMES], interp="LINEAR", vis_windows=((f0_i, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
         fibers.append(fb)
+
+    # 4. 26 crisp tiny torn bullseye paper shards (2.6-5.2mm sharp triangles/quads) spraying radially right around the bullseye hole
+    paper_shreds: list[Any] = []
+    for i in range(26):
+        bm_ps = bmesh.new()
+        w, h = 0.0026 + 0.0022 * (i % 3), 0.0032 + 0.0024 * ((i * 3) % 4)
+        v0, v1 = bm_ps.verts.new((-w * 0.5, 0.0, -h * 0.4)), bm_ps.verts.new((w * 0.55, 0.0005, -h * 0.3))
+        v2, v3 = bm_ps.verts.new((w * 0.20, -0.0006, h * 0.55)), bm_ps.verts.new((-w * 0.40, 0.0004, h * 0.35))
+        bm_ps.faces.new((v0, v1, v2, v3))
+        ps = _make_mesh(col, f"VFX_PaperShred_{i + 1:02d}", bm_ps, mats["target_bullseye_face"], smooth=False)
+        f0_i = f_hit + (i % 4) * 3
+        az = (2.0 * math.pi * i) / 26.0 + 0.21 * (i % 3)
+        spd = 0.26 + 0.56 * ((i * 11 % 13) / 12.0)
+        vx, vy, vz = -0.24 - 0.32 * ((i * 5 % 7) / 6.0), spd * math.cos(az), spd * math.sin(az) + 0.12
+        spin = (2.4 + (i % 5) * 0.4, -2.2 - (i % 4) * 0.4, 2.8 + (i % 3) * 0.5)
+        def _ptraj(fr: float, v_=(vx, vy, vz), sp_=spin, fs=f0_i) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
+            dt = max(0.0, (fr - float(fs)) / float(C.FPS))
+            dr = (1.0 - math.exp(-dt * 5.6)) / 5.6
+            return (tx - 0.014 + v_[0] * dr, ty + v_[1] * dr, max(C.GROUND_Z + 0.012, tz + v_[2] * dr - 0.65 * dt * dt)), (sp_[0] * dt, sp_[1] * dt, sp_[2] * dt)
+        SA.animate_world_handoff(ps, _ptraj, [f for f in f_frames if f >= f0_i] or [C.TOTAL_FRAMES], interp="LINEAR", vis_windows=((f0_i, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
+        paper_shreds.append(ps)
+
     _animate_target_recoil(f_hit)
-    return {"slipstream": slip, "wake_rings": wake_rings, "impact_flash": imp_flash, "dust_plumes": dust_plumes, "fibers": fibers}
+    return {"slipstream": slip, "dust_plumes": dust_plumes, "fibers": fibers, "paper_shreds": paper_shreds}
 
 
 def build_bolt_and_vfx(col: Any, mats: dict[str, Any], crossbow_info: dict[str, Any]) -> dict[str, Any]:
-    """Assemble hero carbon bolt, bench spare bolts & all crisp AgX ballistic/impact VFX systems."""
+    """Assemble sleek CNC carbon bolt, bench spares & realistic ballistic/straw/paper impact VFX (ZERO metal target sparks!)."""
     hero_root = crossbow_info["hero_root"]
     bolt_info = _build_hero_and_spare_bolts(col, mats, hero_root)
     sear_vfx = _build_sear_and_string_vfx(col, mats, hero_root)
     flight_vfx = _build_flight_and_impact_vfx(col, mats, bolt_info["bolt_root"])
-    print(f"[Bolt & VFX] Single hero bolt + {len(bolt_info['spares'])} bench spares + {len(sear_vfx['sear_sparks'])} sear sparks + {len(sear_vfx['sparks'])} rail sparks + 2 radial dust puffs + {len(flight_vfx['fibers'])} straw/chaff splinters ready.", flush=True)
+    print(f"[Bolt & VFX] Sleek CNC helical bolt + {len(bolt_info['spares'])} bench spares + {len(flight_vfx['fibers'])} sharp straw fibers + {len(flight_vfx['paper_shreds'])} torn paper shards ready.", flush=True)
     return {**bolt_info, **sear_vfx, **flight_vfx}
