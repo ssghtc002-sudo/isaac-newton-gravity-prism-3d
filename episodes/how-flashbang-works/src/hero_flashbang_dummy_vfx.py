@@ -55,7 +55,7 @@ def _purge_widgets_and_fk_legs(arm: Any) -> int:
     return removed
 
 
-def _load_mhclo_garment(mhclo_path: Path, body_obj: Any, arm: Any, col: Any, name: str, mat: Any, normal_inflate_m: float = 0.0, tuck_crown: bool = False, shadow: bool = True, delete_out: set[int] | None = None) -> Any:
+def _load_mhclo_garment(mhclo_path: Path, body_obj: Any, arm: Any, col: Any, name: str, mat: Any, normal_inflate_m: float = 0.0, radial_head_offset_m: float = 0.0, shadow: bool = True, delete_out: set[int] | None = None) -> Any:
     """Pure-Python zero-addon `.mhclo` fitter with exact Rigify vertex-weight transfer & `delete_verts` parsing."""
     obj_file, scales, mappings, in_v, in_del = "", {}, [], False, False
     for raw in mhclo_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -101,9 +101,11 @@ def _load_mhclo_garment(mhclo_path: Path, body_obj: Any, arm: Any, col: Any, nam
         if len(m) == 1 and m[0] < n_base: p = base_vs[m[0]].co.copy()
         elif len(m) == 9 and max(m[0], m[1], m[2]) < n_base: p = base_vs[m[0]].co * m[3] + base_vs[m[1]].co * m[4] + base_vs[m[2]].co * m[5] + Vector((m[6] * sx, -m[8] * sz, m[7] * sy))
         else: p = Vector((rv[0] * sx, -rv[2] * sz, rv[1] * sy))
-        if tuck_crown and p.z > 1.718:
-            u = min(1.0, (p.z - 1.718) / 0.12); ctr = Vector((0.0, -0.028, 1.710)); rel = p - ctr
-            p = ctr + Vector((rel.x * (1.0 - 0.12 * u), rel.y * (1.0 - 0.10 * u), rel.z * (1.0 - 0.14 * u)))
+        if radial_head_offset_m > 0.0 and p.z > 1.640:
+            ctr = Vector((0.0, 0.016, 1.705)); rel = p - ctr
+            if rel.length > 1e-4:
+                u = C.smoothstep(1.645, 1.710, p.z)
+                p = p + rel.normalized() * (radial_head_offset_m * (0.35 + 0.65 * u))
         fitted.append(p)
     me = bpy.data.meshes.new(f"{name}_Mesh"); me.materials.append(mat)
     me.from_pydata([tuple(p) for p in fitted], [], [[vi for vi, _ in f] for f in faces])
@@ -142,7 +144,7 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
     import flashbang_char_mats as CM
 
     kept: list[Any] = []
-    drop_keys = ("suit", "afro", "hair", "dread", "wig", "shoes04", "mustache", "beard", "stubble", "goatee", "facial", "tongue")
+    drop_keys = ("suit", "afro", "hair", "dread", "wig", "shoes04", "mustache", "beard", "stubble", "goatee", "facial")
     for obj in list(meshes):
         if any(k in obj.name.lower() for k in drop_keys):
             md = obj.data if obj.type == "MESH" else None; bpy.data.objects.remove(obj, do_unlink=True)
@@ -154,40 +156,29 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
         while len(body_obj.data.materials) > 1: body_obj.data.materials.pop()
         for p in body_obj.data.polygons: p.material_index = 0
         body_obj.data.update()
-        if body_obj.material_slots and body_obj.material_slots[0].material:
-            mat = body_obj.material_slots[0].material = body_obj.material_slots[0].material.copy()
-            nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is not None:
-                bc = bsdf.inputs["Base Color"]
-                if bc.is_linked:
-                    src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
-                    gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value, hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.16, 0.495, 1.16, 0.84
-                    nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-                _set_bsdf(bsdf, (("Roughness", 0.46), ("Specular IOR Level", 0.38), ("Coat Weight", 0.0), ("Subsurface Weight", 0.22), ("Subsurface Scale", 0.0045), ("Subsurface Radius", (1.0, 0.35, 0.20))))
-                tc_p, ns_p, bp_p = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
-                ns_p.inputs["Scale"].default_value, ns_p.inputs["Detail"].default_value = 480.0, 6.0
-                bp_p.inputs["Strength"].default_value, bp_p.inputs["Distance"].default_value = 0.045, 0.00014
-                nt.links.new(tc_p.outputs["Object"], ns_p.inputs["Vector"]); nt.links.new(ns_p.outputs["Fac"], bp_p.inputs["Height"]); nt.links.new(bp_p.outputs["Normal"], bsdf.inputs["Normal"])
+        CM.grade_matte_skin_mat(body_obj)
         RIK.apply_underclothes_shrink(body_obj, strength=-0.018)
-        # P0 FIX: Strictly exclude ALL head/neck/inner-mouth verts (z > 1.48) from UnderClothes_Shrink!
         uc_vg = body_obj.vertex_groups.get("UnderClothes_Shrink")
         if uc_vg is not None:
             head_neck_idx = [v.index for v in body_obj.data.vertices if v.co.z > 1.48]
             if head_neck_idx:
                 uc_vg.remove(head_neck_idx)
+        ss_b = body_obj.modifiers.get("Subsurf") or body_obj.modifiers.new("Subsurf", "SUBSURF")
+        ss_b.levels, ss_b.render_levels = 2, 2
+    eye_r_info: tuple[float, float, float, float] | None = None
     for obj in kept:
         low = obj.name.lower()
-        if "eyelash" in low:
-            obj.visible_shadow = False; CM.grade_dark_hair_mat(obj, (0.006, 0.004, 0.003, 1.0), 0.82, 0.05)
-        elif "eyebrow" in low:
-            obj.visible_shadow = False; CM.grade_dark_hair_mat(obj, (0.009, 0.0055, 0.0035, 1.0), 0.84, 0.05)
+        if "lash" in low:
+            obj.visible_shadow = False; CM.rebuild_dark_lash_brow_mat(obj, (0.012, 0.009, 0.007, 1.0), is_brow=False)
+        elif "brow" in low:
+            obj.visible_shadow = False
+            for v in obj.data.vertices: v.co.y -= 0.0007
+            obj.data.update(); CM.rebuild_dark_lash_brow_mat(obj, (0.010, 0.007, 0.005, 1.0), is_brow=True)
         elif "teeth" in low:
-            # P0 FIX: Recess upper/lower teeth & gums +4mm deeper into mouth (+Y) so zero interior pokes past lip/nostril!
-            for v in obj.data.vertices:
-                v.co.y += 0.004
-            obj.data.update()
-            CM.grade_mat_hsv(obj, 0.42, 0.34, 0.52, 0.18)
+            obj.data.update(); CM.grade_mat_hsv(obj, 0.42, 0.34, 0.52, 0.18)
+        elif "tongue" in low:
+            for v in obj.data.vertices: v.co.y += 0.0038; v.co.z -= 0.0022
+            obj.data.update(); CM.grade_mat_hsv(obj, -1.0, 0.1, 0.28, 0.12)
         elif "default simple" in low:
             obj.visible_shadow = False
             for m in obj.modifiers:
@@ -196,38 +187,99 @@ def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
             if not s0: continue
             dual = (min(p.x for p in s0) < -0.005 and max(p.x for p in s0) > 0.005); cl = [p for p in s0 if p.x > 0.0] if dual else s0
             cx, cy, cz = 0.5 * (min(p.x for p in cl) + max(p.x for p in cl)), 0.5 * (min(p.y for p in cl) + max(p.y for p in cl)), 0.5 * (min(p.z for p in cl) + max(p.z for p in cl))
-            m_ir, m_sc = CM.build_eye_mats(obj.name, cx, cy, cz, 0.0058, dual)
+            for v in me.vertices:
+                ec = Vector((abs(cx) if v.co.x >= 0.0 else -abs(cx), cy, cz)) if dual else Vector((cx, cy, cz))
+                v.co = ec + (v.co - ec) * 1.105 + Vector((0.0, -0.0018, 0.0))
+            me.update()
+            if body_obj is not None and eye_r_info is None:
+                xf_eb = body_obj.matrix_world.inverted() @ obj.matrix_world
+                mw_e = obj.matrix_world
+                w_pts = [mw_e @ v.co for v in me.vertices]
+                w_cx = sum(p.x for p in w_pts) / max(1, len(w_pts))
+                if dual or w_cx < 0.0:
+                    bl_vs = [xf_eb @ v.co for v in me.vertices if (not dual or (mw_e @ v.co).x < 0.0)]
+                    if bl_vs:
+                        ec_bl = sum(bl_vs, Vector((0.0, 0.0, 0.0))) / float(len(bl_vs))
+                        r_eye = max(0.0120, max((p - ec_bl).length for p in bl_vs))
+                        eye_r_info = (float(ec_bl.x), float(ec_bl.y), float(ec_bl.z), float(r_eye))
+            m_ir, m_sc = CM.build_eye_mats(obj.name, cx, cy - 0.0018, cz, 0.0058, dual)
             if len(me.materials) >= 2: me.materials[0], me.materials[1] = m_ir, m_sc
-    return kept
+            ss_e = obj.modifiers.get("Subsurf") or obj.modifiers.new("Subsurf", "SUBSURF")
+            ss_e.levels, ss_e.render_levels = 1, 2
+    return kept, eye_r_info
 
 
-def _build_tear_meniscus(body_obj: Any, arm: Any, col: Any, mat: Any) -> Any:
-    """0.8mm glossy lower-lid tear meniscus bead along right eye lower lid margin (bound to head bone)."""
-    bm, n_u, n_v, r = bmesh.new(), 24, 8, 0.00040
-    pts = [Vector((-0.0415 + 0.0230 * (i / n_u), -0.0218 - 0.0022 * math.sin(math.pi * i / n_u), 1.6980 - 0.0016 * math.sin(math.pi * i / n_u))) for i in range(n_u + 1)]
+def _build_tear_meniscus(body_obj: Any, arm: Any, col: Any, mat: Any, eye_r_info: tuple[float, float, float, float] | None = None) -> list[Any]:
+    """Pure crystal-clear 0.35mm lower-lid tear meniscus (tucked inside X=350..690) + deeply recessed wet crimson-pink caruncle (ZERO ConjunctivaSeal overlap!)."""
+    _ = mat
+    h_bn = next((b.name for b in arm.data.bones if b.name in ("DEF-spine.006", "ORG-spine.006", "head")), "DEF-spine.006")
+    ex, ey, ez, _ = eye_r_info if eye_r_info is not None else (-0.0303, -0.1315, 1.7034, 0.0160)
+
+    def _bind_head(o: Any) -> Any:
+        o.matrix_parent_inverse, o.matrix_local = body_obj.matrix_parent_inverse.copy(), body_obj.matrix_local.copy()
+        vg = o.vertex_groups.new(name=h_bn); vg.add(list(range(len(o.data.vertices))), 1.0, "REPLACE")
+        o.modifiers.new("Armature", "ARMATURE").object = arm
+        SA.keyframe_visibility(o, [(1034, 1110)], total_frames=C.TOTAL_FRAMES)
+        return o
+
+    # Pure crystal-clear water shader: MixShader(Transparent, Glossy Rough=0.02, Fresnel IOR=1.333) + shadow_bypass (ZERO milky body!)
+    m_w = bpy.data.materials.new("Mat_FB_TearWater"); m_w.use_nodes = True; ntw = m_w.node_tree; ntw.nodes.clear()
+    ow, trw, glw, frw, mlw, lpw, mx1, mx2 = (ntw.nodes.new(t) for t in (
+        "ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeFresnel",
+        "ShaderNodeMath", "ShaderNodeLightPath", "ShaderNodeMixShader", "ShaderNodeMixShader",
+    ))
+    trw.inputs["Color"].default_value, glw.inputs["Color"].default_value, glw.inputs["Roughness"].default_value = (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), 0.02
+    frw.inputs["IOR"].default_value, mlw.operation, mlw.inputs[1].default_value, mlw.use_clamp = 1.333, "MULTIPLY", 0.72, True
+    for a, b in (
+        (frw.outputs["Fac"], mlw.inputs[0]), (mlw.outputs[0], mx1.inputs["Fac"]),
+        (trw.outputs["BSDF"], mx1.inputs[1]), (glw.outputs["BSDF"], mx1.inputs[2]),
+        (lpw.outputs["Is Shadow Ray"], mx2.inputs["Fac"]), (mx1.outputs["Shader"], mx2.inputs[1]),
+        (trw.outputs["BSDF"], mx2.inputs[2]), (mx2.outputs["Shader"], ow.inputs["Surface"]),
+    ):
+        ntw.links.new(a, b)
+
+    # Short 0.35mm tear meniscus tucked strictly INSIDE lower lid-to-sclera crease (X=385..685, ZERO outer corner protrusion!)
+    bm, n_u, n_v, r = bmesh.new(), 28, 12, 0.00035
+    pts = [
+        Vector((
+            ex - 0.0068 + 0.0138 * (i / n_u),
+            ey - 0.0074 - 0.0044 * math.sin(math.pi * (i / n_u)),
+            ez - 0.0031 - 0.0003 * math.sin(math.pi * (i / n_u)),
+        ))
+        for i in range(n_u + 1)
+    ]
     rings = []
     for i, p in enumerate(pts):
         t = (pts[min(n_u, i + 1)] - pts[max(0, i - 1)]).normalized()
         u_v = t.cross(Vector((0.0, 0.0, 1.0))).normalized(); v_v = t.cross(u_v).normalized()
-        rings.append([bm.verts.new(p + (u_v * math.cos(2.0 * math.pi * k / n_v) + v_v * math.sin(2.0 * math.pi * k / n_v)) * r) for k in range(n_v)])
+        rt = r * (0.35 + 0.65 * math.sin(math.pi * (i / n_u)))
+        rings.append([bm.verts.new(p + (u_v * math.cos(2.0 * math.pi * k / n_v) + v_v * math.sin(2.0 * math.pi * k / n_v)) * rt) for k in range(n_v)])
     for i in range(n_u):
         for k in range(n_v): nk = (k + 1) % n_v; bm.faces.new((rings[i][k], rings[i][nk], rings[i + 1][nk], rings[i + 1][k]))
-    obj = _bm_to_obj("Dummy_EyeR_TearMeniscus", bm, mat, col, parent=arm, shadow=False)
-    obj.matrix_parent_inverse, obj.matrix_local = body_obj.matrix_parent_inverse.copy(), body_obj.matrix_local.copy()
-    h_bn = next((b.name for b in arm.data.bones if b.name in ("DEF-spine.006", "ORG-spine.006", "head")), "DEF-spine.006")
-    vg = obj.vertex_groups.new(name=h_bn); vg.add(list(range(len(obj.data.vertices))), 1.0, "REPLACE")
-    obj.modifiers.new("Armature", "ARMATURE").object = arm
-    SA.keyframe_visibility(obj, [(1034, 1110)], total_frames=C.TOTAL_FRAMES)
-    return obj
+    tear_o = _bind_head(_bm_to_obj("Dummy_EyeR_TearMeniscus", bm, m_w, col, parent=arm, shadow=False))
+
+    # Deeply recessed (+Y inside medial socket behind lid skin) organic wet crimson-pink mucosal caruncle
+    m_car = bpy.data.materials.new("Mat_FB_EyeCaruncle"); m_car.use_nodes = True; nt = m_car.node_tree; nt.nodes.clear()
+    out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
+    _set_bsdf(bsdf, (("Base Color", (0.34, 0.08, 0.075, 1.0)), ("Roughness", 0.14), ("Specular IOR Level", 0.42), ("Coat Weight", 1.0), ("Coat Roughness", 0.04), ("Subsurface Weight", 0.45), ("Subsurface Scale", 0.0012), ("Subsurface Radius", (1.0, 0.28, 0.22)), ("Emission Strength", 0.0)))
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+
+    bm_c = bmesh.new()
+    bmesh.ops.create_icosphere(bm_c, subdivisions=3, radius=0.00135)
+    for v in bm_c.verts:
+        lobe = 1.0 + 0.14 * math.sin(v.co.x * 2600.0 + v.co.z * 2100.0) + 0.10 * math.cos(v.co.z * 3400.0)
+        v.co = Vector((ex + 0.0094 + v.co.x * 1.05 * lobe, ey - 0.0034 + v.co.y * 0.72 * lobe, ez - 0.0007 + v.co.z * 0.82 * lobe))
+    car_o = _bind_head(_bm_to_obj("Dummy_EyeR_Caruncle", bm_c, m_car, col, parent=arm, shadow=False))
+    return [tear_o, car_o]
 
 
 def _mask_covered_body_verts(body_obj: Any, del_indices: set[int]) -> int:
-    """Apply MASK modifier hiding covered torso/pelvis/legs (`delete_verts` + safe torso box), preserving head/neck/hands."""
+    """Apply MASK modifier hiding covered torso/pelvis/legs (`delete_verts` + safe torso/shin box), preserving head/neck/hands."""
     if body_obj is None or body_obj.type != "MESH": return 0
     vs, n_v = body_obj.data.vertices, len(body_obj.data.vertices)
     safe_idx = sorted(set(
         [vi for vi in del_indices if 0 <= vi < n_v and vs[vi].co.z < 1.48 and abs(vs[vi].co.x) < 0.52]
-        + [v.index for v in vs if 0.78 < v.co.z < 1.38 and abs(v.co.x) < 0.22]
+        + [v.index for v in vs if 0.10 < v.co.z < 1.38 and abs(v.co.x) < 0.26]
     ))
     if not safe_idx: return 0
     vg = body_obj.vertex_groups.get("Mask_CoveredBDU") or body_obj.vertex_groups.new(name="Mask_CoveredBDU")
@@ -241,7 +293,9 @@ def _mask_covered_body_verts(body_obj: Any, del_indices: set[int]) -> int:
 
 
 def build_hero_flashbang_dummy_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Rigify BDU character (expressive emotions + eye/ear impact visibility + grounded drop) + VFX."""
+    """Assemble Rigify BDU soldier (matte pore skin, dark lashes/brows, dark OD helmet, tactical chest rig, sculpted boots) + VFX."""
+    import flashbang_char_hair as HHAIR
+    import flashbang_tactical_gear as TGEAR
     import hero_flashbang_acting as HACT
     import hero_flashbang_vfx as HVFX
 
@@ -254,24 +308,27 @@ def build_hero_flashbang_dummy_vfx(col: Any, mats: dict[str, Any], local_roots: 
     meshes = [o for o in actor_root.children_recursive if o.type == "MESH"]
     if arm is None: raise RuntimeError("Blendkit Rigify actor import produced no armature!")
     purged, body_obj = _purge_widgets_and_fk_legs(arm), next((o for o in meshes if o.name.lower() == "human"), None)
-    meshes = _grade_skin_eyes_and_shrink(meshes, body_obj)
+    meshes, eye_r_info = _grade_skin_eyes_and_shrink(meshes, body_obj)
+    hair_3d = HHAIR.build_3d_brows_and_lashes(meshes, body_obj, arm, col)
+    meshes = [m for m in meshes if "brow" not in m.name.lower() and "lash" not in m.name.lower()] + hair_3d
     HACT.animate_eye_bleach_sheen(meshes)
     del_verts: set[int] = set()
-    jacket = _load_mhclo_garment(_MHCLO_DIR / "jacket_tactical" / "elvs_emt_uniform_jacket_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_BDUJacket", mats["bdu_fabric"], normal_inflate_m=0.0060, delete_out=del_verts)
-    pants = _load_mhclo_garment(_MHCLO_DIR / "pants_tactical" / "elvs_emt_uniform_pants_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_BDUPants", mats["bdu_fabric"], normal_inflate_m=0.0030, delete_out=del_verts)
+    jacket = _load_mhclo_garment(_MHCLO_DIR / "jacket_tactical" / "elvs_emt_uniform_jacket_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_BDUJacket", mats["bdu_fabric"], normal_inflate_m=0.0022, delete_out=del_verts)
+    pants = _load_mhclo_garment(_MHCLO_DIR / "pants_tactical" / "elvs_emt_uniform_pants_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_BDUPants", mats["bdu_fabric"], normal_inflate_m=0.0022, delete_out=del_verts)
     for g_obj in (jacket, pants):
         cs = g_obj.modifiers.new("CorrectiveSmooth", "CORRECTIVE_SMOOTH"); cs.iterations = 6
         ss = g_obj.modifiers.new("Subsurf", "SUBSURF"); ss.levels, ss.render_levels = 1, 1
     boots = _load_mhclo_garment(_MHCLO_DIR / "boots_combat" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_CombatBoots", mats["boot_leather"], normal_inflate_m=0.0025, delete_out=del_verts)
-    import flashbang_char_mats as CM
-    hair = _load_mhclo_garment(_MHCLO_DIR / "hair_short04" / "short04.mhclo", body_obj, arm, col, "Dummy_MHCLO_ShortHair", CM.build_short_hair_mat(_MHCLO_DIR), tuck_crown=True, shadow=False)
-    ss_h = hair.modifiers.new("Subsurf", "SUBSURF"); ss_h.levels, ss_h.render_levels = 1, 2
-    tear = _build_tear_meniscus(body_obj, arm, col, mats["cornea_glass"])
+    boot_hw = TGEAR.upgrade_tactical_combat_boots(boots, body_obj, arm, col, pants_obj=pants)
+    helmet_objs = TGEAR.equip_tactical_helmet(arm, col)
+    rig_objs = TGEAR.build_tactical_chest_rig(arm, col, jacket_obj=jacket, body_obj=body_obj)
+    tear = _build_tear_meniscus(body_obj, arm, col, mats["cornea_glass"], eye_r_info=eye_r_info)
     n_masked = _mask_covered_body_verts(body_obj, del_verts)
-    garments = [jacket, pants, boots, hair]; meshes.extend(garments)
-    dz_fix = HACT.animate_character_acting(arm, pivot_root, [jacket, pants, boots, body_obj])
+    garments = [jacket, pants, boots, *([boot_hw] if boot_hw else []), *helmet_objs, *rig_objs]
+    meshes.extend([o for o in garments if o not in helmet_objs and o not in rig_objs])
+    dz_fix = HACT.animate_character_acting(arm, pivot_root, [boots, boot_hw, pants])
     char_vis = [(1, 1110), (1315, 1430), (1651, C.TOTAL_FRAMES)]
     for m in meshes: SA.keyframe_visibility(m, char_vis, total_frames=C.TOTAL_FRAMES)
     vfx = HVFX.build_vent_jets_waves_sparks(col, mats)
-    print(f"[Dummy+VFX] Built expressive Rigify BDU character ({len(meshes)} meshes, masked {n_masked}, purged {purged} WGTs, mat_dz={dz_fix:+.3f}m) + VFX.", flush=True)
-    return {"pivot_root": pivot_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": jacket, "pants": pants, "boots": boots, "hair": hair, "tear": tear, "garments": garments, "meshes": meshes, "vfx": vfx}
+    print(f"[Dummy+VFX] Built Rigify BDU soldier + 3D brows/lashes ({len(hair_3d)}) + OD helmet ({len(helmet_objs)}) + chest rig ({len(rig_objs)}) + sculpted boots (masked {n_masked}, purged {purged} WGTs, ground_dz={dz_fix:+.3f}m).", flush=True)
+    return {"pivot_root": pivot_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": jacket, "pants": pants, "boots": boots, "boot_hw": boot_hw, "helmet": helmet_objs, "rig": rig_objs, "tear": tear, "hair_3d": hair_3d, "garments": garments, "meshes": meshes, "vfx": vfx}

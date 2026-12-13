@@ -71,16 +71,32 @@ def _make_box(col: Any, name: str, center: tuple[float, float, float], dims: tup
     obj = _link_bmesh(col, name, bm, mat, smooth=False, cast_shadow=cast_shadow); obj.location = Vector(center); return obj
 
 
+def _keyframe_world_hdri(world: Any) -> None:
+    """Keyframe HDRI IBL Background strength per beat (CONSTANT cuts) for deep macro shadows & crisp metals."""
+    if not world or not world.use_nodes or not world.node_tree:
+        return
+    bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND" and n.inputs["Color"].is_linked), None)
+    if bg is None:
+        return
+    wins = ((1, 801, 0.56), (802, 1033, 0.50), (1034, 1110, 0.04), (1111, 1314, 0.06), (1315, 1430, 0.14), (1431, 1650, 0.06), (1651, C.TOTAL_FRAMES, 0.48))
+    st = bg.inputs["Strength"]
+    for f0, f1, val in wins:
+        st.default_value = float(val); st.keyframe_insert("default_value", frame=f0); st.keyframe_insert("default_value", frame=f1)
+    SA.set_fcurve_interp(world.node_tree, interp="CONSTANT")
+
+
 def _build_world_hdri() -> Any:
-    """Mode D 4K `studio_small_09` HDRI (`strength=0.85`) + deep blue-charcoal `sRGB (6,9,20)` BG."""
+    """Mode D 4K `studio_small_09` HDRI (beat-keyframed) + deep blue-charcoal `sRGB (6,9,20)` BG."""
     hdri_id = C.ASSET_IDS.get("hdri_breach", "studio_small_09")
     cached_exr = cc0.DEFAULT_CACHE_DIR / "hdris" / f"{hdri_id}_4k.exr"
     override = cached_exr if cached_exr.is_file() and cached_exr.stat().st_size > 0 else None
     bg_lin = (0.0018, 0.0027, 0.0070)
     try:
-        return cc0.apply_hdri_world(asset_id=hdri_id, res="4k", strength=0.85, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65, exr_path_override=override)
+        w = cc0.apply_hdri_world(asset_id=hdri_id, res="4k", strength=0.56, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65, exr_path_override=override)
     except Exception:  # noqa: BLE001
-        return cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.85, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65)
+        w = cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.56, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65)
+    _keyframe_world_hdri(w)
+    return w
 
 
 def _patch_lamp_emissive(root_obj: Any, slot_substr: str, color: tuple[float, float, float, float], strength: float) -> None:
@@ -162,79 +178,46 @@ def _make_quilted_mat_section(
 
 
 def _build_tactical_drop_mat(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Single continuous sleek dark tactical crash mat (`top_z = 0.085m`) + wall stencil."""
-    h, cx, cy = C.MAT_TOP_Z, C.MAT_CENTER[0], 2.860
+    """Tucked rear tactical crash mat (`cy=3.38m`, keeping concrete floor open at Y=2.35m) + unclipped wall stencil."""
+    h, cx, cy = C.MAT_TOP_Z, C.MAT_CENTER[0], 3.380
     mat_vinyl = mats.get("crash_mat", mats["boot_leather"])
-    body = _make_quilted_mat_section(col, "Env_TacticalCrashMat_Main", cx, cy, 1.56, 1.94, h, mat_vinyl)
+    body = _make_quilted_mat_section(col, "Env_TacticalCrashMat_Main", cx, cy, 1.50, 1.30, h, mat_vinyl, dimple_xy=(0.0, 3.38))
     trim: list[Any] = [
         _make_box(col, f"Env_CrashMat_Handle_{idx}", (cx + sx, cy, 0.5 * h), (0.018, 0.24, 0.026), mats["bdu_fabric"], bevel=0.004)
-        for idx, sx in enumerate((-0.78, 0.78), start=1)
+        for idx, sx in enumerate((-0.75, 0.75), start=1)
     ]
-    # Second in-world 3D branding stencil ("GOYAL S MO / BREACH BAY 04") centered for front-3/4 Beat-4 camera
+    # In-world 3D branding stencil ("GOYAL S MO / BREACH BAY 04") unoccluded in f=845 & 100% unclipped in f=1755
     curve = bpy.data.curves.new("Env_WallStencil_Font", type="FONT")
     curve.body, curve.align_x, curve.align_y = "GOYAL S MO\nBREACH BAY 04", "CENTER", "CENTER"
-    curve.size, curve.space_line, curve.extrude = 0.105, 1.12, 0.004
+    curve.size, curve.space_line, curve.extrude = 0.092, 1.12, 0.004
     tmp = bpy.data.objects.new("Env_WallStencil_Tmp", curve); col.objects.link(tmp); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(tmp.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     me.name = "Env_WallStencil_Mesh"; me.materials.append(mats["stencil_brand"])
     bpy.data.objects.remove(tmp, do_unlink=True); bpy.data.curves.remove(curve)
     st_wall = bpy.data.objects.new("Env_WallStencil_GoyalSMo", me)
-    st_wall.location, st_wall.rotation_euler, st_wall.visible_shadow = (-0.46, 4.19, 1.44), Euler((math.radians(90.0), 0.0, 0.0), "XYZ"), False
+    st_wall.location, st_wall.rotation_euler, st_wall.visible_shadow = (0.32, 4.19, 2.74), Euler((math.radians(90.0), 0.0, 0.0), "XYZ"), False
     col.objects.link(st_wall)
     return {"mat_body": body, "mat_sections": [body], "mat_trim": trim, "wall_stencil": st_wall}
 
 
 def _stage_breach_props(col: Any) -> dict[str, Any]:
-    """Import & ground real staged `.glb` breach props (right-side crates >= X=1.92m for clear splayed boots)."""
+    """Import & ground real staged `.glb` breach props (right-side crates >= X=1.92m for clear kneeling room)."""
     staged: dict[str, Any] = {}
-
-    door_p = _ASSETS_DIR / "breach_metal_door_frame.glb"
-    if door_p.is_file():
-        door = cc0.import_3d_asset(door_p, root_name="Env_BreachMetalDoor", collection=col, ground_z0=True)
-        _place_prop(door, (1.35, 4.00), C.FLOOR_Z, align_top=False, yaw_deg=0.0)
-        staged["breach_door"] = door
-
-    caged_p = _ASSETS_DIR / "bunker_caged_lamp.glb"
-    if caged_p.is_file():
-        lamp_b = cc0.import_3d_asset(caged_p, root_name="Env_CagedLamp_Breach", collection=col, ground_z0=True)
-        _place_prop(lamp_b, (0.15, 1.95), 3.03, align_top=True, yaw_deg=0.0, scale_mul=1.15)
-        _patch_lamp_emissive(lamp_b, "bulb", (1.0, 0.54, 0.18, 1.0), 16.0)
-        staged["caged_lamp_breach"] = lamp_b
-
-        lamp_h = cc0.import_3d_asset(caged_p, root_name="Env_CagedLamp_Hero", collection=col, ground_z0=True)
-        _place_prop(lamp_h, (-0.35, 0.15), 3.03, align_top=True, yaw_deg=90.0, scale_mul=1.05)
-        _patch_lamp_emissive(lamp_h, "bulb", (1.0, 0.54, 0.18, 1.0), 14.0)
-        staged["caged_lamp_hero"] = lamp_h
-
-    work_p = _ASSETS_DIR / "breach_work_lamp.glb"
-    if work_p.is_file():
-        wlamp = cc0.import_3d_asset(work_p, root_name="Env_BreachWorkLamp", collection=col, ground_z0=True)
-        _place_prop(wlamp, (1.42, 1.18), C.FLOOR_Z, align_top=False, yaw_deg=52.0, scale_mul=1.25)
-        _patch_lamp_emissive(wlamp, "glass", (1.0, 0.58, 0.20, 1.0), 22.0)
-        staged["work_lamp"] = wlamp
-
-    crate_p = _ASSETS_DIR / "tactical_military_crate.glb"
-    crate_a_top_z = C.FLOOR_Z + 0.18
-    if crate_p.is_file():
-        c_a = cc0.import_3d_asset(crate_p, root_name="Env_MilitaryCrate_Right", collection=col, ground_z0=True)
-        _, mx_a = _place_prop(c_a, (2.08, 2.48), C.FLOOR_Z, align_top=False, yaw_deg=-24.0, scale_mul=1.35)
-        crate_a_top_z = float(mx_a.z)
-        staged["crate_right"] = c_a
-
-        c_b = cc0.import_3d_asset(crate_p, root_name="Env_MilitaryCrate_FarLeft", collection=col, ground_z0=True)
-        _place_prop(c_b, (-1.85, 3.18), C.FLOOR_Z, align_top=False, yaw_deg=18.0, scale_mul=1.35)
-        staged["crate_left"] = c_b
-
-    ammo_p = _ASSETS_DIR / "tactical_ammo_box.glb"
-    if ammo_p.is_file():
-        a_top = cc0.import_3d_asset(ammo_p, root_name="Env_AmmoBox_CrateTop", collection=col, ground_z0=True)
-        _place_prop(a_top, (1.98, 2.42), crate_a_top_z, align_top=False, yaw_deg=14.0, scale_mul=1.12)
-        staged["ammo_box_top"] = a_top
-
-        a_fl = cc0.import_3d_asset(ammo_p, root_name="Env_AmmoBox_Floor", collection=col, ground_z0=True)
-        _place_prop(a_fl, (1.92, 3.16), C.FLOOR_Z, align_top=False, yaw_deg=-36.0, scale_mul=1.12)
-        staged["ammo_box_floor"] = a_fl
-
+    def _add(fname: str, rname: str, xy: tuple[float, float], z: float, top: bool = False, yaw: float = 0.0, sc: float = 1.0) -> tuple[Any, float]:
+        p = _ASSETS_DIR / fname
+        if not p.is_file(): return None, z
+        o = cc0.import_3d_asset(p, root_name=rname, collection=col, ground_z0=True)
+        _, mx = _place_prop(o, xy, z, align_top=top, yaw_deg=yaw, scale_mul=sc)
+        return o, float(mx.z)
+    if (o := _add("breach_metal_door_frame.glb", "Env_BreachMetalDoor", (1.35, 4.00), C.FLOOR_Z)[0]): staged["breach_door"] = o
+    if (o := _add("bunker_caged_lamp.glb", "Env_CagedLamp_Breach", (0.15, 1.95), 3.03, True, 0.0, 1.15)[0]): _patch_lamp_emissive(o, "bulb", (1.0, 0.54, 0.18, 1.0), 16.0); staged["caged_lamp_breach"] = o
+    if (o := _add("bunker_caged_lamp.glb", "Env_CagedLamp_Hero", (-0.35, 0.15), 3.03, True, 90.0, 1.05)[0]): _patch_lamp_emissive(o, "bulb", (1.0, 0.54, 0.18, 1.0), 14.0); staged["caged_lamp_hero"] = o
+    if (o := _add("breach_work_lamp.glb", "Env_BreachWorkLamp", (1.42, 1.18), C.FLOOR_Z, False, 52.0, 1.25)[0]): _patch_lamp_emissive(o, "glass", (1.0, 0.58, 0.20, 1.0), 22.0); staged["work_lamp"] = o
+    c_a, c_top = _add("tactical_military_crate.glb", "Env_MilitaryCrate_Right", (2.08, 2.48), C.FLOOR_Z, False, -24.0, 1.35)
+    if c_a: staged["crate_right"] = c_a
+    if (o := _add("tactical_military_crate.glb", "Env_MilitaryCrate_FarLeft", (-1.85, 3.18), C.FLOOR_Z, False, 18.0, 1.35)[0]): staged["crate_left"] = o
+    if (o := _add("tactical_ammo_box.glb", "Env_AmmoBox_CrateTop", (1.98, 2.42), c_top if c_a else 0.18, False, 14.0, 1.12)[0]): staged["ammo_box_top"] = o
+    if (o := _add("tactical_ammo_box.glb", "Env_AmmoBox_Floor", (1.92, 3.16), C.FLOOR_Z, False, -36.0, 1.12)[0]): staged["ammo_box_floor"] = o
     return staged
 
 
@@ -251,6 +234,12 @@ def _create_area_light(
     obj.location = Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
     if hasattr(obj, "visible_camera"): obj.visible_camera = False
+    if diff <= 0.0:
+        if hasattr(obj, "visible_diffuse"): obj.visible_diffuse = False
+        if hasattr(obj, "visible_transmission"): obj.visible_transmission = False
+    if spec <= 0.0:
+        if hasattr(obj, "visible_glossy"): obj.visible_glossy = False
+        if hasattr(obj, "visible_transmission"): obj.visible_transmission = False
     col.objects.link(obj); return obj
 
 
@@ -286,58 +275,62 @@ def _keyframe_light_window(light_obj: Any, on_energy: float, windows: tuple[tupl
 
 
 def _build_mode_d_lights(col: Any) -> dict[str, Any]:
-    """High-contrast Mode D cinema lighting: hard M84 blast, pinpoint eye glint, dimmed room_wins & warm blast rim."""
+    """High-contrast Mode D cinema lighting: rich brass fuze, warm softbox 1072 key + single catchlight, f=1378 sleeve rim & 3/4 crouch."""
     amber_2200k, cool_teal = (1.0, 0.56, 0.20), (0.18, 0.72, 0.96)
-    room_wins = ((1, 801, 1.0), (1034, 1110, 0.18), (1315, 1430, 0.20), (1651, C.TOTAL_FRAMES, 1.0))
+    room_wins = ((1, 801, 1.0), (802, 1033, 0.40), (1034, 1110, 0.0), (1111, 1314, 0.03), (1315, 1430, 0.08), (1431, 1650, 0.025), (1651, C.TOTAL_FRAMES, 0.86))
     lights: dict[str, Any] = {
-        "caged_breach": _create_area_light(col, "Light_CagedLamp_Breach", (0.15, 1.95, 2.66), (0.0, 2.15, 0.75), 110.0, amber_2200k, 0.44, 102.0, 0.65),
-        "caged_hero": _create_area_light(col, "Light_CagedLamp_Hero", (-0.32, 0.12, 2.66), (0.0, 0.0, 1.05), 88.0, amber_2200k, 0.38, 90.0, 0.80),
-        "work_lamp_spot": _create_spot_light(col, "Light_WorkLamp_Raking", (1.28, 1.24, 0.18), (-0.12, 2.05, 0.92), 165.0, (1.0, 0.62, 0.26), 66.0, 0.48, 0.05),
-        "cool_shadow_rim": _create_area_light(col, "Light_CoolTeal_ArchRim", (-2.25, 0.95, 1.95), (0.10, 1.45, 1.25), 95.0, cool_teal, 1.45, 110.0, 0.55),
-        "hero_macro_key": _create_area_light(col, "Light_Hero_MacroKey", (-0.44, -0.46, 1.38), (0.0, 0.0, 1.05), 78.0, (1.0, 0.86, 0.68), 0.44, 72.0, 0.78),
-        "hero_right_fill": _create_area_light(col, "Light_Hero_FrontRightFill", (0.38, -0.42, 1.18), (0.0, 0.0, 1.05), 52.0, (1.0, 0.92, 0.80), 0.38, 70.0, 0.68),
-        "hero_cool_rim": _create_area_light(col, "Light_Hero_CoolRim", (0.34, 0.34, 1.28), (0.0, 0.0, 1.05), 72.0, (0.32, 0.78, 1.0), 0.36, 68.0, 0.88),
-        "char_blast_rim": _create_area_light(col, "Light_Char_BlastRimKey", (-0.38, 1.10, 1.48), C.CHAR_FACE_POS, 65.0, (1.0, 0.78, 0.42), 0.42, 72.0, 0.65),
-        "char_flash_blast": _create_area_light(col, "Light_Char_7MCdBlast", (0.58, 1.00, 1.86), C.CHAR_FACE_POS, 14.0, (1.0, 0.88, 0.72), 0.34, 62.0, 0.55),
-        "char_eye_catch": _create_area_light(col, "Light_Char_EyeCatch", (-0.18, 1.42, 1.84), C.CHAR_EYE_R_POS, 12.0, (1.0, 0.98, 0.94), 0.06, 55.0, 1.80, diff=0.0),
-        "char_ear_key": _create_area_light(col, "Light_Char_EarProfileKey", (-0.42, 1.38, 1.90), C.CHAR_FACE_POS, 15.0, (1.0, 0.80, 0.58), 0.42, 68.0, 0.45),
-        "char_ear_cyan_rim": _create_area_light(col, "Light_Char_EarCyanShock", (-0.44, 2.26, 1.78), C.CHAR_EAR_R_POS, 12.0, (0.14, 0.84, 1.0), 0.28, 52.0, 0.35),
-        "beat4_mat_key": _create_area_light(col, "Light_Beat4_MatKey", (-0.52, 2.18, 2.28), (0.14, 2.65, 0.28), 75.0, (1.0, 0.74, 0.44), 0.95, 74.0, 0.28),
-        "beat4_cool_rim": _create_area_light(col, "Light_Beat4_CoolRim", (1.45, 3.55, 1.42), (0.05, 2.75, 0.32), 90.0, (0.34, 0.80, 1.0), 0.85, 74.0, 0.42),
-        "beat4_m84_fill": _create_area_light(col, "Light_Beat4_M84Fill", (-0.88, 1.48, 0.76), C.M84_BEAT4_POS, 48.0, (1.0, 0.84, 0.64), 0.40, 64.0, 0.55),
+        "caged_breach": _create_area_light(col, "Light_CagedLamp_Breach", (0.15, 1.95, 2.66), (0.0, 2.55, 1.25), 115.0, amber_2200k, 0.48, 108.0, 0.65),
+        "caged_hero": _create_area_light(col, "Light_CagedLamp_Hero", (-0.32, 0.12, 2.66), (0.0, 0.0, 1.05), 26.0, amber_2200k, 0.38, 86.0, 0.45),
+        "work_lamp_spot": _create_spot_light(col, "Light_WorkLamp_Raking", (1.28, 1.24, 0.18), (-0.12, 2.05, 0.92), 145.0, (1.0, 0.62, 0.26), 66.0, 0.48, 0.05),
+        "cool_shadow_rim": _create_area_light(col, "Light_CoolTeal_ArchRim", (-2.25, 0.95, 1.95), (0.10, 1.45, 1.25), 90.0, cool_teal, 1.45, 110.0, 0.50),
+        "hero_macro_key": _create_area_light(col, "Light_Hero_MacroKey", (-0.48, -0.44, 1.18), (0.0, 0.0, 1.04), 28.0, (1.0, 0.84, 0.64), 0.44, 68.0, 0.52),
+        "hero_right_fill": _create_area_light(col, "Light_Hero_FrontRightFill", (0.40, -0.42, 1.06), (0.0, 0.0, 1.04), 16.0, (1.0, 0.90, 0.76), 0.38, 66.0, 0.35),
+        "hero_cool_rim": _create_area_light(col, "Light_Hero_CoolRim", (0.34, 0.34, 1.26), (0.0, 0.0, 1.05), 48.0, (0.32, 0.78, 1.0), 0.36, 68.0, 0.75),
+        "char_blast_rim": _create_area_light(col, "Light_Char_BlastRimKey", (-0.62, 0.68, 1.38), (0.0, 1.85, 1.32), 26.0, (1.0, 0.80, 0.48), 0.85, 76.0, 0.42),
+        "blast_room_bounce": _create_area_light(col, "Light_Blast_RoomBounce", (0.0, 0.28, 0.90), (0.0, 2.55, 0.72), 95.0, (1.0, 0.62, 0.22), 0.95, 125.0, 0.28),
+        "char_flash_blast": _create_area_light(col, "Light_Char_7MCdBlast", (-0.15, 1.54, 1.795), C.CHAR_EYE_R_POS, 1.52, (1.0, 0.85, 0.70), 0.24, 64.0, 0.0),
+        "char_eye_catchlight": _create_area_light(col, "Light_Char_EyeCatchlight", (-0.158, 1.622, 1.838), C.CHAR_EYE_R_POS, 0.95, (1.0, 0.95, 0.88), 0.055, 42.0, 1.0, diff=0.0),
+        "char_eye_fill": _create_area_light(col, "Light_Char_EyeNasalFill", (0.14, 1.55, 1.700), C.CHAR_EYE_R_POS, 0.44, (1.0, 0.89, 0.78), 0.30, 72.0, 0.0),
+        "char_eye_rim": _create_area_light(col, "Light_Char_EyeWarmFill", (0.36, 1.88, 1.74), C.CHAR_EYE_R_POS, 0.16, (0.96, 0.86, 0.76), 0.22, 60.0, 0.0),
+        "char_ear_key": _create_area_light(col, "Light_Char_EarProfileKey", (-0.52, 1.42, 1.86), C.CHAR_FACE_POS, 4.4, (1.0, 0.90, 0.80), 0.50, 62.0, 0.04),
+        "char_ear_cyan_rim": _create_area_light(col, "Light_Char_EarCyanShock", (-0.46, 2.38, 1.82), C.CHAR_EAR_R_POS, 1.4, (0.36, 0.76, 1.0), 0.28, 54.0, 0.10),
+        "char_ear_sleeve_rim": _create_area_light(col, "Light_Char_EarSleeveRim", (-0.64, 1.98, 1.62), (-0.22, 1.72, 1.48), 6.4, (0.42, 0.72, 1.0), 0.36, 44.0, 0.42),
+        "char_ear_bg_sep": _create_area_light(col, "Light_Char_EarBgSep", (-0.80, 2.25, 2.10), (0.35, 4.15, 1.75), 28.0, (0.26, 0.44, 0.68), 0.90, 95.0, 0.10),
+        "beat4_mat_key": _create_area_light(col, "Light_Beat4_MatKey", (-0.64, 1.48, 2.05), (0.08, 2.28, 0.48), 66.0, (1.0, 0.84, 0.62), 0.90, 76.0, 0.24),
+        "beat4_front_fill": _create_area_light(col, "Light_Beat4_FrontFill", (0.58, 1.10, 1.18), (0.06, 2.24, 0.50), 28.0, (0.86, 0.91, 1.0), 1.30, 88.0, 0.14),
+        "beat4_cool_rim": _create_area_light(col, "Light_Beat4_CoolRim", (1.28, 3.25, 1.62), (0.06, 2.30, 0.60), 74.0, (0.38, 0.78, 1.0), 0.85, 78.0, 0.36),
+        "beat4_m84_fill": _create_area_light(col, "Light_Beat4_M84Fill", (-0.82, 1.35, 0.70), C.M84_BEAT4_POS, 32.0, (1.0, 0.84, 0.64), 0.40, 64.0, 0.44),
+        "beat4_stencil_wash": _create_area_light(col, "Light_Beat4_StencilNeutral", (0.20, 3.05, 2.86), (0.32, 4.19, 2.74), 14.0, (1.0, 0.93, 0.84), 0.42, 50.0, 0.10),
     }
     ld_bp = bpy.data.lights.new("Light_M84_BlastPoint", type="POINT")
-    ld_bp.color, ld_bp.energy, ld_bp.shadow_soft_size = (1.0, 0.89, 0.66), 0.0, 0.016
-    bp_obj = bpy.data.objects.new("Light_M84_BlastPoint", ld_bp); bp_obj.location = (0.0, 0.052, 1.055)
+    ld_bp.color, ld_bp.energy, ld_bp.shadow_soft_size = (1.0, 0.86, 0.56), 0.0, 0.022
+    bp_obj = bpy.data.objects.new("Light_M84_BlastPoint", ld_bp); bp_obj.location = (0.0, 0.085, 1.055)
     if hasattr(bp_obj, "visible_camera"): bp_obj.visible_camera = False
     col.objects.link(bp_obj); lights["m84_blast_point"] = bp_obj
-    for f, en in ((1, 0.0), (801, 0.0), (803, 340.0), (845, 250.0), (925, 130.0), (1033, 52.0), (1034, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    ld_md = bpy.data.lights.new("Light_Char_MouthDepth", type="POINT")
+    ld_md.color, ld_md.energy, ld_md.shadow_soft_size = (0.82, 0.28, 0.22), 0.0, 0.008
+    md_obj = bpy.data.objects.new("Light_Char_MouthDepth", ld_md); md_obj.location = (0.012, 1.800, 1.605)
+    if hasattr(md_obj, "visible_camera"): md_obj.visible_camera = False
+    if hasattr(md_obj, "visible_glossy"): md_obj.visible_glossy = False
+    col.objects.link(md_obj); lights["char_mouth_depth"] = md_obj
+    for f, en in ((1, 0.0), (801, 0.0), (803, 110.0), (845, 72.0), (925, 44.0), (1033, 20.0), (1034, 0.0), (C.TOTAL_FRAMES, 0.0)):
         ld_bp.energy = float(en); ld_bp.keyframe_insert("energy", frame=f)
         bp_obj.hide_render = bp_obj.hide_viewport = (en <= 0.0)
         bp_obj.keyframe_insert("hide_render", frame=f); bp_obj.keyframe_insert("hide_viewport", frame=f)
-
-    for k, en in (("caged_breach", 110.0), ("caged_hero", 88.0), ("work_lamp_spot", 165.0), ("cool_shadow_rim", 95.0)):
-        _keyframe_light_window(lights[k], en, room_wins)
-    for k, en in (("hero_macro_key", 78.0), ("hero_right_fill", 52.0), ("hero_cool_rim", 72.0)):
-        _keyframe_light_window(lights[k], en, ((1, 801),))
-    _keyframe_light_window(lights["char_blast_rim"], 65.0, ((802, 1033),))
-    _keyframe_light_window(lights["char_flash_blast"], 14.0, ((1034, 1110),))
-    _keyframe_light_window(lights["char_eye_catch"], 12.0, ((1034, 1110),))
-    for k, en in (("char_ear_key", 15.0), ("char_ear_cyan_rim", 12.0)):
-        _keyframe_light_window(lights[k], en, ((1315, 1430),))
-    for k, en in (("beat4_mat_key", 75.0), ("beat4_cool_rim", 90.0), ("beat4_m84_fill", 48.0)):
-        _keyframe_light_window(lights[k], en, ((1651, C.TOTAL_FRAMES),))
+    for k, en in (("caged_breach", 115.0), ("caged_hero", 26.0), ("work_lamp_spot", 145.0), ("cool_shadow_rim", 90.0)): _keyframe_light_window(lights[k], en, room_wins)
+    for k, en in (("hero_macro_key", 28.0), ("hero_right_fill", 16.0), ("hero_cool_rim", 48.0)): _keyframe_light_window(lights[k], en, ((1, 801),))
+    for k, en in (("char_blast_rim", 26.0), ("blast_room_bounce", 95.0)): _keyframe_light_window(lights[k], en, ((802, 1033),))
+    for k, en in (("char_flash_blast", 1.52), ("char_eye_catchlight", 0.95), ("char_eye_fill", 0.44), ("char_eye_rim", 0.16)): _keyframe_light_window(lights[k], en, ((1034, 1110),))
+    for k, en in (("char_ear_key", 4.4), ("char_ear_cyan_rim", 1.4), ("char_ear_bg_sep", 28.0), ("char_mouth_depth", 0.00032)): _keyframe_light_window(lights[k], en, ((1315, 1430),))
+    _keyframe_light_window(lights["char_ear_sleeve_rim"], 6.4, ((1314, 1429),))
+    for k, en in (("beat4_mat_key", 66.0), ("beat4_front_fill", 28.0), ("beat4_cool_rim", 74.0), ("beat4_m84_fill", 32.0), ("beat4_stencil_wash", 14.0)): _keyframe_light_window(lights[k], en, ((1651, C.TOTAL_FRAMES),))
     return lights
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble Mode D Dark Concrete Tactical Breach Room, 4K HDRI, real staged props, crash mat & lights."""
+    """Assemble Mode D Dark Concrete Tactical Breach Room, beat-keyframed 4K HDRI, real staged props & lights."""
     _ = local_roots
-    world = _build_world_hdri()
-    shell = _build_breach_room_shell(col, mats)
-    drop_mat = _build_tactical_drop_mat(col, mats)
-    props = _stage_breach_props(col)
-    lights = _build_mode_d_lights(col)
+    world, shell, drop_mat, props, lights = _build_world_hdri(), _build_breach_room_shell(col, mats), _build_tactical_drop_mat(col, mats), _stage_breach_props(col), _build_mode_d_lights(col)
     print(f"[Env] Mode D Breach Room ready: 4K studio_small_09 + {len(props)} staged GLBs + crash mat + {len(lights)} lights", flush=True)
     return {"world": world, "shell": shell, "drop_mat": drop_mat, "props": props, "lights": lights}
 

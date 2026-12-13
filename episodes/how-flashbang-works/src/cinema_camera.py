@@ -130,7 +130,13 @@ def build_cinema_camera(col: Any) -> Any:
         )
         focus_dist = max(0.04, math.dist(shaken_loc, tgt))
         eff_fstop = float(pose["fstop"])
-        if focus_dist < 0.25:
+        if 1431 <= fi <= 1650:
+            focus_dist += 0.0030
+            eff_fstop = max(eff_fstop, 45.0)
+        elif 1315 <= fi <= 1430:
+            focus_dist = max(0.04, focus_dist - 0.032)
+            eff_fstop = max(eff_fstop, 6.2)
+        elif focus_dist < 0.25:
             eff_fstop = max(eff_fstop, 22.0)
         elif focus_dist < 0.42:
             eff_fstop = max(eff_fstop, 8.0)

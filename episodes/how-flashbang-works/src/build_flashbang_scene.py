@@ -90,9 +90,9 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     studio_compositor.setup_agx_compositor(
         mode="cinema",
-        glare_threshold=1.15,
-        glare_size=0.58,
-        glare_strength=0.40,
+        glare_threshold=1.55,
+        glare_size=0.50,
+        glare_strength=0.26,
         dispersion=0.0,
         vignette_factor=0.14,
     )

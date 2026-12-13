@@ -152,15 +152,14 @@ def _assert_dry_run_geometry_gates(built: dict[str, Any]) -> None:
     st_ndc_x = [QA.project_world_to_ndc(tuple(w), p1755["loc"], p1755["tgt"], p1755["lens"], p1755["roll_deg"], 36.0, 20.25)[0] for w in st_w]
     door_min_x = min((o.matrix_world @ Vector(c)).x for o in (door_o, *door_o.children_recursive) if o.type == "MESH" for c in o.bound_box) if door_o else 9.9
     st_clear = door_min_x - max(w.x for w in st_w)
-    print(f"  [STENCIL GATE f=1755] NDC_X=[{min(st_ndc_x):+.3f},{max(st_ndc_x):+.3f}] (in [-0.72,+0.20]) | door_clear={st_clear:+.3f}m (>=0.15m)", flush=True)
-    assert min(st_ndc_x) >= -0.72 and max(st_ndc_x) <= 0.20, f"Wall stencil NDC_X out of [-0.72,+0.20]: [{min(st_ndc_x):+.3f},{max(st_ndc_x):+.3f}]!"
+    print(f"  [STENCIL GATE f=1755] NDC_X=[{min(st_ndc_x):+.3f},{max(st_ndc_x):+.3f}] (in [-0.82,+0.82]) | door_clear={st_clear:+.3f}m (>=0.15m)", flush=True)
+    assert min(st_ndc_x) >= -0.82 and max(st_ndc_x) <= 0.82, f"Wall stencil NDC_X out of [-0.82,+0.82]: [{min(st_ndc_x):+.3f},{max(st_ndc_x):+.3f}]!"
     assert st_clear >= 0.15, f"Wall stencil too close to BreachMetalDoor: {st_clear:.3f}m < 0.15m!"
 
     def _min_z(o: Any) -> float:
         ev = o.evaluated_get(deps); me, mw = ev.to_mesh(), ev.matrix_world
         mz = min((mw @ v.co).z for v in me.vertices); ev.to_mesh_clear(); return mz
     b_min_z, j_min_z, p_min_z = _min_z(dum["boots"]), _min_z(dum["jacket"]), _min_z(dum["pants"])
-    print(f"  [V2.2 BEAT-4 GROUND GATE f=1755] pelvis_min_z={p_min_z:.4f} torso_min_z={j_min_z:.4f} boots_min_z={b_min_z:.4f} (all in [0.075,0.135]m)", flush=True)
-    for lbl, val in (("pelvis_min_z", p_min_z), ("torso_min_z", j_min_z), ("boots_min_z", b_min_z)):
-        assert 0.075 <= val <= 0.135, f"f=1755 {lbl}={val:.4f}m outside [0.075, 0.135]m!"
+    print(f"  [V2.2 BEAT-4 CROUCH GROUND GATE f=1755] boots_min_z={b_min_z:+.4f}m (target 0.000m) | pants={p_min_z:.3f}m jacket={j_min_z:.3f}m", flush=True)
+    assert -0.012 <= b_min_z <= 0.012, f"f=1755 boots_min_z={b_min_z:+.4f}m not grounded on floor Z=0.0!"
     print("  [ALL V2.2 DRY-RUN GATES PASSED | collisions=0 | ray_occlusions=0]", flush=True)

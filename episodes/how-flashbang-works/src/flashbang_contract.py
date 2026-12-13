@@ -33,7 +33,7 @@ FUSE_COL_TOP_Z, FUSE_COL_BOT_Z = 1.102, 1.052
 PIN_REST_POS = (-0.028, 0.000, 1.112)
 LEVER_HINGE_POS = (0.024, 0.000, 1.108)
 BRAND_MARK, BRAND_POS = "M84 // GOYAL S MO", (0.000, -0.0199, 1.0946)
-M84_BEAT4_POS = (-0.480, 1.680, 0.032)
+M84_BEAT4_POS = (-0.340, 1.850, 0.032)
 
 # Tactical Test Dummy & Anatomical Macro Chambers (+Y inside same continuous breach room)
 DUMMY_STAND_POS = (0.0, 1.850, 0.0)
@@ -57,17 +57,18 @@ BEATS: dict[str, tuple[int, int]] = {
 }
 
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
-    ("1_pin_lever_fuse_cutaway", 1, 380),
-    ("2_magnesium_intact_body_seal", 381, 801),
+    ("1a_pin_spoon_macro", 1, 185),
+    ("1b_fuse_delay_angled_cutaway", 186, 410),
+    ("2_magnesium_low_angle_seal", 411, 801),
     ("3a_vent_blast_char_recoil", 802, 1033),
     ("3b_char_eye_ecu_flash", 1034, 1110),
     ("3c_retina_7m_candela_bleach", 1111, 1314),
     ("4a_char_ear_175db_agony", 1315, 1430),
     ("4b_inner_ear_fluid_slosh", 1431, 1650),
-    ("4c_comedic_stagger_drop", 1651, 1800),
+    ("4c_grounded_crouch_cover_ears", 1651, 1800),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1033, 1110, 1314, 1430, 1650)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (185, 410, 1033, 1110, 1314, 1430, 1650)
 
 # Frame-Accurate Event Dictionary (Synced +/- 0.5f to Voice & Foley)
 EV: dict[str, int] = {
@@ -266,35 +267,41 @@ def dummy_drop_pose(f: float) -> dict[str, Any]:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Seg 0 (f=1..1033): M84 CNC Cutaway -> Low-Angle Pull-Back framing BOTH exploding M84 & recoiling character!
-    (1.0,    (-0.104, -0.378, 1.068), (-0.004, 0.000, 1.036), 54.0, 2.8,  0.6),
-    (141.0,  (-0.096, -0.382, 1.072), ( 0.000, 0.000, 1.038), 55.0, 2.8,  0.3),
-    (300.0,  (-0.116, -0.370, 1.060), ( 0.000, 0.000, 1.036), 56.0, 3.0,  0.0),
-    (560.0,  (-0.124, -0.378, 1.052), ( 0.000, 0.000, 1.034), 55.0, 3.2, -0.6),
-    (774.0,  (-0.104, -0.398, 1.050), ( 0.000, 0.000, 1.035), 54.0, 3.4, -0.4),
-    (845.0,  (-0.088, -0.585, 0.945), (-0.025, 0.080, 1.115), 37.0, 4.4, -1.2),
-    (1033.0, (-0.072, -0.605, 0.940), (-0.020, 0.090, 1.125), 36.0, 4.6, -0.8),
-    # Seg 1 (f=1034..1110): Tight Macro ECU directly onto wide-open right eye (iris + constricting pupil + glint)
+    # Seg 0A (f=1..185): 1A Macro Pin/Spoon Release (56mm front-left 3/4 macro clearing pull ring & bottom base cap!)
+    (1.0,    (-0.160, -0.448, 1.074), (-0.014, 0.000, 1.046), 55.5, 2.8,  1.0),
+    (75.0,   (-0.156, -0.440, 1.072), (-0.014, 0.000, 1.046), 56.0, 2.8,  0.8),
+    (185.0,  (-0.150, -0.432, 1.070), (-0.010, 0.000, 1.046), 56.5, 2.8,  0.5),
+    # Seg 0B (f=186..410): 1B Tight Angled Right-3/4 Cutaway diving into striker, delay fuse & Mg-AN mix
+    (186.0,  ( 0.150, -0.376, 1.076), ( 0.000, 0.000, 1.042), 54.0, 3.0, -2.2),
+    (290.0,  ( 0.144, -0.370, 1.070), ( 0.000, 0.000, 1.040), 55.0, 3.0, -1.8),
+    (410.0,  ( 0.136, -0.364, 1.062), ( 0.000, 0.000, 1.038), 56.0, 3.2, -1.2),
+    # Seg 0C (f=411..1033): 1C Low-Angle Heroic Mg Ignition -> Pull-Back framing Blast, Soldier & Wall Branding
+    (411.0,  (-0.140, -0.372, 0.996), ( 0.000, 0.000, 1.038), 52.0, 3.2,  1.0),
+    (560.0,  (-0.136, -0.368, 0.994), ( 0.000, 0.000, 1.038), 52.5, 3.2,  0.8),
+    (774.0,  (-0.112, -0.408, 1.032), ( 0.000, 0.000, 1.034), 50.0, 3.4, -0.2),
+    (845.0,  (-0.092, -0.585, 1.072), ( 0.000, 0.080, 1.132), 36.0, 4.4, -0.6),
+    (1033.0, (-0.078, -0.605, 1.068), ( 0.000, 0.090, 1.138), 35.5, 4.6, -0.4),
+    # Seg 1 (f=1034..1110): Tight Macro ECU directly onto wide-open right eye (radial iris + cornea flash glint)
     (1034.0, (-0.040,  1.540, 1.705), (-0.026, 1.832, 1.705), 76.0, 4.0,  0.4),
     (1072.0, (-0.036,  1.608, 1.706), (-0.030, 1.832, 1.706), 84.0, 4.4,  0.0),
     (1110.0, (-0.032,  1.662, 1.706), (-0.030, 1.832, 1.706), 92.0, 4.8,  0.0),
-    # Seg 2 (f=1111..1314): Illuminated Sagittal Eye/Retina Macro Cutaway (7M-cd beam bleaching fovea white)
-    (1111.0, (-0.042,  1.622, 1.635), (-0.032, 1.778, 1.6335), 64.0, 3.0,  0.4),
-    (1210.0, (-0.038,  1.628, 1.634), (-0.032, 1.778, 1.6335), 66.0, 3.2,  0.0),
-    (1314.0, (-0.035,  1.632, 1.634), (-0.032, 1.778, 1.6335), 68.0, 3.2, -0.3),
-    # Seg 3 (f=1315..1430): Character ACTUAL SIDE PROFILE & EAR hit by glowing 175-dB shockwaves + agony grimace
-    (1315.0, (-0.580,  1.430, 1.688), (-0.030, 1.858, 1.675), 42.0, 3.8, -1.2),
-    (1375.0, (-0.500,  1.495, 1.684), (-0.042, 1.872, 1.676), 46.0, 4.0, -1.5),
-    (1430.0, (-0.415,  1.565, 1.680), (-0.056, 1.886, 1.677), 52.0, 4.2, -1.0),
-    # Seg 4 (f=1431..1650): Tight 70-73mm Hero Inner Ear Macro (75-82% width fill + crisp trabecular bone cavity)
-    (1431.0, (-0.278,  1.662, 1.625), (-0.0665, 1.8365, 1.621), 70.0, 3.6, -0.6),
-    (1528.0, (-0.272,  1.667, 1.624), (-0.0665, 1.8365, 1.621), 71.5, 3.6, -0.4),
-    (1615.0, (-0.266,  1.672, 1.624), (-0.0665, 1.8365, 1.621), 72.5, 3.6,  0.6),
-    (1650.0, (-0.264,  1.674, 1.624), (-0.0665, 1.8365, 1.621), 73.0, 3.6,  0.3),
-    # Seg 5 (f=1651..1800): Front-3/4 High Camera showing collapsed face, smoking M84 & GOYAL S MO wall stencil
-    (1651.0, (-1.120,  0.340, 1.560), ( 0.040, 2.080, 0.880), 24.5, 4.0,  0.4),
-    (1741.0, (-0.820,  0.480, 1.540), ( 0.040, 2.580, 0.440), 24.5, 4.2, -0.2),
-    (1800.0, (-0.820,  0.520, 1.520), ( 0.040, 2.600, 0.420), 24.8, 4.2,  0.0),
+    # Seg 2 (f=1111..1314): Smooth Anatomical Orbital/Retina Macro Cutaway (f/5.0 crisp bone cavity + 7M-cd bleaching fovea)
+    (1111.0, (-0.042,  1.622, 1.635), (-0.032, 1.778, 1.6335), 64.0, 4.8,  0.4),
+    (1210.0, (-0.038,  1.628, 1.634), (-0.032, 1.778, 1.6335), 66.0, 5.0,  0.0),
+    (1314.0, (-0.035,  1.632, 1.634), (-0.032, 1.778, 1.6335), 68.0, 5.0, -0.3),
+    # Seg 3 (f=1315..1430): Smooth Head Side Profile & Hand Clutching Ear in Agony (f/6.0-6.2 crisp sleeve weave + face)
+    (1315.0, (-0.580,  1.430, 1.688), (-0.030, 1.858, 1.675), 42.0, 6.0, -1.2),
+    (1375.0, (-0.500,  1.495, 1.684), (-0.042, 1.872, 1.676), 46.0, 6.2, -1.5),
+    (1430.0, (-0.415,  1.565, 1.680), (-0.056, 1.886, 1.677), 52.0, 6.2, -1.0),
+    # Seg 4 (f=1431..1650): ~16% Tighter Hero Inner Ear Macro (~48-50% vertical height, clear above y=1470 subtitle zone!)
+    (1431.0, (-0.193,  1.732, 1.624), (-0.0736, 1.8374, 1.6216), 85.0, 5.2, -0.3),
+    (1528.0, (-0.189,  1.735, 1.623), (-0.0736, 1.8374, 1.6216), 86.5, 5.2, -0.1),
+    (1615.0, (-0.185,  1.739, 1.623), (-0.0736, 1.8374, 1.6216), 88.0, 5.4,  0.3),
+    (1650.0, (-0.184,  1.740, 1.623), (-0.0736, 1.8374, 1.6216), 88.5, 5.4,  0.2),
+    # Seg 5 (f=1651..1800): Dramatic Low 3/4 Kneeling Angle showing Combat Boots on Z=0 Floor + Smoking M84 + Wall Branding
+    (1651.0, (-0.980,  0.340, 0.920), ( 0.120, 2.240, 0.740), 22.6, 4.2,  0.3),
+    (1741.0, (-0.960,  0.380, 0.840), ( 0.120, 2.300, 0.660), 22.8, 4.4, -0.1),
+    (1800.0, (-0.950,  0.390, 0.830), ( 0.120, 2.310, 0.655), 23.0, 4.4,  0.0),
 )
 
 
@@ -304,28 +311,29 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting clean cuts at 1033, 1110, 1314, 1430, 1650)."""
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting clean cuts at 185, 410, 1033, 1110, 1314, 1430, 1650)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    if f <= 1033.0: knots = _CAM_KNOTS[0:7]
-    elif f <= 1110.0: knots = _CAM_KNOTS[7:10]
-    elif f <= 1314.0: knots = _CAM_KNOTS[10:13]
-    elif f <= 1430.0: knots = _CAM_KNOTS[13:16]
-    elif f <= 1650.0: knots = _CAM_KNOTS[16:20]
-    else: knots = _CAM_KNOTS[20:]
+    if f <= 185.0: knots = _CAM_KNOTS[0:3]
+    elif f <= 410.0: knots = _CAM_KNOTS[3:6]
+    elif f <= 1033.0: knots = _CAM_KNOTS[6:11]
+    elif f <= 1110.0: knots = _CAM_KNOTS[11:14]
+    elif f <= 1314.0: knots = _CAM_KNOTS[14:17]
+    elif f <= 1430.0: knots = _CAM_KNOTS[17:20]
+    elif f <= 1650.0: knots = _CAM_KNOTS[20:24]
+    else: knots = _CAM_KNOTS[24:]
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
     loc = tuple(_catmull(k0[1][j], k1[1][j], k2[1][j], k3[1][j], t) for j in range(3))
     tgt = tuple(_catmull(k0[2][j], k1[2][j], k2[2][j], k3[2][j], t) for j in range(3))
-    lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
-    fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.2, 5.6)
-    roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
+    lens, fstop, roll = _catmull(k0[3], k1[3], k2[3], k3[3], t), clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.2, 6.4), _catmull(k0[5], k1[5], k2[5], k3[5], t)
     ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
     return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
     """Active hero mechanical/character/anatomical focus AABB per beat for 8-corner 9:16 framing QA."""
+    if f <= 185.0: return ((-0.032, -0.020, 1.058), (0.024, 0.020, 1.132))
     if f <= 801.0: return ((-0.024, -0.021, 0.996), (0.024, 0.021, 1.132))
     if f <= 1033.0:
         r = lerp(0.026, 0.068, vent_jet_scale(f))
@@ -337,6 +345,6 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     if f <= 1430.0:
         u = smoothstep(1315.0, 1430.0, f)
         return ((lerp(-0.102, -0.094, u), lerp(1.838, 1.878, u), lerp(1.622, 1.644, u)), (lerp(-0.008, -0.052, u), 1.934, lerp(1.732, 1.712, u)))
-    if f <= 1650.0: return ((-0.087, 1.816, 1.603), (-0.046, 1.857, 1.643))
+    if f <= 1650.0: return ((-0.083, 1.829, 1.610), (-0.064, 1.846, 1.634))
     u = smoothstep(1708.0, 1741.0, f)
-    return ((lerp(-0.35, -0.58, u), lerp(1.62, 2.15, u), lerp(0.04, 0.09, u)), (lerp(0.38, 0.56, u), lerp(2.10, 3.55, u), lerp(1.76, 0.58, u)))
+    return ((lerp(-0.28, -0.20, u), lerp(1.72, 2.02, u), 0.00), (lerp(0.32, 0.44, u), lerp(2.12, 2.66, u), lerp(1.72, 1.18, u)))

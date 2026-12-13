@@ -178,10 +178,28 @@ def _resolve_episode(slug: str) -> dict:
     memory=16384,
     volumes={STUDIO_MOUNT_PATH: studio_volume},
     scaledown_window=15,
-    timeout=3600,
+    timeout=5400,
     max_containers=8,
 )
 def render_episode_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
+    return _run_720p24(spec, samples=samples, scale=scale)
+
+
+@app.function(
+    image=render_image,
+    gpu="L40S",
+    cpu=4.0,
+    memory=16384,
+    volumes={STUDIO_MOUNT_PATH: studio_volume},
+    scaledown_window=15,
+    timeout=5400,
+    max_containers=4,
+)
+def render_episode_720p24_fast(spec: dict, samples: int = 14, scale: int = 67) -> dict:
+    return _run_720p24(spec, samples=samples, scale=scale)
+
+
+def _run_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
     t0 = time.time()
     slug, ep_code = spec["slug"], spec["ep_code"]
     repo = Path("/opt/newton_repo")
@@ -255,16 +273,19 @@ def main(
     samples: int = 14,
     scale: int = 67,
     detached: bool = True,
+    fast: bool = False,
 ) -> None:
     slug_list = [s.strip() for s in slugs.split(",") if s.strip()]
     if not slug_list:
         raise SystemExit("Pass --slugs 'slug1,slug2,...'")
     resolved = [_resolve_episode(s) for s in slug_list]
-    print(f"=== Modal 720p24 Render ({len(resolved)} eps @ {samples}spp, L4 x max 8, detached={detached}) ===", flush=True)
+    fn = render_episode_720p24_fast if fast else render_episode_720p24
+    gpu_lbl = "L40S" if fast else "L4"
+    print(f"=== Modal 720p24 Render ({len(resolved)} eps @ {samples}spp, {gpu_lbl}, detached={detached}) ===", flush=True)
     for r in resolved:
         print(f"  - {r['ep_code']} {r['slug']:36s} {r['total_out']}f ({r['total_src']}@60)", flush=True)
 
-    calls = [render_episode_720p24.spawn(r, samples=samples, scale=scale) for r in resolved]
+    calls = [fn.spawn(r, samples=samples, scale=scale) for r in resolved]
     for r, c in zip(resolved, calls):
         print(f"[SPAWNED] {r['ep_code']} {r['slug']} -> {c.object_id}", flush=True)
     if not detached:
