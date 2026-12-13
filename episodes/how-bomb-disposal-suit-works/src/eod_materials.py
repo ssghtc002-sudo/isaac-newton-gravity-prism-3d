@@ -1,4 +1,4 @@
-"""eod_materials.py — Real 2K PBR, Ripstop Nomex, Anti-Reflective Visor, Industrial Concrete & Wet NIH Lungs (<= 348 lines)."""
+"""eod_materials.py — Real 2K Matte Olive Nomex PBR, Burlap Sandbags, Charcoal Armor, Combat Leather & Organs (<= 345 lines)."""
 from __future__ import annotations
 
 from pathlib import Path
@@ -7,10 +7,11 @@ from typing import Any
 import bpy  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
+import eod_mat_organic as MO
 import eod_mat_vfx as MV
 
 RGBA = MV.RGBA
-DARK_SHEEN: RGBA = (0.036, 0.044, 0.030, 1.0)
+DARK_SHEEN: RGBA = (0.036, 0.044, 0.028, 1.0)
 DARK_SPEC: RGBA = (0.14, 0.15, 0.13, 1.0)
 
 
@@ -24,8 +25,7 @@ def _fetch_pbr(source: str, asset_id: str, fallback: tuple[str, str] | None = No
 
 
 def _img_tex(nt: Any, path: Path, vec_sock: Any, non_color: bool, box: bool) -> Any:
-    tex = nt.nodes.new("ShaderNodeTexImage")
-    img = bpy.data.images.load(str(path), check_existing=True)
+    tex, img = nt.nodes.new("ShaderNodeTexImage"), bpy.data.images.load(str(path), check_existing=True)
     img.colorspace_settings.name = "Non-Color" if non_color else "sRGB"
     tex.image = img
     if box:
@@ -34,310 +34,273 @@ def _img_tex(nt: Any, path: Path, vec_sock: Any, non_color: bool, box: bool) -> 
     return tex
 
 
-def _wire_pbr_core(nt: Any, bsdf: Any, maps: dict[str, Path], vec_sock: Any, *, box: bool, tint: RGBA, fallback_rgba: RGBA, rough_range: tuple[float, float], metallic_val: float, relief_str: float, ao_mix: float = 0.52) -> tuple[Any, Any]:
+def _wire_pbr_core(nt: Any, bsdf: Any, maps: dict[str, Path], vec_sock: Any, *, box: bool, tint: RGBA, fallback_rgba: RGBA, rough_range: tuple[float, float], metallic_val: float, relief_str: float, ao_mix: float = 0.55, bump_dist: float = 0.0018, desat_albedo: bool = False, contrast_bump: bool = False) -> tuple[Any, Any]:
     base_sock = None
     if "albedo" in maps:
-        t_alb = _img_tex(nt, maps["albedo"], vec_sock, non_color=False, box=box)
-        base_sock = MV.mix_n(nt, "RGBA", 1.0, fallback_rgba, tint, a_sock=t_alb.outputs["Color"])
+        alb_s = _img_tex(nt, maps["albedo"], vec_sock, False, box).outputs["Color"]
+        if desat_albedo:
+            bw = nt.nodes.new("ShaderNodeRGBToBW")
+            nt.links.new(alb_s, bw.inputs["Color"])
+            alb_s = MV.map_range(nt, bw.outputs["Val"], 0.04, 0.42, 0.54, 1.32, "SMOOTHSTEP")
+        base_sock = MV.mix_n(nt, "RGBA", 1.0, fallback_rgba, tint, a_sock=alb_s)
         base_sock.node.blend_type = "MULTIPLY"
     else:
         bsdf.inputs["Base Color"].default_value = fallback_rgba
     if "ao" in maps and base_sock is not None:
-        t_ao = _img_tex(nt, maps["ao"], vec_sock, non_color=True, box=box)
-        base_sock = MV.mix_n(nt, "RGBA", ao_mix, fallback_rgba, (1.0, 1.0, 1.0, 1.0), a_sock=base_sock, b_sock=t_ao.outputs["Color"])
+        base_sock = MV.mix_n(nt, "RGBA", ao_mix, fallback_rgba, (1.0, 1.0, 1.0, 1.0), a_sock=base_sock, b_sock=_img_tex(nt, maps["ao"], vec_sock, True, box).outputs["Color"])
         base_sock.node.blend_type = "MULTIPLY"
-    if "roughness" in maps:
-        r_sock = MV.map_range(nt, _img_tex(nt, maps["roughness"], vec_sock, non_color=True, box=box).outputs["Color"], 0.12, 0.88, rough_range[0], rough_range[1])
-    else:
-        r_sock = MV.map_range(nt, MV.noise(nt, vec_sock, 110.0, detail=6.5).outputs["Fac"], 0.2, 0.8, rough_range[0], rough_range[1])
-    nt.links.new(r_sock, bsdf.inputs["Roughness"])
+    r_src = _img_tex(nt, maps["roughness"], vec_sock, True, box).outputs["Color"] if "roughness" in maps else MV.noise(nt, vec_sock, 95.0, detail=6.0).outputs["Fac"]
+    nt.links.new(MV.map_range(nt, r_src, 0.12 if "roughness" in maps else 0.2, 0.88 if "roughness" in maps else 0.8, rough_range[0], rough_range[1]), bsdf.inputs["Roughness"])
     if "metallic" in maps and metallic_val > 0.08:
-        nt.links.new(MV.map_range(nt, _img_tex(nt, maps["metallic"], vec_sock, non_color=True, box=box).outputs["Color"], 0.0, 1.0, max(0.0, metallic_val - 0.14), metallic_val), bsdf.inputs["Metallic"])
+        nt.links.new(MV.map_range(nt, _img_tex(nt, maps["metallic"], vec_sock, True, box).outputs["Color"], 0.0, 1.0, max(0.0, metallic_val - 0.14), metallic_val), bsdf.inputs["Metallic"])
     else:
         bsdf.inputs["Metallic"].default_value = metallic_val
     norm_out = None
     if not box and "normal" in maps:
         nm = nt.nodes.new("ShaderNodeNormalMap")
         nm.space, nm.inputs["Strength"].default_value = "TANGENT", relief_str
-        nt.links.new(_img_tex(nt, maps["normal"], vec_sock, non_color=True, box=False).outputs["Color"], nm.inputs["Color"])
-        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
-        norm_out = nm.outputs["Normal"]
+        nt.links.new(_img_tex(nt, maps["normal"], vec_sock, True, False).outputs["Color"], nm.inputs["Color"])
+        nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"]); norm_out = nm.outputs["Normal"]
     elif box and relief_str > 1e-4:
         bump_src = maps.get("displacement") or maps.get("roughness")
         if bump_src is not None:
+            h_s = _img_tex(nt, bump_src, vec_sock, True, True).outputs["Color"]
+            if contrast_bump:
+                h_s = MV.map_range(nt, h_s, 0.18, 0.72, 0.0, 1.0, "SMOOTHSTEP")
             bp = nt.nodes.new("ShaderNodeBump")
-            bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = min(0.36, relief_str), 0.0010
-            nt.links.new(_img_tex(nt, bump_src, vec_sock, non_color=True, box=True).outputs["Color"], bp.inputs["Height"])
-            nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
-            norm_out = bp.outputs["Normal"]
+            bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = min(1.0, relief_str), bump_dist
+            nt.links.new(h_s, bp.inputs["Height"])
+            nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"]); norm_out = bp.outputs["Normal"]
     return base_sock, norm_out
 
 
-def _add_cavity_wear(nt: Any, bsdf: Any, base_sock: Any, vec: Any, fallback_rgba: RGBA, edge_rgba: RGBA, spec_tint: RGBA, sheen_tint: RGBA, aniso: float = 0.22, dust_root: Any = None, dust_z_hi: float = 0.0) -> None:
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.030
-    ao_fac = MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.0, 1.0, "SMOOTHSTEP")
-    ao_col = MV.mix_n(nt, "RGBA", ao_fac, (fallback_rgba[0] * 0.36, fallback_rgba[1] * 0.36, fallback_rgba[2] * 0.36, 1.0), fallback_rgba, b_sock=base_sock)
+def _directional_soot_mask(nt: Any, vec: Any, soot_val_name: str, dust_root: Any = None) -> Any:
+    """High-contrast directional +X blast-facing soot/char mask darkening front chest, helmet brow, shoulders & legs."""
+    sv = nt.nodes.new("ShaderNodeValue")
+    sv.name, sv.outputs[0].default_value = soot_val_name, 0.0
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    chip = MV.noise(nt, vec, 160.0, detail=6.0, rough=0.62).outputs["Fac"]
-    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.555, 0.618, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, chip, 0.28, 0.84, 0.06, 0.30), clamp=True)
+    sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
+    front_n = MV.map_range(nt, sep_n.outputs["X"], -0.20, 0.65, 0.18, 1.0, "SMOOTHSTEP")
+    s_vec = MV.obj_vec(nt, dust_root) if dust_root is not None else vec
+    char_n = MV.map_range(nt, MV.noise(nt, s_vec, 4.2, detail=7.5, rough=0.76, dist=0.65).outputs["Fac"], 0.20, 0.64, 0.35, 1.0, "SMOOTHSTEP")
+    return MV.math_n(nt, "MULTIPLY", sv.outputs[0], MV.math_n(nt, "MULTIPLY", front_n, char_n, clamp=True), clamp=True)
+
+
+def _add_cavity_wear(nt: Any, bsdf: Any, base_sock: Any, vec: Any, fallback_rgba: RGBA, edge_rgba: RGBA, spec_tint: RGBA, sheen_tint: RGBA, aniso: float = 0.22, dust_root: Any = None, dust_z_hi: float = 0.0, soot_val_name: str = "") -> None:
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.032
+    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (fallback_rgba[0] * 0.34, fallback_rgba[1] * 0.34, fallback_rgba[2] * 0.34, 1.0), fallback_rgba, b_sock=base_sock)
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.562, 0.625, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, MV.noise(nt, vec, 150.0, detail=6.0, rough=0.62).outputs["Fac"], 0.32, 0.86, 0.02, 0.24), clamp=True)
     col_s = MV.mix_n(nt, "RGBA", wear, fallback_rgba, edge_rgba, a_sock=ao_col)
     if dust_root is not None and dust_z_hi > 0.0:
         sep = nt.nodes.new("ShaderNodeSeparateXYZ")
         nt.links.new(MV.obj_vec(nt, dust_root), sep.inputs["Vector"])
-        z_m = MV.map_range(nt, sep.outputs["Z"], 0.02, dust_z_hi, 0.44, 0.0, "SMOOTHSTEP")
-        dn = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, dust_root), 9.0, detail=5.0, rough=0.66).outputs["Fac"], 0.25, 0.78, 0.35, 1.0, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", z_m, dn, clamp=True), fallback_rgba, (0.34, 0.28, 0.20, 1.0), a_sock=col_s)
+        z_m = MV.map_range(nt, sep.outputs["Z"], 0.004, dust_z_hi, 0.18, 0.0, "SMOOTHSTEP")
+        dn = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, dust_root), 14.0, detail=5.5, rough=0.68).outputs["Fac"], 0.32, 0.80, 0.25, 1.0, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", z_m, dn, clamp=True), fallback_rgba, (0.11, 0.092, 0.068, 1.0), a_sock=col_s)
+    if soot_val_name:
+        sm = _directional_soot_mask(nt, vec, soot_val_name, dust_root)
+        col_s = MV.mix_n(nt, "RGBA", sm, fallback_rgba, (0.014, 0.013, 0.012, 1.0), a_sock=col_s)
+        if bsdf.inputs["Roughness"].is_linked:
+            nt.links.new(MV.mix_n(nt, "FLOAT", sm, 0.60, 0.94, a_sock=bsdf.inputs["Roughness"].links[0].from_socket), bsdf.inputs["Roughness"])
     nt.links.new(col_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Anisotropic",), aniso), (("Specular IOR Level", "Specular"), 0.34), (("Specular Tint",), spec_tint), (("Sheen Weight",), 0.02), (("Sheen Roughness",), 0.78), (("Sheen Tint",), sheen_tint)))
+    MV.set_bsdf(bsdf, ((("Anisotropic",), aniso), (("Specular IOR Level", "Specular"), 0.26), (("Specular Tint",), spec_tint), (("Sheen Weight",), 0.02), (("Sheen Roughness",), 0.78), (("Sheen Tint",), sheen_tint)))
 
 
-def _aramid_basketweave_fac(nt: Any, vec_sock: Any, freq: float) -> Any:
+def _kevlar_macro_weave_fac(nt: Any, vec_sock: Any, freq: float) -> Any:
+    """Crisp cross-weave twill pattern STRICTLY for macro golden Kevlar aramid sheets (NEVER suit or sandbags!)."""
     wy, wz = nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeTexWave")
     wy.wave_type, wy.bands_direction, wy.inputs["Scale"].default_value = "BANDS", "Y", freq
     wz.wave_type, wz.bands_direction, wz.inputs["Scale"].default_value = "BANDS", "Z", freq
-    wy.inputs["Distortion"].default_value, wz.inputs["Distortion"].default_value = 0.12, 0.12
-    nt.links.new(vec_sock, wy.inputs["Vector"])
-    nt.links.new(vec_sock, wz.inputs["Vector"])
+    wy.inputs["Distortion"].default_value, wz.inputs["Distortion"].default_value = 0.08, 0.08
+    nt.links.new(vec_sock, wy.inputs["Vector"]); nt.links.new(vec_sock, wz.inputs["Vector"])
     prod = MV.math_n(nt, "MULTIPLY", wy.outputs["Fac"], wz.outputs["Fac"], clamp=True)
-    avg = MV.mix_n(nt, "FLOAT", 0.5, 0.5, 0.5, a_sock=wy.outputs["Fac"], b_sock=wz.outputs["Fac"])
-    return MV.mix_n(nt, "FLOAT", 0.48, 0.5, 0.5, a_sock=avg, b_sock=prod)
+    return MV.mix_n(nt, "FLOAT", 0.48, 0.5, 0.5, a_sock=MV.mix_n(nt, "FLOAT", 0.5, 0.5, 0.5, a_sock=wy.outputs["Fac"], b_sock=wz.outputs["Fac"]), b_sock=prod)
 
 
 def _build_fabric(
-    name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA,
-    fallback: RGBA, rough: tuple[float, float], sheen_w: float, sheen_tint: RGBA,
-    *, relief_str: float = 0.12, micro_bump: float = 0.12, ripstop_freq: float = 0.0,
-    glow_name: str = "", glow_col: RGBA = MV.AMBER_DEEP, edge_only_glow: bool = False,
-    impact_ring_glow: bool = False, dust_tint: RGBA | None = None, dust_root: Any = None,
+    name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, rough: tuple[float, float], sheen_w: float, sheen_tint: RGBA,
+    *, relief_str: float = 1.0, bump_dist: float = 0.0052, micro_bump: float = 0.24, kevlar_weave_freq: float = 0.0, glow_name: str = "", glow_col: RGBA = MV.AMBER_DEEP,
+    edge_only_glow: bool = False, impact_ring_glow: bool = False, dust_tint: RGBA | None = None, dust_root: Any = None, soot_val_name: str = "", desat_albedo: bool = True,
+    edge_wear_col: RGBA | None = None,
 ) -> bpy.types.Material:
+    """Real 2K woven Cordura/Nomex PBR with crisp weave relief, dusty-olive edge wear, dark military OD tint & cavity AO."""
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
-    raw_vec = MV.obj_vec(nt, None)
-    vec = MV.obj_vec(nt, None, (scale, scale, scale))
-    maps = _fetch_pbr(src, aid, fb)
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=relief_str)
-
-    if ripstop_freq > 0.0:
-        wv_fac = _aramid_basketweave_fac(nt, raw_vec, ripstop_freq)
-        dark_w = (fallback[0] * 0.34, fallback[1] * 0.32, fallback[2] * 0.28, 1.0)
-        hi_w = (min(1.0, fallback[0] * 1.56), min(1.0, fallback[1] * 1.44), min(1.0, fallback[2] * 1.28), 1.0)
-        wv_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, wv_fac, 0.16, 0.78, 0.0, 1.0, "SMOOTHSTEP"), dark_w, hi_w)
-        mix_w = 0.74 if impact_ring_glow else 0.40
-        base_s = MV.mix_n(nt, "RGBA", mix_w, fallback, fallback, a_sock=base_s, b_sock=wv_col)
-        MV.add_bump(nt, wv_fac, bsdf, micro_bump, 0.00038 if not impact_ring_glow else 0.00028, normal_in=norm_s)
+    raw_vec, vec = MV.obj_vec(nt, None), MV.obj_vec(nt, None, (scale, scale, scale))
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(src, aid, fb), vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=relief_str, ao_mix=0.68, bump_dist=bump_dist, desat_albedo=desat_albedo, contrast_bump=True)
+    wv_fac = None
+    if kevlar_weave_freq > 0.0:
+        wv_fac = _kevlar_macro_weave_fac(nt, raw_vec, kevlar_weave_freq)
+        dark_w = (fallback[0] * 0.36, fallback[1] * 0.30, fallback[2] * 0.22, 1.0)
+        hi_w = (min(1.0, fallback[0] * 1.38), min(1.0, fallback[1] * 1.24), min(1.0, fallback[2] * 1.06), 1.0)
+        base_s = MV.mix_n(nt, "RGBA", 0.62, fallback, fallback, a_sock=base_s, b_sock=MV.mix_n(nt, "RGBA", MV.map_range(nt, wv_fac, 0.16, 0.80, 0.0, 1.0, "SMOOTHSTEP"), dark_w, hi_w))
+        MV.add_bump(nt, wv_fac, bsdf, micro_bump, 0.00085, normal_in=norm_s)
     else:
-        iso_n = MV.noise(nt, raw_vec, 420.0, detail=6.0, rough=0.66).outputs["Fac"]
-        MV.add_bump(nt, iso_n, bsdf, micro_bump, 0.00022, normal_in=norm_s)
-
+        grain, mottle = MV.noise(nt, raw_vec, 140.0, detail=7.0, rough=0.72).outputs["Fac"], MV.noise(nt, raw_vec, 6.2, detail=5.5, rough=0.68).outputs["Fac"]
+        if base_s is not None:
+            base_s = MV.mix_n(nt, "RGBA", 1.0, fallback, (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=MV.map_range(nt, mottle, 0.20, 0.82, 0.80, 1.18, "SMOOTHSTEP"))
+            base_s.node.blend_type = "MULTIPLY"
+        MV.add_bump(nt, grain, bsdf, micro_bump, 0.0012, normal_in=norm_s)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.068
-    dark_c = (fallback[0] * 0.28, fallback[1] * 0.28, fallback[2] * 0.28, 1.0)
-    col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.88, 0.0, 1.0, "SMOOTHSTEP"), dark_c, fallback, b_sock=base_s)
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.088
+    col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.14, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (fallback[0] * 0.28, fallback[1] * 0.28, fallback[2] * 0.28, 1.0), fallback, b_sock=base_s)
+    if edge_wear_col is not None:
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
+        w_n = MV.map_range(nt, MV.noise(nt, raw_vec, 28.0, detail=6.0, rough=0.68).outputs["Fac"], 0.34, 0.84, 0.0, 0.34, "SMOOTHSTEP")
+        ew = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.518, 0.585, 0.0, 1.0, "SMOOTHSTEP"), w_n, clamp=True)
+        col_s = MV.mix_n(nt, "RGBA", ew, fallback, edge_wear_col, a_sock=col_s)
     if dust_tint is not None:
-        dust_n = MV.map_range(nt, MV.noise(nt, raw_vec, 6.5, detail=5.5, rough=0.68).outputs["Fac"], 0.38, 0.82, 0.0, 0.24, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", dust_n, fallback, dust_tint, a_sock=col_s)
+        col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, MV.noise(nt, raw_vec, 9.0, detail=6.5, rough=0.72).outputs["Fac"], 0.42, 0.86, 0.0, 0.14, "SMOOTHSTEP"), fallback, dust_tint, a_sock=col_s)
         if dust_root is not None:
             sep = nt.nodes.new("ShaderNodeSeparateXYZ")
             nt.links.new(MV.obj_vec(nt, dust_root), sep.inputs["Vector"])
-            low_z = MV.map_range(nt, sep.outputs["Z"], 0.04, 0.68, 0.48, 0.0, "SMOOTHSTEP")
-            patina = MV.math_n(nt, "MULTIPLY", low_z, MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, dust_root), 7.5, detail=5.0, rough=0.66).outputs["Fac"], 0.24, 0.78, 0.45, 1.0, "SMOOTHSTEP"), clamp=True)
-            col_s = MV.mix_n(nt, "RGBA", patina, fallback, (0.34, 0.28, 0.20, 1.0), a_sock=col_s)
+            patina = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, sep.outputs["Z"], 0.04, 0.36, 0.18, 0.0, "SMOOTHSTEP"), MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, dust_root), 9.5, detail=5.5, rough=0.68).outputs["Fac"], 0.28, 0.80, 0.35, 1.0, "SMOOTHSTEP"), clamp=True)
+            col_s = MV.mix_n(nt, "RGBA", patina, fallback, (0.12, 0.10, 0.07, 1.0), a_sock=col_s)
+    if soot_val_name:
+        sm = _directional_soot_mask(nt, raw_vec, soot_val_name, dust_root)
+        col_s = MV.mix_n(nt, "RGBA", sm, fallback, (0.011, 0.010, 0.010, 1.0), a_sock=col_s)
+        if bsdf.inputs["Roughness"].is_linked:
+            nt.links.new(MV.mix_n(nt, "FLOAT", sm, 0.88, 0.96, a_sock=bsdf.inputs["Roughness"].links[0].from_socket), bsdf.inputs["Roughness"])
     nt.links.new(col_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.10), (("Specular Tint",), (0.12, 0.13, 0.11, 1.0)), (("Sheen Weight",), sheen_w), (("Sheen Roughness",), 0.86), (("Sheen Tint",), sheen_tint)))
-
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.06), (("Specular Tint",), (0.08, 0.09, 0.07, 1.0)), (("Sheen Weight",), min(0.14, sheen_w)), (("Sheen Roughness",), 0.86), (("Sheen Tint",), sheen_tint)))
     if glow_name:
         gv = nt.nodes.new("ShaderNodeValue")
-        gv.name, gv.outputs[0].default_value = glow_name, 0.0
-        bsdf.inputs["Emission Color"].default_value = glow_col
+        gv.name, gv.outputs[0].default_value, bsdf.inputs["Emission Color"].default_value = glow_name, 0.0, glow_col
         str_s = gv.outputs[0]
         if edge_only_glow:
-            geom = nt.nodes.new("ShaderNodeNewGeometry")
-            sep_n = nt.nodes.new("ShaderNodeSeparateXYZ")
-            nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
-            front_x = MV.map_range(nt, sep_n.outputs["X"], 0.05, 0.88, 0.0, 1.0, "SMOOTHSTEP")
-            lw = nt.nodes.new("ShaderNodeLayerWeight")
+            sep_n, lw = nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeLayerWeight")
+            nt.links.new(nt.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], sep_n.inputs["Vector"])
             lw.inputs["Blend"].default_value = 0.42
             graze = MV.map_range(nt, MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=1.8, clamp=True), 0.0, 1.0, 0.35, 1.0, "SMOOTHSTEP")
-            str_s = MV.math_n(nt, "MULTIPLY", str_s, MV.math_n(nt, "MULTIPLY", front_x, graze, clamp=True))
+            str_s = MV.math_n(nt, "MULTIPLY", str_s, MV.math_n(nt, "MULTIPLY", MV.map_range(nt, sep_n.outputs["X"], 0.05, 0.88, 0.0, 1.0, "SMOOTHSTEP"), graze, clamp=True))
         elif impact_ring_glow:
-            d_vec = MV.vmath(nt, "SUBTRACT", raw_vec, vec1=(0.0, 0.0, -0.028))
-            ring = MV.map_range(nt, MV.vmath(nt, "LENGTH", d_vec), 0.004, 0.068, 1.0, 0.0, "SMOOTHSTEP")
-            wv_c = nt.nodes.new("ShaderNodeTexWave")
-            wv_c.wave_type, wv_c.rings_direction = "RINGS", "X"
-            wv_c.inputs["Scale"].default_value, wv_c.inputs["Distortion"].default_value = 46.0, 0.42
-            nt.links.new(d_vec, wv_c.inputs["Vector"])
-            contour = MV.map_range(nt, wv_c.outputs["Fac"], 0.18, 0.86, 0.30, 1.0, "SMOOTHSTEP")
-            str_s = MV.math_n(nt, "MULTIPLY", str_s, MV.math_n(nt, "MULTIPLY", ring, contour, clamp=True))
+            d_vec, rip = MV.vmath(nt, "SUBTRACT", raw_vec, vec1=(0.0, 0.0, -0.028)), nt.nodes.new("ShaderNodeTexWave")
+            rip.wave_type, rip.rings_direction, rip.inputs["Scale"].default_value, rip.inputs["Distortion"].default_value = "RINGS", "SPHERICAL", 32.0, 2.25
+            nt.links.new(d_vec, rip.inputs["Vector"])
+            r_band = MV.map_range(nt, rip.outputs["Fac"], 0.46, 0.90, 0.0, 1.0, "SMOOTHSTEP")
+            strand_m = MV.map_range(nt, wv_fac, 0.14, 0.84, 0.30, 1.45, "SMOOTHSTEP") if wv_fac is not None else r_band
+            core_hot = MV.map_range(nt, MV.vmath(nt, "LENGTH", d_vec), 0.008, 0.068, 1.0, 0.0, "SMOOTHSTEP")
+            nt.links.new(MV.mix_n(nt, "RGBA", core_hot, MV.AMBER_DEEP, MV.AMBER_GOLD), bsdf.inputs["Emission Color"])
+            str_s = MV.math_n(nt, "MULTIPLY", str_s, MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", core_hot, r_band), strand_m))
         nt.links.new(str_s, bsdf.inputs["Emission Strength"])
     return mat
 
 
-def _build_composite(name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, edge_rgba: RGBA, rough: tuple[float, float], metallic: float, vdi_grain: bool = False, dust_root: Any = None, dust_z_hi: float = 0.0) -> bpy.types.Material:
+def _build_composite(name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, edge_rgba: RGBA, rough: tuple[float, float], metallic: float, vdi_grain: bool = False, dust_root: Any = None, dust_z_hi: float = 0.0, soot_val_name: str = "") -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     vec = MV.obj_vec(nt, None, (scale, scale, scale))
-    maps = _fetch_pbr(src, aid, fb)
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=metallic, relief_str=0.22)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(src, aid, fb), vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=metallic, relief_str=0.22)
     if vdi_grain:
         vn = nt.nodes.new("ShaderNodeTexVoronoi")
-        vn.feature, vn.inputs["Scale"].default_value = "SMOOTH_F1", 980.0
+        vn.feature, vn.inputs["Scale"].default_value = "SMOOTH_F1", 480.0
         nt.links.new(vec, vn.inputs["Vector"])
-        peb = MV.mix_n(nt, "FLOAT", 0.5, 0.5, 0.5, a_sock=MV.noise(nt, vec, 520.0, detail=6.0, rough=0.62).outputs["Fac"], b_sock=vn.outputs["Distance"])
-        MV.add_bump(nt, peb, bsdf, 0.11, 0.00028, normal_in=norm_s)
+        MV.add_bump(nt, MV.mix_n(nt, "FLOAT", 0.52, 0.5, 0.5, a_sock=MV.noise(nt, vec, 360.0, detail=6.0, rough=0.66).outputs["Fac"], b_sock=vn.outputs["Distance"]), bsdf, 0.22, 0.00042, normal_in=norm_s)
     else:
-        MV.add_bump(nt, MV.noise(nt, vec, 340.0, detail=6.0, rough=0.60).outputs["Fac"], bsdf, 0.07, 0.00018, normal_in=norm_s)
-    _add_cavity_wear(nt, bsdf, base_s, vec, fallback, edge_rgba, DARK_SPEC, DARK_SHEEN, aniso=0.14, dust_root=dust_root, dust_z_hi=dust_z_hi)
-    MV.set_bsdf(bsdf, ((("IOR",), 1.54), (("Coat Weight", "Clearcoat"), 0.03), (("Coat Roughness", "Clearcoat Roughness"), 0.38)))
-    return mat
-
-
-def _build_visor_polycarbonate() -> bpy.types.Material:
-    """Anti-reflective 28mm smoky laminated polycarbonate (Base 0.28/0.36/0.42, Spec 0.25, Coat 0.18, Rough 0.04, ZERO mirror glare!)."""
-    mat, nt, out = MV.new_mat("Mat_EOD_Visor_Polycarbonate")
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    scuff = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, None, (8.0, 8.0, 8.0)), 180.0, detail=4.5, rough=0.52).outputs["Fac"], 0.20, 0.85, 0.034, 0.048)
-    nt.links.new(scuff, bsdf.inputs["Roughness"])
-    MV.set_bsdf(bsdf, (
-        (("Base Color",), (0.28, 0.36, 0.42, 1.0)), (("Metallic",), 0.0), (("IOR",), 1.49),
-        (("Transmission Weight", "Transmission"), 0.86), (("Specular IOR Level", "Specular"), 0.25),
-        (("Coat Weight", "Clearcoat"), 0.18), (("Coat Roughness", "Clearcoat Roughness"), 0.04),
-    ))
-    MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out, tint=(0.76, 0.84, 0.88, 1.0))
+        MV.add_bump(nt, MV.noise(nt, vec, 260.0, detail=6.0, rough=0.62).outputs["Fac"], bsdf, 0.09, 0.00024, normal_in=norm_s)
+    _add_cavity_wear(nt, bsdf, base_s, vec, fallback, edge_rgba, DARK_SPEC, DARK_SHEEN, aniso=0.14, dust_root=dust_root, dust_z_hi=dust_z_hi, soot_val_name=soot_val_name)
+    MV.set_bsdf(bsdf, ((("IOR",), 1.50), (("Coat Weight", "Clearcoat"), 0.01), (("Coat Roughness", "Clearcoat Roughness"), 0.48)))
     return mat
 
 
 def _build_metal(name: str, aid: str, fb: str, scale: float, tint: RGBA, fallback: RGBA, edge_rgba: RGBA, rough: tuple[float, float], metallic: float, aniso: float = 0.48, heat_val: str = "") -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     vec = MV.obj_vec(nt, None, (scale, scale, scale))
-    maps = _fetch_pbr("ambientcg", aid, ("ambientcg", fb))
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=metallic, relief_str=0.26)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr("ambientcg", aid, ("ambientcg", fb)), vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=metallic, relief_str=0.26)
     MV.add_bump(nt, MV.noise(nt, vec, 260.0, detail=5.0, rough=0.58).outputs["Fac"], bsdf, 0.05, 0.00016, normal_in=norm_s)
     _add_cavity_wear(nt, bsdf, base_s, vec, fallback, edge_rgba, (0.34, 0.36, 0.39, 1.0), DARK_SHEEN, aniso=aniso)
     if heat_val:
         hv = nt.nodes.new("ShaderNodeValue")
-        hv.name, hv.outputs[0].default_value = heat_val, 0.0
-        bsdf.inputs["Emission Color"].default_value = MV.AMBER_DEEP
+        hv.name, hv.outputs[0].default_value, bsdf.inputs["Emission Color"].default_value = heat_val, 0.0, MV.AMBER_DEEP
         nt.links.new(hv.outputs[0], bsdf.inputs["Emission Strength"])
     return mat
 
 
 def _build_shrapnel_hot() -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat("Mat_EOD_Shrapnel_Hot_Rim", principled=True)
-    n = MV.noise(nt, MV.obj_vec(nt, None, (12.0, 12.0, 12.0)), 36.0, detail=5.0, rough=0.60).outputs["Fac"]
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), MV.AMBER_DEEP, MV.AMBER_GOLD), bsdf.inputs["Emission Color"])
-    MV.set_bsdf(bsdf, ((("Base Color",), (0.20, 0.09, 0.02, 1.0)), (("Metallic",), 0.90), (("Roughness",), 0.24), (("Emission Strength",), 7.2)))
+    n = MV.noise(nt, MV.obj_vec(nt, None, (14.0, 14.0, 14.0)), 36.0, detail=5.0, rough=0.60).outputs["Fac"]
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), MV.AMBER_GOLD, MV.WHITE_GOLD), bsdf.inputs["Emission Color"])
+    MV.set_bsdf(bsdf, ((("Base Color",), (0.16, 0.07, 0.02, 1.0)), (("Metallic",), 0.92), (("Roughness",), 0.22), (("Emission Strength",), 9.5)))
     return mat
 
 
-def _build_wet_organ(name: str, col_a: RGBA, col_b: RGBA, sss_w: float, sss_rad: tuple[float, float, float], coat_w: float, coat_r: float, rough: float, scale: float, bump_str: float, glow_name: str = "", glow_col: RGBA = MV.CLINICAL_BLUE, vascular: bool = False, translucent_alpha: float = 1.0) -> bpy.types.Material:
-    """Wet vascular NIH lung parenchyma (`Coat 0.78`, branching dark vessels, barotrauma pulse) & pearly tympanic membrane."""
-    mat, nt, out = MV.new_mat(name)
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    vec = MV.obj_vec(nt, None, (scale, scale, scale))
-    mottle = MV.noise(nt, vec, 12.0, detail=7.5, rough=0.64, dist=0.52).outputs["Fac"]
-    lobule = MV.noise(nt, vec, 68.0, detail=6.5, rough=0.66).outputs["Fac"]
-    col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, mottle, 0.18, 0.82, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b)
-    if vascular:
-        vn1 = MV.noise(nt, vec, 22.0, detail=6.5, rough=0.64, dist=1.35).outputs["Fac"]
-        ridge = MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", vn1, v1=0.50))
-        vein_m = MV.map_range(nt, ridge, 0.006, 0.048, 0.84, 0.0, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", vein_m, col_a, (0.065, 0.008, 0.018, 1.0), a_sock=col_s)
-    nt.links.new(col_s, bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, lobule, 0.2, 0.8, max(0.12, rough - 0.07), min(0.55, rough + 0.07)), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=mottle, b_sock=lobule), bsdf, bump_str, 0.0010)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Subsurface Weight",), sss_w), (("Subsurface Scale",), 0.012), (("Subsurface Radius",), sss_rad), (("Specular IOR Level", "Specular"), 0.52), (("Coat Weight", "Clearcoat"), coat_w), (("Coat Roughness", "Clearcoat Roughness"), coat_r), (("Sheen Weight",), 0.02)))
-    if glow_name:
-        gv = nt.nodes.new("ShaderNodeValue")
-        gv.name, gv.outputs[0].default_value = glow_name, 0.0
-        bsdf.inputs["Emission Color"].default_value = glow_col
-        core_m = MV.map_range(nt, mottle, 0.22, 0.82, 0.35, 1.0, "SMOOTHSTEP")
-        nt.links.new(MV.math_n(nt, "MULTIPLY", gv.outputs[0], core_m), bsdf.inputs["Emission Strength"])
-    if translucent_alpha < 0.99:
-        tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-        mx.inputs["Fac"].default_value = translucent_alpha
-        nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-        nt.links.new(bsdf.outputs["BSDF"], mx.inputs[2])
-        MV.shadow_bypass(nt, mx.outputs["Shader"], out)
-    else:
-        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    return mat
-
-
-def _build_uv_ground(name: str, src: str, aid: str, fb: tuple[str, str], env_root: Any, tint: RGBA, fallback: RGBA, rough: tuple[float, float], norm_str: float, macro_scale: float) -> bpy.types.Material:
+def _build_uv_ground(name: str, src: str, aid: str, fb: tuple[str, str], env_root: Any, tint: RGBA, fallback: RGBA, rough: tuple[float, float], norm_str: float, macro_scale: float, spec_lvl: float = 0.20) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
     nt.links.new(tc.outputs["UV"], mp.inputs["Vector"])
-    maps = _fetch_pbr(src, aid, fb)
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, mp.outputs["Vector"], box=False, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=norm_str)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(src, aid, fb), mp.outputs["Vector"], box=False, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=norm_str)
     if base_s is not None:
-        macro = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, env_root), macro_scale, detail=6.0, rough=0.66).outputs["Fac"], 0.20, 0.82, 0.68, 1.18, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", 1.0, fallback, (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=macro)
-        col_s.node.blend_type = "MULTIPLY"
-        nt.links.new(col_s, bsdf.inputs["Base Color"])
+        col_s = MV.mix_n(nt, "RGBA", 1.0, fallback, (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, env_root), macro_scale, detail=6.0, rough=0.66).outputs["Fac"], 0.20, 0.82, 0.68, 1.16, "SMOOTHSTEP"))
+        col_s.node.blend_type = "MULTIPLY"; nt.links.new(col_s, bsdf.inputs["Base Color"])
     if norm_str >= 1.0:
         MV.add_bump(nt, MV.noise(nt, MV.obj_vec(nt, env_root), 1.8, detail=7.5, rough=0.72).outputs["Fac"], bsdf, 0.28, 0.025, normal_in=norm_s)
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.22), (("Specular Tint",), (0.24, 0.22, 0.19, 1.0)), (("Sheen Weight",), 0.02)))
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), spec_lvl), (("Specular Tint",), (0.20, 0.18, 0.15, 1.0)), (("Sheen Weight",), 0.0)))
     return mat
 
 
-def _build_rubber_or_barrier(name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, rough: tuple[float, float], env_root: Any = None, dust_mix: float = 0.0, formwork: bool = False) -> bpy.types.Material:
+def _build_box_pbr(name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, rough: tuple[float, float], env_root: Any = None, dust_mix: float = 0.0, formwork: bool = False, relief: float = 0.34, bump_dist: float = 0.0022) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     vec = MV.obj_vec(nt, env_root, (scale, scale, scale))
-    maps = _fetch_pbr(src, aid, fb)
-    base_s, norm_s = _wire_pbr_core(nt, bsdf, maps, vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=0.28)
+    base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(src, aid, fb), vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=relief, ao_mix=0.62, bump_dist=bump_dist)
     col_s = base_s
     if formwork:
         grit = MV.map_range(nt, MV.noise(nt, vec, 14.0, detail=7.0, rough=0.70).outputs["Fac"], 0.22, 0.82, 0.86, 1.12, "SMOOTHSTEP")
         col_s = MV.mix_n(nt, "RGBA", 1.0, fallback, (1.0, 1.0, 1.0, 1.0), a_sock=col_s, b_sock=grit) if col_s else MV.mix_n(nt, "RGBA", grit, (0.30, 0.31, 0.32, 1.0), (0.44, 0.45, 0.46, 1.0))
-        if base_s is not None:
-            col_s.node.blend_type = "MULTIPLY"
+        if base_s is not None: col_s.node.blend_type = "MULTIPLY"
     if dust_mix > 0.0:
-        dn = MV.map_range(nt, MV.noise(nt, vec, 2.8, detail=5.5, rough=0.65).outputs["Fac"], 0.25, 0.80, 0.0, dust_mix, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", dn, fallback, (0.20, 0.18, 0.14, 1.0), a_sock=col_s)
-    if col_s is not None:
-        nt.links.new(col_s, bsdf.inputs["Base Color"])
+        col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, MV.noise(nt, vec, 2.8, detail=5.5, rough=0.65).outputs["Fac"], 0.25, 0.80, 0.0, dust_mix, "SMOOTHSTEP"), fallback, (0.20, 0.18, 0.14, 1.0), a_sock=col_s)
+    if col_s is not None: nt.links.new(col_s, bsdf.inputs["Base Color"])
     bsdf.inputs["Base Color"].default_value = fallback
-    MV.add_bump(nt, MV.noise(nt, vec, 95.0, detail=5.5, rough=0.65).outputs["Fac"], bsdf, 0.14, 0.0011, normal_in=norm_s)
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.22), (("Specular Tint",), DARK_SPEC), (("Sheen Weight",), 0.01)))
+    MV.add_bump(nt, MV.noise(nt, vec, 95.0, detail=5.5, rough=0.65).outputs["Fac"], bsdf, 0.14, 0.0012, normal_in=norm_s)
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.20), (("Specular Tint",), DARK_SPEC), (("Sheen Weight",), 0.01)))
     return mat
 
 
-def _build_optic_or_screen(name: str, base_col: RGBA, em_col: RGBA, em_str: float, rough: float) -> bpy.types.Material:
+def _build_optic_or_screen(name: str, base_col: RGBA, em_col: RGBA, em_str: float, rough: float, coat: float = 0.92) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
-    MV.set_bsdf(bsdf, ((("Base Color",), base_col), (("Metallic",), 0.18), (("Roughness",), rough), (("Coat Weight", "Clearcoat"), 0.92), (("Coat Roughness", "Clearcoat Roughness"), 0.015), (("Emission Color",), em_col), (("Emission Strength",), em_str)))
+    MV.set_bsdf(bsdf, ((("Base Color",), base_col), (("Metallic",), 0.12), (("Roughness",), rough), (("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.02), (("Emission Color",), em_col), (("Emission Strength",), em_str)))
     return mat
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all core 2K PBR / biological materials and merge AgX shadow-bypassed VFX shaders."""
+    """Build lifted tactical OD 2K Cordura, woven burlap sandbags, matte charcoal armor, combat leather & translucent organs."""
     roots = local_roots or {}
     env, suit_r = MV.pick_root(roots, "env", "stage1", "hero"), MV.pick_root(roots, "suit", "hero")
     return {
-        "nomex_olive": _build_fabric("Mat_EOD_Nomex_Olive", "ambientcg", "Fabric031", ("polyhaven", "denim_fabric_06"), 18.0, (0.16, 0.20, 0.11, 1.0), (0.058, 0.072, 0.044, 1.0), (0.80, 0.92), 0.20, (0.034, 0.042, 0.026, 1.0), relief_str=0.30, micro_bump=0.16, ripstop_freq=165.0, glow_name="Nomex_Flash_Glow", glow_col=MV.AMBER_DEEP, edge_only_glow=True, dust_tint=(0.15, 0.13, 0.10, 1.0), dust_root=suit_r),
-        "nomex_webbing": _build_fabric("Mat_EOD_Nomex_Webbing", "ambientcg", "Fabric031", ("polyhaven", "denim_fabric_06"), 20.0, (0.18, 0.17, 0.12, 1.0), (0.068, 0.064, 0.046, 1.0), (0.78, 0.92), 0.18, (0.040, 0.038, 0.026, 1.0), relief_str=0.26, micro_bump=0.12, ripstop_freq=120.0),
-        "kevlar_weave": _build_fabric("Mat_EOD_Kevlar_Weave", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 38.0, (0.98, 0.72, 0.14, 1.0), (0.72, 0.50, 0.09, 1.0), (0.44, 0.66), 0.28, (0.20, 0.13, 0.03, 1.0), relief_str=0.22, micro_bump=0.28, ripstop_freq=280.0, glow_name="Kevlar_Stress_Glow", glow_col=MV.AMBER_GOLD, impact_ring_glow=True),
-        "ceramic_chest_plate": _build_composite("Mat_EOD_Ceramic_ChestPlate", "ambientcg", "Porcelain003", ("ambientcg", "Plastic012A"), 5.5, (0.14, 0.17, 0.12, 1.0), (0.060, 0.074, 0.050, 1.0), (0.22, 0.24, 0.20, 1.0), (0.44, 0.60), 0.05),
-        "helmet_shell": _build_composite("Mat_EOD_Helmet_Shell", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 6.8, (0.32, 0.40, 0.24, 1.0), (0.10, 0.13, 0.078, 1.0), (0.26, 0.32, 0.20, 1.0), (0.50, 0.66), 0.04, vdi_grain=True),
-        "visor_polycarbonate": _build_visor_polycarbonate(),
-        "mannequin_body": _build_composite("Mat_EOD_Mannequin_Body", "ambientcg", "Plastic012A", ("ambientcg", "Rubber004"), 18.0, (0.095, 0.10, 0.106, 1.0), (0.042, 0.044, 0.048, 1.0), (0.09, 0.095, 0.10, 1.0), (0.72, 0.88), 0.02, dust_root=suit_r, dust_z_hi=0.56),
-        "tech_eye_skin": _build_wet_organ("Mat_EOD_Tech_Eye_Skin", (0.28, 0.17, 0.125, 1.0), (0.38, 0.24, 0.175, 1.0), 0.24, (0.95, 0.35, 0.20), 0.08, 0.32, 0.46, 16.0, 0.08),
-        "parkerized_steel": _build_metal("Mat_EOD_Parkerized_Steel", "Metal009", "Metal032", 6.5, (0.22, 0.24, 0.26, 1.0), (0.13, 0.15, 0.17, 1.0), (0.48, 0.51, 0.54, 1.0), (0.26, 0.42), 0.92, 0.48),
+        "nomex_olive": _build_fabric("Mat_EOD_Nomex_Olive", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.0, (0.041, 0.055, 0.030, 1.0), (0.041, 0.055, 0.030, 1.0), (0.85, 0.93), 0.09, (0.028, 0.038, 0.021, 1.0), relief_str=1.0, bump_dist=0.0056, micro_bump=0.30, glow_name="Nomex_Flash_Glow", glow_col=MV.AMBER_DEEP, edge_only_glow=True, dust_tint=(0.092, 0.078, 0.054, 1.0), dust_root=suit_r, soot_val_name="Suit_Soot_Mix", desat_albedo=True, edge_wear_col=(0.098, 0.114, 0.072, 1.0)),
+        "tactical_pad": _build_fabric("Mat_EOD_Tactical_Pad", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.4, (0.029, 0.039, 0.022, 1.0), (0.029, 0.039, 0.022, 1.0), (0.85, 0.93), 0.07, (0.022, 0.029, 0.016, 1.0), relief_str=1.0, bump_dist=0.0050, micro_bump=0.28, dust_tint=(0.088, 0.075, 0.052, 1.0), dust_root=suit_r, soot_val_name="Pad_Soot_Mix", desat_albedo=True, edge_wear_col=(0.082, 0.096, 0.060, 1.0)),
+        "nomex_webbing": _build_fabric("Mat_EOD_Nomex_Webbing", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 4.2, (0.034, 0.037, 0.026, 1.0), (0.034, 0.037, 0.026, 1.0), (0.82, 0.91), 0.06, (0.024, 0.026, 0.019, 1.0), relief_str=1.0, bump_dist=0.0044, micro_bump=0.24, soot_val_name="Web_Soot_Mix", desat_albedo=True, edge_wear_col=(0.090, 0.094, 0.072, 1.0)),
+        "kevlar_weave": _build_fabric("Mat_EOD_Kevlar_Weave", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 26.0, (0.86, 0.54, 0.072, 1.0), (0.68, 0.41, 0.055, 1.0), (0.48, 0.66), 0.12, (0.22, 0.13, 0.02, 1.0), relief_str=0.90, bump_dist=0.0030, micro_bump=0.56, kevlar_weave_freq=104.0, glow_name="Kevlar_Stress_Glow", glow_col=MV.AMBER_GOLD, impact_ring_glow=True, desat_albedo=False),
+        "kevlar_weave_alt": _build_fabric("Mat_EOD_Kevlar_Weave_Alt", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 30.0, (0.42, 0.22, 0.026, 1.0), (0.30, 0.15, 0.018, 1.0), (0.56, 0.74), 0.10, (0.12, 0.07, 0.015, 1.0), relief_str=0.90, bump_dist=0.0030, micro_bump=0.52, kevlar_weave_freq=88.0, glow_name="Kevlar_Stress_Glow_Alt", glow_col=MV.AMBER_DEEP, impact_ring_glow=True, desat_albedo=False),
+        "ceramic_chest_plate": _build_composite("Mat_EOD_Ceramic_ChestPlate", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 9.5, (0.088, 0.092, 0.098, 1.0), (0.032, 0.035, 0.039, 1.0), (0.15, 0.16, 0.17, 1.0), (0.48, 0.64), 0.05, vdi_grain=True, soot_val_name="Plate_Soot_Mix"),
+        "helmet_shell": _build_composite("Mat_EOD_Helmet_Shell", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 9.5, (0.25, 0.31, 0.18, 1.0), (0.074, 0.098, 0.054, 1.0), (0.17, 0.21, 0.13, 1.0), (0.58, 0.74), 0.02, vdi_grain=True, soot_val_name="Helmet_Soot_Mix"),
+        "mannequin_body": _build_composite("Mat_EOD_Mannequin_Body", "ambientcg", "Leather034D", ("ambientcg", "Rubber004"), 16.0, (0.088, 0.087, 0.085, 1.0), (0.031, 0.031, 0.033, 1.0), (0.105, 0.106, 0.110, 1.0), (0.58, 0.76), 0.02, dust_root=suit_r, dust_z_hi=0.048, soot_val_name="Boot_Soot_Mix"),
+        "parkerized_steel": _build_metal("Mat_EOD_Parkerized_Steel", "Metal009", "Metal032", 6.5, (0.24, 0.26, 0.28, 1.0), (0.14, 0.16, 0.18, 1.0), (0.50, 0.53, 0.56, 1.0), (0.26, 0.40), 0.92, 0.48),
+        "bolt_steel": _build_metal("Mat_EOD_Bolt_Steel", "Metal009", "Metal032", 14.0, (0.30, 0.33, 0.36, 1.0), (0.18, 0.20, 0.23, 1.0), (0.64, 0.68, 0.72, 1.0), (0.24, 0.32), 0.92, 0.55),
         "chrome_piston": _build_metal("Mat_EOD_Chrome_Piston", "Metal009", "Metal032", 9.0, (0.86, 0.88, 0.91, 1.0), (0.76, 0.79, 0.82, 1.0), (0.95, 0.96, 0.98, 1.0), (0.08, 0.16), 0.98, 0.60),
-        "shrapnel_steel": _build_metal("Mat_EOD_Shrapnel_Steel", "Metal032", "Metal009", 10.0, (0.10, 0.12, 0.16, 1.0), (0.055, 0.068, 0.092, 1.0), (0.44, 0.49, 0.56, 1.0), (0.22, 0.30), 0.94, 0.54, "Shrapnel_Heat"),
+        "shrapnel_steel": _build_metal("Mat_EOD_Shrapnel_Steel", "Metal032", "Metal009", 11.0, (0.055, 0.064, 0.080, 1.0), (0.026, 0.032, 0.042, 1.0), (0.48, 0.54, 0.62, 1.0), (0.18, 0.30), 0.96, 0.58, "Shrapnel_Heat"),
         "shrapnel_hot": _build_shrapnel_hot(),
-        "robot_chassis": _build_metal("Mat_EOD_Robot_Chassis", "Metal009", "Metal032", 5.2, (0.20, 0.22, 0.23, 1.0), (0.13, 0.145, 0.155, 1.0), (0.46, 0.49, 0.52, 1.0), (0.34, 0.50), 0.78, 0.42),
-        "rubber_track": _build_rubber_or_barrier("Mat_EOD_Rubber_Track", "ambientcg", "Rubber004", ("ambientcg", "Plastic012A"), 14.0, (0.22, 0.21, 0.20, 1.0), (0.078, 0.076, 0.074, 1.0), (0.74, 0.90), None, dust_mix=0.22),
+        "robot_chassis": _build_metal("Mat_EOD_Robot_Chassis", "Metal009", "Metal032", 5.2, (0.22, 0.24, 0.22, 1.0), (0.13, 0.145, 0.14, 1.0), (0.46, 0.49, 0.50, 1.0), (0.34, 0.50), 0.82, 0.42),
+        "rubber_track": _build_box_pbr("Mat_EOD_Rubber_Track", "ambientcg", "Rubber004", ("ambientcg", "Plastic012A"), 14.0, (0.12, 0.118, 0.115, 1.0), (0.036, 0.035, 0.034, 1.0), (0.76, 0.88), None, dust_mix=0.08),
         "robot_lens": _build_optic_or_screen("Mat_EOD_Robot_Lens", (0.015, 0.035, 0.065, 1.0), (0.06, 0.36, 0.58, 1.0), 0.65, 0.025),
-        "console_screen": _build_optic_or_screen("Mat_EOD_Console_Screen", (0.03, 0.08, 0.05, 1.0), (0.14, 0.74, 0.38, 1.0), 1.50, 0.06),
-        "scorch_char": _build_metal("Mat_EOD_Scorch_Char", "Metal032", "Metal009", 14.0, (0.06, 0.058, 0.055, 1.0), (0.022, 0.020, 0.018, 1.0), (0.58, 0.60, 0.62, 1.0), (0.64, 0.92), 0.32, 0.40),
-        "explosive_charge": _build_composite("Mat_EOD_Explosive_Charge", "ambientcg", "Plastic013A", ("ambientcg", "Fabric031"), 6.0, (0.42, 0.38, 0.28, 1.0), (0.24, 0.22, 0.16, 1.0), (0.38, 0.35, 0.26, 1.0), (0.60, 0.78), 0.04),
-        "hazard_yellow": _build_metal("Mat_EOD_Hazard_Yellow", "Metal009", "Metal032", 5.5, (0.86, 0.60, 0.05, 1.0), (0.66, 0.44, 0.03, 1.0), (0.78, 0.62, 0.22, 1.0), (0.34, 0.48), 0.24, 0.20),
-        "lung_tissue": _build_wet_organ("Mat_EOD_Lung_Tissue", (0.36, 0.045, 0.075, 1.0), (0.64, 0.11, 0.15, 1.0), 0.34, (0.95, 0.30, 0.24), 0.78, 0.06, 0.24, 6.4, 0.34, "Lung_Tissue_Glow", (1.0, 0.24, 0.04, 1.0), vascular=True, translucent_alpha=0.88),
-        "bronchial_cartilage": _build_wet_organ("Mat_EOD_Bronchial_Cartilage", (0.68, 0.56, 0.52, 1.0), (0.84, 0.74, 0.70, 1.0), 0.26, (0.85, 0.62, 0.56), 0.64, 0.09, 0.32, 9.0, 0.20),
-        "inner_ear_tissue": _build_wet_organ("Mat_EOD_InnerEar_Tissue", (0.74, 0.56, 0.54, 1.0), (0.88, 0.74, 0.70, 1.0), 0.32, (0.95, 0.52, 0.46), 0.74, 0.07, 0.22, 16.0, 0.14, "Ear_Tissue_Glow", (1.0, 0.34, 0.08, 1.0), translucent_alpha=0.62),
-        "inner_ear_bone": _build_wet_organ("Mat_EOD_InnerEar_Bone", (0.72, 0.66, 0.56, 1.0), (0.85, 0.80, 0.70, 1.0), 0.14, (0.85, 0.72, 0.56), 0.22, 0.18, 0.46, 12.0, 0.14),
-        "concrete_pad": _build_uv_ground("Mat_EOD_Concrete_Pad", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), env, (0.76, 0.73, 0.68, 1.0), (0.35, 0.33, 0.30, 1.0), (0.70, 0.88), 0.90, 0.18),
-        "desert_terrain": _build_uv_ground("Mat_EOD_Desert_Terrain", "polyhaven", "aerial_rocks_04", ("polyhaven", "sandy_gravel_02"), env, (0.78, 0.65, 0.48, 1.0), (0.40, 0.31, 0.21, 1.0), (0.82, 0.96), 1.08, 0.22),
-        "concrete_barrier": _build_rubber_or_barrier("Mat_EOD_Concrete_Barrier", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), 0.85, (0.64, 0.65, 0.66, 1.0), (0.34, 0.35, 0.36, 1.0), (0.76, 0.90), None, formwork=True),
-        "sandbag_burlap": _build_fabric("Mat_EOD_Sandbag_Burlap", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 14.0, (0.64, 0.54, 0.38, 1.0), (0.34, 0.28, 0.18, 1.0), (0.84, 0.95), 0.22, (0.12, 0.095, 0.06, 1.0), relief_str=0.22, micro_bump=0.06, ripstop_freq=0.0),
+        "console_screen": _build_optic_or_screen("Mat_EOD_Console_Screen", (0.03, 0.08, 0.05, 1.0), (0.14, 0.74, 0.38, 1.0), 1.80, 0.06),
+        "ied_wire_red": _build_optic_or_screen("Mat_EOD_IED_Wire_Red", (0.58, 0.035, 0.025, 1.0), (0.0, 0.0, 0.0, 1.0), 0.0, 0.32, coat=0.25),
+        "ied_wire_yellow": _build_optic_or_screen("Mat_EOD_IED_Wire_Yellow", (0.72, 0.52, 0.03, 1.0), (0.0, 0.0, 0.0, 1.0), 0.0, 0.34, coat=0.22),
+        "ied_tape_black": _build_optic_or_screen("Mat_EOD_IED_Tape_Black", (0.018, 0.019, 0.021, 1.0), (0.0, 0.0, 0.0, 1.0), 0.0, 0.40, coat=0.14),
+        "scorch_char": _build_metal("Mat_EOD_Scorch_Char", "Metal032", "Metal009", 14.0, (0.04, 0.038, 0.036, 1.0), (0.012, 0.011, 0.010, 1.0), (0.38, 0.40, 0.42, 1.0), (0.72, 0.95), 0.22, 0.35),
+        "explosive_charge": _build_composite("Mat_EOD_Explosive_Charge", "ambientcg", "Fabric031", ("ambientcg", "Plastic013A"), 12.0, (0.28, 0.31, 0.19, 1.0), (0.13, 0.145, 0.088, 1.0), (0.22, 0.24, 0.16, 1.0), (0.62, 0.78), 0.02),
+        "hazard_yellow": _build_metal("Mat_EOD_Hazard_Yellow", "Metal009", "Metal032", 5.5, (0.74, 0.52, 0.045, 1.0), (0.56, 0.38, 0.03, 1.0), (0.70, 0.54, 0.18, 1.0), (0.56, 0.78), 0.08, 0.14),
+        "heart_tissue": MO.build_wet_organ("Mat_EOD_Heart_Tissue", (0.18, 0.004, 0.005, 1.0), (0.48, 0.012, 0.014, 1.0), 0.14, (0.85, 0.08, 0.06), 0.84, 0.05, 0.18, 8.5, 0.36, "Heart_Tissue_Glow", (0.85, 0.035, 0.025, 1.0), vascular=True, translucent_alpha=0.96, default_glow=1.45, ao_sculpt=True, rim_em_pow=1.55, rim_em_floor=0.14),
+        "vessel_tissue": MO.build_wet_organ("Mat_EOD_Vessel_Tissue", (0.12, 0.004, 0.008, 1.0), (0.30, 0.012, 0.018, 1.0), 0.12, (0.75, 0.08, 0.08), 0.72, 0.07, 0.22, 9.0, 0.28, "Vessel_Tissue_Glow", (0.68, 0.028, 0.025, 1.0), vascular=False, translucent_alpha=0.72, default_glow=0.38, ao_sculpt=True, rim_em_pow=1.80, rim_em_floor=0.10),
+        "lung_tissue": MO.build_wet_organ("Mat_EOD_Lung_Tissue", (0.56, 0.085, 0.065, 1.0), (0.92, 0.22, 0.11, 1.0), 0.34, (0.96, 0.24, 0.18), 0.76, 0.06, 0.22, 6.4, 0.42, "Lung_Tissue_Glow", (1.0, 0.28, 0.10, 1.0), vascular=True, translucent_alpha=0.34, default_glow=1.20, fresnel_translucent=True, rim_em_pow=1.35, rim_em_floor=0.22),
+        "bronchial_cartilage": MO.build_wet_organ("Mat_EOD_Bronchial_Cartilage", (0.74, 0.80, 0.86, 1.0), (0.94, 0.96, 0.98, 1.0), 0.24, (0.85, 0.62, 0.58), 0.66, 0.08, 0.26, 9.0, 0.24, "Bronchi_Glow", (0.68, 0.90, 1.0, 1.0), default_glow=1.18, ao_sculpt=True),
+        "inner_ear_tissue": MO.build_eardrum_membrane(),
+        "inner_ear_bone": MO.build_wet_organ("Mat_EOD_InnerEar_Bone", (0.86, 0.54, 0.10, 1.0), (1.0, 0.80, 0.24, 1.0), 0.16, (0.95, 0.72, 0.36), 0.38, 0.14, 0.30, 12.0, 0.18, "Ear_Cochlea_Glow", (1.0, 0.72, 0.18, 1.0), default_glow=1.65, ao_sculpt=True),
+        "concrete_pad": _build_uv_ground("Mat_EOD_Concrete_Pad", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), env, (0.76, 0.73, 0.68, 1.0), (0.35, 0.33, 0.30, 1.0), (0.72, 0.88), 0.90, 0.18, spec_lvl=0.18),
+        "desert_terrain": _build_uv_ground("Mat_EOD_Desert_Terrain", "polyhaven", "aerial_rocks_04", ("polyhaven", "dirt_floor"), env, (0.74, 0.62, 0.46, 1.0), (0.36, 0.28, 0.19, 1.0), (0.91, 0.97), 1.12, 0.22, spec_lvl=0.07),
+        "concrete_barrier": _build_box_pbr("Mat_EOD_Concrete_Barrier", "polyhaven", "concrete_floor_worn_001", ("ambientcg", "Concrete031"), 0.85, (0.64, 0.65, 0.66, 1.0), (0.34, 0.35, 0.36, 1.0), (0.78, 0.92), None, formwork=True),
+        "wood_crate": _build_box_pbr("Mat_EOD_Wood_Crate", "polyhaven", "weathered_planks", ("ambientcg", "Wood051"), 1.65, (0.64, 0.48, 0.28, 1.0), (0.28, 0.20, 0.11, 1.0), (0.72, 0.88), None, dust_mix=0.14, relief=0.56, bump_dist=0.0032),
+        "sandbag_burlap": MO.build_sandbag_burlap(_fetch_pbr, _wire_pbr_core),
         **MV.build_vfx_materials(roots),
     }

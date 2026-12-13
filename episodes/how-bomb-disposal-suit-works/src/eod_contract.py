@@ -1,4 +1,4 @@
-"""eod_contract.py — Episode #18 `how-bomb-disposal-suit-works` Pure-Python SSOT (ZERO `bpy`, <= 345 lines)."""
+"""eod_contract.py — Episode #18 `how-bomb-disposal-suit-works` Pure-Python SSOT (ZERO `bpy`, <= 348 lines)."""
 from __future__ import annotations
 
 import math
@@ -27,22 +27,23 @@ ASSET_IDS: dict[str, str] = {
 PAD_Z = 0.0
 TECH_POS: tuple[float, float, float] = (0.0, 0.0, 0.0)
 TECH_HEIGHT_M = 1.84
-TECH_CHEST_POS: tuple[float, float, float] = (0.205, 0.0, 1.30)
-TECH_VISOR_POS: tuple[float, float, float] = (0.236, -0.015, 1.655)
-TECH_CHEST_HIT_POS: tuple[float, float, float] = (0.227, -0.010, 1.321)
+TECH_CHEST_POS: tuple[float, float, float] = (0.196, 0.0, 1.30)
+TECH_VISOR_POS: tuple[float, float, float] = (0.198, -0.012, 1.656)
+TECH_CHEST_HIT_POS: tuple[float, float, float] = (0.216, -0.010, 1.295)
 TECH_LUNGS_POS: tuple[float, float, float] = (0.02, 0.0, 1.32)
-TECH_EARDRUM_Z = 1.63
-TECH_EARDRUM_HALF_Y = 0.082
+TECH_HEART_POS: tuple[float, float, float] = (0.055, 0.024, 1.295)
+TECH_EARDRUM_Z = 1.648
+TECH_EARDRUM_HALF_Y = 0.072
 TECH_SAFE_STANDOFF_POS: tuple[float, float, float] = (-14.5, -1.15, 0.0)
 
-# Live Explosive Ordnance Pedestal (+4.20 m ahead along +X) & EOD-9 Real Dimensions
+# Live Explosive Ordnance Target (+4.20 m ahead along +X) & EOD-9 Real Dimensions
 BOMB_POS: tuple[float, float, float] = (4.20, 0.0, 0.85)
 PEDESTAL_TOP_Z = 0.72
 SUIT_MASS_LBS = 80.0
-CHEST_PLATE_ANGLE_DEG = 20.0
+CHEST_PLATE_ANGLE_DEG = 16.0
 VISOR_THICKNESS_MM = 28.0
 BRAND_MARK = "EOD // GOYAL S MO"
-BRAND_LOCAL_OFFSET: tuple[float, float, float] = (0.225, 0.0, 1.33)
+BRAND_LOCAL_OFFSET: tuple[float, float, float] = (0.213, 0.0, 1.39)
 
 # 4 Cinematic Beats (60 fps, 1920 frames = 32.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -98,8 +99,8 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
-    "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
+    "font_size": 58, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
+    "max_words": 4, "max_chars": 26, "ndc_y_center": -0.562,
 }
 
 QA_HERO_FRAMES: tuple[int, ...] = (54, 210, 372, 624, 876, 1140, 1554, 1812)
@@ -114,74 +115,78 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
     t = clamp((x - e0) / (e1 - e0), 0.0, 1.0)
     return t * t * (3.0 - 2.0 * t)
 def strap_lock_progress(f: float) -> float: return smoothstep(12.0, 104.0, f)
+def suit_stride_factor(f: float) -> float: return smoothstep(105.0, 165.0, f) * (1.0 - smoothstep(258.0, 294.0, f))
 
 
 def suit_recoil_pitch_deg(f: float) -> float:
-    """Upper-body Y-pitch (deg) about waist pivot: braced (+3.5) -> violent -18 deg blast stagger (295..480) & wind brace (+8.5 @ 1140) -> shock slam (-14.5)."""
+    """Upper-body Y-pitch (deg): tense ready (+3.2 @ 0054) -> stride (+7.5) -> stagger (-13) -> brace (+14) -> aftermath (-2.5)."""
+    if f <= 104.0: return 3.2
     if 105.0 <= f <= 504.0:
-        if f < 295.0:
-            return 3.5 * smoothstep(105.0, 155.0, f)
-        if f <= 324.0:
-            return lerp(3.5, -18.2, smoothstep(295.0, 324.0, f))
+        if f < 295.0: return 3.0 * smoothstep(105.0, 145.0, f) + 4.5 * suit_stride_factor(f)
+        if f <= 324.0: return lerp(3.0, -13.0, smoothstep(295.0, 324.0, f))
         if f <= 445.0:
             dt = f - 324.0
-            return -15.6 - 2.6 * math.exp(-dt / 54.0) * math.cos(dt * 0.19)
-        return lerp(-15.6, 0.0, smoothstep(445.0, 502.0, f))
+            return -11.0 - 2.0 * math.exp(-dt / 54.0) * math.cos(dt * 0.19)
+        return lerp(-11.0, 0.0, smoothstep(445.0, 502.0, f))
     if 767.0 <= f <= 800.0:
         u = clamp((f - 767.0) / 33.0, 0.0, 1.0)
-        return -2.6 * math.sin(math.pi * (u ** 0.65)) * math.exp(-u * 1.4)
+        return -2.4 * math.sin(math.pi * (u ** 0.65)) * math.exp(-u * 1.4)
     if 860.0 <= f <= 896.0:
         u = clamp((f - 860.0) / 36.0, 0.0, 1.0)
-        return -3.2 * math.sin(math.pi * (u ** 0.65)) * math.exp(-u * 1.5)
-    if 1040.0 <= f < 1239.0:
-        return 8.5 * smoothstep(1040.0, 1110.0, f)
+        return -3.0 * math.sin(math.pi * (u ** 0.65)) * math.exp(-u * 1.5)
+    if 1025.0 <= f < 1239.0: return 14.0 * smoothstep(1025.0, 1095.0, f)
     if 1239.0 <= f <= 1344.0:
-        if f <= 1260.0:
-            return lerp(8.5, -14.5, smoothstep(1239.0, 1260.0, f))
-        dt = f - 1260.0
-        env = 1.0 - smoothstep(1296.0, 1344.0, f)
-        return (-9.2 - 5.3 * math.exp(-dt / 28.0) * math.cos(dt * 0.26)) * env
-    return 0.0
+        if f <= 1260.0: return lerp(14.0, -13.5, smoothstep(1239.0, 1260.0, f))
+        dt, env = f - 1260.0, 1.0 - smoothstep(1296.0, 1344.0, f)
+        return (-8.8 - 4.5 * math.exp(-dt / 28.0) * math.cos(dt * 0.26)) * env
+    return -3.5 if f >= 1681.0 else 0.0
+
+
+def suit_brace_yaw_deg(f: float) -> float:
+    """Athletic shoulder-leading torso twist (deg) during ready stance, stride, stagger, Mach wave & aftermath."""
+    if f <= 104.0: return -6.0
+    if 105.0 <= f < 295.0: return 5.5 * suit_stride_factor(f)
+    if 295.0 <= f <= 502.0: return -10.0 * smoothstep(295.0, 324.0, f) * (1.0 - smoothstep(445.0, 502.0, f))
+    if 1025.0 <= f <= 1344.0: return -14.0 * smoothstep(1025.0, 1095.0, f) * (1.0 - smoothstep(1296.0, 1344.0, f))
+    return -18.0 if f >= 1681.0 else 0.0
 
 
 def suit_recoil_shift(f: float) -> tuple[float, float]:
-    """Waist-pivot (-X kickback, -Z knee-crouch absorption) in meters keeping boots 100% bolted flat on Z=0."""
+    """Waist-pivot (dx, dz grounded crouch/stride drop) synced to hip drop keeping boots 100% flat on Z=0."""
+    st = suit_stride_factor(f)
+    if st > 0.01 and f < 295.0: return (0.028 * st, -0.024 * st)
     p = suit_recoil_pitch_deg(f)
-    if p < 0.0:
-        k = clamp(-p / 18.0, 0.0, 1.0)
-        return (-0.105 * k, -0.072 * k)
-    if p > 3.6:
-        k_w = clamp((p - 3.5) / 5.0, 0.0, 1.0)
-        return (0.042 * k_w, -0.048 * k_w)
-    return (0.0, 0.0)
+    if p < -2.2 and f < 1681.0:
+        k = clamp(-p / 13.5, 0.0, 1.0)
+        return (-0.056 * k, -0.095 * k)
+    if p > 3.5 and f >= 1025.0:
+        k_w = clamp((p - 3.5) / 10.5, 0.0, 1.0)
+        return (0.068 * k_w, -0.105 * k_w)
+    return (0.014, -0.046) if f >= 1681.0 else (0.0, 0.0)
 
 
 def suit_arm_guard_factor(f: float) -> float:
-    """Reflexive forearm guard lift (0=braced ready -> 1=forearms thrown up shielding visor/chest during blast & Mach wind)."""
-    if 295.0 <= f <= 504.0:
-        return smoothstep(295.0, 316.0, f) * (1.0 - smoothstep(442.0, 500.0, f))
-    if 1045.0 <= f <= 1344.0:
-        wind_brace = 0.68 * smoothstep(1045.0, 1115.0, f) * (1.0 - smoothstep(1296.0, 1344.0, f))
-        slam_guard = 0.92 * smoothstep(1239.0, 1255.0, f) * (1.0 - smoothstep(1296.0, 1344.0, f))
-        return max(wind_brace, slam_guard)
+    """Dynamic elbow-bent tactical blast guard (0=ready -> 1=forearms shielding visor/chest naturally)."""
+    if 295.0 <= f <= 504.0: return smoothstep(295.0, 316.0, f) * (1.0 - smoothstep(442.0, 500.0, f))
+    if 1030.0 <= f <= 1344.0:
+        fade = 1.0 - smoothstep(1296.0, 1344.0, f)
+        return max(0.88 * smoothstep(1030.0, 1095.0, f) * fade, 0.98 * smoothstep(1239.0, 1255.0, f) * fade)
     return 0.0
 
 
 def suit_knee_crouch_factor(f: float) -> float:
-    """Planted knee-crouch impact absorption morph weight (0..1) while boots remain flat at Z=0.000."""
-    dx, dz = suit_recoil_shift(f)
-    _ = dx
-    return clamp(-dz / 0.072, 0.0, 1.0)
+    if f < 295.0 or f >= 1681.0: return 0.0
+    return clamp(-suit_recoil_shift(f)[1] / 0.105, 0.0, 1.0)
 
 
 def blast_fireball_radius(f: float) -> float:
-    """AgX amber-gold & volcanic-soot explosive fireball radius (m) expanding from BOMB_POS on detonation (f=295)."""
+    """AgX molten orange-amber & volcanic-soot explosive fireball radius (m) expanding from BOMB_POS on detonation (f=295)."""
     f0 = float(EV["blast_detonation"])
     if f < f0: return 0.0
     if f <= 510.0:
         u = clamp((f - f0) / max(1.0, 510.0 - f0), 0.0, 1.0)
-        return 0.25 + 4.15 * (1.0 - (1.0 - u) ** 2.45)
-    return 4.40 * (1.0 - 0.55 * smoothstep(510.0, 980.0, f))
+        return 0.25 + 3.95 * (1.0 - (1.0 - u) ** 2.45)
+    return 4.20 * (1.0 - 0.55 * smoothstep(510.0, 980.0, f))
 
 
 def thermal_flash_intensity(f: float) -> float:
@@ -192,25 +197,23 @@ def thermal_flash_intensity(f: float) -> float:
 
 def nomex_cutaway_peel(f: float) -> float:
     if f < 511.0 or f > 738.0: return 0.0
-    if f <= 558.0: return smoothstep(511.0, 558.0, f)
-    return 1.0 if f <= 700.0 else (1.0 - smoothstep(700.0, 738.0, f))
+    if f <= 548.0: return smoothstep(511.0, 548.0, f)
+    return 1.0 if f <= 704.0 else (1.0 - smoothstep(704.0, 738.0, f))
 
 
 def kevlar_shrapnel_state(f: float) -> dict[str, float]:
-    """Deterministic supersonic shrapnel flight X (m) & woven Kevlar fiber tent bulge (m) on flush chest plate."""
     f_open, f_hit = float(EV["kevlar_cutaway_open"]), float(EV["kevlar_shrapnel_catch"])
-    x_hit, z_hit = 0.220, 1.277
+    x_hit, z_hit = 0.208, 1.274
     if f < f_open: return {"x": 2.05, "z": z_hit, "bulge_m": 0.0, "caught": 0.0}
     if f < f_hit:
         u = clamp((f - f_open) / max(1.0, f_hit - f_open), 0.0, 1.0)
         return {"x": lerp(2.05, x_hit, u), "z": z_hit, "bulge_m": 0.0, "caught": 0.0}
-    u_c = clamp((f - f_hit) / 52.0, 0.0, 1.0)
-    bulge = 0.024 * math.sin(math.pi * min(1.0, u_c * 1.15)) + 0.009 * smoothstep(0.0, 1.0, u_c)
+    u_c = clamp((f - f_hit) / 68.0, 0.0, 1.0)
+    bulge = 0.034 * math.sin(math.pi * min(1.0, u_c * 0.92)) + 0.016 * smoothstep(0.0, 0.85, u_c)
     return {"x": x_hit - bulge, "z": z_hit, "bulge_m": bulge, "caught": 1.0}
 
 
 def shard_ricochet_state(f: float) -> dict[str, Any]:
-    """Deterministic razor-sharp dark-steel splinters deflecting off 28mm visor & flush chest plate (`TECH_CHEST_HIT_POS`)."""
     fv, fc = float(EV["visor_shard_ricochet"]), float(EV["chest_plate_deflect"])
     ch_hit = TECH_CHEST_HIT_POS
     if f < fv - 36.0: v_pos, v_hit = (2.80, -0.04, 1.64), 0.0
@@ -229,23 +232,19 @@ def shard_ricochet_state(f: float) -> dict[str, Any]:
 
 
 def pressure_wave_state(f: float) -> dict[str, float]:
-    """Single hyper-clean grounded supersonic Mach shock front + concrete dust scour (faded to 0 by f=1346)."""
     f_pre, f0, f_end = 1040.0, float(EV["pressure_wave_hit"]), 1347.0
     if f < f_pre or f > f_end:
         return {"active": 0.0, "radius_m": 0.0, "front_x": 2.80, "opacity": 0.0, "dust_op": 0.0}
     if f < f0:
         u_pre = clamp((f - f_pre) / max(1.0, f0 - f_pre), 0.0, 1.0)
         front_x = clamp(lerp(1.95, 0.14, u_pre ** 0.74), -0.35, 2.80)
-        op_pre = 0.96 * smoothstep(0.0, 0.10, u_pre)
-        dust_op = 0.94 * smoothstep(0.04, 0.22, u_pre)
-        return {"active": 1.0, "radius_m": clamp(BOMB_POS[0] - front_x, 0.55, 3.35), "front_x": front_x,
-                "opacity": op_pre, "dust_op": dust_op}
+        op_pre, dust_op = 0.96 * smoothstep(0.0, 0.10, u_pre), 0.98 * smoothstep(0.04, 0.20, u_pre)
+        return {"active": 1.0, "radius_m": clamp(BOMB_POS[0] - front_x, 0.55, 3.35), "front_x": front_x, "opacity": op_pre, "dust_op": dust_op}
     u = clamp((f - f0) / max(1.0, f_end - f0), 0.0, 1.0)
     front_x = clamp(lerp(0.14, -0.45, smoothstep(0.0, 0.72, u)), -0.45, 2.80)
     opacity = (1.0 - smoothstep(0.50, 0.96, u)) * (1.0 - smoothstep(1325.0, 1346.0, f))
-    dust_op = 0.96 * (1.0 - smoothstep(0.45, 0.96, u)) * (1.0 - smoothstep(1325.0, 1346.0, f))
-    return {"active": 1.0 if opacity > 0.001 else 0.0, "radius_m": clamp(BOMB_POS[0] - front_x, 0.55, 3.65),
-            "front_x": front_x, "opacity": opacity, "dust_op": dust_op}
+    dust_op = 0.98 * (1.0 - smoothstep(0.45, 0.96, u)) * (1.0 - smoothstep(1325.0, 1346.0, f))
+    return {"active": 1.0 if opacity > 0.001 else 0.0, "radius_m": clamp(BOMB_POS[0] - front_x, 0.55, 3.65), "front_x": front_x, "opacity": opacity, "dust_op": dust_op}
 
 
 def suit_xray_factor(f: float) -> float:
@@ -269,39 +268,39 @@ def eardrum_vibration(f: float) -> float:
 
 
 def robot_pose_at(f: float) -> dict[str, float]:
-    if f < 1681.0: return {"x": 1.60, "y": 0.0, "z": 0.0, "arm_pitch_deg": 18.0, "wheel_rad": 0.0}
+    if f < 1681.0: return {"x": 2.05, "y": 1.15, "z": 0.0, "arm_pitch_deg": 18.0, "wheel_rad": 0.0}
     u = clamp((f - 1681.0) / max(1.0, float(TOTAL_FRAMES - 1681)), 0.0, 1.0)
-    x = lerp(2.15, 2.86, smoothstep(0.0, 1.0, u))
-    return {"x": x, "y": 0.0, "z": 0.0, "arm_pitch_deg": lerp(18.0, 36.0, smoothstep(0.12, 0.90, u)), "wheel_rad": (x - 2.15) / 0.18}
+    x = lerp(2.15, 2.95, smoothstep(0.0, 1.0, u))
+    return {"x": x, "y": 1.15, "z": 0.0, "arm_pitch_deg": lerp(18.0, 34.0, smoothstep(0.12, 0.90, u)), "wheel_rad": (x - 2.15) / 0.18}
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1A (1..104): Macro Mute Test — flush ceramic plate, anti-reflective 28mm visor & "EOD // GOYAL S MO"
-    (1.0,    ( 1.20, -1.78, 1.38), ( 0.14, 0.0, 1.36), 48.0, 16.0, -1.0),
-    (104.0,  ( 1.14, -1.72, 1.40), ( 0.14, 0.0, 1.37), 47.0, 16.0, -0.5),
-    # Shot 1B-1C (105..510): Tighter Beat 1B (29.5mm ordnance + red LED) -> dramatic grounded blast stagger (28.0mm)
-    (105.0,  (-3.55, -3.72, 1.08), ( 1.44, 0.0, 1.03), 29.2,  8.0,  0.0),
-    (276.0,  (-3.46, -3.66, 1.06), ( 1.46, 0.0, 1.03), 29.5,  8.0,  0.3),
-    (372.0,  (-3.42, -3.82, 1.08), ( 1.50, 0.0, 1.10), 28.0,  8.0, -0.8),
-    (510.0,  (-3.36, -3.80, 1.08), ( 1.48, 0.0, 1.10), 28.0,  8.0, -0.4),
-    # Shot 2A-2B (511..1008): Tight CNC Kevlar macro (68mm f/22) -> seals 100% -> 56mm visor & chest-plate ricochet
-    (511.0,  ( 0.88, -0.94, 1.30), ( 0.19, 0.0, 1.30), 66.0, 20.0,  0.5),
-    (624.0,  ( 0.86, -0.92, 1.30), ( 0.19, 0.0, 1.30), 68.0, 22.0,  0.6),
-    (738.0,  ( 1.02, -1.48, 1.44), ( 0.18, 0.0, 1.43), 54.0, 18.0,  0.2),
-    (876.0,  ( 1.00, -1.42, 1.44), ( 0.19, 0.0, 1.44), 56.0, 20.0, -0.5),
-    (1008.0, ( 1.55, -3.52, 1.24), ( 0.62, 0.0, 1.22), 33.0, 12.0, -0.2),
-    # Shot 3A-3B (1009..1680): Single hyper-clean Mach shock front (33.5mm) -> Tight 76mm NIH anatomy X-ray (zero thigh cutoff!)
-    (1140.0, ( 1.62, -3.55, 1.18), ( 0.65, 0.0, 1.20), 33.5, 11.0,  0.0),
-    (1239.0, ( 1.52, -3.38, 1.20), ( 0.56, 0.0, 1.24), 33.5, 12.0, -0.4),
-    (1348.0, ( 1.44, -2.68, 1.47), ( 0.04, 0.0, 1.46), 74.0, 22.0, -0.2),
-    (1554.0, ( 1.38, -2.56, 1.48), ( 0.03, 0.0, 1.47), 78.0, 22.0,  0.3),
-    (1635.0, ( 1.34, -2.50, 1.50), ( 0.03, 0.0, 1.49), 78.0, 22.0,  0.2),
-    (1680.0, ( 1.42, -2.64, 1.47), ( 0.04, 0.0, 1.46), 75.0, 22.0,  0.0),
-    # Shot 4 (1681..1920): 32mm low-angle 3/4 track — hero multi-mat robot center-left, scorched pedestal right-midground, safe tech upper-left!
-    (1681.0, ( 3.92, -5.35, 1.04), ( 2.88, 0.0, 0.58), 31.5,  9.0,  0.0),
-    (1812.0, ( 3.85, -5.22, 1.02), ( 2.98, 0.0, 0.58), 32.0,  9.0,  0.2),
-    (1920.0, ( 3.80, -5.10, 1.00), ( 3.08, 0.0, 0.58), 32.5,  9.0,  0.0),
+    # Shot 1A (1..104): Macro Mute Test — TIR-proof tinted visor, 2K Nomex pauldrons & "EOD // GOYAL S MO"
+    (1.0,    ( 1.16, -1.72, 1.38), ( 0.12, 0.0, 1.36), 48.0, 16.0, -1.0),
+    (104.0,  ( 1.10, -1.66, 1.40), ( 0.12, 0.0, 1.37), 47.0, 16.0, -0.5),
+    # Shot 1B-1C (105..510): Tighter ~10% closer/lower 3/4 approach -> LOCKED 0372 detonation
+    (105.0,  (-3.00, -2.04, 0.94), ( 1.04, 0.0, 0.80), 34.2,  8.0,  0.0),
+    (276.0,  (-2.96, -2.00, 0.93), ( 1.05, 0.0, 0.80), 34.3,  8.0,  0.2),
+    (372.0,  (-3.38, -3.48, 1.08), ( 1.54, 0.0, 1.04), 30.0,  8.0, -0.8),
+    (510.0,  (-3.32, -3.42, 1.08), ( 1.52, 0.0, 1.04), 30.0,  8.0, -0.4),
+    # Shot 2A-2B (511..1008): Tight beveled Kevlar weave macro -> cracking hexagonal ceramic strike plate ricochet
+    (511.0,  ( 0.84, -0.88, 1.30), ( 0.18, 0.0, 1.29), 66.0, 20.0,  0.5),
+    (624.0,  ( 0.82, -0.86, 1.30), ( 0.18, 0.0, 1.29), 68.0, 22.0,  0.6),
+    (738.0,  ( 1.00, -1.44, 1.42), ( 0.17, 0.0, 1.42), 54.0, 18.0,  0.2),
+    (876.0,  ( 0.98, -1.38, 1.42), ( 0.18, 0.0, 1.42), 56.0, 20.0, -0.5),
+    (1008.0, ( 1.48, -3.76, 1.08), ( 0.62, 0.0, 0.74), 34.0, 12.0, -0.2),
+    # Shot 3A-3B (1009..1680): LOCKED 1140 Mach wave -> Tighter ~16% closer Thorax/Heart/Ear X-ray (crown NDC Y<=0.85)
+    (1140.0, ( 1.46, -3.72, 1.06), ( 0.62, 0.0, 0.72), 34.0, 11.0,  0.0),
+    (1239.0, ( 1.40, -3.55, 1.10), ( 0.56, 0.0, 0.82), 34.5, 12.0, -0.4),
+    (1348.0, ( 1.20, -2.20, 1.38), ( 0.03, 0.0, 1.37), 62.0, 22.0, -0.2),
+    (1554.0, ( 1.16, -2.12, 1.38), ( 0.03, 0.0, 1.37), 64.5, 22.0,  0.2),
+    (1635.0, ( 1.14, -2.08, 1.39), ( 0.03, 0.0, 1.38), 64.5, 22.0,  0.2),
+    (1680.0, ( 1.18, -2.16, 1.38), ( 0.03, 0.0, 1.37), 62.5, 22.0,  0.0),
+    # Shot 4 (1681..1920): ~12% tighter heroic low-angle 3/4 payoff showcasing cratered hex plate + wide athletic stance
+    (1681.0, ( 1.25, -2.25, 0.87), ( 0.05, 0.0, 1.03), 36.6, 11.0,  0.0),
+    (1812.0, ( 1.22, -2.20, 0.86), ( 0.05, 0.0, 1.02), 37.0, 11.0,  0.2),
+    (1920.0, ( 1.20, -2.16, 0.86), ( 0.05, 0.0, 1.02), 37.2, 11.0,  0.0),
 )
 
 
@@ -332,11 +331,10 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    if f <= 104.0: return ((-0.08, -0.22, 1.12), (0.31, 0.22, 1.56))
-    if f <= 510.0: return ((-0.32, -0.45, 0.05), (4.35, 0.45, 1.86))
-    if f <= 738.0: return ((0.15, -0.105, 1.19), (0.26, 0.105, 1.42))
-    if f <= 1008.0: return ((0.08, -0.16, 1.24), (0.38, 0.16, 1.66))
-    if f <= 1239.0: return ((-0.18, -0.30, 0.72), (1.38, 0.30, 1.76))
-    if f <= 1680.0: return ((-0.16, -0.22, 1.18), (0.22, 0.22, 1.74))
-    rp = robot_pose_at(f)
-    return ((rp["x"] - 0.44, -0.44, 0.0), (rp["x"] + 0.44, 0.44, 0.94))
+    if f <= 104.0: return ((-0.08, -0.22, 1.12), (0.30, 0.22, 1.56))
+    if f <= 510.0: return ((-0.22, -0.32, 0.02), (4.25, 0.32, 1.84))
+    if f <= 738.0: return ((0.14, -0.105, 1.18), (0.25, 0.105, 1.40))
+    if f <= 1008.0: return ((0.08, -0.16, 1.22), (0.36, 0.16, 1.66))
+    if f <= 1239.0: return ((-0.22, -0.28, 0.00), (1.35, 0.28, 1.80))
+    if f <= 1680.0: return ((-0.18, -0.24, 1.12), (0.24, 0.24, 1.76))
+    return ((-0.22, -0.24, 0.66), (0.26, 0.24, 1.76))
