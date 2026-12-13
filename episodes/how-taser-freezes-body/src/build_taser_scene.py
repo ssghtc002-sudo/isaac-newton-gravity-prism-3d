@@ -98,7 +98,8 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     env_info = taser_env.build_environment(col, mats, local_roots)
     device_info = hero_taser_device.build_hero_taser_device(col, mats, local_roots)
     actor_info = hero_taser_actor.build_hero_taser_actor(col, mats, local_roots)
-    vfx_info = hero_taser_anatomy_vfx.build_hero_taser_anatomy_vfx(col, mats, local_roots, actor_info)
+    probe_anchors = hero_taser_device.weld_probes_to_chest(device_info, actor_info)
+    vfx_info = hero_taser_anatomy_vfx.build_hero_taser_anatomy_vfx(col, mats, local_roots, actor_info, probe_anchors)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
@@ -166,10 +167,12 @@ def _print_dry_run_telemetry(built: dict[str, Any]) -> None:
         h_vis = sum(1 for o in vfx["heart_meshes"] if not o.hide_render)
         a_vis = sum(1 for o in vfx["arcs"] if not o.hide_render)
         xr_val = 0.0
-        if jacket.material_slots and jacket.material_slots[0].material:
-            xn = jacket.material_slots[0].material.node_tree.nodes.get("XRayEnable")
-            if xn is not None:
-                xr_val = float(xn.outputs[0].default_value)
+        for sl in jacket.material_slots:
+            if sl.material and sl.material.use_nodes:
+                xn = sl.material.node_tree.nodes.get("XRayEnable")
+                if xn is not None:
+                    xr_val = float(xn.outputs[0].default_value)
+                    break
         deps = bpy.context.evaluated_depsgraph_get()
         ej = jacket.evaluated_get(deps)
         mj, mwj = ej.to_mesh(), ej.matrix_world

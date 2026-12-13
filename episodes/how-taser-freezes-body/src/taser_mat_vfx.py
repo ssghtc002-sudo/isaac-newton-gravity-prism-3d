@@ -154,92 +154,93 @@ def _emissive_out(nt: Any, alpha_sock: Any, color_sock: Any, strength_sock: Any,
 
 
 def _build_arc_50kv_sheath(root: Any) -> bpy.types.Material:
-    """50,000 V vivid electric sapphire corona (`(0.02, 0.22, 1.0) -> (0.12, 0.52, 1.0)`, Fresnel 3.4, `Em 10-18`)."""
+    """Thin electric royal-blue Fresnel plasma halo (`alpha 0.06-0.12`, ZERO puffy toothpaste tube!)."""
     mat, nt, out = _new_mat("Mat_Taser_Arc_50kV")
-    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (54.0, 54.0, 54.0)), 2.8, 0.45, 7.0, detail=8.0, rough=0.66, dist=1.55)
-    turb_s = _map_range(nt, turb, 0.24, 0.78, 0.0, 1.0, "SMOOTHSTEP")
-    core = _soft_fresnel(nt, blend=0.42, power=3.4)
-    hot = _math(nt, "MULTIPLY", core, _map_range(nt, turb_s, 0.0, 1.0, 0.50, 1.0), clamp=True)
-    col = _mix(nt, "RGBA", _map_range(nt, hot, 0.14, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (0.02, 0.22, 1.00, 1.0), (0.12, 0.52, 1.00, 1.0))
+    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (64.0, 64.0, 64.0)), 2.8, 0.38, 7.5, detail=7.0, rough=0.64, dist=1.35)
+    turb_s = _map_range(nt, turb, 0.22, 0.80, 0.0, 1.0, "SMOOTHSTEP")
+    core = _soft_fresnel(nt, blend=0.50, power=2.40)
+    col = _mix(nt, "RGBA", _map_range(nt, core, 0.12, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (0.08, 0.32, 1.00, 1.0), (0.20, 0.56, 1.00, 1.0))
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "ArcGain", "ArcGain", 1.0
-    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.04, 0.78, 0.0, 0.84, "SMOOTHSTEP"), _map_range(nt, turb_s, 0.0, 1.0, 0.55, 1.0), clamp=True)
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", hot, 10.0, 18.0), gain.outputs[0]), out)
+    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.08, 0.84, 0.0, 0.12, "SMOOTHSTEP"), _map_range(nt, turb_s, 0.0, 1.0, 0.55, 1.0), clamp=True)
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 8.0, 14.0), gain.outputs[0]), out)
     return mat
 
 
 def _build_arc_50kv_core(root: Any) -> bpy.types.Material:
-    """Blinding white-hot 50 kV fractal lightning core (`Em 36-46`, sapphire-white edge)."""
+    """Razor-thin hot white-cyan-blue 50 kV lightning core (`Em 18-24`, ZERO green cast)."""
     mat, nt, out = _new_mat("Mat_Taser_Arc_50kV_Core")
-    flick = _map_range(nt, _noise(nt, _obj_vec(nt, root, (72.0, 72.0, 72.0)), 9.0, 5.0, 0.60).outputs["Fac"], 0.20, 0.82, 0.84, 1.0, "SMOOTHSTEP")
-    core = _soft_fresnel(nt, blend=0.35, power=1.15)
+    flick = _map_range(nt, _noise(nt, _obj_vec(nt, root, (88.0, 88.0, 88.0)), 11.0, 5.0, 0.60).outputs["Fac"], 0.20, 0.82, 0.88, 1.0, "SMOOTHSTEP")
+    core = _soft_fresnel(nt, blend=0.35, power=1.25)
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "ArcGain", "ArcGain", 1.0
-    col = _mix(nt, "RGBA", core, (0.08, 0.48, 1.00, 1.0), (0.96, 0.99, 1.00, 1.0))
-    alpha = _map_range(nt, core, 0.03, 0.44, 0.72, 1.0, "SMOOTHSTEP")
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 36.0, 46.0), flick), gain.outputs[0]), out)
+    col = _mix(nt, "RGBA", core, (0.24, 0.62, 1.00, 1.0), (0.95, 0.98, 1.00, 1.0))
+    alpha = _map_range(nt, core, 0.04, 0.42, 0.78, 1.0, "SMOOTHSTEP")
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 18.0, 24.0), flick), gain.outputs[0]), out)
     return mat
 
 
 def _build_cloth_penetration_spark(root: Any) -> bpy.types.Material:
-    """AgX-calibrated sharp golden-white directional micro-spark droplets (`Em 34-56`)."""
+    """AgX-calibrated sharp electric-blue-white & golden micro-spark needles (`Em 20-32`)."""
     mat, nt, out = _new_mat("Mat_Taser_Cloth_Spark")
-    core = _soft_fresnel(nt, blend=0.36, power=1.25)
+    core = _soft_fresnel(nt, blend=0.36, power=1.35)
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "SparkGain", "SparkGain", 1.0
-    col = _mix(nt, "RGBA", core, (1.00, 0.48, 0.04, 1.0), (1.00, 0.95, 0.72, 1.0))
-    alpha = _map_range(nt, core, 0.04, 0.48, 0.56, 1.0, "SMOOTHSTEP")
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 34.0, 56.0), gain.outputs[0]), out)
+    col = _mix(nt, "RGBA", core, (0.24, 0.60, 1.00, 1.0), (0.96, 0.98, 1.00, 1.0))
+    alpha = _map_range(nt, core, 0.05, 0.48, 0.58, 1.0, "SMOOTHSTEP")
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 20.0, 32.0), gain.outputs[0]), out)
     return mat
 
 
 def _build_pulse_19hz_sheath(root: Any) -> bpy.types.Material:
-    """Vivid electric cyan 1,200 V / 19 Hz corona (`(0.01, 0.56, 1.0) -> (0.10, 0.88, 1.0)`, Fresnel 3.4, `Em 9-16`)."""
+    """Thin electric royal-blue 19 Hz Fresnel halo (`alpha 0.06-0.12`, ZERO toothpaste-tube puffiness!)."""
     mat, nt, out = _new_mat("Mat_Taser_Pulse_19Hz")
-    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (48.0, 48.0, 48.0)), 2.4, 0.36, 5.8, detail=6.0, rough=0.58, dist=1.25)
-    core = _soft_fresnel(nt, blend=0.42, power=3.4)
-    col = _mix(nt, "RGBA", _map_range(nt, core, 0.14, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.01, 0.56, 1.00, 1.0), (0.10, 0.88, 1.00, 1.0))
+    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (58.0, 58.0, 58.0)), 2.6, 0.34, 6.4, detail=6.0, rough=0.58, dist=1.25)
+    core = _soft_fresnel(nt, blend=0.50, power=2.40)
+    col = _mix(nt, "RGBA", _map_range(nt, core, 0.12, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.08, 0.34, 1.00, 1.0), (0.20, 0.58, 1.00, 1.0))
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "Pulse19Gain", "Pulse19Gain", 1.0
-    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.04, 0.78, 0.0, 0.84, "SMOOTHSTEP"), _map_range(nt, turb, 0.22, 0.80, 0.55, 1.0, "SMOOTHSTEP"), clamp=True)
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 9.0, 16.0), gain.outputs[0]), out)
+    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.08, 0.82, 0.0, 0.12, "SMOOTHSTEP"), _map_range(nt, turb, 0.20, 0.80, 0.55, 1.0, "SMOOTHSTEP"), clamp=True)
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 8.0, 14.0), gain.outputs[0]), out)
     return mat
 
 
 def _build_pulse_19hz_core(root: Any) -> bpy.types.Material:
-    """Blinding white-hot 19 Hz fractal lightning core (`Em 34-44`, vivid electric cyan edge)."""
+    """Razor-thin 19 Hz hot white-cyan-blue plasma core (`Em 18-24`)."""
     mat, nt, out = _new_mat("Mat_Taser_Pulse_19Hz_Core")
-    flick = _map_range(nt, _noise(nt, _obj_vec(nt, root, (64.0, 64.0, 64.0)), 8.0, 5.0, 0.58).outputs["Fac"], 0.20, 0.82, 0.84, 1.0, "SMOOTHSTEP")
-    core = _soft_fresnel(nt, blend=0.36, power=1.15)
+    flick = _map_range(nt, _noise(nt, _obj_vec(nt, root, (76.0, 76.0, 76.0)), 9.0, 5.0, 0.58).outputs["Fac"], 0.20, 0.82, 0.88, 1.0, "SMOOTHSTEP")
+    core = _soft_fresnel(nt, blend=0.35, power=1.25)
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "Pulse19Gain", "Pulse19Gain", 1.0
-    col = _mix(nt, "RGBA", core, (0.04, 0.62, 1.00, 1.0), (0.96, 1.00, 1.00, 1.0))
-    alpha = _map_range(nt, core, 0.03, 0.44, 0.72, 1.0, "SMOOTHSTEP")
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 34.0, 44.0), flick), gain.outputs[0]), out)
+    col = _mix(nt, "RGBA", core, (0.22, 0.58, 1.00, 1.0), (0.95, 0.98, 1.00, 1.0))
+    alpha = _map_range(nt, core, 0.04, 0.42, 0.78, 1.0, "SMOOTHSTEP")
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 18.0, 24.0), flick), gain.outputs[0]), out)
     return mat
 
 
 def _build_probe_halo_19hz(root: Any) -> bpy.types.Material:
-    """Crisp pinpoint cyan-white micro-contact glow at barb tips (`Pulse19Gain`, ZERO fuzzy cotton ball)."""
+    """Ultra-thin royal-blue Fresnel micro-corona aura (`alpha <= 0.10`, ZERO opaque marshmallow balls!)."""
     mat, nt, out = _new_mat("Mat_Taser_Probe_Halo_19Hz")
-    core = _soft_fresnel(nt, blend=0.38, power=3.8)
+    core = _soft_fresnel(nt, blend=0.52, power=2.6)
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "Pulse19Gain", "Pulse19Gain", 1.0
-    col = _mix(nt, "RGBA", core, (0.04, 0.56, 1.00, 1.0), (0.96, 1.00, 1.00, 1.0))
-    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.20, 0.88, 0.0, 0.90, "SMOOTHSTEP"), gain.outputs[0], clamp=True)
-    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 18.0, 36.0), gain.outputs[0]), out)
+    col = _mix(nt, "RGBA", core, (0.10, 0.38, 1.00, 1.0), (0.28, 0.66, 1.00, 1.0))
+    alpha = _math(nt, "MULTIPLY", _map_range(nt, core, 0.14, 0.88, 0.0, 0.10, "SMOOTHSTEP"), gain.outputs[0], clamp=True)
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 6.0, 12.0), gain.outputs[0]), out)
     return mat
 
 
 def _build_nerve_pulse_19hz(root: Any) -> bpy.types.Material:
-    """Deep saturated electric cyan-blue trunks (`(0.01, 0.34, 1.0)`, `Em 1.8-2.6`) + narrow 19Hz Gaussian pulse beads (`Em 11-15`)."""
+    """Organic royal-blue halo `(0.04, 0.22, 1.0)` + electric-blue-white impulse core (`Em 6.5..18.0`, matches 0495 sparks)."""
     mat, nt, out = _new_mat("Mat_Taser_Nerve_Pulse_19Hz")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(_obj_vec(nt, root), sep.inputs["Vector"])
-    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (18.0, 18.0, 18.0)), 1.8, 0.28, 4.0, detail=5.0, rough=0.54, dist=0.80)
+    turb = _domain_warped_noise(nt, _obj_vec(nt, root, (22.0, 22.0, 22.0)), 2.2, 0.34, 4.8, detail=6.0, rough=0.58, dist=0.95)
     phase_v = nt.nodes.new("ShaderNodeValue"); phase_v.name, phase_v.label, phase_v.outputs[0].default_value = "PulsePhase", "PulsePhase", 0.0
-    z_jitter = _math(nt, "ADD", _math(nt, "ADD", _math(nt, "MULTIPLY", sep.outputs["Z"], v1=5.6), phase_v.outputs[0]), _map_range(nt, turb, 0.0, 1.0, -0.10, 0.10))
-    d_norm = _math(nt, "DIVIDE", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", _math(nt, "FRACT", z_jitter), v1=0.5)), v1=0.16)
-    bell = _math(nt, "POWER", _math(nt, "SUBTRACT", v0=1.0, s1=_math(nt, "MULTIPLY", d_norm, d_norm), clamp=True), v1=4.0, clamp=True)
-    core = _soft_fresnel(nt, blend=0.45, power=1.25)
-    col_b = _mix(nt, "RGBA", _map_range(nt, bell, 0.12, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (0.01, 0.34, 1.00, 1.0), (0.65, 0.96, 1.00, 1.0))
+    z_jitter = _math(nt, "ADD", _math(nt, "ADD", _math(nt, "MULTIPLY", sep.outputs["Z"], v1=7.4), phase_v.outputs[0]), _map_range(nt, turb, 0.0, 1.0, -0.18, 0.18))
+    d_norm = _math(nt, "DIVIDE", _math(nt, "ABSOLUTE", _math(nt, "SUBTRACT", _math(nt, "FRACT", z_jitter), v1=0.5)), v1=0.20)
+    bell = _math(nt, "POWER", _math(nt, "SUBTRACT", v0=1.0, s1=_math(nt, "MULTIPLY", d_norm, d_norm), clamp=True), v1=2.4, clamp=True)
+    core = _soft_fresnel(nt, blend=0.44, power=1.70)
+    core_w = _math(nt, "MULTIPLY", core, _mix(nt, "FLOAT", bell, 0.44, 1.0), clamp=True)
+    col_halo = _mix(nt, "RGBA", _map_range(nt, core, 0.12, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.03, 0.18, 1.00, 1.0), (0.14, 0.46, 1.00, 1.0))
+    col_b = _mix(nt, "RGBA", _map_range(nt, core_w, 0.48, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.0, 0.0, 0.0, 1.0), (0.76, 0.92, 1.00, 1.0), a_sock=col_halo)
     gain = nt.nodes.new("ShaderNodeValue"); gain.name, gain.label, gain.outputs[0].default_value = "PulseGain", "PulseGain", 1.0
-    alpha = _map_range(nt, _math(nt, "MULTIPLY", core, _mix(nt, "FLOAT", bell, 0.80, 1.0), clamp=True), 0.02, 0.65, 0.80, 1.0, "SMOOTHSTEP")
-    base_em = _mix(nt, "FLOAT", core, 1.8, 2.5)
-    em_s = _mix(nt, "FLOAT", bell, 2.2, 13.5, a_sock=base_em)
+    alpha = _map_range(nt, core, 0.04, 0.65, 0.34, 0.96, "SMOOTHSTEP")
+    base_em = _mix(nt, "FLOAT", core, 5.8, 10.0)
+    em_s = _mix(nt, "FLOAT", bell, 6.8, 17.5, a_sock=base_em)
     _emissive_out(nt, alpha, col_b, _math(nt, "MULTIPLY", em_s, gain.outputs[0]), out)
     return mat
 

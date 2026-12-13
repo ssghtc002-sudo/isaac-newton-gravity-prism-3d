@@ -31,14 +31,14 @@ TASER_BASE_POS = (0.0, 0.0, 1.280)
 MUZZLE_Y, MUZZLE_Z = 0.095, 1.350
 DART_SPREAD_DEG = 8.0
 DUMMY_STAND_Y, DUMMY_CHEST_Y = 2.400, 2.265
-DART_UPPER_HIT = (-0.014, DUMMY_CHEST_Y, 1.350)
-DART_LOWER_HIT = (0.008, DUMMY_CHEST_Y + 0.006, 1.045)  # 0.305m vertical spread (~12 in)
-HEART_POS = (0.028, 2.380, 1.310)
+DART_UPPER_HIT = (-0.058, DUMMY_CHEST_Y + 0.004, 1.340)
+DART_LOWER_HIT = (0.022, DUMMY_CHEST_Y + 0.010, 1.118)  # 0.222m vertical spread cleanly above waistband
+HEART_POS = (0.022, 2.390, 1.305)
 MAT_CENTER = (0.0, 3.450, 0.0)
 MAT_TOP_Z = 0.215
 LAB_FLOOR_Z = 0.0
 # Seated 100% on solid upper yellow receiver flank (`Taser_Body_Upper`: Z=1.3587..1.3773, Y=-0.075..+0.005, minX=-0.0200)
-BRAND_MARK, BRAND_POS = "GOYAL S MO X26", (-0.0206, -0.036, 1.3688)
+BRAND_MARK, BRAND_POS = "GOYAL S MO", (-0.0206, -0.036, 1.3688)
 
 # 4 Cinematic Beats (60 fps, 1812 frames = 30.20s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -104,7 +104,7 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf",
     "font_size": 62, "margin_v": 390, "outline_px": 4, "shadow_px": 2,
-    "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
+    "max_words": 4, "max_chars": 23, "ndc_y_center": -0.562,
 }
 
 QA_HERO_FRAMES: tuple[int, ...] = (45, 165, 315, 495, 836, 1076, 1265, 1595)
@@ -143,7 +143,8 @@ def dart_poses(f: float) -> dict[str, tuple[float, float, float]]:
                 "lower": (0.0, 0.074, MUZZLE_Z - 0.010)}
     if f <= 420.0:
         u = clamp((f - 144.0) / 276.0, 0.0, 1.0)
-        s = 0.24 * math.sqrt(u) + 0.76 * u
+        mid_boost = 0.025 * smoothstep(195.0, 315.0, f) * (1.0 - smoothstep(315.0, 420.0, f))
+        s = clamp(0.24 * math.sqrt(u) + 0.76 * u + mid_boost, 0.0, 1.0)
         return {
             "upper": lerp3((0.0, 0.074, MUZZLE_Z + 0.010), DART_UPPER_HIT, s),
             "lower": lerp3((0.0, 0.074, MUZZLE_Z - 0.010), DART_LOWER_HIT, s),
@@ -170,7 +171,7 @@ def wire_sag_m(f: float) -> float:
 
 
 def arc_50kv_intensity(f: float) -> float:
-    """50,000-volt open-circuit plasma arc bridging thick denim jacket (f=420..728, peak @ f=476..660)."""
+    """50,000-volt open-circuit plasma arc bridging thick shirt (f=420..728, peak @ f=476..660)."""
     if f < 420.0 or f > 728.0: return 0.0
     if f <= 476.0: return 0.35 + 0.65 * smoothstep(420.0, 476.0, f)
     if f <= 670.0:
@@ -189,17 +190,18 @@ def pulse_19hz_wave(f: float) -> float:
 
 
 def xray_opacity(f: float) -> float:
-    """In-place X-ray cutaway alpha [0..1]: opens f=924..964, seals back to 0.0 BEFORE statue fall (f=1380..1414)."""
-    if f < 924.0 or f > 1414.0: return 0.0
-    if f <= 964.0: return smoothstep(924.0, 964.0, f)
+    """In-place X-ray cutaway alpha [0..1]: opens f=748..812 for 19Hz neuromuscular beat (0836) -> full thorax (1076/1265) -> seals f=1380..1414."""
+    if f < 748.0 or f > 1414.0: return 0.0
+    if f <= 812.0: return 0.96 * smoothstep(748.0, 812.0, f)
+    if f <= 924.0: return lerp(0.96, 1.0, smoothstep(812.0, 924.0, f))
     if f <= 1380.0: return 1.0
     return 1.0 - smoothstep(1380.0, 1414.0, f)
 
 
 def nerve_wave_progress(f: float) -> float:
-    """Motor-nerve electrical hijack intensity [0..1] between upper & lower probes (f=984..1608)."""
-    if f < 984.0 or f > 1608.0: return 0.0
-    return smoothstep(984.0, 1050.0, f) * (1.0 - smoothstep(1596.0, 1608.0, f))
+    """Motor-nerve electrical hijack intensity [0..1] between upper & lower probes (f=750..1608)."""
+    if f < 750.0 or f > 1608.0: return 0.0
+    return smoothstep(750.0, 810.0, f) * (1.0 - smoothstep(1596.0, 1608.0, f))
 
 
 def muscle_tetany_factor(f: float) -> float:
@@ -220,9 +222,9 @@ def heart_beat_scale(f: float) -> float:
 
 
 def dummy_pivot_offset(f: float) -> tuple[float, float, float]:
-    """Pure-Python heel-pivot slide & mat lift calibrated so BOTH boots & supine jacket sit flush on MAT_TOP_Z=0.215."""
+    """Pure-Python heel-pivot slide & mat lift calibrated so BOTH boots & supine shirt sit flush on MAT_TOP_Z=0.215."""
     u = smoothstep(1510.0, 1566.0, f)
-    return (0.0, 0.14 * u, 0.408 * u)
+    return (0.0, 0.14 * u, 0.365 * u)
 
 
 def dummy_tip_angle_deg(f: float) -> float:
@@ -243,29 +245,29 @@ def dummy_relax_factor(f: float) -> float:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -X side (180 deg axis)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1: Taser macro -> full cartridge+N2+doors+AFIDs+darts launch (f=165) -> rear-3/4 dart flight toward dummy
-    (1.0,    (-0.62, -0.04, 1.40), ( 0.00, 0.02, 1.265), 43.0, 2.8,  0.5),
-    (114.0,  (-0.60, -0.02, 1.40), ( 0.00, 0.05, 1.27), 44.0, 2.8,  0.3),
-    (165.0,  (-0.90,  0.22, 1.38), ( 0.00, 0.20, 1.24), 34.0, 3.2, -0.2),
-    (210.0,  (-0.74,  0.42, 1.34), ( 0.00, 0.92, 1.30), 35.0, 2.8, -0.6),
-    (315.0,  (-0.54,  0.72, 1.32), (-0.04, 1.92, 1.32), 30.0, 2.8, -0.6),
-    (420.0,  (-0.64,  1.52, 1.26), ( 0.00, 2.24, 1.22), 46.0, 3.2, -0.4),
-    # Shot 2: 50kV wide-medium (f=495) -> tighter/lower 60mm 19Hz escalation (f=836) -> X-ray anatomy (f=1076) -> NIH heart (f=1265) -> statue fall
-    (421.0,  (-0.62,  1.48, 1.25), ( 0.00, 2.26, 1.18), 48.0, 2.8,  0.4),
-    (520.0,  (-0.60,  1.49, 1.25), ( 0.00, 2.26, 1.18), 49.0, 2.8,  0.5),
-    (700.0,  (-0.56,  1.52, 1.21), ( 0.00, 2.27, 1.17), 53.0, 3.0, -0.2),
-    (836.0,  (-0.49,  1.54, 1.11), ( 0.00, 2.27, 1.16), 60.0, 3.0, -1.0),
-    (924.0,  (-0.64,  1.48, 1.20), ( 0.00, 2.31, 1.14), 48.0, 3.6, -0.4),
-    (1076.0, (-0.64,  1.48, 1.20), ( 0.00, 2.33, 1.14), 48.0, 3.6, -0.5),
-    (1200.0, (-0.18,  1.72, 1.31), ( 0.025, 2.38, 1.295), 62.0, 3.8, 0.0),
-    (1355.0, (-0.20,  1.72, 1.31), ( 0.025, 2.38, 1.295), 62.0, 3.8, 0.0),
-    (1382.0, (-0.42,  1.86, 1.28), ( 0.015, 2.48, 1.22),  52.0, 4.0, 0.0),
-    (1420.0, (-2.38,  2.10, 1.32), ( 0.00, 2.48, 1.16), 36.0, 4.0,  0.2),
-    (1500.0, (-1.08,  2.26, 1.58), ( 0.00, 3.04, 0.86), 34.0, 4.0,  0.1),
-    (1566.0, (-0.28,  2.14, 1.62), ( 0.01, 3.60, 0.42), 38.0, 3.6, -0.5),
-    (1620.0, (-0.26,  2.16, 1.60), ( 0.01, 3.60, 0.42), 38.5, 3.4, -0.6),
-    (1710.0, (-0.28,  2.16, 1.62), ( 0.00, 3.58, 0.42), 37.5, 3.8, -0.2),
-    (1812.0, (-0.30,  2.14, 1.64), (-0.01, 3.56, 0.42), 37.0, 4.0,  0.0),
+    # Shot 1: Tight ~1.55x macro Taser (f=45) -> unclipped dart launch pursuit (f=165) -> sharp 3/4 actor anticipation (f=315)
+    (1.0,    (-0.48,  0.20, 1.366), (-0.004, 0.014, 1.334), 43.0, 4.8, -1.2),
+    (114.0,  (-0.47,  0.21, 1.365), (-0.004, 0.018, 1.334), 43.0, 4.8, -1.0),
+    (165.0,  (-0.94,  0.39, 1.318), ( 0.000, 0.152, 1.326), 30.0, 4.4, -1.4),
+    (215.0,  (-0.84,  0.54, 1.325), ( 0.000, 0.900, 1.315), 32.0, 4.0, -0.8),
+    (315.0,  (-0.58,  0.72, 1.345), (-0.015, 2.080, 1.335), 32.0, 4.5, -0.4),
+    (420.0,  (-0.62,  1.50, 1.250), ( 0.000, 2.250, 1.210), 44.0, 4.0, -0.3),
+    # Shot 2: Exterior 50kV arc (f=495) -> chest X-ray 19Hz neuromuscular firing (f=836) -> deep thorax dissection (f=1076) -> calm SA-node heart (f=1265) -> tighter statue fall (f=1595)
+    (421.0,  (-0.64,  1.46, 1.250), ( 0.000, 2.265, 1.185), 44.0, 4.0,  0.5),
+    (520.0,  (-0.62,  1.48, 1.245), ( 0.000, 2.265, 1.185), 45.0, 4.0,  0.6),
+    (700.0,  (-0.62,  1.56, 1.150), ( 0.005, 2.290, 1.190), 46.0, 4.2, -0.6),
+    (836.0,  (-0.68,  1.62, 1.120), ( 0.005, 2.310, 1.205), 42.0, 4.4, -1.5),
+    (924.0,  (-0.66,  1.46, 1.225), ( 0.005, 2.335, 1.210), 44.0, 4.4, -0.5),
+    (1076.0, (-0.66,  1.46, 1.225), ( 0.005, 2.340, 1.215), 44.0, 4.4, -0.5),
+    (1200.0, (-0.11,  1.72, 1.268), ( 0.024, 2.385, 1.266), 62.0, 4.8,  0.0),
+    (1355.0, (-0.12,  1.72, 1.268), ( 0.024, 2.385, 1.266), 62.0, 4.8,  0.0),
+    (1382.0, (-0.42,  1.86, 1.265), ( 0.015, 2.480, 1.215), 50.0, 4.2,  0.0),
+    (1420.0, (-2.38,  2.10, 1.320), ( 0.000, 2.480, 1.160), 36.0, 4.2,  0.2),
+    (1500.0, (-1.08,  2.42, 1.660), ( 0.000, 3.080, 0.840), 35.0, 4.2,  0.1),
+    (1566.0, (-0.14,  2.76, 1.775), ( 0.005, 3.600, 0.440), 34.4, 4.2, -0.3),
+    (1620.0, (-0.13,  2.78, 1.760), ( 0.005, 3.595, 0.440), 34.6, 4.2, -0.4),
+    (1710.0, (-0.15,  2.78, 1.780), ( 0.005, 3.590, 0.440), 34.2, 4.4, -0.2),
+    (1812.0, (-0.16,  2.76, 1.795), ( 0.005, 3.580, 0.440), 33.8, 4.4,  0.0),
 )
 
 
@@ -291,8 +293,11 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    """Active hero focus AABB per beat for 8-corner 9:16 framing QA (torso-to-face dramatic framing in Beat 4)."""
-    if f <= 160.0: return ((-0.04, -0.10, 1.26), (0.04, 0.14, 1.40))
+    """Active hero focus AABB per beat for 8-corner 9:16 framing QA (unclipped 0165 taser+darts, dramatic 1595 supine)."""
+    if f <= 144.0: return ((-0.035, -0.095, 1.265), (0.035, 0.115, 1.395))
+    if f <= 190.0:
+        dp = dart_poses(f)
+        return ((-0.045, -0.098, dp["lower"][2] - 0.05), (0.045, dp["upper"][1] + 0.03, dp["upper"][2] + 0.05))
     if f <= 420.0:
         dp = dart_poses(f)
         y_mid = dp["upper"][1]

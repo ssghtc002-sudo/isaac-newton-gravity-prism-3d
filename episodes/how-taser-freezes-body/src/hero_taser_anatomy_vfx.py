@@ -8,17 +8,18 @@ import hero_taser_vfx as VFX
 
 
 def build_hero_taser_anatomy_vfx(
-    col: Any, mats: dict[str, Any], local_roots: dict[str, Any], actor_info: dict[str, Any],
+    col: Any, mats: dict[str, Any], local_roots: dict[str, Any],
+    actor_info: dict[str, Any], probe_anchors: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """Assemble Round-2 NIH heart, sculpted striated muscles, costal ribs, motor nerves, fractal lightning & N2 burst."""
+    """Assemble V3 intact Z-Anatomy thorax, surface-locked cyan nerves, golden SA-node, multi-layer arcs & N2 plumes."""
     pivot_root = actor_info["pivot_root"]
     local_roots["vfx"] = pivot_root
     anat = ANAT.build_anatomy(pivot_root, col, mats)
-    vfx = VFX.build_vfx(pivot_root, col, mats)
+    vfx = VFX.build_vfx(pivot_root, col, mats, actor_info=actor_info, probe_anchors=probe_anchors)
     print(
-        f"[Anatomy+VFX] Built Round-3 NIH heart+vessels ({len(anat['heart_meshes'])} meshes @ 72 BPM), "
-        f"{len(anat.get('lungs', []))} NIH lung lobes, {len(anat['muscles'])} organic muscles, "
-        f"{len(anat['ribs'])} solid ribs/sternum, {len(anat['nerves'])} motor nerves, {len(vfx['arcs'])} arc/spark splines & {len(vfx['n2_puffs'])} N2 plumes.",
+        f"[Anatomy+VFX] Built V3 intact thorax ({len(anat['heart_meshes'])} heart/SA meshes @ 72 BPM), "
+        f"{len(anat.get('lungs', []))} lung groups, {len(anat['muscles'])} muscles, "
+        f"{len(anat['nerves'])} surface-locked nerves, {len(vfx['arcs'])} arc/spark splines & {len(vfx['n2_puffs'])} N2 plumes.",
         flush=True,
     )
     return {**anat, **vfx}

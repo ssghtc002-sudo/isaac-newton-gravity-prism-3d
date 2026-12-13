@@ -1,4 +1,4 @@
-"""hero_taser_actor.py — V2.1 Rigged Test Actor, Clean Face/Feet Shrink, Contorted Grimace & Grounded Fall."""
+"""hero_taser_actor.py — V3 Solid Head/Hands (Zero Invisible-Man), Anterior Chest-Only X-Ray (|X|<=0.172), Alert Stance & Welded Probes."""
 from __future__ import annotations
 
 import math
@@ -9,25 +9,21 @@ import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
+import hero_taser_actor_look as ALOOK
 import studio_animation as SA
 import studio_rig_ik as RIK
-import studio_vfx as VFX
 import taser_contract as C
 
 ACTOR_BLENDKIT_ID = "a748124d-1a85-41f8-859f-77b2f457ac05"
 _MHCLO_DIR = Path(__file__).resolve().parents[1] / "assets" / "mhclo"
 
 
-def _set_bsdf(bsdf: Any, pairs: tuple[tuple[str, Any], ...]) -> None:
-    for k, v in pairs:
-        if k in bsdf.inputs: bsdf.inputs[k].default_value = v
-
-
 def _purge_widgets_and_fk_legs(arm: Any) -> int:
     removed = 0
     for obj in list(bpy.data.objects):
         up = obj.name.upper()
-        if up.startswith(("WGT-", "WGT_", "CS_", "WGTS_")) or "WIDGET" in up: bpy.data.objects.remove(obj, do_unlink=True); removed += 1
+        if up.startswith(("WGT-", "WGT_", "CS_", "WGTS_")) or "WIDGET" in up:
+            bpy.data.objects.remove(obj, do_unlink=True); removed += 1
     ad = getattr(arm, "animation_data", None)
     if ad is not None and getattr(ad, "drivers", None):
         for drv in list(ad.drivers):
@@ -48,7 +44,7 @@ def _purge_widgets_and_fk_legs(arm: Any) -> int:
 
 def _load_mhclo_garment(
     mhclo_path: Path, body_obj: Any, arm: Any, col: Any, name: str, mat: Any,
-    normal_inflate_m: float = 0.0, tuck_crown: bool = False, shadow: bool = True,
+    normal_inflate_m: float = 0.0, shadow: bool = True,
 ) -> Any:
     obj_file, scales, mappings, in_v = "", {}, [], False
     for raw in mhclo_path.read_text(encoding="utf-8", errors="ignore").splitlines():
@@ -86,9 +82,6 @@ def _load_mhclo_garment(
         if len(m) == 1 and m[0] < n_base: p = base_vs[m[0]].co.copy()
         elif len(m) == 9 and max(m[0], m[1], m[2]) < n_base: p = base_vs[m[0]].co * m[3] + base_vs[m[1]].co * m[4] + base_vs[m[2]].co * m[5] + Vector((m[6] * sx, -m[8] * sz, m[7] * sy))
         else: p = Vector((rv[0] * sx, -rv[2] * sz, rv[1] * sy))
-        if tuck_crown and p.z > 1.718:
-            u = min(1.0, (p.z - 1.718) / 0.12); ctr = Vector((0.0, -0.028, 1.710)); rel = p - ctr
-            p = ctr + Vector((rel.x * (1.0 - 0.12 * u), rel.y * (1.0 - 0.10 * u), rel.z * (1.0 - 0.14 * u)))
         fitted.append(p)
 
     me = bpy.data.meshes.new(f"{name}_Mesh"); me.materials.append(mat)
@@ -123,124 +116,61 @@ def _load_mhclo_garment(
     return obj
 
 
-def _build_short_hair_mat() -> Any:
-    mat = bpy.data.materials.new("Mat_Actor_ShortHair"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-    out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tex_p = _MHCLO_DIR / "hair_short04" / "short04_diffuse.png"
-    if tex_p.is_file():
-        tex, hsv = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeHueSaturation")
-        tex.image = bpy.data.images.load(str(tex_p), check_existing=True); hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.78, 0.11
-        nt.links.new(tex.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"]); nt.links.new(tex.outputs["Alpha"], bsdf.inputs["Alpha"])
-    else: bsdf.inputs["Base Color"].default_value = (0.015, 0.010, 0.007, 1.0)
-    tc, mp, ns, bp = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeBump"))
-    mp.inputs["Scale"].default_value = (12.0, 12.0, 1.6); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 95.0, 8.0, 0.68
-    bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.36, 0.0008
-    for a, b in ((tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], bp.inputs["Height"]), (bp.outputs["Normal"], bsdf.inputs["Normal"])): nt.links.new(a, b)
-    _set_bsdf(bsdf, (("Roughness", 0.90), ("Specular IOR Level", 0.04), ("Specular Tint", (0.02, 0.015, 0.012, 1.0)), ("Sheen Weight", 0.02), ("Sheen Tint", (0.012, 0.009, 0.007, 1.0)), ("Coat Weight", 0.0)))
-    lp, tr, mx = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    for a, b in ((lp.outputs["Is Shadow Ray"], mx.inputs["Fac"]), (bsdf.outputs["BSDF"], mx.inputs[1]), (tr.outputs["BSDF"], mx.inputs[2]), (mx.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
-    return mat
+def _inject_cutaway_xray(
+    obj: Any, pivot_root: Any, xc: float, zc: float, rx: float, rz: float, y_cut: float,
+    backface_z_min: float = 0.985, pow_n: float = 3.2, attr_name: str = "", slot_indices: tuple[int, ...] | None = None,
+) -> list[Any]:
+    """Anatomical super-ellipse oval cutaway X-ray gated by per-vertex attribute & slot index (ZERO sleeve/hem leak!)."""
+    patched: list[Any] = []
+    for si, slot in enumerate(obj.material_slots):
+        if slot_indices is not None and si not in slot_indices: continue
+        mat = slot.material
+        if not mat or not mat.use_nodes: continue
+        if mat.users > 1: mat = slot.material = mat.copy()
+        nt = mat.node_tree
+        out = next((n for n in nt.nodes if n.type == "OUTPUT_MATERIAL" and n.inputs["Surface"].is_linked), None)
+        if out is None: continue
+        orig_sock = out.inputs["Surface"].links[0].from_socket; nt.links.remove(out.inputs["Surface"].links[0])
 
+        tc = nt.nodes.new("ShaderNodeTexCoord"); tc.object = pivot_root
+        sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+        von = nt.nodes.new("ShaderNodeValue"); von.name = "XRayEnable"; von.outputs[0].default_value = 0.0
+        geom = nt.nodes.new("ShaderNodeNewGeometry")
 
-def _build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual: bool) -> tuple[Any, Any]:
-    def _rad(nt: Any) -> tuple[Any, Any]:
-        tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
-        nt.links.new(tc.outputs["Object"], sep.inputs["Vector"]); xs = sep.outputs["X"]
-        if dual: ax = nt.nodes.new("ShaderNodeMath"); ax.operation = "ABSOLUTE"; nt.links.new(xs, ax.inputs[0]); xs = ax.outputs["Value"]
-        dx, dy, dz = (nt.nodes.new("ShaderNodeMath") for _ in range(3))
-        for n, v, s in ((dx, abs(cx) if dual else cx, xs), (dy, cy, sep.outputs["Y"]), (dz, cz, sep.outputs["Z"])):
-            n.operation, n.inputs[1].default_value = "SUBTRACT", v; nt.links.new(s, n.inputs[0])
-        mx, mz, add, sq, dv = (nt.nodes.new("ShaderNodeMath") for _ in range(5))
-        for n, op in ((mx, "MULTIPLY"), (mz, "MULTIPLY"), (add, "ADD"), (sq, "SQRT"), (dv, "DIVIDE")): n.operation = op
-        dv.inputs[1].default_value = max(1e-4, r_ir)
-        for a, b in ((dx.outputs[0], mx.inputs[0]), (dx.outputs[0], mx.inputs[1]), (dz.outputs[0], mz.inputs[0]), (dz.outputs[0], mz.inputs[1]), (mx.outputs[0], add.inputs[0]), (mz.outputs[0], add.inputs[1]), (add.outputs[0], sq.inputs[0]), (sq.outputs[0], dv.inputs[0])):
-            nt.links.new(a, b)
-        return dv.outputs[0], dy.outputs[0]
+        def _mr(src: Any, f0: float, f1: float, t0: float, t1: float) -> Any:
+            n = nt.nodes.new("ShaderNodeMapRange"); n.clamp, n.interpolation_type = True, "SMOOTHSTEP"
+            n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = f0, f1
+            n.inputs["To Min"].default_value, n.inputs["To Max"].default_value = t0, t1
+            nt.links.new(src, n.inputs["Value"]); return n.outputs["Result"]
 
-    m_ir = bpy.data.materials.new(f"Mat_EyeIris_{tag}"); m_ir.use_nodes = True; nt = m_ir.node_tree; nt.nodes.clear()
-    out, bsdf, lp, tr, mx, ramp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeLightPath", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValToRGB"))
-    dn, _ = _rad(nt); cr = ramp.color_ramp
-    cr.elements[0].position, cr.elements[0].color = 0.34, (0.001, 0.001, 0.001, 1.0)
-    cr.elements[1].position, cr.elements[1].color = 0.41, (0.088, 0.042, 0.014, 1.0)
-    cr.elements.new(0.84).color = (0.010, 0.005, 0.002, 1.0)
-    _set_bsdf(bsdf, (("Roughness", 0.22), ("Specular IOR Level", 0.38), ("Coat Weight", 0.0), ("Emission Color", (0.055, 0.026, 0.009, 1.0)), ("Emission Strength", 0.018)))
-    for a, b in ((dn, ramp.inputs["Fac"]), (ramp.outputs["Color"], bsdf.inputs["Base Color"]), (lp.outputs["Is Shadow Ray"], mx.inputs["Fac"]), (bsdf.outputs["BSDF"], mx.inputs[1]), (tr.outputs["BSDF"], mx.inputs[2]), (mx.outputs["Shader"], out.inputs["Surface"])):
-        nt.links.new(a, b)
+        def _op(op: str, a: Any, b: Any = None, bv: float | None = None, cl: bool = True) -> Any:
+            m = nt.nodes.new("ShaderNodeMath"); m.operation, m.use_clamp = op, cl
+            nt.links.new(a, m.inputs[0])
+            if b is not None: nt.links.new(b, m.inputs[1])
+            elif bv is not None: m.inputs[1].default_value = bv
+            return m.outputs[0]
 
-    m_sc = bpy.data.materials.new(f"Mat_EyeSclera_{tag}"); m_sc.use_nodes = True; nt2 = m_sc.node_tree; nt2.nodes.clear()
-    out2, bsdf2, tr2, gls2, lp2, lw2, mx_c, mx_sc, mx_sh, mr = (nt2.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeLightPath", "ShaderNodeLayerWeight", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeMapRange"))
-    d2, y2 = _rad(nt2)
-    mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 1.04, 1.15, 1.0, 0.0
-    lty, mulc, mulf = (nt2.nodes.new("ShaderNodeMath") for _ in range(3))
-    lty.operation, lty.inputs[1].default_value = "LESS_THAN", 0.008; mulc.operation, mulc.use_clamp = "MULTIPLY", True; mulf.operation, mulf.use_clamp, mulf.inputs[1].default_value = "MULTIPLY", True, 0.16
-    lw2.inputs["Blend"].default_value, gls2.inputs["Roughness"].default_value = 0.20, 0.015
-    _set_bsdf(bsdf2, (("Base Color", (0.93, 0.90, 0.86, 1.0)), ("Roughness", 0.16), ("Coat Weight", 0.45), ("Coat Roughness", 0.03), ("Emission Color", (0.93, 0.90, 0.86, 1.0)), ("Emission Strength", 0.022)))
-    for a, b in ((d2, mr.inputs["Value"]), (y2, lty.inputs[0]), (mr.outputs["Result"], mulc.inputs[0]), (lty.outputs[0], mulc.inputs[1]), (lw2.outputs["Fresnel"], mulf.inputs[0]), (mulf.outputs[0], mx_c.inputs["Fac"]), (tr2.outputs["BSDF"], mx_c.inputs[1]), (gls2.outputs["BSDF"], mx_c.inputs[2]), (mulc.outputs[0], mx_sc.inputs["Fac"]), (bsdf2.outputs["BSDF"], mx_sc.inputs[1]), (mx_c.outputs["Shader"], mx_sc.inputs[2]), (lp2.outputs["Is Shadow Ray"], mx_sh.inputs["Fac"]), (mx_sc.outputs["Shader"], mx_sh.inputs[1]), (tr2.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out2.inputs["Surface"])):
-        nt2.links.new(a, b)
-    return m_ir, m_sc
+        nx = _op("DIVIDE", _op("ABSOLUTE", _op("SUBTRACT", sep.outputs["X"], bv=xc, cl=False), cl=False), bv=max(1e-4, rx), cl=False)
+        nz = _op("DIVIDE", _op("ABSOLUTE", _op("SUBTRACT", sep.outputs["Z"], bv=zc, cl=False), cl=False), bv=max(1e-4, rz), cl=False)
+        oval_m = _mr(_op("ADD", _op("POWER", nx, bv=pow_n, cl=False), _op("POWER", nz, bv=pow_n, cl=False), cl=False), 0.72, 1.00, 1.0, 0.0)
+        mx_y = _mr(sep.outputs["Y"], y_cut - 0.016, y_cut, 1.0, 0.0)
+        front_m = _op("MULTIPLY", oval_m, mx_y)
+        bf_m = _op("MULTIPLY", geom.outputs["Backfacing"], _mr(sep.outputs["Z"], backface_z_min - 0.008, backface_z_min + 0.004, 0.0, 1.0))
+        raw_m = _op("MAXIMUM", front_m, bf_m)
+        if attr_name:
+            at = nt.nodes.new("ShaderNodeAttribute"); at.attribute_name = attr_name
+            raw_m = _op("MULTIPLY", raw_m, at.outputs["Fac"])
+        mask = _op("MULTIPLY", raw_m, von.outputs[0])
 
-
-def _grade_skin_eyes_and_shrink(meshes: list[Any], body_obj: Any) -> list[Any]:
-    kept: list[Any] = []
-    for obj in list(meshes):
-        if any(k in obj.name.lower() for k in ("suit", "afro", "hair", "dread", "wig", "shoes04")):
-            md = obj.data if obj.type == "MESH" else None; bpy.data.objects.remove(obj, do_unlink=True)
-            if md is not None and md.users == 0: bpy.data.meshes.remove(md)
-        else: kept.append(obj)
-    if body_obj is not None and body_obj.type == "MESH":
-        for mod in list(body_obj.modifiers):
-            if mod.type == "MASK" and ("suit" in mod.name.lower() or "shoes" in mod.name.lower()): body_obj.modifiers.remove(mod)
-        while len(body_obj.data.materials) > 1: body_obj.data.materials.pop()
-        for p in body_obj.data.polygons: p.material_index = 0
-        body_obj.data.update()
-        if body_obj.material_slots and body_obj.material_slots[0].material:
-            mat = body_obj.material_slots[0].material = body_obj.material_slots[0].material.copy()
-            nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is not None:
-                bc = bsdf.inputs["Base Color"]
-                if bc.is_linked:
-                    src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
-                    gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value, hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.10, 0.503, 0.96, 0.80
-                    nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-                tc, pore, bp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
-                pore.inputs["Scale"].default_value, pore.inputs["Detail"].default_value, bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 1750.0, 8.0, 0.044, 0.00035
-                nt.links.new(tc.outputs["Object"], pore.inputs["Vector"]); nt.links.new(pore.outputs["Fac"], bp.inputs["Height"])
-                for lk in list(bsdf.inputs["Normal"].links): nt.links.remove(lk)
-                nt.links.new(bp.outputs["Normal"], bsdf.inputs["Normal"])
-                for sk in ("Roughness", "Specular IOR Level", "Specular", "Coat Weight", "Clearcoat"):
-                    if sk in bsdf.inputs:
-                        for lk in list(bsdf.inputs[sk].links): nt.links.remove(lk)
-                _set_bsdf(bsdf, (("Roughness", 0.56), ("Specular IOR Level", 0.22), ("Coat Weight", 0.0), ("Subsurface Weight", 0.24), ("Subsurface Scale", 0.005), ("Subsurface Radius", (1.0, 0.35, 0.20))))
-                if hasattr(bsdf, "subsurface_method"): bsdf.subsurface_method = "RANDOM_WALK_SKIN"
-        vg = body_obj.vertex_groups.get("Mask_UnderJacket") or body_obj.vertex_groups.new(name="Mask_UnderJacket")
-        vg.add([v.index for v in body_obj.data.vertices if (0.85 <= v.co.z <= 1.545 and (abs(v.co.x) < 0.38 or v.co.z > 1.24)) or v.co.z < 0.112], 1.0, "REPLACE")
-        mk = body_obj.modifiers.new("Mask_UnderJacket", "MASK"); mk.vertex_group, mk.invert_vertex_group = vg.name, True
-        RIK.apply_underclothes_shrink(body_obj, strength=-0.018)
-        if (vg_sh := body_obj.vertex_groups.get("UnderClothes_Shrink")) is not None:
-            vg_sh.remove([v.index for v in body_obj.data.vertices if v.co.z > 1.535])
-        vg_ft = body_obj.vertex_groups.new(name="Shrink_Feet")
-        vg_ft.add([v.index for v in body_obj.data.vertices if v.co.z < 0.168], 1.0, "REPLACE")
-        m_ft = body_obj.modifiers.new("Shrink_Feet", "DISPLACE"); m_ft.vertex_group, m_ft.strength, m_ft.mid_level = vg_ft.name, -0.015, 0.0
-        arm_i = next((i for i, m in enumerate(body_obj.modifiers) if m.type == "ARMATURE"), None)
-        if arm_i is not None: body_obj.modifiers.move(len(body_obj.modifiers) - 1, arm_i)
-    for obj in kept:
-        low = obj.name.lower()
-        if "teeth" in low and obj.type == "MESH":
-            for v in obj.data.vertices: v.co.y += 0.0028
-            obj.data.update()
-        elif "eyelash" in low: obj.visible_shadow = False
-        elif "default simple" in low:
-            obj.visible_shadow = False
-            for m in obj.modifiers:
-                if m.type == "MASK": m.show_render = m.show_viewport = False
-            me = obj.data; s0 = [me.vertices[vi].co for p in me.polygons if p.material_index == 0 for vi in p.vertices]
-            if not s0: continue
-            dual = (min(p.x for p in s0) < -0.005 and max(p.x for p in s0) > 0.005); cl = [p for p in s0 if p.x > 0.0] if dual else s0
-            cx, cy, cz = 0.5 * (min(p.x for p in cl) + max(p.x for p in cl)), 0.5 * (min(p.y for p in cl) + max(p.y for p in cl)), 0.5 * (min(p.z for p in cl) + max(p.z for p in cl))
-            m_ir, m_sc = _build_eye_mats(obj.name, cx, cy, cz, max(0.006, 0.5 * (max(p.x for p in cl) - min(p.x for p in cl))), dual)
-            if len(me.materials) >= 2: me.materials[0], me.materials[1] = m_ir, m_sc
-    return kept
+        tr = nt.nodes.new("ShaderNodeBsdfTransparent"); tr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
+        mix_x = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(mask, mix_x.inputs["Fac"]); nt.links.new(orig_sock, mix_x.inputs[1]); nt.links.new(tr.outputs["BSDF"], mix_x.inputs[2])
+        lp = nt.nodes.new("ShaderNodeLightPath"); mix_s = nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(_op("MULTIPLY", mask, lp.outputs["Is Shadow Ray"]), mix_s.inputs["Fac"])
+        nt.links.new(mix_x.outputs["Shader"], mix_s.inputs[1]); nt.links.new(tr.outputs["BSDF"], mix_s.inputs[2])
+        nt.links.new(mix_s.outputs["Shader"], out.inputs["Surface"])
+        patched.append(mat)
+    return patched
 
 
 def _rot(arm: Any, bname: str, rx: float, ry: float, rz: float, f: int) -> None:
@@ -251,50 +181,83 @@ def _rot(arm: Any, bname: str, rx: float, ry: float, rz: float, f: int) -> None:
     else: pb.rotation_euler = eul; pb.keyframe_insert("rotation_euler", frame=f)
 
 
+def _curl_fingers_rigify(arm: Any, tet: float, rel: float, f: int) -> None:
+    """Natural relaxed hand curve (0315) -> clenched 19Hz tetany fists (0495..1595) -> relaxed release."""
+    f_sy = C.clamp(0.88 - 0.32 * tet + 0.09 * rel, 0.54, 0.96)
+    t_sy = C.clamp(0.93 - 0.17 * tet + 0.05 * rel, 0.72, 0.98)
+    base_rx, thumb_rx = 6.0 + 22.0 * tet - 5.0 * rel, 5.0 + 17.0 * tet - 4.0 * rel
+    for s, sgn in (("L", 1.0), ("R", -1.0)):
+        pb_t = arm.pose.bones.get(f"thumb.01_master.{s}")
+        if pb_t is not None:
+            pb_t.scale = (1.0, t_sy, 1.0); pb_t.keyframe_insert("scale", frame=f)
+            _rot(arm, pb_t.name, thumb_rx, 0.0, -10.0 * sgn * (0.4 + 0.6 * tet), f)
+        for gi, grp in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")):
+            pb_f = arm.pose.bones.get(f"{grp}.01_master.{s}")
+            if pb_f is not None:
+                pb_f.scale = (1.0, max(0.52, f_sy - 0.022 * gi), 1.0); pb_f.keyframe_insert("scale", frame=f)
+                _rot(arm, pb_f.name, base_rx + 2.2 * gi, 0.0, 0.0, f)
+
+
 def _animate_actor_pose_and_fall(arm: Any, pivot_root: Any) -> None:
-    """Alert -Y gaze stance -> 19Hz lock-up -> intense grimacing tetany & clenched fists on mat -> unlock."""
+    """Natural open-elbow alert ready stance (0315) -> 19Hz lock-up -> supine fall with visible pain-squint irises (1595)."""
     RIK.force_rigify_fk_arms(arm)
     for f in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES, base_step=12, dense_windows=((1484, 1624),)):
         ff = float(f); ox, oy, oz = C.dummy_pivot_offset(ff)
         pivot_root.location, pivot_root.rotation_euler = (ox, C.DUMMY_STAND_Y + oy, C.LAB_FLOOR_Z + oz), Euler((-math.radians(C.dummy_tip_angle_deg(ff)), 0.0, 0.0), "XYZ")
         pivot_root.keyframe_insert("location", frame=f); pivot_root.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(pivot_root, interp="LINEAR", data_paths=("location", "rotation_euler"))
-    pose_frames = sorted({1, 210, 255, 290, 315, 365, 418, 426, 450, 924, 1062, 1214, 1624, 1668, 1710, 1764, C.TOTAL_FRAMES} | set(range(476, 921, 3)) | set(range(1402, 1609, 3)))
+    pose_frames = sorted({1, 210, 255, 290, 315, 365, 418, 426, 450, 740, 836, 924, 1062, 1214, 1624, 1668, 1710, 1764, C.TOTAL_FRAMES} | set(range(476, 921, 3)) | set(range(1402, 1609, 3)))
     for f in pose_frames:
         ff = float(f); jolt = C.smoothstep(420.0, 444.0, ff) * (1.0 - C.smoothstep(1608.0, 1664.0, ff))
         anticip = C.smoothstep(255.0, 308.0, ff) * (1.0 - C.smoothstep(418.0, 426.0, ff))
         pre, tet, rel, sup = 1.0 - C.smoothstep(418.0, 440.0, ff), C.muscle_tetany_factor(ff), C.dummy_relax_factor(ff), C.smoothstep(1520.0, 1566.0, ff)
-        sup_lock = sup * tet * (1.0 - rel)
+        sup_lock, dissect = sup * tet * (1.0 - rel), C.smoothstep(916.0, 944.0, ff) * (1.0 - C.smoothstep(1168.0, 1188.0, ff))
         shud = (math.sin(ff * 2.02) * max(C.arc_50kv_intensity(ff), 0.45 + 0.55 * C.pulse_19hz_wave(ff)) * jolt) if (476 <= f <= 1608) else 0.0
-        u_rx_l = 4.0 * pre + 9.0 * tet + 8.5 * sup_lock - 10.0 * sup * rel
-        u_rx_r = 2.5 * pre + 9.0 * tet + 8.5 * sup_lock - 10.0 * sup * rel
-        u_ry = 4.0 * pre + 11.5 * tet - 6.0 * sup * rel
-        u_rz_l, u_rz_r = 36.0 * pre + 29.5 * (1.0 - pre) + 8.0 * tet + 5.5 * sup_lock - 8.0 * rel, 37.5 * pre + 29.5 * (1.0 - pre) + 8.0 * tet + 5.5 * sup_lock - 8.0 * rel
-        f_rx_l, f_rx_r = -20.0 * pre - 48.0 * tet - 14.0 * sup_lock + 28.0 * rel, -22.5 * pre - 48.0 * tet - 14.0 * sup_lock + 28.0 * rel
+        # Open-elbow athletic alert ready stance in 0315 (relaxed shoulders, asymmetric alert forearms, hands clear above subtitles)
+        u_rx_l = 5.0 * pre + 9.0 * tet + 7.5 * sup_lock - 8.5 * sup * rel
+        u_rx_r = 9.0 * pre + 9.0 * tet + 7.5 * sup_lock - 8.5 * sup * rel
+        u_ry_l = -20.0 * pre + 10.0 * tet - 5.0 * sup * rel
+        u_ry_r = 18.0 * pre - 10.0 * tet + 5.0 * sup * rel
+        u_rz_l = 25.0 * pre + 33.0 * (1.0 - pre) + 7.0 * tet - 9.0 * dissect + 4.5 * sup_lock - 7.0 * rel
+        u_rz_r = 27.0 * pre + 33.0 * (1.0 - pre) + 7.0 * tet + 4.5 * sup_lock - 7.0 * rel
+        f_rx_l = 28.0 * pre - 42.0 * tet - 10.0 * sup_lock + 24.0 * rel
+        f_rx_r = 22.0 * pre - 42.0 * tet - 10.0 * sup_lock + 24.0 * rel
         for bn, rx, ry, rz in (
-            ("shoulder.L", -2.5 * pre + 5.5 * tet + 1.6 * shud - 2.5 * rel, 0.0, -3.5 * pre - 3.5 * tet + 2.5 * rel), ("shoulder.R", -2.5 * pre + 5.5 * tet - 1.6 * shud - 2.5 * rel, 0.0, 3.5 * pre + 3.5 * tet - 2.5 * rel),
-            ("upper_arm_fk.L", u_rx_l + 2.4 * shud, u_ry + 1.4 * shud, -u_rz_l), ("upper_arm_fk.R", u_rx_r - 2.4 * shud, -u_ry - 1.4 * shud, u_rz_r),
-            ("forearm_fk.L", f_rx_l + 2.2 * shud, -7.5 * tet, 0.0), ("forearm_fk.R", f_rx_r - 2.2 * shud, 7.5 * tet, 0.0),
-            ("chest", -2.8 * jolt - 2.6 * tet + 1.2 * shud + 1.5 * rel, 0.6 * shud, 0.8 * pre), ("neck", 4.5 * anticip - 2.2 * jolt + 10.0 * sup_lock + 1.6 * shud + 1.5 * rel, -3.5 * anticip - 4.5 * sup_lock + 1.0 * shud, 0.0),
-            ("head", 7.5 * anticip - 2.6 * jolt + 12.5 * sup_lock + 2.2 * shud + 2.0 * rel, -4.5 * anticip - 6.5 * sup_lock + 1.2 * shud, -2.5 * rel),
-            ("thigh_fk.L", -1.2 * tet + 4.4 * sup - 2.0 * rel, -4.5 * rel, -4.5 * rel), ("thigh_fk.R", -1.2 * tet + 4.4 * sup - 2.0 * rel, 4.5 * rel, 4.5 * rel),
-            ("shin_fk.L", 1.2 - 1.2 * sup + 3.5 * rel, 0.0, 0.0), ("shin_fk.R", 1.2 - 1.2 * sup + 3.0 * rel, 0.0, 0.0), ("foot_fk.L", 4.0 * sup + 4.0 * rel, 0.0, 0.0), ("foot_fk.R", 4.0 * sup + 4.0 * rel, 0.0, 0.0),
+            ("shoulder.L", -3.0 * pre + 4.5 * tet + 1.4 * shud - 2.5 * rel, 0.0, -3.0 * pre - 3.0 * tet + 3.5 * dissect + 2.5 * rel),
+            ("shoulder.R", -2.5 * pre + 4.5 * tet - 1.4 * shud - 2.5 * rel, 0.0, 3.0 * pre + 3.0 * tet - 2.5 * rel),
+            ("upper_arm_fk.L", u_rx_l + 2.0 * shud, u_ry_l + 1.2 * shud, -u_rz_l),
+            ("upper_arm_fk.R", u_rx_r - 2.0 * shud, u_ry_r - 1.2 * shud, u_rz_r),
+            ("forearm_fk.L", f_rx_l + 1.8 * shud, -6.0 * tet, 0.0),
+            ("forearm_fk.R", f_rx_r - 1.8 * shud, 6.0 * tet, 0.0),
+            ("hand_fk.L", 2.0 * pre + 9.0 * tet - 5.0 * rel, -8.0 * pre, -6.0 * pre),
+            ("hand_fk.R", 2.0 * pre + 9.0 * tet - 5.0 * rel, 8.0 * pre, 6.0 * pre),
+            ("chest", 1.8 * pre - 1.4 * jolt - 1.2 * tet + 1.0 * shud + 1.2 * rel, 0.5 * shud, 6.0 * pre),
+            ("neck", 2.5 * anticip - 1.8 * jolt * (1.0 - sup_lock) + 6.0 * sup_lock + 1.2 * shud + 1.5 * rel, -5.0 * anticip - 2.0 * sup_lock + 0.8 * shud, 0.0),
+            ("head", 4.0 * anticip - 2.0 * jolt * (1.0 - sup_lock) + 8.0 * sup_lock + 1.4 * shud + 2.0 * rel, -8.5 * anticip - 2.5 * sup_lock + 1.0 * shud, -2.0 * rel),
+            ("thigh_fk.L", -5.5 * pre - 1.0 * tet + 4.0 * sup - 2.0 * rel, -4.0 * rel, -4.5 * pre - 4.0 * rel),
+            ("thigh_fk.R", 2.5 * pre - 1.0 * tet + 4.0 * sup - 2.0 * rel, 4.0 * rel, 4.0 * pre + 4.0 * rel),
+            ("shin_fk.L", 6.5 * pre + 1.2 - 1.0 * sup + 3.5 * rel, 0.0, 0.0),
+            ("shin_fk.R", 3.0 * pre + 1.2 - 1.0 * sup + 3.0 * rel, 0.0, 0.0),
+            ("foot_fk.L", -1.5 * pre + 4.0 * sup + 4.0 * rel, 0.0, 0.0),
+            ("foot_fk.R", -1.0 * pre + 4.0 * sup + 4.0 * rel, 0.0, 0.0),
         ): _rot(arm, bn, rx, ry, rz, f)
         if jolt > 0.25:
-            RIK.apply_calibrated_face_preset(arm, "pain_wince", intensity=1.15 * jolt, frame=f, rig_type="rigify")
-            jaw_d = (6.6 + 1.3 * abs(shud)) if (476 <= f <= 1608) else (3.8 * jolt)
+            RIK.apply_calibrated_face_preset(arm, "pain_wince", intensity=0.82 * jolt, frame=f, rig_type="rigify")
+            jaw_d = (7.8 * sup_lock + 3.0 * (1.0 - sup_lock) + 0.5 * abs(shud)) if (476 <= f <= 1608) else (2.4 * jolt)
             if "jaw_master" in arm.pose.bones:
                 pb_j = arm.pose.bones["jaw_master"]; pb_j.rotation_mode, pb_j.rotation_euler = "XYZ", (math.radians(jaw_d), 0.0, 0.0); pb_j.keyframe_insert("rotation_euler", frame=f)
-            for b, dx, dy, dz in (("lid.T.L.002", 0.0, 0.0, -0.0018 * jolt), ("lid.T.R.002", 0.0, 0.0, -0.0018 * jolt), ("lid.B.L.002", 0.0, 0.0, 0.0024 * jolt), ("lid.B.R.002", 0.0, 0.0, 0.0024 * jolt), ("brow.B.L.001", -0.0032 * jolt, 0.0, -0.0046 * jolt), ("brow.B.R.001", 0.0032 * jolt, 0.0, -0.0046 * jolt), ("cheek.T.L.001", 0.0, 0.0, 0.0048 * jolt), ("cheek.T.R.001", 0.0, 0.0, 0.0048 * jolt), ("lip_end.L.001", 0.0062 * jolt, 0.0034 * jolt, -0.0014 * jolt), ("lip_end.R.001", -0.0062 * jolt, 0.0034 * jolt, -0.0014 * jolt), ("lip.T", 0.0, 0.0, 0.0020 * jolt), ("eye_common", -0.012 * sup_lock, 0.0, -0.018 * sup_lock)):
-                RIK._set_char_loc(arm, b, dx, dy, dz, f)
+            lt_dz, lb_dz = (0.0046 * sup_lock - 0.0012 * (1.0 - sup_lock)) * jolt, (-0.0042 * sup_lock + 0.0018 * (1.0 - sup_lock)) * jolt
+            c_dx, c_dz = (0.0038 + 0.0038 * sup_lock) * jolt, (-0.0022 - 0.0012 * sup_lock) * jolt
+            bf_z, bf_x = (-0.0052 - 0.0020 * sup_lock) * jolt, (0.0034 + 0.0014 * sup_lock) * jolt
+            f_locs: list[tuple[str, float, float, float]] = [("lip.T", 0.0, 0.0, (0.0014 + 0.0044 * sup_lock) * jolt), ("lip.B", 0.0, 0.0, (-0.0020 - 0.0048 * sup_lock) * jolt), ("eye_common", -0.001 * sup_lock, 0.0, -0.040 * sup_lock)]
+            for s, sg in (("L", 1.0), ("R", -1.0)):
+                f_locs.extend(((f"lid.T.{s}.001", 0.0, 0.0, lt_dz * 0.85), (f"lid.T.{s}.002", 0.0, 0.0, lt_dz), (f"lid.T.{s}.003", 0.0, 0.0, lt_dz * 0.85), (f"lid.B.{s}.001", 0.0, 0.0, lb_dz * 0.85), (f"lid.B.{s}.002", 0.0, 0.0, lb_dz), (f"lid.B.{s}.003", 0.0, 0.0, lb_dz * 0.85), (f"brow.T.{s}.003", -sg * bf_x, 0.0, bf_z), (f"brow.T.{s}.002", -sg * bf_x * 0.4, 0.0, bf_z * 0.35), (f"brow.B.{s}.003", -sg * bf_x, 0.0, bf_z * 0.9), (f"brow.B.{s}.004", -sg * bf_x * 0.9, 0.0, bf_z), (f"cheek.T.{s}.001", 0.0, 0.0, 0.0005 * jolt), (f"nose.{s}.001", 0.0, 0.0, 0.0024 * jolt), (f"lip_end.{s}.001", sg * c_dx, 0.0, c_dz), (f"lip.{s}", sg * c_dx * 0.7, 0.0, c_dz * 0.6), (f"lip.T.{s}.001", 0.0, 0.0, 0.0050 * sup_lock), (f"lip.B.{s}.001", 0.0, 0.0, (-0.0020 - 0.0040 * sup_lock) * jolt)))
+            for b, dx, dy, dz in f_locs: RIK._set_char_loc(arm, b, dx, dy, dz, f)
         else:
-            RIK.apply_calibrated_face_preset(arm, "shock_gasp", intensity=0.58 * anticip, frame=f, rig_type="rigify")
-            for b, dx, dy, dz in (("eye_common", -0.012 * anticip, 0.0, -0.048 * anticip), ("brow.T.L.001", 0.0, 0.0, 0.0048 * anticip), ("brow.T.R.001", 0.0, 0.0, 0.0048 * anticip), ("lid.T.L.002", 0.0, 0.0, 0.0018 * anticip), ("lid.T.R.002", 0.0, 0.0, 0.0018 * anticip), ("lip_end.L.001", 0.0028 * anticip, 0.0012 * anticip, 0.0), ("lip_end.R.001", -0.0028 * anticip, 0.0012 * anticip, 0.0)):
+            RIK.apply_calibrated_face_preset(arm, "shock_gasp", intensity=0.45 * anticip, frame=f, rig_type="rigify")
+            for b, dx, dy, dz in (("eye_common", -0.008 * anticip, 0.0, 0.010 * anticip), ("brow.T.L.001", 0.0, 0.0, 0.0042 * anticip), ("brow.T.R.001", 0.0, 0.0, 0.0042 * anticip), ("lid.T.L.002", 0.0, 0.0, 0.0016 * anticip), ("lid.T.R.002", 0.0, 0.0, 0.0016 * anticip), ("lip_end.L.001", 0.0022 * anticip, 0.0008 * anticip, 0.0), ("lip_end.R.001", -0.0022 * anticip, 0.0008 * anticip, 0.0)):
                 RIK._set_char_loc(arm, b, dx, dy, dz, f)
-        f_curl, t_curl = 32.0 + 64.0 * tet - 30.0 * rel, 20.0 + 50.0 * tet - 18.0 * rel
-        for s in ("L", "R"):
-            _rot(arm, f"thumb.01_master.{s}", t_curl, 0.0, 0.0, f)
-            for gi, grp in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")): _rot(arm, f"{grp}.01_master.{s}", f_curl + 3.6 * gi, 0.0, 0.0, f)
+        _curl_fingers_rigify(arm, tet, rel, f)
     ad = getattr(arm, "animation_data", None)
     if ad is not None and ad.action is not None:
         for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
@@ -307,7 +270,7 @@ def _eval_min_z(obj: Any) -> float:
 
 
 def build_hero_taser_actor(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Blendkit Rigify test actor, slim deep-indigo .mhclo wardrobe, zero-ghost X-ray & grounded statue fall."""
+    """Assemble V6 actor: sleeve-immune oval X-ray cutaway, flush welded jeans crotch (zero gusset box) & pain grimace."""
     pivot_root = local_roots.get("dummy") or bpy.data.objects.new("Dummy_Pivot_Root", None)
     if pivot_root.name not in col.objects: col.objects.link(pivot_root)
     pivot_root.location, pivot_root.rotation_mode = (0.0, C.DUMMY_STAND_Y, C.LAB_FLOOR_Z), "XYZ"
@@ -319,31 +282,67 @@ def build_hero_taser_actor(col: Any, mats: dict[str, Any], local_roots: dict[str
     meshes = [o for o in actor_root.children_recursive if o.type == "MESH"]
     if arm is None: raise RuntimeError("Blendkit Rigify actor import produced no armature!")
     purged, body_obj = _purge_widgets_and_fk_legs(arm), next((o for o in meshes if o.name.lower() == "human"), None)
-    meshes = _grade_skin_eyes_and_shrink(meshes, body_obj)
-    jacket = _load_mhclo_garment(_MHCLO_DIR / "jacket_denim" / "elvs_emt_uniform_jacket_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_DenimJacket", mats["denim_jacket"], normal_inflate_m=-0.0025)
-    for v in jacket.data.vertices:
-        if 1.02 <= v.co.z <= 1.54 and abs(v.co.x) < 0.28: v.co.x *= 0.92; v.co.y *= 0.93
-    jacket.data.update(); jeans = _load_mhclo_garment(_MHCLO_DIR / "pants_jeans" / "punkduck_male_classic_jeans.mhclo", body_obj, arm, col, "Dummy_MHCLO_DenimJeans", mats["denim_jeans"], normal_inflate_m=0.0012)
+    meshes = ALOOK.grade_skin_eyes_and_shrink(meshes, body_obj, arm, col)
+
+    shirt = _load_mhclo_garment(_MHCLO_DIR / "shirt_fitted" / "shirt_fitted.mhclo", body_obj, arm, col, "Dummy_MHCLO_FittedShirt", mats["denim_jacket"], normal_inflate_m=0.0028)
+    for v in shirt.data.vertices:
+        if v.co.z < 1.065 and abs(v.co.x) < 0.24:
+            fl = C.smoothstep(1.065, 0.965, v.co.z)
+            v.co.x += (0.0022 * fl if v.co.x >= 0.0 else -0.0022 * fl)
+            if v.co.y < 0.02: v.co.y -= 0.0018 * fl
+    shirt.data.update()
+    ALOOK.setup_shirt_xray_slots(shirt)
+    wld_s = shirt.modifiers.new("WeldChestSlit", "WELD"); wld_s.merge_threshold = 0.0028
+    sub_s = shirt.modifiers.new("SmoothShirt", "SUBSURF"); sub_s.levels, sub_s.render_levels = 1, 1
+    sol_s = shirt.modifiers.new("ClothThick", "SOLIDIFY"); sol_s.thickness, sol_s.offset = 0.0022, 1.0
+
+    jeans = _load_mhclo_garment(_MHCLO_DIR / "pants_jeans" / "punkduck_male_classic_jeans.mhclo", body_obj, arm, col, "Dummy_MHCLO_DenimJeans", mats["denim_jeans"], normal_inflate_m=0.0014)
+    ALOOK.weld_jeans_crotch_flush(jeans)
+    vg_jw, vg_jc, vg_cw = jeans.vertex_groups.new(name="Jeans_WaistShrink"), jeans.vertex_groups.new(name="Jeans_CrotchSmooth"), jeans.vertex_groups.new(name="Jeans_CrotchWeld")
     for v in jeans.data.vertices:
-        if v.co.z > 0.86 and v.co.y < 0.0: v.co.y += 0.014
-    jeans.data.update(); boots = _load_mhclo_garment(_MHCLO_DIR / "boots_ankle" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_Boots", mats["boot_leather"], normal_inflate_m=0.0018)
-    hair = _load_mhclo_garment(_MHCLO_DIR / "hair_short04" / "short04.mhclo", body_obj, arm, col, "Dummy_MHCLO_ShortHair", _build_short_hair_mat(), tuck_crown=False, shadow=False); garments = [jacket, jeans, boots, hair]; meshes.extend(garments)
+        if v.co.z > 0.945:
+            wt = C.smoothstep(0.945, 1.005, v.co.z); vg_jw.add([v.index], wt, "REPLACE")
+            v.co.x *= (1.0 - 0.04 * wt)
+            if v.co.y < 0.02: v.co.y += 0.005 * wt
+        if abs(v.co.x) < 0.075 and 0.720 < v.co.z < 0.935:
+            vg_cw.add([v.index], 1.0, "REPLACE")
+        if abs(v.co.x) < 0.068 and 0.760 < v.co.z < 0.955 and v.co.y < 0.085:
+            cw = math.exp(-((v.co.x / 0.038) ** 2)) * C.smoothstep(0.760, 0.835, v.co.z) * C.smoothstep(0.955, 0.885, v.co.z)
+            if v.co.y < -0.090: v.co.y += (-0.090 - v.co.y) * 0.45 * cw
+            vg_jc.add([v.index], min(1.0, cw * 1.4), "REPLACE")
+    jeans.data.update()
+    m_cw = jeans.modifiers.new("Jeans_CrotchWeld", "WELD"); m_cw.vertex_group, m_cw.merge_threshold = vg_cw.name, 0.018
+    m_jw = jeans.modifiers.new("Jeans_WaistShrink", "DISPLACE"); m_jw.vertex_group, m_jw.strength, m_jw.mid_level = vg_jw.name, -0.004, 0.0
+    arm_ji = next((i for i, m in enumerate(jeans.modifiers) if m.type == "ARMATURE"), None)
+    if arm_ji is not None:
+        jeans.modifiers.move(len(jeans.modifiers) - 2, arm_ji); jeans.modifiers.move(len(jeans.modifiers) - 1, arm_ji + 1)
+    m_jc = jeans.modifiers.new("Jeans_CrotchSmooth", "SMOOTH"); m_jc.vertex_group, m_jc.factor, m_jc.iterations = vg_jc.name, 0.72, 6
+
+    boots = _load_mhclo_garment(_MHCLO_DIR / "boots_ankle" / "toigo_ankle_boots_male.mhclo", body_obj, arm, col, "Dummy_MHCLO_Boots", mats["boot_leather"], normal_inflate_m=0.0018)
+    hair = _load_mhclo_garment(_MHCLO_DIR / "hair_short04" / "short04.mhclo", body_obj, arm, col, "Dummy_MHCLO_ShortHair", ALOOK.build_short_hair_mat(), shadow=True)
+    garments = [shirt, jeans, boots, hair]; meshes.extend(garments)
+
     _animate_actor_pose_and_fall(arm, pivot_root)
     bpy.context.scene.frame_set(C.EV["dart_contact"]); bpy.context.view_layer.update()
-    ej = jacket.evaluated_get(bpy.context.evaluated_depsgraph_get()); mj, mwj = ej.to_mesh(), ej.matrix_world
-    chest_ys = [(mwj @ v.co).y for v in mj.vertices if abs((mwj @ v.co).x) <= 0.045 and 1.32 <= (mwj @ v.co).z <= 1.38]; ej.to_mesh_clear()
+    ej = shirt.evaluated_get(bpy.context.evaluated_depsgraph_get()); mj, mwj = ej.to_mesh(), ej.matrix_world
+    chest_ys = [(mwj @ v.co).y for v in mj.vertices if abs((mwj @ v.co).x) <= 0.045 and 1.30 <= (mwj @ v.co).z <= 1.36]; ej.to_mesh_clear()
     if chest_ys: actor_root.location.y += (C.DUMMY_CHEST_Y - min(chest_ys)); bpy.context.view_layer.update()
     bpy.context.scene.frame_set(C.EV["mat_thud"]); bpy.context.view_layer.update()
-    dz_jkt, dz_bt = _eval_min_z(jacket) - C.MAT_TOP_Z, _eval_min_z(boots) - C.MAT_TOP_Z
-    cl_d = bpy.data.lights.new("Light_Actor_EyeCatch", "AREA"); cl_d.shape, cl_d.size, cl_d.energy, cl_d.diffuse_factor, cl_d.specular_factor = "DISK", 0.36, 18.0, 0.05, 0.65
-    cl_o = bpy.data.objects.new("Light_Actor_EyeCatch", cl_d); cl_o.parent, cl_o.location, cl_o.rotation_euler = pivot_root, (0.36, -0.82, 1.88), Euler((math.radians(74.0), 0.0, math.radians(24.0)), "XYZ"); col.objects.link(cl_o)
-    xray_empty = bpy.data.objects.new("XRay_Torso_Mask", None); xray_empty.parent, xray_empty.location = pivot_root, (0.0, -0.05, 1.24); xray_empty.hide_render = xray_empty.hide_viewport = True; col.objects.link(xray_empty)
-    for mat in VFX.inject_spatial_xray(jacket, xray_empty, radius_m=0.25, feather_m=0.032, rim_color=(0.14, 0.82, 1.0), rim_strength=0.0):
+    dz_jkt, dz_bt = _eval_min_z(shirt) - C.MAT_TOP_Z, _eval_min_z(boots) - C.MAT_TOP_Z
+
+    cl_d = bpy.data.lights.new("Light_Actor_EyeCatch", "AREA"); cl_d.shape, cl_d.size, cl_d.energy, cl_d.diffuse_factor, cl_d.specular_factor = "DISK", 0.14, 10.0, 0.03, 0.72
+    if hasattr(cl_d, "spread"): cl_d.spread = math.radians(28.0)
+    cl_o = bpy.data.objects.new("Light_Actor_EyeCatch", cl_d); cl_o.parent, cl_o.location, cl_o.rotation_euler = pivot_root, (0.42, -0.82, 1.98), Euler((math.radians(70.0), 0.0, math.radians(26.0)), "XYZ")
+    cl_o.visible_camera = cl_o.visible_transmission = False; col.objects.link(cl_o)
+    for f, e in ((1, 10.0), (738, 10.0), (748, 0.0), (1402, 0.0), (1414, 9.0), (C.TOTAL_FRAMES, 9.0)): cl_d.energy = e; cl_d.keyframe_insert("energy", frame=f)
+
+    xray_empty = bpy.data.objects.new("XRay_Torso_Mask", None); xray_empty.parent, xray_empty.location = pivot_root, (0.0, -0.05, 1.22); xray_empty.hide_render = xray_empty.hide_viewport = True; col.objects.link(xray_empty)
+    xr_mats = _inject_cutaway_xray(shirt, pivot_root, 0.0, 1.204, 0.180, 0.215, 0.048, backface_z_min=0.988, pow_n=3.2, attr_name="torso_xray_mask", slot_indices=(1,))
+    xr_mats.extend(_inject_cutaway_xray(jeans, pivot_root, 0.0, 1.080, 0.174, 0.100, 0.036, backface_z_min=0.988, pow_n=3.0))
+    for mat in xr_mats:
         if (node := mat.node_tree.nodes.get("XRayEnable")) is not None:
-            for f in (1, 920, 924, 938, 952, 964, 1180, 1380, 1396, 1414, 1420, C.TOTAL_FRAMES): node.outputs[0].default_value = float(C.xray_opacity(float(f))); node.outputs[0].keyframe_insert("default_value", frame=f)
-        if (rn := mat.node_tree.nodes.get("XRayRadius")) is not None:
-            for f, rv in ((1, 0.25), (1165, 0.25), (1185, 0.40), (1370, 0.40), (1385, 0.25), (C.TOTAL_FRAMES, 0.25)): rn.outputs[0].default_value = float(rv); rn.outputs[0].keyframe_insert("default_value", frame=f)
-    if body_obj is not None: SA.keyframe_visibility(body_obj, [(1, 932), (1406, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(jacket, [(1, 1184), (1371, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    print(f"[Actor] Built V2.2 Rigify dummy ({len(meshes)} meshes, purged {purged} WGTs, mat_dz_jkt={dz_jkt:+.3f}m, mat_dz_boots={dz_bt:+.3f}m).", flush=True)
-    return {"pivot_root": pivot_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": jacket, "jeans": jeans, "boots": boots, "hair": hair, "garments": garments, "meshes": meshes, "xray_empty": xray_empty}
+            for f in (1, 740, 748, 780, 812, 836, 924, 1076, 1180, 1380, 1396, 1414, 1420, C.TOTAL_FRAMES): node.outputs[0].default_value = float(C.xray_opacity(float(f))); node.outputs[0].keyframe_insert("default_value", frame=f)
+    for h_obj in (shirt, jeans, body_obj, hair):
+        if h_obj is not None: SA.keyframe_visibility(h_obj, [(1, 1184), (1371, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
+    print(f"[Actor] Built V7 solid-body actor ({len(meshes)} meshes, purged {purged} WGTs, mat_dz_shirt={dz_jkt:+.3f}m, mat_dz_boots={dz_bt:+.3f}m).", flush=True)
+    return {"pivot_root": pivot_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": shirt, "jeans": jeans, "boots": boots, "hair": hair, "garments": garments, "meshes": meshes, "xray_empty": xray_empty}

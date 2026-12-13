@@ -1,143 +1,123 @@
 1
-00:00:00,072 --> 00:00:00,786
-Pull a Taser's
+00:00:00,072 --> 00:00:01,178
+Pull a Taser's trigger
 
 2
-00:00:00,786 --> 00:00:01,387
-trigger and a
+00:00:01,270 --> 00:00:02,295
+and a nitrogen capsule
 
 3
-00:00:01,397 --> 00:00:02,295
-nitrogen capsule
+00:00:02,295 --> 00:00:02,929
+blasts two
 
 4
-00:00:02,295 --> 00:00:03,263
-blasts two barbed
+00:00:02,929 --> 00:00:03,931
+barbed darts forward
 
 5
-00:00:03,263 --> 00:00:03,931
-darts forward
+00:00:04,092 --> 00:00:04,994
+Both darts fly out
 
 6
-00:00:04,092 --> 00:00:04,848
-Both darts fly
+00:00:04,994 --> 00:00:05,829
+trailing hair-thin
 
 7
-00:00:04,848 --> 00:00:05,829
-out trailing hair-thin
-
-8
 00:00:05,829 --> 00:00:06,629
 copper wires
 
+8
+00:00:07,012 --> 00:00:07,771
+On contact
+
 9
-00:00:07,012 --> 00:00:07,932
-On contact a
+00:00:07,886 --> 00:00:08,805
+a fifty-thousand-volt
 
 10
-00:00:07,932 --> 00:00:08,805
-fifty-thousand-volt
-
-11
 00:00:08,805 --> 00:00:09,771
 spike jumps straight
 
+11
+00:00:09,771 --> 00:00:10,530
+through thick clothing
+
 12
-00:00:09,771 --> 00:00:10,150
-through thick
-
-13
-00:00:10,150 --> 00:00:10,530
-clothing
-
-14
 00:00:10,692 --> 00:00:11,448
 Once connected
 
-15
+13
 00:00:11,574 --> 00:00:12,284
 voltage drops
 
+14
+00:00:12,284 --> 00:00:13,522
+to twelve hundred volts
+
+15
+00:00:13,522 --> 00:00:14,702
+pulsing nineteen times
+
 16
-00:00:12,284 --> 00:00:13,075
-to twelve hundred
-
-17
-00:00:13,075 --> 00:00:13,877
-volts pulsing
-
-18
-00:00:13,877 --> 00:00:14,702
-nineteen times
-
-19
 00:00:14,702 --> 00:00:15,240
 per second
 
-20
+17
 00:00:15,412 --> 00:00:16,597
 Inside those pulses
 
-21
+18
 00:00:16,597 --> 00:00:17,689
 mimic brain signals
 
-22
-00:00:17,689 --> 00:00:18,276
-locking every
+19
+00:00:17,689 --> 00:00:18,655
+locking every muscle
 
-23
-00:00:18,276 --> 00:00:19,000
-muscle between
+20
+00:00:18,655 --> 00:00:19,495
+between the darts
 
-24
-00:00:19,000 --> 00:00:19,495
-the darts
-
-25
+21
 00:00:19,672 --> 00:00:20,383
 Because the current
 
-26
+22
 00:00:20,383 --> 00:00:21,518
 stays ultra-tiny
 
-27
+23
 00:00:21,518 --> 00:00:22,229
 a healthy heart
 
-28
-00:00:22,229 --> 00:00:22,768
-keeps beating
+24
+00:00:22,229 --> 00:00:23,181
+keeps beating steadily
 
-29
-00:00:22,768 --> 00:00:23,181
-steadily
-
-30
+25
 00:00:23,372 --> 00:00:24,680
 Frozen solid outside
 
-31
+26
 00:00:24,680 --> 00:00:25,345
 the body tips
 
-32
+27
 00:00:25,345 --> 00:00:25,907
 straight over
 
-33
+28
 00:00:25,907 --> 00:00:26,630
 like a statue
 
-34
+29
 00:00:26,772 --> 00:00:27,789
 Five seconds later
 
-35
+30
 00:00:27,879 --> 00:00:28,975
 every muscle unlocks
 
-36
+31
 00:00:28,975 --> 00:00:29,506
 completely
