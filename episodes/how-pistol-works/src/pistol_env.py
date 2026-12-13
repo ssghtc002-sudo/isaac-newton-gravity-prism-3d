@@ -40,17 +40,13 @@ def _world_bbox(root_obj: Any) -> tuple[Vector, Vector]:
 
 
 def _assign_mat_recursive(root_obj: Any, mat: Any) -> None:
-    if mat is None:
-        return
+    if mat is None: return
     for obj in (root_obj, *getattr(root_obj, "children_recursive", ())):
-        if obj.type != "MESH" or obj.data is None:
-            continue
+        if obj.type != "MESH" or obj.data is None: continue
         me = obj.data
-        if len(me.materials) == 0:
-            me.materials.append(mat)
+        if len(me.materials) == 0: me.materials.append(mat)
         else:
-            for idx in range(len(me.materials)):
-                me.materials[idx] = mat
+            for idx in range(len(me.materials)): me.materials[idx] = mat
 
 
 def _build_world_hdri() -> Any:
@@ -64,23 +60,16 @@ def _build_world_hdri() -> Any:
 
 
 def _scan_ph_maps(asset_id: str, res: str = "2k") -> dict[str, Path]:
-    local_dir = cc0.DEFAULT_CACHE_DIR / "textures_ph" / f"{asset_id}_{res}"
-    maps: dict[str, Path] = {}
+    local_dir, maps = cc0.DEFAULT_CACHE_DIR / "textures_ph" / f"{asset_id}_{res}", {}
     if local_dir.is_dir():
         for fp in sorted(local_dir.iterdir()):
+            if fp.suffix.lower() not in (".jpg", ".jpeg", ".png"): continue
             low = fp.name.lower()
-            if fp.suffix.lower() not in (".jpg", ".jpeg", ".png"):
-                continue
             for key, toks in (("albedo", ("_diff",)), ("displacement", ("_disp", "_height")), ("roughness", ("_rough",)), ("ao", ("_ao_", "_ao."))):
-                if any(t in low for t in toks):
-                    maps[key] = fp
-                    break
-    if "albedo" in maps:
-        return maps
-    try:
-        return cc0.fetch_polyhaven_pbr(asset_id, res=res)
-    except Exception:  # noqa: BLE001
-        return maps
+                if any(t in low for t in toks): maps[key] = fp; break
+    if "albedo" in maps: return maps
+    try: return cc0.fetch_polyhaven_pbr(asset_id, res=res)
+    except Exception: return maps  # noqa: BLE001
 
 
 def _build_env_materials(coord_obj: Any) -> dict[str, Any]:
@@ -152,17 +141,13 @@ def _build_env_materials(coord_obj: Any) -> dict[str, Any]:
 
 def _link_bmesh(col: Any, name: str, bm: Any, mat: Any, smooth: bool = True, cast_shadow: bool = True) -> Any:
     me = bpy.data.meshes.new(f"{name}_Mesh")
-    if mat is not None:
-        me.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
+    if mat is not None: me.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     bm.to_mesh(me); bm.free(); me.update()
     if smooth:
-        for poly in me.polygons:
-            poly.use_smooth = True
-    obj = bpy.data.objects.new(name, me)
-    obj.visible_shadow = cast_shadow
-    col.objects.link(obj)
-    return obj
+        for poly in me.polygons: poly.use_smooth = True
+    obj = bpy.data.objects.new(name, me); obj.visible_shadow = cast_shadow
+    col.objects.link(obj); return obj
 
 
 def _build_pad_terrain_and_bay(col: Any, mats: dict[str, Any], env_mats: dict[str, Any]) -> dict[str, Any]:
@@ -189,11 +174,13 @@ def _build_pad_terrain_and_bay(col: Any, mats: dict[str, Any], env_mats: dict[st
     bmesh.ops.create_grid(bm_t, x_segments=96, y_segments=96, size=1.0)
     for v in bm_t.verts:
         x, y = 5.5 + v.co.x * 22.0, 8.5 + v.co.y * 20.0
-        berm_back = 3.25 * C.smoothstep(3.8, 13.5, y) * (1.0 - 0.14 * C.smoothstep(18.0, 26.0, y))
+        crest_var = 1.0 + 0.14 * math.sin(x * 0.42 + 0.7) + 0.08 * math.cos(x * 0.95 - 0.4)
+        berm_back = 3.25 * crest_var * C.smoothstep(3.8, 13.5, y) * (1.0 - 0.14 * C.smoothstep(18.0, 26.0, y))
         berm_right = 3.45 * C.smoothstep(4.8, 15.0, x) * C.smoothstep(-3.0, 4.0, y)
         berm = max(berm_back, berm_right)
         pad_clear = max(C.smoothstep(2.7, 4.6, y), C.smoothstep(4.4, 6.2, x), C.smoothstep(2.8, 5.0, -x), C.smoothstep(2.8, 5.0, -y))
-        ripple = (0.11 * math.sin(x * 0.45 + y * 0.38) + 0.06 * math.cos(x * 1.1 - y * 0.85) + 0.025 * math.sin(x * 2.4 + y * 1.9)) * pad_clear
+        rill = 0.085 * math.sin(x * 1.85 + 0.35 * y) * math.cos(x * 0.72 - 0.22 * y) * C.smoothstep(4.2, 8.5, y)
+        ripple = (0.14 * math.sin(x * 0.48 + y * 0.36) + 0.075 * math.cos(x * 1.15 - y * 0.85) + 0.035 * math.sin(x * 2.6 + y * 2.1) + rill) * pad_clear
         v.co = Vector((x, y, (C.DUMMY_FLOOR_Z - 0.04) + berm + ripple))
     terrain = _link_bmesh(col, "Env_RangeTerrainBerm", bm_t, mats["range_dirt"], smooth=True)
 
@@ -311,7 +298,7 @@ def _create_sun(col: Any, name: str, rot_deg: tuple[float, float, float], energy
 
 def _create_area_light(
     col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
-    energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 96.0, specular_factor: float = 0.32,
+    energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 96.0, specular_factor: float = 0.32, no_glossy: bool = False,
 ) -> Any:
     ld = bpy.data.lights.new(name, type="AREA")
     ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
@@ -321,7 +308,17 @@ def _create_area_light(
     obj.location = Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
     if hasattr(obj, "visible_camera"): obj.visible_camera = False
+    if no_glossy:
+        if hasattr(obj, "visible_glossy"): obj.visible_glossy = False
+        if hasattr(obj, "visible_transmission"): obj.visible_transmission = False
     col.objects.link(obj); return obj
+
+
+def _key_energy(light_obj: Any, keys: tuple[tuple[int, float], ...]) -> None:
+    import studio_animation as SA
+    ld = light_obj.data
+    for f, val in keys: ld.energy = float(val); ld.keyframe_insert("energy", frame=f)
+    SA.set_fcurve_interp(ld, interp="LINEAR", data_paths=("energy",))
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -331,15 +328,22 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     env_mats = _build_env_materials(coord_obj)
     ground = _build_pad_terrain_and_bay(col, mats, env_mats)
     props = _stage_real_bench_and_props(col, mats, env_mats)
+    sun_main = _create_sun(col, "Light_Range_Sun", (52.0, -18.0, -34.0), energy=4.6, angle_deg=0.8, color=(1.0, 0.93, 0.82))
+    sun_b4 = _create_sun(col, "Light_Beat4_SunKey", (47.5, 0.0, 13.5), energy=0.0, angle_deg=0.9, color=(1.0, 0.94, 0.84))
+    rim_b4 = _create_area_light(col, "Light_Beat4_SunRim", (0.76, 0.68, 0.54), (1.45, -0.02, -0.18), 0.0, (1.0, 0.85, 0.65), 0.42, 42.0, 0.55, no_glossy=True)
+    fill_b4 = _create_area_light(col, "Light_Dummy_SunFill", (2.05, -1.15, 0.45), (1.45, 0.0, -0.22), 3.2, (0.76, 0.88, 1.0), 1.15, 88.0, 0.15, no_glossy=True)
+    _key_energy(sun_main, ((1, 4.6), (1430, 4.6), (1445, 0.25), (C.TOTAL_FRAMES, 0.25)))
+    _key_energy(sun_b4, ((1, 0.0), (1430, 0.0), (1445, 4.3), (C.TOTAL_FRAMES, 4.3)))
+    _key_energy(rim_b4, ((1, 0.0), (1430, 0.0), (1445, 88.0), (C.TOTAL_FRAMES, 88.0)))
+    _key_energy(fill_b4, ((1, 3.2), (1430, 3.2), (1445, 1.8), (C.TOTAL_FRAMES, 1.8)))
     lights: dict[str, Any] = {
-        "sun": _create_sun(col, "Light_Range_Sun", (52.0, -18.0, -34.0), energy=4.6, angle_deg=0.8, color=(1.0, 0.93, 0.82)),
+        "sun": sun_main, "beat4_sun_key": sun_b4, "beat4_sun_rim": rim_b4, "dummy_fill": fill_b4,
         "cutaway_fill": _create_area_light(col, "Light_Cutaway_Fill", (-0.28, -0.58, 0.34), (0.04, 0.0, -0.02), 11.0, (1.0, 0.94, 0.86), 0.72, 86.0, 0.28),
         "sky_rim": _create_area_light(col, "Light_Sky_TopRim", (0.08, 0.65, 0.92), (0.04, 0.0, 0.0), 16.0, (0.68, 0.84, 1.0), 1.25, 102.0, 0.42),
         "bench_bounce": _create_area_light(col, "Light_Bench_Bounce", (0.02, -0.45, -0.42), (0.03, 0.0, -0.04), 4.8, (1.0, 0.84, 0.64), 0.95, 110.0, 0.18),
-        "dummy_fill": _create_area_light(col, "Light_Dummy_SunFill", (0.85, -1.25, 0.38), (1.45, 0.0, -0.22), 10.0, (1.0, 0.94, 0.88), 1.15, 88.0, 0.35),
-        "dummy_eye_catch": _create_area_light(col, "Light_Dummy_EyeCatch", (1.04, -0.88, 0.28), (1.45, -0.08, -0.06), 4.2, (0.98, 0.96, 0.94), 0.40, 70.0, 0.60),
+        "dummy_eye_catch": _create_area_light(col, "Light_Dummy_EyeCatch", (1.04, -0.88, 0.28), (1.45, -0.08, -0.06), 1.2, (0.98, 0.96, 0.94), 0.22, 60.0, 0.30, no_glossy=True),
     }
-    print(f"[Env] Mode C Tactical Bench & Downrange Lane ready: 4K HDRI + {len(props)} close props + 0 cross posts", flush=True)
+    print(f"[Env] Mode C Tactical Bench & Downrange Lane ready: 4K HDRI + {len(props)} close props + Beat4 38deg sun/4600K rim", flush=True)
     return {"world": world, "lights": lights, "env_mats": env_mats, "ground": ground, "props": props}
 
 

@@ -193,8 +193,8 @@ def _build_shroud_and_cutaway(col: Any, mats: dict[str, Any], root: Any) -> dict
         ("EndTop", (4.76, 4.85, -0.114, 0.114, 2.275, 2.344)), ("EndBot", (4.76, 4.85, -0.114, 0.114, 1.856, 1.925)),
     ):
         main_parts.append(_make_box(col, f"Hero_Shroud_MuzzleCollar_{ck}", cb, mc, shroud_root, bevel_w=0.010))
-    for sk, sb in (("Top", (4.846, 4.858, -0.14, 0.14, 2.268, 2.305)), ("Bot", (4.846, 4.858, -0.14, 0.14, 1.895, 1.932)), ("N", (4.846, 4.858, -0.14, -0.106, 1.932, 2.268)), ("F", (4.846, 4.858, 0.106, 0.14, 1.932, 2.268))):
-        main_parts.append(_make_box(col, f"Hero_Shroud_MuzzleScorch_{sk}", sb, mats["bore_obsidian_liner"], shroud_root, bevel_w=0.002))
+    for sk, sb in (("Top", (4.846, 4.860, -0.19, 0.19, 2.266, 2.335)), ("Bot", (4.846, 4.860, -0.19, 0.19, 1.865, 1.934)), ("N", (4.846, 4.860, -0.19, -0.106, 1.934, 2.266)), ("F", (4.846, 4.860, 0.106, 0.19, 1.934, 2.266))):
+        main_parts.append(_make_box(col, f"Hero_Shroud_MuzzleScorch_{sk}", sb, mats["rha_charred_steel"], shroud_root, bevel_w=0.003))
     bm_mb = bmesh.new()
     for by, bz in ((-0.36, 2.38), (-0.18, 2.38), (0.0, 2.38), (0.18, 2.38), (0.36, 2.38), (-0.36, 1.82), (-0.18, 1.82), (0.0, 1.82), (0.18, 1.82), (0.36, 1.82), (-0.36, 2.20), (-0.36, 2.00), (0.36, 2.20), (0.36, 2.00), (-0.24, 2.10), (0.24, 2.10)):
         bmesh.ops.create_cone(bm_mb, cap_ends=True, cap_tris=False, segments=6, radius1=0.022, radius2=0.020, depth=0.026, matrix=Matrix.Translation((4.862, by, bz)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
@@ -220,7 +220,7 @@ def _build_shroud_and_cutaway(col: Any, mats: dict[str, Any], root: Any) -> dict
 
 
 def _build_rails_and_busbars(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Twin parallel burnished copper rails + obsidian bore liner + floor-clamped busbars + bolted deck flange collar."""
+    """Twin parallel burnished copper rails + obsidian bore liner + floor-clamped busbars + flush-seated bolted deck flange."""
     r_root = bpy.data.objects.new("Hero_CopperRails_Root", None)
     _link(col, r_root, root)
     r1_m, r2_m = mats["copper_rail_1"], mats["copper_rail_2"]
@@ -244,15 +244,23 @@ def _build_rails_and_busbars(col: Any, mats: dict[str, Any], root: Any) -> dict[
     bus_trunk = _make_box(col, "Hero_Busbar_CapTrunk", (-5.70, -1.45, 0.24, 0.34, -1.48, -1.36), bf_m, r_root, bevel_w=0.006)
     bus_collar = _make_box(col, "Hero_Busbar_DeckCollar", (-3.68, -3.24, -0.080, 0.16, -0.34, -0.165), ins_m, r_root, bevel_w=0.006)
     _make_box(col, "Hero_Busbar_FloorPlinth", (-3.72, -3.23, -0.14, 0.14, _CAP_FLOOR_Z + 0.004, _CAP_FLOOR_Z + 0.160), ins_m, r_root, bevel_w=0.008)
-    # Flush-trimmed bolted deck-penetration plate (front face recessed strictly flush at Y=-0.082 -> ZERO overhang into thin air!)
-    for fk, fb, fm in (
-        ("Near", (-3.76, -3.14, -0.082, -0.066, 0.004, 0.046), gm_m), ("Far", (-3.76, -3.14, 0.066, 0.36, 0.004, 0.046), gm_m),
-        ("Aft", (-3.76, -3.65, -0.066, 0.066, 0.004, 0.046), gm_m), ("Fwd", (-3.30, -3.14, -0.066, 0.066, 0.004, 0.046), gm_m),
-        ("Mid", (-3.515, -3.435, -0.066, 0.066, 0.004, 0.062), ins_m),
+    # 100% FLUSH-SEATED bolted steel deck baseplate + dark rubber sealing gasket (`z0 = 0.000`, ZERO orange under-gap in f=0186!)
+    for fk, fb, fm, bw in (
+        ("Near", (-3.82, -3.08, -0.125, -0.062, 0.000, 0.048), gm_m, 0.004),
+        ("Far", (-3.82, -3.08, 0.062, 0.40, 0.000, 0.048), gm_m, 0.004),
+        ("Aft", (-3.82, -3.632, -0.062, 0.062, 0.000, 0.048), gm_m, 0.004),
+        ("Fwd", (-3.318, -3.08, -0.062, 0.062, 0.000, 0.048), gm_m, 0.004),
+        ("Mid", (-3.528, -3.422, -0.062, 0.062, 0.000, 0.064), ins_m, 0.004),
+        # Dark recessed gasket baffle sealing the deck hatch cutout tightly around both busbars (kills bay light leak!)
+        ("SealNear", (-3.758, -3.142, -0.087, -0.061, -0.026, 0.004), ins_m, 0.0),
+        ("SealFar", (-3.758, -3.142, 0.061, 0.358, -0.026, 0.004), ins_m, 0.0),
+        ("SealAft", (-3.758, -3.632, -0.061, 0.061, -0.026, 0.004), ins_m, 0.0),
+        ("SealFwd", (-3.318, -3.142, -0.061, 0.061, -0.026, 0.004), ins_m, 0.0),
+        ("SealMid", (-3.528, -3.422, -0.061, 0.061, -0.026, 0.004), ins_m, 0.0),
     ):
-        _make_box(col, f"Hero_Busbar_DeckFlange_{fk}", fb, fm, r_root, bevel_w=0.004)
+        _make_box(col, f"Hero_Busbar_DeckFlange_{fk}", fb, fm, r_root, bevel_w=bw)
     bm_fb = bmesh.new()
-    for fx, fy in ((-3.70, 0.28), (-3.45, 0.28), (-3.20, 0.28), (-3.70, 0.14), (-3.45, 0.14), (-3.20, 0.14), (-3.70, 0.0), (-3.20, 0.0)):
+    for fx, fy in ((-3.74, 0.32), (-3.45, 0.32), (-3.16, 0.32), (-3.74, 0.15), (-3.45, 0.15), (-3.16, 0.15), (-3.74, -0.092), (-3.45, -0.092), (-3.16, -0.092)):
         bmesh.ops.create_cone(bm_fb, cap_ends=True, cap_tris=False, segments=6, radius1=0.017, radius2=0.015, depth=0.020, matrix=Matrix.Translation((fx, fy, 0.056)))
     me_fb = bpy.data.meshes.new("Hero_Busbar_CollarBolts_Mesh"); me_fb.materials.append(ch_m)
     bm_fb.to_mesh(me_fb); bm_fb.free()

@@ -60,7 +60,7 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
     # Gentle lens breathing during cutaway so top vents, brass air flasks, pressure hull & keel grates all read clearly
     cut_w = C.cutaway_open(ff)
     if ff <= 1756.0 and cut_w > 1e-4:
-        lens = C.lerp(lens, max(24.0, lens * 0.94), cut_w)
+        lens = C.lerp(lens, max(22.0, lens * 0.94), cut_w)
 
     # Smooth tracking lock onto pitched forward bow & diving planes across B3 (f=1009..1482)
     # Bridges f=1008->1009 & f=1482->1483 cleanly so both MBT cutaway and bow diving planes stay inside |NDC X| <= 0.86
@@ -101,14 +101,14 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
             tgt = _lerp3(tgt, br_tgt, w_bridge)
             lens = C.lerp(lens, 22.0, w_bridge)
 
-    # Breach framing lift so ascending hull & spray crown stay cleanly above subtitle band
+    # Breach framing lift so ascending hull & spray crown stay cleanly above subtitle band (f/7.6 crisp foreground sea)
     if ff >= 1757.0:
         spose = C.sub_pose(ff)
         a0, a1 = C.hero_aabb_at(ff)
         cx, cz = 0.5 * (a0[0] + a1[0]), 0.5 * (a0[2] + a1[2])
         u_br = C.smoothstep(1757.0, 1865.0, ff)
         tgt = (C.lerp(tgt[0], cx, 0.65), 0.0, C.lerp(cz - 2.2, cz - 1.2, u_br))
-        fstop = max(5.2, fstop)
+        fstop = max(7.6, fstop)
 
     return {
         "subshot": base["subshot"],
@@ -200,8 +200,12 @@ def build_cinema_camera(col: Any) -> Any:
             cam_obj, shaken_loc, tgt, roll_deg=pose["roll_deg"], prev_euler=prev_euler,
         )
         cam_data.lens = pose["lens"]
-        cam_data.dof.focus_distance = max(2.0, math.dist(shaken_loc, tgt))
-        cam_data.dof.aperture_fstop = pose["fstop"]
+        focus_tgt = tgt
+        if fi >= 1757:
+            sp_b = C.sub_pose(float(fi))
+            focus_tgt = (float(sp_b["loc"][0]), -3.0, max(0.0, float(sp_b["loc"][2]) * 0.55))
+        cam_data.dof.focus_distance = max(2.0, math.dist(shaken_loc, focus_tgt))
+        cam_data.dof.aperture_fstop = 7.6 if fi >= 1757 else pose["fstop"]
 
         cam_obj.keyframe_insert("location", frame=fi)
         cam_obj.keyframe_insert("rotation_euler", frame=fi)

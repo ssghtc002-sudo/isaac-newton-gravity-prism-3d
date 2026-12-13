@@ -58,17 +58,17 @@ _SHOT_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
     (396.0,  ( 0.026, -0.590, 0.064), ( 0.000, 0.0, 0.044), 64.0, 5.6,  0.0),
     (625.0,  (-0.020, -0.560, 0.060), ( 0.000, 0.0, 0.042), 66.0, 6.3, -0.3),
     (855.0,  ( 0.016, -0.555, 0.068), ( 0.000, 0.0, 0.046), 66.0, 6.3,  0.2),
-    # Beat 3 (856..1265): 3A elevated 21-22 deg downward 3/4 4-port jet macro -> 3B tight 82mm condensation macro -> pullback
+    # Beat 3 (856..1265): 3A elevated 4-port jet macro -> 3B condensation macro (vents cleanly ABOVE Y~1500px subs!) -> pullback
     (856.0,  ( 0.024, -0.470, 0.305), ( 0.000, 0.0, 0.125), 64.0, 5.6, -0.4),
     (1034.0, (-0.014, -0.475, 0.310), ( 0.000, 0.0, 0.128), 64.0, 5.6,  0.2),
-    (1080.0, (-0.006, -0.405, 0.258), ( 0.000, 0.0, 0.164), 76.0, 5.6,  0.1),
-    (1146.0, ( 0.012, -0.365, 0.226), ( 0.000, 0.0, 0.172), 82.0, 6.3, -0.2),
-    (1228.0, ( 0.016, -0.380, 0.230), ( 0.000, 0.0, 0.170), 80.0, 6.3, -0.1),
-    (1265.0, ( 0.036, -0.620, 0.230), ( 0.000, 0.0, 0.130), 56.0, 5.6,  0.0),
-    # Beat 4 (1266..1545): Rising sunlit proving-yard crane — blinding opaque wall of colored emerald dye dust
-    (1266.0, ( 0.220, -2.300, 0.620), ( 0.000, 0.10, 0.440), 36.0, 4.0, -0.4),
-    (1400.0, ( 0.460, -3.650, 1.120), ( 0.000, 0.30, 0.820), 28.0, 4.0,  0.2),
-    (1545.0, ( 0.720, -4.950, 1.660), ( 0.000, 0.50, 1.160), 24.0, 4.0,  0.0),
+    (1080.0, (-0.006, -0.445, 0.235), ( 0.000, 0.0, 0.146), 68.0, 5.6,  0.1),
+    (1146.0, ( 0.012, -0.455, 0.218), ( 0.000, 0.0, 0.148), 66.0, 6.3, -0.2),
+    (1228.0, ( 0.016, -0.465, 0.220), ( 0.000, 0.0, 0.146), 66.0, 6.3, -0.1),
+    (1265.0, ( 0.036, -0.600, 0.225), ( 0.000, 0.0, 0.130), 56.0, 5.6,  0.0),
+    # Beat 4 (1266..1545): Heroic low-angle wide — smoking M18 foreground anchor (tack-sharp f/5.2 on stencil) + rolling emerald wall
+    (1266.0, ( 0.045, -0.740, 0.145), ( 0.000, 0.22, 0.155), 34.0, 5.2, -0.3),
+    (1380.0, ( 0.075, -0.800, 0.140), ( 0.000, 0.36, 0.195), 31.0, 5.2,  0.2),
+    (1545.0, ( 0.095, -0.850, 0.138), ( 0.000, 0.48, 0.225), 30.0, 5.2,  0.0),
 )
 
 
@@ -93,15 +93,12 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
         return ((-0.034, -0.034, 0.004), (0.034, 0.034, 0.116), (0.000, 0.0, 0.060))
     if ff <= 1235.0:
         u = C.smoothstep(1025.0, 1080.0, ff)
-        r = C.lerp(0.034, 0.030, u)
-        return ((-r, -r, C.lerp(0.098, 0.150, u)), (r, r, C.lerp(0.195, 0.228, u)), (0.000, 0.0, C.lerp(0.138, 0.186, u)))
+        r = C.lerp(0.034, 0.034, u)
+        return ((-r, -r, C.lerp(0.098, 0.105, u)), (r, r, C.lerp(0.195, 0.228, u)), (0.000, 0.0, C.lerp(0.138, 0.154, u)))
     if ff <= 1265.0:
         return ((-0.040, -0.040, 0.095), (0.040, 0.040, 0.205), (0.000, 0.0, 0.146))
-    # Beat 4: focus on intact canister + central billowing emerald smoke wall core
-    g = C.smoke_mechanism_state(ff)["smoke_wall_growth"]
-    r_x = 0.24 + 0.92 * g
-    z_top = 0.65 + 1.50 * g
-    return ((-r_x, -0.10, 0.000), (r_x, 0.80, z_top), (0.000, 0.30 * g, 0.35 + 0.72 * g))
+    # Beat 4: foreground smoking M18 canister + vent-plume neck anchor
+    return ((-0.08, -0.04, 0.000), (0.08, 0.12, 0.34), (0.000, 0.02, 0.12))
 
 
 def _enforce_macro_fstop(
@@ -134,7 +131,8 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     base_fstop = C.clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 11.0)
     roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
 
-    focus_dist = max(0.12, math.dist(loc, tgt))
+    focus_pt = C.BRAND_LOCAL_OFFSET if ff >= 1266.0 else tgt
+    focus_dist = max(0.12, math.dist(loc, focus_pt))
     a0, a1, _ = hero_focus_aabb_at(ff)
     fstop = _enforce_macro_fstop(focus_dist, lens, base_fstop, a0, a1, loc, tgt, roll)
     ss = next((name for name, f0, f1 in C.SUBSHOTS if f0 <= ff <= f1), C.SUBSHOTS[0][0])
@@ -200,7 +198,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.40
+        scene.render.motion_blur_shutter = 0.50
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}
@@ -214,7 +212,8 @@ def build_cinema_camera(col: Any) -> Any:
         shaken = (loc[0] + sx, loc[1] + sy, loc[2] + sz)
         prev_euler = SA.orient_camera_look_at(cam_obj, shaken, tgt, roll_deg=pose["roll_deg"], prev_euler=prev_euler)
         cam_data.lens = pose["lens"]
-        cam_data.dof.focus_distance = max(0.10, math.dist(shaken, tgt))
+        focus_pt = C.BRAND_LOCAL_OFFSET if fi >= 1266 else tgt
+        cam_data.dof.focus_distance = max(0.10, math.dist(shaken, focus_pt))
         cam_data.dof.aperture_fstop = pose["fstop"]
         cam_obj.keyframe_insert("location", frame=fi)
         cam_obj.keyframe_insert("rotation_euler", frame=fi)

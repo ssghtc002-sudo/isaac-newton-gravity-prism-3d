@@ -13,42 +13,33 @@ import sub_contract as C
 
 
 def make_vfx_obj(name: str, bm: Any, mat: Any, col: Any, parent: Any, subsurf_levels: int = 0) -> Any:
-    """Finalize a BMesh into a smooth, shadow-bypassed VFX mesh object (supports mat list + optional Catmull-Clark Subsurf)."""
+    """Finalize a BMesh into a smooth, shadow-bypassed VFX mesh object (supports mat list + optional Subsurf)."""
     me = bpy.data.meshes.new(f"{name}_Mesh")
     for m in (mat if isinstance(mat, (list, tuple)) else (mat,)):
         if m is not None: me.materials.append(m)
     bm.to_mesh(me); bm.free()
     for p in me.polygons: p.use_smooth = True
-    obj = bpy.data.objects.new(name, me)
-    obj.visible_shadow = False
+    obj = bpy.data.objects.new(name, me); obj.visible_shadow = False
     if subsurf_levels > 0:
-        ss = obj.modifiers.new("Smooth_Subsurf", "SUBSURF")
-        ss.levels, ss.render_levels = min(2, subsurf_levels), subsurf_levels
+        ss = obj.modifiers.new("Smooth_Subsurf", "SUBSURF"); ss.levels, ss.render_levels = min(2, subsurf_levels), subsurf_levels
     col.objects.link(obj)
     if parent is not None: obj.parent = parent
     return obj
-
 
 def _hash01(seed: float) -> float:
     x = math.sin(seed * 12.9898 + 78.233) * 43758.5453
     return x - math.floor(x)
 
-
 _ICO_CACHE: dict[int, tuple[tuple[tuple[float, float, float], ...], tuple[tuple[int, ...], ...]]] = {}
-
 
 def _get_unit_ico(subdiv: int) -> tuple[tuple[tuple[float, float, float], ...], tuple[tuple[int, ...], ...]]:
     cached = _ICO_CACHE.get(subdiv)
     if cached is not None: return cached
-    tmp = bmesh.new()
-    bmesh.ops.create_icosphere(tmp, subdivisions=subdiv, radius=1.0)
-    tmp.verts.index_update()
+    tmp = bmesh.new(); bmesh.ops.create_icosphere(tmp, subdivisions=subdiv, radius=1.0); tmp.verts.index_update()
     verts = tuple((float(v.co.x), float(v.co.y), float(v.co.z)) for v in tmp.verts)
     faces = tuple(tuple(v.index for v in f.verts) for f in tmp.faces)
-    tmp.free()
-    _ICO_CACHE[subdiv] = (verts, faces)
+    tmp.free(); _ICO_CACHE[subdiv] = (verts, faces)
     return verts, faces
-
 
 def add_micro_bubble(
     bm: Any, uv_l: Any | None, center: tuple[float, float, float], radius: float,
@@ -61,8 +52,7 @@ def add_micro_bubble(
     cx, cy, cz = center; sx, sy, sz = stretch
     bverts = [bm.verts.new(Vector((cx, cy, cz)) + rot @ Vector((nx * radius * sx, ny * radius * sy, nz * radius * sz))) for nx, ny, nz in u_verts]
     for fidx in u_faces:
-        f = bm.faces.new([bverts[i] for i in fidx])
-        f.material_index = mat_idx
+        f = bm.faces.new([bverts[i] for i in fidx]); f.material_index = mat_idx
         if uv_l is not None:
             for loop in f.loops: loop[uv_l].uv = (0.5, 0.45)
 
@@ -79,11 +69,12 @@ def _add_foam_ribbon_arc(
             u = iu / float(n_u)
             ang = C.lerp(ang_start, ang_end, u)
             ca, sa = math.cos(ang), math.sin(ang)
-            bow_boost = 1.0 + 0.78 * C.smoothstep(0.72, 1.0, ca)
-            wob = 1.0 + 0.14 * math.sin(5.0 * ang + 3.0 * v + phase) + 0.07 * math.cos(9.0 * ang - 2.5 * v)
+            bow_boost = 1.0 + 0.85 * C.smoothstep(0.68, 1.0, ca)
+            wob = 1.0 + 0.24 * math.sin(9.0 * ang + 4.5 * v + phase) + 0.16 * math.cos(17.0 * ang - 3.5 * v) + 0.10 * math.sin(29.0 * ang + phase)
             off = w_rad * v * bow_boost * wob
-            z = z_base + z_crest * bow_boost * math.sin(math.pi * (v ** 0.72)) * (0.76 + 0.24 * math.sin(7.0 * ang + phase))
-            row.append(bm.verts.new(Vector(((rx_in + off * 1.12) * ca, (ry_in + off * 0.86) * sa, z))))
+            chop = 0.62 + 0.38 * math.sin(13.0 * ang + phase) + 0.22 * math.cos(23.0 * ang - 4.0 * v)
+            z = z_base + z_crest * bow_boost * math.sin(math.pi * (v ** 0.68)) * chop
+            row.append(bm.verts.new(Vector(((rx_in + off * 1.06) * ca, (ry_in + off * 0.82) * sa, z))))
         grid.append(row)
     for iv in range(n_v):
         v0, v1 = iv / float(n_v), (iv + 1) / float(n_v)
@@ -94,29 +85,34 @@ def _add_foam_ribbon_arc(
 
 
 def build_waterline_foam_collar(mats: dict[str, Any], col: Any, sub_root: Any) -> dict[str, Any]:
-    """Matte radial-feathered 3D waterline foam collars (ZERO specular carrier plane or diagonal seam!)."""
-    foam_mat = mats.get("waterline_foam", mats["breach_spray"])
+    """Ragged frothy bow-wave foam hugging the wet hull tightly (uses dedicated hull_bow_foam; leaves 1210 untouched!)."""
+    foam_mat = mats.get("hull_bow_foam", mats["waterline_foam"])
     bm_s, bm_c = bmesh.new(), bmesh.new()
     uv_s, uv_c = bm_s.loops.layers.uv.new("UVMap"), bm_c.loops.layers.uv.new("UVMap")
     for a0, a1, nu, nv, rxi, ryi, wr, zb, zc, ph in (
-        (-math.pi, math.pi, 96, 10, 46.2, 4.95, 3.20, 1.46, 0.78, 0.4),
-        (-0.32 * math.pi, 0.32 * math.pi, 40, 8, 46.8, 4.90, 3.85, 1.52, 1.25, 1.9),
+        (-math.pi, math.pi, 128, 10, 46.0, 4.78, 1.75, 1.48, 0.64, 0.4),
+        (-0.34 * math.pi, 0.34 * math.pi, 56, 8, 46.3, 4.72, 2.25, 1.54, 1.05, 1.9),
+        (-0.65 * math.pi, 0.15 * math.pi, 64, 6, 46.1, 4.82, 1.35, 1.50, 0.48, 3.7),
     ):
         _add_foam_ribbon_arc(bm_s, uv_s, a0, a1, nu, nv, rxi, ryi, wr, zb, zc, ph)
     for a0, a1, nu, nv, rxi, ryi, wr, zb, zc, ph in (
-        (-0.34 * math.pi, 1.32 * math.pi, 72, 8, 46.2, 5.15, 2.90, 1.44, 0.76, 0.3),
-        (-0.28 * math.pi, 0.28 * math.pi, 36, 8, 46.6, 5.05, 3.60, 1.50, 1.20, 1.9),
-        (-0.98 * math.pi, -0.66 * math.pi, 24, 6, 46.2, 5.15, 2.40, 1.42, 0.56, 3.4),
+        (-0.32 * math.pi, 1.32 * math.pi, 88, 8, 46.0, 4.95, 1.95, 1.46, 0.62, 0.3),
+        (-0.28 * math.pi, 0.28 * math.pi, 48, 8, 46.4, 4.88, 2.40, 1.52, 0.98, 1.9),
+        (-0.98 * math.pi, -0.66 * math.pi, 32, 6, 46.0, 4.95, 1.75, 1.44, 0.50, 3.4),
+        (-0.68 * math.pi, -0.30 * math.pi, 44, 6, 46.2, 5.18, 1.55, 1.42, 0.42, 5.1),
     ):
         _add_foam_ribbon_arc(bm_c, uv_c, a0, a1, nu, nv, rxi, ryi, wr, zb, zc, ph)
     return {
-        "sealed": make_vfx_obj("VFX_Waterline_Foam_Sealed", bm_s, foam_mat, col, sub_root, subsurf_levels=2),
-        "cut": make_vfx_obj("VFX_Waterline_Foam", bm_c, foam_mat, col, sub_root, subsurf_levels=2),
+        "sealed": make_vfx_obj("VFX_Waterline_Foam_Sealed", bm_s, foam_mat, col, sub_root, subsurf_levels=1),
+        "cut": make_vfx_obj("VFX_Waterline_Foam", bm_c, foam_mat, col, sub_root, subsurf_levels=1),
     }
 
 
-def _add_boil_ring(bm: Any, uv_r: Any, r0: float, r1: float, z_peak: float, segs: int, rings: int, phase: float, x_stretch: float = 1.24, y_stretch: float = 0.86, swirl: float = 0.0) -> None:
-    """Build a smooth, seamless concentric undulating waterline wave/foam ring (ZERO radial U seam or accordion pleats!)."""
+def _add_boil_ring(
+    bm: Any, uv_r: Any, r0: float, r1: float, z_peak: float, segs: int, rings: int,
+    phase: float, x_stretch: float = 1.24, y_stretch: float = 0.86, swirl: float = 0.0, chop: float = 0.0,
+) -> None:
+    """Build a smooth, seamless concentric undulating waterline wave/foam ring (optional high-freq chop for 1895)."""
     rgrid: list[list[Any]] = []
     for ir in range(rings + 1):
         v = ir / float(rings)
@@ -127,6 +123,10 @@ def _add_boil_ring(bm: Any, uv_r: Any, r0: float, r1: float, z_peak: float, segs
             ang = 2.0 * math.pi * (iseg / float(segs)) + swirl * v
             wob = 1.0 + 0.14 * math.sin(2.0 * ang + 2.5 * v + phase) + 0.10 * math.cos(3.0 * ang - 3.0 * v + phase) + 0.06 * math.sin(5.0 * ang + 2.0 * v)
             zz = z_arch + (0.48 * math.sin(3.0 * ang + 3.2 * v + phase) + 0.28 * math.cos(5.0 * ang - 2.6 * v)) * v * (1.0 - 0.72 * v)
+            if chop > 0.0:
+                wob += chop * (0.10 * math.sin(9.0 * ang + 6.0 * v + phase) + 0.07 * math.cos(15.0 * ang - 9.0 * v))
+                billow = 0.55 * (0.5 + 0.5 * math.sin(6.0 * ang + 5.0 * v + phase)) + 0.35 * (0.5 + 0.5 * math.cos(11.0 * ang - 7.5 * v))
+                zz += chop * (0.62 * billow + 0.22 * math.sin(17.0 * ang + 9.0 * v) - 0.16) * math.sin(math.pi * v)
             row.append(bm.verts.new(Vector((rad * x_stretch * wob * math.cos(ang), rad * y_stretch * wob * math.sin(ang), zz))))
         rgrid.append(row)
     for ir in range(rings):
@@ -180,96 +180,83 @@ def _quad_grid(bm: Any, uv_l: Any, grid: list[list[Any]], nu: int, nv: int, wrap
             for loop, uv in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): loop[uv_l].uv = uv
 
 
-def _build_breach_cascade_and_drips(mats: dict[str, Any], col: Any, sub_root: Any) -> tuple[Any, Any]:
-    """Continuous asymmetric frothy runoff sheets hugging & tearing off wet hull + irregular clustered fine spray mist."""
-    bm_c = bmesh.new(); uv_c = bm_c.loops.layers.uv.new("UVMap")
-    for sy, x0, x1, y_off, drop_base, ph in ((-1.0, -2.5, 38.5, 0.10, 10.6, 0.4), (-1.0, 3.5, 40.5, 0.48, 12.2, 2.3), (1.0, 2.0, 38.0, 0.16, 10.2, 4.1)):
-        nu, nv = 42, 18
-        grid: list[list[Any]] = []
-        for iv in range(nv + 1):
-            v = iv / float(nv); row: list[Any] = []
-            for iu in range(nu + 1):
-                u = iu / float(nu); x_b = C.lerp(x0, x1, u)
-                hull_r = 4.65 * math.sqrt(max(0.08, 1.0 - (max(0.0, x_b - 18.0) / 31.0) ** 2))
-                drop = drop_base * (0.72 + 0.34 * math.sin(u * 11.0 + ph) + 0.18 * math.cos(u * 19.0 - ph * 1.4)) * (0.45 + 0.55 * math.sin(math.pi * C.clamp(u, 0.0, 1.0)))
-                row.append(bm_c.verts.new(Vector((x_b - 4.2 * (v ** 1.38) + 0.45 * math.sin(u * 14.0 + v * 5.0 + ph) * v, sy * (hull_r * (0.86 - 0.18 * math.sin(math.pi * v)) + y_off + 1.65 * (v ** 0.85) + 0.42 * math.sin(u * 16.0 - v * 6.0 + ph) * v), (0.35 - 0.85 * (u ** 1.4)) - drop * (v ** 1.22) + 0.52 * math.cos(u * 13.0 + v * 4.5 + ph) * v))))
-            grid.append(row)
-        _quad_grid(bm_c, uv_c, grid, nu, nv)
-    cascade = make_vfx_obj("VFX_Breach_Cascade", bm_c, mats.get("breach_runoff", mats["breach_spray"]), col, sub_root, subsurf_levels=2)
-    bm_d = bmesh.new()
-    clusters = [(C.lerp(-2.0, 41.5, c / 15.0), -1.0 if c % 4 != 0 else 1.0, _hash01(c * 7.3 + 0.9)) for c in range(16)]
-    for k in range(650):
-        cx, sy, cph = clusters[k % len(clusters)]
-        v = _hash01(k * 17.9 + 0.3) ** 0.95
-        hull_r = 4.65 * math.sqrt(max(0.08, 1.0 - (max(0.0, cx - 18.0) / 31.0) ** 2))
-        jx, jy, jz = (_hash01(k * 11.3 + cph) - 0.5) * (1.8 + 3.4 * v) - 4.4 * (v ** 1.35), sy * (hull_r * 0.88 + 1.8 * (v ** 0.82) + (_hash01(k * 23.1) - 0.35) * (1.2 + 2.4 * v)), -0.4 - (9.8 + 3.8 * cph) * (v ** 1.18) + (_hash01(k * 31.7) - 0.5) * 1.6
-        add_micro_bubble(bm_d, None, (cx + jx, jy, jz), 0.014 + 0.048 * (_hash01(k * 5.3 + 0.2) ** 2.35), stretch=(0.68, 0.68, 1.35 + 2.40 * (_hash01(k * 13.1) ** 1.6)), pitch_rad=math.radians(-18.0 * v))
-    return cascade, make_vfx_obj("VFX_Breach_Drips", bm_d, mats["spray_bubble"], col, sub_root)
-
-
 def _add_ballistic_column(bm: Any, uv_l: Any, cx: float, cy: float, r_bot: float, r_top: float, h: float, lean: tuple[float, float], ph: float) -> None:
     segs, rings = 28, 18; grid: list[list[Any]] = []
     for ir in range(rings + 1):
         v = ir / float(rings)
         rad = C.lerp(r_bot, r_top, v ** 0.68) * (1.0 - 0.26 * max(0.0, v - 0.62) / 0.38)
         zz, ox, oy = max(-0.8, h * math.sin(math.pi * 0.64 * v) - 2.4 * (v ** 2.3)), cx + lean[0] * (v ** 1.22), cy + lean[1] * (v ** 1.22)
-        grid.append([bm.verts.new(Vector((ox + rad * (1.0 + 0.24 * math.sin(2.0 * a + 4.5 * v + ph) + 0.16 * math.cos(4.0 * a - 5.5 * v + ph) + 0.09 * math.sin(6.0 * a + 3.5 * v)) * math.cos(a), oy + rad * (1.0 + 0.24 * math.sin(2.0 * a + 4.5 * v + ph) + 0.16 * math.cos(4.0 * a - 5.5 * v + ph) + 0.09 * math.sin(6.0 * a + 3.5 * v)) * math.sin(a), zz + (1.10 * math.sin(3.0 * a + ph) + 0.65 * math.cos(5.0 * a - 4.0 * v)) * (v ** 1.15)))) for a in (2.0 * math.pi * iseg / segs for iseg in range(segs))])
+        grid.append([bm.verts.new(Vector((ox + rad * (1.0 + 0.32 * math.sin(3.0 * a + 4.5 * v + ph) + 0.20 * math.cos(6.0 * a - 5.5 * v + ph) + 0.14 * math.sin(11.0 * a + 3.5 * v)) * math.cos(a), oy + rad * (1.0 + 0.32 * math.sin(3.0 * a + 4.5 * v + ph) + 0.20 * math.cos(6.0 * a - 5.5 * v + ph) + 0.14 * math.sin(11.0 * a + 3.5 * v)) * math.sin(a), zz + (1.45 * math.sin(5.0 * a + ph) + 0.90 * math.cos(9.0 * a - 4.0 * v)) * (v ** 1.15)))) for a in (2.0 * math.pi * iseg / segs for iseg in range(segs))])
     _quad_grid(bm, uv_l, grid, segs, rings, wrap_u=True)
 
 
 def build_breach_plume(mats: dict[str, Any], col: Any, sub_root: Any = None) -> dict[str, Any]:
-    """High-subdiv organic breach crater: smooth displaced swell mound, radial foam collars, spray sheets & mist."""
-    foam_mat = mats.get("waterline_foam", mats["breach_spray"])
+    """Smooth Subsurf>=2 boiling white aerated surf collar, multi-shell billows, organic keel runoff & impact trough (f>=1848)."""
+    import hero_sub_breach_surf as BRS
+
+    foam_mat = mats.get("breach_foam_turbulent", mats["breach_spray"])
+    drop_mat = mats.get("breach_water_droplet", mats["spray_bubble"])
     root = bpy.data.objects.new("VFX_Breach_Root", None); root.location = Vector((34.0, 0.0, C.WATERLINE_Z)); col.objects.link(root)
 
-    bm_cw = bmesh.new(); _add_boil_ring(bm_cw, bm_cw.loops.layers.uv.new("UVMap"), 4.6, 26.0, 6.2, segs=72, rings=20, phase=1.1, x_stretch=1.36, y_stretch=0.94, swirl=0.38)
-    crater_wave = make_vfx_obj("VFX_Breach_CraterWave", bm_cw, mats.get("breach_crater_water", mats["breach_spray"]), col, root, subsurf_levels=3)
+    # Smooth Subsurf=2 aerated whitewater crater bed (kills creased translucent blue-ice chunks!)
+    bm_cw = bmesh.new(); _add_boil_ring(bm_cw, bm_cw.loops.layers.uv.new("UVMap"), 4.4, 26.5, 1.85, segs=96, rings=20, phase=1.1, x_stretch=1.32, y_stretch=0.92, swirl=0.45, chop=0.58)
+    crater_wave = make_vfx_obj("VFX_Breach_CraterWave", bm_cw, mats.get("breach_crater_water", mats["breach_spray"]), col, root, subsurf_levels=2)
 
     bm_r = bmesh.new(); uv_r = bm_r.loops.layers.uv.new("UVMap")
-    _add_boil_ring(bm_r, uv_r, 5.6, 33.0, 4.2, segs=72, rings=18, phase=0.2, x_stretch=1.32, y_stretch=0.92, swirl=0.65)
-    _add_boil_ring(bm_r, uv_r, 3.6, 16.0, 6.8, segs=64, rings=16, phase=2.1, x_stretch=1.28, y_stretch=0.88, swirl=-0.75)
-    collar = make_vfx_obj("VFX_Breach_Collar", bm_r, foam_mat, col, root, subsurf_levels=3)
+    _add_boil_ring(bm_r, uv_r, 4.8, 30.0, 2.25, segs=96, rings=18, phase=0.2, x_stretch=1.32, y_stretch=0.92, swirl=0.65, chop=0.65)
+    _add_boil_ring(bm_r, uv_r, 3.2, 16.8, 3.20, segs=84, rings=16, phase=2.1, x_stretch=1.28, y_stretch=0.88, swirl=-0.75, chop=0.72)
+    collar = make_vfx_obj("VFX_Breach_Collar", bm_r, foam_mat, col, root, subsurf_levels=2)
 
     rings: list[Any] = []
-    for idx, (r0, r1, zp, ph) in enumerate(((8.5, 18.0, 3.0, 0.5), (12.5, 24.5, 2.5, 2.4), (15.5, 31.0, 3.6, 4.3))):
-        bm_rg = bmesh.new(); _add_boil_ring(bm_rg, bm_rg.loops.layers.uv.new("UVMap"), r0, r1, zp, segs=64, rings=14, phase=ph, x_stretch=1.40, y_stretch=0.96, swirl=0.35)
-        rings.append(make_vfx_obj(f"VFX_Breach_Ring_{idx}", bm_rg, foam_mat, col, root, subsurf_levels=3))
+    for idx, (r0, r1, zp, ph) in enumerate(((7.6, 18.2, 1.65, 0.5), (11.8, 24.5, 1.50, 2.4), (15.2, 31.5, 1.75, 4.3))):
+        bm_rg = bmesh.new(); _add_boil_ring(bm_rg, bm_rg.loops.layers.uv.new("UVMap"), r0, r1, zp, segs=84, rings=16, phase=ph, x_stretch=1.38, y_stretch=0.96, swirl=0.38, chop=0.60)
+        rings.append(make_vfx_obj(f"VFX_Breach_Ring_{idx}", bm_rg, foam_mat, col, root, subsurf_levels=2))
 
+    # Outward-leaning whitewater splash columns (strictly aft/flank of breach collar, clear of hull/sail!)
     bm_col = bmesh.new(); uv_col = bm_col.loops.layers.uv.new("UVMap")
     for cx, cy, rb, rt, hh, ln, ph in (
-        (10.0, -6.2, 3.0, 7.4, 24.5, (6.5, -11.0), 0.3), (11.5, 6.2, 3.0, 7.0, 23.0, (5.8, 10.5), 1.7),
-        ( 3.5, -7.0, 3.2, 7.8, 21.5, (2.2, -12.2), 3.1), ( 3.5, 7.0, 3.0, 7.4, 20.5, (2.0, 11.4), 4.5),
-        (-4.5, -6.6, 2.8, 6.8, 19.0, (-4.5, -10.2), 5.9), (-7.5, 4.5, 3.0, 7.0, 17.5, (-6.8, 8.4), 7.2),
+        ( 4.5, -9.2, 2.4, 6.2, 14.5, ( 3.2, -13.5), 0.3), ( 6.5, 8.2, 2.6, 6.6, 19.5, ( 3.8, 12.2), 1.7),
+        (-1.5, -8.8, 2.8, 6.8, 16.5, (-2.5, -13.8), 3.1), (-0.5, 8.0, 2.8, 7.0, 19.8, (-1.0, 12.4), 4.5),
+        (-7.5, -7.2, 2.8, 6.8, 18.5, (-7.8, -11.4), 5.9), (-9.5, 5.4, 3.0, 7.0, 18.2, (-9.2, 9.4), 7.2),
     ):
         _add_ballistic_column(bm_col, uv_col, cx, cy, rb, rt, hh, ln, ph)
-    columns = make_vfx_obj("VFX_Breach_Columns", bm_col, mats["breach_spray"], col, root, subsurf_levels=2)
+    columns = make_vfx_obj("VFX_Breach_Columns", bm_col, mats["breach_spray"], col, root, subsurf_levels=1)
 
+    # Outward-bursting fine-grain splash sheets
     bm_s = bmesh.new(); uv_s = bm_s.loops.layers.uv.new("UVMap")
     curtain_specs = (
-        (-56.0, 28.0, 7.5, 16.5, 1.42, 0.2), (-26.0, 30.0, 7.0, 19.8, 1.50, 1.1), ( 6.0, 28.0, 6.8, 21.8, 1.56, 2.3),
-        ( 36.0, 30.0, 6.6, 22.8, 1.62, 3.4), ( 68.0, 32.0, 6.8, 21.2, 1.54, 4.6), (102.0, 32.0, 7.2, 19.4, 1.46, 5.7),
-        (136.0, 30.0, 7.6, 17.6, 1.38, 6.9), (168.0, 30.0, 8.2, 15.8, 1.32, 8.0), (-88.0, 28.0, 7.2, 16.2, 1.40, 9.2),
-        (-122.0, 28.0, 7.8, 14.8, 1.34, 10.4), ( 48.0, 24.0, 5.4, 18.5, 1.24, 11.6), (-44.0, 24.0, 5.6, 17.5, 1.24, 12.8),
-        ( 16.0, 22.0, 4.8, 20.5, 1.18, 13.9), (-16.0, 22.0, 5.0, 19.2, 1.18, 15.1),
+        (-62.0, 26.0, 7.8, 12.0, 1.44, 0.2), (-94.0, 28.0, 7.2, 14.2, 1.48, 1.4), (-124.0, 30.0, 7.6, 15.8, 1.42, 2.8),
+        (-154.0, 30.0, 8.0, 16.8, 1.38, 4.1), ( 56.0, 28.0, 6.8, 17.2, 1.52, 5.3), (  88.0, 30.0, 7.0, 19.4, 1.50, 6.6),
+        ( 120.0, 32.0, 7.4, 19.0, 1.46, 7.9), ( 152.0, 32.0, 7.8, 18.0, 1.40, 9.2), ( 178.0, 30.0, 8.2, 16.5, 1.34, 10.5),
+        (-78.0, 24.0, 6.2, 11.4, 1.32, 11.8), ( 74.0, 26.0, 5.8, 16.8, 1.34, 13.0), ( 138.0, 26.0, 6.4, 18.2, 1.32, 14.2),
     )
     for az_deg, spread_deg, r_in, h_peak, lean, ph in curtain_specs:
-        nu, nv = 22, 16; sgrid = []
+        nu, nv = 28, 18; sgrid = []
         for iv in range(nv + 1):
-            v = iv / float(nv); rad_b, z_base = r_in + (18.0 * lean) * (v ** 1.14), h_peak * math.sin(math.pi * 0.78 * v) - 3.6 * (v ** 2.2)
-            sgrid.append([bm_s.verts.new(Vector((max(2.5, rad_b + (1.45 * math.sin((iu / nu) * 8.0 + v * 4.5 + ph) + 0.85 * math.cos((iu / nu) * 13.0 - v * 5.0 + ph)) * (0.2 + 0.8 * v)) * math.cos(math.radians(az_deg + ((iu / nu) - 0.5) * spread_deg)), max(2.5, rad_b + (1.45 * math.sin((iu / nu) * 8.0 + v * 4.5 + ph) + 0.85 * math.cos((iu / nu) * 13.0 - v * 5.0 + ph)) * (0.2 + 0.8 * v)) * math.sin(math.radians(az_deg + ((iu / nu) - 0.5) * spread_deg)), max(-1.0, z_base + (1.85 * math.sin((iu / nu) * 7.0 + ph) + 0.95 * math.cos((iu / nu) * 12.0 - v * 4.5 + ph)) * (v ** 0.90))))) for iu in range(nu + 1)])
+            v = iv / float(nv); rad_b, z_base = r_in + (18.0 * lean) * (v ** 1.12), h_peak * math.sin(math.pi * 0.78 * v) - 3.6 * (v ** 2.2)
+            sgrid.append([bm_s.verts.new(Vector((max(2.5, rad_b + (2.15 * math.sin((iu / nu) * 12.0 + v * 6.0 + ph) + 1.25 * math.cos((iu / nu) * 21.0 - v * 7.0 + ph)) * (0.2 + 0.8 * v)) * math.cos(math.radians(az_deg + ((iu / nu) - 0.5) * spread_deg)), max(2.5, rad_b + (2.15 * math.sin((iu / nu) * 12.0 + v * 6.0 + ph) + 1.25 * math.cos((iu / nu) * 21.0 - v * 7.0 + ph)) * (0.2 + 0.8 * v)) * math.sin(math.radians(az_deg + ((iu / nu) - 0.5) * spread_deg)), max(-1.0, z_base + (2.55 * math.sin((iu / nu) * 11.0 + ph) + 1.35 * math.cos((iu / nu) * 19.0 - v * 6.5 + ph)) * (v ** 0.88))))) for iu in range(nu + 1)])
         _quad_grid(bm_s, uv_s, sgrid, nu, nv)
-    sheets = make_vfx_obj("VFX_Breach_Sheets", bm_s, mats["breach_spray"], col, root, subsurf_levels=2)
+    sheets = make_vfx_obj("VFX_Breach_Sheets", bm_s, mats["breach_spray"], col, root, subsurf_levels=1)
 
+    # 1,800 fine flying foam droplets strictly confined to stern crown (x<=-4.5m) & stern-to-midship collar (z<=3.4m)
     bm_d = bmesh.new()
-    for k in range(900):
-        az_deg, spread_deg, r_in, h_peak, lean, _ = curtain_specs[k % len(curtain_specs)]
-        u_s, v_s = _hash01(k * 13.7 + 0.4), 0.08 + 0.90 * _hash01(k * 7.9 + 1.3)
-        az, rad = math.radians(az_deg + (u_s - 0.5) * spread_deg * 1.35), r_in + (18.5 * lean) * (v_s ** 1.08) + 3.8 * (_hash01(k * 3.3) - 0.5)
-        z = max(0.3, h_peak * math.sin(math.pi * 0.80 * v_s) - 3.0 * (v_s ** 2.15) + 3.2 * (_hash01(k * 19.1) - 0.5))
-        add_micro_bubble(bm_d, None, (rad * math.cos(az), rad * math.sin(az), z), 0.020 + 0.110 * (_hash01(k * 5.1) ** 2.05), stretch=(2.1, 0.72, 1.55), az_rad=az, pitch_rad=-math.radians(50.0 - 78.0 * v_s))
-    droplets = make_vfx_obj("VFX_Breach_Droplets", bm_d, mats["spray_bubble"], col, root)
-    cascade, runoff = _build_breach_cascade_and_drips(mats, col, sub_root) if sub_root is not None else (None, None)
-    return {"root": root, "crater_wave": crater_wave, "collar": collar, "rings": rings, "columns": columns, "sheets": sheets, "droplets": droplets, "cascade": cascade, "runoff": runoff}
+    for k in range(1800):
+        if k < 1000:
+            az = math.radians(118.0 + 124.0 * _hash01(k * 13.7 + 0.4))
+            v_s = 0.05 + 0.92 * _hash01(k * 7.9 + 1.3)
+            rad = 7.5 + 21.0 * (v_s ** 1.04) + 3.2 * (_hash01(k * 3.3) - 0.5)
+            z = max(0.25, 13.8 * math.sin(math.pi * 0.80 * v_s) - 2.6 * (v_s ** 2.15) + 2.2 * (_hash01(k * 19.1) - 0.5))
+        else:
+            az = math.radians(-180.0 + 360.0 * _hash01(k * 11.7 + 0.9))
+            v_s = _hash01(k * 19.3 + 0.2)
+            rad = 5.6 + 21.0 * (v_s ** 0.82)
+            z = 0.22 + 2.85 * math.sin(math.pi * 0.85 * v_s) + 0.48 * _hash01(k * 29.1)
+        r_drop = 0.010 + 0.032 * (_hash01(k * 5.1) ** 2.2)
+        add_micro_bubble(bm_d, None, (rad * math.cos(az), rad * math.sin(az), z), r_drop, stretch=(2.4, 0.56, 0.72), az_rad=az, pitch_rad=-math.radians(42.0 - 68.0 * v_s))
+    droplets = make_vfx_obj("VFX_Breach_Droplets", bm_d, drop_mat, col, root)
+    surf_extra = BRS.build_surf_billows_and_impact_trough(mats, col, root)
+    cascade, runoff = BRS.build_organic_breach_cascade_and_drips(mats, col, sub_root) if sub_root is not None else (None, None)
+    return {"root": root, "crater_wave": crater_wave, "collar": collar, "rings": rings, "columns": columns, "sheets": sheets, "droplets": droplets, "cascade": cascade, "runoff": runoff, **surf_extra}
 
 
 def animate_breach_and_waterline(waterline_foam: Any, submerge_wake: dict[str, Any], breach: dict[str, Any], kfs: list[int]) -> None:
@@ -281,7 +268,9 @@ def animate_breach_and_waterline(waterline_foam: Any, submerge_wake: dict[str, A
     b_root, b_cw, b_collar = breach["root"], breach["crater_wave"], breach["collar"]
     b_rings, b_cols, b_sheets, b_drops = breach["rings"], breach["columns"], breach["sheets"], breach["droplets"]
     b_cas, b_run = breach.get("cascade"), breach.get("runoff")
-    for o in (b_cw, b_collar, b_cols, b_sheets, b_drops): SA.keyframe_visibility(o, ((1848, C.TOTAL_FRAMES),), C.TOTAL_FRAMES)
+    b_bill, b_trgh, b_idrp = breach.get("surf_billows"), breach.get("impact_trough"), breach.get("impact_drops")
+    for o in (b_cw, b_collar, b_cols, b_sheets, b_drops, b_bill, b_trgh, b_idrp):
+        if o is not None: SA.keyframe_visibility(o, ((1848, C.TOTAL_FRAMES),), C.TOTAL_FRAMES)
     for rg, f0 in zip(b_rings, (1854, 1882, 1920)): SA.keyframe_visibility(rg, ((f0, C.TOTAL_FRAMES),), C.TOTAL_FRAMES)
     for o in (b_cas, b_run):
         if o is not None: SA.keyframe_visibility(o, ((1852, C.TOTAL_FRAMES),), C.TOTAL_FRAMES)
@@ -311,10 +300,16 @@ def animate_breach_and_waterline(waterline_foam: Any, submerge_wake: dict[str, A
         b_cols.keyframe_insert("scale", frame=f)
         b_sheets.scale = Vector((c_sc, c_sc, max(0.01, br * (1.08 + 0.18 * math.sin(ff * 0.18) + 0.36 * splash)))); b_sheets.keyframe_insert("scale", frame=f)
         u_d = C.smoothstep(1852.0, 1975.0, ff)
-        b_drops.location = Vector((2.6 * u_d, 0.0, 3.0 * math.sin(math.pi * u_d) - 1.4 * u_d * u_d + 1.8 * splash))
-        b_drops.scale = Vector((max(0.01, br * (0.82 + 0.62 * u_d)), max(0.01, br * (0.82 + 0.62 * u_d)), max(0.01, br * (0.92 + 0.48 * math.sin(math.pi * 0.85 * u_d) + 0.30 * splash))))
+        b_drops.location = Vector((-1.2 * u_d, 0.0, 0.55 * math.sin(math.pi * u_d) - 0.35 * u_d * u_d + 0.65 * splash))
+        b_drops.scale = Vector((max(0.01, br * (0.85 + 0.32 * u_d)), max(0.01, br * (0.85 + 0.32 * u_d)), max(0.01, br * (0.88 + 0.24 * math.sin(math.pi * 0.85 * u_d) + 0.20 * splash))))
         b_drops.keyframe_insert("location", frame=f); b_drops.keyframe_insert("scale", frame=f)
+        r_sc = max(0.01, C.smoothstep(1852.0, 1872.0, ff))
+        if b_bill is not None:
+            b_bill.scale = Vector((c_sc, c_sc, max(0.01, br * (1.04 + 0.24 * splash)))); b_bill.keyframe_insert("scale", frame=f)
+        if b_trgh is not None:
+            b_trgh.scale = Vector((max(0.01, r_sc * (0.94 + 0.10 * C.smoothstep(1870.0, 1930.0, ff))), max(0.01, r_sc * (0.92 + 0.26 * splash)), max(0.01, r_sc * (0.96 + 0.16 * math.sin(ff * 0.22) + 0.32 * splash)))); b_trgh.keyframe_insert("scale", frame=f)
+        if b_idrp is not None:
+            b_idrp.scale = Vector((max(0.01, r_sc), max(0.01, r_sc), max(0.01, r_sc * (0.95 + 0.22 * math.cos(ff * 0.25) + 0.28 * splash)))); b_idrp.keyframe_insert("scale", frame=f)
         for o in (b_cas, b_run):
             if o is not None:
-                r_sc = max(0.01, br * (0.88 + 0.36 * math.sin(math.pi * u_d)))
-                o.scale = Vector((1.0, r_sc, r_sc)); o.keyframe_insert("scale", frame=f)
+                o.scale = Vector((r_sc, r_sc, r_sc)); o.keyframe_insert("scale", frame=f)

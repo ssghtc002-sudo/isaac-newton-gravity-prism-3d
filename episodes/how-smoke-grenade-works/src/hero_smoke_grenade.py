@@ -256,6 +256,8 @@ def _build_internal_pyrotechnic_core(col: Any, mats: dict[str, Any], root: Any) 
     bmesh.ops.bevel(bm_sc, geom=list(bm_sc.edges), offset=0.00045, segments=2, affect="EDGES", clamp_overlap=True)
     starter = _mesh_from_bm(col, "Hero_Smoke_Starter_Cup", bm_sc, [mats.get("starter_mix_cup")], True, root)
     SA.keyframe_visibility(starter, [(398, 1263)], C.TOTAL_FRAMES)
+    st_pairs = [(1, 0.0), (430, 0.0), (465, 0.72), (510, 1.00), (565, 0.65), (645, 0.18), (720, 0.0), (1263, 0.0)]
+    _key_val(mats.get("starter_mix_cup"), "Starter_Ignite_Glow", st_pairs)
 
     # Layered Pressed KClO3/Sugar vs Emerald Organic-Dye Strata Cake (Z = 0.006..0.0858m, central flue r_in=0.0086m)
     z_ck = tuple((C.lerp(C.DYE_CAKE_Z[0], 0.0858, iz / 16.0), 0.00028 * math.sin(iz * math.pi * 0.75)) for iz in range(17))
@@ -277,20 +279,14 @@ def _build_internal_pyrotechnic_core(col: Any, mats: dict[str, Any], root: Any) 
     _key_val(mats.get("chem_cake_oxidizer"), "Burn_Front_Z", bf_pairs)
     _key_val(mats.get("chem_cake_oxidizer"), "Burn_Ember_Intensity", bi_pairs)
 
-    # Central Perforated Starter/Flue Liner Sleeve (r = 0.0066..0.0080m, cleanly framing central vapor flue!)
+    # Central Perforated Starter/Flue Liner Sleeve synced 1:1 with unified burn front (ZERO double band!)
     bm_dp = _build_arc_shell_bm(-6.0, 186.0, 28, 0.0080, 0.0066, ((0.008, 0.0), (0.047, 0.0), (0.0856, 0.0)), green_band_z=9.0, cap_ends=True)
     for f in bm_dp.faces:
         f.material_index = 0
     dye_matrix = _mesh_from_bm(col, "Hero_Smoke_Dye_Pellet_Matrix", bm_dp, [mats.get("dye_pellet_matrix")], True, root)
     SA.keyframe_visibility(dye_matrix, [(398, 1263)], C.TOTAL_FRAMES)
-
-    sf_pairs, si_pairs = [(1, 0.085), (675, 0.085)], [(1, 0.0), (675, 0.0)]
-    for f in sorted(set(list(range(680, 1260, 12)) + [C.EV["dye_sublimate"], 738, 912, 948, 1146, 1256])):
-        u_subl = C.smoothstep(float(C.EV["dye_sublimate"]), 1235.0, float(f))
-        sf_pairs.append((f, C.lerp(0.085, 0.024, u_subl)))
-        si_pairs.append((f, C.smoke_mechanism_state(float(f))["dye_sublimation"]))
-    _key_val(mats.get("dye_pellet_matrix"), "Subl_Front_Z", sf_pairs)
-    _key_val(mats.get("dye_pellet_matrix"), "Subl_Glow_Intensity", si_pairs)
+    _key_val(mats.get("dye_pellet_matrix"), "Subl_Front_Z", bf_pairs)
+    _key_val(mats.get("dye_pellet_matrix"), "Subl_Glow_Intensity", bi_pairs)
 
     return {"obsidian": obsidian, "baffles": baffles, "starter_cup": starter, "chem_cake": chem_cake, "dye_matrix": dye_matrix}
 

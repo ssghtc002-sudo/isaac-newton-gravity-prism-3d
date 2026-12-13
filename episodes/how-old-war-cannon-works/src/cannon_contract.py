@@ -169,7 +169,7 @@ def breech_gas_expansion(f: float) -> float:
 
 
 def cannonball_pose(f: float) -> tuple[bool, float]:
-    """Solid 24-lb iron ball `(visible, x_m)`: rammed -> X-ray bore -> muzzle (1046) -> blasts clear (1054) -> impact (1226)."""
+    """Solid 24-lb iron ball `(visible, x_m)`: f<=1134 locked; f=1226..1236 blasts straight out of breach at 10.3m/s."""
     if f < 236.0 or f > 1270.0: return (False, BALL_SEATED_X)
     if f <= 396.0:
         u = clamp((f - 240.0) / 156.0, 0.0, 1.0)
@@ -178,19 +178,26 @@ def cannonball_pose(f: float) -> tuple[bool, float]:
     if f <= 1046.0:
         u = (f - 1002.0) / 44.0
         return (True, lerp(BALL_SEATED_X, MUZZLE_X, 0.25 * u + 0.75 * (u * u)))
-    x_imp = TARGET_X - 0.160  # 9.30m right at Redcoat's impact plane
-    if f <= float(TARGET_IMPACT_F):
-        u = (f - 1046.0) / float(TARGET_IMPACT_F - 1046)
-        return (True, MUZZLE_X + (x_imp - MUZZLE_X) * (1.0 - (1.0 - u) ** 2.35))
-    return (True, x_imp + 0.55 * ((f - float(TARGET_IMPACT_F)) / float(FPS)))
+    x_imp, span = TARGET_X - 0.160, float(TARGET_IMPACT_F - 1046)
+    if f <= 1134.0:
+        return (True, MUZZLE_X + (x_imp - MUZZLE_X) * (1.0 - (1.0 - (f - 1046.0) / span) ** 2.35))
+    x1134 = MUZZLE_X + (x_imp - MUZZLE_X) * (1.0 - (1.0 - 88.0 / span) ** 2.35)
+    if f <= float(TARGET_IMPACT_F): return (True, lerp(x1134, 8.460, smoothstep(1134.0, float(TARGET_IMPACT_F), f)))
+    if f <= 1236.0: return (True, 8.460 + 0.880 * (((f - float(TARGET_IMPACT_F)) / 10.0) ** 1.95))
+    return (True, 9.340 + 10.296 * ((f - 1236.0) / float(FPS)))
 
 
 def cannonball_yz(f: float) -> tuple[float, float]:
-    """Post-impact glancing separation `(y_m, z_m)` so dark cast-iron ball reads cleanly against sky/rail gap at f=1236."""
+    """Post-breach `(y_m, z_m)` aligned straight out of hull breach center at f=1236 with active velocity blur."""
+    if f <= 1134.0: return (0.0, BORE_Z)
     if f <= float(TARGET_IMPACT_F):
-        return (0.0, BORE_Z)
-    u = smoothstep(float(TARGET_IMPACT_F), float(TARGET_IMPACT_F) + 10.0, f)
-    return (-0.16 * u, BORE_Z + 0.19 * u)
+        u = smoothstep(1134.0, float(TARGET_IMPACT_F), f)
+        return (0.820 * u, lerp(BORE_Z, 0.720, u))
+    if f <= 1236.0:
+        w = ((f - float(TARGET_IMPACT_F)) / 10.0) ** 1.95
+        return (0.820 - 0.470 * w, 0.720 + 0.040 * w)
+    dt = (f - 1236.0) / float(FPS)
+    return (0.350 - 5.499 * dt, 0.760 + 0.468 * dt)
 
 
 def target_ragdoll_state(f: float) -> dict[str, float]:
@@ -200,27 +207,21 @@ def target_ragdoll_state(f: float) -> dict[str, float]:
         return {"panic": panic, "impact": 0.0, "dx": 0.0, "dy": 0.0, "dz": 0.0, "pitch_deg": 0.0, "yaw_deg": 0.0}
     dt = (f - float(TARGET_IMPACT_F)) / float(FPS)
     return {
-        "panic": 1.0,
-        "impact": smoothstep(float(TARGET_IMPACT_F), float(TARGET_IMPACT_F) + 7.0, f),
-        "dx": 1.15 * dt + 1.45 * dt * dt,
-        "dy": 0.14 * dt,
-        "dz": 0.72 * dt - 2.60 * dt * dt,
-        "pitch_deg": min(84.0, 52.0 * dt + 90.0 * dt * dt),
-        "yaw_deg": 20.0 * dt,
+        "panic": 1.0, "impact": smoothstep(float(TARGET_IMPACT_F), float(TARGET_IMPACT_F) + 7.0, f),
+        "dx": 1.15 * dt + 1.45 * dt * dt, "dy": 0.14 * dt, "dz": 0.72 * dt - 2.60 * dt * dt,
+        "pitch_deg": min(84.0, 52.0 * dt + 90.0 * dt * dt), "yaw_deg": 20.0 * dt,
     }
 
 
 def carriage_recoil_x(f: float) -> float:
     """Equal-and-opposite carriage recoil X offset (0.0m -> -1.45m @ f=1478 yanked still by hemp ropes)."""
     if f <= 1002.0: return 0.0
-    if f <= 1288.0:
-        return -0.055 * smoothstep(1002.0, 1080.0, f)
+    if f <= 1288.0: return -0.055 * smoothstep(1002.0, 1080.0, f)
     if f <= 1478.0:
         u = clamp((f - 1288.0) / 190.0, 0.0, 1.0)
         return lerp(-0.055, RECOIL_STROKE_M, 1.0 - (1.0 - u) ** 2.15)
     t_s = (f - 1478.0) / float(FPS)
-    rebound = 0.082 * math.sin(2.0 * math.pi * 2.4 * t_s) * math.exp(-3.8 * t_s)
-    return RECOIL_STROKE_M + rebound
+    return RECOIL_STROKE_M + 0.082 * math.sin(2.0 * math.pi * 2.4 * t_s) * math.exp(-3.8 * t_s)
 
 
 def carriage_wheel_rot_y(f: float) -> float:

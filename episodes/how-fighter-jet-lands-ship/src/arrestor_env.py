@@ -1,4 +1,4 @@
-"""arrestor_env.py — Mode C -> Mode D -> Mode C Carrier Flight Deck & Below-Deck Mk 7 Room (Ep #17, <= 345 lines)."""
+"""arrestor_env.py — Mode C -> Mode D -> Mode C Starboard-Island Nimitz Carrier Deck & Mk 7 Bay (Ep #17, <= 345 lines)."""
 from __future__ import annotations
 
 import math
@@ -11,6 +11,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import arrestor_contract as C
 import arrestor_env_props as EP
+import arrestor_island as ISL
 import arrestor_mat_vfx as MV
 import cc0_assets as cc0
 
@@ -19,7 +20,7 @@ VEC3 = tuple[float, float, float]
 
 
 def _setup_world() -> Any:
-    """Apply real 4K 32-bit `kloppenheim_06_puresky` late-afternoon open-ocean HDRI (sun lighting -Y starboard side)."""
+    """Apply real 4K 32-bit `kloppenheim_06_puresky` late-afternoon open-ocean HDRI."""
     for res in ("4k", "2k"):
         local_exr = cc0.DEFAULT_CACHE_DIR / "hdris" / f"kloppenheim_06_puresky_{res}.exr"
         try:
@@ -34,7 +35,6 @@ def _setup_world() -> Any:
 
 
 def _make_box(col: Any, name: str, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, mat: Any, uv_scale: float = 0.25) -> Any:
-    """Create a clean UV-mapped box mesh (materials appended BEFORE `bm.to_mesh`)."""
     bm = bmesh.new()
     cx, cy, cz = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)
     bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((cx, cy, cz)) @ Matrix.Diagonal((max(1e-4, x1 - x0), max(1e-4, y1 - y0), max(1e-4, z1 - z0), 1.0)))
@@ -53,20 +53,25 @@ def _make_box(col: Any, name: str, x0: float, x1: float, y0: float, y1: float, z
 
 
 def _build_flight_deck_and_markings(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Build full-width UV-mapped non-skid flight deck (`X=-32..245, Y=-14.8..54.5`), markings, padeyes & freeboard."""
-    deck = _make_box(col, "Env_Carrier_FlightDeck_Slab", C.STERN_LIP_X, 245.0, -14.8, 54.5, -0.40, C.DECK_Z, mats.get("flight_deck_nonskid"), 0.42)
+    """Build tapered Nimitz flight deck (`Y=-54.5..+14.8`, Starboard=-Y, Port=+Y), markings, catapult tracks & padeyes."""
+    deck = EP.make_tapered_flight_deck(col, mats.get("flight_deck_nonskid"), C.STERN_LIP_X, C.DECK_Z)
     z0, z1 = C.DECK_Z + 0.001, C.DECK_Z + 0.004
-    w_m, y_m, r_m = mats.get("deck_paint_white"), mats.get("deck_paint_yellow"), mats.get("deck_paint_red")
+    w_m, y_m, r_m, st_m = mats.get("deck_paint_white"), mats.get("deck_paint_yellow"), mats.get("deck_paint_red"), mats.get("catwalk_treadplate")
     markings: list[Any] = [
-        _make_box(col, "Env_Carrier_SternRamp_Lip", C.STERN_LIP_X - 0.55, C.STERN_LIP_X, -14.8, 54.5, -1.65, -0.04, mats.get("carrier_hull_grey"), 0.22),
+        _make_box(col, "Env_Carrier_SternRamp_Lip", C.STERN_LIP_X - 0.55, C.STERN_LIP_X, -54.5, 14.8, -1.65, -0.04, mats.get("carrier_hull_grey"), 0.22),
         EP.build_deck_padeyes(col, mats),
         *EP.build_carrier_freeboard_and_catwalk(col, mats),
     ]
     for i, x_s in enumerate(range(-26, 224, 9)):
         markings.append(_make_box(col, f"Env_Deck_CenterDash_{i:02d}", float(x_s), float(x_s + 5.4), -0.26, 0.26, z0, z1, w_m, 0.5))
-    for side, sy in (("Port", -11.2), ("Stbd", 11.2)):
-        markings.append(_make_box(col, f"Env_Deck_EdgeWhite_{side}", C.STERN_LIP_X + 1.0, 236.0, sy - 0.34, sy + 0.34, z0, z1, w_m, 0.4))
-        markings.append(_make_box(col, f"Env_Deck_FoulYellow_{side}", C.STERN_LIP_X + 1.0, 236.0, sy + (0.65 if sy > 0 else -1.15), sy + (1.15 if sy > 0 else -0.65), z0, z1, y_m, 0.4))
+    for side, sy in (("Port", 11.2), ("Stbd", -11.2)):
+        markings.append(_make_box(col, f"Env_Deck_EdgeWhite_{side}", C.STERN_LIP_X + 1.0, 228.0, sy - 0.34, sy + 0.34, z0, z1, w_m, 0.4))
+        markings.append(_make_box(col, f"Env_Deck_FoulYellow_{side}", C.STERN_LIP_X + 1.0, 228.0, sy + (0.65 if sy > 0 else -1.15), sy + (1.15 if sy > 0 else -0.65), z0, z1, y_m, 0.4))
+    # Forward bow catapult tracks & jet blast deflector plates (visible in high f=1320!)
+    for idx, cy in enumerate((-29.5, -17.5)):
+        markings.append(_make_box(col, f"Env_Deck_CatTrack_{idx}", 228.0, 326.0, cy - 0.14, cy + 0.14, z0, z1 + 0.002, st_m, 0.8))
+        markings.append(_make_box(col, f"Env_Deck_CatStripe_{idx}", 228.0, 326.0, cy - 0.55, cy - 0.32, z0, z1, y_m, 0.5))
+        markings.append(_make_box(col, f"Env_Deck_JBD_{idx}", 216.0, 223.5, cy - 2.6, cy + 2.6, z0, z1 + 0.015, st_m, 0.6))
     for j, y_c in enumerate((-8.4, -4.2, 0.0, 4.2, 8.4)):
         markings.append(_make_box(col, f"Env_Deck_SternBar_{j:02d}", C.STERN_LIP_X + 0.6, C.STERN_LIP_X + 2.8, y_c - 1.1, y_c + 1.1, z0, z1, y_m, 0.5))
     for w_idx, wx in enumerate(C.WIRE_X, start=1):
@@ -75,20 +80,19 @@ def _build_flight_deck_and_markings(col: Any, mats: dict[str, Any]) -> dict[str,
                 markings.append(_make_box(col, f"Env_Deck_WireTick_W1_{t_i}", wx - 0.06, wx + 0.06, ty - 0.22, ty + 0.22, C.DECK_Z + 0.0005, C.DECK_Z + 0.0014, r_m, 0.6))
         else:
             bmat = y_m if w_idx == 3 else w_m
-            markings.append(_make_box(col, f"Env_Deck_WireBand_W{w_idx}_L", wx - 0.32, wx + 0.32, -10.4, -7.8, z0, z1, bmat, 0.5))
-            markings.append(_make_box(col, f"Env_Deck_WireBand_W{w_idx}_R", wx - 0.32, wx + 0.32, 7.8, 10.4, z0, z1, bmat, 0.5))
-        for s_nm, fy in (("Port", -13.2), ("Stbd", 13.2)):
-            markings.append(_make_box(col, f"Env_Deck_FairleadPlate_W{w_idx}_{s_nm}", wx - 0.85, wx + 0.85, fy - 0.55, fy + 0.55, -0.06, 0.002, mats.get("catwalk_treadplate"), 0.8))
+            markings.append(_make_box(col, f"Env_Deck_WireBand_W{w_idx}_L", wx - 0.32, wx + 0.32, 7.8, 10.4, z0, z1, bmat, 0.5))
+            markings.append(_make_box(col, f"Env_Deck_WireBand_W{w_idx}_R", wx - 0.32, wx + 0.32, -10.4, -7.8, z0, z1, bmat, 0.5))
+        for s_nm, fy in (("Port", 13.2), ("Stbd", -13.2)):
+            markings.append(_make_box(col, f"Env_Deck_FairleadPlate_W{w_idx}_{s_nm}", wx - 0.85, wx + 0.85, fy - 0.55, fy + 0.55, -0.06, 0.002, st_m, 0.8))
     return {"deck": deck, "markings": markings}
 
 
 def _build_ocean_and_wake(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Irregular multi-octave Atlantic chop horizon (`Z=-18.5m`) + feathered carrier stern wake."""
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=96, y_segments=96, size=1.0)
     uv_l = bm.loops.layers.uv.new("UVMap")
     for v in bm.verts:
-        x, y = 40.0 + v.co.x * 520.0, v.co.y * 520.0
+        x, y = 60.0 + v.co.x * 580.0, v.co.y * 580.0
         w = (0.42 * math.sin(x * 0.037 + y * 0.053 + 1.3 * math.sin(y * 0.019))
              + 0.28 * math.cos(x * 0.071 - y * 0.044 + 0.9 * math.cos(x * 0.023))
              + 0.19 * math.sin(x * 0.129 + y * 0.097 - 0.7 * math.sin(x * 0.041 - y * 0.033))
@@ -103,7 +107,7 @@ def _build_ocean_and_wake(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     for poly in me.polygons: poly.use_smooth = True
     ocean = bpy.data.objects.new("Env_Ocean_Horizon", me); col.objects.link(ocean)
     bm_w = bmesh.new(); bmesh.ops.create_grid(bm_w, x_segments=24, y_segments=12, size=1.0)
-    for v in bm_w.verts: v.co = Vector((-146.0 + v.co.x * 114.0, 4.0 + v.co.y * 22.0, C.OCEAN_Z + 0.58))
+    for v in bm_w.verts: v.co = Vector((-146.0 + v.co.x * 114.0, -14.0 + v.co.y * 22.0, C.OCEAN_Z + 0.58))
     me_w = bpy.data.meshes.new("Env_Ocean_SternWake")
     if mats.get("ocean_wake_foam") is not None: me_w.materials.append(mats["ocean_wake_foam"])
     bm_w.to_mesh(me_w); bm_w.free()
@@ -112,7 +116,6 @@ def _build_ocean_and_wake(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_belowdeck_mk7_room(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """Build watertight 4-wall Below-Deck Mk 7 Bay + I-beam cutaway girders, right-floor catwalk & connected piping."""
     blk, flr, mach = mats.get("bulkhead_steel"), mats.get("catwalk_treadplate"), mats.get("mk7_navy_machinery")
     x0, x1, y0, y1, z0 = 11.5, 39.0, -7.60, 5.80, C.MK7_FLOOR_Z
     parts: list[Any] = [
@@ -130,6 +133,7 @@ def _build_belowdeck_mk7_room(col: Any, mats: dict[str, Any]) -> list[Any]:
     for idx, rx in enumerate(range(13, 39, 4)):
         fx = float(rx)
         parts.append(_make_box(col, f"Env_Mk7Room_Rib_Wall_{idx:02d}", fx - 0.14, fx + 0.14, y1 - 0.34, y1, z0, C.DECK_Z - 0.40, blk, 0.4))
+        parts.append(_make_box(col, f"Env_Mk7Room_Rib_Stbd_{idx:02d}", fx - 0.14, fx + 0.14, y0, y0 + 0.34, z0, C.DECK_Z - 0.40, blk, 0.4))
     return parts
 
 
@@ -179,8 +183,8 @@ def _place_glb_group(col: Any, filename: str, specs: tuple[tuple[str, VEC3, VEC3
 
 
 def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
-    """Stage deep CVN-78 lower hull (zero bow mound!), solidly grounded CVN-68 island, forward F-14s & inline Mk 7 GLBs."""
-    cvn_list = _place_glb_group(col, "aircraft_carrier_cvn78_ford.glb", (("Env_Carrier_CVN78_Hull", (134.5, 6.0, -30.52), (0.0, 0.0, -90.0), (-1.0, 1.0, 1.0)),))
+    """Stage deep lower hull, STARBOARD (-Y) USS Nimitz CVN-68 island, starboard parked F-14s & Mk 7 GLBs."""
+    cvn_list = _place_glb_group(col, "aircraft_carrier_cvn78_ford.glb", (("Env_Carrier_CVN78_Hull", (134.5, -18.0, -30.52), (0.0, 0.0, -90.0), (1.0, 1.0, 1.0)),))
     bpy.context.view_layer.update()
     for root in cvn_list:
         for m in _walk_meshes(root):
@@ -190,42 +194,41 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
                 wvs = [mw @ v.co for v in f.verts]
                 xs, ys, zs = [v.x for v in wvs], [v.y for v in wvs], [v.z for v in wvs]
                 ov_bay = (max(xs) >= 8.0 and min(xs) <= 44.0 and max(ys) >= -16.0 and min(ys) <= 8.0 and max(zs) >= -7.0)
-                out_hull = (min(ys) < -14.0 or max(ys) > 53.6 or min(xs) < -31.0 or max(xs) > 245.5)
-                if max(zs) > -2.50 or ov_bay or out_hull:
-                    dead.append(f)  # Strip upper deck/bow mound & protruding faceted CVN-78 sponson triangles!
+                out_hull = (min(ys) < -53.6 or max(ys) > 14.0 or min(xs) < -31.0 or max(xs) > 334.0)
+                if max(zs) > -2.50 or ov_bay or out_hull: dead.append(f)
             if dead:
                 bmesh.ops.delete(bm_h, geom=dead, context="FACES"); bm_h.to_mesh(m.data)
             bm_h.free()
-            for idx, _ in enumerate(m.material_slots):
-                m.data.materials[idx] = mats["carrier_hull_grey"]
+            for idx, _ in enumerate(m.material_slots): m.data.materials[idx] = mats["carrier_hull_grey"]
 
     f14_lift = 1.05
-    # Parked F-14s stationed forward on starboard deck (clear of f=1584 upper-left corner & clear of grounded island!)
+    # Parked F-14s stationed on STARBOARD (-Y) parking apron (clear of hero jet exhaust/tails in f=1872 & clean in f=1320!)
     f14_list = _place_glb_group(col, "f14_tomcat_carrier_jet.glb", (
-        ("Env_Parked_F14_01", (84.0, 26.0, C.DECK_Z + f14_lift), (0.0, 0.0, -125.0), 1.0),
-        ("Env_Parked_F14_02", (112.0, 25.5, C.DECK_Z + f14_lift), (0.0, 0.0, -118.0), 1.0),
-        ("Env_Parked_F14_03", (138.0, 24.5, C.DECK_Z + f14_lift), (0.0, 0.0, -132.0), 1.0),
+        ("Env_Parked_F14_01", (82.0, -25.5, C.DECK_Z + f14_lift), (0.0, 0.0, -55.0), 1.0),
+        ("Env_Parked_F14_02", (104.0, -25.5, C.DECK_Z + f14_lift), (0.0, 0.0, -62.0), 1.0),
+        ("Env_Parked_F14_03", (124.0, -27.5, C.DECK_Z + f14_lift), (0.0, 0.0, -52.0), 1.0),
     ))
     for root in f14_list:
         for m in _walk_meshes(root):
             nm_l = m.name.lower()
             if "afterburner" in nm_l:
                 m.hide_render = m.hide_viewport = True; continue
-            if "canopy" in nm_l:
-                _assign_mat(m, mats["jet_canopy_glass"])
+            if "canopy" in nm_l: _assign_mat(m, mats["jet_canopy_glass"])
             elif m.material_slots:
                 for idx, slot in enumerate(m.material_slots):
                     sn = slot.material.name.lower() if slot.material else ""
                     m.data.materials[idx] = mats["jet_canopy_glass"] if ("canopy" in sn or "glass" in sn) else (mats["jet_nozzle_titanium"] if "nozzle" in sn else mats["jet_airframe_grey"])
-            else:
-                _assign_mat(m, mats["jet_airframe_grey"])
+            else: _assign_mat(m, mats["jet_airframe_grey"])
     f14_gear, chocks = EP.add_parked_f14_gear_and_chocks(col, f14_list, mats, f14_lift)
 
+    # Caged lamps along back +Y wall AND 2 subtle practicals on forward-starboard (-Y) girder lighting upper-right pit corner!
     lamps = _place_glb_group(col, "belowdeck_caged_lamp.glb", (
         ("Env_Mk7_CagedLamp_01", (17.5, 3.85, -2.55), (0.0, 0.0, 0.0), 1.15),
         ("Env_Mk7_CagedLamp_02", (22.2, 3.85, -2.55), (0.0, 0.0, 0.0), 1.15),
         ("Env_Mk7_CagedLamp_03", (27.0, 3.85, -2.55), (0.0, 0.0, 0.0), 1.15),
         ("Env_Mk7_CagedLamp_04", (32.0, 3.85, -2.55), (0.0, 0.0, 0.0), 1.15),
+        ("Env_Mk7_CagedLamp_05", (32.2, -4.45, -2.45), (0.0, 0.0, 180.0), 1.05),
+        ("Env_Mk7_CagedLamp_06", (36.2, -4.45, -2.45), (0.0, 0.0, 180.0), 1.05),
     ), ground_z0=False)
     patched_lamp_mats: set[str] = set()
     for root in lamps:
@@ -249,10 +252,8 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
                             dk = MV.mix_n(nt, "RGBA", 1.0, (0.12, 0.13, 0.15, 1.0), (0.26, 0.28, 0.30, 1.0), a_sock=bc_src)
                             dk.node.blend_type = "MULTIPLY"; nt.links.new(dk, bc_inp)
                         MV.set_bsdf(bsdf, ((("Emission Strength",), 16.0), (("Metallic",), 0.78), (("Roughness",), 0.36)))
-                else:
-                    m.data.materials[idx] = mats["mk7_sheave_castiron"]
+                else: m.data.materials[idx] = mats["mk7_sheave_castiron"]
 
-    # Inline red gate valves mounted DIRECTLY ON connected manifold steel pipes (ZERO floating floor valves!)
     valves = _place_glb_group(col, "mk7_hydraulic_gate_valve.glb", (
         ("Env_Mk7_InlineValve_Aft", (17.58, 1.45, -3.85), (0.0, 0.0, 90.0), 1.35),
         ("Env_Mk7_InlineValve_Fwd", (24.65, 1.35, -5.28), (0.0, 0.0, 90.0), 1.35),
@@ -261,37 +262,33 @@ def _stage_exterior_and_belowdeck_glbs(col: Any, mats: dict[str, Any]) -> dict[s
         for m in _walk_meshes(root):
             _assign_mat(m, mats["valve_safety_red"] if "handle" in m.name.lower() else mats["mk7_navy_machinery"])
 
-    # Ground Carrier Island ('68') firmly INTO full-width starboard steel flight deck (Z_base=-0.65m <= deck_Z-0.5m!)
-    isl_loc = (172.0, 40.5, C.DECK_Z - 0.65)
+    # USS Nimitz CVN-68 Island grounded firmly on STARBOARD (-Y) side of flight deck!
+    isl_loc = (168.0, -37.5, C.DECK_Z - 0.65)
     island = _place_glb_group(col, "carrier_island_cvn68.glb", (("Env_Carrier_Island_CVN68", isl_loc, (0.0, 0.0, -90.0), 1.05),))
     for root in island:
         for m in _walk_meshes(root):
-            _assign_mat(m, mats["jet_airframe_dark"] if any(k in m.name.lower() for k in ("mast", "top")) else mats["carrier_island_grey"])
-    island.extend(EP.dress_nimitz_island(col, isl_loc, mats, scale_fac=1.05 / 0.78))
+            if any(k in m.name.lower() for k in ("mast", "top")):
+                m.hide_render = m.hide_viewport = True  # Replaced by open 3D lattice radar mast & slatted dishes!
+            else:
+                _assign_mat(m, mats["carrier_island_grey"])
+    island.extend(ISL.dress_nimitz_island(col, isl_loc, mats, scale_fac=1.05))
 
     return {
-        "carrier_cvn78": cvn_list, "carrier_island": island, "parked_f14": f14_list + f14_gear,
-        "wheel_chocks": chocks, "belowdeck_lamps": lamps,
+        "carrier_cvn78": cvn_list, "carrier_island": island, "parked_f14": f14_list + f14_gear, "wheel_chocks": chocks, "belowdeck_lamps": lamps, "belowdeck_valves": valves,
         "belowdeck_pipes": _place_glb_group(col, "belowdeck_industrial_pipes.glb", (
-            ("Env_Mk7_Pipes_Back01", (15.8, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_Back02", (21.0, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_Back03", (27.6, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_Back04", (32.4, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
-            ("Env_Mk7_Pipes_High01", (21.5, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
-            ("Env_Mk7_Pipes_High02", (29.8, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
+            ("Env_Mk7_Pipes_Back01", (15.8, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85), ("Env_Mk7_Pipes_Back02", (21.0, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
+            ("Env_Mk7_Pipes_Back03", (27.6, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85), ("Env_Mk7_Pipes_Back04", (32.4, 5.05, C.MK7_FLOOR_Z), (0.0, 0.0, 0.0), 1.85),
+            ("Env_Mk7_Pipes_High01", (21.5, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75), ("Env_Mk7_Pipes_High02", (29.8, 4.55, -3.20), (0.0, 90.0, 0.0), 1.75),
         )),
-        "belowdeck_valves": valves,
         "belowdeck_gauges": _place_glb_group(col, "mk7_pressure_gauge.glb", (
-            ("Env_Mk7_PressureGauge_01", (19.4, 1.95, -3.48), (0.0, 0.0, 180.0), 1.95),
-            ("Env_Mk7_PressureGauge_02", (23.6, 1.95, -3.48), (0.0, 0.0, 180.0), 1.95),
+            ("Env_Mk7_PressureGauge_01", (19.4, 1.95, -3.48), (0.0, 0.0, 180.0), 1.95), ("Env_Mk7_PressureGauge_02", (23.6, 1.95, -3.48), (0.0, 0.0, 180.0), 1.95),
         ), ground_z0=False),
     }
 
 
 def _create_area(col: Any, name: str, loc: VEC3, tgt: VEC3, energy: float, color: VEC3, size: float, spread_deg: float = 95.0, spec_fac: float = 0.65, vis_glossy: bool = True, size_y: float | None = None) -> Any:
     ld = bpy.data.lights.new(name, type="AREA")
-    ld.energy, ld.color = float(energy), color
-    ld.shape, ld.size = ("RECTANGLE" if size_y is not None else "DISK"), float(size)
+    ld.energy, ld.color, ld.shape, ld.size = float(energy), color, ("RECTANGLE" if size_y is not None else "DISK"), float(size)
     if size_y is not None: ld.size_y = float(size_y)
     if hasattr(ld, "spread"): ld.spread = math.radians(spread_deg)
     if hasattr(ld, "specular_factor"): ld.specular_factor = float(spec_fac)
@@ -305,7 +302,7 @@ def _create_area(col: Any, name: str, loc: VEC3, tgt: VEC3, energy: float, color
 
 
 def _build_lights(col: Any) -> dict[str, Any]:
-    """Mode C golden sun + maritime deck fills & dramatic Mode D 2900K tungsten pools + cool steel rim in Mk 7 bay."""
+    """Mode C golden sun + port-side payoff key for stopped jet & starboard CVN-68 island + Mode D Mk 7 pools & pit fill."""
     sun_d = bpy.data.lights.new("Light_Carrier_GoldenSun", type="SUN")
     sun_d.energy, sun_d.color, sun_d.angle = 6.8, (1.0, 0.88, 0.68), math.radians(1.0)
     sun_o = bpy.data.objects.new("Light_Carrier_GoldenSun", sun_d)
@@ -315,35 +312,27 @@ def _build_lights(col: Any) -> dict[str, Any]:
         "sun": sun_o,
         "deck_sky_fill": _create_area(col, "Light_Deck_SkyFill", (18.0, -18.0, 22.0), (20.0, 0.0, 1.0), 1750.0, (0.78, 0.89, 1.0), 18.0, 120.0, 0.50, True),
         "deck_up_bounce": _create_area(col, "Light_Deck_UpBounce", (32.5, -9.0, 0.40), (32.5, 0.0, 2.2), 1450.0, (0.86, 0.91, 0.98), 85.0, 135.0, 0.22, False, 2.4),
-        "stop_golden_fill": _create_area(col, "Light_Stop_GoldenFill", (124.0, -16.0, 14.0), (126.0, 0.0, 1.2), 1100.0, (1.0, 0.88, 0.72), 12.0, 110.0, 0.52, True),
-        "stop_up_bounce": _create_area(col, "Light_Stop_UpBounce", (126.0, -9.0, 0.40), (126.0, 0.0, 2.2), 780.0, (0.88, 0.90, 0.95), 32.0, 135.0, 0.18, False, 2.4),
-        # Dramatic Mode D 2900K tungsten pools + cool steel rim (flat wash bounces strictly <= 160W!)
+        "stop_golden_fill": _create_area(col, "Light_Stop_GoldenFill", (120.0, 22.0, 16.0), (130.0, -2.0, 1.5), 1850.0, (1.0, 0.88, 0.70), 16.0, 115.0, 0.50, True),
+        "stop_island_key": _create_area(col, "Light_Stop_IslandKey", (142.0, 14.0, 28.0), (168.0, -32.0, 14.0), 4200.0, (1.0, 0.88, 0.72), 24.0, 110.0, 0.35, False),
+        "stop_up_bounce": _create_area(col, "Light_Stop_UpBounce", (128.0, 9.0, 0.40), (128.0, 0.0, 2.2), 820.0, (0.88, 0.90, 0.95), 32.0, 135.0, 0.18, False, 2.4),
         "mk7_xray_hero_rim": _create_area(col, "Light_Mk7_XRayHeroRim", (24.5, -2.6, -1.35), (24.5, 0.0, C.MK7_Z), 620.0, (0.62, 0.84, 1.0), 10.5, 92.0, 0.95, True, 2.2),
         "mk7_warm_key_1": _create_area(col, "Light_Mk7_WarmKey_Cyl", (19.5, -2.20, -2.15), (20.5, 0.0, C.MK7_Z), 680.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
         "mk7_warm_key_2": _create_area(col, "Light_Mk7_WarmKey_Mid", (25.2, -2.20, -2.15), (25.4, 0.0, C.MK7_Z), 700.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
         "mk7_warm_key_3": _create_area(col, "Light_Mk7_WarmKey_Sheave", (30.5, -2.20, -2.15), (29.5, 0.0, C.MK7_Z), 640.0, (1.0, 0.68, 0.30), 1.45, 68.0, 0.92, True),
         "mk7_cool_rim_1": _create_area(col, "Light_Mk7_CoolRim_Cyl", (21.5, 3.65, -2.85), (21.5, 0.0, C.MK7_Z), 480.0, (0.42, 0.78, 1.0), 2.20, 82.0, 0.95, True),
         "mk7_cool_rim_2": _create_area(col, "Light_Mk7_CoolRim_Sheave", (29.2, 3.65, -2.85), (28.5, 0.0, C.MK7_Z), 480.0, (0.42, 0.78, 1.0), 2.20, 82.0, 0.95, True),
-        "mk7_cutaway_fill": _create_area(col, "Light_Mk7_CutawayFill", (21.2, -3.00, -3.70), (21.2, 0.0, C.MK7_Z), 250.0, (1.0, 0.74, 0.40), 1.70, 76.0, 0.88, True),
-        "mk7_catwalk_bounce": _create_area(col, "Light_Mk7_CatwalkBounce", (24.5, -2.8, -1.85), (24.5, 0.4, -6.1), 135.0, (0.68, 0.82, 1.0), 12.0, 120.0, 0.25, True, 4.4),
+        "mk7_cutaway_fill": _create_area(col, "Light_Mk7_CutawayFill", (21.2, -3.00, -3.70), (21.2, 0.0, C.MK7_Z), 280.0, (1.0, 0.74, 0.40), 1.70, 76.0, 0.88, True),
+        "mk7_pit_corner_fill": _create_area(col, "Light_Mk7_PitCornerFill", (33.5, -3.40, -2.15), (36.8, -0.80, -4.30), 280.0, (1.0, 0.76, 0.46), 3.6, 108.0, 0.35, False),
+        "mk7_fwd_pocket_fill": _create_area(col, "Light_Mk7_FwdPocketFill", (34.8, 0.60, -2.05), (37.8, 1.40, -4.10), 35.0, (1.0, 0.74, 0.40), 2.4, 115.0, 0.25, False),
+        "mk7_catwalk_bounce": _create_area(col, "Light_Mk7_CatwalkBounce", (24.5, -2.8, -1.85), (24.5, 0.4, -6.1), 155.0, (0.68, 0.82, 1.0), 12.0, 120.0, 0.25, True, 4.4),
         "mk7_backwall_wash": _create_area(col, "Light_Mk7_BackwallWash", (24.0, 1.4, -3.15), (24.0, 5.4, -4.3), 145.0, (0.98, 0.76, 0.48), 12.0, 120.0, 0.30, True, 2.8),
     }
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble Continuous Carrier Flight Deck, Rolling Ocean & Open-Top X-Ray Below-Deck Mk 7 Machinery Bay."""
+    """Assemble Starboard-Island Nimitz Carrier Flight Deck, Rolling Ocean & Open-Top X-Ray Below-Deck Mk 7 Bay."""
     _ = local_roots
-    world = _setup_world()
-    deck_d = _build_flight_deck_and_markings(col, mats or {})
-    ocean_d = _build_ocean_and_wake(col, mats or {})
-    mk7_room = _build_belowdeck_mk7_room(col, mats or {})
-    props = _stage_exterior_and_belowdeck_glbs(col, mats or {})
-    lights = _build_lights(col)
-    n_glbs = sum(len(v) for v in props.values())
-    print(f"[Env] Continuous X-Ray Carrier & Mk 7 Bay ready: 4K kloppenheim HDRI + deck + ocean + {len(mk7_room)} bay parts + {n_glbs} GLBs + {len(lights)} lights", flush=True)
-    return {
-        "world": world, "deck": deck_d["deck"], "markings": deck_d["markings"],
-        "ocean": ocean_d["ocean"], "wake": ocean_d["wake"], "mk7_room": mk7_room,
-        "props": props, "lights": lights, "deck_z": C.DECK_Z, "ocean_z": C.OCEAN_Z,
-    }
-
+    world, deck_d, ocean_d = _setup_world(), _build_flight_deck_and_markings(col, mats or {}), _build_ocean_and_wake(col, mats or {})
+    mk7_room, props, lights = _build_belowdeck_mk7_room(col, mats or {}), _stage_exterior_and_belowdeck_glbs(col, mats or {}), _build_lights(col)
+    print(f"[Env] Starboard-Island Nimitz Carrier ready: 4K HDRI + 367m tapered deck + {len(mk7_room)} bay parts + {sum(len(v) for v in props.values())} GLBs + {len(lights)} lights", flush=True)
+    return {"world": world, "deck": deck_d["deck"], "markings": deck_d["markings"], "ocean": ocean_d["ocean"], "wake": ocean_d["wake"], "mk7_room": mk7_room, "props": props, "lights": lights, "deck_z": C.DECK_Z, "ocean_z": C.OCEAN_Z}

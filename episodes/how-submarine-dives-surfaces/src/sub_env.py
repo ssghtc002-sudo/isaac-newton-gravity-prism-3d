@@ -1,12 +1,4 @@
-"""sub_env.py — Mode C->D Continuous Ocean World, Wave Surface, God-Rays & Lighting (Episode #15, <= 340 lines).
-
-Builds:
-- Real 4K 32-bit `.exr` HDRI (`kloppenheim_06_puresky_4k.exr`) transitioning seamlessly from Mode C sunlit North Atlantic
-  daylight (`Z > 0`) into Mode D deep indigo-teal subsea abyss (`Z < 0`) with `CONSTANT` snap across hard cut `f=1756->1757`.
-- Physically continuous sculpted open-ocean wave surface (`Z = 0.0`, `Shade Smooth + Weighted Normal`, `visible_shadow = False`).
-- Soft downward sunlit god-ray shafts strictly at `Y >= +18.0 m` (0% camera-ray occlusion, ZERO VolumePrincipled haze blobs).
-- Mode C->D tracking sunlight, hero fill/rim, warm `2800 K` interior cutaway work lights & `4,500 PSI` air-blow practical light.
-"""
+"""sub_env.py — Mode C->D Continuous Ocean World, Wave Surface, God-Rays & Lighting (Episode #15, <= 348 lines)."""
 from __future__ import annotations
 
 import math
@@ -63,7 +55,7 @@ def _setup_ocean_world() -> tuple[Any, Any]:
     if bg_ibl.inputs["Color"].is_linked: nt.links.remove(bg_ibl.inputs["Color"].links[0])
 
     # Drive Subsea_Depth_Mix -> 1.0 by cz=-2.0m & kill dry sky leakage (n_sky_vis=0.0 for cz <= -1.5m!)
-    kfs = sorted(set(range(1, C.TOTAL_FRAMES + 1, 24)) | set(range(840, 955, 10)) | set(range(1230, 1320, 10)) | {720, 765, 940, 1008, 1154, 1210, 1380, 1545, 1680, _CUT_PRE, _CUT_PRE + 1, C.TOTAL_FRAMES})
+    kfs = sorted(set(range(1, C.TOTAL_FRAMES + 1, 24)) | set(range(840, 955, 10)) | set(range(1230, 1320, 10)) | {720, 790, 791, 940, 1008, 1154, 1210, 1380, 1545, 1680, _CUT_PRE, _CUT_PRE + 1, C.TOTAL_FRAMES})
     depth_pairs, sky_pairs = [], []
     for f in kfs:
         cz = float(CAM.effective_camera_pose_at(float(f))["loc"][2])
@@ -71,8 +63,8 @@ def _setup_ocean_world() -> tuple[Any, Any]:
         sky_pairs.append((f, 1.0 if (f > _CUT_PRE or cz >= -0.1) else (1.0 - C.smoothstep(-0.1, -1.5, cz))))
     n_depth, n_sky_vis = nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeValue")
     n_depth.name, n_sky_vis.name = "Subsea_Depth_Mix", "Subsea_UpSky_Vis"
-    _key_val_node(nt, n_depth, depth_pairs, (_CUT_PRE,))
-    _key_val_node(nt, n_sky_vis, sky_pairs, (_CUT_PRE,))
+    _key_val_node(nt, n_depth, depth_pairs, (_CUT_PRE, 790))
+    _key_val_node(nt, n_sky_vis, sky_pairs, (_CUT_PRE, 790))
     depth_s = n_depth.outputs[0]
 
     # IBL background: full 4K sunlit sky above water -> cool marine-tinted dimmer IBL in abyss
@@ -91,7 +83,11 @@ def _setup_ocean_world() -> tuple[Any, Any]:
     ray_z = sep.outputs["Z"]
 
     bg_sky = nt.nodes.new("ShaderNodeBackground")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ray_z, -0.025, 0.020, 0.0, 1.0, "SMOOTHSTEP"), (0.008, 0.036, 0.072, 1.0), (0.40, 0.64, 0.86, 1.0), b_sock=env_sock), bg_sky.inputs["Color"])
+    n_haze = nt.nodes.new("ShaderNodeValue"); n_haze.name = "Horizon_Haze_Active"
+    _key_val_node(nt, n_haze, ((1, 1.0), (1000, 1.0), (1040, 0.0), (1490, 0.0), (_CUT_PRE, 0.0), (_CUT_PRE + 1, 1.0), (C.TOTAL_FRAMES, 1.0)), (_CUT_PRE,))
+    sea_hor_c = MV.mix_n(nt, "RGBA", n_haze.outputs[0], (0.008, 0.036, 0.072, 1.0), (0.20, 0.30, 0.38, 1.0))
+    hor_t = MV.mix_n(nt, "FLOAT", n_haze.outputs[0], 0.0, 1.0, a_sock=MV.map_range(nt, ray_z, -0.025, 0.020, 0.0, 1.0, "SMOOTHSTEP"), b_sock=MV.map_range(nt, ray_z, -0.055, 0.018, 0.0, 1.0, "SMOOTHSTEP"))
+    nt.links.new(MV.mix_n(nt, "RGBA", hor_t, (0.008, 0.036, 0.072, 1.0), (0.40, 0.64, 0.86, 1.0), a_sock=sea_hor_c, b_sock=env_sock), bg_sky.inputs["Color"])
     bg_sky.inputs["Strength"].default_value = 1.08
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
@@ -159,12 +155,17 @@ def _build_ocean_surface(col: Any, surface_mat: Any) -> Any:
     sk_crater = obj.shape_key_add(name="SplashCrater", from_mix=False)
     for i, vb in enumerate(sk_base.data):
         vx, vy, vz = vb.co.x, vb.co.y, vb.co.z
-        r_b = math.hypot((vx - 38.0) * 0.82, (vy - 0.4) * 1.08)
+        r_b, dz_b = math.hypot((vx - 38.0) * 0.82, (vy - 0.4) * 1.08), 0.0
         if r_b < 62.0:
             ang_b = math.atan2(vy - 0.4, vx - 38.0)
-            asym = 1.0 + 0.14 * math.cos(ang_b - 0.4) + 0.08 * math.sin(2.0 * ang_b + 0.7)
-            ring_b = (-1.9 * math.exp(-((r_b / 8.5) ** 2)) + 3.8 * math.exp(-((r_b - 15.0) / 8.2) ** 2) - 1.3 * math.exp(-((r_b - 28.0) / 9.5) ** 2) + 0.85 * math.exp(-((r_b - 42.0) / 10.0) ** 2)) * asym
-            sk_swell.data[i].co = Vector((vx, vy, vz + ring_b))
+            asym = 1.0 + 0.16 * math.cos(ang_b - 0.4) + 0.12 * math.sin(3.0 * ang_b + 0.7)
+            ring_b = (-1.6 * math.exp(-((r_b / 8.5) ** 2)) + 2.05 * math.exp(-((r_b - 15.0) / 8.2) ** 2) - 1.1 * math.exp(-((r_b - 28.0) / 9.5) ** 2) + 0.75 * math.exp(-((r_b - 42.0) / 10.0) ** 2)) * asym
+            chop_b = (0.68 * math.sin(vx * 0.48 + vy * 0.42) + 0.44 * math.cos(vx * 0.92 - vy * 0.78) + 0.28 * math.sin(vx * 1.55 + vy * 1.35)) * math.exp(-((r_b / 32.0) ** 2))
+            dz_b += ring_b + chop_b
+        r_fg = math.hypot((vx - 68.0) * 0.72, (vy + 46.0) * 0.92)
+        if r_fg < 115.0:
+            dz_b += math.exp(-((r_fg / 68.0) ** 2)) * (0.38 * math.sin(vx * 0.16 + vy * 0.34 + 0.4 * math.sin(vx * 0.08)) + 0.22 * math.cos(vx * 0.31 - vy * 0.48 + 0.9) + 0.12 * math.sin(vx * 0.64 + vy * 0.82))
+        if abs(dz_b) > 1e-5: sk_swell.data[i].co = Vector((vx, vy, vz + dz_b))
         r_c = math.hypot((vx - 42.0) * 0.72, (vy - 0.6) * 1.12)
         if r_c < 66.0:
             crater = -2.8 * math.exp(-((r_c / 10.8) ** 2)) + 4.1 * math.exp(-((r_c - 19.5) / 8.6) ** 2) - 1.25 * math.exp(-((r_c - 35.0) / 10.5) ** 2)
@@ -330,7 +331,7 @@ def _build_ocean_lighting(col: Any) -> dict[str, Any]:
         for w_obj, lx in ((work_a, -6.0), (work_b, 8.0)):
             w_obj.location, w_obj.data.energy = Vector((sx + lx * cp - 1.6 * sp, -3.7, sz + lx * sp + 1.6 * cp)), work_e
             w_obj.keyframe_insert("location", frame=f); w_obj.data.keyframe_insert("energy", frame=f)
-        blow_l.location, blow_l.data.energy = Vector((sx + 2.0 * cp, -4.0, sz - 2.6 * cp)), 10500.0 * C.air_blow_intensity(ff)
+        blow_l.location, blow_l.data.energy = Vector((sx + 2.0 * cp, -4.0, sz - 2.6 * cp)), 3800.0 * C.air_blow_intensity(ff)
         blow_l.keyframe_insert("location", frame=f); blow_l.data.keyframe_insert("energy", frame=f)
 
     SA.set_fcurve_interp((sub_key, sub_fill, sub_rim, spec_rim, sub_key.data, sub_fill.data, sub_rim.data, spec_rim.data), "CONSTANT", frames=(_CUT_PRE,))

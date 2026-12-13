@@ -56,23 +56,27 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.40, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.04,
+        shutter=0.50, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.04,
     )
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.40
+    scene.render.motion_blur_shutter = 0.50
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
 
-    # High transparent bounces for layered sublimating vapor, 4-port jets, chainlink wire & emerald dust wall
+    # High transparent bounces + multi-scatter Cycles volumes for turbulent emerald plumes & tactical smoke wall
     scene.cycles.max_bounces = 16
     scene.cycles.transmission_bounces = 16
     scene.cycles.transparent_max_bounces = 28
     scene.cycles.diffuse_bounces = 5
     scene.cycles.glossy_bounces = 5
-    scene.cycles.volume_bounces = 0
+    scene.cycles.volume_bounces = 2
+    if hasattr(scene.cycles, "volume_step_rate"):
+        scene.cycles.volume_step_rate = 0.75
+    if hasattr(scene.cycles, "volume_max_steps"):
+        scene.cycles.volume_max_steps = 128
 
     studio_compositor.setup_agx_compositor(
         mode="action", glare_threshold=1.25, glare_size=0.52,
@@ -177,11 +181,12 @@ def _audit_static_rules(built: dict[str, Any]) -> list[str]:
         bsdf = next((n for n in st_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is not None and float(bsdf.inputs["Emission Strength"].default_value) > 1e-6:
             errs.append(f"canister_stencil Emission Strength={bsdf.inputs['Emission Strength'].default_value} != 0.0")
+    allowed_vol_mats = {"Mat_Smoke_Beat3_Vent_Volume", "Mat_Smoke_Beat4_Wall_Volume", "Mat_Smoke_Primer_Ignition_Puff"}
     for m in bpy.data.materials:
-        if m.node_tree:
+        if m.node_tree and m.name not in allowed_vol_mats:
             for n in m.node_tree.nodes:
                 if n.type == "VOLUME_PRINCIPLED":
-                    errs.append(f"FORBIDDEN Principled Volume in material `{m.name}`")
+                    errs.append(f"FORBIDDEN Principled Volume in non-cloud material `{m.name}`")
     for key in ("fuze_head", "spoon_pivot", "spoon", "pin_pivot", "pull_ring", "striker_pivot", "canister_front"):
         obj = hero.get(key)
         if obj is not None and obj.rotation_mode != "XYZ":

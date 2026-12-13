@@ -136,19 +136,37 @@ def _pulse_value(nt: Any, name: str, win_list: tuple[tuple[int, int, float], ...
 
 def _build_seawater_fill() -> bpy.types.Material:
     mat, nt, bsdf, out = new_mat("Mat_VFX_SeawaterFill", principled=True)
+    n_bl = nt.nodes.new("ShaderNodeValue"); n_bl.name = "AirBlow_Churn_Fac"
+    for bf, bv in ((1, 0.0), (1480, 0.0), (1535, 1.0), (1760, 1.0), (1770, 0.0), (C.TOTAL_FRAMES, 0.0)):
+        n_bl.outputs[0].default_value = float(bv); n_bl.outputs[0].keyframe_insert("default_value", frame=bf)
+    bl = n_bl.outputs[0]
     turb = domain_warp_noise(nt, obj_vec(nt, None, (0.55, 0.55, 0.55)), 0.90, 0.42, 2.8, detail=7.5, rough=0.60)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(obj_vec(nt, None, None), sep.inputs["Vector"])
     crest = map_range(nt, math_n(nt, "ADD", sep.outputs["Z"], map_range(nt, turb, 0.14, 0.86, -0.50, 0.44)), 5.88, 6.56, 0.0, 1.0, "SMOOTHSTEP")
-    water_c = mix_n(nt, "RGBA", map_range(nt, turb, 0.25, 0.82, 0.0, 1.0, "SMOOTHSTEP"), SEA_DEEP, SEA_TURQ)
+    # Locked B2/B3 color (f<=1480) -> rich dark-teal seawater body on air blow (f>=1535) with bright frothy whitewater crest
+    water_c_old = mix_n(nt, "RGBA", map_range(nt, turb, 0.25, 0.82, 0.0, 1.0, "SMOOTHSTEP"), SEA_DEEP, SEA_TURQ)
+    water_c_deep = mix_n(nt, "RGBA", map_range(nt, turb, 0.25, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.004, 0.052, 0.095, 1.0), (0.014, 0.145, 0.215, 1.0))
+    water_c = mix_n(nt, "RGBA", bl, SEA_DEEP, SEA_DEEP, a_sock=water_c_old, b_sock=water_c_deep)
     nt.links.new(mix_n(nt, "RGBA", crest, SEA_TURQ, FOAM_WHITE, a_sock=water_c), bsdf.inputs["Base Color"])
-    nt.links.new(mix_n(nt, "FLOAT", crest, 0.06, 0.20), bsdf.inputs["Roughness"])
-    add_bump(nt, turb, bsdf, 0.54, 0.062)
-    nt.links.new(mix_n(nt, "RGBA", crest, (0.04, 0.44, 0.56, 1.0), (0.62, 0.98, 1.0, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(mix_n(nt, "FLOAT", crest, 0.34, 1.45), bsdf.inputs["Emission Strength"])
-    set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.36), (("Coat Weight",), 0.24), (("Coat Roughness",), 0.08)))
+    nt.links.new(mix_n(nt, "FLOAT", crest, 0.05, 0.36), bsdf.inputs["Roughness"])
+    add_bump(nt, turb, bsdf, 0.64, 0.068)
+    em_old = mix_n(nt, "FLOAT", crest, 0.34, 1.45)
+    em_new = mix_n(nt, "FLOAT", crest, 0.02, 0.22)
+    nt.links.new(mix_n(nt, "RGBA", crest, (0.04, 0.44, 0.56, 1.0), (0.86, 0.97, 1.0, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(mix_n(nt, "FLOAT", bl, 0.34, 0.02, a_sock=em_old, b_sock=em_new), bsdf.inputs["Emission Strength"])
+    trans_sock = bsdf.inputs["Transmission Weight"] if "Transmission Weight" in bsdf.inputs else bsdf.inputs["Transmission"]
+    nt.links.new(math_n(nt, "MULTIPLY", bl, math_n(nt, "SUBTRACT", v0=0.86, s1=math_n(nt, "MULTIPLY", crest, v1=0.84), clamp=True), clamp=True), trans_sock)
+    set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.44), (("Coat Weight",), 0.32), (("Coat Roughness",), 0.06)))
+    # Deep translucent teal VolumeAbsorption active strictly during air blow (0.0 density on locked f=0940!)
+    va = nt.nodes.new("ShaderNodeVolumeAbsorption")
+    va.inputs["Color"].default_value = (0.03, 0.26, 0.36, 1.0)
+    nt.links.new(math_n(nt, "MULTIPLY", bl, v1=0.68), va.inputs["Density"])
+    nt.links.new(va.outputs["Volume"], out.inputs["Volume"])
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.28
     base_a = map_range(nt, lw.outputs["Facing"], 0.0, 0.95, 0.72, 0.92, "SMOOTHSTEP")
-    mix_transparent(nt, mix_n(nt, "FLOAT", crest, 0.74, 0.96, a_sock=base_a), bsdf.outputs["BSDF"], out)
+    a_old = mix_n(nt, "FLOAT", crest, 0.74, 0.96, a_sock=base_a)
+    a_new = mix_n(nt, "FLOAT", crest, 0.88, 0.98)
+    mix_transparent(nt, mix_n(nt, "FLOAT", bl, 0.74, 0.92, a_sock=a_old, b_sock=a_new), bsdf.outputs["BSDF"], out)
     return mat
 
 
@@ -194,23 +212,6 @@ def _build_spray_bubble() -> bpy.types.Material:
     return mat
 
 
-def _build_expel_bubble_plume() -> bpy.types.Material:
-    """Translucent refractive bubbly air-water exhaust plume with Fresnel bubble-foam edges (ZERO cotton blobs!)."""
-    mat, nt, bsdf, out = new_mat("Mat_VFX_ExpelBubblePlume", principled=True)
-    froth = domain_warp_noise(nt, obj_vec(nt, None, (1.45, 1.45, 0.65)), 1.35, 0.55, 5.4, detail=9.5, rough=0.70)
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.38
-    rim = map_range(nt, lw.outputs["Facing"], 0.14, 0.82, 0.0, 1.0, "SMOOTHSTEP")
-    foam_mix = map_range(nt, math_n(nt, "MAXIMUM", rim, map_range(nt, froth, 0.42, 0.80, 0.0, 0.85, "SMOOTHSTEP"), clamp=True), 0.15, 0.92, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(mix_n(nt, "RGBA", foam_mix, (0.52, 0.90, 1.0, 1.0), (0.96, 0.99, 1.0, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(mix_n(nt, "FLOAT", foam_mix, 0.05, 0.24), bsdf.inputs["Roughness"])
-    nt.links.new(mix_n(nt, "FLOAT", foam_mix, 0.82, 0.28), bsdf.inputs["Transmission Weight"])
-    add_bump(nt, froth, bsdf, 0.62, 0.048)
-    set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.72), (("Coat Weight",), 0.88), (("Coat Roughness",), 0.04), (("Emission Color",), (0.64, 0.95, 1.0, 1.0)), (("Emission Strength",), 0.22)))
-    core = math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.35, clamp=True)
-    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "MAXIMUM", math_n(nt, "MULTIPLY", core, v1=0.42), math_n(nt, "MULTIPLY", rim, v1=0.62), clamp=True), map_range(nt, froth, 0.34, 0.78, 0.10, 0.56, "SMOOTHSTEP"), clamp=True)
-    mix_transparent(nt, math_n(nt, "MULTIPLY", raw_a, _uv_envelope(nt, froth, four_side=False), clamp=True), bsdf.outputs["BSDF"], out)
-    return mat
-
 
 def _build_streak_jet(name: str, scale: VEC3, col_lo: RGBA, col_hi: RGBA, em_rng: tuple[float, float], em_fac: float, a_rng: tuple[float, float], f_pow: float = 1.65) -> bpy.types.Material:
     """Z-stretched turbulent swirling air-blast / seawater-inflow vortex stream with shadow bypass."""
@@ -248,13 +249,13 @@ def _build_pulse_highlight(name: str, core_c: RGBA, rim_c: RGBA, em_lo: float, e
 
 
 def _build_hydro_flow() -> bpy.types.Material:
-    """Luminous electric-cyan 3D hydrodynamic wingtip vortex ribbons trailing off the -22 deg diving plane."""
+    """Delicate translucent electric-cyan hydrodynamic tip slipstream ribbon (soft feather, zero clutter)."""
     mat, nt, out = new_mat("Mat_VFX_HydroFlow")
     flow = domain_warp_noise(nt, obj_vec(nt, None, (0.28, 1.3, 1.3)), 0.85, 0.30, 2.8, detail=6.0, rough=0.56)
-    col = mix_n(nt, "RGBA", map_range(nt, flow, 0.22, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.04, 0.82, 1.0, 1.0), (0.52, 0.98, 1.0, 1.0))
+    col = mix_n(nt, "RGBA", map_range(nt, flow, 0.22, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.02, 0.78, 1.0, 1.0), (0.42, 0.96, 1.0, 1.0))
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(col, em.inputs["Color"]); nt.links.new(map_range(nt, flow, 0.18, 0.84, 1.40, 2.60), em.inputs["Strength"])
-    alpha = math_n(nt, "MULTIPLY", map_range(nt, flow, 0.20, 0.74, 0.26, 0.72, "SMOOTHSTEP"), _uv_envelope(nt, flow, four_side=True), clamp=True)
+    nt.links.new(col, em.inputs["Color"]); nt.links.new(map_range(nt, flow, 0.18, 0.84, 1.10, 2.00), em.inputs["Strength"])
+    alpha = math_n(nt, "MULTIPLY", map_range(nt, flow, 0.24, 0.76, 0.10, 0.42, "SMOOTHSTEP"), _uv_envelope(nt, flow, four_side=True), clamp=True)
     mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
@@ -275,61 +276,38 @@ def _build_air_pocket_glow() -> bpy.types.Material:
     return mat
 
 
-def _build_breach_crater_water() -> bpy.types.Material:
-    """Smooth high-detail Atlantic breach crater wave with radial V-feathering (ZERO radial U seam!) & micro-ripples."""
-    mat, nt, bsdf, out = new_mat("Mat_VFX_BreachCraterWater", principled=True)
-    vec = obj_vec(nt, None, (0.16, 0.16, 0.16))
-    turb = domain_warp_noise(nt, vec, 1.15, 0.52, 4.8, detail=10.0, rough=0.72)
-    fine = noise(nt, vec, 28.0, detail=8.5, rough=0.68).outputs["Fac"]
-    h_mix = mix_n(nt, "FLOAT", 0.35, 0.5, 0.5, a_sock=turb, b_sock=fine)
-    tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
-    crest = map_range(nt, math_n(nt, "ADD", sep.outputs["Y"], map_range(nt, turb, 0.18, 0.82, -0.28, 0.32)), 0.32, 0.72, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(mix_n(nt, "RGBA", crest, (0.003, 0.028, 0.062, 1.0), FOAM_WHITE), bsdf.inputs["Base Color"])
-    nt.links.new(mix_n(nt, "FLOAT", crest, 0.07, 0.36), bsdf.inputs["Roughness"])
-    add_bump(nt, h_mix, bsdf, 0.82, 0.085)
-    set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.52), (("Coat Weight",), 0.42), (("Coat Roughness",), 0.08)))
-    env = _uv_envelope(nt, turb, four_side=False)
-    mix_transparent(nt, math_n(nt, "MULTIPLY", env, mix_n(nt, "FLOAT", crest, 0.62, 0.90), clamp=True), bsdf.outputs["BSDF"], out)
-    return mat
-
-
-def _build_breach_runoff() -> bpy.types.Material:
-    """Thin frothy organic cascading runoff sheets tearing off wet breaching hull (ZERO boxy curtains!)."""
-    mat, nt, bsdf, out = new_mat("Mat_VFX_BreachRunoff", principled=True)
-    streaks = domain_warp_noise(nt, obj_vec(nt, None, (0.65, 0.65, 0.18)), 1.25, 0.56, 4.8, detail=9.5, rough=0.72)
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, streaks, 0.32, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.58, 0.86, 0.96, 1.0), (0.98, 0.995, 1.0, 1.0)), bsdf.inputs["Base Color"])
-    add_bump(nt, streaks, bsdf, 0.58, 0.042)
-    set_bsdf(bsdf, ((("Roughness",), 0.24), (("IOR",), 1.333), (("Transmission Weight", "Transmission"), 0.42), (("Specular IOR Level",), 0.42), (("Coat Weight",), 0.35), (("Coat Roughness",), 0.12), (("Emission Color",), (0.86, 0.96, 1.0, 1.0)), (("Emission Strength",), 0.14)))
-    lace = map_range(nt, streaks, 0.44, 0.80, 0.0, 0.86, "SMOOTHSTEP")
-    mix_transparent(nt, math_n(nt, "MULTIPLY", lace, _uv_envelope(nt, streaks, four_side=True), clamp=True), bsdf.outputs["BSDF"], out)
-    return mat
-
-
 def build_vfx_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material]:
     """Build all own-local-space (`coord_object=None`), shadow-bypassed submarine VFX, highlight & stencil shaders."""
-    _ = local_roots
-    return {
+    import sub_mat_details as MVD
+    import sub_mat_vfx_extra as MVE
+
+    mats = {
         "seawater_fill": _build_seawater_fill(),
         "air_bubble_foam": _build_foam_plume("Mat_VFX_AirBubbleFoam", (1.15, 1.15, 0.72), 1.45, 0.60, 5.6, (0.84, 0.92, 0.96, 1.0), (1.0, 0.99, 0.96, 1.0), (0.94, 0.97, 1.0, 1.0), 0.30, 0.06, 0.88, four_side=False, facing_pow=1.75, noise_lo=0.32),
-        "expel_bubble_plume": _build_expel_bubble_plume(),
-        "hp_air_blast": _build_streak_jet("Mat_VFX_HPAirBlast", (1.15, 1.15, 0.24), (0.98, 0.74, 0.32, 1.0), (1.0, 0.96, 0.84, 1.0), (1.10, 2.5), 0.48, (0.06, 0.58)),
-        "breach_spray": _build_foam_plume("Mat_VFX_BreachSpray", (0.72, 0.72, 0.58), 1.35, 0.62, 5.8, (0.62, 0.86, 0.96, 1.0), (0.98, 0.995, 1.0, 1.0), (0.86, 0.96, 1.0, 1.0), 0.18, 0.04, 0.86, four_side=True, facing_pow=1.55, noise_lo=0.38, rough=0.34, coat=0.22, spec=0.32),
+        "expel_bubble_plume": MVE.build_expel_billow_plume(),
+        "expel_micro_bubble": MVE.build_expel_micro_bubble(),
+        "breach_spray": _build_foam_plume("Mat_VFX_BreachSpray", (1.15, 1.15, 0.82), 1.85, 0.78, 7.6, (0.72, 0.88, 0.96, 1.0), (0.99, 0.995, 1.0, 1.0), (0.88, 0.96, 1.0, 1.0), 0.14, 0.0, 0.80, four_side=True, facing_pow=1.85, noise_lo=0.46, rough=0.50, coat=0.0, spec=0.14),
+        # LOCKED for frame_1210.png (`VFX_Submerge_Collar`) — DO NOT ALTER!
         "waterline_foam": _build_foam_plume("Mat_VFX_WaterlineFoam", (0.55, 0.55, 0.55), 1.30, 0.58, 5.2, (0.68, 0.88, 0.96, 1.0), (0.96, 0.99, 1.0, 1.0), (0.82, 0.94, 1.0, 1.0), 0.10, 0.0, 0.82, four_side=False, facing_pow=0.45, noise_lo=0.42, rough=0.58, coat=0.0, spec=0.14),
-        "breach_runoff": _build_breach_runoff(),
+        "hull_bow_foam": MVE.build_hull_bow_foam(),
+        "breach_foam_turbulent": MVE.build_breach_foam_turbulent(),
+        "breach_runoff": MVE.build_breach_runoff_froth(),
         "spray_bubble": _build_spray_bubble(),
         "vent_highlight": _build_pulse_highlight("Mat_VFX_VentHighlight", CYAN_VENT, GOLD_VENT, 1.8, 3.6, 0.24, 0.88, ((480, 680, 1.6), (1300, 1480, 1.4))),
-        "hl_amber": _build_pulse_highlight("Mat_VFX_HL_Amber", (1.0, 0.44, 0.02, 1.0), (1.0, 0.76, 0.14, 1.0), 1.8, 3.8, 0.22, 0.88, ((475, 785, 1.8), (1540, 1620, 1.8))),
-        "hl_rim_amber": _build_pulse_highlight("Mat_VFX_HL_RimAmber", (1.0, 0.42, 0.02, 1.0), (1.0, 0.72, 0.12, 1.0), 1.0, 3.0, 0.05, 0.86, ((1295, 1482, 1.5), (1545, 1752, 2.0))),
-        "hl_arrow_orange": _build_pulse_highlight("Mat_VFX_HL_ArrowOrange", (1.0, 0.30, 0.006, 1.0), (1.0, 0.46, 0.015, 1.0), 4.0, 5.4, 0.92, 0.98, ((185, 788, 1.8), (1305, 1480, 1.5), (1645, 1752, 2.0))),
-        "hl_arrow_cyan": _build_pulse_highlight("Mat_VFX_HL_ArrowCyan", (0.01, 0.88, 1.0, 1.0), (0.48, 1.0, 1.0, 1.0), 3.8, 5.6, 0.90, 0.98, ((818, 1030, 1.7), (1305, 1480, 1.5), (1645, 1752, 2.0))),
-        "hl_grate_rim": _build_pulse_highlight("Mat_VFX_HL_GrateRim", (0.04, 0.94, 1.0, 1.0), (1.0, 0.70, 0.10, 1.0), 2.8, 5.2, 0.52, 0.96, ((815, 1030, 1.7),)),
+        "hl_amber": _build_pulse_highlight("Mat_VFX_HL_Amber", (1.0, 0.44, 0.02, 1.0), (1.0, 0.76, 0.14, 1.0), 1.6, 3.2, 0.18, 0.82, ((475, 785, 1.8), (1540, 1620, 1.8))),
+        "hl_rim_amber": _build_pulse_highlight("Mat_VFX_HL_RimAmber", (1.0, 0.46, 0.03, 1.0), (1.0, 0.78, 0.14, 1.0), 0.45, 2.4, 0.02, 0.64, ((1295, 1482, 1.5), (1545, 1752, 2.0))),
+        "hl_arrow_orange": MVE.build_flow_ribbon_mat("Mat_VFX_HL_ArrowOrange", (1.0, 0.30, 0.006, 1.0), (1.0, 0.62, 0.04, 1.0), 1.6, 2.7, 0.76, ((185, 788, 1.8), (1305, 1480, 1.5), (1645, 1752, 2.0))),
+        "hl_arrow_warm_white": MVE.build_flow_ribbon_mat("Mat_VFX_HL_ArrowWarmWhite", (1.0, 0.84, 0.52, 1.0), (1.0, 0.97, 0.88, 1.0), 1.45, 2.50, 0.82, ((185, 480, 1.6),)),
+        "hl_arrow_cyan": MVE.build_flow_ribbon_mat("Mat_VFX_HL_ArrowCyan", (0.0, 0.72, 1.0, 1.0), (0.34, 0.96, 1.0, 1.0), 1.5, 2.6, 0.74, ((818, 1030, 1.7), (1305, 1480, 1.5), (1645, 1752, 2.0))),
+        "hl_grate_rim": _build_pulse_highlight("Mat_VFX_HL_GrateRim", (0.02, 0.74, 0.96, 1.0), (0.28, 0.94, 1.0, 1.0), 0.55, 1.65, 0.08, 0.52, ((815, 1030, 1.7),)),
         "hl_emerald": _build_pulse_highlight("Mat_VFX_HL_Emerald", EMERALD_FLOOD, (0.52, 1.0, 0.94, 1.0), 2.6, 5.2, 0.42, 0.92, ((815, 1030, 1.7),)),
         "hl_cyan_gold": _build_pulse_highlight("Mat_VFX_HL_CyanGold", (0.12, 0.92, 1.0, 1.0), (1.0, 0.82, 0.20, 1.0), 2.0, 4.2, 0.18, 0.86, ((1545, 1752, 2.2),)),
         "water_meniscus": _build_pulse_highlight("Mat_VFX_WaterMeniscus", (0.28, 0.92, 1.0, 1.0), (0.94, 1.0, 1.0, 1.0), 2.4, 4.2, 0.72, 0.96, ((185, 1030, 1.0), (1540, 1750, 1.8))),
-        "breach_crater_water": _build_breach_crater_water(),
+        "breach_crater_water": MVE.build_breach_crater_turbulent(),
         "hydro_flow": _build_hydro_flow(),
         "stencil_brand": _build_stencil_brand(),
         "seawater_jet": _build_streak_jet("Mat_VFX_SeawaterJet", (1.35, 1.35, 0.30), (0.06, 0.78, 0.94, 1.0), (0.72, 0.99, 1.0, 1.0), (0.65, 1.65), 0.36, (0.04, 0.46), f_pow=2.15),
         "air_pocket_glow": _build_air_pocket_glow(),
     }
+    mats.update(MVD.build_detail_materials(local_roots))
+    return mats

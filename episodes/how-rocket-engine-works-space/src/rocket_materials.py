@@ -123,9 +123,9 @@ def _add_earth_fresnel_rim(mat: bpy.types.Material, strength: float = 0.24) -> b
 def _add_radiant_heat_glow(
     mat: bpy.types.Material, coord_obj: Any, *, val_name: str, default_glow: float, z_hot: float, z_cool: float,
     z_peak: float | None = None, z_span: float = 0.72, earth_wrap: float = 0.48, regen_ridges: int = 0,
-    col_low: RGBA = (0.56, 0.016, 0.001, 1.0), col_mid: RGBA = (1.00, 0.19, 0.004, 1.0), col_hi: RGBA = (1.00, 0.56, 0.022, 1.0),
+    col_low: RGBA = (0.38, 0.004, 0.0005, 1.0), col_mid: RGBA = (1.00, 0.14, 0.002, 1.0), col_hi: RGBA = (1.00, 0.36, 0.008, 1.0),
 ) -> bpy.types.Material:
-    """Smooth dark-cherry->red-orange->incandescent-amber thermal glow modulated by regen-tube ridges + Earthshine rim."""
+    """Tight incandescent blackbody ramp (gunmetal->cherry->orange->amber-gold) + cooling-rib AO cavity & Fresnel rim."""
     nt, bsdf = mat.node_tree, _find_bsdf(mat.node_tree)
     if bsdf is None:
         return mat
@@ -136,29 +136,31 @@ def _add_radiant_heat_glow(
         grad = MV.map_range(nt, dist, z_span, 0.0, 0.0, 1.0, "SMOOTHSTEP")
     else:
         skirt_lin = MV.map_range(nt, sep.outputs["Z"], z_cool, z_hot, 0.0, 1.0, "SMOOTHSTEP")
-        skirt = MV.math_n(nt, "POWER", skirt_lin, v1=1.45, clamp=True)
-        throat_d = MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", sep.outputs["Z"], v1=-1.75))
-        throat = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, throat_d, 0.14, 0.0, 0.0, 1.0, "SMOOTHSTEP"), v1=0.58)
+        skirt = MV.math_n(nt, "POWER", skirt_lin, v1=1.78 if regen_ridges > 0 else 1.22, clamp=True)
+        throat_d = MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", sep.outputs["Z"], v1=-1.72))
+        throat = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, throat_d, 0.11, 0.0, 0.0, 1.0, "SMOOTHSTEP"), v1=0.14)
         grad = MV.math_n(nt, "MAXIMUM", skirt, throat, clamp=True)
-    mottle = MV.map_range(nt, MV.noise(nt, o_vec, 6.8, detail=5.0, rough=0.58).outputs["Fac"], 0.20, 0.82, 0.78, 1.16, "SMOOTHSTEP")
+    mottle = MV.map_range(nt, MV.noise(nt, o_vec, 3.2, detail=4.0, rough=0.52).outputs["Fac"], 0.18, 0.84, 0.93, 1.07, "SMOOTHSTEP")
     if regen_ridges > 0:
         theta = MV.math_n(nt, "ARCTAN2", sep.outputs["Y"], sep.outputs["X"])
         ridge_s = MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", theta, v1=float(regen_ridges)))
-        ridge_mod = MV.map_range(nt, ridge_s, -1.0, 1.0, 0.72, 1.20, "SMOOTHSTEP")
-        mottle = MV.math_n(nt, "MULTIPLY", mottle, ridge_mod)
+        ao_b = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao_b.samples, ao_b.only_local, ao_b.inputs["Distance"].default_value = 8, True, 0.09
+        cav = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, ridge_s, -1.0, 1.0, 0.78, 1.08, "SMOOTHSTEP"), MV.map_range(nt, ao_b.outputs["AO"], 0.28, 0.92, 0.66, 1.04, "SMOOTHSTEP"))
+        mottle = MV.math_n(nt, "MULTIPLY", mottle, cav)
         norm_in = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
-        MV.add_bump(nt, MV.map_range(nt, ridge_s, -1.0, 1.0, 0.0, 1.0), bsdf, strength=0.16, distance=0.0022, normal_in=norm_in)
+        MV.add_bump(nt, MV.map_range(nt, ridge_s, -1.0, 1.0, 0.0, 1.0), bsdf, strength=0.20, distance=0.0018, normal_in=norm_in)
     heat = MV.math_n(nt, "MULTIPLY", grad, mottle, clamp=True)
     warm = MV.mix_n(nt, "RGBA", MV.map_range(nt, heat, 0.0, 0.56, 0.0, 1.0, "SMOOTHSTEP"), col_low, col_mid)
     hot_c = MV.mix_n(nt, "RGBA", MV.map_range(nt, heat, 0.52, 1.0, 0.0, 1.0, "SMOOTHSTEP"), col_mid, col_hi, a_sock=warm)
-    heat_str = MV.math_n(nt, "MULTIPLY", heat, MV.val_node(nt, val_name, default_glow))
-    rim_str = MV.math_n(nt, "MULTIPLY", MV.facing_rim(nt, 0.34, 3.0), v1=earth_wrap, clamp=True)
-    heat_w = MV.map_range(nt, heat_str, 0.04, 0.45, 0.0, 1.0, "SMOOTHSTEP")
+    fres_dark = MV.map_range(nt, MV.abs_dot_ni_pow(nt, 1.0), 0.0, 0.50, 0.56, 1.0, "SMOOTHSTEP") if regen_ridges > 0 else 1.0
+    heat_str = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", heat, MV.val_node(nt, val_name, default_glow)), fres_dark)
+    heat_w = MV.map_range(nt, heat_str, 0.04, 0.36, 0.0, 1.0, "SMOOTHSTEP")
+    rim_raw = MV.math_n(nt, "MULTIPLY", MV.facing_rim(nt, 0.34, 3.0), v1=earth_wrap, clamp=True)
+    rim_str = MV.math_n(nt, "MULTIPLY", rim_raw, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=heat_w, clamp=True), clamp=True)
     MV.set_bsdf(bsdf, ((("Coat Tint",), (0.36, 0.72, 1.00, 1.0)),))
     nt.links.new(MV.mix_n(nt, "RGBA", heat_w, (0.18, 0.58, 1.00, 1.0), col_hi, b_sock=hot_c), bsdf.inputs["Emission Color"])
     nt.links.new(MV.math_n(nt, "ADD", heat_str, rim_str), bsdf.inputs["Emission Strength"])
     return mat
-
 
 
 def _build_cryo_ice_glaze(coord_obj: Any) -> bpy.types.Material:
@@ -188,9 +190,16 @@ def _build_gauge_glass() -> bpy.types.Material:
 
 
 def _build_obsidian_liner() -> bpy.types.Material:
-    """Ultra-matte pitch-obsidian internal chamber shadow liner (`albedo <= 0.01, Rough 0.96, Spec 0.02`)."""
+    """Ultra-matte dark volute cavity backing (`albedo <= 0.01, Rough 0.96, Spec 0.02`)."""
     mat, _, bsdf, _ = MV.new_mat("Mat_Rkt_ChamberObsidianLiner", principled=True)
     MV.set_bsdf(bsdf, ((("Base Color",), (0.008, 0.008, 0.010, 1.0)), (("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02)))
+    return mat
+
+
+def _build_chamber_copper_liner() -> bpy.types.Material:
+    """Dim warm heat-tinted bronze-copper chamber backing liner behind the 42 curved copper cooling ribs."""
+    mat, _, bsdf, _ = MV.new_mat("Mat_Rkt_ChamberCopperLiner", principled=True)
+    MV.set_bsdf(bsdf, ((("Base Color",), (0.28, 0.12, 0.048, 1.0)), (("Roughness",), 0.36), (("Metallic",), 0.90), (("Anisotropic",), 0.55), (("Specular Tint",), COPPER_SPEC)))
     return mat
 
 
@@ -225,8 +234,8 @@ _PBR_SPECS: tuple[tuple[Any, ...], ...] = (
     ("tank_ullage_dark", "Mat_Rkt_TankUllageDark", ("ambientcg", "Metal051A"), ("ambientcg", "Metal032"), 1.60, (0.20, 0.23, 0.28, 1.0), (0.48, 0.52, 0.58, 1.0), 0.72, 0.26, 0.94, 0.34, 0.56, 0.06, 0.14, AERO_SPEC, None),
     ("cryo_seals_rubber", "Mat_Rkt_CryoSealsRubber", ("ambientcg", "Rubber001"), None, 3.00, (0.08, 0.085, 0.095, 1.0), (0.18, 0.19, 0.21, 1.0), 0.96, 0.66, 0.02, 0.42, 0.0, 0.04, 0.08, AERO_SPEC, None),
     ("braided_cryo_hose", "Mat_Rkt_BraidedCryoHose", ("ambientcg", "Fabric018"), ("ambientcg", "Metal038"), 4.20, (0.78, 0.82, 0.88, 1.0), (0.94, 0.97, 1.00, 1.0), 0.66, 0.22, 0.94, 0.60, 0.54, 0.06, 0.14, AERO_SPEC, (0.64, 1.00)),
-    ("jet_nacelle_dark", "Mat_Rkt_JetNacelleDark", ("ambientcg", "Metal046B"), ("ambientcg", "Metal032"), 1.30, (0.20, 0.22, 0.26, 1.0), (0.54, 0.58, 0.64, 1.0), 0.82, 0.26, 0.90, 0.36, 0.52, 0.10, 0.22, AERO_SPEC, None),
-    ("jet_blades_titanium", "Mat_Rkt_JetBladesTitanium", ("ambientcg", "Metal032"), ("ambientcg", "Metal038"), 2.40, (0.68, 0.72, 0.78, 1.0), (0.94, 0.96, 1.00, 1.0), 0.52, 0.14, 0.98, 0.24, 0.74, 0.10, 0.18, AERO_SPEC, None),
+    ("jet_nacelle_dark", "Mat_Rkt_JetNacelleDark", ("ambientcg", "Metal046B"), ("ambientcg", "Metal032"), 1.45, (0.13, 0.145, 0.165, 1.0), (0.34, 0.38, 0.43, 1.0), 1.38, 0.52, 0.86, 0.42, 0.48, 0.0, 0.14, AERO_SPEC, None),
+    ("jet_blades_titanium", "Mat_Rkt_JetBladesTitanium", ("ambientcg", "Metal032"), ("ambientcg", "Metal038"), 2.40, (0.64, 0.68, 0.75, 1.0), (0.92, 0.95, 1.00, 1.0), 0.58, 0.18, 0.97, 0.24, 0.72, 0.06, 0.18, AERO_SPEC, None),
     ("solar_panel_blue", "Mat_Rkt_SolarPanelBlue", ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), 3.20, (0.04, 0.13, 0.38, 1.0), (0.16, 0.36, 0.68, 1.0), 0.48, 0.12, 0.42, 0.24, 0.22, 0.85, 0.06, AERO_SPEC, (0.65, 1.00)),
 )
 
@@ -274,7 +283,7 @@ def _build_pump_accent(name: str, base_col: RGBA, em_col: RGBA, em_str: float) -
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
     """Build all verified smooth 2K PBR aerospace rocket materials + merged AgX VFX shaders."""
-    rkt_r = MV.pick_root(local_roots, "rocket", "hero")
+    rkt_r, jet_r = MV.pick_root(local_roots, "rocket", "hero"), MV.pick_root(local_roots, "jet", "rocket")
     mats: dict[str, bpy.types.Material] = {
         k: _build_pbr_enhanced(
             nm, pri, fbk, scale=sc, box=True, tint=ti, edge=ed, rough_mult=rm, rough_fallback=rf,
@@ -284,26 +293,25 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
     }
     _add_aerospace_panel_seams(mats["fairing_white"], rkt_r)
     _add_aerospace_panel_seams(mats["fairing_nose_coat"], rkt_r)
-    for k, rim_w in (("turbopump_stainless", 0.24), ("cryo_tank_aluminum", 0.20), ("titanium_alloy", 0.26), ("copper_manifold", 0.16), ("jet_nacelle_dark", 0.22), ("jet_blades_titanium", 0.34)):
+    for k, rim_w in (("turbopump_stainless", 0.24), ("cryo_tank_aluminum", 0.20), ("titanium_alloy", 0.26), ("copper_manifold", 0.16), ("jet_nacelle_dark", 0.16), ("jet_blades_titanium", 0.34)):
         _add_earth_fresnel_rim(mats[k], strength=rim_w)
-    # Warm gold Fresnel highlight on crinkled Kapton MLI intertank blanket so it gleams unmistakably gold
+    # Fine circumferential brushed-metal roughness & micro-bump breakup on Beat-1A jet compressor housing
+    j_nt, j_bsdf = mats["jet_nacelle_dark"].node_tree, _find_bsdf(mats["jet_nacelle_dark"].node_tree)
+    if j_bsdf is not None:
+        MV.add_brushed_metal_breakup(j_nt, j_bsdf, jet_r, r_lo=0.36, r_hi=0.60)
     mli_bsdf = _find_bsdf(mats["mli_gold_foil"].node_tree)
     if mli_bsdf is not None and not mli_bsdf.inputs["Emission Strength"].is_linked:
         mli_nt = mats["mli_gold_foil"].node_tree
         mli_bsdf.inputs["Emission Color"].default_value = (1.00, 0.78, 0.20, 1.0)
         mli_nt.links.new(MV.math_n(mli_nt, "MULTIPLY", MV.facing_rim(mli_nt, 0.34, 2.4), v1=0.26, clamp=True), mli_bsdf.inputs["Emission Strength"])
-
-    # Crisp white crystalline rime frost SSS & micro-crystal glint
     frost_nt, frost_bsdf = mats["cryo_lox_frost"].node_tree, _find_bsdf(mats["cryo_lox_frost"].node_tree)
     if frost_bsdf is not None:
         MV.set_bsdf(frost_bsdf, ((("Subsurface Weight",), 0.32), (("Subsurface Scale",), 0.014), (("Coat Roughness", "Clearcoat Roughness"), 0.06), (("Emission Color",), (0.86, 0.96, 1.00, 1.0)), (("Emission Strength",), 0.09)))
-        vor = frost_nt.nodes.new("ShaderNodeTexVoronoi")
-        vor.feature, vor.inputs["Scale"].default_value = "F1", 160.0
+        vor = frost_nt.nodes.new("ShaderNodeTexVoronoi"); vor.feature, vor.inputs["Scale"].default_value = "F1", 160.0
         frost_nt.links.new(MV.obj_vec(frost_nt, rkt_r), vor.inputs["Vector"])
         n_in = frost_bsdf.inputs["Normal"].links[0].from_socket if frost_bsdf.inputs["Normal"].is_linked else None
         MV.add_bump(frost_nt, vor.outputs["Distance"], frost_bsdf, strength=0.22, distance=0.0012, normal_in=n_in)
-
-    # Gleaming dark Inconel bell + smooth z_cool=-2.25..z_hot=-3.40 regen-ridged dark cherry -> red-orange -> amber lip
+    # Dark Inconel bell + tight blackbody ramp (gunmetal->cherry->orange->amber-gold) + cooling-rib AO cavity
     bell_mat = _build_pbr_enhanced(
         "Mat_Rkt_BellInconelOuter", ("ambientcg", "Metal046A"), ("ambientcg", "Metal046B"), scale=1.05, box=True,
         tint=(0.14, 0.16, 0.20, 1.0), edge=(0.56, 0.62, 0.70, 1.0), rough_mult=0.58, rough_fallback=0.19,
@@ -312,14 +320,11 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
     b_nt, b_bsdf = bell_mat.node_tree, _find_bsdf(bell_mat.node_tree)
     if b_bsdf is not None and b_bsdf.inputs["Roughness"].is_linked:
         r_src = b_bsdf.inputs["Roughness"].links[0].from_socket
-        for lk in list(b_bsdf.inputs["Roughness"].links):
-            b_nt.links.remove(lk)
+        for lk in list(b_bsdf.inputs["Roughness"].links): b_nt.links.remove(lk)
         b_nt.links.new(MV.map_range(b_nt, r_src, 0.05, 0.75, 0.16, 0.24, "SMOOTHSTEP"), b_bsdf.inputs["Roughness"])
     mats["bell_inconel_outer"] = _add_radiant_heat_glow(
-        bell_mat, rkt_r, val_name="Bell_Heat_Glow", default_glow=1.6, z_hot=-3.40, z_cool=-2.25, earth_wrap=0.44, regen_ridges=72,
+        bell_mat, rkt_r, val_name="Bell_Heat_Glow", default_glow=1.5, z_hot=-3.40, z_cool=-2.30, earth_wrap=0.40, regen_ridges=112,
     )
-
-    # Regeneratively-cooled brazed copper chamber & throat ribs (rich metallic copper, zero blowout!)
     cu_mat = _build_pbr_enhanced(
         "Mat_Rkt_CopperCoolingChannels", ("ambientcg", "Metal057A"), ("ambientcg", "Metal047A"), scale=1.85, box=True,
         tint=(0.98, 0.52, 0.24, 1.0), edge=(1.00, 0.78, 0.48, 1.0), rough_mult=0.50, rough_fallback=0.14,
@@ -327,17 +332,15 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
     )
     mats["copper_cooling_channels"] = _add_radiant_heat_glow(
         cu_mat, rkt_r, val_name="Copper_Heat_Glow", default_glow=0.0, z_hot=-1.65, z_cool=-0.65,
-        z_peak=-1.62, z_span=0.62, earth_wrap=0.12,
-        col_low=(0.76, 0.05, 0.002, 1.0), col_mid=(1.00, 0.22, 0.006, 1.0), col_hi=(1.00, 0.48, 0.016, 1.0),
+        z_peak=-1.64, z_span=0.34, earth_wrap=0.08,
+        col_low=(0.64, 0.04, 0.001, 1.0), col_mid=(1.00, 0.22, 0.005, 1.0), col_hi=(1.00, 0.48, 0.014, 1.0),
     )
-
     mats["pump_accent_amber"] = _build_pump_accent("Mat_Rkt_PumpAccentAmber", (0.98, 0.48, 0.04, 1.0), (1.00, 0.44, 0.02, 1.0), 0.45)
     mats["pump_accent_cyan"] = _build_pump_accent("Mat_Rkt_PumpAccentCyan", (0.08, 0.72, 1.00, 1.0), (0.06, 0.66, 1.00, 1.0), 0.50)
-    mats["cryo_ice_glaze"] = _build_cryo_ice_glaze(rkt_r)
-    mats["gauge_glass"] = _build_gauge_glass()
-    mats["chamber_obsidian_liner"] = _build_obsidian_liner()
-    mats["stencil_brand"] = _build_stencil_brand(rkt_r)
-    mats["fairing_stencil"] = mats["stencil_brand"]
+    mats["cryo_ice_glaze"], mats["gauge_glass"] = _build_cryo_ice_glaze(rkt_r), _build_gauge_glass()
+    mats["chamber_obsidian_liner"], mats["chamber_copper_liner"] = _build_obsidian_liner(), _build_chamber_copper_liner()
+    mats["stencil_brand"] = mats["fairing_stencil"] = _build_stencil_brand(rkt_r)
     mats.update(MV.build_vfx_materials(local_roots))
     return mats
+
 

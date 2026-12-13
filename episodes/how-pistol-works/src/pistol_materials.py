@@ -256,64 +256,64 @@ def _pbr_env(name: str, aid: str, root: Any, scale: float, tint: RGBA, bump_s: f
 
 def _build_dummy_and_env_mats(env_root: Any, dummy_root: Any) -> dict[str, bpy.types.Material]:
     m_wood = _pbr_env("Mat_Pistol_Bench_Wood", "wood_table_001", env_root, 1.15, (0.52, 0.39, 0.28, 1.0), 0.85, 0.92)
-    m_dirt = _pbr_env("Mat_Pistol_Range_Dirt", "dirt_floor", env_root, 0.48, (0.84, 0.75, 0.64, 1.0), 1.0, 1.0)
-    nt_d, bsdf_d = m_dirt.node_tree, next(n for n in m_dirt.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    d_src, g_mask = _unlink_src(nt_d, bsdf_d.inputs["Base Color"]), _map_range(nt_d, _noise(nt_d, _obj_vec(nt_d, env_root), 0.65, 6.0, 0.68), 0.44, 0.72, 0.0, 0.52, "SMOOTHSTEP")
-    nt_d.links.new(_mix(nt_d, "RGBA", g_mask, tuple(bsdf_d.inputs["Base Color"].default_value), (0.11, 0.13, 0.065, 1.0), a_sock=d_src), bsdf_d.inputs["Base Color"])
-    m_skin, nt_s, bsdf_s = _new_mat("Mat_Pistol_Dummy_Skin")
-    pore = _noise(nt_s, _obj_vec(nt_s, dummy_root), 360.0, 8.0, 0.64)
-    lip_a = nt_s.nodes.new("ShaderNodeAttribute"); lip_a.attribute_name = "LipMask"
-    sk_col = _mix(nt_s, "RGBA", pore, (0.24, 0.12, 0.07, 1.0), (0.34, 0.18, 0.11, 1.0))
-    lip_col = _mix(nt_s, "RGBA", pore, (0.23, 0.085, 0.058, 1.0), (0.31, 0.122, 0.082, 1.0))
-    nt_s.links.new(_mix(nt_s, "RGBA", lip_a.outputs["Fac"], (0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0), a_sock=sk_col, b_sock=lip_col), bsdf_s.inputs["Base Color"])
-    nt_s.links.new(_mix(nt_s, "FLOAT", lip_a.outputs["Fac"], 0.44, 0.48), bsdf_s.inputs["Roughness"])
-    _set_bsdf(bsdf_s, ((("Specular IOR Level", "Specular"), 0.42), (("Subsurface Weight",), 0.26), (("Subsurface Radius",), (1.0, 0.35, 0.20)), (("Subsurface Scale",), 0.008)))
-    if hasattr(bsdf_s, "subsurface_method"): bsdf_s.subsurface_method = "RANDOM_WALK_SKIN"
-    _chain_bump(nt_s, pore, bsdf_s, 0.09, 0.0002)
+    m_dirt = CL.build_berm_dirt_mat("Mat_Pistol_Range_Dirt", env_root)
+    m_skin = CL.build_skin_mat("Mat_Pistol_Dummy_Skin", dummy_root)
+    # Detailed brown iris at TRUE 20.0-deg upward gaze (+3 deg toward bullet exit) via exact 3D sphere dot product!
     m_eye, nt_e, bsdf_e = _new_mat("Mat_Pistol_Dummy_Eye")
     gen_e = nt_e.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
-    sep = nt_e.nodes.new("ShaderNodeSeparateXYZ"); nt_e.links.new(gen_e, sep.inputs["Vector"])
-    dx, dz = _math(nt_e, "SUBTRACT", sep.outputs["X"], v1=0.50), _math(nt_e, "SUBTRACT", sep.outputs["Z"], v1=0.575)
-    r2 = _math(nt_e, "ADD", _math(nt_e, "MULTIPLY", dx, dx), _math(nt_e, "MULTIPLY", dz, dz))
-    front = _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sep.outputs["Y"], 0.18, 0.42, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    iris_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, r2, 0.046, 0.056, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), front, clamp=True)
-    limb_m = _math(nt_e, "MULTIPLY", _map_range(nt_e, r2, 0.030, 0.048, 0.0, 1.0, "SMOOTHSTEP"), iris_m, clamp=True)
-    pupil_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, r2, 0.0085, 0.0115, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), front, clamp=True)
-    i_base = _mix(nt_e, "RGBA", _noise(nt_e, gen_e, 48.0, 6.0, 0.65), (0.055, 0.026, 0.010, 1.0), (0.135, 0.068, 0.024, 1.0))
-    i_ring = _mix(nt_e, "RGBA", limb_m, (0.0, 0.0, 0.0, 1.0), (0.018, 0.010, 0.005, 1.0), a_sock=i_base)
-    col_i = _mix(nt_e, "RGBA", iris_m, (0.92, 0.89, 0.85, 1.0), (0.0, 0.0, 0.0, 1.0), b_sock=i_ring)
+    v_sub, v_nrm, v_dot = nt_e.nodes.new("ShaderNodeVectorMath"), nt_e.nodes.new("ShaderNodeVectorMath"), nt_e.nodes.new("ShaderNodeVectorMath")
+    v_sub.operation, v_nrm.operation, v_dot.operation = "SUBTRACT", "NORMALIZE", "DOT_PRODUCT"
+    v_sub.inputs[1].default_value, v_dot.inputs[1].default_value = (0.5, 0.5, 0.5), (0.049, -0.938, 0.342)
+    nt_e.links.new(gen_e, v_sub.inputs[0]); nt_e.links.new(v_sub.outputs["Vector"], v_nrm.inputs[0]); nt_e.links.new(v_nrm.outputs["Vector"], v_dot.inputs[0])
+    cos_g = v_dot.outputs["Value"]
+    sin2_g = _math(nt_e, "SUBTRACT", v0=1.0, s1=_math(nt_e, "MULTIPLY", cos_g, cos_g), clamp=True)
+    front = _map_range(nt_e, cos_g, 0.45, 0.65, 0.0, 1.0, "SMOOTHSTEP")
+    iris_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sin2_g, 0.142, 0.158, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), front, clamp=True)
+    limb_m = _math(nt_e, "MULTIPLY", _map_range(nt_e, sin2_g, 0.105, 0.152, 0.0, 1.0, "SMOOTHSTEP"), iris_m, clamp=True)
+    coll_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sin2_g, 0.036, 0.068, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), iris_m, clamp=True)
+    pupil_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sin2_g, 0.025, 0.033, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), front, clamp=True)
+    sep = nt_e.nodes.new("ShaderNodeSeparateXYZ"); nt_e.links.new(v_nrm.outputs["Vector"], sep.inputs["Vector"])
+    ang_e = _math(nt_e, "ARCTAN2", _math(nt_e, "SUBTRACT", sep.outputs["Z"], v1=0.342), _math(nt_e, "SUBTRACT", sep.outputs["X"], v1=0.049))
+    rad_v = nt_e.nodes.new("ShaderNodeCombineXYZ"); nt_e.links.new(_math(nt_e, "MULTIPLY", ang_e, v1=8.5), rad_v.inputs["X"]); nt_e.links.new(_math(nt_e, "MULTIPLY", sin2_g, v1=14.0), rad_v.inputs["Y"])
+    fib = _noise(nt_e, rad_v.outputs["Vector"], 3.6, 8.0, 0.72)
+    i_base = _mix(nt_e, "RGBA", fib, (0.052, 0.024, 0.008, 1.0), (0.210, 0.102, 0.034, 1.0))
+    i_col = _mix(nt_e, "RGBA", coll_m, (0.0, 0.0, 0.0, 1.0), (0.30, 0.155, 0.046, 1.0), a_sock=i_base)
+    i_ring = _mix(nt_e, "RGBA", limb_m, (0.0, 0.0, 0.0, 1.0), (0.014, 0.008, 0.004, 1.0), a_sock=i_col)
+    col_i = _mix(nt_e, "RGBA", iris_m, (0.95, 0.92, 0.89, 1.0), (0.0, 0.0, 0.0, 1.0), b_sock=i_ring)
     nt_e.links.new(_mix(nt_e, "RGBA", pupil_m, (0.0, 0.0, 0.0, 1.0), (0.001, 0.001, 0.0015, 1.0), a_sock=col_i), bsdf_e.inputs["Base Color"])
-    nt_e.links.new(_math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=iris_m, clamp=True), v1=0.020, clamp=True), bsdf_e.inputs["Emission Strength"])
-    _set_bsdf(bsdf_e, ((("Roughness",), 0.06), (("Specular IOR Level", "Specular"), 0.55), (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.015), (("Coat IOR",), 1.38), (("Emission Color", "Emission"), (0.92, 0.89, 0.85, 1.0))))
-    m_teeth, _, bsdf_t = _new_mat("Mat_Pistol_Dummy_Teeth")
-    _set_bsdf(bsdf_t, ((("Base Color",), (0.64, 0.59, 0.51, 1.0)), (("Roughness",), 0.46), (("Specular IOR Level", "Specular"), 0.34), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.30), (("Emission Strength",), 0.0)))
-    # Crystal-clear thin anti-reflective safety glasses (`Fresnel(IOR=1.08)*0.22` + shadow bypass)
-    m_gl, nt_g, bsdf_g = _new_mat("Mat_Pistol_Dummy_Glasses"); nt_g.nodes.remove(bsdf_g)
-    out_g = next(n for n in nt_g.nodes if n.type == "OUTPUT_MATERIAL")
-    tr_g, gl_g, fr_g = nt_g.nodes.new("ShaderNodeBsdfTransparent"), nt_g.nodes.new("ShaderNodeBsdfGlossy"), nt_g.nodes.new("ShaderNodeFresnel")
-    tr_g.inputs["Color"].default_value, gl_g.inputs["Color"].default_value, gl_g.inputs["Roughness"].default_value, fr_g.inputs["IOR"].default_value = (0.96, 0.99, 1.0, 1.0), (0.96, 0.99, 1.0, 1.0), 0.02, 1.08
-    mx_ar, lp, tr_s, mx_s = nt_g.nodes.new("ShaderNodeMixShader"), nt_g.nodes.new("ShaderNodeLightPath"), nt_g.nodes.new("ShaderNodeBsdfTransparent"), nt_g.nodes.new("ShaderNodeMixShader")
-    nt_g.links.new(_math(nt_g, "MULTIPLY", fr_g.outputs["Fac"], v1=0.22, clamp=True), mx_ar.inputs["Fac"]); nt_g.links.new(tr_g.outputs["BSDF"], mx_ar.inputs[1]); nt_g.links.new(gl_g.outputs["BSDF"], mx_ar.inputs[2])
-    nt_g.links.new(lp.outputs["Is Shadow Ray"], mx_s.inputs["Fac"]); nt_g.links.new(mx_ar.outputs["Shader"], mx_s.inputs[1]); nt_g.links.new(tr_s.outputs["BSDF"], mx_s.inputs[2]); nt_g.links.new(mx_s.outputs["Shader"], out_g.inputs["Surface"])
-    m_dec, nt_q, bsdf_q = _new_mat("Mat_Pistol_Dummy_Decal")
-    sep_q = nt_q.nodes.new("ShaderNodeSeparateXYZ")
-    nt_q.links.new(nt_q.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep_q.inputs["Vector"])
-    quad = _map_range(nt_q, _math(nt_q, "MULTIPLY", _math(nt_q, "SUBTRACT", sep_q.outputs["X"], v1=0.5), _math(nt_q, "SUBTRACT", sep_q.outputs["Z"], v1=0.5)), -0.0005, 0.0005, 0.0, 1.0)
-    nt_q.links.new(_mix(nt_q, "RGBA", quad, (0.015, 0.015, 0.018, 1.0), (0.82, 0.58, 0.02, 1.0)), bsdf_q.inputs["Base Color"])
-    _set_bsdf(bsdf_q, ((("Roughness",), 0.72), (("Specular IOR Level", "Specular"), 0.15), (("Coat Weight", "Clearcoat"), 0.0)))
-    _chain_bump(nt_q, _noise(nt_q, _obj_vec(nt_q, dummy_root), 260.0, 6.0, 0.62), bsdf_q, 0.14, 0.0005)
+    nt_e.links.new(_math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=pupil_m, clamp=True), v1=0.025, clamp=True), bsdf_e.inputs["Emission Strength"])
+    _set_bsdf(bsdf_e, ((("Roughness",), 0.030), (("Specular IOR Level", "Specular"), 0.62), (("Coat Weight", "Clearcoat"), 1.0), (("Coat Roughness", "Clearcoat Roughness"), 0.006), (("Coat IOR",), 1.44), (("Emission Color", "Emission"), (0.94, 0.91, 0.87, 1.0))))
+    m_teeth, nt_t, bsdf_t = _new_mat("Mat_Pistol_Dummy_Teeth")
+    _set_bsdf(bsdf_t, ((("Base Color",), (0.78, 0.73, 0.64, 1.0)), (("Roughness",), 0.22), (("Specular IOR Level", "Specular"), 0.50), (("Coat Weight", "Clearcoat"), 0.48), (("Coat Roughness", "Clearcoat Roughness"), 0.08), (("Subsurface Weight",), 0.12), (("Emission Strength",), 0.015), (("Emission Color", "Emission"), (0.65, 0.60, 0.52, 1.0))))
+    _apply_local_ao(nt_t, bsdf_t, (0.28, 0.22, 0.18, 1.0), dist=0.006)
+    m_mouth, nt_m, bsdf_m = _new_mat("Mat_Pistol_Dummy_Mouth")
+    n_pap = _noise(nt_m, _obj_vec(nt_m, dummy_root), 340.0, 7.0, 0.68)
+    nt_m.links.new(_mix(nt_m, "RGBA", n_pap, (0.22, 0.042, 0.040, 1.0), (0.36, 0.088, 0.082, 1.0)), bsdf_m.inputs["Base Color"])
+    _set_bsdf(bsdf_m, ((("Roughness",), 0.24), (("Specular IOR Level", "Specular"), 0.50), (("Coat Weight", "Clearcoat"), 0.72), (("Coat Roughness", "Clearcoat Roughness"), 0.08), (("Subsurface Weight",), 0.35), (("Subsurface Radius",), (1.0, 0.28, 0.22)), (("Emission Color", "Emission"), (0.48, 0.11, 0.10, 1.0)), (("Emission Strength",), 0.042)))
+    _chain_bump(nt_m, n_pap, bsdf_m, 0.26, 0.00045)
+    m_tear, nt_w, bsdf_w = _new_mat("Mat_Pistol_TearMeniscus"); nt_w.nodes.remove(bsdf_w)
+    out_w = next(n for n in nt_w.nodes if n.type == "OUTPUT_MATERIAL")
+    tr_w, gl_w, lw_w = nt_w.nodes.new("ShaderNodeBsdfTransparent"), nt_w.nodes.new("ShaderNodeBsdfGlossy"), nt_w.nodes.new("ShaderNodeLayerWeight")
+    gl_w.inputs["Color"].default_value, gl_w.inputs["Roughness"].default_value, lw_w.inputs["Blend"].default_value = (0.98, 0.99, 1.0, 1.0), 0.008, 0.36
+    mx_w, lp_w, tr_ws, mx_ws = nt_w.nodes.new("ShaderNodeMixShader"), nt_w.nodes.new("ShaderNodeLightPath"), nt_w.nodes.new("ShaderNodeBsdfTransparent"), nt_w.nodes.new("ShaderNodeMixShader")
+    nt_w.links.new(_map_range(nt_w, lw_w.outputs["Facing"], 0.0, 1.0, 0.16, 0.85), mx_w.inputs["Fac"]); nt_w.links.new(tr_w.outputs["BSDF"], mx_w.inputs[1]); nt_w.links.new(gl_w.outputs["BSDF"], mx_w.inputs[2])
+    nt_w.links.new(lp_w.outputs["Is Shadow Ray"], mx_ws.inputs["Fac"]); nt_w.links.new(mx_w.outputs["Shader"], mx_ws.inputs[1]); nt_w.links.new(tr_ws.outputs["BSDF"], mx_ws.inputs[2])
+    nt_w.links.new(mx_ws.outputs["Shader"], out_w.inputs["Surface"])
+    m_gl, m_gl_fr = CL.build_glasses_mats(dummy_root)
     return {
-        "bench_wood": m_wood, "range_dirt": m_dirt, "dummy_skin": m_skin, "dummy_eyes": m_eye, "dummy_teeth": m_teeth, "dummy_glasses": m_gl, "dummy_decal": m_dec,
-        "dummy_hair": CL.build_cloth_mat("Mat_Pistol_Dummy_Hair", dummy_root, (0.022, 0.015, 0.010, 1.0), (0.042, 0.028, 0.018, 1.0), 0.91, 0.0, 18.0, (28.0, 28.0, 3.0), 0.42, 0.0014, False, 0.04),
+        "bench_wood": m_wood, "range_dirt": m_dirt, "dummy_skin": m_skin, "dummy_eyes": m_eye, "dummy_teeth": m_teeth,
+        "dummy_mouth": m_mouth, "dummy_tear": m_tear, "dummy_glasses": m_gl, "dummy_glasses_frame": m_gl_fr,
+        "dummy_hair": CL.build_hair_mat("Mat_Pistol_Dummy_Hair", dummy_root),
         "dummy_brow_hair": CL.build_brow_hair_mat("Mat_Pistol_Dummy_BrowHair", dummy_root),
-        "dummy_cloth": CL.build_fabric_pbr("Mat_Pistol_Dummy_Shirt", dummy_root, "rough_linen", (0.075, 0.105, 0.070, 1.0), (0.155, 0.195, 0.130, 1.0), 6.5, 1.0, 0.36, 0.48, 0.0018, 0.26, 0.45),
-        "dummy_pants": CL.build_fabric_pbr("Mat_Pistol_Dummy_Pants", dummy_root, "denim_fabric", (0.125, 0.112, 0.082, 1.0), (0.240, 0.216, 0.162, 1.0), 5.5, 1.0, 0.38, 0.46, 0.0020, 0.26, 0.45),
-        "dummy_boots": CL.build_cloth_mat("Mat_Pistol_Dummy_Boots", dummy_root, (0.042, 0.036, 0.032, 1.0), (0.068, 0.058, 0.052, 1.0), 0.50, 0.12, 520.0),
-        "cap_red": CL.build_fabric_pbr("Mat_Pistol_Cap_Red", dummy_root, "denim_fabric", (0.072, 0.0032, 0.0038, 1.0), (0.142, 0.0072, 0.0068, 1.0), 13.0, 1.0, 0.40, 0.68, 0.0016, 0.22, 0.45, twill=True, r_lo=0.85, r_hi=0.92),
-        "cap_stitch": CL.build_cloth_mat("Mat_Pistol_Cap_Stitch", dummy_root, (0.038, 0.0018, 0.0022, 1.0), (0.068, 0.0038, 0.0038, 1.0), 0.88, 0.26, 360.0, bump_s=0.45, bump_d=0.0010, spec=0.10),
-        "cap_strap": CL.build_cloth_mat("Mat_Pistol_Cap_Strap", dummy_root, (0.045, 0.048, 0.054, 1.0), (0.068, 0.072, 0.080, 1.0), 0.72, 0.22, 500.0),
+        "dummy_cloth": CL.build_fabric_pbr("Mat_Pistol_Dummy_Shirt", dummy_root, "rough_linen", (0.058, 0.088, 0.055, 1.0), (0.168, 0.214, 0.142, 1.0), 24.0, 1.0, 0.46, 0.64, 0.00135, 0.36, 0.45, twill=False, r_lo=0.84, r_hi=0.92, chest_decal=True),
+        "dummy_shirt_rib": CL.build_rib_knit_mat("Mat_Pistol_Dummy_ShirtRib", dummy_root, (0.052, 0.080, 0.050, 1.0), (0.146, 0.188, 0.124, 1.0)),
+        "dummy_pants": CL.build_fabric_pbr("Mat_Pistol_Dummy_Pants", dummy_root, "denim_fabric", (0.125, 0.112, 0.082, 1.0), (0.240, 0.216, 0.162, 1.0), 16.0, 1.0, 0.38, 0.48, 0.0011, 0.28, 0.45),
+        "dummy_boots": CL.build_cloth_mat("Mat_Pistol_Dummy_Boots", dummy_root, (0.042, 0.036, 0.032, 1.0), (0.068, 0.058, 0.052, 1.0), 0.50, 0.12, 220.0),
+        "cap_red": CL.build_fabric_pbr("Mat_Pistol_Cap_Red", dummy_root, "denim_fabric", (0.054, 0.0022, 0.0026, 1.0), (0.172, 0.0092, 0.0082, 1.0), 26.0, 1.0, 0.42, 0.62, 0.00125, 0.26, 0.45, twill=True, r_lo=0.84, r_hi=0.92),
+        "cap_stitch": CL.build_cloth_mat("Mat_Pistol_Cap_Stitch", dummy_root, (0.026, 0.0012, 0.0015, 1.0), (0.064, 0.0036, 0.0036, 1.0), 0.68, 0.34, 180.0, bump_s=0.55, bump_d=0.0009, spec=0.18),
+        "cap_strap": CL.build_cloth_mat("Mat_Pistol_Cap_Strap", dummy_root, (0.045, 0.048, 0.054, 1.0), (0.068, 0.072, 0.080, 1.0), 0.72, 0.22, 240.0),
         "cap_burn_hole": CL.build_cap_burn_mat("Mat_Pistol_Cap_BurnHole", dummy_root),
-        "cap_shred": CL.build_fabric_pbr("Mat_Pistol_Cap_Shred", dummy_root, "denim_fabric", (0.042, 0.0020, 0.0024, 1.0), (0.118, 0.0058, 0.0055, 1.0), 13.0, 1.0, 0.40, 0.62, 0.0015, 0.20, 0.45, twill=True, r_lo=0.86, r_hi=0.93),
+        "cap_shred": CL.build_fabric_pbr("Mat_Pistol_Cap_Shred", dummy_root, "denim_fabric", (0.036, 0.0016, 0.0019, 1.0), (0.132, 0.0068, 0.0062, 1.0), 26.0, 1.0, 0.40, 0.58, 0.0011, 0.22, 0.45, twill=True, r_lo=0.84, r_hi=0.92),
     }
 
 

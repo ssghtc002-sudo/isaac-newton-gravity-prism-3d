@@ -167,53 +167,20 @@ def _build_hp_ignition_flash() -> bpy.types.Material:
     return mat
 
 
-def _build_vent_jet_plume() -> bpy.types.Material:
-    mat, nt, out = new_mat("Mat_Launcher_Vent_Jet_Plume")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(obj_vec(nt, None), sep.inputs["Vector"])
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (5.5, 5.5, 1.6)), 10.0, 0.10, 24.0, detail=5.5, rough=0.58, dist=0.85)
-    axial = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Z"], 0.0, 0.0018, 0.5, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["Z"], 0.0075, 0.0148, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", _facing_core(nt, 0.36, 1.8), axial, clamp=True), map_range(nt, turb, 0.20, 0.80, 0.48, 1.0, "SMOOTHSTEP"), clamp=True)
-    c_mid = mix_n(nt, "RGBA", map_range(nt, sep.outputs["Z"], 0.002, 0.012, 0.0, 1.0, "SMOOTHSTEP"), AMBER_GOLD, EMERALD_CYAN)
-    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.42, 0.86, 0.0, 1.0, "SMOOTHSTEP"), EMERALD_CYAN, WHITE_GOLD, a_sock=c_mid)
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, _val_node(nt, "Vent_Jet_Strength", 9.0)), out)
-    return mat
-
-
-def _build_vent_metering_gas() -> bpy.types.Material:
-    """Deep translucent EMERALD-CYAN 3,000 PSI low-pressure expansion swirl (peak strength 1.8)."""
-    mat, nt, out = new_mat("Mat_Launcher_Vent_Metering_Gas")
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (2.4, 3.8, 3.8)), 6.4, 0.20, 16.0, detail=6.0, rough=0.64, dist=1.30)
-    geom = nt.nodes.new("ShaderNodeNewGeometry")
-    feather = math_n(nt, "POWER", math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True), v1=2.1, clamp=True)
-    wisp = map_range(nt, turb, 0.32, 0.84, 0.0, 1.0, "SMOOTHSTEP")
-    em_col = mix_n(nt, "RGBA", map_range(nt, turb, 0.45, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (0.014, 0.44, 0.38, 1.0), (0.03, 0.80, 0.64, 1.0))
-    em_str = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", wisp, feather, clamp=True), _val_node(nt, "Vent_Gas_Strength", 1.8))
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(bsdf, ((("Base Color",), (0.04, 0.20, 0.19, 1.0)), (("Roughness",), 0.92), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.03)))
-    tr, m_mist = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", feather, wisp, clamp=True), _val_node(nt, "Vent_Gas_Opacity", 0.16), clamp=True), m_mist.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], m_mist.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m_mist.inputs[2])
-    em, add_sh = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeAddShader")
-    nt.links.new(em_col, em.inputs["Color"]); nt.links.new(em_str, em.inputs["Strength"])
-    nt.links.new(m_mist.outputs["Shader"], add_sh.inputs[0]); nt.links.new(em.outputs["Emission"], add_sh.inputs[1])
-    shadow_bypass(nt, add_sh.outputs["Shader"], out)
-    return mat
-
-
 def _build_feathered_smoke(name: str, op_name: str, scale_v: VEC3, col_lo: RGBA, col_hi: RGBA, dot_pow: float, max_op: float, heat_name: str = "", heat_val: float = 0.0, axial_x_span: tuple[float, float] | None = None) -> bpy.types.Material:
     mat, nt, out = new_mat(name)
     ov = obj_vec(nt, None)
-    wisp = domain_warped_noise(nt, obj_vec(nt, None, scale_v), 4.6, 0.16, 11.5, detail=6.0, rough=0.62, dist=0.95)
+    wisp = domain_warped_noise(nt, obj_vec(nt, None, scale_v), 4.6, 0.20, 11.5, detail=6.0, rough=0.64, dist=0.98)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     dot_ni = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=dot_pow, clamp=True), map_range(nt, wisp, 0.22, 0.80, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=dot_pow, clamp=True), map_range(nt, wisp, 0.24, 0.82, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     if axial_x_span is not None:
         x0, x1 = axial_x_span; span = max(1e-4, x1 - x0)
         sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(ov, sep.inputs["Vector"])
         raw_a = math_n(nt, "MULTIPLY", raw_a, math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], x0, x0 + 0.22 * span, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["X"], x1 - 0.28 * span, x1, 1.0, 0.0, "SMOOTHSTEP"), clamp=True), clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     nt.links.new(mix_n(nt, "RGBA", wisp, col_lo, col_hi), bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.94), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.04), (("Sheen Weight",), 0.0)))
+    set_bsdf(bsdf, ((("Roughness",), 0.98), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.0), (("Sheen Weight",), 0.0)))
     if heat_name:
         bsdf.inputs["Emission Color"].default_value = AMBER_GOLD
         nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, wisp, 0.54, 0.88, 0.0, 1.0, "SMOOTHSTEP"), _val_node(nt, heat_name, heat_val)), bsdf.inputs["Emission Strength"])
@@ -225,88 +192,48 @@ def _build_feathered_smoke(name: str, op_name: str, scale_v: VEC3, col_lo: RGBA,
 
 
 def _build_muzzle_embers() -> bpy.types.Material:
-    """AgX-calibrated fiery molten orange (1.0, 0.38, 0.01) to amber-gold (1.0, 0.72, 0.08) sparks (ZERO white blowout)."""
+    """AgX-calibrated incandescent steel fragmentation sparks: deep orange (1.0, 0.30, 0.006) to bright amber-gold."""
     mat, nt, out = new_mat("Mat_Launcher_Muzzle_Embers")
-    turb = noise(nt, obj_vec(nt, None, (1.8, 1.8, 1.8)), 2.6, detail=4.0, rough=0.58).outputs["Fac"]
-    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.24, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.38, 0.01, 1.0), (1.0, 0.72, 0.08, 1.0))
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", map_range(nt, turb, 0.18, 0.82, 0.55, 1.0, "SMOOTHSTEP"), _val_node(nt, "Ember_Strength", 12.5)), out)
+    turb = noise(nt, obj_vec(nt, None, (2.2, 2.2, 2.2)), 3.2, detail=4.5, rough=0.60).outputs["Fac"]
+    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.20, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.30, 0.006, 1.0), (1.0, 0.74, 0.08, 1.0))
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", map_range(nt, turb, 0.16, 0.84, 0.45, 1.0, "SMOOTHSTEP"), _val_node(nt, "Ember_Strength", 13.5)), out)
     return mat
 
 
 def _build_spin_arming_glow() -> bpy.types.Material:
-    """Clean luminous `@zackdfilms` cyan-gold curved rotational spin arrow ribbon (shadow bypass)."""
+    """Sleek luminous golden-amber coaxial helical spin ribbon matching internal `up/down` arrows (shadow bypass)."""
     mat, nt, out = new_mat("Mat_Launcher_Spin_Arming_Glow")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(obj_vec(nt, None), sep.inputs["Vector"])
-    grad = map_range(nt, sep.outputs["Z"], -0.022, 0.020, 0.0, 1.0, "SMOOTHSTEP")
-    col = mix_n(nt, "RGBA", grad, CYAN_OPTICAL, AMBER_GOLD)
-    vs = _val_node(nt, "Spin_Glow_Strength", 3.8)
+    ov = obj_vec(nt, None)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(ov, sep.inputs["Vector"])
+    grad = map_range(nt, sep.outputs["X"], -0.0218, -0.0110, 0.0, 1.0, "SMOOTHSTEP")
+    col = mix_n(nt, "RGBA", grad, AMBER_DEEP, AMBER_GOLD)
+    tail_a = map_range(nt, sep.outputs["X"], -0.0218, -0.0150, 0.14, 0.96, "SMOOTHSTEP")
+    vs = _val_node(nt, "Spin_Glow_Strength", 4.2)
     em, tr, mx = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(col, em.inputs["Color"]); nt.links.new(vs, em.inputs["Strength"])
-    nt.links.new(map_range(nt, vs, 0.0, 0.4, 0.0, 0.92, "SMOOTHSTEP"), mx.inputs["Fac"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, vs, 0.0, 0.4, 0.0, 1.0, "SMOOTHSTEP"), tail_a, clamp=True), mx.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2])
     shadow_bypass(nt, mx.outputs["Shader"], out)
     return mat
 
 
-def _build_airburst_fireball() -> bpy.types.Material:
-    """Violent AgX fireball: 45-55% volcanic soot black (Rough 0.94, Emit 0) + core-vein emission strictly capped 6-14."""
-    mat, nt, out = new_mat("Mat_Launcher_Airburst_Fireball")
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.15, 1.15, 1.25)), 1.7, 0.52, 4.2, detail=7.5, rough=0.68, dist=1.25)
-    core_f = _facing_core(nt, 0.46, 1.35)
-    # 45-55% deep matte volcanic soot crust (soot_cut=0.46), cracking open into fiery ember/orange/gold fissures
-    fire_m = map_range(nt, turb, 0.46, 0.65, 0.0, 1.0, "SMOOTHSTEP")
-    mid_m = map_range(nt, turb, 0.52, 0.70, 0.0, 1.0, "SMOOTHSTEP")
-    hot_m = math_n(nt, "MULTIPLY", map_range(nt, turb, 0.66, 0.84, 0.0, 1.0, "SMOOTHSTEP"), core_f, clamp=True)
-    soot = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(soot, ((("Base Color",), (0.012, 0.010, 0.009, 1.0)), (("Roughness",), 0.94), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Emission Strength",), 0.0)))
-    c_mid = mix_n(nt, "RGBA", mid_m, (0.95, 0.14, 0.004, 1.0), AMBER_DEEP)
-    c_hi = mix_n(nt, "RGBA", hot_m, AMBER_DEEP, AMBER_GOLD, a_sock=c_mid)
-    em = nt.nodes.new("ShaderNodeEmission"); nt.links.new(c_hi, em.inputs["Color"])
-    vein_w = math_n(nt, "MULTIPLY", map_range(nt, turb, 0.46, 0.82, 0.20, 1.0, "SMOOTHSTEP"), map_range(nt, core_f, 0.0, 1.0, 0.42, 1.0, "SMOOTHSTEP"), clamp=True)
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, vein_w, clamp=True), _val_node(nt, "Fireball_Strength", 11.2)), em.inputs["Strength"])
-    m_sf, tr, m_tr = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(fire_m, m_sf.inputs["Fac"]); nt.links.new(soot.outputs["BSDF"], m_sf.inputs[1]); nt.links.new(em.outputs["Emission"], m_sf.inputs[2])
-    nt.links.new(map_range(nt, core_f, 0.0, 0.10, 0.0, 1.0, "SMOOTHSTEP"), m_tr.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], m_tr.inputs[1]); nt.links.new(m_sf.outputs["Shader"], m_tr.inputs[2])
-    shadow_bypass(nt, m_tr.outputs["Shader"], out)
-    return mat
-
-
-def _build_airburst_smoke_plume() -> bpy.types.Material:
-    """Dense dark charcoal-grey (0.05, 0.05, 0.055) billowing smoke crown (LayerWeight Pow 2.2 feather, ZERO sky curtain)."""
-    mat, nt, out = new_mat("Mat_Launcher_Airburst_Smoke")
-    ov = obj_vec(nt, None)
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (1.2, 1.2, 1.3)), 2.2, 0.42, 4.4, detail=6.5, rough=0.66, dist=0.85)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(ov, sep.inputs["Vector"])
-    edge_a = math_n(nt, "MULTIPLY", _facing_core(nt, 0.44, 2.2), map_range(nt, turb, 0.18, 0.64, 0.58, 1.0, "SMOOTHSTEP"), clamp=True)
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", turb, (0.036, 0.036, 0.040, 1.0), (0.064, 0.062, 0.066, 1.0)), bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Sheen Weight",), 0.0)))
-    base_glow = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Z"], -0.82, -0.22, 1.0, 0.0, "SMOOTHSTEP"), map_range(nt, turb, 0.42, 0.84, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    bsdf.inputs["Emission Color"].default_value = AMBER_DEEP
-    nt.links.new(math_n(nt, "MULTIPLY", base_glow, _val_node(nt, "Airburst_Base_Glow", 0.85)), bsdf.inputs["Emission Strength"])
-    tr, m1 = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(math_n(nt, "MULTIPLY", edge_a, _val_node(nt, "Airburst_Smoke_Opacity", 0.94), clamp=True), m1.inputs["Fac"])
-    nt.links.new(tr.outputs["BSDF"], m1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m1.inputs[2])
-    shadow_bypass(nt, m1.outputs["Shader"], out)
-    return mat
-
-
 def _build_mach_shockwave() -> bpy.types.Material:
-    """Visible wide ground-hugging gritty dusty khaki-brown (0.26, 0.21, 0.14) radial dust skirt (feathered edges + shadow bypass)."""
+    """Grounded wide billowing earth-brown radial blast dust skirt hugging sandbag base & crater floor."""
     mat, nt, out = new_mat("Mat_Airburst_DustShockwave")
     ov = obj_vec(nt, None)
-    turb = domain_warped_noise(nt, obj_vec(nt, None, (2.0, 2.0, 2.8)), 3.0, 0.28, 7.2, detail=6.0, rough=0.66, dist=0.80)
+    turb = domain_warped_noise(nt, obj_vec(nt, None, (2.0, 2.0, 2.8)), 3.0, 0.30, 7.2, detail=6.0, rough=0.66, dist=0.85)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(ov, sep.inputs["Vector"])
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    dot_f = math_n(nt, "POWER", math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True), v1=1.85, clamp=True)
     r_xy = vmath(nt, "LENGTH", vmath(nt, "MULTIPLY", ov, vec1=(1.0, 1.0, 0.0)))
-    r_fade = math_n(nt, "MULTIPLY", map_range(nt, r_xy, 0.40, 0.56, 0.30, 1.0, "SMOOTHSTEP"), map_range(nt, r_xy, 0.96, 1.28, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    z_fade = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Z"], 0.0, 0.05, 0.55, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["Z"], 0.24, 0.39, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", _facing_core(nt, 0.42, 1.25), math_n(nt, "MULTIPLY", r_fade, z_fade, clamp=True), clamp=True), map_range(nt, turb, 0.16, 0.72, 0.48, 1.0, "SMOOTHSTEP"), clamp=True)
+    r_fade = math_n(nt, "MULTIPLY", map_range(nt, r_xy, 0.36, 0.56, 0.35, 1.0, "SMOOTHSTEP"), map_range(nt, r_xy, 0.90, 1.28, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    z_fade = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["Z"], 0.0, 0.05, 0.72, 1.0, "SMOOTHSTEP"), map_range(nt, sep.outputs["Z"], 0.20, 0.36, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    raw_a = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", dot_f, math_n(nt, "MULTIPLY", r_fade, z_fade, clamp=True), clamp=True), map_range(nt, turb, 0.18, 0.76, 0.32, 1.0, "SMOOTHSTEP"), clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", turb, (0.19, 0.15, 0.10, 1.0), (0.33, 0.27, 0.18, 1.0)), bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.04)))
+    nt.links.new(mix_n(nt, "RGBA", turb, (0.14, 0.105, 0.070, 1.0), (0.28, 0.22, 0.145, 1.0)), bsdf.inputs["Base Color"])
+    set_bsdf(bsdf, ((("Roughness",), 0.98), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.0), (("Sheen Weight",), 0.0)))
     tr, m1 = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(math_n(nt, "MULTIPLY", raw_a, _val_node(nt, "Shockwave_Opacity", 0.78), clamp=True), m1.inputs["Fac"])
+    nt.links.new(math_n(nt, "MULTIPLY", raw_a, _val_node(nt, "Shockwave_Opacity", 0.82), clamp=True), m1.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], m1.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], m1.inputs[2])
     shadow_bypass(nt, m1.outputs["Shader"], out)
     return mat
@@ -323,13 +250,18 @@ def _build_shrapnel_hot_rim() -> bpy.types.Material:
 
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
     _ = local_roots
+    import launcher_mat_blast as MB
+
     return {
         "xray_glass": _build_xray_glass(), "flow_arrow_amber_cyan": _build_flow_arrow_mat(),
-        "hp_ignition_flash": _build_hp_ignition_flash(), "vent_jet_plume": _build_vent_jet_plume(),
-        "vent_metering_gas": _build_vent_metering_gas(),
-        "muzzle_blast_smoke": _build_feathered_smoke("Mat_Launcher_Muzzle_Blast_Smoke", "Muzzle_Smoke_Opacity", (1.2, 1.5, 1.5), (0.18, 0.17, 0.17, 1.0), (0.48, 0.44, 0.38, 1.0), 1.65, 0.56, "Muzzle_Heat_Strength", 3.6, axial_x_span=(-0.14, 0.14)),
+        "hp_ignition_flash": _build_hp_ignition_flash(), "vent_jet_plume": MB.build_vent_jet_plume(),
+        "vent_metering_gas": MB.build_vent_metering_gas(),
+        "muzzle_blast_smoke": MB.build_muzzle_blast_smoke(), "muzzle_crown_flash": MB.build_muzzle_crown_flash(),
         "muzzle_embers": _build_muzzle_embers(), "spin_arming_glow": _build_spin_arming_glow(),
-        "airburst_fireball": _build_airburst_fireball(), "airburst_smoke_plume": _build_airburst_smoke_plume(),
+        "aero_streamlines": MB.build_aero_streamline(),
+        "airburst_fireball_core": MB.build_airburst_fireball_core(),
+        "airburst_fireball": MB.build_airburst_fireball(), "airburst_smoke_plume": MB.build_airburst_smoke_plume(),
         "mach_shockwave": _build_mach_shockwave(), "shrapnel_hot_rim": _build_shrapnel_hot_rim(),
-        "dud_dust_puff": _build_feathered_smoke("Mat_Launcher_Dud_Dust_Puff", "Dud_Dust_Opacity", (1.8, 1.8, 2.0), (0.48, 0.38, 0.24, 1.0), (0.82, 0.70, 0.52, 1.0), 1.9, 0.34),
+        "sandbag_sand_spray": MB.build_sandbag_sand_spray(),
+        "dud_dust_puff": _build_feathered_smoke("Mat_Launcher_Dud_Dust_Puff", "Dud_Dust_Opacity", (2.2, 2.2, 2.4), (0.50, 0.40, 0.25, 1.0), (0.80, 0.68, 0.48, 1.0), 2.2, 0.42),
     }

@@ -220,15 +220,15 @@ def _build_supersonic_wake(col: Any, smoke_mat: Any, env_root: Any, m_exit: int)
     wake = mesh_obj("VFX_SulfurSmoke_Wake", bm_w, col, [smoke_mat], parent=env_root, shadow=False)
 
     f_end = C.TARGET_IMPACT_F - 4
-    for f in sorted(set(range(m_exit + 6, f_end + 1, 4)) | {m_exit + 8, 1134, 1194, f_end}):
+    for f in sorted(set(range(m_exit + 12, f_end + 1, 4)) | {m_exit + 14, 1134, 1194, f_end}):
         _, bx = C.cannonball_pose(float(f))
-        g = C.smoothstep(float(m_exit + 6), float(m_exit + 40), float(f))
+        g = C.smoothstep(float(m_exit + 12), float(m_exit + 44), float(f))
         wake.location = (bx, 0.0, C.BORE_Z)
         wake.scale = (max(0.05, 0.40 + 0.60 * g),) * 3
         wake.keyframe_insert("location", frame=f)
         wake.keyframe_insert("scale", frame=f)
     SA.set_fcurve_interp(wake, interp="BEZIER", handle_type="AUTO_CLAMPED")
-    SA.keyframe_visibility(wake, [(m_exit + 8, f_end)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(wake, [(m_exit + 14, f_end)], total_frames=C.TOTAL_FRAMES)
     return wake
 
 

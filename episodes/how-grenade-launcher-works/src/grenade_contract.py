@@ -200,6 +200,13 @@ def vent_port_poses() -> tuple[tuple[tuple[float, float, float], tuple[float, fl
 def grenade_flight_spin_state(f: float) -> dict[str, Any]:
     """40mm projectile position (m), pitch (deg), and 3,600 RPM cumulative rifled roll angle (rad)."""
     f_lch, f_rif, f_flt = float(EV["thoomp_launch"]), float(EV["rifled_barrel_spin"]), float(EV["spin_flight_start"])
+    if f <= 650.0:
+        return {"pos": (0.068, 0.0, 1.42), "roll_rad": 0.0, "pitch_deg": 0.0, "dist_m": 0.0, "rpm": 0.0}
+    if f <= 868.0:
+        u = clamp((f - 650.0) / (868.0 - 650.0), 0.0, 1.0)
+        acc = pow(max(0.0, u), 1.65)
+        x = lerp(0.068, 0.146, acc)
+        return {"pos": (x, 0.0, 1.42), "roll_rad": acc * 2.2, "pitch_deg": 0.0, "dist_m": x - 0.068, "rpm": RIFLING_SPIN_RPM * 0.25 * acc}
     if f < f_lch:
         return {"pos": (0.068, 0.0, 1.42), "roll_rad": 0.0, "pitch_deg": 0.0, "dist_m": 0.0, "rpm": 0.0}
     if f <= 1050.0:
@@ -250,35 +257,35 @@ def close_range_dud_and_sandbag_state(f: float) -> dict[str, Any]:
         board_tilt = 0.0
     else:
         dt = (f - f_bonk) / float(FPS)
-        x = PLYWOOD_5M_POS[0] - 0.06 - 0.92 * dt * math.exp(-dt * 0.55)
-        z_free = 1.32 + 1.65 * dt - 4.90 * dt * dt
+        x = PLYWOOD_5M_POS[0] - 0.06 - 0.68 * dt * math.exp(-dt * 0.55)
+        z_free = 1.32 + 1.88 * dt - 4.90 * dt * dt
         if z_free >= 0.05:
             z = z_free
         else:
-            t_b = max(0.0, dt - 0.72)
+            t_b = max(0.0, dt - 0.76)
             z = max(0.04, 0.04 + 0.52 * abs(math.sin(t_b * 7.2)) * math.exp(-t_b * 2.2))
-        dud = {"pos": (x, 0.0, z), "roll_rad": 14.0 + dt * 16.0, "pitch_deg": -28.0 - dt * 215.0, "dist_m": x, "rpm": 600.0}
+        dud = {"pos": (x, 0.0, z), "roll_rad": 14.0 + dt * 7.5, "pitch_deg": -4.0 - dt * 290.0, "yaw_deg": -20.0 * smoothstep(0.0, 0.35, dt), "dist_m": x, "rpm": 600.0}
         board_tilt = 11.5 * math.sin(min(math.pi, dt * 11.0)) * math.exp(-dt * 2.8)
     return {"sandbag_puff_r": puff_r, "sandbag_puff_op": puff_op, "dud_grenade": dud, "plywood_tilt_deg": board_tilt}
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -Y looking +Y
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1A (1..110): Bold ~28-30deg front-3/4 opening hero whip-push -> M203 trigger & "GOYAL S MO 40MM" shroud
-    (1.0,    ( 0.76, -1.16, 1.54), ( 0.05, 0.0, 1.39),  35.0, 2.8, -3.2),
-    (54.0,   ( 0.36, -0.88, 1.44), ( 0.04, 0.0, 1.38),  48.0, 2.8, -1.4),
+    # Shot 1A (1..110): Closer dynamic 3/4 opening hero push minimizing stand tubing -> M203 trigger & "GOYAL S MO 40MM"
+    (1.0,    ( 0.58, -0.96, 1.45), ( 0.05, 0.0, 1.41),  42.0, 2.8, -2.4),
+    (54.0,   ( 0.34, -0.82, 1.42), ( 0.04, 0.0, 1.395), 50.0, 2.8, -1.0),
     (110.0,  ( 0.14, -0.72, 1.40), ( 0.04, 0.0, 1.385), 64.0, 3.2, -0.2),
     # Shot 1B–2B (111..868): Continuous transparent X-ray inside M203 breech -> 35k PSI cup -> 6 vents -> 3k PSI chamber
     (111.0,  ( 0.05, -0.34, 1.42), ( 0.04, 0.0, 1.42), 92.0, 2.2,  0.4),
     (286.0,  ( 0.03, -0.28, 1.42), ( 0.02, 0.0, 1.42), 98.0, 2.0,  0.8),
     (420.0,  ( 0.04, -0.30, 1.42), ( 0.03, 0.0, 1.42), 95.0, 2.2,  0.2),
     (540.0,  ( 0.05, -0.32, 1.42), ( 0.04, 0.0, 1.42), 92.0, 2.2, -0.5),
-    (792.0,  ( 0.07, -0.38, 1.42), ( 0.06, 0.0, 1.42), 84.0, 2.4, -0.4),
-    (868.0,  ( 0.12, -0.48, 1.42), ( 0.10, 0.0, 1.42), 74.0, 2.8,  0.0),
-    # Shot 2C–3A (869..1260): True ~34-36deg front-right 3/4 THOOMP -> LOCKED f=1152 rifled barrel spin X-ray
-    (869.0,  ( 1.66, -1.32, 1.52), ( 0.14, 0.0, 1.41), 36.0, 3.2, -0.6),
-    (954.0,  ( 1.88, -1.26, 1.52), ( 0.16, 0.0, 1.41), 36.0, 3.4,  0.4),
-    (1050.0, ( 1.52, -1.34, 1.50), ( 0.16, 0.0, 1.41), 38.0, 3.6,  0.0),
+    (792.0,  ( 0.072, -0.66, 1.414), ( 0.072, 0.0, 1.410), 49.0, 7.1, -0.3),
+    (868.0,  ( 0.095, -0.72, 1.412), ( 0.095, 0.0, 1.408), 46.0, 5.6,  0.0),
+    # Shot 2C–3A (869..1260): Punchy medium-close 3/4 THOOMP muzzle shot -> LOCKED f=1152 rifled barrel spin X-ray
+    (869.0,  ( 1.16, -1.10, 1.34), ( 0.20, 0.0, 1.38), 37.5, 3.6, -0.5),
+    (954.0,  ( 1.22, -1.06, 1.33), ( 0.22, 0.0, 1.38), 38.0, 3.8,  0.3),
+    (1050.0, ( 1.14, -1.12, 1.34), ( 0.20, 0.0, 1.38), 38.0, 4.0,  0.0),
     (1152.0, ( 0.19, -0.48, 1.42), ( 0.18, 0.0, 1.42), 82.0, 2.2,  0.8),
     (1260.0, ( 0.28, -0.54, 1.42), ( 0.26, 0.0, 1.42), 78.0, 2.2,  1.2),
     # Shot 3B (1261..1494): Tracking 40mm grenade past 15m -> safety weights fling outward + click -> lower 22m blast
@@ -286,9 +293,9 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (1398.0, (14.80, -0.58, 1.72), (14.60, 0.0, 1.68), 86.0, 2.2,  0.2),
     (1494.0, (18.10, -6.50, 1.38), (22.00, 0.0, 1.55), 32.0, 4.0,  0.0),
     # Shot 3C (1495..1680): Tighter 5m close-range plywood BONK dud rebound on sunlit firing range
-    (1495.0, ( 3.40, -2.10, 1.38), ( 4.30, 0.0, 1.25), 49.0, 3.6,  0.0),
-    (1560.0, ( 4.65, -1.76, 1.24), ( 4.79, 0.0, 1.16), 53.0, 3.4, -0.8),
-    (1680.0, ( 3.85, -2.02, 1.05), ( 4.10, 0.0, 0.65), 50.0, 3.8,  0.0),
+    (1495.0, ( 3.40, -2.10, 1.38), ( 4.30, 0.0, 1.25), 49.0, 6.3,  0.0),
+    (1560.0, ( 4.65, -1.76, 1.24), ( 4.79, 0.0, 1.16), 53.0, 6.3, -0.8),
+    (1680.0, ( 3.85, -2.02, 1.05), ( 4.10, 0.0, 0.65), 50.0, 6.3,  0.0),
 )
 
 

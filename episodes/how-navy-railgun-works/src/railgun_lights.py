@@ -35,24 +35,38 @@ def _add_area(
 
 
 def build_lights(col: Any, root: Any) -> dict[str, Any]:
-    """FRONT-3/4 sunlight + raking armor fill/rim + 45W/28W bore lights + Beat-4A/4B tracking metallic dart sky-rim."""
+    """Crisp 0.8deg maritime raking sun + Beat-1A hook rim & pre-charge bore light + armor/bore/dart tracking lights."""
     lroot = bpy.data.objects.new("Env_Lights_Root", None)
     _link(col, lroot, root)
     sun_d = bpy.data.lights.new("Env_Sun_Key", type="SUN")
-    sun_d.energy, sun_d.color, sun_d.angle = 4.8, (1.0, 0.96, 0.89), math.radians(0.85)
+    sun_d.energy, sun_d.color, sun_d.angle = 5.4, (1.0, 0.95, 0.86), math.radians(0.80)
     sun = bpy.data.objects.new("Env_Sun_Key", sun_d)
-    sun.rotation_euler = Vector((-0.42, 0.62, -0.66)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+    sun.rotation_euler = Vector((-0.58, 0.44, -0.56)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     _link(col, sun, lroot)
 
-    _add_area(col, "Env_Deck_SkyFill", (-1.0, -10.5, 6.2), (-0.5, 0.0, 2.1), 1050.0, (0.82, 0.91, 1.0), 12.0, 4.5, 110.0, lroot)
-    _add_area(col, "Env_Muzzle_SkyFill", (10.0, -11.5, 6.0), (5.0, 0.0, 2.1), 1200.0, (0.84, 0.92, 1.0), 11.0, 4.5, 110.0, lroot)
-    _add_area(col, "Env_Target_SkyFill", (33.5, -10.0, 5.8), (34.15, 0.0, 2.1), 780.0, (0.84, 0.92, 1.0), 10.0, 4.5, 110.0, lroot)
-    # Raking -X/-Y area fill & face-rim across all 3 RHA plates so brushed steel faces & A-1/A-2/A-3 stencils read crisply!
-    _add_area(col, "Env_Target_RakingFill", (30.8, -4.6, 3.15), (34.4, 0.0, 2.25), 680.0, (0.92, 0.96, 1.0), 3.6, 2.4, 78.0, lroot)
-    _add_area(col, "Env_Target_FaceRim", (36.6, -3.2, 3.45), (34.1, -0.35, 2.55), 420.0, (0.94, 0.97, 1.0), 2.8, 1.8, 72.0, lroot)
-    _add_area(col, "Env_CapBay_CoolFill", (-3.0, -4.6, -0.45), (-3.0, 1.0, -1.25), 360.0, (0.72, 0.89, 1.0), 4.8, 1.2, 115.0, lroot)
+    # Broad marine sky fills (`hide_glossy=True` prevents artificial mirror-bar reflections on ocean & armor plates!)
+    _add_area(col, "Env_Deck_SkyFill", (-1.0, -10.5, 6.2), (-0.5, 0.0, 2.1), 980.0, (0.80, 0.90, 1.0), 12.0, 4.5, 110.0, lroot, hide_glossy=True)
+    _add_area(col, "Env_Muzzle_SkyFill", (10.0, -11.5, 6.0), (5.0, 0.0, 2.1), 1120.0, (0.82, 0.91, 1.0), 11.0, 4.5, 110.0, lroot, hide_glossy=True)
+    _add_area(col, "Env_Target_SkyFill", (33.5, -10.0, 5.8), (34.15, 0.0, 2.1), 760.0, (0.82, 0.91, 1.0), 10.0, 4.5, 110.0, lroot, hide_glossy=True)
+    # Raking -X/-Y area fill & face-rim across all 3 dark RHA steel plates so A-1/A-2/A-3 stencils & curled petals pop!
+    _add_area(col, "Env_Target_RakingFill", (30.8, -4.6, 3.15), (34.4, 0.0, 2.25), 740.0, (0.92, 0.96, 1.0), 3.6, 2.4, 76.0, lroot)
+    _add_area(col, "Env_Target_FaceRim", (36.6, -3.2, 3.45), (34.1, -0.35, 2.55), 480.0, (0.96, 0.97, 1.0), 2.8, 1.8, 70.0, lroot)
+    # Industrial warship capacitor bay lighting (crisp cool key + overhead sodium-amber task pools on busbars & gauges)
+    _add_area(col, "Env_CapBay_CoolFill", (-3.1, -4.5, -0.35), (-3.1, 1.0, -1.25), 340.0, (0.76, 0.90, 1.0), 5.2, 1.3, 108.0, lroot, hide_glossy=True)
     for idx, lx in enumerate((-5.50, -3.65, -1.85, -0.35), start=1):
-        _add_area(col, f"Env_CapBay_WarmLamp_{idx}", (lx, 2.15, -0.38), (lx, 0.60, -1.45), 260.0, (1.0, 0.78, 0.48), 1.2, 0.35, 112.0, lroot)
+        _add_area(col, f"Env_CapBay_WarmLamp_{idx}", (lx, 0.25, -0.36), (lx, 0.72, -1.55), 240.0, (1.0, 0.84, 0.58), 1.1, 0.32, 98.0, lroot)
+
+    # Beat-1A (0054) crisp maritime raking sun rim across gun housing & `EMRG // GOYAL S MO` + copper-blue bore pre-charge bounce!
+    hook_rim = _add_area(col, "Env_Hook_RakingRimLight", (6.80, -1.70, 3.30), (1.85, -0.42, 2.10), 0.0, (1.0, 0.93, 0.80), 2.4, 0.75, 36.0, lroot)
+    pc_ld = bpy.data.lights.new("Env_Muzzle_PreChargeLight", type="POINT")
+    pc_ld.color, pc_ld.shadow_soft_size, pc_ld.energy = (0.08, 0.66, 1.0), 0.055, 0.0
+    pc_obj = bpy.data.objects.new("Env_Muzzle_PreChargeLight", pc_ld)
+    pc_obj.location = (4.52, 0.0, C.BARREL_Z)
+    pc_obj.visible_camera = False
+    _link(col, pc_obj, lroot)
+    for fi, e_rim, e_pc in ((1, 880.0, 120.0), (31, 920.0, 175.0), (54, 960.0, 210.0), (126, 860.0, 160.0), (127, 0.0, 0.0), (C.TOTAL_FRAMES, 0.0, 0.0)):
+        hook_rim.data.energy = e_rim; hook_rim.data.keyframe_insert("energy", frame=fi)
+        pc_ld.energy = e_pc; pc_ld.keyframe_insert("energy", frame=fi)
 
     # Boosted 45W bore key aimed cleanly at `(dx+0.36, 0.0, C.BARREL_Z)` + 28W copper rim light
     b_key = _add_area(col, "Env_Bore_KeyLight", (C.ARMATURE_START_X + 0.56, -0.92, 2.58), (C.ARMATURE_START_X + 0.36, 0.0, C.BARREL_Z), 0.0, (0.95, 0.98, 1.0), 0.85, 0.24, 54.0, lroot)
@@ -81,4 +95,4 @@ def build_lights(col: Any, root: Any) -> dict[str, Any]:
         d_rim.data.keyframe_insert("energy", frame=fi)
     for lo in (b_key, b_rim, d_rim):
         SA.set_fcurve_interp(lo, "LINEAR", data_paths=("location",))
-    return {"lights_root": lroot, "sun": sun, "bore_lights": [b_key, b_rim], "dart_rim_light": d_rim}
+    return {"lights_root": lroot, "sun": sun, "bore_lights": [b_key, b_rim], "dart_rim_light": d_rim, "hook_lights": [hook_rim, pc_obj]}

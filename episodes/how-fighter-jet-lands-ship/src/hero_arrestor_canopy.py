@@ -224,22 +224,29 @@ def _add_conical_petal(bm: Any, x0: float, x1: float, r0_in: float, r0_out: floa
 
 
 def _build_f414_nozzles(col: Any, jet_root: Any, mats: dict[str, Any]) -> list[Any]:
-    """Build non-overlapping concentric F414 nozzles: shroud collar, 12 inner seals, 12 outer petals (+10mm gap) & soot liner."""
+    """Sealed aft twin-nacelle fairing, 16 smooth beveled weathered titanium petals, continuous liner & glowing flameholder."""
     rot_y90 = Matrix.Rotation(math.pi * 0.5, 4, "Y")
     nozzle_y, nozzle_z = 0.555, 0.48
     out: list[Any] = []
+    # 0. Smooth aft twin-nacelle fairing bridge sealing dark gap seam between rear fuselage & nozzles (X=-7.52..-8.26)
+    bm_br = bmesh.new()
+    bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((-7.86, 0.0, 0.52)) @ Matrix.Diagonal((0.76, 1.12, 0.70, 1.0)))
+    for sy in (nozzle_y, -nozzle_y):
+        bmesh.ops.create_cone(bm_br, cap_ends=True, segments=48, radius1=0.455, radius2=0.505, depth=0.72, matrix=Matrix.Translation((-7.88, sy, nozzle_z)) @ rot_y90)
+    out.append(_link_bm(col, "Hero_AftNacelle_SeamBridge", bm_br, mats["jet_airframe_grey"], jet_root, smooth=True, edge_split_deg=36.0))
+
     for side, sy in (("Port", nozzle_y), ("Stbd", -nozzle_y)):
-        # 1. Smooth aft titanium shroud collar (48-seg thick ring bridging nacelle cleanly)
+        # 1. Smooth 48-seg beveled titanium shroud adapter collar (X=-7.98..-8.30)
         bm_sh = bmesh.new()
         segs = 48
         r_f_o, r_f_i, r_a_o, r_a_i = [], [], [], []
         for i in range(segs):
             a = 2.0 * math.pi * i / segs
             ca, sa = math.cos(a), math.sin(a)
-            r_f_o.append(bm_sh.verts.new((-7.92, sy + 0.468 * ca, nozzle_z + 0.468 * sa)))
-            r_f_i.append(bm_sh.verts.new((-7.92, sy + 0.436 * ca, nozzle_z + 0.436 * sa)))
-            r_a_o.append(bm_sh.verts.new((-8.30, sy + 0.434 * ca, nozzle_z + 0.434 * sa)))
-            r_a_i.append(bm_sh.verts.new((-8.30, sy + 0.412 * ca, nozzle_z + 0.412 * sa)))
+            r_f_o.append(bm_sh.verts.new((-7.98, sy + 0.458 * ca, nozzle_z + 0.458 * sa)))
+            r_f_i.append(bm_sh.verts.new((-7.98, sy + 0.415 * ca, nozzle_z + 0.415 * sa)))
+            r_a_o.append(bm_sh.verts.new((-8.30, sy + 0.422 * ca, nozzle_z + 0.422 * sa)))
+            r_a_i.append(bm_sh.verts.new((-8.30, sy + 0.392 * ca, nozzle_z + 0.392 * sa)))
         for i in range(segs):
             j = (i + 1) % segs
             bm_sh.faces.new((r_f_o[i], r_a_o[i], r_a_o[j], r_f_o[j]))
@@ -247,26 +254,31 @@ def _build_f414_nozzles(col: Any, jet_root: Any, mats: dict[str, Any]) -> list[A
             bm_sh.faces.new((r_a_i[i], r_a_i[j], r_a_o[j], r_a_o[i]))
             bm_sh.faces.new((r_f_o[i], r_f_o[j], r_f_i[j], r_f_i[i]))
         out.append(_link_bm(col, f"Hero_Nozzle_TitaniumShroud_{side}", bm_sh, mats["jet_nozzle_titanium"], jet_root, smooth=True, edge_split_deg=34.0))
-        # 2. 12 beveled inner seal petals (r_out=0.388->0.340, 22.4deg span < 30deg pitch -> zero overlap)
-        bm_in_p = bmesh.new()
-        for ip in range(12):
-            ang = (ip + 0.5) * (2.0 * math.pi / 12.0)
-            _add_conical_petal(bm_in_p, -8.24, -8.84, 0.380, 0.388, 0.332, 0.340, ang, math.radians(11.2), sy, nozzle_z, n_sub=3)
-        bmesh.ops.recalc_face_normals(bm_in_p, faces=bm_in_p.faces)
-        out.append(_link_bm(col, f"Hero_Nozzle_InnerSeals_{side}", bm_in_p, mats["jet_nozzle_gunmetal"], jet_root, smooth=True, edge_split_deg=32.0))
-        # 3. 12 beveled outer turkey-feather petals (+10mm strict radial clearance outside inner seals: r_in=0.398->0.350!)
+        # 2. Continuous smooth 48-seg inner titanium seal cone (eliminates alternating black/silver triangle gaps!)
+        bm_lin = bmesh.new()
+        bmesh.ops.create_cone(bm_lin, cap_ends=False, segments=48, radius1=0.342, radius2=0.386, depth=0.62, matrix=Matrix.Translation((-8.54, sy, nozzle_z)) @ rot_y90)
+        out.append(_link_bm(col, f"Hero_Nozzle_InnerLiner_{side}", bm_lin, mats["jet_nozzle_gunmetal"], jet_root, smooth=True))
+        # 3. 16 smooth beveled weathered titanium turkey-feather petals (tight 22.5deg pitch, only 3mm radial step!)
         bm_out_p = bmesh.new()
-        for ip in range(12):
-            ang = ip * (2.0 * math.pi / 12.0)
-            _add_conical_petal(bm_out_p, -8.22, -8.86, 0.398, 0.408, 0.350, 0.360, ang, math.radians(10.2), sy, nozzle_z, n_sub=3)
+        for ip in range(16):
+            ang = ip * (2.0 * math.pi / 16.0)
+            _add_conical_petal(bm_out_p, -8.24, -8.86, 0.389, 0.400, 0.345, 0.356, ang, math.radians(10.5), sy, nozzle_z, n_sub=5)
         bmesh.ops.recalc_face_normals(bm_out_p, faces=bm_out_p.faces)
-        bmesh.ops.bevel(bm_out_p, geom=[e for e in bm_out_p.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(55.0)], offset=0.0022, segments=1, affect="EDGES", clamp_overlap=True)
-        out.append(_link_bm(col, f"Hero_Nozzle_TurkeyFeathers_{side}", bm_out_p, mats["jet_nozzle_gunmetal"], jet_root, smooth=True, edge_split_deg=32.0))
-        # 4. Deep matte carbon soot interior liner cone + recessed flameholder ring (strictly inside r_in - 14mm)
+        bmesh.ops.bevel(bm_out_p, geom=[e for e in bm_out_p.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(52.0)], offset=0.0028, segments=2, affect="EDGES", clamp_overlap=True)
+        out.append(_link_bm(col, f"Hero_Nozzle_TurkeyFeathers_{side}", bm_out_p, mats["jet_nozzle_titanium"], jet_root, smooth=True, edge_split_deg=38.0))
+        # 4. Deep matte carbon soot interior liner + recessed glowing inner flameholder ring & center turbine cone!
         bm_in = bmesh.new()
-        bmesh.ops.create_cone(bm_in, cap_ends=True, segments=36, radius1=0.316, radius2=0.368, depth=0.88, matrix=Matrix.Translation((-8.38, sy, nozzle_z)) @ rot_y90)
+        bmesh.ops.create_cone(bm_in, cap_ends=True, segments=36, radius1=0.320, radius2=0.368, depth=0.86, matrix=Matrix.Translation((-8.38, sy, nozzle_z)) @ rot_y90)
         out.append(_link_bm(col, f"Hero_Nozzle_SootInterior_{side}", bm_in, mats.get("jet_nozzle_soot", mats["jet_tire_rubber"]), jet_root, smooth=True))
-    # 5. Recessed pitch-dark engine intake throat plugs for realistic F/A-18E rectangular intake depth
+        bm_fh = bmesh.new()
+        for r_ring in (0.17, 0.255):
+            for k in range(24):
+                a = 2.0 * math.pi * k / 24.0
+                bmesh.ops.create_cube(bm_fh, size=1.0, matrix=Matrix.Translation((-8.20, sy + r_ring * math.cos(a), nozzle_z + r_ring * math.sin(a))) @ Matrix.Rotation(a, 4, "X") @ Matrix.Diagonal((0.06, 0.024, 0.048, 1.0)))
+        bmesh.ops.create_cone(bm_fh, cap_ends=True, segments=24, radius1=0.11, radius2=0.02, depth=0.22, matrix=Matrix.Translation((-8.18, sy, nozzle_z)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Y"))
+        out.append(_link_bm(col, f"Hero_Nozzle_Flameholder_{side}", bm_fh, mats.get("flameholder_glow", mats["afterburner_core"]), jet_root, smooth=True))
+
+    # 5. Recessed pitch-dark engine intake throat plugs for F/A-18E rectangular intakes
     bm_int = bmesh.new()
     for sy in (-0.84, 0.84):
         bmesh.ops.create_cube(bm_int, size=1.0, matrix=Matrix.Translation((2.05, sy, 0.68)) @ Matrix.Rotation(math.radians(14.0 if sy > 0 else -14.0), 4, "X") @ Matrix.Diagonal((0.36, 0.44, 0.42, 1.0)))
@@ -274,8 +286,26 @@ def _build_f414_nozzles(col: Any, jet_root: Any, mats: dict[str, Any]) -> list[A
     return out
 
 
+def _build_flaps_and_markings(col: Any, jet_root: Any, mats: dict[str, Any], z_off: float) -> list[Any]:
+    """Build drooped 36deg F/A-18E trailing-edge landing flaps + flap fairings & flush low-vis US Navy tail/fuselage markings."""
+    out: list[Any] = []
+    bm_fl, bm_mk = bmesh.new(), bmesh.new()
+    for sgn in (1.0, -1.0):
+        # Tapered beveled inboard trailing-edge flap drooped 36 deg down along wing TE (X=-3.35..-4.22, Y=+/-1.78..+/-4.18)
+        m_fl = Matrix.Translation((-3.78, sgn * 2.98, 0.86 + z_off)) @ Euler((0.0, math.radians(36.0), math.radians(-8.0 * sgn)), "XYZ").to_matrix().to_4x4()
+        bmesh.ops.create_cube(bm_fl, size=1.0, matrix=m_fl @ Matrix.Diagonal((0.86, 2.38, 0.068, 1.0)))
+        for fy in (2.25, 3.65):
+            bmesh.ops.create_cone(bm_fl, cap_ends=True, segments=14, radius1=0.048, radius2=0.016, depth=0.72, matrix=Matrix.Translation((-3.52, sgn * fy, 0.88 + z_off)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Y"))
+        # Flush low-vis dark-grey fuselage insignia bar on aft flanks (vertical tail fins kept 100% flush & clean)
+        bmesh.ops.create_cube(bm_mk, size=1.0, matrix=Matrix.Translation((-4.20, sgn * 1.18, 0.72 + z_off)) @ Matrix.Diagonal((0.92, 0.022, 0.14, 1.0)))
+    bmesh.ops.bevel(bm_fl, geom=[e for e in bm_fl.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(50.0)], offset=0.008, segments=2, affect="EDGES", clamp_overlap=True)
+    out.append(_link_bm(col, "Hero_Drooped_TrailingFlaps", bm_fl, mats["jet_airframe_grey"], jet_root, smooth=True, edge_split_deg=34.0))
+    out.append(_link_bm(col, "Hero_LowVis_NavalMarkings", bm_mk, mats.get("jet_lowvis_marking", mats["jet_airframe_dark"]), jet_root, smooth=False))
+    return out
+
+
 def clean_fa18_airframe_and_canopy(col: Any, jet_root: Any, airframe: Any, air_meshes: list[Any], mats: dict[str, Any], z_off: float) -> list[Any]:
-    """Weld STL seams, taper wings/stabs, strip jagged canopy & nozzle stubs, apply EdgeSplit & seat bubble canopy."""
+    """Weld STL seams, taper wings/stabs, strip jagged canopy & nozzle stubs, seat bubble canopy, F414 nozzles & drooped flaps."""
     bpy.context.view_layer.update()
     inv_jet = jet_root.matrix_world.inverted()
     for m in air_meshes:
@@ -292,8 +322,8 @@ def clean_fa18_airframe_and_canopy(col: Any, jet_root: Any, airframe: Any, air_m
                 dead.append(f)
             elif 1.32 <= c.x <= 5.48 and abs(c.y) <= 0.56 and cz_air >= 1.60:
                 dead.append(f)
-            elif c.x < -8.04 and abs(c.y) < 1.15 and cz_air < 1.15:
-                dead.append(f)  # Strip jagged STL nozzle stubs; replaced by non-overlapping concentric F414 nozzles!
+            elif c.x < -8.08 and abs(c.y) < 1.12 and cz_air < 1.12:
+                dead.append(f)
         if dead:
             bmesh.ops.delete(bm, geom=dead, context="FACES")
         _taper_airfoil_mesh(bm, m_to_jet, z_off)
@@ -312,4 +342,6 @@ def clean_fa18_airframe_and_canopy(col: Any, jet_root: Any, airframe: Any, air_m
     bubble = _build_bubble_glass(col, jet_root, mats, z_off)
     frame_parts = _build_sill_frame_and_tub(col, jet_root, mats, z_off)
     nozzle_parts = _build_f414_nozzles(col, jet_root, mats)
-    return [bubble] + frame_parts + nozzle_parts
+    flap_parts = _build_flaps_and_markings(col, jet_root, mats, z_off)
+    return [bubble] + frame_parts + nozzle_parts + flap_parts
+

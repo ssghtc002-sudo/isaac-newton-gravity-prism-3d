@@ -79,11 +79,16 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
         failures.append(f"depth(tgt={td:.2f},ctr={cd:.2f},min={min_d:.2f})<{MIN_DEPTH_M}")
     if ov_x < MIN_OV_X or ov_y < MIN_OV_Y:
         failures.append(f"low overlap ov=({ov_x:.2f},{ov_y:.2f})")
-    if float(loc[1]) >= -1.0:
-        failures.append(f"180deg axis cam_y={loc[1]:+.3f}>=-1.0")
-    ray = QA.check_ray_clearance_y(loc, tgt, max_allowed_y=(0.85 if f >= 1705 else 0.05))
+    if f >= 1729:
+        if float(loc[1]) <= 1.0:
+            failures.append(f"port payoff cam_y={loc[1]:+.3f}<=+1.0")
+        ray = QA.check_ray_clearance_y((loc[0], -loc[1], loc[2]), (tgt[0], -tgt[1], tgt[2]), max_allowed_y=0.85)
+    else:
+        if float(loc[1]) >= -1.0:
+            failures.append(f"180deg axis cam_y={loc[1]:+.3f}>=-1.0")
+        ray = QA.check_ray_clearance_y(loc, tgt, max_allowed_y=0.05)
     if not ray["passed"]:
-        failures.append(f"ray_y={ray['worst_y']:+.3f}>0.05")
+        failures.append(f"ray_y={ray['worst_y']:+.3f}")
     dof = QA.audit_macro_dof_sharpness(math.dist(loc, tgt), lens, fstop, float(box["depth_span_m"]))
     if not dof["passed"]:
         failures.append(f"dof={dof['dof_m']:.2f}m<0.75*{box['depth_span_m']:.2f}m(rec f/{dof['recommended_fstop']:.1f})")

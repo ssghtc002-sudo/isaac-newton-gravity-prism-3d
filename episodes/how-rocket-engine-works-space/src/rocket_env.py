@@ -119,11 +119,11 @@ def _setup_mode_d_space_world() -> Any:
 
 
 def _wire_earth_materials(earth_meshes: list[Any], earth_root: Any) -> None:
-    """Grade NASA Blue Marble ocean to rich cobalt-blue + crisp ocean sun glint + vibrant white sunlit clouds."""
+    """100% shadow-free analytic sun-lit Earth & cloud Emission shaders (zero Cycles shadow rays received!)."""
+    sun_to_dir = tuple((-Vector(SUN_RAY_DIR).normalized()))  # World unit vector pointing TOWARD Sun (+X,-Y,+Z)
     for mo in earth_meshes:
+        mo.visible_shadow = False
         low_name = mo.name.lower()
-        if "cloud" in low_name:
-            mo.visible_shadow = False
         for mat in mo.data.materials:
             if mat is None or not mat.use_nodes:
                 continue
@@ -135,24 +135,29 @@ def _wire_earth_materials(earth_meshes: list[Any], earth_root: Any) -> None:
             e_vec = MV.obj_vec(nt, earth_root)
             if "cloud" in low_name or "cloud" in mat.name.lower():
                 wisp = MV.domain_warped_noise(nt, e_vec, 22.0, 0.06, 78.0, detail=9.0, rough=0.66, dist=0.45)
-                if bsdf.inputs["Alpha"].is_linked:
-                    a_src = bsdf.inputs["Alpha"].links[0].from_socket
-                    for lk in list(bsdf.inputs["Alpha"].links):
-                        nt.links.remove(lk)
-                    nt.links.new(MV.math_n(nt, "MULTIPLY", a_src, MV.map_range(nt, wisp, 0.20, 0.82, 0.68, 1.38, "SMOOTHSTEP"), clamp=True), bsdf.inputs["Alpha"])
-                if bsdf.inputs["Base Color"].is_linked:
-                    c_src = bsdf.inputs["Base Color"].links[0].from_socket
-                    for lk in list(bsdf.inputs["Base Color"].links):
-                        nt.links.remove(lk)
-                    nt.links.new(MV.mix_n(nt, "RGBA", 0.55, (0.98, 0.99, 1.00, 1.0), (0.98, 0.99, 1.00, 1.0), a_sock=c_src), bsdf.inputs["Base Color"])
+                a_src = bsdf.inputs["Alpha"].links[0].from_socket if bsdf.inputs["Alpha"].is_linked else None
+                c_src = bsdf.inputs["Base Color"].links[0].from_socket if bsdf.inputs["Base Color"].is_linked else None
+                w_mod = MV.map_range(nt, wisp, 0.20, 0.82, 0.68, 1.38, "SMOOTHSTEP")
+                c_alpha = MV.math_n(nt, "MULTIPLY", a_src, w_mod, clamp=True) if a_src is not None else MV.map_range(nt, wisp, 0.32, 0.82, 0.0, 1.0, "SMOOTHSTEP")
+                c_col = MV.mix_n(nt, "RGBA", 0.55, (0.98, 0.99, 1.00, 1.0), (0.98, 0.99, 1.00, 1.0), a_sock=c_src) if c_src is not None else None
+                bp = nt.nodes.new("ShaderNodeBump")
+                bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.14, 0.002
+                nt.links.new(wisp, bp.inputs["Height"])
+                ndotl_raw = MV.vmath(nt, "DOT_PRODUCT", bp.outputs["Normal"], vec1=sun_to_dir)
+                ndotl = MV.math_n(nt, "MAXIMUM", ndotl_raw, v1=0.0, clamp=True)
+                hemi = MV.map_range(nt, ndotl_raw, -0.18, 0.35, 0.015, 0.16, "SMOOTHSTEP")
+                em = nt.nodes.new("ShaderNodeEmission")
+                if c_col is not None:
+                    nt.links.new(c_col, em.inputs["Color"])
                 else:
-                    bsdf.inputs["Base Color"].default_value = (0.98, 0.99, 1.00, 1.0)
-                MV.set_bsdf(bsdf, ((("Roughness",), 0.86), (("Specular IOR Level", "Specular"), 0.08), (("Metallic",), 0.0), (("Emission Color",), (0.94, 0.97, 1.00, 1.0)), (("Emission Strength",), 0.045)))
-                MV.add_bump(nt, wisp, bsdf, strength=0.14, distance=0.002)
-                MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
+                    em.inputs["Color"].default_value = (0.98, 0.99, 1.00, 1.0)
+                nt.links.new(MV.math_n(nt, "ADD", hemi, MV.math_n(nt, "MULTIPLY", ndotl, v1=1.94)), em.inputs["Strength"])
+                MV.mix_transparent(nt, c_alpha, em.outputs["Emission"], out)
             else:
                 micro = MV.noise(nt, e_vec, 92.0, detail=8.0, rough=0.62).outputs["Fac"]
                 tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None)
+                ocean_m = None
+                graded = None
                 if tex is not None:
                     sep_c = nt.nodes.new("ShaderNodeSeparateColor")
                     nt.links.new(tex.outputs["Color"], sep_c.inputs["Color"])
@@ -161,22 +166,31 @@ def _wire_earth_materials(earth_meshes: list[Any], earth_root: Any) -> None:
                     hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.24, 1.08
                     nt.links.new(tex.outputs["Color"], hsv.inputs["Color"])
                     graded = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", ocean_m, v1=0.38, clamp=True), (0.015, 0.105, 0.44, 1.0), (0.015, 0.105, 0.44, 1.0), a_sock=hsv.outputs["Color"])
-                    for lk in list(bsdf.inputs["Base Color"].links):
-                        nt.links.remove(lk)
-                    nt.links.new(graded, bsdf.inputs["Base Color"])
-                    ocean_r = MV.map_range(nt, micro, 0.20, 0.84, 0.15, 0.24, "SMOOTHSTEP")
-                    land_r = MV.map_range(nt, micro, 0.20, 0.84, 0.72, 0.84, "SMOOTHSTEP")
-                    nt.links.new(MV.mix_n(nt, "FLOAT", ocean_m, 0.78, 0.18, a_sock=land_r, b_sock=ocean_r), bsdf.inputs["Roughness"])
-                    coat_inp = bsdf.inputs.get("Coat Weight") or bsdf.inputs.get("Clearcoat")
-                    if coat_inp is not None:
-                        nt.links.new(MV.math_n(nt, "MULTIPLY", ocean_m, v1=0.36, clamp=True), coat_inp)
-                    if "Emission Color" in bsdf.inputs:
-                        nt.links.new(graded, bsdf.inputs["Emission Color"])
-                        bsdf.inputs["Emission Strength"].default_value = 0.052
+                bp = nt.nodes.new("ShaderNodeBump")
+                bp.inputs["Strength"].default_value, bp.inputs["Distance"].default_value = 0.07, 0.001
+                nt.links.new(micro, bp.inputs["Height"])
+                ndotl_raw = MV.vmath(nt, "DOT_PRODUCT", bp.outputs["Normal"], vec1=sun_to_dir)
+                ndotl = MV.math_n(nt, "MAXIMUM", ndotl_raw, v1=0.0, clamp=True)
+                hemi = MV.map_range(nt, ndotl_raw, -0.15, 0.35, 0.020, 0.17, "SMOOTHSTEP")
+                em_d = nt.nodes.new("ShaderNodeEmission")
+                if graded is not None:
+                    nt.links.new(graded, em_d.inputs["Color"])
                 else:
-                    nt.links.new(MV.map_range(nt, micro, 0.20, 0.84, 0.22, 0.56, "SMOOTHSTEP"), bsdf.inputs["Roughness"])
-                MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Coat Roughness", "Clearcoat Roughness"), 0.10)))
-                MV.add_bump(nt, micro, bsdf, strength=0.07, distance=0.001)
+                    em_d.inputs["Color"].default_value = (0.04, 0.14, 0.42, 1.0)
+                nt.links.new(MV.math_n(nt, "ADD", hemi, MV.math_n(nt, "MULTIPLY", ndotl, v1=1.98)), em_d.inputs["Strength"])
+                if ocean_m is not None:
+                    geom = nt.nodes.new("ShaderNodeNewGeometry")
+                    half_v = MV.vmath(nt, "NORMALIZE", MV.vmath(nt, "ADD", geom.outputs["Incoming"], vec1=sun_to_dir))
+                    ndoth = MV.math_n(nt, "MAXIMUM", MV.vmath(nt, "DOT_PRODUCT", bp.outputs["Normal"], s1=half_v), v1=0.0, clamp=True)
+                    glint = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "POWER", ndoth, v1=28.0, clamp=True), ocean_m), MV.map_range(nt, ndotl_raw, 0.0, 0.18, 0.0, 0.50, "SMOOTHSTEP"))
+                    em_g = nt.nodes.new("ShaderNodeEmission")
+                    em_g.inputs["Color"].default_value = (0.88, 0.95, 1.00, 1.0)
+                    nt.links.new(glint, em_g.inputs["Strength"])
+                    add_sh = nt.nodes.new("ShaderNodeAddShader")
+                    nt.links.new(em_d.outputs["Emission"], add_sh.inputs[0]); nt.links.new(em_g.outputs["Emission"], add_sh.inputs[1])
+                    MV.shadow_bypass(nt, add_sh.outputs["Shader"], out)
+                else:
+                    MV.shadow_bypass(nt, em_d.outputs["Emission"], out)
 
 
 def _make_atmo_sphere(name: str, radius: float, mat: Any, col: Any, earth_root: Any) -> Any:
@@ -220,38 +234,20 @@ def _build_orbital_earth(col: Any, mats: dict[str, Any], root: Any, local_roots:
 
 
 def _build_orbital_satellite(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Distant `nasa_orbital_satellite.glb` strictly clear of rocket & hidden in Beats 2-3."""
-    sat_root, sat_meshes = _import_glb(col, "nasa_orbital_satellite.glb", "Env_OrbitalSatellite_EO1", root)
-    sat_root.scale = (SATELLITE_SCALE, SATELLITE_SCALE, SATELLITE_SCALE)
+    """Retired distant EO-1 satellite (permanently hidden so no tiny stray triangular wedge floats in 0156/1830)."""
+    sat_root = bpy.data.objects.new("Env_OrbitalSatellite_EO1", None)
     sat_root.location = SATELLITE_START_POS
-    sat_root.rotation_euler = Euler((math.radians(18.0), math.radians(-24.0), math.radians(-35.0)), "XYZ")
-    sat_root.keyframe_insert("location", frame=1); sat_root.keyframe_insert("rotation_euler", frame=1)
-    sat_root.location = SATELLITE_END_POS
-    sat_root.rotation_euler = Euler((math.radians(22.0), math.radians(-19.0), math.radians(-27.0)), "XYZ")
-    sat_root.keyframe_insert("location", frame=C.TOTAL_FRAMES); sat_root.keyframe_insert("rotation_euler", frame=C.TOTAL_FRAMES)
-    SA.set_fcurve_interp(sat_root, "LINEAR", data_paths=("location", "rotation_euler"))
-
-    for mo in sat_meshes:
-        for i, sl in enumerate(mo.material_slots):
-            low = sl.name.lower()
-            if "solar" in low and "gold" not in low:
-                mo.data.materials[i] = mats["solar_panel_blue"]
-            elif "gold" in low:
-                mo.data.materials[i] = mats["mli_gold_foil"]
-            elif "box" in low or "side" in low:
-                mo.data.materials[i] = mats["cryo_tank_aluminum"]
-            else:
-                mo.data.materials[i] = mats["gold_anodized_fittings"]
-    for obj in [sat_root] + sat_meshes:
-        SA.keyframe_visibility(obj, [(1, 212), (1451, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    return {"satellite_root": sat_root, "satellite_meshes": sat_meshes}
+    sat_root.hide_render = True
+    sat_root.hide_viewport = True
+    _link(col, sat_root, root)
+    return {"satellite_root": sat_root, "satellite_meshes": []}
 
 
 def _add_area(
     col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
     energy: float, color: tuple[float, float, float], sx: float, sy: float, spread_deg: float, parent: Any,
 ) -> Any:
-    """Orbital Earthshine/fill/rim `AREA` light (`visible_glossy=True`, `visible_camera=False`) for crisp metallic sheen."""
+    """Soft orbital fill/bounce `AREA` light (`visible_glossy=False`, `visible_transmission=False` -> zero mirror bars!)."""
     ld = bpy.data.lights.new(name, type="AREA")
     ld.energy, ld.color, ld.shape = float(energy), color, "RECTANGLE"
     ld.size, ld.size_y, ld.spread = float(sx), float(sy), math.radians(spread_deg)
@@ -259,12 +255,30 @@ def _add_area(
     obj.location = Vector(loc)
     d = Vector(tgt) - Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0, 0, 0), "XYZ")
-    obj.visible_glossy, obj.visible_camera = True, False
+    obj.visible_glossy = False
+    obj.visible_transmission = False
+    obj.visible_camera = False
+    return _link(col, obj, parent)
+
+
+def _add_spot(
+    col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
+    energy: float, color: tuple[float, float, float], cone_deg: float, soft_r: float, parent: Any,
+) -> Any:
+    """Crisp circular orbital rim/glint `SPOT` (zero rectangular mirror-bar reflections, tight grazing rim)."""
+    ld = bpy.data.lights.new(name, type="SPOT")
+    ld.energy, ld.color = float(energy), color
+    ld.spot_size, ld.spot_blend, ld.shadow_soft_size = math.radians(cone_deg), 0.45, float(soft_r)
+    obj = bpy.data.objects.new(name, ld)
+    obj.location = Vector(loc)
+    d = Vector(tgt) - Vector(loc)
+    obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0, 0, 0), "XYZ")
+    obj.visible_camera = False
     return _link(col, obj, parent)
 
 
 def _build_orbital_lights(col: Any, root: Any) -> dict[str, Any]:
-    """Crisp FRONT-3/4 orbital sunlight (`SUN`), Earthshine bounce, cutaway fill, rim & Beat-1A jet intake blade key."""
+    """Crisp FRONT-3/4 orbital sunlight (`SUN`), diffused Earthshine/cutaway/rim fills & Beat-1A jet intake rim."""
     lroot = bpy.data.objects.new("Env_OrbitalLights_Root", None)
     _link(col, lroot, root)
 
@@ -275,17 +289,22 @@ def _build_orbital_lights(col: Any, root: Any) -> dict[str, Any]:
     _link(col, sun, lroot)
 
     earthshine = _add_area(col, "Env_Earthshine_Bounce", (0.0, -5.8, -9.2), (0.0, 0.0, 0.8), 1680.0, (0.24, 0.62, 1.00), 11.0, 6.5, 115.0, lroot)
-    cutaway_fill = _add_area(col, "Env_Cutaway_FrontFill", (-4.8, -7.2, 2.2), (0.0, 0.0, 1.1), 720.0, (0.82, 0.91, 1.00), 7.2, 5.8, 106.0, lroot)
-    cutaway_fill.visible_glossy = False
+    cutaway_fill = _add_area(col, "Env_Cutaway_FrontFill", (-4.8, -7.2, 2.2), (0.0, 0.0, 1.1), 760.0, (0.82, 0.91, 1.00), 7.2, 5.8, 106.0, lroot)
     rim_fill = _add_area(col, "Env_Orbital_RimAccent", (5.4, 2.8, 4.4), (0.0, 0.0, 1.2), 1020.0, (0.68, 0.85, 1.00), 5.8, 5.2, 92.0, lroot)
-    # Beat-1A crisp specular key aimed squarely at jet titanium intake fan blades (hidden f=110+)
-    jet_key = _add_area(col, "Env_JetIntake_SpecKey", (-1.05, -0.55, 0.92), C.JET_REF_POS, 280.0, (0.94, 0.97, 1.00), 0.50, 0.50, 44.0, lroot)
-    SA.keyframe_visibility(jet_key, [(1, 109)], total_frames=C.TOTAL_FRAMES)
-    return {"lights_root": lroot, "sun": sun, "earthshine_fill": earthshine, "cutaway_fill": cutaway_fill, "rim_fill": rim_fill, "jet_key": jet_key}
+    # Beat-1A (f=1..109 ONLY) jet intake soft fill + top-left orbital rim & titanium blade-edge glint spots
+    jet_key = _add_area(col, "Env_JetIntake_SpecKey", (-1.05, -0.55, 0.92), C.JET_REF_POS, 240.0, (0.94, 0.97, 1.00), 0.55, 0.55, 48.0, lroot)
+    jet_rim = _add_spot(col, "Env_JetIntake_RimSpot", (-3.35, 1.48, 1.42), (-2.12, 0.88, 0.44), 380.0, (0.82, 0.93, 1.00), 36.0, 0.12, lroot)
+    jet_blade = _add_spot(col, "Env_JetBlades_SpecSpot", (-1.32, -0.45, 1.02), (-2.05, 0.90, 0.36), 190.0, (0.95, 0.98, 1.00), 26.0, 0.08, lroot)
+    for jl in (jet_key, jet_rim, jet_blade):
+        SA.keyframe_visibility(jl, [(1, 109)], total_frames=C.TOTAL_FRAMES)
+    return {
+        "lights_root": lroot, "sun": sun, "earthshine_fill": earthshine, "cutaway_fill": cutaway_fill,
+        "rim_fill": rim_fill, "jet_key": jet_key, "jet_rim": jet_rim, "jet_blade": jet_blade,
+    }
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build Mode D Deep Orbital Space world, glowing blue-horizon Earth, distant EO-1 satellite & front-3/4 sunlight."""
+    """Build Mode D Deep Orbital Space world, glowing blue-horizon Earth & front-3/4 sunlight."""
     world = _setup_mode_d_space_world()
     root = (local_roots or {}).get("env") or bpy.data.objects.new("Env_OrbitalSpace_Root", None)
     _link(col, root)
@@ -296,3 +315,4 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     out.update(_build_orbital_satellite(col, mats, root))
     out.update(_build_orbital_lights(col, root))
     return out
+

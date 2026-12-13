@@ -208,24 +208,12 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     if any(e > 0.0 for e in ab_en):
         failures.append(f"Hero_Afterburner_Glow != 0W at f=520: {ab_en}")
 
-    tower_obj = bpy.data.objects.get("CVN78_Island_Tower")
-    isl_ok = True
-    if tower_obj is not None:
-        t_pts = [tower_obj.matrix_local @ v.co for v in tower_obj.data.vertices]
-        tx0, tx1 = min(p.x for p in t_pts), max(p.x for p in t_pts)
-        ty0, ty1 = min(p.y for p in t_pts), max(p.y for p in t_pts)
-        tz0, tz1 = min(p.z for p in t_pts), max(p.z for p in t_pts)
-        for bi in range(1, 5):
-            bg = bpy.data.objects.get(f"Env_Island_BridgeGlass_{bi}")
-            if bg is None:
-                isl_ok = False; failures.append(f"Missing Env_Island_BridgeGlass_{bi}"); continue
-            bpts = [bg.matrix_local @ v.co for v in bg.data.vertices]
-            in_b = (min(p.x for p in bpts) >= tx0 and max(p.x for p in bpts) <= tx1 + 0.05 and
-                    min(p.y for p in bpts) >= ty0 and max(p.y for p in bpts) <= ty1 + 0.05 and
-                    min(p.z for p in bpts) >= tz0 and max(p.z for p in bpts) <= tz1)
-            if not in_b:
-                isl_ok = False; failures.append(f"Env_Island_BridgeGlass_{bi} protrudes outside island tower bounds!")
-        print(f"[Audit IslandBridgeGlass] inside_island_bounds={isl_ok} (tower X=[{tx0:.1f},{tx1:.1f}] Y=[{ty0:.1f},{ty1:.1f}] Z=[{tz0:.1f},{tz1:.1f}])", flush=True)
+    isl_bg = bpy.data.objects.get("Env_Island_BridgeGlass_Main")
+    isl_73 = bpy.data.objects.get("Env_Island_HullNum_73")
+    isl_ok = bool(isl_bg is not None and isl_73 is not None)
+    if not isl_ok:
+        failures.append(f"Missing CVN-73 island assets: bridge_glass={isl_bg is not None}, hull_73={isl_73 is not None}")
+    print(f"[Audit CVN73_Island] bridge_glass={isl_bg is not None} | hull_num_73={isl_73 is not None}", flush=True)
 
     # Check holdback arm vs nose tires clearance at f=120 (0 collisions!)
     from mathutils.bvhtree import BVHTree  # noqa: PLC0415

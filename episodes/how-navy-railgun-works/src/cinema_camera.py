@@ -23,7 +23,7 @@ import studio_compositor as SC  # noqa: E402
 import studio_framing_qa as QA  # noqa: E402
 
 Vec3 = tuple[float, float, float]
-MOTION_BLUR_SHUTTER = 0.38
+MOTION_BLUR_SHUTTER = 0.48
 
 # Decaying 3-axis tactile contactor slam, armature arc, Lorentz launch, Mach-7 blast & armor punch shake
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (

@@ -244,7 +244,7 @@ def _build_trigger_and_firing_pin(col: Any, mats: dict[str, Any], parent: Any) -
         trig_piv.rotation_euler, pin_obj.location = Euler((0.0, math.radians(-st["trigger_deg"]), 0.0), "XYZ"), Vector((st["pin_travel_m"], 0.0, 0.0))
         trig_piv.keyframe_insert("rotation_euler", frame=f); pin_obj.keyframe_insert("location", frame=f)
     SA.set_fcurve_interp((trig_piv, pin_obj), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    _key_mat_val(mats["trigger_pin_pulse"], "Pulse_Emit", [(1, 0.0), (50, 0.0), (55, 0.65), (73, 2.8), (91, 3.6), (110, 2.2), (116, 0.0)])
+    _key_mat_val(mats["trigger_pin_pulse"], "Pulse_Emit", [(1, 0.0), (42, 0.0), (54, 2.2), (73, 3.2), (91, 3.8), (110, 2.2), (116, 0.0)])
     return {"guard": guard, "trigger_pivot": trig_piv, "trigger_mesh": trig_mesh, "firing_pin": pin_obj}
 
 

@@ -80,19 +80,24 @@ def _add_rising_micro_bubbles(
     bm: Any, uv_l: Any, count: int, height: float, r_bot: float, r_top: float, z_dir: float,
     lean: tuple[float, float], phase: float, r_min: float, r_max: float, buoyant_up: bool = False,
     mat_idx: int = 1, stretch: tuple[float, float, float] = (0.60, 0.60, 2.00), core_pow: float = 1.0,
+    size_pow: float = 1.35,
 ) -> None:
-    """Scatter velocity-stretched translucent multi-scale micro-bubbles (tunable jet-core concentration)."""
+    """Scatter velocity-stretched multi-scale micro-bubbles with power-law size variation (ZERO uniform polka dots!)."""
     for k in range(count):
-        t = (k + 0.35) / float(count)
-        v_t = 0.04 + 0.92 * t
-        ang = phase * 3.1 + k * 2.39996
-        rad_u = (((k * 37) % 19) / 18.0) ** core_pow
-        spread = C.lerp(r_bot * 0.60, r_top * 1.12, t ** 0.85) * (0.22 + 0.88 * rad_u)
-        ox = lean[0] * (v_t ** 1.35) + spread * math.cos(ang)
-        oy = lean[1] * (v_t ** 1.35) + spread * math.sin(ang)
-        oz = z_dir * height * v_t + (1.45 * (t ** 2.2) if buoyant_up else 0.0)
-        r_b = C.lerp(r_min, r_max, (((k * 17 + 3) % 17) / 16.0) ** 1.25)
-        BR.add_micro_bubble(bm, uv_l, (ox, oy, oz), r_b, stretch=stretch, az_rad=ang, mat_idx=mat_idx)
+        h1 = BR._hash01(k * 13.7 + phase * 3.1)
+        h2 = BR._hash01(k * 29.3 + phase * 5.7)
+        h3 = BR._hash01(k * 43.1 + phase * 2.3)
+        t = (k + 0.25 + 0.55 * h1) / float(count)
+        v_t = 0.03 + 0.94 * C.clamp(t, 0.0, 1.0)
+        ang = phase * 3.1 + k * 2.39996 + 0.9 * (h2 - 0.5)
+        rad_u = (h2 ** core_pow) * (0.68 + 0.52 * math.sin(v_t * 7.0 + phase))
+        spread = C.lerp(r_bot * 0.52, r_top * 1.16, v_t ** 0.88) * (0.14 + 0.92 * rad_u)
+        ox = lean[0] * (v_t ** 1.32) + spread * math.cos(ang) + 0.28 * math.sin(v_t * 5.2 + phase)
+        oy = lean[1] * (v_t ** 1.32) + spread * math.sin(ang) + 0.22 * math.cos(v_t * 4.6 + phase)
+        oz = z_dir * height * v_t + (1.55 * (v_t ** 2.1) if buoyant_up else 0.0)
+        r_b = C.lerp(r_min, r_max, h3 ** size_pow)
+        st = (stretch[0] * (0.82 + 0.36 * h1), stretch[1] * (0.82 + 0.36 * h2), stretch[2] * (0.76 + 0.48 * h3))
+        BR.add_micro_bubble(bm, uv_l, (ox, oy, oz), r_b, stretch=st, az_rad=ang, mat_idx=mat_idx)
 
 
 def _build_mbt_water_volume(mats: dict[str, Any], col: Any, sub_root: Any) -> Any:
@@ -137,7 +142,6 @@ def _add_vortex_funnel(
     for ir in range(rings + 1):
         v = ir / float(rings)
         z = z_dir * height * v
-        # Taper smoothly into narrow turbulent grate throat at v~0.42, then bloom into swirling eddies
         r_base = C.lerp(r_bot, r_mid, C.smoothstep(0.0, 0.42, v)) * (1.0 - C.smoothstep(0.42, 1.0, v)) + C.lerp(r_mid, r_top, C.smoothstep(0.42, 1.0, v)) * C.smoothstep(0.42, 1.0, v)
         ox = lean[0] * (v ** 1.25) + curl * math.sin(v * 5.2 + phase) * (0.25 + 0.75 * v)
         oy = lean[1] * (v ** 1.25) + 0.65 * curl * math.cos(v * 4.6 + phase) * (0.25 + 0.75 * v)
@@ -160,60 +164,43 @@ def _add_vortex_funnel(
             for loop, uv in zip(f.loops, uvs): loop[uv_l].uv = uv
 
 
-def _build_flow_jets(mats: dict[str, Any], col: Any, sub_root: Any) -> dict[str, list[Any]]:
-    """Pressurized dorsal air plumes, 6 swirling tapered inflow bubble streams & 6 translucent bubbly exhaust plumes."""
-    air_erupts, sea_inflows, hp_blasts, bot_expels = [], [], [], []
+def _build_flow_jets(mats: dict[str, Any], col: Any, sub_root: Any) -> dict[str, Any]:
+    """Varied-height dorsal air plumes, swirling inflow vortices & delegated varied air-blow plumes + churn."""
+    import hero_sub_blow_vfx as BV
+
+    air_erupts, sea_inflows = [], []
     vent_vars = (
-        (0.78, 0.92, (-0.70, -0.18), 0.34, 0.4,  0.94, 1.06, -0.35),
-        (1.36, 1.14, (-0.96, -0.22), 0.46, 1.9,  1.22, 1.24,  0.30),
-        (0.86, 0.96, (-0.60, -0.14), 0.32, 3.3,  0.90, 0.98, -0.25),
-        (1.42, 1.12, (-1.02, -0.20), 0.44, 4.7,  1.28, 1.28,  0.40),
-        (0.98, 1.02, (-0.82, -0.16), 0.40, 6.1,  1.02, 1.12, -0.30),
-        (1.18, 0.94, (-1.06, -0.22), 0.32, 7.5,  1.14, 1.18,  0.32),
+        (0.76, 0.90, (-0.75, -0.18), 0.36, 0.4),
+        (1.48, 1.16, (-1.05, -0.22), 0.50, 1.9),
+        (0.92, 0.98, (-0.64, -0.14), 0.34, 3.3),
+        (1.56, 1.14, (-1.12, -0.20), 0.48, 4.7),
+        (1.04, 1.02, (-0.86, -0.16), 0.42, 6.1),
+        (1.30, 0.96, (-1.10, -0.22), 0.36, 7.5),
     )
     foam_mats = [mats["air_bubble_foam"], mats["spray_bubble"]]
-    expel_mats = [mats.get("expel_bubble_plume", mats["air_bubble_foam"]), mats["spray_bubble"]]
     sea_mats = [mats["seawater_jet"], mats["spray_bubble"]]
-    hp_mats = [mats["hp_air_blast"], mats["spray_bubble"]]
-    for i, (vx, (hs, rs, ln, crl, ph, bh_s, bw_s, bx_j)) in enumerate(zip(VENT_POS_XS, vent_vars)):
-        # 1. Rising pressurized dorsal air plumes erupting upward from top vents
+    for i, (vx, (hs, rs, ln, crl, ph)) in enumerate(zip(VENT_POS_XS, vent_vars)):
+        # 1. Towering varied-height wispy dorsal air plumes erupting into upper sky (LOCKED for f=0720!)
         bm_ae = bmesh.new(); uv_ae = bm_ae.loops.layers.uv.new("UVMap")
-        _add_fluted_cone(bm_ae, uv_ae, 0.64 * rs, 1.75 * rs, 1.35, segs=32, rings=14, amp=0.30, z_dir=1.0, phase=ph + 0.5, lean=(ln[0] * 0.12, -0.08), curl=0.14, z_off=-0.10)
-        _add_fluted_cone(bm_ae, uv_ae, 0.98 * rs, 2.30 * rs, 0.58, segs=32, rings=8, amp=0.22, z_dir=1.0, phase=ph + 2.2, lean=(0.0, 0.0), curl=0.06, z_off=-0.18)
-        _add_fluted_cone(bm_ae, uv_ae, 0.38 * rs, 1.44 * rs, 8.6 * hs, segs=32, rings=24, amp=0.26, z_dir=1.0, phase=ph, lean=ln, curl=crl * 0.80)
-        _add_wispy_ribbons(bm_ae, uv_ae, 8.8 * hs, 0.46 * rs, 2.05 * rs, 1.0, ln, crl, ph, n_ribbons=6, w_scale=0.32)
-        _add_rising_micro_bubbles(bm_ae, uv_ae, 48, 9.0 * hs, 0.44 * rs, 2.15 * rs, 1.0, ln, ph, 0.028, 0.078, stretch=(0.60, 0.60, 2.05))
+        _add_fluted_cone(bm_ae, uv_ae, 0.64 * rs, 1.78 * rs, 1.45, segs=32, rings=14, amp=0.34, z_dir=1.0, phase=ph + 0.5, lean=(ln[0] * 0.14, -0.08), curl=0.18, z_off=-0.10)
+        _add_fluted_cone(bm_ae, uv_ae, 0.96 * rs, 2.35 * rs, 0.62, segs=32, rings=8, amp=0.26, z_dir=1.0, phase=ph + 2.2, lean=(0.0, 0.0), curl=0.08, z_off=-0.18)
+        _add_fluted_cone(bm_ae, uv_ae, 0.38 * rs, 1.52 * rs, 9.6 * hs, segs=32, rings=26, amp=0.32, z_dir=1.0, phase=ph, lean=ln, curl=crl * 0.92)
+        _add_wispy_ribbons(bm_ae, uv_ae, 10.0 * hs, 0.46 * rs, 2.20 * rs, 1.0, ln, crl * 1.15, ph, n_ribbons=7, w_scale=0.34)
+        _add_rising_micro_bubbles(bm_ae, uv_ae, 58, 10.4 * hs, 0.42 * rs, 2.30 * rs, 1.0, ln, ph, 0.018, 0.088, stretch=(0.60, 0.60, 2.10), size_pow=2.4)
         ae = BR.make_vfx_obj(f"VFX_AirErupt_{i}", bm_ae, foam_mats, col, sub_root)
         ae.location = Vector((vx, -2.45, 5.10)); air_erupts.append(ae)
 
-        # 2. Tapered swirling turbulent seawater inflow vortex streams + 160 clustered bubbles surging UP through each grate
+        # 2. Tapered swirling turbulent seawater inflow vortex streams (LOCKED for f=0940!)
         bm_si = bmesh.new(); uv_si = bm_si.loops.layers.uv.new("UVMap")
         h_in = 5.5 * max(0.88, hs)
         _add_vortex_funnel(bm_si, uv_si, 0.96 * rs, 0.34 * rs, 0.62 * rs, h_in, segs=28, rings=20, twist=3.4 * (1.0 if i % 2 == 0 else -1.0), z_dir=1.0, phase=ph + 2.1, lean=(ln[0] * 0.14, 0.14), curl=0.26)
         _add_wispy_ribbons(bm_si, uv_si, h_in * 0.96, 0.72 * rs, 0.56 * rs, 1.0, (ln[0] * 0.14, 0.12), 0.28, ph + 1.4, n_ribbons=5, w_scale=0.20)
-        _add_rising_micro_bubbles(bm_si, uv_si, 160, h_in * 1.04, 0.88 * rs, 0.72 * rs, 1.0, (ln[0] * 0.16, 0.12), ph + 2.1, 0.022, 0.112, stretch=(0.86, 0.86, 1.38), core_pow=1.35)
+        _add_rising_micro_bubbles(bm_si, uv_si, 165, h_in * 1.04, 0.88 * rs, 0.72 * rs, 1.0, (ln[0] * 0.16, 0.12), ph + 2.1, 0.014, 0.125, stretch=(0.86, 0.86, 1.38), core_pow=1.40, size_pow=2.6)
         si = BR.make_vfx_obj(f"VFX_SeaInflow_{i}", bm_si, sea_mats, col, sub_root)
         si.location = Vector((vx, -3.25, -5.45)); sea_inflows.append(si)
 
-        # 3. Pressurized 4,500 PSI warm compressed air-blast jets shooting downward inside ballast tank
-        bm_hb = bmesh.new(); uv_hb = bm_hb.loops.layers.uv.new("UVMap")
-        _add_fluted_cone(bm_hb, uv_hb, 0.22 * rs, 0.66 * rs, 5.8 * hs, segs=24, rings=16, amp=0.22, z_dir=-1.0, phase=ph + 4.3, lean=(ln[0] * 0.16, -0.10), curl=crl * 0.26)
-        _add_rising_micro_bubbles(bm_hb, uv_hb, 84, 6.0 * hs, 0.24 * rs, 0.96 * rs, -1.0, (ln[0] * 0.16, -0.10), ph + 4.3, 0.028, 0.086, stretch=(0.75, 0.75, 1.65), core_pow=1.35)
-        hb = BR.make_vfx_obj(f"VFX_HPAirBlast_{i}", bm_hb, hp_mats, col, sub_root)
-        hb.location = Vector((vx + 0.4, -3.12, 2.96)); hp_blasts.append(hb)
-
-        # 4. 6 translucent refractive bubbly exhaust plumes + 240 layered frothy micro-bubble clusters (ZERO cotton blobs!)
-        bm_be = bmesh.new(); uv_be = bm_be.loops.layers.uv.new("UVMap")
-        be_ln = (bx_j * 0.85, -0.45 - 0.20 * ((i % 3) / 2.0))
-        h_plume = 7.2 * bh_s
-        _add_fluted_cone(bm_be, uv_be, 0.42 * bw_s, 1.18 * bw_s, h_plume, segs=28, rings=20, amp=0.22, z_dir=-1.0, phase=ph + 6.1, lean=be_ln, curl=0.34, mat_idx=0)
-        _add_wispy_ribbons(bm_be, uv_be, h_plume * 1.02, 0.48 * bw_s, 1.55 * bw_s, -1.0, be_ln, 0.42, ph + 6.5, n_ribbons=4, mat_idx=0, w_scale=0.24)
-        _add_rising_micro_bubbles(bm_be, uv_be, 150, h_plume * 1.05, 0.46 * bw_s, 1.65 * bw_s, -1.0, be_ln, ph + 6.5, 0.022, 0.115, buoyant_up=True, mat_idx=1, stretch=(0.90, 0.90, 1.22), core_pow=1.25)
-        _add_rising_micro_bubbles(bm_be, uv_be, 90, h_plume * 0.78, 0.75 * bw_s, 2.10 * bw_s, -1.0, (be_ln[0] * 1.2, be_ln[1] * 1.1), ph + 9.2, 0.032, 0.145, buoyant_up=True, mat_idx=1, stretch=(0.96, 0.96, 1.08), core_pow=0.80)
-        be = BR.make_vfx_obj(f"VFX_BottomExpel_{i}", bm_be, expel_mats, col, sub_root)
-        be.location = Vector((vx, -3.18, -3.86)); bot_expels.append(be)
-
-    return {"air_erupts": air_erupts, "sea_inflows": sea_inflows, "hp_blasts": hp_blasts, "bot_expels": bot_expels}
+    hp_blasts, bot_expels, water_churn = BV.build_air_blow_jets_and_churn(mats, col, sub_root)
+    return {"air_erupts": air_erupts, "sea_inflows": sea_inflows, "hp_blasts": hp_blasts, "bot_expels": bot_expels, "water_churn": water_churn}
 
 
 def _build_prop_wake(mats: dict[str, Any], col: Any, sub_root: Any) -> Any:
@@ -257,13 +244,16 @@ def _animate_vfx(vfx: dict[str, Any]) -> None:
             o.keyframe_insert("scale", frame=f); o.keyframe_insert("rotation_euler", index=2, frame=f)
 
         bl_i = C.air_blow_intensity(ff)
+        z_wl = -3.30 + 6.75 * max(0.03, fill)
+        jet_z_fit = max(0.32, (2.98 - z_wl) / 2.94)
         for i, (hb, be) in enumerate(zip(vfx["hp_blasts"], vfx["bot_expels"])):
             puls = 1.0 + 0.14 * math.sin(ff * 0.36 + i * 1.3)
-            hb.scale = Vector((max(0.01, bl_i * 1.10), max(0.01, bl_i * 1.10), max(0.01, bl_i * puls)))
-            hb.rotation_euler.z = 0.08 * math.cos(ff * 0.16 + i)
+            hb.scale = Vector((max(0.01, bl_i * (1.02 + 0.08 * math.cos(ff * 0.25 + i))), max(0.01, bl_i * 1.05), max(0.01, bl_i * jet_z_fit)))
+            hb.rotation_euler.z = 0.09 * math.cos(ff * 0.18 + i * 1.7)
             hb.keyframe_insert("scale", frame=f); hb.keyframe_insert("rotation_euler", index=2, frame=f)
-            be.scale = Vector((max(0.01, bl_i * 1.18), max(0.01, bl_i * 1.18), max(0.01, bl_i * puls)))
-            be.rotation_euler.z = 0.10 * math.sin(ff * 0.14 + i)
+            be_var = 0.94 + 0.16 * math.sin(ff * 0.27 + i * 2.1)
+            be.scale = Vector((max(0.01, bl_i * (1.08 + 0.12 * math.cos(ff * 0.22 + i))), max(0.01, bl_i * 1.08), max(0.01, bl_i * be_var * puls)))
+            be.rotation_euler.z = 0.12 * math.sin(ff * 0.14 + i * 1.5)
             be.keyframe_insert("scale", frame=f); be.keyframe_insert("rotation_euler", index=2, frame=f)
 
         w_boost = 0.72 + 0.35 * C.smoothstep(1040.0, 1400.0, ff) + 0.45 * C.smoothstep(1750.0, 1860.0, ff)

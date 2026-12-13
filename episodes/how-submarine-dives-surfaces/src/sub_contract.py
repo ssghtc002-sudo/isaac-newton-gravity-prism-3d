@@ -39,14 +39,15 @@ BEATS: dict[str, tuple[int, int]] = {
 
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("1_surface_buoyant_cutaway", 1, 432),
-    ("2_top_vents_air_eruption", 433, 790),
+    ("2a_top_vents_macro", 433, 625),
+    ("2b_air_eruption_plumes", 626, 790),
     ("3_bottom_grates_seawater_flood", 791, 1008),
     ("4_submerge_diving_planes_dive", 1009, 1482),
     ("5_vent_slam_4500psi_air_blow", 1483, 1756),
     ("6_emergency_ocean_surface_breach", 1757, 1980),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1756,)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1756, 432, 625, 790)
 
 # Frame-Accurate Event Dictionary (Synced +/- 1f to Natural +0% en-US-BrianNeural Voice & Real CC0/PD Foley)
 EV: dict[str, int] = {
@@ -241,28 +242,39 @@ def sub_pose(f: float) -> dict[str, Any]:
     }
 
 
-# 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-_CAM_KNOTS_PRE: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,    ( 44.0, -56.0,   6.8), ( 16.5,  0.0,   5.2), 70.0, 5.2,  0.0),
-    (118.0,  ( 42.0, -55.5,   6.4), ( 16.2,  0.0,   4.8), 70.0, 5.0,  0.2),
-    (195.0,  ( 17.5, -53.5,   4.0), (  1.5, -0.2,  -0.2), 25.0, 4.4,  0.3),
-    (432.0,  ( 16.0, -51.5,   4.4), (  1.4, -0.2,   0.3), 25.5, 4.4,  0.0),
-    (666.0,  ( 14.8, -48.0,   5.2), (  1.2, -0.4,   1.4), 26.0, 4.5, -0.4),
-    (765.0,  ( 16.5, -47.5,   4.8), (  1.2, -0.6,   1.1), 25.4, 4.5, -0.2),
-    (845.0,  ( 28.5, -35.0,  -4.8), (  3.6, -1.3,  -1.8), 26.2, 4.8,  0.2),
+# 9:16 Cinema Camera Knots per continuous shot (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
+_CAM_S1: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
+    (1.0,   ( 44.0, -56.0,   6.8), ( 16.5,  0.0,   5.2), 70.0, 5.2,  0.0),
+    (118.0, ( 42.0, -55.5,   6.4), ( 16.2,  0.0,   4.8), 70.0, 5.0,  0.2),
+    (195.0, ( 32.5, -24.0,   6.0), (  3.2, -1.5,  -0.6), 28.5, 5.2,  0.3),
+    (280.0, ( 32.0, -24.8,   6.4), (  6.4, -1.8,  -0.2), 26.2, 5.2,  0.2),
+    (432.0, ( 30.8, -24.6,   6.6), (  5.0, -1.8,   0.0), 25.6, 5.2,  0.0),
+)
+_CAM_S2A: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
+    (433.0, ( 17.8, -19.8,   5.8), (  3.0, -2.4,   1.3), 35.0, 5.8, -0.4),
+    (540.0, ( 16.8, -19.6,   5.4), (  3.2, -2.4,   1.4), 35.4, 5.8, -0.6),
+    (625.0, ( 16.4, -19.8,   5.4), (  3.4, -2.4,   1.5), 34.4, 5.8, -0.7),
+)
+_CAM_S2B: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
+    (626.0, (-15.2, -40.0,   3.5), ( -2.4, -2.0,   3.4), 24.8, 5.0, -0.5),
+    (720.0, (-14.2, -39.8,   3.4), ( -2.2, -2.0,   3.8), 24.8, 5.0, -0.5),
+    (790.0, (-13.0, -40.2,   3.2), ( -2.0, -2.0,   3.6), 24.4, 5.0, -0.3),
+)
+_CAM_S3_5: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
+    (791.0,  ( 28.8, -38.8,  -4.8), (  4.8, -1.6,  -1.8), 23.8, 4.8,  0.2),
     (935.0,  ( 30.6, -19.5,  -9.8), (  3.8, -2.0,  -2.5), 31.6, 5.4,  0.5),
     (1154.0, ( 38.0, -50.0,   2.8), ( 20.0,  0.0,   0.5), 32.0, 4.8,  0.6),
     (1360.0, ( 56.0, -50.0, -11.5), ( 35.5,  0.0, -20.5), 27.5, 4.6,  1.0),
-    (1545.0, ( 38.0, -56.0, -27.5), ( 26.2, -0.2, -30.0), 25.8, 4.4,  0.0),
-    (1685.0, ( 41.2, -55.0, -26.4), ( 29.4, -0.2, -29.2), 26.0, 4.4, -0.5),
-    (1756.0, ( 43.2, -55.8, -23.0), ( 31.0, -0.2, -25.0), 25.6, 4.5, -0.4),
+    (1545.0, ( 45.0, -42.5, -27.2), ( 27.6, -1.5, -31.8), 24.0, 4.4,  0.0),
+    (1685.0, ( 48.8, -44.2, -26.8), ( 30.8, -1.8, -32.2), 23.4, 5.0, -0.6),
+    (1756.0, ( 50.0, -45.2, -24.5), ( 31.8, -1.5, -28.0), 23.2, 5.0, -0.4),
 )
-# Cut to heroic above-waterline ocean breach angle framed tightly on emerging bow & sail
+# Cut to heroic worm's-eye above-waterline ocean breach angle (~18% closer, f/7.6 crisp foreground ocean)
 _CAM_KNOTS_POST: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1757.0, ( 62.0, -100.0,  4.8), ( 48.0, 0.0,  -6.5), 25.0, 5.6,  0.0),
-    (1863.0, ( 74.0, -100.0,  6.8), ( 58.0, 0.0,   5.2), 25.5, 5.6, -1.0),
-    (1926.0, ( 80.0, -102.0,  7.8), ( 64.0, 0.0,   6.8), 25.5, 5.6, -1.2),
-    (1980.0, ( 84.0, -102.0,  6.8), ( 68.0, 0.0,   2.8), 25.5, 5.6, -0.5),
+    (1757.0, ( 60.0,  -87.0,  3.6), ( 44.0, 0.0,  -6.5), 24.4, 7.6,  0.0),
+    (1863.0, ( 71.0,  -85.0,  4.2), ( 53.0, 0.0,   5.2), 25.0, 7.6, -1.0),
+    (1926.0, ( 78.0,  -87.5,  4.8), ( 62.5, 0.0,   6.8), 25.0, 7.6, -1.2),
+    (1980.0, ( 82.0,  -88.0,  4.4), ( 66.0, 0.0,   2.8), 24.8, 7.6, -0.5),
 )
 
 
@@ -272,16 +284,18 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting abyss->breach cut at f=1756)."""
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting clean cuts at f=432, 625, 790, 1756)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    knots = _CAM_KNOTS_PRE if f <= 1756.0 else _CAM_KNOTS_POST
+    knots = _CAM_S1 if f <= 432.0 else (_CAM_S2A if f <= 625.0 else (_CAM_S2B if f <= 790.0 else (_CAM_S3_5 if f <= 1756.0 else _CAM_KNOTS_POST)))
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
     loc = tuple(_catmull(k0[1][j], k1[1][j], k2[1][j], k3[1][j], t) for j in range(3))
     tgt = tuple(_catmull(k0[2][j], k1[2][j], k2[2][j], k3[2][j], t) for j in range(3))
+    if f <= 125.0:
+        tgt = (tgt[0], min(0.0, tgt[1]), tgt[2])
     lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
-    fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 3.8, 6.4)
+    fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 3.8, 8.2)
     roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
     ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
     return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
@@ -308,8 +322,10 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         return _rot_local_aabb(pose, 10.5, 22.5, -2.5, 2.0, 1.5, 11.8)
     if f <= 432.0:
         return _rot_local_aabb(pose, -15.8, 14.5, -4.8, -1.2, -3.9, 4.85)
+    if f <= 625.0:
+        return _rot_local_aabb(pose, -1.6, 8.4, -3.4, -1.6, 2.0, 5.6)
     if f <= 790.0:
-        return _rot_local_aabb(pose, -14.0, 14.5, -4.8, -1.2, -3.9, 8.8)
+        return _rot_local_aabb(pose, -14.2, 9.5, -4.5, -1.5, -2.5, 15.5)
     if f <= 1008.0:
         return _rot_local_aabb(pose, -15.8, 14.5, -4.8, -1.2, -4.4, 4.85)
     if f <= 1482.0:

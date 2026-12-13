@@ -1,20 +1,11 @@
-"""railgun_mat_vfx.py — Blender 5.3 Node Helpers & AgX Electrodynamic/Plasma VFX Shaders (S2-25, <= 350 lines).
-
-100% local-space (`TexCoord(object=local_root).Object`), Blender 5.3 safe `ShaderNodeMix` (`[2]/[3]->[0]` FLOAT,
-`[6]/[7]->[2]` RGBA), 2-stage domain-warped organic 3D `Noise` (ZERO Voronoi, ZERO Principled Volume),
-AgX-calibrated saturated cyan/violet/amber emission (ZERO chalk-white clipping), feathered UV axial+radial
-fades on plasma jet & dart slipstream, and 100% `LightPath.Is Shadow Ray -> Transparent BSDF` bypass.
-"""
+"""railgun_mat_vfx.py — Blender 5.3 Node Helpers & AgX Electrodynamic/Plasma VFX Shaders (S2-25, <= 350 lines)."""
 from __future__ import annotations
 
 from typing import Any
-
 import bpy  # type: ignore[import-not-found]
 
 RGBA = tuple[float, float, float, float]
 VEC3 = tuple[float, float, float]
-
-# AgX-Calibrated Saturated Electrodynamic & Mach-7 Plasma Palette (ZERO chalk-white washout)
 CYAN_DEEP: RGBA = (0.00, 0.45, 1.00, 1.0)
 CYAN_ELECTRIC: RGBA = (0.00, 0.65, 1.00, 1.0)
 CYAN_PULSE: RGBA = (0.02, 0.78, 1.00, 1.0)
@@ -23,7 +14,6 @@ AMBER_DEEP: RGBA = (1.00, 0.34, 0.006, 1.0)
 AMBER_GOLD: RGBA = (1.00, 0.48, 0.020, 1.0)
 AMBER_HOT: RGBA = (1.00, 0.72, 0.080, 1.0)
 AMBER_WHITE: RGBA = (1.00, 0.90, 0.42, 1.0)
-
 
 def pick_root(local_roots: dict[str, Any] | None, *keys: str) -> Any:
     if not local_roots: return None
@@ -147,6 +137,12 @@ def _facing_rim(nt: Any, blend: float = 0.34, power: float = 1.80) -> Any:
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = float(blend)
     return math_n(nt, "POWER", lw.outputs["Facing"], v1=power, clamp=True)
 
+def _abs_dot_ni_power(nt: Any, power: float = 2.1) -> Any:
+    """Exact feathered view-angle core factor `abs(dot(N, I))^power` for organic multi-shell fire/plasma."""
+    g = nt.nodes.new("ShaderNodeNewGeometry")
+    d = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", g.outputs["Normal"], g.outputs["Incoming"]), clamp=True)
+    return math_n(nt, "POWER", d, v1=power, clamp=True)
+
 def _uv_axial_fade(nt: Any, ramp_in: float = 0.08, fade_start: float = 0.28, tail_pow: float = 1.7) -> tuple[Any, Any]:
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
@@ -161,142 +157,139 @@ def _wave_node(nt: Any, vec_sock: Any, wtype: str, direction: str, profile: str,
     nt.links.new(vec_sock, wv.inputs["Vector"]); nt.links.new(val_node(nt, phase_nm, 0.0), wv.inputs["Phase Offset"])
     return wv.outputs["Fac"]
 
+def _build_agx_fire_soot(
+    name: str, root: Any, *, col_a: RGBA, col_b: RGBA, soot_rgba: RGBA, soot_cut: float,
+    em_lo: float, em_hi: float, val_name: str, default_val: float,
+    vec_scale: VEC3, turb_s2: float, ramp_in: float = 0.04, fade_start: float = 0.24, tail_pow: float = 1.75, edge_pow: float = 2.1,
+) -> bpy.types.Material:
+    """AgX multi-shell feathered fire+soot (`abs(dot(N,I))^2.1 * noise` -> `MixShader(Transparent, Mix(Soot, Fire))`)."""
+    mat, nt, out = new_mat(name)
+    u, ax_fade = _uv_axial_fade(nt, ramp_in=ramp_in, fade_start=fade_start, tail_pow=tail_pow)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, vec_scale), 3.4, 0.24, turb_s2, detail=7.5, rough=0.66, dist=1.45)
+    core_ang = _abs_dot_ni_power(nt, edge_pow)
+    density = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, core_ang, clamp=True), map_range(nt, turb, 0.20, 0.74, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    # Hot eddies above `soot_cut` blaze molten amber-gold; turbulent pockets below `soot_cut` form dark burnt soot fringes!
+    heat_raw = math_n(nt, "MULTIPLY", turb, map_range(nt, u, 0.0, 0.88, 1.18, 0.62, "SMOOTHSTEP"), clamp=True)
+    fire_mask = map_range(nt, heat_raw, soot_cut - 0.08, soot_cut + 0.14, 0.0, 1.0, "SMOOTHSTEP")
+
+    soot = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    set_bsdf(soot, ((("Base Color",), soot_rgba), (("Roughness",), 0.90), (("Metallic",), 0.08), (("Specular IOR Level", "Specular"), 0.14)))
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, heat_raw, soot_cut, 0.92, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b), em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, heat_raw, soot_cut, 0.92, em_lo, em_hi, "SMOOTHSTEP"), val_node(nt, val_name, default_val)), em.inputs["Strength"])
+
+    ms_fs = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fire_mask, ms_fs.inputs["Fac"]); nt.links.new(soot.outputs["BSDF"], ms_fs.inputs[1]); nt.links.new(em.outputs["Emission"], ms_fs.inputs[2])
+    mix_transparent(nt, density, ms_fs.outputs["Shader"], out)
+    return mat
+
 def _build_current_surge(name: str, root: Any, col_a: RGBA, col_b: RGBA, *, default_str: float) -> bpy.types.Material:
-    """Sleek crisp glowing electric-cyan edge-current ribbons (smooth longitudinal flow, ZERO zebra blocks)."""
+    """Crisp electric-cyan directional current ribbons & flow chevrons (smooth longitudinal flow)."""
     mat, nt, out = new_mat(name)
     o_vec = obj_vec(nt, root, (0.9, 2.0, 2.0))
     turb = domain_warped_noise(nt, o_vec, 2.2, 0.10, 7.5, detail=5.0, rough=0.55, dist=0.75)
-    pulse = map_range(nt, _wave_node(nt, o_vec, "BANDS", "X", "SIN", 2.2, 0.65, "Surge_Phase"), 0.0, 1.0, 0.42, 1.0, "SMOOTHSTEP")
-    fil = map_range(nt, turb, 0.25, 0.85, 0.55, 1.0, "SMOOTHSTEP")
-    sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", pulse, fil, clamp=True), _facing_core(nt, 0.52, 1.15), clamp=True)
+    pulse = map_range(nt, _wave_node(nt, o_vec, "BANDS", "X", "SIN", 2.2, 0.65, "Surge_Phase"), 0.0, 1.0, 0.52, 1.0, "SMOOTHSTEP")
+    fil = map_range(nt, turb, 0.25, 0.85, 0.62, 1.0, "SMOOTHSTEP")
+    sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", pulse, fil, clamp=True), _facing_core(nt, 0.52, 1.05), clamp=True)
     col = mix_n(nt, "RGBA", map_range(nt, sig, 0.20, 0.88, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b)
     _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", sig, val_node(nt, "Surge_Strength", default_str)), out)
     return mat
 
-
 def _build_armature_plasma_arc(root: Any) -> bpy.types.Material:
-    """Incandescent cyan-white branching armature plasma filaments (`Arc_Strength=9..12`)."""
+    """Blazing hot-white/cyan branching armature plasma contact arcs (`Arc_Strength=13.5`)."""
     mat, nt, out = new_mat("Mat_Rail_ArmatureArc")
-    arc = domain_warped_noise(nt, obj_vec(nt, root, (3.6, 3.6, 1.8)), 4.6, 0.20, 15.0, detail=6.5, rough=0.62, dist=1.35)
-    core = math_n(nt, "MULTIPLY", map_range(nt, arc, 0.28, 0.84, 0.34, 1.0, "SMOOTHSTEP"), _facing_core(nt, 0.54, 1.15), clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, core, 0.32, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (0.00, 0.58, 1.00, 1.0), (0.78, 0.96, 1.00, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", core, val_node(nt, "Arc_Strength", 11.0)), out)
+    arc = domain_warped_noise(nt, obj_vec(nt, root, (4.2, 4.2, 2.0)), 5.0, 0.24, 16.0, detail=7.0, rough=0.64, dist=1.45)
+    core = math_n(nt, "MULTIPLY", map_range(nt, arc, 0.24, 0.82, 0.42, 1.0, "SMOOTHSTEP"), _abs_dot_ni_power(nt, 1.25), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, core, 0.30, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.00, 0.65, 1.00, 1.0), (0.92, 0.99, 1.00, 1.0))
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", core, val_node(nt, "Arc_Strength", 13.5)), out)
     return mat
 
 def _build_bfield_rings(root: Any) -> bpy.types.Material:
-    """Cyan-violet B-field torus depth: `VIOLET_BFIELD` outer grazing arcs -> `CYAN_ELECTRIC` inner bore (`5.4`)."""
+    """Clean translucent electric cyan-blue B-field loops (`(0.02,0.34,1.0)->(0.06,0.88,1.0)`, ZERO magenta!)."""
     mat, nt, out = new_mat("Mat_Rail_BFieldRings")
-    o_vec = obj_vec(nt, root, (1.0, 1.0, 1.0))
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(o_vec, sep.inputs["Vector"])
-    outer_z = map_range(nt, math_n(nt, "ABSOLUTE", math_n(nt, "SUBTRACT", sep.outputs["Z"], v1=2.10)), 0.045, 0.185, 0.0, 1.0, "SMOOTHSTEP")
-    graz = _facing_rim(nt, 0.42, 1.30)
-    v_fac = math_n(nt, "ADD", math_n(nt, "MULTIPLY", outer_z, v1=0.60), math_n(nt, "MULTIPLY", graz, v1=0.45), clamp=True)
-    band = map_range(nt, _wave_node(nt, obj_vec(nt, root, (1.6, 1.6, 1.6)), "RINGS", "X", "SIN", 4.4, 0.55, "BField_Phase"), 0.16, 0.88, 0.54, 1.0, "SMOOTHSTEP")
-    rim = math_n(nt, "ADD", math_n(nt, "MULTIPLY", graz, v1=0.58), math_n(nt, "MULTIPLY", band, v1=0.58), clamp=True)
-    col = mix_n(nt, "RGBA", v_fac, CYAN_ELECTRIC, VIOLET_BFIELD)
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", rim, val_node(nt, "BField_Strength", 5.4)), out)
+    graz = _facing_rim(nt, 0.38, 1.35)
+    band = map_range(nt, _wave_node(nt, obj_vec(nt, root, (1.6, 1.6, 1.6)), "RINGS", "X", "SIN", 4.2, 0.45, "BField_Phase"), 0.16, 0.88, 0.45, 1.0, "SMOOTHSTEP")
+    sig = math_n(nt, "MULTIPLY", math_n(nt, "ADD", math_n(nt, "MULTIPLY", graz, v1=0.62), math_n(nt, "MULTIPLY", band, v1=0.45), clamp=True), _abs_dot_ni_power(nt, 0.55), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, sig, 0.18, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.02, 0.34, 1.00, 1.0), (0.06, 0.88, 1.00, 1.0))
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", sig, val_node(nt, "BField_Strength", 4.2)), out)
     return mat
 
 def _build_lorentz_chevrons(root: Any) -> bpy.types.Material:
-    """Distinct molten amber-gold Lorentz forward thrust arrows (`(1.0, 0.48, 0.04)` @ Emission 5.5-7.5)."""
+    """Luminous molten-amber Lorentz forward thrust chevrons (`(1.0,0.32,0.006)->(1.0,0.78,0.14)`, Strength 9.0)."""
     mat, nt, out = new_mat("Mat_Rail_LorentzChevrons")
-    glow = map_range(nt, _wave_node(nt, obj_vec(nt, root, (1.4, 1.4, 1.4)), "BANDS", "X", "SIN", 3.4, 0.25, "Lorentz_Phase"), 0.14, 0.90, 0.62, 1.0, "SMOOTHSTEP")
-    col = mix_n(nt, "RGBA", map_range(nt, _facing_rim(nt, 0.42, 1.20), 0.10, 0.85, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.32, 0.008, 1.0), (1.00, 0.48, 0.040, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", glow, val_node(nt, "Lorentz_Strength", 6.5)), out)
+    glow = map_range(nt, _wave_node(nt, obj_vec(nt, root, (1.5, 1.5, 1.5)), "BANDS", "X", "SIN", 3.6, 0.20, "Lorentz_Phase"), 0.12, 0.90, 0.65, 1.0, "SMOOTHSTEP")
+    core = _abs_dot_ni_power(nt, 0.95)
+    col = mix_n(nt, "RGBA", map_range(nt, core, 0.12, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.32, 0.006, 1.0), (1.00, 0.78, 0.14, 1.0))
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", glow, val_node(nt, "Lorentz_Strength", 9.0)), out)
     return mat
 
-def _build_mach7_plasma_plume(root: Any) -> bpy.types.Material:
-    """Deep electric-blue/violet copper-vapor root (`u=0..0.28`) -> AgX molten amber-gold wake (`(1.0,0.42,0.012)->(1.0,0.80,0.18)`)."""
-    mat, nt, out = new_mat("Mat_Rail_Mach7PlasmaPlume")
-    u, ax_fade = _uv_axial_fade(nt, ramp_in=0.05, fade_start=0.28, tail_pow=1.75)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (1.1, 2.6, 2.6)), 3.2, 0.18, 10.5, detail=6.5, rough=0.60, dist=1.30)
-    mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _facing_core(nt, 0.50, 2.05), clamp=True), map_range(nt, turb, 0.24, 0.78, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    c_gold = mix_n(nt, "RGBA", map_range(nt, turb, 0.28, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.42, 0.012, 1.0), (1.00, 0.80, 0.18, 1.0))
-    c_root = mix_n(nt, "RGBA", map_range(nt, u, 0.00, 0.14, 0.0, 1.0, "SMOOTHSTEP"), VIOLET_BFIELD, CYAN_ELECTRIC)
-    c_jet = mix_n(nt, "RGBA", map_range(nt, u, 0.04, 0.28, 1.0, 0.0, "SMOOTHSTEP"), AMBER_HOT, CYAN_ELECTRIC, a_sock=c_gold, b_sock=c_root)
-    _wire_additive_emission(nt, c_jet, math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", mask, v1=21.0), val_node(nt, "Plume_Intensity", 1.0)), out)
+def _build_feathered_additive(
+    name: str, root: Any, *, col_a: RGBA, col_b: RGBA, val_name: str, default_val: float,
+    vec_scale: VEC3, s1: float, amp: float, s2: float, ramp_in: float, fade_start: float, tail_pow: float, edge_pow: float,
+    t_lo: float = 0.22, t_hi: float = 0.82, t_min: float = 0.20,
+) -> bpy.types.Material:
+    mat, nt, out = new_mat(name)
+    _, ax_fade = _uv_axial_fade(nt, ramp_in=ramp_in, fade_start=fade_start, tail_pow=tail_pow)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, vec_scale), s1, amp, s2, detail=6.5, rough=0.60, dist=1.25)
+    mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _abs_dot_ni_power(nt, edge_pow), clamp=True), map_range(nt, turb, t_lo, t_hi, t_min, 1.0, "SMOOTHSTEP"), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, mask, 0.24, 0.86, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b)
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", mask, val_node(nt, val_name, default_val)), out)
     return mat
 
-def _build_mach7_plasma_core(root: Any) -> bpy.types.Material:
-    """Sleek feathered inner muzzle & armor-breach molten plasma needle (`Core_Strength=19.5`)."""
-    mat, nt, out = new_mat("Mat_Rail_Mach7PlasmaCore")
-    _, ax_fade = _uv_axial_fade(nt, ramp_in=0.04, fade_start=0.26, tail_pow=1.75)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (1.6, 2.8, 2.8)), 3.6, 0.16, 12.0, detail=6.0, rough=0.58, dist=1.20)
-    core = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _facing_core(nt, 0.52, 2.15), clamp=True), map_range(nt, turb, 0.22, 0.82, 0.24, 1.0, "SMOOTHSTEP"), clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, core, 0.28, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.42, 0.012, 1.0), (1.00, 0.86, 0.30, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", core, val_node(nt, "Core_Strength", 16.5)), out)
-    return mat
-
-def _build_mach7_shock_envelope(root: Any) -> bpy.types.Material:
-    """Soft core-weighted feathered Mach shock-diamond vapor halo (`pow(1-Facing,2.6)*noise, Shock_Strength=1.4`, ZERO cellophane rim!)."""
-    mat, nt, out = new_mat("Mat_Rail_Mach7ShockEnvelope")
-    _, ax_fade = _uv_axial_fade(nt, ramp_in=0.10, fade_start=0.22, tail_pow=1.90)
-    o_vec = obj_vec(nt, root, (1.2, 2.4, 2.4))
-    turb = domain_warped_noise(nt, o_vec, 2.8, 0.14, 9.5, detail=5.5, rough=0.56, dist=0.95)
-    diam = map_range(nt, _wave_node(nt, o_vec, "BANDS", "X", "SIN", 4.6, 0.35, "Shock_Phase"), 0.0, 1.0, 0.52, 1.0, "SMOOTHSTEP")
-    halo = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", _facing_core(nt, 0.48, 2.60), map_range(nt, turb, 0.22, 0.84, 0.18, 1.0, "SMOOTHSTEP"), clamp=True), diam, clamp=True)
-    col = mix_n(nt, "RGBA", halo, (0.52, 0.76, 1.00, 1.0), (1.00, 0.78, 0.38, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, halo, clamp=True), val_node(nt, "Shock_Strength", 1.4)), out)
-    return mat
-
-def _build_armor_spall_plume(root: Any) -> bpy.types.Material:
-    """Expanding conical hypervelocity spall/plasma burst (molten orange-gold feathered edges, ZERO white marshmallow)."""
-    mat, nt, out = new_mat("Mat_Rail_ArmorSpallPlume")
-    u, ax_fade = _uv_axial_fade(nt, ramp_in=0.04, fade_start=0.22, tail_pow=1.85)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (1.8, 3.2, 3.2)), 3.8, 0.22, 12.5, detail=6.5, rough=0.64, dist=1.35)
-    mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _facing_core(nt, 0.50, 2.25), clamp=True), map_range(nt, turb, 0.28, 0.82, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    c_edge = mix_n(nt, "RGBA", map_range(nt, turb, 0.24, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.32, 0.006, 1.0), (1.00, 0.68, 0.06, 1.0))
-    col = mix_n(nt, "RGBA", map_range(nt, u, 0.0, 0.28, 1.0, 0.0, "SMOOTHSTEP"), AMBER_GOLD, (1.00, 0.82, 0.22, 1.0), a_sock=c_edge)
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", mask, val_node(nt, "Spall_Plume_Str", 13.5)), out)
+def _build_muzzle_torch_mat(
+    name: str, root: Any, *, col_a: RGBA, col_b: RGBA, em_lo: float, em_hi: float, val_name: str, default_val: float,
+    vec_scale: VEC3, s1: float, amp: float, s2: float, t_lo: float, t_hi: float,
+    ramp_in: float = 0.03, fade_start: float = 0.16, tail_pow: float = 2.0, edge_pow: float = 2.3,
+) -> bpy.types.Material:
+    """Feathered AgX muzzle torch fire (`abs(dot(N,I))^edge_pow * domain_warped_noise * axial_fade` -> `MixShader(Transparent, Emission)`)."""
+    mat, nt, out = new_mat(name)
+    u, ax_fade = _uv_axial_fade(nt, ramp_in=ramp_in, fade_start=fade_start, tail_pow=tail_pow)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, vec_scale), s1, amp, s2, detail=7.5, rough=0.68, dist=1.55)
+    wisp = map_range(nt, turb, t_lo, t_hi, 0.0, 1.0, "SMOOTHSTEP")
+    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _abs_dot_ni_power(nt, edge_pow), clamp=True), wisp, clamp=True)
+    heat = math_n(nt, "MULTIPLY", map_range(nt, turb, t_lo * 0.85, 0.86, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, u, 0.0, 0.90, 1.15, 0.35, "SMOOTHSTEP"), clamp=True)
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(mix_n(nt, "RGBA", heat, col_a, col_b), em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, heat, 0.0, 1.0, em_lo, em_hi, "SMOOTHSTEP"), val_node(nt, val_name, default_val)), em.inputs["Strength"])
+    mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
 def _build_rail_contact_trail(root: Any) -> bpy.types.Material:
-    """Heated cyan-amber plasma wake streak behind accelerating armature sled (`f=1237..1326`)."""
     mat, nt, out = new_mat("Mat_Rail_ContactTrail")
-    u, ax_fade = _uv_axial_fade(nt, ramp_in=0.04, fade_start=0.20, tail_pow=1.65)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (2.2, 4.0, 4.0)), 4.0, 0.16, 13.0, detail=5.5, rough=0.58, dist=1.10)
-    mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _facing_core(nt, 0.50, 1.75), clamp=True), map_range(nt, turb, 0.22, 0.84, 0.20, 1.0, "SMOOTHSTEP"), clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, u, 0.05, 0.72, 0.0, 1.0, "SMOOTHSTEP"), CYAN_PULSE, (1.00, 0.52, 0.025, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", mask, val_node(nt, "Trail_Strength", 11.0)), out)
-    return mat
-
-def _build_dart_slipstream(root: Any) -> bpy.types.Material:
-    """Clean pure-additive incandescent amber-gold dart plasma wake (ZERO muddy brown sky darkening)."""
-    mat, nt, out = new_mat("Mat_Rail_DartSlipstream")
-    _, ax_fade = _uv_axial_fade(nt, ramp_in=0.06, fade_start=0.24, tail_pow=1.75)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (1.5, 3.4, 3.4)), 3.2, 0.14, 11.5, detail=6.0, rough=0.58, dist=1.10)
-    raw = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _facing_core(nt, 0.48, 2.05), clamp=True), map_range(nt, turb, 0.26, 0.82, 0.10, 1.0, "SMOOTHSTEP"), clamp=True)
-    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.28, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.42, 0.012, 1.0), (1.00, 0.80, 0.18, 1.0))
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", raw, v1=8.5), val_node(nt, "Slipstream_Strength", 1.0)), out)
+    u, ax_fade = _uv_axial_fade(nt, ramp_in=0.04, fade_start=0.18, tail_pow=1.55)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, (2.4, 4.4, 4.4)), 4.2, 0.20, 14.0, detail=6.0, rough=0.62, dist=1.25)
+    mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ax_fade, _abs_dot_ni_power(nt, 1.75), clamp=True), map_range(nt, turb, 0.20, 0.82, 0.22, 1.0, "SMOOTHSTEP"), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, u, 0.04, 0.62, 0.0, 1.0, "SMOOTHSTEP"), (0.72, 0.96, 1.00, 1.0), (1.00, 0.48, 0.018, 1.0))
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", mask, val_node(nt, "Trail_Strength", 14.5)), out)
     return mat
 
 def _build_muzzle_copper_arc(root: Any) -> bpy.types.Material:
     mat, nt, out = new_mat("Mat_Rail_MuzzleCopperArc")
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (2.4, 2.4, 2.4)), 4.0, 0.22, 13.0, detail=6.0, rough=0.64, dist=1.45)
-    core = math_n(nt, "MULTIPLY", map_range(nt, turb, 0.28, 0.82, 0.25, 1.0, "SMOOTHSTEP"), _facing_core(nt, 0.48, 1.3), clamp=True)
-    _wire_additive_emission(nt, mix_n(nt, "RGBA", map_range(nt, turb, 0.30, 0.78, 0.0, 1.0, "SMOOTHSTEP"), VIOLET_BFIELD, CYAN_ELECTRIC), math_n(nt, "MULTIPLY", core, val_node(nt, "Muzzle_Arc_Strength", 14.0)), out)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, (2.6, 2.6, 2.6)), 4.4, 0.24, 14.0, detail=6.5, rough=0.64, dist=1.45)
+    core = math_n(nt, "MULTIPLY", map_range(nt, turb, 0.24, 0.82, 0.25, 1.0, "SMOOTHSTEP"), _abs_dot_ni_power(nt, 1.5), clamp=True)
+    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.28, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.42, 0.012, 1.0), (0.82, 0.96, 1.00, 1.0))
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", core, val_node(nt, "Muzzle_Arc_Strength", 12.5)), out)
     return mat
 
 def _build_armor_spall_sparks(root: Any) -> bpy.types.Material:
     mat, nt, out = new_mat("Mat_Rail_ArmorSpallSparks")
     n = noise(nt, obj_vec(nt, root, (6.5, 6.5, 6.5)), 20.0, detail=4.5, rough=0.56).outputs["Fac"]
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, n, 0.18, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.36, 0.008, 1.0), (1.00, 0.74, 0.10, 1.0)), em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, n, 0.14, 0.88, 0.65, 1.50), val_node(nt, "Spark_Strength", 24.0)), em.inputs["Strength"])
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, n, 0.16, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.36, 0.008, 1.0), (1.00, 0.84, 0.22, 1.0)), em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, n, 0.14, 0.88, 0.70, 1.55), val_node(nt, "Spark_Strength", 26.0)), em.inputs["Strength"])
     shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
 
 def _build_armor_melted_rim(root: Any) -> bpy.types.Material:
-    """Thin sheared inner fracture rim emission ONLY: AgX molten amber-gold -> white-hot core (ZERO peach washout)."""
+    """Glowing red-hot torn/curled steel exit petals & sheared inner hole rim."""
     mat, nt, bsdf, _ = new_mat("Mat_Rail_ArmorMeltedRim", principled=True)
-    turb = domain_warped_noise(nt, obj_vec(nt, root, (4.8, 4.8, 4.8)), 3.2, 0.14, 12.5, detail=6.0, rough=0.62, dist=1.05)
-    hot = map_range(nt, turb, 0.16, 0.86, 0.0, 1.0, "SMOOTHSTEP")
-    set_bsdf(bsdf, ((("Base Color",), (0.03, 0.02, 0.018, 1.0)), (("Metallic",), 0.80), (("Roughness",), 0.44)))
-    c_ra = mix_n(nt, "RGBA", map_range(nt, hot, 0.0, 0.55, 0.0, 1.0, "SMOOTHSTEP"), (0.95, 0.16, 0.004, 1.0), (1.00, 0.40, 0.010, 1.0))
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, hot, 0.52, 0.95, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.40, 0.010, 1.0), (1.00, 0.86, 0.36, 1.0), a_sock=c_ra), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, hot, 0.0, 1.0, 5.5, 14.0), val_node(nt, "Rim_Heat", 1.0)), bsdf.inputs["Emission Strength"])
-    add_bump(nt, turb, bsdf, strength=0.38, distance=0.0035)
+    turb = domain_warped_noise(nt, obj_vec(nt, root, (5.2, 5.2, 5.2)), 3.6, 0.16, 13.5, detail=6.5, rough=0.64, dist=1.15)
+    hot = map_range(nt, turb, 0.14, 0.86, 0.0, 1.0, "SMOOTHSTEP")
+    set_bsdf(bsdf, ((("Base Color",), (0.025, 0.016, 0.014, 1.0)), (("Metallic",), 0.82), (("Roughness",), 0.44)))
+    c_ra = mix_n(nt, "RGBA", map_range(nt, hot, 0.0, 0.58, 0.0, 1.0, "SMOOTHSTEP"), (0.95, 0.09, 0.002, 1.0), (1.00, 0.34, 0.008, 1.0))
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, hot, 0.55, 0.96, 0.0, 1.0, "SMOOTHSTEP"), (1.00, 0.34, 0.008, 1.0), (1.00, 0.68, 0.055, 1.0), a_sock=c_ra), bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, hot, 0.0, 1.0, 6.5, 13.0), val_node(nt, "Rim_Heat", 1.0)), bsdf.inputs["Emission Strength"])
+    add_bump(nt, turb, bsdf, strength=0.40, distance=0.0035)
     return mat
 
 def _build_simple_glow(name: str, rgba: RGBA, val_name: str, default_str: float) -> bpy.types.Material:
@@ -310,8 +303,8 @@ def _build_simple_glow(name: str, rgba: RGBA, val_name: str, default_str: float)
 def _build_stencil_brand() -> bpy.types.Material:
     mat, nt, bsdf, _ = new_mat("Mat_Rail_StencilBrand", principled=True)
     grit = noise(nt, obj_vec(nt, None, (7.0, 7.0, 7.0)), 18.0, detail=6.0, rough=0.64).outputs["Fac"]
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, grit, 0.24, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.68, 0.70, 0.72, 1.0), (0.90, 0.92, 0.93, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(map_range(nt, grit, 0.0, 1.0, 0.68, 0.88), bsdf.inputs["Roughness"])
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, grit, 0.24, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.74, 0.76, 0.78, 1.0), (0.94, 0.95, 0.96, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(map_range(nt, grit, 0.0, 1.0, 0.66, 0.86), bsdf.inputs["Roughness"])
     set_bsdf(bsdf, ((("Metallic",), 0.02), (("Specular IOR Level", "Specular"), 0.30), (("Emission Strength",), 0.0)))
     add_bump(nt, grit, bsdf, strength=0.12, distance=0.0010)
     return mat
@@ -319,23 +312,30 @@ def _build_stencil_brand() -> bpy.types.Material:
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
     """Build all AgX-calibrated, 100% local-space & shadow-bypassed VFX shaders for S2-25."""
     rail_r, plume_r, tgt_r = pick_root(local_roots, "railgun", "hero", "vfx"), pick_root(local_roots, "vfx", "dart", "hero"), pick_root(local_roots, "target", "vfx", "env")
+    torch_wisps = _build_muzzle_torch_mat("Mat_Rail_MuzzleTorchWisps", plume_r, col_a=(0.98, 0.22, 0.003, 1.0), col_b=(1.00, 0.54, 0.018, 1.0), em_lo=4.5, em_hi=10.0, val_name="Torch_Wisp_Str", default_val=1.0, vec_scale=(2.0, 4.2, 4.2), s1=4.2, amp=0.30, s2=16.0, t_lo=0.45, t_hi=0.80, fade_start=0.14, tail_pow=2.2, edge_pow=2.65)
     return {
-        "current_surge_rail1": _build_current_surge("Mat_Rail_CurrentSurgeR1", rail_r, (0.00, 0.50, 1.0, 1.0), CYAN_PULSE, default_str=7.2),
-        "current_surge_rail2": _build_current_surge("Mat_Rail_CurrentSurgeR2", rail_r, (0.00, 0.44, 1.0, 1.0), CYAN_ELECTRIC, default_str=6.8),
+        "current_surge_rail1": _build_current_surge("Mat_Rail_CurrentSurgeR1", rail_r, (0.00, 0.56, 1.0, 1.0), CYAN_PULSE, default_str=8.2),
+        "current_surge_rail2": _build_current_surge("Mat_Rail_CurrentSurgeR2", rail_r, (0.00, 0.48, 1.0, 1.0), CYAN_ELECTRIC, default_str=7.8),
         "armature_plasma_arc": _build_armature_plasma_arc(rail_r),
         "bfield_ring_glow": _build_bfield_rings(rail_r),
         "lorentz_force_chevron": _build_lorentz_chevrons(rail_r),
-        "mach7_plasma_plume": _build_mach7_plasma_plume(plume_r),
-        "mach7_plasma_core": _build_mach7_plasma_core(plume_r),
-        "mach7_shock_envelope": _build_mach7_shock_envelope(plume_r),
-        "armor_spall_plume": _build_armor_spall_plume(tgt_r),
+        "mach7_plasma_throat": _build_feathered_additive("Mat_Rail_Mach7PlasmaThroat", plume_r, col_a=(0.20, 0.82, 1.0, 1.0), col_b=(0.94, 0.99, 1.0, 1.0), val_name="Throat_Strength", default_val=12.5, vec_scale=(2.4, 3.8, 3.8), s1=4.2, amp=0.18, s2=14.0, ramp_in=0.04, fade_start=0.22, tail_pow=1.85, edge_pow=2.0, t_min=0.28),
+        "mach7_plasma_core": _build_feathered_additive("Mat_Rail_Mach7PlasmaCore", plume_r, col_a=(1.00, 0.66, 0.035, 1.0), col_b=(1.00, 0.94, 0.50, 1.0), val_name="Core_Strength", default_val=12.8, vec_scale=(1.8, 3.2, 3.2), s1=3.8, amp=0.20, s2=13.5, ramp_in=0.04, fade_start=0.24, tail_pow=1.80, edge_pow=2.1, t_min=0.20),
+        "muzzle_torch_throat": _build_muzzle_torch_mat("Mat_Rail_MuzzleTorchThroat", plume_r, col_a=(0.18, 0.84, 1.00, 1.0), col_b=(1.00, 0.95, 0.72, 1.0), em_lo=11.0, em_hi=15.8, val_name="Torch_Throat_Str", default_val=1.0, vec_scale=(2.2, 4.2, 4.2), s1=4.0, amp=0.22, s2=14.5, t_lo=0.28, t_hi=0.76, fade_start=0.14, tail_pow=2.1, edge_pow=2.3),
+        "muzzle_torch_core": _build_muzzle_torch_mat("Mat_Rail_MuzzleTorchCore", plume_r, col_a=(1.00, 0.48, 0.015, 1.0), col_b=(1.00, 0.88, 0.34, 1.0), em_lo=8.5, em_hi=14.2, val_name="Torch_Core_Str", default_val=1.0, vec_scale=(1.6, 3.6, 3.6), s1=3.8, amp=0.24, s2=14.0, t_lo=0.33, t_hi=0.78, fade_start=0.18, tail_pow=2.0, edge_pow=2.3),
+        "muzzle_torch_fire": _build_muzzle_torch_mat("Mat_Rail_MuzzleTorchFire", plume_r, col_a=(1.00, 0.36, 0.008, 1.0), col_b=(1.00, 0.68, 0.035, 1.0), em_lo=5.5, em_hi=12.4, val_name="Torch_Fire_Str", default_val=1.0, vec_scale=(1.8, 3.8, 3.8), s1=3.6, amp=0.28, s2=14.5, t_lo=0.38, t_hi=0.78, fade_start=0.16, tail_pow=2.0, edge_pow=2.3),
+        "muzzle_torch_wisps": torch_wisps,
+        "muzzle_precharge_glow": _build_feathered_additive("Mat_Rail_MuzzlePreCharge", rail_r, col_a=(0.04, 0.54, 1.0, 1.0), col_b=(0.64, 0.95, 1.0, 1.0), val_name="PreCharge_Strength", default_val=7.2, vec_scale=(3.2, 6.0, 6.0), s1=4.5, amp=0.22, s2=14.0, ramp_in=0.14, fade_start=0.45, tail_pow=1.50, edge_pow=1.75, t_min=0.18),
+        "dart_slipstream": _build_feathered_additive("Mat_Rail_DartSlipstream", plume_r, col_a=(1.00, 0.36, 0.008, 1.0), col_b=(1.00, 0.72, 0.05, 1.0), val_name="Slipstream_Strength", default_val=10.5, vec_scale=(1.6, 3.6, 3.6), s1=3.4, amp=0.16, s2=12.0, ramp_in=0.05, fade_start=0.22, tail_pow=1.75, edge_pow=2.1, t_min=0.12),
+        "mach7_plasma_plume": _build_agx_fire_soot("Mat_Rail_Mach7PlasmaPlume", plume_r, col_a=(1.00, 0.36, 0.008, 1.0), col_b=(1.00, 0.68, 0.035, 1.0), soot_rgba=(0.018, 0.012, 0.009, 1.0), soot_cut=0.44, em_lo=7.5, em_hi=12.5, val_name="Plume_Intensity", default_val=1.0, vec_scale=(1.2, 2.8, 2.8), turb_s2=11.5),
+        "mach7_shock_envelope": torch_wisps,
+        "armor_spall_plume": _build_agx_fire_soot("Mat_Rail_ArmorSpallPlume", tgt_r, col_a=(1.00, 0.30, 0.005, 1.0), col_b=(1.00, 0.66, 0.032, 1.0), soot_rgba=(0.014, 0.013, 0.014, 1.0), soot_cut=0.42, em_lo=8.5, em_hi=13.0, val_name="Spall_Plume_Str", default_val=1.0, vec_scale=(1.6, 3.2, 3.2), turb_s2=13.0, fade_start=0.20, tail_pow=1.80),
         "rail_contact_trail": _build_rail_contact_trail(rail_r),
-        "dart_slipstream": _build_dart_slipstream(plume_r),
         "muzzle_copper_arc": _build_muzzle_copper_arc(plume_r),
         "armor_spall_sparks": _build_armor_spall_sparks(tgt_r),
         "armor_melted_rim": _build_armor_melted_rim(tgt_r),
-        "capacitor_charge_glow": _build_simple_glow("Mat_Rail_CapacitorGlow", (0.00, 0.56, 1.0, 1.0), "Cap_Glow_Strength", 5.8),
-        "contactor_spark": _build_simple_glow("Mat_Rail_ContactorSpark", CYAN_ELECTRIC, "Contactor_Arc_Strength", 9.0),
-        "worklamp_glow": _build_simple_glow("Mat_Rail_WorklampGlow", (1.0, 0.74, 0.40, 1.0), "Worklamp_Strength", 10.0),
+        "capacitor_charge_glow": _build_simple_glow("Mat_Rail_CapacitorGlow", (0.04, 0.68, 1.0, 1.0), "Cap_Glow_Strength", 2.8),
+        "contactor_spark": _build_simple_glow("Mat_Rail_ContactorSpark", (0.72, 0.96, 1.0, 1.0), "Contactor_Arc_Strength", 10.5),
+        "worklamp_glow": _build_simple_glow("Mat_Rail_WorklampGlow", (1.0, 0.78, 0.46, 1.0), "Worklamp_Strength", 8.5),
         "stencil_brand": _build_stencil_brand(),
     }

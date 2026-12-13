@@ -336,9 +336,12 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
         "macro_fill": _create_light(col, "Light_Smoke_Macro_Fill", "AREA", (0.65, -0.95, 0.55), (0.0, 0.0, 0.075), 32.0, (1.0, 0.97, 0.92), 0.70, 90.0, visible_glossy=True),
         "pad_bounce": _create_light(col, "Light_Smoke_Concrete_Bounce", "AREA", (-1.10, -1.80, 0.35), (0.0, 0.0, 0.14), 14.0, (1.0, 0.94, 0.84), 2.00, 118.0, visible_glossy=False),
         "wall_fill": _create_light(col, "Light_Smoke_Wall_Fill", "AREA", (2.80, -3.60, 2.80), (0.0, 1.20, 0.95), 38.0, (0.96, 0.98, 1.0), 2.60, 112.0, visible_glossy=False),
+        "b4_hero_key": _create_light(col, "Light_Smoke_Beat4_HeroKey", "AREA", (0.58, -0.92, 0.48), (0.02, -0.02, 0.065), 0.0, (1.0, 0.97, 0.91), 0.68, 84.0, visible_glossy=True),
     }
-    mf_d = lights["macro_fill"].data
+    mf_d, b4_d = lights["macro_fill"].data, lights["b4_hero_key"].data
     for f_k, en in ((1, 32.0), (1240, 32.0), (1265, 0.0), (1266, 0.0), (C.TOTAL_FRAMES, 0.0)):
         mf_d.energy = en; mf_d.keyframe_insert("energy", frame=f_k)
+    for f_k, en in ((1, 0.0), (1265, 0.0), (1266, 30.0), (C.TOTAL_FRAMES, 30.0)):
+        b4_d.energy = en; b4_d.keyframe_insert("energy", frame=f_k)
     print(f"[Env] Mode C Sunlit Proving Yard ready: 4K kloofendal HDRI + 0.8deg Front-3/4 Sun + pad/berm + {sum(len(v) for v in props.values())} props + {len(lights)} lights", flush=True)
     return {"world": world, "concrete_pad": pad, "perimeter_berm": berm, "props": props, "lights": lights, "anchors": PROVING_YARD_ANCHORS}

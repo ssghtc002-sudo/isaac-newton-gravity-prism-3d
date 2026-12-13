@@ -48,59 +48,61 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 
 def _snag_macro_pose(ff: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float]:
     hx, _, _ = C.tailhook_world_tip(ff)
-    loc_m = (hx + 1.45, -5.95, 0.70)
-    tgt_m = (hx + 0.45, 0.0, 0.40)
-    # High rear-3/4 (~35deg elevation) looking forward along deck centerline showing FULL 5.45m Wire #3 V-bow!
+    # Forward-starboard macro angle so braided steel cable wraps J-hook and continues unbroken to BOTH left & right edges!
+    loc_m = (hx + 3.35, -4.85, 1.08)
+    tgt_m = (hx + 0.40, 0.0, 0.34)
+    # High rear-3/4 (~35deg elevation) looking forward along deck centerline showing FULL 5.0m Wire #3 V-bow + starboard CVN-68 island!
     u_v = C.smoothstep(1300.0, 1410.0, ff)
-    loc_v = (C.lerp(-1.0, -0.5, u_v), C.lerp(-5.2, -5.0, u_v), C.lerp(20.4, 20.6, u_v))
+    loc_v = (C.lerp(-1.5, -1.0, u_v), C.lerp(-6.6, -6.4, u_v), C.lerp(20.4, 20.6, u_v))
     tgt_v = (C.lerp(28.5, 30.8, u_v), 0.0, 0.45)
     if ff <= 1228.0:
-        return loc_m, tgt_m, 35.6, 3.9
+        return loc_m, tgt_m, 34.5, 4.2
     u_cr = C.smoothstep(1228.0, 1300.0, ff)
-    # Sweep outside starboard (-Y) as camera cranes up behind Wire #3 to keep sightline 100% clear
     arc_y = -6.5 * math.sin(math.pi * u_cr)
     loc = (C.lerp(loc_m[0], loc_v[0], u_cr), C.lerp(loc_m[1], loc_v[1], u_cr) + arc_y, C.lerp(loc_m[2], loc_v[2], u_cr))
     tgt = C.lerp3(tgt_m, tgt_v, u_cr)
-    return loc, tgt, C.lerp(35.6, 19.6 - 0.4 * u_v, u_cr), C.lerp(3.9, 5.6, u_cr)
+    return loc, tgt, C.lerp(34.5, 19.6 - 0.4 * u_v, u_cr), C.lerp(4.2, 5.6, u_cr)
 
 
 def _xray_oblique_pose(ff: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float]:
-    u = C.smoothstep(1465.0, 1705.0, ff)
-    loc = (C.lerp(10.2, 8.8, u), C.lerp(-4.9, -4.5, u), C.lerp(8.55, 8.65, u))
+    u = C.smoothstep(1465.0, 1728.0, ff)
+    loc = (C.lerp(10.2, 8.6, u), C.lerp(-4.9, -4.45, u), C.lerp(8.55, 8.68, u))
     tgt = (C.lerp(26.2, 26.4, u), 0.0, C.lerp(-3.85, -3.80, u))
     return loc, tgt, C.lerp(24.8, 24.2, u), 5.8
 
 
 def _dead_stop_pose(ff: float) -> tuple[tuple[float, float, float], tuple[float, float, float], float, float]:
-    u = C.smoothstep(1775.0, 2040.0, ff)
-    loc = (C.lerp(107.6, 108.4, u), C.lerp(-19.8, -19.6, u), C.lerp(3.25, 3.15, u))
-    tgt = (C.lerp(128.4, 128.8, u), 0.6, C.lerp(1.18, 1.15, u))
-    return loc, tgt, C.lerp(29.2, 29.6, u), C.lerp(3.0, 2.9, u)
+    # Port-side (+Y) deck-edge payoff looking starboard (-Y) across stopped jet & full CVN-68 island mast (NDC Y <= 0.89)
+    u = C.smoothstep(1729.0, 2040.0, ff)
+    jx = C.jet_pose(ff)["x"]
+    loc = (jx - 21.8 + C.lerp(0.0, 0.5, u), C.lerp(14.3, 14.1, u), C.lerp(2.68, 2.60, u))
+    tgt = (jx - 0.5 + C.lerp(0.0, 0.3, u), -0.6, C.lerp(3.30, 3.22, u))
+    return loc, tgt, C.lerp(26.0, 26.5, u), C.lerp(3.6, 3.5, u)
 
 
 def effective_camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 cinema camera pose: grounded front-3/4 stern approach -> tight tire+hook macro (f=336) -> AB surge -> unbroken crane."""
+    """9:16 cinema camera pose: grounded front-3/4 stern approach -> elevated inboard tire/hook slam -> AB surge -> crane -> port payoff."""
     ff = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
     base = C.camera_pose_at(ff)
     roll = float(base["roll_deg"])
 
-    # Shot 1 & 2 (1..1188): Grounded front-3/4 stern approach -> tight crushing-tire+oleo+HOOK-3 macro -> AB surge & Wire #1 skip
+    # Shot 1 & 2 (1..1188): Front-3/4 stern approach -> elevated inboard tire/oleo/HOOK-3 (zero bottom white stripe!) -> AB surge & Wire #1
     if ff <= 1188.0:
         a0, a1 = C.hero_aabb_at(ff)
         cx, cz = 0.5 * (a0[0] + a1[0]), 0.5 * (a0[2] + a1[2])
         u12 = C.smoothstep(196.0, 275.0, ff)
         u23 = C.smoothstep(465.0, 560.0, ff)
         u34 = C.smoothstep(820.0, 960.0, ff)
-        cam_dx = C.lerp(C.lerp(C.lerp(27.2, 3.4, u12), -1.8, u23), 1.4, u34)
-        cam_y = C.lerp(C.lerp(C.lerp(-10.4, -12.6, u12), -15.2, u23), -11.2, u34) - 3.8 * math.sin(math.pi * u12)
-        cam_z = C.lerp(C.lerp(C.lerp(4.25, 0.84, u12), 1.15, u23), 0.88, u34)
-        lens = C.lerp(C.lerp(C.lerp(37.5, 29.5, u12), 27.5, u23), 30.0, u34)
-        fstop = C.lerp(C.lerp(C.lerp(4.8, 4.2, u12), 4.2, u23), 4.0, u34)
-        tgt_dz = C.lerp(-0.62, -0.06, u12)
+        cam_dx = C.lerp(C.lerp(C.lerp(27.2, 3.2, u12), -1.8, u23), 1.4, u34)
+        cam_y = C.lerp(C.lerp(C.lerp(-10.4, -10.35, u12), -15.0, u23), -11.2, u34) - 3.6 * math.sin(math.pi * u12)
+        cam_z = C.lerp(C.lerp(C.lerp(4.25, 1.56, u12), 1.20, u23), 0.96, u34)
+        lens = C.lerp(C.lerp(C.lerp(37.5, 22.8, u12), 27.5, u23), 30.0, u34)
+        fstop = C.lerp(C.lerp(C.lerp(4.8, 4.4, u12), 4.2, u23), 4.0, u34)
+        tgt_dz = C.lerp(-0.62, -0.02, u12)
         tgt = (cx + C.lerp(1.0, 0.0, u12), 0.0, max(0.55, cz + tgt_dz))
         return {"subshot": base["subshot"], "loc": (cx + cam_dx, cam_y, cam_z), "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
-    # Shot 3->4->5 UNBROKEN CONTINUOUS TAKE (1189..2040): Wire #3 macro -> 35deg V-bow -> 36deg X-ray deck -> 320-ft stop
+    # Shot 3->4 CONTINUOUS TAKE (1189..1728): Wire #3 Macro -> 35deg V-Bow -> Open X-Ray Mk 7 Bay
     if ff <= 1410.0:
         loc, tgt, lens, fstop = _snag_macro_pose(ff)
     elif ff < 1465.0:
@@ -111,19 +113,10 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
         loc = (C.lerp(l0[0], l1[0], u), C.lerp(l0[1], l1[1], u) + arc_y, C.lerp(l0[2], l1[2], u))
         tgt = C.lerp3(t0, t1, u)
         lens, fstop = C.lerp(ln0, ln1, u), C.lerp(fs0, fs1, u)
-    elif ff <= 1705.0:
+    elif ff <= 1728.0:
         loc, tgt, lens, fstop = _xray_oblique_pose(ff)
-    elif ff < 1775.0:
-        u = C.smoothstep(1705.0, 1775.0, ff)
-        l0, t0, ln0, fs0 = _xray_oblique_pose(1705.0)
-        l1, t1, ln1, fs1 = _dead_stop_pose(1775.0)
-        a0, a1 = C.hero_aabb_at(ff)
-        hc = (0.5 * (a0[0] + a1[0]), 0.0, 0.5 * (a0[2] + a1[2]))
-        s_arc = math.sin(math.pi * u)
-        loc = (hc[0] + C.lerp(l0[0] - t0[0], l1[0] - t1[0], u), C.lerp(l0[1], l1[1], u) - 10.5 * s_arc, C.lerp(l0[2], l1[2], u) + 1.8 * s_arc)
-        tgt = C.lerp3(C.lerp3(t0, t1, u), hc, s_arc)
-        lens, fstop = C.lerp(ln0, ln1, u) - 2.6 * s_arc, C.lerp(fs0, fs1, u)
     else:
+        # Shot 5 (1729..2040): Port-Side (+Y) Heroic Payoff Looking Starboard (-Y) at Stopped Jet & CVN-68 Island
         loc, tgt, lens, fstop = _dead_stop_pose(ff)
     return {"subshot": base["subshot"], "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 

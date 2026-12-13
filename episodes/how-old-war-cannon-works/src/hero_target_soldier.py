@@ -1,4 +1,4 @@
-"""hero_target_soldier.py — Real MPFB2 Redcoat Soldier, Deck-Grounded Boots & Shock Recoil Rig (<= 160 lines)."""
+"""hero_target_soldier.py — Real MPFB2 Redcoat Soldier, Closed-Loop Dual-Boot Deck Grounding & Shock Recoil Rig (<= 275 lines)."""
 from __future__ import annotations
 
 import math
@@ -10,6 +10,7 @@ from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
 import cannon_contract as C
 import hero_target_gear as TGEAR
+import hero_target_lookdev as TLOOK
 import mpfb_characters as mc
 import studio_animation as SA
 import studio_rig_ik as rig_ik
@@ -22,17 +23,24 @@ def _bone_world(rig: Any, name: str, tail: bool = False) -> Vector | None:
     return (rig.matrix_world @ (pb.tail if tail else pb.head)) if pb else None
 
 
-def _eval_mesh_min_z(obj: Any) -> float | None:
+def _eval_boot_side_min_z(boot_meshes: list[tuple[Any, list[int]]]) -> float | None:
+    """Exact evaluated world minimum Z across specified side vertices of shoes + stacked boot soles."""
     deps = bpy.context.evaluated_depsgraph_get()
-    eo = obj.evaluated_get(deps)
-    me = eo.to_mesh()
-    if not me.vertices:
+    best: float | None = None
+    for obj, v_idxs in boot_meshes:
+        if obj is None or not v_idxs:
+            continue
+        eo = obj.evaluated_get(deps)
+        me = eo.to_mesh()
+        if me.vertices:
+            mw = eo.matrix_world
+            n_v = len(me.vertices)
+            zs = [(mw @ me.vertices[i].co).z for i in v_idxs if i < n_v]
+            if zs:
+                mz = min(zs)
+                best = mz if best is None else min(best, mz)
         eo.to_mesh_clear()
-        return None
-    mw = eo.matrix_world
-    min_z = min((mw @ v.co).z for v in me.vertices)
-    eo.to_mesh_clear()
-    return float(min_z)
+    return best
 
 
 def _load_packed_redcoat_rig(col: Any) -> dict[str, Any]:
@@ -57,51 +65,111 @@ def _load_packed_redcoat_rig(col: Any) -> dict[str, Any]:
     return {"rig": rig, "body": body, "equipped": equipped}
 
 
-def _pose_redcoat_frame(rig: Any, f: int | None, base_loc: Vector, base_rot_z: float, eval_f: float | None = None) -> None:
-    """Guard stance -> grounded wide-eyed shock recoil -> backward tumble (clean sleeves, grounded boots)."""
+def _apply_leg_pose(
+    rig: Any, panic: float, imp: float, late_fall: float, pitch_eff: float, f: int | None,
+    adj_r: float = 0.0, adj_l: float = 0.0,
+) -> None:
+    """Apply grounded stagger leg angles with closed-loop grounding offset & flat world-horizontal sole leveling."""
+    # Left trailing leg (viewer-right): planted flat on oak deck planks
+    ul_l = -4.0 * panic + 10.0 * imp - 22.0 * late_fall - 0.30 * adj_l
+    ll_l = max(2.0, 8.0 * panic + 24.0 * imp - 0.85 * adj_l)
+    ft_l = -(ul_l + ll_l) + 0.90 * pitch_eff
+    mc.set_bone_char_rot(rig, "upperleg01.L", ul_l, 5.0 + 7.0 * imp, 4.0 + 4.0 * imp, frame=f)
+    mc.set_bone_char_rot(rig, "lowerleg01.L", ll_l, 0.0, 0.0, frame=f)
+    mc.set_bone_char_rot(rig, "foot.L", ft_l, 0.0, 0.0, frame=f)
+
+    # Right leading leg (viewer-left): athletic bend with sole leveled flat onto Z = TARGET_DECK_Z!
+    ul_r = -6.0 * panic - 18.0 * imp + 0.85 * adj_r
+    ll_r = max(2.0, 12.0 * panic + 28.0 * imp - 0.80 * adj_r)
+    ft_r = -(ul_r + ll_r) + 0.90 * pitch_eff
+    mc.set_bone_char_rot(rig, "upperleg01.R", ul_r, -(4.0 + 8.0 * imp), -(4.0 + 5.0 * imp), frame=f)
+    mc.set_bone_char_rot(rig, "lowerleg01.R", ll_r, 0.0, 0.0, frame=f)
+    mc.set_bone_char_rot(rig, "foot.R", ft_r, 0.0, 0.0, frame=f)
+
+
+def _pose_redcoat_frame(rig: Any, f: int | None, base_loc: Vector, base_rot_z: float, eval_f: float | None = None) -> tuple[float, float, float, float]:
+    """Grounded dynamic asymmetric impact recoil: BOTH boots locked to deck planks, twisted C-arch torso, shield/fling arms."""
     ff = float(eval_f if eval_f is not None else (f if f is not None else 1100))
     t = (ff - 1.0) / float(C.FPS)
     rd = C.target_ragdoll_state(ff)
     panic, imp = rd["panic"], rd["impact"]
     breath = math.sin(t * 2.8) * 0.6
+    late_fall = C.smoothstep(1244.0, 1266.0, ff)
+    pitch_eff = rd["pitch_deg"] * (0.42 + 0.58 * late_fall)
+    dz_eff = rd["dz"] * late_fall
 
-    rig.location = base_loc + Vector((rd["dx"], rd["dy"], rd["dz"]))
-    rig.rotation_euler = Euler((math.radians(rd["pitch_deg"] * 0.14), math.radians(rd["pitch_deg"]), base_rot_z + math.radians(rd["yaw_deg"])), "XYZ")
+    rig.location = base_loc + Vector((rd["dx"] * 0.88, rd["dy"] * 0.6, dz_eff))
+    rig.rotation_euler = Euler((math.radians(pitch_eff * 0.12), math.radians(pitch_eff), base_rot_z + math.radians(rd["yaw_deg"] * 0.85)), "XYZ")
     if f is not None:
         rig.keyframe_insert("location", frame=f)
         rig.keyframe_insert("rotation_euler", frame=f)
 
-    for b, w_p, w_i in (("spine05", -2.0, -5.5), ("spine04", -2.5, -6.0), ("spine03", -3.0, -6.5), ("spine02", -2.5, -5.5), ("spine01", -2.0, -4.5)):
-        mc.set_bone_char_rot(rig, b, w_p * panic + w_i * imp + breath * 0.3, 0.0, 0.0, frame=f)
-    mc.set_bone_char_rot(rig, "neck01", -4.0 * panic - 8.5 * imp, 0.0, 4.0 * imp, frame=f)
-    mc.set_bone_char_rot(rig, "head", -3.0 * panic - 10.0 * imp, 0.0, 10.0 * imp + 4.0 * panic * math.sin(t * 12.0), frame=f)
+    # Dynamic twisted C-curve spine recoiling away from the incoming cannonball blast
+    for b, w_p, w_i, tw_i in (
+        ("spine05", -2.0, -5.0, 4.0), ("spine04", -2.5, -6.5, 5.5), ("spine03", -3.0, -7.5, 6.5),
+        ("spine02", -2.5, -6.0, 5.0), ("spine01", -2.0, -4.5, 3.5),
+    ):
+        mc.set_bone_char_rot(rig, b, w_p * panic + w_i * imp + breath * 0.3, 2.2 * imp, tw_i * imp, frame=f)
+    mc.set_bone_char_rot(rig, "neck01", -3.5 * panic - 7.5 * imp, 3.0 * imp, 8.0 * imp, frame=f)
+    mc.set_bone_char_rot(rig, "head", -2.5 * panic - 9.0 * imp, 4.0 * imp, 12.0 * imp + 3.0 * panic * math.sin(t * 10.0), frame=f)
 
-    flail = math.sin(t * 22.0) * 14.0 * imp
-    ua_l = (C.lerp(16.0, -34.0, panic) - 10.0 * imp + flail * 0.3, C.lerp(14.0, 46.0, panic) + 14.0 * imp, C.lerp(-4.0, -8.0, panic))
-    la_l = (C.lerp(-22.0, -36.0, panic) + 12.0 * imp, 8.0, -6.0)
-    ua_r = (C.lerp(16.0, -14.0, panic) + 14.0 * imp - flail * 0.3, -(C.lerp(14.0, 42.0, panic) + 16.0 * imp), C.lerp(4.0, 8.0, panic))
-    la_r = (C.lerp(-22.0, -30.0, panic) + 10.0 * imp, -8.0, 6.0)
-    mc.apply_arm_with_clavicle(rig, "L", ua_l, la_l, frame=f)
+    # Clean athletic defensive arms (ZERO torso/waist clipping!)
+    ua_r = (C.lerp(8.0, -48.0, panic) - 24.0 * imp, C.lerp(-14.0, 4.0, panic) + 6.0 * imp, C.lerp(4.0, 14.0, panic) + 12.0 * imp)
+    la_r = (C.lerp(-14.0, -34.0, panic) - 24.0 * imp, -16.0 * imp, 22.0 * imp)
+    ua_l = (C.lerp(8.0, 10.0, panic) + 14.0 * imp, C.lerp(18.0, -20.0, panic) - 18.0 * imp, C.lerp(-4.0, 8.0, panic) + 10.0 * imp)
+    la_l = (C.lerp(-14.0, -20.0, panic) - 16.0 * imp, -8.0 * imp, 14.0 * imp)
     mc.apply_arm_with_clavicle(rig, "R", ua_r, la_r, frame=f)
+    mc.apply_arm_with_clavicle(rig, "L", ua_l, la_l, frame=f)
     for su in ("l", "r"):
         mc.apply_hand_gesture(rig, su, "shock" if panic > 0.3 else "relaxed", frame=f)
 
-    # Planted boots through panic (zero knee-drop sinking), dynamic backward kick after impact
-    kick = math.sin(t * 22.0) * 18.0 * imp
-    for su, sgn in (("L", 1.0), ("R", -1.0)):
-        mc.set_bone_char_rot(rig, f"upperleg01.{su}", -1.5 * panic - 38.0 * imp + sgn * kick, sgn * (4.0 + 12.0 * imp), sgn * 5.0, frame=f)
-        mc.set_bone_char_rot(rig, f"lowerleg01.{su}", 3.0 * panic + 32.0 * imp - sgn * kick * 0.5, 0.0, 0.0, frame=f)
-        mc.set_bone_char_rot(rig, f"foot.{su}", -1.5 * panic - 12.0 * imp, 0.0, 0.0, frame=f)
+    _apply_leg_pose(rig, panic, imp, late_fall, pitch_eff, f)
 
-    jaw = min(9.6, 0.6 + 9.0 * panic)
+    # Wincing/flinching impact expression
+    jaw = min(7.2, 0.6 + 6.8 * panic - 1.2 * imp)
+    brow_l = 0.55 * panic * (1.0 - imp) - 0.92 * imp
     mc.apply_facial_acting(
-        rig, t, frame=f, jaw_open_deg=jaw, brow_lift=0.10 + 0.85 * panic,
-        smile=0.0, blink_period=5.5, blink_phase=0.8, eye_yaw_deg=-10.0 * panic, eye_pitch_deg=2.0 * imp,
+        rig, t, frame=f, jaw_open_deg=jaw, brow_lift=brow_l,
+        smile=0.0, blink_period=5.5, blink_phase=0.8, eye_yaw_deg=-10.0 * panic, eye_pitch_deg=3.0 * imp,
     )
-    if panic > 0.15:
-        for su in ("L", "R"):
-            mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -6.8 * panic, 0.0, 0.0, frame=f)
-            mc.set_bone_char_rot(rig, f"orbicularis04.{su}", -2.2 * panic, 0.0, 0.0, frame=f)
+    if imp > 0.05:
+        mc.set_bone_char_rot(rig, "orbicularis03.L", 14.5 * imp, 0.0, 0.0, frame=f)
+        mc.set_bone_char_rot(rig, "orbicularis03.R", 18.5 * imp, 0.0, 0.0, frame=f)
+        for su, sgn in (("L", 1.0), ("R", -1.0)):
+            mc.set_bone_char_loc(rig, f"orbicularis04.{su}", 0.0, 0.0, 0.0022 * imp, frame=f)
+            mc.set_bone_char_loc(rig, f"levator05.{su}", sgn * 0.0012 * imp, -0.0010 * imp, 0.0028 * imp, frame=f)
+            mc.set_bone_char_loc(rig, f"risorius03.{su}", sgn * 0.0038 * imp, 0.0018 * imp, -0.0014 * imp, frame=f)
+    return panic, imp, late_fall, pitch_eff
+
+
+def _ground_both_boots(
+    rig: Any, fi: int, panic: float, imp: float, late_fall: float, pitch_eff: float,
+    left_boots: list[tuple[Any, list[int]]], right_boots: list[tuple[Any, list[int]]],
+) -> None:
+    """Closed-loop dual-boot deck solver: locks BOTH viewer-left (R) and viewer-right (L) boots onto Z = TARGET_DECK_Z."""
+    adj_r, adj_l = 0.0, 0.0
+    for _ in range(8):
+        bpy.context.view_layer.update()
+        zl = _eval_boot_side_min_z(left_boots)
+        zr = _eval_boot_side_min_z(right_boots)
+        if zl is None or zr is None:
+            break
+        rig.location.z += C.TARGET_DECK_Z - min(zl, zr)
+        diff = zr - zl  # Positive -> viewer-left (R) boot is floating higher than L!
+        if abs(diff) <= 0.0012:
+            break
+        if diff > 0.0:
+            adj_r = max(-18.0, min(34.0, adj_r + diff * 155.0))
+        else:
+            adj_l = max(-18.0, min(34.0, adj_l + (-diff) * 155.0))
+        _apply_leg_pose(rig, panic, imp, late_fall, pitch_eff, None, adj_r=adj_r, adj_l=adj_l)
+    bpy.context.view_layer.update()
+    zl = _eval_boot_side_min_z(left_boots)
+    zr = _eval_boot_side_min_z(right_boots)
+    if zl is not None and zr is not None:
+        rig.location.z += C.TARGET_DECK_Z - min(zl, zr)
+    _apply_leg_pose(rig, panic, imp, late_fall, pitch_eff, fi, adj_r=adj_r, adj_l=adj_l)
+    rig.keyframe_insert("location", frame=fi)
 
 
 def _area_light(
@@ -123,7 +191,7 @@ def _area_light(
 
 
 def _enhance_eyes(equipped: dict[str, Any], col: Any, root: Any) -> dict[str, Any]:
-    """Shadow-free photoreal eyes, warm ivory sclera (0.95,0.92,0.89), natural catchlight & impact rim light."""
+    """Shadow-free photoreal eyes, warm ivory sclera (0.95,0.92,0.89), natural catchlight & subtle dark-iron rim."""
     for key in ("Eyes", "Eyelashes", "Eyebrows", "Beard"):
         if equipped.get(key) is not None:
             equipped[key].visible_shadow = False
@@ -143,13 +211,26 @@ def _enhance_eyes(equipped: dict[str, Any], col: Any, root: Any) -> dict[str, An
                 inner_bsdf = n.node_tree.nodes.get("Principled BSDF")
                 if inner_bsdf and "Emission Strength" in inner_bsdf.inputs:
                     inner_bsdf.inputs["Emission Strength"].default_value = 0.025
-    lo = _area_light("Target_Eye_Catchlight", Vector((C.TARGET_X - 0.55, -0.58, C.BORE_Z + 0.30)), Vector((C.TARGET_X + 0.08, -0.06, C.BORE_Z + 0.06)), 0.42, 56.0, (1.0, 0.96, 0.92), 0.14, 1.75, col, root, (1100, C.TOTAL_FRAMES))
-    lbo = _area_light("Light_Impact_BallRim", Vector((C.TARGET_X - 0.35, 0.55, C.BORE_Z + 0.65)), Vector((C.TARGET_X - 0.10, -0.15, C.BORE_Z + 0.16)), 0.55, 65.0, (1.0, 0.92, 0.78), 0.20, 2.10, col, root, (1215, 1270))
+    lo = _area_light("Target_Eye_Catchlight", Vector((C.TARGET_X - 0.55, -0.58, C.BORE_Z + 0.30)), Vector((C.TARGET_X + 0.08, -0.06, C.BORE_Z + 0.06)), 0.42, 54.0, (1.0, 0.96, 0.92), 0.14, 1.65, col, root, (1100, C.TOTAL_FRAMES))
+    # Dedicated tight upper-right sky-lit SPOT rim light aimed exclusively at cannonball inside breach (f=1222..1260)
+    sd = bpy.data.lights.new("Light_Impact_BallRim", type="SPOT")
+    sd.energy, sd.color, sd.shadow_soft_size = 165.0, (0.86, 0.94, 1.0), 0.10
+    sd.spot_size, sd.spot_blend = math.radians(26.0), 0.42
+    if hasattr(sd, "diffuse_factor"):
+        sd.diffuse_factor = 0.30
+    if hasattr(sd, "specular_factor"):
+        sd.specular_factor = 3.20
+    lbo = bpy.data.objects.new("Light_Impact_BallRim", sd)
+    s_loc, s_tgt = Vector((C.TARGET_X + 0.36, -0.12, 1.34)), Vector((C.TARGET_X - 0.12, 0.35, 0.76))
+    lbo.location, lbo.visible_camera = s_loc, False
+    lbo.rotation_euler = (s_tgt - s_loc).to_track_quat("-Z", "Y").to_euler()
+    TGEAR.link_obj(col, lbo, root)
+    SA.keyframe_visibility(lbo, [(1222, 1260)], total_frames=C.TOTAL_FRAMES)
     return {"catchlight": lo, "ball_rim": lbo}
 
 
 def build_target_redcoat_soldier(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Spawn enemy warship gun-deck + 1776 crimson-scarlet Redcoat with grounded boots, flush cross-belts & gaiters."""
+    """Spawn enemy warship gun-deck + 2K PBR 1776 crimson wool Redcoat with BOTH boots deck-grounded & 3D hair."""
     import hero_target_deck as TDECK
 
     env_root = local_roots.get("env")
@@ -160,18 +241,37 @@ def build_target_redcoat_soldier(col: Any, mats: dict[str, Any], local_roots: di
     rig.location = Vector((C.TARGET_X, C.TARGET_Y, C.TARGET_DECK_Z))
     rig.rotation_euler = Euler((0.0, 0.0, math.radians(-68.0)), "XYZ")
     rig_ik.force_rigify_fk_arms(rig)
-    TGEAR.warm_grade_skin(body, env_root)
+    TLOOK.warm_grade_skin(body, env_root, rig=rig)
     rig_ik.apply_underclothes_shrink(body, strength=-0.011)
 
-    TGEAR.override_garment_mat(equipped.get("Shirt"), (0.24, 0.015, 0.013), 0.84, 0.45, env_root, spec=0.10, sheen_tint=(0.24, 0.025, 0.020))
-    TGEAR.override_garment_mat(equipped.get("Pants"), (0.76, 0.72, 0.62), 0.84, 0.30, env_root, spec=0.12)
-    TGEAR.override_garment_mat(equipped.get("Shoes"), (0.020, 0.011, 0.007), 0.40, 0.05, env_root, spec=0.34)
-    TGEAR.override_garment_mat(equipped.get("Hair"), (0.028, 0.016, 0.009), 0.64, 0.04, env_root, spec=0.10)
-    TGEAR.override_garment_mat(equipped.get("Eyebrows"), (0.022, 0.013, 0.008), 0.70, 0.02, env_root, spec=0.06)
-    harness, plate = TGEAR.build_fitted_redcoat_harness(col, rig, equipped["Shirt"], mats)
-    gaiters = TGEAR.build_rigged_leather_gaiters(col, rig, equipped["Pants"], mats)
+    # Real 2K woven crimson wool (+ SUBSURF lvl 1 + CoatSoot upper chest/shoulders), oatmeal breeches, boots & 3D hair
+    shirt_obj = equipped.get("Shirt")
+    TLOOK.assign_pbr_mat(shirt_obj, mats["redcoat_wool"])
+    TLOOK.paint_coat_battle_soot(shirt_obj)
+    if shirt_obj is not None and hasattr(shirt_obj, "modifiers"):
+        sub_c = shirt_obj.modifiers.new("Coat_SmoothSubsurf", type="SUBSURF")
+        sub_c.levels, sub_c.render_levels = 1, 1
+        if shirt_obj.data.polygons:
+            shirt_obj.data.polygons.foreach_set("use_smooth", [True] * len(shirt_obj.data.polygons))
+            shirt_obj.data.update()
+    TLOOK.assign_pbr_mat(equipped.get("Pants"), mats["redcoat_breeches"])
+    TLOOK.assign_pbr_mat(equipped.get("Shoes"), mats["leather_gear"])
+    hair3d = TLOOK.upgrade_hair_and_tufts(
+        equipped.get("Hair"), equipped.get("Eyebrows"), rig, col, env_root,
+        body_obj=body, hair_mat=mats.get("sailor_hair"),
+    )
 
-    # Calibrate horizontal eye alignment + EXACT standing boot sole contact on TARGET_DECK_Z (ZERO stale keyframe!)
+    gaiters, soles = TGEAR.build_rigged_leather_gaiters(col, rig, equipped["Pants"], mats)
+    TGEAR.mask_and_shrink_trousers_for_boots(equipped.get("Pants"), body)
+    harness, plate = TGEAR.build_fitted_redcoat_harness(col, rig, equipped["Shirt"], mats)
+
+    # Precompute left (x>=0) & right (x<0) boot vertex index lists across Shoes + stacked BootSoles
+    shoes_obj = equipped.get("Shoes")
+    boot_objs = [o for o in (shoes_obj, soles) if o is not None and hasattr(o, "data")]
+    left_boots = [(o, [v.index for v in o.data.vertices if v.co.x >= 0.0]) for o in boot_objs]
+    right_boots = [(o, [v.index for v in o.data.vertices if v.co.x < 0.0]) for o in boot_objs]
+
+    # Calibrate horizontal eye alignment + EXACT standing boot sole contact on TARGET_DECK_Z
     base_rot_z = float(rig.rotation_euler.z)
     _pose_redcoat_frame(rig, None, rig.location.copy(), base_rot_z, eval_f=1100.0)
     bpy.context.view_layer.update()
@@ -181,22 +281,26 @@ def build_target_redcoat_soldier(col: Any, mats: dict[str, Any], local_roots: di
         rig.location.x += C.TARGET_X - eye_mid.x
         rig.location.y += C.TARGET_Y - eye_mid.y
     bpy.context.view_layer.update()
-    shoes_obj = equipped.get("Shoes") or body
-    sole_z = _eval_mesh_min_z(shoes_obj)
-    if sole_z is not None:
-        rig.location.z += (C.TARGET_DECK_Z + 0.0005) - sole_z
+    zl0, zr0 = _eval_boot_side_min_z(left_boots), _eval_boot_side_min_z(right_boots)
+    min_z0 = min(z for z in (zl0, zr0) if z is not None) if (zl0 is not None or zr0 is not None) else None
+    if min_z0 is not None:
+        rig.location.z += C.TARGET_DECK_Z - min_z0
         bpy.context.view_layer.update()
     base_loc = rig.location.copy()
     eye_fx = _enhance_eyes(equipped, col, env_root)
 
     kfs = sorted(set(range(1100, 1218, 6)) | set(range(1218, 1272, 2)) | {1100, 1120, 1185, 1222, C.TARGET_IMPACT_F, 1236, 1266})
     for fi in kfs:
-        _pose_redcoat_frame(rig, fi, base_loc, base_rot_z)
-    for obj in (body, *equipped.values()):
-        if obj is not None:
+        panic, imp, late_fall, pitch_eff = _pose_redcoat_frame(rig, fi, base_loc, base_rot_z)
+        if fi <= 1246:
+            _ground_both_boots(rig, fi, panic, imp, late_fall, pitch_eff, left_boots, right_boots)
+
+    SA.keyframe_visibility(body, [(1100, 1270)], total_frames=C.TOTAL_FRAMES)
+    for k, obj in equipped.items():
+        if obj is not None and k != "Hair":
             SA.keyframe_visibility(obj, [(1100, 1270)], total_frames=C.TOTAL_FRAMES)
 
     return {
-        "rig": rig, "body": body, "equipped": equipped, "harness": harness,
-        "plate": plate, "gaiters": gaiters, "base_loc": base_loc, **deck_info, **eye_fx,
+        "rig": rig, "body": body, "equipped": equipped, "harness": harness, "plate": plate,
+        "gaiters": gaiters, "soles": soles, "hair_tufts": hair3d, "base_loc": base_loc, **deck_info, **eye_fx,
     }

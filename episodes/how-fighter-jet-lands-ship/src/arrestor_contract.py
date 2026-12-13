@@ -58,8 +58,8 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("5_deck_320ft_dead_stop", 1729, 2040),
 )
 
-# Single crisp macro cut at Wire #3 snag (f=1188->1189); f=1189..2040 is ONE unbroken continuous take!
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1188,)
+# Crisp cuts at Wire #3 snag (1188->1189) and deck return to port-side payoff (1728->1729); 1189..1728 is ONE continuous dive!
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1188, 1728)
 
 # Frame-Accurate Event Dictionary (Synced +/- 1f to Voice & Foley — LOCKED)
 EV: dict[str, int] = {
@@ -112,14 +112,12 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
 
 
 def deck_xray_factor(f: float) -> float:
-    """Smooth carrier flight-deck translucent blueprint-glass X-ray blend [0..1] (0=opaque, 1=transparent)."""
-    if f <= 1405.0 or f >= 1758.0:
+    """Smooth carrier flight-deck cutaway open [0..1] for Mk 7 bay (0=solid deck, 1=open cutaway, sealed at f>=1729)."""
+    if f <= 1405.0 or f >= 1729.0:
         return 0.0
     if f < 1448.0:
         return smoothstep(1405.0, 1448.0, f)
-    if f <= 1705.0:
-        return 1.0
-    return 1.0 - smoothstep(1705.0, 1758.0, f)
+    return 1.0
 
 
 def strut_compression(f: float) -> float:
@@ -167,13 +165,12 @@ def wire3_snag_progress(f: float) -> float:
     """Normalized [0..1] Wire #3 runout: sharp >=4.5m V-bow (1320) -> X-ray slow-mo (1410..1705, ~0.22 @ 1584) -> 320-ft halt (1836)."""
     if f <= 1188.0: return 0.0
     if f >= 1836.0: return 1.0
-    # Piecewise smooth monotone progression: fast catch V-bow, slow-mo X-ray reveal, full runout to 121.94m
     if f <= 1410.0:
         u = (f - 1188.0) / 222.0
         return 0.115 * (0.36 * u + 0.64 * (u ** 1.65))  # f=1320 -> 0.051 (5.00m V-bow!)
     if f <= 1705.0:
         u = (f - 1410.0) / 295.0
-        return lerp(0.115, 0.285, 0.52 * u + 0.48 * smoothstep(0.0, 1.0, u))  # f=1584 -> 0.219 (jet_x=53.4m!)
+        return lerp(0.115, 0.285, 0.52 * u + 0.48 * smoothstep(0.0, 1.0, u))
     u = (f - 1705.0) / 131.0
     return lerp(0.285, 1.000, smoothstep(0.0, 1.0, u))
 
@@ -210,16 +207,19 @@ def jet_pose(f: float) -> dict[str, Any]:
 
 
 def tailhook_world_tip(f: float) -> tuple[float, float, float]:
-    """World (x, y, z) of the forged alloy-steel tailhook shoe tip (`GOYAL S MO HOOK-3`)."""
+    """World (x, y, z) of forged alloy-steel tailhook shoe tip (`GOYAL S MO HOOK-3`): lowered on approach, scraping at f=1038."""
     jp = jet_pose(f)
-    x_tip = jp["x"] + HOOK_OFFSET_X
+    aft_ext = -0.38 * (1.0 - smoothstep(155.0, 204.0, f)) if f < 204.0 else 0.0
+    x_tip = jp["x"] + HOOK_OFFSET_X + aft_ext
     if f <= 204.0:
-        z_tip = max(0.06, jp["z"] - 1.56)
+        # Full carrier landing config: hook hangs steeply below main wheels on final approach (clearly visible in f=0120!)
+        z_tip = max(0.08, jp["z"] - 2.62)
     elif f <= 432.0:
-        z_tip = lerp(0.16, 0.032, smoothstep(204.0, 432.0, f))
+        z_tip = lerp(0.08, 0.032, smoothstep(204.0, 432.0, f))
     elif f < 1188.0:
-        skip_w1 = 0.28 * smoothstep(972.0, 1020.0, f) * (1.0 - smoothstep(1068.0, 1106.0, f))
-        z_tip = 0.030 + 0.008 * abs(math.sin(f * 0.85)) + skip_w1
+        # Tight skip right over Wire #1 (f=1044..1064) so hook scrapes deck with crisp sparks at f=1038!
+        skip_w1 = 0.20 * smoothstep(1044.0, 1052.0, f) * (1.0 - smoothstep(1056.0, 1066.0, f))
+        z_tip = 0.030 + 0.006 * abs(math.sin(f * 0.85)) + skip_w1
     else:
         z_tip = WIRE_Z
     return (x_tip, 0.0, z_tip)
@@ -253,36 +253,36 @@ def hydraulic_pressure_psi(f: float) -> float:
 def spark_intensity(f: float) -> float:
     """Incandescent forged-steel spark intensity [0..1]: deck scrape (432..1187) -> massive Wire #3 burst (1188..1440)."""
     if f < 432.0 or f > 1836.0: return 0.0
-    if f < 1188.0: return 0.36 * smoothstep(432.0, 480.0, f)
+    if f < 1188.0: return 0.42 * smoothstep(432.0, 480.0, f)
     if f <= 1440.0: return lerp(1.00, 0.58, smoothstep(1188.0, 1440.0, f))
     return 0.45 * (1.0 - smoothstep(1440.0, 1836.0, f))
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-# Single cut at f=1188->1189; f=1189..2040 is ONE continuous unbroken crane through transparent X-ray deck!
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1: Grounded Deck-Level Front-3/4 Stern Approach (37mm) & Heavy Tire Deck Slam (1..480)
+    # Shot 1: Grounded Front-3/4 Stern Approach (37mm) & Elevated Inboard Tire/Hook Slam (1..480)
     (1.0,    ( -8.5, -10.4,  4.25), (-34.5, 0.0,  4.65), 37.0, 4.8, -1.2),
     (120.0,  ( 11.2, -10.4,  4.25), (-14.8, 0.0,  2.45), 37.5, 4.8, -1.0),
-    (204.0,  (  4.5, -14.2,  1.10), ( -4.2, 0.0,  0.90), 28.0, 4.3, -0.6),
-    (336.0,  ( -0.8, -12.6,  0.84), ( -4.2, 0.0,  0.74), 29.5, 4.2,  0.5),
-    (480.0,  (  0.6, -13.4,  0.92), ( -3.0, 0.0,  0.80), 28.8, 4.2,  0.6),
-    # Shot 2: Full Throttle Bolter Surge & Skipping Stern-Edge Wire #1 (481..1188)
-    (612.0,  (  1.8, -15.2,  1.15), ( -1.8, 0.0,  1.15), 27.5, 4.2,  1.4),
-    (870.0,  (  4.5, -14.0,  1.05), (  2.2, 0.0,  1.05), 28.5, 4.1,  1.0),
-    (1038.0, (  3.6, -11.2,  0.88), (  0.4, 0.0,  0.85), 30.0, 4.0, -0.8),
-    (1188.0, ( 22.8, -11.2,  0.88), ( 24.4, 0.0,  0.85), 30.0, 4.0, -1.4),
-    # Shot 3->4->5 CONTINUOUS UNBROKEN TAKE (1189..2040): Wire #3 Macro -> 35deg High Rear-3/4 V-Bow -> X-Ray Deck -> 320-ft Stop
-    (1189.0, ( 25.8,  -5.9,  0.68), ( 24.9, 0.0,  0.40), 36.0, 3.8, -1.2),
-    (1218.0, ( 26.2,  -6.0,  0.72), ( 25.3, 0.0,  0.40), 35.4, 3.9, -1.0),
-    (1320.0, ( -1.0,  -5.2, 20.40), ( 28.5, 0.0,  0.45), 19.6, 5.6, -0.3),
-    (1410.0, ( -0.5,  -5.0, 20.60), ( 30.8, 0.0,  0.45), 19.2, 5.6, -0.2),
-    (1465.0, ( 10.2,  -4.9,  8.55), ( 26.2, 0.0, -3.85), 24.8, 5.8,  0.4),
-    (1584.0, (  9.5,  -4.6,  8.60), ( 26.0, 0.0, -3.90), 24.5, 5.8,  0.2),
-    (1705.0, (  8.8,  -4.5,  8.65), ( 26.4, 0.0, -3.80), 24.2, 5.8,  0.0),
-    (1775.0, (107.6, -19.8,  3.25), (128.4, 0.6,  1.18), 29.2, 3.0,  0.4),
-    (1872.0, (107.9, -19.7,  3.21), (128.6, 0.6,  1.17), 29.3, 3.0,  0.2),
-    (2040.0, (108.4, -19.6,  3.15), (128.8, 0.6,  1.15), 29.6, 2.9,  0.0),
+    (204.0,  (  4.2, -10.4,  1.62), ( -4.2, 0.0,  0.90), 27.0, 4.4, -0.5),
+    (336.0,  ( -1.0,  -9.9,  1.52), ( -4.2, 0.0,  0.78), 27.5, 4.4,  0.4),
+    (480.0,  (  0.6, -10.4,  1.45), ( -3.0, 0.0,  0.82), 27.5, 4.3,  0.5),
+    # Shot 2: Full Throttle Bolter Surge & Deck-Scrape Past Wire #1 (481..1188)
+    (612.0,  (  1.8, -15.0,  1.20), ( -1.8, 0.0,  1.15), 27.5, 4.2,  1.4),
+    (870.0,  (  4.5, -14.0,  1.10), (  2.2, 0.0,  1.05), 28.5, 4.1,  1.0),
+    (1038.0, (  3.6, -11.2,  0.96), (  0.4, 0.0,  0.85), 30.0, 4.0, -0.8),
+    (1188.0, ( 22.8, -11.2,  0.96), ( 24.4, 0.0,  0.85), 30.0, 4.0, -1.4),
+    # Shot 3->4 CONTINUOUS TAKE (1189..1728): Wire #3 Macro -> 35deg High Rear-3/4 V-Bow -> Open X-Ray Mk 7 Bay
+    (1189.0, ( 27.8,  -4.85, 1.06), ( 24.9, 0.0,  0.34), 34.5, 4.2, -0.8),
+    (1218.0, ( 28.4,  -4.85, 1.08), ( 25.4, 0.0,  0.34), 34.5, 4.2, -0.8),
+    (1320.0, ( -1.5,  -6.60, 20.4), ( 28.5, 0.0,  0.45), 19.6, 5.6, -0.3),
+    (1410.0, ( -1.0,  -6.40, 20.6), ( 30.8, 0.0,  0.45), 19.2, 5.6, -0.2),
+    (1465.0, ( 10.2,  -4.90, 8.55), ( 26.2, 0.0, -3.85), 24.8, 5.8,  0.4),
+    (1584.0, (  9.5,  -4.60, 8.60), ( 26.0, 0.0, -3.90), 24.5, 5.8,  0.2),
+    (1728.0, (  8.6,  -4.45, 8.68), ( 26.4, 0.0, -3.80), 24.2, 5.8,  0.0),
+    # Shot 5 PORT-SIDE PAYOFF (1729..2040): Deck-edge view looking STARBOARD (-Y) across stopped jet & full CVN-68 mast!
+    (1729.0, (107.8,  14.3,  2.68), (129.1, -0.6, 3.30), 26.0, 3.6, -0.4),
+    (1872.0, (108.0,  14.2,  2.64), (129.2, -0.6, 3.26), 26.2, 3.6, -0.2),
+    (2040.0, (108.3,  14.1,  2.60), (129.4, -0.6, 3.22), 26.5, 3.5,  0.0),
 )
 
 
@@ -292,9 +292,14 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom; single cut at 1188, continuous 1189..2040)."""
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom; crisp cuts at 1188 & 1728, continuous 1189..1728)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    knots = tuple(k for k in _CAM_KNOTS if (k[0] <= 1188.0 if f <= 1188.0 else k[0] >= 1189.0))
+    if f <= 1188.0:
+        knots = tuple(k for k in _CAM_KNOTS if k[0] <= 1188.0)
+    elif f <= 1728.0:
+        knots = tuple(k for k in _CAM_KNOTS if 1189.0 <= k[0] <= 1728.0)
+    else:
+        knots = tuple(k for k in _CAM_KNOTS if k[0] >= 1729.0)
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
@@ -324,7 +329,6 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     jp = jet_pose(f)
     b_snag = ((hx - 0.55, -0.45, 0.0), (hx + 1.55, 0.45, 0.85))
     b_vbow = ((WIRE3_X - 0.2, -13.2, 0.0), (max(WIRE3_X + 4.5, hx + 1.2), 13.2, 1.60))
-    # Elevated 36deg X-ray focus: below-deck Mk 7 cylinder/piston/sheaves + vertical drop cables to Wire #3
     b_xray = ((19.2, -1.35, MK7_Z - 0.50), (31.2, 1.35, -1.60))
     b_stop = ((jp["x"] - 8.6, -2.10, 0.0), (jp["x"] + 8.8, 2.10, jp["z"] + 2.00))
     if f <= 1228.0:
@@ -335,10 +339,8 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     if f < 1465.0:
         u = smoothstep(1410.0, 1465.0, f)
         return (lerp3(b_vbow[0], b_xray[0], u), lerp3(b_vbow[1], b_xray[1], u))
-    if f <= 1705.0:
+    if f <= 1728.0:
         return b_xray
-    if f < 1775.0:
-        u = smoothstep(1705.0, 1775.0, f)
-        return (lerp3(b_xray[0], b_stop[0], u), lerp3(b_xray[1], b_stop[1], u))
     return b_stop
+
 

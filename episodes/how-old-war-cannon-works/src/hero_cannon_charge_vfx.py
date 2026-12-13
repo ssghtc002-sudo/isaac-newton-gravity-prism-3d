@@ -200,7 +200,11 @@ def _build_ball_wadding_ramrod(col: Any, mats: dict[str, Any], hero_root: Any, e
     m_exit = C.EV["muzzle_exit"]
     m_ball = mats.get("hero_iron_ball") or mats["iron_ball"]
     ball = _import_or_build_cannonball(col, m_ball, env_root)
-    for f in sorted(set(range(236, 408, 4)) | set(range(1000, 1270, 3)) | {236, 240, 396, 1002, 1003, m_exit, 1050, 1054, 1194, 1226, 1236, 1266, 1270}):
+    ball_kfs = sorted(
+        set(range(236, 408, 4)) | set(range(1000, 1224, 3)) | set(range(1224, 1245)) | set(range(1245, 1270, 2))
+        | {236, 240, 396, 1002, 1003, m_exit, 1050, 1054, 1194, 1226, 1235, 1236, 1237, 1266, 1270}
+    )
+    for f in ball_kfs:
         _, bx = C.cannonball_pose(float(f))
         by, bz = C.cannonball_yz(float(f))
         wx = bx + (C.carriage_recoil_x(float(f)) if f <= m_exit else 0.0)
@@ -218,16 +222,26 @@ def _build_ball_wadding_ramrod(col: Any, mats: dict[str, Any], hero_root: Any, e
     if m_ball and m_ball.use_nodes:
         rn = m_ball.node_tree.nodes.get("Ball_Scorch_Rim")
         if rn is not None:
-            for f, val in ((1, 0.0), (1002, 0.0), (1028, 0.35), (1046, 0.55), (1054, 0.48), (1080, 0.18), (1222, 0.12), (1236, 0.15), (1266, 0.0)):
+            for f, val in ((1, 0.0), (1002, 0.0), (1028, 0.35), (1046, 0.55), (1054, 0.64), (1080, 0.18), (1215, 0.0), (1270, 0.0)):
                 rn.outputs[0].default_value = val
                 rn.outputs[0].keyframe_insert("default_value", frame=f)
+        dn = m_ball.node_tree.nodes.get("Ball_Impact_Darken")
+        if dn is not None:
+            for f, val in ((1, 0.0), (1036, 0.0), (1046, 1.0), (1270, 1.0)):
+                dn.outputs[0].default_value = val
+                dn.outputs[0].keyframe_insert("default_value", frame=f)
+        sn = m_ball.node_tree.nodes.get("Ball_Sky_Rim")
+        if sn is not None:
+            for f, val in ((1, 0.0), (1215, 0.0), (1224, 0.85), (1236, 1.15), (1266, 0.0)):
+                sn.outputs[0].default_value = val
+                sn.outputs[0].keyframe_insert("default_value", frame=f)
 
     wad = _build_fibrous_wadding(col, mats["hemp_rope"], env_root)
     for f in sorted(set(range(236, 404, 6)) | set(range(1000, m_exit + 24, 3)) | {236, 396, 1002, m_exit, 1054, m_exit + 18}):
         _, bx = C.cannonball_pose(float(f))
         dt_w = max(0.0, (f - m_exit) / float(C.FPS))
-        wx = (bx - C.BALL_R_M - C.WADDING_GAP_BALL_M) + (C.carriage_recoil_x(float(f)) if f <= m_exit else -1.15 * dt_w)
-        wad.location = (wx, -0.18 * dt_w, C.BORE_Z - 0.12 * dt_w)
+        wx = (bx - C.BALL_R_M - C.WADDING_GAP_BALL_M) + (C.carriage_recoil_x(float(f)) if f <= m_exit else -1.55 * dt_w)
+        wad.location = (wx, -0.26 * dt_w, C.BORE_Z - 0.55 * dt_w)
         wad.rotation_euler = Euler((8.5 * dt_w, 12.0 * dt_w, 6.0 * dt_w), "XYZ") if f > m_exit else Euler((0.0, 0.0, 0.0), "XYZ")
         wad.keyframe_insert("location", frame=f)
         wad.keyframe_insert("rotation_euler", frame=f)

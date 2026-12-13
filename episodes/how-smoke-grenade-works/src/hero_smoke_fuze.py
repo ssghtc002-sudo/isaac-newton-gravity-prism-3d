@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import math
-import tempfile
-import zipfile
 from pathlib import Path
 from typing import Any
 
@@ -13,11 +11,9 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import cc0_assets as cc0
 import smoke_contract as C
-import smoke_env
 import studio_animation as SA
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
-GLOVE_ZIP = cc0.DEFAULT_CACHE_DIR / "mpfb_packs" / "gloves01_cc0.zip"
 VEC3 = tuple[float, float, float]
 
 
@@ -35,8 +31,7 @@ def _force_xyz(obj: Any) -> None:
     """Convert glTF QUATERNION rotation into clean XYZ Euler so keyframed `rotation_euler` always evaluates."""
     if obj.rotation_mode != "XYZ":
         q = obj.rotation_quaternion.copy() if obj.rotation_mode == "QUATERNION" else obj.rotation_euler.to_quaternion()
-        obj.rotation_mode = "XYZ"
-        obj.rotation_euler = q.to_euler("XYZ")
+        obj.rotation_mode, obj.rotation_euler = "XYZ", q.to_euler("XYZ")
 
 
 def _mesh_from_bm(col: Any, name: str, bm: Any, mats_l: list[Any], smooth: bool = True, parent: Any = None, loc: VEC3 = (0.0, 0.0, 0.0)) -> Any:
@@ -44,14 +39,12 @@ def _mesh_from_bm(col: Any, name: str, bm: Any, mats_l: list[Any], smooth: bool 
     for m in mats_l:
         if m is not None:
             me.materials.append(m)
-    bm.to_mesh(me)
-    bm.free()
+    bm.to_mesh(me); bm.free()
     if smooth:
         for p in me.polygons:
             p.use_smooth = True
     obj = bpy.data.objects.new(name, me)
-    obj.rotation_mode = "XYZ"
-    obj.location = Vector(loc)
+    obj.rotation_mode, obj.location = "XYZ", Vector(loc)
     if parent is not None:
         obj.parent = parent
     col.objects.link(obj)
@@ -60,10 +53,8 @@ def _mesh_from_bm(col: Any, name: str, bm: Any, mats_l: list[Any], smooth: bool 
 
 def _make_pivot(col: Any, name: str, loc: VEC3, parent: Any) -> Any:
     pv = bpy.data.objects.new(name, None)
-    pv.empty_display_type, pv.empty_display_size = "PLAIN_AXES", 0.015
-    pv.rotation_mode = "XYZ"
-    pv.location = Vector(loc)
-    pv.parent = parent
+    pv.empty_display_type, pv.empty_display_size, pv.rotation_mode = "PLAIN_AXES", 0.015, "XYZ"
+    pv.location, pv.parent = Vector(loc), parent
     col.objects.link(pv)
     return pv
 
@@ -72,13 +63,10 @@ def _bake_glb_mesh_world(src: Any, shift: Vector, new_name: str, mat: Any, col: 
     """Copy a glTF mesh with its world transform baked into local space relative to `pivot_loc` (`rotation_mode='XYZ'`)."""
     me = src.data.copy()
     me.name = f"{new_name}_Mesh"
-    mw = Matrix.Translation(shift - Vector(pivot_loc)) @ src.matrix_world
-    me.transform(mw)
+    me.transform(Matrix.Translation(shift - Vector(pivot_loc)) @ src.matrix_world)
     me.update()
     obj = bpy.data.objects.new(new_name, me)
-    obj.rotation_mode = "XYZ"
-    obj.location = Vector(pivot_loc)
-    obj.parent = parent
+    obj.rotation_mode, obj.location, obj.parent = "XYZ", Vector(pivot_loc), parent
     col.objects.link(obj)
     _set_mat(obj, mat)
     return obj
@@ -138,47 +126,57 @@ def _build_glb_fuze_hardware(col: Any, mats: dict[str, Any], root: Any) -> dict[
         bpy.data.objects.remove(ch, do_unlink=True)
     bpy.data.objects.remove(tmp_root, do_unlink=True)
 
-    # Animate Pin extraction: seated f=1..4, mid-slide cleanly out of bore at f=42, clears bore by f=58, exits -X by f=90
-    for f in sorted(set(list(range(1, 96, 3)) + [1, C.EV["pin_pull"], 24, 42, 48, C.EV["spoon_ping"], 64, 92])):
-        u_mid = C.smoothstep(float(C.EV["pin_pull"]), 46.0, float(f))
-        u_out = C.smoothstep(46.0, 74.0, float(f))
+    # Animate Pin extraction: seated f=1..10, peak tug velocity right at f=42 for crisp motion cue, exits -X by f=90
+    for f in sorted(set(list(range(1, 96, 2)) + [1, C.EV["pin_pull"], 24, 42, 48, C.EV["spoon_ping"], 64, 92])):
+        u_mid = C.smoothstep(10.0, 56.0, float(f))
+        u_out = C.smoothstep(44.0, 76.0, float(f))
         extra = C.smoothstep(70.0, 92.0, float(f))
-        pin_pv.location = Vector((-0.021 * u_mid - 0.068 * u_out - 0.085 * extra, -0.004 * u_out, 0.002 * u_mid + 0.012 * u_out))
-        pin_pv.rotation_euler = Euler((0.0, math.radians(-12.0 * extra), math.radians(8.0 * extra)), "XYZ")
+        pin_pv.location = Vector((-0.026 * u_mid - 0.064 * u_out - 0.085 * extra, -0.004 * u_out, 0.003 * u_mid + 0.012 * u_out))
+        pin_pv.rotation_euler = Euler((0.0, math.radians(-8.5 * u_mid - 12.0 * extra), math.radians(5.0 * u_mid + 8.0 * extra)), "XYZ")
         pin_pv.keyframe_insert("location", frame=f)
         pin_pv.keyframe_insert("rotation_euler", frame=f)
     SA.keyframe_visibility(pull_ring, [(1, 90)], C.TOTAL_FRAMES)
     SA.keyframe_visibility(cotter_pin, [(1, 90)], C.TOTAL_FRAMES)
 
-    # Animate Safety Spoon flinging +X at EV["spoon_ping"]=58 and resting FLAT on its curved flank at Z=0.0006m in Beat 1B frame!
+    # Animate Safety Spoon: unhinges f=58..108, mid-flight spin at f=138, skids & rests broadside ON TOP of concrete (min_z>=+1.2mm)!
     sx0, sy0, sz0 = C.SPOON_PIVOT
-    land_x, land_y, _ = smoke_env.PROVING_YARD_ANCHORS["spoon_landing_zone"]
-    rest_euler = Euler((math.radians(90.0), math.radians(180.0), math.radians(-22.0)), "XYZ")
-    r_mat = rest_euler.to_matrix()
-    r_pts = [r_mat @ v.co for v in spoon.data.vertices]
-    ctr_x = 0.5 * (min(p.x for p in r_pts) + max(p.x for p in r_pts))
-    ctr_y = 0.5 * (min(p.y for p in r_pts) + max(p.y for p in r_pts))
-    rest_px, rest_py, rest_pz = (land_x - 0.008) - ctr_x, land_y - ctr_y, 0.0006 - min(p.z for p in r_pts)
-    for f in sorted(set(list(range(54, 150, 2)) + [1, 57, 58, 72, 78, 96, 104, 138, 200, 1314, C.TOTAL_FRAMES])):
+    hit_euler = Euler((math.radians(90.0), math.radians(180.0), math.radians(-22.0)), "XYZ")
+    h_pts = [hit_euler.to_matrix() @ v.co for v in spoon.data.vertices]
+    hit_px = 0.088 - 0.5 * (min(p.x for p in h_pts) + max(p.x for p in h_pts))
+    hit_py = -0.014 - 0.5 * (min(p.y for p in h_pts) + max(p.y for p in h_pts))
+    hit_pz = 0.0012 - min(p.z for p in h_pts)
+    rest_euler = Euler((math.radians(90.0), math.radians(720.0), math.radians(-62.0)), "XYZ")
+    r_pts = [rest_euler.to_matrix() @ v.co for v in spoon.data.vertices]
+    rest_px = 0.114 - 0.5 * (min(p.x for p in r_pts) + max(p.x for p in r_pts))
+    rest_py = -0.022 - 0.5 * (min(p.y for p in r_pts) + max(p.y for p in r_pts))
+    rest_pz = 0.0012 - min(p.z for p in r_pts)
+    for f in sorted(set(list(range(56, 200, 2)) + [1, 57, 58, 96, 108, 136, 137, 138, 139, 140, 164, 166, 198, 200, 1264, C.TOTAL_FRAMES])):
         if f <= C.EV["spoon_ping"]:
             spoon_pv.location, spoon_pv.rotation_euler = Vector((sx0, sy0, sz0)), Euler((0.0, 0.0, 0.0), "XYZ")
-        elif f <= 78:
-            u = C.clamp((f - C.EV["spoon_ping"]) / 20.0, 0.0, 1.0)
-            wx = C.lerp(sx0, C.lerp(sx0, rest_px, 0.82), u)
-            wy = C.lerp(sy0, rest_py, u)
-            wz = max(rest_pz + 0.002, C.lerp(sz0, rest_pz, u * u) + 0.044 * math.sin(math.pi * u))
+        elif f <= 108:
+            u0 = C.smoothstep(float(C.EV["spoon_ping"]), 108.0, float(f))
+            spoon_pv.location = Vector((sx0 + 0.014 * u0, sy0 - 0.002 * u0, sz0 + 0.008 * u0))
+            spoon_pv.rotation_euler = Euler((math.radians(8.0 * u0), math.radians(34.0 * u0), math.radians(-6.0 * u0)), "XYZ")
+        elif f <= 165:
+            u = C.clamp((f - 108.0) / 57.0, 0.0, 1.0)
+            wx = C.lerp(sx0 + 0.014, hit_px - 0.008, u)
+            wy = C.lerp(sy0 - 0.002, hit_py, u)
+            wz = max(hit_pz + 0.004, C.lerp(sz0 + 0.008, hit_pz, u * u) + 0.056 * math.sin(math.pi * u))
             spoon_pv.location = Vector((wx, wy, wz))
-            spoon_pv.rotation_euler = Euler((math.radians(90.0 * u), math.radians(180.0 * u), math.radians(-22.0 * u)), "XYZ")
+            spoon_pv.rotation_euler = Euler((math.radians(8.0 + 82.0 * u), math.radians(34.0 + 506.0 * u), math.radians(-6.0 - 16.0 * u)), "XYZ")
         else:
-            b = C.clamp((f - 78.0) / 24.0, 0.0, 1.0)
+            b = C.clamp((f - 165.0) / 30.0, 0.0, 1.0)
             sb = C.smoothstep(0.0, 1.0, b)
-            wx = C.lerp(C.lerp(sx0, rest_px, 0.82), rest_px, sb)
-            wz = rest_pz + 0.015 * math.sin(math.pi * b) * (1.0 - b)
+            wx = C.lerp(hit_px - 0.008, rest_px, sb)
+            wy = C.lerp(hit_py, rest_py, sb)
+            wz = max(hit_pz, rest_pz) + 0.020 * math.sin(math.pi * b) * (1.0 - 0.5 * b) if b < 1.0 else rest_pz
             wob = 1.0 - sb
-            spoon_pv.location = Vector((wx, rest_py, wz))
-            spoon_pv.rotation_euler = Euler((math.radians(90.0 - 7.0 * wob), math.radians(180.0 - 9.0 * wob), math.radians(-22.0)), "XYZ")
+            spoon_pv.location = Vector((wx, wy, wz))
+            spoon_pv.rotation_euler = Euler((math.radians(90.0 - 7.0 * wob), math.radians(540.0 + 180.0 * sb), math.radians(-22.0 - 40.0 * sb)), "XYZ")
         spoon_pv.keyframe_insert("location", frame=f)
         spoon_pv.keyframe_insert("rotation_euler", frame=f)
+    # Hide fallen spoon completely during cutaway beats (201..1263) -> ZERO stray edge in 0510 / 0948!
+    SA.keyframe_visibility(spoon, [(1, 200), (1264, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
     return {"fuze_head": fuze_head, "spoon_pivot": spoon_pv, "spoon": spoon, "pin_pivot": pin_pv, "pull_ring": pull_ring, "cotter_pin": cotter_pin}
 
 
@@ -193,8 +191,17 @@ def _helix_ring_pts(u: float, turns: float, r_back: float, r_front: float, y0: f
     return [ctr + (rad_dir * math.cos(2.0 * math.pi * s / n_sides) + ax_dir * math.sin(2.0 * math.pi * s / n_sides)) * rw for s in range(n_sides)]
 
 
+def _key_highlight(mat: Any, pairs: list[tuple[int, float]]) -> None:
+    if mat and mat.use_nodes and mat.node_tree:
+        n = mat.node_tree.nodes.get("Highlight_Glow")
+        if n is not None:
+            for f, v in pairs:
+                n.outputs[0].default_value = float(v)
+                n.outputs[0].keyframe_insert("default_value", frame=int(f))
+
+
 def _build_torsion_spring_obj(col: Any, mats: dict[str, Any], root: Any, pivot_loc: VEC3) -> Any:
-    """Build visible 5.5-coil steel torsion spring with shape-keyed uncoiling + damped spring ring at f=231."""
+    """Build visible 5.5-coil steel torsion spring with shape-keyed uncoiling + Beat 1B diegetic highlight."""
     n_steps, n_sides, rw = 104, 8, 0.00046
     bm = bmesh.new()
     rings = []
@@ -210,9 +217,9 @@ def _build_torsion_spring_obj(col: Any, mats: dict[str, Any], root: Any, pivot_l
     bm.faces.new(tuple(reversed(rings[0])))
     bm.faces.new(tuple(rings[-1]))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    spring = _mesh_from_bm(col, "Hero_Smoke_Torsion_Spring", bm, [mats.get("pull_pin_steel")], True, root, pivot_loc)
+    sp_mat = mats.get("torsion_spring_steel") or mats.get("pull_pin_steel")
+    spring = _mesh_from_bm(col, "Hero_Smoke_Torsion_Spring", bm, [sp_mat], True, root, pivot_loc)
 
-    # Shape key: tightly wound cocked coil -> expanded/unwound uncoiled coil as striker snaps 180 deg!
     spring.shape_key_add(name="Basis", from_mix=False)
     sk = spring.shape_key_add(name="Uncoiled", from_mix=False)
     idx = 0
@@ -223,11 +230,15 @@ def _build_torsion_spring_obj(col: Any, mats: dict[str, Any], root: Any, pivot_l
             sk.data[idx].co = p
             idx += 1
 
-    SA.keyframe_visibility(spring, [(201, 1263)], C.TOTAL_FRAMES)
-    for f in sorted(set(list(range(228, 256, 1)) + [201, 230, 231, 239, 395, 1263])):
-        u = C.striker_angle_deg(float(f)) / 150.0
-        dt = max(0.0, float(f - (C.EV["striker_snap"] + 8)))
-        ring_osc = 0.08 * math.exp(-dt * 0.28) * math.sin(dt * 1.45) if f >= C.EV["striker_snap"] + 8 else 0.0
+    SA.keyframe_visibility(spring, [(108, 1263)], C.TOTAL_FRAMES)
+    for f in sorted(set(list(range(108, 188, 2)) + list(range(228, 256, 1)) + [199, 200, 201, 230, 231, 239, 395, 1263])):
+        if f <= 200:
+            u = 0.72 * C.smoothstep(112.0, 174.0, float(f))
+            ring_osc = 0.0
+        else:
+            u = C.striker_angle_deg(float(f)) / 150.0
+            dt = max(0.0, float(f - (C.EV["striker_snap"] + 8)))
+            ring_osc = 0.08 * math.exp(-dt * 0.28) * math.sin(dt * 1.45) if f >= C.EV["striker_snap"] + 8 else 0.0
         sk.value = C.clamp(u + ring_osc, 0.0, 1.0)
         sk.keyframe_insert("value", frame=f)
         spring.rotation_euler = Euler((0.0, math.radians(-26.0 * u - 4.0 * ring_osc), 0.0), "XYZ")
@@ -236,10 +247,9 @@ def _build_torsion_spring_obj(col: Any, mats: dict[str, Any], root: Any, pivot_l
 
 
 def _build_m201a1_internal_striker(col: Any, mats: dict[str, Any], root: Any, fuze_head: Any) -> dict[str, Any]:
-    """Machined M201A1 cutaway striker hammer (180 deg snap), 5.5-coil steel torsion spring, brass primer & delay housing."""
-    SA.keyframe_visibility(fuze_head, [(1, 200), (1264, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
+    """Machined M201A1 cutaway striker hammer (Beat 1B mid-flip + 1C 180-deg snap), torsion spring, primer & delay tube."""
+    SA.keyframe_visibility(fuze_head, [(1, 107), (1264, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
 
-    # Half-sectioned machined M201A1 fuze body cutaway (rear 210 deg open toward -Y)
     bm_f = bmesh.new()
     segs = 32
     r_o, r_i, z0, z1 = 0.0112, 0.0086, C.FUZE_BASE_Z + 0.0005, C.FUZE_TOP_Z - 0.002
@@ -262,16 +272,14 @@ def _build_m201a1_internal_striker(col: Any, mats: dict[str, Any], root: Any, fu
         f.material_index = 1
     bmesh.ops.recalc_face_normals(bm_f, faces=list(bm_f.faces))
     fuze_cut = _mesh_from_bm(col, "Hero_Smoke_Fuze_Cutaway", bm_f, [mats.get("fuze_gunmetal"), mats.get("cutaway_steel_bevel")], True, root)
-    SA.keyframe_visibility(fuze_cut, [(201, 1263)], C.TOTAL_FRAMES)
+    SA.keyframe_visibility(fuze_cut, [(108, 1263)], C.TOTAL_FRAMES)
 
-    # Brass percussion primer cup at C.PRIMER_POS = (0, 0, 0.128)
     bm_pr = bmesh.new()
     bmesh.ops.create_cone(bm_pr, cap_ends=True, cap_tris=False, segments=32, radius1=0.0044, radius2=0.0044, depth=0.0042, matrix=Matrix.Translation(C.PRIMER_POS))
     bmesh.ops.bevel(bm_pr, geom=list(bm_pr.edges), offset=0.0005, segments=2, affect="EDGES", clamp_overlap=True)
     primer = _mesh_from_bm(col, "Hero_Smoke_Brass_Primer", bm_pr, [mats.get("brass_primer")], True, root)
-    SA.keyframe_visibility(primer, [(201, 1263)], C.TOTAL_FRAMES)
+    SA.keyframe_visibility(primer, [(108, 1263)], C.TOTAL_FRAMES)
 
-    # Cutaway stainless delay-fuse housing tube (Z = 0.098..0.126m, rear 200 deg)
     bm_dt = bmesh.new()
     dt_rings = []
     for k in range(25):
@@ -286,52 +294,50 @@ def _build_m201a1_internal_striker(col: Any, mats: dict[str, Any], root: Any, fu
     for k in range(24):
         r0, r1 = dt_rings[k], dt_rings[k + 1]
         for j in range(4):
-            f = bm_dt.faces.new((r0[j], r1[j], r1[(j + 1) % 4], r0[(j + 1) % 4]))
-            f.material_index = 0
+            bm_dt.faces.new((r0[j], r1[j], r1[(j + 1) % 4], r0[(j + 1) % 4])).material_index = 0
     for r_end, rev in ((dt_rings[0], True), (dt_rings[-1], False)):
-        f = bm_dt.faces.new(tuple(reversed(r_end)) if rev else tuple(r_end))
-        f.material_index = 1
+        bm_dt.faces.new(tuple(reversed(r_end)) if rev else tuple(r_end)).material_index = 1
     bmesh.ops.recalc_face_normals(bm_dt, faces=list(bm_dt.faces))
     delay_tube = _mesh_from_bm(col, "Hero_Smoke_Delay_Tube", bm_dt, [mats.get("inner_steel_liner"), mats.get("cutaway_steel_bevel")], True, root)
     SA.keyframe_visibility(delay_tube, [(201, 1263)], C.TOTAL_FRAMES)
 
-    # Spring-loaded M201A1 Striker Hammer pivoting at (+0.0056, 0.0, 0.1362), snapping full 180 deg onto primer!
     pivot_loc = (0.0056, 0.0, 0.1362)
     torsion_spring = _build_torsion_spring_obj(col, mats, root, pivot_loc)
     striker_pv = _make_pivot(col, "Hero_Smoke_Striker_Pivot", pivot_loc, root)
     bm_st = bmesh.new()
-    # Central machined hinge axle pin through the 5.5-coil torsion spring
     bmesh.ops.create_cone(bm_st, cap_ends=True, cap_tris=False, segments=20, radius1=0.0017, radius2=0.0017, depth=0.0115, matrix=Matrix.Rotation(math.pi * 0.5, 4, "X"))
-    # Striker driving leg + hammer arm + precision conical firing pin (lands dead-center Z=0.1304 at -180 deg)
     bmesh.ops.create_cube(bm_st, size=1.0, matrix=Matrix.Translation((0.0036, 0.0, 0.0016)) @ Matrix.Diagonal((0.0084, 0.0044, 0.0028, 1.0)))
     bmesh.ops.create_cone(bm_st, cap_ends=True, cap_tris=False, segments=16, radius1=0.0017, radius2=0.00045, depth=0.0042, matrix=Matrix.Translation((0.0056, 0.0, 0.0037)))
     bmesh.ops.bevel(bm_st, geom=list(bm_st.edges), offset=0.00035, segments=2, affect="EDGES", clamp_overlap=True)
     striker = _mesh_from_bm(col, "Hero_Smoke_Striker_Hammer", bm_st, [mats.get("striker_steel")], True, striker_pv)
-    SA.keyframe_visibility(striker, [(201, 1263)], C.TOTAL_FRAMES)
+    SA.keyframe_visibility(striker, [(108, 1263)], C.TOTAL_FRAMES)
 
-    for f in sorted(set(list(range(228, 252, 1)) + [201, 230, 231, 239, 395, 1263])):
-        ang = C.striker_angle_deg(float(f)) * (180.0 / 150.0)
-        # Subtle 4-deg elastic primer rebound right after impact (f=239..246)
-        if 239 <= f <= 246:
-            dt = float(f - 239)
-            ang = 180.0 - 4.5 * math.exp(-dt * 0.45) * abs(math.sin(dt * 1.15))
+    # Beat 1B (f=108..200): mid-flip arc peaking right through f=138; Beat 1C (201+): macro 180-deg primer snap
+    for f in sorted(set(list(range(108, 188, 2)) + list(range(228, 252, 1)) + [137, 138, 139, 199, 200, 201, 230, 231, 239, 395, 1263])):
+        if f <= 200:
+            ang = 142.0 * C.smoothstep(112.0, 174.0, float(f))
+        else:
+            ang = C.striker_angle_deg(float(f)) * (180.0 / 150.0)
+            if 239 <= f <= 246:
+                dt = float(f - 239)
+                ang = 180.0 - 4.5 * math.exp(-dt * 0.45) * abs(math.sin(dt * 1.15))
         striker_pv.rotation_euler = Euler((0.0, math.radians(-ang), 0.0), "XYZ")
         striker_pv.keyframe_insert("rotation_euler", frame=f)
 
-    return {
-        "fuze_cut": fuze_cut, "primer": primer, "delay_tube": delay_tube,
-        "torsion_spring": torsion_spring, "striker_pivot": striker_pv, "striker": striker,
-    }
+    for blk in (striker_pv, torsion_spring, getattr(torsion_spring.data, "shape_keys", None)):
+        ad = getattr(blk, "animation_data", None) if blk is not None else None
+        if ad and ad.action:
+            for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
+                for kp in fc.keyframe_points:
+                    if int(round(kp.co.x)) == 200:
+                        kp.interpolation = "CONSTANT"
 
-
-def _build_tactical_glove(col: Any, mats: dict[str, Any], root: Any, pin_pv: Any) -> Any:
-    """Beat 1A pin-pull showcase: omit hand/glove mesh so zero low-poly fingers distract from M18 pin & lever."""
-    return None
+    _key_highlight(mats.get("striker_steel"), [(1, 0.0), (108, 0.0), (122, 3.2), (138, 3.6), (160, 2.8), (186, 0.0), (200, 0.0), (230, 0.0)])
+    _key_highlight(mats.get("torsion_spring_steel"), [(1, 0.0), (108, 0.0), (122, 2.5), (138, 2.8), (160, 2.1), (186, 0.0), (200, 0.0), (230, 0.0)])
+    return {"fuze_cut": fuze_cut, "primer": primer, "delay_tube": delay_tube, "torsion_spring": torsion_spring, "striker_pivot": striker_pv, "striker": striker}
 
 
 def build_fuze_and_glove(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Assemble real GLB M201A1 fuze hardware, cutaway 180-deg striker/torsion-spring/primer & delay-tube."""
+    """Assemble real GLB M201A1 fuze hardware, cutaway striker/torsion-spring/primer & delay-tube."""
     hw = _build_glb_fuze_hardware(col, mats, root)
-    internal = _build_m201a1_internal_striker(col, mats, root, hw["fuze_head"])
-    glove = _build_tactical_glove(col, mats, root, hw["pin_pivot"])
-    return {**hw, **internal, "glove": glove}
+    return {**hw, **_build_m201a1_internal_striker(col, mats, root, hw["fuze_head"]), "glove": None}

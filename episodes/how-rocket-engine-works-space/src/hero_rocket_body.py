@@ -75,11 +75,66 @@ def _set_shader_val(mat: Any, node_name: str, val: float, frame: int) -> None:
         nd.outputs[0].keyframe_insert("default_value", frame=frame)
 
 
+def _build_jet_ribbed_cowling(col: Any, mats: dict[str, Any], j_sub: Any) -> Any:
+    """Matte dark titanium/Inconel ribbed aerospace turbofan bypass cowling shrouding the scalloped mid-drum."""
+    import bmesh  # type: ignore[import-not-found]
+
+    bm = bmesh.new()
+    segs = 48
+    # Smooth tapered aerospace bypass duct enclosing scalloped drum (Z=-0.47..+0.21, r_max=0.302m)
+    prof = [(-0.48, 0.202), (-0.42, 0.264), (-0.35, 0.298), (-0.12, 0.302), (0.11, 0.298), (0.17, 0.266), (0.22, 0.220)]
+    rings = [
+        [bm.verts.new((r * math.cos(2.0 * math.pi * i / segs), r * math.sin(2.0 * math.pi * i / segs), z)) for i in range(segs)]
+        for z, r in prof
+    ]
+    for k in range(len(rings) - 1):
+        for i in range(segs):
+            i2 = (i + 1) % segs
+            bm.faces.new((rings[k][i], rings[k][i2], rings[k + 1][i2], rings[k + 1][i])).material_index = 0
+    # 4 circumferential machined stiffening rib collars + bolted split-flange bands
+    for zc, r_in, r_out, dz in ((-0.35, 0.294, 0.312, 0.014), (-0.18, 0.298, 0.315, 0.015), (0.00, 0.298, 0.315, 0.015), (0.12, 0.294, 0.311, 0.013)):
+        r_prof = [(zc - dz, r_in), (zc - dz, r_out), (zc + dz, r_out), (zc + dz, r_in)]
+        rr = [[bm.verts.new((r * math.cos(2.0 * math.pi * i / segs), r * math.sin(2.0 * math.pi * i / segs), z)) for i in range(segs)] for z, r in r_prof]
+        for k in range(len(rr) - 1):
+            for i in range(segs):
+                i2 = (i + 1) % segs
+                bm.faces.new((rr[k][i], rr[k][i2], rr[k + 1][i2], rr[k + 1][i])).material_index = 0
+    # 18 fine longitudinal stiffening stringer ribs + twin external aerospace bleed-air manifold tubes
+    for j in range(18):
+        a = 2.0 * math.pi * j / 18.0
+        ca, sa = math.cos(a), math.sin(a)
+        ret = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=6, radius1=0.0048, radius2=0.0048, depth=0.47)
+        for v in ret["verts"]:
+            v.co = Vector((0.303 * ca + v.co.x, 0.303 * sa + v.co.y, -0.115 + v.co.z))
+    for az_deg, r_tube, m_i in ((-62.0, 0.011, 1), (-118.0, 0.009, 2)):
+        a = math.radians(az_deg)
+        ca, sa = math.cos(a), math.sin(a)
+        ret = bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=10, radius1=r_tube, radius2=r_tube, depth=0.52)
+        vset = set(ret["verts"])
+        for v in ret["verts"]:
+            v.co = Vector((0.318 * ca + v.co.x, 0.318 * sa + v.co.y, -0.11 + v.co.z))
+        for f in bm.faces:
+            if all(v in vset for v in f.verts):
+                f.material_index = m_i
+    me = bpy.data.meshes.new("Hero_Jet_Ribbed_Cowling_Mesh")
+    for m in (mats["jet_nacelle_dark"], mats["titanium_alloy"], mats["copper_manifold"]):
+        me.materials.append(m)  # Blender 5.3 rule: append materials BEFORE bm.to_mesh()!
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons:
+        p.use_smooth = True
+    obj = bpy.data.objects.new("Hero_Jet_Ribbed_Cowling", me)
+    _link(col, obj, j_sub)
+    bv = obj.modifiers.new("CNC_Bevel", "BEVEL")
+    bv.width, bv.segments, bv.limit_method, bv.angle_limit = 0.002, 2, "ANGLE", math.radians(35.0)
+    return obj
+
+
 def _build_jet_comparison(col: Any, mats: dict[str, Any], jet_root: Any) -> dict[str, Any]:
-    """Stage `jet_turbofan_engine.glb` at `C.JET_REF_POS` — blades spin in Beat 1A, choke to 0 RPM at `f=110`."""
+    """Stage `jet_turbofan_engine.glb` + ribbed matte dark Inconel cowling at `C.JET_REF_POS`."""
     j_sub, j_meshes = _import_glb(col, "jet_turbofan_engine.glb", "Hero_JetEngine_Sub", jet_root)
     j_sub.location = Vector((0.0, 0.0, 0.0))
-    # Dramatic front-3/4 angle exposing spinning titanium intake blades, brushed gunmetal cowling & dying exhaust sputter
+    # Dramatic front-3/4 angle exposing spinning titanium intake blades, matte ribbed Inconel cowling & dying sputter
     j_sub.rotation_euler = Euler((math.radians(34.0), math.radians(-22.0), math.radians(14.0)), "XYZ")
 
     blades = None
@@ -92,6 +147,9 @@ def _build_jet_comparison(col: Any, mats: dict[str, Any], jet_root: Any) -> dict
         else:
             nacelle = mo
             _assign_mat(mo, mats["jet_nacelle_dark"])
+
+    cowling = _build_jet_ribbed_cowling(col, mats, j_sub)
+    j_meshes.append(cowling)
 
     # Animate compressor blades spinning rapidly f=1..109 then grinding to a dead halt by f=150
     if blades is not None:
@@ -108,7 +166,7 @@ def _build_jet_comparison(col: Any, mats: dict[str, Any], jet_root: Any) -> dict
     # Visible Beat 1A only (f=1..109); strictly hidden (CONSTANT hide_render=True) before Beat 1B (f=110+)!
     for obj in [jet_root, j_sub] + j_meshes:
         SA.keyframe_visibility(obj, [(1, 109)], total_frames=C.TOTAL_FRAMES)
-    return {"jet_sub": j_sub, "jet_nacelle": nacelle, "jet_blades": blades, "jet_meshes": j_meshes}
+    return {"jet_sub": j_sub, "jet_nacelle": nacelle, "jet_blades": blades, "jet_cowling": cowling, "jet_meshes": j_meshes}
 
 
 def _build_rs25_bell(col: Any, mats: dict[str, Any], rkt_root: Any) -> dict[str, Any]:
@@ -247,9 +305,14 @@ def _animate_rocket_mechanisms(
     for dm in door_meshes:
         SA.keyframe_visibility(dm, [(1, 243), (1421, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # 3. Twin 36,000 RPM Curved 3D Swept Centrifugal Impeller Rotors (spin around local Y facing camera -Y!)
-    for f in range(1, C.TOTAL_FRAMES + 1, 8):
-        ang = C.propulsion_state(float(f))["turbopump_angle_rad"]
+    # 3. Twin 36,000 RPM Curved 3D Swept Centrifugal Impeller Rotors (high-RPM angular rate for natural Cycles blur!)
+    ang = 0.0
+    prev_f = 1
+    for f in range(1, C.TOTAL_FRAMES + 1, 6):
+        ps_r = C.propulsion_state(float(f))
+        dt = (f - prev_f) / float(C.FPS)
+        prev_f = f
+        ang += dt * (18.0 + 112.0 * ps_r["turbopump_rpm_norm"])
         for r_idx, rot in enumerate(pump_info["pump_rotors"]):
             sign = 1.0 if r_idx == 0 else -1.0
             rot.rotation_euler = Euler((0.0, sign * ang, 0.0), "XYZ")
@@ -257,12 +320,12 @@ def _animate_rocket_mechanisms(
     for obj in pump_info["pump_rotors"]:
         SA.set_fcurve_interp(obj, "LINEAR", data_paths=("rotation_euler",))
 
-    # 4. Smooth Radiative Inconel Bell (0.0 Beat 2 -> 1.8..2.8 hot burn) & Rich Copper Rib Glow (capped <= 1.15, zero blowout!)
+    # 4. Smooth Radiative Inconel Bell (0.0 Beat 2 -> 1.6..2.35 smooth blackbody) & Copper Throat Glow (capped <= 0.42)
     glow_frames = sorted(set(range(1, C.TOTAL_FRAMES + 1, 12)) | set(C.QA_HERO_FRAMES) | {C.TOTAL_FRAMES})
     for f in glow_frames:
         ps = C.propulsion_state(float(f))
-        bell_glow = 0.0 if (240 <= f <= 964) else min(2.8, 2.1 * ps["plume_power"] + 0.65 * ps["bell_supersonic"])
-        cu_glow = 0.0 if (f <= 964) else min(1.15, 0.72 * ps["chamber_burn"] + 0.42 * ps["throat_choke"])
+        bell_glow = 0.0 if (240 <= f <= 964) else min(1.92, 1.75 * ps["plume_power"] + 0.28 * ps["bell_supersonic"])
+        cu_glow = 0.0 if (f <= 964) else min(0.42, 0.26 * ps["chamber_burn"] + 0.16 * ps["throat_choke"])
         _set_shader_val(mats["bell_inconel_outer"], "Bell_Heat_Glow", bell_glow, f)
         _set_shader_val(mats["copper_cooling_channels"], "Copper_Heat_Glow", cu_glow, f)
 

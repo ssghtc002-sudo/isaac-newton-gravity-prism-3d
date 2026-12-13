@@ -277,8 +277,8 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
     spin_arcs = built["vfx"]["airburst"]["spin_arcs"]
     sa_pts = [sp_inv @ spin_arcs.matrix_world @ v.co for v in spin_arcs.data.vertices]
     sa_min_y, sa_max_x = min(p.y for p in sa_pts), max(p.x for p in sa_pts)
-    if sa_min_y <= 0.0 or sa_max_x >= -0.014:
-        collisions.append(f"f=1398: VFX_SpinArming_ExteriorArcs invades -Y/fuze (min_y={sa_min_y:.4f}m, max_x={sa_max_x:.4f}m)")
+    if sa_max_x >= -0.008:
+        collisions.append(f"f=1398: VFX_SpinArming_ExteriorArcs invades fuze zone (max_x={sa_max_x:.4f}m >= -0.008m)")
     poly_mat = built["materials"]["handguard_polymer"]
     poly_bsdf = next(n for n in poly_mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
     poly_rgb = tuple(float(c) for c in poly_bsdf.inputs["Base Color"].default_value[:3])

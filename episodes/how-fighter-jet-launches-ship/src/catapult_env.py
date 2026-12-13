@@ -1,4 +1,4 @@
-"""catapult_env.py — Mode C Sunlit Carrier Flight Deck, Sealed Bow Cover & Below-Deck C-13 Gallery (Ep #16, <= 290 lines)."""
+"""catapult_env.py — Mode C Sunlit Carrier Flight Deck, Sealed Bow Machinery Bay, Glossy Reflection Blocker & JBD Fill (Ep #16, <= 348 lines)."""
 from __future__ import annotations
 
 import math
@@ -68,12 +68,10 @@ def _make_bow_prism(col: Any, name: str, x0: float, xt1: float, xb1: float, yt0:
     for q in ((0, 3, 2, 1), (4, 5, 6, 7), (0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)):
         bm.faces.new([vs[i] for i in q])
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.06, segments=2, affect="EDGES")
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.05, segments=2, affect="EDGES")
     me = bpy.data.meshes.new(f"{name}_Mesh")
     me.materials.append(mat)
     bm.to_mesh(me); bm.free()
-    for p in me.polygons:
-        p.use_smooth = True
     obj = bpy.data.objects.new(name, me)
     es = obj.modifiers.new("Hull_EdgeSplit", "EDGE_SPLIT")
     es.use_edge_angle, es.split_angle = True, math.radians(38.0)
@@ -96,27 +94,22 @@ def _import_glb(col: Any, filename: str, root_name: str, parent: Any = None) -> 
 
 
 def _setup_mode_c_world() -> Any:
-    """Apply 4K `kloofendal_48d_partly_cloudy_puresky_4k.exr` Mode C maritime daylight HDRI."""
     aid, exr = "kloofendal_48d_partly_cloudy_puresky", None
     for cand in ("kloofendal_48d_partly_cloudy_puresky", "kloppenheim_06_puresky"):
         for res in ("4k", "2k"):
             p = cc0.DEFAULT_CACHE_DIR / "hdris" / f"{cand}_{res}.exr"
             if p.is_file() and p.stat().st_size > 0:
-                aid, exr = cand, p
-                break
-        if exr is not None:
-            break
+                aid, exr = cand, p; break
+        if exr is not None: break
     try:
         return cc0.apply_hdri_world(aid, res="4k", strength=1.22, rot_z_deg=18.0, exr_path_override=exr)
     except Exception:  # noqa: BLE001
         w = bpy.context.scene.world or bpy.data.worlds.new("Catapult_ModeC_World")
-        bpy.context.scene.world = w
-        w.use_nodes = True
+        bpy.context.scene.world = w; w.use_nodes = True
         return w
 
 
 def _build_ocean_and_wake(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Sculpted IMAX choppy sunlit ocean at CVN-78 waterline (`Z=-17.0 m`) + `Foam003` whitecap bow spray scrolling at 30 kt."""
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=128, y_segments=112, size=1.0)
     uv_l = bm.loops.layers.uv.new("UVMap")
@@ -141,17 +134,18 @@ def _build_ocean_and_wake(col: Any, mats: dict[str, Any], root: Any) -> dict[str
     SA.set_fcurve_interp(ocean, "LINEAR", data_paths=("location",))
 
     bm_w = bmesh.new()
-    bmesh.ops.create_grid(bm_w, x_segments=56, y_segments=28, size=1.0)
+    bmesh.ops.create_grid(bm_w, x_segments=48, y_segments=28, size=1.0)
     uv_w = bm_w.loops.layers.uv.new("UVMap")
     for v in bm_w.verts:
         t = 0.5 * (v.co.x + 1.0)
-        x = -235.0 + 340.0 * t
-        y = v.co.y * (58.0 - 38.0 * (t ** 1.55))
-        bow_curl = 1.45 * math.exp(-((x - 88.5) / 8.5) ** 2) * (1.0 - min(1.0, abs(y) / 20.0))
-        v.co = Vector((x, y, _WATERLINE_Z + 0.34 + bow_curl + 0.32 * math.sin(x * 0.12 + y * 0.15)))
+        x = 56.0 + 42.0 * t
+        half_w = 24.0 - 19.5 * (t ** 1.35)
+        y = v.co.y * half_w
+        bow_curl = 0.65 * math.exp(-((x - 87.5) / 6.5) ** 2) * (1.0 - min(1.0, abs(y) / 14.0))
+        v.co = Vector((x, y, _WATERLINE_Z + 0.42 + bow_curl + 0.22 * math.sin(x * 0.24 + y * 0.22)))
     for f in bm_w.faces:
         if f.normal.z < 0.0: f.normal_flip()
-        for lp in f.loops: lp[uv_w].uv = ((lp.vert.co.x + 235.0) / 340.0, (lp.vert.co.y + 58.0) / 116.0)
+        for lp in f.loops: lp[uv_w].uv = ((lp.vert.co.x - 56.0) / 42.0, (lp.vert.co.y + 24.0) / 48.0)
     me_w = bpy.data.meshes.new("Env_BowWakeFoam_Mesh")
     me_w.materials.append(mats["ocean_wake_foam"])
     bm_w.to_mesh(me_w); bm_w.free()
@@ -162,7 +156,7 @@ def _build_ocean_and_wake(col: Any, mats: dict[str, Any], root: Any) -> dict[str
 
 
 def _build_carrier_hull_and_wingmen(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Import CVN-78 full hull + weathered bow hull details, smooth Nimitz/Ford island & hidden-on-cutaway F-14 wingmen."""
+    """Import CVN-78 hull + darkened weathered steel bow hull (dropped below machinery floor Z=-1.60), CVN-73 island & F-14s."""
     cvn_root, cvn_meshes = _import_glb(col, "aircraft_carrier_cvn78.glb", "Env_Carrier_CVN78_Root", root)
     cvn_root.location, cvn_root.rotation_euler = (_CARRIER_OX, 0.0, -0.030), Euler((0.0, 0.0, -0.5 * math.pi), "XYZ")
     bpy.context.view_layer.update()
@@ -174,26 +168,27 @@ def _build_carrier_hull_and_wingmen(col: Any, mats: dict[str, Any], root: Any) -
         bm = bmesh.new(); bm.from_mesh(m_obj.data)
         kill = [
             f for f in bm.faces
-            if (lambda c, nz: (nz > 0.65 and -28.0 <= c.x <= 92.2 and -13.5 <= c.y <= 13.5 and -1.20 <= c.z <= 0.45)
-                or (-8.5 <= c.x <= 92.2 and -6.5 <= c.y <= 2.9 and -1.55 <= c.z <= 0.45))(mw @ f.calc_center_median(), abs((rot3 @ f.normal).normalized().z))
+            if (lambda c, nz: (nz > 0.65 and -28.0 <= c.x <= 92.4 and -13.5 <= c.y <= 13.5 and -1.65 <= c.z <= 0.45)
+                or (-8.5 <= c.x <= 92.4 and -8.5 <= c.y <= 3.0 and -1.65 <= c.z <= 0.45))(mw @ f.calc_center_median(), abs((rot3 @ f.normal).normalized().z))
         ]
         if kill:
             bmesh.ops.delete(bm, geom=kill, context="FACES")
             bm.to_mesh(m_obj.data); m_obj.data.update()
         bm.free()
-    _make_bow_prism(col, "Env_BowHull_NavalGrey", 65.0, 91.40, 88.20, 13.4, 11.4, 10.6, 2.0, -13.6, _FLOOR_Z, mats["carrier_hull_grey"], root)
+    # Bow hull top strictly at _FLOOR_Z - 0.18 (-1.60m) so it NEVER bleeds smooth-normal streaks through machinery-room floor!
+    _make_bow_prism(col, "Env_BowHull_NavalGrey", 65.0, 91.42, 88.20, 13.4, 11.4, 10.6, 2.0, -13.6, _FLOOR_Z - 0.18, mats["carrier_hull_grey"], root)
     _make_bow_prism(col, "Env_BowHull_WaterlineRed", 65.0, 88.20, 86.80, 10.6, 2.0, 9.4, 1.2, -17.5, -13.6, mats["carrier_hull_red"], root)
-    _make_box(col, "Env_BowHull_SideR", (65.0, 91.40, -13.4, -6.45, _FLOOR_Z, -0.14), mats["carrier_hull_grey"], root, uv_scale=0.16)
-    _make_box(col, "Env_BowHull_SideL", (65.0, 91.40, 2.86, 13.4, _FLOOR_Z, -0.14), mats["carrier_hull_grey"], root, uv_scale=0.16)
-    # Welded bow hull plate strakes, sponson ledges & starboard anchor hawsepipe bolster detail for f=1955
+    _make_box(col, "Env_BowHull_SideR", (65.0, 91.42, -13.4, -7.85, _FLOOR_Z - 0.18, -0.14), mats["carrier_hull_grey"], root, uv_scale=0.16)
+    _make_box(col, "Env_BowHull_SideL", (65.0, 91.42, 2.86, 13.4, _FLOOR_Z - 0.18, -0.14), mats["carrier_hull_grey"], root, uv_scale=0.16)
     for si, sz in enumerate((-3.2, -6.8, -10.4), start=1):
-        _make_box(col, f"Env_BowHull_StrakeR_{si}", (66.0, 89.2 - si * 0.6, -12.6 + si * 0.4, -12.2 + si * 0.4, sz - 0.14, sz + 0.14), mats["island_radar_panel"], root, bevel_w=0.02)
+        _make_box(col, f"Env_BowHull_StrakeR_{si}", (66.0, 89.2 - si * 0.6, -12.6 + si * 0.4, -12.2 + si * 0.4, sz - 0.14, sz + 0.14), mats["trough_bulkhead"], root, bevel_w=0.02)
     _make_cyl(col, "Env_BowHull_HawsepipeR", (84.8, -12.5, -4.6), (84.8, -11.4, -4.6), 0.72, mats["trough_bulkhead"], root, segs=24, r1=0.58)
     _make_cyl(col, "Env_BowHull_HawseRimR", (84.8, -12.62, -4.6), (84.8, -12.38, -4.6), 0.86, mats["island_radar_panel"], root, segs=24)
     _make_box(col, "Env_BowHull_AnchorFlukeR", (84.2, 85.4, -12.82, -12.48, -6.2, -4.9), mats["jbd_scorch_steel"], root, bevel_w=0.04)
 
     isl_root = ED.build_island_superstructure(col, mats, root, _make_box, _make_cyl, _import_glb)
     wingmen = ED.build_parked_wingmen(col, mats, root, _import_glb)
+    ED.build_deck_padeyes(col, mats, root)
     return {"carrier_root": cvn_root, "island_root": isl_root, "wingmen": wingmen}
 
 
@@ -207,19 +202,22 @@ def _make_stencil_text(col: Any, name: str, text: str, loc: tuple[float, float, 
 
 
 def _build_hero_deck_and_stripes(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """UV-mapped hero flight deck (`Z=0.0`), recessed cutaway lips & sealed bow cover + catwalk stanchions/brackets."""
-    dk, st_c, sh_m = mats["deck_nonskid_uv"], mats["cutaway_section_steel"], mats["shuttle_forged_steel"]
+    """UV-mapped matte dark non-skid hero flight deck (`Z=0.0`), recessed cutaway lips & weathered dark steel bow cover."""
+    dk, st_c, sh_m, bh = mats["deck_nonskid_uv"], mats["cutaway_section_steel"], mats["shuttle_forged_steel"], mats["trough_bulkhead"]
     yw, wh, rd, hull_m = mats["deck_stripe_yellow"], mats["deck_stripe_white"], mats["deck_stripe_red"], mats["carrier_hull_grey"]
     static_boxes = (
         ("Env_HeroDeck_Aft", (-28.0, -4.5, -13.5, 13.5, -0.14, 0.0), dk, 0.16, 0.0),
         ("Env_HeroDeck_NearOuter", (-4.5, 91.44, -13.5, -4.20, -0.14, 0.0), dk, 0.16, 0.0),
         ("Env_HeroDeck_FarOuter", (-4.5, 91.44, 1.08, 13.5, -0.14, 0.0), dk, 0.16, 0.0),
         ("Env_Deck_CoverFar", (-4.5, 22.5, 0.20, 1.08, -0.22, 0.0), dk, 0.16, 0.012),
-        ("Env_Deck_CutFaceFar", (-4.5, 22.5, 0.18, 0.22, -0.22, -0.04), st_c, 0.25, 0.006),
+        ("Env_Deck_CutFaceFar", (-4.5, 22.5, 0.18, 0.22, -0.22, -0.04), mats["deck_cutface_steel"], 0.25, 0.006),
         ("Env_Deck_CoverLipL", (-3.5, 22.5, 0.185, 0.285, -0.048, 0.0015), sh_m, 0.25, 0.004),
         ("Env_HeroDeck_MidNear", (22.5, 86.78, -4.20, -0.20, -0.14, 0.0), dk, 0.16, 0.012),
         ("Env_HeroDeck_MidFar", (22.5, 86.8, 0.20, 1.08, -0.14, 0.0), dk, 0.16, 0.012),
         ("Env_HeroDeck_BowFar", (86.8, 91.44, 0.20, 1.08, -0.22, 0.0), dk, 0.16, 0.012),
+        # Dark riveted steel fascia wrapping bow deck overhang so f=1868 has ZERO floating concrete slab!
+        ("Env_HeroDeck_BowEdgeFascia", (86.76, 91.50, 0.16, 0.24, -0.28, -0.004), bh, 0.30, 0.008),
+        ("Env_HeroDeck_BowEdgeLip", (86.76, 91.50, 0.16, 1.12, -0.30, -0.22), bh, 0.30, 0.006),
         ("Env_HeroDeck_CutRimFar", (-4.5, 91.44, 1.02, 1.08, -0.22, -0.002), st_c, 0.25, 0.004),
         ("Env_HeroDeck_SlotLipL", (22.5, 86.62, 0.185, 0.285, -0.048, 0.0015), sh_m, 0.25, 0.004),
         ("Env_HeroDeck_SlotLipR", (22.5, 86.62, -0.285, -0.185, -0.048, 0.0015), sh_m, 0.25, 0.004),
@@ -246,64 +244,68 @@ def _build_hero_deck_and_stripes(col: Any, mats: dict[str, Any], root: Any) -> d
     for obj in [cover, *cover.children_recursive]:
         SA.keyframe_visibility(obj, ((1, C.EV["cutaway_dive"] - 1), (1391, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
 
-    # 100% SEAL BOW CUTAWAY FOR f<=1810 and f>=1911 (hidden ONLY during f=1811..1910 water-brake beat!)
+    # 100% SEAL BOW CUTAWAY FOR f<=1810 and f>=1911 with weathered dark steel plating & gunmetal bow catwalk (zero pale beige wood in 1955!)
     bow_cov = _make_box(col, "Env_Bow_CutawayCover", (86.8, 91.44, -4.20, -0.14, -0.14, 0.0), dk, root, uv_scale=0.16, bevel_w=0.012)
     bow_seal_parts = [bow_cov]
     for nm, b, mt, uvs, bvw in (
         ("Env_Bow_CoverLipR", (86.8, 91.44, -0.22, -0.12, -0.05, 0.001), sh_m, 0.25, 0.0),
+        ("Env_Bow_EdgeCoaming", (91.32, 91.50, -11.40, 11.40, -0.24, 0.02), bh, 0.25, 0.008),
         ("Env_Stripe_BowCoverNearYellow", (86.6, 90.8, -1.28, -1.12, 0.0005, 0.0035), yw, 0.25, 0.0),
-        ("Env_Bow_HullSealSide", (86.5, 91.44, -6.50, -4.16, _FLOOR_Z - 0.12, -0.12), hull_m, 0.16, 0.0),
-        ("Env_Bow_HullSealFront", (91.32, 91.48, -6.50, 2.90, _FLOOR_Z - 0.12, -0.12), hull_m, 0.16, 0.0),
-        ("Env_Bow_Catwalk", (91.44, 92.26, -11.40, 11.40, -0.95, -0.78), mats["trough_bulkhead"], 0.25, 0.01),
-        ("Env_Bow_SafetyNetRail", (92.18, 92.28, -11.40, 11.40, -0.42, -0.34), mats["island_radar_panel"], 0.25, 0.0),
+        ("Env_Bow_HullSealSide", (86.5, 91.44, -7.85, -4.16, _FLOOR_Z - 0.18, -0.12), hull_m, 0.16, 0.0),
+        ("Env_Bow_HullSealFront", (91.32, 91.50, -7.85, 2.90, _FLOOR_Z - 0.18, -0.12), bh, 0.16, 0.0),
+        ("Env_Bow_Catwalk", (91.44, 92.26, -11.40, 11.40, -0.95, -0.78), bh, 0.25, 0.01),
+        ("Env_Bow_SafetyNetRail", (92.18, 92.28, -11.40, 11.40, -0.42, -0.34), mats["island_window_frame"], 0.25, 0.0),
     ):
         bow_seal_parts.append(_make_box(col, nm, b, mt, root, uv_scale=uvs, bevel_w=bvw))
     for bi, by in enumerate((-10.5, -8.0, -5.5, -3.0, -0.5, 2.0, 4.5, 7.0, 9.5), start=1):
-        bow_seal_parts.append(_make_box(col, f"Env_Bow_CatwalkStanchion_{bi}", (92.16, 92.28, by - 0.05, by + 0.05, -0.82, -0.34), mats["island_radar_panel"], root))
-        bow_seal_parts.append(_make_cyl(col, f"Env_Bow_CatwalkBracket_{bi}", (91.32, by, -1.68), (92.18, by, -0.88), 0.065, mats["trough_bulkhead"], root, segs=12))
+        bow_seal_parts.append(_make_box(col, f"Env_Bow_CatwalkStanchion_{bi}", (92.16, 92.28, by - 0.05, by + 0.05, -0.82, -0.34), mats["island_window_frame"], root))
+        bow_seal_parts.append(_make_cyl(col, f"Env_Bow_CatwalkBracket_{bi}", (91.32, by, -1.68), (92.18, by, -0.88), 0.065, bh, root, segs=12))
     for obj in bow_seal_parts:
         SA.keyframe_visibility(obj, ((1, 1810), (1911, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
     return {"cutaway_cover": cover, "bow_cutaway_cover": bow_cov}
 
 
 def _build_below_deck_gallery(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """Enclosed below-deck C-13 gallery + thick beveled CNC structural bulkheads sealing bow water-brake cutaway (`X=86.8..91.44`)."""
+    """Enclosed below-deck C-13 gallery + full-width diamond-plate floor + riveted bow hull enclosure + glossy reflection blockers."""
     gal = _link(col, bpy.data.objects.new("Env_BelowDeck_Gallery_Root", None), root)
     bh, cw, st_c = mats["trough_bulkhead"], mats["trough_catwalk_grate"], mats["cutaway_section_steel"]
     for nm, b, mt, uvs, bvw in (
-        ("Env_Gal_Floor", (-8.0, 91.48, -6.35, 2.85, _FLOOR_Z - 0.16, _FLOOR_Z), cw, 0.45, 0.0),
-        ("Env_Gal_WallFar", (-8.0, 91.48, 2.65, 2.88, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
-        ("Env_Gal_WallRear", (-8.0, 91.48, -6.35, -6.15, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
-        ("Env_Gal_WallAft", (-8.20, -7.95, -6.20, 2.75, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
-        ("Env_Gal_CeilingFar", (-8.0, 91.48, 1.121, 2.75, -0.22, -0.04), bh, 0.25, 0.0),
-        ("Env_Gal_CutBevelBeam", (-4.5, 91.48, 1.02, 1.12, -0.22, -0.04), st_c, 0.25, 0.008),
-        # Thick beveled CNC steel structural bulkheads cleanly framing aft/lower bow water-brake cutaway (f=1868)
-        ("Env_Gal_BowBulkheadNear", (86.58, 86.82, -6.15, -0.78, _FLOOR_Z, -0.04), bh, 0.25, 0.012),
+        # Continuous flat-normal UV-mapped dark diamond-plate floor across ENTIRE bay (Y=-8.2..+2.9, X=-8.0..92.6 -> ZERO void or stretched streaks in 1868!)
+        ("Env_Gal_Floor", (-8.0, 92.60, -8.20, 2.90, _FLOOR_Z - 0.16, _FLOOR_Z), cw, 0.55, 0.0),
+        ("Env_Gal_WallFar", (-8.0, 92.20, 2.65, 2.92, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
+        ("Env_Gal_WallRear", (-8.0, 92.20, -8.20, -7.85, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
+        ("Env_Gal_WallAft", (-8.20, -7.95, -7.85, 2.75, _FLOOR_Z, -0.04), bh, 0.25, 0.0),
+        ("Env_Gal_CeilingFar", (-8.0, 92.20, 1.121, 2.75, -0.22, -0.04), bh, 0.25, 0.0),
+        ("Env_Gal_CutBevelBeam", (-4.5, 91.50, 1.02, 1.12, -0.22, -0.04), st_c, 0.25, 0.008),
+        # Thick riveted carrier bow hull plating & structural bulkheads framing water-brake bay (1868)
+        ("Env_Gal_BowBulkheadNear", (86.58, 86.82, -7.85, -0.78, _FLOOR_Z, -0.04), bh, 0.25, 0.012),
         ("Env_Gal_BowBulkheadFar", (86.58, 86.82, 0.78, 2.68, _FLOOR_Z, -0.04), bh, 0.25, 0.012),
         ("Env_Gal_BowBulkheadTop", (86.58, 86.82, -0.82, 0.82, -0.44, -0.04), bh, 0.25, 0.012),
         ("Env_Gal_BowBulkheadBot", (86.58, 86.82, -0.82, 0.82, _FLOOR_Z, -1.16), bh, 0.25, 0.012),
         ("Env_Gal_BowCutFaceAft", (86.76, 86.88, -4.22, -0.14, -0.24, -0.01), st_c, 0.25, 0.010),
-        ("Env_Gal_BowLowerSill", (86.80, 91.48, -4.34, -4.02, _FLOOR_Z, -1.14), st_c, 0.25, 0.012),
-        ("Env_Gal_BowFwdFarBulkhead", (91.32, 91.50, 0.76, 2.85, _FLOOR_Z, -0.04), bh, 0.25, 0.012),
+        ("Env_Gal_BowFwdHullPlate", (91.56, 92.18, -7.85, 2.90, _FLOOR_Z, -0.22), bh, 0.25, 0.012),
+        ("Env_Gal_BowFwdCoaming", (91.42, 92.22, -7.85, 2.90, -0.28, -0.18), st_c, 0.25, 0.008),
     ):
         _make_box(col, nm, b, mt, gal, uv_scale=uvs, bevel_w=bvw)
+    for gx in (87.4, 88.6, 89.8, 91.0):
+        _make_box(col, f"Env_Gal_BowDeckGusset_{int(gx*10)}", (gx - 0.08, gx + 0.08, 0.85, 2.65, -0.56, -0.20), bh, gal, bevel_w=0.008)
+    # Glossy-only industrial machinery-bay reflection blocker (kills blue sky reflections in chrome pistons 0960/1192 & lance 1868!)
+    for rnm, rb in (("Env_Trough_ReflCeilBreech", (-6.0, 24.0, -5.8, 1.4, -0.06, 0.02)), ("Env_Trough_ReflWallBreech", (-6.0, 24.0, -5.6, -5.4, _FLOOR_Z, 0.60)), ("Env_Trough_ReflCeilBow", (84.0, 92.4, -5.8, 1.4, -0.06, 0.02)), ("Env_Trough_ReflWallBow", (84.0, 92.4, -5.6, -5.4, _FLOOR_Z, 0.60))):
+        rb_o = _make_box(col, rnm, rb, bh, gal, uv_scale=0.30)
+        rb_o.visible_camera = rb_o.visible_shadow = False; rb_o.visible_glossy = rb_o.visible_diffuse = True
+        SA.keyframe_visibility(rb_o, ((786, 1390), (1811, 1910)), total_frames=C.TOTAL_FRAMES)
     ED.build_gallery_machinery(col, mats, gal, _FLOOR_Z, _make_box, _make_cyl, _import_glb, _make_stencil_text)
     return {"gallery_root": gal}
 
 
-def _add_area(
-    col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float],
-    energy: float, color: tuple[float, float, float], sx: float, sy: float, spread_deg: float, parent: Any,
-    *, visible_glossy: bool = True, visible_diffuse: bool = True,
-) -> Any:
+def _add_area(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], sx: float, sy: float, spread_deg: float, parent: Any, *, visible_glossy: bool = True, visible_diffuse: bool = True) -> Any:
     ld = bpy.data.lights.new(name, type="AREA")
     ld.energy, ld.color, ld.shape, ld.size, ld.size_y, ld.spread = float(energy), color, "RECTANGLE", float(sx), float(sy), math.radians(spread_deg)
     obj = bpy.data.objects.new(name, ld)
     obj.location = Vector(loc)
     d = Vector(tgt) - Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0, 0, 0), "XYZ")
-    obj.visible_glossy = bool(visible_glossy)
-    obj.visible_diffuse = bool(visible_diffuse)
+    obj.visible_glossy, obj.visible_diffuse = bool(visible_glossy), bool(visible_diffuse)
     return _link(col, obj, parent)
 
 
@@ -313,24 +315,24 @@ def _build_lights(col: Any, root: Any) -> dict[str, Any]:
     sun_d.energy, sun_d.color, sun_d.angle = 5.2, (1.0, 0.97, 0.91), math.radians(0.62)
     sun = _link(col, bpy.data.objects.new("Env_Sun_Key", sun_d), lroot)
     sun.rotation_euler = Euler((math.radians(52.0), 0.0, math.radians(38.0)), "XYZ")
-    _add_area(col, "Env_Deck_SkyFill_Start", (-4.0, -14.0, 6.5), (-3.0, 0.0, 1.2), 1850.0, (0.78, 0.89, 1.0), 14.0, 5.0, 112.0, lroot)
-    _add_area(col, "Env_Deck_SkyFill_Bow", (86.0, -14.0, 6.0), (90.0, 0.0, 1.2), 1650.0, (0.78, 0.89, 1.0), 12.0, 5.0, 112.0, lroot)
-    _add_area(col, "Env_Deck_JetSpecRim", (2.5, -17.5, 4.4), (-4.5, 0.0, 1.75), 2600.0, (0.86, 0.94, 1.0), 16.0, 2.2, 68.0, lroot, visible_glossy=True, visible_diffuse=False)
+    _add_area(col, "Env_Deck_SkyFill_Start", (-4.0, -14.0, 6.5), (-3.0, 0.0, 1.2), 1850.0, (0.78, 0.89, 1.0), 14.0, 5.0, 112.0, lroot, visible_glossy=False)
+    _add_area(col, "Env_Deck_SkyFill_Bow", (86.0, -14.0, 6.0), (90.0, 0.0, 1.2), 1650.0, (0.78, 0.89, 1.0), 12.0, 5.0, 112.0, lroot, visible_glossy=False)
+    _add_area(col, "Env_JBD_RearSkyBounce", (-26.2, -9.2, 3.8), (-18.4, 0.0, 1.30), 3200.0, (0.74, 0.88, 1.0), 10.0, 4.5, 105.0, lroot, visible_glossy=False)
+    _add_area(col, "Env_Deck_JetSpecRim", (2.5, -17.5, 4.4), (-4.5, 0.0, 1.75), 2400.0, (0.86, 0.94, 1.0), 16.0, 2.2, 68.0, lroot, visible_glossy=True, visible_diffuse=False)
     for i, lx in enumerate((-2.4, 1.6, 6.2, 11.5, 17.0, 88.0, 90.2), start=1):
-        _add_area(col, f"Env_Trough_WarmLamp_{i}", (lx, 2.02, -0.32), (lx, 0.0, -0.82), 560.0, (1.0, 0.82, 0.58), 1.05, 0.24, 64.0, lroot, visible_glossy=True)
-    _add_area(col, "Env_Trough_SteamBacklight", (-1.05, 1.28, -0.80), (-1.05, -0.42, -0.82), 840.0, (0.88, 0.96, 1.0), 2.3, 0.48, 74.0, lroot, visible_glossy=True)
-    # Dedicated bright interior trough key & glowing cyan hydraulic backlight onto machined water-brake ribs & chrome lance (f=1868)
-    _add_area(col, "Env_Trough_WaterBrakeKey", (89.30, -2.10, -0.18), (90.15, -0.42, -0.82), 1450.0, (0.96, 0.99, 1.0), 2.4, 0.34, 58.0, lroot, visible_glossy=True)
-    _add_area(col, "Env_Trough_WaterBrakeBack", (90.05, 0.32, -0.52), (90.05, -0.42, -0.82), 1650.0, (0.14, 0.86, 1.0), 2.2, 0.30, 72.0, lroot, visible_glossy=True)
+        _add_area(col, f"Env_Trough_WarmLamp_{i}", (lx, 2.02, -0.32), (lx, 0.0, -0.82), 620.0, (1.0, 0.80, 0.52), 1.05, 0.24, 64.0, lroot, visible_glossy=True)
+    _add_area(col, "Env_Trough_SteamBacklight", (-1.05, 1.28, -0.80), (-1.05, -0.42, -0.82), 920.0, (0.88, 0.96, 1.0), 2.3, 0.48, 74.0, lroot, visible_glossy=True)
+    _add_area(col, "Env_Trough_WaterBrakeKey", (89.30, -2.10, -0.18), (90.15, -0.42, -0.82), 520.0, (0.94, 0.98, 1.0), 2.2, 0.18, 52.0, lroot, visible_glossy=False)
+    _add_area(col, "Env_Trough_WaterBrakeBack", (90.05, 0.32, -0.52), (90.05, -0.42, -0.82), 1650.0, (0.02, 0.54, 1.0), 2.2, 0.30, 72.0, lroot, visible_glossy=False)
     for i, lx in enumerate((-1.2, 2.4, 8.8, 15.6, 89.4), start=1):
-        _add_area(col, f"Env_Trough_CoolRim_{i}", (lx, -2.55, -0.26), (lx + 0.35, 0.0, -0.82), 250.0, (0.74, 0.89, 1.0), 2.2, 0.30, 56.0, lroot, visible_glossy=True)
+        _add_area(col, f"Env_Trough_CoolRim_{i}", (lx, -2.55, -0.26), (lx + 0.35, 0.0, -0.82), 260.0, (0.74, 0.89, 1.0), 2.2, 0.30, 56.0, lroot, visible_glossy=True)
     for i, lx in enumerate((-0.4, 6.0, 13.5, 89.2), start=1):
-        _add_area(col, f"Env_Trough_SpecRake_{i}", (lx, -1.85, -0.44), (lx + 0.45, 0.0, -0.82), 440.0, (0.88, 0.95, 1.0), 2.4, 0.14, 46.0, lroot, visible_glossy=True, visible_diffuse=False)
+        _add_area(col, f"Env_Trough_SpecRake_{i}", (lx, -1.85, -0.44), (lx + 0.45, 0.0, -0.82), 480.0, (0.88, 0.95, 1.0), 2.4, 0.14, 46.0, lroot, visible_glossy=True, visible_diffuse=False)
     return {"lights_root": lroot, "sun": sun}
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build Mode C carrier flight deck, ocean horizon, wingmen, sealed bow & below-deck C-13 gallery."""
+    """Build Mode C carrier flight deck, ocean horizon, CVN-73 island, sealed bow machinery room & JBD shadow lift."""
     world = _setup_mode_c_world()
     root = _link(col, (local_roots or {}).get("env") or bpy.data.objects.new("Env_CarrierWorld_Root", None))
     if local_roots is not None: local_roots.setdefault("env", root)

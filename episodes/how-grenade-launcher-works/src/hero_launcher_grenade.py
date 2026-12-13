@@ -147,11 +147,11 @@ def _build_breech_high_low_case(col: Any, mats: dict[str, Any], parent: Any) -> 
         (420, 2.55), (520, 1.95), (C.EV["low_chamber_fill"], 0.85), (C.EV["low_pressure_3000"], 0.40), (C.EV["cutaway_close"], 0.0),
     ])
     _set_mat_node_val(mats["aluminum_casing"], "LP_Chamber_Glow", [
-        (1, 0.0), (516, 0.0), (545, 0.48), (C.EV["low_chamber_fill"], 1.05), (C.EV["low_pressure_3000"], 1.35), (845, 0.88), (C.EV["cutaway_close"], 0.0),
+        (1, 0.0), (516, 0.0), (545, 0.08), (C.EV["low_chamber_fill"], 0.14), (C.EV["low_pressure_3000"], 0.16), (845, 0.10), (C.EV["cutaway_close"], 0.0),
     ])
     _set_mat_node_val(mats["pulse_emit_amber"], "Pulse_Emit", [
-        (1, 0.0), (C.EV["vent_gas_bleed"] - 12, 0.0), (C.EV["vent_gas_bleed"] + 14, 3.40),
-        (C.EV["low_chamber_fill"], 2.60), (C.EV["low_pressure_3000"], 1.50), (C.EV["cutaway_close"], 0.0),
+        (1, 0.0), (C.EV["vent_gas_bleed"] - 12, 0.0), (C.EV["vent_gas_bleed"] + 14, 1.85),
+        (C.EV["low_chamber_fill"], 1.45), (C.EV["low_pressure_3000"], 0.95), (C.EV["cutaway_close"], 0.0),
     ])
     return {"case": case_obj, "case_xray": case_xray, "cup": cup_obj, "vents": vents_obj, "primer": primer_obj, "disk": disk_obj}
 
@@ -311,7 +311,7 @@ def build_hero_grenade(col: Any, mats: dict[str, Any], recoil_root: Any, local_r
 
     warhead = _build_warhead_cutaway_and_fuze(col, mats, flight_root)
 
-    flt_frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=(*C.HARD_CUT_PRE_FRAMES, 1050), base_step=4, dense_windows=((932, 1052), (1055, 1262), (1261, 1472)))
+    flt_frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=(*C.HARD_CUT_PRE_FRAMES, 1050), base_step=4, dense_windows=((648, 870), (932, 1052), (1055, 1262), (1261, 1472)))
     for f in flt_frames:
         if f <= 1494:
             st = C.grenade_flight_spin_state(float(f))
@@ -330,7 +330,7 @@ def build_hero_grenade(col: Any, mats: dict[str, Any], recoil_root: Any, local_r
     dud_root = bpy.data.objects.new("Grenade_Dud_5m_Root", None)
     dud_root.empty_display_type, dud_root.empty_display_size = "PLAIN_AXES", 0.05
     col.objects.link(dud_root)
-    dud_glb = _import_intact_m406(col, {**mats, "aluminum_casing": mats["anodized_steel"]}, "M406_Dud_5m_GLB", dud_root, local_x_shift=0.0)
+    dud_glb = _import_intact_m406(col, {**mats, "aluminum_casing": mats["anodized_steel"], "gold_ogive_nose": mats.get("dud_scuffed_gold_ogive", mats["gold_ogive_nose"])}, "M406_Dud_5m_GLB", dud_root, local_x_shift=0.0)
     bpy.context.view_layer.update()
     inv_d = dud_root.matrix_world.inverted()
     d_max_x = max((inv_d @ o.matrix_world @ Vector(c)).x for o in dud_glb.children_recursive if o.type == "MESH" for c in o.bound_box)
@@ -343,7 +343,7 @@ def build_hero_grenade(col: Any, mats: dict[str, Any], recoil_root: Any, local_r
 
     for f in sorted(set([1, 1494] + list(range(1495, C.TOTAL_FRAMES + 1, 2)) + [C.EV["plywood_bonk_dud"], C.TOTAL_FRAMES])):
         dg = C.close_range_dud_and_sandbag_state(float(f))["dud_grenade"]
-        dud_root.location, dud_root.rotation_euler = Vector(dg["pos"]), Euler((dg["roll_rad"], math.radians(-dg["pitch_deg"]), 0.0), "XYZ")
+        dud_root.location, dud_root.rotation_euler = Vector(dg["pos"]), Euler((dg["roll_rad"], math.radians(-dg["pitch_deg"]), math.radians(dg.get("yaw_deg", 0.0))), "XYZ")
         dud_root.keyframe_insert("location", frame=f); dud_root.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(dud_root, interp="CONSTANT", frames=(1494,))
     return {"breech_case": breech_case, "flight_root": flight_root, "intact_glb": intact_glb, "warhead": warhead, "dud_root": dud_root, "dud_glb": dud_glb}

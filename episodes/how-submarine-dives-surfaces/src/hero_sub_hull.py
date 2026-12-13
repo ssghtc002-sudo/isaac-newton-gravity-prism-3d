@@ -33,45 +33,36 @@ def _link_mesh(name: str, bm: Any, mat_list: list[Any], col: Any, parent: Any, s
     col.objects.link(obj); obj.parent = parent
     return obj
 
-
 def _set_mats(obj: Any, mat: Any) -> None:
     if obj is None or obj.type != "MESH" or mat is None: return
     if not obj.data.materials: obj.data.materials.append(mat)
     else:
         for i in range(len(obj.data.materials)): obj.data.materials[i] = mat
 
-
 def _hull_hit(hull_bvh: Any, x: float, z: float) -> Any:
     hit, _, _, _ = hull_bvh.ray_cast(Vector((x, -10.0, z)), Vector((0.0, 1.0, 0.0)), 10.0)
     return hit if (hit is not None and hit.y < -1.0) else None
-
 
 def _hull_y(hull_bvh: Any, x: float, z: float, default: float = -3.6) -> float:
     hit = _hull_hit(hull_bvh, x, z)
     return float(hit.y) if hit is not None else default
 
-
 def _import_glb(filename: str, col: Any) -> list[Any]:
-    before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=str(ASSETS_DIR / filename))
+    before = set(bpy.data.objects); bpy.ops.import_scene.gltf(filepath=str(ASSETS_DIR / filename))
     kept: list[Any] = []
     for o in [x for x in bpy.data.objects if x not in before]:
         if o.type in ("CAMERA", "LIGHT"): bpy.data.objects.remove(o, do_unlink=True); continue
         for c in list(o.users_collection): c.objects.unlink(o)
         col.objects.link(o); kept.append(o)
-    bpy.context.view_layer.update()
-    return kept
-
+    bpy.context.view_layer.update(); return kept
 
 def _clone_group(objs: list[Any], name: str, parent: Any, loc: tuple[float, float, float], rot: tuple[float, float, float], scale: tuple[float, float, float], col: Any) -> tuple[Any, list[Any]]:
     piv = bpy.data.objects.new(name, None)
     piv.location, piv.rotation_euler, piv.scale, piv.parent = Vector(loc), Euler(rot, "XYZ"), Vector(scale), parent
-    col.objects.link(piv)
-    clones = []
+    col.objects.link(piv); clones = []
     for o in objs:
         if o.type == "MESH":
-            c = bpy.data.objects.new(f"{name}_{o.name}", o.data)
-            c.matrix_local, c.parent = o.matrix_world.copy(), piv
+            c = bpy.data.objects.new(f"{name}_{o.name}", o.data); c.matrix_local, c.parent = o.matrix_world.copy(), piv
             col.objects.link(c); clones.append(c)
     return piv, clones
 
@@ -122,10 +113,13 @@ def _make_hull_cutaway(main_hull: Any, rel_mat: Matrix, mats: dict[str, Any], co
         try: bm_door.faces.new([vmap.setdefault(v.index, bm_door.verts.new(Vector((v.co.x - CUT_X0, v.co.y, v.co.z)))) for v in f.verts])
         except ValueError: pass
     bmesh.ops.delete(bm, geom=in_faces, context="FACES")
-
+    cut_edges = [e for e in bm.edges if e.is_boundary and all(CUT_X0 - 0.35 <= v.co.x <= CUT_X1 + 0.35 and v.co.y < -0.55 and CUT_Z0 - 0.35 <= v.co.z <= CUT_Z1 + 0.35 for v in e.verts)]
+    if cut_edges:
+        ext = bmesh.ops.extrude_edge_only(bm, edges=cut_edges)["geom"]
+        bmesh.ops.translate(bm, verts=[g for g in ext if isinstance(g, bmesh.types.BMVert)], vec=Vector((0.0, 0.28, 0.0)))
+        for g in ext:
+            if isinstance(g, bmesh.types.BMFace): g.material_index = 1
     hull_cut = _link_mesh("Sub_MainHull_Cutaway", bm, [mats["hull_anechoic"], mats["cutaway_bevel"]], col, sub_root)
-    sol = hull_cut.modifiers.new("CNC_Wall", "SOLIDIFY")
-    sol.thickness, sol.offset, sol.use_rim, sol.material_offset_rim = 0.26, -1.0, True, 1
     hull_cut.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL").keep_sharp = False
     door_obj = _link_mesh("Sub_Cutaway_Door", bm_door, [mats["hull_anechoic"], mats["cutaway_bevel"]], col, sub_root)
     door_obj.location = Vector((CUT_X0, 0.0, 0.0))
@@ -192,44 +186,19 @@ def _build_mbt_interior(hull_bvh: Any, mats: dict[str, Any], col: Any, bay_root:
     for px in VENT_POS_XS:
         for mx in (Matrix.Translation((px, -3.86, -3.96)) @ Matrix.Diagonal((2.15, 0.18, 0.22, 1.0)), Matrix.Translation((px, -2.56, -3.96)) @ Matrix.Diagonal((2.15, 0.18, 0.22, 1.0)), Matrix.Translation((px - 1.02, -3.21, -3.96)) @ Matrix.Diagonal((0.18, 1.46, 0.22, 1.0)), Matrix.Translation((px + 1.02, -3.21, -3.96)) @ Matrix.Diagonal((0.18, 1.46, 0.22, 1.0))):
             bmesh.ops.create_cube(bm_gr, size=1.0, matrix=mx)
-        for bx_o in (-0.54, 0.0, 0.54): bmesh.ops.create_cube(bm_gr, size=1.0, matrix=Matrix.Translation((px + bx_o, -3.21, -3.96)) @ Matrix.Diagonal((0.11, 1.32, 0.14, 1.0)))
+        for bx_o in (-0.66, -0.22, 0.22, 0.66):
+            bmesh.ops.create_cube(bm_gr, size=1.0, matrix=Matrix.Translation((px + bx_o, -3.21, -3.96)) @ Matrix.Rotation(math.radians(28.0), 4, "Y") @ Matrix.Diagonal((0.12, 1.32, 0.08, 1.0)))
     grates_obj = _link_mesh("Sub_FloodGrates", bm_gr, [mats["flood_grates"]], col, bay_root, smooth=False)
     bm_wl = bmesh.new()
     for wx in (-13.8, -7.2, -0.6, 6.0, 12.6): bmesh.ops.create_icosphere(bm_wl, subdivisions=2, radius=0.18, matrix=Matrix.Translation((wx, -2.55, 3.20)))
     return {"pressure_hull": ph_obj, "bulkheads": bh_obj, "ribs": ribs_obj, "grates": grates_obj, "worklights": _link_mesh("Sub_Worklights", bm_wl, [mats["worklight_amber"]], col, bay_root)}
 
 
-def _build_vents_and_flasks(mats: dict[str, Any], col: Any, bay_root: Any) -> dict[str, Any]:
-    """Mount 6 aft dorsal hydraulic vents + dark weathered steel valves, gauge & 8 golden 4,500 PSI air flasks."""
-    bm_th = bmesh.new()
-    for vx in VENT_POS_XS:
-        bmesh.ops.create_cone(bm_th, cap_ends=False, segments=28, radius1=0.64, radius2=0.60, depth=0.50, matrix=Matrix.Translation((vx, -2.45, 4.18)))
-    throats = _link_mesh("Sub_TopVent_Throats", bm_th, [mats["ballast_tank_steel"]], col, bay_root)
-    vent_lids: list[Any] = []
-    vent_lid_hls: list[Any] = []
-    hl_mat = mats.get("hl_amber", mats["vent_highlight"])
-    for i, vx in enumerate(VENT_POS_XS):
-        bm_l = bmesh.new()
-        for mx in (Matrix.Translation((0.0, -0.08, 0.0)) @ Matrix.Diagonal((1.42, 0.14, 0.14, 1.0)), Matrix.Translation((0.0, -1.24, 0.0)) @ Matrix.Diagonal((1.42, 0.14, 0.14, 1.0)), Matrix.Translation((-0.64, -0.66, 0.0)) @ Matrix.Diagonal((0.14, 1.16, 0.14, 1.0)), Matrix.Translation((0.64, -0.66, 0.0)) @ Matrix.Diagonal((0.14, 1.16, 0.14, 1.0))):
-            bmesh.ops.create_cube(bm_l, size=1.0, matrix=mx)
-        for ly in (-0.30, -0.54, -0.78, -1.02):
-            bmesh.ops.create_cube(bm_l, size=1.0, matrix=Matrix.Translation((0.0, ly, 0.0)) @ Matrix.Rotation(math.radians(24.0), 4, "X") @ Matrix.Diagonal((1.16, 0.18, 0.05, 1.0)))
-        for v in bmesh.ops.create_cube(bm_l, size=1.0, matrix=Matrix.Translation((0.0, -0.66, -0.055)) @ Matrix.Diagonal((1.22, 1.12, 0.03, 1.0)))["verts"]:
-            for lf in v.link_faces: lf.material_index = 1
-        for pm in (Matrix.Translation((0.52, -0.18, -0.22)) @ Matrix.Rotation(math.radians(-26.0), 4, "X"), Matrix.Translation((-0.52, -0.18, -0.22)) @ Matrix.Rotation(math.radians(-26.0), 4, "X")):
-            for v in bmesh.ops.create_cone(bm_l, cap_ends=True, segments=12, radius1=0.045, radius2=0.045, depth=0.46, matrix=pm)["verts"]:
-                for lf in v.link_faces: lf.material_index = 2
-        lid = _link_mesh(f"Sub_TopVent_Lid_{i}", bm_l, [mats["ballast_ribs_welded"], mats["valve_red"], mats["hydraulic_chrome"]], col, bay_root, smooth=False)
-        lid.modifiers.new("Lid_Bevel", "BEVEL").width = 0.018
-        lid.location = Vector((vx, -1.78, 4.48))
-        vent_lids.append(lid)
-        # Conformal glowing amber highlight frame riding the moving vent hatch on open & slam-shut
-        bm_hl = bmesh.new()
-        bmesh.ops.create_cube(bm_hl, size=1.0, matrix=Matrix.Translation((0.0, -0.66, 0.0)) @ Matrix.Diagonal((1.50, 1.36, 0.22, 1.0)))
-        lid_hl = _link_mesh(f"VFX_HL_VentLid_{i}", bm_hl, [hl_mat], col, lid, smooth=False)
-        lid_hl.visible_shadow = False
-        vent_lid_hls.append(lid_hl)
+def _build_vents_and_flasks(hull_bvh: Any, mats: dict[str, Any], col: Any, bay_root: Any, sub_root: Any) -> dict[str, Any]:
+    """Mount 6 machined metallic dorsal vents, recessed deck grates, air wisps, valves, gauge & 8 air flasks."""
+    import hero_sub_vents as HV
 
+    vent_parts = HV.build_machined_top_vents(hull_bvh, mats, col, bay_root, sub_root)
     hyd_src, rel_src = _import_glb("hydraulic_actuated_valve.glb", col), _import_glb("pressure_relief_valve.glb", col)
     gate_src, gauge_src = _import_glb("industrial_gate_valve.glb", col), _import_glb("pressure_gauge_real.glb", col)
     flask_src = _import_glb("air_flask_high_pressure.glb", col)
@@ -237,7 +206,16 @@ def _build_vents_and_flasks(mats: dict[str, Any], col: Any, bay_root: Any) -> di
         for si in range(len(o.data.materials)): o.data.materials[si] = mats["air_flask_brass"] if si == 0 else mats["hydraulic_chrome"]
     for o in [x for x in hyd_src if x.type == "MESH"]:
         for si, m in enumerate(o.data.materials): o.data.materials[si] = mats["conning_glass"] if (m is not None and m.name.startswith("LightGlass")) else mats["ballast_tank_steel"]
-    for o in [x for x in gauge_src if x.type == "MESH" and x.name == "Fglass"]: _set_mats(o, mats["conning_glass"])
+    for o in [x for x in rel_src if x.type == "MESH"]:
+        for si, m in enumerate(o.data.materials): o.data.materials[si] = mats["air_flask_brass"] if (m is not None and ("Bolt" in m.name or "washer" in m.name)) else mats["ballast_ribs_welded"]
+    for o in [x for x in gate_src if x.type == "MESH"]:
+        for si, m in enumerate(o.data.materials): o.data.materials[si] = mats["air_flask_brass"] if (m is not None and ("screw" in m.name or m.name.endswith((".017", ".019")))) else mats["ballast_tank_steel"]
+    for o in [x for x in gauge_src if x.type == "MESH"]:
+        if o.name == "Fglass": _set_mats(o, mats["conning_glass"])
+        elif o.name.endswith("needle"): _set_mats(o, mats["valve_red"])
+        else:
+            for si, m in enumerate(o.data.materials):
+                if m is None or "gauge texture" not in m.name.lower(): o.data.materials[si] = mats["air_flask_brass"] if si % 2 == 0 else mats["ballast_ribs_welded"]
 
     for i, vx in enumerate(VENT_POS_XS): _clone_group(hyd_src, f"Sub_HydVent_{i}", bay_root, (vx + 1.10, -2.45, 3.68), (0.0, 0.0, 0.0), (3.5, 3.5, 3.5), col)
     for tier, (fz, fy) in enumerate(((2.38, -2.75), (3.24, -2.58))):
@@ -254,16 +232,17 @@ def _build_vents_and_flasks(mats: dict[str, Any], col: Any, bay_root: Any) -> di
     bm_mp = bmesh.new()
     bmesh.ops.create_cone(bm_mp, cap_ends=True, segments=20, radius1=0.14, radius2=0.14, depth=26.8, matrix=Matrix.Translation((-0.8, -3.05, 0.45)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
     for px in (-13.8, -7.2, -0.6, 6.0, 12.6): bmesh.ops.create_cone(bm_mp, cap_ends=True, segments=16, radius1=0.10, radius2=0.10, depth=3.50, matrix=Matrix.Translation((px, -3.05, -1.35)))
-    return {"throats": throats, "vent_lids": vent_lids, "vent_lid_hls": vent_lid_hls, "gate_wheels": gate_wheels, "gauge_needle": gauge_needle, "manifold": _link_mesh("Sub_HP_Manifold", bm_mp, [mats["hydraulic_chrome"]], col, bay_root)}
+    return {**vent_parts, "gate_wheels": gate_wheels, "gauge_needle": gauge_needle, "manifold": _link_mesh("Sub_HP_Manifold", bm_mp, [mats["hydraulic_chrome"]], col, bay_root)}
 
 
 def _build_bow_planes_and_brand(hull_bvh: Any, mats: dict[str, Any], col: Any, sub_root: Any) -> tuple[Any, Any]:
-    """Build 1.25x sculpted NACA hydrofoil bow diving planes (titanium LE + HY-100 upper sheen) & flush brand stencil."""
+    """Build razor-sharp thin machined NACA-0010 swept hydrofoil bow diving planes (beveled brass/titanium) & brand."""
     bm_bp = bmesh.new()
-    prof = [(t, 0.5 * (0.2969 * math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t**3 - 0.1015 * t**4) / 0.06) for t in (0.0, 0.04, 0.12, 0.28, 0.50, 0.74, 0.92, 1.0)]
+    ts = (0.0, 0.02, 0.06, 0.14, 0.26, 0.42, 0.60, 0.78, 0.92, 1.0)
+    prof = [(t, 0.5 * (0.2969 * math.sqrt(t) - 0.126 * t - 0.3516 * t * t + 0.2843 * t**3 - 0.1036 * t**4) / 0.06) for t in ts]
     ring_pts = [(t, z) for t, z in prof] + [(t, -z) for t, z in reversed(prof[1:-1])]
     n_p = len(ring_pts)
-    stations = ((2.25, 4.30, 0.66, 2.20), (3.70, 3.75, 0.56, 1.65), (5.55, 3.05, 0.44, 0.98), (7.15, 2.40, 0.30, 0.44), (7.80, 1.95, 0.18, 0.18))
+    stations = ((2.25, 4.35, 0.34, 2.25), (3.70, 3.78, 0.28, 1.68), (5.55, 3.05, 0.21, 0.98), (7.15, 2.38, 0.14, 0.44), (7.85, 1.90, 0.075, 0.16))
     for sy in (-1.0, 1.0):
         rings = [[bm_bp.verts.new(Vector((lx - t * ch, sy * ya, z * th))) for t, z in ring_pts] for ya, ch, th, lx in stations]
         for ista in range(len(rings) - 1):
@@ -271,15 +250,16 @@ def _build_bow_planes_and_brand(hull_bvh: Any, mats: dict[str, Any], col: Any, s
                 jp = (ip + 1) % n_p
                 v0, v1, v2, v3 = rings[ista][ip], rings[ista][jp], rings[ista + 1][jp], rings[ista + 1][ip]
                 f = bm_bp.faces.new((v0, v1, v2, v3) if sy > 0.0 else (v0, v3, v2, v1))
-                f.material_index = 1 if (ring_pts[ip][0] <= 0.28 and ring_pts[jp][0] <= 0.28) else (2 if (ring_pts[ip][1] >= 0.0 and ring_pts[jp][1] >= 0.0) else 0)
+                f.material_index = 1 if (ring_pts[ip][0] <= 0.26 and ring_pts[jp][0] <= 0.26) else (2 if (ring_pts[ip][1] >= 0.0 and ring_pts[jp][1] >= 0.0) else 0)
         bm_bp.faces.new(rings[-1] if sy > 0.0 else list(reversed(rings[-1]))).material_index = 1
         bm_bp.faces.new(list(reversed(rings[0])) if sy > 0.0 else rings[0]).material_index = 0
         m_rot = Matrix.Rotation(math.pi * 0.5 * sy, 4, "X")
-        bmesh.ops.create_cone(bm_bp, cap_ends=True, segments=24, radius1=0.72, radius2=0.52, depth=0.82, matrix=Matrix.Translation((0.08, sy * 2.34, 0.0)) @ m_rot)
-        for v in bmesh.ops.create_cone(bm_bp, cap_ends=False, segments=24, radius1=0.62, radius2=0.58, depth=0.18, matrix=Matrix.Translation((0.08, sy * 2.68, 0.0)) @ m_rot)["verts"]:
+        bmesh.ops.create_cone(bm_bp, cap_ends=True, segments=24, radius1=0.58, radius2=0.42, depth=0.78, matrix=Matrix.Translation((0.12, sy * 2.32, 0.0)) @ m_rot)
+        for v in bmesh.ops.create_cone(bm_bp, cap_ends=False, segments=24, radius1=0.50, radius2=0.46, depth=0.16, matrix=Matrix.Translation((0.12, sy * 2.66, 0.0)) @ m_rot)["verts"]:
             for lf in v.link_faces: lf.material_index = 1
-    bow_planes = _link_mesh("Sub_Bow_DivingPlanes", bm_bp, [mats["ballast_ribs_welded"], mats["cutaway_bevel"], mats["pressure_hull_hy100"]], col, sub_root)
+    bow_planes = _link_mesh("Sub_Bow_DivingPlanes", bm_bp, [mats["hull_anechoic"], mats.get("bow_plane_steel", mats["hull_anechoic"]), mats["ballast_tank_steel"]], col, sub_root)
     bow_planes.location = Vector((C.DIVING_PLANE_X, 0.0, C.DIVING_PLANE_Z))
+    _add_bevel_smooth(bow_planes, width=0.018, segs=2)
     bx, _, bz = C.BRAND_LOCAL_POS
     y_min = min(_hull_y(hull_bvh, x, bz, -1.72) for x in (bx - 2.6, bx - 1.3, bx, bx + 1.3, bx + 2.6))
     fc = bpy.data.curves.new("Sub_Brand_Stencil_Curve", type="FONT")
@@ -300,10 +280,14 @@ def _animate_submarine(sub_root: Any, parts: dict[str, Any]) -> None:
     for o in [parts["bay_root"]] + list(parts["bay_root"].children_recursive):
         if o not in vent_hl_set: SA.keyframe_visibility(o, OPEN_WINS, C.TOTAL_FRAMES)
     for o in vent_hl_set: SA.keyframe_visibility(o, ((476, 785), (1540, 1620)), C.TOTAL_FRAMES)
+    if parts.get("deck_ports") is not None:
+        SA.keyframe_visibility(parts["deck_ports"], ((433, 790),), C.TOTAL_FRAMES)
+    if parts.get("air_wisps") is not None:
+        SA.keyframe_visibility(parts["air_wisps"], ((488, 625),), C.TOTAL_FRAMES)
     dense = [(146, 192), (485, 535), (1000, 1048), (1318, 1370), (1508, 1570), (1650, 1765), (1855, 1940)]
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=dense)
     prop, fw_planes, bow_planes, door = parts["propeller"], parts["fairwater_planes"], parts["bow_planes"], parts["door"]
-    vent_lids, gate_wheels, needle = parts["vent_lids"], parts["gate_wheels"], parts["gauge_needle"]
+    vent_lids, gate_wheels, needle, air_wisps = parts["vent_lids"], parts["gate_wheels"], parts["gauge_needle"], parts.get("air_wisps")
     for f in kfs:
         ff = float(f); pose = C.sub_pose(ff)
         sub_root.location, sub_root.rotation_euler = Vector(pose["loc"]), Euler((float(pose.get("roll_rad", 0.0)), -pose["pitch_rad"], 0.0), "XYZ")
@@ -315,6 +299,11 @@ def _animate_submarine(sub_root: Any, parts: dict[str, Any]) -> None:
         door.scale = Vector((max(0.005, 1.0 - C.cutaway_open(ff)), 1.0, 1.0)); door.keyframe_insert("scale", frame=f)
         v_ang = math.radians(72.0 * C.top_vent_open(ff))
         for lid in vent_lids: lid.rotation_euler.x = -v_ang; lid.keyframe_insert("rotation_euler", index=0, frame=f)
+        if air_wisps is not None:
+            w_o = C.top_vent_open(ff)
+            air_wisps.location = Vector((-0.06 * math.sin(ff * 0.14), 0.0, 0.16 * math.sin(ff * 0.18)))
+            air_wisps.scale = Vector((max(0.01, w_o), max(0.01, w_o), max(0.01, w_o * (0.92 + 0.12 * math.sin(ff * 0.22)))))
+            air_wisps.keyframe_insert("location", frame=f); air_wisps.keyframe_insert("scale", frame=f)
         w_spin = math.radians(360.0 * C.top_vent_open(ff) + 540.0 * C.smoothstep(float(C.EV["air_blow_blast"]), 1760.0, ff))
         for gw in gate_wheels: gw.rotation_euler.z = w_spin; gw.keyframe_insert("rotation_euler", index=2, frame=f)
         if needle is not None:
@@ -338,7 +327,7 @@ def build_hero_submarine(col: Any, mats: dict[str, Any], local_roots: dict[str, 
     _set_mats(prop, mats["propeller_bronze"]); _set_mats(by_name.get("Submarine_Conning_Windows"), mats["conning_glass"])
     hull_cut, door, collar, hull_bvh = _make_hull_cutaway(main_hull, sub_root.matrix_world.inverted() @ main_hull.matrix_world, mats, col, sub_root)
     bay_root = bpy.data.objects.new("Sub_MBT_Bay_Root", None); bay_root.parent = sub_root; col.objects.link(bay_root)
-    interior, valves = _build_mbt_interior(hull_bvh, mats, col, bay_root), _build_vents_and_flasks(mats, col, bay_root)
+    interior, valves = _build_mbt_interior(hull_bvh, mats, col, bay_root), _build_vents_and_flasks(hull_bvh, mats, col, bay_root, sub_root)
     bow_planes, brand = _build_bow_planes_and_brand(hull_bvh, mats, col, sub_root)
     parts = {"root": sub_root, "align": align, "bay_root": bay_root, "hull_sealed": main_hull, "hull_cutaway": hull_cut, "door": door, "collar": collar, "propeller": prop, "fairwater_planes": fw_planes, "bow_planes": bow_planes, "brand": brand, **interior, **valves}
     _animate_submarine(sub_root, parts)

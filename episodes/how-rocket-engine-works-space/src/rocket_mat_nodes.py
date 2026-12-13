@@ -174,3 +174,53 @@ def wave_z(nt: Any, vec_sock: Any, scale: float, dist: float, phase_nm: str, pro
     wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = float(scale), float(dist)
     nt.links.new(vec_sock, wv.inputs["Vector"]); nt.links.new(val_node(nt, phase_nm, 0.0), wv.inputs["Phase Offset"])
     return wv.outputs["Fac"]
+
+
+def abs_dot_ni_pow(nt: Any, power: float, *, front_only_att: float | None = None) -> Any:
+    """Exact `abs(dot(N, I))^power` Fresnel silhouette feathering (zero hard shell edges, optional backfacing attenuation)."""
+    geom = nt.nodes.new("ShaderNodeNewGeometry")
+    dot_ni = vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"])
+    core = math_n(nt, "POWER", math_n(nt, "ABSOLUTE", dot_ni, clamp=True), v1=float(power), clamp=True)
+    if front_only_att is None:
+        return core
+    bf = mix_n(nt, "FLOAT", geom.outputs["Backfacing"], 1.0, float(front_only_att))
+    return math_n(nt, "MULTIPLY", core, bf, clamp=True)
+
+
+def gauss_z(nt: Any, z_sock: Any, z_center: float, width: float) -> Any:
+    """Noiseless analytical axial Gaussian `exp(-((z - z_center) / width)^2)` for silky Mach shock-diamond nodes."""
+    dz = math_n(nt, "DIVIDE", math_n(nt, "SUBTRACT", z_sock, v1=float(z_center)), v1=max(1e-4, float(width)))
+    neg_sq = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", dz, dz), v1=-1.0)
+    return math_n(nt, "EXPONENT", neg_sq, clamp=True)
+
+
+def wire_feathered_fire(
+    nt: Any, alpha_sock: Any, fire_fac_sock: Any, fire_col_sock: Any, fire_str_sock: Any, out: Any,
+    *, soot_rgba: RGBA = (0.018, 0.016, 0.018, 1.0),
+) -> None:
+    """AgX-safe multi-shell feathered `MixShader(Transparent, MixShader(Soot, FireEmission))` + `shadow_bypass`."""
+    soot = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    set_bsdf(soot, ((("Base Color",), soot_rgba), (("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02)))
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(fire_col_sock, em.inputs["Color"]); nt.links.new(fire_str_sock, em.inputs["Strength"])
+    ms_fs = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fire_fac_sock, ms_fs.inputs["Fac"])
+    nt.links.new(soot.outputs["BSDF"], ms_fs.inputs[1]); nt.links.new(em.outputs["Emission"], ms_fs.inputs[2])
+    mix_transparent(nt, alpha_sock, ms_fs.outputs["Shader"], out)
+
+
+def add_brushed_metal_breakup(nt: Any, bsdf: Any, coord_obj: Any, *, r_lo: float = 0.34, r_hi: float = 0.60) -> None:
+    """Blend fine circumferential brushed-metal lathe streaks into Roughness and micro-Bump (100% local space)."""
+    brush = noise(nt, obj_vec(nt, coord_obj, (3.0, 3.0, 52.0)), 2.4, detail=8.0, rough=0.68).outputs["Fac"]
+    br_r = map_range(nt, brush, 0.18, 0.84, r_lo, r_hi, "SMOOTHSTEP")
+    if bsdf.inputs["Roughness"].is_linked:
+        r_src = bsdf.inputs["Roughness"].links[0].from_socket
+        for lk in list(bsdf.inputs["Roughness"].links):
+            nt.links.remove(lk)
+        pbr_r = map_range(nt, r_src, 0.05, 0.90, r_lo + 0.06, r_hi, "SMOOTHSTEP")
+        nt.links.new(mix_n(nt, "FLOAT", 0.55, r_lo, r_hi, a_sock=pbr_r, b_sock=br_r), bsdf.inputs["Roughness"])
+    else:
+        nt.links.new(br_r, bsdf.inputs["Roughness"])
+    n_in = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
+    add_bump(nt, brush, bsdf, strength=0.09, distance=0.0006, normal_in=n_in)
+

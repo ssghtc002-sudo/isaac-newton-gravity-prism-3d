@@ -1,4 +1,4 @@
-"""hero_railgun_target.py — Triple 100mm RHA Steel Armor Plates, Beveled I-Beam Stands & 90 Molten Spall/Slag Debris (S2-25, <= 350 lines)."""
+"""hero_railgun_target.py — Dark Weathered 100mm RHA Steel Plates, Welded I-Beam Stands + Hex Bolts, Red-Hot Curled Exit Petals & Mach-7 Kinetic Spall Jets (<= 330 lines)."""
 from __future__ import annotations
 
 import math
@@ -28,8 +28,7 @@ def _finish_mesh(col: Any, name: str, bm: Any, mats: list[Any], parent: Any, *, 
     me = bpy.data.meshes.new(f"{name}_Mesh")
     for m in mats:
         me.materials.append(m)
-    bm.to_mesh(me)
-    bm.free()
+    bm.to_mesh(me); bm.free()
     if smooth:
         for p in me.polygons:
             p.use_smooth = True
@@ -38,7 +37,7 @@ def _finish_mesh(col: Any, name: str, bm: Any, mats: list[Any], parent: Any, *, 
     return _link(col, obj, parent)
 
 
-def _add_beveled_cube(bm: Any, sx: float, sy: float, sz: float, center: tuple[float, float, float], bevel_w: float = 0.005) -> None:
+def _add_beveled_cube(bm: Any, sx: float, sy: float, sz: float, center: tuple[float, float, float], bevel_w: float = 0.005, mat_idx: int = 0) -> None:
     sub = bmesh.new()
     m = Matrix.Scale(sx, 4, (1, 0, 0)) @ Matrix.Scale(sy, 4, (0, 1, 0)) @ Matrix.Scale(sz, 4, (0, 0, 1))
     bmesh.ops.create_cube(sub, size=1.0, matrix=m)
@@ -47,52 +46,78 @@ def _add_beveled_cube(bm: Any, sx: float, sy: float, sz: float, center: tuple[fl
     bmesh.ops.translate(sub, vec=Vector(center), verts=sub.verts)
     vmap = [bm.verts.new(v.co) for v in sub.verts]
     for f in sub.faces:
-        bm.faces.new([vmap[v.index] for v in f.verts])
+        nf = bm.faces.new([vmap[v.index] for v in f.verts])
+        nf.material_index = mat_idx
     sub.free()
 
 
-def _make_ibeam_leg(col: Any, name: str, tx: float, ly: float, mat: Any, parent: Any) -> Any:
-    """Welded beveled dark industrial I-beam target stand leg with footplate & side gussets."""
+def _make_ibeam_leg(col: Any, name: str, tx: float, ly: float, mats: dict[str, Any], parent: Any) -> Any:
+    """Welded dark structural steel I-beam target stand leg with gusset plates & 4 chrome hex anchor bolts."""
     bm = bmesh.new()
-    _add_beveled_cube(bm, 0.28, 0.24, 0.04, (0.0, 0.0, 0.18), 0.004)
-    _add_beveled_cube(bm, 0.16, 0.032, 0.80, (0.0, -0.072, 0.595), 0.004)
-    _add_beveled_cube(bm, 0.16, 0.032, 0.80, (0.0, 0.072, 0.595), 0.004)
-    _add_beveled_cube(bm, 0.036, 0.13, 0.80, (0.0, 0.0, 0.595), 0.003)
-    _add_beveled_cube(bm, 0.18, 0.20, 0.04, (0.0, 0.0, 0.975), 0.004)
-    _add_beveled_cube(bm, 0.22, 0.026, 0.20, (0.0, 0.0, 0.295), 0.003)
-    obj = _finish_mesh(col, name, bm, [mat], parent, smooth=True, shadow=True)
+    # Heavy welded base footplate + wide-flange steel I-beam column + top mounting saddle + dual side gusset stiffeners
+    _add_beveled_cube(bm, 0.30, 0.28, 0.042, (0.0, 0.0, 0.181), 0.004, 0)
+    _add_beveled_cube(bm, 0.16, 0.032, 0.80, (0.0, -0.072, 0.595), 0.004, 0)
+    _add_beveled_cube(bm, 0.16, 0.032, 0.80, (0.0,  0.072, 0.595), 0.004, 0)
+    _add_beveled_cube(bm, 0.036, 0.13, 0.80, (0.0, 0.0, 0.595), 0.003, 0)
+    _add_beveled_cube(bm, 0.20, 0.22, 0.044, (0.0, 0.0, 0.978), 0.004, 0)
+    _add_beveled_cube(bm, 0.24, 0.026, 0.22, (0.0, 0.0, 0.305), 0.003, 0)
+    _add_beveled_cube(bm, 0.024, 0.22, 0.18, (0.0, 0.0, 0.285), 0.003, 0)
+    # 4 heavy hex anchor bolts + washers clamping footplate onto welded deck skid
+    for bx in (-0.11, 0.11):
+        for by in (-0.10, 0.10):
+            sub = bmesh.new()
+            bmesh.ops.create_cone(sub, cap_ends=True, cap_tris=False, segments=12, radius1=0.022, radius2=0.022, depth=0.010, matrix=Matrix.Translation((bx, by, 0.206)))
+            bmesh.ops.create_cone(sub, cap_ends=True, cap_tris=False, segments=6, radius1=0.017, radius2=0.015, depth=0.026, matrix=Matrix.Translation((bx, by, 0.222)))
+            vmap = [bm.verts.new(v.co) for v in sub.verts]
+            for f in sub.faces:
+                nf = bm.faces.new([vmap[v.index] for v in f.verts])
+                nf.material_index = 1
+            sub.free()
+    obj = _finish_mesh(col, name, bm, [mats["muzzle_dark_clamp"], mats["piston_chrome"]], parent, smooth=True, shadow=True)
     obj.location = (tx, ly, 0.0)
     obj.modifiers.new("EdgeSplit", "EDGE_SPLIT").split_angle = math.radians(34.0)
     return obj
 
 
+def _make_stand_crossbrace(col: Any, name: str, tx: float, mat: Any, parent: Any) -> Any:
+    """Horizontal welded dark steel cross-brace linking left & right I-beam stands."""
+    bm = bmesh.new()
+    _add_beveled_cube(bm, 0.09, 1.24, 0.08, (0.0, 0.0, 0.56), 0.004, 0)
+    obj = _finish_mesh(col, name, bm, [mat], parent, smooth=True, shadow=True)
+    obj.location = (tx, 0.0, 0.0)
+    obj.modifiers.new("EdgeSplit", "EDGE_SPLIT").split_angle = math.radians(34.0)
+    return obj
+
+
 def _add_exit_spall_petals(bm: Any, x_face: float, hr: float, rng: random.Random) -> None:
-    """Add 9 jagged bent dark charred-steel exit petals (ZERO yellow starburst spikes; molten mat 2 ONLY on recessed inner root)."""
-    n_petals = 9
+    """Add 11 violent torn, outward-curled steel exit petals with glowing red-hot inner/torn faces & charred outer backs."""
+    n_petals = 11
     for i in range(n_petals):
-        a0 = 2.0 * math.pi * i / n_petals + rng.uniform(-0.14, 0.14)
-        da = rng.uniform(0.22, 0.30)
-        p_len = rng.uniform(0.036, 0.082)
-        r_base, r_mid, r_tip, th = hr * 1.03, hr * rng.uniform(1.22, 1.40), hr * rng.uniform(1.36, 1.58), 0.014
+        a0 = 2.0 * math.pi * i / n_petals + rng.uniform(-0.12, 0.12)
+        da = rng.uniform(0.18, 0.25)
+        p_len = rng.uniform(0.068, 0.135)
+        # Outward-curling radial flare: base -> bent mid -> peeled-back ragged curled lip!
+        r_base, r_mid, r_tip, th = hr * 1.02, hr * rng.uniform(1.32, 1.56), hr * rng.uniform(1.64, 2.05), 0.016
+        x_mid = x_face + p_len * 0.68
+        x_tip = x_face + p_len * rng.uniform(0.86, 1.06)
         b0 = bm.verts.new((x_face, r_base * math.cos(a0 - da), r_base * math.sin(a0 - da)))
         b1 = bm.verts.new((x_face, r_base * math.cos(a0 + da), r_base * math.sin(a0 + da)))
-        m0 = bm.verts.new((x_face + p_len * 0.58, r_mid * math.cos(a0 - da * 0.88), r_mid * math.sin(a0 - da * 0.88)))
-        m1 = bm.verts.new((x_face + p_len * 0.58, r_mid * math.cos(a0 + da * 0.88), r_mid * math.sin(a0 + da * 0.88)))
-        # Blunt torn steel tab tips (2 vertices instead of pointy cartoon triangle spike!)
-        t0 = bm.verts.new((x_face + p_len * rng.uniform(0.86, 1.05), r_tip * math.cos(a0 - da * 0.58), r_tip * math.sin(a0 - da * 0.58)))
-        t1 = bm.verts.new((x_face + p_len * rng.uniform(0.86, 1.05), r_tip * math.cos(a0 + da * 0.58), r_tip * math.sin(a0 + da * 0.58)))
-        o0 = bm.verts.new((x_face - 0.004, (r_base + th) * math.cos(a0 - da), (r_base + th) * math.sin(a0 - da)))
-        o1 = bm.verts.new((x_face - 0.004, (r_base + th) * math.cos(a0 + da), (r_base + th) * math.sin(a0 + da)))
-        om0 = bm.verts.new((x_face + p_len * 0.48, (r_mid + th) * math.cos(a0 - da * 0.88), (r_mid + th) * math.sin(a0 - da * 0.88)))
-        om1 = bm.verts.new((x_face + p_len * 0.48, (r_mid + th) * math.cos(a0 + da * 0.88), (r_mid + th) * math.sin(a0 + da * 0.88)))
-        ot0 = bm.verts.new((x_face + p_len * 0.82, (r_tip + th * 0.7) * math.cos(a0 - da * 0.58), (r_tip + th * 0.7) * math.sin(a0 - da * 0.58)))
-        ot1 = bm.verts.new((x_face + p_len * 0.82, (r_tip + th * 0.7) * math.cos(a0 + da * 0.58), (r_tip + th * 0.7) * math.sin(a0 + da * 0.58)))
-        # ALL outer/bent petal faces & jagged tips -> dark charred steel (1); ONLY recessed base inner shear -> molten (2)!
+        m0 = bm.verts.new((x_mid, r_mid * math.cos(a0 - da * 0.90), r_mid * math.sin(a0 - da * 0.90)))
+        m1 = bm.verts.new((x_mid, r_mid * math.cos(a0 + da * 0.90), r_mid * math.sin(a0 + da * 0.90)))
+        t0 = bm.verts.new((x_tip, r_tip * math.cos(a0 - da * 0.56), r_tip * math.sin(a0 - da * 0.56)))
+        t1 = bm.verts.new((x_tip, r_tip * math.cos(a0 + da * 0.56), r_tip * math.sin(a0 + da * 0.56)))
+        o0 = bm.verts.new((x_face - 0.005, (r_base + th) * math.cos(a0 - da), (r_base + th) * math.sin(a0 - da)))
+        o1 = bm.verts.new((x_face - 0.005, (r_base + th) * math.cos(a0 + da), (r_base + th) * math.sin(a0 + da)))
+        om0 = bm.verts.new((x_mid - 0.012, (r_mid + th) * math.cos(a0 - da * 0.90), (r_mid + th) * math.sin(a0 - da * 0.90)))
+        om1 = bm.verts.new((x_mid - 0.012, (r_mid + th) * math.cos(a0 + da * 0.90), (r_mid + th) * math.sin(a0 + da * 0.90)))
+        ot0 = bm.verts.new((x_tip - 0.016, (r_tip + th * 0.65) * math.cos(a0 - da * 0.56), (r_tip + th * 0.65) * math.sin(a0 - da * 0.56)))
+        ot1 = bm.verts.new((x_tip - 0.016, (r_tip + th * 0.65) * math.cos(a0 + da * 0.56), (r_tip + th * 0.65) * math.sin(a0 + da * 0.56)))
+        # Inner curled crater faces & torn sheared tip edges -> GLOWING RED-HOT (2); outer peeled backs -> CHARRED STEEL (1)!
         for verts, mi in (
-            ((b0, b1, m1, m0), 2), ((m0, m1, t1, t0), 1),
+            ((b0, b1, m1, m0), 2), ((m0, m1, t1, t0), 2), ((t0, t1, ot1, ot0), 2),
+            ((b0, m0, om0, o0), 2), ((b1, o1, om1, m1), 2),
+            ((m0, t0, ot0, om0), 2), ((m1, om1, ot1, t1), 2),
             ((o1, o0, om0, om1), 1), ((om1, om0, ot0, ot1), 1),
-            ((b0, m0, om0, o0), 1), ((b1, o1, om1, m1), 1),
-            ((m0, t0, ot0, om0), 1), ((m1, om1, ot1, t1), 1), ((t0, t1, ot1, ot0), 1),
         ):
             try:
                 f = bm.faces.new(verts)
@@ -102,8 +127,8 @@ def _add_exit_spall_petals(bm: Any, x_face: float, hr: float, rng: random.Random
 
 
 def _make_rha_plate(col: Any, name: str, tx: float, mats: dict[str, Any], parent: Any, *, breached: bool) -> Any:
-    """Solid 100mm RHA steel plate; breached features tight scorched entry rim, jagged charred exit petals & recessed molten bore."""
-    bm, hx, hy, hz, hr, segs = bmesh.new(), 0.050, 0.85, 1.10, 0.102, 28
+    """Dark weathered 100mm RHA steel plate; breached has deep dark soot halo, glowing red-hot curled exit petals & molten bore."""
+    bm, hx, hy, hz, hr, segs = bmesh.new(), 0.050, 0.85, 1.10, 0.104, 30
     if not breached:
         m = Matrix.Scale(2 * hx, 4, (1, 0, 0)) @ Matrix.Scale(2 * hy, 4, (0, 1, 0)) @ Matrix.Scale(2 * hz, 4, (0, 0, 1))
         bmesh.ops.create_cube(bm, size=1.0, matrix=m)
@@ -111,8 +136,8 @@ def _make_rha_plate(col: Any, name: str, tx: float, mats: dict[str, Any], parent
     else:
         rng = random.Random(int(round(tx * 100)))
         spec = (
-            (-hx, hr * 1.24, 0.04, 0.000), (-hx - 0.012, hr * 1.08, 0.06, 0.004), (-hx * 0.72, hr * 0.96, 0.03, 0.000),
-            (hx * 0.72, hr * 1.00, 0.03, 0.000), (hx + 0.022, hr * 1.15, 0.10, 0.008), (hx, hr * 1.38, 0.06, 0.000),
+            (-hx, hr * 1.28, 0.05, 0.000), (-hx - 0.016, hr * 1.10, 0.07, 0.005), (-hx * 0.70, hr * 0.96, 0.03, 0.000),
+            (hx * 0.70, hr * 1.00, 0.03, 0.000), (hx + 0.026, hr * 1.18, 0.10, 0.009), (hx, hr * 1.44, 0.06, 0.000),
         )
         rings = []
         for xs, ri, rj, xj in spec:
@@ -131,8 +156,8 @@ def _make_rha_plate(col: Any, name: str, tx: float, mats: dict[str, Any], parent
             bm.faces.new((ob[j], ob[jn], of[jn], of[j]))
             for k in range(len(rings) - 1):
                 f = bm.faces.new((rings[k][j], rings[k][jn], rings[k + 1][jn], rings[k + 1][j]))
-                # Tight dark charred entry/exit lips (1); recessed inner penetration bore ONLY -> molten rim (2)!
-                f.material_index = 2 if k == 2 else 1
+                # Glowing red-hot inner sheared bore & torn exit lip (2), charred outer entry/exit bevels (1)
+                f.material_index = 2 if k in (1, 2, 3) else 1
         _add_exit_spall_petals(bm, hx, hr, rng)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mlist = [mats["rha_armor_breached"], mats["rha_charred_steel"], mats["armor_melted_rim"]] if breached else [mats["rha_armor_plate"]]
@@ -142,7 +167,7 @@ def _make_rha_plate(col: Any, name: str, tx: float, mats: dict[str, Any], parent
 
 
 def _make_plate_stencil(col: Any, label: str, tx: float, mat: Any, parent: Any) -> Any:
-    """Physical non-emissive naval stencil (`A-1`, `A-2`, `A-3`) on visible upper-near face of each RHA plate."""
+    """Crisp physical non-emissive naval stencil (`A-1`, `A-2`, `A-3`) on visible upper-near face of each RHA plate."""
     fc = bpy.data.curves.new(f"Hero_ArmorStencil_{label}_Curve", type="FONT")
     fc.body, fc.align_x, fc.align_y = label, "CENTER", "CENTER"
     fc.size, fc.extrude, fc.bevel_depth = 0.22, 0.0025, 0.0005
@@ -155,20 +180,24 @@ def _make_plate_stencil(col: Any, label: str, tx: float, mat: Any, parent: Any) 
     return _link(col, obj, parent)
 
 
-def _make_slag_jet(col: Any, name: str, x0: float, length: float, r0: float, r1: float, seed: int, mat: Any, parent: Any, *, u_max: float = 1.0) -> Any:
-    """Expanding conical hypervelocity spall/plasma burst along +X with turbulent molten edges."""
+def _make_slag_jet(col: Any, name: str, x0: float, length: float, r0: float, r1: float, seed: int, mat: Any, parent: Any, *, u_max: float = 1.0, turb: float = 0.36) -> Any:
+    """Violent directional Mach-7 kinetic shock-cone spall jet along +X with ragged turbulent flame lobes (ZERO puffy fiberglass)."""
     rng = random.Random(seed)
-    p1, p2 = rng.uniform(0, 6.28), rng.uniform(0, 6.28)
-    bm, segs, rings_n, rings = bmesh.new(), 24, 14, []
+    p1, p2, p3 = rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28)
+    bm, segs, rings_n, rings = bmesh.new(), 32, 18, []
     uv_l = bm.loops.layers.uv.new("UVMap")
     for i in range(rings_n + 1):
         u = i / rings_n
-        base_r = C.lerp(r0, r1, u ** 0.85)
+        base_r = C.lerp(r0, r1, u ** 0.72) * (1.0 - 0.10 * (u ** 2.8))
         ring = []
         for j in range(segs):
             a = 2.0 * math.pi * j / segs
-            wob = 1.0 + 0.24 * (0.55 * math.sin(3.0 * a + u * 8.5 + p1) + 0.45 * math.cos(5.0 * a - u * 12.0 + p2)) * math.sin(math.pi * u)
-            rr = max(0.012, base_r * wob)
+            wob = 1.0 + turb * (
+                0.45 * math.sin(4.0 * a + u * 9.5 + p1)
+                + 0.35 * math.cos(7.0 * a - u * 14.0 + p2)
+                + 0.20 * math.sin(11.0 * a + u * 21.0 + p3)
+            ) * math.sin(math.pi * (0.10 + 0.90 * u))
+            rr = max(0.010, base_r * wob)
             ring.append(bm.verts.new((length * u, rr * math.cos(a), rr * math.sin(a))))
         rings.append(ring)
     for i in range(rings_n):
@@ -185,9 +214,9 @@ def _make_slag_jet(col: Any, name: str, x0: float, length: float, r0: float, r1:
 
 
 def _make_slag_chunk(col: Any, name: str, rng: random.Random, mats: dict[str, Any], parent: Any) -> Any:
-    """Multi-material sheared RHA steel shrapnel: dark charred steel body (mat 0) + molten sheared rim ONLY (mat 1)."""
+    """Multi-material sheared RHA steel shrapnel: dark charred steel body (mat 0) + glowing red-hot sheared rim (mat 1)."""
     bm = bmesh.new()
-    sx, sy, sz = rng.uniform(0.014, 0.032), rng.uniform(0.030, 0.068), rng.uniform(0.022, 0.052)
+    sx, sy, sz = rng.uniform(0.015, 0.036), rng.uniform(0.032, 0.072), rng.uniform(0.024, 0.056)
     bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
     for v in bm.verts:
         j = rng.uniform(0.74, 1.24)
@@ -216,23 +245,23 @@ def _add_point_light(col: Any, name: str, loc: tuple[float, float, float], rgb: 
 
 
 def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """3x 100mm RHA plates (A-1/A-2/A-3), jagged charred exit petals, conical hypervelocity spall bursts & 2x Plate-3 sparks."""
+    """3x dark weathered 100mm RHA plates (A-1/A-2/A-3), welded dark steel I-beam stands + hex bolts, red-hot curled petals & violent Mach-7 spall jets."""
     t_root = bpy.data.objects.new("Hero_ArmorTarget_Root", None)
     _link(col, t_root, root)
     intact_list, breached_list, spark_groups, jet_objs = [], [], [], []
-    leg_mat = mats["rha_armor_plate"]
 
-    # Expanding conical hypervelocity spall/plasma bursts (`r0=0.08 -> r1=0.34`, molten orange-gold edges, ZERO white marshmallow!)
+    # Plate-3 outer jet length strictly 0.56m so dart bursts cleanly 0.58m past Plate-3 plume at f=1734!
     specs = (
-        (C.TARGET_PLATE_XS[0], "armor_plate1_punch", 0.68, 0.32, 0.85, 42, 10),
-        (C.TARGET_PLATE_XS[1], "armor_plate2_punch", 0.68, 0.34, 0.85, 42, 10),
-        (C.TARGET_PLATE_XS[2], "armor_plate3_punch", 0.56, 0.34, 1.00, 84, 16),
+        (C.TARGET_PLATE_XS[0], "armor_plate1_punch", 0.68, 0.36, 0.88, 56, 12),
+        (C.TARGET_PLATE_XS[1], "armor_plate2_punch", 0.68, 0.38, 0.88, 56, 12),
+        (C.TARGET_PLATE_XS[2], "armor_plate3_punch", 0.56, 0.36, 1.00, 108, 18),
     )
     for idx, (tx, pkey, j_len, j_r1, u_max, n_sparks, n_chunks) in enumerate(specs, start=1):
         fp = C.EV[pkey]
         f_swap = min(fp, next((f for f in range(1600, C.TOTAL_FRAMES) if C.projectile_kinematics(float(f))["dart_x"] + 0.69 >= tx - 0.055), fp))
         for side, ly in (("L", -0.66), ("R", 0.66)):
-            _make_ibeam_leg(col, f"Hero_ArmorLeg_{idx}_{side}", tx, ly, leg_mat, t_root)
+            _make_ibeam_leg(col, f"Hero_ArmorLeg_{idx}_{side}", tx, ly, mats, t_root)
+        _make_stand_crossbrace(col, f"Hero_ArmorCrossBrace_{idx}", tx, mats["muzzle_dark_clamp"], t_root)
         _make_plate_stencil(col, f"A-{idx}", tx, mats["stencil_brand"], t_root)
         p_int = _make_rha_plate(col, f"Hero_ArmorPlate_{idx}_Intact", tx, mats, t_root, breached=False)
         p_brk = _make_rha_plate(col, f"Hero_ArmorPlate_{idx}_Breached", tx, mats, t_root, breached=True)
@@ -240,24 +269,25 @@ def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict
         SA.keyframe_visibility(p_brk, ((f_swap, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
         intact_list.append(p_int); breached_list.append(p_brk)
 
-        # Conical molten orange-gold hypervelocity spall/plasma burst + slender needle heart (ZERO uniform white marshmallow!)
-        j_out = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Outer", tx + 0.02, j_len, 0.080, j_r1, 800 + idx, mats["armor_spall_plume"], t_root, u_max=u_max)
-        j_cor = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Core", tx + 0.02, j_len * 0.56, 0.026, 0.072, 810 + idx, mats["mach7_plasma_core"], t_root, u_max=1.0)
-        SA.keyframe_visibility(j_out, ((f_swap, min(C.TOTAL_FRAMES, fp + 115)),), total_frames=C.TOTAL_FRAMES)
-        SA.keyframe_visibility(j_cor, ((f_swap, min(C.TOTAL_FRAMES, fp + 88)),), total_frames=C.TOTAL_FRAMES)
-        jet_objs.extend((j_out, j_cor))
+        # 3-layer violent Mach-7 kinetic spall jet: outer turbulent fire+soot shock cone + inner collar + blinding white-gold core lance!
+        j_out = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Outer", tx + 0.02, j_len, 0.088, j_r1, 800 + idx, mats["armor_spall_plume"], t_root, u_max=u_max, turb=0.38)
+        j_mid = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Shock", tx + 0.02, j_len * 0.78, 0.068, j_r1 * 0.62, 820 + idx, mats["armor_spall_plume"], t_root, u_max=1.0, turb=0.30)
+        j_cor = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Core", tx + 0.02, j_len * 0.64, 0.032, 0.095, 810 + idx, mats["mach7_plasma_core"], t_root, u_max=1.0, turb=0.22)
+        for jo, dur in ((j_out, 118), (j_mid, 108), (j_cor, 94)):
+            SA.keyframe_visibility(jo, ((f_swap, min(C.TOTAL_FRAMES, fp + dur)),), total_frames=C.TOTAL_FRAMES)
+            jet_objs.append(jo)
 
         rng, sp_objs = random.Random(900 + idx * 37), []
         for si in range(n_sparks):
             ang = rng.uniform(0.0, 2.0 * math.pi)
             tier = si % 3
-            spd = rng.uniform(2.8, 6.4) if tier == 0 else (rng.uniform(5.6, 11.2) if tier == 1 else rng.uniform(9.2, 17.5))
-            fwd = rng.uniform(0.45, 1.0) if si >= (10 if idx == 3 else 8) else rng.uniform(-0.85, -0.25)
-            spread = rng.uniform(0.24, 0.72 if idx == 3 else 0.64)
-            vx, vy, vz = fwd * spd, math.cos(ang) * spd * spread, math.sin(ang) * spd * spread + rng.uniform(0.1, 2.3)
-            s_len = rng.uniform(0.04, 0.11) if tier == 0 else (rng.uniform(0.10, 0.22) if tier == 1 else rng.uniform(0.18, 0.36))
-            s_rad = rng.uniform(0.003, 0.006) if tier == 0 else rng.uniform(0.005, 0.011)
-            sp = _make_spark_streak(col, f"VFX_ArmorSpall_{idx}_{si:02d}", s_len, s_rad, mats["armor_spall_sparks"], t_root)
+            spd = rng.uniform(3.4, 7.2) if tier == 0 else (rng.uniform(6.4, 12.4) if tier == 1 else rng.uniform(10.5, 19.5))
+            fwd = rng.uniform(0.48, 1.0) if si >= (14 if idx == 3 else 10) else rng.uniform(-0.85, -0.25)
+            spread = rng.uniform(0.22, 0.76 if idx == 3 else 0.66)
+            vx, vy, vz = fwd * spd, math.cos(ang) * spd * spread, math.sin(ang) * spd * spread + rng.uniform(0.1, 2.4)
+            s_len = rng.uniform(0.055, 0.13) if tier == 0 else (rng.uniform(0.13, 0.28) if tier == 1 else rng.uniform(0.24, 0.44))
+            s_rad = rng.uniform(0.0032, 0.0062) if tier == 0 else rng.uniform(0.0052, 0.0115)
+            sp = _make_spark_streak(col, f"VFX_ArmorSpall_{idx}_{si:03d}", s_len, s_rad, mats["armor_spall_sparks"], t_root)
             f0 = f_swap + (si % 16)
             for df in (0, 6, 16, 32, 58, 92, 118):
                 fi, dt = min(C.TOTAL_FRAMES, f0 + df), df / float(C.FPS)
@@ -269,9 +299,9 @@ def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict
             sp_objs.append(sp)
 
         for ci in range(n_chunks):
-            ang, spd = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(2.6, 9.2)
+            ang, spd = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(2.8, 9.8)
             fwd = rng.uniform(0.50, 0.98) if ci >= 2 else rng.uniform(-0.68, -0.25)
-            vx, vy, vz = fwd * spd, math.cos(ang) * spd * 0.50, math.sin(ang) * spd * 0.50 + rng.uniform(0.4, 2.2)
+            vx, vy, vz = fwd * spd, math.cos(ang) * spd * 0.52, math.sin(ang) * spd * 0.52 + rng.uniform(0.4, 2.2)
             sl = _make_slag_chunk(col, f"VFX_ArmorSlag_{idx}_{ci:02d}", rng, mats, t_root)
             f0 = f_swap + (ci % 10)
             rx0, ry0, rz0 = rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28)
@@ -286,7 +316,7 @@ def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict
             sp_objs.append(sl)
         spark_groups.append(sp_objs)
 
-        lt_a = _add_point_light(col, f"VFX_ArmorFlash_{idx}", (tx, 0.0, C.BARREL_Z), (1.0, 0.46, 0.06), 0.025, t_root)
-        for fi, e in ((1, 0.0), (f_swap - 2, 0.0), (f_swap + 2, 42.0), (fp + 2, 45.0), (fp + 24, 18.0), (fp + 78, 0.0)):
+        lt_a = _add_point_light(col, f"VFX_ArmorFlash_{idx}", (tx + 0.14, 0.0, C.BARREL_Z), (1.0, 0.44, 0.05), 0.08, t_root)
+        for fi, e in ((1, 0.0), (f_swap - 2, 0.0), (f_swap + 2, 110.0), (fp + 2, 130.0), (fp + 24, 48.0), (fp + 78, 0.0)):
             lt_a.data.energy = e; lt_a.data.keyframe_insert("energy", frame=min(C.TOTAL_FRAMES, fi))
     return {"target_root": t_root, "plates_intact": intact_list, "plates_breached": breached_list, "spall_sparks": spark_groups, "armor_jets": jet_objs}

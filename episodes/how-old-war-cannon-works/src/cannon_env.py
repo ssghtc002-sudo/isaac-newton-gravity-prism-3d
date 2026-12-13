@@ -248,14 +248,20 @@ def _stage_warship_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]
             ("Env_AmmoCrate_Aft", -1.86, 2.34, C.DECK_Z, (0.0, 0.0, 84.0), 0.95),
             ("Env_AmmoCrate_Port", 1.38, 2.74, C.DECK_Z, (0.0, 0.0, -10.0), 1.00),
         )),
-        "warship_deck_lantern": _place_glb_group(col, "warship_deck_lantern.glb", (
-            ("Env_BattleLantern_Crate", -1.80, 2.26, 0.440, (0.0, 0.0, -24.0), 1.00),
-            ("Env_BattleLantern_Bulwark", 2.22, 1.52, 1.120, (0.0, 0.0, 180.0), 1.00),
-        )),
-        "warship_helm_wheel": _place_glb_group(col, "warship_helm_wheel.glb", (
-            ("Env_Quarterdeck_HelmWheel", -3.92, 1.98, 0.440, (0.0, 0.0, 74.0), 1.25),
-        )),
+        "warship_deck_lantern": _stage_lanterns(col),
+        "warship_helm_wheel": _place_glb_group(col, "warship_helm_wheel.glb", (("Env_Quarterdeck_HelmWheel", -3.92, 1.98, 0.440, (0.0, 0.0, 74.0), 1.25),)),
     }
+
+
+def _stage_lanterns(col: Any) -> list[Any]:
+    import studio_animation as SA
+    ls = _place_glb_group(col, "warship_deck_lantern.glb", (("Env_BattleLantern_Crate", -1.80, 2.26, 0.440, (0.0, 0.0, -24.0), 1.0), ("Env_BattleLantern_Bulwark", 2.22, 1.52, 1.120, (0.0, 0.0, 180.0), 1.0)))
+    st = [ls[1]] if len(ls) > 1 else []
+    while st:
+        o = st.pop()
+        SA.keyframe_visibility(o, [(1, 1042), (1120, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
+        st.extend(o.children)
+    return ls
 
 
 def _create_sun(col: Any, name: str, from_dir: VEC3, energy: float, angle_deg: float) -> Any:

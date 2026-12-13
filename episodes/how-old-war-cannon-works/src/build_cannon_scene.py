@@ -294,8 +294,11 @@ def main() -> int:
             src_f = min(float(C.TOTAL_FRAMES), 1.0 + (f - 1) * ratio)
             fi = int(src_f)
             scene.frame_set(fi, subframe=src_f - fi)
+            eff_f = src_f
         else:
             scene.frame_set(f)
+            eff_f = float(f)
+        scene.render.motion_blur_shutter = 0.38 if 1234.0 <= eff_f <= 1238.0 else 0.45
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
         bpy.ops.render.render(write_still=True)
         print(f"[Render {idx}/{len(flist)}] frame_{f:04d}.png ({time.time() - t_f:.1f}s)", flush=True)

@@ -248,13 +248,14 @@ def _build_copper_chamber_and_injector(col: Any, mats: dict[str, Any], rkt_root:
     """Build copper chamber, 42 3D vertical brazed cooling ribs, hourglass throat, obsidian liner & injector."""
     ch_pts = [(-1.640, 0.212, 0.276), (-1.56, 0.25, 0.315), (-1.45, 0.36, 0.425), (-1.32, 0.46, 0.520), (-0.82, 0.48, 0.540), (-0.72, 0.44, 0.505), (-0.65, 0.30, 0.380)]
     chamber = _build_arc_shell("Hero_Copper_Chamber_Cutaway", ch_pts, -90.0 + 62.0, 270.0 - 62.0, 56, mats["titanium_alloy"], mats["cnc_cutaway_bevel"], col, rkt_root, mat_inner=mats["copper_cooling_channels"], bevel_w=0.004)
-    obs_pts = [(-1.54, 0.230, 0.236), (-1.45, 0.340, 0.346), (-1.32, 0.440, 0.446), (-0.84, 0.460, 0.466)]
-    obsidian = _build_arc_shell("Hero_Chamber_Obsidian_Liner", obs_pts, -90.0 + 78.0, 270.0 - 78.0, 44, mats["chamber_obsidian_liner"], mats["chamber_obsidian_liner"], col, rkt_root, bevel_w=0.0)
+    # Warm oxidized copper backing liner tucked behind the 42 curved copper ribs (4mm clear of chamber inner wall -> 0 BVH overlap!)
+    obs_pts = [(-1.54, 0.242, 0.246), (-1.45, 0.351, 0.355), (-1.32, 0.451, 0.455), (-0.84, 0.471, 0.475)]
+    obsidian = _build_arc_shell("Hero_Chamber_Obsidian_Liner", obs_pts, -90.0 + 64.0, 270.0 - 64.0, 48, mats["chamber_copper_liner"], mats["chamber_copper_liner"], col, rkt_root, bevel_w=0.0)
 
-    # 42 sleek 3D vertical machined brazed copper regenerative cooling ribs lining cutaway chamber & hourglass throat
+    # 42 sleek 3D vertical machined brazed copper regenerative cooling ribs exposed cleanly IN FRONT of the backing liner
     bm_rib = bmesh.new()
-    rib_prof = [(-1.640, 0.207), (-1.56, 0.245), (-1.45, 0.355), (-1.32, 0.455), (-0.82, 0.475), (-0.72, 0.435), (-0.66, 0.315)]
-    n_ribs, tube_r = 42, 0.0058
+    rib_prof = [(-1.640, 0.204), (-1.56, 0.233), (-1.45, 0.342), (-1.32, 0.442), (-0.82, 0.462), (-0.72, 0.425), (-0.66, 0.305)]
+    n_ribs, tube_r = 42, 0.0056
     for j in range(n_ribs):
         a = math.radians(-90.0 + 64.5 + (231.0 * j / float(n_ribs - 1)))
         ca, sa, tx, ty = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)

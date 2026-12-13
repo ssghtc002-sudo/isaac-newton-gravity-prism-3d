@@ -222,95 +222,116 @@ def _build_ocean_wake_foam() -> bpy.types.Material:
 
 
 def _build_carrier_island_mat() -> bpy.types.Material:
-    """Weathered US Navy Haze Grey (`(0.26, 0.29, 0.34)`) island with vertical sea-salt/exhaust grime streaks."""
+    """Authentic US Navy matte Haze Grey paint (`linear ~(0.16,0.18,0.21)`, `Roughness 0.75-0.85`, weathered marine PBR, zero glossy sheen)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Arrestor_CarrierIsland_HazeGrey", principled=True)
-    vec = MV.obj_vec(nt, None, (0.20, 0.20, 0.20))
-    base_rgba: RGBA = (0.26, 0.29, 0.34, 1.0)
-    base_s, _ = _wire_pbr_core(nt, bsdf, _fetch_pbr(("ambientcg", "Metal049A"), ("ambientcg", "Metal032")), vec, box=True, tint=base_rgba, fallback_rgba=base_rgba, rough_rng=(0.40, 0.62), metallic_val=0.18, bump_str=0.12, bump_dist=0.0014)
-    grime_fac = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, None, (0.55, 0.55, 0.09)), 1.6, detail=6.0, rough=0.64, dist=0.25).outputs["Fac"], 0.26, 0.78, 0.72, 1.06, "SMOOTHSTEP")
-    weathered = MV.mix_n(nt, "RGBA", 1.0, base_rgba, (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=grime_fac)
+    vec = MV.obj_vec(nt, None, (0.32, 0.32, 0.32))
+    haze: RGBA = (0.165, 0.185, 0.215, 1.0)
+    _, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(("polyhaven", "metal_plate_02"), ("ambientcg", "MetalPlates013")), vec, box=True, tint=(1.0, 1.0, 1.0, 1.0), fallback_rgba=haze, rough_rng=(0.75, 0.85), metallic_val=0.05, bump_str=0.22, bump_dist=0.0020)
+    drip = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, None, (0.65, 0.65, 0.14)), 2.0, detail=6.0, rough=0.62, dist=0.20).outputs["Fac"], 0.22, 0.82, 0.86, 1.12, "SMOOTHSTEP")
+    weathered = MV.mix_n(nt, "RGBA", 1.0, haze, (1.0, 1.0, 1.0, 1.0), b_sock=drip)
     weathered.node.blend_type = "MULTIPLY"
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.65
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.09, 0.10, 0.12, 1.0), base_rgba, b_sock=weathered), bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.46), (("Coat Weight", "Clearcoat"), 0.12), (("Coat Roughness", "Clearcoat Roughness"), 0.16), (("Sheen Weight",), 0.0)))
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.90
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.068, 0.078, 0.094, 1.0), haze, b_sock=weathered), bsdf.inputs["Base Color"])
+    if norm_s is not None:
+        nt.links.new(norm_s, bsdf.inputs["Normal"])
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.26), (("Coat Weight", "Clearcoat"), 0.0), (("Sheen Weight",), 0.0)))
+    return mat
+
+
+def _build_island_stencil_68() -> bpy.types.Material:
+    """Flush weathered off-white US Navy island hull-number '68' stencil paint (chipped grit, zero glossy plastic)."""
+    mat, nt, bsdf, _ = MV.new_mat("Mat_Arrestor_IslandStencil_68", principled=True)
+    vec = MV.obj_vec(nt, None, (0.85, 0.85, 0.85))
+    grit = MV.noise(nt, vec, 9.5, detail=6.5, rough=0.66).outputs["Fac"]
+    chip = MV.map_range(nt, MV.noise(nt, vec, 3.2, detail=6.0, rough=0.68).outputs["Fac"], 0.62, 0.78, 0.0, 0.42, "SMOOTHSTEP")
+    c_off = MV.mix_n(nt, "RGBA", grit, (0.76, 0.78, 0.80, 1.0), (0.88, 0.89, 0.90, 1.0))
+    nt.links.new(MV.mix_n(nt, "RGBA", chip, (0.82, 0.83, 0.85, 1.0), (0.24, 0.27, 0.32, 1.0), a_sock=c_off), bsdf.inputs["Base Color"])
+    MV.add_bump(nt, grit, bsdf, 0.16, 0.0010)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.06), (("Roughness",), 0.62), (("Specular IOR Level", "Specular"), 0.28), (("Sheen Weight",), 0.0)))
     return mat
 
 
 def _build_jet_airframe_grey(jet_root: Any) -> bpy.types.Material:
-    """Matte US Navy FS 36320/36375 tactical aircraft aluminum (Metal049A/032 PBR + sea-salt grime + oil streaks + AO + 0.08 bump)."""
+    """Weathered low-vis US Navy FS 36320/36375 aerospace aluminum (`MetalPlates013` riveted panels, ZERO horizontal streaking!)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Arrestor_JetAirframe_Grey", principled=True)
-    vec = MV.obj_vec(nt, jet_root, (0.52, 0.52, 0.52))
-    _, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(("ambientcg", "Metal049A"), ("ambientcg", "Metal032")), vec, box=True, tint=(1.0, 1.0, 1.0, 1.0), fallback_rgba=(0.24, 0.27, 0.31, 1.0), rough_rng=(0.38, 0.58), metallic_val=0.22, bump_str=0.08, bump_dist=0.0008)
-    # Two-tone tactical camouflage: FS 36320 Dark Ghost Grey (upper) vs FS 36375 Light Ghost Grey (lower belly)
+    vec = MV.obj_vec(nt, jet_root, (0.82, 0.82, 0.82))
+    base_pbr, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(("ambientcg", "MetalPlates013"), ("ambientcg", "MetalPlates003")), vec, box=True, tint=(1.0, 1.0, 1.0, 1.0), fallback_rgba=(0.25, 0.28, 0.32, 1.0), rough_rng=(0.36, 0.56), metallic_val=0.26, bump_str=0.22, bump_dist=0.0012)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     n_sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geom.outputs["Normal"], n_sep.inputs["Vector"])
     l_sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MV.obj_vec(nt, jet_root), l_sep.inputs["Vector"])
-    top_mask = MV.math_n(nt, "MAXIMUM", MV.map_range(nt, n_sep.outputs["Z"], 0.05, 0.45, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, l_sep.outputs["Z"], 0.72, 1.05, 0.0, 0.85, "SMOOTHSTEP"), clamp=True)
-    camo = MV.mix_n(nt, "RGBA", top_mask, (0.305, 0.335, 0.380, 1.0), (0.175, 0.200, 0.238, 1.0))
-    # Large-scale sea-salt / exhaust mottling + longitudinal hydraulic/oil streaks + subtle 0.08 aluminum micro-bump (ZERO TexBrick!)
-    salt = MV.map_range(nt, MV.domain_warped_noise(nt, MV.obj_vec(nt, jet_root, (0.28, 0.32, 0.32)), 0.85, 0.22, 2.2, detail=6.0, rough=0.62, dist=0.45), 0.22, 0.82, 0.82, 1.10, "SMOOTHSTEP")
-    streak = MV.map_range(nt, MV.noise(nt, MV.obj_vec(nt, jet_root, (0.14, 2.40, 2.40)), 2.4, detail=6.5, rough=0.64, dist=0.28).outputs["Fac"], 0.24, 0.78, 0.78, 1.06, "SMOOTHSTEP")
-    fine_al = MV.noise(nt, MV.obj_vec(nt, jet_root, (4.5, 4.5, 4.5)), 18.0, detail=6.0, rough=0.58).outputs["Fac"]
-    MV.add_bump(nt, fine_al, bsdf, 0.08, 0.0007, normal_in=norm_s)
-    salted = MV.mix_n(nt, "RGBA", 1.0, (0.24, 0.27, 0.31, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=camo, b_sock=salt)
+    top_mask = MV.math_n(nt, "MAXIMUM", MV.map_range(nt, n_sep.outputs["Z"], 0.08, 0.48, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, l_sep.outputs["Z"], 0.76, 1.12, 0.0, 0.82, "SMOOTHSTEP"), clamp=True)
+    camo = MV.mix_n(nt, "RGBA", top_mask, (0.315, 0.345, 0.390, 1.0), (0.185, 0.210, 0.248, 1.0))
+    # Multiply subtle isotropic 2K panel seam/rivet tonal breakup + isotropic sea-salt mottling (ZERO stretched axis noise!)
+    if base_pbr is not None:
+        pbr_mod = MV.mix_n(nt, "RGBA", 0.36, (1.0, 1.0, 1.0, 1.0), (1.0, 1.0, 1.0, 1.0), b_sock=base_pbr)
+        camo = MV.mix_n(nt, "RGBA", 1.0, (0.25, 0.28, 0.32, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=camo, b_sock=pbr_mod)
+        camo.node.blend_type = "MULTIPLY"
+    salt = MV.map_range(nt, MV.domain_warped_noise(nt, MV.obj_vec(nt, jet_root, (0.42, 0.42, 0.42)), 1.1, 0.16, 2.8, detail=5.5, rough=0.60, dist=0.30), 0.22, 0.82, 0.86, 1.08, "SMOOTHSTEP")
+    salted = MV.mix_n(nt, "RGBA", 1.0, (0.25, 0.28, 0.32, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=camo, b_sock=salt)
     salted.node.blend_type = "MULTIPLY"
-    grimed = MV.mix_n(nt, "RGBA", 1.0, (0.24, 0.27, 0.31, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=salted, b_sock=streak)
-    grimed.node.blend_type = "MULTIPLY"
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.55
-    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.20, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.06, 0.07, 0.085, 1.0), (0.24, 0.27, 0.31, 1.0), b_sock=grimed)
-    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.545, 0.615, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, MV.noise(nt, vec, 95.0, detail=6.0, rough=0.60).outputs["Fac"], 0.28, 0.84, 0.06, 0.20), clamp=True)
-    nt.links.new(MV.mix_n(nt, "RGBA", wear, (0.24, 0.27, 0.31, 1.0), (0.48, 0.52, 0.56, 1.0), a_sock=ao_col), bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.16), (("Specular IOR Level", "Specular"), 0.42), (("Specular Tint",), (0.34, 0.38, 0.44, 1.0)), (("Sheen Weight",), 0.01), (("Coat Weight", "Clearcoat"), 0.06), (("Coat Roughness", "Clearcoat Roughness"), 0.26)))
+    fine_al = MV.noise(nt, MV.obj_vec(nt, jet_root, (3.8, 3.8, 3.8)), 16.0, detail=5.5, rough=0.56).outputs["Fac"]
+    MV.add_bump(nt, fine_al, bsdf, 0.06, 0.0005, normal_in=norm_s)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.52
+    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.065, 0.075, 0.090, 1.0), (0.25, 0.28, 0.32, 1.0), b_sock=salted)
+    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.550, 0.620, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, MV.noise(nt, vec, 60.0, detail=5.0, rough=0.58).outputs["Fac"], 0.30, 0.84, 0.04, 0.16), clamp=True)
+    nt.links.new(MV.mix_n(nt, "RGBA", wear, (0.25, 0.28, 0.32, 1.0), (0.48, 0.52, 0.56, 1.0), a_sock=ao_col), bsdf.inputs["Base Color"])
+    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.18), (("Specular IOR Level", "Specular"), 0.42), (("Specular Tint",), (0.34, 0.38, 0.44, 1.0)), (("Sheen Weight",), 0.01), (("Coat Weight", "Clearcoat"), 0.06), (("Coat Roughness", "Clearcoat Roughness"), 0.24)))
     return mat
 
 
 def _build_nozzle_inconel(name: str, base_rgba: RGBA, rim_rgba: RGBA, rough_rng: tuple[float, float]) -> bpy.types.Material:
-    """Dark heat-blued gunmetal/Inconel F414 nozzle PBR (Base ~0.08/0.085/0.095, Metallic 0.92, Rough 0.28..0.38, zero stripes)."""
+    """Smooth weathered F414 titanium/Inconel nozzle PBR (`Metal048A` + subtle straw/violet-blue axial heat-bluing)."""
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
-    vec = MV.obj_vec(nt, None, (1.8, 1.8, 1.8))
-    grain = MV.noise(nt, vec, 26.0, detail=7.0, rough=0.64).outputs["Fac"]
+    vec = MV.obj_vec(nt, None, (2.4, 2.4, 2.4))
+    pbr_col, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(("ambientcg", "Metal048A"), ("ambientcg", "Metal027")), vec, box=True, tint=(1.0, 1.0, 1.0, 1.0), fallback_rgba=base_rgba, rough_rng=rough_rng, metallic_val=0.93, bump_str=0.14, bump_dist=0.0008)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MV.obj_vec(nt, None), sep.inputs["Vector"])
-    heat_t = MV.map_range(nt, sep.outputs["X"], -8.86, -8.25, 1.0, 0.0, "SMOOTHSTEP")
-    tinted = MV.mix_n(nt, "RGBA", heat_t, base_rgba, rim_rgba)
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.16
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.025, 0.027, 0.032, 1.0), base_rgba, b_sock=tinted), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, grain, 0.18, 0.84, rough_rng[0], rough_rng[1]), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, grain, bsdf, 0.14, 0.0008)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.92), (("Anisotropic",), 0.20), (("Specular IOR Level", "Specular"), 0.44), (("Specular Tint",), (0.32, 0.35, 0.42, 1.0)), (("Coat Weight", "Clearcoat"), 0.0)))
+    straw_t = MV.map_range(nt, sep.outputs["X"], -8.68, -8.32, 1.0, 0.0, "SMOOTHSTEP")
+    blue_t = MV.map_range(nt, sep.outputs["X"], -8.88, -8.56, 1.0, 0.0, "SMOOTHSTEP")
+    mid_c = MV.mix_n(nt, "RGBA", straw_t, base_rgba, (0.19, 0.155, 0.125, 1.0))
+    tinted = MV.mix_n(nt, "RGBA", blue_t, base_rgba, rim_rgba, a_sock=mid_c)
+    if pbr_col is not None:
+        tinted = MV.mix_n(nt, "RGBA", 0.35, base_rgba, rim_rgba, a_sock=tinted, b_sock=pbr_col)
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.14
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (0.04, 0.042, 0.048, 1.0), base_rgba, b_sock=tinted), bsdf.inputs["Base Color"])
+    if norm_s is not None:
+        nt.links.new(norm_s, bsdf.inputs["Normal"])
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.93), (("Anisotropic",), 0.42), (("Specular IOR Level", "Specular"), 0.50), (("Specular Tint",), (0.42, 0.46, 0.56, 1.0)), (("Coat Weight", "Clearcoat"), 0.10), (("Coat Roughness", "Clearcoat Roughness"), 0.18)))
     return mat
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
-    """Build all 27 real 2K PBR naval/aviation/Mk 7 materials and merge all 11 AgX VFX shaders."""
+    """Build all real 2K PBR naval/aviation/Mk 7 materials and merge all AgX VFX shaders."""
     env_root, jet_root = MV.pick_root(local_roots, "env", "deck", "stage"), MV.pick_root(local_roots, "jet", "hero")
     solid_specs: tuple[tuple[str, str, VEC3, tuple[str, str], tuple[str, str] | None, dict[str, Any]], ...] = (
-        ("jet_airframe_dark", "Mat_Arrestor_JetAirframe_Dark", (0.55, 0.55, 0.55), ("ambientcg", "Metal032"), ("ambientcg", "Metal027"), {"tint": (0.38, 0.41, 0.46, 1.0), "fallback_rgba": (0.16, 0.18, 0.20, 1.0), "edge_rgba": (0.44, 0.48, 0.52, 1.0), "rough_rng": (0.28, 0.44), "metallic": 0.28, "bump_str": 0.14, "aniso": 0.26, "coat_w": 0.14, "coat_r": 0.14, "ao_dist": 0.28}),
+        ("jet_airframe_dark", "Mat_Arrestor_JetAirframe_Dark", (0.65, 0.65, 0.65), ("ambientcg", "Metal032"), ("ambientcg", "Metal027"), {"tint": (0.34, 0.37, 0.42, 1.0), "fallback_rgba": (0.14, 0.16, 0.19, 1.0), "edge_rgba": (0.42, 0.46, 0.50, 1.0), "rough_rng": (0.28, 0.44), "metallic": 0.32, "bump_str": 0.14, "aniso": 0.26, "coat_w": 0.12, "coat_r": 0.16, "ao_dist": 0.28}),
+        ("jet_lowvis_marking", "Mat_Arrestor_JetLowVis_Marking", (1.2, 1.2, 1.2), ("ambientcg", "Metal049A"), None, {"tint": (0.14, 0.155, 0.180, 1.0), "fallback_rgba": (0.085, 0.095, 0.112, 1.0), "edge_rgba": (0.18, 0.20, 0.23, 1.0), "rough_rng": (0.48, 0.66), "metallic": 0.10, "bump_str": 0.06, "aniso": 0.05, "wear_max": 0.06}),
         ("jet_nozzle_soot", "Mat_Arrestor_JetNozzle_Soot", (2.5, 2.5, 2.5), ("ambientcg", "Rubber004"), None, {"tint": (0.012, 0.012, 0.014, 1.0), "fallback_rgba": (0.008, 0.008, 0.010, 1.0), "edge_rgba": (0.02, 0.02, 0.025, 1.0), "rough_rng": (0.90, 0.97), "metallic": 0.04, "bump_str": 0.26, "aniso": 0.0, "wear_max": 0.02}),
         ("jet_tire_rubber", "Mat_Arrestor_JetTire_Rubber", (3.2, 3.2, 3.2), ("ambientcg", "Rubber004"), None, {"tint": (0.065, 0.068, 0.072, 1.0), "fallback_rgba": (0.024, 0.025, 0.028, 1.0), "edge_rgba": (0.08, 0.085, 0.09, 1.0), "rough_rng": (0.60, 0.82), "metallic": 0.0, "bump_str": 0.38, "bump_dist": 0.0020, "aniso": 0.06, "wear_max": 0.14}),
         ("jet_wheel_hub", "Mat_Arrestor_JetWheel_Hub", (2.6, 2.6, 2.6), ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), {"tint": (0.80, 0.82, 0.85, 1.0), "fallback_rgba": (0.66, 0.70, 0.74, 1.0), "edge_rgba": (0.90, 0.92, 0.95, 1.0), "rough_rng": (0.14, 0.26), "metallic": 0.94, "bump_str": 0.20, "aniso": 0.48, "spec_tint": (0.82, 0.85, 0.88, 1.0)}),
         ("oleo_chrome", "Mat_Arrestor_Oleo_Chrome", (1.8, 1.8, 1.8), ("ambientcg", "Metal009"), None, {"tint": (0.92, 0.94, 0.97, 1.0), "fallback_rgba": (0.86, 0.89, 0.92, 1.0), "edge_rgba": (0.98, 0.99, 1.0, 1.0), "rough_rng": (0.04, 0.10), "metallic": 0.99, "bump_str": 0.06, "bump_dist": 0.0005, "aniso": 0.56, "spec_tint": (0.92, 0.94, 0.98, 1.0)}),
         ("tailhook_forged_steel", "Mat_Arrestor_Tailhook_ForgedSteel", (1.8, 1.8, 1.8), ("ambientcg", "Metal027"), ("ambientcg", "Metal048A"), {"tint": (0.28, 0.31, 0.35, 1.0), "fallback_rgba": (0.17, 0.19, 0.22, 1.0), "edge_rgba": (0.76, 0.80, 0.85, 1.0), "rough_rng": (0.16, 0.32), "metallic": 0.95, "bump_str": 0.30, "aniso": 0.54, "coat_w": 0.18, "coat_r": 0.10, "ao_dist": 0.14, "wear_max": 0.48}),
-        ("arresting_wire_steel", "Mat_Arrestor_Wire_Steel", (4.5, 4.5, 4.5), ("ambientcg", "Rope001"), ("ambientcg", "Metal048A"), {"tint": (0.34, 0.37, 0.42, 1.0), "fallback_rgba": (0.20, 0.22, 0.26, 1.0), "edge_rgba": (0.82, 0.86, 0.90, 1.0), "rough_rng": (0.16, 0.30), "metallic": 0.96, "bump_str": 0.54, "bump_dist": 0.0028, "aniso": 0.64, "coat_w": 0.22, "coat_r": 0.10, "ao_dist": 0.08}),
+        ("arresting_wire_steel", "Mat_Arrestor_Wire_Steel", (4.5, 4.5, 4.5), ("ambientcg", "Rope001"), ("ambientcg", "Metal048A"), {"tint": (0.36, 0.39, 0.44, 1.0), "fallback_rgba": (0.22, 0.24, 0.28, 1.0), "edge_rgba": (0.84, 0.88, 0.92, 1.0), "rough_rng": (0.15, 0.28), "metallic": 0.96, "bump_str": 0.54, "bump_dist": 0.0028, "aniso": 0.64, "coat_w": 0.22, "coat_r": 0.10, "ao_dist": 0.08}),
         ("mk7_navy_machinery", "Mat_Arrestor_Mk7_Machinery", (0.75, 0.75, 0.75), ("ambientcg", "Metal032"), ("ambientcg", "Metal048A"), {"tint": (0.34, 0.42, 0.50, 1.0), "fallback_rgba": (0.16, 0.21, 0.26, 1.0), "edge_rgba": (0.62, 0.68, 0.74, 1.0), "rough_rng": (0.20, 0.34), "metallic": 0.74, "bump_str": 0.18, "aniso": 0.36, "coat_w": 0.22, "coat_r": 0.10, "ao_dist": 0.30}),
         ("mk7_inner_bore", "Mat_Arrestor_Mk7_InnerBore", (1.6, 1.6, 1.6), ("ambientcg", "Metal048A"), ("ambientcg", "Metal027"), {"tint": (0.12, 0.14, 0.17, 1.0), "fallback_rgba": (0.075, 0.09, 0.11, 1.0), "edge_rgba": (0.34, 0.38, 0.44, 1.0), "rough_rng": (0.10, 0.20), "metallic": 0.95, "bump_str": 0.10, "bump_dist": 0.0007, "aniso": 0.58, "ao_dist": 0.22, "wear_max": 0.20}),
         ("mk7_cutaway_bevel", "Mat_Arrestor_Mk7_CutawayBevel", (1.6, 1.6, 1.6), ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), {"tint": (0.84, 0.87, 0.91, 1.0), "fallback_rgba": (0.74, 0.78, 0.82, 1.0), "edge_rgba": (0.96, 0.98, 1.0, 1.0), "rough_rng": (0.09, 0.18), "metallic": 0.97, "bump_str": 0.10, "bump_dist": 0.0007, "aniso": 0.60, "spec_tint": (0.84, 0.88, 0.94, 1.0)}),
         ("mk7_sheave_castiron", "Mat_Arrestor_Mk7_Sheave_CastIron", (1.4, 1.4, 1.4), ("ambientcg", "Metal048A"), ("ambientcg", "Metal027"), {"tint": (0.34, 0.38, 0.42, 1.0), "fallback_rgba": (0.20, 0.22, 0.25, 1.0), "edge_rgba": (0.80, 0.84, 0.88, 1.0), "rough_rng": (0.16, 0.32), "metallic": 0.93, "bump_str": 0.30, "aniso": 0.54, "coat_w": 0.16, "coat_r": 0.11, "ao_dist": 0.20, "wear_max": 0.48}),
         ("mk7_brass_valve", "Mat_Arrestor_Mk7_BrassValve", (2.0, 2.0, 2.0), ("ambientcg", "Metal027"), ("ambientcg", "Metal048A"), {"tint": (0.92, 0.68, 0.24, 1.0), "fallback_rgba": (0.78, 0.54, 0.18, 1.0), "edge_rgba": (0.98, 0.84, 0.42, 1.0), "rough_rng": (0.12, 0.24), "metallic": 0.96, "bump_str": 0.18, "aniso": 0.54, "spec_tint": (0.94, 0.76, 0.38, 1.0)}),
         ("valve_safety_red", "Mat_Arrestor_Valve_SafetyRed", (1.6, 1.6, 1.6), ("ambientcg", "Metal049A"), ("ambientcg", "Metal027"), {"tint": (0.76, 0.065, 0.036, 1.0), "fallback_rgba": (0.58, 0.048, 0.028, 1.0), "edge_rgba": (0.80, 0.64, 0.60, 1.0), "rough_rng": (0.20, 0.36), "metallic": 0.30, "bump_str": 0.16, "coat_w": 0.26}),
-        ("carrier_hull_grey", "Mat_Arrestor_CarrierHull_Grey", (0.12, 0.12, 0.12), ("polyhaven", "blue_metal_plate"), ("ambientcg", "Metal032"), {"tint": (0.34, 0.38, 0.43, 1.0), "fallback_rgba": (0.20, 0.23, 0.27, 1.0), "edge_rgba": (0.48, 0.52, 0.58, 1.0), "rough_rng": (0.42, 0.64), "metallic": 0.36, "bump_str": 0.24, "ao_dist": 0.85, "coord_obj": env_root}),
-        ("bulkhead_steel", "Mat_Arrestor_Bulkhead_Steel", (0.38, 0.38, 0.38), ("ambientcg", "Metal032"), ("ambientcg", "Metal048A"), {"tint": (0.14, 0.17, 0.21, 1.0), "fallback_rgba": (0.08, 0.10, 0.13, 1.0), "edge_rgba": (0.38, 0.42, 0.48, 1.0), "rough_rng": (0.34, 0.56), "metallic": 0.62, "bump_str": 0.28, "aniso": 0.30, "ao_dist": 0.45, "coord_obj": env_root}),
-        ("catwalk_treadplate", "Mat_Arrestor_Catwalk_Treadplate", (0.85, 0.85, 0.85), ("ambientcg", "DiamondPlate009"), ("ambientcg", "Metal048A"), {"tint": (0.09, 0.11, 0.14, 1.0), "fallback_rgba": (0.055, 0.068, 0.085, 1.0), "edge_rgba": (0.36, 0.40, 0.46, 1.0), "rough_rng": (0.32, 0.54), "metallic": 0.80, "bump_str": 0.65, "bump_dist": 0.0032, "aniso": 0.34, "coord_obj": env_root}),
+        ("carrier_hull_grey", "Mat_Arrestor_CarrierHull_Grey", (0.22, 0.22, 0.22), ("polyhaven", "metal_plate_02"), ("polyhaven", "blue_metal_plate"), {"tint": (0.32, 0.36, 0.41, 1.0), "fallback_rgba": (0.19, 0.22, 0.26, 1.0), "edge_rgba": (0.44, 0.48, 0.54, 1.0), "rough_rng": (0.44, 0.66), "metallic": 0.38, "bump_str": 0.22, "ao_dist": 0.85, "wear_max": 0.18, "coord_obj": env_root}),
+        ("bulkhead_steel", "Mat_Arrestor_Bulkhead_Steel", (0.42, 0.42, 0.42), ("polyhaven", "metal_plate_02"), ("ambientcg", "Metal048A"), {"tint": (0.16, 0.19, 0.23, 1.0), "fallback_rgba": (0.09, 0.11, 0.14, 1.0), "edge_rgba": (0.40, 0.44, 0.50, 1.0), "rough_rng": (0.34, 0.54), "metallic": 0.64, "bump_str": 0.26, "aniso": 0.32, "ao_dist": 0.45, "coord_obj": env_root}),
+        ("catwalk_treadplate", "Mat_Arrestor_Catwalk_Treadplate", (0.68, 0.68, 0.68), ("polyhaven", "metal_plate_02"), ("ambientcg", "Metal048A"), {"tint": (0.16, 0.185, 0.22, 1.0), "fallback_rgba": (0.095, 0.112, 0.135, 1.0), "edge_rgba": (0.44, 0.48, 0.54, 1.0), "rough_rng": (0.36, 0.54), "metallic": 0.78, "bump_str": 0.32, "bump_dist": 0.0020, "aniso": 0.36, "wear_max": 0.18, "coord_obj": env_root}),
         ("wheel_chock_yellow", "Mat_Arrestor_WheelChock_Yellow", (2.4, 2.4, 2.4), ("ambientcg", "Metal049A"), None, {"tint": (0.94, 0.66, 0.03, 1.0), "fallback_rgba": (0.80, 0.54, 0.025, 1.0), "edge_rgba": (0.58, 0.50, 0.38, 1.0), "rough_rng": (0.36, 0.58), "metallic": 0.14, "bump_str": 0.18}),
     )
     mats: dict[str, bpy.types.Material] = {
         "jet_airframe_grey": _build_jet_airframe_grey(jet_root),
-        "jet_nozzle_titanium": _build_nozzle_inconel("Mat_Arrestor_JetNozzle_Titanium", (0.135, 0.140, 0.152, 1.0), (0.095, 0.105, 0.135, 1.0), (0.26, 0.35)),
-        "jet_nozzle_gunmetal": _build_nozzle_inconel("Mat_Arrestor_JetNozzle_Gunmetal", (0.080, 0.085, 0.095, 1.0), (0.060, 0.072, 0.112, 1.0), (0.28, 0.38)),
+        "jet_nozzle_titanium": _build_nozzle_inconel("Mat_Arrestor_JetNozzle_Titanium", (0.155, 0.160, 0.172, 1.0), (0.100, 0.118, 0.172, 1.0), (0.22, 0.32)),
+        "jet_nozzle_gunmetal": _build_nozzle_inconel("Mat_Arrestor_JetNozzle_Gunmetal", (0.125, 0.130, 0.142, 1.0), (0.088, 0.108, 0.168, 1.0), (0.24, 0.34)),
         "flight_deck_nonskid": _build_flight_deck_nonskid(env_root),
         "deck_paint_white": _build_deck_paint("Mat_Arrestor_DeckPaint_White", (0.88, 0.89, 0.86, 1.0), env_root),
         "deck_paint_yellow": _build_deck_paint("Mat_Arrestor_DeckPaint_Yellow", (0.96, 0.66, 0.035, 1.0), env_root),
         "deck_paint_red": _build_deck_paint("Mat_Arrestor_DeckPaint_Red", (0.11, 0.024, 0.018, 1.0), env_root, scuff_max=0.78, chipped=True),
         "carrier_island_grey": _build_carrier_island_mat(),
+        "island_stencil_68": _build_island_stencil_68(),
         "jet_canopy_glass": _build_canopy_glass(),
         "carrier_bridge_glass": _build_bridge_glass(),
         "padeye_steel": _build_padeye_steel(env_root),
@@ -322,4 +343,5 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         mats[key] = _build_solid_pbr(mat_name, sc, pri, fb, **kw)
     mats.update(MV.build_vfx_materials(local_roots))
     return mats
+
 
