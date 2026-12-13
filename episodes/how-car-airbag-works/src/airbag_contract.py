@@ -207,13 +207,13 @@ def crash_and_mems_state(f: float) -> dict[str, float]:
 
 
 def inflator_cutaway_state(f: float) -> dict[str, float]:
-    """Beat 2 CNC hub cutaway [0..1], squib spark [0..1], pellet flash [0..1], and filtered N2 jet."""
-    f_op, f_cl = float(EV["hub_cutaway_open"]), float(EV["cutaway_close"])
+    """Beat 2 CNC hub cutaway [0..1] (closed cleanly at f=816 for Beat 3-4 wheel continuity), squib, burn & N2."""
+    f_op, f_cl = float(EV["hub_cutaway_open"]), float(HARD_CUT_PRE_FRAMES[1])
     f_spk, f_n2 = float(EV["squib_igniter_spark"]), float(EV["nitrogen_surge_flash"])
-    cutaway = smoothstep(f_op, f_op + 24.0, f) * (1.0 - smoothstep(f_cl - 24.0, f_cl, f))
+    cutaway = smoothstep(f_op, f_op + 24.0, f) * (1.0 - smoothstep(f_cl - 6.0, f_cl, f))
     spark = smoothstep(f_spk - 4.0, f_spk + 4.0, f) * (1.0 - smoothstep(f_spk + 30.0, f_spk + 60.0, f))
     pellet_burn = smoothstep(f_spk + 6.0, f_n2 + 48.0, f)
-    n2_surge = smoothstep(f_n2 - 8.0, f_n2 + 24.0, f) * (1.0 - smoothstep(float(EV["bag_full_30ms"]), f_cl, f))
+    n2_surge = smoothstep(f_n2 - 8.0, f_n2 + 24.0, f) * (1.0 - smoothstep(float(EV["bag_full_30ms"]), float(EV["cutaway_close"]), f))
     return {"cutaway": cutaway, "spark": spark, "pellet_burn": pellet_burn, "n2_surge": n2_surge}
 
 
@@ -222,7 +222,7 @@ DUMMY_PIVOT: tuple[float, float, float] = (-0.020, 0.0, 0.020)
 DUMMY_NECK: tuple[float, float, float] = (-0.035, 0.0, 0.455)
 HEAD_C_REL: tuple[float, float, float] = (0.020, 0.0, 0.115)
 HEAD_R = 0.095
-LEAN_REF_DEG = 32.0
+LEAN_REF_DEG = 22.0
 BAG_REAR_X_WORLD = -0.340
 
 
@@ -234,14 +234,14 @@ def rot_y_pt(p: tuple[float, float, float], pivot: tuple[float, float, float], a
 
 
 def dummy_pose_state(f: float) -> dict[str, Any]:
-    """Driver torso lean + head flexion (deg) and world head center — SSOT for MPFB2 driver, bag dimple & QA."""
+    """Driver torso lean + head flexion (deg) and world head center: 30ms still -> 1344 cradle -> 1548 rebound."""
     f_full, f_stop = float(EV["bag_full_30ms"]), float(EV["soft_sink_stop"])
     ph1 = smoothstep(1040.0, f_full, f)           # Beat 3: <6 cm head shift by f1201 (30ms invariant)
-    ph2 = smoothstep(f_full, 1338.0, f)           # f1201-f1338: deep forward torso flexion INTO 65cm pillowy bag
-    ph3 = smoothstep(1338.0, 1445.0, f)           # f1338-f1445: deepest cushioned sink inside concave dimple
-    reb = smoothstep(1445.0, f_stop + 24.0, f)    # f1445-f1563: soft damped settle (stays buried in bag!)
-    lean_deg = 4.2 * ph1 + 24.0 * ph2 + 4.0 * ph3 - 2.0 * reb
-    pitch_deg = 3.2 * ph1 + 13.5 * ph2 + 2.8 * ph3 - 1.5 * reb
+    ph2 = smoothstep(f_full, 1340.0, f)           # f1201-f1340: cushioned forward flexion into concave cradle
+    ph3 = smoothstep(1340.0, 1396.0, f)           # f1340-f1396: soft peak sink into indented nylon pocket
+    reb = smoothstep(1400.0, f_stop + 18.0, f)    # f1400-f1557: natural rebound back toward bucket headrest
+    lean_deg = 3.8 * ph1 + 17.5 * ph2 + 1.8 * ph3 - 15.2 * reb
+    pitch_deg = 2.8 * ph1 + 8.6 * ph2 + 1.2 * ph3 - 8.4 * reb
     neck = rot_y_pt(DUMMY_NECK, DUMMY_PIVOT, math.radians(lean_deg))
     hc = rot_y_pt(HEAD_C_REL, (0.0, 0.0, 0.0), math.radians(lean_deg + pitch_deg))
     head_c = tuple(neck[i] + hc[i] + DUMMY_HIP_POS[i] for i in range(3))
@@ -249,19 +249,23 @@ def dummy_pose_state(f: float) -> dict[str, Any]:
 
 
 def airbag_and_dummy_state(f: float) -> dict[str, Any]:
-    """Beats 3-4 cover tear [0..1], gas-driven bag inflation [0..1], vent flow, dimple/deflate & driver pose."""
+    """Beats 3-4 cover tear [0..1], gas-driven bag inflation [0..1], early vent wisps, cradle & 45-55% deflation."""
     f_pop, f_blst = float(EV["cover_seam_pop"]), float(EV["bag_200mph_blast"])
     f_full, f_vent = float(EV["bag_full_30ms"]), float(EV["rear_vents_bleed"])
     f_stop = float(EV["soft_sink_stop"])
     cover_open = smoothstep(f_pop, f_pop + 22.0, f)
-    t_inf = clamp((f - (f_blst - 10.0)) / ((f_full - 50.0) - (f_blst - 10.0)), 0.0, 1.0)
+    t_inf = clamp((f - (f_blst - 10.0)) / ((f_full - 45.0) - (f_blst - 10.0)), 0.0, 1.0)
     inflate = 1.0 - (1.0 - t_inf) ** 2.2
-    vent_flow = smoothstep(f_vent - 12.0, f_vent + 24.0, f) * (1.0 - 0.30 * smoothstep(f_stop + 40.0, float(TOTAL_FRAMES), f))
-    deflate = smoothstep(f_vent, f_stop + 30.0, f)
-    pose, pose_stop = dummy_pose_state(f), dummy_pose_state(f_stop)
-    dimple = clamp((pose["head_front_x"] - BAG_REAR_X_WORLD) / max(1e-6, pose_stop["head_front_x"] - BAG_REAR_X_WORLD), 0.0, 1.0)
+    # Subtle nitrogen vent wisps begin as bag hits peak pressure (~f1155), surging under head weight (f1304..1560)
+    early_wisp = 0.24 * smoothstep(1150.0, 1192.0, f)
+    full_bleed = smoothstep(f_vent - 18.0, f_vent + 20.0, f) * (1.0 - 0.14 * smoothstep(f_stop + 20.0, float(TOTAL_FRAMES), f))
+    vent_flow = max(early_wisp, full_bleed)
+    # Minimal deflation at f=1344 (~10% while cradling face), strong 48-52% deflation by f=1548!
+    deflate = 0.10 * smoothstep(f_vent, 1365.0, f) + 0.90 * smoothstep(1385.0, f_stop + 12.0, f)
+    pose, pose_pk = dummy_pose_state(f), dummy_pose_state(1370.0)
+    dimple = clamp((pose["head_front_x"] - BAG_REAR_X_WORLD) / max(1e-6, pose_pk["head_front_x"] - BAG_REAR_X_WORLD), 0.0, 1.0)
     return {
-        "cover_open": cover_open, "inflate": inflate, "bag_scale": clamp(inflate * (1.0 - 0.22 * deflate), 0.0, 1.0),
+        "cover_open": cover_open, "inflate": inflate, "bag_scale": clamp(inflate * (1.0 - 0.48 * deflate), 0.0, 1.0),
         "deflate": deflate, "dimple": dimple, "vent_flow": vent_flow, "head_pos": pose["head_c"],
         "head_pitch_deg": pose["lean_deg"] + pose["head_pitch_deg"], "lean_deg": pose["lean_deg"], "head_front_x": pose["head_front_x"],
     }

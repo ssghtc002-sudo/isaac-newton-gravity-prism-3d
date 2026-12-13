@@ -32,11 +32,15 @@ def chain_noise_bump(nt: Any, nrm: Any, ref_obj: Any, scale: float, detail: floa
 
 
 def warm_grade_driver_skin(body_obj: Any, local_root: Any) -> None:
-    """Enforce natural warm AgX skin (Gamma 1.16 -> HSV(0.495, 1.16, 0.84), Rough 0.44, SSS 0.28, low clearcoat)."""
+    """Photoreal rich warm peach-olive AgX skin (`Val ~0.58`, `SSS 0.24 Random Walk (Skin)`, Rough 0.44 + fine pores)."""
     if body_obj is None or not hasattr(body_obj, "material_slots"):
         return
     seen, ref_obj = set(), (body_obj if body_obj is not None else local_root)
-    skin_vals = (("Roughness", 0.44), ("Specular IOR Level", 0.36), ("Subsurface Weight", 0.28), ("SSS strength", 0.28), ("Clearcoat", 0.02))
+    skin_vals = (
+        ("Roughness", 0.44), ("Specular IOR Level", 0.34), ("Subsurface Weight", 0.24),
+        ("SSS strength", 0.24), ("Subsurface Scale", 0.0032), ("SSS scale", 0.0032),
+        ("Clearcoat", 0.0), ("Pore scale", 520.0), ("Pore strength", 0.26),
+    )
 
     def _walk(nt: Any) -> None:
         ptr = nt.as_pointer() if (nt and hasattr(nt, "as_pointer")) else id(nt)
@@ -53,23 +57,50 @@ def warm_grade_driver_skin(body_obj: Any, local_root: Any) -> None:
                             n.inputs[sock].default_value = val
                 _walk(n.node_tree)
             elif n.type == "GAMMA" and n.name.startswith("AgX_Warm_"):
-                n.inputs["Gamma"].default_value = 1.16
+                n.inputs["Gamma"].default_value = 1.42
             elif n.type == "HUE_SAT" and n.name.startswith("AgX_Warm_"):
-                n.inputs["Hue"].default_value, n.inputs["Saturation"].default_value, n.inputs["Value"].default_value = 0.495, 1.16, 0.84
+                n.inputs["Hue"].default_value, n.inputs["Saturation"].default_value, n.inputs["Value"].default_value = 0.491, 1.24, 0.56
             elif n.type == "BSDF_PRINCIPLED":
+                if hasattr(n, "subsurface_method"):
+                    try:
+                        n.subsurface_method = "RANDOM_WALK_SKIN"
+                    except Exception:
+                        pass
                 bc = n.inputs.get("Base Color")
                 if bc and bc.is_linked and not bc.links[0].from_node.name.startswith("AgX_Warm_"):
                     src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
                     gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.name, gam.inputs["Gamma"].default_value, hsv.name = "AgX_Warm_Gam", 1.16, "AgX_Warm_HSV"
-                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.495, 1.16, 0.84
+                    gam.name, gam.inputs["Gamma"].default_value, hsv.name = "AgX_Warm_Gam", 1.42, "AgX_Warm_HSV"
+                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.491, 1.24, 0.56
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-                for sock, val in skin_vals:
-                    if sock in n.inputs and not n.inputs[sock].is_linked:
+                if bc and bc.is_linked and not bc.links[0].from_node.name.startswith("AgX_SkinAO"):
+                    src_c = bc.links[0].from_socket; nt.links.remove(bc.links[0])
+                    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
+                    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.06
+                    mx = nt.nodes.new("ShaderNodeMix")
+                    mx.name, mx.data_type, mx.blend_type, mx.clamp_factor = "AgX_SkinAO_Mix", "RGBA", "MULTIPLY", True
+                    mx.inputs[0].default_value = 0.42
+                    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.15, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (0.48, 0.34, 0.27, 1.0), (0.94, 0.78, 0.65, 1.0))
+                    nt.links.new(src_c, mx.inputs[6]); nt.links.new(ao_col, mx.inputs[7]); nt.links.new(mx.outputs[2], bc)
+                r_in = n.inputs.get("Roughness")
+                if r_in and not (r_in.is_linked and r_in.links[0].from_node.name.startswith("AgX_SkinR")):
+                    for lk in list(r_in.links):
+                        nt.links.remove(lk)
+                    rn = MV.noise(nt, MV.obj_vec(nt, ref_obj, (1.0, 1.0, 1.0)), 140.0, 5.0, 0.60).outputs["Fac"]
+                    mr = nt.nodes.new("ShaderNodeMapRange"); mr.name = "AgX_SkinR_Map"
+                    mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = 0.22, 0.78
+                    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = 0.40, 0.48
+                    nt.links.new(rn, mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], r_in)
+                for sock, val in (("Subsurface Weight", 0.24), ("Subsurface Scale", 0.0032), ("Subsurface Radius", (1.00, 0.35, 0.20))):
+                    if sock in n.inputs:
+                        for lk in list(n.inputs[sock].links):
+                            nt.links.remove(lk)
                         n.inputs[sock].default_value = val
-                if "Subsurface Radius" in n.inputs:
-                    n.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.20)
-                chain_noise_bump(nt, n.inputs.get("Normal"), ref_obj, 680.0, 10.0, 0.14, 0.0003, rough=0.62, tag="AgX_Pore_")
+                for sock, val in skin_vals:
+                    if sock not in ("Roughness", "Subsurface Weight", "Subsurface Scale") and sock in n.inputs and not n.inputs[sock].is_linked:
+                        n.inputs[sock].default_value = val
+                chain_noise_bump(nt, n.inputs.get("Normal"), ref_obj, 180.0, 6.0, 0.09, 0.0006, rough=0.58, tag="AgX_SkinGrain_")
+                chain_noise_bump(nt, n.inputs.get("Normal"), ref_obj, 640.0, 10.0, 0.22, 0.00035, rough=0.64, tag="AgX_Pore_")
 
     for slot in body_obj.material_slots:
         if slot.material and slot.material.use_nodes:
@@ -80,49 +111,39 @@ def warm_grade_driver_skin(body_obj: Any, local_root: Any) -> None:
 
 def _rebuild_clean_cloth_mat(
     obj: Any, mat_name: str, rgb: tuple[float, float, float], rough_range: tuple[float, float],
-    sheen: float, root: Any, *, twill: bool = False, weave_scale: float = 520.0,
+    sheen: float, root: Any, *, twill: bool = False, weave_scale: float = 24.0, pbr_id: str = "Fabric004",
 ) -> None:
-    """Replace ALL material slots on a garment with clean AO-shaded dark fabric PBR (ZERO legacy image washout!)."""
+    """Apply UV-locked real 2K CC0 woven fabric/leather PBR (fine 2.5x denim weave, Rough 0.80-0.92, Sheen 0.42)."""
     if obj is None or not hasattr(obj, "material_slots"):
         return
-    mat, nt, bsdf, _ = MV.new_mat(mat_name, principled=True)
-    vec = MV.obj_vec(nt, root, (1.0, 1.0, 1.0))
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.10
-    n_var = MV.noise(nt, vec, 28.0, 5.0, 0.60).outputs["Fac"]
-    # Subtle woven thread variation + crevice AO keeping linear RGB strictly dark (< 0.05)
-    dark = (rgb[0] * 0.45, rgb[1] * 0.45, rgb[2] * 0.45, 1.0)
-    lite = (rgb[0] * 1.15, rgb[1] * 1.15, rgb[2] * 1.15, 1.0)
-    base_var = MV.mix_n(nt, "RGBA", MV.map_range(nt, n_var, 0.25, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (*rgb, 1.0), lite)
-    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.92, 0.0, 1.0, "SMOOTHSTEP"), dark, (*rgb, 1.0), b_sock=base_var)
-    nt.links.new(col, bsdf.inputs["Base Color"])
-    r_noise = MV.noise(nt, vec, weave_scale * 0.6, 5.0, 0.58).outputs["Fac"]
-    nt.links.new(MV.map_range(nt, r_noise, 0.2, 0.8, rough_range[0], rough_range[1]), bsdf.inputs["Roughness"])
-    stint = (min(1.0, rgb[0] * 1.35), min(1.0, rgb[1] * 1.35), min(1.0, rgb[2] * 1.35), 1.0)
+    from airbag_mat_pbr import _pbr_base
+    tint = (rgb[0], rgb[1], rgb[2], 1.0)
+    mat, nt, bsdf, _ = _pbr_base(
+        mat_name, "ambientcg", pbr_id, scale=weave_scale, tint=tint, box=False,
+        rough_mult=1.0, rough_fb=0.5 * (rough_range[0] + rough_range[1]), rough_range=rough_range,
+        norm_str=1.15 if twill else 1.25, sheen=sheen, ao_dist=0.14, coord_obj=None,
+    )
+    stint = (min(1.0, rgb[0] * 1.25), min(1.0, rgb[1] * 1.25), min(1.0, rgb[2] * 1.25), 1.0)
     MV.set_bsdf(bsdf, (
-        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.08),
+        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.06 if twill else 0.08),
         (("Sheen Weight",), sheen), (("Sheen Roughness",), 0.62), (("Sheen Tint",), stint), (("Coat Weight",), 0.0),
     ))
-    n_weave = MV.noise(nt, vec, weave_scale, 7.0, 0.62).outputs["Fac"]
-    n_out = MV.add_bump(nt, n_weave, bsdf, 0.18, 0.0005)
+    uv_s = nt.nodes.new("ShaderNodeTexCoord").outputs["UV"]
+    prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     if twill:
         wv = nt.nodes.new("ShaderNodeTexWave")
         wv.wave_type, wv.bands_direction = "BANDS", "DIAGONAL"
-        wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = 210.0, 0.8
-        nt.links.new(vec, wv.inputs["Vector"])
-        n_out = MV.add_bump(nt, wv.outputs["Fac"], bsdf, 0.22, 0.00045, n_out)
-        # Subtle denim double-seam topstitch ridge along leg sides
-        wv2 = nt.nodes.new("ShaderNodeTexWave")
-        wv2.wave_type, wv2.bands_direction = "BANDS", "X"
-        wv2.inputs["Scale"].default_value = 42.0
-        nt.links.new(vec, wv2.inputs["Vector"])
-        MV.add_bump(nt, MV.map_range(nt, wv2.outputs["Fac"], 0.94, 0.99, 0.0, 1.0, "SMOOTHSTEP"), bsdf, 0.16, 0.0006, n_out)
+        wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = 165.0, 0.8
+        nt.links.new(uv_s, wv.inputs["Vector"])
+        MV.add_bump(nt, wv.outputs["Fac"], bsdf, 0.34, 0.00055, prev_n)
+    else:
+        MV.add_bump(nt, MV.noise(nt, uv_s, 360.0, 7.0, 0.64).outputs["Fac"], bsdf, 0.14, 0.0004, prev_n)
     for slot in obj.material_slots:
         slot.material = mat
 
 
 def _shade_hair_fibrous(obj: Any, rgb: tuple[float, float, float], rough: float, spec: float, root: Any) -> None:
-    """Matte fibrous dark brown hair (Rough 0.48, Spec 0.25, directional strand bump, preserves alpha tips)."""
+    """Deep dark espresso combed hair (`Base (0.010,0.006,0.003)`, Aniso 0.65 UV tangent, ZERO flat grey temple patch)."""
     for slot in (obj.material_slots if obj and hasattr(obj, "material_slots") else ()):
         mat = slot.material
         if not mat or not mat.use_nodes or not mat.node_tree:
@@ -133,37 +154,42 @@ def _shade_hair_fibrous(obj: Any, rgb: tuple[float, float, float], rough: float,
         bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if bsdf is None:
             continue
-        for lk in list(bsdf.inputs["Base Color"].links):
+        for lk in list(bsdf.inputs["Base Color"].links) + list(bsdf.inputs["Roughness"].links):
             nt.links.remove(lk)
-        vec = MV.obj_vec(nt, root, (1.0, 1.0, 1.0))
+        uv_s = nt.nodes.new("ShaderNodeTexCoord").outputs["UV"]
+        mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (14.0, 110.0, 1.0)
+        nt.links.new(uv_s, mp.inputs["Vector"])
+        str_n = MV.noise(nt, mp.outputs["Vector"], 2.4, detail=8.0, rough=0.62, dist=0.25).outputs["Fac"]
         wv = nt.nodes.new("ShaderNodeTexWave")
-        wv.wave_type, wv.bands_direction = "BANDS", "Z"
-        wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = 145.0, 6.2
-        wv.inputs["Detail"].default_value = 6.0
-        nt.links.new(vec, wv.inputs["Vector"])
-        c_hi = (rgb[0] * 1.45, rgb[1] * 1.38, rgb[2] * 1.30, 1.0)
-        nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wv.outputs["Fac"], 0.15, 0.85, 0.0, 1.0), (*rgb, 1.0), c_hi), bsdf.inputs["Base Color"])
-        for lk in list(bsdf.inputs["Roughness"].links):
-            nt.links.remove(lk)
-        MV.set_bsdf(bsdf, (
-            (("Roughness",), rough), (("Specular IOR Level", "Specular"), spec),
-            (("Anisotropic",), 0.22), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.05),
-        ))
-        n_prev = MV.add_bump(nt, wv.outputs["Fac"], bsdf, 0.28, 0.0006)
-        MV.add_bump(nt, MV.noise(nt, vec, 960.0, 7.0, 0.65).outputs["Fac"], bsdf, 0.16, 0.0004, n_prev)
+        wv.wave_type, wv.bands_direction, wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = "BANDS", "X", 28.0, 3.2
+        nt.links.new(uv_s, wv.inputs["Vector"])
+        fib = MV.mix_n(nt, "FLOAT", 0.52, 0.0, 1.0, a_sock=str_n, b_sock=wv.outputs["Fac"])
+        c_lo, c_hi = (rgb[0] * 0.55, rgb[1] * 0.55, rgb[2] * 0.55, 1.0), (rgb[0] * 1.45, rgb[1] * 1.40, rgb[2] * 1.30, 1.0)
+        strands = MV.mix_n(nt, "RGBA", MV.map_range(nt, fib, 0.18, 0.84, 0.0, 1.0), c_lo, c_hi)
+        ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.045
+        nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.12, 0.85, 0.0, 1.0, "SMOOTHSTEP"), (0.0025, 0.0014, 0.0008, 1.0), c_hi, b_sock=strands), bsdf.inputs["Base Color"])
+        a_in = bsdf.inputs.get("Alpha")
+        if a_in and a_in.is_linked:
+            a_src = a_in.links[0].from_socket; nt.links.remove(a_in.links[0])
+            nt.links.new(MV.map_range(nt, a_src, 0.24, 0.66, 0.0, 1.0, "SMOOTHSTEP"), a_in)
+        nt.links.new(MV.map_range(nt, fib, 0.15, 0.85, max(0.28, rough - 0.05), min(0.55, rough + 0.08), "SMOOTHSTEP"), bsdf.inputs["Roughness"])
+        MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), spec), (("Anisotropic",), 0.65), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.0)))
+        if "Tangent" in bsdf.inputs:
+            tan = nt.nodes.new("ShaderNodeTangent"); tan.direction_type, tan.uv_map = "UV_MAP", "UVMap"
+            nt.links.new(tan.outputs["Tangent"], bsdf.inputs["Tangent"])
+        n_prev = MV.add_bump(nt, fib, bsdf, 0.70, 0.0022)
+        MV.add_bump(nt, MV.noise(nt, mp.outputs["Vector"], 7.5, 6.0, 0.65).outputs["Fac"], bsdf, 0.38, 0.0008, n_prev)
 
 
 def apply_driver_wardrobe_and_clipping_fix(body: Any, equipped: dict[str, Any], sled_root: Any) -> None:
-    """Enforce warm AgX skin, fibrous matte dark brown hair, dark indigo denim, dark olive-charcoal jacket & zero clipping."""
+    """Enforce rich warm AgX skin, deep espresso stranded hair, dark indigo denim twill + olive shirt & zero clipping."""
     warm_grade_driver_skin(body, sled_root)
-    # 1. Pure dark olive-charcoal bomber jacket + pure dark indigo denim jeans (ZERO baby-blue/pale-mint washout!)
-    _rebuild_clean_cloth_mat(equipped.get("Shirt"), "Mat_Driver_Olive_Jacket", (0.018, 0.024, 0.018), (0.78, 0.88), 0.45, sled_root, twill=False, weave_scale=580.0)
-    _rebuild_clean_cloth_mat(equipped.get("Pants"), "Mat_Driver_Indigo_Denim", (0.007, 0.014, 0.040), (0.82, 0.92), 0.22, sled_root, twill=True, weave_scale=460.0)
-    _rebuild_clean_cloth_mat(equipped.get("Shoes"), "Mat_Driver_Dark_Boots", (0.012, 0.011, 0.010), (0.46, 0.56), 0.02, sled_root, twill=False, weave_scale=320.0)
-    _shade_hair_fibrous(equipped.get("Hair"), (0.022, 0.012, 0.007), 0.48, 0.25, sled_root)
-    _shade_hair_fibrous(equipped.get("Eyebrows"), (0.020, 0.011, 0.007), 0.52, 0.20, sled_root)
+    _rebuild_clean_cloth_mat(equipped.get("Shirt"), "Mat_Driver_Olive_Jacket", (0.018, 0.025, 0.020), (0.82, 0.92), 0.44, sled_root, twill=False, weave_scale=26.0, pbr_id="Fabric004")
+    _rebuild_clean_cloth_mat(equipped.get("Pants"), "Mat_Driver_Indigo_Denim", (0.008, 0.014, 0.028), (0.84, 0.90), 0.24, sled_root, twill=True, weave_scale=26.0, pbr_id="Fabric004")
+    _rebuild_clean_cloth_mat(equipped.get("Shoes"), "Mat_Driver_Dark_Boots", (0.012, 0.011, 0.010), (0.46, 0.60), 0.04, sled_root, twill=False, weave_scale=14.0, pbr_id="Leather034D")
+    _shade_hair_fibrous(equipped.get("Hair"), (0.010, 0.006, 0.0035), 0.34, 0.13, sled_root)
+    _shade_hair_fibrous(equipped.get("Eyebrows"), (0.010, 0.006, 0.0035), 0.46, 0.12, sled_root)
 
-    # 2. Eliminate hip & outer-thigh clipping: -22mm body shrink + tuck jeans waist inside flared jacket hem
     if body is not None:
         vg = body.vertex_groups.get("UnderClothes_Shrink") or body.vertex_groups.new(name="UnderClothes_Shrink")
         tor_ids = [v.index for v in body.data.vertices if 0.16 <= v.co.z <= 1.38 and abs(v.co.x) <= 0.26]
@@ -201,7 +227,7 @@ def _sample_mesh_verts(obj: Any, inv_root: Any) -> list[Vector]:
 
 
 def _belt_ribbon_coords(rig: Any, inv_root: Any, buckle_slot: Vector, shirt_obj: Any = None, pants_obj: Any = None) -> list[Vector]:
-    """Compute surface-hugging continuous 3-point shoulder + lap seatbelt straps terminating inside buckle_slot."""
+    """Compute surface-hugging continuous 3-point shoulder + lap seatbelt straps anchored into bucket-seat shoulder bolster."""
     def _bl(nm: str, fb: tuple[float, float, float], tail: bool = False) -> Vector:
         w = _bone_world(rig, nm, tail=tail)
         return (inv_root @ w) if w is not None else Vector(fb)
@@ -224,18 +250,17 @@ def _belt_ribbon_coords(rig: Any, inv_root: Any, buckle_slot: Vector, shirt_obj:
         zs = [v.z for v in p_vs if abs(v.x - xx) < 0.065 and abs(v.y - yy) < 0.045]
         return (max(zs) + 0.006) if zs else fb
 
-    # 1. Shoulder strap: B-pillar D-ring -> tight over left collarbone -> flush across chest -> into inserted latch slot!
+    # 1. Shoulder strap: tucked neatly into seat-back upper bolster (ZERO stray floating B-pillar box!)
     sh_top_z = _shirt_top_z(sh_l.x + 0.02, 0.12, sh_l.z + 0.032)
     ch_z_hi, ch_z_lo = 0.5 * (ch_u.z + ch_m.z) + 0.045, ch_m.z - 0.04
     sh_pts = [
-        Vector((-0.565, 0.175, 1.035)),
+        Vector((sh_l.x - 0.060, 0.148, sh_top_z - 0.035)),
         Vector((sh_l.x + 0.025, 0.125, sh_top_z)),
         Vector((_shirt_x(0.065, ch_z_hi, ch_u.x + 0.145), 0.065, ch_z_hi)),
         Vector((_shirt_x(-0.040, ch_z_lo, ch_m.x + 0.155), -0.040, ch_z_lo)),
         Vector((_shirt_x(-0.135, hip.z + 0.125, hip.x + 0.135), -0.135, hip.z + 0.125)),
         buckle_slot.copy(),
     ]
-    # 2. Lap strap: left floor/seat anchor (+Y) -> tautly across top of denim thighs/pelvis -> into inserted latch slot!
     lap_x = hip.x + 0.145
     lap_pts = [
         Vector((hip.x + 0.045, 0.228, hip.z - 0.035)),
@@ -284,11 +309,10 @@ def _make_bevel_box(col: Any, name: str, dims: tuple[float, float, float], loc: 
 
 
 def build_locked_seatbelt(col: Any, mats: dict[str, Any], rig: Any, sled_root: Any, pose_fn: Any, shirt_obj: Any = None, pants_obj: Any = None) -> Any:
-    """Build complete taut 3-point seatbelt (shoulder + lap straps + inserted latch + anchored buckle receiver)."""
+    """Build complete taut 3-point seatbelt (shoulder + lap straps + anchored buckle receiver; ZERO stray floating B-pillar box)."""
     inv_root = sled_root.matrix_world.inverted()
     bpy.context.scene.frame_set(54); pose_fn(rig, 54, {}); bpy.context.view_layer.update()
     hip_r = inv_root @ (_bone_world(rig, "spine05") or Vector((-0.47, 0.0, 0.56)))
-    # Anchor right-hip buckle receiver cleanly to seat side + insert metallic latch tongue INSIDE receiver!
     b_loc = Vector((hip_r.x + 0.115, -0.214, hip_r.z + 0.022))
     buckle_slot = b_loc + Vector((0.004, 0.0, 0.036))
 
@@ -306,23 +330,20 @@ def build_locked_seatbelt(col: Any, mats: dict[str, Any], rig: Any, sled_root: A
     belt = bpy.data.objects.new("Hero_Driver_Seatbelt", me)
     col.objects.link(belt); belt.parent = sled_root
 
-    # Shape key tracking forward torso flexion tightly against chest (ZERO floating gap behind neck!)
     belt.shape_key_add(name="Basis", from_mix=False)
     sk_lean = belt.shape_key_add(name="Lean", from_mix=False)
-    bpy.context.scene.frame_set(1445); pose_fn(rig, 1445, {}); bpy.context.view_layer.update()
+    bpy.context.scene.frame_set(1360); pose_fn(rig, 1360, {}); bpy.context.view_layer.update()
     v_lean = _belt_ribbon_coords(rig, inv_root, buckle_slot, shirt_obj, pants_obj)
     for i, co in enumerate(v_lean):
         sk_lean.data[i].co = co
-    max_lean = max(1.0, float(C.dummy_pose_state(1445.0)["lean_deg"]))
+    max_lean = max(1.0, float(C.dummy_pose_state(1360.0)["lean_deg"]))
     for fi in sorted({1, 1040, *range(1190, 1580, 10), C.TOTAL_FRAMES}):
         sk_lean.value = C.clamp(float(C.dummy_pose_state(float(fi))["lean_deg"]) / max_lean, 0.0, 1.0)
         sk_lean.keyframe_insert("value", frame=fi)
     SA.set_fcurve_interp(me.shape_keys, interp="BEZIER", handle_type="AUTO_CLAMPED")
 
-    # Anchored buckle stalk -> receiver housing -> inserted metallic latch tongue -> red release button + upper B-pillar D-ring
     _make_bevel_box(col, "Hero_Seatbelt_Buckle_Stalk", (0.036, 0.012, 0.140), b_loc + Vector((-0.012, 0.008, -0.095)), mats["seatbelt_webbing"], sled_root)
     _make_bevel_box(col, "Hero_Seatbelt_Buckle_Housing", (0.048, 0.022, 0.068), b_loc, mats["steering_hub_polymer"], sled_root)
     _make_bevel_box(col, "Hero_Seatbelt_Buckle_Latch", (0.040, 0.010, 0.040), b_loc + Vector((0.002, -0.001, 0.026)), mats["seatbelt_buckle"], sled_root)
     _make_bevel_box(col, "Hero_Seatbelt_Buckle_Button", (0.024, 0.024, 0.016), b_loc + Vector((0.0, -0.003, 0.022)), mats["engine_valve_red"], sled_root)
-    _make_bevel_box(col, "Hero_Seatbelt_Upper_DRing", (0.040, 0.022, 0.056), Vector((-0.575, 0.180, 1.038)), mats["seatbelt_buckle"], sled_root)
     return belt

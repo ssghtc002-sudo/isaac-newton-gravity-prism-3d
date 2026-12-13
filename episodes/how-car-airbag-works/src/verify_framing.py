@@ -98,10 +98,12 @@ def _verify_physics_invariants() -> list[str]:
     head_shift = math.dist(ab_full["head_pos"], C.DUMMY_HEAD_START)
     if ab_full["inflate"] < 0.99 or head_shift > 0.065:
         errs.append(f"30ms inflation invariant invalid: inflate={ab_full['inflate']:.3f}, head_shift={head_shift:.3f}m")
-    # 5. Beat 4 rear vents active & head reaches soft cushioned stop
-    ab_b4 = C.airbag_and_dummy_state(1548.0)
-    if ab_b4["vent_flow"] < 0.85 or ab_b4["head_pitch_deg"] < 21.5:
-        errs.append(f"Beat-4 soft cushion/vent invariant invalid: {ab_b4}")
+    # 5. Beat 4A face cradle at f=1344 + Beat 4B 45-55% deflation & natural headrest rebound at f=1548
+    ab_4a, ab_4b = C.airbag_and_dummy_state(1344.0), C.airbag_and_dummy_state(1548.0)
+    if ab_4a["head_pitch_deg"] < 26.0 or ab_4a["vent_flow"] < 0.70:
+        errs.append(f"Beat-4A head cradle/vent invariant invalid at f=1344: {ab_4a}")
+    if ab_4b["deflate"] < 0.85 or ab_4b["bag_scale"] > 0.62 or ab_4b["head_pitch_deg"] >= ab_4a["head_pitch_deg"] - 10.0:
+        errs.append(f"Beat-4B 45-55% deflation/rebound invariant invalid at f=1548: {ab_4b}")
     # 6. Physical "SRS // GOYAL S MO" hub stencil readable inside Beat 2A frame (f=504)
     p504 = CAM.camera_pose_at(504.0)
     bx, by, bd = QA.project_world_to_ndc(

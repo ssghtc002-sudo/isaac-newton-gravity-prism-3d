@@ -94,9 +94,9 @@ def _enhance_driver_eyes(equipped: dict[str, Any], rig: Any, col: Any, root: Any
         _link(col, m_obj); _parent_to_bone(m_obj, rig, "head"); meniscus.append(m_obj)
 
     ld = bpy.data.lights.new("Driver_Eye_Catchlight", type="AREA")
-    ld.shape, ld.size, ld.energy, ld.color, ld.diffuse_factor, ld.specular_factor = "DISK", 0.40, 22.0, (0.98, 0.96, 0.94), 0.04, 1.75
+    ld.shape, ld.size, ld.energy, ld.color, ld.diffuse_factor, ld.specular_factor = "DISK", 0.42, 48.0, (0.98, 0.96, 0.94), 0.0, 2.0
     lo = bpy.data.objects.new("Driver_Eye_Catchlight", ld)
-    loc = Vector((C.DRIVER_EYE_REST[0] + 0.58, -0.42, C.DRIVER_EYE_REST[2] + 0.22))
+    loc = Vector((C.DRIVER_EYE_REST[0] + 0.42, -0.54, C.DRIVER_EYE_REST[2] + 0.14))
     lo.location, lo.rotation_euler, lo.visible_camera = loc, (Vector(C.DRIVER_EYE_REST) - loc).to_track_quat("-Z", "Y").to_euler(), False
     _link(col, lo, root)
     return {"meniscus": meniscus, "catchlight": lo}
@@ -120,17 +120,20 @@ def _set_finger_curls(rig: Any, side: str, curls: tuple[float, float, float, flo
 
 
 def _pose_driver_frame(rig: Any, f: int, prev_quats: dict[str, Any]) -> None:
-    """Seated driver acting: wheel grip -> Beat-2 tucked clear -> dynamic reacting arms/bent fingers -> soft cushion."""
+    """Seated driver: feet planted on pedals (zero console slice), bent-elbow 0912 grip, lap rest at 1548 & 4-beat face acting."""
     t, pose = (f - 1) / float(C.FPS), C.dummy_pose_state(float(f))
     lean, hpitch = float(pose["lean_deg"]), float(pose["head_pitch_deg"])
-    f_imp, f_pop, f_b40, f_stop = C.EV["bumper_barrier_impact"], C.EV["cover_seam_pop"], C.BEATS["B4_REAR_VENT_SOFT_CUSHION_PAYOFF"][0], C.EV["soft_sink_stop"]
+    f_imp, f_stop = C.EV["bumper_barrier_impact"], C.EV["soft_sink_stop"]
     brace = C.smoothstep(f_imp - 8, f_imp + 14, f) * (1.0 - C.smoothstep(f_stop + 20, C.TOTAL_FRAMES, f))
     breath = math.sin(t * 2.2) * 0.45
 
-    for su, sgn in (("L", 1.0), ("R", -1.0)):
-        mc.set_bone_char_rot(rig, f"upperleg01.{su}", -101.0 + 1.5 * brace, 3.0 * sgn, 4.5 * sgn, frame=f)
-        mc.set_bone_char_rot(rig, f"lowerleg01.{su}", 29.0 - 1.5 * brace, 0.0, 0.0, frame=f)
-        mc.set_bone_char_rot(rig, f"foot.{su}", 44.0, 0.0, 0.0, frame=f)
+    # Natural parallel legs clear of center console -> both dark boots planted cleanly above cabin floor (Z >= 0.295m) on pedals!
+    mc.set_bone_char_rot(rig, "upperleg01.L", -101.0 + 1.5 * brace, -1.2, -2.0, frame=f)
+    mc.set_bone_char_rot(rig, "lowerleg01.L", 31.0 - 1.5 * brace, 0.0, 0.0, frame=f)
+    mc.set_bone_char_rot(rig, "foot.L", 42.0, 0.0, 0.0, frame=f)
+    mc.set_bone_char_rot(rig, "upperleg01.R", -101.5 + 1.5 * brace, 1.0, 1.8, frame=f)
+    mc.set_bone_char_rot(rig, "lowerleg01.R", 29.0 - 1.5 * brace, 0.0, 0.0, frame=f)
+    mc.set_bone_char_rot(rig, "foot.R", 40.0, 0.0, 0.0, frame=f)
 
     for b, base_rx, w_lean in (("spine05", -7.0, 0.24), ("spine04", -4.0, 0.24), ("spine03", -2.0, 0.22), ("spine02", 0.0, 0.16), ("spine01", 2.0, 0.14)):
         mc.set_bone_char_rot(rig, b, base_rx + lean * w_lean + breath * 0.3, 0.0, 0.0, frame=f)
@@ -139,48 +142,55 @@ def _pose_driver_frame(rig: Any, f: int, prev_quats: dict[str, Any]) -> None:
 
     b2_0, b2_1 = C.BEATS["B2_PYROTECHNIC_INFLATOR_CUTAWAY"]
     if b2_0 <= f <= b2_1:
-        # Beat 2 macro cutaway (incl. f=504, 714): park BOTH wrists back at lap (X=-0.32, Z=0.68), >25cm outside frame!
         for su, sgn in (("L", 1.0), ("R", -1.0)):
             mc.set_bone_char_rot(rig, f"clavicle.{su}", -3.0, -sgn * 2.0, -sgn * 5.0, frame=f)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"wrist.{su}", (-0.32, sgn * 0.26, 0.68), (-0.48, sgn * 0.34, 0.64), (f"upperarm02.{su}", f"lowerarm02.{su}"), prev_quats=prev_quats, frame=f)
             _set_finger_curls(rig, su, (35.0, 60.0, 68.0, 72.0, 76.0), (14.0, 0.0, 0.0), frame=f)
-    elif f < f_pop + 6:
-        for su, sgn, tgt_w, pole_w in (("L", 1.0, C.WRIST_GRIP_L, (-0.18, 0.34, 0.72)), ("R", -1.0, C.WRIST_GRIP_R, (-0.18, -0.34, 0.72))):
-            mc.set_bone_char_rot(rig, f"clavicle.{su}", -2.0, -sgn * 2.5, -sgn * 5.0, frame=f)
+    elif f <= 922:
+        # Crisp ~24-28 deg natural athletic brace bend at elbows while gripping steering wheel rim outside bursting bag
+        for su, sgn in (("L", 1.0), ("R", -1.0)):
+            tgt_w = (-0.004, sgn * 0.194, 0.904)
+            pole_w = (-0.25, sgn * 0.30, 0.61)
+            mc.set_bone_char_rot(rig, f"clavicle.{su}", -3.5, sgn * 9.0, -sgn * 19.0, frame=f)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"wrist.{su}", tgt_w, pole_w, (f"upperarm02.{su}", f"lowerarm02.{su}"), prev_quats=prev_quats, frame=f)
-            g = 70.0 + 10.0 * brace
-            _set_finger_curls(rig, su, (g * 0.55, g * 0.95, g, g * 1.04, g * 1.06), (0.0, 0.0, 0.0), frame=f)
+            g = 72.0 + 8.0 * brace
+            _set_finger_curls(rig, su, (g * 0.52, g * 0.94, g, g * 1.04, g * 1.06), (0.0, -sgn * 10.0, 0.0), frame=f)
     else:
-        # Dynamic multi-phase arm & bent-finger reaction across 0912 -> 1188 -> 1344 -> 1548 (distinct natural silhouettes!)
-        p_blast = C.smoothstep(f_pop + 6, 930.0, f)
-        p_full = C.smoothstep(930.0, 1200.0, f)
-        p_brace = C.smoothstep(1200.0, 1360.0, f)
-        p_relax = C.smoothstep(1380.0, f_stop + 20.0, f)
+        # 1188/1344 pushed clear outside bag -> 1548 relaxed resting on thighs/lap cleanly clear of hanging deflated bag!
+        p_out = C.smoothstep(922.0, 1140.0, f)
+        p_brace = C.smoothstep(1188.0, 1344.0, f)
+        p_relax = C.smoothstep(1395.0, f_stop + 10.0, f)
         for su, sgn in (("L", 1.0), ("R", -1.0)):
             asym = 1.0 if su == "R" else -1.0
-            mc.set_bone_char_rot(rig, f"clavicle.{su}", -4.0 - 2.0 * p_full, -sgn * (4.0 + 2.0 * p_full), -sgn * (8.0 + 3.0 * p_blast), frame=f)
-            wx = C.lerp(C.lerp(C.lerp(C.lerp(0.08, -0.05, p_blast), -0.21, p_full), -0.14 + 0.02 * asym, p_brace), -0.23, p_relax)
-            wy = sgn * C.lerp(C.lerp(C.lerp(C.lerp(0.22, 0.31, p_blast), 0.38, p_full), 0.33, p_brace), 0.31, p_relax)
-            wz = C.lerp(C.lerp(C.lerp(C.lerp(1.01, 0.96 + 0.02 * asym, p_blast), 0.90 - 0.02 * asym, p_full), 0.78, p_brace), 0.72, p_relax)
-            pole = (wx - 0.16, sgn * 0.42, wz - 0.15)
+            mc.set_bone_char_rot(rig, f"clavicle.{su}", -4.0 - 2.0 * p_out + 2.0 * p_relax, -sgn * (4.0 + 3.0 * p_out - 3.5 * p_relax), -sgn * (8.0 + 4.0 * p_out - 5.0 * p_relax), frame=f)
+            wx = C.lerp(C.lerp(C.lerp(-0.004, -0.055, p_out), -0.115 + 0.008 * asym, p_brace), -0.255, p_relax)
+            wy = sgn * C.lerp(C.lerp(C.lerp(0.194, 0.368, p_out), 0.376, p_brace), 0.215, p_relax)
+            wz = C.lerp(C.lerp(C.lerp(0.904, 0.780 - 0.008 * asym, p_out), 0.742, p_brace), 0.625, p_relax)
+            pole = (wx - 0.16, sgn * C.lerp(0.44, 0.32, p_relax), wz - 0.14)
             rig_ik.solve_two_bone_ik_world(rig, f"upperarm01.{su}", f"lowerarm01.{su}", f"wrist.{su}", (wx, wy, wz), pole, (f"upperarm02.{su}", f"lowerarm02.{su}"), prev_quats=prev_quats, frame=f)
-            c0 = C.lerp(C.lerp(C.lerp(28.0, 44.0, p_full), 58.0, p_brace), 38.0, p_relax) + 4.0 * asym
-            w_rot = (C.lerp(C.lerp(-14.0, -6.0, p_full), 8.0, p_brace) + 10.0 * p_relax, sgn * (12.0 * p_full - 6.0 * p_relax), sgn * 8.0 * p_brace)
-            _set_finger_curls(rig, su, (c0 * 0.62, c0 * 0.86, c0 * 1.02, c0 * 1.14, c0 * 1.24), w_rot, frame=f)
+            c0 = C.lerp(C.lerp(C.lerp(66.0, 36.0, p_out), 48.0, p_brace), 28.0, p_relax) + 2.0 * asym
+            w_rot = (C.lerp(C.lerp(-6.0, -10.0, p_out), 4.0, p_brace) + 12.0 * p_relax, sgn * (8.0 * p_out - 6.0 * p_relax), sgn * 6.0 * p_brace)
+            _set_finger_curls(rig, su, (c0 * 0.55, c0 * 0.80, c0 * 0.96, c0 * 1.06, c0 * 1.14), w_rot, frame=f)
 
-    jaw, brow, smile = 0.4, 0.05, 0.0
-    if f_imp - 10 <= f < f_b40 + 80:
-        u = C.smoothstep(f_imp - 10, f_imp + 16, f); jaw, brow = C.lerp(0.4, 8.2, u), C.lerp(0.05, -0.80, u)
-    elif f >= f_b40 + 80:
-        u = C.smoothstep(f_b40 + 80, C.TOTAL_FRAMES - 20, f); jaw, brow, smile = C.lerp(5.5, 1.2, u), C.lerp(-0.35, 0.18, u), C.lerp(0.05, 0.32, u)
-    mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(8.5, jaw), brow_lift=brow, smile=smile, blink_period=3.2, blink_phase=0.5, eye_yaw_deg=0.0, eye_pitch_deg=-2.0)
-    if f_imp - 8 <= f < f_b40 + 20:
-        for su in ("L", "R"):
-            mc.set_bone_char_rot(rig, f"orbicularis03.{su}", -6.0, 0.0, 0.0, frame=f)
-    elif f_b40 + 20 <= f <= f_stop + 60:
-        lid = C.lerp(9.5, 1.5, C.smoothstep(f_b40 + 20, f_stop + 60, f))
-        for su in ("L", "R"):
-            mc.set_bone_char_rot(rig, f"orbicularis03.{su}", lid, 0.0, 0.0, frame=f)
+    # Distinct 4-beat facial acting: 0912 tense brace -> 1188 impact wince -> 1344 squeezed shut + cheek press -> 1548 relief exhale
+    u_br = C.smoothstep(f_imp - 8, f_imp + 16, f)
+    u_wince = C.smoothstep(980.0, 1175.0, f) * (1.0 - C.smoothstep(1385.0, 1510.0, f))
+    u_shut = C.smoothstep(1230.0, 1332.0, f) * (1.0 - C.smoothstep(1395.0, 1515.0, f))
+    u_rel = C.smoothstep(1410.0, 1545.0, f)
+    jaw = C.lerp(C.lerp(C.lerp(0.4, 1.4, u_br), 5.6, u_wince), 2.0, u_shut) * (1.0 - u_rel) + 2.8 * u_rel
+    brow = C.lerp(C.lerp(C.lerp(0.05, -0.95, u_br), -1.35, u_wince), -1.45, u_shut) * (1.0 - u_rel) + 0.35 * u_rel
+    smile = 0.28 * u_rel - 0.20 * u_wince
+    mc.apply_facial_acting(rig, t, frame=f, jaw_open_deg=min(6.2, jaw), brow_lift=brow, smile=smile, blink_period=3.6, blink_phase=0.5, eye_yaw_deg=0.0, eye_pitch_deg=-2.0)
+    upper_lid = C.lerp(C.lerp(C.lerp(0.0, 8.5, u_br), 15.5, u_wince), 26.5, u_shut) * (1.0 - 0.96 * u_rel)
+    lower_lid = C.lerp(C.lerp(C.lerp(0.0, -4.0, u_br), -8.2, u_wince), -12.5, u_shut) * (1.0 - 0.96 * u_rel)
+    cheek_up = (4.5 * u_wince + 9.5 * u_shut) * (1.0 - u_rel)
+    brow_fur = (-7.5 * u_br - 6.0 * u_wince - 4.0 * u_shut) * (1.0 - u_rel) + 3.5 * u_rel
+    for su, sgn in (("L", 1.0), ("R", -1.0)):
+        mc.set_bone_char_rot(rig, f"orbicularis03.{su}", upper_lid, 0.0, 0.0, frame=f)
+        mc.set_bone_char_rot(rig, f"orbicularis04.{su}", lower_lid, 0.0, 0.0, frame=f)
+        mc.set_bone_char_rot(rig, f"oculi01.{su}", brow_fur, 0.0, sgn * 4.5 * u_wince, frame=f)
+        mc.set_bone_char_rot(rig, f"levator04.{su}", -cheek_up, 0.0, 0.0, frame=f)
+        mc.set_bone_char_rot(rig, f"risorius03.{su}", -3.5 * u_wince + 4.0 * u_rel, sgn * (-6.5 * u_wince + 3.0 * u_rel), 0.0, frame=f)
 
 
 def _mount_driver_seat(col: Any, mats: dict[str, Any], sled_root: Any) -> Any:
@@ -267,8 +277,8 @@ def build_mpfb_driver_and_seat(col: Any, mats: dict[str, Any], sled_root: Any, t
 
     frames = sorted({
         1, 42, 54, 76, 120, 240, 396, 397, 504, 636, 714, 816, 817,
-        838, 843, 844, 856, 872, 892, 912, 960, 1040, 1110, 1160, 1188, 1201,
-        1230, 1231, 1265, 1300, 1324, 1338, 1344, 1375, 1410, 1445, 1495, 1548, 1610, total_frames,
+        838, 844, 856, 890, 912, 922, 955, 1020, 1080, 1140, 1188, 1201,
+        1230, 1231, 1265, 1300, 1328, 1344, 1360, 1396, 1435, 1490, 1548, 1610, total_frames,
     })
     prev_quats.clear()
     for fi in frames:

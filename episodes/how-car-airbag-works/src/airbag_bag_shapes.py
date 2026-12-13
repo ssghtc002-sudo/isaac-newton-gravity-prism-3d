@@ -18,13 +18,13 @@ H_LOCAL: tuple[float, float, float] = (0.130, 0.0, 0.012)  # meets Hero_Hub_Bag_
 # name: (xc, a, ry, rz, wrinkle amp, wrinkle count, seam pinch)
 SHAPES: dict[str, tuple[float, float, float, float, float, int, float]] = {
     "FOLD": (0.102, 0.024, 0.042, 0.040, 0.0055, 14, 0.0),
-    "BURST": (-0.016, 0.122, 0.156, 0.160, 0.0155, 8, 0.0),
-    "FULL": (-0.108, 0.184, 0.295, 0.258, 0.0105, 10, 0.052),
-    "DEFL": (-0.100, 0.174, 0.286, 0.248, 0.0180, 9, 0.046),
+    "BURST": (-0.004, 0.112, 0.134, 0.146, 0.0160, 8, 0.0),
+    "FULL": (-0.104, 0.184, 0.278, 0.252, 0.0110, 10, 0.052),
+    "DEFL": (0.042, 0.032, 0.155, 0.118, 0.0220, 6, 0.032),
 }
-# Mid-flank circular side vents (-Y camera side) strictly clear of windshield/roof above and elbow below!
-VENT_DIRS: tuple[tuple[float, float, float], ...] = ((-0.16, -0.96, 0.18), (-0.16, -0.96, -0.14))
-VENT_HOLE_RAD = 0.050
+# Realistic forward-flank circular stitched exhaust ports (strictly forward of driver face -> jets shoot +X/-Y!)
+VENT_DIRS: tuple[tuple[float, float, float], ...] = ((0.34, -0.91, 0.18), (0.34, -0.91, -0.15))
+VENT_HOLE_RAD = 0.012
 CHAIN: tuple[str, ...] = ("FOLD", "BURST", "FULL", "DIMP_A", "DIMP_B", "DEFL")
 
 
@@ -53,20 +53,40 @@ def _soft_cap_z(x_loc: float, z_loc: float) -> float:
 
 
 def base_pos(theta: float, phi: float, name: str) -> tuple[float, float, float]:
-    """Full round pillowy cushion anchored continuously to hub throat & strictly >= 4.5cm below windshield."""
+    """Full round pillowy cushion anchored continuously to hub throat, with true gravity-collapsed limp DEFL drape."""
     xc, a, ry, rz, wr, nw, pinch = SHAPES[name]
     ct, st = math.cos(theta), math.sin(theta)
     ct_p = math.copysign(abs(ct) ** 0.72, ct)
     st_p = st ** 0.86
-    crease = 1.0 + wr * (0.7 * math.cos(nw * phi + 1.8 * theta) + 0.3 * math.sin(6.0 * phi - 3.0 * theta)) * st
+    crease = 1.0 + wr * (0.68 * math.cos(nw * phi + 2.2 * theta) + 0.32 * math.sin(7.0 * phi - 3.6 * theta)) * st
     if pinch > 0.0:                                          # soft sewn perimeter seam between front/back panels
         crease *= 1.0 - pinch * math.exp(-((ct - 0.02) / 0.11) ** 2)
     y = ry * st_p * math.cos(phi) * crease
     z = rz * st_p * math.sin(phi) * crease
-    x = xc + a * ct_p + (0.14 * z if name in ("FULL", "DEFL") else 0.06 * z)
+    if name == "DEFL":
+        # True gravity-draped limp empty nylon pouch arching smoothly OVER the open lower horn-pad flap before dropping straight down (-Z)!
+        drape_w = 1.0 - C.smoothstep(0.72, 0.98, ct)
+        u_v = C.clamp(0.5 * (1.0 - ct), 0.0, 1.0)
+        sag_w = u_v ** 0.78
+        neck_arch = math.exp(-((u_v - 0.13) / 0.14) ** 2)
+        hem_ripple = 0.014 * math.sin(5.0 * phi + 0.9) + 0.008 * math.cos(8.0 * phi - 1.4)
+        z_drop = 0.026 + 0.022 * neck_arch - 0.260 * sag_w + 0.020 * st_p * math.sin(phi) * (1.0 - 0.65 * sag_w) + hem_ripple * sag_w
+        z = C.lerp(z, min(0.038, z_drop), drape_w)
+        pleat_y = 0.014 * math.sin(6.0 * phi + 2.2 * u_v) * (0.35 + 0.65 * sag_w)
+        y_drape = (0.048 + 0.092 * math.sin(min(1.0, u_v * 1.15) * math.pi * 0.72)) * math.cos(phi) + pleat_y
+        y = C.lerp(y, y_drape, drape_w)
+        wrinkle_x = (0.014 * math.sin(5.0 * phi + 3.4 * u_v) + 0.007 * math.cos(9.0 * phi - 4.2 * u_v)) * (0.25 + 0.75 * sag_w)
+        pouch_thick = 0.016 * math.sin(u_v * math.pi) * (0.5 + 0.5 * math.sin(phi))
+        # Arch exit neck -3.2cm toward driver (-X) so draped nylon clears the lowered flap (X>=0.050) by >=15mm everywhere!
+        x_drape = 0.066 - 0.016 * sag_w - 0.014 * neck_arch - pouch_thick + wrinkle_x
+        x = C.lerp(xc + a * ct_p, x_drape, drape_w)
+        low_mask = C.smoothstep(0.008, -0.040, z)
+        x = min(x, C.lerp(0.088, 0.072, low_mask))
+    else:
+        x = xc + a * ct_p + (0.12 * z if name == "FULL" else 0.06 * z)
     # Stout continuous sewn throat anchored right into the steering hub mouth (ZERO detachment gap!)
-    t = C.smoothstep(0.74, 1.0, ct) ** 1.25
-    th_r = 0.040 * (st / max(0.25, math.sin(math.acos(0.74)))) if ct > 0.74 else 0.0
+    t = C.smoothstep(0.76, 1.0, ct) ** 1.30
+    th_r = 0.038 * (st / max(0.25, math.sin(math.acos(0.76)))) if ct > 0.76 else 0.0
     x_out = C.lerp(x, H_LOCAL[0], t)
     y_out = C.lerp(y, H_LOCAL[1] + th_r * math.cos(phi), t)
     z_out = C.lerp(z, H_LOCAL[2] + th_r * math.sin(phi), t)
@@ -80,39 +100,38 @@ def head_center_local(f: float) -> tuple[float, float, float]:
 
 
 def dimple_pos(p: tuple[float, float, float], hc: tuple[float, float, float], depth_gain: float = 1.0) -> tuple[float, float, float]:
-    """Soft pillowy concave face dimple cradle: wraps around forehead/cheeks with displaced wrinkle lobes."""
-    r = C.HEAD_R + 0.016
+    """Smooth pillowy concave head cradle ahead of nose/forehead — ZERO sharp vertical top-rim horn/pinch spike!"""
+    r = C.HEAD_R + 0.028                                     # 28mm clearance envelope around real MPFB2 nose/brow
     dy, dz = p[1] - hc[1], p[2] - hc[2]
     rho = math.hypot(dy, dz)
-    if p[0] > 0.02:                                          # only driver-facing pillow hemisphere craters
+    x_mask = 1.0 - C.smoothstep(-0.06, 0.06, p[0])           # smooth transition across equator (ZERO hard cliff!)
+    if x_mask <= 1e-5:
         return p
-    sigma = 0.128                                            # soft forehead/cheek cradle pocket
-    x_center = hc[0] + r + 0.008
-    x_t = p[0] + max(0.0, x_center - p[0]) * math.exp(-0.5 * (rho / sigma) ** 2)
+    sigma_y, sigma_z = 0.215, 0.145
+    gauss = math.exp(-0.5 * ((dy / sigma_y) ** 2 + (dz / sigma_z) ** 2))
+    x_target_ctr = hc[0] + r + 0.032
+    x_t = p[0] + max(0.0, x_target_ctr - p[0]) * gauss
     if rho < r:
-        x_t = max(x_t, hc[0] + math.sqrt(r * r - rho * rho) + 0.006)
-    push = max(0.0, x_t - p[0])
-    # Pillowy wrap-around cheek/forehead lobe bulge + soft radial compression folds around crater rim
+        x_t = max(x_t, hc[0] + math.sqrt(r * r - rho * rho) + 0.028)
+    push = max(0.0, x_t - p[0]) * x_mask
+    # Soft pillowy crease modulation ONLY (ZERO negative backward spike-lip pulling top crown into a horn!)
     ang = math.atan2(dz, dy)
-    rim_env = math.exp(-0.5 * ((rho - 0.175) / 0.072) ** 2) * (1.0 - C.smoothstep(-0.06, 0.04, p[0]))
-    bulge = -(0.036 + 0.0055 * math.cos(7.0 * ang) + 0.0030 * math.sin(11.0 * ang)) * rim_env
-    nx = p[0] + (push + bulge) * depth_gain
+    rim_env = math.exp(-0.5 * ((rho - 0.19) / 0.085) ** 2) * x_mask
+    soft_roll = (0.0040 * math.cos(7.0 * ang) + 0.0025 * math.sin(11.0 * ang)) * rim_env
+    nx = p[0] + (push + soft_roll) * depth_gain
     return (nx, p[1], _soft_cap_z(nx, p[2]))
 
 
 def shape_pos(theta: float, phi: float, key: str) -> tuple[float, float, float]:
-    """Position for any chain key (DIMP_A at f=bag_full, DIMP_B at f=soft_sink_stop, DEFL carries the DIMP_B pocket)."""
+    """Position for any chain key (DIMP_A at f=bag_full, DIMP_B at peak head cradle f=1356, DEFL = gravity-draped limp)."""
     if key in SHAPES:
-        p = base_pos(theta, phi, key)
-        if key == "DEFL":
-            p = dimple_pos(p, head_center_local(float(C.EV["soft_sink_stop"])))
-        return p
-    f = float(C.EV["bag_full_30ms"]) if key == "DIMP_A" else float(C.EV["soft_sink_stop"])
+        return base_pos(theta, phi, key)
+    f = float(C.EV["bag_full_30ms"]) if key == "DIMP_A" else 1356.0
     return dimple_pos(base_pos(theta, phi, "FULL"), head_center_local(f))
 
 
 def shape_weights(f: float) -> dict[str, float]:
-    """Convex weights over CHAIN for frame f (sum == 1; folded pack before the seam pops)."""
+    """Convex weights over CHAIN for frame f (sum == 1; folded pack before seam pops -> full -> 1344 cradle -> 1548 50% defl)."""
     ab = C.airbag_and_dummy_state(f)
     m, de = ab["inflate"], ab["deflate"]
     wf = max(0.0, 1.0 - m / 0.4) if m < 0.4 else 0.0

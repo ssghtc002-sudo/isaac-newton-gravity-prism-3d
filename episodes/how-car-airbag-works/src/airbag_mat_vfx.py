@@ -128,12 +128,15 @@ def mix_n(nt: Any, dtype: str, fac: Any, a_val: Any, b_val: Any, a_sock: Any = N
     mx = nt.nodes.new("ShaderNodeMix")
     mx.data_type, mx.clamp_factor = dtype, clamp
     ia, ib, io = (2, 3, 0) if dtype == "FLOAT" else (6, 7, 2)
-    mx.inputs[ia].default_value, mx.inputs[ib].default_value = a_val, b_val
-    nt.links.new(fac, mx.inputs[0]) if not isinstance(fac, (int, float)) else setattr(mx.inputs[0], "default_value", float(fac))
     if a_sock is not None:
         nt.links.new(a_sock, mx.inputs[ia])
+    else:
+        mx.inputs[ia].default_value = a_val
     if b_sock is not None:
         nt.links.new(b_sock, mx.inputs[ib])
+    else:
+        mx.inputs[ib].default_value = b_val
+    nt.links.new(fac, mx.inputs[0]) if not isinstance(fac, (int, float)) else setattr(mx.inputs[0], "default_value", float(fac))
     return mx.outputs[io]
 
 
@@ -197,21 +200,20 @@ def _build_squib_spark(local_root: Any) -> bpy.types.Material:
 
 
 def _build_n2_gas_rush(local_root: Any) -> bpy.types.Material:
-    """Beats 2B-3A pressurized nitrogen (N2) gas expansion rush through cooling filter mesh."""
+    """Beats 2B-3A pressurized nitrogen (N2) gas jets blasting through diffuser ports (rich amber-gold at ignition, cool mist at fill)."""
     mat, nt, out = new_mat("Mat_N2_Gas_Rush")
-    vec = obj_vec(nt, local_root, (2.2, 5.2, 5.2))
-    turb = domain_warp_noise(nt, vec, warp_scale=3.8, warp_amp=0.26, main_scale=8.5, detail=6.5, rough=0.60)
-    wisps = map_range(nt, turb, 0.32, 0.86, 0.0, 1.0, "SMOOTHSTEP")
-    feather = math_n(nt, "MULTIPLY", facing_rim(nt, 0.46, 1.7, invert=True), wisps, clamp=True)
+    vec = obj_vec(nt, local_root, (2.6, 5.8, 5.8))
+    turb = domain_warp_noise(nt, vec, warp_scale=3.8, warp_amp=0.30, main_scale=9.0, detail=6.5, rough=0.62)
+    wisps = map_range(nt, turb, 0.34, 0.86, 0.0, 1.0, "SMOOTHSTEP")
+    feather = math_n(nt, "MULTIPLY", facing_rim(nt, 0.48, 1.9, invert=True), wisps, clamp=True)
     heat = val_node(nt, "N2_Core_Heat", 0.28)
-    tint = mix_n(nt, "RGBA", math_n(nt, "MULTIPLY", heat, wisps, clamp=True), N2_COOL_WHITE, AMBER_GOLD)
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(tint, bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.72), (("Specular IOR Level", "Specular"), 0.12), (("Metallic",), 0.0)))
-    nt.links.new(tint, bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", feather, math_n(nt, "ADD", 1.4, math_n(nt, "MULTIPLY", heat, 4.5))), bsdf.inputs["Emission Strength"])
-    opac = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", feather, 0.42), val_node(nt, "N2_Rush_Opacity", 1.0), clamp=True)
-    _mix_transp(nt, opac, bsdf.outputs["BSDF"], out)
+    tint = mix_n(nt, "RGBA", heat, N2_COOL_WHITE, AMBER_DEEP)
+    hot_c = mix_n(nt, "RGBA", map_range(nt, wisps, 0.35, 0.90, 0.0, 1.0, "SMOOTHSTEP"), tint, AMBER_GOLD, a_sock=tint)
+    em = nt.nodes.new("ShaderNodeEmission")
+    nt.links.new(hot_c, em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", feather, math_n(nt, "ADD", 1.2, math_n(nt, "MULTIPLY", heat, 9.5))), em.inputs["Strength"])
+    opac = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", feather, 0.56), val_node(nt, "N2_Rush_Opacity", 1.0), clamp=True)
+    _mix_transp(nt, opac, em.outputs["Emission"], out)
     return mat
 
 

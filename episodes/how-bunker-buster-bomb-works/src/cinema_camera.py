@@ -102,18 +102,18 @@ def _raw_pose_at(ff: float) -> tuple[Vec3, Vec3, float, float, float]:
     z_n = float(C.gbu28_penetrator_state(ff)["nose_pos"][2])
     z_fuze = z_n + float(C.TAIL_FUZE_LOCAL_Z)
 
-    # Shot 1B-2A (211..648): Off-axis 3/4 GBU-28 dive (full tail fins inside NDC Y<=0.72) -> concrete/rebar punch
+    # Shot 1B-2A (211..648): Tight ~61%-height 3/4 supersonic GBU-28 dive -> concrete/rebar punch
     if ff <= 648.0:
         u_dive = C.smoothstep(211.0, 318.0, ff)
         u_punch = C.smoothstep(392.0, 465.0, ff)
         u_deep = C.smoothstep(465.0, 648.0, ff)
-        cam_x = C.lerp(C.lerp(-0.92, -0.82, u_dive), 0.18 + 0.04 * math.sin(u_deep * math.pi), u_punch)
-        cam_y = C.lerp(C.lerp(-9.40, -9.15, u_dive), C.lerp(-5.45, -5.35, u_deep), u_punch)
-        tgt_dz = C.lerp(1.62, 0.48, u_punch)
-        cam_dz = tgt_dz + C.lerp(0.24, 0.16, u_punch)
-        lens = C.lerp(C.lerp(42.0, 43.0, u_dive), C.lerp(54.0, 56.0, u_deep), u_punch)
+        cam_x = C.lerp(C.lerp(-2.35, -2.05, u_dive), 0.18 + 0.04 * math.sin(u_deep * math.pi), u_punch)
+        cam_y = C.lerp(C.lerp(-8.85, -8.55, u_dive), C.lerp(-5.45, -5.35, u_deep), u_punch)
+        tgt_dz = C.lerp(1.58, 0.48, u_punch)
+        cam_dz = tgt_dz + C.lerp(-0.34, 0.16, u_punch)
+        lens = C.lerp(C.lerp(42.0, 43.8, u_dive), C.lerp(54.0, 56.0, u_deep), u_punch)
         fstop = C.lerp(3.0, 2.8, u_punch)
-        roll = C.lerp(1.0, 0.35, u_dive) * (1.0 - u_punch) + C.lerp(-0.6, 0.0, u_deep) * u_punch
+        roll = C.lerp(3.6, 2.4, u_dive) * (1.0 - u_punch) + C.lerp(-0.6, 0.0, u_deep) * u_punch
         return (cam_x, cam_y, z_n + cam_dz), (0.0, 0.0, z_n + tgt_dz), lens, fstop, roll
 
     # Shot 3A-4A (649..1649): Continuous macro HTVSF tail bay -> Floor 1/2/3 void count -> deep vault amber trigger
@@ -266,7 +266,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.38
+        scene.render.motion_blur_shutter = 0.55
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}

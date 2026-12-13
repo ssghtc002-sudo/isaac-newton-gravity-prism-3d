@@ -153,7 +153,7 @@ def _setup_mode_b_world() -> Any:
         if exr is not None:
             break
     try:
-        return cc0.apply_hdri_world(aid, res="4k", strength=0.34, rot_z_deg=32.0, exr_path_override=exr)
+        return cc0.apply_hdri_world(aid, res="4k", strength=0.56, rot_z_deg=32.0, exr_path_override=exr)
     except Exception:  # noqa: BLE001
         w = bpy.context.scene.world or bpy.data.worlds.new("Airbag_ModeB_World")
         bpy.context.scene.world, w.use_nodes = w, True
@@ -177,17 +177,17 @@ def _make_area(col: Any, parent: Any, name: str, loc: tuple[float, float, float]
 
 
 def _build_clinical_lighting(col: Any, root: Any) -> dict[str, Any]:
-    """Gritty @zackdfilms high-contrast studio gantry rig: natural warm AgX skin midtones + crisp metallic rims."""
-    c_6k, c_warm, c_bnc, c_rim = (0.96, 0.98, 1.00), (1.00, 0.92, 0.84), (0.82, 0.91, 1.00), (0.86, 0.94, 1.00)
+    """Gritty @zackdfilms high-contrast studio gantry rig: sculpted warm AgX skin midtones + crisp metallic rims."""
+    c_6k, c_warm, c_bnc, c_rim = (0.96, 0.98, 1.00), (1.00, 0.94, 0.88), (0.82, 0.91, 1.00), (0.88, 0.95, 1.00)
     return {
-        "overhead_main": _make_area(col, root, "Lab_Overhead_Softbox_Main", (0.55, -0.30, 3.40), (0.45, 0.0, 0.85), 265.0, c_6k, 2.8, 1.6, 56.0),
-        "front_key": _make_area(col, root, "Lab_Front_Clinical_Key", (-0.18, -3.10, 2.40), (0.25, 0.0, 0.92), 78.0, c_warm, 1.8, 1.2, 52.0),
-        "floor_bounce": _make_area(col, root, "Lab_PowderBlue_Bounce", (0.80, -3.10, 0.55), (0.40, 0.0, 0.85), 24.0, c_bnc, 3.2, 1.4, 96.0),
-        "rear_rim": _make_area(col, root, "Lab_Rear_Gantry_Rim", (0.10, 2.75, 2.65), (0.05, 0.0, 0.98), 265.0, c_rim, 2.8, 1.2, 56.0),
-        "barrier_flood": _make_area(col, root, "Lab_Barrier_Impact_Flood", (1.20, -2.35, 2.30), (1.15, 0.05, 0.55), 148.0, c_6k, 1.8, 1.2, 56.0),
-        "engine_rim": _make_area(col, root, "Lab_Engine_Metallic_Rim", (1.28, 1.45, 1.85), (1.12, 0.20, 0.55), 125.0, c_rim, 1.4, 0.9, 50.0),
-        "driver_key": _make_area(col, root, "Lab_Driver_Sculpt_Key", (0.05, -1.70, 1.92), (-0.42, 0.0, 1.08), 22.0, c_warm, 0.85, 0.65, 48.0),
-        "inflator_fill": _make_area(col, root, "Lab_Inflator_Macro_Fill", (0.10, -1.35, 1.45), C.INFLATOR_POS, 24.0, c_6k, 0.75, 0.55, 54.0),
+        "overhead_main": _make_area(col, root, "Lab_Overhead_Softbox_Main", (0.55, -0.30, 3.40), (0.45, 0.0, 0.85), 225.0, c_6k, 2.8, 1.6, 54.0),
+        "front_key": _make_area(col, root, "Lab_Front_Clinical_Key", (-0.18, -3.10, 2.40), (0.25, 0.0, 0.92), 44.0, c_warm, 1.8, 1.2, 50.0),
+        "floor_bounce": _make_area(col, root, "Lab_PowderBlue_Bounce", (0.80, -3.10, 0.55), (0.40, 0.0, 0.85), 18.0, c_bnc, 3.2, 1.4, 92.0),
+        "rear_rim": _make_area(col, root, "Lab_Rear_Gantry_Rim", (0.10, 2.75, 2.65), (0.05, 0.0, 0.98), 165.0, c_rim, 2.8, 1.2, 54.0),
+        "barrier_flood": _make_area(col, root, "Lab_Barrier_Impact_Flood", (1.20, -2.35, 2.30), (1.15, 0.05, 0.55), 140.0, c_6k, 1.8, 1.2, 54.0),
+        "engine_rim": _make_area(col, root, "Lab_Engine_Metallic_Rim", (1.28, 1.45, 1.85), (1.12, 0.20, 0.55), 145.0, c_rim, 1.4, 0.9, 48.0),
+        "driver_key": _make_area(col, root, "Lab_Driver_Sculpt_Key", (0.12, -1.65, 2.15), (-0.42, 0.0, 1.08), 14.0, c_warm, 0.78, 0.58, 44.0),
+        "inflator_fill": _make_area(col, root, "Lab_Inflator_Macro_Fill", (0.10, -1.35, 1.45), C.INFLATOR_POS, 22.0, c_6k, 0.75, 0.55, 52.0),
     }
 
 

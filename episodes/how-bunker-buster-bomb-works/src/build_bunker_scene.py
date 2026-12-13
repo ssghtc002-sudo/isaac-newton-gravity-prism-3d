@@ -67,13 +67,13 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.38,
+        shutter=0.55,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
         exposure=0.0,
     )
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.38
+    scene.render.motion_blur_shutter = 0.55
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
@@ -84,7 +84,11 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.glossy_bounces = 6
     scene.cycles.transmission_bounces = 20
     scene.cycles.transparent_max_bounces = 28
-    scene.cycles.volume_bounces = 0
+    scene.cycles.volume_bounces = 2
+    if hasattr(scene.cycles, "volume_step_rate"):
+        scene.cycles.volume_step_rate = 1.5
+    if hasattr(scene.cycles, "volume_max_steps"):
+        scene.cycles.volume_max_steps = 128
 
     studio_compositor.setup_agx_compositor(
         mode="cinema",
@@ -102,6 +106,8 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     mats = bunker_materials.build_all_materials(local_roots)
     env_info = bunker_env.build_environment(col, mats, local_roots)
     hero_info = hero_bunker_gbu28.build_hero_gbu28(col, mats, local_roots)
+    import bunker_env_details
+    bunker_env_details.link_hero_lights_to_gbu28(env_info["lights"], hero_info, env_info)
     vfx_info = hero_bunker_vfx.build_hero_bunker_vfx(col, hero_info, env_info, mats)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
@@ -194,7 +200,8 @@ def _run_dry_run_qa(built: dict[str, Any]) -> int:
         ("cut_tail_vs_cradle", cut["cut_tail"], ht.get("cradle")),
     ]
 
-    dyn_env = [(p.name, p) for p in env["structure"].get("borehole_plugs", []) + env["structure"].get("intact_rebar", []) + env["structure"].get("sheared_stubs", [])]
+    st = env["structure"]
+    dyn_env = [(p.name, p) for p in st.get("borehole_plugs", []) + st.get("intact_rebar", []) + st.get("sheared_stubs", []) + st.get("shaft_liners", []) + st.get("spall_craters", [])]
     slab_meshes = [
         (f"{k}_{side}", part)
         for k in ("apron_back", "roof_slab", "bedrock_overburden", "floor1_slab", "floor2_slab")
@@ -236,8 +243,8 @@ def _run_dry_run_qa(built: dict[str, Any]) -> int:
     if f2_drop_1850 < 1.0:
         issues.append(f"f=1850 Floor 2 V-collapse drop={f2_drop_1850:.2f}m < 1.0m!")
     soot_vals = [float(mats[k].node_tree.nodes["Fire_Soot_Cut"].inputs["From Min"].default_value) for k in ("mk82_surface_fireball", "vault_detonation_fireball")]
-    if any(not (0.36 <= v <= 0.42) for v in soot_vals):
-        issues.append(f"Fireball soot_cut={soot_vals} outside R3 [0.36, 0.42]!")
+    if any(not (0.42 <= v <= 0.50) for v in soot_vals):
+        issues.append(f"Fireball soot_cut={soot_vals} outside V2.3 [0.42, 0.50]!")
     sub_txt = (Path(__file__).resolve().parents[1] / "subtitles/subtitles.ass").read_text(encoding="utf-8")
     has_floor_two = "Floor two." in sub_txt and "two Floor three" not in sub_txt
     if not has_floor_two:

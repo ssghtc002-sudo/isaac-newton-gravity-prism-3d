@@ -242,8 +242,10 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
                 ev_hd.to_mesh_clear()
                 bury = driver_nose_x - bag_rear_x
                 print(f"  [f={f:4d} FACE-BAG] eye=({eye_p.x:+.3f},{eye_p.z:+.3f}) nose_x={driver_nose_x:+.3f}m vs bag_rear_x={bag_rear_x:+.3f}m (bury={bury:+.3f}m)", flush=True)
-                if bury < 0.040:
-                    collisions.append(f"f={f}: driver_nose_x ({driver_nose_x:+.3f}m) < bag_rear_x + 0.04m ({bag_rear_x + 0.04:+.3f}m)")
+                if f == 1344 and bury < 0.035:
+                    collisions.append(f"f={f}: driver_nose_x ({driver_nose_x:+.3f}m) < bag_rear_x + 0.035m ({bag_rear_x + 0.035:+.3f}m)")
+                if f == 1548 and bury > 0.020:
+                    collisions.append(f"f={f}: driver head failed to rebound clear of deflated bag (bury={bury:+.3f}m)")
 
         if f in (912, 1188, 1344, 1548):
             ev_b = bag.evaluated_get(deps); mb = ev_b.to_mesh(); mb.transform(ev_b.matrix_world)

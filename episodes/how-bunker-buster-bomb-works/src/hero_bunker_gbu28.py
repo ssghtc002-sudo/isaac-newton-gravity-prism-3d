@@ -38,7 +38,7 @@ def _link_bm(
     obj.location = Vector(loc)
     if bevel_m > 1e-5:
         bv = obj.modifiers.new("CNC_Bevel", "BEVEL")
-        bv.width, bv.segments, bv.limit_method = bevel_m, 2, "ANGLE"
+        bv.width, bv.segments, bv.limit_method = bevel_m, 3, "ANGLE"
         bv.angle_limit, bv.use_clamp_overlap = math.radians(38.0), True
     if edge_split_deg is not None:
         es = obj.modifiers.new("CNC_EdgeSplit", "EDGE_SPLIT")
@@ -147,18 +147,18 @@ def _build_mk82_bomb(col: Any, mats: dict[str, Any]) -> Any:
 
 
 def _build_b2_bomber(col: Any, mats: dict[str, Any]) -> Any | None:
-    """Beat 1B B-2 Spirit stealth bomber overhead drop silhouette in the sunlit desert sky."""
+    """Beat 1B B-2 Spirit stealth bomber overhead drop silhouette (clears frame by f=282, ZERO f=318 top-edge clip)."""
     glb = ASSETS_DIR / "b2_stealth_bomber.glb"
     if not glb.is_file(): return None
     root = cc0.import_3d_asset(glb, root_name="Hero_B2_Stealth_Bomber", collection=col, ground_z0=True)
     for o in _iter_tree(root): _assign_mat(o, mats["b2_ram_composite"])
     root.scale = (0.34, 0.34, 0.34)
-    for fi, x, z, bank in ((211, -7.5, 36.5, -6.0), (260, 2.0, 37.8, -3.0), (335, 16.5, 39.8, 2.0)):
-        root.location = Vector((x, 24.5, z))
+    for fi, x, z, bank in ((211, -7.5, 42.5, -6.0), (248, 5.5, 44.8, -2.5), (282, 22.0, 48.0, 2.0)):
+        root.location = Vector((x, 26.5, z))
         root.rotation_euler = Euler((math.radians(bank), math.radians(4.5), math.radians(90.0)), "XYZ")
         root.keyframe_insert("location", frame=fi); root.keyframe_insert("rotation_euler", frame=fi)
     SA.set_fcurve_interp(root, interp="BEZIER", data_paths=("location", "rotation_euler"))
-    _key_vis_tree(root, ((211, 335),))
+    _key_vis_tree(root, ((211, 282),))
     return root
 
 
@@ -174,8 +174,9 @@ def _build_curved_stencil(col: Any, parent: Any, mat: Any) -> Any:
     bpy.data.objects.remove(tmp, do_unlink=True); bpy.data.curves.remove(cu, do_unlink=True)
 
     r_wrap, z_ctr = C.BOMB_RADIUS_M + 0.0026, C.BRAND_LOCAL_OFFSET[2]
+    yaw_bias = math.radians(-4.5)
     for v in me.vertices:
-        ang, rad = v.co.x / r_wrap, r_wrap + v.co.z
+        ang, rad = (v.co.x / r_wrap) + yaw_bias, r_wrap + v.co.z
         v.co = Vector((rad * math.sin(ang), -rad * math.cos(ang), z_ctr + v.co.y))
     me.update()
     obj = bpy.data.objects.new("Hero_GBU28_Stencil", me); obj.parent = parent; col.objects.link(obj)
@@ -187,7 +188,7 @@ import hero_bunker_htvsf as HT
 
 
 def _build_glb_exterior(col: Any, parent: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Import real sculpted 54K-tri `gbu28_bunker_buster.glb` exterior; hide seeker on impact, keep tail fins."""
+    """Import real sculpted 54K-tri `gbu28_bunker_buster.glb` exterior; hide seeker bobble at cutaway open, keep dark anodized fins."""
     glb = ASSETS_DIR / "gbu28_bunker_buster.glb"
     closed_parts, persist_parts = [], []
     if not glb.is_file():
@@ -196,22 +197,23 @@ def _build_glb_exterior(col: Any, parent: Any, mats: dict[str, Any]) -> dict[str
     ext.parent, ext.scale = parent, (0.84, 0.84, 1.0)
     seeker_names = {"GBU_Seeker_Lens", "GBU_Seeker_Head", "GBU_Seeker_Collar", "GBU_Seeker_Vanes"}
     tail_persist = {"GBU_Cruciform_Tail_Fins", "GBU_Tail_Ring"}
-    f_imp = int(C.EV["concrete_impact"])
     for o in _iter_tree(ext):
         if o.type != "MESH" or o.data is None: continue
         nm = o.name
         if "Lens" in nm or "Window" in nm: _assign_mat(o, mats["gbu_seeker_optics"])
+        elif "Tail_Ring" in nm: _assign_mat(o, mats.get("gbu_bulkhead_collar") or mats["gbu_tail_steel"])
         elif "Nose" in nm or "Seeker_Head" in nm or "Seeker_Collar" in nm: _assign_mat(o, mats["gbu_nose_steel"])
         elif "Tail" in nm or "Fin" in nm or "Vanes" in nm or "Lug" in nm: _assign_mat(o, mats["gbu_tail_steel"])
         else: _assign_mat(o, mats["gbu_forged_steel"])
         if "Cruciform_Tail_Fins" in nm:
             o.scale = (0.74, 0.74, 1.0)
             bv = o.modifiers.new("Fin_RimBevel", "BEVEL")
-            bv.width, bv.segments, bv.limit_method = 0.004, 2, "ANGLE"
-            bv.angle_limit, bv.use_clamp_overlap = math.radians(36.0), True
+            bv.width, bv.segments, bv.limit_method = 0.0065, 3, "ANGLE"
+            bv.angle_limit, bv.use_clamp_overlap = math.radians(34.0), True
         if any(p in nm for p in seeker_names):
-            persist_parts.append(o)
-            SA.keyframe_visibility(o, ((211, f_imp - 1),), total_frames=C.TOTAL_FRAMES)
+            # Hide tiny protruding seeker bobble once cutaway opens (f=290) so sharp ogive penetrator nose reads cleanly in 0318!
+            closed_parts.append(o)
+            SA.keyframe_visibility(o, ((211, CUT_OPEN_F - 1),), total_frames=C.TOTAL_FRAMES)
         elif any(p in nm for p in tail_persist):
             persist_parts.append(o)
             SA.keyframe_visibility(o, ((211, DETONATE_HIDE_F - 1),), total_frames=C.TOTAL_FRAMES)
@@ -222,51 +224,53 @@ def _build_glb_exterior(col: Any, parent: Any, mats: dict[str, Any]) -> dict[str
 
 
 def _build_cutaway_shell_and_fill(col: Any, parent: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """48-seg machined forged nose (molten cutaway), glare-free stencil band, cast PBXN-109 seams & seal door."""
+    """48-seg 242-deg forged steel penetrator with razor-sharp tangent-ogive nose tip, brushed CNC cut face & brass booster."""
     ro, ri = C.BOMB_RADIUS_M, C.BOMB_RADIUS_M - C.SIDE_WALL_THICK_M
-    cnc_kw = {"flat_mat_idx": 1, "bevel_m": 0.002, "edge_split_deg": 38.0}
+    a0, a1 = -0.54, math.pi + 0.54
+    cnc_kw = {"flat_mat_idx": 1, "bevel_m": 0.0030, "edge_split_deg": 38.0}
 
     bm_n = bmesh.new()
+    # True sharp forged 4340 artillery-steel tangent-ogive penetrator tip starting at z=0.000, r=0.0022 (ZERO blunt rectangle chop!)
     nose_prof = [
-        (0.045, 0.014), (0.100, 0.030), (0.160, 0.046), (0.215, 0.068), (0.240, 0.075),
-        (0.310, 0.098), (0.440, 0.138), (0.540, 0.157), (0.585, 0.166), (0.610, 0.172),
-        (0.640, 0.172), (0.780, 0.181), (0.922, ro), (0.926, 0.197), (0.976, 0.197), (0.980, ro),
+        (0.000, 0.0022), (0.024, 0.0125), (0.060, 0.0295), (0.112, 0.0525), (0.178, 0.0785),
+        (0.256, 0.1055), (0.348, 0.1310), (0.448, 0.1515), (0.540, 0.1650), (0.640, 0.1745),
+        (0.760, 0.1810), (0.922, ro), (0.926, 0.197), (0.976, 0.197), (0.980, ro),
     ]
-    HT.add_solid_nose_half(bm_n, nose_prof, 0.540, ri, 48)
+    HT.add_solid_nose_half(bm_n, nose_prof, 0.540, ri, 48, a0=a0, a1=a1)
     cut_nose = _link_bm("Hero_GBU28_CutNose", bm_n, [mats["gbu_nose_steel"], mats["gbu_cnc_nose_cut"]], col, parent=parent, **cnc_kw)
 
     bm_c = bmesh.new()
-    up_prof = [(0.984, ro), (0.988, 0.197), (1.030, 0.197), (1.036, ro), (1.168, ro), (1.174, 0.192), (1.214, 0.192), (1.220, ro), (1.320, ro), (1.320, ri), (0.984, ri)]
-    _add_lathe_arc(bm_c, up_prof, 48, 0.0, math.pi)
-    band_prof = [(1.324, ro), (1.328, 0.193), (1.356, 0.193), (1.362, ro), (1.738, ro), (1.744, 0.193), (1.772, 0.193), (1.776, ro), (1.776, ri), (1.324, ri)]
+    up_prof = [(0.9808, ro), (0.988, 0.197), (1.030, 0.197), (1.036, ro), (1.168, ro), (1.174, 0.192), (1.214, 0.192), (1.220, ro), (1.320, ro), (1.320, ri), (0.9808, ri)]
+    _add_lathe_arc(bm_c, up_prof, 48, a0, a1)
+    band_prof = [(1.3208, ro), (1.328, 0.193), (1.356, 0.193), (1.362, ro), (1.738, ro), (1.744, 0.193), (1.772, 0.193), (1.776, ro), (1.776, ri), (1.3208, ri)]
     _add_lathe_arc(bm_c, band_prof, 48, 0.0, 2.0 * math.pi, outer_idx=2, closed_loop=True)
     lo_prof = [
-        (1.780, ro), (1.958, ro), (1.964, 0.193), (2.002, 0.193), (2.008, ro),
+        (1.7768, ro), (1.958, ro), (1.964, 0.193), (2.002, 0.193), (2.008, ro),
         (2.318, ro), (2.324, 0.193), (2.362, 0.193), (2.368, ro),
         (2.678, ro), (2.684, 0.193), (2.722, 0.193), (2.728, ro),
-        (2.974, ro), (2.978, 0.197), (3.028, 0.197), (3.032, ro), (3.032, ri), (1.780, ri),
+        (2.974, ro), (2.978, 0.197), (3.028, 0.197), (3.032, ro), (3.032, ri), (1.7768, ri),
     ]
-    _add_lathe_arc(bm_c, lo_prof, 48, 0.0, math.pi)
+    _add_lathe_arc(bm_c, lo_prof, 48, a0, a1)
     cut_casing = _link_bm("Hero_GBU28_CutCasing", bm_c, [mats["gbu_forged_steel"], mats["gbu_cnc_cutaway"], mats["gbu_stencil_band"]], col, parent=parent, **cnc_kw)
 
     bm_t = bmesh.new()
     tail_prof = [
-        (3.040, 0.156), (3.044, 0.168), (3.084, 0.168), (3.090, 0.156),
+        (3.033, 0.156), (3.044, 0.168), (3.084, 0.168), (3.090, 0.156),
         (3.375, 0.152), (3.382, 0.160), (3.418, 0.160), (3.425, 0.151),
-        (3.710, 0.148), (3.716, 0.158), (3.756, 0.158), (3.760, 0.146), (3.760, 0.112), (3.040, 0.112),
+        (3.710, 0.148), (3.716, 0.158), (3.756, 0.158), (3.760, 0.146), (3.760, 0.112), (3.033, 0.112),
     ]
-    _add_lathe_arc(bm_t, tail_prof, 48, 0.0, math.pi)
+    _add_lathe_arc(bm_t, tail_prof, 48, -0.40, math.pi + 0.40)
     cut_tail = _link_bm("Hero_GBU28_CutTailBay", bm_t, [mats["gbu_tail_steel"], mats["gbu_cnc_cutaway"]], col, parent=parent, **cnc_kw)
 
     bm_e = bmesh.new()
-    HT.add_solid_half_cyl(bm_e, 0.546, 2.980, 0.114, y_off=0.002, segs=48)
-    pbxn = _link_bm("Hero_GBU28_PBXN109", bm_e, [mats["pbxn109_explosive"], mats["apron_expansion_joint"]], col, parent=parent, smooth=None, edge_split_deg=38.0)
+    HT.add_solid_half_cyl(bm_e, 0.5415, 2.978, 0.1165, y_off=0.002, segs=48)
+    pbxn = _link_bm("Hero_GBU28_PBXN109", bm_e, [mats["pbxn109_explosive"], mats["apron_expansion_joint"], mats["gbu_brass_ring"]], col, parent=parent, smooth=None, edge_split_deg=38.0)
 
     bm_d = bmesh.new()
-    a0, a1 = math.pi + 0.03, 2.0 * math.pi - 0.03
-    _add_lathe_arc(bm_d, [(0.160, 0.046), (0.440, 0.138), (0.640, 0.172), (0.926, 0.197), (1.030, 0.197), (1.036, ro), (1.318, ro), (1.318, ri + 0.002), (0.540, ri + 0.002), (0.160, 0.012)], 32, a0, a1)
-    _add_lathe_arc(bm_d, [(1.782, ro), (2.976, ro), (2.980, 0.197), (3.028, 0.197), (3.030, ro), (3.030, ri + 0.002), (1.782, ri + 0.002)], 32, a0, a1)
-    _add_lathe_arc(bm_d, [(3.042, 0.166), (3.758, 0.154), (3.758, 0.116), (3.042, 0.116)], 32, a0, a1)
+    da0, da1 = math.pi + 0.58, 2.0 * math.pi - 0.58
+    _add_lathe_arc(bm_d, [(0.160, 0.046), (0.440, 0.138), (0.640, 0.172), (0.926, 0.197), (1.030, 0.197), (1.036, ro), (1.318, ro), (1.318, ri + 0.002), (0.540, ri + 0.002), (0.160, 0.012)], 32, da0, da1)
+    _add_lathe_arc(bm_d, [(1.782, ro), (2.976, ro), (2.980, 0.197), (3.028, 0.197), (3.030, ro), (3.030, ri + 0.002), (1.782, ri + 0.002)], 32, da0, da1)
+    _add_lathe_arc(bm_d, [(3.042, 0.166), (3.758, 0.154), (3.758, 0.116), (3.042, 0.116)], 32, math.pi + 0.44, 2.0 * math.pi - 0.44)
     door = _link_bm("Hero_GBU28_CutawayDoor", bm_d, [mats["gbu_forged_steel"], mats["gbu_cnc_cutaway"]], col, parent=parent, **cnc_kw)
 
     for obj in (cut_nose, cut_casing, cut_tail, pbxn):
@@ -289,9 +293,9 @@ def _animate_gbu28_trajectory(gbu_root: Any, mats: dict[str, Any]) -> None:
     SA.set_fcurve_interp(gbu_root, interp="BEZIER", data_paths=("location",))
     SA.set_fcurve_interp(gbu_root, interp="CONSTANT", frames=C.HARD_CUT_PRE_FRAMES, data_paths=("location",))
     heat_keys = (
-        (1, 0.0), (452, 0.0), (468, 2.8), (520, 4.2), (565, 4.8),
-        (820, 3.0), (922, 1.2), (960, 0.7), (1315, 3.6), (1332, 1.3), (1360, 0.8),
-        (1373, 3.8), (1390, 1.3), (1605, 0.45), (1654, 0.0),
+        (1, 0.0), (452, 0.0), (468, 5.2), (520, 7.6), (565, 8.2),
+        (820, 4.8), (922, 3.0), (960, 2.6), (1315, 6.4), (1332, 3.2), (1360, 2.4),
+        (1373, 6.8), (1390, 2.8), (1605, 0.90), (1654, 0.0),
     )
     _set_mat_val(mats["gbu_nose_steel"], "Nose_Heat_Glow", heat_keys)
     _set_mat_val(mats["gbu_cnc_nose_cut"], "Nose_Heat_Glow", heat_keys)
