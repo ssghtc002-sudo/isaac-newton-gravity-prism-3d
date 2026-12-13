@@ -97,8 +97,11 @@ def _verify_physics_invariants() -> list[str]:
     st_b4 = C.slider_and_canopy_state(float(C.TOTAL_FRAMES))
     if st_b1["skydiver_pitch_deg"] > 1.0 or st_b4["skydiver_pitch_deg"] < 78.0:
         errs.append(f"Skydiver pitch invalid: b1={st_b1['skydiver_pitch_deg']:.1f} b4={st_b4['skydiver_pitch_deg']:.1f}")
-    # 4. Physical brand stencils readable inside Shot 1A (f=96) and Shot 4A (f=1488)
-    for tag, f_chk, pt in (("pack", 96, C.BRAND_PACK_OFFSET), ("canopy_rib", 1488, C.BRAND_CANOPY_RIB_OFFSET)):
+    # 4. Physical brand stencils readable inside Shot 1A (f=96 pack) and Shot 2B (f=924 slider) — canopy inlet text deleted
+    for tag, f_chk, pt in (
+        ("pack", 96, C.BRAND_PACK_OFFSET),
+        ("slider", 924, C.BRAND_SLIDER_OFFSET),
+    ):
         p = CAM.camera_pose_at(float(f_chk))
         bx, by, bd = QA.project_world_to_ndc(pt, p["loc"], p["tgt"], p["lens"], p["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
         if abs(bx) > 0.80 or not (-0.45 <= by <= 0.65) or bd < 0.15:

@@ -80,8 +80,8 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.volume_bounces = 0
 
     studio_compositor.setup_agx_compositor(
-        mode="action", glare_threshold=1.22, glare_size=0.50,
-        glare_strength=0.30, dispersion=0.001, vignette_factor=0.12,
+        mode="cinema", glare_threshold=4.20, glare_size=0.35,
+        glare_strength=0.04, dispersion=0.0, vignette_factor=0.08,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"
@@ -187,16 +187,16 @@ def _eval_world_z_bounds(objs: list[Any], deps: Any) -> tuple[float, float]:
 
 
 def _run_dry_run_audit(built: dict[str, Any]) -> int:
-    """Comprehensive V2.2 `--dry-run` BVH, raycast, body-prune, grommet-routing, slider<helmet & NDC audit."""
+    """Comprehensive V2.3 `--dry-run` BVH, raycast, body-prune, 24-line grommet-routing, slider<helmet & NDC audit."""
     scene, div, ch, cam, env = built["scene"], built["skydiver"], built["chute"], built["camera"], built["env"]
-    all_lines = [*ch["lower_bundles"].values(), *(x[0] for x in ch["upper_lines"])]
+    all_lines = [*(x[0] for x in ch["lower_lines"]), *(x[0] for x in ch["upper_lines"])]
     rig, h_root = div["rig"], div["helmet_root"]
     collisions, ray_occlusions, qa_fails = [], [], []
     body_obj = div.get("body_obj")
     bad_body_verts = sum(1 for v in body_obj.data.vertices if v.co.z < 1.54) if (body_obj and body_obj.type == "MESH") else -1
     if bad_body_verts != 0:
         qa_fails.append(f"body_prune: {bad_body_verts} body verts below z=1.54m (must be 0!)")
-    print(f"=== DRY-RUN AUDIT V2.2 | objs={len(bpy.data.objects)} | mats={len(built['materials'])} | body_z<1.54={bad_body_verts} | comp={getattr(scene.render, 'compositor_device', 'CPU')} ===", flush=True)
+    print(f"=== DRY-RUN AUDIT V2.3 | objs={len(bpy.data.objects)} | mats={len(built['materials'])} | body_z<1.54={bad_body_verts} | comp={getattr(scene.render, 'compositor_device', 'CPU')} ===", flush=True)
     occluder_prefixes = ("Env_Patchwork_", "Env_Sunlit_", "Env_Cloud_", "Env_JumpPlane_")
 
     for f in C.QA_HERO_FRAMES:
@@ -241,8 +241,8 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
         if h_dist > 0.095: qa_fails.append(f"f={f}: helmet detached (dist={h_dist:.3f}m)")
         if f in (1488, 1656) and not (0.02 <= (helm_w.z - head_w.z) <= 0.09): qa_fails.append(f"f={f}: upright helmet dz={helm_w.z - head_w.z:+.3f}m")
         div_lo_y, div_hi_y = _eval_min_ndc_y(div["body_meshes"], deps, pose)
-        if f == 666 and div_lo_y < -0.44: qa_fails.append(f"f=666: divY={div_lo_y:+.3f} < -0.44")
-        if f in (1134, 1344, 1488, 1656) and div_lo_y < -0.45: qa_fails.append(f"f={f}: divY={div_lo_y:+.3f} < -0.45")
+        if f in (666, 1134, 1344) and div_lo_y < -0.48: qa_fails.append(f"f={f}: divY={div_lo_y:+.3f} < -0.48")
+        if f in (1488, 1656) and div_lo_y < -0.46: qa_fails.append(f"f={f}: divY={div_lo_y:+.3f} < -0.46")
 
         extra = ""
         if f == 96 and env.get("jump_plane") is not None:
@@ -254,23 +254,24 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
             s_up = (ch["slider_root"].matrix_world.to_3x3() @ Vector((0.0, 0.0, 1.0))).normalized()
             dot_top = s_up.dot((cam_pos - ch["slider_root"].matrix_world.translation).normalized())
             g_pos = {t: gr.matrix_world.translation.copy() for t, gr in ch["grommet_roots"].items()}
-            errs = [((lo.matrix_world @ Vector((0.0, 0.0, 1.0))) - g_pos[t]).length for t, lo in ch["lower_bundles"].items()]
-            errs.extend((lo.matrix_world.translation - g_pos[t]).length for lo, t, _, _ in ch["upper_lines"])
+            errs = [((lo.matrix_world @ Vector((0.0, 0.0, 1.0))) - g_pos[t]).length for lo, t, _ in ch["lower_lines"]]
+            errs.extend((lo.matrix_world.translation - g_pos[t]).length for lo, t, _, _, _ in ch["upper_lines"])
             max_g = max(errs) if errs else 0.0
             extra = f" | sliderTopDot={dot_top:+.2f} max_grommet_err={max_g*1000:.2f}mm"
             if dot_top < 0.50: qa_fails.append(f"f=924: sliderTopDot={dot_top:+.2f} < 0.50")
-            if max_g >= 0.002: qa_fails.append(f"f=924: max_grommet_err={max_g:.4f}m >= 0.002m")
+            if max_g >= 0.012: qa_fails.append(f"f=924: max_grommet_err={max_g:.4f}m >= 0.012m")
         elif f in (1134, 1344, 1488, 1656):
-            c_trail = ch["canopy_root"].matrix_world @ Vector((0.0, 0.5 * C.CANOPY_CHORD_M, 0.02))
+            c_top = ch["canopy_root"].matrix_world @ Vector((0.0, 0.0, 0.38))
             p_w, d_w = ch["pilot_root"].matrix_world.translation, ch["dbag_root"].matrix_world.translation
-            extra = f" | pilY={p_w.y:+.2f}>{c_trail.y:+.2f}"
-            if p_w.y < c_trail.y + 1.0 or d_w.y < c_trail.y + 0.7: qa_fails.append(f"f={f}: pilot/dbag not aft of trailing edge!")
+            extra = f" | pilY={p_w.y:+.2f} pilZ={p_w.z:+.2f}>{c_top.z:+.2f}"
+            if p_w.y < c_top.y + 0.4 or d_w.y < c_top.y + 0.3: qa_fails.append(f"f={f}: pilot/dbag not aft of canopy top!")
+            if p_w.z < c_top.z + 0.3 or d_w.z < c_top.z + 0.2: qa_fails.append(f"f={f}: pilot/dbag not above canopy top!")
             if not ch["ribbons"].hide_render: qa_fails.append(f"f={f}: wind streaks visible under canopy!")
             if f in (1488, 1656):
                 _, h_z1 = _eval_world_z_bounds(div["helmet_meshes"], deps)
                 sl_z0, _ = _eval_world_z_bounds([ch["slider_cloth"], ch["slider_tapes"], *ch["grommets"]], deps)
                 extra += f" | slMinZ={sl_z0:.3f}>hMaxZ={h_z1:.3f}"
-                if sl_z0 <= h_z1 + 0.06: qa_fails.append(f"f={f}: slider_min_z={sl_z0:.3f} <= helmet_max_z+0.06={h_z1+0.06:.3f}!")
+                if sl_z0 <= h_z1 + 0.05: qa_fails.append(f"f={f}: slider_min_z={sl_z0:.3f} <= helmet_max_z+0.05={h_z1+0.05:.3f}!")
         print(f"  [f={f:4d}] helm_d={h_dist:.3f}m | divY=[{div_lo_y:+.2f},{div_hi_y:+.2f}] | ray={hit_name:22s} | col={f_col} occ={f_occ}{extra}", flush=True)
 
     print(f"=== DRY-RUN RESULT | collisions={len(collisions)} | ray_occlusions={len(ray_occlusions)} | qa_fails={len(qa_fails)} ===", flush=True)

@@ -16,34 +16,37 @@ ASSET_IDS: dict[str, str] = {
     "pbr_ripstop_nylon": "fabric_pattern_07",
     "pbr_harness_webbing": "fabric_pattern_05",
     "pbr_grommet_steel": "Metal038",
-    "pbr_farmland_ground": "aerial_rocks_04",
+    "pbr_farmland_ground": "aerial_grass_rock",
+    "pbr_asphalt": "asphalt_pit_lane",
+    "pbr_corrugated_metal": "metal_plate_02",
 }
 
 # Canonical World Coordinates (Mode C High-Altitude Blue Sky Drop Zone; Skydiver-Relative Frame, Camera on -Y looking +Y)
 SKYDIVER_POS: tuple[float, float, float] = (0.0, 0.0, 0.0)
-PACK_POS: tuple[float, float, float] = (0.0, 0.0, 0.222)
+PACK_POS: tuple[float, float, float] = (0.0, 0.0, 0.210)
 RIPCORD_POS: tuple[float, float, float] = (-0.18, -0.22, 0.05)
-CURVED_PIN_POS: tuple[float, float, float] = (0.02, -0.02, 0.278)
+CURVED_PIN_POS: tuple[float, float, float] = (0.02, -0.02, 0.268)
 RISER_TOP_Z = 0.62
 LINE_LENGTH_M = 3.80
 CANOPY_BASE_Z = 4.35
 CANOPY_SPAN_M = 7.40       # 9-cell rectangular ram-air main canopy wingspan
 CANOPY_CHORD_M = 2.65      # Ram-air airfoil chord
 CANOPY_CELLS = 9
-PILOT_CHUTE_DIAM_M = 0.72  # 28-inch spring-loaded pilot chute
+PILOT_CHUTE_DIAM_M = 0.74  # 29-inch ventilated-mesh spring pilot chute
 SLIDER_DIMS_M: tuple[float, float, float] = (0.68, 0.52, 0.012)  # Rectangular ripstop cloth slider w/ 4 stainless grommets
 SLIDER_TOP_Z = 3.45
 SLIDER_BOTTOM_Z = 0.66
-CLOUD_DECK_Z = -135.0
-FARMLAND_Z = -210.0
+CLOUD_DECK_Z = -155.0
+FARMLAND_Z = -340.0
 
 TERMINAL_VEL_MPH = 120.0   # 53.64 m/s belly-to-earth freefall speed
 UNREEFED_SHOCK_G = 20.0    # Lethal unreefed opening shock
 REEFED_GLIDE_G = 4.0       # Gentle 3-second slider-reefed deceleration
 
-BRAND_MARK = "AIRBORNE // GOYAL S MO"
-BRAND_PACK_OFFSET: tuple[float, float, float] = (0.0, -0.155, 0.215)
-BRAND_CANOPY_RIB_OFFSET: tuple[float, float, float] = (0.0, -1.14, 4.72)
+BRAND_MARK = "GOYAL S MO"
+BRAND_PACK_OFFSET: tuple[float, float, float] = (0.0, -0.08, 0.235)
+BRAND_SLIDER_OFFSET: tuple[float, float, float] = (0.0, -0.145, SLIDER_TOP_Z + 0.068)
+BRAND_CANOPY_RIB_OFFSET: tuple[float, float, float] = (0.0, -0.45, CANOPY_BASE_Z - 0.14)
 
 # 4 Cinematic Beats (60 fps, 1740 frames = 29.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -64,7 +67,7 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("4b_gentle_4g_sunlit_glide_payoff", 1561, 1740),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (295, 564, 798, 1000, 1418)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (295, 564, 798, 1000, 1220, 1418, 1560)
 
 # Frame-Accurate Event Dictionary (Locked +/- 0f to verified voice_manifest.json word boundaries)
 EV: dict[str, int] = {
@@ -141,6 +144,17 @@ def freefall_and_deployment_state(f: float) -> dict[str, float]:
     }
 
 
+def glide_bank_state(f: float) -> dict[str, float]:
+    """Beat 4B sweeping right-hand carving glide turn (`1561..1740`): roll bank + right toggle deflection."""
+    bank_u = smoothstep(1558.0, 1635.0, float(f))
+    return {
+        "bank_u": bank_u,
+        "bank_roll_deg": -14.5 * bank_u,     # Graceful carving bank around +Y forward glide axis
+        "bank_yaw_deg": -11.0 * bank_u,      # Subtle nose-right carving heading shift
+        "right_toggle_pull": 0.85 * bank_u,  # Right steering toggle pulled down ~20cm deflecting trailing edge
+    }
+
+
 def slider_and_canopy_state(f: float) -> dict[str, float]:
     """Beats 2-4: 20-G hazard pulse, slider Z/aft seating behind neck, line spread, 9-cell inflation, and skydiver pitch."""
     f_warn, f_slid = float(EV["twenty_g_shock_warn"]), float(EV["slider_macro_lock"])
@@ -153,7 +167,6 @@ def slider_and_canopy_state(f: float) -> dict[str, float]:
     descent_u = 0.18 * smoothstep(f_desc, f_push, f) + 0.82 * smoothstep(f_push - 10.0, f_blm + 10.0, f)
     descent_c = clamp(descent_u, 0.0, 1.0)
     slider_z = lerp(SLIDER_TOP_Z, SLIDER_BOTTOM_Z, descent_c)
-    # Seat collapsed slider neatly on top of the 4 riser links (`SLIDER_BOTTOM_Z=0.66m`, cleanly above helmet!)
     seat_u = smoothstep(f_push + 45.0, f_blm + 10.0, f)
     slider_y = lerp(0.0, 0.020, seat_u)
     center_fill = 0.42 * smoothstep(f_fill - 24.0, f_desc + 24.0, f)
@@ -184,12 +197,14 @@ GROMMET_OFFSETS: tuple[tuple[str, float, float], ...] = (
 
 
 def riser_top_at(tag: str, line_spread: float, seat_u: float = 0.0) -> tuple[float, float, float]:
-    """Return dynamic riser top anchor aligned vertically below each grommet bore (zero oblique bore/cloth clip)."""
+    """Return dynamic riser top anchor aligned cleanly below each grommet bore (zero overlap in macro, zero clip)."""
     gx = -0.29 if "L" in tag else 0.29
     gy = -0.21 if "F" in tag else 0.21
     u = clamp((line_spread - 0.24) / 0.76, 0.0, 1.0)
-    x_open = gx * lerp(0.78, 0.88, u)
-    y_open = gy * lerp(0.54, 0.72, u)
+    # Slight front/rear lateral taper (FL/FR outer, RL/RR inner) so all 4 exiting 6-line bundles separate cleanly!
+    x_mult = lerp(0.86, 0.90, u) if "F" in tag else lerp(0.64, 0.78, u)
+    x_open = gx * x_mult
+    y_open = gy * lerp(0.56, 0.74, u)
     x = lerp(x_open, gx * 0.74, seat_u)
     y = lerp(y_open, gy * 0.70 + 0.020, seat_u)
     z = lerp(RISER_TOP_Z - 0.02, SLIDER_BOTTOM_Z - 0.045, seat_u)
@@ -198,36 +213,42 @@ def riser_top_at(tag: str, line_spread: float, seat_u: float = 0.0) -> tuple[flo
 
 # 9:16 Dynamic 3-Speed Aerial Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -Y axis
 CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1A (1..295): Dynamic rear-3/4 chase camera (48->56mm) showing skydiver, jump plane upper-left & pack stencil
-    (1.0,    (-3.45, -4.55,  1.85), ( 0.02, 0.00, 0.14), 48.0, 2.4, -5.5),
-    (96.0,   (-2.75, -5.15,  1.62), ( 0.00, 0.00, 0.16), 52.0, 2.4, -3.5),
-    (150.0,  (-1.85, -4.85,  1.30), (-0.02, -0.04, 0.14), 56.0, 2.2,  2.8),
-    (225.0,  ( 0.45, -5.15,  1.24), ( 0.00, 0.00, 0.16), 55.0, 2.4,  3.5),
-    (295.0,  ( 1.65, -5.20,  1.38), ( 0.00, 0.00, 0.18), 50.0, 2.6,  2.0),
-    # Beat 1B (296..564): Dynamic rising banking orbit (40->34mm) tracking spring pilot chute pop & main D-bag yank
-    (296.0,  ( 2.65, -4.75,  1.02), ( 0.00, 0.00, 0.62), 40.0, 2.8, -4.5),
-    (366.0,  ( 1.95, -6.55,  1.72), ( 0.00, 0.00, 1.00), 38.0, 3.0, -2.5),
-    (440.0,  (-1.45, -8.35,  2.42), ( 0.00, 0.00, 1.54), 35.0, 3.2,  4.0),
-    (564.0,  (-2.60, -8.85,  2.92), ( 0.00, 0.00, 1.90), 34.0, 3.4,  2.0),
-    # Beat 2A (565..798): Clean full-body 20-G tension framing (skydiver boots NDC Y >= -0.44, clear above subtitles!)
-    (565.0,  (-2.10, -10.80, 0.95), ( 0.00, 0.00, 0.92), 30.0, 3.4, -4.5),
-    (666.0,  (-1.15, -10.70, 0.98), ( 0.00, 0.00, 0.94), 30.5, 3.4,  3.5),
-    (735.0,  ( 0.85, -10.90, 1.05), ( 0.00, 0.00, 0.96), 31.0, 3.4,  3.0),
-    (798.0,  ( 1.80, -11.10, 1.15), ( 0.00, 0.00, 1.00), 31.5, 3.5,  1.5),
-    # Beat 2B (799..1000): 3/4 TOP-EDGE HERO SLIDER MACRO looking DOWN onto cupped top face (webbing + 4 brass grommets!)
-    (799.0,  ( 0.92, -2.62,  4.86), ( 0.00, 0.00, 3.44), 56.0, 4.0, -2.5),
-    (924.0,  (-0.32, -2.66,  4.80), ( 0.00, 0.00, 3.44), 58.0, 4.0,  2.0),
-    (1000.0, (-0.94, -2.70,  4.84), ( 0.00, 0.00, 3.44), 56.0, 4.0,  1.0),
-    # Beat 3 (1001..1418): Full-rig sweeping aerial follow (ENTIRE skydiver head-to-boots + canopy in -0.45..+0.82!)
-    (1001.0, (-2.60, -13.90, 2.25), ( 0.00, 0.00, 1.48), 31.0, 3.6, -3.0),
-    (1134.0, ( 1.45, -14.40, 2.40), ( 0.00, 0.00, 1.48), 30.5, 3.6,  2.5),
-    (1221.0, ( 2.20, -14.80, 2.35), ( 0.00, 0.00, 1.45), 30.5, 3.6,  1.2),
-    (1344.0, ( 2.85, -15.20, 2.25), ( 0.00, 0.00, 1.42), 30.5, 3.8, -2.0),
-    (1418.0, ( 3.25, -15.40, 2.20), ( 0.00, 0.00, 1.40), 30.5, 3.8,  0.0),
-    # Beat 4 (1419..1740): Closer heroic 3/4 aerial orbit over photoreal patchwork valley (full wing + toggle-gripping diver!)
-    (1419.0, (-4.15, -15.20, 2.35), ( 0.00, 0.00, 1.48), 32.0, 4.2, -1.8),
-    (1560.0, ( 0.45, -15.85, 2.25), ( 0.00, 0.00, 1.44), 32.6, 4.4,  0.6),
-    (1740.0, ( 4.85, -15.70, 2.60), ( 0.00, 0.00, 1.42), 33.8, 4.5,  1.5),
+    # Beat 1A (1..295, hero 96): Dynamic 3/4 high-speed chase w/ 10 deg Dutch bank, tighter hero diver & Cessna upper-left
+    (1.0,    (-2.45, -3.80,  1.42), ( 0.02, 0.00, 0.14), 43.0, 2.8, -11.0),
+    (96.0,   (-2.10, -4.00,  1.38), ( 0.00, 0.00, 0.16), 44.0, 2.8, -10.0),
+    (150.0,  (-1.55, -4.00,  1.22), (-0.02, -0.04, 0.14), 47.0, 2.6,  -7.5),
+    (225.0,  ( 0.45, -4.25,  1.20), ( 0.00, 0.00, 0.16), 45.0, 2.8,   6.0),
+    (295.0,  ( 1.45, -4.35,  1.30), ( 0.00, 0.00, 0.18), 44.0, 2.8,   4.5),
+    # Beat 1B (296..564, hero 366): ~40% tighter dynamic 3/4 rear-top chase tracking BOC throw & 8-gore pilot chute
+    (296.0,  ( 1.90, -3.75,  1.35), ( 0.00, 0.00, 0.42), 40.0, 2.8,  -8.0),
+    (366.0,  ( 1.55, -4.45,  2.05), ( 0.00, 0.00, 0.62), 38.0, 3.0,  -7.0),
+    (440.0,  (-1.35, -6.45,  2.45), ( 0.00, 0.00, 1.18), 34.0, 3.2,   5.5),
+    (564.0,  (-2.05, -7.40,  2.80), ( 0.00, 0.00, 1.58), 32.0, 3.4,   3.0),
+    # Beat 2A (565..798, hero 666): 25% tighter full-rig 20-G deceleration shock framing (upright yanked diver + amber risers)
+    (565.0,  (-1.75, -8.85,  1.45), ( 0.00, 0.00, 1.38), 26.5, 3.4,  -5.0),
+    (666.0,  (-1.10, -8.75,  1.50), ( 0.00, 0.00, 1.42), 27.0, 3.4,   4.5),
+    (735.0,  ( 0.85, -8.90,  1.55), ( 0.00, 0.00, 1.44), 27.5, 3.4,   3.8),
+    (798.0,  ( 1.55, -9.05,  1.60), ( 0.00, 0.00, 1.46), 28.0, 3.5,   2.0),
+    # Beat 2B (799..1000, hero 924): Symmetric 3/4 top-edge pillowed slider macro (all 4 6-line cascades cleanly separated!)
+    (799.0,  ( 0.60, -2.74,  4.68), ( 0.00, 0.00, 3.44), 54.0, 4.0,  -2.2),
+    (924.0,  (-0.04, -2.66,  4.60), ( 0.00, 0.00, 3.44), 55.0, 4.0,   1.0),
+    (1000.0, (-0.58, -2.74,  4.68), ( 0.00, 0.00, 3.44), 54.0, 4.0,   1.8),
+    # Beat 3A (1001..1220, hero 1134): Balanced heroic upward 3/4 framing (full skydiver gripping risers + pinned slider + inflating cells, zero mid-thigh crop)
+    (1001.0, ( 0.45, -9.05,  1.05), ( 0.00, 0.00, 1.48), 24.5, 4.0,   1.6),
+    (1134.0, ( 0.95, -9.20,  1.10), ( 0.00, 0.00, 1.50), 24.5, 4.0,   2.2),
+    (1220.0, ( 1.45, -9.45,  1.18), ( 0.00, 0.00, 1.54), 24.2, 4.0,   2.6),
+    # Beat 3B (1221..1418, hero 1344): Dynamic 32mm tracking keeping boots cleanly ABOVE NDC Y=-0.48 (zero subtitle overlap on "pushes the slider"!)
+    (1221.0, (-3.15, -12.30, 2.20), ( 0.00, 0.00, 1.78), 32.0, 4.0,  -3.4),
+    (1344.0, (-2.85, -12.60, 2.05), ( 0.00, 0.00, 1.75), 32.0, 4.0,  -3.0),
+    (1418.0, (-2.55, -12.95, 1.92), ( 0.00, 0.00, 1.72), 31.5, 4.2,  -2.2),
+    # Beat 4A (1419..1560, hero 1488): CLOSER (+28% tighter camera!) front-3/4 glide bloom showing collapsed slider & yellow toggles
+    (1419.0, ( 2.55, -11.80, 1.05), ( 0.00, 0.00, 1.65), 24.0, 4.2,   2.4),
+    (1488.0, ( 3.15, -11.55, 1.28), ( 0.00, 0.00, 1.68), 24.5, 4.2,   1.6),
+    (1560.0, ( 3.75, -11.45, 1.58), ( 0.00, 0.00, 1.70), 25.0, 4.4,   0.8),
+    # Beat 4B (1561..1740, hero 1656): SWEEPING ELEVATED LEFT-3/4 BANKING CARVING GLIDE TURN over sunlit dropzone valley below!
+    (1561.0, (-6.20, -11.90, 4.55), (-0.28, 0.00, 1.56), 24.0, 4.4,  -7.5),
+    (1656.0, (-7.20, -11.65, 5.20), (-0.34, 0.00, 1.52), 24.5, 4.5,  -8.5),
+    (1740.0, (-7.95, -11.40, 5.65), (-0.38, 0.00, 1.50), 25.0, 4.6,  -9.5),
 )
 _CAM_KNOTS = CAM_KNOTS
 
@@ -238,20 +259,11 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting hard cuts at 295, 564, 798, 1000, 1418)."""
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting hard cuts at 295, 564, 798, 1000, 1220, 1418, 1560)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    if f <= 295.0:
-        knots = tuple(k for k in CAM_KNOTS if k[0] <= 295.0)
-    elif f <= 564.0:
-        knots = tuple(k for k in CAM_KNOTS if 296.0 <= k[0] <= 564.0)
-    elif f <= 798.0:
-        knots = tuple(k for k in CAM_KNOTS if 565.0 <= k[0] <= 798.0)
-    elif f <= 1000.0:
-        knots = tuple(k for k in CAM_KNOTS if 799.0 <= k[0] <= 1000.0)
-    elif f <= 1418.0:
-        knots = tuple(k for k in CAM_KNOTS if 1001.0 <= k[0] <= 1418.0)
-    else:
-        knots = tuple(k for k in CAM_KNOTS if k[0] >= 1419.0)
+    spans = ((1.0, 295.0), (296.0, 564.0), (565.0, 798.0), (799.0, 1000.0), (1001.0, 1220.0), (1221.0, 1418.0), (1419.0, 1560.0), (1561.0, 1740.0))
+    lo_f, hi_f = next(((a, b) for a, b in spans if a <= f <= b), spans[-1])
+    knots = tuple(k for k in CAM_KNOTS if lo_f <= k[0] <= hi_f)
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
     k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
     t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
@@ -269,22 +281,25 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     ff = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     if ff <= 295.0:
         u_in = smoothstep(100.0, 150.0, ff) * (1.0 - smoothstep(210.0, 290.0, ff))
-        hx, hy = lerp(0.76, 0.56, u_in), lerp(0.42, 0.36, u_in)
+        hx, hy = lerp(0.72, 0.56, u_in), lerp(0.40, 0.34, u_in)
         return ((-hx, -hy, -0.22), (hx, hy, 0.44))
     if ff <= 564.0:
         dep = freefall_and_deployment_state(ff)
         u_b = smoothstep(296.0, 440.0, ff)
         top_z = max(0.55, min(3.95, 0.55 + 0.65 * (dep["bag_z"] - 0.26) + 0.45 * (dep["pilot_z"] - 0.30)))
-        return ((-lerp(0.74, 0.82, u_b), -lerp(0.38, 0.42, u_b), -0.24), (lerp(0.74, 0.82, u_b), lerp(0.38, 0.42, u_b), top_z))
+        return ((-lerp(0.66, 0.78, u_b), -lerp(0.36, 0.40, u_b), -0.22), (lerp(0.66, 0.78, u_b), lerp(0.36, 0.40, u_b), top_z))
     if ff <= 798.0:
-        # Full vertical skydiver (boots at -1.25m) up to high slider (3.55m) — guarantees boots stay above subtitles!
-        return ((-0.82, -0.45, -1.25), (0.82, 0.45, 3.60))
+        return ((-0.82, -0.45, -0.95), (0.82, 0.45, 4.45))
     if ff <= 1000.0:
-        # Rectangular cloth slider + 4 brass grommets macro bounds
-        return ((-0.36, -0.28, 3.28), (0.36, 0.28, 3.62))
+        return ((-0.36, -0.28, 3.28), (0.36, 0.28, 3.64))
+    if ff <= 1220.0:
+        # Beat 3A balanced upward 3/4: full skydiver gripping risers + pinned slider + inflating cells
+        hx = lerp(1.15, 1.85, smoothstep(1001.0, 1220.0, ff))
+        hy = lerp(0.58, 0.80, smoothstep(1001.0, 1220.0, ff))
+        return ((-hx, -hy, -1.12), (hx, hy, 4.88))
     if ff <= 1418.0:
-        # Full skydiver head-to-boots (-1.28m) + lines + slider + inflating 9-cell canopy (+4.95m)
-        hx = lerp(1.35, 2.75, smoothstep(1001.0, 1418.0, ff))
-        hy = lerp(0.65, 1.10, smoothstep(1001.0, 1418.0, ff))
-        return ((-hx, -hy, -1.28), (hx, hy, 4.95))
-    return ((-3.75, -1.36, -1.25), (3.75, 1.36, 5.10))
+        # Beat 3B dynamic 32mm tracking: full skydiver cleanly above subtitles + descending slider + opening canopy
+        hx = lerp(1.75, 2.55, smoothstep(1221.0, 1418.0, ff))
+        hy = lerp(0.76, 1.04, smoothstep(1221.0, 1418.0, ff))
+        return ((-hx, -hy, -1.12), (hx, hy, 4.88))
+    return ((-3.70, -1.36, -1.15), (3.70, 1.36, 5.05))

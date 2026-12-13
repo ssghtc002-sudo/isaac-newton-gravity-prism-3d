@@ -1,13 +1,16 @@
-"""hero_skydiver_parts.py — Native Pre-Baked MPFB2 `.blend` Skydiver Loader, Pruning, AgX Skin & Harness Helpers (<= 350 lines)."""
+"""hero_skydiver_parts.py — Native Pre-Baked MPFB2 `.blend` Skydiver Loader, Pruning, AgX Skin & Riser/Toggle Helpers (<= 350 lines)."""
 from __future__ import annotations
 
 import math
 from pathlib import Path
 from typing import Any
+
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
+
 import cc0_assets as cc0
+import hero_skydiver_rig as RIG
 import mpfb_characters as mc
 import parachute_contract as C
 import studio_rig_ik as rig_ik
@@ -101,7 +104,7 @@ def _warm_grade_mpfb_skin(body_obj: Any, local_root: Any) -> None:
                 gam.inputs["Gamma"].default_value = 1.16
                 hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.495, 1.16, 0.84
                 nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
-            elif bc is not None: bc.default_value = (0.50, 0.30, 0.21, 1.0)
+            elif bc is not None: bc.default_value = (0.50, 0.29, 0.18, 1.0)
             if hasattr(bsdf, "subsurface_method"):
                 try: bsdf.subsurface_method = "RANDOM_WALK_SKIN"
                 except Exception: pass
@@ -121,9 +124,44 @@ def _style_mpfb_eyes_and_hair(parts: dict[str, Any]) -> None:
                     if k in bsdf.inputs and not bsdf.inputs[k].is_linked: bsdf.inputs[k].default_value = v
 
 
-def _prune_covered_body_and_boots(parts: dict[str, Any]) -> None:
-    """Eliminate 100% of covered skin (`z < 1.54m`) & boot-calf poke-through inside pant cuffs + 2.5mm garment Solidify."""
-    body, boots, pants = parts.get("body"), parts.get("boots"), parts.get("pants")
+def _clean_jacket_sleeves(bm_j: Any, rig: Any) -> None:
+    """Remove detached upper-arm BDU pocket/flap islands & volume-preserving smooth baked 168-deg elbow crease folds."""
+    all_vis, islands = set(), []
+    for v in bm_j.verts:
+        if v.index in all_vis: continue
+        comp, q = [], [v]; all_vis.add(v.index)
+        while q:
+            cur = q.pop(); comp.append(cur)
+            for e in cur.link_edges:
+                ov = e.other_vert(cur)
+                if ov.index not in all_vis: all_vis.add(ov.index); q.append(ov)
+        islands.append(comp)
+    if not islands: return
+    main_comp = max(islands, key=len)
+    del_pockets = [v for comp in islands if comp is not main_comp and max(abs(x.co.x) for x in comp) > 0.23 and min(x.co.z for x in comp) > 1.15 for v in comp]
+    if del_pockets: bmesh.ops.delete(bm_j, geom=del_pockets, context="VERTS")
+    if rig is None or "upperarm01.L" not in rig.data.bones: return
+    arm_pts = {s: tuple(rig.data.bones[f"{b}.{s}"].head_local.copy() for b in ("upperarm01", "lowerarm01", "wrist")) for s in ("L", "R")}
+    def _proj(co: Vector) -> Vector:
+        a, b, c = arm_pts["L" if co.x >= 0.0 else "R"]
+        ab0, ab1 = b - a, c - b
+        q0 = a + ab0 * C.clamp((co - a).dot(ab0) / max(1e-6, ab0.length_squared), 0.0, 1.0)
+        q1 = b + ab1 * C.clamp((co - b).dot(ab1) / max(1e-6, ab1.length_squared), 0.0, 1.0)
+        return q0 if (co - q0).length <= (co - q1).length else q1
+    sl_vs = [v for v in bm_j.verts if abs(v.co.x) > 0.235 and v.co.z > 1.02 and not v.is_boundary and (v.co - _proj(v.co)).length < 0.11]
+    if len(sl_vs) < 12: return
+    r0 = sorted((v.co - _proj(v.co)).length for v in sl_vs)[len(sl_vs) // 2]
+    for _ in range(14): bmesh.ops.smooth_vert(bm_j, verts=sl_vs, factor=0.58, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+    r1 = sorted((v.co - _proj(v.co)).length for v in sl_vs)[len(sl_vs) // 2]
+    sc_r = r0 / max(1e-4, r1)
+    for v in sl_vs:
+        q = _proj(v.co)
+        v.co = q + (v.co - q) * (1.0 + (sc_r - 1.0) * C.clamp((abs(v.co.x) - 0.235) / 0.045, 0.0, 1.0))
+
+
+def _prune_covered_body_and_boots(parts: dict[str, Any], rig: Any = None) -> None:
+    """Prune covered skin, smooth/clean jacket sleeves & tuck waist/boot cuffs cleanly."""
+    body, boots, pants, jacket = parts.get("body"), parts.get("boots"), parts.get("pants"), parts.get("jacket")
     if body is not None and body.type == "MESH":
         bm = bmesh.new(); bm.from_mesh(body.data)
         del_v = [v for v in bm.verts if v.co.z < 1.542]
@@ -131,48 +169,82 @@ def _prune_covered_body_and_boots(parts: dict[str, Any]) -> None:
         bm.to_mesh(body.data); bm.free(); body.data.update()
     if boots is not None and boots.type == "MESH":
         bm = bmesh.new(); bm.from_mesh(boots.data)
-        del_v = [v for v in bm.verts if v.co.z > 0.124]
+        del_v = [v for v in bm.verts if v.co.z > 0.168]
         if del_v: bmesh.ops.delete(bm, geom=del_v, context="VERTS")
         for v in bm.verts:
-            if 0.092 <= v.co.z <= 0.124:
-                u, cx = (v.co.z - 0.092) / 0.032, (0.196 if v.co.x >= 0.0 else -0.196)
-                v.co.x = cx + (v.co.x - cx) * (1.0 - 0.28 * u)
-                v.co.y = -0.020 + (v.co.y + 0.020) * (1.0 - 0.28 * u)
+            if 0.102 <= v.co.z <= 0.168:
+                u, cx = (v.co.z - 0.102) / 0.066, (0.196 if v.co.x >= 0.0 else -0.196)
+                v.co.x, v.co.y = cx + (v.co.x - cx) * (1.0 - 0.30 * u), -0.020 + (v.co.y + 0.020) * (1.0 - 0.30 * u)
         bm.to_mesh(boots.data); bm.free(); boots.data.update()
     if pants is not None and pants.type == "MESH":
         bm = bmesh.new(); bm.from_mesh(pants.data)
-        del_v = [v for v in bm.verts if v.co.z < 0.134]
+        del_v = [v for v in bm.verts if v.co.z < 0.110]
         if del_v: bmesh.ops.delete(bm, geom=del_v, context="VERTS")
+        cuff_vs: list[Any] = []
         for v in bm.verts:
-            if 0.134 <= v.co.z <= 0.198:
-                u, cx = 1.0 - (v.co.z - 0.134) / 0.064, (0.196 if v.co.x >= 0.0 else -0.196)
+            if 0.110 <= v.co.z <= 0.220:
+                cuff_vs.append(v)
+                u, cx = 1.0 - (v.co.z - 0.110) / 0.110, (0.196 if v.co.x >= 0.0 else -0.196)
+                if v.is_boundary: v.co.z = C.lerp(v.co.z, 0.118, 0.72)
                 dx, dy = v.co.x - cx, v.co.y + 0.020
                 r = math.hypot(dx, dy)
-                if r > 1e-4:
-                    v.co.x += (dx / r) * 0.014 * u; v.co.y += (dy / r) * 0.014 * u
+                if r > 1e-4: v.co.x, v.co.y = v.co.x + (dx / r) * 0.005 * u, v.co.y + (dy / r) * 0.005 * u
+        if cuff_vs:
+            for _ in range(4): bmesh.ops.smooth_vert(bm, verts=cuff_vs, factor=0.55, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         bm.to_mesh(pants.data); bm.free(); pants.data.update()
+    if jacket is not None and jacket.type == "MESH" and pants is not None and pants.type == "MESH":
+        bm_j = bmesh.new(); bm_j.from_mesh(jacket.data)
+        _clean_jacket_sleeves(bm_j, rig)
+        del_j = [v for v in bm_j.verts if v.co.z < 0.92 and abs(v.co.x) < 0.28]
+        if del_j: bmesh.ops.delete(bm_j, geom=del_j, context="VERTS")
+        waist_vs: list[Any] = []
+        for v in bm_j.verts:
+            if v.co.z < 1.12 and abs(v.co.x) < 0.28:
+                waist_vs.append(v)
+                u = C.smoothstep(1.12, 0.95, v.co.z)
+                hit, loc_p, nrm_p, _ = pants.closest_point_on_mesh(v.co)
+                if hit: v.co = v.co.lerp(loc_p + nrm_p.normalized() * 0.0032, 0.98 * u)
+        if waist_vs:
+            for _ in range(3): bmesh.ops.smooth_vert(bm_j, verts=waist_vs, factor=0.50, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+        bm_j.to_mesh(jacket.data); bm_j.free(); jacket.data.update()
     for gkey in ("jacket", "pants"):
         gobj = parts.get(gkey)
         if gobj is not None and gobj.type == "MESH":
+            for md in gobj.modifiers:
+                if md.type == "ARMATURE": md.use_deform_preserve_volume = True
+            cs = gobj.modifiers.new("SleeveCorrectiveSmooth", "CORRECTIVE_SMOOTH")
+            cs.factor, cs.iterations, cs.smooth_type, cs.use_only_smooth = (0.80, 14, "LENGTH_WEIGHTED", True) if gkey == "jacket" else (0.65, 8, "LENGTH_WEIGHTED", True)
+            sub = gobj.modifiers.new("SuitSmooth", "SUBSURF")
+            sub.levels = sub.render_levels = 1
             sol = gobj.modifiers.new("SuitThickness", "SOLIDIFY")
-            sol.thickness, sol.offset, sol.use_even_offset = 0.0018, 1.0, False
+            sol.thickness, sol.offset, sol.use_even_offset = 0.0016, -1.0, False
 
 
 def _style_flight_garments(parts: dict[str, Any], mats: dict[str, Any]) -> None:
-    """Assign sleek 2K PBR navy ripstop flightsuit (ZERO jagged per-polygon peach/orange blobs!)."""
     m_navy = mats.get("jumpsuit_navy")
     for key in ("jacket", "pants"):
         obj = parts.get(key)
-        if obj is not None and obj.type == "MESH" and m_navy is not None:
-            set_mat([obj], m_navy)
-    if parts.get("gloves") is not None:
-        set_mat([parts["gloves"]], mats.get("harness_pad_leather"))
-    if parts.get("boots") is not None:
-        set_mat([parts["boots"]], mats.get("boots_leather"))
+        if obj is not None and obj.type == "MESH" and m_navy is not None: set_mat([obj], m_navy)
+    if parts.get("gloves") is not None: set_mat([parts["gloves"]], mats.get("harness_pad_leather"))
+    if parts.get("boots") is not None: set_mat([parts["boots"]], mats.get("boots_leather"))
+
+
+def build_snug_wrist_altimeter(col: Any, mats: dict[str, Any], wrist_w: Vector) -> tuple[Any, list[Any]]:
+    """Compact snug 3D skydiving wrist altimeter (beveled 26mm dial + short wrapped strap — ZERO protruding 31cm spike!)."""
+    ar = empty(col, "Hero_WristAltimeter", tuple(wrist_w))
+    bm_c = bmesh.new()
+    bmesh.ops.create_cone(bm_c, cap_ends=True, cap_tris=False, segments=24, radius1=0.025, radius2=0.023, depth=0.011)
+    for v in bm_c.verts: v.co += Vector((0.0, 0.0, 0.036))
+    case_o = mesh(col, "Hero_WristAltimeter_Case", bm_c, [mats.get("altimeter_case")], ar, smooth=True)
+    bm_d = bmesh.new()
+    bmesh.ops.create_cone(bm_d, cap_ends=True, cap_tris=False, segments=24, radius1=0.020, radius2=0.020, depth=0.002)
+    for v in bm_d.verts: v.co += Vector((0.0, 0.0, 0.042))
+    dial_o = mesh(col, "Hero_WristAltimeter_Dial", bm_d, [mats.get("altimeter_dial")], ar, smooth=True)
+    return ar, [case_o, dial_o]
 
 
 def load_mpfb2_skydiver(col: Any, mats: dict[str, Any], pivot: Any, local_root: Any) -> dict[str, Any]:
-    """Append clean pre-baked native `assets/skydiver_mpfb.blend` via `bpy.data.libraries.load` (ZERO runtime `mpfb`!)."""
+    """Append clean pre-baked native `assets/skydiver_mpfb.blend`, stripping tongue/teeth & smoothing deformed sleeves."""
     if not MPFB_NATIVE_BLEND.is_file():
         raise FileNotFoundError(f"Missing pre-baked native MPFB blend: {MPFB_NATIVE_BLEND}")
     with bpy.data.libraries.load(str(MPFB_NATIVE_BLEND), link=False) as (src, dst):
@@ -184,81 +256,29 @@ def load_mpfb2_skydiver(col: Any, mats: dict[str, Any], pivot: Any, local_root: 
 
     named: dict[str, Any] = {}
     for o in imported:
-        if o.type == "MESH" and any(bad in o.name.lower() for bad in ("icosphere", "helper", "proxy", "cage")):
-            bpy.data.objects.remove(o, do_unlink=True)
-            continue
-        link(col, o)
         low = o.name.lower()
-        for key in ("body", "jacket", "pants", "boots", "gloves", "eyes", "eyebrows", "eyelashes", "hair", "teeth", "tongue"):
+        if o.type == "MESH" and any(bad in low for bad in ("icosphere", "helper", "proxy", "cage", "tongue", "teeth")):
+            bpy.data.objects.remove(o, do_unlink=True); continue
+        link(col, o)
+        for key in ("body", "jacket", "pants", "boots", "gloves", "eyes", "eyebrows", "eyelashes", "hair"):
             if low.endswith(f"_{key}") or f"_{key}." in low:
-                named[key] = o
-                break
+                named[key] = o; break
 
     rig.parent = pivot
     rig.location, rig.rotation_mode = Vector((0.0, 0.0, -1.06)), "XYZ"
     rig.rotation_euler, rig.scale = Euler((0.0, 0.0, 0.0), "XYZ"), Vector((1.0, 1.0, 1.0))
 
     rig_ik.force_rigify_fk_arms(rig)
-    _prune_covered_body_and_boots(named)
+    bpy.context.view_layer.update()
+    _prune_covered_body_and_boots(named, rig)
+    if named.get("jacket") is not None:
+        rig_ik.cinch_shirt_cuffs(named["jacket"], [bone_world_pos(rig, "wrist.L"), bone_world_pos(rig, "wrist.R")], radius_m=0.068, cinch_factor=0.56)
     if named.get("body") is not None:
         _warm_grade_mpfb_skin(named["body"], local_root)
     _style_mpfb_eyes_and_hair(named)
     _style_flight_garments(named, mats)
     bpy.context.view_layer.update()
     return {"rig": rig, **named}
-
-
-def _load_bold_font() -> Any | None:
-    for p in (EP_DIR / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf", Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")):
-        if p.is_file():
-            try:
-                return bpy.data.fonts.load(str(p), check_existing=True)
-            except Exception:
-                continue
-    return None
-
-
-def build_brand_patch(
-    col: Any, name: str, text_str: str, loc: tuple[float, float, float],
-    rot_deg: tuple[float, float, float], mats: dict[str, Any], parent: Any, conform_target: Any = None,
-) -> Any:
-    """100% flush (`0.5mm` offset) dark charcoal Cordura woven brand patch conformed directly onto container back flap."""
-    pr = empty(col, f"{name}_Root", loc, parent)
-    pr.rotation_euler = Euler(tuple(math.radians(a) for a in rot_deg), "XYZ")
-    if conform_target is not None and parent is not None:
-        bpy.context.view_layer.update()
-        p0_w = parent.matrix_world @ Vector((loc[0], loc[1] + 0.40, loc[2]))
-        p1_w = parent.matrix_world @ Vector((loc[0], loc[1] - 0.30, loc[2]))
-        inv = conform_target.matrix_world.inverted()
-        hit, hit_l, norm_l, _ = conform_target.ray_cast(inv @ p0_w, (inv.to_3x3() @ (p1_w - p0_w).normalized()).normalized())
-        if hit:
-            p_inv = parent.matrix_world.inverted()
-            hit_p = p_inv @ (conform_target.matrix_world @ hit_l)
-            z_ax = (p_inv.to_3x3() @ (conform_target.matrix_world.to_3x3() @ norm_l)).normalized()
-            y_ax = z_ax.cross(Vector((-1.0, 0.0, 0.0))).normalized()
-            x_ax = y_ax.cross(z_ax).normalized()
-            pr.location, pr.rotation_euler = hit_p + z_ax * 0.0005, Matrix((x_ax, y_ax, z_ax)).transposed().to_euler("XYZ")
-
-    for suffix, dims, z0, bev, mkey in (
-        ("Border", (0.214, 0.070, 0.0024), 0.0010, 0.0008, "stencil_patch_border"),
-        ("Backing", (0.204, 0.062, 0.0024), 0.0018, 0.0006, "stencil_patch_backing"),
-    ):
-        bm_p = bmesh.new()
-        for v in bmesh.ops.create_cube(bm_p, size=1.0)["verts"]:
-            v.co = Vector((v.co.x * dims[0], v.co.y * dims[1], z0 + v.co.z * dims[2]))
-        bmesh.ops.bevel(bm_p, geom=list(bm_p.edges), offset=bev, segments=2, affect="EDGES")
-        mesh(col, f"{name}_{suffix}", bm_p, [mats.get(mkey)], pr, smooth=False)
-
-    cv = bpy.data.curves.new(f"{name}_TxtCurve", type="FONT")
-    bold_f = _load_bold_font()
-    if bold_f is not None: cv.font = bold_f
-    cv.body = text_str.replace(" // ", " //\n") if " // " in text_str else text_str
-    cv.align_x, cv.align_y, cv.size, cv.space_line, cv.extrude, cv.bevel_depth = "CENTER", "CENTER", 0.024, 1.15, 0.0014, 0.0003
-    if mats.get("stencil_brand_patch") is not None: cv.materials.append(mats["stencil_brand_patch"])
-    to = bpy.data.objects.new(f"{name}_Text", cv)
-    to.location = Vector((0.0, 0.0, 0.0032))
-    link(col, to, pr)
-    return pr
 
 
 def tube_along(col: Any, name: str, pts: list[Vector], rad: float, segs: int, mat: Any, parent: Any, cap_ball: float = 0.0) -> Any:
@@ -269,9 +289,11 @@ def tube_along(col: Any, name: str, pts: list[Vector], rad: float, segs: int, ma
         vv = tang.cross(uv).normalized()
         rings.append([bm.verts.new(p + rad * (math.cos(2 * math.pi * k / segs) * uv + math.sin(2 * math.pi * k / segs) * vv)) for k in range(segs)])
     for r0, r1 in zip(rings[:-1], rings[1:]):
-        for k in range(segs): bm.faces.new((r0[k], r1[k], r1[(k + 1) % segs], r0[(k + 1) % segs]))
+        for k in range(segs):
+            bm.faces.new((r0[k], r1[k], r1[(k + 1) % segs], r0[(k + 1) % segs]))
     if cap_ball > 0.0:
-        for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=cap_ball)["verts"]: v.co += pts[0]
+        for v in bmesh.ops.create_icosphere(bm, subdivisions=2, radius=cap_ball)["verts"]:
+            v.co += pts[0]
     return mesh(col, name, bm, [mat], parent, smooth=True)
 
 
@@ -297,44 +319,11 @@ def orient_bar(obj: Any, p0: Vector, p1: Vector) -> None:
     obj.scale = (1.0, 1.0, max(1e-3, d.length))
 
 
-def _add_ribbon(bm: Any, pts: list[Vector], half_w: float, half_t: float, side_ax: Vector) -> None:
-    rings = []
-    for i, p in enumerate(pts):
-        tang = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
-        nrm = tang.cross(side_ax).normalized()
-        w_v = nrm.cross(tang).normalized() * half_w
-        t_v = nrm * half_t
-        rings.append((bm.verts.new(p - w_v - t_v), bm.verts.new(p + w_v - t_v), bm.verts.new(p + w_v + t_v), bm.verts.new(p - w_v + t_v)))
-    for r0, r1 in zip(rings[:-1], rings[1:]):
-        for k in range(4):
-            nk = (k + 1) % 4
-            bm.faces.new((r0[k], r0[nk], r1[nk], r1[k]))
-    bm.faces.new((rings[0][3], rings[0][2], rings[0][1], rings[0][0]))
-    bm.faces.new((rings[-1][0], rings[-1][1], rings[-1][2], rings[-1][3]))
-
-
 def build_mpfb_harness_and_toggles(
-    col: Any, mats: dict[str, Any], rig: Any, world_root: Any,
-) -> tuple[Any, list[Any], dict[str, Any], dict[str, Any]]:
-    """Build flush contoured 3D harness webbing hugging exact jacket chest/shoulder/lateral contour, 4 risers & D-toggles."""
-    sp3 = bone_world_pos(rig, "spine03")
-    bm_h = bmesh.new()
-    for sgn in (-1.0, 1.0):
-        x = sgn * 0.118
-        mlw = [sp3 + Vector((x, y, z)) for y, z in (
-            (-0.194, 0.00), (-0.202, 0.06), (-0.212, 0.12), (-0.216, 0.18), (-0.218, 0.24), (-0.196, 0.30),
-            (-0.152, 0.372), (-0.104, 0.420), (-0.030, 0.436), (0.048, 0.424), (0.110, 0.384), (0.152, 0.324),
-        )]
-        _add_ribbon(bm_h, mlw, 0.022, 0.005, Vector((1.0, 0.0, 0.0)))
-        lat = [sp3 + Vector((sgn * lx, ly, 0.025)) for lx, ly in ((0.126, -0.192), (0.178, -0.110), (0.184, 0.00), (0.164, 0.105), (0.136, 0.150))]
-        _add_ribbon(bm_h, lat, 0.019, 0.0045, Vector((0.0, 0.0, 1.0)))
-    chest = [sp3 + Vector((cx, cy, 0.182)) for cx, cy in ((-0.122, -0.217), (-0.060, -0.222), (0.0, -0.224), (0.060, -0.222), (0.122, -0.217))]
-    _add_ribbon(bm_h, chest, 0.020, 0.005, Vector((0.0, 0.0, 1.0)))
-    bmesh.ops.recalc_face_normals(bm_h, faces=list(bm_h.faces))
-    bmesh.ops.bevel(bm_h, geom=list(bm_h.edges), offset=0.0014, segments=2, affect="EDGES")
-    harness = mesh(col, "Hero_Harness_Webbing", bm_h, [mats.get("harness_webbing")], None, smooth=True)
-    parent_to_bone(harness, rig, "spine03")
-
+    col: Any, mats: dict[str, Any], rig: Any, world_root: Any, jacket: Any = None, pants: Any = None,
+) -> tuple[dict[str, Any], list[Any], dict[str, Any], dict[str, Any]]:
+    """Build surface-snapped harness + thigh leg straps, 4 textured risers & yellow D-toggles."""
+    h_info = RIG.build_snug_harness_and_legstraps(col, mats, rig, jacket, pants, parent_to_bone, bone_world_pos)
     risers = [unit_bar(col, f"Hero_Riser_{tag}", 0.042, 0.0075, mats.get("harness_webbing"), world_root, cyl=False) for tag, _, _ in C.GROMMET_OFFSETS]
     toggles, brake_lines = {}, {}
     t_mat = mats.get("steering_toggle_yellow") or mats.get("slider_ripstop_cloth")
@@ -346,4 +335,4 @@ def build_mpfb_harness_and_toggles(
         pts.append(Vector((-0.050, 0.0, 0.0)))
         toggles[side] = tube_along(col, f"Hero_SteeringToggle_{side}", pts, 0.013, 10, t_mat, world_root)
         brake_lines[side] = unit_bar(col, f"Hero_BrakeLine_{side}", 0.0026, 0.0026, mats.get("suspension_lines"), world_root, cyl=True)
-    return harness, risers, toggles, brake_lines
+    return h_info, risers, toggles, brake_lines
