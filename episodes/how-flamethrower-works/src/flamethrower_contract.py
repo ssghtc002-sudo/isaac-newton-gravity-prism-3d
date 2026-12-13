@@ -35,7 +35,7 @@ N2_SPHERE_POS, N2_SPHERE_R = (-0.620, 0.020, 1.410), 0.092
 TANK_L_POS, TANK_R_POS = (-0.825, 0.000, 1.350), (-0.415, 0.000, 1.350)
 TANK_R, TANK_H = 0.088, 0.560
 TANK_BOT_Z, TANK_TOP_Z = TANK_L_POS[2] - 0.5 * TANK_H, TANK_L_POS[2] + 0.5 * TANK_H
-BRAND_MARK, BRAND_POS = "GOYAL S MO M2", (-0.415, -0.089, 1.350)
+BRAND_MARK, BRAND_POS = "GOYAL S MO", (-0.415, -0.089, 1.350)
 
 # Hose bolts into bottom manifold fitting at TANK_R and directly into rear brass swivel coupling at wand (0.000mm gap)
 HOSE_START, HOSE_END = (-0.415, -0.012, 1.050), (0.022, 0.000, 1.260)
@@ -44,9 +44,9 @@ BARREL_ID_M, BARREL_OD_M = 0.024, 0.036
 FLARE_IGNITER_POS = (0.925, 0.000, 1.295)
 
 RANGE_LENGTH_M = 30.480  # Exact 100 ft from muzzle (0.92m) -> target concrete wall at X=31.40m
-WALL_X, WALL_HIT_Z = MUZZLE_X + RANGE_LENGTH_M, 1.450
+WALL_X, WALL_HIT_Z = MUZZLE_X + RANGE_LENGTH_M, 1.120
 WALL_WIDTH_M, WALL_HEIGHT_M = 8.400, 4.600
-ARC_APEX_Z = 3.650
+ARC_APEX_Z = WAND_Z
 
 # 4 Cinematic Beats (60 fps, 1680 frames = 28.00s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -134,7 +134,9 @@ def trigger_pull_ratio(f: float) -> float:
 
 def valve_open_ratio(f: float) -> float:
     """Brass spring-loaded fuel poppet valve lift [0..1] synced to trigger squeeze."""
-    return clamp(smoothstep(960.0, 975.0, f) * (1.0 - smoothstep(1596.0, 1638.0, f)), 0.0, 1.0)
+    hook_crack = 0.28 * smoothstep(32.0, 76.0, f) * (1.0 - smoothstep(126.0, 166.0, f))
+    live_open = smoothstep(960.0, 975.0, f) * (1.0 - smoothstep(1596.0, 1638.0, f))
+    return clamp(max(hook_crack, live_open), 0.0, 1.0)
 
 
 def nitrogen_pressure_psi(f: float) -> float:
@@ -155,7 +157,7 @@ def tank_gel_level_z(f: float) -> float:
     """Honey-amber gel surface Z inside twin steel tanks (pushes downward under N2 head pressure when valve opens)."""
     full_z = TANK_BOT_Z + 0.58 * TANK_H
     empty_z = TANK_BOT_Z + 0.22 * TANK_H
-    press_dip = 0.022 * smoothstep(377.0, 490.0, f)
+    press_dip = 0.032 * smoothstep(370.0, 462.0, f)
     drain = smoothstep(970.0, 1610.0, f)
     return lerp(full_z - press_dip, empty_z, drain)
 
@@ -181,17 +183,16 @@ def flare_ignition_intensity(f: float) -> float:
 
 
 def gel_arc_point(u: float) -> tuple[float, float, float]:
-    """Deterministic 100-ft (30.48m) parabolic trajectory of heavy burning gel slicing crosswind (u in [0..1])."""
+    """Straight pressurized horizontal exit at muzzle (dz/du=0 at u=0) with natural downward ballistic droop."""
     u = clamp(u, 0.0, 1.0)
     x = lerp(MUZZLE_X, WALL_X, u)
-    y = 0.18 * math.sin(math.pi * u) * (u ** 1.15)
-    z_lin = lerp(WAND_Z, WALL_HIT_Z, u)
-    z_arch = 4.0 * (ARC_APEX_Z - 0.5 * (WAND_Z + WALL_HIT_Z)) * u * (1.0 - u)
-    return (x, y, z_lin + z_arch)
+    y = 0.12 * math.sin(math.pi * u) * (u ** 1.25)
+    z_drop = (WAND_Z - WALL_HIT_Z) * (u ** 1.85)
+    return (x, y, WAND_Z - z_drop)
 
 
 def gel_jet_progress(f: float) -> tuple[float, float]:
-    """Return `(u_tail, u_head)` in [0..1] along the 100-ft parabolic gel arc (exits f=1127, hits wall f=1474)."""
+    """Return `(u_tail, u_head)` in [0..1] along the 100-ft ballistic gel stream (exits f=1127, hits wall f=1474)."""
     if f < 1127.0:
         return (0.0, 0.0)
     u_head = clamp((f - 1127.0) / float(EV["concrete_splash"] - EV["muzzle_ignite"]), 0.0, 1.0)
@@ -211,29 +212,29 @@ def concrete_splash_state(f: float) -> dict[str, float]:
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-# Genuine dynamic progression across f=72 -> 210 (3/4 pack) -> 420 (N2+gauge push-in) -> 620 (zero-O2 seal) -> 840 (gel macro) -> 1040 (barrel surge) -> 1170 (nozzle+arc) -> 1520 (concrete splash)
+# Dynamic progression: 72 (f/5.4 valve macro) -> 210 (left-3/4 pack) -> 420 (right-3/4 push-in, subtitle-clear) -> 620 -> 840 -> 1040 -> 1170 -> 1520
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1.0,    ( 0.08, -0.82, 1.24), ( 0.12,  0.00, 1.23), 54.0, 4.0,  0.8),
-    (72.0,   ( 0.04, -0.86, 1.25), ( 0.12,  0.00, 1.22), 52.0, 4.0,  0.4),
-    (155.0,  (-0.52, -1.78, 1.38), (-0.36,  0.00, 1.32), 44.0, 4.2, -0.4),
-    (210.0,  (-0.94, -1.96, 1.44), (-0.61,  0.00, 1.36), 44.0, 4.5, -0.9),
-    (270.0,  (-0.82, -1.86, 1.44), (-0.64,  0.00, 1.30), 44.0, 4.6, -0.9),
-    (420.0,  (-0.66, -1.28, 1.48), (-0.66,  0.00, 1.44), 54.0, 5.2, -0.6),
-    (520.0,  (-0.76, -1.32, 1.46), (-0.76,  0.00, 1.40), 50.0, 5.2, -0.3),
-    (620.0,  (-1.04, -1.04, 1.48), (-0.81,  0.00, 1.52), 56.0, 5.0,  0.8),
-    (730.0,  (-0.96, -0.88, 1.44), (-0.825, 0.00, 1.30), 64.0, 5.8,  0.5),
-    (840.0,  (-0.92, -0.82, 1.48), (-0.825, 0.00, 1.28), 68.0, 6.3,  0.3),
-    (960.0,  ( 0.08, -0.92, 1.36), ( 0.22,  0.00, 1.26), 50.0, 4.4,  0.8),
-    (1040.0, ( 0.24, -0.82, 1.38), ( 0.54,  0.00, 1.26), 48.0, 4.4,  1.2),
-    (1110.0, ( 1.08, -1.58, 1.28), ( 0.96,  0.00, 1.29), 42.0, 4.4,  1.0),
-    (1170.0, ( 1.42, -1.65, 1.28), ( 1.02,  0.00, 1.32), 40.0, 4.4,  1.2),
-    (1245.0, ( 2.25, -4.10, 1.62), ( 2.85,  0.00, 1.54), 38.0, 4.6,  1.0),
-    (1320.0, ( 8.80, -11.50, 2.55), (10.80, 0.05, 2.75), 38.0, 4.8,  0.6),
-    (1395.0, (17.50, -13.20, 2.90), (18.80, 0.14, 3.10), 40.0, 5.0,  0.0),
-    (1476.0, (27.60, -4.40, 1.68), (31.34,  0.00, 1.45), 46.0, 4.4, -0.8),
-    (1520.0, (27.95, -3.75, 1.58), (31.34,  0.00, 1.40), 46.0, 4.2, -0.6),
-    (1590.0, (28.15, -3.55, 1.54), (31.34,  0.00, 1.36), 48.0, 4.2, -0.3),
-    (1680.0, (28.25, -3.45, 1.52), (31.34,  0.00, 1.34), 48.0, 4.2,  0.0),
+    (1.0,    (-0.04, -0.76, 1.28), ( 0.125, 0.004, 1.250), 54.0, 5.2,  1.0),
+    (72.0,   (-0.04, -0.78, 1.28), ( 0.125, 0.004, 1.250), 54.0, 5.4,  0.6),
+    (155.0,  (-0.52, -1.78, 1.38), (-0.36,  0.00, 1.32), 44.0, 4.4, -0.4),
+    (210.0,  (-0.90, -1.96, 1.44), (-0.61,  0.00, 1.36), 44.0, 4.6, -0.9),
+    (270.0,  (-0.74, -1.82, 1.42), (-0.62,  0.00, 1.32), 45.0, 4.8, -1.1),
+    (420.0,  (-0.28, -1.68, 1.35), (-0.63,  0.00, 1.24), 46.5, 5.2, -1.5),
+    (520.0,  (-0.68, -1.32, 1.44), (-0.75,  0.00, 1.38), 50.0, 5.2, -0.4),
+    (620.0,  (-1.04, -1.04, 1.48), (-0.81,  0.00, 1.52), 56.0, 5.4,  0.8),
+    (730.0,  (-0.96, -0.88, 1.44), (-0.825, 0.00, 1.32), 64.0, 5.8,  0.5),
+    (840.0,  (-0.92, -0.82, 1.46), (-0.820, 0.00, 1.28), 66.0, 6.3,  0.3),
+    (960.0,  ( 0.18, -0.82, 1.40), ( 0.24,  0.00, 1.26), 46.0, 4.8,  4.0),
+    (1040.0, ( 0.84, -0.60, 1.48), ( 0.48,  0.00, 1.26), 38.0, 4.8, 11.5),
+    (1110.0, ( 1.46, -1.52, 1.24), ( 1.12,  0.00, 1.26), 36.0, 4.6, -1.5),
+    (1170.0, ( 1.74, -1.86, 1.18), ( 1.32,  0.00, 1.24), 34.0, 4.6, -2.5),
+    (1245.0, ( 2.55, -3.45, 1.42), ( 2.85,  0.00, 1.25), 38.0, 4.6, -4.0),
+    (1320.0, ( 8.80, -9.80, 1.68), (10.80,  0.04, 1.24), 40.0, 4.8,  0.5),
+    (1395.0, (17.50, -10.50, 1.66), (18.80, 0.09, 1.20), 42.0, 5.0,  0.0),
+    (1476.0, (27.60, -4.35, 1.38), (31.34,  0.00, 1.14), 46.0, 4.4, -0.8),
+    (1520.0, (27.95, -3.70, 1.30), (31.34,  0.00, 1.08), 46.0, 4.4, -0.6),
+    (1590.0, (28.15, -3.50, 1.28), (31.34,  0.00, 1.05), 48.0, 4.4, -0.3),
+    (1680.0, (28.25, -3.40, 1.26), (31.34,  0.00, 1.04), 48.0, 4.4,  0.0),
 )
 
 
@@ -265,7 +266,7 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     if f <= 310.0:
         return ((-0.92, -0.12, 1.05), (-0.31, 0.12, 1.66))
     if f <= 520.0:
-        return ((-0.91, -0.10, 1.30), (-0.48, 0.10, 1.66))
+        return ((-0.92, -0.10, 1.05), (-0.33, 0.10, 1.66))
     if f <= 714.0:
         return ((-0.92, -0.10, 1.36), (-0.68, 0.10, 1.66))
     if f <= 885.0:
@@ -276,9 +277,9 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         gx = barrel_gel_front_x(f)
         return ((max(0.06, gx - 0.24), -0.07, 1.16), (min(0.96, gx + 0.22), 0.07, 1.36))
     if f <= 1278.0:
-        return ((0.56, -0.22, 1.12), (1.82, 0.22, 1.62))
+        return ((0.76, -0.22, 1.08), (1.72, 0.22, 1.48))
     if f <= 1465.0:
         _, uh = gel_jet_progress(f)
         px, py, pz = gel_arc_point(max(0.15, uh - 0.08))
         return ((px - 1.60, py - 0.50, pz - 0.70), (px + 1.60, py + 0.50, pz + 0.70))
-    return ((30.92, -0.78, 0.74), (31.42, 0.78, 2.15))
+    return ((30.92, -0.78, 0.45), (31.42, 0.78, 1.82))

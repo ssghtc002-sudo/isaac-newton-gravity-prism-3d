@@ -31,13 +31,13 @@ import hero_flame_wand  # noqa: E402
 import studio_compositor  # noqa: E402
 
 
-def _make_empty(name: str, loc: tuple[float, float, float], col: Any) -> Any:
+def _make_empty(name: str, loc: tuple[float, float, float], col: Any, keep_eval: bool = False) -> Any:
     obj = bpy.data.objects.new(name, None)
     obj.empty_display_type = "PLAIN_AXES"
     obj.empty_display_size = 0.04
     obj.location = loc
-    obj.hide_render = True
-    obj.hide_viewport = True
+    obj.hide_render = not keep_eval
+    obj.hide_viewport = not keep_eval
     col.objects.link(obj)
     return obj
 
@@ -49,7 +49,7 @@ def _create_local_roots(col: Any) -> dict[str, Any]:
         "tank": _make_empty("Root_Tank", C.TANK_L_POS, col),
         "wand": _make_empty("Root_Wand", (0.0, 0.0, 0.0), col),
         "vfx": _make_empty("Root_VFX", (0.0, 0.0, 0.0), col),
-        "wall": _make_empty("Root_Wall", (C.WALL_X, 0.0, C.WALL_HIT_Z), col),
+        "wall": _make_empty("Root_Wall", (C.WALL_X, 0.0, C.WALL_HIT_Z), col, keep_eval=True),
         "env": _make_empty("Root_Env", (0.0, 0.0, 0.0), col),
     }
 
@@ -64,21 +64,21 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.45,
+        shutter=0.55,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
         exposure=0.0,
     )
     scene.render.use_motion_blur = True
-    scene.render.motion_blur_shutter = 0.45
+    scene.render.motion_blur_shutter = 0.55
     scene.render.use_persistent_data = True
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1":
         scene.render.image_settings.compression = 0
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
-    scene.cycles.transparent_max_bounces = 24
-    scene.cycles.transmission_bounces = 10
-    scene.cycles.glossy_bounces = 6
+    scene.cycles.transparent_max_bounces = 28
+    scene.cycles.transmission_bounces = 16
+    scene.cycles.glossy_bounces = 8
     scene.cycles.volume_bounces = 0
 
     studio_compositor.setup_agx_compositor(

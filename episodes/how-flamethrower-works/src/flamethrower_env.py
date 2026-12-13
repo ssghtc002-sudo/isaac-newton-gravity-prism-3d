@@ -43,12 +43,23 @@ def _setup_world() -> Any:
     nt = world.node_tree
     env_n = next((n for n in nt.nodes if n.type == "TEX_ENVIRONMENT"), None)
     bg_n = next((n for n in nt.nodes if n.type == "BACKGROUND"), None)
+    out_n = next((n for n in nt.nodes if n.type == "OUTPUT_WORLD"), None)
     if env_n is not None and bg_n is not None:
         mx = nt.nodes.new("ShaderNodeMix")
-        mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.68
-        mx.inputs[7].default_value = (0.42, 0.54, 0.88, 1.0)
+        mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.65
+        mx.inputs[7].default_value = (0.44, 0.56, 0.88, 1.0)
         nt.links.new(env_n.outputs["Color"], mx.inputs[6])
         nt.links.new(mx.outputs[2], bg_n.inputs["Color"])
+        if out_n is not None:
+            lp = nt.nodes.new("ShaderNodeLightPath")
+            bg_gl = nt.nodes.new("ShaderNodeBackground")
+            bg_gl.inputs["Strength"].default_value = 1.05
+            nt.links.new(env_n.outputs["Color"], bg_gl.inputs["Color"])
+            msh = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(lp.outputs["Is Glossy Ray"], msh.inputs["Fac"])
+            nt.links.new(bg_n.outputs["Background"], msh.inputs[1])
+            nt.links.new(bg_gl.outputs["Background"], msh.inputs[2])
+            nt.links.new(msh.outputs["Shader"], out_n.inputs["Surface"])
     return world
 
 
@@ -276,10 +287,12 @@ def _create_sun_light(col: Any, name: str, energy: float, color: tuple[float, fl
     col.objects.link(obj); return obj
 
 
-def _create_fire_point(col: Any, name: str, loc: tuple[float, float, float], radius: float, color: tuple[float, float, float], spec_fac: float = 1.0) -> Any:
+def _create_fire_point(col: Any, name: str, loc: tuple[float, float, float], radius: float, color: tuple[float, float, float], spec_fac: float = 1.0, hide_glossy: bool = False) -> Any:
     ld = bpy.data.lights.new(name, type="POINT"); ld.energy, ld.color, ld.shadow_soft_size = 0.0, color, float(radius)
     if hasattr(ld, "specular_factor"): ld.specular_factor = float(spec_fac)
-    obj = bpy.data.objects.new(name, ld); obj.location = Vector(loc); col.objects.link(obj); return obj
+    obj = bpy.data.objects.new(name, ld); obj.location = Vector(loc)
+    if hide_glossy and hasattr(obj, "visible_glossy"): obj.visible_glossy = False
+    col.objects.link(obj); return obj
 
 
 def _animate_fire_practicals(muzzle_pt: Any, arc_pt: Any, splash_pt: Any) -> None:
@@ -288,45 +301,46 @@ def _animate_fire_practicals(muzzle_pt: Any, arc_pt: Any, splash_pt: Any) -> Non
             pt.data.energy = 0.0; pt.data.keyframe_insert(data_path="energy", frame=f)
     for f in range(1100, 1665, 5):
         fl, jet = C.flare_ignition_intensity(f), C.smoothstep(1124.0, 1142.0, f) * (1.0 - C.smoothstep(1595.0, 1648.0, f))
-        muzzle_pt.data.energy = 115.0 * fl + 420.0 * jet * (0.86 + 0.14 * math.sin(f * 0.77))
+        muzzle_pt.data.energy = 52.0 * fl + 165.0 * jet * (0.86 + 0.14 * math.sin(f * 0.77))
         muzzle_pt.data.keyframe_insert(data_path="energy", frame=f)
     for f in range(1180, 1660, 10):
         ut, uh = C.gel_jet_progress(f)
         px, py, pz = C.gel_arc_point(C.clamp(0.5 * (ut + uh), 0.04, 0.96))
         arc_pt.location = Vector((px, py - 0.65, pz + 0.25)); arc_pt.keyframe_insert(data_path="location", frame=f)
-        arc_pt.data.energy = 2400.0 * C.smoothstep(0.04, 0.25, max(0.0, uh - ut)) * (0.88 + 0.12 * math.sin(f * 0.63))
+        arc_pt.data.energy = 1600.0 * C.smoothstep(0.04, 0.25, max(0.0, uh - ut)) * (0.88 + 0.12 * math.sin(f * 0.63))
         arc_pt.data.keyframe_insert(data_path="energy", frame=f)
     for f in range(1474, C.TOTAL_FRAMES + 1, 6):
         burn = C.concrete_splash_state(f)["burn_intensity"]
-        splash_pt.data.energy = 220.0 * burn * (0.88 + 0.12 * math.cos(f * 0.58))
+        splash_pt.data.energy = 135.0 * burn * (0.88 + 0.12 * math.cos(f * 0.58))
         splash_pt.data.keyframe_insert(data_path="energy", frame=f)
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Warm-Earth Dusk Proving Range: 4K HDRI, grazing twilight sun, concrete monolith, side barriers & box-section stands."""
+    """Assemble Warm-Earth Dusk Proving Range: 4K HDRI, grazing sun, concrete monolith, side barriers & lifted lighting."""
     world = _setup_world()
     env_root = (local_roots or {}).get("env") or (local_roots or {}).get("hero")
     terrain = _build_terrain_mesh(col, _ensure_ground_material(mats, env_root))
     bunker_wall, props, bollards = _stage_bunker_target_wall(col, mats or {}), _stage_range_props(col, mats or {}), _build_range_bollards(col, mats or {})
 
-    fire_amber = (1.0, 0.36, 0.012)
-    muzzle_pt = _create_fire_point(col, "Light_Muzzle_Flare_2200K", (1.06, -0.28, 1.32), 0.24, fire_amber, spec_fac=1.15)
-    arc_pt = _create_fire_point(col, "Light_Arc_MidFlight_2200K", (8.0, -0.65, 2.80), 0.72, fire_amber, spec_fac=1.05)
-    splash_pt = _create_fire_point(col, "Light_Splash_Burn_2200K", (C.WALL_X - 1.25, -0.36, C.WALL_HIT_Z + 0.12), 0.22, fire_amber, spec_fac=0.35)
+    fire_amber = (1.0, 0.40, 0.012)
+    muzzle_pt = _create_fire_point(col, "Light_Muzzle_Flare_2200K", (1.08, -0.34, 1.32), 0.22, fire_amber, spec_fac=0.95)
+    arc_pt = _create_fire_point(col, "Light_Arc_MidFlight_2200K", (8.0, -0.65, 1.50), 0.72, fire_amber, spec_fac=0.40, hide_glossy=True)
+    splash_pt = _create_fire_point(col, "Light_Splash_Burn_2200K", (C.WALL_X - 0.34, -0.18, C.WALL_HIT_Z + 0.24), 0.28, (1.0, 0.34, 0.04), spec_fac=0.0, hide_glossy=True)
     _animate_fire_practicals(muzzle_pt, arc_pt, splash_pt)
 
     lights: dict[str, Any] = {
-        "twilight_sun": _create_sun_light(col, "Light_Dusk_TwilightSun", 1.45, (1.0, 0.64, 0.36), 11.0, -48.0, 1.1),
-        "dusk_sky_rim": _create_area_light(col, "Light_Dusk_SkyRim", (-0.15, 2.10, 3.00), (-0.15, 0.0, 1.30), 84.0, (0.52, 0.72, 1.0), 2.40, 108.0, 0.42, True),
-        "wand_rim": _create_area_light(col, "Light_Wand_TwilightRim", (0.58, -1.55, 1.92), (0.48, 0.0, 1.26), 88.0, (0.78, 0.86, 1.0), 1.25, 68.0, 0.55, True),
-        "barrel_key": _create_area_light(col, "Light_Barrel_SteelKey", (0.66, -1.02, 1.66), (0.65, 0.0, 1.26), 74.0, (0.74, 0.84, 1.0), 0.85, 62.0, 0.65, True),
-        "range_flood": _create_area_light(col, "Light_Range_Flood", (-1.95, -2.55, 2.85), (-0.30, 0.0, 1.34), 48.0, (1.0, 0.78, 0.54), 1.65, 96.0, 0.30, True),
-        "cutaway_fill": _create_area_light(col, "Light_Cutaway_Interior", (-0.50, -1.35, 1.48), (-0.42, -0.04, 1.32), 26.0, (1.0, 0.90, 0.78), 0.90, 84.0, 0.25, True),
-        "gel_backlight": _create_area_light(col, "Light_Gel_Backlight", (-0.82, 0.22, 1.32), (-0.82, -0.05, 1.32), 26.0, (1.0, 0.46, 0.04), 0.24, 70.0, 0.20, True),
-        "bunker_rim": _create_area_light(col, "Light_Bunker_TwilightRim", (28.50, 3.20, 5.20), (C.WALL_X, 0.0, 1.60), 96.0, (0.56, 0.72, 0.96), 3.40, 110.0, 0.36, True),
+        "twilight_sun": _create_sun_light(col, "Light_Dusk_TwilightSun", 1.55, (1.0, 0.68, 0.40), 12.0, -46.0, 1.1),
+        "dusk_sky_rim": _create_area_light(col, "Light_Dusk_SkyRim", (-0.15, 2.10, 3.00), (-0.15, 0.0, 1.30), 76.0, (0.58, 0.76, 1.0), 1.80, 102.0, 0.55, False),
+        "wand_rim": _create_area_light(col, "Light_Wand_TwilightRim", (0.52, -1.42, 1.96), (0.36, 0.0, 1.26), 62.0, (0.86, 0.90, 1.0), 0.55, 62.0, 0.78, False),
+        "barrel_key": _create_area_light(col, "Light_Barrel_SteelKey", (0.64, -1.04, 1.68), (0.56, 0.0, 1.26), 52.0, (0.88, 0.92, 1.0), 0.45, 58.0, 0.80, False),
+        "range_flood": _create_area_light(col, "Light_Range_Flood", (-1.95, -2.55, 2.85), (-0.30, 0.0, 1.34), 46.0, (1.0, 0.82, 0.60), 1.65, 96.0, 0.35, True),
+        "cutaway_fill": _create_area_light(col, "Light_Cutaway_Interior", (-0.50, -1.35, 1.48), (-0.48, -0.04, 1.32), 18.0, (1.0, 0.90, 0.76), 0.85, 80.0, 0.28, True),
+        "ground_bounce": _create_area_light(col, "Light_Ground_Bounce", (-0.45, -1.60, 0.38), (-0.45, 0.0, 0.96), 30.0, (0.86, 0.72, 0.56), 1.80, 110.0, 0.25, True),
+        "gel_backlight": _create_area_light(col, "Light_Gel_Backlight", (-0.96, 0.14, 1.42), (-0.825, 0.0, 1.24), 22.0, (1.0, 0.62, 0.14), 0.22, 62.0, 0.40, True),
+        "bunker_rim": _create_area_light(col, "Light_Bunker_TwilightRim", (28.50, 3.20, 5.20), (C.WALL_X, 0.0, 1.40), 108.0, (0.56, 0.72, 0.96), 3.40, 110.0, 0.0, True),
         "muzzle_fire": muzzle_pt, "arc_fire": arc_pt, "splash_fire": splash_pt,
     }
-    print(f"[Env] Warm-Earth Dusk Range ready: 4K HDRI + GrazingSun + concrete monolith + {len(props['barriers'])} side barriers + {len(lights)} lights", flush=True)
+    print(f"[Env] Warm-Earth Dusk Range ready: 4K HDRI + GlossyBoost + GrazingSun + GroundBounce + {len(lights)} lights", flush=True)
     return {
         "world": world, "terrain": terrain, "bunker_wall": bunker_wall, "barriers": props["barriers"],
         "tanks_cart": None, "tripods": props["tripods"], "bollards": bollards, "lights": lights, "ground_z": GROUND_Z,

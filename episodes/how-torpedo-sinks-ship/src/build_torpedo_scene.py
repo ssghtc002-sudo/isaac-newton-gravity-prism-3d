@@ -92,6 +92,9 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.transparent_max_bounces = 24
     scene.cycles.transmission_bounces = 10
     scene.cycles.glossy_bounces = 6
+    scene.cycles.volume_bounces = 1
+    scene.cycles.volume_step_rate = 2.6
+    scene.cycles.volume_max_steps = 48
 
     studio_compositor.setup_agx_compositor(
         mode="action",
@@ -167,17 +170,17 @@ def _print_dry_run_telemetry(built: dict[str, Any]) -> int:
     pre_det_open = C.nose_cutaway_open(float(C.EV["warhead_detonate"] - 1))
     assert pre_det_open == 0.0, f"Nose cutaway not sealed before detonation: {pre_det_open}"
     for lname in ("Light_B1_Macro_Key", "Light_B1_Macro_Rim", "Light_Ship_Top_Caustic",
-                  "Light_Ship_Abyssal_Rim", "KeelBay_SteelRim_Light", "Torpedo_FuseBay_SpecKey"):
+                  "Light_Ship_Abyssal_Rim", "KeelBay_SteelRim_Light", "Light_Detonation_Blast"):
         lo = bpy.data.objects.get(lname)
-        assert lo is not None and lo.visible_glossy, f"Glossy light disabled or missing: {lname}"
-    blast_lo = bpy.data.objects.get("Light_Detonation_Blast")
-    assert blast_lo is not None and not blast_lo.visible_glossy, "Light_Detonation_Blast must have visible_glossy=False"
+        assert lo is not None and not lo.visible_glossy, f"Large AREA/blast light must have visible_glossy=False: {lname}"
+    spec_lo = bpy.data.objects.get("Torpedo_FuseBay_SpecKey")
+    assert spec_lo is not None and spec_lo.visible_glossy, "Torpedo_FuseBay_SpecKey must have visible_glossy=True"
 
     print(
         f"=== DRY-RUN TELEMETRY | objs={len(bpy.data.objects)} | mats={len(built['materials'])} "
         f"| transparent_bounces={scene.cycles.transparent_max_bounces} | comp_dev={scene.render.compositor_device} "
         f"| motion_blur={scene.render.use_motion_blur} | brand='{torp['brand'].data.body}' "
-        f"| pre_det_cutaway={pre_det_open:.1f} | glossy_lights=6/6 | blast_glossy=False ===",
+        f"| pre_det_cutaway={pre_det_open:.1f} | large_area_glossy=False | fuse_spec=True ===",
         flush=True,
     )
     collisions: list[str] = []

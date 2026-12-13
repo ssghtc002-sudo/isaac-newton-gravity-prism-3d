@@ -123,11 +123,11 @@ def build_precision_gauge(col: Any, mats: dict[str, Any], gauge_glb: Any | None,
 
 
 def build_n2_streamlines(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """Build 3 nested soft volumetric tubular/conical N2 mist shells + 3 downward pressure-wave shimmer rings."""
+    """Build 3 nested wispy flaring N2 vapor plumes + 3 soft pressure-wave rings staying cleanly above gel meniscus."""
     items: list[Any] = []
     tx, ty, _ = C.TANK_L_POS
-    z_top = C.TANK_TOP_Z - 0.068
-    for idx, (r0, r1, seed) in enumerate(((0.011, 0.036, 0.4), (0.015, 0.052, 2.1), (0.018, 0.064, 4.3))):
+    z_top = C.TANK_TOP_Z - 0.070
+    for idx, (r0, r1, seed) in enumerate(((0.009, 0.032, 0.4), (0.013, 0.048, 2.1), (0.016, 0.060, 4.3))):
         mesh = bpy.data.meshes.new(f"Pack_N2MistShell_{idx:02d}")
         mesh.materials.append(mats["nitrogen_flow"])
         bm, rings, segs = bmesh.new(), 22, 32
@@ -135,12 +135,12 @@ def build_n2_streamlines(col: Any, mats: dict[str, Any], parent: Any) -> list[An
         grid = []
         for ri in range(rings + 1):
             u = ri / float(rings)
-            r_u = r0 + (r1 - r0) * (u ** 0.72)
+            flare = (r0 + (r1 - r0) * (u ** 0.65)) * (1.0 - 0.14 * (u ** 3.0))
             row = []
             for s in range(segs):
                 ang = math.tau * s / float(segs)
-                billow = 1.0 + 0.14 * math.sin(ang * 3.0 + u * 8.5 + seed) + 0.08 * math.cos(ang * 5.0 - u * 11.0 + seed)
-                row.append(bm.verts.new((r_u * billow * math.cos(ang), r_u * billow * math.sin(ang), -0.165 * u)))
+                billow = 1.0 + 0.12 * math.sin(ang * 3.0 + u * 8.0 + seed) + 0.07 * math.cos(ang * 5.0 - u * 10.5 + seed)
+                row.append(bm.verts.new((flare * billow * math.cos(ang), flare * billow * math.sin(ang), -0.150 * u)))
             grid.append(row)
         for ri in range(rings):
             u0, u1 = ri / float(rings), (ri + 1) / float(rings)
@@ -152,156 +152,97 @@ def build_n2_streamlines(col: Any, mats: dict[str, Any], parent: Any) -> list[An
         bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(mesh); bm.free(); _smooth(mesh)
         obj = _link(col, bpy.data.objects.new(f"Pack_N2MistShell_{idx:02d}", mesh), parent)
         obj.location, obj.visible_shadow = (tx, ty, z_top), False
+        for _vis in ("visible_diffuse", "visible_glossy"):
+            if hasattr(obj, _vis):
+                setattr(obj, _vis, False)
         SA.keyframe_visibility(obj, [(C.EV["nitrogen_valve_open"], C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
         for fi in sorted(set(range(346, C.TOTAL_FRAMES + 1, 8)) | {348, 377, 420, 462, 620, 840, C.TOTAL_FRAMES}):
-            span = max(0.05, z_top - (C.tank_gel_level_z(float(fi)) - 0.008))
-            pulse = 0.94 + 0.08 * math.sin(fi * 0.18 + idx * 1.4)
-            obj.scale = (pulse, pulse, span / 0.165); obj.rotation_euler = (0.0, 0.0, fi * 0.025 * (1 if idx % 2 == 0 else -1))
+            span = max(0.04, z_top - (C.tank_gel_level_z(float(fi)) + 0.014))
+            pulse = 0.94 + 0.06 * math.sin(fi * 0.18 + idx * 1.4)
+            obj.scale = (pulse, pulse, span / 0.150); obj.rotation_euler = (0.0, 0.0, fi * 0.025 * (1 if idx % 2 == 0 else -1))
             obj.keyframe_insert("scale", frame=fi); obj.keyframe_insert("rotation_euler", frame=fi)
         items.append(obj)
-
-    for w_idx in range(3):
-        rm = bpy.data.meshes.new(f"Pack_N2WaveRing_{w_idx:02d}"); rm.materials.append(mats["nitrogen_flow"])
-        bm, segs = bmesh.new(), 36
-        uv_layer = bm.loops.layers.uv.new("UVMap")
-        r_in, r_out, h_w = 0.016, 0.062, 0.018
-        ring_a = [bm.verts.new((r_in * math.cos(math.tau * s / segs), r_in * math.sin(math.tau * s / segs), h_w * 0.5)) for s in range(segs)]
-        ring_b = [bm.verts.new((r_out * math.cos(math.tau * s / segs), r_out * math.sin(math.tau * s / segs), -h_w * 0.5)) for s in range(segs)]
-        for s in range(segs):
-            sn = (s + 1) % segs
-            f = bm.faces.new((ring_a[s], ring_a[sn], ring_b[sn], ring_b[s]))
-            for lp, uv in zip(f.loops, ((s / segs, 0.15), (sn / segs, 0.15), (sn / segs, 0.85), (s / segs, 0.85))):
-                lp[uv_layer].uv = uv
-        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(rm); bm.free(); _smooth(rm)
-        wobj = _link(col, bpy.data.objects.new(f"Pack_N2WaveRing_{w_idx:02d}", rm), parent)
-        wobj.visible_shadow = False
-        SA.keyframe_visibility(wobj, [(C.EV["nitrogen_valve_open"], C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-        for fi in sorted(set(range(346, C.TOTAL_FRAMES + 1, 6)) | {348, 377, 420, 462, 620, 840, C.TOTAL_FRAMES}):
-            cyc = ((fi - 348 + w_idx * 14) % 42) / 42.0
-            gz = C.tank_gel_level_z(float(fi))
-            wobj.location = (tx, ty, C.lerp(z_top - 0.015, gz + 0.008, cyc))
-            sc_r = 0.45 + 0.55 * cyc
-            wobj.scale = (sc_r, sc_r, 0.85 + 0.30 * math.sin(math.pi * cyc))
-            wobj.keyframe_insert("location", frame=fi); wobj.keyframe_insert("scale", frame=fi)
-        items.append(wobj)
     return items
 
 
 def build_gel_meniscus_and_bubbles(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
-    """Deep undulating viscous meniscus (`dimple=-0.032`, `0.005m` waves, wall & dip-tube amber cling) & bubbles."""
+    """Build 32 subtle suspended refractive air micro-bubbles inside the watertight honey-amber gel column."""
     tx, ty, _ = C.TANK_L_POS
-    r_gel = C.TANK_R - 0.0105
-
-    mm = bpy.data.meshes.new("Pack_GelMeniscus")
-    mm.materials.append(mats["gel_fuel"])
-    bm = bmesh.new()
-    rings, segs = 22, 56
-    center = bm.verts.new((0.0, 0.0, -0.032))
-    grid = []
-    for ri in range(1, rings + 1):
-        u = ri / float(rings)
-        rr = r_gel * u
-        t_in = max(0.0, 1.0 - u * u)
-        dimple = -0.032 * (t_in ** 1.45)
-        ripple = 0.0032 * math.sin(u * 16.0) * t_in
-        wall_cling = 0.0095 * (max(0.0, (u - 0.80) / 0.20) ** 1.6) * (1.0 - max(0.0, (u - 0.95) / 0.05))
-        row = []
-        for s in range(segs):
-            ang = math.tau * s / segs
-            vx, vy = rr * math.cos(ang), rr * math.sin(ang)
-            wavy = 0.0050 * (0.62 * math.sin(ang * 2.0 + u * 7.5) + 0.38 * math.cos(ang * 3.0 - u * 11.0)) * u * t_in
-            dx_t, dy_t = vx - 0.022, vy - 0.026
-            tube_cling = 0.0115 * math.exp(-(dx_t * dx_t + dy_t * dy_t) / (0.0135 * 0.0135)) * (1.0 - u ** 4)
-            z_v = 0.0 if ri == rings else (dimple + ripple + wavy + wall_cling + tube_cling)
-            row.append(bm.verts.new((vx, vy, z_v)))
-        grid.append(row)
-    for s in range(segs):
-        sn = (s + 1) % segs
-        bm.faces.new((center, grid[0][s], grid[0][sn]))
-    for ri in range(rings - 1):
-        for s in range(segs):
-            sn = (s + 1) % segs
-            bm.faces.new((grid[ri][s], grid[ri + 1][s], grid[ri + 1][sn], grid[ri][sn]))
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bm.to_mesh(mm); bm.free(); _smooth(mm)
-    meniscus = _link(col, bpy.data.objects.new("Pack_GelMeniscus", mm), parent)
-    meniscus.visible_shadow = False
-
+    r_inner = C.TANK_R - 0.020
     bm_b = bmesh.new()
-    for i in range(20):
+    for i in range(32):
         ang = i * 2.39996
-        rad = r_gel * (0.24 + 0.58 * ((i * 37 % 100) / 100.0))
-        zf = 0.12 + 0.78 * ((i * 53 % 100) / 100.0)
-        br = 0.0015 + 0.0017 * ((i * 19 % 100) / 100.0)
+        rad = r_inner * (0.18 + 0.72 * ((i * 37 % 100) / 100.0))
+        zf = 0.08 + 0.80 * ((i * 53 % 100) / 100.0)
+        br = 0.0007 + 0.0013 * ((i * 19 % 100) / 100.0)
         bmesh.ops.create_icosphere(bm_b, subdivisions=2, radius=br,
-                                   matrix=Matrix.Translation((rad * math.cos(ang), rad * math.sin(ang) - 0.010, zf * 0.28)))
+                                   matrix=Matrix.Translation((rad * math.cos(ang), rad * math.sin(ang), zf * 0.28)))
     mb = bpy.data.meshes.new("Pack_GelBubbles")
     mb.materials.append(mats["gel_bubble"])
     bm_b.to_mesh(mb); bm_b.free(); _smooth(mb)
     bubbles = _link(col, bpy.data.objects.new("Pack_GelBubbles", mb), parent)
-    bubbles.location, bubbles.visible_shadow = (tx, ty, C.TANK_BOT_Z + 0.012), False
+    bubbles.location, bubbles.visible_shadow = (tx, ty, C.TANK_BOT_Z + 0.014), False
 
     for fi in sorted(set(range(1, C.TOTAL_FRAMES + 1, 8)) | {210, 348, 377, 420, 462, 620, 762, 840, 960, C.TOTAL_FRAMES}):
         gz = C.tank_gel_level_z(float(fi))
-        press = C.smoothstep(348.0, 440.0, float(fi))
-        dimple_z = 0.75 + 0.72 * press + 0.16 * press * math.sin(fi * 0.30)
-        meniscus.location, meniscus.scale = (tx, ty, gz), (1.0, 1.0, dimple_z)
-        meniscus.keyframe_insert("location", frame=fi); meniscus.keyframe_insert("scale", frame=fi)
-        bubbles.scale = (1.0, 1.0, max(0.18, (gz - (C.TANK_BOT_Z + 0.012)) / 0.30))
+        bubbles.scale = (1.0, 1.0, max(0.18, (gz - (C.TANK_BOT_Z + 0.024)) / 0.30))
         bubbles.keyframe_insert("scale", frame=fi)
-    return {"meniscus": meniscus, "bubbles": bubbles}
+    return {"meniscus": bubbles, "bubbles": bubbles}
 
 
 def build_zero_o2_seal(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Build machined dark retaining groove + rich emerald-teal zero-O2 gasket (`Em 2.2-2.6`, NEVER blows out white!)."""
+    """Solid CNC olive-drab retaining collar + dark Viton industrial O-ring seal (ZERO flat cyan ceiling wash!)."""
     tx, ty, _ = C.TANK_L_POS
-    z_collar = C.TANK_TOP_Z - 0.066
+    z_collar = C.TANK_TOP_Z - 0.064
 
     bm_g = bmesh.new()
-    bmesh.ops.create_cone(bm_g, cap_ends=False, segments=48, radius1=C.TANK_R - 0.0082, radius2=C.TANK_R - 0.0082, depth=0.016,
-                          matrix=Matrix.Translation((tx, ty, z_collar + 0.005)))
+    bmesh.ops.create_cone(bm_g, cap_ends=False, segments=48, radius1=C.TANK_R - 0.0086, radius2=C.TANK_R - 0.0086, depth=0.014,
+                          matrix=Matrix.Translation((tx, ty, z_collar + 0.004)))
     mg = bpy.data.meshes.new("Pack_ZeroO2Groove")
-    mg.materials.append(mats.get("tactical_grip") or mats["wand_gunmetal"])
+    mg.materials.append(mats["oiled_bore"])
     bm_g.to_mesh(mg); bm_g.free(); _smooth(mg)
     _link(col, bpy.data.objects.new("Pack_ZeroO2Groove", mg), parent)
 
     bm = bmesh.new()
     su, sv = 48, 16
-    for r_maj, r_min, z_off in ((C.TANK_R - 0.0110, 0.0044, 0.0), (C.TANK_R - 0.0125, 0.0032, 0.018)):
-        grid = []
-        for iu in range(su):
-            au = math.tau * (iu / float(su))
-            row = []
-            for iv in range(sv):
-                av = math.tau * (iv / float(sv))
-                rr = r_maj + r_min * math.cos(av)
-                row.append(bm.verts.new((tx + rr * math.cos(au), ty + rr * math.sin(au), z_collar + z_off + r_min * math.sin(av))))
-            grid.append(row)
-        for iu in range(su):
-            inext = (iu + 1) % su
-            for iv in range(sv):
-                ivn = (iv + 1) % sv
-                bm.faces.new((grid[iu][iv], grid[inext][iv], grid[inext][ivn], grid[iu][ivn]))
+    r_maj, r_min = C.TANK_R - 0.0112, 0.0036
+    grid = []
+    for iu in range(su):
+        au = math.tau * (iu / float(su))
+        row = []
+        for iv in range(sv):
+            av = math.tau * (iv / float(sv))
+            rr = r_maj + r_min * math.cos(av)
+            row.append(bm.verts.new((tx + rr * math.cos(au), ty + rr * math.sin(au), z_collar + 0.004 + r_min * math.sin(av))))
+        grid.append(row)
+    for iu in range(su):
+        inext = (iu + 1) % su
+        for iv in range(sv):
+            ivn = (iv + 1) % sv
+            bm.faces.new((grid[iu][iv], grid[inext][iv], grid[inext][ivn], grid[iu][ivn]))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     ms = bpy.data.meshes.new("Pack_ZeroO2SealRing")
     ms.materials.append(mats["zero_o2_seal"])
     bm.to_mesh(ms); bm.free(); _smooth(ms)
     seal = _link(col, bpy.data.objects.new("Pack_ZeroO2SealRing", ms), parent)
+    for _vis in ("visible_diffuse", "visible_glossy"):
+        if hasattr(seal, _vis):
+            setattr(seal, _vis, False)
 
     val_node = mats["zero_o2_seal"].node_tree.nodes.get("Seal_Glow")
     if val_node is not None:
-        for fi in sorted(set(range(1, C.TOTAL_FRAMES + 1, 16)) | set(range(530, 730, 6)) | {588, 620, 668, C.TOTAL_FRAMES}):
-            val_node.outputs[0].default_value = 0.16 + 2.38 * C.zero_o2_seal_glow(float(fi))
+        for fi in sorted(set(range(1, C.TOTAL_FRAMES + 1, 16)) | set(range(530, 730, 6)) | {210, 420, 588, 620, 668, C.TOTAL_FRAMES}):
+            val_node.outputs[0].default_value = 0.08 * C.zero_o2_seal_glow(float(fi))
             val_node.outputs[0].keyframe_insert("default_value", frame=fi)
     return seal
 
 
 def build_curved_brand_plate(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Mount ultra-matte parkerized black `"GOYAL S MO M2"` plate BETWEEN retention straps (`Z=1.350`)."""
+    """Mount ultra-matte charcoal `"GOYAL S MO"` plate cleanly centered on TANK_R (`|NDC X| <= 0.82` unclipped!)."""
     rx, ry, _ = C.TANK_R_POS
     bz = C.BRAND_POS[2]
     r_in, r_out, half_h = C.TANK_R + 0.0002, C.TANK_R + 0.0016, 0.0165
-    a0, a1, segs = math.radians(-136.0), math.radians(-44.0), 26
+    a0, a1, segs = math.radians(-132.0), math.radians(-48.0), 26
     bm = bmesh.new()
     go_b, go_t, gi_b, gi_t = [], [], [], []
     for i in range(segs + 1):
@@ -320,12 +261,12 @@ def build_curved_brand_plate(col: Any, mats: dict[str, Any], parent: Any) -> Any
     bm.faces.new((go_b[segs], gi_b[segs], gi_t[segs], go_t[segs]))
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     pm = bpy.data.meshes.new("Pack_BrandPlate")
-    pm.materials.append(_solid_mat("Mat_FT_BrandPlate_MatteBlack", (0.012, 0.013, 0.015, 1.0), rough=0.78, metallic=0.15, spec=0.18))
+    pm.materials.append(_solid_mat("Mat_FT_BrandPlate_MatteBlack", (0.015, 0.016, 0.018, 1.0), rough=0.84, metallic=0.12, spec=0.10))
     bm.to_mesh(pm); bm.free(); _smooth(pm)
     plate_obj = _link(col, bpy.data.objects.new("Pack_BrandPlate", pm), parent)
 
     fc = bpy.data.curves.new("Pack_BrandText_Curve", type="FONT")
-    fc.body, fc.size, fc.space_character = C.BRAND_MARK, 0.0130, 1.06
+    fc.body, fc.size, fc.space_character = C.BRAND_MARK, 0.0142, 1.06
     fc.align_x, fc.align_y, fc.extrude = "CENTER", "CENTER", 0.0
     fc.materials.append(mats["stencil_brand"])
     obj = bpy.data.objects.new("Pack_BrandText_3D", fc)

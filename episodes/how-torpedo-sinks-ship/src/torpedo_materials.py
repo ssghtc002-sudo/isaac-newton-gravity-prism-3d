@@ -232,46 +232,26 @@ def _build_subsea_backdrop(root: Any) -> bpy.types.Material:
     return mat
 
 
-def _build_gold_highlight(root: Any) -> bpy.types.Material:
-    """Diegetic pre-snap molten-amber structural yield stress band at X=0 (smooth transparent falloff, zero rectangular seams)."""
-    mat, nt, out = MV.new_mat("Mat_Diegetic_GoldHighlight")
-    stress_v = nt.nodes.new("ShaderNodeValue"); stress_v.name = "StressGlowFactor"; stress_v.outputs[0].default_value = 0.0
-    vec = MV.obj_vec(nt, None)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(vec, sep.inputs["Vector"])
-    xn = MV.math_n(nt, "DIVIDE", sep.outputs["X"], v1=1.85)
-    gauss = MV.math_n(nt, "EXPONENT", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", xn, xn), v1=-1.0), clamp=True)
-    crk = MV.domain_warp_noise(nt, vec, 0.55, 0.42, 1.45, detail=6.0, rough=0.66)
-    vein = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", crk, v1=2.0), v1=1.0)), clamp=True), v1=1.8, clamp=True)
-    eff = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", stress_v.outputs[0], gauss), MV.map_range(nt, vein, 0.12, 0.88, 0.38, 1.0, "SMOOTHSTEP"), clamp=True)
-    em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, eff, 0.25, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.34, 0.010, 1.0), (1.0, 0.68, 0.045, 1.0)), em.inputs["Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", eff, v1=4.4), em.inputs["Strength"])
-    MV._mix_transparent(nt, MV.map_range(nt, eff, 0.04, 0.78, 0.0, 0.92, "SMOOTHSTEP"), em.outputs["Emission"], out)
-    return mat
-
-
-def _build_charred_hull_red(root: Any) -> bpy.types.Material:
-    """Blast-scorched dark crimson naval plates with charred oil-black torn edges (zero flat origami paper!)."""
-    mat, nt, bsdf, _ = MV.new_mat("Mat_Ship_HullRedCharred", principled=True)
-    soot_n = MV.domain_warp_noise(nt, MV.obj_vec(nt, None, (0.45, 0.45, 0.45)), 1.2, 0.45, 3.6, detail=7.0, rough=0.68)
-    geom = nt.nodes.new("ShaderNodeNewGeometry")
-    edge_c = MV.map_range(nt, geom.outputs["Pointiness"], 0.515, 0.585, 0.0, 1.0, "SMOOTHSTEP")
-    char_f = MV.math_n(nt, "ADD", MV.map_range(nt, soot_n, 0.36, 0.78, 0.18, 0.88, "SMOOTHSTEP"), MV.math_n(nt, "MULTIPLY", edge_c, v1=0.65), clamp=True)
-    nt.links.new(MV.mix_n(nt, "RGBA", char_f, (0.16, 0.032, 0.022, 1.0), (0.014, 0.012, 0.013, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, char_f, 0.0, 1.0, 0.56, 0.88), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, soot_n, bsdf, 0.42, 0.004)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.24), (("Specular IOR Level",), 0.26), (("Sheen Tint",), DARK_SHEEN)))
+def _build_charred_steel(root: Any) -> bpy.types.Material:
+    """V2.5 (1740/1840): Dark charred structural steel for inner/sheared hull faces & ribs (linear ~(0.035,0.04,0.045), Met 0.85, Rough 0.55)."""
+    mat, nt, bsdf, _ = MV.new_mat("Mat_Ship_CharredSteel", principled=True)
+    soot_n = MV.domain_warp_noise(nt, MV.obj_vec(nt, root, (0.45, 0.45, 0.45)), 1.3, 0.48, 3.8, detail=7.0, rough=0.68)
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, soot_n, 0.25, 0.82, 0.0, 1.0, "SMOOTHSTEP"),
+                          (0.024, 0.028, 0.032, 1.0), (0.044, 0.050, 0.056, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, soot_n, 0.22, 0.82, 0.48, 0.62, "SMOOTHSTEP"), bsdf.inputs["Roughness"])
+    MV.add_bump(nt, soot_n, bsdf, 0.42, 0.003)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.85), (("Specular IOR Level",), 0.34), (("Anisotropic",), 0.35), (("Sheen Tint",), DARK_SHEEN)))
     return mat
 
 
 def _build_fracture_cold_edge(root: Any) -> bpy.types.Material:
-    """Sheared raw cold naval steel fracture edges (bright brushed bare steel, zero underwater molten orange)."""
+    """Sheared raw cold naval steel fracture edges (brushed bare steel, zero molten confetti)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Fracture_ColdSteel", principled=True)
     n = MV.noise(nt, MV.obj_vec(nt, root, (2.4, 2.4, 2.4)), 4.0, detail=6.0, rough=0.62).outputs["Fac"]
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n, 0.25, 0.80, 0.0, 1.0), (0.26, 0.30, 0.34, 1.0), (0.64, 0.70, 0.74, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, n, 0.20, 0.82, 0.18, 0.38), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, n, bsdf, 0.28, 0.002)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Specular IOR Level",), 0.52), (("Anisotropic",), 0.55)))
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n, 0.25, 0.80, 0.0, 1.0), (0.20, 0.24, 0.28, 1.0), (0.54, 0.60, 0.64, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, n, 0.20, 0.82, 0.22, 0.42), bsdf.inputs["Roughness"])
+    MV.add_bump(nt, n, bsdf, 0.32, 0.002)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.94), (("Specular IOR Level",), 0.48), (("Anisotropic",), 0.52)))
     return mat
 
 
@@ -285,7 +265,7 @@ def _build_stencil_brand(root: Any) -> bpy.types.Material:
 
 
 def build_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material]:
-    """Build all 15 core naval/subsea PBR materials and merge all AgX VFX materials."""
+    """Build all core naval/subsea PBR materials and merge all AgX VFX & ocean materials."""
     r_torp = MV.pick_root(local_roots, "torpedo", "hero")
     r_ship = MV.pick_root(local_roots, "ship", "hero")
     r_env = MV.pick_root(local_roots, "env", "ocean", "hero")
@@ -306,30 +286,43 @@ def build_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material
         "warhead_charge": _build_warhead_charge(r_torp),
         "hull_grey": _build_naval_metal(
             "Mat_Ship_HullGrey", r_ship, (0.14, 0.14, 0.14), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
-            tint=(0.35, 0.40, 0.45, 1.0), fallback_rgba=(0.24, 0.28, 0.32, 1.0), edge_rgba=(0.48, 0.52, 0.56, 1.0),
-            rough_rng=(0.38, 0.58), metallic=0.44, norm_str=0.52, aniso=0.28, coat_w=0.10, coat_r=0.28, ao_dist=0.85,
+            tint=(0.36, 0.41, 0.46, 1.0), fallback_rgba=(0.24, 0.28, 0.32, 1.0), edge_rgba=(0.48, 0.52, 0.56, 1.0),
+            rough_rng=(0.42, 0.62), metallic=0.38, norm_str=0.52, aniso=0.24, coat_w=0.06, coat_r=0.32, ao_dist=0.85,
             streak_scale=(0.24, 0.24, 0.04), streak_max=0.11, albedo_sat=0.06,
         ),
         "hull_boottop": _build_naval_metal(
             "Mat_Ship_HullBootTop", r_ship, (0.20, 0.20, 0.20), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
-            tint=(0.11, 0.13, 0.16, 1.0), fallback_rgba=(0.018, 0.022, 0.026, 1.0), edge_rgba=(0.12, 0.14, 0.16, 1.0),
-            rough_rng=(0.48, 0.74), metallic=0.22, norm_str=0.68, aniso=0.18, coat_w=0.10, coat_r=0.30, ao_dist=0.85,
+            tint=(0.10, 0.12, 0.14, 1.0), fallback_rgba=(0.016, 0.020, 0.024, 1.0), edge_rgba=(0.10, 0.12, 0.14, 1.0),
+            rough_rng=(0.56, 0.78), metallic=0.16, norm_str=0.66, aniso=0.14, coat_w=0.04, coat_r=0.36, ao_dist=0.85,
             streak_scale=(0.26, 0.26, 0.06), streak_max=0.22, albedo_sat=0.10,
         ),
         "hull_red_antifoul": _build_naval_metal(
             "Mat_Ship_HullRedAntifoul", r_ship, (0.22, 0.22, 0.22), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
-            tint=(0.64, 0.075, 0.052, 1.0), fallback_rgba=(0.22, 0.028, 0.020, 1.0), edge_rgba=(0.38, 0.078, 0.052, 1.0),
-            rough_rng=(0.64, 0.88), metallic=0.06, norm_str=0.62, aniso=0.08, coat_w=0.0, coat_r=0.40, ao_dist=0.85,
-            streak_scale=None, albedo_sat=0.12, spec_ior=0.20,
+            tint=(0.62, 0.072, 0.048, 1.0), fallback_rgba=(0.20, 0.026, 0.018, 1.0), edge_rgba=(0.34, 0.068, 0.046, 1.0),
+            rough_rng=(0.70, 0.80), metallic=0.02, norm_str=0.64, aniso=0.04, coat_w=0.0, coat_r=0.50, ao_dist=0.85,
+            streak_scale=None, albedo_sat=0.12, spec_ior=0.14,
         ),
-        "hull_red_charred": _build_charred_hull_red(r_ship),
+        "debris_subsea_red": _build_naval_metal(
+            "Mat_Debris_SubseaRed", r_ship, (0.24, 0.24, 0.24), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
+            tint=(0.32, 0.054, 0.052, 1.0), fallback_rgba=(0.10, 0.019, 0.020, 1.0), edge_rgba=(0.16, 0.048, 0.050, 1.0),
+            rough_rng=(0.48, 0.64), metallic=0.04, norm_str=0.64, spec_tint=(0.14, 0.28, 0.34, 1.0), aniso=0.04,
+            coat_w=0.18, coat_r=0.22, ao_dist=0.65, streak_scale=None, albedo_sat=0.14, spec_ior=0.20,
+        ),
+        "debris_subsea_grey": _build_naval_metal(
+            "Mat_Debris_SubseaGrey", r_ship, (0.16, 0.16, 0.16), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"),
+            tint=(0.16, 0.23, 0.27, 1.0), fallback_rgba=(0.10, 0.15, 0.18, 1.0), edge_rgba=(0.22, 0.29, 0.33, 1.0),
+            rough_rng=(0.36, 0.54), metallic=0.42, norm_str=0.52, spec_tint=(0.18, 0.34, 0.40, 1.0), aniso=0.22,
+            coat_w=0.20, coat_r=0.20, ao_dist=0.65, streak_scale=(0.24, 0.24, 0.04), streak_max=0.12, albedo_sat=0.08,
+        ),
+        "charred_steel": _build_charred_steel(r_ship),
+        "hull_red_charred": _build_charred_steel(r_ship),
         "keel_steel": _build_naval_metal(
             "Mat_Ship_KeelSteel", r_ship, (0.28, 0.28, 0.28), ("polyhaven", "rusty_metal_02"), ("polyhaven", "metal_plate_02"),
-            tint=(0.22, 0.24, 0.27, 1.0), fallback_rgba=(0.12, 0.13, 0.15, 1.0), edge_rgba=(0.58, 0.62, 0.66, 1.0),
-            rough_rng=(0.22, 0.44), metallic=0.92, norm_str=0.68, aniso=0.48, coat_w=0.22, coat_r=0.14, ao_dist=0.45,
+            tint=(0.22, 0.24, 0.27, 1.0), fallback_rgba=(0.12, 0.13, 0.15, 1.0), edge_rgba=(0.54, 0.58, 0.62, 1.0),
+            rough_rng=(0.24, 0.46), metallic=0.92, norm_str=0.68, aniso=0.48, coat_w=0.18, coat_r=0.16, ao_dist=0.45,
         ),
         "subsea_backdrop": _build_subsea_backdrop(r_env),
-        "gold_highlight": _build_gold_highlight(r_ship), "fracture_hot": _build_fracture_cold_edge(r_ship),
+        "fracture_hot": _build_fracture_cold_edge(r_ship),
         "stencil_brand": _build_stencil_brand(r_torp),
     }
     mats.update(MV.build_vfx_materials(local_roots))

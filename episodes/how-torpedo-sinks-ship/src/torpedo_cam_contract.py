@@ -1,7 +1,7 @@
 """torpedo_cam_contract.py — Pure-Python 9:16 camera knots & hero AABBs (zero bpy; split from torpedo_contract <=350 lines).
 
-V2.1: B1 frames unclipped Mk-48 + left 35% cavitation wake & tilts up at f=495 to lock overhead keel in top 18-22%;
-B2-B3 widen to Y=-58..-68m (24mm) to read hogging/sagging; B4 stays subsea wide crane (Z=-7.8..-9.5m, Y=-72..-86m).
+V2.2: B1 stays deep subsea macro (f=1..660); B2-B4 sit at true split-level waterline (Z=+0.72..+1.85m, Y=-62..-86m)
+so the destroyer floats accurately at Z=0 under open 4K HDRI sky while subsea cross-section shows blast/bubble/jet/snap.
 """
 from __future__ import annotations
 
@@ -18,23 +18,24 @@ _B1_KNOTS: tuple[tuple[float, tuple[float, float, float], float, float, float, f
     (660.0, ( 1.1,  -5.8, -0.80),  0.86, 28.5, 4.8, -10.5),
 )
 
-# B2-B3 knots (f=661..1554): WIDE UNDERWATER (Y=-58..-68m, 24mm) reading full hogging arch & whipping sag
+# B2-B3 knots (f=661..1554): TRUE SPLIT-LEVEL WATERLINE (Z=+0.72..+0.92m, Y=-62..-70m, 24mm)
 _B23_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (661.0,  (-3.0, -58.0, -10.4), (0.0, 0.0, -5.4), 24.5, 5.6,  0.0),
-    (785.0,  (-2.0, -58.0, -10.4), (0.0, 0.0, -5.7), 24.0, 5.6, -0.5),
-    (975.0,  ( 0.0, -64.0, -10.0), (0.0, 0.0, -5.2), 24.0, 5.6, -0.8),
-    (1290.0, ( 1.5, -62.0, -10.6), (0.0, 0.0, -6.0), 24.0, 5.6,  0.6),
-    (1440.0, ( 1.0, -68.0, -10.8), (0.0, 0.0, -6.6), 24.0, 5.6,  1.0),
-    (1554.0, (-1.0, -68.0, -10.4), (0.0, 0.0, -6.4), 24.0, 5.6,  0.6),
+    (661.0,  (-2.5, -62.0, 0.72), (0.0, 0.0, -4.4), 24.5, 5.6,  0.0),
+    (785.0,  (-1.8, -62.0, 0.74), (0.0, 0.0, -4.6), 24.0, 5.6, -0.4),
+    (975.0,  ( 0.0, -68.0, 0.86), (0.0, 0.0, -4.2), 24.0, 5.6, -0.6),
+    (1290.0, ( 1.4, -64.0, 0.78), (0.0, 0.0, -5.0), 24.0, 5.6,  0.5),
+    (1440.0, ( 1.0, -70.0, 0.82), (0.0, 0.0, -5.2), 24.0, 5.6,  0.8),
+    (1554.0, (-0.8, -70.0, 0.80), (0.0, 0.0, -5.0), 24.0, 5.6,  0.5),
 )
 
-# B4 knots (f=1555..1920): DRAMATIC SUBSEA WIDE / SPLIT-WATERLINE CRANE SHOT (Z=-7.8..-9.5m, Y=-72..-86m)
+# B4 knots (f=1555..1920): TIGHT KEEL-FRACTURE CUTAWAY PUSH-IN (f=1700) -> RISING CRANE SPLIT-HULL SINK (Z=+0.42..+1.75m)
 _B4_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    (1555.0, (-2.0, -72.0, -7.8), (0.0, 0.0, -5.6), 24.5, 5.6,  0.5),
-    (1700.0, ( 0.0, -76.0, -8.2), (0.0, 0.0, -6.3), 24.0, 5.6,  0.0),
-    (1740.0, ( 1.0, -79.0, -8.6), (0.0, 0.0, -6.9), 23.5, 5.6, -0.8),
-    (1840.0, ( 2.5, -83.0, -9.1), (0.0, 0.0, -8.0), 23.2, 5.6, -1.0),
-    (1920.0, ( 4.0, -86.0, -9.5), (0.0, 0.0, -8.8), 23.0, 5.6, -0.6),
+    (1555.0, (-1.4, -48.0, 0.56), (0.0, 0.0, -6.2), 26.8, 5.6,  0.4),
+    (1660.0, (-0.3, -39.5, 0.46), (0.0, 0.0, -7.2), 28.2, 5.6,  0.1),
+    (1700.0, ( 0.0, -37.5, 0.42), (0.0, 0.0, -7.4), 28.5, 5.6,  0.0),
+    (1740.0, ( 1.0, -68.0, 1.05), (0.0, 0.0, -5.8), 24.4, 5.6, -0.6),
+    (1840.0, ( 2.2, -76.0, 1.45), (0.0, 0.0, -6.2), 23.8, 5.6, -0.8),
+    (1920.0, ( 3.8, -82.0, 1.75), (0.0, 0.0, -6.6), 23.2, 5.6, -0.5),
 )
 
 
@@ -86,5 +87,7 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         tx, _, tz = C.torpedo_pose(f)["loc"]  # cutaway nose + magnetic flux column up to overhead keel
         return ((tx + 0.90, -0.45, tz - 0.30), (tx + 2.30, 0.45, tz + 2.10))
     if f <= 1554.0:
-        return ((-18.0, -8.5, -16.0), (18.0, 8.5, 4.0))
-    return ((-24.0, -8.5, -18.0), (24.0, 8.5, 5.0))
+        return ((-18.0, -8.5, -16.0), (18.0, 8.5, 6.0))
+    if f <= 1703.0:
+        return ((-8.5, -7.0, -14.5), (8.5, 7.0, -2.5))
+    return ((-24.0, -8.5, -18.0), (24.0, 8.5, 8.0))
