@@ -9,7 +9,7 @@
 ## 1. Visual Progress Bars (25/25 Season-2 V2 QA 100% APPROVED!)
 
 ```text
-Season-1 Native 4K (10 Guns)    [###################-----]  8/10 ( 80.0%)  +2 in AWS S3 (verify w/ fresh key)
+Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 V1 Baseline (30 Eps)   [########################] 30/30 (100.0%)  All 30 built & V1 delivered
 Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations!
 Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30/30 | <=350L=30/30 | VF=30/30 | AUD=30/30
@@ -39,8 +39,8 @@ Season-2 V2 720p24 Master MP4s  [########################] 25/25 (100.0%)  ALL 2
 | 06 | Hollow-Point Mushroom | ✅ 4K60 Verified | 116.3 MB | `renders/hollow-point-mushroom/hollow-point-mushroom_4k-hollow_4k_60fps.mp4` |
 | 07 | CornerShot Hinge | ✅ 4K60 Verified | 91.9 MB | `renders/cornershot-hinge-gun/cornershot-hinge-gun_4k-corner_4k_60fps.mp4` |
 | 08 | KRISS Vector Super V | ✅ 4K60 Verified | 122.1 MB | `renders/kriss-vector-recoil/kriss-vector-recoil_4k-vector_4k_60fps.mp4` |
-| 09 | Tracer Bullet Glow | 🟡 Check S3 | — | `renders/tracer-bullet-glow/tracer-bullet-glow_4k-tracer_4k_60fps.mp4` |
-| 10 | Glock Switch Auto | 🟡 Check S3 | — | `renders/glock-switch-auto/glock-switch-auto_4k-glock_4k_60fps.mp4` |
+| 09 | Tracer Bullet Glow | ✅ 4K60 Verified | 79.3 MB | `renders/tracer-bullet-glow/tracer-bullet-glow_4k-tracer_4k_60fps.mp4` |
+| 10 | Glock Switch Auto | ✅ 4K60 Verified | 62.7 MB | `renders/glock-switch-auto/glock-switch-auto_4k-glock_4k_60fps.mp4` |
 
 ---
 
