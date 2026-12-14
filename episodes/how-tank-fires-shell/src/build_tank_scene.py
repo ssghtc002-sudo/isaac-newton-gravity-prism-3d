@@ -86,14 +86,15 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.transparent_max_bounces = 24
     scene.cycles.transmission_bounces = 10
     scene.cycles.glossy_bounces = 6
+    scene.cycles.volume_bounces = 2
 
     studio_compositor.setup_agx_compositor(
         mode="action",
-        glare_threshold=2.20,
-        glare_size=0.48,
-        glare_strength=0.16,
+        glare_threshold=3.20,
+        glare_size=0.46,
+        glare_strength=0.14,
         dispersion=0.002,
-        vignette_factor=0.18,
+        vignette_factor=0.16,
     )
 
     col = scene.collection

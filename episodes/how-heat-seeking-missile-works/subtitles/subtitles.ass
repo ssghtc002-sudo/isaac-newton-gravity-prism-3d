@@ -13,38 +13,34 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.09,0:00:01.19,Default,,0,0,0,,Inside a heat-seeking
-Dialogue: 0,0:00:01.19,0:00:01.87,Default,,0,0,0,,missile's clear
-Dialogue: 0,0:00:01.87,0:00:02.69,Default,,0,0,0,,nose sits an
-Dialogue: 0,0:00:02.69,0:00:03.71,Default,,0,0,0,,ice-cold infrared
-Dialogue: 0,0:00:03.71,0:00:03.92,Default,,0,0,0,,eye
+Dialogue: 0,0:00:01.19,0:00:02.14,Default,,0,0,0,,missile's clear nose
+Dialogue: 0,0:00:02.14,0:00:03.22,Default,,0,0,0,,sits an ice-cold
+Dialogue: 0,0:00:03.22,0:00:03.92,Default,,0,0,0,,infrared eye
 Dialogue: 0,0:00:04.31,0:00:05.52,Default,,0,0,0,,A tiny cryo-cooler
 Dialogue: 0,0:00:05.52,0:00:06.50,Default,,0,0,0,,chills that sensor
-Dialogue: 0,0:00:06.50,0:00:07.06,Default,,0,0,0,,so its own
-Dialogue: 0,0:00:07.06,0:00:08.00,Default,,0,0,0,,heat never blinds
-Dialogue: 0,0:00:08.00,0:00:08.11,Default,,0,0,0,,it
+Dialogue: 0,0:00:06.50,0:00:07.37,Default,,0,0,0,,so its own heat
+Dialogue: 0,0:00:07.37,0:00:08.11,Default,,0,0,0,,never blinds it
 Dialogue: 0,0:00:08.61,0:00:09.47,Default,,0,0,0,,Scanning ahead
 Dialogue: 0,0:00:09.47,0:00:10.00,Default,,0,0,0,,it sees more
 Dialogue: 0,0:00:10.00,0:00:10.56,Default,,0,0,0,,than just one
 Dialogue: 0,0:00:10.56,0:00:11.56,Default,,0,0,0,,hot exhaust plume
 Dialogue: 0,0:00:11.96,0:00:12.89,Default,,0,0,0,,Its thermal camera
-Dialogue: 0,0:00:12.89,0:00:13.71,Default,,0,0,0,,maps the target
-Dialogue: 0,0:00:13.71,0:00:14.78,Default,,0,0,0,,jet's exact glowing
+Dialogue: 0,0:00:12.89,0:00:13.96,Default,,0,0,0,,maps the target jet's
+Dialogue: 0,0:00:13.96,0:00:14.78,Default,,0,0,0,,exact glowing
 Dialogue: 0,0:00:14.78,0:00:15.30,Default,,0,0,0,,wing shape
 Dialogue: 0,0:00:15.86,0:00:16.52,Default,,0,0,0,,When the drone
 Dialogue: 0,0:00:16.52,0:00:17.26,Default,,0,0,0,,dumps blinding
-Dialogue: 0,0:00:17.26,0:00:18.26,Default,,0,0,0,,decoy flares the
-Dialogue: 0,0:00:18.26,0:00:18.99,Default,,0,0,0,,missile spots
+Dialogue: 0,0:00:17.26,0:00:18.15,Default,,0,0,0,,decoy flares
+Dialogue: 0,0:00:18.15,0:00:18.99,Default,,0,0,0,,the missile spots
 Dialogue: 0,0:00:18.99,0:00:19.75,Default,,0,0,0,,the fake dots
-Dialogue: 0,0:00:20.16,0:00:20.97,Default,,0,0,0,,It ignores every
-Dialogue: 0,0:00:20.97,0:00:21.92,Default,,0,0,0,,flare and stays
-Dialogue: 0,0:00:21.92,0:00:22.59,Default,,0,0,0,,locked onto the
-Dialogue: 0,0:00:22.59,0:00:23.36,Default,,0,0,0,,real aircraft
+Dialogue: 0,0:00:20.16,0:00:21.44,Default,,0,0,0,,It ignores every flare
+Dialogue: 0,0:00:21.44,0:00:22.27,Default,,0,0,0,,and stays locked
+Dialogue: 0,0:00:22.27,0:00:23.36,Default,,0,0,0,,onto the real aircraft
 Dialogue: 0,0:00:23.96,0:00:24.99,Default,,0,0,0,,Its computer adjusts
-Dialogue: 0,0:00:24.99,0:00:25.93,Default,,0,0,0,,fins and exhaust
-Dialogue: 0,0:00:25.93,0:00:26.79,Default,,0,0,0,,vanes dozens of
-Dialogue: 0,0:00:26.79,0:00:27.65,Default,,0,0,0,,times each second
-Dialogue: 0,0:00:28.31,0:00:29.33,Default,,0,0,0,,Pulling fifty-G
-Dialogue: 0,0:00:29.33,0:00:30.30,Default,,0,0,0,,turns no human
-Dialogue: 0,0:00:30.30,0:00:31.01,Default,,0,0,0,,could survive
+Dialogue: 0,0:00:24.99,0:00:26.26,Default,,0,0,0,,fins and exhaust vanes
+Dialogue: 0,0:00:26.26,0:00:27.14,Default,,0,0,0,,dozens of times
+Dialogue: 0,0:00:27.14,0:00:27.65,Default,,0,0,0,,each second
+Dialogue: 0,0:00:28.31,0:00:29.69,Default,,0,0,0,,Pulling fifty-G turns
+Dialogue: 0,0:00:29.69,0:00:31.01,Default,,0,0,0,,no human could survive
 Dialogue: 0,0:00:31.11,0:00:32.00,Default,,0,0,0,,its laser fuse
 Dialogue: 0,0:00:32.00,0:00:32.91,Default,,0,0,0,,blasts the tail

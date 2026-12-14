@@ -86,7 +86,7 @@ class _MidiScore:
 
 
 def _compose_landmine_suspense_midi() -> bytes:
-    """26.0s C-minor / Phrygian Tense Strings, Military Snare & Timpani score synced to C.EV."""
+    """24.1s C-minor / Phrygian Tense Strings, Military Snare & Timpani score synced to C.EV."""
     m = _MidiScore()
     CB, CE, TR, VL, PZ, HN, BR, TM, DR = 0, 1, 2, 3, 4, 5, 6, 7, 9
     for ch, prog, pan, vol, ex in (
@@ -207,18 +207,18 @@ def _compose_landmine_suspense_midi() -> bytes:
         m.note(TM, pt, ti, 0.90, vel=vi)
         m.note(DR, 36, ti, 0.14, vel=vi)
 
-    # ── BEAT 4 (23.22–25.92s): Comedic Crash-Test Dummy Tumble Staccato Pizzicato + Brass Button ──
-    m.cc_ramp(BR, 11, 23.22, 25.88, 104, 18, 10)
-    m.cc_ramp(VL, 11, 23.22, 25.88, 96, 16, 10)
-    m.note(CB, 36, 23.22, 2.35, vel=106)
-    m.chord(BR, (36, 43, 48), 23.22, 0.42, vel=108)
-    for dt_p, p_note in ((0.00, 60), (0.22, 58), (0.44, 55), (0.66, 51), (0.88, 48), (1.12, 55), (1.36, 48)):
-        m.note(PZ, p_note, t_dum + dt_p, 0.16, vel=108)
-        m.note(CE, p_note - 12, t_dum + dt_p, 0.14, vel=94)
-    for ti, pt, vi in ((t_dum, 36, 112), (t_th1, 31, 114), (t_hlm, 36, 118)):
-        m.note(TM, pt, ti, 0.50, vel=vi)
-        m.note(DR, 38, ti, 0.08, vel=102)
-    m.chord(BR, (36, 43, 48, 55), t_hlm, 0.45, vel=110)
+    # ── BEAT 4 (23.22–24.10s): Blazing Super-Fast Impact Slam + Razor-Sharp Brass Button ──
+    m.cc_ramp(BR, 11, 23.22, 24.06, 120, 42, 6)
+    m.cc_ramp(VL, 11, 23.22, 24.06, 112, 36, 6)
+    m.note(CB, 36, 23.22, 0.82, vel=118)
+    m.chord(BR, (36, 43, 48), t_dum, 0.26, vel=116)
+    for dt_p, p_note in ((0.00, 60), (0.14, 55), (0.28, 51), (0.42, 48)):
+        m.note(PZ, p_note, t_dum + dt_p, 0.12, vel=114)
+        m.note(CE, p_note - 12, t_dum + dt_p, 0.11, vel=106)
+    for ti, pt, vi in ((t_dum, 36, 118), (t_th1, 31, 127), (t_hlm, 36, 124)):
+        m.note(TM, pt, ti, 0.28, vel=vi)
+        m.note(DR, 36 if ti == t_th1 else 38, ti, 0.08, vel=122)
+    m.chord(BR, (36, 43, 48, 55), t_th1, 0.36, vel=122)
 
     return m.to_bytes()
 
@@ -320,7 +320,7 @@ def generate_bgm() -> Path:
     mute[s0:s1] = 0.0
     mute[s1 : min(n_tot, s1 + fade)] = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, min(n_tot, s1 + fade) - s1, dtype=np.float32)))
     mute[: int(0.08 * SR)] *= np.linspace(0.0, 1.0, int(0.08 * SR), dtype=np.float32)
-    mute[-int(0.45 * SR) :] *= np.linspace(1.0, 0.0, int(0.45 * SR), dtype=np.float32)
+    mute[-int(0.10 * SR) :] *= np.linspace(1.0, 0.0, int(0.10 * SR), dtype=np.float32)
     stereo *= mute[:, None]
 
     pk = float(np.max(np.abs(stereo))) or 1.0

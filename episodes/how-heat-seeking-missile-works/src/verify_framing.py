@@ -82,14 +82,15 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
     if not ray["passed"]:
         failures.append(f"ray_y={ray['worst_y']:+.3f}>{ray['max_allowed_y']:+.3f}")
 
-    # Verify in-world GOYAL S MO stencil visibility on Beat 1 macro hero frames
+    # Verify in-world GOYAL S MO stencil is 100% unclipped inside |NDC X| <= 0.82 on Beat 1 macro hero frames
     advisories: list[str] = []
     if f in (96, 340):
         mp = C.missile_pose(float(f))["loc"]
-        bp = (mp[0] + C.BRAND_LOCAL_POS[0], mp[1] + C.BRAND_LOCAL_POS[1], mp[2] + C.BRAND_LOCAL_POS[2])
-        bx, by, bd = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-        if abs(bx) > 0.94 or by < -0.45 or by > 0.78 or bd < 0.15:
-            failures.append(f"brand_stencil_oob=({bx:+.2f},{by:+.2f},d={bd:.2f})")
+        for dx in (-0.026, 0.0, 0.026):
+            bp = (mp[0] + C.BRAND_LOCAL_POS[0] + dx, mp[1] + C.BRAND_LOCAL_POS[1], mp[2] + C.BRAND_LOCAL_POS[2])
+            bx, by, bd = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+            if abs(bx) > 0.82 or by < -0.45 or by > 0.78 or bd < 0.15:
+                failures.append(f"brand_stencil_oob=({bx:+.2f},{by:+.2f},d={bd:.2f})")
 
     dof = QA.audit_macro_dof_sharpness(math.dist(loc, tgt), lens, fstop, max(0.0, max_d - min_d))
     if not dof["passed"]:
@@ -110,6 +111,44 @@ def _collect_samples() -> list[tuple[str, int]]:
     for f in C.QA_HERO_FRAMES:
         samples.append((f"QA_HERO_f{f}", int(f)))
     return samples
+
+
+def _rot_xyz(r: tuple[float, float, float], p: tuple[float, float, float]) -> tuple[float, float, float]:
+    rx, ry, rz = r
+    cx, sx, cy, sy, cz, sz = math.cos(rx), math.sin(rx), math.cos(ry), math.sin(ry), math.cos(rz), math.sin(rz)
+    y1, z1 = p[1] * cx - p[2] * sx, p[1] * sx + p[2] * cx
+    x2, z2 = p[0] * cy + z1 * sy, -p[0] * sy + z1 * cy
+    return (x2 * cz - y1 * sz, x2 * sz + y1 * cz, z2)
+
+
+def _verify_f1560_mach_runway() -> list[str]:
+    """Verify f=1560 nozzle (NDC X in [-0.28,-0.18]) & all 5 Mach diamonds inside frame & clear of subtitle band."""
+    f = 1560.0
+    pose, mp, dp = CAM.effective_camera_pose_at(f), C.missile_pose(f), C.drone_pose(f)
+    vd = C.control_deflections_rad(f)["vane_deflect_rad"]
+    flicker = 1.0 + 0.055 * math.sin(f * 1.45)
+    piv_rot = (0.0, -0.16 * vd, 0.18 * vd)
+    errs: list[str] = []
+
+    def _p(wp: tuple[float, float, float]) -> tuple[float, float, float]:
+        return QA.project_world_to_ndc(wp, pose["loc"], pose["tgt"], pose["lens"], pose["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
+
+    noz_off = _rot_xyz(mp["rot_rad"], (C.NOZZLE_EXIT_X, 0.0, 0.0))
+    noz_w = (mp["loc"][0] + noz_off[0], mp["loc"][1] + noz_off[1], mp["loc"][2] + noz_off[2])
+    nx, ny, nd = _p(noz_w)
+    fx, fy, _ = _p(dp["loc"])
+    print(f"F1560 RUNWAY | Nozzle NDC=({nx:+.3f},{ny:+.3f}) [x={(nx+1)*50:.1f}%] d={nd:.2f}m | F-16 NDC=({fx:+.3f},{fy:+.3f})")
+    if not (-0.28 <= nx <= -0.18):
+        errs.append(f"f1560 nozzle NDC_X={nx:+.3f} outside [-0.28,-0.18]")
+    for i, xc in enumerate((-0.10, -0.28, -0.46, -0.64, -0.82), start=1):
+        pl = _rot_xyz(piv_rot, (xc * flicker, 0.0, 0.0))
+        mo = _rot_xyz(mp["rot_rad"], (C.NOZZLE_EXIT_X + pl[0], pl[1], pl[2]))
+        wp = (mp["loc"][0] + mo[0], mp["loc"][1] + mo[1], mp["loc"][2] + mo[2])
+        dx, dy, dd = _p(wp)
+        print(f"  Mach_{i} (xc={xc:+.2f}m): NDC=({dx:+.3f},{dy:+.3f}) [px=({(dx+1)*50:4.1f}%,{(1-dy)*50:4.1f}%)] d={dd:.2f}m")
+        if dx < -0.94 or dx > 0.90 or dy < -0.52 or dd < 0.15:
+            errs.append(f"f1560 Mach_{i} oob NDC=({dx:+.3f},{dy:+.3f}) d={dd:.2f}m")
+    return errs
 
 
 def main() -> int:
@@ -141,13 +180,17 @@ def main() -> int:
         )
 
     print(bar)
-    if failed_rows:
-        print(f"FAILED: {len(failed_rows)}/{len(results)} checks failed ({elapsed_ms:.1f} ms):")
+    runway_errs = _verify_f1560_mach_runway()
+    print(bar)
+    if failed_rows or runway_errs:
+        print(f"FAILED: {len(failed_rows)}/{len(results)} framing + {len(runway_errs)} runway checks failed ({elapsed_ms:.1f} ms):")
         for r in failed_rows:
             print(f"  [FAIL] {r['tag']} (f={r['frame']}): {'; '.join(r['failures'])}")
+        for e in runway_errs:
+            print(f"  [FAIL] {e}")
         return 1
 
-    print(f"PASSED: 100% ({len(results)}/{len(results)}) 9:16 framing, 8-corner AABB, ray-clearance & brand-stencil QA in {elapsed_ms:.1f} ms.")
+    print(f"PASSED: 100% ({len(results)}/{len(results)}) 9:16 framing, 8-corner AABB, ray-clearance, brand-stencil & f=1560 5-Mach runway QA in {elapsed_ms:.1f} ms.")
     return 0
 
 

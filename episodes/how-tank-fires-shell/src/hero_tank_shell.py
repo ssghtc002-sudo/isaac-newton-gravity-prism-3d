@@ -113,9 +113,8 @@ def _build_hero_m829a1_full_round(prefix: str, col: Any, mats: dict[str, Any], p
     ]
     _build_revolve_x(f"{prefix}_OliveCase", case_p, mats["combustible_case"], col, root, 64)
     _build_revolve_x(f"{prefix}_OrdnanceBand", [(0.162, 0.0738), (0.163, 0.0744), (0.184, 0.0744), (0.185, 0.0738)], mats["stencil_black"], col, root, 64)
-    # Centered at X=0.395 so at f=90 it sits 100% clear of Breech_Rear_Lip inside the open breech window!
-    _add_shell_stencil(f"{prefix}_Stencil_Type", "120MM M829A1", (0.395, -0.0732, 0.014), 0.019, mats["stencil_black"], col, root)
-    _add_shell_stencil(f"{prefix}_Stencil_Brand", "GOYAL S MO", (0.395, -0.0732, -0.013), 0.016, mats["stencil_brand"], col, root)
+    # Centered at X=0.395, Z=0.000 in crisp matte military yellow-tan (NO duplicate GOYAL S MO on shell!)
+    _add_shell_stencil(f"{prefix}_Stencil_Type", "120MM M829A1", (0.395, -0.0732, 0.000), 0.020, mats["stencil_ordnance"], col, root)
 
     nose_sabot = [(0.575, 0.0585), (0.618, 0.0585), (0.635, 0.044), (0.665, 0.028), (0.675, 0.012), (0.675, 0.0)]
     _build_revolve_x(f"{prefix}_SabotNose", nose_sabot, mats["sabot_alu"], col, root, 64)
@@ -126,14 +125,14 @@ def _build_hero_m829a1_full_round(prefix: str, col: Any, mats: dict[str, Any], p
 
 
 def _build_base_stub(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Build full solid 145mm brass stub (with scorched mouth for f=1740) + precision cutaway primer flash-tube stub (for f=565)."""
+    """Build full solid 145mm brass stub (crisp 5mm lip for f=1740) + precision cutaway primer flash-tube stub (for f=565)."""
     root = bpy.data.objects.new("Shell_Base_Stub_Root", None)
     col.objects.link(root)
     ox = 0.5 * C.STUB_LEN_M
     prof = [
         (0.000 - ox, 0.000), (0.000 - ox, 0.0775), (0.004 - ox, 0.0798), (0.013 - ox, 0.0798), (0.015 - ox, 0.0752),
         (0.022 - ox, 0.0772), (0.036 - ox, 0.0772), (0.042 - ox, 0.0746), (0.135 - ox, 0.0734),
-        (0.145 - ox, 0.0695), (0.145 - ox, 0.0615), (0.044 - ox, 0.0630), (0.036 - ox, 0.000),
+        (0.145 - ox, 0.0695), (0.145 - ox, 0.0645), (0.044 - ox, 0.0648), (0.036 - ox, 0.000),
     ]
     solid_parts = [
         _build_revolve_x("Shell_Base_Stub_Body", prof, mats["stub_brass"], col, root, 64),
@@ -158,7 +157,7 @@ def _build_base_stub(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_combustible_and_propellant(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Build Beat-1 shell + matte cutaway combustible rings (ZERO glow tabs) + dense cutaway propellant stick sleeve."""
+    """Build Beat-1 shell + matte cutaway combustible rings + chamfered graphite JA-2 propellant stick sleeve."""
     case_root = bpy.data.objects.new("Shell_Combustible_Root", None)
     col.objects.link(case_root)
     load_full = _build_hero_m829a1_full_round("Shell_M829A1_Full", col, mats, case_root)
@@ -167,7 +166,6 @@ def _build_combustible_and_propellant(col: Any, mats: dict[str, Any]) -> dict[st
     case_rings = []
     for i, (x0, x1, r0, r1) in enumerate(ring_specs):
         xm, hl = 0.5 * (x0 + x1), 0.5 * (x1 - x0)
-        # Matte combustible_case on BOTH outer & cut walls -> ZERO floating bright yellow glow tabs!
         ring = _build_arc_shell(
             f"Combustible_Case_Seg{i}", [(-hl, r0 - 0.007, r0), (hl, r1 - 0.007, r1)],
             -78.0, 78.0, 36, [mats["combustible_case"], mats["combustible_case"]], col, case_root,
@@ -175,23 +173,20 @@ def _build_combustible_and_propellant(col: Any, mats: dict[str, Any]) -> dict[st
         ring.location = (xm, 0.0, 0.0)
         case_rings.append(ring)
 
-    # Dense half-cutaway sleeve of cylindrical nitrocellulose propellant sticks framing dart fins cleanly at f=565!
     prop_mesh = bpy.data.meshes.new("Shell_Propellant_Sticks")
     prop_mesh.materials.append(mats["propellant_stick"])
     bm = bmesh.new()
     px0, px1 = 0.144, 0.425
     px_mid, p_len = 0.5 * (px0 + px1), (px1 - px0)
-    # Outer ring (r=0.058m) & inner ring (r=0.042m) spanning -116..+116 deg (top, bottom, back — open toward -Y camera!)
     for r_ring, n_st, stick_r in ((0.058, 24, 0.0052), (0.043, 16, 0.0048), (0.026, 8, 0.0044)):
         for k in range(n_st):
-            ang_deg = -112.0 + 224.0 * (k / max(1.0, float(n_st - 1)))
-            ang = math.radians(ang_deg)
+            ang = math.radians(-112.0 + 224.0 * (k / max(1.0, float(n_st - 1))))
             stagger = 0.012 * ((k % 3) - 1)
             xf = Matrix.Translation((stagger, r_ring * math.cos(ang), r_ring * math.sin(ang))) @ Matrix.Rotation(math.pi * 0.5, 4, "Y")
             bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=12, radius1=stick_r, radius2=stick_r, depth=p_len - abs(stagger), matrix=xf)
-    bm.to_mesh(prop_mesh)
-    bm.free()
-    _set_smooth(prop_mesh)
+    cap_edges = [e for e in bm.edges if e.calc_face_angle(0.0) > 0.7]
+    if cap_edges: bmesh.ops.bevel(bm, geom=cap_edges, offset=0.0011, segments=1, affect="EDGES")
+    bm.to_mesh(prop_mesh); bm.free(); _set_smooth(prop_mesh)
     prop_obj = bpy.data.objects.new("Shell_Propellant_Sticks", prop_mesh)
     prop_obj.parent, prop_obj.location = case_root, (px_mid, 0.0, 0.0)
     col.objects.link(prop_obj)
@@ -201,10 +196,11 @@ def _build_combustible_and_propellant(col: Any, mats: dict[str, Any]) -> dict[st
 def _build_tungsten_dart(col: Any, mats: dict[str, Any]) -> Any:
     dart_root = bpy.data.objects.new("Shell_Tungsten_Dart_Root", None)
     col.objects.link(dart_root)
-    prof = [
-        (0.000, 0.000), (0.000, 0.0112), (0.115, 0.0112), (0.505, 0.0112),
-        (0.555, 0.0102), (0.605, 0.0076), (0.648, 0.0038), (0.675, 0.0012), (C.DART_LEN_M, 0.000),
-    ]
+    # Authentic M829A1 tungsten penetrator with machined buttress sabot-interlock grooves (X=0.22..0.42m)
+    prof = [(0.000, 0.000), (0.000, 0.0112), (0.205, 0.0112)]
+    for gx in (0.220, 0.252, 0.284, 0.316, 0.348, 0.380, 0.412):
+        prof.extend([(gx - 0.006, 0.0112), (gx - 0.004, 0.0098), (gx + 0.004, 0.0098), (gx + 0.006, 0.0112)])
+    prof.extend([(0.505, 0.0112), (0.555, 0.0102), (0.605, 0.0076), (0.648, 0.0038), (0.675, 0.0012), (C.DART_LEN_M, 0.000)])
     _build_revolve_x("Dart_Tungsten_Rod", prof, mats["tungsten_dart"], col, dart_root, 64)
     _build_revolve_x("Dart_Tracer_Base", [(-0.007, 0.0), (-0.007, 0.0085), (0.004, 0.0085), (0.004, 0.0)], mats["spark_amber"], col, dart_root, 28)
     fin_mesh = bpy.data.meshes.new("Dart_Tail_Fins")
@@ -222,28 +218,30 @@ def _build_tungsten_dart(col: Any, mats: dict[str, Any]) -> Any:
         for a, b in ((0, 1), (1, 2), (2, 3), (3, 0)):
             bm.faces.new((vs[a], vs[b], vs[b + 4], vs[a + 4]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(fin_mesh)
-    bm.free()
+    bm.to_mesh(fin_mesh); bm.free()
     fin_obj = bpy.data.objects.new("Dart_Tail_Fins", fin_mesh)
-    fin_obj.parent = dart_root
-    col.objects.link(fin_obj)
+    fin_obj.parent = dart_root; col.objects.link(fin_obj)
     _add_bevel(fin_obj, 0.0004, 1)
     return dart_root
 
 
 def _build_sabot_petals(col: Any, mats: dict[str, Any]) -> list[Any]:
+    """3 CNC anodized aluminum sabot petals with machined buttress bore grooves, driving bands & drag scoop."""
     stations = [
-        (-0.145, 0.0118, 0.0575), (-0.108, 0.0118, 0.0575), (-0.088, 0.0118, 0.0320),
-        (-0.045, 0.0118, 0.0285), ( 0.045, 0.0118, 0.0285), ( 0.088, 0.0118, 0.0320),
-        ( 0.108, 0.0118, 0.0575), ( 0.138, 0.0118, 0.0575), ( 0.148, 0.0240, 0.0535),
+        (-0.145, 0.0118, 0.0575), (-0.108, 0.0118, 0.0575), (-0.098, 0.0118, 0.0440), (-0.082, 0.0118, 0.0315),
+        (-0.048, 0.0118, 0.0282), (-0.042, 0.0118, 0.0325), (-0.018, 0.0118, 0.0325), (-0.012, 0.0118, 0.0282),
+        ( 0.012, 0.0118, 0.0282), ( 0.018, 0.0118, 0.0325), ( 0.042, 0.0118, 0.0325), ( 0.048, 0.0118, 0.0282),
+        ( 0.082, 0.0118, 0.0315), ( 0.098, 0.0118, 0.0440), ( 0.108, 0.0118, 0.0575), ( 0.138, 0.0118, 0.0575),
+        ( 0.148, 0.0240, 0.0535),
     ]
     petals = []
     for k in range(3):
         p_root = bpy.data.objects.new(f"Sabot_Petal_{k}_Root", None)
         col.objects.link(p_root)
-        _build_arc_shell(f"Sabot_Petal_{k}_Body", stations, -57.5, 57.5, 28, [mats["sabot_alu"], mats["sabot_alu"]], col, p_root, bevel_w=0.0012)
-        _build_arc_shell(f"Sabot_Petal_{k}_Obturator", [(-0.132, 0.0568, 0.0598), (-0.114, 0.0568, 0.0598)], -57.5, 57.5, 24, [mats["gunmetal_dark"]], col, p_root)
-        _build_arc_shell(f"Sabot_Petal_{k}_FrontRing", [(0.114, 0.0568, 0.0594), (0.130, 0.0568, 0.0594)], -57.5, 57.5, 24, [mats["gunmetal_dark"]], col, p_root)
+        _build_arc_shell(f"Sabot_Petal_{k}_Body", stations, -57.5, 57.5, 28, [mats["sabot_alu"], mats["bore_steel"]], col, p_root, bevel_w=0.0012)
+        _build_arc_shell(f"Sabot_Petal_{k}_Obturator", [(-0.134, 0.0566, 0.0600), (-0.114, 0.0566, 0.0600)], -57.5, 57.5, 24, [mats["gunmetal_dark"]], col, p_root)
+        _build_arc_shell(f"Sabot_Petal_{k}_FrontRing", [(0.114, 0.0566, 0.0596), (0.132, 0.0566, 0.0596)], -57.5, 57.5, 24, [mats["gunmetal_dark"]], col, p_root)
+        _build_arc_shell(f"Sabot_Petal_{k}_GoldDrive", [(-0.112, 0.0568, 0.0588), (-0.106, 0.0568, 0.0588)], -57.5, 57.5, 24, [mats["gold_highlight"]], col, p_root)
         petals.append(p_root)
     return petals
 
@@ -255,6 +253,8 @@ def _animate_shells(stub_info: dict[str, Any], comb: dict[str, Any], dart_root: 
     case_root, case_rings, prop_obj, load_full = comb["case_root"], comb["case_rings"], comb["propellant"], comb["load_full"]
     burn_node = mats["combustible_case"].node_tree.nodes.get("BurnProgress")
     scorch_node = mats["stub_brass"].node_tree.nodes.get("ScorchFactor")
+    rim_heat_node = mats["stub_brass"].node_tree.nodes.get("StubRimHeat")
+    tip_heat_node = mats["tungsten_dart"].node_tree.nodes.get("DartTipHeat")
     prev_stub_rot: tuple[float, float, float] | None = None
     prev_petal_rots: list[tuple[float, float, float] | None] = [None, None, None]
 
@@ -263,32 +263,34 @@ def _animate_shells(stub_info: dict[str, Any], comb: dict[str, Any], dart_root: 
         stub_loc, stub_rot = ((C.shell_load_x(f) + 0.5 * C.STUB_LEN_M, 0.0, 0.0), (0.0, 0.0, 0.0)) if f < 186.0 else C.stub_eject_pose(f)[1:]
         prev_stub_rot = SA.unwrap_euler_xyz(stub_rot, prev_stub_rot)
         stub_root.location, stub_root.rotation_mode, stub_root.rotation_euler = stub_loc, "XYZ", Euler(prev_stub_rot, "XYZ")
-        stub_root.keyframe_insert("location", frame=fi)
-        stub_root.keyframe_insert("rotation_euler", frame=fi)
+        stub_root.keyframe_insert("location", frame=fi); stub_root.keyframe_insert("rotation_euler", frame=fi)
 
         if scorch_node is not None:
             scorch_node.outputs[0].default_value = C.smoothstep(684.0, 880.0, f)
             scorch_node.outputs[0].keyframe_insert("default_value", frame=fi)
+        if rim_heat_node is not None:
+            rim_heat_node.outputs[0].default_value = 0.22 * C.smoothstep(1614.0, 1668.0, f) * (1.0 - C.smoothstep(1780.0, 1960.0, f))
+            rim_heat_node.outputs[0].keyframe_insert("default_value", frame=fi)
+        if tip_heat_node is not None:
+            tip_heat_node.outputs[0].default_value = 6.5 * C.smoothstep(996.0, 1068.0, f) * (1.0 - C.smoothstep(1174.0, 1185.0, f))
+            tip_heat_node.outputs[0].keyframe_insert("default_value", frame=fi)
 
         case_root.location = (C.shell_load_x(f) + C.breech_recoil_x(f), 0.0, 0.0)
         case_root.keyframe_insert("location", frame=fi)
         bp = C.casing_burn_progress(f)
         if burn_node is not None:
-            burn_node.outputs[0].default_value = bp
-            burn_node.outputs[0].keyframe_insert("default_value", frame=fi)
+            burn_node.outputs[0].default_value = bp; burn_node.outputs[0].keyframe_insert("default_value", frame=fi)
         for idx, ring in enumerate(case_rings):
-            seg_u = C.clamp((bp - idx * 0.16) / 0.42, 0.0, 1.0)
-            ring.scale = (max(0.001, 1.0 - seg_u), 1.0 - 0.16 * seg_u, 1.0 - 0.16 * seg_u)
+            seg_u = C.clamp((bp - idx * 0.22) / 0.55, 0.0, 1.0)
+            ring.scale = (max(0.001, 1.0 - seg_u), 1.0 - 0.14 * seg_u, 1.0 - 0.14 * seg_u)
             ring.keyframe_insert("scale", frame=fi)
         p_sc = max(0.001, 1.0 - C.clamp(bp * 1.25, 0.0, 1.0))
-        prop_obj.scale = (p_sc, p_sc, p_sc)
-        prop_obj.keyframe_insert("scale", frame=fi)
+        prop_obj.scale = (p_sc, p_sc, p_sc); prop_obj.keyframe_insert("scale", frame=fi)
 
         _, dx = C.dart_pose(f)
         dart_root.location, dart_root.rotation_mode = (dx, 0.0, 0.0), "XYZ"
         dart_root.rotation_euler = (14.0 * max(0.0, (f - 996.0) / 60.0), 0.0, 0.0)
-        dart_root.keyframe_insert("location", frame=fi)
-        dart_root.keyframe_insert("rotation_euler", frame=fi)
+        dart_root.keyframe_insert("location", frame=fi); dart_root.keyframe_insert("rotation_euler", frame=fi)
 
         for k, pd in enumerate(C.sabot_petal_poses(f)):
             p_obj, ang, peel, loc = petals[k], float(pd["angle_rad"]), float(pd["peel_pitch_rad"]), pd["loc"]
@@ -296,13 +298,11 @@ def _animate_shells(stub_info: dict[str, Any], comb: dict[str, Any], dart_root: 
             eul = (Quaternion((1.0, 0.0, 0.0), ang) @ Quaternion((0.0, 0.0, 1.0), peel)).to_euler("XYZ")
             prev_petal_rots[k] = SA.unwrap_euler_xyz((eul.x, eul.y, eul.z), prev_petal_rots[k])
             p_obj.rotation_mode, p_obj.rotation_euler = "XYZ", Euler(prev_petal_rots[k], "XYZ")
-            p_obj.keyframe_insert("location", frame=fi)
-            p_obj.keyframe_insert("rotation_euler", frame=fi)
+            p_obj.keyframe_insert("location", frame=fi); p_obj.keyframe_insert("rotation_euler", frame=fi)
 
         _, nloc, nrot = C.next_shell_pose(f)
         next_root.location, next_root.rotation_mode, next_root.rotation_euler = nloc, "XYZ", nrot
-        next_root.keyframe_insert("location", frame=fi)
-        next_root.keyframe_insert("rotation_euler", frame=fi)
+        next_root.keyframe_insert("location", frame=fi); next_root.keyframe_insert("rotation_euler", frame=fi)
 
     for obj in [load_full] + list(load_full.children_recursive):
         SA.keyframe_visibility(obj, [(1, 354)], total_frames=C.TOTAL_FRAMES)
@@ -313,8 +313,8 @@ def _animate_shells(stub_info: dict[str, Any], comb: dict[str, Any], dart_root: 
         SA.keyframe_visibility(obj, [(450, 918)], total_frames=C.TOTAL_FRAMES)
     for obj in stub_info["solid"]:
         SA.keyframe_visibility(obj, [(355, 449), (919, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    # Hide burning combustible rings cleanly before f=800 -> ZERO stray floating glow tabs in f=810!
-    for ring, end_f in zip(case_rings, (748, 770, 790)):
+    # Keep Combustible_Case_Seg1/2 visible through f=835 so glowing disintegrating edge is clear at f=810!
+    for ring, end_f in zip(case_rings, (760, 835, 835)):
         SA.keyframe_visibility(ring, [(355, end_f)], total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(prop_obj, [(355, 865)], total_frames=C.TOTAL_FRAMES)
     for obj in [dart_root] + list(dart_root.children_recursive):

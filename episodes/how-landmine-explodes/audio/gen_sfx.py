@@ -31,7 +31,7 @@ def _t(ev_key: str) -> float:
 
 def _write_sfx_wav(buf: np.ndarray, out_wav: Path) -> float:
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    n_fi, n_fo = int(round(0.010 * SR)), int(round(0.18 * SR))
+    n_fi, n_fo = int(round(0.010 * SR)), int(round(0.05 * SR))
     buf[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
     buf[-n_fo:] *= np.linspace(1.0, 0.0, n_fo, dtype=np.float32)[:, None]
     pk = float(np.max(np.abs(buf))) or 1.0
@@ -148,32 +148,35 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         {"name": "debris_fall_dirt.wav", "offset_ms": 60.0, "gain": 0.64, "rate": 0.96, "dur": 1.40},
     ], _t("shrapnel_ring"), master_gain=0.92, pan=0.0, reverb=0.16)
 
-    # Beat 4: Pure visceral slow-mo airborne ragdoll -> dirt impact thuds -> ballistic helmet clatter (f=1395..1560)
+    # Beat 4: Blazing super-fast real-time whip slam -> massive dirt smash -> rapid helmet clang (f=1393..1446)
     place_layered(buf, [
-        {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.74, "rate": 0.86, "dur": 0.95},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 14.0, "gain": 0.62, "rate": 0.96, "dur": 0.85, "pan": 0.14},
-    ], _t("dummy_launch"), master_gain=0.86, pan=0.12, reverb=0.14)
+        {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.38, "dur": 0.42},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 8.0, "gain": 0.84, "rate": 1.48, "dur": 0.38, "pan": 0.14},
+        {"name": "explosion_concussion.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 1.24, "lp": 420.0, "dur": 0.36, "sub_hz": 44.0, "sub_gain": 0.46},
+    ], _t("dummy_launch"), master_gain=1.02, pan=0.10, reverb=0.12)
 
     place_layered(buf, [
-        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 1.04, "rate": 0.86, "sub_hz": 44.0, "sub_gain": 0.58},
-        {"name": "debris_fall_dirt.wav", "offset_ms": 12.0, "gain": 0.82, "rate": 0.94, "dur": 0.95},
-        {"name": "mud_squelch.wav", "offset_ms": 18.0, "gain": 0.56, "rate": 0.90, "dur": 0.55},
-    ], _t("dummy_thud_1"), master_gain=0.98, pan=0.20, reverb=0.14)
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 1.15, "rate": 0.90, "sub_hz": 42.0, "sub_gain": 0.72, "dur": 0.42},
+        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.94, "dur": 0.32},
+        {"name": "car_crash_crunch.wav", "offset_ms": 4.0, "gain": 0.62, "rate": 1.22, "bp": (260.0, 4600.0), "dur": 0.28},
+        {"name": "debris_fall_dirt.wav", "offset_ms": 8.0, "gain": 1.02, "rate": 1.18, "dur": 0.44},
+        {"name": "mud_squelch.wav", "offset_ms": 12.0, "gain": 0.70, "rate": 1.06, "dur": 0.34},
+    ], _t("dummy_thud_1"), master_gain=1.10, pan=0.18, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 0.96, "dur": 0.65},
-        {"name": "debris_fall_dirt.wav", "offset_ms": 14.0, "gain": 0.60, "rate": 1.06, "dur": 0.70},
-    ], _t("dummy_thud_2"), master_gain=0.88, pan=0.32, reverb=0.12)
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.88, "rate": 1.08, "dur": 0.28},
+        {"name": "debris_fall_dirt.wav", "offset_ms": 8.0, "gain": 0.74, "rate": 1.24, "dur": 0.32},
+    ], _t("dummy_thud_2"), master_gain=0.94, pan=0.28, reverb=0.10)
 
     place_layered(buf, [
-        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 1.18, "hp": 260.0, "dur": 0.42},
-        {"name": "metal_impact_clang.wav", "offset_ms": 150.0, "gain": 0.58, "rate": 1.26, "hp": 320.0, "dur": 0.32},
-        {"name": "metal_impact_clang.wav", "offset_ms": 270.0, "gain": 0.34, "rate": 1.34, "hp": 380.0, "dur": 0.24},
-        {"name": "debris_fall_dirt.wav", "offset_ms": 20.0, "gain": 0.42, "rate": 1.10, "dur": 0.50},
-    ], _t("helmet_clatter"), master_gain=0.92, pan=0.40, reverb=0.14)
+        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.04, "rate": 1.26, "hp": 260.0, "dur": 0.22},
+        {"name": "metal_impact_clang.wav", "offset_ms": 72.0, "gain": 0.72, "rate": 1.38, "hp": 320.0, "dur": 0.16},
+        {"name": "metal_impact_clang.wav", "offset_ms": 135.0, "gain": 0.44, "rate": 1.48, "hp": 380.0, "dur": 0.14},
+        {"name": "debris_fall_dirt.wav", "offset_ms": 14.0, "gain": 0.62, "rate": 1.22, "dur": 0.26},
+    ], _t("helmet_clatter"), master_gain=1.00, pan=0.36, reverb=0.12)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] Real-Foley Bounding Landmine V2 -> {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] Real-Foley Bounding Landmine V3 -> {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

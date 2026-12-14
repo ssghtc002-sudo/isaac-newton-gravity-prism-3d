@@ -144,7 +144,7 @@ def build_rib_knit_mat(name: str, root: Any, c_lo: RGBA, c_hi: RGBA) -> bpy.type
 
 
 def build_cap_burn_mat(name: str, root: Any) -> bpy.types.Material:
-    """Deeply recessed blackened interior (u<0.36) + frayed charred crimson twill lip (0.36..0.58) + feathered singe halo."""
+    """100% YouTube-safe synthetic ballistic-polymer cavity: charred bore (u<0.36) + scorched polymer lip + charcoal soot halo (ZERO red/blood)."""
     import pistol_materials as PM
     mat, nt, bsdf = PM._new_mat(name)
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
@@ -158,11 +158,11 @@ def build_cap_burn_mat(name: str, root: Any) -> bpy.types.Material:
     edge_kill = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, u_rad, 0.88, 0.99, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     alpha = PM._math(nt, "MULTIPLY", halo_fade, edge_kill, clamp=True)
     lip_w = PM._math(nt, "MULTIPLY", PM._map_range(nt, u_rad, 0.34, 0.46, 0.0, 1.0, "SMOOTHSTEP"), PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, u_rad, 0.54, 0.68, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
-    lip_col = PM._mix(nt, "RGBA", fray, (0.010, 0.0018, 0.0018, 1.0), (0.052, 0.0045, 0.0038, 1.0))
-    soot_col = PM._mix(nt, "RGBA", soot, (0.002, 0.0010, 0.0010, 1.0), (0.016, 0.0048, 0.0035, 1.0))
-    outer_c = PM._mix(nt, "RGBA", PM._map_range(nt, u_rad, 0.38, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (0.0003, 0.0003, 0.0004, 1.0), (0.0, 0.0, 0.0, 1.0), b_sock=soot_col)
+    lip_col = PM._mix(nt, "RGBA", fray, (0.016, 0.014, 0.013, 1.0), (0.058, 0.048, 0.038, 1.0))
+    soot_col = PM._mix(nt, "RGBA", soot, (0.004, 0.004, 0.005, 1.0), (0.022, 0.020, 0.018, 1.0))
+    outer_c = PM._mix(nt, "RGBA", PM._map_range(nt, u_rad, 0.38, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (0.0008, 0.0008, 0.0010, 1.0), (0.0, 0.0, 0.0, 1.0), b_sock=soot_col)
     nt.links.new(PM._mix(nt, "RGBA", lip_w, (0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0), a_sock=outer_c, b_sock=lip_col), bsdf.inputs["Base Color"])
-    PM._set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.96), (("Specular IOR Level", "Specular"), 0.02), (("Coat Weight",), 0.0)))
+    PM._set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.96), (("Specular IOR Level", "Specular"), 0.03), (("Coat Weight",), 0.0)))
     PM._chain_bump(nt, PM._mix(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=soot, b_sock=fray), bsdf, 0.62, 0.0014)
     tr, mx_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, mx_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx_a.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx_a.inputs[2])
@@ -173,7 +173,7 @@ def build_cap_burn_mat(name: str, root: Any) -> bpy.types.Material:
 
 
 def build_brow_hair_mat(name: str, root: Any) -> bpy.types.Material:
-    """Soft feathered warm espresso-brown brow hair strands with perimeter & longitudinal alpha breakup + shadow bypass."""
+    """Rich dark-brown synthetic eyebrow hair strands clearly readable above glasses frames + soft tips & shadow bypass."""
     import pistol_materials as PM
     mat, nt, bsdf = PM._new_mat(name)
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
@@ -187,16 +187,16 @@ def build_brow_hair_mat(name: str, root: Any) -> bpy.types.Material:
     rnd_a = nt.nodes.new("ShaderNodeAttribute"); rnd_a.attribute_name = "StrandRand"
     feath_a = nt.nodes.new("ShaderNodeAttribute"); feath_a.attribute_name = "BrowFeather"
     strands = PM._mix(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=n_st, b_sock=rnd_a.outputs["Fac"])
-    nt.links.new(PM._mix(nt, "RGBA", strands, (0.045, 0.025, 0.014, 1.0), (0.148, 0.088, 0.046, 1.0)), bsdf.inputs["Base Color"])
-    PM._set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.50), (("Specular IOR Level", "Specular"), 0.32), (("Anisotropic",), 0.60), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.28), (("Sheen Roughness",), 0.48), (("Sheen Tint",), (0.46, 0.30, 0.18, 1.0))))
-    PM._chain_bump(nt, n_st, bsdf, 0.65, 0.0010)
+    nt.links.new(PM._mix(nt, "RGBA", strands, (0.014, 0.008, 0.0045, 1.0), (0.044, 0.024, 0.012, 1.0)), bsdf.inputs["Base Color"])
+    PM._set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.46), (("Specular IOR Level", "Specular"), 0.30), (("Anisotropic",), 0.60), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.22), (("Sheen Roughness",), 0.48), (("Sheen Tint",), (0.28, 0.17, 0.10, 1.0))))
+    PM._chain_bump(nt, n_st, bsdf, 0.68, 0.0011)
     has_uv = PM._map_range(nt, PM._math(nt, "ADD", u_x, v_y), 0.001, 0.02, 0.0, 1.0)
     du = PM._math(nt, "ABSOLUTE", PM._math(nt, "SUBTRACT", u_x, v1=0.5))
-    side_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", du, PM._map_range(nt, n_st, 0.0, 1.0, -0.12, 0.12)), 0.10, 0.45, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    tip_a = PM._math(nt, "MULTIPLY", PM._map_range(nt, v_y, 0.0, 0.22, 0.0, 1.0, "SMOOTHSTEP"), PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", v_y, PM._map_range(nt, n_st, 0.0, 1.0, -0.14, 0.14)), 0.50, 0.96, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
-    wisp_a = PM._map_range(nt, n_st, 0.32, 0.68, 0.0, 1.0, "SMOOTHSTEP")
+    side_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", du, PM._map_range(nt, n_st, 0.0, 1.0, -0.08, 0.08)), 0.22, 0.49, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    tip_a = PM._math(nt, "MULTIPLY", PM._map_range(nt, v_y, 0.0, 0.14, 0.25, 1.0, "SMOOTHSTEP"), PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", v_y, PM._map_range(nt, n_st, 0.0, 1.0, -0.10, 0.10)), 0.64, 0.99, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
+    wisp_a = PM._map_range(nt, n_st, 0.12, 0.46, 0.42, 1.0, "SMOOTHSTEP")
     card_a = PM._math(nt, "MULTIPLY", PM._math(nt, "MULTIPLY", side_a, tip_a, clamp=True), PM._math(nt, "MULTIPLY", wisp_a, feath_a.outputs["Fac"], clamp=True), clamp=True)
-    alpha = PM._mix(nt, "FLOAT", has_uv, 0.72, 1.0, b_sock=PM._math(nt, "MULTIPLY", card_a, v1=0.85, clamp=True))
+    alpha = PM._mix(nt, "FLOAT", has_uv, 0.85, 1.0, b_sock=PM._math(nt, "MULTIPLY", card_a, v1=0.96, clamp=True))
     tr, mx_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, mx_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx_a.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx_a.inputs[2])
     lp, tr_s, mx_s = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
@@ -206,7 +206,7 @@ def build_brow_hair_mat(name: str, root: Any) -> bpy.types.Material:
 
 
 def build_hair_mat(name: str, root: Any) -> bpy.types.Material:
-    """Alpha-feathered warm dark-brown anisotropic strand hair cards with soft wispy borders (ZERO jet-black cutout!)."""
+    """Dark-brown anisotropic hair: solid base scalp cap (UV.x>1.5) + feathered layered hair-strand cards (UV.x<=1)."""
     import pistol_materials as PM
     mat, nt, bsdf = PM._new_mat(name)
     out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
@@ -221,21 +221,22 @@ def build_hair_mat(name: str, root: Any) -> bpy.types.Material:
     n_st = PM._noise(nt, mp_s.outputs["Vector"], 1.4, 7.0, 0.68)
     n_fn = PM._noise(nt, mp_f.outputs["Vector"], 1.6, 6.0, 0.72)
     strands = PM._mix(nt, "FLOAT", 0.44, 0.5, 0.5, a_sock=n_st, b_sock=n_fn)
-    c_root = PM._mix(nt, "RGBA", strands, (0.020, 0.011, 0.006, 1.0), (0.048, 0.027, 0.014, 1.0))
-    c_tip = PM._mix(nt, "RGBA", strands, (0.032, 0.018, 0.010, 1.0), (0.082, 0.048, 0.025, 1.0))
+    c_root = PM._mix(nt, "RGBA", strands, (0.009, 0.005, 0.0028, 1.0), (0.024, 0.013, 0.0068, 1.0))
+    c_tip = PM._mix(nt, "RGBA", strands, (0.014, 0.008, 0.0042, 1.0), (0.036, 0.020, 0.0105, 1.0))
     nt.links.new(PM._mix(nt, "RGBA", PM._map_range(nt, v_y, 0.08, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.0, 0.0, 0.0, 1.0), (0.0, 0.0, 0.0, 1.0), a_sock=c_root, b_sock=c_tip), bsdf.inputs["Base Color"])
-    nt.links.new(PM._map_range(nt, strands, 0.15, 0.85, 0.34, 0.46), bsdf.inputs["Roughness"])
+    nt.links.new(PM._map_range(nt, strands, 0.15, 0.85, 0.44, 0.56), bsdf.inputs["Roughness"])
     PM._set_bsdf(bsdf, (
-        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.38), (("Anisotropic",), 0.72),
-        (("Anisotropic Rotation",), 0.25), (("Coat Weight", "Clearcoat"), 0.04), (("Coat Roughness", "Clearcoat Roughness"), 0.26),
-        (("Sheen Weight",), 0.14), (("Sheen Roughness",), 0.44), (("Sheen Tint",), (0.30, 0.19, 0.12, 1.0)),
+        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.22), (("Anisotropic",), 0.68),
+        (("Anisotropic Rotation",), 0.25), (("Coat Weight", "Clearcoat"), 0.0), (("Coat Roughness", "Clearcoat Roughness"), 0.32),
+        (("Sheen Weight",), 0.08), (("Sheen Roughness",), 0.50), (("Sheen Tint",), (0.14, 0.08, 0.05, 1.0)),
     ))
     PM._chain_bump(nt, strands, bsdf, 0.78, 0.0014)
     du = PM._math(nt, "ABSOLUTE", PM._math(nt, "SUBTRACT", u_x, v1=0.5))
-    side_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", du, PM._map_range(nt, n_st, 0.0, 1.0, -0.15, 0.15)), 0.22, 0.49, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    tip_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", v_y, PM._map_range(nt, n_st, 0.0, 1.0, -0.18, 0.18)), 0.56, 0.98, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    wisp_a = PM._map_range(nt, n_st, 0.28, 0.60, 0.0, 1.0, "SMOOTHSTEP")
-    alpha = PM._math(nt, "MULTIPLY", PM._math(nt, "MULTIPLY", side_a, tip_a, clamp=True), wisp_a, clamp=True)
+    side_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", du, PM._map_range(nt, n_st, 0.0, 1.0, -0.14, 0.14)), 0.26, 0.49, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    tip_a = PM._math(nt, "SUBTRACT", v0=1.0, s1=PM._map_range(nt, PM._math(nt, "ADD", v_y, PM._map_range(nt, n_st, 0.0, 1.0, -0.14, 0.14)), 0.68, 0.98, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    wisp_a = PM._map_range(nt, n_st, 0.18, 0.50, 0.38, 1.0, "SMOOTHSTEP")
+    card_a = PM._math(nt, "MULTIPLY", PM._math(nt, "MULTIPLY", side_a, tip_a, clamp=True), wisp_a, clamp=True)
+    alpha = PM._mix(nt, "FLOAT", PM._map_range(nt, u_x, 1.5, 1.8, 0.0, 1.0), 0.0, 1.0, a_sock=card_a)
     tr, mx_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, mx_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx_a.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx_a.inputs[2])
     lp, tr_s, mx_s = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")

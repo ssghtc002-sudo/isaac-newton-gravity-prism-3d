@@ -14,8 +14,8 @@ RES_X, RES_Y = 1080, 1920
 ASSET_IDS: dict[str, str] = {
     "hdri_exterior": "kloofendal_48d_partly_cloudy_puresky",
     "hdri_turret": "studio_small_09",
-    "pbr_gun_steel": "Metal046B",
-    "pbr_turret_armor": "PaintedMetal006",
+    "pbr_gun_steel": "Metal009",
+    "pbr_turret_armor": "Metal032",
     "pbr_desert": "aerial_rocks_04",
     "pbr_stub_metal": "rusty_metal_02",
 }
@@ -189,22 +189,22 @@ def dart_pose(f: float) -> tuple[bool, float]:
 
 
 def sabot_petal_poses(f: float) -> list[dict[str, Any]]:
-    """3 symmetrical CNC aluminum sabot petals (90, 210, 330 deg) peeling cleanly at 120-deg intervals."""
+    """3 symmetrical CNC aluminum sabot petals (92, 212, 332 deg) peeling cleanly with ZERO 2D stacking or dart-fin overlap."""
     vis, dx = dart_pose(f)
     u = clamp((f - 1074.0) / 106.0, 0.0, 1.0) if f > 1074.0 else 0.0
-    rad_sep = 0.68 * (u ** 0.94) if u > 0.0 else 0.0
-    lag_x = -0.62 * (u ** 1.18) if u > 0.0 else 0.0
+    rad_sep = 1.18 * (u ** 0.90) if u > 0.0 else 0.0
+    lag_x = -0.68 * (u ** 1.18) if u > 0.0 else 0.0
     pitch_rad = math.radians(32.0 * smoothstep(0.0, 0.62, u))
     return [
         {"id": k, "visible": vis and f <= 1180.0,
-         "loc": (dx + lag_x, rad_sep * math.cos(math.radians(k * 120.0 + 90.0)), rad_sep * math.sin(math.radians(k * 120.0 + 90.0))),
-         "angle_rad": math.radians(k * 120.0 + 90.0), "peel_pitch_rad": pitch_rad}
+         "loc": (dx + lag_x, rad_sep * math.cos(math.radians(k * 120.0 + 92.0)), rad_sep * math.sin(math.radians(k * 120.0 + 92.0))),
+         "angle_rad": math.radians(k * 120.0 + 92.0), "peel_pitch_rad": pitch_rad}
         for k in range(3)
     ]
 
 
 def stub_eject_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[float, float, float]]:
-    """Smoking 145mm metal base stub (CoM-centered): seated -> extract (1662..1692) -> drop into catcher basket (1758)."""
+    """Smoking 145mm metal base stub (CoM-centered): seated -> extract (1662..1692) -> slow-mo drop -> bounce (1758)."""
     seat_x = CHAMBER_START_X + 0.5 * STUB_LEN_M
     seat = (seat_x + breech_recoil_x(f), 0.0, 0.0)
     if f < 186.0: return (False, seat, (0.0, 0.0, 0.0))
@@ -213,13 +213,24 @@ def stub_eject_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[f
         u = (f - 1662.0) / 30.0
         return (True, (lerp(seat_x, -0.440, u), 0.0, 0.0), (0.0, 0.0, 0.0))
     if f <= 1758.0:
-        t = (f - 1692.0) / 66.0
+        # C1 monotonic mid-air slow-mo easing around f=1725..1755 (exact t_s=0 @ 1692, t_s=1 @ 1758)
+        t_raw = (f - 1692.0) / 66.0
+        t0, t1, alpha = 0.48, 0.96, 0.68
+        dt, i_tot = t1 - t0, 1.0 - 0.5 * 0.68 * (0.96 - 0.48)
+        if t_raw <= t0:
+            i_val = t_raw
+        elif t_raw < t1:
+            u = (t_raw - t0) / dt
+            i_val = t0 + dt * ((1.0 - 0.5 * alpha) * u + (0.5 * alpha / (2.0 * math.pi)) * math.sin(2.0 * math.pi * u))
+        else:
+            i_val = t_raw - 0.5 * alpha * dt
+        t = clamp(i_val / i_tot, 0.0, 1.0)
         return (True, (lerp(-0.440, -0.780, t), -0.02 * t, max(TURRET_FLOOR_Z + 0.115, 0.03 * t - 0.645 * t * t)),
-                (0.45 * t, 5.2 * t, 1.2 * t))
+                (0.22 * t, 1.35 * t, 0.45 * t))
     t2 = clamp((f - 1758.0) / 90.0, 0.0, 1.0)
     bounce = 0.068 * abs(math.sin(math.pi * 2.2 * t2)) * math.exp(-3.6 * t2)
     return (True, (lerp(-0.780, -0.900, 1.0 - math.exp(-3.2 * t2)), -0.02 - 0.03 * t2, TURRET_FLOOR_Z + 0.115 + bounce),
-            (0.45 + 0.5 * t2, 5.2 + 1.8 * t2, 1.2))
+            (0.22 + 0.20 * t2, 1.35 + 0.60 * t2, 0.45))
 
 
 def next_shell_pose(f: float) -> tuple[bool, tuple[float, float, float], tuple[float, float, float]]:
@@ -239,17 +250,17 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (565.0,  ( 0.16, -1.04,  0.06), ( 0.21, 0.0,  0.00), 56.0, 3.4, -0.4),
     (684.0,  ( 0.36, -1.32,  0.11), ( 0.40, 0.0,  0.05), 46.0, 3.8, -0.8),
     (918.0,  ( 0.38, -1.32,  0.11), ( 0.42, 0.0,  0.05), 46.0, 4.0, -1.0),
-    (919.0,  ( 3.85, -3.95,  0.34), ( 4.85, 0.0,  0.02), 32.0, 4.2, -1.8),
-    (1020.0, ( 5.25, -4.85,  0.29), ( 5.95, 0.0,  0.02), 32.0, 4.3, -2.0),
-    (1074.0, ( 8.30, -2.68,  0.32), ( 8.05, 0.0,  0.00), 44.0, 4.2, -1.6),
-    (1110.0, ( 9.68, -2.78,  0.34), ( 9.54, 0.0,  0.00), 44.0, 4.0, -1.4),
-    (1175.0, (12.65, -2.75,  0.28), (12.35, 0.0,  0.00), 44.0, 4.2, -1.0),
+    (919.0,  ( 3.75, -3.95,  0.26), ( 4.85, 0.0,  0.04), 32.0, 4.2, -1.6),
+    (1020.0, ( 4.30, -4.72,  0.22), ( 5.35, 0.0,  0.06), 32.5, 4.3, -1.8),
+    (1074.0, ( 8.20, -2.85,  0.26), ( 8.05, 0.0,  0.02), 44.0, 4.2, -1.4),
+    (1110.0, ( 9.68, -2.90,  0.28), ( 9.52, 0.0,  0.02), 44.0, 4.0, -1.2),
+    (1175.0, (12.65, -2.85,  0.26), (12.35, 0.0,  0.02), 44.0, 4.2, -0.8),
     (1176.0, ( 0.62, -1.52,  0.10), ( 0.56, 0.0,  0.02), 46.0, 4.0,  1.4),
     (1265.0, ( 0.56, -1.50,  0.09), ( 0.54, 0.0,  0.02), 46.0, 4.0,  1.6),
     (1332.0, ( 0.48, -1.52,  0.08), ( 0.46, 0.0,  0.02), 46.0, 4.0,  1.8),
     (1428.0, ( 0.54, -1.50,  0.08), ( 0.52, 0.0,  0.02), 46.0, 4.0,  0.8),
     (1580.0, (-0.24, -1.48,  0.08), (-0.18, 0.0, -0.04), 46.0, 3.8,  0.4),
-    (1745.0, (-0.78, -1.56, -0.02), (-0.64, 0.0, -0.32), 44.0, 3.6, -0.6),
+    (1740.0, (-0.78, -1.52, -0.04), (-0.70, -0.015, -0.355), 45.0, 4.8, -0.6),
     (1900.0, (-0.64, -1.60,  0.10), (-0.36, 0.0, -0.02), 44.0, 3.6,  0.0),
     (2040.0, (-0.58, -1.66,  0.12), (-0.28, 0.0,  0.00), 42.0, 3.8,  0.0),
 )

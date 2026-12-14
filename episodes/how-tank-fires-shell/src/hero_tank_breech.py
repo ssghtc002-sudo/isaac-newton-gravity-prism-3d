@@ -158,6 +158,12 @@ def _build_breech_ring_and_brand(col: Any, mats: dict[str, Any], recoil_root: An
     _make_box("Breech_Front_Collar", 0.020, C.BREECH_FRONT_X, 0.086, 0.182, -0.090, 0.085, steel, col, recoil_root, 0.005)
     # Slimmer forged rear lip (-0.340..-0.308) so "120MM M829A1" stencil sits 100% unobstructed at f=90!
     _make_box("Breech_Rear_Lip", C.BREECH_REAR_X, -0.308, -0.175, -0.088, -0.092, 0.086, dark, col, recoil_root, 0.005)
+    # Machined recoil-guide cheeks & trough liner along X=-0.308..-0.068 (seals breech cleanly at f=320, leaves Z=-0.044..+0.044 open at f=90!)
+    _make_box("Breech_GuideCheek_Top", -0.308, -0.068, -0.168, -0.084, 0.044, 0.088, steel, col, recoil_root, 0.004)
+    _make_box("Breech_GuideCheek_Bot", -0.308, -0.068, -0.168, -0.084, -0.092, -0.044, steel, col, recoil_root, 0.004)
+    _make_box("Breech_Wedge_SeatCheek", -0.084, -0.056, -0.168, -0.082, -0.092, 0.088, dark, col, recoil_root, 0.004)
+    _make_box("Breech_Trough_BackGuide", -0.308, -0.070, 0.072, 0.092, -0.088, 0.086, dark, col, recoil_root, 0.003)
+    _make_box("Breech_Trough_FloorTray", -0.308, -0.070, -0.084, 0.086, -0.092, -0.076, dark, col, recoil_root, 0.003)
     for bx in (-0.30, -0.19, -0.08, 0.03):
         _make_recessed_bolt_y(f"Breech_Bolt_Top_{bx:.2f}", bx, -0.182, 0.188, 0.011, 0.010, dark, steel, col, recoil_root)
     for bx in (-0.30, -0.20, -0.10):
@@ -167,22 +173,25 @@ def _build_breech_ring_and_brand(col: Any, mats: dict[str, Any], recoil_root: An
     # Physical 3D military engraving "GOYAL S MO 120MM" centered cleanly at (-0.155, -0.183, 0.148)
     curve = bpy.data.curves.new("Breech_Brand_Font", "FONT")
     curve.body, curve.align_x, curve.align_y = C.BRAND_MARK, "CENTER", "CENTER"
-    curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution = 0.021, 0.0020, 0.0004, 2
+    curve.size, curve.extrude, curve.bevel_depth, curve.bevel_resolution, curve.space_word = 0.021, 0.0020, 0.0004, 2, 1.35
     curve.materials.append(mats["stencil_brand"])
     brand_obj = bpy.data.objects.new("Breech_Brand_Engraving", curve)
     brand_obj.location, brand_obj.rotation_euler, brand_obj.parent = C.BRAND_POS, (math.pi * 0.5, 0.0, 0.0), recoil_root
     col.objects.link(brand_obj)
 
-    # Sliding forged steel breech wedge with amber-gold lock pulse & front cutaway firing-pin pocket
+    # Sliding forged steel breech wedge spanning full viewing window (X=-0.305..0.026) with machined ribs & firing-pin pocket
     wedge_root = bpy.data.objects.new("Breech_Wedge_Root", None)
     wedge_root.parent, wedge_root.location = recoil_root, (0.0, 0.0, C.BREECH_WEDGE_OPEN_Z)
     col.objects.link(wedge_root)
-    _make_box("Breech_Wedge_Main", -0.070, 0.026, -0.082, 0.084, -0.086, 0.086, wedge_m, col, wedge_root, 0.006)
+    _make_box("Breech_Wedge_Main", -0.305, 0.026, -0.082, 0.084, -0.086, 0.086, wedge_m, col, wedge_root, 0.006)
+    for rx_i, rx_c in enumerate((-0.260, -0.195, -0.130)):
+        _make_box(f"Breech_Wedge_SlideRib_{rx_i}", rx_c - 0.008, rx_c + 0.008, -0.087, -0.080, -0.078, 0.078, dark, col, wedge_root, 0.002)
+    _make_recessed_bolt_y("Breech_Wedge_LockBolt", -0.228, -0.084, 0.000, 0.010, 0.008, dark, steel, col, wedge_root)
     # Upper/lower front pocket lips around electric firing pin (leaves open -Y cutaway pocket at X=0.026..0.056!)
     _make_box("Breech_Wedge_FrontTop", 0.024, 0.054, -0.078, 0.084, 0.032, 0.086, wedge_m, col, wedge_root, 0.004)
     _make_box("Breech_Wedge_FrontBot", 0.024, 0.054, -0.078, 0.084, -0.086, -0.032, wedge_m, col, wedge_root, 0.004)
     _make_box("Breech_Wedge_FrontBack", 0.024, 0.054, 0.024, 0.084, -0.034, 0.034, dark, col, wedge_root, 0.003)
-    _make_box("Breech_Wedge_GuideRail", -0.045, 0.024, -0.088, 0.086, -0.082, 0.076, dark, col, wedge_root, 0.003)
+    _make_box("Breech_Wedge_GuideRail", -0.088, 0.024, -0.088, 0.086, -0.082, 0.076, dark, col, wedge_root, 0.003)
     # Exposed electric firing pin electrode & ceramic insulator collar inside front cutaway pocket
     _make_cyl_x("Breech_FiringPin_Insulator", 0.024, 0.048, 0.0, 0.0, 0.024, dark, col, wedge_root, 32)
     _make_cyl_x("Breech_Electric_FiringPin", 0.040, 0.062, 0.0, 0.0, 0.013, gold, col, wedge_root, 32)
@@ -198,13 +207,13 @@ def _build_breech_ring_and_brand(col: Any, mats: dict[str, Any], recoil_root: An
 def _build_smoothbore_and_cutaway(col: Any, mats: dict[str, Any], recoil_root: Any) -> dict[str, Any]:
     """Build 64-seg chamber cutaway, seamless dark gunmetal interior recoil jacket & matte CARC exterior barrel."""
     steel, chrome, dark, bore = mats["breech_steel"], mats["chrome_piston"], mats["gunmetal_dark"], mats["bore_steel"]
-    clamp_m = mats["barrel_clamp_matte"]
+    bore_dark, clamp_m = mats["barrel_bore_dark"], mats["barrel_clamp_matte"]
     chamber_st = [
         (0.080, 0.082, 0.148), (0.220, 0.080, 0.146), (0.250, 0.079, 0.130),
         (0.580, 0.075, 0.126), (0.660, 0.060, 0.120), (0.760, 0.060, 0.108),
     ]
     cutaway = _build_annular_tube(
-        "Cannon_Chamber_Cutaway", chamber_st, -84.0, 84.0, 48, [steel, chrome, bore], col, recoil_root, False
+        "Cannon_Chamber_Cutaway", chamber_st, -84.0, 84.0, 48, [steel, chrome, bore_dark], col, recoil_root, False
     )
     # Interior dark parkerized recoil sleeve (X=0.755..1.740) with 4 machined collar grooves & 4 axial guide ribs
     jacket_st = [
@@ -213,7 +222,7 @@ def _build_smoothbore_and_cutaway(col: Any, mats: dict[str, Any], recoil_root: A
         (1.350, 0.060, 0.106), (1.358, 0.060, 0.099), (1.376, 0.060, 0.099), (1.384, 0.060, 0.105),
         (1.610, 0.060, 0.105), (1.618, 0.060, 0.099), (1.636, 0.060, 0.099), (1.644, 0.060, 0.104), (1.740, 0.060, 0.104),
     ]
-    _build_annular_tube("Cannon_Recoil_Jacket", jacket_st, 0.0, 360.0, 64, [mats["recoil_jacket"], dark, bore], col, recoil_root, True)
+    _build_annular_tube("Cannon_Recoil_Jacket", jacket_st, 0.0, 360.0, 64, [mats["recoil_jacket"], dark, bore_dark], col, recoil_root, True)
     rib_me = bpy.data.meshes.new("Cannon_Recoil_GuideRibs")
     rib_me.materials.append(dark)
     bm_r = bmesh.new()
@@ -253,7 +262,7 @@ def _animate_breech_and_recoil(
     breech_local = local_roots.get("breech")
     hyd_l, hyd_r = recoil_parts["hyd_fluid_l"], recoil_parts["hyd_fluid_r"]
     nitro_gas, gauge_pointer = recoil_parts["nitro_gas"], recoil_parts["gauge_pointer"]
-    pulse_node = mats["breech_wedge"].node_tree.nodes.get("WedgeLockPulse")
+    hyd_chevrons = recoil_parts.get("hyd_chevrons", [])
 
     for fi in kfs:
         f = float(fi)
@@ -266,13 +275,6 @@ def _animate_breech_and_recoil(
         wedge_root.location = (0.0, 0.0, wz)
         wedge_root.keyframe_insert("location", frame=fi)
 
-        # Edge-only Fresnel amber-gold diegetic highlight pulse on sliding breech wedge at f=292..348 (peak 1.6)
-        if pulse_node is not None:
-            p_in = C.smoothstep(292.0, 314.0, f)
-            p_out = 1.0 - C.smoothstep(324.0, 352.0, f)
-            pulse_node.outputs[0].default_value = 1.6 * p_in * p_out
-            pulse_node.outputs[0].keyframe_insert("default_value", frame=fi)
-
         px = HTR.PISTON_REST_X + rx
         len_l = max(0.06, (px - 0.044) - (HTR.CYL_X0 + 0.024))
         len_r = max(0.06, (HTR.CYL_X1 - 0.024) - (px + 0.044))
@@ -281,6 +283,12 @@ def _animate_breech_and_recoil(
         nitro_gas.scale = (max(0.06, (px - 0.038) - (HTR.CYL_X0 + 0.024)), 1.0, 1.0)
         for obj in (hyd_l, hyd_r, nitro_gas):
             obj.keyframe_insert("scale", frame=fi)
+        # 3 rigid unscaled chevrons strictly inside [CYL_X0+0.06 .. px-0.08] (ZERO squashing or piston clipping!)
+        cx_lo, cx_hi = HTR.CYL_X0 + 0.06, max(HTR.CYL_X0 + 0.14, px - 0.08)
+        for k, chev in enumerate(hyd_chevrons):
+            u_c = k / max(1.0, float(len(hyd_chevrons) - 1))
+            chev.location = (C.lerp(cx_lo, cx_hi, u_c), HTR.NITRO_Y, HTR.NITRO_Z)
+            chev.keyframe_insert("location", frame=fi)
 
         ext_kick = 0.0
         if 1656 <= fi <= 1690:
@@ -296,7 +304,7 @@ def _animate_breech_and_recoil(
             gauge_pointer.rotation_euler = (math.radians(300.0 * p_norm), 0.0, 0.0)
             gauge_pointer.keyframe_insert("rotation_euler", frame=fi)
 
-    blocks = [recoil_root, wedge_root, extract_root, hyd_l, hyd_r, nitro_gas]
+    blocks = [recoil_root, wedge_root, extract_root, hyd_l, hyd_r, nitro_gas] + list(hyd_chevrons)
     if gauge_pointer is not None:
         blocks.append(gauge_pointer)
     if breech_local is not None:

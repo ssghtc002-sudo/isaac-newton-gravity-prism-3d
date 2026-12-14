@@ -5,9 +5,9 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "how-landmine-explodes"
-AUDIO_VERSION = "v2_landmine_explodes_26s"
+AUDIO_VERSION = "v3_landmine_explodes_24s"
 FPS = 60
-TOTAL_FRAMES = 1560
+TOTAL_FRAMES = 1446
 DURATION_S = TOTAL_FRAMES / FPS
 RES_X, RES_Y = 1080, 1920
 
@@ -35,12 +35,12 @@ TETHER_LEN_M = 0.914
 SANDBAG_BERM_X, DUMMY_START_X, DUMMY_LAND_X, HELMET_LAND_X = 2.120, 0.880, 2.860, 2.420
 BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO\nV-69", (0.000, -0.058, -0.031)
 
-# 4 Cinematic Beats (60 fps, 1560 frames = 26.00 s)
+# 4 Cinematic Beats (60 fps, 1446 frames = 24.10 s)
 BEATS: dict[str, tuple[int, int]] = {
     "B1_BOOT_PRONG_PIN": (1, 396),
     "B2_LIFTING_CHARGE_LAUNCH": (397, 822),
     "B3_TETHER_YANK_AIRBURST": (823, 1392),
-    "B4_DIRECT_IMPACT_PAYOFF": (1393, 1560),
+    "B4_DIRECT_IMPACT_PAYOFF": (1393, 1446),
 }
 
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
@@ -49,7 +49,7 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("3_lifting_charge_waist_launch", 397, 822),
     ("4_steel_tether_yank_detonator", 823, 1170),
     ("5_midair_360_direct_impact", 1171, 1392),
-    ("6_slowmo_impact_helmet_payoff", 1393, 1560),
+    ("6_fast_impact_helmet_payoff", 1393, 1446),
 )
 
 HARD_CUT_PRE_FRAMES: tuple[int, ...] = (1187,)
@@ -62,10 +62,10 @@ EV: dict[str, int] = {
     "tether_zip": 850, "tether_yank": 964, "detonator_click": 1115,
     "bgm_silence_start": 1170, "bgm_resume": 1188,
     "airburst_boom": 1188, "blast_torso_hit": 1204, "shrapnel_ring": 1284,
-    "dummy_launch": 1395, "dummy_thud_1": 1446, "dummy_thud_2": 1494, "helmet_clatter": 1518,
+    "dummy_launch": 1393, "dummy_thud_1": 1418, "dummy_thud_2": 1426, "helmet_clatter": 1428,
 }
 
-# Verified V2 Voiceover (73 words, en-US-BrianNeural @ +6%; 23.2-26.0s pure visceral slow-mo blast payoff)
+# Verified V2 Voiceover (73 words, en-US-BrianNeural @ +6%; 23.2-24.1s super-fast real-time impact payoff)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {"id": "s1_boot_prong_pin", "start_s": 0.08, "max_end_s": 3.68, "rate": "+6%",
      "text": "When a heavy boot bends a buried landmine prong, a brass pin snaps."},
@@ -89,7 +89,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (60, 192, 363, 651, 880, 1115, 1215, 1465)
+QA_HERO_FRAMES: tuple[int, ...] = (60, 192, 363, 651, 880, 1115, 1215, 1414, 1422, 1434)
 
 
 def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
@@ -209,36 +209,40 @@ def dummy_tumble_pose(f: float) -> dict[str, Any]:
         return {"loc": (x, lerp(0.12, 0.11, u), z), "pitch_deg": -22.0 * u_snap - 26.0 * u, "roll_deg": 22.0 * u,
                 "helmet_loc": (lerp(DUMMY_START_X, 1.72, uh), lerp(0.12, -0.04, uh), 1.72 + 0.34 * math.sin(math.pi * 0.65 * uh)),
                 "helmet_rot_deg": (72.0 * uh, -120.0 * uh, 48.0 * uh)}
-    if f < 1395.0:
+    if f < 1393.0:
         u = clamp((f - 1245.0) / 150.0, 0.0, 1.0)
         x = lerp(1.24, 2.08, u)
         z = lerp(0.14, 0.24, u) + 0.34 * math.sin(math.pi * u)
         return {"loc": (x, lerp(0.11, 0.08, u), z), "pitch_deg": lerp(-48.0, -86.0, u), "roll_deg": lerp(22.0, 56.0, u),
                 "helmet_loc": (lerp(1.72, 2.58, u), lerp(-0.04, -0.26, u), lerp(2.02, 1.15, u) + 0.20 * math.sin(math.pi * u)),
                 "helmet_rot_deg": (lerp(72.0, 140.0, u), lerp(-120.0, -175.0, u), lerp(48.0, 96.0, u))}
-    if f <= 1446.0:
-        u = clamp((f - 1395.0) / 51.0, 0.0, 1.0)
-        x = lerp(2.08, 2.48, u)
-        z = lerp(0.24, 0.00, u * u) + 0.04 * math.sin(math.pi * u)
-        return {"loc": (x, lerp(0.08, -0.16, u), z), "pitch_deg": lerp(-86.0, -89.5, u), "roll_deg": lerp(56.0, 26.0, u),
-                "helmet_loc": (lerp(2.58, 2.26, u), lerp(-0.26, -0.86, u), lerp(1.15, 0.06, u * u)),
-                "helmet_rot_deg": (lerp(140.0, 22.0, u), lerp(-175.0, -18.0, u), lerp(96.0, 128.0, u))}
-    if f <= 1494.0:
-        u = clamp((f - 1446.0) / 48.0, 0.0, 1.0)
-        x = lerp(2.48, 2.74, u)
-        z = 0.012 * math.sin(math.pi * u) * (1.0 - u)
-        return {"loc": (x, lerp(-0.16, -0.18, u), z), "pitch_deg": -89.5, "roll_deg": lerp(26.0, 20.0, u),
-                "helmet_loc": (lerp(2.26, 2.36, u), lerp(-0.86, -0.92, u), 0.056 + 0.016 * math.sin(math.pi * u) * (1.0 - u)),
-                "helmet_rot_deg": (lerp(22.0, 16.0, u), lerp(-18.0, -14.0, u), lerp(128.0, 140.0, u))}
-    u = clamp((f - 1494.0) / 66.0, 0.0, 1.0)
-    x = lerp(2.74, DUMMY_LAND_X, 1.0 - math.exp(-3.4 * u))
-    hx = lerp(2.36, HELMET_LAND_X, 1.0 - math.exp(-3.2 * u))
+    if f <= 1418.0:
+        u = clamp((f - 1393.0) / 25.0, 0.0, 1.0)
+        u_acc = u ** 1.25
+        x = lerp(2.069, 2.52, u_acc)
+        z = lerp(0.253, 0.00, u * u) + 0.02 * math.sin(math.pi * u)
+        return {"loc": (x, lerp(0.080, -0.16, u), z), "pitch_deg": lerp(-85.5, -89.5, u), "roll_deg": lerp(55.5, 25.0, u),
+                "helmet_loc": (lerp(2.569, 2.26, u) - 0.40 * math.sin(math.pi * (u ** 1.4)),
+                               lerp(-0.257, -0.86, u ** 1.48),
+                               lerp(1.170, 0.075, u ** 5.6)),
+                "helmet_rot_deg": (lerp(139.1, 28.0, u), lerp(-174.3, -22.0, u), lerp(95.4, 126.0, u))}
+    if f <= 1428.0:
+        u = clamp((f - 1418.0) / 10.0, 0.0, 1.0)
+        x = lerp(2.52, 2.75, u)
+        z = 0.022 * math.sin(math.pi * u) * (1.0 - 0.35 * u)
+        return {"loc": (x, lerp(-0.16, -0.18, u), z), "pitch_deg": -89.5, "roll_deg": lerp(25.0, 20.0, u),
+                "helmet_loc": (lerp(2.26, 2.38, u), lerp(-0.86, -0.92, u), 0.056 + 0.036 * math.sin(math.pi * u)),
+                "helmet_rot_deg": (lerp(28.0, 17.0, u), lerp(-22.0, -15.0, u), lerp(126.0, 140.0, u))}
+    u = clamp((f - 1428.0) / 18.0, 0.0, 1.0)
+    x = lerp(2.75, DUMMY_LAND_X, 1.0 - math.exp(-3.8 * u))
+    hx = lerp(2.38, HELMET_LAND_X, 1.0 - math.exp(-3.6 * u))
+    hb = 0.010 * math.sin(math.pi * min(1.0, u * 2.5)) * max(0.0, 1.0 - u * 2.5)
     return {"loc": (x, -0.18, 0.0), "pitch_deg": -89.5, "roll_deg": lerp(20.0, 18.0, u),
-            "helmet_loc": (hx, -0.94, 0.056), "helmet_rot_deg": (16.0, -14.0, 140.0 + 8.0 * u)}
+            "helmet_loc": (hx, -0.94, 0.056 + hb), "helmet_rot_deg": (16.0, -14.0, 140.0 + 8.0 * u)}
 
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
-# Single continuous tight 2.3-3.1m 3/4 action tracking shot from airburst detonation through direct blast impact (f=1188..1560)
+# Continuous tight 2.3-3.0m 3/4 tracking shot ramping into blazing real-time whip-track impact (f=1188..1446)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
     (1.0,    (-0.26, -0.78,  0.16), ( 0.00, 0.00,  0.02),  68.0, 5.0,  1.2),
     (72.0,   (-0.18, -0.66,  0.10), ( 0.00, 0.00,  0.00),  72.0, 5.0,  0.6),
@@ -257,8 +261,9 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     (1264.0, ( 0.14, -2.48,  1.06), ( 0.72, 0.10,  0.96),  24.0, 4.4, -1.2),
     (1300.0, ( 0.46, -2.44,  1.06), ( 1.04, 0.11,  0.96),  25.0, 4.4, -0.9),
     (1392.0, ( 1.24, -2.36,  1.02), ( 1.92, 0.10,  0.76),  25.5, 4.6,  0.6),
-    (1468.0, ( 2.40, -2.96,  1.06), ( 2.58, -0.15, 0.32),  22.8, 4.8,  0.5),
-    (1560.0, ( 2.66, -3.00,  1.00), ( 2.78, -0.18, 0.28),  23.2, 4.8,  0.0),
+    (1418.0, ( 2.32, -2.86,  0.96), ( 2.52, -0.14, 0.34),  22.0, 4.8, -2.2),
+    (1434.0, ( 2.60, -3.00,  1.02), ( 2.78, -0.18, 0.30),  22.6, 4.8,  0.6),
+    (1446.0, ( 2.68, -3.02,  0.98), ( 2.82, -0.18, 0.28),  23.2, 4.8,  0.0),
 )
 
 
@@ -295,6 +300,6 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     dp = dummy_tumble_pose(f)["loc"]
     if f <= 1255.0:
         return ((-0.25, -0.35, 0.35), (dp[0] + 0.30, 0.35, 1.55))
-    if f >= 1425.0:
+    if f >= 1418.0:
         return ((dp[0] - 0.90, dp[1] - 0.72, max(0.0, dp[2] - 0.02)), (dp[0] + 0.90, dp[1] + 0.35, dp[2] + 0.45))
     return ((dp[0] - 0.45, dp[1] - 0.30, max(0.0, dp[2] - 0.05)), (dp[0] + 0.45, dp[1] + 0.30, dp[2] + 1.05))

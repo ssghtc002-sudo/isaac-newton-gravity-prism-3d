@@ -20,23 +20,18 @@ def _mat(mats: dict[str, Any], key: str, fallback: str = "muzzle_flame") -> Any:
 
 def _key(obj: Any, frame: int, loc: Any = None, rot: Any = None, scale: Any = None) -> None:
     for attr, val in (("location", loc), ("rotation_euler", rot), ("scale", scale)):
-        if val is not None:
-            setattr(obj, attr, val)
-            obj.keyframe_insert(attr, frame=frame)
+        if val is not None: setattr(obj, attr, val); obj.keyframe_insert(attr, frame=frame)
 
 
 def _finish_vfx_mesh(name: str, bm: Any, mat: Any, col: Any) -> Any:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    for f in bm.faces:
-        f.smooth = True
+    for f in bm.faces: f.smooth = True
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
-    if mat is not None:
-        mesh.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
+    if mat is not None: mesh.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
     bm.to_mesh(mesh); bm.free(); mesh.update()
     obj = bpy.data.objects.new(name, mesh)
     obj.visible_shadow, obj.rotation_mode = False, "XYZ"
-    col.objects.link(obj)
-    return obj
+    col.objects.link(obj); return obj
 
 
 def _loft_x(name: str, mat: Any, col: Any, x_fn: Callable[[float], float], r_fn: Callable[[float, float], float], n_u: int = 24, n_t: int = 24) -> Any:
@@ -46,8 +41,7 @@ def _loft_x(name: str, mat: Any, col: Any, x_fn: Callable[[float], float], r_fn:
         rings.append([bm.verts.new((x, max(1e-5, r_fn(u, 2.0 * math.pi * j / n_t)) * math.cos(2.0 * math.pi * j / n_t), max(1e-5, r_fn(u, 2.0 * math.pi * j / n_t)) * math.sin(2.0 * math.pi * j / n_t))) for j in range(n_t)])
     for i in range(len(rings) - 1):
         r0, r1 = rings[i], rings[i + 1]
-        for j in range(n_t):
-            bm.faces.new((r0[j], r0[(j + 1) % n_t], r1[(j + 1) % n_t], r1[j])).smooth = True
+        for j in range(n_t): bm.faces.new((r0[j], r0[(j + 1) % n_t], r1[(j + 1) % n_t], r1[j])).smooth = True
     for u_cap, ring, is_end in ((0.0, rings[0], False), (1.0, rings[-1], True)):
         pole = bm.verts.new((x_fn(u_cap), 0.0, 0.0))
         for j in range(n_t):
@@ -57,24 +51,17 @@ def _loft_x(name: str, mat: Any, col: Any, x_fn: Callable[[float], float], r_fn:
 
 
 def _make_spark_mesh(name: str, radius: float, stretch: tuple[float, float, float], mat: Any) -> Any:
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=radius)
-    bmesh.ops.scale(bm, vec=Vector(stretch), verts=bm.verts)
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=radius)
+    bmesh.ops.scale(bm, vec=Vector(stretch), verts=bm.verts); bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     mesh = bpy.data.meshes.new(name)
-    if mat is not None:
-        mesh.materials.append(mat)
-    bm.to_mesh(mesh); bm.free(); mesh.update()
-    return mesh
+    if mat is not None: mesh.materials.append(mat)
+    bm.to_mesh(mesh); bm.free(); mesh.update(); return mesh
 
 
 def _make_flash_light(name: str, loc: tuple[float, float, float], radius: float, col: Any) -> Any:
     ld = bpy.data.lights.new(f"{name}_Data", type="POINT")
     ld.color, ld.energy, ld.shadow_soft_size = _AMBER_LIGHT_RGB, 0.0, radius
-    obj = bpy.data.objects.new(name, ld)
-    obj.location = loc
-    col.objects.link(obj)
-    return obj
+    obj = bpy.data.objects.new(name, ld); obj.location = loc; col.objects.link(obj); return obj
 
 
 def _build_primer_and_chamber_vfx(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
@@ -182,20 +169,37 @@ def _build_muzzle_and_smoke_vfx(col: Any, mats: dict[str, Any]) -> dict[str, Any
     return {"muzzle_flame": m_flame, "muzzle_smoke": m_smoke, "casing_smoke": c_smoke, "casing_tail": c_tail, "muzzle_light": lt_muzzle}
 
 
-def _make_cotton_fleck_mesh(name: str, mat: Any, variant: int = 0) -> Any:
-    """Subdivided 2-4mm organic curved cotton-twill confetti/lint fleck (smooth-shaded, ZERO straight sticks/rods)."""
-    bm = bmesh.new()
-    rx, ry, cup, th = (0.00165, 0.00120, 0.00032, 0.00022) if variant == 0 else (0.00125, 0.00095, 0.00024, 0.00018)
-    n_pts = 8
+def _make_shock_ring_mesh(name: str, mat: Any) -> Any:
+    """Slim swept 32x12 schlieren shockwave torus (r_min=0.0009, inverted Fresnel vapor shader)."""
+    bm, n_u, n_v, r_maj, r_min = bmesh.new(), 32, 12, 0.015, 0.0009
+    rings = []
+    for i in range(n_u):
+        th = 2.0 * math.pi * i / n_u
+        cy, cz = math.cos(th), math.sin(th)
+        rings.append([bm.verts.new((r_min * 1.35 * math.sin(2.0 * math.pi * j / n_v), (r_maj + r_min * math.cos(2.0 * math.pi * j / n_v)) * cy, (r_maj + r_min * math.cos(2.0 * math.pi * j / n_v)) * cz)) for j in range(n_v)])
+    for i in range(n_u):
+        r0, r1 = rings[i], rings[(i + 1) % n_u]
+        for j in range(n_v):
+            bm.faces.new((r0[j], r0[(j + 1) % n_v], r1[(j + 1) % n_v], r1[j])).smooth = True
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(name)
+    if mat is not None: me.materials.append(mat)
+    bm.to_mesh(me); bm.free(); me.update()
+    for p in me.polygons: p.use_smooth = True
+    return me
+
+
+def _make_polymer_fleck_mesh(name: str, mat: Any, variant: int = 0) -> Any:
+    """Subdivided 2-4mm matte synthetic ballistic polymer-foam fleck (100% non-gory, ZERO rods/threads)."""
+    bm, n_pts = bmesh.new(), 8
+    rx, ry, cup, th = (0.0019, 0.0014, 0.00036, 0.00025) if variant == 0 else (0.0014, 0.0011, 0.00028, 0.00020)
     c_top, c_bot = bm.verts.new((0.0, 0.0, cup + th)), bm.verts.new((0.0, 0.0, cup - th))
     r_top, r_bot = [], []
     for k in range(n_pts):
         a = 2.0 * math.pi * k / n_pts
         wob = 0.78 + 0.24 * math.sin(2.0 * a + 1.3 * variant) + 0.14 * math.cos(3.0 * a - 0.7 * variant)
-        px, py = rx * wob * math.cos(a), ry * wob * math.sin(a)
-        pz = -cup * (0.45 * math.cos(2.0 * a) + 0.55)
-        r_top.append(bm.verts.new((px, py, pz + th)))
-        r_bot.append(bm.verts.new((px, py, pz - th)))
+        px, py, pz = rx * wob * math.cos(a), ry * wob * math.sin(a), -cup * (0.45 * math.cos(2.0 * a) + 0.55)
+        r_top.append(bm.verts.new((px, py, pz + th))); r_bot.append(bm.verts.new((px, py, pz - th)))
     for k in range(n_pts):
         kn = (k + 1) % n_pts
         bm.faces.new((c_top, r_top[k], r_top[kn])).smooth = True
@@ -205,39 +209,39 @@ def _make_cotton_fleck_mesh(name: str, mat: Any, variant: int = 0) -> Any:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces: f.smooth = True
     mesh = bpy.data.meshes.new(name)
-    if mat is not None:
-        mesh.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
+    if mat is not None: mesh.materials.append(mat)  # Blender 5.3: append material BEFORE bm.to_mesh
     bm.to_mesh(mesh); bm.free(); mesh.update()
     for p in mesh.polygons: p.use_smooth = True
     return mesh
 
 
-def _build_sparks_and_hat_graze(
+def _build_sparks_and_head_pierce(
     col: Any, mats: dict[str, Any],
-    en_pos: tuple[float, float, float] = (1.364, 0.0, 0.0),
-    ex_pos: tuple[float, float, float] = (1.468, -0.052, -0.002),
+    en_pos: tuple[float, float, float] = (1.3797, 0.0, 0.0),
+    ex_pos: tuple[float, float, float] = (1.5020, 0.0, 0.0),
 ) -> dict[str, Any]:
-    tf = C.TOTAL_FRAMES
-    by, bz = C.BORE_Y, C.BORE_Z
+    tf, by, bz = C.TOTAL_FRAMES, C.BORE_Y, C.BORE_Z
     en_x, en_y, en_z = en_pos
     ex_x, ex_y, ex_z = ex_pos
-    sp_mesh = _make_spark_mesh("VFX_SparkStreak_Mesh", 0.00038, (6.0, 0.35, 0.35), _mat(mats, "spark_amber"))
+    fe, fx = C.EV["head_entry"], C.EV["head_exit"]
+    sp_mesh = _make_spark_mesh("VFX_SparkStreak_Mesh", 0.00040, (6.4, 0.36, 0.36), _mat(mats, "spark_amber"))
     configs = [
-        # 1. Primer anvil spark burst shooting forward into powder bed (visibly bursting at f=244!)
         (241 + (i % 3), 14 + (i % 8), (C.PRIMER_X + 0.0004, -0.0044 - 0.0002 * (i % 4), 0.0), math.radians(-26.0 + 52.0 * i / 9.0), math.radians(-24.0 + 48.0 * ((i * 3) % 10) / 9.0), 0.015 + 0.007 * (i % 3))
         for i in range(10)
     ] + [
-        # 2. Powder ignition hot embers leaping across exposed charcoal granules (visible at f=336!)
         (320 + (i % 8), 26 + (i % 12), (C.PRIMER_X + 0.004 + 0.0014 * i, -0.0042, -0.0015 + 0.0004 * (i % 7)), math.radians(-30.0 + 60.0 * ((i * 5) % 9) / 8.0), math.radians(-20.0 + 44.0 * ((i * 7) % 9) / 8.0), 0.016 + 0.008 * (i % 3))
         for i in range(10)
     ] + [
-        # 3. Muzzle exit spark shower (f=619..655)
         (619 + (i % 4), 20 + (i % 12), (C.MUZZLE_X + 0.004, 0.0, 0.0), math.radians(-28.0 + 56.0 * ((i * 5 + 1) % 12) / 11.0), math.radians(-24.0 + 48.0 * ((i * 7 + 3) % 12) / 11.0), 0.14 + 0.09 * ((i * 3) % 5) / 4.0)
         for i in range(12)
     ] + [
-        # 4. Crisp ballistic exit sparks blasting directly from pierced front-right cap exit rim (f=1530..1560!)
-        (1530 + (k % 3), 24 + (k % 8), (ex_x + 0.003, ex_y, ex_z), math.radians(-24.0 + 40.0 * k / 9.0), math.radians(-14.0 + 32.0 * ((k * 3 + 1) % 10) / 9.0), 0.18 + 0.12 * (k % 3))
+        # 4. Crisp blazing golden entry kinetic sparks erupting off -X cheek rim right at f=1466!
+        (fe + (k % 2) - 1, 14 + (k % 5), (en_x - 0.003, en_y - 0.002, en_z), math.radians(136.0 + 10.5 * k), math.radians(-28.0 + 56.0 * ((k * 3 + 1) % 10) / 9.0), 0.09 + 0.07 * (k % 3))
         for k in range(10)
+    ] + [
+        # 5. Blazing exit kinetic sparks tearing out +X exit cavity (f=1470..1498!)
+        (fx + (k % 3), 20 + (k % 8), (ex_x + 0.003, ex_y, ex_z), math.radians(-26.0 + 52.0 * k / 11.0), math.radians(-20.0 + 40.0 * ((k * 3 + 1) % 12) / 11.0), 0.22 + 0.16 * (k % 3))
+        for k in range(12)
     ]
     sparks: list[Any] = []
     for idx, (f0, dur, orig, az, el, dist) in enumerate(configs):
@@ -245,7 +249,8 @@ def _build_sparks_and_hat_graze(
         obj.rotation_mode, obj.visible_shadow = "XYZ", False
         col.objects.link(obj)
         vx, vy, vz, f1 = math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el), min(tf, f0 + dur)
-        for f in sorted(set(range(f0, f1 + 1, 2)) | {f0, f1}):
+        for f in sorted(set(range(f0, f1 + 1, 2)) | {f0, 1466, f1}):
+            if f < f0 or f > f1: continue
             u = (f - f0) / float(max(1, dur))
             s = max(0.10, 1.0 - 0.80 * u)
             _key(obj, f, loc=(orig[0] + vx * dist * u, orig[1] + vy * dist * u, orig[2] + vz * dist * u - 0.025 * u * u), rot=(0.0, -el, az), scale=(s, s, s))
@@ -253,86 +258,92 @@ def _build_sparks_and_hat_graze(
         SA.keyframe_visibility(obj, [(f0, f1)], total_frames=tf)
         sparks.append(obj)
 
-    # 11 tiny 2-4.5mm organic curved cotton-twill confetti/lint flecks connected directly to exit rim (0 rods/threads!)
-    m_shred, m_char = _mat(mats, "cap_shred", "cap_red"), _mat(mats, "cap_strap", "cap_shred")
+    # 3 Compact delicate schlieren Mach shock rings with animated distance fade via Object.color.R (ZERO plastic O-rings!)
+    sr_mesh = _make_shock_ring_mesh("VFX_ShockRing_Mesh", _mat(mats, "shock_ring", "bullet_wake"))
+    shock_rings: list[Any] = []
+    for idx, (f0, f1, x0, x1, r0, r1) in enumerate((
+        (fe, min(tf, fe + 16), en_x - 0.016, en_x - 0.056, 0.55, 1.95),
+        (fx, min(tf, fx + 20), ex_x + 0.014, ex_x + 0.125, 0.65, 2.95),
+        (fx + 3, min(tf, fx + 22), ex_x + 0.055, ex_x + 0.220, 0.55, 2.35),
+    )):
+        ob = bpy.data.objects.new(f"VFX_ShockRing_{idx:02d}", sr_mesh)
+        ob.rotation_mode, ob.visible_shadow = "XYZ", False
+        col.objects.link(ob)
+        for f in sorted(set(range(f0, f1 + 1, 2)) | {f0, 1466, 1478, f1}):
+            if f < f0 or f > f1: continue
+            u = SA.clamp((f - f0) / float(max(1, f1 - f0)), 0.0, 1.0)
+            sc = r0 + (r1 - r0) * (u ** 0.78)
+            fade = SA.smoothstep(0.0, 0.14, u) * (1.0 - SA.smoothstep(0.32, 1.0, u))
+            _key(ob, f, loc=(x0 + (x1 - x0) * u, by, bz), rot=(0.0, 0.0, 0.0), scale=(0.75 + 0.35 * u, sc, sc))
+            ob.color = (fade, 1.0, 1.0, 1.0); ob.keyframe_insert("color", frame=f)
+        SA.set_fcurve_interp(ob, interp="LINEAR", data_paths=("location", "scale", "color"))
+        SA.keyframe_visibility(ob, [(f0, f1)], total_frames=tf)
+        shock_rings.append(ob)
+
+    # 12 crisp matte charcoal-tan synthetic ballistic polymer flecks bursting out +X exit cavity
     fleck_meshes = [
-        _make_cotton_fleck_mesh("VFX_CapFleck_Crimson", m_shred, 0),
-        _make_cotton_fleck_mesh("VFX_CapFleck_Char", m_char, 1),
+        _make_polymer_fleck_mesh("VFX_PolymerFleck_Tan", _mat(mats, "cap_shred", "polymer_frame"), 0),
+        _make_polymer_fleck_mesh("VFX_PolymerFleck_Char", _mat(mats, "cap_strap", "polymer_frame"), 1),
     ]
     shreds: list[Any] = []
-    for k in range(11):
-        obj = bpy.data.objects.new(f"VFX_Cap_Fleck_{k:02d}", fleck_meshes[0 if k % 3 != 2 else 1])
+    for k in range(12):
+        obj = bpy.data.objects.new(f"VFX_Polymer_Fleck_{k:02d}", fleck_meshes[0 if k % 3 != 2 else 1])
         obj.rotation_mode, obj.visible_shadow = "XYZ", False
         col.objects.link(obj)
-        f0, dur = 1530 + (k % 3), 46 + 5 * (k % 4)
+        f0, dur = fx + (k % 3), 38 + 3 * (k % 4)
         f1 = min(tf, f0 + dur)
-        ang = k * 2.39996323
-        cone_r = 0.16 + 0.24 * ((k + 0.5) / 11.0)
-        az, el = cone_r * math.cos(ang) - 0.10, cone_r * math.sin(ang) + 0.08
-        dist = 0.022 + 0.082 * (k / 10.0)
-        vx, vy, vz = math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el)
-        sc0 = 0.80 + 0.36 * ((k * 3) % 5) / 4.0
-        for f in sorted(set(range(f0, f1 + 1, 3)) | {f0, 1545, f1}):
+        ang, cone_r = k * 2.39996323, 0.14 + 0.28 * ((k + 0.5) / 12.0)
+        az, el, dist = cone_r * math.cos(ang) - 0.06, cone_r * math.sin(ang) + 0.05, 0.050 + 0.165 * (k / 11.0)
+        vx, vy, vz, sc0 = math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el), 0.90 + 0.42 * ((k * 3) % 5) / 4.0
+        for f in sorted(set(range(f0, f1 + 1, 2)) | {f0, 1478, 1502, f1}):
+            if f < f0 or f > f1: continue
             u = SA.clamp((f - f0) / float(max(1, dur)), 0.0, 1.0)
-            u_drag = 1.0 - (1.0 - u) ** 1.75
-            s_fade = sc0 * (1.0 - 0.55 * SA.smoothstep(0.65, 1.0, u))
-            _key(
-                obj, f,
-                loc=(ex_x + 0.004 + vx * dist * u_drag, ex_y - 0.003 + vy * dist * u_drag, ex_z + vz * dist * u_drag - 0.042 * u * u),
-                rot=(0.30 * (k + 1) * u * 8.0, -0.24 * (k + 2) * u * 7.0, 0.36 * (k + 1) * u * 6.0),
-                scale=(s_fade, s_fade, s_fade),
-            )
+            u_drag = 1.0 - (1.0 - u) ** 1.65
+            s_fade = sc0 * (1.0 - 0.48 * SA.smoothstep(0.68, 1.0, u))
+            _key(obj, f, loc=(ex_x + 0.005 + vx * dist * u_drag, ex_y - 0.002 + vy * dist * u_drag, ex_z + vz * dist * u_drag - 0.044 * u * u), rot=(0.35 * (k + 1) * u * 8.0, -0.26 * (k + 2) * u * 7.0, 0.38 * (k + 1) * u * 6.0), scale=(s_fade, s_fade, s_fade))
         SA.set_fcurve_interp(obj, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
         SA.keyframe_visibility(obj, [(f0, f1)], total_frames=tf)
         shreds.append(obj)
 
-    # Soft feathered translucent exit smoke puff anchored directly to exit rim + compact entry puff + lingering wisp
+    # Enriched +X exit dust cone + tight -X entry dust puff + anchored exit rim smoke wisp (NEVER detached beside cap!)
     m_cs = _mat(mats, "casing_smoke", "smoke_wisp")
-    ex_smoke = _loft_x("VFX_Cap_ExitSmoke", m_cs, col, lambda u: 0.18 * u, lambda u, th: (0.0048 + 0.022 * math.sin(math.pi * u) * (0.65 + 0.50 * u)) * (1.0 + 0.22 * math.sin(3.0 * th + 5.0 * u)), n_u=20, n_t=18)
-    for f in sorted(set(range(1530, 1604, 2)) | {1530, 1545, 1602}):
-        u = SA.clamp((f - 1530.0) / 72.0, 0.0, 1.0)
-        sx = 0.28 + 0.96 * SA.smoothstep(0.0, 0.22, u)
-        sr = (0.35 + 0.85 * SA.smoothstep(0.0, 0.30, u)) * (1.0 - 0.55 * SA.smoothstep(0.55, 1.0, u))
-        _key(ex_smoke, f, loc=(ex_x + 0.002 + 0.052 * u, ex_y - 0.004 - 0.006 * u, ex_z + 0.020 * u), rot=(0.04 * f, 0.0, -0.14), scale=(sx, sr, sr))
-    en_smoke = _loft_x("VFX_Cap_EntrySmoke", m_cs, col, lambda u: -0.048 * u, lambda u, th: (0.0048 + 0.015 * math.sin(math.pi * u)) * (1.0 + 0.22 * math.cos(3.0 * th + 4.0 * u)), n_u=14, n_t=14)
-    for f in sorted(set(range(1530, 1580, 3)) | {1530, 1545, 1578}):
-        u = SA.clamp((f - 1530.0) / 48.0, 0.0, 1.0)
-        s = (0.28 + 0.78 * SA.smoothstep(0.0, 0.25, u)) * (1.0 - 0.65 * SA.smoothstep(0.50, 1.0, u))
-        _key(en_smoke, f, loc=(en_x - 0.003 - 0.016 * u, en_y - 0.004 * u, en_z + 0.018 * u), rot=(0.03 * f, 0.0, 0.0), scale=(s, s, s))
-    wisp = _loft_x("VFX_Cap_HoleWisp", _mat(mats, "smoke_wisp"), col, lambda u: 0.13 * u, lambda u, th: (0.004 + 0.014 * math.sin(math.pi * u)) * (1.0 + 0.25 * math.sin(3.0 * th + 6.0 * u)), n_u=16, n_t=14)
-    for f in sorted(set(range(1542, tf + 1, 6)) | {1542, 1545, 1600, tf}):
-        u = SA.clamp((f - 1542.0) / float(tf - 1542), 0.0, 1.0)
-        s = 0.55 + 0.75 * SA.smoothstep(0.0, 0.35, u) * (1.0 - 0.30 * SA.smoothstep(0.70, 1.0, u))
-        _key(wisp, f, loc=(ex_x + 0.004 + 0.014 * u, ex_y - 0.003, ex_z + 0.003 + 0.045 * u), rot=(0.0, -1.32, 0.04 * f), scale=(s, s, s))
-    for ob, win in ((ex_smoke, (1530, 1602)), (en_smoke, (1530, 1578)), (wisp, (1542, tf))):
+    ex_smoke = _loft_x("VFX_Head_ExitSmoke", m_cs, col, lambda u: 0.24 * u, lambda u, th: (0.0068 + 0.032 * math.sin(math.pi * u) * (0.65 + 0.50 * u)) * (1.0 + 0.24 * math.sin(3.0 * th + 5.0 * u)), n_u=20, n_t=18)
+    for f in sorted(set(range(fx, tf + 1, 2)) | {fx, 1478, 1502, tf}):
+        u = SA.clamp((f - float(fx)) / max(1.0, float(tf - fx)), 0.0, 1.0)
+        sx = 0.36 + 1.18 * SA.smoothstep(0.0, 0.24, u)
+        sr = (0.42 + 1.02 * SA.smoothstep(0.0, 0.28, u)) * (1.0 - 0.38 * SA.smoothstep(0.58, 1.0, u))
+        _key(ex_smoke, f, loc=(ex_x + 0.003 + 0.058 * u, ex_y - 0.004 * u, ex_z + 0.014 * u), rot=(0.05 * f, -0.10, -0.08), scale=(sx, sr, sr))
+    en_smoke = _loft_x("VFX_Head_EntrySmoke", m_cs, col, lambda u: -0.056 * u, lambda u, th: (0.0054 + 0.016 * math.sin(math.pi * u)) * (1.0 + 0.22 * math.cos(3.0 * th + 4.0 * u)), n_u=14, n_t=14)
+    for f in sorted(set(range(fe, min(tf, fe + 38) + 1, 2)) | {fe, 1466, 1478}):
+        u = SA.clamp((f - float(fe)) / 38.0, 0.0, 1.0)
+        s = (0.48 + 0.72 * SA.smoothstep(0.0, 0.22, u)) * (1.0 - 0.62 * SA.smoothstep(0.48, 1.0, u))
+        _key(en_smoke, f, loc=(en_x - 0.003 - 0.018 * u, en_y - 0.003 * u, en_z + 0.010 * u), rot=(0.04 * f, 0.0, 0.0), scale=(s, s, s))
+    wisp = _loft_x("VFX_Head_HoleWisp", _mat(mats, "smoke_wisp"), col, lambda u: 0.105 * u, lambda u, th: (0.0042 + 0.014 * math.sin(math.pi * u)) * (1.0 + 0.26 * math.sin(3.0 * th + 6.0 * u)), n_u=16, n_t=14)
+    for f in sorted(set(range(1476, tf + 1, 3)) | {1476, 1502, tf}):
+        u = SA.clamp((f - 1476.0) / float(max(1, tf - 1476)), 0.0, 1.0)
+        s = 0.62 + 0.68 * SA.smoothstep(0.0, 0.35, u) * (1.0 - 0.20 * SA.smoothstep(0.78, 1.0, u))
+        _key(wisp, f, loc=(ex_x + 0.002, ex_y - 0.001, ex_z + 0.001), rot=(0.04 * f, -0.52 - 0.16 * u, -0.06), scale=(s, s, s))
+    for ob, win in ((ex_smoke, (fx, tf)), (en_smoke, (fe, min(tf, fe + 38))), (wisp, (1476, tf))):
         SA.set_fcurve_interp(ob, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
         SA.keyframe_visibility(ob, [win], total_frames=tf)
 
-    # Wispy supersonic bullet wake (r <= 0.0042m): cleanly exit-side ONLY (`x > ex_x`) after f=1532 (NEVER paints across cap!)
-    wake = _loft_x(
-        "VFX_Bullet_WakeStreak", _mat(mats, "bullet_wake", "spark_amber"), col,
-        lambda u: -1.0 + 1.0 * u,
-        lambda u, th: (0.0008 + 0.0033 * math.sin(math.pi * u) * (1.15 - 0.45 * u)) * (0.85 + 0.15 * math.sin(5.0 * th + 8.0 * u)),
-        n_u=24, n_t=18,
-    )
-    for f in sorted(set(range(1506, 1570, 2)) | {1508, 1526, 1530, 1532, 1534, 1545, 1558, 1568}):
+    # Supersonic bullet wake: approach + piercing f=1466 (f=1448..1466) & blazing exit-side ONLY (f=1471..1496)
+    wake = _loft_x("VFX_Bullet_WakeStreak", _mat(mats, "bullet_wake", "spark_amber"), col, lambda u: -1.0 + 1.0 * u, lambda u, th: (0.0010 + 0.0038 * math.sin(math.pi * u) * (1.15 - 0.45 * u)) * (0.85 + 0.15 * math.sin(5.0 * th + 8.0 * u)), n_u=24, n_t=18)
+    for f in range(1448, 1497, 1):
         ff = float(f)
-        bx_f = C.bullet_x(ff) - 0.004
-        env = SA.smoothstep(1508.0, 1522.0, ff) * (1.0 - SA.smoothstep(1556.0, 1569.0, ff))
-        sw_r = max(0.15, 0.45 + 0.55 * env)
-        if ff <= 1532.0:
-            w_len = SA.clamp(bx_f - 1.10, 0.03, 0.24)
-        else:
-            w_len = max(0.015, bx_f - (ex_x + 0.022))  # Strictly clear of cap silhouette on exit side!
-        _key(wake, f, loc=(bx_f, by, bz), rot=(0.68 * ff, 0.0, 0.0), scale=(w_len, sw_r, sw_r))
+        bx_f = C.bullet_x(ff) - 0.0055
+        env = SA.smoothstep(1448.0, 1456.0, ff) * (1.0 - SA.smoothstep(1488.0, 1496.0, ff))
+        sw_r = max(0.18, 0.50 + 0.58 * env)
+        w_len = SA.clamp(bx_f - 0.90, 0.03, 0.22) if ff < float(fx) else max(0.016, bx_f - (ex_x + 0.016))
+        _key(wake, f, loc=(bx_f, by, bz), rot=(0.75 * ff, 0.0, 0.0), scale=(w_len, sw_r, sw_r))
     SA.set_fcurve_interp(wake, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
-    SA.keyframe_visibility(wake, [(1508, 1529), (1534, 1568)], total_frames=tf)
-    return {"sparks": sparks, "cap_shreds": shreds, "exit_smoke": ex_smoke, "entry_smoke": en_smoke, "hole_wisp": wisp, "bullet_wake": wake}
+    SA.keyframe_visibility(wake, [(1448, 1466), (fx + 1, 1496)], total_frames=tf)
+    return {"sparks": sparks, "shock_rings": shock_rings, "cap_shreds": shreds, "exit_smoke": ex_smoke, "entry_smoke": en_smoke, "hole_wisp": wisp, "bullet_wake": wake}
 
 
 def build_hero_pistol_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any], dummy_info: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Assemble primer flash, igniting embers, 35,000 PSI gas jet, muzzle blast, casing smoke & cap-pierce VFX."""
+    """Assemble primer flash, igniting embers, 35,000 PSI gas jet, muzzle blast, casing smoke & blazing head-pierce VFX."""
     _ = local_roots
-    en_pos = tuple(float(v) for v in dummy_info["entry_pos_w"]) if (dummy_info and "entry_pos_w" in dummy_info) else (1.364, 0.0, 0.0)
-    ex_pos = tuple(float(v) for v in dummy_info["exit_pos_w"]) if (dummy_info and "exit_pos_w" in dummy_info) else (1.468, -0.052, -0.002)
-    return {**_build_primer_and_chamber_vfx(col, mats), **_build_muzzle_and_smoke_vfx(col, mats), **_build_sparks_and_hat_graze(col, mats, en_pos=en_pos, ex_pos=ex_pos)}
+    en_pos = tuple(float(v) for v in dummy_info["entry_pos_w"]) if (dummy_info and "entry_pos_w" in dummy_info) else (C.DUMMY_HEAD_ENTRY_X, 0.0, 0.0)
+    ex_pos = tuple(float(v) for v in dummy_info["exit_pos_w"]) if (dummy_info and "exit_pos_w" in dummy_info) else (C.DUMMY_HEAD_EXIT_X, 0.0, 0.0)
+    return {**_build_primer_and_chamber_vfx(col, mats), **_build_muzzle_and_smoke_vfx(col, mats), **_build_sparks_and_head_pierce(col, mats, en_pos=en_pos, ex_pos=ex_pos)}

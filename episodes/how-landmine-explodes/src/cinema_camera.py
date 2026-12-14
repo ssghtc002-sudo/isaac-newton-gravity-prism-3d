@@ -27,8 +27,10 @@ SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("tether_yank", C.EV["tether_yank"], 16, 0.0036, 0.40),
     ("airburst_boom", C.EV["airburst_boom"], 34, 0.0115, 0.28),
     ("blast_torso_hit", C.EV["blast_torso_hit"], 20, 0.0085, 0.34),
-    ("dummy_thud_1", C.EV["dummy_thud_1"], 14, 0.0046, 0.35),
-    ("dummy_thud_2", C.EV["dummy_thud_2"], 10, 0.0030, 0.38),
+    ("dummy_launch", C.EV["dummy_launch"], 10, 0.0065, 0.42),
+    ("dummy_thud_1", C.EV["dummy_thud_1"], 16, 0.0115, 0.36),
+    ("dummy_thud_2", C.EV["dummy_thud_2"], 9, 0.0055, 0.42),
+    ("helmet_clatter", C.EV["helmet_clatter"], 8, 0.0038, 0.48),
 )
 
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
@@ -40,8 +42,7 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["dirt_burst"] - 1, C.EV["dirt_burst"] + 20),
     (C.EV["tether_yank"] - 1, C.EV["tether_yank"] + 17),
     (C.EV["airburst_boom"] - 2, C.EV["blast_torso_hit"] + 26),
-    (C.EV["dummy_launch"] - 2, C.EV["dummy_launch"] + 14),
-    (C.EV["dummy_thud_1"] - 1, C.EV["dummy_thud_1"] + 14),
+    (C.EV["dummy_launch"] - 1, C.TOTAL_FRAMES),
 )
 
 
@@ -118,6 +119,9 @@ def build_cinema_camera(col: Any) -> Any:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
         scene.render.motion_blur_shutter = 0.45
+        for fi_s, sh_v in ((1, 0.45), (1392, 0.45), (1393, 0.62), (C.TOTAL_FRAMES, 0.62)):
+            scene.render.motion_blur_shutter = sh_v
+            scene.render.keyframe_insert("motion_blur_shutter", frame=fi_s)
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}

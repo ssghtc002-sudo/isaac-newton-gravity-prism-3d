@@ -99,23 +99,39 @@ def build_crater_to_airburst_bridge(
 def build_impact_aftermath_fx(
     col: Any, mats: dict[str, Any], organic_puff_fn: Any, make_clod_fn: Any, anim_pulse_fn: Any,
 ) -> None:
-    """At f=1465: low kicked-up dirt clods around boot/skid perimeter + delicate dust wisps clear of charred crater."""
-    f_t1, f_t2 = C.EV["dummy_thud_1"], min(C.TOTAL_FRAMES, C.EV["dummy_thud_1"] + 96)
-    for i in range(16):
-        ang = math.radians(115.0 + 135.0 * (i / 15.0)) + 0.16 * math.sin(i * 3.1)
-        vr, vz0, r_c = 0.35 + 0.55 * ((i * 5) % 7) / 6.0, 0.55 + 0.65 * ((i * 3) % 5) / 4.0, 0.0065 + 0.0075 * ((i * 7) % 5) / 4.0
-        cl = make_clod_fn(f"VFX_ImpactClod_{i:02d}", r_c, 2, 1.18, 0.92, 0.72, i + 90,
-                          mats["soil_clod_dark"] if (i % 3 != 0) else mats["soil_cut"], col, angular=True)
-        for fi in range(f_t1, f_t2 + 1, 6):
+    """At f=1418..1446: blazing real-time dirt clod shock burst on ground smash + low impact dust wisps."""
+    f_t1, f_t2 = C.EV["dummy_thud_1"], C.TOTAL_FRAMES
+    kfs_imp = sorted(set(list(range(f_t1, f_t2 + 1, 2)) + [f_t2]))
+    for i in range(24):
+        ang = math.radians(78.0 + 210.0 * (i / 23.0)) + 0.16 * math.sin(i * 3.1)
+        vr = 0.95 + 0.90 * (((i * 5) % 7) / 6.0)
+        vz0 = 1.65 + 1.10 * (((i * 3) % 5) / 4.0)
+        r_c = 0.014 + 0.018 * (((i * 7) % 5) / 4.0)
+        cl = make_clod_fn(f"VFX_ImpactClod_{i:02d}", r_c, 2, 1.24, 0.94, 0.74, i + 90,
+                          mats["soil_clod_dark"] if (i % 5 != 0) else mats["soil_cut"], col, angular=True)
+        for fi in kfs_imp:
             t = max(0.0, (fi - f_t1) / float(C.FPS))
-            cl.location = Vector((2.05 + (0.06 + vr * t) * math.cos(ang), -0.18 + (0.06 + vr * t) * math.sin(ang), max(r_c * 0.5, 0.015 + vz0 * t - 4.90 * t * t)))
-            cl.rotation_euler = Euler((t * (5.2 + i * 0.35), t * (4.1 + i * 0.28), ang), "XYZ")
+            cl.location = Vector((2.52 + (0.08 + vr * t) * math.cos(ang), -0.16 + (0.08 + vr * t) * math.sin(ang), max(r_c * 0.5, 0.022 + vz0 * t - 4.90 * t * t)))
+            cl.rotation_euler = Euler((t * (10.5 + i * 0.45), t * (7.8 + i * 0.35), ang), "XYZ")
             cl.keyframe_insert("location", frame=fi); cl.keyframe_insert("rotation_euler", frame=fi)
         SA.set_fcurve_interp(cl, interp="BEZIER", handle_type="AUTO_CLAMPED")
         SA.keyframe_visibility(cl, [(f_t1, f_t2)], total_frames=C.TOTAL_FRAMES)
 
+    # Punchy ground-smash dust shock puff + 2 low-hugging skid puffs along X=2.40..2.85, Y=-0.22 (f=1418..1446)
+    dust_mat = mats["dirt_dust"]
+    wisp_mat = mats.get("aftermath_wisp") or dust_mat
+    imp_puff = organic_puff_fn("VFX_GroundSmashDust", 0.44, 3, 0.30, 91.4, col, dust_mat, (2.54, -0.16, 0.10), flatten_z=0.36, freq_mul=0.66)
+    anim_pulse_fn(imp_puff, f_t1, min(f_t2 - 4, f_t1 + 10), f_t2, 0.40, 1.92, 2.30, spin_z=0.52,
+                  loc_fn=lambda ff: (C.lerp(2.48, 2.88, C.smoothstep(float(f_t1), float(f_t2), ff)), -0.18, C.lerp(0.08, 0.24, C.smoothstep(float(f_t1), float(f_t2), ff))))
+    for idx, (sx0, sx1, sy0, sy1, rad_s, sd_s) in enumerate((
+        (2.40, 2.66, -0.22, -0.58, 0.36, 103.7),  # Low skid puff bridging soldier impact & helmet bounce
+        (2.60, 2.85, -0.22, -0.22, 0.40, 117.2),  # Low ground-skid dust trail along soldier torso/legs
+    )):
+        sk = organic_puff_fn(f"VFX_ImpactSkidDust_{idx}", rad_s, 3, 0.28, sd_s, col, dust_mat, (sx0, sy0, 0.08), flatten_z=0.30, freq_mul=0.62)
+        anim_pulse_fn(sk, f_t1, min(f_t2 - 4, f_t1 + 9 + idx * 2), f_t2, 0.35, 1.58, 1.95, spin_z=0.40 * (1 if idx == 0 else -1),
+                      loc_fn=lambda ff, _x0=sx0, _x1=sx1, _y0=sy0, _y1=sy1: (C.lerp(_x0, _x1, C.smoothstep(float(f_t1), float(f_t2), ff)), C.lerp(_y0, _y1, C.smoothstep(float(f_t1), float(f_t2), ff)), C.lerp(0.06, 0.16, C.smoothstep(float(f_t1), float(f_t2), ff))))
+
     # Keep aftermath dust wisps delicate and framed around the soldier & background (clear of charred crater at 1.42,1.85!)
-    wisp_mat = mats.get("aftermath_wisp") or mats["dirt_dust"]
     for k, (x0, x1, y0, z0, r_w, fz, sd) in enumerate((
         (2.35, 2.85,  1.25, 0.30, 0.54, 0.38, 43.1),
         (2.95, 3.45,  0.88, 0.24, 0.50, 0.40, 57.9),
@@ -123,5 +139,5 @@ def build_impact_aftermath_fx(
         (1.38, 1.65,  2.45, 0.42, 0.48, 0.44, 68.3),  # Faint rising smoke wisp trailing UP behind the charred crater
     )):
         wp = organic_puff_fn(f"VFX_AftermathWisp_{k}", r_w, 3, 0.28, sd, col, wisp_mat, (x0, y0, z0), flatten_z=fz, freq_mul=0.56)
-        anim_pulse_fn(wp, 1385, 1468, C.TOTAL_FRAMES, 0.55, 1.12, 1.32, spin_z=0.22 * (1 if k % 2 == 0 else -1),
-                      loc_fn=lambda ff, _x0=x0, _x1=x1, _y=y0, _z=z0: (C.lerp(_x0, _x1, C.smoothstep(1385.0, float(C.TOTAL_FRAMES), ff)), _y, _z + 0.08 * C.smoothstep(1385.0, float(C.TOTAL_FRAMES), ff)))
+        anim_pulse_fn(wp, 1385, 1422, C.TOTAL_FRAMES, 0.55, 1.15, 1.38, spin_z=0.32 * (1 if k % 2 == 0 else -1),
+                      loc_fn=lambda ff, _x0=x0, _x1=x1, _y=y0, _z=z0: (C.lerp(_x0, _x1, C.smoothstep(1385.0, float(C.TOTAL_FRAMES), ff)), _y, _z + 0.10 * C.smoothstep(1385.0, float(C.TOTAL_FRAMES), ff)))

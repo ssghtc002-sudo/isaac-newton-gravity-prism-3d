@@ -24,7 +24,8 @@ SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("slide_kick_back", C.EV["slide_kick_back"], 20, 0.0024, 0.32),
     ("slide_full_rear", C.EV["slide_full_rear"], 14, 0.0018, 0.40),
     ("chamber_lock_shut", C.EV["chamber_lock_shut"], 14, 0.0020, 0.38),
-    ("dummy_hat_bonk", C.EV["dummy_hat_bonk"], 18, 0.0042, 0.30),
+    ("head_entry", C.EV["head_entry"], 14, 0.0050, 0.34),
+    ("head_exit", C.EV["head_exit"], 18, 0.0058, 0.30),
 )
 
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = tuple(
@@ -39,7 +40,7 @@ def shake_offset_at(f: float) -> tuple[float, float, float]:
         SHAKE_WINDOWS,
         hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES or (),
         total_frames=C.TOTAL_FRAMES,
-        max_amp_m=0.0048,
+        max_amp_m=0.0062,
         decay_k=3.0,
     )
 

@@ -144,8 +144,8 @@ def _run_r3_pixel_ticket_checks() -> list[str]:
     sx0 = C.shell_load_x(90.0)
     sh_l, _, _ = _proj((sx0, -0.078, 0.0), p90)
     sh_r, _, _ = _proj((C.BREECH_FRONT_X, -0.078, 0.0), p90)
-    st_l, _, _ = _proj((sx0 + 0.395 - 0.075, -0.073, 0.014), p90)
-    st_r, _, _ = _proj((sx0 + 0.395 + 0.075, -0.073, 0.014), p90)
+    st_l, _, _ = _proj((sx0 + 0.395 - 0.075, -0.073, 0.000), p90)
+    st_r, _, _ = _proj((sx0 + 0.395 + 0.075, -0.073, 0.000), p90)
     print(f"  [R3_SHELL f=  90] shell_X=[{sh_l:+.3f}, {sh_r:+.3f}] stencil_X=[{st_l:+.3f}, {st_r:+.3f}] (req |X|<=0.82)")
     if max(abs(sh_l), abs(sh_r), abs(st_l), abs(st_r)) > 0.82:
         errs.append(f"f=90 shell/stencil clipped shell=[{sh_l:+.3f},{sh_r:+.3f}] stencil=[{st_l:+.3f},{st_r:+.3f}]")
@@ -178,18 +178,49 @@ def _run_r3_pixel_ticket_checks() -> list[str]:
     if max(abs(mb_l), abs(mb_r)) > 0.85:
         errs.append(f"f=1020 muzzle blast core clipped X=[{mb_l:+.3f},{mb_r:+.3f}]")
 
-    # 4. f=1110: entire tungsten dart (tail..tip) AND all 3 discarding sabot petals inside |NDC X| <= 0.80
+    # 4. f=1110: entire tungsten dart (tail..tip) AND all 3 discarding sabot petals inside |NDC X| <= 0.80 + ZERO 2D overlap!
     p1110 = C.camera_pose_at(1110.0)
     _, dx = C.dart_pose(1110.0)
-    pts_1110 = [(dx, 0.0, 0.0), (dx + C.DART_LEN_M, 0.0, 0.0)]
+    fin_pts = [
+        (dx + lx, 0.0565 * math.cos(math.radians(a)), 0.0565 * math.sin(math.radians(a)))
+        for lx in (0.004, 0.118) for a in range(0, 360, 60)
+    ]
+    fxs, fys = zip(*[(_proj(pt, p1110)[0], _proj(pt, p1110)[1]) for pt in fin_pts])
+    fin_box = (min(fxs), max(fxs), min(fys), max(fys))
+    print(f"  [F7_FINS f=1110] dart_fins  NDC_X=[{fin_box[0]:+.3f}, {fin_box[1]:+.3f}] NDC_Y=[{fin_box[2]:+.3f}, {fin_box[3]:+.3f}]")
+
+    def _rot_xz(v: tuple[float, float, float], peel: float, ang: float) -> tuple[float, float, float]:
+        cp, sp, ca, sa = math.cos(peel), math.sin(peel), math.cos(ang), math.sin(ang)
+        x1, y1, z1 = v[0] * cp - v[1] * sp, v[0] * sp + v[1] * cp, v[2]
+        return (x1, y1 * ca - z1 * sa, y1 * sa + z1 * ca)
+
+    pboxes: list[tuple[float, float, float, float]] = []
+    all_x = [_proj((dx, 0.0, 0.0), p1110)[0], _proj((dx + C.DART_LEN_M, 0.0, 0.0), p1110)[0]]
+    all_y = [_proj((dx, 0.0, 0.0), p1110)[1], _proj((dx + C.DART_LEN_M, 0.0, 0.0), p1110)[1]]
     for pd in C.sabot_petal_poses(1110.0):
         px, py, pz = pd["loc"]
-        pts_1110.extend([(px + 0.305 - 0.148, py, pz), (px + 0.305 + 0.148, py, pz)])
-    nxs = [_proj(pt, p1110)[0] for pt in pts_1110]
-    nys = [_proj(pt, p1110)[1] for pt in pts_1110]
-    print(f"  [R3_DART  f=1110] dart+3petals NDC_X=[{min(nxs):+.3f}, {max(nxs):+.3f}] NDC_Y=[{min(nys):+.3f}, {max(nys):+.3f}] (req |X|<=0.80)")
-    if max(abs(min(nxs)), abs(max(nxs))) > 0.80:
-        errs.append(f"f=1110 dart+petals clipped X=[{min(nxs):+.3f},{max(nxs):+.3f}]")
+        ang, peel = float(pd["angle_rad"]), float(pd["peel_pitch_rad"])
+        pts = [
+            (px + 0.305 + rv[0], py + rv[1], pz + rv[2])
+            for lx in (-0.145, 0.0, 0.148) for da in (-57.5, 0.0, 57.5) for r in (0.012, 0.058)
+            for rv in (_rot_xz((lx, r * math.cos(math.radians(da)), r * math.sin(math.radians(da))), peel, ang),)
+        ]
+        pxs, pys = zip(*[(_proj(pt, p1110)[0], _proj(pt, p1110)[1]) for pt in pts])
+        pb = (min(pxs), max(pxs), min(pys), max(pys))
+        pboxes.append(pb)
+        all_x.extend([pb[0], pb[1]]); all_y.extend([pb[2], pb[3]])
+        print(f"  [F7_PETL f=1110] petal_{pd['id']} ({math.degrees(ang):5.1f}deg) NDC_X=[{pb[0]:+.3f}, {pb[1]:+.3f}] NDC_Y=[{pb[2]:+.3f}, {pb[3]:+.3f}]")
+    print(f"  [R3_DART  f=1110] dart+3petals NDC_X=[{min(all_x):+.3f}, {max(all_x):+.3f}] NDC_Y=[{min(all_y):+.3f}, {max(all_y):+.3f}] (req |X|<=0.80)")
+    if max(abs(min(all_x)), abs(max(all_x))) > 0.80:
+        errs.append(f"f=1110 dart+petals clipped X=[{min(all_x):+.3f},{max(all_x):+.3f}]")
+    def _gap(b1: tuple[float, float, float, float], b2: tuple[float, float, float, float]) -> float:
+        return max(max(b1[0] - b2[1], b2[0] - b1[1]), max(b1[2] - b2[3], b2[2] - b1[3]))
+    for i in range(3):
+        if _gap(pboxes[i], fin_box) <= 0.0:
+            errs.append(f"f=1110 petal_{i} overlaps dart fins!")
+        for j in range(i + 1, 3):
+            if _gap(pboxes[i], pboxes[j]) <= 0.0:
+                errs.append(f"f=1110 petal_{i} overlaps petal_{j}!")
     return errs
 
 

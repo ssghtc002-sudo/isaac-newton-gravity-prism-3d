@@ -258,12 +258,12 @@ def _build_dummy_and_env_mats(env_root: Any, dummy_root: Any) -> dict[str, bpy.t
     m_wood = _pbr_env("Mat_Pistol_Bench_Wood", "wood_table_001", env_root, 1.15, (0.52, 0.39, 0.28, 1.0), 0.85, 0.92)
     m_dirt = CL.build_berm_dirt_mat("Mat_Pistol_Range_Dirt", env_root)
     m_skin = CL.build_skin_mat("Mat_Pistol_Dummy_Skin", dummy_root)
-    # Detailed brown iris at TRUE 20.0-deg upward gaze (+3 deg toward bullet exit) via exact 3D sphere dot product!
+    # Detailed brown iris at natural +1.5-deg forward-3/4 startled gaze (centered irises + catchlights, ZERO sky roll!)
     m_eye, nt_e, bsdf_e = _new_mat("Mat_Pistol_Dummy_Eye")
     gen_e = nt_e.nodes.new("ShaderNodeTexCoord").outputs["Generated"]
     v_sub, v_nrm, v_dot = nt_e.nodes.new("ShaderNodeVectorMath"), nt_e.nodes.new("ShaderNodeVectorMath"), nt_e.nodes.new("ShaderNodeVectorMath")
     v_sub.operation, v_nrm.operation, v_dot.operation = "SUBTRACT", "NORMALIZE", "DOT_PRODUCT"
-    v_sub.inputs[1].default_value, v_dot.inputs[1].default_value = (0.5, 0.5, 0.5), (0.049, -0.938, 0.342)
+    v_sub.inputs[1].default_value, v_dot.inputs[1].default_value = (0.5, 0.5, 0.5), (-0.105, -0.9941, 0.0262)
     nt_e.links.new(gen_e, v_sub.inputs[0]); nt_e.links.new(v_sub.outputs["Vector"], v_nrm.inputs[0]); nt_e.links.new(v_nrm.outputs["Vector"], v_dot.inputs[0])
     cos_g = v_dot.outputs["Value"]
     sin2_g = _math(nt_e, "SUBTRACT", v0=1.0, s1=_math(nt_e, "MULTIPLY", cos_g, cos_g), clamp=True)
@@ -273,7 +273,7 @@ def _build_dummy_and_env_mats(env_root: Any, dummy_root: Any) -> dict[str, bpy.t
     coll_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sin2_g, 0.036, 0.068, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), iris_m, clamp=True)
     pupil_m = _math(nt_e, "MULTIPLY", _math(nt_e, "SUBTRACT", v0=1.0, s1=_map_range(nt_e, sin2_g, 0.025, 0.033, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), front, clamp=True)
     sep = nt_e.nodes.new("ShaderNodeSeparateXYZ"); nt_e.links.new(v_nrm.outputs["Vector"], sep.inputs["Vector"])
-    ang_e = _math(nt_e, "ARCTAN2", _math(nt_e, "SUBTRACT", sep.outputs["Z"], v1=0.342), _math(nt_e, "SUBTRACT", sep.outputs["X"], v1=0.049))
+    ang_e = _math(nt_e, "ARCTAN2", _math(nt_e, "SUBTRACT", sep.outputs["Z"], v1=0.0262), _math(nt_e, "SUBTRACT", sep.outputs["X"], v1=-0.105))
     rad_v = nt_e.nodes.new("ShaderNodeCombineXYZ"); nt_e.links.new(_math(nt_e, "MULTIPLY", ang_e, v1=8.5), rad_v.inputs["X"]); nt_e.links.new(_math(nt_e, "MULTIPLY", sin2_g, v1=14.0), rad_v.inputs["Y"])
     fib = _noise(nt_e, rad_v.outputs["Vector"], 3.6, 8.0, 0.72)
     i_base = _mix(nt_e, "RGBA", fib, (0.052, 0.024, 0.008, 1.0), (0.210, 0.102, 0.034, 1.0))
@@ -310,10 +310,10 @@ def _build_dummy_and_env_mats(env_root: Any, dummy_root: Any) -> dict[str, bpy.t
         "dummy_pants": CL.build_fabric_pbr("Mat_Pistol_Dummy_Pants", dummy_root, "denim_fabric", (0.125, 0.112, 0.082, 1.0), (0.240, 0.216, 0.162, 1.0), 16.0, 1.0, 0.38, 0.48, 0.0011, 0.28, 0.45),
         "dummy_boots": CL.build_cloth_mat("Mat_Pistol_Dummy_Boots", dummy_root, (0.042, 0.036, 0.032, 1.0), (0.068, 0.058, 0.052, 1.0), 0.50, 0.12, 220.0),
         "cap_red": CL.build_fabric_pbr("Mat_Pistol_Cap_Red", dummy_root, "denim_fabric", (0.054, 0.0022, 0.0026, 1.0), (0.172, 0.0092, 0.0082, 1.0), 26.0, 1.0, 0.42, 0.62, 0.00125, 0.26, 0.45, twill=True, r_lo=0.84, r_hi=0.92),
-        "cap_stitch": CL.build_cloth_mat("Mat_Pistol_Cap_Stitch", dummy_root, (0.026, 0.0012, 0.0015, 1.0), (0.064, 0.0036, 0.0036, 1.0), 0.68, 0.34, 180.0, bump_s=0.55, bump_d=0.0009, spec=0.18),
-        "cap_strap": CL.build_cloth_mat("Mat_Pistol_Cap_Strap", dummy_root, (0.045, 0.048, 0.054, 1.0), (0.068, 0.072, 0.080, 1.0), 0.72, 0.22, 240.0),
-        "cap_burn_hole": CL.build_cap_burn_mat("Mat_Pistol_Cap_BurnHole", dummy_root),
-        "cap_shred": CL.build_fabric_pbr("Mat_Pistol_Cap_Shred", dummy_root, "denim_fabric", (0.036, 0.0016, 0.0019, 1.0), (0.132, 0.0068, 0.0062, 1.0), 26.0, 1.0, 0.40, 0.58, 0.0011, 0.22, 0.45, twill=True, r_lo=0.84, r_hi=0.92),
+        "cap_stitch": CL.build_cloth_mat("Mat_Pistol_Cap_Stitch", dummy_root, (0.068, 0.0040, 0.0040, 1.0), (0.135, 0.0095, 0.0090, 1.0), 0.72, 0.36, 180.0, bump_s=0.48, bump_d=0.0007, spec=0.14),
+        "cap_strap": CL.build_cloth_mat("Mat_Pistol_Cap_Strap", dummy_root, (0.030, 0.032, 0.036, 1.0), (0.048, 0.051, 0.057, 1.0), 0.84, 0.28, 240.0),
+        "cap_burn_hole": CL.build_cap_burn_mat("Mat_Pistol_Dummy_HeadCavity", dummy_root),
+        "cap_shred": CL.build_cloth_mat("Mat_Pistol_Dummy_PolymerFleck", dummy_root, (0.048, 0.042, 0.036, 1.0), (0.145, 0.128, 0.106, 1.0), 0.86, 0.08, 340.0, bump_s=0.45, bump_d=0.0008, spec=0.14),
     }
 
 

@@ -330,18 +330,18 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     props = _stage_real_bench_and_props(col, mats, env_mats)
     sun_main = _create_sun(col, "Light_Range_Sun", (52.0, -18.0, -34.0), energy=4.6, angle_deg=0.8, color=(1.0, 0.93, 0.82))
     sun_b4 = _create_sun(col, "Light_Beat4_SunKey", (47.5, 0.0, 13.5), energy=0.0, angle_deg=0.9, color=(1.0, 0.94, 0.84))
-    rim_b4 = _create_area_light(col, "Light_Beat4_SunRim", (0.76, 0.68, 0.54), (1.45, -0.02, -0.18), 0.0, (1.0, 0.85, 0.65), 0.42, 42.0, 0.55, no_glossy=True)
-    fill_b4 = _create_area_light(col, "Light_Dummy_SunFill", (2.05, -1.15, 0.45), (1.45, 0.0, -0.22), 3.2, (0.76, 0.88, 1.0), 1.15, 88.0, 0.15, no_glossy=True)
-    _key_energy(sun_main, ((1, 4.6), (1430, 4.6), (1445, 0.25), (C.TOTAL_FRAMES, 0.25)))
-    _key_energy(sun_b4, ((1, 0.0), (1430, 0.0), (1445, 4.3), (C.TOTAL_FRAMES, 4.3)))
-    _key_energy(rim_b4, ((1, 0.0), (1430, 0.0), (1445, 88.0), (C.TOTAL_FRAMES, 88.0)))
-    _key_energy(fill_b4, ((1, 3.2), (1430, 3.2), (1445, 1.8), (C.TOTAL_FRAMES, 1.8)))
+    rim_b4 = _create_area_light(col, "Light_Beat4_SunRim", (0.76, 0.68, 0.70), (1.45, 0.00, -0.015), 0.0, (1.0, 0.85, 0.65), 0.42, 42.0, 0.55, no_glossy=True)
+    fill_b4 = _create_area_light(col, "Light_Dummy_SunFill", (2.05, -1.15, 0.61), (1.45, 0.02, -0.055), 3.2, (0.76, 0.88, 1.0), 1.15, 88.0, 0.15, no_glossy=True)
+    _key_energy(sun_main, ((1, 4.6), (1445, 4.6), (1447, 0.25), (C.TOTAL_FRAMES, 0.25)))
+    _key_energy(sun_b4, ((1, 0.0), (1445, 0.0), (1447, 4.3), (C.TOTAL_FRAMES, 4.3)))
+    _key_energy(rim_b4, ((1, 0.0), (1445, 0.0), (1447, 88.0), (C.TOTAL_FRAMES, 88.0)))
+    _key_energy(fill_b4, ((1, 3.2), (1445, 3.2), (1447, 1.8), (C.TOTAL_FRAMES, 1.8)))
     lights: dict[str, Any] = {
         "sun": sun_main, "beat4_sun_key": sun_b4, "beat4_sun_rim": rim_b4, "dummy_fill": fill_b4,
         "cutaway_fill": _create_area_light(col, "Light_Cutaway_Fill", (-0.28, -0.58, 0.34), (0.04, 0.0, -0.02), 11.0, (1.0, 0.94, 0.86), 0.72, 86.0, 0.28),
         "sky_rim": _create_area_light(col, "Light_Sky_TopRim", (0.08, 0.65, 0.92), (0.04, 0.0, 0.0), 16.0, (0.68, 0.84, 1.0), 1.25, 102.0, 0.42),
         "bench_bounce": _create_area_light(col, "Light_Bench_Bounce", (0.02, -0.45, -0.42), (0.03, 0.0, -0.04), 4.8, (1.0, 0.84, 0.64), 0.95, 110.0, 0.18),
-        "dummy_eye_catch": _create_area_light(col, "Light_Dummy_EyeCatch", (1.04, -0.88, 0.28), (1.45, -0.08, -0.06), 1.2, (0.98, 0.96, 0.94), 0.22, 60.0, 0.30, no_glossy=True),
+        "dummy_eye_catch": _create_area_light(col, "Light_Dummy_EyeCatch", (1.04, -0.88, 0.44), (1.45, -0.055, 0.105), 1.2, (0.98, 0.96, 0.94), 0.22, 60.0, 0.30, no_glossy=True),
     }
     print(f"[Env] Mode C Tactical Bench & Downrange Lane ready: 4K HDRI + {len(props)} close props + Beat4 38deg sun/4600K rim", flush=True)
     return {"world": world, "lights": lights, "env_mats": env_mats, "ground": ground, "props": props}

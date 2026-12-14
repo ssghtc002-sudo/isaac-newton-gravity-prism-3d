@@ -1,4 +1,4 @@
-"""hero_dummy_details.py — Feathered Hair Cards, Ribbed Collar/Cuffs, Tear Meniscus, Mouth Interior & Cap Hole Fray (<= 335 lines)."""
+"""hero_dummy_details.py — Full Scalp Hair, Ribbed Collar/Cuffs, Tear Meniscus, Mouth & Lined Cap Crown (<= 345 lines)."""
 from __future__ import annotations
 
 import math
@@ -6,40 +6,31 @@ from typing import Any
 
 import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
-from mathutils import Matrix, Vector  # type: ignore[import-not-found]
+from mathutils import Vector  # type: ignore[import-not-found]
 from mathutils.bvhtree import BVHTree  # type: ignore[import-not-found]
 
 import pistol_contract as C
-import studio_animation as SA
 
 
 def _mesh_obj(name: str, bm: Any, mats: list[Any], col: Any, parent: Any, cast_shadow: bool = True) -> Any:
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    for f in bm.faces:
-        f.smooth = True
+    for f in bm.faces: f.smooth = True
     me = bpy.data.meshes.new(f"{name}_Mesh")
     for m in mats:
-        if m is not None:
-            me.materials.append(m)  # Blender 5.3: append ALL materials BEFORE bm.to_mesh
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    for p in me.polygons:
-        p.use_smooth = True
+        if m is not None: me.materials.append(m)  # Blender 5.3: append ALL materials BEFORE bm.to_mesh
+    bm.to_mesh(me); bm.free(); me.update()
+    for p in me.polygons: p.use_smooth = True
     ob = bpy.data.objects.new(name, me)
-    ob.parent = parent
-    ob.visible_shadow = cast_shadow
+    ob.parent, ob.visible_shadow = parent, cast_shadow
     col.objects.link(ob)
     return ob
 
 
 def build_feathered_hair_cards(hair_obj: Any, body_obj: Any, mat_hair: Any) -> None:
-    """Replace smooth clay-blob hair mesh with 3-layer feathered hair-strand cards tucked naturally under cap sweatband."""
-    if hair_obj is None or body_obj is None:
-        return
+    """Build full short-cropped dark-brown hair: form-fitting scalp cap + layered crown, hairline, temple & nape cards."""
+    if hair_obj is None or body_obj is None: return
     body_bvh = BVHTree.FromPolygons([v.co for v in body_obj.data.vertices], [list(p.vertices) for p in body_obj.data.polygons])
-    head_ctr = Vector((0.0, -0.055, 0.665))
-    bm = bmesh.new()
+    head_ctr, bm = Vector((0.0, -0.055, 0.665)), bmesh.new()
     uv_lay = bm.loops.layers.uv.new("UVMap")
 
     def _proj(pt: Vector, lift: float) -> tuple[Vector, Vector]:
@@ -50,80 +41,92 @@ def build_feathered_hair_cards(hair_obj: Any, body_obj: Any, mat_hair: Any) -> N
             return loc + out_n * lift, out_n
         return pt + rad * lift, rad
 
-    def _add_card(root_pt: Vector, length: float, width: float, lift: float, sweep_y: float, flare: float, curl: float) -> None:
-        nv = 7
-        rows: list[tuple[Any, Any, Any]] = []
+    def _hairline_z(x: float, y: float) -> float:
+        fw = C.smoothstep(-0.082, -0.118, y)
+        return 0.642 + 0.068 * fw + 0.005 * math.exp(-(((abs(x) - 0.044) / 0.018) ** 2)) * fw
+
+    # 1. Form-fitting solid dark-brown base scalp cap covering ENTIRE upper scalp, crown & back (UV.x > 2 -> opaque)
+    nu_s, nv_s, s_grid = 36, 14, []
+    for iv in range(nv_s + 1):
+        v, row_s = iv / float(nv_s), []
+        elev = (1.0 - v) * 0.5 * math.pi
+        rx, ry, lift_s = 0.075 * math.cos(elev), 0.098 * math.cos(elev), 0.00035 + 0.00125 * C.smoothstep(0.98, 0.76, v)
+        for iu in range(nu_s):
+            th = 2.0 * math.pi * iu / float(nu_s)
+            sx, sy = math.sin(th), -math.cos(th)
+            yb = -0.045 - 0.095 * sy
+            z_bot = _hairline_z(0.068 * sx, yb)
+            if abs(sx) > 0.75 and -0.072 < yb < -0.015: z_bot = max(z_bot, 0.688)  # Keep cleanly above ears
+            cp, _ = _proj(Vector((rx * sx, -0.045 - ry * sy, z_bot + (0.768 - z_bot) * math.sin(elev))), lift_s)
+            row_s.append(bm.verts.new(cp))
+        s_grid.append(row_s)
+    for iv in range(nv_s):
+        for iu in range(nu_s):
+            f = bm.faces.new((s_grid[iv][iu], s_grid[iv][(iu + 1) % nu_s], s_grid[iv + 1][(iu + 1) % nu_s], s_grid[iv + 1][iu]))
+            f.smooth = True
+            for lp in f.loops: lp[uv_lay].uv = (2.5 + lp.vert.co.x * 10.0, (lp.vert.co.y + 0.14) * 10.0)
+
+    def _add_card(root_pt: Vector, dir_v: Vector, length: float, width: float, lift: float, flare: float, curl: float) -> None:
+        nv, rows = 6, []
+        d_u = dir_v.normalized() if dir_v.length > 1e-5 else Vector((0.0, 0.0, -1.0))
         for iv in range(nv + 1):
             v = iv / float(nv)
-            # Natural tapered hair ribbon: full at root/mid, smoothly pointed at tip
-            hw = 0.5 * width * (0.85 + 0.25 * math.sin(math.pi * min(1.0, v * 1.15))) * (1.0 - 0.82 * (v ** 2.1))
-            y_off = sweep_y * (v ** 1.25) + curl * math.sin(math.pi * v)
-            z_off = -length * v
-            pt = Vector((root_pt.x, root_pt.y + y_off, root_pt.z + z_off))
-            c_lift = lift + flare * (v ** 1.4) * (1.0 - 0.35 * v)
-            cp, out_n = _proj(pt, c_lift)
-            tang = Vector((0.0, sweep_y, -length)).normalized()
-            side = out_n.cross(tang)
-            side = side.normalized() if side.length > 1e-5 else Vector((0.0, 1.0, 0.0))
-            v_l = bm.verts.new(cp - side * hw - out_n * (0.00025 * width / 0.008))
-            v_c = bm.verts.new(cp + out_n * (0.00035 * (1.0 - 0.6 * v)))
-            v_r = bm.verts.new(cp + side * hw - out_n * (0.00025 * width / 0.008))
-            rows.append((v_l, v_c, v_r))
+            hw = 0.5 * width * (0.86 + 0.24 * math.sin(math.pi * min(1.0, v * 1.15))) * (1.0 - 0.80 * (v ** 2.0))
+            cp, out_n = _proj(root_pt + d_u * (length * v) + Vector((0.0, curl * math.sin(math.pi * v), 0.0)), lift + flare * (v ** 1.4) * (1.0 - 0.35 * v))
+            side = out_n.cross(d_u); side = side.normalized() if side.length > 1e-5 else Vector((1.0, 0.0, 0.0))
+            rows.append((bm.verts.new(cp - side * hw - out_n * 0.00020), bm.verts.new(cp + out_n * (0.00032 * (1.0 - 0.55 * v))), bm.verts.new(cp + side * hw - out_n * 0.00020)))
         for iv in range(nv):
-            v0, v1 = iv / float(nv), (iv + 1) / float(nv)
-            a0, b0, c0 = rows[iv]
-            a1, b1, c1 = rows[iv + 1]
+            v0, v1, (a0, b0, c0), (a1, b1, c1) = iv / float(nv), (iv + 1) / float(nv), rows[iv], rows[iv + 1]
             for quad, us in (((a0, b0, b1, a1), (0.0, 0.5, 0.5, 0.0)), ((b0, c0, c1, b1), (0.5, 1.0, 1.0, 0.5))):
-                f = bm.faces.new(quad)
-                f.smooth = True
-                for lp, u_val, v_val in zip(f.loops, us, (v0, v0, v1, v1)):
-                    lp[uv_lay].uv = (u_val, v_val)
+                f = bm.faces.new(quad); f.smooth = True
+                for lp, u_val, v_val in zip(f.loops, us, (v0, v0, v1, v1)): lp[uv_lay].uv = (u_val, v_val)
 
-    # 3 staggered depth layers across BOTH temples (front sideburns -> above/behind ears) + back nape under cap
+    # 2. Layered short-cropped crown & upper-scalp cards (sweeping naturally forward/outward, ZERO bald dome!)
+    for ring_i, (z_ring, n_c, ln_b, w_b, lf_b) in enumerate((
+        (0.758, 16, 0.026, 0.011, 0.0017), (0.746, 24, 0.028, 0.011, 0.0019),
+        (0.733, 30, 0.030, 0.010, 0.0020), (0.720, 32, 0.024, 0.009, 0.0018),
+    )):
+        for k in range(n_c):
+            th = 2.0 * math.pi * (k + 0.5 * (ring_i % 2)) / float(n_c)
+            sx, sy = math.sin(th), -math.cos(th)
+            rad_z = max(0.014, math.sqrt(max(0.0, 1.0 - ((z_ring - 0.665) / 0.103) ** 2)))
+            rp = Vector((0.072 * rad_z * sx, -0.045 - 0.094 * rad_z * sy, z_ring))
+            dv = Vector((0.35 * sx + 0.18, -0.78 * max(0.15, sy) - 0.25, -0.58))
+            _add_card(rp, dv, ln_b * (0.86 + 0.24 * ((k * 5 + ring_i) % 4) / 3.0), w_b, lf_b, 0.0009, 0.0014 * math.sin(k * 1.9))
+
+    # 3. Natural feathered tapered front-hairline fringe above forehead (soft organic edge, ZERO bald seam!)
+    for k in range(28):
+        u = (k + 0.5) / 28.0
+        px = -0.064 + 0.128 * u
+        py = -0.140 + 0.042 * ((2.0 * u - 1.0) ** 2)
+        pz = 0.718 + 0.006 * math.cos(math.pi * (2.0 * u - 1.0)) + 0.002 * math.sin(k * 2.9)
+        ln = (0.016 + 0.007 * ((k * 7) % 4) / 3.0) * (1.0 - 0.18 * abs(2.0 * u - 1.0))
+        dv = Vector((0.28 * (2.0 * u - 1.0) + 0.15, -0.45, -0.88))
+        _add_card(Vector((px, py, pz)), dv, ln, 0.0078, 0.0014 + 0.0006 * (k % 2), 0.0008, 0.0012 * math.sin(k * 2.3))
+
+    # 4. Blended temple/sideburn & rear nape cards starting high (z=0.730) so ZERO chopped horizontal temple wall!
     for side_s in (-1.0, 1.0):
-        for layer, (lift, flare, w_mul, n_cards) in enumerate(((0.0007, 0.0004, 1.15, 22), (0.0017, 0.0012, 0.95, 24), (0.0028, 0.0020, 0.72, 18))):
+        for layer, (lift, flare, w_mul, n_cards) in enumerate(((0.0010, 0.0005, 1.10, 20), (0.0020, 0.0012, 0.90, 20))):
             for k in range(n_cards):
                 u = (k + 0.5) / float(n_cards)
-                # Sweep from front temple (-0.098) past sideburn & ear (-0.045) toward rear (+0.018)
-                y_r = -0.100 + 0.118 * u + 0.003 * math.sin(k * 2.7 + layer)
-                z_r = 0.714 - 0.008 * u + 0.003 * math.cos(k * 3.1 + layer)
-                x_r = side_s * (0.068 + 0.010 * math.sin(math.pi * u))
-                # Shorter tapered sideburn in front of ear; medium tuck above ear; slightly longer behind ear
-                if y_r < -0.068:
-                    ln = (0.056 + 0.016 * (1.0 - C.smoothstep(-0.100, -0.068, y_r))) * (0.84 + 0.28 * ((k * 7 + layer * 3) % 5) / 4.0)
-                    sw = 0.005 + 0.004 * layer
-                elif y_r < -0.028:
-                    ln = (0.042 + 0.014 * ((k * 5 + layer) % 4) / 3.0)
-                    sw = 0.011 + 0.004 * layer
-                else:
-                    ln = (0.064 + 0.018 * ((k * 3 + layer) % 4) / 3.0)
-                    sw = 0.008
-                wd = (0.0075 + 0.0032 * ((k * 5 + layer) % 3) / 2.0) * w_mul
-                curl = 0.0022 * math.sin(k * 1.9 + layer * 2.3)
-                _add_card(Vector((x_r, y_r, z_r)), ln, wd, lift, sw, flare, curl)
-
-    # Rear nape base layer tucked under back of cap (prevents any bald seam at neck/ears)
-    for k in range(24):
-        ang = math.radians(-58.0 + 116.0 * k / 23.0)
-        x_r = 0.072 * math.sin(ang)
-        y_r = -0.048 + 0.078 * math.cos(ang)
-        _add_card(Vector((x_r, y_r, 0.704)), 0.068 + 0.012 * (k % 3), 0.011, 0.0014, 0.004, 0.0008, 0.0015 * math.sin(k * 2.1))
+                y_r = -0.104 + 0.122 * u + 0.003 * math.sin(k * 2.7 + layer)
+                z_r = 0.728 - 0.014 * u + 0.004 * math.cos(k * 3.1 + layer)
+                x_r = side_s * (0.067 + 0.010 * math.sin(math.pi * u))
+                ln = (0.058 if y_r < -0.068 else (0.048 if y_r < -0.028 else 0.068)) * (0.86 + 0.24 * ((k * 5 + layer) % 4) / 3.0)
+                sw = 0.008 + 0.004 * layer
+                _add_card(Vector((x_r, y_r, z_r)), Vector((0.0, sw, -ln)), ln, 0.0085 * w_mul, lift, flare, 0.0018 * math.sin(k * 1.9))
+    for k in range(22):
+        ang = math.radians(-58.0 + 116.0 * k / 21.0)
+        _add_card(Vector((0.072 * math.sin(ang), -0.048 + 0.078 * math.cos(ang), 0.716)), Vector((0.0, 0.004, -0.070)), 0.070 + 0.010 * (k % 3), 0.011, 0.0015, 0.0008, 0.0014 * math.sin(k * 2.1))
 
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     old_me = hair_obj.data
     me = bpy.data.meshes.new("Dummy_Hair_StrandCards_Mesh")
-    if mat_hair is not None:
-        me.materials.append(mat_hair)  # Blender 5.3: append material BEFORE bm.to_mesh
-    bm.to_mesh(me)
-    bm.free()
-    me.update()
-    for p in me.polygons:
-        p.use_smooth = True
-    hair_obj.modifiers.clear()
-    hair_obj.data = me
-    hair_obj.visible_shadow = False  # Feathered cards avoid harsh clay shadow blocks on temple skin
-    if old_me and old_me.users == 0:
-        bpy.data.meshes.remove(old_me)
+    if mat_hair is not None: me.materials.append(mat_hair)  # Blender 5.3: append material BEFORE bm.to_mesh
+    bm.to_mesh(me); bm.free(); me.update()
+    for p in me.polygons: p.use_smooth = True
+    hair_obj.modifiers.clear(); hair_obj.data = me; hair_obj.visible_shadow = False
+    if old_me and old_me.users == 0: bpy.data.meshes.remove(old_me)
 
 
 def build_ribbed_collar_and_cuffs(
@@ -277,36 +280,58 @@ def build_tear_meniscus_and_mouth(
     return tear_obj, mouth_obj
 
 
-def build_cap_hole_fray(
-    name: str, crown_obj: Any, hloc: Vector, n_loc: Vector, rad: float, is_exit: bool,
-    mat_shred: Any, mat_burn: Any, col: Any, cap_rig: Any,
-) -> Any:
-    """Build tiny curled frayed crimson & charred cotton fabric wisps anchored directly into bullet-hole rims."""
-    bm = bmesh.new()
-    xf = Matrix.Translation(hloc) @ n_loc.to_track_quat("Z", "Y").to_matrix().to_4x4()
-    n_fibers = 20 if is_exit else 16
-    for k in range(n_fibers):
-        th = 2.0 * math.pi * k / float(n_fibers) + 0.19 * math.sin(2.7 * k)
-        ca, sa = math.cos(th), math.sin(th)
-        ln = (0.0030 + 0.0032 * ((k * 5 + 1) % 4) / 3.0) if is_exit else (0.0020 + 0.0024 * ((k * 3 + 2) % 4) / 3.0)
-        w0 = 0.00055 + 0.00035 * ((k * 7) % 3) / 2.0
-        curl_z = (0.0028 if is_exit else 0.0012) * (0.65 + 0.55 * ((k * 3) % 3) / 2.0)
-        out_dir = 1.0 if (is_exit or (k % 3 != 0)) else -0.45  # Entry hole has both inward & outward frayed wisps
-        rows: list[tuple[Any, Any]] = []
-        for iv in range(5):
-            u = iv / 4.0
-            r_cur = rad * (0.90 if not is_exit else 0.94) + out_dir * ln * (u ** 0.85)
-            z_cur = 0.0004 + curl_z * math.sin(0.68 * math.pi * u) + (0.0012 * u if is_exit else -0.0004 * (1.0 - out_dir) * u)
-            tang_j = 0.0009 * math.sin(4.5 * u + k * 1.7) * u
-            hw = 0.5 * w0 * (1.0 - 0.84 * (u ** 1.3))
-            p_c = Vector((r_cur * ca - tang_j * sa, r_cur * sa + tang_j * ca, z_cur))
-            p_side = Vector((-sa, ca, 0.0)) * hw
-            rows.append((bm.verts.new(p_c - p_side), bm.verts.new(p_c + p_side)))
-        mi = 0 if (k % 4 != 3) else 1
-        for iv in range(4):
-            f = bm.faces.new((rows[iv][0], rows[iv][1], rows[iv + 1][1], rows[iv + 1][0]))
-            f.material_index, f.smooth = mi, True
-    bmesh.ops.transform(bm, matrix=xf, verts=bm.verts)
-    ob = _mesh_obj(name, bm, [mat_shred, mat_burn], col, cap_rig, cast_shadow=False)
-    SA.keyframe_visibility(ob, [(C.EV["dummy_hat_bonk"], C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    return ob
+def clean_cap_crown_and_liner(crown_o: Any, m_red: Any, m_liner: Any) -> None:
+    """Strip stray interior diagonal tapes & original visor stitches, darken sweatband & add solid dark inner dome liner."""
+    for md in [m for m in crown_o.modifiers if m.type == "EDGE_SPLIT"]: crown_o.modifiers.remove(md)
+    for anm in ("custom_normal", "sharp_edge", "sharp_face"):
+        if anm in crown_o.data.attributes: crown_o.data.attributes.remove(crown_o.data.attributes[anm])
+    bm_c = bmesh.new(); bm_c.from_mesh(crown_o.data)
+    bmesh.ops.remove_doubles(bm_c, verts=bm_c.verts, dist=1e-4); bm_c.faces.ensure_lookup_table()
+    vis, del_f = set(), []
+    for f0 in bm_c.faces:
+        if f0.index in vis: continue
+        st, isl = [f0], []; vis.add(f0.index)
+        while st:
+            cf = st.pop(); isl.append(cf)
+            for e in cf.edges:
+                for nf in e.link_faces:
+                    if nf.index not in vis: vis.add(nf.index); st.append(nf)
+        pts = [v.co for f in isl for v in f.verts]
+        min_y, max_z = min(p.y for p in pts), max(p.z for p in pts)
+        if (460 <= len(isl) <= 600 and max_z > 0.100) or (len(isl) <= 12 and min_y < -0.092):
+            del_f.extend(isl)  # Remove stray diagonal interior seam strips & tiny GLB visor stitches!
+        elif 2500 <= len(isl) <= 4000 and max_z < 0.055:
+            for f in isl: f.material_index = 1  # Dark charcoal cotton sweatband
+        else:
+            for f in isl: f.material_index = 0
+    if del_f: bmesh.ops.delete(bm_c, geom=del_f, context="FACES")
+    for v in bm_c.verts:
+        if v.co.z > 0.022 and v.co.y < -0.025 and abs(v.co.x) < 0.050:
+            ax, wz = abs(v.co.x), C.smoothstep(0.022, 0.040, v.co.z) * C.smoothstep(0.124, 0.108, v.co.z)
+            v.co.y += 0.36 * (math.sqrt(ax * ax + 0.016 ** 2) - ax - 0.0095) * math.exp(-((ax / 0.028) ** 2)) * wz
+        if v.co.z > 0.040 and v.co.y > -0.095:
+            tp = C.smoothstep(0.040, 0.125, v.co.z)
+            v.co.x *= (1.0 - 0.075 * tp)
+            v.co.y, v.co.z = 0.014 + (v.co.y - 0.014) * (1.0 - 0.050 * tp), 0.040 + (v.co.z - 0.040) * (1.0 - 0.045 * tp)
+            if (r_ap := math.hypot(v.co.x, v.co.y - 0.017)) < 0.015 and v.co.z > 0.118:
+                v.co.z -= 0.0028 * (1.0 - C.smoothstep(0.002, 0.015, r_ap))
+    nu, nv, l_grid = 32, 9, []
+    for iv in range(nv + 1):
+        el = 0.5 * math.pi * (iv / float(nv))
+        rx, ry, cz = 0.076 * math.cos(el), 0.088 * math.cos(el), 0.012 + 0.098 * math.sin(el)
+        l_grid.append([bm_c.verts.new((rx * math.sin(2.0 * math.pi * iu / nu), 0.004 - ry * math.cos(2.0 * math.pi * iu / nu), cz)) for iu in range(nu)])
+    for iv in range(nv):
+        for iu in range(nu):
+            iun = (iu + 1) % nu
+            fl = bm_c.faces.new((l_grid[iv][iun], l_grid[iv][iu], l_grid[iv + 1][iu], l_grid[iv + 1][iun]))
+            fl.material_index, fl.smooth = 1, True
+    for e in bm_c.edges: e.smooth = True
+    for f in bm_c.faces: f.smooth = True
+    bmesh.ops.recalc_face_normals(bm_c, faces=bm_c.faces)
+    old_me, me_new = crown_o.data, bpy.data.meshes.new("Cap_Crown_Lined_Mesh")
+    for m in (m_red, m_liner or m_red):
+        if m is not None: me_new.materials.append(m)  # Blender 5.3: append ALL materials BEFORE bm.to_mesh
+    bm_c.to_mesh(me_new); bm_c.free(); me_new.update()
+    me_new.polygons.foreach_set("use_smooth", [True] * len(me_new.polygons))
+    crown_o.data = me_new
+    if old_me and old_me.users == 0: bpy.data.meshes.remove(old_me)

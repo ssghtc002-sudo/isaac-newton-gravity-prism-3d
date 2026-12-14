@@ -1,8 +1,8 @@
 {
   "episode": "how-pistol-works",
-  "audio_version": "v2_how_pistol_works_28s",
+  "audio_version": "v3_how_pistol_works_25s",
   "voice": "en-US-BrianNeural",
-  "duration_s": 28.0,
+  "duration_s": 25.3,
   "fps": 60,
   "lines": [
     {
@@ -79,7 +79,7 @@
       "id": "s2_primer_powder",
       "text": "It smashes the brass primer, igniting packed powder instantly.",
       "t0": 3.84,
-      "t1": 6.9706,
+      "t1": 6.9698,
       "rate": "+4%",
       "atempo": 1.0,
       "words": [
@@ -91,42 +91,42 @@
         {
           "text": "smashes",
           "t0": 4.0267,
-          "t1": 4.4577
+          "t1": 4.4575
         },
         {
           "text": "the",
-          "t0": 4.4693,
-          "t1": 4.5625
+          "t0": 4.4691,
+          "t1": 4.5623
         },
         {
           "text": "brass",
-          "t0": 4.5741,
-          "t1": 4.877
+          "t0": 4.574,
+          "t1": 4.8767
         },
         {
           "text": "primer",
-          "t0": 4.8886,
-          "t1": 5.2963
+          "t0": 4.8884,
+          "t1": 5.2959
         },
         {
           "text": "igniting",
-          "t0": 5.3778,
-          "t1": 5.7388
+          "t0": 5.3774,
+          "t1": 5.7384
         },
         {
           "text": "packed",
-          "t0": 5.7505,
-          "t1": 6.0417
+          "t0": 5.75,
+          "t1": 6.0412
         },
         {
           "text": "powder",
-          "t0": 6.0533,
-          "t1": 6.4028
+          "t0": 6.0528,
+          "t1": 6.4021
         },
         {
           "text": "instantly",
-          "t0": 6.4144,
-          "t1": 6.9386
+          "t0": 6.4138,
+          "t1": 6.9378
         }
       ]
     },
@@ -199,7 +199,7 @@
       "id": "s4_slide_back",
       "text": "That same kick slams the steel slide straight backward.",
       "t0": 10.96,
-      "t1": 13.4986,
+      "t1": 13.4988,
       "rate": "+4%",
       "atempo": 1.0,
       "words": [
@@ -211,7 +211,7 @@
         {
           "text": "same",
           "t0": 11.2019,
-          "t1": 11.3973
+          "t1": 11.3974
         },
         {
           "text": "kick",
@@ -220,33 +220,33 @@
         },
         {
           "text": "slams",
-          "t0": 11.6502,
-          "t1": 12.0296
+          "t0": 11.6503,
+          "t1": 12.0297
         },
         {
           "text": "the",
-          "t0": 12.0411,
-          "t1": 12.1216
+          "t0": 12.0412,
+          "t1": 12.1217
         },
         {
           "text": "steel",
-          "t0": 12.1331,
-          "t1": 12.455
+          "t0": 12.1332,
+          "t1": 12.4551
         },
         {
           "text": "slide",
-          "t0": 12.4664,
-          "t1": 12.7423
+          "t0": 12.4666,
+          "t1": 12.7425
         },
         {
           "text": "straight",
-          "t0": 12.7538,
-          "t1": 13.0183
+          "t0": 12.754,
+          "t1": 13.0185
         },
         {
           "text": "backward",
-          "t0": 13.0297,
-          "t1": 13.4666
+          "t0": 13.0299,
+          "t1": 13.4668
         }
       ]
     },
@@ -319,7 +319,7 @@
       "id": "s6_mag_spring",
       "text": "Inside the grip, a zigzag spring pushes the next round upward.",
       "t0": 17.48,
-      "t1": 20.6545,
+      "t1": 20.6546,
       "rate": "+4%",
       "atempo": 1.0,
       "words": [
@@ -335,48 +335,48 @@
         },
         {
           "text": "grip",
-          "t0": 18.004,
-          "t1": 18.2833
+          "t0": 18.0041,
+          "t1": 18.2834
         },
         {
           "text": "a",
-          "t0": 18.3648,
-          "t1": 18.4048
+          "t0": 18.3649,
+          "t1": 18.4049
         },
         {
           "text": "zigzag",
-          "t0": 18.4113,
-          "t1": 18.8652
+          "t0": 18.4114,
+          "t1": 18.8653
         },
         {
           "text": "spring",
           "t0": 18.8769,
-          "t1": 19.1678
+          "t1": 19.1679
         },
         {
           "text": "pushes",
-          "t0": 19.1794,
-          "t1": 19.5169
+          "t0": 19.1795,
+          "t1": 19.517
         },
         {
           "text": "the",
           "t0": 19.5286,
-          "t1": 19.61
+          "t1": 19.6101
         },
         {
           "text": "next",
-          "t0": 19.6216,
-          "t1": 19.9358
+          "t0": 19.6217,
+          "t1": 19.9359
         },
         {
           "text": "round",
-          "t0": 19.9475,
-          "t1": 20.2733
+          "t0": 19.9476,
+          "t1": 20.2734
         },
         {
           "text": "upward",
-          "t0": 20.285,
-          "t1": 20.6225
+          "t0": 20.2851,
+          "t1": 20.6226
         }
       ]
     },
@@ -384,14 +384,14 @@
       "id": "s7_recoil_load",
       "text": "The recoil spring slams the slide forward, loading the next shot.",
       "t0": 20.88,
-      "t1": 23.9696,
+      "t1": 23.9698,
       "rate": "+4%",
       "atempo": 1.0,
       "words": [
         {
           "text": "The",
           "t0": 20.892,
-          "t1": 21.0425
+          "t1": 21.0426
         },
         {
           "text": "recoil",
@@ -401,47 +401,47 @@
         {
           "text": "spring",
           "t0": 21.471,
-          "t1": 21.7489
+          "t1": 21.749
         },
         {
           "text": "slams",
-          "t0": 21.7605,
-          "t1": 22.1311
+          "t0": 21.7606,
+          "t1": 22.1312
         },
         {
           "text": "the",
-          "t0": 22.1426,
-          "t1": 22.2237
+          "t0": 22.1427,
+          "t1": 22.2238
         },
         {
           "text": "slide",
-          "t0": 22.2353,
-          "t1": 22.5479
+          "t0": 22.2354,
+          "t1": 22.5481
         },
         {
           "text": "forward",
-          "t0": 22.5595,
-          "t1": 22.9764
+          "t0": 22.5596,
+          "t1": 22.9765
         },
         {
           "text": "loading",
-          "t0": 23.0459,
-          "t1": 23.3006
+          "t0": 23.046,
+          "t1": 23.3008
         },
         {
           "text": "the",
-          "t0": 23.3122,
-          "t1": 23.3817
+          "t0": 23.3124,
+          "t1": 23.3819
         },
         {
           "text": "next",
-          "t0": 23.3933,
-          "t1": 23.6596
+          "t0": 23.3935,
+          "t1": 23.6598
         },
         {
           "text": "shot",
-          "t0": 23.6712,
-          "t1": 23.9376
+          "t0": 23.6714,
+          "t1": 23.9378
         }
       ]
     }
@@ -474,9 +474,9 @@
     },
     "powder_ignite": {
       "word": "igniting",
-      "word_frame": 322.67,
+      "word_frame": 322.64,
       "ev_frame": 323,
-      "drift_f": 0.33
+      "drift_f": 0.36
     },
     "bullet_launch": {
       "word": "rockets",
@@ -492,15 +492,15 @@
     },
     "slide_kick_back": {
       "word": "slams",
-      "word_frame": 699.01,
+      "word_frame": 699.02,
       "ev_frame": 699,
-      "drift_f": -0.01
+      "drift_f": -0.02
     },
     "slide_full_rear": {
       "word": "backward",
-      "word_frame": 781.78,
+      "word_frame": 781.79,
       "ev_frame": 782,
-      "drift_f": 0.22
+      "drift_f": 0.21
     },
     "barrel_unlock": {
       "word": "unlocks",
@@ -522,27 +522,27 @@
     },
     "mag_spring_push": {
       "word": "pushes",
-      "word_frame": 1150.76,
+      "word_frame": 1150.77,
       "ev_frame": 1151,
-      "drift_f": 0.24
+      "drift_f": 0.23
     },
     "round_feed_top": {
       "word": "upward",
-      "word_frame": 1217.1,
+      "word_frame": 1217.11,
       "ev_frame": 1217,
-      "drift_f": -0.1
+      "drift_f": -0.11
     },
     "recoil_slide_forward": {
       "word": "slams",
-      "word_frame": 1305.63,
+      "word_frame": 1305.64,
       "ev_frame": 1306,
-      "drift_f": 0.37
+      "drift_f": 0.36
     },
     "chamber_lock_shut": {
       "word": "loading",
-      "word_frame": 1382.75,
+      "word_frame": 1382.76,
       "ev_frame": 1383,
-      "drift_f": 0.25
+      "drift_f": 0.24
     }
   }
 }

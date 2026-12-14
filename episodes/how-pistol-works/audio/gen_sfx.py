@@ -145,24 +145,37 @@ def build_sfx_stem(out_wav: Path) -> Path:
         ev_s("chamber_lock_shut"), master_gain=0.94, pan=0.06, reverb=0.10,
     )
 
-    # ── BEAT 4: Supersonic 9mm bullet punches STRAIGHT THROUGH cap crown + fabric shred + exit streak ──
-    SFX.place_foley(
-        buf, "bullet_whizz.wav", ev_s("dummy_hat_bonk") - 0.16,
-        gain=0.80, pan=-0.35, rate=1.28, hp=380.0, dur=0.34, reverb=0.10,
+    # ── BEAT 4: Blazing real-time supersonic whip -> synthetic head pierce (f=1464) -> exit shockwave (f=1470) -> cap pop ──
+    SFX.place_layered(
+        buf,
+        [
+            {"name": "bullet_whizz.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.38, "hp": 360.0, "pan": -0.45, "dur": 0.28},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 15.0, "gain": 0.62, "rate": 1.35, "bp": (240.0, 5200.0), "pan": -0.28, "dur": 0.26},
+        ],
+        ev_s("head_entry") - 0.14, master_gain=0.98, pan=-0.30, reverb=0.10,
     )
     SFX.place_layered(
         buf,
         [
-            {"name": "fabric_whip_flapping.wav", "offset_ms": 0.0, "gain": 1.10, "rate": 1.65, "hp": 420.0, "dur": 0.36},
-            {"name": "gun_click_sear.wav", "offset_ms": 4.0, "gain": 0.56, "rate": 1.75, "hp": 1800.0, "dur": 0.16},
-            {"name": "bullet_whizz.wav", "offset_ms": 14.0, "gain": 0.98, "rate": 1.08, "hp": 280.0, "pan": 0.48, "dur": 0.48},
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 1.12, "lp": 190.0, "dur": 0.65},
+            {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 1.12, "rate": 1.24, "bp": (90.0, 4800.0), "dur": 0.28, "sub_hz": 58.0, "sub_gain": 0.64},
+            {"name": "wood_creak_snap.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 1.68, "hp": 650.0, "dur": 0.18},
+            {"name": "airbag_pop_deploy.wav", "offset_ms": 6.0, "gain": 0.76, "rate": 1.45, "hp": 380.0, "dur": 0.24},
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 1.08, "lp": 180.0, "dur": 0.56},
         ],
-        ev_s("dummy_hat_bonk"), master_gain=1.02, pan=0.05, reverb=0.16,
+        ev_s("head_entry"), master_gain=1.06, pan=-0.06, reverb=0.14,
+    )
+    SFX.place_layered(
+        buf,
+        [
+            {"name": "explosion_concussion.wav", "offset_ms": 0.0, "gain": 0.95, "rate": 1.42, "bp": (110.0, 6800.0), "dur": 0.42, "sub_hz": 52.0, "sub_gain": 0.58},
+            {"name": "bullet_whizz.wav", "offset_ms": 8.0, "gain": 1.08, "rate": 1.12, "hp": 280.0, "pan": 0.58, "dur": 0.46},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 14.0, "gain": 0.72, "rate": 1.18, "hp": 260.0, "pan": 0.48, "dur": 0.44},
+        ],
+        ev_s("head_exit"), master_gain=1.05, pan=0.22, reverb=0.16,
     )
     SFX.place_foley(
-        buf, "fabric_whip_flapping.wav", ev_s("dummy_hat_bonk") + 0.26,
-        gain=0.34, pan=-0.05, rate=0.90, bp=(260.0, 2800.0), dur=0.40, reverb=0.08,
+        buf, "fabric_whip_flapping.wav", ev_s("cap_pop"),
+        gain=0.68, pan=-0.04, rate=1.55, hp=380.0, dur=0.30, reverb=0.10,
     )
 
     buf = (np.tanh(buf * 1.08) / np.tanh(1.08)).astype(np.float32)

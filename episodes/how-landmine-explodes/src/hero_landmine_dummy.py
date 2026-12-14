@@ -83,7 +83,7 @@ def _build_test_helmet(col: Any, mats: dict[str, Any]) -> Any:
     brim.rotation_euler = Euler((0.0, 0.0, -math.pi * 0.5), "XYZ"); col.objects.link(brim)
     brim.modifiers.new("Brim_Wall", type="SOLIDIFY").thickness = 0.004; _set_smooth(brim)
 
-    # Clearly visible dangling ballistic chinstrap + side buckle draping onto foreground dirt @ f=1465 & trailing @ f=1215
+    # Clearly visible dangling ballistic chinstrap + side buckle draping onto foreground dirt @ f=1434 & trailing @ f=1215
     bm_s = bmesh.new()
     strap_paths = (
         [Vector((-0.108, 0.015, -0.022)), Vector((-0.118, 0.068, -0.044)), Vector((-0.098, 0.128, -0.062)), Vector((-0.042, 0.172, -0.072)), Vector((0.018, 0.178, -0.074))],
@@ -150,15 +150,15 @@ def _clamp_arm_reach(sh_w: Vector, tgt_w: Vector, max_r: float = 0.50) -> Vector
 
 
 def _animate_ragdoll_limbs(arm: Any, actor_root: Any, fi: int, prev_q: dict[str, Any]) -> None:
-    """Visceral waist-height blast slam recoil @ f=1215 -> firmly grounded supine dirt sprawl @ f=1465."""
+    """Visceral waist-height blast slam recoil @ f=1215 -> blazing real-time dirt impact @ f=1414..1434."""
     ff = float(fi)
     recoil = C.smoothstep(1196.0, 1222.0, ff)
     blast_air = C.smoothstep(1228.0, 1385.0, ff)
-    tumble = C.smoothstep(1340.0, 1410.0, ff) * (1.0 - C.smoothstep(1415.0, 1455.0, ff))
-    gnd = C.smoothstep(1405.0, 1452.0, ff)
-    flop = C.smoothstep(1500.0, 1550.0, ff)
+    tumble = C.smoothstep(1340.0, 1404.0, ff) * (1.0 - C.smoothstep(1408.0, 1420.0, ff))
+    gnd = C.smoothstep(1396.0, 1418.0, ff)
+    flop = C.smoothstep(1422.0, 1444.0, ff)
     breath = math.sin(ff * 0.07) * (1.0 - recoil)
-    recoil_only = recoil * (1.0 - C.smoothstep(1340.0, 1410.0, ff))
+    recoil_only = recoil * (1.0 - C.smoothstep(1340.0, 1404.0, ff))
 
     _set_rot(arm, "torso", 5.0 * recoil_only + 10.0 * tumble + 2.5 * gnd, 0.0, 10.0 * recoil_only - 8.0 * tumble - 4.0 * gnd, fi)
     _set_rot(arm, "chest", -10.0 * recoil_only + 12.0 * tumble + 3.0 * gnd + 1.5 * breath, 0.0, 7.0 * recoil_only + 6.0 * tumble + 3.0 * gnd, fi)
@@ -191,7 +191,7 @@ def _animate_ragdoll_limbs(arm: Any, actor_root: Any, fi: int, prev_q: dict[str,
         lp_loc, rp_loc = Vector((0.48, 0.28, 0.94)), Vector((-0.48, 0.28, 0.98))
         lh_w, rh_w, lp_w, rp_w = mw @ lh_loc, mw @ rh_loc, mw @ lp_loc, mw @ rp_loc
     else:
-        u = C.smoothstep(1340.0, 1435.0, ff)
+        u = C.smoothstep(1340.0, 1416.0, ff)
         lh_air, rh_air = mw @ Vector((0.54, 0.10, 1.24)), mw @ Vector((-0.52, 0.14, 1.30))
         # Supine yaw=-68deg puts L shoulder on near (-Y) side & R shoulder on far (+Y) side -> splay naturally outward!
         lh_gnd = Vector((sh_l.x - 0.26, sh_l.y - 0.22, 0.095))
@@ -206,13 +206,13 @@ def _animate_ragdoll_limbs(arm: Any, actor_root: Any, fi: int, prev_q: dict[str,
     RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.R", "forearm_fk.R", "hand_fk.R", rh_w, rp_w, prev_quats=prev_q, frame=fi)
     _pose_natural_fingers(arm, recoil, gnd, fi)
 
-    # Natural asymmetric supine sprawl @ f=1465 (gnd=0 @ f=1215): left knee raised/splayed + right leg relaxed outward
-    _set_rot(arm, "thigh_fk.R", -44.0 * recoil_only - 22.0 * tumble - 12.0 * gnd, -14.0 * gnd, -7.0 * recoil_only - 22.0 * gnd, fi)
-    _set_rot(arm, "thigh_fk.L", -16.0 * recoil_only - 42.0 * tumble - 34.0 * gnd,  16.0 * gnd,  9.0 * recoil_only + 16.0 * gnd, fi)
-    _set_rot(arm, "shin_fk.R",  56.0 * recoil_only + 34.0 * tumble + 20.0 * gnd, 0.0,  6.0 * gnd, fi)
-    _set_rot(arm, "shin_fk.L",  44.0 * recoil_only + 54.0 * tumble + 54.0 * gnd, 0.0, -8.0 * gnd, fi)
-    _set_rot(arm, "foot_fk.R", -12.0 * recoil_only + 14.0 * gnd, 0.0, -18.0 * gnd, fi)
-    _set_rot(arm, "foot_fk.L",  14.0 * recoil_only + 16.0 * gnd, 0.0,  14.0 * gnd, fi)
+    # Grounded asymmetric supine sprawl @ f>=1418 (gnd=0 @ f<=1396): right leg flat on dirt, left knee splayed outward & boot planted
+    _set_rot(arm, "thigh_fk.R", -44.0 * recoil_only - 22.0 * tumble - 6.0 * gnd, -14.0 * gnd, -7.0 * recoil_only - 18.0 * gnd, fi)
+    _set_rot(arm, "thigh_fk.L", -16.0 * recoil_only - 42.0 * tumble - 37.0 * gnd,   3.0 * gnd,  9.0 * recoil_only +  4.0 * gnd, fi)
+    _set_rot(arm, "shin_fk.R",  56.0 * recoil_only + 34.0 * tumble + 10.0 * gnd, 0.0,  4.0 * gnd, fi)
+    _set_rot(arm, "shin_fk.L",  44.0 * recoil_only + 54.0 * tumble + 58.0 * gnd, 0.0, -6.0 * gnd, fi)
+    _set_rot(arm, "foot_fk.R", -12.0 * recoil_only + 18.0 * gnd, 0.0, -16.0 * gnd, fi)
+    _set_rot(arm, "foot_fk.L",  14.0 * recoil_only + 10.0 * gnd, 0.0,  10.0 * gnd, fi)
 
 
 def build_hero_dummy(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
@@ -227,9 +227,9 @@ def build_hero_dummy(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
     helmet = _build_test_helmet(col, mats)
 
     kfs = sorted(set(
-        [1, 1180, 1190, 1196, 1200, 1204, 1210, 1215, 1222, 1230, 1245, 1270, 1300, 1335, 1370, 1395]
-        + list(range(1400, C.TOTAL_FRAMES + 1, 6))
-        + [1446, 1465, 1494, C.TOTAL_FRAMES]
+        [1, 1180, 1190, 1196, 1200, 1204, 1210, 1215, 1222, 1230, 1245, 1270, 1300, 1335, 1370, 1392]
+        + list(range(1393, C.TOTAL_FRAMES + 1, 2))
+        + [1414, 1418, 1426, 1428, 1434, C.TOTAL_FRAMES]
     ))
     prev_q: dict[str, Any] = {}
     for fi in kfs:
@@ -242,9 +242,10 @@ def build_hero_dummy(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
         if ff < 1196.0:
             piv_z = _COM_Z
         else:
-            u_gnd = C.smoothstep(1385.0, 1446.0, ff)
+            u_gnd = C.smoothstep(1385.0, 1418.0, ff)
+            gnd_off = C.lerp(0.252, 0.218, C.smoothstep(1393.0, 1418.0, ff))
             air_z = _COM_Z + float(lz)
-            gnd_z = _ground_profile_z(float(lx), float(ly)) + 0.252 + float(lz)
+            gnd_z = _ground_profile_z(float(lx), float(ly)) + gnd_off + float(lz)
             piv_z = C.lerp(air_z, gnd_z, u_gnd)
 
         pivot.location, pivot.rotation_euler = Vector((float(lx), float(ly), piv_z)), euler

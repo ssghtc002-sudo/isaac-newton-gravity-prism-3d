@@ -40,6 +40,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         sfx_gain=0.86,
         bgm_gain=0.28,
         voice_gain=1.00,
+        sfx_speech_duck_db=-6.0,
     )
     audit = audit_voice_manifest_overlaps(gen_voice.MANIFEST_JSON, ev_dict=C.EV, fps=C.FPS, max_atempo=1.08)
     if not audit["passed"]:

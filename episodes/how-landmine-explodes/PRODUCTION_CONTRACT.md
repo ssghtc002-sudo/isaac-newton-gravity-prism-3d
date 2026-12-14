@@ -2,8 +2,8 @@
 
 - **Episode Slug:** `how-landmine-explodes`
 - **Title:** How a Landmine Explodes
-- **Format:** Native 4K (`2160×3840`, 9:16 vertical), `60 fps`, `1560` frames (`26.00 s`)
-- **Audio Version:** `v1_landmine_explodes_26s`
+- **Format:** Native 4K (`2160×3840`, 9:16 vertical), `60 fps`, `1446` frames (`24.10 s`)
+- **Audio Version:** `v3_landmine_explodes_24s`
 - **Engine:** Blender `5.3.0` Cycles (`OPTIX` GPU / Warm SageMaker QA), scene-referred `AgX - Punchy` linear compositor (`Fog Glow`, 6-blade bokeh, `use_motion_blur = True`).
 - **SSOT:** [`src/landmine_contract.py`](src/landmine_contract.py) (pure Python, zero `bpy`, shared by 3D, audio, subtitles, and framing QA).
 
@@ -14,26 +14,26 @@
 2. **Hero Signature Money-Shot:** True-scale **Valmara-69 / OZM-72 Anchored Steel-Tether Bounding Landmine** (`Ø 130 mm × 190 mm` buried steel pot, `Ø 114 mm × 165 mm` jumping steel fragmentation canister with CNC solid wall-thickness `-Y` cutaway, 5-prong tilt/pressure fuze spider, brass shear pin, coiled striker spring, bottom lifting charge, `3 ft / 0.914 m` anchored braided steel tether wire, and pre-scored 360° fragmentation sleeve) delivering a **3-Stage Mechanical Climax**:
    - **Boot Prong Bend → Brass Pin Snap → Coiled Spring Striker Slam & Muffled Lifting Charge Launch** (canister explodes out of trench soil `3 ft` straight up to waist height),
    - **Anchored Steel Tether Zip-Snap & Mid-Air Detonator Yank → 360° Waist-Height Airburst** (full horizontal ring of molten-rim steel fragments & AgX amber-gold shockwave),
-   - **YouTube-Safe `@zackdfilms` Comedic Crash-Test Dummy Tumble Payoff** (high-vis articulated crash-test dummy blown backward over sandbags with kicking boots and clattering safety helmet).
-3. **Exact Director-Approved Verbatim Script (`79 words`, `26.00 s`, ZERO meta-intros, `en-US-BrianNeural`, `rate = +6%`, `atempo = 1.000`):**
+   - **Super-Fast Real-Time Impact Payoff (`f=1393..1446`, `0.90 s`)**: Instant `3.5×` speed-ramp from slow-mo airburst into violent dirt ground smash (`f=1418`), explosive 24-clod dirt burst, rapid helmet snap-clatter (`f=1428`), and hard cut out (`f=1446`).
+3. **Exact Director-Approved Verbatim Script (`73 words`, `0.08–23.09 s`, ZERO meta-intros, `en-US-BrianNeural`, `rate = +6%`, `atempo = 1.000`):**
    - **B1 (`0.08–6.48 s`):** *"When a heavy boot bends a buried landmine prong, a brass pin snaps. A coiled spring slams a striker straight into the primer."*
    - **B2 (`6.68–13.47 s`):** *"Instead of exploding underground where dirt blocks it, a small charge fires. It launches the steel canister three feet up to waist height."*
    - **B3 (`13.72–23.09 s`):** *"Trailing below, an anchored steel wire suddenly snaps tight. That sharp yank triggers the internal detonator mid-air. Instantly, the hovering canister erupts outward in a full circle."*
-   - **B4 (`23.22–25.41 s` + `0.59 s` outro):** *"Our crash-test dummy goes tumbling backward."*
-4. **Orchestral & Real-Foley Sonic Palette:** Tense suspenseful orchestral strings (contrabass pedal, spiccato cello ostinato, tremolo strings, sharp violins), crisp military marching snare, and deep timpani (`FluidSynth` + `FluidR3_GM.sf2`, cached to `audio/samples/bgm_how_landmine_explodes.ogg`) with **exact `300 ms` true digital BGM silence (`f = 1170..1188`, peak `0.00000`)** right before the mid-air 360° airburst; layered real CC0/PD Foley (`pd_explosion_heavy.wav`, `pd_explosion_blast.wav`, `pd_gunshot_a/b/c.wav`, `cc0_sub_braam.wav`, `cc0_howling_wind.wav`) for overcast proving-ground wind, boot dirt crunch, steel prong bend + brass pin snap, coiled spring striker click, muffled underground lifting pop, soil eruption, steel tether zip-snap, mid-air detonator click, 360° airburst concussion, and comical crash-test dummy ragdoll thuds & helmet clatter.
+   - **B4 (`23.22–24.10 s`):** Pure silent-VO blazing `3.5×` real-time impact payoff (`0.90 s`).
+4. **Orchestral & Real-Foley Sonic Palette:** Tense suspenseful orchestral strings (contrabass pedal, spiccato cello ostinato, tremolo strings, sharp violins), crisp military marching snare, and deep timpani (`FluidSynth` + `FluidR3_GM.sf2`, cached to `audio/samples/bgm_how_landmine_explodes.ogg`) with **exact `300 ms` true digital BGM silence (`f = 1170..1188`, peak `0.00000`)** right before the mid-air 360° airburst; 100% real studio CC0 Foley (`studio_sfx_engine`, `sfx_speech_duck_db = -6.0`).
 5. **Diegetic Storytelling & Channel Branding:** ZERO floating 3D text plaques; mechanics shown purely through solid CNC wall-thickness cutaway, brass shear-pin fracture, coiled spring travel, lifting-charge plume, taut steel tether vibration, and 360° fragment ring. Official channel mark **`"GOYAL S MO V-69"`** physically stenciled in military-yellow ordnance lettering on the `-Y` curved steel canister body (rises with the mine to waist height; zero 2D overlay).
-6. **Pixel-Locked Subtitles:** Natural sentence case, `1–3` word single-line chunks, `DejaVuSans-Bold.ttf`, `font_size = 62`, `margin_v = 390`, `#FFFFFF` fill + `4 px` `#000000` outline + `2 px` shadow, locked at `Y = 1470–1540 px` (`NDC Y = -0.562`).
+6. **Pixel-Locked Subtitles:** Natural sentence case, `1–3` word single-line chunks, `DejaVuSans-Bold.ttf`, `font_size = 62`, `margin_v = 390`, `#FFFFFF` fill + `4 px` `#000000` outline + `2 px` shadow, locked at `Y = 1470–1540 px` (`NDC Y = -0.562`), dropping `1.04 s` early before the silent-VO impact finale.
 
 ---
 
-## 2. 4-Beat Cinematic Architecture (`1..1560` @ `60 fps`, `26.00 s`)
+## 2. 4-Beat Cinematic Architecture (`1..1446` @ `60 fps`, `24.10 s`)
 
 | Beat | Frames | Time (s) | Camera & Mechanical Action | Key Events (`EV`) |
 |---|---:|---:|---|---|
 | `B1_BOOT_PRONG_PIN` | `1..396` | `0.00–6.60` | Macro trench soil & cutaway dive (`68→82 mm`): heavy combat boot heel crunches dirt (`f=34`), bends Valmara-69 steel prong (`f=52`), brass shear pin snaps (`f=184`), coiled spring unleashes (`f=253`) slamming striker (`f=271`) into primer (`f=363`) | `boot_step_crunch=34`, `prong_bend=52`, `pin_snap=184`, `spring_release=253`, `striker_slam=271`, `primer_pop=363` |
 | `B2_LIFTING_CHARGE_LAUNCH` | `397..822` | `6.62–13.70` | Underground cross-section → rising vertical tracking (`58→42 mm`): dirt cutaway highlights underground damping, bottom lifting charge fires (`f=595`), steel canister `"GOYAL S MO V-69"` bursts through soil (`f=651`) and launches `3 ft` (`0.914 m`) up to waist height (`f=774`) | `lifting_charge_fire=595`, `dirt_burst=651`, `waist_height_apex=774` |
-| `B3_TETHER_YANK_AIRBURST` | `823..1392` | `13.72–23.20` | Low-angle tether close-up → cutaway pull-pin → 360° airburst climax (`54→36 mm`): anchored steel wire uncoils (`f=850`), snaps taut (`f=964`), sharp yank triggers mid-air internal detonator (`f=1115`) → **exact `300 ms` BGM silence (`f=1170..1188`)** → hovering canister erupts outward in full 360° circle (`f=1188`, `f=1284`) | `tether_zip=850`, `tether_yank=964`, `detonator_click=1115`, `bgm_silence_start=1170`, `bgm_resume=1188`, `airburst_boom=1188`, `shrapnel_ring=1284` |
-| `B4_DUMMY_TUMBLE_PAYOFF` | `1393..1560` | `23.22–26.00` | Wide proving-ground trench reaction (`32→35 mm`): blast wave sends articulated crash-test dummy tumbling backward over sandbag berm (`f=1395`), bouncing twice (`f=1446`, `f=1494`) as safety helmet pops off and clatters across trench stones (`f=1518`) | `dummy_launch=1395`, `dummy_thud_1=1446`, `dummy_thud_2=1494`, `helmet_clatter=1518` |
+| `B3_TETHER_YANK_AIRBURST` | `823..1392` | `13.72–23.20` | Low-angle tether close-up → cutaway pull-pin → 360° airburst climax (`54→25.5 mm`): anchored steel wire uncoils (`f=850`), snaps taut (`f=964`), sharp yank triggers mid-air internal detonator (`f=1115`) → **exact `300 ms` BGM silence (`f=1170..1188`)** → hovering canister erupts outward in full 360° circle (`f=1188`, `f=1284`) | `tether_zip=850`, `tether_yank=964`, `detonator_click=1115`, `bgm_silence_start=1170`, `bgm_resume=1188`, `airburst_boom=1188`, `blast_torso_hit=1204`, `shrapnel_ring=1284` |
+| `B4_DIRECT_IMPACT_PAYOFF` | `1393..1446` | `23.22–24.10` | Blazing `3.5×` speed-ramp whip-track (`25.5→22.0→23.4 mm`, `shutter=0.62`, heavy recoil shake): violent airborne plunge (`f=1393..1416`), hard dirt ground smash + explosive 24-clod dirt burst (`f=1418`), skid bounce (`f=1426`), rapid helmet snap-clatter (`f=1428`), hard cut out (`f=1446`) | `dummy_launch=1393`, `dummy_thud_1=1418`, `dummy_thud_2=1426`, `helmet_clatter=1428` |
 
 ---
 
@@ -43,13 +43,13 @@
 - **Jumping Steel Canister (`GOYAL S MO V-69`):** `Ø 114 mm` (`R = 0.057 m`), height `0.165 m`; buried center `Z = -0.092 m` → waist-height apex center `Z = +0.914 m` (`3.00 ft`).
 - **5-Prong Tilt/Pressure Spider:** Protrudes `Z = 0.000..+0.042 m` above soil; brass shear pin at `Z = -0.022 m`; striker travel `Z = -0.024..-0.082 m`; primer at `Z = -0.082 m`; lifting charge at `Z = -0.160 m`.
 - **Anchored Braided Steel Tether:** Bottom fixed at `(0.0, 0.0, -0.182 m)`, top linked to internal detonator pull-pin (`Z_canister - 0.060 m`), snaps taut at exact `0.914 m` (`3.00 ft`) elevation.
-- **Crash-Test Dummy & Sandbag Berm:** Dummy stands at `X = +0.58 m` (right combat boot stepping onto prong at `X = 0.00, Z = +0.042 m`), recoils/tumbles backward to `X = +2.85 m` over sandbag barricade at `X = +1.75 m`; helmet clatters to `X = +3.35 m`.
+- **Soldier & Sandbag Berm:** Stands at `X = +0.88 m`, slammed backward to `X = +2.86 m, Y = -0.18 m` (dirt smash `f=1418`); helmet lands cleanly in foreground dirt at `X = +2.42 m, Y = -0.94 m`.
 
 ---
 
 ## 4. Verified Asset Targets & QA Hero Frames
 - **32-bit `.exr` HDRI:** Poly Haven `kloofendal_48d_partly_cloudy_puresky` (4K overcast proving-ground daylight).
 - **Staged 3D Assets (`assets/`):** `bounding_mine_ozm72.glb`, `bounding_mine_prom1.glb`, `sandbags_barricade.glb`, `mhclo/{boots_combat,hair_short04,pants_cargo,shirt_tactical}`.
-- **2K Box-Projected PBR Materials:** `metal_plate` (weathered ordnance steel canister & cutaway walls), `rusty_metal_02` (buried guide pot & scorched sleeve), `aerial_rocks_04` / `mud_cracked_dry_03` (proving-ground trench dirt & soil strata), `brass` machined pin & primer.
-- **Audio Samples (`audio/samples/`):** `bgm_how_landmine_explodes.ogg`, `pd_explosion_heavy.wav`, `pd_explosion_blast.wav`, `pd_gunshot_a.wav`, `pd_gunshot_b.wav`, `pd_gunshot_c.wav`, `cc0_sub_braam.wav`, `cc0_howling_wind.wav`.
-- **QA Hero Frames (`8`):** `(60, 192, 363, 651, 880, 1115, 1215, 1465)`.
+- **2K Box-Projected PBR Materials:** `Metal048B` (weathered ordnance steel canister & cutaway walls), `rusty_metal_02` (buried guide pot & scorched sleeve), `aerial_rocks_04` (proving-ground trench dirt & soil strata), `hessian_230` sandbags.
+- **Audio Samples (`audio/samples/`):** `bgm_how_landmine_explodes.ogg` + 64-file CC0 studio Foley library (`assets/sfx_library/`).
+- **QA Hero Frames (`9`):** `(60, 192, 363, 651, 880, 1115, 1215, 1414, 1434)`.

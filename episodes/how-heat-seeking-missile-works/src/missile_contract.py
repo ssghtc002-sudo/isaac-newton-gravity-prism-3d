@@ -27,7 +27,7 @@ MISSILE_LEN_M, MISSILE_RADIUS_M = 3.020, 0.0635
 NOSE_APEX_X, DOME_BASE_X, SEEKER_EYE_X, CRYO_COOLER_X = 1.510, 1.446, 1.434, 1.250
 LASER_FUSE_X, WARHEAD_X, FIN_REAR_X, JVC_VANE_X, NOZZLE_EXIT_X = 0.860, 0.520, -1.280, -1.502, -1.510
 TAIL_IMPACT_LOCAL_X = -2.050
-BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO AIM-9X", (1.061, -0.0641, 0.000)
+BRAND_MARK, BRAND_LOCAL_POS = "GOYAL S MO AIM-9X", (1.120, -0.0641, 0.002)
 
 # 4 Cinematic Beats (60 fps, 2040 frames = 34.00 s)
 BEATS: dict[str, tuple[int, int]] = {
@@ -109,9 +109,9 @@ def cutaway_open_factor(f: float) -> float:
 
 
 def cryo_chill_factor(f: float) -> float:
-    """Stirling cryo-cooler frost chill [0=ambient..1=77K ice-cold] pulsing across f=290..510."""
+    """Stirling cryo-cooler frost chill [0=ambient..1=77K ice-cold] reaching full frost by f=336."""
     if f <= 290.0: return 0.12
-    return clamp(0.12 + 0.88 * smoothstep(290.0, 404.0, f), 0.0, 1.0)
+    return clamp(0.12 + 0.88 * smoothstep(290.0, 336.0, f), 0.0, 1.0)
 
 
 def ir_vision_blend(f: float) -> float:
@@ -235,7 +235,7 @@ def flare_poses(f: float) -> list[dict[str, Any]]:
         loc = (
             origin[0] - 1.10 - (1.75 + 0.35 * lane) * dt_drag - 0.45 * dt_drag * dt_drag,
             origin[1] + side * (0.52 + spread * dt_drag) + curl,
-            origin[2] - 0.48 - (0.55 + 0.18 * lane) * dt_drag - 2.80 * dt_drag * dt_drag,
+            origin[2] - 0.44 - (0.48 + 0.16 * lane) * dt_drag - 2.25 * dt_drag * dt_drag,
         )
         intensity = clamp((1.0 - math.exp(-dt / 0.04)) * math.exp(-dt / 3.2), 0.0, 1.0)
         tag_f = max(f0 + 14, EV["fake_dots_tagged"] + (idx % 4) * 10)

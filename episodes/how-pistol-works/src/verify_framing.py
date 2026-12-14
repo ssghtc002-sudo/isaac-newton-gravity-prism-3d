@@ -106,7 +106,7 @@ def _collect_samples() -> list[tuple[str, int]]:
         samples.append((f"{name}:end", int(f1)))
     for f in C.QA_HERO_FRAMES:
         samples.append((f"QA_HERO_f{f}", int(f)))
-    for ev_key in ("primer_strike", "muzzle_exit", "casing_eject", "recoil_slide_forward", "dummy_hat_bonk"):
+    for ev_key in ("primer_strike", "muzzle_exit", "casing_eject", "recoil_slide_forward", "head_entry", "head_exit"):
         samples.append((f"EV:{ev_key}", int(C.EV[ev_key])))
     return samples
 

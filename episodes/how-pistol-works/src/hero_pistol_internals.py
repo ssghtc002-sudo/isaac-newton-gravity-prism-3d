@@ -16,7 +16,7 @@ from hero_pistol_body import _add_coil_spring_x, _finish_bmesh, _make_empty, _re
 
 _ASSETS_DIR = Path(__file__).resolve().parents[1] / "assets"
 _RIFLING_TWIST_M = 0.250
-_DENSE_WINS = ((6, 142), (190, 250), (546, 628), (694, 790), (918, 1062), (1146, 1226), (1302, 1390), (1524, 1625))
+_DENSE_WINS = ((6, 142), (190, 250), (546, 628), (694, 790), (918, 1062), (1146, 1226), (1302, 1390), (1446, 1518))
 
 
 def _mat(mats: dict[str, Any], key: str, fallback: str = "steel_internal") -> Any:
@@ -304,15 +304,15 @@ def _animate_internals(fg: dict[str, Any], mag: dict[str, Any], dummy: dict[str,
         cy, sy = math.cos(-yaw0), math.sin(-yaw0)
         dummy["cap"].location = (dx * cy - dy * sy, dx * sy + dy * cy, dz); dummy["cap"].keyframe_insert("location", frame=f)
         dummy["cap"].rotation_euler = (hrot[0], hrot[1], hrot[2] - yaw0); dummy["cap"].keyframe_insert("rotation_euler", frame=f)
-        dt_bonk = ff - float(C.EV["dummy_hat_bonk"])
-        wobble = 0.0 if dt_bonk <= 0.0 else (2.2 * math.exp(-0.036 * dt_bonk) * math.sin(0.18 * dt_bonk))
+        dt_hit = ff - float(C.EV["head_entry"])
+        wobble = 0.0 if dt_hit <= 0.0 else (3.4 * math.exp(-0.055 * dt_hit) * math.sin(0.24 * dt_hit))
         dummy["bust_rig"].rotation_euler = (math.radians(wobble), 0.0, 0.0); dummy["bust_rig"].keyframe_insert("rotation_euler", frame=f)
 
-    # Hide bullet cleanly during ejection/magazine beats (f=661..1455) so ZERO stray speck sits behind port at f=945!
+    # Hide bullet cleanly during ejection/magazine beats (f=661..1446) and after exiting camera-right (f=1497..1518)!
     SA.keyframe_visibility(mag["casing_cut"], [(1, 698)], total_frames=tf)
     SA.keyframe_visibility(mag["powder_charge"], [(1, 562)], total_frames=tf)
     SA.keyframe_visibility(mag["casing_eject"], [(699, 1060)], total_frames=tf)
-    SA.keyframe_visibility(mag["bullet_hero"], [(1, 660), (1456, 1590)], total_frames=tf)
+    SA.keyframe_visibility(mag["bullet_hero"], [(1, 660), (1447, 1496)], total_frames=tf)
     for ob in (fg["tbar_rig"], fg["sear_rig"], fg["striker_rig"], fg["striker_sp"], fg["ext_rig"], mag["bullet_hero"], mag["casing_eject"], mag["zz_spring"], mag["follower"], mag["next_round"], dummy["cap"], dummy["bust_rig"], *mag["stack_rounds"]):
         SA.set_fcurve_interp(ob, interp="LINEAR", data_paths=("location", "rotation_euler", "scale"))
 

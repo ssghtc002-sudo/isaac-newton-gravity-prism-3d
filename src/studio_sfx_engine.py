@@ -274,6 +274,7 @@ def master_zackd_mix(
     voice: np.ndarray | str | Path, sfx: np.ndarray | str | Path, bgm: np.ndarray | str | Path,
     ev_dict: Mapping[str, float | int] | None, fps: int, duration_s: float, out_wav: str | Path,
     sfx_gain: float = 0.84, bgm_gain: float = 0.28, voice_gain: float = 1.00,
+    sfx_speech_duck_db: float = -1.2,
 ) -> dict[str, float]:
     """Broadcast `@zackdfilms` master mix: forward crisp SFX (zero EQ carve), exact BGM silence, -14.0 LUFS."""
     out_path, n_tot = Path(out_wav), int(round(float(duration_s) * SR))
@@ -295,7 +296,7 @@ def master_zackd_mix(
         b_eq[s0:s1, :] = 0.0
     v_mono = 0.5 * (v_arr[:, 0] + v_arr[:, 1])
     duck_bgm = _sidechain_duck(v_mono, depth_db=-9.5, thresh=0.012, span=0.045)[:, None]
-    duck_sfx = _sidechain_duck(v_mono, depth_db=-1.2, thresh=0.028, span=0.055)[:, None]
+    duck_sfx = _sidechain_duck(v_mono, depth_db=float(sfx_speech_duck_db), thresh=0.015, span=0.045)[:, None]
     mix = _soft_knee_bus_glue(v_arr * voice_gain + s_arr * sfx_gain * duck_sfx + b_eq * bgm_gain * duck_bgm)
     if not np.isfinite(mix).all():
         raise RuntimeError("Non-finite values detected in master_zackd_mix buffer")

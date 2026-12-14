@@ -1,13 +1,4 @@
-"""pistol_mat_vfx.py — V19 AgX Molten Amber-Gold Ballistic VFX Shaders (100% Shadow-Bypassed, <= 320 lines).
-
-Exports `build_vfx_materials(local_roots)` returning:
-  "primer_spark", "chamber_blast", "muzzle_flame", "spark_amber", "smoke_wisp".
-Strictly Blender 5.3 safe:
-  - Exact `ShaderNodeMix` indices (`[2]/[3]->[0]` FLOAT, `[6]/[7]->[2]` RGBA).
-  - 100% local-space `TexCoord(object=hero).Object` + `Generated` envelopes.
-  - 2-stage domain-warped 3D organic `Noise` (ZERO `Voronoi(DISTANCE_TO_EDGE)`, ZERO `VolumePrincipled`).
-  - AgX molten amber-gold ramp `(1.0, 0.36, 0.008) -> (1.0, 0.68, 0.035)` + volcanic soot breakup.
-"""
+"""pistol_mat_vfx.py — V19 AgX Molten Amber-Gold Ballistic VFX & Mach Shock Ring Shaders (100% Shadow-Bypassed, <= 345 lines)."""
 from __future__ import annotations
 
 from typing import Any
@@ -330,15 +321,29 @@ def _build_bullet_wake(hero: Any) -> bpy.types.Material:
     return mat
 
 
+def _build_shock_ring(hero: Any) -> bpy.types.Material:
+    """Delicate schlieren vapor shockwave ring: inverted (1-Facing)**2.6 Fresnel + domain-warped noise, alpha<=0.115."""
+    mat, nt, out = _new_mat("Mat_Pistol_Shock_Ring")
+    turb = _domain_warped_noise(nt, _obj_vec(nt, hero, (28.0, 28.0, 28.0)), 3.2, 0.38, 9.5, detail=7.0, rough=0.68, dist=1.45)
+    turb_m = _map_range(nt, turb, 0.24, 0.78, 0.22, 1.0, "SMOOTHSTEP")
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.45
+    core = _math(nt, "POWER", _math(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=2.6, clamp=True)
+    oi, sep_c = nt.nodes.new("ShaderNodeObjectInfo"), nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(oi.outputs["Color"], sep_c.inputs["Color"])
+    fade = sep_c.outputs["Red"]
+    alpha = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", core, turb_m, clamp=True), fade, clamp=True), v1=0.115, clamp=True)
+    col = _mix(nt, "RGBA", core, (0.78, 0.86, 0.94, 1.0), (0.96, 0.93, 0.88, 1.0))
+    _emissive_out(nt, alpha, col, _math(nt, "MULTIPLY", _mix(nt, "FLOAT", core, 0.32, 0.86), fade), out)
+    return mat
+
+
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 7 AgX-calibrated, 100% shadow-bypassed pistol VFX shaders."""
+    """Build all 8 AgX-calibrated, 100% shadow-bypassed pistol VFX shaders."""
     hero = _pick_hero_root(local_roots)
     return {
-        "primer_spark": _build_primer_spark(hero),
-        "chamber_blast": _build_chamber_blast(hero),
-        "muzzle_flame": _build_muzzle_flame(hero),
-        "spark_amber": _build_spark_amber(hero),
+        "primer_spark": _build_primer_spark(hero), "chamber_blast": _build_chamber_blast(hero),
+        "muzzle_flame": _build_muzzle_flame(hero), "spark_amber": _build_spark_amber(hero),
         "smoke_wisp": _build_smoke_wisp(hero, "Mat_Pistol_Smoke_Wisp", max_alpha=0.52, bright=False),
         "casing_smoke": _build_smoke_wisp(hero, "Mat_Pistol_Casing_Smoke", max_alpha=0.68, bright=True),
-        "bullet_wake": _build_bullet_wake(hero),
+        "bullet_wake": _build_bullet_wake(hero), "shock_ring": _build_shock_ring(hero),
     }

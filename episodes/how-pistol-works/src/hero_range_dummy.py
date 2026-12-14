@@ -91,26 +91,26 @@ def _create_dummy_armature(col: Any, bust_rig: Any) -> Any:
 
 
 def _animate_startled_recoil(arm_obj: Any, body_obj: Any, brows_objs: list[Any], lash_objs: list[Any]) -> None:
-    """Startled wide-eyed flinch/gasp across f=1531..1630 with capped <=4 deg pitch & forehead-conformed ShockedArch."""
+    """Blazing impact flinch + wide-eyed gasp across f=1464..1518 (head snaps slightly +X on bullet pierce)."""
     poses: dict[str, tuple[tuple[float, float, float], tuple[float, float, float], tuple[float, float, float]]] = {
-        "chest":       ((-0.5, 0.0, 1.5),    (-1.5, -2.0, 5.0),    (-1.0, -0.8, 3.0)),
-        "neck":        ((-0.5, 0.0, 0.0),    (-1.0, 1.5, -2.0),    (1.0, 0.0, -1.0)),
-        "head":        ((-0.5, 0.5, -1.5),   (-1.5, 2.5, -3.5),    (1.5, 1.0, -2.0)),
-        "jaw":         ((0.4, 0.0, 0.0),     (7.0, 0.0, 0.0),      (3.0, 0.0, 0.0)),
-        "shoulder.L":  ((0.0, 11.0, 1.5),    (-2.0, 9.0, -3.0),    (0.0, 10.0, -1.0)),
-        "shoulder.R":  ((0.0, -11.0, -1.5),  (-2.0, -11.0, 3.0),   (0.0, -10.0, 1.0)),
-        "upper_arm.L": ((-6.0, 5.0, -6.0),   (-22.0, 6.0, -10.0),  (-10.0, 6.0, -7.0)),
-        "upper_arm.R": ((-8.0, -5.0, 6.0),   (-22.0, -6.0, 10.0),  (-12.0, -6.0, 7.0)),
-        "forearm.L":   ((-14.0, 0.0, -10.0), (-42.0, 4.0, -14.0),  (-20.0, 0.0, -12.0)),
-        "forearm.R":   ((-14.0, 0.0, 10.0),  (-42.0, -4.0, 14.0),  (-20.0, 0.0, 12.0)),
+        "chest":       ((-0.5, 0.0, 1.5),    (-2.0, -2.5, 5.5),    (-1.2, -1.0, 3.2)),
+        "neck":        ((-0.5, 0.0, 0.0),    (-1.5, 2.2, -2.5),    (1.0, 0.5, -1.2)),
+        "head":        ((-0.5, 0.5, -1.5),   (-2.0, 3.5, -4.5),    (1.5, 1.4, -2.2)),
+        "jaw":         ((0.4, 0.0, 0.0),     (7.5, 0.0, 0.0),      (3.8, 0.0, 0.0)),
+        "shoulder.L":  ((0.0, 11.0, 1.5),    (-2.5, 8.5, -3.5),    (0.0, 10.0, -1.2)),
+        "shoulder.R":  ((0.0, -11.0, -1.5),  (-2.5, -11.5, 3.5),   (0.0, -10.0, 1.2)),
+        "upper_arm.L": ((-6.0, 5.0, -6.0),   (-24.0, 6.0, -11.0),  (-12.0, 6.0, -7.5)),
+        "upper_arm.R": ((-8.0, -5.0, 6.0),   (-24.0, -6.0, 11.0),  (-14.0, -6.0, 7.5)),
+        "forearm.L":   ((-14.0, 0.0, -10.0), (-44.0, 4.0, -15.0),  (-24.0, 0.0, -12.5)),
+        "forearm.R":   ((-14.0, 0.0, 10.0),  (-44.0, -4.0, 15.0),  (-24.0, 0.0, 12.5)),
     }
     rest_m = {nm: arm_obj.pose.bones[nm].bone.matrix_local.to_3x3() for nm in poses}
     for nm in poses: arm_obj.pose.bones[nm].rotation_mode = "XYZ"
     sk_eye = body_obj.data.shape_keys.key_blocks.get("StartledWideEyes") if (body_obj and body_obj.data.shape_keys) else None
     keys = (
-        (1, 0.0, 0.0), (1528, 0.0, 0.0), (1532, 0.22, 0.0), (1536, 0.62, 0.0),
-        (1541, 0.90, 0.0), (1546, 1.00, 0.0), (1556, 0.92, 0.06), (1572, 0.60, 0.36),
-        (1590, 0.26, 0.72), (1612, 0.08, 0.92), (1638, 0.0, 1.0), (1680, 0.0, 1.0),
+        (1, 0.0, 0.0), (1463, 0.0, 0.0), (1466, 0.35, 0.0), (1470, 0.78, 0.0),
+        (1474, 0.96, 0.0), (1478, 1.00, 0.0), (1486, 0.88, 0.10), (1496, 0.56, 0.42),
+        (1502, 0.36, 0.62), (1512, 0.14, 0.86), (C.TOTAL_FRAMES, 0.08, 0.92),
     )
     for f, wp, wr in keys:
         w0 = max(0.0, 1.0 - wp - wr)
@@ -120,39 +120,38 @@ def _animate_startled_recoil(arm_obj: Any, body_obj: Any, brows_objs: list[Any],
             pb.rotation_euler = (rest_m[nm].inverted() @ r_char @ rest_m[nm]).to_euler("XYZ")
             pb.keyframe_insert("rotation_euler", frame=f)
         if sk_eye is not None:
-            sk_eye.value = min(1.0, 1.05 * wp + 0.35 * wr); sk_eye.keyframe_insert("value", frame=f)
+            sk_eye.value = min(1.0, 1.05 * wp + 0.45 * wr); sk_eye.keyframe_insert("value", frame=f)
         for br in brows_objs:
             if br.data.shape_keys and (sk_br := br.data.shape_keys.key_blocks.get("ShockedArch")):
-                sk_br.value = min(1.0, wp + 0.30 * wr); sk_br.keyframe_insert("value", frame=f)
+                sk_br.value = min(1.0, wp + 0.38 * wr); sk_br.keyframe_insert("value", frame=f)
         for ls in lash_objs:
-            ls.location = (0.0, 0.0, 0.0032 * wp + 0.0010 * wr); ls.keyframe_insert("location", frame=f)
+            ls.location = (0.0, 0.0, 0.0032 * wp + 0.0012 * wr); ls.keyframe_insert("location", frame=f)
     SA.set_fcurve_interp(arm_obj, interp="BEZIER")
     for ob in lash_objs: SA.set_fcurve_interp(ob, interp="BEZIER", data_paths=("location",))
 
 
-def _make_cap_bullet_hole(
-    name: str, crown_obj: Any, ray_orig_w: tuple[float, float, float], ray_dir_w: tuple[float, float, float],
-    is_exit: bool, mats: dict[str, Any], col: Any, cap_rig: Any,
-) -> tuple[Any, Vector, bool]:
-    """True 3D recessed bullet tunnel: entry=recessed blackened bore + inward-curled charred twill lip + singe; exit=recessed + 6 curled flaps."""
-    mw, mwi = crown_obj.matrix_world, crown_obj.matrix_world.inverted()
+def _make_head_bullet_hole(
+    name: str, body_obj: Any, ray_orig_w: tuple[float, float, float], ray_dir_w: tuple[float, float, float],
+    is_exit: bool, open_frame: int, mats: dict[str, Any], col: Any, bust_rig: Any, arm_obj: Any,
+) -> tuple[Any, Vector, Vector, bool]:
+    """YouTube-safe 3D polymer cheek cavity synced to ARMATURE cheek weights (proud +0.6..+1.5mm, ZERO cheek z-fight!)."""
+    mw, mwi = body_obj.matrix_world, body_obj.matrix_world.inverted()
     rdir_l = (mwi.to_3x3() @ Vector(ray_dir_w)).normalized()
-    hit, hloc, hnorm, _ = crown_obj.ray_cast(mwi @ Vector(ray_orig_w), rdir_l)
-    assert hit, f"[{name}] Bore raycast from {ray_orig_w} dir {ray_dir_w} MISSED Cap_Crown!"
+    hit, hloc, hnorm, _ = body_obj.ray_cast(mwi @ Vector(ray_orig_w), rdir_l)
+    assert hit, f"[{name}] Bore raycast from {ray_orig_w} dir {ray_dir_w} MISSED Dummy_Body head!"
     n_loc = -hnorm.normalized() if hnorm.dot(rdir_l) > 0.0 else hnorm.normalized()
     pos_w = mw @ hloc
     bm, segs = bmesh.new(), 32
     uv_lay = bm.loops.layers.uv.new("UVMap")
-    r_core, r_halo, flare = (0.0064, 0.0112, 0.0046) if is_exit else (0.0056, 0.0118, 0.0)
-    z_deep = -0.0042 if is_exit else -0.0046
-    ctr = bm.verts.new((0.0, 0.0, z_deep))
+    r_core, r_halo, flare = (0.0076, 0.0138, 0.0020) if is_exit else (0.0066, 0.0128, 0.0)
+    ctr = bm.verts.new((0.0, 0.0, 0.0005))
     ring_d, ring_c, ring_h, uv_u = [], [], [], {ctr: 0.0}
     for k in range(segs):
         th = 2.0 * math.pi * k / segs
-        jag = (1.0 + 0.11 * math.sin(5.0 * th + 1.2) + 0.07 * math.cos(7.0 * th)) if is_exit else (1.0 + 0.08 * math.sin(5.0 * th + 0.6) + 0.05 * math.cos(8.0 * th))
-        vd = bm.verts.new((r_core * 0.72 * jag * math.cos(th), r_core * 0.72 * jag * math.sin(th), z_deep * 0.62))
-        vc = bm.verts.new((r_core * jag * math.cos(th), r_core * jag * math.sin(th), 0.0007))
-        vh = bm.verts.new((r_halo * math.cos(th), r_halo * math.sin(th), 0.0004))
+        jag = (1.0 + 0.10 * math.sin(5.0 * th + 1.2) + 0.06 * math.cos(7.0 * th)) if is_exit else (1.0 + 0.06 * math.sin(5.0 * th + 0.6) + 0.04 * math.cos(8.0 * th))
+        vd = bm.verts.new((r_core * 0.70 * jag * math.cos(th), r_core * 0.70 * jag * math.sin(th), 0.0008))
+        vc = bm.verts.new((r_core * jag * math.cos(th), r_core * jag * math.sin(th), 0.0015))
+        vh = bm.verts.new((r_halo * math.cos(th), r_halo * math.sin(th), 0.0009))
         ring_d.append(vd); ring_c.append(vc); ring_h.append(vh)
         uv_u[vd], uv_u[vc], uv_u[vh] = 0.22, 0.46, 1.0
     for k in range(segs):
@@ -162,44 +161,51 @@ def _make_cap_bullet_hole(
     flap_groups: list[tuple[list[Any], float]] = []
     if is_exit:
         for p in range(6):
-            th, dth = 2.0 * math.pi * p / 6.0 + 0.22 * math.sin(2.1 * p), 0.36
-            r0, rm = r_core * 0.94, r_core * 1.30
-            r1 = min(0.0114, 0.0098 + 0.0014 * ((p * 5) % 3) / 2.0)
-            z_m, z_t = flare * (0.72 + 0.14 * ((p * 3) % 3) / 2.0), min(0.0046, flare * (0.82 + 0.18 * ((p * 5) % 3) / 2.0))
-            v0, v1 = bm.verts.new((r0 * math.cos(th - dth), r0 * math.sin(th - dth), 0.0006)), bm.verts.new((r0 * math.cos(th + dth), r0 * math.sin(th + dth), 0.0006))
-            vm0, vm1 = bm.verts.new((rm * math.cos(th - dth * 0.78), rm * math.sin(th - dth * 0.78), 0.0006 + z_m)), bm.verts.new((rm * math.cos(th + dth * 0.78), rm * math.sin(th + dth * 0.78), 0.0006 + z_m))
-            vt0, vt1 = bm.verts.new((r1 * math.cos(th - dth * 0.44), r1 * math.sin(th - dth * 0.44), 0.0006 + z_t)), bm.verts.new((r1 * math.cos(th + dth * 0.44), r1 * math.sin(th + dth * 0.44), 0.0006 + z_t))
-            vtip = bm.verts.new(((r1 + 0.0005) * math.cos(th), (r1 + 0.0005) * math.sin(th), 0.0006 + z_t * 0.88))
-            flap_groups.extend((([v0, v1], 0.0006), ([vm0, vm1], z_m), ([vt0, vt1], z_t), ([vtip], z_t * 0.88)))
+            th, dth = 2.0 * math.pi * p / 6.0 + 0.18 * math.sin(2.1 * p), 0.30
+            r0, rm = r_core * 0.94, r_core * 1.18
+            r1 = min(0.0112, 0.0096 + 0.0014 * ((p * 5) % 3) / 2.0)
+            z_m, z_t = 0.0015 + flare * 0.55, 0.0015 + min(0.0021, flare * (0.78 + 0.20 * ((p * 5) % 3) / 2.0))
+            v0, v1 = bm.verts.new((r0 * math.cos(th - dth), r0 * math.sin(th - dth), 0.0014)), bm.verts.new((r0 * math.cos(th + dth), r0 * math.sin(th + dth), 0.0014))
+            vm0, vm1 = bm.verts.new((rm * math.cos(th - dth * 0.76), rm * math.sin(th - dth * 0.76), z_m)), bm.verts.new((rm * math.cos(th + dth * 0.76), rm * math.sin(th + dth * 0.76), z_m))
+            vt0, vt1 = bm.verts.new((r1 * math.cos(th - dth * 0.44), r1 * math.sin(th - dth * 0.44), z_t)), bm.verts.new((r1 * math.cos(th + dth * 0.44), r1 * math.sin(th + dth * 0.44), z_t))
+            vtip = bm.verts.new(((r1 + 0.0004) * math.cos(th), (r1 + 0.0004) * math.sin(th), z_t * 0.94))
+            flap_groups.extend((([v0, v1], 0.0014), ([vm0, vm1], z_m), ([vt0, vt1], z_t), ([vtip], z_t * 0.94)))
             for face_vs in ((v0, v1, vm1, vm0), (vm0, vm1, vt1, vt0), (vt0, vt1, vtip)):
                 fp = bm.faces.new(face_vs); fp.material_index, fp.smooth = 1, True
     xf = Matrix.Translation(hloc) @ n_loc.to_track_quat("Z", "Y").to_matrix().to_4x4()
     bmesh.ops.transform(bm, matrix=xf, verts=bm.verts)
-    for verts_l, lift in ((ring_h, 0.00050), (ring_c, 0.00105), *flap_groups):
+    for verts_l, lift in (([ctr], 0.0006), (ring_d, 0.0009), (ring_h, 0.0010), (ring_c, 0.0016), *flap_groups):
         for rv in verts_l:
-            ok, cloc, _, _ = crown_obj.closest_point_on_mesh(rv.co)
+            ok, cloc, _, _ = body_obj.closest_point_on_mesh(rv.co)
             if ok: rv.co = cloc + n_loc * lift
-    # Indent Cap_Crown AFTER rim projection so the curled rim stays proud while the interior tunnel recesses cleanly!
-    _recess_cap_hole_crown(crown_obj, hloc, n_loc, 0.0094 if is_exit else 0.0088, 0.0082 if is_exit else 0.0086)
+    _recess_cap_hole_crown(body_obj, hloc, n_loc, 0.0140 if is_exit else 0.0130, 0.0070 if is_exit else 0.0065,
+                           sk_name="HeadExitCavity" if is_exit else "HeadEntryCavity", open_frame=open_frame)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     for f in bm.faces:
         f.smooth = True
         for lp in f.loops: lp[uv_lay].uv = (uv_u.get(lp.vert, 0.0), 0.0)
     me = bpy.data.meshes.new(f"{name}_Mesh")
     for mk in ("cap_burn_hole", "cap_shred"):
-        if (m := _mat(mats, mk, "cap_red")) is not None: me.materials.append(m)  # Blender 5.3: append BEFORE bm.to_mesh
+        if (m := _mat(mats, mk, "polymer_frame")) is not None: me.materials.append(m)  # Blender 5.3: append BEFORE bm.to_mesh
     bm.to_mesh(me); bm.free(); me.update()
     for p in me.polygons: p.use_smooth = True
-    ob = bpy.data.objects.new(name, me); ob.parent, ob.visible_shadow = cap_rig, False
+    ob = bpy.data.objects.new(name, me); ob.parent, ob.visible_shadow = bust_rig, False
+    # Sync exact ARMATURE bone weights from nearest Dummy_Body cheek vertex so ZERO drift or skin pinch during recoil!
+    near_v = min(body_obj.data.vertices, key=lambda bv: (bv.co - hloc).length_squared)
+    v_idxs = list(range(len(me.vertices)))
+    for g in near_v.groups:
+        if g.weight > 1e-4:
+            ob.vertex_groups.new(name=body_obj.vertex_groups[g.group].name).add(v_idxs, g.weight, "REPLACE")
+    if not ob.vertex_groups:
+        ob.vertex_groups.new(name="head").add(v_idxs, 1.0, "REPLACE")
+    ob.modifiers.new("DummyRig", "ARMATURE").object = arm_obj
     col.objects.link(ob)
-    SA.keyframe_visibility(ob, [(C.EV["dummy_hat_bonk"], C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-    fray_nm = "VFX_Cap_RimFray_Out" if is_exit else "VFX_Cap_RimFray_In"
-    HD.build_cap_hole_fray(fray_nm, crown_obj, hloc, n_loc, r_core, is_exit, _mat(mats, "cap_shred", "cap_red"), _mat(mats, "cap_burn_hole", "cap_strap"), col, cap_rig)
-    return ob, pos_w, bool(hit)
+    SA.keyframe_visibility(ob, [(open_frame, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
+    return ob, pos_w, hloc.copy(), bool(hit)
 
 
 def build_range_dummy_and_cap(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Load 1.72m tactical range dummy (`range_dummy.glb`), build feathered hair, ribbed collar/cuffs, shader decal & pierced cap."""
+    """Load 1.72m tactical range dummy (`range_dummy.glb`), build full scalp hair, ribbed collar/cuffs & lined cap."""
     dummy_root = bpy.data.objects.new("RangeDummy_Root", None)
     dummy_root.location, dummy_root.rotation_mode = C.DUMMY_BASE_POS, "XYZ"
     dummy_root.rotation_euler, dummy_root.parent = (0.0, 0.0, math.radians(C.DUMMY_YAW_DEG)), local_roots.get("dummy")
@@ -253,7 +259,7 @@ def build_range_dummy_and_cap(col: Any, mats: dict[str, Any], local_roots: dict[
 
     arm_obj = _create_dummy_armature(col, bust_rig)
     chest_ref = _attach_chest_decal_ref(shirt_o, bust_rig, arm_obj, mats, col)
-    decals: list[Any] = []  # Zero overlapping mesh decal — projected directly inside Mat_Pistol_Dummy_Shirt!
+    decals: list[Any] = []
     _bind_armature_weights(arm_obj, by_role, decals, extra_shirt=extra_shirt)
     _animate_startled_recoil(arm_obj, body_o, by_role.get("brow", []), by_role.get("lash", []))
 
@@ -282,43 +288,24 @@ def build_range_dummy_and_cap(col: Any, mats: dict[str, Any], local_roots: dict[
         if o.type != "MESH": bpy.data.objects.remove(o, do_unlink=True); continue
         for c_old in list(o.users_collection): c_old.objects.unlink(o)
         col.objects.link(o)
-        _assign_mat(o, _mat(mats, "cap_strap" if "strap" in o.name.lower() else "cap_red"))
         o.matrix_world = Matrix.Identity(4); o.data.transform(cap_xf)
         if "crown" in o.name.lower():
-            for md in [m for m in o.modifiers if m.type == "EDGE_SPLIT"]: o.modifiers.remove(md)
-            for anm in ("custom_normal", "sharp_edge", "sharp_face"):
-                if anm in o.data.attributes: o.data.attributes.remove(o.data.attributes[anm])
-            bm_c = bmesh.new(); bm_c.from_mesh(o.data)
-            bmesh.ops.remove_doubles(bm_c, verts=bm_c.verts, dist=1e-4)
-            for v in bm_c.verts:
-                if v.co.z > 0.022 and v.co.y < -0.025 and abs(v.co.x) < 0.050:
-                    ax = abs(v.co.x)
-                    wz = C.smoothstep(0.022, 0.040, v.co.z) * C.smoothstep(0.124, 0.108, v.co.z)
-                    v.co.y += 0.36 * (math.sqrt(ax * ax + 0.016 ** 2) - ax - 0.0095) * math.exp(-((ax / 0.028) ** 2)) * wz
-                if v.co.z > 0.040 and v.co.y > -0.095:
-                    tp = C.smoothstep(0.040, 0.125, v.co.z)
-                    v.co.x *= (1.0 - 0.075 * tp)
-                    v.co.y = 0.014 + (v.co.y - 0.014) * (1.0 - 0.050 * tp)
-                    v.co.z = 0.040 + (v.co.z - 0.040) * (1.0 - 0.045 * tp)  # ~4.5% lower snug dome profile
-                    r_ap = math.hypot(v.co.x, v.co.y - 0.017)
-                    if r_ap < 0.015 and v.co.z > 0.118:  # Flatten any GLB top nipple so squatchee button seats 100% flush
-                        v.co.z -= 0.0028 * (1.0 - C.smoothstep(0.002, 0.015, r_ap))
-            for e in bm_c.edges: e.smooth = True
-            for f in bm_c.faces: f.smooth = True
-            bmesh.ops.recalc_face_normals(bm_c, faces=bm_c.faces)
-            bm_c.to_mesh(o.data); bm_c.free()
-            o.data.polygons.foreach_set("use_smooth", [True] * len(o.data.polygons))
+            HD.clean_cap_crown_and_liner(o, _mat(mats, "cap_red"), _mat(mats, "cap_strap"))
             crown_o = o
+        else:
+            _assign_mat(o, _mat(mats, "cap_strap" if "strap" in o.name.lower() else "cap_red"))
         o.data.update(); o.parent, o.visible_shadow = cap_rig, True
 
     bpy.context.view_layer.update()
     assert crown_o is not None, "Cap_Crown missing from range_cap.glb!"
     _build_cap_seams(crown_o, _mat(mats, "cap_stitch", "cap_red"), _mat(mats, "cap_burn_hole", "cap_strap"), _mat(mats, "cap_red"), col, cap_rig)
-    h_in, entry_w, hit_in = _make_cap_bullet_hole("VFX_Cap_EntryHole", crown_o, (0.8, C.BORE_Y, C.BORE_Z), (1.0, 0.0, 0.0), False, mats, col, cap_rig)
-    h_out, exit_w, hit_out = _make_cap_bullet_hole("VFX_Cap_ExitHole", crown_o, (2.2, -0.052, -0.002), (-1.0, 0.0, 0.0), True, mats, col, cap_rig)
-    print(f"[CapSeat] seat={tuple(round(v,4) for v in seat_pos)} brow_z={brow_z:.4f} skull_z={skull_top_z:.4f} bore_above_skull={(0.0-skull_top_z)*1000:.1f}mm", flush=True)
+    bpy.context.view_layer.update()
+    h_in, entry_w, entry_l, hit_in = _make_head_bullet_hole("VFX_Head_EntryHole", body_o, (0.8, C.BORE_Y, C.BORE_Z), (1.0, 0.0, 0.0), False, C.EV["head_entry"], mats, col, bust_rig, arm_obj)
+    h_out, exit_w, exit_l, hit_out = _make_head_bullet_hole("VFX_Head_ExitHole", body_o, (2.2, C.BORE_Y, C.BORE_Z), (-1.0, 0.0, 0.0), True, C.EV["head_exit"], mats, col, bust_rig, arm_obj)
+    print(f"[HeadPierce] entry={tuple(round(v,4) for v in entry_w)} loc={tuple(round(v,4) for v in entry_l)} exit={tuple(round(v,4) for v in exit_w)} loc={tuple(round(v,4) for v in exit_l)} chord={(exit_w-entry_w).length*1000:.1f}mm", flush=True)
     return {
         "dummy_root": dummy_root, "bust_rig": bust_rig, "armature": arm_obj, "parts": parts, "decals": decals, "chest_ref": chest_ref,
-        "cap": cap_rig, "cap_mount": cap_mount, "cap_holes": [h_in, h_out],
-        "entry_pos_w": tuple(entry_w), "exit_pos_w": tuple(exit_w), "entry_hit": hit_in, "exit_hit": hit_out,
+        "cap": cap_rig, "cap_mount": cap_mount, "head_holes": [h_in, h_out], "cap_holes": [h_in, h_out],
+        "entry_pos_w": tuple(entry_w), "exit_pos_w": tuple(exit_w), "entry_pos_l": tuple(entry_l), "exit_pos_l": tuple(exit_l),
+        "entry_hit": hit_in, "exit_hit": hit_out,
     }

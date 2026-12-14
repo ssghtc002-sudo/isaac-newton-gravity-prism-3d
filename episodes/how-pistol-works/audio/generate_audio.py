@@ -37,6 +37,7 @@ def master_mix() -> dict[str, float]:
         sfx_gain=0.84,
         bgm_gain=0.28,
         voice_gain=1.00,
+        sfx_speech_duck_db=-6.0,
     )
     print(
         f"[Master] {MASTER_WAV.name}: dur={metrics['duration_s']:.4f}s, "
@@ -72,6 +73,9 @@ def main() -> None:
         gen_sfx.generate_sfx()
         gen_bgm.generate_bgm()
     master_mix()
+    if not args.mix_only:
+        for stem in (gen_voice.VOICE_WAV, gen_sfx.SFX_WAV, gen_bgm.BGM_WAV):
+            stem.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":

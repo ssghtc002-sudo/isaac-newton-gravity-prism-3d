@@ -1,4 +1,4 @@
-"""hero_jet_flares.py — True-Heading F-16 Target Drone, FLIR Twin, Camera-Facing Reticle & 8 Ballistic Flares (<= 330 lines)."""
+"""hero_jet_flares.py — True-Heading QF-16 Drone, FLIR Ironbow Twin & Sleek Target-Lock HUD (<= 220 lines)."""
 from __future__ import annotations
 
 import math
@@ -19,6 +19,7 @@ for _p in (_EP_SRC, _REPO_SRC, Path("/opt/newton_repo/src")):
 
 import cc0_assets  # noqa: E402
 import cinema_camera as CAM  # noqa: E402
+import hero_flares_debris as FD  # noqa: E402
 import missile_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 
@@ -55,10 +56,10 @@ def _link_bm(
 
 
 def _build_f16_afterburner_mesh() -> Any:
-    """Dual-layer coaxial 36x28 open-lathe supersonic afterburner + inner Mach shock-diamond core (X=-2.22..-5.05m)."""
+    """Dual-layer coaxial 36x28 open-lathe supersonic afterburner + inner Mach shock-diamond core."""
     bm = bmesh.new()
     segs, rings = 36, 28
-    for x_noz, length, r_base, r_tip, amp in ((-2.22, 2.84, 0.178, 0.022, 0.10), (-2.18, 2.15, 0.112, 0.014, 0.22)):
+    for x_noz, length, r_base, r_tip, amp in ((-2.22, 2.90, 0.180, 0.020, 0.12), (-2.18, 2.20, 0.114, 0.014, 0.24)):
         r_verts: list[list[Any]] = []
         for ri in range(rings):
             u = ri / float(rings - 1)
@@ -78,7 +79,7 @@ def _build_f16_afterburner_mesh() -> Any:
 
 
 def _clone_tree_ir(src: Any, new_parent: Any, col: Any, mats: dict[str, Any], out_meshes: list[Any]) -> Any:
-    """Recursively clone exact GLB empty+mesh transform tree under `ir_root` (zero-copy mesh data, 0.000mm drift)."""
+    """Recursively clone exact GLB transform tree under `ir_root` (zero-copy mesh data, 0.000mm drift)."""
     clone = bpy.data.objects.new(f"{src.name}_IR", src.data if src.type == "MESH" else None)
     clone.parent, clone.matrix_parent_inverse = new_parent, src.matrix_parent_inverse.copy()
     clone.location, clone.rotation_mode = src.location.copy(), src.rotation_mode
@@ -86,14 +87,15 @@ def _clone_tree_ir(src: Any, new_parent: Any, col: Any, mats: dict[str, Any], ou
     col.objects.link(clone)
     if clone.type == "MESH":
         _set_obj_mat(clone, mats["jet_thermal_nozzle"] if "motor" in src.name.lower() else mats["jet_thermal_ir"])
-        clone.visible_shadow = False; out_meshes.append(clone)
+        clone.visible_shadow = False
+        out_meshes.append(clone)
     for child in list(src.children):
         _clone_tree_ir(child, clone, col, mats, out_meshes)
     return clone
 
 
 def _build_f16_drone(col: Any, mats: dict[str, Any], drone_root: Any) -> dict[str, Any]:
-    """Import real staged `f16_fighter_jet.glb` (+X nose, -X nozzle, 0 decals/belly quads) + exact FLIR twin."""
+    """Import real staged `f16_fighter_jet.glb` (+X nose, -X nozzle, 0 decals) + exact FLIR Ironbow twin."""
     sun_root = cc0_assets.import_3d_asset(
         _EP_DIR / "assets" / "f16_fighter_jet.glb", root_name="QF16_Drone_Sunlit",
         collection=col, target_max_dim_m=5.20, ground_z0=False,
@@ -111,7 +113,9 @@ def _build_f16_drone(col: Any, mats: dict[str, Any], drone_root: Any) -> dict[st
             continue
         low = ch.name.lower()
         if "decal" in low or len(ch.data.polygons) < 4:
-            bpy.data.objects.remove(ch, do_unlink=True); removed += 1; continue
+            bpy.data.objects.remove(ch, do_unlink=True)
+            removed += 1
+            continue
         is_canopy, is_nozzle = ("glass" in low), ("motor" in low)
         is_tail = ("top wing" in low) or ("back wings" in low) or ("tail" in low) or ("rudder" in low)
         if low == "body":
@@ -123,24 +127,30 @@ def _build_f16_drone(col: Any, mats: dict[str, Any], drone_root: Any) -> dict[st
                 vmap: dict[int, Any] = {}
                 for f in stab_fs:
                     vs = [vmap.setdefault(v.index, bm_s.verts.new(v.co)) for v in f.verts]
-                    try: bm_s.faces.new(vs)
-                    except ValueError: pass
+                    try:
+                        bm_s.faces.new(vs)
+                    except ValueError:
+                        pass
                 bmesh.ops.delete(bm_b, geom=stab_fs, context="FACES")
-                bm_b.normal_update(); bm_b.to_mesh(ch.data)
+                bm_b.normal_update()
+                bm_b.to_mesh(ch.data)
                 s_obj = _link_bm("QF16_Tail_Stabilators", bm_s, col, ch.parent, [mats["jet_airframe"]], shadow=True)
                 s_obj.matrix_parent_inverse = ch.matrix_parent_inverse.copy()
                 s_obj.location, s_obj.rotation_mode = ch.location.copy(), ch.rotation_mode
                 s_obj.rotation_euler, s_obj.rotation_quaternion, s_obj.scale = ch.rotation_euler.copy(), ch.rotation_quaternion.copy(), ch.scale.copy()
                 _set_obj_mat(s_obj, mats["jet_airframe"])
-                sun_meshes.append(s_obj); tail_objs.append(s_obj)
+                sun_meshes.append(s_obj)
+                tail_objs.append(s_obj)
             else:
                 bm_s.free()
             bm_b.free()
 
         _set_obj_mat(ch, mats["sapphire_dome"] if is_canopy else (noz_mat if is_nozzle else mats["jet_airframe"]))
-        if is_canopy: ch.visible_shadow = False
+        if is_canopy:
+            ch.visible_shadow = False
         sun_meshes.append(ch)
-        if is_tail: tail_objs.append(ch)
+        if is_tail:
+            tail_objs.append(ch)
 
     ir_root = _clone_tree_ir(sun_root, drone_root, col, mats, ir_meshes)
     ir_root.name = "QF16_Drone_ThermalIR"
@@ -155,20 +165,29 @@ def _build_f16_drone(col: Any, mats: dict[str, Any], drone_root: Any) -> dict[st
 
 
 def _build_wing_lock_reticle(col: Any, drone_root: Any, mats: dict[str, Any]) -> Any:
-    """Camera-facing slender IR corner brackets seated cleanly inside |NDC X| <= 0.78 (wing heat driven in shader)."""
+    """Sleek military camera-facing IR target-lock HUD brackets + precision tick marks + lock diamond."""
+    del drone_root
     ret_root = bpy.data.objects.new("IR_Wing_Lock_Reticle", None)
     col.objects.link(ret_root)
 
-    # 4 slender crisp corner L-brackets in local X-Y plane (+Z tracks camera -> NEVER stabs fuselage!)
     bm = bmesh.new()
-    bx, by, arm, thk = 1.92, 1.18, 0.42, 0.022
+    bx, by, arm, thk = 2.08, 1.16, 0.44, 0.020
     for sx in (-1.0, 1.0):
         for sy in (-1.0, 1.0):
-            m1 = Matrix.Translation((sx * (bx - arm * 0.5), sy * by, 0.0)) @ Matrix.Diagonal((arm, thk, thk, 1.0))
-            m2 = Matrix.Translation((sx * bx, sy * (by - arm * 0.5), 0.0)) @ Matrix.Diagonal((thk, arm, thk, 1.0))
-            bmesh.ops.create_cube(bm, size=1.0, matrix=m1)
-            bmesh.ops.create_cube(bm, size=1.0, matrix=m2)
+            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * (bx - arm * 0.5), sy * by, 0.0)) @ Matrix.Diagonal((arm, thk, thk, 1.0)))
+            bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((sx * bx, sy * (by - arm * 0.5), 0.0)) @ Matrix.Diagonal((thk, arm, thk, 1.0)))
+    for tx, ty, dx, dy in ((0.0, by + 0.08, thk, 0.14), (0.0, -by - 0.08, thk, 0.14),
+                           (bx + 0.08, 0.0, 0.14, thk), (-bx - 0.08, 0.0, 0.14, thk)):
+        bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((tx, ty, 0.0)) @ Matrix.Diagonal((dx, dy, thk, 1.0)))
     ret_mesh = _link_bm("IR_Wing_Lock_Brackets", bm, col, ret_root, [mats["ir_lock_reticle"]], shadow=False)
+
+    bm_d = bmesh.new()
+    ds = 0.24
+    for ang in (45.0, -45.0):
+        for off in (-ds * 0.5, ds * 0.5):
+            m = Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Translation((0.0, off, 0.0)) @ Matrix.Diagonal((ds, thk * 0.9, thk * 0.9, 1.0))
+            bmesh.ops.create_cube(bm_d, size=1.0, matrix=m)
+    lock_dia = _link_bm("IR_Wing_Lock_Diamond", bm_d, col, ret_root, [mats["ir_lock_reticle"]], shadow=False)
 
     kfs = sorted({*range(756, 1429, 6), 756, 773, 830, 887, 898, 1080, 1300, 1428})
     prev_e: tuple[float, float, float] | None = None
@@ -176,158 +195,29 @@ def _build_wing_lock_reticle(col: Any, drone_root: Any, mats: dict[str, Any]) ->
         ff = float(fi)
         dp = Vector(C.drone_pose(ff)["loc"])
         cp = Vector(CAM.effective_camera_pose_at(ff)["loc"])
-        sc = 1.50 if fi <= 773 else (C.lerp(1.50, 0.88, C.smoothstep(773.0, 887.0, ff)) if fi < 887 else (
-            C.lerp(0.88, 0.90, C.smoothstep(887.0, 898.0, ff)) if fi <= 898 else 0.90))
-        to_cam = (cp - dp).normalized()
-        eu = to_cam.to_track_quat("Z", "Y").to_euler("XYZ")
+        v_cam = cp - dp
+        dist = max(3.5, v_cam.length)
+        dir_cam = v_cam / dist
+        sc_base = 1.48 if fi <= 773 else (C.lerp(1.48, 0.86, C.smoothstep(773.0, 887.0, ff)) if fi < 887 else (
+            C.lerp(0.86, 0.90, C.smoothstep(887.0, 898.0, ff)) if fi <= 898 else 0.90))
+        off_m = min(dist * 0.55, 6.5)
+        sc = sc_base * ((dist - off_m) / dist)
+        eu = dir_cam.to_track_quat("Z", "Y").to_euler("XYZ")
         prev_e = SA.unwrap_euler_xyz((eu.x, eu.y, eu.z), prev_e)
-        ret_root.location = dp
-        ret_root.rotation_euler = Euler(prev_e, "XYZ")
-        ret_root.scale = Vector((sc, sc, sc))
+        ret_root.location = dp + dir_cam * off_m
+        ret_root.rotation_euler, ret_root.scale = Euler(prev_e, "XYZ"), Vector((sc, sc, sc))
         for prop in ("location", "rotation_euler", "scale"):
             ret_root.keyframe_insert(prop, frame=fi)
 
     SA.keyframe_visibility(ret_mesh, [(758, 1428)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(lock_dia, [(C.EV["wing_shape_lock"], 1428)], total_frames=C.TOTAL_FRAMES)
     return ret_root
 
 
-def _build_curved_smoke_mesh(side: float) -> Any:
-    """Curving multi-segment smoke ribbon arching upward/forward from flare core back toward jet wake."""
-    bm = bmesh.new()
-    segs, rings = 14, 16
-    r_verts: list[list[Any]] = []
-    for ri in range(rings):
-        u = ri / float(rings - 1)  # 0 at hot flare core -> 1 trailing back up toward jet wake
-        cx = 2.60 * u
-        cy = -side * 0.45 * (u ** 1.3) + 0.14 * math.sin(u * 4.2)
-        cz = 1.65 * (u ** 1.25)
-        rad = 0.055 + 0.24 * (u ** 0.85)
-        r_verts.append([
-            bm.verts.new((cx, cy + rad * math.cos(2.0 * math.pi * s / segs), cz + rad * math.sin(2.0 * math.pi * s / segs)))
-            for s in range(segs)
-        ])
-    for ri in range(rings - 1):
-        for s in range(segs):
-            sn = (s + 1) % segs
-            bm.faces.new((r_verts[ri][s], r_verts[ri + 1][s], r_verts[ri + 1][sn], r_verts[ri][sn]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    return bm
-
-
-def _build_8_decoy_flares(col: Any, mats: dict[str, Any]) -> list[dict[str, Any]]:
-    """8 staggered ballistic MTV decoy flares (2 salvos) + curving smoke trails + camera-facing deep-crimson X boxes."""
-    pop_frames = (C.EV["flare_pop_1"], C.EV["flare_pop_2"] + 4, C.EV["flare_pop_3"] + 8, C.EV["flare_pop_4"] + 12,
-                  1158, 1192, 1224, 1252)
-    flares: list[dict[str, Any]] = []
-    for fid, f0 in enumerate(pop_frames):
-        f1 = min(1428, f0 + 300)
-        side = -1.0 if fid % 2 == 0 else 1.0
-
-        bm_c = bmesh.new()
-        bmesh.ops.create_icosphere(bm_c, subdivisions=3, radius=0.135)
-        core = _link_bm(f"Decoy_Flare_Core_{fid:02d}", bm_c, col, None, [mats["decoy_flare"]], shadow=False)
-
-        smoke = _link_bm(f"Decoy_Flare_Smoke_{fid:02d}", _build_curved_smoke_mesh(side), col, core, [mats["flare_smoke"]], shadow=False)
-
-        # Camera-facing crisp deep-crimson square + diagonal X cross-out (local X-Y plane, +Z tracks camera)
-        bm_r = bmesh.new()
-        s, t = 0.34, 0.022
-        for a, b, dx, dy in ((0, s, s * 2, t), (0, -s, s * 2, t), (s, 0, t, s * 2), (-s, 0, t, s * 2)):
-            bmesh.ops.create_cube(bm_r, size=1.0, matrix=Matrix.Translation((a, b, 0.0)) @ Matrix.Diagonal((dx, dy, t, 1.0)))
-        for ang in (45.0, -45.0):
-            bmesh.ops.create_cube(bm_r, size=1.0, matrix=Matrix.Rotation(math.radians(ang), 4, "Z") @ Matrix.Diagonal((s * 2.55, t, t, 1.0)))
-        rej = _link_bm(f"Decoy_Reject_Box_{fid:02d}", bm_r, col, None, [mats["decoy_reject_reticle"]], shadow=False)
-
-        kfs = sorted(set(list(range(f0, f1 + 1, 6)) + [f0, f0 + 3, 1080, 1300, f1]))
-        prev_e: tuple[float, float, float] | None = None
-        for fi in kfs:
-            if fi < f0 or fi > f1:
-                continue
-            fl = C.flare_poses(float(fi))[fid]
-            loc = Vector(fl["loc"])
-            sc = 0.30 + 0.90 * float(fl["intensity"])
-            core.location = loc
-            core.scale = Vector((sc, sc, sc))
-            core.keyframe_insert("location", frame=fi)
-            core.keyframe_insert("scale", frame=fi)
-
-            cp = Vector(CAM.effective_camera_pose_at(float(fi))["loc"])
-            eu = (cp - loc).normalized().to_track_quat("Z", "Y").to_euler("XYZ")
-            prev_e = SA.unwrap_euler_xyz((eu.x, eu.y, eu.z), prev_e)
-            rej.location = loc
-            rej.rotation_euler = Euler(prev_e, "XYZ")
-            rej.keyframe_insert("location", frame=fi)
-            rej.keyframe_insert("rotation_euler", frame=fi)
-
-        tag_f = max(f0 + 14, C.EV["fake_dots_tagged"] + (fid % 4) * 10)
-        rej_end = min(f1, 1428)
-        SA.keyframe_visibility(core, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
-        SA.keyframe_visibility(smoke, [(f0, f1)], total_frames=C.TOTAL_FRAMES)
-        SA.keyframe_visibility(rej, [(tag_f, rej_end)], total_frames=C.TOTAL_FRAMES)
-        flares.append({"core": core, "smoke": smoke, "reject_box": rej, "f0": f0})
-    return flares
-
-
-def _build_tail_debris(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """20 flat-shaded structural debris pieces anchored dead-center at tail impact: tailfin, stabilator, nozzle petals & panels."""
-    f0 = int(C.EV["tail_blast"])
-    blast_origin = Vector(C.drone_tail_impact_world(float(f0)))
-    fin_pts = ((-0.36, -0.23, 0.017), (-0.10, -0.20, 0.016), (0.14, -0.24, 0.017), (0.36, -0.21, 0.016), (0.04, 0.24, 0.008), (-0.30, 0.24, 0.008))
-    stab_pts = ((-0.30, -0.17, 0.013), (-0.06, -0.15, 0.013), (0.15, -0.18, 0.013), (0.30, -0.16, 0.012), (-0.02, 0.17, 0.006), (-0.26, 0.17, 0.006))
-    petal_pts = ((-0.14, -0.07, 0.009), (0.14, -0.06, 0.009), (0.10, 0.08, 0.007), (-0.11, 0.07, 0.007))
-    debris: list[Any] = []
-    for i in range(20):
-        bm = bmesh.new()
-        if i in (0, 1, 2, 3):
-            pts = fin_pts if i == 0 else (stab_pts if i == 1 else petal_pts)
-            vt = [bm.verts.new((px, py, t)) for px, py, t in pts]
-            vb = [bm.verts.new((px, py, -t)) for px, py, t in pts]
-            mat = mats["tail_debris"] if i in (0, 1) else mats["tungsten_vane"]
-        else:
-            rad = 0.062 + 0.072 * ((i * 0.618) % 1.0)
-            thk = 0.007 + 0.005 * (i % 2)
-            poly = []
-            for k in range(5):
-                a = k * (2.0 * math.pi / 5.0) + 0.36 * math.sin(i * 2.3 + k * 1.9)
-                r = rad * (0.48 + 0.76 * ((i * 0.37 + k * 0.31) % 1.0))
-                poly.append((r * math.cos(a), r * math.sin(a), 0.018 * math.sin(a * 2.0 + i * 1.3)))
-            vt = [bm.verts.new((px, py, pz + thk)) for px, py, pz in poly]
-            vb = [bm.verts.new((px, py, pz - thk)) for px, py, pz in poly]
-            mat = mats["tail_debris"] if (i % 3 != 0) else mats["missile_cut"]
-        bm.faces.new(vt); bm.faces.new(list(reversed(vb)))
-        for k in range(len(vt)):
-            j = (k + 1) % len(vt)
-            bm.faces.new((vt[k], vb[k], vb[j], vt[j]))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        obj = _link_bm(f"Drone_Tail_Debris_{i:02d}", bm, col, None, [mat], shadow=False, smooth=False)
-
-        if i == 0:
-            vx, vy, vz, r0, w = -1.6, 2.3, 6.6, (0.24, 0.20, -0.31), (2.4, -2.8, 2.0)
-        elif i == 1:
-            vx, vy, vz, r0, w = -3.9, 1.9, -0.5, (1.98, -1.83, 0.67), (-3.0, 2.6, -2.2)
-        elif i in (2, 3):
-            s = -1.0 if i == 2 else 1.0
-            vx, vy, vz, r0, w = -3.2, s * 3.1, 2.4 + s * 1.2, (0.4 * s, 0.7, -0.5), (6.5 * s, -5.2, 4.8)
-        else:
-            ang = i * (2.0 * math.pi / 16.0) + 0.38
-            spd = 4.4 + 2.5 * (i % 4)
-            vx, vy, vz = -2.0 + 2.5 * math.cos(ang), spd * math.sin(ang), 2.1 + 2.8 * math.cos(ang * 1.3)
-            r0, w = (0.0, 0.0, 0.0), (5.6 + i * 0.7, -6.8 + i * 0.6, 5.8 - i * 0.5)
-        for fi in range(f0, C.TOTAL_FRAMES + 1, 4):
-            dt = (fi - f0) / float(C.FPS)
-            obj.location = Vector((blast_origin.x + vx * dt, blast_origin.y + vy * dt, blast_origin.z + vz * dt - 4.9 * dt * dt))
-            obj.rotation_euler = Euler((r0[0] + w[0] * dt, r0[1] + w[1] * dt, r0[2] + w[2] * dt), "XYZ")
-            obj.keyframe_insert("location", frame=fi); obj.keyframe_insert("rotation_euler", frame=fi)
-        SA.keyframe_visibility(obj, [(f0, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
-        debris.append(obj)
-    return debris
-
-
 def build_jet_and_flares(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble true-heading QF-16 target drone, FLIR twin, camera-facing reticle, 8 ballistic flares & debris."""
+    """Assemble QF-16 target drone, FLIR Ironbow twin, sleek lock HUD, 8 multi-shell flares & molten-rim debris."""
     drone_root = local_roots["drone"]
     drone_root.hide_viewport = drone_root.hide_render = False
-
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=[(1870, 2040)])
     prev_rot: tuple[float, float, float] | None = None
     for fi in kfs:
@@ -340,6 +230,6 @@ def build_jet_and_flares(col: Any, mats: dict[str, Any], local_roots: dict[str, 
 
     jet = _build_f16_drone(col, mats, drone_root)
     reticle = _build_wing_lock_reticle(col, drone_root, mats)
-    flares = _build_8_decoy_flares(col, mats)
-    debris = _build_tail_debris(col, mats)
+    flares = FD.build_8_decoy_flares(col, mats)
+    debris = FD.build_tail_debris(col, mats)
     return {"root": drone_root, "jet": jet, "reticle": reticle, "flares": flares, "debris": debris}

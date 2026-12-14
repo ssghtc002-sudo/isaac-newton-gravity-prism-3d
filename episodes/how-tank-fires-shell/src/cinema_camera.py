@@ -37,7 +37,7 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["muzzle_exit"] - 2, C.EV["muzzle_exit"] + 30),
     (C.EV["recoil_kick"] - 2, C.EV["recoil_kick"] + 54),
     (C.EV["breech_drop"] - 2, C.EV["breech_drop"] + 16),
-    (C.EV["stub_clang"] - 2, C.EV["stub_clang"] + 14),
+    (1724, C.EV["stub_clang"] + 14),
 )
 
 
@@ -134,7 +134,11 @@ def build_cinema_camera(col: Any) -> Any:
             roll_deg=float(pose["roll_deg"]),
             prev_euler=prev_euler,
         )
-        focus_dist = max(0.10, math.dist(shaken_loc, tgt))
+        focus_tgt = tgt
+        if 1700 <= fi <= 1780:
+            w_stub = C.smoothstep(1700.0, 1720.0, float(fi)) * (1.0 - C.smoothstep(1760.0, 1780.0, float(fi)))
+            focus_tgt = C.lerp3(tgt, C.stub_eject_pose(float(fi))[1], w_stub)
+        focus_dist = max(0.10, math.dist(shaken_loc, focus_tgt))
         cam_data.lens = float(pose["lens"])
         cam_data.dof.focus_distance = focus_dist
         cam_data.dof.aperture_fstop = float(pose["fstop"])

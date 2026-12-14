@@ -220,7 +220,7 @@ def clean_clothing_and_hair(body_obj: Any, shirt_obj: Any, pants_obj: Any, hair_
                     rn = rv.normalized()
                     v.co.x, v.co.z = cx_a + rn.x * tgt_r, cz_a + rn.z * tgt_r
                 else:
-                    v.co = Vector((0.255, -0.115, 0.195))  # Tuck hidden wrist-cap center into upper forearm
+                    v.co = Vector((0.278, -0.190, 0.104))  # Keep wrist-cap center centered inside forearm.L sleeve
             elif p.x < -0.20 and p.y > -0.298 and 0.09 <= p.z <= 0.23:
                 t_w = C.smoothstep(-0.298, -0.262, p.y)
                 cx_a, cz_a = -0.287, 0.163
@@ -230,7 +230,7 @@ def clean_clothing_and_hair(body_obj: Any, shirt_obj: Any, pants_obj: Any, hair_
                     rn = rv.normalized()
                     v.co.x, v.co.z = cx_a + rn.x * tgt_r, cz_a + rn.z * tgt_r
                 else:
-                    v.co = Vector((-0.255, -0.135, 0.245))
+                    v.co = Vector((-0.287, -0.248, 0.163))  # Keep wrist-cap center centered inside forearm.R sleeve
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
         bm.to_mesh(body_obj.data); bm.free(); body_obj.data.update()
 
@@ -309,7 +309,9 @@ def clean_clothing_and_hair(body_obj: Any, shirt_obj: Any, pants_obj: Any, hair_
         s_bvh = BVHTree.FromPolygons([v.co for v in me_se.vertices], [list(p.vertices) for p in me_se.polygons])
         for v in body_obj.data.vertices:
             p = v.co
-            if not ((p.x > 0.20 and p.y > -0.206 and 0.03 <= p.z <= 0.17) or (p.x < -0.20 and p.y > -0.268 and 0.09 <= p.z <= 0.23)):
+            if not ((p.x > 0.20 and p.y > -0.206 and 0.02 <= p.z <= 0.28) or (p.x < -0.20 and p.y > -0.268 and 0.06 <= p.z <= 0.28)):
+                continue
+            if math.hypot(p.x - (0.278 if p.x > 0 else -0.287), p.z - (0.104 if p.x > 0 else 0.163)) < 0.012:
                 continue
             sloc, snrm, _, _ = s_bvh.find_nearest(p, 0.032)
             if sloc is not None and (p - sloc).dot(snrm) > -0.0008:

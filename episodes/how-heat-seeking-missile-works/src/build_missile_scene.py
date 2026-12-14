@@ -77,13 +77,17 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.transparent_max_bounces = 24
     scene.cycles.transmission_bounces = 10
     scene.cycles.glossy_bounces = 5
-    scene.cycles.volume_bounces = 0
+    scene.cycles.volume_bounces = 4
+    if hasattr(scene.cycles, "volume_step_rate"):
+        scene.cycles.volume_step_rate = 0.6
+    if hasattr(scene.cycles, "volume_max_steps"):
+        scene.cycles.volume_max_steps = 256
 
     studio_compositor.setup_agx_compositor(
         mode="action",
-        glare_threshold=1.18,
-        glare_size=0.55,
-        glare_strength=0.34,
+        glare_threshold=1.32,
+        glare_size=0.52,
+        glare_strength=0.28,
         dispersion=0.0,
         vignette_factor=0.14,
     )

@@ -1,4 +1,4 @@
-"""tank_env.py — Episode #05 Mode D Warm-Tungsten Riveted Abrams Turret -> Mode C Desert Proving Ground (<= 330 lines)."""
+"""tank_env.py — Cinema V2 Mode D 2800K Warm Turret + Cool Steel Rim -> Mode C 0.8deg Golden Desert Sun (<= 348 lines)."""
 from __future__ import annotations
 
 import math
@@ -49,7 +49,7 @@ def _load_exr(asset_id: str) -> Any:
 
 
 def _build_dual_world() -> Any:
-    """Mode D gritty warm-tungsten turret IBL -> Mode C 4K sunlit desert sky."""
+    """Mode D warm-tungsten metallic turret IBL -> Mode C 4K sunlit desert sky."""
     world = bpy.data.worlds.get("Tank_DualModeWorld") or bpy.data.worlds.new("Tank_DualModeWorld")
     bpy.context.scene.world, world.use_nodes = world, True
     nt = world.node_tree; nt.nodes.clear()
@@ -68,12 +68,12 @@ def _build_dual_world() -> Any:
         return bg
 
     img_turret, img_desert = _load_exr(C.ASSET_IDS["hdri_turret"]), _load_exr(C.ASSET_IDS["hdri_exterior"])
-    bg_d_ibl = _hdri_bg(img_turret, 0.24, 24.0, (1.14, 0.72, 0.36, 1.0), (0.04, 0.025, 0.012, 1.0))
+    bg_d_ibl = _hdri_bg(img_turret, 0.42, 28.0, (1.12, 0.78, 0.44, 1.0), (0.04, 0.025, 0.015, 1.0))
     bg_d_cam = nt.nodes.new("ShaderNodeBackground")
-    bg_d_cam.inputs["Color"].default_value, bg_d_cam.inputs["Strength"].default_value = (0.006, 0.006, 0.005, 1.0), 0.22
+    bg_d_cam.inputs["Color"].default_value, bg_d_cam.inputs["Strength"].default_value = (0.005, 0.006, 0.007, 1.0), 0.18
     mix_d, mix_c, mix_w = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader")
-    bg_c_ibl = _hdri_bg(img_desert, 0.92, -32.0, (1.04, 0.96, 0.86, 1.0), (0.45, 0.60, 0.85, 1.0))
-    bg_c_cam = _hdri_bg(img_desert, 0.92, -32.0, (1.02, 0.95, 0.86, 1.0), (0.42, 0.58, 0.84, 1.0))
+    bg_c_ibl = _hdri_bg(img_desert, 1.05, -36.0, (1.06, 0.96, 0.84, 1.0), (0.45, 0.62, 0.88, 1.0))
+    bg_c_cam = _hdri_bg(img_desert, 1.02, -36.0, (1.04, 0.95, 0.85, 1.0), (0.42, 0.58, 0.86, 1.0))
     mode_val = nt.nodes.new("ShaderNodeValue"); mode_val.name = mode_val.label = "WorldModeC"
     for a, b in (
         (lp.outputs["Is Camera Ray"], mix_d.inputs["Fac"]), (bg_d_ibl.outputs["Background"], mix_d.inputs[1]), (bg_d_cam.outputs["Background"], mix_d.inputs[2]),
@@ -110,6 +110,8 @@ def _build_riveted_bulkhead_and_conduits(col: Any, mats: dict[str, Any], parent:
         _box_plate(col, "Env_Bustle_ArmorPanel_L", (0.74, 0.045, 0.68), (-0.86, 0.78, -0.06), m_int, 0.006, parent),
         _box_plate(col, "Env_Bustle_ArmorPanel_R", (0.82, 0.045, 0.68), (0.56, 0.78, -0.06), m_int, 0.006, parent),
         _box_plate(col, "Env_Bustle_DoorSeam", (0.025, 0.056, 1.24), (-1.18, 0.78, -0.04), m_steel, 0.003, parent),
+        _box_plate(col, "Env_Turret_JunctionBox_L", (0.18, 0.065, 0.14), (-0.54, 0.755, 0.48), m_steel, 0.004, parent),
+        _box_plate(col, "Env_Turret_JunctionBox_R", (0.18, 0.065, 0.14), (0.54, 0.755, -0.52), m_steel, 0.004, parent),
     ]
     riv_me = bpy.data.meshes.new("Env_Turret_BulkheadRivets"); riv_me.materials.append(m_steel); bm = bmesh.new()
     for rx in (-1.26, -0.78, -0.30, 0.24, 0.82, 1.32):
@@ -169,7 +171,7 @@ def _make_warm_bulb_mat() -> Any:
     mat = bpy.data.materials.get("Mat_Turret_TungstenBulb") or bpy.data.materials.new("Mat_Turret_TungstenBulb")
     mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     out, em = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.56, 0.18, 1.0), 16.0
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.54, 0.16, 1.0), 18.0
     nt.links.new(em.outputs["Emission"], out.inputs["Surface"])
     return mat
 
@@ -178,8 +180,8 @@ def _build_turret_props(col: Any, parent: Any) -> dict[str, Any]:
     """Mount anchored real `.glb` turret props (ZERO floating pipes, ZERO duplicate pressure gauge)."""
     props: dict[str, Any] = {}
     specs = (
-        ("lamp_l", "turret_caged_lamp.glb", "Prop_TurretLamp_L", (-0.64, 0.68, 0.68), (0.0, 0.0, 180.0), 0.34, False),
-        ("lamp_r", "turret_caged_lamp.glb", "Prop_TurretLamp_R", (0.76, 0.68, 0.68), (0.0, 0.0, 180.0), 0.34, False),
+        ("lamp_l", "turret_caged_lamp.glb", "Prop_TurretLamp_L", (-0.42, 0.68, 0.84), (0.0, 0.0, 180.0), 0.34, False),
+        ("lamp_r", "turret_caged_lamp.glb", "Prop_TurretLamp_R", (1.12, 0.68, 0.84), (0.0, 0.0, 180.0), 0.34, False),
         ("hatch", "armored_hatch.glb", "Prop_TurretHatch", (-0.46, 0.24, 0.85), (0.0, 0.0, 22.0), 0.68, False),
         ("control_panel", "control_panel.glb", "Prop_ControlPanel", (0.86, 0.72, 0.04), (90.0, 0.0, 0.0), 0.48, False),
         ("military_radio", "military_radio.glb", "Prop_MilitaryRadio", (-1.02, 0.66, 0.17), (0.0, 0.0, 8.0), 0.42, False),
@@ -204,13 +206,13 @@ def _build_turret_props(col: Any, parent: Any) -> dict[str, Any]:
 
 def _desert_z(x: float, y: float) -> float:
     pad = C.smoothstep(2.8, 9.5, math.hypot((x - 0.5) * 0.55, y))
-    ridge = 3.20 * C.smoothstep(10.0, 44.0, y) * (0.76 + 0.24 * math.sin(x * 0.14 + 0.8))
-    dunes = (0.28 * math.sin(x * 0.26 + y * 0.20) + 0.14 * math.cos(x * 0.64 - y * 0.52)) * pad
+    ridge = 1.80 * C.smoothstep(10.0, 44.0, y) * (0.76 + 0.24 * math.sin(x * 0.14 + 0.8))
+    dunes = (0.24 * math.sin(x * 0.26 + y * 0.20) + 0.12 * math.cos(x * 0.64 - y * 0.52)) * pad
     return DESERT_GROUND_Z + ridge + dunes + 0.025 * math.sin(x * 2.2 + y * 1.7)
 
 
 def _build_desert_exterior(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
-    """Mode C desert proving ground: 128x128 aerial_rocks_04 terrain + 44 scattered rocks/berms + CARC M1A2 Abrams."""
+    """Mode C Mojave proving ground: 128x128 terrain + sparse buried angular shale + desaturated CARC M1A2 Abrams."""
     bm = bmesh.new()
     bmesh.ops.create_grid(bm, x_segments=128, y_segments=128, size=1.0)
     for v in bm.verts:
@@ -227,31 +229,28 @@ def _build_desert_exterior(col: Any, mats: dict[str, Any], parent: Any) -> dict[
     terrain = bpy.data.objects.new("Env_Desert_ProvingGround_128", me)
     terrain.parent = parent; col.objects.link(terrain)
 
-    # Scatter 44 low-profile angular desert rocks & sandy gravel berms across Y=6..32m (seeded cleanly into terrain)
     rock_me = bpy.data.meshes.new("Env_Desert_Rocks_Berms")
     rock_me.materials.append(mats.get("desert_rock", mats["desert_sand"]))
     bm_rk = bmesh.new()
-    for k in range(44):
+    for k in range(24):
         u1, u2, u3 = ((k * 37 + 11) % 97) / 97.0, ((k * 53 + 7) % 89) / 89.0, ((k * 29 + 19) % 83) / 83.0
-        rx, ry = -2.0 + 28.0 * u1, 6.0 + 26.0 * u2
-        is_berm = (k % 5 == 0)
-        sx = (1.6 + 1.8 * u3) if is_berm else (0.34 + 0.56 * u3)
-        sy = (0.9 + 1.0 * ((k * 17) % 10) / 10.0) if is_berm else (0.28 + 0.42 * ((k * 17) % 10) / 10.0)
-        sz = (0.24 + 0.22 * u3) if is_berm else (0.14 + 0.22 * u3)
-        res = bmesh.ops.create_icosphere(bm_rk, subdivisions=2, radius=1.0)
-        yaw = Matrix.Rotation(u1 * 6.283, 4, "Z")
-        base_z = _desert_z(rx, ry) + sz * 0.28
+        rx, ry = -4.0 + 34.0 * u1, 11.5 + 28.0 * u2
+        if 7.0 <= rx <= 15.0 and ry < 17.5: continue
+        sx, sy, sz = 0.65 + 1.15 * u3, 0.45 + 0.72 * ((k * 17) % 10) / 10.0, 0.34 + 0.38 * u3
+        res = bmesh.ops.create_icosphere(bm_rk, subdivisions=1, radius=1.0)
+        rot = Matrix.Rotation(u1 * 6.283, 4, "Z") @ Matrix.Rotation(0.22 * (u2 - 0.5), 4, "Y")
+        base_z = _desert_z(rx, ry) - sz * 0.22
         for v in res["verts"]:
-            n = 1.0 + 0.22 * math.sin(v.co.x * 4.2 + k) * math.cos(v.co.y * 3.7 - k)
-            p = yaw @ Vector((v.co.x * sx * n, v.co.y * sy * n, v.co.z * sz * (0.90 if v.co.z > 0 else 0.55)))
+            crag = 1.0 + 0.34 * math.sin(v.co.x * 5.3 + k * 1.7) * math.cos(v.co.y * 4.9 - k)
+            z_sh = v.co.z * sz * (0.72 if v.co.z > 0 else 1.05)
+            p = rot @ Vector((v.co.x * sx * crag, v.co.y * sy * crag, z_sh))
             v.co = Vector((rx + p.x, ry + p.y, base_z + p.z))
     bmesh.ops.recalc_face_normals(bm_rk, faces=bm_rk.faces)
     bm_rk.to_mesh(rock_me); bm_rk.free()
-    rock_me.polygons.foreach_set("use_smooth", [True] * len(rock_me.polygons))
+    rock_me.polygons.foreach_set("use_smooth", [False] * len(rock_me.polygons))
     rocks = bpy.data.objects.new("Env_Desert_Rocks_Berms", rock_me)
     rocks.parent = parent; col.objects.link(rocks)
 
-    # Exact millimeter alignment: `1Tower` muzzle tip at local (+4.695, +0.084, +1.970) -> World (MUZZLE_X, 0, 0)
     base_x, base_y = C.MUZZLE_X - 4.695, -0.084
     abrams = _stage_glb(col, "m1a2_abrams.glb", "Env_M1A2_Abrams_Exterior", (base_x, base_y, DESERT_GROUND_Z), (0.0, 0.0, 90.0), None, True, parent)
     if abrams is not None:
@@ -262,21 +261,24 @@ def _build_desert_exterior(col: Any, mats: dict[str, Any], parent: Any) -> dict[
             dx, dy, dz = max(p.x for p in pts) - min(p.x for p in pts), max(p.y for p in pts) - min(p.y for p in pts), max(p.z for p in pts) - min(p.z for p in pts)
             if any(k in low for k in ("plane", "shadow", "ground", "floor", "base")) or (dz < 0.08 and max(dx, dy) > 2.0 and min(p.z for p in pts) < DESERT_GROUND_Z + 0.15):
                 ch.hide_render = ch.hide_viewport = True; continue
+            is_track = any(k in low for k in ("track", "wheel", "gun", "optic"))
             for m in ch.data.materials:
                 if not (m and m.use_nodes): continue
                 for nd in m.node_tree.nodes:
                     if nd.type != "BSDF_PRINCIPLED": continue
                     if nd.inputs["Roughness"].is_linked: m.node_tree.links.remove(nd.inputs["Roughness"].links[0])
-                    nd.inputs["Roughness"].default_value = 0.78
-                    if "Specular IOR Level" in nd.inputs: nd.inputs["Specular IOR Level"].default_value = 0.22
-                    if not nd.inputs["Base Color"].is_linked: nd.inputs["Base Color"].default_value = (0.24, 0.19, 0.12, 1.0)
+                    nd.inputs["Roughness"].default_value = 0.48 if is_track else 0.76
+                    if "Specular IOR Level" in nd.inputs: nd.inputs["Specular IOR Level"].default_value = 0.34 if is_track else 0.22
+                    if not nd.inputs["Base Color"].is_linked: nd.inputs["Base Color"].default_value = (0.44, 0.35, 0.22, 1.0)
                     elif not m.node_tree.nodes.get("CARC_Tint"):
                         src = nd.inputs["Base Color"].links[0].from_socket
                         m.node_tree.links.remove(nd.inputs["Base Color"].links[0])
+                        hsv = m.node_tree.nodes.new("ShaderNodeHueSaturation"); hsv.inputs["Saturation"].default_value = 0.12
                         mx = m.node_tree.nodes.new("ShaderNodeMix")
                         mx.name, mx.data_type, mx.blend_type = "CARC_Tint", "RGBA", "MULTIPLY"
-                        mx.inputs[0].default_value, mx.inputs[7].default_value = 1.0, (0.34, 0.28, 0.18, 1.0)
-                        m.node_tree.links.new(src, mx.inputs[6]); m.node_tree.links.new(mx.outputs[2], nd.inputs["Base Color"])
+                        mx.inputs[0].default_value, mx.inputs[7].default_value = 1.0, (0.44, 0.35, 0.22, 1.0)
+                        m.node_tree.links.new(src, hsv.inputs["Color"]); m.node_tree.links.new(hsv.outputs["Color"], mx.inputs[6])
+                        m.node_tree.links.new(mx.outputs[2], nd.inputs["Base Color"])
         for f in (918, 919, 926, 944, 978, 1020, 1175):
             kick = SA.recoil_impulse(max(0.0, float(f - C.EV["cannon_fire"])), peak_frame=7.0, settle_frames=62.0, back_overshoot=0.10)
             abrams.location, abrams.rotation_euler = Vector((base_x - 0.075 * kick, base_y, DESERT_GROUND_Z)), Euler((0.0, math.radians(-1.1 * kick), math.radians(90.0)), "XYZ")
@@ -284,62 +286,62 @@ def _build_desert_exterior(col: Any, mats: dict[str, Any], parent: Any) -> dict[
     return {"terrain": terrain, "rocks": rocks, "abrams": abrams}
 
 
-def _create_area_light(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], size: float, spread_deg: float = 72.0, spec: float = 0.62) -> Any:
+def _create_area_light(
+    col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float,
+    color: tuple[float, float, float], size: float, spread_deg: float = 68.0, spec: float = 0.55,
+    shape: str = "DISK", vis_glossy: bool = False, size_y: float | None = None,
+) -> Any:
     ld = bpy.data.lights.new(name, type="AREA")
-    ld.energy, ld.color, ld.shape, ld.size = float(energy), color, "DISK", float(size)
+    ld.energy, ld.color, ld.shape, ld.size = float(energy), color, shape, float(size)
+    if shape == "RECTANGLE": ld.size_y = float(size_y if size_y is not None else size * 0.82)
     if hasattr(ld, "spread"): ld.spread = math.radians(spread_deg)
     if hasattr(ld, "specular_factor"): ld.specular_factor = float(spec)
     obj, d = bpy.data.objects.new(name, ld), Vector(tgt) - Vector(loc)
     obj.location = Vector(loc)
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
-    if hasattr(obj, "visible_camera"): obj.visible_camera = False
-    col.objects.link(obj)
-    return obj
+    for attr, flag in (("visible_camera", False), ("visible_glossy", vis_glossy), ("visible_transmission", False)):
+        if hasattr(obj, attr): setattr(obj, attr, flag)
+    col.objects.link(obj); return obj
 
 
 def _build_lighting(col: Any) -> dict[str, Any]:
-    """Gritty Mode D warm-tungsten (2700-3100K) tactical turret rig -> Mode C balanced desert sun rig."""
+    """Mode D sculpted 2800K RECTANGLE metallic speculars + cool steel rim vs Mode C 0.8deg golden desert sun."""
     sun_d = bpy.data.lights.new("Light_Desert_Sun", type="SUN")
-    sun_d.energy, sun_d.color, sun_d.angle = 0.0, (1.0, 0.91, 0.76), math.radians(0.75)
+    sun_d.energy, sun_d.color, sun_d.angle = 0.0, (1.0, 0.88, 0.68), math.radians(0.80)
     sun = bpy.data.objects.new("Light_Desert_Sun", sun_d)
-    sun.rotation_euler = tuple(math.radians(a) for a in (52.0, -18.0, -34.0))
-    col.objects.link(sun)
+    sun.rotation_euler = tuple(math.radians(a) for a in (44.0, -22.0, -38.0)); col.objects.link(sun)
     lights: dict[str, Any] = {
         "desert_sun": sun,
-        "desert_sky_fill": _create_area_light(col, "Light_Desert_SkyFill", (7.4, -3.6, 4.2), (7.6, 0.0, 0.0), 130.0, (0.64, 0.80, 1.0), 3.6, 110.0, 0.36),
-        "turret_key_l": _create_area_light(col, "Light_Turret_TungstenL", (-0.56, -0.78, 0.62), (-0.20, 0.0, 0.01), 115.0, (1.0, 0.56, 0.22), 0.34, 66.0, 0.68),
-        "turret_key_r": _create_area_light(col, "Light_Turret_TungstenR", (0.54, -0.72, 0.58), (0.44, 0.0, 0.00), 98.0, (1.0, 0.64, 0.28), 0.38, 70.0, 0.66),
-        "turret_rim": _create_area_light(col, "Light_Turret_WarmRim", (0.14, 0.46, 0.66), (0.14, 0.0, 0.02), 78.0, (1.0, 0.70, 0.34), 0.52, 62.0, 0.92),
-        "turret_cool_fill": _create_area_light(col, "Light_Turret_ShadowFill", (-0.95, -1.28, -0.14), (0.05, 0.0, 0.00), 10.0, (0.40, 0.52, 0.70), 0.82, 108.0, 0.16),
-        "turret_basket_key": _create_area_light(col, "Light_Turret_BasketWarm", (-0.72, -0.82, -0.18), (-0.76, 0.0, -0.62), 54.0, (1.0, 0.58, 0.24), 0.44, 68.0, 0.48),
+        "desert_sky_fill": _create_area_light(col, "Light_Desert_SkyFill", (7.4, -3.6, 4.4), (7.6, 0.0, 0.0), 120.0, (0.58, 0.78, 1.0), 3.6, 110.0, 0.0),
+        "desert_sand_bounce": _create_area_light(col, "Light_Desert_SandBounce", (8.2, -1.8, -1.65), (8.2, 0.0, 0.15), 85.0, (1.0, 0.72, 0.42), 3.2, 115.0, 0.0),
+        "turret_key_l": _create_area_light(col, "Light_Turret_TungstenL", (-0.56, -0.74, 0.64), (-0.18, 0.0, 0.01), 26.0, (1.0, 0.54, 0.19), 0.36, 58.0, 0.35, "RECTANGLE", True, 0.34),
+        "turret_key_r": _create_area_light(col, "Light_Turret_TungstenR", (0.54, -0.70, 0.60), (0.44, 0.0, 0.00), 20.0, (1.0, 0.58, 0.22), 0.38, 62.0, 0.35, "RECTANGLE", True, 0.34),
+        "turret_cool_rim": _create_area_light(col, "Light_Turret_CoolSteelRim", (0.12, 0.48, 0.68), (0.14, 0.0, 0.02), 24.0, (0.32, 0.58, 0.98), 0.42, 58.0, 0.35, "RECTANGLE", True, 0.34),
+        "turret_cool_fill": _create_area_light(col, "Light_Turret_ShadowFill", (-0.95, -1.28, -0.14), (0.05, 0.0, 0.00), 5.0, (0.34, 0.48, 0.72), 0.90, 108.0, 0.0),
+        "turret_breech_fill": _create_area_light(col, "Light_Turret_BreechFill", (-0.20, -0.55, 0.02), (-0.18, 0.05, 0.01), 3.5, (1.0, 0.74, 0.46), 0.24, 64.0, 0.0),
+        "turret_basket_key": _create_area_light(col, "Light_Turret_BasketWarm", (-0.72, -0.82, -0.16), (-0.76, 0.0, -0.62), 18.0, (1.0, 0.56, 0.20), 0.44, 66.0, 0.35, "RECTANGLE", True, 0.36),
+        "turret_stub_gold": _create_area_light(col, "Light_Turret_StubGoldAccent", (0.10, -0.46, 0.16), (0.155, 0.02, 0.00), 8.0, (1.0, 0.66, 0.28), 0.20, 52.0, 0.42, "RECTANGLE", True, 0.16),
     }
-    _keyframe_light_windows(sun, 3.8, EXT_WINS)
-    _keyframe_light_windows(lights["desert_sky_fill"], 130.0, EXT_WINS)
-    for key, w in (("turret_key_l", 115.0), ("turret_key_r", 98.0), ("turret_rim", 78.0), ("turret_cool_fill", 10.0), ("turret_basket_key", 54.0)):
+    for key, w in (("desert_sun", 5.4), ("desert_sky_fill", 120.0), ("desert_sand_bounce", 85.0)):
+        _keyframe_light_windows(lights[key], w, EXT_WINS)
+    for key, w in (("turret_key_l", 26.0), ("turret_key_r", 20.0), ("turret_cool_rim", 24.0), ("turret_cool_fill", 5.0), ("turret_breech_fill", 3.5), ("turret_basket_key", 18.0)):
         _keyframe_light_windows(lights[key], w, INT_WINS)
+    _keyframe_light_windows(lights["turret_stub_gold"], 8.0, ((451, 660),))
     return lights
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Build Mode D warm-tungsten riveted Abrams turret -> Mode C desert proving ground."""
+    """Build Mode D warm-tungsten + cool-rim riveted Abrams turret -> Mode C golden desert proving ground."""
     world = _build_dual_world()
     env_root = local_roots.get("env") or bpy.data.objects.new("Env_Root", None)
-    if env_root.name not in col.objects:
-        col.objects.link(env_root)
+    if env_root.name not in col.objects: col.objects.link(env_root)
     local_roots["env"] = env_root
     int_root, ext_root = bpy.data.objects.new("Env_TurretInterior_Root", None), bpy.data.objects.new("Env_DesertExterior_Root", None)
-    for r in (int_root, ext_root):
-        r.parent = env_root
-        col.objects.link(r)
-
-    turret_shell = _build_turret_shell(col, mats, int_root)
-    turret_props = _build_turret_props(col, int_root)
+    for r in (int_root, ext_root): r.parent = env_root; col.objects.link(r)
+    turret_shell, turret_props = _build_turret_shell(col, mats, int_root), _build_turret_props(col, int_root)
     desert_ext = _build_desert_exterior(col, mats, ext_root)
-    _keyframe_tree_visibility(int_root, INT_WINS)
-    _keyframe_tree_visibility(ext_root, EXT_WINS)
+    _keyframe_tree_visibility(int_root, INT_WINS); _keyframe_tree_visibility(ext_root, EXT_WINS)
     lights = _build_lighting(col)
-    print(f"[TankEnv] Mode D tungsten riveted turret ({len(turret_shell)} structs, {len(turret_props)} GLBs) -> Mode C Abrams desert", flush=True)
-    return {
-        "world": world, "env_root": env_root, "int_root": int_root, "ext_root": ext_root,
-        "turret_shell": turret_shell, "turret_props": turret_props, "desert_ext": desert_ext, "lights": lights,
-    }
+    print(f"[TankEnv] V2 Mode D 2800K+cool-rim turret ({len(turret_shell)} structs, {len(turret_props)} GLBs) -> Mode C 0.8deg desert", flush=True)
+    return {"world": world, "env_root": env_root, "int_root": int_root, "ext_root": ext_root,
+            "turret_shell": turret_shell, "turret_props": turret_props, "desert_ext": desert_ext, "lights": lights}

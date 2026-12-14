@@ -102,7 +102,7 @@ def _compose_dminor_clockwork_midi() -> bytes:
     t_slide, t_unlk, t_ej = ev_s("slide_kick_back"), ev_s("barrel_unlock"), ev_s("casing_eject")
     t_mag, t_rec, t_lock = ev_s("mag_spring_push"), ev_s("recoil_slide_forward"), ev_s("chamber_lock_shut")
     t_sil0, t_sil1 = ev_s("bgm_silence_start"), ev_s("bgm_resume")
-    t_bonk, t_flr = ev_s("dummy_hat_bonk"), ev_s("hat_floor_hit")
+    t_in, t_out = ev_s("head_entry"), ev_s("head_exit")
 
     # ── BEAT 1 (0.00–7.20s): Taut D-Minor Clockwork Tension (Trigger -> Sear -> Primer -> Powder) ──
     m.cc_ramp(TR, 11, 0.0, 7.15, 56, 98, 14)
@@ -189,25 +189,24 @@ def _compose_dminor_clockwork_midi() -> bytes:
             m.note(TK, 38, tr_t, 0.10, vel=min(124, vr + 2))
         tr_t += 0.16 * (0.38 ** u)
 
-    # ── BEAT 4 (24.30–27.85s): Triumphant Sunlit D-Major Brass Resolve + Comedic Hat-Pop Button ──
-    dur4 = C.DURATION_S - t_sil1 - 0.22
-    m.cc_ramp(BR, 11, t_sil1, t_bonk, 98, 122, 10)
-    m.cc_ramp(HN, 11, t_sil1, t_bonk, 98, 122, 10)
-    m.cc_ramp(VN, 11, t_sil1, t_bonk, 94, 116, 10)
-    m.note(CB, 38, t_sil1, dur4, vel=118)
-    m.chord(BR, (38, 45, 50, 57), t_sil1, dur4, vel=116)
-    m.chord(VN, (50, 57, 62, 66, 69), t_sil1, dur4, vel=110)  # Bright sunlit D-major victory resolve!
-    m.note(HN, 62, t_sil1, t_bonk - t_sil1, vel=112)
-    m.note(HN, 69, t_bonk, C.DURATION_S - t_bonk - 0.22, vel=120)
-    # Playful pizzicato + marimba comedic button on dummy hat bonk & floor hit
-    for tp, note_p in ((t_bonk, 74), (t_bonk + 0.14, 78), (t_bonk + 0.28, 81), (t_flr, 74)):
-        m.note(PZ, note_p, tp, 0.11, vel=114)
-        m.note(MR, note_p, tp, 0.10, vel=110)
-    for ti, pt, pk, vi in ((t_sil1, 38, 38, 120), (t_bonk, 45, 40, 120), (t_flr, 38, 38, 124)):
-        m.note(TM, pt, ti, 0.50, vel=vi)
-        m.note(TK, pk, ti, 0.36, vel=vi)
+    # ── BEAT 4 (24.30–25.30s): Snappy High-Impact D-Major Brass & Taiko Head-Pierce Button ──
+    dur4 = max(0.25, C.DURATION_S - t_sil1 - 0.10)
+    m.cc_ramp(BR, 11, t_sil1, t_out, 108, 126, 6)
+    m.cc_ramp(HN, 11, t_sil1, t_out, 106, 126, 6)
+    m.cc_ramp(VN, 11, t_sil1, t_out, 102, 122, 6)
+    m.note(CB, 38, t_sil1, dur4, vel=122)
+    m.chord(BR, (38, 45, 50, 57), t_sil1, dur4, vel=122)
+    m.chord(VN, (50, 57, 62, 66, 69), t_sil1, dur4, vel=116)
+    m.note(HN, 62, t_sil1, max(0.08, t_in - t_sil1), vel=114)
+    m.note(HN, 69, t_in, max(0.15, C.DURATION_S - t_in - 0.12), vel=124)
+    for tp, note_p in ((t_in, 74), (t_out, 81), (t_out + 0.14, 86)):
+        m.note(PZ, note_p, tp, 0.10, vel=118)
+        m.note(MR, note_p, tp, 0.09, vel=114)
+    for ti, pt, pk, vi in ((t_sil1, 38, 38, 120), (t_in, 45, 40, 126), (t_out, 38, 38, 127)):
+        m.note(TM, pt, ti, 0.42, vel=vi)
+        m.note(TK, pk, ti, 0.34, vel=vi)
     for ch in (BR, HN, VN, CB, CE, PZ, MR):
-        m.cc_ramp(ch, 11, t_flr + 0.35, C.DURATION_S - 0.12, 112, 16, 10)
+        m.cc_ramp(ch, 11, C.DURATION_S - 0.24, C.DURATION_S - 0.05, 116, 16, 8)
 
     return m.to_bytes()
 
@@ -303,7 +302,7 @@ def generate_bgm() -> Path:
     mute[s0:s1] = 0.0
     mute[s1 : min(n_tot, s1 + fade)] = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, min(n_tot, s1 + fade) - s1, dtype=np.float32)))
     mute[: int(0.06 * SR)] *= np.linspace(0.0, 1.0, int(0.06 * SR), dtype=np.float32)
-    mute[-int(0.42 * SR) :] *= np.linspace(1.0, 0.0, int(0.42 * SR), dtype=np.float32)
+    mute[-int(0.22 * SR) :] *= np.linspace(1.0, 0.0, int(0.22 * SR), dtype=np.float32)
     stereo *= mute[:, None]
 
     pk = float(np.max(np.abs(stereo))) or 1.0

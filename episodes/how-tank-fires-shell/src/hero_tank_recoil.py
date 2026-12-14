@@ -124,28 +124,22 @@ def _make_unit_cyl_x(name: str, y: float, z: float, r: float, mat: Any, col: Any
     return obj
 
 
-def _build_hyd_chevrons_and_bubbles(col: Any, mat: Any, parent: Any) -> Any:
-    """Crisp forward-facing compression chevron arrows (r=0.024..0.031) & tiny micro-bubbles (r=0.0014) in hydraulic oil."""
-    mesh = bpy.data.meshes.new("Hyd_Compression_Chevrons")
-    mesh.materials.append(mat)
-    bm = bmesh.new()
-    # 4 crisp forward-facing V-chevron arrows on camera-facing (-Y) arc spanning unit X in [0.16..0.82]
+def _build_hyd_chevrons_and_bubbles(col: Any, mat: Any, cradle_root: Any) -> list[Any]:
+    """Build 3 rigid unscaled V-chevrons (animated along X only) & unscaled micro-bubbles inside blue oil."""
     n_seg, r_in, r_out, half_deg = 20, 0.0245, 0.0305, 58.0
-    for cx in (0.17, 0.37, 0.57, 0.77):
+    chevrons: list[Any] = []
+    for idx in range(3):
+        mesh = bpy.data.meshes.new(f"Hyd_Compression_Chevron_{idx}")
+        mesh.materials.append(mat)
+        bm = bmesh.new()
         strip_f, strip_b = [], []
         for j in range(n_seg + 1):
             t = -1.0 + 2.0 * (j / float(n_seg))
             ang = math.radians(half_deg * t)
-            x_tip = cx + 0.042 * (1.0 - abs(t))
+            x_tip = 0.022 * (1.0 - abs(t)) - 0.011
             ca, sa = math.cos(ang), math.sin(ang)
-            strip_f.append((
-                bm.verts.new((x_tip + 0.009, -r_out * ca, r_out * sa)),
-                bm.verts.new((x_tip - 0.009, -r_out * ca, r_out * sa)),
-            ))
-            strip_b.append((
-                bm.verts.new((x_tip + 0.009, -r_in * ca, r_in * sa)),
-                bm.verts.new((x_tip - 0.009, -r_in * ca, r_in * sa)),
-            ))
+            strip_f.append((bm.verts.new((x_tip + 0.006, -r_out * ca, r_out * sa)), bm.verts.new((x_tip - 0.006, -r_out * ca, r_out * sa))))
+            strip_b.append((bm.verts.new((x_tip + 0.006, -r_in * ca, r_in * sa)), bm.verts.new((x_tip - 0.006, -r_in * ca, r_in * sa))))
         for j in range(n_seg):
             bm.faces.new((strip_f[j][0], strip_f[j][1], strip_f[j + 1][1], strip_f[j + 1][0]))
             bm.faces.new((strip_b[j + 1][0], strip_b[j + 1][1], strip_b[j][1], strip_b[j][0]))
@@ -153,20 +147,23 @@ def _build_hyd_chevrons_and_bubbles(col: Any, mat: Any, parent: Any) -> Any:
             bm.faces.new((strip_b[j][1], strip_b[j + 1][1], strip_f[j + 1][1], strip_f[j][1]))
         bm.faces.new((strip_f[0][1], strip_f[0][0], strip_b[0][0], strip_b[0][1]))
         bm.faces.new((strip_f[-1][0], strip_f[-1][1], strip_b[-1][1], strip_b[-1][0]))
-    # 16 tiny crisp micro-bubbles (r=0.0014) suspended cleanly inside optical hydraulic oil
-    for k in range(16):
-        bx = 0.10 + 0.80 * ((k * 37 % 100) / 100.0)
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        bm.to_mesh(mesh); bm.free(); _set_smooth(mesh)
+        obj = bpy.data.objects.new(f"Hyd_Compression_Chevron_{idx}", mesh)
+        obj.parent, obj.location, obj.visible_shadow = cradle_root, (CYL_X0 + 0.08 + 0.14 * idx, NITRO_Y, NITRO_Z), False
+        col.objects.link(obj)
+        chevrons.append(obj)
+    bub_me = bpy.data.meshes.new("Hyd_MicroBubbles"); bub_me.materials.append(mat); bm = bmesh.new()
+    for k in range(14):
+        bx = CYL_X0 + 0.05 + 0.16 * ((k * 37 % 100) / 100.0)
         ang = math.radians(-62.0 + 124.0 * ((k * 53 % 100) / 100.0))
         rad = 0.024 + 0.010 * ((k * 29 % 100) / 100.0)
-        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0014, matrix=Matrix.Translation((bx, -rad * math.cos(ang), rad * math.sin(ang))))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    bm.to_mesh(mesh)
-    bm.free()
-    _set_smooth(mesh)
-    obj = bpy.data.objects.new("Hyd_Compression_Chevrons", mesh)
-    obj.parent, obj.visible_shadow = parent, False
-    col.objects.link(obj)
-    return obj
+        bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0014, matrix=Matrix.Translation((bx, NITRO_Y - rad * math.cos(ang), NITRO_Z + rad * math.sin(ang))))
+    bm.to_mesh(bub_me); bm.free(); _set_smooth(bub_me)
+    bub_obj = bpy.data.objects.new("Hyd_MicroBubbles", bub_me)
+    bub_obj.parent, bub_obj.visible_shadow = cradle_root, False
+    col.objects.link(bub_obj)
+    return chevrons
 
 
 def _make_gauge_mat(name: str, rgba: tuple[float, float, float, float], emit: float, rough: float, spec: float = 0.06) -> Any:
@@ -307,30 +304,32 @@ def build_recoil_and_nitrogen(col: Any, mats: dict[str, Any], cradle_root: Any, 
     # 1. LOWER NITROGEN RECUPERATOR — Translucent golden-amber pressurized gas (Fresnel falloff + piston-face glow)
     _build_cutaway_cyl("Hyd_Buffer_Cutaway", CYL_X0, CYL_X1, HYD_Y, HYD_Z, 0.044, 0.058, [steel, chrome, bore], col, cradle_root)
     for gx in (CYL_X0, CYL_X1):
-        _make_cyl_x(f"Hyd_Gland_{gx:.2f}", gx - 0.022, gx + 0.022, HYD_Y, HYD_Z, 0.064, dark, col, cradle_root, 40)
+        _make_cyl_x(f"Hyd_Gland_{gx:.2f}", gx - 0.024, gx + 0.024, HYD_Y, HYD_Z, 0.065, dark, col, cradle_root, 40)
+        _make_cyl_x(f"Hyd_GlandRing_{gx:.2f}", gx - 0.008, gx + 0.008, HYD_Y, HYD_Z, 0.067, chrome, col, cradle_root, 40)
     _make_cyl_x("Hyd_Buffer_Rod", 0.100, PISTON_REST_X + 0.28, HYD_Y, HYD_Z, 0.021, chrome, col, recoil_root, 40)
     _make_cyl_x("Hyd_Piston_Head", PISTON_REST_X - 0.042, PISTON_REST_X + 0.042, HYD_Y, HYD_Z, 0.0425, chrome, col, recoil_root, 44)
     for ox in (-0.028, 0.028):
         _make_cyl_x(f"Hyd_Piston_Seal_{ox:+.3f}", PISTON_REST_X + ox - 0.006, PISTON_REST_X + ox + 0.006, HYD_Y, HYD_Z, 0.0436, dark, col, recoil_root, 40)
     hyd_fluid_l = _make_unit_cyl_x("Nitro_AmberGas_Rear", HYD_Y, HYD_Z, 0.040, mats["nitrogen_glow"], col, cradle_root, True)
     hyd_fluid_r = _make_unit_cyl_x("Nitro_AmberGas_Front", HYD_Y, HYD_Z, 0.040, mats["nitrogen_glow"], col, cradle_root, False)
-    hyd_fluid_l.location.x = CYL_X0 + 0.024
-    hyd_fluid_r.location.x = CYL_X1 - 0.024
+    hyd_fluid_l.location.x, hyd_fluid_r.location.x = CYL_X0 + 0.024, CYL_X1 - 0.024
 
     # 2. UPPER HYDRAULIC RECOIL BUFFER — Crystal-clear deep navy-cyan oil + high-contrast compression chevrons
     _build_cutaway_cyl("Nitro_Recup_Cutaway", CYL_X0, CYL_X1, NITRO_Y, NITRO_Z, 0.044, 0.058, [steel, chrome, bore], col, cradle_root)
     for gx in (CYL_X0, CYL_X1):
-        _make_cyl_x(f"Nitro_Gland_{gx:.2f}", gx - 0.022, gx + 0.022, NITRO_Y, NITRO_Z, 0.064, dark, col, cradle_root, 40)
+        _make_cyl_x(f"Nitro_Gland_{gx:.2f}", gx - 0.024, gx + 0.024, NITRO_Y, NITRO_Z, 0.065, dark, col, cradle_root, 40)
+        _make_cyl_x(f"Nitro_GlandRing_{gx:.2f}", gx - 0.008, gx + 0.008, NITRO_Y, NITRO_Z, 0.067, chrome, col, cradle_root, 40)
     _make_cyl_x("Nitro_Recup_Rod", 0.100, PISTON_REST_X + 0.04, NITRO_Y, NITRO_Z, 0.021, chrome, col, recoil_root, 40)
     _make_cyl_x("Nitro_Piston_Head", PISTON_REST_X - 0.036, PISTON_REST_X + 0.036, NITRO_Y, NITRO_Z, 0.0425, chrome, col, recoil_root, 44)
     _make_cyl_x("Nitro_Piston_Seal", PISTON_REST_X - 0.010, PISTON_REST_X + 0.010, NITRO_Y, NITRO_Z, 0.0436, dark, col, recoil_root, 40)
     nitro_gas = _make_unit_cyl_x("Hyd_BlueOil_Chamber", NITRO_Y, NITRO_Z, 0.040, mats["hydraulic_blue"], col, cradle_root, True)
     nitro_gas.location.x = CYL_X0 + 0.024
-    _build_hyd_chevrons_and_bubbles(col, mats["hyd_chevron"], nitro_gas)
+    hyd_chevrons = _build_hyd_chevrons_and_bubbles(col, mats["hyd_chevron"], cradle_root)
 
     # 3. SINGLE DIEGETIC ULTRA-MATTE BLACK PRESSURE GAUGE (X=0.52: 100% off-screen at f=565, centered above cylinder at f=810 & f=1265!)
     gauge_pointer = None
-    _make_box("Gauge_Manifold_Stem", 0.50, 0.54, -0.065, -0.025, NITRO_Z + 0.052, NITRO_Z + 0.082, dark, col, cradle_root, 0.002)
+    _make_box("Gauge_Manifold_Stem", 0.50, 0.54, -0.065, -0.010, NITRO_Z + 0.046, NITRO_Z + 0.082, dark, col, cradle_root, 0.002)
+    _make_box("Gauge_Manifold_Nut", 0.494, 0.546, -0.070, -0.020, NITRO_Z + 0.056, NITRO_Z + 0.068, chrome, col, cradle_root, 0.002)
     gauge_path = ASSETS_DIR / "pressure_gauge_400bar.glb"
     if gauge_path.is_file():
         gr = cc0_assets.import_3d_asset(gauge_path, root_name="Recoil_Pressure_Gauge", collection=col, target_max_dim_m=0.116, ground_z0=False)
@@ -339,5 +338,5 @@ def build_recoil_and_nitrogen(col: Any, mats: dict[str, Any], cradle_root: Any, 
 
     return {
         "hyd_fluid_l": hyd_fluid_l, "hyd_fluid_r": hyd_fluid_r,
-        "nitro_gas": nitro_gas, "gauge_pointer": gauge_pointer,
+        "nitro_gas": nitro_gas, "hyd_chevrons": hyd_chevrons, "gauge_pointer": gauge_pointer,
     }

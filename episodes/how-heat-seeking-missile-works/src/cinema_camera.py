@@ -45,9 +45,9 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
 
     if ff <= 599.0:
         mp = C.missile_pose(ff)["loc"]
-        tgt = (mp[0] + C.lerp(1.29, 1.27, C.smoothstep(95.0, 340.0, ff)), mp[1], mp[2] - 0.012)
+        tgt = (mp[0] + C.lerp(1.29, 1.282, C.smoothstep(95.0, 340.0, ff)), mp[1], mp[2] - 0.012)
         vx, vy, vz = loc[0] - tgt[0], loc[1] - tgt[1], loc[2] - tgt[2]
-        pull = C.lerp(1.56, 1.72, C.smoothstep(95.0, 340.0, ff))
+        pull = C.lerp(1.56, 1.94, C.smoothstep(95.0, 340.0, ff))
         loc = (tgt[0] + vx * pull, tgt[1] + vy * pull, tgt[2] + vz * pull + 0.02)
         lens, fstop = C.clamp(lens * 0.72, 46.0, 54.0), max(fstop, 4.0)
     elif ff <= 1428.0:
@@ -65,9 +65,11 @@ def effective_camera_pose_at(f: float) -> dict[str, Any]:
         rt = (tgt[0] - raw_anc[0], tgt[1] - raw_anc[1], tgt[2] - raw_anc[2])
         w = C.smoothstep(1790.0, 1892.0, ff)
         anc = C.lerp3(mp, dp, w)
-        loc = (anc[0] + rl[0], anc[1] + rl[1], anc[2] + rl[2])
-        tgt = (anc[0] + rt[0], anc[1] + rt[1], anc[2] + rt[2])
-        lens, fstop = C.clamp(lens * 0.92, 32.0, 42.0), max(fstop, 4.5)
+        # Beat 4A exhaust-runway framing (peaks at f=1560; strictly 0.0 for f>=1695 so f=1892 & f=1944 stay 100% locked!)
+        w4a = C.smoothstep(1429.0, 1485.0, ff) * (1.0 - C.smoothstep(1610.0, 1695.0, ff))
+        loc = (anc[0] + rl[0] - 0.85 * w4a, anc[1] + rl[1] - 0.40 * w4a, anc[2] + rl[2] + 0.14 * w4a)
+        tgt = (anc[0] + rt[0] - 0.25 * w4a, anc[1] + rt[1] - 0.02 * w4a, anc[2] + rt[2] - 0.02 * w4a)
+        lens, fstop = C.clamp(lens * 0.92 - 0.96 * w4a, 32.0, 42.0), max(fstop, 4.5)
 
     pose.update({"loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll})
     return pose

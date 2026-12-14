@@ -17,8 +17,8 @@ def _build_continuous_brows(brows_obj: Any, body_bvh: BVHTree) -> None:
     bm = bmesh.new()
     uv_lay = bm.loops.layers.uv.new("UVMap")
     specs = (
-        (0.0160, 0.0545, 0.6776, 0.58, 0.0024, 0.0046, 0.0015, 1.0),
-        (-0.0018, -0.0450, 0.6808, 0.58, 0.0025, 0.0047, 0.0015, -1.0),
+        (0.0145, 0.0560, 0.6788, 0.56, 0.0028, 0.0054, 0.0020, 1.0),
+        (-0.0008, -0.0465, 0.6818, 0.56, 0.0029, 0.0055, 0.0020, -1.0),
     )
     vert_meta: list[tuple[Any, float, float, float]] = []
 
@@ -37,26 +37,26 @@ def _build_continuous_brows(brows_obj: Any, body_bvh: BVHTree) -> None:
         arch = amp * math.sin(math.pi * C.clamp(u / max(0.05, u_pk), 0.0, 1.0)) if u <= u_pk else amp * math.cos(0.5 * math.pi * C.clamp((u - u_pk) / max(0.05, 1.0 - u_pk), 0.0, 1.0))
         return z_base + arch - 0.0008 * (C.smoothstep(0.72, 1.0, u) ** 1.3)
 
-    n_cards, n_seg, feather_vals, rand_vals = 38, 4, [], []
+    n_cards, n_seg, feather_vals, rand_vals = 64, 4, [], []
     for x0, x1, z_base, u_pk, amp, h0, h1, sgn in specs:
         for k in range(n_cards):
             u = (k + 0.28 + 0.44 * ((k * 7) % 5) / 4.0) / float(n_cards)
-            row_f = (((k * 5 + 1) % 5) / 4.0 - 0.5) * 1.28  # Staggered vertical scatter [-0.64..+0.64]
+            row_f = (((k * 5 + 1) % 5) / 4.0 - 0.5) * 1.24  # Staggered vertical scatter [-0.62..+0.62]
             px0, zc0 = x0 + (x1 - x0) * u, _arch_z(u, z_base, u_pk, amp)
-            half_h = (h0 + (h1 - h0) * (u ** 1.35)) * (0.78 + 0.22 * math.sin(math.pi * min(1.0, u * 1.06)))
-            pz0 = zc0 + row_f * half_h * 0.90
-            ang = math.radians(60.0 * (1.0 - u) ** 1.40 + 8.0 - 18.0 * C.smoothstep(0.66, 1.0, u) + 8.5 * ((((k * 11) % 7) / 3.0) - 1.0))
-            ln = (0.0068 + 0.0024 * math.sin(math.pi * u)) * (1.0 - 0.36 * C.smoothstep(0.68, 1.0, u))
-            wd = (0.00112 + 0.00038 * ((k * 5) % 3) / 2.0) * (1.0 - 0.40 * C.smoothstep(0.64, 1.0, u))
+            half_h = (h0 + (h1 - h0) * (u ** 1.35)) * (0.82 + 0.18 * math.sin(math.pi * min(1.0, u * 1.06)))
+            pz0 = zc0 + row_f * half_h * 0.88
+            ang = math.radians(54.0 * (1.0 - u) ** 1.40 + 8.0 - 18.0 * C.smoothstep(0.66, 1.0, u) + 7.5 * ((((k * 11) % 7) / 3.0) - 1.0))
+            ln = (0.0074 + 0.0024 * math.sin(math.pi * u)) * (1.0 - 0.30 * C.smoothstep(0.68, 1.0, u))
+            wd = (0.00175 + 0.00050 * ((k * 5) % 3) / 2.0) * (1.0 - 0.34 * C.smoothstep(0.64, 1.0, u))
             dx_h, dz_h = sgn * math.cos(ang), math.sin(ang)
-            nx_h, nz_h, base_lift = -dz_h * sgn, dx_h * sgn, 0.00055 + 0.00040 * ((k % 3) / 2.0)
-            env_f = (0.42 + 0.58 * C.smoothstep(0.0, 0.24, u)) * (1.0 - 0.62 * C.smoothstep(0.68, 1.0, u)) * (1.0 - 0.42 * C.smoothstep(0.26, 0.66, abs(row_f)))
+            nx_h, nz_h, base_lift = -dz_h * sgn, dx_h * sgn, 0.00075 + 0.00040 * ((k % 3) / 2.0)
+            env_f = (0.74 + 0.26 * C.smoothstep(0.0, 0.22, u)) * (1.0 - 0.36 * C.smoothstep(0.72, 1.0, u)) * (1.0 - 0.26 * C.smoothstep(0.32, 0.66, abs(row_f)))
             s_rnd = ((k * 13 + (3 if sgn > 0 else 7)) % 11) / 10.0
             rows_v: list[tuple[Any, Any]] = []
             for iseg in range(n_seg + 1):
                 t = iseg / float(n_seg)
-                hw = 0.5 * wd * (0.58 + 0.52 * math.sin(math.pi * min(1.0, t * 1.05))) * (1.0 - 0.90 * (t ** 1.7))
-                cx, cz, lf = px0 + dx_h * ln * t, pz0 + dz_h * ln * t - 0.0007 * (t * t), base_lift + 0.00048 * math.sin(0.85 * math.pi * t)
+                hw = 0.5 * wd * (0.64 + 0.46 * math.sin(math.pi * min(1.0, t * 1.05))) * (1.0 - 0.86 * (t ** 1.7))
+                cx, cz, lf = px0 + dx_h * ln * t, pz0 + dz_h * ln * t - 0.0006 * (t * t), base_lift + 0.00048 * math.sin(0.85 * math.pi * t)
                 vl, vr = bm.verts.new(_project_pt(cx - nx_h * hw, cz - nz_h * hw, lf)), bm.verts.new(_project_pt(cx + nx_h * hw, cz + nz_h * hw, lf))
                 vert_meta.extend(((vl, cx - nx_h * hw, cz - nz_h * hw, lf), (vr, cx + nx_h * hw, cz + nz_h * hw, lf)))
                 feather_vals.extend((env_f, env_f)); rand_vals.extend((s_rnd, s_rnd)); rows_v.append((vl, vr))
@@ -82,7 +82,7 @@ def _build_continuous_brows(brows_obj: Any, body_bvh: BVHTree) -> None:
     sk_br = brows_obj.shape_key_add(name="ShockedArch", from_mix=False)
     for idx, (_, px, pz, lift) in enumerate(vert_meta):
         cx = 0.036 if px >= 0.0 else -0.024
-        arch_lift = 0.0038 + 0.0024 * math.exp(-(((px - cx) / 0.025) ** 2))
+        arch_lift = 0.0042 + 0.0026 * math.exp(-(((px - cx) / 0.025) ** 2))
         sk_br.data[idx].co = _project_pt(px, pz + arch_lift, lift + 0.00025)
 
 
@@ -115,7 +115,7 @@ def clean_face_expression(body_obj: Any, brows_obj: Any, lashes_obj: Any, teeth_
         chin = math.exp(-(((p.x - 0.005) / 0.018) ** 2 + ((p.z - 0.568) / 0.014) ** 2)) * C.smoothstep(-0.124, -0.144, p.y)
         att_tz.data[i].value = float(C.clamp(max(fore * 0.85, nose * 1.0, chk_l * 0.55, chk_r * 0.55, chin * 0.70), 0.0, 1.0))
 
-    # 2. StartledWideEyes shape key on Dummy_Body (+3.3mm upper lid lift -> exposes 20 deg upward-gazing iris + crisp lower sclera!)
+    # 2. StartledWideEyes shape key on Dummy_Body (+2.4mm upper lid lift framing centered brown irises naturally!)
     if me_b.shape_keys is None:
         body_obj.shape_key_add(name="Basis", from_mix=False)
     sk_eye = body_obj.shape_key_add(name="StartledWideEyes", from_mix=False)
@@ -127,11 +127,11 @@ def clean_face_expression(body_obj: Any, brows_obj: Any, lashes_obj: Any, teeth_
                 wx = math.exp(-((dx / 0.0098) ** 2))
                 if 0.0005 <= dz <= 0.0160:
                     wz = max(0.0, math.sin(math.pi * C.clamp((dz - 0.0005) / 0.0155, 0.0, 1.0))) ** 0.75
-                    co.z += 0.0033 * wx * wz
-                    co.y += 0.0005 * wx * wz
+                    co.z += 0.0024 * wx * wz
+                    co.y += 0.0004 * wx * wz
                 elif -0.0085 <= dz < 0.0005:
                     wz = math.sin(math.pi * C.clamp((dz + 0.0085) / 0.0090, 0.0, 1.0))
-                    co.z -= 0.0008 * wx * wz
+                    co.z -= 0.0006 * wx * wz
         sk_eye.data[i].co = co
 
     # 3. Replace fragmented notched brows with feathered dark-brown hair-strand eyebrows
@@ -171,20 +171,30 @@ def clean_face_expression(body_obj: Any, brows_obj: Any, lashes_obj: Any, teeth_
         bm_t.to_mesh(teeth_obj.data); bm_t.free(); teeth_obj.data.update()
 
 
-def recess_cap_hole_crown(crown_obj: Any, hloc: Vector, n_loc: Vector, rad: float, depth: float) -> None:
-    """Cylindrically indent Cap_Crown under a bullet puncture so recessed darkened entry/exit cavities never clip crown fabric."""
-    n_unit = n_loc.normalized()
-    r_inner = rad * 0.72
-    for v in crown_obj.data.vertices:
-        dv = v.co - hloc
+def recess_cap_hole_crown(
+    body_obj: Any, hloc: Vector, n_loc: Vector, rad: float, depth: float,
+    sk_name: str = "HeadEntryCavity", open_frame: int = 1464,
+) -> None:
+    """Cylindrically indent Dummy_Body via timed shape key so head stays 100% smooth until bullet impact frame."""
+    import studio_animation as SA
+    me = body_obj.data
+    if me.shape_keys is None:
+        body_obj.shape_key_add(name="Basis", from_mix=False)
+    sk = body_obj.shape_key_add(name=sk_name, from_mix=False)
+    n_unit, r_inner = n_loc.normalized(), rad * 0.68
+    for i, v in enumerate(me.vertices):
+        co = v.co.copy()
+        dv = co - hloc
         d_n = dv.dot(n_unit)
-        if abs(d_n) > 0.028:
-            continue
-        r_tan = (dv - n_unit * d_n).length
-        if r_tan < rad:
-            w = 1.0 if r_tan <= r_inner else (1.0 - C.smoothstep(r_inner, rad, r_tan))
-            v.co -= n_unit * (depth * w)
-    crown_obj.data.update()
+        if abs(d_n) <= 0.032:
+            r_tan = (dv - n_unit * d_n).length
+            if r_tan < rad:
+                w = 1.0 if r_tan <= r_inner else (1.0 - C.smoothstep(r_inner, rad, r_tan))
+                co -= n_unit * (depth * w)
+        sk.data[i].co = co
+    for f, val in ((1, 0.0), (max(1, open_frame - 1), 0.0), (open_frame, 1.0), (C.TOTAL_FRAMES, 1.0)):
+        sk.value = val; sk.keyframe_insert("value", frame=f)
+    SA.set_fcurve_interp(me.shape_keys, interp="CONSTANT", data_paths=(f'key_blocks["{sk_name}"].value',))
 
 
 def build_cap_seams_and_stitching(crown_o: Any, mat_stitch: Any, mat_burn: Any, mat_cap_red: Any, col: Any, cap_rig: Any) -> Any:
@@ -254,21 +264,21 @@ def build_cap_seams_and_stitching(crown_o: Any, mat_stitch: Any, mat_burn: Any, 
             for k in range(6):
                 ft = bm.faces.new((r0[k], r0[(k + 1) % 6], r1[(k + 1) % 6], r1[k])); ft.smooth, ft.material_index = True, 0
 
-    # 5 crisp concentric curved visor/bill stitch rows
-    for row_r in (0.110, 0.122, 0.134, 0.146, 0.158):
+    # 5 crisp concentric curved visor/bill stitch rows (clamped strictly to front bill y<-0.100, +0.62mm proud -> ZERO smudges!)
+    for row_r in (0.112, 0.123, 0.135, 0.147, 0.159):
         samples = []
         for k in range(23):
-            th = -1.02 + 2.04 * k / 22.0
-            rx, ry = 0.071 * math.sin(th), -row_r + 0.026 * (1.0 - math.cos(th))
+            th = -0.96 + 1.92 * k / 22.0
+            rx, ry = 0.068 * math.sin(th), -row_r + 0.025 * (1.0 - math.cos(th))
             ok, hl, hn, _ = crown_o.ray_cast(Vector((rx, ry, 0.080)), Vector((0.0, 0.0, -1.0)))
-            if not ok or hl.y > -0.095:
+            if not ok or hl.y >= -0.100:
                 continue
             n = hn.normalized() if hn.length > 1e-5 else Vector((0.0, 0.0, 1.0))
             if n.z < 0.0:
                 n = -n
             samples.append((hl, n))
         if len(samples) >= 2:
-            _add_cord(samples, 0.00056, 0.00028, 0)
+            _add_cord(samples, 0.00044, 0.00062, 0)
 
     # Flush fabric-covered red twill squatchee top button embedded directly into raycast crown apex (ZERO stem/gap!)
     ok_ap, ap_loc, _, _ = crown_o.ray_cast(Vector((0.0, 0.0175, apex_z + 0.05)), Vector((0.0, 0.0, -1.0)))
