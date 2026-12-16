@@ -1,4 +1,4 @@
-"""hero_glass_laminate.py — Rigid Brittle Glass, Smooth Parabolic Polycarb Dome, Puncture Collars & Frosted Cracks (<= 240 lines)."""
+"""hero_glass_laminate.py — 7-Ply Sapphire Glass vs Amber Polymer, Glowing Perimeter Edge Strips & Impact Stress Rings (<= 340 lines)."""
 from __future__ import annotations
 
 import math
@@ -18,6 +18,7 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 
 import glass_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
+from glass_mat_highlights import LAYER_RING_SPECS  # noqa: E402
 from hero_glass_fracture import build_l1_impact_star, build_puncture_collar, build_spiderweb_crack_fins  # noqa: E402
 
 
@@ -33,14 +34,20 @@ def _axis_samples(lo: float, hi: float, n: int, focus: float, bias: float = 1.45
 
 
 def _build_stepped_ply_mesh(
-    name: str, x0: float, x1: float, y_cut: float, body_mat: Any, cut_mat: Any,
-    col: Any, parent: Any, nx: int = 4, ny: int = 24, nz: int = 30,
+    name: str, x0: float, x1: float, y_cut: float, body_mat: Any, cut_mat: Any, rim_mat: Any,
+    col: Any, parent: Any, nx_mid: int = 4, ny: int = 24, nz: int = 30,
 ) -> Any:
-    """Build solid subdivided ply with optical micro-gap (0.18mm, zero air gaps) & machined `Y=0` cut-face slot."""
+    """Build solid subdivided ply with 0.18mm micro-gap, machined `Y=0` cut-face (slot 1) & glowing perimeter rim strip (slot 2)."""
     gap = 0.00018
-    xs = [x0 + gap + (x1 - x0 - 2.0 * gap) * (i / float(nx)) for i in range(nx + 1)]
-    ys = _axis_samples(C.PANEL_Y0 + y_cut, C.PANEL_Y1, ny, focus=C.PANEL_Y0 + y_cut, bias=1.35)
-    zs = _axis_samples(-C.PANEL_HALF_Z, C.PANEL_HALF_Z, nz, focus=0.0, bias=1.32)
+    xa, xb = x0 + gap, x1 - gap
+    rim_x = min(0.0022, 0.17 * max(1e-4, xb - xa))
+    xs = [xa] + [xa + rim_x + (xb - xa - 2.0 * rim_x) * (i / float(nx_mid)) for i in range(nx_mid + 1)] + [xb]
+    nx = len(xs) - 1
+
+    y0 = C.PANEL_Y0 + y_cut
+    ys = [y0] + _axis_samples(y0 + 0.0024, C.PANEL_Y1, ny - 1, focus=y0 + 0.0024, bias=1.35)
+    rim_z = 0.0028
+    zs = [-C.PANEL_HALF_Z] + _axis_samples(-C.PANEL_HALF_Z + rim_z, C.PANEL_HALF_Z - rim_z, nz - 2, focus=0.0, bias=1.32) + [C.PANEL_HALF_Z]
     bm, vgrid = bmesh.new(), {}
 
     def _v(ix: int, iy: int, iz: int) -> Any:
@@ -52,26 +59,27 @@ def _build_stepped_ply_mesh(
 
     for iy in range(ny):
         for iz in range(nz):
-            bm.faces.new((_v(0, iy, iz), _v(0, iy, iz + 1), _v(0, iy + 1, iz + 1), _v(0, iy + 1, iz)))
-            bm.faces.new((_v(nx, iy, iz), _v(nx, iy + 1, iz), _v(nx, iy + 1, iz + 1), _v(nx, iy, iz + 1)))
+            f_lo = bm.faces.new((_v(0, iy, iz), _v(0, iy, iz + 1), _v(0, iy + 1, iz + 1), _v(0, iy + 1, iz)))
+            f_hi = bm.faces.new((_v(nx, iy, iz), _v(nx, iy + 1, iz), _v(nx, iy + 1, iz + 1), _v(nx, iy, iz + 1)))
+            f_lo.material_index = f_hi.material_index = 2 if iy == 0 else 0
+            f_lo.smooth = f_hi.smooth = (iy > 0)
     for ix in range(nx):
         for iz in range(nz):
-            bm.faces.new((_v(ix, 0, iz), _v(ix + 1, 0, iz), _v(ix + 1, 0, iz + 1), _v(ix, 0, iz + 1)))
-            bm.faces.new((_v(ix, ny, iz), _v(ix, ny, iz + 1), _v(ix + 1, ny, iz + 1), _v(ix + 1, ny, iz)))
+            f_cut = bm.faces.new((_v(ix, 0, iz), _v(ix + 1, 0, iz), _v(ix + 1, 0, iz + 1), _v(ix, 0, iz + 1)))
+            f_cut.material_index = 2 if (ix in (0, nx - 1) or iz in (0, nz - 1)) else 1
+            f_cut.smooth = False
+            f_bak = bm.faces.new((_v(ix, ny, iz), _v(ix, ny, iz + 1), _v(ix + 1, ny, iz + 1), _v(ix + 1, ny, iz)))
+            f_bak.material_index, f_bak.smooth = 0, False
     for ix in range(nx):
         for iy in range(ny):
-            bm.faces.new((_v(ix, iy, 0), _v(ix, iy + 1, 0), _v(ix + 1, iy + 1, 0), _v(ix + 1, iy, 0)))
-            bm.faces.new((_v(ix, iy, nz), _v(ix + 1, iy, nz), _v(ix + 1, iy + 1, nz), _v(ix, iy + 1, nz)))
+            f_bot = bm.faces.new((_v(ix, iy, 0), _v(ix, iy + 1, 0), _v(ix + 1, iy + 1, 0), _v(ix + 1, iy, 0)))
+            f_top = bm.faces.new((_v(ix, iy, nz), _v(ix + 1, iy, nz), _v(ix + 1, iy + 1, nz), _v(ix, iy + 1, nz)))
+            f_bot.material_index = f_top.material_index = 2 if iy == 0 else 0
+            f_bot.smooth = f_top.smooth = False
 
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    for face in bm.faces:
-        if face.normal.y < -0.65:
-            face.material_index, face.smooth = 1, False
-        else:
-            face.material_index, face.smooth = 0, (abs(face.normal.x) > 0.55)
-
     mesh = bpy.data.meshes.new(name)
-    for m in (body_mat, cut_mat or body_mat):
+    for m in (body_mat, cut_mat or body_mat, rim_mat or cut_mat or body_mat):
         if m is not None:
             mesh.materials.append(m)
     bm.to_mesh(mesh)
@@ -98,7 +106,7 @@ def _add_ply_shapekeys(
     obj: Any, key_name: str, max_dx: float, r_outer: float, x0: float, x1: float,
     cavity_front: float = 0.0, thinning: float = 0.0, neck_pull: float = 0.0,
 ) -> tuple[Any, Any | None]:
-    """Build smooth parabolic deformation shape keys; `thinning` stays gentle so L6/L7 form one unified smooth dome."""
+    """Build smooth parabolic deformation shape keys; perimeter strips deform identically with zero detachment."""
     if obj.data.shape_keys is None:
         obj.shape_key_add(name="Basis", from_mix=False)
     kb = obj.shape_key_add(name=key_name, from_mix=False)
@@ -107,10 +115,7 @@ def _add_ply_shapekeys(
         x, y, z = v.co.x, v.co.y, v.co.z
         env = _clamp_envelope(y, z, r_outer)
         u_x = C.clamp((x - (x0 + gap)) / inner_t, 0.0, 1.0)
-        if thinning < 0.0:
-            dx = max_dx * env * (1.0 + abs(thinning) * (1.0 - u_x))
-        else:
-            dx = max_dx * env * (1.0 - thinning * u_x)
+        dx = max_dx * env * ((1.0 + abs(thinning) * (1.0 - u_x)) if thinning < 0.0 else (1.0 - thinning * u_x))
         dz = -neck_pull * z * env * (1.0 - env) if neck_pull > 0.0 else 0.0
         kb.data[i].co = Vector((x + dx, y, z + dz))
     kb.value = 0.0
@@ -127,8 +132,52 @@ def _add_ply_shapekeys(
     return kb, kb_cav
 
 
+def _build_layer_stress_rings(
+    col: Any, parent: Any, mats: dict[str, Any], deform_specs: dict[str, tuple[str, float, float, float, float, float]],
+) -> list[tuple[str, Any, Any, int, int, int]]:
+    """Build thin radial impact-plane stress wave half-disks centered inside each ply (follow exact ply bulge)."""
+    layer_bounds = {lname: (x0, x1) for lname, _lt, x0, x1 in C.LAYERS}
+    rings: list[tuple[str, Any, Any, int, int, int]] = []
+    n_ang, n_rad, r_in, r_out = 36, 10, 0.016, 0.155
+    for lname, _ekey, rkey, f_start, f_end, f_peak in LAYER_RING_SPECS:
+        x0, x1 = layer_bounds[lname]
+        x_mid = 0.5 * (x0 + x1)
+        bm = bmesh.new()
+        grid: list[list[Any]] = []
+        for ir in range(n_rad + 1):
+            rr = C.lerp(r_in, r_out, ir / float(n_rad))
+            row = []
+            for ia in range(n_ang + 1):
+                ang = -0.495 * math.pi + 0.990 * math.pi * (ia / float(n_ang))
+                row.append(bm.verts.new((x_mid, max(0.0012, math.cos(ang) * rr), math.sin(ang) * rr)))
+            grid.append(row)
+        for ir in range(n_rad):
+            for ia in range(n_ang):
+                bm.faces.new((grid[ir][ia], grid[ir + 1][ia], grid[ir + 1][ia + 1], grid[ir][ia + 1])).smooth = True
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        mesh = bpy.data.meshes.new(f"Hero_StressRing_{lname}")
+        rmat = mats.get(rkey)
+        if rmat is not None:
+            mesh.materials.append(rmat)
+        bm.to_mesh(mesh)
+        bm.free()
+        obj = bpy.data.objects.new(f"Hero_StressRing_{lname}", mesh)
+        obj.parent = parent
+        col.objects.link(obj)
+        obj.shape_key_add(name="Basis", from_mix=False)
+        kb = obj.shape_key_add(name="Ring_Bulge", from_mix=False)
+        _, max_dx, r_env, _, _, _ = deform_specs[lname]
+        for i, v in enumerate(obj.data.vertices):
+            env = _clamp_envelope(v.co.y, v.co.z, r_env)
+            kb.data[i].co = Vector((v.co.x + max_dx * env, v.co.y, v.co.z))
+        kb.value = 0.0
+        SA.keyframe_visibility(obj, [(f_start, f_end)], total_frames=C.TOTAL_FRAMES)
+        rings.append((lname, obj, kb, f_start, f_end, f_peak))
+    return rings
+
+
 def _build_outer_shatter_shards(col: Any, parent: Any, mats: dict[str, Any]) -> list[Any]:
-    """TRUE glossy optical emerald glass shard prisms exploding off L1 (ZERO opaque white paper confetti)."""
+    """Glossy optical sapphire-cyan glass shard prisms exploding off L1 (ZERO opaque white paper confetti)."""
     rng, sparkle_mat, shards = random.Random(75211), mats.get("shard_sparkle") or mats.get("glass_l1_body"), []
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=6, dense_windows=((C.EV["outer_impact"] - 2, C.EV["tip_crunch"] + 28),))
     for idx in range(42):
@@ -182,18 +231,9 @@ def _build_outer_shatter_shards(col: Any, parent: Any, mats: dict[str, Any]) -> 
 
 
 def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Build rigid TIR-proof glass plies + permanently-bowed PVB w/ torn puncture collars + smooth parabolic L7 dome."""
+    """Build 7-ply Sapphire-Ice Glass vs Warm Amber-Gold Polymer stack w/ glowing perimeter rims & active stress rings."""
     root = local_roots.get("glass") or local_roots.get("hero")
-    mat_pairs = {
-        "glass_hard": (mats.get("glass_l1_body"), mats.get("glass_l1_cut")),
-        "glass_core": (mats.get("glass_core_body"), mats.get("glass_core_cut")),
-        "glass_back": (mats.get("glass_core_body"), mats.get("glass_core_cut")),
-        "pvb":        (mats.get("pvb_plastic"), mats.get("pvb_cut_edge")),
-        "polycarb":   (mats.get("polycarb_back"), mats.get("polycarb_cut_edge")),
-    }
-    y_step_map = {"glass_hard": 0.0000, "pvb": -0.0003, "glass_core": 0.0000, "glass_back": 0.0000, "polycarb": -0.0006}
-    # (key_name, max_dx, r_outer, crater_front, thinning, neck_pull)
-    # ZERO crater_front or neck_pull on L6/L7 so rear catch dome is a pure smooth parabolic dome (no concentric jelly rings!)
+    y_step_map = {"glass_hard": 0.0000, "pvb": -0.0004, "glass_core": 0.0000, "glass_back": 0.0000, "polycarb": -0.0006}
     deform_specs: dict[str, tuple[str, float, float, float, float, float]] = {
         "L1_outer_glass": ("Ply_Rigid",        0.0000, 0.050, 0.0110,  0.000, 0.00),
         "L2_pvb_1":       ("PVB_Stretch",      0.0220, 0.118, 0.0000,  0.080, 0.06),
@@ -203,17 +243,20 @@ def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, A
         "L6_pvb_3":       ("PVB_Stretch",      C.POLYCARB_MAX_BULGE_M, 0.218, 0.0000, -0.035, 0.00),
         "L7_polycarb":    ("Trampoline_Bulge", C.POLYCARB_MAX_BULGE_M, 0.218, 0.0000,  0.035, 0.00),
     }
-
-    ply_mat_override = {
-        "L2_pvb_1": (mats.get("pvb_l2_body"), mats.get("pvb_l2_cut")),
-        "L4_pvb_2": (mats.get("pvb_l4_body"), mats.get("pvb_l4_cut")),
-        "L6_pvb_3": (mats.get("pvb_l6_body"), mats.get("pvb_l6_cut")),
+    ply_mats = {
+        "L1_outer_glass": (mats.get("glass_l1_body"), mats.get("glass_l1_cut"), mats.get("edge_l1")),
+        "L2_pvb_1":       (mats.get("pvb_l2_body"),   mats.get("pvb_l2_cut"),   mats.get("edge_l2")),
+        "L3_mid_glass":   (mats.get("glass_l3_body"), mats.get("glass_l3_cut"), mats.get("edge_l3")),
+        "L4_pvb_2":       (mats.get("pvb_l4_body"),   mats.get("pvb_l4_cut"),   mats.get("edge_l4")),
+        "L5_inner_glass": (mats.get("glass_l5_body"), mats.get("glass_l5_cut"), mats.get("edge_l5")),
+        "L6_pvb_3":       (mats.get("pvb_l6_body"),   mats.get("pvb_l6_cut"),   mats.get("edge_l6")),
+        "L7_polycarb":    (mats.get("polycarb_back"), mats.get("polycarb_cut_edge"), mats.get("edge_l7")),
     }
     plies, shape_keys, crater_keys = {}, {}, {}
     for lname, ltype, x0, x1 in C.LAYERS:
         hi_res = ltype in ("pvb", "polycarb")
-        b_mat, c_mat = ply_mat_override.get(lname) or mat_pairs[ltype]
-        ply = _build_stepped_ply_mesh(lname, x0, x1, y_step_map[ltype], b_mat, c_mat, col, root, nx=4, ny=(34 if hi_res else 24), nz=(44 if hi_res else 30))
+        b_mat, c_mat, r_mat = ply_mats[lname]
+        ply = _build_stepped_ply_mesh(lname, x0, x1, y_step_map[ltype], b_mat, c_mat, r_mat, col, root, nx_mid=4, ny=(34 if hi_res else 24), nz=(44 if hi_res else 30))
         kname, max_dx, r_out, cav, thin, neck = deform_specs[lname]
         plies[lname] = ply
         kb_bulge, kb_cav = _add_ply_shapekeys(ply, kname, max_dx, r_out, x0, x1, cavity_front=cav, thinning=thin, neck_pull=neck)
@@ -221,13 +264,13 @@ def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, A
         if kb_cav is not None:
             crater_keys[lname] = kb_cav
 
-    # Multi-scale refractive crystalline cleavage webs + f=72 L1 impact star + torn L2/L4 puncture collars
     web_l1 = build_spiderweb_crack_fins("CrackWeb_L1", 0.001, 0.069, 0.009, 0.155, 52, mats.get("glass_cracked_l1"), col, root, 101, add_crater=True)
     web_l3 = build_spiderweb_crack_fins("CrackWeb_L3", 0.089, 0.069, 0.022, 0.190, 56, mats.get("glass_cracked_l3"), col, root, 202)
     web_l5 = build_spiderweb_crack_fins("CrackWeb_L5", 0.177, 0.061, 0.048, 0.205, 52, mats.get("glass_cracked_l5"), col, root, 303)
     star_l1 = build_l1_impact_star(mats.get("glass_cracked_l1"), col, root)
     collar_l2 = build_puncture_collar("Hero_Puncture_Collar_L2", 0.087, 0.025, 0.024, mats.get("pvb_puncture"), col, root, 2011)
     collar_l4 = build_puncture_collar("Hero_Puncture_Collar_L4", 0.175, 0.028, 0.026, mats.get("pvb_puncture"), col, root, 4019)
+    stress_rings = _build_layer_stress_rings(col, root, mats, deform_specs)
 
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, base_step=4, dense_windows=(
         (C.EV["outer_impact"] - 2, C.EV["outer_shatter"] + 24), (C.EV["mushroom_peak"] - 4, C.EV["cone_peak"] + 16),
@@ -245,7 +288,14 @@ def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, A
             if cname in crater_keys:
                 crater_keys[cname].value = float(cval)
                 crater_keys[cname].keyframe_insert("value", frame=fi)
-        # L1 cleavage web emerges organically around impact at f=66..72 and expands across L1 by f=218
+        for lname, robj, rkb, f0, _f1, fpk in stress_rings:
+            _, max_dx, _, _, _, _ = deform_specs[lname]
+            rkb.value = 0.0 if max_dx <= 1e-6 else float(C.clamp(disp[lname] / max_dx, 0.0, 1.0))
+            rkb.keyframe_insert("value", frame=fi)
+            rsc = 0.55 + 0.52 * C.smoothstep(float(f0), float(fpk + 45), ff)
+            robj.scale = (1.0, rsc, rsc)
+            robj.keyframe_insert("scale", frame=fi)
+
         p_l1 = C.clamp(0.42 * C.smoothstep(float(C.EV["outer_impact"]), 73.0, ff) + 0.58 * C.smoothstep(73.0, 224.0, ff), 0.0, 1.0)
         p_l3 = C.smoothstep(float(C.EV["mushroom_peak"] - 4), float(C.EV["cone_peak"] - 40), ff)
         p_l5 = C.smoothstep(float(C.L5_CRACK_START), float(C.EV["pvb_engage"] + 45), ff)
@@ -257,7 +307,6 @@ def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, A
         st_sc = 0.18 + 0.82 * C.smoothstep(float(C.EV["outer_impact"]), 74.0, ff)
         star_l1.scale = (st_sc, st_sc, st_sc)
         star_l1.keyframe_insert("scale", frame=fi)
-        # Torn polycarbonate puncture collars follow bowed ply apex & open cleanly right as slug punches through L2 & L4
         c2_open = C.smoothstep(448.0, 565.0, ff)
         collar_l2.location = (0.086 + disp["L2_pvb_1"] * 0.88, 0.0, 0.0)
         collar_l2.scale = (0.15 + 0.85 * c2_open, 0.25 + 0.75 * c2_open, 0.25 + 0.75 * c2_open)
@@ -277,5 +326,5 @@ def build_hero_laminate(col: Any, mats: dict[str, Any], local_roots: dict[str, A
     return {
         "root": root, "plies": plies, "shape_keys": shape_keys,
         "crack_webs": (web_l1, web_l3, web_l5, star_l1), "puncture_collars": (collar_l2, collar_l4),
-        "outer_shards": _build_outer_shatter_shards(col, root, mats),
+        "stress_rings": [r[1] for r in stress_rings], "outer_shards": _build_outer_shatter_shards(col, root, mats),
     }

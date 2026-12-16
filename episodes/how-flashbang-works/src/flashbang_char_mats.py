@@ -42,8 +42,8 @@ def grade_matte_skin_mat(body_obj: Any) -> None:
     if bc.is_linked:
         src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
         gam, hsv, nm_s, mx_m, mx_ao = (nt.nodes.new(t) for t in ("ShaderNodeGamma", "ShaderNodeHueSaturation", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeMix"))
-        gam.inputs["Gamma"].default_value = 1.08
-        hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.503, 0.86, 0.87
+        gam.inputs["Gamma"].default_value = 1.14
+        hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.498, 1.04, 0.82
         nm_s.inputs["Scale"].default_value, nm_s.inputs["Detail"].default_value, nm_s.inputs["Roughness"].default_value = 68.0, 6.0, 0.72
         mx_m.data_type, mx_m.blend_type, mx_m.inputs[0].default_value = "RGBA", "MULTIPLY", 0.14
         mx_ao.data_type, mx_ao.inputs[6].default_value = "RGBA", (0.028, 0.015, 0.009, 1.0)
@@ -73,9 +73,9 @@ def grade_matte_skin_mat(body_obj: Any) -> None:
     mx_p3.data_type, mx_p3.inputs[0].default_value = "FLOAT", 0.38
     bp_p.inputs["Strength"].default_value, bp_p.inputs["Distance"].default_value = 0.68, 0.00044
     rmr.clamp, rmr.inputs["From Min"].default_value, rmr.inputs["From Max"].default_value = True, 0.16, 0.84
-    rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value = 0.38, 0.52
-    m_sp.operation, m_sp.inputs[1].default_value = "MULTIPLY", 0.20
-    m_sss.operation, m_sss.inputs[1].default_value = "MULTIPLY", 0.22
+    rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value = 0.42, 0.56
+    m_sp.operation, m_sp.inputs[1].default_value = "MULTIPLY", 0.22
+    m_sss.operation, m_sss.inputs[1].default_value = "MULTIPLY", 0.26
     for a, b in (
         (tc_p.outputs["Object"], vp1.inputs["Vector"]), (tc_p.outputs["Object"], np_hi.inputs["Vector"]),
         (mp_wr.outputs["Vector"], np_w.inputs["Vector"]), (tc_p.outputs["Object"], np_g.inputs["Vector"]),
@@ -160,7 +160,7 @@ def _upper_lid_shadow_fac(nt: Any, dz: Any, dist_ao: float, top_lo: float, top_h
 
 
 def build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual: bool) -> tuple[Any, Any]:
-    """Deep organic radial-fibrous iris (dark umber crypts, ZERO bright white-rimmed dots) + lid-shadowed ivory sclera w/ corner capillaries."""
+    """Photoreal fibrous blue-hazel iris (dark slate crypts, amber collarette, ZERO concentric rings) + lid-shadowed ivory sclera."""
     r_true = 0.0058
     m_ir = bpy.data.materials.new(f"Mat_FBEyeIris_{tag}"); m_ir.use_nodes = True; nt = m_ir.node_tree; nt.nodes.clear()
     out, bsdf, lp, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeLightPath", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
@@ -198,15 +198,15 @@ def build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual:
     f_mix = nt.nodes.new("ShaderNodeMix"); f_mix.data_type, f_mix.inputs[0].default_value = "FLOAT", 0.42
     nt.links.new(n_f1.outputs["Fac"], f_mix.inputs[2]); nt.links.new(n_f2.outputs["Fac"], f_mix.inputs[3])
     cw_off, dn_w, c_sub, c_ab = (nt.nodes.new("ShaderNodeMath") for _ in range(4))
-    cw_off.operation, cw_off.inputs[1].default_value = "MULTIPLY", 0.12
-    dn_w.operation, c_sub.operation, c_sub.inputs[1].default_value, c_ab.operation = "ADD", "SUBTRACT", 0.50, "ABSOLUTE"
+    cw_off.operation, cw_off.inputs[1].default_value = "MULTIPLY", 0.16
+    dn_w.operation, c_sub.operation, c_sub.inputs[1].default_value, c_ab.operation = "ADD", "SUBTRACT", 0.48, "ABSOLUTE"
     nt.links.new(n_cw.outputs["Fac"], cw_off.inputs[0]); nt.links.new(dn, dn_w.inputs[0]); nt.links.new(cw_off.outputs[0], dn_w.inputs[1])
     nt.links.new(dn_w.outputs[0], c_sub.inputs[0]); nt.links.new(c_sub.outputs[0], c_ab.inputs[0])
     coll = nt.nodes.new("ShaderNodeMapRange"); coll.interpolation_type, coll.clamp = "SMOOTHSTEP", True
-    coll.inputs["From Min"].default_value, coll.inputs["From Max"].default_value, coll.inputs["To Min"].default_value, coll.inputs["To Max"].default_value = 0.0, 0.090, 0.72, 0.0
+    coll.inputs["From Min"].default_value, coll.inputs["From Max"].default_value, coll.inputs["To Min"].default_value, coll.inputs["To Max"].default_value = 0.0, 0.115, 0.58, 0.0
     nt.links.new(c_ab.outputs[0], coll.inputs["Value"])
 
-    # Soft DARK deep-umber radial Fuchs' crypt pits (Base Color + Roughness ONLY — NEVER sharp crater bump rims!)
+    # Soft DARK deep-slate radial Fuchs' crypt pits (Base Color + Roughness ONLY — NEVER sharp crater bump rims!)
     crypt = nt.nodes.new("ShaderNodeMapRange"); crypt.interpolation_type, crypt.clamp = "SMOOTHSTEP", True
     crypt.inputs["From Min"].default_value, crypt.inputs["From Max"].default_value, crypt.inputs["To Min"].default_value, crypt.inputs["To Max"].default_value = 0.08, 0.36, 0.0, 1.0
     nt.links.new(v_cr.outputs["Distance"], crypt.inputs["Value"])
@@ -217,11 +217,11 @@ def build_eye_mats(tag: str, cx: float, cy: float, cz: float, r_ir: float, dual:
     lid_ir = _upper_lid_shadow_fac(nt, dz, 0.0085, 0.0012, 0.0056, 0.34)
     c_str, c_col, c_cr, c_lim, c_sh, c_fin = (nt.nodes.new("ShaderNodeMix") for _ in range(6))
     for n in (c_str, c_col, c_cr, c_lim, c_sh, c_fin): n.data_type = "RGBA"
-    c_str.inputs[6].default_value, c_str.inputs[7].default_value = (0.018, 0.008, 0.0025, 1.0), (0.22, 0.105, 0.020, 1.0)
-    c_col.inputs[7].default_value = (0.33, 0.160, 0.030, 1.0)
-    c_cr.inputs[6].default_value = (0.008, 0.003, 0.001, 1.0)
-    c_lim.inputs[6].default_value = (0.004, 0.002, 0.002, 1.0)
-    c_sh.inputs[6].default_value = (0.006, 0.003, 0.0015, 1.0)
+    c_str.inputs[6].default_value, c_str.inputs[7].default_value = (0.022, 0.068, 0.118, 1.0), (0.125, 0.285, 0.340, 1.0)
+    c_col.inputs[7].default_value = (0.34, 0.215, 0.058, 1.0)
+    c_cr.inputs[6].default_value = (0.008, 0.022, 0.040, 1.0)
+    c_lim.inputs[6].default_value = (0.005, 0.012, 0.020, 1.0)
+    c_sh.inputs[6].default_value = (0.008, 0.018, 0.028, 1.0)
     c_fin.inputs[6].default_value = (0.0, 0.0, 0.0, 1.0)
     for a, b in (
         (f_fac.outputs["Result"], c_str.inputs[0]), (coll.outputs["Result"], c_col.inputs[0]), (c_str.outputs[2], c_col.inputs[6]),

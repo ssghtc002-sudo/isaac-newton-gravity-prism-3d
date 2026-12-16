@@ -41,8 +41,8 @@ def _active_focus_box(f: int, tgt: tuple[float, float, float]) -> tuple[tuple[fl
         return ((4.40, -1.08, 0.14), (4.65, 0.65, 1.38), (4.54, -0.25, 0.75))
     if f <= 1385:
         return ((tgt[0] - 0.55, tgt[1] - 0.34, max(0.02, tgt[2] - 0.22)), (tgt[0] + 0.55, tgt[1] + 0.34, tgt[2] + 0.40), tgt)
-    # Beat-4 payoff (f=1446..1560): close berm+soldier hero box (crater+berm+soldier verified in _verify_physics_invariants!)
-    return ((-3.88, -0.35, 0.18), (-2.85, 0.35, 1.38), (-3.50, 0.00, 0.80))
+    # Beat-4 hero payoff (f=1446..1560): rising low-angle orbit on tactical soldier pop-up, radio-mic & victorious thumbs-up
+    return ((-3.86, -0.34, 0.78), (-3.22, 0.28, 1.56), (-3.58, -0.04, 1.15))
 
 
 def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
@@ -102,6 +102,16 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
 
 def _verify_physics_invariants() -> list[str]:
     errs: list[str] = []
+    # Verify ZERO berm/earth camera or wire clipping across the entire Beat-1B electrical pulse travel (f=102..255)
+    for wf in range(102, 256, 3):
+        _, wp = C.wire_pulse_pos(float(wf))
+        wc = C.camera_pose_at(float(wf))["loc"]
+        if wp[2] <= C.berm_earth_z(wp[0], wp[1]) + 0.015:
+            errs.append(f"f={wf} wire underground: z={wp[2]:.3f} <= earth={C.berm_earth_z(wp[0], wp[1]):.3f}")
+            break
+        if wc[2] <= C.berm_earth_z(wc[0], wc[1]) + 0.10 or (-3.45 <= wc[0] <= -3.02 and -1.10 <= wc[1] <= 1.30 and wc[2] <= 1.08):
+            errs.append(f"f={wf} cam clipped berm/earth at {wc}")
+            break
     if C.cutaway_open_progress(float(C.EV["cutaway_seal"])) != 0.0:
         errs.append("cutaway not 100% sealed at EV['cutaway_seal']=930")
     if C.cutaway_open_progress(float(C.EV["claymore_detonate"])) != 0.0:
@@ -117,12 +127,12 @@ def _verify_physics_invariants() -> list[str]:
     mx, _, _ = QA.project_world_to_ndc(C.MINE_POS, p1005["loc"], p1005["tgt"], p1005["lens"], p1005["roll_deg"], sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
     if not (-0.62 <= mx <= -0.32):
         errs.append(f"f=1005 Claymore origin NDC X={mx:+.3f} not in left-third [-0.62,-0.32]")
-    # Verify f=1460 BOTH crater (0,0,0.08) and soldier (-3.76,0,1.05) cleanly inside frame
+    # Verify f=1460 hero soldier face, helmet crown & raised victorious thumbs-up cleanly inside 9:16 safe bounds
     p1460 = C.camera_pose_at(1460.0)
-    for label, pt in (("crater", (0.0, 0.0, 0.08)), ("berm", (C.BERM_X, 0.0, 0.50)), ("soldier", (-3.76, 0.0, 1.05))):
+    for label, pt in (("soldier_head", (-3.64, -0.02, 1.38)), ("thumbs_up", (-3.26, -0.26, 1.24)), ("radio_mic", (-3.52, 0.15, 1.27))):
         px, py, _ = QA.project_world_to_ndc(pt, p1460["loc"], p1460["tgt"], p1460["lens"], p1460["roll_deg"], sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
-        if abs(px) > 0.85 or not (-0.48 <= py <= 0.72):
-            errs.append(f"f=1460 {label} NDC=({px:+.3f},{py:+.3f}) outside safe composition")
+        if abs(px) > 0.82 or not (-0.42 <= py <= 0.72):
+            errs.append(f"f=1460 {label} NDC=({px:+.3f},{py:+.3f}) outside hero safe bounds")
     return errs
 
 

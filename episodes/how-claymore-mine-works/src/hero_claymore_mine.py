@@ -117,7 +117,7 @@ def _build_firing_wire(col: Any, mats: dict[str, Any], root: Any) -> list[Any]:
         sev_pts = list(C.WIRE_WAYPOINTS[:14]) + [(-0.400, -0.130 + dy * 4.0, 0.012), (-0.285, -0.112 + dy * 12.0, 0.044), (-0.195 + idx * 0.026, -0.078 + idx * 0.048, 0.052 - idx * 0.006)]
         for tag, pts, vis_win in ((f"Claymore_FiringWire_{idx}", list(C.WIRE_WAYPOINTS), [(1, 984)]), (f"Claymore_FiringWire_Severed_{idx}", sev_pts, [(985, C.TOTAL_FRAMES)])):
             cdata = bpy.data.curves.new(tag, "CURVE")
-            cdata.dimensions, cdata.bevel_depth, cdata.bevel_resolution, cdata.resolution_u = "3D", 0.0020, 5, 24
+            cdata.dimensions, cdata.bevel_depth, cdata.bevel_resolution, cdata.resolution_u = "3D", 0.0024, 6, 24
             cdata.materials.append(wire_mat)
             sp = cdata.splines.new("NURBS"); sp.points.add(len(pts) - 1)
             for i, p in enumerate(pts):
@@ -260,12 +260,12 @@ def _build_cnc_cutaway_and_internals(col: Any, mats: dict[str, Any], parent: Any
         for iz in range(nz_s): bm_sr.faces.new((grid[iy][iz], grid[iy + 1][iz], grid[iy + 1][iz + 1], grid[iy][iz + 1]))
     bmesh.ops.recalc_face_normals(bm_sr, faces=bm_sr.faces)
     c4_wave = _mesh_obj("Claymore_C4_ShockRing", bm_sr, col, [m_ring], parent=parent, smooth=True); c4_wave.visible_shadow = False
-    for f in sorted(set(range(474, 524, 2)) | set(range(740, 782, 2)) | {1, 474, 514, 522, 742, 748, 780, C.TOTAL_FRAMES}):
+    for f in sorted(set(range(474, 524, 2)) | set(range(890, 932, 2)) | {1, 474, 514, 522, 820, 892, 900, 928, C.TOTAL_FRAMES}):
         u = C.cutaway_open_progress(float(f))
         cnc_lid.location, cnc_lid.rotation_euler = (0.050 * u, 0.060 * u, 0.380 * u), Euler((math.radians(14.0 * u), math.radians(-10.0 * u), 0.0), "XYZ")
         cnc_lid.keyframe_insert("location", frame=f); cnc_lid.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(cnc_lid, interp="BEZIER", handle_type="AUTO_CLAMPED"); _keyframe_ordnance_shaders(mats)
-    for obj, win in ((cnc_rear, [(475, 779)]), (cnc_lower, [(475, 779)]), (cnc_lid, [(475, 514), (748, 779)]), (c4_slab, [(475, 779)]), (ball_bed, [(475, 779)]), (c4_wave, [(528, 745)])):
+    for obj, win in ((cnc_rear, [(475, 928)]), (cnc_lower, [(475, 928)]), (cnc_lid, [(475, 514), (898, 928)]), (c4_slab, [(475, 928)]), (ball_bed, [(475, 928)]), (c4_wave, [(528, 745)])):
         SA.keyframe_visibility(obj, win, total_frames=C.TOTAL_FRAMES)
     return {"cnc_rear": cnc_rear, "cnc_lower": cnc_lower, "cnc_lid": cnc_lid, "c4_slab": c4_slab, "ball_bed": ball_bed, "c4_wave": c4_wave}
 
@@ -344,6 +344,6 @@ def build_hero_claymore_mine(col: Any, mats: dict[str, Any], local_roots: dict[s
         if hidden_p is not None: hidden_p.parent, hidden_p.hide_render, hidden_p.hide_viewport = mine_root, True, True
     legs = _build_stamped_scissor_legs(col, _make_scorchable_leg_mat(mats.get("steel_ball")), mats.get("steel_ball"), mine_root)
     brand, cap, cutaway = _build_embossed_brand(col, mats, mine_root, casing), _build_blasting_cap(col, mats, mine_root), _build_cnc_cutaway_and_internals(col, mats, mine_root)
-    for obj, win in ((casing, [(1, 474), (780, 984)]), (brand, [(1, 474), (780, 984)]), (wells, [(1, 474), (780, 984)]), (cap, [(1, 984)])):
+    for obj, win in ((casing, [(1, 474), (929, 984)]), (brand, [(1, 474), (929, 984)]), (wells, [(1, 474), (929, 984)]), (cap, [(1, 984)])):
         if obj is not None: SA.keyframe_visibility(obj, win, total_frames=C.TOTAL_FRAMES)
     return {"clacker": clacker_info, "wires": wires, "casing": casing, "wells": wells, "legs": legs, "brand": brand, "blasting_cap": cap, "cutaway": cutaway}

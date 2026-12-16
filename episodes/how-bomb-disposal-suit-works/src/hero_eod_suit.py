@@ -92,6 +92,8 @@ def _animate_suit_and_blast(
     kev_glow = mats["kevlar_weave"].node_tree.nodes.get("Kevlar_Stress_Glow")
     kev_glow_alt = mats["kevlar_weave_alt"].node_tree.nodes.get("Kevlar_Stress_Glow_Alt")
     kev_ring_gl = mats["kevlar_kinetic_ring"].node_tree.nodes.get("Kevlar_Ring_Glow")
+    foam_gl = mats["blast_foam"].node_tree.nodes.get("Foam_Damp_Glow")
+    cer_crk_gl = mats["ceramic_crack"].node_tree.nodes.get("Ceramic_Crack_Glow")
     fb_str = mats["blast_fireball"].node_tree.nodes.get("Fireball_Strength")
     fc_str = mats["blast_firecore"].node_tree.nodes.get("FireCore_Strength")
     sh_heat = mats["shrapnel_steel"].node_tree.nodes.get("Shrapnel_Heat")
@@ -181,9 +183,9 @@ def _animate_suit_and_blast(
             nomex_glow.outputs[0].default_value = float(0.76 * flash_env)
             nomex_glow.outputs[0].keyframe_insert("default_value", frame=f)
 
-        # LOCKED fireball/firecore/smoke scales! (PRESERVE frame_0372 win!)
+        # Blazing AgX molten amber-gold fireball core (`emission 9-13`) + feathered volcanic smoke plume
         fr = C.blast_fireball_radius(ff)
-        sc_fc, sc_fb, sc_ro, sc_sm = max(0.05, fr * 0.64), max(0.06, fr * 0.80), max(0.10, fr * 0.88), max(0.08, fr * 0.96)
+        sc_fc, sc_fb, sc_ro, sc_sm = max(0.05, fr * 0.66), max(0.06, fr * 0.80), max(0.10, fr * 0.88), max(0.08, fr * 0.96)
         sc_du = min(1.72, max(0.12, fr * 0.60))
         for obj, sc_t, rz in (
             (vfx["firecore"], (sc_fc * 1.12, sc_fc * 0.96, sc_fc * 1.04), -ff * 0.008),
@@ -207,12 +209,12 @@ def _animate_suit_and_blast(
             vfx["dust_outer"].keyframe_insert("scale", frame=f)
             vfx["dust_outer"].keyframe_insert("rotation_euler", frame=f)
         if fb_str:
-            fb_str.outputs[0].default_value = float((8.2 + 2.8 * flash_env) if (fr > 0.0 and f <= 510) else 0.0)
+            fb_str.outputs[0].default_value = float((9.4 + 2.6 * flash_env) if (fr > 0.0 and f <= 510) else 0.0)
             fb_str.outputs[0].keyframe_insert("default_value", frame=f)
         if fc_str:
-            fc_str.outputs[0].default_value = float((9.2 + 2.6 * flash_env) if (fr > 0.0 and f <= 510) else 0.0)
+            fc_str.outputs[0].default_value = float((10.8 + 2.4 * flash_env) if (fr > 0.0 and f <= 510) else 0.0)
             fc_str.outputs[0].keyframe_insert("default_value", frame=f)
-        vfx["blast_light"].data.energy = float(6400.0 * flash_env)
+        vfx["blast_light"].data.energy = float(6800.0 * flash_env)
         vfx["blast_light"].data.keyframe_insert("energy", frame=f)
 
         peel_sk = chest["flap"].data.shape_keys.key_blocks["Peel_Open"]
@@ -224,10 +226,18 @@ def _animate_suit_and_blast(
             sk = k_obj.data.shape_keys.key_blocks["Bulge_Impact"]
             sk.value = float(bulge_w)
             sk.keyframe_insert("value", frame=f)
-        for kg, kg_m in ((kev_glow, 3.6), (kev_glow_alt, 2.8), (kev_ring_gl, 3.2)):
+        for kg, kg_m in ((kev_glow, 4.2), (kev_glow_alt, 3.2), (kev_ring_gl, 3.6)):
             if kg is not None:
                 kg.outputs[0].default_value = float(kg_m * bulge_w * ks["caught"])
                 kg.outputs[0].keyframe_insert("default_value", frame=f)
+        if foam_gl is not None:
+            fm_env = C.smoothstep(594.0, 624.0, ff) * (1.0 - C.smoothstep(705.0, 734.0, ff)) if 592 <= f <= 736 else 0.0
+            foam_gl.outputs[0].default_value = float(2.6 * fm_env)
+            foam_gl.outputs[0].keyframe_insert("default_value", frame=f)
+        if cer_crk_gl is not None:
+            crk_env = C.smoothstep(858.0, 864.0, ff) * (0.48 + 0.52 * math.exp(-max(0.0, ff - 864.0) / 28.0)) if 856 <= f <= 1008 else 0.0
+            cer_crk_gl.outputs[0].default_value = float(7.2 * crk_env)
+            cer_crk_gl.outputs[0].keyframe_insert("default_value", frame=f)
         for r_i, ro in enumerate(chest.get("kevlar_rings", ())):
             pulse = 0.92 + 0.12 * math.sin((ff - 581.0) * 0.22 - r_i * 1.1)
             ro.scale = (1.0, pulse, pulse)
@@ -253,7 +263,7 @@ def _animate_suit_and_blast(
 
 
 def build_hero_eod_suit(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble V2.6 EOD-10 suit: dark OD Cordura, continuous gloves, 3D hex chest continuity & clean X-ray."""
+    """Assemble V3.0 EOD-9 suit: matte-black helmet + dark visor, ripstop Nomex, 4-layer cutaway & clean X-ray."""
     suit_root = local_roots.get("suit") or bpy.data.objects.new("Hero_EOD_Suit_Root", None)
     if suit_root.name not in col.objects:
         col.objects.link(suit_root)
@@ -272,7 +282,7 @@ def build_hero_eod_suit(col: Any, mats: dict[str, Any], local_roots: dict[str, A
     vfx = BV.build_explosive_and_blast_vfx(col, suit_root, mats)
     _animate_suit_and_blast(suit_root, upper_pivot, pivot_z, arm_pivots, buckles, crouch_objs, visor_pivot, chest, vfx, mats)
 
-    opaque_suit_objs = helm_m + padded_objs + [chest["shroud"], chest["plate"], chest["cavity"], chest["tier1"], chest["tier2"], chest["bolts"], chest["brand"], chest["frame"]] + chest["kevlar_plies"]
+    opaque_suit_objs = helm_m + padded_objs + [chest["shroud"], chest["plate"], chest["cavity"], chest["blast_foam"], chest["tier1"], chest["tier2"], chest["bolts"], chest["brand"], chest["frame"]] + chest["kevlar_plies"]
     # Clean outer silhouette ONLY for Beat 3B X-ray (hide chest plate/visor clutter so real organs & ear read crystal-clear!)
     xray_keep = ("EOD_Torso_Backpack", "EOD_Blast_Collar", "EOD_Groin_Blast_Guard", "EOD_Padded_Limbs", "EOD_ArmUpper_Nomex_", "EOD_Forearm_Nomex_", "EOD_Arm_Glove_")
     xray_source_objs = (

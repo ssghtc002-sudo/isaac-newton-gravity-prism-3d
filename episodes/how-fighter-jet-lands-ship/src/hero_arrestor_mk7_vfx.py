@@ -104,6 +104,7 @@ def _build_wires_and_fairleads(col: Any, mats: dict[str, Any]) -> dict[str, Any]
 
     # Accurate Mk 7 purchase-cable routing: deck fairlead -> under-deck conduit -> overhead deflector sheave (X=25.58) -> vertical drop onto outer anchor sheave!
     drop_sheaves: list[Any] = []
+    feed_pulses: list[Any] = []
     bm_br = bmesh.new()
     x_def, z_shv = 25.58, C.MK7_Z + 0.37
     for s_nm, sy_edge, sy_shv in (("Port", C.WIRE_HALF_SPAN_Y, 0.88), ("Stbd", -C.WIRE_HALF_SPAN_Y, -0.88)):
@@ -112,7 +113,9 @@ def _build_wires_and_fairleads(col: Any, mats: dict[str, Any]) -> dict[str, Any]
         p_mk7 = (C.MK7_ANCHOR_SHEAVE_X, sy_shv, z_shv)
         _orient_unit_x(_make_unit_tube_x(col, f"Hero_Mk7_UnderDeckCable_{s_nm}", 0.022, 16, mats["arresting_wire_steel"]), p_deck, p_ovhd)
         _orient_unit_x(_make_unit_tube_x(col, f"Hero_Mk7_VertFeedCable_{s_nm}", 0.022, 18, mats["arresting_wire_steel"]), p_ovhd, p_mk7)
-        # Compact bolted deflector-sheave bracket cantilevered from pit coaming (100% clear of f=1584 sightlines!)
+        fp = _make_unit_tube_x(col, f"VFX_Mk7_FeedPulse_{s_nm}", 0.036, 16, mats["wire_tension_glow"])
+        _orient_unit_x(fp, p_mk7, p_ovhd)
+        fp.visible_shadow = False; feed_pulses.append(fp)
         y_wall = 5.02 if sy_shv > 0 else -5.42
         bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((x_def, 0.5 * (sy_shv + y_wall), -0.66)) @ Matrix.Diagonal((0.26, abs(y_wall - sy_shv), 0.24, 1.0)))
         bmesh.ops.create_cube(bm_br, size=1.0, matrix=Matrix.Translation((x_def, sy_shv, -0.88)) @ Matrix.Diagonal((0.34, 0.24, 0.44, 1.0)))
@@ -122,31 +125,27 @@ def _build_wires_and_fairleads(col: Any, mats: dict[str, Any]) -> dict[str, Any]
 
     w3_port = _make_unit_tube_x(col, "Hero_Wire3_Port", WIRE_RAD, 24, mats["arresting_wire_steel"])
     w3_stbd = _make_unit_tube_x(col, "Hero_Wire3_Stbd", WIRE_RAD, 24, mats["arresting_wire_steel"])
-    w3_glow_p = _make_unit_tube_x(col, "VFX_Wire3_TensionPulse_Port", 0.036, 20, mats["wire_tension_glow"])
-    w3_glow_s = _make_unit_tube_x(col, "VFX_Wire3_TensionPulse_Stbd", 0.036, 20, mats["wire_tension_glow"])
+    w3_glow_p = _make_unit_tube_x(col, "VFX_Wire3_TensionPulse_Port", 0.044, 20, mats["wire_tension_glow"])
+    w3_glow_s = _make_unit_tube_x(col, "VFX_Wire3_TensionPulse_Stbd", 0.044, 20, mats["wire_tension_glow"])
     w3_glow_p.visible_shadow = w3_glow_s.visible_shadow = False
     w3_wrap = _build_curved_jaw_wrap(col, mats["arresting_wire_steel"])
 
     if (n := mats["wire_tension_glow"].node_tree.nodes.get("Wire_Heat_Glow")) is not None:
-        SA.animate_highlight_pulse(n, 1236, 1320, 1440, peak_val=2.0, base_val=0.0)
+        for fi, val in ((1, 0.0), (1187, 0.0), (1192, 5.4), (1212, 7.2), (1320, 8.8), (1440, 7.0), (1584, 5.8), (1728, 3.2), (1729, 0.0), (C.TOTAL_FRAMES, 0.0)):
+            n.outputs[0].default_value = val; n.outputs[0].keyframe_insert("default_value", frame=fi)
     SA.keyframe_visibility(w3_wrap, [(1188, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
     for g_obj in (w3_glow_p, w3_glow_s):
-        SA.keyframe_visibility(g_obj, [(1236, 1440)], total_frames=C.TOTAL_FRAMES)
+        SA.keyframe_visibility(g_obj, [(1188, 1728)], total_frames=C.TOTAL_FRAMES)
+    for fp_obj in feed_pulses:
+        SA.keyframe_visibility(fp_obj, [(1405, 1728)], total_frames=C.TOTAL_FRAMES)
     return {"w3_port": w3_port, "w3_stbd": w3_stbd, "w3_glow_p": w3_glow_p, "w3_glow_s": w3_glow_s, "w3_wrap": w3_wrap, "w3_fairleads": wire3_fairleads, "drop_sheaves": drop_sheaves}
 
 
 def _build_mk7_engine(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """Build Below-Deck Mk 7 Mod 3 Arresting Engine: beveled cutaway glass/steel cylinder, translucent fluid, ram & continuous multi-sheave reeving."""
+    """Build Below-Deck Mk 7 Mod 3 Arresting Engine: beveled cutaway cylinder, CRCV bypass valve, cyan/gold fluid, ram & spinning multi-sheave bank."""
     barrel = MK7C.build_cutaway_cylinder(col, mats)
+    MK7C.build_crcv_valve_assembly(col, mats)
     rot_y90 = Matrix.Rotation(math.pi * 0.5, 4, "Y")
-
-    bm_v = bmesh.new()
-    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=28, radius1=0.16, radius2=0.16, depth=0.44, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.42)))
-    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.075, radius2=0.075, depth=0.42, matrix=Matrix.Translation((17.58, 0.54, C.MK7_Z + 0.42)) @ Matrix.Rotation(math.pi * 0.5, 4, "X"))
-    _make_obj(col, "Hero_Mk7_OrificeValve_Brass", bm_v, [mats["mk7_brass_valve"]])
-    bm_w = bmesh.new()
-    bmesh.ops.create_cone(bm_w, cap_ends=True, segments=24, radius1=0.22, radius2=0.22, depth=0.04, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.68)))
-    _make_obj(col, "Hero_Mk7_OrificeWheel_Red", bm_w, [mats["valve_safety_red"]])
 
     fluid = _make_unit_tube_x(col, "Hero_Mk7_HydraulicFluid", 0.344, 36, mats["hydraulic_fluid"])
     fluid.location, fluid.visible_shadow = Vector((18.08, 0.0, C.MK7_Z)), False
@@ -170,7 +169,7 @@ def _build_mk7_engine(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     bmesh.ops.bevel(bm_s, geom=[e for e in bm_s.edges if e.calc_face_angle(0.0) > math.radians(45.0)], offset=0.006, segments=2, affect="EDGES", clamp_overlap=True)
     _make_obj(col, "Hero_Mk7_PistonHighlightSeals", bm_s, [hl_p_mat], ram_root)
     if (n := hl_p_mat.node_tree.nodes.get("Highlight_Glow")) is not None:
-        SA.animate_highlight_pulse(n, 1445, 1567, 1720, peak_val=2.4, base_val=0.25)
+        SA.animate_highlight_pulse(n, 1445, 1567, 1720, peak_val=2.8, base_val=0.35)
 
     rot_x90 = Matrix.Rotation(math.pi * 0.5, 4, "X")
     axle_segs = ((-1.08, -0.972), (-0.788, -0.772), (-0.588, -0.572), (-0.388, -0.372), (-0.188, -0.166), (0.166, 0.188), (0.372, 0.388), (0.572, 0.588), (0.772, 0.788), (0.972, 1.08))
@@ -196,16 +195,22 @@ def _build_mk7_engine(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         if i > 0:
             sheaves.append(_dup_glb(col, sh_tpl, f"Hero_Mk7_Sheave_Fixed_{i}", (C.MK7_ANCHOR_SHEAVE_X, sy, C.MK7_Z), (0.0, 0.0, 0.0), sh_sc))
         sheaves.append(_dup_glb(col, sh_tpl, f"Hero_Mk7_Sheave_Move_{i}", (ch_dx, sy, 0.0), (0.0, 0.0, 0.0), sh_sc, ram_root))
+    MK7C.add_sheave_motion_accents(col, sheaves, mats)
 
-    # Continuous helical reeving across fixed anchor & moving crosshead multi-sheave banks!
+    # Continuous helical reeving across fixed anchor & moving crosshead multi-sheave banks + top tension pulses!
     reeve_specs: list[tuple[Any, float, float, float]] = []
     for bank in ((0, 1, 2, 3), (4, 5, 6, 7)):
         for k_idx, i in enumerate(bank):
             sy0 = SHEAVE_YS[i]
             sy_next = SHEAVE_YS[bank[min(len(bank) - 1, k_idx + 1)]]
             for s_tag, dz, ya, yb in (("Top", 0.37, sy0, sy0), ("Bot", -0.37, sy0, sy_next)):
-                rc = _make_unit_tube_x(col, f"Hero_Mk7_ReeveCable_{i}_{s_tag}", 0.018, 12, mats["arresting_wire_steel"])
+                rc = _make_unit_tube_x(col, f"Hero_Mk7_ReeveCable_{i}_{s_tag}", 0.020, 12, mats["arresting_wire_steel"])
                 reeve_specs.append((rc, ya, yb, C.MK7_Z + dz))
+            if i in (0, 3, 4, 7):
+                rp = _make_unit_tube_x(col, f"VFX_Mk7_ReevePulse_{i}", 0.031, 12, mats["wire_tension_glow"])
+                rp.visible_shadow = False
+                SA.keyframe_visibility(rp, [(1405, 1728)], total_frames=C.TOTAL_FRAMES)
+                reeve_specs.append((rp, sy0, sy0, C.MK7_Z + 0.37))
     arrows = HVFX.build_hydraulic_pressure_arrows(col, mats)
     return {"barrel": barrel, "fluid": fluid, "ram_root": ram_root, "sheaves": sheaves, "reeve_specs": reeve_specs, "arrows": arrows}
 
@@ -242,10 +247,10 @@ def _animate_all(wires: dict[str, Any], mk7: dict[str, Any], vfx: dict[str, Any]
         for ds in wires["drop_sheaves"]:
             ds.rotation_euler = Euler((math.pi * 0.5, rot_y, math.pi * 0.5), "XYZ"); ds.keyframe_insert("rotation_euler", frame=fi)
         if hyd_val is not None:
-            hyd_val.outputs[0].default_value = 0.02 + 0.04 * (C.hydraulic_pressure_psi(ff) / 4200.0)
+            hyd_val.outputs[0].default_value = 1.25 + 2.15 * (C.hydraulic_pressure_psi(ff) / 4200.0)
             hyd_val.outputs[0].keyframe_insert("default_value", frame=fi)
         if pulse_ph is not None and ff >= 1188.0:
-            pulse_ph.outputs[0].default_value = 0.24 * (ff - 1188.0)
+            pulse_ph.outputs[0].default_value = 0.34 * (ff - 1188.0)
             pulse_ph.outputs[0].keyframe_insert("default_value", frame=fi)
 
     HVFX.animate_deck_vfx(vfx, mats)
@@ -257,5 +262,5 @@ def build_hero_mk7_and_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str
     _ = local_roots
     wires, mk7, vfx = _build_wires_and_fairleads(col, mats), _build_mk7_engine(col, mats), HVFX.build_deck_vfx(col, mats)
     _animate_all(wires, mk7, vfx, mats)
-    print(f"[HeroMk7VFX] Wires #1-#4 + overhead deflector routing + glass cutaway Mk 7 + {len(mk7['sheaves'])} sheaves + {len(mk7['arrows'])} micro-chevrons ready.", flush=True)
+    print(f"[HeroMk7VFX] Wires #1-#4 + kinetic tension pulses + CRCV bypass + {len(mk7['sheaves'])} accented sheaves + {len(mk7['arrows'])} chevrons ready.", flush=True)
     return {"wires": wires, "mk7": mk7, "vfx": vfx}

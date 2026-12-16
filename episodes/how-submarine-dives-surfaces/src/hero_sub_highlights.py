@@ -255,15 +255,22 @@ def build_mechanism_highlights(mats: dict[str, Any], col: Any, sub_root: Any, bo
     bp_parent = bow_planes if bow_planes is not None else (bpy.data.objects.get("Sub_Bow_DivingPlanes") or sub_root)
     hl_planes, arrow_hydro, arrow_bow_pitch, hydro_flow = _build_plane_highlight_and_arrows(mats, col, sub_root, bp_parent)
 
-    # 4. HP Manifold slim rim pulse (clean pressurized air jets & foaming craters carry the 3,000 PSI blow diegetically!)
+    # 4. Pulsing cyan-white HP compressed-air manifold, downward feed pipes & flask rings (f=1545..1752)
     bm_f = bmesh.new()
-    bmesh.ops.create_cone(bm_f, cap_ends=True, segments=20, radius1=0.16, radius2=0.16, depth=26.9, matrix=Matrix.Translation((-0.8, -3.05, 0.45)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
+    bmesh.ops.create_cone(bm_f, cap_ends=True, segments=20, radius1=0.19, radius2=0.19, depth=27.0, matrix=Matrix.Translation((-0.8, -3.05, 0.45)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
     for px in (-13.8, -7.2, -0.6, 6.0, 12.6):
-        bmesh.ops.create_cone(bm_f, cap_ends=True, segments=16, radius1=0.12, radius2=0.12, depth=3.54, matrix=Matrix.Translation((px, -3.05, -1.35)))
-    hl_flasks = _make_clean_vfx("VFX_HL_Flasks", bm_f, mats["hl_rim_amber"], col, sub_root)
+        bmesh.ops.create_cone(bm_f, cap_ends=True, segments=16, radius1=0.145, radius2=0.145, depth=3.65, matrix=Matrix.Translation((px, -3.05, -1.35)))
+    for fz, fy in ((2.38, -2.75), (3.24, -2.58)):
+        for fx in (-13.0, -5.8, 1.4, 8.6):
+            for dx in (-0.95, 0.0, 0.95):
+                bmesh.ops.create_cone(bm_f, cap_ends=False, segments=20, radius1=0.40, radius2=0.40, depth=0.16, matrix=Matrix.Translation((fx + dx, fy, fz)) @ Matrix.Rotation(math.pi * 0.5, 4, "Y"))
+    hl_flasks = _make_clean_vfx("VFX_HL_Flasks", bm_f, mats.get("hl_hp_pipe_cyan", mats["hl_cyan_gold"]), col, sub_root)
 
-    arrow_air_blow = _make_clean_vfx("VFX_Arrow_AirBlow", bmesh.new(), mats["hl_arrow_orange"], col, sub_root)
-    arrow_air_blow.hide_render = arrow_air_blow.hide_viewport = True
+    # Sleek translucent cyan-white downward high-pressure air arrows pulsing water out bottom ports (f=1650..1750)
+    bm_ab = bmesh.new(); uv_ab = bm_ab.loops.layers.uv.new("UVMap")
+    for idx, px in enumerate((-13.5, -9.2, -5.0, -0.8, 3.4, 7.6)):
+        _add_flow_ribbon_chevron(bm_ab, uv_ab, (px, -4.08, 2.15), (0.0, 0.0, -1.0), length=4.65, width=0.18, chev_span=0.38, chev_len=0.52, curve_x=0.10 * (1 if idx % 2 == 0 else -1), n_chevrons=2, cross=False)
+    arrow_air_blow = _make_clean_vfx("VFX_Arrow_AirBlow", bm_ab, mats.get("hl_arrow_hp_air", mats["hl_arrow_cyan"]), col, sub_root)
 
     return {
         "hl_vents": hl_vents, "arrow_air_out": arrow_air_out,
@@ -275,23 +282,21 @@ def build_mechanism_highlights(mats: dict[str, Any], col: Any, sub_root: Any, bo
 
 def animate_mechanism_highlights(vfx: dict[str, Any], kfs: list[int]) -> None:
     """Keyframe visibility, water-level meniscus tracking & sleek directional flow ribbons synced to C.EV."""
-    # Keep locked neon meniscus on B1/B2/B3 (f=149..1044) & pre-blow (1510..1647); swap cleanly to frothy churn on 1648..1752!
     SA.keyframe_visibility(vfx["meniscus"], ((149, 1044), (1510, 1647)), C.TOTAL_FRAMES)
     if vfx.get("water_churn") is not None:
         SA.keyframe_visibility(vfx["water_churn"], ((1648, 1752),), C.TOTAL_FRAMES)
     for key, wins in (
         ("buoy_arrows", ((185, 480),)),
-        ("hl_vents", ((476, 785),)), ("arrow_air_out", ((492, 788),)),
+        ("hl_vents", ((476, 785), (1540, 1625))), ("arrow_air_out", ((492, 788),)),
         ("hl_grates", ((818, 1028),)), ("arrow_sea_in", ((820, 1028),)),
         ("hl_planes", ((1295, 1480),)), ("arrow_hydro", ((1308, 1478),)),
         ("arrow_bow_pitch", ((1308, 1478),)), ("hydro_flow", ((1308, 1478),)),
-        ("hl_flasks", ((1545, 1752),)),
+        ("hl_flasks", ((1545, 1752),)), ("arrow_air_blow", ((1650, 1750),)),
     ):
         SA.keyframe_visibility(vfx[key], wins, C.TOTAL_FRAMES)
-    vfx["arrow_air_blow"].hide_render = vfx["arrow_air_blow"].hide_viewport = True
 
     men, churn, b_arr = vfx["meniscus"], vfx.get("water_churn"), vfx["buoy_arrows"]
-    a_out, a_in, a_hyd, a_bp = vfx["arrow_air_out"], vfx["arrow_sea_in"], vfx["arrow_hydro"], vfx["arrow_bow_pitch"]
+    a_out, a_in, a_hyd, a_bp, a_bl = vfx["arrow_air_out"], vfx["arrow_sea_in"], vfx["arrow_hydro"], vfx["arrow_bow_pitch"], vfx["arrow_air_blow"]
     for f in kfs:
         ff = float(f)
         fill = C.ballast_water_fill(ff)
@@ -315,7 +320,10 @@ def animate_mechanism_highlights(vfx: dict[str, Any], kfs: list[int]) -> None:
         a_in.location = Vector((0.0, 0.0, 1.75 * u_in))
         a_in.keyframe_insert("location", frame=f)
 
-        # Streamlines travel aft (-X) and UPWARD (+Z) smoothly above/around the tilted hydroplane!
+        u_bl = ((ff - 1650.0) % 34.0) / 34.0
+        a_bl.location = Vector((0.0, 0.0, -1.65 * u_bl))
+        a_bl.keyframe_insert("location", frame=f)
+
         u_hy = ((ff - 1308.0) % 44.0) / 44.0
         a_hyd.location = Vector((-0.45 * u_hy, 0.0, +0.26 * u_hy))
         a_hyd.keyframe_insert("location", frame=f)

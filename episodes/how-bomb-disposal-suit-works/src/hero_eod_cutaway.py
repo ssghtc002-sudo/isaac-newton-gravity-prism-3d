@@ -215,6 +215,13 @@ def build_chest_plate_and_cutaway(col: Any, parent: Any, mats: dict[str, Any], z
     bmesh.ops.recalc_face_normals(bm_cav, faces=list(bm_cav.faces))
     cavity_obj = BV.mesh_from_bm(col, "EOD_Cutaway_Cavity_Liner", bm_cav, [mats["cutaway_cavity"]], plate_root)
 
+    # Recessed high-density blast-impulse damping foam layer behind deepest Kevlar ply (x=-0.050..-0.036, zero Kevlar clip!)
+    bm_fm = bmesh.new()
+    bmesh.ops.create_cube(bm_fm, size=1.0, matrix=Matrix.Translation((-0.056, 0.0, -0.028)) @ Matrix.Diagonal((0.012, 0.166, 0.144, 1.0)))
+    bmesh.ops.bevel(bm_fm, geom=list(bm_fm.edges), offset=0.0014, segments=2, affect="EDGES", clamp_overlap=True)
+    bmesh.ops.recalc_face_normals(bm_fm, faces=list(bm_fm.faces))
+    foam_obj = BV.mesh_from_bm(col, "EOD_Cutaway_BlastFoam", bm_fm, [mats["blast_foam"]], plate_root, smooth=False)
+
     # Slim perimeter Nomex & ceramic lips leaving a wide 0.077 x 0.065 aperture exposing ALL 7 stepped golden Kevlar plies!
     tier1_nomex = BV.mesh_from_bm(col, "EOD_Cutaway_Tier1_Nomex", make_hollow_frame_bm(0.0115, 0.0156, 0.082, -0.098, 0.042, 0.087, -0.103, 0.047, 0.0009, 2), [mats["nomex_olive"]], plate_root, smooth=False)
     tier2_cer = BV.mesh_from_bm(col, "EOD_Cutaway_Tier2_Ceramic", make_hollow_frame_bm(0.0086, 0.0112, 0.077, -0.093, 0.037, 0.082, -0.098, 0.042, 0.0008, 2), [mats["ceramic_chest_plate"]], plate_root, smooth=False)
@@ -239,8 +246,8 @@ def build_chest_plate_and_cutaway(col: Any, parent: Any, mats: dict[str, Any], z
     fibers, kev_rings = _build_frayed_kevlar_and_rings(col, plate_root, mats)
     scorch_objs = HP.build_battle_damage_scorch(col, plate_root, mats)
     return {
-        "root": plate_root, "shroud": shroud_obj, "plate": plate_obj, "cavity": cavity_obj, "bolts": bolts_obj,
-        "brand": brand_obj, "frame": frame_obj, "tier1": tier1_nomex, "tier2": tier2_cer,
+        "root": plate_root, "shroud": shroud_obj, "plate": plate_obj, "cavity": cavity_obj, "blast_foam": foam_obj,
+        "bolts": bolts_obj, "brand": brand_obj, "frame": frame_obj, "tier1": tier1_nomex, "tier2": tier2_cer,
         "fibers": fibers, "kevlar_rings": kev_rings, "scorch": scorch_objs[0], "scorch_objs": scorch_objs,
         "kevlar_plies": [_build_stepped_kevlar_ply(col, plate_root, mats, p_idx) for p_idx in range(7)],
         "flap": _build_solid_cnc_cover_hatch(col, plate_root, mats), **HP.build_hex_ceramic_strike_plate(col, plate_root, mats),

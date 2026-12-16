@@ -180,22 +180,21 @@ def _build_flow_jets(mats: dict[str, Any], col: Any, sub_root: Any) -> dict[str,
     foam_mats = [mats["air_bubble_foam"], mats["spray_bubble"]]
     sea_mats = [mats["seawater_jet"], mats["spray_bubble"]]
     for i, (vx, (hs, rs, ln, crl, ph)) in enumerate(zip(VENT_POS_XS, vent_vars)):
-        # 1. Towering varied-height wispy dorsal air plumes erupting into upper sky (LOCKED for f=0720!)
+        # 1. Graceful feathered translucent dorsal air-mist plumes + dense shimmering spray bubble streams (ZERO cotton-balls!)
         bm_ae = bmesh.new(); uv_ae = bm_ae.loops.layers.uv.new("UVMap")
-        _add_fluted_cone(bm_ae, uv_ae, 0.64 * rs, 1.78 * rs, 1.45, segs=32, rings=14, amp=0.34, z_dir=1.0, phase=ph + 0.5, lean=(ln[0] * 0.14, -0.08), curl=0.18, z_off=-0.10)
-        _add_fluted_cone(bm_ae, uv_ae, 0.96 * rs, 2.35 * rs, 0.62, segs=32, rings=8, amp=0.26, z_dir=1.0, phase=ph + 2.2, lean=(0.0, 0.0), curl=0.08, z_off=-0.18)
-        _add_fluted_cone(bm_ae, uv_ae, 0.38 * rs, 1.52 * rs, 9.6 * hs, segs=32, rings=26, amp=0.32, z_dir=1.0, phase=ph, lean=ln, curl=crl * 0.92)
-        _add_wispy_ribbons(bm_ae, uv_ae, 10.0 * hs, 0.46 * rs, 2.20 * rs, 1.0, ln, crl * 1.15, ph, n_ribbons=7, w_scale=0.34)
-        _add_rising_micro_bubbles(bm_ae, uv_ae, 58, 10.4 * hs, 0.42 * rs, 2.30 * rs, 1.0, ln, ph, 0.018, 0.088, stretch=(0.60, 0.60, 2.10), size_pow=2.4)
+        _add_fluted_cone(bm_ae, uv_ae, 0.36 * rs, 1.05 * rs, 1.65, segs=32, rings=14, amp=0.36, z_dir=1.0, phase=ph + 0.5, lean=(ln[0] * 0.16, -0.06), curl=0.18, z_off=-0.08)
+        _add_fluted_cone(bm_ae, uv_ae, 0.24 * rs, 1.08 * rs, 9.2 * hs, segs=32, rings=26, amp=0.38, z_dir=1.0, phase=ph, lean=ln, curl=crl * 0.96)
+        _add_wispy_ribbons(bm_ae, uv_ae, 9.6 * hs, 0.30 * rs, 1.48 * rs, 1.0, ln, crl * 1.15, ph, n_ribbons=5, w_scale=0.26)
+        _add_rising_micro_bubbles(bm_ae, uv_ae, 240, 10.6 * hs, 0.28 * rs, 1.85 * rs, 1.0, ln, ph, 0.012, 0.072, stretch=(0.68, 0.68, 2.25), core_pow=0.92, size_pow=2.1)
         ae = BR.make_vfx_obj(f"VFX_AirErupt_{i}", bm_ae, foam_mats, col, sub_root)
         ae.location = Vector((vx, -2.45, 5.10)); air_erupts.append(ae)
 
-        # 2. Tapered swirling turbulent seawater inflow vortex streams (LOCKED for f=0940!)
+        # 2. Tapered swirling turbulent cyan seawater inflow vortex + shimmering bubble streams
         bm_si = bmesh.new(); uv_si = bm_si.loops.layers.uv.new("UVMap")
         h_in = 5.5 * max(0.88, hs)
-        _add_vortex_funnel(bm_si, uv_si, 0.96 * rs, 0.34 * rs, 0.62 * rs, h_in, segs=28, rings=20, twist=3.4 * (1.0 if i % 2 == 0 else -1.0), z_dir=1.0, phase=ph + 2.1, lean=(ln[0] * 0.14, 0.14), curl=0.26)
-        _add_wispy_ribbons(bm_si, uv_si, h_in * 0.96, 0.72 * rs, 0.56 * rs, 1.0, (ln[0] * 0.14, 0.12), 0.28, ph + 1.4, n_ribbons=5, w_scale=0.20)
-        _add_rising_micro_bubbles(bm_si, uv_si, 165, h_in * 1.04, 0.88 * rs, 0.72 * rs, 1.0, (ln[0] * 0.16, 0.12), ph + 2.1, 0.014, 0.125, stretch=(0.86, 0.86, 1.38), core_pow=1.40, size_pow=2.6)
+        _add_vortex_funnel(bm_si, uv_si, 0.88 * rs, 0.30 * rs, 0.56 * rs, h_in, segs=28, rings=20, twist=3.4 * (1.0 if i % 2 == 0 else -1.0), z_dir=1.0, phase=ph + 2.1, lean=(ln[0] * 0.14, 0.14), curl=0.26)
+        _add_wispy_ribbons(bm_si, uv_si, h_in * 0.96, 0.64 * rs, 0.50 * rs, 1.0, (ln[0] * 0.14, 0.12), 0.28, ph + 1.4, n_ribbons=5, w_scale=0.18)
+        _add_rising_micro_bubbles(bm_si, uv_si, 210, h_in * 1.04, 0.84 * rs, 0.68 * rs, 1.0, (ln[0] * 0.16, 0.12), ph + 2.1, 0.014, 0.115, stretch=(0.86, 0.86, 1.45), core_pow=1.35, size_pow=2.4)
         si = BR.make_vfx_obj(f"VFX_SeaInflow_{i}", bm_si, sea_mats, col, sub_root)
         si.location = Vector((vx, -3.25, -5.45)); sea_inflows.append(si)
 

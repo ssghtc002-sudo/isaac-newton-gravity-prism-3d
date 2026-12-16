@@ -193,16 +193,16 @@ def _build_stress_cone(cone_root: Any) -> bpy.types.Material:
 
 
 def _build_shard_sparkle() -> bpy.types.Material:
-    """Faceted crystalline emerald-white glass shards w/ crisp optical refraction."""
+    """Faceted crystalline sapphire-ice glass shards w/ crisp optical refraction."""
     mat, nt, out = new_mat("Mat_BG_Shard_Sparkle", principled=False)
     geom, lp, fr = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeFresnel")
     fr.inputs["IOR"].default_value = 1.54
     bevel = map_range(nt, geom.outputs["Pointiness"], 0.506, 0.558, 0.0, 1.0, "SMOOTHSTEP")
     tr, gl, gs = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeBsdfGlass"), nt.nodes.new("ShaderNodeBsdfGlossy")
-    tr.inputs["Color"].default_value = (0.86, 0.98, 0.96, 1.0)
-    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (0.88, 0.99, 0.96, 1.0), 0.025, 1.54
-    gs.inputs["Roughness"].default_value = 0.020
-    nt.links.new(mix_n(nt, "RGBA", bevel, (0.90, 0.99, 0.98, 1.0), (1.00, 1.00, 1.00, 1.0)), gs.inputs["Color"])
+    tr.inputs["Color"].default_value = (0.76, 0.93, 1.00, 1.0)
+    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (0.74, 0.94, 1.00, 1.0), 0.022, 1.54
+    gs.inputs["Roughness"].default_value = 0.018
+    nt.links.new(mix_n(nt, "RGBA", bevel, (0.80, 0.95, 1.00, 1.0), (1.00, 1.00, 1.00, 1.0)), gs.inputs["Color"])
     opt = _link_mix(nt, math_n(nt, "MULTIPLY", math_n(nt, "LESS_THAN", lp.outputs["Transmission Depth"], 2.5), 0.35, True), gs.outputs["BSDF"], gl.outputs["BSDF"])
     front = _link_mix(nt, map_range(nt, math_n(nt, "MAXIMUM", fr.outputs["Fac"], math_n(nt, "MULTIPLY", bevel, 0.65, True), True), 0.0, 1.0, 0.36, 0.92, "LINEAR"), tr.outputs["BSDF"], opt)
     side = _link_mix(nt, math_n(nt, "MULTIPLY", geom.outputs["Backfacing"], 0.78, True), front, tr.outputs["BSDF"])

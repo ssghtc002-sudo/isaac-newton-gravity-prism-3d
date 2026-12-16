@@ -1,33 +1,31 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-13 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-16 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Strict `10/10` Standard) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
 **Live 720p24 Direct HTTPS Video Portal (`HTTP/2 206`, `$0` idle):** https://kismisseo--studio-s2-videos-web.us-east.modal.run/
 
 ---
 
-## 1. Visual Progress Bars (25/25 Season-2 V2 QA 100% APPROVED!)
+## 1. Visual Progress Bars (S2-11..S2-20 Upgraded to Strict `10/10` + Voiceover-First Audio!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
-Season-2 V1 Baseline (30 Eps)   [########################] 30/30 (100.0%)  All 30 built & V1 delivered
-Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations!
+Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
+Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Upgraded to STRICT 10/10 FHD QA + VO-First Mix!
+Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations, -14.0 LUFS!
 Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30/30 | <=350L=30/30 | VF=30/30 | AUD=30/30
-Season-2 V2 >=9.5/10 QA Gate    [########################] 25/25 (100.0%)  ALL 25 Modal-QA eps APPROVED >=9.5/10!
-Season-2 V2 720p24 Master MP4s  [########################] 25/25 (100.0%)  ALL 25 LIVE on Portal (HTTP/2 206, $0 idle)!
 ```
 
 ### Completed Milestones
-- **25 / 25 (100%) Season-2 V2 Episodes Approved (`>= 9.5/10`)** by strict `zackd-qa-director` (0 P0, 0 P1, 0 distracting P2) and pushed to `origin/main`.
-- **25 / 25 (100%) Master `720×1280 @ 24fps` MP4s Delivered & Verified (`HTTP/2 206`)**: `14 spp` OPTIX + OIDN GPU denoiser, burned `subtitles.ass`, `320k AAC` Real-Foley `-14.0 LUFS` audio — ALL 25 live on `studio-cc0-volume/renders_720p24/` with `0` running GPU containers (`$0` idle).
-- **30 / 30 (100%) Season-2 Local 5-Gate & Real-Foley Ready**: `compileall`, `<= 350L/file`, `verify_framing`, `audit_animation_scene (0 FAIL)`, `audit_sfx_script (0 synth violations, -14.0 LUFS)`.
-- **Zero-Idle Direct HTTPS MP4 Portal (`scripts/modal_mp4_server.py`)**: Deployed on Modal (`studio-s2-videos`), serving `studio-cc0-volume/renders_720p24/` with `HTTP/2 206` byte-range streaming (`scaledown_window=15`, `$0` idle).
+- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) Upgraded to Strict `10/10` FHD GPU QA (`1080×1920, 20 spp`)**: Every director note resolved — distinct sapphire-blue vs amber-gold glass layers (`S2-11`), photoreal eye/ear cutaway (`S2-12`), sunlit firing-wire pulse + tightened final line + tactical character action (`S2-13`), dynamic bronze/oak cannon + organic blast (`S2-14`), illuminated turquoise ocean + translucent bubbles (`S2-15`), sleek US Navy grey F/A-18 + high-speed steam catapult (`S2-16`) & MK-7 hydraulic arrestor bay (`S2-17`), Med-Eng EOD-9 suit + X-ray skeleton/lungs (`S2-18`), smooth non-stop M203 high-low motion (`S2-19`), and sunlit crossbow apple-on-head aar-paar pierce with expressive volunteer emotions (`S2-20`). **Awaiting user sign-off on 720p24 vs Native 4K60 render!**
+- **Global Voiceover-First Broadcast Mix (`src/studio_sfx_engine.py`)**: Upgraded `master_zackd_mix` to `-7.5..-8.0 dB` speech sidechain SFX ducking + dynamic `280–3400 Hz` speech vocal-pocket carve + automatic `+6.5 dB` VO-over-SFX SNR protection (`-14.00 / -13.99 LUFS`, `TP <= -2.67 dBFS`, `0` synth violations across all 10 episodes).
+- **Strict `10/10` Studio Standard Locked**: Updated `AGENTS.md` and `.agents/agents/zackd-qa-director/agent.md` from `>= 9.5/10` to strict **`10/10`**.
 
 ---
 
 ## 2. Season-1 Native 4K (10 Gun Shorts) — S3 Inventory
 
-> **AWS Key Note:** Older presigned URLs expired after IAM rotation. All 4K MP4s remain safe in `s3://sagemaker-ap-southeast-2-444127970371` (`ap-southeast-2`). Run `python3 scripts/presign_s3_renders.py` with fresh AWS keys for 7-day links.
+> **AWS Key Note:** All 4K MP4s remain safe in `s3://sagemaker-ap-southeast-2-444127970371` (`ap-southeast-2`). Run `python3 scripts/presign_s3_renders.py` for fresh 7-day links.
 
 | # | Episode | Status | Size | S3 Object Key (`s3://sagemaker-ap-southeast-2-444127970371/...`) |
 |---|---|---|---|---|
@@ -48,7 +46,7 @@ Season-2 V2 720p24 Master MP4s  [########################] 25/25 (100.0%)  ALL 2
 
 *Direct MP4 URL pattern: `https://kismisseo--studio-s2-videos-web.us-east.modal.run/v/<Ep>_<Slug>_720p24.mp4`*
 
-| Ep | Slug | Builder Module | QA Score | 720p24 Render Status |
+| Ep | Slug | Builder Module | QA Score | Render Status |
 |---|---|---|---|---|
 | **S2-01** | `how-pistol-works` | `build_pistol_scene` | **9.65/10 (V3.2)** ✅ | ✅ **4K60 READY (`173.5 MB`, S3)** |
 | **S2-02** | `how-bullet-works` | `build_bullet_scene` | **9.6/10 (VO-Fix)** ✅ | ✅ **4K60 READY (`138.1 MB`, S3)** |
@@ -60,16 +58,16 @@ Season-2 V2 720p24 Master MP4s  [########################] 25/25 (100.0%)  ALL 2
 | **S2-08** | `how-torpedo-sinks-ship` | `build_torpedo_scene` | **9.6/10 (VO-Fix)** ✅ | ✅ **4K60 READY (`151.3 MB`, S3)** |
 | **S2-09** | `how-flamethrower-works` | `build_flamethrower_scene` | **9.6/10** ✅ | ✅ **4K60 READY (`214.3 MB`, S3)** |
 | **S2-10** | `how-taser-freezes-body` | `build_taser_scene` | **9.6/10 (V8)** ✅ | ✅ **4K60 READY (`392.1 MB`, S3)** |
-| **S2-11** | `how-bulletproof-glass-works` | `build_glass_scene` | **9.7/10** ✅ | ✅ LIVE (`13.1 MB`) |
-| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **9.6/10 (V2.12)** ✅ | ✅ LIVE (`17.8 MB`) |
-| **S2-13** | `how-claymore-mine-works` | `build_claymore_scene` | **9.6/10** ✅ | ✅ LIVE (`39.2 MB`) |
-| **S2-14** | `how-old-war-cannon-works` | `build_cannon_scene` | **9.6/10** ✅ | ✅ LIVE (`14.5 MB`) |
-| **S2-15** | `how-submarine-dives-surfaces` | `build_submarine_scene` | **9.6/10** ✅ | ✅ LIVE (`21.9 MB`) |
-| **S2-16** | `how-fighter-jet-launches-ship` | `build_catapult_scene` | **9.55/10** ✅ | ✅ LIVE (`25.6 MB`) |
-| **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **9.6/10** ✅ | ✅ LIVE (`19.7 MB`) |
-| **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **9.6/10 (V2.11)** ✅ | ✅ LIVE (`30.8 MB`) |
-| **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **9.55/10** ✅ | ✅ LIVE (`19.2 MB`) |
-| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **9.6/10 (V2.17)** ✅ | ✅ LIVE (`22.8 MB`) |
+| **S2-11** | `how-bulletproof-glass-works` | `build_glass_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-13** | `how-claymore-mine-works` | `build_claymore_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-14** | `how-old-war-cannon-works` | `build_cannon_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-15** | `how-submarine-dives-surfaces` | `build_sub_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-16** | `how-fighter-jet-launches-ship` | `build_catapult_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V14)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
 | **S2-21** | `how-molotov-cocktail-explodes` | `build_molotov_scene` | **9.6/10** ✅ | ✅ LIVE (`21.0 MB`) |
 | **S2-22** | `how-c4-explosive-works` | `build_c4_scene` | **9.7/10** ✅ | ✅ LIVE (`12.6 MB`) |
 | **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **9.6/10** ✅ | ✅ LIVE (`49.6 MB`) |

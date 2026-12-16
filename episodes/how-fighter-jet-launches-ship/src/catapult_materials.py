@@ -88,39 +88,37 @@ def _build_solid_pbr(
         MV.set_bsdf(bsdf, ((("Coat Roughness", "Clearcoat Roughness"), 0.07),))
         spec_lvl = 0.62
     elif aero_panel:
-        # Weathered US Navy low-vis TPS aerospace skin: 3-axis recessed panel seams + rivet bump + corrosion touch-ups + airflow oil grime
-        pvec, svec = MV.obj_vec(nt, coord_obj, (0.52, 0.52, 0.52)), MV.obj_vec(nt, coord_obj, (0.20, 2.10, 2.10))
+        # Clean US Navy F/A-18E matte tactical ghost-grey TPS skin: recessed panel seams, crisp rivets & subtle clean airflow streaks
+        pvec, svec = MV.obj_vec(nt, coord_obj, (0.48, 0.48, 0.48)), MV.obj_vec(nt, coord_obj, (0.22, 2.20, 2.20))
         sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MV.obj_vec(nt, coord_obj), sep.inputs["Vector"])
-        sx = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["X"], v1=2.45))), 0.0, 0.048, 1.0, 0.0, "SMOOTHSTEP")
-        sy = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["Y"], v1=2.15))), 0.0, 0.044, 1.0, 0.0, "SMOOTHSTEP")
-        sz = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["Z"], v1=2.80))), 0.0, 0.042, 0.85, 0.0, "SMOOTHSTEP")
+        sx = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["X"], v1=2.45))), 0.0, 0.044, 1.0, 0.0, "SMOOTHSTEP")
+        sy = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["Y"], v1=2.15))), 0.0, 0.040, 1.0, 0.0, "SMOOTHSTEP")
+        sz = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["Z"], v1=2.80))), 0.0, 0.038, 0.82, 0.0, "SMOOTHSTEP")
         seam_raw = MV.math_n(nt, "MAXIMUM", MV.math_n(nt, "MAXIMUM", sx, sy, clamp=True), sz, clamp=True)
-        seam = MV.math_n(nt, "MULTIPLY", seam_raw, v1=0.56, clamp=True)
-        vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 32.0
+        seam = MV.math_n(nt, "MULTIPLY", seam_raw, v1=0.42, clamp=True)
+        vor = nt.nodes.new("ShaderNodeTexVoronoi"); vor.inputs["Scale"].default_value = 34.0
         nt.links.new(MV.obj_vec(nt, coord_obj), vor.inputs["Vector"])
-        rivet = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, vor.outputs["Distance"], 0.0, 0.24, 0.35, 0.0, "SMOOTHSTEP"), seam_raw, clamp=True)
-        patch = MV.map_range(nt, MV.domain_warp_noise(nt, pvec, 0.85, 0.42, 1.85, detail=5.5, rough=0.60), 0.26, 0.74, 0.0, 1.0, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", 0.58, fb, (0.88, 0.90, 0.93, 1.0), a_sock=col_s, b_sock=MV.mix_n(nt, "RGBA", patch, (0.72, 0.76, 0.82, 1.0), (1.03, 1.04, 1.06, 1.0)))
+        rivet = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, vor.outputs["Distance"], 0.0, 0.22, 0.34, 0.0, "SMOOTHSTEP"), seam_raw, clamp=True)
+        patch = MV.map_range(nt, MV.domain_warp_noise(nt, pvec, 0.80, 0.32, 1.65, detail=4.5, rough=0.55), 0.28, 0.72, 0.0, 1.0, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", 0.36, fb, (0.94, 0.96, 0.98, 1.0), a_sock=col_s, b_sock=MV.mix_n(nt, "RGBA", patch, (0.87, 0.90, 0.94, 1.0), (1.03, 1.04, 1.06, 1.0)))
         col_s.node.blend_type = "MULTIPLY"
-        streak = MV.map_range(nt, MV.domain_warp_noise(nt, svec, 1.15, 0.38, 3.8, detail=5.5, rough=0.62), 0.40, 0.78, 0.0, 0.44, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", streak, fb, (0.06, 0.07, 0.085, 1.0), a_sock=col_s)
-        col_s = MV.mix_n(nt, "RGBA", seam, fb, (0.045, 0.052, 0.062, 1.0), a_sock=col_s)
-        MV.add_bump(nt, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ADD", seam, rivet, clamp=True)), bsdf, strength=0.30, distance=0.0018, normal_in=norm_s)
-        gloss_m = MV.map_range(nt, MV.noise(nt, svec, 2.8, detail=5.0, rough=0.55).outputs["Fac"], 0.24, 0.76, 0.0, 1.0, "SMOOTHSTEP")
+        streak = MV.map_range(nt, MV.domain_warp_noise(nt, svec, 1.15, 0.34, 3.6, detail=5.0, rough=0.56), 0.48, 0.84, 0.0, 0.20, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", streak, fb, (0.11, 0.125, 0.145, 1.0), a_sock=col_s)
+        col_s = MV.mix_n(nt, "RGBA", seam, fb, (0.095, 0.11, 0.13, 1.0), a_sock=col_s)
+        MV.add_bump(nt, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "ADD", seam, rivet, clamp=True)), bsdf, strength=0.28, distance=0.0018, normal_in=norm_s)
+        gloss_m = MV.map_range(nt, MV.noise(nt, svec, 2.6, detail=4.5, rough=0.52).outputs["Fac"], 0.24, 0.76, 0.0, 1.0, "SMOOTHSTEP")
         nt.links.new(MV.mix_n(nt, "FLOAT", gloss_m, rough[1], rough[0], a_sock=r_base), bsdf.inputs["Roughness"])
-        MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.20)))
-        spec_lvl = 0.46
+        MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), coat), (("Coat Roughness", "Clearcoat Roughness"), 0.24)))
+        spec_lvl = 0.44
     elif naval_hull:
-        # Weathered US Navy battleship-grey steel hull plating with vertical salt/rust streaks, hull plate seams & exhaust grime!
-        vvec = MV.obj_vec(nt, coord_obj, (0.35, 0.35, 0.10))
-        sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(MV.obj_vec(nt, coord_obj), sep.inputs["Vector"])
-        pz_line = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SINE", MV.math_n(nt, "MULTIPLY", sep.outputs["Z"], v1=1.35))), 0.0, 0.026, 0.32, 0.0, "SMOOTHSTEP")
-        grime = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.4, 0.32, 4.0, detail=6.0, rough=0.62), 0.50, 0.84, 0.0, 0.28, "SMOOTHSTEP")
-        salt = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 2.0, 0.28, 5.4, detail=5.0, rough=0.58), 0.58, 0.88, 0.0, 0.14, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", grime, fb, (0.065, 0.072, 0.082, 1.0), a_sock=col_s)
-        col_s = MV.mix_n(nt, "RGBA", pz_line, fb, (0.08, 0.09, 0.10, 1.0), a_sock=col_s)
-        col_s = MV.mix_n(nt, "RGBA", salt, fb, (0.36, 0.40, 0.44, 1.0), a_sock=col_s)
-        MV.add_bump(nt, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=pz_line), bsdf, strength=0.22, distance=0.0020, normal_in=norm_s)
+        # Clean US Navy Haze Grey (FS 26270) naval steel plating with subtle marine salt weathering (ZERO horizontal stripe bands!)
+        vvec = MV.obj_vec(nt, coord_obj, (0.28, 0.28, 0.14))
+        p_noise = MV.domain_warp_noise(nt, MV.obj_vec(nt, coord_obj, (0.20, 0.20, 0.20)), 0.9, 0.24, 2.2, detail=4.5, rough=0.55)
+        grime = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.2, 0.28, 3.2, detail=5.0, rough=0.58), 0.56, 0.88, 0.0, 0.18, "SMOOTHSTEP")
+        salt = MV.map_range(nt, MV.domain_warp_noise(nt, vvec, 1.8, 0.24, 4.4, detail=4.5, rough=0.55), 0.62, 0.90, 0.0, 0.12, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", grime, fb, (0.14, 0.16, 0.19, 1.0), a_sock=col_s)
+        col_s = MV.mix_n(nt, "RGBA", salt, fb, (0.44, 0.48, 0.53, 1.0), a_sock=col_s)
+        MV.add_bump(nt, p_noise, bsdf, strength=0.14, distance=0.0020, normal_in=norm_s)
         MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), 0.0),))
         spec_lvl = 0.34
     else:
@@ -256,64 +254,53 @@ def _build_ocean_wake_foam() -> bpy.types.Material:
 
 def _build_worklamp_glow() -> bpy.types.Material:
     mat, nt, out = MV.new_mat("Mat_Cat_WorklampGlow")
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.78, 0.50, 1.0), 4.5
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.0, 0.88, 0.72, 1.0), 4.2
     MV.shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
 
 
-def _pulse_material_emission(mat: bpy.types.Material, windows: tuple[tuple[int, int, float], ...]) -> None:
-    bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-    if bsdf is None or "Emission Strength" not in bsdf.inputs: return
-    ec = bsdf.inputs.get("Emission Color") or bsdf.inputs.get("Emission")
-    if ec is not None: ec.default_value = (1.0, 0.62, 0.14, 1.0)
-    es = bsdf.inputs["Emission Strength"]; es.default_value = 0.0; es.keyframe_insert("default_value", frame=1)
-    for f0, f1, peak in windows:
-        for fi, val in ((max(1, f0 - 1), 0.0), ((f0 + f1) // 2, peak), (f1 + 1, 0.0)):
-            es.default_value = float(val); es.keyframe_insert("default_value", frame=fi)
-
-
 # Declarative smooth 2K PBR table: (key, mat_name, scale, primary, fallback, tint, fb, edge, rough, met, bump, aniso, coat, wear, env_coord)
 _SOLID_SPECS: tuple[tuple[Any, ...], ...] = (
-    ("jet_airframe_grey", "Mat_Cat_JetAirframeGrey", 0.36, ("ambientcg", "Metal049A"), ("ambientcg", "MetalPlates013"), (0.31, 0.35, 0.40, 1.0), (0.28, 0.32, 0.37, 1.0), (0.48, 0.52, 0.58, 1.0), (0.34, 0.58), 0.30, 0.12, 0.28, 0.08, 0.24, False),
-    ("jet_wing_panel", "Mat_Cat_JetWingPanel", 0.42, ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal049A"), (0.20, 0.24, 0.29, 1.0), (0.17, 0.21, 0.26, 1.0), (0.38, 0.42, 0.48, 1.0), (0.36, 0.60), 0.28, 0.14, 0.26, 0.08, 0.24, False),
-    ("jet_radome_dark", "Mat_Cat_JetRadomeDark", 0.85, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.17, 0.19, 0.22, 1.0), (0.058, 0.066, 0.078, 1.0), (0.24, 0.26, 0.29, 1.0), (0.42, 0.74), 0.08, 0.20, 0.0, 0.04, 0.20, False),
+    ("jet_airframe_grey", "Mat_Cat_JetAirframeGrey", 0.36, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.40, 0.44, 0.49, 1.0), (0.35, 0.39, 0.44, 1.0), (0.56, 0.60, 0.65, 1.0), (0.40, 0.58), 0.14, 0.10, 0.16, 0.05, 0.18, False),
+    ("jet_wing_panel", "Mat_Cat_JetWingPanel", 0.42, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.30, 0.34, 0.40, 1.0), (0.26, 0.30, 0.36, 1.0), (0.46, 0.50, 0.56, 1.0), (0.42, 0.60), 0.14, 0.12, 0.16, 0.05, 0.18, False),
+    ("jet_radome_dark", "Mat_Cat_JetRadomeDark", 0.85, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.17, 0.19, 0.22, 1.0), (0.075, 0.084, 0.098, 1.0), (0.24, 0.26, 0.29, 1.0), (0.44, 0.72), 0.08, 0.18, 0.0, 0.04, 0.18, False),
     ("jet_nozzle_titanium", "Mat_Cat_JetNozzleTitanium", 1.20, ("ambientcg", "Metal051A"), ("ambientcg", "Metal049A"), (0.26, 0.25, 0.31, 1.0), (0.13, 0.13, 0.16, 1.0), (0.70, 0.64, 0.54, 1.0), (0.16, 0.32), 0.96, 0.24, 0.66, 0.12, 0.28, False),
     ("jet_aft_titanium", "Mat_Cat_JetAftTitanium", 1.05, ("ambientcg", "Metal051A"), ("ambientcg", "Metal009"), (0.16, 0.155, 0.19, 1.0), (0.075, 0.072, 0.090, 1.0), (0.46, 0.42, 0.36, 1.0), (0.20, 0.38), 0.94, 0.26, 0.62, 0.10, 0.32, False),
     ("gear_oleo_chrome", "Mat_Cat_GearOleoChrome", 1.40, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.86, 0.90, 0.94, 1.0), (0.82, 0.86, 0.90, 1.0), (0.96, 0.98, 1.0, 1.0), (0.12, 0.22), 0.98, 0.09, 0.55, 0.08, 0.10, False),
     ("gear_strut_white", "Mat_Cat_GearStrutWhite", 1.10, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.74, 0.75, 0.73, 1.0), (0.70, 0.71, 0.69, 1.0), (0.46, 0.48, 0.50, 1.0), (0.30, 0.48), 0.12, 0.14, 0.12, 0.26, 0.16, False),
-    ("gear_wheel_aluminum", "Mat_Cat_GearWheelAluminum", 1.60, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.14, 0.15, 0.17, 1.0), (0.14, 0.15, 0.17, 1.0), (0.42, 0.44, 0.48, 1.0), (0.28, 0.44), 0.82, 0.18, 0.42, 0.0, 0.22, False),
+    ("gear_wheel_aluminum", "Mat_Cat_GearWheelAluminum", 1.60, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.18, 0.19, 0.22, 1.0), (0.16, 0.18, 0.20, 1.0), (0.44, 0.46, 0.50, 1.0), (0.28, 0.44), 0.82, 0.18, 0.42, 0.0, 0.22, False),
     ("gear_tire_rubber", "Mat_Cat_GearTireRubber", 2.40, ("ambientcg", "Rubber004"), ("ambientcg", "Asphalt033"), (0.12, 0.125, 0.13, 1.0), (0.028, 0.030, 0.032, 1.0), (0.14, 0.14, 0.15, 1.0), (0.72, 0.90), 0.0, 0.34, 0.0, 0.0, 0.14, False),
     ("wheel_well_dark", "Mat_Cat_WheelWellDark", 1.20, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.06, 0.065, 0.075, 1.0), (0.020, 0.022, 0.026, 1.0), (0.12, 0.13, 0.14, 1.0), (0.74, 0.90), 0.35, 0.20, 0.10, 0.0, 0.10, False),
-    ("shuttle_forged_steel", "Mat_Cat_ShuttleForgedSteel", 1.20, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.46, 0.49, 0.54, 1.0), (0.18, 0.20, 0.23, 1.0), (0.84, 0.86, 0.88, 1.0), (0.20, 0.38), 0.94, 0.24, 0.50, 0.06, 0.34, False),
-    ("holdback_steel", "Mat_Cat_HoldbackSteel", 1.60, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.42, 0.45, 0.49, 1.0), (0.38, 0.41, 0.45, 1.0), (0.86, 0.88, 0.90, 1.0), (0.18, 0.32), 0.95, 0.18, 0.54, 0.06, 0.32, False),
-    ("holdback_band_yellow", "Mat_Cat_HoldbackBandYellow", 1.80, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.84, 0.54, 0.03, 1.0), (0.78, 0.50, 0.03, 1.0), (0.72, 0.74, 0.76, 1.0), (0.32, 0.48), 0.22, 0.16, 0.18, 0.22, 0.28, False),
-    ("jbd_baffle_armor", "Mat_Cat_JbdBaffleArmor", 0.42, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.32, 0.36, 0.41, 1.0), (0.16, 0.18, 0.22, 1.0), (0.68, 0.70, 0.74, 1.0), (0.30, 0.54), 0.80, 0.24, 0.38, 0.06, 0.28, False),
-    ("jbd_scorch_steel", "Mat_Cat_JbdScorchSteel", 0.55, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.14, 0.145, 0.155, 1.0), (0.042, 0.045, 0.050, 1.0), (0.22, 0.23, 0.25, 1.0), (0.42, 0.76), 0.64, 0.26, 0.22, 0.04, 0.18, False),
+    ("shuttle_forged_steel", "Mat_Cat_ShuttleForgedSteel", 1.20, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.44, 0.48, 0.54, 1.0), (0.22, 0.25, 0.29, 1.0), (0.84, 0.86, 0.88, 1.0), (0.20, 0.36), 0.92, 0.22, 0.50, 0.06, 0.30, False),
+    ("holdback_steel", "Mat_Cat_HoldbackSteel", 1.60, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.46, 0.49, 0.54, 1.0), (0.40, 0.43, 0.48, 1.0), (0.86, 0.88, 0.90, 1.0), (0.18, 0.32), 0.94, 0.18, 0.54, 0.06, 0.30, False),
+    ("holdback_band_yellow", "Mat_Cat_HoldbackBandYellow", 1.80, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.90, 0.58, 0.03, 1.0), (0.84, 0.54, 0.03, 1.0), (0.76, 0.78, 0.80, 1.0), (0.30, 0.46), 0.22, 0.16, 0.18, 0.22, 0.24, False),
+    ("jbd_baffle_armor", "Mat_Cat_JbdBaffleArmor", 0.36, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.34, 0.38, 0.43, 1.0), (0.22, 0.25, 0.29, 1.0), (0.68, 0.70, 0.74, 1.0), (0.32, 0.52), 0.72, 0.22, 0.34, 0.05, 0.24, False),
+    ("jbd_scorch_steel", "Mat_Cat_JbdScorchSteel", 0.55, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.14, 0.145, 0.155, 1.0), (0.042, 0.045, 0.050, 1.0), (0.22, 0.23, 0.25, 1.0), (0.42, 0.76), 0.64, 0.26, 0.22, 0.04, 0.18, False),
     ("jbd_stripe_hazard", "Mat_Cat_JbdStripeHazard", 0.75, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.86, 0.58, 0.04, 1.0), (0.78, 0.52, 0.04, 1.0), (0.34, 0.36, 0.38, 1.0), (0.46, 0.66), 0.14, 0.18, 0.10, 0.0, 0.24, False),
-    ("cyl_outer_steel", "Mat_Cat_CylOuterSteel", 0.65, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.30, 0.34, 0.39, 1.0), (0.12, 0.14, 0.17, 1.0), (0.76, 0.79, 0.83, 1.0), (0.22, 0.44), 0.92, 0.26, 0.48, 0.08, 0.34, False),
+    ("cyl_outer_steel", "Mat_Cat_CylOuterSteel", 0.65, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.30, 0.34, 0.39, 1.0), (0.14, 0.17, 0.21, 1.0), (0.76, 0.79, 0.83, 1.0), (0.22, 0.42), 0.90, 0.24, 0.48, 0.08, 0.30, False),
     ("cyl_bore_stainless", "Mat_Cat_CylBoreStainless", 1.20, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.76, 0.80, 0.84, 1.0), (0.70, 0.74, 0.78, 1.0), (0.94, 0.96, 0.98, 1.0), (0.13, 0.26), 0.97, 0.14, 0.64, 0.10, 0.18, False),
     ("piston_chrome", "Mat_Cat_PistonChrome", 1.30, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.84, 0.88, 0.92, 1.0), (0.80, 0.84, 0.88, 1.0), (0.96, 0.98, 1.0, 1.0), (0.11, 0.22), 0.99, 0.10, 0.62, 0.16, 0.14, False),
-    ("steam_pipe_insulated", "Mat_Cat_SteamPipeInsulated", 0.75, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.42, 0.44, 0.48, 1.0), (0.13, 0.14, 0.16, 1.0), (0.66, 0.68, 0.72, 1.0), (0.34, 0.54), 0.74, 0.24, 0.26, 0.04, 0.24, False),
-    ("brass_valve", "Mat_Cat_BrassValve", 1.50, ("ambientcg", "Metal051A"), ("ambientcg", "Metal009"), (0.76, 0.56, 0.22, 1.0), (0.58, 0.42, 0.16, 1.0), (0.92, 0.76, 0.42, 1.0), (0.18, 0.34), 0.96, 0.18, 0.52, 0.08, 0.28, False),
-    ("valve_wheel_red", "Mat_Cat_ValveWheelRed", 1.40, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.24, 0.015, 0.010, 1.0), (0.18, 0.012, 0.008, 1.0), (0.36, 0.34, 0.34, 1.0), (0.42, 0.62), 0.28, 0.22, 0.12, 0.08, 0.24, False),
+    ("steam_pipe_insulated", "Mat_Cat_SteamPipeInsulated", 0.75, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.42, 0.44, 0.48, 1.0), (0.15, 0.17, 0.20, 1.0), (0.66, 0.68, 0.72, 1.0), (0.34, 0.54), 0.74, 0.24, 0.26, 0.04, 0.24, False),
+    ("brass_valve", "Mat_Cat_BrassValve", 1.50, ("ambientcg", "Metal051A"), ("ambientcg", "Metal049A"), (0.78, 0.58, 0.22, 1.0), (0.60, 0.44, 0.16, 1.0), (0.92, 0.76, 0.42, 1.0), (0.18, 0.34), 0.96, 0.18, 0.52, 0.08, 0.28, False),
+    ("valve_wheel_red", "Mat_Cat_ValveWheelRed", 1.40, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.28, 0.022, 0.014, 1.0), (0.22, 0.018, 0.012, 1.0), (0.38, 0.34, 0.34, 1.0), (0.40, 0.58), 0.28, 0.20, 0.12, 0.08, 0.22, False),
     ("cutaway_section_steel", "Mat_Cat_CutawaySectionSteel", 2.00, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.26, 0.29, 0.33, 1.0), (0.22, 0.25, 0.29, 1.0), (0.52, 0.56, 0.60, 1.0), (0.26, 0.42), 0.92, 0.16, 0.54, 0.06, 0.18, False),
-    ("brand_subplate_parkerized", "Mat_Cat_BrandSubplateParkerized", 1.80, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.08, 0.09, 0.105, 1.0), (0.028, 0.032, 0.038, 1.0), (0.16, 0.18, 0.20, 1.0), (0.60, 0.78), 0.62, 0.18, 0.14, 0.0, 0.14, False),
+    ("brand_subplate_parkerized", "Mat_Cat_BrandSubplateParkerized", 1.80, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.08, 0.09, 0.105, 1.0), (0.028, 0.032, 0.038, 1.0), (0.16, 0.18, 0.20, 1.0), (0.60, 0.78), 0.62, 0.18, 0.14, 0.0, 0.14, False),
     ("deck_nonskid_box", "Mat_Cat_DeckNonSkidBox", 0.14, ("ambientcg", "Asphalt033"), ("polyhaven", "asphalt_pit_lane"), (0.30, 0.32, 0.35, 1.0), (0.048, 0.052, 0.058, 1.0), (0.16, 0.17, 0.19, 1.0), (0.82, 0.92), 0.03, 0.44, 0.0, 0.0, 0.14, True),
-    ("deck_stripe_white", "Mat_Cat_DeckStripeWhite", 0.45, ("ambientcg", "Asphalt033"), None, (0.84, 0.85, 0.86, 1.0), (0.72, 0.74, 0.76, 1.0), (0.45, 0.46, 0.48, 1.0), (0.76, 0.90), 0.02, 0.26, 0.0, 0.0, 0.18, True),
-    ("deck_stripe_yellow", "Mat_Cat_DeckStripeYellow", 0.45, ("ambientcg", "Asphalt033"), None, (0.90, 0.64, 0.06, 1.0), (0.76, 0.52, 0.05, 1.0), (0.44, 0.36, 0.14, 1.0), (0.76, 0.90), 0.02, 0.26, 0.0, 0.0, 0.18, True),
+    ("deck_stripe_white", "Mat_Cat_DeckStripeWhite", 0.45, ("ambientcg", "Asphalt033"), None, (0.86, 0.88, 0.90, 1.0), (0.76, 0.78, 0.80, 1.0), (0.45, 0.46, 0.48, 1.0), (0.76, 0.90), 0.02, 0.26, 0.0, 0.0, 0.18, True),
+    ("deck_stripe_yellow", "Mat_Cat_DeckStripeYellow", 0.45, ("ambientcg", "Asphalt033"), None, (0.92, 0.66, 0.06, 1.0), (0.78, 0.54, 0.05, 1.0), (0.44, 0.36, 0.14, 1.0), (0.76, 0.90), 0.02, 0.26, 0.0, 0.0, 0.18, True),
     ("deck_stripe_red", "Mat_Cat_DeckStripeRed", 0.45, ("ambientcg", "Asphalt033"), None, (0.72, 0.09, 0.06, 1.0), (0.52, 0.07, 0.05, 1.0), (0.36, 0.14, 0.12, 1.0), (0.76, 0.90), 0.02, 0.26, 0.0, 0.0, 0.18, True),
-    ("carrier_hull_grey", "Mat_Cat_CarrierHullGrey", 0.42, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.26, 0.30, 0.34, 1.0), (0.20, 0.23, 0.27, 1.0), (0.42, 0.46, 0.50, 1.0), (0.58, 0.76), 0.24, 0.20, 0.12, 0.0, 0.16, False),
+    ("carrier_hull_grey", "Mat_Cat_CarrierHullGrey", 0.22, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.35, 0.39, 0.44, 1.0), (0.30, 0.34, 0.39, 1.0), (0.50, 0.54, 0.58, 1.0), (0.52, 0.68), 0.16, 0.16, 0.10, 0.0, 0.14, False),
     ("carrier_hull_red", "Mat_Cat_CarrierHullRed", 0.30, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.30, 0.065, 0.048, 1.0), (0.26, 0.052, 0.038, 1.0), (0.38, 0.16, 0.13, 1.0), (0.56, 0.76), 0.16, 0.20, 0.10, 0.0, 0.16, False),
-    ("island_radar_panel", "Mat_Cat_IslandRadarPanel", 0.55, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.20, 0.23, 0.27, 1.0), (0.16, 0.19, 0.23, 1.0), (0.36, 0.40, 0.45, 1.0), (0.54, 0.72), 0.32, 0.18, 0.12, 0.0, 0.14, False),
-    ("island_window_frame", "Mat_Cat_IslandWindowFrame", 0.80, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.08, 0.09, 0.11, 1.0), (0.028, 0.032, 0.040, 1.0), (0.16, 0.18, 0.20, 1.0), (0.58, 0.76), 0.58, 0.16, 0.10, 0.0, 0.12, False),
-    ("island_spy1_face", "Mat_Cat_IslandSpy1Face", 0.55, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.36, 0.40, 0.45, 1.0), (0.30, 0.34, 0.39, 1.0), (0.48, 0.52, 0.57, 1.0), (0.50, 0.66), 0.20, 0.16, 0.10, 0.0, 0.14, False),
+    ("island_radar_panel", "Mat_Cat_IslandRadarPanel", 0.42, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.26, 0.30, 0.35, 1.0), (0.22, 0.25, 0.30, 1.0), (0.42, 0.46, 0.51, 1.0), (0.52, 0.68), 0.24, 0.16, 0.10, 0.0, 0.14, False),
+    ("island_window_frame", "Mat_Cat_IslandWindowFrame", 0.80, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.09, 0.10, 0.12, 1.0), (0.036, 0.042, 0.050, 1.0), (0.18, 0.20, 0.22, 1.0), (0.56, 0.74), 0.54, 0.16, 0.10, 0.0, 0.12, False),
+    ("island_spy1_face", "Mat_Cat_IslandSpy1Face", 0.45, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.40, 0.44, 0.49, 1.0), (0.34, 0.38, 0.43, 1.0), (0.52, 0.56, 0.61, 1.0), (0.48, 0.64), 0.18, 0.14, 0.10, 0.0, 0.14, False),
     ("satcom_radome_white", "Mat_Cat_SatcomRadomeWhite", 0.60, ("ambientcg", "Metal049A"), None, (0.70, 0.72, 0.74, 1.0), (0.66, 0.68, 0.70, 1.0), (0.80, 0.82, 0.84, 1.0), (0.38, 0.54), 0.04, 0.08, 0.0, 0.12, 0.08, False),
-    ("trough_bulkhead", "Mat_Cat_TroughBulkhead", 0.36, ("ambientcg", "Metal009"), ("ambientcg", "Metal049A"), (0.075, 0.095, 0.125, 1.0), (0.052, 0.068, 0.094, 1.0), (0.24, 0.28, 0.34, 1.0), (0.48, 0.68), 0.68, 0.24, 0.22, 0.0, 0.18, True),
+    ("trough_bulkhead", "Mat_Cat_TroughBulkhead", 0.36, ("ambientcg", "Metal049A"), ("ambientcg", "Metal009"), (0.085, 0.105, 0.135, 1.0), (0.060, 0.078, 0.104, 1.0), (0.26, 0.30, 0.36, 1.0), (0.48, 0.68), 0.64, 0.22, 0.20, 0.0, 0.18, True),
     ("wb_outer_steel", "Mat_Cat_WbOuterSteel", 1.35, ("ambientcg", "Metal049A"), ("ambientcg", "Metal051A"), (0.11, 0.13, 0.16, 1.0), (0.085, 0.10, 0.13, 1.0), (0.34, 0.38, 0.43, 1.0), (0.24, 0.34), 0.90, 0.14, 0.64, 0.04, 0.16, False),
     ("wb_cut_bevel_steel", "Mat_Cat_WbCutBevelSteel", 1.85, ("ambientcg", "Metal049A"), ("ambientcg", "Metal051A"), (0.16, 0.19, 0.23, 1.0), (0.13, 0.16, 0.20, 1.0), (0.44, 0.48, 0.54, 1.0), (0.20, 0.30), 0.92, 0.12, 0.58, 0.06, 0.18, False),
     ("wb_inner_bore", "Mat_Cat_WbInnerBore", 1.40, ("ambientcg", "Metal049A"), ("ambientcg", "Metal051A"), (0.08, 0.16, 0.24, 1.0), (0.06, 0.13, 0.20, 1.0), (0.24, 0.36, 0.46, 1.0), (0.20, 0.30), 0.88, 0.12, 0.60, 0.04, 0.12, False),
 )
-_OIL_SHEEN: dict[str, float] = {"cyl_outer_steel": 0.78, "cyl_bore_stainless": 0.56, "piston_chrome": 0.44, "shuttle_forged_steel": 0.66, "holdback_steel": 0.54, "cutaway_section_steel": 0.42, "jbd_baffle_armor": 0.44, "jet_nozzle_titanium": 0.42, "jet_aft_titanium": 0.52}
+_OIL_SHEEN: dict[str, float] = {"cyl_outer_steel": 0.68, "cyl_bore_stainless": 0.52, "piston_chrome": 0.38, "shuttle_forged_steel": 0.56, "holdback_steel": 0.46, "cutaway_section_steel": 0.38, "jbd_baffle_armor": 0.30, "jet_nozzle_titanium": 0.42, "jet_aft_titanium": 0.48}
 _AERO_PANEL: set[str] = {"jet_airframe_grey", "jet_wing_panel"}
 _NAVAL_HULL: set[str] = {"carrier_hull_grey", "island_radar_panel", "island_spy1_face"}
 
@@ -325,8 +312,7 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         key: _build_solid_pbr(nm, sc, pri, fbk, tint, fb, edg, rgh, met, bmp, aniso, coat, wear, coord_obj=env_r if use_env else None, oil_sheen=_OIL_SHEEN.get(key, 0.0), aero_panel=(key in _AERO_PANEL), naval_hull=(key in _NAVAL_HULL))
         for key, nm, sc, pri, fbk, tint, fb, edg, rgh, met, bmp, aniso, coat, wear, use_env in _SOLID_SPECS
     }
-    _pulse_material_emission(mats["shuttle_forged_steel"], ((182, 236, 0.34),))
-    _pulse_material_emission(mats["holdback_band_yellow"], ((286, 344, 0.26),))
+    MB.apply_mechanism_highlights(mats)
     mats.update({
         "deck_cutface_steel": MB.build_deck_cutface_steel(mats["cutaway_section_steel"]),
         "wb_spear_gunmetal": MB.build_wb_spear_gunmetal(mats["piston_chrome"]),
@@ -340,4 +326,5 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
         "ocean_water_uv": _build_ocean_water_uv(), "ocean_wake_foam": _build_ocean_wake_foam(),
     })
     mats.update(MV.build_vfx_materials(local_roots))
+    mats.update(MB.build_speed_and_mech_mats())
     return mats

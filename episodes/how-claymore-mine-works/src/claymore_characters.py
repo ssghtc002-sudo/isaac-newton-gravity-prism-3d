@@ -91,80 +91,127 @@ def _orient_hand_world(arm: Any, bname: str, y_dir: Vector, palm_dir: Vector, f:
 
 
 def _animate_soldier(actor_root: Any, arm: Any) -> None:
-    """Animate covered kneeling soldier: Beat-1 active M57 top-lever squeeze -> Beat-2/3 duck -> Beat-4 low berm peek."""
-    kfs = (1, 18, 52, 74, 78, 84, 126, 220, 420, 984, 1245, 1370, 1410, 1446, 1460, 1486, 1490, 1495, 1528, 1560)
+    """Beat-1 M57 squeeze -> Beat-2/3 shockwave duck/brace -> Beat-4 badass pop-up, helmet-check, radio-mic & thumbs-up!"""
+    kfs = (
+        1, 18, 52, 74, 78, 84, 126, 220, 420, 984,
+        1245, 1295, 1340, 1375, 1405, 1435, 1460, 1486, 1492, 1505, 1532, 1560,
+    )
     prev_q: dict[str, Any] = {}
     for f in kfs:
         ff = float(f)
         sq = C.clacker_squeeze_progress(ff)
-        duck = C.smoothstep(220.0, 420.0, ff) * (1.0 - C.smoothstep(1375.0, 1440.0, ff))
-        peek = C.smoothstep(1380.0, 1446.0, ff)
-        breath = math.sin(ff * 0.045)
+        duck = C.smoothstep(220.0, 420.0, ff) * (1.0 - C.smoothstep(1340.0, 1405.0, ff))
+        brace = C.smoothstep(1245.0, 1295.0, ff) * (1.0 - C.smoothstep(1340.0, 1385.0, ff))
+        pop = C.smoothstep(1345.0, 1418.0, ff)
+        helm_chk = C.smoothstep(1370.0, 1402.0, ff) * (1.0 - C.smoothstep(1408.0, 1438.0, ff))
+        hero_up = C.smoothstep(1418.0, 1456.0, ff)
+        pump = math.exp(-(((ff - 1505.0) / 14.0) ** 2)) * hero_up
+        nod = math.exp(-(((ff - 1472.0) / 16.0) ** 2)) * hero_up
+        breath = math.sin(ff * 0.048)
 
-        # Deep tactical crouch behind 1.05m berm; Beat-4 peek raises helmet/goggles/face cleanly above sandbags!
-        actor_root.location = Vector((-0.04 * duck + 0.02 * peek, 0.0, -0.34 - 0.24 * duck + 0.10 * peek))
-        actor_root.rotation_euler = Euler((0.0, 0.0, math.radians(82.0 + 6.0 * peek)), "XYZ")
+        # Deep tactical cover behind 1.05m berm -> Beat-4 dynamic rise (+42cm!) proud above sandbags
+        z_root = -0.34 - 0.24 * duck + 0.20 * pop + 0.015 * pump
+        actor_root.location = Vector((-0.05 * duck + 0.06 * pop, -0.02 * pop, z_root))
+        actor_root.rotation_euler = Euler((0.0, 0.0, math.radians(82.0 + 18.0 * pop)), "XYZ")
         actor_root.keyframe_insert("location", frame=f); actor_root.keyframe_insert("rotation_euler", frame=f)
 
-        _rot(arm, "torso", 18.0 + 26.0 * duck + 8.0 * peek, 0.0, 4.0 * peek, f)
-        _rot(arm, "chest", 8.0 + 18.0 * duck + 4.0 * peek + 1.2 * breath, 0.0, -4.0 * peek, f)
-        _rot(arm, "neck", -4.0 + 16.0 * duck - 8.0 * peek, 0.0, -2.0 * peek, f)
-        _rot(arm, "head", 10.0 * (1.0 - duck - peek) + 16.0 * duck - 2.0 * peek, -6.0 * (1.0 - duck - peek), -8.0 * (1.0 - duck - peek) - 4.0 * peek, f)
+        # Expressive torso twist, proud chest lift & confident head turn/nod
+        _rot(arm, "torso", 18.0 + 28.0 * duck - 10.0 * pop, 0.0, 14.0 * pop, f)
+        _rot(arm, "chest", 8.0 + 18.0 * duck - 12.0 * pop + 1.4 * breath, 0.0, -10.0 * pop, f)
+        _rot(arm, "neck", -4.0 + 18.0 * duck - 6.0 * pop + 4.0 * nod, 0.0, -6.0 * pop, f)
+        head_rx = 10.0 * (1.0 - duck - pop) + 20.0 * duck - 4.0 * pop + 7.5 * nod
+        head_ry = -6.0 * (1.0 - duck - pop) + 6.0 * pop
+        head_rz = -8.0 * (1.0 - duck - pop) - 12.0 * pop
+        _rot(arm, "head", head_rx, head_ry, head_rz, f)
 
-        _rot(arm, "thigh_fk.L", -98.0 - 8.0 * duck - 6.0 * peek, 0.0, 10.0, f)
-        _rot(arm, "shin_fk.L", 94.0 + 8.0 * duck + 6.0 * peek, 0.0, 0.0, f)
+        _rot(arm, "thigh_fk.L", -98.0 - 8.0 * duck + 16.0 * pop, 0.0, 10.0, f)
+        _rot(arm, "shin_fk.L", 94.0 + 8.0 * duck - 16.0 * pop, 0.0, 0.0, f)
         _rot(arm, "foot_fk.L", -2.0, 0.0, 0.0, f)
-        _rot(arm, "thigh_fk.R", -4.0 - 10.0 * duck - 8.0 * peek, 0.0, -10.0, f)
-        _rot(arm, "shin_fk.R", 84.0 + 8.0 * duck + 8.0 * peek, 0.0, 0.0, f)
+        _rot(arm, "thigh_fk.R", -4.0 - 10.0 * duck - 4.0 * pop, 0.0, -10.0, f)
+        _rot(arm, "shin_fk.R", 84.0 + 8.0 * duck - 8.0 * pop, 0.0, 0.0, f)
         _rot(arm, "foot_fk.R", -20.0, 0.0, 0.0, f)
-        _rot(arm, "shoulder.R", -6.0 + 2.0 * peek, 0.0, 5.0 - 2.0 * peek, f); _rot(arm, "shoulder.L", -8.0 + 2.0 * peek, 0.0, -5.0 + 2.0 * peek, f)
+        _rot(arm, "shoulder.R", -6.0 - 8.0 * hero_up - 4.0 * helm_chk, 0.0, 5.0 - 6.0 * hero_up, f)
+        _rot(arm, "shoulder.L", -8.0 - 5.0 * pop, 0.0, -5.0 + 4.0 * pop, f)
         bpy.context.view_layer.update()
 
-        # Beat-1: Right hand angled slightly side-3/4 so M57 clacker body & squeezing lever read clearly in 0078
+        # Right arm kinematic chain: Beat-1 clacker -> Beat-4A helmet brace -> Beat-4B helmet-brim check -> Beat-4C victorious THUMBS-UP!
         rh_b1 = Vector((C.CLACKER_POS[0] - 0.056, C.CLACKER_POS[1] + 0.022, C.CLACKER_POS[2] + 0.044 - 0.018 * sq - 0.14 * duck))
-        rh_b4 = Vector((-3.29, -0.25, 1.028))
-        rh_w = rh_b1.lerp(rh_b4, peek)
-        rp_w = Vector((-3.94, -0.40, 0.75 - 0.16 * duck - 0.02 * peek))
+        rh_brace = Vector((-3.58, -0.18, 1.06))
+        rh_helm = Vector((-3.46, -0.16, 1.46))
+        rh_hero = Vector((-3.26, -0.26, 1.24 + 0.045 * pump))
+        rh_w = rh_b1.lerp(rh_brace, brace) if f <= 1345 else rh_brace.lerp(rh_hero, pop).lerp(rh_helm, helm_chk)
+        rp_w = Vector((-3.94, -0.40, 0.75 - 0.16 * duck + 0.22 * pop))
+
+        # Left arm kinematic chain: Beat-1 support -> Beat-4A brace -> Beat-4B/C tactical shoulder radio-mic PTT press!
         lh_b1 = Vector((-3.44, 0.22, 0.94 - 0.14 * duck))
-        lh_b4 = Vector((-3.28, 0.21, 1.024))
-        lh_w = lh_b1.lerp(lh_b4, peek)
-        lp_w = Vector((-3.88, 0.44, 0.74 - 0.16 * duck - 0.02 * peek))
+        lh_brace = Vector((-3.56, 0.16, 1.04))
+        lh_mic = Vector((-3.52, 0.15, 1.27 + 0.01 * breath))
+        lh_w = lh_b1.lerp(lh_brace, brace) if f <= 1345 else lh_brace.lerp(lh_mic, pop)
+        lp_w = Vector((-3.88, 0.44, 0.74 - 0.16 * duck + 0.24 * pop))
         RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.R", "forearm_fk.R", "hand_fk.R", rh_w, rp_w, prev_quats=prev_q, frame=f)
         RIK.solve_two_bone_ik_world(arm, "upper_arm_fk.L", "forearm_fk.L", "hand_fk.L", lh_w, lp_w, prev_quats=prev_q, frame=f)
         bpy.context.view_layer.update()
 
-        # Organic hand orientations: Beat-1 side-3/4 squeeze exposing M57 body & amber lever; Beat-4 hands resting on sandbags
-        r_y = Vector((0.84, -0.46, -0.18 - 0.14 * sq)).lerp(Vector((0.92, 0.18, -0.28)), peek)
-        r_p = Vector((0.18, -0.34, -0.92)).lerp(Vector((0.20, -0.18, -0.96)), peek)
+        # Hand orientations: Beat-1 side-3/4 clacker squeeze -> Beat-4C crisp camera-readable victorious THUMBS-UP & radio-mic press
+        r_y = Vector((0.84, -0.46, -0.18 - 0.14 * sq)).lerp(Vector((0.76, -0.58, 0.28)), pop)
+        r_p = Vector((0.18, -0.34, -0.92)).lerp(Vector((-0.42, -0.88, -0.22)), pop)
         _orient_hand_world(arm, "hand_fk.R", r_y, r_p, f)
-        l_y = Vector((0.84, -0.12, -0.22)).lerp(Vector((0.90, -0.24, -0.32)), peek)
-        l_p = Vector((0.05, 0.15, -0.98)).lerp(Vector((0.16, 0.10, -0.98)), peek)
+        l_y = Vector((0.84, -0.12, -0.22)).lerp(Vector((0.18, -0.82, 0.54)), pop)
+        l_p = Vector((0.05, 0.15, -0.98)).lerp(Vector((-0.82, -0.48, -0.32)), pop)
         _orient_hand_world(arm, "hand_fk.L", l_y, l_p, f)
         for idx_f, fn in enumerate(("f_index", "f_middle", "f_ring", "f_pinky")):
-            k = 1.0 - 0.05 * idx_f
-            spread = (-4.5 + 3.0 * idx_f) * (1.0 - 0.65 * peek)
-            c1 = (32.0 + 20.0 * sq * (1.0 - duck)) * (1.0 - peek) + 46.0 * peek
-            c2 = (44.0 + 22.0 * sq * (1.0 - duck)) * (1.0 - peek) + 58.0 * peek
-            c3 = (28.0 + 14.0 * sq * (1.0 - duck)) * (1.0 - peek) + 36.0 * peek
+            k = 1.0 - 0.04 * idx_f
+            spread = (-4.5 + 3.0 * idx_f) * (1.0 - 0.85 * hero_up)
+            # Tight heroic fist curl on right hand for unmistakable thumbs-up!
+            c1 = (32.0 + 20.0 * sq * (1.0 - duck)) * (1.0 - hero_up) + 78.0 * hero_up
+            c2 = (44.0 + 22.0 * sq * (1.0 - duck)) * (1.0 - hero_up) + 92.0 * hero_up
+            c3 = (28.0 + 14.0 * sq * (1.0 - duck)) * (1.0 - hero_up) + 70.0 * hero_up
             _rot(arm, f"{fn}.01.R", c1 * k, 0.0, spread, f)
             _rot(arm, f"{fn}.02.R", c2 * k, 0.0, 0.0, f)
             _rot(arm, f"{fn}.03.R", c3 * k, 0.0, 0.0, f)
-            _rot(arm, f"{fn}.01.L", 22.0 + 18.0 * peek, 0.0, -2.0 + 1.4 * idx_f, f)
-            _rot(arm, f"{fn}.02.L", 28.0 + 24.0 * peek, 0.0, 0.0, f)
-            _rot(arm, f"{fn}.03.L", 18.0 + 16.0 * peek, 0.0, 0.0, f)
-        _rot(arm, "thumb.01.R", (28.0 + 10.0 * sq) * (1.0 - peek) + 38.0 * peek, 16.0, -24.0, f)
-        _rot(arm, "thumb.02.R", (24.0 + 12.0 * sq) * (1.0 - peek) + 32.0 * peek, 0.0, 0.0, f)
-        _rot(arm, "thumb.01.L", 16.0 + 16.0 * peek, -12.0, 14.0, f)
-        _rot(arm, "thumb.02.L", 14.0 + 14.0 * peek, 0.0, 0.0, f)
+            # Left index finger pressing shoulder radio-mic PTT while other fingers curl cleanly
+            l_c = 18.0 if (idx_f == 0 and pop > 0.5) else (26.0 + 34.0 * pop)
+            _rot(arm, f"{fn}.01.L", l_c, 0.0, -2.0 + 1.4 * idx_f, f)
+            _rot(arm, f"{fn}.02.L", l_c * 1.15, 0.0, 0.0, f)
+            _rot(arm, f"{fn}.03.L", l_c * 0.75, 0.0, 0.0, f)
+        # Right thumb proud straight UP in victorious thumbs-up stance!
+        _rot(arm, "thumb.01.R", (28.0 + 10.0 * sq) * (1.0 - hero_up) - 18.0 * hero_up, 16.0 - 24.0 * hero_up, -24.0 + 18.0 * hero_up, f)
+        _rot(arm, "thumb.02.R", (24.0 + 12.0 * sq) * (1.0 - hero_up) - 8.0 * hero_up, 0.0, 0.0, f)
+        _rot(arm, "thumb.01.L", 16.0 + 20.0 * pop, -12.0, 14.0, f)
+        _rot(arm, "thumb.02.L", 14.0 + 16.0 * pop, 0.0, 0.0, f)
 
-        blink = math.exp(-(((ff - 1490.0) / 3.0) ** 2))
-        _rot(arm, "jaw_master", 0.5 * peek, 0.0, 0.0, f)
-        for s in ("L", "R"):
-            pb_l = arm.pose.bones.get(f"lid.T.{s}.002")
-            if pb_l is not None:
-                pb_l.location = Vector((0.0, 0.0, -0.0085 * blink)); pb_l.keyframe_insert("location", frame=f)
+        # Expressive Rigify facial acting: shockwave squinted eyes (f=1245..1375) -> bright eyes + confident smirk (f=1420..1560)
+        if brace > 0.15:
+            RIK.apply_calibrated_face_preset(arm, "pain_wince", 0.72 * brace, frame=f, rig_type="rigify")
+        elif hero_up > 0.10:
+            RIK.apply_calibrated_face_preset(arm, "smirk", 0.88 * hero_up, frame=f, rig_type="rigify")
+        else:
+            _rot(arm, "jaw_master", 0.4, 0.0, 0.0, f)
+        blink = math.exp(-(((ff - 1492.0) / 3.0) ** 2))
+        if blink > 0.05:
+            for s in ("L", "R"):
+                pb_l = arm.pose.bones.get(f"lid.T.{s}.002")
+                if pb_l is not None:
+                    pb_l.location = Vector((0.0, 0.0, -0.0085 * blink)); pb_l.keyframe_insert("location", frame=f)
 
     _apply_slotted_bezier((actor_root, arm))
+
+
+def _equip_shoulder_radio_mic(arm: Any, col: Any, body_mat: Any) -> Any:
+    """Compact tactical left-shoulder PTT speaker-mic + clip parented to upper chest (`DEF-spine.003`)."""
+    import bmesh  # type: ignore[import-not-found]
+    from mathutils import Matrix  # type: ignore[import-not-found]
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation((0.125, 0.105, 0.145)) @ Matrix.Diagonal((0.044, 0.026, 0.068, 1.0)))
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=12, radius1=0.005, radius2=0.005, depth=0.045, matrix=Matrix.Translation((0.125, 0.100, 0.195)))
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    me = bpy.data.meshes.new("Soldier_ShoulderRadioMic_Mesh"); me.materials.append(body_mat)
+    bm.to_mesh(me); bm.free()
+    obj = bpy.data.objects.new("Soldier_ShoulderRadioMic", me)
+    obj.parent, obj.parent_type, obj.parent_bone = arm, "BONE", "DEF-spine.003"
+    obj.matrix_parent_inverse = Matrix.Identity(4)
+    col.objects.link(obj)
+    return obj
 
 
 def _equip_tactical_goggles(arm: Any, col: Any, frame_mat: Any, strap_mat: Any) -> list[Any]:
@@ -280,8 +327,9 @@ def build_claymore_soldier(col: Any, mats: dict[str, Any], local_roots: dict[str
     gloves = CG.build_fitted_tactical_gloves(body_obj, arm, col, m_glove, m_knuckle)
     helmet = CG.equip_tactical_helmet(arm, col, m_kevlar, m_helm_hw, m_strap)
     goggles = _equip_tactical_goggles(arm, col, m_helm_hw, m_strap)
+    radio_mic = _equip_shoulder_radio_mic(arm, col, m_helm_hw)
     brows = SS.build_soldier_eyebrows(arm, col)
-    garments = [g for g in (undershirt, jacket, pants, boots, gloves, brows, *helmet, *goggles) if g is not None]
+    garments = [g for g in (undershirt, jacket, pants, boots, gloves, brows, radio_mic, *helmet, *goggles) if g is not None]
     meshes.extend(garments)
 
     _animate_soldier(actor_root, arm)

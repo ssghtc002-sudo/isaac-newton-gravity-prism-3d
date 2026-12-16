@@ -103,22 +103,25 @@ def _add_dark_wear(
 
 
 def _build_bronze_cannon() -> bpy.types.Material:
-    """Weathered 1776 patinated cast-bronze 24-pdr barrel: Metal017 2K PBR + sea-salt verdigris cavity patina."""
+    """Weathered 1776 patinated cast-bronze/iron 24-pdr barrel: hammered metal bump, specular rims & verdigris cavities."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Cannon_Bronze_Barrel", principled=True)
     vec = MV.obj_vec(nt, None, (2.2, 2.2, 2.2))
     maps = _fetch_pbr("ambientcg", "Metal017", ("ambientcg", "Metal015"))
     base_s, norm_s = _wire_pbr_core(
-        nt, bsdf, maps, vec, box=True, tint=(0.42, 0.30, 0.15, 1.0),
-        fallback_rgba=(0.22, 0.15, 0.075, 1.0), rough_range=(0.24, 0.46), metallic_val=0.95, norm_str=0.68,
+        nt, bsdf, maps, vec, box=True, tint=(0.48, 0.33, 0.15, 1.0),
+        fallback_rgba=(0.24, 0.16, 0.072, 1.0), rough_range=(0.18, 0.39), metallic_val=0.96, norm_str=0.74,
     )
-    pit = MV.noise(nt, vec, 92.0, detail=8.0, rough=0.68).outputs["Fac"]
-    MV.add_bump(nt, pit, bsdf, 0.15, 0.0006, normal_in=norm_s)
+    vor = nt.nodes.new("ShaderNodeTexVoronoi")
+    vor.feature, vor.inputs["Scale"].default_value = "SMOOTH_F1", 46.0
+    nt.links.new(vec, vor.inputs["Vector"])
+    pit = MV.mix_n(nt, "FLOAT", 0.48, 0.5, 0.5, a_sock=vor.outputs["Distance"], b_sock=MV.noise(nt, vec, 110.0, detail=8.0, rough=0.68).outputs["Fac"])
+    MV.add_bump(nt, pit, bsdf, 0.24, 0.0009, normal_in=norm_s)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.045
-    pat_m = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, ao.outputs["AO"], 0.25, 0.85, 0.65, 0.0, "SMOOTHSTEP"),
-                      MV.map_range(nt, MV.noise(nt, vec, 18.0, detail=6.0, rough=0.62).outputs["Fac"], 0.35, 0.78, 0.0, 0.55, "SMOOTHSTEP"), clamp=True)
-    pat_col = MV.mix_n(nt, "RGBA", pat_m, (0.22, 0.15, 0.075, 1.0), (0.07, 0.15, 0.11, 1.0), a_sock=base_s)
-    _add_dark_wear(nt, bsdf, pat_col, vec, (0.22, 0.15, 0.075, 1.0), (0.58, 0.41, 0.18, 1.0), (0.26, 0.20, 0.11, 1.0), DARK_SHEEN, 0.48)
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.048
+    pat_m = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, ao.outputs["AO"], 0.22, 0.84, 0.70, 0.0, "SMOOTHSTEP"),
+                      MV.map_range(nt, MV.noise(nt, vec, 18.0, detail=6.0, rough=0.62).outputs["Fac"], 0.34, 0.78, 0.0, 0.52, "SMOOTHSTEP"), clamp=True)
+    pat_col = MV.mix_n(nt, "RGBA", pat_m, (0.24, 0.16, 0.072, 1.0), (0.055, 0.135, 0.095, 1.0), a_sock=base_s)
+    _add_dark_wear(nt, bsdf, pat_col, vec, (0.24, 0.16, 0.072, 1.0), (0.74, 0.52, 0.21, 1.0), (0.34, 0.25, 0.13, 1.0), DARK_SHEEN, 0.55)
     return mat
 
 
@@ -206,37 +209,38 @@ def _build_iron_ball(name: str = "Mat_Cannon_Cast_Iron_Ball", with_scorch: bool 
 
 
 def _build_oak_uv(name: str, tint: RGBA, fallback: RGBA, rough_range: tuple[float, float], uv_sc: float = 1.0) -> bpy.types.Material:
-    """UV-mapped horizontal-plank dark tarred oak (`brown_planks_03` 2K PBR; UVs rotated 90deg in mesh builders)."""
+    """UV-mapped horizontal-plank warm aged tarred naval oak (`brown_planks_03` 2K PBR + rich grain & varnish sheen)."""
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     uvec, ovec = _uv_vec(nt, (uv_sc, uv_sc, 1.0)), MV.obj_vec(nt, None, (0.7, 14.0, 14.0))
     maps = _fetch_pbr("polyhaven", "brown_planks_03", ("polyhaven", "oak_wood_planks"))
     base_s, norm_s = _wire_pbr_core(
         nt, bsdf, maps, uvec, box=False, tint=tint, fallback_rgba=fallback,
-        rough_range=rough_range, metallic_val=0.0, norm_str=0.88,
+        rough_range=rough_range, metallic_val=0.0, norm_str=1.02,
     )
-    MV.add_bump(nt, MV.noise(nt, ovec, 6.5, detail=6.5, rough=0.62).outputs["Fac"], bsdf, 0.14, 0.0007, normal_in=norm_s)
-    _add_dark_wear(nt, bsdf, base_s, ovec, fallback, (tint[0] * 0.72, tint[1] * 0.72, tint[2] * 0.72, 1.0), DARK_SPEC, DARK_SHEEN, 0.05)
+    MV.add_bump(nt, MV.noise(nt, ovec, 7.5, detail=7.0, rough=0.64).outputs["Fac"], bsdf, 0.20, 0.0010, normal_in=norm_s)
+    _add_dark_wear(nt, bsdf, base_s, ovec, fallback, (tint[0] * 0.90, tint[1] * 0.78, tint[2] * 0.62, 1.0), DARK_SPEC, DARK_SHEEN, 0.06)
+    MV.set_bsdf(bsdf, ((("Coat Weight", "Clearcoat"), 0.16), (("Coat Roughness",), 0.28)))
     return mat
 
 
 def _build_oak_deck(env_root: Any) -> bpy.types.Material:
-    """Salty weathered oak warship gun deck planks (`brown_planks_03` 2K PBR + wet sea-spray specular coat)."""
+    """Salty weathered golden-hour oak warship gun deck planks (`brown_planks_03` 2K PBR + sea-spray specular coat)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Cannon_Oak_Deck", principled=True)
     maps = _fetch_pbr("polyhaven", "brown_planks_03", ("polyhaven", "wood_planks_grey"))
     base_s, _ = _wire_pbr_core(
-        nt, bsdf, maps, _uv_vec(nt), box=False, tint=(0.58, 0.45, 0.31, 1.0),
-        fallback_rgba=(0.17, 0.12, 0.075, 1.0), rough_range=(0.36, 0.76), metallic_val=0.0, norm_str=0.92,
+        nt, bsdf, maps, _uv_vec(nt), box=False, tint=(0.66, 0.49, 0.31, 1.0),
+        fallback_rgba=(0.20, 0.135, 0.075, 1.0), rough_range=(0.30, 0.68), metallic_val=0.0, norm_str=0.98,
     )
     e_vec = MV.obj_vec(nt, env_root)
     if base_s is not None:
-        macro = MV.map_range(nt, MV.noise(nt, e_vec, 0.34, detail=5.5, rough=0.62).outputs["Fac"], 0.24, 0.78, 0.64, 1.18, "SMOOTHSTEP")
-        col_s = MV.mix_n(nt, "RGBA", 1.0, (0.17, 0.12, 0.075, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=macro)
+        macro = MV.map_range(nt, MV.noise(nt, e_vec, 0.34, detail=5.5, rough=0.62).outputs["Fac"], 0.24, 0.78, 0.60, 1.24, "SMOOTHSTEP")
+        col_s = MV.mix_n(nt, "RGBA", 1.0, (0.20, 0.135, 0.075, 1.0), (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=macro)
         col_s.node.blend_type = "MULTIPLY"
         nt.links.new(col_s, bsdf.inputs["Base Color"])
-    wet = MV.map_range(nt, MV.noise(nt, e_vec, 0.65, detail=4.5, rough=0.55).outputs["Fac"], 0.50, 0.78, 0.0, 0.36, "SMOOTHSTEP")
+    wet = MV.map_range(nt, MV.noise(nt, e_vec, 0.65, detail=4.5, rough=0.55).outputs["Fac"], 0.46, 0.76, 0.0, 0.42, "SMOOTHSTEP")
     if "Coat Weight" in bsdf.inputs:
         nt.links.new(wet, bsdf.inputs["Coat Weight"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.34), (("Specular Tint",), DARK_SPEC), (("Coat Roughness",), 0.14), (("Sheen Weight",), 0.03), (("Sheen Tint",), DARK_SHEEN)))
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.38), (("Specular Tint",), DARK_SPEC), (("Coat Roughness",), 0.12), (("Sheen Weight",), 0.03), (("Sheen Tint",), DARK_SHEEN)))
     return mat
 
 
@@ -286,7 +290,7 @@ def _build_black_powder() -> bpy.types.Material:
     behind = MV.map_range(nt, MV.math_n(nt, "SUBTRACT", x_pert, front_v.outputs[0]), -0.06, 0.025, 1.0, 0.0, "SMOOTHSTEP")
     veins = MV.map_range(nt, turb, 0.40, 0.74, 0.0, 1.0, "SMOOTHSTEP")
     nt.links.new(MV.math_n(nt, "MULTIPLY", glow_v.outputs[0], MV.math_n(nt, "MULTIPLY", behind, veins, clamp=True)), bsdf.inputs["Emission Strength"])
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, turb, 0.46, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.20, 0.003, 1.0), (1.0, 0.48, 0.015, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, turb, 0.44, 0.86, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.26, 0.004, 1.0), (1.0, 0.62, 0.025, 1.0)), bsdf.inputs["Emission Color"])
     MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.20), (("Specular Tint",), (0.18, 0.18, 0.20, 1.0)), (("Sheen Weight",), 0.0)))
     return mat
 
@@ -302,17 +306,17 @@ def _build_ramrod_wood() -> bpy.types.Material:
 def _build_brand_plaque() -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat("Mat_Cannon_Brand_Plaque", principled=True)
     maps = _fetch_pbr("ambientcg", "Metal017", ("ambientcg", "Metal015"))
-    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (5.0, 5.0, 5.0)), box=True, tint=(0.14, 0.10, 0.055, 1.0), fallback_rgba=(0.065, 0.045, 0.025, 1.0), rough_range=(0.50, 0.60), metallic_val=0.88, norm_str=0.45)
+    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (5.0, 5.0, 5.0)), box=True, tint=(0.12, 0.085, 0.045, 1.0), fallback_rgba=(0.055, 0.038, 0.020, 1.0), rough_range=(0.46, 0.56), metallic_val=0.90, norm_str=0.45)
     if base_s is not None: nt.links.new(base_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.28), (("Specular Tint",), (0.18, 0.14, 0.09, 1.0)), (("Sheen Weight",), 0.0)))
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.30), (("Specular Tint",), (0.20, 0.15, 0.09, 1.0)), (("Sheen Weight",), 0.0)))
     return mat
 
 def _build_stencil_brand() -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat("Mat_Cannon_Stencil_Brand", principled=True)
     maps = _fetch_pbr("ambientcg", "Metal008", ("ambientcg", "Metal017"))
-    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (6.0, 6.0, 6.0)), box=True, tint=(0.94, 0.75, 0.32, 1.0), fallback_rgba=(0.86, 0.66, 0.24, 1.0), rough_range=(0.22, 0.28), metallic_val=0.96, norm_str=0.22)
+    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (6.0, 6.0, 6.0)), box=True, tint=(0.98, 0.78, 0.34, 1.0), fallback_rgba=(0.90, 0.70, 0.26, 1.0), rough_range=(0.16, 0.24), metallic_val=0.97, norm_str=0.22)
     if base_s is not None: nt.links.new(base_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.32), (("Specular Tint",), (0.86, 0.68, 0.30, 1.0)), (("Emission Color", "Emission"), (0.96, 0.76, 0.30, 1.0)), (("Emission Strength",), 0.02), (("Sheen Weight",), 0.0)))
+    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.38), (("Specular Tint",), (0.92, 0.72, 0.32, 1.0)), (("Emission Color", "Emission"), (0.96, 0.76, 0.30, 1.0)), (("Emission Strength",), 0.03), (("Sheen Weight",), 0.0)))
     return mat
 
 def _build_gold_highlight() -> bpy.types.Material:
@@ -336,8 +340,8 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
         "bronze_cannon": _build_bronze_cannon(), "bronze_cut": _build_bronze_cut(),
         "iron_ball": _build_iron_ball("Mat_Cannon_Cast_Iron_Ball", with_scorch=False),
         "hero_iron_ball": _build_iron_ball("Mat_Cannon_Hero_IronBall", with_scorch=True),
-        "oak_carriage": _build_oak_uv("Mat_Cannon_Oak_Carriage", (0.22, 0.14, 0.075, 1.0), (0.085, 0.052, 0.026, 1.0), (0.46, 0.72), 0.85),
-        "oak_bulwark": _build_oak_uv("Mat_Cannon_Oak_Bulwark", (0.22, 0.14, 0.075, 1.0), (0.080, 0.048, 0.024, 1.0), (0.54, 0.82), 0.80),
+        "oak_carriage": _build_oak_uv("Mat_Cannon_Oak_Carriage", (0.36, 0.21, 0.098, 1.0), (0.14, 0.078, 0.034, 1.0), (0.38, 0.66), 0.85),
+        "oak_bulwark": _build_oak_uv("Mat_Cannon_Oak_Bulwark", (0.32, 0.19, 0.092, 1.0), (0.12, 0.068, 0.030, 1.0), (0.48, 0.76), 0.80),
         "oak_deck": _build_oak_deck(env), "hemp_rope": _build_hemp_rope("Mat_Cannon_Hemp_Rope", use_uv=False),
         "hemp_rope_uv": _build_hemp_rope("Mat_Cannon_Hemp_Rope_UV", use_uv=True), "cloth_bag": _build_cloth_bag(),
         "black_powder": _build_black_powder(), "ramrod_wood": _build_ramrod_wood(), "brand_plaque": _build_brand_plaque(),

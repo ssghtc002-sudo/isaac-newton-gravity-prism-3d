@@ -135,7 +135,7 @@ def _build_receiver_and_collar(col: Any, mats: dict[str, Any], parent: Any) -> t
     for px, pz, pr, pd in ((-0.008, -0.006, 0.0048, 0.052), (-0.076, -0.030, 0.0030, 0.042), (-0.044, -0.020, 0.0026, 0.042)):
         bmesh.ops.create_cone(bm_i, cap_ends=True, segments=14, radius1=pr, radius2=pr, depth=pd, matrix=Matrix.Translation((px, 0.0, pz)) @ rx90)
     bmesh.ops.bevel(bm_i, geom=list(bm_i.edges), offset=0.0018, segments=2, affect="EDGES")
-    recv_intact = _make_mesh(col, "M203_Intact_ReceiverHousing", bm_i, [mats["parkerized_steel"]], parent=parent, smooth=False)
+    recv_intact = _make_mesh(col, "M203_Intact_ReceiverHousing", bm_i, [mats["anodized_steel"]], parent=parent, smooth=False)
 
     bm_c = bmesh.new()
     # Clean non-overlapping C-channel (ZERO coplanar Z-fighting faces on left receiver cutaway block)
@@ -159,14 +159,14 @@ def _build_cutaway_barrel_and_rifling(col: Any, mats: dict[str, Any], parent: An
     b_out = [(0.000, 0.0242), (0.0036, 0.0242), (0.0038, 0.0238), (0.050, 0.0238), (0.180, 0.0238), (C.BARREL_LEN_M, 0.0238)]
     b_in = [(0.000, 0.0218), (0.0036, 0.0218), (0.0038, 0.02042), (0.050, 0.02042), (0.180, 0.02042), (C.BARREL_LEN_M, 0.02042)]
     _build_lathe_arc(bm, b_out, b_in, -108.0, 108.0, segs=44, m_out=0, m_in=1, m_cut=2)
-    barrel_cut = _make_mesh(col, "M203_Cutaway_Barrel", bm, [mats["parkerized_steel"], mats["anodized_steel"], mats["cnc_cutaway_steel"]], parent=parent, smooth=True)
+    barrel_cut = _make_mesh(col, "M203_Cutaway_Barrel", bm, [mats["anodized_steel"], mats["cnc_cutaway_steel"], mats["cnc_cutaway_steel"]], parent=parent, smooth=True)
 
     # Crystal-clear front -Y Fresnel Transparent X-Ray Barrel Shell (deg 110..250 -> 0 BVH overlap with back shell!)
     bm_xr = bmesh.new()
     _build_arc_shell(bm_xr, 0.0040, C.BARREL_LEN_M, 0.02065, 0.02375, 110.0, 250.0, segs=36, nx=10, m_out=0, m_in=0, m_cut=0)
     barrel_xray = _make_mesh(col, "M203_XRay_BarrelGlass", bm_xr, [mats["xray_glass"]], parent=parent, smooth=True)
 
-    # 6 bright glowing helical rifling lands (`r_land=0.01955` vs bore `0.02042`, pulsing cyan on f=1050..1260)
+    # 6 bright glowing helical rifling lands (`r_land=0.01955` vs bore `0.02042`, pulsing cyan on f=700..860 & f=1050..1260)
     bm_r, r_bore, r_land, n_steps = bmesh.new(), 0.02040, 0.01955, 28
     for g in range(6):
         base_ang, prev_ring = math.radians(-105.0 + g * 36.0), None
@@ -184,8 +184,8 @@ def _build_cutaway_barrel_and_rifling(col: Any, mats: dict[str, Any], parent: An
             prev_ring = cur_ring
     bmesh.ops.recalc_face_normals(bm_r, faces=list(bm_r.faces))
     rifling_obj = _make_mesh(col, "M203_Cutaway_Rifling6Groove", bm_r, [mats["rifling_glow"]], parent=parent, smooth=False)
-    _key_mat_val(mats["rifling_glow"], "Rifling_Glow", [(1, 0.0), (1048, 0.0), (1068, 2.8), (1152, 3.4), (1242, 2.6), (1259, 0.0)])
-    _key_mat_val(mats["xray_glass"], "XRay_Rim_Strength", [(1, 0.0), (110, 0.0), (126, 1.55), (846, 1.55), (864, 0.0), (1050, 0.0), (1066, 1.65), (1244, 1.65), (1258, 0.0), (1262, 1.55), (1446, 1.55), (1467, 0.0)])
+    _key_mat_val(mats["rifling_glow"], "Rifling_Glow", [(1, 0.0), (680, 0.0), (740, 1.35), (840, 1.50), (863, 0.0), (1048, 0.0), (1066, 3.8), (1152, 4.8), (1242, 3.6), (1259, 0.0)])
+    _key_mat_val(mats["xray_glass"], "XRay_Rim_Strength", [(1, 0.0), (110, 0.0), (126, 1.75), (846, 1.75), (864, 0.0), (1050, 0.0), (1066, 1.85), (1244, 1.85), (1258, 0.0), (1262, 1.75), (1446, 1.75), (1467, 0.0)])
 
     bm_o = bmesh.new()
     _build_arc_shell(bm_o, 0.0042, 0.0475, 0.02010, 0.02034, -102.0, 102.0, segs=32, nx=4, m_out=0, m_in=0, m_cut=0)
@@ -197,7 +197,7 @@ def _build_cutaway_barrel_and_rifling(col: Any, mats: dict[str, Any], parent: An
 
     bm_bf = bmesh.new()
     _build_arc_shell(bm_bf, -0.009, -0.0005, 0.0036, 0.0245, -108.0, 108.0, segs=32, nx=2, m_out=0, m_in=1, m_cut=1)
-    breech_wall = _make_mesh(col, "M203_Cutaway_BreechFace", bm_bf, [mats["parkerized_steel"], mats["cnc_cutaway_steel"]], parent=parent, smooth=False)
+    breech_wall = _make_mesh(col, "M203_Cutaway_BreechFace", bm_bf, [mats["anodized_steel"], mats["cnc_cutaway_steel"]], parent=parent, smooth=False)
 
     bm_rl = bmesh.new()
     bmesh.ops.create_cube(bm_rl, size=1.0, matrix=Matrix.Translation((0.042, 0.0, 0.0365)) @ Matrix.Diagonal((0.242, 0.034, 0.022, 1.0)))
@@ -244,7 +244,7 @@ def _build_trigger_and_firing_pin(col: Any, mats: dict[str, Any], parent: Any) -
         trig_piv.rotation_euler, pin_obj.location = Euler((0.0, math.radians(-st["trigger_deg"]), 0.0), "XYZ"), Vector((st["pin_travel_m"], 0.0, 0.0))
         trig_piv.keyframe_insert("rotation_euler", frame=f); pin_obj.keyframe_insert("location", frame=f)
     SA.set_fcurve_interp((trig_piv, pin_obj), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    _key_mat_val(mats["trigger_pin_pulse"], "Pulse_Emit", [(1, 0.0), (42, 0.0), (54, 2.2), (73, 3.2), (91, 3.8), (110, 2.2), (116, 0.0)])
+    _key_mat_val(mats["trigger_pin_pulse"], "Pulse_Emit", [(1, 0.0), (14, 1.4), (54, 3.0), (73, 4.0), (91, 4.4), (118, 2.8), (132, 0.0)])
     return {"guard": guard, "trigger_pivot": trig_piv, "trigger_mesh": trig_mesh, "firing_pin": pin_obj}
 
 
@@ -279,7 +279,7 @@ def build_hero_m203(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] 
     m203_root = cc0.import_3d_asset(ASSETS_DIR / "m203_grenade_launcher.glb", root_name="Hero_M203_Launcher", collection=col, ground_z0=False)
     _strip_cameras_lights(m203_root)
     m203_root.parent, m203_root.rotation_euler = recoil_root, Euler((0.0, 0.0, math.radians(90.0)), "XYZ")
-    m203_meshes = _map_slots(m203_root, mats, default_metal="parkerized_steel")
+    m203_meshes = _map_slots(m203_root, mats, default_metal="anodized_steel")
     barrel_glb = next((o for o in m203_meshes if "Barrel" in o.name), m203_meshes[0])
     bpy.context.view_layer.update()
     inv_r = recoil_root.matrix_world.inverted()
@@ -295,7 +295,7 @@ def build_hero_m203(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] 
     _strip_cameras_lights(m4_root)
     m4_root.parent = recoil_root
     m4_root.rotation_euler, m4_root.scale, m4_root.location = Euler((0.0, 0.0, math.radians(90.0)), "XYZ"), (0.90, 0.90, 0.90), Vector((-0.165, 0.0, 0.0))
-    m4_meshes = _map_slots(m4_root, mats, default_metal="anodized_steel")
+    m4_meshes = _map_slots(m4_root, mats, default_metal="parkerized_steel")
     fore_min, _ = _mesh_extents_in_parent(m4_meshes, recoil_root, x_min_filter=-0.10)
     m4_root.location.z += max(0.028, float(m203_max.z) + 0.002) - float(fore_min.z)
     bpy.context.view_layer.update()

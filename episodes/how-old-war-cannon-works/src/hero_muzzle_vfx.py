@@ -97,48 +97,48 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
     # Shell 3 — Outer Translucent Dark Charcoal-Slate Gunpowder Smoke Halo rolling around upper/lower/rear blast fringes
     soot_torus = _gunsmoke_collar_torus("VFX_Muzzle_SootTorus", 0.37, 0.165, 4.7, col, mats["volcanic_soot"], env_root, (mx0 - 0.03, 0.06, C.BORE_Z))
     puff_specs = (
-        ((-0.02,  0.14,  0.35), (0.24, 0.20, 0.21), 2.1),
-        ((-0.02,  0.14, -0.34), (0.24, 0.20, 0.21), 5.8),
-        (( 0.18,  0.16,  0.34), (0.26, 0.21, 0.21), 9.4),
-        (( 0.18,  0.16, -0.33), (0.25, 0.20, 0.20), 13.2),
-        ((-0.08,  0.12,  0.16), (0.20, 0.18, 0.18), 16.9),
-        ((-0.08,  0.12, -0.17), (0.20, 0.18, 0.18), 20.5),
+        ((-0.02,  0.14,  0.35), (0.25, 0.21, 0.22), 2.1),
+        ((-0.02,  0.14, -0.34), (0.25, 0.21, 0.22), 5.8),
+        (( 0.20,  0.16,  0.36), (0.28, 0.22, 0.22), 9.4),
+        (( 0.20,  0.16, -0.35), (0.27, 0.21, 0.21), 13.2),
+        ((-0.08,  0.12,  0.16), (0.21, 0.19, 0.19), 16.9),
+        ((-0.08,  0.12, -0.17), (0.21, 0.19, 0.19), 20.5),
+        (( 0.44,  0.10,  0.26), (0.24, 0.19, 0.20), 24.1),
+        (( 0.44,  0.10, -0.25), (0.24, 0.19, 0.20), 27.8),
     )
     soot_puffs = [
-        BVFX._organic_lobe(f"VFX_Muzzle_SootPuff_{i}", 4, rads, 0.24, sd, col, mats["volcanic_soot"], env_root,
+        BVFX._organic_lobe(f"VFX_Muzzle_SootPuff_{i}", 4, rads, 0.26, sd, col, mats["volcanic_soot"], env_root,
                            (mx0 + ox, oy, C.BORE_Z + oz))
         for i, ((ox, oy, oz), rads, sd) in enumerate(puff_specs)
     ]
 
-    # 88 true 3D conical ballistic fiery embers centered on cannon bore axis (+/-24 deg ABOVE & BELOW cannonball)
+    # 104 sleek velocity-stretched glowing amber ember streaks centered on cannon bore axis (+/-24 deg)
     rng = random.Random(17761054)
     bm_ms = bmesh.new()
-    for i in range(88):
-        # Guaranteed 50/50 upper & lower hemisphere balance around bore axis (+X), completely uncorrelated with distance
+    for i in range(104):
         az = rng.uniform(0.08, math.pi - 0.08) + (math.pi if (i % 2) else 0.0)
         theta = math.radians(3.0 + 21.0 * (rng.random() ** 0.65))
-        vel_var = rng.uniform(0.76, 1.26)
-        dx = (0.14 + 1.28 * (rng.random() ** 0.85)) * vel_var
+        vel_var = rng.uniform(0.76, 1.28)
+        dx = (0.14 + 1.36 * (rng.random() ** 0.85)) * vel_var
         r_cone = 0.055 + dx * math.tan(theta)
         droop = -0.042 * (dx ** 1.65)
         ey = r_cone * 0.78 * math.cos(az)
         ez = r_cone * math.sin(az) + droop
-        # Keep clear of cannonball interior around local dx~0.68 at f=1054
         if abs(dx - 0.68) < 0.11 and math.hypot(ey, ez) < 0.11:
             ez += 0.14 if ez >= 0.0 else -0.14
         vdir = Vector((1.0, 0.78 * math.tan(theta) * math.cos(az), math.tan(theta) * math.sin(az) - 0.068 * (dx ** 0.65))).normalized()
         rot_m = vdir.to_track_quat("Z", "Y").to_matrix().to_4x4()
-        r_head = 0.0034 * rng.uniform(0.4, 1.4)
-        e_len = 0.044 * rng.uniform(0.4, 1.4)
+        r_head = 0.0028 * rng.uniform(0.45, 1.35)
+        e_len = 0.058 * rng.uniform(0.55, 1.55)
         bmesh.ops.create_cone(
-            bm_ms, cap_ends=True, cap_tris=False, segments=6, radius1=r_head * 0.36, radius2=r_head,
+            bm_ms, cap_ends=True, cap_tris=False, segments=6, radius1=r_head * 0.30, radius2=r_head,
             depth=e_len, matrix=Matrix.Translation((dx, ey, ez)) @ rot_m,
         )
     m_ember_mat = mats.get("muzzle_ember") or mats["spark_amber"]
     m_sparks = BVFX.mesh_obj("VFX_Muzzle_Sparks", bm_ms, col, [m_ember_mat], parent=env_root, loc=(mx0 + 0.04, 0.0, C.BORE_Z), shadow=False)
 
-    # AgX warm molten amber-gold muzzle flash + crisp grazing orange rim-light on rear/left of pitted cast-iron ball
-    mlight = BVFX._point_light("Light_Muzzle_Blast", (mx0 + 0.28, -0.24, C.BORE_Z + 0.05), (1.0, 0.44, 0.04), 0.18, col, env_root)
+    # AgX warm molten amber-gold muzzle flash positioned forward of bulwark (ZERO blown-out gunport timber!)
+    mlight = BVFX._point_light("Light_Muzzle_Blast", (mx0 + 0.42, -0.26, C.BORE_Z + 0.04), (1.0, 0.44, 0.03), 0.22, col, env_root)
     rim_light = BVFX._point_light("Light_Ball_BlastRim", (mx0 + 0.25, 0.02, C.BORE_Z + 0.03), (1.0, 0.46, 0.04), 0.10, col, env_root)
 
     kfs = sorted(set(range(m_exit - 2, m_exit + 86, 3)) | {m_exit - 1, m_exit, 1050, 1053, 1054, 1055, m_exit + 18, m_exit + 45, m_exit + 84})
@@ -147,7 +147,7 @@ def build_layered_muzzle_and_outro_vfx(col: Any, mats: dict[str, Any], hero_root
         fade = 1.0 - C.smoothstep(float(m_exit + 18), float(m_exit + 82), float(f))
         _, bx = C.cannonball_pose(float(f))
 
-        mlight.data.energy = 128.0 * C.smoothstep(float(m_exit - 1), float(m_exit + 3), float(f)) * fade
+        mlight.data.energy = 98.0 * C.smoothstep(float(m_exit - 1), float(m_exit + 3), float(f)) * fade
         mlight.data.keyframe_insert("energy", frame=f)
 
         rim_fade = C.smoothstep(float(m_exit + 1), float(m_exit + 5), float(f)) * (1.0 - C.smoothstep(float(m_exit + 16), float(m_exit + 34), float(f)))

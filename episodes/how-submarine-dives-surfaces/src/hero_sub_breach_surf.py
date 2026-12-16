@@ -104,33 +104,31 @@ def build_organic_breach_cascade_and_drips(mats: dict[str, Any], col: Any, sub_r
 
 
 def build_surf_billows_and_impact_trough(mats: dict[str, Any], col: Any, root: Any) -> dict[str, Any]:
-    """Dense multi-shell stern-to-midship whitewater surf billows + boiling waterline waterfall impact trough (f>=1848 ONLY)."""
+    """Low-profile feathered foaming surf ridges + crisp boiling waterline impact trough & fine spray droplets (f>=1848)."""
     foam_mat = mats.get("breach_foam_turbulent", mats["breach_spray"])
     drop_mat = mats.get("breach_water_droplet", mats["spray_bubble"])
 
-    # 1. Dense multi-shell feathered white spray billows wrapping stern-to-midship breach collar (kills blue ice ridges!)
+    # 1. Low-profile feathered foaming surf ridges wrapping breach collar (ZERO lumpy white snow mounds!)
     bm_b = bmesh.new(); uv_b = bm_b.loops.layers.uv.new("UVMap")
     billow_specs = (
-        # (cx, cy, rx, ry, h, yaw_deg, phase, shells) — strictly at/below waterline collar (z<=4.6m), clear of sail!
-        (-10.5, -5.8, 6.4, 4.2, 3.6, -24.0, 0.4, 2), ( -4.2, -6.8, 6.8, 4.4, 3.4, -12.0, 1.7, 2),
-        (  2.6, -7.2, 7.2, 4.6, 3.1,   4.0, 3.0, 2), (  9.2, -6.2, 6.8, 4.2, 2.8,  14.0, 4.3, 2),
-        (-13.8,  1.2, 7.0, 4.8, 4.4,  18.0, 5.6, 2), ( -7.8,  5.6, 7.2, 4.6, 4.2,  26.0, 6.9, 2),
-        (  0.5,  6.4, 7.4, 4.8, 3.8,   8.0, 8.2, 2), (  8.4,  5.4, 6.6, 4.4, 3.2, -10.0, 9.5, 2),
-        ( -1.5, -3.2, 8.5, 5.2, 2.5,  -6.0, 10.8, 2), (  5.5, -2.6, 8.2, 4.8, 2.4,   6.0, 12.1, 2),
+        (-10.5, -5.8, 6.2, 3.8, 1.85, -24.0, 0.4, 1), ( -4.2, -6.8, 6.4, 4.0, 1.75, -12.0, 1.7, 1),
+        (  2.6, -7.2, 6.8, 4.2, 1.60,   4.0, 3.0, 1), (  9.2, -6.2, 6.4, 3.8, 1.45,  14.0, 4.3, 1),
+        (-13.8,  1.2, 6.6, 4.2, 2.25,  18.0, 5.6, 1), ( -7.8,  5.6, 6.8, 4.2, 2.15,  26.0, 6.9, 1),
+        (  0.5,  6.4, 7.0, 4.4, 1.95,   8.0, 8.2, 1), (  8.4,  5.4, 6.2, 4.0, 1.65, -10.0, 9.5, 1),
+        ( -1.5, -3.2, 8.0, 4.6, 1.35,  -6.0, 10.8, 1), (  5.5, -2.6, 7.8, 4.4, 1.30,   6.0, 12.1, 1),
     )
     for cx, cy, rx, ry, h, yaw_d, ph, sh in billow_specs:
         _add_surf_billow_shell(bm_b, uv_b, cx, cy, rx, ry, h, math.radians(yaw_d), ph, shells=sh)
     surf_billows = BR.make_vfx_obj("VFX_Breach_SurfBillows", bm_b, foam_mat, col, root, subsurf_levels=2)
 
-    # 2. Bright boiling aerated white splash/foam Impact Trough along Z=0 directly under cascading keel waterfall (x_rel=+6..+48m!)
+    # 2. Translucent foaming Impact Trough along Z=0 directly under cascading keel waterfall (x_rel=+6..+48m)
     bm_t = bmesh.new(); uv_t = bm_t.loops.layers.uv.new("UVMap")
-    # Continuous smooth undulating aerated impact foam strip bridging stern collar (+6m) out past bow runoff (+48m)
-    for layer_idx, (y_half, z_crest, ph) in enumerate(((7.6, 1.45, 0.5), (5.2, 2.35, 2.4), (3.4, 3.15, 4.7))):
+    for _, (y_half, z_crest, ph) in enumerate(((7.4, 0.95, 0.5), (5.0, 1.45, 2.4), (3.2, 1.85, 4.7))):
         nu, nv = 44, 12
         grid: list[list[Any]] = []
         for iv in range(nv + 1):
             v = iv / float(nv)
-            yn = (v - 0.5) * 2.0  # -1..+1 across trough width
+            yn = (v - 0.5) * 2.0
             row: list[Any] = []
             for iu in range(nu + 1):
                 u = iu / float(nu)
@@ -144,32 +142,23 @@ def build_surf_billows_and_impact_trough(mats: dict[str, Any], col: Any, root: A
                 row.append(bm_t.verts.new(Vector((xr, yy, zz))))
             grid.append(row)
         BR._quad_grid(bm_t, uv_t, grid, nu, nv)
-    # Individual bursting rebound foam billows directly along waterfall slam line (x_rel = +12..+44m)
-    for k, (xr, yr, rx, ry, hh, ph) in enumerate((
-        (13.5, -2.6, 5.8, 3.4, 2.6, 0.9), (19.5, -1.8, 6.2, 3.6, 3.0, 2.2), (25.5, -2.2, 6.4, 3.8, 3.2, 3.5),
-        (31.5, -1.6, 6.0, 3.5, 3.0, 4.8), (37.5, -1.9, 5.4, 3.2, 2.6, 6.1), (42.8, -1.2, 4.4, 2.6, 2.0, 7.4),
-        (16.5,  2.2, 5.6, 3.4, 2.8, 8.7), (24.0,  2.4, 6.2, 3.6, 3.1, 10.0), (32.5,  2.0, 5.6, 3.2, 2.7, 11.3),
-    )):
-        _add_surf_billow_shell(bm_t, uv_t, xr, yr, rx, ry, hh, 0.18 * math.sin(k * 1.7), ph, shells=2)
     impact_trough = BR.make_vfx_obj("VFX_Breach_ImpactTrough", bm_t, foam_mat, col, root, subsurf_levels=2)
 
-    # 3. 750 fine flying aerated foam droplets bursting off collar crest + waterfall impact trough (strictly z<=3.8m)
+    # 3. 1,100 fine sparkling refractive sea-spray droplets bursting off collar crest + waterfall impact trough
     bm_id = bmesh.new()
-    for k in range(750):
-        if k < 350:
-            # Collar surf crest spray beads wrapping stern-to-midship (x=-15..+12, y=-11..+9, z=0.25..3.8m)
+    for k in range(1100):
+        if k < 520:
             ang = math.radians(-175.0 + 350.0 * BR._hash01(k * 13.1 + 0.4))
-            rad = 5.5 + 14.0 * (BR._hash01(k * 7.3 + 0.9) ** 0.78)
+            rad = 5.5 + 14.5 * (BR._hash01(k * 7.3 + 0.9) ** 0.78)
             px, py = rad * 1.15 * math.cos(ang), rad * 0.82 * math.sin(ang)
-            pz = 0.28 + 3.45 * (BR._hash01(k * 19.7) ** 1.35)
+            pz = 0.24 + 3.65 * (BR._hash01(k * 19.7) ** 1.35)
         else:
-            # Waterfall impact trough rebound splash droplets (x=+8..+46m, y=-6..+6m, z=0.20..3.4m)
             u_x = BR._hash01(k * 11.3 + 0.2)
             px = C.lerp(8.0, 46.0, u_x)
             py = (BR._hash01(k * 23.7 + 0.5) - 0.5) * (10.5 * (0.5 + 0.5 * math.sin(math.pi * u_x)))
-            pz = 0.20 + 3.15 * (BR._hash01(k * 29.1) ** 1.45) * (0.45 + 0.55 * math.sin(math.pi * u_x))
+            pz = 0.20 + 3.35 * (BR._hash01(k * 29.1) ** 1.45) * (0.45 + 0.55 * math.sin(math.pi * u_x))
             ang = math.atan2(py, max(0.5, px - 12.0))
-        r_d = 0.012 + 0.042 * (BR._hash01(k * 5.9) ** 2.1)
-        BR.add_micro_bubble(bm_id, None, (px, py, pz), r_d, stretch=(1.6, 0.75, 1.35), az_rad=ang)
+        r_d = 0.009 + 0.026 * (BR._hash01(k * 5.9) ** 2.3)
+        BR.add_micro_bubble(bm_id, None, (px, py, pz), r_d, stretch=(2.1, 0.58, 1.45), az_rad=ang)
     impact_drops = BR.make_vfx_obj("VFX_Breach_ImpactDrops", bm_id, drop_mat, col, root)
     return {"surf_billows": surf_billows, "impact_trough": impact_trough, "impact_drops": impact_drops}

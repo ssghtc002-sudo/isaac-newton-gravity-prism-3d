@@ -37,10 +37,11 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         fps=C.FPS,
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.84,
-        bgm_gain=0.28,
-        voice_gain=1.00,
-    )
+        sfx_gain=0.52,
+        bgm_gain=0.2,
+        voice_gain=1.18,
+        sfx_speech_duck_db=-8.0,
+            )
     v_audit = audit_voice_manifest_overlaps(gen_voice.MANIFEST_JSON, ev_dict=C.EV, fps=C.FPS, max_atempo=1.06)
     if not v_audit["passed"]:
         raise RuntimeError(f"Voice manifest audit failed: {v_audit['issues']}")

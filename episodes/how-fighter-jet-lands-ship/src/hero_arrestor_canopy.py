@@ -278,70 +278,65 @@ def _build_f414_nozzles(col: Any, jet_root: Any, mats: dict[str, Any]) -> list[A
         bmesh.ops.create_cone(bm_fh, cap_ends=True, segments=24, radius1=0.11, radius2=0.02, depth=0.22, matrix=Matrix.Translation((-8.18, sy, nozzle_z)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Y"))
         out.append(_link_bm(col, f"Hero_Nozzle_Flameholder_{side}", bm_fh, mats.get("flameholder_glow", mats["afterburner_core"]), jet_root, smooth=True))
 
-    # 5. Recessed pitch-dark engine intake throat plugs for F/A-18E rectangular intakes
-    bm_int = bmesh.new()
+    # 5. Detailed F/A-18E rectangular intake cowling lips, splitter plates, compressor spinners & recessed dark throats
+    bm_int, bm_lip, bm_fan = bmesh.new(), bmesh.new(), bmesh.new()
     for sy in (-0.84, 0.84):
-        bmesh.ops.create_cube(bm_int, size=1.0, matrix=Matrix.Translation((2.05, sy, 0.68)) @ Matrix.Rotation(math.radians(14.0 if sy > 0 else -14.0), 4, "X") @ Matrix.Diagonal((0.36, 0.44, 0.42, 1.0)))
+        sgn = 1.0 if sy > 0 else -1.0
+        rot_x = Matrix.Rotation(math.radians(14.0 * sgn), 4, "X")
+        bmesh.ops.create_cube(bm_int, size=1.0, matrix=Matrix.Translation((2.02, sy, 0.68)) @ rot_x @ Matrix.Diagonal((0.36, 0.44, 0.42, 1.0)))
+        bmesh.ops.create_cube(bm_lip, size=1.0, matrix=Matrix.Translation((2.24, sy - sgn * 0.23, 0.68)) @ rot_x @ Matrix.Diagonal((0.42, 0.04, 0.46, 1.0)))
+        for dz_l in (-0.22, 0.22):
+            bmesh.ops.create_cube(bm_lip, size=1.0, matrix=Matrix.Translation((2.26, sy, 0.68 + dz_l)) @ rot_x @ Matrix.Diagonal((0.38, 0.48, 0.042, 1.0)))
+        bmesh.ops.create_cone(bm_fan, cap_ends=True, segments=18, radius1=0.14, radius2=0.04, depth=0.20, matrix=Matrix.Translation((2.16, sy, 0.68)) @ rot_y90)
     out.append(_link_bm(col, "Hero_Intake_DarkDepth", bm_int, mats.get("jet_nozzle_soot", mats["jet_tire_rubber"]), jet_root, smooth=False))
+    out.append(_link_bm(col, "Hero_Intake_CowlingLips", bm_lip, mats["jet_airframe_dark"], jet_root, smooth=True, edge_split_deg=36.0))
+    out.append(_link_bm(col, "Hero_Intake_CompressorSpinners", bm_fan, mats["jet_nozzle_titanium"], jet_root, smooth=True))
     return out
 
 
 def _build_flaps_and_markings(col: Any, jet_root: Any, mats: dict[str, Any], z_off: float) -> list[Any]:
-    """Build drooped 36deg F/A-18E trailing-edge landing flaps + flap fairings & flush low-vis US Navy tail/fuselage markings."""
+    """Drooped 36deg F/A-18E trailing-edge flaps, low-vis markings, wingtip Red/Green nav lights & tail strobes."""
     out: list[Any] = []
     bm_fl, bm_mk = bmesh.new(), bmesh.new()
     for sgn in (1.0, -1.0):
-        # Tapered beveled inboard trailing-edge flap drooped 36 deg down along wing TE (X=-3.35..-4.22, Y=+/-1.78..+/-4.18)
         m_fl = Matrix.Translation((-3.78, sgn * 2.98, 0.86 + z_off)) @ Euler((0.0, math.radians(36.0), math.radians(-8.0 * sgn)), "XYZ").to_matrix().to_4x4()
         bmesh.ops.create_cube(bm_fl, size=1.0, matrix=m_fl @ Matrix.Diagonal((0.86, 2.38, 0.068, 1.0)))
         for fy in (2.25, 3.65):
             bmesh.ops.create_cone(bm_fl, cap_ends=True, segments=14, radius1=0.048, radius2=0.016, depth=0.72, matrix=Matrix.Translation((-3.52, sgn * fy, 0.88 + z_off)) @ Matrix.Rotation(-math.pi * 0.5, 4, "Y"))
-        # Flush low-vis dark-grey fuselage insignia bar on aft flanks (vertical tail fins kept 100% flush & clean)
         bmesh.ops.create_cube(bm_mk, size=1.0, matrix=Matrix.Translation((-4.20, sgn * 1.18, 0.72 + z_off)) @ Matrix.Diagonal((0.92, 0.022, 0.14, 1.0)))
     bmesh.ops.bevel(bm_fl, geom=[e for e in bm_fl.edges if len(e.link_faces) == 2 and e.calc_face_angle(0.0) > math.radians(50.0)], offset=0.008, segments=2, affect="EDGES", clamp_overlap=True)
     out.append(_link_bm(col, "Hero_Drooped_TrailingFlaps", bm_fl, mats["jet_airframe_grey"], jet_root, smooth=True, edge_split_deg=34.0))
     out.append(_link_bm(col, "Hero_LowVis_NavalMarkings", bm_mk, mats.get("jet_lowvis_marking", mats["jet_airframe_dark"]), jet_root, smooth=False))
+    # Wingtip Navigation Lights (Port Red Y=+6.22m, Starboard Green Y=-6.22m) & Twin Tail Anti-Collision Strobes
+    for nm, pos, m_key in (("Hero_NavLight_PortRed", (-2.65, 6.22, 1.00 + z_off), "nav_light_red"), ("Hero_NavLight_StbdGreen", (-2.65, -6.22, 1.00 + z_off), "nav_light_green"), ("Hero_TailStrobe_Port", (-7.10, 2.10, 3.55 + z_off), "nav_light_strobe"), ("Hero_TailStrobe_Stbd", (-7.10, -2.10, 3.55 + z_off), "nav_light_strobe")):
+        bm_n = bmesh.new()
+        bmesh.ops.create_icosphere(bm_n, subdivisions=2, radius=0.062, matrix=Matrix.Translation(pos) @ Matrix.Diagonal((1.45, 0.85, 0.85, 1.0)))
+        n_obj = _link_bm(col, nm, bm_n, mats.get(m_key, mats["landing_light"]), jet_root, smooth=True)
+        n_obj.visible_shadow = False; out.append(n_obj)
     return out
 
 
 def clean_fa18_airframe_and_canopy(col: Any, jet_root: Any, airframe: Any, air_meshes: list[Any], mats: dict[str, Any], z_off: float) -> list[Any]:
-    """Weld STL seams, taper wings/stabs, strip jagged canopy & nozzle stubs, seat bubble canopy, F414 nozzles & drooped flaps."""
+    """Weld STL seams, taper wings/stabs, strip jagged canopy & nozzle stubs, seat bubble canopy, F414 nozzles & nav lights."""
     bpy.context.view_layer.update()
     inv_jet = jet_root.matrix_world.inverted()
     for m in air_meshes:
         canopy_idxs = {i for i, s in enumerate(m.material_slots) if s.material and any(k in s.material.name.lower() for k in ("canopy", "glass"))}
-        bm = bmesh.new()
-        bm.from_mesh(m.data)
+        bm = bmesh.new(); bm.from_mesh(m.data)
         bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.0006)
         m_to_jet = inv_jet @ m.matrix_world
         dead = []
         for f in bm.faces:
-            c = m_to_jet @ f.calc_center_median()
-            cz_air = c.z - z_off
-            if f.material_index in canopy_idxs:
+            c = m_to_jet @ f.calc_center_median(); cz_air = c.z - z_off
+            if f.material_index in canopy_idxs or (1.32 <= c.x <= 5.48 and abs(c.y) <= 0.56 and cz_air >= 1.60) or (c.x < -8.08 and abs(c.y) < 1.12 and cz_air < 1.12):
                 dead.append(f)
-            elif 1.32 <= c.x <= 5.48 and abs(c.y) <= 0.56 and cz_air >= 1.60:
-                dead.append(f)
-            elif c.x < -8.08 and abs(c.y) < 1.12 and cz_air < 1.12:
-                dead.append(f)
-        if dead:
-            bmesh.ops.delete(bm, geom=dead, context="FACES")
+        if dead: bmesh.ops.delete(bm, geom=dead, context="FACES")
         _taper_airfoil_mesh(bm, m_to_jet, z_off)
         bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        bm.to_mesh(m.data)
-        bm.free()
-        for p in m.data.polygons:
-            p.use_smooth = True
+        bm.to_mesh(m.data); bm.free()
+        for p in m.data.polygons: p.use_smooth = True
         mod = m.modifiers.new("EdgeSplit", "EDGE_SPLIT")
-        mod.use_edge_angle = True
-        mod.split_angle = math.radians(34.0)
-        mod.use_edge_sharp = True
-        for idx, _ in enumerate(m.material_slots):
-            m.data.materials[idx] = mats["jet_airframe_grey"]
-
-    bubble = _build_bubble_glass(col, jet_root, mats, z_off)
-    frame_parts = _build_sill_frame_and_tub(col, jet_root, mats, z_off)
-    nozzle_parts = _build_f414_nozzles(col, jet_root, mats)
-    flap_parts = _build_flaps_and_markings(col, jet_root, mats, z_off)
-    return [bubble] + frame_parts + nozzle_parts + flap_parts
+        mod.use_edge_angle, mod.split_angle, mod.use_edge_sharp = True, math.radians(34.0), True
+        for idx, _ in enumerate(m.material_slots): m.data.materials[idx] = mats["jet_airframe_grey"]
+    return [_build_bubble_glass(col, jet_root, mats, z_off), *_build_sill_frame_and_tub(col, jet_root, mats, z_off), *_build_f414_nozzles(col, jet_root, mats), *_build_flaps_and_markings(col, jet_root, mats, z_off)]
 

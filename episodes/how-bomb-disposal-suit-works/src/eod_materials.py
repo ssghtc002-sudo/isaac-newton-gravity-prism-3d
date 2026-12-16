@@ -122,11 +122,11 @@ def _kevlar_macro_weave_fac(nt: Any, vec_sock: Any, freq: float) -> Any:
 
 def _build_fabric(
     name: str, src: str, aid: str, fb: tuple[str, str], scale: float, tint: RGBA, fallback: RGBA, rough: tuple[float, float], sheen_w: float, sheen_tint: RGBA,
-    *, relief_str: float = 1.0, bump_dist: float = 0.0052, micro_bump: float = 0.24, kevlar_weave_freq: float = 0.0, glow_name: str = "", glow_col: RGBA = MV.AMBER_DEEP,
+    *, relief_str: float = 1.0, bump_dist: float = 0.0052, micro_bump: float = 0.24, kevlar_weave_freq: float = 0.0, ripstop_freq: float = 0.0, glow_name: str = "", glow_col: RGBA = MV.AMBER_DEEP,
     edge_only_glow: bool = False, impact_ring_glow: bool = False, dust_tint: RGBA | None = None, dust_root: Any = None, soot_val_name: str = "", desat_albedo: bool = True,
     edge_wear_col: RGBA | None = None,
 ) -> bpy.types.Material:
-    """Real 2K woven Cordura/Nomex PBR with crisp weave relief, dusty-olive edge wear, dark military OD tint & cavity AO."""
+    """Real 2K woven Ripstop/Cordura/Nomex PBR (`Rough 0.78-0.88, Sheen 0.40`) with crisp weave relief & cavity AO."""
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     raw_vec, vec = MV.obj_vec(nt, None), MV.obj_vec(nt, None, (scale, scale, scale))
     base_s, norm_s = _wire_pbr_core(nt, bsdf, _fetch_pbr(src, aid, fb), vec, box=True, tint=tint, fallback_rgba=fallback, rough_range=rough, metallic_val=0.0, relief_str=relief_str, ao_mix=0.68, bump_dist=bump_dist, desat_albedo=desat_albedo, contrast_bump=True)
@@ -142,7 +142,10 @@ def _build_fabric(
         if base_s is not None:
             base_s = MV.mix_n(nt, "RGBA", 1.0, fallback, (1.0, 1.0, 1.0, 1.0), a_sock=base_s, b_sock=MV.map_range(nt, mottle, 0.20, 0.82, 0.80, 1.18, "SMOOTHSTEP"))
             base_s.node.blend_type = "MULTIPLY"
-        MV.add_bump(nt, grain, bsdf, micro_bump, 0.0012, normal_in=norm_s)
+        if ripstop_freq > 0.0:
+            rs = _kevlar_macro_weave_fac(nt, raw_vec, ripstop_freq)
+            grain = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=grain, b_sock=rs)
+        MV.add_bump(nt, grain, bsdf, micro_bump, 0.0014, normal_in=norm_s)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.088
     col_s = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.14, 0.90, 0.0, 1.0, "SMOOTHSTEP"), (fallback[0] * 0.28, fallback[1] * 0.28, fallback[2] * 0.28, 1.0), fallback, b_sock=base_s)
@@ -162,9 +165,9 @@ def _build_fabric(
         sm = _directional_soot_mask(nt, raw_vec, soot_val_name, dust_root)
         col_s = MV.mix_n(nt, "RGBA", sm, fallback, (0.011, 0.010, 0.010, 1.0), a_sock=col_s)
         if bsdf.inputs["Roughness"].is_linked:
-            nt.links.new(MV.mix_n(nt, "FLOAT", sm, 0.88, 0.96, a_sock=bsdf.inputs["Roughness"].links[0].from_socket), bsdf.inputs["Roughness"])
+            nt.links.new(MV.mix_n(nt, "FLOAT", sm, 0.84, 0.96, a_sock=bsdf.inputs["Roughness"].links[0].from_socket), bsdf.inputs["Roughness"])
     nt.links.new(col_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.06), (("Specular Tint",), (0.08, 0.09, 0.07, 1.0)), (("Sheen Weight",), min(0.14, sheen_w)), (("Sheen Roughness",), 0.86), (("Sheen Tint",), sheen_tint)))
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.04), (("Specular Tint",), (0.07, 0.08, 0.06, 1.0)), (("Sheen Weight",), min(0.45, sheen_w)), (("Sheen Roughness",), 0.72), (("Sheen Tint",), sheen_tint)))
     if glow_name:
         gv = nt.nodes.new("ShaderNodeValue")
         gv.name, gv.outputs[0].default_value, bsdf.inputs["Emission Color"].default_value = glow_name, 0.0, glow_col
@@ -201,6 +204,25 @@ def _build_composite(name: str, src: str, aid: str, fb: tuple[str, str], scale: 
         MV.add_bump(nt, MV.noise(nt, vec, 260.0, detail=6.0, rough=0.62).outputs["Fac"], bsdf, 0.09, 0.00024, normal_in=norm_s)
     _add_cavity_wear(nt, bsdf, base_s, vec, fallback, edge_rgba, DARK_SPEC, DARK_SHEEN, aniso=0.14, dust_root=dust_root, dust_z_hi=dust_z_hi, soot_val_name=soot_val_name)
     MV.set_bsdf(bsdf, ((("IOR",), 1.50), (("Coat Weight", "Clearcoat"), 0.01), (("Coat Roughness", "Clearcoat Roughness"), 0.48)))
+    return mat
+
+
+def _build_blast_foam() -> bpy.types.Material:
+    """High-density closed-cell ballistic blast-damping foam with animated cyan-amber shock-absorption highlight."""
+    mat, nt, bsdf, _ = MV.new_mat("Mat_EOD_Blast_Foam", principled=True)
+    raw = MV.obj_vec(nt, None)
+    vn = nt.nodes.new("ShaderNodeTexVoronoi")
+    vn.feature, vn.inputs["Scale"].default_value = "F1", 210.0
+    nt.links.new(raw, vn.inputs["Vector"])
+    cell = MV.map_range(nt, vn.outputs["Distance"], 0.08, 0.68, 0.0, 1.0, "SMOOTHSTEP")
+    nt.links.new(MV.mix_n(nt, "RGBA", cell, (0.018, 0.024, 0.032, 1.0), (0.056, 0.068, 0.082, 1.0)), bsdf.inputs["Base Color"])
+    MV.add_bump(nt, cell, bsdf, 0.46, 0.0014)
+    gv = nt.nodes.new("ShaderNodeValue")
+    gv.name, gv.outputs[0].default_value = "Foam_Damp_Glow", 0.0
+    d_r = MV.map_range(nt, MV.vmath(nt, "LENGTH", MV.vmath(nt, "SUBTRACT", raw, vec1=(-0.032, 0.0, -0.028))), 0.012, 0.074, 1.0, 0.0, "SMOOTHSTEP")
+    bsdf.inputs["Emission Color"].default_value = MV.CLINICAL_BLUE
+    nt.links.new(MV.math_n(nt, "MULTIPLY", gv.outputs[0], d_r), bsdf.inputs["Emission Strength"])
+    MV.set_bsdf(bsdf, ((("Roughness",), 0.90), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.06)))
     return mat
 
 
@@ -264,17 +286,18 @@ def _build_optic_or_screen(name: str, base_col: RGBA, em_col: RGBA, em_str: floa
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build lifted tactical OD 2K Cordura, woven burlap sandbags, matte charcoal armor, combat leather & translucent organs."""
+    """Build 2K woven Ripstop Nomex PBR, matte-black composite EOD helmet, blast foam, burlap & vibrant organs."""
     roots = local_roots or {}
     env, suit_r = MV.pick_root(roots, "env", "stage1", "hero"), MV.pick_root(roots, "suit", "hero")
     return {
-        "nomex_olive": _build_fabric("Mat_EOD_Nomex_Olive", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.0, (0.041, 0.055, 0.030, 1.0), (0.041, 0.055, 0.030, 1.0), (0.85, 0.93), 0.09, (0.028, 0.038, 0.021, 1.0), relief_str=1.0, bump_dist=0.0056, micro_bump=0.30, glow_name="Nomex_Flash_Glow", glow_col=MV.AMBER_DEEP, edge_only_glow=True, dust_tint=(0.092, 0.078, 0.054, 1.0), dust_root=suit_r, soot_val_name="Suit_Soot_Mix", desat_albedo=True, edge_wear_col=(0.098, 0.114, 0.072, 1.0)),
-        "tactical_pad": _build_fabric("Mat_EOD_Tactical_Pad", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.4, (0.029, 0.039, 0.022, 1.0), (0.029, 0.039, 0.022, 1.0), (0.85, 0.93), 0.07, (0.022, 0.029, 0.016, 1.0), relief_str=1.0, bump_dist=0.0050, micro_bump=0.28, dust_tint=(0.088, 0.075, 0.052, 1.0), dust_root=suit_r, soot_val_name="Pad_Soot_Mix", desat_albedo=True, edge_wear_col=(0.082, 0.096, 0.060, 1.0)),
-        "nomex_webbing": _build_fabric("Mat_EOD_Nomex_Webbing", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 4.2, (0.034, 0.037, 0.026, 1.0), (0.034, 0.037, 0.026, 1.0), (0.82, 0.91), 0.06, (0.024, 0.026, 0.019, 1.0), relief_str=1.0, bump_dist=0.0044, micro_bump=0.24, soot_val_name="Web_Soot_Mix", desat_albedo=True, edge_wear_col=(0.090, 0.094, 0.072, 1.0)),
-        "kevlar_weave": _build_fabric("Mat_EOD_Kevlar_Weave", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 26.0, (0.86, 0.54, 0.072, 1.0), (0.68, 0.41, 0.055, 1.0), (0.48, 0.66), 0.12, (0.22, 0.13, 0.02, 1.0), relief_str=0.90, bump_dist=0.0030, micro_bump=0.56, kevlar_weave_freq=104.0, glow_name="Kevlar_Stress_Glow", glow_col=MV.AMBER_GOLD, impact_ring_glow=True, desat_albedo=False),
-        "kevlar_weave_alt": _build_fabric("Mat_EOD_Kevlar_Weave_Alt", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 30.0, (0.42, 0.22, 0.026, 1.0), (0.30, 0.15, 0.018, 1.0), (0.56, 0.74), 0.10, (0.12, 0.07, 0.015, 1.0), relief_str=0.90, bump_dist=0.0030, micro_bump=0.52, kevlar_weave_freq=88.0, glow_name="Kevlar_Stress_Glow_Alt", glow_col=MV.AMBER_DEEP, impact_ring_glow=True, desat_albedo=False),
+        "nomex_olive": _build_fabric("Mat_EOD_Nomex_Olive", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.2, (0.056, 0.072, 0.040, 1.0), (0.056, 0.072, 0.040, 1.0), (0.78, 0.88), 0.40, (0.12, 0.15, 0.095, 1.0), relief_str=1.0, bump_dist=0.0058, micro_bump=0.34, ripstop_freq=92.0, glow_name="Nomex_Flash_Glow", glow_col=MV.AMBER_DEEP, edge_only_glow=True, dust_tint=(0.096, 0.082, 0.056, 1.0), dust_root=suit_r, soot_val_name="Suit_Soot_Mix", desat_albedo=True, edge_wear_col=(0.115, 0.132, 0.084, 1.0)),
+        "tactical_pad": _build_fabric("Mat_EOD_Tactical_Pad", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 3.8, (0.026, 0.035, 0.020, 1.0), (0.026, 0.035, 0.020, 1.0), (0.79, 0.88), 0.36, (0.075, 0.095, 0.060, 1.0), relief_str=1.0, bump_dist=0.0052, micro_bump=0.32, ripstop_freq=108.0, dust_tint=(0.088, 0.075, 0.052, 1.0), dust_root=suit_r, soot_val_name="Pad_Soot_Mix", desat_albedo=True, edge_wear_col=(0.084, 0.098, 0.062, 1.0)),
+        "nomex_webbing": _build_fabric("Mat_EOD_Nomex_Webbing", "ambientcg", "Fabric031", ("polyhaven", "hessian_230"), 4.6, (0.068, 0.058, 0.036, 1.0), (0.068, 0.058, 0.036, 1.0), (0.76, 0.86), 0.32, (0.11, 0.095, 0.064, 1.0), relief_str=1.0, bump_dist=0.0044, micro_bump=0.26, soot_val_name="Web_Soot_Mix", desat_albedo=True, edge_wear_col=(0.125, 0.112, 0.080, 1.0)),
+        "kevlar_weave": _build_fabric("Mat_EOD_Kevlar_Weave", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 26.0, (0.88, 0.56, 0.072, 1.0), (0.70, 0.43, 0.055, 1.0), (0.48, 0.66), 0.14, (0.22, 0.13, 0.02, 1.0), relief_str=0.92, bump_dist=0.0032, micro_bump=0.58, kevlar_weave_freq=104.0, glow_name="Kevlar_Stress_Glow", glow_col=MV.AMBER_GOLD, impact_ring_glow=True, desat_albedo=False),
+        "kevlar_weave_alt": _build_fabric("Mat_EOD_Kevlar_Weave_Alt", "polyhaven", "hessian_230", ("ambientcg", "Fabric031"), 30.0, (0.44, 0.24, 0.028, 1.0), (0.32, 0.16, 0.020, 1.0), (0.56, 0.74), 0.12, (0.12, 0.07, 0.015, 1.0), relief_str=0.92, bump_dist=0.0032, micro_bump=0.54, kevlar_weave_freq=88.0, glow_name="Kevlar_Stress_Glow_Alt", glow_col=MV.AMBER_DEEP, impact_ring_glow=True, desat_albedo=False),
+        "blast_foam": _build_blast_foam(),
         "ceramic_chest_plate": _build_composite("Mat_EOD_Ceramic_ChestPlate", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 9.5, (0.088, 0.092, 0.098, 1.0), (0.032, 0.035, 0.039, 1.0), (0.15, 0.16, 0.17, 1.0), (0.48, 0.64), 0.05, vdi_grain=True, soot_val_name="Plate_Soot_Mix"),
-        "helmet_shell": _build_composite("Mat_EOD_Helmet_Shell", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 9.5, (0.25, 0.31, 0.18, 1.0), (0.074, 0.098, 0.054, 1.0), (0.17, 0.21, 0.13, 1.0), (0.58, 0.74), 0.02, vdi_grain=True, soot_val_name="Helmet_Soot_Mix"),
+        "helmet_shell": _build_composite("Mat_EOD_Helmet_Shell", "ambientcg", "Plastic012A", ("ambientcg", "Plastic013A"), 10.5, (0.095, 0.100, 0.106, 1.0), (0.026, 0.028, 0.032, 1.0), (0.17, 0.18, 0.19, 1.0), (0.52, 0.68), 0.04, vdi_grain=True, soot_val_name="Helmet_Soot_Mix"),
         "mannequin_body": _build_composite("Mat_EOD_Mannequin_Body", "ambientcg", "Leather034D", ("ambientcg", "Rubber004"), 16.0, (0.088, 0.087, 0.085, 1.0), (0.031, 0.031, 0.033, 1.0), (0.105, 0.106, 0.110, 1.0), (0.58, 0.76), 0.02, dust_root=suit_r, dust_z_hi=0.048, soot_val_name="Boot_Soot_Mix"),
         "parkerized_steel": _build_metal("Mat_EOD_Parkerized_Steel", "Metal009", "Metal032", 6.5, (0.24, 0.26, 0.28, 1.0), (0.14, 0.16, 0.18, 1.0), (0.50, 0.53, 0.56, 1.0), (0.26, 0.40), 0.92, 0.48),
         "bolt_steel": _build_metal("Mat_EOD_Bolt_Steel", "Metal009", "Metal032", 14.0, (0.30, 0.33, 0.36, 1.0), (0.18, 0.20, 0.23, 1.0), (0.64, 0.68, 0.72, 1.0), (0.24, 0.32), 0.92, 0.55),
@@ -283,7 +306,7 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
         "shrapnel_hot": _build_shrapnel_hot(),
         "robot_chassis": _build_metal("Mat_EOD_Robot_Chassis", "Metal009", "Metal032", 5.2, (0.22, 0.24, 0.22, 1.0), (0.13, 0.145, 0.14, 1.0), (0.46, 0.49, 0.50, 1.0), (0.34, 0.50), 0.82, 0.42),
         "rubber_track": _build_box_pbr("Mat_EOD_Rubber_Track", "ambientcg", "Rubber004", ("ambientcg", "Plastic012A"), 14.0, (0.12, 0.118, 0.115, 1.0), (0.036, 0.035, 0.034, 1.0), (0.76, 0.88), None, dust_mix=0.08),
-        "robot_lens": _build_optic_or_screen("Mat_EOD_Robot_Lens", (0.015, 0.035, 0.065, 1.0), (0.06, 0.36, 0.58, 1.0), 0.65, 0.025),
+        "robot_lens": _build_optic_or_screen("Mat_EOD_Robot_Lens", (0.02, 0.04, 0.06, 1.0), (0.76, 0.92, 1.0, 1.0), 2.8, 0.02),
         "console_screen": _build_optic_or_screen("Mat_EOD_Console_Screen", (0.03, 0.08, 0.05, 1.0), (0.14, 0.74, 0.38, 1.0), 1.80, 0.06),
         "ied_wire_red": _build_optic_or_screen("Mat_EOD_IED_Wire_Red", (0.58, 0.035, 0.025, 1.0), (0.0, 0.0, 0.0, 1.0), 0.0, 0.32, coat=0.25),
         "ied_wire_yellow": _build_optic_or_screen("Mat_EOD_IED_Wire_Yellow", (0.72, 0.52, 0.03, 1.0), (0.0, 0.0, 0.0, 1.0), 0.0, 0.34, coat=0.22),
@@ -291,9 +314,9 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
         "scorch_char": _build_metal("Mat_EOD_Scorch_Char", "Metal032", "Metal009", 14.0, (0.04, 0.038, 0.036, 1.0), (0.012, 0.011, 0.010, 1.0), (0.38, 0.40, 0.42, 1.0), (0.72, 0.95), 0.22, 0.35),
         "explosive_charge": _build_composite("Mat_EOD_Explosive_Charge", "ambientcg", "Fabric031", ("ambientcg", "Plastic013A"), 12.0, (0.28, 0.31, 0.19, 1.0), (0.13, 0.145, 0.088, 1.0), (0.22, 0.24, 0.16, 1.0), (0.62, 0.78), 0.02),
         "hazard_yellow": _build_metal("Mat_EOD_Hazard_Yellow", "Metal009", "Metal032", 5.5, (0.74, 0.52, 0.045, 1.0), (0.56, 0.38, 0.03, 1.0), (0.70, 0.54, 0.18, 1.0), (0.56, 0.78), 0.08, 0.14),
-        "heart_tissue": MO.build_wet_organ("Mat_EOD_Heart_Tissue", (0.18, 0.004, 0.005, 1.0), (0.48, 0.012, 0.014, 1.0), 0.14, (0.85, 0.08, 0.06), 0.84, 0.05, 0.18, 8.5, 0.36, "Heart_Tissue_Glow", (0.85, 0.035, 0.025, 1.0), vascular=True, translucent_alpha=0.96, default_glow=1.45, ao_sculpt=True, rim_em_pow=1.55, rim_em_floor=0.14),
-        "vessel_tissue": MO.build_wet_organ("Mat_EOD_Vessel_Tissue", (0.12, 0.004, 0.008, 1.0), (0.30, 0.012, 0.018, 1.0), 0.12, (0.75, 0.08, 0.08), 0.72, 0.07, 0.22, 9.0, 0.28, "Vessel_Tissue_Glow", (0.68, 0.028, 0.025, 1.0), vascular=False, translucent_alpha=0.72, default_glow=0.38, ao_sculpt=True, rim_em_pow=1.80, rim_em_floor=0.10),
-        "lung_tissue": MO.build_wet_organ("Mat_EOD_Lung_Tissue", (0.56, 0.085, 0.065, 1.0), (0.92, 0.22, 0.11, 1.0), 0.34, (0.96, 0.24, 0.18), 0.76, 0.06, 0.22, 6.4, 0.42, "Lung_Tissue_Glow", (1.0, 0.28, 0.10, 1.0), vascular=True, translucent_alpha=0.34, default_glow=1.20, fresnel_translucent=True, rim_em_pow=1.35, rim_em_floor=0.22),
+        "heart_tissue": MO.build_wet_organ("Mat_EOD_Heart_Tissue", (0.26, 0.010, 0.012, 1.0), (0.68, 0.030, 0.032, 1.0), 0.18, (0.85, 0.08, 0.06), 0.88, 0.05, 0.16, 8.5, 0.36, "Heart_Tissue_Glow", (0.94, 0.065, 0.055, 1.0), vascular=True, translucent_alpha=0.98, default_glow=1.65, ao_sculpt=True, rim_em_pow=1.45, rim_em_floor=0.20),
+        "vessel_tissue": MO.build_wet_organ("Mat_EOD_Vessel_Tissue", (0.14, 0.006, 0.010, 1.0), (0.34, 0.018, 0.024, 1.0), 0.12, (0.75, 0.08, 0.08), 0.72, 0.07, 0.22, 9.0, 0.28, "Vessel_Tissue_Glow", (0.72, 0.04, 0.035, 1.0), vascular=False, translucent_alpha=0.72, default_glow=0.40, ao_sculpt=True, rim_em_pow=1.80, rim_em_floor=0.10),
+        "lung_tissue": MO.build_wet_organ("Mat_EOD_Lung_Tissue", (0.68, 0.16, 0.17, 1.0), (0.96, 0.34, 0.30, 1.0), 0.36, (0.96, 0.28, 0.24), 0.78, 0.06, 0.20, 6.4, 0.42, "Lung_Tissue_Glow", (1.0, 0.36, 0.32, 1.0), vascular=True, translucent_alpha=0.38, default_glow=1.35, fresnel_translucent=True, rim_em_pow=1.30, rim_em_floor=0.26),
         "bronchial_cartilage": MO.build_wet_organ("Mat_EOD_Bronchial_Cartilage", (0.74, 0.80, 0.86, 1.0), (0.94, 0.96, 0.98, 1.0), 0.24, (0.85, 0.62, 0.58), 0.66, 0.08, 0.26, 9.0, 0.24, "Bronchi_Glow", (0.68, 0.90, 1.0, 1.0), default_glow=1.18, ao_sculpt=True),
         "inner_ear_tissue": MO.build_eardrum_membrane(),
         "inner_ear_bone": MO.build_wet_organ("Mat_EOD_InnerEar_Bone", (0.86, 0.54, 0.10, 1.0), (1.0, 0.80, 0.24, 1.0), 0.16, (0.95, 0.72, 0.36), 0.38, 0.14, 0.30, 12.0, 0.18, "Ear_Cochlea_Glow", (1.0, 0.72, 0.18, 1.0), default_glow=1.65, ao_sculpt=True),

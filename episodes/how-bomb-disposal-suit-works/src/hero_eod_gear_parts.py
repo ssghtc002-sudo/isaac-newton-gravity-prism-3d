@@ -74,20 +74,35 @@ def build_rear_cooling_backpack(col: Any, up: Any, dz: float, mats: dict[str, An
 
 
 def build_helmet_tactical_hardware(col: Any, helm_root: Any, mats: dict[str, Any]) -> list[Any]:
-    """Tactical EOD helmet upgrades: chin-vent louvers, side ARC rails, LED headlamp pod, comms & bottom rubber gasket."""
+    """Tactical EOD helmet upgrades: curved brow-guard rail, twin LED work-lights, side comm pod & bottom rubber gasket."""
     bm_hw, bm_rb, bm_lens = bmesh.new(), bmesh.new(), bmesh.new()
-    # Helmet local coords: -Y is front (+X world because helm_root rotZ=+90 deg!), +X is left/right
+    # Helmet local coords: -Y is front (+X world because helm_root rotZ=+90 deg!), -X is camera-facing (-Y world)
     for k in range(5):
         z_v = 0.048 + k * 0.0095
         bmesh.ops.create_cube(bm_hw, size=1.0, matrix=Matrix.Translation((0.0, -0.156, z_v)) @ Matrix.Rotation(math.radians(-14.0), 4, "X") @ Matrix.Diagonal((0.068, 0.009, 0.0038, 1.0)))
+    # Curved brow-guard rail seated cleanly above upper visor rim (z_local ~ 0.198)
+    nu_b = 24
+    b_g = [
+        [bm_rb.verts.new(((0.132 + dr) * math.sin(math.radians(-68.0 + 136.0 * iu / nu_b)), -(0.150 + dr) * math.cos(math.radians(-68.0 + 136.0 * iu / nu_b)), 0.198 + dz)) for iu in range(nu_b + 1)]
+        for dr, dz in ((-0.006, -0.006), (0.011, -0.005), (0.008, 0.007), (-0.006, 0.007))
+    ]
+    for k in range(4):
+        nk = (k + 1) % 4
+        for iu in range(nu_b):
+            bm_rb.faces.new((b_g[k][iu], b_g[k][iu + 1], b_g[nk][iu + 1], b_g[nk][iu]))
     for sx in (-1.0, 1.0):
         bmesh.ops.create_cube(bm_rb, size=1.0, matrix=Matrix.Translation((sx * 0.128, 0.018, 0.132)) @ Matrix.Rotation(math.radians(sx * -8.0), 4, "Z") @ Matrix.Diagonal((0.012, 0.115, 0.028, 1.0)))
         for by in (-0.025, 0.022, 0.060):
             bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=6, radius1=0.0052, radius2=0.0048, depth=0.008, matrix=Matrix.Translation((sx * 0.135, by, 0.132)) @ Matrix.Rotation(math.radians(90.0), 4, "Y"))
-    fl_m = Matrix.Translation((-0.144, -0.008, 0.156)) @ Matrix.Rotation(math.radians(90.0), 4, "X")
-    bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=20, radius1=0.0155, radius2=0.0145, depth=0.088, matrix=fl_m)
-    bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=20, radius1=0.0175, radius2=0.0165, depth=0.014, matrix=Matrix.Translation((-0.144, -0.052, 0.156)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
-    bmesh.ops.create_uvsphere(bm_lens, u_segments=14, v_segments=10, radius=0.013, matrix=Matrix.Translation((-0.144, -0.056, 0.156)) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)))
+        # Twin tactical LED work-lights mounted cleanly on both ARC side rails
+        fl_m = Matrix.Translation((sx * 0.144, -0.010, 0.162)) @ Matrix.Rotation(math.radians(90.0), 4, "X")
+        bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=20, radius1=0.0145, radius2=0.0138, depth=0.082, matrix=fl_m)
+        bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=20, radius1=0.0168, radius2=0.0158, depth=0.014, matrix=Matrix.Translation((sx * 0.144, -0.052, 0.162)) @ Matrix.Rotation(math.radians(90.0), 4, "X"))
+        bmesh.ops.create_uvsphere(bm_lens, u_segments=14, v_segments=10, radius=0.0125, matrix=Matrix.Translation((sx * 0.144, -0.056, 0.162)) @ Matrix.Diagonal((1.0, 0.35, 1.0, 1.0)))
+    # Camera-facing (-X) tactical radio comm pod + PTT dial + stub antenna + opposite battery module
+    bmesh.ops.create_cube(bm_rb, size=1.0, matrix=Matrix.Translation((-0.136, 0.042, 0.108)) @ Matrix.Diagonal((0.022, 0.064, 0.048, 1.0)))
+    bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=16, radius1=0.011, radius2=0.010, depth=0.010, matrix=Matrix.Translation((-0.148, 0.032, 0.108)) @ Matrix.Rotation(math.radians(90.0), 4, "Y"))
+    bmesh.ops.create_cone(bm_hw, cap_ends=True, segments=12, radius1=0.0038, radius2=0.0024, depth=0.095, matrix=Matrix.Translation((-0.138, 0.066, 0.172)) @ Matrix.Rotation(math.radians(-12.0), 4, "X"))
     bmesh.ops.create_cube(bm_rb, size=1.0, matrix=Matrix.Translation((0.136, 0.025, 0.112)) @ Matrix.Diagonal((0.018, 0.056, 0.044, 1.0)))
     # Rubberized bottom perimeter trim gasket hugging helmet shell rim cleanly
     segs_g = 36

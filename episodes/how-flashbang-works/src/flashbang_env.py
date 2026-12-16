@@ -78,7 +78,7 @@ def _keyframe_world_hdri(world: Any) -> None:
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND" and n.inputs["Color"].is_linked), None)
     if bg is None:
         return
-    wins = ((1, 801, 0.56), (802, 1033, 0.50), (1034, 1110, 0.04), (1111, 1314, 0.06), (1315, 1430, 0.14), (1431, 1650, 0.06), (1651, C.TOTAL_FRAMES, 0.48))
+    wins = ((1, 801, 0.58), (802, 1033, 0.54), (1034, 1110, 0.04), (1111, 1314, 0.06), (1315, 1430, 0.16), (1431, 1650, 0.07), (1651, C.TOTAL_FRAMES, 0.62))
     st = bg.inputs["Strength"]
     for f0, f1, val in wins:
         st.default_value = float(val); st.keyframe_insert("default_value", frame=f0); st.keyframe_insert("default_value", frame=f1)
@@ -92,9 +92,9 @@ def _build_world_hdri() -> Any:
     override = cached_exr if cached_exr.is_file() and cached_exr.stat().st_size > 0 else None
     bg_lin = (0.0018, 0.0027, 0.0070)
     try:
-        w = cc0.apply_hdri_world(asset_id=hdri_id, res="4k", strength=0.56, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65, exr_path_override=override)
+        w = cc0.apply_hdri_world(asset_id=hdri_id, res="4k", strength=0.58, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65, exr_path_override=override)
     except Exception:  # noqa: BLE001
-        w = cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.56, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65)
+        w = cc0.apply_hdri_world(asset_id=hdri_id, res="2k", strength=0.58, rot_z_deg=26.0, camera_bg_linear=bg_lin, camera_bg_strength=0.65)
     _keyframe_world_hdri(w)
     return w
 
@@ -275,32 +275,32 @@ def _keyframe_light_window(light_obj: Any, on_energy: float, windows: tuple[tupl
 
 
 def _build_mode_d_lights(col: Any) -> dict[str, Any]:
-    """High-contrast Mode D cinema lighting: rich brass fuze, warm softbox 1072 key + single catchlight, f=1378 sleeve rim & 3/4 crouch."""
+    """High-contrast Mode D cinema lighting: crisp M84 rims, warm-cool blast separation, photoreal 1072 key & finale tactical pool."""
     amber_2200k, cool_teal = (1.0, 0.56, 0.20), (0.18, 0.72, 0.96)
-    room_wins = ((1, 801, 1.0), (802, 1033, 0.40), (1034, 1110, 0.0), (1111, 1314, 0.03), (1315, 1430, 0.08), (1431, 1650, 0.025), (1651, C.TOTAL_FRAMES, 0.86))
+    room_wins = ((1, 801, 1.0), (802, 1033, 0.55), (1034, 1110, 0.0), (1111, 1314, 0.03), (1315, 1430, 0.12), (1431, 1650, 0.03), (1651, C.TOTAL_FRAMES, 1.05))
     lights: dict[str, Any] = {
-        "caged_breach": _create_area_light(col, "Light_CagedLamp_Breach", (0.15, 1.95, 2.66), (0.0, 2.55, 1.25), 115.0, amber_2200k, 0.48, 108.0, 0.65),
-        "caged_hero": _create_area_light(col, "Light_CagedLamp_Hero", (-0.32, 0.12, 2.66), (0.0, 0.0, 1.05), 26.0, amber_2200k, 0.38, 86.0, 0.45),
-        "work_lamp_spot": _create_spot_light(col, "Light_WorkLamp_Raking", (1.28, 1.24, 0.18), (-0.12, 2.05, 0.92), 145.0, (1.0, 0.62, 0.26), 66.0, 0.48, 0.05),
-        "cool_shadow_rim": _create_area_light(col, "Light_CoolTeal_ArchRim", (-2.25, 0.95, 1.95), (0.10, 1.45, 1.25), 90.0, cool_teal, 1.45, 110.0, 0.50),
-        "hero_macro_key": _create_area_light(col, "Light_Hero_MacroKey", (-0.48, -0.44, 1.18), (0.0, 0.0, 1.04), 28.0, (1.0, 0.84, 0.64), 0.44, 68.0, 0.52),
-        "hero_right_fill": _create_area_light(col, "Light_Hero_FrontRightFill", (0.40, -0.42, 1.06), (0.0, 0.0, 1.04), 16.0, (1.0, 0.90, 0.76), 0.38, 66.0, 0.35),
-        "hero_cool_rim": _create_area_light(col, "Light_Hero_CoolRim", (0.34, 0.34, 1.26), (0.0, 0.0, 1.05), 48.0, (0.32, 0.78, 1.0), 0.36, 68.0, 0.75),
-        "char_blast_rim": _create_area_light(col, "Light_Char_BlastRimKey", (-0.62, 0.68, 1.38), (0.0, 1.85, 1.32), 26.0, (1.0, 0.80, 0.48), 0.85, 76.0, 0.42),
-        "blast_room_bounce": _create_area_light(col, "Light_Blast_RoomBounce", (0.0, 0.28, 0.90), (0.0, 2.55, 0.72), 95.0, (1.0, 0.62, 0.22), 0.95, 125.0, 0.28),
-        "char_flash_blast": _create_area_light(col, "Light_Char_7MCdBlast", (-0.15, 1.54, 1.795), C.CHAR_EYE_R_POS, 1.52, (1.0, 0.85, 0.70), 0.24, 64.0, 0.0),
-        "char_eye_catchlight": _create_area_light(col, "Light_Char_EyeCatchlight", (-0.158, 1.622, 1.838), C.CHAR_EYE_R_POS, 0.95, (1.0, 0.95, 0.88), 0.055, 42.0, 1.0, diff=0.0),
-        "char_eye_fill": _create_area_light(col, "Light_Char_EyeNasalFill", (0.14, 1.55, 1.700), C.CHAR_EYE_R_POS, 0.44, (1.0, 0.89, 0.78), 0.30, 72.0, 0.0),
-        "char_eye_rim": _create_area_light(col, "Light_Char_EyeWarmFill", (0.36, 1.88, 1.74), C.CHAR_EYE_R_POS, 0.16, (0.96, 0.86, 0.76), 0.22, 60.0, 0.0),
+        "caged_breach": _create_area_light(col, "Light_CagedLamp_Breach", (0.15, 1.95, 2.66), (0.0, 2.55, 1.25), 125.0, amber_2200k, 0.48, 104.0, 0.65),
+        "caged_hero": _create_area_light(col, "Light_CagedLamp_Hero", (-0.32, 0.12, 2.66), (0.0, 0.0, 1.05), 28.0, amber_2200k, 0.38, 86.0, 0.45),
+        "work_lamp_spot": _create_spot_light(col, "Light_WorkLamp_Raking", (1.28, 1.24, 0.18), (-0.12, 2.05, 0.92), 160.0, (1.0, 0.62, 0.26), 66.0, 0.48, 0.05),
+        "cool_shadow_rim": _create_area_light(col, "Light_CoolTeal_ArchRim", (-2.25, 0.95, 1.95), (0.10, 1.45, 1.25), 110.0, cool_teal, 1.45, 110.0, 0.50),
+        "hero_macro_key": _create_area_light(col, "Light_Hero_MacroKey", (-0.48, -0.44, 1.18), (0.0, 0.0, 1.04), 34.0, (1.0, 0.84, 0.64), 0.44, 68.0, 0.55),
+        "hero_right_fill": _create_area_light(col, "Light_Hero_FrontRightFill", (0.40, -0.42, 1.06), (0.0, 0.0, 1.04), 20.0, (1.0, 0.90, 0.76), 0.38, 66.0, 0.38),
+        "hero_cool_rim": _create_area_light(col, "Light_Hero_CoolRim", (0.34, 0.34, 1.26), (0.0, 0.0, 1.05), 58.0, (0.32, 0.78, 1.0), 0.36, 68.0, 0.78),
+        "char_blast_rim": _create_area_light(col, "Light_Char_BlastRimKey", (-0.62, 0.68, 1.38), (0.0, 1.85, 1.32), 46.0, (1.0, 0.80, 0.48), 0.85, 76.0, 0.42),
+        "blast_room_bounce": _create_area_light(col, "Light_Blast_RoomBounce", (0.0, 0.28, 0.90), (0.0, 2.55, 0.72), 125.0, (1.0, 0.62, 0.22), 0.95, 125.0, 0.28),
+        "char_flash_blast": _create_area_light(col, "Light_Char_7MCdBlast", (-0.15, 1.54, 1.795), C.CHAR_EYE_R_POS, 1.38, (1.0, 0.86, 0.72), 0.24, 64.0, 0.0),
+        "char_eye_catchlight": _create_area_light(col, "Light_Char_EyeCatchlight", (-0.158, 1.622, 1.838), C.CHAR_EYE_R_POS, 1.05, (1.0, 0.96, 0.90), 0.052, 42.0, 1.0, diff=0.0),
+        "char_eye_fill": _create_area_light(col, "Light_Char_EyeNasalFill", (0.14, 1.55, 1.700), C.CHAR_EYE_R_POS, 0.40, (0.94, 0.92, 0.88), 0.30, 72.0, 0.0),
+        "char_eye_rim": _create_area_light(col, "Light_Char_EyeWarmFill", (0.36, 1.88, 1.74), C.CHAR_EYE_R_POS, 0.18, (0.68, 0.86, 1.0), 0.22, 60.0, 0.0),
         "char_ear_key": _create_area_light(col, "Light_Char_EarProfileKey", (-0.52, 1.42, 1.86), C.CHAR_FACE_POS, 4.4, (1.0, 0.90, 0.80), 0.50, 62.0, 0.04),
-        "char_ear_cyan_rim": _create_area_light(col, "Light_Char_EarCyanShock", (-0.46, 2.38, 1.82), C.CHAR_EAR_R_POS, 1.4, (0.36, 0.76, 1.0), 0.28, 54.0, 0.10),
-        "char_ear_sleeve_rim": _create_area_light(col, "Light_Char_EarSleeveRim", (-0.64, 1.98, 1.62), (-0.22, 1.72, 1.48), 6.4, (0.42, 0.72, 1.0), 0.36, 44.0, 0.42),
-        "char_ear_bg_sep": _create_area_light(col, "Light_Char_EarBgSep", (-0.80, 2.25, 2.10), (0.35, 4.15, 1.75), 28.0, (0.26, 0.44, 0.68), 0.90, 95.0, 0.10),
-        "beat4_mat_key": _create_area_light(col, "Light_Beat4_MatKey", (-0.64, 1.48, 2.05), (0.08, 2.28, 0.48), 66.0, (1.0, 0.84, 0.62), 0.90, 76.0, 0.24),
-        "beat4_front_fill": _create_area_light(col, "Light_Beat4_FrontFill", (0.58, 1.10, 1.18), (0.06, 2.24, 0.50), 28.0, (0.86, 0.91, 1.0), 1.30, 88.0, 0.14),
-        "beat4_cool_rim": _create_area_light(col, "Light_Beat4_CoolRim", (1.28, 3.25, 1.62), (0.06, 2.30, 0.60), 74.0, (0.38, 0.78, 1.0), 0.85, 78.0, 0.36),
-        "beat4_m84_fill": _create_area_light(col, "Light_Beat4_M84Fill", (-0.82, 1.35, 0.70), C.M84_BEAT4_POS, 32.0, (1.0, 0.84, 0.64), 0.40, 64.0, 0.44),
-        "beat4_stencil_wash": _create_area_light(col, "Light_Beat4_StencilNeutral", (0.20, 3.05, 2.86), (0.32, 4.19, 2.74), 14.0, (1.0, 0.93, 0.84), 0.42, 50.0, 0.10),
+        "char_ear_cyan_rim": _create_area_light(col, "Light_Char_EarCyanShock", (-0.46, 2.38, 1.82), C.CHAR_EAR_R_POS, 2.4, (0.36, 0.78, 1.0), 0.28, 54.0, 0.12),
+        "char_ear_sleeve_rim": _create_area_light(col, "Light_Char_EarSleeveRim", (-0.64, 1.98, 1.62), (-0.22, 1.72, 1.48), 7.2, (0.42, 0.74, 1.0), 0.36, 44.0, 0.42),
+        "char_ear_bg_sep": _create_area_light(col, "Light_Char_EarBgSep", (-0.80, 2.25, 2.10), (0.35, 4.15, 1.75), 42.0, (0.28, 0.48, 0.74), 0.90, 95.0, 0.10),
+        "beat4_mat_key": _create_area_light(col, "Light_Beat4_MatKey", (-0.58, 1.52, 2.25), (0.08, 2.28, 0.48), 92.0, (1.0, 0.80, 0.54), 0.78, 62.0, 0.26),
+        "beat4_front_fill": _create_area_light(col, "Light_Beat4_FrontFill", (0.58, 1.10, 1.18), (0.06, 2.24, 0.50), 36.0, (0.76, 0.88, 1.0), 1.30, 88.0, 0.14),
+        "beat4_cool_rim": _create_area_light(col, "Light_Beat4_CoolRim", (1.28, 3.25, 1.62), (0.06, 2.30, 0.60), 108.0, (0.30, 0.78, 1.0), 0.85, 76.0, 0.40),
+        "beat4_m84_fill": _create_area_light(col, "Light_Beat4_M84Fill", (-0.82, 1.35, 0.70), C.M84_BEAT4_POS, 48.0, (1.0, 0.82, 0.58), 0.40, 60.0, 0.48),
+        "beat4_stencil_wash": _create_area_light(col, "Light_Beat4_StencilNeutral", (0.20, 3.05, 2.86), (0.32, 4.19, 2.74), 20.0, (1.0, 0.93, 0.84), 0.42, 50.0, 0.10),
     }
     ld_bp = bpy.data.lights.new("Light_M84_BlastPoint", type="POINT")
     ld_bp.color, ld_bp.energy, ld_bp.shadow_soft_size = (1.0, 0.86, 0.56), 0.0, 0.022
@@ -313,17 +313,17 @@ def _build_mode_d_lights(col: Any) -> dict[str, Any]:
     if hasattr(md_obj, "visible_camera"): md_obj.visible_camera = False
     if hasattr(md_obj, "visible_glossy"): md_obj.visible_glossy = False
     col.objects.link(md_obj); lights["char_mouth_depth"] = md_obj
-    for f, en in ((1, 0.0), (801, 0.0), (803, 110.0), (845, 72.0), (925, 44.0), (1033, 20.0), (1034, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    for f, en in ((1, 0.0), (801, 0.0), (803, 110.0), (845, 76.0), (925, 44.0), (1033, 20.0), (1034, 0.0), (C.TOTAL_FRAMES, 0.0)):
         ld_bp.energy = float(en); ld_bp.keyframe_insert("energy", frame=f)
         bp_obj.hide_render = bp_obj.hide_viewport = (en <= 0.0)
         bp_obj.keyframe_insert("hide_render", frame=f); bp_obj.keyframe_insert("hide_viewport", frame=f)
-    for k, en in (("caged_breach", 115.0), ("caged_hero", 26.0), ("work_lamp_spot", 145.0), ("cool_shadow_rim", 90.0)): _keyframe_light_window(lights[k], en, room_wins)
-    for k, en in (("hero_macro_key", 28.0), ("hero_right_fill", 16.0), ("hero_cool_rim", 48.0)): _keyframe_light_window(lights[k], en, ((1, 801),))
-    for k, en in (("char_blast_rim", 26.0), ("blast_room_bounce", 95.0)): _keyframe_light_window(lights[k], en, ((802, 1033),))
-    for k, en in (("char_flash_blast", 1.52), ("char_eye_catchlight", 0.95), ("char_eye_fill", 0.44), ("char_eye_rim", 0.16)): _keyframe_light_window(lights[k], en, ((1034, 1110),))
-    for k, en in (("char_ear_key", 4.4), ("char_ear_cyan_rim", 1.4), ("char_ear_bg_sep", 28.0), ("char_mouth_depth", 0.00032)): _keyframe_light_window(lights[k], en, ((1315, 1430),))
-    _keyframe_light_window(lights["char_ear_sleeve_rim"], 6.4, ((1314, 1429),))
-    for k, en in (("beat4_mat_key", 66.0), ("beat4_front_fill", 28.0), ("beat4_cool_rim", 74.0), ("beat4_m84_fill", 32.0), ("beat4_stencil_wash", 14.0)): _keyframe_light_window(lights[k], en, ((1651, C.TOTAL_FRAMES),))
+    for k, en in (("caged_breach", 125.0), ("caged_hero", 28.0), ("work_lamp_spot", 160.0), ("cool_shadow_rim", 110.0)): _keyframe_light_window(lights[k], en, room_wins)
+    for k, en in (("hero_macro_key", 34.0), ("hero_right_fill", 20.0), ("hero_cool_rim", 58.0)): _keyframe_light_window(lights[k], en, ((1, 801),))
+    for k, en in (("char_blast_rim", 46.0), ("blast_room_bounce", 125.0)): _keyframe_light_window(lights[k], en, ((802, 1033),))
+    for k, en in (("char_flash_blast", 1.38), ("char_eye_catchlight", 1.05), ("char_eye_fill", 0.40), ("char_eye_rim", 0.18)): _keyframe_light_window(lights[k], en, ((1034, 1110),))
+    for k, en in (("char_ear_key", 4.4), ("char_ear_cyan_rim", 2.4), ("char_ear_bg_sep", 42.0), ("char_mouth_depth", 0.00032)): _keyframe_light_window(lights[k], en, ((1315, 1430),))
+    _keyframe_light_window(lights["char_ear_sleeve_rim"], 7.2, ((1314, 1429),))
+    for k, en in (("beat4_mat_key", 92.0), ("beat4_front_fill", 36.0), ("beat4_cool_rim", 108.0), ("beat4_m84_fill", 48.0), ("beat4_stencil_wash", 20.0)): _keyframe_light_window(lights[k], en, ((1651, C.TOTAL_FRAMES),))
     return lights
 
 

@@ -242,6 +242,8 @@ def _animate_mechanics(limbs: list[Any], bowstring: Any, cnc: dict[str, Any], tr
     sear_sp, trig_sp = trg.get("sear_spring"), trg.get("trig_spring")
     v_mat = mats["carbon_fiber_limb"].node_tree.nodes.get("Limb_Stress_Emit")
     v_vfx = mats["limb_flex_stress_glow"].node_tree.nodes.get("Limb_Stress_Strength")
+    v_str = mats["dyneema_bowstring"].node_tree.nodes.get("String_Tension_Emit")
+    v_srv = mats["bowstring_serving"].node_tree.nodes.get("String_Tension_Emit")
     f_brace = float(C.EV["limb_snap_start"]) + 28.0
     sk_objs = (*limbs, bowstring, cnc["yokes"])
     for f in frames:
@@ -267,10 +269,10 @@ def _animate_mechanics(limbs: list[Any], bowstring: Any, cnc: dict[str, Any], tr
         if trig_sp is not None:
             trig_sp.scale = (C.lerp(1.0, 0.85, st["trigger_pull"]), 1.0, 1.0)
             trig_sp.keyframe_insert("scale", frame=f)
-        g = C.limb_elastic_glow(ff)
-        for node, mult in ((v_mat, 3.4), (v_vfx, 1.1)):
+        g, sg = C.limb_elastic_glow(ff), C.string_tension_glow(ff)
+        for node, val in ((v_mat, 9.5 * g), (v_vfx, 5.2 * g), (v_str, 6.2 * sg), (v_srv, 7.5 * sg)):
             if node is not None:
-                node.outputs[0].default_value = mult * g; node.outputs[0].keyframe_insert("default_value", frame=f)
+                node.outputs[0].default_value = val; node.outputs[0].keyframe_insert("default_value", frame=f)
 
 
 def build_hero_crossbow(col: Any, mats: dict[str, Any], local_roots: dict[str, Any] | None = None) -> dict[str, Any]:

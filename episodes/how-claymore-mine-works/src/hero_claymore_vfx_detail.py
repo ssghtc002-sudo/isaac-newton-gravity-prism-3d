@@ -121,52 +121,72 @@ def _add_bold_chevron(bm: Any, cx: float, sc: float, z_base: float, mat_i: int) 
         for fc in {fc for v in ret["verts"] for fc in v.link_faces}: fc.material_index = mat_i
 
 
+def _add_current_ring(bm: Any, cx: float, rad: float, tube_r: float, segs: int = 24, t_segs: int = 8, mat_i: int = 0) -> None:
+    """Build one crisp glowing concentric electric current ring encircling the twin firing cable along X."""
+    rings = []
+    for i in range(segs):
+        a = 2.0 * math.pi * i / float(segs)
+        ca, sa = math.cos(a), math.sin(a)
+        ctr = Vector((cx, rad * ca, rad * sa))
+        n_rad = Vector((0.0, ca, sa))
+        n_ax = Vector((1.0, 0.0, 0.0))
+        rings.append([bm.verts.new(ctr + (n_rad * math.cos(2.0 * math.pi * j / t_segs) + n_ax * math.sin(2.0 * math.pi * j / t_segs)) * tube_r) for j in range(t_segs)])
+    for i in range(segs):
+        inext = (i + 1) % segs
+        for j in range(t_segs):
+            jnext = (j + 1) % t_segs
+            bm.faces.new((rings[i][j], rings[inext][j], rings[inext][jnext], rings[i][jnext])).material_index = mat_i
+
+
 def build_wire_pulse(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, Any]:
-    """Crisp electric cyan-white core + tight zigzag arcs + 6 unmistakable glowing 3D directional chevrons (`>>>`, `0210`)."""
+    """Brilliant crackling cyan-blue + white-gold lightning surge bolt + 5 glowing concentric current rings (`0155`, `0210`)."""
     pulse_root = bpy.data.objects.new("VFX_WirePulse_Root", None)
     pulse_root.parent = parent
     col.objects.link(pulse_root)
     m_core = mats.get("wire_plasma_core", mats.get("wire_pulse"))
     m_halo = mats.get("wire_plasma_halo", mats.get("wire_pulse"))
     m_gold = mats.get("wire_gold_arc", m_core)
-    _build_tapered_spindle("VFX_WirePulse_Core", 0.14, 0.0026, col, m_core, pulse_root)
-    _build_tapered_spindle("VFX_WirePulse_Halo", 0.18, 0.0068, col, m_halo, pulse_root)
+    _build_tapered_spindle("VFX_WirePulse_Core", 0.22, 0.0042, col, m_core, pulse_root)
+    _build_tapered_spindle("VFX_WirePulse_Halo", 0.26, 0.0115, col, m_halo, pulse_root)
 
     bm, rng = bmesh.new(), random.Random(309)
-    # 16 sharp crackling cyan-white & amber-gold micro-arcs centered tightly on wire (`-0.06..+0.06m`)
-    for ai in range(16):
+    # 20 vivid jagged cyan-blue & white-gold lightning surge arcs snapping radially around the raised twin cable
+    for ai in range(20):
         mat_i = 1 if (ai % 3 == 0) else 0
-        n_pts, ang0 = 12, ai * 0.44 + rng.uniform(-0.25, 0.25)
-        len_a, x_off, pts = rng.uniform(0.045, 0.115), rng.uniform(-0.018, 0.018), []
+        n_pts, ang0 = 14, ai * 0.42 + rng.uniform(-0.22, 0.22)
+        len_a, x_off, pts = rng.uniform(0.070, 0.165), rng.uniform(-0.028, 0.028), []
         for k in range(n_pts):
             u = k / float(n_pts - 1); env = math.sin(math.pi * u)
             px = x_off + (u - 0.5) * len_a
-            swirl = ang0 + u * rng.uniform(2.8, 5.8)
-            rad = (0.0020 + 0.0065 * env) * (0.55 + 0.45 * abs(math.sin(u * 23.0 + ai)))
-            zig = (1.0 if (k % 2 == 0) else -1.0) * 0.0022 * env
-            pts.append(Vector((px, math.cos(swirl) * rad + zig, abs(math.sin(swirl)) * rad + 0.0012 * env + abs(zig) * 0.80)))
-        _add_fine_arc_tube(bm, pts, 0.00058, 0.00012, segs=6, mat_i=mat_i)
+            swirl = ang0 + u * rng.uniform(3.2, 6.4)
+            rad = (0.0034 + 0.0165 * env) * (0.55 + 0.45 * abs(math.sin(u * 25.0 + ai)))
+            zig = (1.0 if (k % 2 == 0) else -1.0) * 0.0046 * env
+            pts.append(Vector((px, math.cos(swirl) * rad + zig, math.sin(swirl) * rad * 0.85 + 0.0045 * env + abs(zig) * 0.65)))
+        _add_fine_arc_tube(bm, pts, 0.00105, 0.00022, segs=6, mat_i=mat_i)
         if ai % 2 == 0 and len(pts) >= 8:
             p_mid = pts[len(pts) // 2]
-            b_dir = Vector((rng.uniform(-0.010, 0.018), rng.uniform(-0.012, 0.012), rng.uniform(0.005, 0.016)))
-            b_pts = [p_mid + b_dir * (j / 4.0) + Vector((0.0, (0.0016 if j % 2 else -0.0016), rng.uniform(0.0, 0.002))) for j in range(5)]
-            _add_fine_arc_tube(bm, b_pts, 0.00036, 0.00008, segs=5, mat_i=1 - mat_i)
-    # 6 unmistakable glowing 3D directional chevrons (`>>>` trailing & leading clearly ahead/behind arc cluster!)
-    for cx, sc, z_b, mi in (
-        (-0.155, 0.72, 0.011, 0), (-0.112, 0.88, 0.013, 1), (-0.072, 1.02, 0.015, 0),
-        ( 0.072, 1.08, 0.016, 1), ( 0.115, 0.96, 0.014, 0), ( 0.158, 0.80, 0.012, 1),
+            b_dir = Vector((rng.uniform(-0.018, 0.026), rng.uniform(-0.022, 0.022), rng.uniform(0.008, 0.024)))
+            b_pts = [p_mid + b_dir * (j / 4.0) + Vector((0.0, (0.0028 if j % 2 else -0.0028), rng.uniform(0.0, 0.003))) for j in range(5)]
+            _add_fine_arc_tube(bm, b_pts, 0.00062, 0.00014, segs=5, mat_i=1 - mat_i)
+    # 5 glowing concentric electric current rings pulsing cleanly around the twin firing cable
+    for cx, rad, tr, mi in (
+        (-0.115, 0.014, 0.0011, 0), (-0.058, 0.020, 0.0014, 1), (0.000, 0.025, 0.0017, 0),
+        ( 0.056, 0.021, 0.0015, 1), ( 0.112, 0.015, 0.0012, 0),
     ):
+        _add_current_ring(bm, cx, rad, tr, segs=24, t_segs=8, mat_i=mi)
+    # 4 crisp leading/trailing electric directional chevrons (`>>`)
+    for cx, sc, z_b, mi in ((-0.155, 0.85, 0.014, 0), (-0.095, 1.05, 0.017, 1), (0.095, 1.12, 0.018, 1), (0.155, 0.92, 0.015, 0)):
         _add_bold_chevron(bm, cx, sc, z_b, mi)
-    for i in range(24):
-        sx, sy, sz = rng.uniform(-0.075, 0.075), rng.uniform(-0.015, 0.015), rng.uniform(0.001, 0.015)
-        ret = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rng.uniform(0.00055, 0.00110), matrix=Matrix.Translation((sx, sy, sz)))
+    for i in range(28):
+        sx, sy, sz = rng.uniform(-0.11, 0.11), rng.uniform(-0.026, 0.026), rng.uniform(-0.004, 0.026)
+        ret = bmesh.ops.create_icosphere(bm, subdivisions=1, radius=rng.uniform(0.0009, 0.0017), matrix=Matrix.Translation((sx, sy, sz)))
         for fc in {fc for v in ret["verts"] for fc in v.link_faces}: fc.material_index = 1 if (i % 2 == 0) else 0
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
     arcs = _mesh_obj("VFX_WirePulse_MicroArcs", bm, col, [m_core, m_gold], parent=pulse_root)
 
-    plight = _point_light("VFX_WirePulse_Light", C.CLACKER_POS, (0.14, 0.80, 1.0), 0.016, col, parent)
+    plight = _point_light("VFX_WirePulse_Light", C.CLACKER_POS, (0.18, 0.84, 1.0), 0.032, col, parent)
     prev_e = None
-    for f in sorted(set(range(100, 286, 2)) | {102, 165, 210, 255, 276}):
+    for f in sorted(set(range(100, 286, 2)) | {102, 155, 165, 210, 255, 276}):
         vis, pos = C.wire_pulse_pos(float(f))
         _, pos_n = C.wire_pulse_pos(min(285.0, float(f) + 1.5))
         tan = Vector(pos_n) - Vector(pos)
@@ -174,9 +194,9 @@ def build_wire_pulse(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, A
             e = tan.normalized().to_track_quat("X", "Z").to_euler("XYZ")
             prev_e = SA.unwrap_euler_xyz((e.x, e.y, e.z), prev_e)
             pulse_root.rotation_euler = Euler(prev_e, "XYZ")
-        pulse_root.location = (pos[0], pos[1], pos[2] + 0.0012)
-        plight.location = (pos[0], pos[1], pos[2] + 0.016)
-        plight.data.energy = 14.0 if (vis and 102 <= f <= 278) else 0.0
+        pulse_root.location = (pos[0], pos[1], pos[2] + 0.0015)
+        plight.location = (pos[0], pos[1], pos[2] + 0.024)
+        plight.data.energy = 26.0 if (vis and 102 <= f <= 278) else 0.0
         pulse_root.keyframe_insert("location", frame=f); pulse_root.keyframe_insert("rotation_euler", frame=f)
         plight.keyframe_insert("location", frame=f); plight.data.keyframe_insert("energy", frame=f)
     SA.set_fcurve_interp((pulse_root, plight, plight.data), interp="LINEAR")
@@ -225,35 +245,35 @@ def build_cap_flash(col: Any, mats: dict[str, Any], parent: Any) -> dict[str, An
 
 
 def build_rear_backblast_plumes(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """Dissipating Beat-4 rear backblast gas + 4 rising wispy smoke curls directly out of hot charred crater center (`1460`)."""
+    """Dissipating Beat-4 rear backblast gas + warm sunlit drifting smoke wisps framing the soldier's finale (`1460`)."""
     m_gas, m_wisp, plumes = mats.get("backblast_gas"), mats.get("cap_smoke_wisp", mats.get("backblast_gas")), []
     if m_gas and m_gas.node_tree and "Backblast_Opacity" in m_gas.node_tree.nodes:
         nd = m_gas.node_tree.nodes["Backblast_Opacity"].outputs[0]
-        for f, op in ((984, 0.12), (1040, 0.16), (1248, 0.50), (1299, 0.0), (1300, 0.0), (1560, 0.0)):
+        for f, op in ((984, 0.14), (1040, 0.18), (1248, 0.52), (1325, 0.12), (1360, 0.0), (1560, 0.0)):
             nd.default_value = op; nd.keyframe_insert("default_value", frame=f)
-    kfs = sorted(set(range(984, C.TOTAL_FRAMES + 1, 12)) | {984, 1245, 1248, 1299, 1300, 1368, 1446, 1460, C.TOTAL_FRAMES})
+    kfs = sorted(set(range(984, C.TOTAL_FRAMES + 1, 12)) | {984, 1245, 1248, 1325, 1360, 1446, 1460, C.TOTAL_FRAMES})
     for idx, (p0, p1, rad, seed) in enumerate((
-        ((-0.24,  0.02, 0.18), (-1.15,  0.04, 0.32), (0.36, 0.30, 0.20),  2.1),
-        ((-0.34, -0.14, 0.18), (-1.58, -0.24, 0.36), (0.38, 0.32, 0.20),  5.3),
-        ((-0.32,  0.18, 0.20), (-1.52,  0.26, 0.36), (0.38, 0.32, 0.20),  8.7),
-        ((-0.40,  0.02, 0.22), (-1.82, -0.04, 0.40), (0.40, 0.34, 0.22), 11.4),
-        # 4 delicate rising wispy smoke tendrils centered over pitch-black crater pit (X ~ 48-62% in 1460, ZERO sandbag clip!)
-        (( 0.05, -0.17, 0.05), ( 0.04, -0.16, 0.14), (0.12, 0.11, 0.16), 14.9),
-        (( 0.02, -0.16, 0.10), ( 0.00, -0.14, 0.25), (0.15, 0.13, 0.19), 19.3),
-        ((-0.01, -0.14, 0.16), (-0.04, -0.11, 0.37), (0.17, 0.15, 0.21), 23.7),
-        ((-0.04, -0.12, 0.22), (-0.08, -0.08, 0.49), (0.19, 0.16, 0.22), 29.1),
+        ((-0.24,  0.02, 0.18), (-1.45,  0.04, 0.36), (0.38, 0.32, 0.22),  2.1),
+        ((-0.34, -0.14, 0.18), (-1.92, -0.24, 0.42), (0.40, 0.34, 0.22),  5.3),
+        ((-0.32,  0.18, 0.20), (-1.86,  0.26, 0.42), (0.40, 0.34, 0.22),  8.7),
+        ((-0.40,  0.02, 0.22), (-2.18, -0.04, 0.48), (0.42, 0.36, 0.24), 11.4),
+        # Drifting sunlit warm smoke wisps rising gracefully past the sandbag berm & behind hero soldier in 1460..1560
+        ((-2.65,  0.55, 0.72), (-3.20,  0.72, 1.38), (0.34, 0.28, 0.36), 14.9),
+        ((-2.95, -0.58, 0.78), (-3.45, -0.70, 1.48), (0.32, 0.26, 0.34), 19.3),
+        ((-4.25,  0.65, 0.96), (-4.60,  0.95, 1.72), (0.42, 0.34, 0.44), 23.7),
+        (( 0.02, -0.14, 0.14), (-0.08, -0.08, 0.48), (0.19, 0.16, 0.22), 29.1),
     )):
         is_wisp = (idx >= 4)
         p = _organic_lobe(f"VFX_BackblastPlume_{idx}", 3, rad, 0.34 if is_wisp else 0.26, seed, col, m_wisp if is_wisp else m_gas, parent, p0)
         for f in kfs:
-            prog, u_m = C.backblast_gas_progress(float(f)), C.smoothstep(984.0, 1480.0, float(f))
-            fade = (0.85 + 0.15 * C.smoothstep(1245.0, 1460.0, float(f))) if is_wisp else (1.0 - 0.72 * C.smoothstep(1340.0, 1480.0, float(f)))
-            sc = max(0.02, (0.24 + 0.76 * prog) * fade)
-            p.location, p.scale = C.lerp3(p0, p1, u_m), (sc, sc * (0.98 + 0.12 * u_m), sc * (1.18 if is_wisp else 0.86))
+            prog, u_m = C.backblast_gas_progress(float(f)), C.smoothstep(984.0 if not is_wisp else 1245.0, 1560.0, float(f))
+            fade = (0.78 + 0.22 * C.smoothstep(1245.0, 1460.0, float(f))) if is_wisp else (1.0 - 0.72 * C.smoothstep(1320.0, 1360.0, float(f)))
+            sc = max(0.02, (0.28 + 0.72 * prog) * fade)
+            p.location, p.scale = C.lerp3(p0, p1, u_m), (sc, sc * (0.98 + 0.12 * u_m), sc * (1.16 if is_wisp else 0.86))
             p.rotation_euler = Euler((0.0, 0.0, 0.45 * u_m * (1 if idx % 2 == 0 else -1)), "XYZ")
             p.keyframe_insert("location", frame=f); p.keyframe_insert("scale", frame=f); p.keyframe_insert("rotation_euler", frame=f)
         SA.set_fcurve_interp(p, interp="BEZIER", handle_type="AUTO_CLAMPED")
-        SA.keyframe_visibility(p, [(1245, C.TOTAL_FRAMES)] if is_wisp else [(984, 1299)], total_frames=C.TOTAL_FRAMES)
+        SA.keyframe_visibility(p, [(1245, C.TOTAL_FRAMES)] if is_wisp else [(984, 1360)], total_frames=C.TOTAL_FRAMES)
         plumes.append(p)
     return plumes
 

@@ -210,8 +210,54 @@ def _import_clamps(col: Any, parent: Any, steel_mat: Any) -> list[Any]:
     return imported_roots
 
 
+def _build_layer_markers(col: Any, root: Any, mats: dict[str, Any]) -> list[Any]:
+    """Build CNC spacer divider fins & synchronized glowing per-layer status bars on top/bottom clamping jaws."""
+    fin_mat = mats.get("spacer_fin") or mats.get("stencil_brand") or mats.get("steel_frame")
+    pz = C.PANEL_HALF_Z
+    markers: list[Any] = []
+
+    # 1. Satin-silver CNC divider fins physically bracketing every ply interface on top & bottom jaws
+    bm_fins = bmesh.new()
+    x_divs = (0.0000, 0.0720, 0.0880, 0.1600, 0.1760, 0.2400, 0.2560, 0.3000)
+    for xd in x_divs:
+        for sign in (1.0, -1.0):
+            cz = sign * (pz + 0.0056)
+            m_loc = Matrix.Translation((xd, 0.0060, cz)) @ Matrix.Diagonal((0.0022, 0.0220, 0.0102, 1.0))
+            bmesh.ops.create_cube(bm_fins, size=1.0, matrix=m_loc)
+    # Precision vertical scale tick fins on the two vertical corner posts
+    for rx in (0.0185, 0.2835):
+        for tz in (-0.20, -0.12, -0.04, 0.04, 0.12, 0.20):
+            m_tick = Matrix.Translation((rx, C.PANEL_Y1 + 0.0040, tz)) @ Matrix.Diagonal((0.0040, 0.0065, 0.0032, 1.0))
+            bmesh.ops.create_cube(bm_fins, size=1.0, matrix=m_tick)
+    bmesh.ops.bevel(bm_fins, geom=list(bm_fins.edges), offset=0.00045, segments=2, affect="EDGES", clamp_overlap=True)
+    for f in bm_fins.faces:
+        f.smooth = False
+    fin_mesh = bpy.data.meshes.new("Frame_Layer_Spacer_Fins")
+    if fin_mat is not None:
+        fin_mesh.materials.append(fin_mat)
+    bm_fins.to_mesh(fin_mesh)
+    bm_fins.free()
+    fin_obj = bpy.data.objects.new("Frame_Layer_Spacer_Fins", fin_mesh)
+    fin_obj.parent = root
+    col.objects.link(fin_obj)
+    markers.append(fin_obj)
+
+    # 2. Color-coded glowing CNC jaw status bars per layer (clear of Brand_Top_Plate Z>=0.251 & Brand_Bot_Stamp Z=-0.2685)
+    for idx, (lname, _ltype, x0, x1) in enumerate(C.LAYERS, start=1):
+        emat = mats.get(f"edge_l{idx}") or fin_mat
+        xa, xb = x0 + 0.0020, x1 - 0.0020
+        for sign, tag in ((1.0, "Top"), (-1.0, "Bot")):
+            za, zb = sign * (pz + 0.0022), sign * (pz + 0.0090)
+            bar = _create_box(
+                f"Frame_LayerBar_{tag}_L{idx}", xa, xb, -0.0048, -0.0004,
+                min(za, zb), max(za, zb), emat, col, root, bevel_w=0.0006, bevel_segs=2,
+            )
+            markers.append(bar)
+    return markers
+
+
 def build_hero_frame(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble heavy CNC steel ballistics test frame, EPDM gaskets, staged clamps & physical branding."""
+    """Assemble heavy CNC steel ballistics test frame, EPDM gaskets, layer spacer markers, clamps & physical branding."""
     root = local_roots.get("frame") or local_roots.get("hero")
     steel = mats.get("steel_frame")
     rubber = mats.get("rubber_clamp")
@@ -228,8 +274,7 @@ def build_hero_frame(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
 
     # Recessed jaw lips gripping top & bottom of glass stack (clear of rear polycarbonate bulge zone |Z| < 0.228)
     for sign, tag in ((1.0, "Top"), (-1.0, "Bot")):
-        za = sign * (pz - 0.012)
-        zb = sign * (pz + 0.008)
+        za, zb = sign * (pz - 0.012), sign * (pz + 0.008)
         zlo, zhi = min(za, zb), max(za, zb)
         parts.append(_create_box(f"Frame_{tag}_Lip_Front", x0, -0.003, y0, y1, zlo, zhi, steel, col, root, 0.0018))
         parts.append(_create_box(f"Frame_{tag}_Lip_Rear", C.GLASS_X1 + 0.003, x1, y0, y1, zlo, zhi, steel, col, root, 0.0018))
@@ -239,13 +284,9 @@ def build_hero_frame(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
     parts.append(_create_box("Frame_Rear_Post_Back", 0.284, 0.324, C.PANEL_Y1 + 0.005, C.PANEL_Y1 + 0.048, -pz - rh, pz + rh, steel, col, root, 0.0030))
     parts.append(_create_box("Frame_Base_Plinth", x0 - 0.040, x1 + 0.042, y0 - 0.004, C.PANEL_Y1 + 0.088, -pz - rh - 0.042, -pz - rh, steel, col, root, 0.0035))
 
-    # Slim corner tie-rods running cleanly behind the two outer corner posts (center window 100% unobstructed)
     for tag, rx in (("Front", -0.002), ("Back", 0.304)):
         bm_rod = bmesh.new()
-        bmesh.ops.create_cone(
-            bm_rod, cap_ends=True, cap_tris=False, segments=24,
-            radius1=0.011, radius2=0.011, depth=(pz + rh) * 2.0,
-        )
+        bmesh.ops.create_cone(bm_rod, cap_ends=True, cap_tris=False, segments=24, radius1=0.011, radius2=0.011, depth=(pz + rh) * 2.0)
         for f in bm_rod.faces:
             f.smooth = True
         rod_mesh = bpy.data.meshes.new(f"Frame_Rear_TieRod_{tag}")
@@ -259,7 +300,7 @@ def build_hero_frame(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
         col.objects.link(rod_obj)
         parts.append(rod_obj)
 
-    # 3. Dark EPDM rubber clamping gaskets isolating glass edges from steel jaws (open center rear window!)
+    # 3. Dark EPDM rubber clamping gaskets isolating glass edges from steel jaws
     parts.append(_create_box("Rubber_Gasket_Top", C.GLASS_X0 - 0.003, C.GLASS_X1 + 0.003, y0 + 0.001, C.PANEL_Y1, pz, pz + 0.0045, rubber, col, root, 0.0010, 2))
     parts.append(_create_box("Rubber_Gasket_Bot", C.GLASS_X0 - 0.003, C.GLASS_X1 + 0.003, y0 + 0.001, C.PANEL_Y1, -pz - 0.0045, -pz, rubber, col, root, 0.0010, 2))
     parts.append(_create_box("Rubber_Gasket_Rear_F", C.GLASS_X0 - 0.002, 0.018, C.PANEL_Y1, C.PANEL_Y1 + 0.0052, -pz, pz, rubber, col, root, 0.0010, 2))
@@ -270,20 +311,17 @@ def build_hero_frame(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]
         parts.append(_create_box(f"Rubber_Lip_{tag}_F", -0.0035, 0.0002, y0 + 0.001, C.PANEL_Y1, zlo, zhi, rubber, col, root, 0.0008, 2))
         parts.append(_create_box(f"Rubber_Lip_{tag}_R", C.GLASS_X1 - 0.0002, C.GLASS_X1 + 0.0035, y0 + 0.001, C.PANEL_Y1, zlo, zhi, rubber, col, root, 0.0008, 2))
 
-    # 4. Machined hex bolts & washers + real staged C-clamps & pipe clamps
+    # 4. Machined hex bolts, CNC layer spacer fins & synchronized per-layer glowing jaw bars + real staged clamps
     bolts = _build_hex_bolts(col, root, steel)
+    layer_markers = _build_layer_markers(col, root, mats)
     clamps = _import_clamps(col, root, steel)
 
-    # 5. Subtle recessed milled nameplate strip + physical 3D CNC branding on top & bottom rails
+    # 5. Recessed milled nameplate strip + physical 3D CNC branding on top & bottom rails (100% clear of layer bars!)
     parts.append(_create_box("Brand_Top_Plate", -0.012, 0.312, -0.0052, 0.0005, pz + 0.011, pz + 0.046, rubber, col, root, 0.0006, 2))
     brand_top = _build_engraved_text("Brand_Top_Engraving", C.FRAME_BRAND_TEXT, (C.FRAME_BRAND_POS[0], -0.0058, C.FRAME_BRAND_POS[2]), 0.0118, brand_mat, col, root)
     brand_bot = _build_engraved_text("Brand_Bot_Stamp", C.CLAMP_STAMP_TEXT, (C.CLAMP_STAMP_POS[0], -0.0022, C.CLAMP_STAMP_POS[2]), 0.0138, brand_mat, col, root)
 
     return {
-        "root": root,
-        "parts": parts,
-        "bolts": bolts,
-        "clamps": clamps,
-        "brand_top": brand_top,
-        "brand_bot": brand_bot,
+        "root": root, "parts": parts, "bolts": bolts, "layer_markers": layer_markers,
+        "clamps": clamps, "brand_top": brand_top, "brand_bot": brand_bot,
     }

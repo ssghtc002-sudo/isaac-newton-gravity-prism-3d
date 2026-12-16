@@ -71,97 +71,97 @@ def _wire_pulse_emit(nt: Any, bsdf: Any, val_name: str, emit_rgba: RGBA, default
 
 
 def _build_parkerized_steel() -> Any:
-    """Real 2K PBR dark parkerized steel (`Metal009`, Rough 0.30..0.38, subtle phosphate grain + edge wear)."""
-    mat = _pbr_mat("Mat_M203_Parkerized_Steel", "ambientcg", "Metal009", scale=6.5, tint=(0.14, 0.16, 0.19, 1.0), norm_str=0.24, fallback=("ambientcg", "Metal038"), fallback_rgba=(0.09, 0.10, 0.12, 1.0))
+    """Real 2K PBR mid-dark parkerized gunmetal grey (`BaseColor 0.16..0.22`, Metallic 0.88, Rough 0.22..0.28)."""
+    mat = _pbr_mat("Mat_M203_Parkerized_Steel", "ambientcg", "Metal009", scale=6.5, tint=(0.28, 0.31, 0.36, 1.0), norm_str=0.26, fallback=("ambientcg", "Metal038"), fallback_rgba=(0.18, 0.20, 0.23, 1.0))
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.30, 0.38)
-    oil = MV.noise(nt, MV.obj_vec(nt, None, (2.2, 9.0, 1.4)), 6.0, detail=5.0, rough=0.60).outputs["Fac"]
+    _clamp_roughness(nt, bsdf, 0.22, 0.28)
+    oil = MV.noise(nt, MV.obj_vec(nt, None, (2.2, 9.0, 1.4)), 6.0, detail=5.0, rough=0.58).outputs["Fac"]
     r_inp = bsdf.inputs["Roughness"]
     if r_inp.is_linked:
         r_src = r_inp.links[0].from_socket
         nt.links.remove(r_inp.links[0])
-        nt.links.new(MV.mix_n(nt, "FLOAT", MV.map_range(nt, oil, 0.45, 0.88, 0.0, 0.22, "SMOOTHSTEP"), 0.34, 0.28, a_sock=r_src), r_inp)
-    _add_edge_wear(nt, bsdf, (0.22, 0.24, 0.28, 1.0), (0.025, 0.028, 0.034, 1.0), wear_max=0.07, ao_dist=0.022)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.86), (("Anisotropic",), 0.36), (("Specular IOR Level", "Specular"), 0.44)))
+        nt.links.new(MV.mix_n(nt, "FLOAT", MV.map_range(nt, oil, 0.45, 0.88, 0.0, 0.24, "SMOOTHSTEP"), 0.25, 0.20, a_sock=r_src), r_inp)
+    _add_edge_wear(nt, bsdf, (0.48, 0.52, 0.58, 1.0), (0.065, 0.072, 0.084, 1.0), wear_max=0.22, ao_dist=0.022)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.88), (("Anisotropic",), 0.45), (("Specular IOR Level", "Specular"), 0.54)))
     return mat
 
 
 def _build_brushed_dark_metal(name: str, base_rgba: RGBA, metallic: float, r_lo: float, r_hi: float, brush_scale: tuple[float, float, float]) -> Any:
-    """Clean directional brushed dark anodized/parkerized steel (`Emission=0`, ZERO white noise flecks)."""
+    """Clean directional brushed satin slate-grey anodized aluminum (`Emission=0`, crisp metallic rim response)."""
     mat, nt, bsdf, _ = MV.new_mat(name, principled=True)
     br = MV.noise(nt, MV.obj_vec(nt, None, brush_scale), 5.0, detail=5.0, rough=0.52).outputs["Fac"]
-    lo_c = (base_rgba[0] * 0.85, base_rgba[1] * 0.85, base_rgba[2] * 0.85, 1.0)
-    hi_c = (base_rgba[0] * 1.15, base_rgba[1] * 1.15, base_rgba[2] * 1.15, 1.0)
+    lo_c = (base_rgba[0] * 0.84, base_rgba[1] * 0.84, base_rgba[2] * 0.84, 1.0)
+    hi_c = (base_rgba[0] * 1.18, base_rgba[1] * 1.18, base_rgba[2] * 1.18, 1.0)
     nt.links.new(MV.mix_n(nt, "RGBA", br, lo_c, hi_c), bsdf.inputs["Base Color"])
     nt.links.new(MV.map_range(nt, br, 0.15, 0.85, r_lo, r_hi), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, br, bsdf, 0.06, 0.00012)
-    MV.set_bsdf(bsdf, ((("Metallic",), metallic), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.40), (("Emission Strength",), 0.0)))
+    MV.add_bump(nt, br, bsdf, 0.08, 0.00014)
+    MV.set_bsdf(bsdf, ((("Metallic",), metallic), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.54), (("Emission Strength",), 0.0)))
     return mat
 
 
 def _build_anodized_steel(hero_root: Any = None) -> Any:
-    """Dark manganese-phosphate parkerized gunmetal (`Rough 0.30..0.38`, bead-blasted grain, zero chrome glare)."""
-    mat = _pbr_mat("Mat_M4_Anodized_Steel", "ambientcg", "Metal009", scale=6.5, tint=(0.11, 0.12, 0.14, 1.0), norm_str=0.26, fallback=("ambientcg", "Metal032"), fallback_rgba=(0.08, 0.09, 0.11, 1.0))
+    """Brushed satin anodized slate-grey aluminum (`BaseColor 0.28..0.34`, Rough 0.20..0.27, bright beveled edge wear)."""
+    mat = _pbr_mat("Mat_M4_Anodized_Steel", "ambientcg", "Metal009", scale=6.5, tint=(0.44, 0.48, 0.54, 1.0), norm_str=0.26, fallback=("ambientcg", "Metal032"), fallback_rgba=(0.30, 0.33, 0.37, 1.0))
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.30, 0.38)
-    _add_edge_wear(nt, bsdf, (0.25, 0.27, 0.30, 1.0), (0.022, 0.025, 0.030, 1.0), wear_max=0.14, ao_dist=0.022)
-    bead = MV.noise(nt, MV.obj_vec(nt, hero_root, (1.0, 1.0, 1.0)), 380.0, detail=6.0, rough=0.66).outputs["Fac"]
+    _clamp_roughness(nt, bsdf, 0.20, 0.27)
+    _add_edge_wear(nt, bsdf, (0.64, 0.68, 0.74, 1.0), (0.095, 0.105, 0.120, 1.0), wear_max=0.24, ao_dist=0.022)
+    bead = MV.noise(nt, MV.obj_vec(nt, hero_root, (1.0, 1.0, 1.0)), 380.0, detail=6.0, rough=0.64).outputs["Fac"]
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
-    MV.add_bump(nt, bead, bsdf, 0.14, 0.00018, normal_in=prev_n)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.82), (("Anisotropic",), 0.24), (("Specular IOR Level", "Specular"), 0.40)))
+    MV.add_bump(nt, bead, bsdf, 0.12, 0.00016, normal_in=prev_n)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.56)))
     return mat
 
 
 def _build_handguard_polymer(hero_root: Any = None) -> Any:
-    """Gritty dark charcoal VDI-30 pebbled polymer (`Noise+Voronoi Smooth F1` at 1:1 true world scale, Rough 0.62..0.82)."""
-    ch: RGBA = (0.010, 0.011, 0.013, 1.0)
+    """Matte tactical dark slate-charcoal VDI-30 pebbled polymer (`Noise+Voronoi Smooth F1`, crisp rib separation)."""
+    ch: RGBA = (0.055, 0.060, 0.068, 1.0)
     mat = _pbr_mat("Mat_M203_Handguard_Polymer", "ambientcg", "Plastic013A", scale=7.0, tint=ch, norm_str=0.18, coord_obj=hero_root, fallback_rgba=ch)
     nt, bsdf = _bsdf_of(mat)
     bsdf.inputs["Base Color"].default_value = ch
-    _clamp_roughness(nt, bsdf, 0.62, 0.82)
-    _add_edge_wear(nt, bsdf, (0.020, 0.022, 0.025, 1.0), (0.004, 0.005, 0.006, 1.0), wear_max=0.05)
+    _clamp_roughness(nt, bsdf, 0.48, 0.64)
+    _add_edge_wear(nt, bsdf, (0.145, 0.155, 0.175, 1.0), (0.018, 0.020, 0.024, 1.0), wear_max=0.14)
     vec = MV.obj_vec(nt, hero_root, (1.0, 1.0, 1.0))
     vn = nt.nodes.new("ShaderNodeTexVoronoi")
     vn.feature, vn.inputs["Scale"].default_value = "SMOOTH_F1", 860.0
     nt.links.new(vec, vn.inputs["Vector"])
-    ns = MV.noise(nt, vec, 460.0, detail=7.0, rough=0.68).outputs["Fac"]
+    ns = MV.noise(nt, vec, 460.0, detail=7.0, rough=0.66).outputs["Fac"]
     peb = MV.mix_n(nt, "FLOAT", 0.52, 0.5, 0.5, a_sock=ns, b_sock=vn.outputs["Distance"])
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
-    MV.add_bump(nt, peb, bsdf, 0.42, 0.00055, normal_in=prev_n)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.49), (("Specular IOR Level", "Specular"), 0.18), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN)))
+    MV.add_bump(nt, peb, bsdf, 0.38, 0.00050, normal_in=prev_n)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("IOR",), 1.49), (("Specular IOR Level", "Specular"), 0.34), (("Sheen Weight",), 0.0), (("Sheen Tint",), DARK_SHEEN)))
     return mat
 
 
 def _build_aluminum_casing() -> Any:
-    """Anodized 40x46mm aluminum low-pressure casing (`Metal038`) with subtle rim highlight (ZERO flat mint wall)."""
-    mat = _pbr_mat("Mat_M406_Aluminum_Casing", "ambientcg", "Metal038", scale=8.0, tint=(0.76, 0.78, 0.82, 1.0), norm_str=0.18)
+    """Bright satin silver-aluminum 40x46mm low-pressure casing (`Metal038`) with electric cyan-amber chamber rim."""
+    mat = _pbr_mat("Mat_M406_Aluminum_Casing", "ambientcg", "Metal038", scale=8.0, tint=(0.84, 0.87, 0.92, 1.0), norm_str=0.18)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.18, 0.29)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.54), (("Specular IOR Level", "Specular"), 0.58)))
-    _wire_pulse_emit(nt, bsdf, "LP_Chamber_Glow", MV.AMBER_GOLD, 0.0, fresnel_boost=True)
+    _clamp_roughness(nt, bsdf, 0.15, 0.24)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.54), (("Specular IOR Level", "Specular"), 0.62)))
+    _wire_pulse_emit(nt, bsdf, "LP_Chamber_Glow", MV.CYAN_OPTICAL, 0.0, fresnel_boost=True)
     return mat
 
 
 def _build_rifling_groove_glow() -> Any:
-    """Satin brushed steel 6-groove helical rifling with bright `@zackdfilms` spiral highlight (`Rifling_Glow`)."""
-    mat = _pbr_mat("Mat_M203_Rifling_Glow", "ambientcg", "Metal038", scale=10.0, tint=(0.84, 0.87, 0.90, 1.0), norm_str=0.16)
+    """Satin brushed chrome-steel 6-groove helical rifling with bright electric cyan-gold spiral highlight."""
+    mat = _pbr_mat("Mat_M203_Rifling_Glow", "ambientcg", "Metal038", scale=10.0, tint=(0.88, 0.91, 0.95, 1.0), norm_str=0.14)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.14, 0.24)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.56), (("Specular IOR Level", "Specular"), 0.62)))
+    _clamp_roughness(nt, bsdf, 0.12, 0.22)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.56), (("Specular IOR Level", "Specular"), 0.64)))
     _wire_pulse_emit(nt, bsdf, "Rifling_Glow", MV.CYAN_OPTICAL, 0.0, fresnel_boost=True)
     return mat
 
 
 def _build_trigger_pin_pulse() -> Any:
-    """Solid dark machined steel core + bright golden Fresnel diegetic rim highlight (ZERO waxy plastic)."""
-    mat = _pbr_mat("Mat_M203_TriggerPin_Pulse", "ambientcg", "Metal038", scale=11.0, tint=(0.24, 0.26, 0.30, 1.0), norm_str=0.16)
+    """Satin gunmetal trigger & firing pin + bright amber-gold Fresnel diegetic highlight."""
+    mat = _pbr_mat("Mat_M203_TriggerPin_Pulse", "ambientcg", "Metal038", scale=11.0, tint=(0.36, 0.39, 0.44, 1.0), norm_str=0.16)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.18, 0.28)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.44), (("Specular IOR Level", "Specular"), 0.58), (("Emission Color", "Emission"), MV.AMBER_GOLD)))
+    _clamp_roughness(nt, bsdf, 0.16, 0.26)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.60), (("Emission Color", "Emission"), MV.AMBER_GOLD)))
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.46
-    fres = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.4, clamp=True)
-    rim_k = MV.map_range(nt, fres, 0.0, 1.0, 0.03, 1.85, "SMOOTHSTEP")
+    lw.inputs["Blend"].default_value = 0.48
+    fres = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.0, clamp=True)
+    rim_k = MV.map_range(nt, fres, 0.0, 1.0, 0.12, 2.15, "SMOOTHSTEP")
     v = nt.nodes.new("ShaderNodeValue")
     v.name, v.outputs[0].default_value = "Pulse_Emit", 0.0
     nt.links.new(MV.math_n(nt, "MULTIPLY", rim_k, v.outputs[0]), bsdf.inputs["Emission Strength"])
@@ -169,63 +169,63 @@ def _build_trigger_pin_pulse() -> Any:
 
 
 def _build_copper_cup() -> Any:
-    """35,000 PSI copper burst cup blazing fiery amber-orange on `f=210..520` (AgX-calibrated, ZERO salmon-pink!)."""
-    mat = _pbr_mat("Mat_M406_Copper_BurstCup", "ambientcg", "Metal048A", scale=9.0, tint=(0.86, 0.50, 0.20, 1.0), norm_str=0.26)
+    """Warm polished brass/copper 35,000 PSI high-pressure cup blazing fiery orange-gold (`Cup_Heat_Glow`)."""
+    mat = _pbr_mat("Mat_M406_Copper_BurstCup", "ambientcg", "Metal048A", scale=9.0, tint=(0.90, 0.64, 0.22, 1.0), norm_str=0.24)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.18, 0.30)
-    soot_n = MV.noise(nt, MV.obj_vec(nt, None, (60.0, 60.0, 60.0)), 6.5, detail=6.0, rough=0.68).outputs["Fac"]
-    _add_edge_wear(nt, bsdf, (0.94, 0.66, 0.28, 1.0), (0.045, 0.028, 0.010, 1.0), wear_max=0.12, ao_dist=0.014)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.54)))
+    _clamp_roughness(nt, bsdf, 0.15, 0.24)
+    soot_n = MV.noise(nt, MV.obj_vec(nt, None, (60.0, 60.0, 60.0)), 6.5, detail=6.0, rough=0.66).outputs["Fac"]
+    _add_edge_wear(nt, bsdf, (0.98, 0.76, 0.34, 1.0), (0.095, 0.062, 0.020, 1.0), wear_max=0.18, ao_dist=0.014)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.58)))
     v = nt.nodes.new("ShaderNodeValue")
     v.name, v.outputs[0].default_value = "Cup_Heat_Glow", 0.0
     MV.set_bsdf(bsdf, ((("Emission Color", "Emission"), MV.AMBER_FIERY),))
-    glow_mod = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, soot_n, 0.22, 0.80, 0.42, 1.0, "SMOOTHSTEP"), v.outputs[0])
+    glow_mod = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, soot_n, 0.20, 0.80, 0.52, 1.0, "SMOOTHSTEP"), v.outputs[0])
     nt.links.new(glow_mod, bsdf.inputs["Emission Strength"])
     return mat
 
 
 def _build_olive_grenade_body() -> Any:
-    mat = _pbr_mat("Mat_M406_Olive_Body", "ambientcg", "PaintedMetal006", scale=7.5, tint=(0.14, 0.18, 0.085, 1.0), norm_str=0.34, fallback=("polyhaven", "green_metal_rust"))
+    mat = _pbr_mat("Mat_M406_Olive_Body", "ambientcg", "PaintedMetal006", scale=7.5, tint=(0.22, 0.28, 0.13, 1.0), norm_str=0.32, fallback=("polyhaven", "green_metal_rust"))
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.36, 0.54)
-    _add_edge_wear(nt, bsdf, (0.42, 0.44, 0.40, 1.0), (0.045, 0.056, 0.028, 1.0), wear_max=0.16)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.42), (("Anisotropic",), 0.28), (("Specular IOR Level", "Specular"), 0.42)))
+    _clamp_roughness(nt, bsdf, 0.30, 0.46)
+    _add_edge_wear(nt, bsdf, (0.54, 0.56, 0.50, 1.0), (0.075, 0.092, 0.044, 1.0), wear_max=0.20)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.46), (("Anisotropic",), 0.30), (("Specular IOR Level", "Specular"), 0.48)))
     return mat
 
 
 def _build_gold_ogive_nose() -> Any:
-    mat = _pbr_mat("Mat_M406_Gold_Ogive", "ambientcg", "Metal017", scale=8.5, tint=(0.96, 0.72, 0.22, 1.0), norm_str=0.28)
+    mat = _pbr_mat("Mat_M406_Gold_Ogive", "ambientcg", "Metal017", scale=8.5, tint=(0.98, 0.76, 0.24, 1.0), norm_str=0.24)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.18, 0.30)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.58)))
+    _clamp_roughness(nt, bsdf, 0.15, 0.25)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.60)))
     return mat
 
 
 def _build_brass_mechanism() -> Any:
-    mat = _pbr_mat("Mat_M406_Brass_Mechanism", "ambientcg", "Metal017", scale=10.0, tint=(0.94, 0.72, 0.28, 1.0), norm_str=0.24)
+    mat = _pbr_mat("Mat_M406_Brass_Mechanism", "ambientcg", "Metal017", scale=10.0, tint=(0.94, 0.72, 0.26, 1.0), norm_str=0.22)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.14, 0.25)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.97), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.60)))
+    _clamp_roughness(nt, bsdf, 0.13, 0.22)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.97), (("Anisotropic",), 0.48), (("Specular IOR Level", "Specular"), 0.62)))
     _wire_pulse_emit(nt, bsdf, "Pulse_Emit", MV.AMBER_GOLD, 0.0, fresnel_boost=True)
     return mat
 
 
 def _build_cnc_cutaway_steel() -> Any:
-    mat = _pbr_mat("Mat_CNC_Cutaway_Steel", "ambientcg", "Metal038", scale=10.0, tint=(0.66, 0.69, 0.73, 1.0), norm_str=0.14)
+    mat = _pbr_mat("Mat_CNC_Cutaway_Steel", "ambientcg", "Metal038", scale=10.0, tint=(0.76, 0.80, 0.85, 1.0), norm_str=0.14)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.18, 0.28)
+    _clamp_roughness(nt, bsdf, 0.16, 0.25)
     mill = MV.noise(nt, MV.obj_vec(nt, None, (24.0, 280.0, 280.0)), 3.2, detail=5.0, rough=0.50).outputs["Fac"]
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     MV.add_bump(nt, mill, bsdf, 0.08, 0.00014, normal_in=prev_n)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.95), (("Anisotropic",), 0.50), (("Specular IOR Level", "Specular"), 0.56)))
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.95), (("Anisotropic",), 0.50), (("Specular IOR Level", "Specular"), 0.58)))
     return mat
 
 
 def _build_spring_steel() -> Any:
-    mat = _pbr_mat("Mat_M203_Spring_Steel", "ambientcg", "Metal038", scale=11.0, tint=(0.72, 0.76, 0.82, 1.0), norm_str=0.10)
+    mat = _pbr_mat("Mat_M203_Spring_Steel", "ambientcg", "Metal038", scale=11.0, tint=(0.78, 0.82, 0.88, 1.0), norm_str=0.10)
     nt, bsdf = _bsdf_of(mat)
-    _clamp_roughness(nt, bsdf, 0.14, 0.24)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.60)))
+    _clamp_roughness(nt, bsdf, 0.14, 0.23)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.96), (("Anisotropic",), 0.46), (("Specular IOR Level", "Specular"), 0.62)))
     return mat
 
 
@@ -319,18 +319,18 @@ def build_all_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
 
     return {
         "parkerized_steel": _build_parkerized_steel(), "anodized_steel": _build_anodized_steel(hero_root),
-        "receiver_cutaway_steel": _build_brushed_dark_metal("Mat_M203_Receiver_Cutaway", (0.040, 0.045, 0.052, 1.0), 0.90, 0.30, 0.38, (3.0, 150.0, 150.0)),
-        "fuze_backplate": _build_brushed_dark_metal("Mat_M406_Fuze_Backplate", (0.035, 0.040, 0.048, 1.0), 0.85, 0.40, 0.44, (140.0, 140.0, 10.0)),
+        "receiver_cutaway_steel": _build_brushed_dark_metal("Mat_M203_Receiver_Cutaway", (0.28, 0.31, 0.36, 1.0), 0.90, 0.20, 0.27, (3.0, 150.0, 150.0)),
+        "fuze_backplate": _build_brushed_dark_metal("Mat_M406_Fuze_Backplate", (0.080, 0.090, 0.108, 1.0), 0.85, 0.34, 0.40, (140.0, 140.0, 10.0)),
         "handguard_polymer": _build_handguard_polymer(hero_root), "aluminum_casing": _build_aluminum_casing(),
         "rifling_glow": _build_rifling_groove_glow(), "trigger_pin_pulse": _build_trigger_pin_pulse(),
         "copper_cup": _build_copper_cup(), "olive_grenade_body": _build_olive_grenade_body(),
         "gold_ogive_nose": _build_gold_ogive_nose(), "brass_mechanism": _build_brass_mechanism(),
         "cnc_cutaway_steel": _build_cnc_cutaway_steel(), "spring_steel": _build_spring_steel(),
         "comp_b_fill": MB.build_comp_b_fill(), "stencil_brand": _build_stencil_brand(),
-        "obsidian_liner": _flat_mat("Mat_Chamber_Obsidian_Liner", (0.008, 0.008, 0.009, 1.0), 0.96, 0.02),
-        "pulse_emit_amber": _build_pulse_highlight("Mat_Diegetic_Pulse_Amber", (0.38, 0.24, 0.09, 1.0), MV.AMBER_GOLD, 0.0),
-        "pulse_emit_cyan": _build_pulse_highlight("Mat_Diegetic_Pulse_Cyan", (0.28, 0.62, 0.76, 1.0), MV.EMERALD_CYAN, 0.0),
-        "rotor_primer_red": _build_pulse_highlight("Mat_M406_Rotor_PrimerRed", (0.76, 0.035, 0.018, 1.0), (1.0, 0.08, 0.02, 1.0), 0.38),
+        "obsidian_liner": _flat_mat("Mat_Chamber_Obsidian_Liner", (0.018, 0.020, 0.024, 1.0), 0.90, 0.05),
+        "pulse_emit_amber": _build_pulse_highlight("Mat_Diegetic_Pulse_Amber", (0.52, 0.38, 0.14, 1.0), MV.AMBER_GOLD, 0.0),
+        "pulse_emit_cyan": _build_pulse_highlight("Mat_Diegetic_Pulse_Cyan", (0.28, 0.68, 0.86, 1.0), MV.EMERALD_CYAN, 0.0),
+        "rotor_primer_red": _build_pulse_highlight("Mat_M406_Rotor_PrimerRed", (0.80, 0.045, 0.020, 1.0), (1.0, 0.10, 0.02, 1.0), 0.45),
         **_build_env_materials(env_root), **MV.build_vfx_materials(roots),
     }
 

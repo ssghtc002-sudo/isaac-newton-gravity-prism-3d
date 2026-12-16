@@ -15,8 +15,9 @@ for _p in (str(_EP_SRC), str(_REPO_SRC), "/opt/newton_repo/src"):
 
 import cc0_assets  # noqa: E402
 import glass_mat_vfx as MV  # noqa: E402
+from glass_mat_highlights import LAYER_PULSE_SCHEDULES, build_highlight_materials, keyframe_val as _keyframe_val  # noqa: E402
 from glass_mat_metals import add_pointiness_wear, build_copper_jacket, build_pistol_and_clamp_mats, populate_lead_bsdf  # noqa: E402
-from glass_mat_polymers import build_layer_materials, keyframe_val as _keyframe_val  # noqa: E402
+from glass_mat_polymers import build_layer_materials  # noqa: E402
 
 
 def _fetch_pbr_maps(sources: tuple[tuple[str, str, str], ...]) -> dict[str, Path] | None:
@@ -54,9 +55,12 @@ def _set_bsdf_const(nt: Any, bsdf: Any, sock_name: str, val: float) -> None:
 def _build_glass_cracked_layer(
     name: str, glow_node: str, glass_root: Any, keys: tuple[tuple[int, float], ...],
 ) -> bpy.types.Material:
-    """Semi-translucent refractive crystalline cleavage plane (`Glass/Glossy` IOR 1.52, Rough 0.14-0.22, emerald-silver tint, ZERO white emission)."""
-    _ = (glow_node, keys)
+    """Sapphire-ice crystalline cleavage web w/ per-layer animated electric ice-cyan active fracture highlight."""
     mat, nt, out = MV.new_mat(name, principled=False)
+    v_glow = nt.nodes.new("ShaderNodeValue")
+    v_glow.name = v_glow.label = glow_node
+    v_glow.outputs[0].default_value = 0.0
+
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     vec = MV.obj_vec(nt, glass_root)
     vor = nt.nodes.new("ShaderNodeTexVoronoi")
@@ -66,45 +70,54 @@ def _build_glass_cracked_layer(
     facet = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", vor.outputs["Distance"], 0.55), MV.math_n(nt, "MULTIPLY", n_micro, 0.45), True)
 
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.34
+    lw.inputs["Blend"].default_value = 0.36
     fres = lw.outputs["Fresnel"]
-    glint_w = MV.math_n(nt, "POWER", fres, 1.55, True)
+    glint_w = MV.math_n(nt, "POWER", fres, 1.45, True)
 
     attr_u = nt.nodes.new("ShaderNodeAttribute")
     attr_u.attribute_name = "crack_tip_u"
-    tip_fade = MV.math_n(nt, "SUBTRACT", 1.0, MV.math_n(nt, "POWER", MV.map_range(nt, attr_u.outputs["Fac"], 0.0, 1.0, 0.0, 1.0, "LINEAR"), 1.45, True), True)
-    # Keep tiny pulverized impact epicenter denser/frosted while radial arms gleam translucently
-    core_boost = MV.map_range(nt, attr_u.outputs["Fac"], 0.0, 0.22, 0.18, 0.0, "SMOOTHSTEP")
+    tip_fade = MV.math_n(nt, "SUBTRACT", 1.0, MV.math_n(nt, "POWER", MV.map_range(nt, attr_u.outputs["Fac"], 0.0, 1.0, 0.0, 1.0, "LINEAR"), 1.40, True), True)
+    core_boost = MV.map_range(nt, attr_u.outputs["Fac"], 0.0, 0.24, 0.22, 0.0, "SMOOTHSTEP")
 
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    tr.inputs["Color"].default_value = (0.94, 0.99, 0.98, 1.0)
+    tr.inputs["Color"].default_value = (0.88, 0.96, 1.00, 1.0)
 
     gl = nt.nodes.new("ShaderNodeBsdfGlass")
-    gl.inputs["Color"].default_value, gl.inputs["IOR"].default_value = (0.84, 0.97, 0.95, 1.0), 1.52
-    nt.links.new(MV.map_range(nt, facet, 0.15, 0.85, 0.14, 0.22, "LINEAR"), gl.inputs["Roughness"])
+    gl.inputs["Color"].default_value, gl.inputs["IOR"].default_value = (0.72, 0.93, 1.00, 1.0), 1.52
+    nt.links.new(MV.map_range(nt, facet, 0.15, 0.85, 0.12, 0.20, "LINEAR"), gl.inputs["Roughness"])
     MV.add_bump(nt, facet, gl, 0.28, 0.00018)
 
     gs = nt.nodes.new("ShaderNodeBsdfGlossy")
-    gs.inputs["Color"].default_value = (0.86, 0.98, 0.96, 1.0)
-    nt.links.new(MV.map_range(nt, facet, 0.15, 0.85, 0.08, 0.16, "LINEAR"), gs.inputs["Roughness"])
+    gs.inputs["Color"].default_value = (0.76, 0.96, 1.00, 1.0)
+    nt.links.new(MV.map_range(nt, facet, 0.15, 0.85, 0.06, 0.14, "LINEAR"), gs.inputs["Roughness"])
     MV.add_bump(nt, facet, gs, 0.24, 0.00016)
 
-    # LayerWeight.Fresnel-weighted silvery specular catch ONLY on glancing cleavage angles
     mx_cleave = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.map_range(nt, glint_w, 0.08, 0.88, 0.18, 0.72, "SMOOTHSTEP"), mx_cleave.inputs["Fac"])
+    nt.links.new(MV.map_range(nt, glint_w, 0.08, 0.88, 0.22, 0.78, "SMOOTHSTEP"), mx_cleave.inputs["Fac"])
     nt.links.new(gl.outputs["BSDF"], mx_cleave.inputs[1])
     nt.links.new(gs.outputs["BSDF"], mx_cleave.inputs[2])
 
-    # ~0.42-0.55 base transparency (opacity 0.36-0.54 on radial arms, denser ~0.68 at tiny pulverized core), single-sided
+    # Electric ice-cyan active fracture highlight along spiderweb cleavage planes while this glass layer takes the hit
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (0.34, 0.94, 1.00, 1.0)
+    em_w = MV.math_n(nt, "ADD", 0.35, MV.math_n(nt, "MULTIPLY", fres, 0.65, True), True)
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", em_w, tip_fade, True), MV.math_n(nt, "MULTIPLY", v_glow.outputs[0], 4.6)), em.inputs["Strength"])
+
+    add_sh = nt.nodes.new("ShaderNodeAddShader")
+    nt.links.new(mx_cleave.outputs["Shader"], add_sh.inputs[0])
+    nt.links.new(em.outputs["Emission"], add_sh.inputs[1])
+
     front_only = MV.math_n(nt, "SUBTRACT", 1.0, geom.outputs["Backfacing"], True)
-    op_arm = MV.map_range(nt, MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", fres, 0.65), MV.math_n(nt, "MULTIPLY", facet, 0.35), True), 0.12, 0.92, 0.34, 0.54, "SMOOTHSTEP")
-    alpha = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "ADD", op_arm, core_boost, True), tip_fade, True), front_only, True)
+    op_arm = MV.map_range(nt, MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", fres, 0.65), MV.math_n(nt, "MULTIPLY", facet, 0.35), True), 0.10, 0.90, 0.40, 0.64, "SMOOTHSTEP")
+    pulse_op = MV.math_n(nt, "MULTIPLY", v_glow.outputs[0], 0.16, True)
+    alpha = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "ADD", MV.math_n(nt, "ADD", op_arm, core_boost, True), pulse_op, True), tip_fade, True), front_only, True)
 
     mx = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, mx.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
-    nt.links.new(mx_cleave.outputs["Shader"], mx.inputs[2])
+    nt.links.new(add_sh.outputs["Shader"], mx.inputs[2])
     MV.shadow_bypass(nt, mx.outputs["Shader"], out)
+    _keyframe_val(mat, glow_node, keys)
     return mat
 
 
@@ -182,6 +195,18 @@ def _build_bench_mat(bench_root: Any) -> bpy.types.Material:
     return mat
 
 
+def _build_spacer_fin(frame_root: Any) -> bpy.types.Material:
+    """Machined satin titanium/aluminum layer-divider spacer fins inside top/bottom clamping jaws."""
+    mat, nt, bsdf, _ = MV.new_mat("Mat_BG_Spacer_Fin", principled=True)
+    n = MV.noise_n(nt, MV.obj_vec(nt, frame_root, (24.0, 140.0, 140.0)), 4.0, detail=5.0, rough=0.50).outputs["Fac"]
+    MV.set_bsdf(bsdf, (
+        (("Base Color",), (0.62, 0.67, 0.72, 1.0)), (("Metallic",), 0.90), (("Roughness",), 0.24),
+        (("Anisotropic",), 0.42), (("Specular IOR Level",), 0.55), (("Emission Strength",), 0.0),
+    ))
+    MV.add_bump(nt, n, bsdf, 0.04, 0.00008)
+    return mat
+
+
 def _build_lead_core() -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat("Mat_BG_Lead_Core", principled=True)
     populate_lead_bsdf(nt, bsdf, with_grit=False)
@@ -189,7 +214,7 @@ def _build_lead_core() -> bpy.types.Material:
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all surface, 7-ply TIR-proof optical cutaway, frosted crystalline crack, pistol & VFX shaders."""
+    """Build all surface, 7-ply Sapphire-Ice vs Amber-Gold cutaway, per-layer pulse/ring, crack, pistol & VFX shaders."""
     glass_root = MV.pick_root(local_roots, "glass", "hero", "stage1")
     poly_root = MV.pick_root(local_roots, "polycarb", "glass", "hero")
     frame_root = MV.pick_root(local_roots, "frame", "hero", "stage1")
@@ -197,20 +222,19 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]
     pistol_root = MV.pick_root(local_roots, "pistol", "hero", "stage1")
 
     mats: dict[str, Any] = build_layer_materials(glass_root, poly_root)
+    mats.update(build_highlight_materials(glass_root, poly_root))
     mats.update({
         "glass_cracked_l1": _build_glass_cracked_layer(
-            "Mat_BG_Crack_L1", "CrackL1Glow", glass_root,
-            ((1, 0.0), (65, 0.0), (72, 0.15), (218, 0.14), (360, 0.11), (444, 0.09), (620, 0.06), (1560, 0.05)),
+            "Mat_BG_Crack_L1", "CrackL1Glow", glass_root, LAYER_PULSE_SCHEDULES["L1_outer_glass"],
         ),
         "glass_cracked_l3": _build_glass_cracked_layer(
-            "Mat_BG_Crack_L3", "CrackL3Glow", glass_root,
-            ((1, 0.0), (440, 0.0), (521, 0.14), (620, 0.15), (725, 0.10), (900, 0.06), (1560, 0.05)),
+            "Mat_BG_Crack_L3", "CrackL3Glow", glass_root, LAYER_PULSE_SCHEDULES["L3_mid_glass"],
         ),
         "glass_cracked_l5": _build_glass_cracked_layer(
-            "Mat_BG_Crack_L5", "CrackL5Glow", glass_root,
-            ((1, 0.0), (690, 0.0), (725, 0.13), (840, 0.15), (900, 0.10), (1245, 0.06), (1560, 0.05)),
+            "Mat_BG_Crack_L5", "CrackL5Glow", glass_root, LAYER_PULSE_SCHEDULES["L5_inner_glass"],
         ),
         "steel_frame": _build_steel_frame(frame_root),
+        "spacer_fin": _build_spacer_fin(frame_root),
         "rubber_clamp": _build_rubber_clamp(frame_root),
         "copper_jacket": build_copper_jacket(),
         "lead_core": _build_lead_core(),

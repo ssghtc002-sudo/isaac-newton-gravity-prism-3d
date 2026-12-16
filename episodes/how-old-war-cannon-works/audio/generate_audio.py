@@ -46,19 +46,23 @@ def master_mix() -> dict[str, float]:
         fps=C.FPS,
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.84,
-        bgm_gain=0.28,
-        voice_gain=1.00,
+        sfx_gain=0.55,
+        bgm_gain=0.22,
+        voice_gain=1.15,
+        sfx_speech_duck_db=-7.5,
     )
     audit = audit_voice_manifest_overlaps(gen_voice.MANIFEST_JSON, ev_dict=C.EV, fps=C.FPS, max_atempo=1.06)
     if not audit["passed"]:
         raise RuntimeError(f"Voice manifest audit failed: {audit['issues']}")
     if abs(res["duration_s"] - C.DURATION_S) > 0.01:
         raise RuntimeError(f"Master duration mismatch: {res['duration_s']:.3f}s != {C.DURATION_S:.2f}s")
+    if float(res.get("vo_sfx_snr_db", 0.0)) < 6.5:
+        raise RuntimeError(f"VO/SFX SNR too low: {res.get('vo_sfx_snr_db')} dB < 6.5 dB")
 
     print(
         f"[Master] {MASTER_WAV.name}: dur={res['duration_s']:.2f}s, I={res['input_i']:.2f} LUFS "
         f"(target -14.0 +/- 0.15), TP={res['input_tp']:.2f} dBFS (<= -1.5), "
+        f"vo_sfx_snr={res['vo_sfx_snr_db']:+.2f} dB (>= 6.5), "
         f"bgm_sil_pk={res['bgm_silence_peak']:.6f} ({res['bgm_silence_ms']:.0f}ms), "
         f"sfx_foley_calls={sfx_audit['foley_calls']} (0 synth violations)",
         flush=True,

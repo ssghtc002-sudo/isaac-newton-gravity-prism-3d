@@ -18,8 +18,8 @@ ASSET_IDS: dict[str, str] = {
     "pbr_catapult_steel": "Metal009",
     "pbr_bore_steel": "Metal049A",
     "pbr_airframe_steel": "Metal049A",
-    "pbr_jbd_armor": "blue_metal_plate",
-    "pbr_steam_pipe": "Metal009",
+    "pbr_jbd_armor": "Metal049A",
+    "pbr_steam_pipe": "Metal049A",
 }
 
 # Canonical World Coordinates (Nimitz C-13 Mod 1 Catapult along +X; Deck Z=0.0, Track Y=0.0)
@@ -30,7 +30,7 @@ CYL_Z, CYL_Y_OFFSET, CYL_ID_M, CYL_OD_M = -0.820, 0.420, 0.457, 0.560
 HOLDBACK_X0, HOLDBACK_X1, HOLDBACK_Z = -0.580, 0.000, 0.340
 JET_LEN_M, JET_SPAN_M, JET_NOSE_OFFSET_X, JET_NOZZLE_OFFSET_X = 18.30, 13.60, 4.90, -9.20
 JBD_HINGE_X, JBD_WIDTH_M, JBD_CHORD_M, JBD_MAX_DEG = -16.80, 10.80, 4.20, 48.0
-BRAND_MARK, BRAND_POS = "CAT-1 // GOYAL S MO", (0.62, -1.18, 0.004)
+BRAND_MARK, BRAND_POS = "CAT-1 // GOYAL S MO", (-0.08, -0.96, 0.004)
 BRAND_SUB_POS = (-0.62, 0.114, -0.130)
 
 # 4 Cinematic Beats (60 fps, 2040 frames = 34.00s)

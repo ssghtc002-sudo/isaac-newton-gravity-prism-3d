@@ -151,14 +151,14 @@ def _build_worklight_amber() -> bpy.types.Material:
 
 
 def _build_ocean_surface(r_sub: Any = None) -> bpy.types.Material:
-    """Continuous Mode C->D North Atlantic ocean: crisp ripples, organic cutaway transition & feathered horizon (1210 locked)."""
+    """Continuous Mode C->D North Atlantic ocean: crisp multi-scale waves, sparkling sun glints & rich turquoise depth."""
     mat, nt, out = MV.new_mat("Mat_Sub_OceanSurface")
     n_boost = nt.nodes.new("ShaderNodeValue"); n_boost.name = "Ocean_Ripple_Boost"
-    for bf, bv in ((1, 1.0), (1000, 1.0), (1040, 0.0), (1490, 0.0), (1756, 0.0), (1757, 1.0), (1980, 1.0)):
+    for bf, bv in ((1, 1.0), (1000, 1.0), (1040, 0.35), (1490, 0.25), (1756, 0.25), (1757, 1.0), (1980, 1.0)):
         n_boost.outputs[0].default_value = float(bv); n_boost.outputs[0].keyframe_insert("default_value", frame=bf)
     boost = n_boost.outputs[0]
     n_crisp = nt.nodes.new("ShaderNodeValue"); n_crisp.name = "Ocean_Breach_Crisp"
-    for bf, bv in ((1, 0.0), (1756, 0.0), (1757, 1.0), (1980, 1.0)):
+    for bf, bv in ((1, 0.88), (1000, 0.88), (1045, 0.35), (1756, 0.35), (1757, 1.0), (1980, 1.0)):
         n_crisp.outputs[0].default_value = float(bv); n_crisp.outputs[0].keyframe_insert("default_value", frame=bf)
     crisp = n_crisp.outputs[0]
 
@@ -167,36 +167,34 @@ def _build_ocean_surface(r_sub: Any = None) -> bpy.types.Material:
     chop = MV.noise(nt, vec, 11.5, detail=8.5, rough=0.68).outputs["Fac"]
     cap = MV.noise(nt, vec, 42.0, detail=7.5, rough=0.64).outputs["Fac"]
     wave_base = MV.mix_n(nt, "FLOAT", 0.26, 0.5, 0.5, a_sock=MV.mix_n(nt, "FLOAT", 0.44, 0.5, 0.5, a_sock=swell, b_sock=chop), b_sock=cap)
-    # Extra fine Atlantic wind-chop & capillary detail on low-angle surface/breach shots (strictly 0 on locked f=1210!)
-    fine_rip = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=MV.noise(nt, vec, 22.0, detail=9.0, rough=0.72).outputs["Fac"], b_sock=MV.noise(nt, vec, 60.0, detail=8.0, rough=0.68).outputs["Fac"])
-    wave_h = MV.mix_n(nt, "FLOAT", MV.math_n(nt, "MULTIPLY", boost, v1=0.34), 0.5, 0.5, a_sock=wave_base, b_sock=fine_rip)
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Distance"].default_value = 0.30
-    bmp_str_old = MV.mix_n(nt, "FLOAT", boost, 0.82, 1.0)
-    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.82, 0.12, a_sock=bmp_str_old), bmp.inputs["Strength"]); nt.links.new(wave_h, bmp.inputs["Height"])
-    # Beat-9 breach multi-octave directional TexWave ocean swells + cross-chop + capillary micro-ripples (0.0 on f<=1756 -> ZERO regression!)
-    wvec = MV.obj_vec(nt, None, (0.11, 0.25, 0.11))
+    fine_rip = MV.mix_n(nt, "FLOAT", 0.44, 0.5, 0.5, a_sock=MV.noise(nt, vec, 24.0, detail=9.5, rough=0.72).outputs["Fac"], b_sock=MV.noise(nt, vec, 68.0, detail=8.5, rough=0.68).outputs["Fac"])
+    wave_h = MV.mix_n(nt, "FLOAT", MV.math_n(nt, "MULTIPLY", boost, v1=0.40), 0.5, 0.5, a_sock=wave_base, b_sock=fine_rip)
+    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Distance"].default_value = 0.28
+    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.85, 0.28), bmp.inputs["Strength"]); nt.links.new(wave_h, bmp.inputs["Height"])
+    # Multi-octave directional TexWave ocean swells + cross-chop + capillary sun-glint micro-ripples across ALL surface shots
+    wvec = MV.obj_vec(nt, None, (0.12, 0.26, 0.12))
     tw1 = nt.nodes.new("ShaderNodeTexWave"); tw1.wave_type, tw1.bands_direction, tw1.wave_profile = "BANDS", "DIAGONAL", "SIN"
-    tw1.inputs["Scale"].default_value, tw1.inputs["Distortion"].default_value, tw1.inputs["Detail"].default_value, tw1.inputs["Detail Scale"].default_value, tw1.inputs["Detail Roughness"].default_value = 0.42, 3.6, 5.0, 1.5, 0.62
+    tw1.inputs["Scale"].default_value, tw1.inputs["Distortion"].default_value, tw1.inputs["Detail"].default_value, tw1.inputs["Detail Scale"].default_value, tw1.inputs["Detail Roughness"].default_value = 0.48, 3.8, 5.5, 1.6, 0.64
     nt.links.new(wvec, tw1.inputs["Vector"])
     tw2 = nt.nodes.new("ShaderNodeTexWave"); tw2.wave_type, tw2.bands_direction, tw2.wave_profile = "BANDS", "Y", "SIN"
-    tw2.inputs["Scale"].default_value, tw2.inputs["Distortion"].default_value, tw2.inputs["Detail"].default_value, tw2.inputs["Detail Scale"].default_value, tw2.inputs["Detail Roughness"].default_value = 0.92, 4.4, 6.0, 1.8, 0.64
-    nt.links.new(MV.obj_vec(nt, None, (0.19, 0.14, 0.15)), tw2.inputs["Vector"])
-    br_swell = MV.mix_n(nt, "FLOAT", 0.42, 0.5, 0.5, a_sock=tw1.outputs["Fac"], b_sock=tw2.outputs["Fac"])
-    w_chop = MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=MV.noise(nt, wvec, 5.8, detail=10.0, rough=0.70).outputs["Fac"], b_sock=MV.noise(nt, wvec, 16.5, detail=9.5, rough=0.68).outputs["Fac"])
-    w_cap = MV.mix_n(nt, "FLOAT", 0.44, 0.5, 0.5, a_sock=MV.noise(nt, wvec, 42.0, detail=9.0, rough=0.66).outputs["Fac"], b_sock=MV.noise(nt, wvec, 98.0, detail=7.5, rough=0.62).outputs["Fac"])
-    bmp_sw = nt.nodes.new("ShaderNodeBump"); bmp_sw.inputs["Distance"].default_value = 0.22
-    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.92), bmp_sw.inputs["Strength"]); nt.links.new(br_swell, bmp_sw.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bmp_sw.inputs["Normal"])
-    bmp2 = nt.nodes.new("ShaderNodeBump"); bmp2.inputs["Distance"].default_value = 0.075
-    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.78), bmp2.inputs["Strength"]); nt.links.new(w_chop, bmp2.inputs["Height"]); nt.links.new(bmp_sw.outputs["Normal"], bmp2.inputs["Normal"])
-    bmp3 = nt.nodes.new("ShaderNodeBump"); bmp3.inputs["Distance"].default_value = 0.018
-    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.62), bmp3.inputs["Strength"]); nt.links.new(w_cap, bmp3.inputs["Height"]); nt.links.new(bmp2.outputs["Normal"], bmp3.inputs["Normal"])
+    tw2.inputs["Scale"].default_value, tw2.inputs["Distortion"].default_value, tw2.inputs["Detail"].default_value, tw2.inputs["Detail Scale"].default_value, tw2.inputs["Detail Roughness"].default_value = 1.05, 4.6, 6.5, 1.9, 0.66
+    nt.links.new(MV.obj_vec(nt, None, (0.21, 0.15, 0.15)), tw2.inputs["Vector"])
+    br_swell = MV.mix_n(nt, "FLOAT", 0.44, 0.5, 0.5, a_sock=tw1.outputs["Fac"], b_sock=tw2.outputs["Fac"])
+    w_chop = MV.mix_n(nt, "FLOAT", 0.46, 0.5, 0.5, a_sock=MV.noise(nt, wvec, 6.8, detail=10.0, rough=0.72).outputs["Fac"], b_sock=MV.noise(nt, wvec, 19.5, detail=9.5, rough=0.70).outputs["Fac"])
+    w_cap = MV.mix_n(nt, "FLOAT", 0.46, 0.5, 0.5, a_sock=MV.noise(nt, wvec, 48.0, detail=9.0, rough=0.68).outputs["Fac"], b_sock=MV.noise(nt, wvec, 112.0, detail=8.0, rough=0.64).outputs["Fac"])
+    bmp_sw = nt.nodes.new("ShaderNodeBump"); bmp_sw.inputs["Distance"].default_value = 0.28
+    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.96), bmp_sw.inputs["Strength"]); nt.links.new(br_swell, bmp_sw.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bmp_sw.inputs["Normal"])
+    bmp2 = nt.nodes.new("ShaderNodeBump"); bmp2.inputs["Distance"].default_value = 0.105
+    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.88), bmp2.inputs["Strength"]); nt.links.new(w_chop, bmp2.inputs["Height"]); nt.links.new(bmp_sw.outputs["Normal"], bmp2.inputs["Normal"])
+    bmp3 = nt.nodes.new("ShaderNodeBump"); bmp3.inputs["Distance"].default_value = 0.028
+    nt.links.new(MV.math_n(nt, "MULTIPLY", crisp, v1=0.76), bmp3.inputs["Strength"]); nt.links.new(w_cap, bmp3.inputs["Height"]); nt.links.new(bmp2.outputs["Normal"], bmp3.inputs["Normal"])
     bump_n = bmp3.outputs["Normal"]
 
     sep = None
-    foam_old = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, wave_h, 0.68, 0.86, 0.0, 0.46, "SMOOTHSTEP"), MV.math_n(nt, "SUBTRACT", v0=1.0, s1=crisp, clamp=True), clamp=True)
+    foam_old = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, wave_h, 0.68, 0.86, 0.0, 0.42, "SMOOTHSTEP"), MV.math_n(nt, "SUBTRACT", v0=1.0, s1=crisp, clamp=True), clamp=True)
     w_streak = MV.domain_warp_noise(nt, MV.obj_vec(nt, None, (0.065, 0.36, 0.12)), 1.6, 0.52, 4.8, detail=9.0, rough=0.72)
-    br_whitecap = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, br_swell, 0.66, 0.90, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, w_chop, 0.50, 0.82, 0.0, 0.56, "SMOOTHSTEP"), clamp=True)
-    br_foam = MV.math_n(nt, "MULTIPLY", crisp, MV.math_n(nt, "MAXIMUM", br_whitecap, MV.map_range(nt, w_streak, 0.67, 0.85, 0.0, 0.30, "SMOOTHSTEP"), clamp=True), clamp=True)
+    br_whitecap = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, br_swell, 0.64, 0.88, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, w_chop, 0.48, 0.80, 0.0, 0.54, "SMOOTHSTEP"), clamp=True)
+    br_foam = MV.math_n(nt, "MULTIPLY", crisp, MV.math_n(nt, "MAXIMUM", br_whitecap, MV.map_range(nt, w_streak, 0.66, 0.84, 0.0, 0.28, "SMOOTHSTEP"), clamp=True), clamp=True)
     foam_fac = MV.math_n(nt, "MAXIMUM", foam_old, br_foam, clamp=True)
     if r_sub is not None:
         tc_sub = nt.nodes.new("ShaderNodeTexCoord"); tc_sub.name, tc_sub.object = "Ocean_SubHull_Coord", r_sub
@@ -208,54 +206,51 @@ def _build_ocean_surface(r_sub: Any = None) -> bpy.types.Material:
         foam_fine = MV.domain_warp_noise(nt, vec, 3.2, 0.55, 16.0, detail=9.5, rough=0.74)
         fn_eff = MV.mix_n(nt, "FLOAT", boost, 0.5, 0.5, a_sock=foam_n, b_sock=MV.math_n(nt, "MULTIPLY", foam_n, MV.map_range(nt, foam_fine, 0.30, 0.78, 0.20, 1.35)))
         ring_w = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, r2, 0.88, 2.15, 1.0, 0.0, "SMOOTHSTEP"), MV.map_range(nt, az, 2.2, 4.5, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-        hull_foam = MV.math_n(nt, "MULTIPLY", ring_w, MV.map_range(nt, fn_eff, 0.28, 0.72, 0.0, 0.90, "SMOOTHSTEP"), clamp=True)
+        hull_foam = MV.math_n(nt, "MULTIPLY", ring_w, MV.map_range(nt, fn_eff, 0.28, 0.72, 0.0, 0.88, "SMOOTHSTEP"), clamp=True)
         foam_fac = MV.math_n(nt, "MAXIMUM", foam_fac, hull_foam, clamp=True)
 
     fres = nt.nodes.new("ShaderNodeFresnel"); fres.inputs["IOR"].default_value = 1.333; nt.links.new(bump_n, fres.inputs["Normal"])
-    wc_old = MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.38, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.001, 0.008, 0.026, 1.0), (0.005, 0.044, 0.084, 1.0))
-    wc_br = MV.mix_n(nt, "RGBA", MV.map_range(nt, br_swell, 0.28, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.001, 0.009, 0.026, 1.0), (0.004, 0.046, 0.086, 1.0))
-    pelagic = nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.001, 0.008, 0.026, 1.0), (0.004, 0.046, 0.086, 1.0), a_sock=wc_old, b_sock=wc_br), pelagic.inputs["Base Color"]); nt.links.new(bump_n, pelagic.inputs["Normal"])
-    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.16, 0.062), pelagic.inputs["Roughness"])
-    MV.set_bsdf(pelagic, ((("Specular IOR Level",), 0.48), (("Coat Weight",), 0.28), (("Coat Roughness",), 0.04)))
+    wc_old = MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.32, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.009, 0.068, 0.135, 1.0), (0.028, 0.195, 0.285, 1.0))
+    wc_br = MV.mix_n(nt, "RGBA", MV.map_range(nt, br_swell, 0.26, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.010, 0.072, 0.140, 1.0), (0.032, 0.215, 0.310, 1.0))
+    pelagic = nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.010, 0.072, 0.140, 1.0), (0.032, 0.215, 0.310, 1.0), a_sock=wc_old, b_sock=wc_br), pelagic.inputs["Base Color"]); nt.links.new(bump_n, pelagic.inputs["Normal"])
+    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.10, 0.048), pelagic.inputs["Roughness"])
+    MV.set_bsdf(pelagic, ((("Specular IOR Level",), 0.62), (("Coat Weight",), 0.45), (("Coat Roughness",), 0.03), (("Emission Color",), (0.022, 0.145, 0.220, 1.0)), (("Emission Strength",), 0.24)))
     refr = nt.nodes.new("ShaderNodeBsdfRefraction")
-    refr.inputs["Color"].default_value, refr.inputs["Roughness"].default_value, refr.inputs["IOR"].default_value = (0.03, 0.16, 0.28, 1.0), 0.04, 1.333
+    refr.inputs["Color"].default_value, refr.inputs["Roughness"].default_value, refr.inputs["IOR"].default_value = (0.048, 0.265, 0.390, 1.0), 0.035, 1.333
     nt.links.new(bump_n, refr.inputs["Normal"])
-    body_top = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.82, 0.96), body_top.inputs["Fac"])
+    body_top = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.74, 0.88), body_top.inputs["Fac"])
     nt.links.new(refr.outputs["BSDF"], body_top.inputs[1]); nt.links.new(pelagic.outputs["BSDF"], body_top.inputs[2])
     gl_top = nt.nodes.new("ShaderNodeBsdfGlossy")
-    nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.58, 0.78, 0.92, 1.0), (0.80, 0.91, 0.99, 1.0)), gl_top.inputs["Color"])
-    gl_r_base = MV.math_n(nt, "ADD", MV.map_range(nt, cap, 0.18, 0.86, 0.042, 0.115, "SMOOTHSTEP"), MV.math_n(nt, "MULTIPLY", boost, v1=0.058), clamp=True)
-    gl_r = MV.mix_n(nt, "FLOAT", crisp, 0.05, 0.05, a_sock=gl_r_base, b_sock=MV.map_range(nt, w_cap, 0.15, 0.86, 0.040, 0.078, "SMOOTHSTEP"))
+    nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.72, 0.88, 0.98, 1.0), (0.86, 0.95, 1.0, 1.0)), gl_top.inputs["Color"])
+    gl_r = MV.map_range(nt, w_cap, 0.15, 0.86, 0.026, 0.068, "SMOOTHSTEP")
     nt.links.new(gl_r, gl_top.inputs["Roughness"]); nt.links.new(bump_n, gl_top.inputs["Normal"])
     water_phys = nt.nodes.new("ShaderNodeMixShader")
-    fres_old = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, fres.outputs["Fac"], 0.04, 0.95, 0.05, 0.62, "SMOOTHSTEP"), MV.mix_n(nt, "FLOAT", boost, 1.0, 0.72), clamp=True)
-    fres_br = MV.map_range(nt, fres.outputs["Fac"], 0.02, 0.88, 0.08, 0.94, "SMOOTHSTEP")
-    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.5, 0.5, a_sock=fres_old, b_sock=fres_br), water_phys.inputs["Fac"])
+    nt.links.new(MV.map_range(nt, fres.outputs["Fac"], 0.02, 0.86, 0.10, 0.94, "SMOOTHSTEP"), water_phys.inputs["Fac"])
     nt.links.new(body_top.outputs["Shader"], water_phys.inputs[1]); nt.links.new(gl_top.outputs["BSDF"], water_phys.inputs[2])
     foam_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.90, 0.95, 0.98, 1.0), (0.94, 0.98, 1.0, 1.0)), foam_bsdf.inputs["Base Color"])
-    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.46, 0.62), foam_bsdf.inputs["Roughness"]); nt.links.new(bump_n, foam_bsdf.inputs["Normal"])
-    MV.set_bsdf(foam_bsdf, ((("Specular IOR Level",), 0.22), (("Coat Weight",), 0.06), (("Coat Roughness",), 0.24)))
+    nt.links.new(MV.mix_n(nt, "RGBA", crisp, (0.90, 0.96, 0.99, 1.0), (0.95, 0.99, 1.0, 1.0)), foam_bsdf.inputs["Base Color"])
+    nt.links.new(MV.mix_n(nt, "FLOAT", crisp, 0.42, 0.56), foam_bsdf.inputs["Roughness"]); nt.links.new(bump_n, foam_bsdf.inputs["Normal"])
+    MV.set_bsdf(foam_bsdf, ((("Specular IOR Level",), 0.26), (("Coat Weight",), 0.12), (("Coat Roughness",), 0.18)))
     sh_above = nt.nodes.new("ShaderNodeMixShader"); nt.links.new(foam_fac, sh_above.inputs["Fac"])
     nt.links.new(water_phys.outputs["Shader"], sh_above.inputs[1]); nt.links.new(foam_bsdf.outputs["BSDF"], sh_above.inputs[2])
 
-    # Bottom face (Backfacing == 1): Snell window overhead fading cleanly by View Z & elevation angle
+    # Bottom face (Backfacing == 1): Luminous turquoise Snell window overhead fading smoothly by View Z & elevation
     lw_bot = nt.nodes.new("ShaderNodeLayerWeight"); lw_bot.inputs["Blend"].default_value = 0.36; nt.links.new(bump_n, lw_bot.inputs["Normal"])
     bot_body = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.024, 0.145, 0.235, 1.0), (0.12, 0.44, 0.58, 1.0)), bot_body.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, wave_h, 0.18, 0.85, 0.08, 0.16), bot_body.inputs["Roughness"]); nt.links.new(bump_n, bot_body.inputs["Normal"])
-    MV.set_bsdf(bot_body, ((("Specular IOR Level",), 0.65), (("Coat Weight",), 0.70), (("Coat Roughness",), 0.08), (("Emission Color",), (0.16, 0.62, 0.78, 1.0))))
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, lw_bot.outputs["Facing"], 0.15, 0.78, 0.44, 0.08, "SMOOTHSTEP"), MV.map_range(nt, wave_h, 0.25, 0.82, 0.35, 1.15, "SMOOTHSTEP")), bot_body.inputs["Emission Strength"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.042, 0.220, 0.340, 1.0), (0.18, 0.62, 0.78, 1.0)), bot_body.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, wave_h, 0.18, 0.85, 0.06, 0.14), bot_body.inputs["Roughness"]); nt.links.new(bump_n, bot_body.inputs["Normal"])
+    MV.set_bsdf(bot_body, ((("Specular IOR Level",), 0.72), (("Coat Weight",), 0.76), (("Coat Roughness",), 0.06), (("Emission Color",), (0.24, 0.76, 0.92, 1.0))))
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, lw_bot.outputs["Facing"], 0.15, 0.78, 0.78, 0.18, "SMOOTHSTEP"), MV.map_range(nt, wave_h, 0.22, 0.82, 0.48, 1.55, "SMOOTHSTEP")), bot_body.inputs["Emission Strength"])
     gl_bot, snell_mix = nt.nodes.new("ShaderNodeBsdfGlossy"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.22, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.08, 0.34, 0.46, 1.0), (0.46, 0.80, 0.92, 1.0)), gl_bot.inputs["Color"])
-    nt.links.new(MV.map_range(nt, wave_h, 0.18, 0.85, 0.08, 0.16), gl_bot.inputs["Roughness"]); nt.links.new(bump_n, gl_bot.inputs["Normal"])
-    nt.links.new(MV.map_range(nt, lw_bot.outputs["Facing"], 0.18, 0.72, 0.30, 0.82, "SMOOTHSTEP"), snell_mix.inputs["Fac"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wave_h, 0.22, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.14, 0.48, 0.64, 1.0), (0.58, 0.90, 1.0, 1.0)), gl_bot.inputs["Color"])
+    nt.links.new(MV.map_range(nt, wave_h, 0.18, 0.85, 0.06, 0.14), gl_bot.inputs["Roughness"]); nt.links.new(bump_n, gl_bot.inputs["Normal"])
+    nt.links.new(MV.map_range(nt, lw_bot.outputs["Facing"], 0.18, 0.72, 0.34, 0.84, "SMOOTHSTEP"), snell_mix.inputs["Fac"])
     nt.links.new(bot_body.outputs["BSDF"], snell_mix.inputs[1]); nt.links.new(gl_bot.outputs["BSDF"], snell_mix.inputs[2])
 
     geom, sep_inc = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geom.outputs["Incoming"], sep_inc.inputs["Vector"])
-    elev_fade = MV.map_range(nt, MV.math_n(nt, "MULTIPLY", sep_inc.outputs["Z"], v1=-1.0), 0.16, 0.44, 0.0, 1.0, "SMOOTHSTEP")
+    elev_fade = MV.map_range(nt, MV.math_n(nt, "MULTIPLY", sep_inc.outputs["Z"], v1=-1.0), 0.14, 0.42, 0.0, 1.0, "SMOOTHSTEP")
     cam_d_w, tr_fade, sh_below = nt.nodes.new("ShaderNodeCameraData"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, cam_d_w.outputs["View Z Depth"], 28.0, 78.0, 1.0, 0.0, "SMOOTHSTEP"), elev_fade, clamp=True), sh_below.inputs["Fac"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, cam_d_w.outputs["View Z Depth"], 32.0, 88.0, 1.0, 0.0, "SMOOTHSTEP"), elev_fade, clamp=True), sh_below.inputs["Fac"])
     nt.links.new(tr_fade.outputs["BSDF"], sh_below.inputs[1]); nt.links.new(snell_mix.outputs["Shader"], sh_below.inputs[2])
 
     # Distant horizon atmospheric mist feather on surface/breach shots (eliminates dark horizon cutoff; 0 on f=1210!)
@@ -298,16 +293,16 @@ def _build_seabed_abyss() -> bpy.types.Material:
 
 
 def _build_bow_plane_steel(r_sub: Any) -> bpy.types.Material:
-    """Matte dark naval steel bow hydroplane leading edge (warm gold-tinted ONLY on Beat 3 f=1295..1480; 100% dark matte on f=1895)."""
-    mat = _build_naval_pbr("Mat_Sub_BowPlaneSteel", r_sub, (0.58, 0.58, 0.58), ("polyhaven", "rubber_tiles"), ("ambientcg", "Rubber004"), (0.24, 0.27, 0.32, 1.0), (0.036, 0.044, 0.056, 1.0), (0.18, 0.22, 0.27, 1.0), (0.24, 0.50), 0.22, 0.42, bump_dist=0.0040, spec_ior=0.46, spec_tint=(0.42, 0.50, 0.60, 1.0), coat_w=0.90, coat_r=0.05)
+    """Tactile slate-charcoal naval steel bow hydroplane leading edge (warm gold-tinted on Beat 3 f=1295..1480)."""
+    mat = _build_naval_pbr("Mat_Sub_BowPlaneSteel", r_sub, (0.58, 0.58, 0.58), ("polyhaven", "rubber_tiles"), ("ambientcg", "Rubber004"), (0.44, 0.50, 0.58, 1.0), (0.095, 0.115, 0.142, 1.0), (0.34, 0.40, 0.48, 1.0), (0.22, 0.46), 0.28, 0.52, bump_dist=0.0045, spec_ior=0.52, spec_tint=(0.56, 0.66, 0.78, 1.0), coat_w=0.92, coat_r=0.05)
     nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is not None and bsdf.inputs["Base Color"].is_linked:
         orig_c = bsdf.inputs["Base Color"].links[0].from_socket
         n_hl = nt.nodes.new("ShaderNodeValue"); n_hl.name = "BowPlane_Beat3_HL"
         for cf, cv in ((1, 0.0), (1285, 0.0), (1300, 1.0), (1475, 1.0), (1495, 0.0), (1980, 0.0)):
             n_hl.outputs[0].default_value = float(cv); n_hl.outputs[0].keyframe_insert("default_value", frame=cf)
-        nt.links.new(MV.mix_n(nt, "RGBA", n_hl.outputs[0], (0.04, 0.045, 0.055, 1.0), (0.86, 0.62, 0.18, 1.0), a_sock=orig_c), bsdf.inputs["Base Color"])
-        nt.links.new(MV.mix_n(nt, "FLOAT", n_hl.outputs[0], 0.22, 0.92), bsdf.inputs["Metallic"])
+        nt.links.new(MV.mix_n(nt, "RGBA", n_hl.outputs[0], (0.09, 0.11, 0.14, 1.0), (0.94, 0.70, 0.22, 1.0), a_sock=orig_c), bsdf.inputs["Base Color"])
+        nt.links.new(MV.mix_n(nt, "FLOAT", n_hl.outputs[0], 0.28, 0.94), bsdf.inputs["Metallic"])
     return mat
 
 
@@ -316,18 +311,18 @@ def build_materials(local_roots: dict[str, Any]) -> dict[str, bpy.types.Material
     import sub_mat_details as MVD
     r_sub = MV.pick_root(local_roots, "sub", "submarine", "hero")
     specs: tuple[tuple[str, str, VEC3, tuple[str, str], tuple[str, str], RGBA, RGBA, RGBA, tuple[float, float], float, float, dict[str, Any]], ...] = (
-        ("hull_anechoic", "Mat_Sub_HullAnechoic", (0.58, 0.58, 0.58), ("polyhaven", "rubber_tiles"), ("ambientcg", "Rubber004"), (0.24, 0.27, 0.32, 1.0), (0.036, 0.044, 0.056, 1.0), (0.18, 0.22, 0.27, 1.0), (0.22, 0.52), 0.16, 0.54, {"bump_dist": 0.0058, "spec_ior": 0.46, "spec_tint": (0.42, 0.50, 0.60, 1.0), "aniso": 0.22, "coat_w": 1.0, "coat_r": 0.04, "ao_dist": 0.55, "streak_scale": (0.14, 0.14, 0.03), "wear_max": 0.26}),
-        ("hull_deck_nonskid", "Mat_Sub_DeckNonSkid", (0.55, 0.55, 0.55), ("polyhaven", "dashed_anti_skid_tiles"), ("ambientcg", "Rubber004"), (0.28, 0.32, 0.37, 1.0), (0.045, 0.052, 0.064, 1.0), (0.18, 0.21, 0.25, 1.0), (0.36, 0.60), 0.08, 0.34, {"bump_dist": 0.0024, "spec_ior": 0.48, "spec_tint": (0.48, 0.56, 0.66, 1.0), "aniso": 0.14, "coat_w": 0.52, "coat_r": 0.12, "ao_dist": 0.40}),
-        ("sonar_rubber", "Mat_Sub_SonarRubber", (0.60, 0.60, 0.60), ("ambientcg", "Rubber004"), ("polyhaven", "rubber_tiles"), (0.26, 0.30, 0.36, 1.0), (0.042, 0.048, 0.060, 1.0), (0.16, 0.19, 0.23, 1.0), (0.36, 0.60), 0.06, 0.24, {"bump_dist": 0.0020, "spec_ior": 0.48, "spec_tint": (0.48, 0.56, 0.66, 1.0), "aniso": 0.14, "coat_w": 0.48, "coat_r": 0.12, "ao_dist": 0.35}),
-        ("ballast_tank_steel", "Mat_Sub_BallastTankSteel", (0.34, 0.34, 0.34), ("ambientcg", "Metal027"), ("polyhaven", "metal_plate_02"), (0.21, 0.26, 0.31, 1.0), (0.075, 0.094, 0.112, 1.0), (0.38, 0.43, 0.48, 1.0), (0.24, 0.46), 0.80, 0.26, {"bump_dist": 0.0018, "aniso": 0.42, "coat_w": 0.32, "coat_r": 0.14, "ao_dist": 0.45, "streak_scale": (0.20, 0.20, 0.04)}),
-        ("ballast_ribs_welded", "Mat_Sub_BallastRibsWelded", (0.42, 0.42, 0.42), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"), (0.29, 0.34, 0.40, 1.0), (0.115, 0.138, 0.162, 1.0), (0.50, 0.54, 0.59, 1.0), (0.22, 0.44), 0.86, 0.30, {"bump_dist": 0.0020, "aniso": 0.44, "coat_w": 0.26, "coat_r": 0.14, "ao_dist": 0.35, "streak_scale": (0.22, 0.22, 0.05)}),
-        ("pressure_hull_hy100", "Mat_Sub_PressureHullHY100", (0.38, 0.38, 0.38), ("polyhaven", "metal_plate_02"), ("ambientcg", "Metal027"), (0.36, 0.42, 0.49, 1.0), (0.17, 0.20, 0.235, 1.0), (0.58, 0.63, 0.68, 1.0), (0.38, 0.46), 0.88, 0.32, {"bump_dist": 0.0022, "aniso": 0.42, "coat_w": 0.04, "coat_r": 0.28, "ao_dist": 0.38}),
-        ("cutaway_bevel", "Mat_Sub_CutawayBevel", (1.4, 1.4, 1.4), ("ambientcg", "Metal032"), ("polyhaven", "metal_plate_02"), (0.68, 0.72, 0.76, 1.0), (0.58, 0.62, 0.66, 1.0), (0.82, 0.86, 0.90, 1.0), (0.12, 0.24), 0.96, 0.16, {"bump_dist": 0.0010, "spec_tint": (0.68, 0.74, 0.80, 1.0), "aniso": 0.56, "coat_w": 0.18, "coat_r": 0.10, "ao_dist": 0.12}),
-        ("flood_grates", "Mat_Sub_FloodGrates", (0.65, 0.65, 0.65), ("polyhaven", "rusty_painted_metal"), ("polyhaven", "rusty_metal_02"), (0.28, 0.28, 0.28, 1.0), (0.10, 0.098, 0.094, 1.0), (0.48, 0.46, 0.44, 1.0), (0.28, 0.56), 0.76, 0.34, {"bump_dist": 0.0022, "aniso": 0.32, "coat_w": 0.28, "coat_r": 0.16, "ao_dist": 0.25}),
-        ("hydraulic_chrome", "Mat_Sub_HydraulicChrome", (1.6, 1.6, 1.6), ("ambientcg", "Metal009"), ("ambientcg", "Metal032"), (0.82, 0.86, 0.90, 1.0), (0.76, 0.80, 0.84, 1.0), (0.92, 0.95, 0.98, 1.0), (0.09, 0.20), 0.98, 0.14, {"bump_dist": 0.0008, "spec_tint": (0.80, 0.84, 0.88, 1.0), "aniso": 0.58, "coat_w": 0.20, "coat_r": 0.08, "ao_dist": 0.12}),
-        ("air_flask_brass", "Mat_Sub_AirFlaskBrass", (1.2, 1.2, 1.2), ("ambientcg", "Metal048A"), ("polyhaven", "metal_plate_02"), (0.88, 0.64, 0.20, 1.0), (0.80, 0.58, 0.18, 1.0), (0.96, 0.80, 0.40, 1.0), (0.14, 0.26), 0.95, 0.18, {"bump_dist": 0.0010, "spec_tint": (0.86, 0.66, 0.28, 1.0), "aniso": 0.54, "coat_w": 0.28, "coat_r": 0.09, "ao_dist": 0.18}),
-        ("propeller_bronze", "Mat_Sub_PropellerBronze", (1.0, 1.0, 1.0), ("ambientcg", "Metal048A"), ("ambientcg", "Metal027"), (0.70, 0.50, 0.20, 1.0), (0.62, 0.44, 0.18, 1.0), (0.86, 0.68, 0.34, 1.0), (0.16, 0.30), 0.96, 0.22, {"bump_dist": 0.0012, "spec_tint": (0.74, 0.56, 0.26, 1.0), "aniso": 0.56, "coat_w": 0.24, "coat_r": 0.11, "ao_dist": 0.22}),
-        ("valve_red", "Mat_Sub_ValveRed", (1.4, 1.4, 1.4), ("polyhaven", "rusty_painted_metal"), ("ambientcg", "Metal027"), (0.68, 0.08, 0.06, 1.0), (0.48, 0.055, 0.042, 1.0), (0.74, 0.28, 0.20, 1.0), (0.28, 0.48), 0.18, 0.22, {"bump_dist": 0.0012, "aniso": 0.16, "coat_w": 0.34, "coat_r": 0.14, "ao_dist": 0.14}),
+        ("hull_anechoic", "Mat_Sub_HullAnechoic", (0.58, 0.58, 0.58), ("polyhaven", "rubber_tiles"), ("ambientcg", "Rubber004"), (0.44, 0.50, 0.58, 1.0), (0.095, 0.115, 0.142, 1.0), (0.34, 0.40, 0.48, 1.0), (0.20, 0.48), 0.18, 0.64, {"bump_dist": 0.0068, "spec_ior": 0.54, "spec_tint": (0.58, 0.68, 0.80, 1.0), "aniso": 0.24, "coat_w": 1.0, "coat_r": 0.04, "ao_dist": 0.55, "streak_scale": (0.14, 0.14, 0.03), "wear_max": 0.34}),
+        ("hull_deck_nonskid", "Mat_Sub_DeckNonSkid", (0.55, 0.55, 0.55), ("polyhaven", "dashed_anti_skid_tiles"), ("ambientcg", "Rubber004"), (0.46, 0.52, 0.60, 1.0), (0.105, 0.125, 0.152, 1.0), (0.32, 0.38, 0.46, 1.0), (0.32, 0.56), 0.12, 0.42, {"bump_dist": 0.0030, "spec_ior": 0.52, "spec_tint": (0.56, 0.66, 0.76, 1.0), "aniso": 0.16, "coat_w": 0.56, "coat_r": 0.10, "ao_dist": 0.40}),
+        ("sonar_rubber", "Mat_Sub_SonarRubber", (0.60, 0.60, 0.60), ("ambientcg", "Rubber004"), ("polyhaven", "rubber_tiles"), (0.42, 0.48, 0.56, 1.0), (0.092, 0.110, 0.136, 1.0), (0.30, 0.36, 0.44, 1.0), (0.32, 0.56), 0.10, 0.32, {"bump_dist": 0.0026, "spec_ior": 0.52, "spec_tint": (0.56, 0.66, 0.76, 1.0), "aniso": 0.16, "coat_w": 0.52, "coat_r": 0.10, "ao_dist": 0.35}),
+        ("ballast_tank_steel", "Mat_Sub_BallastTankSteel", (0.34, 0.34, 0.34), ("ambientcg", "Metal027"), ("polyhaven", "metal_plate_02"), (0.28, 0.34, 0.40, 1.0), (0.110, 0.135, 0.162, 1.0), (0.44, 0.50, 0.56, 1.0), (0.24, 0.46), 0.80, 0.28, {"bump_dist": 0.0018, "aniso": 0.42, "coat_w": 0.32, "coat_r": 0.14, "ao_dist": 0.45, "streak_scale": (0.20, 0.20, 0.04)}),
+        ("ballast_ribs_welded", "Mat_Sub_BallastRibsWelded", (0.42, 0.42, 0.42), ("ambientcg", "MetalPlates013"), ("polyhaven", "metal_plate_02"), (0.36, 0.42, 0.48, 1.0), (0.155, 0.185, 0.215, 1.0), (0.56, 0.60, 0.66, 1.0), (0.22, 0.44), 0.86, 0.30, {"bump_dist": 0.0020, "aniso": 0.44, "coat_w": 0.26, "coat_r": 0.14, "ao_dist": 0.35, "streak_scale": (0.22, 0.22, 0.05)}),
+        ("pressure_hull_hy100", "Mat_Sub_PressureHullHY100", (0.38, 0.38, 0.38), ("polyhaven", "metal_plate_02"), ("ambientcg", "Metal027"), (0.40, 0.46, 0.54, 1.0), (0.20, 0.23, 0.27, 1.0), (0.60, 0.66, 0.72, 1.0), (0.38, 0.46), 0.88, 0.32, {"bump_dist": 0.0022, "aniso": 0.42, "coat_w": 0.04, "coat_r": 0.28, "ao_dist": 0.38}),
+        ("cutaway_bevel", "Mat_Sub_CutawayBevel", (1.4, 1.4, 1.4), ("ambientcg", "Metal032"), ("polyhaven", "metal_plate_02"), (0.72, 0.76, 0.80, 1.0), (0.62, 0.66, 0.70, 1.0), (0.86, 0.90, 0.94, 1.0), (0.12, 0.24), 0.96, 0.16, {"bump_dist": 0.0010, "spec_tint": (0.72, 0.78, 0.84, 1.0), "aniso": 0.56, "coat_w": 0.18, "coat_r": 0.10, "ao_dist": 0.12}),
+        ("flood_grates", "Mat_Sub_FloodGrates", (0.65, 0.65, 0.65), ("polyhaven", "rusty_painted_metal"), ("polyhaven", "rusty_metal_02"), (0.34, 0.36, 0.38, 1.0), (0.14, 0.15, 0.16, 1.0), (0.52, 0.52, 0.50, 1.0), (0.28, 0.56), 0.76, 0.34, {"bump_dist": 0.0022, "aniso": 0.32, "coat_w": 0.28, "coat_r": 0.16, "ao_dist": 0.25}),
+        ("hydraulic_chrome", "Mat_Sub_HydraulicChrome", (1.6, 1.6, 1.6), ("ambientcg", "Metal009"), ("ambientcg", "Metal032"), (0.84, 0.88, 0.92, 1.0), (0.78, 0.82, 0.86, 1.0), (0.94, 0.96, 0.99, 1.0), (0.09, 0.20), 0.98, 0.14, {"bump_dist": 0.0008, "spec_tint": (0.82, 0.86, 0.90, 1.0), "aniso": 0.58, "coat_w": 0.20, "coat_r": 0.08, "ao_dist": 0.12}),
+        ("air_flask_brass", "Mat_Sub_AirFlaskBrass", (1.2, 1.2, 1.2), ("ambientcg", "Metal048A"), ("polyhaven", "metal_plate_02"), (0.90, 0.68, 0.24, 1.0), (0.84, 0.62, 0.20, 1.0), (0.98, 0.84, 0.44, 1.0), (0.14, 0.26), 0.95, 0.18, {"bump_dist": 0.0010, "spec_tint": (0.88, 0.70, 0.32, 1.0), "aniso": 0.54, "coat_w": 0.28, "coat_r": 0.09, "ao_dist": 0.18}),
+        ("propeller_bronze", "Mat_Sub_PropellerBronze", (1.0, 1.0, 1.0), ("ambientcg", "Metal048A"), ("ambientcg", "Metal027"), (0.80, 0.58, 0.24, 1.0), (0.72, 0.52, 0.22, 1.0), (0.92, 0.76, 0.40, 1.0), (0.14, 0.28), 0.96, 0.22, {"bump_dist": 0.0012, "spec_tint": (0.80, 0.62, 0.30, 1.0), "aniso": 0.56, "coat_w": 0.24, "coat_r": 0.11, "ao_dist": 0.22}),
+        ("valve_red", "Mat_Sub_ValveRed", (1.4, 1.4, 1.4), ("polyhaven", "rusty_painted_metal"), ("ambientcg", "Metal027"), (0.74, 0.10, 0.07, 1.0), (0.54, 0.07, 0.05, 1.0), (0.78, 0.32, 0.24, 1.0), (0.28, 0.48), 0.18, 0.22, {"bump_dist": 0.0012, "aniso": 0.16, "coat_w": 0.34, "coat_r": 0.14, "ao_dist": 0.14}),
     )
     mats: dict[str, bpy.types.Material] = {k: _build_naval_pbr(nm, r_sub, sc, ps, fb, ti, flb, ed, rr, mt, bs, **kw) for k, nm, sc, ps, fb, ti, flb, ed, rr, mt, bs, kw in specs}
     MVD.inject_hull_caustics(mats["hull_anechoic"], r_sub)

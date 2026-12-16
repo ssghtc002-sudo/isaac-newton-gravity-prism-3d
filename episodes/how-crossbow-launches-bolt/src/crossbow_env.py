@@ -38,18 +38,18 @@ def terrain_height(x: float, y: float) -> float:
 
 
 def _setup_world() -> Any:
-    """Apply real 4K 32-bit `kloofendal_48d_partly_cloudy_puresky` HDRI (Mode C Sunlit Pine Range)."""
+    """Apply real 4K 32-bit `kloofendal_48d_partly_cloudy_puresky` HDRI (Bright Golden-Hour Mode C)."""
     for aid in ("kloofendal_48d_partly_cloudy_puresky", "kloppenheim_06_puresky"):
         for res in ("4k", "2k"):
             try:
-                return cc0.apply_hdri_world(aid, res=res, strength=1.32, rot_z_deg=34.0)
+                return cc0.apply_hdri_world(aid, res=res, strength=2.15, rot_z_deg=26.0)
             except Exception:  # noqa: BLE001
                 continue
     world = bpy.context.scene.world or bpy.data.worlds.new("Crossbow_PineRange_Fallback")
     bpy.context.scene.world, world.use_nodes = world, True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
-        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.50, 0.62, 0.78, 1.0), 1.12
+        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.62, 0.74, 0.88, 1.0), 1.85
     return world
 
 
@@ -168,7 +168,7 @@ def _build_range_lane_trim(col: Any, mats: dict[str, Any]) -> tuple[Any, Any]:
     for by, bz, yaw in ((-0.58, 0.34, 4.0), (0.58, 0.34, -5.0), (0.0, 0.98, 2.0)):
         bmesh.ops.create_cube(
             bm_b, size=1.0,
-            matrix=(Matrix.Translation((10.25, by, bz)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((0.58, 1.12, 0.66, 1.0))),
+            matrix=(Matrix.Translation((10.75, by, bz)) @ Matrix.Rotation(math.radians(yaw), 4, "Z") @ Matrix.Diagonal((0.58, 1.12, 0.66, 1.0))),
         )
     bmesh.ops.bevel(bm_b, geom=list(bm_b.edges), offset=0.035, segments=2, affect="EDGES")
     bales = _mesh_obj(col, "Env_Target_Straw_Bales", bm_b, mats.get("straw_target_backstop"))
@@ -194,12 +194,7 @@ def _build_outdoor_timber_bench(col: Any, mats: dict[str, Any]) -> Any:
 
 
 def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
-    """Stage real `.glb` props, photoreal straw/paper target, clear f=1260 bokeh sightline & dense ridge treeline."""
-    import crossbow_target as TGT
-
-    tx, ty, tz = TARGET_ROOT_POS
-    target_list = _place_glb_group(col, "archery_straw_target.glb", (("Env_ArcheryTarget_Hero", tx, ty, tz, (0.0, 0.0, -90.0), TARGET_SCALE),), absolute_z=True)
-    target_face = TGT.replace_inflatable_target_with_photoreal(col, target_list[0], mats) if target_list else None
+    """Stage real `.glb` pine range props, clear volunteer/apple target lane & sunlit ridge treeline."""
     ferns = (
         ("Env_Fern_01", -1.65, 2.55, -0.02, (0, 0, 18), 0.88), ("Env_Fern_02", 0.88, 2.60, -0.02, (0, 0, 94), 0.92),
         ("Env_Fern_03", 2.80, 2.65, -0.02, (0, 0, 162), 0.95), ("Env_Fern_04", 4.85, 2.75, -0.02, (0, 0, 236), 0.86),
@@ -226,26 +221,20 @@ def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
         *tuple((f"Env_MidPine_{i + 1:02d}", -7.2 + i * 2.0, 9.0 + (i % 3) * 1.9, -0.55 - (i % 2) * 0.25, (0, 0, (i * 47 + 19) % 360), 0.86 + 0.10 * (i % 3)) for i in range(13)),
         *tuple((f"Env_RidgePine_{i + 1:02d}", -10.5 + i * 2.05, 16.5 + (i % 3) * 2.8, -0.45 - (i % 2) * 0.35, (0, 0, (i * 53) % 360), 0.98 + 0.14 * (i % 3)) for i in range(18)),
         *tuple((f"Env_FarPine_{i + 1:02d}", -8.5 + i * 2.4, 23.5 + (i % 2) * 2.2, -0.40 - (i % 3) * 0.30, (0, 0, (i * 71) % 360), 1.12 + 0.14 * (i % 2)) for i in range(15)),
-        # Dense 5-layer west pine foliage wall blocking far-left sky gap (X=0-12%,Y=18-38%) in frame_0096
         ("Env_FarLeftGap_Sapling", -5.20, 2.35, -2.45, (0, 0, 42), 0.78), ("Env_FarLeftGap_Pine", -6.60, 3.55, -2.85, (0, 0, 148), 0.88),
         ("Env_FarLeftGap_DenseA", -8.05, 4.45, -3.20, (0, 0, 236), 0.94), ("Env_FarLeftGap_DenseB", -9.35, 5.20, -3.55, (0, 0, 314), 0.98), ("Env_FarLeftGap_DenseC", -4.45, 2.05, -2.25, (0, 0, 185), 0.72),
-        # Softly lit olive-green pine boughs strictly behind f=780 upper-left hair crown (X=0-22%,Y=25-36%; off-screen in all locked frames!)
         ("Env_HairCrown0780_BoughA", 3.15, 3.05, -2.05, (0, 0, 64), 0.62), ("Env_HairCrown0780_BoughB", 3.85, 3.55, -2.15, (0, 0, 128), 0.70), ("Env_HairCrown0780_BoughC", 4.35, 3.30, -2.25, (0, 0, 254), 0.68),
         *tuple((f"Env_WestRidgePine_{i + 1:02d}", -14.8 + (i % 5) * 2.15, 4.6 + (i // 5) * 4.2 + (i % 2) * 1.4, -0.75 - (i % 3) * 0.45, (0, 0, (i * 43 + 11) % 360), 0.84 + 0.12 * (i % 3)) for i in range(14)),
         *tuple((f"Env_WestSapling_{i + 1:02d}", -11.5 + i * 1.55, 4.2 + (i % 3) * 1.8, -2.15 - (i % 2) * 0.35, (0, 0, (i * 67) % 360), 0.62 + 0.08 * (i % 2)) for i in range(6)),
-        # Lush mid-hill understory conifers behind bare vertical trunks in frame_1260
         *tuple((f"Env_MidHillCanopy_{i + 1:02d}", 4.6 + i * 1.25, 4.4 + (i % 3) * 2.2, -2.55 - (i % 2) * 0.45, (0, 0, (i * 59 + 23) % 360), 0.78 + 0.10 * (i % 3)) for i in range(10)),
-        # Dense eastern horizon & upper-right forest canopy behind target (frame_1260 & frame_1464)
         *tuple((f"Env_EastHorizonPine_{i + 1:02d}", 12.4 + (i % 3) * 3.1, -2.5 + i * 1.65, -0.35 - (i % 2) * 0.25, (0, 0, (i * 61 + 17) % 360), 1.02 + 0.12 * (i % 3)) for i in range(14)),
         *tuple((f"Env_TargetCanopyPine_{i + 1:02d}", 10.6 + (i % 4) * 2.35, 1.4 + (i // 4) * 3.8 + (i % 2) * 1.2, -2.45 - (i % 2) * 0.55, (0, 0, (i * 37 + 9) % 360), 0.88 + 0.12 * (i % 3)) for i in range(8)),
     )
     return {
-        "archery_straw_target": target_list,
-        "target_face": [target_face] if target_face is not None else [],
         "range_wooden_crate": _place_glb_group(col, "range_wooden_crate.glb", (("Env_RangeCrate_01", -1.42, 1.75, 0.0, (0, 0, 16), 1.0), ("Env_RangeCrate_02", 4.65, 3.65, 0.0, (0, 0, -24), 0.95)), absolute_z=True),
         "range_picnic_bench": _place_glb_group(col, "range_picnic_bench.glb", (("Env_RangePicnicBench", 5.85, 4.45, -0.02, (0, 0, 84), 0.92),)),
         "pine_stump_range": _place_glb_group(col, "pine_stump_range.glb", (("Env_PineStump_01", -2.35, 2.85, -0.05, (0, 0, 24), 0.85), ("Env_PineStump_02", 5.95, 2.85, -0.05, (0, 0, 138), 0.92), ("Env_PineStump_03", 10.10, 2.35, -0.06, (0, 0, 245), 0.96))),
-        "fallen_pine_log": _place_glb_group(col, "fallen_pine_log.glb", (("Env_BackstopLog_Base", 11.15, 0.05, -0.06, (0, 0, 92), 1.05), ("Env_BackstopLog_Upper", 11.55, -0.15, 0.72, (0, 0, 87), 0.96), ("Env_BackstopLog_North", 10.85, 3.35, -0.08, (0, 0, 68), 0.92), ("Env_ForestLog_BermN", 2.45, 5.10, -0.08, (0, 0, 12), 0.88))),
+        "fallen_pine_log": _place_glb_group(col, "fallen_pine_log.glb", (("Env_BackstopLog_Base", 11.45, 0.05, -0.06, (0, 0, 92), 1.05), ("Env_BackstopLog_Upper", 11.85, -0.15, 0.72, (0, 0, 87), 0.96), ("Env_BackstopLog_North", 10.85, 3.35, -0.08, (0, 0, 68), 0.92), ("Env_ForestLog_BermN", 2.45, 5.10, -0.08, (0, 0, 12), 0.88))),
         "forest_fern": _place_glb_group(col, "forest_fern.glb", ferns, is_foliage=True),
         "pine_tree_range": _place_glb_group(col, "pine_tree_range.glb", pines, is_foliage=True),
     }
@@ -294,55 +283,45 @@ def build_environment(col: Any = None, mats: dict[str, Any] | None = None, local
     world, terrain = _setup_world(), _build_terrain(col, mats)
     fence, bales = _build_range_lane_trim(col, mats)
     bench_obj, props = _build_outdoor_timber_bench(col, mats), _stage_range_props(col, mats)
-    target_obj = props["archery_straw_target"][0] if props.get("archery_straw_target") else None
-    target_face = props["target_face"][0] if props.get("target_face") else None
-    aligned_root_pos = (float(target_obj.location.x), float(target_obj.location.y), float(target_obj.location.z)) if target_obj is not None else TARGET_ROOT_POS
     lights = {
-        "sun_key": _create_sun(col, "Light_PineRange_SunKey", (44.0, 14.0, -134.0), 4.4, 0.9),
-        "trigger_cutaway_key": _create_area(col, "Light_Trigger_CutawayKey", (-0.24, -0.54, 1.62), C.LATCH_POS, 5.6, (1.0, 0.94, 0.84), 0.36, 48.0, glossy=False),
-        "trigger_cutaway_fill": _create_area(col, "Light_Trigger_CutawayFill", (0.14, -0.58, 1.46), C.LATCH_POS, 2.8, (0.84, 0.92, 1.0), 0.32, 54.0, glossy=False),
-        "crossbow_sky_rim": _create_area(col, "Light_Crossbow_SkyRim", (0.24, 1.25, 2.08), C.CROSSBOW_POS, 34.0, (0.82, 0.91, 1.0), 1.15, 96.0, glossy=False),
-        "crossbow_rail_rim": _create_area(col, "Light_Crossbow_RailRim", (0.32, -1.25, 2.18), (0.24, 0.0, 1.38), 12.0, (0.94, 0.96, 1.0), 0.95, 84.0, glossy=False),
-        "crossbow_hero_rim": _create_area(col, "Light_Crossbow_HeroRim", (0.24, 0.68, 2.12), (0.12, 0.0, 1.38), 72.0, (0.94, 0.96, 1.0), 0.85, 44.0, glossy=True, diffuse=False),
-        "crossbow_bevel_kick": _create_area(col, "Light_Crossbow_BevelKick", (0.62, -0.82, 1.72), (0.14, 0.0, 1.38), 32.0, (1.0, 0.96, 0.90), 0.45, 42.0, glossy=True, diffuse=False),
-        "crossbow_launch_rim": _create_area(col, "Light_Crossbow_LaunchRim", (-0.30, -1.04, 1.96), (0.16, 0.0, 1.38), 58.0, (0.96, 0.97, 1.0), 0.72, 48.0, glossy=True, diffuse=False),
-        "shooter_warm_rim": _create_area(col, "Light_Shooter_WarmRim", (-1.45, -1.10, 0.95), (-0.52, 0.0, 0.55), 18.0, (1.0, 0.88, 0.72), 1.10, 82.0, glossy=False),
-        "receiver_0780_rim": _create_area(col, "Light_Receiver_0780GrazingRim", (-0.14, -0.84, 1.38), (0.04, -0.02, 1.35), 22.0, (0.95, 0.97, 1.0), 0.34, 34.0, glossy=True, diffuse=False),
-        "crossbow_0780_fwd_rim": _create_area(col, "Light_Crossbow_0780FwdRim", (0.42, 0.56, 2.04), (0.28, 0.0, 1.38), 58.0, (0.94, 0.96, 1.0), 0.52, 32.0, glossy=True, diffuse=False),
-        "hair_bg_0780_lift": _create_area(col, "Light_HairBG_0780Lift", (0.70, 0.55, 2.75), (3.65, 3.30, 1.98), 420.0, (0.64, 1.00, 0.54), 2.60, 96.0, glossy=False, diffuse=True),
-        "crossbow_0096_rim": _create_area(col, "Light_Crossbow_0096Rim", (0.26, 0.66, 2.10), (0.24, 0.00, 1.38), 78.0, (0.94, 0.97, 1.0), 0.78, 28.0, glossy=True, diffuse=False),
-        "boots_0096_bounce": _create_area(col, "Light_Boots_0096GroundBounce", (-0.18, -0.88, 0.12), (-0.47, 0.04, 0.14), 8.0, (0.98, 0.84, 0.66), 1.20, 96.0, glossy=False, diffuse=True),
-        "pine_bg_0096_dapple": _create_area(col, "Light_PineBG_0096Dapple", (-0.10, 2.55, 2.75), (0.35, 6.20, 1.60), 155.0, (0.76, 0.88, 1.0), 2.60, 70.0, glossy=False, diffuse=True),
-        "target_bullseye_key": _create_area(col, "Light_Target_BullseyeKey", (6.50, -2.35, 2.42), C.TARGET_POS, 90.0, (1.0, 0.94, 0.82), 1.75, 88.0, glossy=True),
+        # Bright golden-hour front-3/4 sunlight raking across crossbow, shooter, volunteer & glossy apple
+        "sun_key": _create_sun(col, "Light_PineRange_SunKey", (38.0, 10.0, -48.0), 6.8, 0.9),
+        # Dedicated bright golden-hour opening key + cool sky fill (ZERO dark start in f=1..444!)
+        "opening_sun_key": _create_area(col, "Light_Opening_SunKey", (1.65, -2.10, 2.55), (0.18, 0.0, 1.38), 195.0, (1.0, 0.93, 0.80), 1.80, 78.0, glossy=True, diffuse=True),
+        "opening_sky_fill": _create_area(col, "Light_Opening_SkyFill", (-0.95, -1.95, 2.35), (0.10, 0.0, 1.32), 105.0, (0.80, 0.90, 1.0), 2.20, 96.0, glossy=False, diffuse=True),
+        "trigger_cutaway_key": _create_area(col, "Light_Trigger_CutawayKey", (-0.24, -0.54, 1.62), C.LATCH_POS, 8.5, (1.0, 0.94, 0.84), 0.38, 52.0, glossy=False),
+        "trigger_cutaway_fill": _create_area(col, "Light_Trigger_CutawayFill", (0.14, -0.58, 1.46), C.LATCH_POS, 4.4, (0.84, 0.92, 1.0), 0.34, 58.0, glossy=False),
+        "crossbow_sky_rim": _create_area(col, "Light_Crossbow_SkyRim", (0.24, 1.25, 2.08), C.CROSSBOW_POS, 54.0, (0.84, 0.92, 1.0), 1.25, 96.0, glossy=False),
+        "crossbow_rail_rim": _create_area(col, "Light_Crossbow_RailRim", (0.32, -1.25, 2.18), (0.24, 0.0, 1.38), 28.0, (0.96, 0.97, 1.0), 0.95, 84.0, glossy=False),
+        "crossbow_hero_rim": _create_area(col, "Light_Crossbow_HeroRim", (0.24, 0.68, 2.12), (0.12, 0.0, 1.38), 135.0, (0.96, 0.97, 1.0), 0.90, 48.0, glossy=True, diffuse=False),
+        "crossbow_bevel_kick": _create_area(col, "Light_Crossbow_BevelKick", (0.62, -0.82, 1.72), (0.14, 0.0, 1.38), 64.0, (1.0, 0.95, 0.88), 0.55, 48.0, glossy=True, diffuse=False),
+        "crossbow_launch_rim": _create_area(col, "Light_Crossbow_LaunchRim", (-0.30, -1.04, 1.96), (0.16, 0.0, 1.38), 88.0, (0.98, 0.96, 0.90), 0.78, 52.0, glossy=True, diffuse=False),
+        "shooter_warm_rim": _create_area(col, "Light_Shooter_WarmRim", (-1.45, -1.20, 1.45), (-0.42, 0.0, 1.15), 62.0, (1.0, 0.90, 0.76), 1.25, 84.0, glossy=False),
+        "receiver_0780_rim": _create_area(col, "Light_Receiver_0780GrazingRim", (-0.14, -0.84, 1.38), (0.04, -0.02, 1.35), 26.0, (0.95, 0.97, 1.0), 0.34, 38.0, glossy=True, diffuse=False),
+        "crossbow_0780_fwd_rim": _create_area(col, "Light_Crossbow_0780FwdRim", (0.42, 0.56, 2.04), (0.28, 0.0, 1.38), 68.0, (0.94, 0.96, 1.0), 0.52, 36.0, glossy=True, diffuse=False),
+        "pine_bg_0096_dapple": _create_area(col, "Light_PineBG_0096Dapple", (-0.10, 2.55, 2.75), (0.35, 6.20, 1.60), 210.0, (0.86, 0.94, 1.0), 2.80, 74.0, glossy=False, diffuse=True),
+        # Volunteer portrait + glossy crimson apple + juice splash sunlit lighting rig (Beat 2C & Beat 4)
+        "volunteer_key": _create_area(col, "Light_Volunteer_SunKey", (6.85, -1.90, 2.45), (8.40, 0.0, 1.56), 56.0, (1.0, 0.92, 0.78), 1.35, 76.0, glossy=True, diffuse=True),
+        "volunteer_fill": _create_area(col, "Light_Volunteer_SkyFill", (9.20, -1.75, 1.85), (8.40, 0.0, 1.54), 28.0, (0.82, 0.91, 1.0), 1.65, 92.0, glossy=False, diffuse=True),
+        "volunteer_eye_catch": _create_area(col, "Light_Volunteer_EyeCatch", (7.65, -1.05, 1.66), (8.38, -0.02, 1.50), 34.0, (1.0, 0.98, 0.95), 0.42, 42.0, glossy=True, diffuse=False),
+        "apple_rim": _create_area(col, "Light_Apple_BackRim", (8.95, 1.05, 2.35), C.TARGET_POS, 45.0, (1.0, 0.96, 0.86), 0.90, 56.0, glossy=True, diffuse=True),
     }
     for ks, wins in (
+        (("opening_sun_key", "opening_sky_fill", "pine_bg_0096_dapple"), ((1, 444), (1091, 1195))),
         (("trigger_cutaway_key", "trigger_cutaway_fill"), ((446, 675), (891, 1083))),
         (("crossbow_hero_rim", "crossbow_bevel_kick"), ((1, 444), (1091, 1195))),
         (("crossbow_launch_rim",), ((1091, 1195),)),
-        (("shooter_warm_rim",), ((1, 682), (891, C.TOTAL_FRAMES))),
-        (("receiver_0780_rim", "crossbow_0780_fwd_rim", "hair_bg_0780_lift"), ((683, 890),)),
-        (("crossbow_0096_rim", "boots_0096_bounce", "pine_bg_0096_dapple"), ((1, 222),)),
+        (("shooter_warm_rim",), ((1, 795), (1091, 1195))),
+        (("receiver_0780_rim", "crossbow_0780_fwd_rim"), ((683, 795),)),
+        (("volunteer_key", "volunteer_fill", "volunteer_eye_catch", "apple_rim"), ((796, 890), (1303, C.TOTAL_FRAMES))),
     ):
-        for k in ks: SA.keyframe_visibility(lights[k], wins, total_frames=C.TOTAL_FRAMES)
-    for lk, keys in (
-        ("receiver_0780_rim", ((1, 0.0), (682, 0.0), (683, 22.0), (890, 22.0), (891, 0.0), (C.TOTAL_FRAMES, 0.0))),
-        ("crossbow_0780_fwd_rim", ((1, 0.0), (682, 0.0), (683, 58.0), (890, 58.0), (891, 0.0), (C.TOTAL_FRAMES, 0.0))),
-        ("hair_bg_0780_lift", ((1, 0.0), (682, 0.0), (683, 420.0), (890, 420.0), (891, 0.0), (C.TOTAL_FRAMES, 0.0))),
-        ("crossbow_0096_rim", ((1, 78.0), (222, 78.0), (223, 0.0), (C.TOTAL_FRAMES, 0.0))),
-        ("boots_0096_bounce", ((1, 8.0), (222, 8.0), (223, 0.0), (C.TOTAL_FRAMES, 0.0))),
-        ("pine_bg_0096_dapple", ((1, 155.0), (222, 155.0), (223, 0.0), (C.TOTAL_FRAMES, 0.0))),
-    ):
-        for fr, en in keys: lights[lk].data.energy = en; lights[lk].data.keyframe_insert("energy", frame=fr)
-        SA.set_fcurve_interp(lights[lk].data, interp="CONSTANT")
-    for lk, e1, s1, e2, s2 in (("crossbow_bevel_kick", 12.0, 0.95, 32.0, 0.45), ("crossbow_hero_rim", 40.0, 1.30, 72.0, 0.85)):
-        for fr, en, sz in ((1, e1, s1), (222, e1, s1), (223, e2, s2), (C.TOTAL_FRAMES, e2, s2)):
-            lights[lk].data.energy, lights[lk].data.size = en, sz; lights[lk].data.keyframe_insert("energy", frame=fr); lights[lk].data.keyframe_insert("size", frame=fr)
-        SA.set_fcurve_interp(lights[lk].data, interp="CONSTANT")
-    print(f"[Env] Mode C Sunlit Pine Archery Range ready: 4K HDRI + 0.9deg Sun + photoreal target + {sum(len(v) for v in props.values())} props", flush=True)
+        for k in ks:
+            SA.keyframe_visibility(lights[k], wins, total_frames=C.TOTAL_FRAMES)
+    print(f"[Env] Bright Golden-Hour Mode C Pine Range ready: 4K HDRI (2.15) + 6.8 Sun + Volunteer/Apple rig + {sum(len(v) for v in props.values())} props", flush=True)
     return {
         "env_root": env_root, "world": world, "terrain": terrain, "timber_fence": fence, "straw_bales": bales,
-        "props": props, "target_obj": target_obj, "target_face": target_face, "bench_obj": bench_obj, "lights": lights,
-        "bench_pos": BENCH_POS, "bench_top_z": BENCH_TOP_Z, "target_root_pos": aligned_root_pos, "target_strike_pos": C.TARGET_POS, "ground_z": C.GROUND_Z,
+        "props": props, "target_obj": None, "target_face": None, "bench_obj": bench_obj, "lights": lights,
+        "bench_pos": BENCH_POS, "bench_top_z": BENCH_TOP_Z, "target_root_pos": C.VOLUNTEER_POS, "target_strike_pos": C.TARGET_POS, "ground_z": C.GROUND_Z,
     }
 
 build_environment_and_lighting = build_environment

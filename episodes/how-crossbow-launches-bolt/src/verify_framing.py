@@ -79,8 +79,8 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
 
 def _verify_physics_invariants() -> list[str]:
     errs: list[str] = []
-    # 1. Cutaway MUST be 100% sealed on intact exterior shots & limb snap/impact
-    for f_chk in (1, 96, 312, C.EV["latch_cutaway_close"], 780, C.EV["trigger_cutaway_close"], C.EV["limb_snap_start"], 1464):
+    # 1. Cutaway MUST be 100% sealed on intact exterior shots, volunteer portrait & apple pierce
+    for f_chk in (1, 96, 312, C.EV["latch_cutaway_close"], 740, 845, C.EV["trigger_cutaway_close"], C.EV["limb_snap_start"], 1442, 1520):
         cv = C.trigger_box_cutaway(float(f_chk))
         if cv > 1e-4:
             errs.append(f"cutaway={cv:.3f} != 0 at sealed frame f={f_chk}")
@@ -96,11 +96,12 @@ def _verify_physics_invariants() -> list[str]:
         if abs(half_len - C.STRING_HALF_LEN_M) > 1e-4:
             errs.append(f"f={f_chk}: bowstring half-len {half_len:.5f}m != {C.STRING_HALF_LEN_M:.5f}m")
             break
-    # 4. Verify 14.5 cm broadhead penetration into bullseye target on Beat 4 impact
-    bp_hit = C.bolt_pose_at(float(C.EV["target_bullseye_hit"]))
-    pen_m = bp_hit["tip"][0] - C.TARGET_POS[0]
-    if abs(pen_m - 0.145) > 0.002:
-        errs.append(f"bullseye penetration {pen_m*100:.2f}cm != 14.5cm")
+    # 4. Verify exact AAR-PAAR apple pierce at f=1442 (nock out front AND broadhead cleanly out back!)
+    bp_ap = C.bolt_pose_at(float(C.EV["apple_aarpaar_peak"]))
+    front_out = C.TARGET_POS[0] - bp_ap["nock"][0]
+    back_out = bp_ap["tip"][0] - C.TARGET_POS[0]
+    if front_out < 0.15 or back_out < 0.15:
+        errs.append(f"aar-paar pierce fail at f=1442: front_out={front_out:.3f}m, back_out={back_out:.3f}m (need >=0.15m each)")
     # 5. Verify exact 300ms (18f) digital BGM silence window
     sil_f = C.EV["bgm_resume"] - C.EV["bgm_silence_start"]
     if sil_f != 18:

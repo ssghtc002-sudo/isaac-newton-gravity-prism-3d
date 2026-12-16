@@ -168,7 +168,8 @@ def _build_carrier_hull_and_wingmen(col: Any, mats: dict[str, Any], root: Any) -
         bm = bmesh.new(); bm.from_mesh(m_obj.data)
         kill = [
             f for f in bm.faces
-            if (lambda c, nz: (nz > 0.65 and -28.0 <= c.x <= 92.4 and -13.5 <= c.y <= 13.5 and -1.65 <= c.z <= 0.45)
+            if (lambda c, nz: c.z > 0.65
+                or (nz > 0.65 and -28.0 <= c.x <= 92.4 and -13.5 <= c.y <= 13.5 and -1.65 <= c.z <= 0.45)
                 or (-8.5 <= c.x <= 92.4 and -8.5 <= c.y <= 3.0 and -1.65 <= c.z <= 0.45))(mw @ f.calc_center_median(), abs((rot3 @ f.normal).normalized().z))
         ]
         if kill:
@@ -189,6 +190,7 @@ def _build_carrier_hull_and_wingmen(col: Any, mats: dict[str, Any], root: Any) -
     isl_root = ED.build_island_superstructure(col, mats, root, _make_box, _make_cyl, _import_glb)
     wingmen = ED.build_parked_wingmen(col, mats, root, _import_glb)
     ED.build_deck_padeyes(col, mats, root)
+    ED.build_deck_speed_markers(col, mats, root)
     return {"carrier_root": cvn_root, "island_root": isl_root, "wingmen": wingmen}
 
 

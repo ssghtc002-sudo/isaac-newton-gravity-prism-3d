@@ -47,23 +47,23 @@ IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
 
 # Piecewise knots (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg) — strictly -Y looking +Y
 _SHOT_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Shot 1A (1..110): Closer dynamic 3/4 opening hero push minimizing stand tubing -> M203 trigger & "GOYAL S MO 40MM"
-    (1.0,    (0.58, -0.96, 1.45), (0.05, 0.0, 1.41),  42.0, 2.8, -2.4),
-    (54.0,   (0.34, -0.82, 1.42), (0.04, 0.0, 1.395), 50.0, 2.8, -1.0),
-    (110.0,  (0.14, -0.72, 1.40), (0.04, 0.0, 1.385), 64.0, 3.2, -0.2),
-    # Shot 1B–2B (111..868): LOCKED 111..540 (preserves f=324 bit-for-bit) -> Beat 2B bore acceleration tracking
-    (111.0,  (0.048, -0.58, 1.412), (0.048, 0.0, 1.408), 54.0, 8.0,  0.3),
-    (286.0,  (0.036, -0.54, 1.414), (0.036, 0.0, 1.410), 56.0, 8.0,  0.5),
-    (420.0,  (0.042, -0.55, 1.414), (0.042, 0.0, 1.410), 55.0, 8.0,  0.2),
-    (540.0,  (0.048, -0.56, 1.414), (0.048, 0.0, 1.410), 54.0, 8.0, -0.3),
-    (792.0,  (0.072, -0.66, 1.414), (0.072, 0.0, 1.410), 49.0, 7.1, -0.3),
-    (868.0,  (0.095, -0.72, 1.412), (0.095, 0.0, 1.408), 46.0, 5.6,  0.0),
-    # Shot 2C (869..1050) -> Shot 3A (1051..1260): Punchy medium-close 3/4 muzzle shot -> LOCKED f=1152 rifled spin
-    (869.0,  (1.16, -1.10, 1.34), (0.20, 0.0, 1.38), 37.5, 3.6, -0.5),
-    (954.0,  (1.22, -1.06, 1.33), (0.22, 0.0, 1.38), 38.0, 3.8,  0.3),
-    (1050.0, (1.14, -1.12, 1.34), (0.20, 0.0, 1.38), 38.0, 4.0,  0.0),
-    (1152.0, (0.20, -1.00, 1.41), (0.20, 0.0, 1.40), 48.0, 5.6,  0.5),
-    (1260.0, (0.27, -1.04, 1.41), (0.27, 0.0, 1.40), 48.0, 5.6,  0.7),
+    # Continuous Shot 1A–2B (1..868): ZERO opening hard cut! Sunlit 3/4 establishing push -> seamless in-place X-ray orbital arc
+    (1.0,    ( 0.62, -0.88, 1.54), ( 0.060, 0.0, 1.400), 42.0, 3.2, -2.4),
+    (54.0,   ( 0.34, -0.74, 1.44), ( 0.050, 0.0, 1.395), 48.0, 3.6, -1.1),
+    (110.0,  ( 0.14, -0.60, 1.46), ( 0.048, 0.0, 1.410), 50.0, 6.3, -0.2),
+    (190.0,  (-0.08, -0.54, 1.50), ( 0.048, 0.0, 1.418), 52.0, 7.1,  0.9),
+    (324.0,  (-0.12, -0.50, 1.35), ( 0.048, 0.0, 1.420), 52.0, 7.1,  1.2),
+    (420.0,  ( 0.02, -0.52, 1.49), ( 0.050, 0.0, 1.418), 52.0, 7.1,  0.3),
+    (540.0,  ( 0.18, -0.50, 1.48), ( 0.058, 0.0, 1.418), 51.0, 7.1, -1.2),
+    (650.0,  ( 0.22, -0.56, 1.35), ( 0.075, 0.0, 1.418), 49.0, 6.3, -0.8),
+    (792.0,  ( 0.28, -0.66, 1.47), ( 0.105, 0.0, 1.418), 46.0, 5.6,  0.8),
+    (868.0,  ( 0.36, -0.74, 1.50), ( 0.135, 0.0, 1.416), 44.0, 5.0,  1.0),
+    # Continuous Shot 2C–3A (869..1260): Dynamic 3/4 THOOMP hero swoop -> smooth whip-in to 3/4 rifled barrel chase
+    (869.0,  ( 1.06, -1.12, 1.48), ( 0.180, 0.0, 1.400), 34.0, 4.0, -1.0),
+    (954.0,  ( 0.88, -1.04, 1.30), ( 0.190, 0.0, 1.400), 34.5, 4.0,  0.8),
+    (1050.0, ( 0.64, -1.16, 1.48), ( 0.180, 0.0, 1.410), 32.5, 4.5,  0.4),
+    (1152.0, ( 0.38, -0.84, 1.36), ( 0.210, 0.0, 1.420), 48.0, 5.6,  1.2),
+    (1260.0, ( 0.52, -0.90, 1.48), ( 0.290, 0.0, 1.420), 46.0, 5.6, -0.6),
 )
 
 
@@ -83,27 +83,26 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
     if ff <= 110.0:
         u = C.smoothstep(1.0, 110.0, ff)
         x0, x1 = C.lerp(-0.10, -0.040, u), C.lerp(0.24, 0.115, u)
-        z0, z1 = C.lerp(1.31, 1.325, u), C.lerp(1.47, 1.445, u)
-        return ((x0, -0.032, z0), (x1, 0.032, z1), (C.lerp(0.06, 0.04, u), 0.0, 1.385))
+        z0, z1 = C.lerp(1.31, 1.345, u), C.lerp(1.47, 1.455, u)
+        return ((x0, -0.032, z0), (x1, 0.032, z1), (C.lerp(0.06, 0.04, u), 0.0, 1.395))
     if ff <= 868.0:
         gx = C.grenade_flight_spin_state(ff)["pos"][0]
-        x1 = max(0.108, gx + 0.040)
-        return ((-0.010, -0.024, 1.392), (x1, 0.024, 1.448), (0.5 * (-0.010 + x1), 0.0, 1.420))
+        x0 = C.lerp(-0.012, 0.004, C.smoothstep(540.0, 868.0, ff))
+        x1 = max(0.112, gx + 0.038)
+        return ((x0, -0.024, 1.392), (x1, 0.024, 1.448), (0.5 * (x0 + x1), 0.0, 1.420))
     if ff <= 1050.0:
         rx = C.recoil_and_launch_state(ff)["recoil_x_m"]
-        return ((-0.12 + rx, -0.055, 1.26), (0.52 + rx, 0.055, 1.56), (0.20 + rx, 0.0, 1.42))
+        return ((-0.12 + rx, -0.055, 1.26), (0.48 + rx, 0.055, 1.56), (0.18 + rx, 0.0, 1.41))
     if ff <= 1260.0:
         gx = C.grenade_flight_spin_state(ff)["pos"][0]
-        cx = C.clamp(gx, 0.09, 0.28)
-        return ((cx - 0.125, -0.026, 1.392), (cx + 0.125, 0.026, 1.448), (cx, 0.0, 1.420))
+        cx = C.clamp(gx, 0.11, 0.29)
+        return ((cx - 0.115, -0.026, 1.392), (cx + 0.115, 0.026, 1.448), (cx, 0.0, 1.420))
     if ff <= 1494.0:
         gs = C.grenade_flight_spin_state(ff)["pos"]
         if ff <= 1445.0:
             return ((gs[0] - 0.062, -0.024, gs[2] - 0.026), (gs[0] + 0.062, 0.024, gs[2] + 0.026), gs)
-        # Dramatic lower wide 22m sandbag detonation framing (fireball + ground dust skirt + blast debris)
         bx, bz = 22.05, 0.85
         return ((bx - 1.15, -0.90, 0.22), (bx + 1.15, 0.90, bz + 2.15), (bx - 0.05, 0.0, 1.55))
-    # Beat 3C: Tighter macro-action framing on crushed plywood crater, splinters & rebounding 40mm dud
     dg = C.close_range_dud_and_sandbag_state(ff)["dud_grenade"]["pos"]
     if 1522.0 <= ff <= 1576.0:
         x0, x1 = min(dg[0] - 0.07, 4.63), max(dg[0] + 0.07, C.PLYWOOD_5M_POS[0] + 0.01)
@@ -124,60 +123,61 @@ def _enforce_macro_fstop(focus_dist: float, lens_mm: float, base_fstop: float, a
 
 
 def _pose_beat3b(f: float) -> tuple[Vec3, Vec3, float, float, float]:
-    """Beat 3B (1261..1494): 18deg subtle 3/4 spin-arming track past 15m -> dramatic lower pull-wide for 22m blast."""
+    """Beat 3B (1261..1494): Dynamic 3D orbital spin-arming chase past 15m -> dramatic lower pull-wide for 22m blast."""
     gs = C.grenade_flight_spin_state(f)["pos"]
     u_wide = C.smoothstep(1422.0, 1464.0, f)
-    # Subtle 3/4 view (~17.6deg yaw, ~6.8deg pitch = 18.7deg off-orthogonal) so coaxial 3D spin orbit pops in depth
-    u_arm = C.smoothstep(1261.0, 1398.0, f)
-    tr_loc: Vec3 = (gs[0] + C.lerp(0.145, 0.160, u_arm), C.lerp(-0.56, -0.51, u_arm), gs[2] + C.lerp(0.050, 0.056, u_arm))
-    tr_tgt: Vec3 = (gs[0] - 0.002, 0.0, gs[2] - 0.005)
-    # Dramatic lower 22m sandbag berm detonation pose centered directly on blown-apart sandbag impact face
+    u_arm = C.smoothstep(1261.0, 1418.0, f)
+    # Continuous 3D orbital sweep around flying cutaway warhead (+28deg high-3/4 -> +15deg low-3/4)
+    tr_loc: Vec3 = (
+        gs[0] + C.lerp(0.24, 0.14, u_arm),
+        C.lerp(-0.56, -0.49, u_arm),
+        gs[2] + C.lerp(0.095, -0.032, u_arm),
+    )
+    tr_tgt: Vec3 = (gs[0] - 0.002, 0.0, gs[2] - 0.004)
     u_det = C.smoothstep(1466.0, 1494.0, f)
-    w_loc: Vec3 = (C.lerp(18.40, 18.10, u_det), C.lerp(-5.80, -6.50, u_det), C.lerp(1.25, 1.38, u_det))
+    w_loc: Vec3 = (C.lerp(18.55, 17.95, u_det), C.lerp(-5.65, -6.55, u_det), C.lerp(1.22, 1.46, u_det))
     w_tgt: Vec3 = (22.00, 0.0, 1.55)
     loc = C.lerp3(tr_loc, w_loc, u_wide)
     tgt = C.lerp3(tr_tgt, w_tgt, u_wide)
-    lens = C.lerp(C.lerp(58.0, 62.0, u_arm), 32.0, u_wide)
+    lens = C.lerp(C.lerp(56.0, 62.0, u_arm), 32.0, u_wide)
     fstop = C.lerp(7.1, 4.0, u_wide)
-    roll = C.lerp(0.5, 0.0, u_wide)
+    roll = C.lerp(C.lerp(1.4, -0.8, u_arm), 0.0, u_wide)
     return loc, tgt, lens, fstop, roll
 
 
 def _pose_beat3c(f: float) -> tuple[Vec3, Vec3, float, float, float]:
-    """Beat 3C (1495..1680): tight framing (`f/6.3`) keeping tumbling 40mm dud & crushed plywood crater razor-sharp."""
+    """Beat 3C (1495..1680): Dynamic 3/4 sweep keeping tumbling 40mm dud & crushed plywood crater razor-sharp."""
     dg = C.close_range_dud_and_sandbag_state(f)["dud_grenade"]["pos"]
     f_bonk = float(C.EV["plywood_bonk_dud"])
     if f <= f_bonk:
         u_in = C.smoothstep(1495.0, f_bonk, f)
-        tgt_x = C.lerp(dg[0] + 0.05, 4.84, u_in)
+        tgt_x = C.lerp(dg[0] + 0.06, 4.84, u_in)
         tgt_z = C.lerp(dg[2] - 0.04, 1.24, u_in)
-        cam_x = tgt_x - 0.14
-        cam_y = C.lerp(-2.10, -1.72, u_in)
-        cam_z = tgt_z + 0.08
-        lens = C.lerp(49.0, 54.0, u_in)
-        roll = 0.0
+        cam_x = tgt_x - C.lerp(0.56, 0.24, u_in)
+        cam_y = C.lerp(-2.05, -1.66, u_in)
+        cam_z = tgt_z + C.lerp(0.22, 0.06, u_in)
+        lens = C.lerp(48.0, 54.0, u_in)
+        roll = C.lerp(-1.2, 0.4, u_in)
     else:
         u_reb = C.smoothstep(f_bonk, 1560.0, f)
-        u_gnd = C.smoothstep(1562.0, 1594.0, f)
+        u_gnd = C.smoothstep(1558.0, 1590.0, f)
         reb_x, reb_z = 0.56 * dg[0] + 0.44 * 4.96, 0.52 * dg[2] + 0.48 * 1.25
         tgt_x = C.lerp(C.lerp(4.84, reb_x, u_reb), dg[0] + 0.04, u_gnd)
         tgt_z = C.lerp(C.lerp(1.24, reb_z, u_reb), max(0.16, dg[2] - 0.04), u_gnd)
-        cam_x = tgt_x - C.lerp(0.14, 0.16, u_gnd)
-        cam_y = C.lerp(C.lerp(-1.72, -1.70, u_reb), -2.02, u_gnd)
-        cam_z = tgt_z + C.lerp(0.08, 0.22, u_gnd)
-        lens = C.lerp(C.lerp(54.0, 54.0, u_reb), 50.0, u_gnd)
-        roll = -0.7 * math.sin(math.pi * C.smoothstep(f_bonk, 1680.0, f))
+        cam_x = tgt_x - C.lerp(C.lerp(0.24, 0.32, u_reb), 0.18, u_gnd)
+        cam_y = C.lerp(C.lerp(-1.66, -1.64, u_reb), -1.96, u_gnd)
+        cam_z = tgt_z + C.lerp(C.lerp(0.06, 0.04, u_reb), 0.24, u_gnd)
+        lens = C.lerp(C.lerp(54.0, 52.0, u_reb), 49.0, u_gnd)
+        roll = C.lerp(0.4, -0.8, u_reb) * (1.0 - u_gnd)
     return (cam_x, cam_y, cam_z), (tgt_x, 0.0, tgt_z), lens, 6.3, roll
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """Authoritative 9:16 cinema camera pose with hard cuts & thin-lens macro f-stop sharpness floor."""
+    """Authoritative 9:16 cinema camera pose with continuous opening push-in & thin-lens macro f-stop sharpness floor."""
     ff = C.clamp(float(f), 1.0, float(C.TOTAL_FRAMES))
     if ff <= 1260.0:
-        if ff <= 110.0:
-            knots = tuple(k for k in _SHOT_KNOTS if k[0] <= 110.0)
-        elif ff <= 868.0:
-            knots = tuple(k for k in _SHOT_KNOTS if 111.0 <= k[0] <= 868.0)
+        if ff <= 868.0:
+            knots = tuple(k for k in _SHOT_KNOTS if k[0] <= 868.0)
         else:
             knots = tuple(k for k in _SHOT_KNOTS if 869.0 <= k[0] <= 1260.0)
         seg = next((i for i in range(len(knots) - 1) if ff <= knots[i + 1][0]), len(knots) - 2)
@@ -188,12 +188,6 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
         base_fstop = C.clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 11.0)
         roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
-        # Beat-1A opening-only pullback + slight right shift (f<42) so M4 flash hider clears right border; locked f=54 100% untouched!
-        if ff < 42.0:
-            w1a = 1.0 - C.smoothstep(18.0, 42.0, ff)
-            loc = (loc[0] + 0.055 * w1a, loc[1] - 0.095 * w1a, loc[2])
-            tgt = (tgt[0] + 0.036 * w1a, tgt[1], tgt[2])
-            lens -= 2.0 * w1a
     elif ff <= 1494.0:
         loc, tgt, lens, base_fstop, roll = _pose_beat3b(ff)
     else:

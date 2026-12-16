@@ -173,22 +173,22 @@ def _build_afterburner_plume() -> bpy.types.Material:
     root_blue = map_range(nt, sep.outputs["X"], -1.05, -0.05, 0.0, 0.62, "SMOOTHSTEP")
     c_amber = mix_n(nt, "RGBA", map_range(nt, feath, 0.20, 0.88, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
     col = mix_n(nt, "RGBA", root_blue, AMBER_GOLD, MACH_BLUE, a_sock=c_amber)
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=3.0), out)
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=4.4), out)
     return mat
 
 
 def _build_afterburner_core() -> bpy.types.Material:
-    """Feathered hot blue-white root to molten amber-gold supersonic core (cylindrical radial feathering -> vivid at 1620!)."""
+    """Feathered hot blue-white root to molten amber-gold supersonic core (cylindrical radial feathering -> vivid at 1620/1955!)."""
     mat, nt, out = new_mat("Mat_Cat_AfterburnerCore")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(obj_vec(nt, None), sep.inputs["Vector"])
-    axial = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -3.45, -0.04, 0.0, 1.0, "SMOOTHSTEP"), v1=1.28, clamp=True)
+    axial = math_n(nt, "POWER", map_range(nt, sep.outputs["X"], -3.45, -0.04, 0.0, 1.0, "SMOOTHSTEP"), v1=1.24, clamp=True)
     turb = domain_warp_noise(nt, obj_vec(nt, None, (0.90, 2.6, 2.6)), 2.5, 0.16, 6.0, detail=5.0, rough=0.56)
-    feath = _cyl_feather(nt, power=2.15, lo=0.16, hi=0.90)
+    feath = _cyl_feather(nt, power=2.15, lo=0.14, hi=0.90)
     sig = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", feath, map_range(nt, turb, 0.18, 0.84, 0.58, 1.0, "SMOOTHSTEP"), clamp=True), axial, clamp=True)
-    throat_blue = map_range(nt, sep.outputs["X"], -1.15, -0.06, 0.0, 0.58, "SMOOTHSTEP")
+    throat_blue = map_range(nt, sep.outputs["X"], -1.25, -0.06, 0.0, 0.64, "SMOOTHSTEP")
     c_gold = mix_n(nt, "RGBA", map_range(nt, feath, 0.22, 0.86, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
-    col = mix_n(nt, "RGBA", throat_blue, AMBER_GOLD, (0.52, 0.74, 1.0, 1.0), a_sock=c_gold)
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=5.8), out)
+    col = mix_n(nt, "RGBA", throat_blue, AMBER_GOLD, (0.48, 0.72, 1.0, 1.0), a_sock=c_gold)
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=8.2), out)
     return mat
 
 
@@ -196,10 +196,10 @@ def _build_mach_diamond_node() -> bpy.types.Material:
     """Soft volumetric-feathered 3D Mach shock-diamond focal pods (cylindrical feather -> crisp diamonds at 0680, 1620 & 1955!)."""
     mat, nt, out = new_mat("Mat_Cat_MachDiamondNode")
     turb = domain_warp_noise(nt, obj_vec(nt, None, (1.5, 3.0, 3.0)), 2.8, 0.12, 6.8, detail=4.5, rough=0.55)
-    feath = _cyl_feather(nt, power=2.25, lo=0.18, hi=0.92)
-    sig = math_n(nt, "MULTIPLY", feath, map_range(nt, turb, 0.16, 0.86, 0.68, 1.0, "SMOOTHSTEP"), clamp=True)
+    feath = _cyl_feather(nt, power=2.20, lo=0.16, hi=0.92)
+    sig = math_n(nt, "MULTIPLY", feath, map_range(nt, turb, 0.16, 0.86, 0.70, 1.0, "SMOOTHSTEP"), clamp=True)
     col = mix_n(nt, "RGBA", map_range(nt, feath, 0.20, 0.88, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
-    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=10.5), out)
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, v1=13.5), out)
     return mat
 
 
@@ -215,26 +215,26 @@ def _build_flameholder_glow() -> bpy.types.Material:
 
 
 def _build_jbd_blast_wash() -> bpy.types.Material:
-    """Feathered translucent turbulent JBD flame-to-heat-shimmer (`abs(dot(N,I))^2.1 * domain_warped_noise`, ZERO golden straw!)."""
+    """Organic twin-nozzle feathered AgX molten amber-gold JBD flame wash (`abs(dot(N,I))^2.25 * noise`, ZERO blocky polygons!)."""
     mat, nt, out = new_mat("Mat_Cat_JbdBlastWash")
     sep_uv = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["UV"], sep_uv.inputs["Vector"])
     u, v = sep_uv.outputs["X"], sep_uv.outputs["Y"]
-    eu = math_n(nt, "MULTIPLY", map_range(nt, u, 0.0, 0.14, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, u, 0.22, 0.90, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    eu = math_n(nt, "MULTIPLY", map_range(nt, u, 0.0, 0.16, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, u, 0.26, 0.94, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
     ev = math_n(nt, "MULTIPLY", map_range(nt, v, 0.06, 0.30, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, v, 0.70, 0.94, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    billow = domain_warp_noise(nt, obj_vec(nt, None, (1.15, 1.30, 1.30)), 1.6, 0.62, 3.1, detail=5.0, rough=0.56)
-    wisp = domain_warp_noise(nt, obj_vec(nt, None, (2.10, 2.20, 2.20)), 2.2, 0.42, 4.8, detail=4.5, rough=0.54)
-    turb_m = math_n(nt, "MULTIPLY", map_range(nt, billow, 0.34, 0.76, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, wisp, 0.24, 0.76, 0.35, 1.0, "SMOOTHSTEP"), clamp=True)
-    feath = _dot_ni_feather(nt, power=2.10, lo=0.14, hi=0.88)
+    billow = domain_warp_noise(nt, obj_vec(nt, None, (1.10, 1.25, 1.25)), 1.7, 0.68, 3.2, detail=5.5, rough=0.58)
+    wisp = domain_warp_noise(nt, obj_vec(nt, None, (2.20, 2.35, 2.35)), 2.4, 0.46, 5.2, detail=4.5, rough=0.54)
+    turb_m = math_n(nt, "MULTIPLY", map_range(nt, billow, 0.36, 0.78, 0.0, 1.0, "SMOOTHSTEP"), map_range(nt, wisp, 0.24, 0.78, 0.32, 1.0, "SMOOTHSTEP"), clamp=True)
+    feath = _dot_ni_feather(nt, power=2.25, lo=0.16, hi=0.90)
     mask = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", eu, ev), feath, clamp=True), turb_m, clamp=True)
-    hot = map_range(nt, u, 0.02, 0.44, 1.0, 0.0, "SMOOTHSTEP")
+    hot = map_range(nt, u, 0.02, 0.48, 1.0, 0.0, "SMOOTHSTEP")
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, billow, 0.35, 0.78, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD), em.inputs["Color"])
-    nt.links.new(math_n(nt, "ADD", v0=0.45, s1=math_n(nt, "MULTIPLY", hot, v1=7.2)), em.inputs["Strength"])
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, billow, 0.38, 0.80, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD), em.inputs["Color"])
+    nt.links.new(math_n(nt, "ADD", v0=0.55, s1=math_n(nt, "MULTIPLY", hot, v1=9.2)), em.inputs["Strength"])
     vap = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(vap, ((("Base Color",), (0.82, 0.74, 0.64, 1.0)), (("Roughness",), 0.92), (("Specular IOR Level", "Specular"), 0.04), (("Emission Color", "Emission"), AMBER_DEEP), (("Emission Strength",), 0.14)))
+    set_bsdf(vap, ((("Base Color",), (0.34, 0.30, 0.27, 1.0)), (("Roughness",), 0.95), (("Specular IOR Level", "Specular"), 0.03), (("Emission Color", "Emission"), AMBER_DEEP), (("Emission Strength",), 0.18)))
     ms_fv = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(hot, ms_fv.inputs["Fac"]); nt.links.new(vap.outputs["BSDF"], ms_fv.inputs[1]); nt.links.new(em.outputs["Emission"], ms_fv.inputs[2])
-    alpha = math_n(nt, "MULTIPLY", mask, map_range(nt, hot, 0.0, 1.0, 0.22, 0.62, "SMOOTHSTEP"), clamp=True)
+    alpha = math_n(nt, "MULTIPLY", mask, map_range(nt, hot, 0.0, 1.0, 0.24, 0.56, "SMOOTHSTEP"), clamp=True)
     mix_transparent(nt, alpha, ms_fv.outputs["Shader"], out, shadow_clear=True)
     return mat
 
@@ -330,16 +330,16 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "afterburner_diamond": _build_mach_diamond_node(), "flameholder_glow": _build_flameholder_glow(),
         "jbd_blast_wash": _build_jbd_blast_wash(), "water_brake_water": _build_water_brake_water(),
         "steam_plume": _build_steam_wispy("Mat_Cat_SteamPlume", (1.65, 1.65, 1.65), 0.46, 0.22, (0.97, 0.99, 1.0, 1.0), feather_pow=2.15),
-        "steam_catapult_trail": _build_steam_wispy("Mat_Cat_SteamCatapultTrail", (1.10, 1.45, 1.45), 0.56, 0.28, (0.97, 0.99, 1.0, 1.0), feather_pow=2.05, longitudinal_streak=True, cyl_feath=True, soft_billow=True),
-        "wb_slot_steam": _build_steam_wispy("Mat_Cat_WbSlotSteam", (1.15, 1.15, 1.15), 0.40, 0.16, (0.95, 0.98, 1.0, 1.0), feather_pow=2.20, soft_billow=True),
-        "bow_deck_steam": _build_steam_wispy("Mat_Cat_BowDeckSteam", (0.72, 0.72, 0.72), 0.34, 0.16, (0.94, 0.96, 0.99, 1.0), feather_pow=2.25, soft_billow=True),
-        "steam_chamber_mist": _build_steam_wispy("Mat_Cat_SteamChamberMist", (1.85, 1.85, 1.85), 0.42, 0.28, (0.96, 0.99, 1.0, 1.0), feather_pow=2.05, longitudinal_streak=True),
-        "steam_slot_puff": _build_steam_wispy("Mat_Cat_SteamSlotPuff", (2.10, 2.10, 2.10), 0.34, 0.18, (0.97, 0.99, 1.0, 1.0), feather_pow=2.25),
-        "water_brake_spray": _build_water_brake_spray("Mat_Cat_WaterBrakeSpray", 1.55, 0.62, 2.10, (0.82, 0.97, 1.0, 1.0)),
-        "cavitation_foam": _build_water_brake_spray("Mat_Cat_CavitationFoam", 1.95, 0.84, 2.80, (0.86, 0.97, 1.0, 1.0)),
-        "water_brake_energy": _build_diegetic_glow("Mat_Cat_WaterBrakeEnergy", (0.04, 0.56, 0.98, 1.0), (0.48, 0.94, 1.0, 1.0), 0.3, 3.2, power=1.65),
-        "steam_chevron_glow": _build_diegetic_glow("Mat_Cat_SteamChevronGlow", DIEGETIC_CYAN, AMBER_GOLD, 0.8, 7.5, power=1.40),
-        "diegetic_lock_glow": _build_diegetic_glow("Mat_Cat_DiegeticLockGlow", AMBER_DEEP, AMBER_GOLD, 0.2, 3.8, power=1.95),
+        "steam_catapult_trail": _build_steam_wispy("Mat_Cat_SteamCatapultTrail", (0.90, 1.65, 1.65), 0.68, 0.36, (0.97, 0.99, 1.0, 1.0), feather_pow=2.00, longitudinal_streak=True, cyl_feath=True, soft_billow=True),
+        "wb_slot_steam": _build_steam_wispy("Mat_Cat_WbSlotSteam", (1.15, 1.15, 1.15), 0.42, 0.18, (0.95, 0.98, 1.0, 1.0), feather_pow=2.20, soft_billow=True),
+        "bow_deck_steam": _build_steam_wispy("Mat_Cat_BowDeckSteam", (0.72, 0.72, 0.72), 0.36, 0.18, (0.94, 0.96, 0.99, 1.0), feather_pow=2.25, soft_billow=True),
+        "steam_chamber_mist": _build_steam_wispy("Mat_Cat_SteamChamberMist", (1.85, 1.85, 1.85), 0.50, 0.38, (0.96, 0.99, 1.0, 1.0), feather_pow=2.00, longitudinal_streak=True),
+        "steam_slot_puff": _build_steam_wispy("Mat_Cat_SteamSlotPuff", (2.10, 2.10, 2.10), 0.36, 0.20, (0.97, 0.99, 1.0, 1.0), feather_pow=2.25),
+        "water_brake_spray": _build_water_brake_spray("Mat_Cat_WaterBrakeSpray", 1.55, 0.64, 2.20, (0.82, 0.97, 1.0, 1.0)),
+        "cavitation_foam": _build_water_brake_spray("Mat_Cat_CavitationFoam", 1.95, 0.86, 2.90, (0.86, 0.97, 1.0, 1.0)),
+        "water_brake_energy": _build_diegetic_glow("Mat_Cat_WaterBrakeEnergy", (0.04, 0.56, 0.98, 1.0), (0.48, 0.94, 1.0, 1.0), 0.4, 3.8, power=1.60),
+        "steam_chevron_glow": _build_diegetic_glow("Mat_Cat_SteamChevronGlow", DIEGETIC_CYAN, AMBER_GOLD, 1.8, 11.5, power=1.30),
+        "diegetic_lock_glow": _build_diegetic_glow("Mat_Cat_DiegeticLockGlow", AMBER_DEEP, AMBER_GOLD, 0.8, 7.6, power=1.65),
         "holdback_shear_flash": _build_diegetic_glow("Mat_Cat_HoldbackShearFlash", (1.0, 0.68, 0.18, 1.0), (1.0, 0.96, 0.82, 1.0), 5.0, 20.0, power=0.80),
         "holdback_shear_rim": _build_diegetic_glow("Mat_Cat_HoldbackShearRim", AMBER_DEEP, AMBER_GOLD, 2.2, 9.0, power=0.75),
         "spark_amber": _build_spark_amber(), "stencil_brand": _build_stencil_brand(),

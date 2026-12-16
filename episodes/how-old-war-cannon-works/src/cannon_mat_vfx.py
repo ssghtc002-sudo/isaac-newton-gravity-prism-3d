@@ -201,24 +201,29 @@ def _build_touchhole_flame() -> bpy.types.Material:
 
 
 def _build_breech_blast() -> bpy.types.Material:
-    """Rich AgX molten amber-orange-red breech ignition fire (`Strength=5.2`) + dark volcanic soot turbulence."""
+    """AgX molten amber-gold breech combustion + axial expanding pressure-wave bands & dark soot (ZERO white blowout)."""
     mat, nt, out = new_mat("Mat_Cannon_Breech_Blast")
     o_vec = obj_vec(nt, None, (1.4, 1.6, 1.6))
-    turb = domain_warped_noise(nt, o_vec, 5.2, 0.16, 14.0, detail=7.5, rough=0.65, dist=1.15)
-    fire_m = map_range(nt, turb, 0.42, 0.70, 0.0, 1.0, "SMOOTHSTEP")
-    hot_m = map_range(nt, turb, 0.58, 0.88, 0.0, 1.0, "SMOOTHSTEP")
+    turb = domain_warped_noise(nt, o_vec, 4.4, 0.18, 11.0, detail=6.5, rough=0.64, dist=1.05)
+    wv = nt.nodes.new("ShaderNodeTexWave")
+    wv.wave_type, wv.bands_direction, wv.wave_profile = "BANDS", "X", "SIN"
+    wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value = 7.5, 2.2
+    nt.links.new(o_vec, wv.inputs["Vector"])
+    wave_m = map_range(nt, wv.outputs["Fac"], 0.25, 0.92, 0.52, 1.0, "SMOOTHSTEP")
+    fire_m = map_range(nt, turb, 0.43, 0.72, 0.0, 1.0, "SMOOTHSTEP")
+    hot_m = map_range(nt, math_n(nt, "MULTIPLY", turb, wave_m, clamp=True), 0.48, 0.86, 0.0, 1.0, "SMOOTHSTEP")
     feather = _dot_ni(nt, 2.10)
     soot, val, em = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeEmission")
-    set_bsdf(soot, ((("Base Color",), (0.011, 0.010, 0.010, 1.0)), (("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02)))
-    val.name, val.outputs[0].default_value = "Breech_Blast_Strength", 5.2
-    em_c = mix_n(nt, "RGBA", hot_m, (1.0, 0.22, 0.004, 1.0), (1.0, 0.52, 0.018, 1.0))
+    set_bsdf(soot, ((("Base Color",), (0.014, 0.013, 0.013, 1.0)), (("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02)))
+    val.name, val.outputs[0].default_value = "Breech_Blast_Strength", 6.8
+    em_c = mix_n(nt, "RGBA", hot_m, (1.0, 0.30, 0.005, 1.0), (1.0, 0.64, 0.028, 1.0))
     nt.links.new(em_c, em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, feather, clamp=True), val.outputs[0]), em.inputs["Strength"])
+    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, wave_m, clamp=True), feather, clamp=True), val.outputs[0]), em.inputs["Strength"])
     m_sf, tr, m_tr = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fire_m, m_sf.inputs["Fac"])
     nt.links.new(soot.outputs["BSDF"], m_sf.inputs[1])
     nt.links.new(em.outputs["Emission"], m_sf.inputs[2])
-    op = map_range(nt, math_n(nt, "MULTIPLY", feather, map_range(nt, turb, 0.22, 0.72, 0.28, 1.0, "SMOOTHSTEP"), clamp=True), 0.04, 0.62, 0.0, 0.94, "SMOOTHSTEP")
+    op = map_range(nt, math_n(nt, "MULTIPLY", feather, map_range(nt, turb, 0.22, 0.74, 0.26, 1.0, "SMOOTHSTEP"), clamp=True), 0.05, 0.64, 0.0, 0.92, "SMOOTHSTEP")
     nt.links.new(op, m_tr.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], m_tr.inputs[1])
     nt.links.new(m_sf.outputs["Shader"], m_tr.inputs[2])
@@ -227,15 +232,15 @@ def _build_breech_blast() -> bpy.types.Material:
 
 
 def _build_sulfur_smoke() -> bpy.types.Material:
-    """Darker softer billowing black-powder smoke (`Opacity=0.32`, soft `_dot_ni(2.65)`, zero hard cloud edge)."""
+    """Darker softer billowing black-powder smoke (`Opacity=0.34`, soft `_dot_ni(2.55)`, zero hard cloud edge)."""
     mat, nt, out = new_mat("Mat_Cannon_Sulfur_Smoke")
-    wisp = domain_warped_noise(nt, obj_vec(nt, None, (1.1, 1.1, 1.1)), 3.2, 0.14, 6.8, detail=5.5, rough=0.58, dist=0.75)
-    soft_ni = _dot_ni(nt, 2.65)
+    wisp = domain_warped_noise(nt, obj_vec(nt, None, (1.1, 1.1, 1.1)), 3.0, 0.16, 6.2, detail=5.5, rough=0.58, dist=0.72)
+    soft_ni = _dot_ni(nt, 2.55)
     op_v, hv, bsdf = nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    op_v.name, op_v.outputs[0].default_value = "Smoke_Opacity", 0.32
+    op_v.name, op_v.outputs[0].default_value = "Smoke_Opacity", 0.34
     hv.name, hv.outputs[0].default_value = "Smoke_Heat_Strength", 0.35
     alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft_ni, map_range(nt, wisp, 0.24, 0.80, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), op_v.outputs[0], clamp=True)
-    nt.links.new(mix_n(nt, "RGBA", wisp, (0.16, 0.15, 0.145, 1.0), (0.48, 0.46, 0.43, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", wisp, (0.14, 0.14, 0.15, 1.0), (0.44, 0.42, 0.40, 1.0)), bsdf.inputs["Base Color"])
     set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Sheen Weight",), 0.0)))
     bsdf.inputs["Emission Color"].default_value = AMBER_DEEP
     nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, wisp, 0.68, 0.94, 0.0, 1.0, "SMOOTHSTEP"), hv.outputs[0]), bsdf.inputs["Emission Strength"])
@@ -259,32 +264,21 @@ def _build_spark_amber() -> bpy.types.Material:
     return mat
 
 
-def _build_sonic_ring() -> bpy.types.Material:
-    """Tapered Prandtl-Glauert condensation cone (`Opacity=0.54, Glow=1.45`, wide leading fade, crisp iron ball)."""
-    mat, nt, out = new_mat("Mat_Cannon_Sonic_Ring")
-    tc_uv, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(tc_uv.outputs["UV"], sep.inputs["Vector"])
-    u_fade = math_n(
-        nt, "MULTIPLY",
-        map_range(nt, sep.outputs["X"], 0.00, 0.24, 0.0, 1.0, "SMOOTHSTEP"),
-        map_range(nt, sep.outputs["X"], 0.48, 0.98, 1.0, 0.0, "SMOOTHSTEP"),
-        clamp=True,
-    )
-    wisp = domain_warped_noise(nt, obj_vec(nt, None, (1.8, 3.6, 3.6)), 3.4, 0.12, 9.0, detail=5.5, rough=0.60, dist=0.65)
-    lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.42
-    rim_vis = map_range(nt, lw.outputs["Facing"], 0.0, 0.88, 0.14, 0.94, "SMOOTHSTEP")
-    rim_em = map_range(nt, lw.outputs["Facing"], 0.0, 0.88, 0.14, 0.94, "SMOOTHSTEP")
-    op_v, gv, bsdf = nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    op_v.name, op_v.outputs[0].default_value = "Sonic_Ring_Opacity", 0.54
-    gv.name, gv.outputs[0].default_value = "Sonic_Ring_Glow", 1.45
-    wisp_m = map_range(nt, wisp, 0.20, 0.76, 0.28, 1.0, "SMOOTHSTEP")
-    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", u_fade, rim_vis, clamp=True), wisp_m, clamp=True), op_v.outputs[0], clamp=True)
-    col_s = mix_n(nt, "RGBA", rim_em, (0.95, 0.94, 0.92, 1.0), SONIC_RIM)
-    nt.links.new(col_s, bsdf.inputs["Base Color"])
-    nt.links.new(col_s, bsdf.inputs["Emission Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.72), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.20)))
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", rim_em, u_fade, clamp=True), wisp_m, clamp=True), gv.outputs[0]), bsdf.inputs["Emission Strength"])
+def _build_ballistic_smoke_wake() -> bpy.types.Material:
+    """Delicate feathered translucent wispy black-powder smoke wake trailing hot iron cannonball (ZERO flat plastic cone)."""
+    mat, nt, out = new_mat("Mat_Cannon_Ballistic_Wake")
+    o_vec = obj_vec(nt, None, (1.1, 4.2, 4.2))
+    wisp = domain_warped_noise(nt, o_vec, 3.4, 0.22, 8.4, detail=6.0, rough=0.64, dist=0.85)
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(obj_vec(nt, None, (1.0, 1.0, 1.0)), sep.inputs["Vector"])
+    tail_fade = math_n(nt, "MULTIPLY", map_range(nt, sep.outputs["X"], -1.02, -0.22, 0.0, 1.0, "SMOOTHSTEP"),
+                       map_range(nt, sep.outputs["X"], -0.14, -0.05, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    soft = _dot_ni(nt, 2.30)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    nt.links.new(mix_n(nt, "RGBA", wisp, (0.12, 0.12, 0.13, 1.0), (0.58, 0.55, 0.52, 1.0)), bsdf.inputs["Base Color"])
+    set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.01)))
+    wisp_cut = map_range(nt, wisp, 0.30, 0.80, 0.0, 1.0, "SMOOTHSTEP")
+    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", soft, tail_fade, clamp=True), wisp_cut, clamp=True), v1=0.38, clamp=True)
     tr, m1 = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, m1.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], m1.inputs[1])
@@ -306,14 +300,16 @@ def _build_vent_soot_iron() -> bpy.types.Material:
 
 
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 6 AgX shadow-bypassed VFX materials + dark soot-iron vent shader for Episode #14."""
+    """Build all AgX shadow-bypassed VFX materials + dark soot-iron vent shader for Episode #14."""
     _ = local_roots
+    wake = _build_ballistic_smoke_wake()
     return {
         "match_ember": _build_match_ember(),
         "touchhole_flame": _build_touchhole_flame(),
         "breech_blast": _build_breech_blast(),
         "sulfur_smoke": _build_sulfur_smoke(),
         "spark_amber": _build_spark_amber(),
-        "sonic_ring": _build_sonic_ring(),
+        "ballistic_wake": wake,
+        "sonic_ring": wake,
         "vent_soot_iron": _build_vent_soot_iron(),
     }

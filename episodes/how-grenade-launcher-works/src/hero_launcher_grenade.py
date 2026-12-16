@@ -141,17 +141,17 @@ def _build_breech_high_low_case(col: Any, mats: dict[str, Any], parent: Any) -> 
         disk_obj.location = Vector((0.0006 * ro, 0.0, 0.0))
         disk_obj.keyframe_insert("scale", frame=f); disk_obj.keyframe_insert("location", frame=f)
 
-    # Fiery amber-orange 35,000 PSI copper cup blaze (f=210..520) vs emerald-cyan 3,000 PSI chamber (f=520..860)
+    # Blazing orange-gold 35k PSI copper cup -> electric cyan-amber vent ports & low-pressure aluminum expansion chamber
     _set_mat_node_val(mats["copper_cup"], "Cup_Heat_Glow", [
-        (1, 0.0), (C.EV["firing_pin_ignite"], 0.35), (210, 1.65), (C.EV["high_pressure_spike"], 2.85),
-        (420, 2.55), (520, 1.95), (C.EV["low_chamber_fill"], 0.85), (C.EV["low_pressure_3000"], 0.40), (C.EV["cutaway_close"], 0.0),
+        (1, 0.0), (C.EV["firing_pin_ignite"], 0.65), (210, 2.25), (C.EV["high_pressure_spike"], 3.80),
+        (420, 3.45), (520, 2.55), (C.EV["low_chamber_fill"], 1.15), (C.EV["low_pressure_3000"], 0.55), (C.EV["cutaway_close"], 0.0),
     ])
     _set_mat_node_val(mats["aluminum_casing"], "LP_Chamber_Glow", [
-        (1, 0.0), (516, 0.0), (545, 0.08), (C.EV["low_chamber_fill"], 0.14), (C.EV["low_pressure_3000"], 0.16), (845, 0.10), (C.EV["cutaway_close"], 0.0),
+        (1, 0.0), (508, 0.0), (540, 0.42), (C.EV["low_chamber_fill"], 0.82), (C.EV["low_pressure_3000"], 0.92), (845, 0.52), (C.EV["cutaway_close"], 0.0),
     ])
     _set_mat_node_val(mats["pulse_emit_amber"], "Pulse_Emit", [
-        (1, 0.0), (C.EV["vent_gas_bleed"] - 12, 0.0), (C.EV["vent_gas_bleed"] + 14, 1.85),
-        (C.EV["low_chamber_fill"], 1.45), (C.EV["low_pressure_3000"], 0.95), (C.EV["cutaway_close"], 0.0),
+        (1, 0.0), (C.EV["vent_gas_bleed"] - 20, 0.0), (C.EV["vent_gas_bleed"] + 12, 3.85),
+        (C.EV["low_chamber_fill"], 3.20), (C.EV["low_pressure_3000"], 1.95), (C.EV["cutaway_close"], 0.0),
     ])
     return {"case": case_obj, "case_xray": case_xray, "cup": cup_obj, "vents": vents_obj, "primer": primer_obj, "disk": disk_obj}
 
@@ -311,7 +311,7 @@ def build_hero_grenade(col: Any, mats: dict[str, Any], recoil_root: Any, local_r
 
     warhead = _build_warhead_cutaway_and_fuze(col, mats, flight_root)
 
-    flt_frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=(*C.HARD_CUT_PRE_FRAMES, 1050), base_step=4, dense_windows=((648, 870), (932, 1052), (1055, 1262), (1261, 1472)))
+    flt_frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, hard_cut_pre_frames=(*C.HARD_CUT_PRE_FRAMES, 1050), base_step=4, dense_windows=((518, 870), (932, 1052), (1055, 1262), (1261, 1472)))
     for f in flt_frames:
         if f <= 1494:
             st = C.grenade_flight_spin_state(float(f))

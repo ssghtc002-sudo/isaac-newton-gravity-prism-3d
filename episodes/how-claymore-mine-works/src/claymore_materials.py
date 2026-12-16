@@ -188,13 +188,13 @@ def _build_clacker_olive() -> bpy.types.Material:
 
 
 def _build_firing_wire() -> bpy.types.Material:
-    """Twin-conductor matte olive-black rubber-insulated firing wire (`Rubber004`/`Plastic012A`, own space)."""
+    """Twin-conductor charcoal-olive rubber-insulated firing wire with crisp specular sunlight catch (`0155`, `0210`)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Claymore_Firing_Wire", principled=True)
     maps = _fetch_pbr("ambientcg", "Rubber004", ("ambientcg", "Plastic012A"))
-    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (12.0, 12.0, 12.0)), box=True, tint=(0.055, 0.068, 0.044, 1.0), fallback_rgba=(0.032, 0.038, 0.026, 1.0), rough_range=(0.56, 0.74), metallic_val=0.0, norm_str=0.45, desat_albedo=True)
+    base_s, _ = _wire_pbr_core(nt, bsdf, maps, MV.obj_vec(nt, None, (12.0, 12.0, 12.0)), box=True, tint=(0.075, 0.088, 0.068, 1.0), fallback_rgba=(0.048, 0.056, 0.042, 1.0), rough_range=(0.28, 0.44), metallic_val=0.0, norm_str=0.45, desat_albedo=True)
     if base_s is not None:
         nt.links.new(base_s, bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.24), (("Specular Tint",), (0.14, 0.16, 0.12, 1.0)), (("Sheen Weight",), 0.04), (("Sheen Roughness",), 0.80), (("Sheen Tint",), DARK_SHEEN)))
+    MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.54), (("Specular Tint",), (0.34, 0.38, 0.36, 1.0)), (("Coat Weight", "Clearcoat"), 0.22), (("Coat Roughness",), 0.18), (("Sheen Weight",), 0.04), (("Sheen Roughness",), 0.65), (("Sheen Tint",), DARK_SHEEN)))
     return mat
 
 

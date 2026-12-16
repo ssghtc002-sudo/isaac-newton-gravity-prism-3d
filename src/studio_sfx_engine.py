@@ -136,7 +136,6 @@ def load_foley(
         sig = sig[: int(round(float(dur) * SR))]
     return _apply_fades(sig, fade_in=fade_in, fade_out=fade_out)
 
-
 def _sub_chest_weight(sig: np.ndarray, sub_hz: float, episode_samples_dir: str | Path | None) -> np.ndarray:
     """Organic 45-65 Hz acoustic chest-weight derived from real sub-drop Foley (zero sine beeps)."""
     hz = float(np.clip(sub_hz, 35.0, 80.0))
@@ -148,9 +147,7 @@ def _sub_chest_weight(sig: np.ndarray, sub_hz: float, episode_samples_dir: str |
         sub = _filter_stereo(resample_poly(sig[: min(len(sig), n)], 2, 1, axis=0)[:n].astype(np.float32), 24.0, hz * 1.8, None)
     t = np.arange(len(sub), dtype=np.float32) / float(SR)
     shaped = sub * ((1.0 - np.exp(-t / 0.004)) * np.exp(-t / 0.115))[:, None]
-    pk = float(np.max(np.abs(shaped))) or 1.0
-    return (shaped / pk).astype(np.float32)
-
+    return (shaped / (float(np.max(np.abs(shaped))) or 1.0)).astype(np.float32)
 
 def place_foley(
     buf: np.ndarray, name: str, t_s: float, gain: float = 1.0, pan: float = 0.0, rate: float = 1.0,
@@ -159,15 +156,13 @@ def place_foley(
     fade_in: float = 0.002, fade_out: float = 0.02, episode_samples_dir: str | Path | None = None,
 ) -> np.ndarray:
     """Place a real recorded Foley clip into stereo `buf` with pan, optional room reverb & chest sub."""
-    sig = load_foley(name, rate=rate, hp=hp, lp=lp, bp=bp, dur=dur,
-                     fade_in=fade_in, fade_out=fade_out, episode_samples_dir=episode_samples_dir)
+    sig = load_foley(name, rate=rate, hp=hp, lp=lp, bp=bp, dur=dur, fade_in=fade_in, fade_out=fade_out, episode_samples_dir=episode_samples_dir)
     if reverb > 0.0:
         sig = _apply_room_reverb(sig, reverb)
     _add_to_buf(buf, _apply_pan(sig, pan), t_s, gain=gain)
     if sub_hz > 0.0 and sub_gain > 0.0:
         _add_to_buf(buf, _sub_chest_weight(sig, sub_hz, episode_samples_dir), t_s, gain=sub_gain)
     return buf
-
 
 def place_layered(
     buf: np.ndarray, layers: Sequence[Mapping[str, Any] | tuple[Any, ...]], t_s: float,
@@ -190,8 +185,7 @@ def place_layered(
                 sig[: min(len(sig), len(sub))] += sub[: min(len(sig), len(sub))]
             sig = _apply_pan(sig, float(item.get("pan", 0.0))) * g
         else:
-            off_ms = float(item[1]) if len(item) > 1 else 0.0
-            g = float(item[2]) if len(item) > 2 else 1.0
+            off_ms, g = (float(item[1]) if len(item) > 1 else 0.0), (float(item[2]) if len(item) > 2 else 1.0)
             sig = load_foley(str(item[0]), rate=float(item[3]) if len(item) > 3 else 1.0, episode_samples_dir=episode_samples_dir) * g
         off_i = max(0, int(round(off_ms * 1e-3 * SR)))
         rendered.append((off_i, sig))
@@ -205,7 +199,6 @@ def place_layered(
         group = _apply_room_reverb(group, reverb)
     _add_to_buf(buf, _apply_pan(group, pan), t_s, gain=master_gain)
     return buf
-
 
 def place_bed(
     buf: np.ndarray, name: str, t0_s: float, t1_s: float, gain: float = 0.08,
@@ -235,14 +228,12 @@ def place_bed(
     _add_to_buf(buf, _apply_fades(bed, min(fade_s, dur * 0.3), min(fade_s, dur * 0.3)), t0_s, gain=gain)
     return buf
 
-
 def _coerce_stem(stem: np.ndarray | str | Path, n_tot: int) -> np.ndarray:
     arr = _read_wav_stereo(Path(stem)) if isinstance(stem, (str, Path)) else np.asarray(stem, dtype=np.float32)
     arr = np.column_stack([arr, arr]) if arr.ndim == 1 else arr[:, :2]
     out = np.zeros((n_tot, 2), dtype=np.float32)
     out[: min(n_tot, len(arr))] = arr[: min(n_tot, len(arr))]
     return out
-
 
 def _sidechain_duck(voice_mono: np.ndarray, depth_db: float, thresh: float, span: float) -> np.ndarray:
     win = int(round(0.085 * SR))
@@ -273,10 +264,10 @@ def _loudnorm_pass(src: Path, dst: Path | None, m: dict[str, float] | None = Non
 def master_zackd_mix(
     voice: np.ndarray | str | Path, sfx: np.ndarray | str | Path, bgm: np.ndarray | str | Path,
     ev_dict: Mapping[str, float | int] | None, fps: int, duration_s: float, out_wav: str | Path,
-    sfx_gain: float = 0.84, bgm_gain: float = 0.28, voice_gain: float = 1.00,
-    sfx_speech_duck_db: float = -1.2,
+    sfx_gain: float = 0.56, bgm_gain: float = 0.22, voice_gain: float = 1.15,
+    sfx_speech_duck_db: float = -7.5,
 ) -> dict[str, float]:
-    """Broadcast `@zackdfilms` master mix: forward crisp SFX (zero EQ carve), exact BGM silence, -14.0 LUFS."""
+    """Voiceover-first `@zackdfilms` master mix: crystal-clear VO (+6dB+ SNR), punchy gap SFX, -14.0 LUFS."""
     out_path, n_tot = Path(out_wav), int(round(float(duration_s) * SR))
     out_path.parent.mkdir(parents=True, exist_ok=True)
     v_arr, s_arr, b_arr = _coerce_stem(voice, n_tot), _coerce_stem(sfx, n_tot), _coerce_stem(bgm, n_tot)
@@ -289,18 +280,30 @@ def master_zackd_mix(
         if bgm_sil_pk > 0.0:
             raise RuntimeError(f"BGM silence window not silent: peak={bgm_sil_pk:.6f}")
 
-    # Vocal-pocket EQ carve ONLY on BGM; SFX stays crisp & uncarved for razor-sharp transients!
-    b_coef, a_coef = butter(2, [250.0 / (SR * 0.5), 3500.0 / (SR * 0.5)], btype="band")
-    b_eq = np.column_stack([b_arr[:, c] - filtfilt(b_coef, a_coef, b_arr[:, c]).astype(np.float32) * 0.34 for c in range(2)])
+    # Vocal-pocket EQ carve on BGM (always) + dynamic speech-gated vocal-pocket carve on SFX (during VO)!
+    b_coef, a_coef = butter(2, [280.0 / (SR * 0.5), 3400.0 / (SR * 0.5)], btype="band")
+    b_eq = np.column_stack([b_arr[:, c] - filtfilt(b_coef, a_coef, b_arr[:, c]).astype(np.float32) * 0.42 for c in range(2)])
     if s1 > s0:
         b_eq[s0:s1, :] = 0.0
     v_mono = 0.5 * (v_arr[:, 0] + v_arr[:, 1])
-    duck_bgm = _sidechain_duck(v_mono, depth_db=-9.5, thresh=0.012, span=0.045)[:, None]
-    duck_sfx = _sidechain_duck(v_mono, depth_db=float(sfx_speech_duck_db), thresh=0.015, span=0.045)[:, None]
-    mix = _soft_knee_bus_glue(v_arr * voice_gain + s_arr * sfx_gain * duck_sfx + b_eq * bgm_gain * duck_bgm)
+    speech_act = np.clip((np.sqrt(np.convolve(v_mono ** 2, np.ones(int(0.085 * SR), dtype=np.float32) / float(int(0.085 * SR)), mode="same") + 1e-12) - 0.010) / 0.032, 0.0, 1.0).astype(np.float32)[:, None]
+    s_mid = np.column_stack([filtfilt(b_coef, a_coef, s_arr[:, c]).astype(np.float32) for c in range(2)])
+    s_clear = s_arr - s_mid * (0.45 * speech_act)
+    duck_bgm = _sidechain_duck(v_mono, depth_db=-10.5, thresh=0.010, span=0.038)[:, None]
+    duck_sfx = _sidechain_duck(v_mono, depth_db=min(float(sfx_speech_duck_db), -6.5), thresh=0.010, span=0.035)[:, None]
+    # Auto speech-SNR guard: cap SFX effective gain so VO stays >= +6.5 dB above SFX during narration!
+    sp_mask = (speech_act[:, 0] > 0.35)
+    eff_sfx_g = min(float(sfx_gain), 0.62)
+    if np.any(sp_mask):
+        v_rms = float(np.sqrt(np.mean((v_arr[sp_mask] * voice_gain) ** 2) + 1e-12))
+        s_rms = float(np.sqrt(np.mean((s_clear[sp_mask] * eff_sfx_g * duck_sfx[sp_mask]) ** 2) + 1e-12))
+        if s_rms > v_rms * 0.44:
+            eff_sfx_g *= (v_rms * 0.44) / (s_rms + 1e-9)
+    vo_out, sfx_out = v_arr * voice_gain, s_clear * eff_sfx_g * duck_sfx
+    mix = _soft_knee_bus_glue(vo_out + sfx_out + b_eq * min(float(bgm_gain), 0.24) * duck_bgm)
+    vo_snr_db = float(20.0 * np.log10((np.sqrt(np.mean(vo_out[sp_mask] ** 2) + 1e-12)) / (np.sqrt(np.mean(sfx_out[sp_mask] ** 2) + 1e-12)))) if np.any(sp_mask) else 20.0
     if not np.isfinite(mix).all():
         raise RuntimeError("Non-finite values detected in master_zackd_mix buffer")
-
     pre_wav = out_path.parent / "_zackd_pre_master.wav"
     with wave.open(str(pre_wav), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
@@ -316,7 +319,7 @@ def master_zackd_mix(
         dur_out = wf.getnframes() / float(wf.getframerate())
     if abs(m2["input_i"] - (-14.0)) > 0.15 or m2["input_tp"] > -1.5:
         raise RuntimeError(f"Master loudness out of spec: I={m2['input_i']:.2f} LUFS, TP={m2['input_tp']:.2f} dBFS")
-    m2.update({"duration_s": dur_out, "bgm_silence_peak": bgm_sil_pk, "bgm_silence_ms": (s1 - s0) / float(SR) * 1000.0})
+    m2.update({"duration_s": dur_out, "bgm_silence_peak": bgm_sil_pk, "bgm_silence_ms": (s1 - s0) / float(SR) * 1000.0, "vo_sfx_snr_db": round(vo_snr_db, 2)})
     return m2
 
 def audit_sfx_script(sfx_py_path: str | Path) -> dict[str, Any]:

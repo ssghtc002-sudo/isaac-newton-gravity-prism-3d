@@ -80,6 +80,38 @@ def build_deck_padeyes(col: Any, mats: dict[str, Any], root: Any) -> Any:
     return _link(col, obj, root)
 
 
+def build_deck_speed_markers(col: Any, mats: dict[str, Any], root: Any) -> list[Any]:
+    """High-contrast carrier deck distance hash ticks & recessed amber launch guide lights (streak crisply at shutter=0.62!)."""
+    bm_wh, bm_yl, bm_lt = bmesh.new(), bmesh.new(), bmesh.new()
+    for ix in range(10, 88, 3):
+        fx = float(ix)
+        for sy in (-2.55, 2.25):
+            m_wh = Matrix.Translation((fx, sy, 0.0022)) @ Matrix.Diagonal((0.42, 0.72, 0.003, 1.0))
+            bmesh.ops.create_cube(bm_wh, size=1.0, matrix=m_wh)
+        for sy in (-1.02, 1.02):
+            m_yl = Matrix.Translation((fx + 1.5, sy, 0.0024)) @ Matrix.Diagonal((0.26, 0.34, 0.003, 1.0))
+            bmesh.ops.create_cube(bm_yl, size=1.0, matrix=m_yl)
+    for ix in range(12, 88, 4):
+        fx = float(ix)
+        for sy in (-3.60, -1.65, 1.65):
+            m_lt = Matrix.Translation((fx, sy, 0.0045)) @ Matrix.Diagonal((0.28, 0.14, 0.008, 1.0))
+            bmesh.ops.create_cube(bm_lt, size=1.0, matrix=m_lt)
+    out: list[Any] = []
+    for nm, bm, mt in (
+        ("Env_Deck_SpeedTicksWhite", bm_wh, mats["deck_stripe_white"]),
+        ("Env_Deck_SpeedTicksYellow", bm_yl, mats["deck_stripe_yellow"]),
+        ("Env_Deck_SpeedGuideLights", bm_lt, mats["deck_speed_light"]),
+    ):
+        me = bpy.data.meshes.new(f"{nm}_Mesh")
+        me.materials.append(mt)
+        bm.to_mesh(me); bm.free()
+        o = bpy.data.objects.new(nm, me)
+        o.visible_shadow = False
+        SA.keyframe_visibility(o, ((1391, 1810), (1911, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
+        out.append(_link(col, o, root))
+    return out
+
+
 def build_parked_wingmen(col: Any, mats: dict[str, Any], root: Any, import_glb: Callable[..., Any]) -> list[Any]:
     """Import parked F-14 wingmen on port apron, hidden during below-deck cutaway (f=786..1390) & bow water-brake (f=1811..1910)."""
     wingmen: list[Any] = []

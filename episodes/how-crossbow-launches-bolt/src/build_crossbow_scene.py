@@ -28,6 +28,7 @@ import crossbow_contract as C  # noqa: E402
 import crossbow_env  # noqa: E402
 import crossbow_materials  # noqa: E402
 import crossbow_shooter  # noqa: E402
+import crossbow_target  # noqa: E402
 import hero_crossbow_body  # noqa: E402
 import hero_crossbow_bolt_vfx  # noqa: E402
 import studio_compositor  # noqa: E402
@@ -59,7 +60,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.60, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.04,
+        shutter=0.60, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.14,
     )
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.60
@@ -77,7 +78,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     studio_compositor.setup_agx_compositor(
         mode="action", glare_threshold=1.20, glare_size=0.52,
-        glare_strength=0.32, dispersion=0.001, vignette_factor=0.14,
+        glare_strength=0.32, dispersion=0.001, vignette_factor=0.12,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"
@@ -89,6 +90,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     cb_info = hero_crossbow_body.build_hero_crossbow(col, mats, local_roots)
     bolt_vfx = hero_crossbow_bolt_vfx.build_bolt_and_vfx(col, mats, cb_info)
     shooter_info = crossbow_shooter.build_crossbow_shooter(col, mats, cb_info)
+    volunteer_info = crossbow_target.build_volunteer_and_apple(col, mats)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
@@ -97,7 +99,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     print(f"[Build DONE] `{C.EPISODE_SLUG}` assembled in {time.time() - t0:.2f}s ({len(bpy.data.objects)} objects)", flush=True)
     return {
         "scene": scene, "local_roots": local_roots, "materials": mats, "env": env_info,
-        "crossbow": cb_info, "bolt_vfx": bolt_vfx, "shooter": shooter_info, "camera": cam_obj,
+        "crossbow": cb_info, "bolt_vfx": bolt_vfx, "shooter": shooter_info, "volunteer": volunteer_info, "camera": cam_obj,
     }
 
 

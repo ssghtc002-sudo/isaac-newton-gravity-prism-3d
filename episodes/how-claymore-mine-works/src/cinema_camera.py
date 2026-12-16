@@ -110,7 +110,7 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.48
+        scene.render.motion_blur_shutter = 0.38
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}
@@ -134,9 +134,9 @@ def build_cinema_camera(col: Any) -> Any:
         if fi <= 84:
             focus_pt = (C.CLACKER_POS[0] + 0.007, C.CLACKER_POS[1] - 0.020, C.CLACKER_POS[2] - 0.015)
             focus_dist = max(0.08, math.dist(shaken_loc, focus_pt))
-        elif fi >= 1340:
-            # Hyperfocal balance at 43mm f/5.6 between foreground 3D crater wreckage (~1.7m) and soldier (~5.4m)
-            focus_dist = 2.65
+        elif 1245 <= fi <= 1335:
+            # Backblast establishing shot: hyperfocal balance across crater, berm & ducking soldier
+            focus_dist = 2.80
         else:
             focus_dist = max(0.08, math.dist(shaken_loc, tgt))
         cam_data.lens = float(pose["lens"])

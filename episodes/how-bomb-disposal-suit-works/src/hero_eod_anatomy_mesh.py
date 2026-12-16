@@ -198,19 +198,19 @@ def build_xray_trachea_stem(col: Any, suit_root: Any, mat: Any) -> Any:
 
 
 def build_barotrauma_pressure_waves(col: Any, suit_root: Any, mats: dict[str, Any]) -> list[Any]:
-    """4 sleek feathered concentric amber-crimson pressure-wavefront arcs strictly inside anterior-mid ribcage + 2 ear arcs."""
+    """4 sleek thin Fresnel acoustic pressure-wave arcs rippling off outer collar/chest plate into ribcage + 2 ear arcs."""
     waves: list[Any] = []
     chest_specs = (
-        ("VFX_Barotrauma_ChestWave_0", (0.090, 0.0, 1.320), 0.114, 0.130, 0.015, -0.018),
-        ("VFX_Barotrauma_ChestWave_1", (0.055, 0.0, 1.320), 0.112, 0.128, 0.015, -0.016),
-        ("VFX_Barotrauma_ChestWave_2", (0.020, 0.0, 1.320), 0.110, 0.126, 0.014, -0.014),
-        ("VFX_Barotrauma_ChestWave_3", (-0.015, 0.0, 1.320), 0.106, 0.122, 0.014, -0.012),
+        ("VFX_Barotrauma_ChestWave_0", (0.145, 0.0, 1.385), 0.148, 0.156, 0.010, -0.022),
+        ("VFX_Barotrauma_ChestWave_1", (0.092, 0.0, 1.335), 0.122, 0.136, 0.011, -0.018),
+        ("VFX_Barotrauma_ChestWave_2", (0.044, 0.0, 1.320), 0.112, 0.126, 0.011, -0.015),
+        ("VFX_Barotrauma_ChestWave_3", (-0.008, 0.0, 1.315), 0.104, 0.118, 0.010, -0.012),
     )
     for nm, ctr, ry, rz, hw, bx in chest_specs:
         waves.append(BV.mesh_from_bm(col, nm, _make_sweeping_shock_arc_bm(ry, rz, half_w=hw, bow_x=bx), [mats["barotrauma_wave"]], suit_root, loc=ctr, shadow=False))
     ear_specs = (
-        ("VFX_Barotrauma_EarWave_0", (0.05, -0.072, 1.648), 0.048, 0.052, 0.011, -0.014, "ear_stress_glow"),
-        ("VFX_Barotrauma_EarWave_1", (0.01, -0.072, 1.648), 0.036, 0.040, 0.010, -0.011, "ear_stress_glow"),
+        ("VFX_Barotrauma_EarWave_0", (0.05, -0.072, 1.648), 0.044, 0.048, 0.009, -0.012, "ear_stress_glow"),
+        ("VFX_Barotrauma_EarWave_1", (0.01, -0.072, 1.648), 0.032, 0.036, 0.008, -0.010, "ear_stress_glow"),
     )
     for nm, ctr, ry, rz, hw, bx, mk in ear_specs:
         waves.append(BV.mesh_from_bm(col, nm, _make_sweeping_shock_arc_bm(ry, rz, half_w=hw, bow_x=bx), [mats[mk]], suit_root, loc=ctr, shadow=False))

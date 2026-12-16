@@ -180,20 +180,23 @@ def _build_barrels(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
 
 
 def _build_brand_crest(col: Any, mats: dict[str, Any], root: Any) -> Any:
-    """Dark patinated bronze plaque + crisp satin-brass 'GOYAL S MO 1776' cast relief at phi=138deg."""
-    bx = C.BRAND_POS[0]
-    phi, r_pad = math.radians(138.0), 0.134
+    """Dark patinated bronze plaque + crisp satin-brass 'GOYAL S MO • 1776' cast relief at phi=138deg."""
+    from pathlib import Path
+    bx, phi, r_pad = C.BRAND_POS[0], math.radians(138.0), 0.134
     bm_pad = bmesh.new()
-    _add_beveled_box(bm_pad, (0.0, 0.0, 0.0), (0.395, 0.022, 0.060), bevel=0.004)
+    _add_beveled_box(bm_pad, (0.0, 0.0, 0.0), (0.435, 0.022, 0.062), bevel=0.004)
     bmesh.ops.recalc_face_normals(bm_pad, faces=bm_pad.faces)
     pad = _mesh_obj("Cannon_Brand_Plaque", bm_pad, col, [mats.get("brand_plaque") or mats["bronze_cannon"]], parent=root,
                     loc=(bx, r_pad * math.cos(phi), C.BORE_Z + r_pad * math.sin(phi)), smooth=False)
     pad.rotation_euler = Euler((math.radians(-42.0), 0.0, 0.0), "XYZ")
 
     fdata = bpy.data.curves.new("Cannon_Brand_Font", "FONT")
-    fdata.body, fdata.size, fdata.extrude = C.BRAND_MARK, 0.036, 0.0048
-    fdata.bevel_depth, fdata.bevel_resolution = 0.0009, 2
-    fdata.align_x, fdata.align_y, fdata.space_character = "CENTER", "CENTER", 1.05
+    fp = Path(__file__).resolve().parents[1] / "subtitles" / "fonts" / "DejaVuSans-Bold.ttf"
+    if fp.is_file():
+        fdata.font = bpy.data.fonts.load(str(fp), check_existing=True)
+    fdata.body, fdata.size, fdata.extrude = C.BRAND_MARK, 0.034, 0.0052
+    fdata.bevel_depth, fdata.bevel_resolution = 0.0010, 2
+    fdata.align_x, fdata.align_y, fdata.space_character = "CENTER", "CENTER", 1.04
     fobj = bpy.data.objects.new("Cannon_Brand_Tmp", fdata)
     col.objects.link(fobj)
     bpy.context.view_layer.update()

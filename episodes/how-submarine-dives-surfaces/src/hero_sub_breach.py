@@ -198,26 +198,26 @@ def build_breach_plume(mats: dict[str, Any], col: Any, sub_root: Any = None) -> 
     drop_mat = mats.get("breach_water_droplet", mats["spray_bubble"])
     root = bpy.data.objects.new("VFX_Breach_Root", None); root.location = Vector((34.0, 0.0, C.WATERLINE_Z)); col.objects.link(root)
 
-    # Smooth Subsurf=2 aerated whitewater crater bed (kills creased translucent blue-ice chunks!)
-    bm_cw = bmesh.new(); _add_boil_ring(bm_cw, bm_cw.loops.layers.uv.new("UVMap"), 4.4, 26.5, 1.85, segs=96, rings=20, phase=1.1, x_stretch=1.32, y_stretch=0.92, swirl=0.45, chop=0.58)
+    # Smooth Subsurf=2 translucent churning ocean breach crater bed
+    bm_cw = bmesh.new(); _add_boil_ring(bm_cw, bm_cw.loops.layers.uv.new("UVMap"), 4.4, 26.5, 1.25, segs=96, rings=20, phase=1.1, x_stretch=1.32, y_stretch=0.92, swirl=0.45, chop=0.52)
     crater_wave = make_vfx_obj("VFX_Breach_CraterWave", bm_cw, mats.get("breach_crater_water", mats["breach_spray"]), col, root, subsurf_levels=2)
 
     bm_r = bmesh.new(); uv_r = bm_r.loops.layers.uv.new("UVMap")
-    _add_boil_ring(bm_r, uv_r, 4.8, 30.0, 2.25, segs=96, rings=18, phase=0.2, x_stretch=1.32, y_stretch=0.92, swirl=0.65, chop=0.65)
-    _add_boil_ring(bm_r, uv_r, 3.2, 16.8, 3.20, segs=84, rings=16, phase=2.1, x_stretch=1.28, y_stretch=0.88, swirl=-0.75, chop=0.72)
+    _add_boil_ring(bm_r, uv_r, 4.8, 30.0, 1.45, segs=96, rings=18, phase=0.2, x_stretch=1.32, y_stretch=0.92, swirl=0.65, chop=0.58)
+    _add_boil_ring(bm_r, uv_r, 3.2, 16.8, 2.05, segs=84, rings=16, phase=2.1, x_stretch=1.28, y_stretch=0.88, swirl=-0.75, chop=0.64)
     collar = make_vfx_obj("VFX_Breach_Collar", bm_r, foam_mat, col, root, subsurf_levels=2)
 
     rings: list[Any] = []
-    for idx, (r0, r1, zp, ph) in enumerate(((7.6, 18.2, 1.65, 0.5), (11.8, 24.5, 1.50, 2.4), (15.2, 31.5, 1.75, 4.3))):
-        bm_rg = bmesh.new(); _add_boil_ring(bm_rg, bm_rg.loops.layers.uv.new("UVMap"), r0, r1, zp, segs=84, rings=16, phase=ph, x_stretch=1.38, y_stretch=0.96, swirl=0.38, chop=0.60)
+    for idx, (r0, r1, zp, ph) in enumerate(((7.6, 18.2, 1.05, 0.5), (11.8, 24.5, 0.95, 2.4), (15.2, 31.5, 1.15, 4.3))):
+        bm_rg = bmesh.new(); _add_boil_ring(bm_rg, bm_rg.loops.layers.uv.new("UVMap"), r0, r1, zp, segs=84, rings=16, phase=ph, x_stretch=1.38, y_stretch=0.96, swirl=0.38, chop=0.52)
         rings.append(make_vfx_obj(f"VFX_Breach_Ring_{idx}", bm_rg, foam_mat, col, root, subsurf_levels=2))
 
-    # Outward-leaning whitewater splash columns (strictly aft/flank of breach collar, clear of hull/sail!)
+    # Sleek outward-arcing foaming water spray plumes (feathered translucent, ZERO lumpy columns!)
     bm_col = bmesh.new(); uv_col = bm_col.loops.layers.uv.new("UVMap")
     for cx, cy, rb, rt, hh, ln, ph in (
-        ( 4.5, -9.2, 2.4, 6.2, 14.5, ( 3.2, -13.5), 0.3), ( 6.5, 8.2, 2.6, 6.6, 19.5, ( 3.8, 12.2), 1.7),
-        (-1.5, -8.8, 2.8, 6.8, 16.5, (-2.5, -13.8), 3.1), (-0.5, 8.0, 2.8, 7.0, 19.8, (-1.0, 12.4), 4.5),
-        (-7.5, -7.2, 2.8, 6.8, 18.5, (-7.8, -11.4), 5.9), (-9.5, 5.4, 3.0, 7.0, 18.2, (-9.2, 9.4), 7.2),
+        ( 4.5, -9.2, 1.5, 3.8, 13.8, ( 3.2, -13.5), 0.3), ( 6.5, 8.2, 1.6, 4.2, 18.5, ( 3.8, 12.2), 1.7),
+        (-1.5, -8.8, 1.8, 4.3, 15.8, (-2.5, -13.8), 3.1), (-0.5, 8.0, 1.8, 4.4, 18.8, (-1.0, 12.4), 4.5),
+        (-7.5, -7.2, 1.8, 4.3, 17.5, (-7.8, -11.4), 5.9), (-9.5, 5.4, 1.9, 4.4, 17.2, (-9.2, 9.4), 7.2),
     ):
         _add_ballistic_column(bm_col, uv_col, cx, cy, rb, rt, hh, ln, ph)
     columns = make_vfx_obj("VFX_Breach_Columns", bm_col, mats["breach_spray"], col, root, subsurf_levels=1)
@@ -238,10 +238,10 @@ def build_breach_plume(mats: dict[str, Any], col: Any, sub_root: Any = None) -> 
         _quad_grid(bm_s, uv_s, sgrid, nu, nv)
     sheets = make_vfx_obj("VFX_Breach_Sheets", bm_s, mats["breach_spray"], col, root, subsurf_levels=1)
 
-    # 1,800 fine flying foam droplets strictly confined to stern crown (x<=-4.5m) & stern-to-midship collar (z<=3.4m)
+    # 2,200 crisp fine velocity-stretched refractive sea-spray streaks (ZERO chunky snowballs!)
     bm_d = bmesh.new()
-    for k in range(1800):
-        if k < 1000:
+    for k in range(2200):
+        if k < 1200:
             az = math.radians(118.0 + 124.0 * _hash01(k * 13.7 + 0.4))
             v_s = 0.05 + 0.92 * _hash01(k * 7.9 + 1.3)
             rad = 7.5 + 21.0 * (v_s ** 1.04) + 3.2 * (_hash01(k * 3.3) - 0.5)
@@ -251,8 +251,8 @@ def build_breach_plume(mats: dict[str, Any], col: Any, sub_root: Any = None) -> 
             v_s = _hash01(k * 19.3 + 0.2)
             rad = 5.6 + 21.0 * (v_s ** 0.82)
             z = 0.22 + 2.85 * math.sin(math.pi * 0.85 * v_s) + 0.48 * _hash01(k * 29.1)
-        r_drop = 0.010 + 0.032 * (_hash01(k * 5.1) ** 2.2)
-        add_micro_bubble(bm_d, None, (rad * math.cos(az), rad * math.sin(az), z), r_drop, stretch=(2.4, 0.56, 0.72), az_rad=az, pitch_rad=-math.radians(42.0 - 68.0 * v_s))
+        r_drop = 0.008 + 0.022 * (_hash01(k * 5.1) ** 2.4)
+        add_micro_bubble(bm_d, None, (rad * math.cos(az), rad * math.sin(az), z), r_drop, stretch=(3.2, 0.48, 0.62), az_rad=az, pitch_rad=-math.radians(42.0 - 68.0 * v_s))
     droplets = make_vfx_obj("VFX_Breach_Droplets", bm_d, drop_mat, col, root)
     surf_extra = BRS.build_surf_billows_and_impact_trough(mats, col, root)
     cascade, runoff = BRS.build_organic_breach_cascade_and_drips(mats, col, sub_root) if sub_root is not None else (None, None)

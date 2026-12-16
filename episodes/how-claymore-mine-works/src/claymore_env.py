@@ -300,20 +300,28 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
         "clacker_key": _create_area(col, "Light_Clacker_GrazingKey", (-2.85, -0.85, 1.62), (-3.55, -0.10, 1.16), 24.0, (1.0, 0.91, 0.74), 0.60, 74.0, 0.48),
         "target_key": _create_area(col, "Light_Targets_SunKey", (3.20, -2.40, 2.75), (4.45, 0.00, 0.82), 155.0, (1.0, 0.91, 0.72), 2.20, 96.0, 0.36),
         "target_fill": _create_area(col, "Light_Targets_GoldBounce", (2.55, -2.95, 1.65), (4.45, 0.00, 0.78), 85.0, (1.0, 0.93, 0.80), 2.40, 114.0, 0.30),
+        "wire_sun_fill": _create_area(col, "Light_WireLane_SunFill", (-1.35, -1.75, 2.20), (-1.70, -0.15, 0.05), 115.0, (1.0, 0.93, 0.78), 2.10, 108.0, 0.62, 1.0),
+        "finale_gold_rim": _create_area(col, "Light_Finale_GoldenRim", (-4.85, 1.45, 2.35), (-3.58, 0.00, 1.18), 0.0, (1.0, 0.78, 0.44), 1.35, 76.0, 0.75, 1.0),
     }
-    for lname in ("hill_bounce", "canopy_bounce"):
-        if hasattr(lights[lname], "visible_glossy"): lights[lname].visible_glossy = False
-    _keyframe_energy(lights["front_key"], ((1, 18.0), (255, 18.0), (256, 24.0), (470, 24.0), (474, 9.0), (983, 9.0), (984, 0.0), (C.TOTAL_FRAMES, 0.0)), (255, 983))
+    for lname in ("hill_bounce", "canopy_bounce", "wire_sun_fill"):
+        if hasattr(lights[lname], "visible_glossy"): lights[lname].visible_glossy = (lname == "wire_sun_fill")
+    _keyframe_energy(lights["front_key"], ((1, 18.0), (255, 18.0), (256, 24.0), (470, 24.0), (474, 11.0), (983, 11.0), (984, 0.0), (C.TOTAL_FRAMES, 0.0)), (255, 983))
     lights["front_key"].hide_render = False; lights["front_key"].keyframe_insert("hide_render", frame=983)
     lights["front_key"].hide_render = True; lights["front_key"].keyframe_insert("hide_render", frame=984)
-    _keyframe_energy(lights["cutaway_fill"], ((1, 4.5), (470, 4.5), (474, 4.2), (983, 4.2), (984, 0.0), (C.TOTAL_FRAMES, 0.0)), (983,))
+    _keyframe_energy(lights["cutaway_fill"], ((1, 4.5), (470, 4.5), (474, 5.2), (983, 5.2), (984, 0.0), (C.TOTAL_FRAMES, 0.0)), (983,))
     lights["cutaway_fill"].hide_render = False; lights["cutaway_fill"].keyframe_insert("hide_render", frame=983)
     lights["cutaway_fill"].hide_render = True; lights["cutaway_fill"].keyframe_insert("hide_render", frame=984)
-    _keyframe_energy(lights["cutaway_spec"], ((1, 0.0), (470, 0.0), (474, 4.0), (930, 4.0), (936, 0.0), (C.TOTAL_FRAMES, 0.0)), (470, 936))
+    _keyframe_energy(lights["cutaway_spec"], ((1, 0.0), (470, 0.0), (474, 5.2), (928, 5.2), (936, 0.0), (C.TOTAL_FRAMES, 0.0)), (470, 936))
     for f, h in ((1, True), (473, True), (474, False), (934, False), (935, True)):
         lights["cutaway_spec"].hide_render = h; lights["cutaway_spec"].keyframe_insert("hide_render", frame=f)
+    _keyframe_energy(lights["wire_sun_fill"], ((1, 115.0), (278, 115.0), (284, 0.0), (C.TOTAL_FRAMES, 0.0)), (284,))
+    for f, h in ((1, False), (282, False), (284, True)):
+        lights["wire_sun_fill"].hide_render = h; lights["wire_sun_fill"].keyframe_insert("hide_render", frame=f)
     _keyframe_energy(lights["sky_rim"], ((1, 12.0), (984, 12.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)), (984,))
-    _keyframe_energy(lights["clacker_fill"], ((1, 14.0), (1244, 14.0), (1245, 28.0), (C.TOTAL_FRAMES, 28.0)), (1244,))
-    _keyframe_energy(lights["clacker_key"], ((1, 24.0), (1244, 24.0), (1245, 44.0), (C.TOTAL_FRAMES, 44.0)), (1244,))
+    _keyframe_energy(lights["clacker_fill"], ((1, 16.0), (1244, 16.0), (1245, 34.0), (C.TOTAL_FRAMES, 34.0)), (1244,))
+    _keyframe_energy(lights["clacker_key"], ((1, 26.0), (1244, 26.0), (1245, 52.0), (C.TOTAL_FRAMES, 52.0)), (1244,))
+    _keyframe_energy(lights["finale_gold_rim"], ((1, 0.0), (1244, 0.0), (1245, 165.0), (C.TOTAL_FRAMES, 165.0)), (1244,))
+    for f, h in ((1, True), (1244, True), (1245, False)):
+        lights["finale_gold_rim"].hide_render = h; lights["finale_gold_rim"].keyframe_insert("hide_render", frame=f)
     print(f"[Env] Mode C Pine Proving Ground ready: 4K HDRI + Sun + Sky/CanopyBounce + 128x128 floor + {sum(len(v) for v in props.values())} props + {len(lights)} lights", flush=True)
     return {"world": world, "terrain": terrain, "props": props, "lights": lights, "ground_z": C.GROUND_Z}

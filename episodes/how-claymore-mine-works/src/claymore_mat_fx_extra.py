@@ -45,58 +45,58 @@ def _build_fan_arc_mat() -> bpy.types.Material:
 
 
 def _build_preview_gold_tracer() -> bpy.types.Material:
-    """Rich AgX amber-gold supersonic pellet tracer glints for Beat-2 60-deg fan diagram (`0820`)."""
+    """Sleek glowing amber-gold kinetic blast-fan tracers for Beat-2 curved 60-deg diagram (`0820`)."""
     mat, nt, out = MV.new_mat("Mat_Claymore_Preview_GoldTracer")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     uv_y = sep.outputs["Y"]
-    tail = MV.math_n(nt, "POWER", MV.map_range(nt, uv_y, 0.08, 0.94, 0.0, 1.0, "SMOOTHSTEP"), v1=1.9, clamp=True)
-    head = MV.map_range(nt, uv_y, 0.78, 0.995, 0.0, 1.0, "SMOOTHSTEP")
-    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", tail, v1=0.58), head, clamp=True), MV._facing_core(nt, 0.44, 1.30), clamp=True)
-    col = MV.mix_n(nt, "RGBA", head, (1.0, 0.36, 0.010, 1.0), (1.0, 0.70, 0.06, 1.0))
-    MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, v1=5.6), out)
+    tail = MV.math_n(nt, "POWER", MV.map_range(nt, uv_y, 0.04, 0.94, 0.0, 1.0, "SMOOTHSTEP"), v1=1.6, clamp=True)
+    head = MV.map_range(nt, uv_y, 0.76, 0.995, 0.0, 1.0, "SMOOTHSTEP")
+    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", tail, v1=0.68), head, clamp=True), MV._facing_core(nt, 0.44, 1.25), clamp=True)
+    col = MV.mix_n(nt, "RGBA", head, (1.0, 0.38, 0.012, 1.0), (1.0, 0.78, 0.14, 1.0))
+    MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, v1=8.2), out)
     return mat
 
 
 def _build_wire_plasma_core() -> bpy.types.Material:
-    """Crisp electric cyan-white plasma core, directional chevrons & branching lightning micro-arcs."""
+    """Brilliant electric cyan-blue + white plasma core, concentric rings & branching lightning arcs."""
     mat, nt, out = MV.new_mat("Mat_Claymore_Wire_PlasmaCore")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     u = sep.outputs["X"]
-    ax_f = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, u, 0.0, 0.14, 0.15, 1.0, "SMOOTHSTEP"), MV.map_range(nt, u, 0.82, 1.0, 1.0, 0.15, "SMOOTHSTEP"), clamp=True)
+    ax_f = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, u, 0.0, 0.12, 0.25, 1.0, "SMOOTHSTEP"), MV.map_range(nt, u, 0.84, 1.0, 1.0, 0.25, "SMOOTHSTEP"), clamp=True)
     turb = MV.domain_warped_noise(nt, MV.obj_vec(nt, None, (12.0, 24.0, 24.0)), 9.0, 0.05, 30.0, detail=5.5, rough=0.62, dist=0.60)
-    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", ax_f, MV._facing_core(nt, 0.42, 1.45), clamp=True), MV.map_range(nt, turb, 0.18, 0.82, 0.65, 1.0, "SMOOTHSTEP"), clamp=True)
+    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", ax_f, MV._facing_core(nt, 0.42, 1.35), clamp=True), MV.map_range(nt, turb, 0.14, 0.82, 0.72, 1.0, "SMOOTHSTEP"), clamp=True)
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "Wire_Core_Strength", 24.0
-    col = MV.mix_n(nt, "RGBA", sig, (0.06, 0.78, 1.0, 1.0), (0.86, 0.98, 1.0, 1.0))
+    val.name, val.outputs[0].default_value = "Wire_Core_Strength", 30.0
+    col = MV.mix_n(nt, "RGBA", sig, (0.04, 0.74, 1.0, 1.0), (0.88, 0.98, 1.0, 1.0))
     MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
     return mat
 
 
 def _build_wire_plasma_halo() -> bpy.types.Material:
-    """Tight electric-blue/cyan outer plasma sheath hugging twin firing wire (ZERO pale cotton smear)."""
+    """Electric cyan-blue outer plasma aura hugging raised twin firing cable (vivid in golden daylight)."""
     mat, nt, out = MV.new_mat("Mat_Claymore_Wire_PlasmaHalo")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     u = sep.outputs["X"]
-    ax_f = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, u, 0.0, 0.22, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, u, 0.74, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    ax_f = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, u, 0.0, 0.20, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, u, 0.76, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
     turb = MV.domain_warped_noise(nt, MV.obj_vec(nt, None, (6.0, 16.0, 16.0)), 6.5, 0.10, 20.0, detail=5.5, rough=0.60, dist=0.80)
-    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", ax_f, MV._facing_core(nt, 0.48, 3.20), clamp=True), MV.map_range(nt, turb, 0.28, 0.82, 0.16, 1.0, "SMOOTHSTEP"), clamp=True)
+    sig = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", ax_f, MV._facing_core(nt, 0.46, 2.80), clamp=True), MV.map_range(nt, turb, 0.24, 0.82, 0.22, 1.0, "SMOOTHSTEP"), clamp=True)
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "Wire_Halo_Strength", 6.2
-    col = MV.mix_n(nt, "RGBA", turb, (0.01, 0.42, 1.0, 1.0), (0.18, 0.84, 1.0, 1.0))
+    val.name, val.outputs[0].default_value = "Wire_Halo_Strength", 10.5
+    col = MV.mix_n(nt, "RGBA", turb, (0.01, 0.46, 1.0, 1.0), (0.20, 0.88, 1.0, 1.0))
     MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
     return mat
 
 
 def _build_wire_gold_arc() -> bpy.types.Material:
-    """Crackling hot gold/amber corona micro-arcs & energy chevron highlights snapping off copper firing wire."""
+    """Crackling white-gold lightning arcs & concentric current ring highlights racing down copper cable."""
     mat, nt, out = MV.new_mat("Mat_Claymore_Wire_GoldArc")
     turb = MV.domain_warped_noise(nt, MV.obj_vec(nt, None, (14.0, 22.0, 22.0)), 8.0, 0.06, 24.0, detail=5.0, rough=0.60, dist=0.60)
-    sig = MV.math_n(nt, "MULTIPLY", MV._facing_core(nt, 0.44, 1.35), MV.map_range(nt, turb, 0.16, 0.84, 0.62, 1.0, "SMOOTHSTEP"), clamp=True)
-    col = MV.mix_n(nt, "RGBA", sig, (1.0, 0.44, 0.02, 1.0), (1.0, 0.78, 0.14, 1.0))
-    MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, v1=18.5), out)
+    sig = MV.math_n(nt, "MULTIPLY", MV._facing_core(nt, 0.44, 1.28), MV.map_range(nt, turb, 0.14, 0.84, 0.68, 1.0, "SMOOTHSTEP"), clamp=True)
+    col = MV.mix_n(nt, "RGBA", sig, (1.0, 0.56, 0.06, 1.0), (1.0, 0.90, 0.42, 1.0))
+    MV._add_em_bypass(nt, col, MV.math_n(nt, "MULTIPLY", sig, v1=24.0), out)
     return mat
 
 

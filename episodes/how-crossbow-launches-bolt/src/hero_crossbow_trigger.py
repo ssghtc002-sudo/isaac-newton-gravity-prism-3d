@@ -107,7 +107,7 @@ def _build_sear_lever(col: Any, mats: dict[str, Any], parent: Any) -> Any:
         highlight_pred=lambda c: (c.x > 0.0185 and c.z > 0.0035) or (c.x < -0.020 and c.z < -0.0035),
     )
     _add_axle_boss(bm, 0.0062, 0.0052, mat_idx=0)
-    return _make_mesh(col, "Crossbow_Sear_Lever", bm, [mats["cnc_cutaway_bevel"], mats["contact_amber_highlight"]], parent, loc=P_SEAR, smooth=False)
+    return _make_mesh(col, "Crossbow_Sear_Lever", bm, [mats["sear_lever_steel"], mats["contact_amber_highlight"]], parent, loc=P_SEAR, smooth=False)
 
 
 def _build_trigger_blade(col: Any, mats: dict[str, Any], parent: Any) -> Any:

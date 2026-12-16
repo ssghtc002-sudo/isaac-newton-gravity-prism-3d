@@ -103,24 +103,24 @@ def build_spark_burst(
     col: Any, prefix: str, origin: VEC3, f_hit: int, mats: dict[str, Any],
     el_range: tuple[float, float], az_range: tuple[float, float], dur_boost: int = 0, flash_hold: int = 8, flash_scale: float = 1.0,
 ) -> list[Any]:
-    """Tight directional needle-thin ricochet sparks originating strictly at exact contact point."""
+    """Tight directional needle-thin blazing ricochet sparks originating strictly at exact ceramic/visor impact point."""
     sparks, (el_lo, el_hi), (az_lo, az_hi) = [], el_range, az_range
-    for i in range(40):
-        bm, is_micro = bmesh.new(), i >= 26
-        length = (0.014 + ((i * 5) % 6) * 0.004) if is_micro else (0.032 + ((i * 7) % 11) * 0.014)
-        rad1 = (0.00048 + ((i * 3) % 4) * 0.00018) if is_micro else (0.00055 + ((i * 5) % 5) * 0.00020)
+    for i in range(52):
+        bm, is_micro = bmesh.new(), i >= 34
+        length = (0.016 + ((i * 5) % 6) * 0.005) if is_micro else (0.038 + ((i * 7) % 11) * 0.016)
+        rad1 = (0.00055 + ((i * 3) % 4) * 0.00020) if is_micro else (0.00068 + ((i * 5) % 5) * 0.00022)
         bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=rad1, radius2=rad1 * 0.10, depth=length, matrix=Matrix.Rotation(math.radians(90.0), 4, "Y"))
         sp = mesh_from_bm(col, f"{prefix}_{i:02d}", bm, [mats["spark_amber"]], shadow=False)
-        az, el = math.radians(C.lerp(az_lo, az_hi, ((i * 17) % 29) / 28.0)), math.radians(C.lerp(el_lo, el_hi, ((i * 11) % 19) / 18.0))
+        az, el = math.radians(C.lerp(az_lo, az_hi, ((i * 17) % 37) / 36.0)), math.radians(C.lerp(el_lo, el_hi, ((i * 11) % 23) / 22.0))
         vdir = Vector((math.cos(el) * math.cos(az), math.cos(el) * math.sin(az), math.sin(el))).normalized()
-        rot, spd = vdir.to_track_quat("X", "Z").to_euler("XYZ"), (0.05 + (i % 5) * 0.025) if is_micro else (0.34 + (i % 6) * 0.14)
-        dur = (12 + dur_boost + (i % 4) * 3) if is_micro else (20 + dur_boost + (i % 5) * 5)
+        rot, spd = vdir.to_track_quat("X", "Z").to_euler("XYZ"), (0.06 + (i % 5) * 0.028) if is_micro else (0.38 + (i % 6) * 0.15)
+        dur = (14 + dur_boost + (i % 4) * 3) if is_micro else (22 + dur_boost + (i % 5) * 5)
         for dt in (0, 2, 7, 15, dur):
             f, u = f_hit + dt, min(1.0, dt / float(dur))
             sp.location = Vector(origin) + vdir * (spd * (u ** 0.72)) + Vector((0.0, 0.0, (-0.07 if is_micro else -0.24) * u * u))
             sp.rotation_euler = rot
-            sc = max(0.04, 1.0 - 0.86 * u)
-            sp.scale = (sc * (1.35 if is_micro else 1.75), sc, sc)
+            sc = max(0.04, 1.0 - 0.84 * u)
+            sp.scale = (sc * (1.40 if is_micro else 1.85), sc, sc)
             for prop in ("location", "rotation_euler", "scale"):
                 sp.keyframe_insert(prop, frame=f)
         SA.keyframe_visibility(sp, [(f_hit, f_hit + dur)], total_frames=C.TOTAL_FRAMES)

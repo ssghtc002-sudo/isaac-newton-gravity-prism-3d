@@ -29,12 +29,12 @@ def build_vent_valve_metal(r_sub: Any = None) -> bpy.types.Material:
     nt.links.new(MV.map_range(nt, fine, 0.20, 0.82, 0.19, 0.29), bsdf.inputs["Roughness"])
     MV.add_bump(nt, MV.mix_n(nt, "FLOAT", 0.40, 0.5, 0.5, a_sock=grain, b_sock=fine), bsdf, 0.24, 0.0014)
     MV.set_bsdf(bsdf, ((("Metallic",), 0.85), (("Specular IOR Level",), 0.52), (("Anisotropic",), 0.48), (("Coat Weight",), 0.18), (("Coat Roughness",), 0.14)))
-    # Crisp glowing warm-gold Fresnel/rim accent ONLY on edges during active vent beats (0.0 on locked 0280/0940!)
+    # Vivid glowing warm-gold Fresnel/rim accent on edges during active vent opening/slam beats
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.34
-    rim_pow = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.6, clamp=True)
-    act = _key_val(nt, "VentMetal_RimGlow", ((1, 0.0), (470, 0.0), (484, 2.5), (780, 2.5), (795, 0.0), (1535, 0.0), (1548, 2.3), (1620, 2.3), (1635, 0.0), (1980, 0.0)))
-    bsdf.inputs["Emission Color"].default_value = (1.0, 0.62, 0.08, 1.0)
+    lw.inputs["Blend"].default_value = 0.36
+    rim_pow = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.0, clamp=True)
+    act = _key_val(nt, "VentMetal_RimGlow", ((1, 0.0), (470, 0.0), (484, 4.4), (780, 4.4), (795, 0.0), (1535, 0.0), (1548, 3.8), (1625, 3.8), (1640, 0.0), (1980, 0.0)))
+    bsdf.inputs["Emission Color"].default_value = (1.0, 0.68, 0.10, 1.0)
     nt.links.new(MV.math_n(nt, "MULTIPLY", rim_pow, act), bsdf.inputs["Emission Strength"])
     return mat
 
@@ -44,44 +44,44 @@ def build_deck_vent_grate(r_sub: Any = None) -> bpy.types.Material:
     mat, nt, bsdf, _ = MV.new_mat("Mat_Sub_DeckVentGrate", principled=True)
     vec = MV.obj_vec(nt, r_sub, (1.2, 1.2, 1.2))
     n_wear = MV.domain_warp_noise(nt, vec, 1.5, 0.25, 7.0, detail=7.0, rough=0.64)
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n_wear, 0.22, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.032, 0.042, 0.056, 1.0), (0.085, 0.105, 0.128, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, n_wear, 0.20, 0.82, 0.28, 0.44), bsdf.inputs["Roughness"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, n_wear, 0.22, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.048, 0.062, 0.082, 1.0), (0.125, 0.150, 0.180, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, n_wear, 0.20, 0.82, 0.26, 0.42), bsdf.inputs["Roughness"])
     MV.add_bump(nt, n_wear, bsdf, 0.26, 0.0018)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.82), (("Specular IOR Level",), 0.46), (("Anisotropic",), 0.36), (("Coat Weight",), 0.32), (("Coat Roughness",), 0.10)))
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.84), (("Specular IOR Level",), 0.48), (("Anisotropic",), 0.36), (("Coat Weight",), 0.32), (("Coat Roughness",), 0.10)))
     return mat
 
 
 def build_deck_vent_cavity() -> bpy.types.Material:
     """Deep light-absorbing dark cavity interior behind dorsal deck vent louvers."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_Sub_DeckVentCavity", principled=True)
-    MV.set_bsdf(bsdf, ((("Base Color",), (0.002, 0.003, 0.005, 1.0)), (("Roughness",), 0.95), (("Specular IOR Level",), 0.02), (("Metallic",), 0.0)))
+    MV.set_bsdf(bsdf, ((("Base Color",), (0.003, 0.005, 0.008, 1.0)), (("Roughness",), 0.95), (("Specular IOR Level",), 0.02), (("Metallic",), 0.0)))
     return mat
 
 
 def build_vent_air_wisp() -> bpy.types.Material:
-    """Subtle translucent escaping air-mist wisps curling upward out of dorsal deck vent grates on f=0540."""
+    """Fine translucent escaping air-mist wisps curling upward out of dorsal deck vent grates on f=0540."""
     mat, nt, bsdf, out = MV.new_mat("Mat_VFX_VentAirWisp", principled=True)
     vec = MV.obj_vec(nt, None, (1.4, 1.4, 0.72))
     wisp = MV.domain_warp_noise(nt, vec, 1.2, 0.52, 4.6, detail=8.5, rough=0.68)
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wisp, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.82, 0.90, 0.96, 1.0), (0.98, 0.99, 1.0, 1.0)), bsdf.inputs["Base Color"])
-    MV.set_bsdf(bsdf, ((("Roughness",), 0.55), (("Specular IOR Level",), 0.15), (("Emission Color",), (0.90, 0.95, 1.0, 1.0)), (("Emission Strength",), 0.12)))
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, wisp, 0.25, 0.80, 0.0, 1.0, "SMOOTHSTEP"), (0.76, 0.92, 1.0, 1.0), (0.98, 0.995, 1.0, 1.0)), bsdf.inputs["Base Color"])
+    MV.set_bsdf(bsdf, ((("Roughness",), 0.28), (("Specular IOR Level",), 0.35), (("Coat Weight",), 0.42), (("Emission Color",), (0.86, 0.96, 1.0, 1.0)), (("Emission Strength",), 0.18)))
     env = MV._uv_envelope(nt, wisp, four_side=True)
-    alpha = MV.math_n(nt, "MULTIPLY", env, MV.map_range(nt, wisp, 0.38, 0.78, 0.0, 0.34, "SMOOTHSTEP"), clamp=True)
+    alpha = MV.math_n(nt, "MULTIPLY", env, MV.map_range(nt, wisp, 0.40, 0.80, 0.0, 0.30, "SMOOTHSTEP"), clamp=True)
     MV.mix_transparent(nt, alpha, bsdf.outputs["BSDF"], out)
     return mat
 
 
 def build_hl_vent_rim() -> bpy.types.Material:
-    """Crisp warm-gold Fresnel rim accent ONLY on vent valve collar edges (Emission 1.8-3.0, zero flat matte yellow)."""
+    """Vivid warm amber-gold Fresnel rim accent on vent valve collar edges (Emission 3.0-5.0, unmistakable pop)."""
     mat, nt, out = MV.new_mat("Mat_VFX_HL_VentRim")
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.38
-    rim = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=2.2, clamp=True)
-    pulse = MV._pulse_value(nt, "Mat_VFX_HL_VentRim_Pulse", ((475, 785, 1.8), (1540, 1620, 1.8)))
+    lw.inputs["Blend"].default_value = 0.42
+    rim = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=1.7, clamp=True)
+    pulse = MV._pulse_value(nt, "Mat_VFX_HL_VentRim_Pulse", ((475, 785, 1.8), (1540, 1625, 1.8)))
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (1.0, 0.64, 0.10, 1.0)
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, rim, 0.08, 0.85, 1.8, 2.9, "SMOOTHSTEP"), pulse), em.inputs["Strength"])
-    alpha = MV.map_range(nt, rim, 0.10, 0.82, 0.04, 0.78, "SMOOTHSTEP")
+    em.inputs["Color"].default_value = (1.0, 0.68, 0.10, 1.0)
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.map_range(nt, rim, 0.06, 0.84, 3.0, 5.0, "SMOOTHSTEP"), pulse), em.inputs["Strength"])
+    alpha = MV.map_range(nt, rim, 0.06, 0.80, 0.24, 0.90, "SMOOTHSTEP")
     MV.mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
@@ -92,79 +92,80 @@ def build_hl_arrow_air_out() -> bpy.types.Material:
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     v_s = sep.outputs["Y"]
-    v_fade = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, v_s, 0.02, 0.28, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, v_s, 0.96, 1.0, 1.0, 0.65, "SMOOTHSTEP"), clamp=True)
+    v_fade = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, v_s, 0.02, 0.26, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, v_s, 0.96, 1.0, 1.0, 0.72, "SMOOTHSTEP"), clamp=True)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
-    lw.inputs["Blend"].default_value = 0.38
+    lw.inputs["Blend"].default_value = 0.40
     rim = MV.map_range(nt, lw.outputs["Facing"], 0.10, 0.88, 0.0, 1.0, "SMOOTHSTEP")
-    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, v_s, 0.15, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.44, 0.02, 1.0), (1.0, 0.76, 0.14, 1.0))
+    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, v_s, 0.15, 0.88, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.50, 0.04, 1.0), (1.0, 0.82, 0.20, 1.0))
     pulse = MV._pulse_value(nt, "Mat_VFX_HL_ArrowAirOut_Pulse", ((490, 788, 1.8),))
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(MV.mix_n(nt, "RGBA", rim, (1.0, 0.56, 0.06, 1.0), (1.0, 0.90, 0.44, 1.0), a_sock=col), em.inputs["Color"])
-    em_s = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, v_s, 0.08, 0.92, 1.5, 2.7, "SMOOTHSTEP"), pulse)
-    nt.links.new(MV.math_n(nt, "MULTIPLY", em_s, MV.map_range(nt, rim, 0.0, 1.0, 0.85, 1.35)), em.inputs["Strength"])
-    alpha = MV.math_n(nt, "MULTIPLY", v_fade, MV.map_range(nt, rim, 0.0, 1.0, 0.56, 0.88, "SMOOTHSTEP"), clamp=True)
+    nt.links.new(MV.mix_n(nt, "RGBA", rim, (1.0, 0.62, 0.08, 1.0), (1.0, 0.94, 0.56, 1.0), a_sock=col), em.inputs["Color"])
+    em_s = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, v_s, 0.08, 0.92, 2.2, 3.8, "SMOOTHSTEP"), pulse)
+    nt.links.new(MV.math_n(nt, "MULTIPLY", em_s, MV.map_range(nt, rim, 0.0, 1.0, 0.90, 1.40)), em.inputs["Strength"])
+    alpha = MV.math_n(nt, "MULTIPLY", v_fade, MV.map_range(nt, rim, 0.0, 1.0, 0.62, 0.92, "SMOOTHSTEP"), clamp=True)
     MV.mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
 
 def build_hp_air_mist_jet() -> bpy.types.Material:
-    """Crisp high-velocity pressurized aerated white/warm-amber-lit mist jet for f=1680 (ZERO stiff tan funnels!)."""
+    """Feathered translucent cyan-white high-pressure air stream jet (alpha <= 0.34, ZERO opaque white columns!)."""
     mat, nt, bsdf, out = MV.new_mat("Mat_VFX_HPAirBlast", principled=True)
     oi = nt.nodes.new("ShaderNodeObjectInfo")
     seed_off = MV.vmath(nt, "SCALE", MV.vmath(nt, "ADD", oi.outputs["Location"], vec1=(13.7, 7.3, 19.1)), scale=0.35)
-    vec = MV.vmath(nt, "ADD", MV.obj_vec(nt, None, (1.6, 1.6, 0.34)), seed_off)
-    streak = MV.domain_warp_noise(nt, vec, 1.25, 0.58, 4.4, detail=9.5, rough=0.72)
-    fine = MV.noise(nt, vec, 18.0, detail=7.5, rough=0.68).outputs["Fac"]
-    mist = MV.mix_n(nt, "FLOAT", 0.34, 0.5, 0.5, a_sock=streak, b_sock=fine)
-    # Bright aerated white core with subtle warm-amber rim catch from brass flasks/lamps
+    vec = MV.vmath(nt, "ADD", MV.obj_vec(nt, None, (1.8, 1.8, 0.36)), seed_off)
+    streak = MV.domain_warp_noise(nt, vec, 1.35, 0.60, 4.8, detail=9.5, rough=0.72)
+    fine = MV.noise(nt, vec, 22.0, detail=7.5, rough=0.68).outputs["Fac"]
+    mist = MV.mix_n(nt, "FLOAT", 0.36, 0.5, 0.5, a_sock=streak, b_sock=fine)
     lw = nt.nodes.new("ShaderNodeLayerWeight")
     lw.inputs["Blend"].default_value = 0.34
-    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, lw.outputs["Facing"], 0.15, 0.85, 0.0, 1.0, "SMOOTHSTEP"), (0.94, 0.97, 1.0, 1.0), (1.0, 0.86, 0.62, 1.0))
+    col = MV.mix_n(nt, "RGBA", MV.map_range(nt, mist, 0.25, 0.78, 0.0, 1.0, "SMOOTHSTEP"), (0.48, 0.92, 1.0, 1.0), (0.98, 1.0, 1.0, 1.0))
     nt.links.new(col, bsdf.inputs["Base Color"])
-    MV.add_bump(nt, mist, bsdf, 0.65, 0.04)
-    MV.set_bsdf(bsdf, ((("Roughness",), 0.34), (("Specular IOR Level",), 0.32), (("Coat Weight",), 0.15), (("Emission Color",), (0.98, 0.94, 0.86, 1.0))))
-    nt.links.new(MV.map_range(nt, mist, 0.32, 0.84, 0.45, 1.35, "SMOOTHSTEP"), bsdf.inputs["Emission Strength"])
-    core = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=1.45, clamp=True)
-    raw_a = MV.math_n(nt, "MULTIPLY", core, MV.map_range(nt, mist, 0.28, 0.76, 0.08, 0.84, "SMOOTHSTEP"), clamp=True)
+    MV.add_bump(nt, mist, bsdf, 0.55, 0.032)
+    MV.set_bsdf(bsdf, ((("Roughness",), 0.16), (("Specular IOR Level",), 0.58), (("Coat Weight",), 0.62), (("Emission Color",), (0.68, 0.96, 1.0, 1.0))))
+    nt.links.new(MV.map_range(nt, mist, 0.30, 0.84, 0.85, 2.25, "SMOOTHSTEP"), bsdf.inputs["Emission Strength"])
+    core = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), v1=2.25, clamp=True)
+    raw_a = MV.math_n(nt, "MULTIPLY", core, MV.map_range(nt, mist, 0.38, 0.80, 0.0, 0.34, "SMOOTHSTEP"), clamp=True)
     MV.mix_transparent(nt, MV.math_n(nt, "MULTIPLY", raw_a, MV._uv_envelope(nt, streak, four_side=False), clamp=True), bsdf.outputs["BSDF"], out)
     return mat
 
 
 def build_blow_water_churn() -> bpy.types.Material:
-    """Violent frothy aerated whitewater churn crest riding top of dark-teal ballast water on f=1680."""
+    """Translucent aerated cyan-white frothy churn crest riding top of ballast seawater on f=1680."""
     mat, nt, bsdf, out = MV.new_mat("Mat_VFX_BlowWaterChurn", principled=True)
     vec = MV.obj_vec(nt, None, (0.95, 1.45, 1.20))
     billow = MV.domain_warp_noise(nt, vec, 1.4, 0.62, 5.2, detail=10.5, rough=0.76)
-    bubbles = MV.noise(nt, vec, 26.0, detail=8.5, rough=0.72).outputs["Fac"]
-    froth = MV.mix_n(nt, "FLOAT", 0.38, 0.5, 0.5, a_sock=billow, b_sock=bubbles)
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, froth, 0.28, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (0.04, 0.24, 0.34, 1.0), (0.96, 0.99, 1.0, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, froth, 0.24, 0.76, 0.14, 0.48), bsdf.inputs["Roughness"])
-    MV.add_bump(nt, froth, bsdf, 0.95, 0.075)
-    MV.set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.36), (("Coat Weight",), 0.28), (("Coat Roughness",), 0.10), (("Emission Color",), (0.86, 0.96, 1.0, 1.0)), (("Emission Strength",), 0.14)))
-    alpha = MV.map_range(nt, froth, 0.32, 0.68, 0.16, 0.94, "SMOOTHSTEP")
+    bubbles = MV.noise(nt, vec, 28.0, detail=8.5, rough=0.72).outputs["Fac"]
+    froth = MV.mix_n(nt, "FLOAT", 0.40, 0.5, 0.5, a_sock=billow, b_sock=bubbles)
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, froth, 0.28, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (0.06, 0.44, 0.62, 1.0), (0.94, 0.99, 1.0, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, froth, 0.24, 0.76, 0.10, 0.32), bsdf.inputs["Roughness"])
+    MV.add_bump(nt, froth, bsdf, 0.85, 0.060)
+    MV.set_bsdf(bsdf, ((("IOR",), 1.333), (("Specular IOR Level",), 0.58), (("Coat Weight",), 0.65), (("Coat Roughness",), 0.06), (("Emission Color",), (0.58, 0.95, 1.0, 1.0)), (("Emission Strength",), 0.38)))
+    alpha = MV.map_range(nt, froth, 0.36, 0.74, 0.06, 0.54, "SMOOTHSTEP")
     MV.mix_transparent(nt, alpha, bsdf.outputs["BSDF"], out)
     return mat
 
 
 def build_breach_water_droplet() -> bpy.types.Material:
-    """Sunlit aerated sea-spray droplets & keel runoff mist streaks for f>=1848 (crisp sparkling water-foam balance)."""
+    """Photoreal refractive/glossy sparkling ocean spray droplets & keel mist streaks (ZERO opaque white snowballs!)."""
     mat, nt, bsdf, out = MV.new_mat("Mat_VFX_BreachWaterDroplet", principled=True)
     MV.set_bsdf(
         bsdf,
         (
-            (("Base Color",), (0.95, 0.985, 1.0, 1.0)),
-            (("Roughness",), 0.14),
+            (("Base Color",), (0.88, 0.97, 1.0, 1.0)),
+            (("Roughness",), 0.03),
             (("IOR",), 1.333),
-            (("Transmission Weight", "Transmission"), 0.52),
-            (("Specular IOR Level",), 0.70),
-            (("Coat Weight",), 0.72),
-            (("Coat Roughness",), 0.04),
+            (("Transmission Weight", "Transmission"), 0.86),
+            (("Specular IOR Level",), 0.88),
+            (("Coat Weight",), 0.92),
+            (("Coat Roughness",), 0.02),
             (("Subsurface Weight",), 0.0),
-            (("Emission Color",), (0.92, 0.97, 1.0, 1.0)),
-            (("Emission Strength",), 0.12),
+            (("Emission Color",), (0.86, 0.97, 1.0, 1.0)),
+            (("Emission Strength",), 0.22),
         ),
     )
-    MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.44
+    alpha = MV.map_range(nt, lw.outputs["Facing"], 0.06, 0.85, 0.24, 0.82, "SMOOTHSTEP")
+    MV.mix_transparent(nt, alpha, bsdf.outputs["BSDF"], out)
     return mat
 
 
@@ -176,13 +177,11 @@ def inject_pressure_hull_weathering(mat: bpy.types.Material, r_sub: Any = None) 
         return
     vec = MV.obj_vec(nt, r_sub, (0.35, 0.35, 0.35))
     grime = MV.domain_warp_noise(nt, vec, 0.85, 0.42, 3.2, detail=8.0, rough=0.68)
-    # Noise-masked circumferential weld seams (obeying AGENTS.md: NEVER uniform pale bands!)
     wav = nt.nodes.new("ShaderNodeTexWave")
     wav.wave_type, wav.bands_direction, wav.wave_profile = "BANDS", "X", "SAW"
     wav.inputs["Scale"].default_value, wav.inputs["Distortion"].default_value = 0.85, 1.4
     nt.links.new(vec, wav.inputs["Vector"])
     seam_mask = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, wav.outputs["Fac"], 0.90, 0.985, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, grime, 0.32, 0.78, 0.15, 1.0, "SMOOTHSTEP"), clamp=True)
-    # Push final roughness firmly into 0.38..0.50 matte-satin weathered steel range (kills mirror band!)
     r_grime = MV.map_range(nt, grime, 0.18, 0.84, 0.38, 0.48, "SMOOTHSTEP")
     r_final = MV.math_n(nt, "ADD", r_grime, MV.math_n(nt, "MULTIPLY", seam_mask, v1=0.08), clamp=True)
     if bsdf.inputs["Roughness"].is_linked:
@@ -194,31 +193,32 @@ def inject_pressure_hull_weathering(mat: bpy.types.Material, r_sub: Any = None) 
 
 
 def inject_hull_caustics(mat: bpy.types.Material, r_sub: Any) -> None:
+    """Dancing sunlit marine-cyan underwater caustics wrapping the submarine hull, sail & dive planes across all subsea frames."""
     nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None: return
     tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
     if r_sub is not None: tc.object = r_sub
-    mp.inputs["Scale"].default_value = (0.22, 0.22, 0.22)
-    for cf, loc in ((1, (0.0, 0.0, 0.0)), (1040, (0.0, 0.0, 0.0)), (1560, (3.2, 2.4, 0.6)), (1980, (4.0, 3.0, 0.8))):
+    mp.inputs["Scale"].default_value = (0.24, 0.24, 0.24)
+    for cf, loc in ((1, (0.0, 0.0, 0.0)), (860, (0.0, 0.0, 0.0)), (1420, (3.2, 2.4, 0.6)), (1756, (5.2, 3.8, 1.0)), (1980, (5.8, 4.2, 1.2))):
         mp.inputs["Location"].default_value = loc; mp.inputs["Location"].keyframe_insert("default_value", frame=cf)
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    filaments = MV.map_range(nt, MV.domain_warp_noise(nt, mp.outputs["Vector"], 1.1, 0.55, 2.6, detail=5.0, rough=0.58), 0.62, 0.84, 0.0, 1.0, "SMOOTHSTEP")
+    filaments = MV.map_range(nt, MV.domain_warp_noise(nt, mp.outputs["Vector"], 1.15, 0.58, 2.8, detail=5.5, rough=0.58), 0.56, 0.82, 0.0, 1.0, "SMOOTHSTEP")
     geom, sep_n = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
-    top_mask = MV.map_range(nt, sep_n.outputs["Z"], 0.14, 0.72, 0.0, 1.0, "SMOOTHSTEP")
-    n_fac = _key_val(nt, "Subsea_Caustic_Fac", ((1, 0.0), (850, 0.0), (920, 0.95), (1380, 1.0), (1500, 0.72), (1580, 0.0), (1980, 0.0)))
-    bsdf.inputs["Emission Color"].default_value = (0.30, 0.80, 0.98, 1.0)
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", filaments, top_mask), MV.math_n(nt, "MULTIPLY", n_fac, v1=0.52)), bsdf.inputs["Emission Strength"])
+    top_mask = MV.map_range(nt, sep_n.outputs["Z"], -0.12, 0.60, 0.0, 1.0, "SMOOTHSTEP")
+    n_fac = _key_val(nt, "Subsea_Caustic_Fac", ((1, 0.0), (840, 0.0), (910, 1.0), (1380, 1.0), (1680, 0.82), (1756, 0.72), (1760, 0.0), (1980, 0.0)))
+    bsdf.inputs["Emission Color"].default_value = (0.28, 0.88, 1.0, 1.0)
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", filaments, top_mask), MV.math_n(nt, "MULTIPLY", n_fac, v1=0.92)), bsdf.inputs["Emission Strength"])
 
 
 def inject_flask_rim_glow(mat: bpy.types.Material) -> None:
-    """Tight cylindrical Fresnel edge-glow (`Layer Weight -> Facing^3.5`) directly on brass flasks during air blow."""
+    """Bright pulsing cyan-white high-pressure energy glow on all 8 compressed-air flasks during emergency blow."""
     nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf is None: return
-    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.36
-    rim_pow = MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=3.5, clamp=True)
-    n_act = _key_val(nt, "Flask_RimGlow_Active", ((1, 0.0), (1536, 0.0), (1552, 4.6), (1653, 6.2), (1680, 6.8), (1736, 5.4), (1754, 0.0), (1980, 0.0)))
-    bsdf.inputs["Emission Color"].default_value = (1.0, 0.54, 0.04, 1.0)
+    lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.44
+    rim_pow = MV.math_n(nt, "ADD", v0=0.22, s1=MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=1.7, clamp=True), clamp=True)
+    n_act = _key_val(nt, "Flask_RimGlow_Active", ((1, 0.0), (1536, 0.0), (1552, 6.2), (1653, 8.8), (1680, 9.6), (1736, 7.2), (1754, 0.0), (1980, 0.0)))
+    bsdf.inputs["Emission Color"].default_value = (0.44, 0.94, 1.0, 1.0)
     nt.links.new(MV.math_n(nt, "MULTIPLY", rim_pow, n_act), bsdf.inputs["Emission Strength"])
 
 

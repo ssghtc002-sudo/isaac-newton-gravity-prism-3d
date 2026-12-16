@@ -214,16 +214,18 @@ def _build_boron_ceramic() -> bpy.types.Material:
 
 
 def _build_ceramic_crack() -> bpy.types.Material:
-    """Dark fractured charcoal ceramic with focused molten-amber hairline spiderweb glow (ZERO white starburst bloom!)."""
+    """Dark fractured charcoal ceramic with animated molten-amber spiderweb glow for Beat 2B strike highlight."""
     mat, nt, bsdf, _ = new_mat("Mat_EOD_Ceramic_Crack", principled=True)
     raw = obj_vec(nt, None)
     d_c = vmath(nt, "LENGTH", vmath(nt, "SUBTRACT", raw, vec1=(0.024, -0.010, -0.006)))
-    hot = map_range(nt, d_c, 0.014, 0.068, 1.0, 0.08, "SMOOTHSTEP")
+    hot = map_range(nt, d_c, 0.012, 0.070, 1.0, 0.10, "SMOOTHSTEP")
     grit = noise(nt, obj_vec(nt, None, (95.0, 95.0, 95.0)), 8.0, detail=6.0, rough=0.72).outputs["Fac"]
+    gv = nt.nodes.new("ShaderNodeValue")
+    gv.name, gv.outputs[0].default_value = "Ceramic_Crack_Glow", 5.2
     nt.links.new(mix_n(nt, "RGBA", grit, (0.006, 0.006, 0.006, 1.0), (0.022, 0.020, 0.018, 1.0)), bsdf.inputs["Base Color"])
     nt.links.new(mix_n(nt, "RGBA", hot, AMBER_DEEP, AMBER_GOLD), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", hot, v1=4.4), bsdf.inputs["Emission Strength"])
-    set_bsdf(bsdf, ((("Roughness",), 0.78), (("Metallic",), 0.04), (("Specular IOR Level", "Specular"), 0.16)))
+    nt.links.new(math_n(nt, "MULTIPLY", hot, gv.outputs[0]), bsdf.inputs["Emission Strength"])
+    set_bsdf(bsdf, ((("Roughness",), 0.76), (("Metallic",), 0.04), (("Specular IOR Level", "Specular"), 0.18)))
     return mat
 
 
@@ -278,19 +280,19 @@ def _build_pad_scorch() -> bpy.types.Material:
 
 
 def build_visor_polycarbonate() -> bpy.types.Material:
-    """LOCKED TIR-proof dark-tinted polycarbonate exterior reflection + directional Beat 4 blast soot on brow/rim."""
+    """Sleek TIR-proof dark-tinted ballistic polycarbonate shield with crisp HDRI Fresnel & directional Beat 4 soot."""
     mat, nt, out = new_mat("Mat_EOD_Visor_Polycarbonate")
     vec = obj_vec(nt, None, (9.0, 9.0, 9.0))
-    scuff = map_range(nt, noise(nt, vec, 120.0, detail=5.0, rough=0.56).outputs["Fac"], 0.20, 0.85, 0.018, 0.042)
+    scuff = map_range(nt, noise(nt, vec, 120.0, detail=5.0, rough=0.56).outputs["Fac"], 0.20, 0.85, 0.012, 0.034)
     tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    tr.inputs["Color"].default_value = (0.20, 0.26, 0.29, 1.0)
+    tr.inputs["Color"].default_value = (0.09, 0.13, 0.16, 1.0)
     gl = nt.nodes.new("ShaderNodeBsdfGlossy")
-    gl.inputs["Color"].default_value = (0.88, 0.94, 0.98, 1.0)
+    gl.inputs["Color"].default_value = (0.90, 0.95, 1.00, 1.0)
     nt.links.new(scuff, gl.inputs["Roughness"])
     fr = nt.nodes.new("ShaderNodeFresnel")
-    fr.inputs["IOR"].default_value = 1.54
+    fr.inputs["IOR"].default_value = 1.58
     mx_glass = nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(map_range(nt, fr.outputs["Fac"], 0.0, 1.0, 0.14, 0.76, "SMOOTHSTEP"), mx_glass.inputs["Fac"])
+    nt.links.new(map_range(nt, fr.outputs["Fac"], 0.0, 1.0, 0.18, 0.82, "SMOOTHSTEP"), mx_glass.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx_glass.inputs[1])
     nt.links.new(gl.outputs["BSDF"], mx_glass.inputs[2])
     sv = nt.nodes.new("ShaderNodeValue")
@@ -300,12 +302,12 @@ def build_visor_polycarbonate() -> bpy.types.Material:
     rim_m = map_range(nt, sep.outputs["Z"], -0.02, 0.052, 0.25, 1.0, "SMOOTHSTEP")
     soot_pat = math_n(nt, "MULTIPLY", rim_m, map_range(nt, noise(nt, vec, 4.8, detail=7.0, rough=0.74).outputs["Fac"], 0.22, 0.72, 0.18, 0.82, "SMOOTHSTEP"), clamp=True)
     soot_bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    set_bsdf(soot_bsdf, ((("Base Color",), (0.020, 0.018, 0.016, 1.0)), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.03)))
+    set_bsdf(soot_bsdf, ((("Base Color",), (0.018, 0.016, 0.015, 1.0)), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.03)))
     mx_soot = nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(math_n(nt, "MULTIPLY", sv.outputs[0], soot_pat, clamp=True), mx_soot.inputs["Fac"])
     nt.links.new(mx_glass.outputs["Shader"], mx_soot.inputs[1])
     nt.links.new(soot_bsdf.outputs["BSDF"], mx_soot.inputs[2])
-    shadow_bypass(nt, mx_soot.outputs["Shader"], out, tint=(0.80, 0.84, 0.86, 1.0))
+    shadow_bypass(nt, mx_soot.outputs["Shader"], out, tint=(0.76, 0.82, 0.86, 1.0))
     return mat
 
 

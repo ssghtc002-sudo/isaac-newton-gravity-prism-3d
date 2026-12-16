@@ -22,20 +22,21 @@ __all__ = [
 
 
 def _build_blast_firecore() -> bpy.types.Material:
-    """LOCKED inner multi-shell feathered AgX molten orange-amber combustion core (PRESERVE frame_0372 win!)."""
+    """Feathered AgX molten amber-gold combustion core (`em 10-13`, `abs(dot(N,I))^2.15 * noise`, zero crust)."""
     mat, nt, out = new_mat("Mat_EOD_Blast_FireCore")
     o_vec = obj_vec(nt, None, (0.95, 0.95, 1.10))
     turb = domain_warped_noise(nt, o_vec, 1.35, 0.34, 3.1, detail=6.5, rough=0.60, dist=0.72)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
     dot_ni = math_n(nt, "ABSOLUTE", vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    feath = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.20, clamp=True), map_range(nt, turb, 0.24, 0.76, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
+    feath = math_n(nt, "MULTIPLY", math_n(nt, "POWER", dot_ni, v1=2.15, clamp=True), map_range(nt, turb, 0.22, 0.76, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "FireCore_Strength", 10.5
+    val.name, val.outputs[0].default_value = "FireCore_Strength", 12.2
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, turb, 0.42, 0.82, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD), em.inputs["Color"])
+    c_mid = mix_n(nt, "RGBA", map_range(nt, turb, 0.36, 0.72, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, turb, 0.68, 0.92, 0.0, 1.0, "SMOOTHSTEP"), AMBER_GOLD, AMBER_CORE, a_sock=c_mid), em.inputs["Color"])
     nt.links.new(math_n(nt, "MULTIPLY", feath, val.outputs[0]), em.inputs["Strength"])
     tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(map_range(nt, feath, 0.04, 0.62, 0.0, 0.92, "SMOOTHSTEP"), mx.inputs["Fac"])
+    nt.links.new(map_range(nt, feath, 0.04, 0.62, 0.0, 0.94, "SMOOTHSTEP"), mx.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
     nt.links.new(em.outputs["Emission"], mx.inputs[2])
     shadow_bypass(nt, mx.outputs["Shader"], out)
@@ -43,9 +44,9 @@ def _build_blast_firecore() -> bpy.types.Material:
 
 
 def _build_blast_fireball() -> bpy.types.Material:
-    """LOCKED feathered AgX molten orange-amber mantle (`em 7-11, soot_cut=0.44`) wrapped in volcanic charcoal soot."""
+    """Feathered AgX molten amber-gold mantle (`em 9-12, soot_cut=0.42`, `abs(dot(N,I))^2.1 * noise`) in dark soot."""
     mat, nt, out = new_mat("Mat_EOD_Blast_Fireball")
-    soot_cut = 0.44
+    soot_cut = 0.42
     o_vec = obj_vec(nt, None, (0.92, 0.92, 1.05))
     turb = domain_warped_noise(nt, o_vec, 1.55, 0.36, 3.6, detail=7.0, rough=0.62, dist=0.78)
     fine = noise(nt, o_vec, 7.5, detail=5.5, rough=0.62, dist=0.45).outputs["Fac"]
@@ -60,10 +61,10 @@ def _build_blast_fireball() -> bpy.types.Material:
     set_bsdf(soot, ((("Base Color",), SOOT_BLACK), (("Roughness",), 0.98), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.012)))
     add_bump(nt, t_mix, soot, 0.30, 0.018)
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "Fireball_Strength", 9.5
+    val.name, val.outputs[0].default_value = "Fireball_Strength", 10.6
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(mix_n(nt, "RGBA", hot_m, AMBER_DEEP, AMBER_GOLD), em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, map_range(nt, dot_ni, 0.12, 0.88, 0.40, 1.0, "SMOOTHSTEP")), val.outputs[0]), em.inputs["Strength"])
+    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", fire_m, map_range(nt, dot_ni, 0.12, 0.88, 0.42, 1.0, "SMOOTHSTEP")), val.outputs[0]), em.inputs["Strength"])
 
     m_sf, tr, m_tr = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(fire_m, m_sf.inputs["Fac"])
@@ -332,14 +333,14 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "blast_dust_plume": _build_feathered_ground_dust("Mat_EOD_Blast_Dust_Plume", (0.16, 0.12, 0.085, 1.0), (0.54, 0.42, 0.28, 1.0), 0.20, 2.25, 1.02, 0.92),
         "mach_ground_dust": _build_feathered_ground_dust("Mat_EOD_Mach_Ground_Dust", (0.34, 0.28, 0.21, 1.0), (0.68, 0.58, 0.44, 1.0), 0.0, 1.0, 1.0, 0.88, dot_pow=1.75, wisp_lo=0.24, local_puff=True),
         "mach_dust_veil": _build_feathered_ground_dust("Mat_EOD_Mach_Dust_Veil", (0.76, 0.82, 0.88, 1.0), (0.90, 0.94, 0.98, 1.0), 0.0, 1.0, 1.0, 0.34, dot_pow=2.10, wisp_lo=0.34, local_puff=True),
-        "lung_pressure_glow": _build_barotrauma_wave("Mat_EOD_Lung_Pressure_Glow", "Lung_Stress_Glow", 4.6, CRIMSON_STRESS, AMBER_GOLD, rim_pow=2.1, max_alpha=0.28),
-        "barotrauma_wave": _build_chest_barotrauma_shell("Mat_EOD_Barotrauma_Wave", "Barotrauma_Wave_Glow", 3.4, (1.0, 0.46, 0.04, 1.0), (0.96, 0.08, 0.02, 1.0), max_alpha=0.24),
-        "ear_stress_glow": _build_barotrauma_wave("Mat_EOD_Ear_Stress_Glow", "Ear_Stress_Glow", 6.4, CRIMSON_STRESS, EAR_STRESS_HI, rim_pow=1.7, max_alpha=0.36),
-        "suit_xray_shell": _build_suit_xray_shell("Mat_EOD_Suit_Xray_Shell", "Xray_Shell_Strength", 2.85, 0.02, 0.24, max_trans_depth=0.5),
-        "cranium_xray": _build_ribcage_xray("Mat_EOD_Cranium_Xray", (0.44, 0.40, 0.34, 1.0), (0.84, 0.80, 0.72, 1.0), 0.20, 0.38, rim_em=0.22),
-        "ear_canal_xray": _build_suit_xray_shell("Mat_EOD_EarCanal_Xray", "EarCanal_Xray_Strength", 2.40, 0.03, 0.16, max_trans_depth=4.5, rim_col=(0.24, 0.76, 0.88, 1.0)),
-        "ribcage_xray": _build_ribcage_xray("Mat_EOD_Ribcage_Xray", (0.46, 0.42, 0.35, 1.0), (0.86, 0.82, 0.74, 1.0), 0.18, 0.36, rim_em=0.18),
-        "cartilage_xray": _build_ribcage_xray("Mat_EOD_Cartilage_Xray", (0.38, 0.36, 0.32, 1.0), (0.72, 0.68, 0.62, 1.0), 0.14, 0.26, rim_em=0.12),
+        "lung_pressure_glow": _build_barotrauma_wave("Mat_EOD_Lung_Pressure_Glow", "Lung_Stress_Glow", 4.6, CRIMSON_STRESS, AMBER_GOLD, rim_pow=2.4, max_alpha=0.14),
+        "barotrauma_wave": _build_chest_barotrauma_shell("Mat_EOD_Barotrauma_Wave", "Barotrauma_Wave_Glow", 3.6, (1.0, 0.46, 0.04, 1.0), (0.96, 0.08, 0.02, 1.0), max_alpha=0.13),
+        "ear_stress_glow": _build_barotrauma_wave("Mat_EOD_Ear_Stress_Glow", "Ear_Stress_Glow", 6.2, CRIMSON_STRESS, EAR_STRESS_HI, rim_pow=2.1, max_alpha=0.22),
+        "suit_xray_shell": _build_suit_xray_shell("Mat_EOD_Suit_Xray_Shell", "Xray_Shell_Strength", 3.10, 0.01, 0.16, max_trans_depth=0.5, rim_col=(0.12, 0.62, 0.94, 1.0)),
+        "cranium_xray": _build_ribcage_xray("Mat_EOD_Cranium_Xray", (0.44, 0.40, 0.34, 1.0), (0.84, 0.80, 0.72, 1.0), 0.18, 0.34, rim_em=0.20),
+        "ear_canal_xray": _build_suit_xray_shell("Mat_EOD_EarCanal_Xray", "EarCanal_Xray_Strength", 2.40, 0.02, 0.14, max_trans_depth=4.5, rim_col=(0.24, 0.76, 0.88, 1.0)),
+        "ribcage_xray": _build_ribcage_xray("Mat_EOD_Ribcage_Xray", (0.46, 0.42, 0.35, 1.0), (0.86, 0.82, 0.74, 1.0), 0.14, 0.30, rim_em=0.16),
+        "cartilage_xray": _build_ribcage_xray("Mat_EOD_Cartilage_Xray", (0.38, 0.36, 0.32, 1.0), (0.72, 0.68, 0.62, 1.0), 0.10, 0.22, rim_em=0.10),
         "stencil_brand": _build_stencil_brand(),
         **build_simple_vfx_mats(),
     }

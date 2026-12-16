@@ -99,3 +99,110 @@ def build_wb_spear_gunmetal(chrome_mat: bpy.types.Material) -> bpy.types.Materia
     if es_inp is not None:
         nt.links.new(em_str, es_inp)
     return mat
+
+
+def _pulse_colored_emission(
+    mat: bpy.types.Material,
+    color_rgba: tuple[float, float, float, float],
+    windows: tuple[tuple[int, int, float], ...],
+    *,
+    fresnel_rim: bool = True,
+) -> None:
+    """Wire beat-gated Fresnel-boosted diegetic emission pulse on a Principled BSDF material."""
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None or "Emission Strength" not in bsdf.inputs:
+        return
+    ec = bsdf.inputs.get("Emission Color") or bsdf.inputs.get("Emission")
+    if ec is not None:
+        ec.default_value = color_rgba
+    keys: list[tuple[int, float]] = [(1, 0.0)]
+    for f0, f1, peak in windows:
+        f_in = min(f1 - 1, f0 + max(8, (f1 - f0) // 5))
+        f_out = max(f_in + 1, f1 - max(8, (f1 - f0) // 5))
+        keys.extend(((max(2, f0 - 1), 0.0), (f_in, peak), (f_out, peak), (min(C.TOTAL_FRAMES, f1 + 1), 0.0)))
+    keys.append((C.TOTAL_FRAMES, 0.0))
+    dedup = tuple(sorted({k: v for k, v in keys}.items()))
+    gate = _keyframe_gate(mat, f"{mat.name}_PulseGate", dedup)
+    if fresnel_rim:
+        lw = nt.nodes.new("ShaderNodeLayerWeight")
+        lw.inputs["Blend"].default_value = 0.42
+        rim = MV.map_range(nt, lw.outputs["Facing"], 0.15, 0.85, 0.35, 1.25, "SMOOTHSTEP")
+        nt.links.new(MV.math_n(nt, "MULTIPLY", gate, rim), bsdf.inputs["Emission Strength"])
+    else:
+        nt.links.new(gate, bsdf.inputs["Emission Strength"])
+
+
+def apply_mechanism_highlights(mats: dict[str, bpy.types.Material]) -> None:
+    """Sequential @zackdfilms mechanism highlights: shuttle (cyan) -> holdback (gold/orange) -> steam seal (gold) -> piston sprint (cyan)."""
+    _pulse_colored_emission(
+        mats["shuttle_forged_steel"], (0.10, 0.84, 1.0, 1.0),
+        ((90, 236, 2.4), (1177, 1388, 2.8)), fresnel_rim=True,
+    )
+    _pulse_colored_emission(
+        mats["holdback_band_yellow"], (1.0, 0.44, 0.02, 1.0),
+        ((246, 368, 4.2), (1055, 1176, 6.8)), fresnel_rim=False,
+    )
+    _pulse_colored_emission(
+        mats["holdback_steel"], (1.0, 0.52, 0.06, 1.0),
+        ((254, 362, 1.4), (1070, 1176, 2.8)), fresnel_rim=True,
+    )
+    _pulse_colored_emission(
+        mats["brass_valve"], (1.0, 0.66, 0.08, 1.0),
+        ((872, 1168, 2.6),), fresnel_rim=True,
+    )
+    _pulse_colored_emission(
+        mats["piston_chrome"], (0.32, 0.88, 1.0, 1.0),
+        ((1177, 1388, 1.45),), fresnel_rim=True,
+    )
+
+
+def _build_wingtip_vortex_mat() -> bpy.types.Material:
+    """Feathered helical aerodynamic wingtip & LEX condensation vortex ribbons (0->165 mph launch & skyward climb)."""
+    mat, nt, out = MV.new_mat("Mat_Cat_WingtipVortex")
+    vec = MV.obj_vec(nt, None, (0.30, 2.80, 2.80))
+    streak = MV.domain_warp_noise(nt, vec, 1.3, 0.34, 4.2, detail=5.0, rough=0.52)
+    fine = MV.noise(nt, MV.obj_vec(nt, None, (0.18, 4.5, 4.5)), 3.6, detail=4.5, rough=0.50).outputs["Fac"]
+    cloud = MV.math_n(
+        nt, "MULTIPLY",
+        MV.map_range(nt, streak, 0.24, 0.78, 0.28, 1.0, "SMOOTHSTEP"),
+        MV.map_range(nt, fine, 0.20, 0.82, 0.45, 1.0, "SMOOTHSTEP"),
+        clamp=True,
+    )
+    feath = MV._cyl_feather(nt, power=1.95, lo=0.10, hi=0.88)
+    env = MV.math_n(nt, "MULTIPLY", feath, MV._axial_uv_fade(nt, 0.06, 0.78), clamp=True)
+    alpha = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", cloud, env), v1=0.56, clamp=True)
+    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    tint = (0.95, 0.98, 1.0, 1.0)
+    MV.set_bsdf(bsdf, (
+        (("Base Color",), tint), (("Roughness",), 0.90), (("Metallic",), 0.0),
+        (("Specular IOR Level", "Specular"), 0.05), (("Subsurface Weight", "Subsurface"), 0.50),
+        (("Emission Color", "Emission"), tint), (("Emission Strength",), 0.42),
+    ))
+    MV.mix_transparent(nt, alpha, bsdf.outputs["BSDF"], out, shadow_clear=True)
+    return mat
+
+
+def _build_deck_speed_light_mat() -> bpy.types.Material:
+    """High-contrast recessed amber-gold carrier flight-deck launch guide lights (streak crisply at shutter=0.62!)."""
+    mat, nt, out = MV.new_mat("Mat_Cat_DeckSpeedLight")
+    em = nt.nodes.new("ShaderNodeEmission")
+    em.inputs["Color"].default_value = (1.0, 0.72, 0.20, 1.0)
+    em.inputs["Strength"].default_value = 14.0
+    MV.shadow_bypass(nt, em.outputs["Emission"], out)
+    return mat
+
+
+def build_speed_and_mech_mats() -> dict[str, bpy.types.Material]:
+    """Build aerodynamic wingtip vortex, deck speed-streak guide light & distinct cyan/amber mechanism highlight shaders."""
+    return {
+        "wingtip_vortex": _build_wingtip_vortex_mat(),
+        "deck_speed_light": _build_deck_speed_light_mat(),
+        "diegetic_cyan_glow": MV._build_diegetic_glow(
+            "Mat_Cat_DiegeticCyanGlow", (0.06, 0.78, 1.0, 1.0), (0.68, 0.97, 1.0, 1.0), 0.9, 7.2, power=1.55,
+        ),
+        "diegetic_tension_glow": MV._build_diegetic_glow(
+            "Mat_Cat_DiegeticTensionGlow", (1.0, 0.28, 0.02, 1.0), (1.0, 0.76, 0.14, 1.0), 1.0, 8.8, power=1.50,
+        ),
+    }
+

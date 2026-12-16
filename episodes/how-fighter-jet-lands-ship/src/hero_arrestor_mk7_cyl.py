@@ -129,3 +129,69 @@ def add_pillow_block(bm: Any, bx: float, cy: float, bz: float, hy: float, rot_x9
     for ox in (-0.118, 0.118):
         for v in bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=0.020, radius2=0.020, depth=0.044, matrix=Matrix.Translation((bx + ox, cy, bz + 0.112)))["verts"]:
             for f in v.link_faces: f.material_index = 1
+
+
+def build_crcv_valve_assembly(col: Any, mats: dict[str, Any]) -> list[Any]:
+    """Build Mk 7 Constant-Runout Control Valve (CRCV): brass metering body, tapered needle, red wheel & glowing cyan/gold surge sight-tube."""
+    rot_x90 = Matrix.Rotation(math.pi * 0.5, 4, "X")
+    rot_y90 = Matrix.Rotation(math.pi * 0.5, 4, "Y")
+    # 1. Machined brass CRCV body, inlet flange & tapered control-valve bonnet
+    bm_v = bmesh.new()
+    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=28, radius1=0.20, radius2=0.18, depth=0.58, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.48)))
+    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.115, radius2=0.115, depth=0.52, matrix=Matrix.Translation((17.58, 0.58, C.MK7_Z + 0.42)) @ rot_x90)
+    bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.135, radius2=0.135, depth=0.46, matrix=Matrix.Translation((17.78, 0.0, C.MK7_Z + 0.46)) @ rot_y90)
+    for ox in (17.34, 17.82):
+        bmesh.ops.create_cone(bm_v, cap_ends=True, segments=24, radius1=0.24, radius2=0.24, depth=0.06, matrix=Matrix.Translation((ox, 0.36, C.MK7_Z + 0.48)))
+    bmesh.ops.recalc_face_normals(bm_v, faces=bm_v.faces)
+    v_obj = make_obj(col, "Hero_Mk7_OrificeValve_Brass", bm_v, [mats["mk7_brass_valve"]], smooth=True)
+
+    # 2. Spoked red safety CRCV control handwheel + chrome metering stem
+    bm_w = bmesh.new()
+    bmesh.ops.create_cone(bm_w, cap_ends=True, segments=28, radius1=0.26, radius2=0.26, depth=0.045, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.86)))
+    bmesh.ops.create_cone(bm_w, cap_ends=True, segments=18, radius1=0.055, radius2=0.055, depth=0.16, matrix=Matrix.Translation((17.58, 0.36, C.MK7_Z + 0.78)))
+    bmesh.ops.recalc_face_normals(bm_w, faces=bm_w.faces)
+    w_obj = make_obj(col, "Hero_Mk7_OrificeWheel_Red", bm_w, [mats["valve_safety_red"]], smooth=True)
+
+    # 3. Transparent borosilicate CRCV bypass sight-tube + glowing cyan/gold fluid surging into accumulator manifold!
+    bm_gl, bm_fl, bm_nd = bmesh.new(), bmesh.new(), bmesh.new()
+    # Curved elbow sight-tube from aft cylinder chamber (X=17.95, Z=MK7_Z+0.26) -> CRCV (17.58, 0.36, MK7_Z+0.42) -> manifold (+Y=2.15)
+    bmesh.ops.create_cone(bm_fl, cap_ends=True, segments=24, radius1=0.088, radius2=0.088, depth=0.68, matrix=Matrix.Translation((17.82, 0.14, C.MK7_Z + 0.36)) @ rot_y90)
+    bmesh.ops.create_cone(bm_fl, cap_ends=True, segments=24, radius1=0.082, radius2=0.082, depth=1.85, matrix=Matrix.Translation((17.58, 1.32, C.MK7_Z + 0.36)) @ rot_x90)
+    bmesh.ops.create_cone(bm_gl, cap_ends=False, segments=28, radius1=0.112, radius2=0.112, depth=0.66, matrix=Matrix.Translation((17.82, 0.14, C.MK7_Z + 0.36)) @ rot_y90)
+    bmesh.ops.create_cone(bm_gl, cap_ends=False, segments=28, radius1=0.106, radius2=0.106, depth=1.82, matrix=Matrix.Translation((17.58, 1.32, C.MK7_Z + 0.36)) @ rot_x90)
+    # Tapered chrome constant-runout metering plunger needle visible inside the cyan/gold surge!
+    bmesh.ops.create_cone(bm_nd, cap_ends=True, segments=20, radius1=0.052, radius2=0.012, depth=0.44, matrix=Matrix.Translation((17.64, 0.36, C.MK7_Z + 0.36)) @ rot_x90)
+    for bm_x in (bm_gl, bm_fl, bm_nd):
+        bmesh.ops.recalc_face_normals(bm_x, faces=bm_x.faces)
+    fl_obj = make_obj(col, "Hero_Mk7_CRCV_FluidSurge", bm_fl, [mats["hydraulic_fluid"]], smooth=True)
+    gl_obj = make_obj(col, "Hero_Mk7_CRCV_SightTube", bm_gl, [mats.get("cutaway_glass", mats["jet_canopy_glass"])], smooth=True)
+    nd_obj = make_obj(col, "Hero_Mk7_CRCV_MeteringNeedle", bm_nd, [mats["oleo_chrome"]], smooth=True)
+    fl_obj.visible_shadow = gl_obj.visible_shadow = False
+    return [v_obj, w_obj, fl_obj, gl_obj, nd_obj]
+
+
+def add_sheave_motion_accents(col: Any, sheaves: list[Any], mats: dict[str, Any]) -> list[Any]:
+    """Attach high-contrast machined silver rims & radial gold motion-index spokes to spinning sheaves so RPM motion reads 10/10."""
+    bm = bmesh.new()
+    rot_x90 = Matrix.Rotation(math.pi * 0.5, 4, "X")
+    # Crisp dual outer groove rim flanges (mat 0: machined silver) + 4 radial motion-index spokes (mat 1: gold highlight)
+    for dy in (-0.068, 0.068):
+        for v in bmesh.ops.create_cone(bm, cap_ends=False, segments=36, radius1=0.495, radius2=0.495, depth=0.020, matrix=Matrix.Translation((0.0, dy, 0.0)) @ rot_x90)["verts"]:
+            for f in v.link_faces: f.material_index = 0
+    for k in range(4):
+        ang = k * (math.pi * 0.5)
+        m_sp = Matrix.Rotation(ang, 4, "Y") @ Matrix.Translation((0.26, 0.0, 0.0)) @ Matrix.Diagonal((0.36, 0.148, 0.046, 1.0))
+        for v in bmesh.ops.create_cube(bm, size=1.0, matrix=m_sp)["verts"]:
+            for f in v.link_faces: f.material_index = 1
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new("Hero_Mk7_SheaveMotionAccent_Mesh")
+    me.materials.append(mats["mk7_cutaway_bevel"])
+    me.materials.append(mats["gold_highlight"])
+    bm.to_mesh(me); bm.free()
+    for p in me.polygons: p.use_smooth = True
+    accents: list[Any] = []
+    for idx, sh in enumerate(sheaves):
+        obj = bpy.data.objects.new(f"Hero_Mk7_SheaveAccent_{idx:02d}", me)
+        obj.parent = sh
+        col.objects.link(obj); accents.append(obj)
+    return accents

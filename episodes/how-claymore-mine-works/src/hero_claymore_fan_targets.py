@@ -113,16 +113,16 @@ def _build_700_steel_balls(col: Any, mats: dict[str, Any], parent: Any) -> dict[
             g_co[vi].co = ov_base + lp + dv * (lp.dot(dv) * 1.25)
             f_co[vi].co = b_co[vi].co + shift
 
-    for f, cv in ((1, 1.0), (475, 1.0), (779, 1.0), (780, 0.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    for f, cv in ((1, 1.0), (475, 1.0), (748, 1.0), (780, 0.0), (928, 0.0), (985, 0.0), (C.TOTAL_FRAMES, 0.0)):
         sk_cut.value = cv; sk_cut.keyframe_insert("value", frame=f)
     for f, gv in ((1, 0.0), (985, 0.0), (996, 1.0), (1244, 1.0)):
         sk_glint.value = gv; sk_glint.keyframe_insert("value", frame=f)
-    for f in sorted(set(range(985, 1246, 3)) | {1, 474, 780, 985, 986, 995, 1005, 1025, 1098, 1135, 1158, 1244}):
+    for f in sorted(set(range(985, 1246, 3)) | {1, 474, 780, 820, 928, 985, 986, 995, 1005, 1025, 1098, 1135, 1158, 1244}):
         sk_fan.value = C.clamp(C.ball_flight_dist_m(float(f)) / _MAX_TRAVEL_M, 0.0, 1.60)
         sk_fan.keyframe_insert("value", frame=f)
 
     SA.set_fcurve_interp(balls_obj.data.shape_keys, interp="LINEAR")
-    SA.keyframe_visibility(balls_obj, [(475, 779), (986, 1244)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(balls_obj, [(475, 928), (986, 1244)], total_frames=C.TOTAL_FRAMES)
     return {"obj": balls_obj, "count": C.NUM_STEEL_BALLS, "neg_x_count": neg_x_count}
 
 
@@ -168,71 +168,40 @@ def _build_supersonic_ball_streaks(col: Any, mats: dict[str, Any], parent: Any) 
     return obj
 
 
-def _build_preview_blast_eruption(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """Unmistakable molten amber-gold directional blast eruption bursting off Claymore face at f=786..918 (`0820`)."""
-    m_fire = mats.get("c4_detonation", mats.get("cap_flash"))
-    out: list[Any] = []
-    for i, (loc, rad, sd) in enumerate((
-        ((0.12,  0.00, 0.145), (0.28, 0.19, 0.14), 3.1),
-        ((0.24, -0.09, 0.155), (0.26, 0.14, 0.11), 7.4),
-        ((0.24,  0.09, 0.155), (0.26, 0.14, 0.11), 11.8),
-    )):
-        bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=3, radius=1.0)
-        rx, ry, rz = rad
-        for v in bm.verts:
-            p = v.co
-            fwd = 1.0 + 0.65 * max(0.0, p.x) - 0.45 * max(0.0, -p.x)
-            sp = 1.0 + 0.30 * math.sin(p.y * 7.5 + p.z * 6.8 + sd) * math.cos(p.x * 6.2 - sd)
-            v.co = Vector((p.x * rx * fwd * sp, p.y * ry * sp, max(-loc[2] + 0.01, p.z * rz * sp)))
-        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-        obj = _mesh_obj(f"Claymore_PreviewBlast_{i}", bm, col, [m_fire], parent=parent, loc=loc)
-        obj.visible_shadow = False
-        for f in sorted(set(range(784, 922, 4)) | {786, 820, 882, 918}):
-            g = C.normal_vector_glow(float(f)); sc = max(0.01, 0.20 + 0.95 * g)
-            obj.scale = (sc * 1.15, sc, sc * 0.92); obj.keyframe_insert("scale", frame=f)
-        SA.set_fcurve_interp(obj, interp="BEZIER", handle_type="AUTO_CLAMPED")
-        SA.keyframe_visibility(obj, [(786, 918)], total_frames=C.TOTAL_FRAMES)
-        out.append(obj)
-    ld = bpy.data.lights.new("VFX_PreviewBlast_Light", type="POINT")
-    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.42, 0.04), 0.18, 0.0
-    lo = bpy.data.objects.new("VFX_PreviewBlast_Light", ld); lo.location, lo.parent = (0.28, 0.0, 0.28), parent; col.objects.link(lo)
-    for f in sorted(set(range(784, 922, 4)) | {786, 820, 882, 918}):
-        ld.energy = 210.0 * C.normal_vector_glow(float(f)); ld.keyframe_insert("energy", frame=f)
-    SA.set_fcurve_interp(ld, interp="BEZIER", handle_type="AUTO_CLAMPED")
-    return out
-
-
 def _build_preview_fan_balls(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """235 gleaming steel pellets + 235 luminous warm-gold tracer streaks across 60-deg kill-zone (`0820`)."""
+    """Sleek glowing amber-gold kinetic blast-fan tracers + flying steel glints radiating off the curved 700-ball matrix (`0820`)."""
     tpl = bmesh.new()
-    bmesh.ops.create_icosphere(tpl, subdivisions=2, radius=0.0092)
+    bmesh.ops.create_icosphere(tpl, subdivisions=2, radius=0.0046)
     tpl_v, tpl_f = [v.co.copy() for v in tpl.verts], [tuple(v.index for v in f.verts) for f in tpl.faces]
     tpl.free()
     bm, bm_s, ranges, s_ranges, rng = bmesh.new(), bmesh.new(), [], [], random.Random(8201)
     uv_s = bm_s.loops.layers.uv.new("UVMap")
-    for idx in range(0, C.NUM_STEEL_BALLS, 3):
-        org, d = C.steel_ball_origin_and_dir(idx)
-        ov, dv = Vector(org), Vector(d).normalized()
-        dist_max = rng.uniform(0.36, 4.18)
-        v0 = len(bm.verts)
-        bv = [bm.verts.new(co + ov) for co in tpl_v]
-        for tri in tpl_f: bm.faces.new((bv[tri[0]], bv[tri[1]], bv[tri[2]]))
-        ranges.append((v0, v0 + len(bv), dv * dist_max))
-        s_len = rng.uniform(0.32, 0.72)
-        h_pt, t_pt = ov, ov - dv * s_len
-        sv0 = len(bm_s.verts)
-        ret = bmesh.ops.create_cone(
-            bm_s, cap_ends=True, cap_tris=False, segments=6, radius1=0.00025, radius2=rng.uniform(0.0028, 0.0046),
-            depth=s_len, matrix=Matrix.Translation((h_pt + t_pt) * 0.5) @ dv.to_track_quat("Z", "Y").to_matrix().to_4x4(),
-        )
-        v_set = set(ret["verts"])
-        for v in ret["verts"]:
-            for fc in v.link_faces:
-                if all(fv in v_set for fv in fc.verts):
-                    for lp in fc.loops:
-                        lp[uv_s].uv = (0.5, C.clamp((lp.vert.co - t_pt).dot(dv) / max(1e-5, s_len), 0.0, 1.0))
-        bm_s.verts.ensure_lookup_table()
-        s_ranges.append((sv0, len(bm_s.verts), dv * dist_max))
+    # 72 sleek tapered amber-gold kinetic trajectory tracers fanned cleanly across convex columns & rows (ZERO cartoon arrows!)
+    for row in (2, 7, 12, 17):
+        for col_i in range(0, C.BALL_COLS, 2):
+            idx = row * C.BALL_COLS + col_i
+            org, d = C.steel_ball_origin_and_dir(idx)
+            ov, dv = Vector(org) + Vector(d).normalized() * 0.018, Vector(d).normalized()
+            dist_max = rng.uniform(0.42, 1.38)
+            v0 = len(bm.verts)
+            bv = [bm.verts.new(co + ov) for co in tpl_v]
+            for tri in tpl_f: bm.faces.new((bv[tri[0]], bv[tri[1]], bv[tri[2]]))
+            ranges.append((v0, v0 + len(bv), dv * dist_max))
+            s_len = rng.uniform(0.24, 0.52)
+            h_pt, t_pt = ov + dv * 0.02, ov - dv * (s_len - 0.02)
+            sv0 = len(bm_s.verts)
+            ret = bmesh.ops.create_cone(
+                bm_s, cap_ends=True, cap_tris=False, segments=8, radius1=0.00018, radius2=rng.uniform(0.0018, 0.0029),
+                depth=s_len, matrix=Matrix.Translation((h_pt + t_pt) * 0.5) @ dv.to_track_quat("Z", "Y").to_matrix().to_4x4(),
+            )
+            v_set = set(ret["verts"])
+            for v in ret["verts"]:
+                for fc in v.link_faces:
+                    if all(fv in v_set for fv in fc.verts):
+                        for lp in fc.loops:
+                            lp[uv_s].uv = (0.5, C.clamp((lp.vert.co - t_pt).dot(dv) / max(1e-5, s_len), 0.0, 1.0))
+            bm_s.verts.ensure_lookup_table()
+            s_ranges.append((sv0, len(bm_s.verts), dv * dist_max))
 
     obj = _mesh_obj("Claymore_PreviewFan_Balls", bm, col, [mats.get("steel_ball")], parent=parent)
     sk0, sk1 = obj.shape_key_add(name="Basis", from_mix=False), obj.shape_key_add(name="Preview_Fan", from_mix=False)
@@ -251,22 +220,28 @@ def _build_preview_fan_balls(col: Any, mats: dict[str, Any], parent: Any) -> lis
     SA.set_fcurve_interp((obj.data.shape_keys, sobj.data.shape_keys), interp="BEZIER", handle_type="AUTO_CLAMPED")
     SA.keyframe_visibility(obj, [(786, 918)], total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(sobj, [(786, 918)], total_frames=C.TOTAL_FRAMES)
-    return [obj, sobj, *_build_preview_blast_eruption(col, mats, parent)]
+    ld = bpy.data.lights.new("VFX_PreviewBlast_Light", type="POINT")
+    ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.56, 0.14), 0.14, 0.0
+    lo = bpy.data.objects.new("VFX_PreviewBlast_Light", ld); lo.location, lo.parent = (0.18, -0.06, 0.24), parent; col.objects.link(lo)
+    for f in sorted(set(range(784, 922, 4)) | {786, 820, 882, 918}):
+        ld.energy = 38.0 * C.normal_vector_glow(float(f)); ld.keyframe_insert("energy", frame=f)
+    SA.set_fcurve_interp(ld, interp="BEZIER", handle_type="AUTO_CLAMPED")
+    return [obj, sobj]
 
 
 def _build_normal_vector_rays(col: Any, mats: dict[str, Any], parent: Any) -> list[Any]:
-    """Vivid diegetic glowing amber-gold/crimson 60-deg lethal fan projection + molten mine eruption + gold tracers."""
+    """Sleek semi-transparent amber-gold 60-deg sector projection + glowing kinetic blast-fan tracers (`0820`)."""
     mat_arc = mats.get("fan_arc", mats.get("normal_vector_ray"))
     bm_f, n_az, n_rad = bmesh.new(), 44, 20
     uv_f = bm_f.loops.layers.uv.new("UVMap")
     grid = []
     for ir in range(n_rad + 1):
-        u_r = ir / float(n_rad); dist = 0.06 + 4.42 * u_r; row_v = []
+        u_r = ir / float(n_rad); dist = 0.04 + 2.20 * u_r; row_v = []
         for ia in range(n_az + 1):
             v_a = ia / float(n_az); az = math.radians(-30.0 + 60.0 * v_a)
             y0 = (v_a - 0.5) * (C.MINE_W_M * 0.88)
             x0 = C.MINE_POS[0] + 0.016 - (y0 * y0) / (2.0 * C.MINE_CURVE_R_M)
-            z_g = 0.14 * (1.0 - C.smoothstep(0.0, 0.25, u_r)) + 0.055 + 0.12 * u_r
+            z_g = 0.145 * (1.0 - C.smoothstep(0.0, 0.25, u_r)) + 0.055 + 0.08 * u_r
             row_v.append(bm_f.verts.new((x0 + math.cos(az) * dist, y0 + math.sin(az) * dist, z_g)))
         grid.append(row_v)
     for ir in range(n_rad):

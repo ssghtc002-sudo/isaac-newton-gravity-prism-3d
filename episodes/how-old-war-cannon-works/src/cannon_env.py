@@ -27,7 +27,7 @@ VEC3 = tuple[float, float, float]
 def _setup_world() -> Any:
     for res in ("4k", "2k"):
         try:
-            return cc0.apply_hdri_world("kloppenheim_06_puresky", res=res, strength=1.15, rot_z_deg=212.0)
+            return cc0.apply_hdri_world("kloppenheim_06_puresky", res=res, strength=1.22, rot_z_deg=202.0)
         except Exception:  # noqa: BLE001
             continue
     world = bpy.context.scene.world or bpy.data.worlds.new("Cannon_Warship_Fallback")
@@ -266,7 +266,7 @@ def _stage_lanterns(col: Any) -> list[Any]:
 
 def _create_sun(col: Any, name: str, from_dir: VEC3, energy: float, angle_deg: float) -> Any:
     ld = bpy.data.lights.new(name, type="SUN")
-    ld.energy, ld.color, ld.angle = float(energy), (1.0, 0.85, 0.64), math.radians(angle_deg)
+    ld.energy, ld.color, ld.angle = float(energy), (1.0, 0.78, 0.48), math.radians(angle_deg)
     obj = bpy.data.objects.new(name, ld)
     obj.rotation_euler = (-Vector(from_dir)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     col.objects.link(obj)
@@ -286,6 +286,8 @@ def _create_area(col: Any, name: str, loc: VEC3, tgt: VEC3, energy: float, color
     obj.rotation_euler = d.normalized().to_track_quat("-Z", "Y").to_euler("XYZ") if d.length > 1e-6 else Euler((0.0, 0.0, 0.0), "XYZ")
     if hasattr(obj, "visible_camera"):
         obj.visible_camera = False
+    if hasattr(obj, "visible_glossy") and size >= 1.5:
+        obj.visible_glossy = False
     col.objects.link(obj)
     return obj
 
@@ -326,7 +328,7 @@ def _create_cutaway_grazing_light(col: Any) -> Any:
 
 
 def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Mode C Golden-Hour Wooden Warship Deck: 4K HDRI, 0.9deg sun, oak deck, bulwark, ocean & 7 GLBs."""
+    """Assemble Mode C Golden-Hour Wooden Warship Deck: 4K HDRI, 0.75deg raking sun, oak deck, bulwark, ocean & 7 GLBs."""
     world = _setup_world()
     env_root = (local_roots or {}).get("env") or (local_roots or {}).get("stage1") or (local_roots or {}).get("hero")
     deck = _make_deck_surface(col, _ensure_deck_mat(mats or {}, env_root))
@@ -334,14 +336,14 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     architecture = ARCH.build_warship_architecture(col, mats or {})
     props = _stage_warship_props(col, mats or {})
     lights: dict[str, Any] = {
-        "sun": _create_sun(col, "Light_Warship_GoldenSun", (0.76, -0.52, 0.38), energy=5.4, angle_deg=0.9),
-        "cutaway_fill": _create_area(col, "Light_Cutaway_BoreFill", (0.45, -1.38, 1.24), (0.42, 0.0, C.BORE_Z), 6.0, (1.0, 0.90, 0.76), 0.85, 92.0, 0.24),
+        "sun": _create_sun(col, "Light_Warship_GoldenSun", (0.74, -0.58, 0.28), energy=6.8, angle_deg=0.75),
+        "cutaway_fill": _create_area(col, "Light_Cutaway_BoreFill", (0.45, -1.38, 1.24), (0.42, 0.0, C.BORE_Z), 6.2, (1.0, 0.88, 0.72), 0.85, 92.0, 0.28),
         "cutaway_grazing": _create_cutaway_grazing_light(col),
-        "sky_rim": _create_area(col, "Light_Warship_SkyRim", (0.55, 2.25, 2.85), (0.65, 0.0, C.BORE_Z), 26.0, (0.70, 0.84, 1.0), 1.95, 112.0, 0.48),
-        "muzzle_ocean_rim": _create_area(col, "Light_Muzzle_OceanRim", (4.80, 1.85, 2.40), (3.40, 0.0, C.BORE_Z), 34.0, (1.0, 0.86, 0.64), 2.20, 110.0, 0.45),
-        "lantern_bulwark": _create_point(col, "Light_Lantern_Bulwark", (2.22, 1.52, 1.38), 22.0, (1.0, 0.62, 0.24), 0.055),
-        "lantern_crate": _create_point(col, "Light_Lantern_Crate", (-1.80, 2.26, 0.70), 16.0, (1.0, 0.62, 0.24), 0.055),
+        "sky_rim": _create_area(col, "Light_Warship_SkyRim", (0.55, 2.25, 2.85), (0.65, 0.0, C.BORE_Z), 32.0, (0.58, 0.78, 1.0), 1.95, 108.0, 0.56),
+        "muzzle_ocean_rim": _create_area(col, "Light_Muzzle_OceanRim", (4.80, 1.85, 2.40), (3.40, 0.0, C.BORE_Z), 36.0, (1.0, 0.80, 0.52), 2.20, 108.0, 0.48),
+        "lantern_bulwark": _create_point(col, "Light_Lantern_Bulwark", (2.22, 1.52, 1.38), 24.0, (1.0, 0.58, 0.20), 0.055),
+        "lantern_crate": _create_point(col, "Light_Lantern_Crate", (-1.80, 2.26, 0.70), 18.0, (1.0, 0.58, 0.20), 0.055),
     }
     n_props = sum(len(v) for v in props.values())
-    print(f"[Env] Mode C Golden-Hour Warship Deck ready: 4K kloppenheim HDRI + 0.9deg Sun + deck + ocean + {len(architecture)} timbers + {n_props} props + {len(lights)} lights", flush=True)
+    print(f"[Env] Mode C Golden-Hour Warship Deck ready: 4K kloppenheim HDRI + 0.75deg Raking Sun + deck + ocean + {len(architecture)} timbers + {n_props} props + {len(lights)} lights", flush=True)
     return {"world": world, "deck": deck, "ocean": ocean, "architecture": architecture, "props": props, "lights": lights, "deck_z": C.DECK_Z}

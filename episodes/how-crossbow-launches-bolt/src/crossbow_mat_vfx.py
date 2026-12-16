@@ -177,19 +177,19 @@ def _add_em_bypass(nt: Any, col_sock: Any, str_sock: Any, out: Any) -> None:
 
 
 def _build_limb_flex_stress_glow(hero_root: Any) -> bpy.types.Material:
-    """Subtle grazing-rim molten amber-gold flexural stress halo along flexing limbs (preserves dark carbon weave)."""
+    """Vivid AgX molten amber-gold flexural elastic-strain halo enveloping bent limbs (f=312 & f=1146)."""
     mat, nt, out = new_mat("Mat_Crossbow_Limb_Flex_Glow")
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(obj_vec(nt, hero_root), sep.inputs["Vector"])
     abs_y = math_n(nt, "ABSOLUTE", sep.outputs["Y"])
-    bend_grad = math_n(nt, "MULTIPLY", map_range(nt, abs_y, 0.070, 0.165, 0.0, 1.0, "SMOOTHSTEP"),
-                       map_range(nt, abs_y, 0.320, 0.440, 1.0, 0.20, "SMOOTHSTEP"), clamp=True)
-    turb = domain_warped_noise(nt, obj_vec(nt, hero_root, (18.0, 5.0, 22.0)), 4.8, 0.14, 12.0, detail=5.5, rough=0.56, dist=0.82)
-    sig = math_n(nt, "MULTIPLY", bend_grad, math_n(nt, "MULTIPLY", _facing_core(nt, 0.38, 2.20),
-                 map_range(nt, turb, 0.38, 0.86, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
+    bend_grad = math_n(nt, "MULTIPLY", map_range(nt, abs_y, 0.060, 0.145, 0.0, 1.0, "SMOOTHSTEP"),
+                       map_range(nt, abs_y, 0.320, 0.440, 1.0, 0.25, "SMOOTHSTEP"), clamp=True)
+    turb = domain_warped_noise(nt, obj_vec(nt, hero_root, (16.0, 4.5, 20.0)), 4.6, 0.14, 11.0, detail=5.5, rough=0.56, dist=0.80)
+    sig = math_n(nt, "MULTIPLY", bend_grad, math_n(nt, "MULTIPLY", _facing_core(nt, 0.44, 1.60),
+                 map_range(nt, turb, 0.28, 0.84, 0.25, 1.0, "SMOOTHSTEP"), clamp=True), clamp=True)
     val_s = nt.nodes.new("ShaderNodeValue")
     val_s.name, val_s.outputs[0].default_value = "Limb_Stress_Strength", 0.0
-    col = mix_n(nt, "RGBA", map_range(nt, sig, 0.15, 0.85, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.26, 0.004, 1.0), (1.0, 0.36, 0.010, 1.0))
+    col = mix_n(nt, "RGBA", map_range(nt, sig, 0.12, 0.85, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
     _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, val_s.outputs[0]), out)
     return mat
 
@@ -200,7 +200,7 @@ def _build_bowstring_vibration_blur(hero_root: Any) -> bpy.types.Material:
     streaks = domain_warped_noise(nt, obj_vec(nt, hero_root, (32.0, 1.2, 28.0)), 7.2, 0.11, 19.0, detail=5.5, rough=0.52, dist=0.72)
     op_v, gl_v = nt.nodes.new("ShaderNodeValue"), nt.nodes.new("ShaderNodeValue")
     op_v.name, op_v.outputs[0].default_value = "String_Blur_Opacity", 0.0
-    gl_v.name, gl_v.outputs[0].default_value = "String_Blur_Glow", 1.25
+    gl_v.name, gl_v.outputs[0].default_value = "String_Blur_Glow", 1.85
     alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", _edge_feather(nt, 1.55),
                    map_range(nt, streaks, 0.24, 0.76, 0.16, 1.0, "SMOOTHSTEP"), clamp=True), op_v.outputs[0], clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
@@ -219,7 +219,7 @@ def _build_rail_friction_sparks() -> bpy.types.Material:
     mat, nt, out = new_mat("Mat_Crossbow_Rail_Friction_Sparks")
     turb = noise(nt, obj_vec(nt, None, (8.0, 8.0, 8.0)), 11.0, detail=4.5, rough=0.56).outputs["Fac"]
     val = nt.nodes.new("ShaderNodeValue")
-    val.name, val.outputs[0].default_value = "Spark_Strength", 7.5
+    val.name, val.outputs[0].default_value = "Spark_Strength", 8.5
     col = mix_n(nt, "RGBA", map_range(nt, turb, 0.18, 0.82, 0.0, 1.0, "SMOOTHSTEP"), AMBER_DEEP, AMBER_GOLD)
     _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", map_range(nt, turb, 0.15, 0.85, 0.45, 1.0, "SMOOTHSTEP"), val.outputs[0]), out)
     return mat
@@ -243,24 +243,28 @@ def _build_bolt_slipstream_ribbon() -> bpy.types.Material:
     return mat
 
 
-def _build_radial_straw_dust() -> bpy.types.Material:
-    """Ultra-subtle warm dusty straw-chaff wisp strictly around impact entry (max_opacity <= 0.07, ZERO smudge halo)."""
-    mat, nt, out = new_mat("Mat_Crossbow_Target_Straw_Dust")
-    vec = obj_vec(nt, None)
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(vec, sep.inputs["Vector"])
-    rad = math_n(nt, "SQRT", math_n(nt, "ADD", math_n(nt, "MULTIPLY", sep.outputs["Y"], sep.outputs["Y"]),
-                                    math_n(nt, "MULTIPLY", sep.outputs["Z"], sep.outputs["Z"])))
-    r_in = map_range(nt, rad, 0.012, 0.030, 0.0, 1.0, "SMOOTHSTEP")
-    r_out = map_range(nt, rad, 0.048, 0.092, 1.0, 0.0, "SMOOTHSTEP")
-    r_mask = math_n(nt, "MULTIPLY", r_in, r_out, clamp=True)
-    wisp = domain_warped_noise(nt, obj_vec(nt, None, (14.0, 14.0, 14.0)), 4.6, 0.20, 14.0, detail=6.0, rough=0.64, dist=1.0)
-    op_v = nt.nodes.new("ShaderNodeValue"); op_v.name, op_v.outputs[0].default_value = "Straw_Dust_Opacity", 0.07
-    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", r_mask, map_range(nt, wisp, 0.40, 0.86, 0.0, 1.0, "SMOOTHSTEP"), clamp=True),
-                   op_v.outputs[0], clamp=True)
+def _build_bolt_kinetic_surge() -> bpy.types.Material:
+    """Feathered Fresnel amber-gold kinetic energy surge sleeve wrapping the bolt down the rail (f=1146)."""
+    mat, nt, out = new_mat("Mat_Crossbow_Bolt_Kinetic_Surge")
+    streaks = domain_warped_noise(nt, obj_vec(nt, None, (3.2, 18.0, 18.0)), 5.0, 0.14, 14.0, detail=5.0, rough=0.54, dist=0.75)
+    sig = math_n(nt, "MULTIPLY", _edge_feather(nt, 1.65), map_range(nt, streaks, 0.24, 0.82, 0.20, 1.0, "SMOOTHSTEP"), clamp=True)
+    val = nt.nodes.new("ShaderNodeValue"); val.name, val.outputs[0].default_value = "Bolt_Surge_Strength", 0.0
+    col = mix_n(nt, "RGBA", streaks, AMBER_GOLD, WHITE_GOLD)
+    _add_em_bypass(nt, col, math_n(nt, "MULTIPLY", sig, val.outputs[0]), out)
+    return mat
+
+
+def _build_apple_juice_mist() -> bpy.types.Material:
+    """Subtle translucent ruby-crimson apple juice mist burst around aar-paar entry/exit (shadow-bypassed)."""
+    mat, nt, out = new_mat("Mat_Apple_Juice_Mist")
+    rad = vmath(nt, "LENGTH", obj_vec(nt, None))
+    r_mask = map_range(nt, rad, 0.015, 0.095, 1.0, 0.0, "SMOOTHSTEP")
+    wisp = domain_warped_noise(nt, obj_vec(nt, None, (16.0, 16.0, 16.0)), 5.2, 0.18, 14.0, detail=5.5, rough=0.62, dist=0.95)
+    op_v = nt.nodes.new("ShaderNodeValue"); op_v.name, op_v.outputs[0].default_value = "Juice_Mist_Opacity", 0.0
+    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", r_mask, map_range(nt, wisp, 0.34, 0.84, 0.0, 1.0, "SMOOTHSTEP"), clamp=True), op_v.outputs[0], clamp=True)
     bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    nt.links.new(mix_n(nt, "RGBA", wisp, (0.42, 0.30, 0.14, 1.0), (0.72, 0.56, 0.30, 1.0)), bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Roughness",), 0.96), (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.02), (("Sheen Weight",), 0.0)))
+    nt.links.new(mix_n(nt, "RGBA", wisp, (0.58, 0.035, 0.025, 1.0), (0.94, 0.24, 0.10, 1.0)), bsdf.inputs["Base Color"])
+    set_bsdf(bsdf, ((("Roughness",), 0.14), (("Metallic",), 0.0), (("Transmission Weight",), 0.65), (("Specular IOR Level", "Specular"), 0.55)))
     tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(alpha, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx.inputs[2])
     shadow_bypass(nt, mx.outputs["Shader"], out)
@@ -332,15 +336,14 @@ def _build_whip_streamline() -> bpy.types.Material:
     shadow_bypass(nt, mx.outputs["Shader"], out)
     return mat
 
-
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 9 AgX-calibrated, local-space, shadow-bypassed VFX shaders for Ep #20."""
+    """Build all AgX-calibrated, local-space, shadow-bypassed VFX shaders for Ep #20."""
     hero_root = pick_root(local_roots, "crossbow", "hero")
     return {
         "limb_flex_stress_glow": _build_limb_flex_stress_glow(hero_root), "bowstring_vibration_blur": _build_bowstring_vibration_blur(hero_root),
         "rail_friction_sparks": _build_rail_friction_sparks(), "bolt_slipstream_ribbon": _build_bolt_slipstream_ribbon(),
+        "bolt_kinetic_surge": _build_bolt_kinetic_surge(), "apple_juice_mist": _build_apple_juice_mist(),
         "string_whip_streamline": _build_whip_streamline(), "sear_release_flash": _build_sear_micro_flash(),
         "bolt_wake_vortex_ring": _build_feathered_cloud("Mat_Crossbow_Bolt_Wake_Ring", "Wake_Ring_Opacity", (1.8, 3.6, 3.6), (0.68, 0.78, 0.88, 1.0), SLIPSTREAM_AIR, 1.80, 0.20),
-        "target_straw_burst_dust": _build_radial_straw_dust(),
         "target_impact_splinter_glow": _build_impact_flash("Mat_Crossbow_Impact_Splinter_Glow", "Impact_Flash_Strength", 15.5, (2.4, 3.0, 3.0)),
     }

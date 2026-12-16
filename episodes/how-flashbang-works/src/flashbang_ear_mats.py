@@ -129,10 +129,10 @@ def _build_turquoise_streak_field(nt: Any, vec_sock: Any) -> Any:
 
 
 def build_balance_fluid_mat() -> Any:
-    """Vivid saturated deep electric-cyan/turquoise endolymph (`(0.0,0.38,0.52)->(0.0,0.74,0.92)`, `Em 1.8-2.45`, `alpha 0.44..0.72`)."""
+    """Glowing cyan-to-gold kinetic fluid pressure waves sloshing through semicircular canals (`Em 1.8->4.0`, `alpha 0.46..0.78`)."""
     mat, nt, out = MVFX._new_mat("Mat_FB_Balance_Fluid")
     ph_v = MVFX._value_node(nt, "SloshPhase", 0.0)
-    fg_v = MVFX._value_node(nt, "FluidGlow", 2.15)
+    fg_v = MVFX._value_node(nt, "FluidGlow", 2.35)
     tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
     mp.inputs["Scale"].default_value = (135.0, 135.0, 135.0)
     comb = nt.nodes.new("ShaderNodeCombineXYZ")
@@ -141,17 +141,18 @@ def build_balance_fluid_mat() -> Any:
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     nt.links.new(comb.outputs["Vector"], mp.inputs["Location"])
     streak = _build_turquoise_streak_field(nt, mp.outputs["Vector"])
-    core = MVFX._abs_ndoti_feather(nt, power=1.70)
-    # Slim bright turquoise fluid streaks over deep translucent turquoise liquid body (`alpha 0.44..0.72` at core, 0 at edges!)
-    col = MVFX._mix(nt, "RGBA", streak, (0.0, 0.38, 0.52, 1.0), (0.0, 0.74, 0.92, 1.0))
-    em_s = MVFX._math(nt, "MULTIPLY", fg_v, MVFX._mix(nt, "FLOAT", streak, 0.58, 1.06))
-    alpha = MVFX._math(nt, "MULTIPLY", core, MVFX._mix(nt, "FLOAT", streak, 0.46, 0.72), clamp=True)
+    crest = MVFX._map_range(nt, streak, 0.56, 0.94, 0.0, 1.0, "SMOOTHSTEP")
+    core = MVFX._abs_ndoti_feather(nt, power=1.65)
+    col_cy = MVFX._mix(nt, "RGBA", streak, (0.0, 0.40, 0.58, 1.0), (0.04, 0.82, 1.0, 1.0))
+    col = MVFX._mix(nt, "RGBA", crest, (0.04, 0.82, 1.0, 1.0), (1.0, 0.72, 0.14, 1.0), a_sock=col_cy)
+    em_s = MVFX._math(nt, "MULTIPLY", fg_v, MVFX._mix(nt, "FLOAT", crest, 0.72, 1.68))
+    alpha = MVFX._math(nt, "MULTIPLY", core, MVFX._mix(nt, "FLOAT", streak, 0.48, 0.78), clamp=True)
     MVFX._emissive_out(nt, alpha, col, em_s, out)
     return mat
 
 
 def build_cochlea_fluid_mat(ear_root: Any) -> tuple[Any, Any]:
-    """Matching saturated deep electric-cyan/turquoise helical cochlear endolymph (`Em 1.8..2.45`, `alpha 0.44..0.72`)."""
+    """Helical cochlear endolymph with traveling cyan-gold acoustic pressure crest (`Em 1.6->3.9`, `alpha 0.46..0.78`)."""
     mat, nt, out = MVFX._new_mat("Mat_FB_Cochlea_FluidWave")
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     tc.object = ear_root
@@ -161,11 +162,13 @@ def build_cochlea_fluid_mat(ear_root: Any) -> tuple[Any, Any]:
     dist_w = MVFX._math(nt, "ABSOLUTE", MVFX._math(nt, "SUBTRACT", sep.outputs["X"], wave_x.outputs[0]))
     pulse = MVFX._map_range(nt, dist_w, 0.0, 0.0072, 1.0, 0.25, "SMOOTHSTEP")
     streak = _build_turquoise_streak_field(nt, MVFX._obj_vec(nt, ear_root, (145.0, 145.0, 145.0)))
-    hi = MVFX._math(nt, "MULTIPLY", pulse, MVFX._mix(nt, "FLOAT", streak, 0.42, 1.0), clamp=True)
-    core = MVFX._abs_ndoti_feather(nt, power=1.70)
-    col = MVFX._mix(nt, "RGBA", hi, (0.0, 0.38, 0.52, 1.0), (0.0, 0.74, 0.92, 1.0))
-    em_s = MVFX._mix(nt, "FLOAT", hi, 1.25, 2.45)
-    alpha = MVFX._math(nt, "MULTIPLY", core, MVFX._mix(nt, "FLOAT", hi, 0.45, 0.72), clamp=True)
+    hi = MVFX._math(nt, "MULTIPLY", pulse, MVFX._mix(nt, "FLOAT", streak, 0.44, 1.0), clamp=True)
+    gold_crest = MVFX._map_range(nt, hi, 0.58, 0.92, 0.0, 1.0, "SMOOTHSTEP")
+    core = MVFX._abs_ndoti_feather(nt, power=1.65)
+    col_cy = MVFX._mix(nt, "RGBA", hi, (0.0, 0.40, 0.58, 1.0), (0.04, 0.82, 1.0, 1.0))
+    col = MVFX._mix(nt, "RGBA", gold_crest, (0.04, 0.82, 1.0, 1.0), (1.0, 0.74, 0.16, 1.0), a_sock=col_cy)
+    em_s = MVFX._mix(nt, "FLOAT", gold_crest, 1.65, 3.85)
+    alpha = MVFX._math(nt, "MULTIPLY", core, MVFX._mix(nt, "FLOAT", hi, 0.48, 0.78), clamp=True)
     MVFX._emissive_out(nt, alpha, col, em_s, out)
     return mat, wave_x
 
@@ -213,12 +216,12 @@ def build_annular_ring_mat() -> Any:
 
 
 def build_trabecular_bone_mat(ear_root: Any) -> Any:
-    """Multi-scale domain-warped organic spongy trabecular bone + 4mm dense warm-ivory cortical collar + dramatic radial vignette."""
+    """Multi-scale domain-warped organic semi-translucent spongy trabecular bone + 4mm dense warm-ivory cortical collar."""
     mat, nt, bsdf, _ = _new_bsdf_mat("Mat_FB_TemporalBone_Trabecular")
     if "Subsurface Weight" in bsdf.inputs:
-        bsdf.inputs["Subsurface Weight"].default_value, bsdf.inputs["Subsurface Scale"].default_value = 0.08, 0.0008
+        bsdf.inputs["Subsurface Weight"].default_value, bsdf.inputs["Subsurface Scale"].default_value = 0.18, 0.0014
     if "Subsurface Radius" in bsdf.inputs:
-        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.45, 0.22)
+        bsdf.inputs["Subsurface Radius"].default_value = (1.0, 0.48, 0.26)
     tc, tc_uv, sep_o, sep_uv = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeSeparateXYZ"))
     tc.object = ear_root
     ov = tc.outputs["Object"]

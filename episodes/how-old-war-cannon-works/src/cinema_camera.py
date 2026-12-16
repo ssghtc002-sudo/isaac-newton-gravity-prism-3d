@@ -116,13 +116,13 @@ def build_cinema_camera(col: Any) -> Any:
     if scene is not None:
         scene.camera = cam_obj
         scene.render.use_motion_blur = True
-        scene.render.motion_blur_shutter = 0.45
+        scene.render.motion_blur_shutter = 0.48
         try:
-            for sf, sv in ((1, 0.45), (1231, 0.45), (1234, 0.58), (1238, 0.58), (1242, 0.45)):
+            for sf, sv in ((1, 0.48), (1042, 0.48), (1044, 0.55), (1225, 0.55), (1232, 0.42), (1240, 0.42), (1245, 0.50), (1560, 0.48)):
                 scene.render.motion_blur_shutter = sv
                 scene.render.keyframe_insert("motion_blur_shutter", frame=sf)
         except Exception:  # noqa: BLE001
-            scene.render.motion_blur_shutter = 0.45
+            scene.render.motion_blur_shutter = 0.55
 
     keyframes = collect_camera_keyframes()
     cut_set = {int(fc) for fc in C.HARD_CUT_PRE_FRAMES}

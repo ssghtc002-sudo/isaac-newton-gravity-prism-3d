@@ -67,17 +67,17 @@ def _setup_ocean_world() -> tuple[Any, Any]:
     _key_val_node(nt, n_sky_vis, sky_pairs, (_CUT_PRE, 790))
     depth_s = n_depth.outputs[0]
 
-    # IBL background: full 4K sunlit sky above water -> cool marine-tinted dimmer IBL in abyss
-    ibl_tint = MV.mix_n(nt, "RGBA", depth_s, (1.0, 1.0, 1.0, 1.0), (0.34, 0.70, 0.90, 1.0))
+    # IBL background: full 4K sunlit sky above water -> lush marine-cyan IBL underwater (illuminates hull & tiles)
+    ibl_tint = MV.mix_n(nt, "RGBA", depth_s, (1.0, 1.0, 1.0, 1.0), (0.52, 0.86, 1.0, 1.0))
     if env_sock is not None:
         mx_ibl = nt.nodes.new("ShaderNodeMix")
         mx_ibl.data_type, mx_ibl.blend_type, mx_ibl.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
         nt.links.new(env_sock, mx_ibl.inputs[6]); nt.links.new(ibl_tint, mx_ibl.inputs[7]); nt.links.new(mx_ibl.outputs[2], bg_ibl.inputs["Color"])
     else:
         nt.links.new(ibl_tint, bg_ibl.inputs["Color"])
-    nt.links.new(MV.map_range(nt, depth_s, 0.0, 1.0, 1.15, 0.52), bg_ibl.inputs["Strength"])
+    nt.links.new(MV.map_range(nt, depth_s, 0.0, 1.0, 1.22, 0.96), bg_ibl.inputs["Strength"])
 
-    # Camera background: Mode C sunlit HDRI sky -> Mode D continuous pelagic vertical gradient (ZERO dry cloud leak!)
+    # Camera background: Mode C sunlit HDRI sky -> Mode D rich illuminated marine turquoise-cyan gradient (ZERO pitch black!)
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["Generated"], sep.inputs["Vector"])
     ray_z = sep.outputs["Z"]
@@ -85,23 +85,23 @@ def _setup_ocean_world() -> tuple[Any, Any]:
     bg_sky = nt.nodes.new("ShaderNodeBackground")
     n_haze = nt.nodes.new("ShaderNodeValue"); n_haze.name = "Horizon_Haze_Active"
     _key_val_node(nt, n_haze, ((1, 1.0), (1000, 1.0), (1040, 0.0), (1490, 0.0), (_CUT_PRE, 0.0), (_CUT_PRE + 1, 1.0), (C.TOTAL_FRAMES, 1.0)), (_CUT_PRE,))
-    sea_hor_c = MV.mix_n(nt, "RGBA", n_haze.outputs[0], (0.008, 0.036, 0.072, 1.0), (0.20, 0.30, 0.38, 1.0))
+    sea_hor_c = MV.mix_n(nt, "RGBA", n_haze.outputs[0], (0.022, 0.115, 0.195, 1.0), (0.24, 0.36, 0.44, 1.0))
     hor_t = MV.mix_n(nt, "FLOAT", n_haze.outputs[0], 0.0, 1.0, a_sock=MV.map_range(nt, ray_z, -0.025, 0.020, 0.0, 1.0, "SMOOTHSTEP"), b_sock=MV.map_range(nt, ray_z, -0.055, 0.018, 0.0, 1.0, "SMOOTHSTEP"))
-    nt.links.new(MV.mix_n(nt, "RGBA", hor_t, (0.008, 0.036, 0.072, 1.0), (0.40, 0.64, 0.86, 1.0), a_sock=sea_hor_c, b_sock=env_sock), bg_sky.inputs["Color"])
-    bg_sky.inputs["Strength"].default_value = 1.08
+    nt.links.new(MV.mix_n(nt, "RGBA", hor_t, (0.022, 0.115, 0.195, 1.0), (0.42, 0.68, 0.88, 1.0), a_sock=sea_hor_c, b_sock=env_sock), bg_sky.inputs["Color"])
+    bg_sky.inputs["Strength"].default_value = 1.12
 
     ramp = nt.nodes.new("ShaderNodeValToRGB")
     cr = ramp.color_ramp
     cr.interpolation = "EASE"
-    cr.elements[0].position, cr.elements[0].color = 0.0, (0.012, 0.052, 0.095, 1.0)
-    cr.elements[1].position, cr.elements[1].color = 1.0, (0.115, 0.480, 0.640, 1.0)
-    for pos, col4 in ((0.32, (0.022, 0.095, 0.165, 1.0)), (0.54, (0.036, 0.145, 0.240, 1.0)), (0.78, (0.064, 0.285, 0.420, 1.0))):
+    cr.elements[0].position, cr.elements[0].color = 0.0, (0.018, 0.095, 0.175, 1.0)
+    cr.elements[1].position, cr.elements[1].color = 1.0, (0.210, 0.720, 0.880, 1.0)
+    for pos, col4 in ((0.28, (0.032, 0.165, 0.275, 1.0)), (0.52, (0.056, 0.275, 0.415, 1.0)), (0.78, (0.110, 0.480, 0.640, 1.0))):
         cr.elements.new(pos).color = col4
     nt.links.new(MV.map_range(nt, ray_z, -0.55, 0.55, 0.0, 1.0, "SMOOTHSTEP"), ramp.inputs["Fac"])
 
     n_sub_str = nt.nodes.new("ShaderNodeValue")
     n_sub_str.name = "Subsea_Bg_Strength"
-    _key_val_node(nt, n_sub_str, ((1, 1.0), (920, 1.28), (1260, 1.18), (1540, 1.12), (_CUT_PRE, 1.12), (_CUT_PRE + 1, 1.0), (C.TOTAL_FRAMES, 1.0)), (_CUT_PRE,))
+    _key_val_node(nt, n_sub_str, ((1, 1.0), (920, 1.52), (1260, 1.48), (1540, 1.42), (_CUT_PRE, 1.42), (_CUT_PRE + 1, 1.0), (C.TOTAL_FRAMES, 1.0)), (_CUT_PRE,))
     bg_sub = nt.nodes.new("ShaderNodeBackground")
     nt.links.new(ramp.outputs["Color"], bg_sub.inputs["Color"]); nt.links.new(n_sub_str.outputs[0], bg_sub.inputs["Strength"])
 
@@ -199,24 +199,24 @@ def _build_seabed(col: Any, seabed_mat: Any) -> Any:
 
 
 def _build_god_ray_material() -> Any:
-    """Ultra-soft sunlit cyan god-ray shader (cubed horizontal feather, fades above lower third, peak alpha 0.055)."""
+    """Luminous sunlit turquoise-cyan god-ray shafts (cubed horizontal feather, zero curtain stripes, alpha <= 0.135)."""
     mat, nt, out = MV.new_mat("Mat_Sub_GodRay")
     tc_uv, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc_uv.outputs["UV"], sep.inputs["Vector"])
     h_arch = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", sep.outputs["X"], MV.math_n(nt, "SUBTRACT", v0=1.0, s1=sep.outputs["X"], clamp=True)), v1=4.0, clamp=True)
     h_fade = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", h_arch, h_arch, clamp=True), h_arch, clamp=True)
-    v_up = MV.map_range(nt, sep.outputs["Y"], 0.34, 0.88, 0.0, 1.0, "SMOOTHSTEP")
-    v_fade = MV.math_n(nt, "MULTIPLY", v_up, MV.map_range(nt, sep.outputs["Y"], 0.88, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    streak_f = MV.map_range(nt, MV.domain_warp_noise(nt, MV.obj_vec(nt, None, (0.18, 0.18, 0.028)), 0.7, 0.25, 1.6, detail=4.5, rough=0.56), 0.26, 0.78, 0.14, 1.0, "SMOOTHSTEP")
+    v_up = MV.map_range(nt, sep.outputs["Y"], 0.22, 0.86, 0.0, 1.0, "SMOOTHSTEP")
+    v_fade = MV.math_n(nt, "MULTIPLY", v_up, MV.map_range(nt, sep.outputs["Y"], 0.86, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    streak_f = MV.map_range(nt, MV.domain_warp_noise(nt, MV.obj_vec(nt, None, (0.18, 0.18, 0.028)), 0.7, 0.25, 1.6, detail=4.5, rough=0.56), 0.24, 0.76, 0.18, 1.0, "SMOOTHSTEP")
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.28
     view_f = MV.map_range(nt, MV.math_n(nt, "SUBTRACT", v0=1.0, s1=lw.outputs["Facing"], clamp=True), 0.10, 0.55, 0.0, 1.0, "SMOOTHSTEP")
     n_vis = nt.nodes.new("ShaderNodeValue"); n_vis.name = "GodRay_Subsea_Vis"
-    _key_val_node(nt, n_vis, ((1, 0.0), (800, 0.0), (890, 1.0), (1280, 1.0), (1500, 0.42), (_CUT_PRE, 0.38), (_CUT_PRE + 1, 0.0), (C.TOTAL_FRAMES, 0.0)), (_CUT_PRE,))
+    _key_val_node(nt, n_vis, ((1, 0.0), (800, 0.0), (885, 1.0), (1380, 1.0), (1500, 0.76), (_CUT_PRE, 0.72), (_CUT_PRE + 1, 0.0), (C.TOTAL_FRAMES, 0.0)), (_CUT_PRE,))
     lp = nt.nodes.new("ShaderNodeLightPath")
     raw_a = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", h_fade, v_fade), MV.math_n(nt, "MULTIPLY", streak_f, view_f))
-    alpha = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", raw_a, v1=0.055), MV.math_n(nt, "MULTIPLY", n_vis.outputs[0], lp.outputs["Is Camera Ray"]), clamp=True)
-    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = 1.25
-    nt.links.new(MV.mix_n(nt, "RGBA", v_up, (0.06, 0.38, 0.58, 1.0), (0.36, 0.80, 0.92, 1.0)), em.inputs["Color"])
+    alpha = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", raw_a, v1=0.135), MV.math_n(nt, "MULTIPLY", n_vis.outputs[0], lp.outputs["Is Camera Ray"]), clamp=True)
+    em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = 2.05
+    nt.links.new(MV.mix_n(nt, "RGBA", v_up, (0.14, 0.62, 0.84, 1.0), (0.50, 0.92, 1.0, 1.0)), em.inputs["Color"])
     MV.mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
@@ -225,10 +225,10 @@ def _build_god_ray_shafts(col: Any) -> list[Any]:
     """Build 8 wide feathered sunlit god-ray shafts pushed deep to `Y = 32..68 m` (0% curtain stripes)."""
     ray_mat = _build_god_ray_material()
     specs = (
-        ("GodRay_Near_01", -34.0, 32.0, 24.0, 44.0, 14.0, -5.0, 1.6), ("GodRay_Near_02", 2.0, 35.0, 28.0, 46.0, 13.5, 4.0, -1.2),
-        ("GodRay_Near_03", 38.0, 34.0, 30.0, 48.0, 15.0, -3.0, 1.5), ("GodRay_Near_04", 74.0, 38.0, 28.0, 48.0, 14.5, 5.0, -1.3),
-        ("GodRay_Far_01", -52.0, 56.0, 36.0, 56.0, 15.0, 6.0, 2.0), ("GodRay_Far_02", -4.0, 62.0, 40.0, 58.0, 14.0, -5.0, -1.8),
-        ("GodRay_Far_03", 44.0, 64.0, 42.0, 60.0, 15.5, 4.0, 1.9), ("GodRay_Far_04", 92.0, 68.0, 38.0, 58.0, 14.5, -6.0, -1.6),
+        ("GodRay_Near_01", -34.0, 32.0, 24.0, 46.0, 14.0, -5.0, 1.6), ("GodRay_Near_02", 2.0, 35.0, 28.0, 48.0, 13.5, 4.0, -1.2),
+        ("GodRay_Near_03", 38.0, 34.0, 30.0, 50.0, 15.0, -3.0, 1.5), ("GodRay_Near_04", 74.0, 38.0, 28.0, 50.0, 14.5, 5.0, -1.3),
+        ("GodRay_Far_01", -52.0, 56.0, 36.0, 58.0, 15.0, 6.0, 2.0), ("GodRay_Far_02", -4.0, 62.0, 40.0, 60.0, 14.0, -5.0, -1.8),
+        ("GodRay_Far_03", 44.0, 64.0, 42.0, 62.0, 15.5, 4.0, 1.9), ("GodRay_Far_04", 92.0, 68.0, 38.0, 60.0, 14.5, -6.0, -1.6),
     )
     shafts: list[Any] = []
     for name, x, y, w, h, tilt_deg, yaw_deg, dx in specs:
@@ -265,9 +265,9 @@ def _area(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float
     return obj
 
 
-def _spot(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], deg: float = 34.0) -> Any:
+def _spot(col: Any, name: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], energy: float, color: tuple[float, float, float], deg: float = 46.0) -> Any:
     ld = bpy.data.lights.new(name, type="SPOT")
-    ld.energy, ld.color, ld.spot_size, ld.spot_blend, ld.shadow_soft_size = float(energy), color, math.radians(deg), 0.55, 1.4
+    ld.energy, ld.color, ld.spot_size, ld.spot_blend, ld.shadow_soft_size = float(energy), color, math.radians(deg), 0.58, 1.6
     obj = bpy.data.objects.new(name, ld)
     _aim(obj, loc, tgt)
     obj.visible_camera = obj.visible_glossy = obj.visible_transmission = obj.visible_volume_scatter = False
@@ -286,26 +286,26 @@ def _point(col: Any, name: str, loc: tuple[float, float, float], energy: float, 
 
 
 def _build_ocean_lighting(col: Any) -> dict[str, Any]:
-    """Mode C->D lighting: ONLY 4K HDRI + crisp 0.9deg SUN drive glossy glints; all AREA/SPOT/POINT diffuse-only."""
+    """Mode C->D lighting: ONLY 4K HDRI + crisp 0.9deg SUN drive glossy glints; strong underwater key/fill/rim carve hull."""
     sun_d = bpy.data.lights.new("Light_Ocean_Sun", type="SUN")
-    sun_d.energy, sun_d.angle, sun_d.color = 6.2, math.radians(0.90), (1.0, 0.95, 0.86)
+    sun_d.energy, sun_d.angle, sun_d.color = 7.2, math.radians(0.88), (1.0, 0.96, 0.88)
     sun_o = bpy.data.objects.new("Light_Ocean_Sun", sun_d)
     sun_o.rotation_euler = Vector((-0.34, 0.44, -0.83)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     sun_o.visible_glossy = True
     sun_o.visible_transmission = True
     col.objects.link(sun_o)
-    for f, e, col3 in ((1, 6.2, (1.0, 0.95, 0.86)), (760, 6.0, (1.0, 0.95, 0.86)), (960, 4.2, (0.76, 0.94, 1.0)), (1450, 2.4, (0.56, 0.86, 1.0)), (_CUT_PRE, 2.4, (0.56, 0.86, 1.0)), (_CUT_PRE + 1, 6.8, (1.0, 0.94, 0.84)), (C.TOTAL_FRAMES, 6.8, (1.0, 0.94, 0.84))):
+    for f, e, col3 in ((1, 7.2, (1.0, 0.96, 0.88)), (760, 7.0, (1.0, 0.96, 0.88)), (960, 5.6, (0.78, 0.96, 1.0)), (1450, 4.4, (0.68, 0.94, 1.0)), (_CUT_PRE, 4.4, (0.68, 0.94, 1.0)), (_CUT_PRE + 1, 7.6, (1.0, 0.95, 0.86)), (C.TOTAL_FRAMES, 7.6, (1.0, 0.95, 0.86))):
         sun_d.energy, sun_d.color = e, col3
         sun_d.keyframe_insert("energy", frame=f); sun_d.keyframe_insert("color", frame=f)
     SA.set_fcurve_interp(sun_d, "CONSTANT", frames=(_CUT_PRE,))
 
-    sub_key = _area(col, "Light_Sub_Key", (4.0, -14.0, 26.0), (0.0, 0.0, -1.6), 16000.0, (0.86, 0.95, 1.0), 34.0, 92.0, glossy=False)
-    sub_fill = _area(col, "Light_Sub_Fill", (2.0, -48.0, 6.0), (0.0, 0.0, -1.6), 4600.0, (0.34, 0.68, 0.86), 54.0, 118.0, glossy=False)
-    sub_rim = _area(col, "Light_Sub_Rim", (0.0, 38.0, 12.0), (0.0, 0.0, -1.6), 18000.0, (0.48, 0.84, 1.0), 42.0, 96.0, glossy=False)
-    spec_rim = _spot(col, "Light_Sub_SpecRim", (24.0, 22.0, 18.0), (14.0, 0.0, -1.6), 34000.0, (0.64, 0.90, 1.0), 34.0)
-    work_a = _point(col, "Light_MBT_Work_A", (-6.0, -3.6, 0.2), 0.0, (1.0, 0.72, 0.36), 0.65)
-    work_b = _point(col, "Light_MBT_Work_B", (8.0, -3.6, 0.2), 0.0, (1.0, 0.72, 0.36), 0.65)
-    blow_l = _point(col, "Light_HPAir_Blow", (26.0, -3.8, -30.0), 0.0, (0.64, 0.92, 1.0), 1.4)
+    sub_key = _area(col, "Light_Sub_Key", (4.0, -14.0, 26.0), (0.0, 0.0, -1.6), 28000.0, (0.88, 0.96, 1.0), 36.0, 96.0, glossy=False)
+    sub_fill = _area(col, "Light_Sub_Fill", (2.0, -48.0, 6.0), (0.0, 0.0, -1.6), 14000.0, (0.42, 0.78, 0.94), 56.0, 120.0, glossy=False)
+    sub_rim = _area(col, "Light_Sub_Rim", (0.0, 38.0, 12.0), (0.0, 0.0, -1.6), 28000.0, (0.52, 0.88, 1.0), 44.0, 100.0, glossy=False)
+    spec_rim = _spot(col, "Light_Sub_SpecRim", (24.0, 22.0, 18.0), (14.0, 0.0, -1.6), 48000.0, (0.68, 0.94, 1.0), 46.0)
+    work_a = _point(col, "Light_MBT_Work_A", (-6.0, -3.6, 0.2), 0.0, (1.0, 0.76, 0.42), 0.65)
+    work_b = _point(col, "Light_MBT_Work_B", (8.0, -3.6, 0.2), 0.0, (1.0, 0.76, 0.42), 0.65)
+    blow_l = _point(col, "Light_HPAir_Blow", (26.0, -3.8, -30.0), 0.0, (0.52, 0.95, 1.0), 1.6)
 
     kfs = sorted(set(range(1, C.TOTAL_FRAMES + 1, 14)) | set(C.EV.values()) | {1, _CUT_PRE, _CUT_PRE + 1, C.TOTAL_FRAMES})
     for f in kfs:
@@ -313,25 +313,25 @@ def _build_ocean_lighting(col: Any) -> dict[str, Any]:
         pose = C.sub_pose(ff)
         sx, _, sz = pose["loc"]
         cp, sp = math.cos(pose["pitch_rad"]), math.sin(pose["pitch_rad"])
-        subsea = C.smoothstep(760.0, 1420.0, ff) if f <= _CUT_PRE else 0.0
-        b3_w = C.smoothstep(1060.0, 1220.0, ff) * (1.0 - C.smoothstep(1450.0, 1540.0, ff))
+        subsea = C.smoothstep(760.0, 1360.0, ff) if f <= _CUT_PRE else 0.0
+        b3_w = C.smoothstep(1060.0, 1200.0, ff) * (1.0 - C.smoothstep(1460.0, 1545.0, ff))
         bow_dx = 22.0 * b3_w
-        _aim(sub_key, (sx + 6.0 + bow_dx, -12.0, sz + 26.0), (sx + 2.0 + bow_dx, 0.0, sz))
-        _aim(sub_fill, (sx + 2.0 + bow_dx, -46.0, sz + 6.0 - 11.0 * subsea - 8.0 * b3_w), (sx + bow_dx, 0.0, sz - 2.0 * b3_w))
-        _aim(sub_rim, (sx - 4.0 + bow_dx, 38.0, sz + 14.0), (sx + bow_dx, 0.0, sz))
-        _aim(spec_rim, (sx + 18.0 + bow_dx, 20.0, sz + 24.0), (sx + 10.0 + bow_dx, -2.0, sz + 1.0))
-        sub_key.data.energy, sub_key.data.color = C.lerp(14000.0, 44000.0, subsea) * (1.0 + 0.45 * b3_w), (C.lerp(0.88, 0.46, subsea), C.lerp(0.95, 0.86, subsea), 1.0)
-        sub_fill.data.energy, sub_fill.data.color = C.lerp(4600.0, 30000.0, subsea) * (1.0 + 0.60 * b3_w), (C.lerp(0.42, 0.30, subsea), C.lerp(0.70, 0.72, subsea), C.lerp(0.86, 0.92, subsea))
-        sub_rim.data.energy = C.lerp(16000.0, 46000.0, subsea) * (1.0 + 0.45 * b3_w)
-        spec_rim.data.energy, spec_rim.data.color = C.lerp(14000.0, 76000.0, subsea) * (1.0 + 0.50 * b3_w), (0.68, 0.92, 1.0)
+        _aim(sub_key, (sx + 8.0 + bow_dx, -16.0, sz + 26.0), (sx + 2.0 + bow_dx, 0.0, sz))
+        _aim(sub_fill, (sx + 6.0 + bow_dx, -44.0, sz + 4.0 - 8.0 * subsea - 6.0 * b3_w), (sx + bow_dx, 0.0, sz - 1.5 * b3_w))
+        _aim(sub_rim, (sx - 4.0 + bow_dx, 36.0, sz + 16.0), (sx + bow_dx, 0.0, sz))
+        _aim(spec_rim, (sx + 18.0 + bow_dx, 18.0, sz + 24.0), (sx + 10.0 + bow_dx, -2.0, sz + 1.0))
+        sub_key.data.energy, sub_key.data.color = C.lerp(28000.0, 92000.0, subsea) * (1.0 + 0.65 * b3_w), (C.lerp(0.90, 0.48, subsea), C.lerp(0.96, 0.90, subsea), 1.0)
+        sub_fill.data.energy, sub_fill.data.color = C.lerp(14000.0, 68000.0, subsea) * (1.0 + 0.78 * b3_w), (C.lerp(0.48, 0.36, subsea), C.lerp(0.76, 0.84, subsea), C.lerp(0.92, 1.0, subsea))
+        sub_rim.data.energy = C.lerp(28000.0, 94000.0, subsea) * (1.0 + 0.60 * b3_w)
+        spec_rim.data.energy, spec_rim.data.color = C.lerp(26000.0, 132000.0, subsea) * (1.0 + 0.65 * b3_w), (0.68, 0.95, 1.0)
         for obj in (sub_key, sub_fill, sub_rim, spec_rim):
             obj.keyframe_insert("location", frame=f); obj.keyframe_insert("rotation_euler", frame=f)
             obj.data.keyframe_insert("energy", frame=f); obj.data.keyframe_insert("color", frame=f)
-        work_e = (4200.0 + 3000.0 * subsea) * C.cutaway_open(ff)
+        work_e = (5800.0 + 4200.0 * subsea) * C.cutaway_open(ff)
         for w_obj, lx in ((work_a, -6.0), (work_b, 8.0)):
             w_obj.location, w_obj.data.energy = Vector((sx + lx * cp - 1.6 * sp, -3.7, sz + lx * sp + 1.6 * cp)), work_e
             w_obj.keyframe_insert("location", frame=f); w_obj.data.keyframe_insert("energy", frame=f)
-        blow_l.location, blow_l.data.energy = Vector((sx + 2.0 * cp, -4.0, sz - 2.6 * cp)), 3800.0 * C.air_blow_intensity(ff)
+        blow_l.location, blow_l.data.energy = Vector((sx + 2.0 * cp, -4.0, sz - 2.2 * cp)), 12500.0 * C.air_blow_intensity(ff)
         blow_l.keyframe_insert("location", frame=f); blow_l.data.keyframe_insert("energy", frame=f)
 
     SA.set_fcurve_interp((sub_key, sub_fill, sub_rim, spec_rim, sub_key.data, sub_fill.data, sub_rim.data, spec_rim.data), "CONSTANT", frames=(_CUT_PRE,))

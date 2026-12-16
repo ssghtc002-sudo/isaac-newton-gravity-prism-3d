@@ -201,11 +201,11 @@ def _build_vent_jet() -> bpy.types.Material:
     alpha = _math(nt, "MULTIPLY", mask, gain, clamp=True)
 
     hot = _math(nt, "ADD", _math(nt, "MULTIPLY", throat, v1=0.72), _math(nt, "MULTIPLY", _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, sep.outputs["Z"], 0.10, 0.92, 0.0, 0.78), clamp=True), turb_s, clamp=True), clamp=True)
-    soot_cut = _map_range(nt, hot, 0.28, 0.46, 0.0, 1.0, "SMOOTHSTEP")
-    col_amber = _mix(nt, "RGBA", _map_range(nt, hot, 0.30, 0.72, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.36, 0.008, 1.0), (1.0, 0.68, 0.035, 1.0))
-    col_core = _mix(nt, "RGBA", _map_range(nt, hot, 0.70, 0.96, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.68, 0.035, 1.0), (1.0, 0.90, 0.46, 1.0), a_sock=col_amber)
+    soot_cut = _map_range(nt, hot, 0.34, 0.48, 0.0, 1.0, "SMOOTHSTEP")
+    col_amber = _mix(nt, "RGBA", _map_range(nt, hot, 0.34, 0.74, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.36, 0.008, 1.0), (1.0, 0.68, 0.035, 1.0))
+    col_core = _mix(nt, "RGBA", _map_range(nt, hot, 0.72, 0.96, 0.0, 1.0, "SMOOTHSTEP"), (1.0, 0.68, 0.035, 1.0), (1.0, 0.90, 0.44, 1.0), a_sock=col_amber)
     col_final = _mix(nt, "RGBA", soot_cut, (0.018, 0.014, 0.012, 1.0), (1.0, 0.36, 0.008, 1.0), b_sock=col_core)
-    strength = _math(nt, "MULTIPLY", _mix(nt, "FLOAT", hot, 4.5, 15.5), gain)
+    strength = _math(nt, "MULTIPLY", _mix(nt, "FLOAT", hot, 4.5, 14.0), gain)
     _emissive_out(nt, alpha, col_final, strength, out)
     return mat
 
@@ -242,37 +242,41 @@ def _gen_edge_fade(nt: Any) -> Any:
 
 
 def _build_ear_wave_175db() -> bpy.types.Material:
-    """Ultra-thin grazing-Fresnel acoustic rings (`Facing^4.0`, interior<=0.03, smooth radial/vertical end fade to 0.0)."""
+    """Delicate shimmering Fresnel air-refraction ripple shells (`alpha<=0.15`, IOR 1.035, cool-silver/cyan rim, shadow-bypass)."""
     mat, nt, out = _new_mat("Mat_FB_VFX_EarWave175dB")
-    wisp = _noise(nt, _obj_vec(nt, None, (28.0, 28.0, 28.0)), 4.2, detail=5.0, rough=0.58, dist=0.50).outputs["Fac"]
-    graz = _soft_fresnel(nt, blend=0.38, power=4.0, invert=False)
-    edge = _gen_edge_fade(nt)
-    gain = _value_node(nt, "EarWaveGain", 1.0)
-    feath = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", graz, edge, clamp=True), _map_range(nt, wisp, 0.18, 0.86, 0.62, 1.0, "SMOOTHSTEP"), clamp=True)
-    alpha = _math(nt, "MULTIPLY", feath, _math(nt, "MULTIPLY", gain, v1=0.14, clamp=True), clamp=True)
-    col = _mix(nt, "RGBA", feath, (1.0, 0.54, 0.06, 1.0), (1.0, 0.84, 0.30, 1.0))
-    strength = _math(nt, "MULTIPLY", _mix(nt, "FLOAT", feath, 4.5, 8.2), gain)
-    _emissive_out(nt, alpha, col, strength, out)
+    wisp = _noise(nt, _obj_vec(nt, None, (28.0, 28.0, 28.0)), 4.6, detail=5.0, rough=0.58, dist=0.55).outputs["Fac"]
+    graz = _soft_fresnel(nt, blend=0.40, power=3.8, invert=False)
+    edge, gain = _gen_edge_fade(nt), _value_node(nt, "EarWaveGain", 1.0)
+    feath = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", graz, edge, clamp=True), _map_range(nt, wisp, 0.18, 0.86, 0.58, 1.0, "SMOOTHSTEP"), clamp=True)
+    alpha = _math(nt, "MULTIPLY", feath, _math(nt, "MULTIPLY", gain, v1=0.15, clamp=True), clamp=True)
+    tr, refr, em, mx_r, mx_a = (nt.nodes.new(t) for t in ("ShaderNodeBsdfTransparent", "ShaderNodeBsdfRefraction", "ShaderNodeEmission", "ShaderNodeMixShader", "ShaderNodeMixShader"))
+    tr.inputs["Color"].default_value, refr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0), (0.86, 0.96, 1.0, 1.0)
+    refr.inputs["Roughness"].default_value, refr.inputs["IOR"].default_value = 0.03, 1.035
+    nt.links.new(_mix(nt, "RGBA", feath, (0.48, 0.84, 1.0, 1.0), (1.0, 0.88, 0.64, 1.0)), em.inputs["Color"])
+    nt.links.new(_math(nt, "MULTIPLY", _mix(nt, "FLOAT", feath, 1.6, 3.8), gain), em.inputs["Strength"])
+    mx_r.inputs["Fac"].default_value = 0.42
+    nt.links.new(refr.outputs["BSDF"], mx_r.inputs[1]); nt.links.new(em.outputs["Emission"], mx_r.inputs[2])
+    nt.links.new(alpha, mx_a.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx_a.inputs[1]); nt.links.new(mx_r.outputs["Shader"], mx_a.inputs[2])
+    _shadow_bypass(nt, mx_a.outputs["Shader"], out)
     return mat
 
 
 def _build_canal_shock_175db() -> bpy.types.Material:
-    """Razor-thin UV-feathered molten-amber wavefront (`Facing^2.6 * axial_fade`, peak alpha<=0.38, Em 4.2-5.5, ZERO cream clip)."""
+    """Razor-thin UV-feathered refractive amber-cyan air-pressure crescent (`alpha<=0.18`, Em 3.2-4.8, shadow-bypass, ZERO neon donut)."""
     mat, nt, out = _new_mat("Mat_FB_VFX_CanalShock175dB")
     tc = nt.nodes.new("ShaderNodeTexCoord"); sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
-    # Razor-thin leading crescent concentrated near UV.x=0.86 feathering cleanly to 0.0 behind it!
-    tail = _math(nt, "POWER", _map_range(nt, sep.outputs["X"], 0.0, 0.86, 0.0, 1.0, "SMOOTHSTEP"), v1=3.2, clamp=True)
+    tail = _math(nt, "POWER", _map_range(nt, sep.outputs["X"], 0.0, 0.86, 0.0, 1.0, "SMOOTHSTEP"), v1=3.4, clamp=True)
     lead_cap = _math(nt, "SUBTRACT", v0=1.0, s1=_map_range(nt, sep.outputs["X"], 0.88, 1.0, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     axial = _math(nt, "MULTIPLY", tail, lead_cap, clamp=True)
-    vfade = _math(nt, "MULTIPLY", _map_range(nt, sep.outputs["Y"], 0.0, 0.14, 0.0, 1.0, "SMOOTHSTEP"), _map_range(nt, sep.outputs["Y"], 0.86, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
-    facing = _abs_ndoti_feather(nt, power=2.6)
-    wisp = _map_range(nt, _noise(nt, _obj_vec(nt, None, (120.0, 120.0, 120.0)), 3.6, detail=4.0, rough=0.55, dist=0.35).outputs["Fac"], 0.18, 0.85, 0.78, 1.0, "SMOOTHSTEP")
+    vfade = _math(nt, "MULTIPLY", _map_range(nt, sep.outputs["Y"], 0.0, 0.16, 0.0, 1.0, "SMOOTHSTEP"), _map_range(nt, sep.outputs["Y"], 0.84, 1.0, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+    facing = _abs_ndoti_feather(nt, power=2.8)
+    wisp = _map_range(nt, _noise(nt, _obj_vec(nt, None, (120.0, 120.0, 120.0)), 3.8, detail=4.0, rough=0.55, dist=0.40).outputs["Fac"], 0.18, 0.85, 0.72, 1.0, "SMOOTHSTEP")
     gain = _value_node(nt, "CanalShockGain", 1.0)
     feath = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", facing, _math(nt, "MULTIPLY", axial, vfade, clamp=True), clamp=True), wisp, clamp=True)
-    alpha = _math(nt, "MULTIPLY", _map_range(nt, feath, 0.01, 0.76, 0.0, 0.38, "SMOOTHSTEP"), gain, clamp=True)
-    col = _mix(nt, "RGBA", feath, (1.0, 0.34, 0.010, 1.0), (1.0, 0.56, 0.025, 1.0))
-    strength = _math(nt, "MULTIPLY", _mix(nt, "FLOAT", feath, 4.2, 5.5), gain)
+    alpha = _math(nt, "MULTIPLY", _map_range(nt, feath, 0.01, 0.78, 0.0, 0.18, "SMOOTHSTEP"), gain, clamp=True)
+    col = _mix(nt, "RGBA", feath, (0.42, 0.86, 1.0, 1.0), (1.0, 0.68, 0.16, 1.0))
+    strength = _math(nt, "MULTIPLY", _mix(nt, "FLOAT", feath, 3.2, 4.8), gain)
     _emissive_out(nt, alpha, col, strength, out)
     return mat
 

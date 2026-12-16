@@ -169,6 +169,10 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     ], _t("backblast_plume"), master_gain=0.88, pan=-0.12, reverb=0.18)
 
     place_foley(buf, "debris_fall_dirt.wav", _t("backblast_dissipate") - 0.35, gain=0.52, pan=0.16, rate=0.92, bp=(260.0, 4400.0), dur=1.65, fade_in=0.12, fade_out=0.35, reverb=0.14)
+    place_layered(buf, [
+        {"name": "gun_click_sear.wav", "offset_ms": 0.0, "gain": 0.42, "rate": 1.38, "hp": 900.0, "dur": 0.14},
+        {"name": "metal_latch_snap.wav", "offset_ms": 6.0, "gain": 0.34, "rate": 1.46, "hp": 1100.0, "dur": 0.16},
+    ], _t("soldier_safe_payoff") - 0.08, master_gain=0.72, pan=-0.10, reverb=0.08)
     place_foley(buf, "wind_rush_freefall.wav", _t("soldier_safe_payoff") - 0.20, gain=0.22, pan=0.0, rate=0.68, bp=(120.0, 1200.0), dur=1.80, fade_in=0.25, fade_out=0.45, reverb=0.10)
 
     peak = _write_sfx_wav(buf, out_wav)

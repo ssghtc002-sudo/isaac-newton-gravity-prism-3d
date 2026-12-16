@@ -156,7 +156,7 @@ def _hero_ray_targets(f: int) -> list[tuple[str, tuple[float, float, float], tup
     if f == 545:
         return [("touchhole", (C.TOUCHHOLE_X, 0.004, C.BORE_Z + 0.110), ("Cannon_Touchhole_VentChannel", "Cannon_PrimingPowder", "VFX_Touchhole_", "VFX_MatchEmber", "Cannon_SlowMatch", "Cannon_Linstock_Jaws"))]
     if f == 840:
-        return [("breech_gas", (0.22, -0.04, C.BORE_Z), ("VFX_BreechGas_", "Cannon_PowderBag", "Cannon_PowderGrains", "VFX_Vent_FlameJet"))]
+        return [("breech_gas", (0.22, -0.04, C.BORE_Z), ("VFX_BreechGas_", "VFX_Breech_", "Cannon_PowderBag", "Cannon_PowderGrains", "VFX_Vent_FlameJet"))]
     if f == 1028:
         return [("xray_bore_ball", (C.cannonball_pose(1028.0)[1], 0.0, C.BORE_Z), ("Cannon_Barrel_XRay", "Cannon_IronBall", "VFX_Bore_"))]
     if f == 1054:
@@ -298,7 +298,7 @@ def main() -> int:
         else:
             scene.frame_set(f)
             eff_f = float(f)
-        scene.render.motion_blur_shutter = 0.38 if 1234.0 <= eff_f <= 1238.0 else 0.45
+        scene.render.motion_blur_shutter = 0.55 if 1044.0 <= eff_f <= 1225.0 else (0.42 if 1232.0 <= eff_f <= 1240.0 else 0.48)
         scene.render.filepath = str(out_dir / f"frame_{f:04d}.png")
         bpy.ops.render.render(write_still=True)
         print(f"[Render {idx}/{len(flist)}] frame_{f:04d}.png ({time.time() - t_f:.1f}s)", flush=True)

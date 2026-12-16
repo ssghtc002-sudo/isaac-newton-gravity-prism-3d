@@ -146,27 +146,25 @@ def _add_pressurized_air_jet(
             for loop, uv in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))):
                 loop[uv_l].uv = uv
 
-    # Dense fine aerated spray & bubble cloud exploding out of crater + driven downward into dark seawater
-    for k in range(115):
+    # Dense fine aerated spray & shimmering bubble cloud exploding out of crater + driven downward into ballast water
+    for k in range(160):
         h1, h2, h3 = BR._hash01(k * 13.1 + phase), BR._hash01(k * 27.7 + phase), BR._hash01(k * 43.3 + phase)
         a = k * 2.39996 + phase
-        if k < 65:
-            # Aerated impact splash spray erupting radially from waterline crater
-            rad = r_bot * (0.45 + 1.85 * (h1 ** 0.75))
-            oz = z_imp + 0.95 * math.sin(math.pi * h2) + 0.30 * (h3 - 0.5)
+        if k < 85:
+            rad = r_bot * (0.40 + 1.65 * (h1 ** 0.75))
+            oz = z_imp + 0.90 * math.sin(math.pi * h2) + 0.28 * (h3 - 0.5)
         else:
-            # Entrained air-bubble clouds driven down into the dark ballast water below impact
-            rad = r_bot * (0.22 + 1.15 * (h1 ** 0.85))
-            oz = z_imp - 0.15 - 1.65 * (h2 ** 0.80)
+            rad = r_bot * (0.18 + 1.05 * (h1 ** 0.85))
+            oz = z_imp - 0.12 - 1.90 * (h2 ** 0.80)
         ox = lean[0] + rad * math.cos(a)
         oy = lean[1] + rad * 0.52 * math.sin(a)
-        BR.add_micro_bubble(bm, uv_l, (ox, oy, oz), C.lerp(0.014, 0.058, h3 ** 2.1), stretch=(0.82, 0.82, 1.45), az_rad=a, mat_idx=mat_bub)
+        BR.add_micro_bubble(bm, uv_l, (ox, oy, oz), C.lerp(0.014, 0.062, h3 ** 1.9), stretch=(0.82, 0.82, 1.55), az_rad=a, mat_idx=mat_bub)
 
 
 def build_air_blow_jets_and_churn(
     mats: dict[str, Any], col: Any, sub_root: Any,
 ) -> tuple[list[Any], list[Any], Any]:
-    """Build 6 varied turbulent bottom blow plumes, 6 pressurized internal air jets + foaming waterline churn cap."""
+    """Build 6 sleek feathered bottom blow mist plumes + dense shimmering bubble streams & internal pressurized air jets."""
     expel_mats = [mats.get("expel_bubble_plume", mats["air_bubble_foam"]), mats.get("expel_micro_bubble", mats["spray_bubble"])]
     hp_mats = [mats.get("hp_air_blast", mats["air_bubble_foam"]), mats.get("expel_micro_bubble", mats["spray_bubble"])]
     churn_mat = mats.get("blow_water_churn", mats["air_bubble_foam"])
@@ -174,22 +172,21 @@ def build_air_blow_jets_and_churn(
     hp_blasts: list[Any] = []
     bot_expels: list[Any] = []
     for i, (vx, (h_plume, w_sc, lx, ly, curl, ph, tw)) in enumerate(zip(VENT_POS_XS, _BLOW_PROFILES)):
-        # 1. Pressurized aerated internal air-mist jet + foaming impact crater at waterline
+        # 1. Pressurized aerated cyan-white internal air-mist jet + shimmering entrained bubble burst
         bm_hb = bmesh.new()
         uv_hb = bm_hb.loops.layers.uv.new("UVMap")
         h_jet = 3.25 + 0.22 * math.sin(ph)
-        _add_pressurized_air_jet(bm_hb, uv_hb, h_jet, 0.14 * max(0.85, w_sc), 0.52 * max(0.85, w_sc), (0.08 * math.sin(ph), -0.14), ph)
+        _add_pressurized_air_jet(bm_hb, uv_hb, h_jet, 0.11 * max(0.85, w_sc), 0.38 * max(0.85, w_sc), (0.08 * math.sin(ph), -0.14), ph)
         hb = BR.make_vfx_obj(f"VFX_HPAirBlast_{i}", bm_hb, hp_mats, col, sub_root)
         hb.location = Vector((vx + 0.18, -3.22, 2.98))
         hp_blasts.append(hb)
 
-        # 2. Asymmetric multi-pod turbulent bottom blow plume + detaching upward-curling micro-bubble clusters
+        # 2. Sleek feathered underwater mist core + 532 shimmering refractive/glossy bubbles per port (ZERO cotton-balls!)
         bm_be = bmesh.new()
         uv_be = bm_be.loops.layers.uv.new("UVMap")
-        _add_turbulent_billow_lobe(bm_be, uv_be, 0.20 * w_sc, 0.72 * w_sc, h_plume * 1.00, (lx, ly), curl, ph, tw, z_off=0.0, amp=0.40)
-        _add_turbulent_billow_lobe(bm_be, uv_be, 0.30 * w_sc, 1.18 * w_sc, h_plume * 0.84, (lx * 1.18 + 0.34 * math.cos(ph), ly * 0.85), curl * 1.25, ph + 3.1, -tw * 0.9, z_off=-0.32, amp=0.48)
-        _add_turbulent_billow_lobe(bm_be, uv_be, 0.36 * w_sc, 1.48 * w_sc, h_plume * 0.66, (lx * 0.76 - 0.36 * math.sin(ph), ly * 1.12), curl * 1.35, ph + 6.7, tw * 1.1, z_off=-0.62, amp=0.52)
-        _add_curling_bubble_clusters(bm_be, uv_be, h_plume * 0.92, 1.32 * w_sc, (lx, ly), ph + 1.4, n_streams=10, per_stream=28)
+        _add_turbulent_billow_lobe(bm_be, uv_be, 0.16 * w_sc, 0.48 * w_sc, h_plume * 0.96, (lx, ly), curl, ph, tw, z_off=0.0, amp=0.42)
+        _add_turbulent_billow_lobe(bm_be, uv_be, 0.22 * w_sc, 0.78 * w_sc, h_plume * 0.78, (lx * 1.15 + 0.30 * math.cos(ph), ly * 0.85), curl * 1.20, ph + 3.1, -tw * 0.9, z_off=-0.28, amp=0.48)
+        _add_curling_bubble_clusters(bm_be, uv_be, h_plume * 0.98, 1.05 * w_sc, (lx, ly), ph + 1.4, n_streams=14, per_stream=38)
         be = BR.make_vfx_obj(f"VFX_BottomExpel_{i}", bm_be, expel_mats, col, sub_root)
         be.location = Vector((vx, -3.18, -3.86))
         bot_expels.append(be)

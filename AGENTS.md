@@ -92,7 +92,7 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
   - **HARD LAW**: NEVER synthesize primary Foley with `np.sin()` / `np.cos()` / `randn` / `standard_normal()`! ALWAYS use `src/studio_sfx_engine.py` (`place_foley`, `place_layered`, `place_bed`) drawing from the **64 genuine recorded CC0 1.0 studio WAVs** in `assets/sfx_library/` locked **`±1f` (`16 ms`)** to `EV`. Every `gen_sfx.py` MUST pass `studio_sfx_engine.audit_sfx_script()` with **0 violations**.
 - **Voiceover (`gen_voice.py`) & Broadcast Mastering (`master_zackd_mix`)**:
   - `en-US-BrianNeural` (`edge-tts`); NEVER hard-slice (`[:max_samples]`) or touch an already-approved voiceover when upgrading SFX/visuals (use `--sfx-only`).
-  - Master via `studio_sfx_engine.master_zackd_mix`: forward punchy SFX (`0.84x`, gentle `-1.2 dB` speech duck), `-9.5 dB` BGM duck, **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.5 dBFS`**, `AAC 320k @ 48 kHz`. Always delete temporary `*_stem.wav` files after mastering.
+  - Master via `studio_sfx_engine.master_zackd_mix`: **Voiceover-First Broadcast Mix** (`voice_gain=1.15`, `sfx_gain=0.55`, `-7.5 dB` speech-triggered SFX ducking + dynamic `300–3400 Hz` vocal-pocket carve during speech so VO is NEVER buried by explosions/jets/ambience), `-10.5 dB` BGM duck, **`-14.0 ± 0.15 LUFS`**, true peak **`<= -1.5 dBFS`**, `AAC 320k @ 48 kHz`. Always delete temporary `*_stem.wav` files after mastering.
 
 ---
 
@@ -118,14 +118,14 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 9. Mandatory 5-Gate QA, Strict `>= 9.5/10` Loop & Roadmap Shipping
+## 9. Mandatory 5-Gate QA, Strict `10/10` Loop & Roadmap Shipping
 Pass ALL 5 gates before any final render:
 1. `python3 -m compileall -q src audio` + `audit_animation_scene.py` (`0 FAIL`, all files `<= 350` lines).
 2. `verify_framing.py` (`100% PASSED`) — zero local CPU Cycles renders.
 3. Live `0.25s` `ffmpeg` subtitle burn-in dry-run (`subtitles.ass` + `subtitles/fonts/` + `master_audio.wav`).
-4. Audio & sync audit: `audit_sfx_script()` (`passed=True`, `0` synth violations), `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, exact `0.00000` climax BGM mute, waveform-locked 1–4 word subs.
-5. **Strict `>= 9.5 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`)**:
+4. Audio & sync audit: `audit_sfx_script()` (`passed=True`, `0` synth violations), `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, exact `0.00000` climax BGM mute, **voiceover clearly `+6 dB` above SFX during speech**, waveform-locked 1–4 word subs.
+5. **Strict `10 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`)**:
    - Inspect Full-HD (`1080×1920, 20 spp`) SageMaker QA frames + subtitle burn-ins via `view_file`.
-   - Issue **`VERDICT: APPROVED` ONLY at `SCORE >= 9.5/10` with ZERO P0, ZERO P1, ZERO distracting P2**. Never render final `720p24`/`4K60` below `9.5/10`.
-   - On `REJECTED`: keep already-locked (`>= 9.5`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames, and loop until `>= 9.5/10`.
+   - Issue **`VERDICT: APPROVED` ONLY at `SCORE: 10/10` with ZERO P0, ZERO P1, ZERO P2** (crystal-clear lighting from Frame 1, distinct highlighted layers/mechanisms, relentless non-static motion, expressive character acting, clear VO-over-SFX audio). Never render final `720p24`/`4K60` below `10/10`.
+   - On `REJECTED`: keep already-locked (`10/10`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames, and loop until **`10/10`**.
 - **Pre-Push & Continuity**: Clean `*_stem.wav` & `__pycache__`, keep `AGENTS.md < 23.5 KB`, update [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md).

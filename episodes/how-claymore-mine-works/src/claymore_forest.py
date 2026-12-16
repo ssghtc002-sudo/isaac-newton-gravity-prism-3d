@@ -113,13 +113,13 @@ def _tune_pine_glb_materials(root: Any) -> None:
                 nt.links.new(mx_s.outputs["Shader"], out.inputs["Surface"])
 
 
-def _dup_tree(col: Any, src: Any, name: str, loc: Vector, yaw_deg: float, scale: float) -> Any:
-    """Instance imported Scots pine hierarchy sharing mesh datablocks cleanly."""
+def _dup_tree(col: Any, src: Any, name: str, loc: Vector, yaw_deg: float, scale: float, z_ratio: float = 0.68) -> Any:
+    """Instance imported Scots pine hierarchy with natural sturdy trunk & full lower crown (ZERO skinny poles!)."""
     dup = bpy.data.objects.new(name, None)
     dup.empty_display_type, dup.empty_display_size = "PLAIN_AXES", 0.2
     dup.location = loc
     dup.rotation_euler = Euler((0.0, 0.0, math.radians(yaw_deg)), "XYZ")
-    dup.scale = (scale, scale, scale)
+    dup.scale = (scale * 1.22, scale * 1.22, scale * z_ratio)
     col.objects.link(dup)
 
     def _clone(p_src: Any, p_dst: Any) -> None:
@@ -134,7 +134,7 @@ def _dup_tree(col: Any, src: Any, name: str, loc: Vector, yaw_deg: float, scale:
 
 
 def build_scots_pine_forest(col: Any, mats: dict[str, Any], terrain_fn: Any) -> list[Any]:
-    """Instance real staged alpha-cutout Scots pine GLB (`pine_tree_range.glb`) + low-sunk conifer underbrush."""
+    """Instance real staged alpha-cutout Scots pine GLB (`pine_tree_range.glb`) with sturdy trunks & lush lower crowns."""
     _ = mats
     glb_path = _ASSETS_DIR / "pine_tree_range.glb"
     if not glb_path.is_file():
@@ -143,15 +143,15 @@ def build_scots_pine_forest(col: Any, mats: dict[str, Any], terrain_fn: Any) -> 
         raise FileNotFoundError(f"Missing real conifer asset: {glb_path}")
 
     placements: tuple[tuple[str, float, float, float, float], ...] = (
-        ("Pine_North_01", -11.4,  7.4,  22.0, 0.86), ("Pine_North_02",  -7.8,  7.2,  84.0, 0.82),
-        ("Pine_North_03",  -4.8,  9.6, 148.0, 0.88), ("Pine_North_04",  -1.8, 10.2, 212.0, 0.84),
-        ("Pine_North_05",   1.4, 10.6, 276.0, 0.90), ("Pine_North_06",   4.8, 11.0,  42.0, 0.85),
-        ("Pine_North_07",   8.2, 10.4, 118.0, 0.92), ("Pine_North_08",  11.6,  8.0, 194.0, 0.88),
-        ("Pine_Ridge_01", -14.0, 12.6,  35.0, 0.98), ("Pine_Ridge_02", -10.4, 13.4, 108.0, 0.95),
-        ("Pine_Ridge_03",  -7.0, 12.8, 172.0, 1.02), ("Pine_Ridge_04",  -3.6, 13.8, 245.0, 0.96),
+        ("Pine_North_01", -11.4,  7.4,  22.0, 0.88), ("Pine_North_02",  -7.8,  7.4,  84.0, 0.86),
+        ("Pine_North_03",  -4.8,  9.6, 148.0, 0.90), ("Pine_North_04",  -1.8, 10.2, 212.0, 0.88),
+        ("Pine_North_05",   1.4, 10.6, 276.0, 0.92), ("Pine_North_06",   4.8, 11.0,  42.0, 0.88),
+        ("Pine_North_07",   8.2, 10.4, 118.0, 0.94), ("Pine_North_08",  11.6,  8.0, 194.0, 0.90),
+        ("Pine_Ridge_01", -14.0, 12.6,  35.0, 1.00), ("Pine_Ridge_02", -10.4, 13.4, 108.0, 0.96),
+        ("Pine_Ridge_03",  -7.0, 12.8, 172.0, 1.04), ("Pine_Ridge_04",  -3.6, 13.8, 245.0, 0.98),
         ("Pine_Ridge_05",  -0.2, 13.2,  64.0, 1.04), ("Pine_Ridge_06",   3.2, 14.0, 132.0, 1.00),
-        ("Pine_Ridge_07",   6.6, 13.4, 206.0, 0.98), ("Pine_Ridge_08",  10.0, 13.8, 288.0, 1.04),
-        ("Pine_Ridge_09",  13.4, 12.4,  50.0, 0.98), ("Pine_Ridge_10",  16.4, 11.0, 165.0, 1.02),
+        ("Pine_Ridge_07",   6.6, 13.4, 206.0, 1.00), ("Pine_Ridge_08",  10.0, 13.8, 288.0, 1.04),
+        ("Pine_Ridge_09",  13.4, 12.4,  50.0, 1.00), ("Pine_Ridge_10",  16.4, 11.0, 165.0, 1.02),
         ("Pine_Crest_01", -11.8, 17.6,  14.0, 1.12), ("Pine_Crest_02",  -7.8, 18.2,  92.0, 1.10),
         ("Pine_Crest_03",  -3.8, 17.8, 180.0, 1.14), ("Pine_Crest_04",   0.2, 18.4, 258.0, 1.08),
         ("Pine_Crest_05",   4.2, 18.0,  76.0, 1.12), ("Pine_Crest_06",   8.4, 17.4, 148.0, 1.10),
@@ -160,21 +160,22 @@ def build_scots_pine_forest(col: Any, mats: dict[str, Any], terrain_fn: Any) -> 
         ("Pine_East_03",   11.8, -2.2, 204.0, 0.90), ("Pine_East_04",   11.2, -5.8, 290.0, 0.88),
         ("Pine_East_05",   15.6,  6.4,  58.0, 1.06), ("Pine_East_06",   16.2,  2.6, 142.0, 1.08),
         ("Pine_East_07",   16.0, -1.2, 226.0, 1.04), ("Pine_East_08",   15.2, -5.0, 312.0, 1.00),
-        ("Pine_West_01",   -8.6,  3.8,  66.0, 0.88), ("Pine_West_02",   -9.8, -2.8, 158.0, 0.92),
+        ("Pine_West_01",   -8.8,  4.2,  66.0, 0.90), ("Pine_West_02",   -9.8, -2.8, 158.0, 0.92),
         ("Pine_West_03",   -8.8, -4.4, 244.0, 0.86), ("Pine_West_04",  -12.8,  5.8,  28.0, 1.02),
         ("Pine_West_05",  -13.2,  3.6, 120.0, 1.06), ("Pine_West_06",  -12.6, -3.2, 212.0, 0.98),
-        ("Sapling_01",     -9.6, 10.0,  40.0, 0.54), ("Sapling_02",     -6.2, 10.4, 112.0, 0.58),
-        ("Sapling_03",     -2.8, 10.8, 188.0, 0.52), ("Sapling_04",      0.8, 11.2, 260.0, 0.58),
-        ("Sapling_05",      4.6, 11.4,  72.0, 0.55), ("Sapling_06",      8.4, 10.8, 146.0, 0.56),
-        ("Sapling_07",     13.4,  4.2,  18.0, 0.58), ("Sapling_08",     13.8, -0.4,  94.0, 0.54),
-        ("Sapling_09",     -7.2,  1.8, 176.0, 0.52), ("Sapling_10",    -10.4, -2.2, 244.0, 0.56),
+        ("Sapling_01",     -9.6, 10.0,  40.0, 0.64), ("Sapling_02",     -6.2, 10.4, 112.0, 0.66),
+        ("Sapling_03",     -2.8, 10.8, 188.0, 0.62), ("Sapling_04",      0.8, 11.2, 260.0, 0.66),
+        ("Sapling_05",      4.6, 11.4,  72.0, 0.64), ("Sapling_06",      8.4, 10.8, 146.0, 0.66),
+        ("Sapling_07",     13.4,  4.2,  18.0, 0.66), ("Sapling_08",     13.8, -0.4,  94.0, 0.62),
+        ("Sapling_09",     -7.4,  2.4, 176.0, 0.62), ("Sapling_10",    -10.4, -2.2, 244.0, 0.64),
     )
-    # Low-sunk conifer underbrush dressing bare pine-pole bases along treeline (1005 & 1135)
+    # Lush low-crown conifer boughs dressing treeline bases & framing 1005, 1135 & 1460 naturally
     underbrush: tuple[tuple[str, float, float, float, float], ...] = (
-        ("Underbrush_01", -4.2, 8.6,  32.0, 0.72), ("Underbrush_02", -1.4, 9.2, 114.0, 0.76),
-        ("Underbrush_03",  1.6, 9.6, 205.0, 0.74), ("Underbrush_04",  4.2, 9.8,  68.0, 0.78),
-        ("Underbrush_05",  7.0, 9.4, 156.0, 0.75), ("Underbrush_06",  9.8, 7.8, 248.0, 0.72),
-        ("Underbrush_07",  0.2, 11.4, 90.0, 0.78), ("Underbrush_08",  5.8, 11.2, 182.0, 0.76),
+        ("Underbrush_01", -6.4, 6.2,  32.0, 0.80), ("Underbrush_02", -3.4, 8.8, 114.0, 0.82),
+        ("Underbrush_03", -0.8, 9.4, 205.0, 0.80), ("Underbrush_04",  2.4, 9.6,  68.0, 0.84),
+        ("Underbrush_05",  5.6, 9.8, 156.0, 0.82), ("Underbrush_06",  8.8, 8.6, 248.0, 0.80),
+        ("Underbrush_07", 10.2, 3.4,  90.0, 0.84), ("Underbrush_08",  9.8, -0.8, 182.0, 0.82),
+        ("Underbrush_09", -7.8, 4.4, 128.0, 0.78), ("Underbrush_10", -9.2, 1.4, 214.0, 0.80),
     )
 
     nm0, x0, y0, yaw0, sc0 = placements[0]
@@ -182,16 +183,17 @@ def build_scots_pine_forest(col: Any, mats: dict[str, Any], terrain_fn: Any) -> 
     for ch in list(base.children_recursive):
         if ch.type in ("CAMERA", "LIGHT"):
             bpy.data.objects.remove(ch, do_unlink=True)
-    base.location = Vector((x0, y0, terrain_fn(x0, y0) - 0.85))
+    base.location = Vector((x0, y0, terrain_fn(x0, y0) - 2.15))
     base.rotation_euler = Euler((0.0, 0.0, math.radians(yaw0)), "XYZ")
-    base.scale = (sc0, sc0, sc0)
+    base.scale = (sc0 * 1.22, sc0 * 1.22, sc0 * 0.68)
     _tune_pine_glb_materials(base)
 
     placed = [base]
     for nm, px, py, yaw, sc in placements[1:]:
-        placed.append(_dup_tree(col, base, nm, Vector((px, py, terrain_fn(px, py) - 0.85)), yaw, sc))
+        z_sink = 2.65 if nm.startswith("Sapling_") else 2.15
+        placed.append(_dup_tree(col, base, nm, Vector((px, py, terrain_fn(px, py) - z_sink)), yaw, sc))
     for nm, px, py, yaw, sc in underbrush:
-        placed.append(_dup_tree(col, base, nm, Vector((px, py, terrain_fn(px, py) - 3.35)), yaw, sc))
+        placed.append(_dup_tree(col, base, nm, Vector((px, py, terrain_fn(px, py) - 3.45)), yaw, sc, z_ratio=0.62))
     return placed
 
 
@@ -255,17 +257,16 @@ def build_sandbag_barricade(col: Any, mats: dict[str, Any]) -> Any:
     bk_obj = _mesh_obj("Env_SandbagBarricade_UpperBackLayer", bm_bk, col, [mats.get("burlap")], smooth=True)
     SA.keyframe_visibility(bk_obj, [(1245, C.TOTAL_FRAMES)], total_frames=C.TOTAL_FRAMES)
 
-    # Gentle graded earth apron packing base of sandbag fortification smoothly into Z=0 forest floor
+    # Gentle graded earth apron packing base of sandbag fortification smoothly into Z=0 forest floor (SSOT C.berm_earth_z)
     bm_e = bmesh.new()
     bmesh.ops.create_grid(bm_e, x_segments=22, y_segments=28, size=1.0)
     uv_e = bm_e.loops.layers.uv.new("UVMap")
     for v in bm_e.verts:
         ux, uy = v.co.x, v.co.y
-        px, py = C.BERM_X + 0.18 + ux * 0.96, 0.16 + uy * 1.82
-        ex, ey = max(0.0, 1.0 - (ux * 1.02) ** 2), max(0.0, 1.0 - (uy * 1.01) ** 2)
-        h_core = 0.44 * (ex ** 1.75) * (ey ** 0.95)
-        lump = 0.028 * math.sin(px * 8.5 + py * 6.5) * math.cos(py * 10.2 - px * 5.5)
-        v.co = Vector((px, py, max(-0.02, h_core + lump * ex * ey - 0.014)))
+        px, py = C.BERM_X + 0.14 + ux * 0.72, 0.16 + uy * 1.65
+        h_core = C.berm_earth_z(px, py)
+        lump = 0.014 * math.sin(px * 8.5 + py * 6.5) * math.cos(py * 10.2 - px * 5.5) if h_core > 0.02 else 0.0
+        v.co = Vector((px, py, max(-0.02, h_core + lump)))
     for f in bm_e.faces:
         for lp in f.loops: lp[uv_e].uv = (lp.vert.co.x * 0.34, lp.vert.co.y * 0.34)
     bmesh.ops.recalc_face_normals(bm_e, faces=bm_e.faces)

@@ -75,101 +75,106 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         {"name": "cinema_whoosh_fast.wav", "offset_ms": 12.0, "gain": 0.40, "rate": 1.42, "bp": (320.0, 5200.0), "dur": 0.48, "pan": 0.08},
     ], _t("bullet_whiz"), master_gain=0.92, pan=0.0, reverb=0.10)
 
-    # Outer soda-lime strike impact (f=66) & purposeful shatter burst (f=203)
+    # L1 Hard Glass: outer soda-lime strike impact (f=66) & purposeful shatter burst (f=203)
     place_layered(buf, [
-        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.04, "sub_hz": 48.0, "sub_gain": 0.58},
-        {"name": "glass_shatter_heavy.wav", "offset_ms": 14.0, "gain": 0.84, "rate": 1.08, "hp": 240.0, "dur": 1.45, "pan": 0.16},
-        {"name": "bullet_ricochet.wav", "offset_ms": 22.0, "gain": 0.48, "rate": 1.26, "bp": (550.0, 6500.0), "dur": 0.65, "pan": -0.22},
+        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 1.08, "hp": 220.0, "sub_hz": 48.0, "sub_gain": 0.56},
+        {"name": "glass_shatter_heavy.wav", "offset_ms": 12.0, "gain": 0.86, "rate": 1.12, "hp": 320.0, "dur": 1.35, "pan": 0.16},
+        {"name": "bottle_smash.wav", "offset_ms": 22.0, "gain": 0.54, "rate": 1.24, "hp": 850.0, "dur": 0.72, "pan": -0.22},
     ], _t("outer_impact"), master_gain=0.98, pan=0.0, reverb=0.16)
 
     place_layered(buf, [
-        {"name": "glass_shatter_heavy.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 0.96, "hp": 180.0, "sub_hz": 54.0, "sub_gain": 0.38},
-        {"name": "glass_crack_impact.wav", "offset_ms": 18.0, "gain": 0.88, "rate": 1.22, "hp": 380.0, "pan": -0.22},
-        {"name": "bottle_smash.wav", "offset_ms": 30.0, "gain": 0.72, "rate": 1.08, "hp": 450.0, "pan": 0.22},
+        {"name": "glass_shatter_heavy.wav", "offset_ms": 0.0, "gain": 0.94, "rate": 0.98, "hp": 240.0, "sub_hz": 54.0, "sub_gain": 0.36},
+        {"name": "glass_crack_impact.wav", "offset_ms": 16.0, "gain": 0.90, "rate": 1.26, "hp": 460.0, "pan": -0.22},
+        {"name": "bottle_smash.wav", "offset_ms": 28.0, "gain": 0.72, "rate": 1.14, "hp": 620.0, "pan": 0.22},
     ], _t("outer_shatter"), master_gain=0.94, pan=0.0, reverb=0.16)
 
-    # Beat 1B: Soft copper-lead tip crunch (f=300), flattening (f=318), mushroom peak (f=440)
+    # Beat 1B: Soft copper-lead tip crunch (f=300), flattening (f=318), L2 polymer catch & mushroom peak (f=440)
     place_layered(buf, [
-        {"name": "concrete_crush.wav", "offset_ms": 0.0, "gain": 0.84, "rate": 1.06, "sub_hz": 48.0, "sub_gain": 0.46, "dur": 1.35},
-        {"name": "metal_impact_clang.wav", "offset_ms": 14.0, "gain": 0.74, "rate": 0.88, "bp": (180.0, 4800.0), "dur": 1.05, "pan": -0.16},
+        {"name": "concrete_crush.wav", "offset_ms": 0.0, "gain": 0.84, "rate": 1.06, "sub_hz": 48.0, "sub_gain": 0.46, "dur": 1.25},
+        {"name": "metal_impact_clang.wav", "offset_ms": 14.0, "gain": 0.74, "rate": 0.88, "bp": (180.0, 4800.0), "dur": 0.98, "pan": -0.16},
     ], _t("tip_crunch"), master_gain=0.94, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 0.66, "rate": 1.18, "hp": 260.0, "dur": 0.85, "pan": 0.18},
-        {"name": "metal_scrape_slide.wav", "offset_ms": 20.0, "gain": 0.52, "rate": 0.92, "bp": (320.0, 4200.0), "dur": 1.15},
-        {"name": "glass_crack_impact.wav", "offset_ms": 28.0, "gain": 0.56, "rate": 1.30, "hp": 600.0, "dur": 0.75},
+        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 0.66, "rate": 1.18, "hp": 260.0, "dur": 0.80, "pan": 0.18},
+        {"name": "metal_scrape_slide.wav", "offset_ms": 20.0, "gain": 0.52, "rate": 0.92, "bp": (320.0, 4200.0), "dur": 1.05},
+        {"name": "glass_crack_impact.wav", "offset_ms": 28.0, "gain": 0.58, "rate": 1.32, "hp": 720.0, "dur": 0.70},
     ], _t("tip_flatten"), master_gain=0.90, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "concrete_crush.wav", "offset_ms": 0.0, "gain": 0.58, "rate": 0.88, "lp": 2600.0, "dur": 0.95},
-        {"name": "metal_clank_heavy.wav", "offset_ms": 12.0, "gain": 0.62, "rate": 0.82, "sub_hz": 50.0, "sub_gain": 0.34, "dur": 0.85},
-    ], _t("mushroom_peak"), master_gain=0.88, pan=0.0, reverb=0.12)
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 0.92, "lp": 900.0, "sub_hz": 50.0, "sub_gain": 0.42, "dur": 0.65},
+        {"name": "parachute_canopy_snap.wav", "offset_ms": 14.0, "gain": 0.58, "rate": 0.88, "lp": 2200.0, "dur": 0.62, "pan": 0.14},
+        {"name": "metal_clank_heavy.wav", "offset_ms": 10.0, "gain": 0.54, "rate": 0.82, "bp": (160.0, 2800.0), "dur": 0.78},
+    ], _t("mushroom_peak"), master_gain=0.90, pan=0.0, reverb=0.12)
 
-    # Beat 2: Hertzian fracture cone pitched glass cascade (f=521, f=561, f=700)
+    # Beat 2: L3 Hard Glass Hertzian fracture cone pitched glass cascade (f=521, f=561, f=700)
     place_layered(buf, [
-        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.86, "rate": 1.38, "hp": 420.0, "pan": -0.22},
-        {"name": "glass_crack_impact.wav", "offset_ms": 75.0, "gain": 0.74, "rate": 1.16, "hp": 360.0, "pan": 0.18},
-        {"name": "wood_creak_snap.wav", "offset_ms": 30.0, "gain": 0.46, "rate": 1.35, "hp": 500.0},
+        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.90, "rate": 1.42, "hp": 480.0, "pan": -0.22},
+        {"name": "glass_crack_impact.wav", "offset_ms": 68.0, "gain": 0.78, "rate": 1.18, "hp": 380.0, "pan": 0.18},
+        {"name": "bottle_smash.wav", "offset_ms": 28.0, "gain": 0.52, "rate": 1.32, "hp": 780.0, "dur": 0.75},
     ], _t("crack_start"), master_gain=0.92, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.90, "rate": 1.02, "hp": 320.0, "sub_hz": 52.0, "sub_gain": 0.36, "pan": -0.20},
-        {"name": "glass_crack_impact.wav", "offset_ms": 90.0, "gain": 0.80, "rate": 0.86, "hp": 260.0, "pan": 0.22},
-        {"name": "glass_shatter_heavy.wav", "offset_ms": 45.0, "gain": 0.68, "rate": 0.92, "bp": (320.0, 6800.0), "dur": 1.45},
-        {"name": "bullet_ricochet.wav", "offset_ms": 115.0, "gain": 0.34, "rate": 0.88, "bp": (450.0, 5200.0), "dur": 0.75},
+        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 1.06, "hp": 340.0, "sub_hz": 52.0, "sub_gain": 0.36, "pan": -0.20},
+        {"name": "glass_crack_impact.wav", "offset_ms": 82.0, "gain": 0.84, "rate": 0.90, "hp": 280.0, "pan": 0.22},
+        {"name": "glass_shatter_heavy.wav", "offset_ms": 40.0, "gain": 0.72, "rate": 0.96, "bp": (360.0, 7200.0), "dur": 1.35},
+        {"name": "bullet_ricochet.wav", "offset_ms": 110.0, "gain": 0.34, "rate": 0.88, "bp": (550.0, 5600.0), "dur": 0.68},
     ], _t("cone_spread"), master_gain=0.94, pan=0.0, reverb=0.16)
 
     place_layered(buf, [
-        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.76, "rate": 0.78, "hp": 220.0, "pan": 0.14},
-        {"name": "bottle_smash.wav", "offset_ms": 35.0, "gain": 0.64, "rate": 0.88, "hp": 350.0, "pan": -0.16},
-        {"name": "cinema_sub_drop.wav", "offset_ms": 10.0, "gain": 0.44, "rate": 0.98, "lp": 320.0, "dur": 0.95},
+        {"name": "glass_crack_impact.wav", "offset_ms": 0.0, "gain": 0.82, "rate": 0.82, "hp": 260.0, "pan": 0.16},
+        {"name": "bottle_smash.wav", "offset_ms": 32.0, "gain": 0.68, "rate": 0.94, "hp": 420.0, "pan": -0.18},
+        {"name": "body_impact_thud.wav", "offset_ms": 12.0, "gain": 0.58, "rate": 0.86, "lp": 640.0, "dur": 0.75},
     ], _t("cone_peak"), master_gain=0.90, pan=0.0, reverb=0.15)
 
-    # Beat 3: Elastic PVB polymer stretch soaking kinetic force (f=798, f=890, f=950)
+    # Beat 3: L4/L6 Elastic PVB polymer stretch & tactile thuds soaking kinetic force (f=798, f=890, f=950)
     place_layered(buf, [
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 0.0, "gain": 0.74, "rate": 0.86, "lp": 2800.0, "dur": 1.35, "pan": -0.16},
-        {"name": "bowstring_twang.wav", "offset_ms": 20.0, "gain": 0.46, "rate": 0.78, "bp": (140.0, 2600.0), "dur": 0.90},
-    ], _t("pvb_engage"), master_gain=0.90, pan=0.0, reverb=0.14)
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.70, "rate": 0.84, "lp": 780.0, "dur": 0.68, "pan": -0.14},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 16.0, "gain": 0.76, "rate": 0.84, "lp": 2400.0, "dur": 1.25, "pan": 0.16},
+        {"name": "bowstring_twang.wav", "offset_ms": 22.0, "gain": 0.54, "rate": 0.76, "bp": (120.0, 2200.0), "dur": 0.88},
+    ], _t("pvb_engage"), master_gain=0.92, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "cable_snap_whip.wav", "offset_ms": 0.0, "gain": 0.56, "rate": 0.76, "lp": 3200.0, "dur": 0.85},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 24.0, "gain": 0.82, "rate": 0.80, "dur": 1.45, "pan": 0.16},
-        {"name": "ship_hull_groan.wav", "offset_ms": 40.0, "gain": 0.34, "rate": 1.18, "bp": (120.0, 1800.0), "dur": 1.20},
+        {"name": "parachute_canopy_snap.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 0.82, "lp": 2400.0, "dur": 0.75, "pan": -0.18},
+        {"name": "cable_snap_whip.wav", "offset_ms": 18.0, "gain": 0.58, "rate": 0.74, "lp": 2800.0, "dur": 0.80},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 28.0, "gain": 0.80, "rate": 0.78, "lp": 2400.0, "dur": 1.35, "pan": 0.18},
+        {"name": "ship_hull_groan.wav", "offset_ms": 42.0, "gain": 0.36, "rate": 1.14, "bp": (110.0, 1400.0), "dur": 1.15},
     ], _t("pvb_stretch"), master_gain=0.92, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "cable_snap_whip.wav", "offset_ms": 0.0, "gain": 0.48, "rate": 0.88, "bp": (220.0, 3800.0), "dur": 0.65},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 18.0, "gain": 0.64, "rate": 0.74, "dur": 1.05},
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.66, "rate": 0.80, "lp": 680.0, "dur": 0.62},
+        {"name": "cable_snap_whip.wav", "offset_ms": 14.0, "gain": 0.50, "rate": 0.86, "bp": (200.0, 3200.0), "dur": 0.62},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 20.0, "gain": 0.66, "rate": 0.72, "lp": 2200.0, "dur": 0.98},
     ], _t("pvb_soak_peak"), master_gain=0.88, pan=0.0, reverb=0.12)
 
-    # Beat 4A: Rear polycarbonate trampoline outward bow + tension riser into BGM silence (f=1068, f=1169, f=1228)
+    # Beat 4A: L7 Rear polycarbonate trampoline outward bow + tension riser into BGM silence (f=1068, f=1169, f=1228)
     place_layered(buf, [
-        {"name": "cinema_riser_tension.wav", "offset_ms": 0.0, "gain": 0.54, "rate": 0.92, "hp": 80.0, "lp": 3600.0, "dur": 2.65, "fade_in": 0.06, "fade_out": 0.05},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 30.0, "gain": 0.68, "rate": 0.74, "dur": 1.55},
+        {"name": "cinema_riser_tension.wav", "offset_ms": 0.0, "gain": 0.52, "rate": 0.92, "hp": 80.0, "lp": 3200.0, "dur": 2.65, "fade_in": 0.06, "fade_out": 0.05},
+        {"name": "body_impact_thud.wav", "offset_ms": 18.0, "gain": 0.62, "rate": 0.78, "lp": 620.0, "dur": 0.68},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 34.0, "gain": 0.68, "rate": 0.72, "lp": 2200.0, "dur": 1.45},
     ], _t("polycarb_engage"), master_gain=0.92, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "bowstring_twang.wav", "offset_ms": 0.0, "gain": 0.62, "rate": 0.68, "lp": 2400.0, "dur": 1.05, "sub_hz": 48.0, "sub_gain": 0.36},
-        {"name": "cable_snap_whip.wav", "offset_ms": 24.0, "gain": 0.54, "rate": 0.72, "lp": 2800.0, "dur": 0.85},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 40.0, "gain": 0.78, "rate": 0.68, "dur": 1.25},
+        {"name": "bowstring_twang.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 0.66, "lp": 2100.0, "dur": 1.05, "sub_hz": 46.0, "sub_gain": 0.42},
+        {"name": "parachute_canopy_snap.wav", "offset_ms": 22.0, "gain": 0.68, "rate": 0.74, "lp": 2200.0, "dur": 0.82},
+        {"name": "fabric_whip_flapping.wav", "offset_ms": 38.0, "gain": 0.76, "rate": 0.66, "lp": 2000.0, "dur": 1.20},
     ], _t("polycarb_bow"), master_gain=0.94, pan=0.0, reverb=0.14)
 
     place_layered(buf, [
-        {"name": "parachute_canopy_snap.wav", "offset_ms": 0.0, "gain": 0.74, "rate": 0.76, "lp": 2600.0, "dur": 0.52, "fade_out": 0.04},
-        {"name": "ship_hull_groan.wav", "offset_ms": 12.0, "gain": 0.36, "rate": 1.24, "bp": (160.0, 2200.0), "dur": 0.48, "fade_out": 0.04},
+        {"name": "parachute_canopy_snap.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 0.74, "lp": 2400.0, "dur": 0.52, "fade_out": 0.04},
+        {"name": "ship_hull_groan.wav", "offset_ms": 12.0, "gain": 0.38, "rate": 1.20, "bp": (140.0, 1800.0), "dur": 0.48, "fade_out": 0.04},
     ], _t("trampoline_peak"), master_gain=0.90, pan=0.0, reverb=0.12)
 
     # Beat 4B: HERO MONEY-SHOT — flattened slug halts dead at climax of BGM silence (f=1276)
     place_layered(buf, [
-        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 1.00, "rate": 0.78, "sub_hz": 42.0, "sub_gain": 0.72},
-        {"name": "cinema_sub_drop.wav", "offset_ms": 8.0, "gain": 0.86, "rate": 0.88, "lp": 360.0, "dur": 1.55},
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 0.86, "lp": 2200.0},
-        {"name": "parachute_canopy_snap.wav", "offset_ms": 22.0, "gain": 0.58, "rate": 0.72, "lp": 2400.0, "dur": 1.10},
+        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 1.00, "rate": 0.76, "sub_hz": 42.0, "sub_gain": 0.74},
+        {"name": "cinema_sub_drop.wav", "offset_ms": 8.0, "gain": 0.86, "rate": 0.88, "lp": 340.0, "dur": 1.55},
+        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 0.84, "lp": 2000.0},
+        {"name": "parachute_canopy_snap.wav", "offset_ms": 20.0, "gain": 0.62, "rate": 0.70, "lp": 2200.0, "dur": 1.10},
     ], _t("slug_dead_stop"), master_gain=1.00, pan=0.0, reverb=0.18)
 
     # Elastic settle & held crystalline shards (f=1337, f=1433, f=1487)
     place_foley(buf, "fabric_whip_flapping.wav", _t("slug_trapped"), gain=0.44, rate=0.68, lp=1800.0, dur=0.95, reverb=0.14)
-    place_foley(buf, "glass_crack_impact.wav", _t("shards_held"), gain=0.42, pan=0.18, rate=1.45, hp=1200.0, dur=0.65, reverb=0.18)
+    place_foley(buf, "glass_crack_impact.wav", _t("shards_held"), gain=0.44, pan=0.18, rate=1.45, hp=1200.0, dur=0.65, reverb=0.18)
     place_foley(buf, "brass_casing_drop.wav", _t("safe_payoff"), gain=0.32, pan=-0.16, rate=0.92, hp=800.0, dur=0.55, reverb=0.20)
 
     peak = _write_sfx_wav(buf, out_wav)

@@ -35,14 +35,14 @@ def _setup_world() -> Any:
     """Apply real 4K 32-bit `kloofendal_48d_partly_cloudy_puresky` HDRI (Mode C Sunlit Hillside)."""
     for res in ("4k", "2k"):
         try:
-            return cc0.apply_hdri_world("kloofendal_48d_partly_cloudy_puresky", res=res, strength=1.15, rot_z_deg=38.0)
+            return cc0.apply_hdri_world("kloofendal_48d_partly_cloudy_puresky", res=res, strength=1.32, rot_z_deg=38.0)
         except Exception:  # noqa: BLE001
             continue
     world = bpy.context.scene.world or bpy.data.worlds.new("Launcher_Hillside_Fallback")
     bpy.context.scene.world, world.use_nodes = world, True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
-        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.52, 0.62, 0.76, 1.0), 1.15
+        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.56, 0.66, 0.80, 1.0), 1.32
     return world
 
 
@@ -256,26 +256,25 @@ def build_environment(col: Any = None, mats: dict[str, Any] | None = None, local
     world, (terrain, pad) = _setup_world(), _build_terrain_and_pad(col, mats)
     plywood_root, plywood_board, plywood_dent = LEP.build_plywood_5m_barrier(col, mats)
     props = _stage_range_props(col, mats)
-    bore_grazing = _create_area(col, "Light_M203_BoreGrazing", (0.34, -0.34, 1.54), (0.17, 0.0, 1.42), 3.6, (0.94, 0.97, 1.0), 0.14, 52.0, glossy=True)
-    # Keyframe bore grazing fill strictly on cutaway beats (111..863, 1051..1257) so intact handguard has zero close-range glare
-    for fk, ek in ((1, 0.0), (110, 0.0), (111, 3.6), (863, 3.6), (864, 0.0), (1050, 0.0), (1051, 3.6), (1257, 3.6), (1258, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    bore_grazing = _create_area(col, "Light_M203_BoreGrazing", (0.36, -0.36, 1.56), (0.16, 0.0, 1.42), 7.2, (0.94, 0.98, 1.0), 0.18, 58.0, glossy=True)
+    for fk, ek in ((1, 0.0), (110, 0.0), (111, 7.2), (863, 7.2), (864, 0.0), (1050, 0.0), (1051, 7.2), (1257, 7.2), (1258, 0.0), (C.TOTAL_FRAMES, 0.0)):
         bore_grazing.data.energy = ek
         bore_grazing.data.keyframe_insert("energy", frame=fk)
-    # Beat-1A opening-only (f=1..41, hidden & 0W well before locked f=54!) soft sky & warm ground metallic bounce
-    hook1a_sky = _create_area(col, "Light_Hook1A_SkyFill", (0.42, -1.18, 1.72), (0.02, 0.0, 1.34), 26.0, (0.76, 0.87, 1.0), 1.20, 115.0, glossy=True)
-    hook1a_gnd = _create_area(col, "Light_Hook1A_GroundBounce", (0.22, -0.96, 0.56), (0.02, 0.0, 1.32), 18.0, (1.0, 0.84, 0.62), 1.35, 120.0, glossy=True)
-    for l_obj, e_peak in ((hook1a_sky, 26.0), (hook1a_gnd, 18.0)):
-        SA.keyframe_visibility(l_obj, ((1, 41),), total_frames=C.TOTAL_FRAMES)
-        for fk, ek in ((1, e_peak), (32, e_peak), (41, 0.0), (54, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    # Continuous warm ground-bounce + cool-sky dual rim across all M203 shots (f=1..1260) so gunmetal, bolts & ribs pop!
+    m203_under_bounce = _create_area(col, "Light_M203_UnderBounce", (0.24, -0.92, 0.58), (0.04, 0.0, 1.38), 26.0, (1.0, 0.86, 0.64), 1.35, 118.0, glossy=True)
+    m203_front_rim = _create_area(col, "Light_M203_FrontSkyFill", (0.48, -1.16, 1.76), (0.05, 0.0, 1.39), 30.0, (0.78, 0.90, 1.0), 1.20, 112.0, glossy=True)
+    for l_obj, e_peak in ((m203_under_bounce, 26.0), (m203_front_rim, 30.0)):
+        SA.keyframe_visibility(l_obj, ((1, 1260),), total_frames=C.TOTAL_FRAMES)
+        for fk, ek in ((1, e_peak), (1260, e_peak), (1261, 0.0), (C.TOTAL_FRAMES, 0.0)):
             l_obj.data.energy = ek
             l_obj.data.keyframe_insert("energy", frame=fk)
     lights = {
-        "sun_key": _create_sun(col, "Light_Range_SunKey", (46.0, 12.0, -138.0), 4.6, 0.9),
-        "m203_cutaway_key": _create_area(col, "Light_M203_CutawayKey", (-0.35, -0.95, 1.85), C.BREECH_POS, 26.0, (1.0, 0.95, 0.86), 0.75, 88.0),
-        "m203_bore_grazing": bore_grazing, "hook1a_sky_fill": hook1a_sky, "hook1a_ground_bounce": hook1a_gnd,
-        "m203_sky_rim": _create_area(col, "Light_M203_SkyRim", (0.35, 1.15, 2.05), C.BREECH_POS, 18.0, (0.76, 0.89, 1.0), 1.10, 105.0),
-        "plywood_5m_key": _create_area(col, "Light_Plywood5m_Key", (3.40, -2.20, 2.50), C.PLYWOOD_5M_POS, 85.0, (1.0, 0.93, 0.80), 1.80, 96.0),
-        "sandbag_22m_key": _create_area(col, "Light_Sandbag22m_Key", (19.50, -3.50, 3.20), C.SANDBAG_22M_POS, 140.0, (1.0, 0.92, 0.78), 2.40, 100.0),
+        "sun_key": _create_sun(col, "Light_Range_SunKey", (46.0, 12.0, -138.0), 5.4, 0.85),
+        "m203_cutaway_key": _create_area(col, "Light_M203_CutawayKey", (-0.32, -0.92, 1.88), C.BREECH_POS, 44.0, (1.0, 0.95, 0.86), 0.85, 88.0, glossy=True),
+        "m203_bore_grazing": bore_grazing, "m203_front_rim": m203_front_rim, "m203_under_bounce": m203_under_bounce,
+        "m203_sky_rim": _create_area(col, "Light_M203_SkyRim", (0.38, 1.10, 2.15), C.BREECH_POS, 42.0, (0.68, 0.86, 1.0), 1.25, 105.0, glossy=True),
+        "plywood_5m_key": _create_area(col, "Light_Plywood5m_Key", (3.40, -2.20, 2.50), C.PLYWOOD_5M_POS, 96.0, (1.0, 0.94, 0.82), 1.80, 96.0),
+        "sandbag_22m_key": _create_area(col, "Light_Sandbag22m_Key", (19.50, -3.50, 3.20), C.SANDBAG_22M_POS, 165.0, (1.0, 0.92, 0.78), 2.40, 100.0),
     }
-    print(f"[Env] Mode C Sunlit Hillside Range ready: 4K HDRI + 0.9deg Sun + 128x128 terrain + {sum(len(v) for v in props.values())} props + plump burlap berm", flush=True)
+    print(f"[Env] Mode C Sunlit Hillside Range ready: 4K HDRI + 0.85deg Sun + dual warm/cool rims + {sum(len(v) for v in props.values())} props", flush=True)
     return {"env_root": env_root, "world": world, "terrain": terrain, "concrete_pad": pad, "plywood_5m_root": plywood_root, "plywood_5m_board": plywood_board, "plywood_5m_dent": plywood_dent, "props": props, "lights": lights, "bench_top_z": BENCH_TOP_Z, "ground_z": C.RANGE_GROUND_Z}

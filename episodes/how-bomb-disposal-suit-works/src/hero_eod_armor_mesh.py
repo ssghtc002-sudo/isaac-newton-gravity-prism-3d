@@ -226,9 +226,14 @@ def build_sculpted_eod9_armor(
         crouch_objs.append(obj)
     objs.extend(leg_group)
 
-    # Ergonomic contoured beveled trapezoidal groin armor shield (ZERO bulky rectangular hip slab!)
+    # Layered quilted groin blast shield + bilateral upper-thigh ballistic protector flaps + abdomen armor overlay
     bm_g = bmesh.new()
     SP.add_outward_armor_shell(bm_g, (0.006, 0.0, 0.815), (0.0, 0.0, 1.0), 0.152, 0.194, 0.215, -42.0, 42.0, thick=0.016, u_segs=16, v_segs=6, taper_bot=0.72)
+    SP.add_outward_armor_shell(bm_g, (0.008, 0.0, 0.728), (0.0, 0.0, 1.0), 0.154, 0.190, 0.088, -32.0, 32.0, thick=0.013, u_segs=14, v_segs=4, taper_bot=0.66)
+    SP.add_outward_armor_shell(bm_g, (0.002, 0.0, 1.055), (0.0, 0.0, 1.0), 0.160, 0.212, 0.145, -58.0, 58.0, thick=0.012, u_segs=18, v_segs=5, taper_bot=0.92)
+    for sy in (-1.0, 1.0):
+        a0_f, a1_f = (-86.0, -34.0) if sy < 0 else (34.0, 86.0)
+        SP.add_outward_armor_shell(bm_g, (0.002, 0.0, 0.855), (0.0, 0.0, 1.0), 0.155, 0.200, 0.185, a0_f, a1_f, thick=0.013, u_segs=12, v_segs=5, taper_bot=0.84)
     bmesh.ops.recalc_face_normals(bm_g, faces=list(bm_g.faces))
     objs.append(BV.mesh_from_bm(col, "EOD_Groin_Blast_Guard", bm_g, [mats["tactical_pad"]], up, (0.0, 0.0, dz)))
 
@@ -240,14 +245,17 @@ def build_sculpted_eod9_armor(
     bmesh.ops.recalc_face_normals(bm_bal, faces=list(bm_bal.faces))
     objs.append(BV.mesh_from_bm(col, "EOD_Balaclava_Head", bm_bal, [mats["helmet_liner"]], up, (0.0, 0.0, dz)))
 
-    # Crisp flat contoured nylon side straps + heavy waist harness/belt + quick-release metal buckles (ZERO smooth clay tubes!)
+    # Crisp flat contoured nylon MOLLE/PALS straps + heavy waist harness/belt + quick-release metal buckles
     bm_w, bm_hw = bmesh.new(), bmesh.new()
     for sy in (-1.0, 1.0):
-        bmesh.ops.create_cube(bm_w, size=1.0, matrix=Matrix.Translation((0.122, sy * 0.126, 1.418)) @ Matrix.Rotation(math.radians(-16.0), 4, "Y") @ Matrix.Diagonal((0.080, 0.034, 0.007, 1.0)))
-        for wz in (1.175, 1.245, 1.315):
-            SP.add_outward_armor_shell(bm_w, (0.004, 0.0, wz), (0.0, 0.0, 1.0), 0.171, 0.231, 0.025, 38.0 if sy > 0 else -128.0, 128.0 if sy > 0 else -38.0, thick=0.0055, u_segs=14, v_segs=2, taper_bot=1.0)
+        bmesh.ops.create_cube(bm_w, size=1.0, matrix=Matrix.Translation((0.122, sy * 0.126, 1.412)) @ Matrix.Rotation(math.radians(-16.0), 4, "Y") @ Matrix.Diagonal((0.078, 0.034, 0.007, 1.0)))
+        for wz in (1.175, 1.245, 1.315, 1.375):
+            SP.add_outward_armor_shell(bm_w, (0.004, 0.0, wz), (0.0, 0.0, 1.0), 0.171, 0.231, 0.024, 38.0 if sy > 0 else -128.0, 128.0 if sy > 0 else -38.0, thick=0.0055, u_segs=14, v_segs=2, taper_bot=1.0)
             a_bk = math.radians(74.0 if sy > 0 else -74.0)
-            bmesh.ops.create_cube(bm_hw, size=1.0, matrix=Matrix.Translation((0.004 + 0.178 * math.cos(a_bk), 0.238 * math.sin(a_bk), wz)) @ Matrix.Rotation(a_bk, 4, "Z") @ Matrix.Diagonal((0.008, 0.032, 0.031, 1.0)))
+            bmesh.ops.create_cube(bm_hw, size=1.0, matrix=Matrix.Translation((0.004 + 0.178 * math.cos(a_bk), 0.238 * math.sin(a_bk), wz)) @ Matrix.Rotation(a_bk, 4, "Z") @ Matrix.Diagonal((0.008, 0.032, 0.030, 1.0)))
+    # Front abdomen & groin horizontal MOLLE PALS webbing rails
+    for mz, rad_x, rad_y, span_a in ((1.032, 0.173, 0.224, 48.0), (1.084, 0.174, 0.225, 48.0), (0.835, 0.169, 0.210, 34.0)):
+        SP.add_outward_armor_shell(bm_w, (0.004, 0.0, mz), (0.0, 0.0, 1.0), rad_x, rad_y, 0.022, -span_a, span_a, thick=0.0048, u_segs=14, v_segs=2, taper_bot=1.0)
     # Heavy contoured tactical waist belt + central cobra buckle + twin hip MOLLE pouches + rear harness belt
     SP.add_outward_armor_shell(bm_w, (-0.002, 0.0, 0.965), (0.0, 0.0, 1.0), 0.158, 0.210, 0.056, -180.0, 180.0, thick=0.008, u_segs=36, v_segs=2, taper_bot=1.0)
     bmesh.ops.create_cube(bm_hw, size=1.0, matrix=Matrix.Translation((0.165, 0.0, 0.965)) @ Matrix.Diagonal((0.014, 0.072, 0.062, 1.0)))

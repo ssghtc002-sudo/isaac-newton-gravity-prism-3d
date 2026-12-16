@@ -222,7 +222,7 @@ def _build_ball_wadding_ramrod(col: Any, mats: dict[str, Any], hero_root: Any, e
     if m_ball and m_ball.use_nodes:
         rn = m_ball.node_tree.nodes.get("Ball_Scorch_Rim")
         if rn is not None:
-            for f, val in ((1, 0.0), (1002, 0.0), (1028, 0.35), (1046, 0.55), (1054, 0.64), (1080, 0.18), (1215, 0.0), (1270, 0.0)):
+            for f, val in ((1, 0.0), (1002, 0.0), (1028, 0.42), (1046, 0.65), (1054, 0.72), (1134, 0.34), (1196, 0.26), (1218, 0.0), (1270, 0.0)):
                 rn.outputs[0].default_value = val
                 rn.outputs[0].keyframe_insert("default_value", frame=f)
         dn = m_ball.node_tree.nodes.get("Ball_Impact_Darken")

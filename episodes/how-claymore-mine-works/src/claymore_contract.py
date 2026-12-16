@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "how-claymore-mine-works"
-AUDIO_VERSION = "v1_claymore_mine_26s"
+AUDIO_VERSION = "v2_claymore_mine_26s"
 FPS = 60
 TOTAL_FRAMES = 1560
 DURATION_S = TOTAL_FRAMES / FPS
@@ -41,14 +41,24 @@ TARGET_POSITIONS: tuple[tuple[float, float, float, float], ...] = tuple(
     for a in TARGET_ANGLES_DEG
 )
 
-# Continuous Twin Firing Wire Waypoints (slack drape from M57 -> forest floor -> loops UP left flank INTO top-left M4 cap well)
+
+def berm_earth_z(px: float, py: float) -> float:
+    """SSOT earth-apron elevation at base of sandbag berm (keeps wire & camera strictly above soil!)."""
+    ux, uy = (px - (BERM_X + 0.14)) / 0.72, (py - 0.16) / 1.65
+    if abs(ux) >= 1.0 or abs(uy) >= 1.0:
+        return 0.0
+    ex, ey = max(0.0, 1.0 - (ux * 1.02) ** 2), max(0.0, 1.0 - (uy * 1.01) ** 2)
+    return max(0.0, 0.34 * (ex ** 1.75) * (ey ** 0.95) - 0.012)
+
+
+# Continuous Twin Firing Wire Waypoints (cleanly OVER berm crest & earth apron -> raised 3.2cm over sunlit moss -> M4 cap)
 WIRE_WAYPOINTS: tuple[tuple[float, float, float], ...] = (
-    (-3.435, -0.202, 1.022), (-3.392, -0.208, 0.986), (-3.332, -0.202, 0.976),
-    (-3.255, -0.194, 0.985), (-3.175, -0.190, 0.968), (-3.105, -0.186, 0.865),
-    (-3.035, -0.182, 0.560), (-2.960, -0.176, 0.215), (-2.870, -0.172, 0.008),
-    (-2.420, -0.156, 0.005), (-1.920, -0.168, 0.006), (-1.420, -0.148, 0.005),
-    (-0.920, -0.132, 0.006), (-0.460, -0.128, 0.005), (-0.175, -0.142, 0.012),
-    (-0.042, -0.144, 0.105), (-0.012, -0.126, 0.192), (-0.008, -0.084, 0.222),
+    (-3.435, -0.202, 1.022), (-3.370, -0.206, 1.015), (-3.255, -0.194, 1.055),
+    (-3.110, -0.188, 0.985), (-2.990, -0.184, 0.720), (-2.880, -0.178, 0.450),
+    (-2.735, -0.172, 0.255), (-2.540, -0.166, 0.112), (-2.340, -0.160, 0.036),
+    (-2.050, -0.162, 0.032), (-1.680, -0.156, 0.033), (-1.280, -0.144, 0.032),
+    (-0.880, -0.134, 0.033), (-0.480, -0.128, 0.032), (-0.185, -0.140, 0.038),
+    (-0.042, -0.144, 0.110), (-0.012, -0.126, 0.192), (-0.008, -0.084, 0.222),
     (-0.0062, -0.052, 0.203), (-0.0062, -0.051, 0.193),
 )
 
@@ -80,7 +90,7 @@ EV: dict[str, int] = {
     "backblast_plume": 1248, "backblast_dissipate": 1368, "soldier_safe_payoff": 1446,
 }
 
-# Exact Director-Approved Verbatim Voiceover (74 words, en-US-BrianNeural @ +2%, atempo = 1.000)
+# Exact Director-Approved Verbatim Voiceover (70 words, en-US-BrianNeural @ +2%, crisp 10-word finale)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {"id": "s1_clacker_wire", "start_s": 0.08, "max_end_s": 4.32, "rate": "+2%",
      "text": "Squeezing a handheld clacker sends an electric pulse down a long firing wire."},
@@ -92,8 +102,8 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
      "text": "Because the front curves outward, every ball launches straight along its angle."},
     {"id": "s5_supersonic_fan", "start_s": 16.46, "max_end_s": 20.38, "rate": "+2%",
      "text": "They rip forward at supersonic speed in a wide 60-degree fan."},
-    {"id": "s6_backblast_safe", "start_s": 20.68, "max_end_s": 25.32, "rate": "+2%",
-     "text": "Hot gas still blasts backward, yet zero steel balls fly toward the covered soldier."},
+    {"id": "s6_backblast_safe", "start_s": 20.68, "max_end_s": 24.40, "rate": "+2%",
+     "text": "Hot gas blasts backward, but zero steel hits the soldier."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
@@ -102,7 +112,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "max_words": 3, "max_chars": 22, "ndc_y_center": -0.562,
 }
 
-QA_HERO_FRAMES: tuple[int, ...] = (78, 210, 330, 590, 820, 1005, 1135, 1460)
+QA_HERO_FRAMES: tuple[int, ...] = (78, 155, 210, 330, 590, 820, 1005, 1135, 1460)
 
 
 def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
@@ -152,11 +162,11 @@ def blasting_cap_flash(f: float) -> float:
 
 
 def cutaway_open_progress(f: float) -> float:
-    """Solid CNC casing cutaway [0..1]: opens f=474..522, seals 100% shut f=742..780 before f=820 launch-fan view."""
-    if f <= 474.0 or f >= 780.0: return 0.0
+    """Solid CNC cutaway [0..1]: opens f=474..522, stays open for f=820 curved-matrix fan, seals 100% shut f=892..928."""
+    if f <= 474.0 or f >= 928.0: return 0.0
     if f <= 522.0: return smoothstep(474.0, 522.0, f)
-    if f <= 742.0: return 1.0
-    return 1.0 - smoothstep(742.0, 780.0, f)
+    if f <= 892.0: return 1.0
+    return 1.0 - smoothstep(892.0, 928.0, f)
 
 
 def c4_shock_wave_u(f: float) -> float:
@@ -215,32 +225,31 @@ def backblast_gas_progress(f: float) -> float:
 
 # 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg)
 _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Beat 1A (0078): 35mm f/2.8 comfortable headroom (helmet crown NDC Y <= 0.82), clear M57 clacker & gloved grip
+    # Beat 1A (0078): 35mm f/2.8 sunlit clacker squeeze -> Beat 1B (0155, 0210): open front-right sunlit macro chase (ZERO berm clip!)
     (1.0,    (-2.95, -0.95, 1.32), (-3.49, -0.17, 1.09), 35.0, 2.8,  0.4),
     (84.0,   (-2.96, -0.93, 1.31), (-3.49, -0.17, 1.08), 35.0, 2.8,  0.2),
-    # Beat 1B (0210): ~16% tighter low 3/4 diagonal macro tracking cyan-white wire arcs toward Claymore
-    (165.0,  (-2.05, -0.68, 0.17), (-1.55, -0.15, 0.01), 40.5, 5.6, -0.4),
-    (255.0,  (-0.69, -0.61, 0.17), (-0.18, -0.14, 0.02), 40.5, 5.6, -0.2),
-    # Beat 1C (0330) & Beat 2 (0590 4-layer cutaway, 0820 ~36-deg behind/above mine showing 60-deg kill-zone + targets)
+    (155.0,  (-2.40, -0.78, 0.56), (-2.76, -0.17, 0.28), 38.0, 5.6, -0.4),
+    (255.0,  ( 0.16, -0.70, 0.27), (-0.18, -0.14, 0.04), 39.0, 5.6, -0.2),
+    # Beat 1C (0330) & Beat 2 (0590 4-layer cutaway, 0820 front-3/4 curved 700-ball matrix + amber-gold 60-deg tracers)
     (256.0,  ( 0.54, -0.54, 0.28), ( 0.00,  0.00, 0.098), 43.0, 7.1,  0.4),
     (330.0,  ( 0.51, -0.53, 0.28), ( 0.00, -0.008, 0.100), 43.0, 7.1,  0.2),
     (470.0,  ( 0.52, -0.52, 0.27), ( 0.00,  0.00, 0.102), 43.5, 8.0,  0.0),
     (471.0,  ( 0.52, -0.52, 0.27), ( 0.00,  0.00, 0.102), 43.5, 8.0,  0.0),
     (610.0,  ( 0.50, -0.51, 0.26), ( 0.00,  0.00, 0.104), 43.5, 8.0, -0.4),
-    (727.0,  (-0.14, -0.66, 0.92), ( 0.22,  0.00, 0.150), 30.0, 7.1, -0.3),
-    (820.0,  (-1.54, -0.05, 1.66), ( 0.78,  0.00, 0.220), 17.6, 6.3, -0.3),
+    (727.0,  ( 0.58, -0.74, 0.42), ( 0.14,  0.01, 0.145), 34.0, 7.1, -0.3),
+    (820.0,  ( 0.62, -0.92, 0.46), ( 0.22,  0.02, 0.165), 29.0, 6.3, -0.3),
     (984.0,  ( 0.54, -0.54, 0.28), ( 0.01,  0.00, 0.104), 42.5, 8.0,  0.0),
-    # Beat 3A (1005) ~15% tighter/lower directional +X C4 detonation -> Beat 3B (1135) 3 unclipped birch silhouettes
+    # Beat 3A (1005) directional +X C4 detonation -> Beat 3B (1135) 3 unclipped birch silhouettes
     (985.0,  ( 0.48, -2.14, 0.48), ( 0.48,  0.00, 0.30), 24.0, 5.6, -1.2),
     (1025.0, ( 0.62, -2.30, 0.52), ( 0.80,  0.00, 0.34), 24.0, 5.6, -0.8),
     (1098.0, ( 2.34, -2.86, 0.78), ( 4.54, -0.34, 0.75), 30.2, 5.6, -0.5),
     (1135.0, ( 2.36, -2.86, 0.78), ( 4.54, -0.34, 0.75), 30.2, 5.6, -0.3),
     (1244.0, ( 2.40, -2.82, 0.80), ( 4.54, -0.32, 0.75), 30.2, 5.6,  0.0),
-    # Beat 4 (1460): f/5.6 crisp foreground 3D crater+wreckage & clean soldier peeking over sandbags
-    (1245.0, ( 1.42, -0.42, 0.36), (-1.75, -0.02, 0.36), 41.0, 5.6,  0.2),
-    (1360.0, ( 1.60, -0.34, 0.32), (-1.92, -0.02, 0.35), 42.0, 5.6,  0.1),
-    (1446.0, ( 1.68, -0.32, 0.32), (-1.95, -0.02, 0.34), 43.0, 5.6,  0.0),
-    (1560.0, ( 1.70, -0.31, 0.32), (-1.95, -0.02, 0.34), 43.0, 5.6,  0.0),
+    # Beat 4: Backblast shockwave past berm (1245..1345) -> Rising Hero Low-Angle Orbit on Tactical Soldier Action (1460..1560)
+    (1245.0, ( 1.05, -0.62, 0.44), (-1.85, -0.02, 0.44), 34.0, 5.6,  0.2),
+    (1345.0, (-0.88, -1.16, 0.66), (-3.32, -0.02, 0.92), 34.0, 4.5,  0.1),
+    (1460.0, (-2.04, -1.36, 0.88), (-3.58, -0.04, 1.14), 31.5, 4.0, -0.3),
+    (1560.0, (-1.92, -1.46, 1.04), (-3.58, -0.04, 1.16), 32.0, 4.0, -0.5),
 )
 
 
@@ -250,7 +259,7 @@ def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
 
 
 def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom + clacker/wire-pulse target locks)."""
+    """9:16 Cinema Camera Pose (piecewise Catmull-Rom + sunlit front-right wire-pulse chase)."""
     f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
     knots = _CAM_KNOTS[0:4] if f <= 255.0 else (_CAM_KNOTS[4:12] if f <= 984.0 else (_CAM_KNOTS[12:17] if f <= 1244.0 else _CAM_KNOTS[17:]))
     seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
@@ -261,17 +270,16 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     lens, fstop, roll = _catmull(k0[3], k1[3], k2[3], k3[3], t), clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 9.0), _catmull(k0[5], k1[5], k2[5], k3[5], t)
     if f <= 84.0:
         u = smoothstep(1.0, 84.0, f)
-        loc = lerp3(_CAM_KNOTS[0][1], _CAM_KNOTS[1][1], u)
-        tgt = lerp3(_CAM_KNOTS[0][2], _CAM_KNOTS[1][2], u)
+        loc, tgt = lerp3(_CAM_KNOTS[0][1], _CAM_KNOTS[1][1], u), lerp3(_CAM_KNOTS[0][2], _CAM_KNOTS[1][2], u)
         lens, fstop = 35.0, 2.8
     elif f <= 255.0:
         _, p = wire_pulse_pos(max(102.0, f))
         w = smoothstep(84.0, 102.0, f)
-        # ~16% tighter low 3/4 diagonal macro chase hugging the crackling electric pulse toward the Claymore
-        track_loc = (p[0] - 0.50, p[1] - 0.52, max(0.165, p[2] + 0.155))
-        loc = lerp3(_CAM_KNOTS[1][1], track_loc, w)
-        tgt = lerp3(_CAM_KNOTS[1][2], p, w)
-        lens, fstop = lerp(35.0, 40.5, w), lerp(2.8, 5.6, w)
+        # Front-right (+X, -Y) elevated macro chase: ALWAYS clear in front of sandbags & high above earth apron (ZERO BLACK!)
+        cx, cy = p[0] + 0.36, p[1] - 0.64
+        cz = max(0.255, p[2] + 0.22, berm_earth_z(cx, cy) + 0.16)
+        loc, tgt = lerp3(_CAM_KNOTS[1][1], (cx, cy, cz), w), lerp3(_CAM_KNOTS[1][2], p, w)
+        lens, fstop = lerp(35.0, 34.0, w), lerp(2.8, 5.6, w)
     ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
     return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
 
@@ -285,4 +293,5 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
     if f <= 984.0: return ((-0.04, -0.115, 0.00), (0.04, 0.115, 0.21))
     if f <= 1055.0: return ((-0.12, -0.55, 0.02), (1.35, 0.55, 0.68))
     if f <= 1244.0: return ((4.40, -1.08, 0.14), (4.65, 0.65, 1.38))
-    return ((-3.88, -0.35, 0.18), (-2.85, 0.35, 1.38))
+    return ((-3.86, -0.34, 0.78), (-3.22, 0.28, 1.56))
+

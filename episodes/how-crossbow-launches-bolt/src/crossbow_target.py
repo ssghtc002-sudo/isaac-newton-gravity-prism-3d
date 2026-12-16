@@ -1,217 +1,208 @@
-"""crossbow_target.py — Photoreal Coiled-Straw Boss, Taut FITA Paper Face & Animated Impact Dimple (<= 220 lines)."""
+"""crossbow_target.py — Photoreal MPFB2 Volunteer Rig, Crown Alignment & Expressive Facial Emotions (<= 210 lines)."""
 from __future__ import annotations
 
 import math
+from pathlib import Path
 from typing import Any
 
-import bmesh  # type: ignore[import-not-found]
 import bpy  # type: ignore[import-not-found]
-from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
+from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
+import crossbow_apple
 import crossbow_contract as C
-import studio_animation as SA
+import mpfb_characters as mc
+import studio_rig_ik as rig_ik
+
+ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
+VOLUNTEER_BLEND = ASSETS_DIR / "target_volunteer_mpfb.blend"
 
 
-def _make_mesh(col: Any, name: str, bm: Any, mats: list[Any], parent: Any, smooth: bool = True) -> Any:
-    me = bpy.data.meshes.new(f"{name}_Mesh")
-    for m in mats:
-        if m is not None:
-            me.materials.append(m)
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
-    bm.to_mesh(me)
-    bm.free()
-    if smooth:
-        for p in me.polygons:
-            p.use_smooth = True
-    obj = bpy.data.objects.new(name, me)
-    obj.parent = parent
-    col.objects.link(obj)
-    return obj
+def _warm_grade_volunteer_skin(body_obj: Any) -> None:
+    """Rich photoreal AgX warm skin (`Gamma 1.18 -> HSV(0.495, 1.18, 0.72)`, Rough 0.46, Spec 0.36, SSS 0.24)."""
+    if body_obj is None or not hasattr(body_obj, "material_slots"):
+        return
+    seen: set[int] = set()
+    skin_vals = (("Roughness", 0.46), ("Specular IOR Level", 0.36), ("Subsurface Weight", 0.24), ("SSS strength", 0.24), ("Subsurface Scale", 0.007), ("Coat Weight", 0.0))
+
+    def _walk(nt: Any) -> None:
+        if nt is None:
+            return
+        ptr = nt.as_pointer() if hasattr(nt, "as_pointer") else id(nt)
+        if ptr in seen:
+            return
+        seen.add(ptr)
+        for n in list(nt.nodes):
+            if n.type == "GROUP" and getattr(n, "node_tree", None):
+                if n.node_tree.users > 1:
+                    n.node_tree = n.node_tree.copy()
+                if not any(s in f"{n.name} {n.label} {n.node_tree.name}".lower() for s in ("lip", "nail", "mouth", "teeth", "tongue", "eye")):
+                    for sock, val in skin_vals:
+                        if sock in n.inputs and not n.inputs[sock].is_linked:
+                            n.inputs[sock].default_value = val
+                _walk(n.node_tree)
+            elif n.type == "BSDF_PRINCIPLED":
+                bc = n.inputs.get("Base Color")
+                if bc is not None:
+                    if bc.is_linked and not bc.links[0].from_node.name.startswith("AgX_Vol_"):
+                        src = bc.links[0].from_socket
+                        nt.links.remove(bc.links[0])
+                        gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
+                        gam.name, gam.inputs["Gamma"].default_value = "AgX_Vol_Gam", 1.18
+                        hsv.name, hsv.inputs["Hue"].default_value = "AgX_Vol_HSV", 0.495
+                        hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 1.18, 0.72
+                        nt.links.new(src, gam.inputs["Color"])
+                        nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
+                        nt.links.new(hsv.outputs["Color"], bc)
+                    elif not bc.is_linked:
+                        bc.default_value = (0.48, 0.27, 0.18, 1.0)
+                for sock, val in skin_vals:
+                    if sock in n.inputs and not n.inputs[sock].is_linked:
+                        n.inputs[sock].default_value = val
+                if "Subsurface Radius" in n.inputs:
+                    n.inputs["Subsurface Radius"].default_value = (1.0, 0.35, 0.20)
+
+    for slot in body_obj.material_slots:
+        if slot.material and slot.material.use_nodes:
+            _walk(slot.material.node_tree)
 
 
-def _build_compressed_straw_boss(col: Any, mats: dict[str, Any], parent: Any, radius: float = 0.452, depth: float = 0.198) -> Any:
-    """Build thick cylindrical coiled-straw archery boss seated cleanly BEHIND paper face (`y >= +0.004`) with radial UVs."""
-    bm = bmesh.new()
-    uv_l = bm.loops.layers.uv.new("UVMap")
-    # Local orientation matches target_root (rot_z=-90 deg -> local -Y faces world -X toward shooter!)
-    n_rad = 64
-    prof = [
-        (0.000, +0.004), (0.360, +0.004), (0.415, +0.006), (0.440, +0.018),
-        (0.452, +0.042), (0.454, +0.086), (0.453, +0.136), (0.446, +0.174),
-        (0.428, +0.192), (0.392, +0.198), (0.280, +0.198), (0.140, +0.198), (0.000, +0.198),
-    ]
-    rings: list[list[Any]] = []
-    for ip, (r, y_d) in enumerate(prof):
-        if r <= 1e-4:
-            rings.append([bm.verts.new((0.0, y_d, 0.0))])
+def _assign_mat(obj: Any, mat: Any) -> None:
+    if obj is None or mat is None or obj.type != "MESH":
+        return
+    if len(obj.data.materials) == 0:
+        obj.data.materials.append(mat)
+    else:
+        for k in range(len(obj.data.materials)):
+            obj.data.materials[k] = mat
+    for poly in obj.data.polygons:
+        poly.material_index = 0
+
+
+def _load_volunteer_mpfb(col: Any, mats: dict[str, Any]) -> tuple[Any, Any, dict[str, Any]]:
+    """Append pre-baked MPFB2 volunteer & apply rich AgX warm skin, dark espresso hair & 2K PBR woven wardrobe."""
+    import crossbow_shooter_mats as SM
+    if not VOLUNTEER_BLEND.is_file():
+        raise FileNotFoundError(f"Missing pre-baked MPFB2 volunteer blend: {VOLUNTEER_BLEND}")
+    with bpy.data.libraries.load(str(VOLUNTEER_BLEND), link=False) as (data_from, data_to):
+        data_to.objects = list(data_from.objects)
+    rig, body, equipped, all_meshes = None, None, {}, []
+    for obj in data_to.objects:
+        if obj is None:
             continue
-        row = []
-        for k in range(n_rad):
-            a = 2.0 * math.pi * k / float(n_rad)
-            # Organic coiled-straw circumferential rib & weave undulation on visible rim & flank (r >= 0.37)
-            coil = 0.0028 * math.sin(r * 135.0) + 0.0018 * math.sin(a * 13.0 + ip * 0.8) + 0.0022 * math.cos(y_d * 145.0) if r > 0.37 else 0.0
-            row.append(bm.verts.new(((r + coil) * math.cos(a), y_d + (0.0020 * math.sin(r * 130.0) if r > 0.37 and y_d < 0.025 else 0.0), (r + coil) * math.sin(a))))
-        rings.append(row)
-    for ip in range(len(rings) - 1):
-        r0, r1 = rings[ip], rings[ip + 1]
-        if len(r0) == 1 and len(r1) > 1:
-            for k in range(n_rad):
-                bm.faces.new((r0[0], r1[(k + 1) % n_rad], r1[k]))
-        elif len(r1) == 1 and len(r0) > 1:
-            for k in range(n_rad):
-                bm.faces.new((r0[k], r0[(k + 1) % n_rad], r1[0]))
-        else:
-            for k in range(n_rad):
-                k2 = (k + 1) % n_rad
-                bm.faces.new((r0[k], r0[k2], r1[k2], r1[k]))
-    for f in bm.faces:
-        for lp in f.loops:
-            co = lp.vert.co
-            rad = math.hypot(co.x, co.z)
-            ang = math.atan2(co.z, co.x) / (2.0 * math.pi)
-            lp[uv_l].uv = (ang * 6.0, (rad + co.y) * 2.6)
-    return _make_mesh(col, "Env_Target_StrawBoss", bm, [mats["straw_target_coiled"]], parent, smooth=True)
+        if col not in obj.users_collection:
+            col.objects.link(obj)
+        role, slot, low = obj.get("mpfb_role"), obj.get("mpfb_slot"), obj.name.lower()
+        if role == "rig" or (rig is None and obj.type == "ARMATURE"):
+            rig = obj; rig.name = "Hero_Volunteer_MPFB_Rig"
+        elif role == "body" or (body is None and "body" in low and "." not in obj.name):
+            body = obj; body.name = "Hero_Volunteer_Body"
+        elif obj.type == "MESH":
+            equipped[str(slot).lower() if slot else low] = obj
+            all_meshes.append(obj)
+    if rig is None or body is None:
+        raise RuntimeError(f"Pre-baked volunteer blend `{VOLUNTEER_BLEND}` missing rig/body")
 
+    # Guaranteed 2K woven PBR fabrics (same verified assets as shooter!) — preserve native alpha-feathered hair!
+    shirt_mat = SM._build_real_fabric_pbr(
+        "Mat_Vol_Flannel_Navy", (("ambientcg", "Fabric031"), ("polyhaven", "hessian_230"), ("polyhaven", "rough_linen")),
+        scale=8.5, tint=(0.045, 0.085, 0.165, 1.0), r_lo=0.84, r_hi=0.94, sheen=0.14, norm_s=1.35, spec=0.12, ao_dark=0.45, box_proj=True,
+    )
+    pants_mat = SM._build_real_fabric_pbr(
+        "Mat_Vol_Denim_Charcoal", (("ambientcg", "Fabric031"), ("polyhaven", "rough_linen")),
+        scale=7.5, tint=(0.032, 0.038, 0.048, 1.0), r_lo=0.85, r_hi=0.95, sheen=0.10, norm_s=1.30, spec=0.10, ao_dark=0.45, box_proj=True,
+    )
 
-def _build_taut_paper_target_face(col: Any, mats: dict[str, Any], parent: Any, radius: float = 0.378) -> Any:
-    """Crisp taut 5-color FITA bullseye face proud IN FRONT of straw boss (`y=-0.006..-0.0015`) with `Impact_Dimple`."""
-    bm = bmesh.new()
-    uv_l = bm.loops.layers.uv.new("UVMap")
-    n_seg, n_rings = 64, 28
-    v_ctr = bm.verts.new((0.0, -0.006, 0.0))
-    rings: list[list[Any]] = []
-    for ir in range(1, n_rings + 1):
-        u = ir / float(n_rings)
-        r = radius * (u ** 1.45)
-        y_crown = -0.006 + 0.0045 * (r / radius) ** 2
-        row = []
-        for k in range(n_seg):
-            a = 2.0 * math.pi * k / float(n_seg)
-            w = 0.00035 * math.sin(a * 5.0 + u * 9.0) * u
-            row.append(bm.verts.new((r * math.cos(a), y_crown + w, r * math.sin(a))))
-        rings.append(row)
-    for k in range(n_seg):
-        bm.faces.new((v_ctr, rings[0][(k + 1) % n_seg], rings[0][k]))
-    for ir in range(n_rings - 1):
-        for k in range(n_seg):
-            k2 = (k + 1) % n_seg
-            bm.faces.new((rings[ir][k], rings[ir][k2], rings[ir + 1][k2], rings[ir + 1][k]))
-    for f in bm.faces:
-        for lp in f.loops:
-            lp[uv_l].uv = (0.5 + lp.vert.co.x / (2.0 * radius), 0.5 + lp.vert.co.z / (2.0 * radius))
-
-    # 4 brass target-face corner pins securing heavy paper squarely onto coiled straw boss
-    rot_x = Matrix.Rotation(math.radians(90.0), 4, "X")
-    for ang_deg in (45.0, 135.0, 225.0, 315.0):
-        a = math.radians(ang_deg)
-        res = bmesh.ops.create_cone(
-            bm, cap_ends=True, segments=16, radius1=0.0085, radius2=0.0085, depth=0.005,
-            matrix=Matrix.Translation((0.352 * math.cos(a), -0.0045, 0.352 * math.sin(a))) @ rot_x,
-        )
-        for v in res["verts"]:
-            for f in v.link_faces:
-                f.material_index = 1
-
-    face_obj = _make_mesh(col, "Env_Target_TautBullseyeFace", bm, [mats["target_bullseye_face"], mats["spring_steel"]], parent, smooth=True)
-    face_obj.shape_key_add(name="Basis", from_mix=False)
-    sk_imp = face_obj.shape_key_add(name="Impact_Dimple", from_mix=False)
-    for idx, v in enumerate(face_obj.data.vertices):
-        r = math.hypot(v.co.x, v.co.z)
-        if r < 0.052:
-            t = max(0.0, 1.0 - r / 0.052)
-            punch = 0.0165 * (t ** 2.0)
-            sk_imp.data[idx].co = Vector((v.co.x, v.co.y + punch, v.co.z))
-        else:
-            sk_imp.data[idx].co = v.co.copy()
-    f_hit = C.EV["target_bullseye_hit"]
-    for fr, val in ((1, 0.0), (f_hit - 1, 0.0), (f_hit + 2, 1.0), (C.TOTAL_FRAMES, 1.0)):
-        sk_imp.value = val
-        sk_imp.keyframe_insert("value", frame=fr)
-    return face_obj
-
-
-def _build_torn_entry_burst(col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Curled torn bullseye-paper petals & ultra-fine matte golden straw wisps around entry wound (f >= f_hit)."""
-    bm = bmesh.new()
-    # 10 curled torn yellow bullseye-paper flaps pushed slightly outward around bolt entry (r=0.005..0.017)
-    for i in range(10):
-        a = (2.0 * math.pi * i) / 10.0 + 0.14 * (i % 3)
-        ca, sa = math.cos(a), math.sin(a)
-        tx, tz = -sa, ca
-        w = 0.0036 + 0.0010 * (i % 2)
-        ln = 0.011 + 0.004 * (i % 3)
-        r0 = 0.0050
-        p0 = Vector((r0 * ca - w * tx, -0.003, r0 * sa - w * tz))
-        p1 = Vector((r0 * ca + w * tx, -0.003, r0 * sa + w * tz))
-        p2 = Vector(((r0 + ln) * ca + 0.45 * w * tx, -0.011 - 0.003 * (i % 2), (r0 + ln) * sa + 0.45 * w * tz))
-        p3 = Vector(((r0 + ln) * ca - 0.45 * w * tx, -0.011 - 0.003 * (i % 2), (r0 + ln) * sa - 0.45 * w * tz))
-        f = bm.faces.new((bm.verts.new(p0), bm.verts.new(p1), bm.verts.new(p2), bm.verts.new(p3)))
-        f.material_index = 0
-    # 24 delicate splayed golden straw whiskers erupting cleanly from inside the pierced straw boss
-    for i in range(24):
-        a = (2.0 * math.pi * i) / 24.0 + 0.11 * (i % 4)
-        ln = 0.018 + 0.026 * ((i * 7 % 5) / 4.0)
-        rad = 0.00050 + 0.00025 * (i % 2)
-        tip = Vector((math.cos(a) * (0.009 + ln * 0.70), -0.009 - ln * 0.65, math.sin(a) * (0.009 + ln * 0.70)))
-        base = Vector((math.cos(a) * 0.005, 0.006, math.sin(a) * 0.005))
-        d = tip - base
-        rot = d.to_track_quat("Z", "Y").to_matrix().to_4x4()
-        res = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=rad, radius2=rad * 0.2, depth=d.length, matrix=Matrix.Translation(0.5 * (base + tip)) @ rot)
-        for v in res["verts"]:
-            for f in v.link_faces:
-                f.material_index = 1
-    rosette = _make_mesh(col, "Env_Target_ImpactTearBurst", bm, [mats["target_bullseye_face"], mats["straw_target_coiled"]], parent, smooth=False)
-    SA.keyframe_visibility(rosette, ((C.EV["target_bullseye_hit"], C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
-    return rosette
-
-
-def replace_inflatable_target_with_photoreal(col: Any, target_root: Any, mats: dict[str, Any]) -> Any:
-    """Hide puffy donut GLB rings, keep real wooden tripod stand, mount photoreal coiled-straw boss + taut FITA face."""
-    # Hide puffy torus bullseye & floating ropes; preserve wooden A-frame tripod stand with oiled pine PBR
-    for obj in list(target_root.children_recursive):
-        if obj.type != "MESH" or obj.data is None:
+    mc._optimize_enhanced_skin_for_t4(body)
+    _warm_grade_volunteer_skin(body)
+    for obj in all_meshes:
+        nm = f"{obj.name} {obj.get('mpfb_slot', '')}".lower()
+        if any(k in nm for k in ("eye", "lash", "brow")):
+            obj.visible_shadow = False
+            if "eye" in nm and "lash" not in nm and "brow" not in nm:
+                mc._tune_procedural_eyes(obj)
+        elif "hair" in nm:
             continue
-        low = obj.name.lower()
-        if "bullseye" in low or "rope" in low:
-            obj.hide_render = obj.hide_viewport = True
-        elif "stand" in low:
-            m_pine = mats.get("oiled_pine_bench")
-            if m_pine is not None:
-                if len(obj.data.materials) == 0:
-                    obj.data.materials.append(m_pine)
-                else:
-                    for idx in range(len(obj.data.materials)):
-                        obj.data.materials[idx] = m_pine
-                for p in obj.data.polygons:
-                    p.material_index = 0
+        elif any(k in nm for k in ("shirt", "tshirt", "jacket", "sweater", "work")):
+            _assign_mat(obj, shirt_mat)
+        elif any(k in nm for k in ("pant", "jean", "trouser", "short")):
+            _assign_mat(obj, pants_mat)
+        elif any(k in nm for k in ("shoe", "boot", "sneaker")):
+            _assign_mat(obj, mats.get("vol_boots_leather"))
+    rig_ik.force_rigify_fk_arms(rig); rig_ik.apply_underclothes_shrink(body, strength=-0.011)
+    return rig, body, equipped
 
-    # Mount photoreal target assembly centered at exact world TARGET_POS (8.400, 0.0, 1.360) parented to target_root
-    bpy.context.view_layer.update()
-    inv_m = target_root.matrix_world.inverted()
-    local_ctr = inv_m @ Vector(C.TARGET_POS)
-    # Build pivot empty at exact local bullseye center (compensating target_root uniform scale so meters stay 1:1!)
-    sc = float(target_root.scale.x) if abs(target_root.scale.x) > 1e-4 else 1.0
-    t_mount = bpy.data.objects.new("Env_Target_PhotorealMount", None)
-    t_mount.empty_display_type, t_mount.empty_display_size = "PLAIN_AXES", 0.08
-    t_mount.parent = target_root
-    t_mount.location = local_ctr
-    t_mount.scale = Vector((1.0 / sc, 1.0 / sc, 1.0 / sc))
-    col.objects.link(t_mount)
 
-    boss = _build_compressed_straw_boss(col, mats, t_mount)
-    face = _build_taut_paper_target_face(col, mats, t_mount)
-    rosette = _build_torn_entry_burst(col, mats, t_mount)
-    # Shift target_root slightly along X so front taut paper surface sits at exact C.TARGET_POS[0] = 8.4000m
+def _align_and_animate_volunteer(rig: Any, body: Any, equipped: dict[str, Any]) -> None:
+    """Pose expressive emotions AND lock head crown directly under the glossy red apple at exact `C.TARGET_POS`!"""
+    rig.location, rig.rotation_mode = Vector(C.VOLUNTEER_POS), "XYZ"
+    rig.rotation_euler = Euler((0.0, 0.0, math.radians(C.VOLUNTEER_YAW_DEG)), "XYZ")
     bpy.context.view_layer.update()
-    ev = face.evaluated_get(bpy.context.evaluated_depsgraph_get())
-    me = ev.to_mesh()
+    deps = bpy.context.evaluated_depsgraph_get()
+    head_ref = next((o for k, o in equipped.items() if "hair" in k), body)
+    ev_h = head_ref.evaluated_get(deps)
+    ev_b = next((o for k, o in equipped.items() if "shoe" in k or "boot" in k), body).evaluated_get(deps)
+    mh, mb = ev_h.to_mesh(), ev_b.to_mesh()
     try:
-        me.transform(ev.matrix_world)
-        xs = [v.co.x for v in me.vertices if math.hypot(v.co.y - C.TARGET_POS[1], v.co.z - C.TARGET_POS[2]) <= 0.06]
-        face_x = min(xs) if xs else min(v.co.x for v in me.vertices)
+        max_z = max((ev_h.matrix_world @ v.co).z for v in mh.vertices)
+        min_z = min((ev_b.matrix_world @ v.co).z for v in mb.vertices)
     finally:
-        ev.to_mesh_clear()
-    target_root.location.x += C.TARGET_POS[0] - face_x
+        ev_h.to_mesh_clear(); ev_b.to_mesh_clear()
+    sc = (C.TARGET_POS[2] - 0.058) / max(0.5, max_z - min_z)
+    rig.scale = Vector((sc, sc, sc))
     bpy.context.view_layer.update()
-    print(f"[Target] Replaced donut rings with photoreal straw boss + taut FITA paper face + impact dimple & tear burst (face_x={C.TARGET_POS[0]:.4f}m)", flush=True)
-    return face
+
+    # Pre-pose stance once so actual posed head crown sits dead-center beneath apple at exact C.TARGET_POS!
+    mc.apply_natural_stance(rig, frame=None, weight_shift=-0.06, breath_phase=0.0, knee_bend=0.06)
+    bpy.context.view_layer.update()
+    ev_h2 = head_ref.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    mh2 = ev_h2.to_mesh()
+    try:
+        top_vs = sorted((ev_h2.matrix_world @ v.co for v in mh2.vertices), key=lambda p: p.z, reverse=True)[:18]
+        hx, hy, hz = sum(p.x for p in top_vs) / len(top_vs), sum(p.y for p in top_vs) / len(top_vs), top_vs[0].z
+    finally:
+        ev_h2.to_mesh_clear()
+    base_x = rig.location.x + (C.TARGET_POS[0] - hx)
+    base_y = rig.location.y + (C.TARGET_POS[1] - hy)
+    base_z = rig.location.z + ((C.TARGET_POS[2] - 0.056) - hz)
+
+    f_hit, f_peak, f_rel = float(C.EV["target_bullseye_hit"]), float(C.EV["apple_aarpaar_peak"]), float(C.EV["volunteer_relief_gasp"])
+    key_frames = sorted(set([1, 780, 796, 820, 845, 872, 890, 1303, 1360, 1405, 1412, 1426, 1442, 1460, 1474, 1485, 1502, 1520, 1542, C.TOTAL_FRAMES]))
+    for f in key_frames:
+        t = (f - 1) / float(C.FPS)
+        flinch = C.smoothstep(f_hit - 4.0, f_hit + 14.0, float(f)) * (1.0 - C.smoothstep(f_peak + 14.0, f_rel + 10.0, float(f)))
+        relief = C.smoothstep(f_rel - 8.0, f_rel + 28.0, float(f))
+        nervous = C.smoothstep(790.0, 835.0, float(f)) * (1.0 - 0.85 * relief)
+        rig.location = Vector((base_x + 0.020 * flinch, base_y + 0.0025 * math.sin(t * 22.0) * nervous, base_z - 0.068 * flinch - 0.012 * relief))
+        rig.keyframe_insert("location", frame=f)
+
+        mc.apply_natural_stance(rig, frame=f, weight_shift=-0.06 + 0.14 * flinch, breath_phase=t * (3.6 if nervous > 0.3 else 1.8), knee_bend=0.06 + 0.28 * flinch)
+        mc.set_bone_char_rot(rig, "spine02", 8.5 * flinch - 2.0 * relief, 0.0, -4.0 * flinch, frame=f)
+        mc.set_bone_char_rot(rig, "neck01", 9.0 * flinch - 3.0 * relief, 0.0, -8.0 + 4.0 * relief, frame=f)
+        mc.set_bone_char_rot(rig, "head", 6.5 * flinch - 5.5 * relief, 2.0 * math.sin(t * 9.0) * nervous, -12.0 + 6.0 * relief, frame=f)
+
+        ua_l = (C.lerp(4.0, -28.0, flinch) + 6.0 * relief, C.lerp(18.0, 34.0, flinch), C.lerp(-8.0, -24.0, flinch))
+        la_l = (C.lerp(-36.0, -78.0, flinch) + 22.0 * relief, 0.0, C.lerp(-8.0, -16.0, flinch))
+        ua_r = (C.lerp(4.0, -28.0, flinch) + 6.0 * relief, C.lerp(-18.0, -34.0, flinch), C.lerp(8.0, 24.0, flinch))
+        la_r = (C.lerp(-36.0, -78.0, flinch) + 22.0 * relief, 0.0, C.lerp(8.0, 16.0, flinch))
+        mc.apply_arm_with_clavicle(rig, "L", ua_l, la_l, frame=f); mc.apply_arm_with_clavicle(rig, "R", ua_r, la_r, frame=f)
+
+        jaw_deg = 2.5 * nervous + 9.5 * flinch + 6.8 * relief * (1.0 - 0.55 * C.smoothstep(1515.0, 1560.0, float(f)))
+        brow = 0.78 * nervous - 0.70 * flinch + 0.80 * relief
+        smile = -0.28 * nervous - 0.35 * flinch + 0.45 * C.smoothstep(1505.0, 1555.0, float(f))
+        mc.apply_facial_acting(
+            rig, t, frame=f, jaw_open_deg=min(12.5, max(0.0, jaw_deg)), brow_lift=brow, smile=smile,
+            blink_period=1.8 if flinch > 0.3 else 3.4, blink_phase=0.2,
+            eye_yaw_deg=-16.0 * nervous + 4.0 * relief, eye_pitch_deg=12.0 * nervous + 14.0 * relief,
+        )
+        for side in ("L", "R"):
+            if f"orbicularis03.{side}" in rig.pose.bones:
+                mc.set_bone_char_rot(rig, f"orbicularis03.{side}", 24.0 * flinch - 7.5 * nervous - 8.0 * relief, 0.0, 0.0, frame=f)
+
+
+def build_volunteer_and_apple(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
+    """Assemble photoreal MPFB2 target volunteer with expressive emotions + splitting crimson apple at `C.TARGET_POS`."""
+    rig, body, equipped = _load_volunteer_mpfb(col, mats)
+    _align_and_animate_volunteer(rig, body, equipped)
+    apple_info = crossbow_apple.build_apple_and_splash(col, mats)
+    print(f"[Volunteer+Apple] Pre-baked MPFB2 volunteer aligned under plump crimson two-half apple at {C.TARGET_POS}", flush=True)
+    return {"rig": rig, "body": body, "equipped": equipped, "apple": apple_info}

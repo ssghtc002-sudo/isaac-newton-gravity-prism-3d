@@ -81,7 +81,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
         scale_pct=scale_pct,
         fps=C.FPS,
         total_frames=C.TOTAL_FRAMES,
-        shutter=0.48,
+        shutter=0.38,
         use_16bit_png=(not use_8bit),
         look="AgX - Punchy",
         exposure=0.04,
@@ -187,7 +187,7 @@ def _print_dry_run_telemetry(built: dict[str, Any]) -> int:
         print(f"  [M57 CHECK f=78] body_Y=[{cl_ymin:+.4f},{cl_ymax:+.4f}] | hand_fk.R=({rh_p.x:+.4f},{rh_p.y:+.4f},{rh_p.z:+.4f})", flush=True)
 
     occ_prefixes = ("Env_Pine", "Env_Berm", "Env_Forest", "Env_Moss", "Env_SupplyCrate", "Env_AmmoBox", "Env_Sandbag")
-    for f in (78, 210, 324, 590, 820, 930, 984, 990, 1005, 1135, 1248, 1460):
+    for f in (78, 155, 175, 210, 324, 590, 820, 930, 984, 990, 1005, 1135, 1248, 1460):
         scene.frame_set(f)
         bpy.context.view_layer.update()
         deps = bpy.context.evaluated_depsgraph_get()

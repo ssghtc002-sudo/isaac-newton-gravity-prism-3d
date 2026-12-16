@@ -206,34 +206,104 @@ def build_linstock_and_ignition(col: Any, mats: dict[str, Any], hero_root: Any) 
     return {"linstock": lroot, "flare": flare, "jet": jet}
 
 
-def _build_supersonic_wake(col: Any, smoke_mat: Any, env_root: Any, m_exit: int) -> Any:
-    """Delicate dark gunsmoke wake trailing behind the supersonic iron ball (hidden before Redcoat impact!)."""
-    bm_w = bmesh.new()
-    bmesh.ops.create_icosphere(bm_w, subdivisions=4, radius=1.0)
-    for v in bm_w.verts:
-        p = v.co
-        u = max(0.0, min(1.0, 0.5 * (1.0 - p.x)))
-        taper = (0.24 + 0.76 * (u ** 0.60)) * max(0.10, math.sin(math.pi * (u ** 0.70))) ** 0.44
-        turb = 1.0 + 0.24 * math.sin(u * 12.0 + p.y * 5.0) * math.cos(p.z * 5.2 - u * 8.0)
-        v.co = Vector((-0.095 - u * 0.92, p.y * 0.105 * taper * turb, p.z * 0.105 * taper * turb))
-    bmesh.ops.recalc_face_normals(bm_w, faces=bm_w.faces)
-    wake = mesh_obj("VFX_SulfurSmoke_Wake", bm_w, col, [smoke_mat], parent=env_root, shadow=False)
+def _build_supersonic_wake(col: Any, mats: dict[str, Any], env_root: Any, m_exit: int) -> dict[str, Any]:
+    """Velocity-locked 2-layer delicate wispy smoke wake + 42 crisp micro ember flecks trailing hot cannonball (ZERO flat cone/pancakes)."""
+    wake_mat = mats.get("ballistic_wake") or mats["residual_smoke"]
+    ember_mat = mats.get("muzzle_ember") or mats["spark_amber"]
+    wakes: list[Any] = []
+    for idx, (nm, length_x, r_max, seed) in enumerate((
+        ("VFX_Ballistic_SmokeInner", 0.78, 0.068, 2.3),
+        ("VFX_Ballistic_SmokeOuter", 1.04, 0.112, 6.7),
+    )):
+        bm_w = bmesh.new()
+        bmesh.ops.create_icosphere(bm_w, subdivisions=4, radius=1.0)
+        for v in bm_w.verts:
+            p = v.co
+            u = max(0.0, min(1.0, 0.5 * (1.0 - p.x)))
+            taper = (0.28 + 0.72 * (u ** 0.65)) * (max(0.08, math.sin(math.pi * (u ** 0.72))) ** 0.48)
+            turb = 1.0 + 0.28 * math.sin(u * 13.0 + p.y * 5.2 + seed) * math.cos(p.z * 5.4 - u * 9.0 + seed * 0.7)
+            v.co = Vector((-0.072 - u * length_x, p.y * r_max * taper * turb, p.z * r_max * taper * turb))
+        bmesh.ops.recalc_face_normals(bm_w, faces=bm_w.faces)
+        wakes.append(mesh_obj(nm, bm_w, col, [wake_mat], parent=env_root, shadow=False))
 
-    f_end = C.TARGET_IMPACT_F - 4
-    for f in sorted(set(range(m_exit + 12, f_end + 1, 4)) | {m_exit + 14, 1134, 1194, f_end}):
-        _, bx = C.cannonball_pose(float(f))
-        g = C.smoothstep(float(m_exit + 12), float(m_exit + 44), float(f))
-        wake.location = (bx, 0.0, C.BORE_Z)
-        wake.scale = (max(0.05, 0.40 + 0.60 * g),) * 3
-        wake.keyframe_insert("location", frame=f)
-        wake.keyframe_insert("scale", frame=f)
-    SA.set_fcurve_interp(wake, interp="BEZIER", handle_type="AUTO_CLAMPED")
-    SA.keyframe_visibility(wake, [(m_exit + 14, f_end)], total_frames=C.TOTAL_FRAMES)
-    return wake
+    # 42 tiny needle-thin velocity-aligned glowing spark/ember flecks streaming in the turbulent slipstream
+    bm_ef = bmesh.new()
+    for i in range(42):
+        ang = (i * 2.399963) % (2.0 * math.pi)
+        u_d = (i * 0.618034) % 1.0
+        lx = -0.095 - 0.88 * (u_d ** 0.90)
+        rr = (0.018 + 0.078 * ((i * 0.754877) % 1.0)) * (0.35 + 0.65 * u_d)
+        rad = 0.0011 + 0.0009 * ((i * 0.56984) % 1.0)
+        slen = 0.022 + 0.026 * ((i * 0.4317) % 1.0)
+        vdir = Vector((1.0, 0.12 * math.cos(ang), 0.12 * math.sin(ang) - 0.06 * u_d)).normalized()
+        rot_m = vdir.to_track_quat("Z", "Y").to_matrix().to_4x4()
+        bmesh.ops.create_cone(
+            bm_ef, cap_ends=True, cap_tris=False, segments=6, radius1=rad * 0.32, radius2=rad,
+            depth=slen, matrix=Matrix.Translation((lx, rr * math.cos(ang), rr * math.sin(ang))) @ rot_m,
+        )
+    bmesh.ops.recalc_face_normals(bm_ef, faces=bm_ef.faces)
+    flecks = mesh_obj("VFX_Ballistic_EmberFlecks", bm_ef, col, [ember_mat], parent=env_root, shadow=False)
+
+    f_end = C.TARGET_IMPACT_F - 3
+    for f in sorted(set(range(m_exit + 8, f_end + 1, 3)) | {m_exit + 8, 1054, 1134, 1194, 1196, f_end}):
+        _, bx0 = C.cannonball_pose(float(f))
+        by0, bz0 = C.cannonball_yz(float(f))
+        _, bx1 = C.cannonball_pose(float(min(f + 1, f_end + 1)))
+        by1, bz1 = C.cannonball_yz(float(min(f + 1, f_end + 1)))
+        vel = Vector((bx1 - bx0, by1 - by0, bz1 - bz0))
+        rot = vel.normalized().to_track_quat("X", "Z").to_euler("XYZ") if vel.length > 1e-5 else Euler((0.0, 0.0, 0.0), "XYZ")
+        g = C.smoothstep(float(m_exit + 8), float(m_exit + 32), float(f))
+        for idx, wk in enumerate(wakes):
+            wk.location = (bx0, by0, bz0)
+            wk.rotation_euler = Euler((rot.x + (0.14 if idx else -0.10) * (f - m_exit), rot.y, rot.z), "XYZ")
+            sc = max(0.06, (0.48 + 0.52 * g) * (1.0 + 0.06 * math.sin(f * 0.35 + idx * 2.0)))
+            wk.scale = (sc, sc, sc)
+            wk.keyframe_insert("location", frame=f); wk.keyframe_insert("rotation_euler", frame=f); wk.keyframe_insert("scale", frame=f)
+        flecks.location, flecks.rotation_euler = (bx0, by0, bz0), rot
+        f_sc = max(0.06, 0.55 + 0.45 * g)
+        flecks.scale = (f_sc, f_sc, f_sc)
+        flecks.keyframe_insert("location", frame=f); flecks.keyframe_insert("rotation_euler", frame=f); flecks.keyframe_insert("scale", frame=f)
+    SA.set_fcurve_interp([*wakes, flecks], interp="BEZIER", handle_type="AUTO_CLAMPED")
+    for obj in (*wakes, flecks):
+        SA.keyframe_visibility(obj, [(m_exit + 8, f_end)], total_frames=C.TOTAL_FRAMES)
+    return {"wake": wakes[0], "wake_outer": wakes[1], "ballistic_embers": flecks}
+
+
+def _build_breech_pressure_arcs(col: Any, mat: Any, hero_root: Any) -> list[Any]:
+    """3 glowing amber-gold expanding gas pressure-wave arcs pulsing forward behind wadding & iron ball (f=756..1002)."""
+    arcs: list[Any] = []
+    for idx in range(3):
+        bm, n_c, n_p = bmesh.new(), 24, 10
+        r_mid, r_t = 0.058, 0.0038
+        rings = [
+            [bm.verts.new((0.006 * math.cos(2.0 * math.pi * ip / n_p),
+                           (r_mid + r_t * math.sin(2.0 * math.pi * ip / n_p)) * math.cos(math.radians(-85.0 + 170.0 * ic / n_c)),
+                           (r_mid + r_t * math.sin(2.0 * math.pi * ip / n_p)) * math.sin(math.radians(-85.0 + 170.0 * ic / n_c))))
+             for ip in range(n_p)]
+            for ic in range(n_c + 1)
+        ]
+        for ic in range(n_c):
+            for ip in range(n_p):
+                ip2 = (ip + 1) % n_p
+                bm.faces.new((rings[ic][ip], rings[ic + 1][ip], rings[ic + 1][ip2], rings[ic][ip2]))
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+        arc = mesh_obj(f"VFX_Breech_PressWave_{idx}", bm, col, [mat], parent=hero_root, loc=(0.24, 0.0, C.BORE_Z), shadow=False)
+        for f in sorted(set(range(754, 1004, 4)) | {756, 840, 888, 984, 1002}):
+            g = C.breech_gas_expansion(float(f))
+            phase = ((float(f) - 756.0) / 56.0 + idx / 3.0) % 1.0
+            ax = 0.14 + 0.24 * phase
+            sc = max(0.04, (0.48 + 0.58 * phase) * (0.35 + 0.65 * g))
+            arc.location = (ax, 0.0, C.BORE_Z)
+            arc.scale = (1.0 + 0.6 * g, sc, sc)
+            arc.keyframe_insert("location", frame=f); arc.keyframe_insert("scale", frame=f)
+        SA.set_fcurve_interp(arc, interp="BEZIER", handle_type="AUTO_CLAMPED")
+        SA.keyframe_visibility(arc, [(756, 1002)], total_frames=C.TOTAL_FRAMES)
+        arcs.append(arc)
+    return arcs
 
 
 def build_breech_muzzle_and_sonic_vfx(col: Any, mats: dict[str, Any], hero_root: Any, env_root: Any) -> dict[str, Any]:
-    """Roaring AgX molten breech ignition + burning powder ember burst + solid-muzzle blast & Beat 4 smoke wisps."""
+    """Roaring AgX molten breech ignition + pressure waves + burning powder embers + solid-muzzle blast & ballistic wake."""
     import hero_muzzle_vfx as MVFX
 
     m_exit = C.EV["muzzle_exit"]
@@ -255,10 +325,10 @@ def build_breech_muzzle_and_sonic_vfx(col: Any, mats: dict[str, Any], hero_root:
                               depth=0.009 + 0.014 * ((i * 0.317) % 1.0), matrix=Matrix.Translation((ux, ry, rz)) @ rot_m)
     b_embers = mesh_obj("VFX_Breech_Embers", bm_be, col, [mats["spark_amber"]], parent=hero_root, loc=(0.19, 0.0, C.BORE_Z), shadow=False)
 
-    blight = _point_light("Light_Breech_Blast", (0.18, -0.10, C.BORE_Z + 0.02), (1.0, 0.32, 0.02), 0.08, col, hero_root)
+    blight = _point_light("Light_Breech_Blast", (0.18, -0.10, C.BORE_Z + 0.02), (1.0, 0.36, 0.02), 0.08, col, hero_root)
     for f in sorted(set(range(742, 1016, 4)) | {744, 840, 888, 984, 1002, 1012}):
         g = C.breech_gas_expansion(float(f))
-        blight.data.energy = 18.0 * g
+        blight.data.energy = 22.0 * g
         blight.data.keyframe_insert("energy", frame=f)
         em_g = C.smoothstep(744.0, 825.0, float(f)) * (1.0 if f <= 1002 else max(0.0, 1.0 - (f - 1002.0) / 10.0))
         b_embers.scale = (max(0.02, 0.35 + 0.75 * em_g), max(0.02, 0.35 + 0.75 * em_g), max(0.02, 0.35 + 0.75 * em_g))
@@ -272,6 +342,7 @@ def build_breech_muzzle_and_sonic_vfx(col: Any, mats: dict[str, Any], hero_root:
     for lb in (*breech, b_embers):
         SA.keyframe_visibility(lb, [(744, 1008)], total_frames=C.TOTAL_FRAMES)
 
+    press_arcs = _build_breech_pressure_arcs(col, mats["bore_shock_ring"], hero_root)
     muzzle_out = MVFX.build_layered_muzzle_and_outro_vfx(col, mats, hero_root, env_root, m_exit)
-    wake = _build_supersonic_wake(col, mats["residual_smoke"], env_root, m_exit)
-    return {"breech_gas": breech, "breech_embers": b_embers, "wake": wake, **muzzle_out}
+    wake_out = _build_supersonic_wake(col, mats, env_root, m_exit)
+    return {"breech_gas": breech, "breech_embers": b_embers, "breech_press_arcs": press_arcs, **wake_out, **muzzle_out}

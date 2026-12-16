@@ -229,7 +229,7 @@ def _animate_m84_mechanics(parts: dict[str, Any], internal: dict[str, Any], mats
         root.location, root.rotation_euler, root.scale = loc, rot, (sc, sc, sc)
         root.keyframe_insert("location", frame=f); root.keyframe_insert("rotation_euler", frame=f); root.keyframe_insert("scale", frame=f)
     SA.set_fcurve_interp(root, interp="CONSTANT")
-    _keyframe_pulse(hl_socks.get("pin"), 42, 75, 118, 1.2); _keyframe_pulse(hl_socks.get("lever"), 124, 152, 192, 0.9); _keyframe_pulse(hl_socks.get("delay"), 188, 260, 382, 0.16)
+    _keyframe_pulse(hl_socks.get("pin"), 42, 75, 118, 2.2); _keyframe_pulse(hl_socks.get("lever"), 122, 152, 196, 1.8); _keyframe_pulse(hl_socks.get("delay"), 188, 290, 382, 0.85)
     pin_piv = parts["pin_pivot"]
     for f in sorted({1, 55, 57, 68, 75, 86, 102, 114, 140, 175, C.TOTAL_FRAMES}):
         dx = C.pin_pull_offset_x(float(f)) * 0.68
@@ -254,7 +254,7 @@ def _animate_m84_mechanics(parts: dict[str, Any], internal: dict[str, Any], mats
         jitter, sc = 0.0007 * math.sin(f * 1.9) * active, (0.85 + 0.28 * abs(math.sin(f * 1.35))) * (1.0 if active > 0.5 else 0.01)
         ember.location, ember.scale = (jitter, -0.0028, ez), (sc, sc, sc); ember.keyframe_insert("location", frame=f); ember.keyframe_insert("scale", frame=f)
         powder.scale = (1.0, 1.0, max(0.02, 1.0 - prog)); powder.keyframe_insert("scale", frame=f)
-        l_sp.location, l_sp.data.energy = (jitter, -0.010, ez), (0.22 + 0.08 * math.sin(f * 1.7)) * active
+        l_sp.location, l_sp.data.energy = (jitter, -0.010, ez), (0.28 + 0.08 * math.sin(f * 1.7)) * active
         l_sp.keyframe_insert("location", frame=f); l_sp.data.keyframe_insert("energy", frame=f)
     SA.keyframe_visibility(ember, [(218, 382)], total_frames=C.TOTAL_FRAMES)
 
@@ -292,9 +292,9 @@ def _animate_m84_mechanics(parts: dict[str, Any], internal: dict[str, Any], mats
             sp.location, sp.scale = (0.003 * math.sin(si * 2.1) + sx * cyc, -0.004 + sy * cyc, -0.020 + sz * cyc - 0.006 * cyc * cyc), (sc * 0.52, sc * 0.52, sc * 3.8)
             sp.keyframe_insert("location", frame=f); sp.keyframe_insert("scale", frame=f)
         SA.keyframe_visibility(sp, [(472, 720)], total_frames=C.TOTAL_FRAMES)
-    for f in (575, 601, 635, 685):
-        u = max(0.0, 1.0 - abs(f - 620.0) / 55.0); sring.scale = (1.0 + 0.08 * u, 1.0 + 0.08 * u, 1.0); sring.keyframe_insert("scale", frame=f)
-    SA.keyframe_visibility(sring, [(575, 695)], total_frames=C.TOTAL_FRAMES)
+    for f in (545, 560, 601, 645, 705):
+        u = max(0.0, 1.0 - abs(f - 601.0) / 72.0); sring.scale = (1.0 + 0.08 * u, 1.0 + 0.08 * u, 1.0); sring.keyframe_insert("scale", frame=f)
+    SA.keyframe_visibility(sring, [(545, 705)], total_frames=C.TOTAL_FRAMES)
 
 
 def _set_mat0(obj: Any, mat: Any) -> None:

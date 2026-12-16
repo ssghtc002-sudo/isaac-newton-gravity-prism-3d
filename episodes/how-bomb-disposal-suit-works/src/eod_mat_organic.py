@@ -193,32 +193,31 @@ def build_barotrauma_wave(
 
 
 def build_chest_barotrauma_shell(
-    name: str, val_name: str, default_str: float, c_amber: RGBA, c_crimson: RGBA, max_alpha: float = 0.24,
+    name: str, val_name: str, default_str: float, c_amber: RGBA, c_crimson: RGBA, max_alpha: float = 0.13,
 ) -> bpy.types.Material:
-    """Sleek feathered translucent curved concentric amber-crimson pressure-wavefront arcs (ZERO bulky orange pillow!)."""
+    """Delicate thin Fresnel acoustic wave arcs (`alpha <= 0.14`, `shadow_bypass`, ZERO hazy veil over lungs & heart!)."""
     mat, nt, out = MV.new_mat(name)
     geom, val = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeValue")
     val.name, val.outputs[0].default_value = val_name, default_str
     raw = MV.obj_vec(nt, None)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(raw, sep.inputs["Vector"])
-    # Smooth leading/trailing X-edge feathering so each curved wavefront arc dissolves cleanly into thorax!
-    x_feath = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["X"]), 0.002, 0.024, 1.0, 0.0, "SMOOTHSTEP")
-    z_feath = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["Z"]), 0.085, 0.136, 1.0, 0.18, "SMOOTHSTEP")
+    x_feath = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["X"]), 0.001, 0.020, 1.0, 0.0, "SMOOTHSTEP")
+    z_feath = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["Z"]), 0.085, 0.136, 1.0, 0.14, "SMOOTHSTEP")
     dot_ni = MV.math_n(nt, "ABSOLUTE", MV.vmath(nt, "DOT_PRODUCT", geom.outputs["Normal"], geom.outputs["Incoming"]), clamp=True)
-    rim = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=dot_ni, clamp=True), v1=2.05, clamp=True)
+    rim = MV.math_n(nt, "POWER", MV.math_n(nt, "SUBTRACT", v0=1.0, s1=dot_ni, clamp=True), v1=2.60, clamp=True)
     turb = MV.domain_warped_noise(nt, MV.obj_vec(nt, None, (9.0, 9.0, 9.0)), 1.8, 0.20, 5.2, detail=4.5, rough=0.58, dist=0.58)
-    pulse = MV.map_range(nt, turb, 0.20, 0.82, 0.56, 1.0, "SMOOTHSTEP")
+    pulse = MV.map_range(nt, turb, 0.22, 0.84, 0.50, 1.0, "SMOOTHSTEP")
 
-    # Rim-weighted sleek translucency (very low core opacity so lungs, heart & white bronchi remain razor-sharp!)
-    core_w = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", rim, v1=0.88), v1=0.14, clamp=True)
+    # Grazing rim-only crisp Fresnel arc (near-zero center opacity -> crystal-clear pink-red lungs & beating heart!)
+    core_w = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", rim, v1=0.94), v1=0.05, clamp=True)
     sig = MV.math_n(nt, "MULTIPLY", core_w, MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", x_feath, z_feath, clamp=True), pulse, clamp=True), clamp=True)
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, rim, 0.08, 0.86, 0.0, 1.0, "SMOOTHSTEP"), c_crimson, c_amber), em.inputs["Color"])
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, rim, 0.10, 0.88, 0.0, 1.0, "SMOOTHSTEP"), c_crimson, c_amber), em.inputs["Color"])
     nt.links.new(MV.math_n(nt, "MULTIPLY", sig, val.outputs[0]), em.inputs["Strength"])
 
     tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(MV.math_n(nt, "MULTIPLY", sig, v1=max_alpha, clamp=True), mx.inputs["Fac"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", sig, v1=min(0.14, max_alpha), clamp=True), mx.inputs["Fac"])
     nt.links.new(tr.outputs["BSDF"], mx.inputs[1])
     nt.links.new(em.outputs["Emission"], mx.inputs[2])
     MV.shadow_bypass(nt, mx.outputs["Shader"], out)
