@@ -300,15 +300,15 @@ def grade_photoreal_skin(body_obj: Any) -> None:
                 n.inputs["Roughness"].default_value = 0.64
             elif n.type == "BSDF_PRINCIPLED":
                 v_obj, bc = MV.obj_vec(nt, None), n.inputs["Base Color"]
-                mot = MV.map_range(nt, MV.noise(nt, v_obj, 38.0, detail=5.0, rough=0.62).outputs["Fac"], 0.18, 0.82, 0.94, 1.05)
+                mot = MV.map_range(nt, MV.noise(nt, v_obj, 42.0, detail=4.0, rough=0.58).outputs["Fac"], 0.18, 0.82, 0.982, 1.018)
                 ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
                 ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 10, True, 0.016
-                ao_m = MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.38, 1.0, "SMOOTHSTEP")
+                ao_m = MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.44, 1.0, "SMOOTHSTEP")
                 if bc.is_linked:
                     src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
                     gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value = 1.06
-                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.500, 0.92, 0.80
+                    gam.inputs["Gamma"].default_value = 1.24
+                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.498, 1.10, 0.64
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
                     base_c = hsv.outputs["Color"]
                 else:
@@ -325,9 +325,9 @@ def grade_photoreal_skin(body_obj: Any) -> None:
                 p_lo = MV.noise(nt, v_obj, 85.0, detail=5.0, rough=0.60).outputs["Fac"]
                 p_mix = MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=p_hi, b_sock=p_lo)
                 MV.add_bump(nt, p_mix, n, 0.16, 0.00060)
-                nt.links.new(MV.map_range(nt, p_mix, 0.18, 0.82, 0.56, 0.68), n.inputs["Roughness"])
-                _set_bsdf(n, (("Specular IOR Level", 0.22), ("IOR", 1.38), ("Anisotropic", 0.0), ("Coat Weight", 0.0), ("Metallic", 0.0), ("Sheen Weight", 0.0),
-                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.26), ("Subsurface Scale", 0.009), ("Subsurface Radius", (1.0, 0.35, 0.20))))
+                nt.links.new(MV.map_range(nt, p_mix, 0.18, 0.82, 0.50, 0.64), n.inputs["Roughness"])
+                _set_bsdf(n, (("Specular IOR Level", 0.24), ("IOR", 1.38), ("Anisotropic", 0.0), ("Coat Weight", 0.0), ("Metallic", 0.0), ("Sheen Weight", 0.0),
+                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.30), ("Subsurface Scale", 0.010), ("Subsurface Radius", (1.0, 0.32, 0.16))))
 
     for slot in body_obj.material_slots:
         if slot.material is not None and slot.material.use_nodes:

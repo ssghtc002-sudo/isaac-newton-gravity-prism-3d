@@ -39,7 +39,11 @@ def main() -> None:
         ns: dict = {}
         exec(Path(cfile).read_text(encoding="utf-8"), ns)
         qa_frames = [int(x) for x in ns["QA_HERO_FRAMES"]]
+        if os.environ.get("QA_FRAMES") and len(items) == 1:
+            qa_frames = [int(x.strip()) for x in os.environ["QA_FRAMES"].split(",") if x.strip()]
         sub_frames = [qa_frames[2], qa_frames[-3]] if len(qa_frames) >= 4 else qa_frames[:2]
+        if os.environ.get("QA_SKIP_SUBS", "0") == "1":
+            sub_frames = []
         specs.append({"slug": slug, "builder": builder, "frames": qa_frames, "sub_frames": sub_frames})
         print(f"SPEC {slug} ({builder}, {rnd}): frames={qa_frames} sub={sub_frames}", flush=True)
 
@@ -55,8 +59,8 @@ def main() -> None:
             "--tag", tag,
             "--instance", inst,
             "--samples", os.environ.get("QA_SAMPLES", "20"),
-            "--scale", "100",
-            "--keep-alive", "0",
+            "--scale", os.environ.get("QA_SCALE", "100"),
+            "--keep-alive", os.environ.get("KEEP_ALIVE", "0"),
         ],
         cwd=str(REPO),
         text=True,

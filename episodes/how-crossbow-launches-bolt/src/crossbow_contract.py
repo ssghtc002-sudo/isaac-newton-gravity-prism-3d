@@ -117,7 +117,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
 }
 
 # 8 QA Hero Frames covering bright opening, glowing mechanisms, tense volunteer+apple, aar-paar pierce & relief reaction!
-QA_HERO_FRAMES: tuple[int, ...] = (96, 312, 510, 845, 960, 1146, 1442, 1520)
+QA_HERO_FRAMES: tuple[int, ...] = (96, 312, 510, 740, 845, 960, 1146, 1442, 1520)
 
 
 def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)

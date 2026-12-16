@@ -17,9 +17,9 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 ```
 
 ### Completed Milestones
-- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) Upgraded to Strict `10/10` FHD GPU QA (`1080×1920, 20 spp`)**: Every director note resolved — distinct sapphire-blue vs amber-gold glass layers (`S2-11`), photoreal eye/ear cutaway (`S2-12`), sunlit firing-wire pulse + tightened final line + tactical character action (`S2-13`), dynamic bronze/oak cannon + organic blast (`S2-14`), illuminated turquoise ocean + translucent bubbles (`S2-15`), sleek US Navy grey F/A-18 + high-speed steam catapult (`S2-16`) & MK-7 hydraulic arrestor bay (`S2-17`), Med-Eng EOD-9 suit + X-ray skeleton/lungs (`S2-18`), smooth non-stop M203 high-low motion (`S2-19`), and sunlit crossbow apple-on-head aar-paar pierce with expressive volunteer emotions (`S2-20`). **Awaiting user sign-off on 720p24 vs Native 4K60 render!**
+- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) Upgraded to Strict `10/10` FHD GPU QA (`1080×1920, 20 spp`)**: Every director note resolved — distinct sapphire-blue vs amber-gold glass layers (`S2-11`), photoreal eye/ear cutaway (`S2-12`), sunlit firing-wire pulse + tightened final line + tactical character action (`S2-13`), dynamic bronze/oak cannon + organic blast (`S2-14`), illuminated turquoise ocean + translucent bubbles (`S2-15`), sleek US Navy grey F/A-18 + high-speed steam catapult (`S2-16`) & MK-7 hydraulic arrestor bay (`S2-17`), Med-Eng EOD-9 suit + X-ray skeleton/lungs (`S2-18`), smooth non-stop M203 high-low motion (`S2-19`), and brand-new Caucasian Girl volunteer with AAA strand ponytail/bangs + Caucasian American marksman shooter + sunlit apple-on-head aar-paar pierce (`S2-20`, V21). **Awaiting user sign-off on 720p24 vs Native 4K60 render!**
 - **Global Voiceover-First Broadcast Mix (`src/studio_sfx_engine.py`)**: Upgraded `master_zackd_mix` to `-7.5..-8.0 dB` speech sidechain SFX ducking + dynamic `280–3400 Hz` speech vocal-pocket carve + automatic `+6.5 dB` VO-over-SFX SNR protection (`-14.00 / -13.99 LUFS`, `TP <= -2.67 dBFS`, `0` synth violations across all 10 episodes).
-- **Strict `10/10` Studio Standard Locked**: Updated `AGENTS.md` and `.agents/agents/zackd-qa-director/agent.md` from `>= 9.5/10` to strict **`10/10`**.
+- **Strict `10/10` Studio Standard & Fast SageMaker Warm-Pool QA Locked**: Updated `AGENTS.md` and `.agents/agents/zackd-qa-director/agent.md` to strict **`10/10`**, and added `KEEP_ALIVE`, `QA_FRAMES`, `QA_SCALE`, `QA_SKIP_SUBS` overrides to `scripts/run_qa_generic.py` (54s warm-pool turnaround).
 
 ---
 
@@ -67,7 +67,7 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 | **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
 | **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
 | **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V14)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V21)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
 | **S2-21** | `how-molotov-cocktail-explodes` | `build_molotov_scene` | **9.6/10** ✅ | ✅ LIVE (`21.0 MB`) |
 | **S2-22** | `how-c4-explosive-works` | `build_c4_scene` | **9.7/10** ✅ | ✅ LIVE (`12.6 MB`) |
 | **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **9.6/10** ✅ | ✅ LIVE (`49.6 MB`) |
