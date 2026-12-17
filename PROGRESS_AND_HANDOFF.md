@@ -11,7 +11,7 @@
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
-Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Upgraded to STRICT 10/10 FHD QA + VO-First Mix!
+Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations, -14.0 LUFS!
 Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30/30 | <=350L=30/30 | VF=30/30 | AUD=30/30
 ```
@@ -58,26 +58,26 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 | **S2-08** | `how-torpedo-sinks-ship` | `build_torpedo_scene` | **9.6/10 (VO-Fix)** ✅ | ✅ **4K60 READY (`151.3 MB`, S3)** |
 | **S2-09** | `how-flamethrower-works` | `build_flamethrower_scene` | **9.6/10** ✅ | ✅ **4K60 READY (`214.3 MB`, S3)** |
 | **S2-10** | `how-taser-freezes-body` | `build_taser_scene` | **9.6/10 (V8)** ✅ | ✅ **4K60 READY (`392.1 MB`, S3)** |
-| **S2-11** | `how-bulletproof-glass-works` | `build_glass_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-13** | `how-claymore-mine-works` | `build_claymore_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-14** | `how-old-war-cannon-works` | `build_cannon_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-15** | `how-submarine-dives-surfaces` | `build_sub_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-16** | `how-fighter-jet-launches-ship` | `build_catapult_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **10/10 (V10)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
-| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V21)** ✅ | ⏳ **QA LOCKED — Ready for 720p/4K** |
+| **S2-11** | `how-bulletproof-glass-works` | `build_glass_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`123.5 MB`, S3)** |
+| **S2-12** | `how-flashbang-works` | `build_flashbang_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`165.3 MB`, S3)** |
+| **S2-13** | `how-claymore-mine-works` | `build_claymore_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`334.4 MB`, S3)** |
+| **S2-14** | `how-old-war-cannon-works` | `build_cannon_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`150.9 MB`, S3)** |
+| **S2-15** | `how-submarine-dives-surfaces` | `build_sub_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`237.3 MB`, S3)** |
+| **S2-16** | `how-fighter-jet-launches-ship` | `build_catapult_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`211.0 MB`, S3)** |
+| **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`206.3 MB`, S3)** |
+| **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`391.1 MB`, S3)** |
+| **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`202.2 MB`, S3)** |
+| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V30 Overhaul)** ✅ | ⏸️ **V30 10/10 QA Locked (V21 4K60 in S3; ready for V30 4K60 re-render)** |
 | **S2-21** | `how-molotov-cocktail-explodes` | `build_molotov_scene` | **9.6/10** ✅ | ✅ LIVE (`21.0 MB`) |
 | **S2-22** | `how-c4-explosive-works` | `build_c4_scene` | **9.7/10** ✅ | ✅ LIVE (`12.6 MB`) |
-| **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **9.6/10** ✅ | ✅ LIVE (`49.6 MB`) |
-| **S2-24** | `how-tank-explosive-armor-works` | `build_era_scene` | **9.6/10** ✅ | ✅ LIVE (`16.9 MB`) |
-| **S2-25** | `how-navy-railgun-works` | `build_railgun_scene` | **9.6/10** ✅ | ✅ LIVE (`20.3 MB`) |
-| **S2-26** | `how-parachute-opens-works` | `build_chute_scene` | **9.6/10** ✅ | ✅ LIVE (`17.0 MB`) |
-| **S2-27** | `how-car-airbag-works` | `build_airbag_scene` | **9.6/10** ✅ | ✅ LIVE (`15.0 MB`) |
-| **S2-28** | `how-rocket-engine-works-space` | `build_rocket_scene` | **9.7/10** ✅ | ✅ LIVE (`25.2 MB`) |
-| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **9.6/10** ✅ | ✅ LIVE (`13.1 MB`) |
-| **S2-30** | `what-happens-plug-gun-barrel-mud` | `build_mudplug_scene` | **9.6/10** ✅ | ✅ LIVE (`12.3 MB`) |
+| **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **10/10 (B3V2)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-24** | `how-tank-explosive-armor-works` | `build_era_scene` | **10/10 (B3V3)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-25** | `how-navy-railgun-works` | `build_railgun_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-26** | `how-parachute-opens-works` | `build_chute_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-27** | `how-car-airbag-works` | `build_airbag_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-28** | `how-rocket-engine-works-space` | `build_rocket_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
+| **S2-30** | `what-happens-plug-gun-barrel-mud` | `build_mudplug_scene` | **10/10 (B3V1)** ✅ | ⏸️ **10/10 QA Locked (Awaiting 4K60/720p choice)** |
 
 ---
 

@@ -106,21 +106,24 @@ def _load_mhclo_garment(
             if len(cur) > len(best_c): best_c = cur
         faces = [f for f in faces if all(vi in best_c for vi, _ in f)]
 
-    base_vs, n_base = body_obj.data.vertices, len(body_obj.data.vertices)
+    base_vs, n_base, sk = body_obj.data.vertices, len(body_obj.data.vertices), getattr(body_obj.data, "shape_keys", None)
+    base_cos = [v.co.copy() for v in (sk.key_blocks[0].data if (sk and len(sk.key_blocks) > 1) else base_vs)]
+    if sk is not None and len(sk.key_blocks) > 1:
+        b0 = sk.key_blocks[0].data
+        for kb in sk.key_blocks[1:]:
+            if not kb.mute and abs(kb.value) > 1e-6 and len(kb.data) == n_base:
+                for i in range(n_base): base_cos[i] += (kb.data[i].co - b0[i].co) * float(kb.value)
     def _sc(k: str, ax: int) -> float:
         if k in scales:
             va, vb, ref = scales[k]
-            if va < n_base and vb < n_base and abs(ref) > 1e-6:
-                return abs(base_vs[vb].co[ax] - base_vs[va].co[ax]) / abs(ref)
+            if va < n_base and vb < n_base and abs(ref) > 1e-6: return abs(base_cos[vb][ax] - base_cos[va][ax]) / abs(ref)
         return 0.104
-
-    sx, sy, sz = _sc("x_scale", 0), _sc("y_scale", 2), _sc("z_scale", 1)
-    fitted: list[Vector] = []
+    sx, sy, sz, fitted = _sc("x_scale", 0), _sc("y_scale", 2), _sc("z_scale", 1), []
     for i, rv in enumerate(raw_verts):
         m = mappings[i] if i < len(mappings) else ()
-        if len(m) == 1 and m[0] < n_base: p = base_vs[m[0]].co.copy()
+        if len(m) == 1 and m[0] < n_base: p = base_cos[m[0]].copy()
         elif len(m) == 9 and max(m[0], m[1], m[2]) < n_base:
-            p = base_vs[m[0]].co * m[3] + base_vs[m[1]].co * m[4] + base_vs[m[2]].co * m[5] + Vector((m[6] * sx, -m[8] * sz, m[7] * sy))
+            p = base_cos[m[0]] * m[3] + base_cos[m[1]] * m[4] + base_cos[m[2]] * m[5] + Vector((m[6] * sx, -m[8] * sz, m[7] * sy))
         else: p = Vector((rv[0] * sx, -rv[2] * sz, rv[1] * sy))
         fitted.append(p)
 
@@ -251,9 +254,9 @@ def _animate_shooter_pose(arm: Any) -> None:
             ("neck", 9.0 + 8.0 * aim_t, 5.0 - 4.0 * aim_t + 5.0 * b1_t, -14.0),
             ("head", 11.5 + 3.5 * aim_t - 0.8 * recoil, -11.0 - 5.0 * aim_t + 10.0 * b1_t, -13.0 + 5.0 * b1_t),
             (sh_r, 4.0, 0.0, -6.0), (sh_l, 9.5, 0.0, 15.0),
-            (th_l, -14.0, 0.0, -1.2), (th_r, -9.5, -5.0, 1.2),
-            (cf_l, 18.0, 0.0, 0.0), (cf_r, 17.5, 0.0, 0.0),
-            (ft_l, -4.0, 0.0, 0.0), (ft_r, -8.0, -6.0, 0.0),
+            (th_l, -6.0, 0.0, -0.8), (th_r, -5.0, -2.5, 0.8),
+            (cf_l, 8.5, 0.0, 0.0), (cf_r, 8.0, 0.0, 0.0),
+            (ft_l, -2.5, 0.0, 0.0), (ft_r, -3.5, -3.0, 0.0),
         ):
             _rot(arm, bn, rx, ry, rz, f)
         if pb_eyes is not None:
@@ -283,8 +286,8 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     import studio_animation as SA
     shooter_root = bpy.data.objects.new("Crossbow_Shooter_Root", None)
     shooter_root.empty_display_type, shooter_root.empty_display_size = "PLAIN_AXES", 0.16
-    shooter_root.location = Vector((-0.475, 0.055, C.GROUND_Z))
-    shooter_root.rotation_euler = Euler((0.0, 0.0, math.radians(68.0)), "XYZ")
+    shooter_root.location = Vector((-0.512, 0.072, C.GROUND_Z))
+    shooter_root.rotation_euler = Euler((0.0, 0.0, math.radians(62.0)), "XYZ")
     col.objects.link(shooter_root)
 
     actor_root, arm, meshes = _load_local_blend_rig(SHOOTER_BLEND, col, "Crossbow_Shooter_Actor")
@@ -296,29 +299,30 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     body_obj = _find_body_mesh(meshes)
     hair_obj = next((o for o in meshes if "short04" in o.name.lower() or "hair" in o.name.lower()), None)
 
-    p_top, p_jns = _MHCLO_DIR / "shirt_fitted" / "shirt_fitted.mhclo", _MHCLO_DIR / "pants_jeans" / "punkduck_male_classic_jeans.mhclo"
+    p_top = _MHCLO_DIR / "jacket_denim" / "elvs_emt_uniform_jacket_male.mhclo"
+    p_jns = _MHCLO_DIR / "pants_jeans" / "punkduck_male_classic_jeans.mhclo"
     p_bts, p_glv = _MHCLO_DIR / "boots_ankle" / "toigo_ankle_boots_male.mhclo", _MHCLO_DIR / "gloves_short" / "toigo_gloves_short.mhclo"
     if body_obj is not None:
-        SM.grade_photoreal_skin(body_obj)
+        SM.grade_photoreal_skin(body_obj, is_male=True)
         SM.mask_and_shrink_covered_body(body_obj, (p_top, p_jns, p_bts, p_glv))
+        HV.tailor_shooter_garment_fit(body_obj, None, None)
     for o in meshes:
         low = o.name.lower()
         if "eyebrow" in low or "eyelash" in low: HV.polish_soft_brows_lashes(o, is_girl=False)
         elif "high-poly" in low or "eye" in low: HV.polish_makehuman_eyes(o, sat=1.10, val=0.88, emit=0.010)
-    HV.polish_shooter_natural_hair(hair_obj)
+    HV.polish_shooter_natural_hair(hair_obj, crown_loft=0.0115)
     gmats = SM.build_garment_mats()
-    russet_shirt = SM._build_real_fabric_pbr("Mat_Shooter_RussetFieldShirt", (("ambientcg", "Fabric031"), ("polyhaven", "rough_linen"), ("polyhaven", "hessian_230")), scale=8.0, tint=(0.24, 0.115, 0.052, 1.0), r_lo=0.82, r_hi=0.92, sheen=0.10, norm_s=1.30, spec=0.14, ao_dark=0.44, box_proj=True)
-    jacket = _load_mhclo_garment(p_top, body_obj, arm, col, "Shooter_RussetShirt", russet_shirt, normal_inflate_m=0.0032)
+    jacket = _load_mhclo_garment(p_top, body_obj, arm, col, "Shooter_FieldJacket", gmats["jacket"], normal_inflate_m=0.0028)
+    SM.tailor_jacket_and_cutaway_mask(jacket, C.TOTAL_FRAMES)
     SA.keyframe_visibility(jacket, ((1, 445), (676, 890), (1084, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
     jeans = _load_mhclo_garment(p_jns, body_obj, arm, col, "Shooter_TacticalJeans", gmats["jeans"], normal_inflate_m=0.0018, largest_component_only=True)
-    SM.tailor_jeans_under_jacket(jeans); HV.tailor_shooter_garment_fit(body_obj, jacket, jeans)
+    SM.tailor_jeans_under_jacket(jeans); SM.enforce_jacket_over_jeans_clearance(jacket, jeans)
     import crossbow_shooter_boots as SB
     boots = SB.build_real_combat_boots(body_obj, arm, col, _load_mhclo_garment(p_bts, body_obj, arm, col, "Shooter_Boots_Ref", gmats["gloves"], normal_inflate_m=0.0))
     gloves = _load_mhclo_garment(p_glv, body_obj, arm, col, "Shooter_TacticalGloves", gmats["gloves"], normal_inflate_m=0.0024)
     sub = gloves.modifiers.new("SmoothSubsurf", "SUBSURF"); sub.levels = sub.render_levels = 1
     ai, si = next((i for i, m in enumerate(gloves.modifiers) if m.type == "ARMATURE"), 0), next((i for i, m in enumerate(gloves.modifiers) if m == sub), 0)
     if si > ai: gloves.modifiers.move(si, ai)
-
     for h_obj in meshes: SA.keyframe_visibility(h_obj, ((1, 445), (676, 890), (1084, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
     meshes.extend([jacket, jeans, boots, gloves])
     ld = bpy.data.lights.new("Light_Shooter_EyeCatchlight", type="AREA"); ld.energy, ld.color, ld.size = 1.2, (1.0, 0.98, 0.95), 0.12

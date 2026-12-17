@@ -11,8 +11,8 @@ from mathutils import Vector  # type: ignore[import-not-found]
 import crossbow_contract as C
 
 
-def mask_and_shrink_covered_body(body_obj: Any, mhclo_paths: tuple[Path, ...]) -> None:
-    """Mask & shrink (-0.015m) torso/arm/hand/leg body verts BEFORE ARMATURE (ZERO poke-through)."""
+def mask_and_shrink_covered_body(body_obj: Any, mhclo_paths: tuple[Path, ...], *, keep_hands: bool = False) -> None:
+    """Mask & shrink (-0.015m) torso/arm/leg (and gloved hand) body verts BEFORE ARMATURE (ZERO poke-through)."""
     if body_obj is None or body_obj.type != "MESH":
         return
     n_v, del_vs = len(body_obj.data.vertices), set()
@@ -34,9 +34,13 @@ def mask_and_shrink_covered_body(body_obj: Any, mhclo_paths: tuple[Path, ...]) -
                         del_vs.update(range(int(a), min(n_v, int(b) + 1)))
                 elif tok.isdigit() and int(tok) < n_v:
                     del_vs.add(int(tok))
-    inc = ("spine", "pelvis", "breast", "clavicle", "shoulder", "upper_arm", "upperarm", "forearm", "lowerarm", "elbow",
-           "upperleg", "lowerleg", "thigh", "shin", "knee", "hip", "hand", "finger", "f_index", "f_middle", "f_ring", "f_pinky", "thumb", "palm", "wrist", "foot", "toe")
-    exc = ("neck", "head", "jaw", "eye", "ear", "nose", "lip", "cheek", "brow", "chin", "temple", "forehead", "teeth", "tongue", "spine.004", "spine.005", "spine.006")
+    torso_leg = ("spine", "pelvis", "breast", "clavicle", "shoulder", "upperleg", "lowerleg", "thigh", "shin", "knee", "hip", "foot", "toe")
+    arm_only = ("upper_arm", "upperarm", "forearm", "lowerarm", "elbow")
+    hand_toks = ("hand", "finger", "f_index", "f_middle", "f_ring", "f_pinky", "thumb", "palm", "wrist")
+    inc = (torso_leg + arm_only) if keep_hands else (torso_leg + arm_only + hand_toks)
+    exc = ("neck", "head", "jaw", "eye", "ear", "nose", "lip", "cheek", "brow", "chin", "temple", "forehead", "teeth", "tongue", "spine.005", "spine.006")
+    if keep_hands:
+        exc = exc + hand_toks + ("forearm.l.001", "forearm.r.001")
     def _is_exc(gn: str) -> bool:
         return any((e in gn and (e != "ear" or "forearm" not in gn)) for e in exc)
     sel = {g.index for g in body_obj.vertex_groups if any(t in g.name.lower() for t in inc) and not _is_exc(g.name.lower())}
@@ -45,24 +49,19 @@ def mask_and_shrink_covered_body(body_obj: Any, mhclo_paths: tuple[Path, ...]) -
     vg_sh = body_obj.vertex_groups.get("UnderClothes_Shrink") or body_obj.vertex_groups.new(name="UnderClothes_Shrink")
     vg_mk = body_obj.vertex_groups.get("UnderClothes_Mask") or body_obj.vertex_groups.new(name="UnderClothes_Mask")
     for v in body_obj.data.vertices:
-        if sum(g.weight for g in v.groups if g.group in exc_g) > 0.20:
-            continue
+        if sum(g.weight for g in v.groups if g.group in exc_g) > 0.20: continue
         if sum(g.weight for g in v.groups if g.group in sel) > 0.12 or v.index in del_vs:
-            vg_sh.add([v.index], 1.0, "REPLACE")
-            mask_vs.add(v.index)
-    if mask_vs:
-        vg_mk.add(sorted(mask_vs), 1.0, "REPLACE")
+            vg_sh.add([v.index], 1.0, "REPLACE"); mask_vs.add(v.index)
+    if mask_vs: vg_mk.add(sorted(mask_vs), 1.0, "REPLACE")
     arm_idx = next((i for i, m in enumerate(body_obj.modifiers) if m.type == "ARMATURE"), 0)
     for m_name, m_type, cfg in (
         ("UnderClothes_Shrink", "DISPLACE", lambda m: (setattr(m, "vertex_group", vg_sh.name), setattr(m, "strength", -0.016), setattr(m, "mid_level", 0.0))),
         ("UnderClothes_Mask", "MASK", lambda m: (setattr(m, "vertex_group", vg_mk.name), setattr(m, "invert_vertex_group", True))),
     ):
-        mod = body_obj.modifiers.get(m_name) or body_obj.modifiers.new(name=m_name, type=m_type)
-        cfg(mod)
+        mod = body_obj.modifiers.get(m_name) or body_obj.modifiers.new(name=m_name, type=m_type); cfg(mod)
         ci = next((i for i, m in enumerate(body_obj.modifiers) if m == mod), None)
         if ci is not None and ci > arm_idx:
-            body_obj.modifiers.move(ci, arm_idx)
-            arm_idx += 1
+            body_obj.modifiers.move(ci, arm_idx); arm_idx += 1
 
 
 def _mesh_islands(me: Any) -> list[list[int]]:

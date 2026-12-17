@@ -228,7 +228,7 @@ def _stage_range_props(col: Any, mats: dict[str, Any]) -> dict[str, list[Any]]:
         *tuple((f"Env_WestSapling_{i + 1:02d}", -11.5 + i * 1.55, 4.2 + (i % 3) * 1.8, -2.15 - (i % 2) * 0.35, (0, 0, (i * 67) % 360), 0.62 + 0.08 * (i % 2)) for i in range(6)),
         *tuple((f"Env_MidHillCanopy_{i + 1:02d}", 4.6 + i * 1.25, 4.4 + (i % 3) * 2.2, -2.55 - (i % 2) * 0.45, (0, 0, (i * 59 + 23) % 360), 0.78 + 0.10 * (i % 3)) for i in range(10)),
         *tuple((f"Env_EastHorizonPine_{i + 1:02d}", 12.4 + (i % 3) * 3.1, -2.5 + i * 1.65, -0.35 - (i % 2) * 0.25, (0, 0, (i * 61 + 17) % 360), 1.02 + 0.12 * (i % 3)) for i in range(14)),
-        *tuple((f"Env_TargetCanopyPine_{i + 1:02d}", 10.6 + (i % 4) * 2.35, 1.4 + (i // 4) * 3.8 + (i % 2) * 1.2, -2.45 - (i % 2) * 0.55, (0, 0, (i * 37 + 9) % 360), 0.88 + 0.12 * (i % 3)) for i in range(8)),
+        *tuple((f"Env_TargetCanopyPine_{i + 1:02d}", 13.5 + (i % 4) * 2.6, 5.2 + (i // 4) * 4.2 + (i % 2) * 1.4, -0.65 - (i % 2) * 0.35, (0, 0, (i * 37 + 9) % 360), 0.92 + 0.12 * (i % 3)) for i in range(8)),
     )
     return {
         "range_wooden_crate": _place_glb_group(col, "range_wooden_crate.glb", (("Env_RangeCrate_01", -1.42, 1.75, 0.0, (0, 0, 16), 1.0), ("Env_RangeCrate_02", 4.65, 3.65, 0.0, (0, 0, -24), 0.95)), absolute_z=True),
@@ -286,9 +286,9 @@ def build_environment(col: Any = None, mats: dict[str, Any] | None = None, local
     lights = {
         # Bright golden-hour front-3/4 sunlight raking across crossbow, shooter, volunteer & glossy apple
         "sun_key": _create_sun(col, "Light_PineRange_SunKey", (38.0, 10.0, -48.0), 6.8, 0.9),
-        # Dedicated bright golden-hour opening key + cool sky fill (natural 3D skin modeling, ZERO chalk blow-out!)
-        "opening_sun_key": _create_area(col, "Light_Opening_SunKey", (1.65, -2.10, 2.55), (0.18, 0.0, 1.38), 125.0, (1.0, 0.92, 0.78), 1.80, 78.0, glossy=True, diffuse=True),
-        "opening_sky_fill": _create_area(col, "Light_Opening_SkyFill", (-0.95, -1.95, 2.35), (0.10, 0.0, 1.32), 75.0, (0.80, 0.90, 1.0), 2.20, 96.0, glossy=False, diffuse=True),
+        # Sculpted golden-hour raking key + subtle cool sky fill (rich 3D facial modeling, ZERO flat chalk blowout!)
+        "opening_sun_key": _create_area(col, "Light_Opening_SunKey", (2.10, -1.65, 2.45), (0.12, 0.0, 1.40), 54.0, (1.0, 0.90, 0.74), 1.55, 72.0, glossy=True, diffuse=True),
+        "opening_sky_fill": _create_area(col, "Light_Opening_SkyFill", (-1.15, -1.95, 2.35), (0.08, 0.0, 1.34), 26.0, (0.78, 0.90, 1.0), 2.20, 96.0, glossy=False, diffuse=True),
         "trigger_cutaway_key": _create_area(col, "Light_Trigger_CutawayKey", (-0.24, -0.54, 1.62), C.LATCH_POS, 8.5, (1.0, 0.94, 0.84), 0.38, 52.0, glossy=False),
         "trigger_cutaway_fill": _create_area(col, "Light_Trigger_CutawayFill", (0.14, -0.58, 1.46), C.LATCH_POS, 4.4, (0.84, 0.92, 1.0), 0.34, 58.0, glossy=False),
         "crossbow_sky_rim": _create_area(col, "Light_Crossbow_SkyRim", (0.24, 1.25, 2.08), C.CROSSBOW_POS, 54.0, (0.84, 0.92, 1.0), 1.25, 96.0, glossy=False),
@@ -296,15 +296,16 @@ def build_environment(col: Any = None, mats: dict[str, Any] | None = None, local
         "crossbow_hero_rim": _create_area(col, "Light_Crossbow_HeroRim", (0.24, 0.68, 2.12), (0.12, 0.0, 1.38), 135.0, (0.96, 0.97, 1.0), 0.90, 48.0, glossy=True, diffuse=False),
         "crossbow_bevel_kick": _create_area(col, "Light_Crossbow_BevelKick", (0.62, -0.82, 1.72), (0.14, 0.0, 1.38), 64.0, (1.0, 0.95, 0.88), 0.55, 48.0, glossy=True, diffuse=False),
         "crossbow_launch_rim": _create_area(col, "Light_Crossbow_LaunchRim", (-0.30, -1.04, 1.96), (0.16, 0.0, 1.38), 88.0, (0.98, 0.96, 0.90), 0.78, 52.0, glossy=True, diffuse=False),
-        "shooter_warm_rim": _create_area(col, "Light_Shooter_WarmRim", (-1.45, -1.20, 1.45), (-0.42, 0.0, 1.15), 48.0, (1.0, 0.90, 0.76), 1.25, 84.0, glossy=False),
+        "shooter_warm_rim": _create_area(col, "Light_Shooter_WarmRim", (-1.45, -1.20, 1.45), (-0.42, 0.0, 1.15), 34.0, (1.0, 0.88, 0.72), 1.25, 84.0, glossy=False),
         "receiver_0780_rim": _create_area(col, "Light_Receiver_0780GrazingRim", (-0.14, -0.84, 1.38), (0.04, -0.02, 1.35), 26.0, (0.95, 0.97, 1.0), 0.34, 38.0, glossy=True, diffuse=False),
         "crossbow_0780_fwd_rim": _create_area(col, "Light_Crossbow_0780FwdRim", (0.42, 0.56, 2.04), (0.28, 0.0, 1.38), 68.0, (0.94, 0.96, 1.0), 0.52, 36.0, glossy=True, diffuse=False),
         "pine_bg_0096_dapple": _create_area(col, "Light_PineBG_0096Dapple", (-0.10, 2.55, 2.75), (0.35, 6.20, 1.60), 210.0, (0.86, 0.94, 1.0), 2.80, 74.0, glossy=False, diffuse=True),
-        # Volunteer portrait + glossy crimson apple + juice splash sunlit lighting rig (Beat 2C & Beat 4)
-        "volunteer_key": _create_area(col, "Light_Volunteer_SunKey", (6.85, -1.90, 2.45), (8.40, 0.0, 1.56), 36.0, (1.0, 0.91, 0.76), 1.35, 76.0, glossy=True, diffuse=True),
-        "volunteer_fill": _create_area(col, "Light_Volunteer_SkyFill", (9.20, -1.75, 1.85), (8.40, 0.0, 1.54), 16.0, (0.82, 0.91, 1.0), 1.65, 92.0, glossy=False, diffuse=True),
-        "volunteer_eye_catch": _create_area(col, "Light_Volunteer_EyeCatch", (7.65, -1.05, 1.62), (8.38, -0.02, 1.48), 8.0, (1.0, 0.98, 0.95), 0.24, 36.0, glossy=True, diffuse=False),
-        "apple_rim": _create_area(col, "Light_Apple_BackRim", (8.95, 1.05, 2.35), C.TARGET_POS, 38.0, (1.0, 0.96, 0.86), 0.90, 56.0, glossy=True, diffuse=True),
+        # Volunteer cinematic 3/4 portrait key + gentle cool fill + golden hair/apple back-rim + sunlit forest clearing
+        "volunteer_key": _create_area(col, "Light_Volunteer_SunKey", (6.20, -1.90, 2.50), (8.40, 0.0, 1.40), 34.0, (1.0, 0.90, 0.74), 1.50, 76.0, glossy=True, diffuse=True),
+        "volunteer_fill": _create_area(col, "Light_Volunteer_SkyFill", (9.60, -2.10, 1.95), (8.40, 0.0, 1.36), 14.0, (0.78, 0.90, 1.0), 2.10, 96.0, glossy=False, diffuse=True),
+        "volunteer_eye_catch": _create_area(col, "Light_Volunteer_EyeCatch", (7.55, -1.15, 1.60), (8.38, -0.02, 1.48), 9.0, (1.0, 0.98, 0.95), 0.26, 38.0, glossy=True, diffuse=False),
+        "apple_rim": _create_area(col, "Light_Apple_BackRim", (9.15, 1.35, 2.55), (8.40, 0.0, 1.56), 120.0, (1.0, 0.93, 0.78), 1.20, 68.0, glossy=True, diffuse=True),
+        "girl_bg_sun": _create_area(col, "Light_GirlBG_SunlitClearing", (9.20, 2.40, 4.20), (11.20, 6.80, 1.60), 420.0, (1.0, 0.94, 0.82), 3.80, 96.0, glossy=False, diffuse=True),
     }
     for ks, wins in (
         (("opening_sun_key", "opening_sky_fill", "pine_bg_0096_dapple"), ((1, 444), (1091, 1195))),
@@ -313,7 +314,7 @@ def build_environment(col: Any = None, mats: dict[str, Any] | None = None, local
         (("crossbow_launch_rim",), ((1091, 1195),)),
         (("shooter_warm_rim",), ((1, 795), (1091, 1195))),
         (("receiver_0780_rim", "crossbow_0780_fwd_rim"), ((683, 795),)),
-        (("volunteer_key", "volunteer_fill", "volunteer_eye_catch", "apple_rim"), ((796, 890), (1303, C.TOTAL_FRAMES))),
+        (("volunteer_key", "volunteer_fill", "volunteer_eye_catch", "apple_rim", "girl_bg_sun"), ((796, 890), (1303, C.TOTAL_FRAMES))),
     ):
         for k in ks:
             SA.keyframe_visibility(lights[k], wins, total_frames=C.TOTAL_FRAMES)

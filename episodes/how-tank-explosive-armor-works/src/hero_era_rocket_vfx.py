@@ -128,9 +128,9 @@ def _build_rpg_tracking_lights(col: Any, rpg_frames: list[int]) -> list[Any]:
         trk.keyframe_insert("location", frame=f); trk.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(trk, interp="BEZIER", handle_type="AUTO_CLAMPED")
     specs = (
-        ("Light_RPG_GoldenKey", (-0.38, -1.38, 0.78), (-0.30, 0.0, 0.0), 95.0, (1.0, 0.91, 0.74), 0.90, 95.0, 0.55, False),
-        ("Light_RPG_SkyFill", (0.28, -1.20, -0.58), (-0.28, 0.0, 0.0), 44.0, (0.86, 0.92, 1.0), 1.10, 115.0, 0.30, False),
-        ("Light_RPG_TopRim", (-0.52, 0.92, 0.92), (-0.32, 0.0, 0.0), 68.0, (1.0, 0.96, 0.88), 0.50, 82.0, 0.85, True),
+        ("Light_RPG_GoldenKey", (-0.38, -1.38, 0.78), (-0.30, 0.0, 0.0), 4.0, (1.0, 0.90, 0.72), 0.90, 92.0, 0.55, False),
+        ("Light_RPG_SkyFill", (0.28, -1.20, -0.58), (-0.28, 0.0, 0.0), 3.0, (0.82, 0.90, 1.0), 1.10, 110.0, 0.30, False),
+        ("Light_RPG_TopRim", (-0.52, 0.92, 0.92), (-0.32, 0.0, 0.0), 10.0, (1.0, 0.95, 0.85), 0.50, 78.0, 0.85, True),
     )
     out: list[Any] = [trk]
     for nm, loc, tgt, eng, rgb, sz, spr, spf, vgl in specs:

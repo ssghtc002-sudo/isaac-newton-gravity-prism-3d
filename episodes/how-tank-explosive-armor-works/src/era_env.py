@@ -339,6 +339,11 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
         "ground_bounce": _create_area_light(col, "Light_Arid_GroundBounce", (-0.15, -1.25, 0.28), (0.06, 0.0, 1.25), 52.0, (1.0, 0.86, 0.62), 2.10, 122.0, 0.20, visible_glossy=False),
         "track_bounce": _create_area_light(col, "Light_Desert_TrackBounce", (-1.55, -2.60, 0.30), (0.65, 0.95, 0.72), 125.0, (1.0, 0.87, 0.64), 3.00, 132.0, 0.16, visible_glossy=False),
     }
-    n_props = sum(len(v) for v in props.values())
-    print(f"[Env] Mode C Arid Proving Ground V2.5 ready: 4K HDRI(1.2) + golden-hour sun(5.4) + lifted fills + {n_props} GLB props", flush=True)
+    import studio_animation as SA
+    for lk in ("key_fill", "cutaway_spec", "ground_bounce", "track_bounce"):
+        ld, fe = lights[lk].data, float(lights[lk].data.energy)
+        for fr, ev in ((1, 0.0), (268, 0.0), (269, fe)):
+            ld.energy = ev; ld.keyframe_insert("energy", frame=fr)
+        SA.set_fcurve_interp(ld, interp="CONSTANT", frames=(268,))
+    print(f"[Env] Mode C Proving Ground V2.6 ready ({sum(len(v) for v in props.values())} GLB props)", flush=True)
     return {"world": world, "terrain": terrain, "apron": apron, "props": props, "lights": lights, "ground_z": GROUND_Z}

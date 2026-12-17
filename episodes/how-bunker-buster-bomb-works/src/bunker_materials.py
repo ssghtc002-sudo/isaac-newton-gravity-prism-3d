@@ -285,17 +285,17 @@ def build_all_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         return m
 
     gbu_body_mat, gbu_body_nt, gbu_body_bsdf = _build_metal_pbr(
-        "Mat_GBU28_Forged_Steel", m_paint, (0.112, 0.132, 0.084, 1.0), (0.52, 0.54, 0.50, 1.0),
-        scale=1.6, met=0.32, rough_rng=(0.36, 0.50), aniso=0.22, norm_str=0.46, edge_wear=0.28, coord_obj=gbu_root, spec_lvl=0.55,
+        "Mat_GBU28_Forged_Steel", m_paint, (0.072, 0.105, 0.048, 1.0), (0.42, 0.46, 0.40, 1.0),
+        scale=1.6, met=0.28, rough_rng=(0.38, 0.52), aniso=0.22, norm_str=0.46, edge_wear=0.28, coord_obj=gbu_root, spec_lvl=0.50,
     )
     _wire_usaf_yellow_bands(gbu_body_nt, gbu_body_bsdf, gbu_root)
 
     mats: dict[str, Any] = {
         "gbu_forged_steel": gbu_body_mat,
-        "gbu_yellow_band": _build_metal_pbr("Mat_GBU28_Yellow_Band", m_paint, (0.85, 0.60, 0.025, 1.0), (0.64, 0.58, 0.44, 1.0), scale=2.2, met=0.06, rough_rng=(0.36, 0.48), aniso=0.0, norm_str=0.34, edge_wear=0.16, coord_obj=gbu_root, spec_lvl=0.45)[0],
-        "gbu_stencil_band": _build_metal_pbr("Mat_GBU28_Stencil_Band", m_paint, (0.098, 0.118, 0.078, 1.0), (0.48, 0.50, 0.46, 1.0), scale=1.8, met=0.28, rough_rng=(0.40, 0.52), aniso=0.08, norm_str=0.34, edge_wear=0.18, coord_obj=gbu_root, spec_lvl=0.44)[0],
+        "gbu_yellow_band": _build_metal_pbr("Mat_GBU28_Yellow_Band", m_paint, (0.88, 0.62, 0.020, 1.0), (0.64, 0.58, 0.44, 1.0), scale=2.2, met=0.06, rough_rng=(0.36, 0.48), aniso=0.0, norm_str=0.34, edge_wear=0.16, coord_obj=gbu_root, spec_lvl=0.45)[0],
+        "gbu_stencil_band": _build_metal_pbr("Mat_GBU28_Stencil_Band", m_paint, (0.064, 0.095, 0.044, 1.0), (0.40, 0.44, 0.38, 1.0), scale=1.8, met=0.26, rough_rng=(0.40, 0.52), aniso=0.08, norm_str=0.34, edge_wear=0.18, coord_obj=gbu_root, spec_lvl=0.44)[0],
         "gbu_nose_steel": _build_gbu_nose_steel(m_steel, gbu_root),
-        "gbu_tail_steel": _build_metal_pbr("Mat_GBU28_Tail_Steel", m_dark, (0.145, 0.165, 0.152, 1.0), (0.56, 0.58, 0.62, 1.0), scale=2.0, met=0.48, rough_rng=(0.32, 0.44), aniso=0.38, edge_wear=0.30, coord_obj=gbu_root, spec_lvl=0.52)[0],
+        "gbu_tail_steel": _build_metal_pbr("Mat_GBU28_Tail_Steel", m_dark, (0.085, 0.108, 0.078, 1.0), (0.46, 0.48, 0.50, 1.0), scale=2.0, met=0.46, rough_rng=(0.32, 0.44), aniso=0.38, edge_wear=0.30, coord_obj=gbu_root, spec_lvl=0.50)[0],
         "gbu_bulkhead_collar": _build_metal_pbr("Mat_GBU28_Bulkhead_Collar", m_cnc, (0.50, 0.52, 0.55, 1.0), (0.76, 0.78, 0.82, 1.0), scale=3.0, met=0.90, rough_rng=(0.20, 0.28), aniso=0.48, norm_str=0.36, edge_wear=0.18, coord_obj=gbu_root, lathe_grooves=True, spec_lvl=0.56)[0],
         "gbu_cnc_cutaway": _build_metal_pbr("Mat_GBU28_CNC_Cutaway", m_cnc, (0.48, 0.50, 0.54, 1.0), (0.76, 0.78, 0.82, 1.0), scale=2.8, met=0.92, rough_rng=(0.18, 0.28), aniso=0.55, norm_str=0.34, edge_wear=0.22, coord_obj=gbu_root, lathe_grooves=True, spec_lvl=0.56)[0],
         "gbu_cnc_nose_cut": _build_gbu_cnc_nose_cut(m_cnc, gbu_root),

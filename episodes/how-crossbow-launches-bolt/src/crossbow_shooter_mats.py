@@ -281,8 +281,8 @@ def polish_brow_lash_materials(obj: Any) -> None:
         if out is not None: MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
 
-def grade_photoreal_skin(body_obj: Any) -> None:
-    """Natural matte outdoor daylight skin (Rough 0.56-0.68, Spec 0.22, Coat 0, SSS 0.26, Scale 0.009, fine pore bump, zero bronze)."""
+def grade_photoreal_skin(body_obj: Any, *, is_male: bool = False) -> None:
+    """Warm lifelike AgX outdoor skin (Rough 0.42-0.54, Spec 0.34, SSS 0.28, pore bump, natural mottling & optional male stubble)."""
     if body_obj is None or not body_obj.material_slots: return
     visited: set[int] = set()
     unlink_keys = ("Roughness", "Specular IOR Level", "Specular", "Coat Weight", "Clearcoat", "Sheen Weight",
@@ -297,37 +297,47 @@ def grade_photoreal_skin(body_obj: Any) -> None:
                 _walk(n.node_tree)
             elif n.type == "BSDF_GLOSSY" and "Roughness" in n.inputs:
                 for lk in list(n.inputs["Roughness"].links): nt.links.remove(lk)
-                n.inputs["Roughness"].default_value = 0.64
+                n.inputs["Roughness"].default_value = 0.54
             elif n.type == "BSDF_PRINCIPLED":
                 v_obj, bc = MV.obj_vec(nt, None), n.inputs["Base Color"]
-                mot = MV.map_range(nt, MV.noise(nt, v_obj, 42.0, detail=4.0, rough=0.58).outputs["Fac"], 0.18, 0.82, 0.982, 1.018)
+                mot = MV.map_range(nt, MV.noise(nt, v_obj, 36.0, detail=5.0, rough=0.60).outputs["Fac"], 0.16, 0.84, 0.935, 1.055)
                 ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
-                ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 10, True, 0.016
-                ao_m = MV.map_range(nt, ao.outputs["AO"], 0.18, 0.90, 0.44, 1.0, "SMOOTHSTEP")
+                ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 10, True, 0.024
+                ao_m = MV.map_range(nt, ao.outputs["AO"], 0.15, 0.90, 0.36, 1.0, "SMOOTHSTEP")
                 if bc.is_linked:
                     src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
                     gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value = 1.24
-                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.498, 1.10, 0.64
+                    gam.inputs["Gamma"].default_value = 1.32
+                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.494, 1.22, 0.54 if is_male else 0.57
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
                     base_c = hsv.outputs["Color"]
                 else:
-                    base_c = MV.mix_n(nt, "RGBA", 0.0, (0.28, 0.17, 0.12, 1.0), (0.28, 0.17, 0.12, 1.0))
+                    base_c = MV.mix_n(nt, "RGBA", 0.0, (0.28, 0.16, 0.11, 1.0), (0.28, 0.16, 0.11, 1.0))
                 mottled = MV.mix_n(nt, "RGBA", 1.0, (1, 1, 1, 1), (1, 1, 1, 1), a_sock=base_c, b_sock=mot, blend="MULTIPLY")
-                nt.links.new(MV.mix_n(nt, "RGBA", 1.0, (1, 1, 1, 1), (1, 1, 1, 1), a_sock=mottled, b_sock=ao_m, blend="MULTIPLY"), bc)
+                col_ao = MV.mix_n(nt, "RGBA", 1.0, (1, 1, 1, 1), (1, 1, 1, 1), a_sock=mottled, b_sock=ao_m, blend="MULTIPLY")
+                if is_male:
+                    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(v_obj, sep.inputs["Vector"])
+                    mz = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, sep.outputs["Z"], 1.44, 1.48, 0.0, 1.0, "SMOOTHSTEP"),
+                                   MV.map_range(nt, sep.outputs["Z"], 1.535, 1.565, 1.0, 0.0, "SMOOTHSTEP"), clamp=True)
+                    my = MV.map_range(nt, sep.outputs["Y"], -0.025, -0.065, 0.0, 1.0, "SMOOTHSTEP")
+                    mx = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["X"]), 0.055, 0.088, 1.0, 0.0, "SMOOTHSTEP")
+                    st_m = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", mz, my, clamp=True), mx, clamp=True)
+                    st_n = MV.map_range(nt, MV.noise(nt, v_obj, 780.0, detail=6.0, rough=0.72).outputs["Fac"], 0.35, 0.78, 0.80, 1.0, "SMOOTHSTEP")
+                    col_ao = MV.mix_n(nt, "RGBA", MV.math_n(nt, "MULTIPLY", st_m, v1=0.58, clamp=True), (1, 1, 1, 1), (1, 1, 1, 1), a_sock=col_ao, b_sock=MV.mix_n(nt, "RGBA", 1.0, (1, 1, 1, 1), (1, 1, 1, 1), a_sock=col_ao, b_sock=st_n, blend="MULTIPLY"))
+                nt.links.new(col_ao, bc)
                 for sk in unlink_keys:
                     if sk in n.inputs and n.inputs[sk].is_linked:
                         for lk in list(n.inputs[sk].links): nt.links.remove(lk)
                 if hasattr(n, "subsurface_method"):
                     try: n.subsurface_method = "RANDOM_WALK_SKIN"
                     except Exception: pass
-                p_hi = MV.noise(nt, v_obj, 320.0, detail=7.0, rough=0.66).outputs["Fac"]
-                p_lo = MV.noise(nt, v_obj, 85.0, detail=5.0, rough=0.60).outputs["Fac"]
+                p_hi = MV.noise(nt, v_obj, 340.0, detail=7.0, rough=0.66).outputs["Fac"]
+                p_lo = MV.noise(nt, v_obj, 90.0, detail=5.0, rough=0.60).outputs["Fac"]
                 p_mix = MV.mix_n(nt, "FLOAT", 0.45, 0.5, 0.5, a_sock=p_hi, b_sock=p_lo)
-                MV.add_bump(nt, p_mix, n, 0.16, 0.00060)
-                nt.links.new(MV.map_range(nt, p_mix, 0.18, 0.82, 0.50, 0.64), n.inputs["Roughness"])
-                _set_bsdf(n, (("Specular IOR Level", 0.24), ("IOR", 1.38), ("Anisotropic", 0.0), ("Coat Weight", 0.0), ("Metallic", 0.0), ("Sheen Weight", 0.0),
-                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.30), ("Subsurface Scale", 0.010), ("Subsurface Radius", (1.0, 0.32, 0.16))))
+                MV.add_bump(nt, p_mix, n, 0.22, 0.00072)
+                nt.links.new(MV.map_range(nt, p_mix, 0.18, 0.82, 0.42, 0.54), n.inputs["Roughness"])
+                _set_bsdf(n, (("Specular IOR Level", 0.34), ("IOR", 1.39), ("Anisotropic", 0.0), ("Coat Weight", 0.0), ("Metallic", 0.0), ("Sheen Weight", 0.0),
+                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.28), ("Subsurface Scale", 0.009), ("Subsurface Radius", (1.0, 0.35, 0.20))))
 
     for slot in body_obj.material_slots:
         if slot.material is not None and slot.material.use_nodes:

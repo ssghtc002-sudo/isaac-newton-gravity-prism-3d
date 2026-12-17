@@ -260,13 +260,13 @@ def build_lighting(col: Any, gbu_root: Any = None) -> dict[str, Any]:
     )
     lights = {k: _make_light(col, nm, lt, loc, tgt, en, rgb, size=sz, visible_glossy=vg, spread_deg=sp) for k, nm, lt, loc, tgt, en, rgb, sz, vg, sp in specs}
     rim_specs = (
-        ("gbu_front_key", "Light_GBU_SunlitKey", (-1.65, -2.60, 2.25), (0.0, 0.0, 1.75), 260.0, (1.0, 0.96, 0.90), 2.20, 96.0, True),
-        ("gbu_sky_fill", "Light_GBU_SkyFill", (2.10, -2.80, 1.60), (0.0, 0.0, 1.80), 165.0, (0.82, 0.91, 1.0), 2.60, 112.0, False),
-        ("gbu_nose_key", "Light_GBU_NoseBrushKey", (0.95, -1.85, 0.55), (0.0, 0.0, 0.45), 135.0, (1.0, 0.96, 0.90), 0.85, 68.0, True),
-        ("gbu_spec_rim", "Light_GBU_SpecAccent", (2.15, -0.35, 2.15), (-0.08, -0.10, 1.55), 185.0, (1.0, 0.95, 0.86), 1.15, 60.0, True),
-        ("gbu_spec_rim_l", "Light_GBU_SpecRim_L", (-2.15, -0.35, 1.35), (0.08, -0.10, 1.50), 175.0, (0.80, 0.91, 1.0), 1.10, 60.0, True),
-        ("gbu_tail_rim_r", "Light_GBU_TailFin_RimR", (1.95, -0.25, 3.55), (-0.06, -0.12, 3.38), 145.0, (1.0, 0.96, 0.90), 0.72, 52.0, True),
-        ("gbu_tail_rim_l", "Light_GBU_TailFin_RimL", (-1.95, -0.25, 3.45), (0.06, -0.12, 3.40), 135.0, (0.82, 0.92, 1.0), 0.72, 52.0, True),
+        ("gbu_front_key", "Light_GBU_SunlitKey", (-1.65, -2.60, 2.25), (0.0, 0.0, 1.75), 68.0, (1.0, 0.95, 0.88), 2.20, 96.0, True),
+        ("gbu_sky_fill", "Light_GBU_SkyFill", (2.10, -2.80, 1.60), (0.0, 0.0, 1.80), 38.0, (0.82, 0.91, 1.0), 2.60, 112.0, False),
+        ("gbu_nose_key", "Light_GBU_NoseBrushKey", (0.95, -1.85, 0.55), (0.0, 0.0, 0.45), 42.0, (1.0, 0.95, 0.88), 0.85, 68.0, True),
+        ("gbu_spec_rim", "Light_GBU_SpecAccent", (2.15, -0.35, 2.15), (-0.08, -0.10, 1.55), 58.0, (1.0, 0.94, 0.84), 1.15, 60.0, True),
+        ("gbu_spec_rim_l", "Light_GBU_SpecRim_L", (-2.15, -0.35, 1.35), (0.08, -0.10, 1.50), 52.0, (0.80, 0.91, 1.0), 1.10, 60.0, True),
+        ("gbu_tail_rim_r", "Light_GBU_TailFin_RimR", (1.95, -0.25, 3.55), (-0.06, -0.12, 3.38), 46.0, (1.0, 0.95, 0.88), 0.72, 52.0, True),
+        ("gbu_tail_rim_l", "Light_GBU_TailFin_RimL", (-1.95, -0.25, 3.45), (0.06, -0.12, 3.40), 42.0, (0.82, 0.92, 1.0), 0.72, 52.0, True),
     )
     f_det = int(C.EV["vault_detonation"])
     for key, nm, loc, tgt, en, rgb, sz, sp, vg in rim_specs:
@@ -277,9 +277,9 @@ def build_lighting(col: Any, gbu_root: Any = None) -> dict[str, Any]:
         lights[key] = l_obj
     # Shot 3A ONLY (f=649..846): dedicated grazing tail-fin rim + breach-wall cavity fill
     f740_specs = (
-        ("f740_tail_rim_l", "Light_740_TailRim_L", (-0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 115.0, (0.82, 0.92, 1.0), 0.62, 66.0, True),
-        ("f740_tail_rim_r", "Light_740_TailRim_R", (0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 125.0, (1.0, 0.95, 0.88), 0.62, 66.0, True),
-        ("f740_breach_fill", "Light_740_BreachWall_Fill", (0.0, -0.68, 3.30), (0.0, 0.44, 3.24), 95.0, (0.88, 0.92, 0.98), 0.96, 120.0, False),
+        ("f740_tail_rim_l", "Light_740_TailRim_L", (-0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 38.0, (0.82, 0.92, 1.0), 0.62, 66.0, True),
+        ("f740_tail_rim_r", "Light_740_TailRim_R", (0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 42.0, (1.0, 0.94, 0.86), 0.62, 66.0, True),
+        ("f740_breach_fill", "Light_740_BreachWall_Fill", (0.0, -0.68, 3.30), (0.0, 0.44, 3.24), 48.0, (0.88, 0.92, 0.98), 0.96, 120.0, False),
     )
     for key, nm, loc, tgt, en, rgb, sz, sp, vg in f740_specs:
         l_obj = _make_light(col, nm, "AREA", loc, tgt, 0.0, rgb, size=sz, visible_glossy=vg, spread_deg=sp)

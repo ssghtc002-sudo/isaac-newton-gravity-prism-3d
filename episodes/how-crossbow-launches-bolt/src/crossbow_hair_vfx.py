@@ -42,100 +42,79 @@ def _find_packed_images(hair_objs: list[Any]) -> dict[str, Any]:
 
 
 def _apply_clean_brown_hair_shader(hair_objs: list[Any], is_girl: bool) -> None:
-    """Replace opaque/white-blonde HairTool groups with clean Cycles chestnut-brown strand BSDF preserving packed opacity & normal maps."""
+    """Rich silky chestnut-espresso Cycles strand BSDF preserving packed opacity & normal maps."""
     imgs = _find_packed_images(hair_objs)
-    c_root = (0.032, 0.012, 0.005, 1.0) if is_girl else (0.022, 0.012, 0.006, 1.0)
-    c_mid = (0.092, 0.036, 0.014, 1.0) if is_girl else (0.052, 0.030, 0.016, 1.0)
-    c_tip = (0.148, 0.064, 0.025, 1.0) if is_girl else (0.092, 0.055, 0.030, 1.0)
+    c_root = (0.014, 0.006, 0.003, 1.0) if is_girl else (0.012, 0.006, 0.003, 1.0)
+    c_mid = (0.048, 0.020, 0.008, 1.0) if is_girl else (0.036, 0.020, 0.010, 1.0)
+    c_tip = (0.092, 0.042, 0.017, 1.0) if is_girl else (0.068, 0.038, 0.020, 1.0)
 
     for idx, o in enumerate(hair_objs):
         o.visible_shadow = False
         is_cap = "cap" in o.name.lower()
         mat, nt, out = MV.new_mat(f"Mat_AAAHair_{'Girl' if is_girl else 'Shooter'}_{idx}")
-        bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-        tc = nt.nodes.new("ShaderNodeTexCoord")
-
-        # 1. Color: rich warm chestnut-auburn (girl) / natural medium-dark walnut (shooter) modulated by packed AO/RGB + strand noise
-        n_str = MV.noise(nt, MV.obj_vec(nt, None, (160.0, 160.0, 24.0)), 1.0, detail=7.0, rough=0.62).outputs["Fac"]
+        bsdf, tc = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexCoord")
+        n_str = MV.noise(nt, MV.obj_vec(nt, None, (220.0, 220.0, 32.0)), 1.0, detail=7.0, rough=0.62).outputs["Fac"]
         col_sock = MV.mix_n(nt, "RGBA", MV.map_range(nt, n_str, 0.20, 0.80, 0.0, 1.0, "SMOOTHSTEP"), c_mid, c_tip)
         if "ao" in imgs and not is_cap:
-            t_ao = nt.nodes.new("ShaderNodeTexImage")
-            t_ao.image = imgs["ao"]
+            t_ao = nt.nodes.new("ShaderNodeTexImage"); t_ao.image = imgs["ao"]
             try: t_ao.image.colorspace_settings.name = "Non-Color"
             except Exception: pass
             nt.links.new(tc.outputs["UV"], t_ao.inputs["Vector"])
-            ao_f = MV.map_range(nt, t_ao.outputs["Color"], 0.12, 0.88, 0.0, 1.0, "SMOOTHSTEP")
-            col_sock = MV.mix_n(nt, "RGBA", ao_f, c_root, c_mid, b_sock=col_sock)
+            col_sock = MV.mix_n(nt, "RGBA", MV.map_range(nt, t_ao.outputs["Color"], 0.14, 0.88, 0.0, 1.0, "SMOOTHSTEP"), c_root, c_mid, b_sock=col_sock)
         elif "rgb" in imgs and not is_cap:
-            t_rgb = nt.nodes.new("ShaderNodeTexImage")
-            t_rgb.image = imgs["rgb"]
+            t_rgb = nt.nodes.new("ShaderNodeTexImage"); t_rgb.image = imgs["rgb"]
             nt.links.new(tc.outputs["UV"], t_rgb.inputs["Vector"])
-            bw = nt.nodes.new("ShaderNodeRGBToBW")
-            nt.links.new(t_rgb.outputs["Color"], bw.inputs["Color"])
-            rgb_f = MV.map_range(nt, bw.outputs["Val"], 0.08, 0.85, 0.0, 1.0, "SMOOTHSTEP")
-            col_sock = MV.mix_n(nt, "RGBA", rgb_f, c_root, c_mid, b_sock=col_sock)
+            bw = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(t_rgb.outputs["Color"], bw.inputs["Color"])
+            col_sock = MV.mix_n(nt, "RGBA", MV.map_range(nt, bw.outputs["Val"], 0.08, 0.85, 0.0, 1.0, "SMOOTHSTEP"), c_root, c_mid, b_sock=col_sock)
         else:
-            col_sock = MV.mix_n(nt, "RGBA", 0.35, c_root, c_mid)
+            col_sock = MV.mix_n(nt, "RGBA", 0.30, c_root, c_mid)
 
         ao_loc = nt.nodes.new("ShaderNodeAmbientOcclusion")
         ao_loc.samples, ao_loc.only_local, ao_loc.inputs["Distance"].default_value = 8, True, 0.035
-        ao_m = MV.map_range(nt, ao_loc.outputs["AO"], 0.15, 0.90, 0.42, 1.0, "SMOOTHSTEP")
+        ao_m = MV.map_range(nt, ao_loc.outputs["AO"], 0.15, 0.90, 0.40, 1.0, "SMOOTHSTEP")
         nt.links.new(MV.mix_n(nt, "RGBA", 1.0, c_root, (1.0, 1.0, 1.0, 1.0), a_sock=col_sock, b_sock=ao_m, blend="MULTIPLY"), bsdf.inputs["Base Color"])
 
-        # 2. Strand Opacity: wire packed opacity/alpha map cleanly (solid matte cap if `Caps` scalp under-mesh)
         if not is_cap:
             if "opacity" in imgs:
-                t_op = nt.nodes.new("ShaderNodeTexImage")
-                t_op.image = imgs["opacity"]
+                t_op = nt.nodes.new("ShaderNodeTexImage"); t_op.image = imgs["opacity"]
                 try: t_op.image.colorspace_settings.name = "Non-Color"
                 except Exception: pass
                 nt.links.new(tc.outputs["UV"], t_op.inputs["Vector"])
-                nt.links.new(MV.map_range(nt, t_op.outputs["Color"], 0.12, 0.55, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
+                nt.links.new(MV.map_range(nt, t_op.outputs["Color"], 0.03, 0.24, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
             elif "rgb" in imgs:
-                t_op = nt.nodes.new("ShaderNodeTexImage")
-                t_op.image = imgs["rgb"]
+                t_op = nt.nodes.new("ShaderNodeTexImage"); t_op.image = imgs["rgb"]
                 nt.links.new(tc.outputs["UV"], t_op.inputs["Vector"])
-                # Short hair card JPG uses bright strands on black background -> RGB luminance drives crisp strand alpha!
-                bw_a = nt.nodes.new("ShaderNodeRGBToBW")
-                nt.links.new(t_op.outputs["Color"], bw_a.inputs["Color"])
-                nt.links.new(MV.map_range(nt, bw_a.outputs["Val"], 0.04, 0.24, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
+                bw_a = nt.nodes.new("ShaderNodeRGBToBW"); nt.links.new(t_op.outputs["Color"], bw_a.inputs["Color"])
+                nt.links.new(MV.map_range(nt, bw_a.outputs["Val"], 0.02, 0.16, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
 
-        # 3. Packed Tangent Normal Map + natural silky-matte hair roughness (ZERO plastic helmet specular!)
         if "normal" in imgs and not is_cap:
-            t_nm = nt.nodes.new("ShaderNodeTexImage")
-            t_nm.image = imgs["normal"]
+            t_nm = nt.nodes.new("ShaderNodeTexImage"); t_nm.image = imgs["normal"]
             try: t_nm.image.colorspace_settings.name = "Non-Color"
             except Exception: pass
             nt.links.new(tc.outputs["UV"], t_nm.inputs["Vector"])
-            nm = nt.nodes.new("ShaderNodeNormalMap")
-            nm.inputs["Strength"].default_value = 0.85
-            nt.links.new(t_nm.outputs["Color"], nm.inputs["Color"])
-            nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
+            nm = nt.nodes.new("ShaderNodeNormalMap"); nm.inputs["Strength"].default_value = 0.95
+            nt.links.new(t_nm.outputs["Color"], nm.inputs["Color"]); nt.links.new(nm.outputs["Normal"], bsdf.inputs["Normal"])
         else:
-            MV.add_bump(nt, n_str, bsdf, 0.24, 0.0010)
+            MV.add_bump(nt, n_str, bsdf, 0.28, 0.0012)
 
         MV.set_bsdf(bsdf, (
-            (("Roughness",), 0.92 if is_cap else (0.50 if is_girl else 0.58)),
-            (("Metallic",), 0.0),
-            (("Anisotropic",), 0.0 if is_cap else (0.34 if is_girl else 0.20)),
-            (("IOR",), 1.50),
-            (("Specular IOR Level", "Specular"), 0.04 if is_cap else (0.18 if is_girl else 0.14)),
-            (("Specular Tint",), (0.85, 0.55, 0.35, 1.0) if is_girl else (0.65, 0.50, 0.38, 1.0)),
-            (("Coat Weight",), 0.0), (("Sheen Weight",), 0.14 if not is_cap else 0.0),
-            (("Emission Strength",), 0.0),
+            (("Roughness",), 0.94 if is_cap else (0.38 if is_girl else 0.50)), (("Metallic",), 0.0),
+            (("Anisotropic",), 0.0 if is_cap else (0.48 if is_girl else 0.25)), (("IOR",), 1.52),
+            (("Specular IOR Level", "Specular"), 0.03 if is_cap else (0.32 if is_girl else 0.18)),
+            (("Specular Tint",), (0.88, 0.58, 0.34, 1.0) if is_girl else (0.65, 0.50, 0.38, 1.0)),
+            (("Coat Weight",), 0.0), (("Sheen Weight",), 0.20 if not is_cap else 0.0), (("Emission Strength",), 0.0),
         ))
         MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
-        if len(o.data.materials) == 0:
-            o.data.materials.append(mat)
+        if len(o.data.materials) == 0: o.data.materials.append(mat)
         else:
-            for si in range(len(o.data.materials)):
-                o.data.materials[si] = mat
+            for si in range(len(o.data.materials)): o.data.materials[si] = mat
 
 
 def mount_aaa_hair(
     blend_path: Path, col: Any, arm: Any, body_obj: Any, old_hair_obj: Any,
     head_bone_cands: tuple[str, ...], *, style: str = "girl_ponytail",
     width_mult: float = 1.02, top_loft_m: float = 0.008, y_nudge_m: float = 0.0,
+    keep_base_scalp: bool = False,
 ) -> list[Any]:
     """Load AAA hair cards `.blend` PRESERVING parent `char_grp` transforms, align 1:1 to MakeHuman `old_hair_obj`, & bind to head bone."""
     is_girl = (style == "girl_ponytail")
@@ -143,7 +122,6 @@ def mount_aaa_hair(
     if not blend_path.is_file() or head_bn is None:
         return []
 
-    # Measure exact reference skull cap from `old_hair_obj` (already fitted 1:1 to MakeHuman head!) BEFORE hiding it!
     ref_obj = old_hair_obj if (old_hair_obj is not None and old_hair_obj.type == "MESH" and len(old_hair_obj.data.vertices) > 32) else body_obj
     rvs = [v.co for v in ref_obj.data.vertices]
     r_max_z = max(p.z for p in rvs)
@@ -152,9 +130,12 @@ def mount_aaa_hair(
     sk_min_y, sk_max_y = min(p.y for p in r_crown), max(p.y for p in r_crown)
     sk_w = max(0.125, sk_max_x - sk_min_x)
     sk_cx, sk_cy = 0.5 * (sk_min_x + sk_max_x), 0.5 * (sk_min_y + sk_max_y)
-    # Hide old MakeHuman hair completely so zero temple tiger-stripes or bald spots poke through!
     if old_hair_obj is not None:
-        old_hair_obj.hide_render = old_hair_obj.hide_viewport = True
+        if keep_base_scalp:
+            old_hair_obj.hide_render = old_hair_obj.hide_viewport = False
+            polish_shooter_natural_hair(old_hair_obj, crown_loft=0.0020, warm_chestnut=is_girl)
+        else:
+            old_hair_obj.hide_render = old_hair_obj.hide_viewport = True
 
     with bpy.data.libraries.load(str(blend_path), link=False) as (df, dt):
         dt.objects = list(df.objects)
@@ -282,20 +263,26 @@ def polish_soft_brows_lashes(obj: Any, *, is_girl: bool = True) -> None:
         if out is not None: MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
 
-def polish_shooter_natural_hair(hair_obj: Any) -> None:
-    """Inflate MakeHuman `short04` +4.8mm outside scalp (zero bald pink spots!) with matte-silky dark walnut strand shader."""
+def polish_shooter_natural_hair(hair_obj: Any, crown_loft: float = 0.0048, *, warm_chestnut: bool = False) -> None:
+    """Sculpt natural crown volume on MakeHuman hair (zero flat buzzcut or bald pink spots) with rich dark-walnut strands."""
     if hair_obj is None or hair_obj.type != "MESH":
         return
     hair_obj.hide_render = hair_obj.hide_viewport = False
     hair_obj.visible_shadow = False
+    zs = [v.co.z for v in hair_obj.data.vertices]
+    z_lo, z_hi = min(zs), max(zs)
     for v in hair_obj.data.vertices:
-        v.co = v.co + v.normal * 0.0048
+        tz = max(0.0, (v.co.z - (z_lo + 0.45 * (z_hi - z_lo))) / max(1e-4, 0.55 * (z_hi - z_lo)))
+        lift = crown_loft * (0.45 + 0.85 * tz)
+        v.co = v.co + v.normal * lift + Vector((0.0, 0.0, 0.55 * crown_loft * tz))
     hair_obj.data.update()
     if not any(m.type == "SUBSURF" for m in hair_obj.modifiers):
-        sub = hair_obj.modifiers.new("SmoothHair", "SUBSURF"); sub.levels = sub.render_levels = 1
+        sub = hair_obj.modifiers.new("SmoothHair", "SUBSURF"); sub.levels = sub.render_levels = 2
         ai = next((i for i, m in enumerate(hair_obj.modifiers) if m.type == "ARMATURE"), 0)
         si = next((i for i, m in enumerate(hair_obj.modifiers) if m == sub), 0)
         if si > ai: hair_obj.modifiers.move(si, ai)
+    c_lo = (0.024, 0.011, 0.0045, 1.0) if warm_chestnut else (0.005, 0.003, 0.0015, 1.0)
+    c_hi = (0.056, 0.026, 0.011, 1.0) if warm_chestnut else (0.020, 0.011, 0.0055, 1.0)
     for slot in hair_obj.material_slots:
         if slot.material is None or not slot.material.use_nodes:
             continue
@@ -305,30 +292,29 @@ def polish_shooter_natural_hair(hair_obj: Any) -> None:
         if bsdf is None: continue
         if "Alpha" in bsdf.inputs and bsdf.inputs["Alpha"].is_linked:
             a_src = bsdf.inputs["Alpha"].links[0].from_socket; nt.links.remove(bsdf.inputs["Alpha"].links[0])
-            nt.links.new(MV.map_range(nt, a_src, 0.04, 0.28, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
+            nt.links.new(MV.map_range(nt, a_src, 0.02, 0.22, 0.0, 1.0, "SMOOTHSTEP"), bsdf.inputs["Alpha"])
         n_str = MV.noise(nt, MV.obj_vec(nt, None, (220.0, 220.0, 28.0)), 1.0, detail=7.0, rough=0.65).outputs["Fac"]
         bc = bsdf.inputs["Base Color"]
         for lk in list(bc.links): nt.links.remove(lk)
-        col_h = MV.mix_n(nt, "RGBA", MV.map_range(nt, n_str, 0.18, 0.82, 0.0, 1.0, "SMOOTHSTEP"), (0.016, 0.009, 0.005, 1.0), (0.056, 0.032, 0.017, 1.0))
+        col_h = MV.mix_n(nt, "RGBA", MV.map_range(nt, n_str, 0.18, 0.82, 0.0, 1.0, "SMOOTHSTEP"), c_lo, c_hi)
         nt.links.new(col_h, bc)
         for lk in list(bsdf.inputs["Roughness"].links): nt.links.remove(lk)
-        nt.links.new(MV.map_range(nt, n_str, 0.15, 0.85, 0.74, 0.88), bsdf.inputs["Roughness"])
-        MV.add_bump(nt, n_str, bsdf, 0.36, 0.0016)
-        MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Anisotropic",), 0.15), (("IOR",), 1.35), (("Specular IOR Level", "Specular"), 0.07), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.04), (("Emission Strength",), 0.0)))
+        nt.links.new(MV.map_range(nt, n_str, 0.15, 0.85, 0.78, 0.90), bsdf.inputs["Roughness"])
+        MV.add_bump(nt, n_str, bsdf, 0.50, 0.0018)
+        MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Anisotropic",), 0.18), (("IOR",), 1.32), (("Specular IOR Level", "Specular"), 0.05), (("Coat Weight",), 0.0), (("Sheen Weight",), 0.02), (("Emission Strength",), 0.0)))
         if out is not None: MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
 
 def tailor_shooter_garment_fit(body_obj: Any, shirt: Any, jeans: Any) -> None:
-    """Keep torso/arm mask active (zero shoulder poke), recess trapezius base inside raised shirt collar & seal waist cleanly."""
+    """Keep torso/arm mask active (zero shoulder poke) & mask gloved hands cleanly without ever clipping jaw/neck."""
     if body_obj is not None:
-        # Recess bottom trapezius fringe of DEF-neck_01 (z=1.40..1.47) slightly inward so shirt collar wraps cleanly outside neck!
-        for v in body_obj.data.vertices:
-            if 1.38 <= v.co.z <= 1.475:
-                t_c = 1.0 - max(0.0, (v.co.z - 1.42) / 0.055)
-                v.co = v.co - v.normal * (0.014 * min(1.0, t_c))
-        body_obj.data.update()
         h_vgs = {g.index for g in body_obj.vertex_groups if any(k in g.name.lower() for k in ("hand", "finger", "thumb", "index", "middle", "ring", "pinky"))}
         h_idx = [v.index for v in body_obj.data.vertices if any(g.group in h_vgs and g.weight > 0.25 for g in v.groups)]
+        for v in body_obj.data.vertices:
+            if 1.36 <= v.co.z <= 1.445:
+                t_c = 1.0 - max(0.0, (v.co.z - 1.39) / 0.055)
+                v.co = v.co - v.normal * (0.014 * min(1.0, t_c))
+        body_obj.data.update()
         if h_idx:
             mvg = body_obj.vertex_groups.new(name="HideGlovedHands"); mvg.add(h_idx, 1.0, "REPLACE")
             mm = body_obj.modifiers.new("MaskGlovedHands", "MASK"); mm.vertex_group, mm.invert_vertex_group = mvg.name, True
