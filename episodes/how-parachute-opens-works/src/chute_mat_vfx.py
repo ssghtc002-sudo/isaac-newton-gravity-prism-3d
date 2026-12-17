@@ -216,12 +216,13 @@ def _build_airflow_streamline(root: Any) -> bpy.types.Material:
 
 
 def _build_grommet_friction_glow(root: Any) -> bpy.types.Material:
-    """Disabled neutral transparent shader (kills rainbow/neon glow halos around brushed stainless grommets in 0924!)."""
+    """Sleek cool-cyan/gold aerodynamic slider-glide halo hugging the 4 grommets during Beat 3 descent (shadow-bypassed)."""
     mat, nt, out = new_mat("Mat_Chute_GrommetFrictionGlow")
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    _ = val_node(nt, "Grommet_Friction_Strength", 0.0)
-    nt.links.new(tr.outputs["BSDF"], out.inputs["Surface"])
-    _ = root
+    o_vec = obj_vec(nt, root, (4.0, 4.0, 4.0))
+    wave = map_range(nt, wave_node(nt, o_vec, "BANDS", "Z", "SIN", 3.4, 0.35, "Slider_Flow_Phase"), 0.15, 0.92, 0.42, 1.0, "SMOOTHSTEP")
+    rim = math_n(nt, "MULTIPLY", facing_rim(nt, 0.36, 1.55), wave, clamp=True)
+    col = mix_n(nt, "RGBA", rim, (1.00, 0.78, 0.16, 1.0), (0.06, 0.84, 1.00, 1.0))
+    wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", rim, val_node(nt, "Grommet_Friction_Strength", 0.0)), out)
     return mat
 
 
@@ -250,11 +251,14 @@ def _build_pilot_open_mesh() -> bpy.types.Material:
 
 
 def _build_twenty_g_stress_pulse(root: Any) -> bpy.types.Material:
-    """Disabled transparent placeholder (kills 4 thick PVC-like glowing pipes wrapping the 24 braided Spectra lines!)."""
+    """AgX crimson-amber kinetic shockwave ring shader radiating from skydiver harness in Beat 2A (feathered, shadow-bypassed)."""
     mat, nt, out = new_mat("Mat_Chute_TwentyGStressPulse")
-    tr = nt.nodes.new("ShaderNodeBsdfTransparent")
-    _ = (val_node(nt, "Shock_Phase", 0.0), val_node(nt, "Shock_Strength", 0.0), root)
-    nt.links.new(tr.outputs["BSDF"], out.inputs["Surface"])
+    o_vec = obj_vec(nt, root, (2.2, 2.2, 2.2))
+    ring_w = map_range(nt, wave_node(nt, o_vec, "RINGS", "Z", "SIN", 2.4, 1.1, "Shock_Phase"), 0.22, 0.94, 0.35, 1.0, "SMOOTHSTEP")
+    turb = map_range(nt, noise(nt, o_vec, 6.5, detail=4.5, rough=0.60).outputs["Fac"], 0.24, 0.82, 0.45, 1.0, "SMOOTHSTEP")
+    feath = math_n(nt, "MULTIPLY", math_n(nt, "ADD", facing_rim(nt, 0.34, 1.65), math_n(nt, "MULTIPLY", facing_core(nt, 0.46, 2.0), v1=0.45), clamp=True), math_n(nt, "MULTIPLY", ring_w, turb, clamp=True), clamp=True)
+    col = mix_n(nt, "RGBA", feath, (1.00, 0.05, 0.006, 1.0), (1.00, 0.44, 0.018, 1.0))
+    wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", feath, val_node(nt, "Shock_Strength", 0.0)), out)
     return mat
 
 
@@ -280,16 +284,16 @@ def _build_prop_blur_disc() -> bpy.types.Material:
 
 
 def _build_cumulus_cloud_sunlit(root: Any) -> bpy.types.Material:
-    """Volumetric-shaded 3D high-altitude cumulus puffs (warm sunlit tops, cool sky-blue undersides, feathered edges)."""
+    """Volumetric-shaded 3D high-altitude cumulus puffs (bright sunlit tops, crisp cerulean undersides, feathered edges)."""
     mat, nt, bsdf, out = new_mat("Mat_Chute_CumulusCloudSunlit", principled=True)
     billow = domain_warped_noise(nt, obj_vec(nt, root, (0.018, 0.018, 0.026)), 1.5, 0.32, 4.8, detail=7.0, rough=0.64, dist=0.85)
     geom, sep_n = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(geom.outputs["Normal"], sep_n.inputs["Vector"])
     sun_lit = map_range(nt, sep_n.outputs["Z"], -0.35, 0.45, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(mix_n(nt, "RGBA", sun_lit, (0.42, 0.56, 0.78, 1.0), (1.00, 0.99, 0.96, 1.0)), bsdf.inputs["Base Color"])
-    set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.94), (("Specular IOR Level", "Specular"), 0.02), (("Subsurface Weight",), 0.58), (("Subsurface Scale",), 0.85)))
+    nt.links.new(mix_n(nt, "RGBA", sun_lit, (0.48, 0.65, 0.88, 1.0), (1.00, 0.995, 0.975, 1.0)), bsdf.inputs["Base Color"])
+    set_bsdf(bsdf, ((("Metallic",), 0.0), (("Roughness",), 0.92), (("Specular IOR Level", "Specular"), 0.02), (("Subsurface Weight",), 0.62), (("Subsurface Scale",), 0.85)))
     add_bump(nt, billow, bsdf, strength=0.34, distance=0.65)
-    edge_a = map_range(nt, math_n(nt, "MULTIPLY", facing_core(nt, 0.46, 1.9), map_range(nt, billow, 0.22, 0.76, 0.15, 1.0, "SMOOTHSTEP"), clamp=True), 0.05, 0.85, 0.0, 0.82, "SMOOTHSTEP")
+    edge_a = map_range(nt, math_n(nt, "MULTIPLY", facing_core(nt, 0.46, 1.9), map_range(nt, billow, 0.22, 0.76, 0.15, 1.0, "SMOOTHSTEP"), clamp=True), 0.05, 0.85, 0.0, 0.84, "SMOOTHSTEP")
     mix_transparent(nt, edge_a, bsdf.outputs["BSDF"], out)
     return mat
 
@@ -329,7 +333,7 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "airflow_streamline": _build_airflow_streamline(slider_r),
         "grommet_friction_glow": _build_grommet_friction_glow(slider_r),
         "pilot_chute_open_mesh": _build_pilot_open_mesh(),
-        "twenty_g_stress_pulse": _build_twenty_g_stress_pulse(slider_r),
+        "twenty_g_stress_pulse": _build_twenty_g_stress_pulse(None),
         "aircraft_prop_blur": _build_prop_blur_disc(),
         "cumulus_cloud_sunlit": _build_cumulus_cloud_sunlit(env_r),
         "stencil_brand_patch": brand_text,

@@ -43,185 +43,195 @@ def _add_ambience(buf: np.ndarray) -> None:
 
 
 def _beat1_rpg_and_ordinary_steel(buf: np.ndarray) -> None:
-    """Beat 1 (f=1..478): 4.83m streaking RPG-7 -> bare M1A2 strike -> Mach-25 copper spear -> RHA molten breach."""
-    # Incoming RPG-7 rocket motor launch & streaking pass-by sweeping L -> center (f=2 -> f=55)
+    """Beat 1 (f=1..478): Punchy RPG-7 rocket ignition & flyby -> crisp cheek impact -> Mach-25 spear -> RHA breach."""
+    # Punchy RPG-7 ignition thump + streaking rocket whoosh sweeping L -> center (f=2 -> f=55)
     SFX.place_layered(
         buf,
         (
-            {"name": "rpg_launch_whoosh.wav", "offset_ms": 0.0, "gain": 0.92, "pan": -0.68, "rate": 1.06, "dur": 0.95},
-            {"name": "rocket_engine_roar.wav", "offset_ms": 40.0, "gain": 0.62, "pan": -0.45, "bp": (260.0, 4600.0), "dur": 0.92},
-            {"name": "bullet_whizz.wav", "offset_ms": 220.0, "gain": 0.85, "pan": -0.22, "rate": 0.92},
+            {"name": "grenade_launcher_thump.wav", "offset_ms": 0.0, "gain": 0.88, "pan": -0.78, "rate": 1.05, "sub_hz": 58.0, "sub_gain": 0.55},
+            {"name": "rpg_launch_whoosh.wav", "offset_ms": 15.0, "gain": 1.06, "pan": -0.62, "rate": 1.08, "dur": 0.92},
+            {"name": "jet_afterburner_roar.wav", "offset_ms": 35.0, "gain": 0.68, "pan": -0.40, "bp": (320.0, 5200.0), "dur": 0.88},
+            {"name": "bullet_whizz.wav", "offset_ms": 210.0, "gain": 0.95, "pan": -0.18, "rate": 0.96},
         ),
-        t_s=0.04, master_gain=0.95, reverb=0.14,
+        t_s=0.03, master_gain=1.02, reverb=0.14,
     )
-    SFX.place_foley(
-        buf, "rpg_launch_whoosh.wav", t_s=_ev_s("rpg_incoming_whine"),
-        gain=0.78, pan=-0.18, rate=1.18, hp=240.0, dur=0.75, reverb=0.12,
-    )
-
-    # PG-7V piezo nose strike on bare M1A2 steel armor (f=55)
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.05, "rate": 1.12, "sub_hz": 58.0, "sub_gain": 0.65},
-            {"name": "explosion_crack_c4.wav", "offset_ms": 6.0, "gain": 0.88, "hp": 180.0, "dur": 0.65},
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.72, "lp": 160.0, "dur": 0.55},
+            {"name": "rpg_launch_whoosh.wav", "offset_ms": 0.0, "gain": 0.86, "pan": -0.16, "rate": 1.22, "hp": 260.0, "dur": 0.62},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 40.0, "gain": 0.72, "pan": -0.08, "rate": 1.18, "hp": 220.0, "dur": 0.52},
         ),
-        t_s=_ev_s("rpg_nose_strike"), master_gain=1.08, pan=-0.06, reverb=0.16,
+        t_s=_ev_s("rpg_incoming_whine"), master_gain=0.92, reverb=0.12,
     )
 
-    # Shaped-charge copper cone collapse & Mach-25 hypervelocity copper spear ignition (f=101)
+    # Crisp metallic PG-7VM piezo nose strike on sloped M1A2 turret cheek (f=55)
     SFX.place_layered(
         buf,
         (
-            {"name": "fire_whoosh_ignite.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.24, "hp": 220.0},
-            {"name": "bullet_whizz.wav", "offset_ms": 14.0, "gain": 0.92, "rate": 1.28},
-            {"name": "gas_hiss_pressurized.wav", "offset_ms": 20.0, "gain": 0.58, "bp": (1400.0, 9800.0), "dur": 1.65},
-            {"name": "explosion_crack_c4.wav", "offset_ms": 0.0, "gain": 0.64, "bp": (420.0, 6200.0), "dur": 0.48},
+            {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.18, "rate": 1.16, "sub_hz": 58.0, "sub_gain": 0.72},
+            {"name": "gunshot_heavy.wav", "offset_ms": 0.0, "gain": 0.82, "hp": 420.0, "rate": 1.20, "dur": 0.34},
+            {"name": "explosion_crack_c4.wav", "offset_ms": 6.0, "gain": 0.94, "hp": 220.0, "dur": 0.58},
+            {"name": "electric_spark_zap.wav", "offset_ms": 4.0, "gain": 0.78, "hp": 1200.0, "rate": 1.18, "dur": 0.32},
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.76, "lp": 160.0, "dur": 0.52},
         ),
-        t_s=_ev_s("copper_spear_fire"), master_gain=1.02, pan=0.05, reverb=0.14,
+        t_s=_ev_s("rpg_nose_strike"), master_gain=1.14, pan=-0.05, reverb=0.16,
     )
 
-    # Searing molten copper spear punching clean molten slag straight through ordinary 120mm RHA steel (f=326)
+    # Shaped-charge copper liner collapse & Mach-25 hypervelocity spear ignition (f=101)
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.12, "rate": 1.04, "sub_hz": 54.0, "sub_gain": 0.68},
-            {"name": "metal_impact_clang.wav", "offset_ms": 8.0, "gain": 0.88, "rate": 0.86},
-            {"name": "fire_whoosh_ignite.wav", "offset_ms": 22.0, "gain": 0.94, "rate": 0.96, "dur": 1.45},
-            {"name": "explosion_deep_boom.wav", "offset_ms": 12.0, "gain": 0.72, "lp": 650.0, "dur": 1.30},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 180.0, "gain": 0.52, "hp": 600.0, "dur": 1.15},
+            {"name": "railgun_em_discharge.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 1.26, "hp": 380.0, "dur": 0.72},
+            {"name": "fire_whoosh_ignite.wav", "offset_ms": 8.0, "gain": 1.02, "rate": 1.24, "hp": 240.0},
+            {"name": "bullet_whizz.wav", "offset_ms": 14.0, "gain": 0.98, "rate": 1.32},
+            {"name": "gas_hiss_pressurized.wav", "offset_ms": 22.0, "gain": 0.62, "bp": (1500.0, 9800.0), "dur": 1.55},
         ),
-        t_s=_ev_s("ordinary_armor_pierce"), master_gain=1.12, pan=0.08, reverb=0.18,
+        t_s=_ev_s("copper_spear_fire"), master_gain=1.08, pan=0.05, reverb=0.14,
+    )
+
+    # Searing molten copper spear punching clean slag straight through ordinary 140mm RHA steel (f=326)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.22, "rate": 1.06, "sub_hz": 54.0, "sub_gain": 0.74},
+            {"name": "car_crash_crunch.wav", "offset_ms": 6.0, "gain": 0.84, "hp": 260.0, "rate": 1.15, "dur": 0.68},
+            {"name": "flamethrower_roar.wav", "offset_ms": 18.0, "gain": 0.82, "bp": (340.0, 6200.0), "dur": 1.35},
+            {"name": "cannon_boom.wav", "offset_ms": 10.0, "gain": 0.78, "lp": 520.0, "dur": 1.15},
+            {"name": "brass_casing_drop.wav", "offset_ms": 140.0, "gain": 0.62, "hp": 1100.0, "rate": 0.88, "dur": 0.85},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 190.0, "gain": 0.56, "hp": 580.0, "dur": 1.05},
+        ),
+        t_s=_ev_s("ordinary_armor_pierce"), master_gain=1.16, pan=0.08, reverb=0.18,
     )
 
 
 def _beat2_era_reveal_and_cutaway(buf: np.ndarray) -> None:
-    """Beat 2 (f=479..900): Bolted Kontakt-5 ERA bricks reveal -> CNC sandwich cutaway -> sequential highlight ticks."""
-    # Heavy bolted angled steel ERA brick array lock-in (f=513)
+    """Beat 2 (f=479..900): Bolted Kontakt-5 ERA bricks clank -> CNC sandwich cutaway -> sharp layer accents."""
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 1.06, "rate": 0.92, "sub_hz": 56.0, "sub_gain": 0.58},
-            {"name": "metal_latch_snap.wav", "offset_ms": 26.0, "gain": 0.86, "rate": 1.08},
-            {"name": "metal_impact_clang.wav", "offset_ms": 58.0, "gain": 0.56, "rate": 1.18, "hp": 320.0, "dur": 0.45},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 0.94, "sub_hz": 56.0, "sub_gain": 0.62},
+            {"name": "gun_cock_slide.wav", "offset_ms": 22.0, "gain": 0.92, "rate": 1.04, "hp": 320.0},
+            {"name": "metal_latch_snap.wav", "offset_ms": 54.0, "gain": 0.88, "rate": 1.12},
         ),
-        t_s=_ev_s("era_bricks_reveal"), master_gain=1.04, pan=0.04, reverb=0.14,
+        t_s=_ev_s("era_bricks_reveal"), master_gain=1.08, pan=0.04, reverb=0.14,
     )
 
-    # Crisp CNC cutaway cover sliding open to expose Steel-Explosive-Steel sandwich (f=691)
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.88, "rate": 1.08, "dur": 0.85},
-            {"name": "pneumatic_release.wav", "offset_ms": 12.0, "gain": 0.52, "hp": 520.0, "dur": 0.65},
-            {"name": "metal_latch_snap.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 1.24},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.10, "dur": 0.82},
+            {"name": "pneumatic_release.wav", "offset_ms": 10.0, "gain": 0.64, "hp": 520.0, "dur": 0.62},
+            {"name": "gun_click_sear.wav", "offset_ms": 0.0, "gain": 0.86, "rate": 1.16},
         ),
-        t_s=_ev_s("cutaway_open"), master_gain=0.92, reverb=0.12,
+        t_s=_ev_s("cutaway_open"), master_gain=0.98, reverb=0.12,
     )
 
-    # Sequential layer highlight accents on Golden C-4/RDX & two flat steel plates (f=796 & f=840)
-    SFX.place_foley(buf, "metal_latch_snap.wav", t_s=_ev_s("sandwich_layers_pulse"), gain=0.66, pan=-0.10, rate=1.34, hp=600.0)
-    SFX.place_foley(buf, "metal_clank_heavy.wav", t_s=_ev_s("sandwich_layers_pulse") + 0.68, gain=0.62, pan=0.12, rate=1.22, hp=350.0, dur=0.45)
+    SFX.place_foley(buf, "gun_click_sear.wav", t_s=_ev_s("sandwich_layers_pulse"), gain=0.76, pan=-0.10, rate=1.24, hp=550.0)
+    SFX.place_foley(buf, "metal_clank_heavy.wav", t_s=_ev_s("sandwich_layers_pulse") + 0.66, gain=0.70, pan=0.12, rate=1.24, hp=380.0, dur=0.42)
 
 
 def _beat3_counter_detonation_and_flyer_chop(buf: np.ndarray) -> None:
-    """Beat 3 (f=901..1524): Outer plate pierce -> MASSIVE ERA counter-blast -> violent sideways flyer shear & chop."""
-    # Copper spear pierces outer steel flyer plate (f=951, rings cleanly into 300ms BGM silence f=981..999!)
+    """Beat 3 (f=901..1524): Outer pierce -> SHARP directional ERA blast crack (f=999) -> steel shear & chop."""
+    # Copper spear pierces outer steel flyer plate (f=951 -> cuts cleanly into 300ms BGM silence f=981..999!)
     SFX.place_layered(
         buf,
         (
-            {"name": "bullet_whizz.wav", "offset_ms": 0.0, "gain": 0.94, "rate": 1.32},
-            {"name": "metal_impact_clang.wav", "offset_ms": 10.0, "gain": 0.98, "rate": 1.48, "hp": 420.0, "dur": 0.42},
-            {"name": "electric_spark_zap.wav", "offset_ms": 14.0, "gain": 0.82, "rate": 1.25, "hp": 1100.0, "dur": 0.36},
+            {"name": "bullet_whizz.wav", "offset_ms": 0.0, "gain": 1.02, "rate": 1.36},
+            {"name": "metal_impact_clang.wav", "offset_ms": 8.0, "gain": 1.08, "rate": 1.50, "hp": 450.0, "dur": 0.38},
+            {"name": "electric_taser_arc.wav", "offset_ms": 12.0, "gain": 0.88, "rate": 1.28, "hp": 1100.0, "dur": 0.34},
+            {"name": "railgun_em_discharge.wav", "offset_ms": 6.0, "gain": 0.72, "hp": 650.0, "dur": 0.30},
         ),
-        t_s=_ev_s("outer_plate_pierce"), master_gain=1.08, pan=-0.06, reverb=0.14,
+        t_s=_ev_s("outer_plate_pierce"), master_gain=1.12, pan=-0.06, reverb=0.14,
     )
 
-    # MASSIVE ERA counter-detonation right on f=999 (exact BGM resume after 300ms silence!)
+    # SHARP directional ERA counter-detonation crack right on f=999 (exact BGM resume after 300ms silence!)
     SFX.place_layered(
         buf,
         (
-            {"name": "explosion_crack_c4.wav", "offset_ms": 0.0, "gain": 1.28, "rate": 1.00},
-            {"name": "explosion_deep_boom.wav", "offset_ms": 8.0, "gain": 1.22, "rate": 0.92, "sub_hz": 46.0, "sub_gain": 0.92},
-            {"name": "explosion_concussion.wav", "offset_ms": 16.0, "gain": 1.12, "rate": 0.96},
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.98, "lp": 150.0},
-            {"name": "fire_whoosh_ignite.wav", "offset_ms": 28.0, "gain": 0.84, "rate": 0.88, "dur": 1.60},
+            {"name": "explosion_crack_c4.wav", "offset_ms": 0.0, "gain": 1.35, "rate": 1.04},
+            {"name": "flashbang_bang.wav", "offset_ms": 0.0, "gain": 1.08, "hp": 520.0, "rate": 1.12, "dur": 0.52},
+            {"name": "cannon_boom.wav", "offset_ms": 6.0, "gain": 1.15, "rate": 0.96, "sub_hz": 46.0, "sub_gain": 0.96},
+            {"name": "explosion_deep_boom.wav", "offset_ms": 10.0, "gain": 1.18, "rate": 0.90},
+            {"name": "explosion_concussion.wav", "offset_ms": 18.0, "gain": 1.05, "rate": 0.96},
+            {"name": "metal_tear_rupture.wav", "offset_ms": 14.0, "gain": 0.92, "hp": 320.0, "rate": 1.14, "dur": 0.85},
+            {"name": "fire_whoosh_ignite.wav", "offset_ms": 28.0, "gain": 0.82, "rate": 0.90, "dur": 1.45},
         ),
-        t_s=_ev_s("era_detonate"), master_gain=1.28, pan=0.0, reverb=0.22,
+        t_s=_ev_s("era_detonate"), master_gain=1.32, pan=0.0, reverb=0.22,
     )
 
-    # BOTH angled steel flyer plates rocketing violently outward & laterally across the copper jet (f=1108)
+    # BOTH angled steel flyer plates rocketing violently sideways across the copper jet (f=1108)
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.10, "pan": -0.35, "rate": 1.08},
-            {"name": "metal_scrape_slide.wav", "offset_ms": 18.0, "gain": 0.96, "pan": 0.35, "rate": 0.94, "dur": 1.85},
-            {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.88, "pan": -0.20, "rate": 1.14},
-            {"name": "metal_clank_heavy.wav", "offset_ms": 42.0, "gain": 0.82, "pan": 0.22, "rate": 0.88},
+            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.18, "pan": -0.36, "rate": 1.10},
+            {"name": "steam_catapult_hiss.wav", "offset_ms": 8.0, "gain": 0.88, "pan": 0.24, "bp": (380.0, 5800.0), "dur": 1.35},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 16.0, "gain": 1.04, "pan": 0.36, "rate": 0.98, "dur": 1.75},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.92, "pan": -0.22, "rate": 1.18},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 40.0, "gain": 0.88, "pan": 0.22, "rate": 0.90},
         ),
-        t_s=_ev_s("flyer_plates_launch"), master_gain=1.12, reverb=0.18,
+        t_s=_ev_s("flyer_plates_launch"), master_gain=1.16, reverb=0.18,
     )
 
-    # Continuous moving steel slicing, chopping & shattering the molten copper spear (f=1190..1505, peak at f=1384)
+    # Continuous moving steel plate shear slicing & chopping the molten copper spear (f=1190..1505, peak f=1384)
     chop_t0 = _ev_s("copper_jet_chop")
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.05, "rate": 1.18, "dur": 1.35},
-            {"name": "bullet_ricochet.wav", "offset_ms": 15.0, "gain": 0.95, "pan": -0.38, "rate": 1.10},
-            {"name": "electric_spark_zap.wav", "offset_ms": 30.0, "gain": 0.82, "pan": 0.32, "hp": 900.0},
-            {"name": "metal_impact_clang.wav", "offset_ms": 65.0, "gain": 0.86, "pan": -0.18, "rate": 1.32, "dur": 0.55},
+            {"name": "metal_tear_rupture.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 1.22, "dur": 1.28},
+            {"name": "car_crash_crunch.wav", "offset_ms": 10.0, "gain": 0.86, "hp": 360.0, "rate": 1.26, "dur": 0.72},
+            {"name": "bullet_ricochet.wav", "offset_ms": 14.0, "gain": 1.02, "pan": -0.40, "rate": 1.14},
+            {"name": "electric_spark_zap.wav", "offset_ms": 26.0, "gain": 0.88, "pan": 0.34, "hp": 950.0},
+            {"name": "metal_impact_clang.wav", "offset_ms": 58.0, "gain": 0.92, "pan": -0.18, "rate": 1.36, "dur": 0.50},
         ),
-        t_s=chop_t0, master_gain=1.10, reverb=0.16,
+        t_s=chop_t0, master_gain=1.14, reverb=0.16,
     )
-    # Rhythmic sheared copper shard ricochets across Beat 3B-3C
-    for idx, dt_s in enumerate((-1.45, -0.92, -0.45, 0.24, 0.52, 0.82, 1.15, 1.48)):
-        pan_i = -0.48 + 0.14 * idx
+    for idx, dt_s in enumerate((-1.42, -0.90, -0.44, 0.22, 0.48, 0.76, 1.08, 1.42)):
+        pan_i = -0.50 + 0.14 * idx
+        clip_i = ("bullet_ricochet.wav", "metal_impact_clang.wav", "brass_casing_drop.wav")[idx % 3]
         SFX.place_foley(
-            buf, "bullet_ricochet.wav" if idx % 2 == 0 else "metal_impact_clang.wav",
-            t_s=chop_t0 + dt_s, gain=0.68 * (0.95 ** idx), pan=pan_i,
-            rate=1.02 + 0.12 * (idx % 3), hp=480.0, dur=0.45, reverb=0.12,
+            buf, clip_i, t_s=chop_t0 + dt_s, gain=0.76 * (0.96 ** idx), pan=pan_i,
+            rate=1.04 + 0.12 * (idx % 3), hp=520.0, dur=0.42, reverb=0.12,
         )
 
-    # Main hull lock & blown casing debris drop right before Beat 4 exterior reveal (f=1518)
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.86, "rate": 0.86},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 40.0, "gain": 0.72, "dur": 1.25},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 0.88},
+            {"name": "concrete_crush.wav", "offset_ms": 32.0, "gain": 0.68, "bp": (180.0, 3200.0), "dur": 0.95},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 48.0, "gain": 0.74, "dur": 1.18},
         ),
-        t_s=_ev_s("cutaway_close"), master_gain=0.92, reverb=0.16,
+        t_s=_ev_s("cutaway_close"), master_gain=0.96, reverb=0.16,
     )
 
 
 def _beat4_intact_hull_splatter_payoff(buf: np.ndarray) -> None:
-    """Beat 4 (f=1525..1800): Broken copper fragments splatter harmlessly off unbreached thick RHA hull."""
+    """Beat 4 (f=1525..1800): Crisp broken copper fragment splatter off thick intact main hull + cooling vent."""
     t_spl = _ev_s("hull_fragment_splatter")
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.15, "rate": 0.78, "sub_hz": 52.0, "sub_gain": 0.76},
-            {"name": "metal_clank_heavy.wav", "offset_ms": 14.0, "gain": 0.96, "rate": 0.84},
-            {"name": "bullet_ricochet.wav", "offset_ms": 22.0, "gain": 0.88, "pan": -0.35, "rate": 1.18},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 95.0, "gain": 0.78, "dur": 1.80},
+            {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.22, "rate": 0.80, "sub_hz": 52.0, "sub_gain": 0.78},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 12.0, "gain": 1.02, "rate": 0.86},
+            {"name": "bullet_ricochet.wav", "offset_ms": 18.0, "gain": 0.96, "pan": -0.38, "rate": 1.22},
+            {"name": "brass_casing_drop.wav", "offset_ms": 42.0, "gain": 0.88, "pan": 0.34, "rate": 0.92, "hp": 900.0},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 88.0, "gain": 0.80, "dur": 1.75},
         ),
-        t_s=t_spl, master_gain=1.14, pan=0.06, reverb=0.20,
+        t_s=t_spl, master_gain=1.18, pan=0.06, reverb=0.20,
     )
-    for idx, dt_s in enumerate((0.12, 0.25, 0.39, 0.56, 0.74, 0.96)):
+    for idx, dt_s in enumerate((0.10, 0.22, 0.35, 0.50, 0.68, 0.88)):
         SFX.place_foley(
-            buf, "bullet_ricochet.wav", t_s=t_spl + dt_s,
-            gain=0.64 * (0.88 ** idx), pan=-0.50 + 0.20 * idx,
-            rate=1.08 + 0.14 * (idx % 3), hp=650.0, dur=0.38, reverb=0.14,
+            buf, "bullet_ricochet.wav" if idx % 2 == 0 else "brass_casing_drop.wav",
+            t_s=t_spl + dt_s, gain=0.72 * (0.89 ** idx), pan=-0.52 + 0.20 * idx,
+            rate=1.08 + 0.14 * (idx % 3), hp=680.0, dur=0.38, reverb=0.14,
         )
-    # Heroic intact desert tank payoff settle (f=1689)
     SFX.place_layered(
         buf,
         (
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.72, "lp": 160.0, "dur": 1.40},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 40.0, "gain": 0.54, "lp": 2400.0, "dur": 1.50},
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.76, "lp": 160.0, "dur": 1.35},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 25.0, "gain": 0.42, "bp": (900.0, 5600.0), "dur": 1.45},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 45.0, "gain": 0.56, "lp": 2400.0, "dur": 1.45},
         ),
-        t_s=_ev_s("intact_hull_reveal"), master_gain=0.88, reverb=0.18,
+        t_s=_ev_s("intact_hull_reveal"), master_gain=0.92, reverb=0.18,
     )
 
 

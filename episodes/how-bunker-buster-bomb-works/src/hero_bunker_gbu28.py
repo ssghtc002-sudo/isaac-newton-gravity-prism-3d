@@ -201,7 +201,7 @@ def _build_glb_exterior(col: Any, parent: Any, mats: dict[str, Any]) -> dict[str
         if o.type != "MESH" or o.data is None: continue
         nm = o.name
         if "Lens" in nm or "Window" in nm: _assign_mat(o, mats["gbu_seeker_optics"])
-        elif "Tail_Ring" in nm: _assign_mat(o, mats.get("gbu_bulkhead_collar") or mats["gbu_tail_steel"])
+        elif "Tail_Ring" in nm or "Guidance_Collar" in nm: _assign_mat(o, mats.get("gbu_bulkhead_collar") or mats["gbu_nose_steel"])
         elif "Nose" in nm or "Seeker_Head" in nm or "Seeker_Collar" in nm: _assign_mat(o, mats["gbu_nose_steel"])
         elif "Tail" in nm or "Fin" in nm or "Vanes" in nm or "Lug" in nm: _assign_mat(o, mats["gbu_tail_steel"])
         else: _assign_mat(o, mats["gbu_forged_steel"])

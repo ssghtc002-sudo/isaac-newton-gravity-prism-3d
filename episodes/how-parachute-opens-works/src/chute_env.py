@@ -121,7 +121,7 @@ def _setup_high_altitude_world() -> Any:
             exr = cc0.DEFAULT_CACHE_DIR / "hdris" / f"{hdri_id}_{res}.exr"
             override = exr if (exr.is_file() and exr.stat().st_size > 0) else None
             try:
-                world = cc0.apply_hdri_world(hdri_id, res=res, strength=1.45, rot_z_deg=HDRI_ROT_Z_DEG, exr_path_override=override)
+                world = cc0.apply_hdri_world(hdri_id, res=res, strength=1.60, rot_z_deg=HDRI_ROT_Z_DEG, exr_path_override=override)
                 _lift_world_horizon_haze(world)
                 return world
             except Exception:  # noqa: BLE001
@@ -264,14 +264,14 @@ def _add_area_fill(col: Any, name: str, loc: tuple[float, float, float], tgt: tu
 def _build_mode_c_lighting(col: Any, parent: Any) -> dict[str, Any]:
     lroot = _link(col, bpy.data.objects.new("Env_Lights_Root", None), parent)
     sun_d = bpy.data.lights.new("Env_HighAlt_Sun_Key", type="SUN")
-    sun_d.energy, sun_d.color, sun_d.angle = 8.8, (1.0, 0.965, 0.90), math.radians(1.0)
+    sun_d.energy, sun_d.color, sun_d.angle = 9.6, (1.0, 0.968, 0.91), math.radians(0.85)
     sun = _link(col, bpy.data.objects.new("Env_HighAlt_Sun_Key", sun_d), lroot)
     sun.rotation_euler = Vector(SUN_RAY_DIR).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     return {
         "lights_root": lroot, "sun": sun,
-        "cloud_bounce": _add_area_fill(col, "Env_CloudBounce_UnderFill", (-1.8, -6.5, -3.2), (0.0, 0.0, 1.2), 380.0, (0.94, 0.97, 1.00), 10.0, 6.0, 110.0, lroot),
-        "sky_front": _add_area_fill(col, "Env_Sky_FrontLeftFill", (-6.2, -9.5, 5.2), (0.0, 0.0, 2.0), 340.0, (0.76, 0.89, 1.00), 10.0, 5.5, 108.0, lroot),
-        "face_fill": _add_area_fill(col, "Env_Face_WarmSkyFill", (0.6, -2.6, 0.25), (0.0, 0.0, 0.38), 52.0, (1.00, 0.94, 0.88), 2.4, 1.8, 95.0, lroot),
+        "cloud_bounce": _add_area_fill(col, "Env_CloudBounce_UnderFill", (-1.8, -6.5, -3.2), (0.0, 0.0, 1.2), 440.0, (0.94, 0.97, 1.00), 10.0, 6.0, 110.0, lroot),
+        "sky_front": _add_area_fill(col, "Env_Sky_FrontLeftFill", (-6.2, -9.5, 5.2), (0.0, 0.0, 2.0), 395.0, (0.78, 0.90, 1.00), 10.0, 5.5, 108.0, lroot),
+        "face_fill": _add_area_fill(col, "Env_Face_WarmSkyFill", (0.6, -2.6, 0.25), (0.0, 0.0, 0.38), 64.0, (1.00, 0.95, 0.89), 2.4, 1.8, 95.0, lroot),
     }
 
 

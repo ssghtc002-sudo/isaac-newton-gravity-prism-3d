@@ -69,8 +69,8 @@ BRAND_LOCAL_OFFSET: tuple[float, float, float] = (-0.238, -0.0245, 1.046)
 BEATS: dict[str, tuple[int, int]] = {
     "B1_MUD_PLUG_HOOK": (1, 222),
     "B2_CHAMBER_BLAST_AIR_CRUSH": (223, 680),
-    "B3_SHOCKWAVE_BANANA_PEEL": (681, 1326),
-    "B4_STARTLED_SHOOTER_PAYOFF": (1327, 1590),
+    "B3_SHOCKWAVE_BARREL_RUPTURE": (681, 1326),
+    "B4_SHREDDED_STEEL_PAYOFF": (1327, 1590),
 }
 
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
@@ -80,35 +80,35 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("2b_bullet_crushes_trapped_air", 471, 680),
     ("3a_mud_impact_reflected_wave", 681, 900),
     ("3b_headon_gas_shock_collision", 901, 1089),
-    ("3c_steel_banana_peel_rupture", 1090, 1326),
+    ("3c_steel_petal_muzzle_rupture", 1090, 1326),
     ("4a_shredded_smoking_barrel", 1327, 1433),
-    ("4b_startled_shooter_payoff", 1434, 1590),
+    ("4b_ruined_muzzle_hero_payoff", 1434, 1590),
 )
 
 HARD_CUT_PRE_FRAMES: tuple[int, ...] = (222, 680, 1089, 1326, 1433)
 
 # Frame-Accurate Event Dictionary (Locked +/-0f to verified voice_manifest.json word boundaries)
 EV: dict[str, int] = {
-    "mud_dip_squelch": 4,          # "When" (f=4..17) -> muzzle dips into thick wet brown range mud
-    "mud_plug_pack": 55,           # "mud" (f=55..67, "plugs" f=68..84) -> 1-inch dense clay plug packs crown
-    "vise_lanyard_click": 132,     # "firing" (f=132..153) -> vise locks level & remote lanyard pulls taut
-    "cutaway_open": 223,           # "Burning" (f=223..242) -> CNC lengthwise steel barrel cutaway opens cleanly
-    "trigger_pull_fire": 243,      # "powder" (f=243..264) -> remote trigger sear click & firing pin strike
-    "powder_blast_60k": 265,       # "blasts" (f=265..287) -> 60,000 PSI amber blast launches copper bullet
-    "air_crush_squeeze": 547,      # "crushes" (f=547..570) -> bullet crushes trapped air into dense mud plug
-    "mud_plug_impact": 695,        # "impact" (f=695..720) -> bullet + compressed air slam into wet mud plug
-    "shockwave_rebound": 761,      # "shockwave" (f=761..793) -> glowing reflected pressure wave rebounds back
-    "headon_gas_collision": 911,   # "slams" (f=911..930) -> reflected wave slams head-on into roaring gas
-    "steel_bulge_groan": 1115,     # "spikes" (f=1115..1136) -> pressure exceeds thin muzzle yield, steel bulges
-    "bgm_silence_start": 1204,     # 20.067s exact start of 300ms (18f) 0.00000 digital silence on "limit"
-    "bgm_resume": 1222,            # 20.367s exact 300.0ms resume right on "peeling" & banana-peel rupture!
-    "banana_peel_rupture": 1222,   # "peeling" (f=1222..1241) -> 4 curled steel strips peel open spraying mud
-    "cutaway_close": 1324,         # Post-"banana" (f=1314) -> CNC cutaway seals cleanly before Beat 4 payoff
-    "shredded_smoke_reveal": 1376, # "shredded" (f=1376..1396) -> wide reveal of smoking banana-peeled rifle
-    "shooter_jump_startle": 1467,  # "startled" (f=1467..1489) -> remote operator jumps backward behind shield
+    "mud_dip_squelch": 4,          # "When" -> muzzle dips into thick wet brown range mud
+    "mud_plug_pack": 55,           # "mud plugs" -> 1-inch dense clay plug packs crown
+    "vise_lanyard_click": 132,     # "firing" -> vise locks level & remote lanyard pulls taut
+    "cutaway_open": 223,           # "Burning" -> CNC lengthwise steel barrel cutaway opens cleanly
+    "trigger_pull_fire": 243,      # "powder" -> remote trigger sear click & firing pin strike
+    "powder_blast_60k": 265,       # "blasts" -> 60,000 PSI amber blast launches copper bullet
+    "air_crush_squeeze": 547,      # "crushes" -> bullet crushes trapped air into dense mud plug
+    "mud_plug_impact": 695,        # "impact" -> bullet + compressed air slam into wet mud plug
+    "shockwave_rebound": 761,      # "shockwave" -> glowing reflected pressure wave rebounds back
+    "headon_gas_collision": 911,   # "slams" -> reflected wave slams head-on into roaring gas
+    "steel_bulge_groan": 1115,     # "spikes" -> pressure exceeds thin muzzle yield, steel bulges
+    "bgm_silence_start": 1204,     # exact start of 300ms (18f) 0.00000 digital silence on "limit"
+    "bgm_resume": 1222,            # exact 300.0ms resume right on "ripping" & steel rupture!
+    "banana_peel_rupture": 1222,   # "ripping" -> 4 curled steel strips peel open spraying mud
+    "cutaway_close": 1324,         # CNC cutaway seals cleanly before Beat 4 payoff
+    "shredded_smoke_reveal": 1376, # "shredded" -> reveal of smoking shredded steel barrel
+    "shooter_jump_startle": 1467,  # "inside" -> hot steel cooling ticks & smoking muzzle macro
 }
 
-# Exact Director-Approved Verbatim Spoken Script (83 words, en-US-BrianNeural, uniform rate=+8%, atempo=1.000)
+# Exact Director-Approved Verbatim Spoken Script (en-US-BrianNeural, uniform rate=+8%, ZERO filler words)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {"id": "s1_mud_plug_hook", "start_s": 0.06, "max_end_s": 3.64, "rate": "+8%",
      "text": "When one inch of wet mud plugs a rifle barrel, firing turns catastrophic."},
@@ -120,10 +120,10 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
      "text": "On impact, a reflected shockwave bounces straight back down the bore."},
     {"id": "s5_headon_gas_slam", "start_s": 15.00, "max_end_s": 18.06, "rate": "+8%",
      "text": "It slams head-on into roaring powder gas rushing right behind."},
-    {"id": "s6_banana_peel_steel", "start_s": 18.16, "max_end_s": 21.98, "rate": "+8%",
-     "text": "Pressure spikes past the thin muzzle's limit, peeling steel open like a banana."},
-    {"id": "s7_startled_shooter", "start_s": 22.10, "max_end_s": 25.28, "rate": "+8%",
-     "text": "All that's left is a shredded rifle, and one very startled shooter."},
+    {"id": "s6_steel_muzzle_rip", "start_s": 18.16, "max_end_s": 21.98, "rate": "+8%",
+     "text": "Pressure spikes past the thin muzzle's limit, ripping the steel barrel wide open."},
+    {"id": "s7_shredded_steel_payoff", "start_s": 22.10, "max_end_s": 25.28, "rate": "+8%",
+     "text": "All that's left is shredded steel, split open from the inside out."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
@@ -213,9 +213,9 @@ _CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, f
     # Beat 4A (1327..1433): Centered shredded smoking banana-barrel hero reveal
     (1327.0, ( 0.30, -0.98, 1.11), ( 0.33, 0.0, 1.05), 48.0, 3.2,  0.0),
     (1433.0, ( 0.32, -0.92, 1.11), ( 0.33, 0.0, 1.05), 50.0, 3.2,  0.0),
-    # Beat 4B (1434..1590): Cinematic 3/4 knee-up PPE operator behind polycarbonate shield + outer brass pulley
-    (1434.0, (-2.02, -2.54, 1.39), (-2.08, 0.16, 1.29), 44.5, 2.8, -0.15),
-    (1590.0, (-2.06, -2.60, 1.40), (-2.10, 0.16, 1.30), 44.0, 2.8,  0.0),
+    # Beat 4B (1434..1590): Front-3/4 macro orbit on shredded smoking split steel muzzle (zero character)
+    (1434.0, ( 0.68, -1.04, 1.15), ( 0.34, 0.0, 1.02), 46.0, 3.2, -0.25),
+    (1590.0, ( 0.80, -0.94, 1.19), ( 0.34, 0.0, 1.02), 49.0, 3.4,  0.0),
 )
 
 
@@ -252,4 +252,4 @@ def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, flo
         return ((-0.16, -0.05, 1.00), (0.43, 0.05, 1.12))
     if f <= 1326.0:
         return ((0.20, -0.09, 0.96), (0.46, 0.09, 1.16))
-    return ((-2.35, -0.35, 0.85), (0.45, 0.45, 1.78))
+    return ((0.22, -0.10, 0.95), (0.44, 0.10, 1.18))

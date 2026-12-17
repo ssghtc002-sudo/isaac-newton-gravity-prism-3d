@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "how-parachute-opens-works"
-AUDIO_VERSION = "v1_parachute_slider_29s"
+AUDIO_VERSION = "v2_parachute_20x_bodyweight_29s"
 FPS = 60
 TOTAL_FRAMES = 1740
 DURATION_S = TOTAL_FRAMES / FPS
@@ -40,7 +40,7 @@ CLOUD_DECK_Z = -155.0
 FARMLAND_Z = -340.0
 
 TERMINAL_VEL_MPH = 120.0   # 53.64 m/s belly-to-earth freefall speed
-UNREEFED_SHOCK_G = 20.0    # Lethal unreefed opening shock
+UNREEFED_SHOCK_G = 20.0    # Lethal unreefed opening shock (20x body weight)
 REEFED_GLIDE_G = 4.0       # Gentle 3-second slider-reefed deceleration
 
 BRAND_MARK = "GOYAL S MO"
@@ -75,8 +75,8 @@ EV: dict[str, int] = {
     "curved_pin_pop": 296,          # "pops" (f=296..316) -> spring pilot chute pops & curved pin snaps free
     "pilot_chute_catch": 357,       # "roaring" (f=357..379) -> pilot chute inflates into 120 mph airflow
     "main_bag_yank": 439,           # "yanks" (f=439..457) -> bridle rips folded nylon main bag off pack
-    "twenty_g_shock_warn": 651,     # "twenty" (f=651..669) -> 20-G shock warning cutaway pulse on lines/harness
-    "fabric_rip_snap": 717,         # "ripping" (f=717..731) -> unreefed snap stress visualization
+    "twenty_g_shock_warn": 632,     # "twenty" (f=632..648) -> 20x body-weight impact shock pulse on chest/shoulder harness
+    "fabric_rip_snap": 712,         # "ripping" (f=712..724) -> unreefed snap stress reaction on straps & spine
     "slider_macro_lock": 915,       # "slider" (f=915..938) -> macro locks onto rectangular cloth slider & 4 grommets
     "wind_pins_slider": 1048,       # "pins" (f=1048..1062) -> upward airflow pins slider tight against canopy base
     "cells_fill_slowly": 1121,      # "fill" (f=1121..1138) -> 9 ram-air cells inflate gradually center-outward
@@ -84,28 +84,28 @@ EV: dict[str, int] = {
     "bgm_resume": 1221,             # 20.350s exact 300.0ms resume right before slider descent
     "slider_descent_start": 1222,   # "As" (f=1222..1235) -> outward canopy pressure begins pushing slider down lines
     "slider_slides_down": 1313,     # "pushes" (f=1313..1332) -> slider zips smoothly down 4 line groups to risers
-    "canopy_bloom_wide": 1470,      # "blooms" (f=1470..1489) -> full 9-cell ram-air wing snaps wide open overhead
-    "gentle_glide_settle": 1539,    # "gentle" (f=1539..1561) -> skydiver pitches upright into calm 4-G sunlit glide
+    "canopy_bloom_wide": 1468,      # "blooms" (f=1468..1486) -> full 9-cell ram-air wing snaps wide open overhead
+    "gentle_glide_settle": 1545,    # "safely" (f=1545..1572) -> skydiver pitches upright into calm sunlit glide
 }
 
-# Exact Director-Approved Verbatim Script (88 words, 29.00 s, en-US-BrianNeural, uniform rate=+4%, atempo=1.000)
+# Exact Director-Approved Verbatim Script (94 words, 29.00 s, en-US-BrianNeural, natural delivery, atempo=1.000)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {"id": "s1_freefall_ripcord", "start_s": 0.06, "max_end_s": 3.34, "rate": "+4%",
      "text": "Falling at one hundred twenty miles per hour, you pull the ripcord."},
     {"id": "s2_pilot_chute", "start_s": 3.42, "max_end_s": 6.72, "rate": "+4%",
      "text": "A tiny spring pilot chute pops straight into the roaring wind."},
-    {"id": "s3_main_bag_yank", "start_s": 6.80, "max_end_s": 9.40, "rate": "+4%",
+    {"id": "s3_main_bag_yank", "start_s": 6.80, "max_end_s": 9.38, "rate": "+4%",
      "text": "Its drag yanks the folded main canopy off your back."},
-    {"id": "s4_twenty_g_snap", "start_s": 9.48, "max_end_s": 13.30, "rate": "+4%",
-     "text": "Snapping open now hits with twenty G-forces, ripping fabric or bone."},
+    {"id": "s4_twenty_g_snap", "start_s": 9.44, "max_end_s": 13.30, "rate": "+10%",
+     "text": "Snapping open hits with twenty times your body weight, ripping straps or your spine."},
     {"id": "s5_cloth_slider", "start_s": 13.38, "max_end_s": 16.68, "rate": "+4%",
      "text": "Instead, a small cloth square called a slider hugs the lines tight."},
     {"id": "s6_wind_pins_high", "start_s": 16.76, "max_end_s": 20.04, "rate": "+4%",
      "text": "Upward wind pins it high, letting air fill each cell slowly."},
-    {"id": "s7_slider_descent", "start_s": 20.36, "max_end_s": 23.64, "rate": "+4%",
+    {"id": "s7_slider_descent", "start_s": 20.36, "max_end_s": 23.62, "rate": "+4%",
      "text": "As you slow, outward pressure pushes the slider down the lines."},
-    {"id": "s8_gentle_4g_glide", "start_s": 23.74, "max_end_s": 26.94, "rate": "+4%",
-     "text": "The full canopy blooms wide, leaving a gentle four-G glide."},
+    {"id": "s8_gentle_4g_glide", "start_s": 23.70, "max_end_s": 27.84, "rate": "+6%",
+     "text": "The full canopy blooms wide, slowing you safely into a smooth, gentle glide."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
@@ -156,14 +156,16 @@ def glide_bank_state(f: float) -> dict[str, float]:
 
 
 def slider_and_canopy_state(f: float) -> dict[str, float]:
-    """Beats 2-4: 20-G hazard pulse, slider Z/aft seating behind neck, line spread, 9-cell inflation, and skydiver pitch."""
+    """Beats 2-4: 20x body-weight hazard pulse, slider Z/aft seating behind neck, line spread, 9-cell inflation, and skydiver pitch."""
     f_warn, f_slid = float(EV["twenty_g_shock_warn"]), float(EV["slider_macro_lock"])
     f_fill, f_desc = float(EV["cells_fill_slowly"]), float(EV["slider_descent_start"])
     f_push, f_blm = float(EV["slider_slides_down"]), float(EV["canopy_bloom_wide"])
     f_gld = float(EV["gentle_glide_settle"])
 
-    shock_warn = smoothstep(f_warn - 12.0, f_warn + 12.0, f) * (1.0 - smoothstep(f_slid - 24.0, f_slid, f))
-    slider_glow = smoothstep(f_slid - 14.0, f_slid + 12.0, f) * (1.0 - smoothstep(f_blm - 12.0, f_blm + 24.0, f))
+    # Strictly scoped to Beat 2A (565..798) so crimson-amber 20x body-weight impact NEVER bleeds into Beat 2B macro!
+    shock_warn = smoothstep(f_warn - 36.0, f_warn + 6.0, f) * (1.0 - smoothstep(776.0, 798.0, f))
+    slider_glow = smoothstep(f_slid - 38.0, f_slid + 8.0, f) * (1.0 - smoothstep(f_blm - 16.0, f_blm + 18.0, f))
+    slider_desc_glow = smoothstep(f_desc - 16.0, f_desc + 14.0, f) * (1.0 - smoothstep(f_blm - 14.0, f_blm + 14.0, f))
     descent_u = 0.18 * smoothstep(f_desc, f_push, f) + 0.82 * smoothstep(f_push - 10.0, f_blm + 10.0, f)
     descent_c = clamp(descent_u, 0.0, 1.0)
     slider_z = lerp(SLIDER_TOP_Z, SLIDER_BOTTOM_Z, descent_c)
@@ -173,13 +175,14 @@ def slider_and_canopy_state(f: float) -> dict[str, float]:
     full_bloom = 0.58 * smoothstep(f_push - 8.0, f_blm + 32.0, f)
     canopy_inflate = clamp(center_fill + full_bloom, 0.0, 1.0)
     line_spread = lerp(0.24, 1.00, clamp(0.25 * center_fill / 0.42 + 0.75 * descent_c, 0.0, 1.0))
-    decel_u = smoothstep(f_push, f_gld + 45.0, f)
+    decel_u = smoothstep(f_push, f_gld + 28.0, f)
     airspeed_mph = lerp(TERMINAL_VEL_MPH, 24.0, decel_u)
-    skydiver_pitch_deg = lerp(0.0, 82.0, smoothstep(f_blm - 20.0, f_gld + 36.0, f))
+    skydiver_pitch_deg = lerp(0.0, 82.0, smoothstep(f_blm - 20.0, f_gld + 20.0, f))
     return {
-        "shock_warn": shock_warn, "slider_glow": slider_glow, "slider_z": slider_z,
-        "slider_y": slider_y, "slider_seat_u": seat_u, "canopy_inflate": canopy_inflate,
-        "line_spread": line_spread, "airspeed_mph": airspeed_mph, "skydiver_pitch_deg": skydiver_pitch_deg,
+        "shock_warn": shock_warn, "slider_glow": slider_glow, "slider_desc_glow": slider_desc_glow,
+        "slider_z": slider_z, "slider_y": slider_y, "slider_seat_u": seat_u,
+        "canopy_inflate": canopy_inflate, "line_spread": line_spread,
+        "airspeed_mph": airspeed_mph, "skydiver_pitch_deg": skydiver_pitch_deg,
     }
 
 

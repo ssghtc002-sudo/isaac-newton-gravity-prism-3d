@@ -62,19 +62,19 @@ def build_talc_puffs(col: Any, mats: dict[str, Any], sled_root: Any) -> list[Any
     col.objects.link(root)
     root.parent = sled_root
 
-    f_start = int(C.EV["rear_vents_bleed"]) - 28  # starts cleanly at f=1276 (ZERO mist at f<=1250!)
+    f_start = int(C.EV["rear_vents_bleed"]) - 32  # starts cleanly at f=1272 as driver weight compresses bag!
     frames = sorted({f_start - 2, f_start, int(C.EV["rear_vents_bleed"]), *range(1304, 1568, 8), *range(1568, C.TOTAL_FRAMES, 16), C.TOTAL_FRAMES})
     cones: list[Any] = []
-    # Sweep outward (-Y, >=8-19cm clear of wheel rim) & forward-downward (+X/-Z, >=22cm below windshield) for strong side-view readability!
+    # Sweep outward (-Y) & forward-downward (+X/-Z, >=20cm below windshield) for unmistakable nitrogen/talc exhaust readout!
     specs = (
-        (0, "Upper", (0.68, -0.52, -0.51), 0.22, 0.25, -0.022, -0.028, 0.0),
-        (1, "Lower", (0.66, -0.50, -0.56), 0.23, 0.26, -0.026, -0.034, 2.1),
+        (0, "Upper", (0.68, -0.52, -0.51), 0.28, 0.34, -0.026, -0.036, 0.0),
+        (1, "Lower", (0.66, -0.50, -0.56), 0.29, 0.35, -0.030, -0.042, 2.1),
     )
     for idx, tag, aim, len_c, len_s, bend_c, bend_s, ph in specs:
         out_dir = Vector(aim).normalized()
-        me_core = _vent_mist_cone_mesh(f"Talc_Vent_Mist_{tag}_Core_Mesh", mat_n2, len_c, 0.0115, 0.044, wave_amp=0.14, bend_z=bend_c, phase=ph)
-        me_outer = _vent_mist_cone_mesh(f"Talc_Vent_Mist_{tag}_Outer_Mesh", mat_n2, len_s, 0.0135, 0.064, wave_amp=0.18, bend_z=bend_s, phase=ph + 1.1)
-        for layer, me, scl_mul in (("Core", me_core, 1.0), ("Sheath", me_outer, 1.03)):
+        me_core = _vent_mist_cone_mesh(f"Talc_Vent_Mist_{tag}_Core_Mesh", mat_n2, len_c, 0.0125, 0.056, wave_amp=0.16, bend_z=bend_c, phase=ph)
+        me_outer = _vent_mist_cone_mesh(f"Talc_Vent_Mist_{tag}_Outer_Mesh", mat_n2, len_s, 0.0150, 0.082, wave_amp=0.22, bend_z=bend_s, phase=ph + 1.1)
+        for layer, me, scl_mul in (("Core", me_core, 1.0), ("Sheath", me_outer, 1.08)):
             obj = bpy.data.objects.new(f"Hero_Talc_Vent_Mist_{tag}_{layer}", me)
             obj.visible_shadow = False
             col.objects.link(obj)
@@ -85,13 +85,13 @@ def build_talc_puffs(col: Any, mats: dict[str, Any], sled_root: Any) -> list[Any
                 flow = C.airbag_and_dummy_state(float(fi))["vent_flow"]
                 obj.location = Vector(vf["world"]) + Vector(vf["normal"]) * 0.0010
                 obj.rotation_quaternion = out_dir.to_track_quat("Z", "Y")
-                s_xy = max(0.05, (0.30 + 0.70 * flow) * scl_mul)
-                s_z = max(0.05, (0.28 + 0.74 * flow) * scl_mul)
+                s_xy = max(0.05, (0.34 + 0.78 * flow) * scl_mul)
+                s_z = max(0.05, (0.30 + 0.82 * flow) * scl_mul)
                 obj.scale = (s_xy, s_xy, s_z)
                 obj.keyframe_insert("location", frame=fi)
                 obj.keyframe_insert("rotation_quaternion", frame=fi)
                 obj.keyframe_insert("scale", frame=fi)
             SA.set_fcurve_interp(obj, interp="BEZIER", handle_type="AUTO_CLAMPED")
-            SA.keyframe_visibility(obj, ((f_start, 1485),), C.TOTAL_FRAMES)
+            SA.keyframe_visibility(obj, ((f_start, 1505),), C.TOTAL_FRAMES)
             cones.append(obj)
     return cones

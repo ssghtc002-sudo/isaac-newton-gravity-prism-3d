@@ -56,7 +56,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
-        shutter=0.50, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=-0.04,
+        shutter=0.50, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.06,
     )
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = 0.50
@@ -66,21 +66,21 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     if hasattr(scene.cycles, "use_light_tree"):
         scene.cycles.use_light_tree = True
 
-    # High transparent bounces + multi-scatter Cycles volumes for turbulent emerald plumes & tactical smoke wall
+    # High transparent bounces + 6-bounce multi-scatter Cycles volumes for lush backlit emerald dye clouds
     scene.cycles.max_bounces = 16
     scene.cycles.transmission_bounces = 16
     scene.cycles.transparent_max_bounces = 28
     scene.cycles.diffuse_bounces = 5
     scene.cycles.glossy_bounces = 5
-    scene.cycles.volume_bounces = 2
+    scene.cycles.volume_bounces = 6
     if hasattr(scene.cycles, "volume_step_rate"):
-        scene.cycles.volume_step_rate = 0.75
+        scene.cycles.volume_step_rate = 0.65
     if hasattr(scene.cycles, "volume_max_steps"):
-        scene.cycles.volume_max_steps = 128
+        scene.cycles.volume_max_steps = 192
 
     studio_compositor.setup_agx_compositor(
-        mode="action", glare_threshold=1.25, glare_size=0.52,
-        glare_strength=0.32, dispersion=0.001, vignette_factor=0.14,
+        mode="action", glare_threshold=1.20, glare_size=0.54,
+        glare_strength=0.34, dispersion=0.001, vignette_factor=0.12,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"

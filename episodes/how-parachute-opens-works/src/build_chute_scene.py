@@ -63,7 +63,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
         shutter=cinema_camera.MOTION_BLUR_SHUTTER, use_16bit_png=(not use_8bit),
-        look="AgX - Punchy", exposure=-0.04,
+        look="AgX - Punchy", exposure=0.06,
     )
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = cinema_camera.MOTION_BLUR_SHUTTER
@@ -80,8 +80,8 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.volume_bounces = 0
 
     studio_compositor.setup_agx_compositor(
-        mode="cinema", glare_threshold=4.20, glare_size=0.35,
-        glare_strength=0.04, dispersion=0.0, vignette_factor=0.08,
+        mode="cinema", glare_threshold=2.85, glare_size=0.38,
+        glare_strength=0.07, dispersion=0.0, vignette_factor=0.07,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"

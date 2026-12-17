@@ -114,19 +114,19 @@ def dimple_pos(p: tuple[float, float, float], hc: tuple[float, float, float], de
     if rho < r:
         x_t = max(x_t, hc[0] + math.sqrt(r * r - rho * rho) + 0.028)
     push = max(0.0, x_t - p[0]) * x_mask
-    # Soft pillowy crease modulation ONLY (ZERO negative backward spike-lip pulling top crown into a horn!)
+    # Soft pillowy compression creases around cradling head pocket (ZERO sharp crown horn!)
     ang = math.atan2(dz, dy)
-    rim_env = math.exp(-0.5 * ((rho - 0.19) / 0.085) ** 2) * x_mask
-    soft_roll = (0.0040 * math.cos(7.0 * ang) + 0.0025 * math.sin(11.0 * ang)) * rim_env
+    rim_env = math.exp(-0.5 * ((rho - 0.195) / 0.088) ** 2) * x_mask
+    soft_roll = (0.0065 * math.cos(7.0 * ang) + 0.0038 * math.sin(11.0 * ang)) * rim_env
     nx = p[0] + (push + soft_roll) * depth_gain
     return (nx, p[1], _soft_cap_z(nx, p[2]))
 
 
 def shape_pos(theta: float, phi: float, key: str) -> tuple[float, float, float]:
-    """Position for any chain key (DIMP_A at f=bag_full, DIMP_B at peak head cradle f=1356, DEFL = gravity-draped limp)."""
+    """Position for any chain key (DIMP_A at f=bag_full, DIMP_B at peak head cradle f=1375, DEFL = gravity-draped limp)."""
     if key in SHAPES:
         return base_pos(theta, phi, key)
-    f = float(C.EV["bag_full_30ms"]) if key == "DIMP_A" else 1356.0
+    f = float(C.EV["bag_full_30ms"]) if key == "DIMP_A" else 1375.0
     return dimple_pos(base_pos(theta, phi, "FULL"), head_center_local(f))
 
 

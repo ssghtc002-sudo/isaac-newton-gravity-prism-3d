@@ -17,6 +17,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import airbag_contract as C
 import hero_airbag_teardown
+import hero_crash_debris
 import hero_cutaway_wheel
 import hero_driver_mpfb
 import studio_animation as SA
@@ -128,22 +129,6 @@ def _split_wheel_neg_y(col: Any, wheel: Any, cut_y: float, mat_leather: Any, mat
             SA.keyframe_visibility(cap_ob, cut_win, total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(arc, ((1, C.EV["hub_cutaway_open"] - 1), (f_b3, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES)
     return arc
-
-
-def _add_crumple_shape_key(obj: Any, x_start: float, max_push: float, ripple_amp: float) -> Any:
-    obj.shape_key_add(name="Basis", from_mix=False)
-    sk = obj.shape_key_add(name="Crumple", from_mix=False)
-    span = max(0.05, 0.0 - x_start)
-    for idx, v in enumerate(obj.data.vertices):
-        co = v.co
-        if co.x > x_start:
-            u = C.clamp((co.x - x_start) / span, 0.0, 1.0)
-            push = max_push * (u ** 1.25)
-            kink_z = (0.024 * math.sin(u * math.pi) if co.z > 0.56 else -0.006 * u)
-            dz = kink_z + ripple_amp * (u ** 0.9) * math.sin(co.y * 14.0 + co.x * 16.0)
-            dy = (0.024 * (u ** 1.15)) * (1.0 if co.y >= 0.0 else -1.0)
-            sk.data[idx].co = Vector((co.x - push, co.y + dy, co.z + dz))
-    return sk
 
 
 def _finish(col: Any, name: str, bm: Any, mat: Any, parent: Any, smooth: bool = False, loc: Any = None, rot: Any = None) -> Any:
@@ -272,7 +257,7 @@ def _setup_sedan_teardown_panels(col: Any, body: Any, sedan_root: Any, mats: dic
         sol = pnl.modifiers.new("Cutaway_Thickness", "SOLIDIFY")
         sol.thickness, sol.offset, sol.material_offset_rim = 0.008, -1.0, 2
 
-    for fi in sorted({1, 54, 62, *range(66, 146, 6), 150, 396, 816, C.TOTAL_FRAMES}):
+    for fi in sorted({1, 54, 84, *range(88, 172, 6), 174, 396, 816, C.TOTAL_FRAMES}):
         td = C.teardown_state(float(fi))
         hl, fp = td["hood_lift"], td["fender_peel"]
         hood.location, hood.rotation_euler = (-0.34 * hl, 0.0, 0.94 * hl), Euler((0.0, math.radians(-44.0 * hl), 0.0), "XYZ")
@@ -280,8 +265,8 @@ def _setup_sedan_teardown_panels(col: Any, body: Any, sedan_root: Any, mats: dic
         hood.keyframe_insert("location", frame=fi); hood.keyframe_insert("rotation_euler", frame=fi)
         fender.keyframe_insert("location", frame=fi); fender.keyframe_insert("rotation_euler", frame=fi)
     SA.set_fcurve_interp((hood, fender), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    SA.keyframe_visibility(hood, ((1, 168),), total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(fender, ((1, 134),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(hood, ((1, 174),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(fender, ((1, 152),), total_frames=C.TOTAL_FRAMES)
     return hood, fender
 
 
@@ -289,7 +274,7 @@ def build_hero_car_and_dummy(col: Any, mats: dict[str, Any], local_roots: dict[s
     """Assemble smooth intact-to-teardown sedan, intact 360-deg FL wheel, engine bay, hinged steering hub & MPFB2 driver."""
     sled_root = _link(col, bpy.data.objects.new("Hero_Sled_Root", None))
     sled_root.empty_display_type = "PLAIN_AXES"
-    for fi in sorted({1, *range(1, 46, 3), 41, 42, 43, 51, C.TOTAL_FRAMES}):
+    for fi in sorted({1, *range(1, 44, 3), 37, 38, 39, 42, 51, C.TOTAL_FRAMES}):
         sled_root.location = (C.crash_and_mems_state(float(fi))["sled_x_m"], 0.0, 0.0)
         sled_root.keyframe_insert("location", frame=fi)
     SA.set_fcurve_interp(sled_root, interp="BEZIER", handle_type="AUTO_CLAMPED")
@@ -302,8 +287,8 @@ def build_hero_car_and_dummy(col: Any, mats: dict[str, Any], local_roots: dict[s
         _assign_mat_all(obj_m, mats[mk])
 
     hood, fender = _setup_sedan_teardown_panels(col, body, sedan_root, mats)
-    # Keep bumper 100% single watertight mesh during Beat 1A (ZERO vertical sawtooth tear!), then hide for Beat 1B engine bay!
-    SA.keyframe_visibility(bumper, ((1, 88),), total_frames=C.TOTAL_FRAMES)
+    # Keep bumper 100% single watertight mesh throughout slow-mo barrier crush (f=1..110), then hide for Beat 1B engine bay!
+    SA.keyframe_visibility(bumper, ((1, 110),), total_frames=C.TOTAL_FRAMES)
     _cull_faces_pred(glass, lambda x, y, z: y < 0.06)
     # Cull cabin cutaway + stray floating far-side interior diagonal rod (`x in [-2.65,-1.20], y<0.58, z>0.305`)
     _cull_faces_pred(cabin, lambda x, y, z: (y < 0.34 and x > -3.20) or (z > 0.305 and -2.65 <= x <= -1.20 and y < 0.58))
@@ -311,12 +296,12 @@ def build_hero_car_and_dummy(col: Any, mats: dict[str, Any], local_roots: dict[s
     wheel_fl.hide_render = wheel_fl.hide_viewport = True
     crumple_fe = hero_cutaway_wheel.build_cutaway_front_left_wheel(col, mats, sedan_root)
 
-    # Identical synchronized crumple across bumper/body/hood/fender & front-end headlight/grille -> ZERO protrusion!
+    # Synchronized 0.32m progressive slow-motion crush + 11.5cm V-buckled hood across all front-end meshes (0 barrier BVH overlap!)
     crumple_targets = (bumper, body, hood, fender, *crumple_fe)
-    sk_list = [_add_crumple_shape_key(m, -0.56, 0.20, 0.006) for m in crumple_targets]
-    for fi in sorted({1, 40, 42, *range(44, 82, 2), 84, C.TOTAL_FRAMES}):
-        cr_u = C.clamp(C.crash_and_mems_state(float(fi))["crumple_m"] / 0.26, 0.0, 1.0)
-        sedan_root.location = (SEDAN_NOSE_OFFSET_X + 0.200 * cr_u, 0.0, 0.0)
+    sk_list = [hero_crash_debris.add_progressive_crush_shape_key(m, -0.82, 0.32, 0.022) for m in crumple_targets]
+    for fi in sorted({1, 36, 38, *range(40, 96, 2), 98, C.TOTAL_FRAMES}):
+        cr_u = C.clamp(C.crash_and_mems_state(float(fi))["crumple_m"] / 0.32, 0.0, 1.0)
+        sedan_root.location = (SEDAN_NOSE_OFFSET_X + 0.320 * cr_u, 0.0, 0.0)
         sedan_root.keyframe_insert("location", frame=fi)
         for sk in sk_list:
             sk.value = cr_u; sk.keyframe_insert("value", frame=fi)
@@ -331,9 +316,10 @@ def build_hero_car_and_dummy(col: Any, mats: dict[str, Any], local_roots: dict[s
     wheel_root, wheel_m = _import_glb_meshes(col, "car_steering_wheel.glb", "Hero_Steering_Wheel_Root", hub_frame)
     wheel_mesh = next(iter(wheel_m.values()))
     wheel_mesh.name = "Hero_Steering_Wheel"
+    spoke_m = mats.get("brushed_alu_trim", mats["cnc_machined_steel"])
     for slot in wheel_mesh.material_slots:
-        slot.material = mats["cnc_machined_steel"] if "spoke" in (slot.material.name if slot.material else "").lower() else mats["steering_rim_leather"]
-    wheel_arc = _split_wheel_neg_y(col, wheel_mesh, -0.055, mats["steering_rim_leather"], mats["cnc_machined_steel"], wheel_root)
+        slot.material = spoke_m if "spoke" in (slot.material.name if slot.material else "").lower() else mats["steering_rim_leather"]
+    wheel_arc = _split_wheel_neg_y(col, wheel_mesh, -0.055, mats["steering_rim_leather"], spoke_m, wheel_root)
     hub_info = _build_hub_flaps_and_brand(col, mats, hub_frame)
     drv_info = hero_driver_mpfb.build_mpfb_driver_and_seat(col, mats, sled_root, total_frames=C.TOTAL_FRAMES)
 

@@ -196,24 +196,24 @@ def add_blast_fill_lights(col: Any) -> dict[str, Any]:
         ((1, 0.0), (f_exp - 1, 0.0), (f_exp, 5200.0), (148, 4500.0), (176, 2200.0), (210, 600.0), (211, 0.0)),
     )
     lights["crater_cavity_bounce"] = _point(
-        "Light_520_Crater_Bounce", (0.0, -0.48, -0.26), (0.94, 0.88, 0.80), 0.55,
-        ((1, 0.0), (454, 0.0), (475, 220.0), (520, 290.0), (630, 180.0), (649, 0.0)),
+        "Light_520_Crater_Bounce", (0.0, -0.48, -0.26), (0.96, 0.90, 0.82), 0.65,
+        ((1, 0.0), (454, 0.0), (475, 380.0), (520, 520.0), (630, 320.0), (649, 0.0)),
     )
     lights["vault_f2_blast_fill"] = _point(
-        "Light_Vault_Floor2_BlastFill", (0.0, 1.35, -11.65), (1.0, 0.34, 0.022), 1.60,
-        ((1, 0.0), (f_det - 1, 0.0), (f_det + 14, 3400.0), (f_bnc, 5800.0), (1850, 7500.0), (C.TOTAL_FRAMES, 3600.0)),
+        "Light_Vault_Floor2_BlastFill", (0.0, 1.35, -11.65), (1.0, 0.36, 0.025), 1.60,
+        ((1, 0.0), (f_det - 1, 0.0), (f_det + 14, 4400.0), (f_bnc, 7200.0), (1850, 9200.0), (C.TOTAL_FRAMES, 4400.0)),
     )
     lights["vault_f1_blast_fill"] = _point(
-        "Light_Vault_Floor1_BlastFill", (0.0, 1.45, -7.55), (1.0, 0.34, 0.022), 1.55,
-        ((1, 0.0), (f_bnc - 8, 0.0), (f_bnc + 16, 3200.0), (1850, 6500.0), (C.TOTAL_FRAMES, 3200.0)),
+        "Light_Vault_Floor1_BlastFill", (0.0, 1.45, -7.55), (1.0, 0.36, 0.025), 1.55,
+        ((1, 0.0), (f_bnc - 8, 0.0), (f_bnc + 16, 4000.0), (1850, 8200.0), (C.TOTAL_FRAMES, 4000.0)),
     )
     lights["shaft_vent_fill"] = _point(
-        "Light_Shaft_Vent_FireFill", (0.0, -0.65, -2.40), (1.0, 0.34, 0.022), 1.45,
-        ((1, 0.0), (f_bnc - 1, 0.0), (f_bnc + 22, 2800.0), (1850, 5500.0), (C.TOTAL_FRAMES, 2600.0)),
+        "Light_Shaft_Vent_FireFill", (0.0, -0.65, -2.40), (1.0, 0.36, 0.025), 1.45,
+        ((1, 0.0), (f_bnc - 1, 0.0), (f_bnc + 22, 3600.0), (1850, 6800.0), (C.TOTAL_FRAMES, 3200.0)),
     )
     lights["roof_vent_sky_fill"] = _point(
-        "Light_Roof_Vent_SkyFill", (0.0, -1.40, 2.25), (1.0, 0.38, 0.032), 1.35,
-        ((1, 0.0), (f_bnc + 12, 0.0), (1850, 4000.0), (C.TOTAL_FRAMES, 1800.0)),
+        "Light_Roof_Vent_SkyFill", (0.0, -1.40, 2.25), (1.0, 0.40, 0.035), 1.35,
+        ((1, 0.0), (f_bnc + 12, 0.0), (1850, 5000.0), (C.TOTAL_FRAMES, 2200.0)),
     )
     return lights
 
@@ -240,44 +240,46 @@ def _make_light(col: Any, name: str, ltype: str, loc: tuple[float, float, float]
 
 
 def build_lighting(col: Any, gbu_root: Any = None) -> dict[str, Any]:
-    """Desert sun + balanced cutaway fills + hero-linked grazing rim lights + f=740 tail/breach separation fills."""
+    """Bright desert sun + sunlit GBU-28 key/fill/glossy rims + clearly illuminated bunker cutaway & rebar floors."""
     specs = (
-        ("sun", "Light_Desert_Sun", "SUN", (0.0, 0.0, 20.0), (0.38, 0.64, 19.34), 5.4, (1.0, 0.94, 0.84), 1.0, True, 108.0),
-        ("surface_fill", "Light_Surface_Fill", "AREA", (-4.5, -9.5, 6.2), (0.0, 0.0, 0.5), 140.0, (0.94, 0.96, 1.0), 4.0, False, 118.0),
-        ("cutaway_fill", "Light_Cutaway_StrataFill", "AREA", (-1.5, -11.5, -3.5), (0.0, 0.2, -3.5), 310.0, (0.88, 0.92, 0.98), 10.0, False, 136.0),
-        ("geo_fill_mid", "Light_GeoCutaway_MidFill", "AREA", (-1.2, -16.5, -12.0), (0.0, 0.8, -12.0), 3600.0, (0.82, 0.87, 0.94), 16.0, False, 140.0),
-        ("geo_fill_deep", "Light_GeoCutaway_DeepFill", "AREA", (1.2, -18.5, -23.5), (0.0, 0.8, -23.5), 6800.0, (0.84, 0.86, 0.92), 20.0, False, 146.0),
-        ("geo_flank_l", "Light_GeoBedrock_FlankL", "AREA", (-12.5, -14.5, -14.5), (-10.5, 0.2, -14.5), 4400.0, (0.86, 0.88, 0.92), 14.0, False, 138.0),
-        ("geo_flank_r", "Light_GeoBedrock_FlankR", "AREA", (12.5, -14.5, -14.5), (10.5, 0.2, -14.5), 4400.0, (0.86, 0.88, 0.92), 14.0, False, 138.0),
-        ("f1_wall_wash", "Light_F1_RearWallWash", "AREA", (0.0, 0.65, -7.25), (0.0, 4.5, -7.75), 340.0, (0.90, 0.93, 0.98), 4.6, False, 130.0),
-        ("f2_wall_wash", "Light_F2_RearWallWash", "AREA", (0.0, 0.65, -11.25), (0.0, 4.5, -11.75), 360.0, (0.90, 0.93, 0.98), 4.6, False, 130.0),
-        ("f3_wall_wash", "Light_F3_RearWallWash", "AREA", (0.0, 0.65, -15.65), (0.0, 4.5, -16.55), 500.0, (0.86, 0.92, 1.0), 5.6, False, 130.0),
-        ("f3_console_cool", "Light_F3_ServerTelemetry", "AREA", (0.0, 2.40, -16.8), (0.0, 0.5, -16.4), 130.0, (0.48, 0.82, 1.0), 2.20, False, 118.0),
+        ("sun", "Light_Desert_Sun", "SUN", (0.0, 0.0, 20.0), (0.38, 0.64, 19.34), 6.8, (1.0, 0.95, 0.86), 1.0, True, 108.0),
+        ("surface_fill", "Light_Surface_Fill", "AREA", (-4.5, -9.5, 6.2), (0.0, 0.0, 0.5), 480.0, (0.86, 0.93, 1.0), 4.5, False, 124.0),
+        ("cutaway_fill", "Light_Cutaway_StrataFill", "AREA", (-1.5, -11.5, -3.5), (0.0, 0.2, -3.5), 1450.0, (0.90, 0.94, 1.0), 10.5, False, 138.0),
+        ("geo_fill_mid", "Light_GeoCutaway_MidFill", "AREA", (-1.2, -16.5, -12.0), (0.0, 0.8, -12.0), 5800.0, (0.86, 0.90, 0.96), 16.5, False, 142.0),
+        ("geo_fill_deep", "Light_GeoCutaway_DeepFill", "AREA", (1.2, -18.5, -23.5), (0.0, 0.8, -23.5), 9200.0, (0.88, 0.90, 0.96), 20.5, False, 148.0),
+        ("geo_flank_l", "Light_GeoBedrock_FlankL", "AREA", (-12.5, -14.5, -14.5), (-10.5, 0.2, -14.5), 6400.0, (0.88, 0.90, 0.94), 14.5, False, 140.0),
+        ("geo_flank_r", "Light_GeoBedrock_FlankR", "AREA", (12.5, -14.5, -14.5), (10.5, 0.2, -14.5), 6400.0, (0.88, 0.90, 0.94), 14.5, False, 140.0),
+        ("f1_wall_wash", "Light_F1_RearWallWash", "AREA", (0.0, 0.65, -7.25), (0.0, 4.5, -7.75), 620.0, (0.92, 0.95, 1.0), 4.8, False, 134.0),
+        ("f2_wall_wash", "Light_F2_RearWallWash", "AREA", (0.0, 0.65, -11.25), (0.0, 4.5, -11.75), 660.0, (0.92, 0.95, 1.0), 4.8, False, 134.0),
+        ("f3_wall_wash", "Light_F3_RearWallWash", "AREA", (0.0, 0.65, -15.65), (0.0, 4.5, -16.55), 880.0, (0.88, 0.94, 1.0), 5.8, False, 134.0),
+        ("f3_console_cool", "Light_F3_ServerTelemetry", "AREA", (0.0, 2.40, -16.8), (0.0, 0.5, -16.4), 260.0, (0.50, 0.84, 1.0), 2.40, False, 122.0),
     ) + tuple(
-        (f"f{fi}_tungsten_{sd.lower()}", f"Light_F{fi}_Tungsten_{sd}", "AREA", (sx, ly, lz), (sx, ly + 0.35, tz), en, (1.0, 0.77, 0.46), sz, True, 122.0)
-        for fi, ly, lz, tz, en, sz in ((1, 1.92, -6.92, -9.1, 250.0, 1.15), (2, 1.90, -10.92, -13.1, 270.0, 1.15), (3, 2.10, -14.95, -18.5, 340.0, 1.45))
+        (f"f{fi}_tungsten_{sd.lower()}", f"Light_F{fi}_Tungsten_{sd}", "AREA", (sx, ly, lz), (sx, ly + 0.35, tz), en, (1.0, 0.80, 0.52), sz, True, 126.0)
+        for fi, ly, lz, tz, en, sz in ((1, 1.92, -6.92, -9.1, 420.0, 1.20), (2, 1.90, -10.92, -13.1, 460.0, 1.20), (3, 2.10, -14.95, -18.5, 580.0, 1.50))
         for sd, sx in (("L", -2.25), ("R", 2.25))
     )
     lights = {k: _make_light(col, nm, lt, loc, tgt, en, rgb, size=sz, visible_glossy=vg, spread_deg=sp) for k, nm, lt, loc, tgt, en, rgb, sz, vg, sp in specs}
     rim_specs = (
-        ("gbu_spec_rim", "Light_GBU_SpecAccent", (2.35, 0.01, 2.15), (-0.10, -0.18, 1.55), 58.0, (1.0, 0.95, 0.88), 1.05, 52.0),
-        ("gbu_spec_rim_l", "Light_GBU_SpecRim_L", (-2.35, 0.01, 1.25), (0.10, -0.18, 1.45), 62.0, (0.84, 0.92, 1.0), 0.95, 52.0),
-        ("gbu_tail_rim_r", "Light_GBU_TailFin_RimR", (2.05, 0.01, 3.55), (-0.08, -0.18, 3.38), 54.0, (1.0, 0.96, 0.90), 0.65, 44.0),
-        ("gbu_tail_rim_l", "Light_GBU_TailFin_RimL", (-2.05, 0.01, 3.45), (0.08, -0.18, 3.40), 48.0, (0.82, 0.92, 1.0), 0.65, 44.0),
-        ("gbu_bore_fill", "Light_GBU_BoreShadowFill", (0.0, -3.10, 2.65), (0.0, -0.05, 2.65), 12.0, (0.88, 0.90, 0.94), 2.40, 100.0),
+        ("gbu_front_key", "Light_GBU_SunlitKey", (-1.65, -2.60, 2.25), (0.0, 0.0, 1.75), 260.0, (1.0, 0.96, 0.90), 2.20, 96.0, True),
+        ("gbu_sky_fill", "Light_GBU_SkyFill", (2.10, -2.80, 1.60), (0.0, 0.0, 1.80), 165.0, (0.82, 0.91, 1.0), 2.60, 112.0, False),
+        ("gbu_nose_key", "Light_GBU_NoseBrushKey", (0.95, -1.85, 0.55), (0.0, 0.0, 0.45), 135.0, (1.0, 0.96, 0.90), 0.85, 68.0, True),
+        ("gbu_spec_rim", "Light_GBU_SpecAccent", (2.15, -0.35, 2.15), (-0.08, -0.10, 1.55), 185.0, (1.0, 0.95, 0.86), 1.15, 60.0, True),
+        ("gbu_spec_rim_l", "Light_GBU_SpecRim_L", (-2.15, -0.35, 1.35), (0.08, -0.10, 1.50), 175.0, (0.80, 0.91, 1.0), 1.10, 60.0, True),
+        ("gbu_tail_rim_r", "Light_GBU_TailFin_RimR", (1.95, -0.25, 3.55), (-0.06, -0.12, 3.38), 145.0, (1.0, 0.96, 0.90), 0.72, 52.0, True),
+        ("gbu_tail_rim_l", "Light_GBU_TailFin_RimL", (-1.95, -0.25, 3.45), (0.06, -0.12, 3.40), 135.0, (0.82, 0.92, 1.0), 0.72, 52.0, True),
     )
     f_det = int(C.EV["vault_detonation"])
-    for key, nm, loc, tgt, en, rgb, sz, sp in rim_specs:
-        l_obj = _make_light(col, nm, "AREA", loc, tgt, en, rgb, size=sz, visible_glossy=(key not in ("gbu_bore_fill", "gbu_spec_rim")), spread_deg=sp)
+    for key, nm, loc, tgt, en, rgb, sz, sp, vg in rim_specs:
+        l_obj = _make_light(col, nm, "AREA", loc, tgt, en, rgb, size=sz, visible_glossy=vg, spread_deg=sp)
         if gbu_root is not None: l_obj.parent = gbu_root
         for fi, e_val in ((1, 0.0), (210, 0.0), (211, en), (f_det + 2, en), (f_det + 5, 0.0)):
             l_obj.data.energy = e_val; l_obj.data.keyframe_insert("energy", frame=fi)
         lights[key] = l_obj
-    # Shot 3A ONLY (f=649..846): dedicated grazing tail-fin rim + breach-wall cavity fill (ZERO effect on 0520/0960/1360/1605!)
+    # Shot 3A ONLY (f=649..846): dedicated grazing tail-fin rim + breach-wall cavity fill
     f740_specs = (
-        ("f740_tail_rim_l", "Light_740_TailRim_L", (-0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 62.0, (0.80, 0.90, 1.0), 0.58, 62.0, True),
-        ("f740_tail_rim_r", "Light_740_TailRim_R", (0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 68.0, (1.0, 0.94, 0.86), 0.58, 62.0, True),
-        ("f740_breach_fill", "Light_740_BreachWall_Fill", (0.0, -0.68, 3.30), (0.0, 0.44, 3.24), 44.0, (0.86, 0.90, 0.96), 0.92, 118.0, False),
+        ("f740_tail_rim_l", "Light_740_TailRim_L", (-0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 115.0, (0.82, 0.92, 1.0), 0.62, 66.0, True),
+        ("f740_tail_rim_r", "Light_740_TailRim_R", (0.82, -0.34, 3.72), (0.0, 0.04, 3.62), 125.0, (1.0, 0.95, 0.88), 0.62, 66.0, True),
+        ("f740_breach_fill", "Light_740_BreachWall_Fill", (0.0, -0.68, 3.30), (0.0, 0.44, 3.24), 95.0, (0.88, 0.92, 0.98), 0.96, 120.0, False),
     )
     for key, nm, loc, tgt, en, rgb, sz, sp, vg in f740_specs:
         l_obj = _make_light(col, nm, "AREA", loc, tgt, 0.0, rgb, size=sz, visible_glossy=vg, spread_deg=sp)
@@ -285,12 +287,24 @@ def build_lighting(col: Any, gbu_root: Any = None) -> dict[str, Any]:
         for fi, e_val in ((1, 0.0), (648, 0.0), (654, en), (840, en), (847, 0.0)):
             l_obj.data.energy = e_val; l_obj.data.keyframe_insert("energy", frame=fi)
         lights[key] = l_obj
+    fa, f_cl = int(C.EV["fuze_amber_arm"]), int(C.EV["bgm_silence_start"]) - 3
+    ld_ht = bpy.data.lights.new("Light_HTVSF_Telemetry_Glow", type="POINT")
+    ld_ht.shadow_soft_size = 0.08
+    ht_l = bpy.data.objects.new("Light_HTVSF_Telemetry_Glow", ld_ht)
+    ht_l.location = Vector((0.0, -0.14, float(C.TAIL_FUZE_LOCAL_Z)))
+    if gbu_root is not None: ht_l.parent = gbu_root
+    col.objects.link(ht_l)
+    for fi, en in ((1, 0.0), (289, 0.0), (318, 4.5), (654, 10.0), (740, 14.0), (fa, 22.0), (1605, 28.0), (f_cl, 0.0)):
+        ld_ht.energy = en; ld_ht.keyframe_insert("energy", frame=fi)
+    for fi, rgb in ((1, (0.08, 1.0, 0.36)), (fa - 6, (0.08, 1.0, 0.36)), (fa + 2, (1.0, 0.46, 0.04)), (f_cl, (1.0, 0.46, 0.04))):
+        ld_ht.color = rgb; ld_ht.keyframe_insert("color", frame=fi)
+    lights["htvsf_telemetry_glow"] = ht_l
     lights.update(add_blast_fill_lights(col))
     return lights
 
 
 def link_hero_lights_to_gbu28(lights: dict[str, Any], hero_info: dict[str, Any], env_info: dict[str, Any] | None = None) -> None:
-    """Restrict hero accents to GBU-28 & Shot 3A tail/breach fills strictly to GBU-28 + upper breach wall (0% 0960 spill!)."""
+    """Restrict hero accents strictly to GBU-28 & Shot 3A tail/breach fills to GBU-28 + upper breach wall."""
     gbu_root = hero_info.get("gbu_root")
     if gbu_root is None:
         return
@@ -309,7 +323,7 @@ def link_hero_lights_to_gbu28(lights: dict[str, Any], hero_info: dict[str, Any],
         for obj in breach_objs:
             if obj is not None and obj.type == "MESH" and obj.name not in ll_740.objects:
                 ll_740.objects.link(obj)
-    for key in ("gbu_spec_rim", "gbu_spec_rim_l", "gbu_tail_rim_r", "gbu_tail_rim_l", "gbu_bore_fill"):
+    for key in ("gbu_front_key", "gbu_sky_fill", "gbu_nose_key", "gbu_spec_rim", "gbu_spec_rim_l", "gbu_tail_rim_r", "gbu_tail_rim_l", "htvsf_telemetry_glow"):
         l_obj = lights.get(key)
         if l_obj is not None and hasattr(l_obj, "light_linking"): l_obj.light_linking.receiver_collection = ll_col
     for key in ("f740_tail_rim_l", "f740_tail_rim_r", "f740_breach_fill"):

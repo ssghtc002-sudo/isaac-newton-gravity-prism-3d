@@ -5,9 +5,9 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "how-navy-railgun-works"
-AUDIO_VERSION = "v1_navy_railgun_32s"
+AUDIO_VERSION = "v2_navy_railgun_30_5s"
 FPS = 60
-TOTAL_FRAMES = 1920
+TOTAL_FRAMES = 1830
 DURATION_S = TOTAL_FRAMES / FPS
 RES_X, RES_Y = 1080, 1920
 
@@ -52,12 +52,12 @@ PROJECTILE_MASS_KG = 10.4      # Solid tungsten-alloy penetrator + conductive al
 BRAND_MARK = "EMRG // GOYAL S MO"
 BRAND_LOCAL_OFFSET: tuple[float, float, float] = (1.85, -0.425, 2.10)
 
-# 4 Cinematic Beats (60 fps, 1920 frames = 32.00 s)
+# 4 Cinematic Beats (60 fps, 1830 frames = 30.50 s — crisp supersonic impact finale, ZERO dead tail)
 BEATS: dict[str, tuple[int, int]] = {
     "B1_RAILGUN_SHROUD_HOOK": (1, 252),
     "B2_CAPACITOR_CURRENT_LOOP": (253, 914),
     "B3_MAGNETIC_LORENTZ_LAUNCH": (915, 1332),
-    "B4_MACH7_PLASMA_ARMOR_PAYOFF": (1333, 1920),
+    "B4_MACH7_PLASMA_ARMOR_PAYOFF": (1333, 1830),
 }
 
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
@@ -68,11 +68,11 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("2c_return_rail_closed_circuit", 665, 914),
     ("3a_cyan_violet_magnetic_rings", 915, 1122),
     ("3b_lorentz_force_2500ms_launch", 1123, 1332),
-    ("4a_mach7_plasma_muzzle_exit", 1333, 1612),
-    ("4b_triple_steel_armor_punch", 1613, 1920),
+    ("4a_mach7_plasma_muzzle_exit", 1333, 1746),
+    ("4b_triple_steel_armor_punch", 1747, 1830),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (126, 252, 474, 664, 914, 1122, 1332, 1612)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (126, 252, 474, 664, 914, 1122, 1332, 1746)
 
 # Frame-Accurate Event Dictionary (Locked +/- 0f to verified voice_manifest.json word boundaries)
 EV: dict[str, int] = {
@@ -90,12 +90,12 @@ EV: dict[str, int] = {
     "cutaway_close": 1326,         # Post-"barrel" (f=1319) -> titanium shroud seals 100% before exterior blast
     "mach7_plasma_crack": 1338,    # "Screaming" (f=1338..1365) -> Mach-7 incandescent railgun muzzle plasma crack
     "plasma_flash_peak": 1541,     # "flash" (f=1541..1562) -> vaporized copper/air plasma plume & shock cone
-    "armor_plate1_punch": 1669,    # "punches" (f=1669..1692) -> solid tungsten dart breaches Steel Plate 1
-    "armor_plate2_punch": 1705,    # "clean" (f=1693..1713) -> breaches Steel Plate 2 in white-hot spall sparks
-    "armor_plate3_punch": 1740,    # "steel armor" (f=1724..1766) -> punches cleanly out Steel Plate 3!
+    "armor_plate1_punch": 1788,    # "away" (29.80s) -> Mach-7 tungsten dart slams through Steel Plate A-1!
+    "armor_plate2_punch": 1794,    # +100ms (29.90s) -> blistering supersonic breach through Steel Plate A-2!
+    "armor_plate3_punch": 1800,    # 30.00s exact VO finish -> blinding molten shockwave punch out Steel Plate A-3!
 }
 
-# Exact Director-Approved Verbatim Script (94 words, 32.00 s, en-US-BrianNeural, uniform rate=+8%, atempo=1.000)
+# Exact Director-Approved Verbatim Script (94 words, 30.50 s, en-US-BrianNeural, uniform rate=+8%, atempo=1.000)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {"id": "s1_mach7_hook", "start_s": 0.06, "max_end_s": 4.22, "rate": "+8%",
      "text": "A Navy railgun launches solid metal past Mach seven with zero gunpowder."},
@@ -122,7 +122,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
 }
 
 # 9 QA Hero Frames covering all 4 beats & every subshot (1A, 1B, 2A, 2B, 2C, 3A, 3B, 4A, 4B)
-QA_HERO_FRAMES: tuple[int, ...] = (54, 186, 354, 540, 792, 1020, 1266, 1380, 1734)
+QA_HERO_FRAMES: tuple[int, ...] = (54, 186, 354, 540, 792, 1020, 1266, 1380, 1800)
 
 
 def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
@@ -173,32 +173,36 @@ def projectile_kinematics(f: float) -> dict[str, float]:
         u = clamp((f - f_lnc) / max(1.0, f_exit - f_lnc), 0.0, 1.0)
         x = lerp(ARMATURE_START_X, BARREL_MUZZLE_X, u ** 1.65)
         return {"dart_x": x, "sled_x": x - 0.14, "mach": 7.3 * (u ** 1.25), "sabot_sep_m": 0.0, "plasma": smoothstep(0.68, 1.0, u)}
-    # Punch cleanly through Plates 1 & 2 and burst unmistakably 0.58m past Plate 3's exit plume by f=1734!
-    x_p1 = TARGET_PLATE_XS[0] - 0.050 - DART_NOSE_OFFSET + 0.30  # 32.98m @ f=1669
-    x_p2 = TARGET_PLATE_XS[1] - 0.050 - DART_NOSE_OFFSET + 0.65  # 34.03m @ f=1705
-    x_p3 = TARGET_PLATE_XS[2] + 0.75                             # 35.55m @ f=1740 (dart_x=35.29m, nose=35.96m @ f=1734!)
-    if f <= f_p1:
-        u_bay = clamp((f - f_exit) / max(1.0, f_p1 - f_exit), 0.0, 1.0)
-        x = lerp(BARREL_MUZZLE_X, x_p1, u_bay ** 1.18)  # f=1380 -> 7.28m (tight telephoto muzzle+sabot+dart frame!)
+    # Blistering supersonic 3-plate punch right at VO end: bursts 0.59m past Plate A-3 plume by f=1800!
+    f_tele_end = f_exit + 72.0  # f=1410 -> preserves locked 70mm telephoto framing at f=1380 (dart_x=7.25m)!
+    x_tele_end = 9.00
+    x_p1 = TARGET_PLATE_XS[0] - 0.050 - DART_NOSE_OFFSET + 0.30  # 32.98m @ f=1788
+    x_p2 = TARGET_PLATE_XS[1] - 0.050 - DART_NOSE_OFFSET + 0.65  # 34.03m @ f=1794
+    x_p3 = TARGET_PLATE_XS[2] + 0.50                             # 35.30m @ f=1800 (nose=35.97m -> +0.59m past plume3!)
+    if f <= f_tele_end:
+        x = lerp(BARREL_MUZZLE_X, x_tele_end, clamp((f - f_exit) / max(1.0, f_tele_end - f_exit), 0.0, 1.0))
+    elif f <= f_p1:
+        u_bay = clamp((f - f_tele_end) / max(1.0, f_p1 - f_tele_end), 0.0, 1.0)
+        x = lerp(x_tele_end, x_p1, u_bay ** 1.55)
     elif f <= f_p2:
         x = lerp(x_p1, x_p2, clamp((f - f_p1) / max(1.0, f_p2 - f_p1), 0.0, 1.0))
     elif f <= f_p3:
         x = lerp(x_p2, x_p3, clamp((f - f_p2) / max(1.0, f_p3 - f_p2), 0.0, 1.0))
     else:
-        x = lerp(x_p3, 37.60, clamp((f - f_p3) / max(1.0, float(TOTAL_FRAMES) - f_p3), 0.0, 1.0))
+        x = lerp(x_p3, 41.20, clamp((f - f_p3) / max(1.0, float(TOTAL_FRAMES) - f_p3), 0.0, 1.0))
     sabot_sep = 0.46 * smoothstep(f_exit + 3.0, f_exit + 50.0, f)
     plume = smoothstep(f_exit - 2.0, f_exit + 10.0, f) * (1.0 - smoothstep(f_exit + 65.0, f_exit + 180.0, f))
-    mach = 7.3 - 1.1 * smoothstep(f_p1, f_p3 + 20.0, f)
+    mach = 7.3 - 0.8 * smoothstep(f_p1, f_p3 + 12.0, f)
     return {"dart_x": x, "sled_x": min(BARREL_MUZZLE_X + 1.8, x - 0.14 - 0.8 * sabot_sep), "mach": mach, "sabot_sep_m": sabot_sep, "plasma": plume}
 
 
 def armor_penetration_state(f: float) -> dict[str, float]:
-    """Progressive hole-punch & white-hot spark burst across all 3 stacked RHA steel armor plates."""
+    """Blistering supersonic hole-punch & white-hot spark burst across all 3 stacked RHA steel armor plates."""
     out: dict[str, float] = {}
     for idx, key in enumerate(("armor_plate1_punch", "armor_plate2_punch", "armor_plate3_punch"), start=1):
         fp = float(EV[key])
-        out[f"plate{idx}_breach"] = smoothstep(fp - 2.0, fp + 6.0, f)
-        out[f"plate{idx}_sparks"] = smoothstep(fp - 1.0, fp + 4.0, f) * (1.0 - smoothstep(fp + 18.0, fp + 95.0, f))
+        out[f"plate{idx}_breach"] = smoothstep(fp - 2.0, fp + 4.0, f)
+        out[f"plate{idx}_sparks"] = smoothstep(fp - 1.0, fp + 2.0, f) * (1.0 - smoothstep(fp + 18.0, fp + 52.0, f))
     return out
 
 # Authoritative 9:16 camera poses & hero focus AABBs live in `cinema_camera.py` (single SSOT).

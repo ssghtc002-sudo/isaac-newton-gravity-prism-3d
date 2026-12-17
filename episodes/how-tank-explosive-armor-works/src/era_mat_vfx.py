@@ -293,18 +293,18 @@ def _build_shock_ring_optical(vfx_root: Any) -> bpy.types.Material:
 
 
 def _build_copper_sheared_slug(vfx_root: Any) -> bpy.types.Material:
-    """Warm AgX sheared ballistic copper slug: molten copper-amber `(1.0,0.36,0.01)` tail -> gold `(1.0,0.72,0.14)` head."""
+    """Warm AgX sheared ballistic copper slug: molten copper-amber `(1.0,0.38,0.01)` tail -> bright gold `(1.0,0.80,0.22)` head."""
     mat, nt, bsdf, _ = new_mat("Mat_ERA_Copper_ShearedSlug", principled=True)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(nt.nodes.new("ShaderNodeTexCoord").outputs["Generated"], sep.inputs["Vector"])
     turb = domain_warped_noise(nt, obj_vec(nt, vfx_root, (16.0, 16.0, 16.0)), 6.0, 0.05, 18.0, detail=5.0, rough=0.60, dist=0.9)
-    tip_t = map_range(nt, sep.outputs["X"], 0.12, 0.92, 0.0, 1.0, "SMOOTHSTEP")
-    hot = map_range(nt, math_n(nt, "MULTIPLY", tip_t, map_range(nt, turb, 0.18, 0.82, 0.65, 1.0), clamp=True), 0.05, 0.95, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(mix_n(nt, "RGBA", hot, (0.30, 0.09, 0.018, 1.0), (0.96, 0.48, 0.08, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(map_range(nt, hot, 0.0, 1.0, 0.30, 0.10), bsdf.inputs["Roughness"])
-    set_bsdf(bsdf, ((("Metallic",), 0.94), (("Specular IOR Level", "Specular"), 0.62), (("Coat Weight", "Clearcoat"), 0.04)))
+    tip_t = map_range(nt, sep.outputs["X"], 0.10, 0.90, 0.0, 1.0, "SMOOTHSTEP")
+    hot = map_range(nt, math_n(nt, "MULTIPLY", tip_t, map_range(nt, turb, 0.18, 0.82, 0.68, 1.0), clamp=True), 0.04, 0.94, 0.0, 1.0, "SMOOTHSTEP")
+    nt.links.new(mix_n(nt, "RGBA", hot, (0.36, 0.11, 0.022, 1.0), (1.0, 0.56, 0.10, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(map_range(nt, hot, 0.0, 1.0, 0.28, 0.09), bsdf.inputs["Roughness"])
+    set_bsdf(bsdf, ((("Metallic",), 0.96), (("Specular IOR Level", "Specular"), 0.68), (("Coat Weight", "Clearcoat"), 0.05)))
     add_bump(nt, turb, bsdf, 0.22, 0.0005)
-    nt.links.new(mix_n(nt, "RGBA", hot, (1.0, 0.36, 0.01, 1.0), (1.0, 0.72, 0.14, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(map_range(nt, hot, 0.0, 1.0, 3.6, 9.4, "SMOOTHSTEP"), bsdf.inputs["Emission Strength"])
+    nt.links.new(mix_n(nt, "RGBA", hot, (1.0, 0.38, 0.012, 1.0), (1.0, 0.80, 0.22, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(map_range(nt, hot, 0.0, 1.0, 4.8, 12.2, "SMOOTHSTEP"), bsdf.inputs["Emission Strength"])
     return mat
 
 

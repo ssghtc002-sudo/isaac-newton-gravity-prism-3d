@@ -290,15 +290,15 @@ def _animate_sandwich_and_materials(objs: dict[str, Any], mats: dict[str, Any]) 
     _key_val("era_brick_outer", "Aftermath_Scorch", ((1, 0.0), (998, 0.0), (1022, 0.85), (1188, 0.95), (1710, 1.00)))
     _key_val("rha_main_hull", "Aftermath_Scorch", ((1, 0.0), (998, 0.0), (1025, 0.70), (1188, 0.96), (1410, 0.98), (1525, 1.00), (1710, 1.00)))
     _key_val("era_explosive_filler", "Explosive_Glow", (
-        (1, 0.0), (688, 0.0), (725, 1.40), (780, 1.75), (825, 1.90), (890, 1.25), (950, 0.85), (f_det, 5.40), (f_det + 18, 0.0),
+        (1, 0.0), (688, 0.0), (725, 2.20), (780, 2.85), (825, 3.10), (890, 2.15), (950, 1.70), (f_det, 6.80), (f_det + 18, 0.0),
     ))
     _key_val("flyer_plate_outer", "Flyer_Pulse", ((1, 0.0), (1080, 0.0), (1188, 0.0), (1410, 0.0), (1524, 0.0)))
     _key_val("flyer_plate_sheared_edge", "Shear_Heat_Glow", (
-        (1, 0.0), (945, 0.0), (C.EV["outer_plate_pierce"] + 6, 1.4), (f_det, 3.6),
-        (C.EV["flyer_plates_launch"], 0.85), (1188, 0.55), (1410, 0.30), (1524, 0.0),
+        (1, 0.0), (945, 0.0), (C.EV["outer_plate_pierce"] + 6, 1.8), (f_det, 4.4),
+        (C.EV["flyer_plates_launch"], 1.15), (1188, 0.78), (1410, 0.45), (1524, 0.0),
     ))
-    _key_val("rha_splash", "Splash_Rim_Heat", ((269, 0.0), (318, 1.0), (C.EV["ordinary_armor_pierce"] + 8, 4.2), (360, 3.6), (420, 2.2), (478, 1.0)))
-    _key_val("rha_bore_haz", "Splash_Rim_Heat", ((269, 0.0), (322, 0.4), (360, 0.9), (440, 0.3)))
+    _key_val("rha_splash", "Splash_Rim_Heat", ((269, 0.0), (318, 1.2), (C.EV["ordinary_armor_pierce"] + 8, 4.8), (360, 4.2), (420, 2.6), (478, 1.2)))
+    _key_val("rha_bore_haz", "Splash_Rim_Heat", ((269, 0.0), (322, 0.5), (360, 1.1), (440, 0.4)))
 
 
 def build_hero_era_brick(col: Any, mats: dict[str, Any], local_roots: dict[str, Any]) -> dict[str, Any]:

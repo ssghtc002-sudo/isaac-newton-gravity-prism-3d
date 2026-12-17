@@ -263,22 +263,66 @@ def orient_curved_bridle(segs: list[Any], p0: Vector, p1: Vector, sag_vec: Vecto
             seg.keyframe_insert(prop, frame=f)
 
 
+def _add_shock_torus(bm: Any, r_maj: float, r_min: float, z_off: float, n_seg: int = 48, n_prof: int = 14) -> None:
+    """Add a sleek flattened kinetic shockwave ring (smooth 48x14 torus clearing torso/arms/risers)."""
+    rings = [
+        [bm.verts.new(((r_maj + r_min * 1.45 * math.cos(2 * math.pi * p / n_prof)) * math.cos(2 * math.pi * k / n_seg),
+                       (r_maj + r_min * 1.45 * math.cos(2 * math.pi * p / n_prof)) * math.sin(2 * math.pi * k / n_seg),
+                       z_off + r_min * 0.52 * math.sin(2 * math.pi * p / n_prof))) for p in range(n_prof)]
+        for k in range(n_seg)
+    ]
+    for k in range(n_seg):
+        nk = (k + 1) % n_seg
+        for p in range(n_prof):
+            np_i = (p + 1) % n_prof
+            bm.faces.new((rings[k][p], rings[nk][p], rings[nk][np_i], rings[k][np_i]))
+
+
 def build_aero_vfx(col: Any, mats: dict[str, Any], root: Any, canopy_root: Any) -> dict[str, Any]:
-    """Build ultra-soft peripheral freefall wind wisps strictly clear of skydiver & Cessna (ZERO 20-G PVC pipe sleeves!)."""
-    # Empty hidden placeholder so 24 individual braided Spectra strands are 100% unobstructed in 0666/0924/1134/1344!
-    stress = _vfx_mesh(col, "Hero_VFX_TwentyGStress", bmesh.new(), [mats.get("twenty_g_stress_pulse")], root, smooth=True, shadow=False)
-    stress.hide_render = stress.hide_viewport = True
+    """Build 3 concentric kinetic 20x body-weight impact shock rings around skydiver chest/shoulder harness (Beat 2A only!)."""
+    bm_sr = bmesh.new()
+    for r_maj, r_min, z_off in ((0.44, 0.017, 0.04), (0.64, 0.015, 0.00), (0.86, 0.013, -0.04)):
+        _add_shock_torus(bm_sr, r_maj, r_min, z_off, n_seg=48, n_prof=14)
+    bmesh.ops.recalc_face_normals(bm_sr, faces=list(bm_sr.faces))
+    stress = _vfx_mesh(col, "Hero_VFX_TwentyGStress", bm_sr, [mats.get("twenty_g_stress_pulse")], root, smooth=True, shadow=False)
+    stress.location, stress.rotation_euler = Vector((0.0, -0.02, 0.24)), Euler((math.radians(16.0), 0.0, 0.0), "XYZ")
 
     bm_air = bmesh.new()
-    # 8 ultra-slim feathered peripheral streaks pushed well outside skydiver & Cessna silhouettes (ZERO rigid white needles!)
-    peripheral = (
-        ( 1.55,  0.65, -1.20,  0.85, 0.4), ( 1.95,  0.20, -0.85,  1.25, 1.2),
-        (-1.65,  0.80, -1.35,  0.30, 2.0), (-1.85,  0.25, -1.40,  0.15, 2.8),
-        ( 1.45,  1.45, -1.10,  1.15, 3.6), (-1.45,  1.55, -1.25,  0.20, 4.4),
-        ( 2.25,  1.00, -0.45,  1.65, 5.2), (-2.15,  1.20, -1.15,  0.35, 6.0),
-    )
-    for rx, ry, z0, z1, ph in peripheral:
+    for rx, ry, z0, z1, ph in ((1.55, 0.65, -1.20, 0.85, 0.4), (1.95, 0.20, -0.85, 1.25, 1.2), (-1.65, 0.80, -1.35, 0.30, 2.0), (-1.85, 0.25, -1.40, 0.15, 2.8), (1.45, 1.45, -1.10, 1.15, 3.6), (-1.45, 1.55, -1.25, 0.20, 4.4), (2.25, 1.00, -0.45, 1.65, 5.2), (-2.15, 1.20, -1.15, 0.35, 6.0)):
         _add_curved_wisp(bm_air, Vector((rx, ry, z0)), Vector((rx, ry, z1)), max_r=0.0042, phase=ph, curve_amp=0.04, steps=22, segs=6, taper_pow=2.6)
     ribbons = _vfx_mesh(col, "Hero_VFX_SlipstreamRibbons", bm_air, [mats.get("slipstream_ribbon")], root, smooth=True, shadow=False)
     _ = canopy_root
     return {"ribbons": ribbons, "wisps": None, "stress_20g": stress}
+
+
+def animate_impact_and_slider_vfx(
+    parts: dict[str, Any], mats: dict[str, Any], f: int, ff: float, ts: float, st: dict[str, float], key_val_fn: Any,
+) -> None:
+    """Keyframe Beat 2A crimson-amber 20x body-weight harness/ring shock & Beat 2B-3B cool-cyan/gold slider highlight."""
+    f_warn, f_snap, sw = float(C.EV["twenty_g_shock_warn"]), float(C.EV["fabric_rip_snap"]), st["shock_warn"]
+    burst1 = math.exp(-max(0.0, ff - f_warn) / 22.0) * (1.0 if ff >= f_warn - 4.0 else 0.0)
+    burst2 = math.exp(-max(0.0, ff - f_snap) / 20.0) * (1.0 if ff >= f_snap - 4.0 else 0.0)
+    pulse = sw * (0.68 + 0.32 * math.sin(ts * 18.0) + 0.55 * max(burst1, burst2))
+
+    ring = parts.get("stress_20g")
+    if ring is not None:
+        r_exp = 0.92 + 0.16 * (0.5 - 0.5 * math.cos(ts * 12.0)) * sw + 0.22 * max(burst1, burst2) * sw
+        ring.location = Vector((0.0, -0.02, 0.24 + 0.05 * math.sin(ts * 14.0) * sw))
+        ring.scale = (r_exp, r_exp, 1.0 + 0.22 * sw)
+        ring.rotation_euler = Euler((math.radians(16.0 + 3.5 * math.sin(ts * 10.0) * sw), 0.0, ts * 1.2), "XYZ")
+        for prop in ("location", "rotation_euler", "scale"): ring.keyframe_insert(prop, frame=f)
+
+    sg, sdg = st["slider_glow"], st["slider_desc_glow"]
+    grom_str = (0.35 * sg * (1.0 - sdg) + 2.45 * sdg) * (0.85 + 0.15 * math.sin(ts * 9.0))
+    slider_rim, can_glow = 0.72 * sg + 1.05 * sdg, 0.12 * sg + 0.10 * sdg
+    for mk, nm, val in (
+        ("twenty_g_stress_pulse", "Shock_Phase", -ts * 5.5), ("twenty_g_stress_pulse", "Shock_Strength", 7.8 * pulse),
+        ("harness_chest_webbing", "Harness_Shock_Pulse_Phase", -ts * 7.2), ("harness_chest_webbing", "Harness_Shock_Pulse", 7.6 * pulse),
+        ("harness_webbing", "Harness_Shock_Pulse_Phase", -ts * 7.2), ("harness_webbing", "Harness_Shock_Pulse", 5.8 * pulse),
+        ("suspension_lines", "Line_Shock_Glow", 1.85 * pulse), ("suspension_lines", "Line_Cyan_Glow", 0.58 * sdg),
+        ("slider_ripstop_cloth", "Slider_Rim_Pulse", slider_rim),
+        ("canopy_nylon_orange", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_navy", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_white", "Canopy_Tension_Glow", can_glow),
+        ("slipstream_ribbon", "Slipstream_Phase", 0.0), ("slipstream_ribbon", "Slipstream_Opacity", 0.0), ("airflow_streamline", "Airflow_Phase", 0.0),
+        ("grommet_friction_glow", "Slider_Flow_Phase", ts * 6.0), ("grommet_friction_glow", "Grommet_Friction_Strength", grom_str),
+    ):
+        key_val_fn(mats, mk, nm, val, f)

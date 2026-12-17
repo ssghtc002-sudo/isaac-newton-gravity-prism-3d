@@ -58,15 +58,15 @@ def _pose_mpfb_frame(rig: Any, f: int, dep: dict[str, float], st: dict[str, floa
     breath = math.sin(t_s * 2.4) * 1.1
 
     arch = -1.0 * (1.0 - hang_u) * (1.0 - jolt)
-    crunch = jolt * (1.0 + 0.40 * snap_pulse)
-    sp_rx = arch * 11.0 + crunch * 15.0 + breath * 0.35 + 4.0 * seat_u
-    sp_twist = -6.0 * reach - 7.5 * throw_u - 6.0 * r_turn - 5.5 * jolt
+    crunch = jolt * (1.12 + 0.52 * snap_pulse)
+    sp_rx = arch * 11.0 + crunch * 17.5 + breath * 0.35 + 4.0 * seat_u
+    sp_twist = -6.0 * reach - 7.5 * throw_u - 6.0 * r_turn - 6.5 * jolt
     mc.set_bone_char_rot(rig, "spine05", sp_rx * 0.65, 0.0, sp_twist * 0.55, frame=f)
-    mc.set_bone_char_rot(rig, "spine03", sp_rx * 0.85, -4.0 * reach - 4.0 * throw_u - 3.5 * jolt, sp_twist * 0.75, frame=f)
+    mc.set_bone_char_rot(rig, "spine03", sp_rx * 0.85, -4.0 * reach - 4.0 * throw_u - 4.2 * jolt, sp_twist * 0.75, frame=f)
     mc.set_bone_char_rot(rig, "spine02", sp_rx * 0.65, 0.0, 0.0, frame=f)
-    # 0666 visceral 20-G whiplash: head tucked/jarred down into chest harness absorbing opening shock!
-    neck_rx = C.lerp(-18.0, -4.0, hang_u) - 14.0 * look_up + 22.0 * crunch - 4.0 * throw_u
-    head_rx = C.lerp(-16.0, -3.0, hang_u) - 16.0 * look_up + 18.0 * crunch - 5.0 * throw_u
+    # 0666 visceral 20x body-weight whiplash: head tucked/jarred down into chest harness absorbing opening shock!
+    neck_rx = C.lerp(-18.0, -4.0, hang_u) - 14.0 * look_up + 24.0 * crunch - 4.0 * throw_u
+    head_rx = C.lerp(-16.0, -3.0, hang_u) - 16.0 * look_up + 20.0 * crunch - 5.0 * throw_u
     head_rz = -9.0 * reach - 14.0 * throw_u - 12.0 * r_turn - 6.0 * jolt + 4.0 * math.sin(t_s * 1.1) * pu
     mc.set_bone_char_rot(rig, "neck01", neck_rx, 0.0, head_rz * 0.4, frame=f)
     mc.set_bone_char_rot(rig, "head", head_rx, 0.0, head_rz * 0.6, frame=f)
@@ -76,8 +76,8 @@ def _pose_mpfb_frame(rig: Any, f: int, dep: dict[str, float], st: dict[str, floa
     l_ua_thr, l_la_thr = (-34.0 + flutter, -50.0, -8.0), (-38.0, 0.0, 0.0)
     l_ua_b1 = tuple(C.lerp(l_ua_ff[i], l_ua_thr[i], throw_u) for i in range(3))
     l_la_b1 = tuple(C.lerp(l_la_ff[i], l_la_thr[i], throw_u) for i in range(3))
-    # Visceral 20-G recoil in 0666: BOTH arms pulled/braced hard onto chest harness straps & risers (NO awkward shrug!)
-    l_ua_jolt, l_la_jolt = (-72.0 + 6.0 * snap_pulse, -18.0, -14.0), (-84.0, 6.0, 22.0)
+    # Visceral 20x recoil in 0666: BOTH arms yanked/braced hard onto chest harness straps & risers (shoulder jerk!)
+    l_ua_jolt, l_la_jolt = (-76.0 + 9.0 * snap_pulse, -16.0, -15.0), (-86.0, 6.0, 22.0)
     l_ua_hang, l_la_hang = (-96.0, -24.0, -8.0), (-42.0, -6.0, 4.0)
     l_ua_tog, l_la_tog = (-74.0, -24.0, -10.0), (-56.0, -6.0, 4.0)
     l_ua_mid = tuple(C.lerp(C.lerp(l_ua_b1[i], l_ua_jolt[i], jolt), l_ua_hang[i], hang_u) for i in range(3))
@@ -92,7 +92,7 @@ def _pose_mpfb_frame(rig: Any, f: int, dep: dict[str, float], st: dict[str, floa
     r_la_r = tuple(C.lerp(r_la_ff[i], r_la_rip[i], reach) for i in range(3))
     r_ua_b1 = tuple(C.lerp(r_ua_r[i], r_ua_thr[i], throw_u) for i in range(3))
     r_la_b1 = tuple(C.lerp(r_la_r[i], r_la_thr[i], throw_u) for i in range(3))
-    r_ua_jolt, r_la_jolt = (-66.0 - 6.0 * snap_pulse, 20.0, 14.0), (-78.0, -6.0, -22.0)
+    r_ua_jolt, r_la_jolt = (-70.0 - 9.0 * snap_pulse, 18.0, 15.0), (-80.0, -6.0, -22.0)
     r_ua_hang, r_la_hang = (-96.0, 24.0, 8.0), (-42.0, 6.0, -4.0)
     r_ua_tog = (C.lerp(-70.0, -36.0, r_turn), 24.0, 10.0)
     r_la_tog = (C.lerp(-60.0, -84.0, r_turn), 6.0, -4.0)
@@ -108,7 +108,7 @@ def _pose_mpfb_frame(rig: Any, f: int, dep: dict[str, float], st: dict[str, floa
         mc.apply_hand_gesture(rig, "L", "present", frame=f)
         mc.apply_hand_gesture(rig, "R", "present" if throw_u > 0.35 else ("relaxed" if reach > 0.35 else "present"), frame=f)
 
-    # Legs: boxman arch -> trailing swept legs lagging under violent 20-G upward deceleration (0666) -> hanging -> seated glide
+    # Legs: boxman arch -> trailing swept legs lagging under violent 20x upward deceleration (0666) -> hanging -> seated glide
     for su, sgn in (("L", 1.0), ("R", -1.0)):
         leg_flt = 2.0 * math.sin(t_s * 8.2 + sgn) * (1.0 - 0.85 * hang_u)
         asym_j = (14.0 if su == "L" else 24.0) * jolt
@@ -144,7 +144,7 @@ def _animate_skydiver(parts: dict[str, Any], local_roots: dict[str, Any] | None 
         (1556, 1640),
     )
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=10, dense_windows=dense)
-    f_bag, f_warn = float(C.EV["main_bag_yank"]), float(C.EV["twenty_g_shock_warn"])
+    f_bag, f_warn, f_snap = float(C.EV["main_bag_yank"]), float(C.EV["twenty_g_shock_warn"]), float(C.EV["fabric_rip_snap"])
     ik_prev: dict[str, Any] = {}
 
     for f in kfs:
@@ -152,18 +152,21 @@ def _animate_skydiver(parts: dict[str, Any], local_roots: dict[str, Any] | None 
         dep, st, bank = C.freefall_and_deployment_state(ff), C.slider_and_canopy_state(ff), C.glide_bank_state(ff)
         pu, sp, seat_u = C.clamp(st["skydiver_pitch_deg"] / 82.0, 0.0, 1.0), st["line_spread"], st["slider_seat_u"]
         jolt_u = C.smoothstep(565.0, 625.0, ff) * (1.0 - C.smoothstep(795.0, 880.0, ff))
-        yank_z = 0.11 * math.exp(-max(0.0, ff - f_warn) / 16.0) * math.sin(max(0.0, ff - f_warn) * 0.48) * (1.0 if ff >= f_warn else 0.0) * jolt_u
+        yank_z = (
+            0.13 * math.exp(-max(0.0, ff - f_warn) / 16.0) * math.sin(max(0.0, ff - f_warn) * 0.50) * (1.0 if ff >= f_warn else 0.0)
+            + 0.10 * math.exp(-max(0.0, ff - f_snap) / 14.0) * math.sin(max(0.0, ff - f_snap) * 0.56) * (1.0 if ff >= f_snap else 0.0)
+        ) * jolt_u
         buf = (1.0 - 0.85 * pu) * 0.010
 
         root.rotation_euler = Euler((0.0, math.radians(bank["bank_roll_deg"]), math.radians(bank["bank_yaw_deg"])), "XYZ")
         root.keyframe_insert("rotation_euler", frame=f)
 
         upright_u = C.smoothstep(560.0, 635.0, ff) * 0.94 + C.smoothstep(1001.0, 1480.0, ff) * 0.06
-        rx_deg = C.lerp(84.0, 5.0, C.clamp(upright_u, 0.0, 1.0)) - 3.0 * jolt_u * (1.0 - pu)
+        rx_deg = C.lerp(84.0, 5.0, C.clamp(upright_u, 0.0, 1.0)) - 3.6 * jolt_u * (1.0 - pu)
         ry_deg = 2.8 * math.sin(t_s * 2.6) * (1.0 - 0.7 * pu)
         rz_deg = C.lerp(56.0, -10.0, C.smoothstep(296.0, 650.0, ff) * 0.85 + C.smoothstep(650.0, 1460.0, ff) * 0.15)
         z_base = C.lerp(-0.04, -0.22, C.clamp(upright_u, 0.0, 1.0))
-        pivot.location = Vector((buf * math.sin(t_s * 7.2), buf * math.cos(t_s * 5.8), z_base - 0.05 * jolt_u + yank_z + 0.014 * math.sin(t_s * 3.1)))
+        pivot.location = Vector((buf * math.sin(t_s * 7.2), buf * math.cos(t_s * 5.8), z_base - 0.04 * jolt_u + yank_z + 0.014 * math.sin(t_s * 3.1)))
         pivot.rotation_euler = Euler((math.radians(rx_deg), math.radians(ry_deg), math.radians(rz_deg)), "XYZ")
         pivot.keyframe_insert("location", frame=f); pivot.keyframe_insert("rotation_euler", frame=f)
 

@@ -49,7 +49,7 @@ def _setup_world() -> Any:
     for hdri_id in (primary, "kloppenheim_06_puresky"):
         for res in ("4k", "2k"):
             try:
-                return cc0.apply_hdri_world(hdri_id, res=res, strength=1.15, rot_z_deg=210.0)
+                return cc0.apply_hdri_world(hdri_id, res=res, strength=1.55, rot_z_deg=210.0)
             except Exception:  # noqa: BLE001
                 continue
     world = bpy.context.scene.world or bpy.data.worlds.new("Bunker_Desert_Fallback")

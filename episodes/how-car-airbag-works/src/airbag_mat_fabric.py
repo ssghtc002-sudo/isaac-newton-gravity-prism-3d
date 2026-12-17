@@ -191,6 +191,6 @@ def build_fabric_mats() -> dict[str, bpy.types.Material]:
         "seatbelt_webbing": build_seatbelt(), "seatbelt_buckle": build_buckle_steel(), "dummy_vinyl_skin": build_dummy_vinyl(),
         "dummy_joint_amber": build_dummy_joint_steel(), "dummy_fiducial_target": build_dummy_fiducial(),
         "sedan_windshield_glass": build_windshield_glass(),
-        "sedan_body_paint": build_car_paint("Mat_Sedan_Body_Paint", (0.016, 0.042, 0.098, 1.0), 3.0, 0.78, 1.0, 0.0),
-        "sedan_bumper_paint": build_car_paint("Mat_Sedan_Bumper_Paint", (0.016, 0.042, 0.098, 1.0), 3.0, 0.74, 0.95, 0.0, barrier_scuff=True),
+        "sedan_body_paint": build_car_paint("Mat_Sedan_Body_Paint", (0.34, 0.014, 0.012, 1.0), 3.0, 0.78, 1.0, 0.0),
+        "sedan_bumper_paint": build_car_paint("Mat_Sedan_Bumper_Paint", (0.34, 0.014, 0.012, 1.0), 3.0, 0.74, 0.95, 0.0, barrier_scuff=True),
     }

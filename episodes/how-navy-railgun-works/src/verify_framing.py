@@ -80,7 +80,8 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
 def _verify_physics_invariants() -> list[str]:
     errs: list[str] = []
     # 1. Cutaway MUST be 100% sealed on Beat 1A and before Beat 4 exterior muzzle blast
-    for f_chk in (1, 54, C.EV["cutaway_close"], C.EV["mach7_plasma_crack"], 1734):
+    f_p3 = int(C.EV["armor_plate3_punch"])
+    for f_chk in (1, 54, C.EV["cutaway_close"], C.EV["mach7_plasma_crack"], f_p3):
         cv = C.cutaway_state(float(f_chk))
         if cv > 1e-4:
             errs.append(f"cutaway={cv:.3f} != 0 at sealed frame f={f_chk}")
@@ -97,7 +98,7 @@ def _verify_physics_invariants() -> list[str]:
     pk_ex = C.projectile_kinematics(float(C.EV["mach7_plasma_crack"]))
     if pk_ex["mach"] < 7.0 or abs(pk_ex["dart_x"] - C.BARREL_MUZZLE_X) > 0.05:
         errs.append(f"Mach-7 muzzle exit invalid: {pk_ex}")
-    ap_end = C.armor_penetration_state(float(C.EV["armor_plate3_punch"] + 8))
+    ap_end = C.armor_penetration_state(float(f_p3 + 6))
     if min(ap_end["plate1_breach"], ap_end["plate2_breach"], ap_end["plate3_breach"]) < 0.98:
         errs.append(f"Triple armor breach incomplete: {ap_end}")
     # 5. Brand stencil & bolted muzzle face cleanly inside Shot 1A frame (f=54, |NDC X| <= 0.84)
@@ -113,18 +114,18 @@ def _verify_physics_invariants() -> list[str]:
     ]
     if max(abs(x) for x in m_xs) > 0.84:
         errs.append(f"f=54 bolted muzzle |NDC X|={max(abs(x) for x in m_xs):.3f} > 0.84")
-    # 6. f=1734 tungsten dart bursts 0.40..0.65m clear past Plate A-3 exit plume (35.38m) inside NDC X <= 0.80
-    p1734 = CAM.camera_pose_at(1734.0)
-    d1734_nose = C.projectile_kinematics(1734.0)["dart_x"] + C.DART_NOSE_OFFSET
+    # 6. f=1800 supersonic tungsten dart bursts 0.40..0.65m clear past Plate A-3 exit plume (35.38m) inside NDC X <= 0.80
+    p_imp = CAM.camera_pose_at(float(f_p3))
+    d_nose = C.projectile_kinematics(float(f_p3))["dart_x"] + C.DART_NOSE_OFFSET
     plume3_end = C.TARGET_PLATE_XS[2] + 0.02 + 0.56
-    clear_m = d1734_nose - plume3_end
+    clear_m = d_nose - plume3_end
     if not (0.40 <= clear_m <= 0.65):
-        errs.append(f"f=1734 dart clearance past Plate A-3 exit plume = {clear_m:.3f}m outside [0.40, 0.65]")
+        errs.append(f"f={f_p3} dart clearance past Plate A-3 exit plume = {clear_m:.3f}m outside [0.40, 0.65]")
     dnx, _, _ = QA.project_world_to_ndc(
-        (d1734_nose, 0.0, C.BARREL_Z), p1734["loc"], p1734["tgt"], p1734["lens"], p1734["roll_deg"], SENSOR_H_MM, SENSOR_W_MM,
+        (d_nose, 0.0, C.BARREL_Z), p_imp["loc"], p_imp["tgt"], p_imp["lens"], p_imp["roll_deg"], SENSOR_H_MM, SENSOR_W_MM,
     )
     if dnx > 0.80:
-        errs.append(f"f=1734 dart nose NDC X={dnx:+.3f} > 0.80")
+        errs.append(f"f={f_p3} dart nose NDC X={dnx:+.3f} > 0.80")
     return errs
 
 

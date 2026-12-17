@@ -311,20 +311,16 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     """Assemble Mode C muddy outdoor proving range, 4K HDRI, terrain, 10 real GLBs & studio lighting."""
     del local_roots
     world, terrain, concrete_pad, props = _build_mode_c_world(), _build_muddy_terrain(col, mats), _build_concrete_pad(col, mats), _stage_environment_props(col, mats)
-    op_fill = _create_area_light(col, "Light_Range_OperatorFill", (-2.15, -1.45, 1.92), (-2.35, 0.22, 1.40), 14.0, (1.0, 0.93, 0.86), 1.40, 105.0)
-    sh_rim = _create_area_light(col, "Light_Shield_BlastRim", (-1.15, -0.25, 1.38), (-2.15, 0.20, 1.28), 16.0, (1.0, 0.72, 0.36), 0.85, 86.0)
-    op_sun_key = _create_area_light(col, "Light_Operator_SunKey", (-0.72, -1.36, 2.68), (-2.40, 0.22, 1.44), 0.0, (1.0, 0.92, 0.80), 0.45, 76.0)
-    op_sun_rim = _create_area_light(col, "Light_Operator_SunRim", (-2.98, 1.35, 2.15), (-2.38, 0.22, 1.48), 0.0, (1.0, 0.88, 0.72), 0.38, 66.0)
-    _key_light_cut(op_fill, 14.0, 3.5, col_after=(0.64, 0.82, 1.0))
-    _key_light_cut(sh_rim, 16.0, 2.5)
-    _key_light_cut(op_sun_key, 0.0, 50.0)
-    _key_light_cut(op_sun_rim, 0.0, 38.0)
+    petal_rim = _create_area_light(col, "Light_Muzzle_PetalRim", (0.85, 0.65, 1.62), (0.34, 0.0, C.BORE_Z), 0.0, (1.0, 0.88, 0.72), 0.72, 78.0)
+    petal_fill = _create_area_light(col, "Light_Muzzle_PetalFill", (0.78, -0.72, 1.48), (0.34, 0.0, C.BORE_Z), 0.0, (0.94, 0.97, 1.0), 0.90, 92.0)
+    _key_light_cut(petal_rim, 0.0, 56.0, cut_f=1326)
+    _key_light_cut(petal_fill, 0.0, 34.0, cut_f=1326)
     lights: dict[str, bpy.types.Object] = {
-        "sun": _create_sun(col, "Light_Range_Sun", (58.0, -16.0, -32.0), energy=5.4, angle_deg=0.9, color=(1.0, 0.94, 0.85)),
-        "hero_key": _create_area_light(col, "Light_Range_HeroKey", (-0.30, -1.05, 1.72), (0.10, 0.0, C.BORE_Z), 52.0, (1.0, 0.96, 0.90), 1.35, 110.0),
-        "sky_rim": _create_area_light(col, "Light_Range_SkyRim", (0.28, 1.10, 1.92), (0.18, 0.0, C.BORE_Z), 28.0, (0.64, 0.82, 1.0), 1.50, 102.0),
-        "cutaway_fill": _create_area_light(col, "Light_Range_CutawayFill", (-0.35, -0.65, 1.68), (0.18, 0.0, C.BORE_Z), 14.0, (0.94, 0.96, 1.0), 0.95, 96.0),
-        "operator_fill": op_fill, "shield_rim": sh_rim, "op_sun_key": op_sun_key, "op_sun_rim": op_sun_rim,
+        "sun": _create_sun(col, "Light_Range_Sun", (56.0, -16.0, -32.0), energy=6.4, angle_deg=0.9, color=(1.0, 0.94, 0.85)),
+        "hero_key": _create_area_light(col, "Light_Range_HeroKey", (-0.28, -1.05, 1.72), (0.12, 0.0, C.BORE_Z), 72.0, (1.0, 0.96, 0.90), 1.38, 110.0),
+        "sky_rim": _create_area_light(col, "Light_Range_SkyRim", (0.28, 1.08, 1.92), (0.18, 0.0, C.BORE_Z), 42.0, (0.64, 0.84, 1.0), 1.50, 102.0),
+        "cutaway_fill": _create_area_light(col, "Light_Range_CutawayFill", (-0.32, -0.65, 1.66), (0.18, 0.0, C.BORE_Z), 28.0, (0.95, 0.97, 1.0), 0.95, 96.0),
+        "petal_rim": petal_rim, "petal_fill": petal_fill,
     }
     anchors = {"bench_pos": BENCH_POS, "bench_top": BENCH_ANCHOR, "vise_base": VISE_BASE_ANCHOR, "mud_trough_base": MUD_TROUGH_ANCHOR, "shield_pos": SHIELD_ANCHOR, "operator_pos": C.OPERATOR_POS}
     print(f"[MudPlugEnv] Mode C 4K HDRI + 128x128 terrain + {len(props)} GLB/prop groups + {len(lights)} lights ready", flush=True)

@@ -276,59 +276,53 @@ def _build_feathered_plume(name: str, root: Any, c_dark: RGBA, c_light: RGBA, sc
 
 
 def _build_barrel_hot_fracture(root: Any) -> bpy.types.Material:
-    """Freshly sheared bright steel edge with hot molten amber-orange rim ONLY on torn bevels (cools cleanly to steel!)."""
+    """Freshly sheared bright silver steel edge with molten amber rim ONLY on torn bevels."""
     mat, nt, bsdf, _ = new_mat("Mat_MudPlug_BarrelHotFracture", principled=True)
     inten, grain = val_node(nt, "VFX_Intensity", 1.0), domain_warp_noise(nt, obj_vec(nt, root, (45.0, 45.0, 45.0)), 2.8, 0.22, 9.0, detail=7.5, rough=0.64, dist=0.25)
-    set_bsdf(bsdf, ((("Base Color",), (0.36, 0.39, 0.44, 1.0)), (("Metallic",), 0.95), (("Roughness",), 0.22), (("Coat Weight", "Clearcoat"), 0.0)))
-    nt.links.new(mix_n(nt, "RGBA", map_range(nt, grain, 0.22, 0.84, 0.0, 1.0), (1.0, 0.26, 0.004, 1.0), (1.0, 0.64, 0.028, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, grain, 0.20, 0.88, 4.2, 13.5, "SMOOTHSTEP"), inten), bsdf.inputs["Emission Strength"])
+    set_bsdf(bsdf, ((("Base Color",), (0.54, 0.58, 0.64, 1.0)), (("Metallic",), 0.96), (("Roughness",), 0.18), (("Coat Weight", "Clearcoat"), 0.0)))
+    nt.links.new(mix_n(nt, "RGBA", map_range(nt, grain, 0.22, 0.84, 0.0, 1.0), (1.0, 0.28, 0.004, 1.0), (1.0, 0.66, 0.030, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, grain, 0.20, 0.88, 4.8, 14.5, "SMOOTHSTEP"), inten), bsdf.inputs["Emission Strength"])
     add_bump(nt, grain, bsdf, 0.42, 0.0004)
     return mat
 
 
 def _build_barrel_heat_stress(root: Any) -> bpy.types.Material:
-    """Brushed machined cutaway steel (1:1 match to `cnc_cutaway_bevel`) + localized hoop-stress bulge heat glow (`f=960`)."""
+    """Brushed machined cutaway steel + localized hoop-stress bulge heat glow (`f=960`)."""
     mat, nt, bsdf, _ = new_mat("Mat_MudPlug_BarrelHeatStress", principled=True)
     inten, ov = val_node(nt, "VFX_Intensity", 0.0), obj_vec(nt, root)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(ov, sep.inputs["Vector"])
     dx = math_n(nt, "DIVIDE", math_n(nt, "SUBTRACT", sep.outputs["X"], v1=0.068), v1=0.032)
     ring = math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=math_n(nt, "MULTIPLY", dx, dx, clamp=True), clamp=True), v1=2.0, clamp=True)
     brush = noise(nt, obj_vec(nt, root, (18.0, 260.0, 260.0)), 3.2, detail=6.0, rough=0.60).outputs["Fac"]
-    nt.links.new(mix_n(nt, "RGBA", brush, (0.22, 0.25, 0.30, 1.0), (0.31, 0.34, 0.39, 1.0)), bsdf.inputs["Base Color"])
-    nt.links.new(map_range(nt, brush, 0.2, 0.8, 0.22, 0.30), bsdf.inputs["Roughness"])
+    nt.links.new(mix_n(nt, "RGBA", brush, (0.30, 0.34, 0.40, 1.0), (0.42, 0.46, 0.52, 1.0)), bsdf.inputs["Base Color"])
+    nt.links.new(map_range(nt, brush, 0.2, 0.8, 0.20, 0.28), bsdf.inputs["Roughness"])
     set_bsdf(bsdf, ((("Metallic",), 0.92), (("Anisotropic",), 0.50), (("Coat Weight", "Clearcoat"), 0.0)))
-    nt.links.new(mix_n(nt, "RGBA", ring, (1.0, 0.22, 0.003, 1.0), (1.0, 0.56, 0.018, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ring, map_range(nt, brush, 0.2, 0.85, 0.65, 1.10)), inten), bsdf.inputs["Emission Strength"])
+    nt.links.new(mix_n(nt, "RGBA", ring, (1.0, 0.22, 0.003, 1.0), (1.0, 0.58, 0.020, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", ring, map_range(nt, brush, 0.2, 0.85, 0.65, 1.15)), inten), bsdf.inputs["Emission Strength"])
     add_bump(nt, brush, bsdf, 0.22, 0.00025)
     return mat
 
 
 def _build_micro_crack_glow(root: Any) -> bpy.types.Material:
-    """Incandescent hot-orange jagged 3D stress micro-fracture fissure glow on bulging steel barrel (`f=960`)."""
     mat, nt, out = new_mat("Mat_MudPlug_MicroCrackGlow")
     inten, flick = val_node(nt, "VFX_Intensity", 0.0), noise(nt, obj_vec(nt, root, (180.0, 180.0, 180.0)), 3.8, detail=6.0, rough=0.65).outputs["Fac"]
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(mix_n(nt, "RGBA", flick, (1.0, 0.24, 0.003, 1.0), (1.0, 0.68, 0.032, 1.0)), em.inputs["Color"])
     nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, flick, 0.15, 0.85, 10.0, 16.5), inten), em.inputs["Strength"])
-    shadow_bypass(nt, em.outputs["Emission"], out)
-    return mat
+    shadow_bypass(nt, em.outputs["Emission"], out); return mat
 
 
 def _build_incandescent_sparks(root: Any) -> bpy.types.Material:
-    """Saturated molten orange-gold metallic spark streaks spraying from torn muzzle steel."""
     mat, nt, out = new_mat("Mat_MudPlug_IncandescentSparks")
     inten, flick = val_node(nt, "VFX_Intensity", 1.0), noise(nt, obj_vec(nt, root, (60.0, 60.0, 60.0)), 4.0, detail=4.0, rough=0.55).outputs["Fac"]
     em = nt.nodes.new("ShaderNodeEmission")
-    nt.links.new(mix_n(nt, "RGBA", flick, (1.0, 0.26, 0.003, 1.0), (1.0, 0.54, 0.014, 1.0)), em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, flick, 0.20, 0.85, 7.5, 12.5), inten), em.inputs["Strength"])
-    shadow_bypass(nt, em.outputs["Emission"], out)
-    return mat
+    nt.links.new(mix_n(nt, "RGBA", flick, (1.0, 0.26, 0.003, 1.0), (1.0, 0.56, 0.016, 1.0)), em.inputs["Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, flick, 0.20, 0.85, 8.0, 13.5), inten), em.inputs["Strength"])
+    shadow_bypass(nt, em.outputs["Emission"], out); return mat
 
 
 def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
-    """Build all AgX surface-based local-space shadow-bypassed ballistic & rupture VFX shaders."""
-    r_bore = pick_root(local_roots, "vfx", "bore", "rifle", "hero")
-    r_rupt = pick_root(local_roots, "rupture", "vfx", "rifle", "hero")
+    r_bore, r_rupt = pick_root(local_roots, "vfx", "bore", "rifle", "hero"), pick_root(local_roots, "rupture", "vfx", "rifle", "hero")
     s_core = ((0.00, (0.015, 0.014, 0.013, 1.0)), (0.34, (0.85, 0.08, 0.002, 1.0)), (0.58, (1.0, 0.34, 0.008, 1.0)), (0.86, (1.0, 0.68, 0.035, 1.0)))
     s_mid = ((0.00, (0.015, 0.014, 0.013, 1.0)), (0.44, (0.85, 0.08, 0.002, 1.0)), (0.68, (1.0, 0.30, 0.006, 1.0)), (0.90, (1.0, 0.56, 0.020, 1.0)))
     s_out = ((0.00, (0.015, 0.014, 0.013, 1.0)), (0.48, (0.72, 0.06, 0.001, 1.0)), (0.74, (1.0, 0.24, 0.004, 1.0)), (0.94, (1.0, 0.44, 0.012, 1.0)))
@@ -342,9 +336,7 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "cyan_shockwave": _build_shock_arc_mat("Mat_MudPlug_CyanShockwave", r_bore, (0.02, 0.72, 1.0, 1.0), (0.14, 0.95, 1.0, 1.0), 10.0, 14.5, -1.6),
         "amber_wave_arrow": _build_shock_arc_mat("Mat_MudPlug_AmberWaveArrow", r_bore, (1.0, 0.28, 0.004, 1.0), (1.0, 0.66, 0.030, 1.0), 4.2, 9.5, 1.8),
         "pressure_wave_rings": _build_pressure_wave_rings(r_bore),
-        "rupture_smoke_plume": _build_feathered_plume("Mat_MudPlug_RuptureSmoke", r_rupt, (0.006, 0.007, 0.009, 1.0), (0.036, 0.038, 0.042, 1.0), (3.4, 3.4, 3.4), 1.6, 4.2, 0.68, 2.05),
-        "barrel_hot_fracture": _build_barrel_hot_fracture(r_rupt),
-        "barrel_heat_stress": _build_barrel_heat_stress(r_rupt),
-        "barrel_micro_crack": _build_micro_crack_glow(r_rupt),
-        "incandescent_sparks": _build_incandescent_sparks(r_rupt),
+        "rupture_smoke_plume": _build_feathered_plume("Mat_MudPlug_RuptureSmoke", r_rupt, (0.006, 0.007, 0.009, 1.0), (0.044, 0.046, 0.052, 1.0), (3.4, 3.4, 3.4), 1.6, 4.2, 0.68, 2.05),
+        "barrel_hot_fracture": _build_barrel_hot_fracture(r_rupt), "barrel_heat_stress": _build_barrel_heat_stress(r_rupt),
+        "barrel_micro_crack": _build_micro_crack_glow(r_rupt), "incandescent_sparks": _build_incandescent_sparks(r_rupt),
     }

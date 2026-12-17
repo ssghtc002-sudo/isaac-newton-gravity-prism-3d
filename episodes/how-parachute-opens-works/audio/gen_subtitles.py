@@ -40,6 +40,34 @@ def _split_multiword_tokens(words: list[dict[str, Any]]) -> list[dict[str, Any]]
     return out
 
 
+DANGLING = {"a", "an", "the", "of", "in", "to", "with", "and", "or", "at", "on", "for", "into", "your", "off"}
+
+
+def _chunk_clean(words: list[dict[str, Any]], max_words: int = 3, max_chars: int = 22) -> list[dict[str, Any]]:
+    """Build crisp 1-4 word single-line lowercase subtitle chunks with zero dangling prepositions."""
+    raw = _chunk_words(words, max_words=max_words, max_chars=max_chars)
+    cards: list[dict[str, Any]] = []
+    # Re-join any single dangling word from end of card onto start of next card cleanly
+    w_cards = [c["text"].split() for c in raw]
+    i = 0
+    while i < len(raw):
+        cur_w = w_cards[i]
+        while i + 1 < len(raw) and len(cur_w) >= 2 and cur_w[-1].lower().strip(".,!?—") in DANGLING:
+            if len(w_cards[i + 1]) < 4 and len(" ".join([cur_w[-1], *w_cards[i + 1]])) <= 24:
+                moved = cur_w.pop()
+                w_cards[i + 1].insert(0, moved)
+                mid = round(0.65 * raw[i]["t1"] + 0.35 * raw[i]["t0"], 4)
+                raw[i]["t1"] = mid
+                raw[i + 1]["t0"] = mid
+            else:
+                break
+        txt = " ".join(cur_w).strip().lower()
+        if txt:
+            cards.append({"text": txt, "t0": raw[i]["t0"], "t1": raw[i]["t1"]})
+        i += 1
+    return cards
+
+
 def generate_subtitles() -> int:
     fonts_dir = SUB_DIR / "fonts"
     SUB_DIR.mkdir(parents=True, exist_ok=True)
@@ -56,11 +84,11 @@ def generate_subtitles() -> int:
     max_words = min(3, int(spec.get("max_words", 3)))
     max_chars = min(22, int(spec.get("max_chars", 22)))
     all_cards: list[dict[str, Any]] = []
-    max_end = C.DURATION_S - 1.10  # Drop > 1.0s early on calm sunlit glide finale
+    max_end = C.DURATION_S - 1.05  # Drop > 1.0s early on calm sunlit glide finale
 
     for line in manifest["lines"]:
         words = _split_multiword_tokens(line.get("words") or [])
-        all_cards.extend(_chunk_words(words, max_words=max_words, max_chars=max_chars))
+        all_cards.extend(_chunk_clean(words, max_words=max_words, max_chars=max_chars))
 
     for i, c in enumerate(all_cards):
         c["t0"] = max(0.0, min(max_end - 0.06, c["t0"]))
@@ -81,7 +109,7 @@ def generate_subtitles() -> int:
     srt_lines = [f"{i}\n{_fmt_srt(c['t0'])} --> {_fmt_srt(c['t1'])}\n{c['text']}\n" for i, c in enumerate(all_cards, 1)]
     ASS_PATH.write_text("\n".join(ass_lines) + "\n", encoding="utf-8")
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
-    print(f"[SubSync] Wrote {len(all_cards)} tight 1-3 word cards -> subtitles.ass", flush=True)
+    print(f"[SubSync] Wrote {len(all_cards)} tight 1-4 word lowercase cards -> subtitles.ass", flush=True)
     return len(all_cards)
 
 

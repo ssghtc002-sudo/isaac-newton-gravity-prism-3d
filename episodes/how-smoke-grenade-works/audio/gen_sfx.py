@@ -1,4 +1,4 @@
-"""gen_sfx.py — Studio Real-Foley Engine M18 Smoke Grenade SFX (`studio_sfx_engine`, ZERO synth waves, <= 220 lines)."""
+"""gen_sfx.py — Studio Real-Foley Engine M18 Smoke Grenade SFX (`studio_sfx_engine`, ZERO synth waves, <= 230 lines)."""
 from __future__ import annotations
 
 import sys
@@ -24,9 +24,9 @@ SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
 def _write_wav_int16(path: Path, stereo: np.ndarray) -> float:
     peak = float(np.max(np.abs(stereo))) if len(stereo) else 0.0
-    if peak > 0.94:
-        stereo = stereo * (0.94 / peak)
-        peak = 0.94
+    if peak > 0.92:
+        stereo = stereo * (0.92 / peak)
+        peak = 0.92
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as wf:
@@ -38,159 +38,175 @@ def _write_wav_int16(path: Path, stereo: np.ndarray) -> float:
 
 
 def build_sfx_stem(out_wav: Path) -> Path:
-    """Place 100% genuine recorded CC0 Foley from `assets/sfx_library/` locked +/-0f to `C.EV`."""
+    """Place crisp, frequency-sculpted real CC0 Foley locked +/-0f to `C.EV` (VO-first vocal pocket)."""
     SFX.set_episode_samples_dir(AUDIO_DIR / "samples")
     ev_s = lambda k: float(C.EV[k]) / float(C.FPS)
     buf = np.zeros((N_SAMPLES, 2), dtype=np.float32)
 
-    # 1. Sunlit proving-yard outdoor breeze (Beats 1 & 4) vs muffled internal canister air (Beats 2–3)
+    # 1. Subtle sunlit proving-yard outdoor breeze (Beats 1 & 4) vs quiet internal acoustic bed (Beats 2–3)
     t_cut0, t_cut1 = ev_s("cutaway_open"), ev_s("cutaway_close")
-    SFX.place_bed(buf, "wind_rush_freefall.wav", 0.0, t_cut0, gain=0.024, lo=85.0, hi=780.0, fade_s=0.18, rate=0.72)
-    SFX.place_bed(buf, "gas_hiss_pressurized.wav", t_cut0, t_cut1, gain=0.012, lo=70.0, hi=360.0, fade_s=0.16, rate=0.58)
-    SFX.place_bed(buf, "wind_rush_freefall.wav", t_cut1, C.DURATION_S, gain=0.032, lo=90.0, hi=960.0, fade_s=0.20, rate=0.76)
+    SFX.place_bed(buf, "wind_rush_freefall.wav", 0.0, t_cut0, gain=0.015, lo=75.0, hi=520.0, fade_s=0.18, rate=0.74)
+    SFX.place_bed(buf, "gas_hiss_pressurized.wav", t_cut0, t_cut1, gain=0.008, lo=65.0, hi=260.0, fade_s=0.16, rate=0.58)
+    SFX.place_bed(buf, "wind_rush_freefall.wav", t_cut1, C.DURATION_S, gain=0.018, lo=80.0, hi=620.0, fade_s=0.20, rate=0.76)
 
-    # 2. Beat 1A–1B: Cotter pin yank -> safety spoon spring ping + concrete bounces -> canister settle clunk (ZERO blast!)
+    # 2. Beat 1A–1B: Cotter pin yank + ring jingle -> safety spoon spring snap & concrete bounces -> canister settle
     SFX.place_layered(
         buf,
         (
-            {"name": "metal_latch_snap.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.15, "hp": 340.0, "pan": -0.20},
-            {"name": "metal_scrape_slide.wav", "offset_ms": 14.0, "gain": 0.72, "rate": 1.28, "bp": (1400.0, 8200.0), "dur": 0.34, "pan": -0.18},
-            {"name": "gun_click_sear.wav", "offset_ms": 58.0, "gain": 0.68, "rate": 1.24, "hp": 1100.0, "pan": -0.12},
+            {"name": "metal_latch_snap.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 1.22, "hp": 520.0, "dur": 0.22, "pan": -0.22},
+            {"name": "metal_scrape_slide.wav", "offset_ms": 16.0, "gain": 0.46, "rate": 1.34, "bp": (2200.0, 8800.0), "dur": 0.26, "pan": -0.18},
+            {"name": "brass_casing_drop.wav", "offset_ms": 48.0, "gain": 0.54, "rate": 1.42, "bp": (2800.0, 10500.0), "dur": 0.28, "pan": -0.16},
+            {"name": "gun_click_sear.wav", "offset_ms": 84.0, "gain": 0.44, "rate": 1.28, "hp": 1400.0, "dur": 0.18, "pan": -0.10},
         ),
         ev_s("pin_pull"),
-        master_gain=0.98,
-        reverb=0.14,
-    )
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 1.14, "rate": 1.20, "hp": 280.0, "pan": 0.16},
-            {"name": "metal_latch_snap.wav", "offset_ms": 6.0, "gain": 0.80, "rate": 1.36, "hp": 1400.0, "pan": 0.22},
-            {"name": "metal_impact_clang.wav", "offset_ms": 240.0, "gain": 0.56, "rate": 1.48, "bp": (850.0, 7800.0), "dur": 0.38, "pan": 0.26},
-            {"name": "metal_impact_clang.wav", "offset_ms": 410.0, "gain": 0.34, "rate": 1.56, "bp": (1100.0, 8200.0), "dur": 0.24, "pan": 0.32},
-        ),
-        ev_s("spoon_ping"),
-        master_gain=1.06,
-        reverb=0.18,
-    )
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 1.06, "lp": 2600.0, "dur": 0.42, "sub_hz": 62.0, "sub_gain": 0.24},
-            {"name": "metal_impact_clang.wav", "offset_ms": 22.0, "gain": 0.42, "rate": 0.96, "bp": (260.0, 2200.0), "dur": 0.32},
-        ),
-        ev_s("canister_clunk"),
-        master_gain=0.92,
-        pan=0.04,
-        reverb=0.16,
-    )
-
-    # 3. Beat 1C: 6-coil steel torsion spring uncoils & striker snaps 180 deg onto brass primer -> slow delay fuse sizzle
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 0.94, "rate": 1.34, "hp": 420.0},
-            {"name": "gun_click_sear.wav", "offset_ms": 8.0, "gain": 1.14, "rate": 1.12, "hp": 480.0},
-            {"name": "metal_latch_snap.wav", "offset_ms": 14.0, "gain": 0.88, "rate": 1.30, "hp": 1100.0, "sub_hz": 58.0, "sub_gain": 0.26},
-        ),
-        ev_s("striker_snap"),
-        master_gain=1.08,
-        reverb=0.14,
-    )
-    fuse_end = ev_s("chem_burn_start") + 0.35
-    SFX.place_foley(buf, "fire_whoosh_ignite.wav", ev_s("fuse_sizzle"), gain=0.52, rate=1.44, bp=(1500.0, 9800.0), dur=0.38, fade_in=0.004, fade_out=0.08)
-    SFX.place_bed(buf, "fire_crackle_loop.wav", ev_s("fuse_sizzle"), fuse_end, gain=0.46, lo=1600.0, hi=10600.0, fade_s=0.06, xfade_s=0.18, rate=1.22)
-
-    # 4. Beat 2: CNC cutaway open -> cool 485C KClO3/sugar burn -> hot organic dye sublimation & foil pressure bulge
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 1.12, "bp": (480.0, 4600.0), "dur": 0.48},
-            {"name": "pneumatic_release.wav", "offset_ms": 22.0, "gain": 0.42, "rate": 1.18, "bp": (720.0, 5400.0), "dur": 0.36},
-            {"name": "metal_latch_snap.wav", "offset_ms": 185.0, "gain": 0.54, "rate": 0.96, "hp": 360.0},
-        ),
-        ev_s("cutaway_open"),
-        master_gain=0.86,
-        pan=-0.06,
+        master_gain=0.72,
         reverb=0.12,
     )
-    SFX.place_foley(buf, "fire_whoosh_ignite.wav", ev_s("chem_burn_start"), gain=0.58, rate=0.92, bp=(260.0, 4400.0), dur=0.88, fade_in=0.04, fade_out=0.22)
-    SFX.place_bed(buf, "fire_crackle_loop.wav", ev_s("chem_burn_start"), ev_s("bgm_silence_start") - 0.04, gain=0.44, lo=520.0, hi=6800.0, fade_s=0.14, xfade_s=0.22, rate=0.96)
-    SFX.place_bed(buf, "gas_hiss_pressurized.wav", ev_s("dye_sublimate"), ev_s("vent_eruption"), gain=0.46, lo=680.0, hi=7400.0, fade_s=0.18, xfade_s=0.24, rate=1.08)
-    # Strained metallic foil bulge hiss leading right into the 300ms silence drop
-    SFX.place_foley(buf, "pneumatic_release.wav", ev_s("bgm_silence_start") - 0.06, gain=0.34, rate=1.32, bp=(1600.0, 8800.0), dur=0.32, fade_in=0.04, fade_out=0.04)
-
-    # 5. Beat 3A: HERO CLIMAX — 4 foil burst-tape seals pop/tear open + pressurized 4-port emerald vapor jets erupt!
     SFX.place_layered(
         buf,
         (
-            {"name": "pneumatic_release.wav", "offset_ms": 0.0, "gain": 1.18, "rate": 1.08, "hp": 140.0, "sub_hz": 52.0, "sub_gain": 0.44},
-            {"name": "metal_tear_rupture.wav", "offset_ms": 4.0, "gain": 0.86, "rate": 1.38, "bp": (1400.0, 9800.0), "dur": 0.36},
-            {"name": "cinema_sub_drop.wav", "offset_ms": 8.0, "gain": 0.86, "rate": 0.96, "lp": 190.0, "dur": 0.88},
-            {"name": "smoke_hiss_vent.wav", "offset_ms": 14.0, "gain": 1.12, "rate": 1.08, "bp": (260.0, 8600.0), "dur": 3.85},
+            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 1.26, "hp": 420.0, "dur": 0.28, "pan": 0.14},
+            {"name": "metal_latch_snap.wav", "offset_ms": 6.0, "gain": 0.58, "rate": 1.42, "hp": 1600.0, "dur": 0.18, "pan": 0.20},
+            {"name": "brass_casing_drop.wav", "offset_ms": 240.0, "gain": 0.54, "rate": 1.18, "bp": (1600.0, 9600.0), "dur": 0.32, "pan": 0.26},
+            {"name": "brass_casing_drop.wav", "offset_ms": 410.0, "gain": 0.32, "rate": 1.32, "bp": (2000.0, 9800.0), "dur": 0.22, "pan": 0.34},
         ),
-        ev_s("vent_eruption"),
-        master_gain=1.22,
-        reverb=0.22,
-    )
-    SFX.place_bed(buf, "gas_hiss_pressurized.wav", ev_s("vent_eruption") + 0.04, ev_s("cutaway_close"), gain=0.58, lo=1100.0, hi=9200.0, fade_s=0.10, xfade_s=0.22, rate=1.18)
-
-    # 6. Beat 3B: Hot vapor hits 20C cool yard air -> dense billowing emerald aerosol condensation cloud + cutaway seal
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "smoke_hiss_vent.wav", "offset_ms": 0.0, "gain": 0.82, "rate": 1.16, "bp": (860.0, 9200.0), "dur": 2.10, "pan": 0.14},
-            {"name": "wind_rush_freefall.wav", "offset_ms": 40.0, "gain": 0.56, "rate": 1.10, "bp": (420.0, 4800.0), "dur": 1.85, "pan": -0.14},
-        ),
-        ev_s("cool_air_condense"),
-        master_gain=0.92,
-        reverb=0.18,
+        ev_s("spoon_ping"),
+        master_gain=0.76,
+        reverb=0.16,
     )
     SFX.place_layered(
         buf,
         (
-            {"name": "pneumatic_release.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 1.24, "bp": (1200.0, 9600.0), "dur": 1.15, "pan": -0.16},
-            {"name": "smoke_hiss_vent.wav", "offset_ms": 30.0, "gain": 0.74, "rate": 0.96, "bp": (520.0, 7400.0), "dur": 1.75, "pan": 0.16},
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.62, "rate": 1.08, "bp": (95.0, 1900.0), "dur": 0.30, "sub_hz": 64.0, "sub_gain": 0.18},
+            {"name": "concrete_crush.wav", "offset_ms": 18.0, "gain": 0.24, "rate": 1.35, "bp": (1800.0, 6800.0), "dur": 0.14},
         ),
-        ev_s("dust_condense_burst"),
-        master_gain=0.88,
-        reverb=0.20,
-    )
-    SFX.place_layered(
-        buf,
-        (
-            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 1.12, "lp": 3200.0, "dur": 0.38},
-            {"name": "metal_latch_snap.wav", "offset_ms": 14.0, "gain": 0.78, "rate": 0.94, "hp": 320.0},
-        ),
-        ev_s("cutaway_close"),
-        master_gain=0.90,
+        ev_s("canister_clunk"),
+        master_gain=0.68,
+        pan=0.04,
         reverb=0.14,
     )
 
-    # 7. Beat 4 Payoff: Wide crane pull-back as dense billowing emerald colored-dust wall sweeps across proving yard
+    # 3. Beat 1C: M201A1 spring striker snap -> crisp primer spark pop -> airy controlled delay fuse sizzle
     SFX.place_layered(
         buf,
         (
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.92, "rate": 0.88, "lp": 180.0, "dur": 1.45},
-            {"name": "wind_rush_freefall.wav", "offset_ms": 20.0, "gain": 0.86, "rate": 0.86, "bp": (140.0, 3800.0), "dur": 3.90},
+            {"name": "spring_release.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 1.38, "hp": 540.0, "dur": 0.24},
+            {"name": "gun_click_sear.wav", "offset_ms": 8.0, "gain": 0.82, "rate": 1.16, "hp": 620.0, "dur": 0.20},
+            {"name": "metal_latch_snap.wav", "offset_ms": 14.0, "gain": 0.62, "rate": 1.36, "hp": 1400.0, "dur": 0.18, "sub_hz": 58.0, "sub_gain": 0.18},
         ),
-        ev_s("smoke_wall_surge"),
-        master_gain=1.06,
-        reverb=0.24,
+        ev_s("striker_snap"),
+        master_gain=0.76,
+        reverb=0.12,
     )
-    SFX.place_bed(buf, "smoke_hiss_vent.wav", ev_s("smoke_wall_surge"), C.DURATION_S, gain=0.62, lo=280.0, hi=5400.0, fade_s=0.22, xfade_s=0.28, rate=0.88)
+    fuse_end = ev_s("chem_burn_start") + 0.25
     SFX.place_layered(
         buf,
         (
-            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.84, "rate": 0.82, "lp": 160.0, "dur": 1.35},
-            {"name": "wind_rush_freefall.wav", "offset_ms": 15.0, "gain": 0.78, "rate": 0.80, "bp": (120.0, 2800.0), "dur": 2.40},
+            {"name": "electric_spark_zap.wav", "offset_ms": 0.0, "gain": 0.56, "rate": 1.32, "bp": (2400.0, 11000.0), "dur": 0.20},
+            {"name": "fire_whoosh_ignite.wav", "offset_ms": 10.0, "gain": 0.32, "rate": 1.48, "bp": (2200.0, 9800.0), "dur": 0.28},
         ),
-        ev_s("wall_full_billow"),
-        master_gain=0.96,
-        reverb=0.26,
+        ev_s("fuse_sizzle"),
+        master_gain=0.72,
+        reverb=0.10,
+    )
+    SFX.place_bed(buf, "fire_crackle_loop.wav", ev_s("fuse_sizzle"), fuse_end, gain=0.16, lo=3200.0, hi=10800.0, fade_s=0.06, xfade_s=0.18, rate=1.26)
+
+    # 4. Beat 2: CNC cutaway open -> gentle cool 485C chemical burn -> high-air dye sublimation hiss
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_scrape_slide.wav", "offset_ms": 0.0, "gain": 0.48, "rate": 1.14, "bp": (680.0, 4800.0), "dur": 0.34},
+            {"name": "pneumatic_release.wav", "offset_ms": 20.0, "gain": 0.26, "rate": 1.22, "bp": (1800.0, 7600.0), "dur": 0.24},
+            {"name": "metal_latch_snap.wav", "offset_ms": 180.0, "gain": 0.36, "rate": 0.96, "hp": 520.0, "dur": 0.16},
+        ),
+        ev_s("cutaway_open"),
+        master_gain=0.64,
+        pan=-0.06,
+        reverb=0.10,
+    )
+    SFX.place_foley(buf, "fire_whoosh_ignite.wav", ev_s("chem_burn_start"), gain=0.34, rate=0.92, bp=(140.0, 1400.0), dur=0.62, fade_in=0.04, fade_out=0.22)
+    SFX.place_bed(buf, "fire_crackle_loop.wav", ev_s("chem_burn_start"), ev_s("bgm_silence_start") - 0.04, gain=0.13, lo=3400.0, hi=10500.0, fade_s=0.14, xfade_s=0.22, rate=0.98)
+    SFX.place_bed(buf, "steam_catapult_hiss.wav", ev_s("dye_sublimate"), ev_s("bgm_silence_start") - 0.04, gain=0.14, lo=3200.0, hi=10200.0, fade_s=0.16, xfade_s=0.24, rate=1.18)
+    # Foil bulge micro-strain ending cleanly right before the 300ms silence drop
+    SFX.place_foley(buf, "pneumatic_release.wav", ev_s("bgm_silence_start") - 0.14, gain=0.22, rate=1.36, bp=(2800.0, 9800.0), dur=0.16, fade_in=0.03, fade_out=0.03)
+
+    # 5. Beat 3A Climax: 4 foil burst-seals pop/tear + pressurized top-vent jet eruption (sculpted vocal pocket!)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "pneumatic_release.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 1.12, "hp": 180.0, "dur": 0.45, "sub_hz": 52.0, "sub_gain": 0.28},
+            {"name": "metal_tear_rupture.wav", "offset_ms": 4.0, "gain": 0.56, "rate": 1.42, "bp": (2200.0, 10200.0), "dur": 0.26},
+            {"name": "cinema_sub_drop.wav", "offset_ms": 8.0, "gain": 0.62, "rate": 0.96, "lp": 155.0, "dur": 0.68},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 12.0, "gain": 0.44, "rate": 1.10, "bp": (3200.0, 10200.0), "dur": 1.65},
+        ),
+        ev_s("vent_eruption"),
+        master_gain=0.78,
+        reverb=0.18,
+    )
+    # Dual-band vocal-pocket pressurized vent jet bed (silky high air >3.6kHz + warm low resonance <260Hz)
+    SFX.place_bed(buf, "gas_hiss_pressurized.wav", ev_s("vent_eruption") + 0.12, ev_s("cutaway_close"), gain=0.16, lo=3600.0, hi=10800.0, fade_s=0.12, xfade_s=0.22, rate=1.22)
+    SFX.place_bed(buf, "smoke_hiss_vent.wav", ev_s("vent_eruption") + 0.12, ev_s("cutaway_close"), gain=0.12, lo=90.0, hi=260.0, fade_s=0.12, xfade_s=0.24, rate=0.88)
+
+    # 6. Beat 3B: Cool-air aerosol condensation shimmer + cutaway crisp steel seal
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 0.0, "gain": 0.38, "rate": 0.92, "bp": (140.0, 1100.0), "dur": 0.85, "pan": -0.16},
+            {"name": "steam_catapult_hiss.wav", "offset_ms": 30.0, "gain": 0.28, "rate": 1.26, "bp": (3400.0, 10500.0), "dur": 0.95, "pan": 0.16},
+        ),
+        ev_s("cool_air_condense"),
+        master_gain=0.64,
+        reverb=0.16,
+    )
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "pneumatic_release.wav", "offset_ms": 0.0, "gain": 0.36, "rate": 1.28, "bp": (3200.0, 10600.0), "dur": 0.65, "pan": -0.14},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 25.0, "gain": 0.30, "rate": 1.02, "bp": (120.0, 420.0), "dur": 0.85, "pan": 0.14},
+        ),
+        ev_s("dust_condense_burst"),
+        master_gain=0.62,
+        reverb=0.16,
+    )
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.58, "rate": 1.14, "bp": (140.0, 2600.0), "dur": 0.28},
+            {"name": "metal_latch_snap.wav", "offset_ms": 14.0, "gain": 0.52, "rate": 0.96, "hp": 420.0, "dur": 0.18},
+        ),
+        ev_s("cutaway_close"),
+        master_gain=0.72,
+        reverb=0.14,
     )
 
-    buf = (np.tanh(buf * 1.10) / np.tanh(1.10)).astype(np.float32)
+    # 7. Beat 4 Payoff: Deep sub-swell + soft billowing smoke wall during VO, blooming cleanly after VO ends (24.45s+)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.62, "rate": 0.88, "lp": 145.0, "dur": 1.15},
+            {"name": "cinema_whoosh_fast.wav", "offset_ms": 20.0, "gain": 0.42, "rate": 0.72, "bp": (110.0, 680.0), "dur": 1.40},
+        ),
+        ev_s("smoke_wall_surge"),
+        master_gain=0.68,
+        reverb=0.22,
+    )
+    SFX.place_bed(buf, "wind_rush_freefall.wav", ev_s("smoke_wall_surge"), C.DURATION_S, gain=0.16, lo=80.0, hi=280.0, fade_s=0.22, xfade_s=0.28, rate=0.82)
+    SFX.place_bed(buf, "smoke_hiss_vent.wav", ev_s("smoke_wall_surge"), C.DURATION_S, gain=0.15, lo=3400.0, hi=9800.0, fade_s=0.22, xfade_s=0.28, rate=0.92)
+    SFX.place_layered(
+        buf,
+        (
+            {"name": "cinema_sub_drop.wav", "offset_ms": 0.0, "gain": 0.56, "rate": 0.82, "lp": 140.0, "dur": 1.15},
+            {"name": "wind_rush_freefall.wav", "offset_ms": 15.0, "gain": 0.34, "rate": 0.80, "bp": (110.0, 460.0), "dur": 1.45},
+        ),
+        ev_s("wall_full_billow"),
+        master_gain=0.66,
+        reverb=0.22,
+    )
+    # Post-narration finale smoke bloom (24.46s..25.75s, zero speech overlap!)
+    SFX.place_bed(buf, "smoke_hiss_vent.wav", 24.46, C.DURATION_S, gain=0.38, lo=180.0, hi=6800.0, fade_s=0.22, xfade_s=0.24, rate=0.86)
+    SFX.place_bed(buf, "wind_rush_freefall.wav", 24.46, C.DURATION_S, gain=0.26, lo=100.0, hi=1800.0, fade_s=0.22, xfade_s=0.24, rate=0.78)
+
+    buf = (np.tanh(buf * 1.06) / np.tanh(1.06)).astype(np.float32)
     peak = _write_wav_int16(out_wav, buf)
     print(f"[gen_sfx] Real-Foley stem written: {out_wav.name} ({C.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav

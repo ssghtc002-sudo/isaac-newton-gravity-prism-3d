@@ -96,10 +96,10 @@ _SEG5A_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
 )
 
 _SEG5B_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 4B (1434..1590): Cinematic 3/4 knee/mid-thigh-up payoff with shallow f/2.8 bokeh + outer brass pulley fairlead!
-    (1434.0, (-2.02, -2.54, 1.39), (-2.08, 0.16, 1.29), 44.5, 2.8, -0.15),
-    (1500.0, (-2.04, -2.56, 1.40), (-2.09, 0.16, 1.29), 44.5, 2.8, -0.08),
-    (1590.0, (-2.06, -2.60, 1.40), (-2.10, 0.16, 1.30), 44.0, 2.8,  0.0),
+    # Beat 4B (1434..1590): Dramatic front-3/4 macro orbit inspecting the shredded, heat-blued split muzzle & smoking bore!
+    (1434.0, ( 0.68, -1.04, 1.15), ( 0.34, 0.00, 1.02), 46.0, 3.2, -0.25),
+    (1500.0, ( 0.74, -0.98, 1.17), ( 0.34, 0.00, 1.02), 48.0, 3.2, -0.10),
+    (1590.0, ( 0.80, -0.94, 1.19), ( 0.34, 0.00, 1.02), 49.0, 3.4,  0.00),
 )
 
 
@@ -162,21 +162,17 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
         return ((cx - 0.088, -0.028, 1.018), (cx + 0.088, 0.028, 1.102), (cx, 0.000, C.BORE_Z))
 
     if ff <= 1326.0:
-        # Beat 3C: Bulging muzzle -> centered 4-petal asymmetric banana-peel & volumetric molten blast
+        # Beat 3C: Bulging muzzle -> centered 4-petal asymmetric split & volumetric molten blast
         peel = C.ballistic_state(ff)["peel_progress"]
         rad = C.lerp(0.032, 0.118, peel)
         return ((0.245, -rad * 0.72, C.BORE_Z - rad), (0.455, rad * 0.72, C.BORE_Z + rad), (0.360, 0.000, C.BORE_Z))
 
     if ff <= 1433.0:
-        # Beat 4A: Centered ruined, heat-blued, smoking banana-peeled muzzle hero focal subject!
+        # Beat 4A: Centered ruined, heat-blued, smoking split-muzzle hero focal subject!
         return ((0.205, -0.095, 0.945), (0.445, 0.095, 1.185), (0.330, 0.000, C.BORE_Z))
 
-    # Beat 4B: Crouched PPE operator pulled cleanly behind clear blast shield gripping T-handle (3/4 knee-up portrait)
-    jmp = 0.06 * C.ballistic_state(ff)["shooter_jump"]
-    a_min_4b = (-2.540, -0.060, 0.900)
-    a_max_4b = (-1.650,  0.380, 1.760 + jmp)
-    ctr_4b = (-2.095, 0.160, 1.310 + jmp * 0.5)
-    return a_min_4b, a_max_4b, ctr_4b
+    # Beat 4B: Front-3/4 macro inspection of the shredded curled steel petals & smoking bore (zero character!)
+    return ((0.245, -0.095, 0.955), (0.435, 0.095, 1.175), (0.340, 0.000, C.BORE_Z))
 
 
 def _enforce_macro_fstop(

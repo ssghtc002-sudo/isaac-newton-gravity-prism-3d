@@ -17,6 +17,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 
 import airbag_contract as C
 import hero_airbag_bag
+import hero_crash_debris
 import hero_talc_puffs
 import studio_animation as SA
 
@@ -150,32 +151,50 @@ def _build_mems_and_pulse(col: Any, mats: dict[str, Any], sled_root: Any) -> dic
         proof.keyframe_insert("location", frame=fi)
     SA.set_fcurve_interp(proof, interp="BEZIER", handle_type="AUTO_CLAMPED")
 
-    # Glowing gold-amber signal circuit trace + 3 staggered racing signal pulse packets toward steering column
+    # Amber-cyan crash sensor impact alert ring pulsing immediately on barrier hit (f=44..135) & firing at f=258
+    alert_ring = _make_box(col, "VFX_MEMS_Alert_Ring", (-0.062, 0.062, -0.011, -0.004, -0.039, 0.039), mats["mems_pulse_halo"], mems_root, bevel_w=0.001)
+    alert_ring.visible_shadow = False
+    SA.keyframe_visibility(alert_ring, ((44, C.EV["hub_cutaway_open"] + 10),), C.TOTAL_FRAMES)
+
+    # Glowing amber-cyan electric trigger bolt trace + 4 staggered racing plasma darts along Yellow SRS Wiring Loom
     pts = [Vector(C.harness_point_at(i / 28.0)) + Vector((0.0, -0.0105, 0.0)) for i in range(29)]
-    pulse_core = _make_spline_tube(col, "VFX_MEMS_Pulse_Core", pts, 0.0042, mats["mems_telemetry_pulse"], sled_root)
-    pulse_halo = _make_spline_tube(col, "VFX_MEMS_Pulse_Halo", pts, 0.0095, mats["mems_pulse_halo"], sled_root)
+    pulse_core = _make_spline_tube(col, "VFX_MEMS_Pulse_Core", pts, 0.0048, mats["mems_telemetry_pulse"], sled_root)
+    pulse_halo = _make_spline_tube(col, "VFX_MEMS_Pulse_Halo", pts, 0.0115, mats["mems_pulse_halo"], sled_root)
+    pulse_core.visible_shadow = pulse_halo.visible_shadow = False
     win_p = ((C.EV["electric_pulse_fire"] - 8, C.EV["hub_cutaway_open"] + 16),)
     SA.keyframe_visibility(pulse_core, win_p, C.TOTAL_FRAMES)
     SA.keyframe_visibility(pulse_halo, win_p, C.TOTAL_FRAMES)
 
     f_p0, f_p1 = C.EV["electric_pulse_fire"], C.EV["hub_cutaway_open"]
     packets: list[Any] = []
-    for p_idx, u_off in enumerate((0.0, -0.085, -0.170)):
+    for p_idx, u_off in enumerate((0.0, -0.075, -0.150, -0.225)):
         bm_p = bmesh.new()
-        bmesh.ops.create_uvsphere(bm_p, u_segments=24, v_segments=16, radius=1.0, matrix=Matrix.Diagonal((0.052 - 0.006 * p_idx, 0.0085, 0.0085, 1.0)))
+        bmesh.ops.create_uvsphere(bm_p, u_segments=24, v_segments=16, radius=1.0, matrix=Matrix.Diagonal((0.060 - 0.006 * p_idx, 0.010, 0.010, 1.0)))
         pkt = _finish_mesh(col, f"VFX_MEMS_Pulse_Packet_{p_idx}", bm_p, [mats["mems_telemetry_pulse"]], sled_root)
+        pkt.visible_shadow = False
         for fi in sorted({f_p0 - 4, *range(f_p0, f_p1 + 4, 4), f_p1 + 6}):
             u = C.clamp(C.crash_and_mems_state(float(fi))["pulse_u"] + u_off, 0.0, 1.0)
-            pkt.location = Vector(C.harness_point_at(u)) + Vector((0.0, -0.013, 0.0))
+            pkt.location = Vector(C.harness_point_at(u)) + Vector((0.0, -0.014, 0.0))
             pkt.keyframe_insert("location", frame=fi)
         SA.keyframe_visibility(pkt, ((f_p0 - 2, f_p1 + 6),), C.TOTAL_FRAMES)
         packets.append(pkt)
 
-    _key_val(mats["mems_gold_traces"], "MEMS_Trace_Glow", [(1, 0.0), (96, 0.0), (108, 3.8), (258, 5.2), (276, 6.2), (404, 1.0), (430, 0.0)])
-    _key_val(mats["mems_telemetry_pulse"], "Pulse_Phase", [(250, 0.0), (410, -34.0)])
-    _key_val(mats["mems_telemetry_pulse"], "Pulse_Intensity", [(248, 0.0), (262, 1.25), (380, 1.35), (416, 0.0)])
-    _key_val(mats["mems_pulse_halo"], "Pulse_Halo_Strength", [(248, 0.0), (264, 1.10), (380, 1.15), (416, 0.0)])
-    return {"mems_root": mems_root, "proof_mass": proof, "combs": combs, "pulse_core": pulse_core, "pulse_packet": packets[0]}
+    # Dynamic electric cyan-amber POINT light riding the trigger bolt along the yellow SRS harness into the steering hub
+    ld_p = bpy.data.lights.new("VFX_SRS_Pulse_Light", type="POINT")
+    ld_p.color, ld_p.shadow_soft_size = (0.28, 0.90, 1.00), 0.035
+    p_light = _link(col, bpy.data.objects.new("VFX_SRS_Pulse_Light", ld_p), sled_root)
+    for fi in sorted({1, 44, 54, 101, f_p0 - 4, *range(f_p0, f_p1 + 4, 6), f_p1 + 10}):
+        u = C.crash_and_mems_state(float(fi))["pulse_u"]
+        p_light.location = Vector(C.harness_point_at(u)) + Vector((0.0, -0.055, 0.012))
+        p_light.keyframe_insert("location", frame=fi)
+        en = 11.0 if (46 <= fi <= 125) else (16.0 if (f_p0 <= fi <= f_p1) else 0.0)
+        ld_p.energy = en; ld_p.keyframe_insert("energy", frame=fi)
+
+    _key_val(mats["mems_gold_traces"], "MEMS_Trace_Glow", [(1, 0.0), (42, 0.0), (54, 6.5), (108, 8.5), (258, 9.5), (276, 11.0), (404, 1.5), (430, 0.0)])
+    _key_val(mats["mems_telemetry_pulse"], "Pulse_Phase", [(250, 0.0), (410, -44.0)])
+    _key_val(mats["mems_telemetry_pulse"], "Pulse_Intensity", [(248, 0.0), (262, 1.45), (380, 1.55), (416, 0.0)])
+    _key_val(mats["mems_pulse_halo"], "Pulse_Halo_Strength", [(42, 0.0), (54, 1.35), (120, 0.95), (260, 1.40), (380, 1.45), (416, 0.0)])
+    return {"mems_root": mems_root, "proof_mass": proof, "combs": combs, "pulse_core": pulse_core, "pulse_packet": packets[0], "pulse_light": p_light}
 
 
 def _build_pyrotechnic_inflator(col: Any, mats: dict[str, Any], sled_root: Any) -> dict[str, Any]:
@@ -293,44 +312,15 @@ def _build_pyrotechnic_inflator(col: Any, mats: dict[str, Any], sled_root: Any) 
     return {"inflator_root": inf_root, "canister": canister, "filter_mesh": filter_mesh, "seal": seal, "pellets": pellets, "ignition_light": ig_light}
 
 
-def _build_crash_sparks(col: Any, mats: dict[str, Any], sled_root: Any) -> list[Any]:
-    """Beat-1A 60 crisp razor-thin molten-amber impact spark needles spraying from the bumper-barrier seam (f=42..88)."""
-    rng = random.Random(2701)
-    bm = bmesh.new()
-    bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0, matrix=Matrix.Diagonal((0.044, 0.0012, 0.0012, 1.0)))
-    me = bpy.data.meshes.new("VFX_Crash_Spark_Mesh")
-    me.materials.append(mats["ember_spark"])
-    bm.to_mesh(me)
-    bm.free()
-    sparks: list[Any] = []
-    for k in range(60):
-        obj = _link(col, bpy.data.objects.new(f"VFX_Crash_Spark_{k:02d}", me), sled_root)
-        t0 = 42 + (k % 14)
-        life = rng.randint(14, 28)
-        p0 = Vector((1.630 + rng.uniform(-0.014, 0.010), rng.uniform(-0.56, -0.02), rng.uniform(0.24, 0.62)))
-        vel = Vector((-rng.uniform(0.55, 1.85), rng.uniform(-1.15, 0.12), rng.uniform(0.25, 1.55)))
-        obj.rotation_euler = vel.normalized().to_track_quat("X", "Z").to_euler("XYZ")
-        for u in (0.0, 0.45, 1.0):
-            fi = t0 + int(round(life * u))
-            dt = (life * u) / 60.0
-            obj.location = p0 + vel * dt + Vector((0.0, 0.0, -4.9 * dt * dt))
-            s = (1.10 - 0.72 * u) * rng.uniform(0.65, 1.45)
-            obj.scale = (s, s, s)
-            obj.keyframe_insert("location", frame=fi)
-            obj.keyframe_insert("scale", frame=fi)
-        SA.set_fcurve_interp(obj, interp="LINEAR")
-        SA.keyframe_visibility(obj, ((t0, t0 + life),), C.TOTAL_FRAMES)
-        sparks.append(obj)
-    return sparks
-
-
 def build_inflator_and_airbag_vfx(col: Any, mats: dict[str, Any], local_roots: dict[str, Any], car_info: dict[str, Any]) -> dict[str, Any]:
-    """Assemble Beat-1A sparks, MEMS 20G sensor, CNC NaN3 inflator cutaway, Nylon 6,6 shape-key bag & vent gas wisps."""
+    """Assemble Beat-1A glass shards/flakes/sparks, MEMS 20G sensor, CNC NaN3 inflator cutaway, Nylon bag & vent wisps."""
     sled_root = car_info["sled_root"]
     bag_info = hero_airbag_bag.build_airbag_cushion(col, mats, sled_root)
     bag_info["talc_puffs"] = hero_talc_puffs.build_talc_puffs(col, mats, sled_root)
+    crash_fx = hero_crash_debris.build_crash_debris_and_sparks(col, mats, sled_root)
     return {
-        "sparks": _build_crash_sparks(col, mats, sled_root),
+        "sparks": crash_fx["sparks"],
+        "crash_debris": crash_fx,
         "mems": _build_mems_and_pulse(col, mats, sled_root),
         "inflator": _build_pyrotechnic_inflator(col, mats, sled_root),
         "airbag": bag_info,

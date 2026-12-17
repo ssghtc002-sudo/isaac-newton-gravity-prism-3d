@@ -24,7 +24,6 @@ def _ensure_paths() -> None:
 _ensure_paths()
 
 import cinema_camera  # noqa: E402
-import hero_mudplug_operator  # noqa: E402
 import hero_mudplug_rifle  # noqa: E402
 import hero_mudplug_vfx  # noqa: E402
 import mudplug_contract as C  # noqa: E402
@@ -67,7 +66,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
         shutter=cinema_camera.MOTION_BLUR_SHUTTER, use_16bit_png=(not use_8bit),
-        look="AgX - Punchy", exposure=0.05,
+        look="AgX - Punchy", exposure=0.14,
     )
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = cinema_camera.MOTION_BLUR_SHUTTER
@@ -95,7 +94,6 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     mats = mudplug_materials.build_materials(local_roots)
     env_info = mudplug_env.build_environment(col, mats, local_roots)
     rifle_info = hero_mudplug_rifle.build_hero_rifle_assembly(col, mats, local_roots)
-    op_info = hero_mudplug_operator.build_remote_operator(col, mats, local_roots, lanyard_obj=rifle_info["extras"]["lanyard"])
     vfx_info = hero_mudplug_vfx.build_mudplug_vfx(col, mats, local_roots, rifle_info)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
@@ -105,7 +103,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     print(f"[Build DONE] `{C.EPISODE_SLUG}` assembled in {time.time() - t0:.2f}s ({len(bpy.data.objects)} objects)", flush=True)
     return {
         "scene": scene, "local_roots": local_roots, "materials": mats,
-        "env": env_info, "rifle": rifle_info, "operator": op_info, "vfx": vfx_info, "camera": cam_obj,
+        "env": env_info, "rifle": rifle_info, "operator": {"parts": []}, "vfx": vfx_info, "camera": cam_obj,
     }
 
 

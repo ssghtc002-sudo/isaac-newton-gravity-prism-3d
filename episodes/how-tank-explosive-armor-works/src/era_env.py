@@ -40,7 +40,7 @@ def _setup_world() -> Any:
     for hdri_id in (primary, "kloppenheim_06_puresky"):
         for res in ("4k", "2k"):
             try:
-                return cc0.apply_hdri_world(hdri_id, res=res, strength=0.95, rot_z_deg=210.0)
+                return cc0.apply_hdri_world(hdri_id, res=res, strength=1.20, rot_z_deg=210.0)
             except Exception:  # noqa: BLE001
                 continue
     world = bpy.context.scene.world or bpy.data.worlds.new("ERA_ProvingGround_Fallback")
@@ -48,7 +48,7 @@ def _setup_world() -> Any:
     world.use_nodes = True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
-        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.48, 0.62, 0.84, 1.0), 0.95
+        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.52, 0.66, 0.88, 1.0), 1.20
     return world
 
 
@@ -332,14 +332,13 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     props = _stage_proving_ground_props(col, mats or {})
     hero_pt = C.ERA_BRICK_CENTER
     lights: dict[str, Any] = {
-        "sun": _create_sun(col, "Light_ProvingGround_Sun", (0.44, 0.60, -0.66), energy=4.2, angle_deg=0.85, color=(1.0, 0.94, 0.83)),
-        "key_fill": _create_area_light(col, "Light_ERA_KeyFill", (-0.95, -1.65, 1.98), hero_pt, 16.0, (1.0, 0.95, 0.86), 1.45, 104.0, 0.22, visible_glossy=False),
-        "cutaway_spec": _create_area_light(col, "Light_Cutaway_SpecAccent", (-0.28, -0.92, 1.62), (0.04, 0.0, 1.35), 14.0, (0.96, 0.98, 1.0), 0.34, 70.0, 0.85, visible_glossy=False),
-        "sky_rim": _create_area_light(col, "Light_Desert_SkyRim", (0.38, 1.45, 2.40), hero_pt, 22.0, (0.68, 0.86, 1.0), 1.55, 100.0, 0.32, visible_glossy=False),
-        "ground_bounce": _create_area_light(col, "Light_Arid_GroundBounce", (-0.15, -1.25, 0.28), (0.06, 0.0, 1.25), 24.0, (0.98, 0.82, 0.58), 2.10, 122.0, 0.16, visible_glossy=False),
-        # FIX 9: Wide warm desert ground-bounce fill lifting crushed black M1A2 tracks & lower glacis shadows (p05 >= 0.06!)
-        "track_bounce": _create_area_light(col, "Light_Desert_TrackBounce", (-1.55, -2.60, 0.30), (0.65, 0.95, 0.72), 75.0, (1.0, 0.85, 0.62), 3.00, 132.0, 0.12, visible_glossy=False),
+        "sun": _create_sun(col, "Light_ProvingGround_Sun", (0.44, 0.60, -0.66), energy=5.4, angle_deg=0.85, color=(1.0, 0.93, 0.80)),
+        "key_fill": _create_area_light(col, "Light_ERA_KeyFill", (-0.95, -1.65, 1.98), hero_pt, 42.0, (1.0, 0.94, 0.84), 1.45, 104.0, 0.32, visible_glossy=False),
+        "cutaway_spec": _create_area_light(col, "Light_Cutaway_SpecAccent", (-0.28, -0.92, 1.62), (0.04, 0.0, 1.35), 32.0, (0.98, 0.99, 1.0), 0.34, 70.0, 0.92, visible_glossy=True),
+        "sky_rim": _create_area_light(col, "Light_Desert_SkyRim", (0.38, 1.45, 2.40), hero_pt, 46.0, (0.72, 0.88, 1.0), 1.55, 100.0, 0.40, visible_glossy=False),
+        "ground_bounce": _create_area_light(col, "Light_Arid_GroundBounce", (-0.15, -1.25, 0.28), (0.06, 0.0, 1.25), 52.0, (1.0, 0.86, 0.62), 2.10, 122.0, 0.20, visible_glossy=False),
+        "track_bounce": _create_area_light(col, "Light_Desert_TrackBounce", (-1.55, -2.60, 0.30), (0.65, 0.95, 0.72), 125.0, (1.0, 0.87, 0.64), 3.00, 132.0, 0.16, visible_glossy=False),
     }
     n_props = sum(len(v) for v in props.values())
-    print(f"[Env] Mode C Arid Proving Ground V2.3 ready: 4K HDRI + lifted desert bounce + 128x128 terrain + {n_props} GLB props", flush=True)
+    print(f"[Env] Mode C Arid Proving Ground V2.5 ready: 4K HDRI(1.2) + golden-hour sun(5.4) + lifted fills + {n_props} GLB props", flush=True)
     return {"world": world, "terrain": terrain, "apron": apron, "props": props, "lights": lights, "ground_z": GROUND_Z}

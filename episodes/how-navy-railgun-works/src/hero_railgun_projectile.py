@@ -239,7 +239,7 @@ def build_armature_and_dart(
         sep_petals.append((pt, math.cos(rad), math.sin(rad), r_bias, p_bias, y_bias, drag_k, rad_k))
 
     f_lnc, f_exit, f_p1 = C.EV["lorentz_launch_slam"], C.EV["mach7_plasma_crack"], C.EV["armor_plate1_punch"]
-    kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((f_lnc - 2, f_exit + 60), (f_p1 - 4, C.EV["armor_plate3_punch"] + 25)))
+    kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((f_lnc - 2, f_exit + 60), (f_p1 - 6, C.TOTAL_FRAMES)))
     for fi in kfs:
         pk = C.projectile_kinematics(float(fi))
         dart_root.location, sled_root.location = (pk["dart_x"], 0.0, C.BARREL_Z), (pk["sled_x"], 0.0, C.BARREL_Z)
@@ -268,16 +268,17 @@ def build_armature_and_dart(
     ag, ap = cnt.nodes.get("Armature_Glow"), cnt.nodes.get("Armature_Phase")
     if ag and ap:
         for fi in range(1, C.TOTAL_FRAMES + 1, 6):
-            ag.outputs[0].default_value = 3.20 * C.electrical_circuit_state(float(fi))["armature_arc"]
+            ag.outputs[0].default_value = 4.20 * C.electrical_circuit_state(float(fi))["armature_arc"]
             ap.outputs[0].default_value = (fi / 60.0) * 18.0
             ag.outputs[0].keyframe_insert("default_value", frame=fi)
             ap.outputs[0].keyframe_insert("default_value", frame=fi)
-    # Boost Dart_Nose_Heat at f>=1338 (`peak_h=9.5`); subtle warm amber plasma rim on Beat-4A separating sabot petals
+    # Boost Dart_Nose_Heat at f>=1338 (`peak_h=12.5` at supersonic armor punch); warm amber plasma rim on Beat-4A separating sabot petals
+    f_p3 = C.EV["armor_plate3_punch"]
     for m_key, vn_nm, k_pairs in (
         ("sabot_dark_metal", "Sabot_Heat", ((1, 0.0), (f_exit - 4, 0.0), (f_exit + 6, 4.8), (f_exit + 95, 2.8))),
         ("sabot_sep_olive", "Sabot_Sep_Heat", ((1, 0.0), (f_exit - 4, 0.0), (f_exit + 8, 1.35), (f_exit + 50, 1.15), (f_exit + 140, 0.40))),
         ("sabot_sep_silver_band", "Sabot_Sep_Band_Heat", ((1, 0.0), (f_exit - 4, 0.0), (f_exit + 8, 0.80), (f_exit + 50, 0.65), (f_exit + 140, 0.25))),
-        ("tungsten_dart", "Dart_Nose_Heat", ((1, 0.0), (f_exit - 4, 0.0), (f_exit + 6, 9.5), (1734, 9.2), (C.TOTAL_FRAMES, 7.6))),
+        ("tungsten_dart", "Dart_Nose_Heat", ((1, 0.0), (f_exit - 4, 0.0), (f_exit + 6, 10.5), (f_p1, 11.5), (f_p3, 13.0), (C.TOTAL_FRAMES, 11.2))),
     ):
         vn = mats[m_key].node_tree.nodes.get(vn_nm)
         if vn:

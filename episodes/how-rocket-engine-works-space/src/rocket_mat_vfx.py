@@ -13,26 +13,29 @@ from rocket_mat_nodes import (  # noqa: F401
     wire_feathered_fire,
 )
 
-LOX_BLUE: RGBA = (0.05, 0.56, 1.00, 1.0); LOX_ICE: RGBA = (0.42, 0.86, 1.00, 1.0)
-RP1_AMBER: RGBA = (0.64, 0.20, 0.006, 1.0); RP1_HONEY: RGBA = (0.94, 0.46, 0.024, 1.0)
-AMBER_DEEP: RGBA = (0.72, 0.14, 0.002, 1.0); MOLTEN_AMBER: RGBA = (1.00, 0.36, 0.008, 1.0)
-AMBER_GOLD: RGBA = (1.00, 0.68, 0.035, 1.0); PLUME_WARM_CORE: RGBA = (1.00, 0.88, 0.48, 1.0)
-VAC_SAPPHIRE: RGBA = (0.12, 0.44, 1.00, 1.0); VAC_VIOLET: RGBA = (0.34, 0.16, 1.00, 1.0)
-REACT_CYAN: RGBA = (0.06, 0.70, 1.00, 1.0); ATMO_AZURE: RGBA = (0.04, 0.30, 1.00, 1.0); ATMO_BRIGHT: RGBA = (0.22, 0.70, 1.00, 1.0)
+LOX_BLUE: RGBA = (0.04, 0.64, 1.00, 1.0); LOX_ICE: RGBA = (0.50, 0.94, 1.00, 1.0)
+RP1_AMBER: RGBA = (0.95, 0.34, 0.012, 1.0); RP1_HONEY: RGBA = (1.00, 0.70, 0.060, 1.0)
+AMBER_DEEP: RGBA = (0.76, 0.16, 0.003, 1.0); MOLTEN_AMBER: RGBA = (1.00, 0.38, 0.010, 1.0)
+AMBER_GOLD: RGBA = (1.00, 0.72, 0.045, 1.0); PLUME_WARM_CORE: RGBA = (1.00, 0.95, 0.72, 1.0)
+VAC_SAPPHIRE: RGBA = (0.12, 0.46, 1.00, 1.0); VAC_VIOLET: RGBA = (0.34, 0.16, 1.00, 1.0)
+REACT_CYAN: RGBA = (0.08, 0.78, 1.00, 1.0); ATMO_AZURE: RGBA = (0.04, 0.32, 1.00, 1.0); ATMO_BRIGHT: RGBA = (0.26, 0.74, 1.00, 1.0)
 
 
 def _build_propellant_fluid(
     name: str, root: Any, col_a: RGBA, col_b: RGBA, *, ior: float, phase_nm: str, glow_nm: str, glow_def: float,
     vol_col: RGBA, vol_density: float,
 ) -> bpy.types.Material:
-    """Crystal-clear translucent cryo LOX / rich RP-1 kerosene (`Transmission=0.95, Rough=0.025` + `VolumeAbsorption`)."""
+    """Vibrant jewel-like translucent cryo LOX / warm amber-gold RP-1 fuel with luminous Fresnel meniscus."""
     mat, nt, bsdf, out = new_mat(name, principled=True)
     turb = domain_warped_noise(nt, _scroll_vec_z(nt, root, (1.6, 1.6, 1.3), phase_nm), 2.0, 0.10, 5.4, detail=4.5, rough=0.52, dist=0.55)
-    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.24, 0.78, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b)
-    nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(col, bsdf.inputs["Emission Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, turb, 0.20, 0.85, 0.75, 1.20), val_node(nt, glow_nm, glow_def)), bsdf.inputs["Emission Strength"])
-    set_bsdf(bsdf, ((("Roughness",), 0.025), (("Metallic",), 0.0), (("IOR",), ior), (("Transmission Weight", "Transmission"), 0.95), (("Coat Weight", "Clearcoat"), 0.40), (("Coat Roughness", "Clearcoat Roughness"), 0.02)))
-    add_bump(nt, turb, bsdf, strength=0.05, distance=0.0025)
+    rim = facing_rim(nt, 0.36, 2.2)
+    col = mix_n(nt, "RGBA", map_range(nt, turb, 0.20, 0.80, 0.0, 1.0, "SMOOTHSTEP"), col_a, col_b)
+    em_col = mix_n(nt, "RGBA", rim, col_a, col_b, a_sock=col)
+    em_boost = math_n(nt, "ADD", map_range(nt, turb, 0.18, 0.86, 0.80, 1.35), math_n(nt, "MULTIPLY", rim, v1=0.95))
+    nt.links.new(col, bsdf.inputs["Base Color"]); nt.links.new(em_col, bsdf.inputs["Emission Color"])
+    nt.links.new(math_n(nt, "MULTIPLY", em_boost, val_node(nt, glow_nm, glow_def)), bsdf.inputs["Emission Strength"])
+    set_bsdf(bsdf, ((("Roughness",), 0.022), (("Metallic",), 0.0), (("IOR",), ior), (("Transmission Weight", "Transmission"), 0.90), (("Coat Weight", "Clearcoat"), 0.58), (("Coat Roughness", "Clearcoat Roughness"), 0.015)))
+    add_bump(nt, turb, bsdf, strength=0.055, distance=0.0025)
     va = nt.nodes.new("ShaderNodeVolumeAbsorption")
     va.inputs["Color"].default_value, va.inputs["Density"].default_value = vol_col, float(vol_density)
     nt.links.new(va.outputs["Volume"], out.inputs["Volume"])
@@ -41,12 +44,29 @@ def _build_propellant_fluid(
 
 
 def _build_lox_bubbles() -> bpy.types.Material:
-    """Delicate refractive cryogenic LOX micro-bubbles with subtle sharp Fresnel glint (ZERO flat polka-dots!)."""
+    """Delicate refractive cryogenic LOX micro-bubbles with crisp icy-cyan Fresnel sparkle."""
     mat, nt, bsdf, out = new_mat("Mat_Rkt_LOXBoilBubbles", principled=True)
-    rim = facing_rim(nt, 0.32, 3.2)
-    set_bsdf(bsdf, ((("Base Color",), (0.90, 0.97, 1.00, 1.0)), (("Roughness",), 0.015), (("Metallic",), 0.0), (("IOR",), 1.05), (("Transmission Weight", "Transmission"), 0.96), (("Coat Weight", "Clearcoat"), 0.90), (("Coat Roughness", "Clearcoat Roughness"), 0.01), (("Emission Color",), LOX_ICE)))
-    nt.links.new(math_n(nt, "MULTIPLY", rim, v1=0.16), bsdf.inputs["Emission Strength"])
+    rim = facing_rim(nt, 0.34, 2.8)
+    set_bsdf(bsdf, ((("Base Color",), (0.90, 0.98, 1.00, 1.0)), (("Roughness",), 0.015), (("Metallic",), 0.0), (("IOR",), 1.05), (("Transmission Weight", "Transmission"), 0.94), (("Coat Weight", "Clearcoat"), 0.92), (("Coat Roughness", "Clearcoat Roughness"), 0.01), (("Emission Color",), LOX_ICE)))
+    nt.links.new(math_n(nt, "MULTIPLY", rim, v1=0.48), bsdf.inputs["Emission Strength"])
     shadow_bypass(nt, bsdf.outputs["BSDF"], out)
+    return mat
+
+
+def _build_color_coded_feedpipe(
+    name: str, root: Any, col_metal: RGBA, col_glow: RGBA, phase_nm: str, str_nm: str,
+) -> bpy.types.Material:
+    """Color-coded metallic cryogenic feedpipe with animated directional liquid flow pulses (amber fuel vs icy-blue LOX)."""
+    mat, nt, bsdf, _ = new_mat(name, principled=True)
+    wv = _wave_z(nt, obj_vec(nt, root, (1.0, 1.0, 2.2)), 1.6, 0.15, phase_nm, profile="SIN")
+    pulse = map_range(nt, wv, 0.18, 0.92, 0.32, 1.0, "SMOOTHSTEP")
+    rim = facing_rim(nt, 0.34, 2.2)
+    base_c = mix_n(nt, "RGBA", map_range(nt, pulse, 0.32, 1.0, 0.25, 0.72), col_metal, col_glow)
+    nt.links.new(base_c, bsdf.inputs["Base Color"])
+    nt.links.new(mix_n(nt, "RGBA", rim, col_glow, (1.0, 0.98, 0.92, 1.0)), bsdf.inputs["Emission Color"])
+    em_s = math_n(nt, "MULTIPLY", math_n(nt, "ADD", pulse, math_n(nt, "MULTIPLY", rim, v1=0.55)), val_node(nt, str_nm, 0.85))
+    nt.links.new(em_s, bsdf.inputs["Emission Strength"])
+    set_bsdf(bsdf, ((("Metallic",), 0.82), (("Roughness",), 0.18), (("Coat Weight", "Clearcoat"), 0.70), (("Coat Roughness", "Clearcoat Roughness"), 0.06)))
     return mat
 
 

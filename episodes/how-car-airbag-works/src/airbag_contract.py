@@ -179,9 +179,9 @@ def windshield_roof_z_at(x_world: float) -> float:
 
 
 def teardown_state(f: float) -> dict[str, float]:
-    """Beat 1 exploded hood lift & front-left fender peel-away revealing dense engine bay & MEMS rail."""
-    hood_lift = smoothstep(68.0, 140.0, f) * (1.0 - smoothstep(800.0, 816.0, f))
-    fender_peel = smoothstep(64.0, 128.0, f)
+    """Beat 1 exploded hood lift & front-left fender peel-away AFTER full slow-mo barrier crush showcase."""
+    hood_lift = smoothstep(94.0, 162.0, f) * (1.0 - smoothstep(800.0, 816.0, f))
+    fender_peel = smoothstep(88.0, 148.0, f)
     return {"hood_lift": hood_lift, "fender_peel": fender_peel}
 
 
@@ -195,13 +195,15 @@ def harness_point_at(u: float) -> tuple[float, float, float]:
 
 
 def crash_and_mems_state(f: float) -> dict[str, float]:
-    """Beat 1 bumper crumple (m), MEMS proof-mass deflection [0..1], and electric pulse progress [0..1]."""
-    f_contact = 42.0
+    """Beat 1 progressive slow-mo front-end crush (0.32m), MEMS 20G deflection [0..1], and SRS electric pulse [0..1]."""
+    f_contact = 38.0
     f_mems = float(EV["mems_sensor_trigger"])
     f_pls = float(EV["electric_pulse_fire"])
-    sled_x = lerp(-0.32, 0.0, smoothstep(1.0, f_contact, f))
-    crumple = 0.26 * smoothstep(f_contact, f_contact + 36.0, f)
-    mems_deflect = smoothstep(f_mems - 8.0, f_mems + 14.0, f)
+    sled_x = lerp(-0.38, 0.0, smoothstep(1.0, f_contact, f))
+    # Fast initial slam followed by visceral slow-motion progressive accordion crush (f=38..90)
+    u_cr = clamp((f - f_contact) / 52.0, 0.0, 1.0)
+    crumple = 0.32 * (1.0 - (1.0 - u_cr) ** 2.15)
+    mems_deflect = smoothstep(f_contact + 6.0, f_mems + 8.0, f)
     pulse_u = clamp((f - f_pls) / max(1.0, float(EV["hub_cutaway_open"]) - f_pls), 0.0, 1.0)
     return {"sled_x_m": sled_x, "crumple_m": crumple, "mems_deflect": mems_deflect, "pulse_u": pulse_u}
 
@@ -222,7 +224,7 @@ DUMMY_PIVOT: tuple[float, float, float] = (-0.020, 0.0, 0.020)
 DUMMY_NECK: tuple[float, float, float] = (-0.035, 0.0, 0.455)
 HEAD_C_REL: tuple[float, float, float] = (0.020, 0.0, 0.115)
 HEAD_R = 0.095
-LEAN_REF_DEG = 22.0
+LEAN_REF_DEG = 24.0
 BAG_REAR_X_WORLD = -0.340
 
 
@@ -234,14 +236,15 @@ def rot_y_pt(p: tuple[float, float, float], pivot: tuple[float, float, float], a
 
 
 def dummy_pose_state(f: float) -> dict[str, Any]:
-    """Driver torso lean + head flexion (deg) and world head center: 30ms still -> 1344 cradle -> 1548 rebound."""
+    """Driver inertial forward whip & deep cushion sink: impact jolt -> 30ms still -> 1344-1396 deep cradle -> 1548 rebound."""
     f_full, f_stop = float(EV["bag_full_30ms"]), float(EV["soft_sink_stop"])
+    jolt = smoothstep(40.0, 56.0, f) * (1.0 - smoothstep(96.0, 145.0, f))  # Beat-1 crash shock brace
     ph1 = smoothstep(1040.0, f_full, f)           # Beat 3: <6 cm head shift by f1201 (30ms invariant)
-    ph2 = smoothstep(f_full, 1340.0, f)           # f1201-f1340: cushioned forward flexion into concave cradle
-    ph3 = smoothstep(1340.0, 1396.0, f)           # f1340-f1396: soft peak sink into indented nylon pocket
-    reb = smoothstep(1400.0, f_stop + 18.0, f)    # f1400-f1557: natural rebound back toward bucket headrest
-    lean_deg = 3.8 * ph1 + 17.5 * ph2 + 1.8 * ph3 - 15.2 * reb
-    pitch_deg = 2.8 * ph1 + 8.6 * ph2 + 1.2 * ph3 - 8.4 * reb
+    ph2 = smoothstep(f_full, 1342.0, f)           # f1201-f1342: visceral forward inertial lunge into airbag
+    ph3 = smoothstep(1342.0, 1396.0, f)           # f1342-f1396: deep soft sink-in & neck flexion in nylon pocket
+    reb = smoothstep(1402.0, f_stop + 18.0, f)    # f1402-f1557: controlled rebound back toward bucket headrest
+    lean_deg = 2.4 * jolt + 3.8 * ph1 + 21.2 * ph2 + 2.2 * ph3 - 19.6 * reb
+    pitch_deg = 1.8 * jolt + 2.8 * ph1 + 11.4 * ph2 + 1.6 * ph3 - 11.6 * reb
     neck = rot_y_pt(DUMMY_NECK, DUMMY_PIVOT, math.radians(lean_deg))
     hc = rot_y_pt(HEAD_C_REL, (0.0, 0.0, 0.0), math.radians(lean_deg + pitch_deg))
     head_c = tuple(neck[i] + hc[i] + DUMMY_HIP_POS[i] for i in range(3))
@@ -262,7 +265,7 @@ def airbag_and_dummy_state(f: float) -> dict[str, Any]:
     vent_flow = max(early_wisp, full_bleed)
     # Minimal deflation at f=1344 (~10% while cradling face), strong 48-52% deflation by f=1548!
     deflate = 0.10 * smoothstep(f_vent, 1365.0, f) + 0.90 * smoothstep(1385.0, f_stop + 12.0, f)
-    pose, pose_pk = dummy_pose_state(f), dummy_pose_state(1370.0)
+    pose, pose_pk = dummy_pose_state(f), dummy_pose_state(1375.0)
     dimple = clamp((pose["head_front_x"] - BAG_REAR_X_WORLD) / max(1e-6, pose_pk["head_front_x"] - BAG_REAR_X_WORLD), 0.0, 1.0)
     return {
         "cover_open": cover_open, "inflate": inflate, "bag_scale": clamp(inflate * (1.0 - 0.48 * deflate), 0.0, 1.0),

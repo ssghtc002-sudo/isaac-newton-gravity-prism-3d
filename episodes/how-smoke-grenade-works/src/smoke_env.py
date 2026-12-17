@@ -42,7 +42,7 @@ PROVING_YARD_ANCHORS: dict[str, Any] = {
     "crate_right_top": (2.65, 3.10, 0.4648),
     "fence_line_y": 9.40,
     "concrete_pad_bounds_xy": ((-16.0, 16.0), (-12.0, 16.0)),
-    "sun_origin": (-14.0, -18.0, 20.0),
+    "sun_origin": (-16.0, -15.5, 14.5),
     "sun_target": (0.0, 0.0, 0.07),
 }
 
@@ -66,17 +66,17 @@ def surface_z(x: float, y: float) -> float:
 
 
 def _setup_world() -> Any:
-    """Apply real 4K 32-bit `kloofendal_48d_partly_cloudy_puresky` HDRI (Mode C Sunlit Proving Yard)."""
+    """Apply real 4K 32-bit `kloofendal_48d_partly_cloudy_puresky` HDRI (Mode C Golden-Hour Proving Yard)."""
     for res in ("4k", "2k"):
         try:
-            return cc0.apply_hdri_world(C.ASSET_IDS["hdri_exterior"], res=res, strength=1.10, rot_z_deg=24.0)
+            return cc0.apply_hdri_world(C.ASSET_IDS["hdri_exterior"], res=res, strength=1.22, rot_z_deg=28.0)
         except Exception:  # noqa: BLE001
             continue
     world = bpy.context.scene.world or bpy.data.worlds.new("Smoke_ProvingYard_Sky_Fallback")
     bpy.context.scene.world, world.use_nodes = world, True
     bg = next((n for n in world.node_tree.nodes if n.type == "BACKGROUND"), None)
     if bg is not None:
-        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.56, 0.72, 0.92, 1.0), 1.10
+        bg.inputs["Color"].default_value, bg.inputs["Strength"].default_value = (0.58, 0.74, 0.94, 1.0), 1.22
     return world
 
 
@@ -331,17 +331,17 @@ def build_environment(col: Any, mats: dict[str, Any], local_roots: dict[str, Any
     berm = _build_perimeter_berm(col, m.get("proving_ground_berm"))
     props = _stage_proving_yard_props(col, m)
     lights = {
-        "sun": _create_light(col, "Light_Smoke_Proving_Sun", "SUN", PROVING_YARD_ANCHORS["sun_origin"], PROVING_YARD_ANCHORS["sun_target"], 5.4, (1.0, 0.96, 0.88), 0.8, visible_glossy=True),
-        "sky_rim": _create_light(col, "Light_Smoke_Sky_Rim", "AREA", (1.60, 2.40, 2.60), C.CAN_POS, 34.0, (0.78, 0.90, 1.0), 1.90, 108.0, visible_glossy=True),
-        "macro_fill": _create_light(col, "Light_Smoke_Macro_Fill", "AREA", (0.65, -0.95, 0.55), (0.0, 0.0, 0.075), 32.0, (1.0, 0.97, 0.92), 0.70, 90.0, visible_glossy=True),
-        "pad_bounce": _create_light(col, "Light_Smoke_Concrete_Bounce", "AREA", (-1.10, -1.80, 0.35), (0.0, 0.0, 0.14), 14.0, (1.0, 0.94, 0.84), 2.00, 118.0, visible_glossy=False),
-        "wall_fill": _create_light(col, "Light_Smoke_Wall_Fill", "AREA", (2.80, -3.60, 2.80), (0.0, 1.20, 0.95), 38.0, (0.96, 0.98, 1.0), 2.60, 112.0, visible_glossy=False),
-        "b4_hero_key": _create_light(col, "Light_Smoke_Beat4_HeroKey", "AREA", (0.58, -0.92, 0.48), (0.02, -0.02, 0.065), 0.0, (1.0, 0.97, 0.91), 0.68, 84.0, visible_glossy=True),
+        "sun": _create_light(col, "Light_Smoke_Proving_Sun", "SUN", PROVING_YARD_ANCHORS["sun_origin"], PROVING_YARD_ANCHORS["sun_target"], 6.2, (1.0, 0.91, 0.76), 0.75, visible_glossy=True),
+        "sky_rim": _create_light(col, "Light_Smoke_Sky_Rim", "AREA", (1.85, 2.75, 2.45), (0.0, 0.0, 0.10), 62.0, (1.0, 0.90, 0.72), 1.25, 96.0, visible_glossy=True),
+        "macro_fill": _create_light(col, "Light_Smoke_Macro_Fill", "AREA", (0.62, -0.92, 0.56), (0.0, 0.0, 0.075), 38.0, (0.96, 0.98, 1.0), 0.66, 86.0, visible_glossy=True),
+        "pad_bounce": _create_light(col, "Light_Smoke_Concrete_Bounce", "AREA", (-1.10, -1.80, 0.35), (0.0, 0.0, 0.14), 18.0, (1.0, 0.93, 0.80), 2.00, 118.0, visible_glossy=False),
+        "wall_fill": _create_light(col, "Light_Smoke_Wall_Fill", "AREA", (2.60, -3.40, 2.90), (0.0, 1.20, 0.95), 52.0, (0.86, 0.93, 1.0), 2.60, 112.0, visible_glossy=False),
+        "b4_hero_key": _create_light(col, "Light_Smoke_Beat4_HeroKey", "AREA", (0.58, -0.92, 0.48), (0.02, -0.02, 0.065), 0.0, (1.0, 0.94, 0.82), 0.68, 84.0, visible_glossy=True),
     }
     mf_d, b4_d = lights["macro_fill"].data, lights["b4_hero_key"].data
-    for f_k, en in ((1, 32.0), (1240, 32.0), (1265, 0.0), (1266, 0.0), (C.TOTAL_FRAMES, 0.0)):
+    for f_k, en in ((1, 38.0), (1240, 38.0), (1265, 0.0), (1266, 0.0), (C.TOTAL_FRAMES, 0.0)):
         mf_d.energy = en; mf_d.keyframe_insert("energy", frame=f_k)
-    for f_k, en in ((1, 0.0), (1265, 0.0), (1266, 30.0), (C.TOTAL_FRAMES, 30.0)):
+    for f_k, en in ((1, 0.0), (1265, 0.0), (1266, 36.0), (C.TOTAL_FRAMES, 36.0)):
         b4_d.energy = en; b4_d.keyframe_insert("energy", frame=f_k)
-    print(f"[Env] Mode C Sunlit Proving Yard ready: 4K kloofendal HDRI + 0.8deg Front-3/4 Sun + pad/berm + {sum(len(v) for v in props.values())} props + {len(lights)} lights", flush=True)
+    print(f"[Env] Mode C Golden-Hour Proving Yard ready: 4K kloofendal HDRI + 0.75deg Golden Sun + pad/berm + {sum(len(v) for v in props.values())} props + {len(lights)} lights", flush=True)
     return {"world": world, "concrete_pad": pad, "perimeter_berm": berm, "props": props, "lights": lights, "anchors": PROVING_YARD_ANCHORS}

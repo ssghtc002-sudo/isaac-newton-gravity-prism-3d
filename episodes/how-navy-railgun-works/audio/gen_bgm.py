@@ -172,47 +172,48 @@ def _compose_railgun_orchestral_midi() -> bytes:
             m.note(TK, 38, tr_t, 0.11, vel=min(126, vr + 2))
         tr_t += 0.18 * (0.33 ** u)
 
-    # ── BEAT 3B & 4A (20.617–26.87s): CLIMAX DROP — Lorentz Force Launch -> Mach-7 Plasma Exit ──
-    m.cc_ramp(TB, 11, t_sil1, 26.85, 127, 122, 14)
-    m.cc_ramp(HN, 11, t_sil1, 26.85, 126, 122, 14)
-    m.cc_ramp(CH, 11, t_sil1, 26.85, 120, 126, 14)
+    # ── BEAT 3B & 4A (20.617–29.10s): CLIMAX DROP — Lorentz Force Launch -> Mach-7 Plasma Flight ──
+    m.cc_ramp(TB, 11, t_sil1, 29.08, 127, 126, 14)
+    m.cc_ramp(HN, 11, t_sil1, 29.08, 126, 126, 14)
+    m.cc_ramp(CH, 11, t_sil1, 29.08, 120, 127, 14)
     m.note(DR, 49, t_sil1, 1.90, vel=124)
     m.note(DR, 49, t_mch, 2.20, vel=126)
     for t0, t1, bn, st_c, hn_p in (
         (t_sil1, t_mch, 38, (50, 57, 62, 65), 62),    # Dm crushing Lorentz launch down barrel!
-        (t_mch, 26.84, 34, (46, 53, 58, 62), 65),     # Bbmaj7 Mach-7 vaporized copper plasma eruption!
+        (t_mch, 26.86, 34, (46, 53, 58, 62), 65),     # Bbmaj7 Mach-7 vaporized copper plasma eruption!
+        (26.86, 29.10, 36, (48, 55, 60, 64), 67),     # C5 rising supersonic approach over coastal bay!
     ):
         dur = t1 - t0 - 0.04
         m.note(CB, bn, t0, dur, vel=125)
         m.chord(ST, st_c, t0, dur, vel=118)
-        m.chord(CH, st_c, t0, dur, vel=112)
+        m.chord(CH, st_c, t0, dur, vel=114)
         m.chord(TB, (bn, bn + 7, bn + 12), t0, dur, vel=124)
         m.note(HN, hn_p, t0, dur, vel=126)
     tc3, r = t_sil1, 0
-    while tc3 < 26.80:
-        root = 38 if tc3 < t_mch else 34
-        m.note(CE, root + (0, 7, 12, 7)[r % 4], tc3, 0.14, vel=120 if r % 4 == 0 else 98)
+    while tc3 < 29.06:
+        root = 38 if tc3 < t_mch else (34 if tc3 < 26.86 else 36)
+        m.note(CE, root + (0, 7, 12, 7)[r % 4], tc3, 0.14, vel=122 if r % 4 == 0 else 100)
         if r % 2 == 0:
-            m.note(DR, 36 if r % 4 == 0 else 38, tc3, 0.07, vel=114 if r % 4 == 0 else 92)
+            m.note(DR, 36 if r % 4 == 0 else 38, tc3, 0.07, vel=116 if r % 4 == 0 else 94)
         tc3 += 0.1667
         r += 1
     for ti, pt, vi in ((t_sil1, 38, 127), (t_mch, 34, 127)):
         m.note(TM, pt, ti, 0.90, vel=vi)
         m.note(TK, 38, ti, 0.72, vel=vi)
 
-    # ── BEAT 4B (26.87–31.85s): Triple Stacked Steel Armor Punch Monumental Naval Resolve ──
-    m.note(DR, 49, t_p1, 2.40, vel=126)
-    m.note(CB, 38, 26.88, 4.95, vel=124)
-    m.chord(TB, (38, 45, 50, 53), 26.88, 4.80, vel=122)
-    m.chord(ST, (50, 57, 62, 65), 26.88, 4.85, vel=116)
-    m.chord(CH, (50, 57, 62), 26.88, 4.70, vel=112)
-    m.note(HN, 62, t_p1, 2.20, vel=124)
-    m.note(HN, 57, t_p3, 2.20, vel=120)
-    for ti, pt, vi in ((t_p1, 38, 127), (t_p3, 38, 126)):
-        m.note(TM, pt, ti, 1.05, vel=vi)
-        m.note(TK, 38, ti, 0.85, vel=vi)
+    # ── BEAT 4B (29.10–30.50s): Blistering Supersonic Armor Impact Stinger Finale! ──
+    m.note(CB, 38, 29.10, 1.34, vel=127)
+    m.chord(TB, (38, 45, 50, 53), 29.10, 1.34, vel=126)
+    m.chord(ST, (50, 57, 62, 65), 29.10, 1.34, vel=122)
+    m.chord(CH, (50, 57, 62), 29.10, 1.34, vel=120)
+    m.note(HN, 62, t_p1, 0.65, vel=127)
+    m.note(DR, 49, t_p1, 0.68, vel=126)
+    m.note(DR, 49, t_p3, 0.50, vel=127)
+    for ti, pt, vi in ((t_p1, 38, 127), (t_p3, 38, 127)):
+        m.note(TM, pt, ti, 0.48, vel=vi)
+        m.note(TK, 38, ti, 0.46, vel=vi)
     for ch in (ST, HN, TB, CH, CB, CE, CL):
-        m.cc_ramp(ch, 11, 30.10, C.DURATION_S - 0.08, 118, 10, 14)
+        m.cc_ramp(ch, 11, C.DURATION_S - 0.18, C.DURATION_S - 0.02, 124, 16, 8)
 
     return m.to_bytes()
 
@@ -314,7 +315,7 @@ def generate_bgm() -> Path:
     mute[s0:s1] = 0.0
     mute[s1 : min(n_tot, s1 + fade)] = 0.5 * (1.0 - np.cos(np.linspace(0.0, np.pi, min(n_tot, s1 + fade) - s1, dtype=np.float32)))
     mute[: int(0.08 * SR)] *= np.linspace(0.0, 1.0, int(0.08 * SR), dtype=np.float32)
-    mute[-int(0.55 * SR) :] *= np.linspace(1.0, 0.0, int(0.55 * SR), dtype=np.float32)
+    mute[-int(0.16 * SR) :] *= np.linspace(1.0, 0.0, int(0.16 * SR), dtype=np.float32)
     stereo *= mute[:, None]
 
     pk = float(np.max(np.abs(stereo))) or 1.0

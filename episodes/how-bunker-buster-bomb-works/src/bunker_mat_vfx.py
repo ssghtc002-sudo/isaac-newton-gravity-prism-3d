@@ -241,24 +241,24 @@ def _build_rebar_shear_sparks(vfx_root: Any) -> bpy.types.Material:
     n = noise(nt, obj_vec(nt, vfx_root, (10.0, 10.0, 26.0)), 34.0, detail=4.5, rough=0.58).outputs["Fac"]
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(mix_n(nt, "RGBA", map_range(nt, n, 0.24, 0.84, 0.0, 1.0, "SMOOTHSTEP"), SPARK_DEEP, SPARK_HOT), em.inputs["Color"])
-    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, n, 0.20, 0.85, 0.75, 1.25), val_node(nt, "Spark_Strength", 16.0)), em.inputs["Strength"])
+    nt.links.new(math_n(nt, "MULTIPLY", map_range(nt, n, 0.20, 0.85, 0.80, 1.35), val_node(nt, "Spark_Strength", 22.0)), em.inputs["Strength"])
     shadow_bypass(nt, em.outputs["Emission"], out)
     return mat
 
 
-def _build_htvsf_sonar_ring(name: str, *, amber_default: float = 0.0, default_str: float = 2.4) -> bpy.types.Material:
-    """Refined crisp holographic telemetry pulse ring with subtle Fresnel + narrow radial falloff."""
+def _build_htvsf_sonar_ring(name: str, *, amber_default: float = 0.0, default_str: float = 4.2) -> bpy.types.Material:
+    """Crisp glowing holographic accelerometer shockwave telemetry pulse ring with Fresnel rim."""
     mat, nt, out = new_mat(name)
     tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ")
     nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
     dist_c = math_n(nt, "ABSOLUTE", math_n(nt, "SUBTRACT", math_n(nt, "MULTIPLY", sep.outputs["Y"], v1=2.0), v1=1.0), clamp=True)
-    bell = math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=dist_c, clamp=True), v1=4.8, clamp=True)
-    fres = map_range(nt, _dot_ni_edge(nt, 1.15), 0.15, 0.95, 0.38, 1.0, "SMOOTHSTEP")
-    wisp = map_range(nt, noise(nt, tc.outputs["UV"], 8.5, detail=3.5, rough=0.48).outputs["Fac"], 0.20, 0.82, 0.58, 1.0, "SMOOTHSTEP")
+    bell = math_n(nt, "POWER", math_n(nt, "SUBTRACT", v0=1.0, s1=dist_c, clamp=True), v1=4.2, clamp=True)
+    fres = map_range(nt, _dot_ni_edge(nt, 1.15), 0.15, 0.95, 0.45, 1.0, "SMOOTHSTEP")
+    wisp = map_range(nt, noise(nt, tc.outputs["UV"], 8.5, detail=3.5, rough=0.48).outputs["Fac"], 0.20, 0.82, 0.62, 1.0, "SMOOTHSTEP")
     em = nt.nodes.new("ShaderNodeEmission")
     nt.links.new(mix_n(nt, "RGBA", val_node(nt, "Pulse_Amber_Mix", amber_default), TELEMETRY_GREEN, TELEMETRY_AMBER), em.inputs["Color"])
     nt.links.new(math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", bell, fres, clamp=True), val_node(nt, "Pulse_Strength", default_str)), em.inputs["Strength"])
-    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", bell, wisp, clamp=True), fres, clamp=True), v1=0.28, clamp=True)
+    alpha = math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", math_n(nt, "MULTIPLY", bell, wisp, clamp=True), fres, clamp=True), v1=0.42, clamp=True)
     _mix_transparent(nt, alpha, em.outputs["Emission"], out)
     return mat
 
@@ -268,15 +268,15 @@ def _build_htvsf_core_pulse() -> bpy.types.Material:
     tc = nt.nodes.new("ShaderNodeTexCoord")
     rad = map_range(nt, vmath(nt, "LENGTH", vmath(nt, "SUBTRACT", tc.outputs["UV"], vec1=(0.5, 0.5, 0.0))), 0.0, 0.45, 1.0, 0.0, "SMOOTHSTEP")
     col = mix_n(nt, "RGBA", val_node(nt, "Core_Amber_Mix", 0.0), TELEMETRY_GREEN, TELEMETRY_AMBER)
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", math_n(nt, "POWER", rad, v1=3.2, clamp=True), val_node(nt, "Core_Pulse_Strength", 0.0)), out)
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", math_n(nt, "POWER", rad, v1=2.8, clamp=True), val_node(nt, "Core_Pulse_Strength", 0.0)), out)
     return mat
 
 
 def _build_htvsf_copper_traces() -> bpy.types.Material:
     mat, nt, bsdf, _ = new_mat("Mat_HTVSF_Copper_Traces", principled=True)
-    set_bsdf(bsdf, ((("Base Color",), (0.86, 0.52, 0.18, 1.0)), (("Metallic",), 0.96), (("Roughness",), 0.20)))
+    set_bsdf(bsdf, ((("Base Color",), (0.92, 0.58, 0.20, 1.0)), (("Metallic",), 0.96), (("Roughness",), 0.18)))
     nt.links.new(mix_n(nt, "RGBA", val_node(nt, "Trace_Amber_Mix", 0.0), TELEMETRY_GREEN, TELEMETRY_AMBER), bsdf.inputs["Emission Color"])
-    nt.links.new(val_node(nt, "Trace_Strength", 0.45), bsdf.inputs["Emission Strength"])
+    nt.links.new(val_node(nt, "Trace_Strength", 1.35), bsdf.inputs["Emission Strength"])
     return mat
 
 
@@ -312,7 +312,7 @@ def _build_molten_friction_trail(gbu_root: Any) -> bpy.types.Material:
     turb = domain_warped_noise(nt, obj_vec(nt, gbu_root, (14.0, 14.0, 2.2)), 4.2, 0.09, 14.5, detail=5.5, rough=0.62, dist=0.95)
     sig = math_n(nt, "MULTIPLY", _dot_ni_edge(nt, 1.6), map_range(nt, turb, 0.30, 0.78, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
     col = mix_n(nt, "RGBA", map_range(nt, sig, 0.28, 0.85, 0.0, 1.0, "SMOOTHSTEP"), AMBER_MID, AMBER_PEAK)
-    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", sig, val_node(nt, "Trail_Strength", 11.0)), out)
+    _wire_additive_emission(nt, col, math_n(nt, "MULTIPLY", sig, val_node(nt, "Trail_Strength", 15.0)), out)
     return mat
 
 
@@ -320,25 +320,25 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
     vfx_root, vault_root = pick_root(local_roots, "vfx", "hero", "env"), pick_root(local_roots, "vault", "vfx", "env")
     scorch_root, gbu_root = pick_root(local_roots, "roof", "env", "vfx"), pick_root(local_roots, "gbu28", "hero", "vfx")
     return {
-        "mk82_surface_fireball": _build_cauliflower_fire_mat("Mat_Bunker_MK82_Fireball", scorch_root, iso_scale=0.82, soot_cut=0.44, em_hi=8.8, val_nm="Fireball_Intensity", scale_lo=1.35),
-        "mk82_smoke_mantle": _build_cauliflower_smoke_mat("Mat_Bunker_MK82_Smoke", scorch_root, (0.040, 0.035, 0.030, 1.0), iso_scale=0.68, max_alpha=0.94, val_nm="Smoke_Opacity", default_op=0.90, warm_under=0.32, scale_lo=1.35),
-        "mk82_surface_dust": _build_cauliflower_smoke_mat("Mat_Bunker_MK82_Dust", scorch_root, (0.14, 0.115, 0.092, 1.0), iso_scale=0.55, max_alpha=0.42, val_nm="Dust_Opacity", default_op=0.40, scale_lo=1.25),
-        "mk82_shock_skirt": _build_fresnel_pressure_wave("Mat_MK82_Shock_Skirt", scorch_root, (1.0, 0.44, 0.06, 1.0), (1.0, 0.64, 0.14, 1.0), op_nm="MK82_Shock_Opacity", op_def=0.14, str_nm="MK82_Shock_Strength", str_def=2.4, max_alpha=0.16),
+        "mk82_surface_fireball": _build_cauliflower_fire_mat("Mat_Bunker_MK82_Fireball", scorch_root, iso_scale=0.82, soot_cut=0.44, em_hi=11.4, val_nm="Fireball_Intensity", scale_lo=1.35),
+        "mk82_smoke_mantle": _build_cauliflower_smoke_mat("Mat_Bunker_MK82_Smoke", scorch_root, (0.072, 0.064, 0.056, 1.0), iso_scale=0.68, max_alpha=0.92, val_nm="Smoke_Opacity", default_op=0.88, warm_under=0.55, scale_lo=1.35),
+        "mk82_surface_dust": _build_cauliflower_smoke_mat("Mat_Bunker_MK82_Dust", scorch_root, (0.26, 0.22, 0.175, 1.0), iso_scale=0.55, max_alpha=0.46, val_nm="Dust_Opacity", default_op=0.42, scale_lo=1.25),
+        "mk82_shock_skirt": _build_fresnel_pressure_wave("Mat_MK82_Shock_Skirt", scorch_root, (1.0, 0.44, 0.06, 1.0), (1.0, 0.66, 0.16, 1.0), op_nm="MK82_Shock_Opacity", op_def=0.16, str_nm="MK82_Shock_Strength", str_def=3.2, max_alpha=0.18),
         "roof_scorch_decal": _build_roof_scorch_decal(scorch_root),
         "mach_wisps": _build_mach_wisp_mat(gbu_root),
-        "crater_dust_low": _build_cauliflower_smoke_mat("Mat_Bunker_Crater_Dust", vfx_root, (0.28, 0.26, 0.24, 1.0), iso_scale=0.95, max_alpha=0.46, val_nm="Crater_Dust_Opacity", default_op=0.42, soft_dust=True),
-        "penetration_concrete_dust": _build_cauliflower_smoke_mat("Mat_Bunker_Penetration_Dust", vfx_root, (0.30, 0.28, 0.26, 1.0), iso_scale=1.15, max_alpha=0.50, val_nm="Dust_Opacity", default_op=0.44, soft_dust=True),
-        "ceiling_dust_curtain": _build_cauliflower_smoke_mat("Mat_Bunker_Ceiling_Dust", vfx_root, (0.28, 0.26, 0.24, 1.0), iso_scale=0.62, max_alpha=0.52, val_nm="Ceiling_Dust_Opacity", default_op=0.48, scale_lo=1.45),
-        "vault_light_shaft": _build_cauliflower_smoke_mat("Mat_Vault_Dust_Shaft", vault_root, (0.36, 0.34, 0.32, 1.0), iso_scale=0.45, max_alpha=0.14, val_nm="Vault_Shaft_Opacity", default_op=0.14, edge_pow=1.8, soft_dust=True),
+        "crater_dust_low": _build_cauliflower_smoke_mat("Mat_Bunker_Crater_Dust", vfx_root, (0.38, 0.36, 0.34, 1.0), iso_scale=0.95, max_alpha=0.50, val_nm="Crater_Dust_Opacity", default_op=0.45, soft_dust=True),
+        "penetration_concrete_dust": _build_cauliflower_smoke_mat("Mat_Bunker_Penetration_Dust", vfx_root, (0.42, 0.40, 0.37, 1.0), iso_scale=1.15, max_alpha=0.54, val_nm="Dust_Opacity", default_op=0.48, soft_dust=True),
+        "ceiling_dust_curtain": _build_cauliflower_smoke_mat("Mat_Bunker_Ceiling_Dust", vfx_root, (0.38, 0.36, 0.34, 1.0), iso_scale=0.62, max_alpha=0.54, val_nm="Ceiling_Dust_Opacity", default_op=0.50, scale_lo=1.45),
+        "vault_light_shaft": _build_cauliflower_smoke_mat("Mat_Vault_Dust_Shaft", vault_root, (0.44, 0.42, 0.40, 1.0), iso_scale=0.45, max_alpha=0.16, val_nm="Vault_Shaft_Opacity", default_op=0.16, edge_pow=1.8, soft_dust=True),
         "rebar_shear_sparks": _build_rebar_shear_sparks(vfx_root),
         "molten_friction_trail": _build_molten_friction_trail(gbu_root),
-        "htvsf_telemetry_pulse": _build_htvsf_sonar_ring("Mat_Bunker_HTVSF_Pulse", amber_default=0.0, default_str=2.4),
+        "htvsf_telemetry_pulse": _build_htvsf_sonar_ring("Mat_Bunker_HTVSF_Pulse", amber_default=0.0, default_str=4.2),
         "htvsf_core_pulse": _build_htvsf_core_pulse(),
         "htvsf_copper_traces": _build_htvsf_copper_traces(),
-        "vault_detonation_fireball": _build_cauliflower_fire_mat("Mat_Bunker_Vault_Fireball", vault_root, iso_scale=0.34, soot_cut=0.44, em_hi=8.4, val_nm="Vault_Blast_Intensity", scale_lo=1.30),
-        "shaft_fire_jet": _build_cauliflower_fire_mat("Mat_Bunker_Shaft_Fire_Jet", vault_root, iso_scale=0.32, soot_cut=0.44, em_hi=8.6, val_nm="Shaft_Jet_Intensity", scale_lo=1.35),
-        "vault_smoke_mantle": _build_cauliflower_smoke_mat("Mat_Bunker_Vault_Smoke", vault_root, (0.038, 0.033, 0.028, 1.0), iso_scale=0.28, max_alpha=0.94, val_nm="Vault_Smoke_Opacity", default_op=0.90, warm_under=0.28, scale_lo=1.30),
-        "vault_blast_flash": _build_fresnel_pressure_wave("Mat_Bunker_Vault_Flash", vault_root, AMBER_MID, AMBER_PEAK, op_nm="Vault_Flash_Opacity", op_def=0.20, str_nm="Vault_Flash_Strength", str_def=6.5, max_alpha=0.24),
-        "wall_shock_bounce": _build_fresnel_pressure_wave("Mat_Bunker_Wall_Shock_Bounce", vault_root, (1.0, 0.42, 0.04, 1.0), (1.0, 0.62, 0.14, 1.0), op_nm="Shock_Bounce_Opacity", op_def=0.14, str_nm="Shock_Bounce_Strength", str_def=3.2, max_alpha=0.17),
-        "collapse_rubble_dust": _build_cauliflower_smoke_mat("Mat_Bunker_Collapse_Dust", vault_root, (0.068, 0.060, 0.052, 1.0), iso_scale=0.26, max_alpha=0.62, val_nm="Collapse_Dust_Opacity", default_op=0.58, warm_under=0.20, scale_lo=1.25),
+        "vault_detonation_fireball": _build_cauliflower_fire_mat("Mat_Bunker_Vault_Fireball", vault_root, iso_scale=0.34, soot_cut=0.44, em_hi=11.0, val_nm="Vault_Blast_Intensity", scale_lo=1.30),
+        "shaft_fire_jet": _build_cauliflower_fire_mat("Mat_Bunker_Shaft_Fire_Jet", vault_root, iso_scale=0.32, soot_cut=0.44, em_hi=11.4, val_nm="Shaft_Jet_Intensity", scale_lo=1.35),
+        "vault_smoke_mantle": _build_cauliflower_smoke_mat("Mat_Bunker_Vault_Smoke", vault_root, (0.068, 0.060, 0.052, 1.0), iso_scale=0.28, max_alpha=0.92, val_nm="Vault_Smoke_Opacity", default_op=0.88, warm_under=0.52, scale_lo=1.30),
+        "vault_blast_flash": _build_fresnel_pressure_wave("Mat_Bunker_Vault_Flash", vault_root, AMBER_MID, AMBER_PEAK, op_nm="Vault_Flash_Opacity", op_def=0.22, str_nm="Vault_Flash_Strength", str_def=8.2, max_alpha=0.25),
+        "wall_shock_bounce": _build_fresnel_pressure_wave("Mat_Bunker_Wall_Shock_Bounce", vault_root, (1.0, 0.44, 0.05, 1.0), (1.0, 0.68, 0.16, 1.0), op_nm="Shock_Bounce_Opacity", op_def=0.18, str_nm="Shock_Bounce_Strength", str_def=4.4, max_alpha=0.20),
+        "collapse_rubble_dust": _build_cauliflower_smoke_mat("Mat_Bunker_Collapse_Dust", vault_root, (0.16, 0.145, 0.132, 1.0), iso_scale=0.26, max_alpha=0.64, val_nm="Collapse_Dust_Opacity", default_op=0.58, warm_under=0.45, scale_lo=1.25),
     }

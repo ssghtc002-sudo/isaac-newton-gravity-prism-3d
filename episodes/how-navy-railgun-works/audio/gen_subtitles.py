@@ -56,7 +56,7 @@ def generate_subtitles() -> int:
     max_words = min(3, int(spec.get("max_words", 3)))
     max_chars = min(22, int(spec.get("max_chars", 22)))
     all_cards: list[dict[str, Any]] = []
-    max_end = C.DURATION_S - 1.05  # Drop >= 1.0s early on roaring kinetic armor-punch finale
+    max_end = C.DURATION_S - 0.35  # Keep final word intact while clearing 0.35-0.50s early on supersonic impact peak
 
     for line in manifest["lines"]:
         words = _split_multiword_tokens(line.get("words") or [])

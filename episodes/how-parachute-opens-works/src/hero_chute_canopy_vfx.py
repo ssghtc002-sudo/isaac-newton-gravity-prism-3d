@@ -300,17 +300,7 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any], pin_track: dict[in
             _orient_seg(lo_up, g_ctr[tag] + s_off - s_up * 0.0012, c_mat @ Vector((x_eff, y_eff, C.lerp(z_reef, z_basis, ci))), rad_sc=rad_up)
             _key_trs(lo_up, f)
 
-        can_glow = 0.08 * st["slider_glow"]
-        for mk, nm, val in (
-            ("twenty_g_stress_pulse", "Shock_Phase", 0.0), ("twenty_g_stress_pulse", "Shock_Strength", 0.0),
-            ("suspension_lines", "Line_Shock_Glow", 0.0),
-            ("slider_ripstop_cloth", "Slider_Rim_Pulse", 0.28 * st["slider_glow"]),
-            ("canopy_nylon_orange", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_navy", "Canopy_Tension_Glow", can_glow), ("canopy_nylon_white", "Canopy_Tension_Glow", can_glow),
-            ("slipstream_ribbon", "Slipstream_Phase", 0.0), ("slipstream_ribbon", "Slipstream_Opacity", 0.0),
-            ("airflow_streamline", "Airflow_Phase", 0.0),
-            ("grommet_friction_glow", "Grommet_Friction_Strength", 0.0),
-        ):
-            _key_val(mats, mk, nm, val, f)
+        VFX.animate_impact_and_slider_vfx(parts, mats, f, ff, ts, st, _key_val)
 
     all_line_objs = [*(x[0] for x in ll), *(x[0] for x in ul)]
     for objs, win in (
@@ -320,12 +310,13 @@ def _animate_all(parts: dict[str, Any], mats: dict[str, Any], pin_track: dict[in
         (br_lo, (C.EV["main_bag_yank"] + 28, C.TOTAL_FRAMES)),
         ([parts["slider_cloth"], parts["slider_tapes"], parts["brand_slider"], *parts["grommets"], *all_line_objs], (C.EV["main_bag_yank"] + 12, C.TOTAL_FRAMES)),
         ([wing], (C.EV["main_bag_yank"] + 28, C.TOTAL_FRAMES)),
+        ([parts["stress_20g"]], (572, 797)),
+        ([parts["grommet_glow"]], (850, 1455)),
     ):
         for o in objs:
             if o is not None:
                 SA.keyframe_visibility(o, (win,), C.TOTAL_FRAMES)
-    # Permanently hide 20G pipes, under-slider wisps, ramair lines, grommet glow, vertical white needles (0096) & spider-web rings (0366)!
-    for hk in ("stress_20g", "slider_airflow", "ramair_airflow", "grommet_glow", "ribbons", "pilot_airflow"):
+    for hk in ("slider_airflow", "ramair_airflow", "ribbons", "pilot_airflow"):
         if parts.get(hk) is not None:
             parts[hk].hide_render = parts[hk].hide_viewport = True
 

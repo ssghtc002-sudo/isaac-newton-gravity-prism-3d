@@ -66,37 +66,71 @@ def _build_half_annular_shell(
         fe1.material_index = mat_cut
 
 
+def _make_coaxial_lathe(name: str, prof: tuple[tuple[float, float], ...], mat_list: list[Any], col: Any, parent: Any, segs: int = 32, band_fn: Any = None) -> Any:
+    bm, rings = bmesh.new(), []
+    for x, r in prof:
+        rr = max(1e-4, r)
+        rings.append([bm.verts.new((x, rr * math.cos(2.0 * math.pi * i / segs), rr * math.sin(2.0 * math.pi * i / segs))) for i in range(segs)])
+    for ri in range(len(rings) - 1):
+        for i in range(segs):
+            f = bm.faces.new((rings[ri][i], rings[ri + 1][i], rings[ri + 1][(i + 1) % segs], rings[ri][(i + 1) % segs]))
+            if band_fn is not None:
+                f.material_index = band_fn(f.calc_center_median().x)
+    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    return _link_cutaway(name, bm, mat_list, col, parent=parent)
+
+
 def build_rpg_shaped_charge_cutaway(col: Any, rpg_root: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """In-place solid-walled PG-7V cutaway (`f=75..268`, hero `0120`): HE charge + detonation wave + collapsing inverted copper cone."""
-    # 1. Outer Steel Warhead Shell (back half-section, 3.6mm thick machined steel wall)
+    """In-place coaxial PG-7VM cutaway (`f=75..268`, hero `0120`): exact CAD match + HE charge + collapsing copper cone."""
+    # 1. Outer Steel Warhead Shell (back half-section, matched 1:1 to coaxial `pg7vm_rocket_full.glb` `Y=0, Z=0`!)
     shell_out = (
-        (-0.382, 0.0175), (-0.345, 0.0245), (-0.285, 0.0365), (-0.220, 0.0442),
-        (-0.185, 0.0445), (-0.155, 0.0395), (-0.105, 0.0255), (-0.055, 0.0145), (-0.012, 0.0095),
+        (-0.382, 0.0225), (-0.330, 0.0235), (-0.285, 0.0285), (-0.230, 0.0355),
+        (-0.185, 0.0412), (-0.162, 0.0437), (-0.125, 0.0350), (-0.080, 0.0238), (-0.036, 0.0134),
     )
     shell_in = (
-        (-0.382, 0.0135), (-0.345, 0.0205), (-0.285, 0.0325), (-0.220, 0.0402),
-        (-0.185, 0.0405), (-0.155, 0.0358), (-0.105, 0.0220), (-0.055, 0.0112), (-0.012, 0.0062),
+        (-0.382, 0.0178), (-0.330, 0.0190), (-0.285, 0.0242), (-0.230, 0.0312),
+        (-0.185, 0.0368), (-0.162, 0.0394), (-0.125, 0.0310), (-0.080, 0.0200), (-0.036, 0.0098),
     )
     bm_sh = bmesh.new()
-    _build_half_annular_shell(bm_sh, shell_out, shell_in, segs=28, mat_out=0, mat_cut=1, mat_in=1)
-    shell_obj = _link_cutaway("Hero_RPG_CutawayShell", bm_sh, [mats["rpg_olive_steel"], mats["era_brick_cut"]], col, parent=rpg_root)
+    _build_half_annular_shell(bm_sh, shell_out, shell_in, segs=32, mat_out=0, mat_cut=1, mat_in=1)
+    for f in bm_sh.faces:
+        if f.material_index == 0 and -0.184 <= f.calc_center_median().x <= -0.158:
+            f.material_index = 2
+    shell_obj = _link_cutaway(
+        "Hero_RPG_CutawayShell", bm_sh,
+        [mats["rpg_olive_steel"], mats["era_brick_cut"], mats["rpg_stencil_band"]], col, parent=rpg_root,
+    )
 
-    # 2. Cast RDX/OKFOL High-Explosive Charge filling the rear chamber behind the inverted copper cone (`x=-0.340..-0.170`)
-    he_out = ((-0.342, 0.0198), (-0.285, 0.0318), (-0.220, 0.0395), (-0.185, 0.0398), (-0.166, 0.0368))
-    he_in = ((-0.342, 0.0030), (-0.285, 0.0055), (-0.220, 0.0215), (-0.185, 0.0322), (-0.166, 0.0355))
+    # Coaxial nose probe + brass fuze ring (`-0.036..0.000`) & rear booster motor (`-0.925..-0.382`) during cutaway (`f=75..268`)
+    nose_prof = ((-0.036, 0.0134), (-0.0205, 0.0134), (-0.0200, 0.0117), (0.000, 0.0117))
+    nose_obj = _make_coaxial_lathe(
+        "Hero_RPG_CutawayNose", nose_prof, [mats["rpg_brass_fuze"], mats["rpg_nose_steel"]],
+        col, rpg_root, segs=32, band_fn=lambda x: 1 if x >= -0.0202 else 0,
+    )
+    boost_prof = (
+        (-0.925, 0.0192), (-0.908, 0.0192), (-0.774, 0.0103), (-0.617, 0.0103),
+        (-0.616, 0.0192), (-0.394, 0.0192), (-0.383, 0.0228),
+    )
+    boost_obj = _make_coaxial_lathe(
+        "Hero_RPG_CutawayBooster", boost_prof, [mats["rpg_gunmetal"], mats["rpg_brass_fuze"]],
+        col, rpg_root, segs=32, band_fn=lambda x: 1 if x >= -0.394 else 0,
+    )
+
+    # 2. Cast RDX/OKFOL High-Explosive Charge filling the rear chamber behind the inverted copper cone (`x=-0.340..-0.156`)
+    he_out = ((-0.335, 0.0184), (-0.285, 0.0236), (-0.230, 0.0306), (-0.185, 0.0362), (-0.160, 0.0386))
+    he_in = ((-0.335, 0.0032), (-0.285, 0.0052), (-0.230, 0.0185), (-0.185, 0.0308), (-0.160, 0.0372))
     bm_he = bmesh.new()
-    _build_half_annular_shell(bm_he, he_out, he_in, segs=24, mat_out=0, mat_cut=0, mat_in=0)
+    _build_half_annular_shell(bm_he, he_out, he_in, segs=28, mat_out=0, mat_cut=0, mat_in=0)
     he_obj = _link_cutaway("Hero_RPG_ExplosiveCharge", bm_he, [mats["era_explosive_filler"]], col, parent=rpg_root)
 
-    # 3. Inverted Conical Copper Liner (apex pointing REARWARD `-0.278`, open mouth pointing FORWARD `-0.164`!)
-    # Animated ShapeKey pinches & collapses the rear apex inward into the molten-gold Mach-25 spear at `f=120`!
+    # 3. Inverted Conical Copper Liner (apex pointing REARWARD `-0.278`, open mouth pointing FORWARD `-0.160`!)
     c_out = (
-        (-0.278, 0.0065), (-0.258, 0.0125), (-0.236, 0.0195),
-        (-0.212, 0.0270), (-0.188, 0.0338), (-0.164, 0.0390),
+        (-0.278, 0.0062), (-0.256, 0.0120), (-0.232, 0.0188),
+        (-0.208, 0.0258), (-0.184, 0.0324), (-0.160, 0.0382),
     )
     c_in = (
-        (-0.278, 0.0032), (-0.258, 0.0090), (-0.236, 0.0160),
-        (-0.212, 0.0235), (-0.188, 0.0303), (-0.164, 0.0355),
+        (-0.278, 0.0030), (-0.256, 0.0086), (-0.232, 0.0154),
+        (-0.208, 0.0224), (-0.184, 0.0290), (-0.160, 0.0348),
     )
     bm_cu = bmesh.new()
     _build_half_annular_shell(bm_cu, c_out, c_in, segs=28, mat_out=0, mat_cut=0, mat_in=1)
@@ -104,8 +138,7 @@ def build_rpg_shaped_charge_cutaway(col: Any, rpg_root: Any, mats: dict[str, Any
     cone_obj.shape_key_add(name="Basis", from_mix=False)
     sk_col = cone_obj.shape_key_add(name="DetCollapse", from_mix=False)
     for v in sk_col.data:
-        u = C.clamp((v.co.x + 0.278) / 0.114, 0.0, 1.0)
-        # Rear apex collapses aggressively into jet axis while forward mouth skirt still bends inward!
+        u = C.clamp((v.co.x + 0.278) / 0.118, 0.0, 1.0)
         pinch = C.lerp(0.18, 0.72, u ** 1.15)
         v.co.y *= pinch
         v.co.z *= pinch
@@ -149,10 +182,10 @@ def build_rpg_shaped_charge_cutaway(col: Any, rpg_root: Any, mats: dict[str, Any
         for fr, val in ((74, 0.0), (84, 1.0), (120, 1.15), (155, 0.72), (188, 0.0)):
             nd_dw.outputs[0].default_value = float(val); nd_dw.outputs[0].keyframe_insert("default_value", frame=fr)
 
-    for ob in (shell_obj, he_obj, cone_obj, core_jet):
+    for ob in (shell_obj, nose_obj, boost_obj, he_obj, cone_obj, core_jet):
         SA.keyframe_visibility(ob, ((75, 268),), total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(det_wave, ((75, 188),), total_frames=C.TOTAL_FRAMES)
-    return {"shell": shell_obj, "he": he_obj, "cone": cone_obj, "core_jet": core_jet, "det_wave": det_wave}
+    return {"shell": shell_obj, "nose": nose_obj, "booster": boost_obj, "he": he_obj, "cone": cone_obj, "core_jet": core_jet, "det_wave": det_wave}
 
 
 _SLOPE_RAD = math.radians(30.0)

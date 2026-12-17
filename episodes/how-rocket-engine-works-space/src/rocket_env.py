@@ -76,7 +76,7 @@ def _setup_mode_d_space_world() -> Any:
         world = cc0.apply_hdri_world(
             aid,
             res="4k",
-            strength=1.08,
+            strength=1.24,
             rot_z_deg=-38.0,
             camera_bg_linear=space_linear,
             camera_bg_strength=1.0,

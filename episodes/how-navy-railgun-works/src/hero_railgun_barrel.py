@@ -275,11 +275,11 @@ def _build_rails_and_busbars(col: Any, mats: dict[str, Any], root: Any) -> dict[
         contactor.keyframe_insert("location", frame=fi)
     SA.set_fcurve_interp(contactor, "BEZIER", handle_type="AUTO_CLAMPED", data_paths=("location",))
 
-    # Burnished copper rails & busbars with crisp high-voltage electric-cyan edge glow (peak 1.35)
+    # Burnished copper rails & busbars with crisp high-voltage electric-cyan/amber current glow (peak 2.15)
     for m_key, state_key, peak_g, phase_dir in (
-        ("copper_rail_1", "rail1_current", 1.35, -1.0), ("copper_rail_2", "rail2_current", 1.35, 1.0),
-        ("copper_bore_polish", "rail1_current", 1.20, -1.0), ("copper_bore_polish_r2", "rail2_current", 1.20, 1.0),
-        ("copper_busbar_feed", "rail1_current", 1.25, -1.0), ("copper_busbar_return", "rail2_current", 1.25, 1.0),
+        ("copper_rail_1", "rail1_current", 2.15, -1.0), ("copper_rail_2", "rail2_current", 2.15, 1.0),
+        ("copper_bore_polish", "rail1_current", 1.90, -1.0), ("copper_bore_polish_r2", "rail2_current", 1.90, 1.0),
+        ("copper_busbar_feed", "rail1_current", 1.95, -1.0), ("copper_busbar_return", "rail2_current", 1.95, 1.0),
     ):
         nt = mats[m_key].node_tree
         vn_g, vn_p = nt.nodes.get("Rail_Current_Glow"), nt.nodes.get("Rail_Surge_Phase")
@@ -287,7 +287,7 @@ def _build_rails_and_busbars(col: Any, mats: dict[str, Any], root: Any) -> dict[
             for fi in range(1, C.TOTAL_FRAMES + 1, 6):
                 st = C.electrical_circuit_state(float(fi))
                 vn_g.outputs[0].default_value = peak_g * st[state_key]
-                vn_p.outputs[0].default_value = phase_dir * (fi / 60.0) * 16.0
+                vn_p.outputs[0].default_value = phase_dir * (fi / 60.0) * 18.0
                 vn_g.outputs[0].keyframe_insert("default_value", frame=fi)
                 vn_p.outputs[0].keyframe_insert("default_value", frame=fi)
     return {"rails_root": r_root, "rail1": rail1, "rail2": rail2, "rail_bores": [rail1_bore, rail2_bore], "insulators": insulators, "busbars": [bus_feed, bus_ret, bus_trunk, bus_collar], "contactor": contactor, "contactor_rod": c_rod}

@@ -244,21 +244,41 @@ def _add_point_light(col: Any, name: str, loc: tuple[float, float, float], rgb: 
     return _link(col, obj, parent)
 
 
+def _make_shock_ring(col: Any, name: str, tx: float, mat: Any, parent: Any) -> Any:
+    """Thin feathered Y-Z radial Mach-7 kinetic shockwave blast disc erupting on steel armor punch."""
+    bm, segs, rings_n, rings = bmesh.new(), 40, 8, []
+    uv_l = bm.loops.layers.uv.new("UVMap")
+    for i in range(rings_n + 1):
+        u = i / rings_n
+        rr = 0.14 + 0.86 * u
+        x_bow = 0.14 * (1.0 - u)
+        rings.append([bm.verts.new((x_bow, rr * math.cos(2 * math.pi * j / segs), rr * math.sin(2 * math.pi * j / segs))) for j in range(segs)])
+    for i in range(rings_n):
+        u0, u1 = i / rings_n, (i + 1) / rings_n
+        for j in range(segs):
+            jn = (j + 1) % segs
+            f = bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][jn], rings[i][jn]))
+            for lp, uv in zip(f.loops, ((u0, j / segs), (u1, j / segs), (u1, (j + 1) / segs), (u0, (j + 1) / segs))):
+                lp[uv_l].uv = uv
+    obj = _finish_mesh(col, name, bm, [mat], parent, smooth=True, shadow=False)
+    obj.location = (tx + 0.06, 0.0, C.BARREL_Z)
+    return obj
+
+
 def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict[str, Any]:
-    """3x dark weathered 100mm RHA plates (A-1/A-2/A-3), welded dark steel I-beam stands + hex bolts, red-hot curled petals & violent Mach-7 spall jets."""
+    """3x weathered 100mm RHA plates (A-1/A-2/A-3), I-beam stands + hex bolts, red-hot petals, shockwave rings & supersonic spall jets."""
     t_root = bpy.data.objects.new("Hero_ArmorTarget_Root", None)
     _link(col, t_root, root)
     intact_list, breached_list, spark_groups, jet_objs = [], [], [], []
-
-    # Plate-3 outer jet length strictly 0.56m so dart bursts cleanly 0.58m past Plate-3 plume at f=1734!
+    # Plate-3 outer jet length strictly 0.56m so dart bursts cleanly 0.59m past Plate-3 plume at f=1800!
     specs = (
-        (C.TARGET_PLATE_XS[0], "armor_plate1_punch", 0.68, 0.36, 0.88, 56, 12),
-        (C.TARGET_PLATE_XS[1], "armor_plate2_punch", 0.68, 0.38, 0.88, 56, 12),
-        (C.TARGET_PLATE_XS[2], "armor_plate3_punch", 0.56, 0.36, 1.00, 108, 18),
+        (C.TARGET_PLATE_XS[0], "armor_plate1_punch", 0.68, 0.38, 0.88, 68, 14, 1.05, 220.0),
+        (C.TARGET_PLATE_XS[1], "armor_plate2_punch", 0.68, 0.40, 0.88, 68, 14, 1.22, 280.0),
+        (C.TARGET_PLATE_XS[2], "armor_plate3_punch", 0.56, 0.42, 1.00, 156, 26, 1.75, 680.0),
     )
-    for idx, (tx, pkey, j_len, j_r1, u_max, n_sparks, n_chunks) in enumerate(specs, start=1):
+    for idx, (tx, pkey, j_len, j_r1, u_max, n_sparks, n_chunks, ring_max, flash_w) in enumerate(specs, start=1):
         fp = C.EV[pkey]
-        f_swap = min(fp, next((f for f in range(1600, C.TOTAL_FRAMES) if C.projectile_kinematics(float(f))["dart_x"] + 0.69 >= tx - 0.055), fp))
+        f_swap = min(fp, next((f for f in range(1740, C.TOTAL_FRAMES) if C.projectile_kinematics(float(f))["dart_x"] + 0.69 >= tx - 0.055), fp))
         for side, ly in (("L", -0.66), ("R", 0.66)):
             _make_ibeam_leg(col, f"Hero_ArmorLeg_{idx}_{side}", tx, ly, mats, t_root)
         _make_stand_crossbrace(col, f"Hero_ArmorCrossBrace_{idx}", tx, mats["muzzle_dark_clamp"], t_root)
@@ -269,54 +289,57 @@ def build_triple_armor_target(col: Any, mats: dict[str, Any], root: Any) -> dict
         SA.keyframe_visibility(p_brk, ((f_swap, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
         intact_list.append(p_int); breached_list.append(p_brk)
 
-        # 3-layer violent Mach-7 kinetic spall jet: outer turbulent fire+soot shock cone + inner collar + blinding white-gold core lance!
-        j_out = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Outer", tx + 0.02, j_len, 0.088, j_r1, 800 + idx, mats["armor_spall_plume"], t_root, u_max=u_max, turb=0.38)
-        j_mid = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Shock", tx + 0.02, j_len * 0.78, 0.068, j_r1 * 0.62, 820 + idx, mats["armor_spall_plume"], t_root, u_max=1.0, turb=0.30)
-        j_cor = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Core", tx + 0.02, j_len * 0.64, 0.032, 0.095, 810 + idx, mats["mach7_plasma_core"], t_root, u_max=1.0, turb=0.22)
-        for jo, dur in ((j_out, 118), (j_mid, 108), (j_cor, 94)):
+        # 3-layer violent Mach-7 kinetic spall jet + expanding supersonic shockwave blast ring!
+        j_out = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Outer", tx + 0.02, j_len, 0.092, j_r1, 800 + idx, mats["armor_spall_plume"], t_root, u_max=u_max, turb=0.40)
+        j_mid = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Shock", tx + 0.02, j_len * 0.80, 0.072, j_r1 * 0.65, 820 + idx, mats["armor_spall_plume"], t_root, u_max=1.0, turb=0.32)
+        j_cor = _make_slag_jet(col, f"VFX_ArmorJet_{idx}_Core", tx + 0.02, j_len * 0.66, 0.036, 0.105, 810 + idx, mats["mach7_plasma_core"], t_root, u_max=1.0, turb=0.22)
+        s_rng = _make_shock_ring(col, f"VFX_ArmorShockRing_{idx}", tx, mats["mach7_shock_cone"], t_root)
+        for df, sc in ((0, 0.16), (4, ring_max * 0.58), (12, ring_max * 0.92), (28, ring_max * 1.18)):
+            s_rng.scale = (1.0, sc, sc); s_rng.keyframe_insert("scale", frame=min(C.TOTAL_FRAMES, f_swap + df))
+        SA.set_fcurve_interp(s_rng, "BEZIER", handle_type="AUTO_CLAMPED", data_paths=("scale",))
+        for jo, dur in ((j_out, 55), (j_mid, 50), (j_cor, 44), (s_rng, 32)):
             SA.keyframe_visibility(jo, ((f_swap, min(C.TOTAL_FRAMES, fp + dur)),), total_frames=C.TOTAL_FRAMES)
             jet_objs.append(jo)
 
         rng, sp_objs = random.Random(900 + idx * 37), []
         for si in range(n_sparks):
-            ang = rng.uniform(0.0, 2.0 * math.pi)
-            tier = si % 3
-            spd = rng.uniform(3.4, 7.2) if tier == 0 else (rng.uniform(6.4, 12.4) if tier == 1 else rng.uniform(10.5, 19.5))
-            fwd = rng.uniform(0.48, 1.0) if si >= (14 if idx == 3 else 10) else rng.uniform(-0.85, -0.25)
-            spread = rng.uniform(0.22, 0.76 if idx == 3 else 0.66)
-            vx, vy, vz = fwd * spd, math.cos(ang) * spd * spread, math.sin(ang) * spd * spread + rng.uniform(0.1, 2.4)
-            s_len = rng.uniform(0.055, 0.13) if tier == 0 else (rng.uniform(0.13, 0.28) if tier == 1 else rng.uniform(0.24, 0.44))
-            s_rad = rng.uniform(0.0032, 0.0062) if tier == 0 else rng.uniform(0.0052, 0.0115)
+            ang, tier = rng.uniform(0.0, 2.0 * math.pi), si % 3
+            spd = rng.uniform(5.2, 10.5) if tier == 0 else (rng.uniform(9.5, 17.5) if tier == 1 else rng.uniform(15.5, 27.5))
+            fwd = rng.uniform(0.50, 1.0) if si >= (18 if idx == 3 else 12) else rng.uniform(-0.88, -0.25)
+            spread = rng.uniform(0.24, 0.82 if idx == 3 else 0.70)
+            vx, vy, vz = fwd * spd, math.cos(ang) * spd * spread, math.sin(ang) * spd * spread + rng.uniform(0.2, 2.8)
+            s_len = rng.uniform(0.075, 0.16) if tier == 0 else (rng.uniform(0.16, 0.34) if tier == 1 else rng.uniform(0.28, 0.52))
+            s_rad = rng.uniform(0.0038, 0.0070) if tier == 0 else rng.uniform(0.0060, 0.0125)
             sp = _make_spark_streak(col, f"VFX_ArmorSpall_{idx}_{si:03d}", s_len, s_rad, mats["armor_spall_sparks"], t_root)
-            f0 = f_swap + (si % 16)
-            for df in (0, 6, 16, 32, 58, 92, 118):
+            f0 = f_swap + (si % 5)
+            for df in (0, 4, 10, 20, 36):
                 fi, dt = min(C.TOTAL_FRAMES, f0 + df), df / float(C.FPS)
                 sp.location = (tx + (0.075 if fwd > 0 else -0.075) + vx * dt, vy * dt, max(0.05, C.BARREL_Z + vz * dt - 4.9 * dt * dt))
                 sp.rotation_euler = Vector((vx, vy, vz - 9.8 * dt)).normalized().to_track_quat("X", "Z").to_euler("XYZ")
                 sp.keyframe_insert("location", frame=fi); sp.keyframe_insert("rotation_euler", frame=fi)
             SA.set_fcurve_interp(sp, "LINEAR", data_paths=("location", "rotation_euler"))
-            SA.keyframe_visibility(sp, ((f0, min(C.TOTAL_FRAMES, f0 + 116)),), total_frames=C.TOTAL_FRAMES)
+            SA.keyframe_visibility(sp, ((f0, min(C.TOTAL_FRAMES, f0 + 46)),), total_frames=C.TOTAL_FRAMES)
             sp_objs.append(sp)
 
         for ci in range(n_chunks):
-            ang, spd = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(2.8, 9.8)
-            fwd = rng.uniform(0.50, 0.98) if ci >= 2 else rng.uniform(-0.68, -0.25)
-            vx, vy, vz = fwd * spd, math.cos(ang) * spd * 0.52, math.sin(ang) * spd * 0.52 + rng.uniform(0.4, 2.2)
+            ang, spd = rng.uniform(0.0, 2.0 * math.pi), rng.uniform(4.2, 13.5)
+            fwd = rng.uniform(0.52, 0.98) if ci >= 3 else rng.uniform(-0.72, -0.25)
+            vx, vy, vz = fwd * spd, math.cos(ang) * spd * 0.56, math.sin(ang) * spd * 0.56 + rng.uniform(0.4, 2.5)
             sl = _make_slag_chunk(col, f"VFX_ArmorSlag_{idx}_{ci:02d}", rng, mats, t_root)
-            f0 = f_swap + (ci % 10)
+            f0 = f_swap + (ci % 4)
             rx0, ry0, rz0 = rng.uniform(0, 6.28), rng.uniform(0, 6.28), rng.uniform(0, 6.28)
-            wx, wy, wz = rng.uniform(-9.0, 9.0), rng.uniform(-9.0, 9.0), rng.uniform(-9.0, 9.0)
-            for df in (0, 8, 20, 42, 74, 110):
+            wx, wy, wz = rng.uniform(-12.0, 12.0), rng.uniform(-12.0, 12.0), rng.uniform(-12.0, 12.0)
+            for df in (0, 5, 12, 24, 40):
                 fi, dt = min(C.TOTAL_FRAMES, f0 + df), df / float(C.FPS)
                 sl.location = (tx + (0.08 if fwd > 0 else -0.08) + vx * dt, vy * dt, max(0.06, C.BARREL_Z + vz * dt - 4.9 * dt * dt))
                 sl.rotation_euler = Euler((rx0 + wx * dt, ry0 + wy * dt, rz0 + wz * dt), "XYZ")
                 sl.keyframe_insert("location", frame=fi); sl.keyframe_insert("rotation_euler", frame=fi)
             SA.set_fcurve_interp(sl, "LINEAR", data_paths=("location", "rotation_euler"))
-            SA.keyframe_visibility(sl, ((f0, min(C.TOTAL_FRAMES, f0 + 108)),), total_frames=C.TOTAL_FRAMES)
+            SA.keyframe_visibility(sl, ((f0, min(C.TOTAL_FRAMES, f0 + 48)),), total_frames=C.TOTAL_FRAMES)
             sp_objs.append(sl)
         spark_groups.append(sp_objs)
 
-        lt_a = _add_point_light(col, f"VFX_ArmorFlash_{idx}", (tx + 0.14, 0.0, C.BARREL_Z), (1.0, 0.44, 0.05), 0.08, t_root)
-        for fi, e in ((1, 0.0), (f_swap - 2, 0.0), (f_swap + 2, 110.0), (fp + 2, 130.0), (fp + 24, 48.0), (fp + 78, 0.0)):
+        lt_a = _add_point_light(col, f"VFX_ArmorFlash_{idx}", (tx + 0.16, -0.10, C.BARREL_Z), (1.0, 0.50, 0.08), 0.12, t_root)
+        for fi, e in ((1, 0.0), (f_swap - 2, 0.0), (f_swap + 1, flash_w * 0.85), (fp, flash_w), (fp + 12, flash_w * 0.45), (fp + 34, flash_w * 0.12)):
             lt_a.data.energy = e; lt_a.data.keyframe_insert("energy", frame=min(C.TOTAL_FRAMES, fi))
     return {"target_root": t_root, "plates_intact": intact_list, "plates_breached": breached_list, "spall_sparks": spark_groups, "armor_jets": jet_objs}

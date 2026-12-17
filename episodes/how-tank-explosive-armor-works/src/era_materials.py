@@ -110,7 +110,7 @@ def _build_armor_metal(
     norm_str: float, aniso: float, *, desaturate: bool = True, cast_pitting: bool = False,
     oil_streaks: bool = False, edge_wear: float = 0.26, spec_lvl: float = 0.35, spec_tint: RGBA = DARK_SPEC,
     pulse_node: str | None = None, ao_dist: float = 0.045, macro_scale: float = 1.0,
-    pbr_contrast: tuple[float, float] = (0.68, 1.08), dust_coat: float = 0.0,
+    pbr_contrast: tuple[float, float] = (0.68, 1.08), dust_coat: float = 0.0, grime_crevice: bool = True,
 ) -> bpy.types.Material:
     """2K PBR weathered military steel/painted armor via `cc0.build_pbr_material` + AO grime/edge/oil/pitting."""
     maps = _fetch_pbr(pbr_spec[0], pbr_spec[1], fb_spec)
@@ -118,7 +118,7 @@ def _build_armor_metal(
     vec = MV.obj_vec(nt, root, (scale, scale, scale))
     raw_vec = MV.obj_vec(nt, root)
     _enhance_color_chain(
-        nt, bsdf, vec, raw_vec, tint, edge_rgba, desaturate=desaturate, edge_wear=edge_wear,
+        nt, bsdf, vec, raw_vec, tint, edge_rgba, desaturate=desaturate, edge_wear=edge_wear, grime_crevice=grime_crevice,
         oil_streaks=oil_streaks, ao_dist=ao_dist, macro_scale=macro_scale, pbr_contrast=pbr_contrast, dust_coat=dust_coat,
     )
     _remap_bsdf_roughness(nt, bsdf, rough_rng, raw_vec)
@@ -187,42 +187,42 @@ def _build_optics_glass() -> bpy.types.Material:
 
 
 def _build_explosive_filler(root: Any) -> bpy.types.Material:
-    """Granular cast Comp-B explosive sheet + warm glowing amber-gold diegetic rim highlight in Beat 2B (`f=780`)."""
+    """Granular cast Comp-B/RDX explosive sheet + vibrant glowing golden-orange core layer in Beat 2B (`f=780`)."""
     mat, nt, bsdf, _ = MV.new_mat("Mat_ERA_Explosive_Filler", principled=True)
     vec, raw_v = MV.obj_vec(nt, root, (1.4, 1.4, 1.4)), MV.obj_vec(nt, root)
     n_lo, n_hi = MV.noise(nt, vec, 55.0, detail=8.0, rough=0.74).outputs["Fac"], MV.noise(nt, vec, 195.0, detail=7.5, rough=0.72).outputs["Fac"]
     vn = nt.nodes.new("ShaderNodeTexVoronoi"); vn.feature, vn.inputs["Scale"].default_value = "SMOOTH_F1", 210.0; nt.links.new(vec, vn.inputs["Vector"])
     grain = MV.mix_n(nt, "FLOAT", 0.46, 0.5, 0.5, a_sock=MV.mix_n(nt, "FLOAT", 0.50, 0.5, 0.5, a_sock=n_lo, b_sock=n_hi), b_sock=vn.outputs["Distance"])
-    speck = MV.map_range(nt, MV.noise(nt, vec, 360.0, detail=6.0, rough=0.75).outputs["Fac"], 0.62, 0.85, 0.0, 0.38, "SMOOTHSTEP")
-    cast_col = MV.mix_n(nt, "RGBA", speck, (0.44, 0.31, 0.12, 1.0), (0.18, 0.12, 0.055, 1.0), a_sock=MV.mix_n(nt, "RGBA", grain, (0.34, 0.24, 0.095, 1.0), (0.54, 0.38, 0.145, 1.0)))
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.022
-    ao_f = MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.0, 1.0, "SMOOTHSTEP")
-    nt.links.new(MV.mix_n(nt, "RGBA", ao_f, (0.14, 0.095, 0.042, 1.0), (0.54, 0.38, 0.145, 1.0), b_sock=cast_col), bsdf.inputs["Base Color"])
-    nt.links.new(MV.map_range(nt, grain, 0.15, 0.85, 0.72, 0.88), bsdf.inputs["Roughness"])
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Subsurface Weight",), 0.05), (("Subsurface Scale",), 0.0012), (("Specular IOR Level", "Specular"), 0.14), (("Sheen Weight",), 0.0)))
-    MV.add_bump(nt, grain, bsdf, 0.80, 0.0011)
+    speck = MV.map_range(nt, MV.noise(nt, vec, 360.0, detail=6.0, rough=0.75).outputs["Fac"], 0.62, 0.85, 0.0, 0.34, "SMOOTHSTEP")
+    cast_col = MV.mix_n(nt, "RGBA", speck, (0.72, 0.46, 0.12, 1.0), (0.34, 0.21, 0.06, 1.0), a_sock=MV.mix_n(nt, "RGBA", grain, (0.58, 0.36, 0.09, 1.0), (0.88, 0.56, 0.14, 1.0)))
+    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.020
+    ao_f = MV.map_range(nt, ao.outputs["AO"], 0.16, 0.90, 0.0, 1.0, "SMOOTHSTEP")
+    nt.links.new(MV.mix_n(nt, "RGBA", ao_f, (0.28, 0.16, 0.045, 1.0), (0.88, 0.56, 0.14, 1.0), b_sock=cast_col), bsdf.inputs["Base Color"])
+    nt.links.new(MV.map_range(nt, grain, 0.15, 0.85, 0.66, 0.82), bsdf.inputs["Roughness"])
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Subsurface Weight",), 0.08), (("Subsurface Scale",), 0.0014), (("Specular IOR Level", "Specular"), 0.18), (("Sheen Weight",), 0.0)))
+    MV.add_bump(nt, grain, bsdf, 0.72, 0.0010)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(raw_v, sep.inputs["Vector"])
-    rim_x = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", sep.outputs["X"], v1=-0.0076), clamp=True), 0.0020, 0.0044, 0.22, 1.0, "SMOOTHSTEP")
-    rim_z = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["Z"], clamp=True), 0.096, 0.111, 0.0, 1.0, "SMOOTHSTEP")
+    rim_x = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", sep.outputs["X"], v1=-0.0076), clamp=True), 0.0018, 0.0044, 0.35, 1.0, "SMOOTHSTEP")
+    rim_z = MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", sep.outputs["Z"], clamp=True), 0.094, 0.111, 0.0, 1.0, "SMOOTHSTEP")
     rim_m = MV.math_n(nt, "MAXIMUM", rim_x, rim_z, clamp=True)
-    nt.links.new(MV.mix_n(nt, "RGBA", rim_m, (1.0, 0.42, 0.015, 1.0), (1.0, 0.68, 0.045, 1.0)), bsdf.inputs["Emission Color"])
-    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.val_node(nt, "Explosive_Glow", 0.0), MV.map_range(nt, rim_m, 0.0, 1.0, 0.42, 1.45)), bsdf.inputs["Emission Strength"])
+    nt.links.new(MV.mix_n(nt, "RGBA", rim_m, (1.0, 0.44, 0.018, 1.0), (1.0, 0.74, 0.065, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(MV.math_n(nt, "MULTIPLY", MV.val_node(nt, "Explosive_Glow", 0.35), MV.map_range(nt, rim_m, 0.0, 1.0, 0.65, 1.85)), bsdf.inputs["Emission Strength"])
     return mat
 
 
 def _build_copper_spear(name: str, root: Any, tint: RGBA, rough_rng: tuple[float, float], melt_default: float, *, searing_core: bool = False) -> bpy.types.Material:
-    """Searing white-gold / molten-copper hypersonic jet & conical liner (`Metal047A`, em 12-16 core!)."""
+    """Searing white-gold / molten-copper hypersonic jet & conical liner (`Metal047A`, em 14-18 core!)."""
     maps = _fetch_pbr("ambientcg", "Metal047A", ("ambientcg", "Metal032"))
     mat, nt, bsdf, _ = _new_pbr_base(name, maps, scale=3.2, box=True, norm_str=0.18, coord_obj=root)
     vec, raw_vec = MV.obj_vec(nt, root, (1.4, 14.0, 14.0)), MV.obj_vec(nt, root)
-    _enhance_color_chain(nt, bsdf, vec, raw_vec, tint, (1.0, 0.72, 0.36, 1.0), desaturate=True, edge_wear=0.18, grime_crevice=False)
+    _enhance_color_chain(nt, bsdf, vec, raw_vec, tint, (1.0, 0.76, 0.40, 1.0), desaturate=True, edge_wear=0.18, grime_crevice=False)
     _remap_bsdf_roughness(nt, bsdf, rough_rng, vec); _remap_bsdf_metallic(nt, bsdf, 1.0)
-    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.72), (("Specular IOR Level", "Specular"), 0.70), (("Specular Tint",), (1.0, 0.66, 0.32, 1.0)), (("Sheen Weight",), 0.0), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.08)))
+    MV.set_bsdf(bsdf, ((("Anisotropic",), 0.72), (("Specular IOR Level", "Specular"), 0.75), (("Specular Tint",), (1.0, 0.70, 0.34, 1.0)), (("Sheen Weight",), 0.0), (("Coat Weight", "Clearcoat"), 0.08), (("Coat Roughness", "Clearcoat Roughness"), 0.08)))
     lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.34
     core_f = MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.math_n(nt, "POWER", lw.outputs["Facing"], v1=1.6, clamp=True), clamp=True)
     melt = MV.val_node(nt, "Copper_Melt_Glow", melt_default)
-    em_col = MV.mix_n(nt, "RGBA", core_f, (1.0, 0.42, 0.014, 1.0), (1.0, 0.90, 0.56, 1.0)) if searing_core else MV.mix_n(nt, "RGBA", core_f, MV.AMBER_DEEP, MV.AMBER_GOLD)
-    em_str = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, core_f, 0.0, 1.0, 5.5 if searing_core else 0.45, 15.0 if searing_core else 2.2), melt)
+    em_col = MV.mix_n(nt, "RGBA", core_f, (1.0, 0.44, 0.016, 1.0), (1.0, 0.92, 0.60, 1.0)) if searing_core else MV.mix_n(nt, "RGBA", core_f, MV.AMBER_DEEP, MV.AMBER_GOLD)
+    em_str = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, core_f, 0.0, 1.0, 7.2 if searing_core else 0.65, 17.5 if searing_core else 2.8), melt)
     nt.links.new(em_col, bsdf.inputs["Emission Color"]); nt.links.new(em_str, bsdf.inputs["Emission Strength"])
     return mat
 
@@ -301,44 +301,44 @@ def _build_env_pbr(
 
 
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Build all 2K PBR armor/environment materials (V2.4 matte CARC olive ERA, gritty CARC tan Abrams, dark gunmetal cutaways)."""
+    """Build all 2K PBR armor/ordnance/env materials (sunlit RPG olive/steel/brass, bright ERA sandwich & CARC M1A2)."""
     roots = local_roots or {}
     era_r, hull_r, jet_r, env_r = MV.pick_root(roots, "era", "brick", "hero"), MV.pick_root(roots, "hull", "armor", "hero"), MV.pick_root(roots, "jet", "rpg", "hero"), MV.pick_root(roots, "env", "hero")
-    # Matte NATO CARC military olive-drab ERA bricks (`Metal049A`, ZERO green mold camo!) + radial aftermath scorch
-    era_outer = _build_armor_metal("Mat_ERA_Brick_Outer", era_r, 2.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.036, 0.050, 0.022, 1.0), (0.20, 0.22, 0.22, 1.0), (0.58, 0.74), 0.16, 0.50, 0.14, desaturate=True, cast_pitting=True, oil_streaks=True, edge_wear=0.30, spec_lvl=0.28, pulse_node="Tile_Pulse", macro_scale=2.4, pbr_contrast=(0.82, 1.04), dust_coat=0.14)
+    era_outer = _build_armor_metal("Mat_ERA_Brick_Outer", era_r, 2.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.082, 0.112, 0.048, 1.0), (0.34, 0.37, 0.34, 1.0), (0.46, 0.62), 0.20, 0.48, 0.16, desaturate=True, cast_pitting=True, oil_streaks=True, edge_wear=0.34, spec_lvl=0.38, pulse_node="Tile_Pulse", macro_scale=2.4, pbr_contrast=(0.84, 1.08), dust_coat=0.12)
     _inject_radial_aftermath_scorch(era_outer, era_r, r_min=0.13, r_max=0.46)
-    rha_main = _build_armor_metal("Mat_ERA_RHA_MainHull", hull_r, 1.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.050, 0.056, 0.062, 1.0), (0.24, 0.26, 0.28, 1.0), (0.32, 0.48), 0.88, 0.52, 0.38, cast_pitting=True, oil_streaks=True, edge_wear=0.32, spec_lvl=0.46, macro_scale=2.0, dust_coat=0.10)
+    rha_main = _build_armor_metal("Mat_ERA_RHA_MainHull", hull_r, 1.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.105, 0.118, 0.132, 1.0), (0.34, 0.37, 0.40, 1.0), (0.28, 0.44), 0.88, 0.50, 0.40, cast_pitting=True, oil_streaks=True, edge_wear=0.34, spec_lvl=0.52, macro_scale=2.0, dust_coat=0.08)
     _inject_radial_aftermath_scorch(rha_main, hull_r, r_min=0.14, r_max=0.56)
     return {
         "rha_main_hull": rha_main,
-        "rha_ordinary_steel": _build_armor_metal("Mat_ERA_RHA_OrdinarySteel", hull_r, 1.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.042, 0.048, 0.056, 1.0), (0.22, 0.24, 0.28, 1.0), (0.30, 0.46), 0.90, 0.54, 0.42, cast_pitting=True, oil_streaks=True, edge_wear=0.34, spec_lvl=0.48, macro_scale=2.0),
-        "rha_ordinary_cut": _build_cnc_cutaway_steel("Mat_ERA_RHA_OrdinaryCut", hull_r, (0.075, 0.082, 0.094, 1.0), (0.24, 0.36), mill_bump=0.30),
-        "rha_bore_haz": _build_cnc_cutaway_steel("Mat_ERA_RHA_BoreHAZ", hull_r, (0.016, 0.012, 0.010, 1.0), (0.56, 0.72), heat_node="Splash_Rim_Heat", heat_default=0.18, scorched_blast=True),
-        "rha_cut": _build_cnc_cutaway_steel("Mat_ERA_RHA_Cut", hull_r, (0.082, 0.090, 0.102, 1.0), (0.24, 0.36), mill_bump=0.28),
-        "rha_splash": _build_cnc_cutaway_steel("Mat_ERA_RHA_Splash", hull_r, (0.14, 0.05, 0.014, 1.0), (0.22, 0.34), heat_node="Splash_Rim_Heat", heat_default=1.10, bore_glow=True),
-        "tank_interior_dark": _build_armor_metal("Mat_ERA_Tank_Interior", hull_r, 2.2, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.020, 0.024, 0.028, 1.0), (0.07, 0.08, 0.09, 1.0), (0.64, 0.80), 0.60, 0.40, 0.20, edge_wear=0.12),
-        # Gritty weathered 2K CARC desert-tan Abrams PBR (`Metal049A`, box_projection=True, sand dust & bare-steel edge wear)
-        "tank_nato_olive": _build_armor_metal("Mat_ERA_Tank_NATO_Olive", env_r, 1.4, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.038, 0.052, 0.024, 1.0), (0.16, 0.18, 0.14, 1.0), (0.58, 0.74), 0.16, 0.60, 0.12, cast_pitting=True, oil_streaks=True, ao_dist=0.26, macro_scale=1.2),
-        "tank_desert_camo": _build_armor_metal("Mat_ERA_Tank_DesertCamo", env_r, 2.2, ("ambientcg", "Metal049A"), ("polyhaven", "rusty_metal_02"), (0.245, 0.194, 0.124, 1.0), (0.14, 0.145, 0.155, 1.0), (0.58, 0.78), 0.14, 0.86, 0.12, cast_pitting=True, oil_streaks=True, edge_wear=0.48, spec_lvl=0.26, ao_dist=0.28, macro_scale=2.2, pbr_contrast=(0.74, 1.12), dust_coat=0.28),
-        "tank_barrel_bore": _build_armor_metal("Mat_ERA_Tank_BarrelBore", env_r, 2.8, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.12, 0.13, 0.15, 1.0), (0.30, 0.32, 0.36, 1.0), (0.24, 0.34), 0.94, 0.42, 0.65, edge_wear=0.35, spec_lvl=0.58, spec_tint=(0.72, 0.75, 0.80, 1.0), ao_dist=0.12),
-        "tank_rubber_track": _build_armor_metal("Mat_ERA_Tank_RubberTrack", env_r, 1.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.052, 0.048, 0.042, 1.0), (0.16, 0.14, 0.11, 1.0), (0.76, 0.90), 0.05, 0.72, 0.05, cast_pitting=True, edge_wear=0.22, ao_dist=0.16, macro_scale=0.8, dust_coat=0.44),
-        "tank_gunmetal": _build_armor_metal("Mat_ERA_Tank_Gunmetal", env_r, 2.2, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.054, 0.058, 0.064, 1.0), (0.24, 0.26, 0.30, 1.0), (0.34, 0.48), 0.88, 0.52, 0.48, edge_wear=0.38, ao_dist=0.18),
+        "rha_ordinary_steel": _build_armor_metal("Mat_ERA_RHA_OrdinarySteel", hull_r, 1.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.102, 0.115, 0.130, 1.0), (0.34, 0.37, 0.42, 1.0), (0.26, 0.42), 0.90, 0.52, 0.44, cast_pitting=True, oil_streaks=True, edge_wear=0.36, spec_lvl=0.54, macro_scale=2.0),
+        "rha_ordinary_cut": _build_cnc_cutaway_steel("Mat_ERA_RHA_OrdinaryCut", hull_r, (0.22, 0.245, 0.275, 1.0), (0.20, 0.32), mill_bump=0.28),
+        "rha_bore_haz": _build_cnc_cutaway_steel("Mat_ERA_RHA_BoreHAZ", hull_r, (0.024, 0.018, 0.015, 1.0), (0.52, 0.68), heat_node="Splash_Rim_Heat", heat_default=0.22, scorched_blast=True),
+        "rha_cut": _build_cnc_cutaway_steel("Mat_ERA_RHA_Cut", hull_r, (0.22, 0.245, 0.275, 1.0), (0.20, 0.32), mill_bump=0.26),
+        "rha_splash": _build_cnc_cutaway_steel("Mat_ERA_RHA_Splash", hull_r, (0.18, 0.06, 0.016, 1.0), (0.20, 0.32), heat_node="Splash_Rim_Heat", heat_default=1.25, bore_glow=True),
+        "tank_interior_dark": _build_armor_metal("Mat_ERA_Tank_Interior", hull_r, 2.2, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.036, 0.042, 0.048, 1.0), (0.12, 0.14, 0.16, 1.0), (0.58, 0.74), 0.62, 0.40, 0.22, edge_wear=0.14),
+        "tank_nato_olive": _build_armor_metal("Mat_ERA_Tank_NATO_Olive", env_r, 1.4, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.080, 0.108, 0.048, 1.0), (0.24, 0.27, 0.22, 1.0), (0.50, 0.66), 0.18, 0.56, 0.14, cast_pitting=True, oil_streaks=True, ao_dist=0.26, macro_scale=1.2),
+        "tank_desert_camo": _build_armor_metal("Mat_ERA_Tank_DesertCamo", env_r, 2.2, ("ambientcg", "Metal049A"), ("polyhaven", "rusty_metal_02"), (0.285, 0.228, 0.148, 1.0), (0.20, 0.21, 0.22, 1.0), (0.52, 0.72), 0.14, 0.82, 0.12, cast_pitting=True, oil_streaks=True, edge_wear=0.46, spec_lvl=0.30, ao_dist=0.28, macro_scale=2.2, pbr_contrast=(0.78, 1.14), dust_coat=0.26),
+        "tank_barrel_bore": _build_armor_metal("Mat_ERA_Tank_BarrelBore", env_r, 2.8, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.18, 0.20, 0.22, 1.0), (0.38, 0.40, 0.44, 1.0), (0.22, 0.32), 0.94, 0.40, 0.65, edge_wear=0.35, spec_lvl=0.60, spec_tint=(0.76, 0.80, 0.85, 1.0), ao_dist=0.12),
+        "tank_rubber_track": _build_armor_metal("Mat_ERA_Tank_RubberTrack", env_r, 1.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.068, 0.062, 0.054, 1.0), (0.20, 0.18, 0.14, 1.0), (0.74, 0.88), 0.05, 0.70, 0.05, cast_pitting=True, edge_wear=0.24, ao_dist=0.16, macro_scale=0.8, dust_coat=0.44),
+        "tank_gunmetal": _build_armor_metal("Mat_ERA_Tank_Gunmetal", env_r, 2.2, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.12, 0.13, 0.145, 1.0), (0.34, 0.36, 0.40, 1.0), (0.30, 0.44), 0.88, 0.48, 0.48, edge_wear=0.38, ao_dist=0.18),
         "tank_optics_glass": _build_optics_glass(),
-        "structural_steel_stand": _build_armor_metal("Mat_ERA_Structural_SteelStand", env_r, 1.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.036, 0.040, 0.046, 1.0), (0.18, 0.20, 0.22, 1.0), (0.46, 0.64), 0.84, 0.64, 0.32, desaturate=True, cast_pitting=True, oil_streaks=True, edge_wear=0.36, spec_lvl=0.38, ao_dist=0.14, macro_scale=1.6),
-        "scorch_blackened": _build_armor_metal("Mat_ERA_Scorch_Blackened", era_r, 3.0, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.008, 0.007, 0.007, 1.0), (0.12, 0.11, 0.10, 1.0), (0.82, 0.96), 0.24, 0.68, 0.15, cast_pitting=True, edge_wear=0.22, spec_lvl=0.08, macro_scale=2.5),
+        "structural_steel_stand": _build_armor_metal("Mat_ERA_Structural_SteelStand", env_r, 1.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.068, 0.075, 0.084, 1.0), (0.26, 0.28, 0.31, 1.0), (0.42, 0.58), 0.84, 0.60, 0.34, desaturate=True, cast_pitting=True, oil_streaks=True, edge_wear=0.36, spec_lvl=0.44, ao_dist=0.14, macro_scale=1.6),
+        "scorch_blackened": _build_armor_metal("Mat_ERA_Scorch_Blackened", era_r, 3.0, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.012, 0.011, 0.011, 1.0), (0.16, 0.15, 0.14, 1.0), (0.80, 0.94), 0.24, 0.66, 0.15, cast_pitting=True, edge_wear=0.22, spec_lvl=0.10, macro_scale=2.5),
         "era_brick_outer": era_outer,
-        # Darker brushed gunmetal-steel cutaway plates (`0780`)
-        "era_brick_cut": _build_cnc_cutaway_steel("Mat_ERA_Brick_Cut", era_r, (0.13, 0.145, 0.165, 1.0), (0.24, 0.36), mill_bump=0.28),
-        "era_brick_bolt": _build_armor_metal("Mat_ERA_Brick_Bolt", era_r, 4.5, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.040, 0.044, 0.050, 1.0), (0.24, 0.26, 0.30, 1.0), (0.30, 0.44), 0.88, 0.42, 0.40, edge_wear=0.30, macro_scale=3.0),
+        "era_brick_cut": _build_cnc_cutaway_steel("Mat_ERA_Brick_Cut", era_r, (0.28, 0.31, 0.35, 1.0), (0.20, 0.32), mill_bump=0.24),
+        "era_brick_bolt": _build_armor_metal("Mat_ERA_Brick_Bolt", era_r, 4.5, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.14, 0.155, 0.175, 1.0), (0.42, 0.45, 0.49, 1.0), (0.26, 0.38), 0.90, 0.38, 0.44, edge_wear=0.32, macro_scale=3.0),
         "era_explosive_filler": _build_explosive_filler(era_r),
-        "flyer_plate_outer": _build_armor_metal("Mat_ERA_Flyer_Outer", era_r, 2.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.036, 0.050, 0.022, 1.0), (0.26, 0.28, 0.30, 1.0), (0.50, 0.66), 0.24, 0.50, 0.24, cast_pitting=True, edge_wear=0.36, spec_lvl=0.32, pulse_node="Flyer_Pulse", macro_scale=2.4, pbr_contrast=(0.82, 1.04)),
-        "flyer_plate_scorched_inner": _build_armor_metal("Mat_ERA_Flyer_ScorchedInner", era_r, 3.0, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.005, 0.005, 0.0055, 1.0), (0.045, 0.045, 0.048, 1.0), (0.88, 0.98), 0.10, 0.72, 0.12, cast_pitting=True, edge_wear=0.06, spec_lvl=0.025, macro_scale=2.8),
-        "flyer_plate_sheared_edge": _build_cnc_cutaway_steel("Mat_ERA_Flyer_Sheared", era_r, (0.16, 0.175, 0.195, 1.0), (0.22, 0.34), heat_node="Shear_Heat_Glow", heat_default=0.0, mill_bump=0.26),
-        "copper_spear": _build_copper_spear("Mat_ERA_Copper_Spear", jet_r, (1.0, 0.56, 0.20, 1.0), (0.05, 0.11), melt_default=1.0, searing_core=True),
-        "copper_droplet": _build_copper_spear("Mat_ERA_Copper_Droplet", jet_r, (1.0, 0.50, 0.16, 1.0), (0.07, 0.14), melt_default=1.4),
-        "rpg_copper_liner": _build_copper_spear("Mat_ERA_RPG_CopperLiner", jet_r, (0.92, 0.36, 0.12, 1.0), (0.14, 0.24), melt_default=0.28, searing_core=False),
-        "rpg_olive_steel": _build_armor_metal("Mat_ERA_RPG_Olive", jet_r, 3.0, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.036, 0.050, 0.022, 1.0), (0.18, 0.20, 0.16, 1.0), (0.50, 0.66), 0.24, 0.46, 0.18, pulse_node="Warhead_Pulse", macro_scale=2.8),
-        "rpg_gunmetal": _build_armor_metal("Mat_ERA_RPG_Gunmetal", jet_r, 3.6, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.042, 0.046, 0.052, 1.0), (0.22, 0.24, 0.26, 1.0), (0.36, 0.50), 0.86, 0.38, 0.34, macro_scale=3.0),
+        "flyer_plate_outer": _build_armor_metal("Mat_ERA_Flyer_Outer", era_r, 2.8, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.115, 0.150, 0.072, 1.0), (0.42, 0.45, 0.48, 1.0), (0.42, 0.56), 0.32, 0.46, 0.28, cast_pitting=True, edge_wear=0.40, spec_lvl=0.42, pulse_node="Flyer_Pulse", macro_scale=2.4, pbr_contrast=(0.86, 1.08)),
+        "flyer_plate_scorched_inner": _build_armor_metal("Mat_ERA_Flyer_ScorchedInner", era_r, 3.0, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.010, 0.010, 0.011, 1.0), (0.08, 0.08, 0.09, 1.0), (0.84, 0.96), 0.14, 0.70, 0.14, cast_pitting=True, edge_wear=0.08, spec_lvl=0.04, macro_scale=2.8),
+        "flyer_plate_sheared_edge": _build_cnc_cutaway_steel("Mat_ERA_Flyer_Sheared", era_r, (0.40, 0.44, 0.48, 1.0), (0.18, 0.28), heat_node="Shear_Heat_Glow", heat_default=0.0, mill_bump=0.22),
+        "copper_spear": _build_copper_spear("Mat_ERA_Copper_Spear", jet_r, (1.0, 0.58, 0.22, 1.0), (0.05, 0.10), melt_default=1.15, searing_core=True),
+        "copper_droplet": _build_copper_spear("Mat_ERA_Copper_Droplet", jet_r, (1.0, 0.52, 0.18, 1.0), (0.07, 0.14), melt_default=1.5),
+        "rpg_copper_liner": _build_copper_spear("Mat_ERA_RPG_CopperLiner", jet_r, (0.94, 0.40, 0.14, 1.0), (0.12, 0.22), melt_default=0.35, searing_core=False),
+        "rpg_olive_steel": _build_armor_metal("Mat_ERA_RPG_Olive", jet_r, 3.2, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.105, 0.142, 0.062, 1.0), (0.38, 0.41, 0.34, 1.0), (0.38, 0.52), 0.22, 0.40, 0.24, edge_wear=0.32, spec_lvl=0.46, spec_tint=(0.45, 0.48, 0.40, 1.0), pulse_node="Warhead_Pulse", macro_scale=2.6, pbr_contrast=(0.86, 1.12), dust_coat=0.08, grime_crevice=False),
+        "rpg_nose_steel": _build_armor_metal("Mat_ERA_RPG_NoseSteel", jet_r, 4.2, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.55, 0.57, 0.59, 1.0), (0.78, 0.80, 0.82, 1.0), (0.20, 0.28), 0.92, 0.28, 0.58, edge_wear=0.26, spec_lvl=0.64, spec_tint=(0.86, 0.88, 0.92, 1.0), macro_scale=3.2, pbr_contrast=(0.88, 1.10), grime_crevice=False),
+        "rpg_brass_fuze": _build_armor_metal("Mat_ERA_RPG_BrassFuze", jet_r, 4.0, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.58, 0.40, 0.14, 1.0), (0.82, 0.64, 0.30, 1.0), (0.22, 0.30), 0.94, 0.28, 0.52, edge_wear=0.28, spec_lvl=0.64, spec_tint=(0.94, 0.78, 0.42, 1.0), macro_scale=3.2, pbr_contrast=(0.88, 1.10), grime_crevice=False),
+        "rpg_stencil_band": _build_armor_metal("Mat_ERA_RPG_StencilBand", jet_r, 3.6, ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), (0.56, 0.50, 0.26, 1.0), (0.64, 0.60, 0.42, 1.0), (0.50, 0.64), 0.06, 0.26, 0.10, edge_wear=0.14, spec_lvl=0.28, macro_scale=3.0, pbr_contrast=(0.90, 1.08), grime_crevice=False),
+        "rpg_gunmetal": _build_armor_metal("Mat_ERA_RPG_Gunmetal", jet_r, 3.6, ("ambientcg", "Metal032"), ("ambientcg", "Metal049A"), (0.26, 0.29, 0.33, 1.0), (0.54, 0.58, 0.62, 1.0), (0.24, 0.36), 0.88, 0.34, 0.56, edge_wear=0.34, spec_lvl=0.60, spec_tint=(0.78, 0.82, 0.88, 1.0), macro_scale=3.0, pbr_contrast=(0.86, 1.12), grime_crevice=False),
         "stencil_brand": _build_stencil_brand(era_r),
         "arid_terrain": _build_env_pbr("Mat_ERA_Arid_Terrain", env_r, ("polyhaven", "aerial_rocks_04"), ("polyhaven", "sandy_gravel_02"), scale=1.0, box=False, tint=(0.68, 0.56, 0.42, 1.0), rough_rng=(0.86, 0.96), norm_str=0.90, macro_var=True),
         "sandbag_burlap": _build_env_pbr("Mat_ERA_Sandbag_Burlap", env_r, ("polyhaven", "hessian_230"), ("polyhaven", "sandy_gravel_02"), scale=3.2, box=True, tint=(0.60, 0.50, 0.35, 1.0), rough_rng=(0.86, 0.95), norm_str=0.68, sheen=0.40),

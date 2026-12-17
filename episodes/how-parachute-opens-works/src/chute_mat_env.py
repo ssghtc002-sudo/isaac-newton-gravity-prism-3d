@@ -95,20 +95,21 @@ def build_backlit_canopy_nylon(
     nt.links.new(ao_mul.outputs[2], bsdf.inputs["Base Color"])
     if bsdf.inputs["Roughness"].is_linked:
         nt.links.remove(bsdf.inputs["Roughness"].links[0])
-    nt.links.new(MV.map_range(nt, MV.noise(nt, vec, 90.0, detail=5.0).outputs["Fac"], 0.2, 0.8, 0.40, 0.58), bsdf.inputs["Roughness"])
-    sheen_t = (min(1.0, tint[0] * 0.42 + 0.10), min(1.0, tint[1] * 0.42 + 0.10), min(1.0, tint[2] * 0.42 + 0.10), 1.0)
+    nt.links.new(MV.map_range(nt, MV.noise(nt, vec, 90.0, detail=5.0).outputs["Fac"], 0.2, 0.8, 0.30, 0.50), bsdf.inputs["Roughness"])
+    sheen_t = (min(1.0, tint[0] * 0.46 + 0.12), min(1.0, tint[1] * 0.46 + 0.12), min(1.0, tint[2] * 0.46 + 0.12), 1.0)
     MV.set_bsdf(bsdf, (
-        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.34),
-        (("Sheen Weight",), 0.32), (("Sheen Roughness",), 0.44), (("Sheen Tint",), sheen_t),
-        (("Subsurface Weight",), 0.22), (("Subsurface Scale",), 0.038), (("Coat Weight",), 0.0),
+        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.42),
+        (("Sheen Weight",), 0.36), (("Sheen Roughness",), 0.40), (("Sheen Tint",), sheen_t),
+        (("Subsurface Weight",), 0.26), (("Subsurface Scale",), 0.042),
+        (("Coat Weight",), 0.10), (("Coat Roughness",), 0.26),
     ))
-    _add_ripstop_grid_bump(nt, bsdf, vec, grid_scale=grid_scale, strength=0.56)
+    _add_ripstop_grid_bump(nt, bsdf, vec, grid_scale=grid_scale, strength=0.62)
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     MV.add_bump(nt, MV.noise(nt, vec, 6.0, detail=4.5, rough=0.58, dist=0.40).outputs["Fac"], bsdf, strength=0.18, distance=0.0025, normal_in=prev_n)
 
     if pulse_val_name:
         bsdf.inputs["Emission Color"].default_value = glow_tint
-        nt.links.new(MV.math_n(nt, "MULTIPLY", MV.val_node(nt, pulse_val_name, 0.0), v1=0.32), bsdf.inputs["Emission Strength"])
+        nt.links.new(MV.math_n(nt, "MULTIPLY", MV.val_node(nt, pulse_val_name, 0.0), v1=0.36), bsdf.inputs["Emission Strength"])
     else:
         bsdf.inputs["Emission Strength"].default_value = 0.0
 
@@ -158,7 +159,7 @@ def build_brushed_stainless_grommet(coord_obj: Any = None) -> bpy.types.Material
 
 
 def build_braided_dacron_line(maps: dict[str, Path], coord_obj: Any = None) -> bpy.types.Material:
-    """Authentic braided silver-ash Spectra cord (~0.45 linear, Rough 0.62, crisp braid AO) — pops against clouds & macro 0924."""
+    """Authentic braided silver-ash Spectra cord w/ dual crimson 20x shock pulse (Beat 2A) & cool-cyan slider glide glow (Beat 3B)."""
     mat, nt, bsdf, _ = _new_pbr_base("Mat_Suspension_Lines", maps, scale=22.0, box=True, norm_str=0.34, coord_obj=coord_obj)
     vec = MV.obj_vec(nt, coord_obj, (1.0, 1.0, 1.0))
     w1, w2 = nt.nodes.new("ShaderNodeTexWave"), nt.nodes.new("ShaderNodeTexWave")
@@ -187,8 +188,9 @@ def build_braided_dacron_line(maps: dict[str, Path], coord_obj: Any = None) -> b
     ))
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     MV.add_bump(nt, braid, bsdf, strength=0.28, distance=0.00028, normal_in=prev_n)
-    bsdf.inputs["Emission Color"].default_value = (1.0, 0.26, 0.014, 1.0)
-    nt.links.new(MV.val_node(nt, "Line_Shock_Glow", 0.0), bsdf.inputs["Emission Strength"])
+    g_red, g_cyn = MV.val_node(nt, "Line_Shock_Glow", 0.0), MV.val_node(nt, "Line_Cyan_Glow", 0.0)
+    nt.links.new(MV.mix_n(nt, "RGBA", MV.map_range(nt, g_cyn, 0.0, 0.25, 0.0, 1.0), (1.00, 0.18, 0.010, 1.0), (0.08, 0.84, 1.00, 1.0)), bsdf.inputs["Emission Color"])
+    nt.links.new(MV.math_n(nt, "ADD", g_red, g_cyn), bsdf.inputs["Emission Strength"])
     return mat
 
 

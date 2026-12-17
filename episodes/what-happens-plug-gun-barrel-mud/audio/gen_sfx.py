@@ -172,24 +172,25 @@ def build_sfx_stem(out_wav: Path) -> Path:
         _ev_s("cutaway_close"), master_gain=0.80, pan=0.0, reverb=0.10,
     )
 
-    # ── BEAT 4: Shredded smoking barrel cooling hiss + comedic startled shooter jump behind shield ──
+    # ── BEAT 4: Shredded smoking barrel cooling hiss + hot-steel contraction ticks & settling debris ──
     SFX.place_layered(
         buf,
         (
-            {"name": "smoke_hiss_vent.wav", "offset_ms": 0.0, "gain": 0.86, "hp": 850.0, "dur": 2.40},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 110.0, "gain": 0.52, "dur": 1.05},
-            {"name": "brass_casing_drop.wav", "offset_ms": 280.0, "gain": 0.62, "rate": 1.08, "pan": 0.18},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 0.0, "gain": 0.88, "hp": 850.0, "dur": 2.60},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 110.0, "gain": 0.56, "dur": 1.15},
+            {"name": "brass_casing_drop.wav", "offset_ms": 280.0, "gain": 0.66, "rate": 1.08, "pan": 0.18},
         ),
-        _ev_s("shredded_smoke_reveal"), master_gain=0.78, pan=0.14, reverb=0.14,
+        _ev_s("shredded_smoke_reveal"), master_gain=0.80, pan=0.12, reverb=0.14,
     )
     SFX.place_layered(
         buf,
         (
-            {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 1.10, "rate": 1.08},
-            {"name": "glass_crack_impact.wav", "offset_ms": 20.0, "gain": 0.54, "lp": 1800.0, "dur": 0.24},
-            {"name": "debris_fall_dirt.wav", "offset_ms": 85.0, "gain": 0.48, "dur": 0.45},
+            {"name": "smoke_hiss_vent.wav", "offset_ms": 0.0, "gain": 0.72, "hp": 960.0, "dur": 1.85},
+            {"name": "metal_impact_clang.wav", "offset_ms": 95.0, "gain": 0.64, "rate": 1.52, "hp": 1800.0, "dur": 0.28},
+            {"name": "brass_casing_drop.wav", "offset_ms": 420.0, "gain": 0.58, "rate": 1.24, "pan": -0.16},
+            {"name": "debris_fall_dirt.wav", "offset_ms": 220.0, "gain": 0.44, "dur": 0.55},
         ),
-        _ev_s("shooter_jump_startle"), master_gain=0.98, pan=-0.22, reverb=0.12,
+        _ev_s("shooter_jump_startle"), master_gain=0.76, pan=0.06, reverb=0.14,
     )
 
     # Soft-knee transient control & write crisp 48 kHz 16-bit stereo SFX stem

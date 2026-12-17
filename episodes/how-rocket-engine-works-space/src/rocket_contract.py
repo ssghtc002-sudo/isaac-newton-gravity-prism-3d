@@ -4,7 +4,7 @@ from __future__ import annotations
 from typing import Any
 
 EPISODE_SLUG = "how-rocket-engine-works-space"
-AUDIO_VERSION = "v1_rocket_space_32p5s"
+AUDIO_VERSION = "v2_rocket_space_simple_32p5s"
 FPS = 60
 TOTAL_FRAMES = 1950
 DURATION_S = TOTAL_FRAMES / FPS  # 32.50 s exact (780 exact frames @ 24fps)
@@ -110,24 +110,24 @@ EV: dict[str, int] = {
     "vacuum_peak_thrust": 1678,    # "With" (f=1678..1690) -> zero outside air backpressure across Earth's horizon!
 }
 
-# Exact Director-Approved Verbatim Spoken Script (93 words, en-US-BrianNeural, uniform rate=+10%, atempo=1.000)
+# Exact Director-Approved Simplified Spoken Script (en-US-BrianNeural, natural delivery, atempo=1.000)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
-    {"id": "s1_jet_choke_hook", "start_s": 0.06, "max_end_s": 3.52, "rate": "+10%",
-     "text": "Jet engines breathe sky air, so they choke instantly in empty space."},
-    {"id": "s2_fuel_lox_onboard", "start_s": 3.60, "max_end_s": 7.68, "rate": "+10%",
-     "text": "Instead, rockets haul both liquid fuel and freezing liquid oxygen onboard."},
-    {"id": "s3_cryo_183c_tanks", "start_s": 7.76, "max_end_s": 11.94, "rate": "+10%",
-     "text": "Chilled to minus one hundred eighty-three Celsius, that oxygen fills massive tanks."},
-    {"id": "s4_turbopumps_chamber", "start_s": 12.02, "max_end_s": 16.05, "rate": "+10%",
-     "text": "High-speed turbopumps blast both liquids into a pressurized combustion chamber."},
-    {"id": "s5_3000c_hourglass", "start_s": 16.14, "max_end_s": 20.22, "rate": "+10%",
-     "text": "Burning past three thousand degrees, blazing gas squeezes through an hourglass throat."},
-    {"id": "s6_flared_bell_7000mph", "start_s": 20.38, "max_end_s": 24.16, "rate": "+10%",
-     "text": "Then it expands through a flared bell nozzle past seven thousand miles per hour."},
-    {"id": "s7_newton_recoil", "start_s": 24.26, "max_end_s": 27.86, "rate": "+10%",
-     "text": "Throwing heavy exhaust backward drives the rocket forward by pure recoil."},
-    {"id": "s8_better_in_vacuum", "start_s": 27.96, "max_end_s": 31.26, "rate": "+10%",
-     "text": "With zero outside air, it actually works even better in vacuum."},
+    {"id": "s1_jet_choke_hook", "start_s": 0.06, "max_end_s": 3.52, "rate": "+8%",
+     "text": "Jet engines need air to burn fuel, so they die instantly in space."},
+    {"id": "s2_fuel_lox_onboard", "start_s": 3.60, "max_end_s": 7.68, "rate": "+8%",
+     "text": "Rockets solve this by carrying liquid fuel and their own liquid oxygen."},
+    {"id": "s3_cryo_183c_tanks", "start_s": 7.76, "max_end_s": 11.94, "rate": "+8%",
+     "text": "Both freezing liquids sit side by side in massive onboard tanks."},
+    {"id": "s4_turbopumps_chamber", "start_s": 12.02, "max_end_s": 16.05, "rate": "+8%",
+     "text": "Fast pumps blast fuel and oxygen together inside a hot burning chamber."},
+    {"id": "s5_3000c_hourglass", "start_s": 16.14, "max_end_s": 20.22, "rate": "+8%",
+     "text": "Igniting past three thousand degrees, scorching gas squeezes through a narrow neck."},
+    {"id": "s6_flared_bell_7000mph", "start_s": 20.38, "max_end_s": 24.16, "rate": "+8%",
+     "text": "The wide bell nozzle shoots that gas straight backward at blistering speed."},
+    {"id": "s7_newton_recoil", "start_s": 24.26, "max_end_s": 27.86, "rate": "+8%",
+     "text": "Blasting hot gas backward shoves the rocket forward—pure action and reaction."},
+    {"id": "s8_better_in_vacuum", "start_s": 27.96, "max_end_s": 31.26, "rate": "+8%",
+     "text": "With no air pushing back, rockets run even stronger in space."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {

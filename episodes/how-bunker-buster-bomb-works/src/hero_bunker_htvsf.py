@@ -315,30 +315,29 @@ def build_htvsf_electronics(col: Any, fuze_root: Any, mats: dict[str, Any], *, c
     SA.keyframe_visibility(core_pulse, ((fa - 4, cut_sealed_f - 1),), total_frames=C.TOTAL_FRAMES)
     for idx in (1, 2, 3):
         fp = int(C.EV[f"floor_{idx}_ping"])
-        set_mat_val(mats[f"htvsf_led_floor_{idx}"], "LED_Strength", ((1, 0.15), (725, 0.35), (740, 1.8 if idx == 1 else 0.25), (765, 0.25), (fp - 2, 0.25), (fp + 2, 18.0), (fp + 14, 10.0), (cut_sealed_f, 0.15)))
-    set_mat_val(mats["htvsf_led_arm"], "LED_Strength", ((1, 0.10), (fa - 8, 0.20), (fa + 4, 24.0), (1605, 28.0), (cut_sealed_f, 0.10)))
+        set_mat_val(mats[f"htvsf_led_floor_{idx}"], "LED_Strength", ((1, 0.35), (725, 0.85), (740, 4.2 if idx == 1 else 0.65), (765, 0.65), (fp - 2, 0.65), (fp + 2, 24.0), (fp + 14, 14.0), (cut_sealed_f, 0.25)))
+    set_mat_val(mats["htvsf_led_arm"], "LED_Strength", ((1, 0.20), (fa - 8, 0.45), (fa + 4, 30.0), (1605, 36.0), (cut_sealed_f, 0.15)))
     ring_events = (
-        (736, 0.31, 2.2), (f_sw, 0.40, 2.8), (int(C.EV["open_air_drop"]), 0.42, 3.0), (int(C.EV["decel_drop_beep"]), 0.43, 3.2),
-        (int(C.EV["floor_1_ping"]), 0.44, 3.4), (int(C.EV["floor_2_ping"]), 0.44, 3.6),
-        (int(C.EV["floor_3_ping"]), 0.45, 3.8), (fa, 0.44, 4.0), (1598, 0.44, 3.8),
+        (736, 0.34, 3.8), (f_sw, 0.42, 4.6), (int(C.EV["open_air_drop"]), 0.44, 5.0), (int(C.EV["decel_drop_beep"]), 0.45, 5.4),
+        (int(C.EV["floor_1_ping"]), 0.46, 5.6), (int(C.EV["floor_2_ping"]), 0.46, 5.8),
+        (int(C.EV["floor_3_ping"]), 0.48, 6.2), (fa, 0.46, 6.5), (1598, 0.46, 6.2),
     )
-    str_keys, tr_keys = [(1, 0.0), (716, 0.0)], [(1, 0.1), (654, 0.4), (740, 1.2)]
+    str_keys, tr_keys = [(1, 0.0), (716, 0.0)], [(1, 0.25), (654, 1.4), (740, 2.8)]
     for fe, r_max, s_pk in ring_events:
-        str_keys.extend(((fe - 2, 0.35), (fe + 2, s_pk), (fe + 20, 0.5)))
-        tr_keys.extend(((fe - 2, 0.5), (fe + 2, min(3.4, s_pk * 0.85)), (fe + 18, 0.7)))
+        str_keys.extend(((fe - 2, 0.65), (fe + 2, s_pk), (fe + 20, 0.95)))
+        tr_keys.extend(((fe - 2, 1.2), (fe + 2, min(6.5, s_pk * 1.05)), (fe + 18, 1.6)))
         for idx_r, (rng, base_r, lag) in enumerate(zip(sonar_rings, (0.30, 0.36), (0, 5))):
             s0, s1 = 0.22 / base_r, min(0.48, r_max - 0.03 * idx_r) / base_r
             for df, sc in ((-2 + lag, s0), (10 + lag, s1), (22 + lag, s0)):
                 rng.scale = (sc, 1.0, sc); rng.keyframe_insert("scale", frame=fe + df)
-    str_keys.extend(((1605, 3.6), (cut_sealed_f, 0.0))); tr_keys.extend(((1605, 3.8), (cut_sealed_f, 0.1)))
+    str_keys.extend(((1605, 6.0), (cut_sealed_f, 0.0))); tr_keys.extend(((1605, 6.8), (cut_sealed_f, 0.25)))
     for rng in sonar_rings: SA.set_fcurve_interp(rng, interp="BEZIER", data_paths=("scale",))
     amber_keys = ((1, 0.0), (fa - 6, 0.0), (fa + 2, 1.0), (cut_sealed_f, 1.0))
     set_mat_val(mats["htvsf_telemetry_pulse"], "Pulse_Strength", tuple(sorted(set(str_keys))))
     set_mat_val(mats["htvsf_telemetry_pulse"], "Pulse_Amber_Mix", amber_keys)
-    set_mat_val(mats["htvsf_core_pulse"], "Core_Pulse_Strength", ((1, 0.0), (fa - 4, 0.0), (1605, 2.6), (cut_sealed_f, 0.0)))
+    set_mat_val(mats["htvsf_core_pulse"], "Core_Pulse_Strength", ((1, 0.0), (fa - 4, 0.0), (1605, 4.8), (cut_sealed_f, 0.0)))
     set_mat_val(mats["htvsf_core_pulse"], "Core_Amber_Mix", amber_keys)
     set_mat_val(mats["htvsf_copper_traces"], "Trace_Strength", tuple(sorted(set(tr_keys))))
     set_mat_val(mats["htvsf_copper_traces"], "Trace_Amber_Mix", amber_keys)
-    # Keep fiberglass solder-mask emission strictly 0.0 so deep forest-green FR-4 PCB never washes to pale mint!
-    set_mat_val(mats["htvsf_pcb"], "PCB_Trace_Glow", ((1, 0.0), (cut_sealed_f, 0.0)))
+    set_mat_val(mats["htvsf_pcb"], "PCB_Trace_Glow", ((1, 0.15), (654, 0.45), (740, 0.72), (1605, 0.85), (cut_sealed_f, 0.0)))
     return {"pcb": pcb, "ic": ic, "cradle": cradle, "leads": leads, "smd": smd, "traces": traces, "bezels": bezels, "leds": leds, "sonar_rings": sonar_rings, "core_pulse": core_pulse}

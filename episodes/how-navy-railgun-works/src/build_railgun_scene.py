@@ -61,7 +61,7 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene = studio_compositor.configure_16bit_agx_render(
         samples=samples, scale_pct=scale_pct, fps=C.FPS, total_frames=C.TOTAL_FRAMES,
         shutter=cinema_camera.MOTION_BLUR_SHUTTER, use_16bit_png=(not use_8bit),
-        look="AgX - Punchy", exposure=-0.05,
+        look="AgX - Punchy", exposure=0.08,
     )
     scene.render.use_motion_blur = True
     scene.render.motion_blur_shutter = cinema_camera.MOTION_BLUR_SHUTTER
@@ -78,8 +78,8 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.volume_bounces = 0
 
     studio_compositor.setup_agx_compositor(
-        mode="action", glare_threshold=1.18, glare_size=0.52,
-        glare_strength=0.34, dispersion=0.001, vignette_factor=0.14,
+        mode="action", glare_threshold=1.12, glare_size=0.56,
+        glare_strength=0.38, dispersion=0.001, vignette_factor=0.11,
     )
     if hasattr(scene.render, "compositor_device"):
         scene.render.compositor_device = "CPU"
@@ -182,7 +182,7 @@ def _run_dry_run_audit(built: dict[str, Any]) -> int:
         door_vis = not brl["cutaway_door"].hide_render
         if is_cut_open and door_vis:
             collisions.append(f"f={f}: cutaway door must be hidden while open")
-        if f in (54, 1380, 1734) and not door_vis:
+        if f in (54, 1380, int(C.EV["armor_plate3_punch"])) and not door_vis:
             collisions.append(f"f={f}: cutaway door must be sealed/visible")
 
         # 2. World-space BVH collision suite across all mechanical & dynamic pairs

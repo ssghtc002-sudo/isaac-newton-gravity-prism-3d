@@ -197,9 +197,9 @@ def _build_obsidian_liner() -> bpy.types.Material:
 
 
 def _build_chamber_copper_liner() -> bpy.types.Material:
-    """Dim warm heat-tinted bronze-copper chamber backing liner behind the 42 curved copper cooling ribs."""
+    """Rich burnished copper-gold chamber backing liner behind the 42 curved copper cooling ribs."""
     mat, _, bsdf, _ = MV.new_mat("Mat_Rkt_ChamberCopperLiner", principled=True)
-    MV.set_bsdf(bsdf, ((("Base Color",), (0.28, 0.12, 0.048, 1.0)), (("Roughness",), 0.36), (("Metallic",), 0.90), (("Anisotropic",), 0.55), (("Specular Tint",), COPPER_SPEC)))
+    MV.set_bsdf(bsdf, ((("Base Color",), (0.42, 0.19, 0.068, 1.0)), (("Roughness",), 0.28), (("Metallic",), 0.94), (("Anisotropic",), 0.62), (("Specular Tint",), COPPER_SPEC)))
     return mat
 
 
@@ -217,26 +217,26 @@ def _build_stencil_brand(coord_obj: Any) -> bpy.types.Material:
 # Declarative smooth 2K PBR aerospace table:
 # (key, mat_name, pri, fbk, sc, tint, edge, rm, rf, met, ns, aniso, coat, wear, spec, desat)
 _PBR_SPECS: tuple[tuple[Any, ...], ...] = (
-    ("fairing_white", "Mat_Rkt_FairingWhite", ("ambientcg", "PaintedMetal004"), ("ambientcg", "PaintedMetal006"), 0.62, (0.94, 0.96, 0.98, 1.0), (0.78, 0.82, 0.86, 1.0), 0.88, 0.28, 0.08, 0.26, 0.12, 0.28, 0.10, AERO_SPEC, (0.86, 1.00)),
-    ("fairing_nose_coat", "Mat_Rkt_FairingNoseCoat", ("ambientcg", "PaintedMetal006"), ("ambientcg", "PaintedMetal004"), 0.72, (0.88, 0.91, 0.94, 1.0), (0.74, 0.78, 0.82, 1.0), 0.92, 0.30, 0.10, 0.28, 0.14, 0.22, 0.12, AERO_SPEC, (0.80, 0.98)),
-    ("fairing_roll_stripe", "Mat_Rkt_FairingRollStripe", ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal046B"), 0.85, (0.055, 0.060, 0.070, 1.0), (0.18, 0.20, 0.22, 1.0), 0.96, 0.42, 0.12, 0.30, 0.10, 0.12, 0.12, AERO_SPEC, None),
-    ("hull_plates_structural", "Mat_Rkt_HullPlates", ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal038"), 0.68, (0.66, 0.70, 0.74, 1.0), (0.86, 0.89, 0.92, 1.0), 0.86, 0.30, 0.86, 0.44, 0.36, 0.06, 0.22, AERO_SPEC, None),
-    ("intertank_rib_corrugated", "Mat_Rkt_IntertankRibs", ("polyhaven", "painted_metal_shutter"), ("ambientcg", "Metal032"), 1.20, (0.50, 0.54, 0.59, 1.0), (0.76, 0.80, 0.84, 1.0), 0.90, 0.34, 0.78, 0.48, 0.30, 0.04, 0.18, AERO_SPEC, None),
-    ("bell_inconel_weathered", "Mat_Rkt_BellInconelWeathered", ("ambientcg", "Metal046B"), ("ambientcg", "Metal046A"), 1.15, (0.24, 0.26, 0.30, 1.0), (0.64, 0.68, 0.74, 1.0), 0.72, 0.22, 0.97, 0.40, 0.64, 0.10, 0.26, AERO_SPEC, None),
-    ("titanium_alloy", "Mat_Rkt_TitaniumAlloy", ("ambientcg", "Metal032"), ("ambientcg", "Metal046A"), 1.35, (0.44, 0.48, 0.55, 1.0), (0.78, 0.82, 0.88, 1.0), 0.70, 0.21, 0.96, 0.34, 0.62, 0.10, 0.22, AERO_SPEC, None),
-    ("copper_manifold", "Mat_Rkt_CopperManifold", ("ambientcg", "Metal047A"), ("ambientcg", "Metal057A"), 1.80, (0.95, 0.52, 0.26, 1.0), (1.00, 0.78, 0.54, 1.0), 0.58, 0.16, 0.99, 0.28, 0.68, 0.08, 0.20, COPPER_SPEC, None),
-    ("turbopump_stainless", "Mat_Rkt_TurbopumpStainless", ("ambientcg", "Metal038"), ("ambientcg", "Metal051A"), 1.90, (0.80, 0.84, 0.90, 1.0), (0.96, 0.98, 1.00, 1.0), 0.60, 0.17, 0.98, 0.30, 0.68, 0.10, 0.22, AERO_SPEC, (0.74, 1.00)),
-    ("cryo_tank_aluminum", "Mat_Rkt_CryoTankAluminum", ("ambientcg", "Metal051A"), ("ambientcg", "Metal049A"), 1.40, (0.88, 0.91, 0.95, 1.0), (0.98, 0.99, 1.00, 1.0), 0.56, 0.15, 0.98, 0.26, 0.72, 0.08, 0.18, AERO_SPEC, None),
-    ("cnc_cutaway_bevel", "Mat_Rkt_CNCCutawayBevel", ("ambientcg", "Metal049A"), ("ambientcg", "Metal051A"), 2.10, (0.92, 0.95, 0.98, 1.0), (0.99, 0.99, 1.00, 1.0), 0.52, 0.13, 0.99, 0.20, 0.66, 0.04, 0.14, AERO_SPEC, None),
-    ("mli_gold_foil", "Mat_Rkt_MLIGoldFoil", ("ambientcg", "Foil002"), ("ambientcg", "Metal048A"), 2.20, (1.00, 0.84, 0.24, 1.0), (1.00, 0.94, 0.56, 1.0), 0.46, 0.14, 0.99, 0.68, 0.46, 0.26, 0.10, GOLD_SPEC, (0.78, 1.00)),
-    ("gold_anodized_fittings", "Mat_Rkt_GoldAnodized", ("ambientcg", "Metal048A"), ("ambientcg", "Foil002"), 2.40, (0.98, 0.76, 0.28, 1.0), (1.00, 0.88, 0.50, 1.0), 0.56, 0.15, 0.99, 0.26, 0.62, 0.08, 0.16, GOLD_SPEC, None),
-    ("cryo_lox_frost", "Mat_Rkt_CryoLOXFrost", ("ambientcg", "Snow010A"), ("polyhaven", "snow_02"), 2.40, (0.96, 0.985, 1.00, 1.0), (1.00, 1.00, 1.00, 1.0), 0.78, 0.36, 0.0, 0.62, 0.0, 0.44, 0.0, AERO_SPEC, (0.82, 1.00)),
-    ("tank_ullage_dark", "Mat_Rkt_TankUllageDark", ("ambientcg", "Metal051A"), ("ambientcg", "Metal032"), 1.60, (0.20, 0.23, 0.28, 1.0), (0.48, 0.52, 0.58, 1.0), 0.72, 0.26, 0.94, 0.34, 0.56, 0.06, 0.14, AERO_SPEC, None),
-    ("cryo_seals_rubber", "Mat_Rkt_CryoSealsRubber", ("ambientcg", "Rubber001"), None, 3.00, (0.08, 0.085, 0.095, 1.0), (0.18, 0.19, 0.21, 1.0), 0.96, 0.66, 0.02, 0.42, 0.0, 0.04, 0.08, AERO_SPEC, None),
-    ("braided_cryo_hose", "Mat_Rkt_BraidedCryoHose", ("ambientcg", "Fabric018"), ("ambientcg", "Metal038"), 4.20, (0.78, 0.82, 0.88, 1.0), (0.94, 0.97, 1.00, 1.0), 0.66, 0.22, 0.94, 0.60, 0.54, 0.06, 0.14, AERO_SPEC, (0.64, 1.00)),
-    ("jet_nacelle_dark", "Mat_Rkt_JetNacelleDark", ("ambientcg", "Metal046B"), ("ambientcg", "Metal032"), 1.45, (0.13, 0.145, 0.165, 1.0), (0.34, 0.38, 0.43, 1.0), 1.38, 0.52, 0.86, 0.42, 0.48, 0.0, 0.14, AERO_SPEC, None),
-    ("jet_blades_titanium", "Mat_Rkt_JetBladesTitanium", ("ambientcg", "Metal032"), ("ambientcg", "Metal038"), 2.40, (0.64, 0.68, 0.75, 1.0), (0.92, 0.95, 1.00, 1.0), 0.58, 0.18, 0.97, 0.24, 0.72, 0.06, 0.18, AERO_SPEC, None),
-    ("solar_panel_blue", "Mat_Rkt_SolarPanelBlue", ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), 3.20, (0.04, 0.13, 0.38, 1.0), (0.16, 0.36, 0.68, 1.0), 0.48, 0.12, 0.42, 0.24, 0.22, 0.85, 0.06, AERO_SPEC, (0.65, 1.00)),
+    ("fairing_white", "Mat_Rkt_FairingWhite", ("ambientcg", "PaintedMetal004"), ("ambientcg", "PaintedMetal006"), 0.62, (0.97, 0.985, 1.00, 1.0), (0.82, 0.86, 0.90, 1.0), 0.84, 0.25, 0.08, 0.26, 0.12, 0.34, 0.10, AERO_SPEC, (0.88, 1.00)),
+    ("fairing_nose_coat", "Mat_Rkt_FairingNoseCoat", ("ambientcg", "PaintedMetal006"), ("ambientcg", "PaintedMetal004"), 0.72, (0.93, 0.955, 0.985, 1.0), (0.78, 0.82, 0.86, 1.0), 0.88, 0.27, 0.10, 0.28, 0.14, 0.28, 0.12, AERO_SPEC, (0.84, 1.00)),
+    ("fairing_roll_stripe", "Mat_Rkt_FairingRollStripe", ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal046B"), 0.85, (0.055, 0.062, 0.075, 1.0), (0.20, 0.22, 0.26, 1.0), 0.92, 0.38, 0.14, 0.30, 0.10, 0.16, 0.12, AERO_SPEC, None),
+    ("hull_plates_structural", "Mat_Rkt_HullPlates", ("ambientcg", "MetalPlates013"), ("ambientcg", "Metal038"), 0.68, (0.72, 0.76, 0.82, 1.0), (0.90, 0.93, 0.96, 1.0), 0.82, 0.26, 0.88, 0.44, 0.40, 0.08, 0.22, AERO_SPEC, None),
+    ("intertank_rib_corrugated", "Mat_Rkt_IntertankRibs", ("polyhaven", "painted_metal_shutter"), ("ambientcg", "Metal032"), 1.20, (0.56, 0.61, 0.68, 1.0), (0.82, 0.86, 0.90, 1.0), 0.86, 0.30, 0.82, 0.48, 0.34, 0.06, 0.18, AERO_SPEC, None),
+    ("bell_inconel_weathered", "Mat_Rkt_BellInconelWeathered", ("ambientcg", "Metal046B"), ("ambientcg", "Metal046A"), 1.15, (0.28, 0.31, 0.36, 1.0), (0.70, 0.75, 0.82, 1.0), 0.68, 0.20, 0.97, 0.42, 0.68, 0.14, 0.26, AERO_SPEC, None),
+    ("titanium_alloy", "Mat_Rkt_TitaniumAlloy", ("ambientcg", "Metal032"), ("ambientcg", "Metal046A"), 1.35, (0.56, 0.61, 0.69, 1.0), (0.86, 0.90, 0.95, 1.0), 0.64, 0.18, 0.97, 0.36, 0.66, 0.14, 0.22, AERO_SPEC, None),
+    ("copper_manifold", "Mat_Rkt_CopperManifold", ("ambientcg", "Metal047A"), ("ambientcg", "Metal057A"), 1.80, (1.00, 0.56, 0.24, 1.0), (1.00, 0.84, 0.54, 1.0), 0.54, 0.14, 0.99, 0.30, 0.74, 0.12, 0.20, COPPER_SPEC, None),
+    ("turbopump_stainless", "Mat_Rkt_TurbopumpStainless", ("ambientcg", "Metal038"), ("ambientcg", "Metal051A"), 1.90, (0.86, 0.90, 0.96, 1.0), (0.98, 0.99, 1.00, 1.0), 0.54, 0.15, 0.98, 0.30, 0.72, 0.14, 0.22, AERO_SPEC, (0.78, 1.00)),
+    ("cryo_tank_aluminum", "Mat_Rkt_CryoTankAluminum", ("ambientcg", "Metal051A"), ("ambientcg", "Metal049A"), 1.40, (0.90, 0.93, 0.97, 1.0), (0.99, 0.995, 1.00, 1.0), 0.54, 0.14, 0.98, 0.26, 0.74, 0.10, 0.18, AERO_SPEC, None),
+    ("cnc_cutaway_bevel", "Mat_Rkt_CNCCutawayBevel", ("ambientcg", "Metal049A"), ("ambientcg", "Metal051A"), 2.10, (0.94, 0.96, 0.99, 1.0), (0.99, 0.995, 1.00, 1.0), 0.50, 0.12, 0.99, 0.20, 0.68, 0.06, 0.14, AERO_SPEC, None),
+    ("mli_gold_foil", "Mat_Rkt_MLIGoldFoil", ("ambientcg", "Foil002"), ("ambientcg", "Metal048A"), 2.20, (1.00, 0.84, 0.22, 1.0), (1.00, 0.95, 0.58, 1.0), 0.44, 0.13, 0.99, 0.68, 0.48, 0.28, 0.10, GOLD_SPEC, (0.80, 1.00)),
+    ("gold_anodized_fittings", "Mat_Rkt_GoldAnodized", ("ambientcg", "Metal048A"), ("ambientcg", "Foil002"), 2.40, (1.00, 0.78, 0.26, 1.0), (1.00, 0.90, 0.52, 1.0), 0.54, 0.14, 0.99, 0.26, 0.64, 0.10, 0.16, GOLD_SPEC, None),
+    ("cryo_lox_frost", "Mat_Rkt_CryoLOXFrost", ("ambientcg", "Snow010A"), ("polyhaven", "snow_02"), 2.40, (0.96, 0.99, 1.00, 1.0), (1.00, 1.00, 1.00, 1.0), 0.74, 0.34, 0.0, 0.62, 0.0, 0.48, 0.0, AERO_SPEC, (0.84, 1.00)),
+    ("tank_ullage_dark", "Mat_Rkt_TankUllageDark", ("ambientcg", "Metal051A"), ("ambientcg", "Metal032"), 1.60, (0.24, 0.28, 0.34, 1.0), (0.54, 0.58, 0.65, 1.0), 0.68, 0.24, 0.94, 0.34, 0.58, 0.08, 0.14, AERO_SPEC, None),
+    ("cryo_seals_rubber", "Mat_Rkt_CryoSealsRubber", ("ambientcg", "Rubber001"), None, 3.00, (0.09, 0.095, 0.11, 1.0), (0.20, 0.22, 0.24, 1.0), 0.94, 0.64, 0.02, 0.42, 0.0, 0.04, 0.08, AERO_SPEC, None),
+    ("braided_cryo_hose", "Mat_Rkt_BraidedCryoHose", ("ambientcg", "Fabric018"), ("ambientcg", "Metal038"), 4.20, (0.82, 0.86, 0.92, 1.0), (0.96, 0.98, 1.00, 1.0), 0.62, 0.20, 0.94, 0.60, 0.56, 0.08, 0.14, AERO_SPEC, (0.68, 1.00)),
+    ("jet_nacelle_dark", "Mat_Rkt_JetNacelleDark", ("ambientcg", "Metal046B"), ("ambientcg", "Metal032"), 1.45, (0.18, 0.20, 0.24, 1.0), (0.46, 0.50, 0.57, 1.0), 1.24, 0.46, 0.88, 0.42, 0.52, 0.04, 0.16, AERO_SPEC, None),
+    ("jet_blades_titanium", "Mat_Rkt_JetBladesTitanium", ("ambientcg", "Metal032"), ("ambientcg", "Metal038"), 2.40, (0.72, 0.76, 0.84, 1.0), (0.95, 0.97, 1.00, 1.0), 0.54, 0.16, 0.97, 0.24, 0.74, 0.08, 0.18, AERO_SPEC, None),
+    ("solar_panel_blue", "Mat_Rkt_SolarPanelBlue", ("ambientcg", "Metal049A"), ("ambientcg", "Metal032"), 3.20, (0.04, 0.14, 0.42, 1.0), (0.18, 0.38, 0.72, 1.0), 0.48, 0.12, 0.42, 0.24, 0.22, 0.85, 0.06, AERO_SPEC, (0.65, 1.00)),
 )
 
 

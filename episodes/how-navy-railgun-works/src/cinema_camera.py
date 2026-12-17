@@ -23,24 +23,24 @@ import studio_compositor as SC  # noqa: E402
 import studio_framing_qa as QA  # noqa: E402
 
 Vec3 = tuple[float, float, float]
-MOTION_BLUR_SHUTTER = 0.48
+MOTION_BLUR_SHUTTER = 0.58
 
-# Decaying 3-axis tactile contactor slam, armature arc, Lorentz launch, Mach-7 blast & armor punch shake
+# Decaying 3-axis tactile contactor slam, armature arc, Lorentz launch, Mach-7 blast & supersonic armor punch shake
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
     ("contactor_slam", C.EV["contactor_slam"], 14, 0.008, 0.44),
     ("armature_arc_jump", C.EV["armature_arc_jump"], 12, 0.003, 0.48),
-    ("lorentz_launch_slam", C.EV["lorentz_launch_slam"], 28, 0.014, 0.34),
-    ("mach7_plasma_crack", C.EV["mach7_plasma_crack"], 32, 0.022, 0.32),
-    ("armor_plate1_punch", C.EV["armor_plate1_punch"], 20, 0.018, 0.38),
-    ("armor_plate2_punch", C.EV["armor_plate2_punch"], 20, 0.020, 0.38),
-    ("armor_plate3_punch", C.EV["armor_plate3_punch"], 26, 0.024, 0.35),
+    ("lorentz_launch_slam", C.EV["lorentz_launch_slam"], 28, 0.015, 0.34),
+    ("mach7_plasma_crack", C.EV["mach7_plasma_crack"], 32, 0.024, 0.32),
+    ("armor_plate1_punch", C.EV["armor_plate1_punch"], 16, 0.020, 0.42),
+    ("armor_plate2_punch", C.EV["armor_plate2_punch"], 16, 0.024, 0.42),
+    ("armor_plate3_punch", C.EV["armor_plate3_punch"], 26, 0.032, 0.38),
 )
 
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
     (C.EV["cutaway_open"] - 2, C.EV["cutaway_open"] + 28),
     (C.EV["contactor_slam"] - 2, C.EV["contactor_slam"] + 16),
     (C.EV["lorentz_launch_slam"] - 4, C.EV["mach7_plasma_crack"] + 42),
-    (C.EV["armor_plate1_punch"] - 4, C.EV["armor_plate3_punch"] + 30),
+    (C.EV["armor_plate1_punch"] - 6, C.TOTAL_FRAMES),
 )
 
 # Piecewise knots (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg) — strictly -Y looking +Y
@@ -72,10 +72,10 @@ _SHOT_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
 )
 
 _BEAT4B_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # Beat 4B (1613..1920): Side-3/4 angle opening A-1/A-2/A-3 air gaps, inter-plate molten slag jets & bursting Plate-3 exit dart
-    (1613.0, (34.90, -7.95, 2.38), (34.62, 0.0, 2.08), 35.0, 3.5, -0.2),
-    (1734.0, (34.95, -7.90, 2.38), (34.65, 0.0, 2.08), 35.0, 3.5,  0.2),
-    (1920.0, (35.15, -8.15, 2.42), (34.72, 0.0, 2.08), 34.0, 4.0,  0.0),
+    # Beat 4B (1747..1830): Rapid supersonic push-in onto A-1/A-2/A-3 plates peaking at f=1800 shockwave punch & crisp 30.50s cut!
+    (1747.0, (34.80, -8.25, 2.40), (34.60, 0.0, 2.08), 34.0, 3.5, -0.4),
+    (1800.0, (34.95, -7.85, 2.38), (34.65, 0.0, 2.08), 35.5, 3.5,  0.3),
+    (1830.0, (35.12, -7.65, 2.36), (34.72, 0.0, 2.08), 36.0, 3.6,  0.6),
 )
 
 
@@ -121,7 +121,7 @@ def hero_focus_aabb_at(f: float) -> tuple[Vec3, Vec3, Vec3]:
     if ff <= 1332.0:
         dx = C.projectile_kinematics(ff)["dart_x"]
         return ((dx - 0.52, -0.18, 1.86), (dx + 0.58, 0.18, 2.34), (dx + 0.03, 0.0, 2.10))
-    if ff <= 1612.0:
+    if ff <= 1746.0:
         dx = C.projectile_kinematics(ff)["dart_x"]
         w = C.smoothstep(1405.0, 1490.0, ff)
         cx = C.lerp(6.20, dx, w)
@@ -154,16 +154,16 @@ def _pose_beat3b(ff: float) -> tuple[Vec3, Vec3, float, float, float]:
 
 
 def _pose_beat4a(ff: float) -> tuple[Vec3, Vec3, float, float, float]:
-    """Beat 4A (1333..1612): Tight 70mm 9:16 telephoto onto muzzle-to-dart plume & X-pattern sabot petals (cutting dead deck!)."""
+    """Beat 4A (1333..1746): Tight 70mm telephoto muzzle blast -> dynamic hypersonic Mach-7 dart chase across ocean bay!"""
     dx = C.projectile_kinematics(ff)["dart_x"]
     w = C.smoothstep(1405.0, 1490.0, ff)
-    u = C.smoothstep(1333.0, 1612.0, ff)
-    # 70mm telephoto at f=1380 framing dark bolted muzzle + plasma jet + 4 X-pattern sabot petals + exiting dart!
-    cam_loc: Vec3 = C.lerp3((9.15, -13.40, 2.26), (dx + 2.65, -9.20, 2.38), w)
+    u = C.smoothstep(1333.0, 1746.0, ff)
+    # 70mm telephoto at f=1380 framing dark bolted muzzle + plasma jet + 4 X-pattern sabot petals + exiting dart, then sleek supersonic chase!
+    cam_loc: Vec3 = C.lerp3((9.15, -13.40, 2.26), (dx + C.lerp(2.65, 1.85, u), C.lerp(-9.20, -7.40, u), C.lerp(2.38, 2.24, u)), w)
     tgt_loc: Vec3 = C.lerp3((6.20, 0.0, 2.10), (dx, 0.0, 2.10), w)
-    lens = C.lerp(70.0, 48.0, w)
+    lens = C.lerp(70.0, C.lerp(48.0, 44.0, u), w)
     fstop = 3.8
-    roll = -0.35 * math.cos(math.pi * u)
+    roll = -0.55 * math.cos(math.pi * u)
     return cam_loc, tgt_loc, lens, fstop, roll
 
 
@@ -184,7 +184,7 @@ def camera_pose_at(f: float) -> dict[str, Any]:
         loc, tgt, lens, base_f, roll = _eval_knots(tuple(k for k in _SHOT_KNOTS if 915.0 <= k[0] <= 1122.0), ff)
     elif ff <= 1332.0:
         loc, tgt, lens, base_f, roll = _pose_beat3b(ff)
-    elif ff <= 1612.0:
+    elif ff <= 1746.0:
         loc, tgt, lens, base_f, roll = _pose_beat4a(ff)
     else:
         loc, tgt, lens, base_f, roll = _eval_knots(_BEAT4B_KNOTS, ff)

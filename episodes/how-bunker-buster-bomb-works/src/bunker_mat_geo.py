@@ -178,20 +178,20 @@ def build_geology_pbr(
             fac = MV.math_n(nt, "ADD", MV.math_n(nt, "MULTIPLY", wv.outputs["Fac"], v1=float(wave_weight)), MV.math_n(nt, "MULTIPLY", patch, v1=1.0 - float(wave_weight)))
         else:
             fac = patch
-        var_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, fac, 0.18, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.48, 0.46, 0.44, 1.0), (1.14, 1.11, 1.06, 1.0))
+        var_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, fac, 0.18, 0.84, 0.0, 1.0, "SMOOTHSTEP"), (0.62, 0.60, 0.58, 1.0), (1.16, 1.13, 1.08, 1.0))
         mx = nt.nodes.new("ShaderNodeMix")
-        mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.76
+        mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.70
         nt.links.new(src, mx.inputs[6])
         nt.links.new(var_col, mx.inputs[7])
         col_out = mx.outputs[2]
         if stratified:
             sep_z = nt.nodes.new("ShaderNodeSeparateXYZ")
             nt.links.new(vec, sep_z.inputs["Vector"])
-            z_dark = MV.map_range(nt, sep_z.outputs["Z"], -24.0, -2.0, 0.78, 1.06, "SMOOTHSTEP")
+            z_dark = MV.map_range(nt, sep_z.outputs["Z"], -24.0, -2.0, 0.86, 1.08, "SMOOTHSTEP")
             mx_z = nt.nodes.new("ShaderNodeMix")
             mx_z.data_type, mx_z.blend_type, mx_z.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
             nt.links.new(col_out, mx_z.inputs[6])
-            nt.links.new(MV.mix_n(nt, "RGBA", z_dark, (0.76, 0.72, 0.68, 1.0), (1.06, 1.04, 1.00, 1.0)), mx_z.inputs[7])
+            nt.links.new(MV.mix_n(nt, "RGBA", z_dark, (0.84, 0.80, 0.76, 1.0), (1.08, 1.06, 1.02, 1.0)), mx_z.inputs[7])
             col_out = mx_z.outputs[2]
         nt.links.new(col_out, bsdf.inputs["Base Color"])
 
@@ -213,8 +213,8 @@ def build_geology_pbr(
 
 
 def build_weathered_roof_apron(maps: dict[str, Path], coord_obj: Any, scorch_root: Any = None) -> bpy.types.Material:
-    """Mid-dark weathered poured concrete (`concrete_wall_006` matching 0520..1605) + radial dark charcoal blast-scorch ring (0148!)."""
-    tint_c: RGBA = (0.22, 0.215, 0.208, 1.0)
+    """Sunlit weathered poured concrete roof apron + radial charcoal blast-scorch ring (0148)."""
+    tint_c: RGBA = (0.34, 0.335, 0.325, 1.0)
     mat, nt, bsdf, _ = _new_pbr_base(
         "Mat_Bunker_Roof_Apron", maps, scale=0.38, box=True, norm_str=1.12,
         tint=tint_c, coord_obj=coord_obj,
@@ -227,34 +227,34 @@ def build_weathered_roof_apron(maps: dict[str, Path], coord_obj: Any, scorch_roo
     grit = MV.noise(nt, vec, 24.0, detail=9.0, rough=0.84).outputs["Fac"]
     crack_n = MV.domain_warped_noise(nt, vec, 1.10, 0.22, 3.6, detail=7.0, rough=0.72, dist=0.95)
     crack_line = MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.map_range(nt, MV.math_n(nt, "ABSOLUTE", MV.math_n(nt, "SUBTRACT", crack_n, v1=0.50)), 0.0, 0.022, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-    dust_patch = MV.map_range(nt, MV.noise(nt, vec, 0.48, detail=6.0, rough=0.70, dist=0.45).outputs["Fac"], 0.56, 0.84, 0.0, 0.22, "SMOOTHSTEP")
+    dust_patch = MV.map_range(nt, MV.noise(nt, vec, 0.48, detail=6.0, rough=0.70, dist=0.45).outputs["Fac"], 0.56, 0.84, 0.0, 0.24, "SMOOTHSTEP")
 
     bc_inp = bsdf.inputs["Base Color"]
     base_col = bc_inp.links[0].from_socket if bc_inp.is_linked else None
     if bc_inp.is_linked:
         nt.links.remove(bc_inp.links[0])
-    stain_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, stains, 0.22, 0.76, 0.0, 1.0, "SMOOTHSTEP"), (0.52, 0.51, 0.49, 1.0), (1.10, 1.08, 1.04, 1.0))
+    stain_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, stains, 0.22, 0.76, 0.0, 1.0, "SMOOTHSTEP"), (0.66, 0.65, 0.62, 1.0), (1.12, 1.10, 1.06, 1.0))
     mx = nt.nodes.new("ShaderNodeMix")
-    mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.85
+    mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 0.80
     if base_col is not None: nt.links.new(base_col, mx.inputs[6])
     else: mx.inputs[6].default_value = tint_c
     nt.links.new(stain_col, mx.inputs[7])
-    c1 = MV.mix_n(nt, "RGBA", dust_patch, (0.20, 0.195, 0.188, 1.0), (0.25, 0.21, 0.165, 1.0), a_sock=mx.outputs[2])
-    c2 = MV.mix_n(nt, "RGBA", crack_line, (0.20, 0.195, 0.188, 1.0), (0.032, 0.030, 0.028, 1.0), a_sock=c1)
+    c1 = MV.mix_n(nt, "RGBA", dust_patch, (0.32, 0.315, 0.305, 1.0), (0.42, 0.35, 0.27, 1.0), a_sock=mx.outputs[2])
+    c2 = MV.mix_n(nt, "RGBA", crack_line, (0.32, 0.315, 0.305, 1.0), (0.06, 0.055, 0.050, 1.0), a_sock=c1)
     if scorch_root is not None:
         s_vec = MV.obj_vec(nt, scorch_root, (1.0, 1.0, 1.0))
         s_dist = MV.vmath(nt, "LENGTH", s_vec)
         s_turb = MV.domain_warped_noise(nt, s_vec, 1.6, 0.20, 5.2, detail=6.0, rough=0.68, dist=0.95)
         s_ring = MV.math_n(nt, "SUBTRACT", v0=1.0, s1=MV.map_range(nt, s_dist, 0.95, 3.45, 0.0, 1.0, "SMOOTHSTEP"), clamp=True)
-        s_mask = MV.math_n(nt, "MULTIPLY", s_ring, MV.map_range(nt, s_turb, 0.18, 0.78, 0.48, 0.92, "SMOOTHSTEP"), clamp=True)
-        c2 = MV.mix_n(nt, "RGBA", s_mask, (0.20, 0.195, 0.188, 1.0), (0.018, 0.016, 0.014, 1.0), a_sock=c2)
+        s_mask = MV.math_n(nt, "MULTIPLY", s_ring, MV.map_range(nt, s_turb, 0.18, 0.78, 0.48, 0.90, "SMOOTHSTEP"), clamp=True)
+        c2 = MV.mix_n(nt, "RGBA", s_mask, (0.32, 0.315, 0.305, 1.0), (0.032, 0.028, 0.025, 1.0), a_sock=c2)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
     ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, False, 0.38
-    c3 = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.20, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.045, 0.042, 0.040, 1.0), (0.22, 0.215, 0.208, 1.0), b_sock=c2)
+    c3 = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.20, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.10, 0.095, 0.090, 1.0), (0.34, 0.335, 0.325, 1.0), b_sock=c2)
     nt.links.new(c3, bc_inp)
 
-    _remap_roughness(nt, bsdf, (0.82, 0.97), vec, macro_breakup=True)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.12), (("Coat Weight",), 0.0)))
+    _remap_roughness(nt, bsdf, (0.80, 0.96), vec, macro_breakup=True)
+    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.14), (("Coat Weight",), 0.0)))
     bump_h = MV.math_n(nt, "SUBTRACT", MV.math_n(nt, "MULTIPLY", grit, v1=0.55), MV.math_n(nt, "MULTIPLY", crack_line, v1=0.88))
     n_in = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     MV.add_bump(nt, bump_h, bsdf, 0.96, 0.024, normal_in=n_in)
@@ -263,6 +263,6 @@ def build_weathered_roof_apron(maps: dict[str, Path], coord_obj: Any, scorch_roo
 
 def build_caged_bulb_glass() -> bpy.types.Material:
     mat, nt, bsdf, out = MV.new_mat("Mat_Bunker_Tungsten_Bulb", principled=True)
-    MV.set_bsdf(bsdf, ((("Base Color",), (1.0, 0.86, 0.60, 1.0)), (("Roughness",), 0.14), (("Emission Color",), (1.0, 0.72, 0.30, 1.0)), (("Emission Strength",), 14.0)))
+    MV.set_bsdf(bsdf, ((("Base Color",), (1.0, 0.88, 0.66, 1.0)), (("Roughness",), 0.14), (("Emission Color",), (1.0, 0.76, 0.34, 1.0)), (("Emission Strength",), 18.0)))
     MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
     return mat

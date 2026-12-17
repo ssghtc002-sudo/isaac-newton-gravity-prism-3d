@@ -26,28 +26,29 @@ Vec3 = tuple[float, float, float]
 MOTION_BLUR_SHUTTER = 0.40
 
 SHAKE_WINDOWS: tuple[tuple[str, int, int, float, float], ...] = (
-    ("bumper_barrier_impact", C.EV["bumper_barrier_impact"], 32, 0.018, 0.36),
+    ("bumper_barrier_contact", 38, 44, 0.024, 0.34),
+    ("bumper_barrier_impact", C.EV["bumper_barrier_impact"], 36, 0.018, 0.36),
     ("squib_igniter_spark", C.EV["squib_igniter_spark"], 14, 0.0025, 0.46),
-    ("cover_seam_pop", C.EV["cover_seam_pop"], 18, 0.012, 0.42),
-    ("bag_200mph_blast", C.EV["bag_200mph_blast"], 28, 0.015, 0.34),
-    ("dummy_face_cushion", C.EV["dummy_face_cushion"], 18, 0.005, 0.30),
+    ("cover_seam_pop", C.EV["cover_seam_pop"], 18, 0.014, 0.42),
+    ("bag_200mph_blast", C.EV["bag_200mph_blast"], 28, 0.016, 0.34),
+    ("dummy_face_cushion", C.EV["dummy_face_cushion"], 22, 0.008, 0.30),
 )
 
 IMPACT_DENSE_WINDOWS: tuple[tuple[int, int], ...] = (
-    (C.EV["bumper_barrier_impact"] - 4, C.EV["bumper_barrier_impact"] + 34),
+    (34, C.EV["bumper_barrier_impact"] + 46),
     (C.EV["mems_sensor_trigger"] - 4, C.EV["mems_sensor_trigger"] + 16),
     (C.EV["squib_igniter_spark"] - 3, C.EV["nitrogen_surge_flash"] + 18),
     (C.EV["cover_seam_pop"] - 4, C.EV["bag_200mph_blast"] + 32),
-    (C.EV["dummy_face_cushion"] - 4, C.EV["dummy_face_cushion"] + 20),
+    (C.EV["dummy_face_cushion"] - 4, C.EV["dummy_face_cushion"] + 24),
 )
 
 # Piecewise 9:16 dynamic automotive cinema knots (frame, cam_loc, target_loc, lens_mm, base_fstop, roll_deg)
 # Strictly on -Y looking +Y (180-deg crash-lab axis); 8-corner AABBs clear of subtitles.
 _BEAT1_KNOTS: tuple[tuple[float, Vec3, Vec3, float, float, float], ...] = (
-    # B1A (1..180): Dynamic front-3/4 impact (barrier <=25% right edge, smooth fender + cutaway FL wheel center-left!)
-    (1.0,   (1.12, -2.42, 0.72), (1.18, 0.0, 0.50), 38.0, 2.4, -0.6),
-    (54.0,  (1.06, -2.38, 0.74), (1.18, 0.0, 0.50), 38.0, 2.4,  0.3),
-    (115.0, (1.36, -2.14, 0.94), (1.32, 0.0, 0.58), 40.0, 2.4,  0.3),
+    # B1A (1..180): Dynamic front-3/4 impact showcase -> slow-mo hood/bumper crushing, glass shatter & sparks -> MEMS reveal
+    (1.0,   (1.10, -2.44, 0.76), (1.20, 0.0, 0.54), 38.0, 2.4, -0.8),
+    (54.0,  (1.02, -2.26, 0.80), (1.24, 0.0, 0.54), 40.0, 2.4,  0.6),
+    (96.0,  (1.18, -2.18, 0.90), (1.30, 0.0, 0.56), 41.0, 2.4,  0.4),
     (180.0, (1.40, -1.94, 0.92), (1.36, 0.0, 0.58), 42.0, 2.4,  0.0),
     # B1B (181..396): Dynamic tracking push-through along crumple rail & Yellow SRS Harness -> ECU -> Steering Column!
     (258.0, (1.18, -1.58, 0.78), (1.16, 0.0, 0.60), 50.0, 2.4,  0.4),

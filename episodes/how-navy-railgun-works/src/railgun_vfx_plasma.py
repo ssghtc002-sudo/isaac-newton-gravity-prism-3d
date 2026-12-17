@@ -218,17 +218,20 @@ def build_precharge_and_muzzle_plasma(
         SA.keyframe_visibility(sp, ((f0, min(C.TOTAL_FRAMES, f0 + 102)),), total_frames=C.TOTAL_FRAMES)
         m_sparks.append(sp)
 
-    # 5. Hypersonic dart slipstream & molten tail wake (LOCKED for `1380` & `1734`)
-    slip = _make_billowing_plume(col, "VFX_Dart_Slipstream", 1.22, 0.024, 0.090, 0.14, 303, mats["dart_slipstream"], root, segs=24, rings_n=18)
-    tail = _make_billowing_plume(col, "VFX_Dart_PlasmaTail", 1.50, 0.034, 0.125, 0.22, 304, mats["mach7_plasma_plume"], root, segs=24, rings_n=18)
-    slip.rotation_euler = tail.rotation_euler = Euler((0.0, 0.0, math.pi), "XYZ")
-    SA.keyframe_visibility(slip, ((f_ex, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
-    SA.keyframe_visibility(tail, ((f_ex, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
+    # 5. Hypersonic dart Mach-7 feathered shock cones, nose compression collar & molten tail wake (`1380`..`1830`)
+    slip = _make_billowing_plume(col, "VFX_Dart_Slipstream", 1.28, 0.024, 0.095, 0.14, 303, mats["dart_slipstream"], root, segs=24, rings_n=18)
+    tail = _make_billowing_plume(col, "VFX_Dart_PlasmaTail", 1.65, 0.036, 0.132, 0.22, 304, mats["mach7_plasma_plume"], root, segs=24, rings_n=18)
+    m_out = _make_supersonic_muzzle_plume(col, "VFX_Dart_MachCone_Outer", 1.95, 0.028, 0.44, 0.08, 321, mats["mach7_shock_cone"], root, segs=36, rings_n=20, flare_exp=0.88, tip_taper=0.05)
+    m_in = _make_supersonic_muzzle_plume(col, "VFX_Dart_MachCone_Inner", 1.35, 0.018, 0.24, 0.06, 322, mats["mach7_shock_cone"], root, segs=32, rings_n=16, flare_exp=0.85, tip_taper=0.04)
+    for d_fx in (slip, tail, m_out, m_in):
+        d_fx.rotation_euler = Euler((0.0, 0.0, math.pi), "XYZ")
+        SA.keyframe_visibility(d_fx, ((f_ex, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
 
     lt_m = add_point_light_fn(col, "VFX_Muzzle_FlashLight", (5.55, -0.55, C.BARREL_Z), (1.0, 0.48, 0.08), 0.45, root)
-    for fi in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((f_ex - 2, f_ex + 80),)):
+    f_p1 = C.EV["armor_plate1_punch"]
+    for fi in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=6, dense_windows=((f_ex - 2, f_ex + 80), (f_p1 - 6, C.TOTAL_FRAMES))):
         pk = C.projectile_kinematics(float(fi))
-        pf = pk["plasma"]
+        pf, dx = pk["plasma"], pk["dart_x"]
         throat.scale = (0.35 + 0.85 * pf, 0.40 + 0.72 * pf, 0.40 + 0.72 * pf)
         core.scale = (0.30 + 0.88 * pf, 0.34 + 0.74 * pf, 0.34 + 0.74 * pf)
         flame_mid.scale = (0.34 + 0.88 * pf, 0.38 + 0.76 * pf, 0.38 + 0.76 * pf)
@@ -236,18 +239,24 @@ def build_precharge_and_muzzle_plasma(
         vortex.scale = (0.36 + 0.90 * pf, 0.44 + 0.80 * pf, 0.44 + 0.80 * pf)
         for obj in (throat, core, flame_mid, plume, vortex):
             obj.keyframe_insert("scale", frame=fi)
-        slip.location, tail.location = (pk["dart_x"] + 0.03, 0.0, C.BARREL_Z), (pk["dart_x"] - 0.02, 0.0, C.BARREL_Z)
-        slip.keyframe_insert("location", frame=fi); tail.keyframe_insert("location", frame=fi)
-        lt_m.data.energy = 5400.0 * pf
+        slip.location, tail.location = (dx + 0.03, 0.0, C.BARREL_Z), (dx - 0.02, 0.0, C.BARREL_Z)
+        m_out.location, m_in.location = (dx + C.DART_NOSE_OFFSET - 0.04, 0.0, C.BARREL_Z), (dx + C.DART_NOSE_OFFSET + 0.01, 0.0, C.BARREL_Z)
+        for d_fx in (slip, tail, m_out, m_in):
+            d_fx.keyframe_insert("location", frame=fi)
+        lt_m.data.energy = 5800.0 * pf
         lt_m.data.keyframe_insert("energy", frame=fi)
+    for d_fx in (slip, tail, m_out, m_in):
+        SA.set_fcurve_interp(d_fx, "LINEAR", data_paths=("location",))
 
-    _set_val_keys(mats["mach7_plasma_plume"], "Plume_Intensity", [(fi, 0.55 + 0.70 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
+    _set_val_keys(mats["mach7_plasma_plume"], "Plume_Intensity", [(fi, 0.60 + 0.75 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
+    _set_val_keys(mats["mach7_shock_cone"], "Shock_Cone_Str", [(1, 0.0), (f_ex - 2, 0.0), (f_ex + 4, 1.35), (f_p1, 1.55), (C.EV["armor_plate3_punch"], 2.10), (C.TOTAL_FRAMES, 1.65)])
     _set_val_keys(mats["mach7_plasma_throat"], "Throat_Strength", [(1, 8.5), (126, 8.5), (127, 0.0)])
     for mk, vn in (("muzzle_torch_throat", "Torch_Throat_Str"), ("muzzle_torch_core", "Torch_Core_Str"), ("muzzle_torch_fire", "Torch_Fire_Str"), ("muzzle_torch_wisps", "Torch_Wisp_Str")):
         _set_val_keys(mats[mk], vn, [(fi, C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, min(C.TOTAL_FRAMES, f_ex + 185), 6)])
-    _set_val_keys(mats["muzzle_copper_arc"], "Muzzle_Arc_Strength", [(fi, 12.5 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
+    _set_val_keys(mats["muzzle_copper_arc"], "Muzzle_Arc_Strength", [(fi, 13.5 * C.projectile_kinematics(float(fi))["plasma"]) for fi in range(f_ex - 4, C.TOTAL_FRAMES + 1, 6)])
     return {
         "precharge_glow": [pc_outer, pc_core, *pc_arcs], "muzzle_throat": throat, "muzzle_plume": plume,
         "muzzle_vortex": vortex, "muzzle_core": core, "muzzle_shock": flame_mid, "muzzle_tongues": tongues,
-        "muzzle_arcs": m_arcs, "muzzle_sparks": m_sparks, "dart_slipstream": slip, "dart_tail": tail, "muzzle_light": lt_m,
+        "muzzle_arcs": m_arcs, "muzzle_sparks": m_sparks, "dart_slipstream": slip, "dart_tail": tail,
+        "dart_mach_cones": [m_out, m_in], "muzzle_light": lt_m,
     }

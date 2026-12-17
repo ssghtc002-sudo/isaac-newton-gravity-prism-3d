@@ -112,14 +112,11 @@ def _verify_physics_invariants() -> list[str]:
     mx, my, md = QA.project_world_to_ndc((0.34, 0.0, C.BORE_Z), p4a["loc"], p4a["tgt"], p4a["lens"], p4a["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
     if abs(mx) > 0.35 or not (-0.25 <= my <= 0.45) or md < 0.5:
         errs.append(f"f=1385 peeled muzzle NDC=({mx:+.3f},{my:+.3f}) not centered hero")
-    # 6. Startled operator head + polycarbonate safety shield framed cleanly at f=1500
+    # 6. Beat 4B (f=1500) front-3/4 macro inspection of shredded split steel muzzle centered cleanly (zero character)
     p4 = CAM.camera_pose_at(1500.0)
-    ox, oy, od = QA.project_world_to_ndc((C.OPERATOR_POS[0], C.OPERATOR_POS[1], 1.56), p4["loc"], p4["tgt"], p4["lens"], p4["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
-    sx, sy, sd = QA.project_world_to_ndc((C.SHIELD_X, 0.12, 1.05), p4["loc"], p4["tgt"], p4["lens"], p4["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
-    if abs(ox) > 0.78 or not (-0.30 <= oy <= 0.65) or od < 1.0:
-        errs.append(f"f=1500 operator head NDC=({ox:+.3f},{oy:+.3f}) out of safe frame")
-    if abs(sx) > 0.80 or not (-0.42 <= sy <= 0.65) or sd < 1.0:
-        errs.append(f"f=1500 safety shield NDC=({sx:+.3f},{sy:+.3f}) out of safe frame")
+    mx2, my2, md2 = QA.project_world_to_ndc((0.34, 0.0, C.BORE_Z), p4["loc"], p4["tgt"], p4["lens"], p4["roll_deg"], SENSOR_H_MM, SENSOR_W_MM)
+    if abs(mx2) > 0.35 or not (-0.25 <= my2 <= 0.45) or md2 < 0.4:
+        errs.append(f"f=1500 shredded muzzle macro NDC=({mx2:+.3f},{my2:+.3f}) d={md2:.2f}m out of safe frame")
     return errs
 
 

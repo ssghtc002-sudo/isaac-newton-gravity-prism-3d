@@ -74,10 +74,10 @@ def _add_gunmetal_edge_wear(mat: Any, hero_root: Any) -> None:
     vec = MV.obj_vec(nt, hero_root)
     chip_n = MV.noise(nt, vec, 220.0, detail=7.0, rough=0.62).outputs["Fac"]
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, 0.018
-    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.18, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.010, 0.012, 0.015, 1.0), (0.04, 0.045, 0.052, 1.0), b_sock=base_sock)
+    ao_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.0, 1.0, "SMOOTHSTEP"), (0.022, 0.025, 0.032, 1.0), (0.095, 0.110, 0.132, 1.0), b_sock=base_sock)
     geom = nt.nodes.new("ShaderNodeNewGeometry")
-    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.568, 0.625, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, chip_n, 0.30, 0.84, 0.08, 0.32), clamp=True)
-    nt.links.new(MV.mix_n(nt, "RGBA", wear, (0.025, 0.028, 0.034, 1.0), (0.24, 0.27, 0.31, 1.0), a_sock=ao_col), bc)
+    wear = MV.math_n(nt, "MULTIPLY", MV.map_range(nt, geom.outputs["Pointiness"], 0.555, 0.620, 0.0, 1.0, "SMOOTHSTEP"), MV.map_range(nt, chip_n, 0.28, 0.84, 0.14, 0.42), clamp=True)
+    nt.links.new(MV.mix_n(nt, "RGBA", wear, (0.065, 0.074, 0.088, 1.0), (0.38, 0.42, 0.48, 1.0), a_sock=ao_col), bc)
 
 
 def _add_puddle_wet_coat(mat: Any, env_root: Any) -> None:
@@ -272,19 +272,19 @@ def _build_powder_grains(hero_root: Any) -> bpy.types.Material:
 def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.types.Material]:
     """Build full Day-1 2K PBR + AgX VFX material library for S2-30 `what-happens-plug-gun-barrel-mud`."""
     r_hero, r_env, aid = MV.pick_root(local_roots, "rifle", "hero"), MV.pick_root(local_roots, "env", "range", "hero"), C.ASSET_IDS
-    gunmetal = _pbr("Mat_MudPlug_GunmetalBarrel", aid["pbr_gun_steel"], 3.8, r_hero, 0.65, 0.84, (0.045, 0.050, 0.060, 1.0),
-                    bsdf_tweaks=((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.04)))
+    gunmetal = _pbr("Mat_MudPlug_GunmetalBarrel", aid["pbr_gun_steel"], 3.8, r_hero, 0.65, 0.78, (0.095, 0.110, 0.132, 1.0),
+                    bsdf_tweaks=((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.06)))
     _add_gunmetal_edge_wear(gunmetal, r_hero)
-    anodized_scope = _pbr("Mat_MudPlug_AnodizedScope", aid["pbr_gun_steel"], 4.6, r_hero, 0.45, 0.60, (0.026, 0.029, 0.036, 1.0),
-                          bsdf_tweaks=((("Metallic",), 0.90), (("Roughness",), 0.24), (("Anisotropic",), 0.42), (("Coat Weight", "Clearcoat"), 0.04)))
+    anodized_scope = _pbr("Mat_MudPlug_AnodizedScope", aid["pbr_gun_steel"], 4.6, r_hero, 0.45, 0.56, (0.055, 0.062, 0.076, 1.0),
+                          bsdf_tweaks=((("Metallic",), 0.90), (("Roughness",), 0.24), (("Anisotropic",), 0.42), (("Coat Weight", "Clearcoat"), 0.06)))
     _add_gunmetal_edge_wear(anodized_scope, r_hero)
-    peel_charred = _pbr("Mat_MudPlug_PeelSteelCharred", aid["pbr_gun_steel"], 3.8, r_hero, 0.65, 0.84, (0.045, 0.050, 0.060, 1.0),
-                        bsdf_tweaks=((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.04)))
+    peel_charred = _pbr("Mat_MudPlug_PeelSteelCharred", aid["pbr_gun_steel"], 3.8, r_hero, 0.65, 0.78, (0.095, 0.110, 0.132, 1.0),
+                        bsdf_tweaks=((("Metallic",), 0.90), (("Anisotropic",), 0.48), (("Coat Weight", "Clearcoat"), 0.06)))
     _add_gunmetal_edge_wear(peel_charred, r_hero); _add_rupture_base_char(peel_charred, r_hero)
-    rifled_bore = _pbr("Mat_MudPlug_RifledBoreSteel", aid["pbr_brushed_metal"], 6.0, r_hero, 0.55, 0.85, (0.12, 0.135, 0.155, 1.0),
+    rifled_bore = _pbr("Mat_MudPlug_RifledBoreSteel", aid["pbr_brushed_metal"], 6.0, r_hero, 0.55, 0.78, (0.18, 0.20, 0.23, 1.0),
                        bsdf_tweaks=((("Metallic",), 0.90), (("Anisotropic",), 0.54), (("Coat Weight", "Clearcoat"), 0.0)))
-    cnc_bevel = _pbr("Mat_MudPlug_CNCCutawayBevel", aid["pbr_cnc_cutaway"], 7.5, r_hero, 0.45, 0.72, (0.26, 0.29, 0.34, 1.0),
-                     strip_keys=("metallic",), bsdf_tweaks=((("Metallic",), 0.92), (("Roughness",), 0.26), (("Anisotropic",), 0.50), (("Coat Weight", "Clearcoat"), 0.0)))
+    cnc_bevel = _pbr("Mat_MudPlug_CNCCutawayBevel", aid["pbr_cnc_cutaway"], 7.5, r_hero, 0.45, 0.68, (0.36, 0.40, 0.46, 1.0),
+                     strip_keys=("metallic",), bsdf_tweaks=((("Metallic",), 0.92), (("Roughness",), 0.24), (("Anisotropic",), 0.50), (("Coat Weight", "Clearcoat"), 0.0)))
     brass_308 = _pbr("Mat_MudPlug_BrassCartridge308", aid["pbr_brushed_metal"], 8.5, r_hero, 0.30, 0.32, (0.94, 0.66, 0.16, 1.0),
                      bsdf_tweaks=((("Metallic",), 0.96), (("Anisotropic",), 0.36), (("Coat Weight", "Clearcoat"), 0.22), (("Coat Roughness", "Clearcoat Roughness"), 0.08)))
     copper_308 = _pbr("Mat_MudPlug_CopperBullet308", aid["pbr_copper_jacket"], 9.0, r_hero, 0.40, 0.42, (0.90, 0.42, 0.22, 1.0),

@@ -181,15 +181,15 @@ def _build_electrodynamics(col: Any, mats: dict[str, Any], root: Any) -> dict[st
             ch.location, ch.scale = (max(-3.50, sx_rail - 0.22 - 0.16 * idx), -0.022, C.BARREL_Z), (sc, sc, sc)
             ch.keyframe_insert("location", frame=fi); ch.keyframe_insert("scale", frame=fi)
         lt_arm.location = (sx_rail + 0.04, -0.26, C.BARREL_Z + 0.06)
-        lt_arm.data.energy = 14.0 * st["armature_arc"] * C.cutaway_state(float(fi))
+        lt_arm.data.energy = 24.0 * st["armature_arc"] * C.cutaway_state(float(fi))
         lt_arm.keyframe_insert("location", frame=fi); lt_arm.data.keyframe_insert("energy", frame=fi)
 
     for mk, sn, pn, stk, g, ps in (
-        ("current_surge_rail1", "Surge_Strength", "Surge_Phase", "rail1_current", 8.2, -26.0),
-        ("current_surge_rail2", "Surge_Strength", "Surge_Phase", "rail2_current", 7.8, 26.0),
-        ("armature_plasma_arc", "Arc_Strength", "", "armature_arc", 13.5, 0.0),
-        ("bfield_ring_glow", "BField_Strength", "BField_Phase", "bfield_rings", 4.2, 12.0),
-        ("lorentz_force_chevron", "Lorentz_Strength", "Lorentz_Phase", "lorentz_arrows", 9.0, -24.0),
+        ("current_surge_rail1", "Surge_Strength", "Surge_Phase", "rail1_current", 10.5, -28.0),
+        ("current_surge_rail2", "Surge_Strength", "Surge_Phase", "rail2_current", 9.8, 28.0),
+        ("armature_plasma_arc", "Arc_Strength", "", "armature_arc", 15.5, 0.0),
+        ("bfield_ring_glow", "BField_Strength", "BField_Phase", "bfield_rings", 6.8, 14.0),
+        ("lorentz_force_chevron", "Lorentz_Strength", "Lorentz_Phase", "lorentz_arrows", 13.5, -28.0),
     ):
         _set_val_keys(mats[mk], sn, [(fi, g * C.electrical_circuit_state(float(fi))[stk] * (0.92 + 0.08 * math.sin(fi * 0.55) if mk == "armature_plasma_arc" else 1.0)) for fi in range(1, C.TOTAL_FRAMES + 1, 6)])
         if pn:

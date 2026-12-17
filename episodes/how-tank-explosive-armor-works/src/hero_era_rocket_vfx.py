@@ -38,58 +38,127 @@ def _make_lathe_x(name: str, profile: tuple[tuple[float, float], ...], mat: Any,
     return BD.link_bm(name, bm, mat, col, parent=parent)
 
 
-def _weather_pg7v_material(imported: Any) -> None:
-    """Darken pale mint-green PG-7V GLB to gritty dark military olive-drab steel + gunmetal piezo nose probe."""
-    seen: set[int] = set()
+def _paint_pg7vm_multimaterial(imported: Any, mats: dict[str, Any]) -> None:
+    """Assign 5 sunlit PBR materials onto coaxial `pg7vm_rocket_full.glb` by axial station (`lx = p.center.y - 0.4625`)."""
+    slot_mats = [
+        mats["rpg_olive_steel"], mats["rpg_nose_steel"], mats["rpg_brass_fuze"],
+        mats["rpg_stencil_band"], mats["rpg_gunmetal"],
+    ]
     for ob in [imported] + list(imported.children_recursive):
         if ob.type != "MESH" or ob.data is None:
             continue
-        for slot in ob.material_slots:
-            mat = slot.material
-            if mat is None or not mat.use_nodes or mat.as_pointer() in seen:
-                continue
-            seen.add(mat.as_pointer())
-            nt = mat.node_tree
-            bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if bsdf is None:
-                continue
-            tc = nt.nodes.new("ShaderNodeTexCoord")
-            sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-            nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
-            nose_mask = MV.map_range(nt, sep.outputs["Y"], 0.110, 0.132, 0.0, 1.0, "SMOOTHSTEP")
-            grime = MV.noise(nt, tc.outputs["Object"], 85.0, detail=6.0, rough=0.68).outputs["Fac"]
-            bc_inp = bsdf.inputs["Base Color"]
-            if bc_inp.is_linked:
-                src = bc_inp.links[0].from_socket
-                nt.links.remove(bc_inp.links[0])
-                hs = nt.nodes.new("ShaderNodeHueSaturation")
-                hs.inputs["Hue"].default_value, hs.inputs["Saturation"].default_value, hs.inputs["Value"].default_value = 0.485, 0.68, 0.22
-                nt.links.new(src, hs.inputs["Color"])
-                mx = nt.nodes.new("ShaderNodeMix")
-                mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
-                mx.inputs[7].default_value = (0.42, 0.48, 0.24, 1.0)
-                nt.links.new(hs.outputs["Color"], mx.inputs[6])
-                olive_col = MV.mix_n(nt, "RGBA", MV.map_range(nt, grime, 0.30, 0.80, 0.0, 0.30), (0.04, 0.05, 0.03, 1.0), (0.025, 0.028, 0.020, 1.0), a_sock=mx.outputs[2])
+        me = ob.data
+        for idx, m in enumerate(slot_mats):
+            if idx < len(me.materials):
+                me.materials[idx] = m
             else:
-                olive_col = MV.mix_n(nt, "RGBA", grime, (0.045, 0.058, 0.028, 1.0), (0.072, 0.088, 0.042, 1.0))
-            nt.links.new(MV.mix_n(nt, "RGBA", nose_mask, (0.05, 0.06, 0.03, 1.0), (0.065, 0.070, 0.078, 1.0), a_sock=olive_col), bc_inp)
-            for lk in list(bsdf.inputs["Metallic"].links): nt.links.remove(lk)
-            nt.links.new(MV.mix_n(nt, "FLOAT", nose_mask, 0.38, 0.90), bsdf.inputs["Metallic"])
-            for lk in list(bsdf.inputs["Roughness"].links): nt.links.remove(lk)
-            body_rgh = MV.map_range(nt, grime, 0.20, 0.80, 0.46, 0.66)
-            nt.links.new(MV.mix_n(nt, "FLOAT", nose_mask, 0.56, 0.32, a_sock=body_rgh), bsdf.inputs["Roughness"])
-            MV.set_bsdf(bsdf, ((("Specular IOR Level", "Specular"), 0.40), (("Coat Weight", "Clearcoat"), 0.0), (("Sheen Weight",), 0.0)))
+                me.materials.append(m)
+        bm = bmesh.new(); bm.from_mesh(me)
+        bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+        bm.normal_update(); bm.to_mesh(me); bm.free()
+        for p in me.polygons:
+            p.use_smooth = True
+            lx = p.center.y - 0.4625
+            if lx >= -0.0205:
+                p.material_index = 1  # Brushed aluminum/steel piezoelectric nose probe
+            elif -0.0370 <= lx < -0.0205 or -0.3940 <= lx < -0.3700:
+                p.material_index = 2  # Warm bronze/brass fuze ring & threaded neck collar
+            elif -0.1840 <= lx <= -0.1580:
+                p.material_index = 3  # Crisp sunlit military identification stencil band
+            elif lx < -0.3940:
+                p.material_index = 4  # Metallic slate-grey booster motor tube, tail boom & rear nozzle
+            else:
+                p.material_index = 0  # Sunlit military olive-drab painted steel warhead body
+        if hasattr(me, "update"):
+            me.update()
+        if not any(m.type == "EDGE_SPLIT" for m in ob.modifiers):
+            es = ob.modifiers.new("EdgeSplit", "EDGE_SPLIT")
+            es.use_edge_angle, es.split_angle = True, math.radians(36.0)
+        if not any(m.type == "WEIGHTED_NORMAL" for m in ob.modifiers):
+            wn = ob.modifiers.new("WeightedNormal", "WEIGHTED_NORMAL")
+            wn.mode, wn.weight, wn.keep_sharp = "FACE_AREA", 100, False
+
+
+def _build_coaxial_tail_fins(col: Any, rpg_root: Any, mat: Any) -> Any:
+    """Coaxial hollow fin-collar (`r_in=0.0112 > 0.0103` shaft -> 0 BVH overlap) + 4 beveled swept cruciform tail fins."""
+    bm, segs = bmesh.new(), 32
+    prof_out = ((-0.768, 0.0126), (-0.758, 0.0168), (-0.638, 0.0168), (-0.626, 0.0126))
+    prof_in = ((-0.768, 0.0112), (-0.758, 0.0112), (-0.638, 0.0112), (-0.626, 0.0112))
+    r_out = [[bm.verts.new((x, r * math.cos(2.0 * math.pi * i / segs), r * math.sin(2.0 * math.pi * i / segs))) for i in range(segs)] for x, r in prof_out]
+    r_in = [[bm.verts.new((x, r * math.cos(2.0 * math.pi * i / segs), r * math.sin(2.0 * math.pi * i / segs))) for i in range(segs)] for x, r in prof_in]
+    for ri in range(len(prof_out) - 1):
+        for i in range(segs):
+            j = (i + 1) % segs
+            bm.faces.new((r_out[ri][i], r_out[ri + 1][i], r_out[ri + 1][j], r_out[ri][j]))
+            bm.faces.new((r_in[ri][i], r_in[ri][j], r_in[ri + 1][j], r_in[ri + 1][i]))
+    for i in range(segs):
+        j = (i + 1) % segs
+        bm.faces.new((r_out[0][i], r_out[0][j], r_in[0][j], r_in[0][i]))
+        bm.faces.new((r_out[-1][i], r_in[-1][i], r_in[-1][j], r_out[-1][j]))
+    # 4 swept aerodynamic cruciform fins (`45/135/225/315 deg`, strictly coaxial `Y=0, Z=0`)
+    for fi in range(4):
+        prev_v = set(bm.verts)
+        ang = math.radians(45.0 + 90.0 * fi)
+        ht = 0.0014
+        pts_2d = ((-0.758, 0.0158), (-0.640, 0.0158), (-0.668, 0.0680), (-0.750, 0.0680))
+        v_bot = [bm.verts.new((px, py, -ht)) for px, py in pts_2d]
+        v_top = [bm.verts.new((px, py, +ht)) for px, py in pts_2d]
+        bm.faces.new(list(reversed(v_bot))); bm.faces.new(v_top)
+        for k in range(4):
+            kn = (k + 1) % 4
+            bm.faces.new((v_bot[k], v_bot[kn], v_top[kn], v_top[k]))
+        fin_verts = v_bot + v_top
+        bmesh.ops.bevel(bm, geom=list({e for v in fin_verts for e in v.link_edges}), offset=0.0005, segments=2, affect="EDGES", clamp_overlap=True)
+        new_fin_verts = [v for v in bm.verts if v not in prev_v]
+        bmesh.ops.transform(bm, matrix=Matrix.Rotation(ang, 4, "X"), verts=new_fin_verts)
+    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    ob = BD.link_bm("Hero_RPG_BoosterTail", bm, mat, col, parent=rpg_root)
+    es = ob.modifiers.new("EdgeSplit", "EDGE_SPLIT"); es.use_edge_angle, es.split_angle = True, math.radians(38.0)
+    return ob
+
+
+def _build_rpg_tracking_lights(col: Any, rpg_frames: list[int]) -> list[Any]:
+    """Non-rolling golden-hour front/side key + desert bounce + top specular rim following RPG (`f=1..268`)."""
+    trk = bpy.data.objects.new("Light_RPG_Tracker", None)
+    trk.empty_display_type, trk.empty_display_size = "PLAIN_AXES", 0.05
+    col.objects.link(trk)
+    for f in rpg_frames:
+        trk.location = Vector(C.rpg_nose_pos_at(float(f)))
+        trk.rotation_euler = Euler((0.0, 0.0, YAW_RAD), "XYZ")
+        trk.keyframe_insert("location", frame=f); trk.keyframe_insert("rotation_euler", frame=f)
+    SA.set_fcurve_interp(trk, interp="BEZIER", handle_type="AUTO_CLAMPED")
+    specs = (
+        ("Light_RPG_GoldenKey", (-0.38, -1.38, 0.78), (-0.30, 0.0, 0.0), 95.0, (1.0, 0.91, 0.74), 0.90, 95.0, 0.55, False),
+        ("Light_RPG_SkyFill", (0.28, -1.20, -0.58), (-0.28, 0.0, 0.0), 44.0, (0.86, 0.92, 1.0), 1.10, 115.0, 0.30, False),
+        ("Light_RPG_TopRim", (-0.52, 0.92, 0.92), (-0.32, 0.0, 0.0), 68.0, (1.0, 0.96, 0.88), 0.50, 82.0, 0.85, True),
+    )
+    out: list[Any] = [trk]
+    for nm, loc, tgt, eng, rgb, sz, spr, spf, vgl in specs:
+        ld = bpy.data.lights.new(nm, type="AREA")
+        ld.energy, ld.color, ld.shape, ld.size = float(eng), rgb, "DISK", float(sz)
+        if hasattr(ld, "spread"): ld.spread = math.radians(spr)
+        if hasattr(ld, "specular_factor"): ld.specular_factor = float(spf)
+        ob = bpy.data.objects.new(nm, ld); ob.parent = trk; ob.location = Vector(loc)
+        ob.rotation_euler = (Vector(tgt) - Vector(loc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+        if hasattr(ob, "visible_camera"): ob.visible_camera = False
+        if hasattr(ob, "visible_glossy"): ob.visible_glossy = bool(vgl)
+        col.objects.link(ob)
+        for fr, ev in ((1, eng), (268, eng), (269, 0.0)):
+            ld.energy = float(ev); ld.keyframe_insert("energy", frame=fr)
+        SA.set_fcurve_interp(ld, interp="CONSTANT", frames=(268,))
+        out.append(ob)
+    return out
 
 
 def _build_rocket_smoke_trail(col: Any, mats: dict[str, Any]) -> list[Any]:
-    """10 feathered wind-sheared RPG contrail wisps trailing cleanly along angled 30-deg flight ray."""
+    """10 feathered wind-sheared RPG contrail wisps trailing cleanly from coaxial rear nozzle along 30-deg ray."""
     puffs: list[Any] = []
     dx, dy, _ = C.RPG_DIR
     for idx in range(10):
         f_spawn = 2 + idx * 5
         f_end = min(268, f_spawn + 190)
         nx, ny, nz = C.rpg_nose_pos_at(float(f_spawn))
-        px, py = nx - 0.82 * dx, ny - 0.82 * dy
+        px, py = nx - 0.94 * dx, ny - 0.94 * dy
         bm = bmesh.new()
         bmesh.ops.create_icosphere(bm, subdivisions=2, radius=0.065)
         for v in bm.verts:
@@ -151,45 +220,27 @@ def _build_piezo_and_jet_impact_sparks(col: Any, mats: dict[str, Any]) -> list[A
 
 
 def _build_rpg_assembly(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """PG-7V warhead streaking INTO sloped turret cheek (`f=1..74` intact GLB, `f=75..268` CNC shaped-charge cutaway!)."""
+    """100% Coaxial PG-7VM RPG (`pg7vm_rocket_full.glb`, `Y=0, Z=0`) + 4 cruciform fins + cutaway (`75..268`)."""
     rpg_root = bpy.data.objects.new("Hero_RPG_Root", None)
     rpg_root.empty_display_type, rpg_root.empty_display_size = "PLAIN_AXES", 0.06
     rpg_root.location = Vector(C.rpg_nose_pos_at(1.0))
     col.objects.link(rpg_root)
 
-    warhead_glb = ASSETS_DIR / "pg7v_warhead_textured.glb"
     full_glb = ASSETS_DIR / "pg7vm_rocket_full.glb"
-    use_path = warhead_glb if warhead_glb.is_file() else full_glb
-    nose_offset = 0.190 if use_path == warhead_glb else 0.4625
-
-    imported = cc0.import_3d_asset(use_path, root_name="Hero_RPG_Warhead_GLB", collection=col, ground_z0=False)
+    imported = cc0.import_3d_asset(full_glb, root_name="Hero_RPG_Warhead_GLB", collection=col, ground_z0=False)
     for ch in list(imported.children_recursive):
         if ch.type in ("CAMERA", "LIGHT", "LIGHT_PROBE"):
             bpy.data.objects.remove(ch, do_unlink=True)
-    _weather_pg7v_material(imported)
+    _paint_pg7vm_multimaterial(imported, mats)
     imported.parent = rpg_root
-    imported.location = Vector((-nose_offset, 0.0, 0.0))
+    imported.location = Vector((-0.4625, 0.0, 0.0))
     imported.rotation_euler = Euler((0.0, 0.0, -0.5 * math.pi), "XYZ")
 
-    tail_obj = None
-    if use_path == warhead_glb:
-        prof = ((-0.650, 0.017), (-0.615, 0.022), (-0.430, 0.022), (-0.400, 0.017), (-0.384, 0.017))
-        tail_obj = _make_lathe_x("Hero_RPG_BoosterTail", prof, mats["rpg_gunmetal"], col, segs=24, parent=rpg_root)
-        bm_f = bmesh.new(); bm_f.from_mesh(tail_obj.data)
-        for fi in range(4):
-            ang = math.radians(45.0 + 90.0 * fi)
-            res = bmesh.ops.create_cube(bm_f, size=1.0)
-            m_fin = Matrix.Rotation(ang, 4, "X") @ Matrix.Translation((-0.585, 0.043, 0.0)) @ Matrix.Diagonal((0.112, 0.052, 0.0024, 1.0))
-            bmesh.ops.transform(bm_f, matrix=m_fin, verts=res["verts"])
-        bm_f.normal_update(); bm_f.to_mesh(tail_obj.data); bm_f.free()
-
-    # NO jagged glowing sawtooth ring (`Hero_RPG_CopperLinerRing` deleted!) — clean gunmetal fuze collar only
-    fuze_ring = _make_lathe_x("Hero_RPG_FuzeCollar", ((-0.036, 0.013), (-0.020, 0.014), (-0.004, 0.009)), mats["rpg_gunmetal"], col, segs=24, parent=rpg_root)
-    ex_prof = ((-1.46, 0.056), (-1.16, 0.046), (-0.88, 0.034), (-0.68, 0.022), (-0.652, 0.015))
+    tail_obj = _build_coaxial_tail_fins(col, rpg_root, mats["rpg_gunmetal"])
+    ex_prof = ((-1.68, 0.058), (-1.38, 0.046), (-1.12, 0.034), (-0.95, 0.022), (-0.922, 0.015))
     exhaust = _make_lathe_x("VFX_RPG_Exhaust", ex_prof, mats["rpg_rocket_exhaust"], col, segs=24, parent=rpg_root)
     exhaust.visible_shadow = False
 
-    # Spin during approach (`1..55`), then lock roll cleanly to 360 deg (0 deg mod 360) by f=74 so cutaway faces -Y camera!
     rpg_frames = sorted(set(list(range(1, 35, 2)) + list(range(34, 57)) + [64, 74, 80, 100, 120, 160, 220, 268]))
     for f in rpg_frames:
         rpg_root.location = Vector(C.rpg_nose_pos_at(float(f)))
@@ -202,18 +253,17 @@ def _build_rpg_assembly(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         exhaust.scale = (sx, syz, syz); exhaust.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(exhaust, interp="BEZIER", handle_type="AUTO_CLAMPED")
 
-    # Intact PG-7V GLB visible during flight & piezo strike (`1..74`), replaced in-place by CNC cutaway (`75..268`, hero `0120`)!
     for ob in [imported] + list(imported.children_recursive):
         if ob.type == "MESH":
             SA.keyframe_visibility(ob, ((1, 74),), total_frames=C.TOTAL_FRAMES)
-    for ob in ([tail_obj] if tail_obj else []) + [fuze_ring]:
-        SA.keyframe_visibility(ob, ((1, 268),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(tail_obj, ((1, 268),), total_frames=C.TOTAL_FRAMES)
     SA.keyframe_visibility(exhaust, ((1, 268),), total_frames=C.TOTAL_FRAMES)
     cutaway = CR.build_rpg_shaped_charge_cutaway(col, rpg_root, mats)
+    rpg_lights = _build_rpg_tracking_lights(col, rpg_frames)
     return {
         "root": rpg_root, "warhead": imported, "tail": tail_obj, "exhaust": exhaust,
         "smoke_trail": _build_rocket_smoke_trail(col, mats), "cutaway": cutaway,
-        "impact_sparks": _build_piezo_and_jet_impact_sparks(col, mats),
+        "impact_sparks": _build_piezo_and_jet_impact_sparks(col, mats), "lights": rpg_lights,
     }
 
 

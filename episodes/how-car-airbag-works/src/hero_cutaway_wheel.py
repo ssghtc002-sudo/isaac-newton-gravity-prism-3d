@@ -278,6 +278,7 @@ def build_cutaway_front_left_wheel(col: Any, mats: dict[str, Any], sedan_root: A
         *crumple_fe,
     ]
     for ob in objs:
-        SA.keyframe_visibility(ob, ((1, 86),), total_frames=C.TOTAL_FRAMES)
+        end_f = 45 if ob.name == "Hero_FL_Headlight_Lens" else 112
+        SA.keyframe_visibility(ob, ((1, end_f),), total_frames=C.TOTAL_FRAMES)
     return crumple_fe
 

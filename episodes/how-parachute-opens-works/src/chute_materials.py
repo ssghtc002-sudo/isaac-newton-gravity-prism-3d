@@ -54,8 +54,9 @@ def _build_ripstop_nylon(
         prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
         MV.add_bump(nt, MV.noise(nt, vec, 14.0, detail=5.5, rough=0.62, dist=0.72).outputs["Fac"], bsdf, strength=crease_bump, distance=0.0028, normal_in=prev_n)
     if pulse_val_name:
-        bsdf.inputs["Emission Color"].default_value = MV.SLIDER_AMBER_GOLD
-        glow_w = MV.math_n(nt, "ADD", v0=0.40, s1=MV.math_n(nt, "MULTIPLY", MV.facing_rim(nt, 0.38, 1.5), v1=0.60), clamp=True)
+        rim_s = MV.facing_rim(nt, 0.36, 1.45)
+        nt.links.new(MV.mix_n(nt, "RGBA", rim_s, MV.SLIDER_AMBER_GOLD, (0.08, 0.86, 1.00, 1.0)), bsdf.inputs["Emission Color"])
+        glow_w = MV.math_n(nt, "ADD", v0=0.34, s1=MV.math_n(nt, "MULTIPLY", rim_s, v1=0.66), clamp=True)
         nt.links.new(MV.math_n(nt, "MULTIPLY", glow_w, MV.val_node(nt, pulse_val_name, 0.0)), bsdf.inputs["Emission Strength"])
     if translucency > 1e-3:
         tr_bsdf, mx_t, ms = nt.nodes.new("ShaderNodeBsdfTranslucent"), nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeMixShader")
@@ -76,14 +77,18 @@ def _build_textile_pbr(
     name: str, maps: dict[str, Path], tint: RGBA, *, scale: float,
     rough_rng: tuple[float, float] = (0.72, 0.90), sheen: float = 0.38,
     norm_str: float = 0.62, shock_val_name: str | None = None, coord_obj: Any = None,
-    herringbone: bool = False,
+    herringbone: bool = False, coat: float = 0.0, coat_rough: float = 0.20,
 ) -> bpy.types.Material:
     mat, nt, bsdf, _ = ME._new_pbr_base(name, maps, scale=scale, box=True, norm_str=norm_str, coord_obj=coord_obj)
     vec = MV.obj_vec(nt, coord_obj, (1.0, 1.0, 1.0))
     ME._tint_desat_base(nt, bsdf, tint, 0.72, 1.18)
     _remap_roughness(nt, bsdf, rough_rng, vec)
     sheen_tint = (tint[0] * 0.25, tint[1] * 0.25, tint[2] * 0.25, 1.0)
-    MV.set_bsdf(bsdf, ((("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.24), (("Sheen Weight",), sheen), (("Sheen Roughness",), 0.62), (("Sheen Tint",), sheen_tint), (("Coat Weight",), 0.0)))
+    MV.set_bsdf(bsdf, (
+        (("Metallic",), 0.0), (("Specular IOR Level", "Specular"), 0.26),
+        (("Sheen Weight",), sheen), (("Sheen Roughness",), 0.60), (("Sheen Tint",), sheen_tint),
+        (("Coat Weight",), float(coat)), (("Coat Roughness",), float(coat_rough)),
+    ))
     if herringbone:
         tc_o = nt.nodes.new("ShaderNodeTexCoord")
         wv = nt.nodes.new("ShaderNodeTexWave")
@@ -93,8 +98,10 @@ def _build_textile_pbr(
         prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
         MV.add_bump(nt, wv.outputs["Fac"], bsdf, strength=0.38, distance=0.0005, normal_in=prev_n)
     if shock_val_name:
-        bsdf.inputs["Emission Color"].default_value = (1.0, 0.22, 0.014, 1.0)
-        nt.links.new(MV.val_node(nt, shock_val_name, 0.0), bsdf.inputs["Emission Strength"])
+        sw = MV.map_range(nt, MV.wave_node(nt, vec, "BANDS", "Z", "SIN", 6.5, 0.75, f"{shock_val_name}_Phase"), 0.14, 0.92, 0.42, 1.0, "SMOOTHSTEP")
+        sp = MV.math_n(nt, "MULTIPLY", sw, MV.math_n(nt, "ADD", v0=0.55, s1=MV.math_n(nt, "MULTIPLY", MV.facing_rim(nt, 0.36, 1.4), v1=0.45), clamp=True), clamp=True)
+        nt.links.new(MV.mix_n(nt, "RGBA", sp, (1.00, 0.055, 0.006, 1.0), (1.00, 0.38, 0.014, 1.0)), bsdf.inputs["Emission Color"])
+        nt.links.new(MV.math_n(nt, "MULTIPLY", sp, MV.val_node(nt, shock_val_name, 0.0)), bsdf.inputs["Emission Strength"])
     return mat
 
 
@@ -185,12 +192,12 @@ def _build_airfield_materials(m_asph: dict[str, Path], m_met: dict[str, Path], e
 
 
 def _build_jumpsuit_cordura(maps: dict[str, Path], coord_obj: Any = None) -> bpy.types.Material:
-    """Tactile 2K woven Cordura jumpsuit w/ crisp weave grain & smooth AO seam darkening (zero harsh elbow bump pinches)."""
-    mat = _build_textile_pbr("Mat_Skydiver_JumpsuitCordura", maps, (0.025, 0.064, 0.156, 1.0), scale=6.2, rough_rng=(0.64, 0.90), sheen=0.44, norm_str=0.86, coord_obj=coord_obj, herringbone=True)
+    """Tactile 2K woven Cordura jumpsuit w/ crisp athletic cobalt-navy grain & smooth AO seam contrast."""
+    mat = _build_textile_pbr("Mat_Skydiver_JumpsuitCordura", maps, (0.042, 0.105, 0.245, 1.0), scale=6.2, rough_rng=(0.60, 0.86), sheen=0.48, norm_str=0.86, coord_obj=coord_obj, herringbone=True)
     nt = mat.node_tree
     bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
     vec = MV.obj_vec(nt, coord_obj, (1.0, 1.0, 1.0))
-    ME._add_ripstop_grid_bump(nt, bsdf, vec, grid_scale=68.0, strength=0.36)
+    ME._add_ripstop_grid_bump(nt, bsdf, vec, grid_scale=68.0, strength=0.38)
     prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None
     MV.add_bump(nt, MV.noise(nt, vec, 18.0, detail=6.0, rough=0.65, dist=0.55).outputs["Fac"], bsdf, strength=0.26, distance=0.0014, normal_in=prev_n)
     ao = nt.nodes.new("ShaderNodeAmbientOcclusion")
@@ -202,7 +209,7 @@ def _build_jumpsuit_cordura(maps: dict[str, Path], coord_obj: Any = None) -> bpy
         mx = nt.nodes.new("ShaderNodeMix")
         mx.data_type, mx.blend_type, mx.inputs[0].default_value = "RGBA", "MULTIPLY", 1.0
         nt.links.new(src, mx.inputs[6])
-        nt.links.new(MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.44, 1.10, "SMOOTHSTEP"), mx.inputs[7])
+        nt.links.new(MV.map_range(nt, ao.outputs["AO"], 0.16, 0.92, 0.48, 1.12, "SMOOTHSTEP"), mx.inputs[7])
         nt.links.new(mx.outputs[2], bc_inp)
     return mat
 
@@ -251,39 +258,39 @@ def build_materials(local_roots: dict[str, Any] | None = None) -> dict[str, bpy.
     m_metp = _fetch_pbr("polyhaven", "metal_plate_02", fallback=("ambientcg", "Metal038"))
 
     mats: dict[str, bpy.types.Material] = {
-        "canopy_nylon_orange": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_Orange", m_rip7, (0.94, 0.16, 0.008, 1.0), (1.00, 0.36, 0.032, 1.0), scale=2.6, grid_scale=68.0, translucency=0.48, shadow_transmit=0.46, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
-        "canopy_nylon_navy": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_Navy", m_rip7, (0.008, 0.125, 0.350, 1.0), (0.045, 0.38, 0.85, 1.0), scale=2.6, grid_scale=68.0, translucency=0.44, shadow_transmit=0.42, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
-        "canopy_nylon_white": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_White", m_rip7, (0.92, 0.93, 0.94, 1.0), (1.00, 0.95, 0.84, 1.0), scale=2.6, grid_scale=68.0, translucency=0.48, shadow_transmit=0.48, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
+        "canopy_nylon_orange": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_Orange", m_rip7, (0.96, 0.19, 0.010, 1.0), (1.00, 0.44, 0.045, 1.0), scale=2.6, grid_scale=68.0, translucency=0.48, shadow_transmit=0.46, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
+        "canopy_nylon_navy": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_Navy", m_rip7, (0.012, 0.155, 0.440, 1.0), (0.065, 0.46, 0.96, 1.0), scale=2.6, grid_scale=68.0, translucency=0.44, shadow_transmit=0.42, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
+        "canopy_nylon_white": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_White", m_rip7, (0.95, 0.96, 0.97, 1.0), (1.00, 0.97, 0.88, 1.0), scale=2.6, grid_scale=68.0, translucency=0.48, shadow_transmit=0.48, pulse_val_name="Canopy_Tension_Glow", coord_obj=chute_r),
         "canopy_nylon_charcoal": ME.build_backlit_canopy_nylon("Mat_Canopy_Nylon_Charcoal", m_rip7, (0.055, 0.085, 0.130, 1.0), (0.16, 0.24, 0.36, 1.0), scale=2.6, grid_scale=68.0, translucency=0.28, shadow_transmit=0.30, coord_obj=chute_r),
         # Deep shadowed internal rib nylon so oval cross-ports read as recessed shadowed ribs, NOT bright cutouts!
         "canopy_rib_fabric": ME.build_backlit_canopy_nylon("Mat_Canopy_Rib_Fabric", m_rip5, (0.11, 0.13, 0.17, 1.0), (0.18, 0.21, 0.27, 1.0), scale=3.2, grid_scale=72.0, translucency=0.14, shadow_transmit=0.12, coord_obj=chute_r, ao_darken=0.30),
         "canopy_intake_dark": ME.build_backlit_canopy_nylon("Mat_Canopy_Intake_Interior", m_rip5, (0.12, 0.14, 0.18, 1.0), (0.20, 0.24, 0.30, 1.0), scale=3.2, grid_scale=68.0, translucency=0.18, shadow_transmit=0.16, coord_obj=chute_r, ao_darken=0.32),
-        "slider_ripstop_cloth": _build_ripstop_nylon("Mat_Slider_RipstopCloth", m_fab4, (0.94, 0.66, 0.045, 1.0), scale=8.2, grid_scale=145.0, translucency=0.32, sss_weight=0.18, rough_rng=(0.56, 0.72), pulse_val_name="Slider_Rim_Pulse", coord_obj=slider_r, crease_bump=0.18),
+        "slider_ripstop_cloth": _build_ripstop_nylon("Mat_Slider_RipstopCloth", m_fab4, (0.96, 0.70, 0.055, 1.0), scale=8.2, grid_scale=145.0, translucency=0.34, sss_weight=0.18, rough_rng=(0.50, 0.68), pulse_val_name="Slider_Rim_Pulse", coord_obj=slider_r, crease_bump=0.18),
         "slider_webbing_dark": _build_textile_pbr("Mat_Slider_WebbingDark", m_fab18, (0.036, 0.042, 0.052, 1.0), scale=14.0, rough_rng=(0.68, 0.84), sheen=0.36, norm_str=0.88, coord_obj=slider_r, herringbone=True),
-        "steering_toggle_yellow": _build_textile_pbr("Mat_SteeringToggle_Yellow", m_fab18, (1.00, 0.66, 0.018, 1.0), scale=9.0, rough_rng=(0.56, 0.74), sheen=0.36, norm_str=0.65, coord_obj=diver_r),
-        "pilot_chute_nylon": _build_ripstop_nylon("Mat_PilotChute_Nylon", m_rip5, (0.92, 0.22, 0.018, 1.0), scale=6.2, grid_scale=110.0, translucency=0.42, sss_weight=0.16, rough_rng=(0.58, 0.74), coord_obj=chute_r, crease_bump=0.22),
+        "steering_toggle_yellow": _build_textile_pbr("Mat_SteeringToggle_Yellow", m_fab18, (1.00, 0.68, 0.020, 1.0), scale=9.0, rough_rng=(0.54, 0.72), sheen=0.36, norm_str=0.65, coord_obj=diver_r),
+        "pilot_chute_nylon": _build_ripstop_nylon("Mat_PilotChute_Nylon", m_rip5, (0.94, 0.23, 0.018, 1.0), scale=6.2, grid_scale=110.0, translucency=0.44, sss_weight=0.16, rough_rng=(0.54, 0.72), coord_obj=chute_r, crease_bump=0.22),
         "deployment_bag": _build_textile_pbr("Mat_Deployment_Bag", m_cord, (0.042, 0.050, 0.064, 1.0), scale=6.0, rough_rng=(0.76, 0.90), sheen=0.38, norm_str=0.78, coord_obj=chute_r),
         "suspension_lines": ME.build_braided_dacron_line(m_rope1, slider_r),
         "bridle_webbing": _build_textile_pbr("Mat_Bridle_Webbing", m_rope2, (0.42, 0.40, 0.37, 1.0), scale=14.0, rough_rng=(0.76, 0.90), sheen=0.38, norm_str=0.92, coord_obj=chute_r, herringbone=True),
-        "container_cordura_navy": _build_textile_pbr("Mat_Container_Cordura_Navy", m_cord, (0.022, 0.042, 0.098, 1.0), scale=6.4, rough_rng=(0.76, 0.90), sheen=0.40, norm_str=0.76, coord_obj=pack_r),
-        "container_cordura_orange": _build_textile_pbr("Mat_Container_Cordura_Orange", m_cord, (0.92, 0.20, 0.014, 1.0), scale=6.2, rough_rng=(0.70, 0.86), sheen=0.38, norm_str=0.72, coord_obj=pack_r),
+        "container_cordura_navy": _build_textile_pbr("Mat_Container_Cordura_Navy", m_cord, (0.028, 0.055, 0.125, 1.0), scale=6.4, rough_rng=(0.74, 0.88), sheen=0.42, norm_str=0.76, coord_obj=pack_r),
+        "container_cordura_orange": _build_textile_pbr("Mat_Container_Cordura_Orange", m_cord, (0.95, 0.22, 0.014, 1.0), scale=6.2, rough_rng=(0.68, 0.84), sheen=0.38, norm_str=0.72, coord_obj=pack_r),
         "container_spandex_dark": _build_textile_pbr("Mat_Container_SpandexDark", m_fab18, (0.018, 0.020, 0.026, 1.0), scale=9.0, rough_rng=(0.80, 0.92), sheen=0.28, norm_str=0.45, coord_obj=pack_r),
-        # 4 flat woven DARK CHARCOAL/BLACK Cordura risers (ZERO tan/peach emission in 0666!)
-        "harness_webbing": _build_textile_pbr("Mat_Harness_RiserWebbing", m_fab18, (0.018, 0.021, 0.026, 1.0), scale=12.0, rough_rng=(0.72, 0.88), sheen=0.34, norm_str=0.92, coord_obj=pack_r, herringbone=True),
-        "harness_chest_webbing": _build_textile_pbr("Mat_Harness_ChestWebbing", m_fab18, (0.022, 0.025, 0.032, 1.0), scale=11.0, rough_rng=(0.76, 0.90), sheen=0.36, norm_str=0.86, coord_obj=pack_r, herringbone=True),
-        "harness_pad_leather": _build_textile_pbr("Mat_Harness_Leather", m_lth, (0.040, 0.038, 0.036, 1.0), scale=5.0, rough_rng=(0.44, 0.64), sheen=0.18, norm_str=0.58, coord_obj=diver_r),
+        # Dark Cordura risers & chest/shoulder harness straps w/ diegetic Beat 2A crimson-amber 20x body-weight stress wave!
+        "harness_webbing": _build_textile_pbr("Mat_Harness_RiserWebbing", m_fab18, (0.020, 0.024, 0.030, 1.0), scale=12.0, rough_rng=(0.72, 0.88), sheen=0.34, norm_str=0.92, shock_val_name="Harness_Shock_Pulse", coord_obj=pack_r, herringbone=True),
+        "harness_chest_webbing": _build_textile_pbr("Mat_Harness_ChestWebbing", m_fab18, (0.024, 0.028, 0.036, 1.0), scale=11.0, rough_rng=(0.74, 0.88), sheen=0.36, norm_str=0.86, shock_val_name="Harness_Shock_Pulse", coord_obj=diver_r, herringbone=True),
+        "harness_pad_leather": _build_textile_pbr("Mat_Harness_Leather", m_lth, (0.044, 0.042, 0.040, 1.0), scale=5.0, rough_rng=(0.42, 0.62), sheen=0.18, norm_str=0.58, coord_obj=diver_r),
         "grommet_stainless": ME.build_brushed_stainless_grommet(slider_r),
         "hardware_3ring_steel": _build_metal_pbr("Mat_Hardware_3RingSteel", m_st49, (0.64, 0.67, 0.71, 1.0), (0.88, 0.90, 0.92, 1.0), scale=4.8, met=0.96, rough_rng=(0.18, 0.30), aniso=0.0, norm_str=0.36, edge_wear=0.20, coord_obj=pack_r),
-        "ripcord_anodized_alu": _build_metal_pbr("Mat_Ripcord_AnodizedAlu", m_m009, (0.82, 0.14, 0.038, 1.0), (0.90, 0.92, 0.94, 1.0), scale=5.5, met=0.90, rough_rng=(0.20, 0.36), aniso=0.28, norm_str=0.36, edge_wear=0.24, coord_obj=pack_r),
+        "ripcord_anodized_alu": _build_metal_pbr("Mat_Ripcord_AnodizedAlu", m_m009, (0.86, 0.15, 0.036, 1.0), (0.92, 0.94, 0.96, 1.0), scale=5.5, met=0.90, rough_rng=(0.18, 0.34), aniso=0.28, norm_str=0.36, edge_wear=0.24, coord_obj=pack_r),
         "ripcord_cable_steel": _build_metal_pbr("Mat_Ripcord_CableSteel", m_st38, (0.62, 0.65, 0.69, 1.0), (0.88, 0.90, 0.92, 1.0), scale=12.0, met=0.95, rough_rng=(0.18, 0.32), aniso=0.32, norm_str=0.44, coord_obj=pack_r),
-        "buckle_anodized_dark": _build_metal_pbr("Mat_Buckle_AnodizedDark", m_m009, (0.022, 0.026, 0.032, 1.0), (0.36, 0.40, 0.45, 1.0), scale=5.2, met=0.88, rough_rng=(0.28, 0.44), aniso=0.20, norm_str=0.42, edge_wear=0.24, coord_obj=pack_r),
+        "buckle_anodized_dark": _build_metal_pbr("Mat_Buckle_AnodizedDark", m_m009, (0.026, 0.030, 0.038, 1.0), (0.40, 0.44, 0.50, 1.0), scale=5.2, met=0.88, rough_rng=(0.26, 0.42), aniso=0.20, norm_str=0.42, edge_wear=0.24, coord_obj=pack_r),
         "jumpsuit_navy": _build_jumpsuit_cordura(m_cord, diver_r),
-        "jumpsuit_orange_stripe": _build_textile_pbr("Mat_Skydiver_JumpsuitTrim", m_cord, (0.036, 0.044, 0.062, 1.0), scale=8.0, rough_rng=(0.78, 0.90), sheen=0.40, norm_str=0.72, coord_obj=diver_r),
+        "jumpsuit_orange_stripe": _build_textile_pbr("Mat_Skydiver_JumpsuitTrim", m_cord, (0.044, 0.056, 0.080, 1.0), scale=8.0, rough_rng=(0.76, 0.88), sheen=0.42, norm_str=0.72, coord_obj=diver_r),
         "skydiver_skin": _build_warm_agx_skin(diver_r),
-        "helmet_shell_matte": _build_textile_pbr("Mat_Skydiver_HelmetShell", m_plas, (0.040, 0.056, 0.102, 1.0), scale=3.6, rough_rng=(0.20, 0.34), sheen=0.04, norm_str=0.18, coord_obj=diver_r),
-        "helmet_visor_clear": _build_clear_visor("Mat_Skydiver_VisorClear", (0.80, 0.86, 0.92, 1.0), ior=1.50, refl_min=0.10, refl_max=0.42, gloss_col=(0.82, 0.92, 1.0, 1.0), rough=0.020),
-        # Crisp dark smoke-tinted reflective skydiving goggle lens!
-        "goggles_lens_clear": _build_clear_visor("Mat_Skydiver_GogglesClear", (0.07, 0.10, 0.15, 1.0), ior=1.52, refl_min=0.22, refl_max=0.78, gloss_col=(0.74, 0.88, 1.0, 1.0), rough=0.018),
+        "helmet_shell_matte": _build_textile_pbr("Mat_Skydiver_HelmetShell", m_plas, (0.052, 0.078, 0.148, 1.0), scale=3.6, rough_rng=(0.18, 0.30), sheen=0.04, norm_str=0.14, coord_obj=diver_r, coat=0.42, coat_rough=0.18),
+        "helmet_visor_clear": _build_clear_visor("Mat_Skydiver_VisorClear", (0.82, 0.88, 0.94, 1.0), ior=1.50, refl_min=0.12, refl_max=0.46, gloss_col=(0.86, 0.94, 1.0, 1.0), rough=0.016),
+        # Crisp reflective high-altitude skydiving goggle lens catching bright sky horizon!
+        "goggles_lens_clear": _build_clear_visor("Mat_Skydiver_GogglesClear", (0.08, 0.12, 0.18, 1.0), ior=1.52, refl_min=0.28, refl_max=0.86, gloss_col=(0.82, 0.94, 1.0, 1.0), rough=0.012),
         "rubber_gasket": _build_textile_pbr("Mat_Gear_RubberGasket", m_rub, (0.024, 0.028, 0.034, 1.0), scale=6.0, rough_rng=(0.64, 0.82), sheen=0.06, norm_str=0.48, coord_obj=diver_r),
         "boots_leather": _build_textile_pbr("Mat_Skydiver_BootsLeather", m_lth, (0.040, 0.038, 0.036, 1.0), scale=4.5, rough_rng=(0.44, 0.62), sheen=0.16, norm_str=0.60, coord_obj=diver_r),
         "altimeter_case": _build_metal_pbr("Mat_Gear_AltimeterCase", m_m009, (0.085, 0.092, 0.105, 1.0), (0.52, 0.54, 0.58, 1.0), scale=8.0, met=0.88, rough_rng=(0.24, 0.40), aniso=0.25, coord_obj=diver_r),

@@ -85,7 +85,7 @@ def _setup_mode_c_world() -> Any:
         if exr is not None:
             break
     try:
-        return cc0.apply_hdri_world(aid, res="4k", strength=1.12, rot_z_deg=54.0, exr_path_override=exr)
+        return cc0.apply_hdri_world(aid, res="4k", strength=1.28, rot_z_deg=54.0, exr_path_override=exr)
     except Exception:  # noqa: BLE001
         w = bpy.context.scene.world or bpy.data.worlds.new("Railgun_ModeC_World")
         bpy.context.scene.world = w
