@@ -62,7 +62,7 @@ def _build_apple_materials() -> dict[str, Any]:
         "flesh": _pmat("Mat_Apple_Flesh_Cream", (0.90, 0.82, 0.56, 1.0), rough=0.38, coat=0.35, sss=0.16),
         "stem": _pmat("Mat_Apple_Stem_Wood", (0.11, 0.055, 0.020, 1.0), rough=0.78),
         "leaf": _pmat("Mat_Apple_Leaf_Green", (0.065, 0.24, 0.032, 1.0), rough=0.38, coat=0.20, sss=0.12),
-        "juice": _pmat("Mat_Apple_Juice_Drop", (0.52, 0.012, 0.008, 1.0), rough=0.04, coat=0.90, trans=0.68),
+        "juice": _pmat("Mat_Apple_Juice_Drop", (0.86, 0.60, 0.20, 1.0), rough=0.03, coat=0.60, trans=0.94),  # V40 pale-gold clear juice
     }
 
 
@@ -180,20 +180,29 @@ def build_apple_and_splash(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
         half_top.keyframe_insert("location", frame=f); half_top.keyframe_insert("rotation_euler", frame=f)
         half_bot.keyframe_insert("location", frame=f); half_bot.keyframe_insert("rotation_euler", frame=f)
 
-    # 30 glistening deep-ruby juice droplets & cream flesh specks erupting from both front & back of the aar-paar pierce
+    # V40: staggered short-lived pale-gold juice spray streaks (velocity-aligned, real 9.81 m/s^2) + few cream flesh bits
     drops: list[Any] = []
-    for i in range(30):
+    for i in range(48):
         bm_d = bmesh.new()
-        r_d = 0.0036 + 0.0046 * ((i * 7 % 11) / 10.0)
-        bmesh.ops.create_icosphere(bm_d, subdivisions=2, radius=r_d, matrix=Matrix.Diagonal((1.65, 0.85, 0.85, 1.0)))
-        d_obj = _make_mesh(col, f"VFX_Apple_JuiceDrop_{i:02d}", bm_d, [amats["juice"] if (i % 4 != 0) else amats["flesh"]], parent=root, smooth=True)
-        ang = (2.0 * math.pi * i) / 30.0 + 0.21 * (i % 5)
-        spd_x, spd_r = 0.45 + 0.90 * (((i * 13) % 17) / 16.0), 0.28 + 0.55 * (((i * 19) % 13) / 12.0)
-        SA.keyframe_visibility(d_obj, ((f_hit + 2, 1504),), total_frames=C.TOTAL_FRAMES)
-        for f in (f_hit + 2, f_hit + 12, f_peak, f_peak + 20, 1496, 1504):
-            dt = max(0.0, (f - (f_hit + 2)) / float(C.FPS))
-            x = (0.055 if i % 3 != 0 else -0.055) + (spd_x if i % 3 != 0 else -0.35 * spd_x) * dt
-            d_obj.location = Vector((x, math.cos(ang) * spd_r * dt, math.sin(ang) * spd_r * dt - 1.25 * (dt ** 2)))
-            d_obj.keyframe_insert("location", frame=f)
+        is_flesh = (i % 8 == 0)
+        r_d = (0.0028 if is_flesh else 0.0017) + 0.0020 * ((i * 7 % 11) / 10.0)
+        stretch = (1.25, 0.95, 0.80) if is_flesh else (2.6, 0.84, 0.84)
+        bmesh.ops.create_icosphere(bm_d, subdivisions=1 if is_flesh else 2, radius=r_d, matrix=Matrix.Diagonal((*stretch, 1.0)))
+        d_obj = _make_mesh(col, f"VFX_Apple_JuiceDrop_{i:02d}", bm_d, [amats["flesh"] if is_flesh else amats["juice"]], parent=root, smooth=True)
+        exit_side = (i % 4 != 0)
+        ang = 2.399963 * i  # golden-angle cone distribution
+        spd_r = 0.22 + 0.50 * (((i * 19) % 13) / 12.0)
+        vx = (0.70 + 1.10 * (((i * 13) % 17) / 16.0)) if exit_side else -(0.30 + 0.35 * (((i * 5) % 7) / 6.0))
+        vel = Vector((vx, math.cos(ang) * spd_r, math.sin(ang) * spd_r + 0.18))
+        org = Vector((0.050 if exit_side else -0.050, 0.0, 0.004 * math.sin(ang)))
+        birth = f_hit + 2 + (i * 37) % 38
+        life = 12 + (i % 7) * 2
+        d_obj.rotation_mode = "QUATERNION"
+        d_obj.rotation_quaternion = vel.to_track_quat("X", "Z")
+        SA.keyframe_visibility(d_obj, ((birth, birth + life),), total_frames=C.TOTAL_FRAMES)
+        for k in range(0, life + 1, 3 if life > 6 else 1):
+            dt = k / float(C.FPS)
+            d_obj.location = org + vel * dt + Vector((0.0, 0.0, -4.905 * dt * dt))
+            d_obj.keyframe_insert("location", frame=birth + k)
         drops.append(d_obj)
     return {"root": root, "whole": whole, "half_top": half_top, "half_bot": half_bot, "drops": drops}

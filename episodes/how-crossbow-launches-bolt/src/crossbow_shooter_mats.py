@@ -307,8 +307,8 @@ def grade_photoreal_skin(body_obj: Any, *, is_male: bool = False) -> None:
                 if bc.is_linked:
                     src = bc.links[0].from_socket; nt.links.remove(bc.links[0])
                     gam, hsv = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation")
-                    gam.inputs["Gamma"].default_value = 1.32
-                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.494, 1.22, 0.54 if is_male else 0.57
+                    gam.inputs["Gamma"].default_value = 1.28  # V41: warm sunlit skin (kills pale chalky blowout)
+                    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.495, 1.18, 0.49 if is_male else 0.54
                     nt.links.new(src, gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], hsv.inputs["Color"])
                     base_c = hsv.outputs["Color"]
                 else:
@@ -337,7 +337,7 @@ def grade_photoreal_skin(body_obj: Any, *, is_male: bool = False) -> None:
                 MV.add_bump(nt, p_mix, n, 0.22, 0.00072)
                 nt.links.new(MV.map_range(nt, p_mix, 0.18, 0.82, 0.42, 0.54), n.inputs["Roughness"])
                 _set_bsdf(n, (("Specular IOR Level", 0.34), ("IOR", 1.39), ("Anisotropic", 0.0), ("Coat Weight", 0.0), ("Metallic", 0.0), ("Sheen Weight", 0.0),
-                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.28), ("Subsurface Scale", 0.009), ("Subsurface Radius", (1.0, 0.35, 0.20))))
+                              ("Emission Strength", 0.0), ("Subsurface Weight", 0.32), ("Subsurface Scale", 0.011), ("Subsurface Radius", (1.0, 0.35, 0.20))))
 
     for slot in body_obj.material_slots:
         if slot.material is not None and slot.material.use_nodes:
@@ -347,4 +347,3 @@ __all__ = (
     "build_garment_mats", "polish_eye_materials", "polish_brow_lash_materials", "grade_photoreal_skin",
     "mask_and_shrink_covered_body", "tailor_jacket_and_cutaway_mask", "tailor_jeans_under_jacket",
 )
-

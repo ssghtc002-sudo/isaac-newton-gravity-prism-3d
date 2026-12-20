@@ -73,10 +73,11 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     scene.cycles.diffuse_bounces = 5
     scene.cycles.glossy_bounces = 5
     scene.cycles.volume_bounces = 6
-    if hasattr(scene.cycles, "volume_step_rate"):
-        scene.cycles.volume_step_rate = 0.65
-    if hasattr(scene.cycles, "volume_max_steps"):
-        scene.cycles.volume_max_steps = 192
+    scene.cycles.volume_step_rate, scene.cycles.volume_max_steps = 0.65, 192
+    if hasattr(scene.cycles, "volume_biased"):  # Beats 1-3 unbiased (fast); Beat-4 wall biased ray-march (~14x faster)
+        for f_k, on in ((1, False), (C.VOLUME_BIASED_FROM - 1, False), (C.VOLUME_BIASED_FROM, True)):
+            scene.cycles.volume_biased = on
+            scene.cycles.keyframe_insert("volume_biased", frame=f_k)
 
     studio_compositor.setup_agx_compositor(
         mode="action", glare_threshold=1.20, glare_size=0.54,

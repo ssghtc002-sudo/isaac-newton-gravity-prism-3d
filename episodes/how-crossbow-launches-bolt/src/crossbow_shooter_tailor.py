@@ -287,7 +287,7 @@ def tailor_jeans_under_jacket(jeans_obj: Any, jacket_hem_z: float = 0.836) -> No
         t_top, t_cuff = 1.0 - C.smoothstep(0.70, 0.805, z_n), 1.0 - C.smoothstep(z_hem_tgt, 0.25, z_n)
         ease = (0.0095 + 0.0022 * _g(z_n, 0.47, 0.15) - 0.0048 * t_cuff) * t_top
         if z_n <= 0.32:
-            ease += 0.72 * max(0.0, 0.070 - r_len) * (1.0 - C.smoothstep(0.14, 0.32, z_n)) - 0.0045 * t_cuff * C.smoothstep(0.072, 0.086, r_len)
+            ease += 0.32 * max(0.0, 0.054 - r_len) * (1.0 - C.smoothstep(0.14, 0.32, z_n)) - 0.0085 * t_cuff * C.smoothstep(0.056, 0.078, r_len)
             v.co.y += (-0.043 - leg_cy) * 0.75 * t_cuff
         fold = 0.0
         if 0.60 <= z_n <= 0.805:  # Upper/mid thigh: broad taut front planes + ONLY 2 sharp diagonal V-creases to hip/groin

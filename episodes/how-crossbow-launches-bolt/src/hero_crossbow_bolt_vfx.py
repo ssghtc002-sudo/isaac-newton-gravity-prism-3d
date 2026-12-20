@@ -50,11 +50,11 @@ def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) 
         if hasattr(rim_obj, attr):
             setattr(rim_obj, attr, val)
     col.objects.link(rim_obj)
-    SA.keyframe_visibility(rim_obj, ((223, 444), (C.EV["bolt_muzzle_exit"] - 2, C.EV["apple_exit_back"] + 6)), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(rim_obj, ((C.EV["bolt_muzzle_exit"] - 2, C.EV["apple_exit_back"] + 6),), total_frames=C.TOTAL_FRAMES)
 
     # Animate hero bolt: rail seat -> explosive launch -> 305 mph flight -> slow-mo AAR-PAAR apple pierce -> clean exit!
     f_exit, f_hit, f_back = float(C.EV["bolt_muzzle_exit"]), float(C.EV["target_bullseye_hit"]), float(C.EV["apple_exit_back"])
-    dense = ((C.EV["limb_snap_start"] - 2, C.EV["bolt_muzzle_exit"] + 45), (C.EV["target_bullseye_hit"] - 6, C.EV["apple_exit_back"] + 20))
+    dense = ((C.BOLT_LOAD_START - 2, C.BOLT_LOAD_END + 2), (C.EV["limb_snap_start"] - 2, C.EV["bolt_muzzle_exit"] + 45), (C.EV["target_bullseye_hit"] - 6, C.EV["apple_exit_back"] + 20))
     frames = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=dense)
     aim_pitch = -math.degrees(math.atan2(C.TARGET_POS[2] - C.RAIL_Z, max(0.5, (C.TARGET_POS[0] - C.APPLE_RADIUS_M - C.BOLT_LENGTH_M) - 0.560)))
     for f in frames:
@@ -76,7 +76,7 @@ def _build_hero_and_spare_bolts(col: Any, mats: dict[str, Any], hero_root: Any) 
         bolt_root.keyframe_insert("location", frame=f)
         bolt_root.keyframe_insert("rotation_euler", frame=f)
     SA.set_fcurve_interp(bolt_root, interp="BEZIER", handle_type="AUTO_CLAMPED")
-    SA.keyframe_visibility(bolt_mesh, ((1, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(bolt_mesh, ((C.BOLT_LOAD_START, C.TOTAL_FRAMES),), total_frames=C.TOTAL_FRAMES)  # V40: loaded AFTER cocking
     return {"bolt_root": bolt_root, "bolt_mesh": bolt_mesh, "spares": []}
 
 

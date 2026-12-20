@@ -51,9 +51,12 @@ BEATS: dict[str, tuple[int, int]] = {
     "B4_BOLT_AARPAAR_APPLE": (1303, 1560),
 }
 
+# V40 3-Shot Hook (0-5 s): 1A macro mute-test (0-1.3 s) -> 1B front-3/4 crank tension (1.3-3.2 s) -> 1C rail dive (3.2-5.0 s)
 SUBSHOTS: tuple[tuple[str, int, int], ...] = (
-    ("1a_string_draw_limb_bend", 1, 222),
-    ("1b_elastic_energy_in_limbs", 223, 444),
+    ("1a_macro_hook_drags_string", 1, 78),
+    ("1b_shooter_cranks_limbs_bend", 79, 192),
+    ("1c_rail_dive_into_limbs", 193, 300),
+    ("1d_elastic_energy_in_limbs", 301, 444),
     ("2a_cnc_steel_latch_lock", 445, 682),
     ("2b_calm_shooter_aim_hold", 683, 795),
     ("2c_volunteer_apple_tension", 796, 890),
@@ -62,7 +65,14 @@ SUBSHOTS: tuple[tuple[str, int, int], ...] = (
     ("4_bolt_aarpaar_apple_pierce", 1303, 1560),
 )
 
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (222, 444, 682, 795, 890, 1090, 1195, 1302)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 192, 300, 444, 682, 795, 890, 1090, 1195, 1302)
+
+# V40 integrated side-mount silent crank cocking device (real ACUdraw/Versa-Draw style: cords + string hooks)
+CRANK_AXIS_POS: tuple[float, float, float] = (-0.300, -0.0125, 1.298)  # spool hub on the -Y (camera) face of the lower stock spar (clear of the cheek weld)
+CRANK_ARM_M, CRANK_KNOB_LEN_M, CRANK_TURNS = 0.046, 0.052, 7.0
+CORD_EXIT_X, HOOK_Y = -0.168, 0.031
+BOLT_LOAD_START, BOLT_LOAD_END = 548, 612  # bolt is loaded AFTER cocking (zero myth), slid onto the rail inside the 2A cutaway
+HOOKS_DETACH_F = 445  # hooks/cords unhooked once the string reaches the latch (hidden by the 2A cutaway cut)
 
 # Frame-Accurate Event Dictionary (Locked +/- 1f to voice_manifest.json word boundaries)
 EV: dict[str, int] = {
@@ -117,7 +127,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
 }
 
 # 8 QA Hero Frames covering bright opening, glowing mechanisms, tense volunteer+apple, aar-paar pierce & relief reaction!
-QA_HERO_FRAMES: tuple[int, ...] = (96, 312, 510, 740, 845, 960, 1146, 1442, 1520)
+QA_HERO_FRAMES: tuple[int, ...] = (40, 96, 150, 250, 312, 372, 510, 740, 845, 960, 1146, 1442, 1520)
 
 
 def clamp(v: float, lo: float, hi: float) -> float: return lo if v < lo else (hi if v > hi else v)
@@ -131,14 +141,17 @@ def smoothstep(e0: float, e1: float, x: float) -> float:
 
 
 def draw_progress(f: float) -> float:
-    """Normalized limb flex / draw factor [0..1] (lock -> slow-mo nut release -> explosive Beat 3B whip snap)."""
+    """Normalized limb flex / draw factor [0..1] (crank draw -> latch seat -> slow-mo nut release -> explosive Beat 3B whip snap)."""
     f_draw0, f_lock = float(EV["draw_start"]), float(EV["latch_clack_lock"])
     f_drop, f_snap = float(EV["trigger_sear_drop"]), float(EV["limb_snap_start"])
     f_brace = f_snap + 28.0
     if f <= f_draw0: return 0.0
     if f < f_lock:
-        u = clamp((f - f_draw0) / max(1.0, f_lock - f_draw0), 0.0, 1.0)
-        return clamp(0.86 * smoothstep(0.0, 0.72, u) + 0.14 * smoothstep(0.72, 1.0, u), 0.0, 1.0)
+        # V40: crank winds fast while limbs are soft, slows as draw weight builds (96.5% by f=410, seats at the latch clack)
+        u0, k = clamp((f - f_draw0) / 404.0, 0.0, 1.0), 0.05
+        ue = ((u0 * u0) / (2.0 * k) if u0 < k else (u0 - 0.5 * k)) / (1.0 - 0.5 * k)
+        d_crank = 0.965 * (1.0 - (1.0 - clamp(ue, 0.0, 1.0)) ** 1.7)
+        return clamp(d_crank + 0.035 * smoothstep(410.0, f_lock - 2.0, f), 0.0, 1.0)
     if f < f_drop: return 1.0
     if f < f_snap:
         return lerp(1.0, 0.935, smoothstep(f_drop + 1.0, f_drop + 11.0, f))
@@ -147,6 +160,19 @@ def draw_progress(f: float) -> float:
         return max(0.0, 0.935 * ((1.0 - u) ** 2.2))
     dt = (f - f_brace) / float(FPS)
     return max(0.0, 0.055 * math.exp(-dt * 8.5) * abs(math.sin(dt * 58.0)))
+
+
+def crank_angle_deg(f: float) -> float:
+    """Crank handle angle (deg, about +Y): cord spool winds proportionally to draw (7 turns to full draw)."""
+    d = draw_progress(min(float(f), float(HOOKS_DETACH_F)))
+    return 360.0 * CRANK_TURNS * d
+
+
+def crank_knob_center(f: float) -> tuple[float, float, float]:
+    """World-space center of the crank knob grip (orbits the spool hub in the XZ plane, sticks out toward -Y)."""
+    a = math.radians(crank_angle_deg(f))
+    ax, ay, az = CRANK_AXIS_POS
+    return (ax + CRANK_ARM_M * math.cos(a), ay - 0.0164 - 0.5 * CRANK_KNOB_LEN_M, az + CRANK_ARM_M * math.sin(a))
 
 
 def limb_and_string_pose(f: float) -> dict[str, Any]:
@@ -217,7 +243,12 @@ def bolt_pose_at(f: float) -> dict[str, Any]:
     f_back = float(EV["apple_exit_back"])
     nock_entry = TARGET_POS[0] - APPLE_RADIUS_M - BOLT_LENGTH_M  # tip touches front apple skin at f_hit
     nock_exit_back = TARGET_POS[0] + 0.020                       # nock exits rear of apple at f_back (tip=+0.58m past!)
-    if f <= f_brace:
+    if f < float(BOLT_LOAD_END):
+        # V40 zero-myth load: bolt slides down the rail and seats its nock against the latched string (hidden before load)
+        u_l = smoothstep(float(BOLT_LOAD_START), float(BOLT_LOAD_END), f)
+        nock_x, z = STRING_LATCH_X + 0.0040 + 0.235 * (1.0 - u_l) ** 1.6, RAIL_Z
+        vel_mph, embedded = 0.0, 0.0
+    elif f <= f_brace:
         nock_x = limb_and_string_pose(f)["string_center"][0] + 0.0040
         z = RAIL_Z
         u = clamp((f - f_snap) / max(1.0, f_brace - f_snap), 0.0, 1.0) if f > f_snap else 0.0
@@ -248,92 +279,5 @@ def bolt_pose_at(f: float) -> dict[str, Any]:
     }
 
 
-# 9:16 Cinema Camera Knots (frame, cam_loc, target_loc, lens_mm, fstop, roll_deg) — strictly -Y looking +Y
-_CAM_KNOTS: tuple[tuple[float, tuple[float, float, float], tuple[float, float, float], float, float, float], ...] = (
-    # Shot 1A (1..222, f=96): Heroic eye-level front-3/4 marksman medium shot drawing crossbow & GOYAL S MO X-BOW!
-    (1.0,    ( 1.38, -1.52, 1.45), ( 0.02, 0.00, 1.45), 35.0, 2.8, -0.3),
-    (96.0,   ( 1.34, -1.48, 1.45), ( 0.03, 0.00, 1.45), 36.0, 2.8, -0.1),
-    (222.0,  ( 1.30, -1.44, 1.45), ( 0.04, 0.00, 1.45), 37.0, 2.8,  0.0),
-    # Shot 1B (223..444, f=312): High front-right 3/4 view aimed strictly +X onto glowing limbs & taut string (ZERO shooter slice!)
-    (223.0,  ( 0.24, -1.16, 2.02), ( 0.44, -0.01, 1.38), 34.0, 3.8,  0.2),
-    (312.0,  ( 0.26, -1.12, 1.98), ( 0.44, -0.01, 1.38), 35.5, 3.8,  0.1),
-    (444.0,  ( 0.28, -1.08, 1.94), ( 0.44, -0.01, 1.38), 36.5, 3.8,  0.0),
-    # Shot 2A (445..682, f=510): Tight CNC trigger-box cutaway — glowing steel latch holding taut string
-    (445.0,  (-0.068, -0.60, 1.392), (-0.072, 0.00, 1.330), 56.0, 4.8,  0.2),
-    (530.0,  (-0.068, -0.58, 1.392), (-0.072, 0.00, 1.330), 57.0, 4.8,  0.0),
-    (682.0,  (-0.068, -0.62, 1.394), (-0.072, 0.00, 1.332), 55.0, 5.0, -0.2),
-    # Shot 2B (683..795, f=740): Clean cinematic OTS past collared field-jacket shoulder down scope & rail
-    (683.0,  (-1.74, -1.12, 1.56), ( 0.12, 0.00, 1.40), 50.0, 3.4,  0.2),
-    (740.0,  (-1.68, -1.06, 1.55), ( 0.14, 0.00, 1.40), 51.5, 3.4,  0.0),
-    (795.0,  (-1.62, -1.02, 1.54), ( 0.16, 0.00, 1.40), 52.5, 3.4, -0.1),
-    # Shot 2C (796..890, f=845): True-1.63m girl volunteer full waist-up portrait + life-size red apple in sunlit clearing!
-    (796.0,  ( 7.08, -2.22, 1.38), ( 8.40, 0.00, 1.32), 45.0, 3.4,  0.1),
-    (845.0,  ( 7.12, -2.16, 1.38), ( 8.40, 0.00, 1.32), 46.0, 3.4,  0.0),
-    (890.0,  ( 7.16, -2.10, 1.38), ( 8.40, 0.00, 1.33), 47.0, 3.4, -0.1),
-    # Shot 3A (891..1090, f=960): Gloved trigger squeeze -> glowing sear drops + sparks
-    (891.0,  (-0.074, -0.61, 1.394), (-0.080, 0.00, 1.326), 55.5, 4.8, -0.2),
-    (960.0,  (-0.074, -0.60, 1.394), (-0.080, 0.00, 1.326), 56.5, 4.8,  0.0),
-    (1090.0, (-0.074, -0.63, 1.396), (-0.080, 0.00, 1.328), 54.5, 5.0,  0.2),
-    # Shot 3B-Launch (1091..1195, f=1146): Explosive limb snap aimed strictly +X onto limbs & bolt (ZERO shooter slice!)
-    (1091.0, ( 0.24, -1.16, 2.00), ( 0.46, -0.01, 1.38), 33.5, 3.8, -0.8),
-    (1146.0, ( 0.26, -1.12, 1.96), ( 0.46, -0.01, 1.38), 35.0, 3.8, -0.6),
-    (1195.0, ( 0.28, -1.08, 1.92), ( 0.47, -0.01, 1.38), 36.0, 3.8, -0.4),
-    # Shot 3B-Chase (1196..1302): Dynamic chase cam overridden below
-    (1196.0, (-0.15, -0.50, 1.37), ( 1.10, -0.03, 1.37), 31.0, 3.2,  0.0),
-    (1302.0, ( 2.65, -0.46, 1.46), ( 3.90, -0.02, 1.46), 32.0, 3.2,  0.0),
-    # Shot 4 (1303..1560, f=1442 & f=1520): True-1.63m girl full waist-up hero AAR-PAAR apple pierce & relieved reaction!
-    (1303.0, ( 7.04, -2.28, 1.39), ( 8.40, 0.00, 1.33), 44.0, 3.6,  0.2),
-    (1442.0, ( 7.08, -2.22, 1.39), ( 8.40, 0.00, 1.33), 45.0, 3.6,  0.0),
-    (1520.0, ( 7.14, -2.14, 1.38), ( 8.40, 0.00, 1.32), 46.0, 3.4,  0.0),
-    (1560.0, ( 7.18, -2.10, 1.38), ( 8.40, 0.00, 1.32), 46.5, 3.4,  0.0),
-)
-
-
-def _catmull(p0: float, p1: float, p2: float, p3: float, t: float) -> float:
-    t2, t3 = t * t, t * t * t
-    return 0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3)
-
-
-def camera_pose_at(f: float) -> dict[str, Any]:
-    """9:16 Cinema Camera Pose (piecewise Catmull-Rom respecting HARD_CUT_PRE_FRAMES)."""
-    f = clamp(float(f), 1.0, float(TOTAL_FRAMES))
-    cuts = (0.0, 222.0, 444.0, 682.0, 795.0, 890.0, 1090.0, 1195.0, 1302.0, float(TOTAL_FRAMES))
-    lo, hi = 0.0, float(TOTAL_FRAMES)
-    for a, b in zip(cuts, cuts[1:]):
-        if a < f <= b or (a == 0.0 and f <= b):
-            lo, hi = a, b
-            break
-    knots = tuple(k for k in _CAM_KNOTS if lo < k[0] <= hi or (lo == 0.0 and k[0] <= hi))
-    seg = next((i for i in range(len(knots) - 1) if f <= knots[i + 1][0]), len(knots) - 2)
-    k0, k1, k2, k3 = knots[max(0, seg - 1)], knots[seg], knots[seg + 1], knots[min(len(knots) - 1, seg + 2)]
-    t = clamp((f - k1[0]) / max(1e-6, k2[0] - k1[0]), 0.0, 1.0)
-    loc = tuple(_catmull(k0[1][j], k1[1][j], k2[1][j], k3[1][j], t) for j in range(3))
-    tgt = tuple(_catmull(k0[2][j], k1[2][j], k2[2][j], k3[2][j], t) for j in range(3))
-    lens = _catmull(k0[3], k1[3], k2[3], k3[3], t)
-    fstop = clamp(_catmull(k0[4], k1[4], k2[4], k3[4], t), 2.0, 6.4)
-    roll = _catmull(k0[5], k1[5], k2[5], k3[5], t)
-    if 1196.0 <= f <= 1302.0:
-        bp = bolt_pose_at(f)
-        cx, cz = float(bp["center"][0]), float(bp["center"][2])
-        u_c = smoothstep(1196.0, 1302.0, f)
-        loc = (cx - lerp(1.38, 1.32, u_c), lerp(-0.52, -0.48, u_c), cz - 0.006)
-        tgt = (cx + 0.34, -0.04, cz - 0.008)
-        lens, fstop, roll = lerp(30.5, 32.0, u_c), 3.2, 0.0
-    ss = next((name for name, f0, f1 in SUBSHOTS if f0 <= f <= f1), SUBSHOTS[0][0])
-    return {"subshot": ss, "loc": loc, "tgt": tgt, "lens": lens, "fstop": fstop, "roll_deg": roll}
-
-
-def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-    """Active hero focus AABB per subshot for 8-corner 9:16 framing QA."""
-    if f <= 222.0: return ((-0.34, -0.22, 1.22), (0.38, 0.22, 1.66))
-    if f <= 444.0: return ((0.22, -0.26, 1.32), (0.58, 0.26, 1.44))
-    if f <= 682.0: return ((-0.15, -0.04, 1.26), (0.00, 0.04, 1.40))
-    if f <= 795.0: return ((-0.18, -0.12, 1.30), (0.48, 0.12, 1.48))
-    if f <= 890.0: return ((8.18, -0.18, 0.98), (8.62, 0.18, 1.74))
-    if f <= 1090.0: return ((-0.16, -0.04, 1.25), (-0.01, 0.04, 1.40))
-    if f <= 1195.0: return ((0.24, -0.26, 1.31), (0.64, 0.26, 1.43))
-    if f <= 1302.0:
-        bp = bolt_pose_at(f)
-        cx, cz = float(bp["center"][0]), float(bp["center"][2])
-        return ((cx - 0.24, -0.02, cz - 0.04), (cx + 0.24, 0.02, cz + 0.04))
-    return ((8.14, -0.18, 0.98), (8.66, 0.18, 1.76))
+# V40: 9:16 camera knots, `camera_pose_at` & `hero_aabb_at` live in `crossbow_shots.py` (keeps this SSOT <= 350 lines)
+from crossbow_shots import camera_pose_at, hero_aabb_at  # noqa: E402,F401

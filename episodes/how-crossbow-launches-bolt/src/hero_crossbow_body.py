@@ -287,6 +287,9 @@ def build_hero_crossbow(col: Any, mats: dict[str, Any], local_roots: dict[str, A
     cad = _assemble_cad_parts(col, mats, hero_root)
     limbs = [_build_flexing_limb(col, f"Crossbow_CarbonLimb_{s}", d, mats["carbon_fiber_limb"], hero_root) for s, d in (("L", +1), ("R", -1))]
     glows = [_build_flexing_limb(col, f"VFX_LimbStressGlow_{s}", d, mats["limb_flex_stress_glow"], hero_root, inflate=0.0016, u_lo=0.14, u_hi=0.80) for s, d in (("L", +1), ("R", -1))]
+    for g in glows:
+        if hasattr(g, "visible_glossy"):
+            g.visible_glossy = False
     bowstring = _build_bowstring(col, mats, hero_root)
     brand_plate, brand_stencil = _build_brand_stencil(col, mats, hero_root)
     _animate_mechanics([*limbs, *glows], bowstring, cad["cnc"], cad["trg"], mats)

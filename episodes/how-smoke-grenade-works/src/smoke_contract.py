@@ -52,6 +52,13 @@ VENT_PORTS: tuple[tuple[float, float, float], ...] = tuple(
 )
 BARRIER_Y = 6.200
 SMOKE_WALL_MAX_R = 4.600
+# 4K perf: Cycles 5.x unbiased volumes IGNORE step rates (~13 min/4K frame on the 7.6 m wall) -> biased ray-march
+# from Beat 4; the thin vent stem lives in its own tight domain so it keeps fine (~0.1 m) steps.
+VOLUME_BIASED_FROM = 1260
+BEAT4_SPLIT = True  # False -> original single unified wall+stem domain
+BEAT4_WALL_STEP_RATE = 1.25
+BEAT4_STEM_STEP_RATE = 1.0
+BEAT4_STEM_BOX: tuple[tuple[float, float], ...] = ((-0.80, 1.20), (-0.11, 1.40), (0.10, 1.00))  # NO face coplanar w/ wall
 
 # Verified M18 Colored Smoke Grenade Science (U.S. AN-M18 / M201A1 Pyrotechnic Fuze)
 FILL_MASS_G = 326.0          # 326 g pressed fill (KClO3 + lactose sugar + NaHCO3 + organic dye)

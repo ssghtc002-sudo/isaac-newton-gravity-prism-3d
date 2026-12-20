@@ -300,6 +300,7 @@ def build_vfx_materials(local_roots: dict[str, Any] | None = None) -> dict[str, 
         "sublimating_dye_vapor": _build_sublimating_dye_vapor(),
         "beat3_vent_volume": MC.build_beat3_vent_volume_mat(can_root),
         "condensed_dye_specks": _build_condensed_dye_specks(),
-        "beat4_smoke_wall_volume": MC.build_beat4_smoke_wall_volume_mat(can_root),
+        "beat4_smoke_wall_volume": MC.build_beat4_smoke_wall_volume_mat(can_root, part="wall"),
+        "beat4_smoke_stem_volume": MC.build_beat4_smoke_wall_volume_mat(can_root, part="stem"),
         "cutaway_chamber_obsidian": _build_cutaway_obsidian(),
     }

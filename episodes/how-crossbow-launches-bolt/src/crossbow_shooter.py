@@ -6,11 +6,12 @@ from pathlib import Path
 from typing import Any
 
 import bpy  # type: ignore[import-not-found]
-from mathutils import Euler, Quaternion, Vector  # type: ignore[import-not-found]
+from mathutils import Euler, Vector  # type: ignore[import-not-found]
 
 import crossbow_contract as C
 import crossbow_hair_vfx as HV
 import crossbow_shooter_mats as SM
+import crossbow_shooter_pose as SP
 import studio_rig_ik as RIK
 
 ASSETS_DIR = Path(__file__).resolve().parent.parent / "assets"
@@ -201,84 +202,23 @@ def _load_local_blend_rig(blend_path: Path, col: Any, root_name: str) -> tuple[A
     return root, arm, meshes
 
 
-def _rot(arm: Any, bname: str | None, rx: float, ry: float, rz: float, f: int) -> None:
-    pb = arm.pose.bones.get(bname) if bname else None
-    if pb is None: return
-    eul = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ")
-    if pb.rotation_mode == "QUATERNION":
-        pb.rotation_quaternion = eul.to_quaternion(); pb.keyframe_insert("rotation_quaternion", frame=f)
-    else:
-        pb.rotation_euler = eul; pb.keyframe_insert("rotation_euler", frame=f)
-
-
-def _aim_hand_bone(arm: Any, bname: str | None, tgt_dir_w: Vector, roll_deg: float, prev_q: dict[str, Quaternion], f: int) -> None:
-    pb = arm.pose.bones.get(bname) if bname else None
-    if pb is None: return
-    pb.rotation_mode = "QUATERNION"
-    pb.rotation_quaternion = Quaternion((1.0, 0.0, 0.0, 0.0))
-    bpy.context.view_layer.update()
-    cur_dir = (arm.matrix_world.to_3x3() @ (pb.tail - pb.head)).normalized()
-    if cur_dir.length < 1e-6: return
-    r_w, m_w, m_cur = cur_dir.rotation_difference(tgt_dir_w.normalized()).to_matrix(), arm.matrix_world.to_3x3().normalized(), pb.matrix.to_3x3()
-    q_align = (m_cur.inverted() @ (m_w.inverted() @ r_w @ m_w) @ m_cur).to_quaternion().normalized()
-    q_new = (q_align @ Quaternion((0.0, 1.0, 0.0), math.radians(roll_deg))).normalized()
-    prev = prev_q.get(bname)
-    if prev is not None and prev.dot(q_new) < 0.0: q_new = -q_new
-    prev_q[bname] = q_new.copy(); pb.rotation_quaternion = q_new; pb.keyframe_insert("rotation_quaternion", frame=f)
-
-
-def _animate_shooter_pose(arm: Any) -> None:
-    """Pose White-American outdoorsman marksman holding crossbow with crisp focused sightline & curved trigger finger."""
-    keyframes = (1, 220, 260, 444, 510, 683, 780, 891, 896, 932, 950, 960, 1084, 1134, 1146, 1185, 1302, C.TOTAL_FRAMES)
-    prev_q: dict[str, Quaternion] = {}
-    ua_r, la_r, hd_r = _bn(arm, "upperarm_fk_r", "upper_arm_fk.R"), _bn(arm, "lowerarm_fk_r", "forearm_fk.R"), _bn(arm, "hand_fk_r", "hand_fk.R")
-    ua_l, la_l, hd_l = _bn(arm, "upperarm_fk_l", "upper_arm_fk.L"), _bn(arm, "lowerarm_fk_l", "forearm_fk.L"), _bn(arm, "hand_fk_l", "hand_fk.L")
-    sh_r, sh_l = _bn(arm, "clavicle_r", "shoulder.R"), _bn(arm, "clavicle_l", "shoulder.L")
-    th_l, th_r = _bn(arm, "thigh_fk_l", "thigh_fk.L"), _bn(arm, "thigh_fk_r", "thigh_fk.R")
-    cf_l, cf_r = _bn(arm, "calf_fk_l", "shin_fk.L"), _bn(arm, "calf_fk_r", "shin_fk.R")
-    ft_l, ft_r = _bn(arm, "foot_fk_l", "foot_fk.L"), _bn(arm, "foot_fk_r", "foot_fk.R")
-    pb_eyes = arm.pose.bones.get("eyes")
-
-    for f in keyframes:
-        ff = float(f)
-        pull = C.trigger_and_latch_state(ff)["trigger_pull"]
-        b1_t = 1.0 - C.smoothstep(222.0, 255.0, ff)
-        aim_t = C.smoothstep(670.0, 720.0, ff) * (1.0 - C.smoothstep(890.0, 910.0, ff))
-        breath_amp = 1.0 - 0.78 * C.smoothstep(700.0, 760.0, ff) * (1.0 - C.smoothstep(970.0, 1050.0, ff))
-        breath = math.sin(2.0 * math.pi * 0.28 * (ff / float(C.FPS))) * breath_amp
-        dt_snap = (ff - float(C.EV["limb_snap_start"])) / float(C.FPS)
-        recoil = math.exp(-dt_snap * 11.0) * math.sin(dt_snap * 34.0) if 0.0 <= dt_snap <= 0.65 else 0.0
-        for bn, rx, ry, rz in (
-            ("torso", 5.0 + 5.5 * aim_t + 0.6 * breath - 1.4 * recoil, 0.0, 2.5 * b1_t),
-            ("chest", 6.5 + 7.0 * aim_t + 0.8 * breath - 1.8 * recoil, 0.0, 5.0),
-            ("neck", 9.0 + 8.0 * aim_t, 5.0 - 4.0 * aim_t + 5.0 * b1_t, -14.0),
-            ("head", 11.5 + 3.5 * aim_t - 0.8 * recoil, -11.0 - 5.0 * aim_t + 10.0 * b1_t, -13.0 + 5.0 * b1_t),
-            (sh_r, 4.0, 0.0, -6.0), (sh_l, 9.5, 0.0, 15.0),
-            (th_l, -6.0, 0.0, -0.8), (th_r, -5.0, -2.5, 0.8),
-            (cf_l, 8.5, 0.0, 0.0), (cf_r, 8.0, 0.0, 0.0),
-            (ft_l, -2.5, 0.0, 0.0), (ft_r, -3.5, -3.0, 0.0),
-        ):
-            _rot(arm, bn, rx, ry, rz, f)
-        if pb_eyes is not None:
-            dw = Vector((0.036 * b1_t, 0.014 * b1_t, -0.008 * b1_t))
-            pb_eyes.location = pb_eyes.bone.matrix_local.to_3x3().inverted() @ (arm.matrix_world.to_3x3().inverted() @ dw) if b1_t > 1e-4 else Vector((0.0, 0.0, 0.0))
-            pb_eyes.keyframe_insert("location", frame=f)
-        if ua_r and la_r and hd_r:
-            RIK.solve_two_bone_ik_world(arm, ua_r, la_r, hd_r, (-0.224 - 0.006 * pull - 0.005 * recoil, -0.036, 1.244 + 0.0015 * breath), (-0.38, -0.38, 0.96), prev_quats=prev_q, frame=f)
-        if ua_l and la_l and hd_l:
-            RIK.solve_two_bone_ik_world(arm, ua_l, la_l, hd_l, (0.158 - 0.004 * recoil, 0.034, 1.242 + 0.0015 * breath), (-0.08, 0.42, 0.78), prev_quats=prev_q, frame=f)
-        _aim_hand_bone(arm, hd_r, Vector((0.90, 0.14, 0.28)), -22.0, prev_q, f)
-        _aim_hand_bone(arm, hd_l, Vector((0.92, -0.24, 0.14)), -46.0, prev_q, f)
-        for grp, cur_r, cur_l in (("middle", 96.0, 98.0), ("ring", 100.0, 102.0), ("pinky", 104.0, 106.0)):
-            _rot(arm, _bn(arm, f"{grp}_01_master_r", f"f_{grp}.01_master.R"), cur_r, 0.0, 6.0, f)
-            _rot(arm, _bn(arm, f"{grp}_01_master_l", f"f_{grp}.01_master.L"), cur_l, 0.0, 0.0, f)
-        _rot(arm, _bn(arm, "index_01_master_l", "f_index.01_master.L"), 94.0, 0.0, 0.0, f)
-        _rot(arm, _bn(arm, "thumb_01_master_r", "thumb.01_master.R"), 42.0, -18.0, 20.0, f)
-        _rot(arm, _bn(arm, "thumb_01_master_l", "thumb.01_master.L"), 32.0, 15.0, -15.0, f)
-        _rot(arm, _bn(arm, "index_01_master_r", "f_index.01_master.R"), 18.0 + 16.0 * pull, 0.0, -16.0, f)
-        _rot(arm, _bn(arm, "index_01_r", "f_index.01.R"), 8.0 + 10.0 * pull, 0.0, -5.0, f)
-        _rot(arm, _bn(arm, "index_02_r", "f_index.02.R"), 52.0 + 20.0 * pull, 0.0, 0.0, f)
-        _rot(arm, _bn(arm, "index_03_r", "f_index.03.R"), 48.0 + 20.0 * pull, 0.0, 0.0, f)
+def _grow_shooter_strands(hair_obj: Any, arm: Any) -> Any:
+    """V40: ~22k groomed Cycles strands over the short04 shell (kills the helmet look; card stays as scalp base)."""
+    import crossbow_strand_hair as SH
+    if hair_obj is None: return None
+    bpy.context.scene.frame_set(780); bpy.context.view_layer.update()
+    ev = hair_obj.evaluated_get(bpy.context.evaluated_depsgraph_get()); me = ev.to_mesh()
+    pts = [ev.matrix_world @ v.co for v in me.vertices]; ev.to_mesh_clear()
+    if not pts: return None
+    z_lo, z_hi = min(p.z for p in pts), max(p.z for p in pts)
+    fwd = Vector((math.sin(math.radians(62.0)), -math.cos(math.radians(62.0)), 0.0))
+    top = max(pts, key=lambda p: p.z)
+    crown = top - fwd * 0.045 + Vector((0.0, 0.0, -0.01))
+    SH.configure_cycles_curves()
+    mat = SH.hair_material("Mat_Shooter_StrandHair", melanin=0.86, redness=0.32, rough=0.38)
+    return SH.grow_strands([hair_obj], arm, "Shooter_StrandHair", mat, SH.radial_crown_flow(crown, fwd, sweep=0.55),
+                           n_strands=22000, len_range=(0.016, 0.034), k_pts=6, lift=(0.0005, 0.0026), seed=20,
+                           length_fn=lambda p: 0.42 + 0.58 * C.smoothstep(z_lo + 0.02, z_hi - 0.01, p.z))
 
 
 def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[str, Any]) -> dict[str, Any]:
@@ -309,7 +249,7 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     for o in meshes:
         low = o.name.lower()
         if "eyebrow" in low or "eyelash" in low: HV.polish_soft_brows_lashes(o, is_girl=False)
-        elif "high-poly" in low or "eye" in low: HV.polish_makehuman_eyes(o, sat=1.10, val=0.88, emit=0.010)
+        elif "high-poly" in low or "eye" in low: HV.polish_makehuman_eyes(o, sat=1.08, val=0.52, emit=0.0, coat=0.10, spec=0.14, rough=0.16)  # V45: rich brown iris, zero mirror-ball pupil glare
     HV.polish_shooter_natural_hair(hair_obj, crown_loft=0.0115)
     gmats = SM.build_garment_mats()
     jacket = _load_mhclo_garment(p_top, body_obj, arm, col, "Shooter_FieldJacket", gmats["jacket"], normal_inflate_m=0.0028)
@@ -331,7 +271,7 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
     cl_obj.rotation_euler = (Vector((-0.38, 0.02, 1.56)) - cl_obj.location).to_track_quat("-Z", "Y").to_euler()
     for attr, val in (("visible_camera", False), ("visible_diffuse", False), ("visible_glossy", True), ("visible_transmission", False)):
         if hasattr(cl_obj, attr): setattr(cl_obj, attr, val)
-    col.objects.link(cl_obj); SA.keyframe_visibility(cl_obj, ((1, 222),), total_frames=C.TOTAL_FRAMES)
+    col.objects.link(cl_obj); SA.keyframe_visibility(cl_obj, ((79, 444),), total_frames=C.TOTAL_FRAMES)
 
     shooter_root.location.z = C.GROUND_Z + 0.0204; bpy.context.scene.frame_set(780); bpy.context.view_layer.update()
     ev_b = boots.evaluated_get(bpy.context.evaluated_depsgraph_get()); mb = ev_b.to_mesh()
@@ -340,6 +280,9 @@ def build_crossbow_shooter(col: Any, mats: dict[str, Any], crossbow_info: dict[s
         for v in boots.data.vertices: v.co.z -= (min_z - C.GROUND_Z) / 0.955
         boots.data.update()
     SB.enforce_jeans_over_boots_clearance(jeans, boots, offset_m=0.010); bpy.context.view_layer.update()
-    _animate_shooter_pose(arm)
+    SP.animate_shooter_pose(arm, shooter_root)
+    strands = _grow_shooter_strands(hair_obj, arm)
+    if strands is not None:
+        SA.keyframe_visibility(strands, ((1, 445), (676, 890), (1084, C.TOTAL_FRAMES)), total_frames=C.TOTAL_FRAMES); meshes.append(strands)
     print(f"[Shooter] Built White-American Caucasian marksman ({len(meshes)} meshes, {purged} WGTs purged, matte dark-walnut hair)", flush=True)
     return {"shooter_root": shooter_root, "actor_root": actor_root, "armature": arm, "body": body_obj, "jacket": jacket, "jeans": jeans, "boots": boots, "gloves": gloves, "hair": hair_obj, "catchlight": cl_obj, "meshes": meshes}

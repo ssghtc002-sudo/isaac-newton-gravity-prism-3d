@@ -25,6 +25,7 @@ _ensure_paths()
 
 import cinema_camera  # noqa: E402
 import crossbow_contract as C  # noqa: E402
+import crossbow_crank  # noqa: E402
 import crossbow_env  # noqa: E402
 import crossbow_materials  # noqa: E402
 import crossbow_shooter  # noqa: E402
@@ -89,10 +90,12 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     env_info = crossbow_env.build_environment(col, mats, local_roots)
     cb_info = hero_crossbow_body.build_hero_crossbow(col, mats, local_roots)
     bolt_vfx = hero_crossbow_bolt_vfx.build_bolt_and_vfx(col, mats, cb_info)
+    cb_info["crank"] = crossbow_crank.build_crank_cocking_device(col, mats, cb_info)
     shooter_info = crossbow_shooter.build_crossbow_shooter(col, mats, cb_info)
     volunteer_info = crossbow_target.build_volunteer_and_apple(col, mats)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
+    _exclude_from_lights([shooter_info.get("gloves")], [env_info["lights"].get(k) for k in ("trigger_cutaway_key", "trigger_cutaway_fill")])
 
     scene.frame_set(1)
     bpy.context.view_layer.update()
@@ -101,6 +104,18 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
         "scene": scene, "local_roots": local_roots, "materials": mats, "env": env_info,
         "crossbow": cb_info, "bolt_vfx": bolt_vfx, "shooter": shooter_info, "volunteer": volunteer_info, "camera": cam_obj,
     }
+
+
+def _exclude_from_lights(objs: list, lights: list) -> None:
+    """Cycles light linking: matte gloves never blow out to pale clay under close macro cutaway keys."""
+    objs = [o for o in objs if o is not None]
+    rc = bpy.data.collections.new("LL_Exclude_Gloves")
+    for o in objs:
+        rc.objects.link(o)
+    for co in getattr(rc, "collection_objects", []):
+        co.light_linking.link_state = "EXCLUDE"
+    for lo in (l for l in lights if l is not None):
+        lo.light_linking.receiver_collection = rc
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

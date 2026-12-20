@@ -221,7 +221,10 @@ def mount_aaa_hair(
     return hair_meshes
 
 
-def polish_makehuman_eyes(eye_obj: Any, *, sat: float = 1.16, val: float = 0.88, emit: float = 0.010) -> None:
+def polish_makehuman_eyes(
+    eye_obj: Any, *, sat: float = 1.16, val: float = 0.88, emit: float = 0.010,
+    coat: float = 0.85, spec: float = 0.45, rough: float = 0.06,
+) -> None:
     """Photoreal glossy wet-cornea eyes preserving MakeHuman `brown_eye.png` with natural ivory sclera."""
     eye_obj.visible_shadow = False
     for m in eye_obj.modifiers:
@@ -239,7 +242,7 @@ def polish_makehuman_eyes(eye_obj: Any, *, sat: float = 1.16, val: float = 0.88,
             hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.503, sat, val
             nt.links.new(src, hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bc)
             if "Emission Color" in bsdf.inputs: nt.links.new(hsv.outputs["Color"], bsdf.inputs["Emission Color"])
-        MV.set_bsdf(bsdf, ((("Roughness",), 0.06), (("Specular IOR Level", "Specular"), 0.45), (("IOR",), 1.38), (("Coat Weight",), 0.85), (("Coat Roughness",), 0.018), (("Coat IOR",), 1.40), (("Emission Strength",), emit)))
+        MV.set_bsdf(bsdf, ((("Roughness",), rough), (("Specular IOR Level", "Specular"), spec), (("IOR",), 1.38), (("Coat Weight",), coat), (("Coat Roughness",), 0.024), (("Coat IOR",), 1.38), (("Emission Strength",), emit)))
         if out is not None: MV.shadow_bypass(nt, bsdf.outputs["BSDF"], out)
 
 

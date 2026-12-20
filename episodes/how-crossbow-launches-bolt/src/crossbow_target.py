@@ -70,7 +70,7 @@ def _load_caucasian_girl(col: Any, mats: dict[str, Any]) -> tuple[Any, Any, Any,
     for o in kept:
         low = o.name.lower()
         if "eyebrow" in low or "eyelash" in low: HV.polish_soft_brows_lashes(o, is_girl=True)
-        elif "high-poly" in low or "eye" in low: HV.polish_makehuman_eyes(o, sat=1.18, val=0.88, emit=0.010)
+        elif "high-poly" in low or "eye" in low: HV.polish_makehuman_eyes(o, sat=0.98, val=0.66, emit=0.0)  # V40: zero glowing-orange iris
 
     # Mount silky AAA HairTool multi-strand chestnut ponytail with color-matched base scalp under-layer (zero hairline gap!)
     aaa_hair = HV.mount_aaa_hair(
@@ -98,7 +98,8 @@ def _load_caucasian_girl(col: Any, mats: dict[str, Any]) -> tuple[Any, Any, Any,
         "Mat_Girl_BrownAnkleBoots", (("ambientcg", "Leather027"), ("ambientcg", "Leather034D"), ("ambientcg", "Fabric031")),
         scale=7.0, tint=(0.18, 0.085, 0.040, 1.0), r_lo=0.50, r_hi=0.68, sheen=0.04, norm_s=1.25, spec=0.22, ao_dark=0.42, box_proj=True,
     )
-    top = CS._load_mhclo_garment(p_top, body_obj, arm, col, "Girl_AutumnSweater", girl_top_mat, normal_inflate_m=0.0074)
+    top = CS._load_mhclo_garment(p_top, body_obj, arm, col, "Girl_AutumnSweater", girl_top_mat, normal_inflate_m=0.0092)
+    _drape_bridge_sweater(top)
     sm_f = top.modifiers.new("KnitFrontDrape", "SMOOTH"); sm_f.factor, sm_f.iterations = 0.72, 16
     top.modifiers.move(len(top.modifiers) - 1, 0)
     cs_m = top.modifiers.new("SmoothDrape", "CORRECTIVE_SMOOTH"); cs_m.factor, cs_m.iterations = 0.65, 8
@@ -114,6 +115,38 @@ def _load_caucasian_girl(col: Any, mats: dict[str, Any]) -> tuple[Any, Any, Any,
     boots = CS._load_mhclo_garment(p_bts, body_obj, arm, col, "Girl_AnkleBoots", girl_boots_mat, normal_inflate_m=0.0020)
     kept.extend([top, jeans, boots])
     return root, arm, body_obj, (aaa_hair[0] if aaa_hair else old_hair), kept
+
+
+def _drape_bridge_sweater(top: Any) -> None:
+    """V40 knit drape: fabric hangs straight from the chest apex to the waist (kills the painted-on, cling-wrap bust)."""
+    vs = top.data.vertices
+    if not vs: return
+    zs = [v.co.z for v in vs]
+    z0, z1 = min(zs), max(zs)
+    h = z1 - z0
+    chest = [v for v in vs if z0 + 0.55 * h <= v.co.z <= z0 + 0.86 * h and abs(v.co.x) < 0.14]
+    if not chest: return
+    apex = min(chest, key=lambda v: v.co.y)  # MakeHuman front = -Y
+    za, zw = apex.co.z, apex.co.z - 0.17
+    def _front_profile(zc: float, half: float) -> dict[int, float]:
+        prof: dict[int, float] = {}
+        for v in vs:
+            if abs(v.co.z - zc) <= half and v.co.y < 0.0:
+                k = int(round(v.co.x / 0.012)); prof[k] = min(prof.get(k, 1e9), v.co.y)
+        return prof
+    p_apex, p_waist = _front_profile(za, 0.025), _front_profile(zw, 0.015)
+    moved = 0
+    for v in vs:
+        if not (zw <= v.co.z <= za) or v.co.y >= 0.0 or abs(v.co.x) > 0.15: continue
+        k = int(round(v.co.x / 0.012))
+        if k not in p_apex or k not in p_waist: continue
+        t = ((v.co.z - zw) / max(1e-4, za - zw)) ** 0.55
+        wx = 1.0 - C.smoothstep(0.085, 0.148, abs(v.co.x))
+        y_t = C.lerp(v.co.y, p_waist[k] + (p_apex[k] + 0.004 - p_waist[k]) * t, wx)
+        if v.co.y > y_t:
+            v.co.y = y_t; moved += 1
+    top.data.update()
+    print(f"[Girl Sweater] drape-bridged {moved} under-chest verts (apex z={za:.3f})", flush=True)
 
 
 def _pose_girl_body_and_face(arm: Any, root: Any, base_pos: tuple[float, float, float], f: int) -> None:
@@ -135,11 +168,11 @@ def _pose_girl_body_and_face(arm: Any, root: Any, base_pos: tuple[float, float, 
         ("neck", 0.5 + 2.0 * flinch - 1.8 * relief, 0.0, -4.0 + 3.5 * relief),
         ("head", -0.5 + 1.8 * flinch - 4.0 * relief, 0.8 * math.sin(t * 6.5) * nervous, -7.0 + 5.0 * relief),
         ("shoulder.L", 0.0 + 2.2 * flinch, 0.0, 0.0), ("shoulder.R", 0.0 + 2.2 * flinch, 0.0, 0.0),
-        ("upper_arm_fk.L", 8.0 + 6.0 * flinch, 0.0, -26.0 + 4.0 * flinch),
-        ("forearm_fk.L", -26.0 - 12.0 * flinch + 6.0 * relief, 0.0, 12.0),
+        ("upper_arm_fk.L", 8.0 + 6.0 * flinch, 0.0, -24.0 + 4.0 * flinch),
+        ("forearm_fk.L", -24.0 - 12.0 * flinch + 6.0 * relief, 0.0, 10.0),
         ("hand_fk.L", -6.0 + 6.0 * flinch, 0.0, 6.0),
-        ("upper_arm_fk.R", 8.0 + 6.0 * flinch, 0.0, 26.0 - 4.0 * flinch),
-        ("forearm_fk.R", -26.0 - 12.0 * flinch + 6.0 * relief, 0.0, -12.0),
+        ("upper_arm_fk.R", 8.0 + 6.0 * flinch, 0.0, 24.0 - 4.0 * flinch),
+        ("forearm_fk.R", -24.0 - 12.0 * flinch + 6.0 * relief, 0.0, -10.0),
         ("hand_fk.R", -6.0 + 6.0 * flinch, 0.0, -6.0),
         ("thigh_fk.L", -2.5 - 4.0 * flinch, 0.0, -1.0), ("thigh_fk.R", -2.5 - 4.0 * flinch, 0.0, 1.0),
         ("shin_fk.L", 3.5 + 6.5 * flinch, 0.0, 0.0), ("shin_fk.R", 3.5 + 6.5 * flinch, 0.0, 0.0),
@@ -169,6 +202,21 @@ def _pose_girl_body_and_face(arm: Any, root: Any, base_pos: tuple[float, float, 
         _loc_arm(arm, f"lips.{side}", sgn * (-0.0028 * flinch + 0.0038 * relief), 0.0, -0.0016 * nervous - 0.0015 * flinch + 0.0044 * relief, f)
 
     _loc_arm(arm, "eyes", -0.036 * nervous + 0.006 * relief, 0.0, 0.012 * nervous + 0.032 * relief, f)
+
+
+def _grow_girl_strands(hair_obj: Any, arm: Any, crown: tuple[float, float, float]) -> Any:
+    """V40: ~30k groomed chestnut Cycles strands pulled back into the ponytail (replaces the glossy helmet shell)."""
+    import crossbow_strand_hair as SH
+    if hair_obj is None: return None
+    bpy.context.scene.frame_set(845); bpy.context.view_layer.update()
+    yaw = math.radians(C.VOLUNTEER_YAW_DEG)
+    back = Vector((-math.sin(yaw), math.cos(yaw), 0.0))
+    center = Vector((crown[0], crown[1], crown[2] - 0.105))
+    anchor = center + back * 0.090 + Vector((0.0, 0.0, -0.015))
+    SH.configure_cycles_curves()
+    mat = SH.hair_material("Mat_Girl_StrandHair", melanin=0.62, redness=0.48, rough=0.32)
+    return SH.grow_strands([hair_obj], arm, "Girl_StrandHair", mat, SH.ponytail_flow(anchor, center),
+                           n_strands=30000, len_range=(0.20, 0.30), k_pts=12, lift=(0.0006, 0.0030), seed=33, clump=0.0016)
 
 
 def build_volunteer_and_apple(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
@@ -204,6 +252,7 @@ def build_volunteer_and_apple(col: Any, mats: dict[str, Any]) -> dict[str, Any]:
     key_frames = sorted(set([1, 780, 796, 820, 845, 872, 890, 1303, 1360, 1405, 1412, 1426, 1442, 1460, 1474, 1485, 1502, 1520, 1542, C.TOTAL_FRAMES]))
     for f in key_frames:
         _pose_girl_body_and_face(arm, root, base_pos, f)
+    _grow_girl_strands(hair_obj, arm, (hx, hy, hz))
     apple_info = crossbow_apple.build_apple_and_splash(col, mats)
     print(f"[Girl+Apple] Photoreal Caucasian girl ({len(kept)} meshes, AAA strand ponytail, natural Rigify emotions) under red apple at {C.TARGET_POS}", flush=True)
     return {"root": root, "rig": arm, "body": body_obj, "hair": hair_obj, "meshes": kept, "apple": apple_info}

@@ -136,9 +136,10 @@ def build_condensed_dye_specks_burst(col: Any, mats: dict[str, Any], root: Any) 
 
 
 def build_beat4_smoke_wall_volume(col: Any, mats: dict[str, Any], root: Any) -> Any:
-    """Beat 4 Payoff: Single unified Cycles `Principled Volume` continuous vent plume + rolling tactical smoke wall."""
-    mat = mats.get("beat4_smoke_wall_volume")
+    """Beat 4 Payoff: cumulus smoke-wall domain + tight vent-stem plume domain (same field, split for fine biased steps)."""
+    mat, stem_mat = mats.get("beat4_smoke_wall_volume"), mats.get("beat4_smoke_stem_volume")
     wall = _make_volume_box(col, "VFX_SmokeWall_VolumeDomain", (-3.6, 4.0), (-0.12, 3.8), (-0.06, 3.4), mat, root)
+    stem = _make_volume_box(col, "VFX_SmokeStem_VolumeDomain", *C.BEAT4_STEM_BOX, stem_mat, root) if (stem_mat and C.BEAT4_SPLIT) else None
 
     g_pairs, p_pairs, d_pairs = [(1, 0.0), (1258, 0.0)], [(1258, 0.0)], [(1, 0.0), (1258, 0.0)]
     for f in sorted(set(list(range(1260, C.TOTAL_FRAMES + 1, 10)) + [1262, 1266, 1275, 1314, 1383, 1476, C.TOTAL_FRAMES])):
@@ -147,8 +148,11 @@ def build_beat4_smoke_wall_volume(col: Any, mats: dict[str, Any], root: Any) -> 
         g_pairs.append((f, u_grow))
         p_pairs.append((f, 0.0105 * (f - 1258)))
         d_pairs.append((f, u_in))
-    _key_val(mat, "Wall_Growth", g_pairs)
-    _key_val(mat, "Wall_Phase", p_pairs)
-    _key_val(mat, "Wall_Density", d_pairs)
-    SA.keyframe_visibility(wall, [(1260, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
+    for m in (mat, stem_mat):
+        _key_val(m, "Wall_Growth", g_pairs)
+        _key_val(m, "Wall_Phase", p_pairs)
+        _key_val(m, "Wall_Density", d_pairs)
+    for ob in (wall, stem):
+        if ob is not None:
+            SA.keyframe_visibility(ob, [(1260, C.TOTAL_FRAMES)], C.TOTAL_FRAMES)
     return wall

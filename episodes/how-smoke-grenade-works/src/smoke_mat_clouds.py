@@ -179,11 +179,16 @@ def _soft_cloud_puff(nt: Any, p_vec: Any, center: tuple[Any, Any, Any], radii: t
     return MV.math_n(nt, "POWER", base, power, clamp=True)
 
 
-def build_beat4_smoke_wall_volume_mat(can_root: Any) -> bpy.types.Material:
-    """Beat 4 organic crosswind-curled 4-port plume + billowing sunlit cumulus smoke wall (ZERO V-cone, ZERO black bar)."""
-    mat, nt, out = MV.new_mat("Mat_Smoke_Beat4_Wall_Volume")
+def build_beat4_smoke_wall_volume_mat(can_root: Any, part: str = "wall") -> bpy.types.Material:
+    """Beat 4 organic crosswind-curled 4-port plume + billowing sunlit cumulus smoke wall (ZERO V-cone, ZERO black bar).
+
+    `part="wall"` (big domain, coarse biased steps) / `"stem"` (small vent-plume domain, fine steps) / `"both"`.
+    Stem domain owns the FULL field inside `C.BEAT4_STEM_BOX`, wall owns it outside -> sum == original 1:1.
+    """
+    part = "both" if (part == "wall" and not C.BEAT4_SPLIT) else part
+    mat, nt, out = MV.new_mat("Mat_Smoke_Beat4_Stem_Volume" if part == "stem" else "Mat_Smoke_Beat4_Wall_Volume")
     if hasattr(mat, "cycles") and hasattr(mat.cycles, "volume_step_rate"):
-        mat.cycles.volume_step_rate = 1.25
+        mat.cycles.volume_step_rate = C.BEAT4_STEM_STEP_RATE if part == "stem" else C.BEAT4_WALL_STEP_RATE
 
     raw_p = MV.obj_vec(nt, can_root)
     sep = nt.nodes.new("ShaderNodeSeparateXYZ")
@@ -254,7 +259,15 @@ def build_beat4_smoke_wall_volume_mat(can_root: Any) -> bpy.types.Material:
     wall_dens = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", wall_env, wall_erode), 8.6)
 
     bmask = _box_mask(nt, sep, ((-3.6, 4.0, 0.22, 0.22), (-0.12, 3.8, 0.04, 0.22), (-0.06, 3.4, 0.012, 0.22)))
-    cam_dens = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "ADD", stem_dens, wall_dens), bmask), dens_mult)
+    part_dens = MV.math_n(nt, "ADD", stem_dens, wall_dens)
+    if part in ("stem", "wall"):  # exact partition of space: stem domain owns the FULL field inside its box
+        ins = None
+        for axis, (lo, hi) in zip(("X", "Y", "Z"), C.BEAT4_STEM_BOX):
+            s = sep.outputs[axis]
+            m = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "GREATER_THAN", s, lo), MV.math_n(nt, "LESS_THAN", s, hi))
+            ins = m if ins is None else MV.math_n(nt, "MULTIPLY", ins, m)
+        part_dens = MV.math_n(nt, "MULTIPLY", part_dens, ins if part == "stem" else MV.math_n(nt, "SUBTRACT", 1.0, ins))
+    cam_dens = MV.math_n(nt, "MULTIPLY", MV.math_n(nt, "MULTIPLY", part_dens, bmask), dens_mult)
 
     # Shadow-ray attenuation: zero black shadow bar on concrete/canister, rich 3D self-shadowing inside upper cloud billows!
     lp = nt.nodes.new("ShaderNodeLightPath")
