@@ -67,7 +67,7 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 | **S2-17** | `how-fighter-jet-lands-ship` | `build_arrestor_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`206.3 MB`, S3)** |
 | **S2-18** | `how-bomb-disposal-suit-works` | `build_eod_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`391.1 MB`, S3)** |
 | **S2-19** | `how-grenade-launcher-works` | `build_grenade_scene` | **10/10 (V10)** ✅ | ✅ **4K60 READY (`202.2 MB`, S3)** |
-| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V45 Overhaul)** ✅ | 🔄 **V45 Native 4K60 Rendering (`4k-s220v45`, `ml.g6.8xlarge`; V30 4K60 live in S3)** |
+| **S2-20** | `how-crossbow-launches-bolt` | `build_crossbow_scene` | **10/10 (V45 Overhaul)** ✅ | ✅ **4K60 READY (`234.5 MB`, S3 `4k-s220v45`)** |
 | **S2-21** | `how-molotov-cocktail-explodes` | `build_molotov_scene` | **10/10** ✅ | ✅ **4K60 READY (`189.3 MB`, S3)** |
 | **S2-22** | `how-c4-explosive-works` | `build_c4_scene` | **10/10** ✅ | ✅ **4K60 READY (`104.0 MB`, S3)** |
 | **S2-23** | `how-bunker-buster-bomb-works` | `build_bunker_scene` | **10/10 (B3V2)** ✅ | ✅ **4K60 READY (`555.6 MB`, S3)** |
@@ -76,7 +76,7 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 | **S2-26** | `how-parachute-opens-works` | `build_chute_scene` | **10/10 (B3V1)** ✅ | ✅ **4K60 READY (`151.0 MB`, S3)** |
 | **S2-27** | `how-car-airbag-works` | `build_airbag_scene` | **10/10 (B3V1)** ✅ | ✅ **4K60 READY (`151.5 MB`, S3)** |
 | **S2-28** | `how-rocket-engine-works-space` | `build_rocket_scene` | **10/10 (B3V1)** ✅ | ✅ **4K60 READY (`238.4 MB`, S3)** |
-| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **10/10 (V40 Biased Split)** ✅ | 🔄 **Sharded Native 4K60 Rendering (3 GPUs, 435+/1545 PNGs in S3)** |
+| **S2-29** | `how-smoke-grenade-works` | `build_smoke_scene` | **10/10 (V40 Biased Split)** ✅ | ✅ **4K60 READY (`148.6 MB`, S3 `4k-s229`)** |
 | **S2-30** | `what-happens-plug-gun-barrel-mud` | `build_mudplug_scene` | **10/10 (B3V1)** ✅ | ✅ **4K60 READY (`116.8 MB`, S3)** |
 
 ---
