@@ -1,0 +1,369 @@
+{
+  "episode": "can-katana-cut-bullet-in-half",
+  "audio_version": "v1_katana_split_20s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 20.6,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1a_bullet_approach",
+      "text": "A 9mm bullet flies straight toward the razor edge of a katana.",
+      "t0": 0.08,
+      "t1": 3.7897,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2255
+        },
+        {
+          "text": "9mm",
+          "t0": 0.2377,
+          "t1": 0.9538
+        },
+        {
+          "text": "bullet",
+          "t0": 0.9659,
+          "t1": 1.2937
+        },
+        {
+          "text": "flies",
+          "t0": 1.3058,
+          "t1": 1.7306
+        },
+        {
+          "text": "straight",
+          "t0": 1.7428,
+          "t1": 2.0948
+        },
+        {
+          "text": "toward",
+          "t0": 2.1069,
+          "t1": 2.3497
+        },
+        {
+          "text": "the",
+          "t0": 2.3618,
+          "t1": 2.4347
+        },
+        {
+          "text": "razor",
+          "t0": 2.4468,
+          "t1": 2.9687
+        },
+        {
+          "text": "edge",
+          "t0": 2.9809,
+          "t1": 3.1508
+        },
+        {
+          "text": "of",
+          "t0": 3.1629,
+          "t1": 3.2358
+        },
+        {
+          "text": "a",
+          "t0": 3.2479,
+          "t1": 3.2965
+        },
+        {
+          "text": "katana",
+          "t0": 3.3086,
+          "t1": 3.7577
+        }
+      ]
+    },
+    {
+      "id": "s1b_snap_illusion",
+      "text": "It looks like the bullet should snap the thin blade clean in two.",
+      "t0": 3.96,
+      "t1": 7.1158,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 3.972,
+          "t1": 4.165
+        },
+        {
+          "text": "looks",
+          "t0": 4.177,
+          "t1": 4.358
+        },
+        {
+          "text": "like",
+          "t0": 4.37,
+          "t1": 4.5268
+        },
+        {
+          "text": "the",
+          "t0": 4.5389,
+          "t1": 4.6113
+        },
+        {
+          "text": "bullet",
+          "t0": 4.6233,
+          "t1": 4.961
+        },
+        {
+          "text": "should",
+          "t0": 4.9731,
+          "t1": 5.1781
+        },
+        {
+          "text": "snap",
+          "t0": 5.1902,
+          "t1": 5.54
+        },
+        {
+          "text": "the",
+          "t0": 5.552,
+          "t1": 5.6365
+        },
+        {
+          "text": "thin",
+          "t0": 5.6485,
+          "t1": 5.938
+        },
+        {
+          "text": "blade",
+          "t0": 5.9501,
+          "t1": 6.2154
+        },
+        {
+          "text": "clean",
+          "t0": 6.2275,
+          "t1": 6.5773
+        },
+        {
+          "text": "in",
+          "t0": 6.5893,
+          "t1": 6.7341
+        },
+        {
+          "text": "two",
+          "t0": 6.7461,
+          "t1": 7.0838
+        }
+      ]
+    },
+    {
+      "id": "s1c_opposite",
+      "text": "Instead, the opposite happens.",
+      "t0": 7.3,
+      "t1": 8.9319,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Instead",
+          "t0": 7.312,
+          "t1": 7.8068
+        },
+        {
+          "text": "the",
+          "t0": 7.8413,
+          "t1": 7.9679
+        },
+        {
+          "text": "opposite",
+          "t0": 7.9794,
+          "t1": 8.3821
+        },
+        {
+          "text": "happens",
+          "t0": 8.3936,
+          "t1": 8.8999
+        }
+      ]
+    },
+    {
+      "id": "s2_soft_vs_steel",
+      "text": "The bullet is soft lead, while the katana's edge is hardened folded steel.",
+      "t0": 9.14,
+      "t1": 12.948,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 9.152,
+          "t1": 9.3098
+        },
+        {
+          "text": "bullet",
+          "t0": 9.322,
+          "t1": 9.662
+        },
+        {
+          "text": "is",
+          "t0": 9.6741,
+          "t1": 9.8077
+        },
+        {
+          "text": "soft",
+          "t0": 9.8198,
+          "t1": 10.1719
+        },
+        {
+          "text": "lead",
+          "t0": 10.1841,
+          "t1": 10.4633
+        },
+        {
+          "text": "while",
+          "t0": 10.5605,
+          "t1": 10.7426
+        },
+        {
+          "text": "the",
+          "t0": 10.7548,
+          "t1": 10.8276
+        },
+        {
+          "text": "katana's",
+          "t0": 10.8397,
+          "t1": 11.3376
+        },
+        {
+          "text": "edge",
+          "t0": 11.3497,
+          "t1": 11.5926
+        },
+        {
+          "text": "is",
+          "t0": 11.6168,
+          "t1": 11.7261
+        },
+        {
+          "text": "hardened",
+          "t0": 11.7383,
+          "t1": 12.1511
+        },
+        {
+          "text": "folded",
+          "t0": 12.1632,
+          "t1": 12.5154
+        },
+        {
+          "text": "steel",
+          "t0": 12.5275,
+          "t1": 12.916
+        }
+      ]
+    },
+    {
+      "id": "s3_clean_split",
+      "text": "The blade slices straight down the center, splitting the bullet cleanly into two halves that fly past on both sides.",
+      "t0": 13.32,
+      "t1": 19.4025,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 13.332,
+          "t1": 13.479
+        },
+        {
+          "text": "blade",
+          "t0": 13.4912,
+          "t1": 13.7607
+        },
+        {
+          "text": "slices",
+          "t0": 13.7729,
+          "t1": 14.2506
+        },
+        {
+          "text": "straight",
+          "t0": 14.2629,
+          "t1": 14.5936
+        },
+        {
+          "text": "down",
+          "t0": 14.6058,
+          "t1": 14.8141
+        },
+        {
+          "text": "the",
+          "t0": 14.8263,
+          "t1": 14.8998
+        },
+        {
+          "text": "center",
+          "t0": 14.9121,
+          "t1": 15.3775
+        },
+        {
+          "text": "splitting",
+          "t0": 15.451,
+          "t1": 15.7939
+        },
+        {
+          "text": "the",
+          "t0": 15.8062,
+          "t1": 15.8919
+        },
+        {
+          "text": "bullet",
+          "t0": 15.9042,
+          "t1": 16.2594
+        },
+        {
+          "text": "cleanly",
+          "t0": 16.2716,
+          "t1": 16.7493
+        },
+        {
+          "text": "into",
+          "t0": 16.7616,
+          "t1": 16.982
+        },
+        {
+          "text": "two",
+          "t0": 16.9943,
+          "t1": 17.2025
+        },
+        {
+          "text": "halves",
+          "t0": 17.2148,
+          "t1": 17.4597
+        },
+        {
+          "text": "that",
+          "t0": 17.472,
+          "t1": 17.619
+        },
+        {
+          "text": "fly",
+          "t0": 17.6312,
+          "t1": 17.9374
+        },
+        {
+          "text": "past",
+          "t0": 17.9497,
+          "t1": 18.4151
+        },
+        {
+          "text": "on",
+          "t0": 18.4274,
+          "t1": 18.5621
+        },
+        {
+          "text": "both",
+          "t0": 18.5743,
+          "t1": 18.8193
+        },
+        {
+          "text": "sides",
+          "t0": 18.8316,
+          "t1": 19.3705
+        }
+      ]
+    }
+  ]
+}

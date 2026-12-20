@@ -1,0 +1,35 @@
+[Script Info]
+Title: can-frying-pan-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.29,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.29,0:00:02.09,Default,,0,0,0,,flies straight
+Dialogue: 0,0:00:02.09,0:00:02.54,Default,,0,0,0,,at a heavy
+Dialogue: 0,0:00:02.54,0:00:03.20,Default,,0,0,0,,cast-iron
+Dialogue: 0,0:00:03.20,0:00:03.83,Default,,0,0,0,,frying pan.
+Dialogue: 0,0:00:04.03,0:00:04.56,Default,,0,0,0,,It looks thick
+Dialogue: 0,0:00:04.56,0:00:05.17,Default,,0,0,0,,enough to stop
+Dialogue: 0,0:00:05.17,0:00:05.58,Default,,0,0,0,,anything.
+Dialogue: 0,0:00:05.83,0:00:06.25,Default,,0,0,0,,It isn't.
+Dialogue: 0,0:00:06.51,0:00:07.17,Default,,0,0,0,,Cast iron
+Dialogue: 0,0:00:07.17,0:00:07.73,Default,,0,0,0,,is hard,
+Dialogue: 0,0:00:07.73,0:00:08.35,Default,,0,0,0,,but it's brittle.
+Dialogue: 0,0:00:08.59,0:00:09.22,Default,,0,0,0,,It can't bend
+Dialogue: 0,0:00:09.22,0:00:09.67,Default,,0,0,0,,to absorb
+Dialogue: 0,0:00:09.67,0:00:09.96,Default,,0,0,0,,the hit.
+Dialogue: 0,0:00:10.43,0:00:11.34,Default,,0,0,0,,The bullet punches
+Dialogue: 0,0:00:11.34,0:00:12.02,Default,,0,0,0,,a clean hole
+Dialogue: 0,0:00:12.02,0:00:12.65,Default,,0,0,0,,straight through
+Dialogue: 0,0:00:12.65,0:00:13.39,Default,,0,0,0,,and blasts
+Dialogue: 0,0:00:13.39,0:00:14.46,Default,,0,0,0,,sharp iron chips
+Dialogue: 0,0:00:14.46,0:00:15.00,Default,,0,0,0,,out the back.

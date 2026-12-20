@@ -1,0 +1,344 @@
+{
+  "episode": "two-bullets-collide-mid-air",
+  "audio_version": "v1_collide_19p5s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 19.5,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_dead_center",
+      "text": "If two bullets hit dead-center in mid-air, they don't bounce off each other.",
+      "t0": 0.08,
+      "t1": 3.4834,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "If",
+          "t0": 0.092,
+          "t1": 0.2853
+        },
+        {
+          "text": "two",
+          "t0": 0.2974,
+          "t1": 0.4666
+        },
+        {
+          "text": "bullets",
+          "t0": 0.4787,
+          "t1": 0.8291
+        },
+        {
+          "text": "hit",
+          "t0": 0.8412,
+          "t1": 0.9862
+        },
+        {
+          "text": "dead-center",
+          "t0": 0.9983,
+          "t1": 1.5421
+        },
+        {
+          "text": "in",
+          "t0": 1.5542,
+          "t1": 1.6871
+        },
+        {
+          "text": "mid-air",
+          "t0": 1.6992,
+          "t1": 2.1222
+        },
+        {
+          "text": "they",
+          "t0": 2.1463,
+          "t1": 2.2672
+        },
+        {
+          "text": "don't",
+          "t0": 2.2793,
+          "t1": 2.4726
+        },
+        {
+          "text": "bounce",
+          "t0": 2.4847,
+          "t1": 2.7626
+        },
+        {
+          "text": "off",
+          "t0": 2.7747,
+          "t1": 2.9922
+        },
+        {
+          "text": "each",
+          "t0": 3.0043,
+          "t1": 3.1372
+        },
+        {
+          "text": "other",
+          "t0": 3.1493,
+          "t1": 3.4514
+        }
+      ]
+    },
+    {
+      "id": "s2_cores_crush",
+      "text": "Both lead cores slam together at hundreds of miles per hour, crushing flat in a fraction of a millisecond.",
+      "t0": 3.65,
+      "t1": 9.3856,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Both",
+          "t0": 3.662,
+          "t1": 3.9667
+        },
+        {
+          "text": "lead",
+          "t0": 3.9789,
+          "t1": 4.1983
+        },
+        {
+          "text": "cores",
+          "t0": 4.2104,
+          "t1": 4.5395
+        },
+        {
+          "text": "slam",
+          "t0": 4.5517,
+          "t1": 4.8686
+        },
+        {
+          "text": "together",
+          "t0": 4.8808,
+          "t1": 5.3926
+        },
+        {
+          "text": "at",
+          "t0": 5.4048,
+          "t1": 5.478
+        },
+        {
+          "text": "hundreds",
+          "t0": 5.4901,
+          "t1": 5.9898
+        },
+        {
+          "text": "of",
+          "t0": 6.002,
+          "t1": 6.0873
+        },
+        {
+          "text": "miles",
+          "t0": 6.0995,
+          "t1": 6.4286
+        },
+        {
+          "text": "per",
+          "t0": 6.4408,
+          "t1": 6.6358
+        },
+        {
+          "text": "hour",
+          "t0": 6.648,
+          "t1": 7.0136
+        },
+        {
+          "text": "crushing",
+          "t0": 7.0867,
+          "t1": 7.4645
+        },
+        {
+          "text": "flat",
+          "t0": 7.4767,
+          "t1": 7.8058
+        },
+        {
+          "text": "in",
+          "t0": 7.818,
+          "t1": 7.952
+        },
+        {
+          "text": "a",
+          "t0": 7.9642,
+          "t1": 8.0211
+        },
+        {
+          "text": "fraction",
+          "t0": 8.0252,
+          "t1": 8.537
+        },
+        {
+          "text": "of",
+          "t0": 8.5492,
+          "t1": 8.6345
+        },
+        {
+          "text": "a",
+          "t0": 8.6467,
+          "t1": 8.7036
+        },
+        {
+          "text": "millisecond",
+          "t0": 8.7077,
+          "t1": 9.3536
+        }
+      ]
+    },
+    {
+      "id": "s3_cold_weld",
+      "text": "The extreme pressure forces their metal atoms together so hard they cold-weld\u2014",
+      "t0": 9.6,
+      "t1": 13.5798,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 9.612,
+          "t1": 9.7694
+        },
+        {
+          "text": "extreme",
+          "t0": 9.7815,
+          "t1": 10.1691
+        },
+        {
+          "text": "pressure",
+          "t0": 10.1812,
+          "t1": 10.5687
+        },
+        {
+          "text": "forces",
+          "t0": 10.5808,
+          "t1": 10.9925
+        },
+        {
+          "text": "their",
+          "t0": 11.0046,
+          "t1": 11.1379
+        },
+        {
+          "text": "metal",
+          "t0": 11.15,
+          "t1": 11.5012
+        },
+        {
+          "text": "atoms",
+          "t0": 11.5133,
+          "t1": 11.8039
+        },
+        {
+          "text": "together",
+          "t0": 11.816,
+          "t1": 12.2883
+        },
+        {
+          "text": "so",
+          "t0": 12.3125,
+          "t1": 12.4942
+        },
+        {
+          "text": "hard",
+          "t0": 12.5063,
+          "t1": 12.7969
+        },
+        {
+          "text": "they",
+          "t0": 12.809,
+          "t1": 12.8938
+        },
+        {
+          "text": "cold-weld",
+          "t0": 12.9059,
+          "t1": 13.5478
+        }
+      ]
+    },
+    {
+      "id": "s4_fused_drop",
+      "text": "fusing both bullets into one solid lump of lead that drops straight to the ground.",
+      "t0": 13.92,
+      "t1": 18.1798,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "fusing",
+          "t0": 13.932,
+          "t1": 14.3828
+        },
+        {
+          "text": "both",
+          "t0": 14.395,
+          "t1": 14.6387
+        },
+        {
+          "text": "bullets",
+          "t0": 14.6509,
+          "t1": 15.0408
+        },
+        {
+          "text": "into",
+          "t0": 15.053,
+          "t1": 15.3454
+        },
+        {
+          "text": "one",
+          "t0": 15.3576,
+          "t1": 15.6013
+        },
+        {
+          "text": "solid",
+          "t0": 15.6134,
+          "t1": 16.0155
+        },
+        {
+          "text": "lump",
+          "t0": 16.0277,
+          "t1": 16.2592
+        },
+        {
+          "text": "of",
+          "t0": 16.2714,
+          "t1": 16.3811
+        },
+        {
+          "text": "lead",
+          "t0": 16.3932,
+          "t1": 16.6491
+        },
+        {
+          "text": "that",
+          "t0": 16.6735,
+          "t1": 16.7953
+        },
+        {
+          "text": "drops",
+          "t0": 16.8075,
+          "t1": 17.173
+        },
+        {
+          "text": "straight",
+          "t0": 17.1852,
+          "t1": 17.4898
+        },
+        {
+          "text": "to",
+          "t0": 17.502,
+          "t1": 17.6117
+        },
+        {
+          "text": "the",
+          "t0": 17.6239,
+          "t1": 17.7092
+        },
+        {
+          "text": "ground",
+          "t0": 17.7213,
+          "t1": 18.1478
+        }
+      ]
+    }
+  ]
+}

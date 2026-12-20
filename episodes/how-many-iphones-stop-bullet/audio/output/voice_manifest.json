@@ -1,0 +1,324 @@
+{
+  "episode": "how-many-iphones-stop-bullet",
+  "audio_version": "v1_iphones_bullet_20s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 20.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1a_hook_slams",
+      "text": "A bullet slams into a row of iPhones.",
+      "t0": 0.08,
+      "t1": 2.2587,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2544
+        },
+        {
+          "text": "bullet",
+          "t0": 0.266,
+          "t1": 0.5445
+        },
+        {
+          "text": "slams",
+          "t0": 0.5561,
+          "t1": 0.9505
+        },
+        {
+          "text": "into",
+          "t0": 0.9621,
+          "t1": 1.1825
+        },
+        {
+          "text": "a",
+          "t0": 1.1941,
+          "t1": 1.2522
+        },
+        {
+          "text": "row",
+          "t0": 1.2638,
+          "t1": 1.5306
+        },
+        {
+          "text": "of",
+          "t0": 1.5422,
+          "t1": 1.6234
+        },
+        {
+          "text": "iPhones",
+          "t0": 1.635,
+          "t1": 2.2267
+        }
+      ]
+    },
+    {
+      "id": "b1b_phone_one",
+      "text": "Phone one shatters instantly.",
+      "t0": 2.48,
+      "t1": 3.9341,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Phone",
+          "t0": 2.492,
+          "t1": 2.8104
+        },
+        {
+          "text": "one",
+          "t0": 2.8218,
+          "t1": 2.9924
+        },
+        {
+          "text": "shatters",
+          "t0": 3.0037,
+          "t1": 3.4017
+        },
+        {
+          "text": "instantly",
+          "t0": 3.4132,
+          "t1": 3.9021
+        }
+      ]
+    },
+    {
+      "id": "b2_layers",
+      "text": "Inside each phone, the bullet has to tear through glass, aluminum, and a dense lithium battery.",
+      "t0": 4.25,
+      "t1": 9.0407,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 4.262,
+          "t1": 4.6815
+        },
+        {
+          "text": "each",
+          "t0": 4.6935,
+          "t1": 4.8733
+        },
+        {
+          "text": "phone",
+          "t0": 4.8853,
+          "t1": 5.2089
+        },
+        {
+          "text": "the",
+          "t0": 5.2689,
+          "t1": 5.3768
+        },
+        {
+          "text": "bullet",
+          "t0": 5.3887,
+          "t1": 5.7124
+        },
+        {
+          "text": "has",
+          "t0": 5.7243,
+          "t1": 5.9401
+        },
+        {
+          "text": "to",
+          "t0": 5.9521,
+          "t1": 6.036
+        },
+        {
+          "text": "tear",
+          "t0": 6.048,
+          "t1": 6.3237
+        },
+        {
+          "text": "through",
+          "t0": 6.3357,
+          "t1": 6.4915
+        },
+        {
+          "text": "glass",
+          "t0": 6.5035,
+          "t1": 7.0189
+        },
+        {
+          "text": "aluminum",
+          "t0": 7.1627,
+          "t1": 7.6422
+        },
+        {
+          "text": "and",
+          "t0": 7.7501,
+          "t1": 7.822
+        },
+        {
+          "text": "a",
+          "t0": 7.834,
+          "t1": 7.894
+        },
+        {
+          "text": "dense",
+          "t0": 7.9059,
+          "t1": 8.1457
+        },
+        {
+          "text": "lithium",
+          "t0": 8.1576,
+          "t1": 8.5532
+        },
+        {
+          "text": "battery",
+          "t0": 8.5652,
+          "t1": 9.0087
+        }
+      ]
+    },
+    {
+      "id": "b3_stops_five",
+      "text": "Every phone steals more speed until the bullet finally stops inside phone five.",
+      "t0": 9.55,
+      "t1": 14.0403,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Every",
+          "t0": 9.562,
+          "t1": 9.8847
+        },
+        {
+          "text": "phone",
+          "t0": 9.8967,
+          "t1": 10.1716
+        },
+        {
+          "text": "steals",
+          "t0": 10.1835,
+          "t1": 10.6018
+        },
+        {
+          "text": "more",
+          "t0": 10.6138,
+          "t1": 10.8289
+        },
+        {
+          "text": "speed",
+          "t0": 10.8409,
+          "t1": 11.2353
+        },
+        {
+          "text": "until",
+          "t0": 11.2473,
+          "t1": 11.4983
+        },
+        {
+          "text": "the",
+          "t0": 11.5102,
+          "t1": 11.5939
+        },
+        {
+          "text": "bullet",
+          "t0": 11.6058,
+          "t1": 12.0003
+        },
+        {
+          "text": "finally",
+          "t0": 12.0122,
+          "t1": 12.4305
+        },
+        {
+          "text": "stops",
+          "t0": 12.4425,
+          "t1": 12.813
+        },
+        {
+          "text": "inside",
+          "t0": 12.825,
+          "t1": 13.2553
+        },
+        {
+          "text": "phone",
+          "t0": 13.2672,
+          "t1": 13.566
+        },
+        {
+          "text": "five",
+          "t0": 13.578,
+          "t1": 14.0083
+        }
+      ]
+    },
+    {
+      "id": "b4_thermal_smoke",
+      "text": "Then the punctured batteries begin to hiss, swell, and burst into smoke.",
+      "t0": 14.6,
+      "t1": 18.2775,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Then",
+          "t0": 14.612,
+          "t1": 14.8383
+        },
+        {
+          "text": "the",
+          "t0": 14.8502,
+          "t1": 14.9336
+        },
+        {
+          "text": "punctured",
+          "t0": 14.9456,
+          "t1": 15.3982
+        },
+        {
+          "text": "batteries",
+          "t0": 15.4102,
+          "t1": 15.8509
+        },
+        {
+          "text": "begin",
+          "t0": 15.8629,
+          "t1": 16.1488
+        },
+        {
+          "text": "to",
+          "t0": 16.1607,
+          "t1": 16.256
+        },
+        {
+          "text": "hiss",
+          "t0": 16.2679,
+          "t1": 16.6491
+        },
+        {
+          "text": "swell",
+          "t0": 16.7325,
+          "t1": 17.1614
+        },
+        {
+          "text": "and",
+          "t0": 17.2805,
+          "t1": 17.352
+        },
+        {
+          "text": "burst",
+          "t0": 17.3639,
+          "t1": 17.6617
+        },
+        {
+          "text": "into",
+          "t0": 17.6736,
+          "t1": 17.8285
+        },
+        {
+          "text": "smoke",
+          "t0": 17.8404,
+          "t1": 18.2455
+        }
+      ]
+    }
+  ]
+}

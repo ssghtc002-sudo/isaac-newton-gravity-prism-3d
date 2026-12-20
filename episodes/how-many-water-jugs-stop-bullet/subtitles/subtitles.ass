@@ -1,0 +1,36 @@
+[Script Info]
+Title: how-many-water-jugs-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,395,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.58,Default,,0,0,0,,A slow 9mm
+Dialogue: 0,0:00:01.58,0:00:02.53,Default,,0,0,0,,and a rifle bullet
+Dialogue: 0,0:00:02.53,0:00:04.11,Default,,0,0,0,,almost three times faster
+Dialogue: 0,0:00:04.11,0:00:05.52,Default,,0,0,0,,fire into two rows
+Dialogue: 0,0:00:05.52,0:00:06.34,Default,,0,0,0,,of water jugs
+Dialogue: 0,0:00:06.51,0:00:07.10,Default,,0,0,0,,You'd expect
+Dialogue: 0,0:00:07.10,0:00:08.44,Default,,0,0,0,,the faster rifle bullet
+Dialogue: 0,0:00:08.44,0:00:09.33,Default,,0,0,0,,to go way deeper
+Dialogue: 0,0:00:09.73,0:00:10.15,Default,,0,0,0,,It doesn't
+Dialogue: 0,0:00:10.43,0:00:12.10,Default,,0,0,0,,Water is 800 times
+Dialogue: 0,0:00:12.10,0:00:13.08,Default,,0,0,0,,denser than air
+Dialogue: 0,0:00:13.08,0:00:13.96,Default,,0,0,0,,so the faster
+Dialogue: 0,0:00:13.96,0:00:14.88,Default,,0,0,0,,a bullet hits it
+Dialogue: 0,0:00:14.88,0:00:15.33,Default,,0,0,0,,the harder
+Dialogue: 0,0:00:15.33,0:00:16.39,Default,,0,0,0,,the water pushes back
+Dialogue: 0,0:00:16.57,0:00:17.42,Default,,0,0,0,,The rifle round
+Dialogue: 0,0:00:17.42,0:00:18.29,Default,,0,0,0,,shatters inside
+Dialogue: 0,0:00:18.29,0:00:19.28,Default,,0,0,0,,the first few jugs
+Dialogue: 0,0:00:19.45,0:00:20.90,Default,,0,0,0,,while the slower 9mm
+Dialogue: 0,0:00:20.90,0:00:21.81,Default,,0,0,0,,stays intact
+Dialogue: 0,0:00:21.81,0:00:22.36,Default,,0,0,0,,and punches
+Dialogue: 0,0:00:22.36,0:00:23.16,Default,,0,0,0,,straight through more

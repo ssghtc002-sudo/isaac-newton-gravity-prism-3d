@@ -1,0 +1,34 @@
+[Script Info]
+Title: can-knights-armor-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:01.29,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.29,0:00:02.10,Default,,0,0,0,,fires straight
+Dialogue: 0,0:00:02.10,0:00:02.68,Default,,0,0,0,,at a medieval
+Dialogue: 0,0:00:02.68,0:00:03.50,Default,,0,0,0,,steel breastplate
+Dialogue: 0,0:00:03.69,0:00:04.42,Default,,0,0,0,,The curved chest
+Dialogue: 0,0:00:04.42,0:00:05.30,Default,,0,0,0,,plate is forged
+Dialogue: 0,0:00:05.30,0:00:06.30,Default,,0,0,0,,thick enough to flatten
+Dialogue: 0,0:00:06.30,0:00:07.02,Default,,0,0,0,,the soft lead
+Dialogue: 0,0:00:07.02,0:00:07.79,Default,,0,0,0,,tip and spread
+Dialogue: 0,0:00:07.79,0:00:08.81,Default,,0,0,0,,the shock sideways
+Dialogue: 0,0:00:09.01,0:00:09.79,Default,,0,0,0,,The bullet never
+Dialogue: 0,0:00:09.79,0:00:10.49,Default,,0,0,0,,punches through
+Dialogue: 0,0:00:10.49,0:00:11.24,Default,,0,0,0,,it only leaves
+Dialogue: 0,0:00:11.24,0:00:11.83,Default,,0,0,0,,a deep dent
+Dialogue: 0,0:00:12.05,0:00:12.74,Default,,0,0,0,,You'd think the knight
+Dialogue: 0,0:00:12.74,0:00:13.62,Default,,0,0,0,,walks away fine
+Dialogue: 0,0:00:14.03,0:00:14.51,Default,,0,0,0,,He doesn't
+Dialogue: 0,0:00:14.73,0:00:15.67,Default,,0,0,0,,That impact still
+Dialogue: 0,0:00:15.67,0:00:16.80,Default,,0,0,0,,slams into his ribs
+Dialogue: 0,0:00:16.80,0:00:17.64,Default,,0,0,0,,like a sledgehammer

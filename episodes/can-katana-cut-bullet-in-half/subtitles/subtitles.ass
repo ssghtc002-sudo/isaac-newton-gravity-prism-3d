@@ -1,0 +1,35 @@
+[Script Info]
+Title: can-katana-cut-bullet-in-half
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,50,50,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.31,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.31,0:00:02.11,Default,,0,0,0,,flies straight
+Dialogue: 0,0:00:02.11,0:00:03.16,Default,,0,0,0,,toward the razor edge
+Dialogue: 0,0:00:03.16,0:00:03.76,Default,,0,0,0,,of a katana.
+Dialogue: 0,0:00:03.97,0:00:04.37,Default,,0,0,0,,It looks
+Dialogue: 0,0:00:04.37,0:00:04.97,Default,,0,0,0,,like the bullet
+Dialogue: 0,0:00:04.97,0:00:05.55,Default,,0,0,0,,should snap
+Dialogue: 0,0:00:05.55,0:00:06.23,Default,,0,0,0,,the thin blade
+Dialogue: 0,0:00:06.23,0:00:07.08,Default,,0,0,0,,clean in two.
+Dialogue: 0,0:00:07.31,0:00:07.84,Default,,0,0,0,,Instead,
+Dialogue: 0,0:00:07.84,0:00:08.90,Default,,0,0,0,,the opposite happens.
+Dialogue: 0,0:00:09.15,0:00:09.67,Default,,0,0,0,,The bullet
+Dialogue: 0,0:00:09.67,0:00:10.46,Default,,0,0,0,,is soft lead,
+Dialogue: 0,0:00:10.56,0:00:11.62,Default,,0,0,0,,while the katana's edge
+Dialogue: 0,0:00:11.62,0:00:12.92,Default,,0,0,0,,is hardened folded steel.
+Dialogue: 0,0:00:13.33,0:00:14.26,Default,,0,0,0,,The blade slices
+Dialogue: 0,0:00:14.26,0:00:15.45,Default,,0,0,0,,straight down the center,
+Dialogue: 0,0:00:15.45,0:00:16.27,Default,,0,0,0,,splitting the bullet
+Dialogue: 0,0:00:16.27,0:00:17.47,Default,,0,0,0,,cleanly into two halves
+Dialogue: 0,0:00:17.47,0:00:18.43,Default,,0,0,0,,that fly past
+Dialogue: 0,0:00:18.43,0:00:19.37,Default,,0,0,0,,on both sides.

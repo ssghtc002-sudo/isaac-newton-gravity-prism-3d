@@ -1,0 +1,34 @@
+[Script Info]
+Title: can-chainmail-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.27,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.27,0:00:02.30,Default,,0,0,0,,slams into steel
+Dialogue: 0,0:00:02.30,0:00:02.92,Default,,0,0,0,,chainmail
+Dialogue: 0,0:00:03.19,0:00:04.08,Default,,0,0,0,,Thousands of locked
+Dialogue: 0,0:00:04.08,0:00:04.77,Default,,0,0,0,,rings can stop
+Dialogue: 0,0:00:04.77,0:00:05.48,Default,,0,0,0,,a sharp blade
+Dialogue: 0,0:00:05.79,0:00:06.69,Default,,0,0,0,,Against a blade
+Dialogue: 0,0:00:06.69,0:00:07.31,Default,,0,0,0,,the rings spread
+Dialogue: 0,0:00:07.31,0:00:07.73,Default,,0,0,0,,the force
+Dialogue: 0,0:00:07.73,0:00:08.46,Default,,0,0,0,,across the whole
+Dialogue: 0,0:00:08.46,0:00:08.77,Default,,0,0,0,,shirt
+Dialogue: 0,0:00:09.09,0:00:10.00,Default,,0,0,0,,Against a bullet
+Dialogue: 0,0:00:10.00,0:00:10.55,Default,,0,0,0,,all the force
+Dialogue: 0,0:00:10.55,0:00:11.20,Default,,0,0,0,,hits just two
+Dialogue: 0,0:00:11.20,0:00:11.90,Default,,0,0,0,,tiny rings
+Dialogue: 0,0:00:12.35,0:00:13.24,Default,,0,0,0,,The rivets snap
+Dialogue: 0,0:00:13.36,0:00:14.05,Default,,0,0,0,,the rings split
+Dialogue: 0,0:00:14.05,0:00:15.02,Default,,0,0,0,,open and the bullet
+Dialogue: 0,0:00:15.02,0:00:15.68,Default,,0,0,0,,slips straight
+Dialogue: 0,0:00:15.68,0:00:15.97,Default,,0,0,0,,through

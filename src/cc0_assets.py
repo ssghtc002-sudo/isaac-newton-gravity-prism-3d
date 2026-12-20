@@ -542,7 +542,8 @@ def fetch_ambientcg_pbr(
             )
         if chosen is None:
             raise RuntimeError(f"No zip downloads available for AmbientCG {asset_id!r}")
-        zip_path = out_dir / chosen.get("fileName", f"{asset_id}.zip")
+        zip_name = chosen.get("fileName", f"{asset_id}.zip")
+        zip_path = out_dir / f"{Path(zip_name).stem}_{os.getpid()}.zip"
         _download_cached(chosen["downloadLink"], zip_path)
         with zipfile.ZipFile(zip_path, "r") as zf:
             zf.extractall(out_dir)

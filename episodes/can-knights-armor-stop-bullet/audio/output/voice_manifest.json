@@ -1,0 +1,364 @@
+{
+  "episode": "can-knights-armor-stop-bullet",
+  "audio_version": "v1_knights_armor_19s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 19.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1a_hook_fires",
+      "text": "A 9mm bullet fires straight at a medieval steel breastplate.",
+      "t0": 0.06,
+      "t1": 3.5303,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.072,
+          "t1": 0.2163
+        },
+        {
+          "text": "9mm",
+          "t0": 0.2283,
+          "t1": 0.9496
+        },
+        {
+          "text": "bullet",
+          "t0": 0.9616,
+          "t1": 1.2742
+        },
+        {
+          "text": "fires",
+          "t0": 1.2862,
+          "t1": 1.683
+        },
+        {
+          "text": "straight",
+          "t0": 1.695,
+          "t1": 2.0677
+        },
+        {
+          "text": "at",
+          "t0": 2.1037,
+          "t1": 2.1999
+        },
+        {
+          "text": "a",
+          "t0": 2.2119,
+          "t1": 2.2519
+        },
+        {
+          "text": "medieval",
+          "t0": 2.26,
+          "t1": 2.6688
+        },
+        {
+          "text": "steel",
+          "t0": 2.6808,
+          "t1": 2.9813
+        },
+        {
+          "text": "breastplate",
+          "t0": 2.9934,
+          "t1": 3.4983
+        }
+      ]
+    },
+    {
+      "id": "b1b_curved_flatten",
+      "text": "The curved chest plate is forged thick enough to flatten the soft lead tip and spread the shock sideways.",
+      "t0": 3.68,
+      "t1": 8.8429,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 3.692,
+          "t1": 3.8504
+        },
+        {
+          "text": "curved",
+          "t0": 3.8626,
+          "t1": 4.1064
+        },
+        {
+          "text": "chest",
+          "t0": 4.1186,
+          "t1": 4.4111
+        },
+        {
+          "text": "plate",
+          "t0": 4.4233,
+          "t1": 4.7036
+        },
+        {
+          "text": "is",
+          "t0": 4.7158,
+          "t1": 4.8864
+        },
+        {
+          "text": "forged",
+          "t0": 4.8986,
+          "t1": 5.2886
+        },
+        {
+          "text": "thick",
+          "t0": 5.3008,
+          "t1": 5.4714
+        },
+        {
+          "text": "enough",
+          "t0": 5.4836,
+          "t1": 5.7518
+        },
+        {
+          "text": "to",
+          "t0": 5.764,
+          "t1": 5.8736
+        },
+        {
+          "text": "flatten",
+          "t0": 5.8858,
+          "t1": 6.288
+        },
+        {
+          "text": "the",
+          "t0": 6.3002,
+          "t1": 6.3855
+        },
+        {
+          "text": "soft",
+          "t0": 6.3977,
+          "t1": 6.7756
+        },
+        {
+          "text": "lead",
+          "t0": 6.7877,
+          "t1": 7.0071
+        },
+        {
+          "text": "tip",
+          "t0": 7.0193,
+          "t1": 7.3362
+        },
+        {
+          "text": "and",
+          "t0": 7.3606,
+          "t1": 7.4703
+        },
+        {
+          "text": "spread",
+          "t0": 7.4825,
+          "t1": 7.775
+        },
+        {
+          "text": "the",
+          "t0": 7.7872,
+          "t1": 7.8481
+        },
+        {
+          "text": "shock",
+          "t0": 7.8603,
+          "t1": 8.1284
+        },
+        {
+          "text": "sideways",
+          "t0": 8.1406,
+          "t1": 8.8109
+        }
+      ]
+    },
+    {
+      "id": "b1c_deep_dent",
+      "text": "The bullet never punches through\u2014it only leaves a deep dent.",
+      "t0": 9.0,
+      "t1": 11.8649,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 9.012,
+          "t1": 9.1667
+        },
+        {
+          "text": "bullet",
+          "t0": 9.1786,
+          "t1": 9.5119
+        },
+        {
+          "text": "never",
+          "t0": 9.5238,
+          "t1": 9.7738
+        },
+        {
+          "text": "punches",
+          "t0": 9.7857,
+          "t1": 10.1784
+        },
+        {
+          "text": "through",
+          "t0": 10.1903,
+          "t1": 10.4522
+        },
+        {
+          "text": "it",
+          "t0": 10.4879,
+          "t1": 10.6664
+        },
+        {
+          "text": "only",
+          "t0": 10.6902,
+          "t1": 10.9402
+        },
+        {
+          "text": "leaves",
+          "t0": 10.9521,
+          "t1": 11.2259
+        },
+        {
+          "text": "a",
+          "t0": 11.2378,
+          "t1": 11.3092
+        },
+        {
+          "text": "deep",
+          "t0": 11.3211,
+          "t1": 11.5472
+        },
+        {
+          "text": "dent",
+          "t0": 11.5591,
+          "t1": 11.8329
+        }
+      ]
+    },
+    {
+      "id": "b2a_walks_away",
+      "text": "You'd think the knight walks away fine.",
+      "t0": 12.04,
+      "t1": 13.6514,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You'd",
+          "t0": 12.052,
+          "t1": 12.2641
+        },
+        {
+          "text": "think",
+          "t0": 12.2759,
+          "t1": 12.4409
+        },
+        {
+          "text": "the",
+          "t0": 12.4527,
+          "t1": 12.5116
+        },
+        {
+          "text": "knight",
+          "t0": 12.5234,
+          "t1": 12.7237
+        },
+        {
+          "text": "walks",
+          "t0": 12.7355,
+          "t1": 12.9948
+        },
+        {
+          "text": "away",
+          "t0": 13.0066,
+          "t1": 13.1951
+        },
+        {
+          "text": "fine",
+          "t0": 13.2069,
+          "t1": 13.6194
+        }
+      ]
+    },
+    {
+      "id": "b2b_he_doesnt",
+      "text": "He doesn't.",
+      "t0": 14.02,
+      "t1": 14.5455,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "He",
+          "t0": 14.032,
+          "t1": 14.1892
+        },
+        {
+          "text": "doesn't",
+          "t0": 14.1991,
+          "t1": 14.5135
+        }
+      ]
+    },
+    {
+      "id": "b3_sledgehammer",
+      "text": "That impact still slams into his ribs like a sledgehammer.",
+      "t0": 14.72,
+      "t1": 17.6769,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 14.732,
+          "t1": 14.9607
+        },
+        {
+          "text": "impact",
+          "t0": 14.9727,
+          "t1": 15.3699
+        },
+        {
+          "text": "still",
+          "t0": 15.382,
+          "t1": 15.6588
+        },
+        {
+          "text": "slams",
+          "t0": 15.6709,
+          "t1": 16.1042
+        },
+        {
+          "text": "into",
+          "t0": 16.1162,
+          "t1": 16.3209
+        },
+        {
+          "text": "his",
+          "t0": 16.3329,
+          "t1": 16.4894
+        },
+        {
+          "text": "ribs",
+          "t0": 16.5014,
+          "t1": 16.7903
+        },
+        {
+          "text": "like",
+          "t0": 16.8023,
+          "t1": 16.9468
+        },
+        {
+          "text": "a",
+          "t0": 16.9588,
+          "t1": 17.0069
+        },
+        {
+          "text": "sledgehammer",
+          "t0": 17.019,
+          "t1": 17.6449
+        }
+      ]
+    }
+  ]
+}

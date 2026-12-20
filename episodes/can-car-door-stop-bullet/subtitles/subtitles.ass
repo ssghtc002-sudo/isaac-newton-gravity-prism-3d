@@ -1,0 +1,33 @@
+[Script Info]
+Title: can-car-door-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.23,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.23,0:00:02.04,Default,,0,0,0,,hits a car door.
+Dialogue: 0,0:00:02.23,0:00:03.04,Default,,0,0,0,,Most people think
+Dialogue: 0,0:00:03.04,0:00:03.70,Default,,0,0,0,,the steel door
+Dialogue: 0,0:00:03.70,0:00:04.21,Default,,0,0,0,,will stop it.
+Dialogue: 0,0:00:04.56,0:00:05.03,Default,,0,0,0,,It won't.
+Dialogue: 0,0:00:05.26,0:00:06.46,Default,,0,0,0,,Inside, a car door
+Dialogue: 0,0:00:06.46,0:00:07.81,Default,,0,0,0,,is mostly empty air,
+Dialogue: 0,0:00:07.81,0:00:08.89,Default,,0,0,0,,just two thin sheets
+Dialogue: 0,0:00:08.89,0:00:09.50,Default,,0,0,0,,of metal
+Dialogue: 0,0:00:09.50,0:00:10.34,Default,,0,0,0,,and a window motor.
+Dialogue: 0,0:00:10.56,0:00:11.41,Default,,0,0,0,,The bullet punches
+Dialogue: 0,0:00:11.41,0:00:11.92,Default,,0,0,0,,straight through
+Dialogue: 0,0:00:11.92,0:00:12.70,Default,,0,0,0,,both sides.
+Dialogue: 0,0:00:13.31,0:00:14.15,Default,,0,0,0,,Only one part
+Dialogue: 0,0:00:14.15,0:00:14.53,Default,,0,0,0,,of a car
+Dialogue: 0,0:00:14.53,0:00:15.34,Default,,0,0,0,,stops bullets:
+Dialogue: 0,0:00:15.34,0:00:15.90,Default,,0,0,0,,the solid
+Dialogue: 0,0:00:15.90,0:00:16.47,Default,,0,0,0,,engine block.

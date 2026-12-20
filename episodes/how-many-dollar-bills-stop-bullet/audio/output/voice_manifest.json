@@ -1,0 +1,369 @@
+{
+  "episode": "how-many-dollar-bills-stop-bullet",
+  "audio_version": "v1_dollars_bullet_25s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 25.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_hook",
+      "text": "A 9mm bullet slams straight into a stack of one-dollar bills.",
+      "t0": 0.06,
+      "t1": 3.8933,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.072,
+          "t1": 0.2052
+        },
+        {
+          "text": "9mm",
+          "t0": 0.2173,
+          "t1": 0.9437
+        },
+        {
+          "text": "bullet",
+          "t0": 0.9558,
+          "t1": 1.2826
+        },
+        {
+          "text": "slams",
+          "t0": 1.2948,
+          "t1": 1.7064
+        },
+        {
+          "text": "straight",
+          "t0": 1.7185,
+          "t1": 2.0575
+        },
+        {
+          "text": "into",
+          "t0": 2.0696,
+          "t1": 2.3359
+        },
+        {
+          "text": "a",
+          "t0": 2.348,
+          "t1": 2.3964
+        },
+        {
+          "text": "stack",
+          "t0": 2.4086,
+          "t1": 2.8202
+        },
+        {
+          "text": "of",
+          "t0": 2.917,
+          "t1": 3.0018
+        },
+        {
+          "text": "one-dollar",
+          "t0": 3.0139,
+          "t1": 3.4739
+        },
+        {
+          "text": "bills",
+          "t0": 3.486,
+          "t1": 3.8613
+        }
+      ]
+    },
+    {
+      "id": "b2_cotton",
+      "text": "Dollar bills aren't paper\u2014they're 75% cotton and 25% linen, just like fabric.",
+      "t0": 4.36,
+      "t1": 10.1493,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Dollar",
+          "t0": 4.372,
+          "t1": 4.7518
+        },
+        {
+          "text": "bills",
+          "t0": 4.764,
+          "t1": 5.0948
+        },
+        {
+          "text": "aren't",
+          "t0": 5.107,
+          "t1": 5.3888
+        },
+        {
+          "text": "paper",
+          "t0": 5.401,
+          "t1": 5.8543
+        },
+        {
+          "text": "they're",
+          "t0": 5.9033,
+          "t1": 6.0503
+        },
+        {
+          "text": "75%",
+          "t0": 6.0625,
+          "t1": 7.2263
+        },
+        {
+          "text": "cotton",
+          "t0": 7.2385,
+          "t1": 7.704
+        },
+        {
+          "text": "and",
+          "t0": 7.7163,
+          "t1": 7.8143
+        },
+        {
+          "text": "25%",
+          "t0": 7.8266,
+          "t1": 8.8556
+        },
+        {
+          "text": "linen",
+          "t0": 8.8678,
+          "t1": 9.1863
+        },
+        {
+          "text": "just",
+          "t0": 9.2966,
+          "t1": 9.5293
+        },
+        {
+          "text": "like",
+          "t0": 9.5416,
+          "t1": 9.6886
+        },
+        {
+          "text": "fabric",
+          "t0": 9.7008,
+          "t1": 10.1173
+        }
+      ]
+    },
+    {
+      "id": "b2_fibers",
+      "text": "Every single bill wraps tough fibers around the nose, draining energy as the bullet mushrooms wider.",
+      "t0": 10.5,
+      "t1": 15.914,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Every",
+          "t0": 10.512,
+          "t1": 10.8423
+        },
+        {
+          "text": "single",
+          "t0": 10.8545,
+          "t1": 11.2092
+        },
+        {
+          "text": "bill",
+          "t0": 11.2215,
+          "t1": 11.4784
+        },
+        {
+          "text": "wraps",
+          "t0": 11.4906,
+          "t1": 11.8086
+        },
+        {
+          "text": "tough",
+          "t0": 11.8209,
+          "t1": 12.0533
+        },
+        {
+          "text": "fibers",
+          "t0": 12.0655,
+          "t1": 12.5181
+        },
+        {
+          "text": "around",
+          "t0": 12.5303,
+          "t1": 12.8606
+        },
+        {
+          "text": "the",
+          "t0": 12.8728,
+          "t1": 12.934
+        },
+        {
+          "text": "nose",
+          "t0": 12.9462,
+          "t1": 13.3377
+        },
+        {
+          "text": "draining",
+          "t0": 13.4111,
+          "t1": 13.8392
+        },
+        {
+          "text": "energy",
+          "t0": 13.8514,
+          "t1": 14.304
+        },
+        {
+          "text": "as",
+          "t0": 14.3162,
+          "t1": 14.4753
+        },
+        {
+          "text": "the",
+          "t0": 14.4875,
+          "t1": 14.5854
+        },
+        {
+          "text": "bullet",
+          "t0": 14.5976,
+          "t1": 14.9768
+        },
+        {
+          "text": "mushrooms",
+          "t0": 14.989,
+          "t1": 15.4783
+        },
+        {
+          "text": "wider",
+          "t0": 15.4905,
+          "t1": 15.882
+        }
+      ]
+    },
+    {
+      "id": "b3_confetti",
+      "text": "The front bills explode into confetti, then the stack grabs it tighter and tighter until it finally stops\u2014",
+      "t0": 16.22,
+      "t1": 21.8184,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 16.232,
+          "t1": 16.3795
+        },
+        {
+          "text": "front",
+          "t0": 16.3918,
+          "t1": 16.6621
+        },
+        {
+          "text": "bills",
+          "t0": 16.6744,
+          "t1": 16.957
+        },
+        {
+          "text": "explode",
+          "t0": 16.9693,
+          "t1": 17.4608
+        },
+        {
+          "text": "into",
+          "t0": 17.4731,
+          "t1": 17.7189
+        },
+        {
+          "text": "confetti",
+          "t0": 17.7312,
+          "t1": 18.2104
+        },
+        {
+          "text": "then",
+          "t0": 18.2842,
+          "t1": 18.4194
+        },
+        {
+          "text": "the",
+          "t0": 18.4316,
+          "t1": 18.5177
+        },
+        {
+          "text": "stack",
+          "t0": 18.5299,
+          "t1": 18.874
+        },
+        {
+          "text": "grabs",
+          "t0": 18.8863,
+          "t1": 19.2427
+        },
+        {
+          "text": "it",
+          "t0": 19.255,
+          "t1": 19.3656
+        },
+        {
+          "text": "tighter",
+          "t0": 19.3779,
+          "t1": 19.894
+        },
+        {
+          "text": "and",
+          "t0": 19.9063,
+          "t1": 20.0046
+        },
+        {
+          "text": "tighter",
+          "t0": 20.0169,
+          "t1": 20.4838
+        },
+        {
+          "text": "until",
+          "t0": 20.4961,
+          "t1": 20.8033
+        },
+        {
+          "text": "it",
+          "t0": 20.8156,
+          "t1": 20.9139
+        },
+        {
+          "text": "finally",
+          "t0": 20.9262,
+          "t1": 21.3194
+        },
+        {
+          "text": "stops",
+          "t0": 21.3317,
+          "t1": 21.7864
+        }
+      ]
+    },
+    {
+      "id": "b3_600",
+      "text": "around 600 bills deep.",
+      "t0": 22.24,
+      "t1": 23.9006,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "around",
+          "t0": 22.252,
+          "t1": 22.6591
+        },
+        {
+          "text": "600",
+          "t0": 22.6707,
+          "t1": 23.2871
+        },
+        {
+          "text": "bills",
+          "t0": 23.2987,
+          "t1": 23.5779
+        },
+        {
+          "text": "deep",
+          "t0": 23.5895,
+          "t1": 23.8686
+        }
+      ]
+    }
+  ]
+}

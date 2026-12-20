@@ -1,0 +1,344 @@
+{
+  "episode": "shoot-car-gas-tank-explode",
+  "audio_version": "v1_gastank_17p5s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 17.5,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_bullet_rip",
+      "text": "A bullet rips straight into a car's gas tank.",
+      "t0": 0.08,
+      "t1": 2.4098,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2706
+        },
+        {
+          "text": "bullet",
+          "t0": 0.2825,
+          "t1": 0.592
+        },
+        {
+          "text": "rips",
+          "t0": 0.6039,
+          "t1": 0.8182
+        },
+        {
+          "text": "straight",
+          "t0": 0.8301,
+          "t1": 1.1396
+        },
+        {
+          "text": "into",
+          "t0": 1.1516,
+          "t1": 1.3658
+        },
+        {
+          "text": "a",
+          "t0": 1.3777,
+          "t1": 1.4373
+        },
+        {
+          "text": "car's",
+          "t0": 1.4492,
+          "t1": 1.7349
+        },
+        {
+          "text": "gas",
+          "t0": 1.7468,
+          "t1": 2.0563
+        },
+        {
+          "text": "tank",
+          "t0": 2.0682,
+          "t1": 2.3778
+        }
+      ]
+    },
+    {
+      "id": "s2_expect_fireball",
+      "text": "You expect a massive fireball.",
+      "t0": 2.65,
+      "t1": 4.1066,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You",
+          "t0": 2.662,
+          "t1": 2.8241
+        },
+        {
+          "text": "expect",
+          "t0": 2.8357,
+          "t1": 3.1714
+        },
+        {
+          "text": "a",
+          "t0": 3.183,
+          "t1": 3.223
+        },
+        {
+          "text": "massive",
+          "t0": 3.2293,
+          "t1": 3.5767
+        },
+        {
+          "text": "fireball",
+          "t0": 3.5883,
+          "t1": 4.0746
+        }
+      ]
+    },
+    {
+      "id": "s3_nothing_happens",
+      "text": "Nothing happens.",
+      "t0": 4.5,
+      "t1": 5.3596,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Nothing",
+          "t0": 4.512,
+          "t1": 4.8382
+        },
+        {
+          "text": "happens",
+          "t0": 4.8491,
+          "t1": 5.3276
+        }
+      ]
+    },
+    {
+      "id": "s4_liquid_cant_burn",
+      "text": "Liquid gasoline cannot burn on its own.",
+      "t0": 5.58,
+      "t1": 7.7037,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Liquid",
+          "t0": 5.592,
+          "t1": 5.9386
+        },
+        {
+          "text": "gasoline",
+          "t0": 5.9506,
+          "t1": 6.4765
+        },
+        {
+          "text": "cannot",
+          "t0": 6.4884,
+          "t1": 6.8112
+        },
+        {
+          "text": "burn",
+          "t0": 6.8231,
+          "t1": 7.0861
+        },
+        {
+          "text": "on",
+          "t0": 7.098,
+          "t1": 7.2056
+        },
+        {
+          "text": "its",
+          "t0": 7.2175,
+          "t1": 7.3371
+        },
+        {
+          "text": "own",
+          "t0": 7.3849,
+          "t1": 7.6717
+        }
+      ]
+    },
+    {
+      "id": "s5_vapor_and_spark",
+      "text": "It needs the right mix of gas vapor and a hot spark.",
+      "t0": 7.95,
+      "t1": 10.5937,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 7.962,
+          "t1": 8.1537
+        },
+        {
+          "text": "needs",
+          "t0": 8.1657,
+          "t1": 8.3693
+        },
+        {
+          "text": "the",
+          "t0": 8.3813,
+          "t1": 8.4771
+        },
+        {
+          "text": "right",
+          "t0": 8.4891,
+          "t1": 8.6928
+        },
+        {
+          "text": "mix",
+          "t0": 8.7048,
+          "t1": 8.9084
+        },
+        {
+          "text": "of",
+          "t0": 8.9204,
+          "t1": 8.9923
+        },
+        {
+          "text": "gas",
+          "t0": 9.0043,
+          "t1": 9.3038
+        },
+        {
+          "text": "vapor",
+          "t0": 9.3158,
+          "t1": 9.759
+        },
+        {
+          "text": "and",
+          "t0": 9.771,
+          "t1": 9.8549
+        },
+        {
+          "text": "a",
+          "t0": 9.8668,
+          "t1": 9.9148
+        },
+        {
+          "text": "hot",
+          "t0": 9.9267,
+          "t1": 10.1663
+        },
+        {
+          "text": "spark",
+          "t0": 10.1783,
+          "t1": 10.5617
+        }
+      ]
+    },
+    {
+      "id": "s6_lead_no_spark",
+      "text": "A normal lead bullet makes no spark.",
+      "t0": 10.84,
+      "t1": 12.7646,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 10.852,
+          "t1": 10.9939
+        },
+        {
+          "text": "normal",
+          "t0": 11.0058,
+          "t1": 11.3606
+        },
+        {
+          "text": "lead",
+          "t0": 11.3724,
+          "t1": 11.5853
+        },
+        {
+          "text": "bullet",
+          "t0": 11.5971,
+          "t1": 11.9047
+        },
+        {
+          "text": "makes",
+          "t0": 11.9165,
+          "t1": 12.1176
+        },
+        {
+          "text": "no",
+          "t0": 12.1294,
+          "t1": 12.2832
+        },
+        {
+          "text": "spark",
+          "t0": 12.295,
+          "t1": 12.7326
+        }
+      ]
+    },
+    {
+      "id": "s7_punches_leaks",
+      "text": "It just punches a hole, and the gas quietly leaks out.",
+      "t0": 13.0,
+      "t1": 15.6399,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 13.012,
+          "t1": 13.1661
+        },
+        {
+          "text": "just",
+          "t0": 13.1779,
+          "t1": 13.3439
+        },
+        {
+          "text": "punches",
+          "t0": 13.3557,
+          "t1": 13.6639
+        },
+        {
+          "text": "a",
+          "t0": 13.6758,
+          "t1": 13.7232
+        },
+        {
+          "text": "hole",
+          "t0": 13.735,
+          "t1": 14.1499
+        },
+        {
+          "text": "and",
+          "t0": 14.221,
+          "t1": 14.2921
+        },
+        {
+          "text": "the",
+          "t0": 14.304,
+          "t1": 14.3751
+        },
+        {
+          "text": "gas",
+          "t0": 14.387,
+          "t1": 14.6596
+        },
+        {
+          "text": "quietly",
+          "t0": 14.6715,
+          "t1": 15.0982
+        },
+        {
+          "text": "leaks",
+          "t0": 15.11,
+          "t1": 15.3589
+        },
+        {
+          "text": "out",
+          "t0": 15.3708,
+          "t1": 15.6079
+        }
+      ]
+    }
+  ]
+}

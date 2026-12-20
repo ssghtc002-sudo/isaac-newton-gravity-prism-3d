@@ -259,11 +259,13 @@ def pack_code_only(code_tag: str, slugs: list[str]) -> str:
 
 
 def _upload_train_script(code_str: str, s3_key: str) -> str:
-    tmp = Path("/tmp/sm_turbo_code")
+    import os as _os
+    pid = _os.getpid()
+    tmp = Path(f"/tmp/sm_turbo_code_{pid}")
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
     (tmp / "train.py").write_text(code_str, encoding="utf-8")
-    tgz = Path("/tmp/sm_turbo_sourcedir.tar.gz")
+    tgz = Path(f"/tmp/sm_turbo_sourcedir_{pid}.tar.gz")
     with tarfile.open(tgz, "w:gz") as tf:
         tf.add(tmp / "train.py", arcname="train.py")
     boto3.client("s3", region_name=REGION).upload_file(str(tgz), BUCKET, s3_key)

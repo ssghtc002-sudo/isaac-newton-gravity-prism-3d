@@ -1,25 +1,26 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-16 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Strict `10/10` Standard) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-20 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Strict `10/10` Standard) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
 **Live 720p24 Direct HTTPS Video Portal (`HTTP/2 206`, `$0` idle):** https://kismisseo--studio-s2-videos-web.us-east.modal.run/
 
 ---
 
-## 1. Visual Progress Bars (S2-11..S2-20 Upgraded to Strict `10/10` + Voiceover-First Audio!)
+## 1. Visual Progress Bars (Season-3 Batch-1 `S3-01..S3-10`: ALL 10/10 LOCKED `10/10 APPROVED`!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
-Season-2 Real-Foley SFX Engine  [########################] 30/30 (100.0%)  64 CC0 WAVs, 0 synth violations, -14.0 LUFS!
-Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30/30 | <=350L=30/30 | VF=30/30 | AUD=30/30
+Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
+Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  ALL 10/10 LOCKED Strict 10/10 QA! (Ready for 720p24/4K60)
+Season-3 Real-Foley & 5-Gate    [########################] 10/10 (100.0%)  PY=10/10 | <=350L=10/10 | VF=10/10 | AUD=10/10 | QA=10/10
 ```
 
 ### Completed Milestones
-- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) Upgraded to Strict `10/10` FHD GPU QA (`1080×1920, 20 spp`)**: Every director note resolved — distinct sapphire-blue vs amber-gold glass layers (`S2-11`), photoreal eye/ear cutaway (`S2-12`), sunlit firing-wire pulse + tightened final line + tactical character action (`S2-13`), dynamic bronze/oak cannon + organic blast (`S2-14`), illuminated turquoise ocean + translucent bubbles (`S2-15`), sleek US Navy grey F/A-18 + high-speed steam catapult (`S2-16`) & MK-7 hydraulic arrestor bay (`S2-17`), Med-Eng EOD-9 suit + X-ray skeleton/lungs (`S2-18`), smooth non-stop M203 high-low motion (`S2-19`), and brand-new Caucasian Girl volunteer with AAA strand ponytail/bangs + Caucasian American marksman shooter + sunlit apple-on-head aar-paar pierce (`S2-20`, V21). **Awaiting user sign-off on 720p24 vs Native 4K60 render!**
-- **Global Voiceover-First Broadcast Mix (`src/studio_sfx_engine.py`)**: Upgraded `master_zackd_mix` to `-7.5..-8.0 dB` speech sidechain SFX ducking + dynamic `280–3400 Hz` speech vocal-pocket carve + automatic `+6.5 dB` VO-over-SFX SNR protection (`-14.00 / -13.99 LUFS`, `TP <= -2.67 dBFS`, `0` synth violations across all 10 episodes).
-- **Strict `10/10` Studio Standard & Fast SageMaker Warm-Pool QA Locked**: Updated `AGENTS.md` and `.agents/agents/zackd-qa-director/agent.md` to strict **`10/10`**, and added `KEEP_ALIVE`, `QA_FRAMES`, `QA_SCALE`, `QA_SKIP_SUBS` overrides to `scripts/run_qa_generic.py` (54s warm-pool turnaround).
+- **10 / 10 Season-3 "Bullet vs X" Shorts (`S3-01`..`S3-10`) LOCKED Strict `10/10 APPROVED` (0 P0, 0 P1, 0 P2)**: Built and verified via separate dedicated agents per episode (`gate-audio-reviewer` + read-only `zackd-qa-director` on Full-HD `1080×1920, 20 spp` AWS SageMaker G6 GPU renders). Zero files over `350` lines, `0` synthetic Foley violations, `-14.0 ± 0.15 LUFS`, `0.00000` climax silence, pixel-locked subtitles, in-world `GOYAL S MO` branding, and PID-safe `fetch_ambientcg_pbr` multi-worker fix in `src/cc0_assets.py`. **Awaiting user sign-off on final `720p24` vs Native `4K60` renders!**
+- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) & Batch-3 (`S2-21`..`S2-30`) Native 4K60 Verified in AWS S3** (incl. `S2-20` Crossbow V45 & `S2-29` Smoke Grenade V40).
+- **Global Voiceover-First Broadcast Mix (`src/studio_sfx_engine.py`)**: `-7.5..-8.0 dB` speech sidechain SFX ducking + dynamic `280–3400 Hz` speech vocal-pocket carve (`-14.00 / -13.99 LUFS`, `TP <= -2.67 dBFS`, `0` synth violations).
 
 ---
 
@@ -81,7 +82,24 @@ Season-2 Local 5-Gate Readiness [########################] 30/30 (100.0%)  PY=30
 
 ---
 
-## 4. Modal Production Commands
+## 4. Season-3 Batch-1 (10 "Bullet vs X" Shorts) — ALL 10/10 LOCKED `10/10 APPROVED`!
+
+| Ep | Slug | Builder Module | QA Version & Score | Render Status |
+|---|---|---|---|---|
+| **S3-01** | `how-many-dollar-bills-stop-bullet` | `build_dollars_scene` | **10/10 (V6)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-02** | `can-knights-armor-stop-bullet` | `build_armor_scene` | **10/10 (V9)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-03** | `can-katana-cut-bullet-in-half` | `build_katana_scene` | **10/10 (V7)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-04** | `two-bullets-collide-mid-air` | `build_collide_scene` | **10/10 (V5)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-05** | `how-many-water-jugs-stop-bullet` | `build_waterjugs_scene` | **10/10 (V7)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-06** | `can-car-door-stop-bullet` | `build_cardoor_scene` | **10/10 (V8)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-07** | `can-frying-pan-stop-bullet` | `build_pan_scene` | **10/10 (V5)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-08** | `can-chainmail-stop-bullet` | `build_chainmail_scene` | **10/10 (V14)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-09** | `how-many-iphones-stop-bullet` | `build_iphones_scene` | **10/10 (V4)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-10** | `shoot-car-gas-tank-explode` | `build_gastank_scene` | **10/10 (V6)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+
+---
+
+## 5. Modal Production Commands
 
 ```bash
 # Check rendered MP4s on Modal Volume

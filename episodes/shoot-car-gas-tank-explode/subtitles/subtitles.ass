@@ -1,0 +1,31 @@
+[Script Info]
+Title: shoot-car-gas-tank-explode
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.09,0:00:01.15,Default,,0,0,0,,A bullet rips straight
+Dialogue: 0,0:00:01.15,0:00:01.75,Default,,0,0,0,,into a car's
+Dialogue: 0,0:00:01.75,0:00:02.38,Default,,0,0,0,,gas tank
+Dialogue: 0,0:00:02.66,0:00:03.18,Default,,0,0,0,,You expect
+Dialogue: 0,0:00:03.18,0:00:04.07,Default,,0,0,0,,a massive fireball
+Dialogue: 0,0:00:04.51,0:00:05.33,Default,,0,0,0,,Nothing happens
+Dialogue: 0,0:00:05.59,0:00:06.82,Default,,0,0,0,,Liquid gasoline cannot
+Dialogue: 0,0:00:06.82,0:00:07.67,Default,,0,0,0,,burn on its own
+Dialogue: 0,0:00:07.96,0:00:08.70,Default,,0,0,0,,It needs the right
+Dialogue: 0,0:00:08.70,0:00:09.77,Default,,0,0,0,,mix of gas vapor
+Dialogue: 0,0:00:09.77,0:00:10.56,Default,,0,0,0,,and a hot spark
+Dialogue: 0,0:00:10.85,0:00:11.92,Default,,0,0,0,,A normal lead bullet
+Dialogue: 0,0:00:11.92,0:00:12.73,Default,,0,0,0,,makes no spark
+Dialogue: 0,0:00:13.01,0:00:13.68,Default,,0,0,0,,It just punches
+Dialogue: 0,0:00:13.68,0:00:14.22,Default,,0,0,0,,a hole
+Dialogue: 0,0:00:14.22,0:00:15.11,Default,,0,0,0,,and the gas quietly
+Dialogue: 0,0:00:15.11,0:00:15.61,Default,,0,0,0,,leaks out

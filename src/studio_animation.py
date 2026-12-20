@@ -228,9 +228,23 @@ def set_fcurve_interp(
 
 
 def keyframe_visibility(obj: Any, windows: Sequence[tuple[int, int]], total_frames: int = 1800) -> None:
-    """Key `hide_render` & `hide_viewport` with `CONSTANT` interpolation for `(f0, f1)`."""
+    """Key `hide_render` & `hide_viewport` with `CONSTANT` interpolation for `(f0, f1)` or `(f, bool)` toggles."""
     tf = max(1, int(total_frames))
-    norm = [(max(1, int(a)), min(tf, int(b))) for a, b in windows if int(a) <= int(b)]
+    if windows and all(isinstance(b, bool) for _, b in windows):
+        evs = sorted((max(1, min(tf, int(a))), bool(b)) for a, b in windows)
+        norm: list[tuple[int, int]] = []
+        vis_start: int | None = None
+        for fi, v in evs:
+            if v and vis_start is None:
+                vis_start = fi
+            elif (not v) and vis_start is not None:
+                if fi - 1 >= vis_start:
+                    norm.append((vis_start, fi - 1))
+                vis_start = None
+        if vis_start is not None:
+            norm.append((vis_start, tf))
+    else:
+        norm = [(max(1, int(a)), min(tf, int(b))) for a, b in windows if int(a) <= int(b)]
     marks: set[int] = {1, tf}
     for a, b in norm:
         marks.update(x for x in (a - 1, a, b, b + 1) if 1 <= x <= tf)

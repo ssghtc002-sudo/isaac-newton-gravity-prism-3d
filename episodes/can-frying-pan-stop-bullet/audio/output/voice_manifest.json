@@ -1,0 +1,319 @@
+{
+  "episode": "can-frying-pan-stop-bullet",
+  "audio_version": "v1_cast_iron_pan_16s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 16.4,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1a_bullet_approach",
+      "text": "A 9mm bullet flies straight at a heavy cast-iron frying pan.",
+      "t0": 0.08,
+      "t1": 3.8641,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.226
+        },
+        {
+          "text": "9mm",
+          "t0": 0.2382,
+          "t1": 0.9448
+        },
+        {
+          "text": "bullet",
+          "t0": 0.957,
+          "t1": 1.2737
+        },
+        {
+          "text": "flies",
+          "t0": 1.2859,
+          "t1": 1.7001
+        },
+        {
+          "text": "straight",
+          "t0": 1.7123,
+          "t1": 2.0656
+        },
+        {
+          "text": "at",
+          "t0": 2.09,
+          "t1": 2.1874
+        },
+        {
+          "text": "a",
+          "t0": 2.1996,
+          "t1": 2.2396
+        },
+        {
+          "text": "heavy",
+          "t0": 2.2484,
+          "t1": 2.5286
+        },
+        {
+          "text": "cast-iron",
+          "t0": 2.5407,
+          "t1": 3.1864
+        },
+        {
+          "text": "frying",
+          "t0": 3.1986,
+          "t1": 3.5154
+        },
+        {
+          "text": "pan",
+          "t0": 3.5276,
+          "t1": 3.8321
+        }
+      ]
+    },
+    {
+      "id": "s1b_thick_illusion",
+      "text": "It looks thick enough to stop anything.",
+      "t0": 4.02,
+      "t1": 5.6141,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 4.032,
+          "t1": 4.1977
+        },
+        {
+          "text": "looks",
+          "t0": 4.2095,
+          "t1": 4.387
+        },
+        {
+          "text": "thick",
+          "t0": 4.3988,
+          "t1": 4.5526
+        },
+        {
+          "text": "enough",
+          "t0": 4.5645,
+          "t1": 4.7656
+        },
+        {
+          "text": "to",
+          "t0": 4.7775,
+          "t1": 4.8603
+        },
+        {
+          "text": "stop",
+          "t0": 4.8721,
+          "t1": 5.1561
+        },
+        {
+          "text": "anything",
+          "t0": 5.168,
+          "t1": 5.5821
+        }
+      ]
+    },
+    {
+      "id": "s1c_it_isnt",
+      "text": "It isn't.",
+      "t0": 5.82,
+      "t1": 6.2801,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 5.832,
+          "t1": 5.9833
+        },
+        {
+          "text": "isn't",
+          "t0": 5.9928,
+          "t1": 6.2481
+        }
+      ]
+    },
+    {
+      "id": "s2a_hard_brittle",
+      "text": "Cast iron is hard, but it's brittle.",
+      "t0": 6.5,
+      "t1": 8.3817,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Cast",
+          "t0": 6.512,
+          "t1": 6.8983
+        },
+        {
+          "text": "iron",
+          "t0": 6.91,
+          "t1": 7.1558
+        },
+        {
+          "text": "is",
+          "t0": 7.1675,
+          "t1": 7.2962
+        },
+        {
+          "text": "hard",
+          "t0": 7.3079,
+          "t1": 7.6708
+        },
+        {
+          "text": "but",
+          "t0": 7.7293,
+          "t1": 7.8698
+        },
+        {
+          "text": "it's",
+          "t0": 7.8815,
+          "t1": 8.0102
+        },
+        {
+          "text": "brittle",
+          "t0": 8.0219,
+          "t1": 8.3497
+        }
+      ]
+    },
+    {
+      "id": "s2b_cant_bend",
+      "text": "It can't bend to absorb the hit.",
+      "t0": 8.58,
+      "t1": 9.9897,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 8.592,
+          "t1": 8.7527
+        },
+        {
+          "text": "can't",
+          "t0": 8.7642,
+          "t1": 8.9822
+        },
+        {
+          "text": "bend",
+          "t0": 8.9937,
+          "t1": 9.2117
+        },
+        {
+          "text": "to",
+          "t0": 9.2232,
+          "t1": 9.2921
+        },
+        {
+          "text": "absorb",
+          "t0": 9.3036,
+          "t1": 9.6593
+        },
+        {
+          "text": "the",
+          "t0": 9.6708,
+          "t1": 9.7282
+        },
+        {
+          "text": "hit",
+          "t0": 9.7397,
+          "t1": 9.9577
+        }
+      ]
+    },
+    {
+      "id": "s3_punch_and_spall",
+      "text": "The bullet punches a clean hole straight through and blasts sharp iron chips out the back.",
+      "t0": 10.42,
+      "t1": 15.0293,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 10.432,
+          "t1": 10.5907
+        },
+        {
+          "text": "bullet",
+          "t0": 10.6029,
+          "t1": 10.9081
+        },
+        {
+          "text": "punches",
+          "t0": 10.9203,
+          "t1": 11.3231
+        },
+        {
+          "text": "a",
+          "t0": 11.3353,
+          "t1": 11.4085
+        },
+        {
+          "text": "clean",
+          "t0": 11.4207,
+          "t1": 11.7503
+        },
+        {
+          "text": "hole",
+          "t0": 11.7625,
+          "t1": 12.0066
+        },
+        {
+          "text": "straight",
+          "t0": 12.0189,
+          "t1": 12.3484
+        },
+        {
+          "text": "through",
+          "t0": 12.3606,
+          "t1": 12.6414
+        },
+        {
+          "text": "and",
+          "t0": 12.6536,
+          "t1": 12.8977
+        },
+        {
+          "text": "blasts",
+          "t0": 12.9099,
+          "t1": 13.3616
+        },
+        {
+          "text": "sharp",
+          "t0": 13.386,
+          "t1": 13.74
+        },
+        {
+          "text": "iron",
+          "t0": 13.7522,
+          "t1": 14.1184
+        },
+        {
+          "text": "chips",
+          "t0": 14.1306,
+          "t1": 14.448
+        },
+        {
+          "text": "out",
+          "t0": 14.4602,
+          "t1": 14.5944
+        },
+        {
+          "text": "the",
+          "t0": 14.6066,
+          "t1": 14.6799
+        },
+        {
+          "text": "back",
+          "t0": 14.6921,
+          "t1": 14.9973
+        }
+      ]
+    }
+  ]
+}

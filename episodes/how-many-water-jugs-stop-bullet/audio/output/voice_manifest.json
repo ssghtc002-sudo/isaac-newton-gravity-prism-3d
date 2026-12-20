@@ -1,0 +1,419 @@
+{
+  "episode": "how-many-water-jugs-stop-bullet",
+  "audio_version": "v1_waterjugs_bullet_24p5s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.5,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "s1_fire_rows",
+      "text": "A slow 9mm and a rifle bullet almost three times faster fire into two rows of water jugs.",
+      "t0": 0.08,
+      "t1": 6.376,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2514
+        },
+        {
+          "text": "slow",
+          "t0": 0.2636,
+          "t1": 0.5456
+        },
+        {
+          "text": "9mm",
+          "t0": 0.5578,
+          "t1": 1.5508
+        },
+        {
+          "text": "and",
+          "t0": 1.5753,
+          "t1": 1.6611
+        },
+        {
+          "text": "a",
+          "t0": 1.6734,
+          "t1": 1.7359
+        },
+        {
+          "text": "rifle",
+          "t0": 1.7347,
+          "t1": 2.1147
+        },
+        {
+          "text": "bullet",
+          "t0": 2.127,
+          "t1": 2.5192
+        },
+        {
+          "text": "almost",
+          "t0": 2.5315,
+          "t1": 2.9483
+        },
+        {
+          "text": "three",
+          "t0": 2.9606,
+          "t1": 3.2915
+        },
+        {
+          "text": "times",
+          "t0": 3.3038,
+          "t1": 3.647
+        },
+        {
+          "text": "faster",
+          "t0": 3.6593,
+          "t1": 4.1006
+        },
+        {
+          "text": "fire",
+          "t0": 4.1129,
+          "t1": 4.6155
+        },
+        {
+          "text": "into",
+          "t0": 4.6277,
+          "t1": 4.8974
+        },
+        {
+          "text": "two",
+          "t0": 4.9097,
+          "t1": 5.1794
+        },
+        {
+          "text": "rows",
+          "t0": 5.1917,
+          "t1": 5.5104
+        },
+        {
+          "text": "of",
+          "t0": 5.5226,
+          "t1": 5.6085
+        },
+        {
+          "text": "water",
+          "t0": 5.6207,
+          "t1": 5.9149
+        },
+        {
+          "text": "jugs",
+          "t0": 5.9272,
+          "t1": 6.344
+        }
+      ]
+    },
+    {
+      "id": "s2_expect_deeper",
+      "text": "You'd expect the faster rifle bullet to go way deeper.",
+      "t0": 6.5,
+      "t1": 9.365,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You'd",
+          "t0": 6.512,
+          "t1": 6.729
+        },
+        {
+          "text": "expect",
+          "t0": 6.7411,
+          "t1": 7.0907
+        },
+        {
+          "text": "the",
+          "t0": 7.1027,
+          "t1": 7.1871
+        },
+        {
+          "text": "faster",
+          "t0": 7.1992,
+          "t1": 7.7416
+        },
+        {
+          "text": "rifle",
+          "t0": 7.7537,
+          "t1": 8.0913
+        },
+        {
+          "text": "bullet",
+          "t0": 8.1033,
+          "t1": 8.4288
+        },
+        {
+          "text": "to",
+          "t0": 8.4409,
+          "t1": 8.5373
+        },
+        {
+          "text": "go",
+          "t0": 8.5494,
+          "t1": 8.7543
+        },
+        {
+          "text": "way",
+          "t0": 8.7664,
+          "t1": 8.9472
+        },
+        {
+          "text": "deeper",
+          "t0": 8.9592,
+          "t1": 9.333
+        }
+      ]
+    },
+    {
+      "id": "s3_it_doesnt",
+      "text": "It doesn't.",
+      "t0": 9.72,
+      "t1": 10.1846,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 9.732,
+          "t1": 9.8658
+        },
+        {
+          "text": "doesn't",
+          "t0": 9.8754,
+          "t1": 10.1526
+        }
+      ]
+    },
+    {
+      "id": "s4_water_800x",
+      "text": "Water is 800 times denser than air, so the faster a bullet hits it, the harder the water pushes back.",
+      "t0": 10.42,
+      "t1": 16.4209,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Water",
+          "t0": 10.432,
+          "t1": 10.8619
+        },
+        {
+          "text": "is",
+          "t0": 10.8742,
+          "t1": 11.0952
+        },
+        {
+          "text": "800",
+          "t0": 11.1567,
+          "t1": 11.7216
+        },
+        {
+          "text": "times",
+          "t0": 11.7339,
+          "t1": 12.0901
+        },
+        {
+          "text": "denser",
+          "t0": 12.1024,
+          "t1": 12.4954
+        },
+        {
+          "text": "than",
+          "t0": 12.5077,
+          "t1": 12.7165
+        },
+        {
+          "text": "air",
+          "t0": 12.7288,
+          "t1": 13.0113
+        },
+        {
+          "text": "so",
+          "t0": 13.085,
+          "t1": 13.2815
+        },
+        {
+          "text": "the",
+          "t0": 13.2938,
+          "t1": 13.3797
+        },
+        {
+          "text": "faster",
+          "t0": 13.392,
+          "t1": 13.9447
+        },
+        {
+          "text": "a",
+          "t0": 13.957,
+          "t1": 14.0166
+        },
+        {
+          "text": "bullet",
+          "t0": 14.0184,
+          "t1": 14.3746
+        },
+        {
+          "text": "hits",
+          "t0": 14.3869,
+          "t1": 14.6694
+        },
+        {
+          "text": "it",
+          "t0": 14.6817,
+          "t1": 14.8413
+        },
+        {
+          "text": "the",
+          "t0": 14.8782,
+          "t1": 14.9764
+        },
+        {
+          "text": "harder",
+          "t0": 14.9887,
+          "t1": 15.3203
+        },
+        {
+          "text": "the",
+          "t0": 15.3326,
+          "t1": 15.4186
+        },
+        {
+          "text": "water",
+          "t0": 15.4309,
+          "t1": 15.7625
+        },
+        {
+          "text": "pushes",
+          "t0": 15.7748,
+          "t1": 16.0696
+        },
+        {
+          "text": "back",
+          "t0": 16.0818,
+          "t1": 16.3889
+        }
+      ]
+    },
+    {
+      "id": "s5_rifle_shatters",
+      "text": "The rifle round shatters inside the first few jugs\u2014",
+      "t0": 16.56,
+      "t1": 19.3169,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 16.572,
+          "t1": 16.7513
+        },
+        {
+          "text": "rifle",
+          "t0": 16.7632,
+          "t1": 17.1456
+        },
+        {
+          "text": "round",
+          "t0": 17.1576,
+          "t1": 17.4086
+        },
+        {
+          "text": "shatters",
+          "t0": 17.4205,
+          "t1": 17.8627
+        },
+        {
+          "text": "inside",
+          "t0": 17.8746,
+          "t1": 18.281
+        },
+        {
+          "text": "the",
+          "t0": 18.2929,
+          "t1": 18.3646
+        },
+        {
+          "text": "first",
+          "t0": 18.3766,
+          "t1": 18.6993
+        },
+        {
+          "text": "few",
+          "t0": 18.7112,
+          "t1": 18.8666
+        },
+        {
+          "text": "jugs",
+          "t0": 18.8785,
+          "t1": 19.2849
+        }
+      ]
+    },
+    {
+      "id": "s6_9mm_intact",
+      "text": "while the slower 9mm stays intact and punches straight through more.",
+      "t0": 19.44,
+      "t1": 23.1957,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "while",
+          "t0": 19.452,
+          "t1": 19.6582
+        },
+        {
+          "text": "the",
+          "t0": 19.6703,
+          "t1": 19.7431
+        },
+        {
+          "text": "slower",
+          "t0": 19.7552,
+          "t1": 20.1191
+        },
+        {
+          "text": "9mm",
+          "t0": 20.1313,
+          "t1": 20.8833
+        },
+        {
+          "text": "stays",
+          "t0": 20.8954,
+          "t1": 21.2229
+        },
+        {
+          "text": "intact",
+          "t0": 21.2351,
+          "t1": 21.793
+        },
+        {
+          "text": "and",
+          "t0": 21.8052,
+          "t1": 21.9265
+        },
+        {
+          "text": "punches",
+          "t0": 21.9386,
+          "t1": 22.3389
+        },
+        {
+          "text": "straight",
+          "t0": 22.3631,
+          "t1": 22.6785
+        },
+        {
+          "text": "through",
+          "t0": 22.6906,
+          "t1": 22.8483
+        },
+        {
+          "text": "more",
+          "t0": 22.8604,
+          "t1": 23.1637
+        }
+      ]
+    }
+  ]
+}

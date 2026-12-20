@@ -1,0 +1,334 @@
+{
+  "episode": "can-car-door-stop-bullet",
+  "audio_version": "v1_car_door_18s",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 18.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1a_hook_hit",
+      "text": "A 9mm bullet hits a car door.",
+      "t0": 0.08,
+      "t1": 2.0677,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.092,
+          "t1": 0.2216
+        },
+        {
+          "text": "9mm",
+          "t0": 0.2334,
+          "t1": 0.9048
+        },
+        {
+          "text": "bullet",
+          "t0": 0.9166,
+          "t1": 1.2229
+        },
+        {
+          "text": "hits",
+          "t0": 1.2347,
+          "t1": 1.4467
+        },
+        {
+          "text": "a",
+          "t0": 1.4585,
+          "t1": 1.5056
+        },
+        {
+          "text": "car",
+          "t0": 1.5174,
+          "t1": 1.7177
+        },
+        {
+          "text": "door",
+          "t0": 1.7295,
+          "t1": 2.0358
+        }
+      ]
+    },
+    {
+      "id": "b1b_myth_bust",
+      "text": "Most people think the steel door will stop it. It won't.",
+      "t0": 2.22,
+      "t1": 5.0584,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Most",
+          "t0": 2.232,
+          "t1": 2.5544
+        },
+        {
+          "text": "people",
+          "t0": 2.5664,
+          "t1": 2.8172
+        },
+        {
+          "text": "think",
+          "t0": 2.8291,
+          "t1": 3.0321
+        },
+        {
+          "text": "the",
+          "t0": 3.0441,
+          "t1": 3.1157
+        },
+        {
+          "text": "steel",
+          "t0": 3.1276,
+          "t1": 3.4023
+        },
+        {
+          "text": "door",
+          "t0": 3.4143,
+          "t1": 3.6889
+        },
+        {
+          "text": "will",
+          "t0": 3.7009,
+          "t1": 3.8203
+        },
+        {
+          "text": "stop",
+          "t0": 3.8322,
+          "t1": 4.083
+        },
+        {
+          "text": "it",
+          "t0": 4.0949,
+          "t1": 4.2144
+        },
+        {
+          "text": "It",
+          "t0": 4.5607,
+          "t1": 4.7279
+        },
+        {
+          "text": "won't",
+          "t0": 4.7398,
+          "t1": 5.0264
+        }
+      ]
+    },
+    {
+      "id": "b2a_hollow_inside",
+      "text": "Inside, a car door is mostly empty air, just two thin sheets of metal and a window motor.",
+      "t0": 5.25,
+      "t1": 10.3714,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 5.262,
+          "t1": 5.8356
+        },
+        {
+          "text": "a",
+          "t0": 5.9211,
+          "t1": 5.9821
+        },
+        {
+          "text": "car",
+          "t0": 5.9943,
+          "t1": 6.2018
+        },
+        {
+          "text": "door",
+          "t0": 6.214,
+          "t1": 6.4459
+        },
+        {
+          "text": "is",
+          "t0": 6.4581,
+          "t1": 6.6412
+        },
+        {
+          "text": "mostly",
+          "t0": 6.6534,
+          "t1": 7.1172
+        },
+        {
+          "text": "empty",
+          "t0": 7.1294,
+          "t1": 7.4101
+        },
+        {
+          "text": "air",
+          "t0": 7.4223,
+          "t1": 7.7519
+        },
+        {
+          "text": "just",
+          "t0": 7.8129,
+          "t1": 8.1058
+        },
+        {
+          "text": "two",
+          "t0": 8.118,
+          "t1": 8.2767
+        },
+        {
+          "text": "thin",
+          "t0": 8.2889,
+          "t1": 8.5086
+        },
+        {
+          "text": "sheets",
+          "t0": 8.5208,
+          "t1": 8.8748
+        },
+        {
+          "text": "of",
+          "t0": 8.887,
+          "t1": 8.9846
+        },
+        {
+          "text": "metal",
+          "t0": 8.9968,
+          "t1": 9.4362
+        },
+        {
+          "text": "and",
+          "t0": 9.4972,
+          "t1": 9.5949
+        },
+        {
+          "text": "a",
+          "t0": 9.6071,
+          "t1": 9.6579
+        },
+        {
+          "text": "window",
+          "t0": 9.6681,
+          "t1": 9.9488
+        },
+        {
+          "text": "motor",
+          "t0": 9.961,
+          "t1": 10.3394
+        }
+      ]
+    },
+    {
+      "id": "b2b_punch_through",
+      "text": "The bullet punches straight through both sides.",
+      "t0": 10.55,
+      "t1": 12.7335,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 10.562,
+          "t1": 10.7038
+        },
+        {
+          "text": "bullet",
+          "t0": 10.7157,
+          "t1": 11.023
+        },
+        {
+          "text": "punches",
+          "t0": 11.0348,
+          "t1": 11.4012
+        },
+        {
+          "text": "straight",
+          "t0": 11.4131,
+          "t1": 11.7558
+        },
+        {
+          "text": "through",
+          "t0": 11.7677,
+          "t1": 11.9095
+        },
+        {
+          "text": "both",
+          "t0": 11.9213,
+          "t1": 12.1814
+        },
+        {
+          "text": "sides",
+          "t0": 12.1932,
+          "t1": 12.7015
+        }
+      ]
+    },
+    {
+      "id": "b3_engine_block",
+      "text": "Only one part of a car stops bullets: the solid engine block.",
+      "t0": 13.3,
+      "t1": 16.4971,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Only",
+          "t0": 13.312,
+          "t1": 13.6261
+        },
+        {
+          "text": "one",
+          "t0": 13.6382,
+          "t1": 13.8919
+        },
+        {
+          "text": "part",
+          "t0": 13.904,
+          "t1": 14.1335
+        },
+        {
+          "text": "of",
+          "t0": 14.1456,
+          "t1": 14.206
+        },
+        {
+          "text": "a",
+          "t0": 14.2181,
+          "t1": 14.2664
+        },
+        {
+          "text": "car",
+          "t0": 14.2785,
+          "t1": 14.5201
+        },
+        {
+          "text": "stops",
+          "t0": 14.5322,
+          "t1": 14.8705
+        },
+        {
+          "text": "bullets",
+          "t0": 14.8825,
+          "t1": 15.3174
+        },
+        {
+          "text": "the",
+          "t0": 15.3416,
+          "t1": 15.4383
+        },
+        {
+          "text": "solid",
+          "t0": 15.4503,
+          "t1": 15.8853
+        },
+        {
+          "text": "engine",
+          "t0": 15.8973,
+          "t1": 16.151
+        },
+        {
+          "text": "block",
+          "t0": 16.1631,
+          "t1": 16.4651
+        }
+      ]
+    }
+  ]
+}
