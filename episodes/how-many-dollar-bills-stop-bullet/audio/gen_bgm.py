@@ -154,7 +154,7 @@ def _compose_ballistics_midi() -> bytes:
     m.cc_ramp(CEL, 11, 18.20, t_sil0 - 0.06, 78, 116, 12)
     m.cc_ramp(STR, 11, 18.20, t_sil0 - 0.06, 70, 110, 12)
 
-    # ── POST-SILENCE HEROIC PAYOFF (22.233s..24.90s): Em(add9) Resolve on "around 600 bills deep." ──
+    # ── POST-SILENCE HEROIC PAYOFF (22.233s..24.90s): Em(add9) Resolve on "at 600 dollar bills." ──
     m.note(CBS, 40, t_res, 2.55, vel=98)
     m.note(CEL, 52, t_res, 2.55, vel=94)
     m.chord(STR, (52, 59, 66, 71), t_res, 2.55, vel=88)

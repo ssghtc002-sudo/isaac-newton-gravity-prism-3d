@@ -51,7 +51,7 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (4, "until it finally stops—"),
     ),
     "b3_600": (
-        (4, "around 600 bills deep."),
+        (4, "at 600 dollar bills."),
     ),
 }
 

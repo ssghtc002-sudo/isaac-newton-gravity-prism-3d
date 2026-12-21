@@ -29,6 +29,7 @@ import dollars_materials  # noqa: E402
 import dollars_scene_audit as AUDIT  # noqa: E402
 import hero_bullet_vfx  # noqa: E402
 import hero_clamp_and_bills  # noqa: E402
+import hero_depth_caliper  # noqa: E402
 import studio_compositor  # noqa: E402
 
 
@@ -84,16 +85,17 @@ def build_scene(samples: int = 20, scale_pct: int = 100, use_8bit: bool = True) 
     mats = dollars_materials.build_materials(local_roots)
     env_info = dollars_env.build_environment(col, mats)
     clamp_bills = hero_clamp_and_bills.build_hero_clamp_and_bills(col, mats, local_roots)
+    caliper_info = hero_depth_caliper.build_depth_caliper(col, mats, local_roots)
     bullet_vfx = hero_bullet_vfx.build_hero_bullet_and_vfx(col, mats, local_roots)
     cam_obj = cinema_camera.build_cinema_camera(col)
     scene.camera = cam_obj
 
     scene.frame_set(1)
     bpy.context.view_layer.update()
-    print(f"[Build DONE] `{C.EPISODE_SLUG}` V4 assembled in {time.time() - t0:.1f}s", flush=True)
+    print(f"[Build DONE] `{C.EPISODE_SLUG}` V7 assembled in {time.time() - t0:.1f}s", flush=True)
     return {
         "scene": scene, "local_roots": local_roots, "materials": mats, "env": env_info,
-        "clamp_bills": clamp_bills, "bullet_vfx": bullet_vfx, "camera": cam_obj,
+        "clamp_bills": clamp_bills, "caliper": caliper_info, "bullet_vfx": bullet_vfx, "camera": cam_obj,
     }
 
 

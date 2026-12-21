@@ -103,10 +103,10 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
   - **4-Slot Distinct-Instance Pool (`KeepAlive=0` ALWAYS = `$0` idle)**: Account limit is **4 concurrent training instances** across distinct instance types (`ml.g5.8xlarge`, `ml.g5.4xlarge`, `ml.g6.4xlarge`, `ml.g5.2xlarge`, `ml.g6.8xlarge`, `ml.g6.16xlarge`; avoid `12xlarge` when AWS capacity is tight).
   - **Portable Production Runners (`scripts/` + `src/`)**:
     - **FHD QA (`1080×1920, 20 spp`, 2 episodes/job)**: `INST=ml.g5.8xlarge python3 scripts/run_qa_generic.py <tag> <slug1>:<rnd> <slug2>:<rnd>`
-    - **Final 720p @ 24fps (`--samples 16`)**: `python3 scripts/run_720p_generic.py <slug> <builder> <tag> ml.g5.4xlarge`
+    - **Final 720p (`--samples 16`, `FPS_OUT=30` or `24`)**: `FPS_OUT=30 python3 scripts/run_720p_generic.py <slug> <builder> <tag> ml.g6.8xlarge`
     - **Direct Native 4K @ 60fps (`2160×3840`, `scale=200%`, `12 spp`, on-instance `CRF 15 High@L5.2`)**: `python3 src/sm_turbo_4k.py <slug> <builder> <tag> ml.g6.4xlarge 12` (~7–12 s/frame on single GPU, ~2–3h/video)
     - **Presign & Verify (`HTTP 206`, 7-day URL)**: `python3 scripts/presign_s3_renders.py`
-  - **Fallbacks**: `src/colab_render_runner.py` (Colab CLI) and `src/studio_modal.py` (Modal RT-core `L40S`/`RTX-PRO-6000`).
+  - **ZERO `modal.com` HARD BAN**: NEVER use `modal.com` / `src/studio_modal.py` for QA or renders. Run **100% on AWS SageMaker GPU (`ap-southeast-2`, `KeepAlive=0`) + S3 presigned URLs only**.
 - **Delivery Law (ZERO Git Branch MP4 Bloat)**: NEVER commit MP4s, `*_stem.wav`, or `*.blend1` to Git. Deliver via verified `HTTP 206` S3 presigned URL + `UserFacing: true` `.url.json` card (or `gh release`).
 
 ---
@@ -118,7 +118,11 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 9. Mandatory 5-Gate QA, Strict `10/10` Loop & Roadmap Shipping
+## 9. Mandatory Per-Pillar `10/10` Scorecard, 5-Gate QA & Roadmap Shipping
+- **PERMANENT PER-PILLAR `10 / 10` SCORECARD LAW (USER MANDATE)**:
+  - **EVERY** stage & deliverable presented to the user MUST include an explicit **`X / 10` rating** across ALL applicable pillars: **(1) Script**, **(2) Direction**, **(3) Sound (VO + Real Foley + BGM)**, **(4) Camera & Framing**, **(5) Actions & Physics**, **(6) Expressions & Acting** (when characters appear), and **(7) Visual Look-Dev & Lighting**.
+  - **ZERO compromises**: Every single pillar MUST reach **`10 / 10`** before locking or rendering. If any pillar is `< 10/10`, explicitly call out the gap and upgrade it to `10/10` first.
+  - **Gun Shorts Permanent DNA**: Always open with the **real sculpted 3D gun firing live on Frame 1** (`trigger → hammer → slide recoil + brass eject + fireball`), rotate iconic calibers (never default to 9mm), and mount live zero-parallax measuring gauges on *"How Many X Stop a Bullet?"* episodes.
 Pass ALL 5 gates before any final render:
 1. `python3 -m compileall -q src audio` + `audit_animation_scene.py` (`0 FAIL`, all files `<= 350` lines).
 2. `verify_framing.py` (`100% PASSED`) — zero local CPU Cycles renders.
@@ -126,6 +130,6 @@ Pass ALL 5 gates before any final render:
 4. Audio & sync audit: `audit_sfx_script()` (`passed=True`, `0` synth violations), `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, exact `0.00000` climax BGM mute, **voiceover clearly `+6 dB` above SFX during speech**, waveform-locked 1–4 word subs.
 5. **Strict `10 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`)**:
    - Inspect Full-HD (`1080×1920, 20 spp`) SageMaker QA frames + subtitle burn-ins via `view_file`.
-   - Issue **`VERDICT: APPROVED` ONLY at `SCORE: 10/10` with ZERO P0, ZERO P1, ZERO P2** (crystal-clear lighting from Frame 1, distinct highlighted layers/mechanisms, relentless non-static motion, expressive character acting, clear VO-over-SFX audio). Never render final `720p24`/`4K60` below `10/10`.
+   - Issue **`VERDICT: APPROVED` ONLY at `SCORE: 10/10` with ZERO P0, ZERO P1, ZERO P2** across every pillar (Script, Direction, Sound, Camera, Actions, Expressions, Look-Dev). Never render final `720p30`/`4K60` below `10/10`.
    - On `REJECTED`: keep already-locked (`10/10`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames, and loop until **`10/10`**.
 - **Pre-Push & Continuity**: Clean `*_stem.wav` & `__pycache__`, keep `AGENTS.md < 23.5 KB`, update [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md).

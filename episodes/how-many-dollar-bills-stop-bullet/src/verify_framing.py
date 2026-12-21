@@ -122,8 +122,8 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
         if t7d < 0.10 or abs(t7x) > 0.90 or t7y < -0.46:
             failures.append(f"scale700_clip x={t7x:+.3f},y={t7y:+.3f}")
 
-    # P0 #3: At macro dive (f=740, 890) & tight 600 dead-stop (f=1340), GOYAL S MO top plate MUST be 100% out of frame (NDC Y < -1.08)!
-    if f in (740, 890, 1340):
+    # P0 #3: At macro dive (f=740, 890), GOYAL S MO top plate MUST be 100% off-bottom (NDC Y < -1.08)!
+    if f in (740, 890):
         b_top_ys = [
             QA.project_world_to_ndc((C.BRAND_POS[0] + sx, C.BRAND_POS[1], C.BRAND_POS[2] + C.BRAND_PLATE_HALF_Z), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[1]
             for sx in (-C.BRAND_PLATE_HALF_X, 0.0, C.BRAND_PLATE_HALF_X)
@@ -131,35 +131,39 @@ def _evaluate_frame(tag: str, f: int) -> dict[str, Any]:
         if max(b_top_ys) >= -1.08:
             failures.append(f"brand_half_clip_f{f} maxY={max(b_top_ys):+.3f}>=-1.08")
 
-    # Beat 2B oblique 3/4 macro dive: yaw 18-24deg, fill 38-48%, live 400/500 tick visible in lower third, ZERO top teal sliver!
+    # V8 Beat 2B orthogonal macro tracking: bullet abreast of caliper (|dx|<=0.025, |nx_slider|<=0.12), 400/500 visible, 0 top teal!
     if f in (740, 890):
-        dx, dy, dz = tgt[0] - loc[0], tgt[1] - loc[1], tgt[2] - loc[2]
-        yaw_d = math.degrees(math.atan2(abs(dx), abs(dy)))
-        pitch_d = math.degrees(math.atan2(-dz, math.hypot(dx, dy)))
-        w_vis = math.dist(loc, tgt) * SENSOR_W_MM / lens
-        fill_pct = 0.048 / w_vis * 100.0
-        if not (18.0 <= yaw_d <= 24.5) or not (7.5 <= pitch_d <= 12.5) or not (38.0 <= fill_pct <= 48.0):
-            failures.append(f"macro_dive_f{f} yaw={yaw_d:.1f} pitch={pitch_d:.1f} fill={fill_pct:.1f}%")
-        b_num = 400 if f == 740 else 500
-        tx_s, ty_s, td_s = QA.project_world_to_ndc((C.scale_mark_x(b_num), -C.CLAMP_Y_HALF - 0.0026, -0.0840), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-        if td_s < 0.10 or abs(tx_s) > 0.82 or not (-0.90 <= ty_s <= -0.55):
-            failures.append(f"scale{b_num}_invisible_f{f} x={tx_s:+.3f},y={ty_s:+.3f}")
         bx_f = C.bullet_nose_x(float(f))
+        bnx_f, bny_f, _ = QA.project_world_to_ndc((bx_f, 0.0, 0.0), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        snx_f, sny_f, snd_f = QA.project_world_to_ndc((bx_f, -C.CLAMP_Y_HALF - 0.0048, -0.0645), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if snd_f < 0.10 or abs(snx_f) > 0.12 or abs(bnx_f - snx_f) > 0.025 or not (0.05 <= bny_f <= 0.28):
+            failures.append(f"macro_ortho_f{f} bul=({bnx_f:+.3f},{bny_f:+.3f}) sld=({snx_f:+.3f},{sny_f:+.3f}) dx={abs(bnx_f - snx_f):.4f}")
+        b_num = 400 if f == 740 else 500
+        tx_s, ty_s, td_s = QA.project_world_to_ndc((C.scale_mark_x(b_num), -C.CLAMP_Y_HALF - 0.0026, -0.0825), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if td_s < 0.10 or abs(tx_s) > 0.82 or not (-0.82 <= ty_s <= -0.35):
+            failures.append(f"scale{b_num}_invisible_f{f} x={tx_s:+.3f},y={ty_s:+.3f}")
         top_f = QA.project_world_to_ndc((bx_f, -C.CLAMP_Y_HALF, C.CLAMP_Z_TOP), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[1]
         top_r = QA.project_world_to_ndc((bx_f, +C.CLAMP_Y_HALF, C.CLAMP_Z_TOP), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[1]
         if max(top_f, top_r) < 1.03:
             failures.append(f"top_teal_sliver_f{f} topMaxY={max(top_f, top_r):+.3f}<1.03")
 
-    # Tight f=1340 dead-stop: 500/600/700 steel scale cleanly at bottom & zero horizontal parallax on 600!
+    # V8 Beat 3B (f=1340): bullet in [+0.14,+0.28], 600 bottom >= -0.44 (clear above subtitle!), 0 parallax, brand clear & unclipped!
     if f == 1340:
         for b_num in (500, 600, 700):
             mx, my, md = QA.project_world_to_ndc((C.scale_mark_x(b_num), -C.CLAMP_Y_HALF - 0.0026, -0.0825), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-            if md < 0.10 or abs(mx) > 0.82 or not (-0.90 <= my <= -0.68):
-                failures.append(f"scale{b_num}_bottom_clip x={mx:+.3f},y={my:+.3f}")
+            if md < 0.10 or abs(mx) > 0.82 or not (-0.44 <= my <= -0.25):
+                failures.append(f"scale{b_num}_sub_clear_f1340 x={mx:+.3f},y={my:+.3f}")
+        s6_bot_y = QA.project_world_to_ndc((C.X_SCALE_600, -C.CLAMP_Y_HALF - 0.0026, -0.0851), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[1]
+        if s6_bot_y < -0.44:
+            failures.append(f"scale600_bottom_low_f1340 y={s6_bot_y:+.3f}<-0.44")
         s6x, _, _ = QA.project_world_to_ndc((C.X_SCALE_600, -C.CLAMP_Y_HALF - 0.0026, -0.0825), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-        nx6, _, _ = QA.project_world_to_ndc((C.bullet_nose_x(1340.0), 0.0, 0.0), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-        if abs(nx6 - s6x) > 0.02:
-            failures.append(f"parallax_600_f1340 diff={abs(nx6 - s6x):.3f}>0.02")
+        nx6, ny6, _ = QA.project_world_to_ndc((C.bullet_nose_x(1340.0), 0.0, 0.0), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if abs(nx6 - s6x) > 0.02 or not (0.14 <= ny6 <= 0.28):
+            failures.append(f"f1340_align_fail bul=({nx6:+.3f},{ny6:+.3f}) diff={abs(nx6 - s6x):.4f}")
+        b_top_1340 = QA.project_world_to_ndc((C.BRAND_POS[0] + C.BRAND_PLATE_HALF_X, C.BRAND_POS[1], C.BRAND_POS[2] + C.BRAND_PLATE_HALF_Z), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[1]
+        b_txt_rx = QA.project_world_to_ndc((0.2327, C.BRAND_POS[1], -0.1256), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)[0]
+        if b_top_1340 >= -0.68 or b_txt_rx > -1.00:
+            failures.append(f"brand_f1340_fail topY={b_top_1340:+.3f} txtRx={b_txt_rx:+.3f}")
 
     advisories: list[str] = []
     dof = QA.audit_macro_dof_sharpness(math.dist(loc, tgt), lens, fstop, max(0.0, max_d - min_d))

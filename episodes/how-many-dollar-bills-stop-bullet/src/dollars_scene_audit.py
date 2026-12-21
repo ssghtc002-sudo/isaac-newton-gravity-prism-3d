@@ -9,6 +9,7 @@ from mathutils import Vector  # type: ignore[import-not-found]
 
 import dollars_contract as C
 import hero_cutaway_bills as HCB
+import hero_depth_caliper as HCAL
 import studio_framing_qa as QA
 
 
@@ -245,6 +246,7 @@ def audit_scene_invariants(built: dict[str, Any]) -> tuple[list[str], int]:
     errs.extend(_check_v6_meshes_and_materials(built))
     errs.extend(_check_v6_weave_emission(scene, cut_bulk, uncut_plug, bow_obj))
     errs.extend(_check_f1340_optical_sharpness(scene, cam, built["local_roots"]["bullet"]))
+    errs.extend(HCAL.audit_depth_caliper(built))
 
     lead_obj = built["bullet_vfx"]["deforming"]["lead"]
     jack_obj = built["bullet_vfx"]["deforming"]["jacket"]

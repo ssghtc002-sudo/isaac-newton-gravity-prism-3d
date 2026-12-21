@@ -5,7 +5,7 @@ import math
 from typing import Any
 
 EPISODE_SLUG = "how-many-dollar-bills-stop-bullet"
-AUDIO_VERSION = "v1_dollars_bullet_25s"
+AUDIO_VERSION = "v2_dollars_bullet_25s"
 FPS, TOTAL_FRAMES, RES_X, RES_Y = 60, 1500, 1080, 1920
 DURATION_S = TOTAL_FRAMES / float(FPS)  # 25.00 s
 
@@ -73,7 +73,7 @@ EV: dict[str, int] = {
     "stack_grip": 1110,         # "then the stack grabs it tighter and tighter" (t=18.50s)
     "bgm_silence_start": 1316,  # 21.933s -> 22.233s = exact 300ms digital silence (peak=0.00000)
     "bullet_dead_stop": 1326,   # 22.100s — dead center inside 300ms silence!
-    "bgm_resume": 1334,         # 22.233s — right on "around 600 bills deep."
+    "bgm_resume": 1334,         # 22.233s — right on "at 600 dollar bills."
     "payoff_settle": 1445,
 }
 
@@ -87,8 +87,8 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
      "text": "Every single bill wraps tough fibers around the nose, draining energy as the bullet mushrooms wider."},
     {"id": "b3_confetti", "start_s": 16.22, "max_end_s": 22.02, "rate": "+0%",
      "text": "The front bills explode into confetti, then the stack grabs it tighter and tighter until it finally stops—"},
-    {"id": "b3_600", "start_s": 22.24, "max_end_s": 24.22, "rate": "+0%",
-     "text": "around 600 bills deep."},
+    {"id": "b3_600", "start_s": 22.24, "max_end_s": 24.30, "rate": "+0%",
+     "text": "at 600 dollar bills."},
 )
 
 SUBTITLE_SPEC: dict[str, Any] = {
@@ -248,21 +248,21 @@ _SHOT_KNOTS: tuple[tuple[tuple[float, tuple[float, float, float], tuple[float, f
         (259.0,  ( 0.195, -1.520, 0.096), (0.175, 0.000, -0.014), 46.5,  5.6, -0.2),
         (415.0,  ( 0.190, -1.275, 0.078), (0.176, 0.000, -0.011), 49.0,  5.6,  0.0),
         (515.0,  ( 0.210, -1.340, 0.074), (0.176, 0.000, -0.010), 47.5,  5.6,  0.2),
-        (625.0,  ( 0.045, -0.820, 0.084), (0.194, 0.000, -0.024), 86.0, 12.0,  0.2),
-        (740.0,  (-0.042, -0.780, 0.090), (0.217, 0.000, -0.033), 134.5, 20.0, 0.3),
-        (815.0,  (-0.018, -0.780, 0.094), (0.239, 0.000, -0.034), 135.5, 20.0, 0.3),
-        (890.0,  ( 0.008, -0.780, 0.098), (0.264, 0.000, -0.035), 136.5, 20.0, 0.3),
-        (965.0,  (-0.180, -1.460, 0.112), (0.168, 0.000, -0.015), 48.0,  5.0, -0.3),
-        (1020.0, (-0.270, -1.530, 0.118), (0.165, 0.000, -0.015), 47.5,  5.0, -0.4),
-        (1120.0, (-0.020, -1.420, 0.094), (0.195, 0.000, -0.016), 49.5,  5.6,  0.0),
-        (1260.0, ( 0.288, -0.740, 0.064), (0.294, 0.000,  0.002), 60.5, 48.0,  0.2),
-        (1320.0, ( 0.299, -0.580, 0.056), (0.300, 0.000,  0.004), 63.8, 82.0,  0.2),
-        (1340.0, ( 0.300, -0.575, 0.056), (0.300, 0.000,  0.004), 64.0, 84.0,  0.2),
-        (1360.0, ( 0.299, -0.582, 0.056), (0.299, 0.000,  0.004), 63.8, 82.0,  0.2),
-        (1388.0, ( 0.282, -0.860, 0.070), (0.265, 0.000, -0.004), 57.5, 32.0,  0.1),
-        (1425.0, ( 0.255, -1.240, 0.088), (0.215, 0.000, -0.014), 50.0,  5.6,  0.0),
-        (1465.0, ( 0.215, -1.480, 0.096), (0.175, 0.000, -0.015), 47.0,  5.0, -0.1),
-        (1500.0, ( 0.175, -1.520, 0.100), (0.175, 0.000, -0.015), 46.5,  5.0, -0.2),
+        (625.0,  ( 0.045, -0.820,  0.084), (0.194, 0.000, -0.024),  86.0, 12.0,  0.2),
+        (740.0,  ( 0.212, -0.770,  0.020), (0.212, 0.000, -0.0285), 121.5, 64.0,  0.1),
+        (815.0,  ( 0.234, -0.760,  0.021), (0.234, 0.000, -0.0285), 120.5, 64.0,  0.1),
+        (890.0,  ( 0.254, -0.750,  0.022), (0.254, 0.000, -0.0285), 119.5, 64.0,  0.1),
+        (965.0,  (-0.180, -1.460,  0.112), (0.168, 0.000, -0.015),  48.0,  5.0, -0.3),
+        (1020.0, (-0.270, -1.530,  0.118), (0.165, 0.000, -0.015),  47.5,  5.0, -0.4),
+        (1120.0, (-0.020, -1.420,  0.094), (0.195, 0.000, -0.016),  49.5,  5.6,  0.0),
+        (1260.0, ( 0.286, -0.660,  0.018), (0.294, 0.000, -0.036),  47.0, 48.0,  0.1),
+        (1320.0, ( 0.2995,-0.445, -0.006), (0.300, 0.000, -0.0485), 44.3, 82.0,  0.1),
+        (1340.0, ( 0.300, -0.440, -0.006), (0.300, 0.000, -0.0485), 44.5, 84.0,  0.1),
+        (1360.0, ( 0.2995,-0.445, -0.006), (0.300, 0.000, -0.0485), 44.3, 82.0,  0.1),
+        (1388.0, ( 0.282, -0.860,  0.070), (0.265, 0.000, -0.004),  57.5, 32.0,  0.1),
+        (1425.0, ( 0.255, -1.240,  0.088), (0.215, 0.000, -0.014),  50.0,  5.6,  0.0),
+        (1465.0, ( 0.215, -1.480,  0.096), (0.175, 0.000, -0.015),  47.0,  5.0, -0.1),
+        (1500.0, ( 0.175, -1.520,  0.100), (0.175, 0.000, -0.015),  46.5,  5.0, -0.2),
     ),
 )
 
@@ -307,20 +307,20 @@ def camera_pose_at(f: float) -> dict[str, Any]:
 
 
 def focus_distance_at(f: float, cam_loc: tuple[float, float, float], tgt: tuple[float, float, float]) -> float:
-    """Optical focus: biases Beat 2B (740/890) toward rail for crisp 300/400/500 & locks Beat 3B (1340) midpoint between Y_CUT & 600 rail."""
+    """Optical focus: harmonic midpoint between Y_CUT & rail during Beat 2B (740/890) and Beat 3B (1340)."""
     ff = float(f)
     d_tgt = max(0.05, math.dist(cam_loc, tgt))
     w2b = smoothstep(640.0, 700.0, ff) * (1.0 - smoothstep(910.0, 955.0, ff))
     if w2b > 0.0:
-        d_rail2 = max(0.05, math.dist(cam_loc, (tgt[0], -CLAMP_Y_HALF - 0.0026, -0.0825)))
-        d_tgt = lerp(d_tgt, lerp(d_tgt, d_rail2, 0.28), w2b)
+        d_c2 = max(0.05, math.dist(cam_loc, (tgt[0], Y_CUT, 0.0)))
+        d_r2 = max(0.05, math.dist(cam_loc, (tgt[0], -CLAMP_Y_HALF - 0.0026, -0.0825)))
+        d_tgt = lerp(d_tgt, (2.0 * d_c2 * d_r2) / (d_c2 + d_r2), w2b)
     w3b = smoothstep(1200.0, 1270.0, ff) * (1.0 - smoothstep(1360.0, 1410.0, ff))
     if w3b <= 0.0:
         return d_tgt
     d_cut = max(0.05, math.dist(cam_loc, (X_SCALE_600, Y_CUT, 0.0)))
     d_rail = max(0.05, math.dist(cam_loc, (X_SCALE_600, -CLAMP_Y_HALF - 0.0026, -0.0825)))
-    d_mid = (2.0 * d_cut * d_rail) / (d_cut + d_rail)
-    return lerp(d_tgt, d_mid, w3b)
+    return lerp(d_tgt, (2.0 * d_cut * d_rail) / (d_cut + d_rail), w3b)
 
 
 def hero_aabb_at(f: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
