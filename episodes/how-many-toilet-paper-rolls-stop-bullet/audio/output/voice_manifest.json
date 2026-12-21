@@ -1,0 +1,404 @@
+{
+  "episode": "how-many-toilet-paper-rolls-stop-bullet",
+  "audio_version": "v1_tp_rolls_deagle",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "lines": [
+    {
+      "id": "b1_hook",
+      "text": "A .50-caliber Desert Eagle fires straight into a row of toilet paper rolls.",
+      "t0": 0.06,
+      "t1": 4.5,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.072,
+          "t1": 0.2248
+        },
+        {
+          "text": "fifty-caliber",
+          "t0": 0.2366,
+          "t1": 0.93
+        },
+        {
+          "text": "Desert",
+          "t0": 0.9418,
+          "t1": 1.3297
+        },
+        {
+          "text": "Eagle",
+          "t0": 1.365,
+          "t1": 1.5765
+        },
+        {
+          "text": "fires",
+          "t0": 1.5883,
+          "t1": 2.0349
+        },
+        {
+          "text": "straight",
+          "t0": 2.0467,
+          "t1": 2.3993
+        },
+        {
+          "text": "into",
+          "t0": 2.4111,
+          "t1": 2.6932
+        },
+        {
+          "text": "a",
+          "t0": 2.7049,
+          "t1": 2.7755
+        },
+        {
+          "text": "row",
+          "t0": 2.7872,
+          "t1": 3.1163
+        },
+        {
+          "text": "of",
+          "t0": 3.1281,
+          "t1": 3.2456
+        },
+        {
+          "text": "toilet",
+          "t0": 3.2574,
+          "t1": 3.6923
+        },
+        {
+          "text": "paper",
+          "t0": 3.704,
+          "t1": 4.0331
+        },
+        {
+          "text": "rolls",
+          "t0": 4.0449,
+          "t1": 4.468
+        }
+      ]
+    },
+    {
+      "id": "b2_explode",
+      "text": "The first rolls explode into snow, while hundreds of tight paper layers drag against the spinning bullet.",
+      "t0": 4.58,
+      "t1": 9.7816,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "The",
+          "t0": 4.592,
+          "t1": 4.7339
+        },
+        {
+          "text": "first",
+          "t0": 4.7458,
+          "t1": 5.0533
+        },
+        {
+          "text": "rolls",
+          "t0": 5.0652,
+          "t1": 5.3609
+        },
+        {
+          "text": "explode",
+          "t0": 5.3727,
+          "t1": 5.8223
+        },
+        {
+          "text": "into",
+          "t0": 5.8341,
+          "t1": 6.0589
+        },
+        {
+          "text": "snow",
+          "t0": 6.0707,
+          "t1": 6.3901
+        },
+        {
+          "text": "while",
+          "t0": 6.4256,
+          "t1": 6.6148
+        },
+        {
+          "text": "hundreds",
+          "t0": 6.6267,
+          "t1": 7.088
+        },
+        {
+          "text": "of",
+          "t0": 7.0999,
+          "t1": 7.2063
+        },
+        {
+          "text": "tight",
+          "t0": 7.2181,
+          "t1": 7.5257
+        },
+        {
+          "text": "paper",
+          "t0": 7.5375,
+          "t1": 7.8806
+        },
+        {
+          "text": "layers",
+          "t0": 7.8924,
+          "t1": 8.2473
+        },
+        {
+          "text": "drag",
+          "t0": 8.2591,
+          "t1": 8.6613
+        },
+        {
+          "text": "against",
+          "t0": 8.6732,
+          "t1": 8.9807
+        },
+        {
+          "text": "the",
+          "t0": 8.9926,
+          "t1": 9.0754
+        },
+        {
+          "text": "spinning",
+          "t0": 9.0872,
+          "t1": 9.4303
+        },
+        {
+          "text": "bullet",
+          "t0": 9.4421,
+          "t1": 9.7496
+        }
+      ]
+    },
+    {
+      "id": "b3_single_ply",
+      "text": "Packed with zero gaps, dense single-ply rolls drain its speed and stop it dead at 16.",
+      "t0": 9.88,
+      "t1": 14.781,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Packed",
+          "t0": 9.892,
+          "t1": 10.2126
+        },
+        {
+          "text": "with",
+          "t0": 10.2245,
+          "t1": 10.3551
+        },
+        {
+          "text": "zero",
+          "t0": 10.367,
+          "t1": 10.7114
+        },
+        {
+          "text": "gaps",
+          "t0": 10.7233,
+          "t1": 11.1507
+        },
+        {
+          "text": "dense",
+          "t0": 11.2102,
+          "t1": 11.4476
+        },
+        {
+          "text": "single-ply",
+          "t0": 11.4596,
+          "t1": 12.0652
+        },
+        {
+          "text": "rolls",
+          "t0": 12.077,
+          "t1": 12.3977
+        },
+        {
+          "text": "drain",
+          "t0": 12.4096,
+          "t1": 12.754
+        },
+        {
+          "text": "its",
+          "t0": 12.7658,
+          "t1": 12.8846
+        },
+        {
+          "text": "speed",
+          "t0": 12.8964,
+          "t1": 13.2764
+        },
+        {
+          "text": "and",
+          "t0": 13.2883,
+          "t1": 13.4902
+        },
+        {
+          "text": "stop",
+          "t0": 13.5021,
+          "t1": 13.7515
+        },
+        {
+          "text": "it",
+          "t0": 13.7633,
+          "t1": 13.8465
+        },
+        {
+          "text": "dead",
+          "t0": 13.8584,
+          "t1": 14.0484
+        },
+        {
+          "text": "at",
+          "t0": 14.0602,
+          "t1": 14.1434
+        },
+        {
+          "text": "16",
+          "t0": 14.1552,
+          "t1": 14.749
+        }
+      ]
+    },
+    {
+      "id": "b4_two_ply",
+      "text": "Softer two-ply rolls feel thicker, but trap more air and less paper\u2014",
+      "t0": 14.9,
+      "t1": 18.8305,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Softer",
+          "t0": 14.912,
+          "t1": 15.5174
+        },
+        {
+          "text": "two-ply",
+          "t0": 15.5295,
+          "t1": 16.0017
+        },
+        {
+          "text": "rolls",
+          "t0": 16.0138,
+          "t1": 16.3407
+        },
+        {
+          "text": "feel",
+          "t0": 16.3528,
+          "t1": 16.5344
+        },
+        {
+          "text": "thicker",
+          "t0": 16.5465,
+          "t1": 17.0066
+        },
+        {
+          "text": "but",
+          "t0": 17.0308,
+          "t1": 17.164
+        },
+        {
+          "text": "trap",
+          "t0": 17.1761,
+          "t1": 17.4425
+        },
+        {
+          "text": "more",
+          "t0": 17.4546,
+          "t1": 17.7089
+        },
+        {
+          "text": "air",
+          "t0": 17.721,
+          "t1": 17.9752
+        },
+        {
+          "text": "and",
+          "t0": 17.9873,
+          "t1": 18.0842
+        },
+        {
+          "text": "less",
+          "t0": 18.0963,
+          "t1": 18.29
+        },
+        {
+          "text": "paper",
+          "t0": 18.3021,
+          "t1": 18.7985
+        }
+      ]
+    },
+    {
+      "id": "b5_punch",
+      "text": "so the bullet punches straight through until roll",
+      "t0": 18.89,
+      "t1": 21.0988,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "so",
+          "t0": 18.902,
+          "t1": 19.1311
+        },
+        {
+          "text": "the",
+          "t0": 19.1426,
+          "t1": 19.2456
+        },
+        {
+          "text": "bullet",
+          "t0": 19.2571,
+          "t1": 19.5663
+        },
+        {
+          "text": "punches",
+          "t0": 19.5778,
+          "t1": 19.9557
+        },
+        {
+          "text": "straight",
+          "t0": 19.9672,
+          "t1": 20.2764
+        },
+        {
+          "text": "through",
+          "t0": 20.2879,
+          "t1": 20.4483
+        },
+        {
+          "text": "until",
+          "t0": 20.4597,
+          "t1": 20.7575
+        },
+        {
+          "text": "roll",
+          "t0": 20.769,
+          "t1": 21.0668
+        }
+      ]
+    },
+    {
+      "id": "b6_climax_26",
+      "text": "26.",
+      "t0": 21.4,
+      "t1": 22.1557,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "26",
+          "t0": 21.412,
+          "t1": 22.1237
+        }
+      ]
+    }
+  ]
+}

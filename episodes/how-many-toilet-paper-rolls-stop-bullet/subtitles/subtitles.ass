@@ -1,0 +1,38 @@
+[Script Info]
+Title: how-many-toilet-paper-rolls-stop-bullet
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,4,2,2,60,60,390,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.07,0:00:00.94,Default,,0,0,0,,A .50-caliber
+Dialogue: 0,0:00:00.94,0:00:01.59,Default,,0,0,0,,Desert Eagle
+Dialogue: 0,0:00:01.59,0:00:02.41,Default,,0,0,0,,fires straight
+Dialogue: 0,0:00:02.41,0:00:03.13,Default,,0,0,0,,into a row
+Dialogue: 0,0:00:03.13,0:00:04.47,Default,,0,0,0,,of toilet paper rolls.
+Dialogue: 0,0:00:04.59,0:00:05.37,Default,,0,0,0,,The first rolls
+Dialogue: 0,0:00:05.37,0:00:06.43,Default,,0,0,0,,explode into snow,
+Dialogue: 0,0:00:06.43,0:00:07.10,Default,,0,0,0,,while hundreds
+Dialogue: 0,0:00:07.10,0:00:08.26,Default,,0,0,0,,of tight paper layers
+Dialogue: 0,0:00:08.26,0:00:08.99,Default,,0,0,0,,drag against
+Dialogue: 0,0:00:08.99,0:00:09.75,Default,,0,0,0,,the spinning bullet.
+Dialogue: 0,0:00:09.89,0:00:11.21,Default,,0,0,0,,Packed with zero gaps,
+Dialogue: 0,0:00:11.21,0:00:12.41,Default,,0,0,0,,dense single-ply rolls
+Dialogue: 0,0:00:12.41,0:00:13.29,Default,,0,0,0,,drain its speed
+Dialogue: 0,0:00:13.29,0:00:13.86,Default,,0,0,0,,and stop it
+Dialogue: 0,0:00:13.86,0:00:14.75,Default,,0,0,0,,dead at 16.
+Dialogue: 0,0:00:14.91,0:00:16.35,Default,,0,0,0,,Softer two-ply rolls
+Dialogue: 0,0:00:16.35,0:00:17.03,Default,,0,0,0,,feel thicker,
+Dialogue: 0,0:00:17.03,0:00:17.99,Default,,0,0,0,,but trap more air
+Dialogue: 0,0:00:17.99,0:00:18.80,Default,,0,0,0,,and less paper—
+Dialogue: 0,0:00:18.90,0:00:19.58,Default,,0,0,0,,so the bullet
+Dialogue: 0,0:00:19.58,0:00:20.46,Default,,0,0,0,,punches straight through
+Dialogue: 0,0:00:20.46,0:00:21.07,Default,,0,0,0,,until roll
+Dialogue: 0,0:00:21.41,0:00:22.12,Default,,0,0,0,,26.

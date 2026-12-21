@@ -1,0 +1,213 @@
+{
+  "episode_slug": "how-many-toilet-paper-rolls-stop-bullet",
+  "episode_id": "S3-11",
+  "episode_title": "How Many Toilet Paper Rolls Stop a .50 AE Bullet?",
+  "lighting_mode": "Mode C - Outdoor Golden-Hour Side-Sun (~25 deg azimuth, 4K PureSky EXR) on Dark Charcoal Gunmetal Ballistic Bench",
+  "render_target": "AWS SageMaker GPU (ap-southeast-2, studio-blender53-gpu:latest, 100% offline via static_assets_v1 + episode assets/)",
+  "blender_version": "5.3.0",
+  "blender_library_load_verified": true,
+  "blocked_domains_checked": true,
+  "total_episode_assets_mb": 15.38,
+  "staged_hero_models": {
+    "desert_eagle_50ae": {
+      "file": "episodes/how-many-toilet-paper-rolls-stop-bullet/assets/desert_eagle.blend",
+      "source": "blendkit",
+      "source_asset_id": "569969fd-f545-456b-8e19-ad227a0bff45",
+      "catalog_name": "Desert eagle Gold (re-finished to Brushed Stainless / Satin Steel + Matte Polymer Grip)",
+      "license": "royalty_free",
+      "size_mb": 8.71,
+      "mesh_count": 25,
+      "empty_pivots": 4,
+      "stray_cameras_or_lights": 0,
+      "vertices": 198127,
+      "faces": 196735,
+      "normalized_scale_reference": "IMI / Magnum Research Desert Eagle Mark XIX .50 AE (6-inch barrel = 273.1 mm OAL)",
+      "axes": {
+        "forward_muzzle": "+Y",
+        "up": "+Z",
+        "right_ejection_side": "+X",
+        "ground_plane": "Z = 0.0 (magazine baseplate)"
+      },
+      "bbox_min_m": [-0.0208, -0.1366, 0.0],
+      "bbox_max_m": [0.0208, 0.1366, 0.1496],
+      "bbox_size_m": [0.0416, 0.2731, 0.1496],
+      "gunsmith_coords_local_m": {
+        "muzzle_center": [0.0, 0.1366, 0.1332],
+        "ejection_port_center": [0.014, -0.0284, 0.136],
+        "slide_pivot": [0.0, -0.0046, 0.1247],
+        "slide_recoil_delta_y_m": -0.048,
+        "hammer_pivot": [0.0, -0.0964, 0.1167],
+        "hammer_cocked_rot_x_deg": -52.0,
+        "trigger_pivot": [0.0, -0.0307, 0.0946],
+        "trigger_pull_rot_x_deg": 16.0
+      },
+      "material_slots": [
+        "DE_Brushed_Stainless",
+        "DE_Barrel_Satin_Steel",
+        "DE_Polymer_Grip",
+        "DE_Blued_Controls"
+      ],
+      "rig_hierarchy": {
+        "DE_Root": [
+          "DE_Frame (57624v / 58048f)",
+          "DE_Barrel (13425v / 13409f - FIXED triangular barrel + Picatinny rail)",
+          "DE_Grip (62322v / 62320f)",
+          "DE_GasBlock (6142v / 5534f)",
+          "DE_SlideStop (32452v / 32448f)",
+          "DE_Magazine (64v + Subsurf 3)",
+          "DE_FrontSight",
+          "DE_TakedownLatch_A/B + DE_TakedownPin",
+          "DE_MagRelease_A/B + DE_MagRelease_Pin",
+          "DE_TriggerPin + DE_FramePin"
+        ],
+        "DE_Slide_Pivot": [
+          "DE_Slide (24309v / 23440f - open-top reciprocating rear-travel slide)",
+          "DE_RearSight",
+          "DE_Safety_L / DE_Safety_L_Wing / DE_Safety_L_Pin",
+          "DE_Safety_R / DE_Safety_R_Wing / DE_Safety_R_Pin"
+        ],
+        "DE_Hammer_Pivot": [
+          "DE_Hammer (362v / 359f + Subsurf 1)"
+        ],
+        "DE_Trigger_Pivot": [
+          "DE_Trigger (196v / 194f + Subsurf 1)"
+        ]
+      },
+      "offline_sagemaker_note": "Packed directly in episodes/how-many-toilet-paper-rolls-stop-bullet/assets/desert_eagle.blend (0 external images, 100% local-space Cycles shaders). Load via bpy.data.libraries.load and transform DE_Root."
+    }
+  },
+  "hero_props_audit": {
+    "toilet_paper_rolls": {
+      "catalog_search_checked": [
+        "blendkit: 'toilet paper' / 'toilet paper roll' / 'tissue roll' (all free results are 126..892-face bathroom holders/dispensers, unusable for concentric cutaway & ballistic shredding)",
+        "polyhaven: 'toilet paper' (0 models)"
+      ],
+      "build_strategy": "Precision high-res machined bmesh (>= 64 radial segments, watertight Solidify+Bevel edges) for intact rolls, spiral-ring 1-ply cutaway rolls, quilted dimpled 2-ply cutaway rolls, kraft cardboard cores (42 mm OD, 1.2 mm wall), rotating cellulose brake plug, and flying tissue confetti/ribbons — textured with real 2K AmbientCG Paper001, Paper003, Cardboard002 & Poly Haven terry_cloth PBRs.",
+      "real_dimensions_mm": {
+        "roll_height": 102.0,
+        "roll_outer_diameter_1ply": 114.0,
+        "roll_outer_diameter_2ply": 116.0,
+        "cardboard_core_od": 44.0,
+        "cardboard_core_wall": 1.2
+      }
+    },
+    "projectile_50ae_300gr_jhp": {
+      "build_strategy": "Precision machined 64-seg lathe + fluted 6-petal JHP nose cavity + rebated-rim .50 AE brass casing (32.6 mm case length, 13.8 mm base, 12.7 mm bullet OD, 22.0 mm bullet length) + radial-bloom shape key for mushrooming copper jacket + exposed lead core + rotating packed cellulose brake plug."
+    }
+  },
+  "hdri_ibl": {
+    "kloofendal_48d_partly_cloudy_puresky": {
+      "source": "polyhaven",
+      "asset_id": "kloofendal_48d_partly_cloudy_puresky",
+      "resolution": "4k",
+      "format": "exr",
+      "license": "CC0",
+      "cache_path": "/tmp/studio_cc0_cache/hdris/kloofendal_48d_partly_cloudy_puresky_4k.exr",
+      "size_mb": 75.64,
+      "in_sagemaker_static_assets_v1": true,
+      "lighting_use": "Mode C Golden-Hour Side-Sun (~25 deg azimuth raking light across white paper relief, embossing, flying tissue confetti, and brushed stainless Desert Eagle)"
+    }
+  },
+  "pbr_materials": {
+    "dark_gunmetal_bench_and_trough": {
+      "source": "ambientcg",
+      "asset_id": "Metal048B",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal048B_2K-JPG",
+      "maps": ["albedo", "roughness", "metallic", "normal", "displacement"],
+      "use": "Charcoal-tinted brushed gunmetal ballistic twin-lane trough, bench deck, rail plates, GOYAL S MO engraved rail"
+    },
+    "machined_steel_rails_and_calipers": {
+      "source": "ambientcg",
+      "asset_id": "Metal046B",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal046B_2K-JPG",
+      "maps": ["albedo", "roughness", "metallic", "normal", "displacement"],
+      "use": "Brushed chrome/stainless steel accents, Desert Eagle secondary specular detail, etched roll-counter rail & gold 16-line plate"
+    },
+    "heavy_ballistic_fixture_steel": {
+      "source": "ambientcg",
+      "asset_id": "Metal009",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Metal009_2K-JPG",
+      "maps": ["albedo", "roughness", "metallic", "normal", "displacement"],
+      "use": "Ransom-style recoil bench vise, hex bolts, trough clamping rails"
+    },
+    "tactical_polymer_grip": {
+      "source": "ambientcg",
+      "asset_id": "Plastic013A",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_acg/Plastic013A_2K-JPG",
+      "maps": ["albedo", "roughness", "normal", "displacement"],
+      "use": "VDI-30 stippled matte polymer grip pads & range chrony housings"
+    },
+    "toilet_paper_1ply_dense": {
+      "source": "ambientcg",
+      "asset_id": "Paper001",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": false,
+      "staged_offline_dir": "episodes/how-many-toilet-paper-rolls-stop-bullet/assets/pbr/Paper001_2K-JPG",
+      "maps": ["Color", "Roughness", "NormalGL", "Displacement"],
+      "use": "Dense tight-wound 1-ply white fibrous toilet paper exterior & concentric spiral ring cutaway layers"
+    },
+    "toilet_paper_2ply_quilted": {
+      "source": "ambientcg",
+      "asset_id": "Paper003",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": false,
+      "staged_offline_dir": "episodes/how-many-toilet-paper-rolls-stop-bullet/assets/pbr/Paper003_2K-JPG",
+      "maps": ["Color", "Roughness", "NormalGL", "Displacement"],
+      "use": "Fluffy creased/quilted 2-ply toilet paper rolls, embossed air-pocket cutaway & fluttering shredded snow confetti"
+    },
+    "microfiber_embossing_bump": {
+      "source": "polyhaven",
+      "asset_id": "terry_cloth",
+      "res": "2k",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/terry_cloth_2k",
+      "maps": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+      "use": "Macro soft cellulose fiber relief & quilted embossing bump layer on 2-ply rolls (paired with rough_linen)"
+    },
+    "kraft_cardboard_tubes": {
+      "source": "ambientcg",
+      "asset_id": "Cardboard002",
+      "res": "2K-JPG",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": false,
+      "staged_offline_dir": "episodes/how-many-toilet-paper-rolls-stop-bullet/assets/pbr/Cardboard002_2K-JPG",
+      "maps": ["Color", "Roughness", "NormalGL", "Displacement"],
+      "use": "Spiral-seamed warm kraft cardboard inner cores inside every toilet paper roll"
+    },
+    "range_concrete_pad": {
+      "source": "polyhaven",
+      "asset_id": "concrete_floor_worn_001",
+      "res": "2k",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/concrete_floor_worn_001_2k",
+      "maps": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+      "use": "Weathered outdoor ballistic range concrete firing pad & lane dividers (paired with Concrete034)"
+    },
+    "range_earthen_berm": {
+      "source": "polyhaven",
+      "asset_id": "dirt_floor",
+      "res": "2k",
+      "license": "CC0",
+      "in_sagemaker_static_assets_v1": true,
+      "cache_dir": "/tmp/studio_cc0_cache/textures_ph/dirt_floor_2k",
+      "maps": ["albedo", "ao", "arm", "displacement", "normal", "roughness"],
+      "use": "Sculpted 128x128 sunlit outdoor ballistic range backstop berm & gravel apron"
+    }
+  }
+}
