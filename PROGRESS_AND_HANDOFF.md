@@ -1,26 +1,27 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-20 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Strict `10/10` Standard) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-21 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Permanent Per-Pillar `10/10` Scorecard + AWS-Only GPU) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
-**Live 720p24 Direct HTTPS Video Portal (`HTTP/2 206`, `$0` idle):** https://kismisseo--studio-s2-videos-web.us-east.modal.run/
+**Cloud Renderer Policy:** **100% AWS SageMaker GPU (`ap-southeast-2`, `KeepAlive=0`) + S3 Presigned URLs ONLY** *(ZERO `modal.com` usage — permanent user mandate).*
 
 ---
 
-## 1. Visual Progress Bars (Season-3 Batch-1 `S3-01..S3-10`: ALL 10/10 LOCKED `10/10 APPROVED`!)
+## 1. Visual Progress Bars (`S3-01..S3-11`: ALL 11/11 STRICT `10/10 APPROVED` & `720p30` DELIVERED!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
-Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  ALL 10/10 LOCKED Strict 10/10 QA! (Ready for 720p24/4K60)
-Season-3 Real-Foley & 5-Gate    [########################] 10/10 (100.0%)  PY=10/10 | <=350L=10/10 | VF=10/10 | AUD=10/10 | QA=10/10
+Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  ALL 10/10 Strict 10/10 QA + 720p30 Shipped (S3-01 V8 AWS!)
+Season-3 Batch-2 (S3-11)        [########################]  1/1  (100.0%)  S3-11 .50 AE vs Toilet Paper V6: 10/10 QA + 720p30 AWS S3!
+Season-3 Real-Foley & 5-Gate    [########################] 11/11 (100.0%)  PY=11/11 | <=350L=11/11 | VF=11/11 | AUD=11/11 | QA=11/11
 ```
 
 ### Completed Milestones
-- **10 / 10 Season-3 "Bullet vs X" Shorts (`S3-01`..`S3-10`) LOCKED Strict `10/10 APPROVED` (0 P0, 0 P1, 0 P2)**: Built and verified via separate dedicated agents per episode (`gate-audio-reviewer` + read-only `zackd-qa-director` on Full-HD `1080×1920, 20 spp` AWS SageMaker G6 GPU renders). Zero files over `350` lines, `0` synthetic Foley violations, `-14.0 ± 0.15 LUFS`, `0.00000` climax silence, pixel-locked subtitles, in-world `GOYAL S MO` branding, and PID-safe `fetch_ambientcg_pbr` multi-worker fix in `src/cc0_assets.py`. **Awaiting user sign-off on final `720p24` vs Native `4K60` renders!**
-- **10 / 10 Season-2 Batch-2 (`S2-11`..`S2-20`) & Batch-3 (`S2-21`..`S2-30`) Native 4K60 Verified in AWS S3** (incl. `S2-20` Crossbow V45 & `S2-29` Smoke Grenade V40).
-- **Global Voiceover-First Broadcast Mix (`src/studio_sfx_engine.py`)**: `-7.5..-8.0 dB` speech sidechain SFX ducking + dynamic `280–3400 Hz` speech vocal-pocket carve (`-14.00 / -13.99 LUFS`, `TP <= -2.67 dBFS`, `0` synth violations).
+- **`S3-11` (`how-many-toilet-paper-rolls-stop-bullet`, V6) LOCKED Strict `10/10 APPROVED` & Shipped `720p @ 30fps` on AWS SageMaker S3 (`14.46 MB`, `HTTP 206`)**: Real sculpted `198K`-vert `.50 AE Desert Eagle Mark XIX` live firing on Frame 1 (`trigger → hammer → -48mm slide recoil + brass eject + jagged multi-lobe molten plasma blast`), dark gunmetal twin-lane ballistic bench under Mode C golden-hour side-sun, Lane 1 Dense 1-Ply dead-stopping at Gold `16` vs Lane 2 Fluffy 2-Ply blasting past `16` to Gold `26` (`300ms` exact `0.000000` climax silence), zero-parallax Vernier calipers, and in-world matte `GOYAL S MO` steel plates (`renders/how-many-toilet-paper-rolls-stop-bullet/how-many-toilet-paper-rolls-stop-bullet_s3-11-v6_720p_30fps.mp4`).
+- **`S3-01` (`how-many-dollar-bills-stop-bullet`, V8) Upgraded to Strict `10/10 APPROVED` & Shipped `720p @ 30fps` on AWS SageMaker S3 (`22.10 MB`, `HTTP 206`)**: Live `0 → 600` zero-parallax Vernier caliper + L-shaped deck-to-cutaway optical guide + updated `"at 600 dollar bills."` climax VO & subtitles (`renders/how-many-dollar-bills-stop-bullet/how-many-dollar-bills-stop-bullet_s3-01-v8_720p_30fps.mp4`).
+- **10 / 10 Season-3 Batch-1 (`S3-01`..`S3-10`) & 30 / 30 Season-2 (`S2-01`..`S2-30`)** all verified with `-14.0 ± 0.15 LUFS`, `0` synthetic Foley violations, and strict `10/10` per-pillar scorecards.
 
 ---
 
