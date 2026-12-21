@@ -35,8 +35,9 @@ def main() -> None:
     spec.loader.exec_module(cmod)
     total_src = int(getattr(cmod, "TOTAL_FRAMES", 1440))
     fps_src = int(getattr(cmod, "FPS", 60))
-    total_out = int(round(total_src * 24 / fps_src))
-    print(f"CONTRACT {slug}: total_src={total_src} ({fps_src}fps) -> total_out={total_out} (24fps)", flush=True)
+    fps_out = int(os.environ.get("FPS_OUT", "24"))
+    total_out = int(round(total_src * fps_out / fps_src))
+    print(f"CONTRACT {slug}: total_src={total_src} ({fps_src}fps) -> total_out={total_out} ({fps_out}fps)", flush=True)
 
     subprocess.check_call(["python3", "src/sm_turbo_runner.py", "--pack-code", tag, "--slugs", slug], cwd=str(REPO))
     out_txt = subprocess.check_output(
@@ -44,8 +45,8 @@ def main() -> None:
             "python3", "src/sm_turbo_runner.py",
             "--launch-720p", tag, "--slugs", slug,
             "--builder", builder, "--tag", tag,
-            "--instance", inst, "--samples", "16", "--keep-alive", "0",
-            "--total-src", str(total_src), "--total-out", str(total_out),
+            "--instance", inst, "--samples", os.environ.get("SAMPLES", "16"), "--keep-alive", "0",
+            "--total-src", str(total_src), "--total-out", str(total_out), "--fps-out", str(fps_out),
         ],
         cwd=str(REPO),
         text=True,
@@ -72,7 +73,7 @@ def main() -> None:
             break
         time.sleep(10)
 
-    key = f"renders/{slug}/{slug}_{tag}_720p_24fps.mp4"
+    key = f"renders/{slug}/{slug}_{tag}_720p_{fps_out}fps.mp4"
     head = s3.head_object(Bucket=BUCKET, Key=key)
     size_mb = head["ContentLength"] / (1024 * 1024)
     url = s3.generate_presigned_url(
@@ -80,7 +81,7 @@ def main() -> None:
         Params={
             "Bucket": BUCKET,
             "Key": key,
-            "ResponseContentDisposition": f'attachment; filename="{slug}_{tag}_720p_24fps.mp4"',
+            "ResponseContentDisposition": f'attachment; filename="{slug}_{tag}_720p_{fps_out}fps.mp4"',
             "ResponseContentType": "video/mp4",
         },
         ExpiresIn=7 * 86400,

@@ -78,6 +78,16 @@ EP_NUM: dict[str, str] = {
     "how-rocket-engine-works-space": "S2-28",
     "how-smoke-grenade-works": "S2-29",
     "what-happens-plug-gun-barrel-mud": "S2-30",
+    "how-many-dollar-bills-stop-bullet": "S3-01",
+    "can-knights-armor-stop-bullet": "S3-02",
+    "can-katana-cut-bullet-in-half": "S3-03",
+    "two-bullets-collide-mid-air": "S3-04",
+    "how-many-water-jugs-stop-bullet": "S3-05",
+    "can-car-door-stop-bullet": "S3-06",
+    "can-frying-pan-stop-bullet": "S3-07",
+    "can-chainmail-stop-bullet": "S3-08",
+    "how-many-iphones-stop-bullet": "S3-09",
+    "shoot-car-gas-tank-explode": "S3-10",
 }
 
 BLENDER_SEQ_PY = r'''import importlib, sys, time
@@ -151,7 +161,7 @@ def _pack_episode_full(slug: str) -> bytes:
     return buf.getvalue()
 
 
-def _resolve_episode(slug: str) -> dict:
+def _resolve_episode(slug: str, fps_out: int = 24) -> dict:
     src_dir = LOCAL_REPO / "episodes" / slug / "src"
     cfile = [c for c in sorted(glob.glob(str(src_dir / "*_contract.py"))) if "_cam_" not in c][0]
     bfile = sorted(glob.glob(str(src_dir / "build_*_scene.py")))[0]
@@ -159,14 +169,15 @@ def _resolve_episode(slug: str) -> dict:
     exec(Path(cfile).read_text(encoding="utf-8"), ns)
     total_src = int(ns.get("TOTAL_FRAMES", 1440))
     fps_src = int(ns.get("FPS", 60))
-    total_out = int(round(total_src * 24 / fps_src))
-    ep_code = EP_NUM.get(slug, "S2-XX")
+    total_out = int(round(total_src * fps_out / fps_src))
+    ep_code = EP_NUM.get(slug, "S3-XX")
     return {
         "slug": slug,
         "ep_code": ep_code,
         "builder": Path(bfile).stem,
         "total_src": total_src,
         "total_out": total_out,
+        "fps_out": fps_out,
         "patch": _pack_episode_full(slug),
     }
 
@@ -179,7 +190,7 @@ def _resolve_episode(slug: str) -> dict:
     volumes={STUDIO_MOUNT_PATH: studio_volume},
     scaledown_window=15,
     timeout=5400,
-    max_containers=8,
+    max_containers=10,
 )
 def render_episode_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
     return _run_720p24(spec, samples=samples, scale=scale)
@@ -193,7 +204,7 @@ def render_episode_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dic
     volumes={STUDIO_MOUNT_PATH: studio_volume},
     scaledown_window=15,
     timeout=5400,
-    max_containers=4,
+    max_containers=6,
 )
 def render_episode_720p24_fast(spec: dict, samples: int = 14, scale: int = 67) -> dict:
     return _run_720p24(spec, samples=samples, scale=scale)
@@ -202,13 +213,14 @@ def render_episode_720p24_fast(spec: dict, samples: int = 14, scale: int = 67) -
 def _run_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
     t0 = time.time()
     slug, ep_code = spec["slug"], spec["ep_code"]
+    fps_out = int(spec.get("fps_out", 24))
     repo = Path("/opt/newton_repo")
     try:
         studio_volume.reload()
     except Exception:
         pass
     vol_dir = Path(STUDIO_MOUNT_PATH) / "renders_720p24"
-    mp4_name = f"{ep_code}_{slug}_720p24.mp4"
+    mp4_name = f"{ep_code}_{slug}_720p{fps_out}.mp4"
     existing = vol_dir / mp4_name
     if existing.is_file() and existing.stat().st_size > 500_000:
         print(f"[SKIP DONE] {mp4_name} already on volume ({existing.stat().st_size/1e6:.2f} MB)", flush=True)
@@ -232,7 +244,7 @@ def _run_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
         str(repo), slug, spec["builder"], str(spec["total_src"]), str(spec["total_out"]),
         str(seq_dir), str(samples), str(scale),
     ]
-    print(f"[START 720p24] {ep_code} {slug} | {spec['total_out']}f @ {samples}spp", flush=True)
+    print(f"[START 720p{fps_out}] {ep_code} {slug} | {spec['total_out']}f @ {samples}spp", flush=True)
     proc = subprocess.run(cmd, env=env, text=True)
     if proc.returncode != 0:
         return {"slug": slug, "ep_code": ep_code, "elapsed": time.time() - t0, "mp4": b"", "error": f"blender rc={proc.returncode}"}
@@ -244,7 +256,7 @@ def _run_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
     out_mp4 = Path("/tmp") / mp4_name
     vf = f"scale=720:1280:flags=lanczos,unsharp=5:5:0.35:5:5:0.0,ass={ass_path}:fontsdir={fonts_dir}"
     ff_cmd = [
-        "ffmpeg", "-y", "-v", "error", "-framerate", "24", "-i", str(seq_dir / "f_%04d.png"),
+        "ffmpeg", "-y", "-v", "error", "-framerate", str(fps_out), "-i", str(seq_dir / "f_%04d.png"),
         "-i", str(wav_path), "-vf", vf,
         "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p",
         "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", "-shortest",
@@ -263,25 +275,26 @@ def _run_720p24(spec: dict, samples: int = 14, scale: int = 67) -> dict:
         pass
 
     elapsed = time.time() - t0
-    print(f"[DONE 720p24] {mp4_name}: {len(mp4_bytes)/1e6:.2f} MB in {elapsed/60:.1f}m", flush=True)
+    print(f"[DONE 720p{fps_out}] {mp4_name}: {len(mp4_bytes)/1e6:.2f} MB in {elapsed/60:.1f}m", flush=True)
     return {"slug": slug, "ep_code": ep_code, "mp4_name": mp4_name, "elapsed": elapsed, "mp4": b"", "error": ""}
 
 
 @app.local_entrypoint()
 def main(
     slugs: str = "",
-    samples: int = 14,
+    samples: int = 16,
     scale: int = 67,
+    fps_out: int = 24,
     detached: bool = True,
     fast: bool = False,
 ) -> None:
     slug_list = [s.strip() for s in slugs.split(",") if s.strip()]
     if not slug_list:
         raise SystemExit("Pass --slugs 'slug1,slug2,...'")
-    resolved = [_resolve_episode(s) for s in slug_list]
+    resolved = [_resolve_episode(s, fps_out=fps_out) for s in slug_list]
     fn = render_episode_720p24_fast if fast else render_episode_720p24
     gpu_lbl = "L40S" if fast else "L4"
-    print(f"=== Modal 720p24 Render ({len(resolved)} eps @ {samples}spp, {gpu_lbl}, detached={detached}) ===", flush=True)
+    print(f"=== Modal 720p{fps_out} Render ({len(resolved)} eps @ {samples}spp, {gpu_lbl}, detached={detached}) ===", flush=True)
     for r in resolved:
         print(f"  - {r['ep_code']} {r['slug']:36s} {r['total_out']}f ({r['total_src']}@60)", flush=True)
 

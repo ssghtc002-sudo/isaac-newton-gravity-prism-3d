@@ -82,20 +82,22 @@ Season-3 Real-Foley & 5-Gate    [########################] 10/10 (100.0%)  PY=10
 
 ---
 
-## 4. Season-3 Batch-1 (10 "Bullet vs X" Shorts) — ALL 10/10 LOCKED `10/10 APPROVED`!
+## 4. Season-3 Batch-1 (10 "Bullet vs X" Shorts) — ALL 10/10 LOCKED `10/10` + `720p @ 30fps` VERIFIED (`HTTP 206`)!
 
-| Ep | Slug | Builder Module | QA Version & Score | Render Status |
+*Direct HTTPS MP4 URL pattern (`$0` idle): `https://kismisseo--studio-s2-videos-web.us-east.modal.run/v/<Ep>_<Slug>_720p30.mp4`*
+
+| Ep | Slug | Builder Module | QA Version & Score | Render Status (`720×1280 @ 30fps`, 16 spp, CRF 16) |
 |---|---|---|---|---|
-| **S3-01** | `how-many-dollar-bills-stop-bullet` | `build_dollars_scene` | **10/10 (V6)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-02** | `can-knights-armor-stop-bullet` | `build_armor_scene` | **10/10 (V9)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-03** | `can-katana-cut-bullet-in-half` | `build_katana_scene` | **10/10 (V7)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-04** | `two-bullets-collide-mid-air` | `build_collide_scene` | **10/10 (V5)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-05** | `how-many-water-jugs-stop-bullet` | `build_waterjugs_scene` | **10/10 (V7)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-06** | `can-car-door-stop-bullet` | `build_cardoor_scene` | **10/10 (V8)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-07** | `can-frying-pan-stop-bullet` | `build_pan_scene` | **10/10 (V5)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-08** | `can-chainmail-stop-bullet` | `build_chainmail_scene` | **10/10 (V14)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-09** | `how-many-iphones-stop-bullet` | `build_iphones_scene` | **10/10 (V4)** ✅ | ⏳ Ready for 720p24 / 4K60 |
-| **S3-10** | `shoot-car-gas-tank-explode` | `build_gastank_scene` | **10/10 (V6)** ✅ | ⏳ Ready for 720p24 / 4K60 |
+| **S3-01** | `how-many-dollar-bills-stop-bullet` | `build_dollars_scene` | **10/10 (V6)** ✅ | ✅ **720p30 READY (`20.47 MB`, HTTP 206)** |
+| **S3-02** | `can-knights-armor-stop-bullet` | `build_armor_scene` | **10/10 (V9)** ✅ | ✅ **720p30 READY (`10.11 MB`, HTTP 206)** |
+| **S3-03** | `can-katana-cut-bullet-in-half` | `build_katana_scene` | **10/10 (V7)** ✅ | ✅ **720p30 READY (`12.25 MB`, HTTP 206)** |
+| **S3-04** | `two-bullets-collide-mid-air` | `build_collide_scene` | **10/10 (V5)** ✅ | ✅ **720p30 READY (`9.77 MB`, HTTP 206)** |
+| **S3-05** | `how-many-water-jugs-stop-bullet` | `build_waterjugs_scene` | **10/10 (V7)** ✅ | ✅ **720p30 READY (`17.07 MB`, HTTP 206)** |
+| **S3-06** | `can-car-door-stop-bullet` | `build_cardoor_scene` | **10/10 (V8)** ✅ | ✅ **720p30 READY (`10.22 MB`, HTTP 206)** |
+| **S3-07** | `can-frying-pan-stop-bullet` | `build_pan_scene` | **10/10 (V5)** ✅ | ✅ **720p30 READY (`10.61 MB`, HTTP 206)** |
+| **S3-08** | `can-chainmail-stop-bullet` | `build_chainmail_scene` | **10/10 (V14)** ✅ | ✅ **720p30 READY (`22.51 MB`, HTTP 206)** |
+| **S3-09** | `how-many-iphones-stop-bullet` | `build_iphones_scene` | **10/10 (V4)** ✅ | ✅ **720p30 READY (`14.08 MB`, HTTP 206)** |
+| **S3-10** | `shoot-car-gas-tank-explode` | `build_gastank_scene` | **10/10 (V6)** ✅ | ✅ **720p30 READY (`9.02 MB`, HTTP 206)** |
 
 ---
 

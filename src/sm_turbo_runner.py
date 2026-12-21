@@ -141,7 +141,7 @@ def main():
     hp = json.loads(Path("/opt/ml/input/config/hyperparameters.json").read_text())
     slug, bmod, tag = hp["slug"], hp["builder"], hp.get("tag", "v4")
     samples, scale, total_out = int(hp.get("samples", "14")), int(hp.get("scale", "67")), int(hp.get("total_out", "384"))
-    total_src = int(hp.get("total_src", "960"))
+    total_src, fps_out = int(hp.get("total_src", "960")), int(hp.get("fps_out", "24"))
 
     work = Path("/tmp/studio_r720")
     work.mkdir(parents=True, exist_ok=True)
@@ -156,7 +156,7 @@ def main():
     gpus = subprocess.check_output("nvidia-smi --query-gpu=index,name --format=csv,noheader", shell=True, text=True).strip().splitlines()
     n_gpus = max(1, len(gpus))
     n_workers = n_gpus * 2
-    print(f"[TURBO 720p24] {slug} on {n_gpus} GPU(s) ({n_workers} OPTIX workers, {total_src}f -> {total_out}f)", flush=True)
+    print(f"[TURBO 720p{fps_out}] {slug} on {n_gpus} GPU(s) ({n_workers} OPTIX workers, {total_src}f -> {total_out}f)", flush=True)
 
     src_frames = [min(total_src, max(1, int(round(1 + i * ((total_src - 1.0) / (total_out - 1)))))) for i in range(total_out)]
     frames_dir = work / "frames"
@@ -217,14 +217,14 @@ for f in [int(x) for x in frames_csv.split(",") if x]:
         os.link(frames_dir / f"src_{f:04d}.png", seq_dir / f"f_{idx:04d}.png")
 
     ep = repo / "episodes" / slug
-    out_mp4 = Path(f"/opt/ml/model/{slug}_{tag}_720p_24fps.mp4")
+    out_mp4 = Path(f"/opt/ml/model/{slug}_{tag}_720p_{fps_out}fps.mp4")
     out_mp4.parent.mkdir(parents=True, exist_ok=True)
     vf = f"scale=720:1280:flags=lanczos,unsharp=5:5:0.35:5:5:0.0,ass={ep}/subtitles/subtitles.ass:fontsdir={ep}/subtitles/fonts"
-    run(f'ffmpeg -y -framerate 24 -i {seq_dir}/f_%04d.png -i {ep}/audio/output/master_audio.wav -vf "{vf}" -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest {out_mp4}')
+    run(f'ffmpeg -y -framerate {fps_out} -i {seq_dir}/f_%04d.png -i {ep}/audio/output/master_audio.wav -vf "{vf}" -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest {out_mp4}')
     s3 = boto3.client("s3", region_name="ap-southeast-2")
-    s3_key = f"renders/{slug}/{slug}_{tag}_720p_24fps.mp4"
+    s3_key = f"renders/{slug}/{slug}_{tag}_720p_{fps_out}fps.mp4"
     s3.upload_file(str(out_mp4), "sagemaker-ap-southeast-2-444127970371", s3_key)
-    print(f"[TURBO DONE 720p24 {slug}] {time.time()-t0:.1f}s -> s3://sagemaker-ap-southeast-2-444127970371/{s3_key}", flush=True)
+    print(f"[TURBO DONE 720p{fps_out} {slug}] {time.time()-t0:.1f}s -> s3://sagemaker-ap-southeast-2-444127970371/{s3_key}", flush=True)
 
 if __name__ == "__main__":
     main()
@@ -299,7 +299,7 @@ def launch_qa(code_tag: str, specs: list[dict], tag: str, itype: str, samples: i
     return jname
 
 
-def launch_720p(code_tag: str, slug: str, builder: str, tag: str, itype: str, samples: int, total_src: int = 960, total_out: int = 384) -> str:
+def launch_720p(code_tag: str, slug: str, builder: str, tag: str, itype: str, samples: int, total_src: int = 960, total_out: int = 384, fps_out: int = 24) -> str:
     sm = boto3.client("sagemaker", region_name=REGION)
     code_uri = _upload_train_script(RENDER_720P_PY, f"sm-code/r720_turbo_{slug}_{tag}.tar.gz")
     jname = f"t720-{slug[:16]}-{tag}-{int(time.time())}".replace("_", "-")[:63]
@@ -316,10 +316,11 @@ def launch_720p(code_tag: str, slug: str, builder: str, tag: str, itype: str, sa
         StoppingCondition={"MaxRuntimeInSeconds": 5400},
         HyperParameters={
             "sagemaker_program": "train.py", "sagemaker_submit_directory": code_uri,
-            "slug": slug, "builder": builder, "tag": tag, "samples": str(samples), "scale": "67", "total_src": str(total_src), "total_out": str(total_out),
+            "slug": slug, "builder": builder, "tag": tag, "samples": str(samples), "scale": "67",
+            "total_src": str(total_src), "total_out": str(total_out), "fps_out": str(fps_out),
         },
     )
-    print(f"[TURBO 720p24 LAUNCHED] {jname} ({itype}, KeepAlive=0, {total_src}f->{total_out}f) -> {slug}", flush=True)
+    print(f"[TURBO 720p{fps_out} LAUNCHED] {jname} ({itype}, KeepAlive=0, {total_src}f->{total_out}f) -> {slug}", flush=True)
     return jname
 
 
@@ -332,13 +333,14 @@ def main() -> None:
     ap.add_argument("--samples", type=int, default=20); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--keep-alive", type=int, default=0)
     ap.add_argument("--total-src", type=int, default=960); ap.add_argument("--total-out", type=int, default=384)
+    ap.add_argument("--fps-out", type=int, default=24)
     args = ap.parse_args()
     if args.pack_code:
         pack_code_only(args.pack_code, [x for x in args.slugs.split(",") if x])
     if args.launch_qa:
         launch_qa(args.launch_qa, json.loads(args.specs_json), args.tag, args.instance, args.samples, args.scale, args.keep_alive)
     if args.launch_720p:
-        launch_720p(args.launch_720p, args.slugs, args.builder, args.tag, args.instance, args.samples, args.total_src, args.total_out)
+        launch_720p(args.launch_720p, args.slugs, args.builder, args.tag, args.instance, args.samples, args.total_src, args.total_out, args.fps_out)
 
 
 if __name__ == "__main__":
