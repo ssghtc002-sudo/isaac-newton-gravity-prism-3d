@@ -223,8 +223,8 @@ for f in [int(x) for x in frames_csv.split(",") if x]:
     run(f'ffmpeg -y -framerate {fps_out} -i {seq_dir}/f_%04d.png -i {ep}/audio/output/master_audio.wav -vf "{vf}" -c:v libx264 -preset fast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest {out_mp4}')
     s3 = boto3.client("s3", region_name="ap-southeast-2")
     s3_key = f"renders/{slug}/{slug}_{tag}_720p_{fps_out}fps.mp4"
-    s3.upload_file(str(out_mp4), "sagemaker-ap-southeast-2-444127970371", s3_key)
-    print(f"[TURBO DONE 720p{fps_out} {slug}] {time.time()-t0:.1f}s -> s3://sagemaker-ap-southeast-2-444127970371/{s3_key}", flush=True)
+    s3.upload_file(str(out_mp4), "sagemaker-ap-southeast-2-444127970371", s3_key, ExtraArgs={"ContentType": "video/mp4", "ContentDisposition": "inline", "CacheControl": "public, max-age=604800"})
+    print(f"[TURBO DONE 720p{fps_out} {slug}] {time.time()-t0:.1f}s -> https://d3o5oj0m014z9c.cloudfront.net/{slug}/{slug}_{tag}_720p_{fps_out}fps.mp4", flush=True)
 
 if __name__ == "__main__":
     main()
