@@ -310,7 +310,7 @@ def main() -> None:
     t0 = time.time()
     ap = argparse.ArgumentParser(description="Fast N-Shard Multi-GPU AWS 720p Renderer")
     ap.add_argument("slug"); ap.add_argument("builder"); ap.add_argument("tag")
-    ap.add_argument("--shards", type=int, default=6, help="Parallel AWS GPU shards (default: 6)")
+    ap.add_argument("--shards", type=int, default=4, help="Parallel AWS GPU shards (default: 6)")
     ap.add_argument("--resume-stitch", action="store_true", help="Skip AWS launch; wait/verify S3 shards and stitch+deploy")
     ap.add_argument("--fps", type=int, default=30); ap.add_argument("--samples", type=int, default=10)
     ap.add_argument("--total-src", type=int, default=0); ap.add_argument("--region", default="ap-southeast-2")

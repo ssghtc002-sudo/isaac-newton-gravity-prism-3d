@@ -226,9 +226,12 @@ def _animate_implode_ring(obj: Any, pos: tuple[float, float, float], r0: float, 
     SA.set_fcurve_interp(obj, "BEZIER"); SA.keyframe_visibility(obj, [(f0, f1)], total_frames=tf)
 
 
-def build_v35_rewind_vfx(scene: Any, col: Any, mats: dict[str, Any], local_root: Any) -> dict[str, Any]:
+def build_v35_rewind_vfx(
+    scene: Any, col: Any, mats: dict[str, Any], local_root: Any, forehead_world_x: float | None = None,
+) -> dict[str, Any]:
     """Build V37 Head Air-Shock, Boosted Electric-Cyan/Ice-White Rewind VFX, Imploding Forehead Heal Rings & Stack Ring."""
     _ = (scene, mats); tf, stack_x0, bill_x, fh_world, bx_fn = _load_contract()
+    fh_skin_x = float(forehead_world_x) if forehead_world_x is not None else (fh_world[0] - 0.0095)
     vfx_root = bpy.data.objects.new("VFX_V35_RewindRoot", None)
     vfx_root.parent, vfx_root.hide_render, vfx_root.hide_viewport = local_root, True, True; col.objects.link(vfx_root)
     # 1. Head Entry (X=0.336, f=148..178) & Skull Exit (X=0.514 & 0.546, f=166..214) Y-Z Air-Shock Rings (max_z <= 0.044m)
@@ -254,7 +257,7 @@ def build_v35_rewind_vfx(scene: Any, col: Any, mats: dict[str, Any], local_root:
     # 3. Dynamic Chase-Rewind VFX (f=212..342): 8 boosted electric-cyan & ice-white speed ribbons + crisp << chevrons
     rew_root = bpy.data.objects.new("VFX_V35_RewindTrack", None)
     rew_root.parent, rew_root.hide_render, rew_root.hide_viewport = vfx_root, True, True; col.objects.link(rew_root)
-    for fr in sorted({*range(212, 343, 3), 342}):
+    for fr in sorted({*range(212, 343, 3), 244, 268, 342}):
         u = (fr - 212.0) / 130.0
         bx = float(bx_fn(float(fr))) if callable(bx_fn) else (0.58 - 1.106 * (u * u * (3.0 - 2.0 * u)))
         _kf_tr(rew_root, fr, loc=Vector((bx, 0.0, 0.0)))
@@ -281,19 +284,19 @@ def build_v35_rewind_vfx(scene: Any, col: Any, mats: dict[str, Any], local_root:
             s = max(0.30, min(1.0, u * 12.0, (1.0 - u) * 12.0))
             _kf_tr(ch, fr, rot=Euler((a0 - 1.5 * math.pi * u, 0.0, 0.0), "XYZ"), sc=Vector((1.0, s, s)))
         SA.set_fcurve_interp(ch, "BEZIER"); SA.keyframe_visibility(ch, [(218, 336)], total_frames=tf); chevrons.append(ch)
-    # 4. Two luminous imploding cyan/ice-white time-heal rings proud of CHAR_FOREHEAD_WORLD (f=236..249; ~18.6mm & ~23.6mm @ f=244)
+    # 4. Two luminous imploding cyan/ice-white time-heal rings proud (-6mm & -13mm) of actual forehead skin (f=236..249)
     heal_rings = []
     heal_specs = ((-0.006, 0.036, 0.007, 0.086, 7.5, 0.78), (-0.013, 0.044, 0.010, 0.074, 9.0, 0.85))
     for idx, (dx_off, r0, r1, r_min, em_s, max_a) in enumerate(heal_specs):
         m_hr = _grazing_ring_mat(f"Mat_V37_ForeheadHealRing_{idx}", local_root, (0.22, 0.94, 1.0, 1.0), (0.95, 0.99, 1.0, 1.0),
                                  em_s, max_a, [(235, 0.0), (238, 0.95), (244, 1.0), (247, 0.70), (249, 0.0)],
                                  n_scale=22.0, p_exp=1.55, core_feather=True)
-        pos_h = (fh_world[0] + dx_off, fh_world[1], fh_world[2])
+        pos_h = (fh_skin_x + dx_off, fh_world[1], fh_world[2])
         hr = _make_torus_yz(f"VFX_V37_ForeheadHealRing_{idx}", 1.0, r_min, m_hr, col, vfx_root, pos_h)
         _animate_implode_ring(hr, pos_h, r0, r1, 236, 249, tf); heal_rings.append(hr)
-    # 5. Expanding reverse time-ripple rings at f=244 (forehead hole seals) & f=268 (single bill heals)
+    # 5. Expanding reverse time-ripple rings proud of actual forehead skin at f=244 & single bill at f=268
     time_ripples = []
-    for tag, lx, f_pk, r1 in (("Head", fh_world[0], 244, 0.038), ("Bill", bill_x, 268, 0.040)):
+    for tag, lx, f_pk, r1 in (("Head", fh_skin_x - 0.002, 244, 0.038), ("Bill", bill_x, 268, 0.040)):
         f0, f1 = f_pk - 8, f_pk + 12
         m_tr = _grazing_ring_mat(f"Mat_V35_TimeRipple_{tag}", local_root, (0.48, 0.95, 1.0, 1.0), (0.92, 0.98, 1.0, 1.0),
                                  3.2, 0.26, [(f0 - 1, 0.0), (f_pk, 1.0), (f_pk + 6, 0.55), (f1, 0.0)], n_scale=20.0, p_exp=2.6)

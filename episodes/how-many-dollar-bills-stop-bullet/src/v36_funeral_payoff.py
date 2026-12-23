@@ -24,7 +24,7 @@ _HALF_L, _HW_HEAD, _HW_SHLD, _HW_FOOT, _Z_SHLD = 0.110, 0.026, 0.045, 0.020, 0.0
 # Settled pose (f=1095..1162): upper-left of stack [X>=0.16] & hero [0.32..0.52], scaled 0.88x (+40% billboard size)
 # so all 8 corners sit strictly inside NDC X[-0.88,-0.34], Y[-0.02,+0.56] with a crisp >=14px blue-grid gap above/left of $600 stack.
 COFFIN_BASE_POS = Vector((0.130, 0.065, 0.080))
-COFFIN_BASE_ROT = (-math.radians(14.0), 0.0, -math.radians(18.0))
+COFFIN_BASE_ROT = (math.radians(4.0), 0.0, -math.radians(18.0))
 COFFIN_BASE_SCALE = 0.88
 COFFIN_VIS_WINDOW: tuple[int, int] = (1075, 1169)
 
@@ -188,10 +188,10 @@ def _build_coffin_materials(coffin_root: bpy.types.Object) -> tuple[bpy.types.Ma
     mix_f, mix_c = nt.nodes.new("ShaderNodeMix"), nt.nodes.new("ShaderNodeMix")
     mix_f.data_type, mix_f.inputs[0].default_value = "FLOAT", 0.35
     mix_c.data_type = "RGBA"
-    mix_c.inputs[6].default_value, mix_c.inputs[7].default_value = (0.0066, 0.0016, 0.00055, 1.0), (0.0198, 0.0055, 0.00165, 1.0)
+    mix_c.inputs[6].default_value, mix_c.inputs[7].default_value = (0.014, 0.0032, 0.0009, 1.0), (0.044, 0.011, 0.0032, 1.0)
     r_map = nt.nodes.new("ShaderNodeMapRange"); r_map.clamp = True
     r_map.inputs["From Min"].default_value, r_map.inputs["From Max"].default_value = 0.0, 1.0
-    r_map.inputs["To Min"].default_value, r_map.inputs["To Max"].default_value = 0.46, 0.52
+    r_map.inputs["To Min"].default_value, r_map.inputs["To Max"].default_value = 0.62, 0.68
     bump = nt.nodes.new("ShaderNodeBump")
     bump.inputs["Strength"].default_value, bump.inputs["Distance"].default_value = 0.055, 0.0005
 
@@ -206,12 +206,13 @@ def _build_coffin_materials(coffin_root: bpy.types.Object) -> tuple[bpy.types.Ma
     nt.links.new(r_map.outputs["Result"], bsdf.inputs["Roughness"])
     nt.links.new(mix_f.outputs[0], bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
-    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Specular IOR Level"].default_value = 0.49, 0.14
+    bsdf.inputs["Roughness"].default_value, bsdf.inputs["Specular IOR Level"].default_value = 0.65, 0.05
     bsdf.inputs["Coat Weight"].default_value, bsdf.inputs["Coat Roughness"].default_value = 0.0, 0.0
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 
     def _metal(name: str, col_rgba: tuple[float, float, float, float], met: float, rough: float,
-               coat: float = 0.0, em_col: tuple[float, float, float, float] | None = None, em_str: float = 0.0) -> bpy.types.Material:
+               coat: float = 0.0, em_col: tuple[float, float, float, float] | None = None,
+               em_str: float = 0.0, spec_ior: float | None = None) -> bpy.types.Material:
         mat = bpy.data.materials.new(name)
         mat.use_nodes = True
         pb = mat.node_tree.nodes["Principled BSDF"]
@@ -219,13 +220,15 @@ def _build_coffin_materials(coffin_root: bpy.types.Object) -> tuple[bpy.types.Ma
         pb.inputs["Metallic"].default_value = met
         pb.inputs["Roughness"].default_value = rough
         pb.inputs["Coat Weight"].default_value = coat
+        if spec_ior is not None:
+            pb.inputs["Specular IOR Level"].default_value = spec_ior
         if em_col is not None and em_str > 0.0:
             pb.inputs["Emission Color"].default_value = em_col
             pb.inputs["Emission Strength"].default_value = em_str
         return mat
 
     m_gold = _metal("Mat_V36_CoffinGold", (0.92, 0.60, 0.14, 1.0), 0.92, 0.30, 0.0, (0.92, 0.60, 0.14, 1.0), 0.06)
-    m_bronze = _metal("Mat_V36_CoffinBronzePlate", (0.014, 0.009, 0.006, 1.0), 0.85, 0.45, 0.0)
+    m_bronze = _metal("Mat_V36_CoffinBronzePlate", (0.022, 0.011, 0.005, 1.0), 0.25, 0.68, 0.0, spec_ior=0.08)
     m_txt = _metal("Mat_V36_CoffinGoldText", (1.0, 0.78, 0.22, 1.0), 0.92, 0.20, 0.0, (1.0, 0.78, 0.22, 1.0), 0.55)
     return (m_wood, m_gold, m_bronze, m_txt)
 

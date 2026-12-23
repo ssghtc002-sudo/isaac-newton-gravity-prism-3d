@@ -183,18 +183,18 @@ def _upgrade_bullet_mushroom_and_scorch(gun: dict[str, Any], mats: dict[str, Any
     SA.set_fcurve_interp(nt, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(nt, "CONSTANT", frames=[end_f])
 
 def _upgrade_catch_dome(col: Any, stack: dict[str, Any], mats: dict[str, Any]) -> list[str]:
-    """Rebuild 6 outer catch_sheets + 3 stepped inner bill layers (80%/58%/34% bulge) to eliminate dark rear-dome crescent."""
-    updated, end_f, tf, sr, x_outer = [], _end(), _tf(), stack["shot_stack_root"], C27.STACK_X1 + 0.00375
+    """Rebuild 6 shadowless zero-lag catch_sheets + 4 stepped inner bill layers (92%/72%/50%/28% bulge) to seal rear-dome crescent."""
+    updated, end_f, tf, sr, x_inner_base = [], _end(), _tf(), stack["shot_stack_root"], C27.STACK_X1 + 0.00285
     kfs = sorted(set([fr for fr in ([803, 804] + list(range(808, 882, 4)) + list(range(882, 956, 2)) + [970, 985, 1060]) if fr <= end_f] + [end_f]))
 
-    def _build_sheet_mesh(m_name: str, xc_l: float, ht: float, m_list: list[Any], nu_y: int, nv_z: int) -> bpy.types.Mesh:
-        bm = bmesh.new(); uv_l = bm.loops.layers.uv.verify()
+    def _build_sheet_mesh(m_name: str, xc_l: float, ht: float, m_list: list[Any], nu_y: int, nv_z: int, y0: float = 0.0) -> bpy.types.Mesh:
+        bm, dy = bmesh.new(), _HW - y0; uv_l = bm.loops.layers.uv.verify()
         for p00, pu, pv, nu, nv, mi, fn in (
-            ((xc_l - ht, _HW, -_HH), (0, -_HW, 0), (0, 0, 2 * _HH), nu_y, nv_z, 0, lambda c: (1.0 - (c.y + _HW) / (2 * _HW), (c.z + _HH) / (2 * _HH))),
-            ((xc_l + ht, 0.0, -_HH), (0, _HW, 0), (0, 0, 2 * _HH), nu_y, nv_z, 0, lambda c: ((c.y + _HW) / (2 * _HW), (c.z + _HH) / (2 * _HH))),
-            ((xc_l - ht, 0.0, -_HH), (2 * ht, 0, 0), (0, 0, 2 * _HH), 1, nv_z, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.z + _HH) / (2 * _HH))),
-            ((xc_l - ht, 0.0, _HH), (2 * ht, 0, 0), (0, _HW, 0), 1, nu_y, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.y + _HW) / (2 * _HW))),
-            ((xc_l - ht, _HW, -_HH), (2 * ht, 0, 0), (0, -_HW, 0), 1, nu_y, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.y + _HW) / (2 * _HW))),
+            ((xc_l - ht, _HW, -_HH), (0, -dy, 0), (0, 0, 2 * _HH), nu_y, nv_z, 0, lambda c: (1.0 - (c.y + _HW) / (2 * _HW), (c.z + _HH) / (2 * _HH))),
+            ((xc_l + ht, y0, -_HH), (0, dy, 0), (0, 0, 2 * _HH), nu_y, nv_z, 0, lambda c: ((c.y + _HW) / (2 * _HW), (c.z + _HH) / (2 * _HH))),
+            ((xc_l - ht, y0, -_HH), (2 * ht, 0, 0), (0, 0, 2 * _HH), 1, nv_z, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.z + _HH) / (2 * _HH))),
+            ((xc_l - ht, y0, _HH), (2 * ht, 0, 0), (0, dy, 0), 1, nu_y, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.y + _HW) / (2 * _HW))),
+            ((xc_l - ht, _HW, -_HH), (2 * ht, 0, 0), (0, -dy, 0), 1, nu_y, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.y + _HW) / (2 * _HW))),
             ((xc_l + ht, _HW, -_HH), (-2 * ht, 0, 0), (0, 0, 2 * _HH), 1, nv_z, 1, lambda c: ((c.x - C27.STACK_X0) / _L, (c.z + _HH) / (2 * _HH))),
         ): _uv_grid(bm, uv_l, p00, pu, pv, nu, nv, mi, fn, smooth=True)
         me = bpy.data.meshes.new(m_name)
@@ -217,16 +217,17 @@ def _upgrade_catch_dome(col: Any, stack: dict[str, Any], mats: dict[str, Any]) -
         SA.keyframe_visibility(obj, [(804, end_f)], total_frames=tf); updated.append(obj.name)
     for i, sh in enumerate(stack.get("catch_sheets", [])):
         old_me, m_list = sh.data, [m for m in sh.data.materials]; xc_l = C27.STACK_X1 + 0.00300 + i * 0.00015
-        sh.data = _build_sheet_mesh(f"Hero_V36_CatchSheet_{i}_Mesh", xc_l, 0.00007, m_list, 52, 44); sh.visible_shadow = (i == 5)
+        sh.data = _build_sheet_mesh(f"Hero_V36_CatchSheet_{i}_Mesh", xc_l, 0.00007, m_list, 52, 44); sh.visible_shadow = False
         if old_me.users == 0: bpy.data.meshes.remove(old_me)
-        _anim_sheet(sh, xc_l + _DX_STACK, _DOME_R + 0.0005 * i, 0.35 * i, 0.00035, 0.90 + 0.02 * i, 0.65 * i, 0.0001 + 0.00015 * (5 - i))
+        _anim_sheet(sh, xc_l + _DX_STACK, _DOME_R + 0.0005 * i, 0.35 * i, 0.00035, 0.90 + 0.02 * i, 0.0, 0.0001 + 0.00015 * (5 - i))
     m_edge, inner_sheets = mats.get("bill_edge") or mats.get("bill_front"), []
-    for k, (x_off, amp_k) in enumerate(((-0.0012, 0.80), (-0.0024, 0.58), (-0.0036, 0.34))):
-        xc_l = x_outer + x_off
-        sh_in = bpy.data.objects.new(f"Hero_V37_InnerDomeSheet_{k}", _build_sheet_mesh(f"Hero_V37_InnerDomeSheet_{k}_Mesh", xc_l, 0.00030, [m_edge, m_edge], 44, 36))
+    for k, (x_off, amp_k) in enumerate(((-0.0005, 0.92), (-0.0015, 0.72), (-0.0026, 0.50), (-0.0036, 0.28))):
+        xc_l = x_inner_base + x_off
+        sh_in = bpy.data.objects.new(f"Hero_V37_InnerDomeSheet_{k}", _build_sheet_mesh(f"Hero_V37_InnerDomeSheet_{k}_Mesh", xc_l, 0.00055, [m_edge, m_edge], 44, 36, y0=-0.00022))
         sh_in.parent, sh_in.visible_shadow = sr, False; col.objects.link(sh_in)
-        _anim_sheet(sh_in, xc_l + _DX_STACK, _DOME_R - 0.0006 * k, 0.55 * (k + 1), 0.00022, amp_k, 0.0, 0.0009 + 0.0005 * k); inner_sheets.append(sh_in)
+        _anim_sheet(sh_in, xc_l + _DX_STACK, _DOME_R - 0.0005 * k, 0.55 * (k + 1), 0.00022, amp_k, 0.0, 0.00150 + 0.00060 * k); inner_sheets.append(sh_in)
     stack["v37_inner_dome_sheets"] = inner_sheets
+    for uo in (o for o in (stack.get("uncut_slot"), bpy.data.objects.get("Hero_V27_UncutSlot")) if o is not None): uo.visible_shadow, uo.location.y = False, 0.00012
     if (cut := stack.get("stack_cutaway")) is not None and cut.data:
         for p in cut.data.polygons: p.use_smooth = True
     return updated
