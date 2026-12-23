@@ -171,9 +171,7 @@ def bullet_x(frame: float) -> float:
         return BULLET_REST_X + 0.00045 * math.sin(math.pi * u) * math.exp(-1.8 * u) * (1.0 - smoothstep(944.0, 948.0, ff))
     return BULLET_REST_X if ff < 1170.0 else BULLET_SPAWN_X
 
-
 bullet_nose_x = bullet_x
-
 
 def bills_count_at(f: float) -> float:
     ff = float(f)
@@ -279,6 +277,10 @@ def v35_camera_pose_at(f: float) -> tuple[tuple[float, float, float], tuple[floa
         w = stages[i - 1][4]
         loc, tgt = _lv(loc, stages[i][0], w), _lv(tgt, stages[i][1], w)
         lens, fstop = lerp(lens, stages[i][2], w), lerp(fstop, stages[i][3], w)
+    for f0 in (151.0, 203.0):
+        if f0 <= ff <= f0 + 4.0:
+            j = math.exp(-(ff - f0) * 0.90) * math.cos((ff - f0) * math.pi) * (1.0 - smoothstep(f0 + 3.0, f0 + 4.0, ff))
+            loc, tgt = (loc[0], loc[1] - 0.0016 * j, loc[2] + 0.0022 * j), (tgt[0], tgt[1] - 0.0008 * j, tgt[2] + 0.0011 * j)
     if 924.0 <= ff <= 934.0:
         punch = math.exp(-(ff - 924.0) * 0.38) * math.sin((ff - 924.0) * 3.1) * (1.0 - smoothstep(932.0, 934.0, ff))
         loc = (loc[0] + 0.0028 * punch, loc[1] - 0.0018 * punch, loc[2] + 0.0042 * punch)

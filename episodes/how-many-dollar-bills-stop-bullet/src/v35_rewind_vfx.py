@@ -240,11 +240,11 @@ def build_v35_rewind_vfx(
     ent_ring = _make_torus_yz("VFX_V35_HeadEntryRing", 1.0, 0.050, m_ent, col, vfx_root, (0.336, 0.0, 0.0))
     _animate_yz_ring(ent_ring, 0.336, 0.008, 0.014, 0.036, 148, 178, tf)
     m_ext = _grazing_ring_mat("Mat_V35_HeadExitRing", local_root, (0.68, 0.90, 1.0, 1.0), (1.0, 0.98, 1.0, 1.0),
-                              2.6, 0.22, [(165, 0.0), (170, 1.0), (202, 0.72), (214, 0.0)], p_exp=3.0)
+                              2.6, 0.22, [(165, 0.0), (170, 1.0), (188, 0.50), (197, 0.0)], p_exp=3.0)
     shock_rings = [ent_ring]
     for idx, (lx, f0) in enumerate(((0.514, 166), (0.546, 170))):
         sr = _make_torus_yz(f"VFX_V35_HeadExitRing_{idx}", 1.0, 0.050, m_ext, col, vfx_root, (lx, 0.0, 0.0))
-        _animate_yz_ring(sr, lx, 0.012, 0.018, 0.040, f0, 214, tf); shock_rings.append(sr)
+        _animate_yz_ring(sr, lx, 0.012, 0.018, 0.040, f0, 197, tf); shock_rings.append(sr)  # Strictly hidden f=198..214
     # 2. Feathered white-cyan air-mist puffs strictly behind skull exit (X=0.515..0.575, R=0.014..0.025m, alpha <= 0.16)
     m_puff = _air_puff_mat("Mat_V35_HeadAirPuff", local_root, 0.15, [(165, 0.0), (171, 1.0), (200, 0.65), (214, 0.0)])
     puffs = []

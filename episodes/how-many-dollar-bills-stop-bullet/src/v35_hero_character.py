@@ -270,7 +270,7 @@ def _animate_timeline(rig: Any, body: Any, total_f: int) -> float:
     conv_deg, pq = 4.5, {}
     f_shock = {"FACS_EyeWide_L": 1.0, "FACS_EyeWide_R": 1.0, "FACS_BrowUp_Inner": 1.0, "FACS_BrowUp_Outer": 0.92, "FACS_JawOpen_Gasp": 0.95, "FACS_NostrilFlare": 0.90, "FACS_NeckTension": 0.90}
     p_transit = dict(spine=0.0, neck=0.0, head=(-1.5, 0.0, 0.0), clav=5.5, arm_lift=6.0, lowerarm=-12.0, jaw=10.5, eye_conv=0.4, lid_l=(-6.5, -0.5), lid_r=(-6.5, -0.5))
-    p_shock = dict(spine=-3.8, neck=-3.2, head=(-10.5, 0.0, 0.0), clav=6.8, arm_lift=8.5, lowerarm=-18.0, jaw=11.0, eye_conv=0.4, lid_l=(-6.5, -0.5), lid_r=(-6.5, -0.5))
+    p_shock = dict(spine=0.0, neck=-0.5, head=(-1.8, 0.0, 0.0), clav=6.8, arm_lift=8.5, lowerarm=-18.0, jaw=11.0, eye_conv=0.4, lid_l=(-6.5, -0.5), lid_r=(-6.5, -0.5))
     f_brace = {"FACS_Blink_Both": 1.05, "FACS_BrowFurrow": 1.05, "FACS_NoseScrunch": 0.78, "FACS_LipPress": 0.96, "FACS_NeckTension": 0.72, "FACS_CheekSquint_L": 0.30, "FACS_CheekSquint_R": 0.30}
     p_brace = dict(spine=-3.2, neck=-1.8, head=(-4.2, 0.0, 0.0), clav=6.5, arm_lift=3.0, upperarm=(14.0, 32.0), lowerarm=20.0, jaw=0.5, lid_l=(4.0, -1.0), lid_r=(4.0, -1.0))
     f_fl1 = {**f_brace, "FACS_Blink_Both": 1.12, "FACS_BrowFurrow": 1.12, "FACS_NoseScrunch": 0.90, "FACS_LipPress": 1.05, "FACS_NeckTension": 0.90, "FACS_CheekSquint_L": 0.44, "FACS_CheekSquint_R": 0.44}
@@ -279,8 +279,8 @@ def _animate_timeline(rig: Any, body: Any, total_f: int) -> float:
     p_peek = dict(spine=0.3, neck=-0.6, neck_yaw=7.5, head=(-5.0, 4.5, 22.0), clav=1.2, jaw=0.5, eye_conv=4.5, eye_p=-1.5, lid_l=(-6.5, 0.5), lid_r=(4.0, 0.0))
     f_dt = {"FACS_EyeWide_L": 0.90, "FACS_EyeWide_R": 0.90, "FACS_BrowUp_Inner": 0.72, "FACS_BrowUp_Outer": 0.62, "FACS_Smile_Big": 0.40, "FACS_LipPart_Teeth": 0.30}
     p_dt = dict(spine=-0.4, neck=-1.4, neck_yaw=7.0, head=(-6.5, -1.5, 20.0), clav=2.0, jaw=4.0, eye_conv=3.0, eye_yaw=10.0, eye_p=1.2, lid_l=(-6.5, -0.2), lid_r=(-6.5, -0.2))
-    f_pay = {"FACS_Smile_Big": 0.72, "FACS_Smirk_Cheeky": 0.0, "FACS_LipPress": 1.0, "FACS_EyeWide_L": 0.0, "FACS_EyeWide_R": 0.0, "FACS_CheekSquint_L": 0.30, "FACS_CheekSquint_R": 0.30, "FACS_BrowUp_Inner": 0.16, "FACS_BrowUp_Outer": 0.44, "FACS_LipPart_Teeth": 0.0}
-    p_pay = dict(spine=0.4, neck=-0.6, neck_yaw=8.0, head=(-2.5, -2.0, 24.0), clav=1.2, upperarm=(3.0, 31.0), jaw=0.0, eye_conv=0.8, eye_yaw=18.0, eye_p=0.5, lid_l=(-1.2, 0.0), lid_r=(-1.2, 0.0), thumbs_up_dz=0.0)
+    f_pay = {"FACS_Smile_Big": 0.72, "FACS_Smirk_Cheeky": 0.0, "FACS_LipPress": 1.0, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.12, "FACS_CheekSquint_R": 0.12, "FACS_BrowUp_Inner": 0.16, "FACS_BrowUp_Outer": 0.44, "FACS_LipPart_Teeth": 0.0}
+    p_pay = dict(spine=0.4, neck=-0.6, neck_yaw=8.0, head=(-2.5, -2.0, 24.0), clav=1.2, upperarm=(3.0, 31.0), jaw=0.0, eye_conv=0.4, eye_yaw=13.0, eye_p=-4.5, lid_l=(-3.4, 0.0), lid_r=(-3.4, 0.0), thumbs_up_dz=0.0)
     f_coffin = {"FACS_Wink_R": 0.96, "FACS_EyeWide_L": 0.22, "FACS_Smile_Big": 0.78, "FACS_Smirk_Cheeky": 0.24, "FACS_BrowUp_Outer": 0.55, "FACS_CheekSquint_L": 0.14, "FACS_CheekSquint_R": 0.14, "FACS_LipPart_Teeth": 0.18}
     p_coffin = dict(spine=0.5, neck=-0.4, neck_yaw=5.0, head=(-1.5, 4.5, 13.0), clav=1.2, upperarm=(3.0, 31.0), jaw=0.6, eye_conv=0.8, eye_yaw=-8.0, eye_p=1.0, lid_l=(-6.2, -0.5), lid_r=(3.0, 0.0), thumbs_up_dz=0.010)
 
@@ -290,7 +290,7 @@ def _animate_timeline(rig: Any, body: Any, total_f: int) -> float:
         (145, {"FACS_EyeWide_L": 0.64, "FACS_EyeWide_R": 0.64, "FACS_BrowUp_Inner": 0.60, "FACS_BrowUp_Outer": 0.48, "FACS_JawOpen_Gasp": 0.48, "FACS_NostrilFlare": 0.45}, dict(spine=0.0, neck=0.0, head=(-1.5, 0.0, 0.0), clav=2.8, arm_lift=2.5, lowerarm=4.0, jaw=3.6, eye_conv=0.5, lid_l=(-4.0, 0.0), lid_r=(-4.0, 0.0))),
         (148, {**f_shock, "FACS_JawOpen_Gasp": 0.96}, {**p_transit, "clav": 4.8, "arm_lift": 5.0, "lowerarm": -8.0, "jaw": 9.5}),
         (152, f_shock, p_transit), (162, f_shock, {**p_transit, "clav": 5.8, "arm_lift": 6.5, "lowerarm": -14.0}),
-        (174, f_shock, p_shock), (182, f_shock, {**p_shock, "head": (-10.8, 0.0, 0.0)}), (212, f_shock, p_shock),
+        (174, f_shock, p_shock), (182, f_shock, {**p_shock, "head": (-1.9, 0.0, 0.0)}), (204, f_shock, p_shock), (212, f_shock, p_shock),
         (234, f_shock, p_transit),
         (244, {**f_shock, "FACS_JawOpen_Gasp": 0.78}, {**p_transit, "clav": 4.4, "arm_lift": 4.5, "lowerarm": -6.0, "jaw": 8.0}),
         (252, {"FACS_EyeWide_L": 0.28, "FACS_EyeWide_R": 0.28, "FACS_BrowUp_Inner": 0.24, "FACS_JawOpen_Gasp": 0.20, "FACS_NostrilFlare": 0.18}, dict(spine=0.0, neck=0.0, head=(-1.5, 0.0, 0.0), clav=2.0, arm_lift=1.5, lowerarm=10.0, jaw=2.2, eye_conv=0.6)),
@@ -306,8 +306,10 @@ def _animate_timeline(rig: Any, body: Any, total_f: int) -> float:
         (975, {"FACS_Wink_R": 0.45, "FACS_BrowUp_Outer": 0.35, "FACS_CheekSquint_R": 0.18}, dict(spine=0.2, neck=-0.2, neck_yaw=3.5, head=(-2.4, 1.5, 11.0), clav=1.2, jaw=0.8, eye_conv=2.0, eye_p=-0.8)),
         (1005, f_peek, p_peek), (1020, f_peek, p_peek), (1038, f_peek, {**p_peek, "eye_conv": 5.0}),
         (1048, f_dt, p_dt), (1064, f_dt, {**p_dt, "head": (-5.8, -1.5, 21.0), "jaw": 3.4}),
-        (1078, f_pay, {**p_pay, "spine": 0.3, "thumbs_up_dz": -0.006}), (1095, f_pay, p_pay), (1122, f_pay, p_pay),
-        (1145, f_coffin, p_coffin), (1160, f_coffin, {**p_coffin, "thumbs_up_dz": 0.010}),
+        (1078, f_pay, {**p_pay, "spine": 0.3, "thumbs_up_dz": -0.006}),
+        (1083, {**f_pay, "FACS_BrowUp_Inner": 0.34}, {**p_pay, "head": (-0.7, -2.0, 24.0), "breath": 1.0, "thumbs_up_dz": -0.003}),
+        (1095, f_pay, p_pay), (1122, f_pay, {**p_pay, "spine": 0.2, "breath": -0.5, "thumbs_up_dz": 0.004}),
+        (1145, f_coffin, p_coffin), (1160, f_coffin, {**p_coffin, "breath": 0.35, "thumbs_up_dz": 0.010}),
         (1168, {"FACS_Smile_Big": 0.24, "FACS_Smirk_Cheeky": 0.20}, dict(spine=0.1, neck=0.0, neck_yaw=2.5, head=(-1.0, 0.5, 5.5), clav=1.2, jaw=0.4, eye_conv=1.4, eye_yaw=-3.0)),
         (1178, {}, dict(breath=0.1)), (total_f, {}, dict(breath=0.0)),
     )

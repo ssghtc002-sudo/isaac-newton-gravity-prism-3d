@@ -112,6 +112,7 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True) 
     import v36_onbill_fibers
     import v36_stack_and_stop
     import v37_gun_and_rewind
+    import v38_tactile_vfx
 
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -198,12 +199,13 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True) 
         else None
     )
     vfx = v35_rewind_vfx.build_v35_rewind_vfx(scene, col, mats, local_root, forehead_world_x=fh_skin_x)
+    tactile_vfx = v38_tactile_vfx.build_v38_tactile_vfx(scene, col, props, local_root)
     cam_obj = _build_v35_cinema_camera(scene, col)
 
     scene.frame_set(1)
     bpy.context.view_layer.update()
     print(
-        f"[Build DONE] V37 Master `{C.EPISODE_SLUG}` ({C.TOTAL_FRAMES}f / {C.DURATION_S:.2f}s) "
+        f"[Build DONE] V38 Master `{C.EPISODE_SLUG}` ({C.TOTAL_FRAMES}f / {C.DURATION_S:.2f}s) "
         f"assembled in {time.time() - t0:.1f}s",
         flush=True,
     )
@@ -221,5 +223,6 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True) 
         "hair": hair,
         "wardrobe": wardrobe,
         "vfx": vfx,
+        "tactile_vfx": tactile_vfx,
         "camera": cam_obj,
     }
