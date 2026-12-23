@@ -96,24 +96,24 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 
 ---
 
-## 7. Cloud GPU Rendering (AWS SageMaker Primary), 4K60 & Delivery
-- **Primary Renderer — AWS SageMaker (`ap-southeast-2`, ECR `studio-blender53-gpu:latest`, bucket `sagemaker-ap-southeast-2-444127970371`)**:
-  - **Split-Channel S3**: Static assets stay permanently in `s3://.../bundles/static_assets_v1.tar.gz`; per-run bundles pack **code + audio + `episodes/*/assets/*.blend` only (~300 KB–6 MB, `< 4s` upload)**.
-  - **ZERO Local CPU Cycles Renders Law**: NEVER run local CPU Blender Cycles renders! Subagents run ONLY fast pure-Python checks (`compileall`, `wc -l <= 350`, `audit_animation_scene.py`, `verify_framing.py`). All visual QA & final renders run on AWS GPU.
-  - **4-Slot Distinct-Instance Pool (`KeepAlive=0` ALWAYS = `$0` idle)**: Account limit is **4 concurrent training instances** across distinct instance types (`ml.g5.8xlarge`, `ml.g5.4xlarge`, `ml.g6.4xlarge`, `ml.g5.2xlarge`, `ml.g6.8xlarge`, `ml.g6.16xlarge`; avoid `12xlarge` when AWS capacity is tight).
-  - **Portable Production Runners (`scripts/` + `src/`)**:
-    - **FHD QA (`1080×1920, 20 spp`, 2 episodes/job)**: `INST=ml.g5.8xlarge python3 scripts/run_qa_generic.py <tag> <slug1>:<rnd> <slug2>:<rnd>`
-    - **Final 720p (`--samples 16`, `FPS_OUT=30` or `24`)**: `FPS_OUT=30 python3 scripts/run_720p_generic.py <slug> <builder> <tag> ml.g6.8xlarge`
-    - **Direct Native 4K @ 60fps (`2160×3840`, `scale=200%`, `12 spp`, on-instance `CRF 15 High@L5.2`)**: `python3 src/sm_turbo_4k.py <slug> <builder> <tag> ml.g6.4xlarge 12` (~7–12 s/frame on single GPU, ~2–3h/video)
-    - **Presign & Verify (`HTTP 206`, 7-day URL)**: `python3 scripts/presign_s3_renders.py`
-  - **ZERO `modal.com` HARD BAN**: NEVER use `modal.com` / `src/studio_modal.py` for QA or renders. Run **100% on AWS SageMaker GPU (`ap-southeast-2`, `KeepAlive=0`) + S3 presigned URLs only**.
-- **Delivery Law (ZERO Git Branch MP4 Bloat)**: NEVER commit MP4s, `*_stem.wav`, or `*.blend1` to Git. Deliver via verified `HTTP 206` S3 presigned URL + `UserFacing: true` `.url.json` card (or `gh release`).
+## 7. Cloud GPU Rendering (Modal Fast QA + AWS SageMaker 720p/4K60) & Delivery
+- **Hybrid GPU Split & 10× Faster Studio Production Law (USER MANDATE)**:
+  - **Multi-GPU Parallel Modal QA (`src/studio_modal.py`, `--shards 4..6`, `16 spp` OptiX)**: Always shard Full-HD (`1080×1920`) QA frames + subtitle burn-ins across parallel Modal GPUs (2–3 frames/GPU = ~20–25s full 17-frame QA, ~15s partial QA2!).
+  - **Final 720p30 & 4K60 Renders — AWS SageMaker (`ap-southeast-2`, ECR `studio-blender53-gpu:latest`, bucket `sagemaker-ap-southeast-2-444127970371`, `KeepAlive=0` ALWAYS = `$0` idle)**:
+    - **Split-Channel S3**: Static assets stay permanently in `s3://.../bundles/static_assets_v1.tar.gz`; per-run bundles pack **code + audio + `episodes/*/assets/*.blend` only (~300 KB–6 MB, `< 4s` upload)**.
+    - **AWS 720p30 6-Shard + `--resume-stitch` (`KeepAlive=0`, ~2–3.5 min)**: `python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag>` — defaults to **6 parallel no-stall shards** (`ml.g6.12xlarge`/`g5.12xlarge` 4-GPU first, 60s auto-failover to `g5/g6.4xlarge`/`8xlarge`/`2xlarge`, `10 spp` GPU-OIDN, slim pack) with automatic S3 **`--resume-stitch`** recovery so a shell timeout NEVER triggers a wasted re-render; stitches `720×1280 CRF 16` + subs → S3 + CloudFront (`HTTP 206`).
+    - **Direct Native 4K @ 60fps (`2160×3840`, `scale=200%`, `12 spp`, on-instance `CRF 15 High@L5.2`)**: `python3 src/sm_turbo_4k.py <slug> <builder> <tag> ml.g6.4xlarge 12` (~2–3h/video).
+  - **ZERO Local CPU Cycles Renders Law**: NEVER run local CPU Blender Cycles renders! Subagents run ONLY fast pure-Python checks (`compileall`, `wc -l <= 350`, `audit_animation_scene.py`, `verify_framing.py`).
+- **Delivery Law (ZERO Git Branch MP4 Bloat)**: NEVER commit MP4s, `*_stem.wav`, or `*.blend1` to Git. Deliver via verified `HTTP 206` CloudFront CDN URL + `UserFacing: true` `.url.json` card (or `gh release`).
 
 ---
 
-## 8. Modularity (`<= 350` Lines/File), Multi-Agent Hygiene & Specialist Roster
+## 8. Modularity (`<= 350` Lines/File), Parallel Multi-Agent Law & Specialist Roster
+- **PERMANENT PARALLEL MULTI-AGENT EXECUTION LAW (USER MANDATE — ZERO SOLO CODING)**:
+  - **NEVER write multi-file episode/upgrade code sequentially alone!** ALWAYS act as Orchestrator and launch **5–6 parallel subagents simultaneously** in 1 turn (e.g., Agent 1: Contract + Auto-Framing QA, Agent 2: Env + Materials, Agent 3: Hero Gun/Counter/Props, Agent 4: Stack/VFX/Payoff, Agent 5: Audio + Subtitles, Agent 6: Real Asset Scout/Pack). Target **~2-minute** end-to-end build time!
+  - **Fast-Build Toolkit**: Reuse pre-normalized studio prop banks (`assets/*.blend`), shared reusable modules (`src/`), mathematical AABB camera-fit (1st-try framing PASS), and slim episode `assets/` bundles (`< 8 MB`, purge unused legacy files; use `KeepAlive=300` only during rapid look-dev iterations, `0` on final renders).
 - **HARD `<= 350` LINES/FILE CAP (ZERO EXCEPTIONS)**: **NO episode file (`src/*.py`, `audio/*.py`, `*.md`) may exceed `350` lines!** Split cleanly (`*_materials.py` + `*_mat_vfx.py`; `hero_body.py` + `hero_vfx.py`).
-- **1 Agent = 1 Focused Task & Controlled Waves**: Keep active subagents `<= 20` (prefer waves of 6–12 to avoid LLM quota spikes); kill finished subagents ONLY after reading their result.
+- **1 Agent = 1 Focused Task & Controlled Waves**: Keep active subagents `<= 20` (prefer waves of 5–12 to avoid LLM quota spikes); kill finished subagents ONLY after reading their result.
 - **Specialist Agents (`.agents/agents/`)**: `real-asset-scout`, `gunsmith-anatomy-director`, `motion-physics-director`, `viral-hook-audio-director`, `viral-script-director`, and read-only pixel gate **`zackd-qa-director`**.
 
 ---
@@ -128,8 +128,13 @@ Pass ALL 5 gates before any final render:
 2. `verify_framing.py` (`100% PASSED`) — zero local CPU Cycles renders.
 3. Live `0.25s` `ffmpeg` subtitle burn-in dry-run (`subtitles.ass` + `subtitles/fonts/` + `master_audio.wav`).
 4. Audio & sync audit: `audit_sfx_script()` (`passed=True`, `0` synth violations), `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, exact `0.00000` climax BGM mute, **voiceover clearly `+6 dB` above SFX during speech**, waveform-locked 1–4 word subs.
-5. **Strict `10 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`)**:
-   - Inspect Full-HD (`1080×1920, 20 spp`) SageMaker QA frames + subtitle burn-ins via `view_file`.
+5. **Strict `10 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`) — 10× Faster Parallel QA Law**:
+   - **Multi-GPU Parallel Modal QA (`--shards 4..6`, `16 spp` OptiX)**: Shard Full-HD (`1080×1920`) QA frames + subtitle burn-ins across parallel Modal GPUs (2–3 frames/GPU = ~20–25s full 17-frame QA, ~15s partial QA2!).
+   - **10× Faster Parallel QA Vision Swarm (MANDATORY)**: NEVER inspect QA frames sequentially in the orchestrator! Immediately spawn **parallel QA Vision subagents** (1–2 frames/agent in 1 turn) via `view_file` so ALL QA frames are pixel-audited simultaneously in ~5–8s, returning structured `FRAME | SCORE/10 | P0/P1/P2 | FILE+LINE FIX`.
    - Issue **`VERDICT: APPROVED` ONLY at `SCORE: 10/10` with ZERO P0, ZERO P1, ZERO P2** across every pillar (Script, Direction, Sound, Camera, Actions, Expressions, Look-Dev). Never render final `720p30`/`4K60` below `10/10`.
-   - On `REJECTED`: keep already-locked (`10/10`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames, and loop until **`10/10`**.
+   - On `REJECTED`: keep already-locked (`10/10`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames via sharded Modal QA + Vision Swarm, and loop until **`10/10`**.
+- **Continuous Auto-Improvement, CloudFront Delivery & Fast Pre-QA Anti-P0 Law (USER MANDATE)**:
+  - **Permanent Direct-Play CDN**: Deliver ALL AWS S3 MP4s via CloudFront India Edge (`https://d3o5oj0m014z9c.cloudfront.net/<slug>/<file>.mp4`, Dist `EIW3WIOCAI1UN`, `HTTP 206, inline, video/mp4`) — `sm_turbo_runner.py` sets inline metadata automatically.
+  - **0ms Gunfire & Bullet-Cam DNA**: Keep `0.00..0.48s` (and secondary blasts) speech-free with `0ms`-attack recorded WAVs (`gunshot_*_0ms.wav`) via dual-gain `master_zackd_mix`; lock Bullet-Cam `d(cam - bullet)/df == 0` against clean teal/sky cyclorama with `LayerWeight(Facing)^3.8` Mach cone (`0.0` veil over bullet) and `3` nested teardrop `|N·I|^2.2 * noise` amber-gold muzzle plumes (zero jagged stars).
+  - **Pre-QA Anti-P0 & Speed Gate**: After every QA round, codify new P0 root causes permanently. Always check BEFORE GPU boot: (1) no `visible_glossy=False` 200W+ diffuse floodlight trap washing out black polymer (`lin 0.010..0.015`) or HDRI washing flat metal lead (`lin 0.007..0.045`); (2) raycast upper sky corners & bench bottom edge (zero sky blockers / bare legs); (3) frustum-scan debris/sparks (`visible_sparks=0` after muzzle beat); (4) `>= 1.5mm` 3D bullet-plug clearance & smooth `>= 64`-seg macro rims; (5) 1-sec `--python-expr` shader checks, `QA_SAMPLES=16` OptiX, Modal `--shards 4..6` + Vision Swarm (or 2-ep batched `ml.g6.8xlarge`), and failing-frames-only re-renders.
 - **Pre-Push & Continuity**: Clean `*_stem.wav` & `__pycache__`, keep `AGENTS.md < 23.5 KB`, update [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md).

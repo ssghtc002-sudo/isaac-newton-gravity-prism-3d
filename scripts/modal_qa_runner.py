@@ -1,23 +1,21 @@
 #!/usr/bin/env python3
-"""modal_qa_runner.py — Multi-GPU Parallel Modal FHD QA Runner (<= 250 lines).
+"""modal_qa_runner.py — Multi-GPU Parallel Sharded Modal FHD QA Runner (<= 350 lines).
 
 Runs 100% Full-HD (1080x1920, 20 spp) Cycles OPTIX + OIDN GPU QA frames across
-up to 10 concurrent Modal L4/L40S GPUs (`scaledown_window=15`, zero idle cost).
+concurrent Modal L4/L40S GPUs (`scaledown_window=15`, zero idle cost), auto-sharding
+multi-frame specs round-robin across `--shards N` parallel GPUs.
 
 Usage:
   modal run scripts/modal_qa_runner.py --wave w1
-  modal run scripts/modal_qa_runner.py --wave w2
-  modal run scripts/modal_qa_runner.py --wave w3
   modal run scripts/modal_qa_runner.py --specs "how-pistol-works:1545;how-navy-railgun-works"
+  modal run scripts/modal_qa_runner.py --specs "how-navy-railgun-works" --shards 4
 """
 from __future__ import annotations
 
 import glob
 import io
-import json
 import os
 import subprocess
-import sys
 import tarfile
 import time
 from pathlib import Path
@@ -98,11 +96,25 @@ import bpy
 args = sys.argv[sys.argv.index("--") + 1:]
 repo, slug, bmod, frames_csv, out_dir = Path(args[0]), args[1], args[2], args[3], Path(args[4])
 samples, scale = int(args[5]), int(args[6])
+cache_blend = Path(args[7]) if len(args) > 7 and args[7] else None
+use_cache = (len(args) > 8 and args[8] == "1")
+save_cache = (args[9] == "1") if len(args) > 9 else bool(cache_blend)
 sys.path.insert(0, str(repo / "src"))
 sys.path.insert(0, str(repo / "episodes" / slug / "src"))
-mod = importlib.import_module(bmod)
-built = mod.build_scene(samples=samples, scale_pct=scale, use_8bit=True)
-scene = built["scene"] if isinstance(built, dict) and "scene" in built else bpy.context.scene
+if use_cache and cache_blend and cache_blend.is_file():
+    print(f"[CACHE HIT] Loading {cache_blend}", flush=True)
+    bpy.ops.wm.open_mainfile(filepath=str(cache_blend))
+    scene = bpy.context.scene
+    scene.cycles.samples = samples
+    scene.render.resolution_percentage = scale
+else:
+    mod = importlib.import_module(bmod)
+    built = mod.build_scene(samples=samples, scale_pct=scale, use_8bit=True)
+    scene = built["scene"] if isinstance(built, dict) and "scene" in built else bpy.context.scene
+    if cache_blend and save_cache:
+        cache_blend.parent.mkdir(parents=True, exist_ok=True)
+        bpy.ops.wm.save_as_mainfile(filepath=str(cache_blend), compress=True)
+        print(f"[CACHE SAVED] {cache_blend}", flush=True)
 scene.render.engine, scene.cycles.device = "CYCLES", "GPU"
 scene.cycles.use_denoising, scene.cycles.denoiser = True, "OPENIMAGEDENOISE"
 if hasattr(scene.cycles, "denoising_use_gpu"):
@@ -112,13 +124,14 @@ scene.render.image_settings.compression = 1
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for bt in ("OPTIX", "CUDA"):
     try:
-        prefs.compute_device_type = bt
+        pr_type = bt
+        prefs.compute_device_type = pr_type
         prefs.get_devices()
-        devs = [d for d in prefs.devices if d.type == bt]
+        devs = [d for d in prefs.devices if d.type == pr_type]
         if devs:
             for d in prefs.devices:
-                d.use = (d.type == bt)
-            print(f"[GPU] Using {bt}: {[d.name for d in devs]}", flush=True)
+                d.use = (d.type == pr_type)
+            print(f"[GPU] Using {pr_type}: {[d.name for d in devs]}", flush=True)
             break
     except Exception:
         pass
@@ -148,90 +161,123 @@ def _pack_episode_patch(slug: str) -> bytes:
 
 def _resolve_spec(entry: str) -> dict:
     parts = entry.strip().split(":", 1)
-    slug = parts[0].strip()
+    head = parts[0].strip()
+    builder_ovr, contract_ovr, ass_ovr = "", "", ""
+    if "#" in head:
+        segs = head.split("#")
+        head = segs[0].strip()
+        if len(segs) >= 2: builder_ovr = segs[1].strip()
+        if len(segs) >= 3: contract_ovr = segs[2].strip()
+        if len(segs) >= 4: ass_ovr = segs[3].strip()
+    if "@" in head:
+        slug, tag = head.split("@", 1)
+        slug, tag = slug.strip(), tag.strip()
+        if "," in tag:
+            lay, sty = [t.strip() for t in tag.split(",", 1)]
+            extra_env = {"DOLLARS_LAYOUT": lay, "DOLLARS_STYLE": sty}
+            label = f"{slug}__{lay}_{sty}"
+        else:
+            extra_env = {"DOLLARS_LAYOUT": tag}
+            label = f"{slug}__{tag}"
+    else:
+        slug, extra_env, label = head, {}, (f"{head}__{builder_ovr}" if builder_ovr else head)
     src_dir = LOCAL_REPO / "episodes" / slug / "src"
-    cfile = [c for c in sorted(glob.glob(str(src_dir / "*_contract.py"))) if "_cam_" not in c][0]
-    bfile = sorted(glob.glob(str(src_dir / "build_*_scene.py")))[0]
+    cfile = str(src_dir / f"{contract_ovr}.py") if contract_ovr else [c for c in sorted(glob.glob(str(src_dir / "*_contract.py"))) if "_cam_" not in c][0]
+    bfile = str(src_dir / f"{builder_ovr}.py") if builder_ovr else sorted(glob.glob(str(src_dir / "build_*_scene.py")))[0]
     ns: dict = {}
     exec(Path(cfile).read_text(encoding="utf-8"), ns)
     fps = int(ns.get("FPS", 60))
     if len(parts) == 2 and parts[1].strip():
         frames = [int(x) for x in parts[1].split(",") if x.strip()]
-        sub_frames: list[int] = []
+        sub_frames: list[int] = [frames[2], frames[-2]] if len(frames) >= 4 else []
     else:
         frames = [int(x) for x in ns["QA_HERO_FRAMES"]]
         sub_frames = [frames[2], frames[-3]] if len(frames) >= 4 else frames[:2]
     return {
-        "slug": slug,
-        "builder": Path(bfile).stem,
-        "frames": frames,
-        "sub_frames": sub_frames,
-        "fps": fps,
-        "patch": _pack_episode_patch(slug),
+        "slug": slug, "label": label, "extra_env": extra_env, "builder": Path(bfile).stem,
+        "ass_name": ass_ovr or "subtitles.ass", "frames": frames, "sub_frames": sub_frames,
+        "fps": fps, "patch": _pack_episode_patch(slug),
     }
 
 
+def _shard_specs(resolved: list[dict], shards: int) -> list[dict]:
+    jobs: list[dict] = []
+    for spec in resolved:
+        frames = spec["frames"]
+        n = min(shards, max(1, (len(frames) + 1) // 2)) if (shards > 1 and len(frames) > 2) else 1
+        if n <= 1:
+            jobs.append({**spec, "shard_idx": 0, "shard_total": 1})
+            continue
+        assigned: set[int] = set()
+        for i in range(n):
+            sf = frames[i::n]
+            owned = set(sf)
+            sub_f = [f for f in spec["sub_frames"] if f in owned and f not in assigned]
+            assigned.update(sub_f)
+            jobs.append({**spec, "frames": sf, "sub_frames": sub_f, "shard_idx": i, "shard_total": n})
+    return jobs
+
+
 @app.function(
-    image=qa_image,
-    gpu=["L4", "L40S"],
-    cpu=4.0,
-    memory=16384,
-    volumes={STUDIO_MOUNT_PATH: studio_volume},
-    scaledown_window=15,
-    timeout=900,
-    max_containers=10,
+    image=qa_image, gpu=["L4", "L40S"], cpu=4.0, memory=16384,
+    volumes={STUDIO_MOUNT_PATH: studio_volume}, scaledown_window=15, timeout=900, max_containers=16,
 )
-def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100) -> dict:
+def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_scene: bool = False, use_cache: bool = False) -> dict:
     t0 = time.time()
-    slug = spec["slug"]
+    slug, label = spec["slug"], spec.get("label", spec["slug"])
+    s_idx, s_tot = int(spec.get("shard_idx", 0)), int(spec.get("shard_total", 1))
+    tag = f"{label}[{s_idx + 1}/{s_tot}]" if s_tot > 1 else label
     repo = Path("/opt/newton_repo")
     try:
         studio_volume.reload()
     except Exception:
         pass
 
-    # Overlay local src/ & episode files onto baked repo
     with tarfile.open(fileobj=io.BytesIO(spec["patch"]), mode="r:gz") as tf:
         tf.extractall(path=repo)
 
     cc0_cache = Path(STUDIO_MOUNT_PATH) / "cc0"
     cc0_cache.mkdir(parents=True, exist_ok=True)
-    out_dir = Path("/tmp/qa_out") / slug
+    save_cache = (cache_scene or use_cache) and (s_idx == 0)
+    cache_blend = str(Path(STUDIO_MOUNT_PATH) / "scenes" / f"{label}.blend") if (save_cache or use_cache) else ""
+    out_dir = Path("/tmp/qa_out") / (f"{label}__s{s_idx}" if s_tot > 1 else label)
+    if out_dir.exists():
+        for old in out_dir.glob("*.png"):
+            old.unlink()
     out_dir.mkdir(parents=True, exist_ok=True)
     wrapper = Path("/tmp/qa_worker.py")
     wrapper.write_text(BLENDER_WORKER_PY, encoding="utf-8")
 
     env = os.environ.copy()
     env["STUDIO_CC0_CACHE"] = str(cc0_cache)
+    for ek, ev in spec.get("extra_env", {}).items():
+        env[str(ek)] = str(ev)
     frames_csv = ",".join(str(f) for f in spec["frames"])
     cmd = [
         "/opt/blender/blender", "--background", "--factory-startup",
         "--python-exit-code", "1", "--python", str(wrapper), "--",
         str(repo), slug, spec["builder"], frames_csv, str(out_dir), str(samples), str(scale),
+        cache_blend, "1" if use_cache else "0", "1" if save_cache else "0",
     ]
-    print(f"[START] {slug} | frames={spec['frames']} | {samples}spp", flush=True)
+    print(f"[START] {tag} | frames={spec['frames']} | {samples}spp scale={scale}% env={spec.get('extra_env', {})}", flush=True)
     proc = subprocess.run(cmd, env=env, text=True)
     if proc.returncode != 0:
-        print(f"[FAIL] {slug} rc={proc.returncode}", flush=True)
-        return {"slug": slug, "elapsed": time.time() - t0, "files": {}, "error": f"rc={proc.returncode}"}
+        print(f"[FAIL] {tag} rc={proc.returncode}", flush=True)
+        return {"slug": label, "shard_idx": s_idx, "shard_total": s_tot, "elapsed": time.time() - t0, "files": {}, "error": f"rc={proc.returncode}"}
 
     ep_dir = repo / "episodes" / slug
-    ass_path = ep_dir / "subtitles" / "subtitles.ass"
+    ass_path = ep_dir / "subtitles" / spec.get("ass_name", "subtitles.ass")
     fonts_dir = ep_dir / "subtitles" / "fonts"
     fps = float(spec.get("fps", 60))
     if ass_path.is_file():
         for f in spec.get("sub_frames", []):
-            src_png = out_dir / f"frame_{f:04d}.png"
-            dst_png = out_dir / f"sub_frame_{f:04d}.png"
+            src_png, dst_png = out_dir / f"frame_{f:04d}.png", out_dir / f"sub_frame_{f:04d}.png"
             if src_png.is_file():
-                subprocess.run(
-                    [
-                        "ffmpeg", "-y", "-v", "error", "-loop", "1", "-i", str(src_png),
-                        "-t", "20.0", "-vf", f"ass={ass_path}:fontsdir={fonts_dir}",
-                        "-ss", f"{f / fps:.3f}", "-frames:v", "1", str(dst_png),
-                    ],
-                    check=False,
-                )
+                subprocess.run([
+                    "ffmpeg", "-y", "-v", "error", "-i", str(src_png),
+                    "-vf", f"setpts={f / fps:.3f}/TB,subtitles={ass_path}:fontsdir={fonts_dir}",
+                    "-frames:v", "1", str(dst_png),
+                ], check=False)
 
     try:
         studio_volume.commit()
@@ -240,8 +286,8 @@ def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100) -> dict:
 
     files = {p.name: p.read_bytes() for p in sorted(out_dir.glob("*.png"))}
     elapsed = time.time() - t0
-    print(f"[DONE] {slug}: {len(files)} PNGs in {elapsed:.1f}s", flush=True)
-    return {"slug": slug, "elapsed": elapsed, "files": files, "error": ""}
+    print(f"[DONE] {tag}: {len(files)} PNGs in {elapsed:.1f}s", flush=True)
+    return {"slug": label, "shard_idx": s_idx, "shard_total": s_tot, "elapsed": elapsed, "files": files, "error": ""}
 
 
 @app.local_entrypoint()
@@ -251,6 +297,9 @@ def main(
     samples: int = 20,
     scale: int = 100,
     out_dir: str = "/tmp/qa_modal",
+    cache_scene: bool = False,
+    use_cache: bool = False,
+    shards: int = 4,
 ) -> None:
     entries = [x.strip() for x in specs.split(";") if x.strip()] if specs else WAVES.get(wave, [])
     if not entries:
@@ -258,27 +307,38 @@ def main(
         raise SystemExit(1)
 
     resolved = [_resolve_spec(e) for e in entries]
+    jobs = _shard_specs(resolved, shards)
     total_f = sum(len(s["frames"]) for s in resolved)
-    print(f"=== Modal Multi-GPU QA ({len(resolved)} episodes, {total_f} frames @ {samples} spp, up to 10x L4/L40S) ===")
+    print(f"=== Modal Multi-GPU QA ({len(resolved)} specs -> {len(jobs)} GPU shards, {total_f} frames @ {samples} spp, scale={scale}%, shards={shards}, cache={cache_scene}/{use_cache}) ===")
     for s in resolved:
-        print(f"  - {s['slug']:35s} frames={s['frames']} sub={s['sub_frames']}")
+        n_s = min(shards, max(1, (len(s["frames"]) + 1) // 2)) if (shards > 1 and len(s["frames"]) > 2) else 1
+        print(f"  - {s['label']:42s} frames={s['frames']} sub={s['sub_frames']} (x{n_s} shard{'s' if n_s > 1 else ''})")
 
     t0 = time.time()
     out_root = Path(out_dir)
     ok, fail = 0, 0
-    for res in render_episode_qa.starmap([(s, samples, scale) for s in resolved]):
-        slug = res["slug"]
+    merged: dict[str, list[tuple[int, float, int]]] = {}
+    for res in render_episode_qa.starmap([(j, samples, scale, cache_scene, use_cache) for j in jobs], order_outputs=False):
+        label, s_idx, s_tot = res["slug"], res.get("shard_idx", 0), res.get("shard_total", 1)
+        tag = f"{label} [shard {s_idx + 1}/{s_tot}]" if s_tot > 1 else label
         if res["error"]:
             fail += 1
-            print(f"[ERR] {slug} ({res['elapsed']:.1f}s): {res['error'][-300:]}")
+            print(f"[ERR] {tag} ({res['elapsed']:.1f}s): {res['error'][-300:]}")
             continue
-        ep_out = out_root / slug
+        ep_out = out_root / label
         ep_out.mkdir(parents=True, exist_ok=True)
         for fn, data in res["files"].items():
             (ep_out / fn).write_bytes(data)
         ok += 1
-        print(f"[SAVED] {slug}: {len(res['files'])} PNGs -> {ep_out} ({res['elapsed']:.1f}s)")
+        merged.setdefault(label, []).append((s_idx, res["elapsed"], len(res["files"])))
+        print(f"[SAVED] {tag}: {len(res['files'])} PNGs -> {ep_out} ({res['elapsed']:.1f}s)")
 
-    print(f"=== COMPLETE: {ok}/{len(resolved)} OK, {fail} FAIL in {time.time() - t0:.1f}s ===")
+    for label, stats in merged.items():
+        if len(stats) > 1:
+            stats.sort(key=lambda x: x[0])
+            tot_pngs = sum(c for _, _, c in stats)
+            timings = ", ".join(f"s{i + 1}={el:.1f}s" for i, el, _ in stats)
+            print(f"[MERGED] {label}: {tot_pngs} PNGs -> {out_root / label} ({timings})")
+    print(f"=== COMPLETE: {ok}/{len(jobs)} shards OK, {fail} FAIL | wall={time.time() - t0:.1f}s ===")
     if fail:
         raise SystemExit(1)
