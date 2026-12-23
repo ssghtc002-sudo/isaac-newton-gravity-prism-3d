@@ -138,10 +138,12 @@ for i, f in enumerate(fl, 1):
         list(ex.map(dl, range(1, total + 1)))
     ep = repo / "episodes" / slug
     out_mp4 = Path(f"/opt/ml/model/{slug}_{tag}_4k_60fps.mp4"); out_mp4.parent.mkdir(parents=True, exist_ok=True)
-    vf = f"scale=2160:3840:flags=lanczos,unsharp=5:5:0.45:5:5:0.0,ass={ep}/subtitles/subtitles.ass:fontsdir={ep}/subtitles/fonts"
-    run(f'ffmpeg -y -framerate 60 -i {frames}/f_%04d.png -i {ep}/audio/output/master_audio.wav -vf "{vf}" -c:v libx264 -preset fast -profile:v high -level 5.2 -crf 15 -pix_fmt yuv420p -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest {out_mp4}')
+    subs_name = hp.get("subs", "subtitles.ass")
+    audio_name = hp.get("audio", "master_audio.wav")
+    vf = f"scale=2160:3840:flags=lanczos,unsharp=5:5:0.45:5:5:0.0,ass={ep}/subtitles/{subs_name}:fontsdir={ep}/subtitles/fonts"
+    run(f'ffmpeg -y -framerate 60 -i {frames}/f_%04d.png -i {ep}/audio/output/{audio_name} -vf "{vf}" -c:v libx264 -preset fast -profile:v high -level 5.2 -crf 15 -pix_fmt yuv420p -c:a aac -b:a 320k -ar 48000 -movflags +faststart -shortest {out_mp4}')
     key = f"renders/{slug}/{slug}_{tag}_4k_60fps.mp4"
-    s3.upload_file(str(out_mp4), BUCKET, key)
+    s3.upload_file(str(out_mp4), BUCKET, key, ExtraArgs={"ContentType": "video/mp4", "ContentDisposition": "inline", "CacheControl": "public, max-age=604800"})
     print(f"[4K DONE {slug}] {time.time()-t0:.0f}s -> {key} ({out_mp4.stat().st_size/1e6:.1f} MB)", flush=True)
 
 if __name__ == "__main__":
@@ -150,7 +152,8 @@ if __name__ == "__main__":
 
 
 def launch_4k(slug: str, builder: str, tag: str, itype: str, samples: int, total: int, code_tag: str,
-              frames: str = "", shard: str = "", encode: str = "auto", max_sec: int = 86400) -> str:
+              frames: str = "", shard: str = "", encode: str = "auto", max_sec: int = 86400,
+              audio: str = "master_audio.wav", subs: str = "subtitles.ass") -> str:
     """Launch one (optionally sharded) KeepAlive=0 4K job; `frames` = '' (all) or '1-800,900'."""
     sm = boto3.client("sagemaker", region_name=REGION)
     code_uri = _upload_train_script(RENDER_4K_PY, f"sm-code/r4k_{slug}_{tag}{shard}.tar.gz")
@@ -168,9 +171,9 @@ def launch_4k(slug: str, builder: str, tag: str, itype: str, samples: int, total
         StoppingCondition={"MaxRuntimeInSeconds": int(max_sec)},
         HyperParameters={"sagemaker_program": "train.py", "sagemaker_submit_directory": code_uri,
                          "slug": slug, "builder": builder, "tag": tag, "samples": str(samples), "total": str(total),
-                         "frames": frames, "shard": shard, "encode": encode},
+                         "frames": frames, "shard": shard, "encode": encode, "audio": audio, "subs": subs},
     )
-    print(f"[4K LAUNCHED] {jname} ({itype}, frames={frames or 'all'}, encode={encode}) -> {slug}", flush=True)
+    print(f"[4K LAUNCHED] {jname} ({itype}, frames={frames or 'all'}, total={total}, audio={audio}, subs={subs}, encode={encode}) -> {slug}", flush=True)
     return jname
 
 
@@ -191,8 +194,12 @@ if __name__ == "__main__":
     ap.add_argument("--frames", default=""); ap.add_argument("--shard", default="")
     ap.add_argument("--encode", default="auto", choices=("auto", "0", "only"))
     ap.add_argument("--no-pack", action="store_true"); ap.add_argument("--max-sec", type=int, default=86400)
+    ap.add_argument("--total", type=int, default=0)
+    ap.add_argument("--audio", default="master_audio.wav")
+    ap.add_argument("--subs", default="subtitles.ass")
     a = ap.parse_args()
     if not a.no_pack:
         pack_code_only(a.tag, [a.slug])
-    print(json.dumps({"job": launch_4k(a.slug, a.builder, a.tag, a.instance, a.samples, _total_frames(a.slug), a.tag,
-                                       a.frames, a.shard, a.encode, a.max_sec)}))
+    tot = a.total if a.total > 0 else _total_frames(a.slug)
+    print(json.dumps({"job": launch_4k(a.slug, a.builder, a.tag, a.instance, a.samples, tot, a.tag,
+                                       a.frames, a.shard, a.encode, a.max_sec, a.audio, a.subs)}))
