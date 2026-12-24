@@ -1,6 +1,6 @@
-# AGENTS.md — 3D Science & Action Short Playbook (V20 Studio Production Standard)
+# AGENTS.md — 3D Science & Action Short Playbook (V21 Studio Production Standard)
 
-Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Shorts (`Blender 5.3.0` Cycles + `AgX - Punchy`, 720p24 fast delivery & Direct Native 4K `2160×3840 @ 60 fps`). **MANDATORY**: Before writing motion, camera, rig, physics, or scene code, read [`skills/blender-cinema-animation/SKILL.md`](skills/blender-cinema-animation/SKILL.md) (shared toolkit: `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`, `src/studio_rig_ik.py`, `src/studio_vfx.py`, `src/studio_framing_qa.py`, `src/studio_audio_dsp.py`, `src/studio_sfx_engine.py`). Check [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + `python3 scripts/progress_status.py` before resuming multi-episode work. *(Keep `AGENTS.md < 23.5 KB`.)*
+Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Shorts (`Blender 5.3.0` Cycles + `AgX - Punchy`, 720p30 fast delivery & Direct Native 4K `2160×3840 @ 60 fps`). **MANDATORY**: Before writing motion, camera, rig, physics, or scene code, read [`skills/blender-cinema-animation/SKILL.md`](skills/blender-cinema-animation/SKILL.md) (shared toolkit: `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`, `src/studio_rig_ik.py`, `src/studio_vfx.py`, `src/studio_framing_qa.py`, `src/studio_audio_dsp.py`, `src/studio_sfx_engine.py`). Check [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + `python3 scripts/progress_status.py` before resuming multi-episode work. *(Keep `AGENTS.md < 23.5 KB`.)*
 
 ---
 
@@ -43,14 +43,13 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 ---
 
 ## 2. Photoreal Humans, Pre-Baked MPFB `.blend`, Eyes & Wardrobe (`src/mpfb_characters.py`)
-- **Mandatory MPFB Pre-Bake Law (SageMaker Docker Compatibility)**:
-  - The SageMaker GPU Docker (`studio-blender53-gpu:latest`) does **NOT** include the `mpfb` addon. ALWAYS pre-bake characters on the dev machine into native **`episodes/<slug>/assets/<actor>.blend`** (NEVER `.glb` — GLB export breaks `.mhclo` garments!) and load via `bpy.data.libraries.load`. `src/sm_turbo_runner.py` packs `episodes/*/assets/*.blend` automatically.
-- **Photoreal Eyes & AgX Warm Skin**:
-  - `eye_obj.visible_shadow = False`, `lash_obj.visible_shadow = False`; warm ivory sclera `(0.95, 0.92, 0.89)`, `PupilSize = 0.24, InnerLayerRoughness = 0.22`, `0.025` shadow-floor emission (pupil `0.0`); camera-ray Fresnel (`0.34`) cornea; `0.8mm` lower-lid tear meniscus + `0.42m` `AREA` catchlight (`52–62 W`).
-  - `warm_grade_mpfb_skin`: `Gamma(1.16) -> HueSaturation(Hue=0.495, Sat=1.16, Val=0.84)` on `Base Color` (`Roughness 0.44, Specular 0.42`), `SSS Weight 0.22–0.35` (`Random Walk (Skin), Radius (1.0, 0.35, 0.20)`), 3D brows, pores/wrinkles.
-- **MPFB2 `-Y` Facing, Zero A-Pose & Real Wardrobe**:
-  - MPFB2 spawns facing **`-Y`** (`yaw=0° → -Y`, `yaw=180° → +Y`). Eliminate A-pose via `force_rigify_fk_arms()`, clavicle-coupled arms, or CMU `.fbx` mocap; mask/shrink hidden body vertices under garments (`UnderClothes_Shrink -0.011` before `ARMATURE`) so ZERO skin pokes through sleeves/torso; `eb.use_connect = False` in `EDIT` mode.
-  - Equip 100% real `.mhclo`/`.glb` garments + smooth continuous beveled goggles/helmets (zero segmented cube frames); crown/helmet `NDC Y <= 0.88`; somatic blinks (`3f/5f`), eye saccades leading head turns (`4–6f`), `jaw <= 14.0°`.
+- **Mandatory MPFB Pre-Bake Law**: SageMaker Docker (`studio-blender53-gpu:latest`) has NO `mpfb` addon. Pre-bake actors locally into **`episodes/<slug>/assets/<actor>.blend`** (NEVER `.glb` — breaks `.mhclo`!) and load via `bpy.data.libraries.load`; `sm_turbo_runner.py` packs `episodes/*/assets/*.blend` automatically.
+- **Photoreal Jet-Black Eyes & AgX Warm Skin**:
+  - `eye_obj.visible_shadow = False`, `lash_obj.visible_shadow = False`. **Pure Jet-Black Pupil Law**: MPFB2's `MakePupilNonReflective` leaves `Specular=0.24` on `Roughness=1.0`, washing pupils milky grey in bright rooms — ALWAYS splice a pure-black `Diffuse(0,0,0)` pupil bypass on cornea mix, drop inner `Specular=0.02`, keep outer cornea `LayerWeight.Blend <= 0.06` (`Roughness=0.005`), warm ivory sclera `(0.95, 0.92, 0.89)`, `1.75x` dark lashes, and an **off-axis Eyes-Only Light-Linked pinpoint catchlight** (`95W, size=0.032m`, 10:30 angle — never center-axis over pupil!).
+  - `warm_grade_mpfb_skin`: `Gamma(1.16) -> HueSat(0.495, 1.16, 0.84)`, `Rough 0.44, Spec 0.42`, `SSS 0.22–0.35` (`Random Walk (Skin)`), 3D brows, pores/stubble.
+- **MPFB2 `-Y` Facing, FACS Eye-Lift, Collar/Hair & Wardrobe Laws**:
+  - MPFB2 spawns facing **`-Y`** (`yaw=0° → -Y`); **`+eye_p` looks DOWN**, `-eye_p` UP. **FACS Lower-Lid Trap**: `FACS_Smile_Big`/`CheekSquint` lifts lower eyelids `+5mm` (hides irises on downward gaze — keep `CheekSquint=0, EyeWide=0.22` on grins!). Eliminate A-pose (`force_rigify_fk_arms()`, clavicle coupling), shrink hidden torso/waist vertices before `ARMATURE`, `eb.use_connect = False`.
+  - **Hybrid Collar, Backfacing & Sideburn Laws**: Never use 1 fixed collar radius (trapezius clip vs rear fin) — blend **side clearance (`r>=72mm`) -> rear-neck hug (`r=58mm`)** via `smoothstep(y)` + lift inner-shirt `Backfacing` camera-ray floor (zero pitch-black hollow shoulder voids!). Taper sideburns smoothly (`rad 0.18->0.05`, never short thick stubs) + dark scalp cap; add diagonal denim twill bump & real cuff/hem thickness; crown `NDC Y <= 0.88`, somatic blinks (`3f/5f`), `jaw <= 14°`.
 
 ---
 
@@ -97,14 +96,14 @@ Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Sh
 ---
 
 ## 7. Cloud GPU Rendering (Modal Fast QA + AWS SageMaker 720p/4K60) & Delivery
-- **Hybrid GPU Split & 10× Faster Studio Production Law (USER MANDATE)**:
-  - **Multi-GPU Parallel Modal QA (`src/studio_modal.py`, `--shards 4..6`, `16 spp` OptiX)**: Always shard Full-HD (`1080×1920`) QA frames + subtitle burn-ins across parallel Modal GPUs (2–3 frames/GPU = ~20–25s full 17-frame QA, ~15s partial QA2!).
-  - **Final 720p30 & 4K60 Renders — AWS SageMaker (`ap-southeast-2`, ECR `studio-blender53-gpu:latest`, bucket `sagemaker-ap-southeast-2-444127970371`, `KeepAlive=0` ALWAYS = `$0` idle)**:
-    - **Split-Channel S3**: Static assets stay permanently in `s3://.../bundles/static_assets_v1.tar.gz`; per-run bundles pack **code + audio + `episodes/*/assets/*.blend` only (~300 KB–6 MB, `< 4s` upload)**.
-    - **AWS 720p30 6-Shard + `--resume-stitch` (`KeepAlive=0`, ~2–3.5 min)**: `python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag>` — defaults to **6 parallel no-stall shards** (`ml.g6.12xlarge`/`g5.12xlarge` 4-GPU first, 60s auto-failover to `g5/g6.4xlarge`/`8xlarge`/`2xlarge`, `10 spp` GPU-OIDN, slim pack) with automatic S3 **`--resume-stitch`** recovery so a shell timeout NEVER triggers a wasted re-render; stitches `720×1280 CRF 16` + subs → S3 + CloudFront (`HTTP 206`).
-    - **Direct Native 4K @ 60fps (`2160×3840`, `scale=200%`, `12 spp`, on-instance `CRF 15 High@L5.2`)**: `python3 src/sm_turbo_4k.py <slug> <builder> <tag> ml.g6.4xlarge 12` (~2–3h/video).
-  - **ZERO Local CPU Cycles Renders Law**: NEVER run local CPU Blender Cycles renders! Subagents run ONLY fast pure-Python checks (`compileall`, `wc -l <= 350`, `audit_animation_scene.py`, `verify_framing.py`).
-- **Delivery Law (ZERO Git Branch MP4 Bloat)**: NEVER commit MP4s, `*_stem.wav`, or `*.blend1` to Git. Deliver via verified `HTTP 206` CloudFront CDN URL + `UserFacing: true` `.url.json` card (or `gh release`).
+- **Hybrid GPU Split & Hard Quota Law (Modal `<= 10` GPUs | AWS `<= 4` GPUs)**:
+  - **Multi-GPU Parallel Modal QA (`scripts/modal_qa_runner.py`, `--shards <= 10`, `16 spp` OptiX)**: Respect **10-GPU Modal cap** (`--shards 8..10` full QA, `2..5` failing-only re-QA = ~45–55s!).
+  - **Final 720p30 & 4K60 — AWS SageMaker (`ap-southeast-2`, ECR `studio-blender53-gpu:latest`, bucket `sagemaker-ap-southeast-2-444127970371`, `KeepAlive=0` ALWAYS = `$0` idle, max `4` concurrent GPUs)**:
+    - **Split-Channel S3**: Static assets live once in `s3://.../bundles/static_assets_v1.tar.gz`; per-run bundles pack code + audio + `episodes/*/assets/*.blend` only.
+    - **AWS 720p30 4-Shard + `--resume-stitch` (`KeepAlive=0`, ~6–9 min)**: `python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag> --shards 4 --fps 30 --samples 10 --total-src <N> --audio <wav> --subs <ass>` — auto-failover + S3 `--resume-stitch` recovery (zero wasted re-renders); stitches `720×1280 CRF 16` + subs → S3 + CloudFront (`HTTP 206`).
+    - **Direct Native 4K @ 60fps (`2160×3840`, `scale=200%`, `12 spp`, `CRF 15 High@L5.2`, ~65–75 min via 4 speed-weighted shards)**: Launch `src/sm_turbo_4k.py` across `g6.16xl / g6.8xl / g6.4xl / g5.4xl` (`--frames ... --shard a..d --no-pack --total <N> --audio <wav> --subs <ass>`, incremental S3 PNG backup, auto-encode on completion).
+  - **ZERO Local CPU Cycles Renders Law**: NEVER run local CPU Cycles renders! Local `/home/antigravity/tools/blender-5.3.0-linux-x64/blender --background` is ONLY for `<1s` read-only node/vertex/raycast diagnostics (`compileall`, `wc -l <= 350`, `audit_animation_scene.py`, `verify_framing.py`).
+- **Delivery Law (ZERO Git Branch MP4 Bloat)**: NEVER commit MP4s, `*_stem.wav`, `*.blend1`, or `>20 MB` `.blend` dumps to Git. Deliver via verified `HTTP 206` CloudFront CDN URL + `UserFacing: true` `.url.json` card (or `gh release`).
 
 ---
 
@@ -129,12 +128,12 @@ Pass ALL 5 gates before any final render:
 3. Live `0.25s` `ffmpeg` subtitle burn-in dry-run (`subtitles.ass` + `subtitles/fonts/` + `master_audio.wav`).
 4. Audio & sync audit: `audit_sfx_script()` (`passed=True`, `0` synth violations), `-14.0 ± 0.15 LUFS`, `TP <= -1.5 dBFS`, exact `0.00000` climax BGM mute, **voiceover clearly `+6 dB` above SFX during speech**, waveform-locked 1–4 word subs.
 5. **Strict `10 / 10` Pure `@zackdfilms` QA Director Loop (`zackd-qa-director`) — 10× Faster Parallel QA Law**:
-   - **Multi-GPU Parallel Modal QA (`--shards 4..6`, `16 spp` OptiX)**: Shard Full-HD (`1080×1920`) QA frames + subtitle burn-ins across parallel Modal GPUs (2–3 frames/GPU = ~20–25s full 17-frame QA, ~15s partial QA2!).
-   - **10× Faster Parallel QA Vision Swarm (MANDATORY)**: NEVER inspect QA frames sequentially in the orchestrator! Immediately spawn **parallel QA Vision subagents** (1–2 frames/agent in 1 turn) via `view_file` so ALL QA frames are pixel-audited simultaneously in ~5–8s, returning structured `FRAME | SCORE/10 | P0/P1/P2 | FILE+LINE FIX`.
-   - Issue **`VERDICT: APPROVED` ONLY at `SCORE: 10/10` with ZERO P0, ZERO P1, ZERO P2** across every pillar (Script, Direction, Sound, Camera, Actions, Expressions, Look-Dev). Never render final `720p30`/`4K60` below `10/10`.
-   - On `REJECTED`: keep already-locked (`10/10`) frames untouched, dispatch surgical Fix Engineer for failing frames only, re-QA only failing frames via sharded Modal QA + Vision Swarm, and loop until **`10/10`**.
-- **Continuous Auto-Improvement, CloudFront Delivery & Fast Pre-QA Anti-P0 Law (USER MANDATE)**:
-  - **Permanent Direct-Play CDN**: Deliver ALL AWS S3 MP4s via CloudFront India Edge (`https://d3o5oj0m014z9c.cloudfront.net/<slug>/<file>.mp4`, Dist `EIW3WIOCAI1UN`, `HTTP 206, inline, video/mp4`) — `sm_turbo_runner.py` sets inline metadata automatically.
-  - **0ms Gunfire & Bullet-Cam DNA**: Keep `0.00..0.48s` (and secondary blasts) speech-free with `0ms`-attack recorded WAVs (`gunshot_*_0ms.wav`) via dual-gain `master_zackd_mix`; lock Bullet-Cam `d(cam - bullet)/df == 0` against clean teal/sky cyclorama with `LayerWeight(Facing)^3.8` Mach cone (`0.0` veil over bullet) and `3` nested teardrop `|N·I|^2.2 * noise` amber-gold muzzle plumes (zero jagged stars).
-  - **Pre-QA Anti-P0 & Speed Gate**: After every QA round, codify new P0 root causes permanently. Always check BEFORE GPU boot: (1) no `visible_glossy=False` 200W+ diffuse floodlight trap washing out black polymer (`lin 0.010..0.015`) or HDRI washing flat metal lead (`lin 0.007..0.045`); (2) raycast upper sky corners & bench bottom edge (zero sky blockers / bare legs); (3) frustum-scan debris/sparks (`visible_sparks=0` after muzzle beat); (4) `>= 1.5mm` 3D bullet-plug clearance & smooth `>= 64`-seg macro rims; (5) 1-sec `--python-expr` shader checks, `QA_SAMPLES=16` OptiX, Modal `--shards 4..6` + Vision Swarm (or 2-ep batched `ml.g6.8xlarge`), and failing-frames-only re-renders.
-- **Pre-Push & Continuity**: Clean `*_stem.wav` & `__pycache__`, keep `AGENTS.md < 23.5 KB`, update [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md).
+   - **Every-`0.5s` Zero-Blind-Spot Modal QA (`--shards <= 10`, `16 spp` OptiX)**: QA every **`0.5s` (`~48` frames for `24s`)** snapped to action peaks across `<= 10` Modal GPUs (`~45s` full QA1, `~40s` failing-only re-QA).
+   - **15-Second PNG-Only Parallel Vision Swarm (MANDATORY)**: NEVER inspect QA frames sequentially or let Vision agents open `.py` files/run shell commands! Spawn parallel Vision agents (`2–3` PNGs/agent, `view_file` ONLY -> **~15s total**) returning `FRAME | SCORE/10 | P0/P1/P2 | FIX`.
+   - **0.8s Local Probe-Before-Fix Law (ZERO Blind QA Loops)**: On any shader/clip/eye/bone defect, FIRST run a `<1s` local read-only Blender raycast/node/vertex probe to confirm exact root cause before editing — cuts QA loops from 15+ down to 2–3!
+   - Issue **`VERDICT: APPROVED` ONLY at `10/10` (ZERO P0/P1/P2)** across all 7 pillars. On `REJECTED`, scope edits strictly to failing frames (protect already-locked `10/10` frames from regressions), re-QA failing frames only, and loop until `10/10`.
+- **Continuous Auto-Improvement, CloudFront Delivery & Pre-QA Anti-P0 Law**:
+  - **Permanent Direct-Play CDN**: Deliver ALL AWS S3 MP4s via CloudFront India Edge (`https://d3o5oj0m014z9c.cloudfront.net/<slug>/<file>.mp4`, Dist `EIW3WIOCAI1UN`, `HTTP 206, inline, video/mp4`).
+  - **0ms Gunfire & Bullet-Cam DNA**: Keep `0.00..0.48s` (and secondary blasts) speech-free with `0ms`-attack recorded WAVs (`gunshot_*_0ms.wav`) via `master_zackd_mix`; lock Bullet-Cam `d(cam - bullet)/df == 0` with `LayerWeight(Facing)^3.8` Mach cone (`0.0` veil over bullet) and `3` nested teardrop `|N·I|^2.2 * noise` amber-gold muzzle plumes.
+  - **Pre-QA Anti-P0 Gate**: Before GPU boot check: (1) no `visible_glossy=False` 200W+ diffuse floodlight washing black polymer (`lin 0.010..0.015`) or HDRI washing flat metal; (2) raycast sky corners, bench bottom, open collar backfacing, and pupil specular bypass; (3) frustum-scan debris/sparks (`0` stray sparks post-muzzle); (4) `>= 1.5mm` bullet-plug clearance & `>= 64`-seg macro rims; (5) failing-frames-only re-renders.
+- **Pre-Push & Continuity**: Clean `*_stem.wav`, `*.blend1` & `__pycache__`, keep `AGENTS.md < 23.5 KB`, update [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + [`VIRAL_SHORTS_ROADMAP.md`](VIRAL_SHORTS_ROADMAP.md).
