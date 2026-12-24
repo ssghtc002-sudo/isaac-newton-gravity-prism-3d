@@ -1,12 +1,12 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-23 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Permanent Per-Pillar `10/10` Scorecard + 10× Parallel QA Vision Swarm) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-24 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Permanent Per-Pillar `10/10` Scorecard + 10× Parallel QA Vision Swarm) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
-**Cloud Renderer Policy:** **Hybrid Multi-GPU Split (`Modal --shards 4` for 10× Faster Full-HD QA + AWS SageMaker `ap-southeast-2`, `KeepAlive=0` for 720p30 & Direct Native 4K60 + CloudFront CDN)**
+**Cloud Renderer Policy:** **Hybrid Multi-GPU Split (`Modal --shards 4..10` for 10× Faster Full-HD QA + AWS SageMaker `ap-southeast-2`, `KeepAlive=0` for 720p30 & Direct Native 4K60 + CloudFront CDN)**
 
 ---
 
-## 1. Visual Progress Bars (`S3-01` V38 DIRECT NATIVE 4K60 SHIPPED! `S3-01..S3-11` ALL `10/10`)
+## 1. Visual Progress Bars (`S3-11` V21 BATHROOM COMEDY MASTER 720p30 SHIPPED! `S3-01..S3-11` ALL `10/10`)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -14,13 +14,13 @@ Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
-Season-3 Batch-2 (S3-11)        [########################]  1/1  (100.0%)  S3-11 .50 AE vs Toilet Paper V6/V10 720p30 (V20 Planned!)
+Season-3 Batch-2 (S3-11)        [########################]  1/1  (100.0%)  S3-11 V21 BATHROOM MASTER 720p30 LIVE (19.14 MB, 48/48 QA)!
 Season-3 Real-Foley & 5-Gate    [########################] 11/11 (100.0%)  PY=11/11 | <=350L=11/11 | VF=11/11 | AUD=11/11 | QA=11/11
 ```
 
 ### Completed Milestones
+- **`S3-11` (`how-many-toilet-paper-rolls-stop-bullet`, V21 Bathroom Comedy Master) `720p30` SHIPPED (`720×1280 @ 30fps`, `24.00s / 720f`, `CRF 16`, `19.14 MB`, `HTTP/2 206`, `-14.00 LUFS`, `0` synth Foley violations)**: Single continuous modern bathroom, real `.50 AE` Desert Eagle firing live on Frame 1, Goyal Hero Rig (`goyal_hero_master.blend`) with jet-black velvet pupils (`V21_JetBlackPupil_BSDF`), 10:30 pinpoint catchlights, smooth tapered barbershop sideburn fade, hybrid side/rear collar clearance, animated toilet-seat panic/throw/rewind/box-rip/16-roll stack-build, circular 1-ply tissue X-ray tear cutaway, Roll #16 bullet stop, and deadpan empty-cardboard-tube punchline (*"…and realize you just used every last roll."*). Verified across **48 / 48 every-`0.5s` Full-HD QA frames** (`119/119` framing PASS). CloudFront CDN: `https://d3o5oj0m014z9c.cloudfront.net/how-many-toilet-paper-rolls-stop-bullet/how-many-toilet-paper-rolls-stop-bullet_v21_master_720p_30fps.mp4`.
 - **`S3-01` (`how-many-dollar-bills-stop-bullet`, V38 Ultra-Master) DIRECT NATIVE 4K60 SHIPPED (`2160×3840 @ 60fps`, `19.80s / 1188f`, `CRF 15 High@L5.2`, `145.62 MB`, `HTTP/2 200`, `-14.0 LUFS`)**: Permanent reusable `goyal_hero_master.blend` (`75,008` verts, `197` bones, `20` FACS, `40,640` hair + `1,600` wispy baby-hair curves), 1:1 custom ZEV/TTI tactical Glock (`v37_gun_details.py`) + spinning 9mm brass eject & sparks, rear Bullet-Cam chase, coaxial forehead rewind + cyan heal rings, live circular X-ray Cotton/Linen bullet-catch (`v38_macro_lens_bullet.py`), 4-layer flexing Kevlar stop + wispy tunnel smoke + sweat, supersonic exit air-blast, luxury dark espresso `\$10,000` coffin, zero dead tail (`renders/how-many-dollar-bills-stop-bullet/how-many-dollar-bills-stop-bullet_v38_master_4k_60fps.mp4`).
-- **`S3-11` (`how-many-toilet-paper-rolls-stop-bullet`, V6/V10) Shipped `720p30` (`V20` Goyal-Hero + Rewind + X-Ray upgrade planned & ready for user sign-off)** (`renders/how-many-toilet-paper-rolls-stop-bullet/how-many-toilet-paper-rolls-stop-bullet_s3-11-v6_720p_30fps.mp4`).
 - **10 / 10 Season-3 Batch-1 (`S3-01`..`S3-10`) & 30 / 30 Season-2 (`S2-01`..`S2-30`)** all verified with `-14.0 ± 0.15 LUFS`, `0` synthetic Foley violations, and strict `10/10` per-pillar scorecards.
 
 ---

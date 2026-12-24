@@ -1,0 +1,515 @@
+{
+  "episode": "how-many-toilet-paper-rolls-stop-bullet",
+  "audio_version": "v21_bathroom_master",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "v1_toilet_hook",
+      "text": "If someone shoots while you're pooping, one toilet paper roll won't save you.",
+      "t0": 0.45,
+      "t1": 3.492,
+      "rate": "+24%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "If",
+          "t0": 0.458,
+          "t1": 0.5935
+        },
+        {
+          "text": "someone",
+          "t0": 0.6032,
+          "t1": 0.8645
+        },
+        {
+          "text": "shoots",
+          "t0": 0.8742,
+          "t1": 1.1646
+        },
+        {
+          "text": "while",
+          "t0": 1.1742,
+          "t1": 1.3194
+        },
+        {
+          "text": "you're",
+          "t0": 1.3291,
+          "t1": 1.4356
+        },
+        {
+          "text": "pooping",
+          "t0": 1.4453,
+          "t1": 1.7453
+        },
+        {
+          "text": "one",
+          "t0": 1.8183,
+          "t1": 2.0668
+        },
+        {
+          "text": "toilet",
+          "t0": 2.0764,
+          "t1": 2.3823
+        },
+        {
+          "text": "paper",
+          "t0": 2.3918,
+          "t1": 2.6595
+        },
+        {
+          "text": "roll",
+          "t0": 2.669,
+          "t1": 2.8793
+        },
+        {
+          "text": "won't",
+          "t0": 2.8889,
+          "t1": 3.0801
+        },
+        {
+          "text": "save",
+          "t0": 3.0896,
+          "t1": 3.2808
+        },
+        {
+          "text": "you",
+          "t0": 3.2904,
+          "t1": 3.472
+        }
+      ]
+    },
+    {
+      "id": "v2_head_shred",
+      "text": "It shreds right through\u2014straight through your head.",
+      "t0": 3.6,
+      "t1": 5.1766,
+      "rate": "+20%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 3.608,
+          "t1": 3.7287
+        },
+        {
+          "text": "shreds",
+          "t0": 3.738,
+          "t1": 3.9888
+        },
+        {
+          "text": "right",
+          "t0": 3.9981,
+          "t1": 4.156
+        },
+        {
+          "text": "through",
+          "t0": 4.1653,
+          "t1": 4.3882
+        },
+        {
+          "text": "straight",
+          "t0": 4.4812,
+          "t1": 4.7824
+        },
+        {
+          "text": "through",
+          "t0": 4.7915,
+          "t1": 4.8828
+        },
+        {
+          "text": "your",
+          "t0": 4.8919,
+          "t1": 4.9649
+        },
+        {
+          "text": "head",
+          "t0": 4.9741,
+          "t1": 5.1566
+        }
+      ]
+    },
+    {
+      "id": "v3_save_yourself",
+      "text": "So if you want to save yourself\u2026",
+      "t0": 5.65,
+      "t1": 6.7695,
+      "rate": "+18%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "So",
+          "t0": 5.658,
+          "t1": 5.8645
+        },
+        {
+          "text": "if",
+          "t0": 5.8743,
+          "t1": 5.953
+        },
+        {
+          "text": "you",
+          "t0": 5.9628,
+          "t1": 6.0317
+        },
+        {
+          "text": "want",
+          "t0": 6.0415,
+          "t1": 6.1497
+        },
+        {
+          "text": "to",
+          "t0": 6.1595,
+          "t1": 6.1988
+        },
+        {
+          "text": "save",
+          "t0": 6.2087,
+          "t1": 6.3857
+        },
+        {
+          "text": "yourself",
+          "t0": 6.3955,
+          "t1": 6.7495
+        }
+      ]
+    },
+    {
+      "id": "v4_bulk_sixteen",
+      "text": "rip open the bulk box and stack sixteen rolls\u2014zero gaps.",
+      "t0": 7.3,
+      "t1": 10.0453,
+      "rate": "+27%",
+      "atempo": 1.0762,
+      "words": [
+        {
+          "text": "rip",
+          "t0": 7.308,
+          "t1": 7.5192
+        },
+        {
+          "text": "open",
+          "t0": 7.5545,
+          "t1": 7.7041
+        },
+        {
+          "text": "the",
+          "t0": 7.7129,
+          "t1": 7.7745
+        },
+        {
+          "text": "bulk",
+          "t0": 7.7833,
+          "t1": 7.9858
+        },
+        {
+          "text": "box",
+          "t0": 7.9946,
+          "t1": 8.2674
+        },
+        {
+          "text": "and",
+          "t0": 8.2762,
+          "t1": 8.3907
+        },
+        {
+          "text": "stack",
+          "t0": 8.3995,
+          "t1": 8.6195
+        },
+        {
+          "text": "sixteen",
+          "t0": 8.6283,
+          "t1": 9.0068
+        },
+        {
+          "text": "rolls",
+          "t0": 9.0156,
+          "t1": 9.3325
+        },
+        {
+          "text": "zero",
+          "t0": 9.4155,
+          "t1": 9.7204
+        },
+        {
+          "text": "gaps",
+          "t0": 9.7284,
+          "t1": 10.0253
+        }
+      ]
+    },
+    {
+      "id": "v5_skip_twoply",
+      "text": "Skip soft two-ply\u2014it's mostly trapped air.",
+      "t0": 10.25,
+      "t1": 12.1859,
+      "rate": "+18%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Skip",
+          "t0": 10.258,
+          "t1": 10.5305
+        },
+        {
+          "text": "soft",
+          "t0": 10.5402,
+          "t1": 10.8127
+        },
+        {
+          "text": "two-ply",
+          "t0": 10.8225,
+          "t1": 11.2117
+        },
+        {
+          "text": "it's",
+          "t0": 11.2947,
+          "t1": 11.4496
+        },
+        {
+          "text": "mostly",
+          "t0": 11.4593,
+          "t1": 11.74
+        },
+        {
+          "text": "trapped",
+          "t0": 11.7497,
+          "t1": 12.0207
+        },
+        {
+          "text": "air",
+          "t0": 12.0304,
+          "t1": 12.1659
+        }
+      ]
+    },
+    {
+      "id": "v6_cheap_oneply",
+      "text": "Cheap one-ply is densely packed wood pulp.",
+      "t0": 12.45,
+      "t1": 14.3989,
+      "rate": "+16%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Cheap",
+          "t0": 12.458,
+          "t1": 12.7798
+        },
+        {
+          "text": "one-ply",
+          "t0": 12.7899,
+          "t1": 13.1821
+        },
+        {
+          "text": "is",
+          "t0": 13.1922,
+          "t1": 13.333
+        },
+        {
+          "text": "densely",
+          "t0": 13.343,
+          "t1": 13.6749
+        },
+        {
+          "text": "packed",
+          "t0": 13.685,
+          "t1": 14.0068
+        },
+        {
+          "text": "wood",
+          "t0": 14.0168,
+          "t1": 14.1174
+        },
+        {
+          "text": "pulp",
+          "t0": 14.1275,
+          "t1": 14.3789
+        }
+      ]
+    },
+    {
+      "id": "v7_chokes_bullet",
+      "text": "Roll by roll, it chokes the bullet dead\u2026",
+      "t0": 14.7,
+      "t1": 16.325,
+      "rate": "+20%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Roll",
+          "t0": 14.708,
+          "t1": 14.9266
+        },
+        {
+          "text": "by",
+          "t0": 14.9357,
+          "t1": 15.0449
+        },
+        {
+          "text": "roll",
+          "t0": 15.054,
+          "t1": 15.2999
+        },
+        {
+          "text": "it",
+          "t0": 15.3729,
+          "t1": 15.5156
+        },
+        {
+          "text": "chokes",
+          "t0": 15.5251,
+          "t1": 15.7534
+        },
+        {
+          "text": "the",
+          "t0": 15.7629,
+          "t1": 15.8485
+        },
+        {
+          "text": "bullet",
+          "t0": 15.858,
+          "t1": 16.0863
+        },
+        {
+          "text": "dead",
+          "t0": 16.0958,
+          "t1": 16.305
+        }
+      ]
+    },
+    {
+      "id": "v8_inches_face",
+      "text": "inches from your face.",
+      "t0": 17.1,
+      "t1": 17.9914,
+      "rate": "+14%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "inches",
+          "t0": 17.108,
+          "t1": 17.3958
+        },
+        {
+          "text": "from",
+          "t0": 17.4057,
+          "t1": 17.5248
+        },
+        {
+          "text": "your",
+          "t0": 17.5347,
+          "t1": 17.6141
+        },
+        {
+          "text": "face",
+          "t0": 17.624,
+          "t1": 17.9714
+        }
+      ]
+    },
+    {
+      "id": "v9_survived_wipe",
+      "text": "You survived. You finish up, reach to wipe\u2026",
+      "t0": 18.45,
+      "t1": 20.2844,
+      "rate": "+18%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You",
+          "t0": 18.458,
+          "t1": 18.5919
+        },
+        {
+          "text": "survived",
+          "t0": 18.6008,
+          "t1": 19.0294
+        },
+        {
+          "text": "You",
+          "t0": 19.1274,
+          "t1": 19.3023
+        },
+        {
+          "text": "finish",
+          "t0": 19.312,
+          "t1": 19.5355
+        },
+        {
+          "text": "up",
+          "t0": 19.5453,
+          "t1": 19.7008
+        },
+        {
+          "text": "reach",
+          "t0": 19.7785,
+          "t1": 19.9146
+        },
+        {
+          "text": "to",
+          "t0": 19.9243,
+          "t1": 19.9923
+        },
+        {
+          "text": "wipe",
+          "t0": 20.002,
+          "t1": 20.2644
+        }
+      ]
+    },
+    {
+      "id": "v10_every_last_roll",
+      "text": "and realize you just used every last roll.",
+      "t0": 21.15,
+      "t1": 22.972,
+      "rate": "+20%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "and",
+          "t0": 21.158,
+          "t1": 21.3551
+        },
+        {
+          "text": "realize",
+          "t0": 21.365,
+          "t1": 21.71
+        },
+        {
+          "text": "you",
+          "t0": 21.7199,
+          "t1": 21.7888
+        },
+        {
+          "text": "just",
+          "t0": 21.7987,
+          "t1": 21.9761
+        },
+        {
+          "text": "used",
+          "t0": 21.986,
+          "t1": 22.2226
+        },
+        {
+          "text": "every",
+          "t0": 22.2521,
+          "t1": 22.4296
+        },
+        {
+          "text": "last",
+          "t0": 22.4394,
+          "t1": 22.6858
+        },
+        {
+          "text": "roll",
+          "t0": 22.6957,
+          "t1": 22.952
+        }
+      ]
+    }
+  ]
+}
