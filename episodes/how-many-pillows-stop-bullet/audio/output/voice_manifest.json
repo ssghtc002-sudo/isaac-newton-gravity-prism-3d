@@ -1,0 +1,475 @@
+{
+  "episode": "how-many-pillows-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 22.5,
+  "fps": 60,
+  "total_frames": 1350,
+  "lines": [
+    {
+      "id": "b1_movies_hook",
+      "text": "Movies act like pillows soften a gunshot\u2014",
+      "t0": 0.46,
+      "t1": 2.2244,
+      "rate": "+16%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Movies",
+          "t0": 0.468,
+          "t1": 0.8441
+        },
+        {
+          "text": "act",
+          "t0": 0.8543,
+          "t1": 1.017
+        },
+        {
+          "text": "like",
+          "t0": 1.0271,
+          "t1": 1.1491
+        },
+        {
+          "text": "pillows",
+          "t0": 1.1593,
+          "t1": 1.4643
+        },
+        {
+          "text": "soften",
+          "t0": 1.4744,
+          "t1": 1.7692
+        },
+        {
+          "text": "a",
+          "t0": 1.7794,
+          "t1": 1.8201
+        },
+        {
+          "text": "gunshot",
+          "t0": 1.8302,
+          "t1": 2.2064
+        }
+      ]
+    },
+    {
+      "id": "b2_fortyfive_blast",
+      "text": "but one forty-five blasts through the fluff, and straight through you.",
+      "t0": 2.45,
+      "t1": 4.9305,
+      "rate": "+20%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "but",
+          "t0": 2.458,
+          "t1": 2.5984
+        },
+        {
+          "text": "one",
+          "t0": 2.6084,
+          "t1": 2.7888
+        },
+        {
+          "text": "forty-five",
+          "t0": 2.7989,
+          "t1": 3.3102
+        },
+        {
+          "text": "blasts",
+          "t0": 3.3302,
+          "t1": 3.7012
+        },
+        {
+          "text": "through",
+          "t0": 3.7112,
+          "t1": 3.8215
+        },
+        {
+          "text": "the",
+          "t0": 3.8315,
+          "t1": 3.9017
+        },
+        {
+          "text": "fluff",
+          "t0": 3.9117,
+          "t1": 4.1924
+        },
+        {
+          "text": "and",
+          "t0": 4.2634,
+          "t1": 4.4077
+        },
+        {
+          "text": "straight",
+          "t0": 4.4167,
+          "t1": 4.6331
+        },
+        {
+          "text": "through",
+          "t0": 4.6421,
+          "t1": 4.7413
+        },
+        {
+          "text": "you",
+          "t0": 4.7503,
+          "t1": 4.9126
+        }
+      ]
+    },
+    {
+      "id": "b3_eight_pillows",
+      "text": "To actually survive, press eight pillows tight, with zero gaps.",
+      "t0": 5.15,
+      "t1": 7.8017,
+      "rate": "+24%",
+      "atempo": 1.0749,
+      "words": [
+        {
+          "text": "To",
+          "t0": 5.158,
+          "t1": 5.2917
+        },
+        {
+          "text": "actually",
+          "t0": 5.3006,
+          "t1": 5.6214
+        },
+        {
+          "text": "survive",
+          "t0": 5.6303,
+          "t1": 6.0314
+        },
+        {
+          "text": "press",
+          "t0": 6.0759,
+          "t1": 6.2898
+        },
+        {
+          "text": "eight",
+          "t0": 6.3611,
+          "t1": 6.4859
+        },
+        {
+          "text": "pillows",
+          "t0": 6.4948,
+          "t1": 6.7799
+        },
+        {
+          "text": "tight",
+          "t0": 6.7889,
+          "t1": 7.0027
+        },
+        {
+          "text": "with",
+          "t0": 7.0737,
+          "t1": 7.2259
+        },
+        {
+          "text": "zero",
+          "t0": 7.2343,
+          "t1": 7.471
+        },
+        {
+          "text": "gaps",
+          "t0": 7.4794,
+          "t1": 7.7837
+        }
+      ]
+    },
+    {
+      "id": "b4_ninety_air",
+      "text": "One is ninety percent air.",
+      "t0": 7.9,
+      "t1": 9.0117,
+      "rate": "+14%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "One",
+          "t0": 7.908,
+          "t1": 8.109
+        },
+        {
+          "text": "is",
+          "t0": 8.1191,
+          "t1": 8.2297
+        },
+        {
+          "text": "ninety",
+          "t0": 8.2397,
+          "t1": 8.491
+        },
+        {
+          "text": "percent",
+          "t0": 8.5011,
+          "t1": 8.8127
+        },
+        {
+          "text": "air",
+          "t0": 8.8329,
+          "t1": 8.9937
+        }
+      ]
+    },
+    {
+      "id": "b5_cotton_snowball",
+      "text": "Stacked together, sixteen cotton layers snag the spinning bullet\u2014snowballing fibers around its nose, choking its speed\u2026",
+      "t0": 9.35,
+      "t1": 14.3031,
+      "rate": "+21%",
+      "atempo": 1.0218,
+      "words": [
+        {
+          "text": "Stacked",
+          "t0": 9.358,
+          "t1": 9.67
+        },
+        {
+          "text": "together",
+          "t0": 9.6798,
+          "t1": 10.0503
+        },
+        {
+          "text": "sixteen",
+          "t0": 10.0893,
+          "t1": 10.5183
+        },
+        {
+          "text": "cotton",
+          "t0": 10.5281,
+          "t1": 10.8206
+        },
+        {
+          "text": "layers",
+          "t0": 10.8304,
+          "t1": 11.0936
+        },
+        {
+          "text": "snag",
+          "t0": 11.1131,
+          "t1": 11.3959
+        },
+        {
+          "text": "the",
+          "t0": 11.4057,
+          "t1": 11.4544
+        },
+        {
+          "text": "spinning",
+          "t0": 11.4642,
+          "t1": 11.7372
+        },
+        {
+          "text": "bullet",
+          "t0": 11.747,
+          "t1": 12.02
+        },
+        {
+          "text": "snowballing",
+          "t0": 12.091,
+          "t1": 12.5753
+        },
+        {
+          "text": "fibers",
+          "t0": 12.5848,
+          "t1": 12.9076
+        },
+        {
+          "text": "around",
+          "t0": 12.9171,
+          "t1": 13.145
+        },
+        {
+          "text": "its",
+          "t0": 13.1545,
+          "t1": 13.2589
+        },
+        {
+          "text": "nose",
+          "t0": 13.2684,
+          "t1": 13.5153
+        },
+        {
+          "text": "choking",
+          "t0": 13.5863,
+          "t1": 13.9081
+        },
+        {
+          "text": "its",
+          "t0": 13.9173,
+          "t1": 14.0093
+        },
+        {
+          "text": "speed",
+          "t0": 14.0185,
+          "t1": 14.2851
+        }
+      ]
+    },
+    {
+      "id": "b6_pillow_eight_cold",
+      "text": "until pillow eight stops it cold.",
+      "t0": 14.72,
+      "t1": 16.206,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "until",
+          "t0": 14.728,
+          "t1": 15.0179
+        },
+        {
+          "text": "pillow",
+          "t0": 15.0283,
+          "t1": 15.3389
+        },
+        {
+          "text": "eight",
+          "t0": 15.37,
+          "t1": 15.5046
+        },
+        {
+          "text": "stops",
+          "t0": 15.5149,
+          "t1": 15.7945
+        },
+        {
+          "text": "it",
+          "t0": 15.8049,
+          "t1": 15.8774
+        },
+        {
+          "text": "cold",
+          "t0": 15.8877,
+          "t1": 16.188
+        }
+      ]
+    },
+    {
+      "id": "b7_stare_dent",
+      "text": "You stare at the dent an inch from your nose\u2026",
+      "t0": 16.85,
+      "t1": 18.3756,
+      "rate": "+16%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You",
+          "t0": 16.858,
+          "t1": 16.9989
+        },
+        {
+          "text": "stare",
+          "t0": 17.009,
+          "t1": 17.2002
+        },
+        {
+          "text": "at",
+          "t0": 17.2103,
+          "t1": 17.2606
+        },
+        {
+          "text": "the",
+          "t0": 17.2706,
+          "t1": 17.3411
+        },
+        {
+          "text": "dent",
+          "t0": 17.3511,
+          "t1": 17.5323
+        },
+        {
+          "text": "an",
+          "t0": 17.5424,
+          "t1": 17.6229
+        },
+        {
+          "text": "inch",
+          "t0": 17.633,
+          "t1": 17.8041
+        },
+        {
+          "text": "from",
+          "t0": 17.8141,
+          "t1": 17.9349
+        },
+        {
+          "text": "your",
+          "t0": 17.945,
+          "t1": 18.0154
+        },
+        {
+          "text": "nose",
+          "t0": 18.0255,
+          "t1": 18.3576
+        }
+      ]
+    },
+    {
+      "id": "b8_check_clock",
+      "text": "check the clock\u2026",
+      "t0": 19.35,
+      "t1": 19.9612,
+      "rate": "+12%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "check",
+          "t0": 19.358,
+          "t1": 19.5883
+        },
+        {
+          "text": "the",
+          "t0": 19.5978,
+          "t1": 19.6554
+        },
+        {
+          "text": "clock",
+          "t0": 19.665,
+          "t1": 19.9432
+        }
+      ]
+    },
+    {
+      "id": "b9_back_to_sleep",
+      "text": "and go right back to sleep.",
+      "t0": 20.45,
+      "t1": 21.4279,
+      "rate": "+22%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "and",
+          "t0": 20.458,
+          "t1": 20.598
+        },
+        {
+          "text": "go",
+          "t0": 20.6073,
+          "t1": 20.7473
+        },
+        {
+          "text": "right",
+          "t0": 20.7567,
+          "t1": 20.906
+        },
+        {
+          "text": "back",
+          "t0": 20.9153,
+          "t1": 21.0646
+        },
+        {
+          "text": "to",
+          "t0": 21.074,
+          "t1": 21.13
+        },
+        {
+          "text": "sleep",
+          "t0": 21.1393,
+          "t1": 21.4099
+        }
+      ]
+    }
+  ]
+}

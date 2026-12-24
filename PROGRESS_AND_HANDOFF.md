@@ -1,12 +1,37 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-24 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (V20, Permanent Per-Pillar `10/10` Scorecard + 10× Parallel QA Vision Swarm) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-24 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + Animatic-First + Dual Modal Cycles/EEVEE QA) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
-**Cloud Renderer Policy:** **Hybrid Multi-GPU Split (`Modal --shards 4..10` for 10× Faster Full-HD QA + AWS SageMaker `ap-southeast-2`, `KeepAlive=0` for 720p30 & Direct Native 4K60 + CloudFront CDN)**
+**Cloud Renderer Policy:** **Modal GPU Dual QA (`<= 10` GPUs: 4 Cycles Stills + 6 EEVEE 30fps Motion) + AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`) for 720p30 & Direct Native 4K60 + CloudFront CDN**
 
 ---
 
-## 1. Visual Progress Bars (`S3-11` V21 BATHROOM COMEDY MASTER DIRECT NATIVE 4K60 SHIPPED! `S3-01..S3-11` ALL `10/10`)
+## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
+
+### Current Active Episode: **`S3-12` — `how-many-pillows-stop-bullet` ("How Many Pillows Stop a Bullet?")**
+- **Exact Stage:** **QA1 completed & rejected (`9` P0s logged) → V2 Script (`15/15` YES) & Master Plan v2 APPROVED by user → Ready to execute Step 1 (New V2 VO) → Step 2 (Modal EEVEE Full-HD 30fps Animatic)!**
+- **Read Full Locked Plan:** [`docs/S312_MASTER_PLAN_V2.md`](docs/S312_MASTER_PLAN_V2.md) & [`episodes/how-many-pillows-stop-bullet/PRODUCTION_CONTRACT.md`](episodes/how-many-pillows-stop-bullet/PRODUCTION_CONTRACT.md)
+- **Locked V2 Script (78 words, ~23.2s VO + 1s silent loop = ~24.2s @ 60fps; verified 9mm = 7 pillows):**
+  1. *"If someone shoots at you in bed, one pillow won't save you."*
+  2. *"It's mostly air. The bullet goes straight through it, and straight through you."*
+  3. *"So if you want to save your life, press seven pillows together, with zero gaps."*
+  4. *"Every layer tears off cotton that snowballs around the bullet's tip, killing its speed…"*
+  5. *"until pillow seven stretches an inch from your face — and traps it."*
+  6. *"Still alive, you check the clock… and go right back to sleep."*
+- **Immediate Next Action When User Says `"start"` / `"continue"`:**
+  1. Generate V2 VO (`en-US-BrianNeural`), real CC0 Foley (`0` synth), FluidSynth BGM (300ms `0.00000` silence), `-14.0 LUFS`, and 1–4 word subtitles; sync `src/p12_contract.py` to exact word timestamps & **7 pillows** + **`goyal_zev_glock_master.blend`**.
+  2. Render **Animatic** (grey models + real grounded 7-pillow choreography + new VO) via **Modal GPU EEVEE Full-HD 30fps** (test 1 EGL frame first; fallback Cycles if needed) → deliver CloudFront preview link for user timing/camera approval BEFORE look-dev.
+  3. Run **6-Agent Parallel Look-Dev Wave** fixing all 9 QA1 P0s → **Dual Modal QA** (71 Cycles stills + 720f EEVEE 30fps motion + 76-point YES/NO Vision Swarm + `qa_log.json`) → fix loop to `0 P0 / 0 P1` → AWS 720p30 → 4K60.
+
+### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
+- **Hero Gun (Default for ALL Gun Shorts):** [`assets/goyal_zev_glock_master.blend`](assets/goyal_zev_glock_master.blend) (`4.2 MB`, `GOYAL S MO` custom ZEV/TTI Glock 9mm, muzzle `+X`, up `+Z`, loader `src/asset_bank.load_goyal_glock()`).
+- **Dollar Bill Studio Setup:** [`assets/dollar_bill_studio_setup.blend`](assets/dollar_bill_studio_setup.blend) (reusable studio lights, AgX compositor, bill stack & X-ray lens rig, loader `src/asset_bank.load_dollar_studio()`).
+- **Goyal Hero Character:** `assets/goyal_hero_master.blend` (`79.5 MB`, kept outside Git `<20 MB` cap — present locally in VM & rebuildable via `src/goyal_hero_*.py`). See [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md).
+- **Objective Checklists:** [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (`15` YES/NO points) & [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (`76` YES/NO points across 10 sections).
+
+---
+
+## 1. Visual Progress Bars (`S3-11` 4K60 SHIPPED! `S3-12` V2 PLAN LOCKED)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -15,10 +40,12 @@ Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
 Season-3 Batch-2 (S3-11)        [########################]  1/1  (100.0%)  S3-11 V21 DIRECT NATIVE 4K60 LIVE (177.43 MB, 48/48 QA)!
+Season-3 Batch-2 (S3-12 Pillows)[######..................] 25.0%          QA1 Done -> V2 Script (15/15) & Master Plan v2 LOCKED!
 Season-3 Real-Foley & 5-Gate    [########################] 11/11 (100.0%)  PY=11/11 | <=350L=11/11 | VF=11/11 | AUD=11/11 | QA=11/11
 ```
 
 ### Completed Milestones
+- **`S3-12` (`how-many-pillows-stop-bullet`, V2 Pre-Production & Asset Bank LOCKED)**: Saved reusable `assets/goyal_zev_glock_master.blend`, `assets/dollar_bill_studio_setup.blend`, `src/asset_bank.py`, `docs/SHORTS_SCRIPT_CHECKLIST.md`, `docs/SHORTS_3D_QA_CHECKPOINTS.md`, `docs/S312_MASTER_PLAN_V2.md`, and upgraded `AGENTS.md` to V22 (`< 18 KB`). S3-12 QA1 (45 frames) audited with 9 P0s logged; V2 78-word script (9mm ZEV Glock, 7 pillows) & Animatic-first Dual QA plan approved.
 - **`S3-11` (`how-many-toilet-paper-rolls-stop-bullet`, V21 Bathroom Comedy Master) DIRECT NATIVE 4K60 SHIPPED (`2160×3840 @ 60fps`, `24.00s / 1440f`, `CRF 15 High@L5.2`, `177.43 MB`, `HTTP/2 206`, `-14.00 LUFS`, `0` synth Foley violations)**: Single continuous modern bathroom, real `.50 AE` Desert Eagle firing live on Frame 1, Goyal Hero Rig (`goyal_hero_master.blend`) with jet-black velvet pupils (`V21_JetBlackPupil_BSDF`), 10:30 pinpoint catchlights, smooth tapered barbershop sideburn fade, hybrid side/rear collar clearance, animated toilet-seat panic/throw/rewind/box-rip/16-roll stack-build, circular 1-ply tissue X-ray tear cutaway, Roll #16 bullet stop, and deadpan empty-cardboard-tube punchline (*"…and realize you just used every last roll."*). Verified across **48 / 48 every-`0.5s` Full-HD QA frames** (`119/119` framing PASS). CloudFront 4K60 CDN: `https://d3o5oj0m014z9c.cloudfront.net/how-many-toilet-paper-rolls-stop-bullet/how-many-toilet-paper-rolls-stop-bullet_v21_master_4k_60fps.mp4` (`720p30`: `19.14 MB`).
 - **`S3-01` (`how-many-dollar-bills-stop-bullet`, V38 Ultra-Master) DIRECT NATIVE 4K60 SHIPPED (`2160×3840 @ 60fps`, `19.80s / 1188f`, `CRF 15 High@L5.2`, `145.62 MB`, `HTTP/2 200`, `-14.0 LUFS`)**: Permanent reusable `goyal_hero_master.blend` (`75,008` verts, `197` bones, `20` FACS, `40,640` hair + `1,600` wispy baby-hair curves), 1:1 custom ZEV/TTI tactical Glock (`v37_gun_details.py`) + spinning 9mm brass eject & sparks, rear Bullet-Cam chase, coaxial forehead rewind + cyan heal rings, live circular X-ray Cotton/Linen bullet-catch (`v38_macro_lens_bullet.py`), 4-layer flexing Kevlar stop + wispy tunnel smoke + sweat, supersonic exit air-blast, luxury dark espresso `\$10,000` coffin, zero dead tail (`renders/how-many-dollar-bills-stop-bullet/how-many-dollar-bills-stop-bullet_v38_master_4k_60fps.mp4`).
 - **10 / 10 Season-3 Batch-1 (`S3-01`..`S3-10`) & 30 / 30 Season-2 (`S2-01`..`S2-30`)** all verified with `-14.0 ± 0.15 LUFS`, `0` synthetic Foley violations, and strict `10/10` per-pillar scorecards.
