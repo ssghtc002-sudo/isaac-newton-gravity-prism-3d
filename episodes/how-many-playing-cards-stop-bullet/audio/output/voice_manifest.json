@@ -1,0 +1,470 @@
+{
+  "episode": "how-many-playing-cards-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1_hook",
+      "text": "One poker deck in your pocket won't stop a bullet.",
+      "t0": 0.46,
+      "t1": 2.6489,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "One",
+          "t0": 0.468,
+          "t1": 0.7511
+        },
+        {
+          "text": "poker",
+          "t0": 0.7624,
+          "t1": 1.0795
+        },
+        {
+          "text": "deck",
+          "t0": 1.0908,
+          "t1": 1.2833
+        },
+        {
+          "text": "in",
+          "t0": 1.2947,
+          "t1": 1.3513
+        },
+        {
+          "text": "your",
+          "t0": 1.3626,
+          "t1": 1.4759
+        },
+        {
+          "text": "pocket",
+          "t0": 1.4872,
+          "t1": 1.8269
+        },
+        {
+          "text": "won't",
+          "t0": 1.8382,
+          "t1": 2.0081
+        },
+        {
+          "text": "stop",
+          "t0": 2.0194,
+          "t1": 2.2686
+        },
+        {
+          "text": "a",
+          "t0": 2.2799,
+          "t1": 2.3252
+        },
+        {
+          "text": "bullet",
+          "t0": 2.3365,
+          "t1": 2.6309
+        }
+      ]
+    },
+    {
+      "id": "b2_wild_west",
+      "text": "Despite Wild West myths, a 9mm shreds one, two, even five decks.",
+      "t0": 2.74,
+      "t1": 6.4549,
+      "rate": "+10%",
+      "atempo": 1.0893,
+      "words": [
+        {
+          "text": "Despite",
+          "t0": 2.748,
+          "t1": 3.1299
+        },
+        {
+          "text": "Wild",
+          "t0": 3.1397,
+          "t1": 3.3944
+        },
+        {
+          "text": "West",
+          "t0": 3.4042,
+          "t1": 3.6001
+        },
+        {
+          "text": "myths",
+          "t0": 3.6099,
+          "t1": 3.8645
+        },
+        {
+          "text": "a",
+          "t0": 3.9255,
+          "t1": 4.0465
+        },
+        {
+          "text": "9mm",
+          "t0": 4.0566,
+          "t1": 4.6517
+        },
+        {
+          "text": "shreds",
+          "t0": 4.6618,
+          "t1": 4.9442
+        },
+        {
+          "text": "one",
+          "t0": 4.9543,
+          "t1": 5.2165
+        },
+        {
+          "text": "two",
+          "t0": 5.3073,
+          "t1": 5.5998
+        },
+        {
+          "text": "even",
+          "t0": 5.6502,
+          "t1": 5.8217
+        },
+        {
+          "text": "five",
+          "t0": 5.8318,
+          "t1": 6.0839
+        },
+        {
+          "text": "decks",
+          "t0": 6.094,
+          "t1": 6.437
+        }
+      ]
+    },
+    {
+      "id": "b3a_rewind",
+      "text": "So rewind, and stack seven to eight dense, plastic-coated decks tight.",
+      "t0": 6.58,
+      "t1": 9.8602,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "So",
+          "t0": 6.588,
+          "t1": 6.828
+        },
+        {
+          "text": "rewind",
+          "t0": 6.8385,
+          "t1": 7.235
+        },
+        {
+          "text": "and",
+          "t0": 7.296,
+          "t1": 7.4723
+        },
+        {
+          "text": "stack",
+          "t0": 7.4834,
+          "t1": 7.7148
+        },
+        {
+          "text": "seven",
+          "t0": 7.7259,
+          "t1": 8.0014
+        },
+        {
+          "text": "to",
+          "t0": 8.0125,
+          "t1": 8.1117
+        },
+        {
+          "text": "eight",
+          "t0": 8.1337,
+          "t1": 8.3101
+        },
+        {
+          "text": "dense",
+          "t0": 8.3211,
+          "t1": 8.6738
+        },
+        {
+          "text": "plastic-coated",
+          "t0": 8.6959,
+          "t1": 9.3242
+        },
+        {
+          "text": "decks",
+          "t0": 9.3352,
+          "t1": 9.5777
+        },
+        {
+          "text": "tight",
+          "t0": 9.5887,
+          "t1": 9.8422
+        }
+      ]
+    },
+    {
+      "id": "b3b_clamped",
+      "text": "That's about four hundred cards clamped rock solid.",
+      "t0": 9.96,
+      "t1": 12.2175,
+      "rate": "+6%",
+      "atempo": 1.0315,
+      "words": [
+        {
+          "text": "That's",
+          "t0": 9.968,
+          "t1": 10.1878
+        },
+        {
+          "text": "about",
+          "t0": 10.1988,
+          "t1": 10.3967
+        },
+        {
+          "text": "four",
+          "t0": 10.4077,
+          "t1": 10.6605
+        },
+        {
+          "text": "hundred",
+          "t0": 10.6715,
+          "t1": 10.9684
+        },
+        {
+          "text": "cards",
+          "t0": 10.9794,
+          "t1": 11.2982
+        },
+        {
+          "text": "clamped",
+          "t0": 11.3091,
+          "t1": 11.6169
+        },
+        {
+          "text": "rock",
+          "t0": 11.6279,
+          "t1": 11.8368
+        },
+        {
+          "text": "solid",
+          "t0": 11.8478,
+          "t1": 12.1996
+        }
+      ]
+    },
+    {
+      "id": "b4_xray_flatten",
+      "text": "Every slick card resists tearing and flattens the lead slug wide.",
+      "t0": 12.94,
+      "t1": 15.8881,
+      "rate": "+8%",
+      "atempo": 1.0285,
+      "words": [
+        {
+          "text": "Every",
+          "t0": 12.948,
+          "t1": 13.2149
+        },
+        {
+          "text": "slick",
+          "t0": 13.2256,
+          "t1": 13.4498
+        },
+        {
+          "text": "card",
+          "t0": 13.4605,
+          "t1": 13.6954
+        },
+        {
+          "text": "resists",
+          "t0": 13.7061,
+          "t1": 14.0797
+        },
+        {
+          "text": "tearing",
+          "t0": 14.0904,
+          "t1": 14.4321
+        },
+        {
+          "text": "and",
+          "t0": 14.4881,
+          "t1": 14.6569
+        },
+        {
+          "text": "flattens",
+          "t0": 14.6674,
+          "t1": 15.005
+        },
+        {
+          "text": "the",
+          "t0": 15.0156,
+          "t1": 15.1
+        },
+        {
+          "text": "lead",
+          "t0": 15.1105,
+          "t1": 15.2793
+        },
+        {
+          "text": "slug",
+          "t0": 15.2899,
+          "t1": 15.5431
+        },
+        {
+          "text": "wide",
+          "t0": 15.5537,
+          "t1": 15.8702
+        }
+      ]
+    },
+    {
+      "id": "b5a_drags",
+      "text": "That wider metal drags across more layers",
+      "t0": 16.0,
+      "t1": 18.0525,
+      "rate": "+6%",
+      "atempo": 1.0274,
+      "words": [
+        {
+          "text": "That",
+          "t0": 16.008,
+          "t1": 16.2052
+        },
+        {
+          "text": "wider",
+          "t0": 16.2161,
+          "t1": 16.468
+        },
+        {
+          "text": "metal",
+          "t0": 16.479,
+          "t1": 16.6762
+        },
+        {
+          "text": "drags",
+          "t0": 16.6871,
+          "t1": 17.0377
+        },
+        {
+          "text": "across",
+          "t0": 17.0486,
+          "t1": 17.3992
+        },
+        {
+          "text": "more",
+          "t0": 17.4101,
+          "t1": 17.6073
+        },
+        {
+          "text": "layers",
+          "t0": 17.6183,
+          "t1": 18.0345
+        }
+      ]
+    },
+    {
+      "id": "b5b_kills",
+      "text": "until friction kills it.",
+      "t0": 18.42,
+      "t1": 19.4973,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "until",
+          "t0": 18.428,
+          "t1": 18.7489
+        },
+        {
+          "text": "friction",
+          "t0": 18.76,
+          "t1": 19.1031
+        },
+        {
+          "text": "kills",
+          "t0": 19.1141,
+          "t1": 19.3576
+        },
+        {
+          "text": "it",
+          "t0": 19.3687,
+          "t1": 19.4794
+        }
+      ]
+    },
+    {
+      "id": "b6a_survive",
+      "text": "You'll survive,",
+      "t0": 19.66,
+      "t1": 20.297,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You'll",
+          "t0": 19.668,
+          "t1": 19.8791
+        },
+        {
+          "text": "survive",
+          "t0": 19.8902,
+          "t1": 20.279
+        }
+      ]
+    },
+    {
+      "id": "b6b_hand",
+      "text": "though you're still stuck with a terrible pocket hand.",
+      "t0": 20.46,
+      "t1": 22.501,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "though",
+          "t0": 20.468,
+          "t1": 20.616
+        },
+        {
+          "text": "you're",
+          "t0": 20.6274,
+          "t1": 20.7526
+        },
+        {
+          "text": "still",
+          "t0": 20.764,
+          "t1": 20.9803
+        },
+        {
+          "text": "stuck",
+          "t0": 20.9917,
+          "t1": 21.2535
+        },
+        {
+          "text": "with",
+          "t0": 21.2649,
+          "t1": 21.3901
+        },
+        {
+          "text": "a",
+          "t0": 21.4015,
+          "t1": 21.4584
+        },
+        {
+          "text": "terrible",
+          "t0": 21.4698,
+          "t1": 21.8569
+        },
+        {
+          "text": "pocket",
+          "t0": 21.8682,
+          "t1": 22.1529
+        },
+        {
+          "text": "hand",
+          "t0": 22.1642,
+          "t1": 22.483
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,465 @@
+{
+  "episode": "how-many-sandbags-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "s1_hook",
+      "text": "A bullet cracks solid brick, yet one sandbag stops it dead.",
+      "t0": 0.46,
+      "t1": 3.5061,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.468,
+          "t1": 0.6382
+        },
+        {
+          "text": "bullet",
+          "t0": 0.6495,
+          "t1": 0.9104
+        },
+        {
+          "text": "cracks",
+          "t0": 0.9217,
+          "t1": 1.2507
+        },
+        {
+          "text": "solid",
+          "t0": 1.262,
+          "t1": 1.5796
+        },
+        {
+          "text": "brick",
+          "t0": 1.591,
+          "t1": 1.8406
+        },
+        {
+          "text": "yet",
+          "t0": 1.9065,
+          "t1": 2.1645
+        },
+        {
+          "text": "one",
+          "t0": 2.1757,
+          "t1": 2.3328
+        },
+        {
+          "text": "sandbag",
+          "t0": 2.344,
+          "t1": 2.8039
+        },
+        {
+          "text": "stops",
+          "t0": 2.8151,
+          "t1": 3.1291
+        },
+        {
+          "text": "it",
+          "t0": 3.1404,
+          "t1": 3.2189
+        },
+        {
+          "text": "dead",
+          "t0": 3.2301,
+          "t1": 3.4881
+        }
+      ]
+    },
+    {
+      "id": "s2_brick",
+      "text": "Stiff brick can't flex, so gunfire chips it apart.",
+      "t0": 3.76,
+      "t1": 6.1835,
+      "rate": "+4%",
+      "atempo": 1.0357,
+      "words": [
+        {
+          "text": "Stiff",
+          "t0": 3.768,
+          "t1": 4.0954
+        },
+        {
+          "text": "brick",
+          "t0": 4.1063,
+          "t1": 4.2373
+        },
+        {
+          "text": "can't",
+          "t0": 4.2481,
+          "t1": 4.4446
+        },
+        {
+          "text": "flex",
+          "t0": 4.4555,
+          "t1": 4.8156
+        },
+        {
+          "text": "so",
+          "t0": 4.8816,
+          "t1": 5.1044
+        },
+        {
+          "text": "gunfire",
+          "t0": 5.115,
+          "t1": 5.5395
+        },
+        {
+          "text": "chips",
+          "t0": 5.5501,
+          "t1": 5.7517
+        },
+        {
+          "text": "it",
+          "t0": 5.7623,
+          "t1": 5.8472
+        },
+        {
+          "text": "apart",
+          "t0": 5.8578,
+          "t1": 6.1655
+        }
+      ]
+    },
+    {
+      "id": "s3_question",
+      "text": "So how does soft sand stop a 9mm in inches?",
+      "t0": 6.32,
+      "t1": 9.0059,
+      "rate": "+4%",
+      "atempo": 1.0628,
+      "words": [
+        {
+          "text": "So",
+          "t0": 6.328,
+          "t1": 6.5569
+        },
+        {
+          "text": "how",
+          "t0": 6.5678,
+          "t1": 6.7095
+        },
+        {
+          "text": "does",
+          "t0": 6.7205,
+          "t1": 6.8295
+        },
+        {
+          "text": "soft",
+          "t0": 6.8404,
+          "t1": 7.1129
+        },
+        {
+          "text": "sand",
+          "t0": 7.1238,
+          "t1": 7.3527
+        },
+        {
+          "text": "stop",
+          "t0": 7.3636,
+          "t1": 7.5926
+        },
+        {
+          "text": "a",
+          "t0": 7.6034,
+          "t1": 7.6384
+        },
+        {
+          "text": "9mm",
+          "t0": 7.6361,
+          "t1": 8.3992
+        },
+        {
+          "text": "in",
+          "t0": 8.4101,
+          "t1": 8.5518
+        },
+        {
+          "text": "inches",
+          "t0": 8.5628,
+          "t1": 8.9879
+        }
+      ]
+    },
+    {
+      "id": "s4_quartz",
+      "text": "Millions of loose quartz grains lock into branching friction chains.",
+      "t0": 9.12,
+      "t1": 12.0356,
+      "rate": "+3%",
+      "atempo": 1.127,
+      "words": [
+        {
+          "text": "Millions",
+          "t0": 9.128,
+          "t1": 9.5437
+        },
+        {
+          "text": "of",
+          "t0": 9.5542,
+          "t1": 9.6477
+        },
+        {
+          "text": "loose",
+          "t0": 9.6581,
+          "t1": 9.8764
+        },
+        {
+          "text": "quartz",
+          "t0": 9.8868,
+          "t1": 10.1674
+        },
+        {
+          "text": "grains",
+          "t0": 10.1778,
+          "t1": 10.5208
+        },
+        {
+          "text": "lock",
+          "t0": 10.5312,
+          "t1": 10.7599
+        },
+        {
+          "text": "into",
+          "t0": 10.7703,
+          "t1": 10.9366
+        },
+        {
+          "text": "branching",
+          "t0": 10.947,
+          "t1": 11.3004
+        },
+        {
+          "text": "friction",
+          "t0": 11.3108,
+          "t1": 11.6122
+        },
+        {
+          "text": "chains",
+          "t0": 11.6226,
+          "t1": 12.0176
+        }
+      ]
+    },
+    {
+      "id": "s5_sideways",
+      "text": "They spread energy sideways instead of shattering.",
+      "t0": 12.16,
+      "t1": 14.2977,
+      "rate": "+3%",
+      "atempo": 1.1328,
+      "words": [
+        {
+          "text": "They",
+          "t0": 12.168,
+          "t1": 12.3115
+        },
+        {
+          "text": "spread",
+          "t0": 12.3218,
+          "t1": 12.6601
+        },
+        {
+          "text": "energy",
+          "t0": 12.6703,
+          "t1": 12.9266
+        },
+        {
+          "text": "sideways",
+          "t0": 12.9369,
+          "t1": 13.4392
+        },
+        {
+          "text": "instead",
+          "t0": 13.4494,
+          "t1": 13.798
+        },
+        {
+          "text": "of",
+          "t0": 13.8082,
+          "t1": 13.8492
+        },
+        {
+          "text": "shattering",
+          "t0": 13.8594,
+          "t1": 14.2797
+        }
+      ]
+    },
+    {
+      "id": "s6a_catch",
+      "text": "There's one catch:",
+      "t0": 14.42,
+      "t1": 15.1767,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "There's",
+          "t0": 14.428,
+          "t1": 14.6789
+        },
+        {
+          "text": "one",
+          "t0": 14.6898,
+          "t1": 14.897
+        },
+        {
+          "text": "catch",
+          "t0": 14.9079,
+          "t1": 15.1587
+        }
+      ]
+    },
+    {
+      "id": "s6b_same_hole",
+      "text": "keep shooting the same hole.",
+      "t0": 15.74,
+      "t1": 16.8662,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "keep",
+          "t0": 15.748,
+          "t1": 15.9571
+        },
+        {
+          "text": "shooting",
+          "t0": 15.968,
+          "t1": 16.1991
+        },
+        {
+          "text": "the",
+          "t0": 16.2101,
+          "t1": 16.2761
+        },
+        {
+          "text": "same",
+          "t0": 16.2871,
+          "t1": 16.5182
+        },
+        {
+          "text": "hole",
+          "t0": 16.5292,
+          "t1": 16.8482
+        }
+      ]
+    },
+    {
+      "id": "s7_pours_out",
+      "text": "Sand pours right out, draining your shield.",
+      "t0": 17.38,
+      "t1": 19.2223,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Sand",
+          "t0": 17.388,
+          "t1": 17.7003
+        },
+        {
+          "text": "pours",
+          "t0": 17.711,
+          "t1": 17.9372
+        },
+        {
+          "text": "right",
+          "t0": 17.9479,
+          "t1": 18.1309
+        },
+        {
+          "text": "out",
+          "t0": 18.1417,
+          "t1": 18.2925
+        },
+        {
+          "text": "draining",
+          "t0": 18.3584,
+          "t1": 18.7332
+        },
+        {
+          "text": "your",
+          "t0": 18.7439,
+          "t1": 18.8402
+        },
+        {
+          "text": "shield",
+          "t0": 18.851,
+          "t1": 19.2043
+        }
+      ]
+    },
+    {
+      "id": "s8_empty_sack",
+      "text": "Now you're hiding behind an empty sack, wishing you'd picked brick.",
+      "t0": 19.68,
+      "t1": 22.6203,
+      "rate": "+5%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 19.688,
+          "t1": 19.9289
+        },
+        {
+          "text": "you're",
+          "t0": 19.9404,
+          "t1": 20.0665
+        },
+        {
+          "text": "hiding",
+          "t0": 20.078,
+          "t1": 20.3762
+        },
+        {
+          "text": "behind",
+          "t0": 20.3877,
+          "t1": 20.7663
+        },
+        {
+          "text": "an",
+          "t0": 20.7777,
+          "t1": 20.9154
+        },
+        {
+          "text": "empty",
+          "t0": 20.9268,
+          "t1": 21.1333
+        },
+        {
+          "text": "sack",
+          "t0": 21.1448,
+          "t1": 21.5118
+        },
+        {
+          "text": "wishing",
+          "t0": 21.5828,
+          "t1": 21.8974
+        },
+        {
+          "text": "you'd",
+          "t0": 21.9082,
+          "t1": 22.1034
+        },
+        {
+          "text": "picked",
+          "t0": 22.1143,
+          "t1": 22.3312
+        },
+        {
+          "text": "brick",
+          "t0": 22.342,
+          "t1": 22.6024
+        }
+      ]
+    }
+  ]
+}

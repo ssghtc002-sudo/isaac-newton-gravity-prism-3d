@@ -1,0 +1,470 @@
+{
+  "episode": "how-many-phone-books-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1_hook",
+      "text": "Taping two phone books to your chest won't stop a bullet.",
+      "t0": 0.46,
+      "t1": 2.93,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Taping",
+          "t0": 0.468,
+          "t1": 0.8059
+        },
+        {
+          "text": "two",
+          "t0": 0.8171,
+          "t1": 0.9861
+        },
+        {
+          "text": "phone",
+          "t0": 0.9974,
+          "t1": 1.2564
+        },
+        {
+          "text": "books",
+          "t0": 1.2677,
+          "t1": 1.5042
+        },
+        {
+          "text": "to",
+          "t0": 1.5155,
+          "t1": 1.5943
+        },
+        {
+          "text": "your",
+          "t0": 1.6056,
+          "t1": 1.7069
+        },
+        {
+          "text": "chest",
+          "t0": 1.7182,
+          "t1": 2.1011
+        },
+        {
+          "text": "won't",
+          "t0": 2.1621,
+          "t1": 2.3809
+        },
+        {
+          "text": "stop",
+          "t0": 2.3912,
+          "t1": 2.5787
+        },
+        {
+          "text": "a",
+          "t0": 2.5891,
+          "t1": 2.6308
+        },
+        {
+          "text": "bullet",
+          "t0": 2.6412,
+          "t1": 2.912
+        }
+      ]
+    },
+    {
+      "id": "b2_rips_six",
+      "text": "A 9mm round rips straight through six of them.",
+      "t0": 3.12,
+      "t1": 5.6381,
+      "rate": "+4%",
+      "atempo": 1.0488,
+      "words": [
+        {
+          "text": "A",
+          "t0": 3.128,
+          "t1": 3.2482
+        },
+        {
+          "text": "9mm",
+          "t0": 3.2592,
+          "t1": 3.9587
+        },
+        {
+          "text": "round",
+          "t0": 3.9696,
+          "t1": 4.2538
+        },
+        {
+          "text": "rips",
+          "t0": 4.2647,
+          "t1": 4.4614
+        },
+        {
+          "text": "straight",
+          "t0": 4.4724,
+          "t1": 4.7565
+        },
+        {
+          "text": "through",
+          "t0": 4.7674,
+          "t1": 5.0297
+        },
+        {
+          "text": "six",
+          "t0": 5.0907,
+          "t1": 5.4003
+        },
+        {
+          "text": "of",
+          "t0": 5.4103,
+          "t1": 5.4603
+        },
+        {
+          "text": "them",
+          "t0": 5.4703,
+          "t1": 5.6201
+        }
+      ]
+    },
+    {
+      "id": "b3a_rewind",
+      "text": "So rewind,",
+      "t0": 5.76,
+      "t1": 6.4581,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "So",
+          "t0": 5.768,
+          "t1": 6.0173
+        },
+        {
+          "text": "rewind",
+          "t0": 6.0282,
+          "t1": 6.4401
+        }
+      ]
+    },
+    {
+      "id": "b3b_press_eight",
+      "text": "and press eight books tight with zero gaps.",
+      "t0": 6.84,
+      "t1": 8.9429,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "and",
+          "t0": 6.848,
+          "t1": 7.0217
+        },
+        {
+          "text": "press",
+          "t0": 7.0326,
+          "t1": 7.2824
+        },
+        {
+          "text": "eight",
+          "t0": 7.3692,
+          "t1": 7.4995
+        },
+        {
+          "text": "books",
+          "t0": 7.5104,
+          "t1": 7.6841
+        },
+        {
+          "text": "tight",
+          "t0": 7.695,
+          "t1": 7.9448
+        },
+        {
+          "text": "with",
+          "t0": 8.0107,
+          "t1": 8.2066
+        },
+        {
+          "text": "zero",
+          "t0": 8.2175,
+          "t1": 8.5222
+        },
+        {
+          "text": "gaps",
+          "t0": 8.5332,
+          "t1": 8.925
+        }
+      ]
+    },
+    {
+      "id": "b4a_drills_speed",
+      "text": "As the bullet drills in, every page shaves off speed.",
+      "t0": 10.86,
+      "t1": 13.5442,
+      "rate": "+2%",
+      "atempo": 1.0477,
+      "words": [
+        {
+          "text": "As",
+          "t0": 10.868,
+          "t1": 11.0768
+        },
+        {
+          "text": "the",
+          "t0": 11.0878,
+          "t1": 11.1757
+        },
+        {
+          "text": "bullet",
+          "t0": 11.1867,
+          "t1": 11.4724
+        },
+        {
+          "text": "drills",
+          "t0": 11.4835,
+          "t1": 11.7912
+        },
+        {
+          "text": "in",
+          "t0": 11.8022,
+          "t1": 12.0219
+        },
+        {
+          "text": "every",
+          "t0": 12.0929,
+          "t1": 12.3883
+        },
+        {
+          "text": "page",
+          "t0": 12.3993,
+          "t1": 12.7165
+        },
+        {
+          "text": "shaves",
+          "t0": 12.7275,
+          "t1": 13.0339
+        },
+        {
+          "text": "off",
+          "t0": 13.0448,
+          "t1": 13.1871
+        },
+        {
+          "text": "speed",
+          "t0": 13.198,
+          "t1": 13.5262
+        }
+      ]
+    },
+    {
+      "id": "b4b_blunt_plug",
+      "text": "Shredded paper jams into its nose, forming a blunt plug.",
+      "t0": 13.68,
+      "t1": 16.2423,
+      "rate": "+2%",
+      "atempo": 1.0805,
+      "words": [
+        {
+          "text": "Shredded",
+          "t0": 13.688,
+          "t1": 14.0673
+        },
+        {
+          "text": "paper",
+          "t0": 14.0782,
+          "t1": 14.3275
+        },
+        {
+          "text": "jams",
+          "t0": 14.3383,
+          "t1": 14.6309
+        },
+        {
+          "text": "into",
+          "t0": 14.6418,
+          "t1": 14.8368
+        },
+        {
+          "text": "its",
+          "t0": 14.8477,
+          "t1": 14.9778
+        },
+        {
+          "text": "nose",
+          "t0": 14.9886,
+          "t1": 15.2812
+        },
+        {
+          "text": "forming",
+          "t0": 15.3522,
+          "t1": 15.6395
+        },
+        {
+          "text": "a",
+          "t0": 15.6497,
+          "t1": 15.6908
+        },
+        {
+          "text": "blunt",
+          "t0": 15.701,
+          "t1": 15.9473
+        },
+        {
+          "text": "plug",
+          "t0": 15.9575,
+          "t1": 16.2243
+        }
+      ]
+    },
+    {
+      "id": "b5a_friction",
+      "text": "Friction drags that plug",
+      "t0": 16.38,
+      "t1": 17.667,
+      "rate": "+0%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Friction",
+          "t0": 16.388,
+          "t1": 16.7466
+        },
+        {
+          "text": "drags",
+          "t0": 16.7582,
+          "t1": 17.1284
+        },
+        {
+          "text": "that",
+          "t0": 17.14,
+          "t1": 17.2788
+        },
+        {
+          "text": "plug",
+          "t0": 17.2904,
+          "t1": 17.649
+        }
+      ]
+    },
+    {
+      "id": "b5b_dead_stop",
+      "text": "to a dead stop inside book eight.",
+      "t0": 18.42,
+      "t1": 19.8635,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "to",
+          "t0": 18.428,
+          "t1": 18.5701
+        },
+        {
+          "text": "a",
+          "t0": 18.5803,
+          "t1": 18.6209
+        },
+        {
+          "text": "dead",
+          "t0": 18.631,
+          "t1": 18.7732
+        },
+        {
+          "text": "stop",
+          "t0": 18.7833,
+          "t1": 19.0371
+        },
+        {
+          "text": "inside",
+          "t0": 19.0931,
+          "t1": 19.4798
+        },
+        {
+          "text": "book",
+          "t0": 19.4902,
+          "t1": 19.6365
+        },
+        {
+          "text": "eight",
+          "t0": 19.6679,
+          "t1": 19.8455
+        }
+      ]
+    },
+    {
+      "id": "b6a_bulletproof",
+      "text": "You're finally bulletproof.",
+      "t0": 19.96,
+      "t1": 21.0568,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You're",
+          "t0": 19.968,
+          "t1": 20.1537
+        },
+        {
+          "text": "finally",
+          "t0": 20.1647,
+          "t1": 20.4925
+        },
+        {
+          "text": "bulletproof",
+          "t0": 20.5034,
+          "t1": 21.0388
+        }
+      ]
+    },
+    {
+      "id": "b6b_good_luck",
+      "text": "Good luck lifting all eight just to walk.",
+      "t0": 21.15,
+      "t1": 22.7222,
+      "rate": "+4%",
+      "atempo": 1.0812,
+      "words": [
+        {
+          "text": "Good",
+          "t0": 21.158,
+          "t1": 21.3305
+        },
+        {
+          "text": "luck",
+          "t0": 21.3406,
+          "t1": 21.4929
+        },
+        {
+          "text": "lifting",
+          "t0": 21.503,
+          "t1": 21.7466
+        },
+        {
+          "text": "all",
+          "t0": 21.7567,
+          "t1": 21.9089
+        },
+        {
+          "text": "eight",
+          "t0": 21.9191,
+          "t1": 22.0814
+        },
+        {
+          "text": "just",
+          "t0": 22.1424,
+          "t1": 22.3555
+        },
+        {
+          "text": "to",
+          "t0": 22.3652,
+          "t1": 22.4234
+        },
+        {
+          "text": "walk",
+          "t0": 22.433,
+          "t1": 22.7043
+        }
+      ]
+    }
+  ]
+}

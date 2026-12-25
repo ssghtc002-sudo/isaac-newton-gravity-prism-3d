@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""generate_audio.py — S3-12 Master Broadcast Audio Orchestrator (`master_zackd_mix`, exact 22.5000s, <= 340 lines)."""
+"""generate_audio.py — S3-12 V2 Master Broadcast Audio Orchestrator (`master_zackd_mix`, exact 24.0000s, <= 340 lines)."""
 from __future__ import annotations
 
 import argparse
@@ -41,7 +41,7 @@ def _measure_loudness(wav_path: Path) -> dict[str, float]:
 
 
 def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
-    """Enforce exact 22.5000s duration, preserve f876 climax catch & clean outro fade, measure key windows."""
+    """Enforce exact 24.0000s duration, preserve f1098 Pillow #7 climax catch & clean outro fade, measure windows."""
     n_tot = int(round(V.DURATION_S * SR))
     with wave.open(str(wav_path), "rb") as wf:
         raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
@@ -51,16 +51,16 @@ def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
     else:
         stereo = stereo[:n_tot].copy()
 
-    # Preserve exact 200ms pure breath (14.40..14.59s) right into f876 (14.60s) dead-stop thud
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 864)) / float(V.FPS)) * SR))
-    s_hit = int(round((float(V.EV.get("pillow8_stop", 876)) / float(V.FPS) - 0.006) * SR))
+    # Preserve exact 194ms pure breath (18.100..18.294s) right into f1098 (18.300s) dead-stop thud
+    s0 = int(round((float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)) * SR))
+    s_hit = int(round((float(V.EV.get("bullet_stop", 1098)) / float(V.FPS) - 0.006) * SR))
     ramp = int(round(0.004 * SR))
     if s0 > ramp:
         stereo[s0 - ramp : s0] *= np.linspace(1.0, 0.0, ramp, dtype=np.float32)[:, None]
     if s_hit > s0:
         stereo[s0:s_hit] = 0.0
 
-    # Clean 120ms outro fade at end of cozy sleep hold
+    # Clean 120ms outro fade at end of cozy silent sleep hold
     n_fo = int(round(0.120 * SR))
     stereo[-n_fo:] *= np.linspace(1.0, 0.0, n_fo, dtype=np.float32)[:, None]
 
@@ -74,10 +74,10 @@ def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
     h0, h1 = int(round(0.005 * SR)), int(round(0.42 * SR))
     hook_rms = float(np.sqrt(np.mean(stereo[h0:h1] ** 2) + 1e-12))
     hook_pk = float(np.max(np.abs(stereo[h0:h1])))
-    g2_t = float(V.EV.get("shot2_fire", 502)) / float(V.FPS)
+    g2_t = float(V.EV.get("shot2_fire", 626)) / float(V.FPS)
     g0, g1 = int(round(g2_t * SR)), int(round((g2_t + 0.22) * SR))
     gun2_rms = float(np.sqrt(np.mean(stereo[g0:g1] ** 2) + 1e-12))
-    c0 = int(round((float(V.EV.get("pillow8_stop", 876)) / float(V.FPS)) * SR))
+    c0 = int(round((float(V.EV.get("bullet_stop", 1098)) / float(V.FPS)) * SR))
     c1 = min(n_tot, c0 + int(round(0.24 * SR)))
     catch_pk = float(np.max(np.abs(stereo[c0:c1])))
     breath_pk = float(np.max(np.abs(stereo[s0:s_hit]))) if s_hit > s0 else 0.0
@@ -95,7 +95,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-12 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-12 V2 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     m = master_zackd_mix(
         voice=V.VOICE_WAV,
@@ -105,7 +105,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         fps=V.FPS,
         duration_s=V.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.88,
+        sfx_gain=0.86,
         bgm_gain=0.20,
         voice_gain=1.15,
         sfx_speech_duck_db=-7.5,
@@ -117,7 +117,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-12 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-12 V2 voice manifest audit failed: {v_audit['issues']}")
     if abs(m["duration_s"] - V.DURATION_S) > 1e-4:
         raise RuntimeError(f"Master duration mismatch: {m['duration_s']:.6f}s != {V.DURATION_S:.4f}s")
     if abs(m["input_i"] - (-14.0)) > 0.15 or m["input_tp"] > -1.5:
@@ -128,7 +128,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         raise RuntimeError(f"VO-over-SFX SNR below +6.0 dB spec: {m.get('vo_sfx_snr_db', 0.0):.2f} dB")
 
     print(
-        f"[MasterP12] {MASTER_WAV.name}: dur={m['duration_s']:.4f}s, "
+        f"[MasterP12-V2] {MASTER_WAV.name}: dur={m['duration_s']:.4f}s, "
         f"I={m['input_i']:.2f} LUFS (-14.0+/-0.15), TP={m['input_tp']:.2f} dBFS (<=-1.5), "
         f"VO_SNR={m['vo_sfx_snr_db']:+.2f} dB (>=+6.0), "
         f"hook={m['hook_rms_db']:+.2f} dBFS (pk={m['hook_peak_db']:+.2f}), "
@@ -144,7 +144,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-12 audio stems, subtitles.ass & mastered 48kHz WAV.")
+    ap = argparse.ArgumentParser(description="Build S3-12 V2 audio stems, subtitles.ass & mastered 48kHz WAV.")
     ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + all stems + master WAV.")
     ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX stem only (preserves voice & BGM).")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")

@@ -1,5 +1,5 @@
 [Script Info]
-Title: how-many-pillows-stop-bullet (v1)
+Title: how-many-pillows-stop-bullet (v2)
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -12,28 +12,28 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
-Dialogue: 0,0:00:00.47,0:00:01.16,Default,,0,0,0,,Movies act like
-Dialogue: 0,0:00:01.16,0:00:02.21,Default,,0,0,0,,pillows soften a gunshot—
-Dialogue: 0,0:00:02.46,0:00:03.33,Default,,0,0,0,,but one forty-five
-Dialogue: 0,0:00:03.33,0:00:04.26,Default,,0,0,0,,blasts through the fluff,
-Dialogue: 0,0:00:04.26,0:00:04.91,Default,,0,0,0,,and straight through you.
-Dialogue: 0,0:00:05.16,0:00:06.08,Default,,0,0,0,,To actually survive,
-Dialogue: 0,0:00:06.08,0:00:07.07,Default,,0,0,0,,press eight pillows tight,
-Dialogue: 0,0:00:07.07,0:00:07.78,Default,,0,0,0,,with zero gaps.
-Dialogue: 0,0:00:07.91,0:00:08.24,Default,,0,0,0,,One is
-Dialogue: 0,0:00:08.24,0:00:08.99,Default,,0,0,0,,ninety percent air.
-Dialogue: 0,0:00:09.36,0:00:10.09,Default,,0,0,0,,Stacked together,
-Dialogue: 0,0:00:10.09,0:00:11.11,Default,,0,0,0,,sixteen cotton layers
-Dialogue: 0,0:00:11.11,0:00:12.09,Default,,0,0,0,,snag the spinning bullet—
-Dialogue: 0,0:00:12.09,0:00:12.92,Default,,0,0,0,,snowballing fibers
-Dialogue: 0,0:00:12.92,0:00:13.59,Default,,0,0,0,,around its nose,
-Dialogue: 0,0:00:13.59,0:00:14.29,Default,,0,0,0,,choking its speed…
-Dialogue: 0,0:00:14.73,0:00:15.51,Default,,0,0,0,,until pillow eight
-Dialogue: 0,0:00:15.51,0:00:16.19,Default,,0,0,0,,stops it cold.
-Dialogue: 0,0:00:16.86,0:00:17.21,Default,,0,0,0,,You stare
-Dialogue: 0,0:00:17.21,0:00:17.54,Default,,0,0,0,,at the dent
-Dialogue: 0,0:00:17.54,0:00:17.81,Default,,0,0,0,,an inch
-Dialogue: 0,0:00:17.81,0:00:18.36,Default,,0,0,0,,from your nose…
-Dialogue: 0,0:00:19.36,0:00:19.94,Default,,0,0,0,,check the clock…
-Dialogue: 0,0:00:20.46,0:00:20.76,Default,,0,0,0,,and go
-Dialogue: 0,0:00:20.76,0:00:21.41,Default,,0,0,0,,right back to sleep.
+Dialogue: 0,0:00:00.47,0:00:01.26,Default,,0,0,0,,If someone shoots
+Dialogue: 0,0:00:01.26,0:00:01.84,Default,,0,0,0,,at you in bed,
+Dialogue: 0,0:00:01.84,0:00:02.40,Default,,0,0,0,,one pillow
+Dialogue: 0,0:00:02.40,0:00:03.00,Default,,0,0,0,,won't save you.
+Dialogue: 0,0:00:03.23,0:00:04.04,Default,,0,0,0,,It's mostly air.
+Dialogue: 0,0:00:04.04,0:00:04.67,Default,,0,0,0,,The bullet goes
+Dialogue: 0,0:00:04.67,0:00:05.34,Default,,0,0,0,,straight through it,
+Dialogue: 0,0:00:05.34,0:00:06.09,Default,,0,0,0,,and straight through you.
+Dialogue: 0,0:00:06.43,0:00:07.03,Default,,0,0,0,,So if you want
+Dialogue: 0,0:00:07.03,0:00:07.73,Default,,0,0,0,,to save your life,
+Dialogue: 0,0:00:07.87,0:00:08.79,Default,,0,0,0,,press seven pillows
+Dialogue: 0,0:00:08.79,0:00:10.14,Default,,0,0,0,,together, with zero gaps.
+Dialogue: 0,0:00:11.01,0:00:11.61,Default,,0,0,0,,Every layer
+Dialogue: 0,0:00:11.61,0:00:12.54,Default,,0,0,0,,tears off cotton
+Dialogue: 0,0:00:12.54,0:00:13.22,Default,,0,0,0,,that snowballs
+Dialogue: 0,0:00:13.22,0:00:14.20,Default,,0,0,0,,around the bullet's tip,
+Dialogue: 0,0:00:14.20,0:00:14.98,Default,,0,0,0,,killing its speed…
+Dialogue: 0,0:00:15.53,0:00:16.48,Default,,0,0,0,,until pillow seven
+Dialogue: 0,0:00:16.48,0:00:17.31,Default,,0,0,0,,stretches an inch
+Dialogue: 0,0:00:17.31,0:00:17.98,Default,,0,0,0,,from your face —
+Dialogue: 0,0:00:18.43,0:00:18.99,Default,,0,0,0,,and traps it.
+Dialogue: 0,0:00:19.17,0:00:19.75,Default,,0,0,0,,Still alive,
+Dialogue: 0,0:00:20.23,0:00:21.00,Default,,0,0,0,,you check the clock…
+Dialogue: 0,0:00:21.43,0:00:21.77,Default,,0,0,0,,and go
+Dialogue: 0,0:00:21.77,0:00:22.53,Default,,0,0,0,,right back to sleep.

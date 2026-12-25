@@ -1,0 +1,37 @@
+[Script Info]
+Title: how-many-mattresses-stop-bullet (v1)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.5,0,2,60,60,410,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.47,0:00:01.30,Default,,0,0,0,,Flipping your mattress
+Dialogue: 0,0:00:01.30,0:00:01.91,Default,,0,0,0,,up for cover
+Dialogue: 0,0:00:01.91,0:00:02.49,Default,,0,0,0,,won't save you.
+Dialogue: 0,0:00:02.69,0:00:03.76,Default,,0,0,0,,Inside, it's mostly
+Dialogue: 0,0:00:03.76,0:00:04.31,Default,,0,0,0,,empty air
+Dialogue: 0,0:00:04.31,0:00:05.36,Default,,0,0,0,,and thin wire springs.
+Dialogue: 0,0:00:05.57,0:00:06.61,Default,,0,0,0,,A 9mm round
+Dialogue: 0,0:00:06.61,0:00:07.51,Default,,0,0,0,,punches straight through
+Dialogue: 0,0:00:07.51,0:00:08.38,Default,,0,0,0,,without slowing down.
+Dialogue: 0,0:00:08.51,0:00:09.22,Default,,0,0,0,,Rewind the shot,
+Dialogue: 0,0:00:09.39,0:00:10.10,Default,,0,0,0,,and stack three
+Dialogue: 0,0:00:10.10,0:00:11.11,Default,,0,0,0,,thick mattresses tight.
+Dialogue: 0,0:00:11.89,0:00:12.80,Default,,0,0,0,,Steel coils clip
+Dialogue: 0,0:00:12.80,0:00:13.52,Default,,0,0,0,,the spinning bullet,
+Dialogue: 0,0:00:13.52,0:00:14.55,Default,,0,0,0,,tumbling it sideways.
+Dialogue: 0,0:00:14.71,0:00:15.54,Default,,0,0,0,,Dense foam wraps
+Dialogue: 0,0:00:15.54,0:00:16.61,Default,,0,0,0,,around that flat side,
+Dialogue: 0,0:00:16.61,0:00:17.42,Default,,0,0,0,,choking its speed.
+Dialogue: 0,0:00:17.59,0:00:18.86,Default,,0,0,0,,Deep inside mattress three,
+Dialogue: 0,0:00:19.35,0:00:20.05,Default,,0,0,0,,it stops dead.
+Dialogue: 0,0:00:20.21,0:00:20.82,Default,,0,0,0,,That'll save you,
+Dialogue: 0,0:00:20.99,0:00:21.93,Default,,0,0,0,,though climbing into bed
+Dialogue: 0,0:00:21.93,0:00:22.79,Default,,0,0,0,,now takes a ladder.

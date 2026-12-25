@@ -1,0 +1,460 @@
+{
+  "episode": "can-bowling-ball-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1_grab",
+      "text": "Grab a bowling ball as a bullet shield.",
+      "t0": 0.46,
+      "t1": 2.2772,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Grab",
+          "t0": 0.468,
+          "t1": 0.7304
+        },
+        {
+          "text": "a",
+          "t0": 0.7418,
+          "t1": 0.7989
+        },
+        {
+          "text": "bowling",
+          "t0": 0.8103,
+          "t1": 1.1411
+        },
+        {
+          "text": "ball",
+          "t0": 1.1526,
+          "t1": 1.4378
+        },
+        {
+          "text": "as",
+          "t0": 1.4492,
+          "t1": 1.5405
+        },
+        {
+          "text": "a",
+          "t0": 1.5519,
+          "t1": 1.5975
+        },
+        {
+          "text": "bullet",
+          "t0": 1.6089,
+          "t1": 1.8942
+        },
+        {
+          "text": "shield",
+          "t0": 1.9056,
+          "t1": 2.2593
+        }
+      ]
+    },
+    {
+      "id": "b2_survive",
+      "text": "You'll actually survive.",
+      "t0": 2.52,
+      "t1": 3.633,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You'll",
+          "t0": 2.528,
+          "t1": 2.7797
+        },
+        {
+          "text": "actually",
+          "t0": 2.7912,
+          "t1": 3.123
+        },
+        {
+          "text": "survive",
+          "t0": 3.1344,
+          "t1": 3.615
+        }
+      ]
+    },
+    {
+      "id": "b3_cracks",
+      "text": "A 9mm only cracks the hard curved shell.",
+      "t0": 3.9,
+      "t1": 6.5435,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 3.908,
+          "t1": 4.0464
+        },
+        {
+          "text": "9",
+          "t0": 4.0579,
+          "t1": 4.2885
+        },
+        {
+          "text": "millimeter",
+          "t0": 4.3001,
+          "t1": 4.842
+        },
+        {
+          "text": "only",
+          "t0": 4.8651,
+          "t1": 5.1072
+        },
+        {
+          "text": "cracks",
+          "t0": 5.1187,
+          "t1": 5.5108
+        },
+        {
+          "text": "the",
+          "t0": 5.5224,
+          "t1": 5.5915
+        },
+        {
+          "text": "hard",
+          "t0": 5.6031,
+          "t1": 5.9144
+        },
+        {
+          "text": "curved",
+          "t0": 5.9259,
+          "t1": 6.2027
+        },
+        {
+          "text": "shell",
+          "t0": 6.2142,
+          "t1": 6.5255
+        }
+      ]
+    },
+    {
+      "id": "b4_core_stop",
+      "text": "Inside, one dense resin core stops it dead.",
+      "t0": 6.8,
+      "t1": 9.05,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 6.808,
+          "t1": 7.2905
+        },
+        {
+          "text": "one",
+          "t0": 7.3515,
+          "t1": 7.6013
+        },
+        {
+          "text": "dense",
+          "t0": 7.6126,
+          "t1": 7.8511
+        },
+        {
+          "text": "resin",
+          "t0": 7.8625,
+          "t1": 8.1463
+        },
+        {
+          "text": "core",
+          "t0": 8.1577,
+          "t1": 8.3621
+        },
+        {
+          "text": "stops",
+          "t0": 8.3734,
+          "t1": 8.68
+        },
+        {
+          "text": "it",
+          "t0": 8.6914,
+          "t1": 8.7709
+        },
+        {
+          "text": "dead",
+          "t0": 8.7822,
+          "t1": 9.032
+        }
+      ]
+    },
+    {
+      "id": "b5_swap_rifle",
+      "text": "But swap that pistol for a rifle, and you're done.",
+      "t0": 9.3,
+      "t1": 11.4437,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "But",
+          "t0": 9.308,
+          "t1": 9.4786
+        },
+        {
+          "text": "swap",
+          "t0": 9.4899,
+          "t1": 9.7173
+        },
+        {
+          "text": "that",
+          "t0": 9.7287,
+          "t1": 9.8652
+        },
+        {
+          "text": "pistol",
+          "t0": 9.8766,
+          "t1": 10.2177
+        },
+        {
+          "text": "for",
+          "t0": 10.2291,
+          "t1": 10.3541
+        },
+        {
+          "text": "a",
+          "t0": 10.3655,
+          "t1": 10.411
+        },
+        {
+          "text": "rifle",
+          "t0": 10.4224,
+          "t1": 10.809
+        },
+        {
+          "text": "and",
+          "t0": 10.875,
+          "t1": 11.0382
+        },
+        {
+          "text": "you're",
+          "t0": 11.0484,
+          "t1": 11.1504
+        },
+        {
+          "text": "done",
+          "t0": 11.1606,
+          "t1": 11.4258
+        }
+      ]
+    },
+    {
+      "id": "b6_three_times",
+      "text": "A rifle round flies nearly three times faster.",
+      "t0": 12.5,
+      "t1": 15.0932,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "A",
+          "t0": 12.508,
+          "t1": 12.6692
+        },
+        {
+          "text": "rifle",
+          "t0": 12.6807,
+          "t1": 13.0261
+        },
+        {
+          "text": "round",
+          "t0": 13.0376,
+          "t1": 13.3138
+        },
+        {
+          "text": "flies",
+          "t0": 13.3254,
+          "t1": 13.6708
+        },
+        {
+          "text": "nearly",
+          "t0": 13.6823,
+          "t1": 14.0161
+        },
+        {
+          "text": "three",
+          "t0": 14.0276,
+          "t1": 14.2348
+        },
+        {
+          "text": "times",
+          "t0": 14.2464,
+          "t1": 14.5687
+        },
+        {
+          "text": "faster",
+          "t0": 14.5802,
+          "t1": 15.0753
+        }
+      ]
+    },
+    {
+      "id": "b7_cant_flex",
+      "text": "That solid core can't flex fast enough.",
+      "t0": 15.32,
+      "t1": 17.157,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That",
+          "t0": 15.328,
+          "t1": 15.5305
+        },
+        {
+          "text": "solid",
+          "t0": 15.5417,
+          "t1": 15.8342
+        },
+        {
+          "text": "core",
+          "t0": 15.8454,
+          "t1": 16.0254
+        },
+        {
+          "text": "can't",
+          "t0": 16.0367,
+          "t1": 16.2616
+        },
+        {
+          "text": "flex",
+          "t0": 16.2729,
+          "t1": 16.5204
+        },
+        {
+          "text": "fast",
+          "t0": 16.5316,
+          "t1": 16.8241
+        },
+        {
+          "text": "enough",
+          "t0": 16.8354,
+          "t1": 17.1391
+        }
+      ]
+    },
+    {
+      "id": "b8_explodes",
+      "text": "It explodes clean in half, blasting chunks down the lane.",
+      "t0": 17.74,
+      "t1": 20.3957,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 17.748,
+          "t1": 17.899
+        },
+        {
+          "text": "explodes",
+          "t0": 17.9106,
+          "t1": 18.3404
+        },
+        {
+          "text": "clean",
+          "t0": 18.352,
+          "t1": 18.6192
+        },
+        {
+          "text": "in",
+          "t0": 18.6308,
+          "t1": 18.7237
+        },
+        {
+          "text": "half",
+          "t0": 18.7353,
+          "t1": 19.0489
+        },
+        {
+          "text": "blasting",
+          "t0": 19.1099,
+          "t1": 19.5139
+        },
+        {
+          "text": "chunks",
+          "t0": 19.5251,
+          "t1": 19.8168
+        },
+        {
+          "text": "down",
+          "t0": 19.828,
+          "t1": 19.9851
+        },
+        {
+          "text": "the",
+          "t0": 19.9963,
+          "t1": 20.0636
+        },
+        {
+          "text": "lane",
+          "t0": 20.0748,
+          "t1": 20.3778
+        }
+      ]
+    },
+    {
+      "id": "b9_split_payoff",
+      "text": "Good news: both halves just picked up your split.",
+      "t0": 20.6,
+      "t1": 22.5475,
+      "rate": "+3%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Good",
+          "t0": 20.608,
+          "t1": 20.7747
+        },
+        {
+          "text": "news",
+          "t0": 20.7845,
+          "t1": 21.118
+        },
+        {
+          "text": "both",
+          "t0": 21.189,
+          "t1": 21.4197
+        },
+        {
+          "text": "halves",
+          "t0": 21.4307,
+          "t1": 21.6395
+        },
+        {
+          "text": "just",
+          "t0": 21.6505,
+          "t1": 21.8263
+        },
+        {
+          "text": "picked",
+          "t0": 21.8372,
+          "t1": 22.024
+        },
+        {
+          "text": "up",
+          "t0": 22.035,
+          "t1": 22.1339
+        },
+        {
+          "text": "your",
+          "t0": 22.1449,
+          "t1": 22.2328
+        },
+        {
+          "text": "split",
+          "t0": 22.2438,
+          "t1": 22.5295
+        }
+      ]
+    }
+  ]
+}

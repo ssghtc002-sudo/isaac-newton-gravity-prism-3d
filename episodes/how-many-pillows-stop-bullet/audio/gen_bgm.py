@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-12 FluidSynth Cozy Night Rhodes/Pizzicato -> Cello Thriller -> 300ms Silence -> Comedy Lullaby (<= 340 lines)."""
+"""gen_bgm.py — S3-12 V2 FluidSynth Cozy Night Rhodes/Pizzicato -> Cello Thriller -> 300ms Silence -> Lullaby (<= 340 lines)."""
 from __future__ import annotations
 
 import shutil
@@ -24,7 +24,7 @@ SR, TPQ = 48000, 480
 TEMPO_US = 468750  # 128 BPM tight bedroom thriller-comedy groove
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_pillows_v1.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_pillows_v2.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -87,7 +87,7 @@ class _MidiScore:
 
 
 def _compose_pillows_midi() -> bytes:
-    """22.50s S3-12 Score: Cozy Rhodes/Pizzicato Night -> Pulsing Cello Thriller -> 300ms Silence -> Comedy Resolution."""
+    """24.00s S3-12 V2 Score: Cozy Rhodes/Pizzicato Night -> Cello Thriller -> 300ms Silence -> Comedy Lullaby."""
     m = _MidiScore()
     RHD, PIZ, CEL, BAS, STR, CLS, HRP, TMP, WBK = 0, 1, 2, 3, 4, 5, 6, 7, 8
     for ch, prog, pan, vol, ex, rev in (
@@ -103,20 +103,22 @@ def _compose_pillows_midi() -> bytes:
     ):
         m.setup(ch, prog, pan, vol, ex, rev)
 
-    t_hit1 = float(V.EV.get("single_pillow_hit", 148)) / float(V.FPS)  # 2.47s
-    t_rew = float(V.EV.get("rewind_start", 258)) / float(V.FPS)        # 4.30s
-    t_stk = float(V.EV.get("stack_start", 350)) / float(V.FPS)         # 5.83s
-    t_s2 = float(V.EV.get("shot2_fire", 502)) / float(V.FPS)           # 8.37s
-    t_xr = float(V.EV.get("xray_start", 576)) / float(V.FPS)           # 9.60s
-    t_sil0 = float(V.EV.get("bgm_silence_start", 864)) / float(V.FPS)  # 14.40s
-    t_res = float(V.EV.get("bgm_resume", 882)) / float(V.FPS)          # 14.70s
+    t_hit1 = float(V.EV.get("pillow1_hit", 296)) / float(V.FPS)        # 4.93s
+    t_rew = float(V.EV.get("rewind_start", 382)) / float(V.FPS)        # 6.37s
+    t_stk = float(V.EV.get("stack_start", 474)) / float(V.FPS)         # 7.90s
+    t_s2 = float(V.EV.get("shot2_fire", 626)) / float(V.FPS)           # 10.43s
+    t_xr = float(V.EV.get("xray_start", 702)) / float(V.FPS)           # 11.70s
+    t_sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS) # 18.10s
+    t_res = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
+    t_clk = float(V.EV.get("clock_cut", 1213)) / float(V.FPS)          # 20.22s
+    t_duv = float(V.EV.get("blanket_pull", 1296)) / float(V.FPS)       # 21.60s
+    t_end = float(V.SUBTITLE_SPEC.get("max_end_s", 22.72))             # 22.72s
 
-    # ACT 1 (0.44..4.26s): Cozy warm Rhodes + playful D-major/minor pizzicato intro -> dark turn at single pillow hit
-    m.chord(RHD, (50, 57, 61, 64), 0.46, 1.92, vel=72)   # Warm Dmaj9 cozy bedroom lullaby
-    m.chord(RHD, (50, 53, 57, 62), t_hit1, 1.72, vel=76)  # Sudden Dm dark snap!
-    m.note(CLS, 78, 0.56, 0.35, vel=64)
-    m.note(CLS, 81, 0.96, 0.35, vel=62)
-    m.note(CLS, 76, 1.40, 0.42, vel=60)
+    # ACT 1 (0.46..t_rew): Cozy warm Rhodes + playful D-major pizzicato -> dark D-minor snap at pillow1_hit
+    m.chord(RHD, (50, 57, 61, 64), 0.46, max(1.2, t_hit1 - 0.50), vel=72)
+    m.chord(RHD, (50, 53, 57, 62), t_hit1, max(0.8, t_rew - t_hit1 - 0.06), vel=78)
+    for dt_c, pc in ((0.56, 78), (1.02, 81), (1.50, 76), (2.10, 74), (2.72, 78)):
+        m.note(CLS, pc, dt_c, 0.36, vel=62)
     intro_piz = (62, 66, 69, 73, 69, 66, 62, 69)
     tp, k = 0.46, 0
     while tp < t_rew - 0.06:
@@ -130,16 +132,17 @@ def _compose_pillows_midi() -> bytes:
         tp += step
         k += 1
 
-    # ACT 2 (4.30..14.36s): Rewind pickup -> 8-pillow stacking bounce -> pulsing D-minor cello/string action thriller!
-    cel_ost = (38, 38, 41, 38, 45, 44, 41, 40)   # D-minor pulsing action cello ostinato
-    piz_act = (62, 65, 69, 68, 65, 62, 60, 65)   # Tight thriller pizzicato
+    # ACT 2 (t_rew..t_sil0): Rewind pickup -> 7-pillow bounce -> pulsing D-minor cello/string thriller!
+    cel_ost = (38, 38, 41, 38, 45, 44, 41, 40)
+    piz_act = (62, 65, 69, 68, 65, 62, 60, 65)
+    t_accel = t_sil0 - 2.60
     tp, k = t_rew + 0.04, 0
     while tp < t_sil0 - 0.06:
-        if t_s2 - 0.08 <= tp <= t_s2 + 0.14:
+        if t_s2 - 0.08 <= tp <= t_s2 + 0.16:
             tp += 0.07
             continue
-        step = 0.155 if tp < t_stk else (0.140 if tp < t_s2 else (0.152 if tp < 11.80 else 0.124))
-        shift = 2 if tp < t_stk else (5 if tp < t_s2 else (0 if tp < 12.10 else 2))
+        step = 0.155 if tp < t_stk else (0.140 if tp < t_s2 else (0.152 if tp < t_accel else 0.124))
+        shift = 2 if tp < t_stk else (5 if tp < t_s2 else (0 if tp < t_accel + 0.30 else 2))
         m.note(PIZ, piz_act[k % len(piz_act)] + shift, tp, step * 0.75, vel=90 if (k % 4 == 0) else 72)
         if k % 2 == 0:
             m.note(CEL, cel_ost[(k // 2) % len(cel_ost)] + shift, tp, step * 1.45, vel=92 if tp >= t_xr else 82)
@@ -147,54 +150,52 @@ def _compose_pillows_midi() -> bytes:
         if k % 4 == 2:
             m.note(WBK, 76 if (k % 8 == 2) else 72, tp, 0.05, vel=62)
         if tp >= t_xr and k % 4 == 0:
-            m.note(TMP, 38 if (k % 8 == 0) else 45, tp, 0.22, vel=82 + min(26, int((tp - t_xr) * 6)))
+            m.note(TMP, 38 if (k % 8 == 0) else 45, tp, 0.22, vel=82 + min(26, int((tp - t_xr) * 4.5)))
         tp += step
         k += 1
 
-    # Rising string thriller crescendo into exact 14.40s guillotine silence
-    m.chord(STR, (50, 57, 61, 65), 11.60, t_sil0 - 11.64, vel=70)
-    m.cc_ramp(STR, 11, 11.60, t_sil0 - 0.04, 62, 118, 12)
-    m.cc_ramp(CEL, 11, 11.60, t_sil0 - 0.04, 84, 122, 12)
+    # Rising string thriller crescendo into exact 18.10s guillotine silence
+    t_cresc = t_sil0 - 2.85
+    m.chord(STR, (50, 57, 61, 65), t_cresc, t_sil0 - t_cresc - 0.04, vel=72)
+    m.cc_ramp(STR, 11, t_cresc, t_sil0 - 0.04, 62, 118, 12)
+    m.cc_ramp(CEL, 11, t_cresc, t_sil0 - 0.04, 84, 122, 12)
     m.note(TMP, 45, t_sil0 - 0.14, 0.12, vel=108)
 
-    # ACT 3 (14.70..21.38s): Warm D-Major relief bloom -> comedic tiptoe pizzicato & cozy Rhodes bedtime fade (<21.45s!)
+    # ACT 3 (t_res..t_end): Warm D-Major relief bloom -> comedic tiptoe pizzicato & cozy Rhodes bedtime fade!
     m.note(TMP, 38, t_res, 0.42, vel=96)
-    m.note(BAS, 38, t_res, 1.95, vel=88)
-    m.chord(STR, (50, 54, 57, 62, 66), t_res + 0.02, 2.00, vel=84)
-    m.cc_ramp(STR, 11, t_res + 0.02, 16.70, 96, 60, 8)
+    m.note(BAS, 38, t_res, max(1.0, t_clk - t_res - 0.05), vel=88)
+    m.chord(STR, (50, 54, 57, 62, 66), t_res + 0.02, 1.75, vel=84)
+    m.cc_ramp(STR, 11, t_res + 0.02, t_res + 1.70, 96, 56, 8)
     for dt_h, p_h in ((0.04, 62), (0.18, 66), (0.32, 69), (0.48, 74), (0.68, 78)):
-        m.note(HRP, p_h, t_res + dt_h, 0.45, vel=78)
+        m.note(HRP, p_h, t_res + dt_h, 0.44, vel=78)
 
-    # Warm comedic pizzicato + cozy Rhodes lullaby resolution (16.80..21.32s, cleanly done before 21.45s!)
-    m.chord(RHD, (50, 57, 61, 66), 16.85, 2.15, vel=70)   # Warm Dmaj7
-    m.chord(RHD, (55, 59, 62, 66), 19.05, 1.15, vel=68)   # Warm Gmaj7 ("check the clock")
-    m.chord(RHD, (50, 54, 57, 62), 20.25, 1.05, vel=64)   # Cozy tonic D major resolution ("go right back to sleep")
-    com_walk = (
-        (16.90, 62, 0.18, 84), (17.22, 66, 0.18, 82), (17.54, 69, 0.18, 84), (17.86, 66, 0.18, 78),
-        (18.18, 64, 0.18, 80), (18.50, 61, 0.18, 78), (18.82, 62, 0.22, 82),
-        (19.22, 67, 0.18, 82), (19.56, 66, 0.18, 78), (19.90, 64, 0.18, 76),
-        (20.30, 62, 0.22, 80), (20.66, 57, 0.20, 74), (21.00, 62, 0.24, 72),
-    )
-    for tc, pc, dc, vc in com_walk:
-        m.note(PIZ, pc, tc, dc, vel=vc)
-        if tc >= 19.00:
-            m.note(CLS, pc + 12, tc + 0.06, 0.24, vel=max(46, vc - 24))
-    m.note(BAS, 38, 16.90, 1.90, vel=76)
-    m.note(BAS, 43, 19.05, 1.10, vel=74)
-    m.note(BAS, 38, 20.25, 0.95, vel=70)
-    m.note(HRP, 74, 21.02, 0.30, vel=66)
+    m.chord(RHD, (50, 57, 61, 66), t_res + 0.65, max(0.8, t_clk - (t_res + 0.65)), vel=70)
+    m.chord(RHD, (55, 59, 62, 66), t_clk, max(0.8, t_duv - t_clk - 0.04), vel=68)
+    m.chord(RHD, (50, 54, 57, 62), t_duv, max(0.7, t_end - t_duv - 0.08), vel=64)
+    com_notes = (62, 66, 69, 66, 64, 67, 66, 64, 62, 57, 62)
+    tc, ci = t_res + 0.72, 0
+    while tc < t_end - 0.22:
+        pc = com_notes[ci % len(com_notes)]
+        m.note(PIZ, pc, tc, 0.20, vel=80 if tc < t_duv else 70)
+        if tc >= t_clk:
+            m.note(CLS, pc + 12, tc + 0.06, 0.24, vel=52)
+        tc += 0.34
+        ci += 1
+    m.note(BAS, 43, t_clk, max(0.7, t_duv - t_clk - 0.04), vel=74)
+    m.note(BAS, 38, t_duv, max(0.6, t_end - t_duv - 0.10), vel=70)
+    m.note(HRP, 74, t_end - 0.34, 0.30, vel=64)
 
     return m.to_bytes()
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Enforce exact 0.00000 digital silence across 14.40..14.70s (f864..882) & smooth fade before 21.45s."""
+    """Enforce exact 0.00000 digital silence across bgm_silence_start..bgm_resume & clean outro fade."""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
 
-    # Exact 300ms dramatic silence (14.4000..14.7000s / f864..882)
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 864)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 882)) / float(V.FPS)) * SR))
+    # Exact 300ms dramatic silence (f1086..1104 / 18.1000..18.4000s)
+    s0 = int(round((float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)) * SR))
+    s1 = int(round((float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)) * SR))
     fade_n = int(round(0.014 * SR))
     if s0 > fade_n:
         sig[s0 - fade_n : s0] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
@@ -202,9 +203,9 @@ def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
     if s1 + fade_n < n_tot:
         sig[s1 : s1 + fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)[:, None]
 
-    # Smooth fade-out finishing cleanly by 21.45s so final 1.05s sleep hold stays hushed & clean
-    f_start = int(round(20.90 * SR))
-    f_end = int(round(21.44 * SR))
+    # Smooth bedtime fade-out finishing cleanly by 22.85s so final >=1.15s sleep hold stays hushed & clean
+    f_start = int(round(22.25 * SR))
+    f_end = int(round(22.85 * SR))
     if f_end > f_start and f_end <= n_tot:
         sig[f_start:f_end] *= np.linspace(1.0, 0.0, f_end - f_start, dtype=np.float32)[:, None]
         sig[f_end:] = 0.0
@@ -222,7 +223,7 @@ def _render_fluidsynth_ogg(midi_bytes: bytes, out_ogg: Path) -> None:
         raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_wav = Path(td) / "score_p12.mid", Path(td) / "raw_p12.wav"
+        mid_p, raw_wav = Path(td) / "score_p12v2.mid", Path(td) / "raw_p12v2.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run(
             ["fluidsynth", "-ni", "-F", str(raw_wav), "-r", str(SR), "-g", "0.85", str(SF2_PATH), str(mid_p)],
@@ -236,7 +237,7 @@ def _render_fluidsynth_ogg(midi_bytes: bytes, out_ogg: Path) -> None:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_wav = Path(td) / "dec_p12.wav"
+        tmp_wav = Path(td) / "dec_p12v2.wav"
         subprocess.run(
             ["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(tmp_wav), "-loglevel", "error"],
             check=True,
@@ -266,11 +267,11 @@ def generate_bgm(force_rebuild: bool = False) -> Path:
         wf.setframerate(SR)
         wf.writeframes(pcm.tobytes())
 
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 864)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 882)) / float(V.FPS)) * SR))
+    s0 = int(round((float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)) * SR))
+    s1 = int(round((float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)) * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
     print(
-        f"[gen_bgm] FluidSynth Rhodes/Pizzicato + Cello Thriller + Lullaby -> {BGM_WAV.name} "
+        f"[gen_bgm] S3-12 V2 FluidSynth Rhodes/Pizzicato + Cello Thriller + Lullaby -> {BGM_WAV.name} "
         f"(cache={CACHE_OGG.name}, sil={(s1 - s0) / SR * 1000:.0f}ms pk={sil_pk:.6f})",
         flush=True,
     )

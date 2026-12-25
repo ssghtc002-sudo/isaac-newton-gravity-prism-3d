@@ -1,0 +1,332 @@
+"""p14_contract.py — Pure-Python V1 SSOT for S3-14 `how-many-phone-books-stop-bullet` (ZERO bpy, <= 350 lines)."""
+from __future__ import annotations
+
+import math
+from typing import Any
+
+Vec3 = tuple[float, float, float]
+
+SLUG = EPISODE_SLUG = "how-many-phone-books-stop-bullet"
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
+AUDIO_VERSION = "v1"
+SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
+SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
+
+# Locked V1 Garage Workshop, GOYAL S MO ZEV/TTI Glock 9mm & 8-Phone-Book Ballistic Geometry
+Z_LINE = 1.240  # Standing hero sternum firing axis (1.78m hero)
+Y_MUZZLE = -1.350
+GLOCK_ROOT_POS: Vec3 = (0.0, Y_MUZZLE - 0.077, Z_LINE - 0.048)  # Muzzle +X rotated +90 deg Z -> +Y
+GLOCK_ROOT_ROT_Z_DEG = 90.0
+Y_GUN_REAR, Y_BULLET_CHAMBER = -1.533, Y_MUZZLE - 0.025
+BULLET_LEN, BULLET_DIAM, BULLET_RAD = 0.0155, 0.00902, 0.00451  # 9x19mm 115gr FMJ
+BRAND_TEXT = "GOYAL S MO"
+BRAND_POS: Vec3 = (0.0093, -1.421, Z_LINE - 0.0005)
+BRAND_HALF_Y = 0.030
+
+# Standard US Metro Yellow Pages Phone Book: 220mm (W) x 44mm (T) x 278mm (H), ~2.15 kg each
+BOOK_HALF_X, BOOK_HALF_Z, BOOK_THICK = 0.110, 0.139, 0.044
+BOOK_MASS_KG = 2.15
+Z_STACK_CENTER = Z_LINE  # 1.240m -> spans Z=[1.101, 1.379], hero chin/eyes sit cleanly above!
+Z_STACK_BASE = Z_STACK_CENTER - BOOK_HALF_Z  # 1.101m (rests on bench cradle / chest harness)
+Z_STACK_TOP = Z_STACK_CENTER + BOOK_HALF_Z   # 1.379m
+Z_BENCH_TOP = 0.900
+N_BOOKS_HOOK = 2
+N_BOOKS_SIX = 6
+N_BOOKS = 8  # Total thickness = 8 * 0.044 = 0.352m (13.85 in), total mass = 17.2 kg (38 lb)
+
+Y_STACK_BACK = 1.140  # Rear cover of final book (40mm clear of standing hero sternum Y=1.180)
+Y_TWO_FRONT = Y_STACK_BACK - N_BOOKS_HOOK * BOOK_THICK     # 1.052m (2 chest-taped books)
+Y_SIX_FRONT = Y_STACK_BACK - N_BOOKS_SIX * BOOK_THICK      # 0.876m (6 books ripped through)
+Y_STACK_FRONT = Y_STACK_BACK - N_BOOKS * BOOK_THICK        # 0.788m (8 clamped books, zero gaps)
+Y_BOOK8_FRONT = Y_STACK_FRONT + (N_BOOKS - 1) * BOOK_THICK  # 1.096m
+Y_BULLET_STOP = Y_BOOK8_FRONT + 0.030  # 1.126m (stops deep inside Book #8, 14mm unpierced rear cushion!)
+Y_HERO_CHEST, Y_HERO_BACK = 1.180, 1.390
+XRAY_LENS_RAD, XRAY_CAM_SIDE = 0.038, 1  # 76mm circular optical X-ray portal on +X side (L-to-R motion)
+
+ROOM_X_MIN, ROOM_X_MAX, ROOM_Y_MIN, ROOM_Y_MAX, ROOM_Z_MIN, ROOM_Z_MAX = -2.60, 2.60, -2.70, 2.60, 0.00, 3.10
+CAM_X_LIMIT, CAM_Y_MIN, CAM_Y_MAX, CAM_Z_MIN, CAM_Z_MAX = 2.30, -2.40, 2.30, 0.45, 2.65
+
+HERO_CHEST_WORLD: Vec3 = (0.0, Y_HERO_CHEST, Z_LINE)
+HERO_EYES_WORLD: Vec3 = (0.0, 1.245, 1.630)
+HERO_NOSE_WORLD: Vec3 = (0.0, 1.215, 1.595)
+HERO_HEAD_CENTER: Vec3 = (0.0, 1.295, 1.635)
+HERO_CROWN_Z = 1.765
+HERO_CROWN_WORLD: Vec3 = (0.0, 1.295, HERO_CROWN_Z)
+
+# VO-Locked V1 Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+EV: dict[str, int] = {
+    "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
+    "two_books_hit": 172, "six_books_entry": 224, "six_books_exit": 316,
+    "rewind_start": 348, "rewind_end": 428,
+    "stack_start": 444, "stack_lock": 556,
+    "shot2_fire": 572, "brass_casing_2": 586, "bullet_cam_2": 590,
+    "xray_start": 652, "stack_entry": 654, "plug_form": 840, "xray_end": 972,
+    "bgm_silence_start": 1086, "bullet_stop": 1098, "bgm_resume": 1104,  # exact 18f = 300.0ms silence
+    "stare_beat": 1204, "walk_attempt": 1284, "knees_buckle": 1344,
+}
+
+BEATS: dict[str, tuple[int, int]] = {
+    "1A_GLOCK_MACRO": (1, 78),
+    "1B_CHEST_TWO_BOOKS": (79, 192),
+    "1C_SIX_BOOKS_RIP": (193, 342),
+    "2_REWIND_TRACK": (343, 438),
+    "3_EIGHT_BOOK_STACK": (439, 564),
+    "4A_SHOT2_BULLET_CAM": (565, 650),
+    "4B_XRAY_PAPER_PLUG": (651, 978),
+    "5_BOOK8_DEAD_STOP": (979, 1194),
+    "6A_PROUD_REVEAL": (1195, 1272),
+    "6B_HEAVY_WALK_PAYOFF": (1273, TOTAL_FRAMES),
+}
+SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 192, 342, 438, 564, 650, 978, 1194, 1272)
+
+SUBTITLE_SPEC: dict[str, Any] = {
+    "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 22.72,
+}
+
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_ACTION_PEAKS = [
+    2, 4, 6, 172, 224, 276, 316, 348, 388, 428, 504, 556,
+    574, 616, 648, 654, 842, 968, 1094, 1098, 1104, 1204, 1425,
+]  # 23 exact non-30x action-peak frames -> 48 + 23 = 71 unique QA frames!
+QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 900, 1290)  # Active VO in subtitles.ass & QA_HERO_FRAMES
+
+
+def clamp01(x: float) -> float:
+    return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
+
+def smoothstep(e0: float, e1: float, x: float) -> float:
+    if e1 == e0:
+        return 1.0 if x >= e1 else 0.0
+    t = clamp01((float(x) - float(e0)) / (float(e1) - float(e0)))
+    return t * t * (3.0 - 2.0 * t)
+
+def _lerp(a: float, b: float, t: float) -> float:
+    return float(a) + (float(b) - float(a)) * float(t)
+
+def _lv(a: Vec3, b: Vec3, t: float) -> Vec3:
+    return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
+
+def book_stack_y(idx: int) -> float:
+    """Center Y of stacked phone book `idx` (`0..7`), front-to-back with zero air gaps."""
+    return Y_STACK_FRONT + (float(max(0, min(N_BOOKS - 1, int(idx)))) + 0.5) * BOOK_THICK
+
+def stack_book_progress(idx: int, f: float) -> float:
+    """Books #1..#8 slam tightly from rear/side into zero-gap compression across `f444..556`."""
+    i = max(0, min(N_BOOKS - 1, int(idx)))
+    t0 = float(EV["stack_start"]) + float(i) * 11.0
+    return smoothstep(t0, t0 + 35.0, float(f))
+
+def stack_book_pos_at(idx: int, f: float) -> Vec3:
+    """Deterministic world-space center of Phone Book `idx` (`0..7`) across Beats 3..6B."""
+    i, ff = max(0, min(N_BOOKS - 1, int(idx))), float(f)
+    if ff < float(BEATS["3_EIGHT_BOOK_STACK"][0]):
+        return (0.0, book_stack_y(i), Z_STACK_CENTER)
+    pr = stack_book_progress(i, ff)
+    x_off = (-0.16 if (i % 2 == 0) else 0.16) * (1.0 - pr)
+    y_gap = -0.045 * (N_BOOKS - 1 - i) * (1.0 - pr)
+    drop_z, sway_x = hero_heavy_walk_offset(ff)
+    return (x_off + sway_x, book_stack_y(i) + y_gap, Z_STACK_CENTER + drop_z)
+
+def hero_heavy_walk_offset(f: float) -> tuple[float, float]:
+    """Hero torso vertical slump `(dz, dx)` when trying to walk under 38-lb 8-book stack (`f1284..1440`)."""
+    ff, f0 = float(f), float(EV["walk_attempt"])
+    if ff <= f0:
+        return (0.0, 0.0)
+    u = clamp01((ff - f0) / 140.0)
+    sag = -0.085 * smoothstep(f0, float(EV["knees_buckle"]), ff) - 0.030 * math.sin(u * math.pi * 2.5)
+    sway = 0.042 * math.sin(u * math.pi * 2.0) * smoothstep(f0, f0 + 30.0, ff)
+    return (sag, sway)
+
+def paper_plug_growth_at(f: float) -> float:
+    """Shredded paper blunt plug radius/mass growth `0->1` across X-ray (`f654..1098`)."""
+    ff = float(f)
+    return 0.0 if ff <= float(EV["stack_entry"]) else smoothstep(float(EV["stack_entry"]), float(EV["bullet_stop"]), ff) ** 0.85
+
+def book8_bulge_at(f: float) -> float:
+    """Book #8 unpierced rear-cover subtle bulge `0->1` across `f1020..1098`, holding cleanly."""
+    ff = float(f)
+    return 0.0 if ff <= 1020.0 else smoothstep(1020.0, float(EV["bullet_stop"]), ff)
+
+def xray_weight_at(f: float) -> float:
+    """Circular X-ray cutaway visibility weight across `xray_start=652..xray_end=972`."""
+    ff = float(f)
+    return clamp01(smoothstep(648.0, 654.0, ff) * (1.0 - smoothstep(970.0, 978.0, ff)))
+
+def is_rewind_frame(f: float) -> bool:
+    return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
+
+def gun_slide_recoil(f: float) -> float:
+    """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2` and `shot2_fire=572`."""
+    ff = float(f)
+    for f0, fp, fe in ((2.0, 5.0, 28.0), (float(EV["shot2_fire"]), float(EV["shot2_fire"]) + 3.0, float(EV["shot2_fire"]) + 24.0)):
+        if f0 <= ff < fe:
+            return -0.036 * (1.0 - (1.0 - clamp01((ff - f0) / (fp - f0))) ** 3.5) if ff <= fp else -0.036 * (1.0 - smoothstep(fp, fe, ff))
+    return 0.0
+
+
+_SHOT1_SEGS: tuple[tuple[float, float, float, float], ...] = (
+    (2.0, 8.0, Y_MUZZLE, Y_MUZZLE + 0.180),
+    (8.0, 78.0, Y_MUZZLE + 0.180, -0.520),
+    (78.0, 172.0, -0.520, Y_TWO_FRONT),
+    (172.0, 192.0, Y_TWO_FRONT, Y_STACK_BACK + 0.080),
+    (192.0, 224.0, 0.560, Y_SIX_FRONT),
+    (224.0, 316.0, Y_SIX_FRONT, Y_STACK_BACK),
+)
+_REWIND_SEGS: tuple[tuple[float, float, float, float], ...] = (
+    (348.0, 376.0, 1.380, Y_SIX_FRONT),
+    (376.0, 408.0, Y_SIX_FRONT, -0.450),
+    (408.0, 428.0, -0.450, Y_MUZZLE),
+)
+_SHOT2_AIR_V = (Y_STACK_FRONT - Y_MUZZLE) / float(EV["stack_entry"] - EV["shot2_fire"])
+_XRAY_DRAG_POW = 1.78  # Stronger deceleration as shredded paper plug widens
+
+
+def _bullet_y_at(f: float) -> float:
+    ff = float(f)
+    if ff < 2.0:
+        return Y_BULLET_CHAMBER
+    for f0, f1, y0, y1 in _SHOT1_SEGS:
+        if f0 <= ff <= f1:
+            return _lerp(y0, y1, (ff - f0) / (f1 - f0))
+    if ff <= 342.0:
+        return _lerp(Y_STACK_BACK, 1.380, 1.0 - (1.0 - (ff - 316.0) / 26.0) ** 1.55)
+    if ff <= 348.0:
+        return 1.380
+    for f0, f1, y0, y1 in _REWIND_SEGS:
+        if f0 <= ff <= f1:
+            return _lerp(y0, y1, (ff - f0) / (f1 - f0))
+    if ff <= 438.0:
+        return _lerp(Y_MUZZLE, Y_BULLET_CHAMBER, smoothstep(428.0, 438.0, ff))
+    f_s2, f_ent, f_stp = float(EV["shot2_fire"]), float(EV["stack_entry"]), float(EV["bullet_stop"])
+    if ff < f_s2:
+        return Y_BULLET_CHAMBER
+    if ff <= f_ent:
+        return Y_MUZZLE + _SHOT2_AIR_V * (ff - f_s2)
+    if ff <= f_stp:
+        u = clamp01((ff - f_ent) / (f_stp - f_ent))
+        return Y_STACK_FRONT + (Y_BULLET_STOP - Y_STACK_FRONT) * (1.0 - (1.0 - u) ** _XRAY_DRAG_POW)
+    return Y_BULLET_STOP
+
+
+def bullet_pos_at(f: float) -> Vec3:
+    """Deterministic world-space 9mm FMJ bullet nose position `(0.0, y, Z_LINE)`."""
+    return (0.0, _bullet_y_at(f), Z_LINE)
+
+
+def bullet_visible_at(f: float) -> bool:
+    """Bullet visibility across Shot 1 + Rewind (`2..428`) and Shot 2 + Stop (`572..1194`)."""
+    ff = float(f)
+    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1194.0)
+
+
+def _lin_cam(
+    u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float,
+    fs0: float, fs1: float, foc: Vec3 | None = None, roll: float = 0.0,
+) -> tuple[Vec3, Vec3, float, float, float, float]:
+    loc, tgt = _lv(l0, l1, u), _lv(t0, t1, u)
+    return (loc, tgt, _lerp(ln0, ln1, u), _lerp(fs0, fs1, u), math.dist(loc, tgt if foc is None else foc), roll)
+
+
+def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
+    """10-beat V1 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
+    by = _bullet_y_at(ff)
+
+    if ff <= 78.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide
+        u = (ff - 1.0) / 77.0
+        k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
+        loc = (_lerp(1.00, 0.94, u), _lerp(-1.76, -1.70, u) - 0.004 * k, _lerp(Z_LINE - 0.015, Z_LINE - 0.005, u) + 0.005 * k)
+        tgt = (0.0, _lerp(-1.43, -1.42, u), _lerp(Z_LINE - 0.040, Z_LINE - 0.035, u) + 0.002 * k)
+        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.425, Z_LINE - 0.02)), 0.0)
+    if ff <= 192.0:  # 1B: Front-3/4 standing hero with 2 yellow phone books duct-taped to chest
+        return _lin_cam((ff - 79.0) / 113.0, (1.34, -0.34, 1.48), (1.28, -0.22, 1.46), (0.0, 1.12, 1.38), (0.0, 1.12, 1.36), 34.0, 36.0, 5.6, 5.6, HERO_EYES_WORLD)
+    if ff <= 342.0:  # 1C: Front-3/4 ballistic line showing 9mm ripping clean through 6 phone books
+        return _lin_cam((ff - 193.0) / 149.0, (1.18, 0.02, 1.38), (1.14, 0.16, 1.36), (0.0, 0.96, Z_LINE), (0.0, 1.08, Z_LINE), 32.0, 34.0, 6.3, 6.3, (0.0, 1.02, Z_LINE))
+    if ff <= 438.0:  # 2: Coaxial front-3/4 time-rewind tracking bullet back into Glock muzzle
+        u = (ff - 343.0) / 95.0
+        y_tgt = max(-1.445, min(1.220, by - 0.085 * (u ** 1.4)))
+        loc = (_lerp(1.56, 1.14, u), max(-1.72, min(0.24, y_tgt - 0.86)), _lerp(1.36, 1.24, u))
+        tgt = (0.0, y_tgt, Z_LINE - 0.020)
+        return (loc, tgt, _lerp(28.0, 44.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -3.0 * math.sin(math.pi * u))
+    if ff <= 564.0:  # 3: Elevated ~28deg front-3/4 8-book zero-gap stack clamping tightly onto chest
+        return _lin_cam((ff - 439.0) / 125.0, (1.22, -0.68, 1.78), (1.14, -0.58, 1.74), (0.0, 0.96, 1.34), (0.0, 0.98, 1.35), 29.0, 31.0, 8.0, 8.0, (0.0, 0.98, Z_LINE))
+    if ff <= 650.0:  # 4A: Shot 2 -> 40deg 3/4 Bullet-Cam cutting cleanly >=0.29m clear of Book #1!
+        lock_loc: Vec3 = (0.165, by - 0.192, Z_LINE + 0.044)
+        lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.008)
+        if ff < 590.0:
+            w, u0 = smoothstep(572.0, 590.0, ff), clamp01((ff - 565.0) / 7.0)
+            loc = _lv((_lerp(0.68, 0.66, u0), _lerp(-1.84, -1.82, u0), Z_LINE + 0.02), lock_loc, w)
+            tgt = _lv((0.0, _lerp(-1.43, -1.41, u0), Z_LINE - 0.03), lock_tgt, w)
+            return (loc, tgt, _lerp(40.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
+        return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
+    if ff <= 978.0:  # 4B: Centered 114..122mm macro circular X-ray portal L-to-R through Books #1..#7
+        u = (ff - 651.0) / 327.0
+        d_x, lens_mm = _lerp(0.710, 0.660, u), _lerp(114.0, 122.0, u)
+        dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
+        return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
+    if ff <= 1194.0:  # 5: Tight ~22deg macro cutaway of Book #8 dead stop + subtle unpierced rear bulge
+        return _lin_cam((ff - 979.0) / 215.0, (0.64, 0.88, Z_LINE + 0.055), (0.58, 0.92, Z_LINE + 0.048), (0.0, 1.118, Z_LINE - 0.008), (0.0, 1.124, Z_LINE - 0.006), 46.0, 50.0, 11.0, 13.0, (0.0, Y_BULLET_STOP, Z_LINE))
+    if ff <= 1272.0:  # 6A: Front-3/4 proud reveal ("You're finally bulletproof.")
+        return _lin_cam((ff - 1195.0) / 77.0, (0.76, 0.12, 1.56), (0.72, 0.18, 1.55), (0.0, 1.18, 1.46), (0.0, 1.18, 1.47), 38.0, 40.0, 5.6, 5.6, HERO_EYES_WORLD)
+    # 6B: 3/4-body comedy reveal ("Good luck lifting all eight just to walk.") + 1.28s deadpan hold
+    return _lin_cam((ff - 1273.0) / 167.0, (1.26, -0.54, 1.38), (1.34, -0.68, 1.34), (0.0, 1.14, 1.22), (0.0, 1.14, 1.18), 30.0, 28.0, 5.6, 5.6, HERO_CHEST_WORLD)
+
+
+camera_pose = camera_pose_tuple
+
+
+def camera_pose_at(f: float) -> dict[str, Any]:
+    loc, tgt, lens_mm, fstop, focus_dist, roll_deg = camera_pose_tuple(f)
+    return {"loc": loc, "tgt": tgt, "lens": lens_mm, "lens_mm": lens_mm, "fstop": fstop, "focus": focus_dist, "focus_dist": focus_dist, "roll_deg": roll_deg}
+
+
+def dof_dist_at(f: float) -> float:
+    return camera_pose_tuple(f)[4]
+
+
+def dof_fstop_at(f: float) -> float:
+    return camera_pose_tuple(f)[3]
+
+
+def focus_distance_at(f: float, cam_loc: Vec3, tgt: Vec3) -> float:
+    return camera_pose_tuple(f)[4]
+
+
+def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
+    """Primary subject 3D AABB `(min_xyz, max_xyz)` for 8-corner 9:16 framing QA."""
+    ff, by = float(f), _bullet_y_at(f)
+    if ff <= 78.0:
+        return ((-0.015, Y_GUN_REAR, Z_LINE - 0.120), (0.015, Y_MUZZLE + 0.015, Z_LINE + 0.020))
+    if ff <= 192.0:
+        return ((-0.200, Y_TWO_FRONT, 1.050), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
+    if ff <= 342.0:
+        return ((-BOOK_HALF_X, Y_SIX_FRONT, Z_STACK_BASE), (BOOK_HALF_X, max(Y_STACK_BACK + 0.12, by), Z_STACK_TOP))
+    if ff <= 438.0:
+        return ((-0.045, by - 0.045, Z_LINE - 0.045), (0.045, by + 0.045, Z_LINE + 0.045))
+    if ff <= 564.0:
+        return ((-0.220, Y_STACK_FRONT, Z_STACK_BASE), (0.220, Y_HERO_BACK, HERO_CROWN_Z))
+    if ff <= 650.0:
+        if ff <= 576.0:
+            return ((-0.015, Y_GUN_REAR, Z_LINE - 0.115), (0.015, max(Y_MUZZLE, by), Z_LINE + 0.020))
+        return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
+    if ff <= 978.0:
+        return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
+    if ff <= 1194.0:
+        return ((-BOOK_HALF_X, Y_BOOK8_FRONT - 0.010, Z_STACK_BASE), (BOOK_HALF_X, Y_STACK_BACK + 0.020, Z_STACK_TOP))
+    if ff <= 1272.0:
+        return ((-0.200, Y_STACK_FRONT, 1.080), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
+    return ((-0.240, Y_STACK_FRONT, 0.720), (0.240, Y_HERO_BACK, HERO_CROWN_Z))
+
+
+if __name__ == "__main__":
+    assert SLUG == "how-many-phone-books-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"
+    assert N_BOOKS == 8 and abs(Y_STACK_BACK - (Y_STACK_FRONT + N_BOOKS * BOOK_THICK)) < 1e-9
+    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
+    assert Y_BOOK8_FRONT < Y_BULLET_STOP < Y_STACK_BACK and abs((Y_STACK_BACK - Y_BULLET_STOP) * 1000.0 - 14.0) < 0.5
+    assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(6)[1] - (Y_MUZZLE + 0.120)) < 1e-6
+    assert bullet_pos_at(650)[1] < Y_STACK_FRONT - 0.05 and (Y_STACK_FRONT - camera_pose_tuple(650)[0][1]) >= 0.25
+    assert bullet_pos_at(978)[1] < Y_BOOK8_FRONT + 0.02 and HERO_EYES_WORLD[2] > Z_STACK_TOP + 0.20
+    print(f"[p14_contract V1 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 8 books Y=[{Y_STACK_FRONT:.3f},{Y_STACK_BACK:.3f}] | qa={len(QA_HERO_FRAMES)}")

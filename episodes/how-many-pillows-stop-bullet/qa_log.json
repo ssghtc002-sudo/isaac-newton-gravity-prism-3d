@@ -1,0 +1,522 @@
+{
+  "episode": "how-many-pillows-stop-bullet",
+  "blender_version": "5.3.0",
+  "probe_method": "headless_readonly_depsgraph_raycast",
+  "rounds": [
+    {
+      "round": 1,
+      "label": "QA1_Baseline_Probe",
+      "verdict": "REJECTED",
+      "p0_count": 9,
+      "measured_anchors": {
+        "mattress_z": [
+          0.262,
+          0.56
+        ],
+        "duvet_rest_z": [
+          0.24,
+          0.8297
+        ],
+        "stack_bbox_min": [
+          -0.2913,
+          0.2196,
+          1.0824
+        ],
+        "stack_bbox_max": [
+          0.2913,
+          1.0604,
+          1.4776
+        ],
+        "hero_nose_contract": [
+          0.0,
+          1.148,
+          1.205
+        ],
+        "hero_nose_eval_f882": [
+          0.0,
+          1.1764,
+          1.2438
+        ],
+        "hero_nose_eval_f1008": [
+          0.0,
+          1.1644,
+          1.2388
+        ],
+        "clock_loc_rot_deg": [
+          [
+            -0.92,
+            1.4,
+            0.58
+          ],
+          [
+            0.0,
+            0.0,
+            26.82
+          ]
+        ]
+      },
+      "p0_defects": [
+        {
+          "id": "P0-1",
+          "checkpoint": "C1",
+          "beat": "6C_DUVET_SLEEP",
+          "frames": [
+            1245,
+            1275,
+            1305,
+            1335
+          ],
+          "symptom": "100% pitch-black frame across entire Beat 6C",
+          "measured_root_cause": "Hero_P12_StackPillow_01..08 stay hide_render=False through f1350 (X[-0.291,0.291], Y[0.220,1.095], Z[1.082,1.478]). Camera_P12 (clip_start=0.003m, lens=48..56mm) spawns INSIDE StackPillow_01 at f1245..1305 and INSIDE StackPillow_02 at f1335; forward/face rays hit unlit interior Mat_P12_StackCotton_01/02 immediately.",
+          "exact_numbers": {
+            "f1245": {
+              "cam": [
+                0.1308,
+                0.2553,
+                1.2592
+              ],
+              "inside": "StackPillow_01",
+              "hit_m": 0.0646
+            },
+            "f1275": {
+              "cam": [
+                0.1163,
+                0.2795,
+                1.258
+              ],
+              "inside": "StackPillow_01",
+              "hit_m": 0.0396
+            },
+            "f1305": {
+              "cam": [
+                0.1018,
+                0.3037,
+                1.2568
+              ],
+              "inside": "StackPillow_01",
+              "hit_m": 0.0147
+            },
+            "f1335": {
+              "cam": [
+                0.0873,
+                0.3279,
+                1.2556
+              ],
+              "inside": "StackPillow_02",
+              "hit_m": 0.1007
+            }
+          },
+          "target_v2_fix": "Clear/set aside pillow stack before Beat 6C (f1225) and verify ray_cast(cam->Hero_Driver_Body) has 0 blockers and cam clearance >= 0.50m."
+        },
+        {
+          "id": "P0-2",
+          "checkpoint": "C2",
+          "beat": "4A_SHOT2_BULLET_CAM",
+          "frames": [
+            535,
+            564
+          ],
+          "symptom": "Bullet-Cam crashes into Pillow #1 front face at f564",
+          "measured_root_cause": "StackPillow_01 front face is at Y=0.2196m. Beat 4A continues 8f past stack_entry (f562) to f570. By f564 bullet is 46.6mm inside Pillow #1 and cam->Pillow #1 Y-gap drops to 0.1184m (<0.153m clip_start+0.15m floor); ray_to_bullet hits opaque Pillow #1 (0.1609m) before Bullet_45ACP (0.2123m).",
+          "exact_numbers": {
+            "p1_front_y": 0.2196,
+            "f535": {
+              "cam_y": -0.6515,
+              "bullet_y": -0.4865,
+              "y_gap_m": 0.8711,
+              "clear": true
+            },
+            "f562": {
+              "cam_y": 0.055,
+              "bullet_y": 0.22,
+              "y_gap_m": 0.1646,
+              "clear": true
+            },
+            "f564": {
+              "cam_y": 0.1012,
+              "bullet_y": 0.2662,
+              "y_gap_m": 0.1184,
+              "ray_bullet_hit": "StackPillow_01@0.1609m"
+            },
+            "f570": {
+              "cam_y": 0.14,
+              "bullet_y": 0.3461,
+              "y_gap_m": 0.0796,
+              "ray_fwd_hit": "StackPillow_01@0.1015m"
+            }
+          },
+          "target_v2_fix": "Hard-cut Beat 4A -> Beat 4B X-ray at stack_entry - 1f while bullet_y <= Y_STACK_FRONT - 0.015m and cam->Pillow #1 Y-gap >= 0.180m."
+        },
+        {
+          "id": "P0-3",
+          "checkpoint": "C3",
+          "beat": "3_EIGHT_PILLOW_STACK",
+          "frames": [
+            355,
+            385,
+            415,
+            445,
+            475
+          ],
+          "symptom": "Flying pillows cross camera lens and decapitate/block hero head f355..445",
+          "measured_root_cause": "Beat 3 camera is on +X ([1.956..1.908, 0.564..0.612, 1.044..1.092]). p12_pillows_stack.py:316 spawns all 8 pillows on the SAME +X camera side (x_start=+1.08..+1.32m, bbox X=+0.76..+1.62m, 0.68..0.97m from lens), flying directly across cam->head sightline.",
+          "exact_numbers": {
+            "f355_ray_head": "StackPillow_05@0.664m",
+            "f385_ray_head": "StackPillow_05@0.640m",
+            "f415_ray_head": "StackPillow_06@0.640m",
+            "f445_ray_head": "StackPillow_08@0.991m",
+            "f475_ray_head": "Hero_Driver_Body@1.946m (clear)"
+          },
+          "target_v2_fix": "Spawn incoming 7 pillows from -X (opposite camera) or lift from bed lap (Z=0.58m) so pillow X_max <= 0.35m and 100% of f346..495 pass cam->eyes raycast."
+        },
+        {
+          "id": "P0-4",
+          "checkpoint": "C3",
+          "beat": "4B_XRAY_SNOWBALL",
+          "frames": [
+            595,
+            685,
+            775,
+            805,
+            835
+          ],
+          "symptom": "Hero left hand + opaque Pillow #8 occlude up to 88% of X-ray portal f775..835",
+          "measured_root_cause": "Two compound bugs: (1) p12_pillows_stack.py:311-315 passed xray_cut=(not is_last)=False to StackPillow_08 (Y=0.955..1.060m), keeping it 100% opaque in Beat 4B; (2) hero +X left hand (wrist.L=[0.28,1.02,1.19], tip=[0.203,0.965,1.210]) sits directly between Beat 4B cam (X=0.55..0.56m) and lens (X=0.023m).",
+          "exact_numbers": {
+            "f595_685_blocked_of_49": 0,
+            "f775_blocked_of_49": {
+              "Hero_Driver_Body": 12,
+              "StackPillow_08": 8
+            },
+            "f805_blocked_of_49": {
+              "Hero_Driver_Body": 10,
+              "StackPillow_08": 33,
+              "pct": 87.8
+            },
+            "f835_blocked_of_49": {
+              "StackPillow_08": 30,
+              "Hero_Driver_Body": 1,
+              "pct": 63.3
+            }
+          },
+          "target_v2_fix": "Enable xray_cut=True on ALL 7 pillows including final Pillow #7 during Beat 4B, and drop hero +X hand below Z<=1.04m / Y>=1.08m out of macro frustum (0/49 occluded rays)."
+        },
+        {
+          "id": "P0-5",
+          "checkpoint": "F9/F10",
+          "beat": "1B, 5_BULGE_MACRO, 6A_STARE_BULGE",
+          "frames": [
+            90,
+            120,
+            150,
+            868,
+            882,
+            1008,
+            1045
+          ],
+          "symptom": "Hands grab empty air at f90 and skewer straight through Pillow #8 in Beats 5 & 6A",
+          "measured_root_cause": "Beat 1B: SinglePillow lifts f80..130 (at f90 Z=[0.543,1.085]), but p12_hero_acting.py:218 snaps hands to Z=1.208..1.242m by f82 (48f early -> 123..182mm air gap), then fingertips stab -51.3mm inside pillow at f150. Beats 5/6A: a_p8/a_p8_bk place wrists at X=+-0.28..0.29m inside Pillow #8 (|X|<=0.2913m) with aim_tip=False driving fingertips -35.6..-53.6mm through Pillow #8.",
+          "exact_numbers": {
+            "f90_air_gap_mm": {
+              "wrist_L": 123.3,
+              "tip_L": 157.9,
+              "wrist_R": 147.2,
+              "tip_R": 181.9
+            },
+            "f150_single_pen_mm": {
+              "tip_L": -51.3,
+              "tip_R": -51.3
+            },
+            "f868_p8_pen_mm": {
+              "wrist_L": -4.1,
+              "tip_L": -35.6
+            },
+            "f882_p8_pen_mm": {
+              "wrist_L": -1.2,
+              "tip_L": -53.6
+            },
+            "f1008_1045_p8_pen_mm": {
+              "wrist_L": -1.1,
+              "tip_L": -52.8
+            }
+          },
+          "target_v2_fix": "Lock pillow lift directly to hand midpoint f80..125 (gap <= 8mm, pen = 0mm); grip outer pillow sides at |X|=pillow_half_x+0.015m with palms inward and 0mm pass-through."
+        },
+        {
+          "id": "P0-6",
+          "checkpoint": "A1/A5",
+          "beat": "1B, 3_EIGHT_PILLOW_STACK, 5_BULGE_MACRO",
+          "frames": [
+            90,
+            475,
+            868,
+            882,
+            1008
+          ],
+          "symptom": "Floating flat picture-frame pillows, 2 hollow duvet pipes, frozen pointy clay bulge too far from nose",
+          "measured_root_cause": "(1) Stack bottom Z=1.0824m floats 522.4mm above mattress (Z=0.560m) and 252.7mm above duvet (Z=0.830m); 105mm thin slabs + 10mm flange look like frames. (2) Duvet uses two 215mm-tall Gaussian leg tunnels (Z=0.830m at X=+-0.165 vs 0.733m trough) + 18mm Solidify open at Y=1.05m. (3) Bulge_Stop adds sharp 15mm-radius spike (+11mm on +40.5mm dome), frozen at 1.0 (f878..1141); apex Y=1.1079m stops 68.5mm from actual eval nose (Y=1.1764m at f882; contract 1.148m was 28.4mm off).",
+          "exact_numbers": {
+            "stack_float_mm": {
+              "above_mattress": 522.4,
+              "above_duvet": 252.7
+            },
+            "duvet_f90_y104_z": {
+              "x_-0.165": 0.824,
+              "x_0.0": 0.7328,
+              "x_0.165": 0.8297
+            },
+            "bulge_apex_y_f882": 1.1079,
+            "bulge_to_eval_nose_mm": {
+              "f868": 124.5,
+              "f882": 68.5,
+              "f1008": 56.5,
+              "f1045": 57.6
+            }
+          },
+          "target_v2_fix": "Ground 7 thick plush pillows (thickness >= 0.14m) onto mattress/lap (Z_min ~ 0.62..0.76m); sculpt soft draped single-hill duvet with folded cuff; smooth broad r=55mm bulge with damped spring stopping 25mm (+-3mm) from actual eval nose."
+        },
+        {
+          "id": "P0-7",
+          "checkpoint": "L1/M1",
+          "beat": "1A_M1911_MACRO",
+          "frames": [
+            3,
+            30,
+            60
+          ],
+          "symptom": "Boxy floating M1911 turns pitch-black after muzzle flash extinguishes (f30/f60)",
+          "measured_root_cause": "Light_P12_MuzzleFlash drops 420W (f3) -> 0W (f30/f60). Zero remaining lights hit the +X camera-facing side of gun (0,-1.45,1.25) in-beam: WarmFill (112.3deg > 52.5deg spread, vis_glossy=False), WarmKey (80deg > 38deg, -X), MoonRim (44.7deg > 29deg, -X), HallDim (68.8deg, occluded), LampPractical (3.19m, -X, occluded by LampBase). Only weak ShooterMoonRim (26W @ 2.07m) hits BACK -X side (dot_plusX=-0.879); closed 6-wall room blocks World HDRI (0.35).",
+          "exact_numbers": {
+            "muzzle_W": {
+              "f3": 420.0,
+              "f30": 0.0,
+              "f60": 0.0
+            },
+            "in_beam_plusX_cam_lights_f30": 0,
+            "only_in_beam_f30": {
+              "name": "L_P12_ShooterMoonRim",
+              "W": 26.0,
+              "dist_m": 2.07,
+              "dot_plusX": -0.879
+            }
+          },
+          "target_v2_fix": "Replace boxy M1911 with assets/goyal_zev_glock_master.blend (load_goyal_glock()) + shooter gloved hand + constant nocturnal key (55W, vis_glossy=True, +X/-Y cam side, dist ~0.9m) & cool rim (40W) so f30/f60 stay well-lit (p50 >= 0.22)."
+        },
+        {
+          "id": "P0-8",
+          "checkpoint": "V3/V4",
+          "beat": "4B_XRAY_SNOWBALL",
+          "frames": [
+            595,
+            685,
+            775,
+            805,
+            835
+          ],
+          "symptom": "Pitch-black X-ray interior void, ghost vertical slivers inside bezel, and bright blue rim leak",
+          "measured_root_cause": "(1) XRay_Backdrop (X=-0.026m) is a near-black quad (BaseColor 0.018..0.004, Em=0.16) creating empty void. (2) XRay_CottonLayers creates 17 razor-thin 1.7mm vertical strips spaced 52.5mm apart (50.8mm empty gaps -> ghost slivers). (3) Parallax blue leak: camera at X=0.588m looking through bezel inner edge (r=46..47.5mm at X=+0.023m) hits backdrop plane (X=-0.026m) at r=49.3..52.3mm > backdrop clip radius 48.4mm, shooting through cut pillows into Env_P12_WinGlass/SheerCurtain/MoonIndigoSky (Em=2.6 blue).",
+          "exact_numbers": {
+            "strip_thick_mm": 1.7,
+            "strip_spacing_mm": 52.5,
+            "backdrop_clip_r_mm": 48.4,
+            "parallax_r_at_backdrop_mm": {
+              "bezel_46mm": 50.65,
+              "bezel_47.5mm": 52.28
+            },
+            "leaked_bg_hits": [
+              "Env_P12_WinGlass@3.09m",
+              "Env_P12_Curtain_S@2.88m",
+              "Mat_P12_MoonIndigoSky"
+            ]
+          },
+          "target_v2_fix": "Fill chamber X=-0.032..+0.018m with dense backlit layered cotton batting (zero black void, zero sparse strips), widen backdrop clip to r >= 60mm, and add opaque cylindrical tube liner behind bezel."
+        },
+        {
+          "id": "P0-9",
+          "checkpoint": "V4/V5",
+          "beat": "1B, 1C, 6A_STARE_BULGE",
+          "frames": [
+            90,
+            150,
+            1008,
+            1045,
+            1185
+          ],
+          "symptom": "Concrete bunker walls, pink-ball/paper-strip feathers, Beat 6A 90-deg side profile, and unreadable/mirrored-looking 5:55 clock in Beat 1B",
+          "measured_root_cause": "(1) p12_bedroom_env.py:162 loads concrete_wall_006 with cold blue-grey tint (0.80,0.92,1.18) on all 9 walls. (2) CottonTuft_01..16 are 11mm deformed icospheres (SSS=0.35 -> pink balls under warm light); BurstFeather_01..55 are opaque smooth 60-vert ribbons (zero alpha barbs). (3) Beat 6A cam ([1.16..1.18, 0.94..0.95, 1.25]) sits at 73.3..77.3deg yaw from hero front (-Y) -> near-90deg profile. (4) Clock 3D mesh is NOT flipped (rot_z=+26.82deg, scale=[1,1,1], dot(locX,camR)=+0.940 in 1B & +0.961 in 6B, digits left-to-right u=0.276->0.318), but at 2.89m in 1B each digit is only 10.7x12.8px (2.3px stroke, 30.2deg oblique, 0.86m behind f/5.6 DOF) + Em=14.0 glare + left pm_dot (-0.062) fusing into inverted-looking red smear.",
+          "exact_numbers": {
+            "wall_pbr_asset": "concrete_wall_006",
+            "beat6a_cam_yaw_deg": {
+              "f1008": 73.3,
+              "f1045": 73.27,
+              "f882_beat5": 77.27
+            },
+            "clock_f90_1b": {
+              "dist_m": 2.89,
+              "digit_px": [
+                10.7,
+                12.8
+              ],
+              "dot_locX_camR": 0.9396,
+              "led_em": 14.0
+            },
+            "clock_f1185_6b": {
+              "dist_m": 0.97,
+              "digit_px": [
+                41.9,
+                43.4
+              ],
+              "dot_locX_camR": 0.961
+            }
+          },
+          "target_v2_fix": "Swap walls to warm matte painted plaster; replace icospheres/ribbons with wispy alpha cotton puffs & barbed down feather cards; move Beat 6A cam to 32..38deg front-3/4; cut clock LED emission 14.0->5.0, drop stray pm_dot, and verify crisp 5:55 legibility in 1B & 6B."
+        }
+      ]
+    },
+    {
+      "round": 2,
+      "label": "QA2_Vision_Audit_And_QA3_Contract_Fixes",
+      "verdict": "FIXES_APPLIED_PENDING_QA3_RENDER",
+      "fixes_in_contract_and_framing": [
+        {
+          "id": "QA3-1",
+          "checkpoints": [
+            "A3",
+            "F3"
+          ],
+          "beat": "1C_PILLOW_EXIT_HEAD",
+          "fix": "Orbited Beat 1C cam 27-29deg off 90deg profile (60.6-63.1deg off -Y, ray-clear of SinglePillow); asserted bullet strictly horizontal on (0, y, Z_LINE=1.175) across 1..1440."
+        },
+        {
+          "id": "QA3-2",
+          "checkpoints": [
+            "C4"
+          ],
+          "beat": "2_REWIND_TRACK",
+          "fix": "Biased rewind tgt_y & widened lens 35->46mm so f382 hero head (|X|<=0.46) and f460 full ZEV Glock slide/sights/grip (|X|<=0.38) stay unclipped inside |NDC X|<=0.84."
+        },
+        {
+          "id": "QA3-3",
+          "checkpoints": [
+            "A1",
+            "D5",
+            "F3"
+          ],
+          "beat": "3_SEVEN_PILLOW_STACK",
+          "fix": "Grounded Z_STACK_BASE=0.720 with PILLOW_HALF_Z=0.250 (Z_STACK_CENTER=0.970, Z_STACK_TOP=1.220 -> 45mm above Z_LINE=1.175 & 30mm below eyes=1.250; keeping half_z=0.225 would put Z_LINE 8mm above pillow top!); low duvet glide x_start=-0.62..-0.70, z+0.012*sin; tightened stagger (9.5f/40f) so Pillow #7 +X flank is 3/3 ray-visible at f570; cam 27deg front-3/4, ceiling=5.6% (<18%)."
+        },
+        {
+          "id": "QA3-4",
+          "checkpoints": [
+            "M1",
+            "C7"
+          ],
+          "beat": "4A_SHOT2_BULLET_CAM",
+          "fix": "Angled Bullet-Cam 24.5deg off-axis (dx=0.098, dy=-0.215, 44mm f/14, d(cam-bul)/df==0, nose X=-0.068, cut 0.38m before Pillow #1) so copper ogive & side body read clearly."
+        },
+        {
+          "id": "QA3-5",
+          "checkpoints": [
+            "C7"
+          ],
+          "beat": "4B_XRAY_SNOWBALL",
+          "fix": "Zoomed macro X-ray to 118-124mm (f/22-26, d_x=0.650-0.605m) & XRAY_LENS_RAD=0.036 (bezel |X|<=0.94) so bullet+snowball fill 31-46% of optical disc with DoF cov>=1.34."
+        },
+        {
+          "id": "QA3-6",
+          "checkpoints": [
+            "C4",
+            "F3",
+            "F1"
+          ],
+          "beat": "5_BULGE_MACRO",
+          "fix": "Pulled Beat 5 wider (42.5-45mm) and orbited 24.5deg off 90deg profile (65.5deg off -Y) so full skull/ear (|X|<=0.79<=0.84), both eyes & 25mm bulge-to-nose gap stay unclipped & ray-clear."
+        },
+        {
+          "id": "QA3-7",
+          "checkpoints": [
+            "T3"
+          ],
+          "beat": "SUBTITLES",
+          "fix": "Set SUBTITLE_QA_FRAMES=(90, 1050, 1290) \u2014 all in QA_HERO_FRAMES & live-ffmpeg verified active in subtitles.ass (f1080=18.00s fell 20ms after 17.98s card end -> 0 subtitle px)."
+        }
+      ],
+      "verification": {
+        "verify_framing_p12": "100% PASS (104/104)",
+        "p12_contract_lines": 348,
+        "verify_framing_lines": 339
+      }
+    },
+    {
+      "round": 3,
+      "frames_rendered": 74,
+      "verdict": "REJECT",
+      "p0_categories": [
+        "A3 gun bore offset (f0004,f0006) & Beat1C/2 bullet neck clip (f240-390)",
+        "A1 floating gun (f460,f628,f630) & Beat3 off-bed floating stack (f480-540)",
+        "C4 clipped Beat2 arms (f382-390), Beat3 off-left stack (f480), Beat4B right-shifted bezel (f704)",
+        "F9/F10 hand-vs-pillow/duvet clipping & air-grabbing (f240-330,f480-594,f960-1020,f1290-1440)",
+        "C3/F3 Beat3 pillows occlude >55% face (f570-594)",
+        "E1 Beat3 blank/occluded face & Beat6C half-slit eyes (f1290-1350)",
+        "V3 Beat4B blue-grey marble X-ray backing instead of ivory cotton batting (f704-900)",
+        "F1 milky grey pupils in Beat5 (f960-1110)"
+      ],
+      "p1_categories": [
+        "F7/M4 jagged rear-neck skin overhang notch above collar (all hero beats)",
+        "F8 painted-on wetsuit pajama sleeves/torso",
+        "F5/F6 pitch-black helmet hair + reddish forehead scalp bleed",
+        "F4 waxy overexposed forehead (f1150-1440)",
+        "F2 weak 10:30 pinpoint eye catchlight",
+        "V5 smooth white paper-petal feathers (all feather beats) & straight needle fibers in X-ray",
+        "V4 vertical translucent ghost sliver in X-ray lens (f704,810,840,900)",
+        "A2 inverted gun recoil cycle/slide gap & V1 weak/potato muzzle flash decay",
+        "C7/M2/L3 dead-rear Bullet-Cam with white bullet base over lampshade (f660-690)",
+        "A5/M2 smooth rigid plastic pillows & duvet without woven cotton PBR",
+        "A4 missing Beat1C/5 impact tear/stretch creases & E2/E4 frozen acting/missing flinch",
+        "L2/L3 flat monochrome warm-brown lighting lacking cool moonlight contrast & rim"
+      ]
+    },
+    {
+      "round": 4,
+      "frames_rendered": 74,
+      "verdict": "REJECT (MAJOR JUMP: 5 beats 0 P0, F1/F2/A1-gun/A2/V3/V4/V5-feathers/C7/L3/M5 ALL PASS)",
+      "remaining_p0s": [
+        "V2 F10 f90-210: right hand slightly outside SinglePillow left rim",
+        "V3 C3 f330: exit feather cloud crosses face sightline",
+        "V4 A3 f342-390: bullet still visibly exits rear neck on f358/f390",
+        "V5 A1 f480: rear pillows 4-7 elevated/offset behind 1-3",
+        "V6 F10/C3/E1 f510-594: f510 left hand air-gap, f570/594 pillow 7 covers mouth/chin, blank Beat 3 face",
+        "V8 A3 f694->704: 180-deg axis flip (L->R in 4A vs R->L in 4B!)",
+        "V10 F9 f960-1020: left sleeve cuff clips Pillow 7 rim",
+        "V11 T3 sub_1050: 'from' overlaps tag 6 bottom",
+        "V13 F9/F10/E1 f1290-1350: cuffs clip duvet, f1350 hand detaches & sleep brows furrow"
+      ],
+      "remaining_p1s": [
+        "V1/V7 V1: amber fireball core AgX cream-whiteout + f0006 tiny cone",
+        "V7 M2: bullet rear lead base still pale-white under glossy BCam light",
+        "V8/V9 M2/V5: X-ray exterior coarse waffle-grid & polygonal fiber bends",
+        "F7/M4: tiny triangular rear-neck skin overhang / collar dip (probe exact verts!)",
+        "F8: puffed football-pad shoulder bulge from +20.5mm ax0>=0.128 & hollow rigid cuff",
+        "F4/L2: forehead still hot in Beat 6A/6C (f1150-1440)",
+        "A4/A5/M2: Beat 5/6A Pillow 7 climax bulge tucked behind piping + Pillow 6 dark hole + softer pillow weave + rolled plush Beat 6C duvet hem"
+      ]
+    },
+    {
+      "round": "QA6-QA10",
+      "verdict": "APPROVED",
+      "p0": 0,
+      "p1": 0,
+      "fixes": [
+        "Bullet rear lead core deepened to matte oxidized charcoal + BCam lights shifted to y=-0.02 side-grazing.",
+        "Tapered anatomical collar ellipse (v8, CLIP=False) + killed pale-blue Backfacing glow + matte cotton sleeves (Rough 0.90-0.98, Sheen 0.18).",
+        "X-Ray fibers smoothed (40-seg harmonic curl, max bend 161->20.6 deg) + smooth BURLEY SSS snowball core + R->L batting parallax.",
+        "48-feather burst lowered onto Z_LINE=1.175m with dual 3D head exclusion spheres (0 hair hits) + duck left arm lowered (eL:CLR).",
+        "SinglePillow restored to plump rounded-rectangle hotel down silhouette (4-lobe bun removed); Pillow #7 spikes clamped; Tag #7 angled readable.",
+        "Beat 6C forehead hotspot feathered (-20-26% energy, larger softbox) + serene lifted sleep brow (BrowUp_Inner=0.34, BrowUp_Outer=0.22)."
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "p0": 0,
+  "p1": 0
+}

@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-12 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 22.50s, <= 340 lines)."""
+"""gen_voice.py — S3-12 V2 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-pillows-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "p12_pillows_master_v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v2"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1350))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 22.5000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -42,33 +42,39 @@ MANIFEST_JSON = OUT_DIR / "voice_manifest.json"
 _DEFAULT_EV: dict[str, int] = {
     "trigger_pull": 1,
     "shot1_fire": 2,
-    "brass_casing_1": 18,
-    "single_pillow_hit": 148,
-    "head_entry": 200,
-    "head_exit": 228,
-    "rewind_start": 258,
-    "rewind_end": 340,
-    "stack_start": 350,
-    "stack_lock": 480,
-    "shot2_fire": 502,
-    "brass_casing_2": 516,
-    "bullet_cam_2": 520,
-    "xray_start": 576,
-    "xray_end": 856,
-    "bgm_silence_start": 864,  # 14.4000s
-    "bullet_stop": 876,        # 14.6000s
-    "bgm_resume": 882,         # 14.7000s (exact 300ms BGM silence)
-    "clock_cut": 1142,         # 19.0333s
-    "blanket_pull": 1230,      # 20.5000s
+    "brass_casing_1": 16,
+    "pillow1_hit": 296,
+    "single_pillow_hit": 296,
+    "head_entry": 342,
+    "head_exit": 358,
+    "rewind_start": 382,
+    "rewind_end": 460,
+    "stack_start": 474,
+    "stack_lock": 594,
+    "shot2_fire": 626,
+    "brass_casing_2": 640,
+    "bullet_cam_2": 644,
+    "stack_entry": 704,
+    "xray_start": 702,
+    "xray_end": 928,
+    "bgm_silence_start": 1086,  # 18.1000s
+    "bullet_stop": 1098,        # 18.3000s
+    "bgm_resume": 1104,         # 18.4000s (exact 300ms BGM silence)
+    "stare_beat": 1150,
+    "clock_cut": 1213,
+    "stack_drop": 1260,
+    "blanket_pull": 1296,
+    "eyes_close": 1356,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 EV.setdefault("fire_1", EV["shot1_fire"])
 EV.setdefault("fire_2", EV["shot2_fire"])
-EV["head_pass"] = int(EV.get("head_entry", 200))
-EV["stack_end"] = int(EV.get("stack_lock", 480))
-EV["pillow8_stop"] = int(EV.get("bullet_stop", 876))
-EV["clock_check"] = int(EV.get("clock_cut", 1142))
-EV["duvet_rustle"] = int(EV.get("blanket_pull", 1230))
+EV["head_pass"] = int(EV.get("head_entry", 342))
+EV["stack_end"] = int(EV.get("stack_lock", 594))
+EV["pillow7_stop"] = int(EV.get("bullet_stop", 1098))
+EV["pillow8_stop"] = EV["pillow7_stop"]
+EV["clock_check"] = int(EV.get("clock_cut", 1213))
+EV["duvet_rustle"] = int(EV.get("blanket_pull", 1296))
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans",
@@ -79,67 +85,73 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": 21.45,
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.72)),
 }
 
-# EXACT S3-12 22.50s 10/10 SCRIPT
-# Speech-free: 0.00..0.46s (0ms .45 ACP gunshot), 14.40..14.70s (300ms climax silence), 21.45..22.50s (1.05s sleep hold)
+# LOCKED S3-12 V2 78-WORD SCRIPT (24.00s @ 60fps)
+# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 10.22..11.00s (Shot 2 + Bullet-Cam),
+# 18.10..18.40s (exact 300ms climax silence), 22.72..24.00s (>=1.28s silent sleep hold)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
-        "id": "b1_movies_hook",
-        "start_s": 0.46, "max_end_s": 2.38, "rate": "+16%", "clause_gap_s": 0.0,
-        "clauses": ("Movies act like pillows soften a gunshot...",),
-        "text": "Movies act like pillows soften a gunshot—",
+        "id": "b1_hook",
+        "start_s": 0.46, "max_end_s": 3.12, "rate": "+6%", "clause_gap_s": 0.035,
+        "clauses": ("If someone shoots at you in bed,", "one pillow won't save you."),
+        "text": "If someone shoots at you in bed, one pillow won't save you.",
     },
     {
-        "id": "b2_fortyfive_blast",
-        "start_s": 2.45, "max_end_s": 5.06, "rate": "+20%", "clause_gap_s": 0.045,
-        "clauses": ("but one forty-five blasts through the fluff,", "and straight through you."),
-        "text": "but one forty-five blasts through the fluff, and straight through you.",
+        "id": "b2_air_thru",
+        "start_s": 3.22, "max_end_s": 6.32, "rate": "+6%", "clause_gap_s": 0.050,
+        "clauses": ("It's mostly air.", "The bullet goes straight through it,", "and straight through you."),
+        "text": "It's mostly air. The bullet goes straight through it, and straight through you.",
     },
     {
-        "id": "b3_eight_pillows",
-        "start_s": 5.15, "max_end_s": 7.82, "rate": "+24%", "clause_gap_s": 0.045,
-        "clauses": ("To actually survive, press eight pillows tight,", "with zero gaps."),
-        "text": "To actually survive, press eight pillows tight, with zero gaps.",
+        "id": "b3a_survive",
+        "start_s": 6.42, "max_end_s": 7.76, "rate": "+4%", "clause_gap_s": 0.0,
+        "clauses": ("So if you want to save your life,",),
+        "text": "So if you want to save your life,",
     },
     {
-        "id": "b4_ninety_air",
-        "start_s": 7.90, "max_end_s": 9.26, "rate": "+14%", "clause_gap_s": 0.0,
-        "clauses": ("One is ninety percent air.",),
-        "text": "One is ninety percent air.",
+        "id": "b3b_press_seven",
+        "start_s": 7.86, "max_end_s": 10.18, "rate": "+4%", "clause_gap_s": 0.040,
+        "clauses": ("press seven pillows together,", "with zero gaps."),
+        "text": "press seven pillows together, with zero gaps.",
     },
     {
-        "id": "b5_cotton_snowball",
-        "start_s": 9.35, "max_end_s": 14.34, "rate": "+21%", "clause_gap_s": 0.045,
+        "id": "b4_xray_cotton",
+        "start_s": 11.00, "max_end_s": 15.42, "rate": "+2%", "clause_gap_s": 0.045,
         "clauses": (
-            "Stacked together, sixteen cotton layers snag the spinning bullet,",
-            "snowballing fibers around its nose,",
-            "choking its speed...",
+            "Every layer tears off cotton that snowballs around the bullet's tip,",
+            "killing its speed...",
         ),
-        "text": "Stacked together, sixteen cotton layers snag the spinning bullet—snowballing fibers around its nose, choking its speed…",
+        "text": "Every layer tears off cotton that snowballs around the bullet's tip, killing its speed…",
     },
     {
-        "id": "b6_pillow_eight_cold",
-        "start_s": 14.72, "max_end_s": 16.75, "rate": "+12%", "clause_gap_s": 0.0,
-        "clauses": ("until pillow eight stops it cold.",),
-        "text": "until pillow eight stops it cold.",
+        "id": "b5a_stretch",
+        "start_s": 15.52, "max_end_s": 18.04, "rate": "+4%", "clause_gap_s": 0.0,
+        "clauses": ("until pillow seven stretches an inch from your face,",),
+        "text": "until pillow seven stretches an inch from your face —",
     },
     {
-        "id": "b7_stare_dent",
-        "start_s": 16.85, "max_end_s": 19.26, "rate": "+16%", "clause_gap_s": 0.0,
-        "clauses": ("You stare at the dent an inch from your nose...",),
-        "text": "You stare at the dent an inch from your nose…",
+        "id": "b5b_traps",
+        "start_s": 18.42, "max_end_s": 19.04, "rate": "+2%", "clause_gap_s": 0.0,
+        "clauses": ("and traps it.",),
+        "text": "and traps it.",
     },
     {
-        "id": "b8_check_clock",
-        "start_s": 19.35, "max_end_s": 20.32, "rate": "+12%", "clause_gap_s": 0.0,
-        "clauses": ("check the clock...",),
-        "text": "check the clock…",
+        "id": "b6a_alive",
+        "start_s": 19.16, "max_end_s": 19.95, "rate": "+2%", "clause_gap_s": 0.0,
+        "clauses": ("Still alive,",),
+        "text": "Still alive,",
     },
     {
-        "id": "b9_back_to_sleep",
-        "start_s": 20.45, "max_end_s": 21.45, "rate": "+22%", "clause_gap_s": 0.0,
+        "id": "b6b_clock",
+        "start_s": 20.22, "max_end_s": 21.15, "rate": "+2%", "clause_gap_s": 0.0,
+        "clauses": ("you check the clock...",),
+        "text": "you check the clock…",
+    },
+    {
+        "id": "b6c_sleep",
+        "start_s": 21.42, "max_end_s": 22.68, "rate": "+2%", "clause_gap_s": 0.0,
         "clauses": ("and go right back to sleep.",),
         "text": "and go right back to sleep.",
     },
@@ -200,7 +212,7 @@ def _render_segment_clauses(
     words_rel: list[dict[str, Any]] = []
     cursor_s = 0.0
     for ci, clause in enumerate(seg["clauses"]):
-        mp3_tmp = out_dir / f"_tmp_p12_{seg['id']}_c{ci}.mp3"
+        mp3_tmp = out_dir / f"_tmp_p12v2_{seg['id']}_c{ci}.mp3"
         raw_words = asyncio.run(_synth_clause_mp3(str(clause), f"{rate_pct:+d}%", mp3_tmp))
         sig_raw = _decode_voice_f32(mp3_tmp, atempo=atempo)
         mp3_tmp.unlink(missing_ok=True)
@@ -224,7 +236,7 @@ def _render_segment_clauses(
 
 
 def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
-    """Build waveform-anchored S3-12 broadcast voice stem + word-level JSON manifest (NEVER hard-slices!)."""
+    """Build waveform-anchored S3-12 V2 broadcast voice stem + word-level JSON manifest (NEVER hard-slices!)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     voice_buf = np.zeros(int(round(DURATION_S * SR)), dtype=np.float32)
     lines_out: list[dict[str, Any]] = []
@@ -242,7 +254,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
                 sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=atempo)
                 dur = sig.size / float(SR)
             else:
-                boost = min(54, rate_pct + int(round((dur / budget - 1.0) * 125.0)))
+                boost = min(38, rate_pct + int(round((dur / budget - 1.0) * 120.0)))
                 rate_pct = max(rate_pct, boost)
                 sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=1.0)
                 dur = sig.size / float(SR)
@@ -251,7 +263,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
                     sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=atempo)
                     dur = sig.size / float(SR)
         if dur > budget + 0.015:
-            raise RuntimeError(f"S3-12 clip {seg['id']} exceeded window: {dur:.3f}s > {budget:.3f}s")
+            raise RuntimeError(f"S3-12 V2 clip {seg['id']} exceeded window: {dur:.3f}s > {budget:.3f}s")
 
         t0 = float(seg["start_s"])
         t1 = t0 + dur
@@ -268,9 +280,9 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP12] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP12-V2] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 14.40..14.70s climax silence, 21.45..22.50s sleep hold)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, sleep finale)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
@@ -295,7 +307,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
     MANIFEST_JSON.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     audit = audit_voice_manifest_overlaps(MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not audit["passed"]:
-        raise RuntimeError(f"S3-12 voice manifest audit failed: {audit['issues']}")
+        raise RuntimeError(f"S3-12 V2 voice manifest audit failed: {audit['issues']}")
     return manifest
 
 

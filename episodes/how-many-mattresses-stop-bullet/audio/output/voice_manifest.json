@@ -1,0 +1,485 @@
+{
+  "episode": "how-many-mattresses-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1_hook",
+      "text": "Flipping your mattress up for cover won't save you.",
+      "t0": 0.46,
+      "t1": 2.5039,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Flipping",
+          "t0": 0.468,
+          "t1": 0.7741
+        },
+        {
+          "text": "your",
+          "t0": 0.785,
+          "t1": 0.8834
+        },
+        {
+          "text": "mattress",
+          "t0": 0.8943,
+          "t1": 1.2878
+        },
+        {
+          "text": "up",
+          "t0": 1.2987,
+          "t1": 1.3971
+        },
+        {
+          "text": "for",
+          "t0": 1.408,
+          "t1": 1.5283
+        },
+        {
+          "text": "cover",
+          "t0": 1.5392,
+          "t1": 1.8562
+        },
+        {
+          "text": "won't",
+          "t0": 1.9122,
+          "t1": 2.1236
+        },
+        {
+          "text": "save",
+          "t0": 2.1336,
+          "t1": 2.3047
+        },
+        {
+          "text": "you",
+          "t0": 2.3148,
+          "t1": 2.486
+        }
+      ]
+    },
+    {
+      "id": "b2_inside",
+      "text": "Inside, it's mostly empty air and thin wire springs.",
+      "t0": 2.68,
+      "t1": 5.3756,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 2.688,
+          "t1": 3.1647
+        },
+        {
+          "text": "it's",
+          "t0": 3.209,
+          "t1": 3.3199
+        },
+        {
+          "text": "mostly",
+          "t0": 3.331,
+          "t1": 3.7523
+        },
+        {
+          "text": "empty",
+          "t0": 3.7634,
+          "t1": 4.0183
+        },
+        {
+          "text": "air",
+          "t0": 4.0294,
+          "t1": 4.2511
+        },
+        {
+          "text": "and",
+          "t0": 4.3121,
+          "t1": 4.4898
+        },
+        {
+          "text": "thin",
+          "t0": 4.5003,
+          "t1": 4.6675
+        },
+        {
+          "text": "wire",
+          "t0": 4.678,
+          "t1": 4.908
+        },
+        {
+          "text": "springs",
+          "t0": 4.9185,
+          "t1": 5.3576
+        }
+      ]
+    },
+    {
+      "id": "b3_punch",
+      "text": "A 9mm round punches straight through without slowing down.",
+      "t0": 5.56,
+      "t1": 8.4014,
+      "rate": "+8%",
+      "atempo": 1.1072,
+      "words": [
+        {
+          "text": "A",
+          "t0": 5.568,
+          "t1": 5.6779
+        },
+        {
+          "text": "9mm",
+          "t0": 5.6878,
+          "t1": 6.3371
+        },
+        {
+          "text": "round",
+          "t0": 6.3471,
+          "t1": 6.5968
+        },
+        {
+          "text": "punches",
+          "t0": 6.6068,
+          "t1": 6.9364
+        },
+        {
+          "text": "straight",
+          "t0": 6.9463,
+          "t1": 7.206
+        },
+        {
+          "text": "through",
+          "t0": 7.216,
+          "t1": 7.4558
+        },
+        {
+          "text": "without",
+          "t0": 7.5117,
+          "t1": 7.8374
+        },
+        {
+          "text": "slowing",
+          "t0": 7.847,
+          "t1": 8.096
+        },
+        {
+          "text": "down",
+          "t0": 8.1056,
+          "t1": 8.3834
+        }
+      ]
+    },
+    {
+      "id": "b4a_rewind",
+      "text": "Rewind the shot,",
+      "t0": 8.5,
+      "t1": 9.2401,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Rewind",
+          "t0": 8.508,
+          "t1": 8.8447
+        },
+        {
+          "text": "the",
+          "t0": 8.8549,
+          "t1": 8.9059
+        },
+        {
+          "text": "shot",
+          "t0": 8.9161,
+          "t1": 9.2221
+        }
+      ]
+    },
+    {
+      "id": "b4b_stack",
+      "text": "and stack three thick mattresses tight.",
+      "t0": 9.38,
+      "t1": 11.1278,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "and",
+          "t0": 9.388,
+          "t1": 9.5854
+        },
+        {
+          "text": "stack",
+          "t0": 9.5964,
+          "t1": 9.8705
+        },
+        {
+          "text": "three",
+          "t0": 9.8815,
+          "t1": 10.0899
+        },
+        {
+          "text": "thick",
+          "t0": 10.1008,
+          "t1": 10.3201
+        },
+        {
+          "text": "mattresses",
+          "t0": 10.3311,
+          "t1": 10.8027
+        },
+        {
+          "text": "tight",
+          "t0": 10.8137,
+          "t1": 11.1098
+        }
+      ]
+    },
+    {
+      "id": "b5_coils_tumble",
+      "text": "Steel coils clip the spinning bullet, tumbling it sideways.",
+      "t0": 11.88,
+      "t1": 14.5681,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Steel",
+          "t0": 11.888,
+          "t1": 12.2605
+        },
+        {
+          "text": "coils",
+          "t0": 12.2715,
+          "t1": 12.5892
+        },
+        {
+          "text": "clip",
+          "t0": 12.6002,
+          "t1": 12.7864
+        },
+        {
+          "text": "the",
+          "t0": 12.7974,
+          "t1": 12.8631
+        },
+        {
+          "text": "spinning",
+          "t0": 12.8741,
+          "t1": 13.148
+        },
+        {
+          "text": "bullet",
+          "t0": 13.1589,
+          "t1": 13.4548
+        },
+        {
+          "text": "tumbling",
+          "t0": 13.5158,
+          "t1": 13.8821
+        },
+        {
+          "text": "it",
+          "t0": 13.8929,
+          "t1": 13.9575
+        },
+        {
+          "text": "sideways",
+          "t0": 13.9683,
+          "t1": 14.5501
+        }
+      ]
+    },
+    {
+      "id": "b6_foam_choke",
+      "text": "Dense foam wraps around that flat side, choking its speed.",
+      "t0": 14.7,
+      "t1": 17.436,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Dense",
+          "t0": 14.708,
+          "t1": 14.9821
+        },
+        {
+          "text": "foam",
+          "t0": 14.9935,
+          "t1": 15.2334
+        },
+        {
+          "text": "wraps",
+          "t0": 15.2449,
+          "t1": 15.5304
+        },
+        {
+          "text": "around",
+          "t0": 15.5418,
+          "t1": 15.8388
+        },
+        {
+          "text": "that",
+          "t0": 15.8503,
+          "t1": 15.9531
+        },
+        {
+          "text": "flat",
+          "t0": 15.9645,
+          "t1": 16.1929
+        },
+        {
+          "text": "side",
+          "t0": 16.2043,
+          "t1": 16.547
+        },
+        {
+          "text": "choking",
+          "t0": 16.608,
+          "t1": 16.9818
+        },
+        {
+          "text": "its",
+          "t0": 16.9922,
+          "t1": 17.0961
+        },
+        {
+          "text": "speed",
+          "t0": 17.1064,
+          "t1": 17.418
+        }
+      ]
+    },
+    {
+      "id": "b7a_mattress3",
+      "text": "Deep inside mattress three,",
+      "t0": 17.58,
+      "t1": 18.8797,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Deep",
+          "t0": 17.588,
+          "t1": 17.8247
+        },
+        {
+          "text": "inside",
+          "t0": 17.836,
+          "t1": 18.1742
+        },
+        {
+          "text": "mattress",
+          "t0": 18.1854,
+          "t1": 18.5799
+        },
+        {
+          "text": "three",
+          "t0": 18.5912,
+          "t1": 18.8617
+        }
+      ]
+    },
+    {
+      "id": "b7b_stops_dead",
+      "text": "it stops dead.",
+      "t0": 19.34,
+      "t1": 20.0706,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "it",
+          "t0": 19.348,
+          "t1": 19.5058
+        },
+        {
+          "text": "stops",
+          "t0": 19.5163,
+          "t1": 19.8107
+        },
+        {
+          "text": "dead",
+          "t0": 19.8213,
+          "t1": 20.0526
+        }
+      ]
+    },
+    {
+      "id": "b8a_save_you",
+      "text": "That'll save you,",
+      "t0": 20.2,
+      "t1": 20.8415,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "That'll",
+          "t0": 20.208,
+          "t1": 20.478
+        },
+        {
+          "text": "save",
+          "t0": 20.4888,
+          "t1": 20.6724
+        },
+        {
+          "text": "you",
+          "t0": 20.6832,
+          "t1": 20.8236
+        }
+      ]
+    },
+    {
+      "id": "b8b_ladder",
+      "text": "though climbing into bed now takes a ladder.",
+      "t0": 20.98,
+      "t1": 22.8116,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "though",
+          "t0": 20.988,
+          "t1": 21.1474
+        },
+        {
+          "text": "climbing",
+          "t0": 21.158,
+          "t1": 21.4873
+        },
+        {
+          "text": "into",
+          "t0": 21.498,
+          "t1": 21.6361
+        },
+        {
+          "text": "bed",
+          "t0": 21.6468,
+          "t1": 21.8699
+        },
+        {
+          "text": "now",
+          "t0": 21.9259,
+          "t1": 22.1294
+        },
+        {
+          "text": "takes",
+          "t0": 22.1401,
+          "t1": 22.3758
+        },
+        {
+          "text": "a",
+          "t0": 22.3865,
+          "t1": 22.4508
+        },
+        {
+          "text": "ladder",
+          "t0": 22.4615,
+          "t1": 22.7936
+        }
+      ]
+    }
+  ]
+}

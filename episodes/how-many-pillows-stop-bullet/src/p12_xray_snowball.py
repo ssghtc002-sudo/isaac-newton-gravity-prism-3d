@@ -1,26 +1,39 @@
-"""p12_xray_snowball.py — S3-12 Beat 4B Macro Circular Optical X-Ray Lens, 16 Taut Cotton Layers & Spinning 24-Strand Snowball Cocoon (<= 350 lines, Blender 5.3)."""
+"""p12_xray_snowball.py — S3-12 QA7 Beat 4B +X Warm-Ivory Cotton X-Ray Chamber, Silky Splines, Smooth Snowball & Parallax (<= 350L)."""
 from __future__ import annotations
-import math, sys
+import math, os, sys
 from pathlib import Path
 from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Vector  # type: ignore[import-not-found]
-
 _EP_SRC = Path(__file__).resolve().parent; _EP_PBR = _EP_SRC.parent / "assets" / "pbr"
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 import cc0_assets, studio_animation as SA  # type: ignore[import-not-found]  # noqa: E402
-VIS_WIN, GOLD_OUT, GOLD_CORE = (571, 860), (0.86, 0.18, 0.001, 1.0), (1.00, 0.60, 0.022, 1.0)
-AP_FRS = (1, 570, 571, 574, 578, 584, 710, 848, 854, 858, 860, 861)
+GOLD_OUT, GOLD_CORE, X_BACK_D, SNOW_BASE_R = (0.86, 0.28, 0.012, 1.0), (1.00, 0.70, 0.065, 1.0), 0.0172, 0.0056
+DRIFT_Y_MAX, IVORY_SSS_RAD = -0.52, (1.0, 0.96, 0.88)  # Strong R->L batting parallax + neutral creamy cotton SSS (zero pink!)
 def _h01(a: int, b: int) -> float:
-    x = ((a * 2654435761) ^ (b * 2246822519)) & 0xFFFFFFFF; x ^= x >> 13; x = (x * 1274126177) & 0xFFFFFFFF; return ((x ^ (x >> 16)) & 0xFFFF) / 65535.0
+    x = ((a * 2654435761) ^ (b * 2246822519)) & 0xFFFFFFFF; x = ((x ^ (x >> 13)) * 1274126177) & 0xFFFFFFFF; return ((x ^ (x >> 16)) & 0xFFFF) / 65535.0
+def _fbm3(x: float, y: float, z: float, s: float) -> float: return 0.55 * math.sin(4.7 * x + 3.9 * y - 5.1 * z + s) * math.cos(3.3 * y + 4.3 * z - 2.9 * x + 0.7 * s) + 0.30 * math.sin(10.3 * x - 8.7 * y + 9.1 * z + 1.9 * s) + 0.15 * math.cos(19.7 * x + 17.3 * y - 15.9 * z - 1.3 * s)
+def _fbm_soft(x: float, y: float, z: float, s: float) -> float: return 0.65 * math.sin(2.5 * x + 2.1 * y - 2.7 * z + s) * math.cos(1.8 * y + 2.3 * z - 1.6 * x + 0.7 * s) + 0.35 * math.sin(4.8 * x - 4.1 * y + 4.5 * z + 1.9 * s)
+def _smooth_spine(pts: list[Vector], passes: int = 4) -> list[Vector]:
+    cur, n = [p.copy() for p in pts], len(pts)
+    for _ in range(passes if n >= 3 else 0): cur = [cur[0].copy()] + [cur[i - 1] * 0.25 + cur[i] * 0.50 + cur[i + 1] * 0.25 for i in range(1, n - 1)] + [cur[-1].copy()]
+    return cur
+def _append_tube_pts(dst: list[Vector], sp: list[Vector], rad: float, n_sd: int, t_min: float = 0.04, t_pow: float = 1.15) -> None:
+    n_pts, n_seg = len(sp), max(1, len(sp) - 1); t0 = (sp[1] - sp[0]).normalized() if n_pts > 1 else Vector((0.0, 1.0, 0.0))
+    ref = Vector((0.0, 1.0, 0.0)) if abs(t0.y) < 0.85 else Vector((1.0, 0.0, 0.0)); b1 = (ref - t0 * ref.dot(t0)).normalized()
+    for j in range(n_pts):
+        tv = (sp[min(n_seg, j + 1)] - sp[max(0, j - 1)]).normalized(); cand = b1 - tv * b1.dot(tv)
+        if cand.length < 1e-6: alt = Vector((0.0, 0.0, 1.0)) if abs(tv.z) < 0.85 else Vector((1.0, 0.0, 0.0)); cand = alt - tv * alt.dot(tv)
+        b1, b2 = cand.normalized(), tv.cross(cand.normalized()).normalized(); rj = rad * (t_min + (1.0 - t_min) * (max(0.0, math.sin(math.pi * (j / float(n_seg)))) ** t_pow))
+        for k in range(n_sd): a = 2.0 * math.pi * k / float(n_sd); dst.append(sp[j] + (b1 * math.cos(a) + b2 * math.sin(a)) * rj)
 def _mn(nt: Any, op: str, a: Any, b: Any = None, clamp: bool = False) -> Any:
     nd = nt.nodes.new("ShaderNodeMath"); nd.operation, nd.use_clamp = op, clamp
     for i, v in enumerate((a, b)):
         if v is not None: (setattr(nd.inputs[i], "default_value", float(v)) if isinstance(v, (int, float)) else nt.links.new(v, nd.inputs[i]))
     return nd.outputs["Value"]
-def _mr(nt: Any, val: Any, f0: float, f1: float, t0: float = 0.0, t1: float = 1.0) -> Any:
-    nd = nt.nodes.new("ShaderNodeMapRange"); nd.interpolation_type, nd.clamp = "SMOOTHSTEP", True
+def _mr(nt: Any, val: Any, f0: float, f1: float, t0: float = 0.0, t1: float = 1.0, smooth: bool = True) -> Any:
+    nd = nt.nodes.new("ShaderNodeMapRange"); nd.interpolation_type, nd.clamp = ("SMOOTHSTEP" if smooth else "LINEAR"), True
     nd.inputs["From Min"].default_value, nd.inputs["From Max"].default_value, nd.inputs["To Min"].default_value, nd.inputs["To Max"].default_value = float(f0), float(f1), float(t0), float(t1)
     nt.links.new(val, nd.inputs["Value"]); return nd.outputs["Result"]
 def _mix_c(nt: Any, fac: Any, a: Any, b: Any, blend: str = "MIX") -> Any:
@@ -30,310 +43,307 @@ def _mix_c(nt: Any, fac: Any, a: Any, b: Any, blend: str = "MIX") -> Any:
 def _kf_sock(sock: Any, keys: list[tuple[int, float]], nt: Any) -> None:
     for fr, v in keys: sock.default_value = float(v); sock.keyframe_insert("default_value", frame=int(fr))
     SA.set_fcurve_interp(nt, "BEZIER", handle_type="AUTO_CLAMPED")
-def _new_mat(name: str) -> tuple[bpy.types.Material, Any, Any]:
-    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); return m, nt, nt.nodes.new("ShaderNodeOutputMaterial")
-def _shadow_bypass(nt: Any, surf: Any, out: Any) -> None:
-    lp, tr, mx = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(lp.outputs["Is Shadow Ray"], mx.inputs["Fac"]); nt.links.new(surf, mx.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx.inputs[2]); nt.links.new(mx.outputs["Shader"], out.inputs["Surface"])
+def _new_mat(name: str) -> tuple[bpy.types.Material, Any, Any]: m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear(); return m, nt, nt.nodes.new("ShaderNodeOutputMaterial")
+def _set_bsdf(bs: Any, **kw: Any) -> None:
+    for k, v in kw.items():
+        if k in bs.inputs: bs.inputs[k].default_value = v
+    if "Subsurface Weight" in kw and hasattr(bs, "subsurface_method"): bs.subsurface_method = "BURLEY"
+def _noise_bump(nt: Any, bs: Any, vec: Any, sc: float, det: float, dst: float, bs_v: float, bd_v: float) -> Any:
+    ns, bmp = nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Distortion"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = sc, det, dst, bs_v, bd_v
+    nt.links.new(vec, ns.inputs["Vector"]); nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"]); return ns.outputs["Fac"]
+def _abs_ni(nt: Any) -> Any:
+    g, dt = nt.nodes.new("ShaderNodeNewGeometry"), nt.nodes.new("ShaderNodeVectorMath"); dt.operation = "DOT_PRODUCT"
+    nt.links.new(g.outputs["Normal"], dt.inputs[0]); nt.links.new(g.outputs["Incoming"], dt.inputs[1]); return _mn(nt, "ABSOLUTE", dt.outputs["Value"], clamp=True)
+def _mix_trl(nt: Any, surf: Any, col: tuple[float, ...], fac: float) -> Any:
+    trl, mx = nt.nodes.new("ShaderNodeBsdfTranslucent"), nt.nodes.new("ShaderNodeMixShader"); trl.inputs["Color"].default_value, mx.inputs["Fac"].default_value = col, fac
+    nt.links.new(surf, mx.inputs[1]); nt.links.new(trl.outputs["BSDF"], mx.inputs[2]); return mx.outputs["Shader"]
+def _wire_fade(nt: Any, surf: Any, out: Any, fac: Any | None) -> None:
+    lp, tr_s, mx_s = nt.nodes.new("ShaderNodeLightPath"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+    if fac is not None:
+        tr_a, mx_a = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
+        nt.links.new(fac, mx_a.inputs["Fac"]); nt.links.new(tr_a.outputs["BSDF"], mx_a.inputs[1]); nt.links.new(surf, mx_a.inputs[2]); surf = mx_a.outputs["Shader"]
+    nt.links.new(lp.outputs["Is Shadow Ray"], mx_s.inputs["Fac"]); nt.links.new(surf, mx_s.inputs[1]); nt.links.new(tr_s.outputs["BSDF"], mx_s.inputs[2]); nt.links.new(mx_s.outputs["Shader"], out.inputs["Surface"])
 def _finish_mesh(name: str, bm: Any, mats: list[Any], col: Any, parent: Any, shadow: bool = False, recalc: bool = True) -> bpy.types.Object:
     me = bpy.data.meshes.new(f"{name}_Mesh")
     for m in mats: me.materials.append(m)  # Blender 5.3: append materials BEFORE bm.to_mesh
     if recalc: bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
+    for f in bm.faces: f.smooth = True
     bm.normal_update(); bm.to_mesh(me); bm.free(); me.update()
+    for p in me.polygons: p.use_smooth = True
     o = bpy.data.objects.new(name, me); o.parent, o.visible_shadow = parent, shadow
     if hasattr(o, "cycles") and hasattr(o.cycles, "use_motion_blur"): o.cycles.use_motion_blur = False
     col.objects.link(o); return o
-def _ap_scale(C: Any, fr: float) -> float:
-    return 0.42 + 0.58 * SA.clamp(float(C.xray_weight_at(fr)) if hasattr(C, "xray_weight_at") else SA.smoothstep(572.0, 578.0, fr) * (1.0 - SA.smoothstep(852.0, 858.0, fr)), 0.0, 1.0)
-def _bul_y(C: Any, fr: float) -> float:
-    return float(C.bullet_pos_at(float(fr))[1]) if hasattr(C, "bullet_pos_at") else (0.375 + 0.717 * (1.0 - (1.0 - SA.clamp((fr - 576.0) / 280.0, 0.0, 1.0)) ** 1.35))
-def _snow_growth(fr: float) -> float: return SA.smoothstep(576.0, 852.0, float(fr))
+def _puff_pts(ctr: tuple[float, float, float], rx: float, ry: float, rz: float, seed: float, nu: int = 6, nv: int = 10) -> list[Vector]:
+    cx, cy, cz = ctr
+    return [Vector((cx + rx * sp * math.cos(th) * lm, cy + ry * sp * math.sin(th) * lm, cz + rz * cp * lm))
+            for iu in range(nu + 1) for ph in (math.pi * (0.04 + 0.92 * (iu / float(nu))),) for sp, cp in ((math.sin(ph), math.cos(ph)),)
+            for iv in range(nv) for th in (2.0 * math.pi * iv / float(nv),) for lm in (0.78 + 0.34 * _fbm3(sp * math.cos(th) * 1.65, sp * math.sin(th) * 1.65, cp * 1.65, seed),)]
+def _add_puff_faces(bm: Any, vs: list[Any], base: int, nu: int, nv: int, mi: int = 0) -> None:
+    for iu in range(nu):
+        for iv in range(nv):
+            r0, r1, jn = base + iu * nv, base + (iu + 1) * nv, (iv + 1) % nv; f = bm.faces.new((vs[r0 + iv], vs[r1 + iv], vs[r1 + jn], vs[r0 + jn])); f.smooth, f.material_index = True, mi
+def _add_puff_capped(bm: Any, ctr: tuple[float, float, float], rx: float, ry: float, rz: float, seed: float, nu: int = 10, nv: int = 16, mi: int = 0) -> None:
+    cx, cy, cz = ctr; v_t, v_b = bm.verts.new((cx, cy, cz + rz * (0.86 + 0.16 * _fbm_soft(0.0, 0.0, 1.4, seed)))), bm.verts.new((cx, cy, cz - rz * (0.86 + 0.16 * _fbm_soft(0.0, 0.0, -1.4, seed))))
+    rgs = [[bm.verts.new((cx + rx * sp * math.cos(th) * lm, cy + ry * sp * math.sin(th) * lm, cz + rz * cp * lm)) for iv in range(nv) for th in (2.0 * math.pi * iv / float(nv),) for lm in (0.86 + 0.18 * _fbm_soft(sp * math.cos(th) * 1.4, sp * math.sin(th) * 1.4, cp * 1.4, seed),)] for iu in range(1, nu) for sp, cp in ((math.sin(math.pi * iu / float(nu)), math.cos(math.pi * iu / float(nu))),)]
+    for iv in range(nv): jn = (iv + 1) % nv; ft = bm.faces.new((v_t, rgs[0][iv], rgs[0][jn])); fb = bm.faces.new((rgs[-1][iv], v_b, rgs[-1][jn])); ft.smooth = fb.smooth = True; ft.material_index = fb.material_index = mi
+    for k in range(len(rgs) - 1):
+        for iv in range(nv): jn = (iv + 1) % nv; f = bm.faces.new((rgs[k][iv], rgs[k + 1][iv], rgs[k + 1][jn], rgs[k][jn])); f.smooth, f.material_index = True, mi
 
-def _radial_yz(nt: Any, lens_root: Any, C: Any, tf: int, scale_anim: bool = True) -> Any:
-    """Local-space radial distance in lens Y-Z plane (facing +X Beat 4B macro camera), divided by animated aperture scale."""
+def _cfg(C: Any) -> dict[str, Any]:
+    tf = int(getattr(C, "TOTAL_FRAMES", 1440)); f0, f1 = tuple(getattr(C, "BEATS", {}).get("4B_XRAY_SNOWBALL", (697, 936)))
+    ev = getattr(C, "EV", {}); fx0, fx1, lr = int(ev.get("stack_entry", 704)), 924, float(getattr(C, "XRAY_LENS_RAD", 0.036))
+    ap_frs = tuple(sorted(set([1, max(1, f0 - 1)] + list(range(f0, min(f1, f0 + 8) + 1)) + [(f0 + f1) // 2] + list(range(max(f0, f1 - 12), f1 + 1)) + [min(tf, f1 + 1), tf])))
+    return {"tf": tf, "vis": (int(f0), int(f1)), "f0": int(f0), "f1": int(f1), "fx0": fx0, "fx1": fx1, "ap_frs": ap_frs,
+            "z_line": float(getattr(C, "Z_LINE", 1.175)), "lens_r": lr, "chamber_r": max(0.056, lr + 0.020), "r_bat": lr + 0.0045, "r_puff": lr + 0.0038,
+            "cam_side": -1.0 if float(getattr(C, "XRAY_CAM_SIDE", 1)) < 0.0 else 1.0, "n_pil": int(getattr(C, "N_PILLOWS", 7)),
+            "p_thk": float(getattr(C, "PILLOW_THICK", 0.115)), "y_front": float(getattr(C, "Y_STACK_FRONT", 0.255)), "y_p7": float(getattr(C, "Y_PILLOW7_FRONT", 0.945))}
+def _bezel_w(fr: float, g: dict[str, Any]) -> float: return SA.clamp(SA.smoothstep(float(g["f0"]), float(g["f0"] + 4), float(fr)) * (1.0 - SA.smoothstep(float(g["f1"] - 6), float(g["f1"]), float(fr))), 0.0, 1.0)
+def _ap_scale(fr: float, g: dict[str, Any]) -> float: return (0.50 + 0.50 * SA.smoothstep(float(g["f0"]), float(g["f0"] + 4), float(fr))) if float(fr) <= float(g["f1"] - 6) else (0.02 + 0.98 * (1.0 - SA.smoothstep(float(g["f1"] - 6), float(g["f1"]), float(fr))))
+def _bul_y(C: Any, fr: float, g: dict[str, Any]) -> float: return float(C.bullet_pos_at(float(fr))[1]) if hasattr(C, "bullet_pos_at") else (g["y_front"] + (g["y_p7"] - 0.035 - g["y_front"]) * (1.0 - (1.0 - SA.clamp((fr - g["fx0"]) / max(1.0, float(g["fx1"] - g["fx0"])), 0.0, 1.0)) ** 1.65))
+def _drift_y(fr: float, g: dict[str, Any]) -> float: return DRIFT_Y_MAX * SA.clamp((float(fr) - float(g["f0"])) / max(1.0, float(g["f1"] - g["f0"])), 0.0, 1.0)
+def _lens_pos(C: Any, fr: float, g: dict[str, Any]) -> Vector: return Vector((0.0, _bul_y(C, fr, g), g["z_line"]))  # Exact 0.000mm lock to bullet Y across f697..936!
+def _snow_growth(fr: float, g: dict[str, Any]) -> float: return SA.smoothstep(float(g["fx0"]), float(g["fx1"]), float(fr))
+def _snow_scale(fr: float, g: dict[str, Any]) -> float: return 0.80 + 1.55 * (max(0.0, _snow_growth(fr, g)) ** 0.88)  # 0.80x@f704 -> 2.35x@f924
+
+def _radial_yz(nt: Any, lens_root: Any, g: dict[str, Any], scale_anim: bool = True) -> Any:
     tc, sep, cb, dist = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeCombineXYZ", "ShaderNodeVectorMath"))
-    tc.object, dist.operation = lens_root, "DISTANCE"
-    cb.inputs["X"].default_value, dist.inputs[1].default_value = 0.0, (0.0, 0.0, 0.0)
-    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"]); nt.links.new(sep.outputs["Y"], cb.inputs["Y"])
-    nt.links.new(sep.outputs["Z"], cb.inputs["Z"]); nt.links.new(cb.outputs["Vector"], dist.inputs[0])
+    tc.object, dist.operation = lens_root, "DISTANCE"; cb.inputs["X"].default_value, dist.inputs[1].default_value = 0.0, (0.0, 0.0, 0.0)
+    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"]); nt.links.new(sep.outputs["Y"], cb.inputs["Y"]); nt.links.new(sep.outputs["Z"], cb.inputs["Z"]); nt.links.new(cb.outputs["Vector"], dist.inputs[0])
     if not scale_anim: return dist.outputs["Value"]
-    ap = nt.nodes.new("ShaderNodeValue"); _kf_sock(ap.outputs[0], [(fr, _ap_scale(C, float(fr))) for fr in AP_FRS] + [(tf, 0.42)], nt)
-    return _mn(nt, "DIVIDE", dist.outputs["Value"], ap.outputs[0])
+    ap = nt.nodes.new("ShaderNodeValue"); _kf_sock(ap.outputs[0], [(fr, _ap_scale(float(fr), g)) for fr in g["ap_frs"]], nt); return _mn(nt, "DIVIDE", dist.outputs["Value"], ap.outputs[0])
+def _bw_node(nt: Any, g: dict[str, Any]) -> Any: v = nt.nodes.new("ShaderNodeValue"); _kf_sock(v.outputs[0], [(fr, _bezel_w(float(fr), g)) for fr in g["ap_frs"]], nt); return v.outputs[0]
+def _bullet_window_keep(nt: Any, lens_root: Any, cs: float, y_cut: float = -0.0044) -> Any:
+    tc, sep = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"); tc.object = lens_root; nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
+    mx = _mr(nt, _mn(nt, "MULTIPLY", sep.outputs["X"], cs), -0.0012, 0.0004, 0.0, 1.0)
+    my = _mn(nt, "MULTIPLY", _mr(nt, sep.outputs["Y"], -0.0185, -0.0162, 0.0, 1.0), _mr(nt, sep.outputs["Y"], y_cut, y_cut + 0.0012, 1.0, 0.0), True)
+    return _mn(nt, "SUBTRACT", 1.0, _mn(nt, "MULTIPLY", mx, _mn(nt, "MULTIPLY", my, _mr(nt, _mn(nt, "ABSOLUTE", sep.outputs["Z"]), 0.0047, 0.0056, 1.0, 0.0), True), True), True)
+def _wire_clip(nt: Any, surf: Any, out: Any, lens_root: Any, r0: float, r1: float, g: dict[str, Any], extra_a: Any = None) -> None:
+    fac = _mr(nt, _radial_yz(nt, lens_root, g, True), r0, r1, 1.0, 0.0); _wire_fade(nt, surf, out, _mn(nt, "MULTIPLY", fac, extra_a, True) if extra_a is not None else fac)
+def _anim_ap(o: Any, g: dict[str, Any]) -> None:
+    for fr in g["ap_frs"]:
+        if g["vis"][0] <= fr <= g["vis"][1]: s = _ap_scale(float(fr), g); o.scale = Vector((1.0, s, s)); o.keyframe_insert("scale", frame=fr)
+    SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(o, [g["vis"]], total_frames=g["tf"])
+def _load_cotton_pbr() -> tuple[Path | None, Path | None, Path | None]:
+    ec = Path(os.environ.get("STUDIO_CC0_CACHE", str(cc0_assets.DEFAULT_CACHE_DIR)))
+    roots = (_EP_PBR, ec / "textures_ph", ec / "textures_acg", Path("/tmp/studio_cc0_cache/textures_ph"), Path("/mnt/studio_cache/cc0/textures_ph"), Path("/tmp/studio_cc0_cache/textures_acg"), Path("/mnt/studio_cache/cc0/textures_acg"))
+    for sub in ("cotton_jersey_2k", "rough_linen_2k", "Fabric003_2K-JPG"):
+        for r in roots:
+            if not (d := r / sub).is_dir(): continue
+            fs = [fp for fp in sorted(d.iterdir()) if fp.suffix.lower() in (".jpg", ".png")]
+            if (al := next((f for f in fs if any(t in f.name.lower() for t in ("_diff", "_color"))), None)):
+                return al, next((f for f in fs if any(t in f.name.lower() for t in ("_nor_gl", "_normalgl"))), None), next((f for f in fs if "_ao" in f.name.lower()), None)
+    try:
+        if (got := cc0_assets.fetch_polyhaven_pbr("cotton_jersey", "2k")): return got.get("albedo"), got.get("normal"), got.get("ao")
+    except Exception: pass
+    return None, None, None
+def _apply_cotton_pbr(nt: Any, bs: Any, vec: Any, maps: tuple[Path | None, Path | None, Path | None], base_c: Any, al_mix: float = 0.85, nm_str: float = 0.90) -> tuple[Any, Any]:
+    al_fp, nm_fp, ao_fp = maps; nm_out: Any = None
+    def _tex(fp: Path, cs_name: str) -> Any:
+        tx, im = nt.nodes.new("ShaderNodeTexImage"), bpy.data.images.load(str(fp), check_existing=True); im.colorspace_settings.name = cs_name
+        tx.image, tx.projection, tx.projection_blend = im, "BOX", 0.25; nt.links.new(vec, tx.inputs["Vector"]); return tx.outputs["Color"]
+    if al_fp: base_c = _mix_c(nt, al_mix, _tex(al_fp, "sRGB"), base_c, "MULTIPLY")
+    if ao_fp: base_c = _mix_c(nt, 0.35, base_c, _tex(ao_fp, "Non-Color"), "MULTIPLY")
+    if nm_fp: nmn = nt.nodes.new("ShaderNodeNormalMap"); nmn.inputs["Strength"].default_value = nm_str; nt.links.new(_tex(nm_fp, "Non-Color"), nmn.inputs["Color"]); nt.links.new(nmn.outputs["Normal"], bs.inputs["Normal"]); nm_out = nmn.outputs["Normal"]
+    return base_c, nm_out
 
-def _wire_lens_clip(nt: Any, surf: Any, out: Any, lens_root: Any, C: Any, r_lim: float, tf: int) -> None:
-    in_ap, tr, mx = _mr(nt, _radial_yz(nt, lens_root, C, tf, True), r_lim, r_lim + 0.0018, 1.0, 0.0), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
-    nt.links.new(in_ap, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(surf, mx.inputs[2])
-    _shadow_bypass(nt, mx.outputs["Shader"], out)
-
-def _load_cotton_albedo_nor() -> tuple[Path | None, Path | None]:
-    for d in (_EP_PBR / "cotton_jersey_2k", _EP_PBR / "Fabric003_2K-JPG",
-              cc0_assets.DEFAULT_CACHE_DIR / "textures_ph" / "cotton_jersey_2k", cc0_assets.DEFAULT_CACHE_DIR / "textures_acg" / "Fabric003_2K-JPG"):
-        if d.is_dir():
-            al = next((fp for fp in sorted(d.iterdir()) if fp.suffix.lower() in (".jpg", ".png") and any(t in fp.name.lower() for t in ("_diff", "_color"))), None)
-            nm = next((fp for fp in sorted(d.iterdir()) if fp.suffix.lower() in (".jpg", ".png") and any(t in fp.name.lower() for t in ("_nor_gl", "_normalgl"))), None)
-            if al: return al, nm
-    return None, None
-
-def _build_lens_housing(col: Any, lens_root: Any, stack_root: Any, C: Any, lens_r: float, tf: int) -> dict[str, Any]:
-    """Deep nocturnal optical chamber + cotton cutaway surround + 72-seg bronze bezel & molten-gold optical ring."""
-    # 1) Deep warm indigo-umber optical cavity backdrop behind bullet & cotton layers (local X = -0.024m)
-    m_bg, nt_b, out_b = _new_mat("Mat_P12_XRay_Backdrop"); bs_b = nt_b.nodes.new("ShaderNodeBsdfPrincipled")
-    bg_g = _mix_c(nt_b, _mr(nt_b, _radial_yz(nt_b, lens_root, C, tf, False), 0.0, lens_r * 0.96, 0.0, 1.0), (0.018, 0.015, 0.024, 1.0), (0.004, 0.004, 0.007, 1.0))
-    nt_b.links.new(bg_g, bs_b.inputs["Base Color"]); bs_b.inputs["Roughness"].default_value = 0.96
-    if "Specular IOR Level" in bs_b.inputs: bs_b.inputs["Specular IOR Level"].default_value = 0.02
-    if "Emission Color" in bs_b.inputs: nt_b.links.new(bg_g, bs_b.inputs["Emission Color"]); bs_b.inputs["Emission Strength"].default_value = 0.16
-    _wire_lens_clip(nt_b, bs_b.outputs["BSDF"], out_b, lens_root, C, lens_r + 0.0004, tf)
-    bm_b, d_b = bmesh.new(), lens_r * 1.18
-    bm_b.faces.new((bm_b.verts.new((-0.026, -d_b, -d_b)), bm_b.verts.new((-0.026, d_b, -d_b)), bm_b.verts.new((-0.026, d_b, d_b)), bm_b.verts.new((-0.026, -d_b, d_b)))).smooth = True
-    bg_o = _finish_mesh("Hero_P12_XRay_Backdrop", bm_b, [m_bg], col, lens_root, recalc=False)
-    SA.keyframe_visibility(bg_o, [VIS_WIN], total_frames=tf)
-
-    # 2) Outer pillow-stack cotton cutaway facade (local X = +0.023m) with stationary world-Y seams & circular portal cutout!
-    m_ct, nt_c, out_c = _new_mat("Mat_P12_XRay_CottonFacade"); n = nt_c.nodes.new
-    bs_c, tc_s, mp_s, sep_s, wav_sm = n("ShaderNodeBsdfPrincipled"), n("ShaderNodeTexCoord"), n("ShaderNodeMapping"), n("ShaderNodeSeparateXYZ"), n("ShaderNodeTexWave")
-    tc_s.object = stack_root; mp_s.inputs["Scale"].default_value = (7.0, 7.0, 7.0)
-    nt_c.links.new(tc_s.outputs["Object"], mp_s.inputs["Vector"]); nt_c.links.new(tc_s.outputs["Object"], sep_s.inputs["Vector"])
-    al_fp, nm_fp = _load_cotton_albedo_nor()
-    base_c: Any = (0.88, 0.85, 0.79, 1.0)
-    if al_fp:
-        tx, im = n("ShaderNodeTexImage"), bpy.data.images.load(str(al_fp), check_existing=True)
-        im.colorspace_settings.name = "sRGB"; tx.image, tx.projection, tx.projection_blend = im, "BOX", 0.25
-        nt_c.links.new(mp_s.outputs["Vector"], tx.inputs["Vector"]); base_c = _mix_c(nt_c, 0.85, tx.outputs["Color"], base_c, "MULTIPLY")
-    if nm_fp:
-        txn, imn, nmn = n("ShaderNodeTexImage"), bpy.data.images.load(str(nm_fp), check_existing=True), n("ShaderNodeNormalMap")
-        imn.colorspace_settings.name = "Non-Color"; txn.image, txn.projection, txn.projection_blend, nmn.inputs["Strength"].default_value = imn, "BOX", 0.25, 0.58
-        nt_c.links.new(mp_s.outputs["Vector"], txn.inputs["Vector"]); nt_c.links.new(txn.outputs["Color"], nmn.inputs["Color"]); nt_c.links.new(nmn.outputs["Normal"], bs_c.inputs["Normal"])
-    # Subtle stationary pillow seam shadow bands every 0.105m along stack Y so viewer feels bullet crossing Pillows 1..7!
-    wav_sm.wave_type, wav_sm.bands_direction, wav_sm.inputs["Scale"].default_value = "BANDS", "Y", 1.0 / 0.105
-    nt_c.links.new(tc_s.outputs["Object"], wav_sm.inputs["Vector"])
-    r_ct = _radial_yz(nt_c, lens_root, C, tf, True)
-    seam_c = _mix_c(nt_c, _mr(nt_c, wav_sm.outputs["Fac"], 0.0, 0.14, 0.36, 0.0), base_c, (0.28, 0.25, 0.22, 1.0))
-    nt_c.links.new(_mix_c(nt_c, _mr(nt_c, r_ct, lens_r + 0.001, lens_r + 0.009, 0.35, 0.0), seam_c, (0.24, 0.20, 0.16, 1.0)), bs_c.inputs["Base Color"])
-    bs_c.inputs["Roughness"].default_value = 0.85
-    for k, v in (("Sheen Weight", 0.45), ("Specular IOR Level", 0.18)):
-        if k in bs_c.inputs: bs_c.inputs[k].default_value = v
-    tr_c, mx_c = n("ShaderNodeBsdfTransparent"), n("ShaderNodeMixShader")
-    nt_c.links.new(_mr(nt_c, r_ct, lens_r - 0.0005, lens_r + 0.0012, 0.0, 1.0), mx_c.inputs["Fac"])
-    nt_c.links.new(tr_c.outputs["BSDF"], mx_c.inputs[1]); nt_c.links.new(bs_c.outputs["BSDF"], mx_c.inputs[2])
-    _shadow_bypass(nt_c, mx_c.outputs["Shader"], out_c)
-    bm_f, hw = bmesh.new(), 0.16
-    bm_f.faces.new((bm_f.verts.new((0.023, -hw, -hw)), bm_f.verts.new((0.023, hw, -hw)), bm_f.verts.new((0.023, hw, hw)), bm_f.verts.new((0.023, -hw, hw)))).smooth = True
-    fac_o = _finish_mesh("Hero_P12_XRay_CottonFacade", bm_f, [m_ct], col, lens_root, recalc=False)
-    SA.keyframe_visibility(fac_o, [VIS_WIN], total_frames=tf)
-
-    # 3) Sleek 72-seg machined dark-bronze outer bezel + luminous molten-gold/amber inner ring (ZERO milky veil!)
+def _build_lens_housing_and_lights(col: Any, lens_root: Any, facade_root: Any, g: dict[str, Any]) -> dict[str, Any]:
+    """Warm creamy-ivory fibrous cotton chamber, world-locked fine percale facade, centered bezel & warm 1.75W/0.85W lights."""
+    cs, lr, cr, tf, vis, ns_r, x_fac, x_bez, x_back = g["cam_side"], g["lens_r"], g["chamber_r"], g["tf"], g["vis"], 72, g["cam_side"] * 0.028, g["cam_side"] * 0.029, -g["cam_side"] * X_BACK_D
+    m_ch, nt_b, out_b = _new_mat("Mat_P12_XRay_CottonChamber"); bs_b, tc_s, ns_p = (nt_b.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise"))
+    tc_s.object, ns_p.inputs["Scale"].default_value, ns_p.inputs["Detail"].default_value, ns_p.inputs["Roughness"].default_value, ns_p.inputs["Distortion"].default_value = facade_root, 54.0, 6.0, 0.65, 0.12
+    nt_b.links.new(tc_s.outputs["Object"], ns_p.inputs["Vector"]); _noise_bump(nt_b, bs_b, tc_s.outputs["Object"], 480.0, 10.0, 0.0, 0.56, 0.00035); r_ch = _radial_yz(nt_b, lens_root, g, True)
+    c_vig = _mix_c(nt_b, _mr(nt_b, r_ch, lr * 0.42, lr * 1.10, 0.0, 1.0), (0.58, 0.54, 0.48, 1.0), (0.18, 0.16, 0.13, 1.0))
+    c_ctr = _mix_c(nt_b, _mr(nt_b, r_ch, 0.0, 0.017, 0.42, 0.0), c_vig, (0.30, 0.27, 0.23, 1.0))
+    nt_b.links.new(_mix_c(nt_b, 0.30, c_ctr, _mix_c(nt_b, ns_p.outputs["Fac"], (0.22, 0.19, 0.16, 1.0), (0.64, 0.60, 0.54, 1.0))), bs_b.inputs["Base Color"])
+    _set_bsdf(bs_b, Roughness=0.94, **{"Sheen Weight": 0.85, "Sheen Roughness": 0.55, "Subsurface Weight": 0.35, "Subsurface Scale": 0.008, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.06, "Emission Strength": 0.0}); _wire_fade(nt_b, bs_b.outputs["BSDF"], out_b, None)
+    bm_b = bmesh.new(); rgs_b = [[bm_b.verts.new((xx, rr * math.cos(a), rr * math.sin(a))) for i in range(ns_r) for a in (2.0 * math.pi * i / ns_r,)] for xx, rr in ((x_fac, lr + 0.0004), (x_fac - cs * 0.014, lr + 0.0065), (x_back, cr), (x_back, lr), (x_back, 0.016))]
+    c_ctr_v = bm_b.verts.new((x_back, 0.0, 0.0))
+    for k in range(len(rgs_b) - 1):
+        for i in range(ns_r): q = (rgs_b[k][i], rgs_b[k][(i + 1) % ns_r], rgs_b[k + 1][(i + 1) % ns_r], rgs_b[k + 1][i]); bm_b.faces.new(tuple(reversed(q)) if cs < 0 else q).smooth = True
+    for i in range(ns_r): t = (rgs_b[-1][i], rgs_b[-1][(i + 1) % ns_r], c_ctr_v); bm_b.faces.new(tuple(reversed(t)) if cs < 0 else t).smooth = True
+    ch_o = _finish_mesh("Hero_P12_XRay_Backdrop", bm_b, [m_ch], col, lens_root, recalc=False); _anim_ap(ch_o, g)
+    m_ct, nt_c, out_c = _new_mat("Mat_P12_XRay_CottonFacade")
+    bs_c, tc_cs, mp_cs, mp_wv, sep_cs = (nt_c.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeMapping", "ShaderNodeSeparateXYZ"))
+    tc_cs.object, mp_cs.inputs["Scale"].default_value, mp_wv.inputs["Rotation"].default_value = facade_root, (22.0, 22.0, 22.0), (0.0, 0.5 * math.pi, 0.0)
+    for dst in (mp_cs, mp_wv, sep_cs): nt_c.links.new(tc_cs.outputs["Object"], dst.inputs["Vector"])
+    base_c, nm_pbr = _apply_cotton_pbr(nt_c, bs_c, mp_cs.outputs["Vector"], _load_cotton_pbr(), (0.48, 0.44, 0.39, 1.0), 0.65, 0.35)
+    wv_x, wv_y, ns_dr = nt_c.nodes.new("ShaderNodeTexWave"), nt_c.nodes.new("ShaderNodeTexWave"), nt_c.nodes.new("ShaderNodeTexNoise")
+    for wv, bdir in ((wv_x, "X"), (wv_y, "Y")):
+        wv.wave_type, wv.bands_direction, wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value, wv.inputs["Detail"].default_value = "BANDS", bdir, 640.0, 0.70, 2.0; nt_c.links.new(mp_wv.outputs["Vector"], wv.inputs["Vector"])
+    ns_dr.inputs["Scale"].default_value, ns_dr.inputs["Detail"].default_value, ns_dr.inputs["Roughness"].default_value, ns_dr.inputs["Distortion"].default_value = 7.5, 4.0, 0.55, 0.25; nt_c.links.new(tc_cs.outputs["Object"], ns_dr.inputs["Vector"])
+    weave_h = _mn(nt_c, "ADD", _mn(nt_c, "MULTIPLY", wv_x.outputs["Fac"], 0.5), _mn(nt_c, "MULTIPLY", wv_y.outputs["Fac"], 0.5), True)
+    bmp_dr, bmp_wv = nt_c.nodes.new("ShaderNodeBump"), nt_c.nodes.new("ShaderNodeBump")
+    bmp_dr.inputs["Strength"].default_value, bmp_dr.inputs["Distance"].default_value, bmp_wv.inputs["Strength"].default_value, bmp_wv.inputs["Distance"].default_value = 0.10, 0.0012, 0.16, 0.00014
+    nt_c.links.new(ns_dr.outputs["Fac"], bmp_dr.inputs["Height"]); nt_c.links.new(weave_h, bmp_wv.inputs["Height"])
+    if nm_pbr is not None: nt_c.links.new(nm_pbr, bmp_dr.inputs["Normal"])
+    nt_c.links.new(bmp_dr.outputs["Normal"], bmp_wv.inputs["Normal"]); nt_c.links.new(bmp_wv.outputs["Normal"], bs_c.inputs["Normal"])
+    base_w = _mix_c(nt_c, 1.0, base_c, _mr(nt_c, weave_h, 0.0, 1.0, 0.96, 1.03, False), "MULTIPLY")
+    pp, r_ct = _mn(nt_c, "PINGPONG", _mn(nt_c, "SUBTRACT", sep_cs.outputs["Y"], g["y_front"]), 0.5 * g["p_thk"]), _radial_yz(nt_c, lens_root, g, True)
+    nt_c.links.new(_mix_c(nt_c, _mr(nt_c, r_ct, lr + 0.001, lr + 0.011, 0.44, 0.0), _mix_c(nt_c, _mr(nt_c, pp, 0.0, 0.011, 0.34, 0.0), base_w, (0.16, 0.14, 0.12, 1.0)), (0.12, 0.10, 0.085, 1.0)), bs_c.inputs["Base Color"])
+    _set_bsdf(bs_c, Roughness=0.91, **{"Sheen Weight": 0.62, "Specular IOR Level": 0.12, "Emission Strength": 0.0}); _wire_fade(nt_c, bs_c.outputs["BSDF"], out_c, _mr(nt_c, r_ct, lr - 0.0005, lr + 0.0012, 0.0, 1.0))
+    bm_f, hw = bmesh.new(), 0.19; qv = (bm_f.verts.new((x_fac, -hw, -hw)), bm_f.verts.new((x_fac, hw, -hw)), bm_f.verts.new((x_fac, hw, hw)), bm_f.verts.new((x_fac, -hw, hw)))
+    bm_f.faces.new(tuple(reversed(qv)) if cs < 0 else qv).smooth = True; fac_o = _finish_mesh("Hero_P12_XRay_CottonFacade", bm_f, [m_ct], col, lens_root, recalc=False); SA.keyframe_visibility(fac_o, [vis], total_frames=tf)
     m_bz, nt_bz, out_bz = _new_mat("Mat_P12_XRay_BronzeBezel"); b_bz = nt_bz.nodes.new("ShaderNodeBsdfPrincipled")
-    b_bz.inputs["Base Color"].default_value, b_bz.inputs["Metallic"].default_value, b_bz.inputs["Roughness"].default_value = (0.065, 0.052, 0.038, 1.0), 0.92, 0.22
-    if "Anisotropic" in b_bz.inputs: b_bz.inputs["Anisotropic"].default_value = 0.58
-    _shadow_bypass(nt_bz, b_bz.outputs["BSDF"], out_bz)
-
-    m_rg, nt_r, out_r = _new_mat("Mat_P12_XRay_GoldRing"); nr = nt_r.nodes.new
-    em_r, lw_r, tr_r, mx_r, vis_r = (nr(t) for t in ("ShaderNodeEmission", "ShaderNodeLayerWeight", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
+    _set_bsdf(b_bz, **{"Base Color": (0.11, 0.082, 0.048, 1.0), "Metallic": 0.94, "Roughness": 0.21, "Anisotropic": 0.58}); _wire_fade(nt_bz, b_bz.outputs["BSDF"], out_bz, _bw_node(nt_bz, g))
+    m_rg, nt_r, out_r = _new_mat("Mat_P12_XRay_GoldRing"); em_r, lw_r, vis_r = nt_r.nodes.new("ShaderNodeEmission"), nt_r.nodes.new("ShaderNodeLayerWeight"), _bw_node(nt_r, g)
     lw_r.inputs["Blend"].default_value = 0.48; core_r = _mn(nt_r, "SUBTRACT", 1.0, lw_r.outputs["Facing"], True)
-    nt_r.links.new(_mix_c(nt_r, core_r, GOLD_OUT, GOLD_CORE), em_r.inputs["Color"])
-    nt_r.links.new(_mn(nt_r, "MULTIPLY", _mr(nt_r, core_r, 0.0, 1.0, 1.6, 5.8), vis_r.outputs[0]), em_r.inputs["Strength"])
-    nt_r.links.new(vis_r.outputs[0], mx_r.inputs["Fac"]); nt_r.links.new(tr_r.outputs["BSDF"], mx_r.inputs[1]); nt_r.links.new(em_r.outputs["Emission"], mx_r.inputs[2])
-    _shadow_bypass(nt_r, mx_r.outputs["Shader"], out_r)
-    _kf_sock(vis_r.outputs[0], [(fr, float(C.xray_weight_at(fr)) if hasattr(C, "xray_weight_at") else SA.smoothstep(571.0, 578.0, float(fr)) * (1.0 - SA.smoothstep(852.0, 860.0, float(fr)))) for fr in AP_FRS] + [(tf, 0.0)], nt_r)
+    nt_r.links.new(_mix_c(nt_r, core_r, GOLD_OUT, GOLD_CORE), em_r.inputs["Color"]); nt_r.links.new(_mn(nt_r, "MULTIPLY", _mr(nt_r, core_r, 0.0, 1.0, 1.4, 4.4), vis_r), em_r.inputs["Strength"]); _wire_fade(nt_r, em_r.outputs["Emission"], out_r, vis_r)
+    def _torus(name: str, mat: Any, prof: tuple[tuple[float, float], ...]) -> bpy.types.Object:
+        bm = bmesh.new(); rgs = [[bm.verts.new((x_bez + cs * dx, (lr + dr) * math.cos(a), (lr + dr) * math.sin(a))) for dr, dx in prof] for i in range(ns_r) for a in (2.0 * math.pi * i / ns_r,)]
+        for i in range(ns_r):
+            for k in range(len(prof)): bm.faces.new((rgs[i][k], rgs[(i + 1) % ns_r][k], rgs[(i + 1) % ns_r][(k + 1) % len(prof)], rgs[i][(k + 1) % len(prof)])).smooth = True
+        o = _finish_mesh(name, bm, [mat], col, lens_root); _anim_ap(o, g); return o
+    bz_o = _torus("Hero_P12_XRay_LensBezel", m_bz, ((0.0012, 0.0022), (0.0024, 0.0036), (0.0054, 0.0036), (0.0064, 0.0016), (0.0064, -0.0046), (0.0012, -0.0046)))
+    rg_o = _torus("Hero_P12_XRay_LensRing", m_rg, ((-0.0010, 0.0008), (-0.0004, 0.0020), (0.0012, 0.0020), (0.0018, 0.0006), (0.0018, -0.0012), (-0.0010, -0.0012))); rg_o.visible_glossy = rg_o.visible_diffuse = False
+    lights: list[bpy.types.Object] = []
+    for lname, lloc, lcol, lpow, lsz, lspr in (("L_P12_XRayChamberKey", (cs * 0.20, -0.18, 0.24), (1.00, 0.86, 0.66), 1.75, 0.095, 92.0), ("L_P12_XRayChamberFill", (cs * 0.22, 0.20, -0.22), (0.92, 0.94, 0.98), 0.85, 0.120, 102.0)):
+        ld = bpy.data.lights.new(lname, type="AREA"); ld.shape, ld.size, ld.color, ld.energy = "SQUARE", lsz, lcol, 0.0
+        if hasattr(ld, "spread"): ld.spread = math.radians(lspr)
+        lo = bpy.data.objects.new(lname, ld); lo.parent, lo.location, lo.visible_camera, lo.visible_glossy, lo.visible_diffuse = lens_root, Vector(lloc), False, True, True
+        lo.rotation_euler = (-Vector(lloc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); col.objects.link(lo)
+        for fr in g["ap_frs"]: ld.energy = lpow * ((0.40 + 0.60 * _bezel_w(float(fr), g)) if (vis[0] <= fr <= vis[1]) else 0.0); ld.keyframe_insert("energy", frame=fr)
+        SA.set_fcurve_interp(ld, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(lo, [vis], total_frames=tf); lights.append(lo)
+    return {"backdrop": ch_o, "cotton_facade": fac_o, "lens_bezel": bz_o, "lens_ring": rg_o, "chamber_lights": lights}
 
-    def _torus_ring(name: str, mat: Any, prof: tuple[tuple[float, float], ...], n_s: int = 72) -> bpy.types.Object:
-        bm = bmesh.new()
-        rgs = [[bm.verts.new((0.024 + dx, (lens_r + dr) * math.cos(a), (lens_r + dr) * math.sin(a))) for dr, dx in prof] for i in range(n_s) for a in (2.0 * math.pi * i / n_s,)]
-        for i in range(n_s):
-            in_ = (i + 1) % n_s
-            for k in range(len(prof)): bm.faces.new((rgs[i][k], rgs[in_][k], rgs[in_][(k + 1) % len(prof)], rgs[i][(k + 1) % len(prof)])).smooth = True
-        o = _finish_mesh(name, bm, [mat], col, lens_root)
-        for fr in AP_FRS:
-            if 571 <= fr <= 860: s = _ap_scale(C, float(fr)); o.scale = Vector((1.0, s, s)); o.keyframe_insert("scale", frame=fr)
-        SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(o, [VIS_WIN], total_frames=tf); return o
+def _build_cotton_batting_and_webs(col: Any, lens_root: Any, stack_root: Any, g: dict[str, Any]) -> dict[str, Any]:
+    """Fluffy warm ivory batting (R->L parallax + pillow seam bands) + 210 40-seg C2 Bishop-frame silky cotton fibers."""
+    cs, lr, r_bat, r_pf, tf, vis, y0, y1 = g["cam_side"], g["lens_r"], g["r_bat"], g["r_puff"], g["tf"], g["vis"], g["y_front"] - 0.055, g["y_p7"] + 0.620
+    def _bat_mat(name: str, fg_rim: bool) -> bpy.types.Material:
+        m, nt, out = _new_mat(name); bs, tc_s, ns1, sep = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeSeparateXYZ"))
+        tc_s.object, ns1.inputs["Scale"].default_value, ns1.inputs["Detail"].default_value, ns1.inputs["Roughness"].default_value, ns1.inputs["Distortion"].default_value = stack_root, 68.0, 8.0, 0.68, 0.35; nt.links.new(tc_s.outputs["Object"], ns1.inputs["Vector"]); nt.links.new(tc_s.outputs["Object"], sep.inputs["Vector"])
+        base_b, pp = _mix_c(nt, _noise_bump(nt, bs, tc_s.outputs["Object"], 360.0, 9.0, 0.15, 0.65, 0.00045), (0.78, 0.75, 0.70, 1.0), (0.95, 0.92, 0.86, 1.0)), _mn(nt, "PINGPONG", _mn(nt, "SUBTRACT", sep.outputs["Y"], g["y_front"]), 0.5 * g["p_thk"])
+        nt.links.new(_mix_c(nt, _mr(nt, pp, 0.0, 0.014, 0.24, 0.0), base_b, (0.64, 0.59, 0.52, 1.0)), bs.inputs["Base Color"]); _set_bsdf(bs, Roughness=0.92, **{"Sheen Weight": 0.85, "Sheen Roughness": 0.50, "Subsurface Weight": 0.38, "Subsurface Scale": 0.006, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.08, "Emission Strength": 0.0})
+        r_yz = _radial_yz(nt, lens_root, g, True); alpha = _mn(nt, "MULTIPLY", _mr(nt, ns1.outputs["Fac"], 0.44 if fg_rim else 0.38, 0.78 if fg_rim else 0.74, 0.0, 0.38 if fg_rim else 0.66), _mr(nt, r_yz, lr * 0.68, lr * 0.95, 0.0, 1.0) if fg_rim else _mr(nt, r_yz, 0.008, 0.022, 0.52, 1.0), True)
+        _wire_clip(nt, _mix_trl(nt, bs.outputs["BSDF"], (0.94, 0.91, 0.85, 1.0), 0.28), out, lens_root, r_bat - 0.0025, r_bat, g, extra_a=alpha); return m
+    m_bg, m_fg, bm_c, ny, nz = _bat_mat("Mat_P12_XRay_CottonBattingBack", False), _bat_mat("Mat_P12_XRay_CottonBattingEdge", True), bmesh.new(), 96, 20
+    for li, (x_off, amp, mi) in enumerate(((-cs * 0.0156, 0.0012, 0), (-cs * 0.0128, 0.0015, 0), (-cs * 0.0098, 0.0014, 0), (cs * 0.0195, 0.0010, 1))):
+        grid = [[bm_c.verts.new((x_off + amp * _fbm_soft(iy * 0.22, iz * 0.44, li * 1.9, li * 3.1), SA.lerp(y0, y1, iy / float(ny)), SA.lerp(-r_bat, r_bat, iz / float(nz)))) for iz in range(nz + 1)] for iy in range(ny + 1)]
+        for iy in range(ny):
+            for iz in range(nz): q = (grid[iy][iz], grid[iy + 1][iz], grid[iy + 1][iz + 1], grid[iy][iz + 1]); f = bm_c.faces.new(tuple(reversed(q)) if cs < 0 else q); f.smooth, f.material_index = True, mi
+    bat_o = _finish_mesh("Hero_P12_XRay_BattingClouds", bm_c, [m_bg, m_fg], col, stack_root, recalc=False); SA.keyframe_visibility(bat_o, [vis], total_frames=tf)
+    m_wb, nt_w, out_w = _new_mat("Mat_P12_XRay_FiberWeb"); bs_w = nt_w.nodes.new("ShaderNodeBsdfPrincipled"); _set_bsdf(bs_w, **{"Base Color": (0.91, 0.88, 0.82, 1.0), "Roughness": 0.92, "Sheen Weight": 0.88, "Subsurface Weight": 0.32, "Subsurface Scale": 0.003, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.06, "Emission Strength": 0.0})
+    _wire_clip(nt_w, _mix_trl(nt_w, bs_w.outputs["BSDF"], (0.95, 0.92, 0.86, 1.0), 0.42), out_w, lens_root, r_pf - 0.0022, r_pf, g, extra_a=_mn(nt_w, "MULTIPLY", _mr(nt_w, _mn(nt_w, "POWER", _mn(nt_w, "MAXIMUM", _abs_ni(nt_w), 1e-4), 0.75, True), 0.05, 0.80, 0.22, 0.78), _bullet_window_keep(nt_w, lens_root, cs, -0.0044), True))
+    bm_w, n_seg, n_sd, w_pts = bmesh.new(), 40, 6, []
+    for k in range(210):
+        fg, yc, ang = (k >= 174), SA.lerp(y0 + 0.012, y1 - 0.012, _h01(k, 1)), (0.35 + 1.20 * _h01(k, 4)) * (1.0 if k % 2 == 0 else -1.0)
+        zc, xc, dy, dz = (((1.0 if k % 2 == 0 else -1.0) * (0.022 + 0.013 * _h01(k, 2))) if fg else SA.lerp(-0.035, 0.035, _h01(k, 2))), ((cs * (0.012 + 0.005 * _h01(k, 3))) if fg else (-cs * (0.0085 + 0.0062 * _h01(k, 3)))), math.cos(ang), math.sin(ang)
+        ln, rad, cyc, ph1, ph2 = 0.028 + 0.022 * _h01(k, 5), 0.00010 + 0.00007 * _h01(k, 6), 0.55 + 0.50 * _h01(k, 8), 6.283 * _h01(k, 9), 6.283 * _h01(k, 10); bow = ln * (0.08 + 0.06 * _h01(k, 7)) / max(1.0, cyc)
+        sp_raw = [Vector((xc + 0.0008 * math.sin(2.0 * math.pi * cyc * u + ph2 + 1.1), yc + dy * (ln * (u - 0.5)) - dz * wp, zc + dz * (ln * (u - 0.5)) + dy * wp)) for s in range(n_seg + 1) for u in (s / float(n_seg),) for wp in (bow * (0.72 * math.sin(2.0 * math.pi * cyc * u + ph1) + 0.28 * math.sin(math.pi * (cyc * 0.65) * u + ph2)),)]
+        w_pts.clear(); _append_tube_pts(w_pts, _smooth_spine(sp_raw, passes=3), rad, n_sd, t_min=0.04, t_pow=1.12); vs = [bm_w.verts.new(p) for p in w_pts]
+        for s in range(n_seg):
+            r0, r1 = s * n_sd, (s + 1) * n_sd
+            for j in range(n_sd): bm_w.faces.new((vs[r0 + j], vs[r0 + (j + 1) % n_sd], vs[r1 + (j + 1) % n_sd], vs[r1 + j])).smooth = True
+    web_o = _finish_mesh("Hero_P12_XRay_FiberWeb", bm_w, [m_wb], col, stack_root, recalc=False); SA.keyframe_visibility(web_o, [vis], total_frames=tf); return {"batting_clouds": bat_o, "fiber_web": web_o}
 
-    bz_o = _torus_ring("Hero_P12_XRay_LensBezel", m_bz, ((0.0014, 0.0022), (0.0026, 0.0038), (0.0058, 0.0038), (0.0072, 0.0016), (0.0072, -0.0045), (0.0014, -0.0045)))
-    rg_o = _torus_ring("Hero_P12_XRay_LensRing", m_rg, ((-0.0012, 0.0008), (-0.0005, 0.0020), (0.0013, 0.0020), (0.0018, 0.0006), (0.0018, -0.0012), (-0.0012, -0.0012)))
-    rg_o.visible_glossy = False; rg_o.visible_diffuse = False
-    return {"backdrop": bg_o, "cotton_facade": fac_o, "lens_bezel": bz_o, "lens_ring": rg_o}
-
-def _build_16_cotton_layers(col: Any, lens_root: Any, stack_root: Any, C: Any, lens_r: float, tf: int) -> bpy.types.Object:
-    """16 taut woven cotton case cross-section layers at Y=0.22+k*0.0525 (+ final Pillow #8 wall at 1.060) with local tenting/tearing."""
-    y_front = float(getattr(C, "Y_STACK_FRONT", 0.22))
-    ys = [y_front + k * 0.0525 for k in range(17)]  # 0..15 exact front/back layers + k=16 Pillow #8 catch wall (1.060)
-    mats = []
-    for tag, c1, c2 in (("A", (0.93, 0.89, 0.81, 1.0), (0.78, 0.72, 0.62, 1.0)), ("B", (0.82, 0.77, 0.68, 1.0), (0.68, 0.62, 0.52, 1.0))):
-        m, nt, out = _new_mat(f"Mat_P12_XRayCottonWall_{tag}"); n = nt.nodes.new
-        bs, tc, ns, bmp, lw = (n(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump", "ShaderNodeLayerWeight"))
-        tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, lw.inputs["Blend"].default_value = stack_root, 320.0, 6.0, 0.35
-        bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.42, 0.00035
-        nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
-        nt.links.new(_mix_c(nt, ns.outputs["Fac"], c1, c2), bs.inputs["Base Color"]); bs.inputs["Roughness"].default_value = 0.86
-        if "Sheen Weight" in bs.inputs: bs.inputs["Sheen Weight"].default_value = 0.55
-        if "Emission Color" in bs.inputs:
-            bs.inputs["Emission Color"].default_value = (1.0, 0.86, 0.58, 1.0)
-            nt.links.new(_mn(nt, "MULTIPLY", lw.outputs["Facing"], 0.22), bs.inputs["Emission Strength"])
-        _wire_lens_clip(nt, bs.outputs["BSDF"], out, lens_root, C, lens_r + 0.0005, tf); mats.append(m)
-
-    nz, thk, x0, x1 = 22, 0.0017, -0.015, 0.016
-    s_frs = tuple(sorted(set(list(range(571, 861, 10)) + [571, 576, 620, 710, 800, 848, 856, 860])))
+def _build_chamber_cotton_puffs(col: Any, lens_root: Any, stack_root: Any, C: Any, g: dict[str, Any]) -> bpy.types.Object:
+    """Organic soft rounded billowing cotton batting puffs & torn tufts (expanded Y span synced to DRIFT_Y_MAX parallax)."""
+    cs, r_pf, tf, vis, y0, y1, mats = g["cam_side"], g["r_puff"], g["tf"], g["vis"], g["y_front"] - 0.025, g["y_p7"] + 0.600, []
+    for tag, c1, c2 in (("A", (0.78, 0.75, 0.70, 1.0), (0.95, 0.92, 0.86, 1.0)), ("B", (0.72, 0.68, 0.63, 1.0), (0.89, 0.86, 0.80, 1.0))):
+        m, nt, out = _new_mat(f"Mat_P12_XRayCottonWall_{tag}"); bs, tc, ns_c = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise")); tc.object, ns_c.inputs["Scale"].default_value, ns_c.inputs["Detail"].default_value, ns_c.inputs["Distortion"].default_value = stack_root, 110.0, 7.0, 0.35; nt.links.new(tc.outputs["Object"], ns_c.inputs["Vector"])
+        nt.links.new(_mix_c(nt, _noise_bump(nt, bs, tc.outputs["Object"], 340.0, 8.0, 0.12, 0.58, 0.00042), c1, c2), bs.inputs["Base Color"]); _set_bsdf(bs, Roughness=0.92, **{"Sheen Weight": 0.85, "Subsurface Weight": 0.35, "Subsurface Scale": 0.005, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.08, "Emission Strength": 0.0})
+        _wire_clip(nt, _mix_trl(nt, bs.outputs["BSDF"], (0.94, 0.91, 0.85, 1.0), 0.30), out, lens_root, r_pf - 0.0025, r_pf, g, extra_a=_mn(nt, "MULTIPLY", _mr(nt, _mn(nt, "POWER", _mn(nt, "MAXIMUM", _abs_ni(nt), 1e-4), 1.25, True), 0.05, 0.58, 0.0, 0.82), _mn(nt, "MULTIPLY", _mr(nt, ns_c.outputs["Fac"], 0.22, 0.76, 0.35, 1.0), _bullet_window_keep(nt, lens_root, cs, -0.0044), True), True)); mats.append(m)
+    n_tot, n_fg, nu, nv, stride = 128, 78, 6, 10, 70; s_frs = tuple(sorted({vis[0], vis[1], g["fx0"], g["fx1"]} | set(range(vis[0], vis[1] + 1, 10))))
+    puffs = [((-cs * (0.0112 + 0.0046 * _h01(k, 2)), SA.lerp(y0, y1, (k - n_fg + 0.3 + 0.5 * _h01(k, 1)) / float(n_tot - n_fg)), SA.lerp(-0.029, 0.029, _h01(k, 3)), 0.0040 + 0.0020 * _h01(k, 4), 0.012 + 0.011 * _h01(k, 5), 0.0075 + 0.0065 * _h01(k, 6), k * 2.13, k % 2, True) if k >= n_fg else (-cs * (0.0025 + 0.0095 * _h01(k, 2)) + cs * (0.0065 if _h01(k, 8) > 0.65 else 0.0), SA.lerp(y0, y1, (k + 0.3 + 0.5 * _h01(k, 1)) / float(n_fg)), (1.0 if k % 2 == 0 else -1.0) * (0.0205 + 0.0165 * _h01(k, 3)), 0.0048 + 0.0028 * _h01(k, 4), 0.011 + 0.012 * _h01(k, 5), 0.0058 + 0.0036 * _h01(k, 6), k * 2.13, k % 2, False)) for k in range(n_tot)]
     def _verts_at(fr: float) -> list[Vector]:
-        by, sg = _bul_y(C, fr), _snow_growth(fr)
-        y_nose, r_snow, out_v = by + 0.008 + 0.0075 * sg, 0.0062 + 0.0135 * (sg ** 0.85), []
-        for k, yk in enumerate(ys):
-            is_catch = (k == 16)
-            torn = 0.0 if is_catch else SA.smoothstep(yk + 0.004, yk + 0.016, y_nose)
-            tent = SA.smoothstep(yk - 0.036, yk + 0.006, y_nose) * (1.0 - 0.65 * torn)
-            z_open = (r_snow + 0.0016) * torn
-            for sgn in (1.0, -1.0):
-                for iz in range(nz):
-                    u = iz / float(nz - 1); z = sgn * SA.lerp(z_open, lens_r + 0.005, u)
-                    bow = (0.022 if not is_catch else 0.032) * tent * math.exp(-((z / 0.024) ** 2.0))
-                    sweep = 0.016 * torn * ((1.0 - u) ** 2.2) + 0.0006 * math.sin(14.0 * u + k * 1.7)
-                    yc = yk + bow + sweep
-                    for dy_t, xx in ((-0.5 * thk, x0), (0.5 * thk, x0), (0.5 * thk, x1), (-0.5 * thk, x1)): out_v.append(Vector((xx, yc + dy_t, z)))
+        by_loc, r_sn, out_v = _bul_y(C, fr, g) - _drift_y(fr, g), SNOW_BASE_R * _snow_scale(fr, g), []
+        for xp, yp, zp, rx, ry, rz, sd, _mi, rear in puffs:
+            w = SA.smoothstep(yp - 0.022, yp + 0.014, by_loc) * (1.0 - 0.25 * SA.smoothstep(yp + 0.014, yp + 0.060, by_loc)); dz_p = 0.0 if rear else (1.0 if zp >= 0.0 else -1.0) * (0.0030 + 0.32 * r_sn) * w * math.exp(-((abs(zp) - 0.019) / 0.016) ** 2.0)
+            out_v.extend(_puff_pts((xp, yp + (0.0045 if rear else 0.0085) * w, zp + dz_p), rx, ry * (1.0 + 0.14 * w), rz, sd, nu, nv))
         return out_v
-    bm = bmesh.new(); bvs = [bm.verts.new(c) for c in _verts_at(float(s_frs[0]))]; stride = nz * 4
-    for si in range(len(ys) * 2):
-        base, mi = si * stride, (si // 2) % 2
-        for iz in range(nz - 1):
-            r0, r1 = base + iz * 4, base + (iz + 1) * 4
-            for j in range(4): f = bm.faces.new((bvs[r0 + j], bvs[r0 + (j + 1) % 4], bvs[r1 + (j + 1) % 4], bvs[r1 + j])); f.smooth, f.material_index = True, mi
-        for cap in ((bvs[base], bvs[base + 1], bvs[base + 2], bvs[base + 3]), (bvs[base + (nz - 1) * 4], bvs[base + (nz - 1) * 4 + 3], bvs[base + (nz - 1) * 4 + 2], bvs[base + (nz - 1) * 4 + 1])):
-            fc = bm.faces.new(cap); fc.smooth, fc.material_index = False, mi
-    o = _finish_mesh("Hero_P12_XRay_CottonLayers", bm, mats, col, stack_root)
-    o.shape_key_add(name="Basis", from_mix=False)
-    for ki, fr in enumerate(s_frs[1:]):
-        sk = o.shape_key_add(name=f"Wall_{fr}", from_mix=False)
+    bm = bmesh.new(); bvs = [bm.verts.new(c) for c in _verts_at(float(s_frs[0]))]
+    for pi, p in enumerate(puffs): _add_puff_faces(bm, bvs, pi * stride, nu, nv, p[7])
+    o = _finish_mesh("Hero_P12_XRay_CottonLayers", bm, mats, col, stack_root, recalc=False); o.shape_key_add(name="Basis", from_mix=False)
+    for ki, fr in enumerate(s_frs[1:], start=1):
+        sk = o.shape_key_add(name=f"Puff_{fr}", from_mix=False)
         for idx, c in enumerate(_verts_at(float(fr))): sk.data[idx].co = c
-        for mi, fm in enumerate(s_frs): sk.value = 1.0 if (mi == ki + 1) else 0.0; sk.keyframe_insert("value", frame=fm)
-    SA.set_fcurve_interp(o.data.shape_keys, "LINEAR"); SA.keyframe_visibility(o, [VIS_WIN], total_frames=tf); return o
-
-def _build_snowball_cocoon(col: Any, lens_root: Any, snow_root: Any, C: Any, lens_r: float, tf: int) -> dict[str, Any]:
-    """HERO MECHANISM: Spinning 24-strand glowing ivory-gold fibrous snowball cocoon wrapping the blunt .45 ACP nose."""
-    m_fb, nt, out = _new_mat("Mat_P12_SnowballFibers"); n = nt.nodes.new
-    bs, tc, sep, ns, bmp, lw = (n(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeBump", "ShaderNodeLayerWeight"))
-    tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, lw.inputs["Blend"].default_value = snow_root, 360.0, 7.0, 0.38
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.55, 0.0004
-    nt.links.new(tc.outputs["Object"], sep.inputs["Vector"]); nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
-    nt.links.new(_mix_c(nt, ns.outputs["Fac"], (0.96, 0.91, 0.80, 1.0), (0.86, 0.75, 0.56, 1.0)), bs.inputs["Base Color"])
-    bs.inputs["Roughness"].default_value = 0.62
-    for k, v in (("Sheen Weight", 0.72), ("Subsurface Weight", 0.35)):
-        if k in bs.inputs: bs.inputs[k].default_value = v
-    if "Emission Color" in bs.inputs:
-        nose_hot = _mr(nt, sep.outputs["Y"], -0.002, 0.015, 0.35, 1.0)
-        nt.links.new(_mix_c(nt, nose_hot, (0.98, 0.84, 0.52, 1.0), (1.00, 0.68, 0.16, 1.0)), bs.inputs["Emission Color"])
-        nt.links.new(_mn(nt, "MULTIPLY", nose_hot, _mn(nt, "ADD", 0.45, _mn(nt, "MULTIPLY", lw.outputs["Facing"], 1.75))), bs.inputs["Emission Strength"])
-    _wire_lens_clip(nt, bs.outputs["BSDF"], out, lens_root, C, lens_r + 0.0004, tf)
-
-    # 1) Dense tangled core fibrous cotton wad cap right over the blunt .45 ACP nose (local_y = +0.002..+0.015m)
-    bm_c = bmesh.new()
-    for yo, ry_w, rad_w, ph in ((0.0035, 0.0050, 0.0115, 0.8), (0.0085, 0.0056, 0.0142, 2.4), (0.0130, 0.0045, 0.0108, 4.1)):
-        for v in bmesh.ops.create_uvsphere(bm_c, u_segments=22, v_segments=12, radius=1.0)["verts"]:
-            th = math.atan2(v.co.z, v.co.x); rag = 1.0 + 0.12 * math.sin(6.0 * th + ph) + 0.07 * math.cos(11.0 * th - ph)
-            v.co = Vector((rad_w * v.co.x * rag, yo + ry_w * v.co.y, rad_w * v.co.z * rag))
-    for f in bm_c.faces: f.smooth = True
-    core_o = _finish_mesh("Hero_P12_SnowballCore", bm_c, [m_fb], col, snow_root, recalc=False)
-    for fr in sorted(set(list(range(571, 861, 8)) + [571, 576, 630, 710, 790, 856, 860])):
-        g = _snow_growth(float(fr)); s_xz = 0.18 + 0.92 * (g ** 0.78); s_y = 0.20 + 0.85 * (g ** 0.72)
-        core_o.scale = Vector((s_xz, s_y, s_xz)); core_o.keyframe_insert("scale", frame=fr)
-    SA.set_fcurve_interp(core_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(core_o, [VIS_WIN], total_frames=tf)
-
-    # 2) 24 spiraled helical 3D fiber strands (`Basis -> MidCoil -> DensePlug`) progressively wrapping tighter around the nose!
-    n_str, n_st, n_c = 24, 28, 5
-    def _strand_verts(stage: float) -> list[Vector]:
+        for fm in sorted({s_frs[0], s_frs[ki - 1], fr, s_frs[ki + 1] if ki + 1 < len(s_frs) else fr, s_frs[-1]}): sk.value = 1.0 if fm == fr else 0.0; sk.keyframe_insert("value", frame=fm)
+    SA.set_fcurve_interp(o.data.shape_keys, "LINEAR"); SA.keyframe_visibility(o, [vis], total_frames=tf); return o
+def _build_snowball_and_wisps(col: Any, lens_root: Any, snow_root: Any, g: dict[str, Any]) -> dict[str, Any]:
+    """Smooth creamy-white cotton snowball (SUBSURF=2, BURLEY ivory SSS) + 64 40-seg C2 curled fibers & streaming wisps."""
+    cs, back_s, r_pf, tf, vis = g["cam_side"], -g["cam_side"], g["r_puff"], g["tf"], g["vis"]
+    def _tuft_mat(name: str, trl_f: float, ao_lo: float, fth_pow: float, n_lo: float, a_min: float, b_str: float, b_dist: float, sss_w: float) -> bpy.types.Material:
+        m, nt, out = _new_mat(name); bs, tc, ao, ns_a = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeAmbientOcclusion", "ShaderNodeTexNoise")); tc.object, ao.only_local, ao.inputs["Distance"].default_value = snow_root, True, 0.008; ns_a.inputs["Scale"].default_value, ns_a.inputs["Detail"].default_value, ns_a.inputs["Distortion"].default_value = 260.0, 8.0, 0.65; nt.links.new(tc.outputs["Object"], ns_a.inputs["Vector"])
+        nt.links.new(_mix_c(nt, _noise_bump(nt, bs, tc.outputs["Object"], 460.0, 8.0, 0.35, b_str, b_dist), (0.89, 0.86, 0.81, 1.0), (0.99, 0.97, 0.93, 1.0)), ao.inputs["Color"])
+        nt.links.new(_mix_c(nt, 1.0, ao.outputs["Color"], _mr(nt, ao.outputs["AO"], 0.0, 1.0, ao_lo, 1.0, False), "MULTIPLY"), bs.inputs["Base Color"])
+        _set_bsdf(bs, Roughness=0.93, **{"Sheen Weight": 0.92, "Sheen Roughness": 0.48, "Subsurface Weight": sss_w, "Subsurface Scale": 0.0022, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.06, "Emission Strength": 0.0})
+        fth_a = _mn(nt, "MULTIPLY", _mr(nt, ns_a.outputs["Fac"], n_lo, 0.62, a_min, 1.0), _mr(nt, _mn(nt, "POWER", _mn(nt, "MAXIMUM", _abs_ni(nt), 1e-4), fth_pow, True), 0.04, 0.48, a_min * 0.45, 0.98), True)
+        _wire_clip(nt, _mix_trl(nt, bs.outputs["BSDF"], (0.98, 0.96, 0.91, 1.0), trl_f), out, lens_root, r_pf - 0.0020, r_pf, g, extra_a=_mn(nt, "MULTIPLY", fth_a, _bullet_window_keep(nt, lens_root, cs, -0.0045), True)); return m
+    m_core, m_fib, bm_c = _tuft_mat("Mat_P12_SnowballCore", 0.24, 0.86, 0.85, 0.14, 0.42, 0.34, 0.00018, 0.26), _tuft_mat("Mat_P12_SnowballFibers", 0.38, 0.88, 0.72, 0.12, 0.48, 0.28, 0.00014, 0.28), bmesh.new()
+    for sh, r_m, y_lo, y_hi in ((0, 1.00, -0.0017, 0.0054), (1, 1.15, -0.0015, 0.0060)):
+        nu, nv = 20, 32; rgs_n = [[bm_c.verts.new((back_s * rr * math.cos(a), SA.lerp(y_lo, y_hi, u) + 0.00045 * u * _fbm_soft(math.cos(a), u, math.sin(a), sh * 4.1), rr * math.sin(a))) for iv in range(nv) for a in (2.0 * math.pi * iv / nv,) for rr in (max(0.0003, 0.0049 * r_m * ((1.0 - u) ** 0.48) * (0.84 + 0.28 * math.sin(math.pi * min(1.0, u * 1.12))) * (0.88 + 0.20 * _fbm_soft(math.cos(a) * 1.4, u * 1.8, math.sin(a) * 1.4, sh * 2.7 + 1.3))),)] for iu in range(nu) for u in (iu / float(nu - 1),)]
+        for iu in range(nu - 1):
+            for iv in range(nv): qn = (rgs_n[iu][iv], rgs_n[iu + 1][iv], rgs_n[iu + 1][(iv + 1) % nv], rgs_n[iu][(iv + 1) % nv]); bm_c.faces.new(tuple(reversed(qn)) if back_s < 0 else qn).smooth = True
+    for lp in range(14):
+        ang, frac = 2.0 * math.pi * (lp + 0.35 * _h01(lp, 1)) / 14.0, _h01(lp, 2); cy, cr_l, pr = SA.lerp(0.0004, 0.0056, frac), SA.lerp(0.0042, 0.0015, frac) * (0.88 + 0.24 * _h01(lp, 3)), 0.0015 + 0.00070 * _h01(lp, 4)
+        _add_puff_capped(bm_c, (back_s * cr_l * math.cos(ang), cy, cr_l * math.sin(ang)), pr * 0.90, pr * 1.02, pr * 1.04, lp * 3.7 + 1.1, nu=10, nv=16, mi=0)
+    for sh, r0, r1, y_b in ((0, 0.0052, 0.0068, -0.0038), (1, 0.0062, 0.0078, -0.0042)):
+        nu, nv = 18, 28; rgs_c = [[bm_c.verts.new((back_s * rr * math.cos(th), SA.lerp(0.0014, y_b, u) - 0.0005 * u * max(0.0, _fbm_soft(v * 2.2, u * 1.6, sh, 2.2)), rr * math.sin(th))) for iv in range(nv) for v in (iv / float(nv - 1),) for th in (math.radians(SA.lerp(-74.0, 74.0, v)),) for rr in (SA.lerp(r0, r1, math.sin(math.pi * min(1.0, u * 0.85 + 0.15))) * (0.90 + 0.18 * _fbm_soft(math.cos(th) * 1.4, u * 1.8, math.sin(th) * 1.4, sh * 3.3 + 5.1)),)] for iu in range(nu) for u in (iu / float(nu - 1),)]
+        for iu in range(nu - 1):
+            for iv in range(nv - 1): qc = (rgs_c[iu][iv], rgs_c[iu][iv + 1], rgs_c[iu + 1][iv + 1], rgs_c[iu + 1][iv]); bm_c.faces.new(tuple(reversed(qc)) if cs < 0 else qc).smooth = True
+    snow_o = _finish_mesh("Hero_P12_XRay_Snowball", bm_c, [m_core], col, lens_root, recalc=False); sub = snow_o.modifiers.new("Snowball_Subsurf", "SUBSURF"); sub.levels, sub.render_levels = 2, 2
+    n_str, n_st, n_c = 64, 40, 6  # 40-seg C2 Laplacian-smoothed hexagonal cotton tendrils (zero angular kinks!)
+    def _tangle_verts(stage: float) -> list[Vector]:
         pts: list[Vector] = []
         for s in range(n_str):
-            tier = s // 6; ph0 = (s % 6) * (math.pi / 3.0) + tier * 0.48 + 0.22 * _h01(s, 1)
-            turns = 1.65 + 0.65 * tier + 0.95 * stage
-            y_a = -0.0040 + 0.0020 * tier - 0.0018 * stage
-            y_b = 0.0080 + 0.0022 * tier + 0.0040 * stage
-            r_base = 0.0058 + 0.0010 * tier + (0.0034 + 0.0016 * tier) * stage
-            tr = (0.00048 + 0.00020 * _h01(s, 2)) * (0.65 + 0.90 * stage)
-            spine = []
-            for j in range(n_st + 1):
-                u = j / float(n_st); ang = ph0 + 2.0 * math.pi * turns * u
-                dome = math.sqrt(max(0.06, 1.0 - (max(0.0, (u - 0.58) / 0.42) ** 2.0)))
-                tail_flare = (0.0032 * stage * ((1.0 - u) ** 2.4)) if tier == 3 else 0.0
-                rr = (r_base * (0.78 + 0.28 * math.sin(math.pi * u)) * dome + tail_flare) * (0.92 + 0.14 * math.sin(5.0 * u + s))
-                spine.append(Vector((rr * math.cos(ang), SA.lerp(y_a, y_b, u), rr * math.sin(ang))))
-            for j in range(n_st + 1):
-                t_v = (spine[min(n_st, j + 1)] - spine[max(0, j - 1)]).normalized()
-                up = Vector((0.0, 1.0, 0.0)) if abs(t_v.y) < 0.9 else Vector((1.0, 0.0, 0.0))
-                b1 = t_v.cross(up).normalized(); b2 = t_v.cross(b1).normalized()
-                rad_j = tr * (0.35 + 0.65 * math.sin(math.pi * (j / float(n_st))))
-                for k in range(n_c):
-                    a = 2.0 * math.pi * k / n_c; pts.append(spine[j] + (b1 * math.cos(a) + b2 * math.sin(a)) * rad_j)
+            on_n, th0 = (s < 32), (2.0 * math.pi * _h01(s, 1)) if (s < 32) else math.radians(SA.lerp(-68.0, 68.0, _h01(s, 1)))
+            y_a, y_b = (0.0060 + 0.0018 * stage, -0.0016) if on_n else (0.0020 + 0.0012 * stage, -0.0040 - 0.0012 * stage)
+            rb, tr, cyc, ph1, ph2 = (0.0048 if on_n else (0.0058 + 0.0017 * _h01(s, 2))) * (0.94 + 0.16 * stage), (0.000072 + 0.000058 * _h01(s, 3)) * (0.94 + 0.14 * stage), 0.55 + 0.45 * _h01(s, 4), 6.283 * _h01(s, 7), 6.283 * _h01(s, 8)
+            sp_raw = [Vector((back_s * rr * math.cos(ang), SA.lerp(y_a, y_b, u) + 0.00038 * math.sin(2.0 * math.pi * cyc * u + ph1), rr * math.sin(ang))) for j in range(n_st + 1) for u in (j / float(n_st),) for ang in ((th0 + 0.62 * math.sin(2.0 * math.pi * cyc * u + ph1)) if on_n else (th0 + 0.22 * math.sin(2.0 * math.pi * cyc * u + ph1)),) for rr in ((rb * (0.36 + 0.68 * math.sin(math.pi * min(1.0, u * 0.92 + 0.08))) * (1.0 + 0.08 * math.cos(2.0 * math.pi * (0.65 * cyc) * u + ph2))) if on_n else (rb * (0.86 + 0.30 * u + 0.07 * math.sin(2.0 * math.pi * (0.55 + 0.30 * _h01(s, 5)) * u + ph2))),)]
+            _append_tube_pts(pts, _smooth_spine(sp_raw, passes=4), tr, n_c, t_min=0.04, t_pow=1.18)
         return pts
-
-    bm_s = bmesh.new(); v0 = [bm_s.verts.new(p) for p in _strand_verts(0.0)]; str_v = (n_st + 1) * n_c
+    bm_s = bmesh.new(); v0 = [bm_s.verts.new(p) for p in _tangle_verts(0.0)]; str_v = (n_st + 1) * n_c
     for s in range(n_str):
-        b0 = s * str_v
         for j in range(n_st):
-            r0, r1 = b0 + j * n_c, b0 + (j + 1) * n_c
-            for k in range(n_c):
-                kn = (k + 1) % n_c; bm_s.faces.new((v0[r0 + k], v0[r0 + kn], v0[r1 + kn], v0[r1 + k])).smooth = True
-    fib_o = _finish_mesh("Hero_P12_SnowballFibers", bm_s, [m_fb], col, snow_root, recalc=False)
-    fib_o.shape_key_add(name="Basis", from_mix=False)
-    sk_m = fib_o.shape_key_add(name="MidCoil", from_mix=False); sk_d = fib_o.shape_key_add(name="DensePlug", from_mix=False)
-    for idx, (pm, pd) in enumerate(zip(_strand_verts(0.50), _strand_verts(1.00))): sk_m.data[idx].co, sk_d.data[idx].co = pm, pd
-    for fr in sorted(set(list(range(571, 861, 8)) + [571, 576, 710, 856, 860])):
-        g = _snow_growth(float(fr)); wm = (2.0 * g) if g <= 0.5 else (2.0 * (1.0 - g)); wd = max(0.0, 2.0 * g - 1.0)
-        sk_m.value, sk_d.value = wm, wd; sk_m.keyframe_insert("value", frame=fr); sk_d.keyframe_insert("value", frame=fr)
-    SA.set_fcurve_interp(fib_o.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fib_o, [VIS_WIN], total_frames=tf)
-    return {"core": core_o, "fibers": fib_o}
+            r0, r1 = s * str_v + j * n_c, s * str_v + (j + 1) * n_c
+            for k in range(n_c): bm_s.faces.new((v0[r0 + k], v0[r0 + (k + 1) % n_c], v0[r1 + (k + 1) % n_c], v0[r1 + k])).smooth = True
+    fib_o = _finish_mesh("Hero_P12_SnowballFibers", bm_s, [m_fib], col, lens_root, recalc=False); fib_o.shape_key_add(name="Basis", from_mix=False)
+    sk_m, sk_d = fib_o.shape_key_add(name="MidTangle", from_mix=False), fib_o.shape_key_add(name="HeavyWad", from_mix=False)
+    for idx, (pm, pd) in enumerate(zip(_tangle_verts(0.50), _tangle_verts(1.00))): sk_m.data[idx].co, sk_d.data[idx].co = pm, pd
+    for fr in sorted(set(list(range(vis[0], vis[1] + 1, 4)) + [vis[0], g["fx0"], g["fx1"], vis[1]])):
+        sc, gr = _snow_scale(float(fr), g), _snow_growth(float(fr), g)
+        for obj in (snow_o, fib_o): obj.scale = Vector((sc, sc, sc)); obj.keyframe_insert("scale", frame=fr)
+        sk_m.value, sk_d.value = (2.0 * gr if gr <= 0.5 else 2.0 * (1.0 - gr)), max(0.0, 2.0 * gr - 1.0); sk_m.keyframe_insert("value", frame=fr); sk_d.keyframe_insert("value", frame=fr)
+    SA.set_fcurve_interp((snow_o, fib_o, fib_o.data.shape_keys), "BEZIER", handle_type="AUTO_CLAMPED")
+    for obj in (snow_o, fib_o): SA.keyframe_visibility(obj, [vis], total_frames=tf)
+    m_wp, nt_p, out_p = _new_mat("Mat_P12_TornCottonWisp"); bs_p, lw_p = nt_p.nodes.new("ShaderNodeBsdfPrincipled"), nt_p.nodes.new("ShaderNodeLayerWeight"); lw_p.inputs["Blend"].default_value = 0.45
+    _set_bsdf(bs_p, **{"Base Color": (0.91, 0.88, 0.83, 1.0), "Roughness": 0.92, "Sheen Weight": 0.88, "Subsurface Weight": 0.28, "Subsurface Scale": 0.0025, "Subsurface Radius": IVORY_SSS_RAD, "Specular IOR Level": 0.06, "Emission Strength": 0.0})
+    _wire_clip(nt_p, _mix_trl(nt_p, bs_p.outputs["BSDF"], (0.97, 0.95, 0.90, 1.0), 0.36), out_p, lens_root, r_pf - 0.0025, r_pf - 0.0005, g, extra_a=_mn(nt_p, "MULTIPLY", _mr(nt_p, lw_p.outputs["Facing"], 0.0, 1.0, 0.82, 0.20), _bullet_window_keep(nt_p, lens_root, cs, -0.0045), True))
+    w_meshes: list[bpy.types.Mesh] = []
+    for var in range(3):
+        bm_p = bmesh.new()
+        for br in range(3):
+            ln, wd, ph, sgn, prev = (0.0072 + 0.0020 * var) * (1.0 if br == 0 else 0.58), (0.00024 if br == 0 else 0.00014), var * 1.9 + br * 2.4, (-1.0 if br == 1 else 1.0), None
+            for j, cp in enumerate(_smooth_spine([Vector((0.0010 * math.sin(4.6 * u + ph) + (0.0006 * sgn * u if br > 0 else 0.0), (u - 0.5) * ln, 0.0012 * math.cos(4.2 * u + ph) + (0.0005 * sgn * u if br > 0 else 0.0))) for j in range(25) for u in (j / 24.0,)], passes=3)):
+                tap = max(0.0, math.sin(math.pi * (j / 24.0))) ** 1.15; va, vb = bm_p.verts.new((cp.x, cp.y, cp.z - wd * tap)), bm_p.verts.new((cp.x + wd * 0.35 * tap, cp.y, cp.z + wd * tap))
+                if prev is not None: bm_p.faces.new((prev[0], prev[1], vb, va)).smooth = True
+                prev = (va, vb)
+        me_p = bpy.data.meshes.new(f"P12_TornCottonWisp_{var}_Mesh"); me_p.materials.append(m_wp); bm_p.normal_update(); bm_p.to_mesh(me_p); bm_p.free(); w_meshes.append(me_p)
+    wisps, w_frs = [], list(range(vis[0], vis[1] + 1, 3))
+    for k in range(28):
+        o = bpy.data.objects.new(f"Hero_P12_CottonWisp_{k + 1:02d}", w_meshes[k % 3]); o.parent, o.visible_shadow = lens_root, False; col.objects.link(o)
+        dur, sgn_z, spd_y, swirl, off = 18.0 + 14.0 * _h01(k, 1), (1.0 if k % 2 == 0 else -1.0), 0.048 + 0.026 * _h01(k, 4), (1.6 + 1.3 * _h01(k, 5)) * (1.0 if k % 3 == 0 else -1.0), _h01(k, 2)
+        for fr in w_frs:
+            u = ((float(fr) - vis[0] + off * dur) % dur) / dur; rs, s = SNOW_BASE_R * _snow_scale(float(fr), g) + 0.0022 + 0.011 * u, math.sin(math.pi * u) * _bezel_w(float(fr), g) * (0.72 + 0.42 * _h01(k, 6))
+            o.location, o.rotation_euler, o.scale = Vector((back_s * (0.0028 + 0.0062 * _h01(k, 3) + 0.004 * u), 0.0075 - spd_y * u, sgn_z * (0.0058 + 0.50 * rs * (0.45 + 0.55 * _h01(k, 7))))), Euler((0.40 * swirl * u, 1.1 * u + k, -0.35 * sgn_z), "XYZ"), Vector((s, s * (0.95 + 0.65 * u), s)); o.keyframe_insert("location", frame=fr); o.keyframe_insert("rotation_euler", frame=fr); o.keyframe_insert("scale", frame=fr)
+        SA.set_fcurve_interp(o, "LINEAR"); SA.keyframe_visibility(o, [vis], total_frames=tf); wisps.append(o)
+    return {"core": snow_o, "snowball": snow_o, "fibers": fib_o, "cotton_wisps": wisps, "friction_sparks": wisps}
 
-def _build_friction_sparks(col: Any, lens_root: Any, C: Any, lens_r: float, tf: int) -> list[bpy.types.Object]:
-    """20 warm golden friction sparks peeling tangentially backward from the spinning snowball inside the lens."""
-    m_sp, nt, out = _new_mat("Mat_P12_FrictionSpark"); em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (1.00, 0.54, 0.04, 1.0), 16.0
-    _wire_lens_clip(nt, em.outputs["Emission"], out, lens_root, C, lens_r - 0.002, tf)
-    bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=8, v_segments=6, radius=1.0)
-    for v in bm.verts: v.co = Vector((v.co.x * 0.00055, v.co.y * 0.0032, v.co.z * 0.00055))
-    for f in bm.faces: f.smooth = True
-    me = bpy.data.meshes.new("P12_FrictionSpark_Mesh"); me.materials.append(m_sp); bm.to_mesh(me); bm.free()
-    sparks, sp_frs = [], list(range(571, 861, 3))
-    for k in range(20):
-        o = bpy.data.objects.new(f"Hero_P12_FrictionSpark_{k + 1:02d}", me); o.parent, o.visible_shadow = lens_root, False; col.objects.link(o)
-        dur = 22.0 + 14.0 * _h01(k, 1); off = _h01(k, 2) * dur; th0 = 2.0 * math.pi * _h01(k, 3)
-        spd_y = 0.032 + 0.014 * _h01(k, 4); swirl = (3.2 + 2.4 * _h01(k, 5)) * (1.0 if k % 2 == 0 else -1.0)
-        for fr in sp_frs:
-            g = _snow_growth(float(fr)); u = ((float(fr) - 571.0 + off) % dur) / dur
-            r_s = (0.007 + 0.013 * g) + 0.016 * u; ang = th0 + swirl * u
-            o.location = Vector((r_s * 0.55 * math.cos(ang), 0.008 - spd_y * u, r_s * math.sin(ang)))
-            o.rotation_euler = Euler((0.25 * math.sin(ang), 0.0, -0.35 * math.cos(ang)), "XYZ")
-            s = math.sin(math.pi * u) * SA.smoothstep(574.0, 586.0, float(fr)) * (1.0 - SA.smoothstep(846.0, 858.0, float(fr)))
-            o.scale = Vector((s, s * (0.8 + 0.9 * u), s))
-            o.keyframe_insert("location", frame=fr); o.keyframe_insert("rotation_euler", frame=fr); o.keyframe_insert("scale", frame=fr)
-        SA.set_fcurve_interp(o, "LINEAR"); SA.keyframe_visibility(o, [VIS_WIN], total_frames=tf); sparks.append(o)
-    return sparks
-
-def build_xray_snowball(scene: Any, col: Any, C: Any, bullet_obj: Any = None) -> dict[str, Any]:
-    """Build Beat 4B circular optical X-ray lens, 16 taut cotton layers, 24-strand spinning snowball cocoon & 20 sparks (f571..860)."""
-    if scene is not None and hasattr(scene, "cycles"):
-        scene.cycles.transparent_max_bounces = max(int(getattr(scene.cycles, "transparent_max_bounces", 8)), 24)
-    tf = int(getattr(C, "TOTAL_FRAMES", 1350)); z_line = float(getattr(C, "Z_LINE", 1.28)); lens_r = float(getattr(C, "XRAY_LENS_RAD", 0.048))
-
-    stack_root = bpy.data.objects.new("Hero_P12_XRayStackRoot", None)
-    stack_root.location, stack_root.hide_render, stack_root.hide_viewport = Vector((0.0, 0.0, z_line)), True, True; col.objects.link(stack_root)
-
-    lens_root = bpy.data.objects.new("Hero_P12_XRayLensRoot", None)
-    lens_root.empty_display_type, lens_root.empty_display_size, lens_root.hide_render, lens_root.hide_viewport = "PLAIN_AXES", 0.025, True, True
-    col.objects.link(lens_root)
-    for fr in sorted(set(list(range(571, 861, 2)) + [1, 570, 571, 860, 861, tf])):
-        lens_root.location = Vector((0.0, _bul_y(C, float(fr)), z_line)); lens_root.keyframe_insert("location", frame=fr)
-    SA.set_fcurve_interp(lens_root, "BEZIER", handle_type="AUTO_CLAMPED")
-
-    snow_root = bpy.data.objects.new("Hero_P12_SnowballRoot", None)
-    snow_root.hide_render = snow_root.hide_viewport = True; col.objects.link(snow_root)
-    if bullet_obj is not None:
-        snow_root.parent, snow_root.location = bullet_obj, Vector((0.0, 0.0, 0.0))
-    else:
-        for fr in sorted(set(list(range(571, 861, 2)) + [571, 860])):
-            by = _bul_y(C, float(fr)); snow_root.location = Vector((0.0, by, z_line))
-            snow_root.rotation_euler = Euler((0.0, (by - 0.375) * (2.0 * math.pi / 0.14), 0.0), "XYZ")
-            snow_root.keyframe_insert("location", frame=fr); snow_root.keyframe_insert("rotation_euler", frame=fr)
-        SA.set_fcurve_interp(snow_root, "BEZIER", handle_type="AUTO_CLAMPED")
-
-    housing = _build_lens_housing(col, lens_root, stack_root, C, lens_r, tf)
-    layers = _build_16_cotton_layers(col, lens_root, stack_root, C, lens_r, tf)
-    snowball = _build_snowball_cocoon(col, lens_root, snow_root, C, lens_r, tf)
-    sparks = _build_friction_sparks(col, lens_root, C, lens_r, tf)
-    return {"lens_root": lens_root, "stack_root": stack_root, "snowball_root": snow_root,
-            "cotton_layers": layers, "friction_sparks": sparks, **housing, **snowball}
+def build_xray_snowball(scene: Any, col: Any, C: Any, gun_info: Any = None, bullet_obj: Any = None) -> dict[str, Any]:
+    """Build QA7 Beat 4B +X warm-ivory cotton X-ray chamber, world-locked percale facade, silky C2 fibers, SUBSURF snowball & parallax."""
+    _ = (gun_info, bullet_obj); g = _cfg(C); tf, vis = g["tf"], g["vis"]
+    if scene is not None and hasattr(scene, "cycles"): scene.cycles.transparent_max_bounces = max(int(getattr(scene.cycles, "transparent_max_bounces", 8)), 28)
+    facade_root, stack_root, lens_root, snow_root = (bpy.data.objects.new(n, None) for n in ("Hero_P12_XRayFacadeRoot", "Hero_P12_XRayStackRoot", "Hero_P12_XRayLensRoot", "Hero_P12_SnowballRoot"))
+    facade_root.location, stack_root.location, lens_root.empty_display_type, lens_root.empty_display_size = Vector((0.0, 0.0, g["z_line"])), Vector((0.0, 0.0, g["z_line"])), "PLAIN_AXES", 0.025
+    for rt in (facade_root, stack_root, lens_root, snow_root): rt.hide_render = rt.hide_viewport = True; col.objects.link(rt)
+    for fr in sorted(set([1, max(1, vis[0] - 1)] + list(range(vis[0], vis[1] + 1)) + [min(tf, vis[1] + 1), tf])):
+        lens_root.location = _lens_pos(C, float(fr), g); lens_root.keyframe_insert("location", frame=fr)
+        if vis[0] <= fr <= vis[1]: stack_root.location = Vector((0.0, _drift_y(float(fr), g), g["z_line"])); stack_root.keyframe_insert("location", frame=fr)
+    SA.set_fcurve_interp(lens_root, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(lens_root, "CONSTANT", frames=[max(1, vis[0] - 1), vis[1]]); SA.set_fcurve_interp(stack_root, "LINEAR")
+    spin_rad, prev_y = 0.0, _bul_y(C, float(vis[0]), g)
+    for fr in range(vis[0], vis[1] + 1):
+        by = _bul_y(C, float(fr), g); dy = by - prev_y; prev_y = by
+        if fr > vis[0] and abs(dy) < 0.5: spin_rad += dy * (2.0 * math.pi / 0.14)
+        snow_root.location, snow_root.rotation_euler = _lens_pos(C, float(fr), g), Euler((0.0, spin_rad, 0.0), "XYZ"); snow_root.keyframe_insert("location", frame=fr); snow_root.keyframe_insert("rotation_euler", frame=fr)
+    SA.set_fcurve_interp(snow_root, "BEZIER", handle_type="AUTO_CLAMPED")
+    return {"lens_root": lens_root, "stack_root": stack_root, "snowball_root": snow_root, "cotton_layers": _build_chamber_cotton_puffs(col, lens_root, stack_root, C, g), **_build_lens_housing_and_lights(col, lens_root, facade_root, g), **_build_cotton_batting_and_webs(col, lens_root, stack_root, g), **_build_snowball_and_wisps(col, lens_root, snow_root, g)}

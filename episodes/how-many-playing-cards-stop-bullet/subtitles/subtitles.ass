@@ -1,0 +1,39 @@
+[Script Info]
+Title: how-many-playing-cards-stop-bullet (v1)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.5,0,2,60,60,410,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.47,0:00:01.29,Default,,0,0,0,,One poker deck
+Dialogue: 0,0:00:01.29,0:00:01.84,Default,,0,0,0,,in your pocket
+Dialogue: 0,0:00:01.84,0:00:02.63,Default,,0,0,0,,won't stop a bullet.
+Dialogue: 0,0:00:02.75,0:00:03.93,Default,,0,0,0,,Despite Wild West myths,
+Dialogue: 0,0:00:03.93,0:00:04.95,Default,,0,0,0,,a 9mm shreds
+Dialogue: 0,0:00:04.95,0:00:05.65,Default,,0,0,0,,one, two,
+Dialogue: 0,0:00:05.65,0:00:06.44,Default,,0,0,0,,even five decks.
+Dialogue: 0,0:00:06.59,0:00:07.30,Default,,0,0,0,,So rewind,
+Dialogue: 0,0:00:07.30,0:00:08.13,Default,,0,0,0,,and stack seven to
+Dialogue: 0,0:00:08.13,0:00:08.70,Default,,0,0,0,,eight dense,
+Dialogue: 0,0:00:08.70,0:00:09.84,Default,,0,0,0,,plastic-coated decks tight.
+Dialogue: 0,0:00:09.97,0:00:10.41,Default,,0,0,0,,That's about
+Dialogue: 0,0:00:10.41,0:00:11.31,Default,,0,0,0,,four hundred cards
+Dialogue: 0,0:00:11.31,0:00:12.20,Default,,0,0,0,,clamped rock solid.
+Dialogue: 0,0:00:12.95,0:00:13.71,Default,,0,0,0,,Every slick card
+Dialogue: 0,0:00:13.71,0:00:14.49,Default,,0,0,0,,resists tearing
+Dialogue: 0,0:00:14.49,0:00:15.11,Default,,0,0,0,,and flattens the
+Dialogue: 0,0:00:15.11,0:00:15.87,Default,,0,0,0,,lead slug wide.
+Dialogue: 0,0:00:16.01,0:00:16.69,Default,,0,0,0,,That wider metal
+Dialogue: 0,0:00:16.69,0:00:18.03,Default,,0,0,0,,drags across more layers
+Dialogue: 0,0:00:18.43,0:00:19.48,Default,,0,0,0,,until friction kills it.
+Dialogue: 0,0:00:19.67,0:00:20.28,Default,,0,0,0,,You'll survive,
+Dialogue: 0,0:00:20.47,0:00:20.99,Default,,0,0,0,,though you're still
+Dialogue: 0,0:00:20.99,0:00:21.47,Default,,0,0,0,,stuck with a
+Dialogue: 0,0:00:21.47,0:00:22.48,Default,,0,0,0,,terrible pocket hand.

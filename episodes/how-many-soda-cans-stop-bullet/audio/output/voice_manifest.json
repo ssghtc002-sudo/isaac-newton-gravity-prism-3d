@@ -1,0 +1,485 @@
+{
+  "episode": "how-many-soda-cans-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm bullet slams into twelve sealed soda cans.",
+      "t0": 0.46,
+      "t1": 3.3287,
+      "rate": "+10%",
+      "atempo": 1.082,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.468,
+          "t1": 0.5894
+        },
+        {
+          "text": "9mm",
+          "t0": 0.5995,
+          "t1": 1.2267
+        },
+        {
+          "text": "bullet",
+          "t0": 1.2368,
+          "t1": 1.5302
+        },
+        {
+          "text": "slams",
+          "t0": 1.5403,
+          "t1": 1.9147
+        },
+        {
+          "text": "into",
+          "t0": 1.9248,
+          "t1": 2.117
+        },
+        {
+          "text": "twelve",
+          "t0": 2.1271,
+          "t1": 2.4103
+        },
+        {
+          "text": "sealed",
+          "t0": 2.4205,
+          "t1": 2.6734
+        },
+        {
+          "text": "soda",
+          "t0": 2.6835,
+          "t1": 2.9364
+        },
+        {
+          "text": "cans",
+          "t0": 2.9465,
+          "t1": 3.3107
+        }
+      ]
+    },
+    {
+      "id": "b1b_alum",
+      "text": "Thin aluminum barely slows it.",
+      "t0": 3.44,
+      "t1": 4.779,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Thin",
+          "t0": 3.448,
+          "t1": 3.6651
+        },
+        {
+          "text": "aluminum",
+          "t0": 3.6754,
+          "t1": 4.0476
+        },
+        {
+          "text": "barely",
+          "t0": 4.058,
+          "t1": 4.3268
+        },
+        {
+          "text": "slows",
+          "t0": 4.3371,
+          "t1": 4.6473
+        },
+        {
+          "text": "it",
+          "t0": 4.6576,
+          "t1": 4.761
+        }
+      ]
+    },
+    {
+      "id": "b1c_grenades",
+      "text": "Cans one through nine explode like tiny grenades.",
+      "t0": 4.9,
+      "t1": 7.1504,
+      "rate": "+9%",
+      "atempo": 1.0151,
+      "words": [
+        {
+          "text": "Cans",
+          "t0": 4.908,
+          "t1": 5.1659
+        },
+        {
+          "text": "one",
+          "t0": 5.1767,
+          "t1": 5.3916
+        },
+        {
+          "text": "through",
+          "t0": 5.4023,
+          "t1": 5.5635
+        },
+        {
+          "text": "nine",
+          "t0": 5.5742,
+          "t1": 5.7892
+        },
+        {
+          "text": "explode",
+          "t0": 5.7999,
+          "t1": 6.2083
+        },
+        {
+          "text": "like",
+          "t0": 6.219,
+          "t1": 6.3802
+        },
+        {
+          "text": "tiny",
+          "t0": 6.391,
+          "t1": 6.6489
+        },
+        {
+          "text": "grenades",
+          "t0": 6.6596,
+          "t1": 7.1324
+        }
+      ]
+    },
+    {
+      "id": "b2_rewind",
+      "text": "Rewind that. The metal isn't stopping it.",
+      "t0": 7.26,
+      "t1": 8.9386,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Rewind",
+          "t0": 7.268,
+          "t1": 7.6081
+        },
+        {
+          "text": "that",
+          "t0": 7.6178,
+          "t1": 7.783
+        },
+        {
+          "text": "The",
+          "t0": 7.864,
+          "t1": 7.9814
+        },
+        {
+          "text": "metal",
+          "t0": 7.9921,
+          "t1": 8.2695
+        },
+        {
+          "text": "isn't",
+          "t0": 8.2803,
+          "t1": 8.483
+        },
+        {
+          "text": "stopping",
+          "t0": 8.4937,
+          "t1": 8.8246
+        },
+        {
+          "text": "it",
+          "t0": 8.8353,
+          "t1": 8.9207
+        }
+      ]
+    },
+    {
+      "id": "b3_density",
+      "text": "Pressurized soda is 800 times denser than air.",
+      "t0": 9.02,
+      "t1": 11.6997,
+      "rate": "+10%",
+      "atempo": 1.0857,
+      "words": [
+        {
+          "text": "Pressurized",
+          "t0": 9.028,
+          "t1": 9.5547
+        },
+        {
+          "text": "soda",
+          "t0": 9.5648,
+          "t1": 9.9497
+        },
+        {
+          "text": "is",
+          "t0": 9.9598,
+          "t1": 10.1118
+        },
+        {
+          "text": "800",
+          "t0": 10.1827,
+          "t1": 10.6081
+        },
+        {
+          "text": "times",
+          "t0": 10.6182,
+          "t1": 10.9221
+        },
+        {
+          "text": "denser",
+          "t0": 10.9322,
+          "t1": 11.2462
+        },
+        {
+          "text": "than",
+          "t0": 11.2563,
+          "t1": 11.4488
+        },
+        {
+          "text": "air",
+          "t0": 11.4589,
+          "t1": 11.6817
+        }
+      ]
+    },
+    {
+      "id": "b4a_shockwave",
+      "text": "Liquid can't compress, so every hit blasts a shockwave outward.",
+      "t0": 11.82,
+      "t1": 14.659,
+      "rate": "+10%",
+      "atempo": 1.0462,
+      "words": [
+        {
+          "text": "Liquid",
+          "t0": 11.828,
+          "t1": 12.1222
+        },
+        {
+          "text": "can't",
+          "t0": 12.1324,
+          "t1": 12.3353
+        },
+        {
+          "text": "compress",
+          "t0": 12.3454,
+          "t1": 12.7513
+        },
+        {
+          "text": "so",
+          "t0": 12.8173,
+          "t1": 13.0882
+        },
+        {
+          "text": "every",
+          "t0": 13.0987,
+          "t1": 13.2862
+        },
+        {
+          "text": "hit",
+          "t0": 13.2966,
+          "t1": 13.4425
+        },
+        {
+          "text": "blasts",
+          "t0": 13.4529,
+          "t1": 13.776
+        },
+        {
+          "text": "a",
+          "t0": 13.7865,
+          "t1": 13.8215
+        },
+        {
+          "text": "shockwave",
+          "t0": 13.8281,
+          "t1": 14.2762
+        },
+        {
+          "text": "outward",
+          "t0": 14.2867,
+          "t1": 14.641
+        }
+      ]
+    },
+    {
+      "id": "b4b_steals",
+      "text": "Each burst steals speed from the spinning slug.",
+      "t0": 14.76,
+      "t1": 16.8462,
+      "rate": "+8%",
+      "atempo": 1.0243,
+      "words": [
+        {
+          "text": "Each",
+          "t0": 14.768,
+          "t1": 15.0296
+        },
+        {
+          "text": "burst",
+          "t0": 15.0405,
+          "t1": 15.3239
+        },
+        {
+          "text": "steals",
+          "t0": 15.3348,
+          "t1": 15.6618
+        },
+        {
+          "text": "speed",
+          "t0": 15.6728,
+          "t1": 15.9562
+        },
+        {
+          "text": "from",
+          "t0": 15.9671,
+          "t1": 16.1088
+        },
+        {
+          "text": "the",
+          "t0": 16.1197,
+          "t1": 16.1851
+        },
+        {
+          "text": "spinning",
+          "t0": 16.196,
+          "t1": 16.4685
+        },
+        {
+          "text": "slug",
+          "t0": 16.4794,
+          "t1": 16.8282
+        }
+      ]
+    },
+    {
+      "id": "b5a_can11",
+      "text": "Inside can eleven, the flattened bullet",
+      "t0": 16.94,
+      "t1": 18.5558,
+      "rate": "+9%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 16.948,
+          "t1": 17.3321
+        },
+        {
+          "text": "can",
+          "t0": 17.3428,
+          "t1": 17.4601
+        },
+        {
+          "text": "eleven",
+          "t0": 17.4708,
+          "t1": 17.8336
+        },
+        {
+          "text": "the",
+          "t0": 17.8763,
+          "t1": 17.9616
+        },
+        {
+          "text": "flattened",
+          "t0": 17.9723,
+          "t1": 18.2604
+        },
+        {
+          "text": "bullet",
+          "t0": 18.271,
+          "t1": 18.5378
+        }
+      ]
+    },
+    {
+      "id": "b5b_drops_dead",
+      "text": "drops dead.",
+      "t0": 18.99,
+      "t1": 19.5917,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "drops",
+          "t0": 18.998,
+          "t1": 19.327
+        },
+        {
+          "text": "dead",
+          "t0": 19.3372,
+          "t1": 19.5737
+        }
+      ]
+    },
+    {
+      "id": "b6a_can12",
+      "text": "Can twelve stays sealed.",
+      "t0": 19.73,
+      "t1": 20.7971,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Can",
+          "t0": 19.738,
+          "t1": 19.9133
+        },
+        {
+          "text": "twelve",
+          "t0": 19.9243,
+          "t1": 20.1435
+        },
+        {
+          "text": "stays",
+          "t0": 20.1545,
+          "t1": 20.4394
+        },
+        {
+          "text": "sealed",
+          "t0": 20.4503,
+          "t1": 20.7791
+        }
+      ]
+    },
+    {
+      "id": "b6b_drenched",
+      "text": "You're just drenched in sticky soda.",
+      "t0": 20.93,
+      "t1": 22.4771,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "You're",
+          "t0": 20.938,
+          "t1": 21.1183
+        },
+        {
+          "text": "just",
+          "t0": 21.1296,
+          "t1": 21.2873
+        },
+        {
+          "text": "drenched",
+          "t0": 21.2986,
+          "t1": 21.6704
+        },
+        {
+          "text": "in",
+          "t0": 21.6817,
+          "t1": 21.7944
+        },
+        {
+          "text": "sticky",
+          "t0": 21.8057,
+          "t1": 22.0761
+        },
+        {
+          "text": "soda",
+          "t0": 22.0873,
+          "t1": 22.4592
+        }
+      ]
+    }
+  ]
+}

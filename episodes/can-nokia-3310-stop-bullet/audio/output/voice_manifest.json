@@ -1,0 +1,455 @@
+{
+  "episode": "can-nokia-3310-stop-bullet",
+  "audio_version": "v1",
+  "voice": "en-US-BrianNeural",
+  "duration_s": 24.0,
+  "fps": 60,
+  "total_frames": 1440,
+  "lines": [
+    {
+      "id": "b1a_hook",
+      "text": "A 9mm punches clean through a Nokia 3310.",
+      "t0": 0.46,
+      "t1": 3.4426,
+      "rate": "+10%",
+      "atempo": 1.0618,
+      "words": [
+        {
+          "text": "A",
+          "t0": 0.468,
+          "t1": 0.5925
+        },
+        {
+          "text": "9mm",
+          "t0": 0.6028,
+          "t1": 1.2668
+        },
+        {
+          "text": "punches",
+          "t0": 1.2772,
+          "t1": 1.6611
+        },
+        {
+          "text": "clean",
+          "t0": 1.6714,
+          "t1": 1.993
+        },
+        {
+          "text": "through",
+          "t0": 2.0241,
+          "t1": 2.1901
+        },
+        {
+          "text": "a",
+          "t0": 2.2005,
+          "t1": 2.2355
+        },
+        {
+          "text": "Nokia 3310",
+          "t0": 2.2316,
+          "t1": 3.4247
+        }
+      ]
+    },
+    {
+      "id": "b1b_legend",
+      "text": "Despite the legend, one phone just won't stop it.",
+      "t0": 3.56,
+      "t1": 5.7448,
+      "rate": "+8%",
+      "atempo": 1.0183,
+      "words": [
+        {
+          "text": "Despite",
+          "t0": 3.568,
+          "t1": 3.9679
+        },
+        {
+          "text": "the",
+          "t0": 3.9782,
+          "t1": 4.0397
+        },
+        {
+          "text": "legend",
+          "t0": 4.05,
+          "t1": 4.3884
+        },
+        {
+          "text": "one",
+          "t0": 4.4494,
+          "t1": 4.7111
+        },
+        {
+          "text": "phone",
+          "t0": 4.7216,
+          "t1": 5.0043
+        },
+        {
+          "text": "just",
+          "t0": 5.0148,
+          "t1": 5.2033
+        },
+        {
+          "text": "won't",
+          "t0": 5.2137,
+          "t1": 5.3708
+        },
+        {
+          "text": "stop",
+          "t0": 5.3813,
+          "t1": 5.6011
+        },
+        {
+          "text": "it",
+          "t0": 5.6116,
+          "t1": 5.7268
+        }
+      ]
+    },
+    {
+      "id": "b1c_shreds",
+      "text": "It shreds the thick plastic shell and circuit board.",
+      "t0": 5.84,
+      "t1": 8.0879,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It",
+          "t0": 5.848,
+          "t1": 5.9924
+        },
+        {
+          "text": "shreds",
+          "t0": 6.0035,
+          "t1": 6.2812
+        },
+        {
+          "text": "the",
+          "t0": 6.2924,
+          "t1": 6.3812
+        },
+        {
+          "text": "thick",
+          "t0": 6.3924,
+          "t1": 6.6368
+        },
+        {
+          "text": "plastic",
+          "t0": 6.6479,
+          "t1": 7.0589
+        },
+        {
+          "text": "shell",
+          "t0": 7.07,
+          "t1": 7.3922
+        },
+        {
+          "text": "and",
+          "t0": 7.4144,
+          "t1": 7.5033
+        },
+        {
+          "text": "circuit",
+          "t0": 7.5144,
+          "t1": 7.8032
+        },
+        {
+          "text": "board",
+          "t0": 7.8144,
+          "t1": 8.0699
+        }
+      ]
+    },
+    {
+      "id": "b2_rewind_stack",
+      "text": "Now rewind, and stack four Nokias tight.",
+      "t0": 8.18,
+      "t1": 10.1906,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Now",
+          "t0": 8.188,
+          "t1": 8.3911
+        },
+        {
+          "text": "rewind",
+          "t0": 8.4017,
+          "t1": 8.7972
+        },
+        {
+          "text": "and",
+          "t0": 8.8682,
+          "t1": 9.0407
+        },
+        {
+          "text": "stack",
+          "t0": 9.0514,
+          "t1": 9.3101
+        },
+        {
+          "text": "four",
+          "t0": 9.321,
+          "t1": 9.4934
+        },
+        {
+          "text": "Nokias",
+          "t0": 9.5042,
+          "t1": 9.8815
+        },
+        {
+          "text": "tight",
+          "t0": 9.8923,
+          "t1": 10.1726
+        }
+      ]
+    },
+    {
+      "id": "b3_shells_batt",
+      "text": "Layered shells and dense batteries flatten the bullet's tip.",
+      "t0": 11.16,
+      "t1": 13.7345,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Layered",
+          "t0": 11.168,
+          "t1": 11.499
+        },
+        {
+          "text": "shells",
+          "t0": 11.51,
+          "t1": 11.863
+        },
+        {
+          "text": "and",
+          "t0": 11.8741,
+          "t1": 11.9844
+        },
+        {
+          "text": "dense",
+          "t0": 11.9954,
+          "t1": 12.2381
+        },
+        {
+          "text": "batteries",
+          "t0": 12.2492,
+          "t1": 12.7125
+        },
+        {
+          "text": "flatten",
+          "t0": 12.7236,
+          "t1": 13.0214
+        },
+        {
+          "text": "the",
+          "t0": 13.0324,
+          "t1": 13.1207
+        },
+        {
+          "text": "bullet's",
+          "t0": 13.1317,
+          "t1": 13.4958
+        },
+        {
+          "text": "tip",
+          "t0": 13.5069,
+          "t1": 13.7165
+        }
+      ]
+    },
+    {
+      "id": "b4_steel_frames",
+      "text": "Steel frames spread that wider punch, killing its speed.",
+      "t0": 13.88,
+      "t1": 16.3131,
+      "rate": "+8%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Steel",
+          "t0": 13.888,
+          "t1": 14.2426
+        },
+        {
+          "text": "frames",
+          "t0": 14.2537,
+          "t1": 14.5307
+        },
+        {
+          "text": "spread",
+          "t0": 14.5418,
+          "t1": 14.7967
+        },
+        {
+          "text": "that",
+          "t0": 14.8077,
+          "t1": 14.9186
+        },
+        {
+          "text": "wider",
+          "t0": 14.9296,
+          "t1": 15.1956
+        },
+        {
+          "text": "punch",
+          "t0": 15.2067,
+          "t1": 15.5059
+        },
+        {
+          "text": "killing",
+          "t0": 15.5668,
+          "t1": 15.8746
+        },
+        {
+          "text": "its",
+          "t0": 15.8848,
+          "t1": 15.9874
+        },
+        {
+          "text": "speed",
+          "t0": 15.9977,
+          "t1": 16.2952
+        }
+      ]
+    },
+    {
+      "id": "b5a_phone3",
+      "text": "Inside phone three, the mangled bullet",
+      "t0": 16.52,
+      "t1": 18.1558,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "Inside",
+          "t0": 16.528,
+          "t1": 16.9089
+        },
+        {
+          "text": "phone",
+          "t0": 16.9197,
+          "t1": 17.1482
+        },
+        {
+          "text": "three",
+          "t0": 17.1591,
+          "t1": 17.4094
+        },
+        {
+          "text": "the",
+          "t0": 17.4653,
+          "t1": 17.5757
+        },
+        {
+          "text": "mangled",
+          "t0": 17.5858,
+          "t1": 17.897
+        },
+        {
+          "text": "bullet",
+          "t0": 17.907,
+          "t1": 18.1379
+        }
+      ]
+    },
+    {
+      "id": "b5b_stops_dead",
+      "text": "stops dead.",
+      "t0": 18.62,
+      "t1": 19.3043,
+      "rate": "+2%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "stops",
+          "t0": 18.628,
+          "t1": 19.0315
+        },
+        {
+          "text": "dead",
+          "t0": 19.0421,
+          "t1": 19.2863
+        }
+      ]
+    },
+    {
+      "id": "b6a_phone4",
+      "text": "And phone four?",
+      "t0": 19.46,
+      "t1": 20.1197,
+      "rate": "+4%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "And",
+          "t0": 19.468,
+          "t1": 19.6289
+        },
+        {
+          "text": "phone",
+          "t0": 19.639,
+          "t1": 19.8402
+        },
+        {
+          "text": "four",
+          "t0": 19.8503,
+          "t1": 20.1018
+        }
+      ]
+    },
+    {
+      "id": "b6b_boots_up",
+      "text": "It's untouched and boots up with full battery.",
+      "t0": 20.3,
+      "t1": 22.3221,
+      "rate": "+6%",
+      "atempo": 1.0,
+      "words": [
+        {
+          "text": "It's",
+          "t0": 20.308,
+          "t1": 20.4986
+        },
+        {
+          "text": "untouched",
+          "t0": 20.5098,
+          "t1": 21.0145
+        },
+        {
+          "text": "and",
+          "t0": 21.0481,
+          "t1": 21.1603
+        },
+        {
+          "text": "boots",
+          "t0": 21.1715,
+          "t1": 21.4182
+        },
+        {
+          "text": "up",
+          "t0": 21.4294,
+          "t1": 21.5416
+        },
+        {
+          "text": "with",
+          "t0": 21.5528,
+          "t1": 21.6649
+        },
+        {
+          "text": "full",
+          "t0": 21.6761,
+          "t1": 21.8667
+        },
+        {
+          "text": "battery",
+          "t0": 21.878,
+          "t1": 22.3041
+        }
+      ]
+    }
+  ]
+}

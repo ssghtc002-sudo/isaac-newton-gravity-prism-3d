@@ -1,4 +1,4 @@
-"""gen_subtitles.py — S3-12 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (<= 340 lines)."""
+"""gen_subtitles.py — S3-12 V2 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (<= 340 lines)."""
 from __future__ import annotations
 
 import json
@@ -19,48 +19,50 @@ SUB_DIR = EP_ROOT / "subtitles"
 ASS_PATH = SUB_DIR / "subtitles.ass"
 SRT_PATH = SUB_DIR / "subtitles.srt"
 
-# Zero-dangling 1-4 word Natural Sentence Case cards locked to exact S3-12 script beats
+# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact V2 78-word script
 _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
-    "b1_movies_hook": (
-        (3, "Movies act like"),
-        (4, "pillows soften a gunshot—"),
+    "b1_hook": (
+        (3, "If someone shoots"),
+        (4, "at you in bed,"),
+        (2, "one pillow"),
+        (3, "won't save you."),
     ),
-    "b2_fortyfive_blast": (
-        (3, "but one forty-five"),
-        (4, "blasts through the fluff,"),
+    "b2_air_thru": (
+        (3, "It's mostly air."),
+        (3, "The bullet goes"),
+        (3, "straight through it,"),
         (4, "and straight through you."),
     ),
-    "b3_eight_pillows": (
-        (3, "To actually survive,"),
-        (4, "press eight pillows tight,"),
-        (3, "with zero gaps."),
+    "b3a_survive": (
+        (4, "So if you want"),
+        (4, "to save your life,"),
     ),
-    "b4_ninety_air": (
-        (2, "One is"),
-        (3, "ninety percent air."),
+    "b3b_press_seven": (
+        (3, "press seven pillows"),
+        (4, "together, with zero gaps."),
     ),
-    "b5_cotton_snowball": (
-        (2, "Stacked together,"),
-        (3, "sixteen cotton layers"),
-        (4, "snag the spinning bullet—"),
-        (2, "snowballing fibers"),
-        (3, "around its nose,"),
-        (3, "choking its speed…"),
+    "b4_xray_cotton": (
+        (2, "Every layer"),
+        (3, "tears off cotton"),
+        (2, "that snowballs"),
+        (4, "around the bullet's tip,"),
+        (3, "killing its speed…"),
     ),
-    "b6_pillow_eight_cold": (
-        (3, "until pillow eight"),
-        (3, "stops it cold."),
+    "b5a_stretch": (
+        (3, "until pillow seven"),
+        (3, "stretches an inch"),
+        (3, "from your face —"),
     ),
-    "b7_stare_dent": (
-        (2, "You stare"),
-        (3, "at the dent"),
-        (2, "an inch"),
-        (3, "from your nose…"),
+    "b5b_traps": (
+        (3, "and traps it."),
     ),
-    "b8_check_clock": (
-        (3, "check the clock…"),
+    "b6a_alive": (
+        (2, "Still alive,"),
     ),
-    "b9_back_to_sleep": (
+    "b6b_clock": (
+        (4, "you check the clock…"),
+    ),
+    "b6c_sleep": (
         (2, "and go"),
         (4, "right back to sleep."),
     ),
@@ -128,13 +130,13 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 21.45))  # End cleanly <= 21.45s (1.05s silent sleep finale!)
-    sil0 = float(V.EV.get("bgm_silence_start", 864)) / float(V.FPS)  # 14.40s
-    sil1 = float(V.EV.get("bgm_resume", 882)) / float(V.FPS)         # 14.70s
+    max_end = float(spec.get("max_end_s", 22.72))  # End cleanly >=1.28s before 24.00s sleep finale!
+    sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)  # 18.10s
+    sil1 = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
     for i, c in enumerate(cards):
         c["t0"] = max(0.46, min(max_end - 0.06, c["t0"]))
         c["t1"] = max(c["t0"] + 0.06, min(max_end, c["t1"]))
-        # Keep 14.40..14.70s climax silence completely subtitle-free!
+        # Keep 300ms climax silence completely subtitle-free!
         if c["t0"] < sil0 and c["t1"] > sil0 - 0.02:
             c["t1"] = max(c["t0"] + 0.06, sil0 - 0.02)
         if sil0 <= c["t0"] < sil1:
@@ -169,7 +171,7 @@ def generate_subtitles() -> int:
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
     last_end = cards[-1]["t1"] if cards else 0.0
     y_px = V.RES_Y - int(spec["margin_v"])
-    print(f"[SubSyncP12] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
+    print(f"[SubSyncP12-V2] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
     return len(cards)
 
 

@@ -1,0 +1,38 @@
+[Script Info]
+Title: how-many-soda-cans-stop-bullet (v1)
+ScriptType: v4.00+
+PlayResX: 1080
+PlayResY: 1920
+ScaledBorderAndShadow: yes
+WrapStyle: 2
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,3.5,0,2,60,60,410,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:00.47,0:00:01.54,Default,,0,0,0,,A 9mm bullet
+Dialogue: 0,0:00:01.54,0:00:02.42,Default,,0,0,0,,slams into twelve
+Dialogue: 0,0:00:02.42,0:00:03.31,Default,,0,0,0,,sealed soda cans.
+Dialogue: 0,0:00:03.45,0:00:04.06,Default,,0,0,0,,Thin aluminum
+Dialogue: 0,0:00:04.06,0:00:04.76,Default,,0,0,0,,barely slows it.
+Dialogue: 0,0:00:04.91,0:00:05.80,Default,,0,0,0,,Cans one through nine
+Dialogue: 0,0:00:05.80,0:00:07.13,Default,,0,0,0,,explode like tiny grenades.
+Dialogue: 0,0:00:07.27,0:00:07.78,Default,,0,0,0,,Rewind that.
+Dialogue: 0,0:00:07.86,0:00:08.28,Default,,0,0,0,,The metal
+Dialogue: 0,0:00:08.28,0:00:08.92,Default,,0,0,0,,isn't stopping it.
+Dialogue: 0,0:00:09.03,0:00:09.96,Default,,0,0,0,,Pressurized soda
+Dialogue: 0,0:00:09.96,0:00:10.93,Default,,0,0,0,,is 800 times
+Dialogue: 0,0:00:10.93,0:00:11.68,Default,,0,0,0,,denser than air.
+Dialogue: 0,0:00:11.83,0:00:12.82,Default,,0,0,0,,Liquid can't compress,
+Dialogue: 0,0:00:12.82,0:00:13.45,Default,,0,0,0,,so every hit
+Dialogue: 0,0:00:13.45,0:00:14.64,Default,,0,0,0,,blasts a shockwave outward.
+Dialogue: 0,0:00:14.77,0:00:15.97,Default,,0,0,0,,Each burst steals speed
+Dialogue: 0,0:00:15.97,0:00:16.83,Default,,0,0,0,,from the spinning slug.
+Dialogue: 0,0:00:16.95,0:00:17.88,Default,,0,0,0,,Inside can eleven,
+Dialogue: 0,0:00:17.88,0:00:18.54,Default,,0,0,0,,the flattened bullet
+Dialogue: 0,0:00:19.00,0:00:19.57,Default,,0,0,0,,drops dead.
+Dialogue: 0,0:00:19.74,0:00:20.78,Default,,0,0,0,,Can twelve stays sealed.
+Dialogue: 0,0:00:20.94,0:00:21.68,Default,,0,0,0,,You're just drenched
+Dialogue: 0,0:00:21.68,0:00:22.46,Default,,0,0,0,,in sticky soda.
