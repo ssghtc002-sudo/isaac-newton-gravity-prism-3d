@@ -83,7 +83,7 @@ BEATS: dict[str, tuple[int, int]] = {
     "6C_DEADPAN_PAYOFF": (1369, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (76, 174, 396, 558, 702, 768, 912, 1044, 1188, 1284, 1368)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (76, 174, 396, 558, 648, 702, 768, 912, 1044, 1188, 1284, 1368)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
@@ -248,12 +248,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     if ff <= 174.0:  # 1B: Front-3/4 hero gripping bowling ball shield on neon maple lane
         return _lin_cam((ff - 77.0) / 97.0, (1.18, -0.45, 1.46), (1.12, -0.36, 1.45), (0.0, 0.90, 1.34), (0.0, 0.92, 1.35), 35.0, 37.0, 5.6, 5.6, HERO_EYES_WORLD)
     if ff <= 396.0:  # 1C: Curved coverstock macro as 9mm cracks outer shell (f234)
-        return _lin_cam((ff - 175.0) / 221.0, (0.64, 0.14, 1.30), (0.54, 0.24, 1.28), (0.0, 0.72, 1.24), (0.0, 0.73, 1.24), 48.0, 52.0, 8.0, 8.0, (0.0, Y_BALL_FRONT, Z_LINE))
+        return _lin_cam((ff - 175.0) / 221.0, (0.78, 0.04, 1.30), (0.70, 0.14, 1.29), (0.0, 0.76, 1.24), (0.0, 0.77, 1.24), 36.0, 39.0, 8.0, 8.0, (0.0, Y_BALL_FRONT, Z_LINE))
     if ff <= 558.0:  # 2: In-place circular X-ray on +X side -> dense resin core stops 9mm dead (f516)
-        return _lin_cam((ff - 397.0) / 161.0, (0.76, 0.73, 1.225), (0.70, 0.74, 1.225), (0.0, 0.735, 1.225), (0.0, 0.740, 1.225), 68.0, 74.0, 16.0, 18.0, (0.0, Y_9MM_STOP, Z_LINE))
-    if ff <= 702.0:  # 3: Swap Glock for 5.56mm M4 rifle -> hero dread reaction
+        return _lin_cam((ff - 397.0) / 161.0, (1.00, Y_BALL_CENTER, Z_LINE), (0.93, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), 58.0, 62.0, 16.0, 18.0, (0.0, Y_9MM_STOP, Z_LINE))
+    if ff <= 702.0:  # 3: Swap Glock for 5.56mm M4 rifle (f559..648) -> hard cut f648 -> hero dread reaction (f649..702)
         if ff <= 648.0:
-            return _lin_cam((ff - 559.0) / 89.0, (1.36, -1.96, 1.32), (1.24, -1.84, 1.30), (0.0, -1.66, 1.23), (0.0, -1.62, 1.23), 36.0, 40.0, 8.0, 8.0, RIFLE_ROOT_POS)
+            return _lin_cam((ff - 559.0) / 89.0, (2.14, -2.06, 1.33), (2.02, -1.94, 1.31), (0.0, -1.71, 1.22), (0.0, -1.70, 1.22), 36.0, 38.5, 0.70, 0.70, RIFLE_ROOT_POS)
         return _lin_cam((ff - 649.0) / 53.0, (0.64, 0.14, 1.60), (0.58, 0.22, 1.59), (0.0, 1.06, 1.50), (0.0, 1.06, 1.51), 46.0, 50.0, 4.0, 4.0, HERO_EYES_WORLD)
     if ff <= 768.0:  # 4A: 5.56mm rifle blast (f714) -> lock onto Mach Bullet-Cam (f730)
         lock_loc: Vec3 = (0.175, by - 0.195, Z_LINE + 0.042)
@@ -268,19 +268,19 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         loc, tgt = (0.175, by - 0.195, Z_LINE + 0.042), (-0.008, by + 0.020, Z_LINE - 0.006)
         return (loc, tgt, 52.0, 14.0, math.dist(loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 1044.0:  # 5A: Macro in-place X-ray watching brittle resin core fracture (f942..1044)
-        return _lin_cam((ff - 913.0) / 131.0, (0.78, 0.77, 1.23), (0.72, 0.78, 1.23), (0.0, 0.78, 1.23), (0.0, 0.78, 1.23), 64.0, 70.0, 16.0, 18.0, BALL_CENTER_WORLD)
+        return _lin_cam((ff - 913.0) / 131.0, (0.98, Y_BALL_CENTER, Z_LINE), (0.91, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), 60.0, 64.0, 16.0, 18.0, BALL_CENTER_WORLD)
     if ff <= 1188.0:  # 5B: Money-Shot ball explodes clean in half (f1056) & chunks blast down lane!
         u = (ff - 1045.0) / 143.0
         sh = math.exp(-(ff - 1056.0) * 0.26) * math.sin((ff - 1056.0) * 2.2) if 1056.0 <= ff <= 1086.0 else 0.0
-        loc = (_lerp(1.26, 1.36, u) + 0.012 * sh, _lerp(-0.32, -0.16, u), _lerp(1.44, 1.46, u) + 0.014 * sh)
-        tgt = (0.0, _lerp(0.88, 1.25, u), _lerp(1.32, 1.18, u))
-        return (loc, tgt, _lerp(34.0, 31.0, u), 6.3, math.dist(loc, BALL_CENTER_WORLD), 1.5 * sh)
+        loc = (_lerp(1.42, 1.62, u) + 0.012 * sh, _lerp(-0.52, -0.34, u), _lerp(1.45, 1.48, u) + 0.014 * sh)
+        tgt = (0.0, _lerp(0.92, 1.24, u), _lerp(1.32, 1.22, u))
+        return (loc, tgt, _lerp(30.0, 25.0, u), 6.3, math.dist(loc, BALL_CENTER_WORLD), 1.5 * sh)
     if ff <= 1284.0:  # 6A: Low dynamic chase cam tracking both spinning halves diverging down oiled lane
         yh = ball_half_pos_at(1, ff)[1]
-        loc, tgt = (0.0, yh - 1.95, 0.58), (0.0, yh + 1.40, 0.24)
-        return (loc, tgt, _lerp(28.0, 32.0, (ff - 1189.0) / 95.0), 8.0, math.dist(loc, (0.0, yh, BALL_RAD)), 0.0)
+        loc, tgt = (0.0, yh - 2.38, 0.62), (0.0, yh + 1.40, 0.32)
+        return (loc, tgt, _lerp(26.0, 29.0, (ff - 1189.0) / 95.0), 8.0, math.dist(loc, (0.0, yh, BALL_RAD)), 0.0)
     if ff <= 1368.0:  # 6B: Pin-deck hero angle — Left half nails 7-pin & Right half nails 10-pin (f1314)!
-        return _lin_cam((ff - 1285.0) / 83.0, (0.0, 5.65, 0.72), (0.0, 5.95, 0.68), (0.0, Y_PIN_DECK, 0.26), (0.0, Y_PIN_DECK, 0.28), 30.0, 34.0, 8.0, 8.0, (0.0, Y_PIN_DECK, 0.20))
+        return _lin_cam((ff - 1285.0) / 83.0, (0.0, 5.10, 0.74), (0.0, 5.35, 0.70), (0.0, Y_PIN_DECK, 0.26), (0.0, Y_PIN_DECK, 0.28), 26.0, 29.0, 8.0, 8.0, (0.0, Y_PIN_DECK, 0.20))
     # 6C: Deadpan hero smirk/nod during final 1.20s silent visual hold
     return _lin_cam((ff - 1369.0) / 71.0, (0.58, 0.16, 1.62), (0.54, 0.24, 1.61), (0.0, 1.06, 1.50), (0.0, 1.06, 1.51), 46.0, 50.0, 4.0, 3.5, HERO_EYES_WORLD)
 
@@ -316,13 +316,15 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-0.045, Y_RIFLE_REAR, 1.100), (0.045, Y_MUZZLE_RIFLE + 0.02, 1.320))
     if ff <= 702.0:
         return ((-0.105, 1.020, 1.400), (0.105, 1.240, HERO_CROWN_Z))
+    if ff < float(EV["rifle_fire"]):
+        return ((-0.035, Y_MUZZLE_RIFLE - 0.20, Z_LINE - 0.08), (0.035, Y_MUZZLE_RIFLE + 0.02, Z_LINE + 0.08))
     if ff <= 912.0:
         return ((-BULLET556_RAD, by - BULLET556_LEN, Z_LINE - BULLET556_RAD), (BULLET556_RAD, by, Z_LINE + BULLET556_RAD))
     if ff <= 1044.0:
         return ((-0.025, Y_BALL_CENTER - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.025, Y_BALL_CENTER + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1188.0:
         lh, rh = ball_half_pos_at(-1, ff), ball_half_pos_at(1, ff)
-        return ((min(lh[0], -0.18), Y_BALL_FRONT, min(lh[2], 0.90)), (max(rh[0], 0.18), max(rh[1], 1.22), HERO_CROWN_Z))
+        return ((min(lh[0], -0.18), Y_BALL_FRONT, max(min(lh[2], 1.05), 0.82)), (max(rh[0], 0.18), min(max(rh[1], 1.22), 1.95), HERO_CROWN_Z))
     if ff <= 1284.0:
         lh, rh = ball_half_pos_at(-1, ff), ball_half_pos_at(1, ff)
         return ((lh[0] - BALL_RAD, lh[1] - BALL_RAD, 0.0), (rh[0] + BALL_RAD, rh[1] + BALL_RAD, BALL_RAD * 2.0))

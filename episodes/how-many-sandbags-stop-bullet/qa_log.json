@@ -1,0 +1,46 @@
+{
+  "episode": "S3-17",
+  "slug": "how-many-sandbags-stop-bullet",
+  "status": "APPROVED (QA6)",
+  "verdict": "APPROVED — 0 x P0, 0 x P1 across all 16 key frames + 3 subtitle burn-ins (19/19 LOCKED PASS)",
+  "gates": {
+    "audit_animation_scene": "9 PASS | 0 WARN | 0 FAIL (all <= 350L)",
+    "verify_framing": "102/102 PASS (100%)"
+  },
+  "locked_pass": [
+    "frame_0002",
+    "frame_0096",
+    "frame_0172",
+    "frame_0356",
+    "frame_0448",
+    "frame_0526",
+    "frame_0632",
+    "frame_0660",
+    "frame_0828",
+    "frame_0950",
+    "frame_1006",
+    "frame_1106",
+    "frame_1140",
+    "frame_1204",
+    "frame_1320",
+    "frame_1410",
+    "sub_frame_0090",
+    "sub_frame_0660",
+    "sub_frame_1140"
+  ],
+  "rounds": [
+    {
+      "round": "QA5",
+      "p0": [],
+      "p1": ["1006 F5: outdoor sky hair specular halo", "1106 M4: tear rim self-shadow"],
+      "newly_locked_pass": ["frame_0356", "frame_1140", "frame_1204", "frame_1320", "frame_1410"]
+    },
+    {
+      "round": "QA6",
+      "p0": [],
+      "p1": [],
+      "newly_locked_pass": ["frame_1006", "frame_1106"],
+      "verdict": "APPROVED"
+    }
+  ]
+}

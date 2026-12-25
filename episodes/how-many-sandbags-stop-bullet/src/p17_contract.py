@@ -214,6 +214,18 @@ def bullet_visible_at(f: float) -> bool:
     return any(float(EV[k]) <= ff <= float(EV[k]) + 14.0 for k in ("burst_shot_1", "burst_shot_2", "burst_shot_3"))
 
 
+def hero_eyes_world_at(f: float) -> Vec3:
+    """Live world-space hero eye midpoint `(x, y, z)` for razor-sharp Beat 6B/7A/7B DoF focus lock."""
+    ff = float(f)
+    if ff < 1120.0:
+        return HERO_EYES_WORLD
+    if ff < 1177.0:
+        return _lv((0.002, 1.020, 1.457), (0.006, 1.000, 1.445), clamp01((ff - 1120.0) / 57.0))
+    if ff <= 1296.0:
+        return _lv((0.006, 1.000, 1.445), (-0.025, 0.986, 1.439), clamp01((ff - 1177.0) / 119.0))
+    return _lv((-0.032, 0.985, 1.438), (-0.060, 0.980, 1.424), clamp01((ff - 1297.0) / 143.0))
+
+
 def _lin_cam(
     u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float,
     fs0: float, fs1: float, foc: Vec3 | None = None, roll: float = 0.0,
@@ -233,20 +245,21 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         loc = (_lerp(0.98, 0.92, u), _lerp(-1.76, -1.70, u) - 0.004 * k, _lerp(1.14, 1.15, u) + 0.005 * k)
         tgt = (0.0, _lerp(-1.43, -1.42, u), _lerp(1.115, 1.120, u) + 0.002 * k)
         return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.425, 1.135)), 0.0)
-    if ff <= 216.0:  # 1B: Front-3/4 wide bench framing brick pier (-0.58) & sandbag (0.0) + crouching hero
-        return _lin_cam((ff - 73.0) / 143.0, (1.18, -1.08, 1.44), (1.06, -0.96, 1.42), (-0.24, 0.56, 1.14), (-0.18, 0.58, 1.15), 34.0, 36.0, 8.0, 8.0, (0.0, 0.52, 1.15))
+    if ff <= 216.0:  # 1B: Front-3/4 wide bench framing brick pier (-0.58) & sandbag (0.0) + crouching hero (f/1.10 shallow bokeh)
+        return _lin_cam((ff - 73.0) / 143.0, (0.98, -1.52, 1.46), (0.88, -1.38, 1.44), (-0.28, 0.72, 1.04), (-0.26, 0.72, 1.05), 29.5, 31.5, 1.10, 1.10, HERO_EYES_WORLD)
     if ff <= 378.0:  # 1C: Tight front-3/4 macro on rigid red brick pier chipping apart under gunfire
-        return _lin_cam((ff - 217.0) / 161.0, (0.42, -0.64, 1.24), (0.36, -0.54, 1.22), (X_BRICK, Y_BRICK_FRONT + 0.06, 1.12), (X_BRICK, Y_BRICK_FRONT + 0.08, 1.13), 50.0, 56.0, 8.0, 9.0, BRICK_HIT_POS)
-    if ff <= 540.0:  # 2: Shot 2 -> 40deg 3/4 Bullet-Cam clearing Y_BAG_FRONT cleanly (cuts at f540)
+        return _lin_cam((ff - 217.0) / 161.0, (0.48, -0.92, 1.22), (0.42, -0.82, 1.20), (X_BRICK, Y_BRICK_FRONT + 0.08, 1.00), (X_BRICK, Y_BRICK_FRONT + 0.08, 1.01), 48.0, 52.0, 8.0, 9.0, BRICK_HIT_POS)
+    if ff <= 540.0:  # 2: Shot 2 -> 40deg 3/4 Bullet-Cam clearing Y_BAG_FRONT cleanly (>=0.22m, cuts at f540)
         y_cb = min(by, Y_BAG_FRONT - 0.02)
-        lock_loc: Vec3 = (0.168, y_cb - 0.195, Z_LINE + 0.042)
-        lock_tgt: Vec3 = (-0.010, y_cb + 0.020, Z_LINE - 0.006)
+        lock_loc: Vec3 = (0.172, y_cb - 0.205, Z_LINE + 0.042)
+        lock_tgt: Vec3 = (-0.010, y_cb + 0.028, Z_LINE - 0.006)
+        y_foc = Y_MUZZLE if ff < float(EV["shot2_fire"]) else by
         if ff < float(EV["bullet_cam_2"]):
             w = smoothstep(float(EV["shot2_fire"]), float(EV["bullet_cam_2"]), ff)
             u0 = clamp01((ff - 379.0) / 5.0)
-            loc = _lv((_lerp(0.68, 0.66, u0), _lerp(-1.82, -1.80, u0), Z_LINE + 0.02), lock_loc, w)
+            loc = _lv((_lerp(0.70, 0.68, u0), _lerp(-1.82, -1.80, u0), Z_LINE + 0.02), lock_loc, w)
             tgt = _lv((0.0, _lerp(-1.43, -1.41, u0), Z_LINE - 0.02), lock_tgt, w)
-            return (loc, tgt, _lerp(42.0, 52.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
+            return (loc, tgt, _lerp(42.0, 52.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, y_foc, Z_LINE)), 0.0)
         return (lock_loc, lock_tgt, 52.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 726.0:  # 3: Centered 112..118mm optical X-ray cutaway on +X side showing quartz jamming chains
         u = (ff - 541.0) / 185.0
@@ -255,19 +268,21 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, 22.0, d_x, 0.0)
     if ff <= 864.0:  # 4: Wider X-ray showing radial sideways force dispersion & 4.9in dead stop
         u = (ff - 727.0) / 137.0
-        d_x, lens_mm = _lerp(0.68, 0.78, u), _lerp(118.0, 92.0, u)
-        return ((d_x, _lerp(by, Y_BULLET_STOP, u), Z_LINE - 0.008), (0.0, Y_BULLET_STOP, Z_LINE - 0.008), lens_mm, 22.0, d_x, 0.0)
-    if ff <= 1038.0:  # 5: Pivot + 300ms silence + 3-round burst hammering the exact same burlap hole
+        d_x, lens_mm, y_xr = _lerp(0.70, 0.78, u), _lerp(114.0, 92.0, u), _lerp(by, Y_BULLET_STOP, u)
+        return ((d_x, y_xr, Z_LINE - 0.008), (0.0, y_xr, Z_LINE - 0.008), lens_mm, 22.0, d_x, 0.0)
+    if ff <= 1038.0:  # 5: Pivot + 300ms silence + 3-round burst (wider 38..41mm, full hero torso/arms inside |NDC X|<=0.84, f/2.2)
         u = (ff - 865.0) / 173.0
         shake = sum(math.exp(-(ff - float(EV[k])) * 0.45) * math.sin((ff - float(EV[k])) * 2.8) * 0.008 for k in ("burst_shot_1", "burst_shot_2", "burst_shot_3") if 0.0 <= ff - float(EV[k]) <= 10.0)
-        loc = (_lerp(0.76, 0.64, u), _lerp(-0.46, -0.34, u), _lerp(1.24, 1.21, u) + shake)
-        return (loc, (0.0, Y_BAG_FRONT + 0.03, Z_LINE - 0.01), _lerp(46.0, 52.0, u), 9.0, math.dist(loc, BAG_HOLE_POS), 0.0)
-    if ff <= 1176.0:  # 6: Macro sand waterfall draining out widened burlap hole as bag collapses flat
-        return _lin_cam((ff - 1039.0) / 137.0, (0.68, -0.38, 1.18), (0.76, -0.44, 1.14), (0.0, Y_BAG_FRONT + 0.04, 1.04), (0.0, Y_BAG_FRONT + 0.06, 0.99), 46.0, 42.0, 8.0, 8.0, (0.0, Y_BAG_FRONT, 1.06))
-    if ff <= 1296.0:  # 7A: Front-3/4 reveal of hero crouched behind flat empty burlap sack
-        return _lin_cam((ff - 1177.0) / 119.0, (0.72, -0.42, 1.44), (0.64, -0.32, 1.42), (0.0, 0.88, 1.24), (0.0, 0.92, 1.26), 38.0, 42.0, 5.6, 5.6, HERO_EYES_WORLD)
-    # 7B: Pull slightly wider/higher showing hero deadpan-glancing at chipped brick pier beside empty sack
-    return _lin_cam((ff - 1297.0) / 143.0, (0.86, -0.62, 1.48), (0.94, -0.74, 1.50), (-0.16, 0.80, 1.23), (-0.22, 0.78, 1.24), 36.0, 34.0, 6.3, 6.3, HERO_EYES_WORLD)
+        loc = (_lerp(0.48, 0.40, u), _lerp(-1.68, -1.56, u), _lerp(1.38, 1.36, u) + shake)
+        return (loc, (0.02, 0.72, 1.06), _lerp(38.0, 41.0, u), 2.2, math.dist(loc, BAG_HOLE_POS), 0.0)
+    if ff <= 1176.0:  # 6: Macro sand pour (f1039..1124 bag focus) -> smooth rack onto hero eyes by f1138 (tack-sharp f1140!)
+        u = (ff - 1039.0) / 137.0
+        foc_pt = _lv((0.0, Y_BAG_FRONT, _lerp(Z_LINE, 0.96, u)), hero_eyes_world_at(ff), smoothstep(1124.0, 1138.0, ff))
+        return _lin_cam(u, (0.30, -1.36, 1.16), (0.26, -1.20, 1.08), (-0.01, 0.40, 1.018), (-0.01, 0.32, 0.944), 54.0, 50.0, 2.2, 2.2, foc_pt)
+    if ff <= 1296.0:  # 7A: Front-3/4 reveal of hero behind empty sack (f/0.68->0.65 creamy berm bokeh, live eye focus)
+        return _lin_cam((ff - 1177.0) / 119.0, (1.02, -1.16, 1.42), (0.94, -1.04, 1.40), (0.0, 0.76, 1.02), (0.0, 0.78, 1.04), 34.0, 37.0, 0.68, 0.65, hero_eyes_world_at(ff))
+    # 7B: Pull wider/higher showing hero deadpan-glancing at chipped brick pier (f/0.65 creamy berm bokeh, live eye focus)
+    return _lin_cam((ff - 1297.0) / 143.0, (1.04, -1.46, 1.46), (1.14, -1.60, 1.48), (-0.26, 0.74, 1.04), (-0.28, 0.74, 1.04), 31.0, 29.5, 0.65, 0.65, hero_eyes_world_at(ff))
 
 
 camera_pose = camera_pose_tuple
@@ -298,7 +313,8 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((X_BRICK - BRICK_HALF_X, Y_BRICK_FRONT, Z_BRICK_BASE), (X_BRICK + BRICK_HALF_X, Y_BRICK_BACK, Z_BRICK_TOP))
     if ff <= 540.0:
         if ff <= float(EV["shot2_fire"]) + 4.0:
-            return ((-0.015, Y_GUN_REAR, 1.030), (0.015, max(Y_MUZZLE, by), 1.170))
+            y_hi = max(Y_MUZZLE, by) if ff >= float(EV["shot2_fire"]) else Y_MUZZLE + 0.015
+            return ((-0.015, Y_GUN_REAR, 1.030), (0.015, y_hi, 1.170))
         return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
     if ff <= 864.0:
         return ((-0.015, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.015, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))

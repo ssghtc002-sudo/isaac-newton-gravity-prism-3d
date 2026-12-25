@@ -1,0 +1,49 @@
+{
+  "episode": "S3-15",
+  "slug": "can-bowling-ball-stop-bullet",
+  "status": "APPROVED (QA6)",
+  "verdict": "APPROVED — 0 x P0, 0 x P1 across all 18 key frames + 3 subtitle burn-ins (21/21 LOCKED PASS)",
+  "gates": {
+    "audit_animation_scene": "9 PASS | 0 WARN | 0 FAIL (all <= 349L)",
+    "verify_framing": "109/109 PASS (100%)",
+    "build_time_s": 7.7
+  },
+  "locked_pass": [
+    "frame_0002",
+    "frame_0030",
+    "frame_0110",
+    "frame_0260",
+    "frame_0470",
+    "frame_0516",
+    "frame_0600",
+    "frame_0668",
+    "frame_0716",
+    "frame_0820",
+    "frame_0906",
+    "frame_0996",
+    "frame_1042",
+    "frame_1068",
+    "frame_1220",
+    "frame_1290",
+    "frame_1314",
+    "frame_1410",
+    "sub_frame_0090",
+    "sub_frame_0600",
+    "sub_frame_1290"
+  ],
+  "rounds": [
+    {
+      "round": "QA5",
+      "p0": ["0600 L1: M4 broadside crushed black after WeaponKey gated off"],
+      "p1": ["1410 F7/F8: forearm sleeve cuff smooth & viewer-left collar cavern shadow"],
+      "newly_locked_pass": ["frame_0716"]
+    },
+    {
+      "round": "QA6",
+      "p0": [],
+      "p1": [],
+      "newly_locked_pass": ["frame_0600", "frame_1410"],
+      "verdict": "APPROVED"
+    }
+  ]
+}
