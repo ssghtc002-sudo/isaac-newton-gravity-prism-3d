@@ -135,15 +135,15 @@ def stack_visible_at(f: float) -> bool:
 
 
 def bullet_flatten_scale_at(f: float) -> tuple[float, float, float]:
-    """9mm progressive pancake deformation `(sx, sy_len, sz)` across CNC aluminum Shells #1->#3."""
+    """9mm dramatic pancake deformation `(sx, sy_len, sz)` across CNC aluminum Shells #1->#3."""
     ff = float(f)
     if ff < float(EV["stack_entry"]):
         return (1.0, 1.0, 1.0)
     w1 = smoothstep(float(EV["stack_entry"]), float(EV["shell2_hit"]), ff)
     w2 = smoothstep(float(EV["shell2_hit"]), float(EV["shell3_hit"]), ff)
     w3 = smoothstep(float(EV["shell3_hit"]), float(EV["bullet_stop"]), ff)
-    rad_scale = 1.0 + 0.36 * w1 + 0.40 * w2 + 0.18 * w3   # 9.0mm -> 17.5mm flattened diameter
-    len_scale = 1.0 - 0.22 * w1 - 0.24 * w2 - 0.14 * w3   # 15.5mm -> 6.2mm compressed pancake length
+    rad_scale = 1.0 + 0.55 * w1 + 0.58 * w2 + 0.25 * w3   # 9.0mm -> 21.4mm dramatic pancake mushroom
+    len_scale = 1.0 - 0.24 * w1 - 0.24 * w2 - 0.14 * w3   # 15.5mm -> 5.9mm compressed flat slug
     return (rad_scale, len_scale, rad_scale)
 
 
@@ -156,14 +156,14 @@ def shell3_dent_at(f: float) -> float:
 
 
 def battery_runaway_at(f: float) -> tuple[float, float, float]:
-    """Returns `(spark_w, smoke_w, fire_w)` for Shot 1 Li-Po thermal runaway + rewind reversal."""
+    """Returns `(spark_w, smoke_w, fire_w)` peaking cleanly AT f482 (sparks), f528 (smoke), f576 (fire)."""
     ff = float(f)
-    if ff < float(EV["short_spark"]) or ff > float(EV["rewind_end"]):
+    if ff < float(EV["short_spark"]) - 8.0 or ff > float(EV["rewind_end"]):
         return (0.0, 0.0, 0.0)
-    rev_fade = 1.0 - smoothstep(float(EV["rewind_start"]), float(EV["rewind_start"]) + 34.0, ff)
-    spark = smoothstep(float(EV["short_spark"]), float(EV["short_spark"]) + 10.0, ff) * (1.0 - 0.45 * smoothstep(float(EV["fire_jet"]), float(EV["rewind_start"]), ff))
-    smoke = smoothstep(float(EV["smoke_vent"]), float(EV["smoke_vent"]) + 28.0, ff)
-    fire = smoothstep(float(EV["fire_jet"]), float(EV["fire_jet"]) + 24.0, ff)
+    rev_fade = 1.0 - smoothstep(float(EV["rewind_start"]), float(EV["rewind_start"]) + 36.0, ff)
+    spark = smoothstep(float(EV["short_spark"]) - 6.0, float(EV["short_spark"]) + 2.0, ff) * (1.0 - 0.35 * smoothstep(float(EV["fire_jet"]), float(EV["rewind_start"]), ff))
+    smoke = smoothstep(float(EV["smoke_vent"]) - 18.0, float(EV["smoke_vent"]), ff)
+    fire = smoothstep(float(EV["fire_jet"]) - 20.0, float(EV["fire_jet"]), ff)
     return (clamp01(spark * rev_fade), clamp01(smoke * rev_fade), clamp01(fire * rev_fade))
 
 
@@ -249,28 +249,28 @@ def _lin_cam(
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """11-beat V1 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """11-beat V2 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff, by = max(1.0, min(float(TOTAL_FRAMES), float(f))), _bullet_y_at(f)
 
-    if ff <= 72.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide
+    if ff <= 72.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide (QA1 PASS!)
         u = (ff - 1.0) / 71.0
         k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
         loc = (_lerp(0.98, 0.92, u), _lerp(-1.73, -1.67, u) - 0.004 * k, _lerp(1.09, 1.10, u) + 0.005 * k)
         tgt = (0.0, _lerp(-1.40, -1.39, u), _lerp(1.065, 1.070, u) + 0.002 * k)
-        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.395, 1.085)), 0.0)
-    if ff <= 198.0:  # 1B: Front-3/4 modern studio workbench, backpack + 2 laptops, hero eyes clear above
-        return _lin_cam((ff - 73.0) / 125.0, (1.36, -0.30, 1.38), (1.30, -0.18, 1.36), (0.0, 0.86, 1.18), (0.0, 0.88, 1.19), 34.0, 36.5, 5.6, 5.6, HERO_EYES_WORLD)
-    if ff <= 468.0:  # 1C: Tight 3/4 side-rear macro on Laptop #2 pierce & silver lithium-ion pouch slice (clears Laptop #1)
-        return _lin_cam((ff - 199.0) / 269.0, (0.96, 0.96, 1.20), (0.88, 0.92, 1.18), (0.0, 0.80, 1.08), (0.0, 0.82, 1.09), 34.0, 38.0, 8.0, 8.0, (0.0, Y_BATT2_SHOT1, Z_LINE))
-    if ff <= 642.0:  # 2A: Front-3/4 thermal runaway — short sparks, toxic white-hot smoke & fire plume + hero recoil
-        return _lin_cam((ff - 469.0) / 173.0, (1.28, -0.24, 1.34), (1.36, -0.34, 1.38), (0.0, 0.92, 1.22), (0.0, 0.96, 1.24), 31.0, 29.0, 6.3, 6.3, (0.0, Y_BATT2_SHOT1, 1.18))
-    if ff <= 706.0:  # 2B: Coaxial front-3/4 reverse-track rewind sucking fire & slug back to Glock
+        return (loc, tgt, _lerp(66.0, 70.0, u), 8.0, math.dist(loc, (0.0, -1.395, 1.085)), 0.0)
+    if ff <= 198.0:  # 1B: Unclipped front-3/4 workbench + navy backpack + hero, unmistakable creamy f/0.95 bokeh
+        return _lin_cam((ff - 73.0) / 125.0, (1.36, -0.34, 1.36), (1.30, -0.26, 1.35), (0.04, 0.90, 1.16), (0.04, 0.92, 1.17), 30.0, 32.0, 0.95, 0.95, HERO_EYES_WORLD)
+    if ff <= 468.0:  # 1C: Direct tight rear-3/4 macro facing Laptop #2 +Y CNC Li-Po window (hero hidden in 1C!)
+        return _lin_cam((ff - 199.0) / 269.0, (0.44, 1.28, 1.15), (0.42, 1.26, 1.14), (0.0, Y_BATT2_SHOT1, Z_LINE - 0.006), (0.0, Y_BATT2_SHOT1 + 0.055, Z_LINE - 0.006), 38.0, 42.0, 11.0, 13.0, (0.0, Y_BATT2_SHOT1, Z_LINE))
+    if ff <= 642.0:  # 2A: Unclipped front-3/4 thermal runaway — cyan arcs, smoke & amber fire jet + hero recoil
+        return _lin_cam((ff - 469.0) / 173.0, (1.32, -0.32, 1.34), (1.38, -0.40, 1.36), (0.06, 0.96, 1.20), (0.06, 1.00, 1.21), 29.0, 28.0, 2.0, 2.0, (0.0, Y_BATT2_SHOT1, 1.18))
+    if ff <= 706.0:  # 2B: Coaxial front-3/4 reverse-track rewind framing rings & suction streaks dead-center
         u = (ff - 643.0) / 63.0
-        y_tgt = max(-1.41, min(0.92, by - 0.08 * (u ** 1.3)))
-        loc = (_lerp(1.54, 1.14, u), max(-1.68, min(0.10, y_tgt - 0.86)), _lerp(1.30, 1.12, u))
-        return (loc, (0.0, y_tgt, Z_LINE - 0.015), _lerp(28.0, 44.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -3.0 * math.sin(math.pi * u))
-    if ff <= 774.0:  # 3: Elevated front-3/4 three-laptop tight stack slam on studio workbench
-        return _lin_cam((ff - 707.0) / 67.0, (1.06, -0.58, 1.66), (1.00, -0.50, 1.62), (0.0, 0.76, 1.12), (0.0, 0.78, 1.13), 30.0, 32.0, 8.0, 8.0, HERO_EYES_WORLD)
+        y_tgt = max(-1.41, min(0.86, by))
+        loc = (_lerp(1.18, 0.96, u), max(-1.74, min(-0.08, y_tgt - 0.78)), _lerp(1.22, 1.12, u))
+        return (loc, (0.0, y_tgt, Z_LINE + 0.01), _lerp(32.0, 46.0, u), 4.0, math.dist(loc, (0.0, by, Z_LINE)), -3.5 * math.sin(math.pi * u))
+    if ff <= 774.0:  # 3: Elevated front-3/4 three-laptop tight stack slam on studio workbench (creamy f/1.8 bokeh)
+        return _lin_cam((ff - 707.0) / 67.0, (1.02, -0.48, 1.56), (0.96, -0.40, 1.52), (0.02, 0.78, 1.13), (0.02, 0.80, 1.14), 31.0, 33.0, 1.8, 1.8, HERO_EYES_WORLD)
     if ff <= 828.0:  # 4A: Shot 2 refire -> locked 3/4 side-profile Bullet-Cam clearing Laptop #1 by >=0.30m
         lock_loc: Vec3 = (0.168, by - 0.192, Z_LINE + 0.044)
         lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.006)
@@ -278,19 +278,19 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
             w, u0 = smoothstep(780.0, 798.0, ff), clamp01((ff - 775.0) / 5.0)
             loc = _lv((_lerp(0.66, 0.64, u0), _lerp(-1.80, -1.78, u0), Z_LINE + 0.02), lock_loc, w)
             tgt = _lv((0.0, _lerp(-1.40, -1.38, u0), Z_LINE - 0.02), lock_tgt, w)
-            return (loc, tgt, _lerp(42.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
-        return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
+            return (loc, tgt, _lerp(42.0, 50.0, w), _lerp(5.6, 11.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
+        return (lock_loc, lock_tgt, 50.0, 11.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 1026.0:  # 4B: Centered 114..122mm circular optical X-ray cutaway on +X side (bullet flattens)
         u = (ff - 829.0) / 197.0
         d_x, lens_mm = _lerp(0.700, 0.650, u), _lerp(114.0, 122.0, u)
         dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(20.0, 24.0, u), d_x, 0.0)
-    if ff <= 1140.0:  # 5: Tight rear-3/4 macro on Laptop #3 brushed aluminum exit dome dent + trapped pancake slug
-        return _lin_cam((ff - 1027.0) / 113.0, (0.62, 1.00, 1.18), (0.56, 0.96, 1.16), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), 44.0, 48.0, 11.0, 13.0, (0.0, Y_BULLET_STOP, Z_LINE))
-    if ff <= 1236.0:  # 6A: Front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3)
-        return _lin_cam((ff - 1141.0) / 95.0, (0.98, 0.04, 1.44), (0.92, 0.10, 1.43), (0.0, 1.02, 1.25), (0.0, 1.04, 1.26), 29.0, 32.0, 5.6, 5.6, HERO_EYES_WORLD)
-    # 6B: Continuous studio payoff — hero hoists heavy 3-laptop backpack onto shoulders & winces holding back
-    return _lin_cam((ff - 1237.0) / 203.0, (1.18, -0.18, 1.38), (1.12, -0.10, 1.34), (0.0, 1.16, 1.24), (0.0, 1.18, 1.20), 34.0, 38.0, 4.5, 4.0, HERO_EYES_WORLD)
+    if ff <= 1140.0:  # 5: Tight rear-3/4 macro on Laptop #3 blunt aluminum exit dome + trapped pancake slug
+        return _lin_cam((ff - 1027.0) / 113.0, (0.62, 1.00, 1.17), (0.56, 0.96, 1.15), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), 42.0, 46.0, 9.0, 11.0, (0.0, Y_BULLET_STOP, Z_LINE))
+    if ff <= 1236.0:  # 6A: Front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3, f/2.4)
+        return _lin_cam((ff - 1141.0) / 95.0, (0.94, 0.06, 1.43), (0.88, 0.12, 1.42), (0.0, 1.04, 1.25), (0.0, 1.06, 1.26), 31.0, 34.0, 2.4, 2.4, HERO_EYES_WORLD)
+    # 6B: Continuous studio payoff — 12% wider so fists & elbows stay <= 0.78 |NDC X| through hoist & slump
+    return _lin_cam((ff - 1237.0) / 203.0, (1.34, -0.36, 1.38), (1.28, -0.28, 1.35), (0.02, 1.18, 1.25), (0.02, 1.20, 1.23), 30.0, 33.0, 2.4, 2.2, HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple
@@ -312,7 +312,7 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     if ff <= 198.0:
         return ((-LAPTOP_HALF_X, Y_PACK_FRONT, Z_LAPTOP_BASE), (LAPTOP_HALF_X, 1.260, HERO_CROWN_Z))
     if ff <= 468.0:
-        return ((-LAPTOP_HALF_X, Y_LAP1_SHOT1 - 0.02, Z_LAPTOP_BASE), (LAPTOP_HALF_X, Y_SHOT1_EXIT, Z_LAPTOP_TOP))
+        return ((-0.075, Y_LAP2_SHOT1 - 0.01, Z_LINE - 0.055), (0.075, Y_BATT2_SHOT1 + 0.04, Z_LINE + 0.055))
     if ff <= 642.0:
         return ((-0.20, Y_PACK_FRONT, Z_LAPTOP_BASE), (0.20, 1.260, HERO_CROWN_Z))
     if ff <= 706.0:

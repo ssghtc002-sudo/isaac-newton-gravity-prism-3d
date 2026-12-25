@@ -91,7 +91,7 @@ _QA_ACTION_PEAKS = [
     574, 616, 648, 654, 842, 968, 1094, 1098, 1104, 1204, 1425,
 ]  # 23 exact non-30x action-peak frames -> 48 + 23 = 71 unique QA frames!
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 900, 1290)  # Active VO in subtitles.ass & QA_HERO_FRAMES
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 900, 1320)  # Active VO in subtitles.ass & QA_HERO_FRAMES
 
 
 def clamp01(x: float) -> float:
@@ -241,38 +241,38 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         loc = (_lerp(1.00, 0.94, u), _lerp(-1.76, -1.70, u) - 0.004 * k, _lerp(Z_LINE - 0.015, Z_LINE - 0.005, u) + 0.005 * k)
         tgt = (0.0, _lerp(-1.43, -1.42, u), _lerp(Z_LINE - 0.040, Z_LINE - 0.035, u) + 0.002 * k)
         return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.425, Z_LINE - 0.02)), 0.0)
-    if ff <= 192.0:  # 1B: Front-3/4 standing hero with 2 yellow phone books duct-taped to chest
-        return _lin_cam((ff - 79.0) / 113.0, (1.34, -0.34, 1.48), (1.28, -0.22, 1.46), (0.0, 1.12, 1.38), (0.0, 1.12, 1.36), 34.0, 36.0, 5.6, 5.6, HERO_EYES_WORLD)
-    if ff <= 342.0:  # 1C: Front-3/4 ballistic line showing 9mm ripping clean through 6 phone books
-        return _lin_cam((ff - 193.0) / 149.0, (1.18, 0.02, 1.38), (1.14, 0.16, 1.36), (0.0, 0.96, Z_LINE), (0.0, 1.08, Z_LINE), 32.0, 34.0, 6.3, 6.3, (0.0, 1.02, Z_LINE))
-    if ff <= 438.0:  # 2: Coaxial front-3/4 time-rewind tracking bullet back into Glock muzzle
+    if ff <= 192.0:  # 1B: Front-3/4 standing hero with 2 yellow phone books duct-taped to chest (shallow DoF f/2.4)
+        return _lin_cam((ff - 79.0) / 113.0, (1.30, -0.30, 1.48), (1.24, -0.18, 1.46), (0.0, 1.12, 1.38), (0.0, 1.12, 1.36), 34.0, 36.0, 2.4, 2.4, HERO_EYES_WORLD)
+    if ff <= 342.0:  # 1C: Wide front-3/4 -> side-rear view keeping 6 clamped books + blowout plume centered (hero hidden in 1C!)
+        return _lin_cam((ff - 193.0) / 149.0, (1.18, 0.30, 1.34), (1.14, 1.04, 1.32), (0.0, 0.98, Z_LINE), (0.0, 1.11, Z_LINE), 26.0, 27.5, 3.2, 3.2, (0.0, 1.04, Z_LINE))
+    if ff <= 438.0:  # 2: Coaxial front-3/4 time-rewind keeping entire 6-book stack, cradle & reversing 9mm unclipped
         u = (ff - 343.0) / 95.0
-        y_tgt = max(-1.445, min(1.220, by - 0.085 * (u ** 1.4)))
-        loc = (_lerp(1.56, 1.14, u), max(-1.72, min(0.24, y_tgt - 0.86)), _lerp(1.36, 1.24, u))
-        tgt = (0.0, y_tgt, Z_LINE - 0.020)
-        return (loc, tgt, _lerp(28.0, 44.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -3.0 * math.sin(math.pi * u))
-    if ff <= 564.0:  # 3: Elevated ~28deg front-3/4 8-book zero-gap stack clamping tightly onto chest
-        return _lin_cam((ff - 439.0) / 125.0, (1.22, -0.68, 1.78), (1.14, -0.58, 1.74), (0.0, 0.96, 1.34), (0.0, 0.98, 1.35), 29.0, 31.0, 8.0, 8.0, (0.0, 0.98, Z_LINE))
-    if ff <= 650.0:  # 4A: Shot 2 -> 40deg 3/4 Bullet-Cam cutting cleanly >=0.29m clear of Book #1!
-        lock_loc: Vec3 = (0.165, by - 0.192, Z_LINE + 0.044)
-        lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.008)
+        y_tgt = max(-1.42, min(1.08, by + 0.28 * (1.0 - u)))
+        loc = (_lerp(1.86, 1.06, u), max(-1.74, min(0.14, y_tgt - 1.12)), _lerp(1.36, 1.24, u))
+        tgt = (0.0, y_tgt, Z_LINE)
+        return (loc, tgt, _lerp(22.0, 42.0, u), 4.0, math.dist(loc, (0.0, by, Z_LINE)), -2.5 * math.sin(math.pi * u))
+    if ff <= 564.0:  # 3: Elevated front-3/4 8-book zero-gap stack clamping tightly onto bench/chest rig (creamy f/0.65 bokeh)
+        return _lin_cam((ff - 439.0) / 125.0, (1.22, -0.64, 1.74), (1.14, -0.54, 1.70), (0.0, 0.96, 1.34), (0.0, 0.98, 1.35), 29.0, 31.0, 0.65, 0.65, HERO_EYES_WORLD)
+    if ff <= 650.0:  # 4A: Shot 2 -> locked side-profile Bullet-Cam cutting cleanly >=0.26m clear of Book #1!
+        lock_loc: Vec3 = (0.185, by - 0.165, Z_LINE + 0.036)
+        lock_tgt: Vec3 = (-0.008, by + 0.014, Z_LINE - 0.005)
         if ff < 590.0:
             w, u0 = smoothstep(572.0, 590.0, ff), clamp01((ff - 565.0) / 7.0)
             loc = _lv((_lerp(0.68, 0.66, u0), _lerp(-1.84, -1.82, u0), Z_LINE + 0.02), lock_loc, w)
             tgt = _lv((0.0, _lerp(-1.43, -1.41, u0), Z_LINE - 0.03), lock_tgt, w)
-            return (loc, tgt, _lerp(40.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
+            return (loc, tgt, _lerp(40.0, 50.0, w), _lerp(5.6, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
         return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 978.0:  # 4B: Centered 114..122mm macro circular X-ray portal L-to-R through Books #1..#7
         u = (ff - 651.0) / 327.0
         d_x, lens_mm = _lerp(0.710, 0.660, u), _lerp(114.0, 122.0, u)
         dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
-    if ff <= 1194.0:  # 5: Tight ~22deg macro cutaway of Book #8 dead stop + subtle unpierced rear bulge
-        return _lin_cam((ff - 979.0) / 215.0, (0.64, 0.88, Z_LINE + 0.055), (0.58, 0.92, Z_LINE + 0.048), (0.0, 1.118, Z_LINE - 0.008), (0.0, 1.124, Z_LINE - 0.006), 46.0, 50.0, 11.0, 13.0, (0.0, Y_BULLET_STOP, Z_LINE))
-    if ff <= 1272.0:  # 6A: Front-3/4 proud reveal ("You're finally bulletproof.")
-        return _lin_cam((ff - 1195.0) / 77.0, (0.76, 0.12, 1.56), (0.72, 0.18, 1.55), (0.0, 1.18, 1.46), (0.0, 1.18, 1.47), 38.0, 40.0, 5.6, 5.6, HERO_EYES_WORLD)
+    if ff <= 1194.0:  # 5: TRUE dedicated macro cutaway of Book #8 dead stop + blunt paper plug + 14mm rear cushion!
+        return _lin_cam((ff - 979.0) / 215.0, (0.34, 1.075, Z_LINE + 0.014), (0.30, 1.088, Z_LINE + 0.010), (0.0, 1.114, Z_LINE - 0.006), (0.0, 1.120, Z_LINE - 0.005), 58.0, 64.0, 32.0, 40.0, (0.0, Y_BULLET_STOP, Z_LINE))
+    if ff <= 1272.0:  # 6A: Front-3/4 proud reveal ("You're finally bulletproof.", shallow DoF f/1.8)
+        return _lin_cam((ff - 1195.0) / 77.0, (1.14, -0.18, 1.54), (1.08, -0.10, 1.53), (0.0, 1.12, 1.41), (0.0, 1.12, 1.42), 28.0, 30.0, 1.8, 1.8, HERO_EYES_WORLD)
     # 6B: 3/4-body comedy reveal ("Good luck lifting all eight just to walk.") + 1.28s deadpan hold
-    return _lin_cam((ff - 1273.0) / 167.0, (1.26, -0.54, 1.38), (1.34, -0.68, 1.34), (0.0, 1.14, 1.22), (0.0, 1.14, 1.18), 30.0, 28.0, 5.6, 5.6, HERO_CHEST_WORLD)
+    return _lin_cam((ff - 1273.0) / 167.0, (1.26, -0.54, 1.38), (1.34, -0.68, 1.34), (0.0, 1.14, 1.22), (0.0, 1.14, 1.18), 30.0, 28.0, 2.8, 2.8, HERO_CHEST_WORLD)
 
 
 camera_pose = camera_pose_tuple
@@ -315,7 +315,7 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     if ff <= 978.0:
         return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1194.0:
-        return ((-BOOK_HALF_X, Y_BOOK8_FRONT - 0.010, Z_STACK_BASE), (BOOK_HALF_X, Y_STACK_BACK + 0.020, Z_STACK_TOP))
+        return ((-0.012, Y_BOOK8_FRONT - 0.010, Z_LINE - 0.036), (0.012, Y_STACK_BACK + 0.008, Z_LINE + 0.036))
     if ff <= 1272.0:
         return ((-0.200, Y_STACK_FRONT, 1.080), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
     return ((-0.240, Y_STACK_FRONT, 0.720), (0.240, Y_HERO_BACK, HERO_CROWN_Z))

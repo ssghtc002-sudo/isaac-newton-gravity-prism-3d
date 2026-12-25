@@ -135,8 +135,10 @@ def pack_slim_code(slug: str, tag: str, active_txt: str, s3) -> tuple[str, str]:
         return None if name in skip_legacy else ti
 
     tgz = Path(f"/tmp/code_fast_{slug}_{tag}.tar.gz")
-    with tarfile.open(tgz, "w:gz", compresslevel=3) as tf:
+    with tarfile.open(tgz, "w:gz", compresslevel=3, dereference=True) as tf:
         tf.add(REPO / "src", arcname="repo/src", filter=filt)
+        for ab in sorted((REPO / "assets").glob("*.blend")):
+            if ab.stat().st_size < 20_000_000: tf.add(ab, arcname=f"repo/assets/{ab.name}")
         ep = REPO / "episodes" / slug
         for sub in ("src", "audio/output", "assets"):
             if (ep / sub).exists(): tf.add(ep / sub, arcname=f"repo/episodes/{slug}/{sub}", filter=filt)

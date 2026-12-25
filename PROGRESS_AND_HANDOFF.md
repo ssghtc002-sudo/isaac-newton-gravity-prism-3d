@@ -14,20 +14,24 @@
 - **CloudFront 720p30 Master (`18.96 MB`, `HTTP/2 206`):**
   `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v2_master_720p_30fps.mp4`
 
-### Current Active Wave: **`S3-13`..`S3-21` (9 New "Bullet vs X" Episodes — ALL 9/9 Pre-Prod + Audio + Subtitles + SSOT LOCKED!)**
-- **All 9 Episodes Audited (`9/9 PASS`):** `0` synth Foley violations (`25–32` CC0 Foley calls/ep), `-13.8..-14.0 LUFS`, `TP <= -4.0 dBFS`, exact `300ms` digital silence, `22–26` pixel-locked 1–4 word subtitles, `<= 350L/file`.
+### Current Active Wave: **`S3-13`..`S3-21` (9 New "Bullet vs X" Episodes — 2/9 LIVE 720p30, 5/9 3D Built/QA Active!)**
+- **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `QA9 APPROVED (0×P0/0×P1)` & 720p30 LIVE (`15.63 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v1_master_720p_30fps.mp4`
+- **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `QA7 APPROVED (0×P0/0×P1)` & 720p30 LIVE (`13.19 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v1_master_720p_30fps.mp4`
+- **All 9 Episodes Audio+SSOT Audited (`9/9 PASS`):** `0` synth Foley violations (`25–32` CC0 Foley calls/ep), `-13.8..-14.0 LUFS`, `TP <= -4.0 dBFS`, exact `300ms` digital silence, `22–26` pixel-locked 1–4 word subtitles, `<= 350L/file`.
 - **Scripts File:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
-- **Active 3D Scene Build Now:** **`S3-13` — `how-many-laptops-stop-bullet`** (`episodes/how-many-laptops-stop-bullet/PRODUCTION_CONTRACT.md` & `src/p13_contract.py`) → Modal QA → AWS 720p30 → 4K60, then `S3-14`..`S3-21` sequentially.
+- **Active Parallel 3D/QA Now:** `S3-15` Bowling Ball (QA5 final lock), `S3-16` Mattresses (QA4 fixes), `S3-17` Sandbags (QA4 final P1 lock), `S3-18` Soda Cans (QA2 fixes), `S3-19` Gold Bar (6-agent full build); next `S3-20` Playing Cards & `S3-21` Nokia 3310.
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
 - **Hero Gun (Default for ALL Gun Shorts):** [`assets/goyal_zev_glock_master.blend`](assets/goyal_zev_glock_master.blend) (`4.2 MB`, `GOYAL S MO` custom ZEV/TTI Glock 9mm, muzzle `+X`, up `+Z`, loader `src/asset_bank.load_goyal_glock()`).
 - **Dollar Bill Studio Setup:** [`assets/dollar_bill_studio_setup.blend`](assets/dollar_bill_studio_setup.blend) (reusable studio lights, AgX compositor, bill stack & X-ray lens rig, loader `src/asset_bank.load_dollar_studio()`).
-- **Goyal Hero Character:** `assets/goyal_hero_master.blend` (`79.5 MB`, kept outside Git `<20 MB` cap — present locally in VM & rebuildable via `src/goyal_hero_*.py`). See [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md).
+- **Goyal Hero Character:** `assets/goyal_hero_master.blend` (`79.5 MB`, kept outside Git `<20 MB` cap — present locally in VM & rebuildable via `src/goyal_hero_*.py`; auto-dereferenced in AWS SageMaker tarballs via `dereference=True`). See [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md).
 - **Objective Checklists:** [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (`15` YES/NO points) & [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (`76` YES/NO points across 10 sections).
 
 ---
 
-## 1. Visual Progress Bars (`S3-12` 4K60 SHIPPED! `S3-13..21` 9/9 AUDIO LOCKED, `S3-13` 3D BUILD ACTIVE)
+## 1. Visual Progress Bars (`S3-12` 4K60 + `S3-13`/`S3-14` 720p30 SHIPPED! `S3-15..S3-19` ACTIVE)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -36,7 +40,7 @@ Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
 Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 (177.4 MB) & S3-12 (246.8 MB) 4K60 LIVE!
-Season-3 Batch-3 (S3-13..S3-21) [########................]  9/9  Audio+SSOT LOCKED | S3-13 3D Build Active!
+Season-3 Batch-3 (S3-13..S3-21) [##############..........]  2/9  720p30 LIVE (S3-13, S3-14) | S3-15..S3-19 3D/QA Active!
 ```
 
 ### Completed Milestones

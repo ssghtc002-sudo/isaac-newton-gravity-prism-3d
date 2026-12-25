@@ -1,0 +1,27 @@
+{
+  "episode": "how-many-laptops-stop-bullet",
+  "rounds": [
+    {
+      "round": "QA1",
+      "verdict": "REJECT",
+      "locked_pass": [
+        "1A_GLOCK_MACRO (f0002/0006/0030)",
+        "X-ray interior fill",
+        "Subtitles (f0090/0960/1290)"
+      ],
+      "p0_defects": [
+        "A1: Floating orange desk lamp base at Z=1.088m (14.8cm above Z_DESK=0.940m)",
+        "D2/A3: Beat 1C too wide & battery bay not clearly visible; bullet slice & exit damage weak",
+        "D2: Beat 2A Li-Ion sparks (f482), white-hot smoke (f528), and lithium fire jet (f576) missing/microscopic (scale=0.019)",
+        "M1/M2: Crushed pitch-black lumpy backpack + jagged zipper comb; Beat 4B floating hardware & black triangulated exterior",
+        "D2/A4: Beat 5 pointy rubbery cone missing trapped pancake slug visibility on f1098",
+        "F1/F2: Washed/pale hero pupils across hero beats (needs S3-12 jet-black Diffuse(0,0,0) bypass + 10:30 catchlight)",
+        "F9/F10/E1/C3: Beat 1B hands clipping desk; Beat 2A/3 hero gaze/acting; Beat 6B grey C-arc straps stabbing chest & occluding face at f1290; f1326 left hand not on lower back"
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "p0_count": 0,
+  "p1_count": 0,
+  "approved_round": "QA9"
+}
