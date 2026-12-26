@@ -258,16 +258,16 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         tgt = (-0.008, by + 0.022, Z_LINE - 0.006)
         return (loc, tgt, 48.0, 14.0, math.dist(loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 366.0:  # 1C: Tight front-3/4 gold bar impact (`f276`): punches straight in, zero steel sparks
-        return _lin_cam((ff - 211.0) / 155.0, (0.58, -0.18, 1.24), (0.52, -0.12, 1.23), (0.0, Y_BAR_CENTER, Z_LINE - 0.015), (0.0, Y_BAR_CENTER, Z_LINE - 0.012), 52.0, 56.0, 8.0, 8.0, (0.0, Y_BAR_FRONT, Z_LINE))
+        return _lin_cam((ff - 211.0) / 155.0, (0.94, -0.34, 1.21), (0.66, -0.18, 1.21), (0.0, 0.34, 1.160), (0.0, Y_BAR_CENTER, 1.160), 42.0, 50.0, 9.0, 10.0, (0.0, Y_BAR_FRONT, Z_LINE))
     if ff <= 450.0:  # 2: Coaxial rewind pulling slug out of crater back to slow-mo reset air gap
         u = (ff - 367.0) / 83.0
-        loc = (_lerp(0.56, 0.44, u), _lerp(0.06, -0.08, u), _lerp(1.23, 1.21, u))
-        tgt = (0.0, _lerp(Y_BAR_FRONT, Y_BAR_FRONT - 0.06, u), Z_LINE - 0.008)
-        return (loc, tgt, _lerp(56.0, 62.0, u), 9.0, math.dist(loc, (0.0, by, Z_LINE)), -2.6 * math.sin(math.pi * u))
+        loc = (_lerp(0.84, 0.80, u), _lerp(-0.10, -0.22, u), _lerp(1.22, 1.20, u))
+        tgt = (0.0, _lerp(0.40, 0.34, u), 1.155)
+        return (loc, tgt, _lerp(42.0, 44.0, u), 11.0, math.dist(loc, (0.0, by, Z_LINE)), -2.6 * math.sin(math.pi * u))
     if ff <= 624.0:  # 3: Macro close-up of hero thumb fingernail scratching soft Mohs-2.5 24k corner (`f528`)
-        return _lin_cam((ff - 451.0) / 173.0, (0.42, 0.02, 1.35), (0.38, 0.06, 1.34), (0.015, Y_BAR_FRONT + 0.010, Z_BAR_TOP - 0.032), (0.018, Y_BAR_FRONT + 0.010, Z_BAR_TOP - 0.028), 64.0, 68.0, 9.0, 10.0, SCRATCH_CORNER_WORLD)
+        return _lin_cam((ff - 451.0) / 173.0, (0.64, -0.10, 1.28), (0.58, -0.05, 1.27), (0.015, Y_BAR_FRONT + 0.014, 1.235), (0.018, Y_BAR_FRONT + 0.014, 1.238), 56.0, 60.0, 16.0, 18.0, SCRATCH_CORNER_WORLD)
     if ff <= 792.0:  # 4A: Ultra-slow-mo 3/4 macro (`f636`) carving deep crater, peeling bright 24k clay petals
-        return _lin_cam((ff - 625.0) / 167.0, (0.34, 0.05, 1.22), (0.30, 0.11, 1.21), (0.0, Y_BAR_FRONT + 0.008, Z_LINE - 0.006), (0.0, Y_BAR_FRONT + 0.014, Z_LINE - 0.005), 72.0, 78.0, 13.0, 14.0, (0.0, Y_BAR_FRONT + 0.006, Z_LINE))
+        return _lin_cam((ff - 625.0) / 167.0, (0.52, -0.06, 1.21), (0.46, 0.01, 1.20), (0.0, Y_BAR_FRONT + 0.012, Z_LINE - 0.008), (0.0, Y_BAR_FRONT + 0.016, Z_LINE - 0.006), 66.0, 72.0, 18.0, 22.0, (0.0, Y_BAR_FRONT + 0.006, Z_LINE))
     if ff <= 966.0:  # 4B: Centered +X optical X-ray lens showing 2.5x dense gold core vs steel ref (`f864`)
         u = (ff - 793.0) / 173.0
         d_x, lens_mm = _lerp(0.68, 0.62, u), _lerp(106.0, 114.0, u)
@@ -275,17 +275,17 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, Y_BAR_CENTER, Z_LINE - dz), (0.0, Y_BAR_CENTER, Z_LINE - dz), lens_mm, 22.0, d_x, 0.0)
     if ff <= 1134.0:  # 5: Tightest +X X-ray macro climax: mushroomed slug stops dead at 28mm inside 300ms silence
         u = (ff - 967.0) / 167.0
-        d_x, lens_mm = _lerp(0.60, 0.56, u), _lerp(116.0, 124.0, u)
+        d_x, lens_mm = _lerp(0.64, 0.61, u), _lerp(112.0, 116.0, u)
         dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, Y_BULLET_STOP, Z_LINE - dz), (0.0, Y_BULLET_STOP, Z_LINE - dz), lens_mm, 24.0, d_x, 0.0)
     if ff <= 1266.0:  # 6A: Front-3/4 medium shot inside vault: hero wearing cratered 27-lb gold bar on chest
-        return _lin_cam((ff - 1135.0) / 131.0, (0.86, -0.52, 1.48), (0.80, -0.46, 1.44), (0.0, 1.02, 1.32), (0.0, 1.02, 1.30), 34.0, 36.0, 5.6, 5.6, HERO_EYES_STAND)
+        return _lin_cam((ff - 1135.0) / 131.0, (0.88, -0.56, 1.44), (0.82, -0.50, 1.40), (0.0, 1.02, 1.22), (0.0, 1.02, 1.20), 32.0, 34.0, 5.6, 5.6, HERO_EYES_STAND)
     # 6B: Deadpan 27-lb chest-armor slump payoff (`f1272..1356`) + 1.12s silent comic hold
     s = hero_slump_at(ff)
     u = (ff - 1267.0) / 173.0
-    loc = (_lerp(0.80, 0.72, u), _lerp(-0.46, -0.34, u), _lerp(1.44, 1.20, s))
-    tgt = (0.0, _lerp(1.02, 0.94, s), _lerp(1.30, 1.02, s))
-    return (loc, tgt, _lerp(36.0, 40.0, u), 5.0, math.dist(loc, hero_eyes_world_at(ff)), 0.0)
+    loc = (_lerp(0.82, 0.78, u), _lerp(-0.50, -0.44, u), _lerp(1.40, 1.12, s))
+    tgt = (0.0, _lerp(1.02, 0.94, s), _lerp(1.20, 0.88, s))
+    return (loc, tgt, _lerp(34.0, 35.5, u), 5.0, math.dist(loc, hero_eyes_world_at(ff)), 0.0)
 
 
 camera_pose = camera_pose_tuple

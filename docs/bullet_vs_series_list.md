@@ -30,15 +30,15 @@ Our signature **`Goyal S Mo`** viral 9:16 3D series using our locked studio mast
 
 | Ep | Proposed Slug | Topic | Verified Physics / Viral Hook | Status |
 |---|---|---|---|---|
-| **S3-13** | `how-many-laptops-stop-bullet` | How Many Laptops Stop a Bullet? | 1–2 MacBooks pierced + Li-Ion fire; 3 stacked aluminum shells trap 9mm | 🔵 Pre-Prod + Audio LOCKED → **3D Build Active** |
-| **S3-14** | `how-many-phone-books-stop-bullet` | How Many Phone Books Stop a Bullet? | 2–6 ripped; 8 pressed phone books cork bullet nose with shredded paper | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-15** | `can-bowling-ball-stop-bullet` | Can a Bowling Ball Stop a Bullet? | Curved resin shell deflects/cracks vs 9mm; core shatters vs rifle | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-16** | `how-many-mattresses-stop-bullet` | How Many Mattresses Stop a Bullet? | Foam + steel coils snag/tumble 9mm inside Mattress #2–#3 | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-17** | `how-many-sandbags-stop-bullet` | How Many Sandbags Stop a Bullet? | Why loose sand stops bullets better than solid brick (granular force-chains) | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-18** | `how-many-soda-cans-stop-bullet` | How Many Soda Cans Stop a Bullet? | Pressurized liquid cavitation explodes cans 1–8; stops around can #10–#12 | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-19** | `can-gold-bar-stop-bullet` | Can a Solid Gold Bar Stop a Bullet? | Super dense (`19.3 g/cm³`) yet soft — bullet craters deep & welds into gold | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-20** | `how-many-playing-cards-stop-bullet` | How Many Decks of Playing Cards Stop a Bullet? | Plastic-coated dense card decks compress tight and stop 9mm in ~6–7 decks | 🟢 Pre-Prod + Audio + SSOT LOCKED |
-| **S3-21** | `can-nokia-3310-stop-bullet` | Can a Nokia 3310 Really Stop a Bullet? | Meme vs reality: polycarbonate shell shatters on 9mm; needs 3–4 stacked | 🟢 Pre-Prod + Audio + SSOT LOCKED |
+| **S3-13** | `how-many-laptops-stop-bullet` | How Many Laptops Stop a Bullet? | 1–2 MacBooks pierced + Li-Ion fire; 3 stacked aluminum shells trap 9mm | ✅ **QA9 APPROVED & 720p30 CDN LIVE** (`15.63 MB`) |
+| **S3-14** | `how-many-phone-books-stop-bullet` | How Many Phone Books Stop a Bullet? | 2–6 ripped; 8 pressed phone books cork bullet nose with shredded paper | ✅ **QA7 APPROVED & 720p30 CDN LIVE** (`13.19 MB`) |
+| **S3-15** | `can-bowling-ball-stop-bullet` | Can a Bowling Ball Stop a Bullet? | Curved resin shell deflects/cracks vs 9mm; core shatters vs rifle | ✅ **QA6 APPROVED & 720p30 CDN LIVE** (`12.88 MB`) |
+| **S3-16** | `how-many-mattresses-stop-bullet` | How Many Mattresses Stop a Bullet? | Foam + steel coils snag/tumble 9mm inside Mattress #2–#3 | ✅ **QA10 APPROVED & 720p30 CDN LIVE** (`20.87 MB`) |
+| **S3-17** | `how-many-sandbags-stop-bullet` | How Many Sandbags Stop a Bullet? | Why loose sand stops bullets better than solid brick (granular force-chains) | ✅ **QA6 APPROVED & 720p30 CDN LIVE** (`21.83 MB`) |
+| **S3-18** | `how-many-soda-cans-stop-bullet` | How Many Soda Cans Stop a Bullet? | Pressurized liquid cavitation explodes cans 1–8; stops around can #10–#12 | ✅ **QA5 APPROVED & 720p30 CDN LIVE** (`20.00 MB`) |
+| **S3-19** | `can-gold-bar-stop-bullet` | Can a Solid Gold Bar Stop a Bullet? | Super dense (`19.3 g/cm³`) yet soft — bullet craters deep & welds into gold | ✅ **QA4 APPROVED & 720p30 CDN LIVE** (`13.97 MB`) |
+| **S3-20** | `how-many-playing-cards-stop-bullet` | How Many Decks of Playing Cards Stop a Bullet? | Plastic-coated dense card decks compress tight and stop 9mm in ~6–7 decks | ✅ **QA4 APPROVED & 720p30 CDN LIVE** (`16.03 MB`) |
+| **S3-21** | `can-nokia-3310-stop-bullet` | Can a Nokia 3310 Really Stop a Bullet? | Meme vs reality: polycarbonate shell shatters on 9mm; needs 3–4 stacked | ✅ **QA7 APPROVED & 720p30 CDN LIVE** (`17.43 MB`) |
 | **S3-22** | `how-much-ice-stops-bullet` | How Thick Does Ice Need to Be to Stop a Bullet? | Brittle shatter + hydrostatic pressure cracks ~18–24 inches of solid ice | ⬜ TODO |
 
 **Total in this file:** `12` Active/Shipped (`S3-01`..`S3-12`) + `10` Next Expansion (`S3-13`..`S3-22`) = **`22` "Bullet vs X" Topics**.

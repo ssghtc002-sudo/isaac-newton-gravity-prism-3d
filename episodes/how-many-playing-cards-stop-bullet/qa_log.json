@@ -1,0 +1,38 @@
+{
+  "episode": "S3-20",
+  "slug": "how-many-playing-cards-stop-bullet",
+  "status": "QA2_FIX_WAVE_IN_PROGRESS",
+  "locked_pass": [
+    "frame_0782",
+    "sub_frame_0090 (T1/T2/T3)",
+    "sub_frame_0840 (T1/T2/T3)",
+    "sub_frame_1260 (T1/T2/T3)"
+  ],
+  "rounds": [
+    {
+      "round": "QA1",
+      "frames_rendered": 74,
+      "p0": [
+        "0090/0132/1170/1368/1410 F9: hands clip into elevated leather poker rail",
+        "0090/1170/1244/1260 F1: pupils/irises milky washed out",
+        "0132 A1: pocket card deck floats above breast pocket",
+        "0428 C4: rightmost deck clips right frame edge",
+        "0536 A1: sliding card decks float mid-air (need grounded feed tray)",
+        "0790 C3/V3: clamp post bisects X-ray lens & left lens overhangs into void",
+        "1098 D2: Deck #8 rear face flat/pristine with no visible bulge or stopped slug"
+      ],
+      "p1": [
+        "ALL M3/L3: upper 50% dark void (need warm poker sconces, framed art, wood wainscot & rim lights)",
+        "0002/0742 V1/V2/L2: plume edge clip, spiky fin, detached slab, floodlight washing Glock/felt",
+        "0132/0258/0370/0684/1244 A4/V5/M2: undamaged struck decks, clone confetti, smooth clamp side wall, un-torn 2S",
+        "0428 A6: dim teal rewind rings; 0790-0956 V4/M2: neon-orange wireframe rails & flat clamp steel",
+        "ALL F4/F5/F8/F10: tan crown bristles, flat face fill, blobby sleeve bump, unsynced 1368 hand drop"
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "qa_round": "QA4",
+  "p0_count": 0,
+  "p1_count": 0,
+  "locked_frames": 17
+}

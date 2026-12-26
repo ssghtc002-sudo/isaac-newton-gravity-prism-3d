@@ -260,46 +260,47 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     by = _bullet_y_at(ff)
 
-    if ff <= 74.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide
+    if ff <= 74.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide (unclipped muzzle plume)
         u = (ff - 1.0) / 73.0
         k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
-        loc = (_lerp(0.96, 0.90, u), _lerp(-1.50, -1.44, u) - 0.004 * k, _lerp(1.14, 1.15, u) + 0.005 * k)
-        tgt = (0.0, _lerp(-1.18, -1.17, u), _lerp(1.115, 1.120, u) + 0.002 * k)
-        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.175, 1.135)), 0.0)
-    if ff <= 166.0:  # 1B: Front-3/4 hero chest pocket deck shred & flinch
-        return _lin_cam((ff - 75.0) / 91.0, (0.98, 0.02, 1.30), (0.92, 0.10, 1.29), (0.0, 1.08, 1.24), (0.0, 1.10, 1.25), 36.0, 38.5, 5.6, 5.6, HERO_EYES_WORLD)
+        loc = (_lerp(1.16, 1.12, u), _lerp(-1.46, -1.42, u) - 0.004 * k, _lerp(1.14, 1.15, u) + 0.005 * k)
+        tgt = (0.0, _lerp(-1.148, -1.148, u), _lerp(1.115, 1.120, u) + 0.002 * k)
+        return (loc, tgt, _lerp(58.0, 61.0, u), 11.0, math.dist(loc, (0.0, -1.175, 1.135)), 0.0)
+    if ff <= 166.0:  # 1B: Front-3/4 hero chest pocket deck shred & flinch (full elbow & hand margin |NDC X|<=0.84)
+        return _lin_cam((ff - 75.0) / 91.0, (1.10, -0.11, 1.31), (1.06, -0.06, 1.30), (0.03, 1.04, 1.24), (0.04, 1.06, 1.25), 29.5, 30.5, 5.6, 5.6, HERO_EYES_WORLD)
     if ff <= 392.0:  # 1C: Front-3/4 walnut ballistic rack (5 poker decks shredded in sequence)
-        return _lin_cam((ff - 167.0) / 225.0, (1.18, -0.34, 1.26), (1.12, -0.10, 1.25), (0.0, 0.36, 1.14), (0.0, 0.56, 1.15), 32.0, 35.0, 6.3, 6.3, (0.0, 0.44, Z_LINE))
-    if ff <= 468.0:  # 2: Coaxial front-3/4 rewind tracking bullet back into Glock muzzle
+        return _lin_cam((ff - 167.0) / 225.0, (1.30, -0.40, 1.26), (1.24, -0.28, 1.25), (0.0, 0.42, 1.14), (0.0, 0.46, 1.15), 31.0, 33.0, 6.3, 6.3, (0.0, 0.44, Z_LINE))
+    if ff <= 468.0:  # 2: Coaxial front-3/4 rewind keeping 5-deck rack & rightmost deck inside |NDC X|<=0.84
         u = (ff - 393.0) / 75.0
-        y_tgt = max(-1.180, min(0.860, by - 0.080 * (u ** 1.3)))
-        loc = (_lerp(1.36, 1.02, u), max(-1.58, min(0.05, y_tgt - 0.78)), _lerp(1.26, 1.15, u))
+        bias = 0.34 * math.sin(math.pi * clamp01((ff - 393.0) / 56.0))
+        y_tgt = max(-1.140, min(0.760, by + bias - 0.060 * (u ** 1.6)))
+        loc = (_lerp(1.96, 1.18, u ** 1.35), max(-1.58, min(0.10, y_tgt - 0.72)), _lerp(1.28, 1.16, u))
         tgt = (0.0, y_tgt, Z_LINE - 0.015)
-        return (loc, tgt, _lerp(28.0, 44.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -2.8 * math.sin(math.pi * u))
+        return (loc, tgt, _lerp(24.5, 42.0, u ** 1.6), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -2.4 * math.sin(math.pi * u))
     if ff <= 734.0:  # 3: Elevated front-3/4 grounded 8-deck brick slamming & C-clamp tightening
         return _lin_cam((ff - 469.0) / 265.0, (0.94, -0.44, 1.62), (0.86, -0.32, 1.56), (0.0, 0.62, 1.16), (0.0, 0.64, 1.18), 32.0, 35.0, 8.0, 8.0, (0.0, 0.60, Z_LINE))
     if ff <= 784.0:  # 4A: Shot 2 -> 3/4 side-profile Bullet-Cam clearing Deck #1 cleanly
         lock_loc: Vec3 = (0.158, by - 0.184, Z_LINE + 0.042)
         lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.008)
         if ff < 756.0:
-            w, u0 = smoothstep(740.0, 756.0, ff), clamp01((ff - 735.0) / 5.0)
+            w, wt, u0 = smoothstep(740.0, 756.0, ff), smoothstep(742.0, 750.0, ff), clamp01((ff - 735.0) / 5.0)
             loc = _lv((_lerp(0.66, 0.64, u0), _lerp(-1.56, -1.54, u0), Z_LINE + 0.02), lock_loc, w)
-            tgt = _lv((0.0, _lerp(-1.18, -1.16, u0), Z_LINE - 0.025), lock_tgt, w)
+            tgt = _lv((0.0, _lerp(-1.18, -1.16, u0), Z_LINE - 0.025), lock_tgt, wt)
             return (loc, tgt, _lerp(42.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
         return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
-    if ff <= 966.0:  # 4B: Centered 116..124mm macro optical X-ray on +X side of clamped 8-deck brick
-        u = (ff - 785.0) / 181.0
-        d_x, lens_mm = _lerp(0.680, 0.630, u), _lerp(116.0, 124.0, u)
+    if ff <= 966.0:  # 4B: Centered 111..124mm macro optical X-ray (early pull-back clears bezel at f790; f835+ locked)
+        u, pb = (ff - 785.0) / 181.0, 1.0 - smoothstep(785.0, 835.0, ff)
+        d_x, lens_mm = _lerp(0.680, 0.630, u) + 0.220 * pb, _lerp(116.0, 124.0, u) - 5.5 * pb
         dz = 0.06 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
     if ff <= 1146.0:  # 5: Tight ~22deg 3/4 macro on Decks #6..#8 friction drag & Deck #8 dead-stop bulge
-        return _lin_cam((ff - 967.0) / 179.0, (0.52, 0.44, 1.21), (0.46, 0.48, 1.20), (0.0, 0.64, Z_LINE), (0.0, 0.66, Z_LINE), 58.0, 64.0, 11.0, 14.0, (0.0, Y_BULLET_STOP, Z_LINE))
+        return _lin_cam((ff - 967.0) / 179.0, (0.54, 0.43, 1.21), (0.50, 0.47, 1.20), (0.0, 0.64, Z_LINE), (0.0, 0.645, Z_LINE), 54.0, 58.0, 12.0, 16.0, (0.0, Y_BULLET_STOP, Z_LINE))
     if ff <= 1222.0:  # 6A: Front-3/4 stunned relief stare behind intact clamped brick
-        return _lin_cam((ff - 1147.0) / 75.0, (0.62, 0.28, 1.48), (0.56, 0.34, 1.46), (0.0, 1.12, 1.32), (0.0, 1.12, 1.33), 40.0, 42.0, 5.6, 5.6, HERO_EYES_WORLD)
+        return _lin_cam((ff - 1147.0) / 75.0, (0.76, -0.02, 1.42), (0.70, 0.06, 1.40), (0.0, 0.96, 1.26), (0.0, 0.98, 1.27), 32.0, 34.0, 5.6, 5.6, HERO_EYES_WORLD)
     if ff <= 1332.0:  # 6B: Hero holds up crumpled 2S / 7D offsuit with embedded flattened 9mm slug
-        return _lin_cam((ff - 1223.0) / 109.0, (0.42, 0.24, 1.32), (0.38, 0.30, 1.31), (0.0, 0.92, 1.28), (0.0, 0.90, 1.27), 44.0, 48.0, 5.6, 6.3, CARD_REVEAL_WORLD)
+        return _lin_cam((ff - 1223.0) / 109.0, (0.68, 0.02, 1.34), (0.62, 0.08, 1.33), (0.0, 1.02, 1.32), (0.0, 1.00, 1.31), 36.0, 38.0, 6.3, 7.1, CARD_REVEAL_WORLD)
     # 6C: Deadpan fold — hero drops 2-7 offsuit face-up onto emerald poker felt & pushes away
-    return _lin_cam((ff - 1333.0) / 107.0, (0.58, 0.14, 1.46), (0.54, 0.18, 1.44), (0.0, 0.98, 1.18), (0.0, 0.96, 1.16), 34.0, 36.0, 4.8, 4.8, HERO_EYES_WORLD)
+    return _lin_cam((ff - 1333.0) / 107.0, (0.94, -0.42, 1.42), (0.88, -0.34, 1.40), (0.0, 0.96, 1.04), (0.0, 0.95, 1.03), 28.0, 30.0, 5.6, 5.6, HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple

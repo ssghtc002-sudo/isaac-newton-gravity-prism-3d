@@ -253,12 +253,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         u = (ff - 1.0) / 83.0
         k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
         loc = (_lerp(0.98, 0.92, u), _lerp(-1.50, -1.44, u) - 0.004 * k, _lerp(0.95, 0.96, u) + 0.005 * k)
-        tgt = (0.0, _lerp(-1.18, -1.17, u), _lerp(0.925, 0.930, u) + 0.002 * k)
-        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.175, 0.945)), 0.0)
+        tgt = (0.0, _lerp(-1.148, -1.175, u), _lerp(0.925, 0.930, u) + 0.002 * k)
+        return (loc, tgt, _lerp(58.0, 62.0, u), 1.4, math.dist(loc, (0.0, -1.168, 0.945)), 0.0)
     if ff <= 288.0:  # 1B: Front-3/4 stakes down 12 gleaming sealed soda cans + hero behind Can #12
-        return _lin_cam((ff - 85.0) / 203.0, (1.18, -0.78, 1.32), (1.10, -0.66, 1.30), (0.0, 0.56, 1.08), (0.0, 0.60, 1.08), 32.0, 35.0, 5.6, 5.6, (0.0, 0.36, Z_LINE))
+        return _lin_cam((ff - 85.0) / 203.0, (1.14, -1.24, 1.40), (1.08, -1.14, 1.38), (0.0, 0.44, 1.15), (0.0, 0.46, 1.16), 24.0, 26.0, 1.2, 1.2, (0.0, 0.36, Z_LINE))
     if ff <= 432.0:  # 1C: Dynamic side-3/4 domino explosions of Cans #1..#9 like tiny grenades
-        return _lin_cam((ff - 289.0) / 143.0, (1.42, -0.18, 1.18), (1.36, 0.44, 1.20), (0.0, 0.24, 1.04), (0.0, 0.52, 1.06), 30.0, 32.0, 6.3, 6.3, (0.0, 0.35, 1.00))
+        return _lin_cam((ff - 289.0) / 143.0, (1.60, -0.14, 1.20), (1.56, 0.20, 1.22), (0.0, 0.30, 1.06), (0.0, 0.36, 1.08), 24.0, 25.5, 1.3, 1.3, (0.0, 0.35, 1.00))
     if ff <= 536.0:  # 2: Coaxial high-speed rewind tracking bullet & imploding soda back to Glock muzzle
         u = (ff - 433.0) / 103.0
         y_tgt = max(-1.180, min(Y_CAN10_BACK, by - 0.08 * (u ** 1.3)))
@@ -284,13 +284,13 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), lens_mm, 22.0, d_x, 0.0)
     if ff <= 1182.0:  # 5: Macro cutaway on Can #11 & Can #12 -> 300ms silence -> flattened slug drops dead!
         u = (ff - 1015.0) / 167.0
-        loc = (_lerp(0.46, 0.42, u), _lerp(0.66, 0.69, u), _lerp(0.995, 0.975, u))
-        tgt = (0.0, _lerp(0.722, 0.742, u), _lerp(0.955, 0.942, u))
-        return (loc, tgt, _lerp(62.0, 68.0, u), 11.0, math.dist(loc, (0.0, Y_BULLET_STOP, bz)), 0.0)
+        loc = (_lerp(0.58, 0.54, u), _lerp(0.68, 0.70, u), _lerp(1.005, 0.990, u))
+        tgt = (0.0, _lerp(0.742, 0.748, u), _lerp(0.954, 0.946, u))
+        return (loc, tgt, _lerp(44.0, 48.0, u), 11.0, math.dist(loc, (0.0, Y_BULLET_STOP, bz)), 0.0)
     if ff <= 1254.0:  # 6A: Crisp rack-focus macro onto glistening sealed Can #12
-        return _lin_cam((ff - 1183.0) / 71.0, (0.36, 0.62, 1.02), (0.32, 0.65, 1.01), (0.0, Y_CAN12_CENTER, 0.962), (0.0, Y_CAN12_CENTER, 0.965), 58.0, 64.0, 4.0, 3.5, (0.0, Y_CAN12_CENTER, Z_LINE))
+        return _lin_cam((ff - 1183.0) / 71.0, (0.45, 0.58, 1.02), (0.41, 0.61, 1.01), (0.0, Y_CAN12_CENTER, 0.935), (0.0, Y_CAN12_CENTER, 0.938), 46.0, 50.0, 4.0, 3.5, (0.0, Y_CAN12_CENTER, Z_LINE))
     # 6B: Front-3/4 pull-back (~26 deg off -Y face normal) -> hero holding Can #12 drenched in sticky soda!
-    return _lin_cam((ff - 1255.0) / 185.0, (0.56, 0.14, 1.56), (0.50, 0.22, 1.54), (0.0, 1.24, 1.44), (0.0, 1.24, 1.46), 40.0, 44.0, 4.0, 3.5, HERO_EYES_WORLD)
+    return _lin_cam((ff - 1255.0) / 185.0, (0.56, 0.14, 1.56), (0.52, 0.20, 1.54), (0.0, 1.24, 1.43), (0.0, 1.24, 1.44), 38.5, 41.0, 1.4, 1.2, HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple

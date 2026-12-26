@@ -138,7 +138,7 @@ def stack_nokia_pos_at(idx: int, f: float) -> Vec3:
     """Grounded world center of stacked Nokia `idx` (`0..3`) at frame `f`."""
     i = max(0, min(N_NOKIAS - 1, int(idx)))
     pr = stack_nokia_progress(i, f)
-    base_pos: Vec3 = (-0.095 * (1.0 - pr) if i > 0 else 0.0, nokia_stack_y(i), Z_NOKIA_CENTER)
+    base_pos: Vec3 = (0.0, nokia_stack_y(i), Z_NOKIA_CENTER + (0.075 * (1.0 - pr) if i > 0 else 0.0))
     if i == 3 and float(f) >= float(EV["phone4_lift"]):
         return _lv(base_pos, PHONE4_HERO_POS, phone4_lift_factor(f))
     return base_pos
@@ -249,44 +249,45 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         loc = (_lerp(0.96, 0.90, u), _lerp(-1.66, -1.60, u) - 0.004 * k, _lerp(1.11, 1.12, u) + 0.005 * k)
         tgt = (0.0, _lerp(-1.33, -1.32, u), _lerp(1.09, 1.095, u) + 0.002 * k)
         return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.325, 1.105)), 0.0)
-    if ff <= 192.0:  # 1B: Front-3/4 single Nokia 3310 clamped in bench vice + hero in background
-        return _lin_cam((ff - 79.0) / 113.0, (0.58, -0.52, 1.24), (0.52, -0.46, 1.22), (-0.04, 0.04, 1.13), (-0.02, 0.02, 1.125), 42.0, 46.0, 5.6, 5.6, (0.0, 0.0, Z_LINE))
+    if ff <= 192.0:  # 1B: Front-3/4 single Nokia 3310 clamped in vice + hero sharp in focus, vice clear of subtitles
+        return _lin_cam((ff - 79.0) / 113.0, (0.76, -0.88, 1.24), (0.70, -0.82, 1.23), (-0.07, 0.08, 1.075), (-0.06, 0.07, 1.075), 35.0, 37.0, 4.5, 4.5, (-0.14, 0.24, 1.30))
     if ff <= 348.0:  # 1C: Front-3/4 ballistic pierce of single Nokia 3310 (shell/PCB/battery blast)
-        return _lin_cam((ff - 193.0) / 155.0, (0.48, -0.26, 1.18), (0.50, -0.14, 1.17), (0.0, 0.04, 1.125), (0.0, 0.08, 1.125), 52.0, 50.0, 6.3, 6.3, (0.0, 0.0, Z_LINE))
+        return _lin_cam((ff - 193.0) / 155.0, (0.54, -0.30, 1.18), (0.56, -0.22, 1.17), (0.0, 0.01, 1.120), (0.0, 0.02, 1.120), 48.0, 46.0, 8.0, 8.0, (0.0, 0.0, Z_LINE))
     if ff <= 488.0:  # 2: Tight macro orbit around shattered PCB & thick plastic shell exit
-        return _lin_cam((ff - 349.0) / 139.0, (0.34, 0.22, 1.18), (0.38, -0.06, 1.16), (0.0, 0.01, 1.125), (0.0, 0.00, 1.125), 62.0, 66.0, 8.0, 8.0, (0.0, 0.0, Z_LINE))
-    if ff <= 542.0:  # 3A: Coaxial time-rewind pulling bullet & shards back into ZEV Glock muzzle
-        u = (ff - 489.0) / 53.0
-        y_tgt = max(-1.34, min(0.24, by - 0.06 * (u ** 1.3)))
-        loc = (_lerp(0.84, 0.96, u), max(-1.66, min(-0.34, y_tgt - 0.56)), _lerp(1.20, 1.13, u))
-        return (loc, (0.0, y_tgt, Z_LINE - 0.015), _lerp(36.0, 50.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -2.8 * math.sin(math.pi * u))
+        return _lin_cam((ff - 349.0) / 139.0, (0.46, 0.24, 1.16), (0.48, -0.10, 1.15), (0.0, 0.01, 1.108), (0.0, 0.00, 1.108), 54.0, 56.0, 16.0, 16.0, (0.0, 0.0, Z_LINE))
+    if ff <= 542.0:  # 3A: Smooth coaxial time-rewind pulling bullet back to Glock muzzle (f/8.0 locked to Nokia/bullet)
+        u, su = (ff - 489.0) / 53.0, smoothstep(489.0, 542.0, ff)
+        y_tgt = max(-1.34, min(0.24, by - 0.05 * (u ** 1.3)))
+        loc = (_lerp(0.86, 0.96, su), _lerp(-0.48, -1.62, su), _lerp(1.19, 1.13, su))
+        foc_pt = (0.0, 0.5 * by if by > -0.18 else by, Z_LINE)
+        return (loc, (0.0, y_tgt, Z_LINE - 0.015), _lerp(38.0, 50.0, su), 8.0, math.dist(loc, foc_pt), -2.4 * math.sin(math.pi * u))
     if ff <= 642.0:  # 3B: Elevated front-3/4 four Nokia 3310s clamped tight zero-gap in bench vice
         return _lin_cam((ff - 543.0) / 99.0, (0.56, -0.52, 1.36), (0.50, -0.46, 1.34), (-0.02, 0.01, 1.125), (0.0, 0.0, 1.125), 42.0, 46.0, 7.1, 7.1, (0.0, 0.0, Z_LINE))
-    if ff <= 708.0:  # 4A: Shot 2 -> 3/4 Bullet-Cam clearing Phone #1 by >=0.25m (cuts cleanly before f712!)
-        lock_loc: Vec3 = (0.145, by - 0.175, Z_LINE + 0.038)
+    if ff <= 708.0:  # 4A: Shot 2 crisp GOYAL S MO slide (f/11) -> 3/4 Bullet-Cam clearing Phone #1 by >=0.25m
+        lock_loc: Vec3 = (0.145, by - 0.185, Z_LINE + 0.038)
         lock_tgt: Vec3 = (-0.008, by + 0.016, Z_LINE - 0.006)
         if ff < 664.0:
-            w, u0 = smoothstep(646.0, 664.0, ff), clamp01((ff - 643.0) / 5.0)
-            loc = _lv((_lerp(0.64, 0.62, u0), _lerp(-1.72, -1.70, u0), Z_LINE + 0.02), lock_loc, w)
-            tgt = _lv((0.0, _lerp(-1.33, -1.31, u0), Z_LINE - 0.025), lock_tgt, w)
-            return (loc, tgt, _lerp(42.0, 52.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
+            w, u0 = smoothstep(650.0, 664.0, ff), clamp01((ff - 643.0) / 7.0)
+            loc = _lv((_lerp(0.66, 0.65, u0), _lerp(-1.74, -1.73, u0), Z_LINE + 0.020), lock_loc, w)
+            tgt = _lv((0.0, _lerp(-1.355, -1.345, u0), Z_LINE - 0.020), lock_tgt, w)
+            return (loc, tgt, _lerp(42.0, 52.0, w), _lerp(11.0, 14.0, w), math.dist(loc, _lv(BRAND_POS, (0.0, by, Z_LINE), w)), 0.0)
         return (lock_loc, lock_tgt, 52.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
-    if ff <= 832.0:  # 4B: Centered 110..118mm macro X-ray on +X side through shells & dense NiMH batteries
+    if ff <= 832.0:  # 4B: Centered +X X-ray keeping ALL 4 Nokias unclipped inside |NDC X|<=0.85 outside bezel
         u = (ff - 709.0) / 123.0
-        d_x, lens_mm = _lerp(0.46, 0.44, u), _lerp(110.0, 118.0, u)
-        return ((d_x, by, Z_LINE - 0.006), (0.0, by, Z_LINE - 0.006), lens_mm, 22.0, d_x, 0.0)
-    if ff <= 988.0:  # 4C: Tighter 118..126mm macro X-ray on steel mid-frames flattening & slowing slug
+        d_x, lens_mm = _lerp(1.12, 0.92, u), _lerp(108.5, 109.5, u)
+        return ((d_x, by, Z_LINE - 0.006), (0.0, by, Z_LINE - 0.006), lens_mm, _lerp(22.0, 23.0, u), d_x, 0.0)
+    if ff <= 988.0:  # 4C: Centered +X X-ray on steel mid-frames with all 4 Nokias unclipped inside |NDC X|<=0.85
         u = (ff - 833.0) / 155.0
-        d_x, lens_mm = _lerp(0.44, 0.41, u), _lerp(118.0, 126.0, u)
-        return ((d_x, by, Z_LINE - 0.005), (0.0, by, Z_LINE - 0.005), lens_mm, 24.0, d_x, 0.0)
-    if ff <= 1146.0:  # 5: Dramatic tight macro on Phone #3 rear spine denting right beside untouched Phone #4
-        return _lin_cam((ff - 989.0) / 157.0, (0.34, -0.06, 1.165), (0.31, -0.03, 1.158), (0.0, 0.020, Z_LINE), (0.0, 0.022, Z_LINE), 72.0, 80.0, 14.0, 16.0, (0.0, Y_BULLET_STOP, Z_LINE))
+        d_x, lens_mm = _lerp(0.92, 0.86, u), _lerp(109.5, 110.5, u)
+        return ((d_x, by, Z_LINE - 0.005), (0.0, by, Z_LINE - 0.005), lens_mm, _lerp(23.0, 24.0, u), d_x, 0.0)
+    if ff <= 1146.0:  # 5: Side-3/4 (+X) macro across Phone #3-#4 gap onto cracked rear bulge & wedged mushroom slug
+        return _lin_cam((ff - 989.0) / 157.0, (0.42, 0.140, 1.164), (0.38, 0.120, 1.158), (0.0, 0.024, 1.112), (0.0, 0.026, 1.112), 50.0, 54.0, 16.0, 18.0, (0.0, Y_BULLET_STOP, Z_LINE))
     if ff <= 1224.0:  # 6A: Front-3/4 reveal as hero opens vice & lifts untouched Phone #4 clear
-        return _lin_cam((ff - 1147.0) / 77.0, (0.58, -0.44, 1.42), (0.50, -0.34, 1.44), (-0.14, 0.24, 1.32), (-0.16, 0.30, 1.36), 38.0, 42.0, 5.6, 5.6, PHONE4_HERO_POS)
-    if ff <= 1338.0:  # 6B: Crisp hero macro of untouched Phone #4 green LCD booting up with full 4-bar battery
-        return _lin_cam((ff - 1225.0) / 113.0, (0.14, -0.14, 1.36), (0.10, -0.10, 1.35), PHONE4_HERO_POS, PHONE4_HERO_POS, 76.0, 84.0, 8.0, 9.0, PHONE4_HERO_POS)
+        return _lin_cam((ff - 1147.0) / 77.0, (0.86, -1.24, 1.42), (0.78, -1.12, 1.44), (-0.16, 0.28, 1.32), (-0.18, 0.32, 1.34), 32.0, 34.0, 5.6, 5.6, PHONE4_HERO_POS)
+    if ff <= 1338.0:  # 6B: Crisp hero macro of untouched Phone #4 green LCD boot with hero crown cleanly <= 0.84
+        return _lin_cam((ff - 1225.0) / 113.0, (0.28, -0.46, 1.39), (0.25, -0.42, 1.39), (-0.12, 0.25, 1.362), (-0.12, 0.25, 1.368), 47.0, 49.0, 16.0, 18.0, PHONE4_HERO_POS)
     # 6C: Front-3/4 hero deadpan smirk/nod holding glowing full-battery Nokia 3310 (clean silent hold)
-    return _lin_cam((ff - 1339.0) / 101.0, (0.34, -0.38, 1.48), (0.30, -0.32, 1.48), (-0.22, 0.42, 1.42), (-0.22, 0.42, 1.43), 42.0, 45.0, 4.5, 4.0, HERO_EYES_WORLD)
+    return _lin_cam((ff - 1339.0) / 101.0, (0.56, -0.96, 1.48), (0.50, -0.86, 1.48), (-0.21, 0.42, 1.39), (-0.21, 0.42, 1.39), 34.0, 36.0, 4.5, 4.5, HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple

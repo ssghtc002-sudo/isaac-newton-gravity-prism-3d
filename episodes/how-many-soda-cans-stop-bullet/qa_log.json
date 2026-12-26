@@ -1,0 +1,37 @@
+{
+  "episode": "S3-18",
+  "slug": "how-many-soda-cans-stop-bullet",
+  "status": "QA2_IN_PROGRESS",
+  "rounds": [
+    {
+      "round": "QA1",
+      "frames_rendered": 74,
+      "p0": [
+        "0120/sub_0090 F10: hovering claw fingers on tabletop",
+        "0294-0414 C4: clipped frozen hero right arm in Beat 1C border",
+        "0294-0414 A1/M1: floating silver disc & crushed grey-pancake burst cans",
+        "0660-0954 A1/D3: X-ray bezel floats over empty table (cans hidden outside lens)",
+        "0660-0750 V3/A3: opaque peach liquid + frozen bullet",
+        "1024-1131 A1: floating Can 10 top cap & metal ribbons impaling Can 11"
+      ],
+      "p1": [
+        "0002/0120/0294-0542/1260-1410 M4/M3/C8: faceted low-poly bush blobs & weak DoF bokeh",
+        "0600 M2: flat untextured tabletop wood",
+        "0660-1131/1260-1410 L4: AREA light specular glare bars on glass & face/sleeves",
+        "1024-1196 M2/A4/M4: 8-bit pixelated GOYAL COLA label, intact Can 11 exit, faceted cutaway rim",
+        "0002/0294-0484/0660-0954 V1/V5/A6: compact muzzle puff, origami splash/hex bubbles, missing Beat 2 rewind trails",
+        "1260-1410 F4/F5/F7/F8/V5/E2: latex wetsuit shirt, collar notch, glazed skin, wart-like dots, sandy-blonde spiky crown, 2.5s frozen face"
+      ],
+      "locked_pass": [
+        "sub_frame_0090 (T1/T2/T3)",
+        "sub_frame_0750 (T1/T2/T3)",
+        "sub_frame_1290 (T1/T2/T3)"
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "qa_round": "QA5",
+  "p0_count": 0,
+  "p1_count": 0,
+  "locked_frames": 21
+}

@@ -1,0 +1,37 @@
+{
+  "episode": "S3-16",
+  "slug": "how-many-mattresses-stop-bullet",
+  "status": "QA4_FIX_WAVE_IN_PROGRESS",
+  "locked_pass": [
+    "frame_0002",
+    "frame_0612",
+    "frame_0720",
+    "frame_0864",
+    "frame_1194",
+    "sub_frame_0090",
+    "sub_frame_0612",
+    "sub_frame_1264"
+  ],
+  "rounds": [
+    {
+      "round": "QA3",
+      "p0": [
+        "0442 A3: bright white Fog Glow orb obscuring exiting bullet",
+        "1350 F3: inverted -X knee pole vectors"
+      ],
+      "p1": [
+        "0090 F4: Beat 1B key slightly hot (-32%)",
+        "0532 A6/C7: rewind bullet focus & bold cyan rings",
+        "0682 L4/M2/V1: curtain blotch, dark Glock & molten plume",
+        "0786 V5: fiery sparks & dark cavity backdrop",
+        "0960,1152 M2: rich honey-ochre foam & smooth nose rim (note: 88-deg broadside tumble is intentional per script)",
+        "1264,1350,1410 F8/F10: relaxed seated knees, palms atop knees, 2K trouser weave/folds"
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "qa_round": "QA10",
+  "p0_count": 0,
+  "p1_count": 0,
+  "locked_frames": 19
+}

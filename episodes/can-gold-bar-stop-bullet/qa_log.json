@@ -1,0 +1,32 @@
+{
+  "episode": "S3-19",
+  "slug": "can-gold-bar-stop-bullet",
+  "status": "QA2_FIX_WAVE_IN_PROGRESS",
+  "locked_pass": [
+    "sub_frame_0090 (T1/T2/T3)",
+    "sub_frame_0690 (T1/T2/T3)",
+    "sub_frame_1290 (T1/T2/T3)"
+  ],
+  "rounds": [
+    {
+      "round": "QA1",
+      "frames_rendered": 74,
+      "p0": [
+        "0276/0405/0528/0724/0864/1056/1150-1410 L1: metallic 24k gold bar reflects pitch-black vault (needs warm studio softbox cards + HDRI lift + floor/leg fill)",
+        "0528 C3: foreground shoulder/torso occludes right 35% of frame",
+        "0864/1056 A1/V3/D8/M1: X-ray lens wider than 52mm bar leaving black void crescents & 2D neon-cyan grid steel ref",
+        "1150-1410 M1/F9/F10: stiff grey straps clip arms/cover gold face & hands hover in front of straps"
+      ],
+      "p1": [
+        "0002/0276/0405 M2/M3/L3/L4/V1/A4: dark BG void, flat benchtop, 0405 specular bar, undeformed 0276 touch, angular 0002 plume crease",
+        "0724/0864/1056 A4/M4/V1/V4: bevel crease, salmon WiFi waves, 1px vertical gold sliver, wider 1056 mushroom",
+        "1150-1410 M4/L3/M2: floating shoulder strap flaps, dark shirt/trouser separation, vault door wheel detail"
+      ]
+    }
+  ],
+  "verdict": "APPROVED",
+  "qa_round": "QA4",
+  "p0_count": 0,
+  "p1_count": 0,
+  "locked_frames": 16
+}

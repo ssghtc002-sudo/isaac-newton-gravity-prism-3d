@@ -194,8 +194,8 @@ _SHOT1_SEGS: tuple[tuple[float, float, float, float], ...] = (
     (442.0, 504.0, Y_HERO_CHEST, 1.720),
 )
 _REWIND_SEGS: tuple[tuple[float, float, float, float], ...] = (
-    (506.0, 520.0, 1.720, Y_SINGLE_BACK), (520.0, 534.0, Y_SINGLE_BACK, Y_SINGLE_FRONT),
-    (534.0, 548.0, Y_SINGLE_FRONT, -0.520), (548.0, 558.0, -0.520, Y_MUZZLE),
+    (506.0, 516.0, 1.720, Y_SINGLE_BACK), (516.0, 526.0, Y_SINGLE_BACK, Y_SINGLE_FRONT),
+    (526.0, 544.0, Y_SINGLE_FRONT, -0.520), (544.0, 558.0, -0.520, Y_MUZZLE),
 )
 _SHOT2_AIR_V = (Y_STACK_FRONT - Y_MUZZLE) / float(EV["stack_entry"] - EV["shot2_fire"])
 _XRAY_DRAG_POW = 1.95
@@ -250,47 +250,47 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     if ff <= 78.0:  # 1A: ZEV/TTI Glock 9mm live-fire macro + GOYAL S MO embossed slide
         u = (ff - 1.0) / 77.0
         k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
-        loc = (_lerp(1.00, 0.94, u), _lerp(-1.82, -1.76, u) - 0.004 * k, _lerp(0.95, 0.96, u) + 0.005 * k)
-        tgt = (0.0, _lerp(-1.49, -1.48, u), _lerp(0.920, 0.925, u) + 0.002 * k)
-        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.485, 0.940)), 0.0)
-    if ff <= 162.0:  # 1B: Front-3/4 cozy nocturnal bedroom, hero crouching behind flipped upright mattress
-        return _lin_cam((ff - 79.0) / 83.0, (1.64, -0.58, 1.38), (1.56, -0.44, 1.36), (0.0, 0.88, 0.94), (0.0, 0.92, 0.96), 28.0, 30.0, 5.6, 5.6, HERO_EYES_WORLD)
+        loc = (_lerp(1.02, 0.97, u), _lerp(-1.82, -1.78, u) - 0.004 * k, _lerp(0.95, 0.96, u) + 0.005 * k)
+        tgt = (0.0, _lerp(-1.49, -1.49, u), _lerp(0.915, 0.920, u) + 0.002 * k)
+        return (loc, tgt, _lerp(62.0, 65.0, u), 11.0, math.dist(loc, (0.0, -1.485, 0.940)), 0.0)
+    if ff <= 162.0:  # 1B: Tighter medium-3/4 front angle on panicked hero face + plush mattress top
+        return _lin_cam((ff - 79.0) / 83.0, (0.66, -1.88, 1.38), (0.60, -1.80, 1.37), (0.0, 0.82, 0.62), (0.0, 0.84, 0.64), 37.0, 38.2, 4.5, 4.5, HERO_EYES_WORLD)
     if ff <= 336.0:  # 1C: In-place single mattress cutaway (empty air + thin wire springs) as 9mm enters
-        return _lin_cam((ff - 163.0) / 173.0, (1.42, 0.22, 1.08), (1.34, 0.34, 1.06), (0.0, 0.62, 0.96), (0.0, 0.65, 0.96), 34.0, 38.0, 8.0, 8.0, (0.0, Y_SINGLE_MATTRESS, Z_LINE))
-    if ff <= 504.0:  # 1D: Front-3/4 rear exit burst (zero slowdown) straight past hero chest line
-        return _lin_cam((ff - 337.0) / 167.0, (1.48, 0.28, 1.24), (1.42, 0.38, 1.25), (0.0, 0.98, 1.04), (0.0, 1.18, 1.08), 28.0, 30.0, 6.3, 6.3, HERO_CHEST_WORLD)
-    if ff <= 560.0:  # 2: Uncropped front-3/4 coaxial time-rewind back to Glock barrel
+        return _lin_cam((ff - 163.0) / 173.0, (1.58, 0.14, 1.10), (1.50, 0.24, 1.08), (0.0, 0.62, 0.72), (0.0, 0.64, 0.74), 26.0, 28.0, 8.0, 8.0, (0.0, Y_SINGLE_MATTRESS, Z_LINE))
+    if ff <= 504.0:  # 1D: Unoccluded rear-3/4 exit side angle (Mattress #1 back exit + puff + bullet + hero unclipped)
+        return _lin_cam((ff - 337.0) / 167.0, (1.68, 1.16, 1.24), (1.62, 1.26, 1.25), (0.0, 1.13, 1.03), (0.0, 1.21, 1.04), 19.5, 20.3, 8.0, 8.0, HERO_EYES_WORLD)
+    if ff <= 560.0:  # 2: Tighter front-3/4 coaxial time-rewind (lens ~56mm f/11 @ f532, bullet + front hole sharp)
         u = (ff - 505.0) / 55.0
-        y_tgt = max(-1.50, min(1.22, by - 0.08 * (u ** 1.3)))
-        loc = (_lerp(1.72, 1.18, u), max(-1.78, min(0.24, y_tgt - 0.88)), _lerp(1.22, 0.98, u))
-        return (loc, (0.0, y_tgt, Z_LINE), _lerp(26.0, 44.0, u), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -2.8 * math.sin(math.pi * u))
+        y_tgt = max(-1.50, min(1.74, by + 0.09 * math.sin(math.pi * u)))
+        loc = (_lerp(1.58, 1.16, u), max(-1.78, min(1.10, y_tgt - 0.72)), _lerp(1.14, 0.98, u))
+        return (loc, (0.0, y_tgt, Z_LINE), _lerp(50.0, 62.0, u), 11.0, math.dist(loc, (0.0, by, Z_LINE)), -2.8 * math.sin(math.pi * u))
     if ff <= 672.0:  # 3: Elevated front-3/4 grounded 3-mattress zero-gap stack slam
-        return _lin_cam((ff - 561.0) / 111.0, (1.58, -0.88, 1.88), (1.50, -0.76, 1.84), (0.0, 0.72, 0.86), (0.0, 0.76, 0.88), 24.5, 25.5, 8.0, 8.0, HERO_EYES_WORLD)
-    if ff <= 742.0:  # 4A: Speech-free Shot 2 -> locked 3/4 Bullet-Cam cutting cleanly >=0.25m before Mattress #1
-        lock_loc: Vec3 = (0.175, by - 0.210, Z_LINE + 0.048)
-        lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.008)
+        return _lin_cam((ff - 561.0) / 111.0, (1.96, -1.26, 1.82), (1.88, -1.14, 1.78), (0.0, 0.72, 0.56), (0.0, 0.74, 0.58), 20.5, 21.5, 8.0, 8.0, HERO_EYES_WORLD)
+    if ff <= 742.0:  # 4A: Speech-free Shot 2 (sharp BRAND_POS f/11) -> locked 3/4 Bullet-Cam >=0.25m before M1
+        lock_loc: Vec3 = (0.210, by - 0.265, Z_LINE + 0.056)
+        lock_tgt: Vec3 = (-0.012, by + 0.022, Z_LINE - 0.010)
         if ff < 698.0:
-            w, u0 = smoothstep(680.0, 698.0, ff), clamp01((ff - 673.0) / 7.0)
+            w, wf, u0 = smoothstep(680.0, 698.0, ff), smoothstep(683.0, 698.0, ff), clamp01((ff - 673.0) / 7.0)
             loc = _lv((_lerp(0.70, 0.68, u0), _lerp(-1.90, -1.88, u0), Z_LINE + 0.02), lock_loc, w)
             tgt = _lv((0.0, _lerp(-1.50, -1.48, u0), Z_LINE - 0.03), lock_tgt, w)
-            return (loc, tgt, _lerp(40.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
-        return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
+            return (loc, tgt, _lerp(40.0, 52.0, w), _lerp(11.0, 14.0, wf), math.dist(loc, _lv(BRAND_POS, (0.0, by, Z_LINE), wf)), 0.0)
+        return (lock_loc, lock_tgt, 52.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 918.0:  # 4B: Centered macro X-ray on +X side: steel coil clip sparks + 0->88deg sideways tumble
         u = (ff - 743.0) / 175.0
-        d_x, lens_mm = _lerp(0.740, 0.680, u), _lerp(108.0, 116.0, u)
+        d_x, lens_mm = _lerp(0.740, 0.680, u), _lerp(106.0, 114.0, u)
         dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 24.0, u), d_x, 0.0)
     if ff <= 1176.0:  # 5: Tighter macro X-ray into Mattress #3: dense foam wrap & dead stop (f1152)
         u = (ff - 919.0) / 257.0
-        d_x, lens_mm = _lerp(0.660, 0.560, u), _lerp(118.0, 132.0, u)
+        d_x, lens_mm = _lerp(0.670, 0.610, u), _lerp(114.0, 120.0, u)
         dz = 0.04 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
-    if ff <= 1248.0:  # 6A: Front-3/4 stunned deadpan relief over untouched rear of Mattress #3
-        return _lin_cam((ff - 1177.0) / 71.0, (0.86, 0.28, 1.48), (0.82, 0.34, 1.46), (0.0, 1.24, 1.28), (0.0, 1.26, 1.29), 38.0, 40.0, 5.6, 5.6, HERO_EYES_WORLD)
+    if ff <= 1248.0:  # 6A: Front-3/4 stunned deadpan relief over untouched rear of Mattress #3 (both hands unclipped)
+        return _lin_cam((ff - 1177.0) / 71.0, (0.86, -0.36, 1.49), (0.82, -0.30, 1.47), (-0.03, 1.22, 1.25), (-0.03, 1.24, 1.26), 32.0, 33.0, 5.6, 5.6, HERO_EYES_WORLD)
     if ff <= 1308.0:  # 6B: Wide bedroom reveal of horizontal 3-mattress bed tower + tall leaning wooden ladder
-        return _lin_cam((ff - 1249.0) / 59.0, (1.88, -1.10, 1.24), (1.82, -0.96, 1.32), (0.28, 0.96, 0.88), (0.32, 0.96, 0.96), 24.0, 25.0, 8.0, 8.0, (0.62, 0.86, 0.94))
-    # 6C: Hero climbs wooden ladder rungs onto 1.32m lofty top quilt & holds deadpan payoff
-    return _lin_cam((ff - 1309.0) / 131.0, (1.76, -0.82, 1.42), (1.52, -0.58, 1.66), (0.48, 0.88, 1.18), (0.34, 0.96, 1.44), 26.0, 30.0, 5.6, 5.0, hero_climb_pelvis_at(ff))
+        return _lin_cam((ff - 1249.0) / 59.0, (2.18, -1.78, 1.40), (2.12, -1.66, 1.44), (0.20, 0.96, 0.56), (0.22, 0.96, 0.60), 19.0, 20.0, 8.0, 8.0, (0.62, 0.86, 0.94))
+    px, py, pz = hero_climb_pelvis_at(ff)  # 6C: Hero climbs wooden ladder rungs onto 1.32m lofty top quilt
+    return _lin_cam((ff - 1309.0) / 131.0, (2.05, -1.35, 1.38), (1.76, -0.95, 1.66), (px, py, pz - 0.16), (px, py, pz - 0.16), 22.0, 25.0, 5.6, 5.0, (px, py, pz))
 
 camera_pose = camera_pose_tuple
 
