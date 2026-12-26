@@ -77,25 +77,27 @@ def _make_pegboard_mat(local_root: Any) -> bpy.types.Material:
     mat, nt, out = _new_nt("Mat_P21_WorkshopPegboard"); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     tc, mp, vor, cr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexVoronoi", "ShaderNodeValToRGB", "ShaderNodeBump"))
     tc.object, mp.inputs["Scale"].default_value, vor.inputs["Randomness"].default_value = local_root, (28.0, 28.0, 28.0), 0.0
-    cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = 0.16, (0.015, 0.017, 0.020, 1.0)
-    cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = 0.23, (0.250, 0.225, 0.195, 1.0)
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.32, 0.002
+    cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = 0.17, (0.003, 0.004, 0.005, 1.0)
+    cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = 0.24, (0.028, 0.032, 0.038, 1.0)
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.42, 0.0022
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(mp.outputs["Vector"], vor.inputs["Vector"]); nt.links.new(vor.outputs["Distance"], cr.inputs["Fac"])
     nt.links.new(cr.outputs["Color"], bsdf.inputs["Base Color"]); nt.links.new(cr.outputs["Color"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-    bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.16, 0.58; nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
+    bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = 0.08, 0.88
+    if "Specular IOR Level" in bsdf.inputs: bsdf.inputs["Specular IOR Level"].default_value = 0.18
+    nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
 def _make_vice_riser_mat(local_root: Any) -> bpy.types.Material:
-    base_iron = (0.16, 0.17, 0.19, 1.0)
-    mat = make_pbr_mat("Mat_P21_ViceRiserIron", ("metal_plate_02", "metal_plate"), local_root, scale=4.5, normal_str=0.48, rough_mult=0.58, min_rough=0.36, max_rough=0.44, spec_ior=0.52, aniso=0.30, drop_metallic=False, tint=None, fallback_rgba=base_iron, fallback_rough=0.40, fallback_met=0.68)
+    base_iron = (0.018, 0.021, 0.026, 1.0)
+    mat = make_pbr_mat("Mat_P21_ViceRiserIron", ("metal_plate_02", "metal_plate"), local_root, scale=4.5, normal_str=0.45, rough_mult=0.90, min_rough=0.54, max_rough=0.66, spec_ior=0.30, aniso=0.08, drop_metallic=False, tint=None, fallback_rgba=base_iron, fallback_rough=0.60, fallback_met=0.38)
     nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
     if bsdf:
-        bc, m_in = bsdf.inputs["Base Color"], bsdf.inputs["Metallic"]; bc.default_value, bsdf.inputs["Roughness"].default_value = base_iron, 0.40
+        bc, m_in = bsdf.inputs["Base Color"], bsdf.inputs["Metallic"]; bc.default_value, bsdf.inputs["Roughness"].default_value = base_iron, 0.60
         if bc.is_linked:
             bsrc = bc.links[0].from_socket; nt.links.remove(bc.links[0]); hs, mx = nt.nodes.new("ShaderNodeHueSaturation"), nt.nodes.new("ShaderNodeMix")
-            hs.inputs["Saturation"].default_value, hs.inputs["Value"].default_value = 0.25, 2.65; mx.data_type, mx.blend_type, mx.inputs[0].default_value, mx.inputs[7].default_value = "RGBA", "MIX", 0.55, base_iron
+            hs.inputs["Saturation"].default_value, hs.inputs["Value"].default_value = 0.22, 0.35; mx.data_type, mx.blend_type, mx.inputs[0].default_value, mx.inputs[7].default_value = "RGBA", "MIX", 0.78, base_iron
             nt.links.new(bsrc, hs.inputs["Color"]); nt.links.new(hs.outputs["Color"], mx.inputs[6]); nt.links.new(mx.outputs[2], bc)
         if m_in.is_linked: nt.links.remove(m_in.links[0])
-        m_in.default_value = 0.68; tc, ns, bmp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
-        tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = local_root, 280.0, 8.0, 0.14, 0.00035
+        m_in.default_value = 0.38; tc, ns, bmp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
+        tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = local_root, 280.0, 8.0, 0.22, 0.0010
         if bsdf.inputs["Normal"].is_linked: nsrc = bsdf.inputs["Normal"].links[0].from_socket; nt.links.remove(bsdf.inputs["Normal"].links[0]); nt.links.new(nsrc, bmp.inputs["Normal"])
         nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
     return mat
@@ -107,8 +109,8 @@ def _build_workshop_materials(local_root: Any) -> dict[str, bpy.types.Material]:
         "pegboard": _make_pegboard_mat(local_root),
         "butcher_oak": make_pbr_mat("Mat_P21_ButcherBlockOak", ("wood_table_worn", "oak_veneer_01", "wood_table_001"), local_root, scale=1.28, box_blend=0.20, normal_str=0.48, rough_mult=1.24, min_rough=0.58, max_rough=0.82, spec_ior=0.26, coat=0.0, tint=(0.66, 0.46, 0.29, 1.0), fallback_rgba=(0.26, 0.16, 0.08, 1.0), fallback_rough=0.66),
         "bench_steel": make_pbr_mat("Mat_P21_BenchFrameSteel", ("metal_plate_02", "metal_plate"), local_root, scale=1.80, normal_str=0.24, rough_mult=0.92, min_rough=0.36, max_rough=0.54, spec_ior=0.46, drop_metallic=False, tint=(0.22, 0.25, 0.29, 1.0), fallback_rgba=(0.10, 0.12, 0.14, 1.0), fallback_rough=0.44, fallback_met=0.84),
-        "vice_cast": make_bsdf_mat("Mat_P21_ViceCastIronFallback", local_root, (0.12, 0.19, 0.27, 1.0), rough=0.44, met=0.78, coat=0.06, n_scale=160.0, b_str=0.14, b_dist=0.0005, spec_ior=0.50),
-        "vice_steel": make_bsdf_mat("Mat_P21_ViceMachinedSteel", local_root, (0.045, 0.048, 0.054, 1.0), rough=0.42, met=0.88, aniso=0.45, n_scale=240.0, b_str=0.08, b_dist=0.00025, spec_ior=0.52),
+        "vice_cast": make_bsdf_mat("Mat_P21_ViceCastIronFallback", local_root, (0.018, 0.021, 0.026, 1.0), rough=0.60, met=0.38, coat=0.0, n_scale=280.0, b_str=0.22, b_dist=0.0010, spec_ior=0.30),
+        "vice_steel": make_bsdf_mat("Mat_P21_ViceMachinedSteel", local_root, (0.48, 0.50, 0.54, 1.0), rough=0.20, met=0.96, aniso=0.55, n_scale=240.0, b_str=0.10, b_dist=0.00025, spec_ior=0.64),
         "vice_riser": _make_vice_riser_mat(local_root),
         "ceiling": make_bsdf_mat("Mat_P21_WorkshopCeiling", local_root, (0.09, 0.10, 0.12, 1.0), rough=0.86, n_scale=22.0, b_str=0.04, spec_ior=0.24),
         "rubber": make_bsdf_mat("Mat_P21_RubberPad", local_root, (0.022, 0.024, 0.026, 1.0), rough=0.76, n_scale=90.0, b_str=0.04, spec_ior=0.30),
@@ -199,24 +201,17 @@ def _build_workbench(z_bench: float, mats: dict[str, Any], col: Any, parent: Any
     return objs
 
 def _lift_vice_material(objs: list[bpy.types.Object]) -> None:
-    seen: set[int] = set()
-    for ob in objs:
-        for mat in (ob.data.materials if ob.type == "MESH" and ob.data else ()):
-            if not mat or id(mat) in seen or not (mat.use_nodes and mat.node_tree): continue
-            seen.add(id(mat)); nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
-            if not bsdf: continue
-            bc, rg = bsdf.inputs["Base Color"], bsdf.inputs["Roughness"]
-            if bc.is_linked:
-                src = bc.links[0].from_socket; nt.links.remove(bc.links[0]); hs = nt.nodes.new("ShaderNodeHueSaturation"); hs.inputs["Saturation"].default_value, hs.inputs["Value"].default_value = 1.08, 1.55
-                nt.links.new(src, hs.inputs["Color"]); nt.links.new(hs.outputs["Color"], bc)
-            if rg.is_linked:
-                rsrc = rg.links[0].from_socket; nt.links.remove(rg.links[0]); cl = nt.nodes.new("ShaderNodeClamp"); cl.clamp_type = "MINMAX"; cl.inputs["Min"].default_value, cl.inputs["Max"].default_value = 0.28, 0.56
-                nt.links.new(rsrc, cl.inputs["Value"]); nt.links.new(cl.outputs["Result"], rg)
+    """Keep bench_vice_01 in dark charcoal cast-iron range (Met=0.38, Rough=0.54..0.66); finalized in V3 lookdev."""
+    for mat in {m for ob in objs if ob.type == "MESH" and ob.data for m in ob.data.materials if m and m.use_nodes and m.node_tree}:
+        bsdf = next((n for n in mat.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if bsdf is None: continue
+        if not bsdf.inputs["Metallic"].is_linked: bsdf.inputs["Metallic"].default_value = 0.38
+        if not bsdf.inputs["Roughness"].is_linked: bsdf.inputs["Roughness"].default_value = 0.60
 
 def _animate_vice_jaw(mov_obj: bpy.types.Object, x_closed: float, y_pos: float, z_pos: float, cfg: Any) -> None:
     ev, tf = getattr(cfg, "EV", {}), int(getattr(cfg, "TOTAL_FRAMES", 1440))
     f_lock, f_lift, b3b_s = int(ev.get("stack_lock", 616)), int(ev.get("phone4_lift", 1168)), int(getattr(cfg, "BEATS", {}).get("3B_FOUR_NOKIA_STACK", (543, 642))[0])
-    for fr, op in ((1, 0.0), (b3b_s - 1, 0.0), (b3b_s, 0.092), (f_lock - 24, 0.092), (f_lock, 0.0), (f_lift - 20, 0.0), (f_lift, 0.036), (tf, 0.036)):
+    for fr, op in ((1, 0.0), (b3b_s - 1, 0.0), (b3b_s, 0.092), (f_lock - 24, 0.092), (f_lock, 0.0), (f_lift - 20, 0.0), (f_lift, 0.005), (tf, 0.005)):
         mov_obj.location = Vector((x_closed - op, y_pos, z_pos)); mov_obj.keyframe_insert("location", frame=fr)
     if mov_obj.animation_data and mov_obj.animation_data.action:
         for fc in SA.iter_action_fcurves(mov_obj.animation_data.action):
@@ -225,8 +220,10 @@ def _animate_vice_jaw(mov_obj: bpy.types.Object, x_closed: float, y_pos: float, 
 def _build_bench_vice(cfg: Any, mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     """Real Poly Haven 2K cast-iron `bench_vice_01` grounded flush at VICE_POS + dark cast-iron riser recessed inside jaws."""
     vx, vy, vz = tuple(getattr(cfg, "VICE_POS", (0.0, 0.0, 0.880)))
-    z_base, nhx = float(getattr(cfg, "Z_NOKIA_BASE", 1.0685)), float(getattr(cfg, "NOKIA_HALF_X", 0.024))
-    par = _box_mesh("Env_P21_ViceParallels", vx - nhx + 0.0025, vx + nhx - 0.0025, vy - 0.044, vy + 0.046, vz + VICE_BED_Z * VICE_SCALE, z_base, mats["vice_riser"], col, parent, bevel=0.0028, segs=3)
+    z_base, nhx, z_bed, b6_s = float(getattr(cfg, "Z_NOKIA_BASE", 1.0685)), float(getattr(cfg, "NOKIA_HALF_X", 0.024)), vz + VICE_BED_Z * VICE_SCALE, int(getattr(cfg, "BEATS", {}).get("6A_PHONE4_REVEAL", (1147, 1224))[0])
+    par = _box_mesh("Env_P21_ViceParallels", vx - nhx + 0.0025, vx + nhx - 0.0025, vy - 0.044, vy + 0.046, 0.0, z_base - z_bed, mats["vice_riser"], col, parent, bevel=0.0028, segs=3); par.location = Vector((0.0, 0.0, z_bed))
+    for fr, sz in ((1, 1.0), (b6_s - 1, 1.0), (b6_s, 0.340), (int(getattr(cfg, "TOTAL_FRAMES", 1440)), 0.340)): par.scale = Vector((1.0, 1.0, sz)); par.keyframe_insert("scale", frame=fr)
+    SA.set_fcurve_interp(par, interp="CONSTANT")
     try:
         raw = cc0_assets.load_polyhaven_model("bench_vice_01", res="2k", root_name="Env_P21_ViceRaw", collection=col, target_max_dim_m=None, ground_z0=False)
         bpy.context.view_layer.update(); parts: dict[str, bpy.types.Object] = {}
@@ -333,8 +330,8 @@ def build_workshop_env(col: Any, scene: Any = None, C: Any = None) -> dict[str, 
         ("glock_rim", "L_P21_GlockHeroRim", "SPOT", (g_aim[0] - 0.56, g_aim[1] + 0.38, g_aim[2] + 0.45), g_aim, 76.0, (0.62, 0.83, 1.00), 0.16, 0.16, 46.0, True, True, 0.45, 1.35, False),
         ("hero_soft_key", "L_P21_HeroSoftKey", "AREA", (1.10, -0.58, 1.96), eye_tgt, 19.5, (1.00, 0.80, 0.58), 1.05, 0.82, 78.0, False, True, 1.0, 0.0, False),
         ("hero_cool_rim", "L_P21_HeroCoolRim6200K", "SPOT", (-0.98, 1.72, 2.38), (-0.28, 0.54, 1.44), 115.0, (0.66, 0.85, 1.00), 0.22, 0.22, 50.0, True, True, 0.52, 1.40, False),
-        ("back_wall_warm", "L_P21_BackWallWarm3000K", "AREA", (-0.08, 0.88, 2.34), (-0.08, ry1 - 0.05, 1.62), 290.0, (1.00, 0.72, 0.40), 1.80, 0.65, 92.0, False, True, 1.0, 0.0, False),
-        ("left_wall_warm", "L_P21_LeftWallWarm3000K", "AREA", (-1.12, -0.52, 2.32), (rx0 + 0.05, -0.52, 1.58), 260.0, (1.00, 0.73, 0.42), 1.85, 0.65, 92.0, False, True, 1.0, 0.0, False),
+        ("back_wall_warm", "L_P21_BackWallWarm3000K", "AREA", (-0.08, 0.88, 2.34), (-0.08, ry1 - 0.05, 1.62), 26.0, (1.00, 0.72, 0.40), 1.80, 0.65, 92.0, False, True, 1.0, 0.0, False),
+        ("left_wall_warm", "L_P21_LeftWallWarm3000K", "AREA", (-1.12, -0.52, 2.32), (rx0 + 0.05, -0.52, 1.58), 22.0, (1.00, 0.73, 0.42), 1.85, 0.65, 92.0, False, True, 1.0, 0.0, False),
         ("workshop_fill", "L_P21_WorkshopSoftFill", "AREA", (1.58, -0.68, 2.08), (0.0, -0.15, 1.18), 24.0, (0.70, 0.84, 1.00), 1.45, 1.05, 90.0, False, True, 1.0, 0.0, False),
         ("eye_catchlight", "L_P21_EyeCatchlight", "AREA", (eye_tgt[0] - 0.14, eye_tgt[1] - 0.56, eye_tgt[2] + 0.22), eye_tgt, 95.0, (0.98, 0.99, 1.00), 0.032, 0.032, 42.0, True, False, 0.0, 1.0, False),
     )

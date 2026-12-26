@@ -1,7 +1,7 @@
 {
   "episode": "S3-20",
   "slug": "how-many-playing-cards-stop-bullet",
-  "status": "QA2_FIX_WAVE_IN_PROGRESS",
+  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
   "locked_pass": [
     "frame_0782",
     "sub_frame_0090 (T1/T2/T3)",
@@ -34,5 +34,9 @@
   "qa_round": "QA4",
   "p0_count": 0,
   "p1_count": 0,
-  "locked_frames": 17
+  "locked_frames": 17,
+  "v3_qa_round": "V3r4",
+  "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v3_cinema_720p_30fps.mp4",
+  "v3_cinema_size_mb": 17.92,
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
 }

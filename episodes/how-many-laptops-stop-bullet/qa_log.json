@@ -23,5 +23,10 @@
   "verdict": "APPROVED",
   "p0_count": 0,
   "p1_count": 0,
-  "approved_round": "QA9"
+  "approved_round": "QA9",
+  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
+  "v3_qa_round": "V3r3",
+  "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v3_cinema_720p_30fps.mp4",
+  "v3_cinema_size_mb": 17.02,
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
 }

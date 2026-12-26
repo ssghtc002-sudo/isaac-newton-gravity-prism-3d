@@ -1,8 +1,14 @@
-"""p19_contract.py — Pure-Python V1 SSOT for S3-19 `can-gold-bar-stop-bullet` (ZERO bpy, <= 350 lines)."""
+"""p19_contract.py — Pure-Python V38 SSOT for S3-19 `can-gold-bar-stop-bullet` (ZERO bpy, <= 350 lines)."""
 from __future__ import annotations
 
-import math
+import math, sys
+from pathlib import Path
 from typing import Any
+
+for _p in (Path(__file__).resolve().parents[3] / "src", Path("/opt/newton_repo/src")):
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import studio_bullet_cinema as SBC  # noqa: E402
 
 Vec3 = tuple[float, float, float]
 
@@ -78,7 +84,7 @@ BEATS: dict[str, tuple[int, int]] = {
     "6B_SLUMP_PAYOFF": (1267, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 210, 366, 450, 624, 792, 966, 1134, 1266)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (210, 366, 450, 624, 792, 966, 1134, 1266)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
@@ -94,27 +100,16 @@ QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
 SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 690, 1290)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES!
 
 
-def clamp01(x: float) -> float:
-    return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
+def clamp01(x: float) -> float: return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
+def _lerp(a: float, b: float, t: float) -> float: return float(a) + (float(b) - float(a)) * float(t)
+def _lv(a: Vec3, b: Vec3, t: float) -> Vec3: return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
+def is_rewind_frame(f: float) -> bool: return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 
 def smoothstep(e0: float, e1: float, x: float) -> float:
-    if e1 == e0:
-        return 1.0 if x >= e1 else 0.0
+    if e1 == e0: return 1.0 if x >= e1 else 0.0
     t = clamp01((float(x) - float(e0)) / (float(e1) - float(e0)))
     return t * t * (3.0 - 2.0 * t)
-
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return float(a) + (float(b) - float(a)) * float(t)
-
-
-def _lv(a: Vec3, b: Vec3, t: float) -> Vec3:
-    return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
-
-
-def is_rewind_frame(f: float) -> bool:
-    return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 
 def xray_weight_at(f: float) -> float:
@@ -126,24 +121,17 @@ def xray_weight_at(f: float) -> float:
 def fingernail_scratch_at(f: float) -> float:
     """Fingernail Mohs-2.5 groove progress `0->1` across `nail_touch=492..588`."""
     ff = float(f)
-    if ff < float(EV["nail_touch"]):
-        return 0.0
-    return smoothstep(float(EV["nail_touch"]), 588.0, ff)
+    return 0.0 if ff < float(EV["nail_touch"]) else smoothstep(float(EV["nail_touch"]), 588.0, ff)
 
 
 def crater_progress_at(f: float) -> float:
     """Gold bar crater depth/petal flare factor `0..1`: live punch, rewind clear, slow-mo carve -> permanent."""
     ff = float(f)
-    if ff < float(EV["live_impact"]):
-        return 0.0
-    if ff <= 306.0:
-        return smoothstep(float(EV["live_impact"]), 306.0, ff)
-    if ff < float(EV["rewind_start"]):
-        return 1.0
-    if ff <= 406.0:
-        return 1.0 - smoothstep(float(EV["rewind_start"]), 406.0, ff)
-    if ff < float(EV["slow_impact"]):
-        return 0.0
+    if ff < float(EV["live_impact"]): return 0.0
+    if ff <= 306.0: return smoothstep(float(EV["live_impact"]), 306.0, ff)
+    if ff < float(EV["rewind_start"]): return 1.0
+    if ff <= 406.0: return 1.0 - smoothstep(float(EV["rewind_start"]), 406.0, ff)
+    if ff < float(EV["slow_impact"]): return 0.0
     if ff <= float(EV["bullet_stop"]):
         u = clamp01((ff - float(EV["slow_impact"])) / float(EV["bullet_stop"] - EV["slow_impact"]))
         return 1.0 - (1.0 - u) ** 1.70
@@ -153,23 +141,17 @@ def crater_progress_at(f: float) -> float:
 def bullet_mushroom_at(f: float) -> float:
     """9mm FMJ copper-lead mushrooming/flattening factor `0..1` during penetration into dense 24k gold."""
     ff = float(f)
-    if ff < float(EV["live_impact"]):
-        return 0.0
-    if ff < float(EV["rewind_start"]):
-        return smoothstep(float(EV["live_impact"]), 306.0, ff)
-    if ff <= 406.0:
-        return 1.0 - smoothstep(float(EV["rewind_start"]), 406.0, ff)
-    if ff < float(EV["slow_impact"]):
-        return 0.0
+    if ff < float(EV["live_impact"]): return 0.0
+    if ff < float(EV["rewind_start"]): return smoothstep(float(EV["live_impact"]), 306.0, ff)
+    if ff <= 406.0: return 1.0 - smoothstep(float(EV["rewind_start"]), 406.0, ff)
+    if ff < float(EV["slow_impact"]): return 0.0
     return smoothstep(float(EV["slow_impact"]), float(EV["bullet_stop"]), ff)
 
 
 def hero_slump_at(f: float) -> float:
     """Beat 6B deadpan 27-lb chest-armor slump factor `0->1` (`slump_start=1272..slump_land=1356`)."""
     ff = float(f)
-    if ff <= float(EV["slump_start"]):
-        return 0.0
-    return smoothstep(float(EV["slump_start"]), float(EV["slump_land"]), ff)
+    return 0.0 if ff <= float(EV["slump_start"]) else smoothstep(float(EV["slump_start"]), float(EV["slump_land"]), ff)
 
 
 def hero_eyes_world_at(f: float) -> Vec3:
@@ -184,10 +166,12 @@ def hero_crown_world_at(f: float) -> Vec3:
 
 
 def gun_slide_recoil(f: float) -> float:
-    """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2`."""
+    """ZEV/TTI Glock 9mm slide blowback travel (m): ~10.5mm underway at shot1_fire=2, peaking -36mm at f5."""
     ff = float(f)
-    if 2.0 <= ff < 28.0:
-        return -0.036 * (1.0 - (1.0 - clamp01((ff - 2.0) / 3.0)) ** 3.5) if ff <= 5.0 else -0.036 * (1.0 - smoothstep(5.0, 28.0, ff))
+    if 1.0 < ff <= 2.0:
+        return -0.0105 * (ff - 1.0)
+    if 2.0 < ff < 28.0:
+        return (-0.0105 - 0.0255 * (1.0 - (1.0 - clamp01((ff - 2.0) / 3.0)) ** 2.6)) if ff <= 5.0 else -0.036 * (1.0 - smoothstep(5.0, 28.0, ff))
     return 0.0
 
 
@@ -234,58 +218,71 @@ def bullet_visible_at(f: float) -> bool:
     return (2.0 <= ff <= 450.0) or (625.0 <= ff <= 1134.0)
 
 
-def _lin_cam(
-    u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float,
-    fs0: float, fs1: float, foc: Vec3 | None = None, roll: float = 0.0,
+def bullet_hero_scale_at(f: float) -> float:
+    """V38 1.38x open-air Bullet-Cam/Rewind scale, settling cleanly to exact 1.00x in crater, X-ray & 1056 stop."""
+    return SBC.v38_bullet_hero_scale(float(f), [(2, 204), (367, 450)], hero_scale=1.38)
+
+
+def _add3(a: Vec3, b: Vec3) -> Vec3:
+    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+
+
+def _orb_cam(
+    u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float, fs0: float, fs1: float,
+    foc: Vec3, od: float, dm: float, az: float, ff: float = 0.0, shakes: tuple[tuple[float, float], ...] = (), roll: float = 0.0,
 ) -> tuple[Vec3, Vec3, float, float, float, float]:
-    loc, tgt = _lv(l0, l1, u), _lv(t0, t1, u)
-    return (loc, tgt, _lerp(ln0, ln1, u), _lerp(fs0, fs1, u), math.dist(loc, tgt if foc is None else foc), roll)
+    tgt = _lv(t0, t1, u)
+    loc = SBC.v38_enhance_orbit_dolly(_lv(l0, l1, u), tgt, u, orbit_deg=od, dolly_m=dm, arc_z=az)
+    if shakes:
+        dl, dt = SBC.v38_damped_shakes(ff, shakes)
+        loc, tgt = _add3(loc, dl), _add3(tgt, dt)
+    return (loc, tgt, _lerp(ln0, ln1, u), _lerp(fs0, fs1, u), math.dist(loc, foc), roll)
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """10-beat V1 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """10-beat V38 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     by = _bullet_y_at(ff)
 
-    if ff <= 78.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide in gold vault
-        u = (ff - 1.0) / 77.0
-        k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
-        loc = (_lerp(0.98, 0.92, u), _lerp(-1.66, -1.60, u) - 0.004 * k, _lerp(1.17, 1.18, u) + 0.005 * k)
-        tgt = (0.0, _lerp(-1.33, -1.32, u), _lerp(1.140, 1.145, u) + 0.002 * k)
-        return (loc, tgt, _lerp(66.0, 70.0, u), 11.0, math.dist(loc, (0.0, -1.325, 1.160)), 0.0)
-    if ff <= 210.0:  # 1B: 3/4 side-profile Bullet-Cam tracking 9mm across vault bench toward 24k gold bar
-        loc = (0.175, by - 0.195, Z_LINE + 0.042)
-        tgt = (-0.008, by + 0.022, Z_LINE - 0.006)
-        return (loc, tgt, 48.0, 14.0, math.dist(loc, (0.0, by, Z_LINE)), 0.0)
-    if ff <= 366.0:  # 1C: Tight front-3/4 gold bar impact (`f276`): punches straight in, zero steel sparks
-        return _lin_cam((ff - 211.0) / 155.0, (0.94, -0.34, 1.21), (0.66, -0.18, 1.21), (0.0, 0.34, 1.160), (0.0, Y_BAR_CENTER, 1.160), 42.0, 50.0, 9.0, 10.0, (0.0, Y_BAR_FRONT, Z_LINE))
-    if ff <= 450.0:  # 2: Coaxial rewind pulling slug out of crater back to slow-mo reset air gap
-        u = (ff - 367.0) / 83.0
-        loc = (_lerp(0.84, 0.80, u), _lerp(-0.10, -0.22, u), _lerp(1.22, 1.20, u))
-        tgt = (0.0, _lerp(0.40, 0.34, u), 1.155)
-        return (loc, tgt, _lerp(42.0, 44.0, u), 11.0, math.dist(loc, (0.0, by, Z_LINE)), -2.6 * math.sin(math.pi * u))
-    if ff <= 624.0:  # 3: Macro close-up of hero thumb fingernail scratching soft Mohs-2.5 24k corner (`f528`)
-        return _lin_cam((ff - 451.0) / 173.0, (0.64, -0.10, 1.28), (0.58, -0.05, 1.27), (0.015, Y_BAR_FRONT + 0.014, 1.235), (0.018, Y_BAR_FRONT + 0.014, 1.238), 56.0, 60.0, 16.0, 18.0, SCRATCH_CORNER_WORLD)
-    if ff <= 792.0:  # 4A: Ultra-slow-mo 3/4 macro (`f636`) carving deep crater, peeling bright 24k clay petals
-        return _lin_cam((ff - 625.0) / 167.0, (0.52, -0.06, 1.21), (0.46, 0.01, 1.20), (0.0, Y_BAR_FRONT + 0.012, Z_LINE - 0.008), (0.0, Y_BAR_FRONT + 0.016, Z_LINE - 0.006), 66.0, 72.0, 18.0, 22.0, (0.0, Y_BAR_FRONT + 0.006, Z_LINE))
-    if ff <= 966.0:  # 4B: Centered +X optical X-ray lens showing 2.5x dense gold core vs steel ref (`f864`)
+    if ff <= 210.0:  # 1A->1B: Zero-gap Glock fire (f2) + recoil kick -> 10f whip (12..22) -> continuous Bullet-Cam to gold bar!
+        loc, tgt, ln, fs, foc, rl = SBC.v38_shot1_cam_blend(
+            ff, (0.98, -1.66, 1.17), (0.0, -1.33, 1.140), 66.0, 11.0, bullet_pos_at, 78,
+            f_fire=2, f_whip0=12, f_whip1=22, lens_bc=39.0, fstop_bc=6.3, side_off=0.042, back_off=0.146, up_off=0.022,
+        )
+        if ff >= 22.0:
+            foc = math.dist(loc, (0.0, by - 0.5 * BULLET_LEN * bullet_hero_scale_at(ff), Z_LINE))
+        return (loc, tgt, ln, fs, foc, rl)
+    if ff <= 366.0:  # 1C: Sweeping front-3/4 gold bar punch-in (`f276`) + crisp damped impact shake
+        return _orb_cam((ff - 211.0) / 155.0, (0.94, -0.34, 1.21), (0.66, -0.18, 1.21), (0.0, 0.34, 1.160), (0.0, Y_BAR_CENTER, 1.160), 42.0, 50.0, 9.0, 10.0, (0.0, Y_BAR_FRONT, Z_LINE), 8.0, 0.14, 0.020, ff, ((float(EV["live_impact"]), 0.0085),))
+    if ff <= 450.0:  # 2: Banked -4.5 deg coaxial rewind pulling 1.38x ribbed slug out of crater
+        return _orb_cam((ff - 367.0) / 83.0, (0.84, -0.10, 1.22), (0.80, -0.22, 1.20), (0.0, 0.40, 1.155), (0.0, 0.34, 1.155), 42.0, 44.0, 11.0, 11.0, (0.0, by, Z_LINE), -8.5, 0.16, 0.022, roll=SBC.v38_rewind_bank_deg(ff, 367, 450, -4.5))
+    if ff <= 624.0:  # 3: Sweeping macro close-up of hero thumb fingernail scratching Mohs-2.5 24k corner (`f528`)
+        return _orb_cam((ff - 451.0) / 173.0, (0.64, -0.10, 1.28), (0.58, -0.05, 1.27), (0.015, Y_BAR_FRONT + 0.014, 1.235), (0.018, Y_BAR_FRONT + 0.014, 1.238), 56.0, 60.0, 16.0, 18.0, SCRATCH_CORNER_WORLD, -7.5, 0.14, 0.018)
+    if ff <= 792.0:  # 4A: Ultra-slow-mo 3/4 orbital macro (`f636`) carving deep crater, peeling bright 24k clay petals
+        return _orb_cam((ff - 625.0) / 167.0, (0.52, -0.06, 1.21), (0.46, 0.01, 1.20), (0.0, Y_BAR_FRONT + 0.012, Z_LINE - 0.008), (0.0, Y_BAR_FRONT + 0.016, Z_LINE - 0.006), 66.0, 72.0, 18.0, 22.0, (0.0, Y_BAR_FRONT + 0.006, Z_LINE), 8.0, 0.14, 0.018, ff, ((float(EV["slow_impact"]), 0.0022),))
+    if ff <= 966.0:  # 4B: Centered +X optical X-ray lens with subtle 3D parallax dolly showing 2.5x dense gold vs steel (`f864`)
         u = (ff - 793.0) / 173.0
-        d_x, lens_mm = _lerp(0.68, 0.62, u), _lerp(106.0, 114.0, u)
-        dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
-        return ((d_x, Y_BAR_CENTER, Z_LINE - dz), (0.0, Y_BAR_CENTER, Z_LINE - dz), lens_mm, 22.0, d_x, 0.0)
-    if ff <= 1134.0:  # 5: Tightest +X X-ray macro climax: mushroomed slug stops dead at 28mm inside 300ms silence
+        d_x, lens_mm, tgt0 = _lerp(0.68, 0.65, u), _lerp(106.0, 108.0, u), (0.0, Y_BAR_CENTER, Z_LINE)
+        loc = SBC.v38_enhance_orbit_dolly((d_x, Y_BAR_CENTER, Z_LINE), tgt0, u, orbit_deg=7.0, dolly_m=0.14, arc_z=0.016)
+        dz = 0.05 * math.dist(loc, tgt0) * ((SENSOR_H_MM * 0.5) / lens_mm)
+        return ((loc[0], loc[1], loc[2] - dz), (0.0, Y_BAR_CENTER, Z_LINE - dz), lens_mm, 22.0, math.dist(loc, tgt0), 0.0)
+    if ff <= 1134.0:  # 5: Tightest +X X-ray macro climax + crisp damped shake at dead stop (`f1056`, 300ms silence)
         u = (ff - 967.0) / 167.0
-        d_x, lens_mm = _lerp(0.64, 0.61, u), _lerp(112.0, 116.0, u)
-        dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
-        return ((d_x, Y_BULLET_STOP, Z_LINE - dz), (0.0, Y_BULLET_STOP, Z_LINE - dz), lens_mm, 24.0, d_x, 0.0)
-    if ff <= 1266.0:  # 6A: Front-3/4 medium shot inside vault: hero wearing cratered 27-lb gold bar on chest
-        return _lin_cam((ff - 1135.0) / 131.0, (0.88, -0.56, 1.44), (0.82, -0.50, 1.40), (0.0, 1.02, 1.22), (0.0, 1.02, 1.20), 32.0, 34.0, 5.6, 5.6, HERO_EYES_STAND)
-    # 6B: Deadpan 27-lb chest-armor slump payoff (`f1272..1356`) + 1.12s silent comic hold
-    s = hero_slump_at(ff)
-    u = (ff - 1267.0) / 173.0
-    loc = (_lerp(0.82, 0.78, u), _lerp(-0.50, -0.44, u), _lerp(1.40, 1.12, s))
-    tgt = (0.0, _lerp(1.02, 0.94, s), _lerp(1.20, 0.88, s))
-    return (loc, tgt, _lerp(34.0, 35.5, u), 5.0, math.dist(loc, hero_eyes_world_at(ff)), 0.0)
+        d_x, lens_mm, tgt0 = _lerp(0.66, 0.64, u), _lerp(106.0, 108.0, u), (0.0, Y_BULLET_STOP, Z_LINE)
+        loc = SBC.v38_enhance_orbit_dolly((d_x, Y_BULLET_STOP, Z_LINE), tgt0, u, orbit_deg=-7.0, dolly_m=0.14, arc_z=0.014)
+        dz = 0.05 * math.dist(loc, tgt0) * ((SENSOR_H_MM * 0.5) / lens_mm)
+        dl, dt = SBC.v38_damped_shakes(ff, ((float(EV["bullet_stop"]), 0.0032),))
+        return (_add3((loc[0], loc[1], loc[2] - dz), dl), _add3((0.0, Y_BULLET_STOP, Z_LINE - dz), dt), lens_mm, 24.0, math.dist(loc, tgt0), 0.0)
+    if ff <= 1266.0:  # 6A: Sweeping front-3/4 medium dolly inside vault: hero wearing cratered 27-lb gold bar on chest
+        return _orb_cam((ff - 1135.0) / 131.0, (0.88, -0.56, 1.44), (0.82, -0.50, 1.40), (0.0, 1.02, 1.22), (0.0, 1.02, 1.20), 32.0, 34.0, 5.6, 5.6, HERO_EYES_STAND, 8.0, 0.16, 0.020)
+    # 6B: V3 Hollywood chest-up / waist-up hero portrait (`65.2->66.6mm, f/2.5`, 0px pants/shoes cropped off bottom!)
+    s, u = hero_slump_at(ff), (ff - 1267.0) / 173.0
+    tgt = (0.0, _lerp(0.92, 0.78, s), _lerp(1.504, 1.192, s))
+    loc = SBC.v38_enhance_orbit_dolly((_lerp(0.65, 0.62, u), _lerp(-0.75, -0.77, u), _lerp(1.600, 1.292, s)), tgt, u, orbit_deg=-2.6, dolly_m=0.04, arc_z=0.010)
+    dl, dt = SBC.v38_damped_shakes(ff, ((float(EV["slump_land"]), 0.0038),))
+    loc, tgt = _add3(loc, dl), _add3(tgt, dt)
+    foc_pt = (0.03, _lerp(0.86, 0.73, s), _lerp(1.63, 1.27, s))
+    return (loc, tgt, _lerp(65.2, 66.6, u), 2.5, math.dist(loc, foc_pt), 0.0)
 
 
 camera_pose = camera_pose_tuple
@@ -296,25 +293,20 @@ def camera_pose_at(f: float) -> dict[str, Any]:
     return {"loc": loc, "tgt": tgt, "lens": lens_mm, "lens_mm": lens_mm, "fstop": fstop, "focus": focus_dist, "focus_dist": focus_dist, "roll_deg": roll_deg}
 
 
-def dof_dist_at(f: float) -> float:
-    return camera_pose_tuple(f)[4]
-
-
-def dof_fstop_at(f: float) -> float:
-    return camera_pose_tuple(f)[3]
-
-
-def focus_distance_at(f: float, cam_loc: Vec3, tgt: Vec3) -> float:
-    return camera_pose_tuple(f)[4]
+def dof_dist_at(f: float) -> float: return camera_pose_tuple(f)[4]
+def dof_fstop_at(f: float) -> float: return camera_pose_tuple(f)[3]
+def focus_distance_at(f: float, cam_loc: Vec3, tgt: Vec3) -> float: return camera_pose_tuple(f)[4]
 
 
 def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     """Primary subject 3D AABB `(min_xyz, max_xyz)` for 8-corner 9:16 framing QA."""
     ff, by = float(f), _bullet_y_at(f)
-    if ff <= 78.0:
+    if ff <= 16.0:
         return ((-0.015, Y_GUN_REAR, 1.060), (0.015, Y_MUZZLE + 0.015, 1.200))
     if ff <= 210.0:
-        return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
+        sc = bullet_hero_scale_at(ff)
+        r, ln = BULLET_RAD * sc, BULLET_LEN * sc
+        return ((-r, by - ln, Z_LINE - r), (r, by, Z_LINE + r))
     if ff <= 450.0:
         return ((-BAR_HALF_X, min(Y_BAR_FRONT, by - BULLET_LEN), Z_BAR_BASE), (BAR_HALF_X, Y_BAR_BACK, Z_BAR_TOP))
     if ff <= 624.0:
@@ -324,14 +316,17 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     if ff <= 1134.0:
         return ((-0.012, Y_BAR_FRONT - 0.008, Z_LINE - XRAY_LENS_RAD), (0.012, Y_BAR_BACK + 0.008, Z_LINE + XRAY_LENS_RAD))
     s = hero_slump_at(ff)
-    return ((-0.22, 0.86 - 0.10 * s, 0.92 + HERO_SLUMP_DZ * s), (0.22, 1.18 - 0.08 * s, HERO_CROWN_STAND[2] + HERO_SLUMP_DZ * s))
+    if ff <= 1266.0:
+        return ((-0.22, 0.86, 0.92), (0.22, 1.18, HERO_CROWN_STAND[2]))
+    return ((-0.18, 0.835 - 0.085 * s, 1.140 + HERO_SLUMP_DZ * s), (0.18, 1.04 - 0.10 * s, HERO_CROWN_STAND[2] + HERO_SLUMP_DZ * s))
 
 
 if __name__ == "__main__":
     assert SLUG == "can-gold-bar-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
+    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18 and 78 not in HARD_CUT_PRE_FRAMES
     assert abs((Y_BULLET_STOP - Y_BAR_FRONT) - CRATER_DEPTH) < 1e-9 and Y_BULLET_STOP < Y_BAR_BACK - 0.020
     assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(6)[1] - (Y_MUZZLE + 0.120)) < 1e-6
+    assert abs(bullet_hero_scale_at(48) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(1056) - 1.0) < 1e-6
     assert Z_BAR_CENTER == Z_LINE and SUBTITLE_SPEC["margin_v"] == 410 and (RES_Y - SUBTITLE_SPEC["margin_v"]) == 1510
     assert not is_rewind_frame(276) and is_rewind_frame(405) and xray_weight_at(864) > 0.99
-    print(f"[p19_contract V1 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | bar Y=[{Y_BAR_FRONT:.3f},{Y_BAR_BACK:.3f}] stop={Y_BULLET_STOP:.3f} | qa={len(QA_HERO_FRAMES)}")
+    print(f"[p19_contract V38 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | bar Y=[{Y_BAR_FRONT:.3f},{Y_BAR_BACK:.3f}] stop={Y_BULLET_STOP:.3f} | qa={len(QA_HERO_FRAMES)}")

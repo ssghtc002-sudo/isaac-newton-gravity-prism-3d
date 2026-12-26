@@ -57,41 +57,42 @@ def _build_feathered_mat(name: str, rgba: tuple[float, ...], emissive: bool = Fa
     return mat
 
 def _build_materials() -> dict[str, Any]:
-    """100% local-space PBR shaders: swirled urethane, bright cream/brick-red cleave cores, cradle & USBC pins."""
-    def _proc(name: str, c0: tuple[float, ...], c1: tuple[float, ...] | None, metal: float, rough: float, scale: float = 24.0, det: float = 7.0, b_s: float = 0.14, b_d: float = 0.0006, coat: float = 0.0, coat_r: float = 0.05, spec: float = 0.45, r_var: tuple[float, float] | None = None) -> Any:
+    """100% local-space PBR shaders: hyper-glossy cosmic pearl urethane, matte fractured cores, cradle & USBC pins."""
+    def _proc(name: str, c0: tuple[float, ...], c1: tuple[float, ...] | None, metal: float, rough: float, scale: float = 24.0, det: float = 7.0, b_s: float = 0.14, b_d: float = 0.0006, coat: float = 0.0, coat_r: float = 0.05, spec: float = 0.45, r_var: tuple[float, float] | None = None, ao_str: float = 0.0, aniso: float = 0.0) -> Any:
         mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, bsdf, tc, ns, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump"))
-        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = scale, det; nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-        if c1 is not None:
-            mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.clamp_factor = "RGBA", True; mx.inputs[6].default_value, mx.inputs[7].default_value = c0, c1
-            nt.links.new(ns.outputs["Fac"], mx.inputs[0]); nt.links.new(mx.outputs[2], bsdf.inputs["Base Color"])
-        else: bsdf.inputs["Base Color"].default_value = c0
+        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = scale, det, 0.68
+        vec_s = tc.outputs["Object"]
+        if aniso > 0.0: mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.0, 7.5); nt.links.new(vec_s, mp.inputs["Vector"]); vec_s = mp.outputs["Vector"]
+        nt.links.new(vec_s, ns.inputs["Vector"]); col_out: Any = None
+        if c1 is not None: mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.clamp_factor = "RGBA", True; mx.inputs[6].default_value, mx.inputs[7].default_value = c0, c1; nt.links.new(ns.outputs["Fac"], mx.inputs[0]); col_out = mx.outputs[2]
+        if ao_str > 0.0:
+            ao, ma = nt.nodes.new("ShaderNodeAmbientOcclusion"), nt.nodes.new("ShaderNodeMix"); ao.samples, ao.only_local, ao.inputs["Distance"].default_value, ma.data_type, ma.blend_type, ma.clamp_factor, ma.inputs[0].default_value = 8, True, 0.028, "RGBA", "MULTIPLY", True, ao_str
+            (nt.links.new(col_out, ma.inputs[6]) if col_out is not None else setattr(ma.inputs[6], "default_value", c0)); nt.links.new(ao.outputs["AO"], ma.inputs[7]); nt.links.new(ma.outputs[2], bsdf.inputs["Base Color"])
+        else: (nt.links.new(col_out, bsdf.inputs["Base Color"]) if col_out is not None else setattr(bsdf.inputs["Base Color"], "default_value", c0))
         bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = metal, rough
-        if r_var is not None:
-            mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.25, 0.75, r_var[0], r_var[1]
-            nt.links.new(ns.outputs["Fac"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
+        if r_var is not None: mr = nt.nodes.new("ShaderNodeMapRange"); mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.25, 0.75, r_var[0], r_var[1]; nt.links.new(ns.outputs["Fac"], mr.inputs["Value"]); nt.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
         bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = b_s, b_d; nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-        _set_bsdf(bsdf, **{"Specular IOR Level": spec, "Coat Weight": coat, "Coat Roughness": coat_r}); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
-
+        _set_bsdf(bsdf, **{"Specular IOR Level": spec, "Coat Weight": coat, "Coat Roughness": coat_r, "Anisotropic": aniso}); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
     cov = bpy.data.materials.new("Mat_P15_Coverstock"); cov.use_nodes = True; nt = cov.node_tree; nt.nodes.clear()
-    out, bsdf, tc, nw, vs, va, ns, rmp, mr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeVectorMath", "ShaderNodeVectorMath", "ShaderNodeTexNoise", "ShaderNodeValToRGB", "ShaderNodeMapRange", "ShaderNodeBump"))
-    nw.inputs["Scale"].default_value, nw.inputs["Detail"].default_value, nw.inputs["Distortion"].default_value, vs.operation, vs.inputs[3].default_value, va.operation = 3.2, 6.0, 1.5, "SCALE", 0.22, "ADD"
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value, ns.inputs["Distortion"].default_value = 4.6, 8.0, 0.58, 2.5
-    cr = rmp.color_ramp; cr.elements[0].position, cr.elements[0].color = 0.22, (0.005, 0.016, 0.082, 1.0); cr.elements[1].position, cr.elements[1].color = 0.48, (0.018, 0.072, 0.285, 1.0)
-    cr.elements.new(0.71).color, cr.elements.new(0.86).color = (0.115, 0.022, 0.245, 1.0), (0.540, 0.320, 0.048, 1.0)
-    mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.2, 0.8, 0.115, 0.165
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value, bsdf.inputs["Metallic"].default_value = 0.025, 0.00025, 0.14
-    for a, b in ((tc.outputs["Object"], nw.inputs["Vector"]), (nw.outputs["Color"], vs.inputs[0]), (tc.outputs["Object"], va.inputs[0]), (vs.outputs["Vector"], va.inputs[1]), (va.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], rmp.inputs["Fac"]), (rmp.outputs["Color"], bsdf.inputs["Base Color"]), (ns.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
-    _set_bsdf(bsdf, **{"Specular IOR Level": 0.58, "Coat Weight": 0.85, "Coat Roughness": 0.035, "Coat IOR": 1.56})
+    out, bsdf, tc, nw, vs, va, ns, lw, mf, rmp, mr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeVectorMath", "ShaderNodeVectorMath", "ShaderNodeTexNoise", "ShaderNodeLayerWeight", "ShaderNodeMix", "ShaderNodeValToRGB", "ShaderNodeMapRange", "ShaderNodeBump"))
+    nw.inputs["Scale"].default_value, nw.inputs["Detail"].default_value, nw.inputs["Distortion"].default_value, vs.operation, vs.inputs[3].default_value, va.operation = 3.4, 6.0, 1.8, "SCALE", 0.26, "ADD"
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value, ns.inputs["Distortion"].default_value = 4.8, 8.0, 0.56, 2.8
+    lw.inputs["Blend"].default_value, mf.data_type, mf.clamp_factor, mf.inputs[0].default_value = 0.28, "FLOAT", True, 0.22
+    cr = rmp.color_ramp; cr.elements[0].position, cr.elements[0].color = 0.18, (0.004, 0.010, 0.056, 1.0); cr.elements[1].position, cr.elements[1].color = 0.42, (0.012, 0.068, 0.310, 1.0)
+    cr.elements.new(0.60).color, cr.elements.new(0.76).color, cr.elements.new(0.90).color = (0.010, 0.220, 0.195, 1.0), (0.155, 0.024, 0.320, 1.0), (0.240, 0.460, 0.620, 1.0)
+    mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.2, 0.8, 0.072, 0.090
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value, bsdf.inputs["Metallic"].default_value = 0.012, 0.00018, 0.34
+    for a, b in ((tc.outputs["Object"], nw.inputs["Vector"]), (nw.outputs["Color"], vs.inputs[0]), (tc.outputs["Object"], va.inputs[0]), (vs.outputs["Vector"], va.inputs[1]), (va.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mf.inputs[2]), (lw.outputs["Facing"], mf.inputs[3]), (mf.outputs[0], rmp.inputs["Fac"]), (rmp.outputs["Color"], bsdf.inputs["Base Color"]), (ns.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
+    _set_bsdf(bsdf, **{"Specular IOR Level": 0.68, "Coat Weight": 1.0, "Coat Roughness": 0.035, "Coat IOR": 1.58})
     return {
-        "coverstock": cov,
-        "hole": _proc("Mat_P15_FingerHole", (0.011, 0.013, 0.019, 1.0), (0.020, 0.022, 0.030, 1.0), 0.0, 0.68, 65.0, 6.0, 0.16, 0.0004, spec=0.26),
-        "filler": _proc("Mat_P15_FillerLayer", (0.66, 0.60, 0.50, 1.0), (0.58, 0.52, 0.42, 1.0), 0.0, 0.58, 48.0, 8.0, 0.34, 0.0012, spec=0.35, r_var=(0.54, 0.62)),
-        "core": _proc("Mat_P15_WeightCore", (0.52, 0.084, 0.062, 1.0), (0.44, 0.066, 0.048, 1.0), 0.0, 0.52, 42.0, 8.0, 0.40, 0.0015, spec=0.38, r_var=(0.48, 0.56)),
-        "crack_char": _proc("Mat_P15_CrackChar", (0.004, 0.005, 0.008, 1.0), (0.012, 0.014, 0.020, 1.0), 0.0, 0.86, 115.0, 7.0, 0.58, 0.0015, spec=0.12),
-        "crack_rim": _proc("Mat_P15_CrackRim", (0.012, 0.028, 0.078, 1.0), (0.036, 0.044, 0.062, 1.0), 0.04, 0.56, 90.0, 8.0, 0.52, 0.0014, coat=0.06, coat_r=0.28, spec=0.28, r_var=(0.48, 0.66)),
-        "cradle_steel": _proc("Mat_P15_CradleSteel", (0.032, 0.033, 0.038, 1.0), (0.048, 0.049, 0.055, 1.0), 0.65, 0.56, 105.0, 7.0, 0.16, 0.00040, spec=0.40, r_var=(0.52, 0.62)),
-        "cradle_rubber": _proc("Mat_P15_CradleRubber", (0.014, 0.015, 0.018, 1.0), (0.024, 0.026, 0.030, 1.0), 0.0, 0.82, 130.0, 6.0, 0.26, 0.0005, spec=0.22, r_var=(0.76, 0.88)),
+        "coverstock": cov, "hole": _proc("Mat_P15_FingerHole", (0.011, 0.013, 0.019, 1.0), (0.020, 0.022, 0.030, 1.0), 0.0, 0.72, 65.0, 6.0, 0.18, 0.0004, spec=0.22),
+        "filler": _proc("Mat_P15_FillerLayer", (0.66, 0.60, 0.50, 1.0), (0.52, 0.46, 0.36, 1.0), 0.0, 0.84, 62.0, 10.0, 0.68, 0.0022, coat=0.0, spec=0.22, r_var=(0.78, 0.90), ao_str=0.45),
+        "core": _proc("Mat_P15_WeightCore", (0.50, 0.080, 0.058, 1.0), (0.36, 0.048, 0.036, 1.0), 0.0, 0.79, 52.0, 10.0, 0.78, 0.0025, coat=0.0, spec=0.24, r_var=(0.72, 0.86), ao_str=0.48),
+        "crack_char": _proc("Mat_P15_CrackChar", (0.004, 0.005, 0.008, 1.0), (0.012, 0.014, 0.020, 1.0), 0.0, 0.90, 115.0, 8.0, 0.68, 0.0018, spec=0.10, ao_str=0.40),
+        "crack_rim": _proc("Mat_P15_CrackRim", (0.014, 0.032, 0.084, 1.0), (0.042, 0.052, 0.072, 1.0), 0.0, 0.82, 96.0, 9.0, 0.68, 0.0018, coat=0.0, spec=0.20, r_var=(0.74, 0.88), ao_str=0.42),
+        "cradle_steel": _proc("Mat_P15_CradleSteel", (0.055, 0.062, 0.072, 1.0), (0.095, 0.104, 0.118, 1.0), 0.88, 0.30, 72.0, 8.0, 0.10, 0.00022, spec=0.55, r_var=(0.26, 0.34), ao_str=0.48, aniso=0.54),
+        "cradle_rubber": _proc("Mat_P15_CradleRubber", (0.014, 0.015, 0.018, 1.0), (0.024, 0.026, 0.030, 1.0), 0.0, 0.82, 130.0, 6.0, 0.24, 0.00045, spec=0.22, r_var=(0.76, 0.88), ao_str=0.42),
         "dust_puff": _build_feathered_mat("Mat_P15_UrethaneDust", (0.36, 0.44, 0.56, 1.0), False, 1.0, 0.13, 22.0, center_soft=True),
         "maple_dust": _proc("Mat_P15_MapleDust", (0.86, 0.76, 0.54, 1.0), (0.72, 0.60, 0.38, 1.0), 0.0, 0.72, 60.0, 6.0, 0.22, 0.0006, spec=0.30),
         "pin_spark": _build_feathered_mat("Mat_P15_PinSpark", (1.0, 0.74, 0.24, 1.0), True, 9.5, 0.88, 18.0),

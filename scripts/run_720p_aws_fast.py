@@ -16,7 +16,7 @@ ROLE = "arn:aws:iam::444127970371:role/service-role/AmazonSageMaker-ExecutionRol
 IMAGE = "444127970371.dkr.ecr.ap-southeast-2.amazonaws.com/studio-blender53-gpu:latest"
 STATIC_ASSETS_URI = f"s3://{BUCKET}/bundles/static_assets_v1.tar.gz"
 CDN_BASE = "https://d3o5oj0m014z9c.cloudfront.net"
-FAST_POOL = ["ml.g6.12xlarge", "ml.g6.8xlarge", "ml.g6.4xlarge", "ml.g6.16xlarge", "ml.g5.4xlarge", "ml.g5.8xlarge", "ml.g5.12xlarge", "ml.g5.16xlarge", "ml.g5.2xlarge"]
+FAST_POOL = [x.strip() for x in os.environ.get("FAST_POOL_CSV", "").split(",") if x.strip()] or ["ml.g6.12xlarge", "ml.g6.8xlarge", "ml.g6.4xlarge", "ml.g6.16xlarge", "ml.g5.4xlarge", "ml.g5.8xlarge", "ml.g5.12xlarge", "ml.g5.16xlarge", "ml.g5.2xlarge"]
 LEGACY_ASSETS = {
     "shooter_mpfb.blend", "v24_vault_assets.blend", "v25_noir_assets.blend",
     "studio_flood_light.glb", "high_speed_camera.glb", "optical_bench_tripod.glb", "v27_props.blend",
@@ -58,9 +58,11 @@ repo, slug, bmod, fcsv, out, samples, scale = Path(a[0]), a[1], a[2], a[3], Path
 sys.path.insert(0, str(repo / "src")); sys.path.insert(0, str(repo / "episodes" / slug / "src"))
 sc = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=scale, use_8bit=True)["scene"]
 sc.render.engine, sc.cycles.device = "CYCLES", "GPU"
-sc.cycles.samples, sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold = samples, True, 0.04
-sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transparent_max_bounces = 6, 2, 3, 18
+sc.cycles.samples, sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold = samples, True, (0.016 if samples >= 18 else 0.03)
+sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transmission_bounces, sc.cycles.transparent_max_bounces = 8, 4, 4, 8, 18
 sc.cycles.use_denoising, sc.cycles.denoiser = True, "OPENIMAGEDENOISE"
+if hasattr(sc.cycles, "denoising_input_passes"): sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+if hasattr(sc.cycles, "denoising_prefilter"): sc.cycles.denoising_prefilter = "ACCURATE"
 if hasattr(sc.cycles, "denoising_use_gpu"): sc.cycles.denoising_use_gpu = True
 sc.render.image_settings.compression = 1
 pr = bpy.context.preferences.addons["cycles"].preferences
@@ -114,6 +116,7 @@ def inspect_episode(slug: str, builder: str) -> tuple[int, int, str]:
         contracts = [p for p in all_c if ver and ver.group(0) in p.stem] or all_c
     if not contracts: raise FileNotFoundError(f"No *contract*.py found in {ep_src}")
     cpath = contracts[0]; seen.add(cpath)
+    if str(REPO / "src") not in sys.path: sys.path.insert(0, str(REPO / "src"))
     if str(ep_src) not in sys.path: sys.path.insert(0, str(ep_src))
     spec = importlib.util.spec_from_file_location("ep_contract", cpath)
     assert spec and spec.loader
@@ -231,9 +234,9 @@ def run_sharded_jobs(sm, n_shards: int, cfg: dict) -> None:
                 nxt = pick_type(s["tried"], active) or FAST_POOL[0]
                 job, it = try_launch(sid, [nxt] + [t for t in FAST_POOL if t != nxt], s["att"])
                 if job: s["job"], s["itype"], s["t0"] = job, it, time.time(); s["tried"].add(it)
-            elif st == "InProgress" and not s["stopping"] and sec in ("Starting", "Pending", "") and (time.time() - s["t0"]) > 65.0:
+            elif st == "InProgress" and not s["stopping"] and sec in ("Starting", "Pending", "") and (time.time() - s["t0"]) > 210.0:
                 if s["att"] < 6:
-                    print(f"[FAILOVER >65s] shard {sid} stuck {sec} on {s['itype']} -> stopping to free slot", flush=True)
+                    print(f"[FAILOVER >210s] shard {sid} stuck {sec} on {s['itype']} -> stopping to free slot", flush=True)
                     try: sm.stop_training_job(TrainingJobName=s["job"]); s["stopping"] = True
                     except ClientError: pass
 

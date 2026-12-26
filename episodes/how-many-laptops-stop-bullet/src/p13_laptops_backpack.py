@@ -16,63 +16,51 @@ def _mk_empty(name: str, col: Any, loc: tuple[float, float, float] = (0.0, 0.0, 
 def _vis_tree(root: Any, windows: list[tuple[int, int]], tf: int) -> None:
     for o in [root, *root.children_recursive]: SA.keyframe_visibility(o, windows, total_frames=tf)
 def _world_bbox(root: Any) -> tuple[Vector, Vector]:
-    bpy.context.view_layer.update(); mn, mx, ok = Vector((1e9, 1e9, 1e9)), Vector((-1e9, -1e9, -1e9)), False
-    for o in [root, *root.children_recursive]:
-        if o.type == "MESH":
-            for c in o.bound_box: w = o.matrix_world @ Vector(c); ok = True; mn.x, mn.y, mn.z = min(mn.x, w.x), min(mn.y, w.y), min(mn.z, w.z); mx.x, mx.y, mx.z = max(mx.x, w.x), max(mx.y, w.y), max(mx.z, w.z)
-    return (mn, mx) if ok else (Vector((-0.05, -0.05, -0.05)), Vector((0.05, 0.05, 0.05)))
+    bpy.context.view_layer.update(); pts = [o.matrix_world @ Vector(c) for o in [root, *root.children_recursive] if o.type == "MESH" for c in o.bound_box]
+    return (Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts))), Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))) if pts else (Vector((-0.05, -0.05, -0.05)), Vector((0.05, 0.05, 0.05)))
 def _bm_to_obj(bm: Any, name: str, col: Any, mats: list[Any], parent: Any = None, loc: tuple[float, float, float] = (0.0, 0.0, 0.0)) -> Any:
-    mesh = bpy.data.meshes.new(name)
-    for m in mats: mesh.materials.append(m)  # Blender 5.3: append materials BEFORE bm.to_mesh
+    mesh = bpy.data.meshes.new(name); [mesh.materials.append(m) for m in mats]  # Blender 5.3: append materials BEFORE bm.to_mesh
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(mesh); bm.free(); mesh.update(); o = bpy.data.objects.new(name, mesh); o.location, o.parent = loc, parent; col.objects.link(o); return o
 def _add_box(bm: Any, sz: tuple[float, float, float], ctr: tuple[float, float, float], bw: float, segs: int, mi: int = 0) -> None:
     prev, ret = set(bm.faces), bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(ctr) @ Matrix.Diagonal((*sz, 1.0)))
     if bw > 0.0: bmesh.ops.bevel(bm, geom=list({e for v in ret["verts"] for e in v.link_edges}), offset=bw, segments=segs, affect="EDGES", clamp_overlap=True)
     for f in bm.faces:
         if f not in prev: f.material_index, f.smooth = mi, True
-def _se(a: float, p: float) -> tuple[float, float]:
-    ca, sa = math.cos(a), math.sin(a); return (math.copysign(abs(ca) ** p, ca), math.copysign(abs(sa) ** p, sa))
-def _resolve_fabric_maps() -> tuple[Path | None, Path | None]:
-    cache = Path(os.environ.get("STUDIO_CC0_CACHE", str(cc0_assets.DEFAULT_CACHE_DIR)))
-    dp = next((cache / r for r in ("textures_ph/denim_fabric_2k/denim_fabric_diff_2k.jpg", "textures_acg/Fabric030_2K/Fabric030_2K-JPG_Color.jpg") if (cache / r).is_file()), None)
-    np_ = next((cache / r for r in ("textures_ph/denim_fabric_2k/denim_fabric_nor_gl_2k.jpg", "textures_acg/Fabric030_2K/Fabric030_2K-JPG_NormalGL.jpg") if (cache / r).is_file()), None)
-    if dp is None or np_ is None:
-        try: maps = cc0_assets.fetch_polyhaven_pbr("denim_fabric", res="2k"); dp = dp or maps.get("diff") or maps.get("color"); np_ = np_ or maps.get("normal") or maps.get("nor_gl")
-        except Exception: pass
-    return dp, np_
+def _se(a: float, p: float) -> tuple[float, float]: ca, sa = math.cos(a), math.sin(a); return (math.copysign(abs(ca) ** p, ca), math.copysign(abs(sa) ** p, sa))
 def _build_materials(env_root: Any) -> dict[str, Any]:
     """Local-space Blender 5.3 PBR materials bound to TexCoord(object=env_root).Object."""
-    def _pbr(name: str, rgba: tuple[float, ...], metal: float, rough: float, aniso: float = 0.0, sc: tuple[float, ...] = (40.0, 40.0, 40.0), b_str: float = 0.08, b_dst: float = 0.0004, coat: float = 0.0, spec: float = 0.50) -> Any:
+    def _pbr(name: str, rgba: tuple[float, ...], metal: float, rough: float, aniso: float = 0.0, sc: tuple[float, ...] = (40.0, 40.0, 40.0), b_str: float = 0.08, b_dst: float = 0.0004, coat: float = 0.0, spec: float = 0.50, ao_d: float = 0.0, ao_s: float = 0.0, bev_r: float = 0.0) -> Any:
         mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, bsdf, tc, mp, ns, mr, bm = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeBump"))
-        tc.object, mp.inputs["Scale"].default_value, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = env_root, sc, 3.2, 7.0, 0.62
-        mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.25, 0.78, max(0.04, rough - 0.04), min(0.98, rough + 0.05)
+        tc.object, mp.inputs["Scale"].default_value, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = env_root, sc, 3.2, 7.5, 0.62
+        mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, 0.25, 0.78, max(0.04, rough - 0.035), min(0.98, rough + 0.045)
         bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value, bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value = b_str, b_dst, rgba, metal
         for k, v in (("Anisotropic", aniso), ("Coat Weight", coat), ("Specular IOR Level", spec)):
             if k in bsdf.inputs and (k == "Specular IOR Level" or v > 0.0): bsdf.inputs[k].default_value = v
+        if ao_d > 0.0 and ao_s > 0.0:
+            ao, amx = nt.nodes.new("ShaderNodeAmbientOcclusion"), nt.nodes.new("ShaderNodeMix")
+            ao.samples, ao.inputs["Distance"].default_value, amx.data_type, amx.blend_type, amx.clamp_factor, amx.inputs[0].default_value, amx.inputs[6].default_value = 8, ao_d, "RGBA", "MULTIPLY", True, ao_s, rgba
+            nt.links.new(ao.outputs["Color"], amx.inputs[7]); nt.links.new(amx.outputs[2], bsdf.inputs["Base Color"])
+        if bev_r > 0.0:
+            bv = nt.nodes.new("ShaderNodeBevel"); bv.samples, bv.inputs["Radius"].default_value = 4, bev_r; nt.links.new(bv.outputs["Normal"], bm.inputs["Normal"])
         for a, b in ((tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bm.inputs["Height"]), (bm.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
         return mat
-    dp_fab, np_fab = _resolve_fabric_maps()
-    def _nylon(name: str, tint: tuple[float, float, float, float], sheen: float = 0.14, hi_tint: tuple[float, float, float, float] | None = None) -> Any:
+    def _nylon(name: str, tint: tuple[float, float, float, float], sheen: float = 0.38, hi_tint: tuple[float, float, float, float] | None = None, sh_tint: tuple[float, float, float, float] = (0.045, 0.080, 0.165, 1.0)) -> Any:
+        """Crisp 1680D ballistic woven nylon (Voronoi+Wave cross-weave + macro Noise breakup, R=0.82, Sheen=0.38, AO seams)."""
         mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-        out, bsdf, tc, mp, wx, wz, wmix, cmix = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeMath", "ShaderNodeMix"))
-        tc.object, mp.inputs["Scale"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = env_root, (55.0, 55.0, 55.0), 0.0, 0.92; nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-        for k, v in (("Sheen Weight", sheen), ("Sheen Roughness", 0.72), ("Specular IOR Level", 0.06)):
+        out, bsdf, tc, vor, wav, ns, wmix, cmix, bmix, ao, aomx, rmr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexVoronoi", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMix", "ShaderNodeMapRange", "ShaderNodeBump"))
+        bsdf.inputs["Metallic"].default_value, vor.feature, vor.inputs["Scale"].default_value, vor.inputs["Randomness"].default_value = 0.0, "F1", 265.0, 0.04
+        wav.wave_type, wav.bands_direction, wav.inputs["Scale"].default_value, wav.inputs["Distortion"].default_value, wav.inputs["Detail"].default_value = "BANDS", "DIAGONAL", 88.0, 0.38, 2.0
+        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value, wmix.data_type, wmix.clamp_factor, wmix.inputs[0].default_value = 18.0, 5.0, 0.65, "FLOAT", True, 0.44
+        cmix.data_type, cmix.clamp_factor, cmix.inputs[6].default_value, cmix.inputs[7].default_value = "RGBA", True, tint, hi_tint or (min(1.0, tint[0] * 2.1 + 0.005), min(1.0, tint[1] * 1.95 + 0.008), min(1.0, tint[2] * 1.85 + 0.015), 1.0)
+        bmix.data_type, bmix.blend_type, bmix.clamp_factor, bmix.inputs[0].default_value, ao.samples, ao.inputs["Distance"].default_value = "RGBA", "MULTIPLY", True, 0.34, 8, 0.095
+        aomx.data_type, aomx.blend_type, aomx.clamp_factor, aomx.clamp_result, aomx.inputs[0].default_value = "RGBA", "MULTIPLY", True, True, 0.72
+        rmr.clamp, rmr.inputs["From Min"].default_value, rmr.inputs["From Max"].default_value, rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = True, 0.15, 0.85, 0.77, 0.87, 0.44, 0.0014
+        for k, v in (("Sheen Weight", sheen), ("Sheen Roughness", 0.68), ("Specular IOR Level", 0.14)):
             if k in bsdf.inputs: bsdf.inputs[k].default_value = v
-        if "Sheen Tint" in bsdf.inputs: st = bsdf.inputs["Sheen Tint"]; st.default_value = (0.02, 0.04, 0.08, 1.0) if hasattr(st.default_value, "__len__") else 0.12
-        wx.bands_direction, wz.bands_direction, wx.inputs["Scale"].default_value, wz.inputs["Scale"].default_value, wx.inputs["Distortion"].default_value, wz.inputs["Distortion"].default_value, wmix.operation = "X", "Z", 210.0, 210.0, 0.15, 0.15, "MULTIPLY"
-        cmix.data_type, cmix.clamp_factor, cmix.inputs[6].default_value, cmix.inputs[7].default_value = "RGBA", True, tint, hi_tint or (min(1.0, tint[0] * 2.5 + 0.002), min(1.0, tint[1] * 2.3 + 0.003), min(1.0, tint[2] * 1.9 + 0.006), 1.0)
-        for a, b in ((tc.outputs["Object"], wx.inputs["Vector"]), (tc.outputs["Object"], wz.inputs["Vector"]), (wx.outputs["Fac"], wmix.inputs[0]), (wz.outputs["Fac"], wmix.inputs[1]), (wmix.outputs["Value"], cmix.inputs[0])): nt.links.new(a, b)
-        if dp_fab is not None:
-            td, mul = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeMix"); img_d = bpy.data.images.load(str(dp_fab), check_existing=True); img_d.colorspace_settings.name = "sRGB"
-            td.image, td.projection, td.projection_blend, mul.data_type, mul.blend_type, mul.clamp_factor, mul.clamp_result, mul.inputs[0].default_value = img_d, "BOX", 0.25, "RGBA", "MULTIPLY", True, True, 0.85
-            for a, b in ((mp.outputs["Vector"], td.inputs["Vector"]), (cmix.outputs[2], mul.inputs[6]), (td.outputs["Color"], mul.inputs[7]), (mul.outputs[2], bsdf.inputs["Base Color"])): nt.links.new(a, b)
-        else: nt.links.new(cmix.outputs[2], bsdf.inputs["Base Color"])
-        if np_fab is not None:
-            ti, nm = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeNormalMap"); img_n = bpy.data.images.load(str(np_fab), check_existing=True); img_n.colorspace_settings.name = "Non-Color"
-            ti.image, ti.projection, ti.projection_blend, nm.inputs["Strength"].default_value = img_n, "BOX", 0.25, 3.2
-            for a, b in ((mp.outputs["Vector"], ti.inputs["Vector"]), (ti.outputs["Color"], nm.inputs["Color"]), (nm.outputs["Normal"], bsdf.inputs["Normal"])): nt.links.new(a, b)
-        nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
+        if "Sheen Tint" in bsdf.inputs: st = bsdf.inputs["Sheen Tint"]; st.default_value = sh_tint if hasattr(st.default_value, "__len__") else 0.25
+        for a, b in ((tc.outputs["Object"], vor.inputs["Vector"]), (tc.outputs["Object"], wav.inputs["Vector"]), (tc.outputs["Object"], ns.inputs["Vector"]), (vor.outputs["Distance"], wmix.inputs[2]), (wav.outputs["Fac"], wmix.inputs[3]), (wmix.outputs[0], cmix.inputs[0]), (cmix.outputs[2], bmix.inputs[6]), (ns.outputs["Fac"], bmix.inputs[7]), (bmix.outputs[2], aomx.inputs[6]), (ao.outputs["Color"], aomx.inputs[7]), (aomx.outputs[2], bsdf.inputs["Base Color"]), (wmix.outputs[0], rmr.inputs["Value"]), (rmr.outputs["Result"], bsdf.inputs["Roughness"]), (wmix.outputs[0], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
+        return mat
     def _pcb_mat() -> Any:
         mat = bpy.data.materials.new("Mat_P13_PCB_Green"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, bsdf, tc, w1, w2, mx_w, mr, mc, mm, mrg, bm = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeMix", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeBump"))
@@ -80,6 +68,14 @@ def _build_materials(env_root: Any) -> dict[str, Any]:
         mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mc.data_type, mc.inputs[6].default_value, mc.inputs[7].default_value = True, 0.84, 0.94, "RGBA", (0.012, 0.15, 0.042, 1.0), (0.82, 0.62, 0.16, 1.0)
         mm.clamp, mm.inputs["To Min"].default_value, mm.inputs["To Max"].default_value, mrg.clamp, mrg.inputs["To Min"].default_value, mrg.inputs["To Max"].default_value, bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value = True, 0.08, 0.90, True, 0.44, 0.22, 0.14, 0.00025
         for a, b in ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]), (w1.outputs["Fac"], mx_w.inputs[0]), (w2.outputs["Fac"], mx_w.inputs[1]), (mx_w.outputs["Value"], mr.inputs["Value"]), (mr.outputs["Result"], mc.inputs[0]), (mr.outputs["Result"], mm.inputs["Value"]), (mr.outputs["Result"], mrg.inputs["Value"]), (mr.outputs["Result"], bm.inputs["Height"]), (mc.outputs[2], bsdf.inputs["Base Color"]), (mm.outputs["Result"], bsdf.inputs["Metallic"]), (mrg.outputs["Result"], bsdf.inputs["Roughness"]), (bm.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
+        return mat
+    def _crack_glass() -> Any:
+        mat = bpy.data.materials.new("Mat_P13_CrackedDarkGlass"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
+        out, bsdf, tc, vor, bm = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexVoronoi", "ShaderNodeBump"))
+        tc.object, vor.feature, vor.inputs["Scale"].default_value, bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value, bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value = env_root, "DISTANCE_TO_EDGE", 180.0, (0.022, 0.036, 0.046, 1.0), 0.14, 0.06, 0.55, 0.0008
+        for k, v in (("Coat Weight", 0.95), ("Coat Roughness", 0.04), ("Specular IOR Level", 0.85)):
+            if k in bsdf.inputs: bsdf.inputs[k].default_value = v
+        for a, b in ((tc.outputs["Object"], vor.inputs["Vector"]), (vor.outputs["Distance"], bm.inputs["Height"]), (bm.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
         return mat
     def _feathered_ember(name: str = "Mat_P13_LiPo_EmberGlow", em_s: float = 7.5, fac0: float = 0.0) -> tuple[Any, Any]:
         mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
@@ -92,13 +88,17 @@ def _build_materials(env_root: Any) -> dict[str, Any]:
     vp = bpy.data.materials.new("Mat_P13_VoidBlackPit"); vp.use_nodes = True; nt_v = vp.node_tree; nt_v.nodes.clear(); df_v = nt_v.nodes.new("ShaderNodeBsdfDiffuse"); df_v.inputs["Color"].default_value, df_v.inputs["Roughness"].default_value = (0.002, 0.002, 0.002, 1.0), 1.0; nt_v.links.new(df_v.outputs["BSDF"], nt_v.nodes.new("ShaderNodeOutputMaterial").inputs["Surface"])
     em_mat, em_fac = _feathered_ember()
     return {
-        "alu": _pbr("Mat_P13_CNC_Aluminum", (0.76, 0.78, 0.81, 1.0), 0.94, 0.20, 0.55, (210.0, 14.0, 18.0), 0.14, 0.00018), "alu_petal": _pbr("Mat_P13_DarkBrushedAlu", (0.055, 0.060, 0.072, 1.0), 0.92, 0.36, 0.52, (180.0, 16.0, 18.0), 0.22, 0.00028),
-        "alu_tear": _pbr("Mat_P13_TornAluminum", (0.28, 0.30, 0.34, 1.0), 0.90, 0.32, 0.42, (140.0, 140.0, 140.0), 0.24, 0.0003), "dark": _pbr("Mat_P13_DarkAnodized", (0.025, 0.028, 0.034, 1.0), 0.65, 0.38, 0.28, (80.0, 80.0, 80.0), 0.10, 0.0003),
+        "alu": _pbr("Mat_P13_CNC_Aluminum", (0.79, 0.81, 0.85, 1.0), 0.96, 0.19, 0.62, (18.0, 260.0, 260.0), 0.045, 0.00012, ao_d=0.042, ao_s=0.28, bev_r=0.0014),
+        "alu_petal": _pbr("Mat_P13_DarkBrushedAlu", (0.13, 0.145, 0.17, 1.0), 0.94, 0.26, 0.56, (18.0, 240.0, 240.0), 0.06, 0.00016, ao_d=0.045, ao_s=0.35, bev_r=0.0012),
+        "alu_tear": _pbr("Mat_P13_TornAluminum", (0.58, 0.62, 0.68, 1.0), 0.96, 0.22, 0.45, (180.0, 180.0, 180.0), 0.22, 0.00028),
+        "dark": _pbr("Mat_P13_DarkAnodized", (0.028, 0.031, 0.038, 1.0), 0.72, 0.34, 0.32, (90.0, 90.0, 90.0), 0.06, 0.00020, ao_d=0.04, ao_s=0.25, bev_r=0.0010),
         "label": _pbr("Mat_P13_BattLabelBlk", (0.018, 0.020, 0.024, 1.0), 0.04, 0.56, sc=(60.0, 60.0, 60.0), b_str=0.04), "rubber": _pbr("Mat_P13_RubberFoot", (0.018, 0.020, 0.024, 1.0), 0.0, 0.78, sc=(120.0, 120.0, 120.0), b_str=0.15, b_dst=0.0004),
-        "lipo": _pbr("Mat_P13_LiPo_Foil", (0.30, 0.32, 0.36, 1.0), 0.80, 0.58, 0.28, (28.0, 28.0, 28.0), 0.20, 0.00045), "kapton": _pbr("Mat_P13_KaptonTape", (0.88, 0.52, 0.020, 1.0), 0.08, 0.20, coat=0.65, b_str=0.04), "pcb": _pcb_mat(),
+        "lipo": _pbr("Mat_P13_LiPo_Foil", (0.30, 0.32, 0.36, 1.0), 0.80, 0.58, 0.28, (28.0, 28.0, 28.0), 0.20, 0.00045), "kapton": _pbr("Mat_P13_KaptonTape", (0.88, 0.52, 0.020, 1.0), 0.08, 0.20, coat=0.65, b_str=0.04), "pcb": _pcb_mat(), "crack_glass": _crack_glass(),
         "copper": _pbr("Mat_P13_CopperPipe", (0.76, 0.30, 0.12, 1.0), 0.96, 0.18, 0.52, (140.0, 20.0, 20.0), 0.08), "stencil": _pbr("Mat_P13_StencilInk", (0.045, 0.050, 0.060, 1.0), 0.08, 0.56, b_str=0.03),
         "slug_cu": _pbr("Mat_P13_SlugCopper", (0.12, 0.048, 0.018, 1.0), 0.35, 0.66, 0.15, (110.0, 110.0, 110.0), 0.32, 0.00045, spec=0.20), "slug_ld": _pbr("Mat_P13_SlugLead", (0.022, 0.022, 0.026, 1.0), 0.35, 0.66, 0.12, (160.0, 160.0, 160.0), 0.36, 0.00050, spec=0.20),
-        "pack_s1": _nylon("Mat_P13_BallisticNylon_S1", (0.006, 0.011, 0.026, 1.0), 0.12), "pack": _nylon("Mat_P13_BallisticNylon", (0.008, 0.013, 0.024, 1.0), 0.14, (0.022, 0.032, 0.056, 1.0)), "pack_trim": _nylon("Mat_P13_PackTrim", _TRIM_TINT, 0.12), "stitch": _pbr("Mat_P13_CorduraStitch", (0.11, 0.12, 0.15, 1.0), 0.0, 0.88, sc=(180.0, 180.0, 180.0), b_str=0.22, b_dst=0.0004, spec=0.10), "lining": _nylon("Mat_P13_PackLining", _LINE_TINT, 0.12), "zipper": _pbr("Mat_P13_YKK_Zipper", (0.52, 0.55, 0.60, 1.0), 0.94, 0.26, b_str=0.08),
+        "pack_s1": _nylon("Mat_P13_BallisticNylon_S1", (0.014, 0.026, 0.056, 1.0), 0.38, (0.032, 0.056, 0.108, 1.0)), "pack": _nylon("Mat_P13_BallisticNylon", (0.014, 0.026, 0.056, 1.0), 0.38, (0.032, 0.056, 0.108, 1.0)),
+        "pack_trim": _nylon("Mat_P13_PackTrim", (0.006, 0.008, 0.010, 1.0), 0.38, (0.014, 0.016, 0.020, 1.0), (0.05, 0.06, 0.08, 1.0)), "stitch": _pbr("Mat_P13_CorduraStitch", (0.14, 0.16, 0.20, 1.0), 0.0, 0.86, sc=(220.0, 220.0, 220.0), b_str=0.14, b_dst=0.0003, spec=0.12),
+        "lining": _nylon("Mat_P13_PackLining", _LINE_TINT, 0.38), "zipper": _pbr("Mat_P13_YKK_Zipper", (0.66, 0.70, 0.76, 1.0), 0.96, 0.19, 0.58, (160.0, 160.0, 160.0), 0.05, 0.00015, bev_r=0.0008),
         "scorch": _pbr("Mat_P13_ScorchedMetal", (0.006, 0.005, 0.005, 1.0), 0.08, 0.88, sc=(150.0, 150.0, 150.0), b_str=0.38, b_dst=0.0009), "char_slit": _pbr("Mat_P13_CharredSlit", (0.004, 0.004, 0.006, 1.0), 0.0, 0.96, sc=(180.0, 180.0, 180.0), b_str=0.34, b_dst=0.0008, spec=0.04), "void_pit": vp, "ember": em_mat, "ember_fac": em_fac,
     }
 def _load_laptop_template(col: Any, C: Any, mats: dict[str, Any]) -> Any:
@@ -150,10 +150,10 @@ def _build_unzipped_backpack(col: Any, C: Any, mats: dict[str, Any], parent: Any
         for f, mi in ((bm.faces.new((c_bot, rings[0][kn], rings[0][k])), 0), (bm.faces.new((c_in, rings[-1][k], rings[-1][kn])), 2)): f.material_index, f.smooth = mi, True
     for i in range(len(rings) - 1):
         for k in range(n_s): kn = (k + 1) % n_s; f = bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k])); f.material_index, f.smooth = prof[i + 1][3], True
-    _add_box(bm, (0.305, 0.036, 0.122), (0.0, -0.100, 0.074), 0.016, 3, 0); _add_box(bm, (0.282, 0.008, 0.009), (0.0, -0.118, 0.122), 0.003, 2, 1)
+    _add_box(bm, (0.305, 0.036, 0.122), (0.0, -0.100, 0.074), 0.010, 3, 0); _add_box(bm, (0.236, 0.006, 0.0085), (0.0, -0.1155, 0.108), 0.002, 2, 1)
     for sx in (-1.0, 1.0): _add_box(bm, (0.016, 0.116, 0.118), (sx * 0.195, -0.004, 0.082), 0.007, 2, 1)
     shell = _bm_to_obj(bm, "P13_Shot1_PackShell", col, [mats["pack_s1"], mats["pack_trim"], mats["lining"]], parent=root); sub = shell.modifiers.new("Subsurf", "SUBSURF"); sub.levels, sub.render_levels = 1, 2
-    bm_z = bmesh.new(); _add_zip_pull(bm_z, (0.145, -0.094, 0.198), 0.20, -0.20, 0); _add_zip_pull(bm_z, (0.191, -0.015, 0.232), 0.18, -1.45, 0); _add_zip_pull(bm_z, (0.118, -0.122, 0.122), 0.15, 0.0, 0); _bm_to_obj(bm_z, "P13_Shot1_ZipperPulls", col, [mats["zipper"]], parent=root)
+    bm_z = bmesh.new(); _add_box(bm_z, (0.224, 0.0032, 0.0028), (0.0, -0.1172, 0.108), 0.0007, 2, 0); _add_zip_pull(bm_z, (0.145, -0.094, 0.198), 0.20, -0.20, 0); _add_zip_pull(bm_z, (0.191, -0.015, 0.232), 0.18, -1.45, 0); _add_zip_pull(bm_z, (0.092, -0.1185, 0.108), 0.12, 0.0, 0); _bm_to_obj(bm_z, "P13_Shot1_ZipperPulls", col, [mats["zipper"]], parent=root)
     bm_h, ns_h, z_h, y_h = bmesh.new(), 24, C.Z_LINE - C.Z_DESK, -0.093; ch = bm_h.verts.new((0.0, y_h + 0.005, z_h))
     r0 = [bm_h.verts.new((0.0062 * (1.0 + 0.10 * math.sin(11 * a)) * math.cos(a), y_h + 0.004, z_h + 0.0062 * (1.0 + 0.10 * math.sin(11 * a)) * math.sin(a))) for k in range(ns_h) for a in (2 * math.pi * k / ns_h,)]
     r1 = [bm_h.verts.new((0.0125 * (1.0 + 0.08 * math.cos(13 * a)) * math.cos(a), y_h - 0.0022, z_h + 0.0125 * (1.0 + 0.08 * math.cos(13 * a)) * math.sin(a))) for k in range(ns_h) for a in (2 * math.pi * k / ns_h,)]
@@ -201,23 +201,27 @@ def _build_lipo_pcb_cutaway(lap2: Any, col: Any, C: Any, mats: dict[str, Any]) -
     for fr, val in ((1, 0.0), (f_sl + 8, 0.0), (450, 0.72), (int(C.EV["short_spark"]) + 6, 0.86), (int(C.EV["fire_jet"]) + 16, 0.94), (f_rw, 0.48), (f_rw + 20, 0.0)): mats["ember_fac"].default_value = val; mats["ember_fac"].keyframe_insert("default_value", frame=fr)
     SA.set_fcurve_interp(mats["ember"].node_tree, "BEZIER", handle_type="AUTO_CLAMPED"); return {"bay": bay_o, "slice": sl_o, "ember": em_o}
 def _build_entry_spall(name: str, parent: Any, col: Any, dz_l: float, f_hit: int, f_r0: int, f_r1: int, mats: dict[str, Any], both_sides: bool = True, hero_crater: bool = False) -> Any:
-    """32-seg ragged circular charred entry crater strictly in front of lid with pure zero-specular pitch-black pit."""
-    bm, n_s, y_f, y_b = bmesh.new(), 32, (-0.0039 if hero_crater else -0.0024), 0.0067
-    spec = ((0.0062, 0.00010, 4, 0.10), (0.0094, -0.00015, 4, 0.13), (0.0110, -0.0022, 3, 0.14), (0.0138, -0.0015, 3, 0.12), (0.0176, -0.0004, 1, 0.09), (0.0220, 0.0004, 1, 0.05)) if hero_crater else ((0.0044, 0.0052, 1, 0.05), (0.0062, 0.0018, 1, 0.08), (0.0080, -0.0016, 3, 0.10), (0.0104, -0.0018, 2, 0.09), (0.0142, -0.0004, 4, 0.05), (0.0205, 0.0001, 0, 0.0))
+    """48-seg smooth layered torn-aluminum entry crater with green/gold PCB & cracked dark glass depth (zero black void)."""
+    bm, n_s, y_f, y_b = bmesh.new(), (48 if hero_crater else 32), (-0.0026 if hero_crater else -0.0024), 0.0067
+    spec = ((0.0062, -0.00035, 5, 0.10), (0.0082, -0.00105, 2, 0.14), (0.0098, -0.00245, 2, 0.15), (0.0130, -0.00180, 3, 0.12), (0.0170, -0.00045, 0, 0.08), (0.0212, 0.00015, 0, 0.04)) if hero_crater else ((0.0044, 0.0052, 1, 0.05), (0.0062, 0.0018, 1, 0.08), (0.0080, -0.0016, 3, 0.10), (0.0104, -0.0018, 2, 0.09), (0.0142, -0.0004, 4, 0.05), (0.0205, 0.0001, 0, 0.0))
     rings = [[bm.verts.new((rr * j * math.cos(a), y_f + dy * j, rr * j * math.sin(a))) for k in range(n_s) for a in (2 * math.pi * k / n_s,) for j in (1.0 + jag * (0.45 * math.sin(11 * a + 0.3) + 0.35 * math.cos(17 * a - 0.6) + 0.20 * math.sin(23 * a)),)] for rr, dy, _, jag in spec]
-    c_bore = bm.verts.new((0.0, y_f + (0.00015 if hero_crater else 0.0062), 0.0))
-    for k in range(n_s): f = bm.faces.new((c_bore, rings[0][(k + 1) % n_s], rings[0][k])); f.material_index, f.smooth = (4 if hero_crater else 1), (not hero_crater)
+    c_bore = bm.verts.new((0.0, y_f + (-0.00012 if hero_crater else 0.0062), 0.0))
+    for k in range(n_s): f = bm.faces.new((c_bore, rings[0][(k + 1) % n_s], rings[0][k])); f.material_index, f.smooth = (4 if hero_crater else 1), True
     for i in range(len(rings) - 1):
-        for k in range(n_s): kn = (k + 1) % n_s; f = bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k])); f.material_index, f.smooth = spec[i][2], (not (hero_crater and i < 2))
+        for k in range(n_s): kn = (k + 1) % n_s; f = bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k])); f.material_index, f.smooth = spec[i][2], True
     if hero_crater:
-        for k in range(10):
-            a0, a1 = 2 * math.pi * k / 10.0 + 0.05, 2 * math.pi * (k + 1.0) / 10.0 - 0.05; am = 0.5 * (a0 + a1)
-            pts = ((0.0094 * math.cos(a0), y_f - 0.0006, 0.0094 * math.sin(a0)), (0.0094 * math.cos(a1), y_f - 0.0006, 0.0094 * math.sin(a1)), (0.0120 * math.cos(a1 - 0.06), y_f - 0.0026, 0.0120 * math.sin(a1 - 0.06)), (0.0128 * math.cos(am), y_f - 0.0033, 0.0128 * math.sin(am)), (0.0120 * math.cos(a0 + 0.06), y_f - 0.0026, 0.0120 * math.sin(a0 + 0.06)))
-            vf = [bm.verts.new(p) for p in pts]; f1 = bm.faces.new((vf[0], vf[1], vf[2], vf[4])); f2 = bm.faces.new((vf[4], vf[2], vf[3])); f1.material_index = f2.material_index = 3; f1.smooth = f2.smooth = True
+        for k in range(12):
+            a0, a1 = 2 * math.pi * k / 12.0 + 0.04, 2 * math.pi * (k + 1.0) / 12.0 - 0.04; am = 0.5 * (a0 + a1)
+            pts = ((0.0092 * math.cos(a0), y_f - 0.0012, 0.0092 * math.sin(a0)), (0.0092 * math.cos(a1), y_f - 0.0012, 0.0092 * math.sin(a1)), (0.0124 * math.cos(a1 - 0.05), y_f - 0.0031, 0.0124 * math.sin(a1 - 0.05)), (0.0134 * math.cos(am), y_f - 0.0039, 0.0134 * math.sin(am)), (0.0124 * math.cos(a0 + 0.05), y_f - 0.0031, 0.0124 * math.sin(a0 + 0.05)))
+            vf = [bm.verts.new(p) for p in pts]; f1 = bm.faces.new((vf[0], vf[1], vf[2], vf[4])); f2 = bm.faces.new((vf[4], vf[2], vf[3])); f1.material_index = f2.material_index = (2 if k % 3 != 0 else 3); f1.smooth = f2.smooth = True
+        for k in range(6):
+            a0, a1 = 2 * math.pi * k / 6.0 + 0.12, 2 * math.pi * k / 6.0 + 0.52; am = 0.5 * (a0 + a1)
+            vs = [bm.verts.new(p) for p in ((0.0078 * math.cos(a0), y_f - 0.0010, 0.0078 * math.sin(a0)), (0.0078 * math.cos(a1), y_f - 0.0010, 0.0078 * math.sin(a1)), (0.0040 * math.cos(am), y_f - (0.0016 if k % 2 == 0 else 0.0007), 0.0040 * math.sin(am)))]
+            fg = bm.faces.new(vs); fg.material_index, fg.smooth = 5, False
     if both_sides:
         r_ex = [bm.verts.new((0.0068 * math.cos(2 * math.pi * k / 16), y_b + 0.0028, 0.0068 * math.sin(2 * math.pi * k / 16))) for k in range(16)]; c_ex = bm.verts.new((0.0, y_b - 0.0015, 0.0))
         for k in range(16): f = bm.faces.new((c_ex, r_ex[k], r_ex[(k + 1) % 16])); f.material_index, f.smooth = 1, True
-    o = _bm_to_obj(bm, name, col, [mats["alu"], mats["scorch"], mats["alu_tear"], mats["alu_petal"], mats["void_pit" if hero_crater else "char_slit"]], parent=parent, loc=(0.0, 0.0, dz_l))
+    o = _bm_to_obj(bm, name, col, [mats["alu"], mats["scorch"], mats["alu_tear"], mats["alu_petal"], mats["pcb" if hero_crater else "char_slit"], mats["crack_glass"]], parent=parent, loc=(0.0, 0.0, dz_l))
     for fr, sc in ([(1, 0.001), (f_hit - 2, 0.001), (f_hit, 1.0 if hero_crater else 0.92), (f_hit + 3, 1.0)] + ([(f_r0, 1.0), (f_r1, 0.001)] if f_r0 > f_hit else [])): o.scale = (sc, sc, sc); o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); return o
 def _build_shell3_dome_and_slug(lap3: Any, col: Any, C: Any, mats: dict[str, Any]) -> tuple[Any, Any, Any, Any]:
@@ -281,12 +285,12 @@ def _build_closed_backpack_and_straps(col: Any, mats: dict[str, Any], parent: An
     for k in range(n_s): kn = (k + 1) % n_s; bm.faces.new((cb, rings[0][kn], rings[0][k])).smooth = bm.faces.new((ct, rings[-1][k], rings[-1][kn])).smooth = True
     for i in range(len(rings) - 1):
         for k in range(n_s): kn = (k + 1) % n_s; bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k])).smooth = True
-    _add_box(bm, (0.242, 0.038, 0.175), (0.0, 0.088, 0.115), 0.015, 3, 0); _add_box(bm, (0.222, 0.010, 0.009), (0.0, 0.106, 0.185), 0.004, 2, 1); _add_box(bm, (0.228, 0.004, 0.004), (0.0, 0.108, 0.194), 0.001, 1, 2); _add_box(bm, (0.095, 0.014, 0.024), (0.0, -0.010, 0.415), 0.005, 2, 1)
+    _add_box(bm, (0.242, 0.038, 0.175), (0.0, 0.088, 0.115), 0.010, 3, 0); _add_box(bm, (0.196, 0.008, 0.0085), (0.0, 0.1055, 0.174), 0.002, 2, 1); _add_box(bm, (0.202, 0.004, 0.004), (0.0, 0.107, 0.183), 0.001, 1, 2); _add_box(bm, (0.095, 0.014, 0.024), (0.0, -0.010, 0.415), 0.005, 2, 1)
     for sx in (-1.0, 1.0): _add_box(bm, (0.014, 0.030, 0.064), (sx * 0.152, -0.024, 0.142), 0.005, 2, 1)
     shell = _bm_to_obj(bm, "P13_Hoist_PackShell", col, [mats["pack"], mats["pack_trim"], mats["stitch"]], parent=bp); sub = shell.modifiers.new("Subsurf", "SUBSURF"); sub.levels, sub.render_levels = 1, 2
-    bm_z = bmesh.new(); _add_zip_pull(bm_z, (0.095, 0.110, 0.185), -0.15, math.pi, 0); _add_zip_pull(bm_z, (0.125, 0.052, 0.340), -0.2, math.pi * 0.75, 0); _bm_to_obj(bm_z, "P13_Hoist_ZipperPulls", col, [mats["zipper"]], parent=bp)
+    bm_z = bmesh.new(); _add_box(bm_z, (0.188, 0.0036, 0.0028), (0.0, 0.1078, 0.174), 0.0007, 2, 0); _add_zip_pull(bm_z, (0.082, 0.109, 0.174), -0.15, math.pi, 0); _add_zip_pull(bm_z, (0.125, 0.052, 0.340), -0.2, math.pi * 0.75, 0); _bm_to_obj(bm_z, "P13_Hoist_ZipperPulls", col, [mats["zipper"]], parent=bp)
     def _strap_pts(raw_pts: tuple[tuple[float, float, float], ...], sgn: float) -> list[Vector]:
-        ctrl, ctr_h, out = [Vector(p) for p in raw_pts], Vector((sgn * 0.150, -0.185, 0.245)), []
+        ctrl, ctr_h, out = [Vector(p) for p in raw_pts], Vector((sgn * 0.088, -0.165, 0.258)), []
         pts = [ctrl[0]] + [0.5 * ((2 * ctrl[i]) + (-ctrl[max(0, i - 1)] + ctrl[i + 1]) * t + (2 * ctrl[max(0, i - 1)] - 5 * ctrl[i] + 4 * ctrl[i + 1] - ctrl[min(len(ctrl) - 1, i + 2)]) * t * t + (-ctrl[max(0, i - 1)] + 3 * ctrl[i] - 3 * ctrl[i + 1] + ctrl[min(len(ctrl) - 1, i + 2)]) * t * t * t) for i in range(len(ctrl) - 1) for t in (0.25, 0.50, 0.75, 1.0)]
         for idx, pt in enumerate(pts):
             u, tan = idx / float(len(pts) - 1), (pts[min(len(pts) - 1, idx + 1)] - pts[max(0, idx - 1)]).normalized()
@@ -295,12 +299,12 @@ def _build_closed_backpack_and_straps(col: Any, mats: dict[str, Any], parent: An
             out.extend([pt + lat * (w_h * sx) + nrm * (t_h * sy) for k in range(16) for sx, sy in (_se(2 * math.pi * k / 16.0, 0.45),)])
         return out
     straps, f_bc = [], int(C.EV["back_crick"])
-    specs = (("L", 1.0, ((0.090, -0.045, 0.358), (0.138, -0.135, 0.380), (0.144, -0.202, 0.409), (0.148, -0.277, 0.356), (0.150, -0.310, 0.280), (0.155, -0.322, 0.214), (0.174, -0.290, 0.160), (0.191, -0.164, 0.134), (0.154, -0.046, 0.120)),
-              ((0.090, -0.045, 0.358), (0.134, -0.150, 0.371), (0.138, -0.201, 0.382), (0.146, -0.252, 0.354), (0.148, -0.285, 0.280), (0.154, -0.306, 0.214), (0.166, -0.280, 0.160), (0.194, -0.165, 0.134), (0.154, -0.046, 0.120)),
-              ((0.090, -0.045, 0.358), (0.136, -0.143, 0.375), (0.140, -0.199, 0.389), (0.146, -0.254, 0.354), (0.149, -0.281, 0.280), (0.154, -0.298, 0.214), (0.164, -0.278, 0.160), (0.200, -0.166, 0.134), (0.154, -0.046, 0.120))),
-             ("R", -1.0, ((-0.090, -0.045, 0.358), (-0.135, -0.135, 0.359), (-0.142, -0.208, 0.401), (-0.146, -0.292, 0.356), (-0.150, -0.318, 0.280), (-0.156, -0.315, 0.212), (-0.170, -0.272, 0.148), (-0.178, -0.165, 0.118), (-0.158, -0.048, 0.095)),
-              ((-0.090, -0.045, 0.358), (-0.133, -0.150, 0.356), (-0.135, -0.203, 0.373), (-0.145, -0.251, 0.354), (-0.150, -0.291, 0.280), (-0.154, -0.307, 0.212), (-0.160, -0.268, 0.148), (-0.166, -0.166, 0.118), (-0.158, -0.048, 0.095)),
-              ((-0.090, -0.045, 0.358), (-0.133, -0.146, 0.356), (-0.135, -0.204, 0.374), (-0.144, -0.247, 0.354), (-0.149, -0.285, 0.280), (-0.152, -0.295, 0.212), (-0.154, -0.255, 0.148), (-0.162, -0.166, 0.118), (-0.158, -0.048, 0.095))))
+    specs = (("L", 1.0, ((0.092, -0.056, 0.348), (0.126, -0.124, 0.399), (0.135, -0.180, 0.416), (0.144, -0.251, 0.375), (0.148, -0.288, 0.297), (0.148, -0.291, 0.215), (0.172, -0.262, 0.142), (0.188, -0.155, 0.122), (0.148, -0.048, 0.115)),
+              ((0.092, -0.056, 0.348), (0.123, -0.129, 0.390), (0.130, -0.178, 0.397), (0.145, -0.234, 0.364), (0.143, -0.268, 0.289), (0.145, -0.278, 0.219), (0.164, -0.256, 0.142), (0.188, -0.155, 0.122), (0.148, -0.048, 0.115)),
+              ((0.092, -0.056, 0.348), (0.126, -0.126, 0.396), (0.132, -0.179, 0.403), (0.145, -0.235, 0.365), (0.144, -0.262, 0.289), (0.143, -0.270, 0.218), (0.161, -0.251, 0.143), (0.194, -0.156, 0.122), (0.148, -0.048, 0.115))),
+             ("R", -1.0, ((-0.092, -0.056, 0.345), (-0.124, -0.126, 0.381), (-0.133, -0.184, 0.409), (-0.143, -0.266, 0.377), (-0.147, -0.293, 0.296), (-0.141, -0.283, 0.219), (-0.154, -0.252, 0.142), (-0.167, -0.157, 0.120), (-0.148, -0.048, 0.110)),
+              ((-0.092, -0.056, 0.345), (-0.122, -0.128, 0.377), (-0.127, -0.184, 0.389), (-0.143, -0.242, 0.360), (-0.143, -0.270, 0.289), (-0.142, -0.278, 0.215), (-0.152, -0.248, 0.136), (-0.172, -0.155, 0.118), (-0.148, -0.048, 0.110)),
+              ((-0.092, -0.056, 0.345), (-0.122, -0.127, 0.378), (-0.126, -0.183, 0.389), (-0.141, -0.238, 0.359), (-0.144, -0.261, 0.291), (-0.137, -0.267, 0.219), (-0.139, -0.238, 0.134), (-0.164, -0.154, 0.119), (-0.148, -0.048, 0.110))))
     for side, sgn, p1290, p1326, p1440 in specs:
         v0, v1, v2 = _strap_pts(p1290, sgn), _strap_pts(p1326, sgn), _strap_pts(p1440, sgn); bm_st, n_r = bmesh.new(), len(v0) // 16; sr = [[bm_st.verts.new(v0[ri * 16 + k]) for k in range(16)] for ri in range(n_r)]
         for i in range(n_r - 1):
@@ -337,7 +341,7 @@ def build_laptops_and_backpack(scene: Any, col: Any, C: Any, env_root: Any) -> d
     _vis_tree(tpl, [], tf); _build_entry_spall("P13_Stack_Lap1_Entry", stack_laps[0], col, dz_l, int(C.EV["stack_entry"]), 0, 0, mats, both_sides=True); _build_entry_spall("P13_Stack_Lap2_Entry", stack_laps[1], col, dz_l, int(C.EV["shell2_hit"]), 0, 0, mats, both_sides=True)
     dent_obj, dent_sk, star_obj, slug_obj = _build_shell3_dome_and_slug(stack_laps[2], col, C, mats); _vis_tree(stack_root, [(f_st0, f_xr0 - 1), (f_xr1 + 1, f_st1)], tf)
     SA.keyframe_visibility(dent_obj, [(f_st0, f_xr0 - 1), (f_xr1 + 1, 1094)], total_frames=tf); SA.keyframe_visibility(star_obj, [(1095, f_st1)], total_frames=tf); SA.keyframe_visibility(slug_obj, [(1095, f_st1)], total_frames=tf)
-    hoist_root = _mk_empty("P13_HoistPack_Root", col); bp_h, straps = _build_closed_backpack_and_straps(col, mats, hoist_root, C, tf); p0, p1 = (-0.016, 1.355, 0.960), (-0.010, 1.378, 1.065)
+    hoist_root = _mk_empty("P13_HoistPack_Root", col); bp_h, straps = _build_closed_backpack_and_straps(col, mats, hoist_root, C, tf); p0, p1 = (-0.016, 1.335, 0.945), (-0.010, 1.352, 1.045)
     def _hoist_traj(fr: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         u, f_bc = SA.smoothstep(float(C.PACK_HOIST_FRAME), 1290.0, fr), float(C.EV["back_crick"]); arc, slump = math.sin(math.pi * u), SA.smoothstep(f_bc, float(tf), fr); sway = 0.002 * math.sin(0.08 * max(0.0, fr - f_bc)) * slump
         return ((SA.lerp(p0[0], p1[0], u) - 0.006 * arc - 0.008 * slump, SA.lerp(p0[1], p1[1], u) - 0.028 * slump, SA.lerp(p0[2], p1[2], u) + 0.006 * arc - 0.0415 * slump + sway), (math.radians(1.2 * arc + 1.2 * slump), math.radians(-1.0 * arc), math.radians(1.0 * arc + 1.2 * slump)))

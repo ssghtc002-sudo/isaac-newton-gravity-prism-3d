@@ -8,7 +8,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 _EP_SRC = Path(__file__).resolve().parent
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
-import asset_bank, studio_animation as SA  # noqa: E402
+import asset_bank, studio_animation as SA, studio_bullet_cinema as SBC  # noqa: E402
 _BARREL_PIVOT_LOCAL, _BARREL_CROWN_IN_BARREL = Vector((-0.020, 0.0, 0.048)), Vector((0.1017, 0.0, 0.0))
 # 14 radial curling 24k gold micro-shavings (ZERO steel sparks!): (ang_deg, len, wid, r_vel, y_back, z_boost, curl, phase)
 _GOLD_SHAVINGS = (
@@ -99,47 +99,20 @@ def _patch_slide_and_build_rest(col: Any, slide: Any, glock_pos: tuple[float, fl
         me.materials.append(_simple_mat(bpy.data.materials.new(nm), obj, rgb, mt, rg, ns, bs, an))
     bm.to_mesh(me); bm.free(); obj.location, obj.visible_shadow = Vector((glock_pos[0], glock_pos[1] - 0.077, 0.0)), True; _set_blur(obj, False); col.objects.link(obj); return obj
 
-def _upgrade_bullet_9mm_y(bullet: Any, C: Any) -> Any:
-    """48-seg copper 9x19mm FMJ (+Y nose at y=0) + Mushroom shape key (rad 1.0->1.75x, len 1.0->0.62x)."""
-    m_cu, nt = _new_mat("Mat_P19_BulletCopper"); out, bsdf, tc, mp, ao, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeAmbientOcclusion", "ShaderNodeBump"))
-    tc.object, mp.inputs["Scale"].default_value = bullet, (28.0, 2.0, 28.0); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    ns_b, ns_w = _noise(nt, mp.outputs["Vector"], 130.0, 6.5, 0.58).outputs["Fac"], _noise(nt, tc.outputs["Object"], 36.0, 5.0, 0.60).outputs["Fac"]
-    mf = _math(nt, "ADD", _math(nt, "MULTIPLY", ns_w, 0.65), _math(nt, "MULTIPLY", ns_b, 0.35), cl=True); ao.only_local, ao.inputs["Distance"].default_value = True, 0.004
-    nt.links.new(_mix(nt, "RGBA", mf, (0.98, 0.62, 0.22, 1.0), (0.76, 0.38, 0.11, 1.0)), ao.inputs["Color"]); nt.links.new(_mix(nt, "RGBA", 1.0, ao.outputs["Color"], _mr(nt, ao.outputs["AO"], 0.0, 1.0, 0.68, 1.0), "MULTIPLY"), bsdf.inputs["Base Color"])
-    bsdf.inputs["Metallic"].default_value = 0.95; nt.links.new(_mr(nt, mf, 0.15, 0.85, 0.12, 0.23), bsdf.inputs["Roughness"])
-    if "Anisotropic" in bsdf.inputs: bsdf.inputs["Anisotropic"].default_value = 0.52
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.08, 0.00008; nt.links.new(ns_b, bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-    m_ld = _simple_mat(bpy.data.materials.new("Mat_P19_BulletLeadCore"), bullet, (0.04, 0.04, 0.05, 1.0), 0.75, 0.48, 280.0, 0.14, 0.10)
-    L, R, n_seg, twist = float(getattr(C, "BULLET_LEN", 0.0155)), float(getattr(C, "BULLET_RAD", 0.00451)), 48, 2.0 * math.pi / 0.25
-    prof = [(-0.990 * L, 0.30 * R, 1, False), (-0.990 * L, 0.62 * R, 1, False), (-0.990 * L, 0.76 * R, 1, False), (-0.993 * L, 0.77 * R, 0, False), (-1.000 * L, 0.79 * R, 0, False), (-1.000 * L, 0.91 * R, 0, False), (-0.993 * L, 0.97 * R, 0, True), (-0.968 * L, 0.996 * R, 0, True), (-0.820 * L, 1.000 * R, 0, True), (-0.675 * L, 1.000 * R, 0, True), (-0.665 * L, 0.982 * R, 0, True), (-0.652 * L, 1.000 * R, 0, True), (-0.365 * L, 1.000 * R, 0, True), (-0.348 * L, 0.990 * R, 0, True), *[(-0.348 * L * (1.0 - u), max(0.025, 0.990 * (max(0.0, 1.0 - (u ** 2.12)) ** 0.49)) * R, 0, True) for u in (0.12, 0.25, 0.38, 0.52, 0.65, 0.77, 0.87, 0.94, 0.985, 1.0)]]
-    bm = bmesh.new(); rings = [[bm.verts.new((rad * math.cos(a), yv, rad * math.sin(a))) for s in range(n_seg) for a in (2.0 * math.pi * s / float(n_seg),) for rad in (br + ((SA.smoothstep(-0.93 * L, -0.89 * L, yv) * (1.0 - SA.smoothstep(-0.395 * L, -0.365 * L, yv))) if br >= 0.995 * R else 0.0) * (-0.000045 * SA.smoothstep(0.25, 0.55, math.cos(6.0 * (a - twist * (yv + L))))),)] for yv, br, _, _ in prof]
-    c_base, c_nose = bm.verts.new((0.0, -0.990 * L, 0.0)), bm.verts.new((0.0, 0.0, 0.0))
-    for s in range(n_seg):
-        sn = (s + 1) % n_seg; fb = bm.faces.new((c_base, rings[0][s], rings[0][sn])); fb.smooth, fb.material_index = False, 1; fn = bm.faces.new((rings[-1][sn], rings[-1][s], c_nose)); fn.smooth, fn.material_index = True, 0
-    for i in range(len(rings) - 1):
-        for s in range(n_seg):
-            sn = (s + 1) % n_seg; f = bm.faces.new((rings[i][sn], rings[i][s], rings[i + 1][s], rings[i + 1][sn])); f.smooth, f.material_index = prof[i + 1][3], prof[i + 1][2]
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.normal_update(); me = bpy.data.meshes.new("Mesh_Hero_P19_Bullet9mmFMJ"); me.materials.append(m_cu); me.materials.append(m_ld); bm.to_mesh(me); bm.free(); old = bullet.data; bullet.data = me
-    if old is not None and old.users == 0: bpy.data.meshes.remove(old)
-    bullet.shape_key_add(name="Basis", from_mix=False); sk_mush = bullet.shape_key_add(name="Mushroom", from_mix=False)
-    for kb_pt, v in zip(sk_mush.data, me.vertices):
-        x, y, z = float(v.co.x), float(v.co.y), float(v.co.z); u, ang = max(0.0, min(1.0, (y + L) / L)), math.atan2(z, x)
-        y_new = (-0.56 * L * (1.0 - 0.94 * (u / 0.72))) if u <= 0.72 else (-0.0336 * L * (max(0.0, 1.0 - (u - 0.72) / 0.28) ** 1.35))
-        flare = SA.smoothstep(0.16, 0.66, u); petal = 1.0 + 0.060 * flare * math.sin(6.0 * ang + 0.4) + 0.025 * flare * math.cos(11.0 * ang - 0.9)
-        rm = ((1.02 + 1.08 * flare) if u <= 0.66 else (2.10 + 0.18 * SA.smoothstep(0.66, 0.92, u))) * petal; kb_pt.co = Vector((x * rm, y_new, z * rm))
-    sk_mush.value = 0.0; return sk_mush
-
 def _animate_glock_and_brass(gun_root: Any, slide: Any, barrel: Any, trigger: Any, casing: Any, C: Any, fps: int, tf: int) -> Any:
     """Slide blowback via C.gun_slide_recoil(f) on f2 + spinning brass casing ejection (f5..78, striking bench at f16)."""
     f_s1, f_br, f_b1a, z_tbl = int(C.EV["shot1_fire"]), int(C.EV["brass_casing_1"]), int(C.BEATS["1A_GLOCK_MACRO"][1]), float(getattr(C, "Z_TABLE_TOP", 1.000))
-    sl_r, br_r, tr_y = (Vector(slide.location) if slide else Vector()), (Euler(barrel.rotation_euler, "XYZ") if barrel else Euler()), (float(trigger.rotation_euler.y) if trigger else math.radians(10.0))
+    sl_r, br_r, tr_r, tr_y = (Vector(slide.location) if slide else Vector()), (Euler(barrel.rotation_euler, "XYZ") if barrel else Euler()), (Vector(trigger.location) if trigger else Vector()), (float(trigger.rotation_euler.y) if trigger else math.radians(10.0))
     def _recoil(fr: float) -> tuple[float, float, float, float]:
-        sl = float(C.gun_slide_recoil(fr)); w = min(1.0, abs(sl) / 0.036); return sl, 2.8 * w, -0.0045 * w, 1.5 * SA.smoothstep(0.004, 0.036, abs(sl))
+        sl = float(C.gun_slide_recoil(fr)); w = max(0.0, min(1.0, abs(sl) / 0.036)); wk = w ** 0.68
+        return sl, 3.0 * wk, -0.0050 * wk, 1.6 * SA.smoothstep(0.003, 0.036, abs(sl))
     for fr in sorted({1, tf} | set(range(1, min(tf, f_s1 + 30) + 1))):
-        sl, pd, kx, td = _recoil(float(fr)); _kf(gun_root, fr, location=Vector((kx, 0.0, 0.0010 * (pd / 2.8))), rotation_euler=Euler((0.0, -math.radians(pd), 0.0), "XYZ"))
+        sl, pd, kx, td = _recoil(float(fr)); _kf(gun_root, fr, location=Vector((kx, 0.0, 0.0012 * (pd / 3.0))), rotation_euler=Euler((0.0, -math.radians(pd), 0.0), "XYZ"))
         if slide is not None: _kf(slide, fr, location=sl_r + Vector((sl, 0.0, 0.0)))
         if barrel is not None: _kf(barrel, fr, rotation_euler=Euler((br_r.x, br_r.y - math.radians(td), br_r.z), "XYZ"))
-        if trigger is not None: _kf(trigger, fr, rotation_euler=Euler((0.0, tr_y + math.radians(14.0 * SA.smoothstep(f_s1 - 1, f_s1, fr) * (1.0 - SA.smoothstep(f_s1 + 6, f_s1 + 16, fr))), 0.0), "XYZ"))
+        if trigger is not None:
+            tw = SA.smoothstep(f_s1 - 1, f_s1, fr) * (1.0 - SA.smoothstep(f_s1 + 6, f_s1 + 16, fr))
+            _kf(trigger, fr, location=tr_r + Vector((-0.0030 * tw, 0.0, 0.0005 * tw)), rotation_euler=Euler((0.0, tr_y + math.radians(26.0 * tw), 0.0), "XYZ"))
     SA.set_fcurve_interp([o for o in (gun_root, slide, barrel, trigger) if o is not None], "BEZIER", handle_type="AUTO_CLAMPED")
     if casing is not None:
         casing.parent = None; casing.matrix_parent_inverse.identity(); casing.scale, casing.rotation_mode, casing.visible_shadow = Vector((1.0, 1.0, 1.0)), "XYZ", True; _set_blur(casing, True)
@@ -160,8 +133,8 @@ def _animate_glock_and_brass(gun_root: Any, slide: Any, barrel: Any, trigger: An
         _sl, pd, kx, td = _recoil(float(fr)); p = m_gl @ Matrix.Translation((kx, 0.0, 0.0010 * (pd / 2.8))) @ Euler((0.0, -math.radians(pd), 0.0), "XYZ").to_matrix().to_4x4() @ Matrix.Translation(_BARREL_PIVOT_LOCAL) @ Euler((0.0, -math.radians(td), 0.0), "XYZ").to_matrix().to_4x4() @ _BARREL_CROWN_IN_BARREL; return (float(p.x), float(p.y), float(p.z))
     return _crown
 
-def _animate_bullet_and_rim(bullet: Any, sk_mush: Any, col: Any, C: Any, tf: int) -> tuple[bpy.types.Object, list[bpy.types.Object]]:
-    """Animate 9mm FMJ (+Y spin decelerating to 0 at bullet_stop=1056, Mushroom shape key) + glossy rim lights."""
+def _animate_bullet_and_rim(bullet: Any, trk: Any, sk_mush: Any, rim_lights: list[Any], C: Any, tf: int) -> None:
+    """Animate 144-seg ribbed 9mm FMJ (+Y spin -> 0 at 1056, Mushroom key, 1.38x/1.00x hero scale) + X-ray rim balance."""
     bullet.parent = None; bullet.matrix_parent_inverse.identity(); bullet.rotation_mode, bullet.visible_shadow = "QUATERNION", True; _set_blur(bullet, True)
     f_li, f_rw0, f_rw1, f_si, f_stp = (int(C.EV[k]) for k in ("live_impact", "rewind_start", "rewind_end", "slow_impact", "bullet_stop"))
     spin, py0, smap, vlist = 0.0, float(C.bullet_pos_at(1.0)[1]), {1: 0.0}, []
@@ -171,28 +144,26 @@ def _animate_bullet_and_rim(bullet: Any, sk_mush: Any, col: Any, C: Any, tf: int
             if f_si <= fr <= f_stp: spin += dy * (2.0 * math.pi / 0.14) * (max(0.0, 1.0 - SA.smoothstep(float(f_si), float(f_stp), float(fr))) ** 1.5)
             elif fr < f_stp: spin += dy * (2.0 * math.pi / 0.14)
         smap[fr] = spin; vlist.append((fr, bool(C.bullet_visible_at(fr))))
-    breaks, dense = sorted({1, 450, 624}), [(1, 22), (f_li - 2, f_li + 32), (f_rw0 - 2, f_rw1 + 4), (624, f_si + 24), (f_stp - 12, f_stp + 8)]
+    breaks, dense = sorted({1, 450, 624}), [(1, 100), (194, 212), (f_li - 2, f_li + 32), (365, 452), (624, f_si + 24), (f_stp - 12, f_stp + 8)]
     kfs = sorted(set(SA.collect_adaptive_keyframes(tf, C.HARD_CUT_PRE_FRAMES, base_step=3, dense_windows=dense)) | set(breaks))
-    trk, prev_q = _empty("VFX_P19_BulletTrackRoot", C.bullet_pos_at(1.0), col), None
+    prev_q = None
     for fr in kfs:
         pos, q = Vector(C.bullet_pos_at(float(fr))), Matrix.Rotation(smap[fr], 3, "Y").to_quaternion()
+        sc = float(C.bullet_hero_scale_at(float(fr)))
         if f_li - 1 <= fr <= f_li + 12: pos.y += 0.0038 * SA.smoothstep(float(f_li - 1), float(f_li), float(fr)) * (1.0 - SA.smoothstep(float(f_li), float(f_li + 10), float(fr)))
         if prev_q is not None and q.dot(prev_q) < 0.0: q = -q
-        prev_q = q.copy(); _kf(bullet, fr, location=pos, rotation_quaternion=q); _kf(trk, fr, location=pos)
-        bm_v = float(C.bullet_mushroom_at(float(fr)))
-        mv = (0.28 * SA.smoothstep(float(f_li - 1), float(f_li), float(fr)) + 0.72 * bm_v) if (f_li - 1 <= fr <= 306) else ((bm_v ** 1.55) if (f_si <= fr <= f_stp) else bm_v)
-        sk_mush.value = mv; sk_mush.keyframe_insert("value", frame=int(fr))
-    SA.set_fcurve_interp([bullet, trk, bullet.data.shape_keys], "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp([bullet, trk], "CONSTANT", frames=breaks)
+        prev_q = q.copy(); _kf(bullet, fr, location=pos, rotation_quaternion=q, scale=Vector((sc, sc, sc))); _kf(trk, fr, location=pos)
+        if sk_mush is not None:
+            bm_v = float(C.bullet_mushroom_at(float(fr)))
+            sk_mush.value = (0.28 * SA.smoothstep(float(f_li - 1), float(f_li), float(fr)) + 0.72 * bm_v) if (f_li - 1 <= fr <= 306) else ((bm_v ** 1.55) if (f_si <= fr <= f_stp) else bm_v)
+            sk_mush.keyframe_insert("value", frame=int(fr))
+    targets = [bullet, trk] + ([bullet.data.shape_keys] if bullet.data.shape_keys is not None else [])
+    SA.set_fcurve_interp(targets, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp([bullet, trk], "CONSTANT", frames=breaks)
     SA.keyframe_visibility(bullet, [(fr, v) for i, (fr, v) in enumerate(vlist) if i == 0 or v != vlist[i - 1][1]], total_frames=tf)
-    wins, rims = [(79, 210), (367, 450), (625, 1134)], []
-    for nm, loc, rgb, en in (("Light_P19_BulletWarmRim", (0.14, -0.02, 0.08), (1.00, 0.80, 0.48), 2.8), ("Light_P19_BulletCoolRim", (-0.11, -0.02, 0.09), (0.76, 0.90, 1.00), 1.6)):
-        ld = bpy.data.lights.new(f"{nm}_Data", type="AREA"); ld.shape, ld.size, ld.color, ld.energy = "SQUARE", 0.06, rgb, 0.0
-        if hasattr(ld, "spread"): ld.spread = math.radians(45.0)
-        if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.08
-        lo = bpy.data.objects.new(nm, ld); lo.parent, lo.location, lo.visible_camera, lo.visible_diffuse, lo.visible_glossy = trk, Vector(loc), False, False, True; lo.rotation_euler = (Vector((0.0, -0.006, 0.0)) - Vector(loc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); col.objects.link(lo)
-        for fr, val in sorted(dict([(1, 0.0), (tf, 0.0)] + [p for wa, wb in wins for p in ((max(1, wa - 1), 0.0), (wa, en), (wb, en), (min(tf, wb + 1), 0.0))]).items()): _kf(ld, fr, energy=val)
-        SA.set_fcurve_interp(ld, "CONSTANT"); SA.keyframe_visibility(lo, wins, total_frames=tf); rims.append(lo)
-    return trk, rims
+    for lo in rim_lights:
+        e0 = float(lo.data.energy)
+        for fr, em in ((1, e0), (792, e0), (793, e0 * 0.45), (1134, e0 * 0.45), (1135, e0)): _kf(lo.data, fr, energy=em)
+        SA.set_fcurve_interp(lo.data, "CONSTANT", data_paths=("energy",))
 
 def _make_fire_mat(nm: str, root: Any, s0: float, s1: float, soot: float, ma: float, nsc: float) -> bpy.types.Material:
     mat, nt = _new_mat(nm); out, tc, cr, em, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
@@ -203,8 +174,8 @@ def _make_fire_mat(nm: str, root: Any, s0: float, s1: float, soot: float, ma: fl
     nt.links.new(fac, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _out_bp(nt, out, mx.outputs["Shader"]); return mat
 
 def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, tf: int) -> dict[str, Any]:
-    """3 nested +Y-axis smooth amber-gold teardrops + post-flash wispy smoke + Facing^3.8 Mach cone & wake."""
-    f_s1, f_bc0, f_li = int(C.EV["shot1_fire"]), int(C.BEATS["1B_BULLET_FLIGHT_BAR"][0]), int(C.EV["live_impact"])
+    """3 nested +Y-axis smooth amber-gold teardrops + post-flash wispy smoke + Facing^3.8 Mach cone behind 1.38x base."""
+    f_s1, f_bc0, f_li = int(C.EV["shot1_fire"]), 14, int(C.EV["live_impact"])
     muz = _empty("VFX_P19_MuzzleRoot", crown_fn(1.0), col)
     for fr in sorted({1, tf} | set(range(1, min(tf, f_s1 + 26) + 1))): _kf(muz, fr, location=Vector(crown_fn(float(fr))))
     SA.set_fcurve_interp(muz, "BEZIER", handle_type="AUTO_CLAMPED")
@@ -240,24 +211,24 @@ def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, tf: int) -
         SA.set_fcurve_interp(so, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(so, [(f_s1 + 3, 18)], total_frames=tf); smokes.append(so)
     mc_mat, ntm = _new_mat("Mat_P19_MachCone"); om, tcm, spm, lwm, mpm, emm, trm, mxm, fdm = (ntm.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeLayerWeight", "ShaderNodeMapping", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
     lwm.inputs["Blend"].default_value, mpm.inputs["Scale"].default_value = 0.42, (28.0, 7.0, 28.0); ntm.links.new(tcm.outputs["Object"], spm.inputs["Vector"]); ntm.links.new(tcm.outputs["Object"], mpm.inputs["Vector"])
-    nsm = _noise(ntm, mpm.outputs["Vector"], 8.0, 5.5, 0.62).outputs["Fac"]; _kf_val(fdm, [(1, 0.0), (f_bc0 - 1, 0.0), (f_bc0 + 4, 1.0), (f_li - 5, 1.0), (f_li, 0.0), (tf, 0.0)], ntm)
-    L, R = float(getattr(C, "BULLET_LEN", 0.0155)), float(getattr(C, "BULLET_RAD", 0.00451)); y_fr, y_bk = -L - 0.0015, -L - 0.098  # Behind bullet: 0.0 veil!
+    nsm = _noise(ntm, mpm.outputs["Vector"], 8.0, 5.5, 0.62).outputs["Fac"]; _kf_val(fdm, [(1, 0.0), (f_bc0 - 1, 0.0), (f_bc0 + 6, 1.0), (f_li - 5, 1.0), (f_li, 0.0), (tf, 0.0)], ntm)
+    L, R = float(getattr(C, "BULLET_LEN", 0.0155)), float(getattr(C, "BULLET_RAD", 0.00451)); y_fr, y_bk = -1.38 * L - 0.0025, -1.38 * L - 0.095  # Strictly behind 1.38x base (0.0 veil!)
     ax = _math(ntm, "MULTIPLY", _mr(ntm, spm.outputs["Y"], y_fr - 0.014, y_fr, 1.0, 0.0), _mr(ntm, spm.outputs["Y"], y_bk, y_fr - 0.014, 0.0, 1.0), cl=True)
-    alf_m = _math(ntm, "MULTIPLY", _math(ntm, "MULTIPLY", _math(ntm, "POWER", _math(ntm, "MAXIMUM", lwm.outputs["Facing"], 1e-4), 3.8, cl=True), _math(ntm, "MULTIPLY", ax, _mr(ntm, nsm, 0.30, 0.80, 0.14, 1.0), cl=True), cl=True), _math(ntm, "MULTIPLY", fdm.outputs[0], 0.13, cl=True), cl=True)
-    emm.inputs["Color"].default_value, emm.inputs["Strength"].default_value = (0.76, 0.94, 1.0, 1.0), 2.8; ntm.links.new(alf_m, mxm.inputs["Fac"]); ntm.links.new(trm.outputs["BSDF"], mxm.inputs[1]); ntm.links.new(emm.outputs["Emission"], mxm.inputs[2]); _out_bp(ntm, om, mxm.outputs["Shader"])
+    alf_m = _math(ntm, "MULTIPLY", _math(ntm, "MULTIPLY", _math(ntm, "POWER", _math(ntm, "MAXIMUM", lwm.outputs["Facing"], 1e-4), 3.8, cl=True), _math(ntm, "MULTIPLY", ax, _mr(ntm, nsm, 0.30, 0.80, 0.14, 1.0), cl=True), cl=True), _math(ntm, "MULTIPLY", fdm.outputs[0], 0.075, cl=True), cl=True)
+    emm.inputs["Color"].default_value, emm.inputs["Strength"].default_value = (0.76, 0.94, 1.0, 1.0), 2.4; ntm.links.new(alf_m, mxm.inputs["Fac"]); ntm.links.new(trm.outputs["BSDF"], mxm.inputs[1]); ntm.links.new(emm.outputs["Emission"], mxm.inputs[2]); _out_bp(ntm, om, mxm.outputs["Shader"])
     bm = bmesh.new(); _loft_uv(bm, [[bm.verts.new((rad * math.cos(a), yv, rad * math.sin(a))) for i in range(64) for a in (2.0 * math.pi * i / 64.0,)] for iu in range(16) for u in (iu / 15.0,) for yv in (y_fr + (y_bk - y_fr) * u,) for rad in ((-yv) * 0.325,)], bm.loops.layers.uv.verify()); bm.normal_update()
     for f in bm.faces:
         c = f.calc_center_median()
         if f.normal.x * c.x + f.normal.z * c.z < 0.0: f.normal_flip()
     mach = _finish_fx("VFX_P19_MachCone", bm, mc_mat, col, trk, blur=True, recalc=False); tcm.object = mach; SA.keyframe_visibility(mach, [(f_bc0, f_li)], total_frames=tf)
     wk_mat, ntw = _new_mat("Mat_P19_RiflingWake"); ow, tcw, spw, emw, trw, mxw, fdw = (ntw.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
-    ntw.links.new(tcw.outputs["UV"], spw.inputs["Vector"]); _kf_val(fdw, [(1, 0.0), (f_bc0 - 1, 0.0), (f_bc0 + 4, 1.0), (f_li - 5, 1.0), (f_li, 0.0), (tf, 0.0)], ntw)
+    ntw.links.new(tcw.outputs["UV"], spw.inputs["Vector"]); _kf_val(fdw, [(1, 0.0), (f_bc0 - 1, 0.0), (f_bc0 + 6, 1.0), (f_li - 5, 1.0), (f_li, 0.0), (tf, 0.0)], ntw)
     w_ax = _math(ntw, "MULTIPLY", _mr(ntw, spw.outputs["X"], 0.0, 0.14, 0.0, 1.0), _mr(ntw, spw.outputs["X"], 0.25, 1.0, 1.0, 0.0), cl=True)
-    w_alf = _math(ntw, "MULTIPLY", _math(ntw, "POWER", _math(ntw, "MAXIMUM", _abs_ni(ntw), 1e-4), 2.4, cl=True), _math(ntw, "MULTIPLY", w_ax, _math(ntw, "MULTIPLY", fdw.outputs[0], 0.09, cl=True), cl=True), cl=True)
-    emw.inputs["Color"].default_value, emw.inputs["Strength"].default_value = (0.80, 0.92, 1.0, 1.0), 1.8; ntw.links.new(w_alf, mxw.inputs["Fac"]); ntw.links.new(trw.outputs["BSDF"], mxw.inputs[1]); ntw.links.new(emw.outputs["Emission"], mxw.inputs[2]); _out_bp(ntw, ow, mxw.outputs["Shader"], False)
+    w_alf = _math(ntw, "MULTIPLY", _math(ntw, "POWER", _math(ntw, "MAXIMUM", _abs_ni(ntw), 1e-4), 2.4, cl=True), _math(ntw, "MULTIPLY", w_ax, _math(ntw, "MULTIPLY", fdw.outputs[0], 0.070, cl=True), cl=True), cl=True)
+    emw.inputs["Color"].default_value, emw.inputs["Strength"].default_value = (0.80, 0.92, 1.0, 1.0), 1.6; ntw.links.new(w_alf, mxw.inputs["Fac"]); ntw.links.new(trw.outputs["BSDF"], mxw.inputs[1]); ntw.links.new(emw.outputs["Emission"], mxw.inputs[2]); _out_bp(ntw, ow, mxw.outputs["Shader"], False)
     bm_w = bmesh.new(); uv_w = bm_w.loops.layers.uv.verify()
     for ph in (0.0, math.pi):
-        _loft_uv(bm_w, [[bm_w.verts.new((rad * math.cos(th) + tr_r * math.cos(a), yv, rad * math.sin(th) + tr_r * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for iu in range(36) for u in (iu / 35.0,) for yv, rad, th, tr_r in ((-L - 0.003 - 0.125 * u, R * (0.85 + 2.0 * u), ph + 2.5 * 2.0 * math.pi * u, 0.00055 * (1.0 + 1.3 * u)),)], uv_w)
+        _loft_uv(bm_w, [[bm_w.verts.new((rad * math.cos(th) + tr_r * math.cos(a), yv, rad * math.sin(th) + tr_r * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for iu in range(36) for u in (iu / 35.0,) for yv, rad, th, tr_r in ((-1.38 * L - 0.004 - 0.120 * u, R * (0.95 + 2.0 * u), ph + 2.5 * 2.0 * math.pi * u, 0.00055 * (1.0 + 1.3 * u)),)], uv_w)
     wake = _finish_fx("VFX_P19_RiflingWake", bm_w, wk_mat, col, trk, blur=True, recalc=True)
     for fr in (f_bc0, (f_bc0 + f_li) // 2, f_li): _kf(wake, fr, rotation_euler=Euler((0.0, 2.0 * math.pi * 6.0 * ((fr - f_bc0) / float(max(1, f_li - f_bc0))), 0.0), "XYZ"))
     SA.set_fcurve_interp(wake, "LINEAR"); SA.keyframe_visibility(wake, [(f_bc0, f_li)], total_frames=tf)
@@ -317,7 +288,7 @@ def _build_rewind_and_gold_shavings(col: Any, trk: Any, C: Any, fps: int, tf: in
     return {"rewind_root": rw_root, "rewind_rings": rings_out, "rewind_light": rl, "gold_shavings_root": sh_root, "gold_shavings": shavings}
 
 def build_gun_and_vfx(col: Any = None, scene: Any = None, C: Any = None, env_root: Any = None) -> dict[str, Any]:
-    """Load GOYAL S MO Glock 9mm, grounded bench rest, mushrooming 9mm FMJ, muzzle/Mach/rewind & 24k gold shavings."""
+    """Load GOYAL S MO Glock 9mm, SpecStrip, 144-seg ribbed V38 hero bullet, muzzle/Mach/rewind & 24k gold shavings."""
     _ = env_root
     if col is not None and hasattr(col, "render") and hasattr(col, "collection"): scene, col = col, scene
     scene = scene or bpy.context.scene
@@ -339,7 +310,11 @@ def build_gun_and_vfx(col: Any = None, scene: Any = None, C: Any = None, env_roo
         if "PowderGlint" in o.name: o.hide_render = o.hide_viewport = True; continue
         if o not in (bullet, casing) and o.type in ("MESH", "FONT"): o.hide_render = o.hide_viewport = False; _set_blur(o, False); gun_meshes.append(o)
     rest_obj = _patch_slide_and_build_rest(gun_col, slide, glock_pos, float(C.Z_LINE), float(getattr(C, "Z_TABLE_TOP", 1.000))); gun_meshes.append(rest_obj)
+    spec_strip = SBC.add_v38_gun_spec_strip(gun_col, gun_meshes, glock_pos, float(C.Z_LINE), [(1, 78)], tf, prefix="P19")
     crown_fn = _animate_glock_and_brass(gun_root, slide, barrel, trigger, casing, C, fps, tf)
-    sk_mush = _upgrade_bullet_9mm_y(bullet, C); trk, rim_lights = _animate_bullet_and_rim(bullet, sk_mush, fx_col, C, tf)
+    trk = _empty("VFX_P19_BulletTrackRoot", C.bullet_pos_at(1.0), fx_col)
+    v38_b = SBC.upgrade_to_v38_hero_bullet(bullet, trk, fx_col, C, axis="+Y", prefix="P19", rim_windows=[(2, 450), (625, 1134)], add_mushroom_sk="Mushroom", centered_y=False)
+    sk_mush, rim_lights = v38_b["mushroom_sk"], v38_b["rim_lights"]
+    _animate_bullet_and_rim(bullet, trk, sk_mush, rim_lights, C, tf)
     mm, rw_sh = _build_muzzle_and_mach(fx_col, crown_fn, trk, C, tf), _build_rewind_and_gold_shavings(fx_col, trk, C, fps, tf)
-    return {"glock_root": glock_root, "gun_root": gun_root, "slide": slide, "barrel": barrel, "trigger": trigger, "brand": brand, "ballistic_rest": rest_obj, "gun_meshes": gun_meshes, "bullet": bullet, "mushroom_key": sk_mush, "brass": casing, "bullet_tracker": trk, "bullet_rim_lights": rim_lights, "crown_pos_fn": crown_fn, "muzzle_loc": crown_fn(1.0), **mm, **rw_sh}
+    return {"glock_root": glock_root, "gun_root": gun_root, "slide": slide, "barrel": barrel, "trigger": trigger, "brand": brand, "ballistic_rest": rest_obj, "gun_spec_strip": spec_strip, "gun_meshes": gun_meshes, "bullet": bullet, "mushroom_key": sk_mush, "brass": casing, "bullet_tracker": trk, "bullet_rim_lights": rim_lights, "crown_pos_fn": crown_fn, "muzzle_loc": crown_fn(1.0), **mm, **rw_sh}

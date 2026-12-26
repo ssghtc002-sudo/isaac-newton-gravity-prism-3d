@@ -127,7 +127,25 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         if abs(bx) > 1e-6 or abs(by - exp_y) > 1e-4 or abs(bz - exp_z) > 1e-4:
             issues.append(f"bullet_xyz(f={fr})=({bx:.4f},{by:.4f},{bz:.4f}) != (0,{exp_y:.4f},{exp_z:.4f})")
 
-    # Bullet-Cam (Beat 3: lock0=558..636) lock d(cam-bullet)/df == 0 & clearance before Can #1
+    # Shot-1 Bullet-Cam (Beat 1A: lock0=22..84) lock d(cam-bullet)/df == 0, NDC X & V38 hero bullet scale
+    s1_lock0, s1_end = 22, C.BEATS["1A_GLOCK_MACRO"][1]
+    sb0, sl0 = C.bullet_pos_at(float(s1_lock0)), _pose(float(s1_lock0))[0]
+    soff0 = (sl0[0] - sb0[0], sl0[1] - sb0[1], sl0[2] - sb0[2])
+    s1_drift = 0.0
+    for fr in range(s1_lock0, s1_end + 1):
+        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        bp = C.bullet_pos_at(float(fr))
+        s1_drift = max(s1_drift, *(abs((loc[i] - bp[i]) - soff0[i]) for i in range(3)))
+        nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if not (-0.36 <= nx <= 0.05):
+            issues.append(f"1A_bullet_ndc_x_f{fr}={nx:+.3f}")
+            break
+    if s1_drift > 1e-6:
+        issues.append(f"1A_bullet_cam_drift={s1_drift:.2e} > 1e-6")
+    if abs(C.bullet_hero_scale_at(48) - 1.38) > 1e-6 or any(abs(C.bullet_hero_scale_at(fr) - 1.0) > 1e-6 for fr in (660, 750, 1024, 1131)):
+        issues.append("bullet_hero_scale_mismatch")
+
+    # Shot-2 Bullet-Cam (Beat 3: lock0=558..636) lock d(cam-bullet)/df == 0 & clearance before Can #1
     b3_lock0, b3_end = ev["bullet_cam_2"], C.BEATS["3_BULLET_CAM_ENTRY"][1]
     b0, l0 = C.bullet_pos_at(float(b3_lock0)), _pose(float(b3_lock0))[0]
     off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
@@ -158,7 +176,7 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
                 issues.append(f"{bkey}_xray_optics_f{fr}: cam_x={loc[0]:.2f} f/{fstop:.1f}")
                 break
     return issues, {
-        "max_lock_drift": max_lock_drift, "bcam_ndc_x": bcam_ndc_x,
+        "max_lock_drift": max(s1_drift, max_lock_drift), "bcam_ndc_x": bcam_ndc_x,
         "bcam_ang_deg": bcam_ang_deg, "cam_clear_y": min_clear_y, "cam_clear_3d": min_clear_3d,
     }
 
@@ -174,11 +192,15 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
 
     b = C.BEATS
     if f <= b["1A_GLOCK_MACRO"][1]:
-        _req((
-            ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
-            ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
-            ("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),
-        ), 0.82, -0.52, 0.72)
+        if f <= 12:
+            _req((
+                ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),
+            ), 0.82, -0.52, 0.72)
+        elif f >= 22:
+            bp, sc = C.bullet_pos_at(f), C.bullet_hero_scale_at(f)
+            _req((("s1_nose", bp), ("s1_tail", (bp[0], bp[1] - C.BULLET_LEN * sc, bp[2]))), 0.78, -0.52, 0.52)
     elif f <= b["1B_TWELVE_CANS_LINEUP"][1]:
         _req((
             ("can1", (0.0, C.Y_CAN_FIRST_FRONT, C.Z_LINE)),
@@ -196,8 +218,8 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
         if f < C.EV["shot2_fire"]:
             _req((("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),), 0.82, -0.52, 0.68)
         else:
-            bp = C.bullet_pos_at(f)
-            _req((("bullet_nose", bp), ("bullet_tail", (bp[0], bp[1] - C.BULLET_LEN, bp[2]))), 0.78, -0.52, 0.52)
+            bp, sc = C.bullet_pos_at(f), C.bullet_hero_scale_at(f)
+            _req((("bullet_nose", bp), ("bullet_tail", (bp[0], bp[1] - C.BULLET_LEN * sc, bp[2]))), 0.78, -0.52, 0.52)
     elif f <= b["4B_XRAY_MUSHROOM_DRAG"][1]:
         _req((("xray_bullet", C.bullet_pos_at(f)),), 0.35, -0.52, 0.45)
     elif f <= b["5_CAN11_DEAD_STOP"][1]:
@@ -258,7 +280,7 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
 def main() -> int:
     t0 = time.perf_counter()
     samples = [(f"{n}:{k}", fr) for n, f0, f1 in C.SUBSHOTS for k, fr in (("start", int(f0)), ("mid", (int(f0) + int(f1)) // 2), ("end", int(f1)))]
-    samples.append(("3_BULLET_CAM_ENTRY:lock0", int(C.EV["bullet_cam_2"])))
+    samples.extend((("1A_GLOCK_MACRO:bcam24", 24), ("1A_GLOCK_MACRO:bcam48", 48), ("1A_GLOCK_MACRO:bcam70", 70), ("3_BULLET_CAM_ENTRY:lock0", int(C.EV["bullet_cam_2"]))))
     samples.extend((f"QA_HERO_f{f}", int(f)) for f in C.QA_HERO_FRAMES)
     results = [_eval_frame(tag, f) for tag, f in samples]
     phys_issues, m = _check_physics_ev_and_locks()

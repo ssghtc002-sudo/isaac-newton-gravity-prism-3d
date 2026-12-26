@@ -108,9 +108,9 @@ def _set_q_local(rig: Any, bn: str, q: Quaternion, f: int, pq: dict[str, Quatern
 
 _PINCH_SEGS: dict[str, tuple[tuple[tuple[tuple[float, float, float], ...], ...], tuple[tuple[float, float, float], ...]]] = {
     "nokia_grip": (
-        (((42.0, 0.0, -2.0), (62.0, 0.0, 0.0), (36.0, 0.0, 0.0)), ((44.0, 0.0, -2.0), (64.0, 0.0, 0.0), (38.0, 0.0, 0.0)),
-         ((46.0, 0.0, -3.0), (66.0, 0.0, 0.0), (38.0, 0.0, 0.0)), ((48.0, 0.0, -4.0), (68.0, 0.0, 0.0), (40.0, 0.0, 0.0))),
-        ((-22.0, -6.0, 62.0), (34.0, 0.0, -16.0), (46.0, 0.0, -12.0)),
+        (((42.0, 0.0, -2.0), (50.0, 0.0, 0.0), (22.0, 0.0, 0.0)), ((44.0, 0.0, -1.0), (52.0, 0.0, 0.0), (24.0, 0.0, 0.0)),
+         ((46.0, 0.0, 0.0), (52.0, 0.0, 0.0), (24.0, 0.0, 0.0)), ((50.0, 0.0, 0.0), (56.0, 0.0, 0.0), (26.0, 0.0, 0.0))),
+        ((-16.0, -5.0, 39.0), (18.0, 0.0, -6.0), (14.0, 0.0, -4.0)),
     ),
     "nokia_reach": (
         (((20.0, 0.0, 3.0), (26.0, 0.0, 0.0), (16.0, 0.0, 0.0)), ((22.0, 0.0, 1.0), (28.0, 0.0, 0.0), (18.0, 0.0, 0.0)),
@@ -120,7 +120,7 @@ _PINCH_SEGS: dict[str, tuple[tuple[tuple[tuple[float, float, float], ...], ...],
 }
 
 def _apply_hand_pose(rig: Any, side: str, mode: str, f: int, q_map: dict[str, Quaternion]) -> None:
-    """Analytical finger poses: `bench_rest` (flat on Z_BENCH=0.880), `nokia_grip` (curled side-pinch, 0 LCD cover) & `relaxed`."""
+    """Analytical finger poses: `bench_rest`, `bench_relaxed` (soft Beat-6 curl), `nokia_grip` (cradle bezel) & `relaxed`."""
     s, sgn = ("L", 1.0) if side.upper().startswith("L") else ("R", -1.0)
     if mode in _PINCH_SEGS:
         f_segs, th_segs = _PINCH_SEGS[mode]
@@ -135,11 +135,12 @@ def _apply_hand_pose(rig: Any, side: str, mode: str, f: int, q_map: dict[str, Qu
                 pb.rotation_mode, pb.rotation_euler = "XYZ", eul; pb.keyframe_insert("rotation_euler", frame=int(f)); q_map[bn] = eul.to_quaternion()
         return
     presets = {"bench_rest": ((6.0, 8.0, 10.0, 12.0), (4.0, 1.0, -2.0, -5.0), (4.0, -12.0, 4.0, 4.0)),
+               "bench_relaxed": ((28.0, 26.0, 28.0, 32.0), (-10.5, -3.5, 6.5, 13.0), (-4.0, -4.0, 4.0, 4.0)),
                "relaxed": ((16.0, 20.0, 24.0, 28.0), (3.0, 0.5, -1.5, -3.5), (10.0, -10.0, 8.0, 6.0))}
     if mode not in presets: mc.apply_hand_gesture(rig, side, mode, frame=int(f)); return
     curls, splays, (t1x, t1z, t2x, t3x) = presets[mode]
     for idx, (bc, sp) in enumerate(zip(curls, splays), start=2):
-        for seg, mul in ((1, 0.20), (2, 0.48), (3, 0.32)):
+        for seg, mul in ((1, 0.16), (2, 0.50), (3, 0.34)):
             if (pb := rig.pose.bones.get(bn := f"finger{idx}-{seg}.{s}")) is not None:
                 eul = Euler((math.radians(bc * mul), 0.0, math.radians(sp * sgn if seg == 1 else 0.0)), "XYZ")
                 pb.rotation_mode, pb.rotation_euler = "XYZ", eul; pb.keyframe_insert("rotation_euler", frame=int(f)); q_map[bn] = eul.to_quaternion()
@@ -197,8 +198,8 @@ def _configure_eye_catchlight(col: Any, C: Any, eyes: Any, tear_m: list[Any], ey
     l_eye = eye_catchlight or bpy.data.objects.get("L_P21_EyeCatchlight") or bpy.data.objects.get("Light_P21_EyeCatchlight")
     if l_eye is None: l_eye = bpy.data.objects.new("L_P21_EyeCatchlight", bpy.data.lights.new("L_P21_EyeCatchlight", type="AREA")); col.objects.link(l_eye)
     elif col is not None and col not in l_eye.users_collection: col.objects.link(l_eye)
-    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 95.0, (0.98, 0.99, 1.00), "SQUARE", 0.032
-    if hasattr(ld, "spread"): ld.spread = math.radians(48.0)
+    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 90.0, (0.98, 0.99, 1.00), "SQUARE", 0.028
+    if hasattr(ld, "spread"): ld.spread = math.radians(44.0)
     if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.0
     if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0
     l_eye.hide_render = l_eye.hide_viewport = False
@@ -211,13 +212,13 @@ def _configure_eye_catchlight(col: Any, C: Any, eyes: Any, tear_m: list[Any], ey
         if fr == 1356: eye_mid_ref = em.copy()
         v_cam = (Vector(C.camera_pose_tuple(float(fr))[0]) - em).normalized(); cam_fwd = -v_cam
         cam_r = cam_fwd.cross(up_w); cam_r = cam_r.normalized() if cam_r.length > 1e-5 else Vector((1.0, 0.0, 0.0)); cam_u = cam_r.cross(cam_fwd).normalized()
-        # Anchor 10:30 cornea normal to camera sightline so pinpoint glint lands cleanly even on downward Beat 1B gaze (f0120)!
-        n_1030 = (v_cam + 0.21 * cam_u - 0.17 * cam_r).normalized()
+        # Strictly off-axis 10:30 cornea normal (~20deg off cam / ~23deg off pupil -> upper-left iris, 0 center glare!)
+        n_1030 = (v_cam + 0.27 * cam_u - 0.22 * cam_r).normalized()
         l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
-        if l_dir.dot(v_cam) < 0.35: l_dir = (v_cam + 0.28 * cam_u - 0.22 * cam_r).normalized()
-        l_eye.location, l_eye.rotation_euler = em + l_dir * 0.58, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
+        if l_dir.dot(v_cam) < 0.20: l_dir = (v_cam + 0.36 * cam_u - 0.28 * cam_r).normalized()
+        l_eye.location, l_eye.rotation_euler = em + l_dir * 0.62, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
         l_eye.keyframe_insert("location", frame=int(fr)); l_eye.keyframe_insert("rotation_euler", frame=int(fr))
-    for fr, en, sz in ((1, 135.0, 0.036), (192, 135.0, 0.036), (1147, 95.0, 0.032), (int(C.TOTAL_FRAMES), 95.0, 0.032)):
+    for fr, en, sz in ((1, 130.0, 0.032), (192, 130.0, 0.032), (1147, 90.0, 0.028), (int(C.TOTAL_FRAMES), 90.0, 0.028)):
         ld.energy, ld.size = en, sz; ld.keyframe_insert("energy", frame=fr); ld.keyframe_insert("size", frame=fr)
     SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(192, 1146))
     SA.set_fcurve_interp(ld, "CONSTANT", data_paths=("energy", "size"))
@@ -227,11 +228,11 @@ def _blink(f0: int, f_pk: int, f1: int, facs: dict[str, float], kw: dict[str, An
     return [(f0, facs, kw), (f_pk, {**facs, "FACS_Blink_Both": 0.95}, {**kw, "lid": (14.0, 0.0)}), (f1, facs, kw)]
 
 def _nokia_left_arm(p4: tuple[float, float, float], lf: float = 1.0, reach_w: float = 0.0) -> tuple[Any, ...]:
-    """Left hand side-pinch grip in Phone #4 frame: outward +X elbow clear of chest, curled thumb on -X bezel (0 LCD cover)."""
+    """Left hand cradle grip in Phone #4 frame: palm cleanly behind lower shell, thumb & 4 fingers outside polycarbonate rails."""
     p4_v = Vector(p4); r3 = Euler((math.radians(4.0 * lf), 0.0, math.radians(26.0 * lf)), "XYZ").to_matrix()
-    wr = tuple(p4_v + (r3 @ Vector((-0.023 - 0.012 * reach_w, 0.072 + 0.018 * reach_w, -0.036 - 0.008 * reach_w))))
-    pole = (p4_v.x + 0.14, p4_v.y + 0.20, p4_v.z - 0.34)
-    hf = (tuple(r3 @ Vector((0.70, -0.18, 0.69))), tuple(r3 @ Vector((0.06, -0.97, -0.22))))
+    wr = tuple(p4_v + (r3 @ Vector((-0.036 - 0.012 * reach_w, 0.088 + 0.018 * reach_w, -0.046 - 0.008 * reach_w))))
+    pole = (p4_v.x + 0.14, p4_v.y + 0.22, p4_v.z - 0.34)
+    hf = (tuple(r3 @ Vector((0.86, -0.18, 0.48))), tuple(r3 @ Vector((-0.10, -0.97, -0.20))))
     return (wr, pole, (2.5 - 1.0 * reach_w, -2.0, -2.0), hf)
 
 def _build_timeline_beats(C: Any, base_loc: tuple[float, float, float], dz_stand: float) -> list[tuple[int, dict[str, float], dict[str, Any]]]:
@@ -239,7 +240,7 @@ def _build_timeline_beats(C: Any, base_loc: tuple[float, float, float], dz_stand
     # Beat 1B left hand resting flush on front-left overshirt (>=30cm clear of vice anvil, 5/5 fingers visible, elbow <=0.82 NDC X)
     a_l_bench = ((bx + 0.25, by - 0.11, zb + 0.255), (bx + 0.26, by + 0.14, zb + 0.11), (1.0, -1.5, -1.5), ((-0.78, -0.58, -0.20), (-0.52, 0.84, -0.14)))
     a_r_bench = ((bx - 0.18, by - 0.28, zb + 0.054), (bx - 0.38, by - 0.08, zb + 0.23), (2.0, 4.0, 2.5), ((0.12, -0.99, 0.08), (0.0, -0.08, -0.997)))
-    a_r_rest6 = ((bx - 0.16, by - 0.26, zb + 0.054), (bx - 0.36, by - 0.06, zb + 0.23), (1.5, 3.5, 2.0), ((0.12, -0.99, 0.08), (0.0, -0.08, -0.997)))
+    a_r_rest6 = ((bx - 0.16, by - 0.26, zb + 0.0575), (bx - 0.36, by - 0.06, zb + 0.23), (1.5, 3.5, 2.0), ((0.12, -0.998, 0.04), (0.0, -0.04, -0.999)))
 
     # Calibrated FACS (CheekSquint ALWAYS 0.0, EyeWide >= 0.18 so lower lids never hide irises!)
     f_obs = {"FACS_BrowFurrow": 0.16, "FACS_BrowUp_Outer": 0.14, "FACS_EyeWide_L": 0.20, "FACS_EyeWide_R": 0.20}
@@ -255,18 +256,18 @@ def _build_timeline_beats(C: Any, base_loc: tuple[float, float, float], dz_stand
 
     def _b6_lift(fr: int, facs: dict[str, float], **ov: Any) -> tuple[int, dict[str, float], dict[str, Any]]:
         lf = float(C.phone4_lift_factor(fr)); lean = 1.0 - lf
-        p4 = C.stack_nokia_pos_at(3, fr)
+        p4_raw = C.stack_nokia_pos_at(3, fr); p4 = (p4_raw[0], p4_raw[1] + 0.0232 * lean, p4_raw[2])
         d = dict(rig_loc=(bx + 0.03 * lean, by - 0.085 * lean, bz - 0.012 * lean), rig_yaw_deg=12.0 + 2.0 * lf, leg_dz=dz_stand - 0.012 * lean,
                  spine=(11.5 * lean + 2.5 * lf, 0.0, 5.0 + 1.0 * lf), neck=(3.5 * lean + 0.5 * lf, 0.0, 3.5 + 1.0 * lf),
                  head=(10.5 * lean + 2.5 * lf, -1.0 * lf, 6.5 + 1.5 * lf), jaw=0.0, eye_p=10.0 * lean + 5.5 * lf, eye_yaw=3.5 * lean + 2.5 * lf,
-                 lid=(-1.4, 0.0), breath=0.0, arm_l=_nokia_left_arm(p4, lf, 0.0), arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_rest")
+                 lid=(-1.4, 0.0), breath=0.0, arm_l=_nokia_left_arm(p4, lf, 0.0), arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_relaxed")
         d.update(ov); return (fr, facs, d)
 
     p4_hi = C.PHONE4_HERO_POS
     a_l_hold = _nokia_left_arm(p4_hi, 1.0, 0.0)
-    p_6b = dict(rig_loc=(bx, by, bz), rig_yaw_deg=14.0, leg_dz=dz_stand, spine=(2.6, 0.0, 5.8), neck=(1.4, 0.0, 4.2), head=(4.8, -1.4, 8.0), jaw=0.0, eye_p=11.0, eye_yaw=3.8, lid=(-1.6, 0.0), arm_l=a_l_hold, arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_rest")
+    p_6b = dict(rig_loc=(bx, by, bz), rig_yaw_deg=14.0, leg_dz=dz_stand, spine=(2.6, 0.0, 5.8), neck=(1.4, 0.0, 4.2), head=(4.8, -1.4, 8.0), jaw=0.0, eye_p=11.0, eye_yaw=3.8, lid=(-1.6, 0.0), arm_l=a_l_hold, arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_relaxed")
     # Beat 6C (1339..1440): Turn to camera, impressed nod -9 deg -> +3 deg, then confident deadpan asymmetric smirk!
-    p_6c = dict(rig_loc=(bx, by, bz), rig_yaw_deg=14.0, leg_dz=dz_stand, spine=(1.8, 0.0, 6.0), neck=(-0.4, 0.0, 5.0), head=(-2.4, -2.6, 8.8), jaw=0.0, eye_p=-4.5, eye_yaw=2.2, lid=(-1.6, 0.0), arm_l=a_l_hold, arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_rest")
+    p_6c = dict(rig_loc=(bx, by, bz), rig_yaw_deg=14.0, leg_dz=dz_stand, spine=(1.8, 0.0, 6.0), neck=(-0.4, 0.0, 5.0), head=(-2.4, -2.6, 8.8), jaw=0.0, eye_p=-4.5, eye_yaw=2.2, lid=(-1.6, 0.0), arm_l=a_l_hold, arm_r=a_r_rest6, hand_l="nokia_grip", hand_r="bench_relaxed")
 
     p4_0 = C.stack_nokia_pos_at(3, 1147)
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [

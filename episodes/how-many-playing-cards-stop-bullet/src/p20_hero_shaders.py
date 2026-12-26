@@ -9,13 +9,14 @@ for _p in (Path(__file__).resolve().parent, Path(__file__).resolve().parents[3] 
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 import cc0_assets  # noqa: E402
 PERM_HIDE_TOKENS, _NO_SHADOW_TOKENS = ("short04", "eyebrow002", "eyelashes01", "whiteundershirt"), ("high-poly", "cornea", "meniscus", "lash", "brow")
-_SCLERA_IVORY, _SHIRT_SLATE, _TROUSER_CHARCOAL = (0.95, 0.92, 0.89, 1.0), (0.036, 0.050, 0.070, 1.0), (0.024, 0.028, 0.034, 1.0)
-_SHIRT_BF_LIFT = (("Base Color", (0.018, 0.026, 0.038, 1.0)), ("Roughness", 0.96), ("Specular IOR Level", 0.02), ("Sheen Weight", 0.0), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
+_SCLERA_IVORY, _SHIRT_SLATE, _TROUSER_CHARCOAL = (0.94, 0.91, 0.88, 1.0), (0.044, 0.072, 0.126, 1.0), (0.024, 0.028, 0.034, 1.0)
+_SHIRT_SHEEN_NAVY = (0.052, 0.105, 0.225, 1.0)
+_SHIRT_BF_LIFT = (("Base Color", (0.028, 0.048, 0.086, 1.0)), ("Roughness", 0.86), ("Specular IOR Level", 0.06), ("Sheen Weight", 0.0), ("Sheen Tint", _SHIRT_SHEEN_NAVY), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
 _X_PART, _HEAD_C = -0.036, np.array((0.0, -0.055, 1.655), dtype=np.float32)
 _HAIR_HEAD_MATS, _HAIR_FACE_MATS = ("Mat_Goyal_Hair_Espresso", "Mat_Goyal_BabyHair_Espresso"), ("Mat_Goyal_Brows_Espresso", "Mat_Goyal_Lashes_Espresso", "Mat_Goyal_Stubble_Espresso")
 _HAIR_SPECS: dict[str, tuple[Any, ...]] = {
-    "head": ((("IOR", 1.20), ("Coat", 0.0), ("Offset", 0.030), ("Radial Roughness", 0.64), ("Melanin Redness", 0.08), ("Random Roughness", 0.05), ("Random Color", 0.02)), (0.65, 0.67), (0.89, 0.91), (0.28, 0.18, 0.12, 1.0), (0.013, 0.007, 0.003, 1.0), 0.80),
-    "baby": ((("IOR", 1.20), ("Coat", 0.0), ("Offset", 0.030), ("Radial Roughness", 0.64), ("Melanin Redness", 0.08), ("Random Roughness", 0.05), ("Random Color", 0.02)), (0.65, 0.67), (0.89, 0.91), (0.28, 0.18, 0.12, 1.0), (0.013, 0.007, 0.003, 1.0), 0.80),
+    "head": ((("IOR", 1.48), ("Coat", 0.04), ("Offset", 0.060), ("Radial Roughness", 0.56), ("Melanin Redness", 0.14), ("Random Roughness", 0.24), ("Random Color", 0.18)), (0.42, 0.58), (0.72, 0.90), (0.44, 0.30, 0.20, 1.0), (0.022, 0.013, 0.008, 1.0), 0.38),
+    "baby": ((("IOR", 1.48), ("Coat", 0.03), ("Offset", 0.060), ("Radial Roughness", 0.58), ("Melanin Redness", 0.14), ("Random Roughness", 0.24), ("Random Color", 0.18)), (0.44, 0.60), (0.74, 0.90), (0.42, 0.28, 0.19, 1.0), (0.022, 0.013, 0.008, 1.0), 0.40),
     "brow": ((("IOR", 1.48), ("Coat", 0.0), ("Radial Roughness", 0.48), ("Melanin Redness", 0.10)), (0.38, 0.46), (0.76, 0.86), (0.64, 0.48, 0.36, 1.0), (0.016, 0.009, 0.005, 1.0), 0.45),
     "lash": ((("IOR", 1.48), ("Coat", 0.0), ("Radial Roughness", 0.44), ("Melanin Redness", 0.10)), (0.38, 0.46), (0.94, 0.99), (0.76, 0.68, 0.60, 1.0), (0.004, 0.002, 0.001, 1.0), 0.60),
     "stubble": ((("IOR", 1.48), ("Coat", 0.04), ("Radial Roughness", 0.46), ("Melanin Redness", 0.10)), (0.38, 0.48), (0.72, 0.84), (0.68, 0.54, 0.42, 1.0), (0.018, 0.010, 0.006, 1.0), 0.35),
@@ -143,27 +144,35 @@ def _rebuild_woven_garment_mat(mat: Any, obj: Any, tint_rgba: tuple[float, ...],
     def _img(im: Any | None, nc: bool) -> Any | None:
         if im is None: return None
         tx = n("ShaderNodeTexImage"); tx.image, tx.image.colorspace_settings.name = im, "Non-Color" if nc else "sRGB"; nt.links.new(mp.outputs["Vector"], tx.inputs["Vector"]); return tx.outputs["Color"]
-    col_s: Any = None
-    if (c_s := _img(imgs.get("color"), False)) is not None: hsv, mx = n("ShaderNodeHueSaturation"), n("ShaderNodeMix"); hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value, mx.data_type, mx.blend_type, mx.clamp_factor, mx.inputs[0].default_value, mx.inputs[7].default_value = 0.08, 1.12, "RGBA", "MULTIPLY", True, 1.0, tint_rgba; _links(nt, ((c_s, hsv.inputs["Color"]), (hsv.outputs["Color"], mx.inputs[6]))); col_s = mx.outputs[2]
-    if col_s is not None and (ao_s := _img(imgs.get("ao"), True)) is not None: ma = n("ShaderNodeMix"); ma.data_type, ma.blend_type, ma.clamp_factor, ma.inputs[0].default_value = "RGBA", "MULTIPLY", True, 0.52; _links(nt, ((col_s, ma.inputs[6]), (ao_s, ma.inputs[7]))); col_s = ma.outputs[2]
-    fao, fmr, fmx = n("ShaderNodeAmbientOcclusion"), n("ShaderNodeMapRange"), n("ShaderNodeMix"); fao.samples, fao.inputs["Distance"].default_value, fmr.clamp, fmr.inputs["To Min"].default_value, fmr.inputs["To Max"].default_value, fmx.data_type, fmx.blend_type, fmx.clamp_factor, fmx.clamp_result, fmx.inputs[0].default_value = 8, 0.062, True, 0.46, 1.0, "RGBA", "MULTIPLY", True, True, 1.0
+    col_s, ao_s = None, None
+    if (c_s := _img(imgs.get("color"), False)) is not None: hsv, mx = n("ShaderNodeHueSaturation"), n("ShaderNodeMix"); hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value, mx.data_type, mx.blend_type, mx.clamp_factor, mx.inputs[0].default_value, mx.inputs[7].default_value = 0.08, (1.24 if is_shirt else 1.12), "RGBA", "MULTIPLY", True, 1.0, tint_rgba; _links(nt, ((c_s, hsv.inputs["Color"]), (hsv.outputs["Color"], mx.inputs[6]))); col_s = mx.outputs[2]
+    if col_s is not None and (ao_s := _img(imgs.get("ao"), True)) is not None: ma = n("ShaderNodeMix"); ma.data_type, ma.blend_type, ma.clamp_factor, ma.inputs[0].default_value = "RGBA", "MULTIPLY", True, (0.42 if is_shirt else 0.52); _links(nt, ((col_s, ma.inputs[6]), (ao_s, ma.inputs[7]))); col_s = ma.outputs[2]
+    fao, fmr, fmx = n("ShaderNodeAmbientOcclusion"), n("ShaderNodeMapRange"), n("ShaderNodeMix"); fao.samples, fao.inputs["Distance"].default_value, fmr.clamp, fmr.inputs["To Min"].default_value, fmr.inputs["To Max"].default_value, fmx.data_type, fmx.blend_type, fmx.clamp_factor, fmx.clamp_result, fmx.inputs[0].default_value = 8, 0.062, True, (0.56 if is_shirt else 0.46), 1.0, "RGBA", "MULTIPLY", True, True, 1.0
     if col_s is not None: nt.links.new(col_s, fmx.inputs[6])
     else: fmx.inputs[6].default_value = tint_rgba
     _links(nt, ((fao.outputs["AO"], fmr.inputs["Value"]), (fmr.outputs["Result"], fmx.inputs[7]), (fmx.outputs[2], bsdf.inputs["Base Color"])))
-    if (nm_s := _img(weave_norm, True)) is not None: nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = f"{pref}WovenNorm", 2.4; _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
-    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 6.0 if is_shirt else 5.5, 2.8 if is_shirt else 2.4, 0.38 if is_shirt else 0.22, 0.0030 if is_shirt else 0.0018); _set_many(bsdf, (("Roughness", 0.92), ("Specular IOR Level", 0.05), ("Coat Weight", 0.0), ("Sheen Weight", 0.34 if is_shirt else 0.20), ("Sheen Roughness", 0.80), ("Sheen Tint", sheen_rgba)))
+    if (nm_s := _img(weave_norm, True)) is not None: nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = f"{pref}WovenNorm", (1.85 if is_shirt else 2.2); _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
+    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 6.0 if is_shirt else 5.5, 2.8 if is_shirt else 2.4, 0.30 if is_shirt else 0.22, 0.0024 if is_shirt else 0.0018); _set_many(bsdf, (("Roughness", 0.72 if is_shirt else 0.92), ("Specular IOR Level", 0.14 if is_shirt else 0.05), ("Coat Weight", 0.0), ("Sheen Weight", 0.45 if is_shirt else 0.20), ("Sheen Roughness", 0.48 if is_shirt else 0.80), ("Sheen Tint", sheen_rgba)))
+    if is_shirt and ao_s is not None: rmr = n("ShaderNodeMapRange"); rmr.name, rmr.clamp, rmr.inputs["From Min"].default_value, rmr.inputs["From Max"].default_value, rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value = f"{pref}RoughMR", True, 0.35, 0.95, 0.82, 0.62; _links(nt, ((ao_s, rmr.inputs["Value"]), (rmr.outputs["Result"], bsdf.inputs["Roughness"])))
     if is_shirt: geo, bf, mx_sh = n("ShaderNodeNewGeometry"), n("ShaderNodeBsdfPrincipled"), n("ShaderNodeMixShader"); _set_many(bf, _SHIRT_BF_LIFT); _links(nt, ((geo.outputs["Backfacing"], mx_sh.inputs[0]), (bsdf.outputs["BSDF"], mx_sh.inputs[1]), (bf.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out.inputs["Surface"])))
     else: nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 def _patch_hair_mat(mat: Any, role: str) -> int:
     nt, cnt = mat.node_tree, 0; params, r_rng, m_rng, tint, diff_rgb, diff_fac = _HAIR_SPECS[role]; hi = next((n for n in nt.nodes if n.type == "HAIR_INFO"), None) or nt.nodes.new("ShaderNodeHairInfo")
     for nd in (n for n in nt.nodes if n.type == "BSDF_HAIR_PRINCIPLED"):
-        nd.model = "CHIANG"; _unlink_set(nt, nd, "Coat", 0.0 if role in ("head", "baby", "brow", "lash") else 0.04); _set_many(nd, params)
+        nd.model = "CHIANG"; _unlink_set(nt, nd, "Coat", 0.04 if role == "head" else (0.03 if role == "baby" else (0.04 if role == "stubble" else 0.0))); _set_many(nd, params)
         for sock_n, rng, nm_r in (("Roughness", r_rng, "P20_HairRandR"), ("Melanin", m_rng, "P20_HairRandM")): [nt.links.remove(lk) for lk in list(nd.inputs[sock_n].links)]; mr = nt.nodes.get(nm_r) or nt.nodes.new("ShaderNodeMapRange"); mr.name, mr.clamp, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = nm_r, True, rng[0], rng[1]; _links(nt, ((hi.outputs["Random"], mr.inputs["Value"]), (mr.outputs["Result"], nd.inputs[sock_n])))
         if (s_t := nd.inputs.get("Tint")) is not None: _unlink_set(nt, nd, "Tint", tint)
         if role in ("head", "baby"):
             if (old_d := nt.nodes.get("P20_HairDiffFloor")) is not None: nt.nodes.remove(old_d)
+            [nt.nodes.remove(o) for o in [n for n in nt.nodes if n.name.startswith("P20_HairStrand_")]]
             matte = nt.nodes.get("P20_HairMatteEspresso") or nt.nodes.new("ShaderNodeBsdfPrincipled"); matte.name = "P20_HairMatteEspresso"
-            _set_many(matte, (("Base Color", diff_rgb), ("Roughness", 0.76), ("Specular IOR Level", 0.05), ("Coat Weight", 0.0), ("Sheen Weight", 0.0)))
+            _set_many(matte, (("Base Color", diff_rgb), ("Specular IOR Level", 0.08), ("Coat Weight", 0.04), ("Coat Roughness", 0.48), ("Anisotropic", 0.65), ("Sheen Weight", 0.10)))
+            mr_m = nt.nodes.new("ShaderNodeMapRange"); mr_m.name, mr_m.clamp, mr_m.inputs["To Min"].default_value, mr_m.inputs["To Max"].default_value = "P20_HairStrand_MR", True, r_rng[0] + 0.04, r_rng[1] + 0.04
+            tc_s, mp_s, ns_s, mx_s, bm_s = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeBump"))
+            tc_s.name, mp_s.name, ns_s.name, mx_s.name, bm_s.name = "P20_HairStrand_TC", "P20_HairStrand_Map", "P20_HairStrand_Noise", "P20_HairStrand_Mix", "P20_HairStrand_Bump"
+            mp_s.inputs["Scale"].default_value, mx_s.data_type, mx_s.inputs[0].default_value = (6.0, 6.0, 52.0), "FLOAT", 0.45
+            _set_many(ns_s, (("Scale", 68.0), ("Detail", 8.0), ("Roughness", 0.68))); _set_many(bm_s, (("Strength", 0.42), ("Distance", 0.0008)))
+            _links(nt, ((hi.outputs["Random"], mr_m.inputs["Value"]), (mr_m.outputs["Result"], matte.inputs["Roughness"]), (tc_s.outputs["Object"], mp_s.inputs["Vector"]), (mp_s.outputs["Vector"], ns_s.inputs["Vector"]), (ns_s.outputs["Fac"], mx_s.inputs[2]), (hi.outputs["Random"], mx_s.inputs[3]), (mx_s.outputs[0], bm_s.inputs["Height"]), (bm_s.outputs["Normal"], matte.inputs["Normal"])))
             fl_out = matte.outputs["BSDF"]
         else:
             diff = nt.nodes.get("P20_HairDiffFloor") or nt.nodes.new("ShaderNodeBsdfDiffuse"); diff.name, diff.inputs["Color"].default_value = "P20_HairDiffFloor", diff_rgb; fl_out = diff.outputs["BSDF"]
@@ -234,8 +243,8 @@ def _sculpt_overshirt_and_trousers(hero: dict[str, Any], shirt: Any, jeans: Any,
             if z0 < 1.430 and ax0 < 0.240 and (rh := math.hypot(x0, y0 + 0.015)) > 0.05:
                 ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.890, 1.045, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.20) else 1.0)
                 w_tor = _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.370, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
-                w_wst = _ss_f(0.955, 1.060, z0) * (1.0 - _ss_f(1.245, 1.360, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
-                dr = w_hm * (0.0050 + 0.0032 * math.sin(ang * 4.0 + 0.5) + 0.0020 * math.cos(ang * 7.0 - 0.9)) + 0.0120 * w_wst * (0.50 + 0.50 * w_pkt) + w_tor * (0.0052 * w_pkt + (0.55 + 0.45 * w_pkt) * (0.0072 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0034 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1)))
+                w_wst = _ss_f(0.925, 1.045, z0) * (1.0 - _ss_f(1.265, 1.380, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
+                dr = w_hm * (0.0055 + 0.0032 * math.sin(ang * 4.0 + 0.5) + 0.0020 * math.cos(ang * 7.0 - 0.9)) + 0.0215 * w_wst * (0.55 + 0.45 * w_pkt) + w_tor * (0.0062 * w_pkt + (0.55 + 0.45 * w_pkt) * (0.0068 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0032 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1)))
                 v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0045 + 0.0018 * math.cos(ang * 4.0 + 0.5))
             if z0 > 1.415 and ax0 < 0.155 and (w_col := _ss_f(1.415, 1.454, z0) * (1.0 - _ss_f(0.112, 0.155, ax0))) > 1e-4:
                 w_bk = _ss_f(-0.008, 0.032, y0); z_cap = 1.494 * (1.0 - w_bk) + 1.500 * w_bk
@@ -245,8 +254,8 @@ def _sculpt_overshirt_and_trousers(hero: dict[str, Any], shirt: Any, jeans: Any,
                 sgn = 1.0 if x0 >= 0.0 else -1.0; _, ua, el, wr = segs[0] if sgn > 0.0 else segs[1]; p, ab1, ab2 = np.array((x0, y0, z0)), el - ua, wr - el; t1, t2 = float(np.clip(np.dot(p - ua, ab1) / max(1e-8, float(np.dot(ab1, ab1))), 0.0, 1.0)), float(np.clip(np.dot(p - el, ab2) / max(1e-8, float(np.dot(ab2, ab2))), 0.0, 1.0)); d1, d2 = p - (ua + t1 * ab1), p - (el + t2 * ab2); r1, r2 = float(np.linalg.norm(d1)), float(np.linalg.norm(d2)); r, d, ta = (r1, d1, t1 * 0.5) if r1 <= r2 else (r2, d2, 0.5 + t2 * 0.5)
                 if 1e-4 < r <= 0.130 and (ws := _ss_f(0.140, 0.195, ax0) * (1.0 - _ss_f(0.108, 0.130, r))) > 1e-4:
                     rd, w_cuff = d / r, _ss_f(0.74, 0.96, ta); w_ease = ws * (1.0 - w_cuff); w_fld = w_ease * _ss_f(0.06, 0.18, ta) * (1.0 - _ss_f(0.72, 0.84, ta))
-                    elb_f = w_ease * math.exp(-((ta - 0.50) / 0.18) ** 2) * (0.60 + 0.40 * max(0.0, -float(rd[1]))) * (0.0052 * math.sin(ta * 42.0 + float(rd[1]) * 2.4 + 0.4 * sgn) + 0.0024 * math.cos(ta * 74.0 - float(rd[2]) * 2.8))
-                    ls = 0.0175 * w_ease + elb_f + 0.0042 * w_fld * (0.55 * math.sin(ta * 26.0 + float(rd[2]) * 3.0 + 0.6 * sgn) + 0.30 * math.cos(ta * 42.0 - float(rd[1]) * 3.6)) + max(-0.008, min(0.004, (0.0385 - r) * 0.58)) * ws * w_cuff
+                    elb_f = w_ease * math.exp(-((ta - 0.50) / 0.18) ** 2) * (0.60 + 0.40 * max(0.0, -float(rd[1]))) * (0.0062 * math.sin(ta * 42.0 + float(rd[1]) * 2.4 + 0.4 * sgn) + 0.0028 * math.cos(ta * 74.0 - float(rd[2]) * 2.8))
+                    ls = (0.0095 + 0.0075 * _ss_f(0.10, 0.42, ta)) * w_ease + elb_f + 0.0052 * w_fld * (0.55 * math.sin(ta * 26.0 + float(rd[2]) * 3.0 + 0.6 * sgn) + 0.30 * math.cos(ta * 42.0 - float(rd[1]) * 3.6)) + max(-0.008, min(0.005, (0.0430 - r) * 0.55)) * ws * w_cuff
                     v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - 0.0085 * w_ease * max(0.0, -float(rd[2])))
                     if ta > 0.70: cuff_sv.append(v)
         if (sv := [v for v in bm.verts if v.co.z > 1.418 and abs(v.co.x) < 0.135 and math.hypot(v.co.x, v.co.y + 0.008) < 0.135]): [bmesh.ops.smooth_vert(bm, verts=sv, factor=0.42, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(3)]
@@ -267,45 +276,67 @@ def _sculpt_overshirt_and_trousers(hero: dict[str, Any], shirt: Any, jeans: Any,
             if v.co.z > 0.845 and (rj := math.hypot(float(v.co.x), float(v.co.y) + 0.015)) > 0.06: tk = (0.006 + 0.005 * _ss_f(0.880, 0.945, float(v.co.z))) * _ss_f(0.845, 0.910, float(v.co.z)); v.co.x -= (float(v.co.x) / rj) * tk; v.co.y -= ((float(v.co.y) + 0.015) / rj) * tk
         bm.normal_update(); bm.to_mesh(ob_w.data); bm.free(); ob_w.data.update(); ob_w["_p20_waist_v1"] = True
     if jeans is not None and jeans.type == "MESH": sol_j = jeans.modifiers.get("P20_TrouserSolidify") or jeans.modifiers.new(name="P20_TrouserSolidify", type="SOLIDIFY"); sol_j.thickness, sol_j.offset, sol_j.use_rim, sol_j.show_viewport, sol_j.show_render = 0.0035, 1.0, True, True, True
-def _sculpt_beat6_rembrandt_lighting(col: Any = None) -> dict[str, Any]:
-    """Reduce flat frontal face fill on Beat 6 (f1147..1440) and add sculpted warm Rembrandt key/rim ratio."""
+def _sculpt_beat6_rembrandt_lighting(col: Any = None, hero: dict[str, Any] | None = None) -> dict[str, Any]:
+    """Sculpted Beat 6 (f1147..1440) Rembrandt key, torso/collar/waist separation rims & warm mahogany lower-wall graze."""
     import studio_animation as SA
     from mathutils import Vector
     def _key_en(ob: Any, e_pre: float, e_b6: float) -> None:
         if ob is None or ob.type != "LIGHT" or ob.data is None: return
         ld = ob.data; ld.animation_data_clear()
-        for fr, val in ((1, e_pre), (1146, e_pre), (1147, e_b6), (1440, e_b6)):
-            ld.energy = float(val); ld.keyframe_insert("energy", frame=fr)
+        for fr, val in ((1, e_pre), (1146, e_pre), (1147, e_b6), (1440, e_b6)): ld.energy = float(val); ld.keyframe_insert("energy", frame=fr)
         SA.set_fcurve_interp(ld, "CONSTANT", frames=(1146,))
-    _key_en(bpy.data.objects.get("L_P20_HeroSoftKey"), 16.0, 3.8)
-    _key_en(bpy.data.objects.get("L_P20_LoungeSoftFill"), 9.5, 3.2)
-    _key_en(bpy.data.objects.get("L_P20_HeroRimWarm3200K"), 110.0, 150.0)
-    _key_en(bpy.data.objects.get("L_P20_HeroRim6500K"), 155.0, 185.0)
+    for nm, ep, eb in (("L_P20_HeroSoftKey", 16.0, 3.8), ("L_P20_LoungeSoftFill", 9.5, 3.2), ("L_P20_HeroRimWarm3200K", 110.0, 115.0), ("L_P20_HeroRim6500K", 155.0, 185.0)): _key_en(bpy.data.objects.get(nm), ep, eb)
     dst_col = col if (col is not None and hasattr(col, "objects")) else bpy.context.scene.collection
-    rk = bpy.data.objects.get("L_P20_Beat6_RembrandtKey")
-    if rk is None:
-        rld = bpy.data.lights.new("L_P20_Beat6_RembrandtKey", type="SPOT"); rk = bpy.data.objects.new("L_P20_Beat6_RembrandtKey", rld); dst_col.objects.link(rk)
-    rld = rk.data; rld.type = "SPOT"; rld.color, rld.spot_size, rld.spot_blend, rld.shadow_soft_size = (1.00, 0.74, 0.44), math.radians(38.0), 0.58, 0.16
-    if hasattr(rld, "diffuse_factor"): rld.diffuse_factor = 1.0
-    if hasattr(rld, "specular_factor"): rld.specular_factor = 0.65
-    rk.visible_camera, rk.visible_diffuse, rk.visible_glossy = False, True, True
-    if hasattr(rk, "visible_transmission"): rk.visible_transmission = False
-    loc, tgt = Vector((-0.92, 0.34, 1.94)), Vector((0.0, 1.12, 1.37))
-    rk.location, rk.rotation_mode, rk.rotation_euler = loc, "XYZ", (tgt - loc).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
-    _key_en(rk, 0.0, 96.0); return {"beat6_rembrandt": True}
+    ll_t = bpy.data.collections.get("LL_P20_HeroTorsoOnly") or bpy.data.collections.new("LL_P20_HeroTorsoOnly")
+    [ll_t.objects.link(ob) for ob in ((hero.get("shirt"), hero.get("pockets")) if hero else ()) if ob is not None and ob.name not in ll_t.objects]
+    ll_c = bpy.data.collections.get("LL_P20_CredenzaOnly") or bpy.data.collections.new("LL_P20_CredenzaOnly")
+    [ll_c.objects.link(co) for cnm in ("Env_P20_BackCredenza", "Env_P20_BackCredenzaTop", "Env_P20_WainscotBack", "Env_P20_Floor") if (co := bpy.data.objects.get(cnm)) is not None and co.name not in ll_c.objects]
+    def _mk_spot(nm: str, loc: tuple[float, float, float], tgt: tuple[float, float, float], rgb: tuple[float, float, float], deg: float, bl: float, rad: float, df: float, sf: float, en_b6: float, ll: Any = None) -> Any:
+        ob = bpy.data.objects.get(nm) or bpy.data.objects.new(nm, bpy.data.lights.new(nm, type="SPOT"))
+        if dst_col not in ob.users_collection: dst_col.objects.link(ob)
+        ld = ob.data; ld.type, ld.color, ld.spot_size, ld.spot_blend, ld.shadow_soft_size = "SPOT", rgb, math.radians(deg), bl, rad
+        if hasattr(ld, "diffuse_factor"): ld.diffuse_factor, ld.specular_factor = df, sf
+        ob.visible_camera, ob.visible_diffuse, ob.visible_glossy = False, True, True; (setattr(ob, "visible_transmission", False) if hasattr(ob, "visible_transmission") else None)
+        if ll is not None and hasattr(ob, "light_linking"): ob.light_linking.receiver_collection = ll
+        ob.location, ob.rotation_mode, ob.rotation_euler = Vector(loc), "XYZ", (Vector(tgt) - Vector(loc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); _key_en(ob, 0.0, en_b6); return ob
+    _mk_spot("L_P20_Beat6_RembrandtKey", (-0.92, 0.34, 1.94), (0.0, 1.12, 1.37), (1.00, 0.74, 0.44), 38.0, 0.58, 0.16, 1.0, 0.65, 96.0)
+    _mk_spot("L_P20_Beat6_BackRimHair", (0.10, 1.72, 2.18), (0.0, 1.15, 1.38), (0.90, 0.94, 1.00), 36.0, 0.55, 0.18, 0.45, 0.85, 75.0)
+    _mk_spot("L_P20_Beat6_TorsoKey", (-0.84, 0.26, 1.06), (0.02, 1.08, 1.04), (0.94, 0.95, 1.00), 42.0, 0.62, 0.16, 1.0, 0.85, 82.0, ll_t)
+    _mk_spot("L_P20_Beat6_LowerTorsoRim", (0.98, 1.46, 1.14), (0.10, 1.10, 1.04), (0.72, 0.86, 1.00), 46.0, 0.58, 0.14, 0.85, 1.60, 115.0, ll_t)
+    _mk_spot("L_P20_Beat6_LeftWaistRim", (-0.98, 1.48, 1.14), (-0.10, 1.10, 1.04), (1.00, 0.82, 0.56), 46.0, 0.58, 0.14, 0.85, 1.50, 85.0, ll_t)
+    lcg = bpy.data.objects.get("L_P20_Beat6_CredenzaWarmGraze") or bpy.data.objects.new("L_P20_Beat6_CredenzaWarmGraze", bpy.data.lights.new("L_P20_Beat6_CredenzaWarmGraze", type="AREA"))
+    if dst_col not in lcg.users_collection: dst_col.objects.link(lcg)
+    ld_c = lcg.data; ld_c.type, ld_c.shape, ld_c.size, ld_c.size_y, ld_c.color = "AREA", "RECTANGLE", 1.55, 0.34, (1.00, 0.54, 0.18)
+    if hasattr(ld_c, "spread"): ld_c.spread = math.radians(92.0)
+    if hasattr(ld_c, "diffuse_factor"): ld_c.diffuse_factor, ld_c.specular_factor = 1.0, 0.25
+    lcg.visible_camera, lcg.visible_diffuse, lcg.visible_glossy = False, True, False; (setattr(lcg.light_linking, "receiver_collection", ll_c) if hasattr(lcg, "light_linking") else None)
+    lcg.location, lcg.rotation_mode, lcg.rotation_euler = Vector((0.0, 1.48, 0.66)), "XYZ", (Vector((0.0, 2.00, 0.68)) - Vector((0.0, 1.48, 0.66))).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); _key_en(lcg, 0.0, 9.5)
+    return {"beat6_rembrandt": True, "beat6_torso_sculpt": True, "beat6_credenza_graze": True}
+def relock_shirt_after_v3() -> int:
+    """Re-lock indigo-navy twill sheen (0.45), specular & moderate V3 AO after V3LOOK.upgrade_hero_materials()."""
+    cnt = 0
+    for nm, sh_w, sh_r, sp_v in (("Mat_Goyal_Mahogany_Overshirt", 0.45, 0.48, 0.14), ("Mat_P20_CollarRim_Lift", 0.18, 0.48, 0.10), ("Mat_Goyal_Horn_Button", 0.0, 0.50, 0.28)):
+        if (m := bpy.data.materials.get(nm)) is None or not m.node_tree: continue
+        if (ao_m := m.node_tree.nodes.get("V3_CreviceAOMix")) is not None: ao_m.inputs[0].default_value = 0.16
+        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"):
+            is_bf = (nm == "Mat_Goyal_Mahogany_Overshirt" and not nd.inputs["Base Color"].is_linked)
+            _set_many(nd, (("Sheen Weight", 0.0 if is_bf else sh_w), ("Sheen Roughness", sh_r), ("Sheen Tint", _SHIRT_SHEEN_NAVY), ("Specular IOR Level", 0.02 if is_bf else sp_v)))
+            if nm == "Mat_Goyal_Mahogany_Overshirt" and not is_bf: _set_in(nd, "Roughness", 0.72)
+            cnt += 1
+    return cnt
 def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     body, shirt, pockets, jeans, jst, boots, hair, babyhair, brows, lashes, stubble, scalp_cap = (hero.get(k) for k in ("body", "shirt", "pockets", "jeans", "jeans_stitch", "boots", "hair", "babyhair", "brows", "lashes", "stubble", "scalp_cap"))
     if hair is None: hair = bpy.data.objects.get("Hero_Goyal_Hair_Curves") or bpy.data.objects.get("GoyalHero_HairCurves")
     [setattr(ob, "visible_shadow", False) for ob in [hero.get("eyes"), lashes, brows] + list(hero.get("tear_meniscus") or ()) + [o for o in (hero.get("objects") or ()) if o and any(t in o.name.lower() for t in _NO_SHADOW_TOKENS)] if ob is not None and hasattr(ob, "visible_shadow")]
     [setattr(am, "use_deform_preserve_volume", True) for cl_o in (shirt, pockets, jeans, boots) if cl_o is not None for am in cl_o.modifiers if am.type == "ARMATURE"]
-    [_rebuild_woven_garment_mat(m, shirt, _SHIRT_SLATE, (0.18, 0.24, 0.32, 1.0), "P20_Shirt_", True) for m in {m for m in (bpy.data.materials.get("Mat_Goyal_Mahogany_Overshirt"), shirt.data.materials[0] if (shirt and getattr(shirt, "data", None) and len(shirt.data.materials) >= 1) else None) if m and m.node_tree}]
+    [_rebuild_woven_garment_mat(m, shirt, _SHIRT_SLATE, _SHIRT_SHEEN_NAVY, "P20_Shirt_", True) for m in {m for m in (bpy.data.materials.get("Mat_Goyal_Mahogany_Overshirt"), shirt.data.materials[0] if (shirt and getattr(shirt, "data", None) and len(shirt.data.materials) >= 1) else None) if m and m.node_tree}]
     [_rebuild_woven_garment_mat(m, jeans, _TROUSER_CHARCOAL, (0.08, 0.09, 0.10, 1.0), "P20_Trouser_", False) for m in {m for m in (bpy.data.materials.get("Mat_Goyal_RawIndigo_Jeans"), jeans.data.materials[0] if (jeans and getattr(jeans, "data", None) and len(jeans.data.materials) >= 1) else None) if m and m.node_tree}]
     if shirt is not None and getattr(shirt, "data", None) is not None and (sol := shirt.modifiers.get("Goyal_CollarSolidify")) is not None:
-        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0022, 0.0; rm = bpy.data.materials.get("Mat_P20_CollarRim_Lift") or bpy.data.materials.new("Mat_P20_CollarRim_Lift"); rm.use_nodes = True; rnt = rm.node_tree; rnt.nodes.clear(); ro, rb = rnt.nodes.new("ShaderNodeOutputMaterial"), rnt.nodes.new("ShaderNodeBsdfPrincipled"); _set_many(rb, _SHIRT_BF_LIFT); rnt.links.new(rb.outputs["BSDF"], ro.inputs["Surface"])
+        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0014, -0.25; rm = bpy.data.materials.get("Mat_P20_CollarRim_Lift") or bpy.data.materials.new("Mat_P20_CollarRim_Lift"); rm.use_nodes = True; rnt = rm.node_tree; rnt.nodes.clear(); ro, rb = rnt.nodes.new("ShaderNodeOutputMaterial"), rnt.nodes.new("ShaderNodeBsdfPrincipled"); _set_many(rb, _SHIRT_BF_LIFT); rnt.links.new(rb.outputs["BSDF"], ro.inputs["Surface"])
         if shirt.data.materials.find(rm.name) < 0: shirt.data.materials.append(rm)
         if hasattr(sol, "material_offset_rim"): sol.material_offset_rim = shirt.data.materials.find(rm.name)
     if pockets is not None and pockets.data:
-        for nd in (n for m in pockets.data.materials if m and m.node_tree and any(t in m.name.lower() for t in ("topstitch", "button")) for n in m.node_tree.nodes if n.type == "MIX" and getattr(n, "data_type", "") == "RGBA" and not n.inputs[6].is_linked and not n.inputs[7].is_linked): nd.inputs[6].default_value, nd.inputs[7].default_value = (0.020, 0.030, 0.044, 1.0), (0.038, 0.056, 0.082, 1.0)
+        for nd in (n for m in pockets.data.materials if m and m.node_tree and any(t in m.name.lower() for t in ("topstitch", "button")) for n in m.node_tree.nodes if n.type == "MIX" and getattr(n, "data_type", "") == "RGBA" and not n.inputs[6].is_linked and not n.inputs[7].is_linked): nd.inputs[6].default_value, nd.inputs[7].default_value = (0.024, 0.040, 0.072, 1.0), (0.048, 0.078, 0.132, 1.0)
     _apply_body_underclothes_shrink(body); _sculpt_overshirt_and_trousers(hero, shirt, jeans, jst)
     head_mats = {m for m in ([bpy.data.materials.get(n) for n in _HAIR_HEAD_MATS] + [m for ob in (hair, babyhair) if ob and getattr(ob, "data", None) for m in ob.data.materials]) if m and m.node_tree}
     face_mats = {m for m in ([bpy.data.materials.get(n) for n in _HAIR_FACE_MATS] + [m for ob in (brows, lashes, stubble) if ob and getattr(ob, "data", None) for m in ob.data.materials]) if m and m.node_tree}
@@ -313,5 +344,5 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     _polish_hair_and_scalp(hair, babyhair, brows, lashes, scalp_cap); return {"hair_mats": h_cnt, "overshirt": bool(shirt), "jeans_solidify": bool(jeans)}
 def apply_all_p20_hero_shaders(hero: dict[str, Any], col: Any = None) -> dict[str, Any]:
     """Apply all S3-20 Day-1 hero locks: legacy hide, jet-black pupils, warm skin, 2K woven cotton & espresso hair."""
-    return {"legacy_hidden": _hide_legacy_clay_assets(hero, col), **patch_eyes_and_skin(hero.get("body"), hero.get("eyes"), list(hero.get("tear_meniscus") or ())), **patch_wardrobe_and_hair(hero), **_sculpt_beat6_rembrandt_lighting(col)}
+    return {"legacy_hidden": _hide_legacy_clay_assets(hero, col), **patch_eyes_and_skin(hero.get("body"), hero.get("eyes"), list(hero.get("tear_meniscus") or ())), **patch_wardrobe_and_hair(hero), **_sculpt_beat6_rembrandt_lighting(col, hero)}
 apply_hero_shaders = apply_all_p20_hero_shaders

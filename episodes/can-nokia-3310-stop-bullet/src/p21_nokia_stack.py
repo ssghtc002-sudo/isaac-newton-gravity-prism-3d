@@ -77,10 +77,10 @@ def _build_materials(env_root: Any, img_idle: Any, img_boot: Any, C: Any) -> dic
     m_lcd_s, _, em_s = _mk_lcd("Mat_P21_Nokia_LCD_Single", img_idle, None, 0.30)
     for fr, ev in ((1, 0.30), (int(C.EV["single_nokia_hit"]) - 1, 0.30), (int(C.EV["single_nokia_hit"]) + 2, 0.0), (513, 0.0), (519, 0.30), (542, 0.30)): em_s.default_value = ev; em_s.keyframe_insert("default_value", frame=fr)
     SA.set_fcurve_interp(m_lcd_s.node_tree, "LINEAR"); m_lcd_st, _, _ = _mk_lcd("Mat_P21_Nokia_LCD_StackIdle", img_idle, None, 0.08); m_lcd_h, mix_h, em_h = _mk_lcd("Mat_P21_Nokia_LCD_HeroBoot", img_idle, img_boot, 0.06); f_on = int(C.EV["boot_screen_on"])
-    for fr, mv, ev in ((1, 0.0, 0.06), (543, 0.0, 0.06), (f_on - 1, 0.0, 0.06), (f_on, 0.72, 1.95), (f_on + 6, 1.0, 2.80), (1268, 1.0, 2.80), (int(C.TOTAL_FRAMES), 1.0, 2.80)): mix_h.default_value, em_h.default_value = mv, ev; mix_h.keyframe_insert("default_value", frame=fr); em_h.keyframe_insert("default_value", frame=fr)
+    for fr, mv, ev in ((1, 0.0, 0.06), (543, 0.0, 0.06), (f_on - 1, 0.0, 0.06), (f_on, 0.72, 1.55), (f_on + 6, 1.0, 2.05), (1268, 1.0, 2.05), (int(C.TOTAL_FRAMES), 1.0, 2.05)): mix_h.default_value, em_h.default_value = mv, ev; mix_h.keyframe_insert("default_value", frame=fr); em_h.keyframe_insert("default_value", frame=fr)
     SA.set_fcurve_interp(m_lcd_h.node_tree, "BEZIER", handle_type="AUTO_CLAMPED")
     return {
-        "polycarb": _pbr("Mat_P21_Nokia_NavyPolycarb", (0.048, 0.064, 0.122, 1.0), 0.0, 0.34, ct=0.14, sc=210.0, bs=0.14, bd=0.00045, ior=1.49, vor=True), "stress": _pbr("Mat_P21_Nokia_StressPolycarb", (0.036, 0.046, 0.088, 1.0), 0.0, 0.46, sc=260.0, bs=0.34, bd=0.00060, vor=True),
+        "polycarb": _pbr("Mat_P21_Nokia_NavyPolycarb", (0.048, 0.064, 0.122, 1.0), 0.0, 0.34, ct=0.14, sc=210.0, bs=0.14, bd=0.00045, ior=1.49, vor=True), "stress": _pbr("Mat_P21_Nokia_StressPolycarb", (0.115, 0.140, 0.205, 1.0), 0.0, 0.56, sc=280.0, bs=0.40, bd=0.00065, vor=True),
         "bezel": _pbr("Mat_P21_Nokia_SilverBezel", (0.64, 0.67, 0.72, 1.0), 0.70, 0.22, ani=0.35, ct=0.35, sc=180.0, bs=0.06, bd=0.0002), "steel": _pbr("Mat_P21_Nokia_SteelFrame", (0.78, 0.81, 0.84, 1.0), 0.96, 0.21, ani=0.55, sc=220.0, bs=0.10, bd=0.00022),
         "battery": _pbr("Mat_P21_Nokia_BMC3_Battery", (0.34, 0.37, 0.42, 1.0), 0.90, 0.26, ani=0.48, sc=160.0, bs=0.14, bd=0.00032), "ic": _pbr("Mat_P21_Nokia_IC_Black", (0.016, 0.018, 0.022, 1.0), 0.04, 0.44, sc=220.0, bs=0.08, bd=0.0002),
         "copper": _pbr("Mat_P21_Nokia_CopperSlug", (0.92, 0.46, 0.16, 1.0), 0.98, 0.16, ani=0.40, sc=140.0, bs=0.22, bd=0.00045), "lead": _pbr("Mat_P21_Nokia_LeadCore", (0.26, 0.28, 0.31, 1.0), 0.82, 0.36, sc=190.0, bs=0.28, bd=0.00045),
@@ -267,13 +267,17 @@ def _build_p3_split_and_slug(phone3_root: Any, phone3_shell: Any, col: Any, C: A
     slug = _bm_to_obj(bm, "P21_Phone3_WedgedSlug", col, [mats["copper"], mats["lead"], mats["char"]], parent=phone3_root, loc=(0.0, 0.0168, 0.0))
     for fr, sc in ((1036, 0.40), (1075, 0.85), (int(C.EV["bullet_stop"]), 1.0), (int(C.TOTAL_FRAMES), 1.0)): slug.scale = (sc, sc, sc); slug.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(slug, "BEZIER", handle_type="AUTO_CLAMPED"); bvh, rd, rng, bm_p = _shell_bvh(phone3_shell, {"RearDentBulge": 1.0}), Vector((0.0, -1.0, 0.0)), random.Random(2103), bmesh.new()
-    _add_bvh_patch(bm_p, bvh, (0.0, 0.0), (0.0054, 0.0080, 0.0110), rd, (0.00048, 0.00028, 0.00016), (2, 1), nu=24, axis="Y", min_dot=0.68, seed=3)
-    for k in range(6):
-        ang0, r_end = 2.0 * math.pi * k / 6.0 + rng.uniform(-0.22, 0.22), rng.uniform(0.0128, 0.0154)
-        _add_bvh_crack(bm_p, bvh, [Vector((max(-0.0154, min(0.0154, (0.0065 + (r_end - 0.0065) * s / 5.0) * math.cos(ang0 + (0.0 if s == 0 else rng.uniform(-0.16, 0.16))))), 0.04, max(-0.0168, min(0.0168, (0.0065 + (r_end - 0.0065) * s / 5.0) * math.sin(ang0 + (0.0 if s == 0 else rng.uniform(-0.16, 0.16))))))) for s in range(6)], rd, 0.00038, 0.00007, 0.00022, 2, min_dot=0.70)
-        if k % 2 == 0: fa = ang0 + rng.choice((-0.48, 0.48)); _add_bvh_crack(bm_p, bvh, [Vector((max(-0.0154, min(0.0154, (0.0098 + 0.0014 * j) * math.cos(fa + 0.10 * j))), 0.04, max(-0.0168, min(0.0168, (0.0098 + 0.0014 * j) * math.sin(fa + 0.10 * j))))) for j in range(4)], rd, 0.00024, 0.00006, 0.00022, 2, min_dot=0.70)
-    split = _bm_to_obj(bm_p, "P21_Stack_P3_Split", col, [mats["polycarb"], mats["stress"], mats["char"]], parent=phone3_root); split.visible_shadow = False
-    for fr, sc in ((1036, 0.25), (1078, 0.85), (int(C.EV["bullet_stop"]), 1.0), (int(C.TOTAL_FRAMES), 1.0)): split.scale = (sc, sc, sc); split.keyframe_insert("scale", frame=fr)
+    _add_bvh_patch(bm_p, bvh, (0.0, 0.0), (0.0056, 0.0088, 0.0126), rd, (0.00058, 0.00040, 0.00025), (2, 1), nu=28, axis="Y", min_dot=0.26, seed=3)
+    for k in range(9):
+        ang = 2.0 * math.pi * k / 9.0 + rng.uniform(-0.18, 0.18); ca, sa = math.cos(ang), math.sin(ang); r0, r1, wd = 0.0054, rng.uniform(0.0076, 0.0098), rng.uniform(0.0009, 0.0017)
+        h0, h1 = _bvh_hit(bvh, Vector((r0 * ca, 0.04, r0 * sa)), rd, 0.00055, min_dot=0.26), _bvh_hit(bvh, Vector((r1 * ca, 0.04, r1 * sa)), rd, 0.00145, min_dot=0.26)
+        if h0 and h1: bi = Vector((-sa, 0.0, ca)) * wd; p0, p1 = h0[0], h1[0] + Vector((0.0, rng.uniform(0.0004, 0.0010), 0.0)); f = bm_p.faces.new([bm_p.verts.new(q) for q in (p0 - bi, p0 + bi, p1 + 0.45 * bi, p1 - 0.45 * bi)]); f.smooth, f.material_index = False, (2 if k % 2 == 0 else 1)
+        r_end = rng.uniform(0.0138, 0.0176); _add_bvh_crack(bm_p, bvh, [Vector((max(-0.0168, min(0.0168, (0.0062 + (r_end - 0.0062) * s / 5.0) * math.cos(ang + (0.0 if s == 0 else rng.uniform(-0.16, 0.16))))), 0.04, max(-0.0185, min(0.0185, (0.0062 + (r_end - 0.0062) * s / 5.0) * math.sin(ang + (0.0 if s == 0 else rng.uniform(-0.16, 0.16))))))) for s in range(6)], rd, 0.00066, 0.00014, 0.00034, 2, min_dot=0.26)
+        if k % 2 == 0: fa = ang + rng.choice((-0.46, 0.46)); _add_bvh_crack(bm_p, bvh, [Vector((max(-0.0168, min(0.0168, (0.0098 + 0.0016 * j) * math.cos(fa + 0.10 * j))), 0.04, max(-0.0185, min(0.0185, (0.0098 + 0.0016 * j) * math.sin(fa + 0.10 * j))))) for j in range(4)], rd, 0.00038, 0.00010, 0.00032, 1, min_dot=0.26)
+    for v in bm_p.verts: v.co.y -= 0.0112
+    split = _bm_to_obj(bm_p, "P21_Stack_P3_Split", col, [mats["polycarb"], mats["stress"], mats["char"]], parent=phone3_root, loc=(0.0, 0.0112, 0.0)); split.visible_shadow = False
+    for fr in (1036, 1060, 1080, int(C.EV["bullet_stop"]), int(C.TOTAL_FRAMES)):
+        d_f = float(C.phone3_dent_at(fr)); sc_xz = 0.42 + 0.58 * d_f; split.scale = (sc_xz, max(0.40, min(1.05, d_f + 0.10 if fr < int(C.EV["bullet_stop"]) else 1.0)), sc_xz); split.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(split, "BEZIER", handle_type="AUTO_CLAMPED"); return slug, split
 def _build_beat6_stack_damage(phones: list[dict[str, Any]], col: Any, mats: dict[str, Any], f_b6: int, tf: int) -> list[Any]:
     """Beat 6 (f1147..1440) BVH-flush 9mm entry crater, spiderwebbed LCD, chipped bezel & side scorch on Phones #1-#3."""
@@ -322,14 +326,14 @@ def build_nokia_stack(col: Any, scene: Any = None, C: Any = None) -> dict[str, A
     for o in (single_blown, single_core, single["pcb"], single["battery"]): SA.keyframe_visibility(o, [(228, 510)], total_frames=tf)
     for sh in single_shards: SA.keyframe_visibility(sh, [(f_hit + 2, 515)], total_frames=tf)
     stack_root = _mk_empty("P21_Stack_Nokia_Root", col); f_st0, f_lift, f_b6 = int(C.BEATS["3B_FOUR_NOKIA_STACK"][0]), int(C.EV["phone4_lift"]), int(C.BEATS["6A_PHONE4_REVEAL"][0])
-    kfs_sl = sorted({f_st0, *range(f_st0, int(C.EV["stack_lock"]) + 4, 2), int(C.EV["stack_lock"]) + 6, tf}); kfs_p4 = sorted(set(kfs_sl) | {988, 989, 1146, 1147} | set(range(f_lift, f_lift + 58, 3)) | {f_lift + 56, 1258, 1300, tf})
+    kfs_sl = sorted({f_st0, *range(f_st0, int(C.EV["stack_lock"]) + 4, 2), int(C.EV["stack_lock"]) + 6, f_b6 - 1, f_b6, tf}); kfs_p4 = sorted(set(kfs_sl) | {988, 989} | set(range(f_lift, f_lift + 58, 3)) | {f_lift + 56, 1258, 1300, tf})
     def _p4_pose(fr: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         px, py, pz = C.stack_nokia_pos_at(3, fr); lf = float(C.phone4_lift_factor(fr)); return ((px, py + (_P4_B5_SPREAD_Y * (1.0 - lf) if float(fr) >= 989.0 else 0.0), pz), (math.radians(4.0 * lf), 0.0, math.radians(26.0 * lf)))
     phones: list[dict[str, Any]] = []
     for i in range(int(C.N_NOKIAS)):
         ph = _build_nokia_unit(f"P21_Stack_Nokia_{i + 1}", col, C, mats, (mats["lcd_hero"] if i == 3 else mats["lcd_stack"]), stack_root, C.stack_nokia_pos_at(i, f_st0), tpl_mesh=tpl_mesh, subdiv_rear=(i < 3))
-        if i < 3: SA.animate_world_handoff(ph["root"], lambda fr, idx=i: C.stack_nokia_pos_at(idx, fr), kfs_sl, interp="BEZIER", total_frames=tf)
-        else: SA.animate_world_handoff(ph["root"], _p4_pose, kfs_p4, interp="BEZIER", total_frames=tf); SA.set_fcurve_interp(ph["root"], interp="CONSTANT", frames=(988,))
+        if i < 3: SA.animate_world_handoff(ph["root"], lambda fr, idx=i: C.stack_nokia_pos_at(idx, fr), kfs_sl, interp="BEZIER", total_frames=tf); SA.set_fcurve_interp(ph["root"], interp="CONSTANT", frames=(f_b6 - 1,))
+        else: SA.animate_world_handoff(ph["root"], _p4_pose, kfs_p4, interp="BEZIER", total_frames=tf); SA.set_fcurve_interp(ph["root"], interp="CONSTANT", frames=(988, f_b6 - 1))
         phones.append(ph)
     _xf = lambda yt: next((f for f in range(710, 1111) if float(C.bullet_pos_at(f)[1]) >= yt), 1110); f_p1f, f_p1b, f_p2b = _xf(C.Y_STACK_FRONT), _xf(C.Y_STACK_FRONT + C.NOKIA_THICK), _xf(C.Y_PHONE3_FRONT)
     for sh_o, knm, ysd, r_, py_, wd_, f0_ in ((phones[0]["shell"], "EntryCrater", -1.0, 0.017, 0.0085, 0.0032, f_p1f), (phones[0]["shell"], "ExitCrater", 1.0, 0.018, 0.0022, 0.0030, f_p1b), (phones[1]["shell"], "EntryCrater", -1.0, 0.017, 0.0080, 0.0030, f_p1b), (phones[1]["shell"], "ExitCrater", 1.0, 0.018, 0.0022, 0.0030, f_p2b), (phones[2]["shell"], "EntryCrater", -1.0, 0.016, 0.0072, 0.0028, f_p2b)): _add_crater_key(sh_o, knm, ysd, r_, py_, wd_, [(f_st0, 0.0), (f0_ - 1, 0.0), (f0_ + 10, 1.0), (tf, 1.0)], mode="crater")

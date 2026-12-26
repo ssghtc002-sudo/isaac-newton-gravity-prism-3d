@@ -291,15 +291,15 @@ def master_zackd_mix(
     s_clear = s_arr - s_mid * (0.45 * speech_act)
     duck_bgm = _sidechain_duck(v_mono, depth_db=-10.5, thresh=0.010, span=0.038)[:, None]
     duck_sfx = _sidechain_duck(v_mono, depth_db=min(float(sfx_speech_duck_db), -6.5), thresh=0.010, span=0.035)[:, None]
-    # Auto speech-SNR guard: cap SFX effective gain so VO stays >= +6.5 dB above SFX during narration!
-    sp_mask = (speech_act[:, 0] > 0.35)
-    eff_sfx_g = min(float(sfx_gain), 0.62)
+    # Dual-gain SFX: full punch (<=0.96) in non-speech hooks/gaps; strict >=+7.0 dB VO SNR in speech!
+    sp_mask, gap_w = (speech_act[:, 0] >= 0.25), np.clip((0.25 - speech_act) / 0.18, 0.0, 1.0).astype(np.float32)
+    gap_sfx_g, sp_sfx_g = min(float(sfx_gain), 0.96), min(float(sfx_gain), 0.62)
     if np.any(sp_mask):
         v_rms = float(np.sqrt(np.mean((v_arr[sp_mask] * voice_gain) ** 2) + 1e-12))
-        s_rms = float(np.sqrt(np.mean((s_clear[sp_mask] * eff_sfx_g * duck_sfx[sp_mask]) ** 2) + 1e-12))
-        if s_rms > v_rms * 0.44:
-            eff_sfx_g *= (v_rms * 0.44) / (s_rms + 1e-9)
-    vo_out, sfx_out = v_arr * voice_gain, s_clear * eff_sfx_g * duck_sfx
+        s_rms = float(np.sqrt(np.mean((s_clear[sp_mask] * sp_sfx_g * duck_sfx[sp_mask]) ** 2) + 1e-12))
+        if s_rms > v_rms * 0.43:
+            sp_sfx_g *= (v_rms * 0.43) / (s_rms + 1e-9)
+    vo_out, sfx_out = v_arr * voice_gain, s_clear * (gap_w * gap_sfx_g + (1.0 - gap_w) * (sp_sfx_g * duck_sfx))
     mix = _soft_knee_bus_glue(vo_out + sfx_out + b_eq * min(float(bgm_gain), 0.24) * duck_bgm)
     vo_snr_db = float(20.0 * np.log10((np.sqrt(np.mean(vo_out[sp_mask] ** 2) + 1e-12)) / (np.sqrt(np.mean(sfx_out[sp_mask] ** 2) + 1e-12)))) if np.any(sp_mask) else 20.0
     if not np.isfinite(mix).all():

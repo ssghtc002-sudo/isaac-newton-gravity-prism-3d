@@ -12,6 +12,8 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
+import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -41,25 +43,9 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
         else: args.append(ctx["C"])
     return fn(*args)
 
-def _p14_shake_offset(f: float, ev: dict[str, int], tf: int, cuts: set[int]) -> tuple[float, float, float]:
-    """Damped recoil shake on Shot 1, 2-Book Hit, 6-Book Entry & Shot 2; 0 on Bullet-Cam, X-Ray, cuts & finale."""
-    fi, bc2 = int(round(f)), int(ev.get("bullet_cam_2", int(ev["shot2_fire"]) + 18))
-    if f <= 1.0 or fi >= tf or fi in cuts or fi >= bc2:
-        return (0.0, 0.0, 0.0)
-    ff, sx, sy, sz = float(f), 0.0, 0.0, 0.0
-    for f0, dur, amp in (
-        (float(ev["shot1_fire"]), 10.0, 0.55), (float(ev["two_books_hit"]), 8.0, 0.50),
-        (float(ev["six_books_entry"]), 8.0, 0.55), (float(ev["shot2_fire"]), 10.0, 0.60),
-    ):
-        if f0 <= ff <= f0 + dur:
-            dt = ff - f0; u = dt / dur; env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
 
 def _build_p14_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 6-blade `Camera_P14` across `1..TOTAL_FRAMES` with CONSTANT cuts & beat-locked shutter."""
+    """Bake 6-blade `Camera_P14` via SBC.bake_camera_with_roll across `1..TOTAL_FRAMES` with CONSTANT cuts & beat shutter."""
     cam_data = bpy.data.cameras.new("Camera_P14")
     cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
@@ -67,32 +53,25 @@ def _build_p14_camera(scene: Any, col: Any, C: Any) -> Any:
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.34
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
-    b1c, b2, b3, b4a, b4b, b5 = (
-        b[k] for k in ("1C_SIX_BOOKS_RIP", "2_REWIND_TRACK", "3_EIGHT_BOOK_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_PAPER_PLUG", "5_BOOK8_DEAD_STOP")
+    b1a, b1b, b1c, b2, b3, b4a, b4b, b5 = (
+        b[k] for k in ("1A_GLOCK_MACRO", "1B_CHEST_TWO_BOOKS", "1C_SIX_BOOKS_RIP", "2_REWIND_TRACK", "3_EIGHT_BOOK_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_PAPER_PLUG", "5_BOOK8_DEAD_STOP")
     )
     for fr, sh in (
-        (1, 0.34), (b1c[0] - 1, 0.34), (b1c[0], 0.16), (b1c[1], 0.16), (b2[0], 0.16), (b2[1], 0.16),
-        (b3[0], 0.34), (b3[1], 0.34), (b4a[0], 0.16), (b4a[1], 0.16), (b4b[0], 0.02), (b4b[1], 0.02),
-        (b5[0], 0.34), (tf, 0.34),
+        (1, 0.34), (13, 0.16), (b1a[1], 0.16), (b1b[0], 0.34), (b1b[1], 0.34),
+        (b1c[0], 0.16), (b1c[1], 0.16), (b2[0], 0.16), (b2[1], 0.16),
+        (b3[0], 0.34), (b3[1], 0.34), (b4a[0], 0.16), (b4a[1], 0.16),
+        (b4b[0], 0.02), (b4b[1], 0.02), (b5[0], 0.34), (tf, 0.34),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
-    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES); cuts_set = set(cuts_tuple)
-    def _pose_at(f: float) -> tuple[Any, Any, float, float, float, float]:
-        p = C.camera_pose_at(f)
-        fs, fd = float(C.dof_fstop_at(f)), float(C.dof_dist_at(f))
-        if b3[0] <= f <= b3[1]:
-            fs, fd = 3.4, math.dist(p["loc"], (0.0, 0.90, 1.42))
-        return (p["loc"], p["tgt"], float(p["lens_mm"]), fs, fd, float(p.get("roll_deg", 0.0)))
-
-    s1, t2, s6e, s6x = int(ev["shot1_fire"]), int(ev["two_books_hit"]), int(ev["six_books_entry"]), int(ev["six_books_exit"])
+    t2, s6e, s6x, slk = int(ev["two_books_hit"]), int(ev["six_books_entry"]), int(ev["six_books_exit"]), int(ev["stack_lock"])
     bst, wa, kb = int(ev["bullet_stop"]), int(ev["walk_attempt"]), int(ev["knees_buckle"])
-    dense_w = ((1, s1 + 22), (t2 - 4, t2 + 12), (s6e - 4, s6e + 12), (s6x - 4, s6x + 12), b2, b4a, b4b, (bst - 14, bst + 14), (wa - 4, min(tf, kb + 12)))
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(cam_obj, _pose_at, kfs, hard_cut_pre_frames=cuts_tuple, shake_fn=lambda fr: _p14_shake_offset(fr, ev, tf, cuts_set))
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    dense_w = [
+        (1, 82), (t2 - 4, t2 + 12), (s6e - 4, s6e + 12), (s6x - 4, s6x + 12), b2,
+        (slk - 4, min(b3[1], slk + 10)), b4a, b4b, (bst - 14, bst + 14), (wa - 4, min(tf, kb + 12)),
+    ]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, C.HARD_CUT_PRE_FRAMES, dense_windows=dense_w)
     return cam_obj
 
 def _keep_animatic_mat(mat: Any) -> bool:
@@ -164,8 +143,8 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V1 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting
+    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V3 Hollywood scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -194,15 +173,25 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, 
     ctx["gun"] = _invoke(p14_gun_and_vfx, ("build_gun_and_vfx",), ctx)
     ctx["xray"] = _invoke(p14_xray_paper_plug, ("build_xray_paper_plug",), ctx)
     ctx["hero"] = _invoke(p14_hero_acting, ("build_hero_acting",), ctx)
+    ctx["v3_loft"] = p14_v3_loft_upgrade.apply_v3_loft_and_props(scene, col, C, ctx["env_root"], animatic=animatic)
     cam_obj = _build_p14_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    v3_look: dict[str, Any] = {}
+    if not animatic:
+        v3_look = V3LOOK.apply_v3_cinema_lookdev(
+            scene, preset="industrial_workshop", hero_pos=(0.0, 1.18, 1.38),
+            rim_offset=(-1.55, 1.18, 1.05), acc_offset=(1.25, -0.78, 0.78), rim_scale=0.65, acc_scale=0.36,
+        )
+        p14_v3_loft_upgrade.post_v3_lookdev_fix(v3_look, C)
+        if hasattr(scene, "cycles"):
+            scene.cycles.transparent_max_bounces = max(24, int(scene.cycles.transparent_max_bounces))
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-14 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-14 V3 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v3_look": v3_look, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

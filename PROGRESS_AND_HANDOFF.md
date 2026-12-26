@@ -1,42 +1,38 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-25 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + Animatic-First + Dual Modal Cycles/EEVEE QA) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-26 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V3 Hollywood Look-Dev + AWS SageMaker 24-spp 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
-**Cloud Renderer Policy:** **Modal GPU Dual QA (`<= 10` GPUs: 4 Cycles Stills + 6 EEVEE 30fps Motion) + AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`) for 720p30 & Direct Native 4K60 + CloudFront CDN**
+**Cloud Renderer Policy:** **Modal GPU Dual QA (`<= 10` GPUs: 4 Cycles Stills + 6 EEVEE 30fps Motion) + AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`) for 24-spp 720p30 & Direct Native 4K60 + CloudFront CDN**
 
 ---
 
 ## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
 
-### Completed Latest Release: **`S3-12` — `how-many-pillows-stop-bullet` ("How Many Pillows Stop a Bullet?") — DIRECT NATIVE 4K60 LIVE!**
-- **CloudFront 4K60 Master (`246.83 MB`, `2160×3840 @ 60fps`, `HTTP/2 200`, QA10 `0×P0 / 0×P1`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v2_master_4k_60fps.mp4`
-- **CloudFront 720p30 Master (`18.96 MB`, `HTTP/2 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v2_master_720p_30fps.mp4`
-
-### Completed Batch: **`S3-12`..`S3-21` (ALL 10/10 "Bullet vs X" Episodes QA APPROVED `0×P0/0×P1` & LIVE ON CLOUDFRONT CDN!)**
-- **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `QA10 APPROVED` & DIRECT NATIVE 4K60 LIVE (`246.83 MB`, `HTTP/2 200`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v2_master_4k_60fps.mp4`
-- **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `QA9 APPROVED` & 720p30 LIVE (`15.63 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `QA7 APPROVED` & 720p30 LIVE (`13.19 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `QA6 APPROVED` & 720p30 LIVE (`12.88 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `QA10 APPROVED` & 720p30 LIVE (`20.87 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `QA6 APPROVED` & 720p30 LIVE (`21.83 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `QA5 APPROVED` & 720p30 LIVE (`20.00 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `QA4 APPROVED` & 720p30 LIVE (`13.97 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `QA4 APPROVED` & 720p30 LIVE (`16.03 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v1_master_720p_30fps.mp4`
-- **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `QA7 APPROVED` & 720p30 LIVE (`17.43 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v1_master_720p_30fps.mp4`
-- **All 10 Episodes Audio+SSOT+QA Audited (`10/10 PASS`):** `0` synth Foley violations, `-13.8..-14.0 LUFS`, `TP <= -4.0 dBFS`, exact `300ms` digital silence, pixel-locked 1–4 word subtitles, `<= 350L/file`, `0 × P0 / 0 × P1` across all 76 QA checkpoints!
-- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for `S3-13`..`S3-21` whenever requested by user, or start `S3-22` (`how-much-ice-stops-bullet`).
+### Completed Latest Release Wave: **`S3-12`..`S3-21` — ALL 10 / 10 V3 HOLLYWOOD PHOTOREAL (`v3_cinema`, `720p30 @ 24 spp`) APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
+- **V3 Hollywood Look-Dev Pipeline (`src/studio_cinema_lookdev.py` + `src/studio_bullet_cinema.py` + `scripts/run_720p_aws_fast.py`):**
+  - `24 spp` Cycles OptiX, `8/4/4/8` bounces (`transparent_max_bounces=18`), `adaptive_threshold=0.016`, `RGB_ALBEDO_NORMAL` + `ACCURATE` OIDN prefilter (eliminating denoiser clay smear), `AgX - Punchy` + optical `Fog Glow`, warm-vs-cool specular-safe rim lighting, cached PolyHaven 3D set clutter + physically mounted Edison string lights / architectural LED bars, anti-clay skin/twill/leather micro-PBR, `HUANG` dark-espresso hair + tight silhouette rim separation, translucent Fresnel rewind rings, and metallic pewter bullet rear caps.
+- **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `V3r14 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`21.36 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `V3r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`17.02 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `V3r9 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`14.95 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `V3r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`13.55 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `V3r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`23.79 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `V3r4 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`23.62 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `V3r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`22.89 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `V3r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`17.54 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `V3r4 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`17.92 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `V3r4 APPROVED (0 P0 / 0 P1)` & 720p30 @ 24 spp LIVE (`15.52 MB`, `HTTP 206`):**
+  `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v3_cinema_720p_30fps.mp4`
+- **All 10 Episodes Audio+SSOT+V3 QA Audited (`10/10 PASS`):** `0` synth Foley violations, `-13.8..-14.0 LUFS`, `TP <= -4.0 dBFS`, exact `300ms` digital silence, pixel-locked 1–4 word subtitles, all episode files `<= 350L`, `0 × P0 / 0 × P1` across all 76 QA checkpoints, `0` active AWS GPU jobs!
+- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for `S3-12`..`S3-21` V3 Hollywood editions whenever requested by user, or start `S3-22` (`how-much-ice-stops-bullet`).
 - **Scripts File:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
@@ -47,7 +43,7 @@
 
 ---
 
-## 1. Visual Progress Bars (`S3-12` 4K60 + `S3-13..21` ALL 9/9 720p30 LIVE ON CLOUDFRONT CDN!)
+## 1. Visual Progress Bars (`S3-12..21` ALL 10/10 V3 HOLLYWOOD 720p30 @ 24 spp LIVE ON CLOUDFRONT CDN!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -55,8 +51,8 @@ Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
-Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 (177.4 MB) & S3-12 (246.8 MB) 4K60 LIVE!
-Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 APPROVED (0xP0/0xP1) & 720p30 CDN LIVE!
+Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 4K60 + S3-12 V3 Hollywood 720p30 LIVE!
+Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 V3 HOLLYWOOD (24spp) 720p30 CDN LIVE!
 ```
 
 ### Completed Milestones

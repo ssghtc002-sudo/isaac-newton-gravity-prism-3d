@@ -16,24 +16,19 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 import p18_contract as C  # noqa: E402
 import studio_animation as SA  # noqa: E402
 
-
 def _mk_mat(name: str, types: tuple[str, ...]) -> tuple[Any, Any, list[Any]]:
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     return m, nt, [nt.nodes.new(t) for t in types]
 
-
 def _wire(nt: Any, links: tuple[tuple[Any, Any], ...]) -> None:
     for s, d in links: nt.links.new(s, d)
-
 
 def _set_in(node: Any, kvs: dict[str, Any]) -> None:
     for k, v in kvs.items():
         if k in node.inputs: node.inputs[k].default_value = v
 
-
 def _add_face(bm: Any, verts: tuple[Any, ...], mat_idx: int = 0) -> None:
     f = bm.faces.new(verts); f.smooth, f.material_index = True, mat_idx
-
 
 def _new_mesh_obj(name: str, bm: Any, mats: list[Any], col: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), parent: Any = None) -> Any:
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
@@ -41,9 +36,7 @@ def _new_mesh_obj(name: str, bm: Any, mats: list[Any], col: Any, loc: tuple[floa
     bm.to_mesh(mesh); bm.free(); mesh.update()
     obj = bpy.data.objects.new(name, mesh); obj.location = loc
     if parent is not None: obj.parent = parent
-    col.objects.link(obj)
-    return obj
-
+    col.objects.link(obj); return obj
 
 def _load_label_image() -> Any:
     """Load & pack crisp 2048x1024 PIL-rendered GOYAL COLA label PNG from episode assets."""
@@ -80,36 +73,42 @@ def _build_feathered_fluid_mat(name: str, rgba: tuple[float, ...], rough: float,
 
 
 def _build_materials() -> dict[str, Any]:
-    """Create 2K GOYAL COLA crimson metallic lacquer, bright brushed aluminum, amber soda, foam & clear water drops."""
-    m_body, nt, (out, bsdf, tc, tex, noi, mr, bmp) = _mk_mat("P18_Can_Body_Lacquer", (
+    """Create 2K GOYAL COLA crimson anodized aluminum + Voronoi(95) cold condensation drops, brushed alum, soda & foam."""
+    m_body, nt, (out, bsdf, tc, tex, noi, mr, bmp, mp, vor, dmr, cmr, crm, rmx, dbmp) = _mk_mat("P18_Can_Body_Lacquer", (
         "ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexImage", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeBump",
+        "ShaderNodeMapping", "ShaderNodeTexVoronoi", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMix", "ShaderNodeBump",
     ))
     tex.image, tex.interpolation = _load_label_image(), "Cubic"
-    _set_in(bsdf, {"Metallic": 0.72, "Roughness": 0.16, "Coat Weight": 0.65, "Coat Roughness": 0.04, "Anisotropic": 0.45, "Specular IOR Level": 0.55})
-    _set_in(noi, {"Scale": 180.0, "Detail": 5.0}); _set_in(mr, {"From Min": 0.25, "From Max": 0.75, "To Min": 0.135, "To Max": 0.185}); _set_in(bmp, {"Strength": 0.04, "Distance": 0.0002})
-    _wire(nt, ((tc.outputs["UV"], tex.inputs["Vector"]), (tex.outputs["Color"], bsdf.inputs["Base Color"]), (tc.outputs["Object"], noi.inputs["Vector"]), (noi.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], bsdf.inputs["Roughness"]), (noi.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
-
+    _set_in(bsdf, {"Metallic": 0.88, "Roughness": 0.20, "Coat Weight": 0.72, "Coat Roughness": 0.03, "Anisotropic": 0.50, "Specular IOR Level": 0.58})
+    _set_in(noi, {"Scale": 180.0, "Detail": 5.0}); _set_in(mr, {"From Min": 0.25, "From Max": 0.75, "To Min": 0.175, "To Max": 0.225}); _set_in(bmp, {"Strength": 0.035, "Distance": 0.00018})
+    mp.inputs["Scale"].default_value = (2.2, 2.2, 1.75); _set_in(vor, {"Scale": 95.0}); vor.feature = "F1"
+    dmr.interpolation_type, dmr.clamp = "SMOOTHSTEP", True; _set_in(dmr, {"From Min": 0.02, "From Max": 0.36, "To Min": 1.0, "To Max": 0.0})
+    cmr.clamp, crm.clamp = True, True; _set_in(cmr, {"To Min": 0.24, "To Max": 1.0}); _set_in(crm, {"To Min": 0.14, "To Max": 0.018})
+    rmx.data_type, rmx.clamp_factor, rmx.inputs[3].default_value = "FLOAT", True, 0.028; _set_in(dbmp, {"Strength": 0.42, "Distance": 0.00085})
+    _wire(nt, (
+        (tc.outputs["UV"], tex.inputs["Vector"]), (tex.outputs["Color"], bsdf.inputs["Base Color"]),
+        (tc.outputs["Object"], noi.inputs["Vector"]), (noi.outputs["Fac"], mr.inputs["Value"]), (noi.outputs["Fac"], bmp.inputs["Height"]),
+        (tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], vor.inputs["Vector"]), (vor.outputs["Distance"], dmr.inputs["Value"]),
+        (dmr.outputs["Result"], cmr.inputs["Value"]), (cmr.outputs["Result"], bsdf.inputs["Coat Weight"]),
+        (dmr.outputs["Result"], crm.inputs["Value"]), (crm.outputs["Result"], bsdf.inputs["Coat Roughness"]),
+        (dmr.outputs["Result"], rmx.inputs[0]), (mr.outputs["Result"], rmx.inputs[2]), (rmx.outputs[0], bsdf.inputs["Roughness"]),
+        (dmr.outputs["Result"], dbmp.inputs["Height"]), (bmp.outputs["Normal"], dbmp.inputs["Normal"]), (dbmp.outputs["Normal"], bsdf.inputs["Normal"]),
+        (bsdf.outputs["BSDF"], out.inputs["Surface"]),
+    ))
     m_alu, nt, (out, bsdf, tc, noi, bmp) = _mk_mat("P18_Can_Raw_Aluminum", ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump"))
-    _set_in(bsdf, {"Base Color": (0.90, 0.92, 0.94, 1.0), "Metallic": 0.96, "Roughness": 0.14, "Anisotropic": 0.58})
-    _set_in(noi, {"Scale": 240.0, "Detail": 6.0}); _set_in(bmp, {"Strength": 0.05, "Distance": 0.00018})
+    _set_in(bsdf, {"Base Color": (0.90, 0.92, 0.94, 1.0), "Metallic": 0.96, "Roughness": 0.14, "Anisotropic": 0.58}); _set_in(noi, {"Scale": 240.0, "Detail": 6.0}); _set_in(bmp, {"Strength": 0.05, "Distance": 0.00018})
     _wire(nt, ((tc.outputs["Object"], noi.inputs["Vector"]), (noi.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
-
     m_in, nt, (out, bsdf, tc, noi, bmp) = _mk_mat("P18_Can_Dark_Interior", ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump"))
-    _set_in(bsdf, {"Base Color": (0.065, 0.048, 0.040, 1.0), "Metallic": 0.78, "Roughness": 0.42, "Anisotropic": 0.35})
-    _set_in(noi, {"Scale": 180.0, "Detail": 5.0}); _set_in(bmp, {"Strength": 0.06, "Distance": 0.0002})
+    _set_in(bsdf, {"Base Color": (0.065, 0.048, 0.040, 1.0), "Metallic": 0.78, "Roughness": 0.42, "Anisotropic": 0.35}); _set_in(noi, {"Scale": 180.0, "Detail": 5.0}); _set_in(bmp, {"Strength": 0.06, "Distance": 0.0002})
     _wire(nt, ((tc.outputs["Object"], noi.inputs["Vector"]), (noi.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
-
     m_drop, nt, (out, bsdf, tr, lp, mxs) = _mk_mat("P18_Condensation_Water", ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeBsdfTransparent", "ShaderNodeLightPath", "ShaderNodeMixShader"))
     _set_in(bsdf, {"Base Color": (0.99, 0.995, 1.0, 1.0), "IOR": 1.333, "Roughness": 0.02, "Transmission Weight": 0.98, "Specular IOR Level": 0.55})
     _wire(nt, ((lp.outputs["Is Shadow Ray"], mxs.inputs["Fac"]), (bsdf.outputs["BSDF"], mxs.inputs[1]), (tr.outputs["BSDF"], mxs.inputs[2]), (mxs.outputs["Shader"], out.inputs["Surface"])))
-
     return {
         "can_body": m_body, "can_alu": m_alu, "can_inner": m_in, "water_drop": m_drop,
         "soda_amber": _build_feathered_fluid_mat("P18_Soda_Amber_Liquid", (0.55, 0.16, 0.015, 1.0), 0.08, 0.88, 0.15, 26.0, 0.34, 0.22),
         "soda_foam": _build_feathered_fluid_mat("P18_Soda_Foam", (0.88, 0.75, 0.56, 1.0), 0.42, 0.0, 0.45, 48.0, 0.44, 0.34),
     }
-
-
 def _add_pull_tab(bm: Any, mat_idx: int = 1) -> None:
     """Riveted beveled aluminum pull-tab loop seated flush on recessed top lid (`z=0.1176`)."""
     zl = 0.1176

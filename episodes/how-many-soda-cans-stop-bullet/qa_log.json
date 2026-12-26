@@ -1,7 +1,7 @@
 {
   "episode": "S3-18",
   "slug": "how-many-soda-cans-stop-bullet",
-  "status": "QA2_IN_PROGRESS",
+  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
   "rounds": [
     {
       "round": "QA1",
@@ -33,5 +33,9 @@
   "qa_round": "QA5",
   "p0_count": 0,
   "p1_count": 0,
-  "locked_frames": 21
+  "locked_frames": 21,
+  "v3_qa_round": "V3r3",
+  "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v3_cinema_720p_30fps.mp4",
+  "v3_cinema_size_mb": 22.89,
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
 }

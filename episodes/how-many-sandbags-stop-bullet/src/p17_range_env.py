@@ -29,52 +29,38 @@ def _scan_pbr_dir(folder: Path, drop_metallic: bool = False) -> dict[str, Path]:
         ("arm", ("_arm",)), ("normal", ("_normalgl", "_nor_gl")), ("displacement", ("_displacement", "_disp")),
     )
     for fp in sorted(folder.iterdir()):
-        if not fp.is_file() or fp.suffix.lower() not in (".jpg", ".jpeg", ".png", ".exr") or "_normaldx" in fp.stem.lower():
-            continue
+        if not fp.is_file() or fp.suffix.lower() not in (".jpg", ".jpeg", ".png", ".exr") or "_normaldx" in fp.stem.lower(): continue
         nm = fp.stem.lower()
         for key, ks in toks:
             if any(t in nm for t in ks):
-                if not (key == "metallic" and drop_metallic):
-                    out[key] = fp
+                if not (key == "metallic" and drop_metallic): out[key] = fp
                 break
     return out
 
-
 def resolve_pbr_maps(asset_ids: tuple[str, ...], source: str = "ph", res: str | None = None, drop_metallic: bool = False) -> dict[str, Path]:
-    eff_res = res or ("2K-JPG" if source == "acg" else "2k")
-    bucket = "textures_ph" if source == "ph" else "textures_acg"
+    eff_res, bucket = res or ("2K-JPG" if source == "acg" else "2k"), ("textures_ph" if source == "ph" else "textures_acg")
     env_cache = Path(os.environ.get("STUDIO_CC0_CACHE", str(cc0_assets.DEFAULT_CACHE_DIR)))
     for aid in asset_ids:
         sub = f"{aid}_{eff_res}"
         for cand in (_EP_PBR / sub, env_cache / bucket / sub, Path("/tmp/studio_cc0_cache") / bucket / sub, Path("/mnt/studio_cache/cc0") / bucket / sub):
-            if (maps := _scan_pbr_dir(cand, drop_metallic=drop_metallic)):
-                return maps
+            if (maps := _scan_pbr_dir(cand, drop_metallic=drop_metallic)): return maps
     for aid in asset_ids:
         try:
             maps = cc0_assets.fetch_polyhaven_pbr(aid, res=eff_res) if source == "ph" else cc0_assets.fetch_ambientcg_pbr(aid, res=eff_res)
-            if drop_metallic:
-                maps.pop("metallic", None)
-            if maps:
-                return maps
-        except Exception:
-            continue
+            if drop_metallic: maps.pop("metallic", None)
+            if maps: return maps
+        except Exception: continue
     return {}
-
 
 def _new_nt(name: str) -> tuple[bpy.types.Material, Any, Any]:
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     return mat, nt, nt.nodes.new("ShaderNodeOutputMaterial")
 
-
-def make_bsdf_mat(
-    name: str, local_root: Any, base_col: tuple[float, float, float, float], rough: float = 0.55,
-    met: float = 0.0, coat: float = 0.0, n_scale: float = 0.0, b_str: float = 0.0, b_dist: float = 0.001, spec_ior: float = 0.42,
-) -> bpy.types.Material:
+def make_bsdf_mat(name: str, local_root: Any, base_col: tuple[float, float, float, float], rough: float = 0.55, met: float = 0.0, coat: float = 0.0, n_scale: float = 0.0, b_str: float = 0.0, b_dist: float = 0.001, spec_ior: float = 0.42) -> bpy.types.Material:
     mat, nt, out = _new_nt(name); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = base_col, rough, met
     for k, v in (("Specular IOR Level", spec_ior), ("Coat Weight", coat)):
-        if k in bsdf.inputs:
-            bsdf.inputs[k].default_value = v
+        if k in bsdf.inputs: bsdf.inputs[k].default_value = v
     if n_scale > 0.0 and b_str > 0.0:
         tc, ns, bmp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
         tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = local_root, n_scale, 6.0
@@ -83,34 +69,49 @@ def make_bsdf_mat(
     nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
     return mat
 
-
 def make_pbr_mat(
     name: str, asset_ids: tuple[str, ...], local_root: Any, source: str = "ph", res: str | None = None,
     scale: float = 1.0, box_blend: float = 0.25, normal_str: float = 0.55, rough_mult: float = 1.0,
     tint: tuple[float, float, float, float] | None = None, min_rough: float = 0.0, max_rough: float = 1.0,
-    spec_ior: float | None = None, coat: float = 0.0, drop_metallic: bool = True,
+    spec_ior: float | None = None, coat: float = 0.0, drop_metallic: bool = True, flat_rough: float | None = None,
     fallback_rgba: tuple[float, float, float, float] = (0.36, 0.30, 0.24, 1.0), fallback_rough: float = 0.78, fallback_met: float = 0.0,
 ) -> bpy.types.Material:
     maps = resolve_pbr_maps(asset_ids, source=source, res=res, drop_metallic=drop_metallic)
     if not maps:
-        return make_bsdf_mat(name, local_root, fallback_rgba, rough=max(min_rough, min(max_rough, fallback_rough)), met=fallback_met, coat=coat, n_scale=28.0, b_str=0.08, spec_ior=(0.38 if spec_ior is None else spec_ior))
+        r_fb = float(flat_rough) if flat_rough is not None else max(min_rough, min(max_rough, fallback_rough))
+        return make_bsdf_mat(name, local_root, fallback_rgba, rough=r_fb, met=fallback_met, coat=coat, n_scale=28.0, b_str=0.08, spec_ior=(0.38 if spec_ior is None else spec_ior))
     mat = cc0_assets.build_pbr_material(name, maps, scale=scale, box_projection=True, box_blend=box_blend, normal_strength=normal_str, roughness_mult=rough_mult, tint_rgba=tint, coord_object=local_root)
     nt = mat.node_tree; bsdf = next((nd for nd in nt.nodes if nd.type == "BSDF_PRINCIPLED"), None)
     if bsdf is not None:
-        if min_rough > 0.0 or max_rough < 1.0:
-            r_in = bsdf.inputs["Roughness"]
+        r_in = bsdf.inputs["Roughness"]
+        if flat_rough is not None: [nt.links.remove(lk) for lk in list(r_in.links)]; r_in.default_value = float(flat_rough)
+        elif min_rough > 0.0 or max_rough < 1.0:
             if r_in.is_linked:
                 r_src = r_in.links[0].from_socket; nt.links.remove(r_in.links[0])
-                cl = nt.nodes.new("ShaderNodeClamp"); cl.clamp_type = "MINMAX"
-                cl.inputs["Min"].default_value, cl.inputs["Max"].default_value = float(min_rough), float(max_rough)
-                nt.links.new(r_src, cl.inputs["Value"]); nt.links.new(cl.outputs["Result"], r_in)
-            else:
-                r_in.default_value = max(float(min_rough), min(float(max_rough), float(r_in.default_value)))
+                nd = nt.nodes.new("ShaderNodeMapRange" if min_rough >= 0.80 else "ShaderNodeClamp")
+                if min_rough >= 0.80: nd.clamp, nd.inputs["From Min"].default_value, nd.inputs["From Max"].default_value, nd.inputs["To Min"].default_value, nd.inputs["To Max"].default_value = True, 0.0, 0.75, float(min_rough), float(max_rough)
+                else: nd.clamp_type, nd.inputs["Min"].default_value, nd.inputs["Max"].default_value = "MINMAX", float(min_rough), float(max_rough)
+                nt.links.new(r_src, nd.inputs["Value"]); nt.links.new(nd.outputs["Result"], r_in)
+            else: r_in.default_value = max(float(min_rough), min(float(max_rough), float(r_in.default_value)))
         for k, v in (("Specular IOR Level", spec_ior), ("Coat Weight", coat)):
-            if v is not None and k in bsdf.inputs:
-                bsdf.inputs[k].default_value = float(v)
-        if drop_metallic and not bsdf.inputs["Metallic"].is_linked:
-            bsdf.inputs["Metallic"].default_value = 0.0
+            if v is not None and k in bsdf.inputs: [nt.links.remove(lk) for lk in list(bsdf.inputs[k].links)]; bsdf.inputs[k].default_value = float(v)
+        if flat_rough is not None and spec_ior is not None and spec_ior <= 0.06 and "IOR" in bsdf.inputs: bsdf.inputs["IOR"].default_value = 1.18
+        if coat == 0.0 and "Coat Roughness" in bsdf.inputs: bsdf.inputs["Coat Roughness"].default_value = 1.0
+        if drop_metallic: [nt.links.remove(lk) for lk in list(bsdf.inputs["Metallic"].links)]; bsdf.inputs["Metallic"].default_value = 0.0
+    return mat
+
+
+def _weather_bench_wood(mat: bpy.types.Material, rough: float = 0.92, mix_oak: float = 0.45) -> bpy.types.Material:
+    nt = mat.node_tree; bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if bsdf is None: return mat
+    bc, r_in, hsv, mx = bsdf.inputs["Base Color"], bsdf.inputs["Roughness"], nt.nodes.new("ShaderNodeHueSaturation"), nt.nodes.new("ShaderNodeMix")
+    hsv.inputs["Hue"].default_value, hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.52, 0.32, 1.35
+    mx.data_type, mx.blend_type, mx.clamp_factor, mx.inputs[0].default_value, mx.inputs[7].default_value = "RGBA", "MIX", True, mix_oak, (0.16, 0.12, 0.085, 1.0)
+    if bc.is_linked: src = bc.links[0].from_socket; nt.links.remove(bc.links[0]); nt.links.new(src, hsv.inputs["Color"])
+    else: hsv.inputs["Color"].default_value = tuple(bc.default_value)
+    nt.links.new(hsv.outputs["Color"], mx.inputs[6]); nt.links.new(mx.outputs[2], bc); [nt.links.remove(lk) for lk in list(r_in.links)]; r_in.default_value = float(rough)
+    for k, v in (("Specular IOR Level", 0.03), ("Coat Weight", 0.0), ("Coat Roughness", 1.0), ("IOR", 1.18)):
+        if k in bsdf.inputs: [nt.links.remove(lk) for lk in list(bsdf.inputs[k].links)]; bsdf.inputs[k].default_value = float(v)
     return mat
 
 
@@ -118,7 +119,8 @@ def _build_range_materials(local_root: Any) -> dict[str, bpy.types.Material]:
     return {
         "ground": make_pbr_mat("Mat_P17_RangeGround", ("sandy_gravel_02", "gravelly_sand", "dirt_floor"), local_root, source="ph", scale=0.38, box_blend=0.25, normal_str=0.65, rough_mult=1.02, min_rough=0.72, max_rough=0.95, spec_ior=0.34, tint=(0.86, 0.80, 0.72, 1.0), fallback_rgba=(0.34, 0.28, 0.21, 1.0), fallback_rough=0.86),
         "berm": make_pbr_mat("Mat_P17_RangeBerm", ("gravelly_sand", "sandy_gravel_02", "brown_mud_02"), local_root, source="ph", scale=0.30, box_blend=0.30, normal_str=0.75, rough_mult=1.04, min_rough=0.78, max_rough=0.96, spec_ior=0.30, tint=(0.86, 0.74, 0.60, 1.0), fallback_rgba=(0.30, 0.23, 0.17, 1.0), fallback_rough=0.88),
-        "bench_wood": make_pbr_mat("Mat_P17_BenchTimber", ("wood_table_001", "wood_floor", "weathered_planks"), local_root, source="ph", scale=1.18, box_blend=0.18, normal_str=0.88, rough_mult=0.92, min_rough=0.42, max_rough=0.74, spec_ior=0.42, coat=0.06, tint=(0.68, 0.56, 0.44, 1.0), fallback_rgba=(0.26, 0.17, 0.10, 1.0), fallback_rough=0.58),
+        "bench_wood": _weather_bench_wood(make_pbr_mat("Mat_P17_BenchTimber", ("wood_table_001", "wood_floor", "weathered_planks"), local_root, source="ph", scale=1.18, box_blend=0.18, normal_str=0.64, flat_rough=0.92, spec_ior=0.03, coat=0.0, tint=(1.0, 0.96, 0.90, 1.0), fallback_rgba=(0.16, 0.12, 0.085, 1.0), fallback_rough=0.92), 0.92, 0.45),
+        "bench_shelf": _weather_bench_wood(make_pbr_mat("Mat_P17_BenchShelfTimber", ("weathered_planks", "wood_table_001", "wood_floor"), local_root, source="ph", scale=1.12, box_blend=0.20, normal_str=0.68, flat_rough=0.92, spec_ior=0.03, coat=0.0, tint=(1.0, 0.96, 0.90, 1.0), fallback_rgba=(0.15, 0.11, 0.08, 1.0), fallback_rough=0.92), 0.92, 0.48),
         "timber_post": make_pbr_mat("Mat_P17_RangeTimberPost", ("weathered_planks", "wood_plank_wall", "brown_planks_03"), local_root, source="ph", scale=0.85, box_blend=0.22, normal_str=0.82, rough_mult=1.02, min_rough=0.66, max_rough=0.92, spec_ior=0.34, tint=(0.62, 0.54, 0.46, 1.0), fallback_rgba=(0.22, 0.16, 0.11, 1.0), fallback_rough=0.80),
         "galv_steel": make_pbr_mat("Mat_P17_GalvSteel", ("Metal032", "Metal048B", "Metal009"), local_root, source="acg", scale=1.45, box_blend=0.20, normal_str=0.26, rough_mult=0.86, min_rough=0.24, max_rough=0.44, spec_ior=0.52, tint=(0.62, 0.65, 0.68, 1.0), drop_metallic=False, fallback_rgba=(0.44, 0.46, 0.48, 1.0), fallback_rough=0.34, fallback_met=0.88),
         "dark_steel": make_pbr_mat("Mat_P17_RangeDarkSteel", ("Metal046B", "Metal032"), local_root, source="acg", scale=1.60, box_blend=0.18, normal_str=0.22, rough_mult=0.82, min_rough=0.26, max_rough=0.42, spec_ior=0.50, tint=(0.22, 0.24, 0.26, 1.0), drop_metallic=False, fallback_rgba=(0.12, 0.13, 0.14, 1.0), fallback_rough=0.34, fallback_met=0.90),
@@ -217,7 +219,7 @@ def _build_tactical_bench(z_bench: float, mats: dict[str, Any], col: Any, parent
         ("CrossMid", -0.18, -0.12, BENCH_Y0 + 0.075, BENCH_Y1 - 0.075, ap_z0, zb, "galv_steel", 0.002),
         ("RailLowF", BENCH_X0 + 0.11, BENCH_X1 - 0.11, BENCH_Y0 + 0.045, BENCH_Y0 + 0.080, 0.195, 0.225, "galv_steel", 0.002),
         ("RailLowB", BENCH_X0 + 0.11, BENCH_X1 - 0.11, BENCH_Y1 - 0.080, BENCH_Y1 - 0.045, 0.195, 0.225, "galv_steel", 0.002),
-        ("ShelfLower", BENCH_X0 + 0.14, BENCH_X1 - 0.14, BENCH_Y0 + 0.085, BENCH_Y1 - 0.085, 0.225, 0.255, "bench_wood", 0.003),
+        ("ShelfLower", BENCH_X0 + 0.14, BENCH_X1 - 0.14, BENCH_Y0 + 0.085, BENCH_Y1 - 0.085, 0.225, 0.255, "bench_shelf", 0.003),
     )
     objs.extend(_box_mesh(f"Env_P17_Bench{tg}", x0, x1, y0, y1, z0, z1, mats[mk], col, parent, bevel=bv) for tg, x0, x1, y0, y1, z0, z1, mk, bv in frame_specs)
     for ltag, lx in (("L", BENCH_X0 + 0.09), ("C", -0.15), ("R", BENCH_X1 - 0.09)):
@@ -230,21 +232,29 @@ def _build_tactical_bench(z_bench: float, mats: dict[str, Any], col: Any, parent
 
 
 def _load_range_props(mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
-    """Poly Haven military & wooden crates grounded flush on Z=0.0 on range sides (zero obstruction)."""
+    """Poly Haven military/wooden crates & distant berm-base foliage grounded flush (100% clear of all sightlines)."""
     props: list[bpy.types.Object] = []
     specs = (
-        ("old_military_crate", "Env_P17_MilCrateLeft", (-1.92, 1.65, 0.0), 22.0, 0.80),
-        ("wooden_crate_01", "Env_P17_WoodCrateLeft", (-2.04, 2.52, 0.0), -14.0, 0.68),
-        ("old_military_crate", "Env_P17_MilCrateRight", (1.84, 2.28, 0.0), -26.0, 0.78),
+        ("old_military_crate", "2k", "Env_P17_MilCrateLeft", (-1.92, 1.65, 0.0), 22.0, 0.82, None, True),
+        ("wooden_crate_01", "2k", "Env_P17_WoodCrateLeft", (-2.04, 2.52, 0.0), -14.0, 0.78, None, True),
+        ("old_military_crate", "2k", "Env_P17_MilCrateRight", (1.84, 2.28, 0.0), -26.0, 0.82, None, True),
+        ("wooden_crate_01", "2k", "Env_P17_WoodCrateBermR", (1.46, 2.84, 0.0), 18.0, 0.82, None, True),
+        ("wild_rooibos_bush", "1k", "Env_P17_BermRooibosL", (-1.15, 3.92, -0.01), 7.0, 2.70, None, False),
+        ("wild_rooibos_bush", "1k", "Env_P17_BermRooibosR", (1.25, 3.96, -0.01), -11.0, 2.70, None, False),
+        ("shrub_01", "1k", "Env_P17_BermShrubL", (-1.15, 4.06, 0.11), 4.0, 3.20, (1.0, 1.55, 1.40), False),
+        ("shrub_01", "1k", "Env_P17_BermShrubR", (1.25, 4.06, 0.11), -5.0, 3.20, (1.0, 1.55, 1.40), False),
     )
-    for aid, nm, loc, rot_z, dim in specs:
+    for aid, res, nm, loc, rot_z, dim, sc_mul, has_fb in specs:
         try:
-            ob = cc0_assets.load_polyhaven_model(aid, res="2k", root_name=nm, collection=col, target_max_dim_m=dim, ground_z0=True)
+            ob = cc0_assets.load_polyhaven_model(aid, res=res, root_name=nm, collection=col, target_max_dim_m=dim, ground_z0=True)
             ob.location, ob.rotation_euler, ob.parent = Vector(loc), (0.0, 0.0, math.radians(rot_z)), parent
+            if sc_mul is not None:
+                ob.scale = Vector((ob.scale.x * sc_mul[0], ob.scale.y * sc_mul[1], ob.scale.z * sc_mul[2]))
             props.append(ob)
         except Exception:
-            cx, cy, _ = loc
-            props.append(_box_mesh(f"{nm}_Fallback", cx - 0.28, cx + 0.28, cy - 0.20, cy + 0.20, 0.0, 0.36, mats["bench_wood"], col, parent, bevel=0.004))
+            if has_fb:
+                cx, cy, _ = loc
+                props.append(_box_mesh(f"{nm}_Fallback", cx - 0.28, cx + 0.28, cy - 0.20, cy + 0.20, 0.0, 0.36, mats["bench_wood"], col, parent, bevel=0.004))
     return props
 
 
@@ -290,6 +300,11 @@ def _setup_range_hdri(scene: Any) -> bpy.types.World:
     if scene is not None: scene.world = world
     return world
 
+def _kf_energy_b7b(light_obj: Any, e_pre: float, e_7b: float, f7b: int, tf: int) -> None:
+    ld = light_obj.data
+    for fr, ev in ((1, e_pre), (f7b - 1, e_pre), (f7b, e_7b), (tf, e_7b)): ld.energy = float(ev); ld.keyframe_insert("energy", frame=int(fr))
+    import studio_animation as SA
+    SA.set_fcurve_interp(ld, "CONSTANT")
 
 def build_range_environment(scene: Any, col: Any, C: Any = None) -> dict[str, Any]:
     """Build S3-17 Mode C Golden-Afternoon Outdoor Tactical Range + 4K HDRI + Bench + Constant Lighting + LL_P17_EyesOnly."""
@@ -310,19 +325,26 @@ def build_range_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
     range_objs = _build_sculpted_terrain(mats, col, env_root) + _build_lane_framing(mats, col, env_root)
     bench_objs, prop_objs = _build_tactical_bench(z_bench, mats, col, env_root), _load_range_props(mats, col, env_root)
     g_aim = (float(gp[0]), float(gp[1]) + 0.008, z_line - 0.014)
-    # Golden-afternoon 0.8 deg Sun Key (5200K, ~25% less frontal wash on face) + soft fills + BermSkyBounce + dual golden hero rims
+    # Golden-afternoon 0.8 deg Sun Key (5200K) + soft fills + BermSkyBounce + dual hero rims + constant lighting
     l_sun = _add_light("L_P17_SunKey", col, "SUN", (-3.45, -1.90, 3.68), (0.0, 0.55, 1.05), 2.40, (1.00, 0.88, 0.72), vis_glossy=True, vis_diffuse=True, sun_angle_deg=0.8)
     l_sfil = _add_light("L_P17_SkyFill", col, "AREA", (2.10, -1.35, 2.35), (0.0, 0.55, 1.15), 15.0, (0.72, 0.85, 1.00), size=1.80, size_y=1.20, spread_deg=85.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
     l_hfil = _add_light("L_P17_HeroFill", col, "AREA", (1.45, -0.10, 1.65), eye_tgt, 6.5, (1.00, 0.86, 0.72), size=0.95, size_y=0.70, spread_deg=68.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
     l_bbnc = _add_light("L_P17_BermSkyBounce", col, "AREA", (0.45, 2.60, 2.45), (0.85, 4.45, 1.45), 135.0, (0.76, 0.86, 1.00), size=2.60, size_y=1.25, spread_deg=92.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_hrim = _add_light("L_P17_HeroRim", col, "SPOT", (-0.90, 2.30, 2.22), (0.0, 1.12, 1.24), 220.0, (1.00, 0.84, 0.58), size=0.18, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.95, spec_fac=1.65)
-    l_hriml = _add_light("L_P17_HeroRimL", col, "SPOT", (1.10, 2.25, 2.18), (0.18, 1.12, 1.16), 195.0, (1.00, 0.86, 0.62), size=0.16, spread_deg=50.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.95, spec_fac=1.55)
+    l_hrim = _add_light("L_P17_HeroRim", col, "SPOT", (-0.90, 2.30, 2.22), (0.0, 1.12, 1.24), 220.0, (1.00, 0.84, 0.58), size=0.18, spread_deg=54.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.95, spec_fac=0.0)
+    l_hriml = _add_light("L_P17_HeroRimL", col, "SPOT", (1.10, 2.25, 2.18), (0.18, 1.12, 1.16), 195.0, (1.00, 0.86, 0.62), size=0.16, spread_deg=50.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.95, spec_fac=0.0)
     l_gkey = _add_light("L_P17_GunKey", col, "SPOT", (g_aim[0] + 0.64, g_aim[1] - 0.36, g_aim[2] + 0.34), g_aim, 38.0, (1.00, 0.92, 0.80), size=0.14, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.45)
     l_grim = _add_light("L_P17_GunRim", col, "SPOT", (g_aim[0] - 0.52, g_aim[1] + 0.38, g_aim[2] + 0.46), g_aim, 48.0, (0.76, 0.88, 1.00), size=0.14, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.40, spec_fac=1.40)
-    l_brim = _add_light("L_P17_BenchRim", col, "SPOT", (1.25, 1.65, 2.25), (-0.18, 0.52, 1.12), 62.0, (0.78, 0.88, 1.00), size=0.20, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.35, spec_fac=1.25)
+    l_brim = _add_light("L_P17_BenchRim", col, "SPOT", (1.25, 1.65, 2.25), (-0.18, 0.52, 1.12), 62.0, (0.78, 0.88, 1.00), size=0.20, spread_deg=54.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.35, spec_fac=0.0)
     l_bfnc = _add_light("L_P17_BrickFrontBounce", col, "AREA", (-0.22, -0.30, 1.18), (-0.58, 0.42, 1.06), 32.0, (1.00, 0.90, 0.78), size=0.45, size_y=0.45, spread_deg=55.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
     l_eye = _add_light("L_P17_EyeCatchlight", col, "AREA", (eye_tgt[0] - 0.14, eye_tgt[1] - 0.68, eye_tgt[2] + 0.24), eye_tgt, 95.0, (0.98, 0.99, 1.00), size=0.030, size_y=0.030, spread_deg=42.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
+    l_hcrm = _add_light("L_P17_HairRimCool", col, "SPOT", (0.72, 1.85, 2.12), (-0.04, 1.02, 1.49), 0.0, (0.76, 0.88, 1.00), size=0.28, spread_deg=42.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.55, spec_fac=0.0)
+    l_hwrm = _add_light("L_P17_HairRimWarm", col, "SPOT", (-0.82, 1.80, 2.04), (-0.05, 1.02, 1.49), 0.0, (1.00, 0.84, 0.58), size=0.28, spread_deg=44.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.55, spec_fac=0.0)
+    l_legf = _add_light("L_P17_LegFill7B", col, "AREA", (0.95, -0.35, 0.48), (0.0, 1.12, 0.44), 0.0, (0.86, 0.90, 0.96), size=0.90, size_y=0.55, spread_deg=72.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    f7b, tf = int(getattr(cfg, "BEATS", {}).get("7B_BRICK_GLANCE", (1297, 1440))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1440))
+    for lo, e0, e1 in ((l_hcrm, 0.0, 0.0), (l_hwrm, 0.0, 0.0), (l_legf, 0.0, 0.0), (l_bfnc, 32.0, 18.0)): _kf_energy_b7b(lo, e0, e1, f7b, tf)
+    import studio_animation as SA  # noqa: PLC0415
+    for bo in (o for o in bench_objs if any(k in o.name for k in ("ShelfLower", "RailLow", "BenchTie"))): SA.keyframe_visibility(bo, [(1, f7b - 1)], total_frames=tf)
     eyes_only_col = bpy.data.collections.get("LL_P17_EyesOnly") or bpy.data.collections.new("LL_P17_EyesOnly")
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = eyes_only_col
-    l_map = {"sun_key": l_sun, "sky_fill": l_sfil, "hero_fill": l_hfil, "berm_bounce": l_bbnc, "hero_rim": l_hrim, "hero_rim_l": l_hriml, "gun_key": l_gkey, "gun_rim": l_grim, "bench_rim": l_brim, "brick_front_bounce": l_bfnc, "eye_catchlight": l_eye}
+    l_map = {"sun_key": l_sun, "sky_fill": l_sfil, "hero_fill": l_hfil, "berm_bounce": l_bbnc, "hero_rim": l_hrim, "hero_rim_l": l_hriml, "gun_key": l_gkey, "gun_rim": l_grim, "bench_rim": l_brim, "brick_front_bounce": l_bfnc, "eye_catchlight": l_eye, "hair_rim_cool": l_hcrm, "hair_rim_warm": l_hwrm, "leg_fill_7b": l_legf}
     return {"env_root": env_root, "local_root": env_root, "world": world, "materials": mats, "range_objs": range_objs, "bench_objs": bench_objs, "prop_objs": prop_objs, "lights": list(l_map.values()), "light_map": l_map, "eye_catchlight": l_eye, "eyes_only_col": eyes_only_col}

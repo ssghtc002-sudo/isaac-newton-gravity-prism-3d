@@ -18,6 +18,8 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
+import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -51,30 +53,6 @@ def _call_builder(mod: Any, candidates: tuple[str, ...], *pos: Any, **kw: Any) -
     return fn(*use_pos, **fkw)
 
 
-def _p16_shake_offset(
-    f: float, ev: dict[str, int], beats: dict[str, tuple[int, int]], tf: int, cuts: set[int],
-) -> tuple[float, float, float]:
-    """Damped recoil/impact micro-shake; strictly 0 on Bullet-Cam lock, X-Rays, hard cuts & relief."""
-    fi = int(round(f))
-    if f <= 1.0 or fi >= tf or fi in cuts or (ev["bullet_cam_2"] <= fi <= beats["4A_SHOT2_BULLET_CAM"][1]):
-        return (0.0, 0.0, 0.0)
-    if any(beats[k][0] <= fi <= beats[k][1] for k in ("4B_XRAY_COIL_TUMBLE", "5_XRAY_FOAM_STOP", "6A_SURVIVE_RELIEF", "6B_LADDER_REVEAL")):
-        return (0.0, 0.0, 0.0)
-    ff, sx, sy, sz = float(f), 0.0, 0.0, 0.0
-    for f0, dur, amp in (
-        (float(ev["shot1_fire"]), 10.0, 0.50), (float(ev["mattress1_entry"]), 8.0, 0.42),
-        (float(ev["mattress1_exit"]), 9.0, 0.50), (float(ev["stack_lock"]), 10.0, 0.55),
-        (float(ev["shot2_fire"]), 8.0, 0.06),
-    ):
-        if f0 <= ff <= f0 + dur:
-            dt, u = ff - f0, (ff - f0) / dur
-            env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
-
-
 def _audit_camera_cuts(C: Any) -> tuple[int, ...]:
     """Audit `1..TOTAL_FRAMES` for unflagged jumps > 0.30m and return sorted CONSTANT cut pre-frames."""
     cuts, prev_loc, unflagged = set(int(x) for x in C.HARD_CUT_PRE_FRAMES), None, []
@@ -90,7 +68,7 @@ def _audit_camera_cuts(C: Any) -> tuple[int, ...]:
 
 
 def _build_p16_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 9:16 6-blade `Camera_P16` across `1..TOTAL_FRAMES` with CONSTANT cuts & beat-locked shutter."""
+    """Bake 9:16 6-blade `Camera_P16` with V38 roll, damped shakes, dense whip/Bullet-Cam keys & CONSTANT cuts."""
     cam_data = bpy.data.cameras.new("Camera_P16")
     cam_data.sensor_fit = "AUTO"
     cam_data.sensor_width = cam_data.sensor_height = float(C.SENSOR_H_MM)
@@ -107,9 +85,10 @@ def _build_p16_camera(scene: Any, col: Any, C: Any) -> Any:
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
     shutter_map = (
-        (b["1A_GLOCK_MACRO"], 0.42), (b["1B_FLIPPED_MATTRESS"], 0.40), (b["1C_HOLLOW_SPRINGS"], 0.30),
+        ((b["1A_GLOCK_MACRO"][0], 14), 0.42), ((15, b["1A_GLOCK_MACRO"][1]), 0.56),
+        (b["1B_FLIPPED_MATTRESS"], 0.40), (b["1C_HOLLOW_SPRINGS"], 0.30),
         (b["1D_CLEAN_EXIT"], 0.45), (b["2_REWIND_TRACK"], 0.56), (b["3_THREE_MATTRESS_STACK"], 0.42),
-        ((b["4A_SHOT2_BULLET_CAM"][0], 685), 0.14), ((686, b["4A_SHOT2_BULLET_CAM"][1]), 0.58),
+        ((b["4A_SHOT2_BULLET_CAM"][0], 688), 0.14), ((689, b["4A_SHOT2_BULLET_CAM"][1]), 0.58),
         (b["4B_XRAY_COIL_TUMBLE"], 0.06), (b["5_XRAY_FOAM_STOP"], 0.06),
         (b["6A_SURVIVE_RELIEF"], 0.36), (b["6B_LADDER_REVEAL"], 0.38), (b["6C_LADDER_CLIMB"], 0.40),
     )
@@ -120,22 +99,14 @@ def _build_p16_camera(scene: Any, col: Any, C: Any) -> Any:
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
     cuts_tuple = _audit_camera_cuts(C)
-    cuts_set = set(cuts_tuple)
-    dense_w = (
-        (1, ev["shot1_fire"] + 22), (ev["mattress1_entry"] - 6, ev["mattress1_exit"] + 16),
-        b["2_REWIND_TRACK"], (ev["stack_lock"] - 8, ev["stack_lock"] + 12),
-        (ev["shot2_fire"] - 4, b["4A_SHOT2_BULLET_CAM"][1]),
-        (ev["coil_clip"] - 10, ev["tumble_90"] + 12),
-        (ev["foam_wrap_start"] - 6, ev["bullet_stop"] + 14), b["6C_LADDER_CLIMB"],
-    )
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(
-        cam_obj, C.camera_pose_tuple, kfs, hard_cut_pre_frames=cuts_tuple,
-        shake_fn=lambda fr: _p16_shake_offset(fr, ev, b, tf, cuts_set),
-    )
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple:
-        SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    dense_w = [
+        (1, 82), (ev["mattress1_entry"] - 2, ev["mattress1_entry"] + 14),
+        (ev["mattress1_exit"] - 2, ev["mattress1_exit"] + 14), b["2_REWIND_TRACK"],
+        (ev["stack_lock"] - 4, ev["stack_lock"] + 14), b["4A_SHOT2_BULLET_CAM"],
+        (ev["coil_clip"] - 4, ev["coil_clip"] + 14), (ev["bullet_stop"] - 4, ev["bullet_stop"] + 14),
+        b["6C_LADDER_CLIMB"],
+    ]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
 
 
@@ -290,6 +261,23 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    v3_info: dict[str, Any] = {}
+    if not animatic:
+        import p16_v3_lookdev  # noqa: PLC0415
+
+        v3_prep = p16_v3_lookdev.prepare_p16_v3_bedroom(scene, col_env, env, C)
+        v3_look = V3LOOK.apply_v3_cinema_lookdev(
+            scene,
+            preset="twilight_bedroom",
+            hero_pos=(0.15, 1.02, 1.48),
+            rim_offset=(-2.25, 0.36, 0.72),
+            acc_offset=(-1.25, -0.46, 0.30),
+            rim_scale=0.85,
+            acc_scale=0.90,
+            bokeh_points=v3_prep["bokeh_points"],
+        )
+        p16_v3_lookdev.gate_v3_lights(v3_look, C)
+        v3_info = {**v3_prep, "v3_lookdev": v3_look}
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -298,8 +286,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V3 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v3": v3_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

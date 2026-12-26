@@ -13,8 +13,8 @@ _X_PART, _HEAD_C = -0.036, np.array((0.0, -0.055, 1.655), dtype=np.float32)
 _SHIRT_BF_LIFT = (("Base Color", (0.055, 0.070, 0.058, 1.0)), ("Roughness", 0.96), ("Specular IOR Level", 0.02), ("Sheen Weight", 0.0), ("Coat Weight", 0.0), ("Emission Color", (0.055, 0.070, 0.058, 1.0)), ("Emission Strength", 0.24))
 _HAIR_HEAD_MATS, _HAIR_FACE_MATS = ("Mat_Goyal_Hair_Espresso", "Mat_Goyal_BabyHair_Espresso"), ("Mat_Goyal_Brows_Espresso", "Mat_Goyal_Lashes_Espresso", "Mat_Goyal_Stubble_Espresso")
 _HAIR_SPECS = {
-    "head": ((("IOR", 1.55), ("Coat", 0.56), ("Offset", 0.048), ("Radial Roughness", 0.48), ("Melanin Redness", 0.14), ("Random Roughness", 0.34), ("Random Color", 0.28)), (0.26, 0.44), (0.34, 0.58), (0.98, 0.86, 0.72, 1.0), (0.048, 0.024, 0.012, 1.0), 0.34),
-    "baby": ((("IOR", 1.55), ("Coat", 0.52), ("Offset", 0.046), ("Radial Roughness", 0.48), ("Melanin Redness", 0.14), ("Random Roughness", 0.30), ("Random Color", 0.28)), (0.26, 0.44), (0.34, 0.58), (0.98, 0.86, 0.72, 1.0), (0.048, 0.024, 0.012, 1.0), 0.34),
+    "head": ((("IOR", 1.55), ("Coat", 0.64), ("Offset", 0.048), ("Radial Roughness", 0.44), ("Melanin Redness", 0.14), ("Random Roughness", 0.34), ("Random Color", 0.28)), (0.24, 0.42), (0.34, 0.56), (0.98, 0.86, 0.72, 1.0), (0.048, 0.024, 0.012, 1.0), 0.32),
+    "baby": ((("IOR", 1.55), ("Coat", 0.58), ("Offset", 0.046), ("Radial Roughness", 0.44), ("Melanin Redness", 0.14), ("Random Roughness", 0.30), ("Random Color", 0.28)), (0.24, 0.42), (0.34, 0.56), (0.98, 0.86, 0.72, 1.0), (0.048, 0.024, 0.012, 1.0), 0.32),
     "brow": ((("IOR", 1.48), ("Coat", 0.08), ("Radial Roughness", 0.42), ("Melanin Redness", 0.14)), (0.32, 0.42), (0.68, 0.80), (0.96, 0.86, 0.76, 1.0), (0.024, 0.014, 0.008, 1.0), 0.30),
     "lash": ((("IOR", 1.48), ("Coat", 0.00), ("Radial Roughness", 0.42), ("Melanin Redness", 0.14)), (0.36, 0.44), (0.92, 0.98), (0.88, 0.82, 0.76, 1.0), (0.005, 0.003, 0.002, 1.0), 0.55),
     "stubble": ((("IOR", 1.48), ("Coat", 0.14), ("Radial Roughness", 0.42), ("Melanin Redness", 0.14)), (0.34, 0.44), (0.66, 0.78), (0.96, 0.86, 0.76, 1.0), (0.028, 0.016, 0.010, 1.0), 0.18),
@@ -68,7 +68,7 @@ def _splice_bump(nt: Any, norm_s: Any, pref: str, tc_obj: Any, sc: float, dist_w
     if prev_n is not None: nt.links.new(prev_n, bmp.inputs["Normal"])
     nt.links.new(bmp.outputs["Normal"], norm_s)
 def warm_grade_mpfb_skin(body: Any) -> dict[str, int]:
-    """V22 QA3 Warm SSS Skin: Gamma 1.22, HSV(0.495, 1.15, 0.68), Spec 0.24, SSS 0.24 (Random Walk Skin)."""
+    """V22 QA3 Warm SSS Skin: Gamma 1.22, HSV(0.495, 1.15, 0.68), Spec 0.32, Rough 0.41..0.48, SSS 0.24 (Random Walk Skin)."""
     st = {"skin": 0, "lips": 0}
     for mat in (m for m in (body.data.materials if body and body.data else ()) if m and m.node_tree):
         low, nt = mat.name.lower(), mat.node_tree
@@ -92,12 +92,12 @@ def warm_grade_mpfb_skin(body: Any) -> dict[str, int]:
                         src_s = nd.inputs["Base Color"].links[0].from_socket; nt.links.remove(nd.inputs["Base Color"].links[0])
                         g2, h2 = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation"); g2.inputs["Gamma"].default_value = 1.22; _set_many(h2, (("Hue", 0.495), ("Saturation", 1.15), ("Value", 0.68)))
                         _links(nt, ((src_s, g2.inputs["Color"]), (g2.outputs["Color"], h2.inputs["Color"]), (h2.outputs["Color"], nd.inputs["Base Color"])))
-                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.24), ("Sheen Weight", 0.04), ("Subsurface Weight", 0.24), ("Subsurface Radius", (1.0, 0.34, 0.19)))); _unlink_set(nt, nd, "Subsurface Scale", 0.0045)
+                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.32), ("Sheen Weight", 0.04), ("Subsurface Weight", 0.24), ("Subsurface Radius", (1.0, 0.34, 0.19)))); _unlink_set(nt, nd, "Subsurface Scale", 0.0045)
                     if hasattr(nd, "subsurface_method"): nd.subsurface_method = "RANDOM_WALK_SKIN"
-                    if not _patch_mr(nd.inputs.get("Roughness"), 0.45, 0.52): _set_in(nd, "Roughness", 0.47)
+                    if not _patch_mr(nd.inputs.get("Roughness"), 0.41, 0.48): _set_in(nd, "Roughness", 0.44)
                     st["skin"] += 1
                 elif nd.name == "Hero_Skin_Pores": _set_in(nd, "Scale", 420.0)
-                elif nd.type == "BUMP" and nd.name in ("Hero_Bump_Pores", "Hero_Bump_Grain"): _set_many(nd, (("Strength", 0.36 if "Pores" in nd.name else 0.16), ("Distance", 0.00048 if "Pores" in nd.name else 0.00036)))
+                elif nd.type == "BUMP" and nd.name in ("Hero_Bump_Pores", "Hero_Bump_Grain"): _set_many(nd, (("Strength", 0.42 if "Pores" in nd.name else 0.18), ("Distance", 0.00048 if "Pores" in nd.name else 0.00036)))
                 elif nd.type == "MIX" and nd.name == "Hero_RootShadow_Tint" and not nd.inputs[7].is_linked: nd.inputs[7].default_value = (0.16, 0.12, 0.10, 1.0)
                 elif nd.type == "MATH" and nd.name == "Hero_RootShadow_Fac" and not nd.inputs[1].is_linked: orig = float(mat.get("_p15_rs_orig", nd.inputs[1].default_value)); mat["_p15_rs_orig"] = orig; nd.inputs[1].default_value = orig * 0.03
     return st
@@ -110,7 +110,7 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
     for mat in eye_mats:
         for nd in (n for n in mat.node_tree.nodes if n.type == "GROUP"):
             if (ew := nd.inputs.get("EyeWhiteColor")) is not None and not ew.is_linked: ew.default_value = _SCLERA_IVORY; st["eyes"] += 1
-            _set_many(nd, (("PupilSize", 0.38), ("PupilColor", (0.0, 0.0, 0.0, 1.0)), ("IrisMajorColor", (0.095, 0.042, 0.010, 1.0)), ("IrisMinorColor", (0.025, 0.010, 0.002, 1.0)), ("IrisSection4Color", (0.002, 0.001, 0.001, 1.0)), ("Clearcoat", 0.0)))
+            _set_many(nd, (("PupilSize", 0.42), ("PupilColor", (0.0, 0.0, 0.0, 1.0)), ("IrisMajorColor", (0.040, 0.018, 0.007, 1.0)), ("IrisMinorColor", (0.012, 0.005, 0.002, 1.0)), ("IrisSection4Color", (0.002, 0.001, 0.001, 1.0)), ("Clearcoat", 0.0)))
             ao_wired = False
             if nd.node_tree is not None:
                 if nd.node_tree.users > 1: nd.node_tree = nd.node_tree.copy()
@@ -127,13 +127,13 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
                 if (omix := gnt.nodes.get("Hero_Cornea_OMix")) is not None:
                     oc = gnt.nodes.get("P15_CorneaClamp") or gnt.nodes.get("P14_CorneaClamp")
                     src_s = oc.inputs["Value"].links[0].from_socket if (oc and oc.inputs["Value"].is_linked) else (omix.inputs[0].links[0].from_socket if omix.inputs[0].is_linked else None)
-                    oc = oc or gnt.nodes.new("ShaderNodeClamp"); oc.name, oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = "P15_CorneaClamp", 0.003, 0.030
+                    oc = oc or gnt.nodes.new("ShaderNodeClamp"); oc.name, oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = "P15_CorneaClamp", 0.003, 0.028
                     if src_s is not None: [gnt.links.remove(lk) for lk in list(oc.inputs["Value"].links) + list(omix.inputs[0].links)]; _links(gnt, ((src_s, oc.inputs["Value"]), (oc.outputs["Result"], omix.inputs[0])))
-                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.036), ("Hero_Cornea_Fr", "IOR", 1.032), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.0025)):
+                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.036), ("Hero_Cornea_Fr", "IOR", 1.032), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.005)):
                     if (gn := gnt.nodes.get(nm)) is not None: _set_in(gn, k, v)
-                if (col_m := gnt.nodes.get("Hero_Iris_Collarette_Mix")) is not None and not col_m.inputs[7].is_linked: col_m.inputs[7].default_value = (0.22, 0.105, 0.020, 1.0)
-                if (m12 := gnt.nodes.get("Math.012")) is not None and not m12.inputs[1].is_linked: m12.inputs[1].default_value = 0.64
-                if (lm := gnt.nodes.get("Hero_Iris_Limbal_Mix")) is not None: _patch_mr(lm.inputs[0], 0.0, 0.84)
+                if (col_m := gnt.nodes.get("Hero_Iris_Collarette_Mix")) is not None and not col_m.inputs[7].is_linked: col_m.inputs[7].default_value = (0.064, 0.030, 0.011, 1.0)
+                if (m12 := gnt.nodes.get("Math.012")) is not None and not m12.inputs[1].is_linked: m12.inputs[1].default_value = 0.62
+                if (lm := gnt.nodes.get("Hero_Iris_Limbal_Mix")) is not None: _patch_mr(lm.inputs[0], 0.0, 0.86)
                 sc, sw = gnt.nodes.get("Hero_ScleraCorner_Mix"), gnt.nodes.get("IrisEyeWhiteColorSwitch")
                 if sc is not None and sw is not None and (c2 := sw.inputs.get("Color2")) is not None: _wire_sclera_ao(gnt, c2, sc.outputs[2]); ao_wired = True
             if not ao_wired and ew is not None and (not ew.is_linked or ew.links[0].from_node.name == "P15_ScleraAO_Mul"): _wire_sclera_ao(mat.node_tree, ew, None)
@@ -173,9 +173,10 @@ def _rebuild_woven_garment_mat(mat: Any, obj: Any, tint_rgba: tuple[float, ...],
     else: fmx.inputs[6].default_value = tint_rgba
     _links(nt, ((fao.outputs["AO"], fmr.inputs["Value"]), (fmr.outputs["Result"], fmx.inputs[7]), (fmx.outputs[2], bsdf.inputs["Base Color"])))
     if (nm_s := _img(weave_norm, True)) is not None:
-        nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = f"{pref}WovenNorm", 3.0 if is_shirt else 2.6; _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
-    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 7.6, 5.4, 0.84 if is_shirt else 0.58, 0.0054 if is_shirt else 0.0040, True)
-    _set_many(bsdf, (("Roughness", 0.94), ("Specular IOR Level", 0.05), ("Coat Weight", 0.0), ("Sheen Weight", 0.12 if is_shirt else 0.10), ("Sheen Roughness", 0.76), ("Sheen Tint", sheen_rgba)))
+        nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = f"{pref}WovenNorm", 0.55 if is_shirt else 1.10; _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
+    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 7.6, 5.4, 0.065 if is_shirt else 0.24, 0.0016 if is_shirt else 0.0028, True)
+    if is_shirt and (wv_n := nt.nodes.get(f"{pref}Fold_Wave")) is not None: wv_n.name = "V3_ShirtBump"
+    _set_many(bsdf, (("Roughness", 0.94), ("Specular IOR Level", 0.05), ("Coat Weight", 0.0), ("Sheen Weight", 0.14 if is_shirt else 0.10), ("Sheen Roughness", 0.76), ("Sheen Tint", sheen_rgba)))
     if is_shirt:
         geo, bf, mx_sh = n("ShaderNodeNewGeometry"), n("ShaderNodeBsdfPrincipled"), n("ShaderNodeMixShader"); _set_many(bf, _SHIRT_BF_LIFT)
         _links(nt, ((geo.outputs["Backfacing"], mx_sh.inputs[0]), (bsdf.outputs["BSDF"], mx_sh.inputs[1]), (bf.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out.inputs["Surface"])))
@@ -270,7 +271,7 @@ def _sculpt_overshirt_and_waist(hero: dict[str, Any], shirt: Any, jeans: Any, js
                 ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.890, 1.045, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.04) else 1.0)
                 w_tor = _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.370, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0)); w_rib = w_tor * (0.55 + 0.45 * w_pkt)
                 w_wst = _ss_f(0.985, 1.080, z0) * (1.0 - _ss_f(1.260, 1.375, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
-                dr = w_hm * (-0.0105 * _ss_f(0.148, 0.186, rh) + 0.0022 * math.sin(ang * 4.0 + 0.5) + 0.0016 * math.cos(ang * 7.0 - 0.9)) + 0.0110 * w_wst + w_tor * (0.0046 * w_pkt) + w_rib * (0.0056 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0026 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1))
+                dr = w_hm * (-0.0105 * _ss_f(0.148, 0.186, rh) + 0.0022 * math.sin(ang * 4.0 + 0.5) + 0.0016 * math.cos(ang * 7.0 - 0.9)) + 0.0110 * w_wst + w_tor * (0.0046 * w_pkt) + w_rib * (0.0026 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0012 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1))
                 v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0038 + 0.0018 * math.cos(ang * 4.0 + 0.5))
             if z0 > 1.415 and ax0 < 0.145 and (w_col := _ss_f(1.415, 1.456, z0) * (1.0 - _ss_f(0.110, 0.145, ax0))) > 1e-4:
                 w_bk = _ss_f(-0.036, 0.014, y0); z_cap = 1.496 * (1.0 - w_bk) + 1.503 * w_bk
@@ -281,16 +282,15 @@ def _sculpt_overshirt_and_waist(hero: dict[str, Any], shirt: Any, jeans: Any, js
                     if w_bk > 0.05 and r_nk > r_tgt: sc_in = 1.0 + (r_tgt / r_nk - 1.0) * w_col * w_bk * 0.88; v.co.x, v.co.y = x0 * sc_in, -0.008 + dy * sc_in
                     elif y0 > -0.060 and r_nk < r_tgt: sc_out = 1.0 + (r_tgt / r_nk - 1.0) * w_col * _ss_f(-0.060, -0.020, y0); v.co.x, v.co.y = x0 * sc_out, -0.008 + dy * sc_out
                     elif x0 < -0.042 and z0 > 1.450 and -0.064 < y0 < 0.012 and r_nk > 0.064: sn = min(0.018, r_nk - 0.061) * _ss_f(1.450, 1.482, z0) * _ss_f(0.042, 0.062, -x0) * (1.0 - _ss_f(0.105, 0.138, -x0)) * _ss_f(-0.064, -0.038, y0) * (1.0 - _ss_f(-0.004, 0.012, y0)); v.co.x -= (x0 / r_nk) * sn; v.co.y -= (dy / r_nk) * sn
-            if z0 > 1.418 and 0.055 < ax0 < 0.225: v.co.z += 0.0045 * _ss_f(1.418, 1.452, z0) * _ss_f(0.055, 0.084, ax0) * (1.0 - _ss_f(0.185, 0.225, ax0))
-            if ax0 >= 0.140:
+            if ax0 >= 0.145:
                 sgn = 1.0 if x0 >= 0.0 else -1.0; _, ua, el, wr = segs[0] if sgn > 0.0 else segs[1]; p, ab1, ab2 = np.array((x0, y0, z0)), el - ua, wr - el
                 t1, t2 = float(np.clip(np.dot(p - ua, ab1) / max(1e-8, float(np.dot(ab1, ab1))), 0.0, 1.0)), float(np.clip(np.dot(p - el, ab2) / max(1e-8, float(np.dot(ab2, ab2))), 0.0, 1.0))
                 d1, d2 = p - (ua + t1 * ab1), p - (el + t2 * ab2); r1, r2 = float(np.linalg.norm(d1)), float(np.linalg.norm(d2)); r, d, ta = (r1, d1, t1 * 0.5) if r1 <= r2 else (r2, d2, 0.5 + t2 * 0.5)
-                if 1e-4 < r <= 0.124 and (ws := _ss_f(0.140, 0.195, ax0) * (1.0 - _ss_f(0.104, 0.124, r))) > 1e-4:
-                    rd, w_cuff, w_fr = d / r, _ss_f(0.89, 0.98, ta), _ss_f(0.42, 0.78, ta); w_ease = ws * (1.0 - w_cuff); w_fld = w_ease * _ss_f(0.02, 0.10, ta) * (1.0 - _ss_f(0.86, 0.95, ta)); phi = math.atan2(float(rd[2]), float(rd[1]))
-                    elb_f = w_ease * math.exp(-((ta - 0.56) / 0.24) ** 2) * (0.65 + 0.35 * max(0.0, -float(rd[1]))) * (0.0078 * math.sin(ta * 42.0 + phi * 1.8 + 0.5 * sgn) + 0.0042 * math.cos(ta * 74.0 - phi * 2.6))
-                    ls = (0.0175 + 0.0030 * w_fr) * w_ease + elb_f + (0.0072 + 0.0028 * w_fr) * w_fld * (0.62 * math.sin(ta * 26.0 + phi * 2.2 + 0.6 * sgn) + 0.38 * math.cos(ta * 48.0 - phi * 3.1 + 1.0)) + max(-0.008, min(0.004, (0.0385 - r) * 0.58)) * ws * w_cuff
-                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - (0.0070 + 0.0030 * w_fr) * w_ease * max(0.0, -float(rd[2])))
+                if 1e-4 < r <= 0.124 and (ws := _ss_f(0.145, 0.205, ax0) * (1.0 - _ss_f(0.104, 0.124, r))) > 1e-4:
+                    rd, w_cuff, w_fr, w_sh = d / r, _ss_f(0.89, 0.98, ta), _ss_f(0.42, 0.78, ta), _ss_f(0.14, 0.36, ta); w_ease = ws * w_sh * (1.0 - w_cuff); w_fld = w_ease * (1.0 - _ss_f(0.86, 0.95, ta)); phi = math.atan2(float(rd[2]), float(rd[1]))
+                    elb_f = w_ease * math.exp(-((ta - 0.56) / 0.24) ** 2) * (0.65 + 0.35 * max(0.0, -float(rd[1]))) * (0.0068 * math.sin(ta * 42.0 + phi * 1.8 + 0.5 * sgn) + 0.0036 * math.cos(ta * 74.0 - phi * 2.6))
+                    ls = (0.0115 + 0.0030 * w_fr) * w_ease + elb_f + (0.0058 + 0.0024 * w_fr) * w_fld * (0.62 * math.sin(ta * 26.0 + phi * 2.2 + 0.6 * sgn) + 0.38 * math.cos(ta * 48.0 - phi * 3.1 + 1.0)) + max(-0.008, min(0.004, (0.0385 - r) * 0.58)) * ws * w_cuff
+                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - (0.0060 + 0.0026 * w_fr) * w_ease * max(0.0, -float(rd[2])))
                     if ta > 0.88: cuff_sv.append(v)
         if (sv := [v for v in bm.verts if v.co.z > 1.425 and abs(v.co.x) < 0.105 and math.hypot(v.co.x, v.co.y + 0.008) < 0.115]): bmesh.ops.smooth_vert(bm, verts=sv, factor=0.38, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         if cuff_sv: [bmesh.ops.smooth_vert(bm, verts=cuff_sv, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(2)]

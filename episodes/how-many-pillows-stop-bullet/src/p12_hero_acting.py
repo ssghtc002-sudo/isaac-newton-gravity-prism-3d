@@ -1,17 +1,11 @@
 """p12_hero_acting.py — S3-12 QA5 Hero Master: Snug Rim, Overhead Duck (<1.16m), Beat 3 P4 Sweep, Cuff-Clear Beat 5 & Serene 6C (<= 350L)."""
 from __future__ import annotations
-import math, sys
-from pathlib import Path
-from typing import Any
+import math, sys; from pathlib import Path; from typing import Any
 import bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Quaternion, Vector  # type: ignore[import-not-found]
 _EP_SRC = Path(__file__).resolve().parent
-for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
-    if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
-import build_goyal_hero_master as hero_master, goyal_hero_rig_facs as hero_facs  # noqa: E402
-import mpfb_characters as mc, p12_hero_shaders as hero_shaders  # noqa: E402
-import studio_animation as SA, studio_rig_ik as rig_ik  # noqa: E402
-
+[sys.path.insert(0, str(_p)) for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")) if _p.exists() and str(_p) not in sys.path]
+import build_goyal_hero_master as hero_master, goyal_hero_rig_facs as hero_facs, mpfb_characters as mc, p12_hero_shaders as hero_shaders, studio_animation as SA, studio_rig_ik as rig_ik  # noqa: E402
 _Q_ID, _DEFAULT_RIG_POS = Quaternion((1.0, 0.0, 0.0, 0.0)), (0.0, 1.310, -0.392)
 
 def _resolve_master_blend() -> Path:
@@ -104,6 +98,8 @@ def _apply_finger_preset(rig: Any, side: str, mode: str, f: int) -> None:
         "duvet_pull":   ((50.0, 56.0, 62.0, 68.0), (0.82, 0.98, 0.80), (1.5, 0.3, -0.6, -1.6), (28.0, -16.0, 38.0, -10.0, 32.0)),
         "duvet_grab":   ((50.0, 56.0, 62.0, 68.0), (0.82, 0.98, 0.80), (1.5, 0.3, -0.6, -1.6), (28.0, -16.0, 38.0, -10.0, 32.0)),
         "duvet_tuck":   ((44.0, 48.0, 54.0, 60.0), (0.78, 0.92, 0.76), (1.8, 0.4, -0.6, -1.8), (24.0, -14.0, 32.0, -8.0, 26.0)),
+        "duvet_rest":   ((6.8, 8.2, 8.8, 6.4), (0.42, 0.48, 0.38), (-0.5, -0.1, 0.2, 0.5), (-7.5, -2.5, -5.5, -1.5, -2.0)),
+        "duvet_sleep":  ((46.0, 52.0, 54.0, 50.0), (0.30, 0.40, 0.30), (-7.0, -1.6, 3.4, 7.8), (-3.5, -18.5, 4.0, -8.5, 5.0)),
         "relaxed":      ((32.0, 38.0, 44.0, 50.0), (0.76, 0.90, 0.74), (2.0, 0.5, -0.6, -2.0), (18.0, -10.0, 24.0, -6.0, 20.0)),
     }
     curls, mults, fans, th = presets.get(mode, presets["relaxed"])
@@ -167,7 +163,7 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     y_p7_f, y_p7_b = float(getattr(C, "Y_PILLOW7_FRONT", 0.945)), float(getattr(C, "Y_STACK_BACK", 1.060))
     pull_fn, x_sp = getattr(C, "blanket_pull_at", None), px_h - 0.004  # 0.251m snug pinch on SinglePillow piping rim!
 
-    a_sleep  = _arm_pair(0.22, 0.96, 0.80, 0.36, 1.24, 0.82, (0.5, 0.5, 1.0), (-0.12, -0.94, -0.32), (0.0, 0.30, -0.95), 0.020)
+    a_sleep  = _arm_pair(0.22, 0.96, 0.77, 0.29, 1.24, 0.62, (0.0, -5.0, 2.0), (-0.18, -0.94, -0.26), (0.0, 0.26, -0.96), 0.008)
     a_snatch = _arm_pair(x_sp + 0.012, y_sp + 0.044, 1.035, 0.42, 1.15, 0.87, (5.5, 5.0, 5.5), (0.06, -0.99, 0.06), (-0.99, 0.06, 0.0), 0.052)
     a_sp     = _arm_pair(x_sp, y_sp + 0.006, 1.078, 0.42, 1.08, 0.90, (5.8, 5.4, 6.2), (0.05, -0.995, 0.04), (-0.995, 0.05, 0.0), 0.052)
     a_sp_t   = _arm_pair(x_sp, y_sp + 0.002, 1.096, 0.43, 1.09, 0.92, (8.0, 7.0, 7.4), (0.05, -0.995, 0.06), (-0.995, 0.05, 0.0), 0.052)
@@ -184,14 +180,14 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     a_p7_t   = _arm_pair(px_h + 0.022, y_p7_f + 0.070, z_sc + 0.008, 0.50, 1.24, 0.83, (6.8, 5.8, 5.4), (0.05, -0.995, 0.04), (-0.995, 0.05, 0.0), 0.056)
     a_p7_fln = _arm_pair(px_h + 0.024, y_p7_f + 0.080, z_sc + 0.018, 0.52, 1.26, 0.86, (10.8, 8.2, 7.0), (0.06, -0.995, 0.06), (-0.995, 0.06, 0.0), 0.056)
     a_p7_xr  = _arm_pair(px_h + 0.020, y_p7_b + 0.042, z_sc - 0.018, 0.48, 1.26, 0.82, (5.2, 4.8, 4.6), (0.08, -0.58, -0.80), (-0.98, 0.14, 0.0), 0.048)
-
     def _duv_arm(f_cur: float) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
         u = max(0.0, min(1.0, float(pull_fn(f_cur)) if callable(pull_fn) else SA.smoothstep(1296.0, 1362.0, f_cur)))
-        return _arm_pair(0.192, 1.018 - 0.022 * u, 0.822 + 0.240 * u, 0.34, 1.21, 0.86 + 0.14 * u, (0.5, 0.5, 1.0), (-0.12, -0.94, -0.22), (0.0, 0.22, -0.97), 0.014)
-    a_duv_slp = _arm_pair(0.192, 0.996, 1.058, 0.34, 1.21, 1.00, (0.5, 0.5, 1.0), (-0.12, -0.94, -0.22), (0.0, 0.22, -0.97), 0.014)
+        return (((0.184 - 0.006 * u, 1.076 + 0.008 * u, 0.769 + 0.194 * u), (0.26, 1.38, 0.65), (-3.0, -3.0, 2.0), ((-0.36, -0.90, 0.215), (0.04, 0.205, -0.978)), 0.0),
+                ((-0.146 + 0.006 * u, 1.084 + 0.008 * u, 0.771 + 0.196 * u), (-0.25, 1.38, 0.65), (-3.0, 3.0, -2.0), ((0.36, -0.905, 0.220), (-0.07, 0.210, -0.975)), 0.0))
+    a_duv_slp = _duv_arm(1362.0)
 
-    f_slp = {"FACS_Blink_Both": 1.0, "FACS_BrowUp_Inner": 0.24, "FACS_Smile_Big": 0.14}  # Beat 1A sleep
-    f_slp_e = {"FACS_Blink_Both": 1.0, "FACS_BrowUp_Inner": 0.34, "FACS_BrowUp_Outer": 0.22, "FACS_BrowFurrow": 0.0, "FACS_CrossEyed_Squint": 0.0, "FACS_NoseScrunch": 0.0, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_LipPress": 0.0, "FACS_LipCornerDown": 0.0, "FACS_NostrilFlare": 0.0, "FACS_NeckTension": 0.0, "FACS_Smile_Big": 0.22}  # Serene finale sleep
+    f_slp = {"FACS_Blink_Both": 0.94, "FACS_BrowUp_Inner": 0.06, "FACS_Smile_Big": 0.18}  # Beat 1A sleep
+    f_slp_e = {"FACS_Blink_Both": 0.94, "FACS_BrowUp_Inner": 0.05, "FACS_BrowUp_Outer": 0.08, "FACS_BrowFurrow": 0.0, "FACS_CrossEyed_Squint": 0.0, "FACS_NoseScrunch": 0.0, "FACS_CheekSquint_L": 0.06, "FACS_CheekSquint_R": 0.04, "FACS_LipPress": 0.0, "FACS_LipCornerDown": 0.0, "FACS_NostrilFlare": 0.0, "FACS_NeckTension": 0.0, "FACS_Smile_Big": 0.28, "FACS_Smirk_Cheeky": 0.44}  # Peaceful deadpan sleep smile
     f_pan = {"FACS_EyeWide_L": 0.90, "FACS_EyeWide_R": 0.90, "FACS_BrowUp_Inner": 0.82, "FACS_BrowUp_Outer": 0.76, "FACS_JawOpen_Gasp": 0.66, "FACS_NostrilFlare": 0.64, "FACS_NeckTension": 0.72}
     f_shk = {"FACS_EyeWide_L": 1.12, "FACS_EyeWide_R": 1.12, "FACS_BrowUp_Inner": 1.04, "FACS_BrowUp_Outer": 0.92, "FACS_JawOpen_Gasp": 0.94, "FACS_NostrilFlare": 0.86, "FACS_NeckTension": 0.96}
     f_wnc = {"FACS_Blink_Both": 0.94, "FACS_BrowFurrow": 0.84, "FACS_NoseScrunch": 0.56, "FACS_JawOpen_Gasp": 0.68, "FACS_NeckTension": 0.96}
@@ -203,9 +199,9 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     f_b5p = {"FACS_EyeWide_L": 1.10, "FACS_EyeWide_R": 1.10, "FACS_BrowUp_Inner": 1.10, "FACS_BrowUp_Outer": 0.90, "FACS_JawOpen_Gasp": 0.78, "FACS_NostrilFlare": 0.86, "FACS_NeckTension": 0.96}
     f_str = {"FACS_EyeWide_L": 0.74, "FACS_EyeWide_R": 0.74, "FACS_BrowUp_Inner": 0.76, "FACS_BrowUp_Outer": 0.58, "FACS_JawOpen_Gasp": 0.36, "FACS_NostrilFlare": 0.46, "FACS_NeckTension": 0.42}
     f_clk = {"FACS_BrowUp_Inner": 0.26, "FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_LipPress": 0.22}
-    f_sm  = {"FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_Smile_Big": 0.34, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_sm  = {"FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_Smile_Big": 0.34, "FACS_Smirk_Cheeky": 0.28, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
 
-    p_slp = dict(spine=(-8.5, 0.0, 0.0), neck=(-1.5, 2.0, 0.0), head=(4.0, 8.5, -4.5), jaw=0.0, eye_p=2.0, lid=(14.5, 0.0), arm_l=a_sleep[0], arm_r=a_sleep[1], hand_l="relaxed", hand_r="relaxed")
+    p_slp = dict(spine=(-10.5, 0.0, 0.0), neck=(-2.0, 1.5, 0.0), head=(3.5, 9.5, -5.0), jaw=0.0, eye_p=2.0, lid=(5.5, 0.0), arm_l=a_sleep[0], arm_r=a_sleep[1], hand_l="duvet_rest", hand_r="duvet_rest")
     p_sp  = dict(spine=(0.4, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.2, 0.0, 0.0), jaw=7.6, eye_p=-0.6, eye_conv=1.2, lid=(-8.5, 2.0), arm_l=a_sp[0], arm_r=a_sp[1], hand_l="pillow_grip", hand_r="pillow_grip", leg_tense=0.6)
     p_p7  = dict(spine=(-2.0, 0.0, 0.0), neck=(1.4, 0.0, 0.0), head=(2.6, 0.8, -1.0), jaw=0.6, eye_p=1.8, eye_conv=1.6, lid=(-1.5, 0.8), arm_l=a_p7[0], arm_r=a_p7[1], hand_l="pillow_brace", hand_r="pillow_brace", leg_tense=0.8)
     p_b5  = {**p_p7, "neck": (1.0, 0.0, 1.5), "head": (1.8, 0.2, 7.0), "eye_yaw": -3.0}  # +7deg toward +X camera -> both eyes + catchlights!
@@ -216,8 +212,8 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
 
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
         # Beat 1A (f1..78): Peaceful sleep -> startle snap f77..79
-        (1, f_slp, {**p_slp, "breath": -0.55}), (26, f_slp, {**p_slp, "breath": 0.75, "head": (3.8, 8.2, -4.2)}),
-        (52, f_slp, {**p_slp, "breath": -0.50, "head": (4.2, 8.7, -4.6)}), (72, f_slp, {**p_slp, "breath": 0.40}),
+        (1, f_slp, {**p_slp, "breath": -0.55}), (26, f_slp, {**p_slp, "breath": 0.75, "head": (3.2, 9.2, -4.8)}),
+        (52, f_slp, {**p_slp, "breath": -0.50, "head": (3.7, 9.7, -5.2)}), (72, f_slp, {**p_slp, "breath": 0.40}),
         (77, f_pan, {**p_sp, "spine": (-4.0, 0.0, 0.0), "head": (-3.0, 1.5, -1.2), "jaw": 5.5, "arm_l": a_snatch[0], "arm_r": a_snatch[1]}),
         # Beat 1B (f79..204): Snug SinglePillow pinch (x=0.251, poff=0.052), nervous breathing & f132 blink
         (82, f_pan, {**p_sp, "spine": (-1.8, 0.0, 0.0), "head": (-2.4, -0.8, 1.0), "jaw": 6.6, "breath": 1.05, "arm_l": a_snatch[0], "arm_r": a_snatch[1]}),
@@ -285,23 +281,23 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         (1208, f_clk, {**p_str, "spine": (-2.6, 0.0, -1.5), "head": (2.2, -0.4, -3.5), "jaw": 0.0, "eye_yaw": -10.0, "eye_p": 4.5, "lid": (-3.0, 0.0)}),
         (1234, f_clk, {**p_clk, "breath": -0.45, "arm_l": a_p7[0], "arm_r": a_p7[1], "hand_l": "relaxed", "hand_r": "relaxed"}),
         (1262, f_clk, {**p_clk, "head": (5.4, -1.4, -14.2), "breath": 0.45, "arm_l": _duv_arm(1296)[0], "arm_r": _duv_arm(1296)[1]}),
-        # Beat 6C (f1285..1440): Relaxed shoulders, cuffs +3cm above duvet hem, locked f1350 pull & serene brow-lifted sleep!
+        # Beat 6C (f1285..1440): Dropped relaxed shoulders/elbows, forearms & hands resting on duvet, head nestled on pillow & peaceful sleep smirk!
         (1288, f_clk, {**p_clk, "head": (5.0, -1.2, -13.0), "eye_yaw": -12.5, "eye_p": 6.0, "breath": -0.35, "arm_l": _duv_arm(1296)[0], "arm_r": _duv_arm(1296)[1]}),
-        *_blink_triplet(1306, f_clk, {**p_clk, "spine": (-3.4, 0.0, -1.8), "neck": (0.6, 0.0, -3.2), "head": (2.2, 0.4, -5.0), "eye_yaw": -3.0, "eye_p": 1.0, "breath": -0.45, "arm_l": _duv_arm(1306)[0], "arm_r": _duv_arm(1306)[1]}, 13.5, 0.96),
-        (1316, f_sm, dict(spine=(-4.2, 0.0, 0.0), breath=0.55, neck=(-0.2, 0.6, 0.0), head=(1.2, 2.2, -0.8), jaw=0.0, eye_yaw=0.0, eye_p=0.2, eye_conv=1.0, lid=(-2.0, 0.0), arm_l=_duv_arm(1316)[0], arm_r=_duv_arm(1316)[1], hand_l="duvet_pull", hand_r="duvet_pull")),
-        (1326, f_sm, dict(spine=(-5.2, 0.0, 0.0), breath=-0.65, neck=(-0.6, 1.0, 0.0), head=(1.8, 3.6, -1.6), jaw=0.0, eye_yaw=0.0, eye_p=0.8, eye_conv=1.0, lid=(-0.8, 0.0), arm_l=_duv_arm(1326)[0], arm_r=_duv_arm(1326)[1], hand_l="duvet_pull", hand_r="duvet_pull")),
-        (1336, {**f_slp_e, "FACS_Blink_Both": 0.50, "FACS_BrowUp_Inner": 0.12, "FACS_BrowUp_Outer": 0.08, "FACS_Smile_Big": 0.18}, dict(spine=(-6.8, 0.0, 0.0), breath=0.35, neck=(-1.1, 1.6, 0.0), head=(2.8, 6.0, -3.0), jaw=0.0, eye_p=1.5, lid=(7.0, 0.0), arm_l=_duv_arm(1336)[0], arm_r=_duv_arm(1336)[1], hand_l="duvet_tuck", hand_r="duvet_tuck")),
-        (1350, f_slp_e, {**p_slp, "spine": (-8.4, 0.0, 0.0), "breath": -0.45, "arm_l": _duv_arm(1350)[0], "arm_r": _duv_arm(1350)[1], "hand_l": "duvet_tuck", "hand_r": "duvet_tuck"}),
-        (1362, f_slp_e, {**p_slp, "breath": 0.50, "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_tuck", "hand_r": "duvet_tuck"}),
-        (1392, f_slp_e, {**p_slp, "breath": -0.55, "head": (3.8, 8.3, -4.3), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_tuck", "hand_r": "duvet_tuck"}),
-        (1418, f_slp_e, {**p_slp, "breath": 0.65, "head": (4.2, 8.7, -4.6), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_tuck", "hand_r": "duvet_tuck"}),
-        (tf,   f_slp_e, {**p_slp, "breath": -0.40, "head": (4.0, 8.5, -4.5), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_tuck", "hand_r": "duvet_tuck"}),
+        *_blink_triplet(1306, f_clk, {**p_clk, "spine": (-3.8, 0.0, -1.8), "neck": (0.4, 0.0, -3.2), "head": (2.2, 0.4, -5.0), "eye_yaw": -3.0, "eye_p": 1.0, "breath": -0.45, "arm_l": _duv_arm(1306)[0], "arm_r": _duv_arm(1306)[1]}, 13.5, 0.96),
+        (1316, f_sm, dict(spine=(-5.0, 0.0, 0.0), breath=0.55, neck=(-0.4, 0.6, 0.0), head=(1.4, 2.8, -1.0), jaw=0.0, eye_yaw=0.0, eye_p=0.2, eye_conv=1.0, lid=(-1.6, 0.0), arm_l=_duv_arm(1316)[0], arm_r=_duv_arm(1316)[1], hand_l="duvet_pull", hand_r="duvet_pull")),
+        (1326, f_sm, dict(spine=(-6.8, 0.0, 0.0), breath=-0.65, neck=(-1.0, 1.0, 0.0), head=(2.0, 4.8, -2.0), jaw=0.0, eye_yaw=0.0, eye_p=0.8, eye_conv=1.0, lid=(0.4, 0.0), arm_l=_duv_arm(1326)[0], arm_r=_duv_arm(1326)[1], hand_l="duvet_sleep", hand_r="duvet_sleep")),
+        (1336, {**f_slp_e, "FACS_Blink_Both": 0.55, "FACS_Smile_Big": 0.24, "FACS_Smirk_Cheeky": 0.36}, dict(spine=(-8.6, 0.0, 0.0), breath=0.35, neck=(-1.5, 1.3, 0.0), head=(2.8, 7.2, -3.6), jaw=0.0, eye_p=1.5, lid=(3.5, 0.0), arm_l=_duv_arm(1336)[0], arm_r=_duv_arm(1336)[1], hand_l="duvet_sleep", hand_r="duvet_sleep")),
+        (1350, f_slp_e, {**p_slp, "breath": -0.45, "arm_l": _duv_arm(1350)[0], "arm_r": _duv_arm(1350)[1], "hand_l": "duvet_sleep", "hand_r": "duvet_sleep"}),
+        (1362, f_slp_e, {**p_slp, "breath": 0.50, "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_sleep", "hand_r": "duvet_sleep"}),
+        (1392, f_slp_e, {**p_slp, "breath": -0.55, "head": (3.3, 9.2, -4.8), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_sleep", "hand_r": "duvet_sleep"}),
+        (1418, f_slp_e, {**p_slp, "breath": 0.65, "head": (3.7, 9.7, -5.2), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_sleep", "hand_r": "duvet_sleep"}),
+        (tf,   f_slp_e, {**p_slp, "breath": -0.40, "head": (3.5, 9.5, -5.0), "arm_l": a_duv_slp[0], "arm_r": a_duv_slp[1], "hand_l": "duvet_sleep", "hand_r": "duvet_sleep"}),
     ]
     return sorted(beats, key=lambda x: x[0])
 
 
 def build_hero_character(scene: Any, col: Any, C: Any, eye_ll_col: Any = None) -> dict[str, Any]:
-    """Load pre-baked Goyal Hero Master in bed, link eye catchlight collection, patch QA5 shaders & bake 11-beat acting."""
+    """Load pre-baked Goyal Hero Master in bed, link eye/hair light collections, patch shaders & bake 11-beat acting."""
     _configure_cycles_curves(scene)
     total_f, rig_pos = int(getattr(C, "TOTAL_FRAMES", 1440)), getattr(C, "CHAR_POS", None)
     if rig_pos is None or float(rig_pos[2]) >= 0.0: rig_pos = _DEFAULT_RIG_POS
@@ -311,7 +307,6 @@ def build_hero_character(scene: Any, col: Any, C: Any, eye_ll_col: Any = None) -
     rig_ik.force_rigify_fk_arms(rig)
     for k in ("boots", "undershirt"):
         if (ob := hero.get(k)) is not None: ob.hide_render = ob.hide_viewport = True
-
     ll_col = bpy.data.collections.get(eye_ll_col) if isinstance(eye_ll_col, str) else eye_ll_col
     eye_ll_linked: list[str] = []
     if ll_col is not None:
@@ -319,6 +314,9 @@ def build_hero_character(scene: Any, col: Any, C: Any, eye_ll_col: Any = None) -
             if ob is not None:
                 if ll_col not in ob.users_collection: ll_col.objects.link(ob)
                 eye_ll_linked.append(ob.name)
+    if (hl_col := bpy.data.collections.get("LL_P12_HairOnly")) is not None:
+        for ob in (hero.get("hair"), hero.get("babyhair"), hero.get("scalp_cap")):
+            if ob is not None and hl_col not in ob.users_collection: hl_col.objects.link(ob)
 
     shader_info = hero_shaders.apply_all_p12_hero_shaders(hero)
     for ob in [hero.get(k) for k in ("body", "hair", "babyhair", "brows", "lashes", "stubble", "scalp_cap", "eyes", "teeth", "tongue")] + list(hero.get("tear_meniscus") or ()):

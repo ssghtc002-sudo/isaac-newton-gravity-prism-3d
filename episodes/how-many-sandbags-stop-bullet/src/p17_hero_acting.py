@@ -16,8 +16,6 @@ _HERO_EYE_LIFT_Z = 0.130  # QA2 C3: raise eyes 1.345 -> 1.475m so chin (~1.365m)
 _CROUCH_LEG_L, _CROUCH_LEG_R = (-16.0, 0.0, 4.0, 28.0, -12.0), (-16.0, 0.0, -4.0, 28.0, -12.0)
 _BRACE_LEG_L, _BRACE_LEG_R = (-20.0, 0.0, 5.0, 36.0, -16.0), (-20.0, 0.0, -5.0, 36.0, -16.0)
 _NEUTRAL_SPINE, _NEUTRAL_NECK, _NEUTRAL_HEAD = (4.0, 0.0, 0.0), (-1.0, 0.0, 0.0), (-1.5, 0.0, 0.0)
-
-
 def _resolve_master_blend() -> Path:
     for p in (_EP_SRC.parent / "assets" / "goyal_hero_master.blend", _EP_SRC.parents[2] / "assets" / "goyal_hero_master.blend", Path("/opt/newton_repo/episodes/how-many-sandbags-stop-bullet/assets/goyal_hero_master.blend"), Path("/opt/newton_repo/assets/goyal_hero_master.blend")):
         if p.is_file(): return p
@@ -100,12 +98,14 @@ def _solve_arm_ik_world(rig: Any, side: str, tgt_w: tuple[float, float, float], 
 
 
 def _apply_hand_pose(rig: Any, side: str, mode: str, f: int) -> None:
-    """Flat grounded bench-rest / bench-brace / deflated-sack palm poses (offsets MPFB2 rest droop -> flush on Z=0.860m)."""
+    """Flat grounded bench-rest / bench-brace / relaxed deflated-sack palm poses (flush on bench & collapsed sack)."""
     presets = {
         "bench_rest": ((-11.0, -13.5, -15.0, -15.0), (2.4, 0.5, -0.7, -2.2), (-22.0, -20.0, -10.0)),
+        "bench_relax": ((-11.5, -14.0, -15.5, -15.5), (0.8, 0.2, -0.2, -0.8), (-20.0, -11.0, -9.0)),
         "bench_brace": ((-9.0, -11.5, -13.0, -13.0), (3.0, 0.7, -0.9, -2.6), (-20.0, -22.0, -8.0)),
         "recoil_lift": ((4.0, 6.0, 8.0, 10.0), (4.2, 1.1, -1.1, -3.5), (-6.0, -14.0, 4.0)),
         "sack_edge": ((-7.0, -9.0, -10.5, -11.0), (2.2, 0.5, -0.6, -2.0), (-18.0, -18.0, -6.0)),
+        "sack_rest": ((-5.0, -6.0, -7.0, -7.5), (0.7, 0.2, -0.2, -0.7), (-14.0, -10.0, -5.0)),
     }
     if mode not in presets: mc.apply_hand_gesture(rig, side, mode, frame=int(f)); return
     s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
@@ -158,7 +158,7 @@ def _blink(f_pk: int, facs: dict[str, float], kw: dict[str, Any]) -> list[tuple[
 
 
 def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[float, float, float], eyes: Any, tear_m: list[Any], eye_catchlight: Any, eyes_only_col: Any, tf: int) -> tuple[Vector, list[str], Any]:
-    """Link ONLY eyes mesh to LL_P17_EyesOnly & keyframe unoccluded off-axis 10:30 pinpoint catchlight (720..780W in Beat 7A/7B)."""
+    """Link ONLY eyes mesh to LL_P17_EyesOnly & keyframe unoccluded off-axis 10:30 pinpoint catchlight across all hero beats."""
     ll_col = (bpy.data.collections.get(eyes_only_col) or bpy.data.collections.new(eyes_only_col)) if isinstance(eyes_only_col, str) else (eyes_only_col or bpy.data.collections.get("LL_P17_EyesOnly") or bpy.data.collections.new("LL_P17_EyesOnly"))
     for old in list(ll_col.objects):
         if old != eyes: ll_col.objects.unlink(old)
@@ -180,7 +180,7 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
     l_eye.animation_data_clear(); ld.animation_data_clear()
     el, er = rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
     b7a_start, b7b_start = int(C.BEATS["7A_EMPTY_SACK"][0]), int(C.BEATS["7B_BRICK_GLANCE"][0])
-    track_fs = (1, 72, 73, 96, 126, 156, 172, 190, 216, 864, 865, 918, 950, 976, 1006, 1038, 1039, 1082, 1124, 1176, 1177, 1204, 1244, 1260, 1296, 1297, 1320, 1358, 1410, tf)
+    track_fs = (1, 72, 73, 96, 126, 156, 172, 190, 216, 864, 865, 918, 950, 976, 1006, 1038, 1039, 1082, 1124, 1176, 1177, 1204, 1244, 1260, 1296, 1297, 1320, 1360, 1410, tf)
     eye_mid_ref = Vector(tgt_eyes)
     for fr in track_fs:
         if scene is not None: scene.frame_set(int(fr))
@@ -191,10 +191,9 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
         v_cam, cf = (cloc - em).normalized(), (ctgt - cloc).normalized()
         cr = cf.cross(Vector((0.0, 0.0, 1.0))).normalized(); cu = cr.cross(cf).normalized()
         if fr >= b7b_start:
-            # Beat 7B (1297..1440 left-gaze): exact unoccluded 10:30 cornea normal & reflection vector (1100W, 0.075m, d=0.65m)
-            g_avg = (((rig.matrix_world @ el.tail) - (rig.matrix_world @ el.head)).normalized() + ((rig.matrix_world @ er.tail) - (rig.matrix_world @ er.head)).normalized()).normalized() if (el and er) else v_cam
-            n10 = (g_avg + 0.24 * v_cam - 0.04 * cr + 0.30 * cu).normalized()
-            ld.energy, ld.size, d_l = 1100.0, 0.075, 0.65
+            # Beat 7B (1297..1440): true unoccluded upper-left 10:30 cornea specular normal & crisp dual pinpoint catchlight
+            n10 = (v_cam - 0.130 * cr + 0.145 * cu).normalized()
+            ld.energy, ld.size, d_l = 480.0, 0.038, 0.52
         elif fr >= b7a_start:
             n10 = (v_cam - 0.60 * cr - 0.05 * cu).normalized()
             ld.energy, ld.size, d_l = 700.0, 0.055, 0.54
@@ -222,15 +221,16 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
     a_b5_r = _arm((-0.215, 0.832, zb + 0.033), (-0.235, 1.20, 1.08), (1.5, 1.2, 1.0), (0.10, -0.994, 0.03), (0.04, 0.03, -0.999))
     a_b5_rec_l = _arm((0.220, 0.855, zb + 0.052), (0.245, 1.24, 1.10), (5.0, -1.8, -1.4), (-0.10, -0.985, 0.14), (-0.06, 0.14, -0.988))
     a_b5_rec_r = _arm((-0.220, 0.855, zb + 0.052), (-0.245, 1.24, 1.10), (5.0, 1.8, 1.4), (0.10, -0.985, 0.14), (0.06, 0.14, -0.988))
-    # Beat 7A/7B: Left hand grounded flat on bench; right hand glides smoothly forward onto deflated empty burlap sack!
+    # Beat 7A/7B: Left elbow tucked inside |NDC X|<=0.85; right hand lifted naturally on TOP of plush collapsed sack!
     a_7l_bench = _arm((0.238, 0.832, zb + 0.032), (0.250, 1.15, 1.07), (-3.0, -1.2, -1.0), _fl_flat, _pl_flat)
-    a_7l_slump = _arm((0.242, 0.828, zb + 0.032), (0.258, 1.16, 1.05), (-5.5, -1.5, -1.2), _fl_flat, _pl_flat)
+    a_7l_slump = _arm((0.155, 0.805, zb + 0.036), (0.184, 1.15, 1.05), (-4.0, -0.8, -0.7), (-0.22, -0.975, 0.03), (-0.04, 0.03, -0.999))
     a_7r_bench = _arm((-0.235, 0.830, zb + 0.032), (-0.250, 1.15, 1.07), (-3.0, 1.2, 1.0), (0.08, -0.996, 0.03), (0.04, 0.03, -0.999))
-    a_7r_mid = _arm((-0.205, 0.770, zb + 0.058), (-0.245, 1.11, 1.04), (-5.0, 1.6, 1.4), (0.14, -0.986, -0.04), (0.06, 0.04, -0.997))
-    a_7r_sack = _arm((-0.178, 0.722, zb + 0.078), (-0.235, 1.08, 1.03), (-6.0, 1.8, 1.6), (0.18, -0.982, -0.04), (0.08, 0.04, -0.996))
-    a_7r_settle = _arm((-0.170, 0.710, zb + 0.080), (-0.230, 1.07, 1.02), (-6.8, 2.0, 1.8), (0.20, -0.979, -0.03), (0.08, 0.03, -0.996))
+    a_7r_mid = _arm((-0.205, 0.770, zb + 0.094), (-0.240, 1.11, 1.05), (-4.5, 1.5, 1.3), (0.14, -0.986, 0.05), (0.06, -0.05, -0.996))
+    a_7r_sack = _arm((-0.155, 0.685, zb + 0.104), (-0.226, 1.07, 1.03), (-5.2, 1.6, 1.4), (0.16, -0.984, 0.07), (0.06, -0.07, -0.995))
+    a_7r_settle = _arm((-0.146, 0.674, zb + 0.088), (-0.208, 1.05, 0.99), (2.2, -9.5, 4.5), (0.17, -0.982, 0.08), (0.06, -0.08, -0.994))
+    a_7b_l = _arm((0.155, 0.805, zb + 0.036), (0.176, 1.14, 1.00), (2.2, 9.5, -3.8), (-0.22, -0.975, 0.03), (-0.04, 0.03, -0.999))
 
-    # V22 FACS: CheekSquint=0 ALWAYS, EyeWide>=0.22 on visible beats, jaw<=10 deg!
+    # V22 FACS: CheekSquint=0 ALWAYS, EyeWide>=0.18 on visible beats, jaw<=10 deg!
     f_alert = {"FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_BrowFurrow": 0.26, "FACS_LipPress": 0.20, "FACS_NeckTension": 0.22}
     f_startle = {"FACS_EyeWide_L": 0.64, "FACS_EyeWide_R": 0.64, "FACS_BrowUp_Inner": 0.76, "FACS_BrowUp_Outer": 0.58, "FACS_JawOpen_Gasp": 0.42, "FACS_NostrilFlare": 0.36, "FACS_NeckTension": 0.50}
     f_brace = {"FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_BrowFurrow": 0.44, "FACS_LipPress": 0.36, "FACS_NeckTension": 0.40}
@@ -241,12 +241,12 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
     f_drain = {"FACS_EyeWide_L": 0.62, "FACS_EyeWide_R": 0.62, "FACS_BrowUp_Inner": 0.78, "FACS_BrowUp_Outer": 0.54, "FACS_LipCornerDown": 0.48, "FACS_JawOpen_Gasp": 0.36, "FACS_NeckTension": 0.44}
     f_shock_dp = {"FACS_EyeWide_L": 0.44, "FACS_EyeWide_R": 0.44, "FACS_BrowUp_Inner": 0.68, "FACS_LipCornerDown": 0.82, "FACS_LipPress": 0.16, "FACS_JawOpen_Gasp": 0.16}
     f_deadpan = {"FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.56, "FACS_BrowFurrow": 0.24, "FACS_LipCornerDown": 0.90, "FACS_LipPress": 0.38}
+    f_glance = {"FACS_Smile_Big": 0.36, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowFurrow": 0.0, "FACS_LipCornerDown": 0.0, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Outer": 0.20, "FACS_BrowUp_Inner": 0.10}
 
     p0 = dict(spine=_NEUTRAL_SPINE, neck=_NEUTRAL_NECK, head=_NEUTRAL_HEAD, jaw=0.0, eye_p=1.5, eye_yaw=0.5, lid=(-1.5, 0.0), arm_l=a_rest[0], arm_r=a_rest[1], hand_l="bench_rest", hand_r="bench_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R)
     p_b5 = dict(spine=(3.0, 0.0, 0.5), neck=_NEUTRAL_NECK, head=(-0.8, 0.2, 0.8), jaw=1.2, eye_p=3.5, eye_yaw=0.5, lid=(-1.6, 0.0), arm_l=a_b5_l, arm_r=a_b5_r, hand_l="bench_brace", hand_r="bench_brace", leg_l=_BRACE_LEG_L, leg_r=_BRACE_LEG_R, root_off=(0.0, 0.004, 0.0))
     p_dp = dict(spine=(5.2, 0.0, 0.5), neck=(-0.5, 0.0, 0.4), head=(10.2, 0.4, 1.2), jaw=1.4, eye_p=9.2, eye_yaw=0.0, lid=(-1.6, 0.0), arm_l=a_7l_bench, arm_r=a_7r_bench, hand_l="bench_rest", hand_r="bench_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R)
-    # Beat 7B soft side-eye: head turned ~18deg toward -X brick pier & eyes ~12deg (natural balanced iris, zero white eye-roll!)
-    p_side = dict(spine=(5.8, -1.0, -2.0), neck=(-0.6, 0.0, -3.0), head=(5.6, -1.8, -13.2), jaw=0.0, eye_p=5.0, eye_yaw=-11.8, lid=(-1.4, 0.0), arm_l=a_7l_slump, arm_r=a_7r_sack, hand_l="bench_rest", hand_r="sack_edge", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R, root_off=(0.0, -0.022, -0.018))
+    p_side = dict(spine=(3.8, -0.4, -4.0), neck=(-1.6, 0.0, -6.6), head=(-7.2, -1.0, -17.2), jaw=0.0, eye_p=-5.0, eye_yaw=0.0, eye_conv=0.5, lid=(-1.6, 0.0), arm_l=a_7b_l, arm_r=a_7r_settle, hand_l="bench_relax", hand_r="sack_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R, root_off=(0.0, -0.018, -0.014))
 
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
         (1, f_alert, {**p0, "breath": -0.40}),
@@ -280,13 +280,13 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (1204, f_shock_dp, {**p_dp, "spine": (5.4, 0.0, 0.8), "head": (10.6, 0.6, 1.5), "eye_p": 9.4, "jaw": 1.6, "lid": (-2.0, 0.0), "root_off": (0.0, -0.008, -0.005), "breath": 0.45}),
         *_blink(1240, f_deadpan, {**p_dp, "spine": (7.2, -0.4, -0.4), "head": (11.6, -0.3, -0.8), "eye_p": 9.6, "eye_yaw": -1.2, "jaw": 0.0, "arm_l": a_7l_slump, "arm_r": a_7r_mid, "hand_r": "sack_edge", "root_off": (0.0, -0.017, -0.012), "breath": -0.45}),
         (1260, f_deadpan, {**p_dp, "spine": (8.4, -0.7, -1.2), "neck": (-0.6, 0.0, -1.2), "head": (12.2, -0.8, -2.6), "eye_p": 9.2, "eye_yaw": -2.8, "jaw": 0.0, "arm_l": a_7l_slump, "arm_r": a_7r_mid, "hand_r": "sack_edge", "root_off": (0.0, -0.022, -0.016), "breath": 0.40}),
-        (1288, f_deadpan, {**p_dp, "spine": (7.4, -0.8, -1.8), "neck": (-0.6, 0.0, -2.0), "head": (10.0, -1.2, -5.8), "eye_p": 7.8, "eye_yaw": -6.2, "jaw": 0.0, "arm_l": a_7l_slump, "arm_r": a_7r_sack, "hand_r": "sack_edge", "root_off": (0.0, -0.022, -0.017), "breath": -0.35}),
-        # Beat 7B (1297..1440): Continuous slow comedic turn + balanced side-eye toward -X brick pier (ZERO statue freeze!)
-        (1297, f_deadpan, {**p_side, "spine": (6.8, -0.8, -1.8), "neck": (-0.6, 0.0, -2.2), "head": (8.6, -1.2, -8.2), "eye_p": 6.8, "eye_yaw": -8.4, "breath": -0.30}),
-        (1320, f_deadpan, {**p_side, "breath": 0.45}),
-        *_blink(1358, f_deadpan, {**p_side, "spine": (6.8, -1.2, -2.4), "neck": (-0.6, 0.0, -3.2), "head": (6.6, -2.4, -15.4), "eye_p": 5.2, "eye_yaw": -12.4, "arm_r": a_7r_settle, "root_off": (0.0, -0.026, -0.022), "breath": -0.50}),
-        (1410, f_deadpan, {**p_side, "spine": (6.2, -1.4, -2.8), "neck": (-0.6, 0.0, -3.6), "head": (7.6, -3.4, -17.8), "eye_p": 5.4, "eye_yaw": -13.0, "arm_r": a_7r_settle, "root_off": (0.0, -0.024, -0.024), "breath": 0.55}),
-        (tf, f_deadpan, {**p_side, "spine": (5.8, -1.2, -2.6), "neck": (-0.6, 0.0, -3.4), "head": (6.8, -2.8, -17.0), "eye_p": 5.2, "eye_yaw": -12.6, "arm_r": a_7r_settle, "root_off": (0.0, -0.020, -0.021), "breath": -0.35}),
+        (1288, f_deadpan, {**p_dp, "spine": (7.4, -0.8, -1.8), "neck": (-0.6, 0.0, -2.0), "head": (10.0, -1.2, -4.5), "eye_p": 7.8, "eye_yaw": -4.0, "jaw": 0.0, "arm_l": a_7l_slump, "arm_r": a_7r_sack, "hand_r": "sack_rest", "root_off": (0.0, -0.020, -0.015), "breath": -0.35}),
+        # Beat 7B (1297..1440): Direct eye contact (eye_yaw=0.0!), relaxed shoulders, warm smirk, flat right hand on burlap
+        (1297, f_glance, {**p_side, "spine": (4.0, -0.4, -3.8), "neck": (-1.5, 0.0, -6.4), "head": (-6.8, -0.9, -16.8), "eye_p": -4.8, "eye_yaw": 0.0, "breath": -0.30}),
+        *_blink(1328, f_glance, {**p_side, "eye_yaw": 0.0, "breath": 0.45}),
+        (1360, f_glance, {**p_side, "spine": (3.8, -0.4, -4.0), "neck": (-1.6, 0.0, -6.6), "head": (-7.2, -1.0, -17.2), "eye_p": -5.0, "eye_yaw": 0.0, "lid": (-1.6, 0.0), "breath": -0.40}),
+        (1410, f_glance, {**p_side, "spine": (3.7, -0.4, -4.1), "neck": (-1.6, 0.0, -6.6), "head": (-7.0, -1.0, -17.0), "eye_p": -5.0, "eye_yaw": 0.0, "lid": (-1.6, 0.0), "breath": 0.50}),
+        (tf, f_glance, {**p_side, "spine": (3.6, -0.4, -4.0), "neck": (-1.6, 0.0, -6.6), "head": (-7.0, -1.0, -17.0), "eye_p": -5.0, "eye_yaw": 0.0, "lid": (-1.6, 0.0), "breath": -0.30}),
     ]
     return sorted(beats, key=lambda x: x[0])
 

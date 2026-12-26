@@ -254,7 +254,7 @@ def _build_xray_portal(col: Any, lens_root: Any, bar_root: Any, C: Any, lr: floa
     """Anchored brushed-steel bezel (`r=0.0255m`, strictly inside 52mm bar), CNC mount arm bolted to cradle & studio lights."""
     cs, x_bez, x_gl, ns_r, dr_in = (1.0 if float(C.XRAY_CAM_SIDE) >= 0.0 else -1.0), float(C.BAR_HALF_X) + 0.0012, float(C.BAR_HALF_X) + 0.0026, 72, r_in - lr
     m_bz = _mat_brushed_metal("Mat_P19_XRay_SteelBezel", bar_root, (0.14, 0.16, 0.20, 1.0), (0.24, 0.27, 0.32, 1.0), 0.95, 0.24, 0.56, 0.07)
-    m_arm = _mat_brushed_metal("Mat_P19_XRay_MountGunmetal", bar_root, (0.026, 0.030, 0.036, 1.0), (0.040, 0.045, 0.052, 1.0), 0.92, 0.32, 0.48, 0.08)
+    m_arm = _mat_brushed_metal("Mat_P19_XRay_MountGunmetal", bar_root, (0.072, 0.084, 0.104, 1.0), (0.125, 0.142, 0.168, 1.0), 0.94, 0.25, 0.52, 0.07)
     m_dk = _mat_brushed_metal("Mat_P19_XRay_InnerBaffle", bar_root, (0.10, 0.08, 0.05, 1.0), (0.18, 0.14, 0.09, 1.0), 0.90, 0.34, 0.40, 0.05)
     m_rm, nt_r, out_r = _new_mat("Mat_P19_XRay_OpticRim")
     em_r, lw_r, xw_r = nt_r.nodes.new("ShaderNodeEmission"), nt_r.nodes.new("ShaderNodeLayerWeight"), nt_r.nodes.new("ShaderNodeValue")
@@ -303,7 +303,8 @@ def _build_xray_portal(col: Any, lens_root: Any, bar_root: Any, C: Any, lr: floa
     sx_t = float(C.STEEL_REF_POS[0]) + 0.04
     l_bar = [_mk_l("L_P19_XRayGoldBarKey", bar_root, (cs * 0.38, -0.28, 0.24), (cs * 0.036, 0.0, 0.02), (1.0, 0.78, 0.38), 8.8, 0.14, vis, True, 0.45), _mk_l("L_P19_XRayGoldBarLow", bar_root, (cs * 0.38, -0.18, -0.18), (cs * 0.036, 0.0, -0.06), (1.0, 0.76, 0.40), 3.8, 0.12, vis, True, 0.42)]
     l_st = [_mk_l("L_P19_XRaySteelKey", bar_root, (cs * 0.18, -0.22, 0.22), (sx_t, 0.0, 0.0), (0.86, 0.92, 1.0), 4.8, 0.12, vis_4b, False, 0.55), _mk_l("L_P19_XRaySteelRim", bar_root, (cs * 0.14, 0.18, -0.16), (sx_t, 0.0, 0.0), (0.78, 0.88, 1.0), 2.6, 0.10, vis_4b, False, 0.55)]
-    return {"steel_bezel": bz_o, "inner_baffle": baf_o, "optic_rim": rm_o, "mount_arm": mnt_o, "optical_glass": gl_o, "micro_key": _mk_l("L_P19_XRayMicroKey", lens_root, (cs * 0.14, -0.10, 0.14), (0.0, 0.0, 0.0), (1.0, 0.90, 0.68), 2.10, 0.042, vis), "bullet_rim": _mk_l("L_P19_XRayBulletRim", lens_root, (cs * 0.12, 0.12, -0.10), (0.0, 0.0, 0.0), (1.0, 0.78, 0.44), 1.15, 0.036, vis), "bar_lights": l_bar, "steel_lights": l_st}
+    l_vise = _mk_l("L_P19_XRayViseRim", bar_root, (cs * 0.34, -0.24, -0.02), (cs * 0.048, 0.0, -0.105), (0.74, 0.88, 1.0), 18.0, 0.16, vis, True, 1.25)
+    return {"steel_bezel": bz_o, "inner_baffle": baf_o, "optic_rim": rm_o, "mount_arm": mnt_o, "optical_glass": gl_o, "micro_key": _mk_l("L_P19_XRayMicroKey", lens_root, (cs * 0.14, -0.10, 0.14), (0.0, 0.0, 0.0), (1.0, 0.90, 0.68), 2.10, 0.042, vis), "bullet_rim": _mk_l("L_P19_XRayBulletRim", lens_root, (cs * 0.12, 0.12, -0.10), (0.0, 0.0, 0.0), (1.0, 0.78, 0.44), 1.15, 0.036, vis), "bar_lights": l_bar, "steel_lights": l_st, "vise_rim": l_vise}
 
 def build_xray_density(col: Any, scene: Any = None, bar_info: Any = None, gun_info: Any = None, C: Any = None) -> dict[str, Any]:
     """Build Beats 4B & 5 (f793..1134) anchored X-ray lens (r=0.0255m), lit 3D steel ref bar & feathered compression waves."""
@@ -336,7 +337,9 @@ def build_xray_density(col: Any, scene: Any = None, bar_info: Any = None, gun_in
     shk_o, portal = _build_shock_waves(col, shock_root, m_shk, vis, tf), _build_xray_portal(col, lens_root, bar_root, C, lr, r_in, ap_frs, ap_keys, xw_keys, vis, vis_4b, tf)
     b_src = gun_info.get("bullet") if isinstance(gun_info, dict) else None
     b_objs = _extract_objs(b_src) if b_src is not None else [o for o in bpy.data.objects if o.type == "MESH" and "chest" not in o.name.lower() and any(k in o.name.lower() for k in ("p19_bullet", "hero_bullet", "slug"))]
+    cradle_o = (bar_info.get("cradle") if isinstance(bar_info, dict) else None) or bpy.data.objects.get("P19_Ballistic_Cradle")
     _link_receivers("LL_P19_XRayInterior", [int_o, glat_o, portal["steel_bezel"], portal["inner_baffle"], *b_objs], [portal["micro_key"]]); _link_receivers("LL_P19_XRayBarExterior", [*gold_objs, portal["steel_bezel"]], portal["bar_lights"]); _link_receivers("LL_P19_XRaySteelRef", [sat_o], portal["steel_lights"])
+    _link_receivers("LL_P19_XRayViseStalk", [cradle_o, portal["mount_arm"]], [portal["vise_rim"]])
     ext_rims = _extract_objs(gun_info.get("bullet_rim_lights")) if isinstance(gun_info, dict) else [o for o in bpy.data.objects if o.type == "LIGHT" and "bulletrim" in o.name.lower().replace("_", "")]
     _link_receivers("LL_P19_BulletOnly", [glat_o, int_o, *b_objs], [portal["bullet_rim"], *ext_rims])
     return {"patched_gold_mats": patched, "bar_root": bar_root, "steel_root": steel_root, "lens_root": lens_root, "shock_root": shock_root, "gold_interior": int_o, "gold_lattice": glat_o, "steel_ref_bar": sbar_o, "steel_ref_plate": sbar_o, "steel_atoms": sat_o, "steel_lattice": sat_o, "shock_waves": shk_o, "apply_gold_cutout": lambda objs: _inject_gold_bar_cutout(_extract_objs(objs), lens_root, ap_keys, xw_keys, hole_r=r_clip), **portal}

@@ -1,8 +1,14 @@
 """p20_contract.py — Pure-Python SSOT for S3-20 `how-many-playing-cards-stop-bullet` (ZERO bpy, <= 350 lines)."""
 from __future__ import annotations
 
-import math
+import math, sys
+from pathlib import Path
 from typing import Any
+
+for _p in (Path(__file__).resolve().parents[3] / "src", Path("/opt/newton_repo/src")):
+    if _p.exists() and str(_p) not in sys.path:
+        sys.path.insert(0, str(_p))
+import studio_bullet_cinema as SBC  # noqa: E402
 
 Vec3 = tuple[float, float, float]
 
@@ -95,90 +101,55 @@ _QA_ACTION_PEAKS = [
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
 SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 840, 1260)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES
 
-def clamp01(x: float) -> float:
-    return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
-
+def clamp01(x: float) -> float: return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
+def _lerp(a: float, b: float, t: float) -> float: return float(a) + (float(b) - float(a)) * float(t)
+def _lv(a: Vec3, b: Vec3, t: float) -> Vec3: return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
 def smoothstep(e0: float, e1: float, x: float) -> float:
-    if e1 == e0:
-        return 1.0 if x >= e1 else 0.0
-    t = clamp01((float(x) - float(e0)) / (float(e1) - float(e0)))
-    return t * t * (3.0 - 2.0 * t)
-
-def _lerp(a: float, b: float, t: float) -> float:
-    return float(a) + (float(b) - float(a)) * float(t)
-
-def _lv(a: Vec3, b: Vec3, t: float) -> Vec3:
-    return (_lerp(a[0], b[0], t), _lerp(a[1], b[1], t), _lerp(a[2], b[2], t))
-
+    if e1 == e0: return 1.0 if x >= e1 else 0.0
+    t = clamp01((float(x) - float(e0)) / (float(e1) - float(e0))); return t * t * (3.0 - 2.0 * t)
 
 def clamp_deck_y(idx: int) -> float:
     """Center Y of clamped deck `idx` (`0..7`), front-to-back."""
-    i = max(0, min(N_CLAMP_DECKS - 1, int(idx)))
-    return Y_STACK_FRONT + (float(i) + 0.5) * DECK_THICK_CLAMP
-
+    return Y_STACK_FRONT + (float(max(0, min(N_CLAMP_DECKS - 1, int(idx)))) + 0.5) * DECK_THICK_CLAMP
 
 def stack_deck_progress(idx: int, f: float) -> float:
     """Decks #1..#8 glide collinearly into the grounded steel clamp cradle (`f476..600`)."""
-    i = max(0, min(N_CLAMP_DECKS - 1, int(idx)))
-    t0 = float(EV["stack_start"]) + float(i) * 12.0
+    t0 = float(EV["stack_start"]) + float(max(0, min(N_CLAMP_DECKS - 1, int(idx)))) * 12.0
     return smoothstep(t0, t0 + 36.0, float(f))
-
 
 def stack_deck_pos_at(idx: int, f: float) -> Vec3:
     """Grounded 8-deck position sliding smoothly from tabletop cradle sides into `X=0.0`."""
     i = max(0, min(N_CLAMP_DECKS - 1, int(idx)))
-    pr = stack_deck_progress(i, f)
-    side = -0.14 if (i % 2 == 0) else 0.14
-    return (side * (1.0 - pr), clamp_deck_y(i), Z_LINE)
-
+    return ((-0.14 if (i % 2 == 0) else 0.14) * (1.0 - stack_deck_progress(i, f)), clamp_deck_y(i), Z_LINE)
 
 def clamp_compression_at(f: float) -> float:
     """Twin C-clamp jaw squeeze `0.0 -> 1.0` (`f600..636`), holding rock solid through Beat 6A."""
     return smoothstep(float(EV["stack_lock"]), float(EV["clamp_lock"]), float(f))
 
-
 def clamp_stack_visible_at(f: float) -> bool:
     """8-deck clamped brick is visible Beat 3..6A and cleared cleanly for Beat 6B/6C pocket-hand reveal."""
-    ff = float(f)
-    return float(BEATS["3_EIGHT_DECK_CLAMP"][0]) <= ff <= float(BEATS["6A_HERO_RELIEF"][1])
-
+    return float(BEATS["3_EIGHT_DECK_CLAMP"][0]) <= float(f) <= float(BEATS["6A_HERO_RELIEF"][1])
 
 def five_decks_visible_at(f: float) -> bool:
     """5-deck Wild West test rack visible Beat 1C & Rewind (`f187..468`)."""
-    ff = float(f)
-    return float(BEATS["1C_FIVE_DECKS_SHRED"][0]) <= ff <= float(BEATS["2_REWIND_TRACK"][1])
-
+    return float(BEATS["1C_FIVE_DECKS_SHRED"][0]) <= float(f) <= float(BEATS["2_REWIND_TRACK"][1])
 
 def bullet_pancake_at(f: float) -> tuple[float, float]:
     """9mm lead-slug mushrooming `(radial_scale, axial_len_scale)`: `(1.0,1.0) -> (1.85,0.58)` across clamped decks."""
-    ff = float(f)
-    f0, f1 = float(EV["stack_entry"]), float(EV["bullet_stop"])
-    if ff <= f0:
-        return (1.0, 1.0)
-    u = clamp01((ff - f0) / (f1 - f0))
-    w = u ** 0.78
-    return (_lerp(1.0, 1.85, w), _lerp(1.0, 0.58, w))
-
+    ff, f0, f1 = float(f), float(EV["stack_entry"]), float(EV["bullet_stop"])
+    if ff <= f0: return (1.0, 1.0)
+    w = clamp01((ff - f0) / (f1 - f0)) ** 0.78; return (_lerp(1.0, 1.85, w), _lerp(1.0, 0.58, w))
 
 def deck8_bulge_at(f: float) -> float:
     """Deck #8 rear card (`7D`/`2S`) smooth outward bulge `0->1` (`f985..1098`), holding after dead stop."""
     ff = float(f)
-    if ff <= 985.0:
-        return 0.0
-    if ff <= float(EV["bullet_stop"]):
-        return smoothstep(985.0, float(EV["bullet_stop"]), ff)
-    return 1.0
-
+    return 0.0 if ff <= 985.0 else (smoothstep(985.0, float(EV["bullet_stop"]), ff) if ff <= float(EV["bullet_stop"]) else 1.0)
 
 def xray_weight_at(f: float) -> float:
     """Circular optical X-ray portal visibility across `xray_start=786..xray_end=960`."""
-    ff = float(f)
-    return clamp01(smoothstep(782.0, 788.0, ff) * (1.0 - smoothstep(958.0, 966.0, ff)))
+    ff = float(f); return clamp01(smoothstep(782.0, 788.0, ff) * (1.0 - smoothstep(958.0, 966.0, ff)))
 
-
-def is_rewind_frame(f: float) -> bool:
-    return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
-
+def is_rewind_frame(f: float) -> bool: return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 def gun_slide_recoil(f: float) -> float:
     """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2` and `shot2_fire=740`."""
@@ -192,8 +163,9 @@ def gun_slide_recoil(f: float) -> float:
 
 _SHOT1_SEGS: tuple[tuple[float, float, float, float], ...] = (
     (2.0, 8.0, Y_MUZZLE, Y_MUZZLE + 0.180),
-    (8.0, 74.0, Y_MUZZLE + 0.180, -0.520),
-    (74.0, 132.0, -0.520, Y_POCKET_DECK),
+    (8.0, 22.0, Y_MUZZLE + 0.180, -0.8352),
+    (22.0, 74.0, -0.8352, 0.550),
+    (74.0, 132.0, 0.550, Y_POCKET_DECK),
     (132.0, 166.0, Y_POCKET_DECK, Y_POCKET_DECK + 0.240),
     (166.0, 258.0, -0.340, FIVE_DECK_YS[0]),
     (258.0, 286.0, FIVE_DECK_YS[0], FIVE_DECK_YS[1]),
@@ -247,60 +219,69 @@ def bullet_visible_at(f: float) -> bool:
     return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= float(BEATS["6A_HERO_RELIEF"][1]))
 
 
-def _lin_cam(
-    u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float,
-    fs0: float, fs1: float, foc: Vec3 | None = None, roll: float = 0.0,
+def bullet_hero_scale_at(f: float) -> float:
+    """S3-01 V38 1.38x macro scale in open-air Bullet-Cam/Rewind; exact 1.00x in X-ray flexing cards & Deck #8 stop."""
+    return SBC.v38_bullet_hero_scale(f, [(2, 74), (393, 468), (740, 784)], hero_scale=1.38)
+
+
+_IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
+    (float(EV["deck1_hit"]), 0.0055),
+    (float(EV["five_deck_1"]), 0.0032), (float(EV["five_deck_3"]), 0.0032), (float(EV["five_deck_5"]), 0.0040),
+    (float(EV["stack_lock"]), 0.0038), (float(EV["clamp_lock"]), 0.0050),
+    (float(EV["bullet_stop"]), 0.0042),
+)
+
+
+def _orb_cam(
+    ff: float, u: float, l0: Vec3, l1: Vec3, t0: Vec3, t1: Vec3, ln0: float, ln1: float,
+    fs0: float, fs1: float, orb: tuple[float, float, float], foc: Vec3 | None = None, roll: float = 0.0,
 ) -> tuple[Vec3, Vec3, float, float, float, float]:
     loc, tgt = _lv(l0, l1, u), _lv(t0, t1, u)
+    loc = SBC.v38_enhance_orbit_dolly(loc, tgt, u, orbit_deg=orb[0], dolly_m=orb[1], arc_z=orb[2])
+    dl, dt = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
+    loc = (loc[0] + dl[0], loc[1] + dl[1], loc[2] + dl[2])
+    tgt = (tgt[0] + dt[0], tgt[1] + dt[1], tgt[2] + dt[2])
     return (loc, tgt, _lerp(ln0, ln1, u), _lerp(fs0, fs1, u), math.dist(loc, tgt if foc is None else foc), roll)
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """11-beat 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """11-beat 9:16 V38 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     by = _bullet_y_at(ff)
 
-    if ff <= 74.0:  # 1A: ZEV/TTI Glock 9mm macro live-fire + GOYAL S MO embossed slide (unclipped muzzle plume)
-        u = (ff - 1.0) / 73.0
-        k = math.exp(-(ff - 2.0) * 0.42) * math.sin((ff - 2.0) * 2.5) if 2.0 <= ff <= 16.0 else 0.0
-        loc = (_lerp(1.16, 1.12, u), _lerp(-1.46, -1.42, u) - 0.004 * k, _lerp(1.14, 1.15, u) + 0.005 * k)
-        tgt = (0.0, _lerp(-1.148, -1.148, u), _lerp(1.115, 1.120, u) + 0.002 * k)
-        return (loc, tgt, _lerp(58.0, 61.0, u), 11.0, math.dist(loc, (0.0, -1.175, 1.135)), 0.0)
-    if ff <= 166.0:  # 1B: Front-3/4 hero chest pocket deck shred & flinch (full elbow & hand margin |NDC X|<=0.84)
-        return _lin_cam((ff - 75.0) / 91.0, (1.10, -0.11, 1.31), (1.06, -0.06, 1.30), (0.03, 1.04, 1.24), (0.04, 1.06, 1.25), 29.5, 30.5, 5.6, 5.6, HERO_EYES_WORLD)
-    if ff <= 392.0:  # 1C: Front-3/4 walnut ballistic rack (5 poker decks shredded in sequence)
-        return _lin_cam((ff - 167.0) / 225.0, (1.30, -0.40, 1.26), (1.24, -0.28, 1.25), (0.0, 0.42, 1.14), (0.0, 0.46, 1.15), 31.0, 33.0, 6.3, 6.3, (0.0, 0.44, Z_LINE))
-    if ff <= 468.0:  # 2: Coaxial front-3/4 rewind keeping 5-deck rack & rightmost deck inside |NDC X|<=0.84
+    if ff <= 74.0:  # 1A: Zero-gap V38 Glock fire (f1..12) -> 10f whip (f12..22) -> Rear-3/4 Hero Bullet-Cam Chase (f22..74)
+        return SBC.v38_shot1_cam_blend(ff, (1.16, -1.46, 1.14), (0.0, -1.148, 1.115), 58.0, 11.0, bullet_pos_at, 74, f_fire=2, f_whip0=12, f_whip1=22, fstop_bc=6.6)
+    if ff <= 166.0:  # 1B: Dynamic orbit-dolly hero pocket deck shred & flinch (full elbow & hand margin |NDC X|<=0.84)
+        return _orb_cam(ff, (ff - 75.0) / 91.0, (1.10, -0.11, 1.31), (1.06, -0.06, 1.30), (0.03, 1.04, 1.24), (0.04, 1.06, 1.25), 29.5, 30.5, 5.6, 5.6, (7.5, 0.14, 0.020), HERO_EYES_WORLD)
+    if ff <= 392.0:  # 1C: Sweeping orbital dolly across 5-deck walnut ballistic rack
+        return _orb_cam(ff, (ff - 167.0) / 225.0, (1.30, -0.40, 1.26), (1.24, -0.28, 1.25), (0.0, 0.42, 1.14), (0.0, 0.46, 1.15), 31.0, 33.0, 6.3, 6.3, (9.0, 0.18, 0.022), (0.0, 0.44, Z_LINE))
+    if ff <= 468.0:  # 2: Banked -4.5deg coaxial front-3/4 rewind keeping 5-deck rack inside |NDC X|<=0.84
         u = (ff - 393.0) / 75.0
         bias = 0.34 * math.sin(math.pi * clamp01((ff - 393.0) / 56.0))
         y_tgt = max(-1.140, min(0.760, by + bias - 0.060 * (u ** 1.6)))
         loc = (_lerp(1.96, 1.18, u ** 1.35), max(-1.58, min(0.10, y_tgt - 0.72)), _lerp(1.28, 1.16, u))
         tgt = (0.0, y_tgt, Z_LINE - 0.015)
-        return (loc, tgt, _lerp(24.5, 42.0, u ** 1.6), 8.0, math.dist(loc, (0.0, by, Z_LINE)), -2.4 * math.sin(math.pi * u))
-    if ff <= 734.0:  # 3: Elevated front-3/4 grounded 8-deck brick slamming & C-clamp tightening
-        return _lin_cam((ff - 469.0) / 265.0, (0.94, -0.44, 1.62), (0.86, -0.32, 1.56), (0.0, 0.62, 1.16), (0.0, 0.64, 1.18), 32.0, 35.0, 8.0, 8.0, (0.0, 0.60, Z_LINE))
-    if ff <= 784.0:  # 4A: Shot 2 -> 3/4 side-profile Bullet-Cam clearing Deck #1 cleanly
-        lock_loc: Vec3 = (0.158, by - 0.184, Z_LINE + 0.042)
-        lock_tgt: Vec3 = (-0.010, by + 0.018, Z_LINE - 0.008)
-        if ff < 756.0:
-            w, wt, u0 = smoothstep(740.0, 756.0, ff), smoothstep(742.0, 750.0, ff), clamp01((ff - 735.0) / 5.0)
-            loc = _lv((_lerp(0.66, 0.64, u0), _lerp(-1.56, -1.54, u0), Z_LINE + 0.02), lock_loc, w)
-            tgt = _lv((0.0, _lerp(-1.18, -1.16, u0), Z_LINE - 0.025), lock_tgt, wt)
-            return (loc, tgt, _lerp(42.0, 50.0, w), _lerp(11.0, 14.0, w), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
-        return (lock_loc, lock_tgt, 50.0, 14.0, math.dist(lock_loc, (0.0, by, Z_LINE)), 0.0)
+        return (loc, tgt, _lerp(24.5, 42.0, u ** 1.6), 8.0, math.dist(loc, (0.0, by, Z_LINE)), SBC.v38_rewind_bank_deg(ff, 393, 468, -4.5))
+    if ff <= 734.0:  # 3: Elevated sweeping orbital dolly on 8-deck brick slam & C-clamp tightening
+        return _orb_cam(ff, (ff - 469.0) / 265.0, (0.94, -0.44, 1.62), (0.86, -0.32, 1.56), (0.0, 0.62, 1.16), (0.0, 0.64, 1.18), 32.0, 35.0, 8.0, 8.0, (9.5, 0.22, 0.024), (0.0, 0.60, Z_LINE))
+    if ff <= 784.0:  # 4A: Shot 2 crisp f742 Glock fire (f735..746) -> 10f whip (f746..756) -> V38 Rear-3/4 Bullet-Cam
+        u0 = clamp01((ff - 735.0) / 5.0)
+        g_loc = (_lerp(0.66, 0.64, u0), _lerp(-1.56, -1.54, u0), Z_LINE + 0.02)
+        g_tgt = (0.0, _lerp(-1.18, -1.16, u0), Z_LINE - 0.025)
+        return SBC.v38_shot2_cam_blend(ff, g_loc, g_tgt, 42.0, 11.0, bullet_pos_at, EV["shot2_fire"], f_whip_delay=6, whip_frames=10)
     if ff <= 966.0:  # 4B: Centered 111..124mm macro optical X-ray (early pull-back clears bezel at f790; f835+ locked)
         u, pb = (ff - 785.0) / 181.0, 1.0 - smoothstep(785.0, 835.0, ff)
         d_x, lens_mm = _lerp(0.680, 0.630, u) + 0.220 * pb, _lerp(116.0, 124.0, u) - 5.5 * pb
         dz = 0.06 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
-    if ff <= 1146.0:  # 5: Tight ~22deg 3/4 macro on Decks #6..#8 friction drag & Deck #8 dead-stop bulge
-        return _lin_cam((ff - 967.0) / 179.0, (0.54, 0.43, 1.21), (0.50, 0.47, 1.20), (0.0, 0.64, Z_LINE), (0.0, 0.645, Z_LINE), 54.0, 58.0, 12.0, 16.0, (0.0, Y_BULLET_STOP, Z_LINE))
-    if ff <= 1222.0:  # 6A: Front-3/4 stunned relief stare behind intact clamped brick
-        return _lin_cam((ff - 1147.0) / 75.0, (0.76, -0.02, 1.42), (0.70, 0.06, 1.40), (0.0, 0.96, 1.26), (0.0, 0.98, 1.27), 32.0, 34.0, 5.6, 5.6, HERO_EYES_WORLD)
-    if ff <= 1332.0:  # 6B: Hero holds up crumpled 2S / 7D offsuit with embedded flattened 9mm slug
-        return _lin_cam((ff - 1223.0) / 109.0, (0.68, 0.02, 1.34), (0.62, 0.08, 1.33), (0.0, 1.02, 1.32), (0.0, 1.00, 1.31), 36.0, 38.0, 6.3, 7.1, CARD_REVEAL_WORLD)
-    # 6C: Deadpan fold — hero drops 2-7 offsuit face-up onto emerald poker felt & pushes away
-    return _lin_cam((ff - 1333.0) / 107.0, (0.94, -0.42, 1.42), (0.88, -0.34, 1.40), (0.0, 0.96, 1.04), (0.0, 0.95, 1.03), 28.0, 30.0, 5.6, 5.6, HERO_EYES_WORLD)
+    if ff <= 1146.0:  # 5: Tight ~22deg orbital macro on Decks #6..#8 friction drag & Deck #8 dead-stop bulge
+        return _orb_cam(ff, (ff - 967.0) / 179.0, (0.54, 0.43, 1.21), (0.50, 0.47, 1.20), (0.0, 0.64, Z_LINE), (0.0, 0.645, Z_LINE), 54.0, 58.0, 12.0, 16.0, (8.0, 0.14, 0.018), (0.0, Y_BULLET_STOP, Z_LINE))
+    if ff <= 1222.0:  # 6A: Tight chest-up hero relief over intact 8-deck clamped brick (crown <= +0.72, lush bokeh)
+        return _orb_cam(ff, (ff - 1147.0) / 75.0, (0.44, -0.32, 1.38), (0.38, -0.24, 1.37), (0.0, 0.94, 1.21), (0.0, 0.96, 1.22), 54.0, 56.0, 3.6, 3.6, (5.0, 0.12, 0.015), HERO_EYES_WORLD)
+    if ff <= 1332.0:  # 6B: Tight chest-up hero holding crumpled 2S / 7D offsuit with embedded flattened 9mm slug
+        return _orb_cam(ff, (ff - 1223.0) / 109.0, (0.44, -0.22, 1.36), (0.38, -0.16, 1.35), (0.0, 0.98, 1.24), (0.0, 0.97, 1.24), 52.0, 54.5, 4.5, 4.8, (5.5, 0.12, 0.015), CARD_REVEAL_WORLD)
+    # 6C: Tight waist-up deadpan fold over emerald poker felt — zero exposed pants/shoes, crown <= +0.76
+    return _orb_cam(ff, (ff - 1333.0) / 107.0, (0.44, -0.64, 1.41), (0.38, -0.58, 1.40), (0.0, 0.94, 1.03), (0.0, 0.95, 1.04), 39.0, 41.0, 3.6, 3.6, (5.5, 0.12, 0.015), HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple
@@ -315,15 +296,18 @@ def focus_distance_at(f: float, cam_loc: Vec3, tgt: Vec3) -> float: return camer
 
 def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     """Primary subject 3D AABB `(min_xyz, max_xyz)` for 8-corner 9:16 framing QA."""
-    ff, by = float(f), _bullet_y_at(f)
-    if ff <= 74.0: return ((-0.015, Y_GUN_REAR, 1.030), (0.015, Y_MUZZLE + 0.015, 1.175))
+    ff, by, sc_b = float(f), _bullet_y_at(f), bullet_hero_scale_at(f)
+    hr, hl = BULLET_RAD * sc_b, 0.5 * BULLET_LEN * sc_b
+    if ff <= 74.0:
+        if ff <= 18.0: return ((-0.015, Y_GUN_REAR, 1.030), (0.015, Y_MUZZLE + 0.015, 1.175))
+        return ((-hr, by - hl, Z_LINE - hr), (hr, by + hl, Z_LINE + hr))
     if ff <= 166.0: return ((-0.120, Y_POCKET_DECK - 0.04, 1.080), (0.120, Y_HERO_TORSO + 0.08, HERO_CROWN_Z))
     if ff <= 392.0: return ((-0.080, FIVE_DECK_YS[0] - 0.02, Z_LINE - 0.07), (0.080, FIVE_DECK_YS[-1] + 0.04, Z_LINE + 0.08))
     if ff <= 468.0: return ((-0.040, by - 0.045, Z_LINE - 0.045), (0.040, by + 0.045, Z_LINE + 0.045))
     if ff <= 734.0: return ((-0.120, Y_STACK_FRONT - 0.03, Z_LINE - 0.09), (0.120, Y_STACK_BACK + 0.03, Z_LINE + 0.11))
     if ff <= 784.0:
-        if ff <= 744.0: return ((-0.015, Y_GUN_REAR, 1.035), (0.015, max(Y_MUZZLE, by), 1.175))
-        return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
+        if ff <= 746.0: return ((-0.015, Y_GUN_REAR, 1.035), (0.015, max(Y_MUZZLE, by), 1.175))
+        return ((-hr, by - hl, Z_LINE - hr), (hr, by + hl, Z_LINE + hr))
     if ff <= 966.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1146.0: return ((-0.045, Y_STACK_FRONT + 0.06, Z_LINE - 0.055), (0.045, Y_STACK_BACK + 0.025, Z_LINE + 0.055))
     if ff <= 1222.0: return ((-0.110, Y_HERO_CHEST, 1.200), (0.110, Y_HERO_TORSO + 0.09, HERO_CROWN_Z))
@@ -336,4 +320,5 @@ if __name__ == "__main__":
     assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
     assert bullet_pos_at(784)[1] < Y_STACK_FRONT and abs(bullet_pos_at(1098)[1] - Y_BULLET_STOP) < 1e-6
     assert bullet_pancake_at(1098)[0] > 1.84 and bullet_pancake_at(1098)[1] < 0.59
+    assert abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(860) - 1.0) < 1e-6
     print(f"[p20_contract PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 8 clamped decks [{Y_STACK_FRONT:.3f}..{Y_STACK_BACK:.3f}] | qa={len(QA_HERO_FRAMES)}")

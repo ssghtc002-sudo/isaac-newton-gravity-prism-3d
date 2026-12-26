@@ -22,5 +22,10 @@
   "verdict": "APPROVED",
   "p0_count": 0,
   "p1_count": 0,
-  "approved_round": "QA7"
+  "approved_round": "QA7",
+  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
+  "v3_qa_round": "V3r9",
+  "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v3_cinema_720p_30fps.mp4",
+  "v3_cinema_size_mb": 14.95,
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
 }

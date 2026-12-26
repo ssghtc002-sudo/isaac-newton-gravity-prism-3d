@@ -12,6 +12,7 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -45,23 +46,8 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
     return fn(*args)
 
 
-def _p21_shake_offset(f: float, ev: dict[str, int], tf: int, cuts: set[int]) -> tuple[float, float, float]:
-    """Damped recoil shake on Shot 1, Single Impact & Shot 2; zero on Bullet-Cam lock, X-Ray, cuts & finale."""
-    fi = int(round(f))
-    if f <= 1.0 or fi >= tf or fi in cuts or (int(ev["bullet_cam_2"]) <= fi <= int(ev["xray_end"]) + 4) or fi >= 1147:
-        return (0.0, 0.0, 0.0)
-    ff, sx, sy, sz = float(f), 0.0, 0.0, 0.0
-    for f0, dur, amp in ((float(ev["shot1_fire"]), 10.0, 0.55), (float(ev["single_nokia_hit"]), 10.0, 0.55), (float(ev["shot2_fire"]), 10.0, 0.50)):
-        if f0 <= ff <= f0 + dur:
-            dt = ff - f0; u = dt / dur; env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
-
-
 def _build_p21_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 6-blade `Camera_P21` across `1..TOTAL_FRAMES` with CONSTANT cut keys & beat-locked shutter."""
+    """Bake 6-blade `Camera_P21` across `1..TOTAL_FRAMES` with roll_deg, dense whip/shake keys & CONSTANT cuts."""
     cam_data = bpy.data.cameras.new("Camera_P21")
     cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
@@ -69,23 +55,24 @@ def _build_p21_camera(scene: Any, col: Any, C: Any) -> Any:
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.42
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
-    b3a, b3b, b4a, b4b, b4c, b5, b6a = (
-        b[k] for k in ("3A_REWIND_TRACK", "3B_FOUR_NOKIA_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_SHELLS_BATT", "4C_XRAY_STEEL_FRAMES", "5_PHONE3_DEAD_STOP", "6A_PHONE4_REVEAL")
+    b1a, b3a, b3b, b4a, b4b, b4c, b5, b6a = (
+        b[k] for k in ("1A_GLOCK_MACRO", "3A_REWIND_TRACK", "3B_FOUR_NOKIA_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_SHELLS_BATT", "4C_XRAY_STEEL_FRAMES", "5_PHONE3_DEAD_STOP", "6A_PHONE4_REVEAL")
     )
     for fr, sh in (
-        (1, 0.42), (b3a[0] - 1, 0.42), (b3a[0], 0.18), (b3a[1], 0.18), (b3b[0], 0.42), (b3b[1], 0.42),
-        (b4a[0], 0.55), (b4a[1], 0.55), (b4b[0], 0.02), (b4c[1], 0.02), (b5[0], 0.30), (b5[1], 0.30), (b6a[0], 0.42), (tf, 0.42),
+        (1, 0.42), (21, 0.42), (22, 0.55), (b1a[1], 0.55), (b1a[1] + 1, 0.42), (b3a[0] - 1, 0.42),
+        (b3a[0], 0.18), (b3a[1], 0.18), (b3b[0], 0.42), (b3b[1], 0.42),
+        (b4a[0], 0.42), (651, 0.42), (652, 0.55), (b4a[1], 0.55),
+        (b4b[0], 0.02), (b4c[1], 0.02), (b5[0], 0.30), (b5[1], 0.30), (b6a[0], 0.42), (tf, 0.42),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
-    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES); cuts_set = set(cuts_tuple)
-    s1, sh1, s2, bs, p4l = int(ev["shot1_fire"]), int(ev["single_nokia_hit"]), int(ev["shot2_fire"]), int(ev["bullet_stop"]), int(ev["phone4_lift"])
-    dense_w = ((1, s1 + 20), (sh1 - 6, sh1 + 26), b3a, b4a, (bs - 14, bs + 14), (p4l - 4, min(tf, p4l + 58)))
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(cam_obj, C.camera_pose_tuple, kfs, hard_cut_pre_frames=cuts_tuple, shake_fn=lambda fr: _p21_shake_offset(fr, ev, tf, cuts_set))
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    sh1, sfh, bs, p4l = int(ev["single_nokia_hit"]), int(ev["steel_frame_hit"]), int(ev["bullet_stop"]), int(ev["phone4_lift"])
+    dense_w = [
+        (1, 82), (sh1 - 4, sh1 + 26), b3a, b4a,
+        (sfh - 2, sfh + 14), (bs - 14, bs + 14), (p4l - 4, min(tf, p4l + 58)),
+    ]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, C.HARD_CUT_PRE_FRAMES, dense_windows=dense_w)
     return cam_obj
 
 
@@ -169,7 +156,8 @@ def build_scene(
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
     """Assemble S3-21 Blender 5.3 AgX Nokia 3310 Ballistics V1 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting
+    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting, p21_v3_lookdev
+    import studio_cinema_lookdev as V3LOOK
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -194,15 +182,23 @@ def build_scene(
     ctx["xray"] = _invoke(p21_xray_nokia, ("build_xray_nokia",), ctx)
     ctx["hero"] = _invoke(p21_hero_acting, ("build_hero_acting",), ctx)
     cam_obj = _build_p21_camera(scene, col, C)
+    ctx["v3_dressing"] = p21_v3_lookdev.add_v3_workshop_dressing(col, ctx["env_root"], C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    if not animatic:
+        ctx["v3_shaders"] = p21_v3_lookdev.upgrade_nokia_and_vise_shaders(ctx["env_root"])
+        ctx["v3_lookdev"] = V3LOOK.apply_v3_cinema_lookdev(
+            scene, preset="industrial_workshop", hero_pos=p21_v3_lookdev.V3_HERO_POS,
+            rim_scale=0.65, acc_scale=0.65, bokeh_points=p21_v3_lookdev.V3_WORKSHOP_BOKEH_POINTS,
+        )
+        ctx["v3_lights"] = p21_v3_lookdev.finalize_v3_cinema_lights(ctx["v3_lookdev"], scene)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     print(f"[Build DONE] S3-21 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng}
+    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3_lookdev": ctx.get("v3_lookdev"), "v3_lights": ctx.get("v3_lights")}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

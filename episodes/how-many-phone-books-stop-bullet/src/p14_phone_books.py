@@ -117,39 +117,43 @@ def _build_materials(env_root: Any) -> dict[str, Any]:
         wv.inputs["Scale"].default_value, wv.inputs["Distortion"].default_value, wv.inputs["Detail"].default_value = sc, dst, det; nt.links.new(tc.outputs["Object"], wv.inputs["Vector"]); _chain_bump(mat, wv.outputs["Fac"], b_str, b_dst); return wv
     def _add_noise(mat: Any, sc: float, det: float) -> Any:
         nt = mat.node_tree; tc, ns = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"); tc.object = env_root; ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = sc, det; nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); return ns
-    pages = _pbr_acg("Mat_P14_PageBlock", ("Paper006", "Paper003"), (0.95, 0.89, 0.68, 1.0), 5.2, 1.12, 0.36, sheen=0.14, min_r=0.78, max_r=0.95, spec=0.28)
-    _mul_color(pages, _add_wave_bump(pages, "Y", 440.0, 0.45, 4.0, 0.48, 0.00055).outputs["Fac"], (0.78, 0.72, 0.54, 1.0)); _mul_color(pages, _add_wave_bump(pages, "Y", 92.0, 0.32, 2.0, 0.26, 0.00085).outputs["Fac"], (0.86, 0.80, 0.64, 1.0))
+    pages = _pbr_acg("Mat_P14_PageBlock", ("Paper006", "Paper003"), (0.96, 0.91, 0.74, 1.0), 5.6, 1.12, 0.28, sheen=0.14, min_r=0.80, max_r=0.95, spec=0.22)
+    _mul_color(pages, _add_wave_bump(pages, "Y", 760.0, 0.35, 3.0, 0.22, 0.00020).outputs["Fac"], (0.88, 0.84, 0.72, 1.0))
     cover_y = _pbr_acg("Mat_P14_CoverYellow", ("Paper006", "Paper003"), (0.96, 0.63, 0.022, 1.0), 4.6, 1.02, 0.24, coat=0.02, sheen=0.08, min_r=0.58, max_r=0.78, spec=0.34)
-    tape = _proc("Mat_P14_DuctTape", (0.52, 0.55, 0.58, 1.0), 0.65, 0.26, (44.0, 44.0, 44.0), 0.14, 0.00032, coat=0.28, sheen=0.05, spec=0.58, r_var=(0.23, 0.29))
-    _add_wave_bump(tape, "X", 460.0, 0.0, 2.0, 0.24, 0.00024); _add_wave_bump(tape, "Z", 460.0, 0.0, 2.0, 0.22, 0.00024); _chain_bump(tape, _add_noise(tape, 55.0, 6.0).outputs["Fac"], 0.18, 0.00035)
-    harness = _proc("Mat_P14_HarnessNylon", (0.025, 0.028, 0.035, 1.0), 0.0, 0.80, (140.0, 140.0, 140.0), 0.08, 0.00025, sheen=0.02, spec=0.20)
-    if (bs_h := next((nd for nd in harness.node_tree.nodes if nd.type == "BSDF_PRINCIPLED"), None)) and "Sheen Tint" in bs_h.inputs: bs_h.inputs["Sheen Tint"].default_value = (0.06, 0.07, 0.09, 1.0)
-    _add_wave_bump(harness, "DIAGONAL", 280.0, 0.0, 2.0, 0.28, 0.00038); _add_wave_bump(harness, "X", 260.0, 0.0, 2.0, 0.16, 0.00025)
-    steel = _proc("Mat_P14_ClampSteel", (0.68, 0.70, 0.74, 1.0), 0.95, 0.20, (280.0, 24.0, 280.0), 0.06, 0.00016, spec=0.64, aniso=0.55, r_var=(0.17, 0.23))
-    steel_dk = _proc("Mat_P14_ClampSteelDark", (0.34, 0.36, 0.40, 1.0), 0.92, 0.27, (140.0, 28.0, 140.0), 0.06, 0.00018, spec=0.56, aniso=0.48, r_var=(0.24, 0.30))
-    scrap_c = _proc("Mat_P14_ScrapCream", (0.94, 0.89, 0.72, 1.0), 0.0, 0.90, (160.0, 160.0, 160.0), 0.28, 0.0006, sheen=0.12, spec=0.16); _mul_color(scrap_c, _add_noise(scrap_c, 135.0, 6.0).outputs["Fac"], (0.76, 0.72, 0.60, 1.0))
-    scrap_y = _proc("Mat_P14_ScrapYellow", (0.95, 0.64, 0.032, 1.0), 0.0, 0.88, (150.0, 150.0, 150.0), 0.26, 0.0005, sheen=0.10, spec=0.18); _mul_color(scrap_y, _add_noise(scrap_y, 120.0, 5.0).outputs["Fac"], (0.82, 0.68, 0.42, 1.0))
+    tape = _proc("Mat_P14_DuctTape", (0.36, 0.385, 0.415, 1.0), 0.34, 0.39, (22.0, 22.0, 22.0), 0.18, 0.0008, coat=0.42, sheen=0.0, spec=0.50, aniso=0.15, r_var=(0.34, 0.44))
+    if (bs_t := next((nd for nd in tape.node_tree.nodes if nd.type == "BSDF_PRINCIPLED"), None)):
+        for k, v in (("Coat Roughness", 0.22), ("Coat IOR", 1.48)):
+            if k in bs_t.inputs: bs_t.inputs[k].default_value = v
+    _add_wave_bump(tape, "X", 85.0, 0.04, 1.5, 0.52, 0.00060); _add_wave_bump(tape, "Z", 85.0, 0.04, 1.5, 0.52, 0.00060); _chain_bump(tape, _add_noise(tape, 22.0, 5.0).outputs["Fac"], 0.18, 0.0008)
+    harness = _proc("Mat_P14_HarnessNylon", (0.024, 0.027, 0.034, 1.0), 0.0, 0.82, (160.0, 160.0, 160.0), 0.12, 0.00028, sheen=0.18, spec=0.12)
+    if (bs_h := next((nd for nd in harness.node_tree.nodes if nd.type == "BSDF_PRINCIPLED"), None)):
+        if "Sheen Tint" in bs_h.inputs: bs_h.inputs["Sheen Tint"].default_value = (0.08, 0.09, 0.11, 1.0)
+        if "Sheen Roughness" in bs_h.inputs: bs_h.inputs["Sheen Roughness"].default_value = 0.78
+    _mul_color(harness, _add_wave_bump(harness, "Y", 300.0, 0.08, 2.0, 0.36, 0.00042).outputs["Fac"], (0.76, 0.78, 0.82, 1.0))
+    _add_wave_bump(harness, "DIAGONAL", 380.0, 0.06, 2.0, 0.26, 0.00032); _add_wave_bump(harness, "X", 260.0, 0.06, 2.0, 0.18, 0.00026)
+    steel = _proc("Mat_P14_ClampSteel", (0.20, 0.22, 0.25, 1.0), 0.80, 0.50, (220.0, 28.0, 220.0), 0.08, 0.00018, spec=0.36, aniso=0.35, r_var=(0.46, 0.56))
+    steel_dk = _proc("Mat_P14_ClampSteelDark", (0.11, 0.12, 0.14, 1.0), 0.75, 0.56, (140.0, 28.0, 140.0), 0.08, 0.00020, spec=0.30, aniso=0.30, r_var=(0.52, 0.62))
+    scrap_c = _proc("Mat_P14_ScrapCream", (0.90, 0.84, 0.66, 1.0), 0.0, 0.95, (160.0, 160.0, 160.0), 0.28, 0.0006, sheen=0.06, spec=0.08); _mul_color(scrap_c, _add_noise(scrap_c, 135.0, 6.0).outputs["Fac"], (0.76, 0.72, 0.60, 1.0))
+    scrap_y = _proc("Mat_P14_ScrapYellow", (0.92, 0.60, 0.028, 1.0), 0.0, 0.94, (150.0, 150.0, 150.0), 0.26, 0.0005, sheen=0.06, spec=0.08); _mul_color(scrap_y, _add_noise(scrap_y, 120.0, 5.0).outputs["Fac"], (0.82, 0.68, 0.42, 1.0))
     walnut = _pbr_acg("Mat_P14_PedestalWalnut", ("Wood051", "Wood089", "Wood096"), (1.0, 0.84, 0.62, 1.0), 3.0, 0.58, 0.68, coat=0.08, min_r=0.35, max_r=0.42, spec=0.45)
     if (wbs := next((nd for nd in walnut.node_tree.nodes if nd.type == "BSDF_PRINCIPLED"), None)) and wbs.inputs["Base Color"].is_linked:
         wnt = walnut.node_tree; wp = wbs.inputs["Base Color"].links[0].from_socket; wnt.links.remove(wbs.inputs["Base Color"].links[0])
         whs = wnt.nodes.new("ShaderNodeHueSaturation"); whs.inputs["Saturation"].default_value, whs.inputs["Value"].default_value = 1.08, 2.6; wnt.links.new(wp, whs.inputs["Color"]); wnt.links.new(whs.outputs["Color"], wbs.inputs["Base Color"])
-    shop_steel = _proc("Mat_P14_PedestalSteel", (0.56, 0.59, 0.63, 1.0), 0.92, 0.22, (240.0, 26.0, 240.0), 0.07, 0.00018, spec=0.60, aniso=0.52, r_var=(0.20, 0.24))
+    shop_steel = _proc("Mat_P14_PedestalSteel", (0.26, 0.28, 0.31, 1.0), 0.82, 0.46, (200.0, 26.0, 200.0), 0.07, 0.00018, spec=0.38, aniso=0.36, r_var=(0.42, 0.50))
     return {"cover_y": cover_y, "pages": pages, "tape": tape, "harness": harness, "steel": steel, "steel_dk": steel_dk, "scrap_y": scrap_y, "scrap_c": scrap_c, "walnut": walnut, "shop_steel": shop_steel,
-            "cover_b": _proc("Mat_P14_CoverBlack", (0.015, 0.016, 0.019, 1.0), 0.0, 0.68, (60.0, 60.0, 60.0), 0.05, 0.0002, spec=0.28), "groove": _proc("Mat_P14_PageGroove", (0.52, 0.45, 0.30, 1.0), 0.0, 0.94, (110.0, 110.0, 110.0), 0.16, 0.0004, spec=0.22),
-            "buckle": _proc("Mat_P14_BuckleMatte", (0.022, 0.024, 0.030, 1.0), 0.35, 0.42, (90.0, 90.0, 90.0), 0.06, 0.00025, spec=0.36), "timber": _pbr_acg("Mat_P14_CradleTimber", ("Wood096", "Wood089", "Wood051"), (0.78, 0.62, 0.44, 1.0), 1.4, 0.96, 0.46, min_r=0.44, max_r=0.68),
+            "cover_b": _proc("Mat_P14_CoverBlack", (0.015, 0.016, 0.019, 1.0), 0.0, 0.68, (60.0, 60.0, 60.0), 0.05, 0.0002, spec=0.28), "groove": _proc("Mat_P14_PageGroove", (0.26, 0.21, 0.12, 1.0), 0.0, 0.96, (140.0, 140.0, 140.0), 0.14, 0.0003, spec=0.14),
+            "buckle": _proc("Mat_P14_BuckleMatte", (0.022, 0.024, 0.030, 1.0), 0.35, 0.42, (90.0, 90.0, 90.0), 0.06, 0.00025, spec=0.36), "timber": _pbr_acg("Mat_P14_CradleTimber", ("Wood051", "Wood089", "Wood096"), (0.58, 0.44, 0.30, 1.0), 1.4, 1.15, 0.56, min_r=0.76, max_r=0.90),
             "ink_y": _proc("Mat_P14_InkYellow", (1.00, 0.74, 0.035, 1.0), 0.0, 0.44, b_str=0.01, spec=0.34), "ink_w": _proc("Mat_P14_InkWhite", (0.96, 0.94, 0.88, 1.0), 0.0, 0.50, b_str=0.02, spec=0.30), "char": _proc("Mat_P14_CharredPaper", (0.012, 0.009, 0.007, 1.0), 0.0, 0.96, (160.0, 160.0, 160.0), 0.48, 0.0012, spec=0.14)}
 def _load_bold_font() -> Any:
     p = next((fp for fp in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf") if os.path.isfile(fp)), "")
     return bpy.data.fonts.load(p, check_existing=True) if p else None
 def _build_phone_book_template(col: Any, C: Any, mats: dict[str, Any]) -> Any:
     hx, hz, thk = float(C.BOOK_HALF_X), float(C.BOOK_HALF_Z), float(C.BOOK_THICK)
-    w, h, cov_t, root, bm = 2.0 * hx, 2.0 * hz, 0.0020, _mk_empty("P14_Book_Template", col), bmesh.new()
-    pg_span, n_sig = thk - 2.0 * cov_t, 5; sig_t = pg_span / float(n_sig)
-    for k in range(n_sig):
-        yc, jit = -0.5 * pg_span + (k + 0.5) * sig_t, (0.00025 if (k % 2 == 0) else -0.00018)
-        _add_box(bm, (w - 0.005 + jit, sig_t - 0.00025, h - 0.006 + jit), (0.0015, yc, 0.0), 0.0002, 1, 2)
-        if k < n_sig - 1: _add_box(bm, (w - 0.0065, 0.00028, h - 0.0075), (0.0015, yc + 0.5 * sig_t, 0.0), 0.0, 1, 3)
-    for sz, ctr, bw, sg, mi in (((w, cov_t, h), (0.0, -0.5 * thk + 0.5 * cov_t, 0.0), 0.0005, 2, 0), ((w, cov_t, h), (0.0, 0.5 * thk - 0.5 * cov_t, 0.0), 0.0005, 2, 0), ((0.0046, thk + 0.0003, h), (-hx + 0.0018, 0.0, 0.0), 0.0010, 3, 1), ((0.0048, thk + 0.0004, 0.022), (-hx + 0.0018, 0.0, hz - 0.022), 0.0004, 1, 0), ((0.0048, thk + 0.0004, 0.016), (-hx + 0.0018, 0.0, -hz + 0.018), 0.0004, 1, 0), ((w - 0.012, 0.0007, 0.058), (0.002, -0.5 * thk - 0.00035, hz - 0.073), 0.0002, 1, 1), ((w - 0.012, 0.0007, 0.020), (0.002, -0.5 * thk - 0.00035, -hz + 0.036), 0.0002, 1, 1), ((w - 0.022, 0.0006, 0.040), (0.002, 0.5 * thk + 0.0003, hz - 0.073), 0.0002, 1, 1), ((w - 0.022, 0.0006, 0.016), (0.002, 0.5 * thk + 0.0003, -hz + 0.036), 0.0002, 1, 1)): _add_box(bm, sz, ctr, bw, sg, mi)
+    w, h, cov_t, root, bm = 2.0 * hx, 2.0 * hz, 0.0022, _mk_empty("P14_Book_Template", col), bmesh.new()
+    # Unified finely beveled cream page block + distinct beveled yellow front/back covers & subtle book-division seam (0 wooden slats!)
+    _add_box(bm, (w - 0.0042, thk - 2.0 * cov_t, h - 0.0052), (0.0015, 0.0, 0.0), 0.0004, 2, 2)
+    _add_box(bm, (w - 0.0028, 0.0006, h - 0.0036), (0.0012, 0.5 * thk - 0.0003, 0.0), 0.0, 1, 3)
+    for sz, ctr, bw, sg, mi in (((w, cov_t, h), (0.0, -0.5 * thk + 0.5 * cov_t, 0.0), 0.0007, 2, 0), ((w, cov_t, h), (0.0, 0.5 * thk - 0.5 * cov_t, 0.0), 0.0007, 2, 0), ((0.0046, thk - 0.0004, h), (-hx + 0.0018, 0.0, 0.0), 0.0011, 3, 1), ((0.0048, thk - 0.0003, 0.022), (-hx + 0.0018, 0.0, hz - 0.022), 0.0004, 1, 0), ((0.0048, thk - 0.0003, 0.016), (-hx + 0.0018, 0.0, -hz + 0.018), 0.0004, 1, 0), ((w - 0.012, 0.0007, 0.058), (0.002, -0.5 * thk - 0.00035, hz - 0.073), 0.0002, 1, 1), ((w - 0.012, 0.0007, 0.020), (0.002, -0.5 * thk - 0.00035, -hz + 0.036), 0.0002, 1, 1), ((w - 0.022, 0.0006, 0.040), (0.002, 0.5 * thk + 0.0003, hz - 0.073), 0.0002, 1, 1), ((w - 0.022, 0.0006, 0.016), (0.002, 0.5 * thk + 0.0003, -hz + 0.036), 0.0002, 1, 1)): _add_box(bm, sz, ctr, bw, sg, mi)
     for rz in (hz - 0.106, hz - 0.128, -0.042, -0.068): _add_box(bm, (w - 0.024, 0.0004, 0.0024), (0.002, -0.5 * thk - 0.00022, rz), 0.0001, 1, 1)
     _bm_to_obj(bm, "P14_Book_Body", col, [mats["cover_y"], mats["cover_b"], mats["pages"], mats["groove"], mats["ink_w"]], parent=root)
     yf_t, yf_m, f_bold = -0.5 * thk - 0.0014, -0.5 * thk - 0.00065, _load_bold_font()
@@ -165,17 +169,8 @@ def _clone_book(src: Any, name: str, col: Any, parent: Any, loc: tuple[float, fl
             dup = o.copy(); dup.data = o.data.copy(); dup.animation_data_clear(); dup.name = f"{name}_{o.name}"; col.objects.link(dup); dup.parent = dst; dup.matrix_basis = o.matrix_basis.copy()
     return dst
 def _build_rip_petal(name: str, parent: Any, col: Any, y_loc: float, sign: float, f_start: int, f_peak: int, f_r0: int, f_r1: int, m_cov: Any, m_crm: Any, m_char: Any) -> Any:
-    bm = bmesh.new()
-    for ring, n_p, r0, r1_b, dy_b, mi in ((0, 16, 0.0090, 0.036 if sign > 0 else 0.025, 0.024 if sign > 0 else 0.013, 0), (1, 14, 0.0080, 0.026 if sign > 0 else 0.018, 0.019 if sign > 0 else 0.010, 1), (2, 12, 0.0068, 0.016 if sign > 0 else 0.013, 0.009 if sign > 0 else 0.006, 2)):
-        for k in range(n_p):
-            a0 = 2.0 * math.pi * (k + 0.17 * ring) / n_p; sp = (2.0 * math.pi / n_p) * (0.48 + 0.34 * _h01(k + ring * 13, 5))
-            a1, am = a0 + sp, a0 + sp * (0.30 + 0.40 * _h01(k + ring * 23, 3))
-            r1, dy = r1_b * (0.65 + 0.62 * _h01(k + ring * 17, 9)), sign * dy_b * (0.62 + 0.58 * _h01(k + ring * 7, 11))
-            vs = [bm.verts.new(p) for p in ((r0 * math.cos(a0), 0.0, r0 * math.sin(a0)), (r0 * math.cos(a1), 0.0, r0 * math.sin(a1)), (r1 * math.cos(am), dy, r1 * math.sin(am)))]
-            f = bm.faces.new(vs if sign > 0 else list(reversed(vs))); f.material_index, f.smooth = mi, False
-    _add_cyl(bm, 0.0120, 0.016, (0.0, -sign * 0.0040, 0.0), "Y", 20, 2); o = _bm_to_obj(bm, name, col, [m_cov, m_crm, m_char], parent=parent, loc=(0.0, y_loc, 0.0))
-    for fr, sc in ([(1, 0.001), (max(1, f_start - 1), 0.001), (f_peak, 1.0)] + ([(f_r0, 1.0), (f_r1, 0.001)] if f_r0 > f_peak else [])): o.scale = (sc, sc, sc); o.keyframe_insert("scale", frame=fr)
-    SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); return o
+    import p14_v3_qa_details as V3QA
+    return V3QA.build_ragged_paper_crater(name, parent, col, y_loc, sign, f_start, f_peak, f_r0, f_r1, m_cov, m_crm, m_char, deep_recess=False)
 def _shred_mesh(nm: str, mt: Any, v: int) -> Any:
     bm, ar, lng = bmesh.new(), 1.4 + 1.8 * _h01(v + 3, 7), 0.022 + 0.018 * _h01(v + 5, 11)
     hx_s, hz_s, t0, t1, sk = 0.5 * lng, 0.5 * (lng / ar), 0.72 + 0.42 * _h01(v, 13), 0.72 + 0.42 * _h01(v, 17), 0.18 * (_h01(v, 19) - 0.5)
@@ -265,28 +260,9 @@ def _build_chest_tape_wrap(col: Any, parent: Any, C: Any, y2_f: float, y2_b: flo
     for vi, co in idx_map.items(): sk.data[vi].co = Vector(co)
     for fr, val in ((1, 0.0), (166, 0.0), (f_t2, 1.0), (182, 1.0), (190, 0.65), (193, 0.0), (tf, 0.0)): sk.value = val; sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(obj.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); return obj
-def _build_nylon_harness(col: Any, parent: Any, C: Any, y_mid8: float, m_nyl: Any, m_bkl: Any) -> tuple[Any, Any]:
-    bm, hx, hz, zc, tf = bmesh.new(), float(C.BOOK_HALF_X), float(C.BOOK_HALF_Z), float(C.Z_STACK_CENTER), int(C.TOTAL_FRAMES)
-    yf, yb = float(C.Y_STACK_FRONT) - y_mid8, float(C.Y_STACK_BACK) - y_mid8
-    bk_pts = [(-hx - 0.001, yf - 0.002), (0.0, yf - 0.0025), (hx + 0.001, yf - 0.002), (hx + 0.0025, yf + 0.008), (hx + 0.0025, yb - 0.008), (hx + 0.001, yb + 0.002), (-hx - 0.001, yb + 0.002), (-hx - 0.0025, yb - 0.008), (-hx - 0.0025, yf + 0.008)]
-    for dz in (-0.074, 0.068): _add_ribbon(bm, bk_pts, dz, 0.040, 0.0026, 0, "XY", True, 0.00015)
-    rib_up = [(-0.098, yb + 0.002), (0.0, yb + 0.002), (0.098, yb + 0.002), (0.116, 1.262 - y_mid8), (0.144, 1.318 - y_mid8), (0.160, 1.380 - y_mid8), (0.152, 1.442 - y_mid8), (0.114, 1.496 - y_mid8), (0.0, 1.506 - y_mid8), (-0.114, 1.496 - y_mid8), (-0.152, 1.442 - y_mid8), (-0.160, 1.380 - y_mid8), (-0.144, 1.318 - y_mid8), (-0.116, 1.262 - y_mid8)]
-    rib_hn = [(x, y if y <= yb + 0.005 else (y - 0.032)) for x, y in rib_up]
-    def _inv_rx(y_w: float, dz_w: float, deg: float = 2.5) -> tuple[float, float]:
-        dy, a = y_w - y_mid8, math.radians(deg); c, s = math.cos(a), math.sin(a); return (dy * c - dz_w * s, dy * s + dz_w * c)
-    book_yz = [(yb + 0.002, -hz - 0.0025), (0.0, -hz - 0.003), (yf - 0.0025, -hz - 0.0025), (yf - 0.0035, -0.055), (yf - 0.0035, 0.055), (yf - 0.0025, hz + 0.0025), (0.0, hz + 0.003), (yb + 0.002, hz + 0.0025)]
-    sh_up = [(1.216 - y_mid8, 1.412 - zc), (1.290 - y_mid8, 1.443 - zc), (1.365 - y_mid8, 1.474 - zc), (1.398 - y_mid8, 1.479 - zc), (1.430 - y_mid8, 1.480 - zc), (1.462 - y_mid8, 1.466 - zc), (1.492 - y_mid8, 1.428 - zc), (1.508 - y_mid8, 1.344 - zc), (1.500 - y_mid8, 1.152 - zc)]
-    sh_hn = [_inv_rx(yw, dzw) for yw, dzw in ((1.228, 0.168), (1.268, 0.204), (1.302, 0.218), (1.336, 0.226), (1.370, 0.214), (1.402, 0.185), (1.434, 0.144), (1.462, 0.098), (1.468, -0.088))]
-    morph: list[tuple[Any, tuple[float, float, float]]] = [*_add_ribbon(bm, rib_up, -0.088, 0.034, 0.0024, 0, "XY", True, 0.00015, alt_pts=rib_hn)]
-    for sx in (-0.112, 0.112): morph.extend(_add_ribbon(bm, book_yz + sh_up, sx, 0.030, 0.0026, 0, "YZ", False, alt_pts=book_yz + sh_hn))
-    for sx in (-0.086, 0.086):
-        for dz in (-0.074, 0.068): _add_box(bm, (0.046, 0.010, 0.048), (sx, yf - 0.0055, dz), 0.0016, 2, 1); _add_box(bm, (0.050, 0.006, 0.012), (sx, yf - 0.0065, dz), 0.0009, 1, 1)
-    bm.verts.ensure_lookup_table(); bm.verts.index_update(); idx_map = {v.index: co for v, co in morph}
-    obj = _bm_to_obj(bm, "P14_Stack8_ChestHarness", col, [m_nyl, m_bkl], parent=parent)
-    obj.shape_key_add(name="Basis", from_mix=False); sk = obj.shape_key_add(name="Hunch6B", from_mix=False)
-    for vi, co in idx_map.items(): sk.data[vi].co = Vector(co)
-    for fr in sorted({1, 1272, 1280, *range(1284, 1344, 4), 1344, tf}): sk.value = SA.smoothstep(1280.0, 1336.0, float(fr)); sk.keyframe_insert("value", frame=fr)
-    SA.set_fcurve_interp(obj.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); return obj, sk
+def _build_nylon_harness(col: Any, parent: Any, C: Any, y_mid8: float, m_tape: Any, m_nyl: Any) -> tuple[Any, Any]:
+    import p14_v3_qa_details as V3QA
+    return V3QA.build_curved_harness_and_tape(col, parent, C, y_mid8, m_tape, m_nyl)
 def _build_book8_bulge(b8_parent: Any, col: Any, C: Any, m_cov: Any) -> tuple[Any, Any]:
     n_seg, n_ring, r_max, y_b = 48, 16, 0.056, 0.5 * float(C.BOOK_THICK) + 0.0003
     bm = bmesh.new(); ctr = bm.verts.new((0.0, y_b, 0.0))
@@ -299,6 +275,7 @@ def _build_book8_bulge(b8_parent: Any, col: Any, C: Any, m_cov: Any) -> tuple[An
     for fr in sorted({1, 1018, *range(1020, int(C.EV["bullet_stop"]) + 4, 3), int(C.EV["bullet_stop"]), int(C.TOTAL_FRAMES)}): sk.value = float(C.book8_bulge_at(fr)); sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(bulge_o.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); return bulge_o, sk
 def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, Any]:
+    import p14_v3_qa_details as V3QA
     tf, mats, z_fl, hz, thk, zc = int(C.TOTAL_FRAMES), _build_materials(env_root), float(C.Z_BENCH_TOP) + 0.015, float(C.BOOK_HALF_Z), float(C.BOOK_THICK), float(C.Z_STACK_CENTER)
     tpl, y2_b, y2_f, y_piv2 = _build_phone_book_template(col, C, mats), 1.202, 1.202 - int(C.N_BOOKS_HOOK) * thk, 1.330
     two_root = _mk_empty("P14_TwoBooks_Root", col, loc=(0.0, y_piv2, zc))
@@ -307,14 +284,14 @@ def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, 
     two_tears = [_build_rip_petal("P14_Two_EntryRip", two_books[0], col, -0.5 * thk - 0.0009, -1.0, f_t2 - 3, f_t2, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"]), _build_rip_petal("P14_Two_ExitRip", two_books[1], col, 0.5 * thk + 0.0009, 1.0, f_t2 - 2, f_t2 + 1, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"])]
     for fr, dx, dy, dz, rx, ry, rz in ((1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), (166, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), (f_t2, -0.014, 0.079, -0.015, -8.8, -2.3, -3.9), (182, -0.014, 0.078, -0.016, -9.0, -2.5, -4.2), (190, -0.008, 0.062, -0.015, -5.6, -1.5, -2.6), (tf, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)):
         two_root.location, two_root.rotation_euler = (dx, y_piv2 + dy, zc + dz), Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ"); two_root.keyframe_insert("location", frame=fr); two_root.keyframe_insert("rotation_euler", frame=fr)
-    SA.set_fcurve_interp(two_root, "BEZIER", handle_type="AUTO_CLAMPED"); _vis_tree(two_root, [C.BEATS["1B_CHEST_TWO_BOOKS"]], tf)
+    SA.set_fcurve_interp(two_root, "BEZIER", handle_type="AUTO_CLAMPED"); _vis_tree(two_root, [(1, C.BEATS["1B_CHEST_TWO_BOOKS"][1])], tf)
     two_confetti = _build_shred_burst("P14_TwoConfetti", 56, two_root, col, (0.0, y2_f - y_piv2 - 0.006, 0.0), (0.0, y2_b - y_piv2 + 0.006, 0.0), f_t2, C.BEATS["1B_CHEST_TWO_BOOKS"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl - zc, mode="front_fan", t_lead=0.075, reach=0.38)
     six_root, cam316_p = _mk_empty("P14_SixBooks_Root", col), C.camera_pose_tuple(316)
     six_books = [_clone_book(tpl, f"P14_SixBook_{i + 1}", col, six_root, (0.0, C.Y_SIX_FRONT + (i + 0.5) * thk, zc)) for i in range(int(C.N_BOOKS_SIX))]
     six_cradle = _build_bench_cradle("P14_SixBooks_BenchCradle", col, six_root, C, 0.840, 1.160, mats["timber"], mats["steel"], mats["steel_dk"])
     six_clamps = _build_clamp_bars("P14_SixBooks_Clamps", col, six_root, C, C.Y_SIX_FRONT, C.Y_STACK_BACK, zc, mats["steel"], mats["steel_dk"])
     f_6e, f_6x, f_rw0 = int(C.EV["six_books_entry"]), int(C.EV["six_books_exit"]), int(C.EV["rewind_start"])
-    six_tears = [_build_rip_petal("P14_Six_EntryRip", six_books[0], col, -0.5 * thk - 0.0009, -1.0, f_6e - 2, f_6e + 3, 370, 384, mats["cover_y"], mats["scrap_c"], mats["char"]), _build_rip_petal("P14_Six_ExitRip", six_books[-1], col, 0.5 * thk + 0.0009, 1.0, 308, f_6x, f_rw0, 366, mats["cover_y"], mats["scrap_c"], mats["char"])]
+    six_tears = [_build_rip_petal("P14_Six_EntryRip", six_books[0], col, -0.5 * thk - 0.0009, -1.0, f_6e - 2, f_6e + 3, 406, 424, mats["cover_y"], mats["scrap_c"], mats["char"]), _build_rip_petal("P14_Six_ExitRip", six_books[-1], col, 0.5 * thk + 0.0009, 1.0, 308, f_6x, f_rw0, 366, mats["cover_y"], mats["scrap_c"], mats["char"])]
     _vis_tree(six_root, [(C.BEATS["1C_SIX_BOOKS_RIP"][0], C.BEATS["2_REWIND_TRACK"][1])], tf)
     six_confetti = [*_build_shred_burst("P14_SixConfettiFront", 24, six_root, col, (0.0, C.Y_SIX_FRONT - 0.005, zc + 0.014), (0.0, C.Y_SIX_FRONT + 0.04, zc + 0.02), f_6e, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="front", t_lead=0.045, reach=0.28, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p), *_build_shred_burst("P14_SixConfettiRear", 56, six_root, col, (0.0, C.Y_STACK_BACK + 0.004, zc), (0.0, C.Y_STACK_BACK + 0.004, zc), 311, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="rear_blast", t_lead=0.012, reach=0.34, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p)]
     stack_root, y_mid8, y_mid_b3 = _mk_empty("P14_Stack8_Root", col), 0.5 * (C.Y_STACK_FRONT + C.Y_STACK_BACK), 0.972 - 0.5 * float(C.N_BOOKS) * thk
@@ -329,19 +306,19 @@ def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, 
         SA.animate_world_handoff(bk, lambda fr, idx=i: (0.0, (C.book_stack_y(idx) - y_mid8) - (0.008 * (1.0 - C.stack_book_progress(idx, fr)) if fr <= f_st1 else 0.0) * float(C.N_BOOKS - 1 - idx), 0.0), kfs_slam, interp="BEZIER", total_frames=tf)
         stack_books.append(bk); stack_labels.append(lb)
     _vis_tree(tpl, [], tf)
-    b1_bore = _build_rip_petal("P14_Book1_CharEntry", stack_books[0], col, -0.5 * thk - 0.0009, -1.0, C.EV["stack_entry"], C.EV["stack_entry"] + 4, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"])
     bulge_o, bulge_sk = _build_book8_bulge(stack_books[-1], col, C, mats["cover_y"])
     eight_cradle = _build_bench_cradle("P14_Stack8_BenchCradle", col, stack_root, C, 0.545, 1.000, mats["walnut"], mats["steel"], mats["shop_steel"], straps=True)
     eight_clamps = _build_sculpted_c_clamps("P14_Stack8_Clamps", col, motion_root, C, C.Y_STACK_FRONT - y_mid8, C.Y_STACK_BACK - y_mid8, mats["steel"], mats["steel_dk"])
     for fr, sc_y in ((f_st0, 1.05), (f_lock - 20, 1.03), (f_lock, 1.0), (tf, 1.0)): eight_clamps.scale = (1.0, sc_y, 1.0); eight_clamps.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(eight_clamps, "BEZIER", handle_type="AUTO_CLAMPED")
-    eight_harness, harness_sk = _build_nylon_harness(col, motion_root, C, y_mid8, mats["harness"], mats["buckle"])
+    eight_harness, harness_sk = _build_nylon_harness(col, motion_root, C, y_mid8, mats["tape"], mats["harness"])
     kfs_walk = sorted({1, f_st0, f_st1, f_st1 + 1, f_walk - 1, *range(f_walk, tf + 1, 3), tf})
     def _walk_traj(fr: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         if fr <= f_st1: return ((0.0, y_mid_b3, zc), (0.0, 0.0, 0.0))
         dz, dx = C.hero_heavy_walk_offset(fr); slump, u = SA.smoothstep(float(f_walk), float(C.EV["knees_buckle"]) + 20.0, fr), SA.clamp((fr - float(f_walk)) / 140.0, 0.0, 1.0)
         return ((dx, y_mid8, zc + dz), (math.radians(-2.5 * slump), math.radians(3.2 * math.sin(u * math.pi * 2.0) * slump), math.radians(-2.2 * math.sin(u * math.pi * 1.5) * slump)))
     SA.animate_world_handoff(motion_root, _walk_traj, kfs_walk, interp="BEZIER", total_frames=tf); SA.set_fcurve_interp(motion_root, "CONSTANT", frames=(f_st1,))
-    _vis_tree(stack_root, [(f_st0, f_b4b0 - 1), (f_b51 + 1, tf)], tf, exclude={eight_cradle, eight_clamps, eight_harness, b1_bore, bulge_o})
-    for obj, win in ((eight_cradle, [(f_st0, f_b4b0 - 1)]), (eight_clamps, [(f_st0, f_b4b0 - 1)]), (eight_harness, [(f_b51 + 1, tf)]), (b1_bore, [(f_b51 + 1, tf)]), (bulge_o, [(f_b51 + 1, tf)])): SA.keyframe_visibility(obj, win, total_frames=tf)
+    _vis_tree(stack_root, [(f_st0, f_b4b0 - 1), (f_b51 + 1, tf)], tf, exclude={eight_cradle, eight_clamps, eight_harness, bulge_o})
+    for obj, win in ((eight_cradle, [(f_st0, f_b4b0 - 1)]), (eight_clamps, [(f_st0, f_b4b0 - 1)]), (eight_harness, [(f_b51 + 1, tf)]), (bulge_o, [(f_b51 + 1, tf)])): SA.keyframe_visibility(obj, win, total_frames=tf)
+    _b1_pierced, b1_bore = V3QA.attach_pierced_book1_and_crater(stack_books[0], col, C, mats, tf)
     return {"two_books_root": two_root, "two_books": two_books, "two_tape": two_tape, "two_tears": two_tears, "two_confetti": two_confetti, "six_books_root": six_root, "six_books": six_books, "six_clamp_frame": [six_cradle, six_clamps], "six_tears": six_tears, "six_confetti": six_confetti, "stack_root": stack_root, "stack_motion_root": motion_root, "stack_books": stack_books, "stack_labels": stack_labels, "stack_bench_cradle": eight_cradle, "stack_clamps": eight_clamps, "stack_harness": eight_harness, "stack_harness_sk": harness_sk, "book1_entry_bore": b1_bore, "book8_cutaway": None, "book8_bulge_obj": bulge_o, "book8_bulge_sk": bulge_sk, "materials": mats}

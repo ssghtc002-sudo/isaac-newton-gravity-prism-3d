@@ -184,21 +184,21 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
     a_6b_r = ((1.30, 1.06, 0.96), (1.46, 1.16, 1.12), (2.0, 2.5, 2.5), ((-0.65, -0.55, -0.52), (-0.42, -0.42, -0.80)))
     a_top_br = (((0.52, 0.68, 1.50), (0.76, 0.52, 1.62), (4.0, -3.0, -3.0), ((-0.82, -0.25, -0.51), (-0.48, 0.12, -0.87))),
                 ((0.56, 1.02, 1.50), (0.76, 1.22, 1.62), (4.0, 3.0, 3.0), ((-0.82, 0.25, -0.51), (-0.48, -0.12, -0.87))))
-    a_perch = (((0.485, 0.735, 1.666), (0.49, 1.06, 1.60), (2.5, -2.0, -2.0), ((0.54, -0.84, -0.02), (0.04, -0.02, -0.999))),
-               ((0.260, 0.615, 1.664), (-0.06, 0.84, 1.60), (2.5, 2.0, 2.0), ((0.38, -0.92, -0.01), (-0.04, -0.02, -0.999))))
-    legs_perch = {"leg_mode": "ik", "leg_l": ((0.61, 0.43, 1.115), (0.64, 0.52, 1.56), -18.0, 0.0), "leg_r": ((0.31, 0.32, 1.105), (0.32, 0.42, 1.56), -18.0, 0.0)}
+    a_perch = (((0.412, 0.595, 1.620), (0.68, 0.84, 1.66), (-1.5, -3.0, -2.5), ((0.12, -0.975, -0.20), (-0.04, -0.20, -0.979))),
+               ((0.185, 0.575, 1.630), (-0.12, 0.80, 1.64), (-1.5, 3.0, 2.5), ((0.06, -0.975, -0.22), (0.04, -0.22, -0.975))))
+    legs_perch = {"leg_mode": "ik", "leg_l": ((0.44, 0.37, 0.950), (0.46, 0.06, 1.48), -10.0, 0.0), "leg_r": ((0.20, 0.34, 0.950), (0.20, 0.04, 1.48), -10.0, 0.0)}
 
     f_fear = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.88, "FACS_BrowUp_Outer": 0.48, "FACS_JawOpen_Gasp": 0.68, "FACS_NostrilFlare": 0.52, "FACS_NeckTension": 0.62, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_shock = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.94, "FACS_BrowUp_Outer": 0.68, "FACS_JawOpen_Gasp": 0.72, "FACS_NostrilFlare": 0.60, "FACS_NeckTension": 0.78, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_focus = {"FACS_BrowFurrow": 0.62, "FACS_LipPress": 0.42, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_NeckTension": 0.48, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_stun = {"FACS_EyeWide_L": 0.34, "FACS_EyeWide_R": 0.34, "FACS_BrowUp_Inner": 0.66, "FACS_BrowUp_Outer": 0.42, "FACS_JawOpen_Gasp": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_deadp = {"FACS_Smirk_Cheeky": 0.58, "FACS_Smile_Big": 0.14, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_deadp = {"FACS_Smirk_Cheeky": 0.22, "FACS_Smile_Big": 0.26, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.16, "FACS_BrowUp_Outer": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_climb = {"FACS_BrowFurrow": 0.28, "FACS_LipPress": 0.34, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
 
     p_m1 = dict(spine=(18.0, 0.0, 0.0), neck=(-3.5, 0.0, 0.0), head=(-6.5, 0.0, 5.0), jaw=8.5, eye_p=2.0, eye_yaw=-3.0, lid=(-5.5, 0.4), arm_l=a_m1[0], arm_r=a_m1[1], hand_l="mattress_flat", hand_r="mattress_flat", root_off=(0.0, -0.15, 0.02))
     p_m3 = dict(spine=(6.0, 0.0, 0.0), neck=(-1.0, 0.0, 0.0), head=(-2.0, 0.0, 3.0), jaw=0.0, eye_p=2.5, eye_yaw=-2.5, lid=(-1.8, 0.0), arm_l=a_m3[0], arm_r=a_m3[1], hand_l="mattress_grip", hand_r="mattress_grip")
     p_6b = dict(pelvis_w=(1.32, 0.84, 0.89), yaw=-38.0, leg_mode="ik", leg_l=_rung_leg(-1, "L", (1.30, 0.68)), leg_r=_rung_leg(-1, "R", (1.38, 0.96)), spine=(2.0, 0.0, 0.0), neck=(-2.0, 0.0, 8.0), head=(-6.0, 0.0, 16.0), eye_p=-4.0, eye_yaw=6.0, jaw=0.6, arm_l=a_6b_l, arm_r=a_6b_r, hand_l="soft", hand_r="soft")
-    p_perch = dict(pelvis_w=(0.22, 0.95, 1.468), yaw=30.0, **legs_perch, spine=(5.0, 0.0, 0.0), neck=(-1.5, 0.0, 0.0), head=(3.0, 1.2, -3.5), jaw=2.0, eye_p=1.0, eye_yaw=-2.0, lid=(-1.2, 0.0), arm_l=a_perch[0], arm_r=a_perch[1], hand_l="knee_rest", hand_r="knee_rest")
+    p_perch = dict(pelvis_w=(0.26, 0.74, 1.460), yaw=14.0, **legs_perch, spine=(5.5, -1.5, -2.0), neck=(-1.2, 1.2, -1.5), head=(1.2, 2.0, 4.0), jaw=0.2, eye_p=0.5, eye_yaw=2.5, lid=(-1.6, 0.0), arm_l=a_perch[0], arm_r=a_perch[1], hand_l="mattress_flat", hand_r="mattress_flat")
 
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
         (1, f_fear, {**p_m1, "breath": -0.45}), (79, f_fear, {**p_m1, "breath": -0.60, "head": (-7.0, 0.0, 4.5)}),
@@ -229,10 +229,10 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (1350, f_climb, {"pelvis_w": (1.44, 0.78, 1.13), "yaw": -82.0, "leg_mode": "ik", "leg_l": _rung_leg(0, "L", fyaw=-8.0), "leg_r": _rung_leg(1, "R", fyaw=-8.0), "spine": (15.0, -1.0, 5.0), "neck": (-1.5, 0.0, 10.0), "head": (-3.5, 0.0, 28.0), "eye_p": -2.0, "breath": 0.65, "arm_l": _rung_arm(5, "L"), "arm_r": _rung_arm(4, "R", True), "hand_l": "rung_grip", "hand_r": "rung_grip"}),
         (1366, f_climb, {"pelvis_w": (1.39, 0.78, 1.33), "yaw": -78.0, "leg_mode": "ik", "leg_l": _rung_leg(2, "L", fyaw=-12.0), "leg_r": _rung_leg(1, "R", fyaw=-12.0), "spine": (14.0, 1.0, 4.0), "neck": (-1.5, 0.0, 10.0), "head": (-3.0, 0.0, 26.0), "eye_p": -1.0, "breath": -0.60, "arm_l": _rung_arm(5, "L"), "arm_r": _rung_arm(5, "R", True), "hand_l": "rung_grip", "hand_r": "rung_grip"}),
         (1382, f_climb, {"pelvis_w": (0.86, 0.86, 1.50), "yaw": -28.0, "leg_mode": "ik", "leg_l": ((0.64, 0.62, 1.30), (0.56, 0.44, 1.58), -10.0, 0.0), "leg_r": _rung_leg(3, "R", fyaw=-48.0), "spine": (8.0, 0.0, 3.0), "head": (-1.0, 0.0, 14.0), "eye_p": 1.0, "breath": 0.70, "arm_l": a_top_br[0], "arm_r": a_top_br[1], "hand_l": "quilt_rest", "hand_r": "quilt_rest"}),
-        (1396, f_deadp, {"pelvis_w": (0.36, 0.96, 1.47), "yaw": 18.0, **legs_perch, "spine": (6.0, 0.0, 0.0), "head": (2.5, 0.5, 4.0), "eye_p": 1.2, "breath": -0.45, "arm_l": a_perch[0], "arm_r": a_perch[1], "hand_l": "knee_rest", "hand_r": "knee_rest"}),
-        (1408, f_deadp, {**p_perch, "spine": (4.5, 0.0, 0.0), "breath": -0.75}),
-        *_blink(1422, f_deadp, {**p_perch, "spine": (5.5, 0.0, 0.0), "head": (3.0, 1.0, -3.0), "breath": 0.55}),
-        (C.TOTAL_FRAMES, f_deadp, {**p_perch, "spine": (5.0, 0.0, 0.0), "head": (3.0, 1.2, -3.5), "breath": -0.40}),
+        (1396, f_deadp, {"pelvis_w": (0.38, 0.78, 1.468), "yaw": 8.0, **legs_perch, "spine": (5.5, -1.4, -1.6), "head": (1.6, 1.4, 6.0), "jaw": 0.2, "eye_p": 0.6, "breath": -0.45, "arm_l": a_perch[0], "arm_r": a_perch[1], "hand_l": "mattress_flat", "hand_r": "mattress_flat"}),
+        (1408, f_deadp, {**p_perch, "spine": (5.2, -1.5, -2.0), "breath": -0.65}),
+        *_blink(1422, f_deadp, {**p_perch, "spine": (5.8, -1.6, -2.2), "head": (1.6, 1.8, 3.5), "breath": 0.50}),
+        (C.TOTAL_FRAMES, f_deadp, {**p_perch, "spine": (5.5, -1.5, -2.0), "head": (1.2, 2.2, 4.2), "breath": -0.40}),
     ]
     return sorted(beats, key=lambda x: x[0])
 
@@ -246,7 +246,7 @@ def _set_cut_constant(obj: Any, cut_frame: int) -> None:
 
 
 def _setup_and_track_catchlight(scene: Any, col: Any, rig: Any, eyes: Any, tear_m: list[Any], eye_catchlight: Any, eyes_only_col: Any) -> tuple[Any, list[str]]:
-    """Link eye meshes to eyes_only_col & keyframe 135W eye_catchlight at off-axis 10:30 tracking live eye coords."""
+    """Link eye meshes to eyes_only_col & keyframe 155W eye_catchlight at off-axis 10:30 tracking live eye coords."""
     ll_col = bpy.data.collections.get(eyes_only_col) if isinstance(eyes_only_col, str) else eyes_only_col
     if ll_col is None: ll_col = bpy.data.collections.get("LL_P16_EyesOnly") or bpy.data.collections.new("LL_P16_EyesOnly")
     linked = []
@@ -258,7 +258,7 @@ def _setup_and_track_catchlight(scene: Any, col: Any, rig: Any, eyes: Any, tear_
     if l_eye is None:
         l_eye = bpy.data.objects.new("L_P16_EyeCatchlight", bpy.data.lights.new("L_P16_EyeCatchlight", type="AREA"))
         col.objects.link(l_eye)
-    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 135.0, (0.98, 0.99, 1.00), "SQUARE", 0.032
+    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 155.0, (0.98, 0.99, 1.00), "SQUARE", 0.032
     if hasattr(ld, "spread"): ld.spread = math.radians(48.0)
     if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.0
     if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0

@@ -11,8 +11,8 @@ _X_PART, _HEAD_C = -0.036, np.array((0.0, -0.055, 1.655), dtype=np.float32)
 _SHIRT_BF_DARK = (("Base Color", (0.008, 0.011, 0.015, 1.0)), ("Roughness", 0.98), ("Specular IOR Level", 0.0), ("Sheen Weight", 0.0), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
 _HAIR_HEAD_MATS, _HAIR_FACE_MATS = ("Mat_Goyal_Hair_Espresso", "Mat_Goyal_BabyHair_Espresso"), ("Mat_Goyal_Brows_Espresso", "Mat_Goyal_Lashes_Espresso", "Mat_Goyal_Stubble_Espresso")
 _HAIR_SPECS = {
-    "head": ((("IOR", 1.55), ("Coat", 0.58), ("Offset", 0.048), ("Radial Roughness", 0.50), ("Melanin Redness", 0.14), ("Random Roughness", 0.34), ("Random Color", 0.28)), (0.24, 0.42), (0.30, 0.54), (0.96, 0.88, 0.80, 1.0), (0.048, 0.024, 0.012, 1.0), 0.26),
-    "baby": ((("IOR", 1.55), ("Coat", 0.58), ("Offset", 0.046), ("Radial Roughness", 0.50), ("Melanin Redness", 0.14), ("Random Roughness", 0.30), ("Random Color", 0.28)), (0.24, 0.42), (0.30, 0.54), (0.96, 0.88, 0.80, 1.0), (0.048, 0.024, 0.012, 1.0), 0.26),
+    "head": ((("IOR", 1.18), ("Coat", 0.0), ("Aspect Ratio", 0.85), ("Reflection", 0.08), ("Transmission", 0.10), ("Secondary Reflection", 0.24), ("Offset", 0.044), ("Radial Roughness", 0.42), ("Melanin Redness", 0.30), ("Random Roughness", 0.28), ("Random Color", 0.16)), (0.36, 0.44), (0.76, 0.85), (0.62, 0.38, 0.22, 1.0), (0.036, 0.020, 0.011, 1.0), 0.52),
+    "baby": ((("IOR", 1.18), ("Coat", 0.0), ("Aspect Ratio", 0.85), ("Reflection", 0.08), ("Transmission", 0.10), ("Secondary Reflection", 0.24), ("Offset", 0.042), ("Radial Roughness", 0.42), ("Melanin Redness", 0.30), ("Random Roughness", 0.26), ("Random Color", 0.16)), (0.36, 0.44), (0.76, 0.85), (0.62, 0.38, 0.22, 1.0), (0.036, 0.020, 0.011, 1.0), 0.52),
     "brow": ((("IOR", 1.48), ("Coat", 0.06), ("Radial Roughness", 0.44), ("Melanin Redness", 0.12)), (0.32, 0.42), (0.68, 0.80), (0.94, 0.86, 0.78, 1.0), (0.022, 0.014, 0.010, 1.0), 0.30),
     "lash": ((("IOR", 1.48), ("Coat", 0.0), ("Radial Roughness", 0.42), ("Melanin Redness", 0.14)), (0.36, 0.44), (0.92, 0.98), (0.88, 0.82, 0.76, 1.0), (0.005, 0.003, 0.002, 1.0), 0.55),
     "stubble": ((("IOR", 1.48), ("Coat", 0.12), ("Radial Roughness", 0.44), ("Melanin Redness", 0.16)), (0.34, 0.44), (0.66, 0.78), (0.94, 0.86, 0.78, 1.0), (0.028, 0.018, 0.012, 1.0), 0.14),
@@ -24,7 +24,7 @@ def _set_in(nd: Any, nm: str, val: Any) -> None:
 def _set_many(nd: Any, pairs: tuple[tuple[str, Any], ...]) -> None: [_set_in(nd, nm, val) for nm, val in pairs]
 def _links(nt: Any, pairs: tuple[tuple[Any, Any], ...]) -> None: [nt.links.new(a, b) for a, b in pairs]
 def _unlink_set(nt: Any, nd: Any, nm: str, val: Any) -> bool:
-    if (s := nd.inputs.get(nm)) is None: return False
+    if (s := nd.inputs.get(nm) or next((i for i in nd.inputs if i.name == nm), None)) is None: return False
     [nt.links.remove(lk) for lk in list(s.links)]; s.default_value = val; return True
 def _patch_mr(sock: Any, tmin: float, tmax: float, seen: set[int] | None = None) -> int:
     seen = set() if seen is None else seen
@@ -58,7 +58,7 @@ def _splice_bump(nt: Any, norm_s: Any, pref: str, tc_obj: Any, sc: float, dist_w
     if prev_n is not None: nt.links.new(prev_n, bmp.inputs["Normal"])
     nt.links.new(bmp.outputs["Normal"], norm_s)
 def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, int]:
-    """V22 QA3 Pure Jet-Black Pupils (Diffuse(0,0,0), LW=0.025, Clamp<=0.020, R=0.002, rich espresso iris) & deep warm skin."""
+    """V22 QA3 Pure Jet-Black Pupils (Diffuse(0,0,0), LW=0.042, Clamp<=0.045, R=0.005, rich espresso iris) & deep warm skin."""
     st, eye_mats = {"eyes": 0, "skin": 0, "lips": 0}, set()
     if eyes is not None and getattr(eyes, "data", None) is not None:
         if hasattr(eyes, "visible_shadow"): eyes.visible_shadow = False
@@ -90,11 +90,11 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
                     oc = gnt.nodes.get("P14_CorneaClamp")
                     src_s = oc.inputs["Value"].links[0].from_socket if (oc and oc.inputs["Value"].is_linked) else (omix.inputs[0].links[0].from_socket if omix.inputs[0].is_linked else None)
                     if oc is None: oc = gnt.nodes.new("ShaderNodeClamp"); oc.name = "P14_CorneaClamp"
-                    oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = 0.002, 0.020
+                    oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = 0.004, 0.045
                     if src_s is not None:
                         for lk in list(oc.inputs["Value"].links) + list(omix.inputs[0].links): gnt.links.remove(lk)
                         _links(gnt, ((src_s, oc.inputs["Value"]), (oc.outputs["Result"], omix.inputs[0])))
-                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.025), ("Hero_Cornea_Fr", "IOR", 1.028), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.002)):
+                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.042), ("Hero_Cornea_Fr", "IOR", 1.032), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.005)):
                     if (gn := gnt.nodes.get(nm)) is not None: _set_in(gn, k, v)
                 if (col_m := gnt.nodes.get("Hero_Iris_Collarette_Mix")) is not None and not col_m.inputs[7].is_linked: col_m.inputs[7].default_value = (0.22, 0.105, 0.020, 1.0)
                 if (m12 := gnt.nodes.get("Math.012")) is not None and not m12.inputs[1].is_linked: m12.inputs[1].default_value = 0.58
@@ -119,16 +119,16 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
                     st["lips"] += 1
                 elif nd.name == "Hero_Lip_AO_Mix": _patch_mr(nd.inputs[0], 0.82, 1.0)
         elif not any(t in low for t in ("nail", "brow", "lash", "eye")) and (".body" in low or ".ear" in low or "skin" in low):
-            if gam is not None: _set_in(gam, "Gamma", 1.22)
-            if hsv is not None: _set_many(hsv, (("Hue", 0.495), ("Saturation", 1.13), ("Value", 0.71)))
+            if gam is not None: _set_in(gam, "Gamma", 1.25)
+            if hsv is not None: _set_many(hsv, (("Hue", 0.495), ("Saturation", 1.16), ("Value", 0.67)))
             for nd in list(nt.nodes):
                 if nd.type == "BSDF_PRINCIPLED":
                     if gam is None and hsv is None and nd.inputs["Base Color"].is_linked:
                         src_s = nd.inputs["Base Color"].links[0].from_socket; nt.links.remove(nd.inputs["Base Color"].links[0])
-                        g2, h2 = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation"); g2.inputs["Gamma"].default_value = 1.22
-                        _set_many(h2, (("Hue", 0.495), ("Saturation", 1.13), ("Value", 0.71)))
+                        g2, h2 = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation"); g2.inputs["Gamma"].default_value = 1.25
+                        _set_many(h2, (("Hue", 0.495), ("Saturation", 1.16), ("Value", 0.67)))
                         _links(nt, ((src_s, g2.inputs["Color"]), (g2.outputs["Color"], h2.inputs["Color"]), (h2.outputs["Color"], nd.inputs["Base Color"])))
-                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.28), ("Sheen Weight", 0.04), ("Subsurface Weight", 0.24), ("Subsurface Radius", (0.85, 0.36, 0.23))))
+                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.24), ("Sheen Weight", 0.04), ("Subsurface Weight", 0.28), ("Subsurface Radius", (0.85, 0.36, 0.23))))
                     _unlink_set(nt, nd, "Subsurface Scale", 0.0038)
                     if hasattr(nd, "subsurface_method"): nd.subsurface_method = "RANDOM_WALK_SKIN"
                     if not _patch_mr(nd.inputs.get("Roughness"), 0.48, 0.56): _set_in(nd, "Roughness", 0.50)
@@ -176,24 +176,24 @@ def _rebuild_henley_mat(mat: Any, shirt: Any) -> None:
     geo, bf, mx_sh = n("ShaderNodeNewGeometry"), n("ShaderNodeBsdfPrincipled"), n("ShaderNodeMixShader"); _set_many(bf, _SHIRT_BF_DARK)
     _links(nt, ((geo.outputs["Backfacing"], mx_sh.inputs[0]), (bsdf.outputs["BSDF"], mx_sh.inputs[1]), (bf.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out.inputs["Surface"])))
 def _wire_hair_strand_chain(nt: Any, bsdf: Any, tc_obj: Any, base_rgb: tuple[float, ...], hi: Any = None, is_scalp: bool = False) -> tuple[Any, Any]:
-    """Warm espresso strand breakup (AnisoFloor Spec=0.32, Rough 0.26..0.44; matte 0.86..0.94 scalp)."""
+    """Warm dark-espresso strand breakup (AnisoFloor Spec=0.14, warm brown tint, Rough 0.42..0.52; matte 0.88..0.95 scalp)."""
     for nd in [x for x in nt.nodes if x.name.startswith("P14_Strand_")]: nt.nodes.remove(nd)
     tc, mp, ns, mr_r, mr_v, hs = (nt.nodes.new(k) for k in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeHueSaturation"))
     tc.name, mp.name, ns.name, mr_r.name, mr_v.name, hs.name = ("P14_Strand_TC", "P14_Strand_Map", "P14_Strand_Noise", "P14_Strand_MRR", "P14_Strand_MRV", "P14_Strand_HSV")
     if tc_obj is not None: tc.object = tc_obj
-    mp.inputs["Scale"].default_value, mr_r.clamp, mr_v.clamp, hs.inputs["Color"].default_value = (18.0, 18.0, 1.8), True, True, base_rgb
-    r_lo, r_hi = (0.86, 0.94) if is_scalp else (0.26, 0.44)
-    _set_many(ns, (("Scale", 34.0), ("Detail", 12.0), ("Roughness", 0.65))); _set_many(mr_r, (("From Min", 0.24), ("From Max", 0.76), ("To Min", r_lo), ("To Max", r_hi)))
-    _set_many(mr_v, (("From Min", 0.0 if hi is not None else 0.24), ("From Max", 1.0 if hi is not None else 0.76), ("To Min", 0.80), ("To Max", 1.24)))
+    mp.inputs["Scale"].default_value, mr_r.clamp, mr_v.clamp, hs.inputs["Color"].default_value = (24.0, 24.0, 2.0), True, True, base_rgb
+    r_lo, r_hi = (0.88, 0.95) if is_scalp else (0.42, 0.52)
+    _set_many(ns, (("Scale", 42.0), ("Detail", 12.0), ("Roughness", 0.68))); _set_many(mr_r, (("From Min", 0.24), ("From Max", 0.76), ("To Min", r_lo), ("To Max", r_hi)))
+    _set_many(mr_v, (("From Min", 0.0 if hi is not None else 0.24), ("From Max", 1.0 if hi is not None else 0.76), ("To Min", 0.78 if is_scalp else 0.68), ("To Max", 1.24 if is_scalp else 1.38)))
     _links(nt, ((tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mr_r.inputs["Value"]), ((hi.outputs["Random"] if hi is not None else ns.outputs["Fac"]), mr_v.inputs["Value"]), (mr_v.outputs["Result"], hs.inputs["Value"])))
     if bsdf is not None:
-        bmp = nt.nodes.new("ShaderNodeBump"); bmp.name = "P14_Strand_Bump"; _set_many(bmp, (("Strength", 0.30 if is_scalp else 0.38), ("Distance", 0.0020)))
+        bmp = nt.nodes.new("ShaderNodeBump"); bmp.name = "P14_Strand_Bump"; _set_many(bmp, (("Strength", 0.30 if is_scalp else 0.42), ("Distance", 0.0020)))
         [nt.links.remove(lk) for nm in ("Base Color", "Roughness", "Normal") for lk in list(bsdf.inputs[nm].links)]
-        _set_many(bsdf, (("Anisotropic", 0.0 if is_scalp else 0.55), ("Coat Weight", 0.0 if is_scalp else 0.22), ("Coat Roughness", 0.32), ("Specular IOR Level", 0.03 if is_scalp else 0.32), ("Sheen Weight", 0.0)))
+        _set_many(bsdf, (("Base Color", base_rgb), ("Anisotropic", 0.0 if is_scalp else 0.34), ("Coat Weight", 0.0), ("Coat Roughness", 0.32), ("Specular IOR Level", 0.02 if is_scalp else 0.14), ("Specular Tint", (0.65, 0.40, 0.22, 1.0)), ("Sheen Weight", 0.0)))
         _links(nt, ((hs.outputs["Color"], bsdf.inputs["Base Color"]), (mr_r.outputs["Result"], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"])))
     return mr_r, mr_v
 def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, scalp_cap: Any) -> int:
-    """Bridge scalp part, 1.35x strand-breakup curves (p13), tapered sideburns & matte warm espresso scalp cap."""
+    """Bridge scalp part, separated strand-breakup curves, tapered sideburns & matte warm espresso scalp cap."""
     extra_c = [o for o in bpy.data.objects if o.type == "CURVES" and o not in (hair, babyhair, brows, lashes) and "hair" in o.name.lower() and not any(k in o.name.lower() for k in ("brow", "lash", "stubble"))]
     for ob, bridge in [(hair, True), (babyhair, False)] + [(o, True) for o in extra_c]:
         if ob is None or ob.type != "CURVES" or ob.get("_p14_hair_v7"): continue
@@ -210,13 +210,13 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
             w_f = _ss_np(0.030, 0.074, -r0[:, 1]) * (1.0 - _ss_np(0.056, 0.074, np.abs(r0[:, 0]))) * (1.0 - _ss_np(0.0, 0.55, t_pt))
             pts[:, 0] += (h_c * 0.0044) * w_f; pts[:, 2] = np.minimum(pts[:, 2] + (h_c2 * 0.0090) * w_f, np.float32(1.7695)); dv = pts - _HEAD_C
             pts -= (dv / np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-5)) * (0.00050 * np.maximum(_ss_np(0.030, 0.074, -r0[:, 1]), w_tmp) * (1.0 - _ss_np(0.0, 0.25, t_pt)))[:, None]
-        w_str = _ss_np(0.22, 0.95, t_pt) * (1.0 - w_sb); pts[:, 0] += (h_c * 0.0024) * w_str; pts[:, 2] = np.minimum(pts[:, 2] + (h_c2 * 0.0018) * w_str, np.float32(1.772))
+        w_str = _ss_np(0.18, 0.95, t_pt) * (1.0 - w_sb); pts[:, 0] += (h_c * 0.0038) * w_str; pts[:, 2] = np.minimum(pts[:, 2] + (h_c2 * 0.0028) * w_str, np.float32(1.773))
         if np.any(w_sb > 1e-3): r_cur = pts[offs[:-1]][cid]; pts = r_cur + (pts - r_cur) * (1.0 - (1.0 - (0.60 + 0.22 * _ss_np(1.608, 1.652, r_cur[:, 2]) + 0.08 * h_c2)) * w_sb).astype(np.float32)[:, None]
         pos_d.foreach_set("vector", pts.astype(np.float32).ravel())
         if (ra := ob.data.attributes.get("radius")) is not None:
             rad = np.empty(len(ra.data), dtype=np.float32); ra.data.foreach_get("value", rad)
             w_tp = np.maximum(_ss_np(0.044, 0.080, -pts[:, 1]), _ss_np(0.054, 0.072, np.abs(pts[:, 0])) * (1.0 - _ss_np(1.640, 1.685, pts[:, 2])) * _ss_np(0.026, 0.055, -pts[:, 1])) * (1.0 - _ss_np(0.0, 0.50, t_pt))
-            rad *= (1.35 + 0.32 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.22 + 0.06 * h_c)) * w_tp, 1.0 - (1.0 - (0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt))) * w_sb); ra.data.foreach_set("value", rad.astype(np.float32))
+            rad *= (0.88 + 0.28 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.22 + 0.06 * h_c)) * w_tp, 1.0 - (1.0 - (0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt))) * w_sb); ra.data.foreach_set("value", rad.astype(np.float32))
         ob.data.update_tag(); ob["_p14_hair_v7"] = True
     for ob, sc_val, tag in ((brows, 1.24, "_p14_brow_sc"), (lashes, 1.75, "_p14_lash_sc")):
         if ob is not None and ob.type == "CURVES" and not ob.get(tag) and (ra := ob.data.attributes.get("radius")) is not None:
@@ -230,7 +230,7 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
         buf[(co[:, 1] > -0.015) | ((co[:, 0] < -0.012) & (co[:, 2] > 1.655))] = 1.0
         buf = np.maximum(buf, (0.94 * _ss_np(0.044, 0.058, np.abs(co[:, 0])) * _ss_np(-0.062, -0.036, co[:, 1]) * _ss_np(1.615, 1.642, co[:, 2])).astype(np.float32)); sa.data.foreach_set("value", buf); scalp_cap.data.update()
     for m in {m for m in ([bpy.data.materials.get("Mat_Goyal_ScalpCap")] + [mt for ob in mesh_hairs for mt in ob.data.materials]) if m and m.node_tree}:
-        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"): _wire_hair_strand_chain(m.node_tree, nd, scalp_cap or hair, (0.042, 0.024, 0.014, 1.0), None, is_scalp=True)
+        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"): _wire_hair_strand_chain(m.node_tree, nd, scalp_cap or hair, (0.026, 0.015, 0.008, 1.0), None, is_scalp=True)
     return 1
 def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     """Matte 2K woven cotton slate-blue overshirt (draped folds & loose sleeves) & rich dark-brown groomed hair."""
@@ -308,7 +308,7 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
                 comps.append(comp)
             if (td := [u for c in sorted(comps, key=len, reverse=True)[1:] if (sum(v.co.z for v in c) / max(1, len(c))) > 0.85 for u in c]): bmesh.ops.delete(bm, geom=td, context="VERTS")
         for v in bm.verts:
-            if v.co.z > 0.835 and (rj := math.hypot(float(v.co.x), float(v.co.y) + 0.015)) > 0.06: tk = (0.012 + 0.010 * _ss_f(0.875, 0.945, float(v.co.z))) * _ss_f(0.835, 0.905, float(v.co.z)); v.co.x -= (float(v.co.x) / rj) * tk; v.co.y -= ((float(v.co.y) + 0.015) / rj) * tk
+            if v.co.z > 0.720 and (rj := math.hypot(float(v.co.x), float(v.co.y) + 0.015)) > 0.06: tk = (0.014 + 0.011 * _ss_f(0.840, 0.945, float(v.co.z))) * _ss_f(0.720, 0.820, float(v.co.z)) * (1.0 + 0.45 * _ss_f(-0.01, -0.09, float(v.co.y))); v.co.x -= (float(v.co.x) / rj) * tk; v.co.y -= ((float(v.co.y) + 0.015) / rj) * tk
         bm.normal_update(); bm.to_mesh(ob_w.data); bm.free(); ob_w.data.update(); ob_w["_p14_waist_v3"] = True
     h_objs = [o for o in (hair, babyhair, brows, lashes, stubble, bpy.data.objects.get("GoyalHero_HairCurves")) if o and getattr(o, "data", None)]
     h_cnt, all_h_mats = 0, {m for m in ([bpy.data.materials.get(n) for n in _HAIR_HEAD_MATS + _HAIR_FACE_MATS] + [m for ob in h_objs for m in ob.data.materials]) if m and m.node_tree}
@@ -319,11 +319,12 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
         if not hbs and role in ("head", "baby"):
             for nd in (n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"): _wire_hair_strand_chain(nt, nd, hair, diff_rgb, hi); h_cnt += 1
         for nd in hbs:
-            nd.model = "CHIANG"; _unlink_set(nt, nd, "Coat", 0.58 if role in ("head", "baby") else 0.0); _set_many(nd, params)
+            nd.model = "HUANG" if role in ("head", "baby") else "CHIANG"; nd.parametrization = "MELANIN"
+            _unlink_set(nt, nd, "Coat", 0.0); ([_unlink_set(nt, nd, k, v) for k, v in params] if role in ("head", "baby") else _set_many(nd, params))
             if role in ("head", "baby"):
                 for o_nd in [nt.nodes.get(k) for k in ("P14_HairDiffFloor", "P14_HairAnisoFloor", "P14_Strand_TintHSV", "P14_HairRandM", "P14_HairRandR") if nt.nodes.get(k)]: nt.nodes.remove(o_nd)
                 for sk_n, nm, rng in (("Melanin", "P14_HairRandM", m_rng), ("Roughness", "P14_HairRandR", r_rng)):
-                    [nt.links.remove(lk) for lk in list(nd.inputs[sk_n].links)]; mr = nt.nodes.new("ShaderNodeMapRange"); mr.name, mr.clamp = nm, True; mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = rng; _links(nt, ((hi.outputs["Random"], mr.inputs["Value"]), (mr.outputs["Result"], nd.inputs[sk_n])))
+                    [nt.links.remove(lk) for lk in list(nd.inputs[sk_n].links)]; nd.inputs[sk_n].default_value = 0.5 * (rng[0] + rng[1]); mr = nt.nodes.new("ShaderNodeMapRange"); mr.name, mr.clamp = nm, True; mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = rng; _links(nt, ((hi.outputs["Random"], mr.inputs["Value"]), (mr.outputs["Result"], nd.inputs[sk_n])))
                 if (s_t := nd.inputs.get("Tint")) is not None: _unlink_set(nt, nd, "Tint", tint)
                 fl = nt.nodes.new("ShaderNodeBsdfPrincipled"); fl.name = "P14_HairAnisoFloor"; _wire_hair_strand_chain(nt, fl, hair, diff_rgb, hi)
             else:

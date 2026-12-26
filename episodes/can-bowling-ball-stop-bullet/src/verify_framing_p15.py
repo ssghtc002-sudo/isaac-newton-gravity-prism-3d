@@ -115,13 +115,30 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     if abs(rh_pin[0] - C.PIN10_POS[0]) > 1e-4 or abs(rh_pin[1] - C.Y_PIN_DECK) > 1e-4:
         issues.append(f"right_half_miss_pin10: {rh_pin} vs {C.PIN10_POS}")
 
-    # Mach Bullet-Cam (4B: 769..912) exact lock d(cam - bullet)/df == 0 & >= 0.30m clearance before ball!
+    # Shot-1 9mm Hero Bullet-Cam (f=22..76) lock d(cam-bullet)/df == 0, NDC X & hero scale (1.38x flight / 1.00x X-ray)
+    b1_0, l1_0 = C.bullet_pos_at(22.0), _pose(22.0)[0]
+    off1 = tuple(l1_0[i] - b1_0[i] for i in range(3))
+    s1_drift = 0.0
+    for fr in range(22, 77):
+        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        bp = C.bullet_pos_at(float(fr))
+        s1_drift = max(s1_drift, *(abs((loc[i] - bp[i]) - off1[i]) for i in range(3)))
+        nx1, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if not (-0.36 <= nx1 <= 0.05):
+            issues.append(f"1A_bullet_cam_ndc_x_f{fr}={nx1:+.3f}")
+            break
+    if s1_drift > 1e-6:
+        issues.append(f"1A_bullet_cam_drift={s1_drift:.2e} > 1e-6")
+    if abs(C.bullet_hero_scale_at(42.0) - 1.38) > 1e-4 or abs(C.bullet_hero_scale_at(516.0) - 1.00) > 1e-4:
+        issues.append(f"9mm_scale_mismatch: f42={C.bullet_hero_scale_at(42.0):.3f} f516={C.bullet_hero_scale_at(516.0):.3f}")
+
+    # Mach Rifle Bullet-Cam (4A locked f731..768 -> 4B f769..912) exact lock d(cam - bullet)/df == 0 & >= 0.30m clearance!
     b4b_0, b4b_1 = C.BEATS["4B_MACH_BULLET_CAM"]
-    b0, l0 = C.bullet_pos_at(float(b4b_0)), _pose(float(b4b_0))[0]
+    b0, l0 = C.bullet_pos_at(731.0), _pose(731.0)[0]
     off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
     bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
     max_lock_drift, bcam_ndc_x = 0.0, 0.0
-    for fr in range(b4b_0, b4b_1 + 1):
+    for fr in range(731, b4b_1 + 1):
         loc, tgt, lens, _, _, roll = _pose(float(fr))
         bp = C.bullet_pos_at(float(fr))
         max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
@@ -146,7 +163,7 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
                 issues.append(f"{bkey}_xray_optics_f{fr}: cam_x={loc[0]:.2f} f/{fstop:.1f}")
                 break
     return issues, {
-        "max_lock_drift": max_lock_drift, "bcam_ndc_x": bcam_ndc_x, "bcam_ang_deg": bcam_ang_deg,
+        "max_lock_drift": max(max_lock_drift, s1_drift), "bcam_ndc_x": bcam_ndc_x, "bcam_ang_deg": bcam_ang_deg,
         "bullet_clear_m": bullet_clear_m, "cam_clear_m": cam_clear_m,
     }
 
@@ -160,12 +177,18 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
                 fails.append(f"{lbl}({nx:+.2f},{ny:+.2f},d={nd:.2f})")
 
     b = C.BEATS
-    if f <= b["1A_GLOCK_MACRO"][1]:
+    if f <= 12:
         _req((
             ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
             ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
             ("muzzle", (0.0, C.Y_MUZZLE_9MM, C.Z_LINE)),
         ), 0.82, -0.52, 0.72)
+    elif f < 22:
+        bp = C.bullet_pos_at(f)
+        _req((("bullet9_nose", bp),), 0.86, -0.52, 0.72)
+    elif f <= b["1A_GLOCK_MACRO"][1]:
+        bp, sc = C.bullet_pos_at(f), C.bullet_hero_scale_at(f)
+        _req((("bullet9_nose", bp), ("bullet9_tail", (0.0, bp[1] - C.BULLET9_LEN * sc, C.Z_LINE))), 0.72, -0.52, 0.45)
     elif f <= b["1B_HERO_SHIELD"][1]:
         _req((("ball_front", (0.0, C.Y_BALL_FRONT, C.Z_LINE)), ("eyes", C.HERO_EYES_WORLD)), 0.84, -0.52, 0.65)
     elif f <= b["1C_9MM_CRACK_SHELL"][1]:
@@ -235,12 +258,17 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
 def main() -> int:
     t0 = time.perf_counter()
     samples = [(f"{n}:{k}", fr) for n, f0, f1 in C.SUBSHOTS for k, fr in (("start", int(f0)), ("mid", (int(f0) + int(f1)) // 2), ("end", int(f1)))]
-    samples.extend((("3_SWAP_RIFLE:cut_end", 648), ("3_SWAP_RIFLE:hero_start", 649)))
+    samples.extend((
+        ("1A_WHIP:f12", 12), ("1A_WHIP:f16", 16), ("1A_WHIP:f20", 20),
+        ("1A_BULLET_CAM:f24", 24), ("1A_BULLET_CAM:f42", 42), ("1A_BULLET_CAM:f60", 60),
+        ("3_SWAP_RIFLE:cut_end", 648), ("3_SWAP_RIFLE:hero_start", 649),
+        ("4A_WHIP:f726", 726), ("4A_BULLET_CAM:f731", 731),
+    ))
     samples.extend((f"QA_HERO_f{f}", int(f)) for f in C.QA_HERO_FRAMES)
     results = [_eval_frame(tag, f) for tag, f in samples]
     phys_issues, m = _check_physics_ev_and_locks()
     elapsed_ms, failed, bar = (time.perf_counter() - t0) * 1000.0, [r for r in results if not r["passed"]], "=" * 112
-    print(f"{bar}\nS3-15 V1 BOWLING BALL FRAMING, MACH BULLET-LOCK & EV QA — {C.SLUG} | {len(results)} checks\n{bar}")
+    print(f"{bar}\nS3-15 V38 BOWLING BALL FRAMING, HERO BULLET-CAMS & EV QA — {C.SLUG} | {len(results)} checks\n{bar}")
     for r in results:
         y0, y1 = r["aabb_y"]
         ey = f" eye={r['eyes_y']:+.2f}" if r["eyes_y"] is not None else "         "

@@ -58,7 +58,7 @@ def _configure_eye_catchlight(
     if l_eye is None:
         l_eye = bpy.data.objects.new("L_P14_EyeCatchlight", bpy.data.lights.new("L_P14_EyeCatchlight", type="AREA"))
         col.objects.link(l_eye)
-    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 95.0, (0.98, 0.99, 1.00), "SQUARE", 0.032
+    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 185.0, (0.98, 0.99, 1.00), "SQUARE", 0.042
     if hasattr(ld, "spread"): ld.spread = math.radians(44.0)
     if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.0
     if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0
@@ -67,7 +67,7 @@ def _configure_eye_catchlight(
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = ll_col
     l_eye.animation_data_clear()
     el, er = rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
-    off_1030 = Vector((-0.52, -0.46, 0.26))
+    off_1030 = Vector((-0.56, -0.44, 0.24))
     b3_offs = {
         439: Vector((-0.50, -0.46, -0.14)), 444: Vector((-0.50, -0.46, -0.14)),
         476: Vector((-0.50, -0.44, -0.24)), 504: Vector((-0.48, -0.40, -0.34)),
@@ -205,8 +205,8 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     f_br1 = {"FACS_BrowFurrow": 0.46, "FACS_LipPress": 0.40, "FACS_EyeWide_L": 0.06, "FACS_EyeWide_R": 0.06, "FACS_NeckTension": 0.44, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_br2 = {"FACS_BrowFurrow": 0.86, "FACS_LipPress": 0.66, "FACS_NoseScrunch": 0.28, "FACS_EyeWide_L": 0.0, "FACS_EyeWide_R": 0.0, "FACS_NeckTension": 0.76, "FACS_NostrilFlare": 0.42, "FACS_CheekSquint_L": 0.16, "FACS_CheekSquint_R": 0.16}
     f_br3 = {"FACS_BrowFurrow": 0.28, "FACS_Smirk_Cheeky": 0.34, "FACS_LipPress": 0.22, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_grin = {"FACS_Smile_Big": 0.50, "FACS_Smirk_Cheeky": 0.38, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Inner": 0.22, "FACS_LipPart_Teeth": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_strn = {"FACS_EyeWide_L": 0.0, "FACS_EyeWide_R": 0.0, "FACS_BrowFurrow": 0.96, "FACS_NoseScrunch": 0.72, "FACS_CheekSquint_L": 0.44, "FACS_CheekSquint_R": 0.44, "FACS_LipCornerDown": 0.86, "FACS_LipPress": 0.62, "FACS_LipPart_Teeth": 0.22, "FACS_NeckTension": 0.96, "FACS_NostrilFlare": 0.78}
+    f_grin = {"FACS_Smile_Big": 0.50, "FACS_Smirk_Cheeky": 0.38, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.22, "FACS_LipPart_Teeth": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_strn = {"FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_BrowFurrow": 0.30, "FACS_BrowUp_Inner": 0.22, "FACS_Smirk_Cheeky": 0.28, "FACS_Smile_Big": 0.16, "FACS_NoseScrunch": 0.10, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_LipPress": 0.22, "FACS_LipPart_Teeth": 0.10, "FACS_NeckTension": 0.54, "FACS_NostrilFlare": 0.28}
 
     p_base = dict(spine=(1.0, 0.0, 0.0), neck=(0.5, 0.0, 0.0), head=(1.2, 0.0, 3.0), jaw=0.0, eye_p=2.0, eye_yaw=-1.5, lid=(-1.5, 0.0), arm_l=a_hips[0], arm_r=a_hips[1], hand_l="relaxed", hand_r="relaxed")
     p_flnc = dict(spine=(-8.5, -2.5, -4.0), neck=(-2.5, 0.0, 2.5), head=(-5.0, 2.0, 6.5), jaw=6.5, eye_p=4.5, eye_yaw=-2.5, lid=(-6.0, 0.6), arm_l=a_flnc[0], arm_r=a_flnc[1], hand_l="relaxed", hand_r="shock", root_off=(0.0, 0.045, -0.015))
@@ -242,12 +242,12 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         # 4A (565..650) + hidden 4B..5 (651..1194): keep rig continuous while hidden, ready for Beat 6A reveal
         (650, f_br1, {**p_brce, "arm_l": a_b3_3[0], "arm_r": a_b3_3[1], "root_off": (0.0, 0.026, -0.014), "breath": 0.45}),
         (1194, f_grin, {**p_grin, "breath": 0.40}),
-        # 6A (1195..1272): Relieved proud grin (EyeWide=0.18, CheekSquint=0), stepped back Y=+0.055m clear of bench!
+        # 6A (1195..1272): Relieved proud grin (EyeWide=0.22, CheekSquint=0), stepped back Y=+0.055m clear of bench!
         (1204, f_grin, {**p_grin, "spine": (2.4, 0.0, 0.0), "head": (7.5, 0.4, 4.5), "jaw": 1.2, "eye_p": 9.6, "breath": -0.55}),
         *_blink(1234, f_grin, {**p_grin, "spine": (1.6, 0.0, 0.6), "head": (5.0, 0.8, 5.4), "jaw": 0.8, "eye_p": 7.0, "breath": 0.65}),
         (1268, f_grin, {**p_grin, "spine": (1.2, 0.0, 0.8), "head": (2.6, 0.6, 5.8), "jaw": 0.6, "eye_p": 3.8, "breath": -0.45}),
     ]
-    # 6B (1273..1440): BOTH hands firmly UNDERNEATH bottom of 38-lb 8-book block + hilarious heavy-lifting straining grimace!
+    # 6B (1273..1440): Both hands wrap cleanly around OUTSIDE of 38-lb 8-book stack (0 book clip) + open-eyed wry effort!
     for fr in (1280, 1296, 1312, 1326, 1344, 1362, 1380, 1400, 1418, 1432, tf):
         dz, dx = C.hero_heavy_walk_offset(fr)
         hw = C.smoothstep(1280.0, 1336.0, float(fr))
@@ -256,14 +256,16 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         kb = min(34.0, 11.5 + max(0.0, -dz) * 245.0)
         ll_x, lr_x = min(35.0, kb + 11.0 * step_l + 3.5 * wob), min(35.0, kb - 3.5 * wob)
         z_bot = float(C.Z_STACK_BASE) + dz
-        # Open palms UP directly underneath bottom cover (wrists & fingertips strictly in [Z_bot-0.065, Z_bot-0.008], |X|<=0.10m)!
-        a_und = _ap(0.092, 1.088, z_bot - 0.042, 0.34, 1.27, z_bot - 0.13, (10.5 + 7.0 * hw, 5.5, 5.0), (-0.30, -0.92, -0.24), (0.0, -0.24, 0.97), dx=dx, dz=0.0)
+        slump, uw = C.smoothstep(1284.0, 1364.0, float(fr)), C.clamp01((float(fr) - 1284.0) / 140.0)
+        dx_s = dx - 0.096 * math.sin(math.radians(-2.2 * math.sin(uw * math.pi * 1.5) * slump)) - 0.052 * math.sin(math.radians(3.2 * math.sin(uw * math.pi * 2.0) * slump))
+        # Fingers wrap cleanly outside ±X book walls (ZERO hand clipping into books or harness straps across all frames!)
+        a_out = _ap(0.180, 1.060, z_bot + 0.088, 0.40, 1.28, z_bot + 0.04, (9.5 + 5.5 * hw, 5.0, 4.5), (0.15, -0.978, -0.14), (-0.985, -0.15, 0.08), dx=dx_s, dz=0.0)
         kw_h = dict(
             spine=(4.0 + 13.5 * hw, -6.5 * wob, 4.2 * wob), neck=(2.0 + 3.5 * hw, 3.0 * wob, 1.5),
-            head=(-1.0 - 4.5 * hw, -4.5 * wob, 5.5 + 4.5 * wob), jaw=1.0 + 5.2 * hw,
-            eye_p=3.0 - 1.5 * hw, eye_yaw=-2.0 + 2.5 * wob, lid=(6.2 * hw - 2.0 * (1.0 - hw), 2.6 * hw),
+            head=(-1.0 - 4.0 * hw, -4.0 * wob, 5.5 + 4.0 * wob), jaw=0.8 + 1.4 * hw,
+            eye_p=2.2 - 0.6 * hw, eye_yaw=-2.0 + 2.2 * wob, lid=(-2.5, 0.0),
             breath=0.80 * math.sin((fr - 1280.0) * 0.14),
-            arm_l=a_und[0], arm_r=a_und[1], hand_l="present", hand_r="present",
+            arm_l=a_out[0], arm_r=a_out[1], hand_l="present", hand_r="present",
             leg_l=(-ll_x, 5.0 * wob, 4.0 - 6.5 * hw, ll_x * 1.95, -ll_x * 0.95),
             leg_r=(-lr_x, 5.0 * wob, -4.0 + 6.5 * hw, lr_x * 1.95, -lr_x * 0.95),
             root_off=(dx, 0.055 + 0.025 * hw, dz),

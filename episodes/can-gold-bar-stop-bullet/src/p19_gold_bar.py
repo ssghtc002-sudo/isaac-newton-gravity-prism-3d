@@ -11,24 +11,17 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
-import p19_contract as C  # noqa: E402
-import studio_animation as SA  # noqa: E402
-
-
+import p19_contract as C, studio_animation as SA  # noqa: E402
 def _mk_mat(name: str, types: tuple[str, ...]) -> tuple[Any, Any, list[Any]]:
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     return m, nt, [nt.nodes.new(t) for t in types]
-
 def _wire(nt: Any, links: tuple[tuple[Any, Any], ...]) -> None:
     for s, d in links: nt.links.new(s, d)
-
 def _set_in(node: Any, kvs: dict[str, Any]) -> None:
     for k, v in kvs.items():
         if k in node.inputs: node.inputs[k].default_value = v
-
 def _add_face(bm: Any, verts: tuple[Any, ...], mat_idx: int = 0, smooth: bool = True) -> None:
     f = bm.faces.new(verts); f.smooth, f.material_index = smooth, mat_idx
-
 def _new_mesh_obj(name: str, bm: Any, mats: list[Any], col: Any, loc: tuple[float, float, float] = (0.0, 0.0, 0.0), parent: Any = None) -> Any:
     mesh = bpy.data.meshes.new(f"{name}_Mesh")
     for m in mats: mesh.materials.append(m)  # Blender 5.3: append materials BEFORE bm.to_mesh
@@ -62,32 +55,33 @@ def _build_metal_pbr(name: str, rgba: tuple[float, ...], r0: float, r1: float, a
     return m
 
 def _build_gold_cast_mat() -> Any:
-    """24k cast bullion PBR that seamlessly brightens inside sheared crater cavity (TexCoord.Object depth mask)."""
+    """V3 Swiss 24k cast bullion PBR: Scale=85/Strength=0.04 hammered micro-imperfections, 0.10..0.24 rough & AgX sparkle."""
     m, nt, (out, bsdf, tc, sep, cmb, mp, n_mic, n_rip, mr_r, mr_y, mr_rad, v_len, m_cr, mix_c, mix_r, mix_b, bmp) = _mk_mat("P19_Gold_24k_Cast", ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeCombineXYZ", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeBump"))
-    _set_in(bsdf, {"Metallic": 1.0, "Anisotropic": 0.28}); mp.inputs["Scale"].default_value = (120.0, 120.0, 22.0)
-    _set_in(n_mic, {"Scale": 1.8, "Detail": 7.0, "Roughness": 0.62}); _set_in(n_rip, {"Scale": 19.0, "Detail": 3.5, "Roughness": 0.45})
-    for mr, f0, f1, t0, t1 in ((mr_r, 0.28, 0.72, 0.14, 0.24), (mr_y, -0.0246, -0.0185, 0.0, 1.0), (mr_rad, 0.019, 0.012, 0.0, 1.0)):
+    _set_in(bsdf, {"Metallic": 1.0, "Anisotropic": 0.34, "Coat Weight": 0.22, "Coat Roughness": 0.07}); mp.inputs["Scale"].default_value = (1.0, 1.0, 1.0)
+    _set_in(n_mic, {"Scale": 85.0, "Detail": 8.0, "Roughness": 0.60}); _set_in(n_rip, {"Scale": 22.0, "Detail": 4.0, "Roughness": 0.48})
+    for mr, f0, f1, t0, t1 in ((mr_r, 0.26, 0.74, 0.10, 0.24), (mr_y, -0.0246, -0.0185, 0.0, 1.0), (mr_rad, 0.019, 0.012, 0.0, 1.0)):
         mr.clamp = True; _set_in(mr, {"From Min": f0, "From Max": f1, "To Min": t0, "To Max": t1})
     v_len.operation = "LENGTH"; m_cr.operation, m_cr.use_clamp = "MULTIPLY", True
-    mix_c.data_type = "RGBA"; mix_c.inputs[6].default_value = (1.0, 0.766, 0.336, 1.0); mix_c.inputs[7].default_value = (1.0, 0.835, 0.405, 1.0)
-    mix_r.data_type, mix_b.data_type = "FLOAT", "FLOAT"; mix_r.inputs[3].default_value, mix_b.inputs[0].default_value = 0.095, 0.42
-    _set_in(bmp, {"Strength": 0.075, "Distance": 0.00032})
+    mix_c.data_type = "RGBA"; mix_c.inputs[6].default_value = (1.0, 0.78, 0.28, 1.0); mix_c.inputs[7].default_value = (1.0, 0.84, 0.34, 1.0)
+    mix_r.data_type, mix_b.data_type = "FLOAT", "FLOAT"; mix_r.inputs[3].default_value, mix_b.inputs[0].default_value = 0.075, 0.35
+    _set_in(bmp, {"Strength": 0.04, "Distance": 0.00025})
     _wire(nt, ((tc.outputs["Object"], sep.inputs["Vector"]), (sep.outputs["X"], cmb.inputs["X"]), (sep.outputs["Z"], cmb.inputs["Z"]), (cmb.outputs["Vector"], v_len.inputs[0]), (v_len.outputs["Value"], mr_rad.inputs["Value"]), (sep.outputs["Y"], mr_y.inputs["Value"]), (mr_y.outputs["Result"], m_cr.inputs[0]), (mr_rad.outputs["Result"], m_cr.inputs[1]), (tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], n_mic.inputs["Vector"]), (tc.outputs["Object"], n_rip.inputs["Vector"]), (n_rip.outputs["Fac"], mr_r.inputs["Value"]), (m_cr.outputs["Value"], mix_c.inputs[0]), (mix_c.outputs[2], bsdf.inputs["Base Color"]), (m_cr.outputs["Value"], mix_r.inputs[0]), (mr_r.outputs["Result"], mix_r.inputs[2]), (mix_r.outputs[0], bsdf.inputs["Roughness"]), (n_mic.outputs["Fac"], mix_b.inputs[2]), (n_rip.outputs["Fac"], mix_b.inputs[3]), (mix_b.outputs[0], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
     return m
 
 def _build_nylon_mat() -> Any:
     m, nt, (out, bsdf, tc, w1, w2, noi, mx1, mx2, bmp) = _mk_mat("P19_Tactical_Nylon", ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeBump"))
-    _set_in(bsdf, {"Base Color": (0.014, 0.015, 0.017, 1.0), "Metallic": 0.0, "Roughness": 0.82, "Specular IOR Level": 0.22, "Sheen Weight": 0.04, "Sheen Tint": (0.06, 0.07, 0.08, 1.0)})
+    _set_in(bsdf, {"Base Color": (0.011, 0.012, 0.015, 1.0), "Metallic": 0.0, "Roughness": 0.86, "Specular IOR Level": 0.14, "Sheen Weight": 0.03, "Sheen Tint": (0.05, 0.06, 0.08, 1.0)})
     w1.wave_type, w1.bands_direction = "BANDS", "X"; w2.wave_type, w2.bands_direction = "BANDS", "Z"
     _set_in(w1, {"Scale": 145.0, "Distortion": 0.6, "Detail": 2.0}); _set_in(w2, {"Scale": 145.0, "Distortion": 0.6, "Detail": 2.0}); _set_in(noi, {"Scale": 240.0, "Detail": 5.0})
-    mx1.data_type = mx2.data_type = "FLOAT"; mx1.inputs[0].default_value, mx2.inputs[0].default_value = 0.5, 0.28; _set_in(bmp, {"Strength": 0.34, "Distance": 0.00055})
+    mx1.data_type = mx2.data_type = "FLOAT"; mx1.inputs[0].default_value, mx2.inputs[0].default_value = 0.5, 0.28; _set_in(bmp, {"Strength": 0.38, "Distance": 0.00065})
     _wire(nt, ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]), (tc.outputs["Object"], noi.inputs["Vector"]), (w1.outputs["Fac"], mx1.inputs[2]), (w2.outputs["Fac"], mx1.inputs[3]), (mx1.outputs[0], mx2.inputs[2]), (noi.outputs["Fac"], mx2.inputs[3]), (mx2.outputs[0], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
     return m
 
 def _build_materials() -> dict[str, Any]:
+    sh_g = _build_metal_pbr("P19_Gold_24k_Sheared", (1.0, 0.84, 0.32, 1.0), 0.06, 0.12, 0.58, 85.0, (1.8, 1.8, 1.0), 0.038)
+    _set_in(next(n for n in sh_g.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), {"Coat Weight": 0.30, "Coat Roughness": 0.05})
     return {
-        "gold_cast": _build_gold_cast_mat(),
-        "gold_sheared": _build_metal_pbr("P19_Gold_24k_Sheared", (1.0, 0.825, 0.390, 1.0), 0.08, 0.14, 0.56, 36.0, (2.4, 2.4, 1.0), 0.055),
+        "gold_cast": _build_gold_cast_mat(), "gold_sheared": sh_g,
         "gold_stamp": _build_metal_pbr("P19_Gold_Stamp_Recess", (0.72, 0.50, 0.16, 1.0), 0.30, 0.38, 0.20, 64.0, (1.0, 1.0, 1.0), 0.09),
         "tool_steel": _build_metal_pbr("P19_ToolSteel_Dark", (0.095, 0.105, 0.122, 1.0), 0.24, 0.34, 0.62, 28.0, (4.0, 1.0, 1.0), 0.10, 0.94),
         "mild_steel": _build_metal_pbr("P19_MildSteel_Ref", (0.48, 0.51, 0.55, 1.0), 0.20, 0.30, 0.58, 34.0, (1.0, 3.5, 1.0), 0.085, 0.96),
@@ -120,7 +114,7 @@ def _build_ballistic_cradle(mats: dict[str, Any], col: Any) -> Any:
     _add_chamfer_box(bm, sx0, yc, zt + 0.0365, 0.048, 0.034, 0.0185, 0.002, 0)  # Steel ref block seat (flush Z=1.055)
     for sgn in (-1.0, 1.0): _add_chamfer_box(bm, sx0 + sgn * 0.046, yc, zb + 0.009, 0.0055, 0.031, 0.009, 0.0015, 0)
     cm = mats["tool_steel"].copy(); cm.name = "P19_Cradle_Gunmetal"; cnt = cm.node_tree; cbs = next(n for n in cnt.nodes if n.type == "BSDF_PRINCIPLED")
-    for fr, col_v, met_v in ((1, (0.095, 0.105, 0.122, 1.0), 0.94), (792, (0.095, 0.105, 0.122, 1.0), 0.94), (793, (0.032, 0.036, 0.042, 1.0), 0.92), (1134, (0.032, 0.036, 0.042, 1.0), 0.92)):
+    for fr, col_v, met_v in ((1, (0.095, 0.105, 0.122, 1.0), 0.94), (792, (0.095, 0.105, 0.122, 1.0), 0.94), (793, (0.078, 0.090, 0.112, 1.0), 0.94), (1134, (0.078, 0.090, 0.112, 1.0), 0.94)):
         cbs.inputs["Base Color"].default_value, cbs.inputs["Metallic"].default_value = col_v, met_v; cbs.inputs["Base Color"].keyframe_insert("default_value", frame=fr); cbs.inputs["Metallic"].keyframe_insert("default_value", frame=fr)
     SA.set_fcurve_interp(cnt, interp="CONSTANT")
     obj = _new_mesh_obj("P19_Ballistic_Cradle", bm, [cm], col)
@@ -265,8 +259,8 @@ def _build_steel_ref_block(mats: dict[str, Any], col: Any) -> Any:
     SA.keyframe_visibility(obj, [(1, 792)], total_frames=C.TOTAL_FRAMES)
     return obj
 
-def _add_strap_ribbon(bm: Any, p0: list[tuple[float, float, float]], p1: list[tuple[float, float, float]], hw: float, th: float, u_ax: Vector, smap: list[tuple[Any, Vector]], mi: int = 0) -> None:
-    """Loft flat woven webbing ribbon along `p0` with `Slump` ShapeKey offsets mapped to `p1` (zero twist/flap)."""
+def _add_strap_ribbon(bm: Any, p0: list[tuple[float, float, float]], p1: list[tuple[float, float, float]], hw: float, th: float, u_ax: Vector, smap: list[tuple[Any, Vector]], mi: int = 0, b_idx: int = -1) -> None:
+    """Loft crisp tactical webbing (4 split corner strips + optional beveled steel tri-glide buckle synced to Slump)."""
     def _rng(pts: list[tuple[float, float, float]]) -> list[list[Vector]]:
         res = []
         for i, q in enumerate(pts):
@@ -274,17 +268,22 @@ def _add_strap_ribbon(bm: Any, p0: list[tuple[float, float, float]], p1: list[tu
             n = u_ax.cross(t); n = n.normalized() if n.length > 1e-5 else Vector((0.0, -1.0, 0.0)); u = t.cross(n).normalized()
             res.append([pv - u * hw - n * th, pv + u * hw - n * th, pv + u * hw + n * th, pv - u * hw + n * th])
         return res
-    vr = []
-    for c0, c1 in zip(_rng(p0), _rng(p1)):
-        row = []
-        for a, b in zip(c0, c1): v = bm.verts.new(a); row.append(v); smap.append((v, b))
-        vr.append(row)
-    for i in range(len(vr) - 1):
-        for k in range(4): nk = (k + 1) % 4; _add_face(bm, (vr[i][k], vr[i][nk], vr[i + 1][nk], vr[i + 1][k]), mi, True)
-    _add_face(bm, tuple(reversed(vr[0])), mi, False); _add_face(bm, tuple(vr[-1]), mi, False)
+    r0, r1 = _rng(p0), _rng(p1)
+    for k in range(4):
+        nk, strip = (k + 1) % 4, []
+        for c0, c1 in zip(r0, r1):
+            va, vb = bm.verts.new(c0[k]), bm.verts.new(c0[nk]); smap.extend(((va, c1[k]), (vb, c1[nk]))); strip.append((va, vb))
+        for i in range(len(strip) - 1): _add_face(bm, (strip[i][0], strip[i][1], strip[i + 1][1], strip[i + 1][0]), mi, True)
+    for end_i, rev in ((0, True), (-1, False)):
+        cv = [bm.verts.new(r0[end_i][k]) for k in range(4)]; smap.extend(zip(cv, r1[end_i])); _add_face(bm, tuple(reversed(cv)) if rev else tuple(cv), mi, False)
+    if 0 < b_idx < len(p0) - 1:
+        q0, t0 = Vector(p0[b_idx]), (Vector(p0[b_idx + 1]) - Vector(p0[b_idx - 1])).normalized()
+        q1, t1 = Vector(p1[b_idx]), (Vector(p1[b_idx + 1]) - Vector(p1[b_idx - 1])).normalized()
+        for dl, dhw, dth, bmi in ((0.0085, 0.0032, 0.0018, 1), (0.0022, 0.0014, 0.0026, 2)):
+            _add_strap_ribbon(bm, [tuple(q0 - t0 * dl), tuple(q0 + t0 * dl)], [tuple(q1 - t1 * dl), tuple(q1 + t1 * dl)], hw + dhw, th + dth, u_ax, smap, bmi)
 
 def _build_chest_armor_variant(mats: dict[str, Any], col: Any) -> dict[str, Any]:
-    """Beat 6A/6B open-face cratered gold bar + fitted matte-black woven nylon harness + machined steel buckles."""
+    """Beat 6A/6B open-face cratered gold bar + fitted matte-black flat woven nylon harness + machined steel buckles."""
     vis = [(1135, C.TOTAL_FRAMES)]; root = bpy.data.objects.new("P19_ChestArmor_Root", None)
     root.location = (0.0, 0.866, C.HERO_CHEST_ARMOR_Z0); col.objects.link(root)
     kfs = SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=((1135, 1150), (1198, 1236), (1270, 1365)))
@@ -298,35 +297,33 @@ def _build_chest_armor_variant(mats: dict[str, Any], col: Any) -> dict[str, Any]
     c_petals = _build_clay_petals("P19_ChestArmor_Petals", mats, col, parent=root, static_open=True)
     c_stamps = _build_bullion_stamps("P19_ChestArmor", mats, col, parent=root, vis=vis)
     SA.keyframe_visibility(c_bar, vis, total_frames=C.TOTAL_FRAMES); SA.keyframe_visibility(c_petals, vis, total_frames=C.TOTAL_FRAMES)
-    bm_s = bmesh.new()
-    prof = ((-0.0130, 0.0045, 1), (-0.0110, 0.0052, 0), (-0.0060, 0.0070, 0), (-0.0015, 0.0086, 0), (0.0015, 0.0062, 0))
+    bm_s = bmesh.new(); prof = ((-0.0130, 0.0045, 1), (-0.0110, 0.0052, 0), (-0.0060, 0.0070, 0), (-0.0015, 0.0086, 0), (0.0015, 0.0062, 0))
     s_rings = [[bm_s.verts.new((r * math.cos(2.0 * math.pi * k / 24), yv, r * math.sin(2.0 * math.pi * k / 24))) for k in range(24)] for yv, r, _ in prof]
     for ri in range(len(s_rings) - 1):
         for k in range(24): nk = (k + 1) % 24; _add_face(bm_s, (s_rings[ri][k], s_rings[ri][nk], s_rings[ri + 1][nk], s_rings[ri + 1][k]), prof[ri + 1][2], True)
     _add_face(bm_s, tuple(reversed(s_rings[0])), 1, False); _add_face(bm_s, tuple(s_rings[-1]), 0, True)
     c_slug = _new_mesh_obj("P19_ChestArmor_Slug", bm_s, [mats["copper_slug"], mats["lead_core"]], col, parent=root)
     SA.keyframe_visibility(c_slug, vis, total_frames=C.TOTAL_FRAMES)
-    bm_h, slump_map = bmesh.new(), []  # Open-face cradle + contoured matte-black woven straps (|X|<=0.160m, 100% uncovered bar face!)
-    _add_chamfer_box(bm_h, 0.0, 0.0285, -0.002, 0.0435, 0.0028, 0.126, 0.0012, 0)  # Rear backing plate
-    _add_chamfer_box(bm_h, 0.0, 0.002, -0.1275, 0.0445, 0.0295, 0.0040, 0.0015, 0)  # Bottom cradle shelf
-    _add_chamfer_box(bm_h, 0.0, -0.0266, -0.1225, 0.034, 0.0016, 0.0030, 0.0008, 0)  # Low front lip (z<-0.119)
+    bm_h, slump_map = bmesh.new(), []  # Open-face cradle + shirt-flush flat nylon webbing + shoulder tri-glide buckles
+    _add_chamfer_box(bm_h, 0.0, 0.0285, -0.002, 0.0435, 0.0028, 0.126, 0.0012, 0)
+    _add_chamfer_box(bm_h, 0.0, 0.002, -0.1275, 0.0445, 0.0295, 0.0040, 0.0015, 0)
+    _add_chamfer_box(bm_h, 0.0, -0.0266, -0.1225, 0.034, 0.0016, 0.0030, 0.0008, 0)
     for sx in (-1.0, 1.0):
-        _add_chamfer_box(bm_h, sx * 0.0432, 0.004, -0.002, 0.0026, 0.0270, 0.125, 0.0010, 0)  # Side cradle rail
-        _add_chamfer_box(bm_h, sx * 0.0355, -0.0246, 0.1205, 0.0075, 0.0026, 0.0040, 0.0010, 1)  # Top corner clip
-        _add_chamfer_box(bm_h, sx * 0.0365, -0.0248, -0.1215, 0.0075, 0.0026, 0.0042, 0.0010, 1)  # Bottom corner clip
-        for bz, bhz, by in ((0.116, 0.0095, -0.010), (0.018, 0.0130, -0.019), (-0.088, 0.0130, 0.002)):
-            _add_chamfer_box(bm_h, sx * 0.0475, by, bz, 0.0058, 0.0050, bhz, 0.0014, 1)
-            _add_cyl(bm_h, (sx * 0.0505, by, bz - bhz * 0.72), "Z", bhz * 1.44, 0.0016, 8, 2)
-    sh_l0 = [(0.045, -0.010, 0.118), (0.064, 0.012, 0.148), (0.084, 0.036, 0.184), (0.104, 0.0621, 0.2177), (0.116, 0.0887, 0.2448), (0.120, 0.1162, 0.2639), (0.120, 0.1460, 0.2693), (0.116, 0.1778, 0.2670), (0.110, 0.2058, 0.2445), (0.100, 0.2297, 0.2137), (0.095, 0.2536, 0.1837), (0.091, 0.262, 0.098), (0.091, 0.262, 0.019), (0.089, 0.256, -0.086)]
-    sh_l1 = [(0.045, -0.010, 0.118), (0.064, 0.006, 0.146), (0.084, 0.026, 0.178), (0.104, 0.0553, 0.2035), (0.116, 0.0779, 0.2233), (0.120, 0.1081, 0.2352), (0.120, 0.1360, 0.2380), (0.116, 0.1673, 0.2292), (0.108, 0.1971, 0.1982), (0.098, 0.2242, 0.1699), (0.094, 0.2453, 0.1339), (0.091, 0.248, 0.074), (0.090, 0.246, 0.020), (0.088, 0.242, -0.088)]
-    sh_r0 = [(-0.045, -0.010, 0.118), (-0.064, 0.012, 0.148), (-0.084, 0.036, 0.184), (-0.104, 0.0599, 0.2196), (-0.116, 0.0879, 0.2469), (-0.120, 0.1165, 0.2665), (-0.120, 0.1461, 0.2665), (-0.116, 0.1712, 0.2559), (-0.110, 0.1940, 0.2351), (-0.100, 0.2215, 0.2055), (-0.095, 0.2434, 0.1784), (-0.091, 0.262, 0.098), (-0.091, 0.262, 0.019), (-0.089, 0.256, -0.086)]
-    sh_r1 = [(-0.045, -0.010, 0.118), (-0.064, 0.006, 0.146), (-0.084, 0.026, 0.178), (-0.104, 0.0515, 0.2026), (-0.116, 0.0787, 0.2242), (-0.120, 0.1077, 0.2324), (-0.120, 0.1315, 0.2268), (-0.116, 0.1562, 0.2135), (-0.108, 0.1838, 0.1856), (-0.098, 0.2115, 0.1587), (-0.094, 0.2291, 0.1302), (-0.091, 0.248, 0.074), (-0.090, 0.246, 0.020), (-0.088, 0.242, -0.088)]
-    for s0, s1, ua in ((sh_l0, sh_l1, Vector((0.92, 0.0, -0.39)).normalized()), (sh_r0, sh_r1, Vector((0.92, 0.0, 0.39)).normalized())): _add_strap_ribbon(bm_h, s0, s1, 0.0110, 0.0016, ua, slump_map, 0)
-    b_up0 = ((0.048, -0.019), (0.088, -0.012), (0.134, 0.002), (0.162, 0.028), (0.178, 0.084), (0.181, 0.146), (0.162, 0.218), (0.126, 0.259), (0.071, 0.274), (0.0, 0.268), (-0.071, 0.264), (-0.122, 0.251), (-0.154, 0.215), (-0.175, 0.145), (-0.168, 0.086), (-0.158, 0.040), (-0.136, 0.008), (-0.096, -0.018), (-0.048, -0.019))
-    b_up1 = ((0.048, -0.019), (0.088, -0.025), (0.131, -0.016), (0.158, 0.003), (0.176, 0.052), (0.185, 0.126), (0.161, 0.212), (0.123, 0.245), (0.071, 0.256), (0.0, 0.252), (-0.071, 0.250), (-0.122, 0.242), (-0.152, 0.206), (-0.170, 0.125), (-0.162, 0.052), (-0.152, 0.012), (-0.130, -0.008), (-0.099, -0.030), (-0.048, -0.019))
-    b_lo0 = ((0.048, 0.002), (0.089, 0.019), (0.126, 0.042), (0.151, 0.072), (0.172, 0.091), (0.165, 0.163), (0.150, 0.212), (0.122, 0.246), (0.070, 0.268), (0.0, 0.266), (-0.069, 0.258), (-0.118, 0.240), (-0.146, 0.210), (-0.161, 0.163), (-0.161, 0.111), (-0.149, 0.073), (-0.128, 0.042), (-0.091, 0.015), (-0.048, 0.002))
-    b_lo1 = ((0.048, 0.002), (0.089, 0.012), (0.126, 0.034), (0.150, 0.055), (0.179, 0.080), (0.173, 0.154), (0.153, 0.210), (0.122, 0.239), (0.070, 0.254), (0.0, 0.251), (-0.069, 0.246), (-0.118, 0.230), (-0.146, 0.206), (-0.163, 0.153), (-0.160, 0.097), (-0.146, 0.060), (-0.128, 0.034), (-0.092, 0.006), (-0.048, 0.002))
-    for zc, h0, h1 in ((0.018, b_up0, b_up1), (-0.088, b_lo0, b_lo1)): _add_strap_ribbon(bm_h, [(x, y, zc) for x, y in h0], [(x, y, zc) for x, y in h1], 0.0100, 0.0016, Vector((0.0, 0.0, 1.0)), slump_map, 0)
+        _add_chamfer_box(bm_h, sx * 0.0432, 0.004, -0.002, 0.0026, 0.0270, 0.125, 0.0010, 0)
+        _add_chamfer_box(bm_h, sx * 0.0355, -0.0246, 0.1205, 0.0075, 0.0026, 0.0040, 0.0010, 1)
+        _add_chamfer_box(bm_h, sx * 0.0365, -0.0248, -0.1215, 0.0075, 0.0026, 0.0042, 0.0010, 1)
+        for bz, bhz, by in ((0.116, 0.0110, 0.020), (0.018, 0.0145, 0.014), (-0.088, 0.0145, 0.022)):
+            _add_chamfer_box(bm_h, sx * 0.0470, by, bz, 0.0048, 0.0038, bhz, 0.0010, 1); _add_cyl(bm_h, (sx * 0.0496, by, bz - bhz * 0.72), "Z", bhz * 1.44, 0.0014, 8, 2)
+    sh_l0 = [(0.046, 0.023, 0.116), (0.080, 0.031, 0.142), (0.108, 0.043, 0.172), (0.124, 0.063, 0.202), (0.128, 0.083, 0.228), (0.128, 0.108, 0.255), (0.128, 0.146, 0.276), (0.126, 0.186, 0.264), (0.124, 0.218, 0.242), (0.118, 0.264, 0.140), (0.112, 0.252, 0.075), (0.106, 0.252, 0.018), (0.102, 0.238, -0.088)]
+    sh_l1 = [(0.046, 0.018, 0.116), (0.080, 0.025, 0.142), (0.108, 0.046, 0.172), (0.124, 0.073, 0.202), (0.128, 0.089, 0.226), (0.128, 0.112, 0.245), (0.128, 0.146, 0.245), (0.126, 0.180, 0.224), (0.124, 0.206, 0.196), (0.118, 0.246, 0.140), (0.112, 0.246, 0.075), (0.106, 0.238, 0.018), (0.102, 0.229, -0.088)]
+    sh_r0 = [(-0.046, 0.019, 0.116), (-0.080, 0.016, 0.142), (-0.108, 0.025, 0.172), (-0.124, 0.045, 0.202), (-0.128, 0.065, 0.228), (-0.128, 0.098, 0.258), (-0.128, 0.140, 0.272), (-0.126, 0.180, 0.254), (-0.124, 0.212, 0.226), (-0.118, 0.253, 0.140), (-0.112, 0.238, 0.075), (-0.106, 0.236, 0.018), (-0.102, 0.228, -0.088)]
+    sh_r1 = [(-0.046, 0.007, 0.116), (-0.080, 0.004, 0.142), (-0.108, 0.021, 0.172), (-0.124, 0.040, 0.202), (-0.128, 0.068, 0.226), (-0.128, 0.102, 0.238), (-0.128, 0.138, 0.235), (-0.126, 0.174, 0.208), (-0.124, 0.198, 0.178), (-0.118, 0.226, 0.140), (-0.112, 0.222, 0.075), (-0.106, 0.220, 0.018), (-0.102, 0.216, -0.088)]
+    for s0, s1, ua in ((sh_l0, sh_l1, Vector((0.95, 0.0, -0.31)).normalized()), (sh_r0, sh_r1, Vector((0.95, 0.0, 0.31)).normalized())): _add_strap_ribbon(bm_h, s0, s1, 0.0130, 0.0020, ua, slump_map, 0, b_idx=2)
+    b_up0 = ((0.046, 0.0225), (0.0835, 0.0212), (0.1289, 0.0368), (0.1558, 0.0756), (0.1663, 0.1157), (0.1664, 0.1625), (0.1507, 0.2121), (0.1112, 0.2524), (0.0513, 0.2602), (0.0, 0.2539), (-0.0484, 0.2537), (-0.1003, 0.2418), (-0.1422, 0.2083), (-0.1606, 0.1619), (-0.1599, 0.1168), (-0.1498, 0.0783), (-0.1272, 0.0383), (-0.0906, 0.0108), (-0.046, 0.0125))
+    b_up1 = ((0.046, 0.0065), (0.0958, 0.0030), (0.1406, 0.0270), (0.1645, 0.0718), (0.1720, 0.1147), (0.1675, 0.1626), (0.1459, 0.2100), (0.0980, 0.2397), (0.0426, 0.2406), (0.0, 0.2370), (-0.0404, 0.2357), (-0.0874, 0.2294), (-0.1295, 0.2026), (-0.1531, 0.1611), (-0.1563, 0.1174), (-0.1503, 0.0781), (-0.1320, 0.0342), (-0.0999, -0.0031), (-0.046, -0.0060))
+    b_lo0 = ((0.046, 0.0255), (0.0758, 0.0327), (0.1129, 0.0503), (0.1391, 0.0831), (0.1507, 0.1184), (0.1511, 0.1609), (0.1378, 0.2064), (0.1018, 0.2433), (0.0497, 0.2566), (0.0, 0.2520), (-0.0428, 0.2410), (-0.0923, 0.2341), (-0.1343, 0.2048), (-0.1480, 0.1606), (-0.1472, 0.1190), (-0.1370, 0.0840), (-0.1128, 0.0503), (-0.0776, 0.0300), (-0.046, 0.0245))
+    b_lo1 = ((0.046, 0.0211), (0.0801, 0.0262), (0.1188, 0.0454), (0.1476, 0.0793), (0.1603, 0.1167), (0.1581, 0.1616), (0.1386, 0.2067), (0.0941, 0.2359), (0.0425, 0.2405), (0.0, 0.2341), (-0.0374, 0.2290), (-0.0817, 0.2239), (-0.1285, 0.2022), (-0.1482, 0.1606), (-0.1503, 0.1185), (-0.1423, 0.0816), (-0.1194, 0.0448), (-0.0842, 0.0202), (-0.046, 0.0135))
+    for zc, h0, h1 in ((0.018, b_up0, b_up1), (-0.088, b_lo0, b_lo1)): _add_strap_ribbon(bm_h, [(x, y, zc) for x, y in h0], [(x, y, zc) for x, y in h1], 0.0125, 0.0018, Vector((0.0, 0.0, 1.0)), slump_map, 0)
     bm_h.verts.index_update(); slump_by_idx = {v.index: co for v, co in slump_map}
     c_straps = _new_mesh_obj("P19_ChestArmor_Straps", bm_h, [mats["nylon"], mats["tool_steel"], mats["mild_steel"]], col, parent=root)
     c_straps.shape_key_add(name="Basis", from_mix=False); sk_sl = c_straps.shape_key_add(name="Slump", from_mix=False)

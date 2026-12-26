@@ -107,15 +107,16 @@ def _apply_hand_pose(rig: Any, side: str, mode: str, f: int, q_map: dict[str, Qu
     """Analytical finger poses: thumb_scratch (Beat 3), bar_cradle/bar_brace (Beat 6A/6B) & relaxed."""
     presets = {
         "thumb_scratch": ((78.0, 88.0, 92.0, 94.0), (2.0, 0.0, -1.5, -3.5), (-8.0, -14.0, -4.0, -6.0)),
-        "bar_cradle": ((66.0, 70.0, 72.0, 68.0), (2.5, 0.5, -1.0, -2.5), (26.0, -26.0, 18.0, 14.0)),
-        "bar_brace": ((62.0, 66.0, 68.0, 64.0), (3.0, 0.5, -1.0, -2.5), (24.0, -26.0, 16.0, 12.0)),
+        "bar_cradle": ((84.0, 90.0, 92.0, 88.0), (1.0, 0.0, -1.0, -2.0), (10.0, -8.0, 10.0, 8.0)),
+        "bar_brace": ((86.0, 92.0, 94.0, 90.0), (1.0, 0.0, -1.0, -2.0), (10.0, -8.0, 10.0, 8.0)),
         "relaxed": ((16.0, 19.0, 22.0, 25.0), (3.0, 0.5, -1.0, -2.5), (10.0, -8.0, 8.0, 6.0)),
     }
     if mode not in presets: mc.apply_hand_gesture(rig, side, mode, frame=int(f)); return
     s, sgn = ("L", 1.0) if side.upper().startswith("L") else ("R", -1.0)
     curls, splays, (t1x, t1z, t2x, t3x) = presets[mode]
+    seg_w = ((1, 0.42), (2, 0.38), (3, 0.20)) if mode.startswith("bar_") else ((1, 0.36), (2, 0.40), (3, 0.24))
     for idx, (bc, sp) in enumerate(zip(curls, splays), start=2):
-        for seg, mul in ((1, 0.36), (2, 0.40), (3, 0.24)):
+        for seg, mul in seg_w:
             bn = f"finger{idx}-{seg}.{s}"
             if (pb := rig.pose.bones.get(bn)) is not None:
                 eul = Euler((math.radians(bc * mul), 0.0, math.radians(sp * sgn if seg == 1 else 0.0)), "XYZ")
@@ -137,7 +138,7 @@ def _key_beat(arig: _AnalyticalRig, body: Any, f: int, pq: dict[str, Quaternion]
         q_map[f"lowerleg01.{side}"] = arig.char_q(f"lowerleg01.{side}", leg[3], 0.0, 0.0)
         q_map[f"foot.{side}"] = arig.char_q(f"foot.{side}", leg[4], 0.0, 0.0)
     sx, sy, sz = kw.get("spine", (0.0, 0.0, 0.0)); br, jaw = float(kw.get("breath", 0.0)), max(0.0, min(14.0, float(kw.get("jaw", 0.0))))
-    ep, ey, ec, lid = float(kw.get("eye_p", 0.0)), float(kw.get("eye_yaw", 0.0)), float(kw.get("eye_conv", 0.7)), kw.get("lid", (-1.5, 0.0))
+    ep, ey, ec, lid = float(kw.get("eye_p", 0.0)), float(kw.get("eye_yaw", 0.0)), max(-0.25, min(0.15, float(kw.get("eye_conv", 0.0)))), kw.get("lid", (-1.5, 0.0))
     for bn, rx, ry, rz in (
         ("spine05", sx * 0.28, sy * 0.25, sz * 0.25), ("spine04", sx * 0.28 + br * 0.25, sy * 0.25, sz * 0.25),
         ("spine03", sx * 0.26 + br * 0.85, sy * 0.30, sz * 0.30), ("spine02", sx * 0.18 + br * 0.40, sy * 0.20, sz * 0.20),
@@ -192,8 +193,8 @@ def _configure_eye_catchlight(col: Any, C: Any, eyes: Any, tear_m: list[Any], ey
     l_eye = eye_catchlight or bpy.data.objects.get("L_P19_EyeCatchlight") or bpy.data.objects.get("Light_P19_EyeCatchlight")
     if l_eye is None: l_eye = bpy.data.objects.new("L_P19_EyeCatchlight", bpy.data.lights.new("L_P19_EyeCatchlight", type="AREA")); col.objects.link(l_eye)
     elif col is not None and col not in l_eye.users_collection: col.objects.link(l_eye)
-    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 95.0, (0.98, 0.99, 1.00), "SQUARE", 0.032
-    if hasattr(ld, "spread"): ld.spread = math.radians(44.0)
+    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 90.0, (0.98, 0.99, 1.00), "SQUARE", 0.028
+    if hasattr(ld, "spread"): ld.spread = math.radians(38.0)
     if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.0
     if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0
     l_eye.visible_camera, l_eye.visible_glossy, l_eye.visible_diffuse = False, True, False
@@ -205,9 +206,9 @@ def _configure_eye_catchlight(col: Any, C: Any, eyes: Any, tear_m: list[Any], ey
         if fr == 1135: eye_mid_ref = em.copy()
         v_cam = (Vector(C.camera_pose_tuple(float(fr))[0]) - em).normalized(); cam_fwd = -v_cam
         cam_r = cam_fwd.cross(up_w); cam_r = cam_r.normalized() if cam_r.length > 1e-5 else Vector((1.0, 0.0, 0.0)); cam_u = cam_r.cross(cam_fwd).normalized()
-        n_1030 = (e_fwd + 0.18 * cam_u - 0.14 * cam_r).normalized(); l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
-        if l_dir.dot(e_fwd) < 0.20: l_dir = (e_fwd + 0.24 * cam_u - 0.18 * cam_r).normalized()
-        l_eye.location, l_eye.rotation_euler = em + l_dir * 0.62, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
+        n_1030 = (e_fwd + 0.46 * cam_u - 0.38 * cam_r).normalized(); l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
+        if l_dir.dot(e_fwd) < 0.12: l_dir = (e_fwd + 0.50 * cam_u - 0.42 * cam_r).normalized()
+        l_eye.location, l_eye.rotation_euler = em + l_dir * 0.82, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
         l_eye.keyframe_insert("location", frame=int(fr)); l_eye.keyframe_insert("rotation_euler", frame=int(fr))
     SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(624,))
     return eye_mid_ref, linked, l_eye
@@ -248,16 +249,16 @@ def _build_timeline_beats(C: Any, z_ground: float) -> list[tuple[int, dict[str, 
         kx = math.degrees(math.acos(max(0.45, min(0.992, 1.0 - (0.008 - dz) / 0.862))))
         leg_l, leg_r = (-kx, 0.0, 2.5 + 2.5 * s, kx * 1.96, -kx * 0.96), (-kx, 0.0, -2.5 - 2.5 * s, kx * 1.96, -kx * 0.96)
         bmw = _chest_bar_mw(C, fr); br3 = bmw.to_3x3()
-        pl_w, pr_w = bmw @ Vector((0.068, -0.026 - 0.012 * s, -0.142)), bmw @ Vector((-0.068, -0.026 - 0.012 * s, -0.142))
-        wl_w, wr_w = bmw @ Vector((0.120, 0.002 - 0.012 * s, -0.156)), bmw @ Vector((-0.120, 0.002 - 0.012 * s, -0.156))
-        fl_w, fr_w = tuple((br3 @ Vector((-0.76, -0.60, 0.25))).normalized()), tuple((br3 @ Vector((0.76, -0.60, 0.25))).normalized())
-        nl_w, nr_w = tuple((br3 @ Vector((-0.26, 0.24, 0.93))).normalized()), tuple((br3 @ Vector((0.26, 0.24, 0.93))).normalized())
-        cx, py_e, pz_e = -4.0 - 3.0 * s - 1.5 * strain, (by - 0.065 * s) - 0.26, bmw.translation.z - 0.34
-        arm_l = (tuple(wl_w), (0.46 + 0.02 * s, py_e, pz_e), (cx, -2.0, -2.0), (fl_w, nl_w))
-        arm_r = (tuple(wr_w), (-(0.46 + 0.02 * s), py_e, pz_e), (cx, 2.0, 2.0), (fr_w, nr_w))
+        pl_w, pr_w = bmw @ Vector((0.077, -0.013, -0.128)), bmw @ Vector((-0.077, -0.013, -0.128))
+        wl_w, wr_w = bmw @ Vector((0.099, 0.026, -0.149)), bmw @ Vector((-0.099, 0.026, -0.149))
+        fl_w, fr_w = tuple((br3 @ Vector((-0.06, -0.96, 0.27))).normalized()), tuple((br3 @ Vector((0.06, -0.96, 0.27))).normalized())
+        nl_w, nr_w = tuple((br3 @ Vector((-0.91, 0.12, 0.39))).normalized()), tuple((br3 @ Vector((0.91, 0.12, 0.39))).normalized())
+        cx, py_e, pz_e = -4.0 - 3.0 * s - 1.5 * strain, (by - 0.065 * s) - 0.24, bmw.translation.z - 0.30
+        arm_l = (tuple(wl_w), (0.42 + 0.02 * s, py_e, pz_e), (cx, -2.0, -2.0), (fl_w, nl_w))
+        arm_r = (tuple(wr_w), (-(0.42 + 0.02 * s), py_e, pz_e), (cx, 2.0, 2.0), (fr_w, nr_w))
         d = dict(rig_loc=(bx, by - 0.065 * s, bz + dz), rig_yaw_deg=0.0, leg_l=leg_l, leg_r=leg_r,
                  spine=(4.0 + 10.5 * s + 2.5 * strain, 0.0, 4.0 + 2.0 * s), neck=(1.0 - 2.0 * s, 0.0, 5.5 + 1.5 * s),
-                 head=(2.0 - 4.5 * s, -0.6 * s, 11.5 + 3.0 * s), jaw=0.0, eye_p=2.0 - 2.5 * s, eye_yaw=7.5 + 1.5 * s, lid=(-1.4, 0.0), breath=0.0,
+                 head=(2.0 - 4.5 * s, -0.6 * s, 11.5 + 3.0 * s), jaw=0.0, eye_p=2.0 - 7.6 * s, eye_yaw=7.5 - 13.3 * s, eye_conv=0.0, lid=(-1.4, 0.0), breath=0.0,
                  arm_l=arm_l, arm_r=arm_r, palm_tgt_l=tuple(pl_w), palm_tgt_r=tuple(pr_w),
                  hand_l="bar_cradle" if s < 0.6 else "bar_brace", hand_r="bar_cradle" if s < 0.6 else "bar_brace")
         d.update(ov); return (fr, facs, d)
@@ -267,17 +268,17 @@ def _build_timeline_beats(C: Any, z_ground: float) -> list[tuple[int, dict[str, 
         _b6(1212, f_strain, 1.00, jaw=2.8, head=(5.5, -1.2, 10.0), eye_p=4.5, breath=-0.85),
         _b6(1245, f_strain, 0.95, jaw=2.4, head=(4.8, -0.8, 11.5), eye_p=4.0, breath=0.55),
         _b6(1266, f_strain, 0.90, jaw=2.0, head=(4.0, -0.5, 12.0), eye_p=3.2, breath=-0.45),
-        _b6(1272, f_strain, 0.90, jaw=2.6, head=(4.0, -0.6, 12.0), eye_p=3.0, breath=-0.70),
-        _b6(1292, f_strain, 0.75, jaw=2.4, head=(3.2, -1.0, 12.8), eye_p=2.2, breath=-0.50),
-        _b6(1310, f_strain, 0.55, jaw=1.6, head=(1.2, -0.8, 13.5), eye_p=1.2, breath=0.35),
-        _b6(1313, {**f_sigh, "FACS_Blink_Both": 0.96}, 0.45, jaw=1.2, lid=(14.0, 0.0), head=(0.5, -0.8, 13.8)),
-        _b6(1318, f_sigh, 0.35, jaw=2.2, head=(-0.4, -0.6, 14.0), eye_p=0.5, breath=-0.40),
-        _b6(1332, f_sigh, 0.20, jaw=2.8, head=(-1.6, -0.6, 14.4), eye_p=-0.2, breath=-0.65),
-        _b6(1356, f_dead1, 0.0, jaw=0.8, head=(-2.4, -0.6, 14.8), eye_p=-0.6, breath=0.40),
-        _b6(1380, f_dead1, 0.0, jaw=0.0, head=(-2.6, -1.2, 15.2), eye_p=-0.8, eye_yaw=9.2, breath=-0.45),
-        _b6(1408, f_dead2, 0.0, jaw=0.0, head=(-2.0, -1.8, 15.8), eye_p=-0.6, eye_yaw=9.6, breath=0.50),
-        _b6(1430, f_dead2, 0.0, jaw=0.0, head=(-2.8, -1.0, 15.0), eye_p=-0.8, eye_yaw=9.2, breath=-0.35),
-        _b6(tf, f_dead2, 0.0, jaw=0.0, head=(-2.4, -1.2, 15.2), eye_p=-0.8, eye_yaw=9.4, breath=0.25),
+        _b6(1272, f_strain, 0.90, jaw=2.6, head=(4.0, -0.6, 12.0), eye_p=1.8, eye_yaw=0.0, breath=-0.70),
+        _b6(1292, f_strain, 0.75, jaw=2.4, head=(3.2, -1.0, 12.8), eye_p=-0.4, eye_yaw=-1.8, breath=-0.50),
+        _b6(1310, f_strain, 0.55, jaw=1.6, head=(1.2, -0.8, 13.5), eye_p=-2.6, eye_yaw=-3.6, breath=0.35),
+        _b6(1313, {**f_sigh, "FACS_Blink_Both": 0.96}, 0.45, jaw=1.2, lid=(14.0, 0.0), head=(0.5, -0.8, 13.8), eye_p=-3.0, eye_yaw=-4.0),
+        _b6(1318, f_sigh, 0.35, jaw=2.2, head=(-0.4, -0.6, 14.0), eye_p=-3.6, eye_yaw=-4.6, breath=-0.40),
+        _b6(1332, f_sigh, 0.20, jaw=2.8, head=(-1.6, -0.6, 14.4), eye_p=-4.8, eye_yaw=-5.4, breath=-0.65),
+        _b6(1356, f_dead1, 0.0, jaw=0.8, head=(-2.4, -0.6, 14.8), eye_p=-5.8, eye_yaw=-6.0, breath=0.40),
+        _b6(1380, f_dead1, 0.0, jaw=0.0, head=(-2.6, -1.2, 15.2), eye_p=-5.8, eye_yaw=-6.4, breath=-0.45),
+        _b6(1408, f_dead2, 0.0, jaw=0.0, head=(-2.0, -1.8, 15.8), eye_p=-5.6, eye_yaw=-7.0, breath=0.50),
+        _b6(1430, f_dead2, 0.0, jaw=0.0, head=(-2.8, -1.0, 15.0), eye_p=-5.8, eye_yaw=-6.2, breath=-0.35),
+        _b6(tf, f_dead2, 0.0, jaw=0.0, head=(-2.4, -1.2, 15.2), eye_p=-5.8, eye_yaw=-6.4, breath=0.25),
     ])
     return sorted(beats, key=lambda x: x[0])
 

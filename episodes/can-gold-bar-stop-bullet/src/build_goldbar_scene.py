@@ -12,6 +12,8 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
+import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -43,23 +45,8 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
     return fn(*args)
 
 
-def _p19_shake_offset(f: float, ev: dict[str, int], tf: int, cuts: set[int]) -> tuple[float, float, float]:
-    """Damped recoil shake on Shot 1, Live Impact & Slow Impact; zero on Bullet-Cam, X-Ray, cuts & finale."""
-    fi = int(round(f))
-    if f <= 1.0 or fi >= tf or fi in cuts or (79 <= fi <= 210) or fi >= int(ev["xray_start"]) - 6:
-        return (0.0, 0.0, 0.0)
-    ff, sx, sy, sz = float(f), 0.0, 0.0, 0.0
-    for f0, dur, amp in ((float(ev["shot1_fire"]), 10.0, 0.55), (float(ev["live_impact"]), 10.0, 0.55), (float(ev["slow_impact"]), 8.0, 0.25)):
-        if f0 <= ff <= f0 + dur:
-            dt = ff - f0; u = dt / dur; env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
-
-
 def _build_p19_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 6-blade `Camera_P19` across `1..TOTAL_FRAMES` with CONSTANT cut keys & beat-locked shutter."""
+    """Bake 6-blade `Camera_P19` across `1..TOTAL_FRAMES` via V38 roll baker, CONSTANT cuts & beat-locked shutter."""
     cam_data = bpy.data.cameras.new("Camera_P19")
     cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
@@ -71,20 +58,17 @@ def _build_p19_camera(scene: Any, col: Any, C: Any) -> Any:
         b[k] for k in ("1B_BULLET_FLIGHT_BAR", "1C_LIVE_PUNCH_IN", "2_REWIND_TRACK", "3_FINGERNAIL_SCRATCH", "4A_CLAY_CRATER_PEEL", "4B_DENSITY_XRAY", "5_DEAD_STOP_XRAY", "6A_ARMOR_STRAP_HERO")
     )
     for fr, sh in (
-        (1, 0.42), (b1b[0] - 1, 0.42), (b1b[0], 0.55), (b1b[1], 0.55), (b1c[0], 0.42), (b1c[1], 0.42),
+        (1, 0.42), (11, 0.42), (12, 0.55), (b1b[1], 0.55), (b1c[0], 0.42), (b1c[1], 0.42),
         (b2[0], 0.18), (b2[1], 0.18), (b3[0], 0.35), (b3[1], 0.35), (b4a[0], 0.18), (b4a[1], 0.18),
         (b4b[0], 0.02), (b5[1], 0.02), (b6a[0], 0.42), (tf, 0.42),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
-    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES); cuts_set = set(cuts_tuple)
-    s1, li, si, bs, sl0, sl1 = int(ev["shot1_fire"]), int(ev["live_impact"]), int(ev["slow_impact"]), int(ev["bullet_stop"]), int(ev["slump_start"]), int(ev["slump_land"])
-    dense_w = ((1, s1 + 20), b1b, (li - 6, li + 16), b2, (si - 6, si + 16), (bs - 14, bs + 14), (sl0 - 4, min(tf, sl1 + 10)))
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(cam_obj, C.camera_pose_tuple, kfs, hard_cut_pre_frames=cuts_tuple, shake_fn=lambda fr: _p19_shake_offset(fr, ev, tf, cuts_set))
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES)
+    li, si, bs, sl0, sl1 = int(ev["live_impact"]), int(ev["slow_impact"]), int(ev["bullet_stop"]), int(ev["slump_start"]), int(ev["slump_land"])
+    dense_w = [(1, 100), b1b, (li - 4, li + 14), b2, (si - 4, si + 14), (bs - 8, bs + 14), (sl0 - 4, min(tf, sl1 + 14))]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
 
 
@@ -155,7 +139,7 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     elif hasattr(scene, "cycles"):
         scene.cycles.samples = max(1, int(samples))
         if hasattr(scene.cycles, "use_light_tree"): scene.cycles.use_light_tree = True
-        bnc = (14, 4, 2, 2, 6, 0) if animatic else (24, 10, 4, 4, 12, 0)
+        bnc = (14, 4, 2, 2, 6, 0) if animatic else (28, 10, 4, 4, 12, 0)
         scene.cycles.transparent_max_bounces, scene.cycles.max_bounces, scene.cycles.diffuse_bounces, scene.cycles.glossy_bounces, scene.cycles.transmission_bounces, scene.cycles.volume_bounces = bnc
     if hasattr(scene.render, "compositor_device"): scene.render.compositor_device = "CPU"
     return eng
@@ -165,7 +149,7 @@ def build_scene(
     samples: int = 16, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V1 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V3 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
     import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -193,13 +177,27 @@ def build_scene(
     cam_obj = _build_p19_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    v3_info: dict[str, Any] = {}
+    if not animatic:
+        v3_info = V3LOOK.apply_v3_cinema_lookdev(
+            scene, preset="gold_vault", hero_pos=(0.0, 0.72, 1.18),
+            rim_offset=(0.72, 1.18, 1.18), acc_offset=(-1.32, 0.44, 0.48),
+            rim_scale=0.70, acc_scale=0.65,
+        )
+        for lk in ("rim", "accent"):
+            lo = v3_info.get(lk)
+            if lo is not None:
+                lo.visible_camera = False; e0 = float(lo.data.energy)
+                for fr, sc in ((1, 1.0), (792, 1.0), (793, 0.35), (1134, 0.35), (1135, 1.0)):
+                    lo.data.energy = e0 * sc; lo.data.keyframe_insert("energy", frame=fr)
+                SA.set_fcurve_interp(lo.data, interp="CONSTANT", data_paths=("energy",))
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-19 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-19 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v3={bool(v3_info)} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3_lookdev": v3_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

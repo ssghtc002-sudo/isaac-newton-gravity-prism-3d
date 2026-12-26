@@ -1,22 +1,15 @@
 """p12_bedroom_env.py — S3-12 V2 Cozy Bedroom Plaster Env, Night Window, 4K HDRI & Constant Gun Lighting (<= 350 lines)."""
 from __future__ import annotations
-
-import math, os, sys
-from pathlib import Path
-from typing import Any
+import math, os, sys; from pathlib import Path; from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Matrix, Vector  # type: ignore[import-not-found]
-
-_EP_SRC = Path(__file__).resolve().parent
-_EP_PBR = _EP_SRC.parent / "assets" / "pbr"
-for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
-    if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
+_EP_SRC = Path(__file__).resolve().parent; _EP_PBR = _EP_SRC.parent / "assets" / "pbr"
+[sys.path.insert(0, str(_p)) for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")) if _p.exists() and str(_p) not in sys.path]
 import cc0_assets, studio_animation as SA, studio_compositor as SC  # noqa: E402
 
 ROOM_X0, ROOM_X1, ROOM_Y0, ROOM_Y1, CEIL_Z = -2.40, 2.40, -2.60, 2.40, 2.85
 WIN_X, WIN_Y0, WIN_Y1, WIN_Z0, WIN_Z1 = -2.38, 0.20, 1.55, 0.85, 2.35
 DOOR_Y, DOOR_X0, DOOR_X1, DOOR_Z1 = -2.56, -0.45, 0.45, 2.12
-
 def _scan_pbr_dir(folder: Path, drop_metallic: bool = False) -> dict[str, Path]:
     out: dict[str, Path] = {}
     if not folder.is_dir(): return out
@@ -31,7 +24,6 @@ def _scan_pbr_dir(folder: Path, drop_metallic: bool = False) -> dict[str, Path]:
                 if not (key == "metallic" and drop_metallic): out[key] = fp
                 break
     return out
-
 def resolve_pbr_maps(asset_id: str, source: str = "ph", res: str = "2k", drop_metallic: bool = False) -> dict[str, Path]:
     """Locate 2K PBR maps in episode assets, STUDIO_CC0_CACHE, or fetch via cc0_assets."""
     sub, bucket = f"{asset_id}_{res}", ("textures_ph" if source == "ph" else "textures_acg")
@@ -43,11 +35,9 @@ def resolve_pbr_maps(asset_id: str, source: str = "ph", res: str = "2k", drop_me
         if drop_metallic: maps.pop("metallic", None)
         return maps
     except Exception: return {}
-
 def _new_nt(name: str) -> tuple[bpy.types.Material, Any, Any]:
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     return mat, nt, nt.nodes.new("ShaderNodeOutputMaterial")
-
 def make_bsdf_mat(name: str, local_root: Any, base_col: tuple[float, float, float, float], rough: float = 0.5, met: float = 0.0, coat: float = 0.0, sheen: float = 0.0, n_scale: float = 0.0, b_str: float = 0.0, b_dist: float = 0.001, spec_ior: float = 0.45) -> bpy.types.Material:
     mat, nt, out = _new_nt(name); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
     bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value, bsdf.inputs["Metallic"].default_value = base_col, rough, met
@@ -110,11 +100,10 @@ def _make_window_glass_mat(name: str, local_root: Any) -> bpy.types.Material:
     tr.inputs["Color"].default_value, gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, lw.inputs["Blend"].default_value = (0.94, 0.96, 0.99, 1.0), (0.84, 0.90, 0.98, 1.0), 0.018, 0.10
     nt.links.new(lw.outputs["Fresnel"], mx1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(gl.outputs["BSDF"], mx1.inputs[2])
     nt.links.new(lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]); nt.links.new(mx1.outputs["Shader"], mx2.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[2]); nt.links.new(mx2.outputs["Shader"], out.inputs["Surface"]); return mat
-
 def _make_sheer_curtain_mat(name: str, local_root: Any) -> bpy.types.Material:
     mat, nt, out = _new_nt(name); n = nt.nodes.new; bsdf = n("ShaderNodeBsdfPrincipled")
-    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value = (0.58, 0.60, 0.66, 1.0), 0.90
-    if "Sheen Weight" in bsdf.inputs: bsdf.inputs["Sheen Weight"].default_value = 0.48
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Roughness"].default_value = (0.30, 0.34, 0.42, 1.0), 0.94
+    [setattr(bsdf.inputs[k], "default_value", v) for k, v in (("Sheen Weight", 0.24), ("Specular IOR Level", 0.06)) if k in bsdf.inputs]
     tc, mp, wx, wy, mx_w, bmp = (n(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeMix", "ShaderNodeBump"))
     tc.object, mp.inputs["Rotation"].default_value = local_root, (0.0, 0.5 * math.pi, 0.0)
     nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
@@ -124,9 +113,9 @@ def _make_sheer_curtain_mat(name: str, local_root: Any) -> bpy.types.Material:
     mx_w.data_type, mx_w.inputs[0].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = "FLOAT", 0.5, 0.22, 0.0005
     nt.links.new(wx.outputs["Fac"], mx_w.inputs[2]); nt.links.new(wy.outputs["Fac"], mx_w.inputs[3]); nt.links.new(mx_w.outputs[0], bmp.inputs["Height"])
     tl, tr, lp = n("ShaderNodeBsdfTranslucent"), n("ShaderNodeBsdfTransparent"), n("ShaderNodeLightPath")
-    tl.inputs["Color"].default_value, tr.inputs["Color"].default_value = (0.48, 0.58, 0.80, 1.0), (0.86, 0.90, 0.96, 1.0)
+    tl.inputs["Color"].default_value, tr.inputs["Color"].default_value = (0.20, 0.28, 0.44, 1.0), (0.86, 0.90, 0.96, 1.0)
     nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bmp.outputs["Normal"], tl.inputs["Normal"])
-    mx1, mx2, mx3 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader"), n("ShaderNodeMixShader"); mx1.inputs["Fac"].default_value, mx2.inputs["Fac"].default_value = 0.44, 0.24
+    mx1, mx2, mx3 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader"), n("ShaderNodeMixShader"); mx1.inputs["Fac"].default_value, mx2.inputs["Fac"].default_value = 0.24, 0.18
     nt.links.new(bsdf.outputs["BSDF"], mx1.inputs[1]); nt.links.new(tl.outputs["BSDF"], mx1.inputs[2]); nt.links.new(mx1.outputs["Shader"], mx2.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[2])
     nt.links.new(lp.outputs["Is Shadow Ray"], mx3.inputs["Fac"]); nt.links.new(mx2.outputs["Shader"], mx3.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx3.inputs[2]); nt.links.new(mx3.outputs["Shader"], out.inputs["Surface"]); return mat
 
@@ -328,23 +317,32 @@ def build_bedroom_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     g_aim, (b4b0, b4b1), (b6b0, b6b1) = (float(gp[0]), float(gp[1]) + 0.006, zl - 0.015), (getattr(C, "BEATS", {}) if C is not None else {}).get("4B_XRAY_SNOWBALL", (697, 936)), (getattr(C, "BEATS", {}) if C is not None else {}).get("6B_CLOCK_555", (1213, 1284))
     l_lamp = _add_light("L_P12_LampPractical", col, "POINT", (lp[0], lp[1], lp[2] + 0.375), None, 54.0, (1.00, 0.56, 0.22), size=0.08, vis_glossy=True, vis_diffuse=True)
     l_key = _add_light("L_P12_WarmKey", col, "AREA", (-1.26, 0.56, 1.74), (0.00, 1.18, 1.12), 48.0, (1.00, 0.60, 0.26), size=0.95, size_y=0.75, spread_deg=74.0, vis_glossy=False, vis_diffuse=True)
-    l_moon = _add_light("L_P12_MoonRim", col, "AREA", (-2.30, 0.88, 1.88), (0.12, 1.12, 1.12), 165.0, (0.32, 0.60, 1.00), size=0.90, size_y=1.15, spread_deg=64.0, vis_glossy=False, vis_diffuse=True, spec_fac=0.55, vis_trans=False)
+    l_moon = _add_light("L_P12_MoonRim", col, "AREA", (-2.14, 0.88, 1.88), (0.12, 1.12, 1.12), 165.0, (0.32, 0.60, 1.00), size=0.60, size_y=0.94, spread_deg=64.0, vis_glossy=False, vis_diffuse=True, spec_fac=0.55, vis_trans=False)
     l_fill = _add_light("L_P12_WarmFill", col, "AREA", (0.68, -0.78, 1.48), (0.00, 1.18, 1.18), 10.0, (1.00, 0.76, 0.50), size=1.35, size_y=1.05, spread_deg=105.0, vis_glossy=False, vis_diffuse=True)
-    l_gkey = _add_light("L_P12_GunKey", col, "AREA", (g_aim[0] + 0.74, g_aim[1] - 0.44, g_aim[2] + 0.34), g_aim, 19.0, (1.00, 0.78, 0.56), size=0.44, size_y=0.30, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.58, spec_fac=1.15)
-    l_grim = _add_light("L_P12_GunMoonRim", col, "AREA", (g_aim[0] - 0.52, g_aim[1] + 0.38, g_aim[2] + 0.58), (g_aim[0], g_aim[1] - 0.035, g_aim[2] + 0.016), 66.0, (0.40, 0.68, 1.00), size=0.32, size_y=0.54, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.65, spec_fac=1.20)
-    l_shoot = _add_light("L_P12_ShooterMoonRim", col, "AREA", (-1.82, -0.58, 1.72), (g_aim[0], g_aim[1] - 0.18, g_aim[2] - 0.04), 28.0, (0.56, 0.76, 1.00), size=0.55, size_y=0.80, spread_deg=62.0, vis_glossy=True, vis_diffuse=True, spec_fac=0.75)
+    l_gkey = _add_light("L_P12_GunKey", col, "AREA", (g_aim[0] + 0.74, g_aim[1] - 0.44, g_aim[2] + 0.34), g_aim, 13.5, (1.00, 0.74, 0.46), size=0.44, size_y=0.30, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.24, spec_fac=1.15)
+    l_grim = _add_light("L_P12_GunMoonRim", col, "AREA", (g_aim[0] - 0.52, g_aim[1] + 0.38, g_aim[2] + 0.58), (g_aim[0], g_aim[1] - 0.035, g_aim[2] + 0.016), 66.0, (0.40, 0.68, 1.00), size=0.32, size_y=0.54, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.30, spec_fac=1.20)
+    l_shoot = _add_light("L_P12_ShooterMoonRim", col, "AREA", (-1.82, -0.58, 1.72), (g_aim[0], g_aim[1] - 0.18, g_aim[2] - 0.04), 18.0, (0.56, 0.76, 1.00), size=0.55, size_y=0.80, spread_deg=62.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.42, spec_fac=0.75)
     l_hair = _add_light("L_P12_HairRim", col, "SPOT", (-0.55, 1.84, 2.04), (0.0, 1.24, 1.35), 65.0, (0.56, 0.78, 1.00), size=0.18, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.85, spec_fac=1.30)
     l_hall = _add_light("L_P12_HallDim", col, "AREA", (0.50, -3.15, 2.05), (-0.35, -3.35, 0.85), 6.0, (1.00, 0.62, 0.28), size=0.60, size_y=0.60, spread_deg=110.0, vis_glossy=False, vis_diffuse=True)
     _kf_light_energy(l_lamp, ((1, 54.0), (b4b0 - 1, 54.0), (b4b0, 54.0 * 0.12), (b4b1, 54.0 * 0.12), (b4b1 + 1, 54.0), (1115, 54.0), (1135, 22.0), (b6b0 - 1, 22.0), (b6b0, 44.0), (b6b1, 44.0), (b6b1 + 1, 17.6), (tf, 17.6)), interp="LINEAR", const_frames=(b4b0 - 1, b4b1, b6b0 - 1, b6b1))
-    _kf_light_energy(l_key, ((1, 48.0), (b4b0 - 1, 48.0), (b4b0, 48.0 * 0.12), (b4b1, 48.0 * 0.12), (b4b1 + 1, 48.0), (1115, 48.0), (1135, 15.0), (b6b1, 15.0), (b6b1 + 1, 11.4), (tf, 11.4)), interp="LINEAR", const_frames=(b4b0 - 1, b4b1, b6b1))
-    for lo, e0, e6c in ((l_moon, 165.0, 122.0), (l_fill, 10.0, 10.0), (l_shoot, 28.0, 28.0), (l_hair, 65.0, 48.0), (l_hall, 6.0, 6.0)):
-        _kf_light_energy(lo, ((1, e0), (b4b0 - 1, e0), (b4b0, e0 * 0.12), (b4b1, e0 * 0.12), (b4b1 + 1, e0), (b6b1, e0), (b6b1 + 1, e6c), (tf, e6c)))
-    for lo, pr, v0, v6c in ((l_lamp, "shadow_soft_size", 0.08, 0.13), (l_key, "size", 0.95, 1.28), (l_key, "size_y", 0.75, 1.05), (l_key, "spread", math.radians(74.0), math.radians(92.0)), (l_moon, "size", 0.90, 1.26), (l_moon, "size_y", 1.15, 1.30), (l_moon, "spread", math.radians(64.0), math.radians(82.0)), (l_moon, "specular_factor", 0.55, 0.42), (l_hair, "shadow_soft_size", 0.18, 0.28), (l_hair, "spot_size", math.radians(44.0), math.radians(54.0)), (l_hair, "spot_blend", 0.45, 0.68)): _kf_light_energy(lo, ((1, v0), (b6b1, v0), (b6b1 + 1, v6c), (tf, v6c)), prop=pr)
-    for lo, e0 in ((l_gkey, 19.0), (l_grim, 66.0)):
-        _kf_light_energy(lo, ((1, e0), (78, e0), (79, 0.0), (454, 0.0), (455, e0), (468, e0), (469, 0.0), (618, 0.0), (619, e0), (644, e0), (645, 0.0), (tf, 0.0)))
+    _kf_light_energy(l_key, ((1, 48.0), (b4b0 - 1, 48.0), (b4b0, 48.0 * 0.12), (b4b1, 48.0 * 0.12), (b4b1 + 1, 48.0), (1115, 48.0), (1135, 15.0), (b6b1, 15.0), (b6b1 + 1, 10.2), (tf, 10.2)), interp="LINEAR", const_frames=(b4b0 - 1, b4b1, b6b1))
+    for lo, e0, e6c in ((l_moon, 165.0, 78.0), (l_fill, 10.0, 4.8), (l_shoot, 18.0, 0.0), (l_hair, 65.0, 0.0), (l_hall, 6.0, 5.0)): _kf_light_energy(lo, ((1, e0), (b4b0 - 1, e0), (b4b0, e0 * 0.12), (b4b1, e0 * 0.12), (b4b1 + 1, e0), (b6b1, e0), (b6b1 + 1, e6c), (tf, e6c)))
+    for lo, pr, v0, v6c in ((l_lamp, "shadow_soft_size", 0.08, 0.13), (l_key, "size", 0.95, 1.28), (l_key, "size_y", 0.75, 1.05), (l_key, "spread", math.radians(74.0), math.radians(92.0)), (l_moon, "size", 0.60, 0.76), (l_moon, "size_y", 0.94, 1.08), (l_moon, "spread", math.radians(64.0), math.radians(82.0)), (l_moon, "specular_factor", 0.55, 0.42), (l_hair, "shadow_soft_size", 0.18, 0.30), (l_hair, "spot_size", math.radians(44.0), math.radians(60.0)), (l_hair, "spot_blend", 0.45, 0.72)): _kf_light_energy(lo, ((1, v0), (b6b1, v0), (b6b1 + 1, v6c), (tf, v6c)), prop=pr)
+    for fr, p, col_h in ((1, (-0.55, 1.84, 2.04), (0.56, 0.78, 1.00)), (b6b1, (-0.55, 1.84, 2.04), (0.56, 0.78, 1.00)), (b6b1 + 1, (0.54, 1.72, 1.98), (1.00, 0.80, 0.56)), (tf, (0.54, 1.72, 1.98), (1.00, 0.80, 0.56))): l_hair.location, l_hair.rotation_euler, l_hair.data.color = Vector(p), (Vector((0.02, 1.32, 1.30)) - Vector(p)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"), col_h; l_hair.keyframe_insert("location", frame=fr); l_hair.keyframe_insert("rotation_euler", frame=fr); l_hair.data.keyframe_insert("color", frame=fr)
+    SA.set_fcurve_interp((l_hair, l_hair.data), "CONSTANT", frames=(b6b1,))
+    l_hfront = _add_light("L_P12_HairFront6C", col, "AREA", (-0.22, 0.78, 1.98), (-0.020, 1.355, 1.355), 0.0, (0.96, 0.94, 0.92), size=0.55, size_y=0.38, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.25)
+    l_hmoon = _add_light("L_P12_HairMoon6C", col, "AREA", (-0.48, 1.12, 2.12), (-0.015, 1.365, 1.355), 0.0, (0.88, 0.92, 0.98), size=0.58, size_y=0.52, spread_deg=56.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.15)
+    l_hmoon_r = _add_light("L_P12_HairMoonRight6C", col, "AREA", (0.76, 1.72, 1.40), (0.082, 1.385, 1.290), 0.0, (0.64, 0.82, 1.00), size=0.16, size_y=0.34, spread_deg=28.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.78, spec_fac=0.34)
+    l_shrim_r = _add_light("L_P12_ShoulderRimRight6C", col, "AREA", (0.96, 1.62, 1.18), (0.260, 1.240, 0.955), 0.0, (0.68, 0.82, 1.00), size=0.18, size_y=0.38, spread_deg=30.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.90, spec_fac=0.14)
+    for lo, e6c in ((l_hfront, 14.0), (l_hmoon, 14.0), (l_hmoon_r, 8.5), (l_shrim_r, 8.0)):
+        _kf_light_energy(lo, ((1, 0.0), (b6b1, 0.0), (b6b1 + 1, e6c), (tf, e6c)))
+        for fr, hr in ((1, True), (b6b1, True), (b6b1 + 1, False), (tf, False)): lo.hide_render = hr; lo.keyframe_insert("hide_render", frame=int(fr))
+        SA.set_fcurve_interp(lo, "CONSTANT", data_paths=("hide_render",))
+    ll_hair, ll_shirt = (bpy.data.collections.get(nm) or bpy.data.collections.new(nm) for nm in ("LL_P12_HairOnly", "LL_P12_ShirtOnly"))
+    for lo, lc in ((l_hfront, ll_hair), (l_hmoon, ll_hair), (l_hmoon_r, ll_hair), (l_shrim_r, ll_shirt)): (setattr(lo.light_linking, "receiver_collection", lc) if hasattr(lo, "light_linking") else None)
+    for lo, e0 in ((l_gkey, 13.5), (l_grim, 66.0)): _kf_light_energy(lo, ((1, e0), (78, e0), (79, 0.0), (454, 0.0), (455, e0), (468, e0), (469, 0.0), (618, 0.0), (619, e0), (644, e0), (645, 0.0), (tf, 0.0)))
     eye_tgt = tuple(getattr(C, "HERO_EYES_WORLD", (0.0, 1.170, 1.250))) if C is not None else (0.0, 1.170, 1.250)
     l_eye = _add_light("L_P12_EyeCatchlight", col, "AREA", (0.38, 0.56, 1.54), eye_tgt, 115.0, (0.96, 0.98, 1.00), size=0.026, size_y=0.026, spread_deg=40.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
-    ll_col = bpy.data.collections.get("LL_P12_EyesOnly") or bpy.data.collections.new("LL_P12_EyesOnly")
-    if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = ll_col
-    l_map = {"lamp": l_lamp, "warm_key": l_key, "moon_rim": l_moon, "warm_fill": l_fill, "gun_key": l_gkey, "gun_moon_rim": l_grim, "shooter_rim": l_shoot, "hair_rim": l_hair, "hall_dim": l_hall, "eye_catchlight": l_eye}
-    return {"local_root": env_root, "env_root": env_root, "world": world, "materials": mats, "room_objs": room, "detail_objs": detail_objs, "lights": list(l_map.values()), "eye_catchlight": l_eye, "eye_ll_col": ll_col, "light_map": l_map}
+    ll_col = bpy.data.collections.get("LL_P12_EyesOnly") or bpy.data.collections.new("LL_P12_EyesOnly"); (setattr(l_eye.light_linking, "receiver_collection", ll_col) if hasattr(l_eye, "light_linking") else None)
+    l_map = {"lamp": l_lamp, "warm_key": l_key, "moon_rim": l_moon, "warm_fill": l_fill, "gun_key": l_gkey, "gun_moon_rim": l_grim, "shooter_rim": l_shoot, "hair_rim": l_hair, "hair_front_6c": l_hfront, "hair_moon_6c": l_hmoon, "hair_moon_right_6c": l_hmoon_r, "shoulder_rim_right_6c": l_shrim_r, "hall_dim": l_hall, "eye_catchlight": l_eye}
+    return {"local_root": env_root, "env_root": env_root, "world": world, "materials": mats, "room_objs": room, "detail_objs": detail_objs, "lights": list(l_map.values()), "eye_catchlight": l_eye, "eye_ll_col": ll_col, "hair_ll_col": ll_hair, "shirt_ll_col": ll_shirt, "light_map": l_map}

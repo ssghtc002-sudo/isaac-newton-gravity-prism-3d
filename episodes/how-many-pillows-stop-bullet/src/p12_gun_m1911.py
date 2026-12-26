@@ -10,7 +10,7 @@ from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 _EP_SRC = Path(__file__).resolve().parent
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
-import asset_bank, studio_animation as SA  # noqa: E402
+import asset_bank, studio_animation as SA, studio_bullet_cinema as SBC  # noqa: E402
 
 # Barrel crown local coordinates inside Hero_V27_GlockBarrel (verified against Hero_V37_GoldBarrelMuzzle)
 _BARREL_PIVOT_LOCAL, _BARREL_CROWN_IN_BARREL = Vector((-0.020, 0.0, 0.048)), Vector((0.1017, 0.0, 0.0))
@@ -60,19 +60,23 @@ def _make_metal_mat(
     return mat
 
 def _patch_glock_slide_dlc(slide: Any) -> None:
-    """Replace blotchy grey marble noise on Mat_V37_GlockSlide_DLC with crisp satin black DLC steel."""
+    """Replace blotchy grey marble noise on Mat_V37_GlockSlide_DLC with crisp satin black DLC steel & warm coyote-tan FDE."""
     mat = bpy.data.materials.get("Mat_V37_GlockSlide_DLC")
-    if mat is None: return
-    mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-    out, bsdf, tc = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexCoord")
-    if slide is not None: tc.object = slide
-    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = (0.016, 0.017, 0.020, 1.0), 0.88, 0.24
-    if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.0
-    if "Anisotropic" in bsdf.inputs: bsdf.inputs["Anisotropic"].default_value = 0.32
-    ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 650.0, 6.0, 0.55
-    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.04, 0.00008
-    nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    if mat is not None:
+        mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
+        out, bsdf, tc = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexCoord")
+        if slide is not None: tc.object = slide
+        bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value = (0.016, 0.017, 0.020, 1.0), 0.88, 0.24
+        if "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.0
+        if "Anisotropic" in bsdf.inputs: bsdf.inputs["Anisotropic"].default_value = 0.32
+        ns = nt.nodes.new("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 650.0, 6.0, 0.55
+        nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+        bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.04, 0.00008
+        nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
+    if (m_fde := bpy.data.materials.get("Mat_V37_GlockFrame_FDE")) is not None and m_fde.node_tree:
+        for nm, c6, c7 in (("Mix", (0.036, 0.019, 0.007, 1.0), (0.054, 0.029, 0.011, 1.0)), ("Mix.001", (0.019, 0.010, 0.004, 1.0), (0.068, 0.036, 0.014, 1.0))):
+            if (mx := m_fde.node_tree.nodes.get(nm)) is not None and getattr(mx, "data_type", "") == "RGBA":
+                mx.inputs[6].default_value, mx.inputs[7].default_value = c6, c7
 
 def _bm_box(bm: Any, c: tuple[float, float, float], s: tuple[float, float, float], bev: float, mi: int, rot_z: float = 0.0) -> None:
     xf = Matrix.Translation(c) @ Matrix.Rotation(rot_z, 4, "Z") @ Matrix.Diagonal((s[0], s[1], s[2], 1.0))
@@ -105,20 +109,22 @@ def _build_recoil_guide_rod(col: Any, gun_root: Any, mat_ss: bpy.types.Material)
     _set_blur(obj, False); col.objects.link(obj); return obj
 
 def _build_ballistic_rest(col: Any, glock_pos: tuple[float, float, float], z_line: float) -> tuple[bpy.types.Object, bpy.types.Material]:
-    """Grounded CNC Ransom-Rest pistol vise (clamps ONLY magwell base Z<=Z_LINE-0.105m) + steel tripod column to Z=0.0."""
-    z_top, z_mag = z_line - 0.1055, z_line - 0.1195  # 1.0695m <= 1.070m; magwell bottom at 1.0561m
+    """Grounded CNC Ransom-Rest pistol vise (machined cheek jaws visibly clamping magwell base Z<=1.0845m) + steel tripod."""
+    z_top, z_mag = z_line - 0.0905, z_line - 0.1195  # 1.0845m wraps 24mm up mag base cheeks (snug x=+-0.0103!)
     jh, jcz, bm = z_top - (z_mag - 0.001), z_mag - 0.001 + 0.5 * (z_top - (z_mag - 0.001)), bmesh.new()
-    for c, s, bev, mi in (  # CNC vise saddle, magwell cheek jaws (Z<=1.0695m), heel/toe lips & recoil pivot clevis
-        ((0.0, 0.0, z_mag - 0.010), (0.044, 0.062, 0.020), 0.0022, 0), ((-0.0165, 0.0, jcz), (0.0102, 0.054, jh), 0.0016, 0),
-        ((0.0165, 0.0, jcz), (0.0102, 0.054, jh), 0.0016, 0), ((0.0, -0.0285, z_mag + 0.0035), (0.032, 0.006, 0.009), 0.0012, 0),
-        ((0.0, 0.0265, z_mag + 0.0035), (0.032, 0.006, 0.009), 0.0012, 0), ((-0.0185, 0.0, 1.012), (0.009, 0.042, 0.048), 0.0018, 0),
+    for c, s, bev, mi in (  # CNC vise saddle, snug magwell cheek jaws (x=+-0.0154), heel/toe lips & recoil pivot clevis
+        ((0.0, -0.002, z_mag - 0.010), (0.046, 0.064, 0.020), 0.0022, 0), ((-0.0154, -0.002, jcz), (0.0102, 0.056, jh), 0.0018, 0),
+        ((0.0154, -0.002, jcz), (0.0102, 0.056, jh), 0.0018, 0), ((0.0, -0.0305, z_mag + 0.0055), (0.032, 0.006, 0.013), 0.0014, 0),
+        ((0.0, 0.0255, z_mag + 0.0055), (0.032, 0.006, 0.013), 0.0014, 0), ((-0.0185, 0.0, 1.012), (0.009, 0.042, 0.048), 0.0018, 0),
         ((0.0185, 0.0, 1.012), (0.009, 0.042, 0.048), 0.0018, 0), ((0.0, 0.0, 0.998), (0.026, 0.038, 0.060), 0.0020, 0),
     ): _bm_box(bm, c, s, bev, mi)
-    for p0, p1, r0, r1, sg, mi in (  # Stainless bolts/knob/pivot axle + telescoping steel column + pedestal hub at Z=0.0
-        ((-0.0245, -0.015, z_mag - 0.010), (0.0245, -0.015, z_mag - 0.010), 0.0036, 0.0036, 20, 1),
-        ((-0.0245, 0.015, z_mag - 0.010), (0.0245, 0.015, z_mag - 0.010), 0.0036, 0.0036, 20, 1),
-        ((0.022, 0.0, z_mag - 0.010), (0.027, 0.0, z_mag - 0.010), 0.0052, 0.0052, 24, 1),
-        ((0.027, 0.0, z_mag - 0.010), (0.034, 0.0, z_mag - 0.010), 0.0082, 0.0078, 28, 1),
+    for p0, p1, r0, r1, sg, mi in (  # Stainless jaw-clamp socket bolts, knob, pivot axle + telescoping steel column + pedestal
+        ((-0.0235, -0.016, z_mag + 0.0165), (0.0235, -0.016, z_mag + 0.0165), 0.0036, 0.0036, 20, 1),
+        ((-0.0235, 0.012, z_mag + 0.0165), (0.0235, 0.012, z_mag + 0.0165), 0.0036, 0.0036, 20, 1),
+        ((-0.0245, -0.016, z_mag - 0.010), (0.0245, -0.016, z_mag - 0.010), 0.0036, 0.0036, 20, 1),
+        ((-0.0245, 0.014, z_mag - 0.010), (0.0245, 0.014, z_mag - 0.010), 0.0036, 0.0036, 20, 1),
+        ((0.022, -0.002, z_mag - 0.010), (0.027, -0.002, z_mag - 0.010), 0.0052, 0.0052, 24, 1),
+        ((0.027, -0.002, z_mag - 0.010), (0.034, -0.002, z_mag - 0.010), 0.0082, 0.0078, 28, 1),
         ((-0.027, 0.0, 1.006), (0.027, 0.0, 1.006), 0.0072, 0.0072, 28, 1), ((-0.023, 0.0, 1.006), (-0.0285, 0.0, 1.006), 0.0102, 0.0096, 28, 1),
         ((0.023, 0.0, 1.006), (0.0285, 0.0, 1.006), 0.0102, 0.0096, 28, 1), ((0.0, -0.029, 0.992), (0.0, -0.019, 0.992), 0.0125, 0.0125, 28, 1),
         ((0.0, 0.0, 0.954), (0.0, 0.0, 0.970), 0.026, 0.024, 36, 0), ((0.0, 0.0, 0.880), (0.0, 0.0, 0.956), 0.0165, 0.0165, 32, 1),
@@ -139,74 +145,22 @@ def _build_ballistic_rest(col: Any, glock_pos: tuple[float, float, float], z_lin
     bm.to_mesh(me); bm.free(); obj.location, obj.visible_shadow = Vector((glock_pos[0], glock_pos[1] - 0.077, 0.0)), True
     _set_blur(obj, False); col.objects.link(obj); return obj, mat_ss
 
-def _make_bullet_mats(bullet_obj: Any) -> list[bpy.types.Material]:
-    """Local-space photoreal 9mm FMJ copper-brass jacket & dark oxidized metallic pewter-lead rear core."""
-    m_cu = bpy.data.materials.new("Mat_P12_BulletCopperJacket"); m_cu.use_nodes = True; nt = m_cu.node_tree; nt.nodes.clear()
-    out, bsdf = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tc, mp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeMapping")
-    tc.object, mp.inputs["Scale"].default_value = bullet_obj, (1.8, 30.0, 30.0); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
-    ns_b = nt.nodes.new("ShaderNodeTexNoise"); ns_b.inputs["Scale"].default_value, ns_b.inputs["Detail"].default_value, ns_b.inputs["Roughness"].default_value = 135.0, 7.0, 0.58
-    ns_w = nt.nodes.new("ShaderNodeTexNoise"); ns_w.inputs["Scale"].default_value, ns_w.inputs["Detail"].default_value, ns_w.inputs["Roughness"].default_value = 34.0, 5.0, 0.60
-    nt.links.new(mp.outputs["Vector"], ns_b.inputs["Vector"]); nt.links.new(tc.outputs["Object"], ns_w.inputs["Vector"])
-    mix_f = _math(nt, "MULTIPLY_ADD", ns_w.outputs["Fac"], 0.65, _math(nt, "MULTIPLY", ns_b.outputs["Fac"], 0.35), clamp=True)
-    ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.only_local, ao.inputs["Distance"].default_value = True, 0.004
-    nt.links.new(_mix_rgba(nt, mix_f, (0.98, 0.68, 0.22, 1.0), (0.76, 0.44, 0.12, 1.0)), ao.inputs["Color"])
-    nt.links.new(_mix_rgba(nt, 1.0, ao.outputs["Color"], _mr(nt, ao.outputs["AO"], 0.0, 1.0, 0.68, 1.0), "MULTIPLY"), bsdf.inputs["Base Color"])
-    bsdf.inputs["Metallic"].default_value = 0.94; nt.links.new(_mr(nt, mix_f, 0.15, 0.85, 0.13, 0.24), bsdf.inputs["Roughness"])
-    if "Anisotropic" in bsdf.inputs: bsdf.inputs["Anisotropic"].default_value = 0.48
-    bmp = nt.nodes.new("ShaderNodeBump"); bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.09, 0.00008
-    nt.links.new(ns_b.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
-
-    # Matte dark oxidized charcoal-lead rear core (kills pale-white rim bounce at f0660-0690!)
-    m_ld = bpy.data.materials.new("Mat_P12_BulletLeadCore"); m_ld.use_nodes = True; nt2 = m_ld.node_tree; nt2.nodes.clear()
-    out2, bsdf2 = nt2.nodes.new("ShaderNodeOutputMaterial"), nt2.nodes.new("ShaderNodeBsdfPrincipled")
-    tc2, sep2 = nt2.nodes.new("ShaderNodeTexCoord"), nt2.nodes.new("ShaderNodeSeparateXYZ"); tc2.object = bullet_obj; nt2.links.new(tc2.outputs["Object"], sep2.inputs["Vector"])
-    rad2 = _math(nt2, "SQRT", _math(nt2, "MAXIMUM", _math(nt2, "ADD", _math(nt2, "MULTIPLY", sep2.outputs["Y"], sep2.outputs["Y"]), _math(nt2, "MULTIPLY", sep2.outputs["Z"], sep2.outputs["Z"])), 1e-8))
-    rings_h = _mr(nt2, _math(nt2, "SINE", _math(nt2, "MULTIPLY", rad2, 4200.0)), -1.0, 1.0, 0.0, 1.0)
-    ns2 = nt2.nodes.new("ShaderNodeTexNoise"); ns2.inputs["Scale"].default_value, ns2.inputs["Detail"].default_value, ns2.inputs["Roughness"].default_value = 180.0, 7.0, 0.64
-    vor2 = nt2.nodes.new("ShaderNodeTexVoronoi"); vor2.inputs["Scale"].default_value = 320.0
-    nt2.links.new(tc2.outputs["Object"], ns2.inputs["Vector"]); nt2.links.new(tc2.outputs["Object"], vor2.inputs["Vector"])
-    grain = _math(nt2, "MULTIPLY_ADD", rings_h, 0.36, _math(nt2, "MULTIPLY_ADD", ns2.outputs["Fac"], 0.42, _math(nt2, "MULTIPLY", vor2.outputs["Distance"], 0.22)), clamp=True)
-    ao2 = nt2.nodes.new("ShaderNodeAmbientOcclusion"); ao2.only_local, ao2.inputs["Distance"].default_value = True, 0.003
-    nt2.links.new(_mix_rgba(nt2, grain, (0.012, 0.013, 0.016, 1.0), (0.028, 0.030, 0.036, 1.0)), ao2.inputs["Color"])
-    nt2.links.new(_mix_rgba(nt2, 1.0, ao2.outputs["Color"], _mr(nt2, ao2.outputs["AO"], 0.0, 1.0, 0.58, 1.0), "MULTIPLY"), bsdf2.inputs["Base Color"])
-    bsdf2.inputs["Metallic"].default_value = 0.08; nt2.links.new(_mr(nt2, grain, 0.15, 0.85, 0.86, 0.95), bsdf2.inputs["Roughness"])
-    if "Anisotropic" in bsdf2.inputs: bsdf2.inputs["Anisotropic"].default_value = 0.10
-    if "Specular IOR Level" in bsdf2.inputs: bsdf2.inputs["Specular IOR Level"].default_value = 0.05
-    bmp2 = nt2.nodes.new("ShaderNodeBump"); bmp2.inputs["Strength"].default_value, bmp2.inputs["Distance"].default_value = 0.22, 0.00012
-    nt2.links.new(grain, bmp2.inputs["Height"]); nt2.links.new(bmp2.outputs["Normal"], bsdf2.inputs["Normal"]); nt2.links.new(bsdf2.outputs["BSDF"], out2.inputs["Surface"])
-    return [m_cu, m_ld]
-
-def _upgrade_bullet_9mm_mesh(bullet: Any, C: Any) -> None:
-    """Replace bullet mesh with authentic 9x19mm FMJ: smooth copper jacket + brass base rim + oxidized lead core."""
-    L, R, n_seg, twist = float(getattr(C, "BULLET_LEN", 0.0155)), float(getattr(C, "BULLET_RAD", 0.00451)), 96, 2.0 * math.pi / 0.25
-    prof: list[tuple[float, float, int]] = [
-        (-0.968 * L, 0.14 * R, 1), (-0.972 * L, 0.36 * R, 1), (-0.977 * L, 0.56 * R, 1), (-0.980 * L, 0.68 * R, 1),
-        (-0.992 * L, 0.70 * R, 0), (-1.000 * L, 0.72 * R, 0), (-1.000 * L, 0.84 * R, 0), (-0.996 * L, 0.91 * R, 0),
-        (-0.986 * L, 0.96 * R, 0), (-0.968 * L, 0.992 * R, 0), (-0.935 * L, 1.000 * R, 0), (-0.800 * L, 1.000 * R, 0),
-        (-0.675 * L, 1.000 * R, 0), (-0.668 * L, 0.984 * R, 0), (-0.658 * L, 0.984 * R, 0), (-0.651 * L, 1.000 * R, 0),
-        (-0.500 * L, 1.000 * R, 0), (-0.365 * L, 1.000 * R, 0), (-0.348 * L, 0.990 * R, 0),
-    ]
-    for u in (0.10, 0.22, 0.34, 0.46, 0.58, 0.69, 0.79, 0.88, 0.94, 0.98, 1.00):
-        prof.append((-0.348 * L * (1.0 - u), max(0.025, 0.990 * (max(0.0, 1.0 - (u ** 2.12)) ** 0.49)) * R, 0))
-    bm, rings = bmesh.new(), []
-    for xv, base_r, _mi in prof:
-        rw = (SA.smoothstep(-0.930 * L, -0.890 * L, xv) * (1.0 - SA.smoothstep(-0.395 * L, -0.365 * L, xv))) if base_r >= 0.995 * R else 0.0
-        rings.append([bm.verts.new((xv, rad * math.cos(ang), rad * math.sin(ang))) for s in range(n_seg) for ang in (2.0 * math.pi * s / float(n_seg),)
-                      for rad in (base_r + rw * (-0.000045 * SA.smoothstep(0.25, 0.55, math.cos(6.0 * (ang - twist * (xv + L))))),)])
-    c_base, c_nose = bm.verts.new((-0.966 * L, 0.0, 0.0)), bm.verts.new((0.0, 0.0, 0.0))
-    for s in range(n_seg):
-        f = bm.faces.new((c_base, rings[0][(s + 1) % n_seg], rings[0][s])); f.smooth, f.material_index = True, 1
-        fn = bm.faces.new((rings[-1][s], rings[-1][(s + 1) % n_seg], c_nose)); fn.smooth, fn.material_index = True, 0
-    for i in range(len(rings) - 1):
-        mi = prof[i][2] if prof[i][2] == prof[i + 1][2] else prof[i + 1][2]
-        for s in range(n_seg):
-            sn = (s + 1) % n_seg; f = bm.faces.new((rings[i][s], rings[i][sn], rings[i + 1][sn], rings[i + 1][s])); f.smooth, f.material_index = True, mi
-    bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.normal_update()
-    mats = _make_bullet_mats(bullet); new_me = bpy.data.meshes.new("Mesh_Hero_P12_Bullet9mmFMJ")
-    for m in mats: new_me.materials.append(m)  # Blender 5.3: append materials BEFORE bm.to_mesh()
-    bm.to_mesh(new_me); bm.free(); old_me = bullet.data; bullet.data = new_me
-    if old_me is not None and old_me.users == 0: bpy.data.meshes.remove(old_me)
+def _make_bullet_tracker(col: Any, C: Any, tf: int) -> bpy.types.Object:
+    """Non-spinning world-space tracker locked 0.0mm to C.bullet_pos_at(f) (+Y forward) across all flight & X-ray beats."""
+    trk = bpy.data.objects.new("VFX_P12_BulletTrackRoot", None)
+    trk.empty_display_type, trk.empty_display_size, trk.hide_render, trk.hide_viewport = "PLAIN_AXES", 0.015, True, True
+    trk.location = Vector(C.bullet_pos_at(1.0)); col.objects.link(trk)
+    f_p1, f_hx = int(C.EV.get("single_pillow_hit", 296)), int(C.EV.get("head_exit", 358))
+    f_rw0, f_rw1 = int(C.EV.get("rewind_start", 382)), int(C.EV.get("rewind_end", 460))
+    f_s2, b4a_1 = int(C.EV.get("shot2_fire", 626)), int(C.BEATS["4A_SHOT2_BULLET_CAM"][1])
+    b4b_0, b4b_1 = int(C.BEATS["4B_XRAY_SNOWBALL"][0]), int(C.BEATS["4B_XRAY_SNOWBALL"][1])
+    kfs = set(range(1, tf + 1, 4)) | {1, tf}
+    for a, b in ((1, min(tf, 82)), (max(1, f_p1 - 16), min(tf, f_hx + 16)), (max(1, f_rw0 - 4), min(tf, f_rw1 + 8)), (max(1, f_s2 - 2), min(tf, b4a_1 + 4)), (b4b_0, b4b_1)):
+        kfs.update(range(a, b + 1))
+    for fr in sorted(kfs): _kf(trk, fr, location=Vector(C.bullet_pos_at(float(fr))))
+    SA.set_fcurve_interp(trk, "BEZIER", handle_type="AUTO_CLAMPED")
+    SA.set_fcurve_interp(trk, "CONSTANT", frames=[f_rw1, max(1, f_s2 - 1)])
+    return trk
 
 def _glock_recoil_state(ff: float, f_s1: int, f_s2: int, C: Any) -> tuple[float, float, float, float]:
     """Return `(slide_dx, kick_pitch_deg, kick_dx, barrel_tilt_deg)` — coaxial f0..f0+2, blowback f0+3+ clamped -0.026m."""
@@ -254,24 +208,27 @@ def _animate_glock_cycle(gun_root: Any, slide: Any, barrel: Any, trigger: Any, C
     SA.set_fcurve_interp(anim_objs, "CONSTANT", frames=[f_s1 + 30, max(1, f_s2 - 4)])
 
 def _animate_bullet_9mm(bullet: Any, C: Any, tf: int) -> Any:
-    """Unparent Hero_V27_Bullet into World Space on exact bore axis Z=C.Z_LINE, spinning axially along C.bullet_pos_at."""
+    """Unparent V38 +Y ribbed bullet on Z=C.Z_LINE, spinning around +Y with 1.38x open-air / 1.00x X-ray-stop scale."""
     bullet.parent = None; bullet.matrix_parent_inverse.identity()
     bullet.scale, bullet.rotation_mode, bullet.visible_shadow = Vector((1.0, 1.0, 1.0)), "XYZ", True; _set_blur(bullet, True)
     f_s1, f_s2 = int(C.EV.get("shot1_fire", 2)), int(C.EV.get("shot2_fire", 626))
     f_p1, f_hx = int(C.EV.get("single_pillow_hit", 296)), int(C.EV.get("head_exit", 358))
     f_rw0, f_rw1 = int(C.EV.get("rewind_start", 382)), int(C.EV.get("rewind_end", 460))
     f_ent, f_stp = int(C.EV.get("stack_entry", 704)), int(C.EV.get("bullet_stop", 1098))
+    b1a_1, b4a_1 = int(C.BEATS["1A_GLOCK_MACRO"][1]), int(C.BEATS["4A_SHOT2_BULLET_CAM"][1])
     spin_rad, prev_y, spin_map, vis_list = 0.0, float(C.bullet_pos_at(1.0)[1]), {1: 0.0}, []
     for fr in range(1, tf + 1):
         py = float(C.bullet_pos_at(float(fr))[1]); dy, prev_y = py - prev_y, py
         if fr > 1 and abs(dy) < 0.75: spin_rad += dy * (2.0 * math.pi / 0.10)
         spin_map[fr] = spin_rad; vis_list.append((fr, bool(C.bullet_visible_at(fr))))
     kfs: set[int] = set(range(1, tf + 1, 2)) | {1, tf} | {min(tf, int(c) + o) for c in getattr(C, "HARD_CUT_PRE_FRAMES", ()) for o in (0, 1)}
-    for a, b in ((1, min(tf, f_s1 + 24)), (max(1, f_p1 - 12), min(tf, f_hx + 18)), (max(1, f_rw0 - 4), min(tf, f_rw1 + 8)),
-                 (max(1, f_s2 - 2), min(tf, f_ent + 12)), (max(1, f_stp - 48), min(tf, f_stp + 16))): kfs.update(range(a, b + 1))
+    for a, b in ((1, min(tf, b1a_1 + 4)), (max(1, f_p1 - 12), min(tf, f_hx + 18)), (max(1, f_rw0 - 4), min(tf, f_rw1 + 8)),
+                 (max(1, f_s2 - 2), min(tf, max(f_ent + 12, b4a_1 + 4))), (max(1, f_stp - 48), min(tf, f_stp + 16))): kfs.update(range(a, b + 1))
+    sc_fn = getattr(C, "bullet_hero_scale_at", lambda _fr: 1.0)
     for fr in sorted(kfs):
-        px, py, pz = C.bullet_pos_at(float(fr))
-        _kf(bullet, fr, location=Vector((float(px), float(py), float(pz))), rotation_euler=Euler((spin_map[fr], 0.0, 0.5 * math.pi), "XYZ"))
+        px, py, pz = C.bullet_pos_at(float(fr)); sc = float(sc_fn(float(fr)))
+        _kf(bullet, fr, location=Vector((float(px), float(py), float(pz))),
+            rotation_euler=Euler((0.0, spin_map[fr], 0.0), "XYZ"), scale=Vector((sc, sc, sc)))
     SA.set_fcurve_interp(bullet, "BEZIER", handle_type="AUTO_CLAMPED")
     SA.set_fcurve_interp(bullet, "CONSTANT", frames=[max(1, f_s1 - 1), f_rw1, max(1, f_s2 - 1)])
     SA.keyframe_visibility(bullet, [(fr, v) for i, (fr, v) in enumerate(vis_list) if i == 0 or v != vis_list[i - 1][1]], total_frames=tf)
@@ -296,7 +253,7 @@ def _animate_brass_casing(casing: Any, eject_world: tuple[float, float, float], 
     SA.keyframe_visibility(casing, wins, total_frames=tf); return casing
 
 def build_m1911_and_bullet(scene: Any, col: Any, C: Any, env_root: Any = None) -> dict[str, Any]:
-    """Load GOYAL S MO ZEV/TTI Glock 9mm + grounded Ransom-Rest + stainless guide rod + upgraded 9mm FMJ & brass."""
+    """Load GOYAL S MO ZEV/TTI Glock 9mm + Ransom-Rest + V38 144-seg ribbed hero bullet, glossy rims & Glock SpecStrip."""
     _ = env_root; fps, tf = int(getattr(C, "FPS", 60)), int(getattr(C, "TOTAL_FRAMES", 1440))
     y_muz, z_line = float(getattr(C, "Y_MUZZLE", -1.350)), float(getattr(C, "Z_LINE", 1.175))
     glock_pos = tuple(float(v) for v in getattr(C, "GLOCK_ROOT_POS", (0.0, y_muz - 0.077, z_line - 0.048)))
@@ -326,12 +283,18 @@ def build_m1911_and_bullet(scene: Any, col: Any, C: Any, env_root: Any = None) -
     _animate_glock_cycle(gun_root, slide, barrel, trigger, C, tf)
     gun_vis_wins = [(int(a), int(b)) for a, b in getattr(C, "GUN_VIS_WINDOWS", _DEFAULT_GUN_VIS_WINS)]
     for o in gun_meshes: SA.keyframe_visibility(o, gun_vis_wins, total_frames=tf)
-    _upgrade_bullet_9mm_mesh(bullet, C); _animate_bullet_9mm(bullet, C, tf)
+    spec_strip = SBC.add_v38_gun_spec_strip(gun_col, gun_meshes, glock_pos, z_line, gun_vis_wins, tf, prefix="P12")
+    bullet_tracker = _make_bullet_tracker(gun_col, C, tf)
+    rim_wins = [(f_s1, int(C.BEATS["1A_GLOCK_MACRO"][1])), (int(C.EV["single_pillow_hit"]) - 12, int(C.EV["head_exit"]) + 10),
+                (int(C.EV["rewind_start"]), int(C.EV["rewind_end"])), (f_s2, int(C.BEATS["4B_XRAY_SNOWBALL"][1]))]
+    v38_b = SBC.upgrade_to_v38_hero_bullet(bullet, bullet_tracker, gun_col, C, axis="+Y", prefix="P12", rim_windows=rim_wins, centered_y=False)
+    _animate_bullet_9mm(bullet, C, tf)
     eject_world = (0.011, y_muz - 0.088, z_line + 0.008); _animate_brass_casing(casing, eject_world, C, fps, tf)
     crown_pos_fn = _make_crown_pos_fn(glock_pos, rot_z, f_s1, f_s2, C)
     return {
         "gun_root": gun_root, "glock_root": glock_root, "slide": slide, "slide_mesh": slide, "barrel": barrel,
         "trigger": trigger, "bullet": bullet, "brass": casing, "brand": brand, "brands": [brand] if brand else [],
         "ballistic_rest": rest_obj, "guide_rod": guide_rod, "glove_hand": None, "gun_meshes": gun_meshes,
+        "bullet_tracker": bullet_tracker, "bullet_rim_lights": v38_b["rim_lights"], "gun_spec_strip": spec_strip,
         "muzzle_loc": crown_pos_fn(1.0), "crown_pos_fn": crown_pos_fn, "eject_port_world": eject_world,
     }

@@ -18,6 +18,8 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
+import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -51,32 +53,6 @@ def _call_builder(mod: Any, candidates: tuple[str, ...], *pos: Any, **kw: Any) -
     return fn(*use_pos, **fkw)
 
 
-def _p17_shake_offset(
-    f: float, ev: dict[str, int], beats: dict[str, tuple[int, int]], tf: int, cuts: set[int],
-) -> tuple[float, float, float]:
-    """Damped recoil/impact micro-shake; strictly 0 on Bullet-Cam lock, X-Rays, hard cuts & finale."""
-    fi = int(round(f))
-    if f <= 1.0 or fi >= tf or fi in cuts or (ev["bullet_cam_2"] <= fi <= beats["2_BULLET_CAM"][1]):
-        return (0.0, 0.0, 0.0)
-    if any(beats[k][0] <= fi <= beats[k][1] for k in ("3_XRAY_CHAINS", "4_XRAY_STOP", "7A_EMPTY_SACK", "7B_BRICK_GLANCE")):
-        return (0.0, 0.0, 0.0)
-    ff, sx, sy, sz = float(f), 0.0, 0.0, 0.0
-    for f0, dur, amp in (
-        (float(ev["shot1_fire"]), 10.0, 0.50), (float(ev["brick_hit_1"]), 8.0, 0.44),
-        (float(ev["sandbag_stop_1"]), 8.0, 0.36), (float(ev["brick_hit_2"]), 8.0, 0.44),
-        (float(ev["brick_hit_3"]), 8.0, 0.48), (float(ev["brick_shatter"]), 10.0, 0.56),
-        (float(ev["shot2_fire"]), 10.0, 0.48), (float(ev["burst_shot_1"]), 8.0, 0.45),
-        (float(ev["burst_shot_2"]), 8.0, 0.48), (float(ev["burst_shot_3"]), 9.0, 0.52),
-    ):
-        if f0 <= ff <= f0 + dur:
-            dt, u = ff - f0, (ff - f0) / dur
-            env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
-
-
 def _audit_camera_cuts(C: Any) -> tuple[int, ...]:
     """Audit `1..TOTAL_FRAMES` for unflagged jumps > 0.30m and return sorted CONSTANT cut pre-frames."""
     cuts, prev_loc, unflagged = set(int(x) for x in C.HARD_CUT_PRE_FRAMES), None, []
@@ -92,7 +68,7 @@ def _audit_camera_cuts(C: Any) -> tuple[int, ...]:
 
 
 def _build_p17_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 9:16 6-blade `Camera_P17` across `1..TOTAL_FRAMES` with CONSTANT cuts & beat-locked shutter."""
+    """Bake 9:16 6-blade `Camera_P17` via SBC.bake_camera_with_roll with roll_deg, CONSTANT cuts & beat shutter."""
     cam_data = bpy.data.cameras.new("Camera_P17")
     cam_data.sensor_fit = "AUTO"
     cam_data.sensor_width = cam_data.sensor_height = float(C.SENSOR_H_MM)
@@ -108,36 +84,30 @@ def _build_p17_camera(scene: Any, col: Any, C: Any) -> Any:
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.42
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
-    shutter_map = (
-        ("1A_GLOCK_MACRO", 0.42), ("1B_BRICK_VS_BAG", 0.40), ("1C_BRICK_CHIPS", 0.42),
-        ("2_BULLET_CAM", 0.58), ("3_XRAY_CHAINS", 0.06), ("4_XRAY_STOP", 0.06),
-        ("5_REPEAT_HOLE", 0.44), ("6_SAND_POUR", 0.40), ("7A_EMPTY_SACK", 0.36), ("7B_BRICK_GLANCE", 0.38),
-    )
-    for bkey, sh in shutter_map:
-        for fr in b[bkey]:
-            scene.render.motion_blur_shutter = sh
-            scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
+    shutter_keys = [
+        (1, 0.42), (22, 0.56), (b["1B_BRICK_VS_BAG"][0], 0.40), (b["1C_BRICK_CHIPS"][0], 0.42),
+        (b["2_BULLET_CAM"][0], 0.44), (ev["bullet_cam_2"], 0.58), (b["3_XRAY_CHAINS"][0], 0.06),
+        (b["4_XRAY_STOP"][0], 0.06), (b["5_REPEAT_HOLE"][0], 0.44), (b["6_SAND_POUR"][0], 0.40),
+        (b["7A_EMPTY_SACK"][0], 0.36), (b["7B_BRICK_GLANCE"][0], 0.38), (tf, 0.38),
+    ]
+    for fr, sh in shutter_keys:
+        scene.render.motion_blur_shutter = sh
+        scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
     cuts_tuple = _audit_camera_cuts(C)
-    cuts_set = set(cuts_tuple)
-    dense_w = (
-        (1, ev["shot1_fire"] + 20), (ev["brick_hit_1"] - 6, ev["brick_hit_1"] + 12),
-        (ev["brick_hit_2"] - 4, ev["brick_shatter"] + 16),
-        (ev["shot2_fire"] - 5, b["2_BULLET_CAM"][1]),
+    dense_w = [
+        (1, 76),
+        (ev["brick_hit_1"] - 4, ev["brick_hit_1"] + 12),
+        (ev["sandbag_stop_1"] - 4, ev["sandbag_stop_1"] + 12),
+        (ev["brick_hit_2"] - 4, ev["brick_shatter"] + 14),
+        (379, b["2_BULLET_CAM"][1]),
         (ev["xray_start"], ev["chains_lock"] + 12),
-        (ev["bullet_stop"] - 10, ev["xray_end"] + 6),
+        (ev["bullet_stop"] - 6, ev["xray_end"] + 6),
         (ev["burst_shot_1"] - 4, ev["burst_shot_3"] + 14),
         (ev["sand_pour_start"] - 4, ev["sand_pour_peak"] + 12),
-    )
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(
-        cam_obj, C.camera_pose_tuple, kfs, hard_cut_pre_frames=cuts_tuple,
-        shake_fn=lambda fr: _p17_shake_offset(fr, ev, b, tf, cuts_set),
-    )
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple:
-        SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    ]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
 
 
@@ -290,6 +260,15 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    v3_info: dict[str, Any] = {}
+    if not animatic:
+        hero_pos = (float(C.HERO_HEAD_CENTER[0]), float(C.HERO_HEAD_CENTER[1]), float(C.HERO_HEAD_CENTER[2]))
+        v3_info = V3LOOK.apply_v3_cinema_lookdev(
+            scene, preset="golden_outdoor", hero_pos=hero_pos, rim_scale=0.65, acc_scale=0.55,
+        )
+        for lk in ("rim", "accent"):
+            if (lo := v3_info.get(lk)) is not None:
+                lo.visible_camera = False
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -299,7 +278,7 @@ def build_scene(
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
     print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng}
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v3_lookdev": v3_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

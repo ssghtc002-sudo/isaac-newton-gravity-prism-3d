@@ -240,7 +240,7 @@ def _build_studio_desk_lamp(pos: tuple[float, float, float], mats: dict[str, Any
 
 def _load_studio_props(lamp_pos: tuple[float, float, float], z_desk: float, mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     props: list[bpy.types.Object] = [_build_studio_desk_lamp(lamp_pos, mats, col, parent)]
-    for aid, nm, loc, rot_z, dim in (("office_notepads", "Env_P13_Notepads", (-0.64, 0.58, z_desk), 14.0, 0.24), ("modern_arm_chair_01", "Env_P13_StudioChair", (-1.48, 1.84, 0.0), 38.0, 0.86)):
+    for aid, nm, loc, rot_z, dim in (("office_notepads", "Env_P13_Notepads", (-0.60, 0.55, z_desk), 14.0, 0.23), ("book_encyclopedia_set_01", "Env_P13_BooksLeft", (-0.90, 0.66, z_desk), 24.0, 0.26), ("office_notepads", "Env_P13_NotepadsRight", (0.84, 0.54, z_desk), -18.0, 0.22), ("modern_arm_chair_01", "Env_P13_StudioChair", (-1.48, 1.84, 0.0), 38.0, 0.86)):
         try:
             ob = cc0_assets.load_polyhaven_model(aid, res="2k", root_name=nm, collection=col, target_max_dim_m=dim, ground_z0=True)
             ob.location, ob.rotation_euler, ob.parent = Vector(loc), (0.0, 0.0, math.radians(rot_z)), parent
@@ -337,8 +337,8 @@ def build_studio_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     l_lamp = _add_light("L_P13_DeskLampWarm", col, "SPOT", (lamp_pos[0] + 0.15, lamp_pos[1] - 0.07, lamp_pos[2] + 0.36), (-0.26, 0.76, z_desk), 24.0, (1.00, 0.68, 0.36), size=0.075, spread_deg=72.0, vis_glossy=True, vis_diffuse=True, spec_fac=0.42)
     l_hkey = _add_light("L_P13_HeroKey", col, "AREA", (-1.05, 0.12, 1.98), eye_tgt, 46.0, (1.00, 0.95, 0.88), size=0.92, size_y=0.78, spread_deg=76.0, vis_glossy=False, vis_diffuse=True, spec_fac=0.45, vis_trans=False)
     l_hrim = _add_light("L_P13_HeroRim", col, "SPOT", (0.72, 1.88, 2.15), (0.0, 1.22, 1.38), 68.0, (0.90, 0.95, 1.00), size=0.16, spread_deg=48.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.60, spec_fac=1.05)
-    l_gkey = _add_light("L_P13_GunKey", col, "AREA", (g_aim[0] + 0.68, g_aim[1] - 0.43, g_aim[2] + 0.34), g_aim, 26.0, (1.00, 0.92, 0.80), size=0.36, size_y=0.26, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.48, spec_fac=1.35)
-    l_grim = _add_light("L_P13_GunRim", col, "AREA", (g_aim[0] - 0.58, g_aim[1] + 0.35, g_aim[2] + 0.48), g_aim, 42.0, (0.72, 0.86, 1.00), size=0.28, size_y=0.46, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.30)
+    l_gkey = _add_light("L_P13_GunKey", col, "SPOT", (g_aim[0] + 0.68, g_aim[1] - 0.43, g_aim[2] + 0.34), g_aim, 38.0, (1.00, 0.93, 0.82), size=0.16, spread_deg=46.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.34, spec_fac=1.25)
+    l_grim = _add_light("L_P13_GunRim", col, "SPOT", (g_aim[0] - 0.58, g_aim[1] + 0.35, g_aim[2] + 0.48), g_aim, 64.0, (0.76, 0.88, 1.00), size=0.18, spread_deg=50.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.38, spec_fac=1.35)
     l_fill = _add_light("L_P13_StudioFill", col, "AREA", (1.55, -0.55, 1.92), (0.0, 0.85, 1.15), 20.0, (0.94, 0.96, 1.00), size=1.35, size_y=1.05, spread_deg=96.0, vis_glossy=False, vis_diffuse=True, spec_fac=0.40, vis_trans=False)
     l_wbnc = _add_light("L_P13_WallBounceNegXY", col, "AREA", (-0.65, -0.85, 1.75), (-2.25, -2.05, 2.25), 18.0, (0.98, 0.93, 0.86), size=1.25, size_y=0.95, spread_deg=96.0, vis_glossy=False, vis_diffuse=True, spec_fac=0.0, vis_trans=False)
     l_eye = _add_light("L_P13_EyeCatchlight", col, "AREA", (eye_tgt[0] + 0.05, eye_tgt[1] - 0.65, eye_tgt[2] + 0.28), eye_tgt, 95.0, (0.98, 0.99, 1.00), size=0.032, size_y=0.032, spread_deg=42.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)

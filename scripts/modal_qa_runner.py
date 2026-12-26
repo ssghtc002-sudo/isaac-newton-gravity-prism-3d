@@ -14,7 +14,9 @@ from __future__ import annotations
 
 import glob
 import io
+import json
 import os
+import shutil
 import subprocess
 import tarfile
 import time
@@ -47,45 +49,11 @@ qa_image = (
     )
 )
 
-# Exact Season-2 remaining 25-episode waves from PROGRESS_AND_HANDOFF.md
 WAVES: dict[str, list[str]] = {
-    "fast4": [
-        "how-pistol-works:1545",
-        "how-landmine-explodes:651,1215,1465",
-        "how-old-war-cannon-works:1028,1054,1236",
-        "how-c4-explosive-works:300,1398,1548",
-    ],
-    "w1": [
-        "how-pistol-works:1545",
-        "how-landmine-explodes:651,1215,1465",
-        "how-old-war-cannon-works:1028,1054,1236",
-        "how-c4-explosive-works:300,1398,1548",
-        "how-navy-railgun-works",
-        "how-fighter-jet-lands-ship",
-        "how-torpedo-sinks-ship",
-        "how-flamethrower-works",
-        "how-grenade-launcher-works",
-        "how-molotov-cocktail-explodes",
-    ],
-    "w2": [
-        "how-bulletproof-glass-works",
-        "how-claymore-mine-works",
-        "how-submarine-dives-surfaces",
-        "how-bunker-buster-bomb-works",
-        "how-fighter-jet-launches-ship",
-        "how-rocket-engine-works-space",
-        "how-taser-freezes-body",
-        "how-tank-explosive-armor-works",
-    ],
-    "w3": [
-        "how-flashbang-works",
-        "how-bomb-disposal-suit-works",
-        "how-crossbow-launches-bolt",
-        "how-parachute-opens-works",
-        "how-car-airbag-works",
-        "how-smoke-grenade-works",
-        "what-happens-plug-gun-barrel-mud",
-    ],
+    "fast4": ["how-pistol-works:1545", "how-landmine-explodes:651,1215,1465", "how-old-war-cannon-works:1028,1054,1236", "how-c4-explosive-works:300,1398,1548"],
+    "w1": ["how-pistol-works:1545", "how-landmine-explodes:651,1215,1465", "how-old-war-cannon-works:1028,1054,1236", "how-c4-explosive-works:300,1398,1548", "how-navy-railgun-works", "how-fighter-jet-lands-ship", "how-torpedo-sinks-ship", "how-flamethrower-works", "how-grenade-launcher-works", "how-molotov-cocktail-explodes"],
+    "w2": ["how-bulletproof-glass-works", "how-claymore-mine-works", "how-submarine-dives-surfaces", "how-bunker-buster-bomb-works", "how-fighter-jet-launches-ship", "how-rocket-engine-works-space", "how-taser-freezes-body", "how-tank-explosive-armor-works"],
+    "w3": ["how-flashbang-works", "how-bomb-disposal-suit-works", "how-crossbow-launches-bolt", "how-parachute-opens-works", "how-car-airbag-works", "how-smoke-grenade-works", "what-happens-plug-gun-barrel-mud"],
 }
 WAVES["all25"] = WAVES["w1"] + WAVES["w2"] + WAVES["w3"]
 
@@ -143,14 +111,57 @@ for f in [int(x) for x in frames_csv.split(",") if x]:
 '''
 
 
+def _sync_episode_assets(slug: str) -> None:
+    """Incrementally sync episode `assets/` + cached HDRIs once to `studio_volume` (0B on unchanged runs)."""
+    ep_assets = LOCAL_REPO / "episodes" / slug / "assets"
+    stamp_path = Path(f"/tmp/modal_ep_assets_{slug}.json")
+    prev = json.loads(stamp_path.read_text(encoding="utf-8")) if stamp_path.is_file() else {}
+    has_master = (ep_assets / "goyal_hero_master.blend").is_file()
+    wanted: list[tuple[Path, str, list[int]]] = []
+    if ep_assets.is_dir():
+        for p in sorted(ep_assets.rglob("*")):
+            if not p.is_file() or "__pycache__" in p.parts or p.name.endswith(".blend1"):
+                continue
+            if has_master and p.name == "shooter_mpfb.blend":
+                continue
+            rel = str(p.relative_to(ep_assets)).replace("\\", "/")
+            st = p.stat()
+            wanted.append((p, f"ep_assets/{slug}/{rel}", [st.st_size, int(st.st_mtime)]))
+    local_hdris = Path("/tmp/studio_cc0_cache/hdris")
+    if local_hdris.is_dir():
+        for p in sorted(local_hdris.glob("*.exr")):
+            st = p.stat()
+            wanted.append((p, f"cc0/hdris/{p.name}", [st.st_size, int(st.st_mtime)]))
+    root_assets = LOCAL_REPO / "assets"
+    if root_assets.is_dir():
+        for p in sorted(root_assets.glob("*.blend")):
+            if p.name != "goyal_hero_master.blend":
+                st = p.stat()
+                wanted.append((p, f"root_assets/{p.name}", [st.st_size, int(st.st_mtime)]))
+    to_upload = [(p, dst, sig) for p, dst, sig in wanted if prev.get(dst) != sig]
+    if to_upload:
+        tot_mb = sum(sig[0] for _, _, sig in to_upload) / (1024 * 1024)
+        print(f"[VOL SYNC] {slug}: uploading {len(to_upload)}/{len(wanted)} changed assets ({tot_mb:.1f} MB)...", flush=True)
+        t0 = time.time()
+        with studio_volume.batch_upload(force=True) as batch:
+            for p, dst, _ in to_upload:
+                batch.put_file(str(p), dst)
+        for _, dst, sig in to_upload:
+            prev[dst] = sig
+        stamp_path.write_text(json.dumps(prev), encoding="utf-8")
+        print(f"[VOL SYNC] {slug}: synced in {time.time() - t0:.1f}s", flush=True)
+    else:
+        print(f"[VOL SYNC] {slug}: 0 changed assets (volume cache warm!)", flush=True)
+
+
 def _pack_episode_patch(slug: str) -> bytes:
-    """Pack local `src/*.py` + episode `src/`, `subtitles/`, and `assets/` overlay."""
+    """Pack lightweight local `src/*.py` + episode `src/`, `subtitles/` overlay (~100 KB)."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w:gz") as tf:
         for p in sorted((LOCAL_REPO / "src").glob("*.py")):
             tf.add(p, arcname=f"src/{p.name}")
         ep_dir = LOCAL_REPO / "episodes" / slug
-        for sub in ("src", "subtitles", "assets"):
+        for sub in ("src", "subtitles"):
             d = ep_dir / sub
             if d.is_dir():
                 for p in sorted(d.rglob("*")):
@@ -181,6 +192,7 @@ def _resolve_spec(entry: str) -> dict:
             label = f"{slug}__{tag}"
     else:
         slug, extra_env, label = head, {}, (f"{head}__{builder_ovr}" if builder_ovr else head)
+    _sync_episode_assets(slug)
     src_dir = LOCAL_REPO / "episodes" / slug / "src"
     cfile = str(src_dir / f"{contract_ovr}.py") if contract_ovr else [c for c in sorted(glob.glob(str(src_dir / "*_contract.py"))) if "_cam_" not in c][0]
     bfile = str(src_dir / f"{builder_ovr}.py") if builder_ovr else sorted(glob.glob(str(src_dir / "build_*_scene.py")))[0]
@@ -192,7 +204,8 @@ def _resolve_spec(entry: str) -> dict:
         sub_frames: list[int] = [frames[2], frames[-2]] if len(frames) >= 4 else []
     else:
         frames = [int(x) for x in ns["QA_HERO_FRAMES"]]
-        sub_frames = [frames[2], frames[-3]] if len(frames) >= 4 else frames[:2]
+        cfg_sub = [int(x) for x in ns.get("SUBTITLE_QA_FRAMES", ()) if int(x) in frames]
+        sub_frames = cfg_sub if cfg_sub else ([frames[2], frames[-3]] if len(frames) >= 4 else frames[:2])
     return {
         "slug": slug, "label": label, "extra_env": extra_env, "builder": Path(bfile).stem,
         "ass_name": ass_ovr or "subtitles.ass", "frames": frames, "sub_frames": sub_frames,
@@ -220,7 +233,7 @@ def _shard_specs(resolved: list[dict], shards: int) -> list[dict]:
 
 @app.function(
     image=qa_image, gpu=["L4", "L40S"], cpu=4.0, memory=16384,
-    volumes={STUDIO_MOUNT_PATH: studio_volume}, scaledown_window=15, timeout=900, max_containers=16,
+    volumes={STUDIO_MOUNT_PATH: studio_volume}, scaledown_window=15, timeout=900, max_containers=10,
 )
 def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_scene: bool = False, use_cache: bool = False) -> dict:
     t0 = time.time()
@@ -235,6 +248,22 @@ def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_sce
 
     with tarfile.open(fileobj=io.BytesIO(spec["patch"]), mode="r:gz") as tf:
         tf.extractall(path=repo)
+    vol_assets = Path(STUDIO_MOUNT_PATH) / "ep_assets" / slug
+    if vol_assets.is_dir():
+        dst_assets = repo / "episodes" / slug / "assets"
+        if dst_assets.is_symlink():
+            dst_assets.unlink()
+        elif dst_assets.exists():
+            shutil.rmtree(dst_assets)
+        dst_assets.parent.mkdir(parents=True, exist_ok=True)
+        dst_assets.symlink_to(vol_assets)
+    vol_root = Path(STUDIO_MOUNT_PATH) / "root_assets"
+    if vol_root.is_dir():
+        (repo / "assets").mkdir(parents=True, exist_ok=True)
+        for p in vol_root.glob("*.blend"):
+            d = repo / "assets" / p.name
+            if d.is_symlink() or d.exists(): d.unlink()
+            d.symlink_to(p)
 
     cc0_cache = Path(STUDIO_MOUNT_PATH) / "cc0"
     cc0_cache.mkdir(parents=True, exist_ok=True)

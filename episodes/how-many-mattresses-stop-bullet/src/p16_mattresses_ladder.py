@@ -66,22 +66,23 @@ def _build_fabric_mat(name: str, maps: dict[str, Path], rgba: tuple[float, float
         if k in bsdf.inputs: bsdf.inputs[k].default_value = v
     return mat
 def _build_ticking_mat(name: str, maps: dict[str, Path], tint: tuple[float, float, float, float], half_t: float = 0.140, dz_hit: float = 0.0, scorch_front: list[tuple[int, float]] | None = None, scorch_back: list[tuple[int, float]] | None = None, cutaway_keys: list[tuple[int, float]] | None = None, tower_boost: bool = False) -> tuple[bpy.types.Material, Any]:
-    """Self-local box-projected 2K cream-ivory diamond-quilted ticking PBR (Rough=0.86, Sheen=0.45, zero stretch)."""
-    mat = cc0_assets.build_pbr_material(name, maps, scale=(5.0 if tower_boost else 4.2), box_projection=True, box_blend=0.30, normal_strength=(1.15 if tower_boost else 0.65), tint_rgba=None, coord_object=None)
+    """V3 warm ivory-cream diamond-quilted ticking PBR (Rough=0.88, Sheen=0.45, deep tuft normal + crevice AO)."""
+    mat = cc0_assets.build_pbr_material(name, maps, scale=(5.4 if tower_boost else 4.6), box_projection=True, box_blend=0.30, normal_strength=(1.35 if tower_boost else 0.95), tint_rgba=None, coord_object=None)
     nt = mat.node_tree; bsdf = next(nd for nd in nt.nodes if nd.type == "BSDF_PRINCIPLED"); out = next(nd for nd in nt.nodes if nd.type == "OUTPUT_MATERIAL"); n = nt.nodes.new
     tc, sep = n("ShaderNodeTexCoord"), n("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["Object"], sep.inputs["Vector"])
     u_d, v_d = _mn(nt, "ADD", _mn(nt, "MULTIPLY", sep.outputs["X"], 6.667), _mn(nt, "MULTIPLY", sep.outputs["Z"], 6.667)), _mn(nt, "SUBTRACT", _mn(nt, "MULTIPLY", sep.outputs["X"], 6.667), _mn(nt, "MULTIPLY", sep.outputs["Z"], 6.667))
     su, sv = _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", u_d, math.pi))), _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", v_d, math.pi)))
-    quilt_h = _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", su, sv, True), 1e-4), 0.55, True)
-    stitch = _mn(nt, "SUBTRACT", 1.0, _mn(nt, "MULTIPLY", _mr(nt, su, 0.0, 0.15, 0.0, 1.0), _mr(nt, sv, 0.0, 0.15, 0.0, 1.0), True), True)
-    dimple = _mn(nt, "MULTIPLY", _mr(nt, su, 0.0, 0.28, 1.0, 0.0), _mr(nt, sv, 0.0, 0.28, 1.0, 0.0), True)
+    quilt_h = _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", su, sv, True), 1e-4), 0.50, True)
+    stitch = _mn(nt, "SUBTRACT", 1.0, _mn(nt, "MULTIPLY", _mr(nt, su, 0.0, 0.17, 0.0, 1.0), _mr(nt, sv, 0.0, 0.17, 0.0, 1.0), True), True)
+    dimple = _mn(nt, "MULTIPLY", _mr(nt, su, 0.0, 0.30, 1.0, 0.0), _mr(nt, sv, 0.0, 0.30, 1.0, 0.0), True)
     face_m = _mr(nt, _mn(nt, "ABSOLUTE", sep.outputs["Y"]), half_t - 0.036, half_t - 0.016, 0.0, 1.0); bord_m = _mn(nt, "SUBTRACT", 1.0, face_m, True)
     ba = _mn(nt, "ADD", sep.outputs["X"], sep.outputs["Z"])
-    bord_q = _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", _mn(nt, "ADD", ba, sep.outputs["Y"]), 9.5 * math.pi))), _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", ba, sep.outputs["Y"]), 9.5 * math.pi))), True), 1e-4), 0.50, True) if tower_boost else _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", ba, 10.5 * math.pi))), 1e-4), 0.55, True)
-    stripe = _mr(nt, _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", sep.outputs["X"], 34.0 * math.pi))), 0.86, 0.98, 0.0, 1.0)
-    col_b = _desat_weave(nt, bsdf, tint, lo=(0.64 if tower_boost else 0.78))
-    col_f = _mix_c(nt, _mn(nt, "MULTIPLY", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", stitch, 0.26), _mn(nt, "MULTIPLY", dimple, 0.34), True), face_m, True), _mix_c(nt, _mn(nt, "MULTIPLY", stripe, 0.08, True), col_b, (0.72, 0.70, 0.66, 1.0)), (0.56, 0.53, 0.48, 1.0))
-    col_s = _mix_c(nt, bord_m, col_f, _mix_c(nt, _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", 1.0, bord_q, True), (0.38 if tower_boost else 0.16), True), _mix_c(nt, 0.22, col_b, (0.82, 0.79, 0.74, 1.0)), ((0.46, 0.42, 0.37, 1.0) if tower_boost else (0.60, 0.57, 0.52, 1.0))))
+    bord_q = _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", _mn(nt, "ADD", ba, sep.outputs["Y"]), 9.5 * math.pi))), _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", ba, sep.outputs["Y"]), 9.5 * math.pi))), True), 1e-4), 0.48, True) if tower_boost else _mn(nt, "POWER", _mn(nt, "MAXIMUM", _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", ba, 10.5 * math.pi))), 1e-4), 0.50, True)
+    stripe = _mr(nt, _mn(nt, "ABSOLUTE", _mn(nt, "SINE", _mn(nt, "MULTIPLY", sep.outputs["X"], 34.0 * math.pi))), 0.85, 0.98, 0.0, 1.0)
+    col_b = _desat_weave(nt, bsdf, tint, lo=(0.60 if tower_boost else 0.72))
+    col_f = _mix_c(nt, _mn(nt, "MULTIPLY", _mn(nt, "MAXIMUM", _mn(nt, "MULTIPLY", stitch, 0.46), _mn(nt, "MULTIPLY", dimple, 0.62), True), face_m, True), _mix_c(nt, _mn(nt, "MULTIPLY", stripe, 0.14, True), col_b, (0.64, 0.60, 0.54, 1.0)), (0.36, 0.32, 0.27, 1.0))
+    col_s = _mix_c(nt, bord_m, col_f, _mix_c(nt, _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", 1.0, bord_q, True), (0.50 if tower_boost else 0.34), True), _mix_c(nt, 0.24, col_b, (0.76, 0.71, 0.64, 1.0)), ((0.34, 0.30, 0.25, 1.0) if tower_boost else (0.42, 0.38, 0.33, 1.0))))
+    ao = n("ShaderNodeAmbientOcclusion"); ao.samples, ao.inputs["Distance"].default_value = 8, 0.18; col_s = _mix_c(nt, 0.42, col_s, ao.outputs["Color"], blend="MULTIPLY")
     if scorch_front is not None:
         ns = n("ShaderNodeTexNoise"); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 64.0, 6.0; nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
         dz = _mn(nt, "SUBTRACT", sep.outputs["Z"], dz_hit); r_jit = _mn(nt, "ADD", _mn(nt, "SQRT", _mn(nt, "MAXIMUM", _mn(nt, "ADD", _mn(nt, "MULTIPLY", sep.outputs["X"], sep.outputs["X"]), _mn(nt, "MULTIPLY", dz, dz)), 1e-8)), _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", ns.outputs["Fac"], 0.5), 0.010))
@@ -92,12 +93,12 @@ def _build_ticking_mat(name: str, maps: dict[str, Path], tint: tuple[float, floa
             sc_fac = _mn(nt, "MAXIMUM", sc_fac, _mn(nt, "MULTIPLY", vb.outputs[0], _mr(nt, sep.outputs["Y"], half_t - 0.060, half_t - 0.025, 0.0, 1.0), True), True)
         for r0, r1, fm, cv in ((0.026, 0.068, 0.70, (0.16, 0.12, 0.09, 1.0)), (0.010, 0.034, 0.96, (0.014, 0.011, 0.010, 1.0))): col_s = _mix_c(nt, _mn(nt, "MULTIPLY", _mr(nt, r_jit, r0, r1, fm, 0.0), sc_fac, True), col_s, cv)
     nt.links.new(col_s, bsdf.inputs["Base Color"])
-    if bsdf.inputs["Roughness"].is_linked: nt.links.new(_mr(nt, bsdf.inputs["Roughness"].links[0].from_socket, 0.0, 1.0, 0.83, 0.90), bsdf.inputs["Roughness"])
-    else: bsdf.inputs["Roughness"].default_value = 0.86
-    for k, v in (("Sheen Weight", 0.45), ("Sheen Roughness", 0.54), ("Specular IOR Level", 0.12), ("Subsurface Weight", 0.05), ("Subsurface Scale", 0.006)):
+    if bsdf.inputs["Roughness"].is_linked: nt.links.new(_mr(nt, bsdf.inputs["Roughness"].links[0].from_socket, 0.0, 1.0, 0.85, 0.92), bsdf.inputs["Roughness"])
+    else: bsdf.inputs["Roughness"].default_value = 0.88
+    for k, v in (("Sheen Weight", 0.45), ("Sheen Roughness", 0.56), ("Specular IOR Level", 0.10), ("Subsurface Weight", 0.06), ("Subsurface Scale", 0.006)):
         if k in bsdf.inputs: bsdf.inputs[k].default_value = v
-    bmp = n("ShaderNodeBump"); bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = (0.76 if tower_boost else 0.56), (0.0068 if tower_boost else 0.0052)
-    nt.links.new(_mn(nt, "ADD", _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", quilt_h, _mn(nt, "MULTIPLY", dimple, 0.35), True), face_m, True), _mn(nt, "MULTIPLY", _mn(nt, "MULTIPLY", bord_q, (0.85 if tower_boost else 0.42)), bord_m, True), True), bmp.inputs["Height"])
+    bmp = n("ShaderNodeBump"); bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = (0.98 if tower_boost else 0.92), (0.0135 if tower_boost else 0.0115)
+    nt.links.new(_mn(nt, "ADD", _mn(nt, "MULTIPLY", _mn(nt, "SUBTRACT", quilt_h, _mn(nt, "MULTIPLY", dimple, 0.45), True), face_m, True), _mn(nt, "MULTIPLY", _mn(nt, "MULTIPLY", bord_q, (0.95 if tower_boost else 0.58)), bord_m, True), True), bmp.inputs["Height"])
     if bsdf.inputs["Normal"].is_linked: nt.links.new(bsdf.inputs["Normal"].links[0].from_socket, bmp.inputs["Normal"])
     nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"]); cut_node = None
     if cutaway_keys is not None:
@@ -110,18 +111,19 @@ def _build_ticking_mat(name: str, maps: dict[str, Path], tint: tuple[float, floa
     return mat, cut_node
 
 def _make_plush_mattress_mesh(name: str, half_x: float, half_h: float, thick: float, seed: int, col: Any, dz_hit: float = 0.0, add_craters: bool = False, compress_sides: tuple[int, ...] = ()) -> bpy.types.Object:
-    """Plush pillow-top diamond-quilted mattress: 75mm rounded corners, 26mm rolled shoulders & inset navy piping."""
-    r_pip, r_cor, nx, nz, ng, half_t, bm = 0.0046, 0.075, 52, 34, 9, thick * 0.5, bmesh.new()
+    """Plush pillow-top diamond-quilted mattress: 75mm rounded corners, organic top-edge sag/wrinkle & dark-slate piping."""
+    r_pip, r_cor, nx, nz, ng, half_t, bm = 0.0062, 0.075, 52, 34, 9, thick * 0.5, bmesh.new()
     uv_l, ph, hx_in, hh_in = bm.loops.layers.uv.verify(), _h01(seed, 1) * 6.283, half_x - 0.015, half_h - 0.015
     def _face_pt(u: float, v: float, side: float) -> Vector:
         rx, rz = hx_in * u, hh_in * v; ex, ez = max(0.0, abs(rx) - (hx_in - r_cor)), max(0.0, abs(rz) - (hh_in - r_cor))
         if ex > 1e-6 and ez > 1e-6:
             d = math.hypot(ex, ez); k = min(1.0, (r_cor / max(1e-6, d)) * (1.0 - 0.14 * (1.0 - max(ex, ez) / max(1e-6, d))))
             rx, rz = math.copysign((hx_in - r_cor) + ex * k, rx), math.copysign((hh_in - r_cor) + ez * k, rz)
-        sh = max(0.0, SA.smoothstep(0.0, 0.15, min(1.0 - abs(u), 1.0 - abs(v)))) ** 0.68
-        puff = (max(0.0, abs(math.sin(math.pi * (rx + rz) / 0.15)) * abs(math.sin(math.pi * (rx - rz) / 0.15))) ** 0.55) - 0.30
-        crown = 0.011 * (1.0 - 0.42 * (u * u + v * v)) + 0.0105 * puff + 0.0014 * math.sin(4.6 * u + ph) * math.cos(3.8 * v - ph)
-        return Vector((rx, side * min(half_t, max(half_t - 0.032, (half_t - 0.026) + (0.021 + crown) * sh)), max(-half_h, min(half_h, rz))))
+        sh = max(0.0, SA.smoothstep(0.0, 0.16, min(1.0 - abs(u), 1.0 - abs(v)))) ** 0.66
+        puff = (max(0.0, abs(math.sin(math.pi * (rx + rz) / 0.15)) * abs(math.sin(math.pi * (rx - rz) / 0.15))) ** 0.52) - 0.30
+        edge_sag = -0.0065 * SA.smoothstep(0.55, 1.0, v) * (0.55 + 0.45 * math.cos(2.6 * u + ph)) + 0.0028 * math.sin(7.2 * u + ph) * math.cos(5.4 * v - ph)
+        crown = 0.013 * (1.0 - 0.40 * (u * u + v * v)) + 0.0148 * puff + 0.0026 * math.sin(4.6 * u + ph) * math.cos(3.8 * v - ph)
+        return Vector((rx, side * min(half_t, max(half_t - 0.036, (half_t - 0.028) + (0.022 + crown) * sh)), max(-half_h, min(half_h, rz + edge_sag))))
     fg = [[bm.verts.new(_face_pt(-1.0 + 2.0 * ix / nx, -1.0 + 2.0 * iz / nz, -1.0)) for ix in range(nx + 1)] for iz in range(nz + 1)]
     bg = [[bm.verts.new(_face_pt(-1.0 + 2.0 * ix / nx, -1.0 + 2.0 * iz / nz, 1.0)) for ix in range(nx + 1)] for iz in range(nz + 1)]
     for iz in range(nz):
@@ -133,10 +135,10 @@ def _make_plush_mattress_mesh(name: str, half_x: float, half_h: float, thick: fl
     np_v, g_rings, arc_u = len(p_idx), [[fg[iz][ix] for iz, ix in p_idx]], [0.0]
     for k in range(1, np_v + 1): arc_u.append(arc_u[-1] + (g_rings[0][k % np_v].co - g_rings[0][k - 1].co).length)
     for j in range(1, ng):
-        t = j / float(ng); bulge = 0.0155 * (max(0.0, math.sin(math.pi * t)) ** 0.72) + 0.0024 * math.sin(3.0 * math.pi * t); ring = []
+        t = j / float(ng); bulge = 0.0185 * (max(0.0, math.sin(math.pi * t)) ** 0.70) + 0.0034 * math.sin(3.0 * math.pi * t); ring = []
         for k, (iz, ix) in enumerate(p_idx):
             base = fg[iz][ix].co.lerp(bg[iz][ix].co, t); on = Vector((base.x / max(0.06, hx_in), 0.0, base.z / max(0.06, hh_in))).normalized()
-            pt = base + on * (bulge + 0.0018 * math.sin(k * 1.15 + ph) * math.sin(math.pi * t))
+            pt = base + on * (bulge + 0.0030 * math.sin(k * 1.15 + ph) * math.sin(math.pi * t) + 0.0018 * math.cos(k * 2.7 - ph))
             ring.append(bm.verts.new(Vector((max(-half_x, min(half_x, pt.x)), pt.y, max(-half_h, min(half_h, pt.z))))))
         g_rings.append(ring)
     g_rings.append([bg[iz][ix] for iz, ix in p_idx])
@@ -151,7 +153,7 @@ def _make_plush_mattress_mesh(name: str, half_x: float, half_h: float, thick: fl
         for i, vp in enumerate(sr):
             tv = (sr[(i + 1) % np_v].co - sr[(i - 1) % np_v].co).normalized(); on = Vector((tv.z, 0.0, -tv.x)).normalized()
             if on.dot(Vector((vp.co.x, 0.0, vp.co.z))) < 0.0: on = -on
-            ctr = vp.co + on * 0.0020 + y_ax * (sgn * 0.0015)
+            ctr = vp.co + on * 0.0026 + y_ax * (sgn * 0.0020)
             pr.append([bm.verts.new(Vector((max(-half_x, min(half_x, p.x)), max(-half_t, min(half_t, p.y)), max(-half_h, min(half_h, p.z))))) for m in range(n_tub) for p in (ctr + on * (r_pip * math.cos(2.0 * math.pi * m / n_tub)) + y_ax * (r_pip * math.sin(2.0 * math.pi * m / n_tub)),)])
         for i in range(np_v):
             for m in range(n_tub): fp = bm.faces.new((pr[i][m], pr[(i + 1) % np_v][m], pr[(i + 1) % np_v][(m + 1) % n_tub], pr[i][(m + 1) % n_tub])); fp.smooth, fp.material_index = True, 1
@@ -255,30 +257,30 @@ def _build_exit_tear_and_cotton(col: Any, origin: Vector, tick_maps: dict[str, P
     for fr, sx, sy in ((f0, 0.35, 0.10), (f0 + 20, 0.88, 0.72), (442, 1.12, 1.02), (f1, 1.42, 1.16)): sm_o.scale = Vector((sx, sy, sx)); sm_o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(sm_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sm_o, [(f0, f1)], total_frames=tf); return {"tear": tear_o, "cotton": cotton_objs, "smoke": sm_o}
 def _make_tower_duvet_and_pillows(tower_root: Any, col: Any, z_top: float, cx: float, cy: float, duvet_maps: dict[str, Path], tick_maps: dict[str, Path], tf: int = 1440) -> tuple[bpy.types.Object, list[bpy.types.Object], bpy.types.Material, bpy.types.Material]:
-    bm, nx, ny, hx, y0, y1, sx_s, sy_s, top_g, bot_g = bmesh.new(), 48, 36, 0.875, -0.590, 0.220, 0.24 - cx, 0.94 - cy, [], []
+    bm, nx, ny, hx, sx_s, sy_s, top_g, bot_g = bmesh.new(), 56, 44, 0.862, 0.26 - cx, 0.74 - cy, [], []
+    _wrap = lambda s, e0, z0: ((e0 - 0.044 * math.sin((s / 0.36) * 1.5708), z0 - 0.030 * (1.0 - math.cos((s / 0.36) * 1.5708)), math.sin((s / 0.36) * 1.5708)) if s <= 0.36 else (e0 - 0.044 - 0.005 * ((s - 0.36) / 0.64), z0 - 0.030 - 0.088 * ((s - 0.36) / 0.64), 1.0))
     for iy in range(ny + 1):
-        v, rt, rb = iy / float(ny), [], []; y = y0 + (y1 - y0) * v
+        v, rt, rb = iy / float(ny), [], []; y_b, z_f, ny_f = (-0.568 + ((v - 0.20) / 0.80) * 0.788, 0.004, 0.0) if v >= 0.20 else _wrap((0.20 - v) / 0.20, -0.568, 0.004)
         for ix in range(nx + 1):
-            u = -1.0 + 2.0 * ix / float(nx); x = hx * u; dl, df = SA.smoothstep(-0.86, -1.0, u), SA.smoothstep(0.14, 0.0, v); dr = max(dl, df)
-            cuff, zb, billow = 0.026 * math.exp(-(((v - 0.90) / 0.09) ** 2.0)), -0.15 * dr, 0.058 + 0.014 * math.sin(4.5 * x) * math.cos(5.0 * y) + 0.010 * math.sin(9.0 * x - 7.0 * y)
-            rb.append(bm.verts.new((x - 0.025 * dl, y - 0.025 * df, zb))); rt.append(bm.verts.new((x - 0.020 * dl, y - 0.020 * df, zb + billow * (1.0 - 0.45 * dr) + cuff)))
+            u = -1.0 + 2.0 * ix / float(nx); x_b, z_l, nx_l = (hx * ((u + 0.84) / 1.84 * 2.0 - 1.0), 0.0, 0.0) if u >= -0.84 else _wrap((-0.84 - u) / 0.16, -hx, 0.0)
+            dr, fold = max(ny_f, nx_l), 0.0045 * (math.sin(10.5 * x_b + 0.5) * ny_f + math.sin(10.5 * y_b - 0.4) * nx_l)
+            zb = (min(z_f, z_l) if (ny_f > 0.0 and nx_l > 0.0) else (z_f + z_l)) + 0.006 * max(0.0, 1.0 - 0.35 * (x_b * x_b + (y_b + 0.18) ** 2)) * (1.0 - dr)
+            cuff, th = 0.014 * math.exp(-(((v - 0.94) / 0.06) ** 2.0)) * (1.0 - dr), (0.020 - 0.008 * dr) + (0.004 * math.sin(5.2 * x_b) * math.cos(5.6 * y_b) + 0.003 * math.sin(9.5 * x_b - 8.2 * y_b)) * (1.0 - 0.65 * dr)
+            px, py, nz_t = x_b - fold * nx_l, y_b - fold * ny_f, max(0.0, 1.0 - 0.85 * dr); rb.append(bm.verts.new((px, py, zb))); rt.append(bm.verts.new((px - th * nx_l, py - th * ny_f, zb + th * nz_t + cuff)))
         bot_g.append(rb); top_g.append(rt)
     for iy in range(ny): [bm.faces.new(q) for ix in range(nx) for q in ((top_g[iy][ix], top_g[iy][ix + 1], top_g[iy + 1][ix + 1], top_g[iy + 1][ix]), (bot_g[iy][ix], bot_g[iy + 1][ix], bot_g[iy + 1][ix + 1], bot_g[iy][ix + 1]))]
     for ix in range(nx): bm.faces.new((bot_g[0][ix], bot_g[0][ix + 1], top_g[0][ix + 1], top_g[0][ix])); bm.faces.new((top_g[ny][ix], top_g[ny][ix + 1], bot_g[ny][ix + 1], bot_g[ny][ix]))
     for iy in range(ny): bm.faces.new((top_g[iy][0], top_g[iy + 1][0], bot_g[iy + 1][0], bot_g[iy][0])); bm.faces.new((bot_g[iy][nx], bot_g[iy + 1][nx], top_g[iy + 1][nx], top_g[iy][nx]))
-    m_duv = _build_fabric_mat("Mat_P16_TowerDuvet", duvet_maps, (0.20, 0.30, 0.44, 1.0), scale=3.2, rough=0.86, sheen=0.52, norm=0.75)
-    duvet = _finish_bm("P16_Tower_Duvet", bm, [m_duv], col, loc=Vector((cx, cy, z_top)), smooth_all=True); duvet.parent = tower_root; duvet.modifiers.new("Subsurf", "SUBSURF").render_levels = 2
-    duvet.shape_key_add(name="Basis", from_mix=False); sk_w = duvet.shape_key_add(name="SeatedWeight", from_mix=False)
+    m_duv = _build_fabric_mat("Mat_P16_TowerDuvet", duvet_maps, (0.14, 0.22, 0.34, 1.0), scale=3.6, rough=0.90, sheen=0.58, norm=0.92)
+    duvet = _finish_bm("P16_Tower_Duvet", bm, [m_duv], col, loc=Vector((cx, cy, z_top)), smooth_all=True); duvet.parent = tower_root; duvet.modifiers.new("Subsurf", "SUBSURF").render_levels = 2; duvet.shape_key_add(name="Basis", from_mix=False); sk_w = duvet.shape_key_add(name="SeatedWeight", from_mix=False)
     for idx, vt in enumerate(duvet.data.vertices):
         co = vt.co.copy()
-        if co.z > 0.015:
+        if co.z > 0.008 and co.y > -0.575:
             dx, dy = co.x - sx_s, co.y - sy_s; re, ang = math.hypot(dx / 0.26, dy / 0.22), math.atan2(dy, dx)
-            dep = -0.052 * math.exp(-(re ** 2.2)) + 0.018 * math.exp(-(((re - 1.18) / 0.42) ** 2.0)) + (0.012 * math.cos(7.0 * ang + 0.4) + 0.006 * math.sin(11.0 * ang - 0.8)) * SA.smoothstep(0.45, 0.95, re) * math.exp(-(((re - 1.35) / 0.85) ** 2.0))
-            inw = 0.012 * SA.smoothstep(0.25, 0.85, re) * math.exp(-(((re - 0.95) / 0.70) ** 2.0)); co.x -= inw * math.cos(ang); co.y -= inw * math.sin(ang); co.z = max(0.006, co.z + dep)
+            co.z = max(0.006, co.z - 0.015 * math.exp(-(re ** 2.2)) + 0.007 * math.exp(-(((re - 1.15) / 0.40) ** 2.0)) + 0.004 * math.cos(7.0 * ang + 0.4) * SA.smoothstep(0.45, 0.95, re) * math.exp(-(((re - 1.30) / 0.80) ** 2.0)))
         sk_w.data[idx].co = co
     for fr, val in ((1, 0.0), (1384, 0.0), (1396, 0.45), (1408, 1.0), (1410, 1.0), (tf, 1.0)): sk_w.value = val; sk_w.keyframe_insert("value", frame=fr)
-    SA.set_fcurve_interp(duvet.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
-    m_pil, pillows = _build_fabric_mat("Mat_P16_TowerPillow", tick_maps, (0.94, 0.91, 0.86, 1.0), scale=4.0, rough=0.85, sheen=0.48, norm=0.65), []
+    SA.set_fcurve_interp(duvet.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); m_pil, pillows = _build_fabric_mat("Mat_P16_TowerPillow", tick_maps, (0.94, 0.91, 0.86, 1.0), scale=4.0, rough=0.85, sheen=0.48, norm=0.65), []
     for suf, px, yaw in (("L", -0.36, 0.04), ("R", 0.36, -0.05)):
         bmp, pnx, pny, pg_t, pg_b = bmesh.new(), 24, 16, [], []
         for iy in range(pny + 1):
@@ -314,17 +316,17 @@ def build_mattresses_and_ladder(scene: Any, col: Any, C: Any = None) -> dict[str
     _ = scene; C = C or _C_DEFAULT; tf = int(C.TOTAL_FRAMES)
     hx, hh, thk, dz_hit = float(C.MATTRESS_HALF_X), float(C.MATTRESS_HEIGHT) * 0.5, float(C.MATTRESS_THICK), float(C.Z_LINE) - float(C.Z_MATTRESS_CENTER)
     tick_maps, duvet_maps, wood_maps = _load_pbr_maps("ticking"), _load_pbr_maps("duvet"), _load_pbr_maps("wood")
-    m_piping, single = _build_fabric_mat("Mat_P16_NavyPiping", tick_maps, (0.042, 0.068, 0.145, 1.0), scale=6.0, rough=0.84, sheen=0.48, norm=0.55), _make_plush_mattress_mesh("P16_Single_Mattress", hx, hh, thk, 17, col, dz_hit=dz_hit, add_craters=True)
+    m_piping, single = _build_fabric_mat("Mat_P16_NavyPiping", tick_maps, (0.028, 0.036, 0.052, 1.0), scale=6.0, rough=0.82, sheen=0.45, norm=0.62), _make_plush_mattress_mesh("P16_Single_Mattress", hx, hh, thk, 17, col, dz_hit=dz_hit, add_craters=True)
     single.location, f_in, f_ex, b1d_end = Vector((0.0, float(C.Y_SINGLE_MATTRESS), float(C.Z_MATTRESS_CENTER))), int(C.EV["mattress1_entry"]), int(C.EV["mattress1_exit"]), int(C.BEATS["1D_CLEAN_EXIT"][1])
-    m_single, cut_node = _build_ticking_mat("Mat_P16_SingleTicking", tick_maps, (0.95, 0.92, 0.86, 1.0), thk * 0.5, dz_hit, [(1, 0.0), (f_in - 1, 0.0), (f_in + 2, 1.0), (524, 1.0), (528, 0.0), (tf, 0.0)], [(1, 0.0), (f_ex - 1, 0.0), (f_ex + 2, 1.0), (514, 1.0), (518, 0.0), (tf, 0.0)], [(1, 0.0), (162, 0.0), (172, 1.0), (328, 1.0), (336, 0.0), (tf, 0.0)])
+    m_single, cut_node = _build_ticking_mat("Mat_P16_SingleTicking", tick_maps, (0.86, 0.80, 0.71, 1.0), thk * 0.5, dz_hit, [(1, 0.0), (f_in - 1, 0.0), (f_in + 2, 1.0), (534, 1.0), (546, 0.0), (tf, 0.0)], [(1, 0.0), (f_ex - 1, 0.0), (f_ex + 2, 1.0), (514, 1.0), (518, 0.0), (tf, 0.0)], [(1, 0.0), (162, 0.0), (172, 1.0), (328, 1.0), (336, 0.0), (tf, 0.0)])
     single.data.materials[0], single.data.materials[1] = m_single, m_piping
     sk_in, sk_ex = single.data.shape_keys.key_blocks["EntryCrater"], single.data.shape_keys.key_blocks["ExitCrater"]
-    for fr, vi, ve in ((1, 0.0, 0.0), (f_in - 1, 0.0, 0.0), (f_in + 2, 1.0, 0.0), (f_ex - 1, 1.0, 0.0), (f_ex + 3, 1.0, 1.0), (514, 1.0, 1.0), (518, 1.0, 0.0), (524, 1.0, 0.0), (528, 0.0, 0.0), (560, 0.0, 0.0)): sk_in.value, sk_ex.value = vi, ve; sk_in.keyframe_insert("value", frame=fr); sk_ex.keyframe_insert("value", frame=fr)
+    for fr, vi, ve in ((1, 0.0, 0.0), (f_in - 1, 0.0, 0.0), (f_in + 2, 1.0, 0.0), (f_ex - 1, 1.0, 0.0), (f_ex + 3, 1.0, 1.0), (514, 1.0, 1.0), (518, 1.0, 0.0), (534, 1.0, 0.0), (546, 0.0, 0.0), (560, 0.0, 0.0)): sk_in.value, sk_ex.value = vi, ve; sk_in.keyframe_insert("value", frame=fr); sk_ex.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(single.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(single, [(1, 560)], total_frames=tf)
     exit_origin = Vector((0.0, float(C.Y_SINGLE_BACK) + 0.012, float(C.Z_LINE)))
     puffs = [_build_puff_wisp("P16_Single_EntryPuff", Vector((0.0, float(C.Y_SINGLE_FRONT) - 0.004, float(C.Z_LINE))), col, f_in, 412, tf, -1.0, 0.045, 0.09, 0.28, 0.08), _build_puff_wisp("P16_Single_ExitPuff_A", exit_origin + Vector((0.0, 0.010, 0.0)), col, f_ex, b1d_end, tf, 1.0, 0.072, 0.16, 0.26, 0.22), _build_puff_wisp("P16_Single_ExitPuff_B", exit_origin + Vector((0.0, 0.042, 0.014)), col, f_ex + 4, b1d_end, tf, 1.0, 0.090, 0.22, 0.22, 0.34)]
     exit_vfx = _build_exit_tear_and_cotton(col, exit_origin, tick_maps, f_ex, b1d_end, tf)
-    stack_objs, stack_mats, tints, c_sides = [], [], ((0.95, 0.92, 0.86, 1.0), (0.93, 0.90, 0.84, 1.0), (0.96, 0.93, 0.88, 1.0)), ((1,), (-1, 1), (-1,))
+    stack_objs, stack_mats, tints, c_sides = [], [], ((0.86, 0.80, 0.71, 1.0), (0.82, 0.76, 0.67, 1.0), (0.88, 0.82, 0.73, 1.0)), ((1,), (-1, 1), (-1,))
     kf_frs = sorted(set(list(range(561, 622, 2)) + [561, 570, 590, 606, 612, 660, 672, 742, 1177, 1248]))
     for i in range(int(C.N_MATTRESSES)):
         obj = _make_plush_mattress_mesh(f"P16_Stack_M{i + 1}", hx, hh, thk, 40 + i * 17, col, dz_hit=dz_hit, compress_sides=c_sides[i])
@@ -337,7 +339,7 @@ def build_mattresses_and_ladder(scene: Any, col: Any, C: Any = None) -> dict[str
         SA.set_fcurve_interp(obj, "BEZIER", handle_type="AUTO_CLAMPED", data_paths=("location",)); SA.set_fcurve_interp(obj.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
         SA.keyframe_visibility(obj, [(561, 742), (1177, int(C.TOWER_SWAP_FRAME) - 1)], total_frames=tf); stack_objs.append(obj); stack_mats.append(mat_i)
     swap_f, cx, cy, tower_root, tower_objs = int(C.TOWER_SWAP_FRAME), float(C.TOWER_CENTER_XY[0]), float(C.TOWER_CENTER_XY[1]), bpy.data.objects.new("P16_Tower_Root", None), []
-    col.objects.link(tower_root); m_tower, _ = _build_ticking_mat("Mat_P16_TowerTicking", tick_maps, (0.95, 0.92, 0.86, 1.0), thk * 0.515, tower_boost=True)
+    col.objects.link(tower_root); m_tower, _ = _build_ticking_mat("Mat_P16_TowerTicking", tick_maps, (0.85, 0.79, 0.70, 1.0), thk * 0.515, tower_boost=True)
     for i in range(int(C.N_MATTRESSES)):
         tm = _make_plush_mattress_mesh(f"P16_Tower_M{i + 1}", 0.880, hh, thk * 1.03, 90 + i * 13, col); tm.data.materials[0], tm.data.materials[1] = m_tower, m_piping
         tm.parent, tm.location, tm.rotation_euler = tower_root, Vector((cx, cy, float(C.Z_BED_FRAME_TOP) + (i + 0.5) * thk)), Euler((math.pi * 0.5, 0.0, 0.0), "XYZ"); SA.keyframe_visibility(tm, [(swap_f, tf)], total_frames=tf); tower_objs.append(tm)

@@ -15,7 +15,7 @@ import cc0_assets, p20_contract as P20C, studio_animation as SA, studio_composit
 
 TBL_HX, TBL_Y0, TBL_Y1, TBL_CORNER_R = 0.660, -1.420, 0.980, 0.250
 RAIL_W, RAIL_H_ABOVE, PENDANT_Z_SHADE = 0.092, 0.042, 2.220
-LEFT_SCONCE_YS, BACK_SCONCE_XS = (-0.64, 0.18, 1.08, 1.88), (-1.76, -0.22, 0.82)
+LEFT_SCONCE_YS, BACK_SCONCE_XS = (-0.64, 0.18, 1.08, 1.88), (-1.76, -0.54, 0.82)
 
 def _scan_pbr_dir(folder: Path, drop_metallic: bool = True) -> dict[str, Path]:
     out: dict[str, Path] = {}
@@ -93,39 +93,52 @@ def _make_damask_wall(name: str, local_root: Any, c_lo: tuple[float, float, floa
         if k in bsdf.inputs: bsdf.inputs[k].default_value = float(v)
     for a, b in ((tc.outputs["Object"], wv.inputs["Vector"]), (tc.outputs["Object"], ns.inputs["Vector"]), (wv.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], mx.inputs[0]), (mx.outputs[2], bsdf.inputs["Base Color"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
     return mat
-def _make_lounge_oil_art(name: str, local_root: Any, c0: tuple[float, float, float, float], c1: tuple[float, float, float, float], c2: tuple[float, float, float, float]) -> bpy.types.Material:
-    """Low-contrast chiaroscuro lounge oil painting: smooth UV radial glow + soft warped brushwork + canvas weave (ZERO TexWave)."""
-    mat, nt, out = _new_nt(name); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    tc, mp_r, gr, n1, n2, n_cv, sc_v, ad_v, m_bl, cr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexGradient", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeVectorMath", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeValToRGB", "ShaderNodeBump"))
-    tc.object, gr.gradient_type, sc_v.operation, ad_v.operation, m_bl.operation = local_root, "QUADRATIC_SPHERE", "SCALE", "ADD", "MULTIPLY"
-    mp_r.inputs["Location"].default_value, mp_r.inputs["Scale"].default_value = (-1.0, -1.08, 0.0), (2.0, 2.0, 1.0)
-    n1.inputs["Scale"].default_value, n1.inputs["Detail"].default_value, n1.inputs["Roughness"].default_value, sc_v.inputs["Scale"].default_value = 1.6, 4.0, 0.55, 0.26
-    n2.inputs["Scale"].default_value, n2.inputs["Detail"].default_value, n2.inputs["Roughness"].default_value, n2.inputs["Distortion"].default_value = 2.3, 6.0, 0.62, 0.42
-    n_cv.inputs["Scale"].default_value, n_cv.inputs["Detail"].default_value, n_cv.inputs["Roughness"].default_value = 135.0, 5.0, 0.72
-    cr.color_ramp.interpolation = "B_SPLINE"; cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = 0.04, c0; cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = 0.86, c2; cr.color_ramp.elements.new(0.46).color = c1
-    bsdf.inputs["Roughness"].default_value = 0.62; bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.055, 0.0006
-    for k, v in (("Specular IOR Level", 0.22), ("Coat Weight", 0.05), ("Coat Roughness", 0.38)):
-        if k in bsdf.inputs: bsdf.inputs[k].default_value = float(v)
-    m_add = nt.nodes.new("ShaderNodeMath"); m_add.operation, m_add.use_clamp = "ADD", True; m_sc = nt.nodes.new("ShaderNodeMath"); m_sc.operation = "MULTIPLY"; m_sc.inputs[1].default_value = 0.55; m_bl.inputs[1].default_value = 0.45
-    for a, b in ((tc.outputs["UV"], mp_r.inputs["Vector"]), (mp_r.outputs["Vector"], gr.inputs["Vector"]), (tc.outputs["Object"], n1.inputs["Vector"]), (n1.outputs["Color"], sc_v.inputs[0]), (tc.outputs["Object"], ad_v.inputs[0]), (sc_v.outputs["Vector"], ad_v.inputs[1]), (ad_v.outputs["Vector"], n2.inputs["Vector"]), (gr.outputs["Fac"], m_sc.inputs[0]), (n2.outputs["Fac"], m_bl.inputs[0]), (m_sc.outputs["Value"], m_add.inputs[0]), (m_bl.outputs["Value"], m_add.inputs[1]), (m_add.outputs["Value"], cr.inputs["Fac"]), (cr.outputs["Color"], bsdf.inputs["Base Color"]), (tc.outputs["UV"], n_cv.inputs["Vector"]), (n_cv.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
-    return mat
+def _make_lounge_oil_art(name: str, local_root: Any, c0: tuple[float, float, float, float], c1: tuple[float, float, float, float], c2: tuple[float, float, float, float], c3: tuple[float, float, float, float], png_name: str = "") -> bpy.types.Material:
+    """Museum-grade framed oil landscape artwork (512x512 PNG + fine canvas bump + clean horizon fallback)."""
+    _ = local_root; mat, nt, out = _new_nt(name); bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    tc, n_c, bmp = nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
+    n_c.inputs["Scale"].default_value, n_c.inputs["Detail"].default_value, n_c.inputs["Roughness"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 140.0, 5.0, 0.65, 0.055, 0.0005
+    nt.links.new(tc.outputs["UV"], n_c.inputs["Vector"]); nt.links.new(n_c.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
+    p_art = next((d / png_name for d in (_EP_SRC.parent / "assets", Path("/opt/newton_repo/episodes/how-many-playing-cards-stop-bullet/assets"), Path("/mnt/studio_cache/ep_assets/how-many-playing-cards-stop-bullet")) if png_name and (d / png_name).is_file()), None)
+    if p_art is not None:
+        tx, hsv = nt.nodes.new("ShaderNodeTexImage"), nt.nodes.new("ShaderNodeHueSaturation"); tx.image = bpy.data.images.load(str(p_art), check_existing=True); tx.image.colorspace_settings.name, tx.extension = "sRGB", "EXTEND"
+        hsv.inputs["Saturation"].default_value, hsv.inputs["Value"].default_value = 0.94, 0.72; nt.links.new(tc.outputs["UV"], tx.inputs["Vector"]); nt.links.new(tx.outputs["Color"], hsv.inputs["Color"]); nt.links.new(hsv.outputs["Color"], bsdf.inputs["Base Color"])
+    else:
+        sp, cr = nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeValToRGB"); cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = 0.08, c0; cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = 0.92, c3; cr.color_ramp.elements.new(0.42).color = c1; cr.color_ramp.elements.new(0.54).color = c2
+        nt.links.new(tc.outputs["UV"], sp.inputs["Vector"]); nt.links.new(sp.outputs["Y"], cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.44; [setattr(bsdf.inputs[k], "default_value", float(v)) for k, v in (("Specular IOR Level", 0.36), ("Coat Weight", 0.12), ("Coat Roughness", 0.30)) if k in bsdf.inputs]; nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"]); return mat
 
+def _enrich_baize_and_rail(mats: dict[str, bpy.types.Material], local_root: Any) -> dict[str, bpy.types.Material]:
+    """V3 poker table polish: wool micro-fiber felt bump (Scale=320, Str=0.12, Sheen=0.55, Rough=0.90) + rail crevice AO."""
+    for mk, dist, fac, wool in (("baize", 0.14, 0.80, True), ("leather", 0.11, 0.55, False), ("table_wood", 0.11, 0.50, False)):
+        if not ((m := mats.get(mk)) and m.use_nodes and m.node_tree) or (bs := next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)) is None: continue
+        nt, bc = m.node_tree, bs.inputs["Base Color"]; ao, mr, mx = (nt.nodes.new(t) for t in ("ShaderNodeAmbientOcclusion", "ShaderNodeMapRange", "ShaderNodeMix"))
+        ao.samples, ao.only_local, ao.inputs["Distance"].default_value, mr.clamp, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value, mx.data_type, mx.blend_type, mx.clamp_factor, mx.inputs[0].default_value = 12, False, dist, True, 0.36 if wool else 0.48, 1.0, "RGBA", "MULTIPLY", True, fac
+        if bc.is_linked: src = bc.links[0].from_socket; nt.links.remove(bc.links[0]); nt.links.new(src, mx.inputs[6])
+        else: mx.inputs[6].default_value = tuple(bc.default_value)
+        for a, b in ((ao.outputs["AO"], mr.inputs["Value"]), (mr.outputs["Result"], mx.inputs[7]), (mx.outputs[2], bc)): nt.links.new(a, b)
+        if wool:
+            if not bs.inputs["Roughness"].is_linked: bs.inputs["Roughness"].default_value = 0.90
+            if "Sheen Weight" in bs.inputs: bs.inputs["Sheen Weight"].default_value = 0.55
+            tc, ns, bmp = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump")); tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = local_root, 320.0, 8.0, 0.68, 0.12, 0.00045; nrm = bs.inputs["Normal"]
+            if nrm.is_linked: prev = nrm.links[0].from_socket; nt.links.remove(nrm.links[0]); nt.links.new(prev, bmp.inputs["Normal"])
+            for a, b in ((tc.outputs["Object"], ns.inputs["Vector"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], nrm)): nt.links.new(a, b)
+    return mats
 def _build_poker_materials(local_root: Any) -> dict[str, bpy.types.Material]:
-    em_bulb, nt_b, out_b = _new_nt("Mat_P20_BankerBulb2700K")
-    eb = nt_b.nodes.new("ShaderNodeEmission"); eb.inputs["Color"].default_value, eb.inputs["Strength"].default_value = (1.00, 0.68, 0.30, 1.0), 14.0; nt_b.links.new(eb.outputs["Emission"], out_b.inputs["Surface"])
-    return {
+    em_bulb, nt_b, out_b = _new_nt("Mat_P20_BankerBulb2700K"); eb = nt_b.nodes.new("ShaderNodeEmission"); eb.inputs["Color"].default_value, eb.inputs["Strength"].default_value = (1.00, 0.68, 0.30, 1.0), 14.0; nt_b.links.new(eb.outputs["Emission"], out_b.inputs["Surface"])
+    return _enrich_baize_and_rail({
         "floor": make_pbr_mat("Mat_P20_DarkHardwood", ("wood_floor", "wood_table_worn"), local_root, scale=0.65, normal_str=0.35, rough_mult=0.72, min_rough=0.22, max_rough=0.42, spec_ior=0.50, coat=0.26, tint=(0.26, 0.155, 0.092, 1.0), fallback_rgba=(0.068, 0.038, 0.022, 1.0), fallback_rough=0.30),
         "wainscot": make_pbr_mat("Mat_P20_MahoganyWainscot", ("wood_cabinet_worn_long", "wood_table_worn"), local_root, scale=0.72, normal_str=0.38, rough_mult=0.78, min_rough=0.28, max_rough=0.46, spec_ior=0.48, coat=0.22, tint=(0.36, 0.190, 0.100, 1.0), fallback_rgba=(0.115, 0.052, 0.026, 1.0), fallback_rough=0.38),
         "table_wood": make_pbr_mat("Mat_P20_TableWalnut", ("wood_table_worn", "wood_table_001", "wood_cabinet_worn_long"), local_root, scale=1.35, box_blend=0.18, normal_str=0.26, rough_mult=0.65, min_rough=0.20, max_rough=0.36, spec_ior=0.52, coat=0.34, tint=(0.27, 0.150, 0.082, 1.0), fallback_rgba=(0.082, 0.042, 0.021, 1.0), fallback_rough=0.28),
-        "baize": make_pbr_mat("Mat_P20_EmeraldBaize", ("Fabric034",), local_root, source="acg", res="2K-JPG", scale=2.6, normal_str=0.28, rough_mult=1.10, min_rough=0.90, max_rough=0.96, spec_ior=0.08, sheen=0.34, sheen_tint=(0.05, 0.52, 0.22, 1.0), sheen_rough=0.72, tint=(0.008, 0.245, 0.095, 1.0), fallback_rgba=(0.007, 0.175, 0.068, 1.0), fallback_rough=0.92),
+        "baize": make_pbr_mat("Mat_P20_EmeraldBaize", ("Fabric034",), local_root, source="acg", res="2K-JPG", scale=2.6, normal_str=0.28, rough_mult=1.02, min_rough=0.89, max_rough=0.92, spec_ior=0.08, sheen=0.55, sheen_tint=(0.06, 0.56, 0.24, 1.0), sheen_rough=0.68, tint=(0.008, 0.245, 0.095, 1.0), fallback_rgba=(0.007, 0.175, 0.068, 1.0), fallback_rough=0.90),
         "leather": make_pbr_mat("Mat_P20_RailLeather", ("brown_leather", "fabric_leather_02"), local_root, scale=2.2, box_blend=0.20, normal_str=0.32, rough_mult=0.85, min_rough=0.32, max_rough=0.50, spec_ior=0.48, coat=0.16, tint=(0.20, 0.105, 0.058, 1.0), fallback_rgba=(0.058, 0.028, 0.015, 1.0), fallback_rough=0.40),
         "upper_wall": _make_damask_wall("Mat_P20_EmeraldDamaskWall", local_root, (0.022, 0.078, 0.056, 1.0), (0.048, 0.148, 0.102, 1.0)),
         "velvet": make_bsdf_mat("Mat_P20_EmeraldVelvetDrape", local_root, (0.013, 0.112, 0.056, 1.0), rough=0.84, sheen=0.62, n_scale=85.0, b_str=0.040, b_dist=0.0005, spec_ior=0.16),
         "ceil": make_bsdf_mat("Mat_P20_LoungeCeiling", local_root, (0.036, 0.024, 0.018, 1.0), rough=0.78, n_scale=24.0, b_str=0.03, spec_ior=0.28),
         "brass": make_bsdf_mat("Mat_P20_SatinBrass", local_root, (0.86, 0.64, 0.25, 1.0), rough=0.22, met=0.96, aniso=0.48, n_scale=120.0, b_str=0.02, b_dist=0.0002),
         "gold_frame": make_bsdf_mat("Mat_P20_AntiqueGoldFrame", local_root, (0.84, 0.58, 0.18, 1.0), rough=0.28, met=0.92, aniso=0.42, n_scale=95.0, b_str=0.03, b_dist=0.0003),
-        "art_a": _make_lounge_oil_art("Mat_P20_PokerPaintingA", local_root, (0.012, 0.007, 0.004, 1.0), (0.068, 0.036, 0.016, 1.0), (0.195, 0.118, 0.042, 1.0)),
-        "art_b": _make_lounge_oil_art("Mat_P20_PokerPaintingB", local_root, (0.006, 0.016, 0.012, 1.0), (0.024, 0.062, 0.042, 1.0), (0.155, 0.098, 0.036, 1.0)),
+        "art_a": _make_lounge_oil_art("Mat_P20_PokerPaintingA", local_root, (0.014, 0.008, 0.004, 1.0), (0.095, 0.052, 0.020, 1.0), (0.34, 0.20, 0.058, 1.0), (0.68, 0.48, 0.16, 1.0), "lounge_art_a_512.png"),
+        "art_b": _make_lounge_oil_art("Mat_P20_PokerPaintingB", local_root, (0.008, 0.018, 0.013, 1.0), (0.038, 0.072, 0.044, 1.0), (0.28, 0.18, 0.056, 1.0), (0.62, 0.44, 0.15, 1.0), "lounge_art_b_512.png"),
         "sconce_glass": _make_glass_mat("Mat_P20_SconceAmberGlass", (1.00, 0.72, 0.34, 1.0), ior=1.48, rough=0.34, trans=0.42, emit_rgba=(1.00, 0.60, 0.20, 1.0), emit_str=5.2),
         "banker_glass": _make_glass_mat("Mat_P20_BankerGreenGlass", (0.025, 0.42, 0.14, 1.0), ior=1.52, rough=0.07, trans=0.68, emit_rgba=(0.04, 0.58, 0.18, 1.0), emit_str=1.65),
         "crystal": _make_glass_mat("Mat_P20_WhiskeyCrystal", (0.98, 0.99, 1.00, 1.0), ior=1.54, rough=0.018, trans=0.96),
@@ -136,11 +149,9 @@ def _build_poker_materials(local_root: Any) -> dict[str, bpy.types.Material]:
         "chip_grn": make_bsdf_mat("Mat_P20_ChipEmerald", local_root, (0.025, 0.34, 0.125, 1.0), rough=0.32, coat=0.22, n_scale=160.0, b_str=0.02, b_dist=0.0002),
         "chip_wht": make_bsdf_mat("Mat_P20_ChipIvory", local_root, (0.88, 0.84, 0.74, 1.0), rough=0.34, coat=0.18, n_scale=160.0, b_str=0.02, b_dist=0.0002),
         "bulb": em_bulb,
-    }
-
+    }, local_root)
 def _finish_bm(name: str, bm: Any, mats: list[bpy.types.Material], col: Any, parent: Any) -> bpy.types.Object:
-    me = bpy.data.meshes.new(f"Mesh_{name}"); [me.materials.append(m) for m in mats]; bm.normal_update(); bm.to_mesh(me); bm.free()
-    obj = bpy.data.objects.new(name, me); obj.parent = parent; col.objects.link(obj); return obj
+    me = bpy.data.meshes.new(f"Mesh_{name}"); [me.materials.append(m) for m in mats]; bm.normal_update(); bm.to_mesh(me); bm.free(); obj = bpy.data.objects.new(name, me); obj.parent = parent; col.objects.link(obj); return obj
 def _bm_cone(bm: Any, r1: float, r2: float, dp: float, m: Matrix, mi: int = 0, seg: int = 28, flat_z: bool = False) -> None:
     for v in bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=seg, radius1=r1, radius2=r2, depth=dp, matrix=m)["verts"]:
         for f in v.link_faces: f.material_index, f.smooth = mi, (abs(f.normal.z) < 0.8 if flat_z else True)
@@ -152,12 +163,10 @@ def _rrect_pts(hx: float, y0: float, y1: float, rad: float, segs: int = 12) -> l
     r = min(rad, hx - 0.01, 0.5 * (y1 - y0) - 0.01); cs = ((hx - r, y1 - r, 0.0), (-hx + r, y1 - r, 0.5 * math.pi), (-hx + r, y0 + r, math.pi), (hx - r, y0 + r, 1.5 * math.pi))
     return [(cx + r * math.cos(a0 + 0.5 * math.pi * (i / segs)), cy + r * math.sin(a0 + 0.5 * math.pi * (i / segs))) for cx, cy, a0 in cs for i in range(segs)]
 def _extrude_rrect(name: str, hx: float, y0: float, y1: float, rad: float, z0: float, z1: float, mat: bpy.types.Material, col: Any, parent: Any, bevel: float = 0.0) -> bpy.types.Object:
-    bm = bmesh.new(); pts = _rrect_pts(hx, y0, y1, rad, segs=14); n = len(pts)
-    vb, vt = [bm.verts.new((px, py, z0)) for px, py in pts], [bm.verts.new((px, py, z1)) for px, py in pts]; bm.faces.new(list(reversed(vb))); bm.faces.new(vt)
+    bm = bmesh.new(); pts = _rrect_pts(hx, y0, y1, rad, segs=14); n = len(pts); vb, vt = [bm.verts.new((px, py, z0)) for px, py in pts], [bm.verts.new((px, py, z1)) for px, py in pts]; bm.faces.new(list(reversed(vb))); bm.faces.new(vt)
     for i in range(n): bm.faces.new((vb[i], vb[(i + 1) % n], vt[(i + 1) % n], vt[i]))
     if bevel > 0.0: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect="EDGES", clamp_overlap=True)
     bm.normal_update(); [setattr(f, "smooth", abs(f.normal.z) < 0.92) for f in list(bm.faces)]; return _finish_bm(name, bm, [mat], col, parent)
-
 def _build_lounge_room(x0: float, x1: float, y0: float, y1: float, cz: float, mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     specs = [
         ("Floor", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, -0.08, 0.0, "floor", 0.0), ("Ceiling", x0 - 0.14, x1 + 0.14, y0 - 0.14, y1 + 0.14, cz, cz + 0.09, "ceil", 0.0),
@@ -176,7 +185,6 @@ def _build_lounge_room(x0: float, x1: float, y0: float, y1: float, cz: float, ma
         ("BackCredenzaTop", -1.93, 1.93, y1 - 0.32, y1 - 0.01, 0.88, 0.92, "table_wood", 0.003),
     ] + [(f"StileBack_{sx:+.2f}", sx - 0.042, sx + 0.042, y1 - 0.042, y1 - 0.018, 0.12, 1.18, "table_wood", 0.002) for sx in (-1.78, -1.18, -0.58, 0.02, 0.62, 1.22)] + [(f"StileLeft_{sy:+.2f}", x0 + 0.018, x0 + 0.042, sy - 0.042, sy + 0.042, 0.12, 1.18, "table_wood", 0.002) for sy in (-1.05, -0.45, 0.18, 0.82, 1.48, 2.02)]
     return [box_mesh(f"Env_P20_{tg}", a0, a1, b0, b1, c0, c1, [mats[mk]], col, parent, bevel=bv) for tg, a0, a1, b0, b1, c0, c1, mk, bv in specs]
-
 def _build_lounge_decor(x0: float, y1: float, mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     """Warm 2700K frosted-amber wall sconces, framed oil lounge paintings (UV-mapped) & soft inward-offset velvet drapes."""
     bm_sc, bm_art, bm_dr = bmesh.new(), bmesh.new(), bmesh.new(); uv_a = bm_art.loops.layers.uv.verify()
@@ -201,7 +209,7 @@ def _build_lounge_decor(x0: float, y1: float, mats: dict[str, Any], col: Any, pa
             _cube(bm_art, x0 + d0, x0 + d1, u0, u1, z0, z1, mi, ubx) if side == "L" else _cube(bm_art, u0, u1, y1 - d1, y1 - d0, z0, z1, mi, ubx)
     for side, u0, u1 in (("L", -1.24, -0.90), ("L", 1.98, 2.20), ("B", -2.26, -1.94), ("B", 1.04, 1.38)):
         nu, nz, um, hu = 44, 16, 0.5 * (u0 + u1), 0.5 * (u1 - u0)
-        grid = [[bm_dr.verts.new((x0 + dep, uv, zv) if side == "L" else (uv, y1 - dep, zv)) for iu in range(nu + 1) for s in (iu / float(nu),) for uv in (um + (2.0 * s - 1.0) * hu * cinch,) for dep in (0.095 + (0.025 * math.sin(s * 5.0 * math.pi) + 0.004 * math.sin(s * 10.0 * math.pi + 0.6)) * (0.68 + 0.32 * math.sin(math.pi * zt)) * (0.28 + 0.72 * math.sin(math.pi * s) ** 0.45),)] for iz in range(nz + 1) for zt in (iz / float(nz),) for zv in (0.06 + 2.58 * zt,) for cinch in (1.0 - 0.10 * math.exp(-((zv - 1.06) / 0.34) ** 2),)]
+        grid = [[bm_dr.verts.new((x0 + dep, uv, zv) if side == "L" else (uv, y1 - dep, zv)) for iu in range(nu + 1) for s in (iu / float(nu),) for uv in (um + (2.0 * s - 1.0) * hu * cinch,) for dep in (0.095 + (0.025 * math.sin(s * 5.0 * math.pi) + 0.004 * math.sin(s * 10.0 * math.pi + 0.6)) * (0.68 + 0.32 * math.sin(math.pi * zt)) * (0.28 + 0.72 * max(0.0, math.sin(math.pi * s)) ** 0.45),)] for iz in range(nz + 1) for zt in (iz / float(nz),) for zv in (0.06 + 2.58 * zt,) for cinch in (1.0 - 0.10 * math.exp(-((zv - 1.06) / 0.34) ** 2),)]
         for iz in range(nz):
             for iu in range(nu): f = bm_dr.faces.new((grid[iz][iu], grid[iz][iu + 1], grid[iz + 1][iu + 1], grid[iz + 1][iu])); f.material_index, f.smooth = 0, True
         _bm_cone(bm_dr, 0.013, 0.013, (u1 - u0) + 0.04, Matrix.Translation((x0 + 0.102, um, 2.65)) @ Matrix.Rotation(0.5 * math.pi, 4, "X") if side == "L" else Matrix.Translation((um, y1 - 0.102, 2.65)) @ Matrix.Rotation(0.5 * math.pi, 4, "Y"), 1, 18)
@@ -228,9 +236,7 @@ def _build_poker_table(z_tbl: float, mats: dict[str, Any], col: Any, parent: Any
     for tag, py in (("PedFront", -0.82), ("PedBack", 0.34)):
         for pt, a0, a1, b0, b1, c0, c1, mk, bv in (("Plinth", -0.34, 0.34, py - 0.16, py + 0.16, 0.0, 0.068, "table_wood", 0.005), ("BrassBase", -0.345, 0.345, py - 0.165, py + 0.165, 0.056, 0.072, "brass", 0.0015), ("ColL", -0.24, -0.09, py - 0.09, py + 0.09, 0.065, z_tbl - 0.140, "table_wood", 0.004), ("ColR", 0.09, 0.24, py - 0.09, py + 0.09, 0.065, z_tbl - 0.140, "table_wood", 0.004), ("Cap", -0.32, 0.32, py - 0.13, py + 0.13, z_tbl - 0.155, z_tbl - 0.085, "wainscot", 0.003)):
             objs.append(box_mesh(f"Env_P20_{tag}_{pt}", a0, a1, b0, b1, c0, c1, [mats[mk]], col, parent, bevel=bv))
-    objs.append(box_mesh("Env_P20_PedStretcher", -0.055, 0.055, -0.82, 0.34, 0.145, 0.240, [mats["table_wood"]], col, parent, bevel=0.003))
-    return objs
-
+    objs.append(box_mesh("Env_P20_PedStretcher", -0.055, 0.055, -0.82, 0.34, 0.145, 0.240, [mats["table_wood"]], col, parent, bevel=0.003)); return objs
 def _build_poker_chips(chips_pos: tuple[float, float, float], mats: dict[str, Any], col: Any, parent: Any) -> bpy.types.Object:
     bm = bmesh.new(); cx0, cy0, cz0 = chips_pos; r_c, h_c = 0.0195, 0.0033
     for ox, oy, cnt, mi_b, mi_s in ((0.0, 0.0, 14, 0, 3), (-0.044, 0.018, 10, 1, 3), (0.042, 0.022, 8, 2, 3), (-0.010, -0.043, 6, 3, 0)):
@@ -244,7 +250,6 @@ def _build_poker_chips(chips_pos: tuple[float, float, float], mats: dict[str, An
     for lx, ly, mi in ((0.052, -0.032, 0), (-0.052, -0.026, 2)):
         _bm_cone(bm, r_c, r_c, h_c * 0.96, Matrix.Translation((cx0 + lx, cy0 + ly, cz0 + 0.5 * h_c)), mi, 36, True)
     return _finish_bm("Env_P20_PokerChips", bm, [mats[k] for k in ("chip_red", "chip_blk", "chip_grn", "chip_wht")], col, parent)
-
 def _build_whiskey_glass(pos: tuple[float, float, float], mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     wx, wy, wz = pos; z0, segs = wz + 0.004, 48; bm_c, bm_g, bm_l, bm_i = bmesh.new(), bmesh.new(), bmesh.new(), bmesh.new()
     [_bm_cone(bm_c, r, r, h, Matrix.Translation((wx, wy, zc)), mi, segs, True) for r, h, zc, mi in ((0.048, 0.004, wz + 0.002, 0), (0.049, 0.0025, wz + 0.002, 1))]
@@ -259,7 +264,6 @@ def _build_whiskey_glass(pos: tuple[float, float, float], mats: dict[str, Any], 
         bmesh.ops.bevel(bm_i, geom=list({e for v in c_res["verts"] for e in v.link_edges}), offset=0.003, segments=2, affect="EDGES", clamp_overlap=True)
     for f in list(bm_i.faces): f.smooth = True
     return [_finish_bm("Env_P20_WhiskeyCoaster", bm_c, [mats["table_wood"], mats["brass"]], col, parent), _finish_bm("Env_P20_WhiskeyGlass", bm_g, [mats["crystal"]], col, parent), _finish_bm("Env_P20_AmberWhiskey", bm_l, [mats["whiskey"]], col, parent), _finish_bm("Env_P20_WhiskeyIce", bm_i, [mats["ice"]], col, parent)]
-
 def _build_banker_pendant(ceil_z: float, mats: dict[str, Any], col: Any, parent: Any) -> bpy.types.Object:
     bm = bmesh.new(); z_sh = PENDANT_Z_SHADE; rod_h = max(0.15, ceil_z - (z_sh + 0.14))
     for sy in (-0.44, 0.10):
@@ -268,7 +272,6 @@ def _build_banker_pendant(ceil_z: float, mats: dict[str, Any], col: Any, parent:
             for f in v.link_faces: f.material_index, f.smooth = 2, True
     _bm_cone(bm, 0.014, 0.014, 0.64, Matrix.Translation((0.0, -0.17, z_sh + 0.18)) @ Matrix.Rotation(0.5 * math.pi, 4, "X"), 0, 20)
     return _finish_bm("Env_P20_BankerPendant", bm, [mats["brass"], mats["banker_glass"], mats["bulb"]], col, parent)
-
 def _add_light(name: str, col: Any, ltype: str, loc: tuple[float, float, float], tgt: tuple[float, float, float] | None, energy: float, color: tuple[float, float, float], size: float = 0.5, size_y: float = 0.5, spread_deg: float = 82.0, vis_glossy: bool = False, vis_diffuse: bool = True, diff_fac: float = 1.0, spec_fac: float = 1.0, vis_trans: bool = False) -> bpy.types.Object:
     ld = bpy.data.lights.new(name, type=ltype); ld.energy, ld.color = float(energy), color
     if ltype == "AREA":
@@ -332,7 +335,7 @@ def build_poker_env(col: Any, scene: Any = None, C: Any = None) -> dict[str, Any
         ("back_bar_warm", "L_P20_BackWallUplight2500K", "SPOT", (-0.75, 1.38, 1.05), (-0.95, ry1 - 0.04, 1.65), 58.0, (1.00, 0.58, 0.22), 0.22, 0.22, 78.0, False, True, 0.95, 0.35, False),
         ("left_wall_wash", "L_P20_LeftWallUplight2500K", "SPOT", (-1.42, 0.45, 1.08), (rx0 + 0.04, 0.45, 1.68), 56.0, (1.00, 0.58, 0.22), 0.22, 0.22, 84.0, False, True, 0.95, 0.35, False),
         ("lounge_soft_fill", "L_P20_LoungeSoftFill", "AREA", (1.58, -0.58, 2.02), (0.0, 0.42, 1.05), 9.5, (0.68, 0.78, 0.94), 1.35, 0.95, 86.0, False, True, 1.0, 0.0, False),
-        ("eye_catchlight", "L_P20_EyeCatchlight", "AREA", (eye_tgt[0] - 0.14, eye_tgt[1] - 0.56, eye_tgt[2] + 0.22), eye_tgt, 95.0, (0.98, 0.99, 1.00), 0.032, 0.032, 42.0, True, False, 0.0, 1.0, False),
+        ("eye_catchlight", "L_P20_EyeCatchlight", "AREA", (eye_tgt[0] - 0.14, eye_tgt[1] - 0.56, eye_tgt[2] + 0.22), eye_tgt, 90.0, (0.99, 0.99, 1.00), 0.028, 0.028, 42.0, True, False, 0.0, 1.0, False),
     ] + [(f"sc_l{i}", f"L_P20_SconceLeft{i}_2700K", "POINT", (rx0 + 0.22, sy, 1.72), None, 32.0, (1.00, 0.62, 0.24), 0.08, 0.08, 90.0, True, True, 1.0, 0.45, False) for i, sy in enumerate(LEFT_SCONCE_YS, 1)] + [(f"sc_b{i}", f"L_P20_SconceBack{i}_2700K", "POINT", (sx, ry1 - 0.22, 1.72), None, 32.0, (1.00, 0.62, 0.24), 0.08, 0.08, 90.0, True, True, 1.0, 0.45, False) for i, sx in enumerate(BACK_SCONCE_XS, 1)]
     l_map = {k: _add_light(nm, col, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt) for k, nm, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt in l_specs}
     b6_start, hk_data = int(getattr(cfg, "BEATS", {}).get("6A_HERO_RELIEF", (1147, 1222))[0]), l_map["hero_soft_key"].data

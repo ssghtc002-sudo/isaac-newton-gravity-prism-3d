@@ -47,7 +47,7 @@ def _orient_wrist_frame(rig: Any, s: str, des_fwd: Vector, des_palm: Vector) -> 
     bpy.context.view_layer.update()
 def _fist_grip_center(rig: Any, s: str) -> Vector:
     mw, pb = rig.matrix_world, rig.pose.bones
-    return (mw @ pb[f"wrist.{s}"].head) * 0.18 + (mw @ pb[f"finger3-1.{s}"].head) * 0.27 + (mw @ pb[f"finger3-2.{s}"].head) * 0.28 + (mw @ pb[f"finger3-3.{s}"].head) * 0.27
+    return (mw @ pb[f"finger3-1.{s}"].head) * 0.36 + (mw @ pb[f"finger3-2.{s}"].head) * 0.40 + (mw @ pb[f"finger3-3.{s}"].head) * 0.24
 def _strap_grip_world(s: str, r_idx: int) -> Vector | None:
     st = bpy.data.objects.get(f"P13_ShoulderStrap_{s}")
     if st is None or st.type != "MESH" or len(st.data.vertices) < 32: return None
@@ -55,17 +55,17 @@ def _strap_grip_world(s: str, r_idx: int) -> Vector | None:
     mw, vs, n_r = ev.matrix_world, me.vertices, len(me.vertices) // 16
     ctrs = [sum((mw @ vs[ri * 16 + k].co for k in range(16)), Vector((0.0, 0.0, 0.0))) / 16.0 for ri in range(n_r)]
     ev.to_mesh_clear()
-    cands = [(ri, c) for ri, c in enumerate(ctrs) if 0.94 <= c.z <= 1.24]
-    return min(cands, key=lambda rc: rc[1].y + 0.002 * abs(rc[0] - r_idx))[1] if cands else ctrs[min(max(0, r_idx), n_r - 1)]
+    return ctrs[min(max(0, r_idx), n_r - 1)]
 def _solve_arm_ik_world(rig: Any, side: str, tgt_w: tuple[float, float, float], pole_w: tuple[float, float, float], f: int, pq: dict[str, Quaternion], clav_deg: tuple[float, float, float], hframe: tuple[tuple[float, float, float], tuple[float, float, float]] | None = None, strap_ring: int | None = None) -> None:
     s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
     up, up_tw, lo, lo_tw, wr = f"upperarm01.{s}", f"upperarm02.{s}", f"lowerarm01.{s}", f"lowerarm02.{s}", f"wrist.{s}"
     _set_q(rig, f"clavicle.{s}", *clav_deg, f, pq)
-    g_tgt = _strap_grip_world(s, strap_ring) if strap_ring is not None else None
-    wr_tgt = (g_tgt + Vector((sgn * 0.068, -0.044, -0.024))) if g_tgt is not None else Vector(tgt_w)
+    s_ctr = _strap_grip_world(s, strap_ring) if strap_ring is not None else None
+    g_tgt = (s_ctr + Vector((-sgn * 0.008, -0.015, 0.000))) if s_ctr is not None else None
+    wr_tgt = (g_tgt + Vector((sgn * 0.072, -0.010, -0.018))) if g_tgt is not None else Vector(tgt_w)
     pole_v = Vector(pole_w)
     if g_tgt is not None: pole_v.y = min(pole_v.y, g_tgt.y + 0.22)
-    for _ in range(6 if g_tgt is not None else 1):
+    for _ in range(8 if g_tgt is not None else 1):
         for bn in (up, up_tw, lo, lo_tw, wr):
             if (pb := rig.pose.bones.get(bn)) is not None: pb.rotation_mode, pb.rotation_quaternion = "QUATERNION", _Q_ID.copy()
         bpy.context.view_layer.update()
@@ -81,17 +81,19 @@ def _solve_arm_ik_world(rig: Any, side: str, tgt_w: tuple[float, float, float], 
 
 
 def _apply_hand(rig: Any, side: str, pose: str, f: int) -> None:
-    """Apply tight closed strap 'grip', laptop edge 'clamp', relaxed 'soft', or standard MPFB gestures."""
-    custom = {"grip": (74.0, 78.0, 82.0, 84.0, 52.0, (-1.0, -0.4, 0.4, 1.0), -18.0), "clamp": (46.0, 38.0, 42.0, 46.0, 42.0, (0.4, 0.0, -0.4, -0.8), -14.0), "soft": (14.0, 18.0, 22.0, 26.0, 10.0, (1.0, 0.2, -0.3, -1.0), -4.0)}
+    """Apply crisp strap-wrap 'grip' (4 fingers front/medial + thumb behind), laptop 'clamp', or 'soft' gestures."""
+    custom = {"grip": (22.0, 24.0, 26.0, 28.0, 22.0, (-2.0, -0.5, 0.8, 2.0), -9.0), "clamp": (46.0, 38.0, 42.0, 46.0, 42.0, (0.4, 0.0, -0.4, -0.8), -14.0), "soft": (14.0, 18.0, 22.0, 26.0, 10.0, (1.0, 0.2, -0.3, -1.0), -4.0)}
     if pose not in custom: mc.apply_hand_gesture(rig, side, pose, frame=int(f)); return
     s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
     i_c, m_c, r_c, p_c, t_c, spl, t_yaw = custom[pose]; d_idx = (2, 3, 4, 5) if f"finger5-1.{s}" in rig.pose.bones else (1, 2, 3, 4)
     for slot, fi in enumerate(d_idx):
         bc, sp = (i_c, m_c, r_c, p_c)[slot], spl[slot] * sgn
-        for seg, mul in ((1, 0.86), (2, 1.08), (3, 0.82)):
+        segs = ((1, bc), (2, 80.0 + 1.5 * slot), (3, 68.0 + 1.5 * slot)) if pose == "grip" else ((1, bc * 0.86), (2, bc * 1.08), (3, bc * 0.82))
+        for seg, ang in segs:
             if (pb := rig.pose.bones.get(f"finger{fi}-{seg}.{s}")) is not None:
-                pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(bc * mul), 0.0, math.radians(sp) if seg == 1 else 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
-    for bnm, rx, rz in ((f"finger1-1.{s}", t_c * 0.55, t_yaw * sgn), (f"finger1-2.{s}", t_c * 0.95, 0.0), (f"finger1-3.{s}", t_c * 0.85, 0.0), (f"thumb02.{s}", t_c * 0.90, 0.0), (f"thumb03.{s}", t_c * 1.05, 0.0)):
+                pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(ang), 0.0, math.radians(sp) if seg == 1 else 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
+    t_spec = ((f"finger1-1.{s}", 5.0, t_yaw * sgn), (f"finger1-2.{s}", t_c, 0.0), (f"finger1-3.{s}", 18.0, 0.0), (f"thumb02.{s}", t_c, 0.0), (f"thumb03.{s}", 18.0, 0.0)) if pose == "grip" else ((f"finger1-1.{s}", t_c * 0.55, t_yaw * sgn), (f"finger1-2.{s}", t_c * 0.95, 0.0), (f"finger1-3.{s}", t_c * 0.85, 0.0), (f"thumb02.{s}", t_c * 0.90, 0.0), (f"thumb03.{s}", t_c * 1.05, 0.0))
+    for bnm, rx, rz in t_spec:
         if (pb := rig.pose.bones.get(bnm)) is not None:
             pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(rx), 0.0, math.radians(rz)), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
 
@@ -156,7 +158,7 @@ def _configure_eye_catchlight(col: Any, eye_mid: Vector, eyes: Any, tear_m: list
     l_eye.location, l_eye.rotation_euler, l_eye.visible_camera, l_eye.visible_glossy, l_eye.visible_diffuse = loc0, rot0, False, True, False
     if hasattr(l_eye, "visible_transmission"): l_eye.visible_transmission = False
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = ll_col
-    for fr, en, sz in ((1, 95.0, 0.032), (1236, 95.0, 0.032), (1237, 240.0, 0.042), (tf, 240.0, 0.042)):
+    for fr, en, sz in ((1, 95.0, 0.032), (1236, 95.0, 0.032), (1237, 135.0, 0.040), (tf, 135.0, 0.040)):
         ld.energy, ld.size = en, sz; ld.keyframe_insert("energy", frame=fr); ld.keyframe_insert("size", frame=fr)
     for fr in (1, 1236):
         l_eye.location, l_eye.rotation_euler = loc0, rot0; l_eye.keyframe_insert("location", frame=fr); l_eye.keyframe_insert("rotation_euler", frame=fr)
@@ -164,29 +166,27 @@ def _configure_eye_catchlight(col: Any, eye_mid: Vector, eyes: Any, tear_m: list
         el, er = rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
         for fr in (1237, 1264, 1290, 1326, 1356, 1386, 1416, tf):
             scene.frame_set(fr); bpy.context.view_layer.update()
-            el_w, er_w = (rig.matrix_world @ el.head, rig.matrix_world @ er.head) if (el and er) else (eye_mid, eye_mid)
-            em = (el_w + er_w) * 0.5
-            g_dir = (((rig.matrix_world @ el.tail - el_w).normalized() + (rig.matrix_world @ er.tail - er_w).normalized()).normalized()) if (el and er) else Vector((0.0, -1.0, 0.0))
+            em = ((rig.matrix_world @ el.head) + (rig.matrix_world @ er.head)) * 0.5 if (el and er) else eye_mid
             cloc, ctgt = Vector(C.camera_pose_tuple(fr)[0]), Vector(C.camera_pose_tuple(fr)[1])
             v_cam, cf = (cloc - em).normalized(), (ctgt - cloc).normalized(); cr = cf.cross(Vector((0.0, 0.0, 1.0))).normalized(); cu = cr.cross(cf).normalized()
-            n10 = (g_dir - 0.10 * cr + 0.18 * cu).normalized(); ldir = (2.0 * n10.dot(v_cam) * n10 - v_cam).normalized()
-            d_l = min(0.72, (float(em.z) - (float(getattr(C, "Z_DESK", 0.94)) + 0.08)) / max(1e-4, -float(ldir.z))) if float(ldir.z) < -0.15 else 0.72
-            l_eye.location = em + ldir * max(0.38, d_l); l_eye.rotation_euler = (em - l_eye.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+            n10 = (v_cam - 0.22 * cr + 0.26 * cu).normalized(); ldir = (2.0 * n10.dot(v_cam) * n10 - v_cam).normalized()
+            l_eye.location = em + ldir * 0.65; l_eye.rotation_euler = (em - l_eye.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
             l_eye.keyframe_insert("location", frame=fr); l_eye.keyframe_insert("rotation_euler", frame=fr)
     SA.set_fcurve_interp((l_eye, ld), "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp((l_eye, ld), "CONSTANT", frames=(1236,))
-    _key_light_6b("L_P13_HeroKey", tf, 46.0, 46.0, (1.00, 0.95, 0.88), (1.00, 0.85, 0.64))
-    _key_light_6b("L_P13_StudioFill", tf, 20.0, 14.0, (0.94, 0.96, 1.00), (1.00, 0.84, 0.64))
-    _key_light_6b("L_P13_WindowDayFill", tf, 68.0, 56.0, (0.82, 0.91, 1.00), (0.92, 0.88, 0.82))
-    _key_light_6b("L_P13_HeroRim", tf, 68.0, 20.0, (0.90, 0.95, 1.00), (1.00, 0.86, 0.68))
+    _key_light_6b("L_P13_HeroKey", tf, 46.0, 13.5, (1.00, 0.95, 0.88), (1.00, 0.89, 0.74))
+    _key_light_6b("L_P13_StudioFill", tf, 20.0, 4.6, (0.94, 0.96, 1.00), (0.98, 0.90, 0.78))
+    _key_light_6b("L_P13_WindowDayFill", tf, 68.0, 13.0, (0.82, 0.91, 1.00), (0.90, 0.92, 0.96))
+    _key_light_6b("L_P13_AfternoonSun", tf, 1.85, 0.36, (1.00, 0.91, 0.78), (1.00, 0.90, 0.76))
+    _key_light_6b("L_P13_HeroRim", tf, 68.0, 15.0, (0.90, 0.95, 1.00), (0.76, 0.86, 0.96))
     l_rim = bpy.data.objects.get("L_P13_Beat6BPackRim") or bpy.data.objects.new("L_P13_Beat6BPackRim", bpy.data.lights.new("L_P13_Beat6BPackRim", type="AREA"))
     if l_rim.name not in col.objects: col.objects.link(l_rim)
     l_rim.animation_data_clear(); l_rim.data.animation_data_clear()
-    l_rim.data.shape, l_rim.data.size, l_rim.data.color = "SQUARE", 0.48, (1.00, 0.88, 0.72)
-    for k, v in (("spread", math.radians(78.0)), ("diffuse_factor", 0.25), ("specular_factor", 0.65)):
+    l_rim.data.shape, l_rim.data.size, l_rim.data.color = "SQUARE", 0.56, (0.36, 0.76, 1.00)
+    for k, v in (("spread", math.radians(54.0)), ("diffuse_factor", 0.28), ("specular_factor", 0.35)):
         if hasattr(l_rim.data, k): setattr(l_rim.data, k, v)
-    l_rim.location = Vector((0.92, 2.02, 1.12)); l_rim.rotation_euler = (Vector((0.0, 1.54, 1.02)) - l_rim.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+    l_rim.location = Vector((0.92, 2.02, 1.18)); l_rim.rotation_euler = (Vector((0.0, 1.48, 1.02)) - l_rim.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     l_rim.visible_camera, l_rim.visible_glossy, l_rim.visible_diffuse = False, True, True
-    for fr, en in ((1, 0.0), (1236, 0.0), (1237, 8.0), (tf, 8.0)): l_rim.data.energy = en; l_rim.data.keyframe_insert("energy", frame=fr)
+    for fr, en in ((1, 0.0), (1236, 0.0), (1237, 14.0), (tf, 14.0)): l_rim.data.energy = en; l_rim.data.keyframe_insert("energy", frame=fr)
     SA.set_fcurve_interp(l_rim.data, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_rim.data, "CONSTANT", frames=(1236,))
     SA.keyframe_visibility(l_rim, [(1237, tf)], total_frames=tf)
     return linked
@@ -209,14 +209,15 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     _r_edge = lambda wx, wy=0.892: ((-wx, wy, 1.072), (-(wx + 0.08), 1.15, 1.00), (4.5, 3.5, 3.5), ((0.08, -0.99, 0.08), (0.99, 0.08, 0.0)))
     a_s3_0, a_s3_1 = (_l_edge(0.378), _r_edge(0.345)), (_l_edge(0.376), _r_edge(0.268))
     a_s3_2, a_s3_3 = (_l_edge(0.295), _r_edge(0.245)), (_l_edge(0.214, 0.868), _r_edge(0.218, 0.868))
-    # Beat 6B: BOTH hands naturally grip front straps across 1290->1326->1440 with progressive heavy-pack slump & low relaxed elbows!
+    # Beat 6B: BOTH hands cleanly wrapped around padded mid-chest straps (r=16) across 1290->1326->1440!
     a_grab = _ap(0.185, 0.965, 1.075, 0.30, 1.16, 0.98, (4.0, 2.5, 2.5), (-0.15, -0.96, 0.22), (-0.95, 0.16, -0.26))
-    a_hoist = (((0.220, 1.020, 1.080), (0.34, 1.28, 0.95), (4.5, -2.2, -2.2), ((-0.82, -0.22, 0.52), (-0.18, 0.94, 0.28))),
-               ((-0.265, 1.020, 1.060), (-0.34, 1.28, 0.92), (4.5, 2.2, 2.2), ((0.82, -0.22, 0.52), (0.18, 0.94, 0.28))))
+    a_hoist = (((0.220, 1.020, 1.080), (0.34, 1.28, 0.95), (4.5, -2.2, -2.2), ((-0.94, -0.10, 0.32), (-0.22, 0.96, 0.14))),
+               ((-0.265, 1.020, 1.060), (-0.34, 1.28, 0.92), (4.5, 2.2, 2.2), ((0.94, -0.10, 0.32), (0.22, 0.96, 0.14))))
     _strp = lambda dz=0.0, cx=4.5: (
-        ((0.210, 1.030, 1.053 + dz), (0.35, 1.25, 0.91 + dz), (cx, -2.2, -2.2), ((-0.82, -0.22, 0.52), (-0.18, 0.94, 0.28)), 16),
-        ((-0.275, 1.030, 1.038 + dz), (-0.36, 1.25, 0.89 + dz), (cx, 2.2, 2.2), ((0.82, -0.22, 0.52), (0.18, 0.94, 0.28)), 16),
+        ((0.210, 1.030, 1.053 + dz), (0.35, 1.25, 0.91 + dz), (cx, -2.2, -2.2), ((-0.94, -0.10, 0.32), (-0.22, 0.96, 0.14)), 16),
+        ((-0.275, 1.030, 1.038 + dz), (-0.36, 1.25, 0.89 + dz), (cx, 2.2, 2.2), ((0.94, -0.10, 0.32), (0.22, 0.96, 0.14)), 16),
     )
+    a_safe = (((0.82, 1.46, 0.82), (0.86, 1.56, 1.00), (0.0, 0.0, 0.0), None), ((0.36, 1.46, 0.82), (0.30, 1.56, 1.00), (0.0, 0.0, 0.0), None))
     a_h1290, a_s1305, a_s1326 = _strp(0.0, 4.5), _strp(-0.008, 4.8), _strp(-0.022, 5.2)
     a_s1356, a_s1386, a_s1416, a_s1440 = _strp(-0.038, 5.8), _strp(-0.032, 5.5), _strp(-0.050, 6.2), _strp(-0.056, 6.5)
 
@@ -230,7 +231,8 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     f_fc3 = {"FACS_BrowUp_Inner": 0.44, "FACS_BrowUp_Outer": 0.32, "FACS_BrowFurrow": 0.10, "FACS_Smirk_Cheeky": 0.28, "FACS_LipPress": 0.18, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14}
     f_stun = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.62, "FACS_BrowUp_Outer": 0.42, "FACS_JawOpen_Gasp": 0.28}
     f_relf = {"FACS_Smile_Big": 0.36, "FACS_Smirk_Cheeky": 0.30, "FACS_EyeWide_L": 0.10, "FACS_EyeWide_R": 0.10, "FACS_BrowUp_Inner": 0.18}
-    f_heav = {"FACS_BrowFurrow": 0.48, "FACS_LipPress": 0.46, "FACS_NeckTension": 0.66, "FACS_NostrilFlare": 0.38, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_smrk = {"FACS_Smile_Big": 0.32, "FACS_Smirk_Cheeky": 0.28, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.22, "FACS_BrowUp_Outer": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_NeckTension": 0.24}
+    f_heav = {"FACS_BrowFurrow": 0.48, "FACS_LipPress": 0.46, "FACS_NeckTension": 0.66, "FACS_NostrilFlare": 0.38, "FACS_EyeWide_L": 0.20, "FACS_EyeWide_R": 0.20, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_crk1 = {"FACS_BrowFurrow": 0.52, "FACS_BrowUp_Inner": 0.64, "FACS_NoseScrunch": 0.22, "FACS_LipCornerDown": 0.58, "FACS_JawOpen_Gasp": 0.32, "FACS_NeckTension": 0.72, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_crk2 = {"FACS_BrowFurrow": 0.62, "FACS_BrowUp_Inner": 0.62, "FACS_NoseScrunch": 0.28, "FACS_LipCornerDown": 0.68, "FACS_JawOpen_Gasp": 0.24, "FACS_NeckTension": 0.80, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_crk3 = {"FACS_BrowFurrow": 0.68, "FACS_BrowUp_Inner": 0.58, "FACS_NoseScrunch": 0.32, "FACS_LipCornerDown": 0.76, "FACS_JawOpen_Gasp": 0.18, "FACS_NeckTension": 0.84, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
@@ -264,8 +266,10 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         (736, f_fc1, {**p_base, "spine": (5.6, 0.5, 1.8), "head": (10.5, -1.2, 5.5), "eye_p": 11.5, "eye_yaw": -4.5, "lid": (0.6, 0.0), "arm_l": a_s3_1[0], "arm_r": a_s3_1[1], "hand_l": "clamp", "hand_r": "clamp", "breath": -0.55}),
         (752, f_fc2, {**p_base, "spine": (7.6, 0.0, 0.5), "head": (15.5, 0.4, 2.5), "eye_p": 10.5, "eye_yaw": -2.0, "lid": (1.2, 0.4), "arm_l": a_s3_2[0], "arm_r": a_s3_2[1], "hand_l": "clamp", "hand_r": "clamp", "breath": -0.75}),
         (768, f_fc3, {**p_base, "spine": (6.2, 0.0, 0.0), "head": (13.8, 0.8, 1.5), "eye_p": 11.0, "eye_yaw": -1.5, "lid": (-1.4, 0.0), "arm_l": a_s3_3[0], "arm_r": a_s3_3[1], "hand_l": "clamp", "hand_r": "clamp", "breath": 0.60}),
-        # 4A..5 (775..1140): Braced focus, micro-breathing, blinks & f1098 dead-stop flinch
-        *_blink(840, f_fc1, {**p_base, "spine": (1.2, 0.0, 0.0), "breath": -0.50, "eye_p": 10.5}),
+        (774, f_fc3, {**p_base, "spine": (6.2, 0.0, 0.0), "head": (13.8, 0.8, 1.5), "eye_p": 11.0, "eye_yaw": -1.5, "lid": (-1.4, 0.0), "arm_l": a_s3_3[0], "arm_r": a_s3_3[1], "hand_l": "clamp", "hand_r": "clamp", "breath": 0.55}),
+        # 4A (775..828): Stepped cleanly off bullet line of fire (+X/+Y, arms down) -> returns off-camera during 4B X-ray
+        (775, f_fc1, {**p_base, "spine": (1.2, 0.0, 0.0), "arm_l": a_safe[0], "arm_r": a_safe[1], "root_off": (0.58, 0.26, 0.0), "breath": -0.45, "eye_p": 10.5}),
+        (832, f_fc1, {**p_base, "spine": (1.2, 0.0, 0.0), "arm_l": a_safe[0], "arm_r": a_safe[1], "root_off": (0.58, 0.26, 0.0), "breath": -0.50, "eye_p": 10.5}),
         (940, f_fc1, {**p_base, "spine": (0.8, 0.0, 0.0), "breath": 0.60, "eye_p": 10.8}),
         *_blink(1020, f_fc1, {**p_base, "spine": (1.0, 0.0, 0.0), "breath": -0.55, "eye_p": 11.0}),
         (1098, f_shk1, {**p_base, "spine": (-3.0, 0.0, 0.0), "head": (5.5, 0.6, 4.0), "jaw": 4.2, "lid": (-4.5, 0.6), "breath": -0.90}),
@@ -275,11 +279,11 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         *_blink(1176, f_stun, {**p_relf, "spine": (2.8, 0.0, 0.0), "head": (8.5, 0.4, 5.2), "jaw": 1.4, "eye_p": 11.0, "breath": 0.65}),
         (1204, f_relf, {**p_relf, "spine": (1.8, 0.0, 0.0), "head": (6.8, 1.0, 5.8), "jaw": 0.6, "eye_p": 10.2, "breath": -0.50}),
         (1234, f_relf, {**p_relf, "spine": (2.2, 0.0, 0.0), "head": (7.0, 0.6, 5.0), "jaw": 0.5, "eye_p": 9.8, "breath": 0.50}),
-        # 6B (1237..1440): Both hands tightly grip straps across 1290->1326->1440 with progressive heavy-pack slump & clear eyes!
+        # 6B (1237..1440): Alive deadpan amused smirk at f1290 -> progressive heavy-pack slump & clear eyes!
         (1248, f_heav, {**p_base, "spine": (8.0, 0.0, 0.0), "head": (9.0, 0.0, 3.0), "eye_p": 9.5, "lid": (-1.0, 0.0), "breath": -0.65, "arm_l": a_grab[0], "arm_r": a_grab[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.0, 0.010, -0.024)}),
-        (1264, f_heav, {**p_base, "spine": (3.5, 0.0, 1.8), "head": (3.8, -0.5, 4.0), "jaw": 1.4, "eye_p": 3.8, "lid": (-1.4, -0.2), "breath": 0.75, "arm_l": a_hoist[0], "arm_r": a_hoist[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.0, -0.012, -0.014)}),
-        (1290, f_heav, {**p_base, "spine": (4.5, 0.0, 2.5), "head": (2.5, -0.8, 4.5), "jaw": 1.8, "eye_p": 2.5, "lid": (-1.6, -0.3), "breath": 0.90, "arm_l": a_h1290[0], "arm_r": a_h1290[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.0, -0.018, -0.012)}),
-        (1305, f_heav, {**p_base, "spine": (6.2, -0.8, 2.2), "head": (3.0, -1.0, 4.5), "jaw": 2.0, "eye_p": 2.6, "lid": (-1.8, -0.3), "breath": -0.50, "arm_l": a_s1305[0], "arm_r": a_s1305[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.002, 0.004, -0.020)}),
+        (1264, f_smrk, {**p_base, "spine": (3.5, 0.0, 1.8), "head": (3.2, -0.8, 4.8), "jaw": 0.6, "eye_p": 3.0, "lid": (-1.6, -0.2), "breath": 0.75, "arm_l": a_hoist[0], "arm_r": a_hoist[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.0, -0.012, -0.014)}),
+        (1290, f_smrk, {**p_base, "spine": (4.5, 0.0, 2.5), "head": (2.0, -1.2, 6.2), "jaw": 0.6, "eye_p": 2.0, "eye_yaw": -1.5, "lid": (-1.8, -0.3), "breath": 0.90, "arm_l": a_h1290[0], "arm_r": a_h1290[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.0, -0.018, -0.012)}),
+        (1305, f_heav, {**p_base, "spine": (6.2, -0.8, 2.2), "head": (3.0, -1.0, 4.5), "jaw": 1.6, "eye_p": 2.6, "lid": (-1.8, -0.3), "breath": -0.50, "arm_l": a_s1305[0], "arm_r": a_s1305[1], "hand_l": "grip", "hand_r": "grip", "root_off": (0.002, 0.004, -0.020)}),
         (1326, f_crk1, {**p_slmp, "breath": -0.85}),
         (1356, f_crk2, {**p_slmp, "spine": (12.2, -2.5, 2.5), "neck": (2.2, 1.2, 1.6), "head": (1.8, -1.8, 4.6), "jaw": 4.2, "lid": (-2.0, -0.4), "arm_l": a_s1356[0], "arm_r": a_s1356[1], "root_off": (0.006, 0.018, -0.046), "breath": 0.70}),
         *_blink(1386, f_crk2, {**p_slmp, "spine": (11.0, -2.0, 2.2), "neck": (2.0, 1.1, 1.5), "head": (1.6, -1.6, 4.5), "jaw": 3.4, "lid": (-2.0, -0.4), "arm_l": a_s1386[0], "arm_r": a_s1386[1], "root_off": (0.005, 0.015, -0.040), "breath": -0.60}),
@@ -320,7 +324,7 @@ def build_hero_acting(scene: Any, col: Any, C: Any, env_root: Any = None, eye_ll
     for fr, facs, kw in beats:
         if scene is not None and (len(kw["arm_l"]) > 4 or len(kw["arm_r"]) > 4): scene.frame_set(int(fr))
         _key_beat(rig, body, fr, pq, base_pos, facs, **kw)
-    SA.set_fcurve_interp(rig, "BEZIER", handle_type="AUTO_CLAMPED")
+    SA.set_fcurve_interp(rig, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(rig, "CONSTANT", frames=(774,))
     sk = getattr(body.data, "shape_keys", None); ad = getattr(sk, "animation_data", None) if sk is not None else None
     if ad is not None and ad.action is not None:
         for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):

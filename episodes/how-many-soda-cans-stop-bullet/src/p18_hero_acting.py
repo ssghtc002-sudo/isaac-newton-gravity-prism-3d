@@ -15,7 +15,7 @@ _Q_ID = Quaternion((1.0, 0.0, 0.0, 0.0))
 _STAND_LEG_L, _STAND_LEG_R = (-4.0, 0.0, 2.5, 8.0, -4.0), (-4.0, 0.0, -2.5, 8.0, -4.0)
 _LEAN_LEG_L, _LEAN_LEG_R = (-6.5, 0.0, 3.0, 12.5, -6.0), (-6.5, 0.0, -3.0, 12.5, -6.0)
 _FLINCH_LEG_L, _FLINCH_LEG_R = (-11.5, 0.0, 4.5, 21.0, -9.5), (-10.5, 0.0, -4.5, 19.5, -9.0)
-_CAN_BASE_6B = Vector((-0.020, 1.045, 1.385))
+_CAN_BASE_6B = Vector((-0.044, 1.052, 1.355))
 
 def _resolve_master_blend() -> Path:
     for p in (_EP_SRC.parent / "assets" / "goyal_hero_master.blend", _EP_SRC.parents[2] / "assets" / "goyal_hero_master.blend",
@@ -36,7 +36,7 @@ def _ensure_bones_disconnected(rig: Any) -> int:
     return cnt
 
 def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[float, float, float], eyes: Any, tear_m: list[Any], eye_catchlight: Any, eyes_only_col: Any, tf: int) -> tuple[Vector, list[str], Any]:
-    """Link eyes + tear menisci to LL_P18_EyesOnly & track 160W 10:30 off-axis catchlight across 1B, 1C, 6B."""
+    """Link eyes + tear menisci to LL_P18_EyesOnly & track 95W 10:30 off-axis pinpoint catchlight across 1B, 1C, 6B."""
     if isinstance(eyes_only_col, str): ll_col = bpy.data.collections.get(eyes_only_col) or bpy.data.collections.new(eyes_only_col)
     elif eyes_only_col is not None: ll_col = eyes_only_col
     else: ll_col = bpy.data.collections.get("LL_P18_EyesOnly") or bpy.data.collections.new("LL_P18_EyesOnly")
@@ -49,7 +49,7 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
     if l_eye is None:
         l_eye = bpy.data.objects.new("L_P18_EyeCatchlight", bpy.data.lights.new("L_P18_EyeCatchlight", type="AREA")); col.objects.link(l_eye)
     elif col is not None and col not in l_eye.users_collection: col.objects.link(l_eye)
-    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 160.0, (0.99, 0.99, 1.00), "SQUARE", 0.032
+    ld = l_eye.data; ld.energy, ld.color, ld.shape, ld.size = 95.0, (0.99, 0.99, 1.00), "SQUARE", 0.032
     if hasattr(ld, "spread"): ld.spread = math.radians(48.0)
     if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.0
     if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0
@@ -71,9 +71,11 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
         v_cam = (Vector(C.camera_pose_tuple(float(fr))[0]) - em).normalized(); cam_fwd = -v_cam
         cam_r = cam_fwd.cross(up_w); cam_r = cam_r.normalized() if cam_r.length > 1e-5 else Vector((1.0, 0.0, 0.0))
         cam_u = cam_r.cross(cam_fwd).normalized()
-        n_1030 = (e_fwd + 0.18 * cam_u - 0.14 * cam_r).normalized(); l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
-        if l_dir.dot(e_fwd) < 0.20: l_dir = (e_fwd + 0.25 * cam_u - 0.18 * cam_r).normalized()
-        l_eye.location, l_eye.rotation_euler = em + l_dir * 0.62, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
+        # Camera-referenced 10:30 cornea dome normal guarantees crisp matching upper-left iris catchlights on BOTH eyes
+        u_off, r_off, l_dist = (0.175, 0.125, 0.64) if fr >= 1255 else (0.16, 0.14, 0.56)
+        n_1030 = (v_cam + u_off * cam_u - r_off * cam_r).normalized(); l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
+        if fr < 1255 and (l_dir.dot(e_fwd) < 0.25 or l_dir.z < 0.12): l_dir = (v_cam * 0.65 + e_fwd * 0.35 + 0.34 * cam_u - 0.26 * cam_r).normalized()
+        l_eye.location, l_eye.rotation_euler = em + l_dir * l_dist, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
         l_eye.keyframe_insert("location", frame=int(fr)); l_eye.keyframe_insert("rotation_euler", frame=int(fr))
     SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(288, 432, 1254))
     return eye_mid_ref, linked, l_eye
@@ -101,7 +103,7 @@ def _orient_wrist_frame(rig: Any, s: str, des_fwd: Vector, des_palm: Vector) -> 
         return (m_cur.inverted() @ (b_des @ Matrix((c1, c3.cross(c1).normalized(), c3))) @ m_cur).to_quaternion().normalized()
     q_d = _delta()
     if (pb_lt := rig.pose.bones.get(f"lowerarm02.{s}")) is not None:
-        pb_lt.rotation_mode = "QUATERNION"; pb_lt.rotation_quaternion = (pb_lt.rotation_quaternion @ Euler((0.0, q_d.to_euler("XYZ").y * 0.30, 0.0), "XYZ").to_quaternion()).normalized()
+        pb_lt.rotation_mode = "QUATERNION"; pb_lt.rotation_quaternion = (pb_lt.rotation_quaternion @ Euler((0.0, q_d.to_euler("XYZ").y * 0.55, 0.0), "XYZ").to_quaternion()).normalized()
         bpy.context.view_layer.update(); q_d = _delta()
     pb_w.rotation_mode, pb_w.rotation_quaternion = "QUATERNION", (pb_w.rotation_quaternion @ q_d).normalized(); bpy.context.view_layer.update()
 
@@ -171,9 +173,20 @@ def _prepare_beat6b_can12(col: Any, can12_hero: Any, tf: int) -> tuple[Any, Vect
         loc_off = ((sum(pts, Vector()) / len(pts)) - src.matrix_world.translation) if pts else Vector((0.0, 0.0, C.CAN_HEIGHT * 0.5))
         rc = src.copy(); rc.name = "P18_Can12_Held_6B"; rc.animation_data_clear(); rc.parent = None
         if getattr(rc, "rigid_body", None): rc.rigid_body.enabled = False
+        if rc.type == "MESH" and rc.data and len(rc.data.materials):
+            rc.data = rc.data.copy(); lm = rc.data.materials[0].copy(); lm.name = "P18_Can12_Held_Lacquer_6B"; rc.data.materials[0] = lm
+            if lm.use_nodes and lm.node_tree and (bs := next((n for n in lm.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)):
+                for sn, v0, v1 in (("Coat Weight", 0.95, 1.0), ("Coat Roughness", 0.04, 0.015)):
+                    if (s := bs.inputs.get(sn)) is not None: (setattr(s.links[0].from_node.inputs["To Min"], "default_value", v0), setattr(s.links[0].from_node.inputs["To Max"], "default_value", v1)) if (s.is_linked and s.links[0].from_node.type == "MAP_RANGE") else setattr(s, "default_value", v0)
+                if (ni := bs.inputs.get("Normal")) and ni.is_linked and ni.links[0].from_node.type == "BUMP": ni.links[0].from_node.inputs["Strength"].default_value, ni.links[0].from_node.inputs["Distance"].default_value = 0.35, 0.00095
         col.objects.link(rc); copies = [rc]
         for ch in src.children_recursive:
             cc = ch.copy(); cc.name = f"P18_Can12_Held_{ch.name}"; cc.animation_data_clear(); cc.parent = rc; cc.matrix_parent_inverse = Matrix.Identity(4); col.objects.link(cc); copies.append(cc)
+            if cc.type == "MESH" and cc.data and len(cc.data.materials) and "condens" in cc.name.lower():
+                cc.data = cc.data.copy(); dm = cc.data.materials[0].copy(); dm.name = "P18_Condensation_Water_6B"; cc.data.materials[0] = dm
+                if dm.use_nodes and dm.node_tree and (dbs := next((n for n in dm.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)):
+                    for k, v in (("Coat Weight", 0.95), ("Coat Roughness", 0.04), ("Specular IOR Level", 0.85), ("Roughness", 0.015)):
+                        if k in dbs.inputs: dbs.inputs[k].default_value = v
         for ob in copies: SA.keyframe_visibility(ob, [(f_on, tf)], total_frames=tf)
         return rc, loc_off
     mesh = bpy.data.meshes.new("P18_Can12_Held_6B"); m_red = bpy.data.materials.get("Mat_P18_Can12_Fallback") or bpy.data.materials.new("Mat_P18_Can12_Fallback")
@@ -183,6 +196,12 @@ def _prepare_beat6b_can12(col: Any, can12_hero: Any, tf: int) -> tuple[Any, Vect
     for f in bm.faces: f.smooth = True
     bm.normal_update(); bm.to_mesh(mesh); bm.free(); ob = bpy.data.objects.new("P18_Can12_Held_6B", mesh); col.objects.link(ob)
     SA.keyframe_visibility(ob, [(f_on, tf)], total_frames=tf); return ob, Vector((0.0, 0.0, 0.0))
+
+def _apply_side_hang_fingers(rig: Any, side: str, f: int) -> None:
+    s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
+    for idx, tot, sp in ((1, 8.0, -8.0), (2, 11.0, 2.0), (3, 14.0, 0.5), (4, 17.0, -1.0), (5, 20.0, -2.5)):
+        for seg, rat in ((1, 0.32), (2, 0.40), (3, 0.28)):
+            if (pb := rig.pose.bones.get(f"finger{idx}-{seg}.{s}")) is not None: pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(tot * rat), 0.0, math.radians(sp * sgn if seg == 1 else 0.0)), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
 
 def _key_beat(rig: Any, body: Any, f: int, pq: dict[str, Quaternion], base_pos: tuple[float, float, float], facs: dict[str, float], **kw: Any) -> None:
     rig.location = Vector(base_pos) + Vector(kw.get("root_off", (0.0, 0.0, 0.0))); rig.keyframe_insert("location", frame=int(f))
@@ -194,16 +213,17 @@ def _key_beat(rig: Any, body: Any, f: int, pq: dict[str, Quaternion], base_pos: 
         ("spine05", sx * 0.28, sy * 0.25, sz * 0.25), ("spine04", sx * 0.28 + br * 0.25, sy * 0.25, sz * 0.25),
         ("spine03", sx * 0.26 + br * 0.85, sy * 0.30, sz * 0.30), ("spine02", sx * 0.18 + br * 0.40, sy * 0.20, sz * 0.20),
         ("neck01", *kw.get("neck", (0.0, 0.0, 0.0))), ("head", *kw.get("head", (0.0, 0.0, 0.0))), ("jaw", jaw, 0.0, 0.0),
-        ("eye.L", max(-14.0, min(14.0, ep)), 0.0, max(-18.0, min(18.0, ey - ec))), ("eye.R", max(-14.0, min(14.0, ep)), 0.0, max(-18.0, min(18.0, ey + ec))),
         ("orbicularis03.L", lid[0], 0.0, 0.0), ("orbicularis04.L", lid[1], 0.0, 0.0), ("orbicularis03.R", lid[0], 0.0, 0.0), ("orbicularis04.R", lid[1], 0.0, 0.0),
     ): _set_q(rig, bn, rx, ry, rz, f, pq)
+    for bn, ez in (("eye.L", ey - ec), ("eye.R", ey + ec)): _set_q(rig, bn, max(-14.0, min(14.0, ep)), 0.0, max(-18.0, min(18.0, ez)), f, pq)
     for side, hkey in (("l", kw.get("hand_l", "relaxed")), ("r", kw.get("hand_r", "relaxed"))):
-        if hkey not in ("table_rest", "can_grip"): mc.apply_hand_gesture(rig, side, hkey, frame=int(f))
+        if hkey not in ("table_rest", "can_grip", "side_hang"): mc.apply_hand_gesture(rig, side, hkey, frame=int(f))
     bpy.context.view_layer.update()
     for side, a_spec in (("L", kw["arm_l"]), ("R", kw["arm_r"])): _solve_arm_ik_world(rig, side, a_spec[0], a_spec[1], f, pq, a_spec[2], a_spec[3])
     for side, hkey in (("L", kw.get("hand_l", "relaxed")), ("R", kw.get("hand_r", "relaxed"))):
         if hkey == "table_rest": _apply_table_rest_fingers(rig, side, f)
         elif hkey == "can_grip": _apply_can_grip_fingers(rig, Vector(kw["can_center"]), f)
+        elif hkey == "side_hang": _apply_side_hang_fingers(rig, side, f)
     hero_facs.keyframe_facs_values(body, {k: float(facs.get(k, 0.0)) for k in hero_facs.FACS_KEY_NAMES}, f)
 
 def _ap(x: float, y: float, z: float, px: float, py: float, pz: float, clav: tuple[float, float, float], fl: tuple[float, float, float] | None = None, pl: tuple[float, float, float] | None = None) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
@@ -218,48 +238,48 @@ def _blink(f_pk: int, facs: dict[str, float], kw: dict[str, Any], hold: int = 0)
     res.append((f_pk + hold + 5, facs, kw)); return res
 
 def _can_arm_r(c_pos: Vector) -> tuple[Any, ...]:
-    return ((c_pos.x - 0.068, c_pos.y + 0.044, c_pos.z - 0.022), (-0.34, 1.24, 1.15), (3.5, -5.0, 3.5), ((0.56, -0.82, 0.10), (0.82, 0.56, 0.0)))
+    return ((c_pos.x - 0.066, c_pos.y + 0.032, c_pos.z - 0.010), (-0.285, 1.250, 1.015), (1.0, -6.5, 1.5), ((0.84, -0.44, 0.30), (0.48, 0.87, 0.04)))
 
 def _build_timeline_beats(z_ground: float) -> list[tuple[int, dict[str, float], dict[str, Any]]]:
     tf = int(C.TOTAL_FRAMES)
     # Beat 1B: Relaxed clavicles (ry=-7.5 -> clav.L +7.5 drop, clav.R -7.5 drop), natural elbow bend, palms grounded at Z_TABLE_TOP=0.900
     a_tbl = _ap(0.215, 0.935, 0.930, 0.33, 1.15, 1.11, (2.0, -7.5, 4.0), (-0.12, -0.992, 0.03), (0.0, -0.03, -0.9995))
     a_tbl_in = _ap(0.212, 0.925, 0.930, 0.32, 1.14, 1.12, (2.5, -7.8, 4.5), (-0.12, -0.992, 0.03), (0.0, -0.03, -0.9995))
-    a_hip_l = ((0.245, 1.255, 0.985), (0.35, 1.33, 1.13), (1.5, 7.0, -2.5), ((-0.10, -0.86, -0.50), (-0.94, 0.12, -0.32)))
-    f_curious = {"FACS_Smirk_Cheeky": 0.36, "FACS_BrowUp_Outer": 0.22, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_confid = {"FACS_Smirk_Cheeky": 0.48, "FACS_BrowUp_Outer": 0.32, "FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_alert = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.52, "FACS_BrowUp_Outer": 0.40, "FACS_JawOpen_Gasp": 0.32, "FACS_NostrilFlare": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_shock6b = {"FACS_EyeWide_L": 0.76, "FACS_EyeWide_R": 0.76, "FACS_BrowUp_Inner": 0.80, "FACS_BrowUp_Outer": 0.64, "FACS_JawOpen_Gasp": 0.42, "FACS_NostrilFlare": 0.52, "FACS_NeckTension": 0.58, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_disb6b = {"FACS_BrowFurrow": 0.50, "FACS_LipPress": 0.48, "FACS_LipCornerDown": 0.45, "FACS_EyeWide_L": 0.26, "FACS_EyeWide_R": 0.26, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_exasp6b = {"FACS_BrowUp_Outer": 0.86, "FACS_BrowUp_Inner": 0.26, "FACS_LipCornerDown": 0.68, "FACS_LipPress": 0.56, "FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_NostrilFlare": 0.24, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_drip6b = {"FACS_NoseScrunch": 0.38, "FACS_BrowFurrow": 0.36, "FACS_LipCornerDown": 0.56, "FACS_LipPress": 0.34, "FACS_EyeWide_L": 0.20, "FACS_EyeWide_R": 0.20, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_deadpan6b = {"FACS_LipCornerDown": 0.44, "FACS_Smirk_Cheeky": 0.38, "FACS_BrowFurrow": 0.22, "FACS_BrowUp_Outer": 0.14, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    a_side_l = ((0.242, 1.285, 0.855), (0.255, 1.395, 1.065), (1.0, 7.2, -1.5), ((0.06, -0.15, -0.985), (-0.97, -0.20, -0.10)))
+    f_curious = {"FACS_Smirk_Cheeky": 0.36, "FACS_BrowUp_Outer": 0.22, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_confid = {"FACS_Smirk_Cheeky": 0.48, "FACS_BrowUp_Outer": 0.30, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_alert = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.44, "FACS_BrowUp_Outer": 0.34, "FACS_JawOpen_Gasp": 0.30, "FACS_NostrilFlare": 0.28, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_shock6b = {"FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_BrowUp_Inner": 0.40, "FACS_BrowUp_Outer": 0.26, "FACS_JawOpen_Gasp": 0.28, "FACS_NostrilFlare": 0.28, "FACS_NeckTension": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_disb6b = {"FACS_Smile_Big": 0.14, "FACS_Smirk_Cheeky": 0.24, "FACS_BrowFurrow": 0.14, "FACS_Blink_Both": 0.0, "FACS_LipPress": 0.06, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_amused6b = {"FACS_Smile_Big": 0.34, "FACS_Smirk_Cheeky": 0.30, "FACS_BrowUp_Outer": 0.10, "FACS_BrowUp_Inner": 0.0, "FACS_Blink_Both": 0.0, "FACS_LipPress": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_drip6b = {"FACS_NoseScrunch": 0.20, "FACS_Smile_Big": 0.22, "FACS_Smirk_Cheeky": 0.28, "FACS_BrowFurrow": 0.10, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_deadpan6b = {"FACS_Smile_Big": 0.30, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowUp_Outer": 0.12, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     p_1b = dict(spine=(11.5, 0.0, 1.5), neck=(-3.0, 0.0, 0.5), head=(-1.5, -0.8, 2.0), jaw=0.0, eye_p=6.0, eye_yaw=1.0, lid=(-1.2, 0.0), arm_l=a_tbl[0], arm_r=a_tbl[1], hand_l="table_rest", hand_r="table_rest", leg_l=_LEAN_LEG_L, leg_r=_LEAN_LEG_R, root_off=(0.0, -0.105, z_ground))
-    p_1c_park = dict(spine=(0.0, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.0, 0.0, 0.0), jaw=0.0, eye_p=0.0, eye_yaw=0.0, lid=(0.0, 0.0), arm_l=a_hip_l, arm_r=a_tbl[1], hand_l="relaxed", hand_r="relaxed", leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 2.40, z_ground))
+    p_1c_park = dict(spine=(0.0, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.0, 0.0, 0.0), jaw=0.0, eye_p=0.0, eye_yaw=0.0, lid=(0.0, 0.0), arm_l=a_side_l, arm_r=a_tbl[1], hand_l="side_hang", hand_r="relaxed", leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 2.40, z_ground))
     def _p6b(c_off: tuple[float, float, float], can_rot_deg: tuple[float, float, float] = (5.0, -6.0, 18.0), **ov: Any) -> dict[str, Any]:
         cp = _CAN_BASE_6B + Vector(c_off)
-        d = dict(spine=(0.6, 0.0, 3.6), neck=(-0.4, 0.0, 3.8), head=(-0.6, -0.6, 8.6), jaw=0.0, eye_p=0.5, eye_yaw=5.6, lid=(-0.6, 0.0), arm_l=a_hip_l, arm_r=_can_arm_r(cp), hand_l="relaxed", hand_r="can_grip", can_center=tuple(cp), can_rot_deg=can_rot_deg, leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 0.0, 0.0))
+        d = dict(spine=(0.6, 0.2, 2.8), neck=(0.8, 0.4, 2.0), head=(2.4, 2.2, 4.0), jaw=0.0, eye_p=1.8, eye_yaw=-4.2, eye_conv=4.4, lid=(-1.0, 0.0), arm_l=a_side_l, arm_r=_can_arm_r(cp), hand_l="side_hang", hand_r="can_grip", can_center=tuple(cp), can_rot_deg=can_rot_deg, leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 0.0, 0.0))
         d.update(ov); return d
-    p_6b_blink_base = _p6b((-0.004, 0.006, -0.008), spine=(-1.2, -0.4, 2.6), neck=(-0.8, 0.4, 2.6), head=(-2.0, 2.2, 5.5), jaw=1.8, eye_p=0.5, eye_yaw=3.5, breath=-0.10)
+    p_6b_blink_base = _p6b((-0.004, 0.006, -0.006), spine=(0.0, -0.1, 2.2), neck=(0.6, 0.3, 1.8), head=(2.0, 1.8, 3.2), jaw=0.6, eye_p=1.8, eye_yaw=-3.2, lid=(-1.0, 0.0), breath=-0.10)
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
         (1, f_curious, {**p_1b, "breath": -0.35}), (85, f_curious, {**p_1b, "breath": -0.40}),
         (130, f_confid, {**p_1b, "spine": (12.2, 0.4, 0.5), "head": (-0.6, 1.4, -1.2), "eye_p": 6.8, "arm_l": a_tbl_in[0], "arm_r": a_tbl_in[1], "breath": 0.45}),
         *_blink(168, f_confid, {**p_1b, "spine": (11.8, 0.2, 0.8), "head": (-1.0, 1.0, -0.5), "eye_p": 6.5, "arm_l": a_tbl_in[0], "arm_r": a_tbl_in[1], "breath": -0.35}),
-        (204, f_alert, {**p_1b, "spine": (9.2, -0.4, 1.5), "head": (-2.5, 0.5, 1.5), "jaw": 2.8, "eye_p": 5.2, "lid": (-3.5, 0.8), "breath": -0.65}),
-        (248, f_alert, {**p_1b, "spine": (7.8, -0.6, 2.0), "head": (-3.5, 1.0, 2.5), "jaw": 4.2, "eye_p": 4.5, "lid": (-4.5, 1.0), "breath": 0.55}),
-        (288, f_alert, {**p_1b, "spine": (6.8, -0.8, 1.2), "head": (-4.0, 1.2, 3.0), "jaw": 5.0, "eye_p": 4.0, "lid": (-5.0, 1.0), "breath": -0.75}),
+        (204, f_alert, {**p_1b, "spine": (9.2, -0.4, 1.5), "head": (-2.5, 0.5, 1.5), "jaw": 2.8, "eye_p": 5.2, "lid": (-1.8, 0.6), "breath": -0.65}),
+        (248, f_alert, {**p_1b, "spine": (7.8, -0.6, 2.0), "head": (-3.5, 1.0, 2.5), "jaw": 4.2, "eye_p": 4.5, "lid": (-2.2, 0.8), "breath": 0.55}),
+        (288, f_alert, {**p_1b, "spine": (6.8, -0.8, 1.2), "head": (-4.0, 1.2, 3.0), "jaw": 5.0, "eye_p": 4.0, "lid": (-2.4, 0.8), "breath": -0.75}),
         # Beat 1C: hero parked cleanly clear of camera frustum & hidden via vis_wins
         (289, f_curious, {**p_1c_park, "breath": 0.0}), (432, f_curious, {**p_1c_park, "breath": 0.0}),
-        # Beat 6B: unmistakable acting arc (1260 shocked wet flinch -> 1299 blink -> 1322 disbelief -> 1350 exasperated look at Can 12 -> 1368 nose drip -> 1410 deadpan sigh & can-toast)
-        (1255, f_shock6b, _p6b((-0.014, 0.018, -0.028), (2.0, -4.0, 14.0), spine=(-2.6, -1.2, 1.8), neck=(-1.8, 1.2, 1.5), head=(-4.8, 4.8, 3.5), jaw=4.8, eye_p=-1.8, eye_yaw=2.2, lid=(-4.8, 0.8), breath=0.75)),
-        (1262, f_shock6b, _p6b((-0.012, 0.016, -0.024), (2.5, -4.5, 15.0), spine=(-2.2, -1.0, 2.0), neck=(-1.5, 1.0, 1.8), head=(-4.2, 4.4, 4.0), jaw=4.5, eye_p=-1.5, eye_yaw=2.5, lid=(-4.5, 0.6), breath=0.65)),
+        # Beat 6B: unmistakable acting arc (1260 shocked wet flinch -> 1299 blink -> 1322 disbelief -> 1350 warm confident smirk direct to lens -> 1368 nose drip -> 1410 wry can-toast)
+        (1255, f_shock6b, _p6b((-0.010, 0.012, -0.014), (2.0, -4.0, 14.0), spine=(-0.8, -0.5, 1.8), neck=(0.4, 0.5, 1.5), head=(1.4, 2.2, 2.5), jaw=3.2, eye_p=1.8, eye_yaw=-2.5, lid=(-1.2, 0.0), breath=0.75)),
+        (1262, f_shock6b, _p6b((-0.008, 0.010, -0.012), (2.5, -4.5, 15.0), spine=(-0.5, -0.4, 2.0), neck=(0.5, 0.4, 1.6), head=(1.6, 2.0, 2.8), jaw=2.8, eye_p=1.8, eye_yaw=-2.8, lid=(-1.1, 0.0), breath=0.65)),
         *_blink(1299, f_disb6b, p_6b_blink_base, hold=1),
-        (1322, f_disb6b, _p6b((0.002, -0.004, 0.008), (6.0, -7.0, 16.0), spine=(0.6, -0.6, 1.8), neck=(0.6, -0.8, 0.5), head=(2.8, -3.2, -1.5), jaw=0.0, eye_p=3.5, eye_yaw=-3.5, lid=(-0.4, 0.2), breath=-0.25)),
-        (1350, f_exasp6b, _p6b((0.008, -0.016, 0.024), (8.0, -9.0, 12.0), spine=(1.4, -1.2, -0.8), neck=(1.4, -1.8, -2.5), head=(5.6, -6.8, -9.0), jaw=0.0, eye_p=7.2, eye_yaw=-9.2, lid=(-1.6, 0.4), breath=0.35)),
-        (int(C.EV["drip_nose"]), f_drip6b, _p6b((0.004, -0.010, 0.014), (6.0, -7.0, 16.0), spine=(1.0, -0.4, 1.8), neck=(0.8, -0.6, 1.5), head=(3.8, -2.8, 2.5), jaw=0.0, eye_p=8.8, eye_yaw=0.5, lid=(0.8, 0.3), breath=-0.45)),
-        (1386, f_deadpan6b, _p6b((0.010, -0.020, 0.022), (9.0, -5.0, 20.0), spine=(1.6, 0.4, 2.8), neck=(-0.2, 0.8, 2.8), head=(-0.8, 4.5, 8.2), jaw=0.0, eye_p=1.8, eye_yaw=4.5, lid=(1.2, 0.0), breath=-0.75)),
-        (1410, f_deadpan6b, _p6b((0.018, -0.032, 0.034), (13.0, -3.5, 22.0), spine=(2.4, 0.8, 2.2), neck=(-0.6, 1.5, 2.5), head=(-1.8, 7.6, 10.8), jaw=0.0, eye_p=0.5, eye_yaw=5.8, lid=(1.8, 0.0), breath=-0.95)),
-        (tf, f_deadpan6b, _p6b((0.016, -0.030, 0.030), (12.0, -4.0, 21.0), spine=(2.0, 0.6, 2.4), neck=(-0.5, 1.3, 2.6), head=(-1.5, 7.0, 10.2), jaw=0.0, eye_p=0.5, eye_yaw=5.5, lid=(1.5, 0.0), breath=-0.60)),
+        (1322, f_disb6b, _p6b((0.002, -0.004, 0.004), (6.0, -7.0, 16.0), spine=(0.4, 0.0, 2.5), neck=(0.7, 0.3, 1.8), head=(2.2, 1.6, 3.6), jaw=0.0, eye_p=1.8, eye_yaw=-4.0, lid=(-1.0, 0.0), breath=-0.25)),
+        (1350, f_amused6b, _p6b((0.004, -0.008, 0.010), (7.0, -6.0, 16.0), spine=(0.6, 0.2, 2.8), neck=(0.8, 0.4, 2.0), head=(2.4, 2.2, 4.0), jaw=0.0, eye_p=1.8, eye_yaw=-4.5, lid=(-1.0, 0.0), breath=0.35)),
+        (int(C.EV["drip_nose"]), f_drip6b, _p6b((0.002, -0.006, 0.006), (6.0, -6.5, 16.0), spine=(0.6, 0.1, 2.6), neck=(0.9, 0.3, 1.9), head=(2.8, 1.8, 3.8), jaw=0.0, eye_p=1.8, eye_yaw=-4.0, lid=(-1.0, 0.0), breath=-0.45)),
+        (1386, f_deadpan6b, _p6b((0.006, -0.012, 0.014), (8.0, -5.0, 19.0), spine=(0.8, 0.3, 3.0), neck=(0.8, 0.4, 2.2), head=(2.4, 2.6, 4.2), jaw=0.0, eye_p=1.8, eye_yaw=-4.5, lid=(-1.0, 0.0), breath=-0.75)),
+        (1410, f_deadpan6b, _p6b((0.010, -0.018, 0.018), (10.0, -3.5, 21.0), spine=(1.0, 0.4, 3.2), neck=(0.8, 0.5, 2.4), head=(2.4, 3.0, 4.5), jaw=0.0, eye_p=1.8, eye_yaw=-5.0, lid=(-1.0, 0.0), breath=-0.95)),
+        (tf, f_deadpan6b, _p6b((0.008, -0.016, 0.015), (9.5, -4.0, 20.0), spine=(0.9, 0.3, 3.0), neck=(0.8, 0.4, 2.2), head=(2.4, 2.8, 4.3), jaw=0.0, eye_p=1.8, eye_yaw=-4.8, lid=(-1.0, 0.0), breath=-0.60)),
     ]
     return sorted(beats, key=lambda x: x[0])
 
@@ -296,7 +316,7 @@ def build_hero_acting(scene: Any, col: Any, eye_catchlight: Any = None, eyes_onl
         _key_beat(rig, body, fr, pq, base_pos, facs, **kw)
         if "can_center" in kw:
             rx, ry, rz = kw.get("can_rot_deg", (5.0, -6.0, 18.0))
-            can_rot = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ"); can_rmat = can_rot.to_matrix()
+            can_rmat = Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ").to_matrix() @ Matrix.Rotation(math.radians(-78.0), 3, "Z"); can_rot = can_rmat.to_euler("XYZ")
             held_can.rotation_mode, held_can.rotation_euler = "XYZ", can_rot
             held_can.location = Vector(kw["can_center"]) - (can_rmat @ can_loc_off)
             held_can.keyframe_insert("location", frame=int(fr)); held_can.keyframe_insert("rotation_euler", frame=int(fr))

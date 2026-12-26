@@ -32,11 +32,12 @@ def main() -> None:
     specs = []
     for slug, rnd in items:
         src_dir = REPO / "episodes" / slug / "src"
-        sys.path.insert(0, str(src_dir))
+        for p_ in (REPO / "src", src_dir):
+            if str(p_) not in sys.path: sys.path.insert(0, str(p_))
         cfile = [c for c in sorted(glob.glob(str(src_dir / "*_contract.py"))) if "_cam_" not in c][0]
         bfile = sorted(glob.glob(str(src_dir / "build_*_scene.py")))[0]
         builder = Path(bfile).stem
-        ns: dict = {}
+        ns: dict = {"__file__": str(cfile), "__name__": Path(cfile).stem}
         exec(Path(cfile).read_text(encoding="utf-8"), ns)
         qa_frames = [int(x) for x in ns["QA_HERO_FRAMES"]]
         if os.environ.get("QA_FRAMES") and len(items) == 1:

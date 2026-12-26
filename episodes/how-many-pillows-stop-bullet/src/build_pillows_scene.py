@@ -12,6 +12,8 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 
 import studio_animation as SA  # noqa: E402
+import studio_bullet_cinema as SBC  # noqa: E402
+import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -40,51 +42,34 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
         else: args.append(ctx["C"])
     return fn(*args)
 
-def _p12_shake_offset(f: float, ev: dict[str, int], tf: int, cuts: set[int]) -> tuple[float, float, float]:
-    """Damped recoil shake on Shot 1, Pillow Hit, Head Entry & Shot 2; 0 on Bullet-Cam, X-Ray, cuts & finale."""
-    fi, bc2 = int(round(f)), int(ev.get("bullet_cam_2", int(ev["shot2_fire"]) + 18))
-    if f <= 1.0 or fi >= tf or fi in cuts or fi >= bc2:
-        return (0.0, 0.0, 0.0)
-    ff, p1, sx, sy, sz = float(f), float(ev.get("pillow1_hit", ev["single_pillow_hit"])), 0.0, 0.0, 0.0
-    for f0, dur, amp in ((float(ev["shot1_fire"]), 10.0, 0.55), (p1, 8.0, 0.50), (float(ev["head_entry"]), 10.0, 0.65), (float(ev["shot2_fire"]), 10.0, 0.60)):
-        if f0 <= ff <= f0 + dur:
-            dt = ff - f0; u = dt / dur; env = math.exp(-3.0 * u) * (1.0 - u) * amp
-            sx += -0.0014 * env * math.sin(2.0 * math.pi * 0.30 * dt + 0.45)
-            sy += 0.0006 * env * math.sin(2.0 * math.pi * 0.24 * dt + 1.25)
-            sz += 0.0018 * env * math.sin(2.0 * math.pi * 0.36 * dt + 0.85)
-    return (sx, sy, sz)
-
 def _build_p12_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 6-blade `Camera_P12` across `1..TOTAL_FRAMES` with CONSTANT cuts & beat-locked shutter."""
+    """Bake 6-blade `Camera_P12` via SBC.bake_camera_with_roll (dense Shot-1/2 whip-chase, Rewind bank, shakes & CONSTANT cuts)."""
     cam_data = bpy.data.cameras.new("Camera_P12")
     cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
     cam_obj = bpy.data.objects.new("Camera_P12", cam_data); col.objects.link(cam_obj); scene.camera = cam_obj
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.34
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.28
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
-    b1c, b2, b3, b4a, b4b, b5 = (b[k] for k in ("1C_PILLOW_EXIT_HEAD", "2_REWIND_TRACK", "3_SEVEN_PILLOW_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_SNOWBALL", "5_BULGE_MACRO"))
+    b1a, b1c, b2, b3, b4a, b4b, b5 = (b[k] for k in ("1A_GLOCK_MACRO", "1C_PILLOW_EXIT_HEAD", "2_REWIND_TRACK", "3_SEVEN_PILLOW_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_SNOWBALL", "5_BULGE_MACRO"))
     for fr, sh in (
-        (1, 0.34), (b1c[0] - 1, 0.34), (b1c[0], 0.16), (b1c[1], 0.16), (b2[0], 0.10), (b2[1], 0.10),
-        (b3[0], 0.34), (b3[1], 0.34), (b4a[0], 0.16), (b4a[1], 0.16), (b4b[0], 0.02), (b4b[1], 0.02), (b5[0], 0.34), (tf, 0.34),
+        (1, 0.28), (12, 0.28), (13, 0.16), (b1a[1], 0.16), (b1a[1] + 1, 0.34), (b1c[0] - 1, 0.34), (b1c[0], 0.16), (b1c[1], 0.16),
+        (b2[0], 0.10), (b2[1], 0.10), (b3[0], 0.34), (b3[1], 0.34), (b4a[0], 0.16), (b4a[1], 0.16), (b4b[0], 0.02), (b4b[1], 0.02), (b5[0], 0.34), (tf, 0.34),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
-    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES); cuts_set = set(cuts_tuple)
-    def _pose_at(f: float) -> tuple[Any, Any, float, float, float, float]:
-        p = C.camera_pose_at(f)
-        return (p["loc"], p["tgt"], float(p["lens_mm"]), float(C.dof_fstop_at(f)), float(C.dof_dist_at(f)), float(p.get("roll_deg", 0.0)))
-
-    s1, p1 = int(ev["shot1_fire"]), int(ev.get("pillow1_hit", ev["single_pillow_hit"]))
+    cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES)
+    p1, sl = int(ev.get("pillow1_hit", ev["single_pillow_hit"])), int(ev.get("stack_lock", 594))
     he, hx = int(ev["head_entry"]), int(ev.get("head_exit", int(ev["head_entry"]) + 16))
     bs, cc = int(ev["bullet_stop"]), int(ev["clock_cut"])
     bp, ec = int(ev["blanket_pull"]), int(ev.get("eyes_close", int(ev["blanket_pull"]) + 60))
-    dense_w = ((1, s1 + 22), (p1 - 4, p1 + 14), (he - 6, min(b1c[1], hx + 12)), b2, b4a, b4b, (bs - 14, bs + 14), (cc - 2, cc + 14), (bp - 6, min(tf, ec + 12)))
-    kfs = SA.collect_adaptive_keyframes(total_frames=tf, hard_cut_pre_frames=cuts_tuple, base_step=3, dense_windows=dense_w)
-    SA.bake_camera_track(cam_obj, _pose_at, kfs, hard_cut_pre_frames=cuts_tuple, shake_fn=lambda fr: _p12_shake_offset(fr, ev, tf, cuts_set))
-    SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="BEZIER", handle_type="AUTO_CLAMPED")
-    if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data, cam_data.dof), interp="CONSTANT", frames=cuts_tuple)
+    dense_w = [
+        (1, 82), (p1 - 4, p1 + 14), (he - 6, min(b1c[1], hx + 12)), b2, (sl - 4, min(b3[1], sl + 14)),
+        b4a, b4b, (bs - 14, bs + 14), (cc - 2, cc + 14), (bp - 6, min(tf, ec + 12)),
+    ]
+    SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
+    if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data), interp="CONSTANT", frames=cuts_tuple)
     return cam_obj
 
 def _keep_animatic_mat(mat: Any) -> bool:
@@ -156,7 +141,7 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
 def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
     """Assemble S3-12 Blender 5.3 AgX Bedroom Pillow Ballistics V2 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
     import p12_contract as C
-    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting
+    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v3_lookdev
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -179,12 +164,20 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, 
     cam_obj = _build_p12_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
+    v3_info: dict[str, Any] = {}
+    if not animatic:
+        v3_info = V3LOOK.apply_v3_cinema_lookdev(
+            scene, preset="twilight_bedroom", hero_pos=p12_v3_lookdev.HERO_POS_V3,
+            rim_offset=p12_v3_lookdev.RIM_OFFSET_V3, acc_offset=p12_v3_lookdev.ACC_OFFSET_V3,
+            rim_scale=0.60, acc_scale=0.50, exposure_delta=-0.12, bokeh_points=p12_v3_lookdev.BOKEH_POINTS,
+        )
+        v3_info["bedroom_v3"] = p12_v3_lookdev.finalize_v3_bedroom(scene, col, C, v3_info, props_info=ctx["props"], env_root=ctx["env_root"])
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     print(f"[Build DONE] S3-12 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng}
+    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v3_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]

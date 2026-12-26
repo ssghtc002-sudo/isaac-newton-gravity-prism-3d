@@ -1,8 +1,8 @@
 {
   "episode": "S3-15",
   "slug": "can-bowling-ball-stop-bullet",
-  "status": "APPROVED (QA6)",
-  "verdict": "APPROVED — 0 x P0, 0 x P1 across all 18 key frames + 3 subtitle burn-ins (21/21 LOCKED PASS)",
+  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
+  "verdict": "APPROVED",
   "gates": {
     "audit_animation_scene": "9 PASS | 0 WARN | 0 FAIL (all <= 349L)",
     "verify_framing": "109/109 PASS (100%)",
@@ -34,16 +34,31 @@
   "rounds": [
     {
       "round": "QA5",
-      "p0": ["0600 L1: M4 broadside crushed black after WeaponKey gated off"],
-      "p1": ["1410 F7/F8: forearm sleeve cuff smooth & viewer-left collar cavern shadow"],
-      "newly_locked_pass": ["frame_0716"]
+      "p0": [
+        "0600 L1: M4 broadside crushed black after WeaponKey gated off"
+      ],
+      "p1": [
+        "1410 F7/F8: forearm sleeve cuff smooth & viewer-left collar cavern shadow"
+      ],
+      "newly_locked_pass": [
+        "frame_0716"
+      ]
     },
     {
       "round": "QA6",
       "p0": [],
       "p1": [],
-      "newly_locked_pass": ["frame_0600", "frame_1410"],
+      "newly_locked_pass": [
+        "frame_0600",
+        "frame_1410"
+      ],
       "verdict": "APPROVED"
     }
-  ]
+  ],
+  "v3_qa_round": "V3r3",
+  "p0_count": 0,
+  "p1_count": 0,
+  "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v3_cinema_720p_30fps.mp4",
+  "v3_cinema_size_mb": 13.55,
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
 }

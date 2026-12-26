@@ -8,11 +8,11 @@ import bmesh, bpy, numpy as np  # type: ignore[import-not-found]
 import cc0_assets, studio_rig_ik as rig_ik  # noqa: E402
 _SCLERA_IVORY, _HENLEY_OLIVE = (0.91, 0.88, 0.84, 1.0), (0.034, 0.040, 0.031, 1.0)
 _X_PART, _HEAD_C = -0.036, np.array((0.0, -0.055, 1.655), dtype=np.float32)
-_SHIRT_BF_DARK = (("Base Color", (0.010, 0.012, 0.009, 1.0)), ("Roughness", 0.98), ("Specular IOR Level", 0.0), ("Sheen Weight", 0.0), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
+_SHIRT_BF_DARK = (("Base Color", (0.028, 0.033, 0.025, 1.0)), ("Roughness", 0.90), ("Specular IOR Level", 0.06), ("Sheen Weight", 0.22), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
 _HAIR_HEAD_MATS, _HAIR_FACE_MATS = ("Mat_Goyal_Hair_Espresso", "Mat_Goyal_BabyHair_Espresso"), ("Mat_Goyal_Brows_Espresso", "Mat_Goyal_Lashes_Espresso", "Mat_Goyal_Stubble_Espresso")
 _HAIR_SPECS = {
-    "head": ((("IOR", 1.55), ("Coat", 0.62), ("Offset", 0.048), ("Radial Roughness", 0.50), ("Melanin Redness", 0.07), ("Random Roughness", 0.34), ("Random Color", 0.28)), (0.24, 0.44), (0.26, 0.46), (0.96, 0.88, 0.80, 1.0), (0.052, 0.038, 0.028, 1.0), 0.26),
-    "baby": ((("IOR", 1.55), ("Coat", 0.62), ("Offset", 0.046), ("Radial Roughness", 0.50), ("Melanin Redness", 0.07), ("Random Roughness", 0.30), ("Random Color", 0.28)), (0.24, 0.44), (0.26, 0.46), (0.96, 0.88, 0.80, 1.0), (0.052, 0.038, 0.028, 1.0), 0.26),
+    "head": ((("IOR", 1.28), ("Coat", 0.0), ("Reflection", 0.26), ("Secondary Reflection", 0.26), ("Transmission", 0.14), ("Offset", 0.044), ("Radial Roughness", 0.52), ("Melanin Redness", 0.14), ("Random Roughness", 0.22), ("Random Color", 0.24)), (0.48, 0.54), (0.52, 0.66), (0.96, 0.88, 0.80, 1.0), (0.036, 0.020, 0.011, 1.0), 0.28),
+    "baby": ((("IOR", 1.28), ("Coat", 0.0), ("Reflection", 0.26), ("Secondary Reflection", 0.26), ("Transmission", 0.14), ("Offset", 0.044), ("Radial Roughness", 0.52), ("Melanin Redness", 0.14), ("Random Roughness", 0.22), ("Random Color", 0.24)), (0.48, 0.54), (0.52, 0.66), (0.96, 0.88, 0.80, 1.0), (0.036, 0.020, 0.011, 1.0), 0.28),
     "brow": ((("IOR", 1.48), ("Coat", 0.08), ("Radial Roughness", 0.42), ("Melanin Redness", 0.12)), (0.32, 0.42), (0.68, 0.80), (0.94, 0.86, 0.78, 1.0), (0.022, 0.014, 0.010, 1.0), 0.30),
     "lash": ((("IOR", 1.48), ("Coat", 0.00), ("Radial Roughness", 0.42), ("Melanin Redness", 0.14)), (0.36, 0.44), (0.92, 0.98), (0.88, 0.82, 0.76, 1.0), (0.005, 0.003, 0.002, 1.0), 0.55),
     "stubble": ((("IOR", 1.48), ("Coat", 0.16), ("Radial Roughness", 0.42), ("Melanin Redness", 0.16)), (0.34, 0.44), (0.66, 0.78), (0.94, 0.86, 0.78, 1.0), (0.028, 0.018, 0.012, 1.0), 0.14),
@@ -94,11 +94,11 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
                     oc = gnt.nodes.get("P13_CorneaClamp")
                     src_s = oc.inputs["Value"].links[0].from_socket if (oc and oc.inputs["Value"].is_linked) else (omix.inputs[0].links[0].from_socket if omix.inputs[0].is_linked else None)
                     if oc is None: oc = gnt.nodes.new("ShaderNodeClamp"); oc.name = "P13_CorneaClamp"
-                    oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = 0.003, 0.032
+                    oc.inputs["Min"].default_value, oc.inputs["Max"].default_value = 0.002, 0.026
                     if src_s is not None:
                         for lk in list(oc.inputs["Value"].links) + list(omix.inputs[0].links): gnt.links.remove(lk)
                         _links(gnt, ((src_s, oc.inputs["Value"]), (oc.outputs["Result"], omix.inputs[0])))
-                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.038), ("Hero_Cornea_Fr", "IOR", 1.035), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.0028)):
+                for nm, k, v in (("Hero_Cornea_LW", "Blend", 0.034), ("Hero_Cornea_Fr", "IOR", 1.032), ("Hero_Cornea_Gl", "Color", (1.0, 1.0, 1.0, 1.0)), ("Hero_Cornea_Gl", "Roughness", 0.0028)):
                     if (gn := gnt.nodes.get(nm)) is not None: _set_in(gn, k, v)
                 if (m12 := gnt.nodes.get("Math.012")) is not None and not m12.inputs[1].is_linked: m12.inputs[1].default_value = 0.72
                 if (lm := gnt.nodes.get("Hero_Iris_Limbal_Mix")) is not None: _patch_mr(lm.inputs[0], 0.0, 0.80)
@@ -131,10 +131,10 @@ def patch_eyes_and_skin(body: Any, eyes: Any, tear_m: list[Any]) -> dict[str, in
                         g2, h2 = nt.nodes.new("ShaderNodeGamma"), nt.nodes.new("ShaderNodeHueSaturation"); g2.inputs["Gamma"].default_value = 1.16
                         _set_many(h2, (("Hue", 0.495), ("Saturation", 1.15), ("Value", 0.84)))
                         _links(nt, ((src_s, g2.inputs["Color"]), (g2.outputs["Color"], h2.inputs["Color"]), (h2.outputs["Color"], nd.inputs["Base Color"])))
-                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.35), ("Sheen Weight", 0.06), ("Subsurface Weight", 0.27), ("Subsurface Radius", (1.0, 0.35, 0.20))))
+                    _set_many(nd, (("IOR", 1.38), ("Specular IOR Level", 0.26), ("Sheen Weight", 0.06), ("Subsurface Weight", 0.27), ("Subsurface Radius", (1.0, 0.35, 0.20))))
                     _unlink_set(nt, nd, "Subsurface Scale", 0.0050)
                     if hasattr(nd, "subsurface_method"): nd.subsurface_method = "RANDOM_WALK_SKIN"
-                    if not _patch_mr(nd.inputs.get("Roughness"), 0.46, 0.54): _set_in(nd, "Roughness", 0.47)
+                    if not _patch_mr(nd.inputs.get("Roughness"), 0.48, 0.56): _set_in(nd, "Roughness", 0.50)
                     st["skin"] += 1
                 elif nd.name == "Hero_Skin_Pores": _set_in(nd, "Scale", 420.0)
                 elif nd.type == "BUMP" and nd.name in ("Hero_Bump_Pores", "Hero_Bump_Grain"): _set_many(nd, (("Strength", 0.38 if "Pores" in nd.name else 0.18), ("Distance", 0.00050 if "Pores" in nd.name else 0.00038)))
@@ -195,15 +195,20 @@ def _patch_hair_mat(mat: Any, role: str) -> int:
         if (s_t := nd.inputs.get("Tint")) is not None:
             if s_t.is_linked and s_t.links[0].from_node.type == "MIX": s_t.links[0].from_node.inputs[6].default_value = s_t.links[0].from_node.inputs[7].default_value = tint
             else: s_t.default_value = tint
-        diff = nt.nodes.get("P13_HairDiffFloor") or nt.nodes.new("ShaderNodeBsdfDiffuse"); diff.name, diff.inputs["Color"].default_value = "P13_HairDiffFloor", diff_rgb
+        if role in ("head", "baby"):
+            if (old_f := nt.nodes.get("P13_HairDiffFloor")) is not None and old_f.type != "BSDF_PRINCIPLED": nt.nodes.remove(old_f)
+            diff = nt.nodes.get("P13_HairDiffFloor") or nt.nodes.new("ShaderNodeBsdfPrincipled"); diff.name = "P13_HairDiffFloor"
+            _set_many(diff, (("Base Color", diff_rgb), ("Roughness", 0.54), ("Specular IOR Level", 0.14), ("Coat Weight", 0.0), ("Sheen Weight", 0.22), ("Sheen Roughness", 0.68)))
+        else: diff = nt.nodes.get("P13_HairDiffFloor") or nt.nodes.new("ShaderNodeBsdfDiffuse"); diff.name, diff.inputs["Color"].default_value = "P13_HairDiffFloor", diff_rgb
         if (mix_d := nt.nodes.get("P13_HairDiffMix")) is None:
             dsts = [lk.to_socket for lk in list(nd.outputs["BSDF"].links)]; [nt.links.remove(lk) for lk in list(nd.outputs["BSDF"].links)]
             mix_d = nt.nodes.new("ShaderNodeMixShader"); mix_d.name = "P13_HairDiffMix"
             _links(nt, ((nd.outputs["BSDF"], mix_d.inputs[1]), (diff.outputs["BSDF"], mix_d.inputs[2])) + tuple((mix_d.outputs["Shader"], ds) for ds in dsts))
+        else: nt.links.new(diff.outputs["BSDF"], mix_d.inputs[2])
         mix_d.inputs[0].default_value = diff_fac
         if role == "head" and nt.nodes.get("P13_HairRootFeather_Mix") is None:
             mr, tr, mix_r = (nt.nodes.new(k) for k in ("ShaderNodeMapRange", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
-            mr.name, tr.name, mix_r.name, mr.interpolation_type, mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = "P13_HairRootFeather_MR", "P13_HairRootFeather_Tr", "P13_HairRootFeather_Mix", "SMOOTHSTEP", True, 0.015, 0.115
+            mr.name, tr.name, mix_r.name, mr.interpolation_type, mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value = "P13_HairRootFeather_MR", "P13_HairRootFeather_Tr", "P13_HairRootFeather_Mix", "SMOOTHSTEP", True, 0.005, 0.055
             dsts = [lk.to_socket for lk in list(mix_d.outputs["Shader"].links)]; [nt.links.remove(lk) for lk in list(mix_d.outputs["Shader"].links)]
             _links(nt, ((hi.outputs["Intercept"], mr.inputs["Value"]), (mr.outputs["Result"], mix_r.inputs[0]), (tr.outputs["BSDF"], mix_r.inputs[1]), (mix_d.outputs["Shader"], mix_r.inputs[2])) + tuple((mix_r.outputs["Shader"], ds) for ds in dsts))
         if role in ("lash", "brow"):
@@ -211,7 +216,7 @@ def _patch_hair_mat(mat: Any, role: str) -> int:
         cnt += 1
     return cnt
 def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, scalp_cap: Any) -> int:
-    """Bridge scalp part, feather hairline, 1.35x strand-breakup curves, taper sideburns & matte dark scalp cap."""
+    """Bridge scalp part, feather hairline, 1.35x strand-breakup curves, dense temples, tapered sideburns & matte scalp cap."""
     extra_c = [o for o in bpy.data.objects if o.type == "CURVES" and o not in (hair, babyhair, brows, lashes) and "hair" in o.name.lower() and not any(k in o.name.lower() for k in ("brow", "lash", "stubble"))]
     for ob, bridge in [(hair, True), (babyhair, False)] + [(o, True) for o in extra_c]:
         if ob is None or ob.type != "CURVES" or ob.get("_p13_hair_v7"): continue
@@ -220,8 +225,8 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
         t_pt = (np.arange(len(pts), dtype=np.float32) - np.repeat(offs[:-1], lens).astype(np.float32)) / np.maximum(1.0, np.repeat(lens - 1, lens).astype(np.float32))
         h_c, h_c2 = (((np.sin(cid.astype(np.float64) * 12.9898 + 78.233) * 43758.5453) % 1.0) - 0.5).astype(np.float32), (((np.sin(cid.astype(np.float64) * 93.989 + 19.191) * 24634.6345) % 1.0) - 0.5).astype(np.float32)
         r0, tip0 = pts[offs[:-1]][cid], pts[offs[1:] - 1][cid]
-        w_sb = np.maximum(_ss_np(0.052, 0.064, np.abs(r0[:, 0])) * (1.0 - _ss_np(1.630, 1.658, r0[:, 2])) * _ss_np(0.034, 0.058, -r0[:, 1]), _ss_np(0.052, 0.064, np.abs(tip0[:, 0])) * (1.0 - _ss_np(1.630, 1.658, tip0[:, 2])) * _ss_np(0.034, 0.058, -tip0[:, 1]))
-        w_tmp = _ss_np(0.044, 0.062, np.abs(r0[:, 0])) * _ss_np(1.622, 1.650, r0[:, 2]) * (1.0 - _ss_np(1.690, 1.720, r0[:, 2])) * _ss_np(0.008, 0.046, -r0[:, 1])
+        w_sb = np.maximum(_ss_np(0.054, 0.066, np.abs(r0[:, 0])) * (1.0 - _ss_np(1.622, 1.644, r0[:, 2])) * _ss_np(0.034, 0.058, -r0[:, 1]), _ss_np(0.054, 0.066, np.abs(tip0[:, 0])) * (1.0 - _ss_np(1.622, 1.644, tip0[:, 2])) * _ss_np(0.034, 0.058, -tip0[:, 1]))
+        w_tmp = _ss_np(0.042, 0.062, np.abs(r0[:, 0])) * _ss_np(1.628, 1.652, r0[:, 2]) * (1.0 - _ss_np(1.700, 1.732, r0[:, 2])) * _ss_np(0.004, 0.052, -r0[:, 1])
         if bridge:
             dx_p = pts[:, 0] - _X_PART
             pts[:, 0] += -(dx_p - h_c * 0.0085) * (np.maximum(_ss_np(-0.025, 0.008, pts[:, 1]) * (0.30 + 0.34 * _ss_np(1.640, 1.710, pts[:, 2])), 0.60 * _ss_np(1.695, 1.725, pts[:, 2]) * _ss_np(-0.036, -0.008, pts[:, 1])) * (1.0 - _ss_np(0.001, 0.020, np.abs(dx_p))))
@@ -233,8 +238,8 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
         pos_d.foreach_set("vector", pts.astype(np.float32).ravel())
         if (ra := ob.data.attributes.get("radius")) is not None:
             rad = np.empty(len(ra.data), dtype=np.float32); ra.data.foreach_get("value", rad)
-            w_tp = np.maximum(_ss_np(0.044, 0.080, -pts[:, 1]), _ss_np(0.054, 0.072, np.abs(pts[:, 0])) * (1.0 - _ss_np(1.640, 1.685, pts[:, 2])) * _ss_np(0.026, 0.055, -pts[:, 1])) * (1.0 - _ss_np(0.0, 0.50, t_pt))
-            rad *= (1.35 + 0.32 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.22 + 0.06 * h_c)) * w_tp, 1.0 - (1.0 - (0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt))) * w_sb)
+            w_tp = _ss_np(0.052, 0.084, -pts[:, 1]) * (1.0 - _ss_np(0.0, 0.36, t_pt))
+            rad *= ((1.38 + 0.32 * h_c) * (1.0 + 0.34 * w_tmp)).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.62 + 0.06 * h_c)) * w_tp, 1.0 - (1.0 - (0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt))) * w_sb)
             ra.data.foreach_set("value", rad.astype(np.float32))
         ob.data.update_tag(); ob["_p13_hair_v7"] = True
     for ob, sc_val, tag in ((brows, 1.24, "_p13_brow_sc"), (lashes, 1.75, "_p13_lash_sc")):
@@ -247,7 +252,7 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
         if len(fb): buf = np.minimum(buf, (1.0 - (1.0 - _ss_np(-0.048, -0.026, co[:, 1])) * (1.0 - _ss_np(0.024, 0.042, np.linalg.norm(co[:, None, :] - fb[None, :, :], axis=2).min(axis=1)))).astype(np.float32))
         buf[co[:, 1] > 0.0] = 1.0; sa.data.foreach_set("value", buf); scalp_cap.data.update()
     for m in {m for m in ([bpy.data.materials.get("Mat_Goyal_ScalpCap")] + (list(scalp_cap.data.materials) if scalp_cap and scalp_cap.data else [])) if m and m.node_tree}:
-        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"): _set_many(nd, (("Base Color", (0.036, 0.025, 0.018, 1.0)), ("Specular IOR Level", 0.02), ("Coat Weight", 0.0), ("Roughness", 0.94)))
+        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"): _set_many(nd, (("Base Color", (0.036, 0.020, 0.011, 1.0)), ("Specular IOR Level", 0.02), ("Coat Weight", 0.0), ("Roughness", 0.94)))
     return 1
 def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     """Matte 2K woven cotton overshirt (7-9mm chest & bent-elbow folds, smooth L/R wrist cuffs) & groomed hair."""

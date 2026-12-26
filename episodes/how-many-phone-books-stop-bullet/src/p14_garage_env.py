@@ -14,7 +14,7 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
         sys.path.insert(0, str(_p))
 import cc0_assets, studio_animation as SA, studio_compositor as SC  # noqa: E402
 
-WALL_BRICK_Y = 2.55
+WALL_BRICK_Y = 3.02
 SKY_Y0, SKY_Y1, SKY_Z0, SKY_Z1 = -1.20, 1.85, 2.08, 2.88
 BENCH_X0, BENCH_X1, BENCH_Y0, BENCH_Y1, BENCH_Y1_1C, BENCH_THICK = -0.98, 0.98, 0.44, 1.02, 1.18, 0.056
 PENDANT_MAIN_POS: tuple[float, float, float] = (-0.18, 0.68, 2.38)
@@ -113,11 +113,13 @@ def make_pbr_mat(
 
 def _make_skylight_glass_mat(name: str, local_root: Any) -> bpy.types.Material:
     mat, nt, out = _new_nt(name); n = nt.nodes.new
-    lp, tr, gl, lw = n("ShaderNodeLightPath"), n("ShaderNodeBsdfTransparent"), n("ShaderNodeBsdfGlossy"), n("ShaderNodeLayerWeight")
-    mx1, mx2 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader")
-    tr.inputs["Color"].default_value, gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, lw.inputs["Blend"].default_value = (0.97, 0.98, 1.00, 1.0), (0.90, 0.94, 1.00, 1.0), 0.012, 0.065
+    lp, tr, gl, lw, em = n("ShaderNodeLightPath"), n("ShaderNodeBsdfTransparent"), n("ShaderNodeBsdfGlossy"), n("ShaderNodeLayerWeight"), n("ShaderNodeEmission")
+    mx1, mx2, mx3 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader"), n("ShaderNodeMixShader")
+    tr.inputs["Color"].default_value, gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, lw.inputs["Blend"].default_value = (0.97, 0.98, 1.00, 1.0), (0.90, 0.94, 1.00, 1.0), 0.015, 0.065
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.62, 0.45, 0.28, 1.0), 0.48
     nt.links.new(lw.outputs["Fresnel"], mx1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(gl.outputs["BSDF"], mx1.inputs[2])
-    nt.links.new(lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]); nt.links.new(mx1.outputs["Shader"], mx2.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[2]); nt.links.new(mx2.outputs["Shader"], out.inputs["Surface"])
+    nt.links.new(lp.outputs["Is Camera Ray"], mx3.inputs["Fac"]); nt.links.new(mx1.outputs["Shader"], mx3.inputs[1]); nt.links.new(em.outputs["Emission"], mx3.inputs[2])
+    nt.links.new(lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]); nt.links.new(mx3.outputs["Shader"], mx2.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[2]); nt.links.new(mx2.outputs["Shader"], out.inputs["Surface"])
     return mat
 
 
@@ -130,13 +132,13 @@ def _make_emissive_mat(name: str, rgba: tuple[float, float, float, float], stren
 
 def _build_garage_materials(local_root: Any) -> dict[str, bpy.types.Material]:
     return {
-        "floor": make_pbr_mat("Mat_P14_GarageFloor", "Concrete048", local_root, source="acg", scale=0.58, normal_str=0.45, rough_mult=0.96, min_rough=0.44, max_rough=0.78, spec_ior=0.38, tint=(0.62, 0.61, 0.59, 1.0), fallback_rgba=(0.20, 0.20, 0.19, 1.0), fallback_rough=0.62),
-        "wall_concrete": make_pbr_mat("Mat_P14_GarageConcreteWall", "Concrete034", local_root, source="acg", scale=0.62, normal_str=0.38, rough_mult=1.02, min_rough=0.68, max_rough=0.90, spec_ior=0.28, tint=(0.14, 0.15, 0.17, 1.0), fallback_rgba=(0.14, 0.15, 0.17, 1.0), fallback_rough=0.82),
-        "brick_rear": make_pbr_mat("Mat_P14_IndustrialBrick", "Bricks105", local_root, source="acg", scale=0.72, normal_str=0.85, rough_mult=1.00, min_rough=0.70, max_rough=0.92, spec_ior=0.30, tint=(0.42, 0.34, 0.30, 1.0), fallback_rgba=(0.16, 0.08, 0.06, 1.0), fallback_rough=0.84),
-        "timber_bench": make_pbr_mat("Mat_P14_BallisticTimber", "Wood096", local_root, source="acg", scale=1.65, box_blend=0.12, normal_str=1.05, rough_mult=0.82, min_rough=0.28, max_rough=0.52, spec_ior=0.46, coat=0.12, tint=(0.48, 0.34, 0.22, 1.0), fallback_rgba=(0.22, 0.14, 0.08, 1.0), fallback_rough=0.40),
+        "floor": make_pbr_mat("Mat_P14_GarageFloor", "Concrete048", local_root, source="acg", scale=0.58, normal_str=0.45, rough_mult=0.96, min_rough=0.44, max_rough=0.78, spec_ior=0.38, tint=(0.66, 0.65, 0.63, 1.0), fallback_rgba=(0.24, 0.24, 0.23, 1.0), fallback_rough=0.62),
+        "wall_concrete": make_pbr_mat("Mat_P14_GarageConcreteWall", "Concrete034", local_root, source="acg", scale=0.62, normal_str=0.40, rough_mult=1.02, min_rough=0.68, max_rough=0.90, spec_ior=0.28, tint=(0.36, 0.32, 0.28, 1.0), fallback_rgba=(0.26, 0.23, 0.20, 1.0), fallback_rough=0.82),
+        "brick_rear": make_pbr_mat("Mat_P14_IndustrialBrick", "Bricks105", local_root, source="acg", scale=0.72, normal_str=0.85, rough_mult=1.00, min_rough=0.70, max_rough=0.92, spec_ior=0.30, tint=(0.54, 0.44, 0.38, 1.0), fallback_rgba=(0.20, 0.11, 0.08, 1.0), fallback_rough=0.84),
+        "timber_bench": make_pbr_mat("Mat_P14_BallisticTimber", "weathered_planks", local_root, source="ph", res="2k", scale=1.15, box_blend=0.18, normal_str=0.85, rough_mult=1.18, min_rough=0.78, max_rough=0.90, spec_ior=0.32, coat=0.0, tint=(0.36, 0.24, 0.15, 1.0), fallback_rgba=(0.14, 0.09, 0.055, 1.0), fallback_rough=0.84),
         "steel": make_pbr_mat("Mat_P14_ShopSteel", "Metal032", local_root, source="acg", scale=1.40, box_blend=0.15, normal_str=0.22, rough_mult=0.78, min_rough=0.22, max_rough=0.38, spec_ior=0.50, tint=(0.30, 0.31, 0.34, 1.0), drop_metallic=False, fallback_rgba=(0.06, 0.065, 0.072, 1.0), fallback_rough=0.30, fallback_met=0.90),
         "enamel": make_bsdf_mat("Mat_P14_PendantEnamel", local_root, (0.032, 0.044, 0.050, 1.0), rough=0.24, met=0.25, coat=0.65, n_scale=85.0, b_str=0.02, b_dist=0.0003),
-        "ceil": make_bsdf_mat("Mat_P14_GarageCeiling", local_root, (0.14, 0.15, 0.17, 1.0), rough=0.88, n_scale=22.0, b_str=0.04, b_dist=0.0008, spec_ior=0.26),
+        "ceil": make_bsdf_mat("Mat_P14_GarageCeiling", local_root, (0.24, 0.26, 0.30, 1.0), rough=0.88, n_scale=22.0, b_str=0.04, b_dist=0.0008, spec_ior=0.26),
         "brass": make_bsdf_mat("Mat_P14_ShopBrass", local_root, (0.80, 0.58, 0.26, 1.0), rough=0.26, met=0.92, n_scale=110.0, b_str=0.02, b_dist=0.0002),
         "glass": _make_skylight_glass_mat("Mat_P14_SkylightGlass", local_root),
         "bulb": _make_emissive_mat("Mat_P14_PendantBulb3000K", (1.00, 0.68, 0.34, 1.0), 12.0),
@@ -180,9 +182,9 @@ def _build_workbench(z_bench: float, mats: dict[str, Any], col: Any, parent: Any
     objs = [box_mesh(f"Env_P14_{tg}", x0, x1, y0, y1, z0, z1, [mats[mk]], col, parent, bevel=bv) for tg, x0, x1, y0, y1, z0, z1, mk, bv in specs]
     top_1c = box_mesh("Env_P14_WorkbenchTop1C", BENCH_X0, BENCH_X1, BENCH_Y0, BENCH_Y1_1C, zb, z_bench, [mats["timber_bench"]], col, parent, bevel=0.004)
     tf, beats = int(getattr(C, "TOTAL_FRAMES", 1440)), dict(getattr(C, "BEATS", {}))
-    f1c0, f21 = int(beats.get("1C_SIX_BOOKS_RIP", (193, 342))[0]), int(beats.get("2_REWIND_TRACK", (343, 438))[1])
-    SA.keyframe_visibility(objs[0], [(1, f1c0 - 1), (f21 + 1, tf)], total_frames=tf)
-    SA.keyframe_visibility(top_1c, [(f1c0, f21)], total_frames=tf)
+    f1c0, f21, f6b0 = int(beats.get("1C_SIX_BOOKS_RIP", (193, 342))[0]), int(beats.get("2_REWIND_TRACK", (343, 438))[1]), int(beats.get("6B_HEAVY_WALK_PAYOFF", (1273, tf))[0])
+    SA.keyframe_visibility(objs[0], [(1, f1c0 - 1), (f21 + 1, f6b0 - 1)], total_frames=tf)
+    SA.keyframe_visibility(top_1c, [(f1c0, f21), (f6b0, tf)], total_frames=tf)
     objs.append(top_1c)
     return objs
 
@@ -214,13 +216,13 @@ def _build_shop_pendant(name: str, pos: tuple[float, float, float], ceil_z: floa
 
 def _load_garage_props(z_bench: float, mats: dict[str, Any], col: Any, parent: Any) -> list[bpy.types.Object]:
     props: list[bpy.types.Object] = []
-    # Strictly outside ballistic & camera sightlines (|X| > 0.70 or Y > 1.75) -> ZERO raycast obstruction
+    # Shelves pushed +0.52m back against rear brick wall (Y=2.74) & clear of workbench X=-0.98; bench book-row moved to shelf (zero far-left crop!)
     specs = (
-        ("steel_frame_shelves_01", "Env_P14_ShelvesLeft", (-1.44, 2.22, 0.0), 0.0, 1.85),
-        ("steel_frame_shelves_01", "Env_P14_ShelvesRight", (1.44, 2.22, 0.0), 0.0, 1.85),
-        ("book_encyclopedia_set_01", "Env_P14_BenchBooksL", (-0.80, 0.72, z_bench), 16.0, 0.28),
-        ("book_encyclopedia_set_01", "Env_P14_ShelfBooksL", (-1.38, 2.16, 1.06), -8.0, 0.34),
-        ("book_encyclopedia_set_01", "Env_P14_ShelfBooksR", (1.36, 2.16, 1.06), 10.0, 0.32),
+        ("steel_frame_shelves_01", "Env_P14_ShelvesLeft", (-1.72, 2.74, 0.0), 0.0, 1.85),
+        ("steel_frame_shelves_01", "Env_P14_ShelvesRight", (1.54, 2.74, 0.0), 0.0, 1.85),
+        ("book_encyclopedia_set_01", "Env_P14_ShelfBooksL", (-1.66, 2.68, 1.06), -8.0, 0.34),
+        ("book_encyclopedia_set_01", "Env_P14_ShelfBooksL2", (-1.82, 2.68, 1.46), 12.0, 0.30),
+        ("book_encyclopedia_set_01", "Env_P14_ShelfBooksR", (1.46, 2.68, 1.06), 10.0, 0.32),
     )
     for aid, nm, loc, rot_z, dim in specs:
         try:
@@ -293,7 +295,7 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     env_root.empty_display_type, env_root.empty_display_size, env_root.hide_render, env_root.hide_viewport = "PLAIN_AXES", 0.15, True, True
     col.objects.link(env_root)
     g = (lambda k, d: getattr(C, k, d)) if C is not None else (lambda k, d: d)
-    x0, x1, y0, y1, ceil_z = float(g("ROOM_X_MIN", -2.60)), float(g("ROOM_X_MAX", 2.60)), float(g("ROOM_Y_MIN", -2.70)), float(g("ROOM_Y_MAX", 2.60)), float(g("ROOM_Z_MAX", 3.10))
+    x0, x1, y0, y1, ceil_z = float(g("ROOM_X_MIN", -2.60)), float(g("ROOM_X_MAX", 2.60)), float(g("ROOM_Y_MIN", -2.70)), max(float(g("ROOM_Y_MAX", 2.60)), WALL_BRICK_Y + 0.08), float(g("ROOM_Z_MAX", 3.10))
     z_bench, z_line = float(g("Z_BENCH_TOP", 0.900)), float(g("Z_LINE", 1.240))
     gp, eye_tgt = tuple(g("GLOCK_ROOT_POS", (0.0, -1.427, 1.192))), tuple(g("HERO_EYES_WORLD", (0.0, 1.245, 1.630)))
     world, mats = _setup_garage_hdri(scene), _build_garage_materials(env_root)
@@ -305,9 +307,9 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
         ("WallLeft_Head", x0 - 0.12, x0, SKY_Y0, SKY_Y1, SKY_Z1, ceil_z + 0.02, "wall_concrete", 0.0), ("SkylightFrameB", x0 - 0.10, x0 + 0.02, SKY_Y0 - 0.02, SKY_Y1 + 0.02, SKY_Z0 - 0.03, SKY_Z0 + 0.01, "steel", 0.002),
         ("SkylightFrameT", x0 - 0.10, x0 + 0.02, SKY_Y0 - 0.02, SKY_Y1 + 0.02, SKY_Z1 - 0.01, SKY_Z1 + 0.03, "steel", 0.002), ("SkylightMullion1", x0 - 0.07, x0 - 0.02, -0.22, -0.18, SKY_Z0, SKY_Z1, "steel", 0.0015),
         ("SkylightMullion2", x0 - 0.07, x0 - 0.02, 0.80, 0.84, SKY_Z0, SKY_Z1, "steel", 0.0015), ("SkylightGlass", x0 - 0.055, x0 - 0.048, SKY_Y0 + 0.005, SKY_Y1 - 0.005, SKY_Z0 + 0.005, SKY_Z1 - 0.005, "glass", 0.0),
-        ("PilasterL1", x0, x0 + 0.11, -1.35, -1.23, 0.0, ceil_z, "steel", 0.002), ("PilasterL2", x0, x0 + 0.11, 1.88, 2.00, 0.0, ceil_z, "steel", 0.002),
+        ("PilasterL1", x0, x0 + 0.11, -1.35, -1.23, 0.0, ceil_z, "steel", 0.002), ("PilasterL2", x0, x0 + 0.11, 2.42, 2.54, 0.0, ceil_z, "steel", 0.002),
         ("CeilingBeam1", x0, x1, -1.34, -1.24, ceil_z - 0.13, ceil_z, "steel", 0.002), ("CeilingBeam2", x0, x1, 0.62, 0.72, ceil_z - 0.13, ceil_z, "steel", 0.002),
-        ("CeilingBeam3", x0, x1, 1.89, 1.99, ceil_z - 0.13, ceil_z, "steel", 0.002), ("BaseCurbBack", x0, x1, WALL_BRICK_Y - 0.028, WALL_BRICK_Y + 0.005, 0.0, 0.095, "wall_concrete", 0.003),
+        ("CeilingBeam3", x0, x1, 2.43, 2.53, ceil_z - 0.13, ceil_z, "steel", 0.002), ("BaseCurbBack", x0, x1, WALL_BRICK_Y - 0.028, WALL_BRICK_Y + 0.005, 0.0, 0.095, "wall_concrete", 0.003),
         ("BaseCurbLeft", x0, x0 + 0.025, y0, WALL_BRICK_Y, 0.0, 0.095, "wall_concrete", 0.003),
     )
     room_objs = [box_mesh(f"Env_P14_{tg}", ax0, ax1, ay0, ay1, az0, az1, [mats[mk]], col, env_root, bevel=bv) for tg, ax0, ax1, ay0, ay1, az0, az1, mk, bv in shell_specs]
@@ -317,25 +319,29 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     room_objs.extend([p_main, p_gun])
     bench_objs, prop_objs = _build_workbench(z_bench, mats, col, env_root, C), _load_garage_props(z_bench, mats, col, env_root)
     g_aim = (float(gp[0]), float(gp[1]) + 0.007, z_line - 0.018)
-    l_pend = _add_light("L_P14_ShopPendantWarm", col, "SPOT", (PENDANT_MAIN_POS[0], PENDANT_MAIN_POS[1], PENDANT_MAIN_POS[2] - 0.08), (0.0, 0.86, 1.04), 58.0, (1.00, 0.70, 0.36), size=0.14, spread_deg=60.0, vis_glossy=True, vis_diffuse=True)
-    l_srim = _add_light("L_P14_SkylightRimCool", col, "SPOT", (-1.68, 1.96, 2.74), (0.0, 1.16, 1.38), 165.0, (0.58, 0.78, 1.00), size=0.16, spread_deg=48.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.55)
-    l_sfil = _add_light("L_P14_SkylightFill", col, "AREA", (-2.36, 0.30, 2.46), (0.10, 0.86, 1.24), 20.0, (0.62, 0.80, 1.00), size=1.40, size_y=0.75, spread_deg=68.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_hkey = _add_light("L_P14_HeroKey", col, "AREA", (1.38, 0.42, 2.24), eye_tgt, 22.0, (1.00, 0.80, 0.56), size=0.62, size_y=0.52, spread_deg=52.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_hrim = _add_light("L_P14_HeroRim", col, "SPOT", (0.78, 1.96, 2.25), (0.0, 1.22, 1.48), 88.0, (0.62, 0.81, 1.00), size=0.14, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.42, spec_fac=1.50)
-    l_gkey = _add_light("L_P14_GunKey", col, "AREA", (g_aim[0] + 0.66, g_aim[1] - 0.42, g_aim[2] + 0.36), g_aim, 32.0, (1.00, 0.84, 0.64), size=0.34, size_y=0.24, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.45, spec_fac=1.40, vis_trans=False)
-    l_grim = _add_light("L_P14_GunRim", col, "AREA", (g_aim[0] - 0.56, g_aim[1] + 0.36, g_aim[2] + 0.48), g_aim, 46.0, (0.72, 0.86, 1.00), size=0.28, size_y=0.44, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.42, spec_fac=1.35, vis_trans=False)
-    l_fill = _add_light("L_P14_WorkshopFill", col, "AREA", (1.55, -0.55, 1.85), (0.0, 0.70, 1.20), 13.0, (0.72, 0.82, 0.96), size=1.30, size_y=0.95, spread_deg=80.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_brck = _add_light("L_P14_BrickAccent", col, "SPOT", (-0.85, 1.55, 2.55), (-0.45, WALL_BRICK_Y, 1.35), 24.0, (1.00, 0.68, 0.36), size=0.22, spread_deg=56.0, vis_glossy=False, vis_diffuse=True)
-    l_eye = _add_light("L_P14_EyeCatchlight", col, "AREA", (eye_tgt[0] + 0.04, eye_tgt[1] - 0.65, eye_tgt[2] + 0.28), eye_tgt, 95.0, (0.98, 0.99, 1.00), size=0.032, size_y=0.032, spread_deg=42.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
-    # QA6 F4/F5: Dial frontal key/fill/pendant & cool hair rim down ~42-55% strictly in Beats 1B (79..192) & 3 (439..564); 1A/1C/2/4A/4B/5/6A/6B untouched!
+    l_pend = _add_light("L_P14_ShopPendantWarm", col, "SPOT", (PENDANT_MAIN_POS[0], PENDANT_MAIN_POS[1], PENDANT_MAIN_POS[2] - 0.08), (0.0, 0.86, 1.04), 58.0, (1.00, 0.70, 0.36), size=0.14, spread_deg=64.0, vis_glossy=True, vis_diffuse=True, spec_fac=0.30)
+    l_srim = _add_light("L_P14_SkylightRimCool", col, "SPOT", (-1.68, 2.08, 2.72), (0.0, 1.18, 1.44), 215.0, (0.56, 0.78, 1.00), size=0.16, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.40, spec_fac=0.55)
+    l_sfil = _add_light("L_P14_SkylightFill", col, "AREA", (-2.36, 0.30, 2.46), (0.10, 0.86, 1.24), 22.0, (0.64, 0.82, 1.00), size=1.40, size_y=0.75, spread_deg=86.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_hkey = _add_light("L_P14_HeroKey", col, "AREA", (1.38, 0.42, 2.24), eye_tgt, 22.0, (1.00, 0.82, 0.60), size=0.62, size_y=0.52, spread_deg=54.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_hrim = _add_light("L_P14_HeroRim", col, "SPOT", (0.64, 1.92, 2.18), (0.0, 1.24, 1.46), 148.0, (0.56, 0.78, 1.00), size=0.14, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.35, spec_fac=0.55)
+    l_gkey = _add_light("L_P14_GunKey", col, "AREA", (g_aim[0] + 0.66, g_aim[1] - 0.42, g_aim[2] + 0.36), g_aim, 18.0, (1.00, 0.90, 0.74), size=0.34, size_y=0.24, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.22, spec_fac=1.65, vis_trans=False)
+    l_grim = _add_light("L_P14_GunRim", col, "AREA", (g_aim[0] - 0.56, g_aim[1] + 0.36, g_aim[2] + 0.48), g_aim, 38.0, (0.70, 0.86, 1.00), size=0.28, size_y=0.44, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.20, spec_fac=1.60, vis_trans=False)
+    l_fill = _add_light("L_P14_WorkshopFill", col, "AREA", (1.55, -0.55, 1.85), (0.0, 0.70, 1.20), 14.0, (0.74, 0.84, 0.96), size=1.30, size_y=0.95, spread_deg=86.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_brck = _add_light("L_P14_BrickAccent", col, "SPOT", (-0.65, 1.45, 2.60), (-0.30, WALL_BRICK_Y, 1.85), 52.0, (1.00, 0.72, 0.42), size=0.28, spread_deg=88.0, vis_glossy=False, vis_diffuse=True)
+    l_upw = _add_light("L_P14_UpperWallBounce", col, "AREA", (0.55, -0.35, 1.90), (-1.45, 1.30, 2.40), 38.0, (1.00, 0.76, 0.48), size=2.20, size_y=1.35, spread_deg=132.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_und = _add_light("L_P14_UnderBenchBounce", col, "AREA", (1.15, -0.25, 0.46), (-0.35, 0.90, 0.40), 26.0, (0.90, 0.82, 0.72), size=1.80, size_y=0.72, spread_deg=122.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_eye = _add_light("L_P14_EyeCatchlight", col, "AREA", (eye_tgt[0] + 0.04, eye_tgt[1] - 0.65, eye_tgt[2] + 0.28), eye_tgt, 185.0, (0.98, 0.99, 1.00), size=0.042, size_y=0.042, spread_deg=44.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
     b = dict(getattr(C, "BEATS", {})) if C is not None else {}
-    b1b, b3 = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564))
-    for lo, e_hi, e_lo in ((l_pend, 58.0, 26.0), (l_hkey, 22.0, 11.5), (l_fill, 13.0, 6.0), (l_sfil, 20.0, 11.0), (l_srim, 165.0, 95.0), (l_hrim, 88.0, 52.0)):
+    b1b, b3, b6b = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564)), b.get("6B_HEAVY_WALK_PAYOFF", (1273, 1440))
+    for lo, e_hi, e_lo, e_6b in ((l_pend, 58.0, 26.0, 26.0), (l_hkey, 22.0, 11.5, 9.5), (l_fill, 14.0, 6.0, 5.0), (l_sfil, 22.0, 11.0, 9.5), (l_srim, 215.0, 95.0, 70.0), (l_hrim, 148.0, 52.0, 42.0), (l_upw, 38.0, 38.0, 18.0)):
         ld = lo.data
-        for fr, en in ((1, e_hi), (int(b1b[0]), e_lo), (int(b1b[1]) + 1, e_hi), (int(b3[0]), e_lo), (int(b3[1]) + 1, e_hi)):
+        for fr, en in ((1, e_hi), (int(b1b[0]), e_lo), (int(b1b[1]) + 1, e_hi), (int(b3[0]), e_lo), (int(b3[1]) + 1, e_hi), (int(b6b[0]), e_6b)):
             ld.energy = float(en); ld.keyframe_insert("energy", frame=fr)
         SA.set_fcurve_interp(ld, "CONSTANT")
+    for fr, col_k in ((1, (1.00, 0.82, 0.60)), (int(b6b[0]), (1.00, 0.74, 0.46))):
+        l_hkey.data.color = col_k; l_hkey.data.keyframe_insert("color", frame=fr)
+    SA.set_fcurve_interp(l_hkey.data, "CONSTANT", data_paths=("color",))
     eye_ll_col = bpy.data.collections.get("LL_P14_EyesOnly") or bpy.data.collections.new("LL_P14_EyesOnly")
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = eye_ll_col
-    l_map = {"shop_pendant": l_pend, "skylight_rim": l_srim, "skylight_fill": l_sfil, "hero_key": l_hkey, "hero_rim": l_hrim, "gun_key": l_gkey, "gun_rim": l_grim, "workshop_fill": l_fill, "brick_accent": l_brck, "eye_catchlight": l_eye}
+    l_map = {"shop_pendant": l_pend, "skylight_rim": l_srim, "skylight_fill": l_sfil, "hero_key": l_hkey, "hero_rim": l_hrim, "gun_key": l_gkey, "gun_rim": l_grim, "workshop_fill": l_fill, "brick_accent": l_brck, "upper_wall_bounce": l_upw, "under_bench_bounce": l_und, "eye_catchlight": l_eye}
     return {"env_root": env_root, "local_root": env_root, "world": world, "materials": mats, "room_objs": room_objs, "bench_objs": bench_objs, "desk_objs": bench_objs, "prop_objs": prop_objs, "lights": list(l_map.values()), "light_map": l_map, "eye_catchlight": l_eye, "eye_ll_col": eye_ll_col}

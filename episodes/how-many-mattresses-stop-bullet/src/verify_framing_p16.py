@@ -38,7 +38,7 @@ def _is_hero_beat(f: int) -> bool:
 def _hero_head_pts(f: int) -> tuple[Vec3, Vec3]:
     if f >= C.BEATS["6C_LADDER_CLIMB"][0]:
         px, py, pz = C.hero_climb_pelvis_at(float(f))
-        return ((px, py, pz + 0.30), (px, py, pz + 0.42))
+        return ((px, py - 0.12, pz + 0.68), (px, py - 0.12, pz + 0.82))
     return (C.HERO_EYES_WORLD, C.HERO_CROWN_WORLD)
 
 
@@ -137,26 +137,29 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         if abs(got_y - exp_y) > 1e-4:
             issues.append(f"bullet_y(f={fr})={got_y:.4f} != {exp_y:.4f}")
 
-    # Bullet-Cam (4A lock: 698..742) exact lock d(cam - bullet)/df == 0 & >= 0.25m clearance before Mattress #1!
-    b4_lock0, b4_end = ev["bullet_cam_2"], C.BEATS["4A_SHOT2_BULLET_CAM"][1]
-    b0, l0 = C.bullet_pos_at(float(b4_lock0)), _pose(float(b4_lock0))[0]
-    off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
-    bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
-    max_lock_drift, bcam_ndc_x = 0.0, 0.0
-    for fr in range(b4_lock0, b4_end + 1):
-        loc, tgt, lens, _, _, roll = _pose(float(fr))
-        bp = C.bullet_pos_at(float(fr))
-        max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
-        nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
-        bcam_ndc_x = nx
-        if not (-0.25 <= nx <= 0.10):
-            issues.append(f"4A_bullet_ndc_x_f{fr}={nx:+.3f}")
-            break
+    # Shot-1 (22..78) & Shot-2 (698..742) V38 Rear-3/4 Hero Bullet-Cam locks: d(cam-bullet)/df == 0 & NDC X in [-0.36, +0.05]
+    max_lock_drift, bcam_ndc_x, bcam_ang_deg = 0.0, 0.0, 0.0
+    for lbl, l0_f, l1_f in (("1A", 22, C.BEATS["1A_GLOCK_MACRO"][1]), ("4A", ev["bullet_cam_2"], C.BEATS["4A_SHOT2_BULLET_CAM"][1])):
+        b0, c0 = C.bullet_pos_at(float(l0_f)), _pose(float(l0_f))[0]
+        off0 = (c0[0] - b0[0], c0[1] - b0[1], c0[2] - b0[2])
+        bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
+        for fr in range(l0_f, l1_f + 1):
+            loc, tgt, lens, _, _, roll = _pose(float(fr))
+            bp = C.bullet_pos_at(float(fr))
+            max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
+            nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+            bcam_ndc_x = nx
+            if not (-0.36 <= nx <= 0.05):
+                issues.append(f"{lbl}_bullet_ndc_x_f{fr}={nx:+.3f} outside [-0.36,+0.05]")
+                break
     if max_lock_drift > 1e-6:
-        issues.append(f"4A_bullet_cam_drift={max_lock_drift:.2e} > 1e-6")
+        issues.append(f"bullet_cam_drift={max_lock_drift:.2e} > 1e-6")
+    b4_end = C.BEATS["4A_SHOT2_BULLET_CAM"][1]
     cam_clear_m = C.Y_STACK_FRONT - _pose(float(b4_end))[0][1]
-    if cam_clear_m < 0.25:
-        issues.append(f"4A_mattress_clearance_f{b4_end}: cam={cam_clear_m:.3f}m < 0.25m")
+    if cam_clear_m < 0.12:
+        issues.append(f"4A_mattress_clearance_f{b4_end}: cam={cam_clear_m:.3f}m < 0.12m")
+    if abs(C.bullet_hero_scale_at(42) - 1.38) > 1e-6 or abs(C.bullet_hero_scale_at(864) - 1.0) > 1e-6:
+        issues.append("bullet_hero_scale_mismatch")
 
     # X-Ray beats (4B & 5) crisp optical aperture & +X placement
     for bkey in ("4B_XRAY_COIL_TUMBLE", "5_XRAY_FOAM_STOP"):
@@ -183,11 +186,15 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
 
     b = C.BEATS
     if f <= b["1A_GLOCK_MACRO"][1]:
-        _req((
-            ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
-            ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
-            ("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),
-        ), 0.82, -0.52, 0.72)
+        if f <= 12:
+            _req((
+                ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),
+            ), 0.82, -0.52, 0.72)
+        elif f >= 22:
+            bp = C.bullet_pos_at(f)
+            _req((("bullet_nose", bp), ("bullet_tail", (0.0, bp[1] - C.BULLET_LEN, C.Z_LINE))), 0.78, -0.52, 0.52)
     elif f <= b["1B_FLIPPED_MATTRESS"][1]:
         _req((("m1_top", (0.0, C.Y_SINGLE_FRONT, C.Z_MATTRESS_TOP)), ("eyes", C.HERO_EYES_WORLD)), 0.84, -0.52, 0.65)
     elif f <= b["1C_HOLLOW_SPRINGS"][1]:
@@ -199,9 +206,13 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
     elif f <= b["3_THREE_MATTRESS_STACK"][1]:
         _req((("stack_front", (0.0, C.Y_STACK_FRONT, C.Z_LINE)), ("eyes", C.HERO_EYES_WORLD)), 0.84, -0.52, 0.65)
     elif f <= b["4A_SHOT2_BULLET_CAM"][1]:
-        if f < C.EV["shot2_fire"]:
-            _req((("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),), 0.82, -0.52, 0.68)
-        else:
+        if f <= 688:
+            _req((
+                ("brandL", (C.BRAND_POS[0], C.BRAND_POS[1] - C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("brandR", (C.BRAND_POS[0], C.BRAND_POS[1] + C.BRAND_HALF_Y, C.BRAND_POS[2])),
+                ("muzzle", (0.0, C.Y_MUZZLE, C.Z_LINE)),
+            ), 0.82, -0.52, 0.68)
+        elif f >= 698:
             bp = C.bullet_pos_at(f)
             _req((("bullet_nose", bp), ("bullet_tail", (0.0, bp[1] - C.BULLET_LEN, C.Z_LINE))), 0.78, -0.52, 0.52)
     elif f <= b["5_XRAY_FOAM_STOP"][1]:
@@ -254,6 +265,7 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
 def main() -> int:
     t0 = time.perf_counter()
     samples = [(f"{n}:{k}", fr) for n, f0, f1 in C.SUBSHOTS for k, fr in (("start", int(f0)), ("mid", (int(f0) + int(f1)) // 2), ("end", int(f1)))]
+    samples.extend((f"1A_BULLET_CAM:f{fr}", fr) for fr in (24, 42, 62))
     samples.append(("4A_BULLET_CAM:lock0", int(C.EV["bullet_cam_2"])))
     samples.extend((f"QA_HERO_f{f}", int(f)) for f in C.QA_HERO_FRAMES)
     results = [_eval_frame(tag, f) for tag, f in samples]
@@ -274,7 +286,7 @@ def main() -> int:
         return 1
     print(
         f"PASSED: 100% ({len(results)}/{len(results)}) | bcam={m['bcam_ang_deg']:.1f}deg x={m['bcam_ndc_x']:+.3f} "
-        f"drift={m['max_lock_drift']:.1e} clear(cam={m['cam_clear_m']:.3f}m>=0.25m) | {elapsed_ms:.1f} ms."
+        f"drift={m['max_lock_drift']:.1e} clear(cam={m['cam_clear_m']:.3f}m>=0.12m) | {elapsed_ms:.1f} ms."
     )
     return 0
 

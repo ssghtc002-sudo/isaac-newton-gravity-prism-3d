@@ -72,11 +72,12 @@ def _build_materials(root: Any, C: Any) -> dict[str, Any]:
     import bpy, cc0_assets; imgs = _load_packed_card_images()
     def _card_mat(name: str, img: Any) -> Any:
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-        out, bs, tc, tex, noi, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexImage", "ShaderNodeTexNoise", "ShaderNodeBump"))
-        tc.object, tex.image, tex.interpolation, tex.extension, noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = root, img, "Cubic", "EXTEND", 520.0, 4.0, 0.06, 0.00022
-        bs.inputs["Roughness"].default_value, bs.inputs["Specular IOR Level"].default_value = 0.34, 0.52
-        [setattr(bs.inputs[k], "default_value", v) for k, v in (("Coat Weight", 0.55), ("Coat Roughness", 0.14), ("Subsurface Weight", 0.04)) if k in bs.inputs]
-        [nt.links.new(a, b) for a, b in ((tc.outputs["UV"], tex.inputs["Vector"]), (tex.outputs["Color"], bs.inputs["Base Color"]), (tc.outputs["Object"], noi.inputs["Vector"]), (noi.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bs.inputs["Normal"]), (bs.outputs["BSDF"], out.inputs["Surface"]))]; return m
+        out, bs, tc, tex, noi, wx, wy, mul_w, mx_b, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexImage", "ShaderNodeTexNoise", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeMath", "ShaderNodeMix", "ShaderNodeBump"))
+        tc.object, tex.image, tex.interpolation, tex.extension, noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value, noi.inputs["Roughness"].default_value = root, img, "Cubic", "EXTEND", 400.0, 5.5, 0.56
+        wx.wave_type, wx.bands_direction, wx.inputs["Scale"].default_value, wy.wave_type, wy.bands_direction, wy.inputs["Scale"].default_value, mul_w.operation, mx_b.data_type, mx_b.inputs[0].default_value = "BANDS", "X", 40.0, "BANDS", "Y", 56.0, "MULTIPLY", "FLOAT", 0.48
+        bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value, bs.inputs["Roughness"].default_value, bs.inputs["Specular IOR Level"].default_value = 0.08, 0.00020, 0.33, 0.52
+        [setattr(bs.inputs[k], "default_value", v) for k, v in (("Coat Weight", 0.58), ("Coat Roughness", 0.13), ("Subsurface Weight", 0.04)) if k in bs.inputs]
+        [nt.links.new(a, b) for a, b in ((tc.outputs["UV"], tex.inputs["Vector"]), (tex.outputs["Color"], bs.inputs["Base Color"]), (tc.outputs["UV"], wx.inputs["Vector"]), (tc.outputs["UV"], wy.inputs["Vector"]), (wx.outputs["Fac"], mul_w.inputs[0]), (wy.outputs["Fac"], mul_w.inputs[1]), (tc.outputs["Object"], noi.inputs["Vector"]), (mul_w.outputs["Value"], mx_b.inputs[2]), (noi.outputs["Fac"], mx_b.inputs[3]), (mx_b.outputs[0], bmp.inputs["Height"]), (bmp.outputs["Normal"], bs.inputs["Normal"]), (bs.outputs["BSDF"], out.inputs["Surface"]))]; return m
     def _proc(name: str, rgba: tuple[float, ...], metal: float, rough: float, scale: float = 90.0, bstr: float = 0.10, coat: float = 0.0, aniso: float = 0.0, sheen: float = 0.0, stretch: tuple[float, float, float] | None = None) -> Any:
         m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
         out, bs, tc, noi, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump"))
@@ -105,7 +106,7 @@ def _build_materials(root: Any, C: Any) -> dict[str, Any]:
         [nt.links.new(a, b) for a, b in ((tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], noi.inputs["Vector"]), (noi.outputs["Fac"], mx.inputs[0]), (mx.outputs[2], bs.inputs["Base Color"]), (noi.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bs.inputs["Normal"]), (bs.outputs["BSDF"], out.inputs["Surface"]))]; return m
     m_edge = bpy.data.materials.new("P20_Card_DeckEdge"); m_edge.use_nodes = True; nt = m_edge.node_tree; nt.nodes.clear()
     out, bs, tc, sep, mp_n, noi, ao = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeAmbientOcclusion"))
-    tc.object, mp_n.inputs["Scale"].default_value, noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value, ao.samples, ao.inputs["Distance"].default_value = root, (0.6, 52.0, 0.6), 4.5, 5.0, 12, 0.014
+    mp_n.inputs["Scale"].default_value, noi.inputs["Scale"].default_value, noi.inputs["Detail"].default_value, ao.samples, ao.inputs["Distance"].default_value = (0.8, 68.0, 0.8), 6.0, 6.0, 12, 0.015
     [nt.links.new(a, b) for a, b in ((tc.outputs["Object"], sep.inputs["Vector"]), (tc.outputs["Object"], mp_n.inputs["Vector"]), (mp_n.outputs["Vector"], noi.inputs["Vector"]))]
     def _math(op: str, a: Any, b: Any = None, cl: bool = False) -> Any:
         nd = nt.nodes.new("ShaderNodeMath"); nd.operation, nd.use_clamp = op, cl
@@ -113,12 +114,12 @@ def _build_materials(root: Any, C: Any) -> dict[str, Any]:
     def _mr(v: Any, f0: float, f1: float, t0: float, t1: float) -> Any:
         nd = nt.nodes.new("ShaderNodeMapRange"); nd.clamp, nd.interpolation_type = True, "SMOOTHSTEP"
         nd.inputs["From Min"].default_value, nd.inputs["From Max"].default_value, nd.inputs["To Min"].default_value, nd.inputs["To Max"].default_value = f0, f1, t0, t1; nt.links.new(v, nd.inputs["Value"]); return nd.outputs["Result"]
-    y_rel = _math("SUBTRACT", sep.outputs["Y"], float(C.Y_STACK_FRONT))
-    fine, seam = _mr(_math("SINE", _math("ADD", _math("MULTIPLY", y_rel, math.tau / 0.00033), _math("MULTIPLY", noi.outputs["Fac"], 1.1))), -1.0, 1.0, 0.0, 1.0), _mr(_math("PINGPONG", y_rel, 0.5 * float(C.DECK_THICK_CLAMP)), 0.00035, 0.00145, 0.0, 1.0)
+    y_rel = _math("ADD", sep.outputs["Y"], 0.5 * float(C.DECK_THICK_CLAMP))
+    fine, seam = _mr(_math("SINE", _math("ADD", _math("MULTIPLY", y_rel, math.tau / 0.000288), _math("MULTIPLY", noi.outputs["Fac"], 0.85))), -0.82, 0.82, 0.0, 1.0), _mr(_math("PINGPONG", y_rel, 0.5 * float(C.DECK_THICK_CLAMP)), 0.00028, 0.00125, 0.0, 1.0)
     mf, ms, ma, bmp = (nt.nodes.new(t) for t in ("ShaderNodeMix", "ShaderNodeMix", "ShaderNodeMix", "ShaderNodeBump"))
     for mx, bt in ((mf, "MIX"), (ms, "MIX"), (ma, "MULTIPLY")): mx.data_type, mx.blend_type, mx.clamp_factor = "RGBA", bt, True
-    mf.inputs[6].default_value, mf.inputs[7].default_value, ms.inputs[6].default_value, ma.inputs[0].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value, bs.inputs["Roughness"].default_value = (0.44, 0.39, 0.33, 1.0), (0.90, 0.86, 0.79, 1.0), (0.12, 0.095, 0.075, 1.0), 0.72, 0.54, 0.00055, 0.56
-    [nt.links.new(a, b) for a, b in ((_math("MULTIPLY", fine, _mr(noi.outputs["Fac"], 0.18, 0.85, 0.58, 1.0), True), mf.inputs[0]), (seam, ms.inputs[0]), (mf.outputs[2], ms.inputs[7]), (ms.outputs[2], ma.inputs[6]), (ao.outputs["Color"], ma.inputs[7]), (ma.outputs[2], bs.inputs["Base Color"]), (_math("ADD", _math("MULTIPLY", fine, 0.42), _math("MULTIPLY", seam, 0.58)), bmp.inputs["Height"]), (bmp.outputs["Normal"], bs.inputs["Normal"]), (bs.outputs["BSDF"], out.inputs["Surface"]))]
+    mf.inputs[6].default_value, mf.inputs[7].default_value, ms.inputs[6].default_value, ma.inputs[0].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = (0.32, 0.27, 0.22, 1.0), (0.93, 0.89, 0.81, 1.0), (0.09, 0.072, 0.056, 1.0), 0.78, 0.68, 0.00048
+    [nt.links.new(a, b) for a, b in ((_math("MULTIPLY", fine, _mr(noi.outputs["Fac"], 0.16, 0.86, 0.54, 1.0), True), mf.inputs[0]), (seam, ms.inputs[0]), (mf.outputs[2], ms.inputs[7]), (ms.outputs[2], ma.inputs[6]), (ao.outputs["Color"], ma.inputs[7]), (ma.outputs[2], bs.inputs["Base Color"]), (_mr(fine, 0.0, 1.0, 0.68, 0.46), bs.inputs["Roughness"]), (_math("ADD", _math("MULTIPLY", fine, 0.52), _math("MULTIPLY", seam, 0.48)), bmp.inputs["Height"]), (bmp.outputs["Normal"], bs.inputs["Normal"]), (bs.outputs["BSDF"], out.inputs["Surface"]))]
     m_walnut = None
     try:
         maps = cc0_assets.fetch_ambientcg_pbr("Wood099", res="2K-JPG")
@@ -311,13 +312,13 @@ def build_cards_and_clamp(col: Any, scene: Any = None, C: Any = None) -> dict[st
     for fr, loc, rot in ((75, (-0.074, 1.088, 1.092), (-20.0, 2.0, 13.0)), (126, (-0.074, 1.089, 1.093), (-20.0, 2.0, 13.0)), (132, (-0.088, 1.168, 1.102), (-28.0, 3.0, 14.0)), (140, (-0.088, 1.194, 1.106), (-30.0, 3.0, 14.0)), (154, (-0.086, 1.162, 1.099), (-27.0, 3.0, 14.0)), (166, (-0.085, 1.158, 1.097), (-26.0, 3.0, 14.0))):
         p_root.location, p_root.rotation_euler = loc, Euler(tuple(math.radians(a) for a in rot), "XYZ"); p_root.keyframe_insert("location", frame=fr); p_root.keyframe_insert("rotation_euler", frame=fr)
     SA.set_fcurve_interp(p_root, "BEZIER", handle_type="AUTO_CLAMPED"); f_d1 = int(C.EV["deck1_hit"])
-    p_deck = _build_deck_mesh("P20_PocketDeck", col, [mats["back"], mats["7d"], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, p_root, (0.0, 0.0, 0.0), grid_faces=1, ny_segs=4)
+    p_deck = _build_deck_mesh("P20_PocketDeck", col, [mats["2s"], mats["back"], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, p_root, (0.0, 0.0, 0.0), grid_faces=1, ny_segs=4)
     p_sk = _apply_shred_sk(p_deck, z_off=0.015, seed=1.3); bm_w = bmesh.new()
     _add_box(bm_w, (2.0 * hw + 0.012, 0.0055, hh + 0.008), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0028, -0.5 * hh - 0.002), 0.0014, 2, 0); _add_box(bm_w, (2.0 * hw + 0.014, 0.0075, 0.0065), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0032, 0.0015), 0.0015, 2, 0)
     p_welt = _bm_obj(bm_w, "P20_PocketDeck_Welt", col, [mats["pocket_fabric"]], parent=p_root)
-    for fr, val in ((75, 0.0), (f_d1 - 2, 0.0), (f_d1, 0.88), (f_d1 + 3, 1.0), (166, 1.0)): p_sk.value = val; p_sk.keyframe_insert("value", frame=fr)
+    for fr, val in ((22, 0.0), (75, 0.0), (f_d1 - 2, 0.0), (f_d1, 0.88), (f_d1 + 3, 1.0), (166, 1.0)): p_sk.value = val; p_sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(p_deck.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); p_crater = _add_torn_crater_collar("P20_PocketDeck_Crater", p_root, col, mats, f_d1, 166, tf, (0.0, 0.0, 0.015), 0.5 * float(C.DECK_THICK_LOOSE), 1.3, entry_only=True)
-    p_leaves = _add_deck_shred_leaves("P20_PocketShred", p_root, col, mats, f_d1, 166, tf, 16, hw, hh, seed=3.1); [SA.keyframe_visibility(o, [C.BEATS["1B_POCKET_DECK_SHRED"]], total_frames=tf) for o in (p_root, p_deck, p_welt)]
+    p_leaves = _add_deck_shred_leaves("P20_PocketShred", p_root, col, mats, f_d1, 166, tf, 16, hw, hh, seed=3.1); [SA.keyframe_visibility(o, [(22, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf) for o in (p_root, p_deck, p_welt)]
     five_root = _mk_empty("P20_FiveDecks_Root", col, parent=master_root); walnut_rack = _build_five_deck_rack(col, five_root, C, mats); five_decks, five_leaves = [], []
     for i, (dy, (fm, bk)) in enumerate(zip(C.FIVE_DECK_YS, (("back", "2s"), ("2s", "back"), ("back", "7d"), ("7d", "back"), ("back", "2s")))):
         dk = _build_deck_mesh(f"P20_FiveDeck_{i + 1}", col, [mats[fm], mats[bk], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, five_root, (0.0, float(dy), float(C.Z_LINE)), grid_faces=1, ny_segs=4)
