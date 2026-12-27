@@ -8,15 +8,18 @@
 
 ## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
 
-### Completed Latest Release Wave: **`S3-12`..`S3-21` — ALL 10 / 10 V4 CINEMA PHOTOREAL (`v4_cinema`, `720p30 @ 36 spp`) APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
-- **V4 Cinema Studio Upgrade Pipeline (`src/studio_v4_gun_mount.py`, `src/studio_v4_physics.py`, `src/studio_v4_decals.py`, `src/studio_v4_character.py`, `src/studio_v4_cinema.py`, `src/studio_v4_audio_punch.py`, `assets/v4_asset_manifest.json`):**
-  - **Zero Floating Ghost Guns:** Machined CNC Steel/Chrome/Brass/Neoprene Ransom-Rest ballistic fixture with telescopic recoil piston & side-entry Bowden trigger wire across all 10 episodes.
-  - **Real Baked Destruction Physics:** Deterministic Bullet RigidBody + 3D Voronoi shatter, soft-impact shape-key bulges, volumetric smoke plumes (`volume_bounces=1`), glossy liquid caramel-cola spray ribbons, 23 verified CC0 BlendKit/PolyHaven/Printables models, and 13 crisp 2048×2048 UV decals.
-  - **Photoreal Character & Wardrobe Realism:** Preserved jet-black pupils/dark-brown irises, subtle Rembrandt sculpting (`16W/0W/22W`), CUDA-safe luminous espresso hair, Blender 5.3 Microfiber Sheen fix (`Sheen Weight=0.08` + matched `Sheen Tint`) across 9 rich woven wardrobes, purged boxy `bmesh` accessories, and verified Beat-6 live MP4 endings across all 10 episodes (including V4.5 fixed natural soda-can hand grip & exact lower-lip sip on `S3-18`).
-  - **Unforgettable Non-Boring Climaxes & Physical-Comedy Endings + Room-Matched CC0 Audio:** Custom Beat 5–6 physical-comedy finales synced to locked VO, 8-room acoustic reverb, 46 real CC0 climax Foley WAVs (`0` synth violations), exact `300ms` digital silence (`0.00000`), `-14.0 ± 0.05 LUFS`.
-  - **36-spp Phantom-Flex Cycles OptiX:** `36 spp`, `adaptive_threshold=0.012`, bounces `(10, 4, 5, 8, 1, 24)`, `RGB_ALBEDO_NORMAL` + `ACCURATE` OIDN, optical Fresnel rewind shimmer, Brownian dust motes & bounded light-shaft volumes.
-- **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `p12v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`19.71 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v4_cinema_720p_30fps.mp4`
+### Latest Benchmark Shipped: **`S3-12` Pillows V5 Live-Action Cinema (`v5_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) — 6-Round QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
+- **Live CloudFront CDN (`45.81 MB`, `24.00s`, `15.27 Mbps` CRF 17, `AAC 320k @ 48 kHz`, `HTTP 206` verified):**
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v5_cinema_720p_30fps.mp4`
+- **V5 Studio Core Built (`src/studio_v5_character.py`, `src/studio_v5_hard_surface.py`, `src/studio_arch_kit.py`, `src/studio_compositor.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_audio_dsp.py`, `scripts/run_720p_aws_fast.py`):**
+  - **8-Skill Hollywood Studio OS (`skills/*/SKILL.md`)** + per-video V5 master plan (`v5_per_video_master_plan.md`) + 14-gate local Blender 5.3 probe (`probe_p12_v5.py`, **14/14 PASS** in `2.75s`).
+  - **V5 Photoreal Look-Dev & Character:** `RANDOM_WALK_SKIN` + `Hero_Skin_SSS` + pores & 3-day stubble + neutralized crevice AO, Refraction+Glossy cornea + `Diffuse(0,0,0)` pupil bypass + concave glass tear fillet + `10:30` `DISK` catchlight, espresso `HUANG` hair + feathered sideburns, flattened shirt chest pockets + looser knit folds + tapered cuffs, matte charcoal-black VDI-30 Glock polymer + F0/F82/Gabor/Thin-Film metals, wide softbox Kelvin lighting + `+X` `7800K` cool moonlight rim + diagonal Venetian Gobos + single-pass AgX Halation + 35mm film grain.
+  - **V5 Cinema Audio (`100% PASS`):** `-14.00 LUFS | -1.70 dBTP | LRA 5.20 LU | Corr +0.965 | 300ms 0.00000 climax silence | VO_SNR +13.14 dB | 0 synth violations (61 CC0 calls)` + 4-layer gunfire, 4×4 Hadamard FDN room IRs, LR4 frequency-selective sidechain ducking, dry-float `FluidSynth` BGM.
+  - **Next Step:** Awaiting user feedback on `S3-12` V5 `720p30` before rolling the locked V5 Core across the remaining 9 episodes (`S3-13`..`S3-21`).
+
+### Completed Previous Wave: **`S3-12`..`S3-21` — ALL 10 / 10 V4 CINEMA PHOTOREAL (`v4_cinema`, `720p30 @ 36 spp`) LIVE ON CLOUDFRONT CDN**
+- **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — V5 Cinema `v5_cinema` LIVE (`45.81 MB`, `HTTP 206`)** *(supersedes V4 `19.71 MB`)*:
+  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v5_cinema_720p_30fps.mp4`
 - **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `p13v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`18.37 MB`, `HTTP 206`):**
   `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v4_cinema_720p_30fps.mp4`
 - **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `p14v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`15.36 MB`, `HTTP 206`):**

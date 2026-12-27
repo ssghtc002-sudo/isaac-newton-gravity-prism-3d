@@ -81,15 +81,17 @@ def _loft_uv(bm: Any, rings: list[list[Any]], uv_l: Any, mat_idx: int = 0) -> No
             for lp, uv in zip(f.loops, ((u0, v0), (u1, v0), (u1, v1), (u0, v1))): lp[uv_l].uv = uv
 
 def _make_agx_fire_mat(name: str, root: Any, s0: float, s1: float, soot_cut: float, max_a: float, n_sc: float, n_hi: float = 0.72) -> bpy.types.Material:
-    """Pure luminous AgX molten amber-gold plasma fireball: |N.I|^2.8 * warped noise, clear Transparent BSDF & shadow bypass."""
+    """Saturated molten amber-gold AgX fireball: |N.I|^1.8 * multi-freq warped noise, 3-stop orange-red ramp & shadow bypass."""
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     out, tc = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeTexCoord"); tc.object = root
-    ns = _warped_noise(nt, tc.outputs["Object"], 24.0, 0.015, n_sc, 5.5)
-    core = _math(nt, "POWER", _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4), 2.8, clamp=True)
+    ns_w = _warped_noise(nt, tc.outputs["Object"], 26.0, 0.018, n_sc, 6.0)
+    ns = _mix(nt, "FLOAT", 0.32, ns_w, _noise(nt, tc.outputs["Object"], n_sc * 2.1, 6.0, 0.65).outputs["Fac"])
+    core = _math(nt, "POWER", _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4), 1.8, clamp=True)
     fac = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", core, _mr(nt, ns, soot_cut, n_hi, 0.0, 1.0), clamp=True), max_a, clamp=True)
-    cr, em = nt.nodes.new("ShaderNodeValToRGB"), nt.nodes.new("ShaderNodeEmission")
-    cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = soot_cut, (1.0, 0.14, 0.0005, 1.0)
-    cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = n_hi, (1.0, 0.36, 0.002, 1.0)
+    cr, em = nt.nodes.new("ShaderNodeValToRGB"), nt.nodes.new("ShaderNodeEmission"); els = cr.color_ramp.elements
+    els[0].position, els[0].color = soot_cut, (1.0, 0.12, 0.002, 1.0)
+    els.new(0.5 * (soot_cut + n_hi)).color = (1.0, 0.34, 0.006, 1.0)
+    els[-1].position, els[-1].color = n_hi, (1.0, 0.58, 0.018, 1.0)
     nt.links.new(ns, cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], em.inputs["Color"]); nt.links.new(_mr(nt, ns, soot_cut, n_hi, s0, s1), em.inputs["Strength"])
     tr_clr, geo = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeNewGeometry"); tr_clr.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0)
     mx, mx_bf = nt.nodes.new("ShaderNodeMixShader"), nt.nodes.new("ShaderNodeMixShader")
@@ -98,45 +100,50 @@ def _make_agx_fire_mat(name: str, root: Any, s0: float, s1: float, soot_cut: flo
     _shadow_bypass(nt, out, mx_bf.outputs["Shader"]); return mat
 
 def _make_teardrop_y(name: str, cy: float, rx: float, ry: float, rz: float, turb: float, ph: float, mat: Any, col: Any, parent: Any) -> bpy.types.Object:
+    """Organic billowing turbulent fireball shell (rounded multi-harmonic lobes, ZERO pointed white cone silhouette)."""
     bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=24, radius=1.0)
     for v in bm.verts:
         ux, uy, uz = float(v.co.x), float(v.co.y), float(v.co.z); ang, u01 = math.atan2(uz, ux), max(0.0, 0.5 * (uy + 1.0))
-        tr = 1.0 + turb * (0.48 * math.sin(3.0 * ang + 3.4 * uy + ph) + 0.32 * math.cos(5.0 * ang - 4.8 * uy + 1.7 * ph))
-        tl = 1.0 + turb * 0.34 * (0.55 * math.sin(2.5 * ang + 2.2 * uy + ph) + 0.35 * math.cos(4.0 * ang - 3.6 * uy))
-        env = 0.44 + 0.62 * math.sin(math.pi * (u01 ** 0.62)) - 0.26 * (u01 ** 1.8)
+        tr = 1.0 + turb * (0.45 * math.sin(3.0 * ang + 3.8 * uy + ph) + 0.34 * math.cos(5.0 * ang - 5.2 * uy + 1.7 * ph) + 0.21 * math.sin(7.0 * ang + 2.4 * uy - ph))
+        tl = 1.0 + turb * 0.42 * (0.52 * math.sin(2.5 * ang + 2.8 * uy + ph) + 0.36 * math.cos(4.0 * ang - 4.1 * uy) + 0.18 * math.sin(6.0 * ang + 3.2 * uy))
+        env = 0.62 + 0.42 * math.sin(math.pi * (u01 ** 0.72))
         v.co = Vector((rx * ux * env * tr, cy + ry * uy * tl, rz * uz * env * tr))
     for f in bm.faces: f.smooth = True
     return _finish_fx(name, bm, mat, col, parent)
 
 def _build_muzzle_fire_and_sparks(col: Any, crown_fn: Any, shots: tuple[int, int], fps: int, tf: int) -> dict[str, Any]:
-    """3 nested teardrop AgX luminous amber-gold plumes locked strictly to live barrel crown + |NDC X|<=0.82 sparks."""
-    f_s1, f_s2 = shots; flash_wins, light_wins, spark_wins = [(f_s1, f_s1 + 3), (f_s2, f_s2 + 3)], [(f_s1, f_s1 + 4), (f_s2, f_s2 + 4)], [(f_s1, f_s1 + 7), (f_s2, f_s2 + 7)]
+    """3 nested billowing AgX molten amber-gold plumes flush on crown (f2..5, f626..631) + balanced flash light & sparks."""
+    f_s1, f_s2 = shots; flash_wins, light_wins, spark_wins = [(f_s1, f_s1 + 3), (f_s2, f_s2 + 5)], [(f_s1, f_s1 + 4), (f_s2, f_s2 + 6)], [(f_s1, f_s1 + 7), (f_s2, f_s2 + 7)]
     muz_root = _make_empty("VFX_P12_MuzzleFXRoot", crown_fn(1.0), col); crown_kfs: set[int] = {1, tf}
     for sf in shots: crown_kfs.update(range(max(1, sf - 1), min(tf, sf + 32) + 1))
     for fr in sorted(crown_kfs): _kf(muz_root, fr, location=Vector(crown_fn(float(fr))))
     SA.set_fcurve_interp(muz_root, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(muz_root, "CONSTANT", frames=[f_s1 + 32, max(1, f_s2 - 1)])
-    m_core, m_out = _make_agx_fire_mat("Mat_P12_MuzzleCore", muz_root, 11.0, 16.5, 0.43, 0.84, 30.0, 0.72), _make_agx_fire_mat("Mat_P12_MuzzleOuter", muz_root, 7.2, 11.8, 0.46, 0.62, 38.0, 0.72)
-    flashes = [_make_teardrop_y("VFX_P12_MuzzleCore", 0.016, 0.013, 0.017, 0.013, 0.16, 0.4, m_core, col, muz_root),
-               _make_teardrop_y("VFX_P12_MuzzleJet", 0.025, 0.018, 0.023, 0.018, 0.14, 2.1, m_out, col, muz_root),
-               _make_teardrop_y("VFX_P12_MuzzleSideFlare", 0.010, 0.023, 0.013, 0.023, 0.18, 4.3, m_out, col, muz_root)]
+    m_core, m_out = _make_agx_fire_mat("Mat_P12_MuzzleCore", muz_root, 5.5, 8.2, 0.40, 0.88, 26.0, 0.72), _make_agx_fire_mat("Mat_P12_MuzzleOuter", muz_root, 4.2, 6.6, 0.44, 0.66, 34.0, 0.74)
+    flashes = [_make_teardrop_y("VFX_P12_MuzzleCore", 0.019, 0.018, 0.020, 0.018, 0.28, 0.4, m_core, col, muz_root),
+               _make_teardrop_y("VFX_P12_MuzzleJet", 0.030, 0.024, 0.026, 0.024, 0.34, 2.1, m_out, col, muz_root),
+               _make_teardrop_y("VFX_P12_MuzzleSideFlare", 0.012, 0.032, 0.017, 0.030, 0.36, 4.3, m_out, col, muz_root)]
+    s_curves = (((0, 1.12), (1, 1.28), (2, 1.20), (3, 0.62)), ((0, 1.10), (1, 1.26), (2, 1.24), (3, 1.20), (4, 1.12), (5, 0.58)))
     for idx, fl in enumerate(flashes):
-        for sf in shots:
-            for off, sc in ((0, 1.05), (1, 1.18), (2, 1.04), (3, 0.35)):
+        for sf, curve in zip(shots, s_curves):
+            for off, sc in curve:
                 s = sc * (1.0 + 0.03 * idx); _kf(fl, sf + off, scale=Vector((s * 0.96, s, s * 0.96)))
         SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(fl, "CONSTANT", frames=[f_s1 + 3, max(1, f_s2 - 1)])
         SA.keyframe_visibility(fl, flash_wins, total_frames=tf)
-    ld = bpy.data.lights.new("Light_P12_MuzzleFlash_Data", type="POINT"); ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.28, 0.01), 0.050, 0.0
-    m_light = bpy.data.objects.new("Light_P12_MuzzleFlash", ld); m_light.parent, m_light.location, m_light.visible_glossy = muz_root, Vector((0.0, 0.032, 0.006)), False
+    ld = bpy.data.lights.new("Light_P12_MuzzleFlash_Data", type="POINT"); ld.color, ld.shadow_soft_size, ld.energy = (1.0, 0.36, 0.015), 0.022, 0.0
+    if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.14  # Keep molten fireball glow without washing black polymer beige
+    if hasattr(ld, "specular_factor"): ld.specular_factor = 1.0
+    m_light = bpy.data.objects.new("Light_P12_MuzzleFlash", ld); m_light.parent, m_light.location, m_light.visible_glossy = muz_root, Vector((0.0, 0.040, 0.006)), True
     col.objects.link(m_light); l_keys = [(1, 0.0), (tf, 0.0)]
-    for sf in shots: l_keys.extend([(max(1, sf - 1), 0.0), (sf, 220.0), (sf + 1, 240.0), (sf + 2, 190.0), (sf + 3, 68.0), (sf + 4, 18.0), (sf + 5, 0.0)])
+    l_curves = (((-1, 0.0), (0, 18.0), (1, 20.0), (2, 16.0), (3, 8.0), (4, 3.0), (5, 0.0)), ((-1, 0.0), (0, 18.0), (1, 20.0), (2, 18.0), (3, 16.0), (4, 14.0), (5, 7.0), (6, 2.0), (7, 0.0)))
+    for sf, lcv in zip(shots, l_curves): l_keys.extend((max(1, sf + off), en) for off, en in lcv)
     for fr, en in sorted(dict(l_keys).items()): _kf(ld, fr, energy=en)
     SA.set_fcurve_interp(ld, "CONSTANT"); SA.keyframe_visibility(m_light, light_wins, total_frames=tf)
     sparks: list[bpy.types.Object] = []
     for k, (ln, x1, y1, z1, vx, vy, vz, em_str) in enumerate(_SPARK_SPECS):
         mat = bpy.data.materials.new(f"Mat_P12_Spark_{k:02d}"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, tc, sep = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(tc.outputs["UV"], sep.inputs["Vector"])
-        em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = em_str
-        nt.links.new(_mix(nt, "RGBA", sep.outputs["X"], (1.0, 0.34, 0.006, 1.0), (1.0, 0.68, 0.032, 1.0)), em.inputs["Color"])
+        em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Strength"].default_value = em_str * 0.72
+        nt.links.new(_mix(nt, "RGBA", sep.outputs["X"], (1.0, 0.20, 0.003, 1.0), (1.0, 0.56, 0.018, 1.0)), em.inputs["Color"])
         tr, mx = nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
         nt.links.new(_math(nt, "POWER", _math(nt, "MAXIMUM", sep.outputs["X"], 1e-4), 1.20, clamp=True), mx.inputs["Fac"])
         nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _shadow_bypass(nt, out, mx.outputs["Shader"])
@@ -207,10 +214,8 @@ def _make_bullet_tracker(col: Any, C: Any, tf: int) -> bpy.types.Object:
     SA.set_fcurve_interp(trk, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(trk, "CONSTANT", frames=[f_rw1, max(1, f_s2 - 1)]); return trk
 
 def _build_mach_and_bcam_lights(trk: Any, col: Any, C: Any, tf: int, rim_lights: list[Any] | None = None) -> tuple[bpy.types.Object, bpy.types.Object, list[bpy.types.Object]]:
-    """Grazing Facing^3.8 trailing MachCone strictly behind 1.38x bullet base (0.0 veil, alpha<=0.065) + Beat 1C wake."""
-    b1a_1 = int(C.BEATS["1A_GLOCK_MACRO"][1])
-    f_bc0, f_bc1 = int(C.EV.get("bullet_cam_2", 644)) - 1, int(C.BEATS["4A_SHOT2_BULLET_CAM"][1])
-    f_p1, f_hx = int(C.EV.get("single_pillow_hit", 296)), int(C.EV.get("head_exit", 358))
+    """MachCone, BulletWakeShimmer & light-linked warm brass L_P12_BulletRearBase on Bullet-Cam [(22, 76), (642, 694)]."""
+    _ = C; bcam_wins = [(22, 76), (642, 694)]
     def _cone(name: str, wins: list[tuple[int, int]], f_pow: float, max_a: float, col_rgb: tuple[float, ...], y_s: float, y_e: float, r0: float, r1: float) -> bpy.types.Object:
         mat = bpy.data.materials.new(f"Mat_{name}"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, tc, sep, lw = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeSeparateXYZ"), nt.nodes.new("ShaderNodeLayerWeight")
@@ -218,8 +223,7 @@ def _build_mach_and_bcam_lights(trk: Any, col: Any, C: Any, tf: int, rim_lights:
         nt.links.new(tc.outputs["Object"], sep.inputs["Vector"]); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
         ns = _noise(nt, mp.outputs["Vector"], 8.0, 6.0, 0.65).outputs["Fac"]; fade = nt.nodes.new("ShaderNodeValue")
         f_keys: dict[int, float] = {1: 0.0, tf: 0.0}
-        for w0, w1 in wins:
-            f_keys.update({max(1, w0 - 1): 0.0, w0 + 3: 0.90, w0 + 7: 1.0, max(w0 + 7, w1 - 4): 1.0, w1: 0.0})
+        for w0, w1 in wins: f_keys.update({max(1, w0 - 1): 0.0, w0 + 3: 0.90, w0 + 7: 1.0, max(w0 + 7, w1 - 4): 1.0, w1: 0.0})
         _kf_val(fade, sorted(f_keys.items()), nt)
         fres = _math(nt, "POWER", _math(nt, "MAXIMUM", lw.outputs["Facing"], 1e-4), f_pow, clamp=True)
         ax_n, ax_t = _mr(nt, sep.outputs["Y"], y_s - 0.012, y_s, 1.0, 0.0), _mr(nt, sep.outputs["Y"], y_e, y_s - 0.012, 0.0, 1.0)
@@ -235,11 +239,24 @@ def _build_mach_and_bcam_lights(trk: Any, col: Any, C: Any, tf: int, rim_lights:
             c = f.calc_center_median()
             if f.normal.x * c.x + f.normal.z * c.z < 0.0: f.normal_flip()
         obj = _finish_fx(name, bm, mat, col, trk, blur=True, recalc=False); tc.object = obj; SA.keyframe_visibility(obj, wins, total_frames=tf); return obj
-    return (_cone("VFX_P12_MachCone", [(22, b1a_1), (f_bc0, f_bc1)], 3.8, 0.065, (0.58, 0.88, 1.0, 1.0), -0.0235, -0.108, 0.0076, 0.030),
-            _cone("VFX_P12_BulletWakeShimmer", [(max(1, f_p1 - 12), f_hx + 10)], 3.6, 0.070, (0.78, 0.90, 1.0, 1.0), -0.0175, -0.078, 0.0058, 0.022), list(rim_lights or ()))
+    ll_b = bpy.data.collections.get("LL_P12_BulletOnly") or bpy.data.collections.new("LL_P12_BulletOnly")
+    if (bul := bpy.data.objects.get("Hero_V27_Bullet")) is not None and bul.name not in ll_b.objects: ll_b.objects.link(bul)
+    rb_ld = bpy.data.lights.new("L_P12_BulletRearBase_Data", type="AREA"); rb_ld.shape, rb_ld.size, rb_ld.energy = "SQUARE", 0.22, 0.0
+    if hasattr(rb_ld, "use_temperature"): rb_ld.use_temperature, rb_ld.color = False, (1.0, 0.62, 0.30)
+    if hasattr(rb_ld, "spread"): rb_ld.spread = math.radians(80.0)
+    if hasattr(rb_ld, "diffuse_factor"): rb_ld.diffuse_factor = 0.20
+    rb_lo = bpy.data.objects.new("L_P12_BulletRearBase", rb_ld); rb_lo.parent, rb_lo.location = trk, Vector((-0.065, -0.155, -0.055))
+    rb_lo.rotation_euler = (Vector((0.0, -0.008, 0.0)) - rb_lo.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
+    rb_lo.visible_camera, rb_lo.visible_diffuse, rb_lo.visible_glossy = False, True, True
+    if hasattr(rb_lo, "visible_volume_scatter"): rb_lo.visible_volume_scatter = False
+    if hasattr(rb_lo, "light_linking"): rb_lo.light_linking.receiver_collection = ll_b
+    col.objects.link(rb_lo)
+    for fr, en in ((1, 0.0), (21, 0.0), (22, 0.16), (76, 0.16), (77, 0.0), (641, 0.0), (642, 0.16), (694, 0.16), (695, 0.0), (tf, 0.0)): _kf(rb_ld, fr, energy=en)
+    SA.set_fcurve_interp(rb_ld, "CONSTANT"); SA.keyframe_visibility(rb_lo, bcam_wins, total_frames=tf)
+    return (_cone("VFX_P12_MachCone", bcam_wins, 3.8, 0.065, (0.58, 0.88, 1.0, 1.0), -0.0235, -0.108, 0.0076, 0.030),
+            _cone("VFX_P12_BulletWakeShimmer", bcam_wins, 3.6, 0.070, (0.78, 0.90, 1.0, 1.0), -0.0175, -0.078, 0.0058, 0.022), list(rim_lights or ()) + [rb_lo])
 
 def _torus_fresnel_mat(name: str, ref_obj: Any, c0: tuple[float, ...], c1: tuple[float, ...], strength: float, max_a: float, fade_keys: list[tuple[int, float]], f_pow: float = 2.6, inner_w: float = 0.22) -> bpy.types.Material:
-    """Continuous 360-deg Fresnel torus ring: LayerWeight(Facing)^f_pow + optional core + shadow bypass (ZERO crop!)."""
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
     out, tc, lw = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeTexCoord"), nt.nodes.new("ShaderNodeLayerWeight")
     tc.object, lw.inputs["Blend"].default_value = ref_obj, 0.50; fade = nt.nodes.new("ShaderNodeValue"); _kf_val(fade, fade_keys, nt)
@@ -249,25 +266,20 @@ def _torus_fresnel_mat(name: str, ref_obj: Any, c0: tuple[float, ...], c1: tuple
     alf = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "ADD", rim, inner, clamp=True), ns, clamp=True), _math(nt, "MULTIPLY", fade.outputs[0], max_a, clamp=True), clamp=True)
     em, tr, mx = nt.nodes.new("ShaderNodeEmission"), nt.nodes.new("ShaderNodeBsdfTransparent"), nt.nodes.new("ShaderNodeMixShader")
     nt.links.new(_mix(nt, "RGBA", rim, c0, c1), em.inputs["Color"]); em.inputs["Strength"].default_value = float(strength)
-    nt.links.new(alf, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    _shadow_bypass(nt, out, mx.outputs["Shader"]); return mat
+    nt.links.new(alf, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _shadow_bypass(nt, out, mx.outputs["Shader"]); return mat
 
 def _make_torus_xz(name: str, r_maj: float, r_min: float, mat: Any, col: Any, parent: Any) -> bpy.types.Object:
-    """Complete smooth 3D circular torus strictly in X-Z plane (coaxial on +Y bullet bore, ZERO top/bottom slice!)."""
     bm, nu, nv = bmesh.new(), 64, 24
     rings = [[bm.verts.new(((r_maj + r_min * math.cos(2.0 * math.pi * j / nv)) * math.cos(2.0 * math.pi * i / nu), r_min * math.sin(2.0 * math.pi * j / nv),
                             (r_maj + r_min * math.cos(2.0 * math.pi * j / nv)) * math.sin(2.0 * math.pi * i / nu))) for j in range(nv)] for i in range(nu)]
     for i in range(nu):
-        i1 = (i + 1) % nu
-        for j in range(nv): bm.faces.new((rings[i][j], rings[i1][j], rings[i1][(j + 1) % nv], rings[i][(j + 1) % nv])).smooth = True
+        for j in range(nv): bm.faces.new((rings[i][j], rings[(i + 1) % nu][j], rings[(i + 1) % nu][(j + 1) % nv], rings[i][(j + 1) % nv])).smooth = True
     return _finish_fx(name, bm, mat, col, parent, recalc=True)
 
 def _make_helical_ribbon_y(name: str, length: float, width: float, rad: float, ang0: float, twist: float, mat: Any, col: Any, parent: Any) -> bpy.types.Object:
-    """Graceful curved cyan helical time-ribbon orbiting the horizontal Y bullet axis (replaces stiff white rods)."""
     bm, n_s = bmesh.new(), 28; uv_l = bm.loops.layers.uv.verify(); rows = []
     for i in range(n_s + 1):
-        u = i / float(n_s); ang, rr, hw = ang0 + twist * u, rad * (1.0 + 0.25 * u), 0.5 * width * (1.0 - 0.85 * (u ** 1.15))
-        cx, cz = rr * math.cos(ang), rr * math.sin(ang)
+        u = i / float(n_s); ang, rr, hw = ang0 + twist * u, rad * (1.0 + 0.25 * u), 0.5 * width * (1.0 - 0.85 * (u ** 1.15)); cx, cz = rr * math.cos(ang), rr * math.sin(ang)
         rows.append((bm.verts.new((cx - hw * math.sin(ang), u * length, cz + hw * math.cos(ang))), bm.verts.new((cx + hw * math.sin(ang), u * length, cz - hw * math.cos(ang))), u))
     for i in range(n_s):
         a0, a1, u0 = rows[i]; b0, b1, u1 = rows[i + 1]; f = bm.faces.new((a0, b0, b1, a1)); f.smooth = True
@@ -275,64 +287,56 @@ def _make_helical_ribbon_y(name: str, length: float, width: float, rad: float, a
     return _finish_fx(name, bm, mat, col, parent, recalc=False)
 
 def _build_head_shock_and_rewind(col: Any, trk: Any, C: Any, tf: int) -> dict[str, Any]:
-    """PG-13 Fresnel forehead shock ring (f342..358) & subtle feathered Fresnel cyan rewind rings (f382..460, alpha<=0.13)."""
-    f_he, f_hx = int(C.EV.get("head_entry", 342)), int(C.EV.get("head_exit", 358))
-    f_rw0, f_rw1 = int(C.EV.get("rewind_start", 382)), int(C.EV.get("rewind_end", 460))
+    """Subtle forehead shock ring (f342..358, alpha x0.55) & legible x1.45 rewind shimmer rings/ribbons (f382..460)."""
+    f_he, f_hx, f_rw0, f_rw1 = int(C.EV.get("head_entry", 342)), int(C.EV.get("head_exit", 358)), int(C.EV.get("rewind_start", 382)), int(C.EV.get("rewind_end", 460))
     b2_a, b2_b = int(C.BEATS["2_REWIND_TRACK"][0]), int(C.BEATS["2_REWIND_TRACK"][1])
     hp_root, hp_end = _make_empty("VFX_P12_HeadPassRoot", tuple(float(v) for v in C.HERO_FACE_IMPACT_WORLD), col), f_hx + 6
-    m_hp = _torus_fresnel_mat("Mat_P12_HeadPassShock", hp_root, (1.0, 0.62, 0.22, 1.0), (1.0, 0.92, 0.72, 1.0), 3.4, 0.24,
-                              [(f_he - 1, 0.0), (f_he, 0.90), (int(0.5 * (f_he + f_hx)), 1.0), (f_hx, 0.72), (hp_end, 0.0)], f_pow=2.6)
+    m_hp = _torus_fresnel_mat("Mat_P12_HeadPassShock", hp_root, (1.0, 0.62, 0.22, 1.0), (1.0, 0.92, 0.72, 1.0), 2.8, 0.132, [(f_he - 1, 0.0), (f_he, 0.90), (int(0.5 * (f_he + f_hx)), 1.0), (f_hx, 0.72), (hp_end, 0.0)], f_pow=2.6)
     hp_rings: list[bpy.types.Object] = []
     for idx, (rm, rt, s0, s1) in enumerate(((0.022, 0.0022, 0.45, 1.50), (0.030, 0.0020, 0.36, 1.65))):
         rg = _make_torus_xz(f"VFX_P12_HeadPassRing_{idx}", rm, rt, m_hp, col, hp_root)
         for fr, sc in ((f_he, s0), (int(0.5 * (f_he + f_hx)), 1.02), (f_hx, s1 * 0.88), (hp_end, s1)): _kf(rg, fr, scale=Vector((sc, sc, sc)))
         SA.set_fcurve_interp(rg, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(rg, [(f_he, hp_end)], total_frames=tf); hp_rings.append(rg)
     rw_win, span_f = [(f_rw0, f_rw1)], max(1, f_rw1 - f_rw0)
-    m_rw = _torus_fresnel_mat("Mat_P12_RewindCyan", trk, (0.02, 0.72, 1.00, 1.0), (0.48, 0.98, 1.00, 1.0), 8.5, 0.72,
-                              [(f_rw0 - 2, 0.0), (f_rw0, 0.95), (int(0.5 * (f_rw0 + f_rw1)), 1.0), (f_rw1 - 4, 0.95), (f_rw1, 0.88), (f_rw1 + 1, 0.0)], f_pow=1.35, inner_w=0.36)
+    m_rw = _torus_fresnel_mat("Mat_P12_RewindShimmer", trk, (0.90, 0.94, 1.00, 1.0), (1.00, 0.96, 0.88, 1.0), 2.4, 0.19, [(f_rw0 - 2, 0.0), (f_rw0, 0.95), (int(0.5 * (f_rw0 + f_rw1)), 1.00), (f_rw1 - 4, 0.95), (f_rw1, 0.88), (f_rw1 + 1, 0.0)], f_pow=2.4, inner_w=0.0)
     rw_rings: list[bpy.types.Object] = []
     for k in range(5):
-        rg = _make_torus_xz(f"VFX_P12_RewindRing_{k}", 0.058 + 0.015 * k, 0.0052 + 0.00045 * k, m_rw, col, trk)
-        wraps, prev_p = [], -1.0
+        rg = _make_torus_xz(f"VFX_P12_RewindShimmer_{k}", 0.064 + 0.022 * k, 0.72 * (0.0092 + 0.00090 * k), m_rw, col, trk); wraps, prev_p = [], -1.0
         for fr in range(f_rw0, f_rw1 + 1):
-            u, by = (fr - f_rw0) / float(span_f), float(C.bullet_pos_at(float(fr))[1])
-            p = (u * 3.2 + k / 5.0) % 1.0
+            u, by = (fr - f_rw0) / float(span_f), float(C.bullet_pos_at(float(fr))[1]); p = (u * 3.2 + k / 5.0) % 1.0
             if prev_p > 0.7 and p < 0.3: wraps.append(fr - 1)
-            prev_p, env = p, (0.76 + 0.36 * math.sin(math.pi * p)) * (1.0 + 0.28 * math.sin(math.pi * u))
-            ef = 1.0 - 0.12 * SA.smoothstep(f_rw1 - 6, f_rw1, fr)  # Stay active through f460 in front of muzzle!
-            y_loc = max(SA.lerp(0.28, -0.22, p), (float(C.Y_MUZZLE) + 0.016 + 0.016 * k) - by)  # Coaxial along bullet/pillow axis!
-            _kf(rg, fr, location=Vector((0.0, y_loc, 0.0)), scale=Vector((env * ef, ef, env * ef)))
+            prev_p, env, ef = p, (0.78 + 0.36 * math.sin(math.pi * p)) * (1.0 + 0.28 * math.sin(math.pi * u)), 1.0 - 0.12 * SA.smoothstep(f_rw1 - 6, f_rw1, fr)
+            _kf(rg, fr, location=Vector((0.0, max(SA.lerp(0.28, -0.22, p), (float(C.Y_MUZZLE) + 0.016 + 0.016 * k) - by), 0.0)), scale=Vector((env * ef, ef, env * ef)))
         SA.set_fcurve_interp(rg, "LINEAR")
         if wraps: SA.set_fcurve_interp(rg, "CONSTANT", frames=wraps)
         SA.keyframe_visibility(rg, rw_win, total_frames=tf); rw_rings.append(rg)
-    m_rb = bpy.data.materials.new("Mat_P12_RewindRibbonCyan"); m_rb.use_nodes = True; ntr = m_rb.node_tree; ntr.nodes.clear()
+    m_rb = bpy.data.materials.new("Mat_P12_RewindRibbonShimmer"); m_rb.use_nodes = True; ntr = m_rb.node_tree; ntr.nodes.clear()
     outr, tcr, sepr = ntr.nodes.new("ShaderNodeOutputMaterial"), ntr.nodes.new("ShaderNodeTexCoord"), ntr.nodes.new("ShaderNodeSeparateXYZ"); ntr.links.new(tcr.outputs["UV"], sepr.inputs["Vector"])
-    u_a = _math(ntr, "MULTIPLY", _mr(ntr, sepr.outputs["X"], 0.0, 0.16, 0.0, 1.0), _mr(ntr, sepr.outputs["X"], 0.42, 1.0, 1.0, 0.0), clamp=True)
+    u_a = _math(ntr, "MULTIPLY", _mr(ntr, sepr.outputs["X"], 0.0, 0.14, 0.0, 1.0), _mr(ntr, sepr.outputs["X"], 0.44, 1.0, 1.0, 0.0), clamp=True)
     v_a = _math(ntr, "SUBTRACT", 1.0, _math(ntr, "MULTIPLY", _math(ntr, "ABSOLUTE", _math(ntr, "SUBTRACT", sepr.outputs["Y"], 0.5)), 2.0), clamp=True)
     emr, trr, mxr = ntr.nodes.new("ShaderNodeEmission"), ntr.nodes.new("ShaderNodeBsdfTransparent"), ntr.nodes.new("ShaderNodeMixShader"); emr.inputs["Strength"].default_value = 5.5
-    ntr.links.new(_mix(ntr, "RGBA", sepr.outputs["X"], (0.36, 0.96, 1.0, 1.0), (0.04, 0.64, 1.0, 1.0)), emr.inputs["Color"])
-    ntr.links.new(_math(ntr, "MULTIPLY", _math(ntr, "MULTIPLY", u_a, v_a, clamp=True), 0.36, clamp=True), mxr.inputs["Fac"])
+    ntr.links.new(_mix(ntr, "RGBA", sepr.outputs["X"], (1.00, 0.96, 0.90, 1.0), (0.86, 0.92, 1.00, 1.0)), emr.inputs["Color"])
+    ntr.links.new(_math(ntr, "MULTIPLY", _math(ntr, "MULTIPLY", u_a, v_a, clamp=True), 0.42, clamp=True), mxr.inputs["Fac"])
     ntr.links.new(trr.outputs["BSDF"], mxr.inputs[1]); ntr.links.new(emr.outputs["Emission"], mxr.inputs[2]); _shadow_bypass(ntr, outr, mxr.outputs["Shader"])
     rw_streaks: list[bpy.types.Object] = []
     for k in range(4):
-        rb = _make_helical_ribbon_y(f"VFX_P12_RewindRibbon_{k:02d}", 0.160 + 0.022 * (k % 2), 0.0072, 0.028 + 0.009 * k, 0.5 * math.pi * k + 0.25, 1.45 if k % 2 == 0 else -1.35, m_rb, col, trk)
+        rb = _make_helical_ribbon_y(f"VFX_P12_RewindRibbon_{k:02d}", 0.230 + 0.026 * (k % 2), 0.0145, 0.032 + 0.011 * k, 0.5 * math.pi * k + 0.25, 1.45 if k % 2 == 0 else -1.35, m_rb, col, trk)
         rb.location = Vector((0.0, 0.018, 0.0)); tw = (-2.2 if k % 2 == 0 else 2.0) * math.pi
         for fr, s in ((f_rw0, 1.0), (f_rw1 - 6, 1.0), (f_rw1, 0.86)): _kf(rb, fr, rotation_euler=Euler((0.0, tw * (fr - f_rw0) / float(span_f), 0.0), "XYZ"), scale=Vector((s, s, s)))
         SA.set_fcurve_interp(rb, "LINEAR"); SA.keyframe_visibility(rb, rw_win, total_frames=tf); rw_streaks.append(rb)
-    rw_ld = bpy.data.lights.new("Light_P12_RewindCyanFill_Data", type="POINT"); rw_ld.color, rw_ld.shadow_soft_size, rw_ld.energy = (0.24, 0.82, 1.0), 0.14, 0.0
+    rw_ld = bpy.data.lights.new("Light_P12_RewindShimmerFill_Data", type="POINT"); rw_ld.color, rw_ld.shadow_soft_size, rw_ld.energy = (0.88, 0.94, 1.0), 0.14, 0.0
     if hasattr(rw_ld, "diffuse_factor"): rw_ld.diffuse_factor = 0.0
-    rw_light = bpy.data.objects.new("Light_P12_RewindCyanFill", rw_ld); rw_light.parent, rw_light.location, rw_light.visible_diffuse, rw_light.visible_glossy = trk, Vector((0.30, -0.06, 0.08)), False, True
+    rw_light = bpy.data.objects.new("Light_P12_RewindShimmerFill", rw_ld); rw_light.parent, rw_light.location, rw_light.visible_diffuse, rw_light.visible_glossy = trk, Vector((0.30, -0.06, 0.08)), False, True
     col.objects.link(rw_light)
     for fr, en in ((1, 0.0), (max(1, b2_a - 1), 0.0), (b2_a, 1.2), (f_rw0, 1.8), (f_rw1 - 4, 2.0), (f_rw1, 1.6), (b2_b, 0.0), (tf, 0.0)): _kf(rw_ld, fr, energy=en)
     SA.set_fcurve_interp(rw_ld, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(rw_light, [(b2_a, b2_b)], total_frames=tf)
     return {"head_pass_root": hp_root, "head_pass_rings": hp_rings, "rewind_root": trk, "rewind_rings": rw_rings, "rewind_streaks": rw_streaks, "rewind_light": rw_light}
 
 def build_gun_vfx(scene: Any, col: Any, C: Any, gun_info: dict[str, Any]) -> dict[str, Any]:
-    """Build QA3 AgX amber-gold fireball/sparks, delicate curling smoke, Mach cone, forehead shock & circular cyan rewind."""
+    """Build R3 molten amber fireball, balanced flash light, BulletRearBase light, smoke, Mach cone & shock/rewind rings."""
     _ = scene; fps, tf = int(getattr(C, "FPS", 60)), int(getattr(C, "TOTAL_FRAMES", 1440))
     muz_fb = tuple(float(v) for v in gun_info.get("muzzle_loc", (0.0, float(C.Y_MUZZLE), float(C.Z_LINE))))
-    crown_fn = gun_info.get("crown_pos_fn") or (lambda _f: muz_fb)
-    port_pos = tuple(float(v) for v in gun_info.get("eject_port_world", (0.011, float(C.Y_MUZZLE) - 0.088, float(C.Z_LINE) + 0.008)))
+    crown_fn, port_pos = gun_info.get("crown_pos_fn") or (lambda _f: muz_fb), tuple(float(v) for v in gun_info.get("eject_port_world", (0.011, float(C.Y_MUZZLE) - 0.088, float(C.Z_LINE) + 0.008)))
     f_s1, f_s2 = int(C.EV.get("shot1_fire", 2)), int(C.EV.get("shot2_fire", 626))
     s1_end, s2_end = int(C.BEATS["1A_GLOCK_MACRO"][1]), min(int(C.EV.get("bullet_cam_2", f_s2 + 18)) + 1, int(C.BEATS["4A_SHOT2_BULLET_CAM"][1]))
     mf = _build_muzzle_fire_and_sparks(col, crown_fn, (f_s1, f_s2), fps, tf)

@@ -1,4 +1,4 @@
-"""build_pillows_scene.py — Master Blender 5.3.0 Assembler for S3-12 Pillow Ballistics V2 (<= 220 lines)."""
+"""build_pillows_scene.py — Master Blender 5.3.0 Assembler for S3-12 Pillow Ballistics V5 (<= 240 lines)."""
 from __future__ import annotations
 
 import argparse, inspect, math, os, sys, time
@@ -13,7 +13,6 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 
 import studio_animation as SA  # noqa: E402
 import studio_bullet_cinema as SBC  # noqa: E402
-import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -43,30 +42,23 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
     return fn(*args)
 
 def _build_p12_camera(scene: Any, col: Any, C: Any) -> Any:
-    """Bake 6-blade `Camera_P12` via SBC.bake_camera_with_roll (dense Shot-1/2 whip-chase, Rewind bank, shakes & CONSTANT cuts)."""
+    """Bake 6-blade `Camera_P12` (`sensor_fit='VERTICAL'`) via SBC.bake_camera_with_roll (diopter racks, handheld & cuts)."""
     cam_data = bpy.data.cameras.new("Camera_P12")
-    cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
+    cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "VERTICAL", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
     cam_obj = bpy.data.objects.new("Camera_P12", cam_data); col.objects.link(cam_obj); scene.camera = cam_obj
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.28
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.45
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
     b1a, b1c, b2, b3, b4a, b4b, b5 = (b[k] for k in ("1A_GLOCK_MACRO", "1C_PILLOW_EXIT_HEAD", "2_REWIND_TRACK", "3_SEVEN_PILLOW_STACK", "4A_SHOT2_BULLET_CAM", "4B_XRAY_SNOWBALL", "5_BULGE_MACRO"))
-    for fr, sh in (
-        (1, 0.28), (12, 0.28), (13, 0.16), (b1a[1], 0.16), (b1a[1] + 1, 0.34), (b1c[0] - 1, 0.34), (b1c[0], 0.16), (b1c[1], 0.16),
-        (b2[0], 0.10), (b2[1], 0.10), (b3[0], 0.34), (b3[1], 0.34), (b4a[0], 0.16), (b4a[1], 0.16), (b4b[0], 0.02), (b4b[1], 0.02), (b5[0], 0.34), (tf, 0.34),
-    ):
-        scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
-    SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
-
     cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES)
     p1, sl = int(ev.get("pillow1_hit", ev["single_pillow_hit"])), int(ev.get("stack_lock", 594))
     he, hx = int(ev["head_entry"]), int(ev.get("head_exit", int(ev["head_entry"]) + 16))
     bs, cc = int(ev["bullet_stop"]), int(ev["clock_cut"])
     bp, ec = int(ev["blanket_pull"]), int(ev.get("eyes_close", int(ev["blanket_pull"]) + 60))
     dense_w = [
-        (1, 82), (p1 - 4, p1 + 14), (he - 6, min(b1c[1], hx + 12)), b2, (sl - 4, min(b3[1], sl + 14)),
-        b4a, b4b, (bs - 14, bs + 14), (cc - 2, cc + 14), (bp - 6, min(tf, ec + 12)),
+        (1, 82), (110, 150), (p1 - 4, p1 + 14), (he - 6, min(b1c[1], hx + 12)), b2, (sl - 4, min(b3[1], sl + 14)),
+        b4a, b4b, (bs - 14, bs + 24), (cc - 2, cc + 14), (bp - 6, min(tf, ec + 12)),
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     if cuts_tuple: SA.set_fcurve_interp((cam_obj, cam_data), interp="CONSTANT", frames=cuts_tuple)
@@ -133,50 +125,58 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     elif hasattr(scene, "cycles"):
         scene.cycles.samples = max(1, int(samples))
         if hasattr(scene.cycles, "use_light_tree"): scene.cycles.use_light_tree = True
-        bnc = (14, 4, 2, 2, 6, 0) if animatic else (24, 10, 4, 4, 12, 0)
+        bnc = (14, 4, 2, 2, 6, 0) if animatic else (28, 10, 4, 5, 8, 0)
         scene.cycles.transparent_max_bounces, scene.cycles.max_bounces, scene.cycles.diffuse_bounces, scene.cycles.glossy_bounces, scene.cycles.transmission_bounces, scene.cycles.volume_bounces = bnc
     if hasattr(scene.render, "compositor_device"): scene.render.compositor_device = "CPU"
     return eng
 
 def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-12 Blender 5.3 AgX Bedroom Pillow Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    """Assemble S3-12 Blender 5.3 V5 AgX Bedroom Pillow Ballistics scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
     import p12_contract as C
-    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v4_upgrade
+    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v5_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
-    scene = studio_compositor.configure_16bit_agx_render(samples=samples, scale_pct=scale_pct, fps=fps, total_frames=tf, shutter=0.34, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.0)
+    scene = studio_compositor.configure_16bit_agx_render(samples=samples, scale_pct=scale_pct, fps=fps, total_frames=tf, shutter=0.45, use_16bit_png=(not use_8bit), look="AgX - Medium High Contrast", exposure=0.0)
     scene.frame_start, scene.frame_end, scene.render.fps, scene.render.resolution_x, scene.render.resolution_y = 1, tf, fps, int(C.RES_X), int(C.RES_Y)
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter, scene.render.use_persistent_data = True, 0.34, False
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.45
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1": scene.render.image_settings.compression = 0
 
     col = scene.collection; ctx: dict[str, Any] = {"scene": scene, "col": col, "C": C, "env_root": None, "eye_ll_col": None}
-    env_info = _invoke(p12_bedroom_env, ("build_bedroom_env",), ctx)
+    # Suppress duplicate legacy setup_agx_compositor inside p12_bedroom_env so V5 builds ONE authoritative compositor graph
+    _orig_comp = studio_compositor.setup_agx_compositor
+    studio_compositor.setup_agx_compositor = lambda *a, **kw: None
+    try: env_info = _invoke(p12_bedroom_env, ("build_bedroom_env",), ctx)
+    finally: studio_compositor.setup_agx_compositor = _orig_comp
     ctx["env_root"] = (env_info.get("env_root") or env_info.get("local_root")) if isinstance(env_info, dict) else None
     ctx["eye_ll_col"] = (env_info.get("eye_ll_col") if isinstance(env_info, dict) else None) or bpy.data.collections.get("LL_P12_EyesOnly")
-    studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.55, glare_size=0.46, glare_strength=0.18, dispersion=0.0, vignette_factor=0.10)
     ctx["props"] = _invoke(p12_bedroom_props, ("build_bedroom_props",), ctx)
     ctx["gun"] = _invoke(p12_gun_m1911, ("build_glock_and_bullet", "build_gun_and_bullet", "build_m1911_and_bullet"), ctx)
     ctx["gun_vfx"] = _invoke(p12_gun_vfx, ("build_gun_vfx",), ctx)
     ctx["pillows"] = _invoke(p12_pillows_stack, ("build_pillows_and_feathers",), ctx)
     ctx["xray"] = _invoke(p12_xray_snowball, ("build_xray_snowball", "build_p12_xray_snowball", "build_xray_lens"), ctx)
-    _pre_hv = [(o, o.hide_viewport) for o in bpy.data.objects if not o.hide_viewport]
-    for _o, _ in _pre_hv: _o.hide_viewport = True
+    _pre_hv = [(o.name, o.hide_viewport) for o in bpy.data.objects if not o.hide_viewport]
+    for _nm, _ in _pre_hv:
+        if (_o := bpy.data.objects.get(_nm)) is not None: _o.hide_viewport = True
     try: ctx["hero"] = _invoke(p12_hero_acting, ("build_hero_character", "build_hero_acting"), ctx)
     finally:
-        for _o, _hv in _pre_hv: _o.hide_viewport = _hv
+        for _nm, _hv in _pre_hv:
+            if (_o := bpy.data.objects.get(_nm)) is not None: _o.hide_viewport = _hv
     cam_obj = _build_p12_camera(scene, col, C)
-    if animatic: _apply_animatic_clay()
+    if animatic:
+        _apply_animatic_clay()
+        studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Medium High Contrast", halation=False, grain_fac=0.0, vignette_factor=0.10, dispersion=0.0)
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_info: dict[str, Any] = {}
+    v5_info: dict[str, Any] = {}
     if not animatic:
-        v4_info = p12_v4_upgrade.apply_p12_v4_upgrade(scene, col, C, ctx, samples=samples)
+        v5_info = p12_v5_upgrade.apply_p12_v5_upgrade(scene, col, C, ctx, samples=samples)
+        if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-12 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v4_info.get("cinema", {}), "v4": v4_info}
+    print(f"[Build DONE] S3-12 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v5_info.get("env_lighting_v5", {}), "v4": v5_info.get("v4_base", {}), "v5": v5_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]

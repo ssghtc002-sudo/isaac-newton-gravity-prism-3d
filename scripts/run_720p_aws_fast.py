@@ -16,7 +16,7 @@ ROLE = "arn:aws:iam::444127970371:role/service-role/AmazonSageMaker-ExecutionRol
 IMAGE = "444127970371.dkr.ecr.ap-southeast-2.amazonaws.com/studio-blender53-gpu:latest"
 STATIC_ASSETS_URI = f"s3://{BUCKET}/bundles/static_assets_v1.tar.gz"
 CDN_BASE = "https://d3o5oj0m014z9c.cloudfront.net"
-FAST_POOL = [x.strip() for x in os.environ.get("FAST_POOL_CSV", "").split(",") if x.strip()] or ["ml.g6.12xlarge", "ml.g6.8xlarge", "ml.g6.4xlarge", "ml.g6.16xlarge", "ml.g5.4xlarge", "ml.g5.8xlarge", "ml.g5.12xlarge", "ml.g5.16xlarge", "ml.g5.2xlarge"]
+FAST_POOL = [x.strip() for x in os.environ.get("FAST_POOL_CSV", "").split(",") if x.strip()] or ["ml.g6.16xlarge", "ml.g6.8xlarge", "ml.g6.4xlarge", "ml.g6.2xlarge", "ml.g6.12xlarge", "ml.g5.4xlarge", "ml.g5.8xlarge", "ml.g5.16xlarge", "ml.g5.2xlarge"]
 LEGACY_ASSETS = {
     "shooter_mpfb.blend", "v24_vault_assets.blend", "v25_noir_assets.blend",
     "studio_flood_light.glb", "high_speed_camera.glb", "optical_bench_tripod.glb", "v27_props.blend",
@@ -44,10 +44,10 @@ def main():
     if repo.exists(): run("rm -rf /tmp/studio_r720_fast/repo")
     run("tar -xzf /opt/ml/input/data/code/code_bundle.tar.gz -C /tmp/studio_r720_fast")
     gpus = subprocess.check_output("nvidia-smi --query-gpu=index,name --format=csv,noheader", shell=True, text=True).strip().splitlines()
-    n_gpus = max(1, len(gpus)); n_workers = n_gpus * 2
+    n_gpus = max(1, len(gpus)); n_workers = n_gpus  # 1 worker/GPU prevents 24GB L4 VRAM OOM on V5 hair/volume
     src_frames = [min(total_src, max(1, int(round(1 + i * ((total_src - 1.0) / max(1, total_out - 1)))))) for i in range(total_out)]
     fs = sorted(set(src_frames))[sid::n_shards]
-    print(f"[SHARD {sid}/{n_shards}] {slug} {len(fs)}f @ {samples}spp on {n_gpus} GPU(s) ({n_workers} OPTIX)", flush=True)
+    print(f"[SHARD {sid}/{n_shards}] {slug} {len(fs)}f @ {samples}spp native720 on {n_gpus} GPU(s) ({n_workers} OPTIX)", flush=True)
     fdir = work / "frames"; fdir.mkdir(parents=True, exist_ok=True)
     wpy = work / "w720.py"
     wpy.write_text("""import importlib, sys
@@ -57,16 +57,13 @@ a = sys.argv[sys.argv.index("--") + 1:]
 repo, slug, bmod, fcsv, out, samples, scale = Path(a[0]), a[1], a[2], a[3], Path(a[4]), int(a[5]), int(a[6])
 sys.path.insert(0, str(repo / "src")); sys.path.insert(0, str(repo / "episodes" / slug / "src"))
 sc = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=scale, use_8bit=True)["scene"]
-sc.render.engine, sc.cycles.device = "CYCLES", "GPU"
-sc.cycles.samples, sc.cycles.use_adaptive_sampling = samples, True
-sc.cycles.adaptive_threshold = min(float(sc.cycles.adaptive_threshold), 0.012 if samples >= 32 else (0.016 if samples >= 18 else 0.03))
-sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = max(8, int(sc.cycles.max_bounces)), max(4, int(sc.cycles.diffuse_bounces)), max(4, int(sc.cycles.glossy_bounces))
-sc.cycles.transmission_bounces, sc.cycles.transparent_max_bounces = max(8, int(sc.cycles.transmission_bounces)), max(18, int(sc.cycles.transparent_max_bounces))
-sc.cycles.use_denoising, sc.cycles.denoiser = True, "OPENIMAGEDENOISE"
-if hasattr(sc.cycles, "denoising_input_passes"): sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
-if hasattr(sc.cycles, "denoising_prefilter"): sc.cycles.denoising_prefilter = "ACCURATE"
-if hasattr(sc.cycles, "denoising_use_gpu"): sc.cycles.denoising_use_gpu = True
+import studio_v4_cinema as V4CIN
+V4CIN.apply_cycles53_optix_lock(sc, spp=samples, native_720=True)
 sc.render.image_settings.compression = 1
+if (cg := getattr(sc, "compositing_node_group", None)) is not None:
+    bpx = float(max(24, round(0.24 * sc.render.resolution_x * sc.render.resolution_percentage / 100.0)))
+    for nd in cg.nodes:
+        if nd.type == "BLUR" and "Size" in nd.inputs: nd.inputs["Size"].default_value = (bpx, bpx)
 pr = bpy.context.preferences.addons["cycles"].preferences
 for bt in ("OPTIX", "CUDA"):
     try:
@@ -147,9 +144,13 @@ def pack_slim_code(slug: str, tag: str, active_txt: str, s3) -> tuple[str, str]:
         ep = REPO / "episodes" / slug
         for sub in ("src", "audio/output", "assets"):
             if (ep / sub).exists(): tf.add(ep / sub, arcname=f"repo/episodes/{slug}/{sub}", filter=filt)
+        bundled_studio = sorted(m.name for m in tf.getmembers() if m.name.startswith("repo/src/studio_") and m.name.endswith(".py"))
+    expected_studio = sorted(f"repo/src/{p.name}" for p in (REPO / "src").glob("studio_*.py"))
+    if bundled_studio != expected_studio:
+        raise RuntimeError(f"Tarball missing studio_*.py modules: {set(expected_studio) - set(bundled_studio)}")
     ckey = f"bundles/code_{slug}_{tag}/code_bundle.tar.gz"
     s3.upload_file(str(tgz), BUCKET, ckey)
-    print(f"[SLIM PACK] {tgz.stat().st_size/1e6:.2f} MB in {time.time()-t0:.1f}s (skipped {len(skip_legacy)} legacy)", flush=True)
+    print(f"[SLIM PACK] {tgz.stat().st_size/1e6:.2f} MB in {time.time()-t0:.1f}s ({len(bundled_studio)} studio_*.py, skipped {len(skip_legacy)} legacy)", flush=True)
     train_tgz, tmp_py = Path(f"/tmp/train_fast_{os.getpid()}.tar.gz"), Path(f"/tmp/train_fast_{os.getpid()}.py")
     tmp_py.write_text(SHARD_TRAIN_PY, encoding="utf-8")
     with tarfile.open(train_tgz, "w:gz") as tf: tf.add(tmp_py, arcname="train.py")
@@ -171,7 +172,7 @@ def launch_shard(sm, sid: int, n_shards: int, itype: str, attempt: int, cfg: dic
         HyperParameters={
             "sagemaker_program": "train.py", "sagemaker_submit_directory": cfg["train_uri"],
             "slug": cfg["slug"], "builder": cfg["builder"], "tag": cfg["tag"], "shard_id": str(sid), "num_shards": str(n_shards),
-            "samples": str(cfg["samples"]), "scale": "67", "total_src": str(cfg["total_src"]), "total_out": str(cfg["total_out"]),
+            "samples": str(cfg["samples"]), "scale": "100", "total_src": str(cfg["total_src"]), "total_out": str(cfg["total_out"]),
             "bucket": BUCKET, "region": cfg["region"],
         },
     )
@@ -193,7 +194,6 @@ def run_sharded_jobs(sm, n_shards: int, cfg: dict) -> None:
                 print(f"[WARN] shard {sid} {it} rejected: {e.response['Error']['Code']}", flush=True)
         return None, None
 
-    # Auto-adopt in-flight shards for the same slug+tag+num_shards (prevents wasting already-training GPUs)
     for j in sm.list_training_jobs(MaxResults=min(100, max(20, n_shards * 4)), SortBy="CreationTime", SortOrder="Descending")["TrainingJobSummaries"]:
         if j["TrainingJobStatus"] not in ("InProgress", "Stopping"): continue
         d = sm.describe_training_job(TrainingJobName=j["TrainingJobName"])
@@ -296,10 +296,10 @@ def stitch_and_deploy(s3, slug: str, tag: str, total_src: int, total_out: int, f
     ep = REPO / "episodes" / slug
     audio, ass = ep / "audio" / "output" / audio_name, ep / "subtitles" / subs_name
     if not audio.exists(): raise FileNotFoundError(f"Missing audio: {audio}")
-    vf = "scale=720:1280:flags=lanczos,unsharp=5:5:0.35:5:5:0.0" + (f",ass={ass}:fontsdir={ep / 'subtitles' / 'fonts'}" if ass.exists() else "")
+    vf_args = ["-vf", f"ass={ass}:fontsdir={ep / 'subtitles' / 'fonts'}"] if ass.exists() else []
     out_mp4 = work / f"{slug}_{tag}_720p_{fps_out}fps.mp4"
-    subprocess.run(["ffmpeg", "-y", "-framerate", str(fps_out), "-i", str(seq_dir / "f_%05d.png"), "-i", str(audio),
-                    "-vf", vf, "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p",
+    subprocess.run(["ffmpeg", "-y", "-framerate", str(fps_out), "-i", str(seq_dir / "f_%05d.png"), "-i", str(audio), *vf_args,
+                    "-c:v", "libx264", "-preset", "fast", "-crf", "17", "-pix_fmt", "yuv420p",
                     "-c:a", "aac", "-b:a", "320k", "-ar", "48000", "-movflags", "+faststart", "-shortest", str(out_mp4)], check=True)
     s3_key = f"renders/{slug}/{out_mp4.name}"
     s3.upload_file(str(out_mp4), BUCKET, s3_key, ExtraArgs={"ContentType": "video/mp4", "ContentDisposition": "inline", "CacheControl": "public, max-age=604800"})

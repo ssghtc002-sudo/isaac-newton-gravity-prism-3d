@@ -54,50 +54,79 @@ def _make_pbr_mat(
     name: str, ref: Any, c0: tuple[float, ...], c1: tuple[float, ...],
     met: float, r0: float, r1: float, n_sc: float, bmp_s: float, bmp_d: float,
     aniso: float = 0.0, sss: float = 0.0, sheen: float = 0.0, vor_sc: float = 0.0, ao_d: float = 0.018,
+    f82: tuple[float, ...] | None = None, coat: float = 0.0, coat_r: tuple[float, float] = (0.08, 0.22),
+    tan_mode: str = "RADIAL", tan_axis: str = "Z", bevel_r: float = 0.0012,
+    edge_c: tuple[float, ...] | None = None, diff_r: float = 0.0,
 ) -> bpy.types.Material:
-    """Local-space Blender 5.3 Cycles PBR shader with direct-albedo crevice AO & procedural micro-bump."""
+    """Local-space Blender 5.3 V5 PBR shader: binary M, Tangent, Gabor milling, Bevel+edge-wear, oil smudges & AO."""
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-    out, bsdf, tc, ns, m_col, ao, ao_mr, m_ao, r_mr, bmp = (
-        nt.nodes.new(t) for t in (
-            "ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise",
-            "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMapRange", "ShaderNodeMix",
-            "ShaderNodeMapRange", "ShaderNodeBump",
-        )
+    out, bsdf, tc, ns, ns_oil, m_col, ao, ao_mr, m_ao, r_mr, bmp = (
+        nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMapRange", "ShaderNodeMix", "ShaderNodeMapRange", "ShaderNodeBump")
     )
     if ref is not None: tc.object = ref
+    vec, is_met = tc.outputs["Object"], (met >= 0.5)
     ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = n_sc, 6.0, 0.58
-    nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); h_sock = ns.outputs["Fac"]
+    ns_oil.inputs["Scale"].default_value, ns_oil.inputs["Detail"].default_value, ns_oil.inputs["Roughness"].default_value = 14.0, 4.0, 0.55
+    nt.links.new(vec, ns.inputs["Vector"]); nt.links.new(vec, ns_oil.inputs["Vector"]); h_sock = ns.outputs["Fac"]
+    if is_met:
+        try:
+            gb, mx_g = nt.nodes.new("ShaderNodeTexGabor"), nt.nodes.new("ShaderNodeMix")
+            if hasattr(gb, "gabor_type"): gb.gabor_type = "3D"
+            nt.links.new(vec, gb.inputs["Vector"])
+            for k, v in (("Scale", max(25.0, n_sc * 0.45)), ("Frequency", 2.0), ("Anisotropy", 0.92)):
+                if k in gb.inputs: gb.inputs[k].default_value = v
+            mx_g.data_type, mx_g.clamp_factor, mx_g.clamp_result, mx_g.inputs[0].default_value = "FLOAT", True, True, 0.55
+            nt.links.new(h_sock, mx_g.inputs[2]); nt.links.new(gb.outputs["Value"], mx_g.inputs[3]); h_sock = mx_g.outputs[0]
+        except Exception:
+            pass
     if vor_sc > 0.0:
         vor, mx_f = nt.nodes.new("ShaderNodeTexVoronoi"), nt.nodes.new("ShaderNodeMix")
-        mx_f.data_type, mx_f.clamp_factor, mx_f.clamp_result = "FLOAT", True, True
-        vor.inputs["Scale"].default_value, mx_f.inputs[0].default_value = vor_sc, 0.42
-        nt.links.new(tc.outputs["Object"], vor.inputs["Vector"])
-        nt.links.new(h_sock, mx_f.inputs[2]); nt.links.new(vor.outputs["Distance"], mx_f.inputs[3])
-        h_sock = mx_f.outputs[0]
+        mx_f.data_type, mx_f.clamp_factor, mx_f.clamp_result, vor.inputs["Scale"].default_value, mx_f.inputs[0].default_value = "FLOAT", True, True, vor_sc, 0.42
+        nt.links.new(vec, vor.inputs["Vector"]); nt.links.new(h_sock, mx_f.inputs[2]); nt.links.new(vor.outputs["Distance"], mx_f.inputs[3]); h_sock = mx_f.outputs[0]
 
-    # Direct RGBA albedo mix -> crevice AO multiply (NEVER route Base Color through ao.outputs["Color"]!)
-    m_col.data_type, m_col.blend_type, m_col.clamp_factor, m_col.clamp_result = "RGBA", "MIX", True, True
-    m_col.inputs[6].default_value, m_col.inputs[7].default_value = c0, c1
-    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, False, ao_d
-    ao_mr.clamp, ao_mr.inputs["From Min"].default_value, ao_mr.inputs["From Max"].default_value = True, 0.0, 1.0
-    ao_mr.inputs["To Min"].default_value, ao_mr.inputs["To Max"].default_value = 0.56, 1.0
-    m_ao.data_type, m_ao.blend_type, m_ao.clamp_factor, m_ao.clamp_result = "RGBA", "MULTIPLY", True, True
-    m_ao.inputs[0].default_value = 1.0
-    r_mr.clamp, r_mr.inputs["From Min"].default_value, r_mr.inputs["From Max"].default_value = True, 0.20, 0.80
-    r_mr.inputs["To Min"].default_value, r_mr.inputs["To Max"].default_value = r0, r1
+    # Bevel(4) micro-edge normal + convex edge-wear bare-metal mask
+    bev, geom, vdot, sub_e, curv_mr, w_mr, w_mul = (nt.nodes.new(t) for t in ("ShaderNodeBevel", "ShaderNodeNewGeometry", "ShaderNodeVectorMath", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMath"))
+    bev.samples, bev.inputs["Radius"].default_value = 4, float(bevel_r)
+    vdot.operation, sub_e.operation, sub_e.use_clamp, sub_e.inputs[0].default_value = "DOT_PRODUCT", "SUBTRACT", True, 1.0
+    curv_mr.clamp, curv_mr.inputs["From Min"].default_value, curv_mr.inputs["From Max"].default_value = True, 0.015, 0.18
+    w_mr.clamp, w_mr.inputs["From Min"].default_value, w_mr.inputs["From Max"].default_value, w_mul.operation, w_mul.use_clamp = True, 0.30, 0.76, "MULTIPLY", True
+    for s_a, s_b in ((bev.outputs["Normal"], vdot.inputs[0]), (geom.outputs["Normal"], vdot.inputs[1]), (vdot.outputs["Value"], sub_e.inputs[1]), (sub_e.outputs["Value"], curv_mr.inputs["Value"]), (ns_oil.outputs["Fac"], w_mr.inputs["Value"]), (curv_mr.outputs["Result"], w_mul.inputs[0]), (w_mr.outputs["Result"], w_mul.inputs[1]), (bev.outputs["Normal"], bmp.inputs["Normal"])):
+        nt.links.new(s_a, s_b)
 
-    for src_s, dst_s in (
-        (h_sock, m_col.inputs[0]), (ao.outputs["AO"], ao_mr.inputs["Value"]),
-        (m_col.outputs[2], m_ao.inputs[6]), (ao_mr.outputs["Result"], m_ao.inputs[7]),
-        (m_ao.outputs[2], bsdf.inputs["Base Color"]), (h_sock, r_mr.inputs["Value"]),
-        (r_mr.outputs["Result"], bsdf.inputs["Roughness"]), (h_sock, bmp.inputs["Height"]),
-        (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"]),
-    ):
-        nt.links.new(src_s, dst_s)
+    # Direct RGBA albedo -> edge-wear bare metal -> local crevice AO multiply (NEVER through ao.Color!)
+    m_col.data_type, m_col.blend_type, m_col.clamp_factor, m_col.clamp_result, m_col.inputs[6].default_value, m_col.inputs[7].default_value = "RGBA", "MIX", True, True, c0, c1
+    col_sock = m_col.outputs[2]
+    if is_met:
+        m_edge = nt.nodes.new("ShaderNodeMix"); m_edge.data_type, m_edge.clamp_factor, m_edge.clamp_result = "RGBA", True, True
+        m_edge.inputs[7].default_value = edge_c or (min(1.0, c1[0] + 0.16), min(1.0, c1[1] + 0.16), min(1.0, c1[2] + 0.16), 1.0)
+        nt.links.new(w_mul.outputs["Value"], m_edge.inputs[0]); nt.links.new(col_sock, m_edge.inputs[6]); col_sock = m_edge.outputs[2]
+    ao.samples, ao.only_local, ao.inputs["Distance"].default_value = 8, True, ao_d
+    ao_mr.clamp, ao_mr.inputs["To Min"].default_value, ao_mr.inputs["To Max"].default_value = True, 0.54, 1.0
+    m_ao.data_type, m_ao.blend_type, m_ao.clamp_factor, m_ao.clamp_result, m_ao.inputs[0].default_value = "RGBA", "MULTIPLY", True, True, 1.0
 
-    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value = c0, met
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = bmp_s, bmp_d
-    for k, v in (("Anisotropic", aniso), ("Sheen Weight", sheen), ("Coat Weight", 0.0), ("Specular IOR Level", 0.50 if met > 0.5 else 0.34)):
+    # 3-layer roughness: base finish + Noise(14) oil smudges - edge-wear polish
+    r_mr.clamp, r_mr.inputs["From Min"].default_value, r_mr.inputs["From Max"].default_value, r_mr.inputs["To Min"].default_value, r_mr.inputs["To Max"].default_value = True, 0.20, 0.80, r0, r1
+    oil_mr, r_add, r_sub, r_cl = (nt.nodes.new(t) for t in ("ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange"))
+    oil_mr.clamp, oil_mr.inputs["From Min"].default_value, oil_mr.inputs["From Max"].default_value, oil_mr.inputs["To Min"].default_value, oil_mr.inputs["To Max"].default_value = True, 0.28, 0.72, -0.045, 0.065
+    r_add.operation, r_sub.operation, r_sub.inputs[1].default_value = "ADD", "MULTIPLY_ADD", -0.08
+    r_cl.clamp, r_cl.inputs["From Min"].default_value, r_cl.inputs["From Max"].default_value, r_cl.inputs["To Min"].default_value, r_cl.inputs["To Max"].default_value = True, 0.04, 0.96, 0.04, 0.96
+    for s_a, s_b in ((h_sock, m_col.inputs[0]), (ao.outputs["AO"], ao_mr.inputs["Value"]), (col_sock, m_ao.inputs[6]), (ao_mr.outputs["Result"], m_ao.inputs[7]), (m_ao.outputs[2], bsdf.inputs["Base Color"]), (h_sock, r_mr.inputs["Value"]), (ns_oil.outputs["Fac"], oil_mr.inputs["Value"]), (r_mr.outputs["Result"], r_add.inputs[0]), (oil_mr.outputs["Result"], r_add.inputs[1]), (w_mul.outputs["Value"], r_sub.inputs[0]), (r_add.outputs["Value"], r_sub.inputs[2]), (r_sub.outputs["Value"], r_cl.inputs["Value"]), (r_cl.outputs["Result"], bsdf.inputs["Roughness"]), (h_sock, bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])):
+        nt.links.new(s_a, s_b)
+
+    bsdf.inputs["Base Color"].default_value, bsdf.inputs["Metallic"].default_value, bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = c0, (1.0 if is_met else 0.0), bmp_s, bmp_d
+    if aniso > 0.0 and "Tangent" in bsdf.inputs:
+        tan = nt.nodes.new("ShaderNodeTangent"); tan.direction_type = "UV_MAP" if str(tan_mode).upper() == "UV_MAP" else "RADIAL"
+        if tan.direction_type == "RADIAL": tan.axis = str(tan_axis).upper()
+        nt.links.new(tan.outputs["Tangent"], bsdf.inputs["Tangent"])
+    if f82 is not None and "Specular Tint" in bsdf.inputs: bsdf.inputs["Specular Tint"].default_value = f82
+    if coat > 0.0 and "Coat Weight" in bsdf.inputs:
+        bsdf.inputs["Coat Weight"].default_value = float(coat)
+        if "Coat IOR" in bsdf.inputs: bsdf.inputs["Coat IOR"].default_value = 1.48
+        if "Coat Roughness" in bsdf.inputs:
+            cr_mr = nt.nodes.new("ShaderNodeMapRange"); cr_mr.clamp = True; cr_mr.inputs["From Min"].default_value, cr_mr.inputs["From Max"].default_value, cr_mr.inputs["To Min"].default_value, cr_mr.inputs["To Max"].default_value = 0.24, 0.76, float(coat_r[0]), float(coat_r[1])
+            nt.links.new(ns_oil.outputs["Fac"], cr_mr.inputs["Value"]); nt.links.new(cr_mr.outputs["Result"], bsdf.inputs["Coat Roughness"])
+    elif "Coat Weight" in bsdf.inputs: bsdf.inputs["Coat Weight"].default_value = 0.0
+    for k, v in (("Anisotropic", aniso), ("Sheen Weight", sheen), ("Diffuse Roughness", diff_r), ("Specular IOR Level", 0.50 if is_met else 0.36)):
         if k in bsdf.inputs: bsdf.inputs[k].default_value = v
     if sss > 0.0 and "Subsurface Weight" in bsdf.inputs: bsdf.inputs["Subsurface Weight"].default_value = sss
     return mat
@@ -223,10 +252,10 @@ def attach_ransom_rest_mount(
 
     anchor = _make_empty(f"{name_prefix}_Anchor", (0.0, 0.0, 0.0), tcol); anchor.matrix_world = rest_mtx
     mats = [
-        _make_pbr_mat(f"Mat_{name_prefix}_Steel", anchor, (0.042, 0.046, 0.054, 1.0), (0.068, 0.074, 0.086, 1.0), 0.90, 0.26, 0.36, 420.0, 0.07, 0.00014, aniso=0.52),
-        _make_pbr_mat(f"Mat_{name_prefix}_Chrome", anchor, (0.36, 0.39, 0.43, 1.0), (0.56, 0.59, 0.64, 1.0), 0.96, 0.16, 0.24, 280.0, 0.04, 0.00009, aniso=0.58),
-        _make_pbr_mat(f"Mat_{name_prefix}_Brass", anchor, (0.76, 0.56, 0.16, 1.0), (0.92, 0.72, 0.24, 1.0), 0.96, 0.18, 0.28, 340.0, 0.14, 0.00020, aniso=0.48, vor_sc=1050.0),
-        _make_pbr_mat(f"Mat_{name_prefix}_Neoprene", anchor, (0.012, 0.012, 0.014, 1.0), (0.022, 0.022, 0.026, 1.0), 0.0, 0.76, 0.88, 520.0, 0.22, 0.00038, sheen=0.12, vor_sc=1150.0),
+        _make_pbr_mat(f"Mat_{name_prefix}_Steel", anchor, (0.045, 0.050, 0.058, 1.0), (0.072, 0.078, 0.090, 1.0), 1.0, 0.24, 0.36, 420.0, 0.07, 0.00014, aniso=0.52, f82=(0.900, 0.910, 0.920, 1.0), coat=0.12, coat_r=(0.08, 0.22), tan_mode="RADIAL", tan_axis="Z", bevel_r=0.0012, edge_c=(0.560, 0.570, 0.580, 1.0)),
+        _make_pbr_mat(f"Mat_{name_prefix}_Chrome", anchor, (0.660, 0.688, 0.706, 1.0), (0.752, 0.770, 0.780, 1.0), 1.0, 0.08, 0.18, 280.0, 0.035, 0.00009, aniso=0.58, f82=(0.940, 0.950, 0.960, 1.0), tan_mode="RADIAL", tan_axis="Z", bevel_r=0.0012, edge_c=(0.820, 0.840, 0.855, 1.0)),
+        _make_pbr_mat(f"Mat_{name_prefix}_Brass", anchor, (0.860, 0.720, 0.380, 1.0), (0.940, 0.800, 0.450, 1.0), 1.0, 0.16, 0.26, 340.0, 0.12, 0.00018, aniso=0.48, vor_sc=1050.0, f82=(0.980, 0.970, 0.920, 1.0), tan_mode="RADIAL", tan_axis="Y", bevel_r=0.0012, edge_c=(0.960, 0.845, 0.510, 1.0)),
+        _make_pbr_mat(f"Mat_{name_prefix}_Neoprene", anchor, (0.012, 0.012, 0.014, 1.0), (0.022, 0.022, 0.026, 1.0), 0.0, 0.76, 0.88, 520.0, 0.22, 0.00038, sheen=0.14, vor_sc=1150.0, bevel_r=0.0008, diff_r=0.55),
     ]
     base_obj = _finish_mesh(f"{name_prefix}_Base", bbm, mats, tcol, anchor)
 

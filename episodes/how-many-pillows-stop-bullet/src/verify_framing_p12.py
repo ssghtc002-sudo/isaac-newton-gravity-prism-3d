@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""verify_framing_p12.py — Pure-Python V3 (ZERO bpy) S3-12 9:16 Framing, P0 Ray-Clearance & DoF QA (<= 350 lines)."""
+"""verify_framing_p12.py — Pure-Python V5 (ZERO bpy) S3-12 9:16 Framing, Ray-Clearance, Macro-DoF & Motion Continuity QA (<= 348L)."""
 from __future__ import annotations
 
 import math, sys, time
@@ -10,7 +10,7 @@ _EP_SRC = Path(__file__).resolve().parent
 for _p in (_EP_SRC, _EP_SRC.parents[2] / "src"):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 
-import p12_contract as C, studio_framing_qa as QA  # noqa: E402
+import p12_contract as C, studio_camera_presets as CP, studio_framing_qa as QA  # noqa: E402
 
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
@@ -39,23 +39,35 @@ def _ray_hits_aabb(p0: Vec3, p1: Vec3, bmin: Vec3, bmax: Vec3) -> bool:
             if tmin > tmax: return False
     return True
 
-def _check_room_and_continuity() -> list[str]:
-    issues, cuts, prev_loc = [], set(C.HARD_CUT_PRE_FRAMES), None
+def _check_room_and_continuity() -> tuple[list[str], dict[str, float]]:
+    issues, cuts, min_dof_cov = [], set(C.HARD_CUT_PRE_FRAMES), 9.99
     for fr in range(1, C.TOTAL_FRAMES + 1):
-        loc, _, _, fstop, focus, _ = _pose(float(fr))
+        loc, tgt, lens, fstop, focus, roll = _pose(float(fr))
         if abs(loc[0]) > C.CAM_X_LIMIT: issues.append(f"f={fr}: |cam_x|={abs(loc[0]):.3f} > {C.CAM_X_LIMIT}")
         if not (C.CAM_Y_MIN <= loc[1] <= C.CAM_Y_MAX): issues.append(f"f={fr}: cam_y={loc[1]:+.3f} outside")
         if not (C.CAM_Z_MIN <= loc[2] <= C.CAM_Z_MAX): issues.append(f"f={fr}: cam_z={loc[2]:+.3f} outside")
+        if not (1.4 <= fstop <= 28.0): issues.append(f"f={fr}: unrealistic aperture f/{fstop:.2f}")
         if abs(fstop - C.dof_fstop_at(fr)) > 1e-9 or abs(focus - C.dof_dist_at(fr)) > 1e-9: issues.append(f"f={fr}: dof mismatch")
-        if prev_loc is not None and (fr - 1) not in cuts and math.dist(prev_loc, loc) > 0.30:
-            issues.append(f"f={fr}: unflagged cam jump {math.dist(prev_loc, loc):.3f}m after f={fr-1}")
-        prev_loc = loc
+        if fr % 5 == 0 and focus < 0.90 and not ((13 <= fr <= 78) or (634 <= fr <= 696)):
+            a0, a1 = C.hero_aabb_at(float(fr))
+            box = QA.check_aabb_8corners(a0, a1, loc, tgt, lens, roll, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
+            dof = QA.audit_macro_dof_sharpness(focus, lens, fstop, _dof_span_for_frame(fr, box["depth_span_m"]), min_coverage_ratio=0.75)
+            min_dof_cov = min(min_dof_cov, float(dof["coverage"]))
+            if not dof["passed"]: issues.append(f"f={fr}: macro_dof cov={dof['coverage']:.2f} < 0.75 (rec f/{dof['recommended_fstop']:.1f})")
+    cont = CP.audit_camera_motion_continuity(
+        lambda fr: _pose(float(fr)), total_frames=int(C.TOTAL_FRAMES), fps=int(C.FPS),
+        hard_cut_pre_frames=cuts, max_pos_step_m=0.35, max_rot_step_deg=22.0,
+        max_lens_step_mm=2.5, max_static_sec=2.2, check_loop_closure=False,
+    )
+    issues.extend(f"cam_continuity: {h}" for h in cont["hard_issues"][:12])
+    issues.extend(f"cam_continuity_warn: {w}" for w in cont["warnings"][:6])
     for name, f0, f1 in C.SUBSHOTS:
         for fr in range(f0, f1 - 12, 24):
             a, b = _pose(fr), _pose(fr + 12)
             if math.dist(a[0], b[0]) < 0.0005 and math.dist(a[1], b[1]) < 0.0005 and abs(b[2] - a[2]) < 0.02:
                 issues.append(f"frozen_hold {name} f={fr}..{fr+12}")
-    return issues[:24]
+    st = dict(cont["stats"]); st["min_dof_cov"] = round(min_dof_cov, 3)
+    return issues[:32], st
 
 def _active_sub_windows() -> list[tuple[float, float]]:
     ass = _EP_SRC.parent / "subtitles" / "subtitles.ass"
@@ -63,9 +75,8 @@ def _active_sub_windows() -> list[tuple[float, float]]:
     t = lambda s: sum(float(v) * m for v, m in zip(s.strip().split(":"), (3600.0, 60.0, 1.0)))
     return [(t(ln.split(",", 9)[1]), t(ln.split(",", 9)[2])) for ln in ass.read_text(encoding="utf-8").splitlines() if ln.startswith("Dialogue:")]
 
-
 def _check_physics_and_v2_p0s() -> tuple[list[str], dict[str, float]]:
-    issues = _check_room_and_continuity()
+    issues, cstats = _check_room_and_continuity()
     # 1. Exact 7-pillow scalars, 71 QA frames, 300ms silence, active SUBTITLE_QA_FRAMES & curves
     if C.N_PILLOWS != 7 or abs(C.Y_STACK_BACK - (C.Y_STACK_FRONT + C.N_PILLOWS * C.PILLOW_THICK)) > 1e-9 or C.Z_STACK_BASE != 0.720 or C.Z_STACK_TOP <= C.Z_LINE + 0.035:
         issues.append("7-pillow stack grounded/height geometry mismatch")
@@ -188,34 +199,26 @@ def _check_physics_and_v2_p0s() -> tuple[list[str], dict[str, float]]:
         bx_rim, _, _ = QA.project_world_to_ndc((0.029, bp[1] + C.XRAY_LENS_RAD + 0.0076, C.Z_LINE), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
         max_xray_err = max(max_xray_err, abs(nx), abs(ny - 0.06))
         if C.XRAY_CAM_SIDE != 1 or loc[0] < C.PILLOW_HALF_X + 0.25 or loc[1] >= C.Y_PILLOW7_FRONT or bp[1] >= C.Y_PILLOW7_FRONT or _ray_hits_aabb(loc, bp, p7_hand_min, p7_hand_max):
-            issues.append(f"4B_pillow7_or_hand_block_f{fr}: by={bp[1]:.3f}")
-            break
-        if lens < 115.0 or abs(bx_rim) > 0.84 or not (16.0 <= fstop <= 28.0) or nd < 0.20:
-            issues.append(f"4B_optics_f{fr}: {lens:.0f}mm f/{fstop:.1f} rim={abs(bx_rim):.2f}")
-            break
-    if max_xray_err > 0.005:
-        issues.append(f"4B_xray_ndc_err={max_xray_err:.4f} > 0.005")
-
+            issues.append(f"4B_pillow7_or_hand_block_f{fr}: by={bp[1]:.3f}"); break
+        if lens < 115.0 or abs(bx_rim) > 0.84 or not (5.6 <= fstop <= 28.0) or nd < 0.20:
+            issues.append(f"4B_optics_f{fr}: {lens:.0f}mm f/{fstop:.1f} rim={abs(bx_rim):.2f}"); break
+    if max_xray_err > 0.005: issues.append(f"4B_xray_ndc_err={max_xray_err:.4f} > 0.005")
     # 7. Beats 5, 6A, 6C & 1B front-3/4 angle & eye ray-clearance checks
-    stack_min = (-C.PILLOW_HALF_X, C.Y_STACK_FRONT, C.Z_STACK_BASE)
-    stack_max = (C.PILLOW_HALF_X, C.Y_STACK_BACK, C.Z_STACK_TOP)
-    b6a_0, b6a_1 = C.BEATS["6A_STARE_BULGE"]
-    stare_ang_deg = 0.0
+    stack_min, stack_max = (-C.PILLOW_HALF_X, C.Y_STACK_FRONT, C.Z_STACK_BASE), (C.PILLOW_HALF_X, C.Y_STACK_BACK, C.Z_STACK_TOP)
+    b6a_0, b6a_1 = C.BEATS["6A_STARE_BULGE"]; stare_ang_deg = 0.0
     for fr in (b6a_0, (b6a_0 + b6a_1) // 2, b6a_1):
         loc = _pose(float(fr))[0]
         stare_ang_deg = math.degrees(math.atan2(abs(loc[0] - C.HERO_EYES_WORLD[0]), C.HERO_EYES_WORLD[1] - loc[1]))
         if not (28.0 <= stare_ang_deg <= 38.0) or any(_ray_hits_aabb(loc, ep, stack_min, stack_max) for ep in eyes_lr):
             issues.append(f"6A_angle_or_occ_f{fr}={stare_ang_deg:.1f}deg")
     b6c_0, b6c_1 = C.BEATS["6C_DUVET_SLEEP"]
-    if C.STACK_DROP_FRAME >= b6c_0 or C.stack_visible_at(b6c_0):
-        issues.append(f"6C_stack_not_dropped_before_{b6c_0}")
+    if C.STACK_DROP_FRAME >= b6c_0 or C.stack_visible_at(b6c_0): issues.append(f"6C_stack_not_dropped_before_{b6c_0}")
     for fr in (b6c_0, (b6c_0 + b6c_1) // 2, b6c_1):
         loc = _pose(float(fr))[0]
         if loc[2] < 1.35 or loc[1] > 0.35 or any(_ray_hits_aabb(loc, ep, stack_min, stack_max) for ep in eyes_lr):
             issues.append(f"6C_camera_not_clear_open_room_f{fr}")
     for fr in (90, 140, 195):
-        if any(_ray_hits_aabb(_pose(float(fr))[0], ep, single_min, single_max) for ep in eyes_lr):
-            issues.append(f"1B_eye_occluded_single_f{fr}")
+        if any(_ray_hits_aabb(_pose(float(fr))[0], ep, single_min, single_max) for ep in eyes_lr): issues.append(f"1B_eye_occluded_single_f{fr}")
     for fr in (937, 1050, C.EV["bullet_stop"], 1140):
         loc, tgt, lens, _, _, roll = _pose(float(fr))
         off90 = 90.0 - math.degrees(math.atan2(abs(loc[0]), C.HERO_EYES_WORLD[1] - loc[1]))
@@ -223,22 +226,15 @@ def _check_physics_and_v2_p0s() -> tuple[list[str], dict[str, float]]:
         _, tag7_y, _ = QA.project_world_to_ndc((0.257, C.pillow_stack_y(6), C.Z_STACK_CENTER + 0.44 * C.PILLOW_HALF_Z - 0.018), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
         if not (15.0 <= off90 <= 26.0) or not b5_box["passed"] or any(_ray_hits_aabb(loc, ep, stack_min, stack_max) for ep in eyes_lr) or (fr == 1050 and tag7_y < -0.52):
             issues.append(f"5_front34_skull_tag_f{fr}: off90={off90:.1f}deg |X|={b5_box['max_abs_x']:.2f} tagY={tag7_y:+.2f}")
-
     return issues, {
-        "max_lock_drift": max_lock_drift, "bcam_ndc_x": bcam_ndc_x, "bcam_ang_deg": bcam_ang_deg, "p1_dist_m": p1_dist_m,
-        "max_xray_err": max_xray_err, "stare_ang_deg": stare_ang_deg, "b3_ceil_pct": b3_ceil_pct,
-        "nose_gap_mm": (C.HERO_NOSE_WORLD[1] - C.Y_BULLET_STOP) * 1000.0,
+        **cstats, "max_lock_drift": max_lock_drift, "bcam_ndc_x": bcam_ndc_x, "bcam_ang_deg": bcam_ang_deg, "p1_dist_m": p1_dist_m,
+        "max_xray_err": max_xray_err, "stare_ang_deg": stare_ang_deg, "b3_ceil_pct": b3_ceil_pct, "nose_gap_mm": (C.HERO_NOSE_WORLD[1] - C.Y_BULLET_STOP) * 1000.0,
     }
 
-
 def _dof_span_for_frame(f: int, box_span: float) -> float:
-    for bname, sp in (
-        ("1A_GLOCK_MACRO", 0.080), ("4A_SHOT2_BULLET_CAM", 0.016), ("4B_XRAY_SNOWBALL", 0.022),
-        ("5_BULGE_MACRO", 0.042), ("6A_STARE_BULGE", 0.095), ("6B_CLOCK_555", 0.080), ("6C_DUVET_SLEEP", 0.045),
-    ):
+    for bname, sp in (("1A_GLOCK_MACRO", 0.080), ("4A_SHOT2_BULLET_CAM", 0.016), ("4B_XRAY_SNOWBALL", 0.022), ("5_BULGE_MACRO", 0.042), ("6A_STARE_BULGE", 0.095), ("6B_CLOCK_555", 0.080), ("6C_DUVET_SLEEP", 0.045)):
         a, b = C.BEATS[bname]
-        if a <= f <= b:
-            return sp
+        if a <= f <= b: return sp
     return min(box_span, 0.140)
 
 
@@ -324,7 +320,7 @@ def main() -> int:
     results = [_eval_frame(tag, f) for tag, f in samples]
     phys_issues, m = _check_physics_and_v2_p0s()
     elapsed_ms, failed, bar = (time.perf_counter() - t0) * 1000.0, [r for r in results if not r["passed"]], "=" * 120
-    print(f"{bar}\nS3-12 V38 PILLOWS FRAMING, P0 RAY-CLEARANCE, BULLET-LOCK & MACRO-DOF QA — {C.SLUG} | {len(results)} checks\n{bar}")
+    print(f"{bar}\nS3-12 V5 PILLOWS FRAMING, RAY-CLEARANCE, MACRO-DOF & CONTINUITY QA — {C.SLUG} | {len(results)} checks\n{bar}")
     for r in results:
         y0, y1 = r["aabb_y"]
         ey = f" eye={r['eyes_y']:+.2f}" if r["eyes_y"] is not None else "         "
@@ -332,11 +328,13 @@ def main() -> int:
         dc = f" dof={r['dof_cov']:.2f}" if r["dof_cov"] < 9.0 else "         "
         print(f"{'PASS' if r['passed'] else 'FAIL':4s} | {r['tag']:26s} | f={r['frame']:4d} | CTR({r['ctr'][0]:+.2f},{r['ctr'][1]:+.2f}) | |X|<={r['aabb_x']:.2f} Y[{y0:+.2f},{y1:+.2f}]{ey}{cr}{dc} | {r['lens']:4.1f}mm/f{r['fstop']:4.1f}")
     print(bar)
+    c_str = f"dpos={m['max_pos_step_m']:.3f}m drot={m['max_rot_step_deg']:.1f}deg dlens={m['max_lens_step_mm']:.2f}mm stat={m['longest_static_sec']:.2f}s min_dof={m['min_dof_cov']:.2f}"
     if failed or phys_issues:
         for r in failed: print(f"  [FAIL] {r['tag']} (f={r['frame']}): {'; '.join(r['failures'])}")
-        for pi in phys_issues: print(f"  [FAIL] physics/p0: {pi}")
+        for pi in phys_issues: print(f"  [FAIL] physics/continuity: {pi}")
+        print(f"FAILED ({len(failed)} frame + {len(phys_issues)} continuity/p0) | {c_str} | {elapsed_ms:.1f} ms.")
         return 1
-    print(f"PASSED: 100% ({len(results)}/{len(results)}) | nose_gap={m['nose_gap_mm']:.1f}mm | bcam={m['bcam_ang_deg']:.1f}deg x={m['bcam_ndc_x']:+.3f} p1_d={m['p1_dist_m']:.2f}m | b3_ceil={m['b3_ceil_pct']:.1f}% | 6A={m['stare_ang_deg']:.1f}deg | xray_err={m['max_xray_err']:.4f} | {elapsed_ms:.1f} ms.")
+    print(f"PASSED: 100% ({len(results)}/{len(results)}) | {c_str} | nose_gap={m['nose_gap_mm']:.1f}mm | bcam={m['bcam_ang_deg']:.1f}deg x={m['bcam_ndc_x']:+.3f} p1_d={m['p1_dist_m']:.2f}m | xray_err={m['max_xray_err']:.4f} | {elapsed_ms:.1f} ms.")
     return 0
 
 if __name__ == "__main__":

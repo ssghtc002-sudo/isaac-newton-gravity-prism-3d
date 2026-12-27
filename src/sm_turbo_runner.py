@@ -1,21 +1,8 @@
 #!/usr/bin/env python3
-"""sm_turbo_runner.py — Split-Channel Multi-GPU AWS SageMaker QA & 720p24/4K Runner (<= 280 lines).
-
-Speed Architecture:
-1. Static CC0/HRA assets live ONCE on S3 (`bundles/static_assets_v1.tar.gz`) — zero 440 MB re-uploads!
-2. Per-run code bundle (`code_<tag>.tar.gz`) is ~300 KB -> packs & uploads in < 1.0 second!
-3. Multi-GPU OPTIX sharding (`ml.g6.12xlarge` 4x L4 = 8 workers, `ml.g5.12xlarge` 4x A10G = 8 workers).
-4. Optional Warm Pool (`--keep-alive 900`) on QA loops -> ~15s boot on re-QA (0 on final renders = $0 idle).
-"""
+"""sm_turbo_runner.py — Split-Channel Multi-GPU AWS SageMaker QA & 720p/4K Runner (<= 350L)."""
 from __future__ import annotations
-
-import argparse
-import json
-import shutil
-import tarfile
-import time
+import argparse, json, shutil, tarfile, time
 from pathlib import Path
-
 import boto3
 
 REGION = "ap-southeast-2"
@@ -72,7 +59,10 @@ scene.render.engine, scene.cycles.device = "CYCLES", "GPU"
 scene.cycles.use_denoising, scene.cycles.denoiser = True, "OPENIMAGEDENOISE"
 if hasattr(scene.cycles, "denoising_use_gpu"):
     scene.cycles.denoising_use_gpu = True
-scene.cycles.adaptive_threshold = 0.025
+if hasattr(scene.cycles, "denoising_quality"):
+    scene.cycles.denoising_quality = "HIGH"
+scene.render.use_persistent_data = True
+scene.cycles.adaptive_threshold = 0.018
 scene.render.image_settings.compression = 1
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for bt in ("OPTIX", "CUDA"):
@@ -93,11 +83,12 @@ for f in [int(x) for x in frames_csv.split(",") if x]:
 """)
 
     tasks = []
-    # Split each episode into 2 halves across multi-GPU workers for maximum 4x L4 utilization!
+    # Split cleanly across GPUs (1 worker per GPU + persistent_data = zero 24GB L4 OOM & fast BVH reuse!)
     for sp in specs:
         fs = sp["frames"]
-        mid = max(1, len(fs) // 2)
-        for chunk in (fs[:mid], fs[mid:]):
+        chunks = max(1, min(n_gpus, len(fs)))
+        for ci in range(chunks):
+            chunk = fs[ci::chunks]
             if chunk:
                 tasks.append((sp["slug"], sp["builder"], chunk))
 
@@ -110,7 +101,7 @@ for f in [int(x) for x in frames_csv.split(",") if x]:
         out_dir.mkdir(parents=True, exist_ok=True)
         run(f"/opt/blender/blender --background --factory-startup --python {wrapper} -- {repo} {slug} {bmod} {','.join(map(str, fs))} {out_dir} {samples} {scale}", env=env)
 
-    with ThreadPoolExecutor(max_workers=min(len(tasks), n_gpus * 2)) as ex:
+    with ThreadPoolExecutor(max_workers=min(len(tasks), n_gpus)) as ex:
         list(ex.map(run_task, enumerate(tasks)))
 
     s3 = boto3.client("s3", region_name="ap-southeast-2")

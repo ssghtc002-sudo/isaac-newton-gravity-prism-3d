@@ -127,35 +127,66 @@ def v38_bullet_hero_scale(
     return _lerp(1.0, hero_scale, w)
 
 
+def diopter_focus_lerp(d0: float, d1: float, u: float) -> float:
+    """Physical optical-power (1/d) diopter rack-focus interpolation between `d0` and `d1` (meters)."""
+    uu = _clamp(float(u), 0.0, 1.0)
+    return 1.0 / max(1e-6, (1.0 - uu) / max(1e-4, float(d0)) + uu / max(1e-4, float(d1)))
+
+
+def loop_handheld_offset(
+    f: float, total_frames: int, lens_mm: float,
+    amp_m: float = 0.0022, amp_deg: float = 0.18, active: bool = True,
+) -> tuple[tuple[float, float, float], float]:
+    """Exact loop-periodic 0.45-0.80Hz handheld breathing `(d_loc_m, d_roll_deg)` scaled by `min(1, 50/lens)`."""
+    ff, tf = float(f), int(total_frames)
+    if not active or tf <= 2 or ff <= 1.0 or ff >= float(tf): return (0.0, 0.0, 0.0), 0.0
+    dur = max(1.0, float(tf) / 60.0)
+    k1, k2 = max(1, round(0.45 * dur)), max(2, round(0.62 * dur))
+    k3 = max(k2 + 1, round(0.80 * dur))
+    ph, sc = 2.0 * math.pi * (ff - 1.0) / float(tf - 1), min(1.0, 50.0 / max(10.0, float(lens_mm)))
+    am, ad = float(amp_m) * sc, float(amp_deg) * sc
+    s1, s2, s3 = math.sin(k1 * ph), math.sin(k2 * ph), math.sin(k3 * ph)
+    return (am * (0.62 * s1 + 0.38 * s3), am * 0.45 * (0.55 * s2 - 0.45 * s1), am * (0.58 * s2 + 0.42 * s3)), ad * (0.65 * s1 - 0.35 * s2)
+
+
 # --- Blender 5.3 Lazy-Imported Builders (144-Seg Ribbed Bullet, Glossy Rim Rig, Roll Camera) ---
-def _make_v38_bullet_mats(bullet_obj: Any, prefix: str = "V38Hero") -> tuple[Any, Any, Any]:
-    """Exact S3-01 V38 weathered golden-brass jacket + deep dark machined grooves + pitted pewter lead base."""
+def _make_v38_bullet_mats(bullet_obj: Any, prefix: str = "V38Hero", axis: str = "+Y") -> tuple[Any, Any, Any]:
+    """V5 physically-based Copper F0/F82 + RADIAL Tangent jacket, pitted lead base & Noise+AO carbon grooves."""
     import bpy  # type: ignore[import-not-found]
+    rad_axis = "X" if axis == "+X" else "Y"
     def _nb(name: str):
         m = bpy.data.materials.get(name) or bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
         out, bs = nt.nodes.new("ShaderNodeOutputMaterial"), nt.nodes.new("ShaderNodeBsdfPrincipled"); nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"]); return m, nt, bs
-    def _ao(nt: Any, cs: Any, bs: Any, dist: float, lo: float) -> None:
+    def _ao(nt: Any, cs: Any, bs: Any, dist: float, lo: float) -> Any:
         ao, mr, mx = nt.nodes.new("ShaderNodeAmbientOcclusion"), nt.nodes.new("ShaderNodeMapRange"), nt.nodes.new("ShaderNodeMix")
-        ao.only_local, ao.inputs["Distance"].default_value, mr.clamp = True, dist, True; mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, 1.0
+        ao.samples, ao.only_local, ao.inputs["Distance"].default_value, mr.clamp = 8, True, dist, True; mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = lo, 1.0
         mx.data_type, mx.blend_type, mx.clamp_factor, mx.inputs[0].default_value = "RGBA", "MULTIPLY", True, 1.0
-        nt.links.new(cs, ao.inputs["Color"]); nt.links.new(ao.outputs["AO"], mr.inputs["Value"]); nt.links.new(ao.outputs["Color"], mx.inputs[6]); nt.links.new(mr.outputs["Result"], mx.inputs[7]); nt.links.new(mx.outputs[2], bs.inputs["Base Color"])
+        nt.links.new(ao.outputs["AO"], mr.inputs["Value"]); nt.links.new(cs, mx.inputs[6]); nt.links.new(mr.outputs["Result"], mx.inputs[7]); nt.links.new(mx.outputs[2], bs.inputs["Base Color"]); return ao.outputs["AO"]
     def _mc(nt: Any, fac: Any, c0: tuple[float, ...], c1: tuple[float, ...]) -> Any:
         mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.clamp_factor = "RGBA", True; nt.links.new(fac, mx.inputs[0]); mx.inputs[6].default_value, mx.inputs[7].default_value = c0, c1; return mx.outputs[2]
     def _bmp(nt: Any, h: Any, bs: Any, st: float, d: float) -> None:
         b = nt.nodes.new("ShaderNodeBump"); b.inputs["Strength"].default_value, b.inputs["Distance"].default_value = st, d; nt.links.new(h, b.inputs["Height"]); nt.links.new(b.outputs["Normal"], bs.inputs["Normal"])
+    def _rad_tan(nt: Any, bs: Any) -> None:
+        t = nt.nodes.new("ShaderNodeTangent"); t.direction_type, t.axis = "RADIAL", rad_axis
+        if "Tangent" in bs.inputs: nt.links.new(t.outputs["Tangent"], bs.inputs["Tangent"])
 
     m_cu, nt, b_cu = _nb(f"Mat_{prefix}_BulletCopperHero")
-    tc, mp, n_p, n_f = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeTexNoise"))
-    tc.object, mp.inputs["Scale"].default_value = bullet_obj, (32.0, 1.5, 32.0); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
+    tc, mp, n_p, n_f, n_sm = (nt.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeTexNoise"))
+    tc.object, mp.inputs["Scale"].default_value = bullet_obj, ((1.5, 32.0, 32.0) if axis == "+X" else (32.0, 1.5, 32.0)); nt.links.new(tc.outputs["Object"], mp.inputs["Vector"])
     n_p.inputs["Scale"].default_value, n_p.inputs["Detail"].default_value, n_p.inputs["Roughness"].default_value = 28.0, 7.0, 0.68; nt.links.new(tc.outputs["Object"], n_p.inputs["Vector"])
     n_f.inputs["Scale"].default_value, n_f.inputs["Detail"].default_value, n_f.inputs["Roughness"].default_value = 140.0, 8.0, 0.60; nt.links.new(mp.outputs["Vector"], n_f.inputs["Vector"])
-    mr_p, ma_p, m_f3, mr_r = (nt.nodes.new(t) for t in ("ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange"))
+    n_sm.inputs["Scale"].default_value, n_sm.inputs["Detail"].default_value, n_sm.inputs["Roughness"].default_value = 14.0, 4.0, 0.55; nt.links.new(tc.outputs["Object"], n_sm.inputs["Vector"])
+    mr_p, ma_p, m_f3, mr_r, mr_c = (nt.nodes.new(t) for t in ("ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeMapRange"))
     mr_p.clamp, mr_p.inputs["From Min"].default_value, mr_p.inputs["From Max"].default_value = True, 0.34, 0.74; nt.links.new(n_p.outputs["Fac"], mr_p.inputs["Value"])
     ma_p.operation, ma_p.use_clamp, ma_p.inputs[1].default_value = "MULTIPLY_ADD", True, 0.70; m_f3.operation, m_f3.inputs[1].default_value = "MULTIPLY", 0.30
     nt.links.new(mr_p.outputs["Result"], ma_p.inputs[0]); nt.links.new(n_f.outputs["Fac"], m_f3.inputs[0]); nt.links.new(m_f3.outputs["Value"], ma_p.inputs[2])
-    _ao(nt, _mc(nt, ma_p.outputs["Value"], (0.94, 0.58, 0.13, 1.0), (0.34, 0.20, 0.05, 1.0)), b_cu, 0.008, 0.48); b_cu.inputs["Metallic"].default_value = 0.96
+    _ao(nt, _mc(nt, ma_p.outputs["Value"], (0.972, 0.694, 0.486, 1.0), (0.440, 0.255, 0.140, 1.0)), b_cu, 0.008, 0.48); b_cu.inputs["Metallic"].default_value = 1.0
+    if "Specular Tint" in b_cu.inputs: b_cu.inputs["Specular Tint"].default_value = (0.961, 0.969, 0.942, 1.0)
     if "Anisotropic" in b_cu.inputs: b_cu.inputs["Anisotropic"].default_value = 0.52
-    if "Coat Weight" in b_cu.inputs: b_cu.inputs["Coat Weight"].default_value, b_cu.inputs["Coat Roughness"].default_value = 0.10, 0.08
+    _rad_tan(nt, b_cu)
+    mr_c.clamp, mr_c.inputs["From Min"].default_value, mr_c.inputs["From Max"].default_value, mr_c.inputs["To Min"].default_value, mr_c.inputs["To Max"].default_value = True, 0.32, 0.72, 0.0, 0.15
+    nt.links.new(n_sm.outputs["Fac"], mr_c.inputs["Value"])
+    if "Coat Weight" in b_cu.inputs: nt.links.new(mr_c.outputs["Result"], b_cu.inputs["Coat Weight"]); b_cu.inputs["Coat Roughness"].default_value = 0.10
     mr_r.clamp, mr_r.inputs["From Min"].default_value, mr_r.inputs["From Max"].default_value, mr_r.inputs["To Min"].default_value, mr_r.inputs["To Max"].default_value = True, 0.12, 0.88, 0.11, 0.24
     nt.links.new(ma_p.outputs["Value"], mr_r.inputs["Value"]); nt.links.new(mr_r.outputs["Result"], b_cu.inputs["Roughness"]); _bmp(nt, n_f.outputs["Fac"], b_cu, 0.16, 0.00016)
 
@@ -163,18 +194,24 @@ def _make_v38_bullet_mats(bullet_obj: Any, prefix: str = "V38Hero") -> tuple[Any
     tcl, vor, nld, mr_ld = (ntl.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeTexVoronoi", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
     tcl.object, vor.inputs["Scale"].default_value, nld.inputs["Scale"].default_value, nld.inputs["Detail"].default_value = bullet_obj, 280.0, 140.0, 6.0
     ntl.links.new(tcl.outputs["Object"], vor.inputs["Vector"]); ntl.links.new(tcl.outputs["Object"], nld.inputs["Vector"])
-    _ao(ntl, _mc(ntl, vor.outputs["Distance"], (0.072, 0.070, 0.068, 1.0), (0.125, 0.118, 0.108, 1.0)), b_ld, 0.008, 0.50)
-    b_ld.inputs["Metallic"].default_value = 0.84
+    _ao(ntl, _mc(ntl, vor.outputs["Distance"], (0.072, 0.070, 0.068, 1.0), (0.125, 0.118, 0.108, 1.0)), b_ld, 0.008, 0.50); b_ld.inputs["Metallic"].default_value = 1.0
+    if "Specular Tint" in b_ld.inputs: b_ld.inputs["Specular Tint"].default_value = (0.82, 0.82, 0.84, 1.0)
     if "Coat Weight" in b_ld.inputs: b_ld.inputs["Coat Weight"].default_value = 0.0
     mr_ld.clamp, mr_ld.inputs["From Min"].default_value, mr_ld.inputs["From Max"].default_value, mr_ld.inputs["To Min"].default_value, mr_ld.inputs["To Max"].default_value = True, 0.15, 0.85, 0.32, 0.44
     ntl.links.new(nld.outputs["Fac"], mr_ld.inputs["Value"]); ntl.links.new(mr_ld.outputs["Result"], b_ld.inputs["Roughness"]); _bmp(ntl, vor.outputs["Distance"], b_ld, 0.32, 0.00022)
 
     m_gr, ntg, b_gr = _nb(f"Mat_{prefix}_BulletGrooveDark")
-    tcg, ng = ntg.nodes.new("ShaderNodeTexCoord"), ntg.nodes.new("ShaderNodeTexNoise"); tcg.object, ng.inputs["Scale"].default_value, ng.inputs["Detail"].default_value = bullet_obj, 160.0, 6.0; ntg.links.new(tcg.outputs["Object"], ng.inputs["Vector"])
-    _ao(ntg, _mc(ntg, ng.outputs["Fac"], (0.065, 0.042, 0.016, 1.0), (0.115, 0.075, 0.030, 1.0)), b_gr, 0.006, 0.32)
-    b_gr.inputs["Metallic"].default_value, b_gr.inputs["Roughness"].default_value = 0.90, 0.46
+    tcg, ng, mr_gr, sub_ao, add_gr = (ntg.nodes.new(t) for t in ("ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath"))
+    tcg.object, ng.inputs["Scale"].default_value, ng.inputs["Detail"].default_value = bullet_obj, 160.0, 6.0; ntg.links.new(tcg.outputs["Object"], ng.inputs["Vector"])
+    ao_g = _ao(ntg, _mc(ntg, ng.outputs["Fac"], (0.065, 0.042, 0.016, 1.0), (0.115, 0.075, 0.030, 1.0)), b_gr, 0.006, 0.28); b_gr.inputs["Metallic"].default_value = 1.0
+    if "Specular Tint" in b_gr.inputs: b_gr.inputs["Specular Tint"].default_value = (0.72, 0.66, 0.56, 1.0)
     if "Anisotropic" in b_gr.inputs: b_gr.inputs["Anisotropic"].default_value = 0.35
-    _bmp(ntg, ng.outputs["Fac"], b_gr, 0.16, 0.00014); return m_cu, m_ld, m_gr
+    _rad_tan(ntg, b_gr)
+    mr_gr.clamp, mr_gr.inputs["From Min"].default_value, mr_gr.inputs["From Max"].default_value, mr_gr.inputs["To Min"].default_value, mr_gr.inputs["To Max"].default_value = True, 0.18, 0.82, 0.38, 0.56
+    sub_ao.operation, sub_ao.use_clamp, sub_ao.inputs[0].default_value = "SUBTRACT", True, 1.0
+    add_gr.operation, add_gr.use_clamp, add_gr.inputs[1].default_value = "MULTIPLY_ADD", True, 0.05
+    ntg.links.new(ng.outputs["Fac"], mr_gr.inputs["Value"]); ntg.links.new(ao_g, sub_ao.inputs[1]); ntg.links.new(sub_ao.outputs["Value"], add_gr.inputs[0]); ntg.links.new(mr_gr.outputs["Result"], add_gr.inputs[2])
+    ntg.links.new(add_gr.outputs["Value"], b_gr.inputs["Roughness"]); _bmp(ntg, ng.outputs["Fac"], b_gr, 0.16, 0.00014); return m_cu, m_ld, m_gr
 
 
 def upgrade_to_v38_hero_bullet(
@@ -219,7 +256,7 @@ def upgrade_to_v38_hero_bullet(
             f = bm.faces.new((brs[i][sn], brs[i][s_i], brs[i + 1][s_i], brs[i + 1][sn]) if axis == "+X" else (brs[i][s_i], brs[i][sn], brs[i + 1][sn], brs[i + 1][s_i])); f.smooth, f.material_index = True, 1
     fc = bm.faces.new(list(reversed(brs[-1])) if axis == "+X" else brs[-1]); fc.smooth, fc.material_index = True, 1; bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
 
-    mats = _make_v38_bullet_mats(bullet, prefix=prefix); me = bpy.data.meshes.new(f"Mesh_{prefix}_RibbedBullet")
+    mats = _make_v38_bullet_mats(bullet, prefix=prefix, axis=axis); me = bpy.data.meshes.new(f"Mesh_{prefix}_RibbedBullet")
     for m in mats: me.materials.append(m)  # Blender 5.3: append materials BEFORE bm.to_mesh!
     bm.normal_update(); bm.to_mesh(me); bm.free(); old = bullet.data; bullet.data = me
     if old is not None and old.users == 0: bpy.data.meshes.remove(old)
@@ -284,21 +321,24 @@ def bake_camera_with_roll(
     cam_obj: Any, cam_pose_fn: Callable[[float], Any], tf: int,
     hard_cuts: tuple[int, ...] | list[int] = (), dense_windows: list[tuple[int, int]] | None = None,
 ) -> None:
-    """Universal Blender 5.3 camera baker supporting `roll_deg`, DoF focus/fstop, dense whip/shake keys & CONSTANT cuts."""
+    """Universal Blender 5.3 camera baker supporting `roll_deg`, DoF focus/fstop, VERTICAL gate & CONSTANT cuts."""
     from mathutils import Matrix, Vector  # type: ignore[import-not-found]
     import studio_animation as SA  # type: ignore[import-not-found]
 
     cam_obj.animation_data_clear(); cam_obj.data.animation_data_clear(); cam_obj.rotation_mode = "QUATERNION"
+    cam_obj.data.sensor_fit, cam_obj.data.sensor_width, cam_obj.data.sensor_height = "VERTICAL", 36.0, 36.0
+    cuts = {int(c) for c in hard_cuts}
     kfs = SA.collect_adaptive_keyframes(tf, list(hard_cuts), base_step=3, dense_windows=dense_windows or [(1, 86)])
-    prev_q = None
+    prev_q, prev_fr = None, None
     for fr in kfs:
+        if (fr - 1) in cuts or (prev_fr is not None and any(prev_fr <= c < fr for c in cuts)): prev_q = None
         cp = cam_pose_fn(float(fr))
         if isinstance(cp, dict): loc, tgt, lens, fs, foc, roll = cp["loc"], cp["tgt"], float(cp["lens"]), float(cp["fstop"]), float(cp.get("focus", _dist3(cp["loc"], cp["tgt"]))), float(cp.get("roll_deg", 0.0))
         else: loc, tgt, lens, fs, foc, roll = cp[0], cp[1], float(cp[2]), float(cp[3]), (float(cp[4]) if len(cp) > 4 else _dist3(cp[0], cp[1])), (float(cp[5]) if len(cp) > 5 else 0.0)
         v_loc, v_tgt = Vector(loc), Vector(tgt); fwd = (v_tgt - v_loc).normalized(); q = fwd.to_track_quat("-Z", "Y")
         if abs(roll) > 1e-4: q = Matrix.Rotation(math.radians(roll), 3, fwd).to_quaternion() @ q
         if prev_q is not None and q.dot(prev_q) < 0.0: q = -q
-        prev_q = q.copy(); cam_obj.location, cam_obj.rotation_quaternion = v_loc, q
+        prev_q, prev_fr = q.copy(), fr; cam_obj.location, cam_obj.rotation_quaternion = v_loc, q
         cam_obj.keyframe_insert("location", frame=fr); cam_obj.keyframe_insert("rotation_quaternion", frame=fr)
         cam_obj.data.lens, cam_obj.data.dof.aperture_fstop, cam_obj.data.dof.focus_distance = lens, fs, max(0.03, foc)
         cam_obj.data.keyframe_insert("lens", frame=fr); cam_obj.data.keyframe_insert("dof.aperture_fstop", frame=fr); cam_obj.data.keyframe_insert("dof.focus_distance", frame=fr)
