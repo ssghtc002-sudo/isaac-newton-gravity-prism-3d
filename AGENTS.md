@@ -3,7 +3,7 @@
 Studio engineering, look-dev & QA playbook for **`Goyal S Mo`** viral 9:16 3D Shorts (`Blender 5.3.0` Cycles OPTIX + `AgX - Punchy`, 720p30 fast delivery & Direct Native 4K `2160×3840 @ 60 fps`).
 - **MANDATORY FIRST READS (Any New Chat)**:
   1. [`PROGRESS_AND_HANDOFF.md`](PROGRESS_AND_HANDOFF.md) + `python3 scripts/progress_status.py` (exact current episode, status, and next step).
-  2. [`skills/blender-cinema-animation/SKILL.md`](skills/blender-cinema-animation/SKILL.md) before writing motion, camera, rig, physics, or scene code.
+  2. [`skills/blender-cinema-animation/SKILL.md`](skills/blender-cinema-animation/SKILL.md) (motion, rig, camera, physics) & [`skills/blender-photoreal-mastery/SKILL.md`](skills/blender-photoreal-mastery/SKILL.md) (live-action V5 skin, eyes, hair, cloth, environments, lighting, AgX, metals, liquids, ballistics & Cycles 5.3).
   3. [`docs/SHORTS_SCRIPT_CHECKLIST.md`](docs/SHORTS_SCRIPT_CHECKLIST.md) (15-point objective YES/NO script gate), [`docs/SHORTS_3D_QA_CHECKPOINTS.md`](docs/SHORTS_3D_QA_CHECKPOINTS.md) (76-point objective YES/NO QA gate), and [`assets/README_ASSET_BANK.md`](assets/README_ASSET_BANK.md) (reusable master `.blend` bank).
 *(Shared toolkit: `src/asset_bank.py`, `src/studio_animation.py`, `src/studio_camera_presets.py`, `src/studio_mocap_lipsync.py`, `src/studio_rig_ik.py`, `src/studio_vfx.py`, `src/studio_framing_qa.py`, `src/studio_audio_dsp.py`, `src/studio_sfx_engine.py`. Keep `AGENTS.md < 23.5 KB`.)*
 
