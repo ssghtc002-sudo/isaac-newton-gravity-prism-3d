@@ -51,7 +51,7 @@ Synthesized from live Blender 5.3 Cycles OptiX audits of `src/studio_cinema_look
    - Keep Hero Face linear diffuse luminance inside **`0.22–0.58`** (midtones rich, never clipped orange or muddy dark).
 3. **Flagged Area Lights, Portals & Light Linking**:
    - Tighten key/rim `AREA` lights with **`spread = math.radians(30–55)`** (behaves like cinema softboxes with egg-crate grids — prevents flat milky room wash!).
-   - Set **`ld.is_portal = True`** on HDRI-backed window area portals for clean interior bounces at low spp.
+   - Set **`ld.cycles.is_portal = True`** (on `AreaLight.cycles`, NOT `ld.is_portal`!) on HDRI-backed window area portals for clean interior bounces at low spp.
    - Use **Cycles Light Linking** (`ob.light_linking.receiver_collection`) on `V3_CinemaCoolRim`, `WarmAccent`, and the `10:30` Eyes-Only pinpoint catchlight. *(Avoid `blocker_collection` where simple geometry/spread works — keeps ray traversal fast.)*
    - Always set **`ob.visible_glossy = False` and `ob.visible_transmission = False`** on large fill softboxes facing glass, soda cans, resin, or glossy walls.
 4. **Zero-Geometry Cycles `SPOT` Gobos (Instant Hollywood Depth)**:
@@ -79,9 +79,9 @@ Synthesized from live Blender 5.3 Cycles OptiX audits of `src/studio_cinema_look
 2. **Clamped Optical Fog Glow (Glare #1)**:
    - `CompositorNodeGlare` (`FOG_GLOW`): `Threshold = 1.40–1.60`, `Smoothness = 0.40`, `Clamp = True`, **`Maximum = 8.0`** (prevents nuclear firefly bloom on muzzle flashes or gold speculars!).
 3. **True Parallel 35mm Optical Halation (Glare #2 — Pre-AgX Linear)**:
-   - Branch raw `Render Layers -> Image` into a second `FOG_GLOW` Glare (`Threshold = 1.75–2.20`, `Size = 0.24–0.32`, **`Tint = (1.0, 0.18, 0.04)`** crimson-amber) and composite via `Mix(ADD, Fac = 0.07–0.12)` back onto the linear image before output! Instant subtle Kodak film edge-bloom around muzzle sparks, practical lamps, neon, and rimmed metal.
+   - Branch raw `Render Layers -> Image` into a second `FOG_GLOW` Glare (`Threshold = 1.75–2.20`, `Size = 0.24–0.32`, **`Tint = (1.0, 0.18, 0.04, 1.0)`** crimson-amber) and composite its isolated **`outputs["Glare"]`** (NOT `Image`!) via `Mix(ADD, Fac = 0.07–0.12)` back onto the linear image before output! Instant subtle Kodak film edge-bloom around muzzle sparks, practical lamps, neon, and rimmed metal.
 4. **Resolution-Scaled Soft Vignette**:
    - Compute `blur_px = round(0.24 * res_x * res_percentage / 100.0)` dynamically so `720p`, `1080p`, and `4K` render identical vignette softness (`Mix MULTIPLY Fac = 0.14–0.22`).
 5. **Animated Shadow-Weighted 35mm Micro Film Grain (Kills OIDN Plastic Skin!)**:
-   - Generate per-frame `3D WhiteNoise` (W driven by `frame / 60.0` or `#frame` driver, loop-wrapped if needed) mapped around `0.0` (`-0.5..+0.5`), weighted subtly toward shadows/midtones (`1.0 - 0.55 * clamp(Luma, 0, 1)`), and blended via `Mix(OVERLAY / ADD)` at **`Fac = 0.010–0.015`**.
+   - In Blender 5.3 `CompositorNodeTree`, wire **`CompositorNodeImageCoordinates.Pixel`** into `ShaderNodeTexWhiteNoise(noise_dimensions='3D', W=#frame)` mapped around `0.0` (`-0.5..+0.5`), weighted subtly toward shadows/midtones (`1.0 - 0.55 * clamp(RGBToBW(Image), 0, 1)`), and blended via `Mix(ADD)` at **`Fac = 0.010–0.015`**.
    - **Zero** `Lens Distortion` on faces (`<= 0.002`; max `0.004–0.006` on wide action shots only).
