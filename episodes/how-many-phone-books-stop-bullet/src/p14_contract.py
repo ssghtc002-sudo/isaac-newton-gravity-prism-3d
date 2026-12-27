@@ -286,10 +286,10 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
     if ff <= 1194.0:  # 5: Macro cutaway orbit-dolly on Book #8 dead stop + damped stop jolt @ bullet_stop=1098
         return _orbit_cam(ff, (ff - 979.0) / 215.0, (0.36, 1.072, Z_LINE + 0.014), (0.33, 1.088, Z_LINE + 0.010), (0.0, 1.114, Z_LINE - 0.006), (0.0, 1.120, Z_LINE - 0.005), 56.0, 60.0, 32.0, 44.0, (0.0, Y_BULLET_STOP, Z_LINE), 8.5, 0.14, 0.018, ((float(EV["bullet_stop"]), 0.0032),))
-    if ff <= 1272.0:  # 6A: Sweeping front-3/4 proud reveal ("You're finally bulletproof.", shallow DoF f/1.8)
-        return _orbit_cam(ff, (ff - 1195.0) / 77.0, (1.14, -0.18, 1.54), (1.08, -0.10, 1.53), (0.0, 1.12, 1.41), (0.0, 1.12, 1.42), 28.0, 30.0, 1.8, 1.8, HERO_EYES_WORLD, 8.5, 0.18, 0.020)
-    # 6B: Tight chest/waist-up comedy reveal ("Good luck lifting all eight just to walk.") — bench neatly crops above hips (0 hip/shirt clip)!
-    return _orbit_cam(ff, (ff - 1273.0) / 167.0, (0.56, -0.92, 1.19), (0.60, -0.96, 1.19), (0.0, 1.12, 1.395), (0.0, 1.12, 1.39), 56.0, 55.5, 2.4, 2.4, (0.0, 1.12, 1.40), 3.5, -0.04, 0.014)
+    if ff <= 1272.0:  # 6A: Pulled-back front-3/4 proud reveal ("You're finally bulletproof.", full arms & 8-book stack unclipped)
+        return _orbit_cam(ff, (ff - 1195.0) / 77.0, (1.36, -0.48, 1.54), (1.30, -0.40, 1.53), (0.0, 1.12, 1.38), (0.0, 1.12, 1.39), 29.0, 30.5, 2.0, 2.0, HERO_EYES_WORLD, 7.5, 0.16, 0.020)
+    # 6B: Pulled-back (~22%) comedy reveal ("Good luck lifting all eight just to walk.") — head, both arms & 8 books inside |NDC X|<=0.85!
+    return _orbit_cam(ff, (ff - 1273.0) / 167.0, (0.64, -1.40, 1.22), (0.72, -1.48, 1.18), (0.0, 1.08, 1.28), (0.0, 1.06, 1.19), 40.5, 39.0, 2.8, 2.8, (0.0, 1.08, 1.30), 4.5, -0.05, 0.015)
 
 
 camera_pose = camera_pose_tuple

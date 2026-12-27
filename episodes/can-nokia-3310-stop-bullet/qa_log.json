@@ -1,7 +1,7 @@
 {
   "episode": "S3-21",
   "slug": "can-nokia-3310-stop-bullet",
-  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
+  "status": "V4_CINEMA_720P30_36SPP_LIVE",
   "locked_pass": [
     "sub_frame_0960 (T1/T2/T3)",
     "sub_frame_1290 (T1/T2/T3)"
@@ -32,5 +32,13 @@
   "v3_qa_round": "V3r4",
   "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v3_cinema_720p_30fps.mp4",
   "v3_cinema_size_mb": 15.52,
-  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow",
+  "v4_qa_round": "p21v4r3",
+  "v4_verdict": "APPROVED",
+  "v4_p0_count": 0,
+  "v4_p1_count": 0,
+  "v4_notes": "Tight finger grip on Phone 4, crisp 1.45 green Snake LCD, IOR=1.00 X-ray, 3D Phone 3 breach + airborne shards, cast-iron vise",
+  "v4_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, 10/4/5/8/1/24 bounces, adaptive=0.012, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy, CNC Ransom-Rest, baked physics, 2K decals, custom climax/comedy endings, room-reverb CC0 audio",
+  "v4_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v4_cinema_720p_30fps.mp4",
+  "v4_cinema_size_mb": 16.65
 }

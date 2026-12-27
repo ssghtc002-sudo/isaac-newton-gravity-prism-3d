@@ -24,6 +24,13 @@ from studio_sfx_engine import (  # noqa: E402
     set_episode_samples_dir,
 )
 
+from studio_v4_audio_punch import (  # noqa: E402
+    EXTRA_SAMPLES_DIR,
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
+
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
 
@@ -160,23 +167,18 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(buf, "water_plunge_submerge.wav", _t("can11_entry", 1024), gain=0.52, rate=0.96, bp=(160.0, 2800.0), dur=0.45, pan=0.04, fade_in=0.005)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.05, gain=0.40, rate=1.04, bp=(140.0, 3200.0), dur=2.00, fade_out=0.04, reverb=0.08)
 
-    # 7. CAN #11 CLIMAX DEAD-STOP (bullet_stop=f1131 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1137)
-    place_layered(buf, [
-        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 0.72, "rate": 1.48, "bp": (320.0, 4200.0), "dur": 0.22, "fade_in": 0.0005},
-        {"name": "punch_hit_heavy.wav", "offset_ms": 3.0, "gain": 0.88, "rate": 0.80, "lp": 580.0, "sub_hz": 45.0, "sub_gain": 0.58, "dur": 0.24, "fade_in": 0.001},
-        {"name": "water_plunge_submerge.wav", "offset_ms": 14.0, "gain": 0.52, "rate": 0.88, "lp": 1800.0, "dur": 0.28, "fade_in": 0.002},
-    ], _t("bullet_stop", 1131), master_gain=0.94, reverb=0.10)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.88, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
-    place_foley(buf, "brass_casing_drop.wav", _t("bullet_drop_floor", 1164), gain=0.52, rate=0.84, bp=(420.0, 4400.0), dur=0.18, pan=0.02, reverb=0.12, fade_in=0.001)
-
-    # 8. SEALED CAN #12 SHIMMER + DRENCHED HERO STICKY SODA DRIPS (can12_hero=f1186, drip_nose=f1368)
-    place_foley(buf, "metal_latch_snap.wav", _t("can12_hero", 1186), gain=0.38, rate=1.62, bp=(900.0, 5600.0), dur=0.08, pan=0.12, reverb=0.10, fade_in=0.001)
-    place_foley(buf, "water_splash_heavy.wav", _t("payoff_cut", 1255) + 0.12, gain=0.36, rate=0.78, lp=2200.0, dur=0.52, pan=-0.08, reverb=0.08, fade_in=0.025)
-    place_foley(buf, "mud_squelch.wav", _t("drip_nose", 1368), gain=0.44, rate=1.28, bp=(320.0, 3400.0), dur=0.22, pan=0.04, reverb=0.10, fade_in=0.004)
-    place_foley(buf, "water_plunge_submerge.wav", _t("drip_nose", 1368) + 0.18, gain=0.28, rate=1.55, bp=(420.0, 3600.0), dur=0.18, pan=0.06, reverb=0.10, fade_in=0.004)
+    # 7. V4 CLIMAX SILENCE DROP + CAN #11 DEAD-STOP + BEAT 6B TAB-CRACK SPRITZ + PATIO ROOM REVERB
+    enforce_climax_silence_drop(None, buf, SR, t_sil0, drop_dur_s=0.30)
+    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.84, rate=0.88, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
+    place_foley(buf, "water_splash_heavy.wav", _t("payoff_cut", 1255) + 0.08, gain=0.28, rate=0.82, lp=2200.0, dur=0.38, pan=-0.08, reverb=0.06, fade_in=0.020)
+    place_foley(buf, "soda_can_open_0ms.wav", 1278.0 / float(V.FPS), gain=0.80, rate=1.04, hp=220.0, dur=0.85, pan=-0.04, reverb=0.06, fade_in=0.0005, episode_samples_dir=EXTRA_SAMPLES_DIR)
+    place_foley(buf, "pneumatic_release.wav", 1280.0 / float(V.FPS), gain=0.34, rate=1.42, bp=(1500.0, 7400.0), dur=0.22, pan=0.04, reverb=0.04, fade_in=0.001)
+    place_foley(buf, "mud_squelch.wav", _t("drip_nose", 1368), gain=0.34, rate=1.28, bp=(320.0, 3400.0), dur=0.20, pan=0.04, reverb=0.08, fade_in=0.004)
+    layer_climax_ending_foley(buf, SR, "how-many-soda-cans-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="patio", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-18 V1 100% Real-Foley 9mm + 12 Soda Cans -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-18 V4 Real-Foley + Patio Reverb + Tab-Crack Climax Punch -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

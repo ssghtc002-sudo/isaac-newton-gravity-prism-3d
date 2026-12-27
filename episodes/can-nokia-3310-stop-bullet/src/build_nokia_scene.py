@@ -152,12 +152,11 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
 
 
 def build_scene(
-    samples: int = 16, scale_pct: int = 100, animatic: bool = False,
+    samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-21 Blender 5.3 AgX Nokia 3310 Ballistics V1 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting, p21_v3_lookdev
-    import studio_cinema_lookdev as V3LOOK
+    """Assemble S3-21 Blender 5.3 AgX Nokia 3310 Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting, p21_v3_lookdev, p21_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -187,18 +186,16 @@ def build_scene(
     eng = _configure_engine(scene, engine, samples, animatic)
     if not animatic:
         ctx["v3_shaders"] = p21_v3_lookdev.upgrade_nokia_and_vise_shaders(ctx["env_root"])
-        ctx["v3_lookdev"] = V3LOOK.apply_v3_cinema_lookdev(
-            scene, preset="industrial_workshop", hero_pos=p21_v3_lookdev.V3_HERO_POS,
-            rim_scale=0.65, acc_scale=0.65, bokeh_points=p21_v3_lookdev.V3_WORKSHOP_BOKEH_POINTS,
+        ctx["v4"] = p21_v4_upgrade.apply_p21_v4_upgrade(
+            scene, col, C, env_info, ctx["nokia"], ctx["gun"], ctx["xray"], ctx["hero"], samples=samples,
         )
-        ctx["v3_lights"] = p21_v3_lookdev.finalize_v3_cinema_lights(ctx["v3_lookdev"], scene)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-21 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3_lookdev": ctx.get("v3_lookdev"), "v3_lights": ctx.get("v3_lights")}
+    print(f"[Build DONE] S3-21 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v4={bool(ctx.get('v4'))} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v4": ctx.get("v4")}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -211,7 +208,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

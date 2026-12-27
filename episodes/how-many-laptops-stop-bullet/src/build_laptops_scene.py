@@ -167,9 +167,9 @@ def _apply_p13_v3_lookdev(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     res.update({"slat_bar": bar_slat, "desk_bar": bar_desk, "slat_wash": lw})
     return res
 
-def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-13 Blender 5.3 AgX Laptops Ballistics V3 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p13_contract as C, p13_studio_env, p13_laptops_backpack, p13_gun_and_vfx, p13_xray_aluminum, p13_hero_acting
+def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
+    """Assemble S3-13 Blender 5.3 AgX Laptops Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p13_contract as C, p13_studio_env, p13_laptops_backpack, p13_gun_and_vfx, p13_xray_aluminum, p13_hero_acting, p13_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -196,12 +196,13 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, 
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
     v3_info = _apply_p13_v3_lookdev(scene, col, C) if not animatic else None
+    v4_info = p13_v4_upgrade.apply_p13_v4_upgrade(scene, col, C, env_info, ctx["laptops"], ctx["gun"], ctx["hero"], samples=samples) if not animatic else None
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-13 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v3={bool(v3_info)} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "laptops": ctx["laptops"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v3_info}
+    print(f"[Build DONE] S3-13 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v4={bool(v4_info)} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "laptops": ctx["laptops"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v3_info, "v4": v4_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]
@@ -212,7 +213,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

@@ -47,8 +47,8 @@ TOWER_SWAP_FRAME = 1249
 Z_BED_FRAME_TOP = 0.480
 Z_TOWER_TOP = Z_BED_FRAME_TOP + N_MATTRESSES * MATTRESS_THICK  # 1.320m (1.44m w/ quilt & pillows)
 TOWER_CENTER_XY: tuple[float, float] = (0.0, 1.120)
-LADDER_BASE_POS: Vec3 = (1.040, 0.780, 0.000)
-LADDER_TOP_POS: Vec3 = (0.860, 0.780, 1.560)
+LADDER_BASE_POS: Vec3 = (1.500, 0.760, 0.000)
+LADDER_TOP_POS: Vec3 = (1.500, 0.760, 1.260)
 LAMP_POS: Vec3 = (-1.18, 1.55, 0.58)
 CLOCK_POS: Vec3 = (-1.02, 1.38, 0.58)
 ROOM_X_MIN, ROOM_X_MAX, ROOM_Y_MIN, ROOM_Y_MAX, ROOM_Z_MIN, ROOM_Z_MAX = -2.50, 2.50, -2.60, 2.40, 0.00, 2.90
@@ -138,17 +138,13 @@ def tower_visible_at(f: float) -> bool:
     return float(f) >= float(TOWER_SWAP_FRAME)
 
 def ladder_climb_progress(f: float) -> float:
-    """Hero ladder climb progression (`0.0 -> 1.0`) across Beat 6C (`1309..1408`), holding `1.0` to `1440`."""
-    return smoothstep(1309.0, float(EV["bed_top_flop"]), float(f))
+    """Hero smooth Step-1 step-up progression (`0.0 -> 1.0`) across `f1264..1320`, holding cleanly to `1440`."""
+    return smoothstep(1264.0, 1320.0, float(f))
 
 def hero_climb_pelvis_at(f: float) -> Vec3:
-    """Hero pelvis position climbing the leaning wooden ladder onto the 1.32m 3-mattress bed tower."""
+    """Hero pelvis rising slowly +0.18m onto stepladder Step 1 beside the 3-mattress skyscraper bed."""
     u = ladder_climb_progress(f)
-    if u <= 0.78:
-        v = u / 0.78
-        return (_lerp(1.18, 0.94, v), _lerp(0.76, 0.80, v), _lerp(0.86, 1.56, v))
-    v = (u - 0.78) / 0.22
-    return (_lerp(0.94, 0.26, v), _lerp(0.80, 0.74, v), _lerp(1.56, 1.460, v))
+    return (_lerp(1.13, 1.16, u), _lerp(0.66, 0.69, u), _lerp(0.945, 1.125, u))
 
 def xray_weight_at(f: float) -> float:
     """Circular optical X-ray cutaway visibility weight across `xray_start=744..xray_end=1170`."""
@@ -287,15 +283,14 @@ def _base_camera_pose(ff: float) -> tuple[Vec3, Vec3, float, float, float, float
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
     if ff <= 1248.0:  # 6A: Front-3/4 stunned deadpan relief orbital push over untouched rear of Mattress #3
         return _lin_cam((ff - 1177.0) / 71.0, (0.86, -0.36, 1.49), (0.82, -0.30, 1.47), (-0.03, 1.22, 1.25), (-0.03, 1.24, 1.26), 32.0, 33.0, 5.6, 5.6, HERO_EYES_WORLD, orbit_deg=7.5, dolly_m=0.16, arc_z=0.02)
-    if ff <= 1308.0:  # 6B: Wide bedroom orbital reveal of horizontal 3-mattress bed tower + tall leaning wooden ladder
-        return _lin_cam((ff - 1249.0) / 59.0, (2.18, -1.78, 1.40), (2.12, -1.66, 1.44), (0.20, 0.96, 0.56), (0.22, 0.96, 0.60), 19.0, 20.0, 8.0, 8.0, (0.62, 0.86, 0.94), orbit_deg=7.5, dolly_m=0.20, arc_z=0.02)
-    px, py, pz = hero_climb_pelvis_at(ff)  # 6C: Smooth climb -> tight V3 portrait finale (52.5-53.5mm, f/2.6-2.5)
-    u, us = (ff - 1309.0) / 131.0, smoothstep(1374.0, 1408.0, ff)
-    tgt = _lv((px + 0.02, py - 0.04, pz + 0.34), (0.36, 0.72, 1.80), us)
-    loc = SBC.v38_enhance_orbit_dolly(_lv((2.08, -1.30, 1.62), (1.84, -1.36, 2.08), u), tgt, u, orbit_deg=4.0, dolly_m=0.08, arc_z=0.015)
-    lens = _lerp(31.0, 52.5, smoothstep(1309.0, 1408.0, ff)) + 1.0 * smoothstep(1408.0, 1440.0, ff)
-    fstop = _lerp(3.4, 2.6, smoothstep(1309.0, 1408.0, ff)) - 0.1 * smoothstep(1408.0, 1440.0, ff)
-    return (loc, tgt, lens, fstop, math.dist(loc, _lv((px, py - 0.08, pz + 0.68), (0.29, 0.51, 2.15), us)), 0.0)
+    if ff <= 1308.0:  # 6B: Wide bedroom orbital reveal of horizontal 3-mattress skyscraper bed + stepladder + full hero
+        return _lin_cam((ff - 1249.0) / 59.0, (1.72, -2.22, 1.38), (1.68, -2.18, 1.42), (0.50, 0.88, 0.72), (0.52, 0.88, 0.76), 15.6, 16.0, 8.0, 8.0, (1.16, 0.78, 1.24), orbit_deg=3.0, dolly_m=0.05, arc_z=0.015)
+    px, py, pz = hero_climb_pelvis_at(ff)  # 6C: Pulled-back comedic Step-1 rise -> vertigo glance -> deadpan look up (full body!)
+    u = (ff - 1309.0) / 131.0
+    tgt = _lv((0.52, 0.86, 0.78), (0.56, 0.84, 0.84), u)
+    loc = SBC.v38_enhance_orbit_dolly(_lv((1.66, -2.20, 1.42), (1.58, -2.12, 1.48), u), tgt, u, orbit_deg=3.0, dolly_m=0.06, arc_z=0.015)
+    lens, fstop = _lerp(16.0, 16.6, smoothstep(1309.0, 1410.0, ff)), _lerp(8.0, 7.1, u)
+    return (loc, tgt, lens, fstop, math.dist(loc, (px, py - 0.10, pz + 0.56)), 0.0)
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
@@ -332,9 +327,9 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
     if ff <= 1176.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1248.0: return ((-0.120, Y_STACK_BACK, 1.080), (0.120, Y_HERO_PELVIS, HERO_CROWN_Z))
-    if ff <= 1308.0: return ((-0.650, 0.420, 0.000), (1.080, 1.720, 1.560))
+    if ff <= 1308.0: return ((-0.880, 0.450, 0.000), (1.920, 1.720, 1.780))
     px, py, pz = hero_climb_pelvis_at(ff)
-    return ((px - 0.24, py - 0.18, pz - 0.04), (px + 0.24, py + 0.18, pz + 0.82))
+    return ((px - 0.24, py - 0.18, max(0.00, pz - 0.94)), (px + 0.24, py + 0.18, pz + 0.82))
 
 if __name__ == "__main__":
     assert SLUG == "how-many-mattresses-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"

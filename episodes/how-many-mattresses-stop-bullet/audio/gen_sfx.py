@@ -23,6 +23,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -174,29 +179,14 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
             place_foley(buf, "mud_squelch.wav", tf + 0.04, gain=0.22, rate=0.86 - 0.03 * fi, bp=(160.0, 1400.0), dur=0.18, pan=-pan_f, fade_in=0.006)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.10, gain=0.42, rate=1.02, bp=(140.0, 3200.0), dur=2.05, fade_out=0.04, reverb=0.08)
 
-    # 8. MATTRESS #3 CLIMAX DEAD-STOP (bullet_stop=f1110 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1116)
-    place_layered(buf, [
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.74, "lp": 580.0, "sub_hz": 42.0, "sub_gain": 0.64, "dur": 0.26, "fade_in": 0.001},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 4.0, "gain": 0.56, "rate": 0.80, "lp": 1400.0, "dur": 0.20, "fade_in": 0.001},
-        {"name": "spring_release.wav", "offset_ms": 14.0, "gain": 0.28, "rate": 0.76, "bp": (260.0, 2200.0), "dur": 0.20, "fade_in": 0.002},
-    ], _t("bullet_stop", 1110), master_gain=0.94, reverb=0.10)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
-
-    # 9. WOODEN LADDER CLIMB RUNGS (f1296, f1332, f1368) + LOFTY MATTRESS FLOP (bed_top_flop=f1398)
-    place_foley(buf, "wood_creak_snap.wav", _t("tower_swap", 1207) + 0.08, gain=0.34, rate=0.88, bp=(220.0, 2800.0), dur=0.28, pan=0.18, reverb=0.08)
-    for k_step, ev_k in enumerate(("ladder_step_1", "ladder_step_2", "ladder_step_3")):
-        place_layered(buf, [
-            {"name": "wood_creak_snap.wav", "offset_ms": 0.0, "gain": 0.62, "rate": 0.94 + 0.08 * k_step, "bp": (240.0, 3400.0), "dur": 0.20, "fade_in": 0.002},
-            {"name": "body_impact_thud.wav", "offset_ms": 6.0, "gain": 0.30, "rate": 1.15, "lp": 420.0, "dur": 0.14, "fade_in": 0.002},
-        ], _t(ev_k, 1296 + 36 * k_step), master_gain=0.66, pan=0.20 - 0.06 * k_step, reverb=0.08)
-    place_layered(buf, [
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 0.0, "gain": 0.48, "rate": 0.72, "lp": 1350.0, "dur": 0.56, "fade_in": 0.018},
-        {"name": "body_impact_thud.wav", "offset_ms": 14.0, "gain": 0.42, "rate": 0.68, "lp": 320.0, "sub_hz": 46.0, "sub_gain": 0.24, "dur": 0.28, "fade_in": 0.008},
-        {"name": "spring_release.wav", "offset_ms": 24.0, "gain": 0.28, "rate": 0.78, "bp": (240.0, 2200.0), "dur": 0.26, "fade_in": 0.006},
-    ], _t("bed_top_flop", 1398), master_gain=0.72, pan=0.0, reverb=0.08)
+    # 8. V4 CLIMAX SILENCE DROP + MATTRESS #3 CATCH / LADDER / FLOP FOLEY + BEDROOM ROOM REVERB
+    enforce_climax_silence_drop(None, buf, SR, t_sil0, drop_dur_s=0.30)
+    place_foley(buf, "wood_creak_snap.wav", _t("tower_swap", 1249) + 0.08, gain=0.32, rate=0.88, bp=(220.0, 2800.0), dur=0.28, pan=0.18, reverb=0.08)
+    layer_climax_ending_foley(buf, SR, "how-many-mattresses-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="bedroom", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-16 V1 100% Real-Foley 9mm + 3-Mattress + Ladder -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-16 V4 Real-Foley + Bedroom Reverb + Climax Punch -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

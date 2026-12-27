@@ -23,6 +23,12 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    EXTRA_SAMPLES_DIR,
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -170,22 +176,17 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(buf, "wood_creak_snap.wav", t_xr1 + 0.28, gain=0.36, rate=0.76, bp=(140.0, 1800.0), dur=0.44, pan=0.06, fade_in=0.015)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.05, gain=0.40, rate=1.02, bp=(140.0, 3200.0), dur=2.00, fade_out=0.04, reverb=0.08)
 
-    # 8. BOOK #8 CLIMAX DEAD-STOP (bullet_stop=f1098 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1104)
-    place_layered(buf, [
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.76, "lp": 600.0, "sub_hz": 44.0, "sub_gain": 0.64, "dur": 0.24, "fade_in": 0.001},
-        {"name": "concrete_crush.wav", "offset_ms": 3.0, "gain": 0.42, "rate": 1.05, "lp": 1200.0, "dur": 0.16, "fade_in": 0.001},
-        {"name": "paper_shred_pop_0ms.wav", "offset_ms": 6.0, "gain": 0.56, "rate": 0.82, "lp": 2200.0, "dur": 0.14, "fade_in": 0.001},
-    ], _t("bullet_stop", 1098), master_gain=0.96, reverb=0.10)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
-
-    # 9. PROUD REVEAL & HEAVY 38-LB WALK COMEDY (stare_beat=f1210, walk_attempt=f1284, knees_buckle=f1344)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("stare_beat", 1210), gain=0.34, rate=0.88, bp=(180.0, 2400.0), dur=0.32, pan=-0.08, reverb=0.08, fade_in=0.012)
-    place_foley(buf, "wood_creak_snap.wav", _t("walk_attempt", 1284), gain=0.40, rate=0.68, lp=1200.0, dur=0.48, pan=0.06, reverb=0.10, fade_in=0.020)
-    place_foley(buf, "body_impact_thud.wav", _t("walk_attempt", 1284) + 0.26, gain=0.44, rate=0.72, lp=360.0, dur=0.22, pan=-0.12, reverb=0.08, fade_in=0.004)
-    place_foley(buf, "body_impact_thud.wav", _t("knees_buckle", 1344), gain=0.48, rate=0.64, lp=320.0, dur=0.28, pan=0.12, reverb=0.10, fade_in=0.004)
+    # 8. V4 CLIMAX SILENCE DROP + CLIMAX/ENDING FOLEY + COMEDY TOPPLE FLUTTER + STUDIO_LOFT REVERB
+    enforce_climax_silence_drop(None, buf, SR, drop_start_s=t_sil0, drop_dur_s=max(0.28, t_res - t_sil0))
+    layer_climax_ending_foley(buf, SR, "how-many-phone-books-stop-bullet", {**V.EV, "fps": V.FPS}, V.DURATION_S)
+    place_foley(buf, "fabric_whip_flapping.wav", _t("stare_beat", 1204), gain=0.30, rate=0.92, bp=(180.0, 2600.0), dur=0.28, pan=-0.08, reverb=0.08, fade_in=0.010)
+    place_foley(buf, "paper_page_flip_0ms.wav", _t("walk_attempt", 1284) + 0.14, gain=0.46, rate=1.18, bp=(360.0, 5800.0), dur=0.42, pan=-0.16, reverb=0.08, fade_in=0.002, episode_samples_dir=EXTRA_SAMPLES_DIR)
+    place_foley(buf, "fabric_whip_flapping.wav", _t("walk_attempt", 1284) + 0.42, gain=0.34, rate=1.24, bp=(220.0, 3200.0), dur=0.36, pan=0.18, reverb=0.06, fade_in=0.008)
+    place_foley(buf, "paper_riffle_flip_0ms.wav", _t("knees_buckle", 1344) + 0.10, gain=0.40, rate=1.08, bp=(340.0, 5600.0), dur=0.48, pan=0.14, reverb=0.08, fade_in=0.004, episode_samples_dir=EXTRA_SAMPLES_DIR)
+    buf = apply_room_acoustic_reverb(buf, SR, "studio_loft", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-14 V1 100% Real-Foley 9mm + 8-Phone-Books -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-14 V4 100% Real-Foley + StudioLoft Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

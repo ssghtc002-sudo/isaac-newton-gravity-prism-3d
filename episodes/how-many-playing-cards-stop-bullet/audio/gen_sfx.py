@@ -23,6 +23,12 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    EXTRA_SAMPLES_DIR,
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -171,25 +177,15 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(buf, "metal_scrape_slide.wav", t_xr1 + 0.12, gain=0.34, rate=0.72, bp=(180.0, 2200.0), dur=0.85, pan=0.06, fade_in=0.030)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.15, gain=0.40, rate=1.02, bp=(140.0, 3200.0), dur=2.10, fade_out=0.04, reverb=0.08)
 
-    # 8. DECK #8 CLIMAX DEAD-STOP (bullet_stop=f1098 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1104)
-    place_layered(buf, [
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.78, "lp": 680.0, "sub_hz": 44.0, "sub_gain": 0.62, "dur": 0.24, "fade_in": 0.001},
-        {"name": "paper_shred_pop_0ms.wav", "offset_ms": 3.0, "gain": 0.58, "rate": 0.82, "lp": 2200.0, "dur": 0.14, "fade_in": 0.0008},
-    ], _t("bullet_stop", 1098), master_gain=0.94, reverb=0.10)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
-
-    # 9. POCKET HAND REVEAL (card_reveal=f1236) + DEADPAN 2-7 FOLD ON FELT (cards_drop=f1356)
-    t_rev = _t("card_reveal", 1236)
-    place_foley(buf, "paper_shred_pop_0ms.wav", t_rev, gain=0.34, rate=1.42, bp=(420.0, 4800.0), dur=0.10, pan=-0.10, fade_in=0.001)
-    place_foley(buf, "gun_click_sear.wav", t_rev + 0.14, gain=0.28, rate=1.55, bp=(600.0, 4400.0), dur=0.06, pan=0.12, fade_in=0.001)
-    t_drp = _t("cards_drop", 1356)
-    place_layered(buf, [
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 0.0, "gain": 0.36, "rate": 1.18, "bp": (200.0, 3200.0), "dur": 0.18, "fade_in": 0.004},
-        {"name": "body_impact_thud.wav", "offset_ms": 18.0, "gain": 0.28, "rate": 1.10, "lp": 420.0, "dur": 0.16, "fade_in": 0.004},
-    ], t_drp, master_gain=0.72, pan=0.0, reverb=0.08)
+    # 8. V4 CLIMAX SILENCE DROP + S3-20 CLIMAX/ENDING FOLEY + SHOULDER CARD BRUSH + POKER LOUNGE REVERB
+    enforce_climax_silence_drop(None, buf, SR, drop_start_s=t_sil0, drop_dur_s=max(0.28, t_res - t_sil0))
+    layer_climax_ending_foley(buf, SR, "how-many-playing-cards-stop-bullet", {**V.EV, "fps": V.FPS}, V.DURATION_S)
+    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.80, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
+    place_foley(buf, "paper_page_flip_0ms.wav", 1396.0 / float(V.FPS), gain=0.22, rate=0.92, bp=(320.0, 4200.0), dur=0.22, pan=0.18, reverb=0.06, fade_in=0.005, episode_samples_dir=EXTRA_SAMPLES_DIR)
+    buf = apply_room_acoustic_reverb(buf, SR, "poker_lounge", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-20 V1 100% Real-Foley 9mm + 8-Deck Cards -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-20 V4 100% Real-Foley + PokerLounge Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

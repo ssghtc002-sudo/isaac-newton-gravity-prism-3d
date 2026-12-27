@@ -23,6 +23,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -162,22 +167,16 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(buf, "fabric_whip_flapping.wav", _t("xray_end", 928) + 0.35, gain=0.34, rate=0.80, bp=(150.0, 2000.0), dur=0.42, pan=0.08, fade_in=0.020)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.15, gain=0.40, rate=1.02, bp=(140.0, 3200.0), dur=2.10, fade_out=0.04, reverb=0.08)
 
-    # 8. PILLOW #7 CLIMAX DEAD-STOP (bullet_stop=f1098 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1104)
-    place_layered(buf, [
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.78, "lp": 640.0, "sub_hz": 44.0, "sub_gain": 0.62, "dur": 0.24, "fade_in": 0.001},
-        {"name": "fabric_whip_flapping.wav", "offset_ms": 4.0, "gain": 0.56, "rate": 0.86, "lp": 1600.0, "dur": 0.18, "fade_in": 0.001},
-    ], _t("bullet_stop", 1098), master_gain=0.94, reverb=0.10)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
-
-    # 9. CLOCK 5:55 DOUBLE-TICK (clock_cut=f1213) + COZY DUVET RUSTLE (blanket_pull=f1296) + SLEEP SETTLE (eyes_close=f1356)
-    t_clk = _t("clock_cut", 1213)
-    place_foley(buf, "gun_click_sear.wav", t_clk, gain=0.42, rate=1.68, bp=(900.0, 5800.0), dur=0.055, pan=0.24, reverb=0.10, fade_in=0.0005)
-    place_foley(buf, "gun_click_sear.wav", t_clk + 0.50, gain=0.36, rate=1.52, bp=(820.0, 5200.0), dur=0.055, pan=0.24, reverb=0.10, fade_in=0.0005)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("blanket_pull", 1296), gain=0.46, rate=0.72, lp=1350.0, dur=0.72, pan=-0.10, reverb=0.08, fade_in=0.035, fade_out=0.08)
-    place_foley(buf, "body_impact_thud.wav", _t("eyes_close", 1356), gain=0.22, rate=0.66, lp=260.0, dur=0.26, pan=0.0, reverb=0.06, fade_in=0.012)
+    # 8. V4 CLIMAX SILENCE DROP ON PRE-CATCH BED + REAL CC0 CLIMAX & ENDING FOLEY + BEDROOM REVERB
+    _, buf = enforce_climax_silence_drop(None, buf, SR, t_sil0, drop_dur_s=0.300)
+    ev_v4 = {**V.EV, "fps": V.FPS}
+    buf = layer_climax_ending_foley(buf, SR, "how-many-pillows-stop-bullet", ev_v4, V.DURATION_S)
+    # Spent mangled 9mm copper bullet tumbling/rolling softly onto the white sheet beside hero's pillow (f1288)
+    place_foley(buf, "brass_casing_drop.wav", 1288.0 / float(V.FPS), gain=0.28, rate=0.92, bp=(420.0, 3800.0), dur=0.18, pan=-0.22, reverb=0.06, fade_in=0.002)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="bedroom", wet=0.13)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-12 V2 100% Real-Foley 9mm + 7-Pillow -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-12 V4 100% Real-Foley + Bedroom Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

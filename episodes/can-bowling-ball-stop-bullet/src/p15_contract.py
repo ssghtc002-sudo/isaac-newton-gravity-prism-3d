@@ -276,8 +276,8 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return (loc, tgt, _lerp(26.0, 29.0, (ff - 1189.0) / 95.0), 8.0, math.dist(loc, (0.0, yh, BALL_RAD)), 0.0)
     if ff <= 1368.0:  # 6B: Pin-deck sweeping arc + damped 7-10 split strike shake (f1314)!
         return _orbit_cam((ff - 1285.0) / 83.0, (0.0, 5.10, 0.74), (0.0, 5.35, 0.70), (0.0, Y_PIN_DECK, 0.26), (0.0, Y_PIN_DECK, 0.28), 26.0, 29.0, 8.0, 8.0, 8.5, 0.22, 0.024, (0.0, Y_PIN_DECK, 0.20), shake_f=ff)
-    # 6C: Tight chest-up deadpan hero smirk/nod orbit-push (crown <= +0.52, zero pants/shoes, creamy neon bokeh)
-    return _orbit_cam((ff - 1369.0) / 71.0, (0.34, 0.02, 1.56), (0.30, 0.08, 1.55), (0.032, 1.08, 1.48), (0.036, 1.08, 1.49), 44.0, 46.5, 2.8, 2.6, 5.5, 0.10, 0.012, HERO_EYES_WORLD)
+    # 6C: Pulled-back (~25%) waist-up victory payoff orbit-push (both raised elbows & fists cleanly inside |NDC X| <= 0.84!)
+    return _orbit_cam((ff - 1369.0) / 71.0, (0.24, -0.34, 1.52), (0.20, -0.26, 1.51), (0.006, 1.06, 1.44), (0.010, 1.06, 1.45), 38.0, 40.0, 2.6, 2.4, 4.5, 0.08, 0.010, HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple

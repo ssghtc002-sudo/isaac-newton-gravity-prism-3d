@@ -17,7 +17,7 @@ import studio_animation as SA, studio_rig_ik as rig_ik  # noqa: E402
 _Q_ID = Quaternion((1.0, 0.0, 0.0, 0.0))
 _STAND_LEG_L, _STAND_LEG_R = (-4.5, 0.0, 2.5, 8.5, -4.0), (-4.5, 0.0, -2.5, 8.5, -4.0)
 _BRACE_LEG_L, _BRACE_LEG_R = (-8.5, 0.0, 3.5, 16.0, -7.5), (-8.5, 0.0, -3.5, 16.0, -7.5)
-_FLINCH_LEG_L, _FLINCH_LEG_R = (-12.0, 0.0, 4.5, 22.0, -10.0), (-11.0, 0.0, -4.5, 20.0, -9.0)
+_FLINCH_LEG_L, _FLINCH_LEG_R = (-20.0, 0.0, 5.0, 38.0, -16.0), (-18.5, 0.0, -5.0, 35.0, -15.0)
 
 def _resolve_master_blend() -> Path:
     for p in (_EP_SRC.parent / "assets" / "goyal_hero_master.blend", _EP_SRC.parents[2] / "assets" / "goyal_hero_master.blend",
@@ -158,6 +158,17 @@ def _apply_ball_cup_fingers(rig: Any, side: str, f: int) -> None:
         for seg, (pb, rat) in enumerate(zip(pbs, ratios), start=1):
             pb.rotation_mode = "XYZ"; pb.rotation_euler = Euler((math.radians(best * rat), 0.0, sp_rad if seg == 1 else 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
 
+def _apply_guard_fingers(rig: Any, side: str, f: int) -> None:
+    """Tense curled protective guard fingers (zero stiff splayed jazz-hands during blast recoil)."""
+    s = "L" if side.upper().startswith("L") else "R"
+    for idx, deg in ((2, 48.0), (3, 56.0), (4, 62.0), (5, 68.0)):
+        for seg, mult in ((1, 0.72), (2, 1.05), (3, 0.78)):
+            if (pb := rig.pose.bones.get(f"finger{idx}-{seg}.{s}")) is not None:
+                pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(deg * mult), 0.0, 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
+    for seg, deg in ((1, 24.0), (2, 36.0), (3, 30.0)):
+        if (pb := rig.pose.bones.get(f"finger1-{seg}.{s}")) is not None:
+            pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(deg), 0.0, 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
+
 def _key_beat(rig: Any, body: Any, f: int, pq: dict[str, Quaternion], base_pos: tuple[float, float, float], facs: dict[str, float], **kw: Any) -> None:
     rig.location = Vector(base_pos) + Vector(kw.get("root_off", (0.0, 0.0, 0.0))); rig.keyframe_insert("location", frame=int(f))
     for side, leg in (("L", kw.get("leg_l", _STAND_LEG_L)), ("R", kw.get("leg_r", _STAND_LEG_R))):
@@ -172,11 +183,12 @@ def _key_beat(rig: Any, body: Any, f: int, pq: dict[str, Quaternion], base_pos: 
         ("orbicularis03.L", lid[0], 0.0, 0.0), ("orbicularis04.L", lid[1], 0.0, 0.0), ("orbicularis03.R", lid[0], 0.0, 0.0), ("orbicularis04.R", lid[1], 0.0, 0.0),
     ): _set_q(rig, bn, rx, ry, rz, f, pq)
     for side, hkey in (("l", kw.get("hand_l", "relaxed")), ("r", kw.get("hand_r", "relaxed"))):
-        if hkey != "ball_cup": mc.apply_hand_gesture(rig, side, hkey, frame=int(f))
+        if hkey not in ("ball_cup", "guard"): mc.apply_hand_gesture(rig, side, hkey, frame=int(f))
     bpy.context.view_layer.update()
     for side, a_spec in (("L", kw["arm_l"]), ("R", kw["arm_r"])): _solve_arm_ik_world(rig, side, a_spec[0], a_spec[1], f, pq, a_spec[2], a_spec[3])
     for side, hkey in (("l", kw.get("hand_l", "relaxed")), ("r", kw.get("hand_r", "relaxed"))):
         if hkey == "ball_cup": _apply_ball_cup_fingers(rig, side, f)
+        elif hkey == "guard": _apply_guard_fingers(rig, side, f)
     hero_facs.keyframe_facs_values(body, {k: float(facs.get(k, 0.0)) for k in hero_facs.FACS_KEY_NAMES}, f)
 
 def _ap(x: float, y: float, z: float, px: float, py: float, pz: float, clav: tuple[float, float, float], fl: tuple[float, float, float] | None = None, pl: tuple[float, float, float] | None = None) -> tuple[tuple[Any, ...], tuple[Any, ...]]:
@@ -189,15 +201,15 @@ def _blink(f_pk: int, facs: dict[str, float], kw: dict[str, Any]) -> list[tuple[
 
 def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]]:
     tf = int(C.TOTAL_FRAMES)
-    # Flush ball grip IK: palm heels tangent outside R (X=±0.123, Y=0.878, Z=1.244) + fingers curled flush to R+2.8mm!
-    a_ball = _ap(0.124, 0.880, 1.244, 0.39, 1.15, 1.14, (7.5, 4.0, 5.0), (0.035, -0.999, 0.015), (-0.999, -0.035, 0.0))
-    a_ball_tight = _ap(0.123, 0.878, 1.244, 0.38, 1.14, 1.15, (9.0, 4.5, 5.5), (0.035, -0.999, 0.015), (-0.999, -0.035, 0.0))
-    a_snap = _ap(0.245, 0.920, 1.265, 0.45, 1.16, 1.16, (11.0, 3.0, 4.0), (-0.10, -0.98, 0.16), (-0.96, 0.14, 0.22))
+    # Under-cradle 15-lb ball grip IK: palms cupping lower hemisphere (Z=1.158 < Z_LINE=1.240) + fingers curled flush underneath!
+    a_ball = _ap(0.098, 0.842, 1.160, 0.31, 1.11, 1.03, (5.5, 2.5, 4.0), (0.020, -0.920, 0.390), (-0.740, -0.180, 0.650))
+    a_ball_tight = _ap(0.096, 0.840, 1.158, 0.30, 1.10, 1.04, (6.5, 3.0, 4.5), (0.020, -0.920, 0.390), (-0.740, -0.180, 0.650))
+    a_snap = _ap(0.220, 0.945, 1.245, 0.36, 1.14, 1.08, (10.0, 4.5, 4.0), (-0.12, -0.84, 0.52), (-0.68, -0.35, 0.64))
     a_blast = (
-        ((0.460, 1.030, 1.320), (0.56, 1.26, 1.16), (14.0, -5.5, -5.5), ((0.22, -0.88, 0.42), (-0.90, 0.12, -0.40))),
-        ((-0.445, 1.015, 1.295), (-0.55, 1.25, 1.15), (13.0, 5.0, 5.0), ((-0.20, -0.90, 0.38), (0.90, 0.12, -0.38))),
+        ((0.280, 1.035, 1.325), (0.36, 1.18, 1.08), (12.0, -7.0, -4.5), ((-0.16, -0.72, 0.67), (-0.52, -0.58, -0.62))),
+        ((-0.270, 1.015, 1.255), (-0.35, 1.17, 1.04), (11.0, 6.5, 4.0), ((0.16, -0.74, 0.65), (0.54, -0.56, -0.62))),
     )
-    a_stun = _ap(0.350, 1.075, 1.165, 0.48, 1.28, 1.14, (6.5, 2.5, 3.0), (0.06, -0.94, 0.32), (-0.88, 0.18, 0.44))
+    a_stun = _ap(0.305, 1.075, 1.165, 0.42, 1.24, 1.10, (6.5, 2.5, 3.0), (0.06, -0.94, 0.32), (-0.88, 0.18, 0.44))
     a_hips = _ap(0.275, 1.145, 0.990, 0.42, 1.29, 1.14, (2.0, 2.0, 2.5), (-0.12, -0.88, -0.45), (-0.92, 0.15, -0.35))
     # Beat 6C relaxed payoff: dropped clavicles (clav.L +7.5Y / clav.R -7.5Y), elbows tucked near ribs, wrists down at hips (below frame!)
     a_payoff = _ap(0.205, 1.155, 0.805, 0.225, 1.240, 1.080, (0.0, -7.5, -2.0), (0.0, -0.15, -0.99), (-0.98, 0.12, -0.10))
@@ -213,7 +225,7 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
 
     p_brace = dict(spine=(3.2, 0.0, 0.0), neck=(1.0, 0.0, 0.0), head=(3.8, 0.0, 1.5), jaw=0.0, eye_p=4.5, eye_yaw=-1.5, lid=(-1.6, 1.2), arm_l=a_ball[0], arm_r=a_ball[1], hand_l="ball_cup", hand_r="ball_cup", leg_l=_BRACE_LEG_L, leg_r=_BRACE_LEG_R)
     p_dread = dict(spine=(-3.8, -0.8, 1.5), neck=(-1.5, 0.0, 1.0), head=(-2.8, 1.0, 3.5), jaw=6.0, eye_p=3.5, eye_yaw=-2.5, lid=(-5.2, 1.8), arm_l=a_ball_tight[0], arm_r=a_ball_tight[1], hand_l="ball_cup", hand_r="ball_cup", leg_l=_BRACE_LEG_L, leg_r=_BRACE_LEG_R, root_off=(0.0, 0.024, -0.008))
-    p_flinch = dict(spine=(-11.5, -2.2, -3.0), neck=(-3.2, 0.4, 1.8), head=(-5.5, 2.0, 5.0), jaw=8.5, eye_p=3.0, eye_yaw=-2.0, lid=(-6.5, 1.8), arm_l=a_blast[0], arm_r=a_blast[1], hand_l="shock", hand_r="shock", leg_l=_FLINCH_LEG_L, leg_r=_FLINCH_LEG_R, root_off=(-0.044, 0.088, 0.077))
+    p_flinch = dict(spine=(9.5, -3.0, -8.5), neck=(4.2, 0.6, 2.2), head=(5.5, 2.2, 6.2), jaw=6.2, eye_p=-2.0, eye_yaw=-1.5, lid=(-6.0, 1.8), arm_l=a_blast[0], arm_r=a_blast[1], hand_l="guard", hand_r="guard", leg_l=_FLINCH_LEG_L, leg_r=_FLINCH_LEG_R, root_off=(-0.036, 0.105, 0.042))
     p_smirk = dict(spine=(0.6, 0.0, 2.5), neck=(-0.4, 0.0, 3.0), head=(-0.8, -1.2, 8.2), jaw=0.0, eye_p=-1.8, eye_yaw=6.6, lid=(-1.8, 0.8), arm_l=a_payoff[0], arm_r=a_payoff[1], hand_l="relaxed", hand_r="relaxed", leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 0.026, 0.0))
 
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
@@ -230,11 +242,11 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (702, f_dread2, {**p_dread, "spine": (-5.6, -1.2, 2.4), "head": (-4.2, 1.6, 5.4), "jaw": 6.0, "eye_yaw": -3.0, "breath": 0.45, "root_off": (0.0, 0.034, -0.012)}),
         (1045, f_dread2, {**p_dread, "spine": (-3.5, -0.8, 1.2), "head": (-2.4, 1.0, 3.2), "jaw": 5.6, "breath": -0.75, "root_off": (-0.006, 0.020, 0.086)}),
         (1054, f_dread2, {**p_dread, "spine": (-4.5, -1.0, 1.5), "head": (-3.0, 1.2, 3.8), "jaw": 6.2, "breath": -0.90, "root_off": (-0.012, 0.026, 0.086)}),
-        (1056, f_blast, {**p_flinch, "spine": (-8.5, -1.8, -2.0), "head": (-4.8, 1.6, 4.5), "jaw": 7.6, "arm_l": a_snap[0], "arm_r": a_snap[1], "breath": -1.00, "root_off": (-0.020, 0.052, 0.080)}),
+        (1056, f_blast, {**p_flinch, "spine": (6.0, -2.0, -5.0), "head": (3.2, 1.4, 4.5), "jaw": 6.0, "arm_l": a_snap[0], "arm_r": a_snap[1], "breath": -1.00, "root_off": (-0.020, 0.068, 0.058)}),
         (1068, f_blast, {**p_flinch, "breath": 0.40}),
-        (1098, f_blast, {**p_flinch, "spine": (-9.5, -1.8, -2.2), "head": (-2.0, 1.4, 4.8), "jaw": 7.2, "eye_p": 6.0, "eye_yaw": -1.5, "breath": 0.75, "root_off": (-0.024, 0.078, 0.079)}),
-        *_blink(1132, f_stun, {**p_flinch, "spine": (-5.2, -0.8, -0.8), "head": (2.2, 0.6, 2.8), "jaw": 4.8, "eye_p": 8.0, "eye_yaw": -1.0, "arm_l": a_stun[0], "arm_r": a_stun[1], "hand_l": "present", "hand_r": "present", "leg_l": _BRACE_LEG_L, "leg_r": _BRACE_LEG_R, "breath": -0.55, "root_off": (-0.016, 0.062, 0.086)}),
-        (1164, f_stun, {**p_flinch, "spine": (-1.8, 0.0, 0.5), "head": (4.5, -0.4, 1.8), "jaw": 3.2, "eye_p": 8.8, "eye_yaw": 0.0, "lid": (-3.0, 1.4), "arm_l": a_stun[0], "arm_r": a_stun[1], "hand_l": "present", "hand_r": "present", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": 0.55, "root_off": (-0.008, 0.048, 0.094)}),
+        (1098, f_blast, {**p_flinch, "spine": (7.5, -2.2, -6.0), "head": (4.0, 1.4, 4.8), "jaw": 5.8, "eye_p": 3.5, "eye_yaw": -1.5, "breath": 0.75, "root_off": (-0.024, 0.092, 0.052)}),
+        *_blink(1132, f_stun, {**p_flinch, "spine": (2.2, -0.8, -1.5), "head": (2.8, 0.6, 2.8), "jaw": 4.2, "eye_p": 7.5, "eye_yaw": -1.0, "arm_l": a_stun[0], "arm_r": a_stun[1], "hand_l": "guard", "hand_r": "guard", "leg_l": _BRACE_LEG_L, "leg_r": _BRACE_LEG_R, "breath": -0.55, "root_off": (-0.016, 0.062, 0.086)}),
+        (1164, f_stun, {**p_flinch, "spine": (-1.2, 0.0, 0.5), "head": (4.5, -0.4, 1.8), "jaw": 3.0, "eye_p": 8.8, "eye_yaw": 0.0, "lid": (-3.0, 1.4), "arm_l": a_stun[0], "arm_r": a_stun[1], "hand_l": "relaxed", "hand_r": "relaxed", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": 0.55, "root_off": (-0.008, 0.048, 0.094)}),
         (1188, f_stun, {**p_flinch, "spine": (0.4, 0.0, 1.0), "head": (5.0, -0.6, 2.4), "jaw": 2.2, "eye_p": 8.5, "eye_yaw": 1.0, "lid": (-2.6, 1.4), "arm_l": a_hips[0], "arm_r": a_hips[1], "hand_l": "relaxed", "hand_r": "relaxed", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": -0.40, "root_off": (0.0, 0.040, 0.095)}),
         (1369, f_smirk1, {**p_smirk, "head": (-0.6, -1.0, 7.8), "eye_p": -1.8, "eye_yaw": 6.4, "breath": -0.45}),
         *_blink(1386, f_smirk2, {**p_smirk, "head": (-0.4, -1.2, 8.2), "eye_p": -2.0, "eye_yaw": 6.8, "jaw": 0.0, "breath": 0.45}),

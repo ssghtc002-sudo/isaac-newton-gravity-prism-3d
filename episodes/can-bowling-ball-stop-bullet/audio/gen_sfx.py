@@ -21,6 +21,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -160,8 +165,14 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     ], t_pins, master_gain=0.92, reverb=0.20)
     place_foley(buf, "metal_latch_snap.wav", _t("spare_glow", 1380), gain=0.38, rate=1.45, bp=(680.0, 5200.0), dur=0.14, pan=0.0, reverb=0.18)
 
+    # 11. V4 Climax & Comedy-Ending Foley Punch + Bowling Alley Room Acoustics + Climax Silence Drop
+    buf *= 0.86
+    buf = layer_climax_ending_foley(buf, SR, "can-bowling-ball-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="bowling_alley", wet=0.14)
+    _, buf = enforce_climax_silence_drop(None, buf, SR, drop_start_s=_t("ball_explode", 1056) - 0.286, drop_dur_s=0.280)
+
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-15 V1 100% Real-Foley 9mm + 5.56mm + Bowling Shatter/Split -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-15 V4 100% Real-Foley + Bowling Alley Reverb + Climax Punch -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

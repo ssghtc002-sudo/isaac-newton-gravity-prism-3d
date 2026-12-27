@@ -142,9 +142,9 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     if hasattr(scene.render, "compositor_device"): scene.render.compositor_device = "CPU"
     return eng
 
-def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V3 Hollywood scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade
+def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
+    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade, p14_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -175,23 +175,18 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, 
     ctx["hero"] = _invoke(p14_hero_acting, ("build_hero_acting",), ctx)
     ctx["v3_loft"] = p14_v3_loft_upgrade.apply_v3_loft_and_props(scene, col, C, ctx["env_root"], animatic=animatic)
     cam_obj = _build_p14_camera(scene, col, C)
+    ctx["v4_geom"] = p14_v4_upgrade.apply_v4_geometry_and_physics(scene, col, C, ctx)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_look: dict[str, Any] = {}
+    v4_look: dict[str, Any] = {}
     if not animatic:
-        v3_look = V3LOOK.apply_v3_cinema_lookdev(
-            scene, preset="industrial_workshop", hero_pos=(0.0, 1.18, 1.38),
-            rim_offset=(-1.55, 1.18, 1.05), acc_offset=(1.25, -0.78, 0.78), rim_scale=0.65, acc_scale=0.36,
-        )
-        p14_v3_loft_upgrade.post_v3_lookdev_fix(v3_look, C)
-        if hasattr(scene, "cycles"):
-            scene.cycles.transparent_max_bounces = max(24, int(scene.cycles.transparent_max_bounces))
+        v4_look = p14_v4_upgrade.apply_v4_character_and_cinema(scene, col, C, ctx, samples=samples)
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-14 V3 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v3_look": v3_look, "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-14 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v4_geom": ctx["v4_geom"], "v4_look": v4_look, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -204,7 +199,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

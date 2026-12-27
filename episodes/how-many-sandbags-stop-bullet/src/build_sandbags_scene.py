@@ -19,7 +19,6 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 
 import studio_animation as SA  # noqa: E402
 import studio_bullet_cinema as SBC  # noqa: E402
-import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -199,7 +198,7 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
 
 
 def build_scene(
-    samples: int = 16,
+    samples: int = 36,
     scale_pct: int = 100,
     use_8bit: bool = True,
     out_blend: str = "",
@@ -260,15 +259,13 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info: dict[str, Any] = {}
+    v4_info: dict[str, Any] = {}
     if not animatic:
-        hero_pos = (float(C.HERO_HEAD_CENTER[0]), float(C.HERO_HEAD_CENTER[1]), float(C.HERO_HEAD_CENTER[2]))
-        v3_info = V3LOOK.apply_v3_cinema_lookdev(
-            scene, preset="golden_outdoor", hero_pos=hero_pos, rim_scale=0.65, acc_scale=0.55,
+        import p17_v4_upgrade  # noqa: PLC0415
+
+        v4_info = p17_v4_upgrade.apply_p17_v4_upgrade(
+            scene, env, gun, props, xray, hero, cam_obj, C, samples=samples,
         )
-        for lk in ("rim", "accent"):
-            if (lo := v3_info.get(lk)) is not None:
-                lo.visible_camera = False
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -277,8 +274,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v3_lookdev": v3_info}
+    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -293,7 +290,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", "--out", "--save-blend", dest="out_blend", default="")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16)
+    ap.add_argument("--samples", type=int, default=36)
     ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True)
     ap.add_argument("--16bit", dest="use_8bit", action="store_false")

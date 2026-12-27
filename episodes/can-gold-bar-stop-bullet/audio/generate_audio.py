@@ -26,6 +26,7 @@ import gen_subtitles  # noqa: E402
 import gen_voice as V  # noqa: E402
 from studio_audio_dsp import audit_voice_manifest_overlaps  # noqa: E402
 from studio_sfx_engine import SR, audit_sfx_script, master_zackd_mix  # noqa: E402
+from studio_v4_audio_punch import enforce_climax_silence_drop  # noqa: E402
 
 
 def _measure_loudness(wav_path: Path) -> dict[str, float]:
@@ -41,7 +42,7 @@ def _measure_loudness(wav_path: Path) -> dict[str, float]:
 
 
 def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
-    """Enforce exact 24.0000s duration, preserve f1062 gold-bar dead-stop & clean outro fade, measure windows."""
+    """Enforce exact 24.0000s duration, preserve exact 280ms pre-stop digital silence & clean outro fade."""
     n_tot = int(round(V.DURATION_S * SR))
     with wave.open(str(wav_path), "rb") as wf:
         raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
@@ -51,14 +52,12 @@ def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
     else:
         stereo = stereo[:n_tot].copy()
 
-    # Preserve exact 194ms pure breath (17.500..17.694s) right into f1062 (17.700s) buried gold dead-stop thud
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 1050)) / float(V.FPS)) * SR))
-    s_hit = int(round((float(V.EV.get("bullet_stop", 1062)) / float(V.FPS) - 0.006) * SR))
-    ramp = int(round(0.004 * SR))
-    if s0 > ramp:
-        stereo[s0 - ramp : s0] *= np.linspace(1.0, 0.0, ramp, dtype=np.float32)[:, None]
-    if s_hit > s0:
-        stereo[s0:s_hit] = 0.0
+    # Preserve exact 280ms pure digital silence (17.314..17.594s, strictly after 17.224s VO!) right into f1056 dead-stop
+    t_stop = float(V.EV.get("bullet_stop", 1056)) / float(V.FPS)
+    t_sil0 = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)
+    _, stereo = enforce_climax_silence_drop(None, stereo, SR, drop_start_s=t_stop - 0.286, drop_dur_s=0.280)
+    s0 = int(round(t_sil0 * SR))
+    s_hit = int(round((t_stop - 0.006) * SR))
 
     # Clean 120ms outro fade at end of silent comic slump hold
     n_fo = int(round(0.120 * SR))

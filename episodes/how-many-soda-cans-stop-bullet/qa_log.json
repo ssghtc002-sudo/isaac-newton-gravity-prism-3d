@@ -1,7 +1,7 @@
 {
   "episode": "S3-18",
   "slug": "how-many-soda-cans-stop-bullet",
-  "status": "V3_HOLLYWOOD_720P30_24SPP_LIVE",
+  "status": "V4_CINEMA_720P30_36SPP_LIVE",
   "rounds": [
     {
       "round": "QA1",
@@ -37,5 +37,13 @@
   "v3_qa_round": "V3r3",
   "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v3_cinema_720p_30fps.mp4",
   "v3_cinema_size_mb": 22.89,
-  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow"
+  "v3_render_spec": "720x1280 @ 30fps, 24 spp Cycles OptiX, 8/4/4/8 bounces, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy + Fog Glow",
+  "v4_qa_round": "p18v4r5",
+  "v4_verdict": "APPROVED",
+  "v4_p0_count": 0,
+  "v4_p1_count": 0,
+  "v4_notes": "Drenched olive Henley, unobstructed face during pull-tab crack, natural right-hand can grip, exact lower-lip GOYAL COLA sip + deadpan finale (CF invalidated)",
+  "v4_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, 10/4/5/8/1/24 bounces, adaptive=0.012, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy, CNC Ransom-Rest, baked physics, 2K decals, custom climax/comedy endings, room-reverb CC0 audio",
+  "v4_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v4_cinema_720p_30fps.mp4",
+  "v4_cinema_size_mb": 23.03
 }

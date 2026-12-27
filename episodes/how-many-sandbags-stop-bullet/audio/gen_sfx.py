@@ -21,6 +21,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -143,16 +148,19 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         ], tb, master_gain=0.84, reverb=0.14)
         place_foley(buf, "brass_casing_drop.wav", tb + 0.22, gain=0.46, rate=1.10 + 0.03 * idx, hp=560.0, dur=0.18, pan=0.22, reverb=0.12)
 
-    # 7. BEAT 6 & 7: SAND WATERFALL DRAINING SHIELD (f1056..1224) + LIMP SACK COLLAPSE + DEADPAN BRICK GLANCE
-    t_pour0, t_pour1 = _t("sand_pour_start", 1056), _t("sack_collapse_end", 1224)
-    place_bed(buf, "debris_fall_dirt.wav", t_pour0, t_pour1 + 0.15, gain=0.28, lo=340.0, hi=5600.0, fade_s=0.18, rate=1.16)
-    place_bed(buf, "smoke_hiss_vent.wav", t_pour0 + 0.08, t_pour1, gain=0.095, lo=1100.0, hi=6400.0, fade_s=0.22, rate=1.08)
-    place_foley(buf, "fabric_whip_flapping.wav", t_pour1 - 0.18, gain=0.46, rate=0.74, lp=1500.0, dur=0.48, pan=-0.06, reverb=0.08, fade_in=0.025)
-    place_foley(buf, "body_impact_thud.wav", t_pour1, gain=0.34, rate=0.68, lp=320.0, dur=0.28, pan=0.0, reverb=0.08, fade_in=0.010)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("hero_glance_brick", 1356), gain=0.26, rate=0.82, lp=1400.0, dur=0.34, pan=-0.16, reverb=0.06, fade_in=0.020)
+    # 7. BEAT 6 & 7: SAND WATERFALL DRAINING SHIELD (f1044..1172) + LIMP SACK COLLAPSE + DEADPAN BRICK GLANCE
+    t_pour0, t_pour1 = _t("sand_pour_start", 1044), _t("sack_collapse_end", 1172)
+    place_bed(buf, "debris_fall_dirt.wav", t_pour0, t_pour1 + 0.15, gain=0.14, lo=340.0, hi=5600.0, fade_s=0.18, rate=1.16)
+    place_bed(buf, "smoke_hiss_vent.wav", t_pour0 + 0.08, t_pour1, gain=0.055, lo=1100.0, hi=6400.0, fade_s=0.22, rate=1.08)
+    place_foley(buf, "fabric_whip_flapping.wav", _t("hero_glance_brick", 1308), gain=0.28, rate=0.82, lp=1400.0, dur=0.34, pan=-0.16, reverb=0.06, fade_in=0.020)
+
+    # 8. V4 AUDIO PUNCH: CLIMAX ENDING FOLEY + OUTDOOR RANGE REVERB + EXACT CLIMAX SILENCE DROP
+    layer_climax_ending_foley(buf, SR, "how-many-sandbags-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="outdoor_range", wet=0.14)
+    enforce_climax_silence_drop(None, buf, SR, t_sil0, drop_dur_s=0.280)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-17 V1 100% Real-Foley 9mm + Brick + Quartz Sandbag -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-17 V4 100% Real-Foley + Outdoor Range Reverb + Climax Punch -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

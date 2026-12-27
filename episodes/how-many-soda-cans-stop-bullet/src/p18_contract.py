@@ -294,8 +294,8 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return _orbit_cam((ff - 1015.0) / 167.0, (0.58, 0.68, 1.005), (0.54, 0.70, 0.990), (0.0, 0.742, 0.954), (0.0, 0.748, 0.946), 44.0, 48.0, 11.0, 11.0, 7.5, 0.14, 0.018, (0.0, Y_BULLET_STOP, bz), sh)
     if ff <= 1254.0:  # 6A: Sweeping rack-focus macro orbit onto glistening sealed Can #12
         return _orbit_cam((ff - 1183.0) / 71.0, (0.45, 0.58, 1.02), (0.41, 0.61, 1.01), (0.0, Y_CAN12_CENTER, 0.935), (0.0, Y_CAN12_CENTER, 0.938), 46.0, 50.0, 4.0, 3.5, 8.5, 0.14, 0.020, (0.0, Y_CAN12_CENTER, Z_LINE))
-    # 6B: Tight 70mm chest-up payoff (f/4.5 face+can sharp, crown Y~+0.76, waist 100% cropped off bottom)
-    return _orbit_cam((ff - 1255.0) / 185.0, (0.12, 0.040, 1.448), (0.10, 0.055, 1.448), (0.008, 1.22, 1.442), (0.008, 1.22, 1.448), 69.5, 71.0, 4.5, 4.5, 3.0, 0.032, 0.005, (-0.015, 1.132, 1.458))
+    # 6B: Clean 62mm chest-up medium shot (f/5.0 face+hand+Can12 sharp, crown Y~+0.74, Can12+hand in [-0.35,+0.05])
+    return _orbit_cam((ff - 1255.0) / 185.0, (0.13, -0.060, 1.432), (0.11, -0.045, 1.434), (0.004, 1.22, 1.422), (0.004, 1.22, 1.428), 61.5, 63.0, 5.0, 5.0, 3.0, 0.032, 0.005, (-0.015, 1.125, 1.448))
 
 
 camera_pose = camera_pose_tuple

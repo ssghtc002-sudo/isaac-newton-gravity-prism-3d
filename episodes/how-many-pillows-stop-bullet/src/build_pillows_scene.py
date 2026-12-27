@@ -138,10 +138,10 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     if hasattr(scene.render, "compositor_device"): scene.render.compositor_device = "CPU"
     return eng
 
-def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-12 Blender 5.3 AgX Bedroom Pillow Ballistics V2 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
+    """Assemble S3-12 Blender 5.3 AgX Bedroom Pillow Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
     import p12_contract as C
-    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v3_lookdev
+    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -160,24 +160,23 @@ def build_scene(samples: int = 16, scale_pct: int = 100, use_8bit: bool = True, 
     ctx["gun_vfx"] = _invoke(p12_gun_vfx, ("build_gun_vfx",), ctx)
     ctx["pillows"] = _invoke(p12_pillows_stack, ("build_pillows_and_feathers",), ctx)
     ctx["xray"] = _invoke(p12_xray_snowball, ("build_xray_snowball", "build_p12_xray_snowball", "build_xray_lens"), ctx)
-    ctx["hero"] = _invoke(p12_hero_acting, ("build_hero_character", "build_hero_acting"), ctx)
+    _pre_hv = [(o, o.hide_viewport) for o in bpy.data.objects if not o.hide_viewport]
+    for _o, _ in _pre_hv: _o.hide_viewport = True
+    try: ctx["hero"] = _invoke(p12_hero_acting, ("build_hero_character", "build_hero_acting"), ctx)
+    finally:
+        for _o, _hv in _pre_hv: _o.hide_viewport = _hv
     cam_obj = _build_p12_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info: dict[str, Any] = {}
+    v4_info: dict[str, Any] = {}
     if not animatic:
-        v3_info = V3LOOK.apply_v3_cinema_lookdev(
-            scene, preset="twilight_bedroom", hero_pos=p12_v3_lookdev.HERO_POS_V3,
-            rim_offset=p12_v3_lookdev.RIM_OFFSET_V3, acc_offset=p12_v3_lookdev.ACC_OFFSET_V3,
-            rim_scale=0.60, acc_scale=0.50, exposure_delta=-0.12, bokeh_points=p12_v3_lookdev.BOKEH_POINTS,
-        )
-        v3_info["bedroom_v3"] = p12_v3_lookdev.finalize_v3_bedroom(scene, col, C, v3_info, props_info=ctx["props"], env_root=ctx["env_root"])
+        v4_info = p12_v4_upgrade.apply_p12_v4_upgrade(scene, col, C, ctx, samples=samples)
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     print(f"[Build DONE] S3-12 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v3_info}
+    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v4_info.get("cinema", {}), "v4": v4_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]
@@ -188,7 +187,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

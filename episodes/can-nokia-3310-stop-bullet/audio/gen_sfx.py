@@ -23,6 +23,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -169,6 +174,9 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     ], _t("steel_frame_hit", 904), master_gain=0.72, reverb=0.10)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.15, gain=0.38, rate=1.02, bp=(140.0, 3200.0), dur=2.10, fade_out=0.04, reverb=0.08)
 
+    # Enforce exact 300ms digital silence drop on all pre-climax beds & risers before f1110 Phone #3 stop
+    enforce_climax_silence_drop(None, buf, SR, drop_start_s=t_sil0, drop_dur_s=0.30)
+
     # 7. PHONE #3 CLIMAX DEAD-STOP (bullet_stop=f1110 inside 300ms BGM silence) + SUB DROP (bgm_resume=f1116)
     place_layered(buf, [
         {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 0.78, "lp": 640.0, "sub_hz": 44.0, "sub_gain": 0.62, "dur": 0.24, "fade_in": 0.001},
@@ -176,16 +184,22 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     ], _t("bullet_stop", 1110), master_gain=0.94, reverb=0.10)
     place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.84, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
 
-    # 8. PHONE #4 LIFT (phone4_lift=f1164) & UNTOUCHED BOOT-UP CHIME (boot_chime=f1254)
-    place_foley(buf, "metal_latch_snap.wav", _t("phone4_lift", 1164), gain=0.44, rate=1.18, bp=(320.0, 4800.0), dur=0.14, pan=-0.12, reverb=0.08)
-    place_foley(buf, "metal_scrape_slide.wav", _t("phone4_lift", 1164) + 0.08, gain=0.28, rate=1.36, bp=(420.0, 4200.0), dur=0.18, pan=0.08)
-    t_boot = _t("boot_chime", 1254)
+    # 8. PHONE #4 LIFT (phone4_lift=f1168), DOUBLE VIBRATION BUZZ (20.20s & 20.68s) & UNTOUCHED BOOT CHIME
+    place_foley(buf, "metal_latch_snap.wav", _t("phone4_lift", 1168), gain=0.44, rate=1.18, bp=(320.0, 4800.0), dur=0.14, pan=-0.12, reverb=0.08)
+    place_foley(buf, "metal_scrape_slide.wav", _t("phone4_lift", 1168) + 0.08, gain=0.28, rate=1.36, bp=(420.0, 4200.0), dur=0.18, pan=0.08)
+    place_foley(buf, "machinery_servo.wav", 20.20, gain=0.36, rate=0.88, bp=(110.0, 460.0), dur=0.34, pan=0.04, reverb=0.06, fade_in=0.008, fade_out=0.025)
+    place_foley(buf, "machinery_servo.wav", 20.68, gain=0.34, rate=0.90, bp=(110.0, 460.0), dur=0.30, pan=0.04, reverb=0.06, fade_in=0.008, fade_out=0.025)
+    t_boot = _t("boot_chime", 1268)
     place_foley(buf, "metal_latch_snap.wav", t_boot - 0.14, gain=0.38, rate=1.65, bp=(680.0, 5600.0), dur=0.06, pan=0.04, reverb=0.06)
     place_foley(buf, "sonar_ping.wav", t_boot, gain=0.44, rate=2.10, bp=(780.0, 6200.0), dur=0.28, pan=0.0, reverb=0.14, fade_in=0.002)
     place_foley(buf, "sonar_ping.wav", t_boot + 0.20, gain=0.38, rate=2.64, bp=(920.0, 6800.0), dur=0.34, pan=0.06, reverb=0.14, fade_in=0.002)
 
+    # 9. V4 CLIMAX/ENDING FOLEY PUNCH + WORKSHOP ACOUSTIC REVERB (100% Real CC0 WAVs, 0 synth)
+    layer_climax_ending_foley(buf, SR, "can-nokia-3310-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="workshop", wet=0.14)
+
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-21 V1 100% Real-Foley 9mm + 4xNokia -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-21 V4 100% Real-Foley + Workshop Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

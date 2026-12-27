@@ -146,11 +146,11 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
 
 
 def build_scene(
-    samples: int = 16, scale_pct: int = 100, animatic: bool = False,
+    samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V3 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting
+    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting, p19_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -177,27 +177,18 @@ def build_scene(
     cam_obj = _build_p19_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info: dict[str, Any] = {}
-    if not animatic:
-        v3_info = V3LOOK.apply_v3_cinema_lookdev(
-            scene, preset="gold_vault", hero_pos=(0.0, 0.72, 1.18),
-            rim_offset=(0.72, 1.18, 1.18), acc_offset=(-1.32, 0.44, 0.48),
-            rim_scale=0.70, acc_scale=0.65,
-        )
-        for lk in ("rim", "accent"):
-            lo = v3_info.get(lk)
-            if lo is not None:
-                lo.visible_camera = False; e0 = float(lo.data.energy)
-                for fr, sc in ((1, 1.0), (792, 1.0), (793, 0.35), (1134, 0.35), (1135, 1.0)):
-                    lo.data.energy = e0 * sc; lo.data.keyframe_insert("energy", frame=fr)
-                SA.set_fcurve_interp(lo.data, interp="CONSTANT", data_paths=("energy",))
+    v4_info = {} if animatic else p19_v4_upgrade.apply_p19_v4_upgrade(
+        scene, env=env_info, bar=ctx["bar"], gun=ctx["gun"], xray=ctx["xray"],
+        hero=ctx["hero"], camera=cam_obj, C=C, samples=samples,
+    )
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-19 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v3={bool(v3_info)} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3_lookdev": v3_info}
+    ph = v4_info.get("physics") or {}
+    print(f"[Build DONE] S3-19 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} curls={ph.get('gold_curls', 0)} drop={ph.get('dropped_bar', '')} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v4": v4_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -210,7 +201,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

@@ -245,7 +245,7 @@ def pack_code_only(code_tag: str, slugs: list[str]) -> str:
     tar_path = Path(f"/tmp/code_{code_tag}.tar.gz")
     with tarfile.open(tar_path, "w:gz", compresslevel=3, dereference=True) as tf:
         tf.add(REPO / "src", arcname="repo/src", filter=_code_filter)
-        for ab in sorted((REPO / "assets").glob("*.blend")):
+        for ab in sorted((REPO / "assets").glob("*.blend")) + sorted((REPO / "assets").glob("*.json")):
             if ab.stat().st_size < 20_000_000: tf.add(ab, arcname=f"repo/assets/{ab.name}")
         for slug in slugs:
             ep = REPO / "episodes" / slug

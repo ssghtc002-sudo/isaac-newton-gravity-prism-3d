@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Fast N-Shard Multi-GPU AWS SageMaker 720p Renderer + CloudFront Deploy (<= 350 lines).
-Usage: python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag> [--shards 6] [--resume-stitch] [--fps 30] [--samples 10] [--total-src 1230] [--region ap-southeast-2]
+Usage: python3 scripts/run_720p_aws_fast.py <slug> <builder> <tag> [--shards 4] [--resume-stitch] [--fps 30] [--samples 36] [--total-src 1230] [--region ap-southeast-2]
 """
 from __future__ import annotations
 import argparse, importlib.util, os, re, shutil, subprocess, sys, tarfile, time, urllib.request
@@ -58,8 +58,10 @@ repo, slug, bmod, fcsv, out, samples, scale = Path(a[0]), a[1], a[2], a[3], Path
 sys.path.insert(0, str(repo / "src")); sys.path.insert(0, str(repo / "episodes" / slug / "src"))
 sc = importlib.import_module(bmod).build_scene(samples=samples, scale_pct=scale, use_8bit=True)["scene"]
 sc.render.engine, sc.cycles.device = "CYCLES", "GPU"
-sc.cycles.samples, sc.cycles.use_adaptive_sampling, sc.cycles.adaptive_threshold = samples, True, (0.016 if samples >= 18 else 0.03)
-sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces, sc.cycles.transmission_bounces, sc.cycles.transparent_max_bounces = 8, 4, 4, 8, 18
+sc.cycles.samples, sc.cycles.use_adaptive_sampling = samples, True
+sc.cycles.adaptive_threshold = min(float(sc.cycles.adaptive_threshold), 0.012 if samples >= 32 else (0.016 if samples >= 18 else 0.03))
+sc.cycles.max_bounces, sc.cycles.diffuse_bounces, sc.cycles.glossy_bounces = max(8, int(sc.cycles.max_bounces)), max(4, int(sc.cycles.diffuse_bounces)), max(4, int(sc.cycles.glossy_bounces))
+sc.cycles.transmission_bounces, sc.cycles.transparent_max_bounces = max(8, int(sc.cycles.transmission_bounces)), max(18, int(sc.cycles.transparent_max_bounces))
 sc.cycles.use_denoising, sc.cycles.denoiser = True, "OPENIMAGEDENOISE"
 if hasattr(sc.cycles, "denoising_input_passes"): sc.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
 if hasattr(sc.cycles, "denoising_prefilter"): sc.cycles.denoising_prefilter = "ACCURATE"
@@ -140,7 +142,7 @@ def pack_slim_code(slug: str, tag: str, active_txt: str, s3) -> tuple[str, str]:
     tgz = Path(f"/tmp/code_fast_{slug}_{tag}.tar.gz")
     with tarfile.open(tgz, "w:gz", compresslevel=3, dereference=True) as tf:
         tf.add(REPO / "src", arcname="repo/src", filter=filt)
-        for ab in sorted((REPO / "assets").glob("*.blend")):
+        for ab in sorted((REPO / "assets").glob("*.blend")) + sorted((REPO / "assets").glob("*.json")):
             if ab.stat().st_size < 20_000_000: tf.add(ab, arcname=f"repo/assets/{ab.name}")
         ep = REPO / "episodes" / slug
         for sub in ("src", "audio/output", "assets"):
@@ -317,7 +319,7 @@ def main() -> None:
     ap.add_argument("slug"); ap.add_argument("builder"); ap.add_argument("tag")
     ap.add_argument("--shards", type=int, default=4, help="Parallel AWS GPU shards (default: 6)")
     ap.add_argument("--resume-stitch", action="store_true", help="Skip AWS launch; wait/verify S3 shards and stitch+deploy")
-    ap.add_argument("--fps", type=int, default=30); ap.add_argument("--samples", type=int, default=10)
+    ap.add_argument("--fps", type=int, default=30); ap.add_argument("--samples", type=int, default=36)
     ap.add_argument("--total-src", type=int, default=0); ap.add_argument("--region", default="ap-southeast-2")
     ap.add_argument("--audio", default="master_audio.wav"); ap.add_argument("--subs", default="subtitles.ass")
     args = ap.parse_args()

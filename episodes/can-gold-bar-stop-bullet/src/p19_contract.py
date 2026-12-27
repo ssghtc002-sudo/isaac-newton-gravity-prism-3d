@@ -52,6 +52,8 @@ SCRATCH_CORNER_WORLD: Vec3 = (BAR_HALF_X - 0.008, Y_BAR_FRONT + 0.006, Z_BAR_TOP
 HERO_BASE_POS: Vec3 = (0.0, 1.050, 0.0)
 HERO_CHEST_ARMOR_Z0 = 1.240
 HERO_SLUMP_DZ = -0.340
+STRAP_SNAP_FRAME = 1284      # 21.40s: chest strap snaps & 27-lb gold bar drops via Bullet RigidBody!
+BAR_FLOOR_HIT_FRAME = 1309   # 21.82s: exact baked Bullet floor contact of 12.44 kg gold bar!
 HERO_EYES_STAND: Vec3 = (0.0, 0.960, 1.580)
 HERO_CROWN_STAND: Vec3 = (0.0, 1.040, 1.720)
 
@@ -154,15 +156,23 @@ def hero_slump_at(f: float) -> float:
     return 0.0 if ff <= float(EV["slump_start"]) else smoothstep(float(EV["slump_start"]), float(EV["slump_land"]), ff)
 
 
+def hero_hop_at(f: float) -> float:
+    """Beat 6B panicked hop-back factor `0->1` as 27-lb gold bar slams onto vault steel floor."""
+    return smoothstep(float(STRAP_SNAP_FRAME + 10), float(BAR_FLOOR_HIT_FRAME + 18), float(f))
+
+
 def hero_eyes_world_at(f: float) -> Vec3:
-    """Hero eye target descending smoothly with the Beat 6B 27-lb chest-armor slump."""
-    s = hero_slump_at(f)
-    return (HERO_EYES_STAND[0], HERO_EYES_STAND[1] - 0.10 * s, HERO_EYES_STAND[2] + HERO_SLUMP_DZ * s)
+    """Hero eye target: proud -> heavy sag -> panicked backward hop staring down at floor bar."""
+    ff = float(f)
+    sag = smoothstep(1195.0, float(STRAP_SNAP_FRAME - 1), ff) * (1.0 - hero_hop_at(ff))
+    hop = hero_hop_at(ff)
+    arc = 0.085 * math.sin(math.pi * smoothstep(float(STRAP_SNAP_FRAME + 14), float(BAR_FLOOR_HIT_FRAME + 16), ff))
+    return (HERO_EYES_STAND[0], HERO_EYES_STAND[1] - 0.05 * sag + 0.24 * hop, HERO_EYES_STAND[2] - 0.10 * sag - 0.06 * hop + arc)
 
 
 def hero_crown_world_at(f: float) -> Vec3:
-    s = hero_slump_at(f)
-    return (HERO_CROWN_STAND[0], HERO_CROWN_STAND[1] - 0.12 * s, HERO_CROWN_STAND[2] + HERO_SLUMP_DZ * s)
+    ex, ey, ez = hero_eyes_world_at(f)
+    return (ex, ey + 0.080, ez + 0.140)
 
 
 def gun_slide_recoil(f: float) -> float:
@@ -275,14 +285,15 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return (_add3((loc[0], loc[1], loc[2] - dz), dl), _add3((0.0, Y_BULLET_STOP, Z_LINE - dz), dt), lens_mm, 24.0, math.dist(loc, tgt0), 0.0)
     if ff <= 1266.0:  # 6A: Sweeping front-3/4 medium dolly inside vault: hero wearing cratered 27-lb gold bar on chest
         return _orb_cam((ff - 1135.0) / 131.0, (0.88, -0.56, 1.44), (0.82, -0.50, 1.40), (0.0, 1.02, 1.22), (0.0, 1.02, 1.20), 32.0, 34.0, 5.6, 5.6, HERO_EYES_STAND, 8.0, 0.16, 0.020)
-    # 6B: V3 Hollywood chest-up / waist-up hero portrait (`65.2->66.6mm, f/2.5`, 0px pants/shoes cropped off bottom!)
-    s, u = hero_slump_at(ff), (ff - 1267.0) / 173.0
-    tgt = (0.0, _lerp(0.92, 0.78, s), _lerp(1.504, 1.192, s))
-    loc = SBC.v38_enhance_orbit_dolly((_lerp(0.65, 0.62, u), _lerp(-0.75, -0.77, u), _lerp(1.600, 1.292, s)), tgt, u, orbit_deg=-2.6, dolly_m=0.04, arc_z=0.010)
-    dl, dt = SBC.v38_damped_shakes(ff, ((float(EV["slump_land"]), 0.0038),))
+    # 6B: V4 drop-tracking full-figure payoff framing panicked hop-back + 27-lb gold bar slamming vault steel floor!
+    u, ud = (ff - 1267.0) / 173.0, smoothstep(float(STRAP_SNAP_FRAME), float(BAR_FLOOR_HIT_FRAME + 20), ff)
+    tgt = (0.0, _lerp(0.96, 1.06, ud), _lerp(0.92, 0.84, ud))
+    loc0 = (_lerp(0.92, 0.86, ud), _lerp(-1.24, -1.28, ud), _lerp(1.16, 1.04, ud))
+    loc = SBC.v38_enhance_orbit_dolly(loc0, tgt, u, orbit_deg=-4.2, dolly_m=0.08, arc_z=0.014)
+    dl, dt = SBC.v38_damped_shakes(ff, ((float(BAR_FLOOR_HIT_FRAME), 0.018), (float(BAR_FLOOR_HIT_FRAME + 22), 0.0075), (float(EV["slump_land"]), 0.0040)))
     loc, tgt = _add3(loc, dl), _add3(tgt, dt)
-    foc_pt = (0.03, _lerp(0.86, 0.73, s), _lerp(1.63, 1.27, s))
-    return (loc, tgt, _lerp(65.2, 66.6, u), 2.5, math.dist(loc, foc_pt), 0.0)
+    foc_pt = hero_eyes_world_at(ff)
+    return (loc, tgt, _lerp(33.5, 32.5, ud), 4.0, math.dist(loc, foc_pt), 0.0)
 
 
 camera_pose = camera_pose_tuple
@@ -315,10 +326,10 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-BAR_HALF_X, Y_BAR_FRONT - 0.02, Z_LINE - 0.05), (BAR_HALF_X, Y_BAR_BACK, Z_LINE + 0.05))
     if ff <= 1134.0:
         return ((-0.012, Y_BAR_FRONT - 0.008, Z_LINE - XRAY_LENS_RAD), (0.012, Y_BAR_BACK + 0.008, Z_LINE + XRAY_LENS_RAD))
-    s = hero_slump_at(ff)
+    ey, cr = hero_eyes_world_at(ff), hero_crown_world_at(ff)
     if ff <= 1266.0:
-        return ((-0.22, 0.86, 0.92), (0.22, 1.18, HERO_CROWN_STAND[2]))
-    return ((-0.18, 0.835 - 0.085 * s, 1.140 + HERO_SLUMP_DZ * s), (0.18, 1.04 - 0.10 * s, HERO_CROWN_STAND[2] + HERO_SLUMP_DZ * s))
+        return ((-0.22, ey[1] - 0.10, 0.92), (0.22, ey[1] + 0.20, cr[2]))
+    return ((-0.24, ey[1] - 0.14, 0.02), (0.24, ey[1] + 0.22, cr[2]))
 
 
 if __name__ == "__main__":

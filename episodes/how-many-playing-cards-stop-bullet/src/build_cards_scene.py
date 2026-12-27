@@ -1,4 +1,4 @@
-"""build_cards_scene.py — Master Blender 5.3.0 Assembler for S3-20 Playing Cards Ballistics V1 (<= 240 lines)."""
+"""build_cards_scene.py — Master Blender 5.3.0 Assembler for S3-20 Playing Cards Ballistics V4 (<= 240 lines)."""
 from __future__ import annotations
 
 import argparse, inspect, math, os, sys, time
@@ -13,7 +13,6 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 
 import studio_animation as SA  # noqa: E402
 import studio_bullet_cinema as SBC  # noqa: E402
-import studio_cinema_lookdev as V3LOOK  # noqa: E402
 import studio_compositor  # noqa: E402
 
 _KEEP_TOKS = (
@@ -144,42 +143,12 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 
-def _apply_v3_poker_lookdev(scene: Any, C: Any) -> dict[str, Any]:
-    """V3 Hollywood Photoreal post-pass: vegas_poker AgX Fog Glow, anti-clay hero, cool rim, bias bars & ceiling string lights."""
-    rx0, ry1 = float(C.ROOM_X_MIN), float(C.ROOM_Y_MAX)
-    v3 = V3LOOK.apply_v3_cinema_lookdev(
-        scene, preset="vegas_poker", hero_pos=(0.0, 0.85, 1.22),
-        rim_offset=(-1.15, 1.05, 0.92), acc_offset=(1.15, -0.35, 0.72),
-        rim_scale=0.55, acc_scale=0.65, exposure_delta=0.0, bokeh_points=None,
-    )
-    for lo in (v3.get("rim"), v3.get("accent")):
-        if lo is not None: lo.visible_camera = False
-    bars = [
-        V3LOOK.add_cinema_accent_bar("V3_P20_BackRailBias", (-2.22, ry1 - 0.052, 1.224), (2.10, ry1 - 0.052, 1.224), radius=0.0075, rgb=(1.00, 0.58, 0.18), energy=11.0),
-        V3LOOK.add_cinema_accent_bar("V3_P20_BackCoveBias", (-2.22, ry1 - 0.052, 2.244), (2.10, ry1 - 0.052, 2.244), radius=0.0070, rgb=(1.00, 0.64, 0.24), energy=8.5),
-        V3LOOK.add_cinema_accent_bar("V3_P20_LeftRailBias", (rx0 + 0.052, -1.55, 1.224), (rx0 + 0.052, 2.18, 1.224), radius=0.0075, rgb=(1.00, 0.58, 0.18), energy=10.5),
-    ]
-    strings = V3LOOK.add_cinema_string_lights("V3_P20_LoungeStringLights", (-2.05, ry1 - 0.18, 2.56), (1.35, ry1 - 0.18, 2.56), count=9, sag=0.12, rgb=(1.00, 0.64, 0.22), energy=22.0)
-    b2_0, b2_1, tf = int(C.BEATS["2_REWIND_TRACK"][0]), int(C.BEATS["2_REWIND_TRACK"][1]), int(C.TOTAL_FRAMES)
-    for ob in strings:
-        if ob.type == "LIGHT": ob.visible_camera = False
-        else:
-            if ob.type == "MESH" and ob.location.x < -1.40: ob.visible_camera = False
-            SA.keyframe_visibility(ob, [(1, b2_0 - 1), (b2_1 + 1, tf)], total_frames=tf)
-    import p20_gun_and_vfx as _GV, p20_hero_shaders as _HS  # noqa: PLC0415
-    _HS.relock_shirt_after_v3(); _GV.relock_rewind_rings_after_v3(C)
-    if hasattr(scene, "cycles"):
-        scene.cycles.transparent_max_bounces = max(32, int(getattr(scene.cycles, "transparent_max_bounces", 32)))
-    v3["accent_bars"], v3["string_lights"] = len(bars), len(strings)
-    return v3
-
-
 def build_scene(
-    samples: int = 16, scale_pct: int = 100, animatic: bool = False,
+    samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-20 Blender 5.3 AgX Playing Cards Ballistics V3 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p20_contract as C, p20_poker_env, p20_cards_and_clamp, p20_gun_and_vfx, p20_xray_cards, p20_hero_acting
+    """Assemble S3-20 Blender 5.3 AgX Playing Cards Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p20_contract as C, p20_poker_env, p20_cards_and_clamp, p20_gun_and_vfx, p20_xray_cards, p20_hero_acting, p20_v4_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -204,16 +173,18 @@ def build_scene(
     ctx["xray"] = _invoke(p20_xray_cards, ("build_xray_cards",), ctx)
     ctx["hero"] = _invoke(p20_hero_acting, ("build_hero_acting",), ctx)
     cam_obj = _build_p20_camera(scene, col, C)
+    ctx["v4_geom"] = p20_v4_upgrade.apply_p20_v4_geometry_and_physics(scene, col, C, ctx)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info = _apply_v3_poker_lookdev(scene, C) if not animatic else {}
+    v4_look = p20_v4_upgrade.apply_p20_v4_character_and_cinema(scene, col, C, ctx, samples=samples) if not animatic else {}
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-20 `{C.EPISODE_SLUG}` V3 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v3={v3_info.get('hero_upgraded')} bokeh={v3_info.get('bokeh', 0)} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "cards": ctx["cards"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3_lookdev": v3_info}
+    rb_n = (ctx["v4_geom"].get("physics") or {}).get("rb_cards", 0)
+    print(f"[Build DONE] S3-20 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} rb_cards={rb_n} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "cards": ctx["cards"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v4_geom": ctx["v4_geom"], "v4_look": v4_look, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -226,7 +197,7 @@ def main() -> int:
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", "--save-blend", dest="out_blend", default=""); ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16); ap.add_argument("--scale", type=int, default=100)
+    ap.add_argument("--samples", type=int, default=36); ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True); ap.add_argument("--16bit", dest="use_8bit", action="store_false")
     ap.add_argument("--animatic", action="store_true", default=False); ap.add_argument("--engine", default="CYCLES")
     ap.add_argument("--qa-frames", action="store_true"); ap.add_argument("--frames", "--preview-frames", dest="frames_csv", default="")

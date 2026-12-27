@@ -124,7 +124,7 @@ def _mat_steel(name: str, ref_obj: Any, rough: float = 0.22, lens_root: Any = No
 def _mat_cavity_batting(name: str, ref_obj: Any, lens_root: Any = None, ap_keys: list[tuple[int, float]] | None = None, clip_r: float = 0.0, dark: bool = False, mode: str = "") -> bpy.types.Material:
     m, nt, out = _new_mat(name); bs, ns, vor, bmp = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexNoise", "ShaderNodeTexVoronoi", "ShaderNodeBump"))
     md = mode or ("xray_dark" if dark else "cotton")
-    cfg = {"xray_dark": (95.0, 160.0, 6.0, (0.026, 0.020, 0.014, 1.0), (0.052, 0.040, 0.028, 1.0), 0.80, 0.0018, 0.95, 0.14, 0.0, 0.025), "cotton": (24.0, 42.0, 2.4, (0.72, 0.66, 0.56, 1.0), (0.94, 0.90, 0.82, 1.0), 0.78, 0.0030, 0.96, 0.78, 0.22, 0.06), "felt": (48.0, 96.0, 3.0, (0.012, 0.011, 0.012, 1.0), (0.034, 0.031, 0.032, 1.0), 0.84, 0.0024, 0.96, 0.16, 0.0, 0.04), "foam": (58.0, 130.0, 3.0, (0.20, 0.092, 0.016, 1.0), (0.44, 0.23, 0.045, 1.0), 0.82, 0.0020, 0.88, 0.06, 0.14, 0.07)}[md]
+    cfg = {"xray_dark": (72.0, 140.0, 5.0, (0.22, 0.18, 0.135, 1.0), (0.42, 0.36, 0.28, 1.0), 0.78, 0.0018, 0.94, 0.55, 0.08, 0.04), "cotton": (24.0, 42.0, 2.4, (0.72, 0.66, 0.56, 1.0), (0.94, 0.90, 0.82, 1.0), 0.78, 0.0030, 0.96, 0.78, 0.22, 0.06), "felt": (48.0, 96.0, 3.0, (0.012, 0.011, 0.012, 1.0), (0.034, 0.031, 0.032, 1.0), 0.84, 0.0024, 0.96, 0.16, 0.0, 0.04), "foam": (58.0, 130.0, 3.0, (0.20, 0.092, 0.016, 1.0), (0.44, 0.23, 0.045, 1.0), 0.82, 0.0020, 0.88, 0.06, 0.14, 0.07)}[md]
     ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value, vor.feature, vor.inputs["Scale"].default_value = cfg[0], 9.0, 0.76, "F1", cfg[1]
     tv = _tex_vec(nt, ref_obj, (cfg[2], cfg[2], cfg[2])); nt.links.new(tv, ns.inputs["Vector"]); nt.links.new(tv, vor.inputs["Vector"])
     h = _mn(nt, "ADD", _mn(nt, "MULTIPLY", ns.outputs["Fac"], 0.45 if md == "foam" else 0.62), _mn(nt, "MULTIPLY", vor.outputs["Distance"], 0.55 if md == "foam" else 0.38), True)
@@ -137,21 +137,21 @@ def _mat_cavity_batting(name: str, ref_obj: Any, lens_root: Any = None, ap_keys:
     fac = _mr(nt, _radial_yz(nt, lens_root, ap_keys), clip_r, clip_r + 0.0020, 1.0, 0.0) if (lens_root is not None and ap_keys is not None and clip_r > 0.0) else None
     _wire_fade(nt, bs.outputs["BSDF"], out, fac=fac, shadow_bypass=False); return m
 def _mat_foam(name: str, stack_root: Any, lens_root: Any, ap_keys: list[tuple[int, float]], clip_r: float, y_min_mask: float = 0.715) -> bpy.types.Material:
-    """Rich warm honey-ochre / golden-amber memory foam PBR (Base=(0.22,0.10,0.018), Rough=0.86, SSS=0.18, Voronoi F1 pores)."""
+    """Rich warm honey-ochre / golden-amber memory foam PBR (Base=(0.24,0.11,0.022), Rough=0.86, SSS=0.28, Voronoi F1 pores)."""
     m, nt, out = _new_mat(name); bs, v1, v2, ns, bmp, sep_w, sep_l = (nt.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexVoronoi", "ShaderNodeTexVoronoi", "ShaderNodeTexNoise", "ShaderNodeBump", "ShaderNodeSeparateXYZ", "ShaderNodeSeparateXYZ"))
     tv_w = _tex_vec(nt, stack_root); nt.links.new(tv_w, sep_w.inputs["Vector"]); nt.links.new(_tex_vec(nt, lens_root), sep_l.inputs["Vector"])
     v1.feature, v1.inputs["Scale"].default_value, v2.feature, v2.inputs["Scale"].default_value = "F1", 440.0, "F1", 960.0
     ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 115.0, 9.0, 0.76
     nt.links.new(tv_w, v1.inputs["Vector"]); nt.links.new(tv_w, v2.inputs["Vector"]); nt.links.new(_tex_vec(nt, stack_root, (3.2, 3.2, 3.2)), ns.inputs["Vector"])
     pore = _mn(nt, "ADD", _mn(nt, "MULTIPLY", _mr(nt, v1.outputs["Distance"], 0.05, 0.54, 0.0, 1.0), 0.66), _mn(nt, "MULTIPLY", _mr(nt, v2.outputs["Distance"], 0.07, 0.60, 0.0, 1.0), 0.34), True)
-    col_f = _mix_c(nt, pore, (0.052, 0.020, 0.003, 1.0), _mix_c(nt, ns.outputs["Fac"], (0.18, 0.078, 0.013, 1.0), (0.24, 0.112, 0.021, 1.0)))
+    col_f = _mix_c(nt, pore, (0.115, 0.052, 0.011, 1.0), _mix_c(nt, ns.outputs["Fac"], (0.24, 0.115, 0.024, 1.0), (0.34, 0.175, 0.040, 1.0)))
     if "albedo" in (maps := _find_pbr(("Foam003_2K-JPG",))):
         ti = nt.nodes.new("ShaderNodeTexImage"); ti.image = bpy.data.images.load(str(maps["albedo"]), check_existing=True); ti.projection, ti.projection_blend = "BOX", 0.25
-        nt.links.new(_tex_vec(nt, stack_root, (8.0, 8.0, 8.0)), ti.inputs["Vector"]); col_f = _mix_c(nt, 0.22, col_f, _mix_c(nt, 0.90, ti.outputs["Color"], (0.22, 0.10, 0.018, 1.0), blend="MULTIPLY"))
-    cav_ao = _mr(nt, sep_l.outputs["X"], -0.0072, 0.0004, 0.70, 1.0); col_f = _mix_c(nt, 1.0, col_f, _mix_c(nt, cav_ao, (0.58, 0.34, 0.12, 1.0), (1.0, 1.0, 1.0, 1.0)), blend="MULTIPLY")
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.80, 0.00075
+        nt.links.new(_tex_vec(nt, stack_root, (8.0, 8.0, 8.0)), ti.inputs["Vector"]); col_f = _mix_c(nt, 0.22, col_f, _mix_c(nt, 0.90, ti.outputs["Color"], (0.28, 0.135, 0.028, 1.0), blend="MULTIPLY"))
+    cav_ao = _mr(nt, sep_l.outputs["X"], -0.0052, 0.0008, 0.84, 1.0); col_f = _mix_c(nt, 1.0, col_f, _mix_c(nt, cav_ao, (0.84, 0.68, 0.44, 1.0), (1.0, 1.0, 1.0, 1.0)), blend="MULTIPLY")
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.72, 0.00070
     nt.links.new(_mn(nt, "ADD", _mn(nt, "MULTIPLY", pore, 0.82), _mn(nt, "MULTIPLY", ns.outputs["Fac"], 0.18)), bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
-    nt.links.new(col_f, bs.inputs["Base Color"]); _set_bsdf(bs, Metallic=0.0, Roughness=0.86, **{"Subsurface Weight": 0.18, "Subsurface Scale": 0.0035, "Sheen Weight": 0.04, "Specular IOR Level": 0.06})
+    nt.links.new(col_f, bs.inputs["Base Color"]); _set_bsdf(bs, Metallic=0.0, Roughness=0.86, **{"Subsurface Weight": 0.28, "Subsurface Scale": 0.0045, "Sheen Weight": 0.06, "Specular IOR Level": 0.06})
     rad_a, y_a = _mr(nt, _radial_yz(nt, lens_root, ap_keys), clip_r, clip_r + 0.0020, 1.0, 0.0), _mr(nt, sep_w.outputs["Y"], y_min_mask, y_min_mask + 0.014, 0.0, 1.0)
     _wire_fade(nt, bs.outputs["BSDF"], out, fac=_mn(nt, "MULTIPLY", rad_a, y_a, True), shadow_bypass=False); return m
 def _build_cutaway1_single(col: Any, C: Any, tf: int) -> dict[str, Any]:
@@ -205,27 +205,29 @@ def _build_cutaway1_single(col: Any, C: Any, tf: int) -> dict[str, Any]:
     for o in (shell_o, bat_o, pip_o, coils_o, lo): SA.keyframe_visibility(o, [vis1], total_frames=tf)
     return {"single_cutaway_root": root, "single_cutaway_shell": shell_o, "single_cutaway_batting": bat_o, "single_cutaway_coils": coils_o, "single_cutaway_light": lo}
 def _slug_2d_sdf(y: float, z: float) -> float:
-    zc = z + 0.0006; hw = 0.00460 * math.sqrt(max(0.0, 1.0 - min(1.0, (zc - 0.0020) / 0.0062) ** 2)) if zc > 0.0020 else 0.00460
-    dy, dz = abs(y) - hw, (zc - 0.0082 if zc > 0.0 else -0.0082 - zc)
+    cy, cz = math.cos(math.radians(-16.0)), math.sin(math.radians(-16.0))
+    yr, zr = y * cy + z * cz, -y * cz + z * cy
+    hw = 0.00465 * math.sqrt(max(0.0, 1.0 - min(1.0, (yr - 0.0018) / 0.0064) ** 2)) if yr > 0.0018 else 0.00465
+    dy, dz = (yr - 0.0082 if yr > 0.0 else -0.0082 - yr), abs(zr) - hw
     return math.hypot(max(0.0, dy), max(0.0, dz)) if (dy > 0.0 and dz > 0.0) else max(dy, dz)
 def _build_solid_foam_mass(col: Any, lens_root: Any, m_foam: Any, C: Any, vis_foam: tuple[int, int], tf: int) -> bpy.types.Object:
-    """Smooth Subsurf-2 porous honey-ochre memory foam wrap (zero 11-o'clock crease, zero circular ring artifact)."""
+    """Smooth Subsurf-2 porous honey-ochre memory foam wrap cradling horizontal/angled bullet (0 black pit)."""
     f0, f_wrap, f_stop, f_end, ny, nz, lim, x_back = int(C.BEATS["4B_XRAY_COIL_TUMBLE"][0]), int(C.EV["foam_wrap_start"]), int(C.EV["bullet_stop"]), vis_foam[1], 64, 64, 0.056, -0.024
     ax = lambda n: [lim * math.copysign(0.36 * abs(s) + 0.64 * (abs(s) ** 1.55), s) for i in range(n + 1) for s in (-1.0 + 2.0 * i / float(n),)]
     ys, zs = ax(ny), ax(nz)
     def _front_co(y: float, z: float, wrapped: bool) -> Vector:
         d = _slug_2d_sdf(y, z); org = 0.00014 * math.sin(95.0 * y + 75.0 * z) * math.cos(85.0 * z - 65.0 * y)
-        lip = SA.smoothstep(-0.0012, 0.0052, d)
-        in_wake = SA.smoothstep(-0.0010, -0.0120, y) * math.exp(-(((z + 0.0006) / 0.0095) ** 2.0))
-        fw_b = SA.smoothstep(-0.0060, 0.0140, y) * math.exp(-((max(0.0, d) / 0.036) ** 2.0))
-        x_base = 0.0024 + (0.0016 if wrapped else 0.0010) * fw_b + org
-        x_surf = SA.lerp(-0.0068 + 0.12 * org, SA.lerp(x_base, -0.0038 if wrapped else -0.0046, in_wake * (0.68 if wrapped else 0.78)), lip)
+        lip = SA.smoothstep(-0.0010, 0.0058, d)
+        in_wake = SA.smoothstep(-0.0015, -0.0130, y) * math.exp(-(((z - 0.0005) / 0.0088) ** 2.0))
+        fw_b = SA.smoothstep(-0.0050, 0.0140, y) * math.exp(-((max(0.0, d) / 0.036) ** 2.0))
+        x_base = 0.0020 + (0.0014 if wrapped else 0.0009) * fw_b + org
+        x_surf = SA.lerp(-0.0036 + 0.12 * org, SA.lerp(x_base, -0.0022 if wrapped else -0.0028, in_wake * (0.62 if wrapped else 0.72)), lip)
         return Vector((x_surf, y, z))
     bm = bmesh.new(); fg = [[bm.verts.new(_front_co(ys[iy], zs[iz], False)) for iy in range(ny + 1)] for iz in range(nz + 1)]; bg = [[bm.verts.new((x_back, ys[iy], zs[iz])) for iy in range(ny + 1)] for iz in range(nz + 1)]
     for iz in range(nz): [setattr(bm.faces.new(q), "smooth", True) for iy in range(ny) for q in ((fg[iz][iy], fg[iz][iy + 1], fg[iz + 1][iy + 1], fg[iz + 1][iy]), (bg[iz][iy], bg[iz + 1][iy], bg[iz + 1][iy + 1], bg[iz][iy + 1]))]
     for iy in range(ny): bm.faces.new((bg[0][iy], bg[0][iy + 1], fg[0][iy + 1], fg[0][iy])).smooth = False; bm.faces.new((fg[nz][iy], fg[nz][iy + 1], bg[nz][iy + 1], bg[nz][iy])).smooth = False
     for iz in range(nz): bm.faces.new((fg[iz][0], fg[iz + 1][0], bg[iz + 1][0], bg[iz][0])).smooth = False; bm.faces.new((bg[iz][ny], bg[iz + 1][ny], fg[iz + 1][ny], fg[iz][ny])).smooth = False
-    foam_o = _finish_mesh("Hero_P16_XRay_FoamWrap", bm, [m_foam], col, lens_root, shadow=True, smooth=None)
+    foam_o = _finish_mesh("Hero_P16_XRay_FoamWrap", bm, [m_foam], col, lens_root, shadow=False, smooth=None)
     sm = foam_o.modifiers.new("SmoothRim", "SMOOTH"); sm.factor, sm.iterations, sm.use_x, sm.use_y, sm.use_z = 0.50, 4, True, False, False
     ss = foam_o.modifiers.new("SubsurfFoam", "SUBSURF"); ss.levels, ss.render_levels = 2, 2; foam_o.shape_key_add(name="Basis", from_mix=False); sk_w = foam_o.shape_key_add(name="FoamWrapStop", from_mix=False)
     for iz in range(nz + 1): [setattr(sk_w.data[iz * (ny + 1) + iy], "co", _front_co(ys[iy], zs[iz], True)) for iy in range(ny + 1)]
@@ -235,18 +237,18 @@ def _build_solid_foam_mass(col: Any, lens_root: Any, m_foam: Any, C: Any, vis_fo
 def _build_torn_fibers(col: Any, lens_root: Any, stack_root: Any, ap_keys: list[tuple[int, float]], r_clip: float, tf: int) -> bpy.types.Object:
     m_fb, nt, out = _new_mat("Mat_P16_XRay_TornFibers"); bs, ns = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexNoise")
     ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 140.0, 6.0; nt.links.new(_tex_vec(nt, stack_root, (8.0, 8.0, 8.0)), ns.inputs["Vector"])
-    nt.links.new(_mix_c(nt, ns.outputs["Fac"], (0.58, 0.50, 0.38, 1.0), (0.82, 0.74, 0.60, 1.0)), bs.inputs["Base Color"]); _set_bsdf(bs, Metallic=0.0, Roughness=0.92, **{"Sheen Weight": 0.65, "Subsurface Weight": 0.14})
+    nt.links.new(_mix_c(nt, ns.outputs["Fac"], (0.72, 0.65, 0.54, 1.0), (0.94, 0.90, 0.82, 1.0)), bs.inputs["Base Color"]); _set_bsdf(bs, Metallic=0.0, Roughness=0.92, **{"Sheen Weight": 0.72, "Subsurface Weight": 0.22})
     _wire_fade(nt, bs.outputs["BSDF"], out, fac=_mr(nt, _radial_yz(nt, lens_root, ap_keys), r_clip, r_clip + 0.002, 1.0, 0.0), shadow_bypass=False); bm = bmesh.new()
     for k in range(18):
-        ang, x0, ln = -0.95 + 1.90 * (k / 17.0), -0.0035 + 0.0032 * math.cos(k * 2.1), 0.015 + 0.018 * ((k * 37 % 11) / 10.0)
-        z0, dz = 0.0072 * math.sin(ang), 0.0095 * math.sin(ang * 1.4) + 0.0025 * math.cos(k * 1.7)
-        pts = [Vector((x0 - 0.004 * u + 0.0012 * math.sin(8.0 * u + k), -0.0046 - ln * u, z0 + dz * (u ** 1.15) + 0.0018 * math.sin(11.0 * u + k * 1.3))) for i in range(13) for u in (i / 12.0,)]
-        rgs = [[bm.verts.new(p + (0.00055 * (1.0 - 0.72 * (i / 12.0)) * (0.75 + 0.35 * math.sin(k * 2.3 + 5.0 * i / 12.0))) * (math.cos(2.0 * math.pi * j / 6.0) * nm + math.sin(2.0 * math.pi * j / 6.0) * bn)) for j in range(6)]
+        ang, x0, ln = -0.95 + 1.90 * (k / 17.0), 0.0012 + 0.0026 * math.cos(k * 2.1), 0.014 + 0.018 * ((k * 37 % 11) / 10.0)
+        z0, dz = 0.0068 * math.sin(ang), 0.0095 * math.sin(ang * 1.4) + 0.0025 * math.cos(k * 1.7)
+        pts = [Vector((x0 - 0.002 * u + 0.0010 * math.sin(8.0 * u + k), -0.0056 - ln * u, z0 + dz * (u ** 1.15) + 0.0018 * math.sin(11.0 * u + k * 1.3))) for i in range(13) for u in (i / 12.0,)]
+        rgs = [[bm.verts.new(p + (0.00058 * (1.0 - 0.68 * (i / 12.0)) * (0.75 + 0.35 * math.sin(k * 2.3 + 5.0 * i / 12.0))) * (math.cos(2.0 * math.pi * j / 6.0) * nm + math.sin(2.0 * math.pi * j / 6.0) * bn)) for j in range(6)]
                for i, p in enumerate(pts) for tan in ((pts[min(12, i + 1)] - pts[max(0, i - 1)]).normalized(),) for bn in (tan.cross(Vector((1.0, 0.0, 0.0))).normalized(),) for nm in (bn.cross(tan).normalized(),)]
         for i in range(12): [setattr(bm.faces.new((rgs[i][j], rgs[i + 1][j], rgs[i + 1][(j + 1) % 6], rgs[i][(j + 1) % 6])), "smooth", True) for j in range(6)]
-    fb_o = _finish_mesh("Hero_P16_XRay_TornFibers", bm, [m_fb], col, lens_root, shadow=True, smooth=True)
-    for fr, sc in ((760, 0.15), (786, 0.55), (840, 0.92), (864, 1.15), (905, 0.85), (935, 0.10)): fb_o.scale = Vector((sc, sc, sc)); fb_o.keyframe_insert("scale", frame=fr)
-    SA.set_fcurve_interp(fb_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fb_o, [(765, 935)], total_frames=tf); return fb_o
+    fb_o = _finish_mesh("Hero_P16_XRay_TornFibers", bm, [m_fb], col, lens_root, shadow=False, smooth=True)
+    for fr, sc in ((760, 0.18), (786, 0.60), (840, 0.94), (864, 1.12), (924, 1.04), (1152, 1.00), (1174, 0.96)): fb_o.scale = Vector((sc, sc, sc)); fb_o.keyframe_insert("scale", frame=fr)
+    SA.set_fcurve_interp(fb_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fb_o, [(765, 1174)], total_frames=tf); return fb_o
 def _build_cutaway2_xray(col: Any, C: Any, tf: int) -> dict[str, Any]:
     """Beats 4B & 5 (f743..1176): +X circular optical X-ray, continuous smooth pocket coils & solid porous foam cradle."""
     f0, f1 = int(C.BEATS["4B_XRAY_COIL_TUMBLE"][0]), int(C.BEATS["5_XRAY_FOAM_STOP"][1]); vis_all, vis_lens, vis_foam = (f0, f1), (f0, 1174), (905, 1174)
@@ -290,32 +292,32 @@ def _build_cutaway2_xray(col: Any, C: Any, tf: int) -> dict[str, Any]:
     fac_o = _finish_mesh("Hero_P16_XRay_OuterFacade", bm_fa, [m_fac], col, stack_root, smooth=False); SA.keyframe_visibility(fac_o, [vis_all], total_frames=tf)
     m_bat_in = _mat_cavity_batting("Mat_P16_XRay_DarkQuiltBacking", stack_root, lens_root, ap_keys, clip_r=r_clip, dark=True)
     m_fm = _mat_foam("Mat_P16_XRay_MemoryFoam", stack_root, lens_root, ap_keys, clip_r=r_clip, y_min_mask=y_foam_start)
-    m_coil, m_hcoil = _mat_steel("Mat_P16_XRay_PocketCoilSteel", stack_root, 0.21, lens_root, ap_keys, r_clip), _mat_steel("Mat_P16_XRay_HeroClipCoilSteel", stack_root, 0.19, lens_root, ap_keys, r_clip, warm=True)
-    bm_in = bmesh.new(); _add_box(bm_in, -0.052, -0.035, yf, y_foam_start + 0.012, zl - 0.095, zl + 0.095, mi=0)
-    interior_o = _finish_mesh("Hero_P16_XRay_FilledInterior", bm_in, [m_bat_in], col, stack_root, shadow=True, smooth=False); SA.keyframe_visibility(interior_o, [(f0, 945)], total_frames=tf)
+    m_coil, m_hcoil = _mat_steel("Mat_P16_XRay_PocketCoilSteel", stack_root, 0.21, lens_root, ap_keys, r_clip, bright=True), _mat_steel("Mat_P16_XRay_HeroClipCoilSteel", stack_root, 0.19, lens_root, ap_keys, r_clip, warm=True)
+    bm_in = bmesh.new(); _add_box(bm_in, -0.052, -0.035, yf, yb, zl - 0.095, zl + 0.095, mi=0)
+    interior_o = _finish_mesh("Hero_P16_XRay_FilledInterior", bm_in, [m_bat_in], col, stack_root, shadow=False, smooth=False); SA.keyframe_visibility(interior_o, [vis_lens], total_frames=tf)
     bm_pa = bmesh.new()
-    for row_y0, row_y1 in ((yf + 0.014, ym2 - 0.012), (ym2 + 0.012, y_foam_start - 0.008)):
-        for cz_off in (-0.046, -0.023, 0.023, 0.046): _sweep_helix(bm_pa, -0.0085, zl + cz_off, row_y0, row_y1, lambda u: 0.0102, 0.00145, 5.5, n_st=160, n_rg=12, ph0=cz_off * 32.0)
-        for cz_off in (-0.034, 0.001, 0.035): _sweep_helix(bm_pa, -0.0165, zl + cz_off, row_y0, row_y1, lambda u: 0.0085, 0.00125, 5.5, n_st=144, n_rg=10, ph0=1.4 + cz_off * 24.0)
-    coil_arr_o = _finish_mesh("Hero_P16_XRay_PocketCoilArray", bm_pa, [m_coil], col, stack_root, shadow=True, smooth=True); SA.keyframe_visibility(coil_arr_o, [(f0, 945)], total_frames=tf)
+    for row_y0, row_y1, x_sh in ((yf + 0.014, ym2 - 0.012, -0.0085), (ym2 + 0.012, y_foam_start + 0.048, -0.0030), (y_foam_start + 0.056, yb - 0.016, 0.0010)):
+        for cz_off in (-0.046, -0.023, 0.023, 0.046): _sweep_helix(bm_pa, x_sh, zl + cz_off, row_y0, row_y1, lambda u: 0.0102, 0.00145, 5.5, n_st=160, n_rg=12, ph0=cz_off * 32.0)
+        for cz_off in (-0.034, 0.001, 0.035): _sweep_helix(bm_pa, x_sh - 0.0075, zl + cz_off, row_y0, row_y1, lambda u: 0.0085, 0.00125, 5.5, n_st=144, n_rg=10, ph0=1.4 + cz_off * 24.0)
+    coil_arr_o = _finish_mesh("Hero_P16_XRay_PocketCoilArray", bm_pa, [m_coil], col, stack_root, shadow=False, smooth=True); SA.keyframe_visibility(coil_arr_o, [vis_lens], total_frames=tf)
     def _hero_clip_coil(name: str, y_ctr: float, f_hit: int, z_off: float = 0.0145) -> bpy.types.Object:
         bm_h = bmesh.new(); _sweep_helix(bm_h, -0.0035, zl + z_off, y_ctr - 0.034, y_ctr + 0.034, lambda u: 0.0108, 0.00175, 4.0, n_st=136, n_rg=12, ph0=0.4)
-        co = _finish_mesh(name, bm_h, [m_hcoil], col, stack_root, shadow=True, smooth=True); co.shape_key_add(name="Basis", from_mix=False); sk = co.shape_key_add(name="ImpactFlex", from_mix=False)
+        co = _finish_mesh(name, bm_h, [m_hcoil], col, stack_root, shadow=False, smooth=True); co.shape_key_add(name="Basis", from_mix=False); sk = co.shape_key_add(name="ImpactFlex", from_mix=False)
         for idx, v in enumerate(co.data.vertices):
             w = math.exp(-((v.co.y - y_ctr) / 0.018) ** 2) * SA.smoothstep(zl + z_off + 0.014, zl + z_off - 0.012, v.co.z)
             sk.data[idx].co = Vector((v.co.x - 0.0028 * w, v.co.y + 0.0095 * w, v.co.z + 0.0072 * w))
         for fr in sorted(set([f0, f_hit - 2, f_hit - 1] + list(range(f_hit, min(f1, f_hit + 72) + 1, 2)) + [f1])):
             dt = float(fr - f_hit); sk.value = 0.0 if dt < 0.0 else max(-0.20, min(1.0, 0.72 * math.exp(-dt * 0.055) * math.sin(dt * 0.55) + 0.78 * SA.smoothstep(0.0, 3.0, dt))); sk.keyframe_insert("value", frame=fr)
-        SA.set_fcurve_interp(co.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(co, [(f0, 945)], total_frames=tf); return co
+        SA.set_fcurve_interp(co.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(co, [(f0, 965)], total_frames=tf); return co
     hcoil_a, hcoil_b, hcoil_c = _hero_clip_coil("Hero_P16_XRay_HeroClipCoil_F786", y_clip_786, f_clip - 2, 0.0145), _hero_clip_coil("Hero_P16_XRay_HeroClipCoil_Y455", y_clip_c, f_clip + 19, 0.0140), _hero_clip_coil("Hero_P16_XRay_HeroClipCoil_F864", y_clip_864, f_tumb - 4, 0.0135)
     fibers_o, foam_o, lights = _build_torn_fibers(col, lens_root, stack_root, ap_keys, r_clip, tf), _build_solid_foam_mass(col, lens_root, m_fm, C, vis_foam, tf), []
-    for lname, lloc, lcol, pwr, lsz, spr in (("L_P16_XRayMicroKey", (cs * 0.090, -0.155, 0.175), (1.0, 0.94, 0.84), 0.60, 0.045, 58.0), ("L_P16_XRayMicroRim", (cs * 0.068, 0.145, -0.135), (1.0, 0.76, 0.42), 0.36, 0.040, 52.0)):
+    for lname, lloc, lcol, pwr, lsz, spr in (("L_P16_XRayMicroKey", (cs * 0.095, -0.145, 0.165), (1.0, 0.94, 0.84), 0.95, 0.055, 64.0), ("L_P16_XRayMicroRim", (cs * 0.072, 0.140, -0.130), (1.0, 0.78, 0.46), 0.52, 0.048, 58.0)):
         ld = bpy.data.lights.new(lname, type="AREA"); ld.shape, ld.size, ld.color, ld.energy = "SQUARE", lsz, lcol, 0.0
         if hasattr(ld, "spread"): ld.spread = math.radians(spr)
-        if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.45
+        if hasattr(ld, "diffuse_factor"): ld.diffuse_factor = 0.85
         lo = bpy.data.objects.new(lname, ld); lo.parent, lo.location, lo.visible_camera, lo.visible_transmission = lens_root, Vector(lloc), False, False
         lo.rotation_euler = (-Vector(lloc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); col.objects.link(lo)
-        for fr in sorted(set(ap_frs + [824, 850, 864])): f_lo = (0.34 / pwr) if lname == "L_P16_XRayMicroKey" else 0.30; ld.energy = pwr * float(C.xray_weight_at(float(fr))) * (f_lo + (1.0 - f_lo) * SA.smoothstep(824.0, 850.0, float(fr))); ld.keyframe_insert("energy", frame=fr)
+        for fr in sorted(set(ap_frs + [824, 850, 864])): f_lo = (0.48 / pwr) if lname == "L_P16_XRayMicroKey" else 0.42; ld.energy = pwr * float(C.xray_weight_at(float(fr))) * (f_lo + (1.0 - f_lo) * SA.smoothstep(824.0, 850.0, float(fr))); ld.keyframe_insert("energy", frame=fr)
         SA.set_fcurve_interp(ld, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(lo, [vis_all], total_frames=tf); lights.append(lo)
     return {"lens_root": lens_root, "stack_root": stack_root, "titanium_bezel": bz_o, "optic_rim": rm_o, "optical_glass": gl_o, "outer_facade": fac_o, "filled_interior": interior_o, "coil_array": coil_arr_o, "hero_clip_coil_f786": hcoil_a, "hero_clip_coil_y455": hcoil_b, "hero_clip_coil_f864": hcoil_c, "torn_fibers": fibers_o, "foam_wrap": foam_o, "micro_lights": lights}
 def build_xray_coils(scene: Any, col: Any, single_m: Any = None, stack_ms: Any = None, bullet_obj: Any = None, C: Any = None) -> dict[str, Any]:

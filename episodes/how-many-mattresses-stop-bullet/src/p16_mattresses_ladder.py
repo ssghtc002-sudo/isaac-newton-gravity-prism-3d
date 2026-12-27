@@ -257,29 +257,27 @@ def _build_exit_tear_and_cotton(col: Any, origin: Vector, tick_maps: dict[str, P
     for fr, sx, sy in ((f0, 0.35, 0.10), (f0 + 20, 0.88, 0.72), (442, 1.12, 1.02), (f1, 1.42, 1.16)): sm_o.scale = Vector((sx, sy, sx)); sm_o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(sm_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sm_o, [(f0, f1)], total_frames=tf); return {"tear": tear_o, "cotton": cotton_objs, "smoke": sm_o}
 def _make_tower_duvet_and_pillows(tower_root: Any, col: Any, z_top: float, cx: float, cy: float, duvet_maps: dict[str, Path], tick_maps: dict[str, Path], tf: int = 1440) -> tuple[bpy.types.Object, list[bpy.types.Object], bpy.types.Material, bpy.types.Material]:
-    bm, nx, ny, hx, sx_s, sy_s, top_g, bot_g = bmesh.new(), 56, 44, 0.862, 0.26 - cx, 0.74 - cy, [], []
-    _wrap = lambda s, e0, z0: ((e0 - 0.044 * math.sin((s / 0.36) * 1.5708), z0 - 0.030 * (1.0 - math.cos((s / 0.36) * 1.5708)), math.sin((s / 0.36) * 1.5708)) if s <= 0.36 else (e0 - 0.044 - 0.005 * ((s - 0.36) / 0.64), z0 - 0.030 - 0.088 * ((s - 0.36) / 0.64), 1.0))
+    bm, nx, ny, hx, sx_s, sy_s, top_g, bot_g = bmesh.new(), 56, 44, 0.868, 0.26 - cx, 0.74 - cy, [], []
+    _wrap = lambda s, e0, z0, sgn=-1.0: ((e0 + sgn * 0.018 * math.sin((s / 0.34) * 1.5708), z0 - 0.024 * (1.0 - math.cos((s / 0.34) * 1.5708)), math.sin((s / 0.34) * 1.5708)) if s <= 0.34 else (e0 + sgn * (0.018 + 0.002 * ((s - 0.34) / 0.66)), z0 - 0.024 - 0.118 * ((s - 0.34) / 0.66), 1.0))
     for iy in range(ny + 1):
-        v, rt, rb = iy / float(ny), [], []; y_b, z_f, ny_f = (-0.568 + ((v - 0.20) / 0.80) * 0.788, 0.004, 0.0) if v >= 0.20 else _wrap((0.20 - v) / 0.20, -0.568, 0.004)
+        v, rt, rb = iy / float(ny), [], []; y_b, z_f, ny_f = (-0.576 + ((v - 0.18) / 0.82) * 0.816, 0.001, 0.0) if v >= 0.18 else _wrap((0.18 - v) / 0.18, -0.576, 0.001, -1.0)
         for ix in range(nx + 1):
-            u = -1.0 + 2.0 * ix / float(nx); x_b, z_l, nx_l = (hx * ((u + 0.84) / 1.84 * 2.0 - 1.0), 0.0, 0.0) if u >= -0.84 else _wrap((-0.84 - u) / 0.16, -hx, 0.0)
-            dr, fold = max(ny_f, nx_l), 0.0045 * (math.sin(10.5 * x_b + 0.5) * ny_f + math.sin(10.5 * y_b - 0.4) * nx_l)
-            zb = (min(z_f, z_l) if (ny_f > 0.0 and nx_l > 0.0) else (z_f + z_l)) + 0.006 * max(0.0, 1.0 - 0.35 * (x_b * x_b + (y_b + 0.18) ** 2)) * (1.0 - dr)
-            cuff, th = 0.014 * math.exp(-(((v - 0.94) / 0.06) ** 2.0)) * (1.0 - dr), (0.020 - 0.008 * dr) + (0.004 * math.sin(5.2 * x_b) * math.cos(5.6 * y_b) + 0.003 * math.sin(9.5 * x_b - 8.2 * y_b)) * (1.0 - 0.65 * dr)
-            px, py, nz_t = x_b - fold * nx_l, y_b - fold * ny_f, max(0.0, 1.0 - 0.85 * dr); rb.append(bm.verts.new((px, py, zb))); rt.append(bm.verts.new((px - th * nx_l, py - th * ny_f, zb + th * nz_t + cuff)))
+            u = -1.0 + 2.0 * ix / float(nx)
+            if u < -0.84: x_b, z_l, nx_l, sgn_x = (*_wrap((-0.84 - u) / 0.16, -hx, 0.0, -1.0), -1.0)
+            elif u > 0.84: x_b, z_l, nx_l, sgn_x = (*_wrap((u - 0.84) / 0.16, hx, 0.0, 1.0), 1.0)
+            else: x_b, z_l, nx_l, sgn_x = (hx * (u / 0.84), 0.0, 0.0, 0.0)
+            dr, fold = max(ny_f, nx_l), 0.0055 * (math.sin(13.5 * x_b + 0.5) * ny_f + math.sin(13.5 * y_b - 0.4) * nx_l)
+            zb = (min(z_f, z_l) if (ny_f > 0.0 and nx_l > 0.0) else (z_f + z_l)) + 0.005 * max(0.0, 1.0 - 0.38 * (x_b * x_b + (y_b + 0.18) ** 2)) * (1.0 - dr)
+            cuff, th = 0.011 * math.exp(-(((v - 0.94) / 0.06) ** 2.0)) * (1.0 - dr), (0.015 - 0.008 * dr) + (0.0035 * math.sin(5.8 * x_b) * math.cos(5.4 * y_b) + 0.0025 * math.sin(10.2 * x_b - 8.6 * y_b)) * (1.0 - 0.55 * dr)
+            px, py, nz_t = x_b + (fold + th) * nx_l * sgn_x, y_b - (fold + th) * ny_f, max(0.0, 1.0 - 0.90 * dr); rb.append(bm.verts.new((x_b + fold * nx_l * sgn_x, y_b - fold * ny_f, zb))); rt.append(bm.verts.new((px, py, zb + th * nz_t + cuff)))
         bot_g.append(rb); top_g.append(rt)
     for iy in range(ny): [bm.faces.new(q) for ix in range(nx) for q in ((top_g[iy][ix], top_g[iy][ix + 1], top_g[iy + 1][ix + 1], top_g[iy + 1][ix]), (bot_g[iy][ix], bot_g[iy + 1][ix], bot_g[iy + 1][ix + 1], bot_g[iy][ix + 1]))]
     for ix in range(nx): bm.faces.new((bot_g[0][ix], bot_g[0][ix + 1], top_g[0][ix + 1], top_g[0][ix])); bm.faces.new((top_g[ny][ix], top_g[ny][ix + 1], bot_g[ny][ix + 1], bot_g[ny][ix]))
     for iy in range(ny): bm.faces.new((top_g[iy][0], top_g[iy + 1][0], bot_g[iy + 1][0], bot_g[iy][0])); bm.faces.new((bot_g[iy][nx], bot_g[iy + 1][nx], top_g[iy + 1][nx], top_g[iy][nx]))
-    m_duv = _build_fabric_mat("Mat_P16_TowerDuvet", duvet_maps, (0.14, 0.22, 0.34, 1.0), scale=3.6, rough=0.90, sheen=0.58, norm=0.92)
+    m_duv = _build_fabric_mat("Mat_P16_TowerDuvet", duvet_maps, (0.055, 0.095, 0.165, 1.0), scale=4.2, rough=0.93, sheen=0.62, norm=0.95)
     duvet = _finish_bm("P16_Tower_Duvet", bm, [m_duv], col, loc=Vector((cx, cy, z_top)), smooth_all=True); duvet.parent = tower_root; duvet.modifiers.new("Subsurf", "SUBSURF").render_levels = 2; duvet.shape_key_add(name="Basis", from_mix=False); sk_w = duvet.shape_key_add(name="SeatedWeight", from_mix=False)
-    for idx, vt in enumerate(duvet.data.vertices):
-        co = vt.co.copy()
-        if co.z > 0.008 and co.y > -0.575:
-            dx, dy = co.x - sx_s, co.y - sy_s; re, ang = math.hypot(dx / 0.26, dy / 0.22), math.atan2(dy, dx)
-            co.z = max(0.006, co.z - 0.015 * math.exp(-(re ** 2.2)) + 0.007 * math.exp(-(((re - 1.15) / 0.40) ** 2.0)) + 0.004 * math.cos(7.0 * ang + 0.4) * SA.smoothstep(0.45, 0.95, re) * math.exp(-(((re - 1.30) / 0.80) ** 2.0)))
-        sk_w.data[idx].co = co
-    for fr, val in ((1, 0.0), (1384, 0.0), (1396, 0.45), (1408, 1.0), (1410, 1.0), (tf, 1.0)): sk_w.value = val; sk_w.keyframe_insert("value", frame=fr)
+    for idx, vt in enumerate(duvet.data.vertices): sk_w.data[idx].co = vt.co.copy()
+    for fr in (1, tf): sk_w.value = 0.0; sk_w.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(duvet.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); m_pil, pillows = _build_fabric_mat("Mat_P16_TowerPillow", tick_maps, (0.94, 0.91, 0.86, 1.0), scale=4.0, rough=0.85, sheen=0.48, norm=0.65), []
     for suf, px, yaw in (("L", -0.36, 0.04), ("R", 0.36, -0.05)):
         bmp, pnx, pny, pg_t, pg_b = bmesh.new(), 24, 16, [], []

@@ -198,7 +198,7 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
 
 
 def build_scene(
-    samples: int = 16,
+    samples: int = 36,
     scale_pct: int = 100,
     use_8bit: bool = True,
     out_blend: str = "",
@@ -261,23 +261,15 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info: dict[str, Any] = {}
+    v4_info: dict[str, Any] = {}
     if not animatic:
         import p16_v3_lookdev  # noqa: PLC0415
+        import p16_v4_upgrade  # noqa: PLC0415
 
         v3_prep = p16_v3_lookdev.prepare_p16_v3_bedroom(scene, col_env, env, C)
-        v3_look = V3LOOK.apply_v3_cinema_lookdev(
-            scene,
-            preset="twilight_bedroom",
-            hero_pos=(0.15, 1.02, 1.48),
-            rim_offset=(-2.25, 0.36, 0.72),
-            acc_offset=(-1.25, -0.46, 0.30),
-            rim_scale=0.85,
-            acc_scale=0.90,
-            bokeh_points=v3_prep["bokeh_points"],
+        v4_info = p16_v4_upgrade.apply_p16_v4_upgrade(
+            scene, env, gun, props, xray, hero, cam_obj, C, v3_prep=v3_prep, samples=samples,
         )
-        p16_v3_lookdev.gate_v3_lights(v3_look, C)
-        v3_info = {**v3_prep, "v3_lookdev": v3_look}
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -286,8 +278,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V3 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v3": v3_info}
+    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -302,7 +294,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", "--out", "--save-blend", dest="out_blend", default="")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16)
+    ap.add_argument("--samples", type=int, default=36)
     ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True)
     ap.add_argument("--16bit", dest="use_8bit", action="store_false")

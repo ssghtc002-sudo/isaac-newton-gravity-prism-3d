@@ -290,8 +290,8 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         p = _orb_cam((ff - 1027.0) / 113.0, (0.68, 1.04, 1.18), (0.64, 1.01, 1.16), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), 42.0, 46.0, 9.0, 11.0, (0.0, Y_BULLET_STOP, Z_LINE), orbit_deg=9.0, dolly_m=0.14, arc_z=0.020)
     elif ff <= 1236.0:  # 6A: Sweeping front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3)
         p = _orb_cam((ff - 1141.0) / 95.0, (0.99, 0.01, 1.44), (0.95, 0.07, 1.43), (0.0, 1.04, 1.25), (0.0, 1.06, 1.26), 31.0, 34.0, 2.4, 2.4, HERO_EYES_WORLD, orbit_deg=9.0, dolly_m=0.16, arc_z=0.020)
-    else:  # 6B: Crisp medium chest-up payoff framing (hero + heavy backpack prominent, desk lamp cropped clean)
-        p = _orb_cam((ff - 1237.0) / 203.0, (0.94, 0.02, 1.36), (0.92, 0.06, 1.34), (0.01, 1.18, 1.16), (0.01, 1.20, 1.14), 37.5, 38.8, 2.4, 2.2, HERO_EYES_WORLD, orbit_deg=6.5, dolly_m=0.06, arc_z=0.014)
+    else:  # 6B: Open-studio medium waist-up payoff framing (stepped-back hero + backpack + zipper smoke, zero desk!)
+        p = _orb_cam((ff - 1237.0) / 203.0, (1.24, 0.12, 1.38), (1.20, 0.18, 1.34), (0.02, 1.34, 1.13), (0.02, 1.34, 1.07), 30.5, 31.5, 2.4, 2.2, (0.0, 1.44, 1.32), orbit_deg=6.0, dolly_m=0.05, arc_z=0.012)
     dl, dt = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
     if dl == (0.0, 0.0, 0.0) and dt == (0.0, 0.0, 0.0): return p
     return ((p[0][0] + dl[0], p[0][1] + dl[1], p[0][2] + dl[2]), (p[1][0] + dt[0], p[1][1] + dt[1], p[1][2] + dt[2]), p[2], p[3], p[4], p[5])

@@ -185,36 +185,21 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 
-def _apply_v3_neon_alley_lookdev(scene: Any) -> dict[str, Any]:
-    """Attach V3 neon alley gutter/masking accent bars, ceiling bokeh orbs & `neon_alley` Hollywood look-dev."""
-    bars = [V3LOOK.add_cinema_accent_bar(nm, p0, p1, radius=rad, rgb=rgb, energy=en) for nm, p0, p1, rad, rgb, en in _V3_NEON_BARS]
-    v3 = V3LOOK.apply_v3_cinema_lookdev(
-        scene, preset="neon_alley", hero_pos=(0.0, 1.08, 1.42),
-        rim_offset=(-1.32, 1.15, 0.86), acc_offset=(1.32, 1.08, 0.72),
-        rim_scale=0.72, acc_scale=0.82, bokeh_points=_V3_ALLEY_BOKEH,
-    )
-    for lk in ("rim", "accent"):
-        if v3.get(lk) is not None: v3[lk].visible_camera = False
-    for mat in bpy.data.materials:
-        if mat and mat.use_nodes and mat.node_tree and any(k in mat.name.lower() for k in ("shirt", "overshirt")):
-            for nd in mat.node_tree.nodes:
-                if nd.type == "BUMP" and nd.inputs["Strength"].default_value > 0.075: nd.inputs["Strength"].default_value = 0.065
-    if hasattr(scene, "cycles"):
-        scene.cycles.transparent_max_bounces = max(28, int(getattr(scene.cycles, "transparent_max_bounces", 28)))
-    v3["neon_bars"] = len(bars)
-    return v3
+def _add_neon_alley_bars() -> int:
+    """Add V3/V4 neon alley gutter & masking accent bars."""
+    return len([V3LOOK.add_cinema_accent_bar(nm, p0, p1, radius=rad, rgb=rgb, energy=en) for nm, p0, p1, rad, rgb, en in _V3_NEON_BARS])
 
 
 def build_scene(
-    samples: int = 16,
+    samples: int = 36,
     scale_pct: int = 100,
     use_8bit: bool = True,
     out_blend: str = "",
     animatic: bool = False,
     engine: str = "CYCLES",
 ) -> dict[str, Any]:
-    """Assemble S3-15 Blender 5.3 AgX Bowling Ball vs Bullet V3 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_weapons_vfx, p15_xray_core
+    """Assemble S3-15 Blender 5.3 AgX Bowling Ball vs Bullet V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_v4_upgrade, p15_weapons_vfx, p15_xray_core
 
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -243,15 +228,20 @@ def build_scene(
         studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.35, glare_size=0.50, glare_strength=0.22, dispersion=0.0, vignette_factor=0.12)
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v3_info = {} if animatic else _apply_v3_neon_alley_lookdev(scene)
+    neon_bars = 0 if animatic else _add_neon_alley_bars()
+    v4_info = {} if animatic else p15_v4_upgrade.apply_p15_v4_upgrade(
+        scene, env=env, weapons=wep, props=props, xray=xray, hero=hero,
+        camera=cam_obj, C=C, samples=samples, bokeh_points=_V3_ALLEY_BOKEH,
+    )
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-15 V3 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} v3={v3_info.get('preset', 'animatic')} bars={v3_info.get('neon_bars', 0)} bokeh={v3_info.get('bokeh', 0)} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v3": v3_info}
+    ph = v4_info.get("physics") or {}
+    print(f"[Build DONE] S3-15 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} bars={neon_bars} shards={ph.get('voronoi_shards', 0)} rb_pins={len(ph.get('rb_pins', ()))} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
@@ -266,7 +256,7 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--save", "--out", "--save-blend", dest="out_blend", default="")
     ap.add_argument("--dry-run", action="store_true")
-    ap.add_argument("--samples", type=int, default=16)
+    ap.add_argument("--samples", type=int, default=36)
     ap.add_argument("--scale", type=int, default=100)
     ap.add_argument("--use-8bit", action="store_true", default=True)
     ap.add_argument("--16bit", dest="use_8bit", action="store_false")

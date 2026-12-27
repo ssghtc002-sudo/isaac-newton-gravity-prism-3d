@@ -85,9 +85,11 @@ else:
         print(f"[CACHE SAVED] {cache_blend}", flush=True)
 scene.render.engine, scene.cycles.device = "CYCLES", "GPU"
 scene.cycles.use_denoising, scene.cycles.denoiser = True, "OPENIMAGEDENOISE"
+if hasattr(scene.cycles, "denoising_input_passes"): scene.cycles.denoising_input_passes = "RGB_ALBEDO_NORMAL"
+if hasattr(scene.cycles, "denoising_prefilter"): scene.cycles.denoising_prefilter = "ACCURATE"
 if hasattr(scene.cycles, "denoising_use_gpu"):
     scene.cycles.denoising_use_gpu = True
-scene.cycles.adaptive_threshold = 0.025
+scene.cycles.adaptive_threshold = min(float(scene.cycles.adaptive_threshold), 0.012 if samples >= 32 else 0.020)
 scene.render.image_settings.compression = 1
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for bt in ("OPTIX", "CUDA"):
@@ -134,7 +136,7 @@ def _sync_episode_assets(slug: str) -> None:
             wanted.append((p, f"cc0/hdris/{p.name}", [st.st_size, int(st.st_mtime)]))
     root_assets = LOCAL_REPO / "assets"
     if root_assets.is_dir():
-        for p in sorted(root_assets.glob("*.blend")):
+        for p in sorted(root_assets.glob("*.blend")) + sorted(root_assets.glob("*.json")):
             if p.name != "goyal_hero_master.blend":
                 st = p.stat()
                 wanted.append((p, f"root_assets/{p.name}", [st.st_size, int(st.st_mtime)]))
@@ -235,7 +237,7 @@ def _shard_specs(resolved: list[dict], shards: int) -> list[dict]:
     image=qa_image, gpu=["L4", "L40S"], cpu=4.0, memory=16384,
     volumes={STUDIO_MOUNT_PATH: studio_volume}, scaledown_window=15, timeout=900, max_containers=10,
 )
-def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_scene: bool = False, use_cache: bool = False) -> dict:
+def render_episode_qa(spec: dict, samples: int = 36, scale: int = 100, cache_scene: bool = False, use_cache: bool = False) -> dict:
     t0 = time.time()
     slug, label = spec["slug"], spec.get("label", spec["slug"])
     s_idx, s_tot = int(spec.get("shard_idx", 0)), int(spec.get("shard_total", 1))
@@ -260,7 +262,7 @@ def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_sce
     vol_root = Path(STUDIO_MOUNT_PATH) / "root_assets"
     if vol_root.is_dir():
         (repo / "assets").mkdir(parents=True, exist_ok=True)
-        for p in vol_root.glob("*.blend"):
+        for p in list(vol_root.glob("*.blend")) + list(vol_root.glob("*.json")):
             d = repo / "assets" / p.name
             if d.is_symlink() or d.exists(): d.unlink()
             d.symlink_to(p)
@@ -323,7 +325,7 @@ def render_episode_qa(spec: dict, samples: int = 20, scale: int = 100, cache_sce
 def main(
     wave: str = "w1",
     specs: str = "",
-    samples: int = 20,
+    samples: int = 36,
     scale: int = 100,
     out_dir: str = "/tmp/qa_modal",
     cache_scene: bool = False,

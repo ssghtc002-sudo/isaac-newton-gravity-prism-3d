@@ -1,0 +1,222 @@
+{
+  "schema_version": "v4.0",
+  "verified_cache_dir": "/tmp/studio_cc0_cache",
+  "loader_module": "src/cc0_assets.py",
+  "max_file_mb": 15.0,
+  "props": {
+    "laptop": {
+      "source": "polyhaven",
+      "id": "classic_laptop",
+      "res": "2k",
+      "size_mb": 5.93,
+      "license": "CC0",
+      "scale_hint": 0.35,
+      "notes": "Photoreal CC0 laptop glTF; swap screen/keyboard textures with v4_laptop_screen.png & v4_laptop_keyboard.png. Ultra-light alt: blendkit 763ccff2-ba62-4ec1-8ec4-45009fc18e7d (0.18 MB)."
+    },
+    "nokia_3310": {
+      "source": "printables",
+      "id": "1944643",
+      "size_mb": 4.33,
+      "license": "Printables Free",
+      "scale_hint": 0.113,
+      "notes": "TUFTIA 3310 homage STL shell (4.33 MB); map v4_nokia_lcd_boot.png & v4_nokia_keypad.png onto front LCD/keypad planes. Alts: blendkit 14f9624b-aa86-4803-be54-a6fb776b3300 (Cellphone, 3.16 MB), printables 521183 (Nokia 3310, 4.28 MB), printables 1187580 (Brick Phone, 0.04 MB)."
+    },
+    "retro_phone": {
+      "source": "blendkit",
+      "id": "14f9624b-aa86-4803-be54-a6fb776b3300",
+      "size_mb": 3.16,
+      "license": "royalty_free",
+      "scale_hint": 0.12,
+      "notes": "Cellphone 11,615-face Cycles .blend model (3.16 MB); clean prop companion for S3-21."
+    },
+    "bowling_ball": {
+      "source": "blendkit",
+      "id": "f6cb7d11-86d2-4ce7-8eb3-802933461517",
+      "size_mb": 4.74,
+      "license": "royalty_free",
+      "scale_hint": 0.216,
+      "notes": "3-hole Bowling Ball (2,451 faces, 4.74 MB); apply glossy swirl urethane/polyester clearcoat for S3-15."
+    },
+    "bowling_pin": {
+      "source": "blendkit",
+      "id": "08463ec6-36f6-4f33-8758-89a5ef47daa7",
+      "size_mb": 0.71,
+      "license": "royalty_free",
+      "scale_hint": 0.381,
+      "notes": "Smooth 10,240-face regulation Bowling Pin (0.71 MB). Ultra-light alt: blendkit fef908a0-f6cf-4386-849c-dcda8a9f21a7 (0.21 MB)."
+    },
+    "bowling_ball_return": {
+      "source": "blendkit",
+      "id": "0c835f9e-6c96-44ad-9433-1e4c7bf416cc",
+      "size_mb": 3.0,
+      "license": "royalty_free",
+      "scale_hint": 0.95,
+      "notes": "Bowling alley ball-return machine (4,937 faces, 3.00 MB) for authentic S3-15 alley set dressing."
+    },
+    "soda_can": {
+      "source": "blendkit",
+      "id": "0af361f7-0408-4a69-b265-034aa498bd80",
+      "size_mb": 0.16,
+      "license": "royalty_free",
+      "scale_hint": 0.122,
+      "notes": "Clean 1,376-face 355mL Drink Can (0.16 MB); ideal blank cylindrical UV host for v4_goyal_cola_2k.png. Alt: blendkit 5c26fd8a-59fa-474c-9a4a-3ade20d9190d (355mL pull-tab can, 0.33 MB)."
+    },
+    "bench_vise": {
+      "source": "polyhaven",
+      "id": "bench_vice_01",
+      "res": "2k",
+      "size_mb": 9.24,
+      "license": "CC0",
+      "scale_hint": 0.34,
+      "notes": "Photoreal CC0 cast-iron Bench Vice 01 glTF with full 2K PBR (9.24 MB; 1k=2.44 MB). Alt: blendkit 03d556fc-c212-4354-b80c-15f2893c6198 (11.39 MB)."
+    },
+    "thick_book": {
+      "source": "polyhaven",
+      "id": "book_encyclopedia_set_01",
+      "res": "2k",
+      "size_mb": 4.68,
+      "license": "CC0",
+      "scale_hint": 0.28,
+      "notes": "CC0 thick encyclopedia set glTF (4.68 MB); dress hero volumes with v4_phonebook_cover.png & v4_yellow_pages.png. Alt: blendkit 55486511-6374-4c64-ab5b-76dfb0c6e2a4 (Stacked books, 0.55 MB)."
+    },
+    "pillow": {
+      "source": "polyhaven",
+      "id": "throw_pillows_01",
+      "res": "2k",
+      "size_mb": 4.46,
+      "license": "CC0",
+      "scale_hint": 0.52,
+      "notes": "CC0 sculpted plush cloth pillows with realistic folds & 2K fabric PBR (4.46 MB; 1k=1.19 MB)."
+    },
+    "bed": {
+      "source": "blendkit",
+      "id": "f8ae98a8-66e0-4959-9bb3-428fd94b8f36",
+      "size_mb": 12.46,
+      "license": "royalty_free",
+      "scale_hint": 2.1,
+      "notes": "Metal Frame Bed with Mattress (18,829 faces, 12.46 MB) for S3-12 bedroom anchor. Lightweight CC0 alt: polyhaven GothicBed_01 (2k=2.20 MB)."
+    },
+    "mattress": {
+      "source": "blendkit",
+      "id": "a007a8b9-7d79-420b-953b-d804dcfc41c1",
+      "size_mb": 8.91,
+      "license": "royalty_free",
+      "scale_hint": 1.9,
+      "notes": "Diamond Pattern Full-Size Quilted Mattress (72,846 faces, 8.91 MB) for S3-18. Light alt: blendkit 9275ceda-ed69-4aa6-8894-769e5dd96efe (8.66 MB)."
+    },
+    "nightstand": {
+      "source": "polyhaven",
+      "id": "painted_wooden_nightstand",
+      "res": "2k",
+      "size_mb": 8.22,
+      "license": "CC0",
+      "scale_hint": 0.65,
+      "notes": "CC0 bedside wooden nightstand (8.22 MB; 1k=2.15 MB); supports alarm_clock in S3-12 bedroom."
+    },
+    "stepladder": {
+      "source": "blendkit",
+      "id": "c7797c94-432e-471e-8f6f-acef80096540",
+      "size_mb": 0.87,
+      "license": "royalty_free",
+      "scale_hint": 1.35,
+      "notes": "Folding Step Ladder (20,037 faces, 0.87 MB). Alts: blendkit 7a8b867d-290a-41f1-bd54-83db3654d3e1 (IKEA Stepladder, 9.18 MB), polyhaven ladder_sectioned_01 (1k=2.57 MB)."
+    },
+    "sandbag": {
+      "source": "polyhaven",
+      "id": "compost_bag_02",
+      "res": "2k",
+      "size_mb": 8.22,
+      "license": "CC0",
+      "scale_hint": 0.58,
+      "notes": "CC0 sculpted slumped heavy bag (8.22 MB; 1k=2.35 MB) — override shader with woven burlap PBR for hero sandbags. Stacked alt: polyhaven compost_bags (1k=2.60 MB); military STL alt: printables 1940474 (0.59 MB); bunker wall alt: icosa Sandbag Wall (14.82 MB)."
+    },
+    "crate": {
+      "source": "polyhaven",
+      "id": "wooden_crate_01",
+      "res": "2k",
+      "size_mb": 8.29,
+      "license": "CC0",
+      "scale_hint": 0.72,
+      "notes": "CC0 slatted timber range/military crate (8.29 MB; 1k=2.28 MB). Open-top alt: blendkit adfcdaa5-f4b9-4d02-863a-45a731d8fbf0 (4.47 MB)."
+    },
+    "gold_bar": {
+      "source": "blendkit",
+      "id": "169e7088-6532-493e-9f55-6f283ebb00e8",
+      "size_mb": 1.72,
+      "license": "royalty_free",
+      "scale_hint": 0.25,
+      "notes": "Trapezoidal Gold Bar ingot (2,744 faces, 1.72 MB); stamp top face with v4_gold_stamp_2k.png. 6-bar stack alt: blendkit 6c707e58-f0e1-440e-9861-fcb0b7484294 (4.20 MB)."
+    },
+    "safe": {
+      "source": "blendkit",
+      "id": "fc5d4875-521e-4c72-bf0c-e27078862ee5",
+      "size_mb": 0.8,
+      "license": "royalty_free",
+      "scale_hint": 0.85,
+      "notes": "Heavy dial-lock Metallic Safe (13,067 faces, 0.80 MB) for S3-19 vault. Modern keypad alt: blendkit ded6f42b-8f97-4e80-9ca9-b316302c4105 (13.08 MB)."
+    },
+    "playing_cards": {
+      "source": "blendkit",
+      "id": "7c8318b2-4ebd-4b6e-a782-6e394d2fba0e",
+      "size_mb": 0.74,
+      "license": "royalty_free",
+      "scale_hint": 0.088,
+      "notes": "Playing Cards mesh (1,620 faces, 0.74 MB); dress hero cards with v4_card_7spades.png, v4_card_2diamonds.png & v4_card_back.png."
+    },
+    "poker_chips": {
+      "source": "blendkit",
+      "id": "63e6e02f-7ac9-4308-8229-32919c5578d6",
+      "size_mb": 0.49,
+      "license": "royalty_free",
+      "scale_hint": 0.22,
+      "notes": "Poker Chips With Holder (3,507 faces, 0.49 MB) for S3-20 casino felt table."
+    },
+    "alarm_clock": {
+      "source": "blendkit",
+      "id": "514be0ba-c076-4b07-8d2c-bfa4a809a2b4",
+      "size_mb": 0.57,
+      "license": "cc_zero",
+      "scale_hint": 0.16,
+      "notes": "CC0 Digital Alarm Clock (8,046 faces, 0.57 MB); map v4_clock_314am.png onto front LED face. Analog alt: polyhaven alarm_clock_01 (2k=4.69 MB)."
+    },
+    "shooting_glasses": {
+      "source": "blendkit",
+      "id": "e6eeb6ee-cd4b-4f9c-bb7c-450377bcc39b",
+      "size_mb": 0.23,
+      "license": "royalty_free",
+      "scale_hint": 0.145,
+      "notes": "Wraparound sport/ballistic frame (1,509 faces, 0.23 MB); override lenses to clear polycarbonate IOR 1.58. Alt: icosa Safety Glasses (0.02 MB)."
+    },
+    "headphones": {
+      "source": "blendkit",
+      "id": "0f4a02a2-fccb-4fb7-85b8-a9bede41aeac",
+      "size_mb": 0.73,
+      "license": "royalty_free",
+      "scale_hint": 0.19,
+      "notes": "Over-ear range ear-protection silhouette (13,070 faces, 0.73 MB). Studio alt: blendkit bfb9bd69-0a07-4172-8414-3953dbedb85c (8.00 MB)."
+    }
+  },
+  "decals_2k": {
+    "S3-12_pillows": ["episodes/how-many-pillows-stop-bullet/assets/v4_clock_314am.png"],
+    "S3-13_laptops": [
+      "episodes/how-many-laptops-stop-bullet/assets/v4_laptop_screen.png",
+      "episodes/how-many-laptops-stop-bullet/assets/v4_laptop_keyboard.png"
+    ],
+    "S3-14_phonebooks": [
+      "episodes/how-many-phone-books-stop-bullet/assets/v4_phonebook_cover.png",
+      "episodes/how-many-phone-books-stop-bullet/assets/v4_yellow_pages.png"
+    ],
+    "S3-15_bowling": ["episodes/can-bowling-ball-stop-bullet/assets/v4_alley_scoreboard.png"],
+    "S3-16_sodacans": ["episodes/how-many-soda-cans-stop-bullet/assets/v4_goyal_cola_2k.png"],
+    "S3-19_goldbar": ["episodes/can-gold-bar-stop-bullet/assets/v4_gold_stamp_2k.png"],
+    "S3-20_cards": [
+      "episodes/how-many-playing-cards-stop-bullet/assets/v4_card_7spades.png",
+      "episodes/how-many-playing-cards-stop-bullet/assets/v4_card_2diamonds.png",
+      "episodes/how-many-playing-cards-stop-bullet/assets/v4_card_back.png"
+    ],
+    "S3-21_nokia": [
+      "episodes/can-nokia-3310-stop-bullet/assets/v4_nokia_lcd_boot.png",
+      "episodes/can-nokia-3310-stop-bullet/assets/v4_nokia_keypad.png"
+    ]
+  }
+}

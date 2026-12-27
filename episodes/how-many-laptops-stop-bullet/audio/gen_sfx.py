@@ -23,6 +23,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -172,6 +177,9 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         ], _t(ev_k, df), master_gain=0.62, pan=pan_x, reverb=0.08)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.05, gain=0.38, rate=1.04, bp=(140.0, 3200.0), dur=2.00, fade_out=0.04, reverb=0.08)
 
+    # Enforce exact 300ms digital silence drop on all pre-climax beds & risers before f1098 Shell #3 trap
+    enforce_climax_silence_drop(None, buf, SR, drop_start_s=t_sil0, drop_dur_s=0.30)
+
     # 8. LAPTOP #3 CLIMAX DENT & DEAD-STOP (`bullet_stop=f1098` inside 300ms BGM silence) + SUB DROP (`bgm_resume=f1104`)
     place_layered(buf, [
         {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 0.78, "lp": 2400.0, "sub_hz": 46.0, "sub_gain": 0.64, "dur": 0.28, "fade_in": 0.001},
@@ -179,15 +187,20 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     ], _t("bullet_stop", 1098), master_gain=0.96, reverb=0.12)
     place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.86, lp=180.0, dur=0.56, reverb=0.08, fade_in=0.003)
 
-    # 9. HEAVY 3-LAPTOP BACKPACK HOIST (`pack_hoist=f1254`) + COMEDY LOWER-BACK CRICK (`back_crick=f1308`)
+    # 9. HEAVY 3-LAPTOP BACKPACK HOIST (`pack_hoist=f1248`) + KNEE-BUCKLE CRICK (`back_crick=f1326`) + LOOSE KEYCAP DROP
     place_layered(buf, [
         {"name": "fabric_whip_flapping.wav", "offset_ms": 0.0, "gain": 0.56, "rate": 0.78, "bp": (140.0, 2200.0), "dur": 0.42, "pan": -0.10, "fade_in": 0.015},
         {"name": "body_impact_thud.wav", "offset_ms": 140.0, "gain": 0.52, "rate": 0.76, "lp": 420.0, "dur": 0.26, "pan": 0.04, "fade_in": 0.005},
-    ], _t("pack_hoist", 1254), master_gain=0.72, reverb=0.08)
-    place_foley(buf, "wood_creak_snap.wav", _t("back_crick", 1308), gain=0.62, rate=1.18, bp=(260.0, 3600.0), dur=0.34, pan=0.08, reverb=0.10, fade_in=0.002)
+    ], _t("pack_hoist", 1248), master_gain=0.72, reverb=0.08)
+    place_foley(buf, "wood_creak_snap.wav", _t("back_crick", 1326), gain=0.66, rate=1.18, bp=(260.0, 3600.0), dur=0.34, pan=0.08, reverb=0.10, fade_in=0.002)
+    place_foley(buf, "brass_casing_drop.wav", _t("back_crick", 1326) + 0.24, gain=0.46, rate=1.72, bp=(850.0, 6600.0), dur=0.18, pan=0.22, reverb=0.10, fade_in=0.001)
+
+    # 10. V4 CLIMAX/ENDING FOLEY PUNCH + STUDIO-LOFT ACOUSTIC REVERB (100% Real CC0 WAVs, 0 synth)
+    layer_climax_ending_foley(buf, SR, "how-many-laptops-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="studio_loft", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-13 V1 100% Real-Foley 9mm + 3-Laptop -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-13 V4 100% Real-Foley + Studio-Loft Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

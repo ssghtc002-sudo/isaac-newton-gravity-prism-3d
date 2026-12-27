@@ -42,7 +42,8 @@ def main() -> None:
         qa_frames = [int(x) for x in ns["QA_HERO_FRAMES"]]
         if os.environ.get("QA_FRAMES") and len(items) == 1:
             qa_frames = [int(x.strip()) for x in os.environ["QA_FRAMES"].split(",") if x.strip()]
-        sub_frames = [qa_frames[2], qa_frames[-3]] if len(qa_frames) >= 4 else qa_frames[:2]
+        n_q = len(qa_frames)
+        sub_frames = [qa_frames[n_q // 4], qa_frames[n_q // 2], qa_frames[int(n_q * 0.82)]] if n_q >= 8 else qa_frames[:2]
         if os.environ.get("QA_SKIP_SUBS", "0") == "1":
             sub_frames = []
         specs.append({"slug": slug, "builder": builder, "frames": qa_frames, "sub_frames": sub_frames})

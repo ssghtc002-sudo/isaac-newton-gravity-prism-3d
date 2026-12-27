@@ -26,6 +26,7 @@ import gen_subtitles  # noqa: E402
 import gen_voice as V  # noqa: E402
 from studio_audio_dsp import audit_voice_manifest_overlaps  # noqa: E402
 from studio_sfx_engine import SR, audit_sfx_script, master_zackd_mix  # noqa: E402
+from studio_v4_audio_punch import enforce_climax_silence_drop  # noqa: E402
 
 
 def _measure_loudness(wav_path: Path) -> dict[str, float]:
@@ -51,14 +52,12 @@ def _finalize_master_windows(wav_path: Path) -> dict[str, float]:
     else:
         stereo = stereo[:n_tot].copy()
 
-    # Preserve exact 194ms pure breath (17.400..17.594s) right into f1056 (17.600s) ball cleave explosion!
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)) * SR))
-    s_hit = int(round((float(V.EV.get("ball_explode", 1056)) / float(V.FPS) - 0.006) * SR))
-    ramp = int(round(0.004 * SR))
-    if s0 > ramp:
-        stereo[s0 - ramp : s0] *= np.linspace(1.0, 0.0, ramp, dtype=np.float32)[:, None]
-    if s_hit > s0:
-        stereo[s0:s_hit] = 0.0
+    # Preserve exact breathless pre-explosion drop (280ms ending 6ms before f1056=17.600s ball shatter!)
+    t_exp = float(V.EV.get("ball_explode", 1056)) / float(V.FPS)
+    t_sil0 = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)
+    _, stereo = enforce_climax_silence_drop(None, stereo, SR, drop_start_s=t_exp - 0.286, drop_dur_s=0.280)
+    s0 = int(round(t_sil0 * SR))
+    s_hit = int(round((t_exp - 0.006) * SR))
 
     # Clean 120ms outro fade at end of deadpan spare hold
     n_fo = int(round(0.120 * SR))

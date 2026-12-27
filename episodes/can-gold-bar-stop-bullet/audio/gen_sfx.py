@@ -23,6 +23,11 @@ from studio_sfx_engine import (  # noqa: E402
     place_layered,
     set_episode_samples_dir,
 )
+from studio_v4_audio_punch import (  # noqa: E402
+    apply_room_acoustic_reverb,
+    enforce_climax_silence_drop,
+    layer_climax_ending_foley,
+)
 
 SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
 
@@ -145,24 +150,29 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(buf, "metal_tear_rupture.wav", _t("mushroom_peak", 978), gain=0.38, rate=0.66, lp=1800.0, dur=0.46, pan=0.08, reverb=0.12)
     place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.15, gain=0.40, rate=1.02, bp=(140.0, 3200.0), dur=2.10, fade_out=0.04, reverb=0.10)
 
-    # 7. DEAD-STOP CLIMAX INSIDE 300ms BGM SILENCE (bullet_stop=f1062) + SUB DROP (bgm_resume=f1068)
+    # 7. V4 CLIMAX SILENCE DROP + BURIED DEAD-STOP (f1056) + 27-LB STRAP SNAP (f1284) & VAULT FLOOR SLAM (f1309) + GOLD VAULT REVERB
+    enforce_climax_silence_drop(None, buf, SR, t_sil0, drop_dur_s=0.30)
+    place_foley(buf, "fabric_whip_flapping.wav", _t("armor_reveal", 1140), gain=0.38, rate=0.86, bp=(160.0, 2200.0), dur=0.34, pan=-0.10, reverb=0.08)
     place_layered(buf, [
-        {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.98, "rate": 0.72, "lp": 620.0, "sub_hz": 42.0, "sub_gain": 0.64, "dur": 0.26, "fade_in": 0.001},
-        {"name": "metal_clank_heavy.wav", "offset_ms": 3.0, "gain": 0.62, "rate": 0.64, "lp": 740.0, "dur": 0.22, "fade_in": 0.001},
-    ], _t("bullet_stop", 1062), master_gain=0.94, reverb=0.14)
-    place_foley(buf, "cinema_sub_drop.wav", t_res, gain=0.86, rate=0.84, lp=180.0, dur=0.56, reverb=0.10, fade_in=0.003)
-
-    # 8. 27-LB GOLD CHEST ARMOR REVEAL (armor_reveal=f1130), STRAP STRAIN (f1206), COMIC SLUMP (f1266..f1344)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("armor_reveal", 1130), gain=0.40, rate=0.86, bp=(160.0, 2200.0), dur=0.36, pan=-0.10, reverb=0.10)
-    place_foley(buf, "wood_creak_snap.wav", _t("strap_strain", 1206), gain=0.42, rate=0.78, bp=(220.0, 2600.0), dur=0.38, pan=0.12, reverb=0.10)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("slump_start", 1266), gain=0.42, rate=0.74, lp=1400.0, dur=0.56, pan=-0.06, reverb=0.08)
+        {"name": "cable_snap_whip.wav", "offset_ms": 0.0, "gain": 0.84, "rate": 1.08, "bp": (240.0, 4800.0), "dur": 0.24, "fade_in": 0.0005},
+        {"name": "metal_latch_snap.wav", "offset_ms": 4.0, "gain": 0.68, "rate": 1.18, "hp": 360.0, "dur": 0.14, "fade_in": 0.0005},
+    ], 1284.0 / float(V.FPS), master_gain=0.86, pan=0.06, reverb=0.10)
+    place_foley(buf, "fabric_whip_flapping.wav", 1302.0 / float(V.FPS), gain=0.46, rate=1.18, bp=(180.0, 2600.0), dur=0.30, pan=0.14, reverb=0.08)
     place_layered(buf, [
-        {"name": "body_impact_thud.wav", "offset_ms": 0.0, "gain": 0.74, "rate": 0.76, "lp": 420.0, "sub_hz": 48.0, "sub_gain": 0.42, "dur": 0.28, "fade_in": 0.004},
-        {"name": "metal_clank_heavy.wav", "offset_ms": 10.0, "gain": 0.40, "rate": 0.68, "lp": 680.0, "dur": 0.24, "fade_in": 0.004},
-    ], _t("slump_land", 1344), master_gain=0.76, reverb=0.14)
+        {"name": "metal_impact_clang.wav", "offset_ms": 0.0, "gain": 1.00, "rate": 0.72, "bp": (140.0, 4800.0), "sub_hz": 44.0, "sub_gain": 0.68, "dur": 0.68, "fade_in": 0.0004},
+        {"name": "metal_clank_heavy.wav", "offset_ms": 4.0, "gain": 0.90, "rate": 0.66, "lp": 2200.0, "dur": 0.50, "fade_in": 0.0005},
+        {"name": "cannon_boom.wav", "offset_ms": 6.0, "gain": 0.56, "rate": 0.80, "lp": 240.0, "dur": 0.38, "fade_in": 0.001},
+    ], 1309.0 / float(V.FPS), master_gain=0.94, pan=-0.06, reverb=0.16)
+    place_foley(buf, "body_impact_thud.wav", 1328.0 / float(V.FPS), gain=0.52, rate=1.08, lp=460.0, dur=0.18, pan=0.18, reverb=0.08)
+    place_layered(buf, [
+        {"name": "metal_clank_heavy.wav", "offset_ms": 0.0, "gain": 0.66, "rate": 0.84, "lp": 2600.0, "dur": 0.28, "fade_in": 0.001},
+        {"name": "brass_casing_drop.wav", "offset_ms": 14.0, "gain": 0.44, "rate": 0.76, "hp": 320.0, "dur": 0.24, "fade_in": 0.001},
+    ], 1332.0 / float(V.FPS), master_gain=0.72, pan=-0.08, reverb=0.14)
+    layer_climax_ending_foley(buf, SR, "can-gold-bar-stop-bullet", V.EV, V.DURATION_S)
+    buf = apply_room_acoustic_reverb(buf, SR, room_type="gold_vault", wet=0.14)
 
     peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-19 V1 100% Real-Foley 9mm + 24k Gold Bar -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    print(f"[gen_sfx] S3-19 V4 Real-Foley + Gold-Vault Reverb + 27-lb Floor-Slam Punch -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
     return out_wav
 
 

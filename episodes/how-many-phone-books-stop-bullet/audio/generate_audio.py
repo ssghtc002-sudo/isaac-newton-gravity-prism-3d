@@ -26,6 +26,20 @@ import gen_subtitles  # noqa: E402
 import gen_voice as V  # noqa: E402
 from studio_audio_dsp import audit_voice_manifest_overlaps  # noqa: E402
 from studio_sfx_engine import SR, audit_sfx_script, master_zackd_mix  # noqa: E402
+from studio_v4_audio_punch import enforce_climax_silence_drop  # noqa: E402
+
+
+def _enforce_bgm_silence_file(bgm_wav: Path) -> None:
+    """Guarantee exact 300ms digital silence (0.00000) on BGM stem via studio_v4_audio_punch."""
+    with wave.open(str(bgm_wav), "rb") as wf:
+        raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
+    st = raw.reshape(-1, 2).copy()
+    t_sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)
+    t_res = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)
+    enforce_climax_silence_drop(st, None, SR, drop_start_s=t_sil0, drop_dur_s=max(0.28, t_res - t_sil0))
+    pcm = np.clip(st * 32767.0, -32768, 32767).astype(np.int16)
+    with wave.open(str(bgm_wav), "wb") as wf:
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR); wf.writeframes(pcm.tobytes())
 
 
 def _measure_loudness(wav_path: Path) -> dict[str, float]:
@@ -95,7 +109,8 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-14 V1 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-14 V4 SFX real-Foley audit failed: {sfx_audit['issues']}")
+    _enforce_bgm_silence_file(gen_bgm.BGM_WAV)
 
     m = master_zackd_mix(
         voice=V.VOICE_WAV,
@@ -105,7 +120,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         fps=V.FPS,
         duration_s=V.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.86,
+        sfx_gain=0.82,
         bgm_gain=0.20,
         voice_gain=1.15,
         sfx_speech_duck_db=-7.5,
