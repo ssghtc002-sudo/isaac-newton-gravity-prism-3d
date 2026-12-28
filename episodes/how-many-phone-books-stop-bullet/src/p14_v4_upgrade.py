@@ -100,22 +100,25 @@ def _apply_2k_phonebook_decals(col: Any, C: Any, books_info: dict[str, Any]) -> 
     hx, hz, thk, tf = float(C.BOOK_HALF_X), float(C.BOOK_HALF_Z), float(C.BOOK_THICK), int(C.TOTAL_FRAMES)
     y_cov = -0.5 * thk - 0.00080
     me_full, me_hole = _build_cover_decal_mesh("P14_V4_CoverQuad", hx, hz, y_cov, m_cov, 0.0), _build_cover_decal_mesh("P14_V4_CoverPierced", hx, hz, y_cov, m_cov, 0.0102)
+    f_t2, f_6e = int(C.EV["two_books_hit"]), int(C.EV["six_books_entry"])
+    f_1b1, f_1c0, f_21 = int(C.BEATS["1B_CHEST_TWO_BOOKS"][1]), int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["2_REWIND_TRACK"][1])
     f_st0, f_b4b0, f_b51 = int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4B_XRAY_PAPER_PLUG"][0]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
     groups = (
-        (list(books_info.get("two_books") or ()), [(1, int(C.BEATS["1B_CHEST_TWO_BOOKS"][1]))], False),
-        (list(books_info.get("six_books") or ()), [(int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["2_REWIND_TRACK"][1]))], False),
-        (list(books_info.get("stack_books") or ()), [(f_st0, f_b4b0 - 1), (f_b51 + 1, tf)], True),
+        (list(books_info.get("two_books") or ()), [(1, f_1b1)], [(1, f_t2 - 1)], [(f_t2, f_1b1)]),
+        (list(books_info.get("six_books") or ()), [(f_1c0, f_21)], [(f_1c0, f_6e - 1), (414, f_21)], [(f_6e, 413)]),
+        (list(books_info.get("stack_books") or ()), [(f_st0, f_b4b0 - 1), (f_b51 + 1, tf)], [(f_st0, f_b4b0 - 1)], [(f_b51 + 1, tf)]),
     )
     cnt = 0
-    for bks, wins, is_stk in groups:
+    for bks, wins, w_intact, w_pierced in groups:
         for idx, bk in enumerate(bks):
             for ch in list(bk.children):
                 if ch.type == "FONT" and any(t in ch.name for t in ("Title", "Sub", "Cat", "Foot")):
                     ch.animation_data_clear(); ch.hide_render = ch.hide_viewport = True
-            if is_stk and idx == 0:
-                for tag, me_c, w_c in (("Intact", me_full, [(f_st0, f_b4b0 - 1)]), ("Pierced", me_hole, [(f_b51 + 1, tf)])):
+            if idx == 0:
+                for tag, me_c, w_c in (("Intact", me_full, w_intact), ("Pierced", me_hole, w_pierced)):
                     o = bpy.data.objects.new(f"{bk.name}_V4Cover{tag}", me_c); o.parent = bk; col.objects.link(o); SA.keyframe_visibility(o, w_c, total_frames=tf); cnt += 1
-                if (cr := bpy.data.objects.get("P14_Book1_CharEntry")) is not None: cr.location.y = -0.5 * thk - 0.00095
+                if bk.name == "P14_StackBook_1" and (cr := bpy.data.objects.get("P14_Book1_CharEntry")) is not None:
+                    cr.location.y = -0.5 * thk - 0.00095
             else:
                 ob = bpy.data.objects.new(f"{bk.name}_V4Cover", me_full); ob.parent = bk; col.objects.link(ob); SA.keyframe_visibility(ob, wins, total_frames=tf); cnt += 1
     if (m_sc := bpy.data.materials.get("Mat_P14_ScrapCream")) and m_sc.use_nodes and (bs := next((x for x in m_sc.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)):
@@ -154,11 +157,12 @@ def _make_curled_page_meshes(prefix: str, mats: list[Any], scale: float = 1.0, c
 
 
 def _polish_book8_bezel_and_plug(xray_info: dict[str, Any]) -> None:
-    """Shift Beat 5 right X-ray bezel rail +10mm outward (0 bulge slicing) & tint paper plug warm cream-yellow (0.86,0.78,0.52)."""
+    """Preserve mitered y1f=1.160 bezel & tint paper plug warm cream-yellow (0.86,0.78,0.52)."""
     if (fr_o := xray_info.get("book8_cutaway_frame") or bpy.data.objects.get("Hero_P14_Book8_CutawayFrame")) is not None:
-        for v in fr_o.data.vertices:
-            if v.co.y > 1.145: v.co.y += 0.010
-        fr_o.data.update()
+        if fr_o.data.vertices and max(v.co.y for v in fr_o.data.vertices) < 1.158:
+            for v in fr_o.data.vertices:
+                if v.co.y > 1.145: v.co.y += 0.010
+            fr_o.data.update()
     for mnm in ("Mat_P14_XRay_NewsprintStrata", "Mat_P14_XRay_ShearedPaperBore", "Mat_P14_XRay_PaperFiber"):
         if (mt := bpy.data.materials.get(mnm)) and mt.use_nodes:
             for nd in mt.node_tree.nodes:
@@ -179,7 +183,7 @@ def _polish_book8_bezel_and_plug(xray_info: dict[str, Any]) -> None:
 
 
 def _build_physics_confetti_bulge_smoke(scene: Any, col: Any, C: Any, books_info: dict[str, Any], xray_info: dict[str, Any], decals: dict[str, Any]) -> dict[str, Any]:
-    """Attach passive colliders, wake-synced RigidBody pages (0 f0224 off-axis burst, 0 hero clip), Book 8 bulge & smoke."""
+    """Attach passive colliders, wake-synced RigidBody pages (strictly Beat 1C; ZERO phantom slabs in Beat 5/6!), Book 8 bulge & smoke."""
     tf, f_b6b0, f1c0, f21, f_b51 = int(C.TOTAL_FRAMES), int(C.BEATS["6B_HEAVY_WALK_PAYOFF"][0]), int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["2_REWIND_TRACK"][1]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
     for ob in bpy.data.objects:
         if ob.name.startswith(("Env_P14_Workbench", "Env_P14_Bench")):
@@ -195,14 +199,12 @@ def _build_physics_confetti_bulge_smoke(scene: Any, col: Any, C: Any, books_info
     for old_c in (books_info.get("six_confetti") or ()): old_c.animation_data_clear(); old_c.hide_render = old_c.hide_viewport = True
     bpy.ops.object.effector_add(type="TURBULENCE", location=(0.0, float(C.Y_STACK_BACK), float(C.Z_LINE)))
     tb = bpy.context.active_object; tb.name = "V4_P14_PaperTurb"; tb.field.strength, tb.field.size, tb.field.noise, tb.field.flow = 0.18, 0.55, 0.70, 0.08
-    pg_mats = [m for m in (decals.get("m_yellow"), decals.get("m_yellow"), decals.get("m_yellow"), decals.get("m_white"), decals.get("m_cover")) if m is not None] or [books_info["materials"]["scrap_y"], books_info["materials"]["scrap_c"]]
-    m_full, m_ent, m_mac = _make_curled_page_meshes("V4_PageSheet", pg_mats, 0.92, 8), _make_curled_page_meshes("V4_EntryChip", pg_mats[:4], 0.42, 6), _make_curled_page_meshes("V4_MacroPage", pg_mats[:4], 0.34, 6)
-    f_6e, f_6x, f_stp, f_wk = int(C.EV["six_books_entry"]), int(C.EV["six_books_exit"]), int(C.EV["bullet_stop"]), int(C.EV["walk_attempt"])
+    pg_mats = [m for m in (decals.get("m_yellow"), decals.get("m_yellow"), decals.get("m_yellow"), decals.get("m_white"), decals.get("m_yellow")) if m is not None] or [books_info["materials"]["scrap_y"], books_info["materials"]["scrap_c"]]
+    m_full, m_ent = _make_curled_page_meshes("V4_PageSheet", pg_mats, 0.92, 8), _make_curled_page_meshes("V4_EntryChip", pg_mats[:4], 0.42, 6)
+    f_6e, f_6x, f_stp = int(C.EV["six_books_entry"]), int(C.EV["six_books_exit"]), int(C.EV["bullet_stop"])
     bursts = (
         ("V4_RB_SixEntry", m_ent, (0.0, float(C.Y_SIX_FRONT) - 0.006, float(C.Z_LINE)), (0.0, -0.98, 0.08), f_6e + 3, 14, 1.9, 0.36, 0.04, 14.0, 0.22, 141, (f_6e + 3, int(C.BEATS["1C_SIX_BOOKS_RIP"][1])), 0.46, 0.26),
         ("V4_RB_SixExit", m_full, (0.0, float(C.Y_STACK_BACK) + 0.008, float(C.Z_LINE)), (0.0, 0.98, 0.10), f_6x, 32, 3.2, 0.44, 0.04, 16.0, 0.24, 142, (f_6x, int(C.BEATS["1C_SIX_BOOKS_RIP"][1])), 0.40, 0.24),
-        ("V4_RB_StopCloud", m_mac, (-0.036, float(C.Y_STACK_BACK) + 0.026, float(C.Z_LINE) + 0.024), (-0.32, 0.58, 0.74), f_stp, 20, 1.45, 0.85, 0.04, 10.0, 0.18, 143, (f_stp, f_b51), 0.65, 0.35),
-        ("V4_RB_TapeSeam", m_ent, (0.0, float(C.Y_STACK_FRONT) - 0.10, float(C.Z_STACK_CENTER) - 0.04), (0.08, -0.97, 0.18), f_wk + 8, 10, 1.65, 0.35, 0.04, 11.0, 0.20, 144, (f_wk + 8, tf), 0.52, 0.26),
     )
     all_pages: list[Any] = []
     with CHOREO.mute_heavy_modifiers():
@@ -241,7 +243,7 @@ def _track_v4_eye_catchlight(scene: Any, rig: Any, C: Any, remb: dict[str, Any] 
     l_v4 = bpy.data.objects.get(v4_nm) if v4_nm else bpy.data.objects.get("V4_EyeCatchlight")
     l_old = bpy.data.objects.get("L_P14_EyeCatchlight")
     tf, f_6a0, el, er = int(C.TOTAL_FRAMES), int(C.BEATS["6A_PROUD_REVEAL"][0]), rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
-    vis_wins = [(1, int(C.BEATS["1C_SIX_BOOKS_RIP"][0]) - 1), (int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4B_XRAY_PAPER_PLUG"][0]) - 1), (f_6a0, tf)]
+    vis_wins = [(1, int(C.BEATS["1C_SIX_BOOKS_RIP"][0]) - 1), (int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4A_SHOT2_BULLET_CAM"][0]) - 1), (f_6a0, tf)]
     if l_v4 is not None:
         if l_old is not None: l_old.animation_data_clear(); l_old.hide_render = l_old.hide_viewport = True; l_old.data.energy = 0.0
         target, off, frs = l_v4, Vector((-0.24, -0.58, 0.20)), sorted({1, 90, 166, 172, 182, 192, 439, 504, 556, 564, f_6a0, 1230, 1272, *range(1276, tf + 1, 6), tf})
@@ -259,7 +261,7 @@ def _track_v4_eye_catchlight(scene: Any, rig: Any, C: Any, remb: dict[str, Any] 
             target.location, target.rotation_euler = em + off, (-off).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
             target.keyframe_insert("location", frame=fr); target.keyframe_insert("rotation_euler", frame=fr)
     SA.set_fcurve_interp(target, "BEZIER", handle_type="AUTO_CLAMPED")
-    SA.keyframe_visibility(target, [(1, 192), (439, 650), (f_6a0, tf)], total_frames=tf)
+    SA.keyframe_visibility(target, vis_wins, total_frames=tf)
     SA.keyframe_visibility(rig, vis_wins, total_frames=tf); return target.name
 
 
@@ -282,7 +284,7 @@ def apply_v4_character_and_cinema(scene: Any, col: Any, C: Any, ctx: dict[str, A
     skin_st = V4CHAR.upgrade_v4_photoreal_skin_and_eyes(scene, hero_dict, drenched=False)
     hair_st = V4CHAR.lock_v4_cuda_safe_espresso_hair(scene, hero_dict, wet=False)
     ward_st = V4CHAR.apply_v4_wardrobe_variety(scene, hero_dict, style="loft_denim_duct", drenched=False)
-    vis_wins = [(1, int(C.BEATS["1C_SIX_BOOKS_RIP"][0]) - 1), (int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4B_XRAY_PAPER_PLUG"][0]) - 1), (f_6a0, tf)]
+    vis_wins = [(1, int(C.BEATS["1C_SIX_BOOKS_RIP"][0]) - 1), (int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4A_SHOT2_BULLET_CAM"][0]) - 1), (f_6a0, tf)]
     for ob in [hero_dict.get("babyhair"), hero_dict.get("pockets")] + [bpy.data.objects.get(n) for n in ward_st.get("accessories", ())]:
         if ob is not None: SA.keyframe_visibility(ob, vis_wins, total_frames=tf)
     remb = V4CHAR.apply_v4_rembrandt_face_lighting(scene, (0.0, 1.16, 1.54), key_side=1, warm_temp=(1.0, 0.88, 0.74), rim_rgb=(0.45, 0.72, 1.0), char_objs=hero_dict, frame_start=f_6a0, frame_end=tf)

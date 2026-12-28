@@ -123,7 +123,7 @@ def _solve_arm_ik_world(rig: Any, side: str, tgt_w: tuple[float, float, float], 
 def _apply_table_rest_fingers(rig: Any, side: str, f: int) -> None:
     """Rest all 5 digits naturally flat onto wooden tabletop Z_TABLE_TOP=0.900 (zero hovering claws or wood clip)."""
     s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
-    z_tgt = float(C.Z_TABLE_TOP) + 0.0045
+    z_tgt = float(C.Z_TABLE_TOP) + 0.0175
     for idx, sp, rat in ((1, -14.0, (0.30, 0.35, 0.35)), (2, 5.0, (0.35, 0.40, 0.25)), (3, 1.5, (0.35, 0.40, 0.25)), (4, -2.5, (0.35, 0.40, 0.25)), (5, -6.0, (0.35, 0.40, 0.25))):
         pbs = [rig.pose.bones.get(f"finger{idx}-{seg}.{s}") for seg in (1, 2, 3)]
         if any(pb is None for pb in pbs): continue
@@ -131,7 +131,7 @@ def _apply_table_rest_fingers(rig: Any, side: str, f: int) -> None:
             for seg, (pb, r) in enumerate(zip(pbs, rat), start=1):
                 pb.rotation_mode = "XYZ"; pb.rotation_euler = Euler((math.radians(tot_deg * r), 0.0, math.radians(sp * sgn if seg == 1 else 0.0)), "XYZ")
             bpy.context.view_layer.update(); return float((rig.matrix_world @ pbs[2].tail).z) - z_tgt
-        lo, hi = -18.0, 48.0; d_lo, d_hi = _eval_z(lo), _eval_z(hi); best = lo if abs(d_lo) < abs(d_hi) else hi
+        lo, hi = -38.0, 48.0; d_lo, d_hi = _eval_z(lo), _eval_z(hi); best = lo if abs(d_lo) < abs(d_hi) else hi
         if d_lo * d_hi <= 0.0:
             for _ in range(9):
                 mid = 0.5 * (lo + hi); d_mid = _eval_z(mid); best = mid
@@ -242,19 +242,21 @@ def _can_arm_r(c_pos: Vector) -> tuple[Any, ...]:
 
 def _build_timeline_beats(z_ground: float) -> list[tuple[int, dict[str, float], dict[str, Any]]]:
     tf = int(C.TOTAL_FRAMES)
-    # Beat 1B: Relaxed clavicles (ry=-7.5 -> clav.L +7.5 drop, clav.R -7.5 drop), natural elbow bend, palms grounded at Z_TABLE_TOP=0.900
-    a_tbl = _ap(0.215, 0.935, 0.930, 0.33, 1.15, 1.11, (2.0, -7.5, 4.0), (-0.12, -0.992, 0.03), (0.0, -0.03, -0.9995))
-    a_tbl_in = _ap(0.212, 0.925, 0.930, 0.32, 1.14, 1.12, (2.5, -7.8, 4.5), (-0.12, -0.992, 0.03), (0.0, -0.03, -0.9995))
+    # Beat 1B: Wrists elevated cleanly above Z_TABLE_TOP=0.900 (0mm wood clip on palms/fingers/cuffs) + living lean/scan/recoil
+    a_tbl_l0, a_tbl_r0 = ((0.264, 0.964, 0.976), (0.37, 1.18, 1.18), (1.4, -6.4, 3.0), ((-0.10, -0.992, -0.075), (0.0, 0.075, -0.997))), ((-0.272, 0.986, 0.982), (-0.37, 1.21, 1.20), (1.2, 6.0, -2.6), ((0.10, -0.992, -0.075), (0.0, 0.075, -0.997)))
+    a_tbl_l1, a_tbl_r1 = ((0.218, 0.896, 0.973), (0.32, 1.11, 1.16), (3.6, -8.2, 5.4), ((-0.10, -0.992, -0.075), (0.0, 0.075, -0.997))), ((-0.232, 0.922, 0.973), (-0.33, 1.13, 1.16), (3.2, 7.8, -5.0), ((0.10, -0.992, -0.075), (0.0, 0.075, -0.997)))
+    a_tbl = _ap(0.248, 0.948, 0.974, 0.35, 1.16, 1.16, (2.0, -7.2, 3.8), (-0.10, -0.992, -0.075), (0.0, 0.075, -0.997))
+    a_tbl_rec = _ap(0.278, 0.990, 1.048, 0.37, 1.19, 1.20, (3.6, -4.8, 2.0), (-0.08, -0.994, 0.070), (0.0, -0.070, -0.9975))
     a_side_l = ((0.242, 1.285, 0.855), (0.255, 1.395, 1.065), (1.0, 7.2, -1.5), ((0.06, -0.15, -0.985), (-0.97, -0.20, -0.10)))
     f_curious = {"FACS_Smirk_Cheeky": 0.36, "FACS_BrowUp_Outer": 0.22, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_confid = {"FACS_Smirk_Cheeky": 0.48, "FACS_BrowUp_Outer": 0.30, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_confid = {"FACS_Smirk_Cheeky": 0.52, "FACS_BrowUp_Outer": 0.34, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_alert = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.44, "FACS_BrowUp_Outer": 0.34, "FACS_JawOpen_Gasp": 0.30, "FACS_NostrilFlare": 0.28, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_shock6b = {"FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_BrowUp_Inner": 0.40, "FACS_BrowUp_Outer": 0.26, "FACS_JawOpen_Gasp": 0.28, "FACS_NostrilFlare": 0.28, "FACS_NeckTension": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_disb6b = {"FACS_Smile_Big": 0.14, "FACS_Smirk_Cheeky": 0.24, "FACS_BrowFurrow": 0.14, "FACS_Blink_Both": 0.0, "FACS_LipPress": 0.06, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_amused6b = {"FACS_Smile_Big": 0.34, "FACS_Smirk_Cheeky": 0.30, "FACS_BrowUp_Outer": 0.10, "FACS_BrowUp_Inner": 0.0, "FACS_Blink_Both": 0.0, "FACS_LipPress": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_drip6b = {"FACS_NoseScrunch": 0.20, "FACS_Smile_Big": 0.22, "FACS_Smirk_Cheeky": 0.28, "FACS_BrowFurrow": 0.10, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_deadpan6b = {"FACS_Smile_Big": 0.30, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowUp_Outer": 0.12, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    p_1b = dict(spine=(11.5, 0.0, 1.5), neck=(-3.0, 0.0, 0.5), head=(-1.5, -0.8, 2.0), jaw=0.0, eye_p=6.0, eye_yaw=1.0, lid=(-1.2, 0.0), arm_l=a_tbl[0], arm_r=a_tbl[1], hand_l="table_rest", hand_r="table_rest", leg_l=_LEAN_LEG_L, leg_r=_LEAN_LEG_R, root_off=(0.0, -0.105, z_ground))
+    p_1b = dict(spine=(5.8, -1.8, 5.4), neck=(-1.4, 0.8, 2.4), head=(-2.8, -3.4, 8.2), jaw=0.0, eye_p=5.2, eye_yaw=4.8, lid=(-1.2, 0.0), arm_l=a_tbl_l0, arm_r=a_tbl_r0, hand_l="table_rest", hand_r="table_rest", leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(-0.022, -0.072, z_ground))
     p_1c_park = dict(spine=(0.0, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.0, 0.0, 0.0), jaw=0.0, eye_p=0.0, eye_yaw=0.0, lid=(0.0, 0.0), arm_l=a_side_l, arm_r=a_tbl[1], hand_l="side_hang", hand_r="relaxed", leg_l=_STAND_LEG_L, leg_r=_STAND_LEG_R, root_off=(0.0, 2.40, z_ground))
     def _p6b(c_off: tuple[float, float, float], can_rot_deg: tuple[float, float, float] = (5.0, -6.0, 18.0), **ov: Any) -> dict[str, Any]:
         cp = _CAN_BASE_6B + Vector(c_off)
@@ -262,12 +264,12 @@ def _build_timeline_beats(z_ground: float) -> list[tuple[int, dict[str, float], 
         d.update(ov); return d
     p_6b_blink_base = _p6b((-0.004, 0.006, -0.006), spine=(0.0, -0.1, 2.2), neck=(0.6, 0.3, 1.8), head=(2.0, 1.8, 3.2), jaw=0.6, eye_p=1.8, eye_yaw=-3.2, lid=(-1.0, 0.0), breath=-0.10)
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
-        (1, f_curious, {**p_1b, "breath": -0.35}), (85, f_curious, {**p_1b, "breath": -0.40}),
-        (130, f_confid, {**p_1b, "spine": (12.2, 0.4, 0.5), "head": (-0.6, 1.4, -1.2), "eye_p": 6.8, "arm_l": a_tbl_in[0], "arm_r": a_tbl_in[1], "breath": 0.45}),
-        *_blink(168, f_confid, {**p_1b, "spine": (11.8, 0.2, 0.8), "head": (-1.0, 1.0, -0.5), "eye_p": 6.5, "arm_l": a_tbl_in[0], "arm_r": a_tbl_in[1], "breath": -0.35}),
-        (204, f_alert, {**p_1b, "spine": (9.2, -0.4, 1.5), "head": (-2.5, 0.5, 1.5), "jaw": 2.8, "eye_p": 5.2, "lid": (-1.8, 0.6), "breath": -0.65}),
-        (248, f_alert, {**p_1b, "spine": (7.8, -0.6, 2.0), "head": (-3.5, 1.0, 2.5), "jaw": 4.2, "eye_p": 4.5, "lid": (-2.2, 0.8), "breath": 0.55}),
-        (288, f_alert, {**p_1b, "spine": (6.8, -0.8, 1.2), "head": (-4.0, 1.2, 3.0), "jaw": 5.0, "eye_p": 4.0, "lid": (-2.4, 0.8), "breath": -0.75}),
+        (1, f_curious, {**p_1b, "breath": -0.35}), (85, f_curious, {**p_1b, "breath": -0.55}),
+        (148, f_confid, {**p_1b, "spine": (16.4, 2.6, -5.6), "neck": (-4.6, -1.2, -3.2), "head": (1.4, 4.6, -8.4), "eye_p": 7.6, "eye_yaw": -4.6, "arm_l": a_tbl_l1, "arm_r": a_tbl_r1, "leg_l": _LEAN_LEG_L, "leg_r": _LEAN_LEG_R, "root_off": (0.026, -0.128, z_ground), "breath": 0.95}),
+        *_blink(174, f_confid, {**p_1b, "spine": (14.2, 1.4, -2.4), "neck": (-3.6, -0.4, -1.2), "head": (0.2, 2.8, -4.0), "eye_p": 6.6, "eye_yaw": -1.8, "arm_l": a_tbl_l1, "arm_r": a_tbl_r1, "leg_l": _LEAN_LEG_L, "leg_r": _LEAN_LEG_R, "root_off": (0.014, -0.118, z_ground), "breath": -0.55}),
+        (204, f_alert, {**p_1b, "spine": (6.8, -1.4, 2.6), "neck": (-1.4, -0.8, 1.6), "head": (-3.8, -1.8, 3.8), "jaw": 3.2, "eye_p": 4.6, "eye_yaw": 2.6, "lid": (-2.0, 0.6), "arm_l": a_tbl_rec[0], "arm_r": a_tbl_rec[1], "hand_l": "relaxed", "hand_r": "relaxed", "root_off": (-0.014, -0.072, z_ground), "breath": -0.95}),
+        (248, f_alert, {**p_1b, "spine": (4.4, -1.8, 3.4), "neck": (-0.8, -1.0, 2.0), "head": (-4.6, -1.2, 4.6), "jaw": 4.6, "eye_p": 3.8, "eye_yaw": 3.2, "lid": (-2.4, 0.8), "arm_l": a_tbl_rec[0], "arm_r": a_tbl_rec[1], "hand_l": "relaxed", "hand_r": "relaxed", "root_off": (-0.018, -0.058, z_ground), "breath": 0.80}),
+        (288, f_alert, {**p_1b, "spine": (3.2, -1.4, 2.4), "neck": (-0.5, -0.8, 1.5), "head": (-5.0, -0.6, 3.6), "jaw": 5.2, "eye_p": 3.4, "eye_yaw": 2.4, "lid": (-2.5, 0.8), "arm_l": a_tbl_rec[0], "arm_r": a_tbl_rec[1], "hand_l": "relaxed", "hand_r": "relaxed", "root_off": (-0.014, -0.052, z_ground), "breath": -0.85}),
         # Beat 1C: hero parked cleanly clear of camera frustum & hidden via vis_wins
         (289, f_curious, {**p_1c_park, "breath": 0.0}), (432, f_curious, {**p_1c_park, "breath": 0.0}),
         # Beat 6B: unmistakable acting arc (1260 shocked wet flinch -> 1299 blink -> 1322 disbelief -> 1350 warm confident smirk direct to lens -> 1368 nose drip -> 1410 wry can-toast)

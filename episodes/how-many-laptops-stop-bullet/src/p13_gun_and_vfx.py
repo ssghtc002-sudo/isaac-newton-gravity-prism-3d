@@ -12,8 +12,8 @@ import asset_bank, studio_animation as SA, studio_bullet_cinema as SBC  # noqa: 
 _BARREL_PIVOT_LOCAL, _BARREL_CROWN_IN_BARREL = Vector((-0.020, 0.0, 0.048)), Vector((0.1017, 0.0, 0.0))
 _MUZ_SPARKS = ((0.007, 0.008, 0.014, 0.010, 0.11, 0.30, 0.21), (0.016, -0.009, 0.018, 0.013, -0.14, 0.38, 0.25), (0.011, 0.011, 0.016, -0.008, 0.15, 0.29, -0.16), (0.021, -0.008, 0.021, -0.011, -0.12, 0.36, -0.19),
                (0.008, 0.012, 0.019, 0.012, 0.16, 0.32, 0.19), (0.018, -0.006, 0.022, 0.007, -0.09, 0.40, 0.14), (0.013, 0.005, 0.017, -0.013, 0.08, 0.33, -0.22), (0.020, -0.012, 0.020, 0.004, -0.17, 0.37, 0.09))
-_LIPO_SPARK_DIRS = ((0.09, -0.07, 0.22), (-0.08, -0.06, 0.25), (0.14, -0.04, 0.15), (-0.13, -0.06, 0.17), (0.06, -0.11, 0.19), (-0.05, -0.09, 0.27),
-                    (0.17, -0.03, 0.11), (-0.16, -0.05, 0.12), (0.11, 0.04, 0.21), (-0.10, 0.03, 0.23), (0.04, -0.13, 0.14), (-0.03, 0.06, 0.26))
+_LIPO_SPARK_DIRS = ((0.16, -0.09, 0.14), (-0.15, -0.08, 0.16), (0.21, -0.05, 0.10), (-0.20, -0.07, 0.11), (0.11, -0.14, 0.13), (-0.10, -0.13, 0.17),
+                    (0.24, -0.02, 0.08), (-0.23, -0.04, 0.09), (0.16, 0.08, 0.15), (-0.15, 0.07, 0.16), (0.07, -0.16, 0.11), (-0.08, 0.10, 0.18))
 def _kf(o: Any, fr: int, **vals: Any) -> None:
     for a, v in vals.items(): setattr(o, a, v); o.keyframe_insert(a, frame=int(fr))
 def _kf_val(nd: Any, keys: list[tuple[int, float]], nt: Any) -> None:
@@ -83,7 +83,7 @@ def _uv_emit_mat(name: str, c0: tuple[float, ...], c1: tuple[float, ...], streng
     if w_keys: wn = nt.nodes.new("ShaderNodeValue"); _kf_val(wn, w_keys, nt); fac = _math(nt, "MULTIPLY", fac, wn.outputs[0], clamp=True); nt.links.new(_math(nt, "MULTIPLY", wn.outputs[0], strength), em.inputs["Strength"])
     else: em.inputs["Strength"].default_value = float(strength)
     nt.links.new(fac, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _out_bypass(nt, out, mx.outputs["Shader"], False); return mat
-def _make_smoke_mat(name: str, root: Any, w_keys: list[tuple[int, float]], max_a: float, pow_ni: float, n_sc: float, scroll: list[tuple[int, float]] | None = None, fi_keys: list[tuple[int, float]] | None = None, use_uv: bool = True) -> bpy.types.Material:
+def _make_smoke_mat(name: str, root: Any, w_keys: list[tuple[int, float]], max_a: float, pow_ni: float, n_sc: float, scroll: list[tuple[int, float]] | None = None, fi_keys: list[tuple[int, float]] | None = None, use_uv: bool = True, c_dark: tuple[float, ...] = (0.58, 0.63, 0.69, 1.0), c_light: tuple[float, ...] = (0.82, 0.85, 0.89, 1.0)) -> bpy.types.Material:
     mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear(); os_, tc, mp, sp, ws, bsdf, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeSeparateXYZ", "ShaderNodeValue", "ShaderNodeBsdfPrincipled", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
     tc.object = root; nt.links.new(tc.outputs["Object"], mp.inputs["Vector"]); nt.links.new(tc.outputs["UV"], sp.inputs["Vector"])
     if scroll:
@@ -92,7 +92,7 @@ def _make_smoke_mat(name: str, root: Any, w_keys: list[tuple[int, float]], max_a
     _kf_val(ws, w_keys, nt); wisp = _mr(nt, _warped_noise(nt, mp.outputs["Vector"], 14.0, 0.036, n_sc, 5.5), 0.36, 0.78, 0.0, 1.0)
     alf = _math(nt, "MULTIPLY", _math(nt, "POWER", _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4), pow_ni, clamp=True), wisp, clamp=True)
     if use_uv: alf = _math(nt, "MULTIPLY", alf, _math(nt, "MULTIPLY", _mr(nt, sp.outputs["X"], 0.0, 0.14, 0.0, 1.0), _mr(nt, sp.outputs["X"], 0.42, 1.0, 1.0, 0.0), clamp=True), clamp=True)
-    alf = _math(nt, "MULTIPLY", alf, _math(nt, "MULTIPLY", ws.outputs[0], max_a, clamp=True), clamp=True); bsdf.inputs["Roughness"].default_value = 0.94; nt.links.new(_mix(nt, "RGBA", wisp, (0.58, 0.63, 0.69, 1.0), (0.82, 0.85, 0.89, 1.0)), bsdf.inputs["Base Color"])
+    alf = _math(nt, "MULTIPLY", alf, _math(nt, "MULTIPLY", ws.outputs[0], max_a, clamp=True), clamp=True); bsdf.inputs["Roughness"].default_value = 0.94; nt.links.new(_mix(nt, "RGBA", wisp, c_dark, c_light), bsdf.inputs["Base Color"])
     if fi_keys and "Emission Color" in bsdf.inputs and "Emission Strength" in bsdf.inputs:
         wf = nt.nodes.new("ShaderNodeValue"); _kf_val(wf, fi_keys, nt); bsdf.inputs["Emission Color"].default_value = (1.0, 0.42, 0.04, 1.0); nt.links.new(_math(nt, "MULTIPLY", wf.outputs[0], 0.08), bsdf.inputs["Emission Strength"])
     nt.links.new(alf, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(bsdf.outputs["BSDF"], mx.inputs[2]); _out_bypass(nt, os_, mx.outputs["Shader"]); return mat
@@ -125,11 +125,13 @@ def _build_mushroom_lip(bullet: Any, mat_cu: Any, col: Any, C: Any, tf: int) -> 
     L, R, n_seg, bm_l = float(getattr(C, "BULLET_LEN", 0.0155)), float(getattr(C, "BULLET_RAD", 0.00451)), 48, bmesh.new(); uv_l = bm_l.loops.layers.uv.verify()
     l_rings = [[bm_l.verts.new((rad * math.cos(a), yv, rad * math.sin(a))) for s in range(n_seg) for a in (2.0 * math.pi * s / float(n_seg),) for jag in (max(0.0, 0.5 + 0.5 * math.sin(7.0 * a + 0.55 * math.sin(3.0 * a))) ** 1.25,) for rt, yt in (((1.32 + 0.24 * jag) * R, (-0.28 - 0.15 * jag) * L),) for yv, rad in (((-0.34 * L, 0.78 * R), (-0.04 * L, 0.72 * R), (0.030 * L, 0.96 * R), (-0.03 * L, (1.18 + 0.14 * jag) * R), (-0.14 * L, rt), (yt, 0.98 * rt), (yt + 0.048 * L, 0.86 * rt), (-0.35 * L, 0.90 * R))[kr],)] for kr in range(8)]
     _loft_uv(bm_l, l_rings, uv_l, wrap_u=True); bmesh.ops.recalc_face_normals(bm_l, faces=list(bm_l.faces)); bm_l.normal_update(); me_l = bpy.data.meshes.new("Mesh_Hero_P13_BulletMushroomLip"); me_l.materials.append(mat_cu); bm_l.to_mesh(me_l); bm_l.free()
-    lip = bpy.data.objects.new("Hero_P13_BulletMushroomLip", me_l); lip.parent, lip.visible_shadow = bullet, True; _set_blur(lip, True); col.objects.link(lip); f_ent, f_stp = int(C.EV["stack_entry"]), int(C.EV["bullet_stop"])
+    lip = bpy.data.objects.new("Hero_P13_BulletMushroomLip", me_l); lip.parent, lip.visible_shadow = bullet, True; _set_blur(lip, True); col.objects.link(lip)
+    f_ent, f_stp = int(C.EV["stack_entry"]), int(C.EV["bullet_stop"]); f_lip0 = f_ent + 16
     if (ll_b := bpy.data.collections.get("LL_P13_BulletOnly")) is not None and lip.name not in ll_b.objects: ll_b.objects.link(lip)
-    for fr in sorted({1, f_ent - 1, *range(f_ent, f_stp + 1, 8), 926, 960, 1018, f_stp, 1236, tf}):
-        w1, w2, w3 = SA.smoothstep(f_ent, 926, fr), SA.smoothstep(926, 980, fr), SA.smoothstep(1026, f_stp, fr); rs, ls = 0.60 + 0.58 * (w1 ** 0.55) + 0.08 * w2 - 0.20 * w3, 0.48 + 0.62 * (w1 ** 0.55) + 0.15 * w2; _kf(lip, fr, scale=Vector((rs, ls, rs)))
-    SA.set_fcurve_interp(lip, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(lip, [(f_ent, 1026), (1095, 1236)], total_frames=tf); return lip
+    for fr in sorted({1, f_lip0 - 1, f_lip0, *range(f_lip0, f_stp + 1, 8), 926, 960, 1018, f_stp, 1236, tf}):
+        w0, w1, w2, w3 = SA.smoothstep(f_lip0, 892, fr), SA.smoothstep(892, 926, fr), SA.smoothstep(926, 980, fr), SA.smoothstep(1026, f_stp, fr)
+        rs, ls = 0.02 + 0.62 * (w0 ** 0.7) + 0.56 * (w1 ** 0.6) + 0.08 * w2 - 0.20 * w3, 0.02 + 0.52 * (w0 ** 0.7) + 0.58 * (w1 ** 0.6) + 0.14 * w2; _kf(lip, fr, scale=Vector((rs, ls, rs)))
+    SA.set_fcurve_interp(lip, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(lip, [(f_lip0, 1026)], total_frames=tf); return lip
 def _animate_glock_and_brass(gun_root: Any, slide: Any, barrel: Any, trigger: Any, casing: Any, C: Any, fps: int, tf: int) -> Any:
     """Slide blowback strictly from C.gun_slide_recoil(f) on Shot 1/2 + spinning brass at brass_casing_1/2."""
     f_s1, f_s2, sl_r, br_r, tr_y = int(C.EV["shot1_fire"]), int(C.EV["shot2_fire"]), (Vector(slide.location) if slide else Vector()), (Euler(barrel.rotation_euler, "XYZ") if barrel else Euler()), (float(trigger.rotation_euler.y) if trigger else math.radians(10.0))
@@ -157,9 +159,8 @@ def _animate_v38_bullet_and_rim(bullet: Any, col: Any, C: Any, tf: int) -> tuple
     """Upgrade 9mm FMJ to V38 144-seg ribbed golden-copper bullet + 3 light-linked rims + hero_scale_at & mushroom lip."""
     bullet.parent = None; bullet.matrix_parent_inverse.identity(); bullet.rotation_mode, bullet.visible_shadow = "XYZ", True; _set_blur(bullet, True)
     f_s1, f_rw0, f_rw1, f_s2, f_stp = (int(C.EV[k]) for k in ("shot1_fire", "rewind_start", "rewind_end", "shot2_fire", "bullet_stop")); spin, py0, smap, vlist = 0.0, float(C.bullet_pos_at(1.0)[1]), {1: 0.0}, []
-    _dy1c = lambda fr: 0.015 * SA.smoothstep(210.0, 264.0, fr) + 0.007 * SA.smoothstep(264.0, 372.0, fr) - 0.022 * SA.smoothstep(372.0, 450.0, fr)
     for fr in range(1, tf + 1):
-        py = float(C.bullet_pos_at(float(fr))[1]) + _dy1c(float(fr)); dy, py0 = py - py0, py
+        py = float(C.bullet_pos_at(float(fr))[1]); dy, py0 = py - py0, py
         if fr > 1 and abs(dy) < 0.75: spin += dy * (2.0 * math.pi / 0.12)
         smap[fr] = spin; vlist.append((fr, bool(C.bullet_visible_at(fr)) and not (1027 <= fr <= 1094)))
     kfs, trk = SA.collect_adaptive_keyframes(tf, C.HARD_CUT_PRE_FRAMES, base_step=2, dense_windows=[(1, 76), (210, 452), (f_rw0 - 2, f_rw1 + 4), (f_s2 - 2, f_stp + 8)]), _empty("VFX_P13_BulletTrackRoot", C.bullet_pos_at(1.0), col)
@@ -167,7 +168,7 @@ def _animate_v38_bullet_and_rim(bullet: Any, col: Any, C: Any, tf: int) -> tuple
     v38_b = SBC.upgrade_to_v38_hero_bullet(bullet, trk, col, C, axis="+Y", prefix="P13", rim_windows=rim_wins, add_mushroom_sk=None, centered_y=False)
     lip = _build_mushroom_lip(bullet, v38_b["mats"][0], col, C, tf)
     for fr in kfs:
-        pos = Vector(C.bullet_pos_at(float(fr))) + Vector((0.0, _dy1c(float(fr)), 0.0))
+        pos = Vector(C.bullet_pos_at(float(fr)))
         fsx, fsy, fsz = C.bullet_flatten_scale_at(float(fr)); hs = float(C.bullet_hero_scale_at(float(fr)))
         _kf(bullet, fr, location=pos, rotation_euler=Euler((0.0, smap[fr], 0.0), "XYZ"), scale=Vector((fsx * hs, fsy * hs, fsz * hs))); _kf(trk, fr, location=pos)
     SA.set_fcurve_interp([bullet, trk], "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp([bullet, trk], "CONSTANT", frames=[max(1, f_s1 - 1), f_rw1, max(1, f_s2 - 1)])
@@ -251,68 +252,73 @@ def _build_impact_spall_and_rewind(col: Any, trk: Any, C: Any, fps: int, tf: int
         st = _finish_fx(f"VFX_P13_RewindStreak_{k:02d}", bm, m_st, col, rw_root, blur=True)
         for fr in range(f_rw0, f_rw1 + 1, 4): u = (fr - f_rw0) / float(max(1, f_rw1 - f_rw0)); _kf(st, fr, location=Vector((rad * math.cos(ang), (-0.01 - 0.5 * ln) + 0.02 * (1 - (k % 3)) - 0.06 * u, rad * math.sin(ang))))
         SA.set_fcurve_interp(st, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(st, [(f_rw0, f_rw1)], total_frames=tf); rw_streaks.append(st)
-    m_isp, m_csp = _uv_emit_mat("Mat_P13_ImpactSpark", (1.0, 0.40, 0.01, 1.0), (1.0, 0.74, 0.14, 1.0), 13.5, "rise", 0.94, ni_pow=1.2), _uv_emit_mat("Mat_P13_CyanMicroSpark", (0.02, 0.48, 1.0, 1.0), (0.06, 0.64, 1.0, 1.0), 7.5, "tail", 0.96, ni_pow=1.2)
+    m_isp, m_csp = _uv_emit_mat("Mat_P13_ImpactSpark", (1.0, 0.22, 0.004, 1.0), (1.0, 0.56, 0.018, 1.0), 7.6, "rise", 0.88, ni_pow=1.9), _uv_emit_mat("Mat_P13_CyanMicroSpark", (1.0, 0.54, 0.016, 1.0), (1.0, 0.20, 0.003, 1.0), 7.2, "tail", 0.86, ni_pow=1.9)
     m_alu, imp_sparks, imp_spall = _simple_metal(bpy.data.materials.new("Mat_P13_AluSpall"), None, (0.76, 0.80, 0.86, 1.0), 0.96, 0.18, 280.0, 0.06, 0.45), [], []
-    def _spark_burst(nm: str, pos: tuple[float, float, float], dyb: float, fa: int, fp: int, fb: int, n_rays: int = 8, cyan: bool = False, exit_arc: bool = False) -> bpy.types.Object:
+    def _spark_burst(nm: str, pos: tuple[float, float, float], dyb: float, fa: int, fp: int, fb: int, n_rays: int = 10, cyan: bool = False, exit_arc: bool = False) -> bpy.types.Object:
         bm = bmesh.new(); uv_l = bm.loops.layers.uv.verify()
         for r in range(n_rays):
-            ang, ln, rs = 2.0 * math.pi * r / float(n_rays) + 0.35 * (r % 2), (0.022 if cyan else 0.018) + 0.024 * ((r * 37 % 11) / 10.0), (0.00050 if exit_arc else ((0.00058 if (cyan and r < 5) else (0.00038 if cyan else 0.00044)) + 0.00012 * (r % 2)))
-            dv = Vector((0.35 + 0.72 * math.cos(ang), dyb * (0.45 + 0.40 * (r % 3) / 2.0), 0.72 * math.sin(ang))).normalized(); ua = dv.cross(Vector((0.0, 0.0, 1.0)) if abs(dv.z) < 0.85 else Vector((1.0, 0.0, 0.0))).normalized(); va = dv.cross(ua).normalized()
-            if exit_arc or (cyan and r < 5):
-                n_st = 11 if exit_arc else 9; pts = [dv * (0.003 + ln * u) + 0.0045 * math.sin(math.pi * u) * (math.sin(10.0 * u + 1.8 * r) * ua + math.cos(12.0 * u - 1.4 * r) * va) for i in range(n_st) for u in (i / float(n_st - 1),)]
-                _loft_uv(bm, [[bm.verts.new(pts[i] + (rs * (1.0 - (0.80 if exit_arc else 0.78) * (i / float(n_st - 1)))) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for i in range(n_st)], uv_l)
-                if exit_arc and r % 2 == 0: b0, bd = pts[4], (dv * (0.48 * ln) + (0.012 if r % 4 == 0 else -0.012) * ua + 0.008 * va); _loft_uv(bm, [[bm.verts.new(b0 + bd * u + 0.0022 * math.sin(math.pi * u) * math.sin(9.0 * u + r) * va + (0.00032 * (1.0 - 0.80 * u)) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for i in range(7) for u in (i / 6.0,)], uv_l)
-            else: _loft_uv(bm, [[bm.verts.new(dv * (0.004 + ln * u) + (rr * rs) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for u, rr in ((0.0, 0.12), (0.55, 0.92), (0.85, 1.0), (1.0, 0.08))], uv_l)
-        for d in (range(10) if exit_arc else ()):
-            ang, dist, rd, dl = 2.0 * math.pi * d / 10.0 + 0.41, 0.020 + 0.036 * ((d * 29 % 11) / 10.0), 0.00050 + 0.00018 * (d % 2), 0.0018 + 0.0007 * (d % 2); dv = Vector((0.35 + 0.68 * math.cos(ang), 0.50 + 0.40 * (d % 3) / 2.0, 0.68 * math.sin(ang))).normalized(); ua = dv.cross(Vector((0.0, 0.0, 1.0)) if abs(dv.z) < 0.85 else Vector((1.0, 0.0, 0.0))).normalized(); va = dv.cross(ua).normalized(); pc = dv * dist
-            _loft_uv(bm, [[bm.verts.new(pc + dv * (t * dl) + (rr * rd) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for t, rr in ((-0.5, 0.15), (-0.22, 0.85), (0.0, 1.0), (0.22, 0.85), (0.5, 0.15))], uv_l)
-        obj = _finish_fx(nm, bm, m_csp if cyan else m_isp, col, None, blur=(not exit_arc)); obj.location = Vector(pos)
-        for fr, sc in ((fa, 0.82), (fp, 1.12 if not exit_arc else 1.04), (min(fb - 1, fp + 6), 0.74), (fb, 0.16)): _kf(obj, fr, scale=Vector((sc, sc, sc)))
+            h1, h2 = ((r * 37 + 11) % 13) / 12.0, ((r * 53 + 7) % 11) / 10.0
+            az, el = (h1 - 0.5) * 1.95 + 0.22 * math.sin(r * 2.1), (h2 - 0.44) * 1.35
+            ln, rs = (0.016 if cyan else 0.014) + 0.024 * h1, 0.00028 + 0.00014 * (r % 2)
+            dv = Vector((math.sin(az) * math.cos(el) + 0.18, dyb * (0.72 + 0.35 * math.cos(az)), math.sin(el))).normalized()
+            ua = dv.cross(Vector((0.0, 0.0, 1.0)) if abs(dv.z) < 0.85 else Vector((1.0, 0.0, 0.0))).normalized(); va = dv.cross(ua).normalized()
+            p0 = Vector(((h2 - 0.5) * 0.007, dyb * (0.003 + 0.006 * h1), (h1 - 0.5) * 0.006))
+            _loft_uv(bm, [[bm.verts.new(p0 + dv * (ln * u) + Vector((0.0, 0.0, -0.0055 * u * u)) + (rr * rs) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for u, rr in ((0.0, 0.10), (0.24, 0.92), (0.55, 0.76), (0.82, 0.38), (1.0, 0.05))], uv_l)
+        for d in range(14 if (cyan or exit_arc) else 6):
+            h1, h2 = ((d * 29 + 5) % 13) / 12.0, ((d * 41 + 3) % 11) / 10.0
+            az, el = (h1 - 0.5) * 2.2, (h2 - 0.48) * 1.5; dist, rd, dl = 0.010 + 0.036 * h1, 0.00042 + 0.00016 * (d % 2), 0.0020 + 0.0012 * (d % 2)
+            dv = Vector((math.sin(az) * math.cos(el) + 0.16, dyb * (0.68 + 0.38 * math.cos(az)), math.sin(el))).normalized()
+            ua = dv.cross(Vector((0.0, 0.0, 1.0)) if abs(dv.z) < 0.85 else Vector((1.0, 0.0, 0.0))).normalized(); va = dv.cross(ua).normalized()
+            pc = dv * dist + Vector((0.0, 0.0, -0.005 * h1 * h1))
+            _loft_uv(bm, [[bm.verts.new(pc + dv * (t * dl) + (rr * rd) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for t, rr in ((-0.5, 0.12), (-0.22, 0.84), (0.0, 1.0), (0.22, 0.84), (0.5, 0.12))], uv_l)
+        obj = _finish_fx(nm, bm, m_csp if cyan else m_isp, col, None, blur=True); obj.location = Vector(pos)
+        for fr, sc in ((fa, 0.68), (fp, 1.12), (min(fb - 1, fp + 6), 0.72), (fb, 0.14)): _kf(obj, fr, scale=Vector((sc, sc, sc)))
         SA.set_fcurve_interp(obj, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(obj, [(fa, fb)], total_frames=tf); return obj
     for tag, fh, yp, dyb, cy in (("Lap1", int(C.EV["lap1_hit"]), float(C.Y_LAP1_SHOT1) - 0.008, -1.0, False), ("Lap2", int(C.EV["lap2_hit"]), float(C.Y_LAP2_SHOT1) - 0.006, -0.35, False), ("Batt", int(C.EV["battery_slice"]), float(C.Y_BATT2_SHOT1) + 0.006, 1.0, True)):
-        if tag != "Lap1": imp_sparks.append(_spark_burst(f"VFX_P13_ImpactSparks_{tag}", (0.0, yp, float(C.Z_LINE)), dyb, fh, fh + 2, fh + 14, 12 if cy else 8, cyan=cy))
+        if tag != "Lap1": imp_sparks.append(_spark_burst(f"VFX_P13_ImpactSparks_{tag}", (0.0, yp, float(C.Z_LINE)), dyb, fh if cy else (fh + 1), fh + 3, fh + 15, 11 if cy else 8, cyan=cy))
         for k in range(5):
-            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((0.0024 + 0.0014 * (k % 3), 0.0006, 0.0016 + 0.0010 * ((k + 1) % 3), 1.0))); bmesh.ops.scale(bm, vec=Vector((1.35, 1.0, 0.65)), verts=bm.verts[:4])
+            bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((0.0022 + 0.0012 * (k % 3), 0.0006, 0.0014 + 0.0009 * ((k + 1) % 3), 1.0))); bmesh.ops.scale(bm, vec=Vector((1.35, 1.0, 0.65)), verts=bm.verts[:4])
             me = bpy.data.meshes.new(f"Mesh_VFX_P13_Spall_{tag}_{k:02d}"); me.materials.append(m_alu); bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(me); bm.free(); sh = bpy.data.objects.new(f"VFX_P13_Spall_{tag}_{k:02d}", me); sh.visible_shadow = True; _set_blur(sh, True); col.objects.link(sh)
             ang = 0.55 + 1.18 * k; vel, p0 = Vector((0.36 + 0.42 * math.cos(ang), dyb * (0.28 + 0.25 * (k % 3)), 0.34 * math.sin(ang) + 0.22)), Vector((0.0, yp, float(C.Z_LINE)))
-            for off in (0, 2, 6, 12, 22): t = (off + 2.0) / float(fps); _kf(sh, fh + off, location=p0 + vel * t + Vector((0.0, 0.0, -4.9 * t * t)), rotation_euler=Euler((18.0 * t + k, -22.0 * t, 14.0 * t), "XYZ"))
-            SA.set_fcurve_interp(sh, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sh, [(fh, fh + 22)], total_frames=tf); imp_spall.append(sh)
+            for off in (1, 3, 7, 13, 21): t = float(off) / float(fps); _kf(sh, fh + off, location=p0 + vel * t + Vector((0.0, 0.0, -4.9 * t * t)), rotation_euler=Euler((18.0 * t + k, -22.0 * t, 14.0 * t), "XYZ"))
+            SA.set_fcurve_interp(sh, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sh, [(fh + 1, fh + 21)], total_frames=tf); imp_spall.append(sh)
     ex_root = _empty("VFX_P13_ExitSmokeRoot", (0.0, float(C.Y_BATT2_SHOT1) + 0.012, float(C.Z_LINE)), col)
-    m_ex, bm_e = _make_smoke_mat("Mat_P13_ExitSmoke", ex_root, [(424, 0.0), (446, 1.0), (464, 0.85), (469, 0.0)], 0.20, 2.8, 26.0), bmesh.new(); uv_e = bm_e.loops.layers.uv.verify()
+    m_ex, bm_e = _make_smoke_mat("Mat_P13_ExitSmoke", ex_root, [(424, 0.0), (446, 1.0), (464, 0.85), (469, 0.0)], 0.16, 3.2, 26.0), bmesh.new(); uv_e = bm_e.loops.layers.uv.verify()
     _loft_uv(bm_e, [[bm_e.verts.new((0.014 * u + ru * (1.0 + 0.22 * math.sin(3.0 * a + 5.0 * u)) * math.cos(a), 0.145 * u, 0.022 * (u ** 1.2) + ru * (1.0 + 0.22 * math.sin(3.0 * a + 5.0 * u)) * math.sin(a))) for j in range(18) for a in (2.0 * math.pi * j / 18.0,)] for i in range(21) for u in (i / 20.0,) for ru in (0.008 + 0.042 * (u ** 0.72),)], uv_e)
     ex_smk = _finish_fx("VFX_P13_ExitSmoke", bm_e, m_ex, col, ex_root, recalc=False)
     for fr, sc in ((426, 0.25), (450, 1.08), (468, 1.28)): _kf(ex_smk, fr, scale=Vector((sc, sc, sc)))
     SA.set_fcurve_interp(ex_smk, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(ex_smk, [(426, 468)], total_frames=tf)
-    return {"rewind_rings": rw_rings, "rewind_streaks": rw_streaks, "impact_sparks": imp_sparks, "impact_spall": imp_spall, "exit_fx": [ex_smk, _spark_burst("VFX_P13_ExitSparks", (0.0, float(C.Y_BATT2_SHOT1) + 0.024, float(C.Z_LINE)), 1.0, 438, 450, 468, 8, cyan=True, exit_arc=True)]}
+    return {"rewind_rings": rw_rings, "rewind_streaks": rw_streaks, "impact_sparks": imp_sparks, "impact_spall": imp_spall, "exit_fx": [ex_smk, _spark_burst("VFX_P13_ExitSparks", (0.0, float(C.Y_BATT2_SHOT1) + 0.024, float(C.Z_LINE)), 1.0, 438, 450, 468, 9, cyan=True, exit_arc=True)]}
 def _build_lipo_runaway_vfx(col: Any, C: Any, tf: int) -> dict[str, Any]:
-    """Beat 2A Li-Po runaway: electric-cyan arcs (rad=0.0007m, em=7.5), translucent rounded smoke (0.20), molten amber-gold flames (em=9.5..12.5)."""
+    """Beat 2A Li-Po runaway: gravity-curved molten amber spark fountains, dark charcoal smoke & layered AgX flames (f>=516)."""
     f_sp, f_sm, f_fi, f_rw0, f_rw1 = (int(C.EV[k]) for k in ("short_spark", "smoke_vent", "fire_jet", "rewind_start", "rewind_end")); f_rev_end, root = min(f_rw1, f_rw0 + 38), _empty("VFX_P13_LiPoRunawayRoot", (0.0, float(C.Y_BATT2_SHOT1), float(C.Z_LINE) + 0.075), col)
-    samp = sorted(set(range(f_sp - 8, f_rw1 + 2, 3)) | {1, 410, 450, 468, 473, f_sp - 8, f_sp - 6, f_sp - 4, f_sp, f_sp + 2, 510, 512, f_sm, 550, 556, f_fi, 642, f_rw0, f_rw0 + 18, f_rw0 + 36, f_rev_end, f_rw1, tf})
+    samp = sorted(set(range(f_sp - 8, f_rw1 + 2, 3)) | {1, 410, 450, 468, 473, f_sp - 8, f_sp - 6, f_sp - 4, f_sp, f_sp + 2, 510, 514, 516, f_sm, 540, 550, 556, f_fi, 642, f_rw0, f_rw0 + 18, f_rw0 + 36, f_rev_end, f_rw1, tf})
     sp_k, sm_k, fi_k = [(fr, C.battery_runaway_at(fr)[0] * (1.0 - 0.62 * SA.smoothstep(548, 568, fr))) for fr in samp], [(fr, C.battery_runaway_at(fr)[1]) for fr in samp], [(fr, C.battery_runaway_at(fr)[2]) for fr in samp]
-    m_arc, lipo_sparks = _uv_emit_mat("Mat_P13_LiPoShortArc", (0.02, 0.48, 1.0, 1.0), (0.06, 0.64, 1.0, 1.0), 7.5, "tail", 0.96, [(fr, v * (0.82 + 0.18 * abs(math.sin(fr * 1.7)))) for fr, v in sp_k], 1.15), []
+    m_arc, lipo_sparks = _uv_emit_mat("Mat_P13_LiPoShortArc", (1.0, 0.54, 0.016, 1.0), (1.0, 0.16, 0.002, 1.0), 7.6, "tail", 0.88, [(fr, v * (0.80 + 0.20 * abs(math.sin(fr * 1.7)))) for fr, v in sp_k], 1.95), []
     for k, d in enumerate(_LIPO_SPARK_DIRS):
-        bm, dvec = bmesh.new(), Vector(d); uv_l = bm.loops.layers.uv.verify(); ua = dvec.cross(Vector((1.0, 0.0, 0.0)) if abs(dvec.normalized().z) > 0.8 else Vector((0.0, 0.0, 1.0))).normalized(); va = dvec.cross(ua).normalized()
-        pts = [dvec * u + 0.018 * math.sin(math.pi * u) * (math.sin(11.5 * u + 1.9 * k) * ua + math.cos(13.3 * u - 1.3 * k) * va) for i in range(11) for u in (i / 10.0,)]
-        _loft_uv(bm, [[bm.verts.new(pts[i] + (0.0007 * (1.0 - 0.78 * (i / 10.0))) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for i in range(11)], uv_l)
-        if k % 2 == 0:
-            b0, bd = pts[4], (dvec * 0.50 + (0.048 if k % 4 == 0 else -0.048) * ua + 0.028 * va)
-            _loft_uv(bm, [[bm.verts.new(b0 + bd * u + 0.009 * math.sin(math.pi * u) * math.sin(9.0 * u + k) * va + (0.00045 * (1.0 - 0.80 * u)) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for i in range(7) for u in (i / 6.0,)], uv_l)
-        sd, s0 = (dvec * 0.46 + (0.026 if k % 2 else -0.026) * va), pts[2]; _loft_uv(bm, [[bm.verts.new(s0 + sd * u + (rr * 0.00038) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for u, rr in ((0.0, 0.12), (0.6, 1.0), (1.0, 0.08))], uv_l)
-        arc = _finish_fx(f"VFX_P13_LiPoSparkArc_{k:02d}", bm, m_arc, col, root)
-        for fr, sw in sp_k: sc = max(0.01, sw * (0.88 + 0.18 * math.sin(fr * 1.4 + k * 1.1))); _kf(arc, fr, scale=Vector((sc, sc, sc)), rotation_euler=Euler((0.0, 0.0, 0.14 * math.sin(fr * 0.9 + k)), "XYZ"))
+        bm, dvec = bmesh.new(), Vector(d); uv_l = bm.loops.layers.uv.verify(); dn = dvec.normalized(); ua = dn.cross(Vector((1.0, 0.0, 0.0)) if abs(dn.z) > 0.8 else Vector((0.0, 0.0, 1.0))).normalized(); va = dn.cross(ua).normalized()
+        for sub_i in range(3):
+            u0, ln_s, rs = 0.08 + 0.24 * sub_i + 0.04 * (k % 3), 0.020 + 0.022 * ((k + sub_i) % 3), 0.00042 + 0.00014 * (sub_i == 0)
+            p_s = dvec * u0 + (0.016 * (sub_i - 1) * ua + 0.012 * ((k % 2) * 2 - 1) * va) + Vector((0.0, 0.0, -0.065 * u0 * u0))
+            dir_s = (dn + 0.22 * (sub_i - 1) * ua - Vector((0.0, 0.0, 0.42 * u0 + 0.14))).normalized()
+            _loft_uv(bm, [[bm.verts.new(p_s + dir_s * (ln_s * t) + Vector((0.0, 0.0, -0.016 * t * t)) + (rr * rs) * (math.cos(a) * ua + math.sin(a) * va)) for s in range(6) for a in (2.0 * math.pi * s / 6.0,)] for t, rr in ((0.0, 0.10), (0.22, 0.95), (0.55, 0.72), (0.82, 0.34), (1.0, 0.05))], uv_l)
+        arc = _finish_fx(f"VFX_P13_LiPoSparkArc_{k:02d}", bm, m_arc, col, root, blur=True)
+        for fr, sw in sp_k:
+            ph_s = ((fr - f_sp + k * 7) % 14) / 14.0; sc = max(0.01, sw * (0.45 + 0.70 * ph_s))
+            _kf(arc, fr, location=dvec * (0.24 * ph_s) + Vector((0.0, 0.0, -0.075 * ph_s * ph_s)), scale=Vector((sc, sc, sc)), rotation_euler=Euler((0.0, 0.0, 0.14 * math.sin(fr * 0.7 + k)), "XYZ"))
         SA.set_fcurve_interp(arc, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(arc, [(474, f_rev_end)], total_frames=tf); lipo_sparks.append(arc)
-    m_smk, lipo_smoke = _make_smoke_mat("Mat_P13_LiPoWhiteSmoke", root, sm_k, 0.20, 3.0, 20.0, [(510, 0.0), (f_rw0, -0.78), (f_rev_end, 0.05)], fi_k, use_uv=False), []
-    for nm, loc, oz, rx, ry, rz, ph in (("VFX_P13_LiPoSmokeCore", (0.008, 0.040, 0.0), 0.23, 0.090, 0.084, 0.190, 0.5), ("VFX_P13_LiPoSmokeLeft", (-0.064, 0.026, 0.0), 0.19, 0.070, 0.066, 0.158, 2.1), ("VFX_P13_LiPoSmokeRight", (0.056, 0.044, 0.0), 0.20, 0.072, 0.068, 0.165, 3.8)):
-        sm_o = _make_teardrop(nm, "Z", oz, rx, ry, rz, 0.18, ph, m_smk, col, root, rounded=True); sm_o.location = Vector(loc)
+    m_smk, lipo_smoke = _make_smoke_mat("Mat_P13_LiPoWhiteSmoke", root, sm_k, 0.22, 3.0, 20.0, [(510, 0.0), (f_rw0, -0.92), (f_rev_end, 0.05)], None, use_uv=False, c_dark=(0.05, 0.055, 0.065, 1.0), c_light=(0.18, 0.20, 0.24, 1.0)), []
+    for nm, loc, oz, rx, ry, rz, ph in (("VFX_P13_LiPoSmokeCore", (0.008, 0.044, 0.075), 0.26, 0.095, 0.088, 0.210, 0.5), ("VFX_P13_LiPoSmokeLeft", (-0.068, 0.030, 0.065), 0.21, 0.074, 0.068, 0.175, 2.1), ("VFX_P13_LiPoSmokeRight", (0.062, 0.048, 0.070), 0.22, 0.078, 0.072, 0.182, 3.8)):
+        sm_o = _make_teardrop(nm, "Z", oz, rx, ry, rz, 0.28, ph, m_smk, col, root, rounded=True); sm_o.location = Vector(loc)
         for fr, sw in sm_k: sc = max(0.01, 0.14 + 0.86 * sw); _kf(sm_o, fr, scale=Vector((sc, sc, max(0.01, sw))))
         SA.set_fcurve_interp(sm_o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(sm_o, [(510, f_rev_end)], total_frames=tf); lipo_smoke.append(sm_o)
-    f_scroll, fc0, fc1 = [(556, 0.0), (f_rw0, -0.60), (f_rev_end, 0.05)], (1.0, 0.14, 0.001, 1.0), (1.0, 0.45, 0.012, 1.0)
-    mf_in, mf_out, lipo_flames = _make_fire_mat("Mat_P13_LiPoFlameCore", root, 2.2, 10.5, 12.5, 0.44, 0.92, 18.0, f_scroll, fi_k, fc0, fc1), _make_fire_mat("Mat_P13_LiPoFlameOuter", root, 2.2, 9.5, 11.2, 0.46, 0.74, 24.0, f_scroll, fi_k, fc0, fc1), []
-    for nm, oz, rx, ry, rz, ry_r, rx_r, ph, mat in (("VFX_P13_LiPoFlameCore", 0.125, 0.048, 0.046, 0.140, 0.05, -0.18, 0.5, mf_in), ("VFX_P13_LiPoFlameJet", 0.180, 0.072, 0.066, 0.195, -0.08, -0.24, 2.4, mf_out), ("VFX_P13_LiPoFlameFlare", 0.105, 0.086, 0.078, 0.124, 0.13, -0.14, 4.3, mf_out)):
-        fl = _make_teardrop(nm, "Z", oz, rx, ry, rz, 0.24, ph, mat, col, root, rounded=True); fl.rotation_euler = Euler((rx_r, ry_r, 0.0), "XYZ")
-        for fr, fw in fi_k: s = max(0.01, fw * (1.0 + 0.08 * math.sin(fr * 0.85 + ph))); _kf(fl, fr, scale=Vector((s * 0.94, s * 0.94, s)))
-        SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fl, [(556, f_rev_end)], total_frames=tf); lipo_flames.append(fl)
-    lipo_lights = [_pt_light("Light_P13_ShortSpark", col, root, (0.02, -0.05, 0.035), (0.02, 0.48, 1.0), 0.025, [(fr, 0.0 if fr <= 473 else 12.0 * w * (0.93 + 0.07 * math.sin(fr * 1.1))) for fr, w in sp_k], [(474, f_rev_end)], tf, glossy=True), _pt_light("Light_P13_LiPoFire", col, root, (0.04, -0.07, 0.14), (1.0, 0.26, 0.012), 0.08, [(fr, 62.0 * w * (0.93 + 0.07 * math.sin(fr * 1.1))) for fr, w in fi_k], [(556, f_rev_end)], tf)]
+    f_scroll, fc0, fc1 = [(516, 0.0), (f_rw0, -0.95), (f_rev_end, 0.05)], (1.0, 0.14, 0.002, 1.0), (1.0, 0.56, 0.018, 1.0)
+    mf_in, mf_out, lipo_flames = _make_fire_mat("Mat_P13_LiPoFlameCore", root, 2.3, 6.2, 11.5, 0.44, 0.86, 24.0, f_scroll, fi_k, fc0, fc1), _make_fire_mat("Mat_P13_LiPoFlameOuter", root, 2.5, 4.6, 8.2, 0.46, 0.66, 30.0, f_scroll, fi_k, fc0, fc1), []
+    for nm, oz, rx, ry, rz, ry_r, rx_r, ph, mat in (("VFX_P13_LiPoFlameCore", 0.130, 0.032, 0.030, 0.165, 0.08, -0.14, 0.5, mf_in), ("VFX_P13_LiPoFlameJet", 0.195, 0.048, 0.044, 0.225, -0.11, -0.20, 2.4, mf_out), ("VFX_P13_LiPoFlameFlare", 0.115, 0.056, 0.052, 0.145, 0.16, -0.10, 4.3, mf_out)):
+        fl = _make_teardrop(nm, "Z", oz, rx, ry, rz, 0.40, ph, mat, col, root, rounded=False); fl.rotation_euler = Euler((rx_r, ry_r, 0.0), "XYZ")
+        for fr, fw in fi_k: s = max(0.01, fw * (1.0 + 0.11 * math.sin(fr * 0.85 + ph))); _kf(fl, fr, scale=Vector((s * 0.88, s * 0.88, s)))
+        SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fl, [(516, f_rev_end)], total_frames=tf); lipo_flames.append(fl)
+    lipo_lights = [_pt_light("Light_P13_ShortSpark", col, root, (0.02, -0.05, 0.035), (1.0, 0.76, 0.34), 0.030, [(fr, 0.0 if fr <= 473 else 7.5 * w * (0.93 + 0.07 * math.sin(fr * 1.1))) for fr, w in sp_k], [(474, f_rev_end)], tf, glossy=False), _pt_light("Light_P13_LiPoFire", col, root, (0.04, -0.07, 0.14), (1.0, 0.26, 0.010), 0.09, [(fr, 22.0 * w * (0.93 + 0.07 * math.sin(fr * 1.1))) for fr, w in fi_k], [(516, f_rev_end)], tf)]
     return {"lipo_root": root, "lipo_sparks": lipo_sparks, "lipo_smoke": lipo_smoke, "lipo_flames": lipo_flames, "lipo_lights": lipo_lights}
 def build_gun_and_vfx(scene: Any, col: Any, C: Any, env_root: Any = None) -> dict[str, Any]:
     """Load GOYAL S MO ZEV/TTI Glock 9mm, deforming 9mm FMJ, muzzle/Mach cone, spall, rewind & Beat 2A Li-Po runaway VFX."""

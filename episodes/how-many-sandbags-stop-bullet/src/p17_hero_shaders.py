@@ -151,8 +151,8 @@ def _rebuild_henley_mat(mat: Any, shirt: Any) -> None:
     if col_s is not None: nt.links.new(col_s, fmx.inputs[6])
     else: fmx.inputs[6].default_value = _HENLEY_OLIVE
     _links(nt, ((fao.outputs["AO"], fmr.inputs["Value"]), (fmr.outputs["Result"], fmx.inputs[7]), (fmx.outputs[2], bsdf.inputs["Base Color"])))
-    if (nm_s := _img(weave_norm, True)) is not None: nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = "P17_WovenCotton_Norm", 2.0; _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
-    _splice_bump(nt, bsdf.inputs["Normal"], "P17_HenleyFold_", shirt, 7.6, 5.4, 0.85, 0.0055, True); _set_many(bsdf, (("Roughness", 0.84), ("Specular IOR Level", 0.09), ("Coat Weight", 0.0), ("Sheen Weight", 0.35), ("Sheen Roughness", 0.72), ("Sheen Tint", (0.30, 0.34, 0.28, 1.0))))
+    if (nm_s := _img(weave_norm, True)) is not None: nmp = n("ShaderNodeNormalMap"); nmp.name, nmp.inputs["Strength"].default_value = "P17_WovenCotton_Norm", 1.25; _links(nt, ((nm_s, nmp.inputs["Color"]), (nmp.outputs["Normal"], bsdf.inputs["Normal"])))
+    _splice_bump(nt, bsdf.inputs["Normal"], "P17_HenleyFold_", shirt, 7.6, 4.2, 0.14, 0.0012, True); _set_many(bsdf, (("Roughness", 0.86), ("Specular IOR Level", 0.08), ("Coat Weight", 0.0), ("Sheen Weight", 0.35), ("Sheen Roughness", 0.72), ("Sheen Tint", (0.30, 0.34, 0.28, 1.0))))
     geo, bf, mx_sh = n("ShaderNodeNewGeometry"), n("ShaderNodeBsdfPrincipled"), n("ShaderNodeMixShader"); _set_many(bf, _SHIRT_BF_DARK); _links(nt, ((geo.outputs["Backfacing"], mx_sh.inputs[0]), (bsdf.outputs["BSDF"], mx_sh.inputs[1]), (bf.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out.inputs["Surface"])))
 def _patch_hair_mat(mat: Any, role: str) -> int:
     """S3-01 CHIANG dark-espresso melanin + HairInfo.Random breakup + DiffFloor + HairRootFeather_Mix."""

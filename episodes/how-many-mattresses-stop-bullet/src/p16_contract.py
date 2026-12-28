@@ -85,7 +85,7 @@ BEATS: dict[str, tuple[int, int]] = {
     "6B_LADDER_REVEAL": (1249, 1308), "6C_LADDER_CLIMB": (1309, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 162, 336, 504, 560, 672, 742, 918, 1176, 1248, 1308)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 162, 336, 504, 560, 672, 742, 918, 1176, 1248, 1308, 1415)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
@@ -95,7 +95,7 @@ SUBTITLE_SPEC: dict[str, Any] = {
 _QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
 _QA_ACTION_PEAKS = [
     2, 4, 6, 168, 336, 356, 392, 442, 532, 612, 658, 682,
-    712, 740, 786, 864, 924, 1152, 1158, 1194, 1264, 1314, 1408,
+    726, 740, 786, 864, 924, 1152, 1158, 1194, 1264, 1314, 1408,
 ]  # 23 distinct non-30-multiple peak frames -> 48 + 23 = 71 QA hero frames total!
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
 SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 960, 1290)  # Active VO in subtitles.ass & QA_HERO_FRAMES
@@ -117,16 +117,12 @@ def mattress_stack_y(idx: int) -> float:
 def stack_mattress_progress(idx: int, f: float) -> float:
     """Mattress #1 anchors early (`561..570`); #2 and #3 glide flush into zero-gap lock (`574..660`)."""
     i = max(0, min(N_MATTRESSES - 1, int(idx)))
-    if i == 0:
-        return smoothstep(561.0, 570.0, float(f))
-    t0 = 574.0 + float(i - 1) * 36.0
-    return smoothstep(t0, t0 + 50.0, float(f))
+    return smoothstep(561.0, 570.0, float(f)) if i == 0 else smoothstep(574.0 + float(i - 1) * 36.0, 624.0 + float(i - 1) * 36.0, float(f))
 
 def stack_mattress_pos_at(idx: int, f: float) -> Vec3:
     """Grounded 3-mattress upright center: slides cleanly along floor Z=Z_MATTRESS_CENTER (ZERO float!)."""
     i = max(0, min(N_MATTRESSES - 1, int(idx)))
-    pr = stack_mattress_progress(i, f)
-    x_start = 0.0 if i == 0 else (-0.42 if i == 1 else 0.42)
+    pr, x_start = stack_mattress_progress(i, f), (0.0 if i == 0 else (-0.42 if i == 1 else 0.42))
     return (x_start * (1.0 - pr), mattress_stack_y(i), Z_MATTRESS_CENTER)
 
 def stack_visible_at(f: float) -> bool:
@@ -138,13 +134,17 @@ def tower_visible_at(f: float) -> bool:
     return float(f) >= float(TOWER_SWAP_FRAME)
 
 def ladder_climb_progress(f: float) -> float:
-    """Hero smooth Step-1 step-up progression (`0.0 -> 1.0`) across `f1264..1320`, holding cleanly to `1440`."""
-    return smoothstep(1264.0, 1320.0, float(f))
+    """Hero full 3-step ladder climb & bed-top flop progression (`0.0 -> 1.0`) across `f1264..1408`."""
+    return smoothstep(1264.0, float(EV["bed_top_flop"]), float(f))
 
 def hero_climb_pelvis_at(f: float) -> Vec3:
-    """Hero pelvis rising slowly +0.18m onto stepladder Step 1 beside the 3-mattress skyscraper bed."""
-    u = ladder_climb_progress(f)
-    return (_lerp(1.13, 1.16, u), _lerp(0.66, 0.69, u), _lerp(0.945, 1.125, u))
+    """Hero pelvis: floor->Step1(1314)->Step2(1348)->Step3/4(1364)->M3 mount(1380)->vault(1394)->flush supine(1408..1440)."""
+    pts = ((1249.0, (1.955, 0.860, 0.935)), (1296.0, (1.975, 0.860, 0.942)), (1314.0, (1.985, 0.860, 0.955)), (1348.0, (1.895, 0.860, 1.185)), (1364.0, (1.795, 0.860, 1.565)), (1372.0, (1.300, 0.870, 1.660)), (1380.0, (0.860, 0.880, 1.620)), (1394.0, (0.480, 1.000, 1.540)), (1408.0, (0.120, 1.060, 1.394)), (1440.0, (0.120, 1.060, 1.394)))
+    ff = float(f)
+    if ff <= pts[0][0]: return pts[0][1]
+    for (f0, p0), (f1, p1) in zip(pts, pts[1:]):
+        if ff <= f1: return _lv(p0, p1, smoothstep(f0, f1, ff))
+    return pts[-1][1]
 
 def xray_weight_at(f: float) -> float:
     """Circular optical X-ray cutaway visibility weight across `xray_start=744..xray_end=1170`."""
@@ -156,8 +156,7 @@ def single_cutaway_weight_at(f: float) -> float:
     ff = float(f)
     return clamp01(smoothstep(162.0, 172.0, ff) * (1.0 - smoothstep(328.0, 336.0, ff)))
 
-def is_rewind_frame(f: float) -> bool:
-    return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
+def is_rewind_frame(f: float) -> bool: return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 def gun_slide_recoil(f: float) -> float:
     """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2` and `shot2_fire=680`."""
@@ -170,12 +169,9 @@ def gun_slide_recoil(f: float) -> float:
 def bullet_tumble_yaw_deg(f: float) -> float:
     """Spinning 9mm yaw angle (deg): `0 deg` nose-first until `coil_clip=786`, then tumbles to `88 deg` flat-side!"""
     ff = float(f)
-    if ff < float(EV["coil_clip"]):
-        return 0.0
-    if ff <= float(EV["tumble_90"]):
-        return 88.0 * smoothstep(float(EV["coil_clip"]), float(EV["tumble_90"]), ff)
-    if ff <= float(EV["bullet_stop"]):
-        return 88.0 + 6.0 * math.sin((ff - float(EV["tumble_90"])) * 0.04) * (1.0 - smoothstep(980.0, float(EV["bullet_stop"]), ff))
+    if ff < float(EV["coil_clip"]): return 0.0
+    if ff <= float(EV["tumble_90"]): return 88.0 * smoothstep(float(EV["coil_clip"]), float(EV["tumble_90"]), ff)
+    if ff <= float(EV["bullet_stop"]): return 88.0 + 6.0 * math.sin((ff - float(EV["tumble_90"])) * 0.04) * (1.0 - smoothstep(980.0, float(EV["bullet_stop"]), ff))
     return 88.0
 
 def foam_wrap_at(f: float) -> float:
@@ -259,8 +255,8 @@ def _base_camera_pose(ff: float) -> tuple[Vec3, Vec3, float, float, float, float
         return _lin_cam((ff - 79.0) / 83.0, (0.66, -1.88, 1.38), (0.60, -1.80, 1.37), (0.0, 0.82, 0.62), (0.0, 0.84, 0.64), 37.0, 38.2, 4.5, 4.5, HERO_EYES_WORLD, orbit_deg=7.5, dolly_m=0.14, arc_z=0.02)
     if ff <= 336.0:  # 1C: In-place single mattress cutaway (empty air + thin wire springs) orbital push
         return _lin_cam((ff - 163.0) / 173.0, (1.58, 0.14, 1.10), (1.50, 0.24, 1.08), (0.0, 0.62, 0.72), (0.0, 0.64, 0.74), 26.0, 28.0, 8.0, 8.0, (0.0, Y_SINGLE_MATTRESS, Z_LINE), orbit_deg=8.0, dolly_m=0.16, arc_z=0.02)
-    if ff <= 504.0:  # 1D: Unoccluded rear-3/4 exit side orbital arc (Mattress #1 exit + bullet + hero unclipped)
-        return _lin_cam((ff - 337.0) / 167.0, (1.68, 1.16, 1.24), (1.62, 1.26, 1.25), (0.0, 1.13, 1.03), (0.0, 1.21, 1.04), 19.5, 20.3, 8.0, 8.0, HERO_EYES_WORLD, orbit_deg=8.0, dolly_m=0.18, arc_z=0.02)
+    if ff <= 504.0:  # 1D: Tighter rear-3/4 exit arc raising full hero cleanly above NDC Y=-0.52 subtitles (zero shin/knee cut!)
+        return _lin_cam((ff - 337.0) / 167.0, (1.80, 1.02, 1.14), (1.76, 1.12, 1.15), (0.0, 1.08, 0.64), (0.0, 1.16, 0.65), 20.6, 21.2, 8.0, 8.0, HERO_EYES_WORLD, orbit_deg=6.5, dolly_m=0.08, arc_z=0.02)
     if ff <= 560.0:  # 2: Coaxial time-rewind with smooth -4.5 deg Hollywood banked roll
         u = (ff - 505.0) / 55.0
         y_tgt = max(-1.50, min(1.74, by + 0.09 * math.sin(math.pi * u)))
@@ -284,13 +280,20 @@ def _base_camera_pose(ff: float) -> tuple[Vec3, Vec3, float, float, float, float
     if ff <= 1248.0:  # 6A: Front-3/4 stunned deadpan relief orbital push over untouched rear of Mattress #3
         return _lin_cam((ff - 1177.0) / 71.0, (0.86, -0.36, 1.49), (0.82, -0.30, 1.47), (-0.03, 1.22, 1.25), (-0.03, 1.24, 1.26), 32.0, 33.0, 5.6, 5.6, HERO_EYES_WORLD, orbit_deg=7.5, dolly_m=0.16, arc_z=0.02)
     if ff <= 1308.0:  # 6B: Wide bedroom orbital reveal of horizontal 3-mattress skyscraper bed + stepladder + full hero
-        return _lin_cam((ff - 1249.0) / 59.0, (1.72, -2.22, 1.38), (1.68, -2.18, 1.42), (0.50, 0.88, 0.72), (0.52, 0.88, 0.76), 15.6, 16.0, 8.0, 8.0, (1.16, 0.78, 1.24), orbit_deg=3.0, dolly_m=0.05, arc_z=0.015)
-    px, py, pz = hero_climb_pelvis_at(ff)  # 6C: Pulled-back comedic Step-1 rise -> vertigo glance -> deadpan look up (full body!)
-    u = (ff - 1309.0) / 131.0
-    tgt = _lv((0.52, 0.86, 0.78), (0.56, 0.84, 0.84), u)
-    loc = SBC.v38_enhance_orbit_dolly(_lv((1.66, -2.20, 1.42), (1.58, -2.12, 1.48), u), tgt, u, orbit_deg=3.0, dolly_m=0.06, arc_z=0.015)
-    lens, fstop = _lerp(16.0, 16.6, smoothstep(1309.0, 1410.0, ff)), _lerp(8.0, 7.1, u)
-    return (loc, tgt, lens, fstop, math.dist(loc, (px, py - 0.10, pz + 0.56)), 0.0)
+        return _lin_cam((ff - 1249.0) / 59.0, (1.76, -2.24, 1.38), (1.72, -2.20, 1.42), (0.58, 0.88, 0.74), (0.60, 0.88, 0.78), 15.4, 15.8, 8.0, 8.0, (1.40, 0.78, 1.24), orbit_deg=3.0, dolly_m=0.05, arc_z=0.015)
+    if ff >= 1416.0:  # 6C-MCU: Clean hard cut into true chest-up front-left 3/4 MCU (54..55.5mm, thighs/knees 100% BELOW frame!)
+        u_hl = clamp01((ff - 1416.0) / 24.0)
+        loc = _lv((0.38, 0.86, 2.48), (0.34, 0.85, 2.46), u_hl)
+        tgt = _lv((-0.47, 1.16, 1.54), (-0.48, 1.16, 1.54), u_hl)
+        return (loc, tgt, _lerp(54.0, 55.5, u_hl), 3.6, math.dist(loc, (-0.54, 1.18, 1.59)), 0.0)
+    px, py, pz = hero_climb_pelvis_at(ff)  # 6C: 3-step ladder climb -> f1408..1415 wide supine bed flop
+    u_c, u_fl, u_post = clamp01((ff - 1309.0) / 77.0), smoothstep(1386.0, 1408.0, ff), clamp01((ff - 1408.0) / 7.0)
+    l_cl, t_cl = _lv((1.72, -2.20, 1.42), (1.64, -2.06, 1.54), u_c), _lv((0.72, 0.88, 0.80), (0.68, 0.90, 1.18), u_c)
+    l_fl, t_fl = _lv((0.04, -0.78, 1.88), (0.01, -0.74, 1.87), u_post), (-0.14, 1.12, 1.52)
+    loc, tgt = _lv(l_cl, l_fl, u_fl), _lv(t_cl, t_fl, u_fl)
+    lens, fstop = _lerp(_lerp(15.8, 16.4, u_c), 25.0, u_fl), _lerp(8.0, 4.5, u_fl)
+    foc = _lv((px, py - 0.10, pz + 0.56), (-0.54, 1.18, 1.58), u_fl)
+    return (loc, tgt, lens, fstop, math.dist(loc, foc), 0.0)
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
@@ -318,7 +321,7 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
     if ff <= 162.0: return ((-0.450, Y_SINGLE_FRONT, 0.200), (0.450, Y_HERO_PELVIS, HERO_CROWN_Z))
     if ff <= 336.0: return ((-0.320, Y_SINGLE_FRONT, 0.560), (0.320, Y_SINGLE_BACK, 1.180))
-    if ff <= 504.0: return ((-0.220, Y_SINGLE_BACK, 0.720), (0.220, Y_HERO_PELVIS, HERO_CROWN_Z))
+    if ff <= 504.0: return ((-0.220, Y_SINGLE_BACK, 0.020), (0.220, Y_HERO_PELVIS, HERO_CROWN_Z))
     if ff <= 560.0: return ((-0.045, by - 0.045, Z_LINE - 0.045), (0.045, by + 0.045, Z_LINE + 0.045))
     if ff <= 672.0: return ((-0.520, Y_STACK_FRONT, 0.050), (0.520, Y_HERO_PELVIS, HERO_CROWN_Z))
     if ff <= 742.0:
@@ -327,7 +330,9 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-BULLET_RAD, by - BULLET_LEN, Z_LINE - BULLET_RAD), (BULLET_RAD, by, Z_LINE + BULLET_RAD))
     if ff <= 1176.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1248.0: return ((-0.120, Y_STACK_BACK, 1.080), (0.120, Y_HERO_PELVIS, HERO_CROWN_Z))
-    if ff <= 1308.0: return ((-0.880, 0.450, 0.000), (1.920, 1.720, 1.780))
+    if ff <= 1308.0: return ((-0.880, 0.450, 0.000), (2.060, 1.720, 1.780))
+    if ff >= 1416.0: return ((-0.62, 1.07, 1.48), (-0.36, 1.25, 1.61))
+    if ff >= 1404.0: return ((-0.66, 0.92, 1.32), (0.24, 1.30, 1.70))
     px, py, pz = hero_climb_pelvis_at(ff)
     return ((px - 0.24, py - 0.18, max(0.00, pz - 0.94)), (px + 0.24, py + 0.18, pz + 0.82))
 

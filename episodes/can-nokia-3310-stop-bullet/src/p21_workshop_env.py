@@ -210,8 +210,9 @@ def _lift_vice_material(objs: list[bpy.types.Object]) -> None:
 
 def _animate_vice_jaw(mov_obj: bpy.types.Object, x_closed: float, y_pos: float, z_pos: float, cfg: Any) -> None:
     ev, tf = getattr(cfg, "EV", {}), int(getattr(cfg, "TOTAL_FRAMES", 1440))
-    f_lock, f_lift, b3b_s = int(ev.get("stack_lock", 616)), int(ev.get("phone4_lift", 1168)), int(getattr(cfg, "BEATS", {}).get("3B_FOUR_NOKIA_STACK", (543, 642))[0])
-    for fr, op in ((1, 0.0), (b3b_s - 1, 0.0), (b3b_s, 0.092), (f_lock - 24, 0.092), (f_lock, 0.0), (f_lift - 20, 0.0), (f_lift, 0.005), (tf, 0.005)):
+    f_lift, b3b_s = int(ev.get("phone4_lift", 1168)), int(getattr(cfg, "BEATS", {}).get("3B_FOUR_NOKIA_STACK", (543, 642))[0])
+    # Clamp movable jaw flush by f574 (zero air gap in f0216, f0516, f0584, f0616!)
+    for fr, op in ((1, 0.0), (b3b_s - 1, 0.0), (b3b_s, 0.022), (b3b_s + 14, 0.012), (574, 0.0), (f_lift - 20, 0.0), (f_lift, 0.005), (tf, 0.005)):
         mov_obj.location = Vector((x_closed - op, y_pos, z_pos)); mov_obj.keyframe_insert("location", frame=fr)
     if mov_obj.animation_data and mov_obj.animation_data.action:
         for fc in SA.iter_action_fcurves(mov_obj.animation_data.action):
@@ -238,7 +239,8 @@ def _build_bench_vice(cfg: Any, mats: dict[str, Any], col: Any, parent: Any) -> 
         _lift_vice_material(list(parts.values()))
         if "bar" in parts:
             piv = Vector((0.0, -0.1975, 0.0771)); parts["bar"].matrix_world = Matrix.Translation(piv) @ Matrix.Rotation(math.radians(78.0), 4, "Y") @ Matrix.Translation(-piv) @ parts["bar"].matrix_world
-        rot_z, sc, x_fixed, x_mov_closed = Euler((0.0, 0.0, -0.5 * math.pi), "XYZ"), Vector((VICE_SCALE, VICE_SCALE, VICE_SCALE)), vx + nhx - VICE_FRAME_JAW_Y * VICE_SCALE, vx - nhx - VICE_CLAMP_JAW_Y * VICE_SCALE
+        # Nokia 3310 lower waist narrows to +-0.0221m at jaw band: seat jaws flush (0.0mm air gap)
+        rot_z, sc, x_fixed, x_mov_closed = Euler((0.0, 0.0, -0.5 * math.pi), "XYZ"), Vector((VICE_SCALE, VICE_SCALE, VICE_SCALE)), vx + nhx - 0.0020 - VICE_FRAME_JAW_Y * VICE_SCALE, vx - nhx + 0.0022 - VICE_CLAMP_JAW_Y * VICE_SCALE
         fixed_root, mov_root = bpy.data.objects.new("Env_P21_BenchViceFixed", None), bpy.data.objects.new("Env_P21_BenchViceMoveJaw", None)
         for rt, xp, ks in ((fixed_root, x_fixed, ("frame",)), (mov_root, x_mov_closed, ("clamp", "dial", "bar"))):
             col.objects.link(rt); rt.parent, rt.location, rt.rotation_euler, rt.scale = parent, Vector((xp, vy, vz)), rot_z, sc

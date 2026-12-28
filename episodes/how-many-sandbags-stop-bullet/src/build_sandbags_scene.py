@@ -234,11 +234,18 @@ def build_scene(
     col_hero = _make_subcol(scene, "P17_Hero_Acting")
     col_cam = _make_subcol(scene, "P17_Camera")
 
-    env = _call_builder(p17_range_env, ("build_range_environment", "build_range_env"), scene, col_env, C=C) or {}
-    studio_compositor.setup_agx_compositor(
-        mode="cinema", glare_threshold=1.35, glare_size=0.50,
-        glare_strength=0.22, dispersion=0.0, vignette_factor=0.10,
-    )
+    _orig_comp = studio_compositor.setup_agx_compositor
+    if not animatic:
+        studio_compositor.setup_agx_compositor = lambda *a, **kw: None
+    try:
+        env = _call_builder(p17_range_env, ("build_range_environment", "build_range_env"), scene, col_env, C=C) or {}
+    finally:
+        studio_compositor.setup_agx_compositor = _orig_comp
+    if animatic:
+        studio_compositor.setup_agx_compositor(
+            mode="cinema", look="AgX - Medium High Contrast", glare_threshold=1.45, glare_size=0.50,
+            glare_strength=0.18, halation=False, grain_fac=0.0, dispersion=0.0, vignette_factor=0.10,
+        )
     env_root = env.get("env_root") if isinstance(env, dict) else None
     gun = _call_builder(p17_gun_and_vfx, ("build_gun_and_vfx", "build_weapons_and_vfx"), scene, col_gun, C=C, env_root=env_root) or {}
     props = _call_builder(p17_brick_and_sandbag, ("build_brick_and_sandbag", "build_props"), scene, col_props, C=C, env_root=env_root) or {}
@@ -259,13 +266,15 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_info: dict[str, Any] = {}
+    v5_info: dict[str, Any] = {}
     if not animatic:
-        import p17_v4_upgrade  # noqa: PLC0415
+        import p17_v5_upgrade  # noqa: PLC0415
 
-        v4_info = p17_v4_upgrade.apply_p17_v4_upgrade(
+        v5_info = p17_v5_upgrade.apply_p17_v5_upgrade(
             scene, env, gun, props, xray, hero, cam_obj, C, samples=samples,
         )
+        if "EEVEE" in eng:
+            _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -274,8 +283,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
+    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

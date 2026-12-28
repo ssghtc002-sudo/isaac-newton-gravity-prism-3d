@@ -207,20 +207,21 @@ def _spawn_muzzle_plume(col: Any, tag: str, crown_fn: Any, f0: int, f1: int, sc_
     for fr in range(max(1, f0 - 1), min(tf, f1 + 12) + 1): _kf(muz, fr, location=Vector(crown_fn(float(fr))))
     SA.set_fcurve_interp(muz, "BEZIER", handle_type="AUTO_CLAMPED")
     c0, c1 = ((1.0, 0.28, 0.003, 1.0), (1.0, 0.72, 0.042, 1.0)) if vibrant else ((1.0, 0.18, 0.002, 1.0), (1.0, 0.56, 0.018, 1.0))
-    mc = _make_fire_mat(f"Mat_P15_{tag}MuzzleCore", muz, 14.0, 18.0, 0.42, 0.92, 24.0, c0, c1, 2.0, 18.0, 0.016, 0.70)
-    mo = _make_fire_mat(f"Mat_P15_{tag}MuzzleOuter", muz, 11.5, 14.8, 0.46, 0.72, 30.0, c0, c1, 2.1, 22.0, 0.016, 0.72)
-    shells, flashes = (("Core", 0.022, 0.016, 0.027, 0.016, 0.17, 0.4, mc), ("Jet", 0.044, 0.025, 0.044, 0.025, 0.22, 2.1, mo), ("SideFlare", 0.015, 0.034, 0.020, 0.034, 0.24, 4.2, mo)), []
+    mc = _make_fire_mat(f"Mat_P15_{tag}MuzzleCore", muz, 12.0, 16.0, 0.44, 0.84, 28.0, c0, c1, 2.3, 20.0, 0.022, 0.74)
+    mo = _make_fire_mat(f"Mat_P15_{tag}MuzzleOuter", muz, 9.5, 13.5, 0.48, 0.62, 34.0, c0, c1, 2.5, 24.0, 0.024, 0.76)
+    shells, flashes = (("Core", 0.018, 0.018, 0.022, 0.018, 0.30, 0.4, mc), ("Jet", 0.034, 0.026, 0.036, 0.026, 0.36, 2.1, mo), ("SideFlare", 0.014, 0.038, 0.022, 0.038, 0.38, 4.2, mo)), []
     for i, (suf, off, rx, ry, rz, tb, ph, mt) in enumerate(shells):
-        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=20, radius=1.0)
+        bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=32, v_segments=22, radius=1.0)
         for v in bm.verts:
             ux, uy, uz = float(v.co.x), float(v.co.y), float(v.co.z); ang, u01 = math.atan2(uz, ux), max(0.0, 0.5 * (uy + 1.0))
-            tr = 1.0 + tb * (0.50 * math.sin(3.0 * ang + 3.6 * uy + ph) + 0.34 * math.cos(5.0 * ang - 5.0 * uy + ph))
-            env = (0.30 + 0.88 * math.sin(math.pi * (u01 ** 0.56))) * (1.0 - 0.44 * (u01 ** 1.48))
-            v.co = Vector((rx * sc_m * ux * env * tr, max(y_off, (off + ry * uy) * sc_m * y_sc + y_off), rz * sc_m * uz * env * tr))
+            tr = 1.0 + tb * (0.46 * math.sin(3.0 * ang + 3.2 * uy + ph) + 0.34 * math.cos(5.0 * ang - 4.6 * uy + ph) + 0.20 * math.sin(7.0 * ang + 2.4 * uy))
+            env = (0.48 + 0.62 * math.sin(math.pi * (u01 ** 0.72))) * (1.0 - 0.18 * (u01 ** 1.8))
+            yc = (off + ry * uy * (1.0 + 0.24 * tb * math.cos(4.0 * ang + ph))) * sc_m * y_sc + y_off
+            v.co = Vector((rx * sc_m * ux * env * tr, yc if yc >= y_off - 0.006 else (y_off - 0.006 + 0.25 * (yc - (y_off - 0.006))), rz * sc_m * uz * env * tr))
         for f in bm.faces: f.smooth = True
         fl = _finish_fx(f"VFX_P15_{tag}Muzzle{suf}", bm, mt, col, muz)
         for fr in range(f0, f1 + 1):
-            u = (fr - f0) / float(dur); sc = (1.08 + 0.26 * math.sin(math.pi * min(1.0, u * 1.15)) - 0.62 * (u ** 2.0)) * (1.0 + 0.03 * i); _kf(fl, fr, scale=Vector((sc * 0.96, sc * 1.06, sc * 0.96)))
+            u = (fr - f0) / float(dur); sc = (1.04 + 0.24 * math.sin(math.pi * min(1.0, u * 1.15)) - 0.62 * (u ** 2.0)) * (1.0 + 0.03 * i); _kf(fl, fr, scale=Vector((sc * 0.98, sc * 1.04, sc * 0.98)))
         SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(fl, [(f0, f1)], total_frames=tf); flashes.append(fl)
     lk = [(1, 0.0), (max(1, f0 - 1), 0.0), (min(tf, f1 + 1), 0.0), (tf, 0.0), *[(fr, l_pk * max(0.24, math.sin(math.pi * min(1.0, 0.25 + 0.75 * ((fr - f0) / float(dur)))))) for fr in range(f0, f1 + 1)]]
     ml = _pt_light(f"Light_P15_{tag}MuzzleFlash", col, muz, (0.0, 0.040 * sc_m, 0.008), (1.0, 0.48, 0.04), 0.055, lk, [(f0, f1)], tf)
@@ -296,10 +297,10 @@ def _build_weapon_station_lights(col: Any, C: Any, tf: int) -> list[bpy.types.Ob
     for nm, ltype, loc, tgt, rgb, en, sz, sp, wins, df, sf in (
         ("Light_P15_WeaponKey", "AREA", (0.58, -1.68, 1.88), (0.0, -1.48, zl - 0.02), (1.0, 0.88, 0.72), 12.0, (0.32, 0.24), 48.0, [(1, 76)], 0.18, 1.35),
         ("Light_P15_WeaponRim", "AREA", (-0.82, -1.92, 1.66), (0.0, -1.52, zl - 0.01), (0.68, 0.88, 1.0), 36.0, (0.36, 0.20), 68.0, [(1, 76)], 0.10, 1.50),
-        ("L_P15_M4Key", "AREA", (0.96, -1.28, 1.78), (0.0, -1.62, zl - 0.01), (1.0, 0.92, 0.82), 28.0, (0.72, 0.36), 56.0, [(559, 768)], 0.35, 1.45),
-        ("L_P15_M4TopBevelRim", "AREA", (-0.34, -1.62, zl + 0.54), (0.0, -1.62, zl + 0.02), (0.84, 0.92, 1.0), 42.0, (0.86, 0.14), 52.0, [(559, 768)], 0.08, 1.80),
-        ("Light_P15_M4KeySpot", "SPOT", (1.05, -0.95, 2.08), (0.0, -1.62, zl - 0.01), (1.0, 0.92, 0.82), 38.0, (0.14, 0.14), 52.0, [(559, 768)], 0.22, 1.45),
-        ("Light_P15_M4CoolRimSpot", "SPOT", (-0.92, -2.28, 1.98), (0.0, -1.62, zl), (0.66, 0.86, 1.0), 64.0, (0.12, 0.12), 46.0, [(559, 768)], 0.12, 1.60),
+        ("L_P15_M4Key", "AREA", (0.96, -1.28, 1.78), (0.0, -1.62, zl - 0.01), (1.0, 0.92, 0.82), 28.0, (0.72, 0.36), 56.0, [(559, 648), (703, 768)], 0.35, 1.45),
+        ("L_P15_M4TopBevelRim", "AREA", (-0.34, -1.62, zl + 0.54), (0.0, -1.62, zl + 0.02), (0.84, 0.92, 1.0), 42.0, (0.86, 0.14), 52.0, [(559, 648), (703, 768)], 0.08, 1.80),
+        ("Light_P15_M4KeySpot", "SPOT", (1.05, -0.95, 2.08), (0.0, -1.62, zl - 0.01), (1.0, 0.92, 0.82), 38.0, (0.14, 0.14), 52.0, [(559, 648), (703, 768)], 0.22, 1.45),
+        ("Light_P15_M4CoolRimSpot", "SPOT", (-0.92, -2.28, 1.98), (0.0, -1.62, zl), (0.66, 0.86, 1.0), 64.0, (0.12, 0.12), 46.0, [(559, 648), (703, 768)], 0.12, 1.60),
     ):
         ld = bpy.data.lights.new(f"{nm}_Data", type=ltype); ld.color, ld.energy = rgb, en
         if ltype == "AREA": ld.shape, ld.size, ld.size_y = "RECTANGLE", sz[0], sz[1]; (setattr(ld, "spread", math.radians(sp)) if hasattr(ld, "spread") else None)
@@ -344,6 +345,6 @@ def build_weapons_and_vfx(scene: Any, col: Any = None, C: Any = None) -> dict[st
     def _glock_crown(fr: float) -> tuple[float, float, float]:
         _sl, pd, kx, td = _g_rec(float(fr)); p = m_gl @ Matrix.Translation((kx, 0.0, 0.0010 * (pd / 2.8))) @ Euler((0.0, -math.radians(pd), 0.0), "XYZ").to_matrix().to_4x4() @ Matrix.Translation(_BARREL_PIVOT_LOCAL) @ Euler((0.0, -math.radians(td), 0.0), "XYZ").to_matrix().to_4x4() @ _BARREL_CROWN_IN_BARREL; return (float(p.x), float(p.y), float(p.z))
     rifle_info, proj_info = _load_and_orient_rifle(fx_col, C, fps, tf), _build_bullets_and_mach(bullet9_raw, fx_col, C, tf)
-    muz_glock, muz_rifle = _spawn_muzzle_plume(fx_col, "Glock", _glock_crown, f_s1, f_s1 + 4, 0.96, 360.0, fps, tf, vibrant=True, y_sc=0.84, y_off=-0.004), _spawn_muzzle_plume(fx_col, "Rifle", rifle_info["rifle_crown_fn"], int(C.EV["rifle_fire"]), int(C.EV["rifle_fire"]) + 5, 1.55, 480.0, fps, tf, vibrant=True)
+    muz_glock, muz_rifle = _spawn_muzzle_plume(fx_col, "Glock", _glock_crown, f_s1, f_s1 + 4, 0.94, 360.0, fps, tf, vibrant=True, y_sc=0.84, y_off=-0.004), _spawn_muzzle_plume(fx_col, "Rifle", rifle_info["rifle_crown_fn"], int(C.EV["rifle_fire"]), int(C.EV["rifle_fire"]) + 5, 1.18, 480.0, fps, tf, vibrant=True, y_sc=0.88, y_off=-0.004)
     wep_lights = [*_build_weapon_station_lights(fx_col, C, tf), SBC.add_v38_gun_spec_strip(fx_col, gun_meshes, glock_pos, float(C.Z_LINE), [(1, 76)], tf, prefix="P15")]
     return {"glock_root": glock_root, "gun_root": gun_root, "slide": slide, "barrel": barrel, "trigger": trigger, "brand": brand, "glock_rest": glock_rest, "glock_meshes": gun_meshes, "brass9": casing9, "glock_muzzle": muz_glock, "rifle_muzzle": muz_rifle, "weapon_lights": wep_lights, **rifle_info, **proj_info}

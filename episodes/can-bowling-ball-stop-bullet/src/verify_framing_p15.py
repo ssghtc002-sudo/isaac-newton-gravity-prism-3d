@@ -200,8 +200,10 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
     elif f <= b["3_SWAP_RIFLE"][1]:
         _req((("eyes", C.HERO_EYES_WORLD), ("nose", C.HERO_NOSE_WORLD)), 0.70, -0.52, 0.60)
     elif f <= b["4A_RIFLE_BLAST"][1]:
-        if f < C.EV["rifle_fire"]:
-            _req((("rifle_muzzle", (0.0, C.Y_MUZZLE_RIFLE, C.Z_LINE)),), 0.82, -0.52, 0.68)
+        if f <= 720:
+            _req((("rifle_rear", (0.0, C.Y_RIFLE_REAR, C.Z_LINE)), ("rifle_muzzle", (0.0, C.Y_MUZZLE_RIFLE, C.Z_LINE))), 0.86, -0.52, 0.68)
+        elif f < 731:
+            _req((("bullet_nose", C.bullet_pos_at(f)),), 0.86, -0.52, 0.68)
         else:
             bp = C.bullet_pos_at(f)
             _req((("bullet_nose", bp), ("bullet_tail", (0.0, bp[1] - C.BULLET556_LEN, C.Z_LINE))), 0.78, -0.52, 0.52)

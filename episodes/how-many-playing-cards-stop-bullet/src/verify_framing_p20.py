@@ -174,9 +174,12 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
     elif f <= b["1B_POCKET_DECK_SHRED"][1]:
         _req((("pocket_deck", C.HERO_POCKET_WORLD), ("eyes", C.HERO_EYES_WORLD)), 0.84, -0.52, 0.65)
     elif f <= b["1C_FIVE_DECKS_SHRED"][1]:
-        _req((("deck1", (0.0, C.FIVE_DECK_YS[0], C.Z_LINE)), ("deck5", (0.0, C.FIVE_DECK_YS[-1], C.Z_LINE))), 0.86, -0.52, 0.68)
+        if 286 <= f <= 345: _req((("pen_bullet", C.bullet_pos_at(f)),), 0.78, -0.52, 0.65)
+        else: _req((("deck1", (0.0, C.FIVE_DECK_YS[0], C.Z_LINE)), ("deck5", (0.0, C.FIVE_DECK_YS[-1], C.Z_LINE))), 0.86, -0.52, 0.68)
     elif f <= b["2_REWIND_TRACK"][1]:
         _req((("rewind_bullet", C.bullet_pos_at(f)),), 0.82, -0.52, 0.62)
+        if f == 396:
+            _req((("f396_rackL", (0.0, C.FIVE_DECK_YS[0] - 0.065, C.Z_TABLE)), ("f396_deck1", (0.0, C.FIVE_DECK_YS[0], C.Z_LINE)), ("f396_deck5", (0.0, C.FIVE_DECK_YS[-1], C.Z_LINE)), ("f396_rackR", (0.0, C.FIVE_DECK_YS[-1] + 0.065, C.Z_TABLE))), 0.86, -0.56, 0.68)
     elif f <= b["3_EIGHT_DECK_CLAMP"][1]:
         _req((("stack_front", (0.0, C.Y_STACK_FRONT, C.Z_LINE)), ("stack_back", (0.0, C.Y_STACK_BACK, C.Z_LINE))), 0.86, -0.52, 0.68)
     elif f <= b["4A_SHOT2_BULLET_CAM"][1]:

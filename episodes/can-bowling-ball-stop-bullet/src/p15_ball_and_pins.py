@@ -11,7 +11,7 @@ for _p in (_EP_SRC, _EP_SRC.parents[2] / "src", Path("/opt/newton_repo/src")):
 import cc0_assets, p15_contract as C, studio_animation as SA  # type: ignore[import-not-found]  # noqa: E402
 _INTACT_VIS: list[tuple[int, int]] = [(1, 405), (555, 915), (1045, 1055)]
 _CRACK_VIS: list[tuple[int, int]] = [(234, 401), (557, 913), (1045, 1055)]
-_CRADLE_VIS: list[tuple[int, int]] = [(175, 558), (913, 1044)]  # Beat 1C + X-rays only (hidden when hero holds ball)
+_CRADLE_VIS: list[tuple[int, int]] = [(1, 76), (175, 648), (703, 1044)]  # Grounded whenever hero is not holding ball!
 _PIN_CONTACT_F = 1306  # 8f before f1314 (exact ball-to-pin contact -> airborne 45-deg strike by f1314)
 _PIN_BK_IDS: tuple[str, ...] = ("fef908a0-f6cf-4386-849c-dcda8a9f21a7", "5e6f2646-fc33-49b6-bb45-ff99e05c11f2")
 _USBC_PIN_PROFILE: tuple[tuple[float, float], ...] = (
@@ -29,10 +29,13 @@ def _bm_to_obj(bm: Any, name: str, col: Any, mats: list[Any], parent: Any = None
     if recalc: bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.normal_update(); bm.to_mesh(mesh); bm.free(); mesh.update()
     o = bpy.data.objects.new(name, mesh); o.location, o.parent = loc, parent; col.objects.link(o); return o
-def _crack_dx(y: float, z: float) -> float:
-    return 0.0026 * math.sin(y * 34.0 + z * 21.0 + 0.6) * math.cos(z * 29.0 - y * 15.0) + 0.0015 * math.sin(y * 78.0 - z * 63.0 + 1.4) + 0.0008 * math.cos(y * 125.0 + z * 110.0) - 0.0020 * math.exp(-((z / 0.011) ** 2.0)) * (0.65 + 0.35 * math.sin(y * 60.0))
+def _crack_dx(y: float, z: float, s: float = 1.0, is_core: bool = False) -> float:
+    r_yz = math.hypot(y, z); w_in = SA.smoothstep(float(C.BALL_RAD), float(C.BALL_CORE_RAD) - 0.008, r_yz)
+    rock = 0.0028 * math.sin(y * 36.0 + z * 23.0 + 0.5) * math.cos(z * 31.0 - y * 19.0) + 0.0020 * math.sin(y * 82.0 - z * 67.0 + 1.3) + 0.0014 * math.cos(y * 135.0 + z * 112.0 - 0.7) + 0.0009 * math.sin(y * 210.0 - z * 185.0 + 2.1)
+    bore = s * 0.0046 * math.exp(-((z / 0.0095) ** 2.0)) * (0.68 + 0.32 * math.sin(y * 92.0 + 0.4))
+    return 0.0007 * math.sin(y * 145.0 - z * 120.0 + s) + (rock + bore) * w_in + (-s * 0.0015 if is_core else 0.0)
 def _core_rad_at(th: float) -> float:
-    return 0.0545 + 0.0062 * math.cos(th - 0.40) + 0.0046 * math.cos(2.0 * th + 1.25) + 0.0022 * math.sin(3.0 * th)
+    return 0.0515 + 0.0068 * math.cos(th - 0.40) + 0.0048 * math.cos(2.0 * th + 1.25) + 0.0024 * math.sin(3.0 * th)
 def _sph_front(x: float, z: float, dr: float = 0.0) -> tuple[float, float, float]:
     r = float(C.BALL_RAD) + dr; return (x, -math.sqrt(max(1e-7, r * r - x * x - z * z)), z)
 def _set_bsdf(bsdf: Any, **kw: Any) -> None:
@@ -55,14 +58,12 @@ def _build_feathered_mat(name: str, rgba: tuple[float, ...], emissive: bool = Fa
     else: sh.inputs["Base Color"].default_value, sh.inputs["Roughness"].default_value = rgba, 0.92; s_out = sh.outputs["BSDF"]
     for a, b in ((mr.outputs["Result"], mx.inputs["Fac"]), (tr.outputs["BSDF"], mx.inputs[1]), (s_out, mx.inputs[2]), (lp.outputs["Is Shadow Ray"], mxs.inputs["Fac"]), (mx.outputs["Shader"], mxs.inputs[1]), (tr.outputs["BSDF"], mxs.inputs[2]), (mxs.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
     return mat
-
 def _build_materials() -> dict[str, Any]:
-    """100% local-space PBR shaders: hyper-glossy cosmic pearl urethane, matte fractured cores, cradle & USBC pins."""
+    """100% local-space PBR shaders: pearl urethane, rough mineral filler & dark sintered weight core matching f0996 X-ray."""
     def _proc(name: str, c0: tuple[float, ...], c1: tuple[float, ...] | None, metal: float, rough: float, scale: float = 24.0, det: float = 7.0, b_s: float = 0.14, b_d: float = 0.0006, coat: float = 0.0, coat_r: float = 0.05, spec: float = 0.45, r_var: tuple[float, float] | None = None, ao_str: float = 0.0, aniso: float = 0.0) -> Any:
         mat = bpy.data.materials.new(name); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
         out, bsdf, tc, ns, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeBump"))
-        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = scale, det, 0.68
-        vec_s = tc.outputs["Object"]
+        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = scale, det, 0.72; vec_s = tc.outputs["Object"]
         if aniso > 0.0: mp = nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value = (1.0, 1.0, 7.5); nt.links.new(vec_s, mp.inputs["Vector"]); vec_s = mp.outputs["Vector"]
         nt.links.new(vec_s, ns.inputs["Vector"]); col_out: Any = None
         if c1 is not None: mx = nt.nodes.new("ShaderNodeMix"); mx.data_type, mx.clamp_factor = "RGBA", True; mx.inputs[6].default_value, mx.inputs[7].default_value = c0, c1; nt.links.new(ns.outputs["Fac"], mx.inputs[0]); col_out = mx.outputs[2]
@@ -87,21 +88,20 @@ def _build_materials() -> dict[str, Any]:
     _set_bsdf(bsdf, **{"Specular IOR Level": 0.68, "Coat Weight": 1.0, "Coat Roughness": 0.035, "Coat IOR": 1.58})
     return {
         "coverstock": cov, "hole": _proc("Mat_P15_FingerHole", (0.011, 0.013, 0.019, 1.0), (0.020, 0.022, 0.030, 1.0), 0.0, 0.72, 65.0, 6.0, 0.18, 0.0004, spec=0.22),
-        "filler": _proc("Mat_P15_FillerLayer", (0.66, 0.60, 0.50, 1.0), (0.52, 0.46, 0.36, 1.0), 0.0, 0.84, 62.0, 10.0, 0.68, 0.0022, coat=0.0, spec=0.22, r_var=(0.78, 0.90), ao_str=0.45),
-        "core": _proc("Mat_P15_WeightCore", (0.50, 0.080, 0.058, 1.0), (0.36, 0.048, 0.036, 1.0), 0.0, 0.79, 52.0, 10.0, 0.78, 0.0025, coat=0.0, spec=0.24, r_var=(0.72, 0.86), ao_str=0.48),
-        "crack_char": _proc("Mat_P15_CrackChar", (0.004, 0.005, 0.008, 1.0), (0.012, 0.014, 0.020, 1.0), 0.0, 0.90, 115.0, 8.0, 0.68, 0.0018, spec=0.10, ao_str=0.40),
-        "crack_rim": _proc("Mat_P15_CrackRim", (0.014, 0.032, 0.084, 1.0), (0.042, 0.052, 0.072, 1.0), 0.0, 0.82, 96.0, 9.0, 0.68, 0.0018, coat=0.0, spec=0.20, r_var=(0.74, 0.88), ao_str=0.42),
+        "filler": _proc("Mat_P15_FillerLayer", (0.0055, 0.0065, 0.0085, 1.0), (0.0095, 0.0110, 0.0138, 1.0), 0.0, 0.92, 48.0, 10.0, 0.68, 0.0075, coat=0.0, spec=0.05, r_var=(0.91, 0.95), ao_str=0.62),
+        "core": _proc("Mat_P15_WeightCore", (0.024, 0.027, 0.032, 1.0), (0.048, 0.052, 0.060, 1.0), 0.0, 0.82, 56.0, 10.0, 0.72, 0.0080, coat=0.0, spec=0.34, r_var=(0.76, 0.88), ao_str=0.68),
+        "crack_char": _proc("Mat_P15_CrackChar", (0.004, 0.005, 0.008, 1.0), (0.014, 0.016, 0.022, 1.0), 0.0, 0.90, 115.0, 8.0, 0.68, 0.0018, spec=0.10, ao_str=0.45),
+        "crack_rim": _proc("Mat_P15_CrackRim", (0.022, 0.058, 0.145, 1.0), (0.085, 0.140, 0.210, 1.0), 0.0, 0.78, 110.0, 9.0, 0.62, 0.0014, coat=0.0, spec=0.24, r_var=(0.70, 0.86), ao_str=0.42),
         "cradle_steel": _proc("Mat_P15_CradleSteel", (0.055, 0.062, 0.072, 1.0), (0.095, 0.104, 0.118, 1.0), 0.88, 0.30, 72.0, 8.0, 0.10, 0.00022, spec=0.55, r_var=(0.26, 0.34), ao_str=0.48, aniso=0.54),
         "cradle_rubber": _proc("Mat_P15_CradleRubber", (0.014, 0.015, 0.018, 1.0), (0.024, 0.026, 0.030, 1.0), 0.0, 0.82, 130.0, 6.0, 0.24, 0.00045, spec=0.22, r_var=(0.76, 0.88), ao_str=0.42),
-        "dust_puff": _build_feathered_mat("Mat_P15_UrethaneDust", (0.36, 0.44, 0.56, 1.0), False, 1.0, 0.13, 22.0, center_soft=True),
+        "dust_puff": _build_feathered_mat("Mat_P15_UrethaneDust", (0.56, 0.65, 0.78, 1.0), False, 1.0, 0.28, 24.0, center_soft=True),
         "maple_dust": _proc("Mat_P15_MapleDust", (0.86, 0.76, 0.54, 1.0), (0.72, 0.60, 0.38, 1.0), 0.0, 0.72, 60.0, 6.0, 0.22, 0.0006, spec=0.30),
         "pin_spark": _build_feathered_mat("Mat_P15_PinSpark", (1.0, 0.74, 0.24, 1.0), True, 9.5, 0.88, 18.0),
         "pin_white": _proc("Mat_P15_PinWhite", (0.93, 0.91, 0.86, 1.0), (0.86, 0.84, 0.78, 1.0), 0.0, 0.17, 18.0, 5.0, 0.03, 0.0002, coat=0.78, coat_r=0.045, spec=0.52, r_var=(0.14, 0.22)),
         "pin_red": _proc("Mat_P15_PinRed", (0.64, 0.022, 0.018, 1.0), (0.48, 0.014, 0.012, 1.0), 0.0, 0.18, 22.0, 5.0, 0.02, 0.0002, coat=0.75, coat_r=0.045, spec=0.52),
     }
-
 def _build_ballistic_cradle(col: Any, root: Any, mats: dict[str, Any]) -> Any:
-    """Grounded dark matte-charcoal machined-steel + rubber-ring ballistic pedestal (Z=0.000..1.142m, Beat 1C + X-ray)."""
+    """Grounded dark matte-charcoal machined-steel + rubber-ring ballistic pedestal (Z=0.000..1.142m, Beat 1C + Shot 2 + X-ray)."""
     tf, segs, bm = int(C.TOTAL_FRAMES), 48, bmesh.new()
     def _lathe(prof: tuple[tuple[float, float], ...], mi: int, caps: bool = True) -> None:
         rgs = [[bm.verts.new((rad * math.cos(2.0 * math.pi * k / segs), rad * math.sin(2.0 * math.pi * k / segs), z)) for k in range(segs)] for z, rad in prof]
@@ -109,9 +109,7 @@ def _build_ballistic_cradle(col: Any, root: Any, mats: dict[str, Any]) -> Any:
             for k in range(segs): f = bm.faces.new((rgs[i][k], rgs[i][(k + 1) % segs], rgs[i + 1][(k + 1) % segs], rgs[i + 1][k])); f.material_index, f.smooth = mi, True
         if caps:
             vb, vt = bm.verts.new((0.0, 0.0, prof[0][0])), bm.verts.new((0.0, 0.0, prof[-1][0]))
-            for k in range(segs):
-                kn = (k + 1) % segs; bm.faces.new((vb, rgs[0][kn], rgs[0][k])).material_index = mi; bm.faces.new((vt, rgs[-1][k], rgs[-1][kn])).material_index = mi
-
+            for k in range(segs): kn = (k + 1) % segs; bm.faces.new((vb, rgs[0][kn], rgs[0][k])).material_index = mi; bm.faces.new((vt, rgs[-1][k], rgs[-1][kn])).material_index = mi
     _lathe(((0.000, 0.218), (0.004, 0.222), (0.020, 0.222), (0.025, 0.214), (0.025, 0.095), (0.088, 0.046), (0.618, 0.042), (0.622, 0.052), (0.674, 0.052), (0.678, 0.032), (1.044, 0.032), (1.044, 0.148), (1.048, 0.154), (1.068, 0.154), (1.073, 0.146)), 0)
     cs_pts, leg_edges = ((-0.60, -1.00), (0.60, -1.00), (1.00, -0.56), (1.00, 0.56), (0.60, 1.00), (-0.60, 1.00), (-1.00, 0.56), (-1.00, -0.56)), set()
     for k in range(3):
@@ -119,11 +117,9 @@ def _build_ballistic_cradle(col: Any, root: Any, mats: dict[str, Any]) -> Any:
         sec = [[bm.verts.new((cx - hw * sa * sx + (0.0105 * sy + (0.0018 if sy > 0.7 else 0.0)) * ca, cy + hw * ca * sx + (0.0105 * sy + (0.0018 if sy > 0.7 else 0.0)) * sa, cz)) for sx, sy in cs_pts]
                for (cx, cy, cz), hw in (((0.102 * ca, 0.102 * sa, 1.071), 0.0145), ((0.091 * ca, 0.091 * sa, 1.094), 0.0135), ((0.073 * ca, 0.073 * sa, 1.115), 0.0122), ((0.052 * ca, 0.052 * sa, 1.128), 0.0108))]
         for i in range(len(sec) - 1):
-            for j in range(len(cs_pts)):
-                f = bm.faces.new((sec[i][j], sec[i][(j + 1) % len(cs_pts)], sec[i + 1][(j + 1) % len(cs_pts)], sec[i + 1][j])); f.material_index, f.smooth = 0, True; leg_edges.update(f.edges)
+            for j in range(len(cs_pts)): f = bm.faces.new((sec[i][j], sec[i][(j + 1) % len(cs_pts)], sec[i + 1][(j + 1) % len(cs_pts)], sec[i + 1][j])); f.material_index, f.smooth = 0, True; leg_edges.update(f.edges)
         for cap_r in (list(reversed(sec[0])), sec[-1]): f = bm.faces.new(cap_r); f.material_index, f.smooth = 0, True; leg_edges.update(f.edges)
-    bev = bmesh.ops.bevel(bm, geom=list(leg_edges), offset=0.0020, segments=2, profile=0.55, affect="EDGES", clamp_overlap=True)
-    for f in bev.get("faces", ()): f.material_index, f.smooth = 0, True
+    for f in bmesh.ops.bevel(bm, geom=list(leg_edges), offset=0.0020, segments=2, profile=0.55, affect="EDGES", clamp_overlap=True).get("faces", ()): f.material_index, f.smooth = 0, True
     _lathe(((1.114, 0.042), (1.114, 0.060), (1.132, 0.060), (1.132, 0.044)), 0, caps=False)
     rmaj, rmin, zc, nt = 0.0475, 0.0092, 1.1325, 18
     t_rgs = [[bm.verts.new(((rmaj + rmin * math.cos(2.0 * math.pi * j / nt)) * math.cos(2.0 * math.pi * i / segs), (rmaj + rmin * math.cos(2.0 * math.pi * j / nt)) * math.sin(2.0 * math.pi * i / segs), zc + rmin * math.sin(2.0 * math.pi * j / nt))) for j in range(nt)] for i in range(segs)]
@@ -133,7 +129,7 @@ def _build_ballistic_cradle(col: Any, root: Any, mats: dict[str, Any]) -> Any:
     SA.keyframe_visibility(cradle, _CRADLE_VIS, total_frames=tf); return cradle
 
 def _build_intact_ball(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
-    """Polar-Y 64-seg USBC ball with dense -Y impact rings, +Y finger holes & real 3D recessed Crater9mm shape key."""
+    """Polar-Y 64-seg USBC ball with dense -Y impact rings, upper-front 3/4 beveled finger holes & 3D recessed Crater9mm."""
     r, nu, bm = float(C.BALL_RAD), 64, bmesh.new()
     phis = [0.025, 0.052, 0.082, 0.115, 0.152, 0.195, 0.245, 0.305, 0.375] + [0.45 + (math.pi - 0.50) * (i / 38.0) for i in range(39)]
     vp0, vp1 = bm.verts.new((0.0, -r, 0.0)), bm.verts.new((0.0, r, 0.0))
@@ -144,10 +140,10 @@ def _build_intact_ball(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
         for k in range(nu): bm.faces.new((rgs[i][k], rgs[i][(k + 1) % nu], rgs[i + 1][(k + 1) % nu], rgs[i + 1][k])).smooth = True
     ball = _bm_to_obj(bm, "P15_Ball_Intact", col, [mats["coverstock"], mats["hole"]], parent=parent, loc=C.BALL_CENTER_WORLD)
     bm_c = bmesh.new()
-    for axis, r_in, r_lip in ((Vector((-0.145, 0.790, 0.595)).normalized(), 0.0106, 0.0128), (Vector((0.145, 0.790, 0.595)).normalized(), 0.0106, 0.0128), (Vector((0.000, 0.955, -0.296)).normalized(), 0.0122, 0.0146)):
-        m_rot, segs = Vector((0.0, 0.0, 1.0)).rotation_difference(axis).to_matrix().to_4x4(), 28
+    for axis, r_in, r_lip in ((Vector((0.54, -0.30, 0.785)).normalized(), 0.0108, 0.0128), (Vector((0.68, -0.14, 0.720)).normalized(), 0.0108, 0.0128), (Vector((0.76, -0.44, 0.480)).normalized(), 0.0124, 0.0146)):
+        m_rot, segs = Vector((0.0, 0.0, 1.0)).rotation_difference(axis).to_matrix().to_4x4(), 32
         rings = [[bm_c.verts.new(m_rot @ Vector((rad * math.cos(2.0 * math.pi * k / segs), rad * math.sin(2.0 * math.pi * k / segs), zd))) for k in range(segs)]
-                 for zd, rad in ((r - 0.040, 0.001), (r - 0.040, r_in), (r - 0.0024, r_in), (r + 0.0012, r_lip), (r + 0.010, r_lip))]
+                 for zd, rad in ((r - 0.042, 0.001), (r - 0.042, r_in), (r - 0.0024, r_in), (r + 0.0012, r_lip), (r + 0.010, r_lip))]
         for i in range(len(rings) - 1):
             for k in range(segs): bm_c.faces.new((rings[i][k], rings[i][(k + 1) % segs], rings[i + 1][(k + 1) % segs], rings[i + 1][k])).smooth = True
         bm_c.faces.new(list(reversed(rings[0]))).smooth = False; bm_c.faces.new(rings[-1]).smooth = False
@@ -160,9 +156,9 @@ def _build_intact_ball(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
     for i, v in enumerate(ball.data.vertices):
         co = v.co.copy()
         if co.y < -0.06:
-            rho, ang = math.hypot(co.x, co.z), math.atan2(co.z, co.x); jrim = 1.0 + 0.14 * math.sin(7.0 * ang + 0.4) + 0.09 * math.cos(11.0 * ang - 0.7)
-            if rho < 0.0122 * jrim: co.y += 0.0290 * max(0.0, 1.0 - (rho / (0.0122 * jrim)) ** 2.2)
-            elif rho < 0.044: co.y += 0.0020 * (max(0.0, math.cos(6.0 * ang + 0.35 * math.sin(3.0 * ang + rho * 45.0))) ** 12.0) * (1.0 - (rho - 0.011) / 0.034)
+            rho, ang = math.hypot(co.x, co.z), math.atan2(co.z, co.x); jrim = 1.0 + 0.08 * math.sin(7.0 * ang + 0.4) + 0.05 * math.cos(11.0 * ang - 0.7)
+            if rho < 0.0124 * jrim: co.y += 0.0270 * max(0.0, 1.0 - (rho / (0.0124 * jrim)) ** 2.1)
+            elif rho < 0.028: co.y += 0.0010 * (max(0.0, math.cos(5.0 * ang + 0.3 * math.sin(3.0 * ang + rho * 45.0))) ** 10.0) * (1.0 - (rho - 0.012) / 0.016)
         sk_c.data[i].co = co
     tf, f_hit = int(C.TOTAL_FRAMES), int(C.EV["ball_hit_9mm"])
     for fr in sorted({1, f_hit - 1, *range(f_hit, f_hit + 30, 2), f_hit + 30, tf}):
@@ -171,7 +167,6 @@ def _build_intact_ball(col: Any, parent: Any, mats: dict[str, Any]) -> Any:
         ball.location = (C.BALL_CENTER_WORLD[0], C.BALL_CENTER_WORLD[1] + 0.0032 * imp, C.BALL_CENTER_WORLD[2]); ball.keyframe_insert("location", frame=fr)
     SA.set_fcurve_interp((ball, ball.data.shape_keys), "BEZIER", handle_type="AUTO_CLAMPED")
     SA.keyframe_visibility(ball, _INTACT_VIS, total_frames=tf); return ball
-
 def _build_shard_mesh(name: str, mat: Any, seed: int, sx: float, sy: float, sz: float, mat2: Any = None) -> Any:
     """Irregular jagged angular fractured urethane/resin polyhedron (flat-shaded, ZERO smooth spheres)."""
     bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=1.0)
@@ -184,90 +179,93 @@ def _build_shard_mesh(name: str, mat: Any, seed: int, sx: float, sy: float, sz: 
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(me); bm.free(); me.update(); return me
 
 def _build_shell_crack_and_chips(col: Any, ball_intact: Any, root: Any, mats: dict[str, Any]) -> tuple[Any, Any, list[Any], list[Any]]:
-    """Dark recessed 3D fractured cobalt-urethane & charcoal crater + 18 large slow-mo cobalt shards + gossamer mist."""
-    tf, f_hit, n_c, bm = int(C.TOTAL_FRAMES), int(C.EV["ball_hit_9mm"]), 28, bmesh.new()
-    v_ctr = bm.verts.new(_sph_front(0.0, 0.0, -0.0255))
+    """Clean recessed 48-seg fractured-urethane crater (zero black spikes) + fine micro-chips + feathered urethane dust puff."""
+    tf, f_hit, n_c, bm = int(C.TOTAL_FRAMES), int(C.EV["ball_hit_9mm"]), 48, bmesh.new()
+    v_ctr = bm.verts.new(_sph_front(0.0, 0.0, -0.0220))
     rings_c = [[bm.verts.new(_sph_front(rb * (1.0 + jt * (_h01(k + int(rb * 1100), 11) - 0.5)) * math.cos(2.0 * math.pi * k / n_c), rb * (1.0 + jt * (_h01(k + int(rb * 1100), 17) - 0.5)) * math.sin(2.0 * math.pi * k / n_c), dr + dj * (_h01(k + int(rb * 700), 19) - 0.5))) for k in range(n_c)]
-               for rb, dr, jt, dj in ((0.0046, -0.0235, 0.16, 0.0014), (0.0076, -0.0115, 0.24, 0.0020), (0.0102, -0.0026, 0.28, 0.0016), (0.0145, 0.0014, 0.30, 0.0012), (0.0192, -0.0004, 0.24, 0.0004))]
+               for rb, dr, jt, dj in ((0.0044, -0.0205, 0.08, 0.0008), (0.0074, -0.0110, 0.11, 0.0009), (0.0098, -0.0038, 0.12, 0.0007), (0.0126, -0.0006, 0.10, 0.0004), (0.0148, -0.0007, 0.06, 0.0002))]
     for k in range(n_c):
         kn = (k + 1) % n_c; bm.faces.new((v_ctr, rings_c[0][kn], rings_c[0][k])).material_index = 0
-        for ri, mi in ((0, 0), (1, 0), (2, 1), (3, 1)): f = bm.faces.new((rings_c[ri][k], rings_c[ri][kn], rings_c[ri + 1][kn], rings_c[ri + 1][k])); f.material_index, f.smooth = mi, False
-    for fi in range(5):
-        ang, r_max = 2.0 * math.pi * (fi + 0.34 * (_h01(fi, 23) - 0.5)) / 5.0 + 0.3, 0.021 + 0.008 * _h01(fi, 29)
-        pts = [((0.010 + (r_max - 0.010) * (s / 4.0)) * math.cos(ang + 0.22 * (_h01(fi * 13 + s, 31) - 0.5) * (s / 4.0)), (0.010 + (r_max - 0.010) * (s / 4.0)) * math.sin(ang + 0.22 * (_h01(fi * 13 + s, 31) - 0.5) * (s / 4.0))) for s in range(5)]
+        for ri, mi, sm in ((0, 0, True), (1, 0, True), (2, 1, True), (3, 1, True)): f = bm.faces.new((rings_c[ri][k], rings_c[ri][kn], rings_c[ri + 1][kn], rings_c[ri + 1][k])); f.material_index, f.smooth = mi, sm
+    for fi in range(6):
+        ang, r_max = 2.0 * math.pi * (fi + 0.30 * (_h01(fi, 23) - 0.5)) / 6.0 + 0.25, 0.0155 + 0.0055 * _h01(fi, 29)
+        pts = [((0.0108 + (r_max - 0.0108) * (s / 4.0)) * math.cos(ang + 0.16 * (_h01(fi * 13 + s, 31) - 0.5) * (s / 4.0)), (0.0108 + (r_max - 0.0108) * (s / 4.0)) * math.sin(ang + 0.16 * (_h01(fi * 13 + s, 31) - 0.5) * (s / 4.0))) for s in range(5)]
         for s in range(4):
             (x0, z0), (x1, z1) = pts[s], pts[s + 1]; dx, dz = x1 - x0, z1 - z0; ln = max(1e-6, math.hypot(dx, dz)); nx, nz = -dz / ln, dx / ln
-            w0, w1, d0, d1 = 0.0013 * (1.0 - 0.72 * (s / 4.0)), 0.0013 * (1.0 - 0.72 * ((s + 1) / 4.0)), -0.0018 * (1.0 - 0.65 * (s / 4.0)), -0.0018 * (1.0 - 0.65 * ((s + 1) / 4.0))
-            vl0, vc0, vr0 = bm.verts.new(_sph_front(x0 + nx * w0, z0 + nz * w0, 0.0001)), bm.verts.new(_sph_front(x0, z0, d0)), bm.verts.new(_sph_front(x0 - nx * w0, z0 - nz * w0, 0.0001))
-            vl1, vc1, vr1 = bm.verts.new(_sph_front(x1 + nx * w1, z1 + nz * w1, 0.0001)), bm.verts.new(_sph_front(x1, z1, d1)), bm.verts.new(_sph_front(x1 - nx * w1, z1 - nz * w1, 0.0001))
-            for q in ((vl0, vl1, vc1, vc0), (vc0, vc1, vr1, vr0)): f = bm.faces.new(q); f.material_index, f.smooth = 0, False
+            w0, w1, d0, d1 = 0.00042 * (1.0 - 0.78 * (s / 4.0)), 0.00042 * (1.0 - 0.78 * ((s + 1) / 4.0)), -0.0006 * (1.0 - 0.70 * (s / 4.0)), -0.0006 * (1.0 - 0.70 * ((s + 1) / 4.0))
+            vl0, vc0, vr0 = bm.verts.new(_sph_front(x0 + nx * w0, z0 + nz * w0, -0.0001)), bm.verts.new(_sph_front(x0, z0, d0)), bm.verts.new(_sph_front(x0 - nx * w0, z0 - nz * w0, -0.0001))
+            vl1, vc1, vr1 = bm.verts.new(_sph_front(x1 + nx * w1, z1 + nz * w1, -0.0001)), bm.verts.new(_sph_front(x1, z1, d1)), bm.verts.new(_sph_front(x1 - nx * w1, z1 - nz * w1, -0.0001))
+            for q in ((vl0, vl1, vc1, vc0), (vc0, vc1, vr1, vr0)): f = bm.faces.new(q); f.material_index, f.smooth = 1, True
     crack = _bm_to_obj(bm, "P15_Ball_ShellCrack", col, [mats["crack_char"], mats["crack_rim"]], parent=ball_intact)
     crack.shape_key_add(name="Basis", from_mix=False); sk = crack.shape_key_add(name="CrackOpen", from_mix=False); basis = crack.data.shape_keys.key_blocks["Basis"]
     for i, v in enumerate(crack.data.vertices): sk.data[i].co = v.co.copy(); basis.data[i].co = Vector(_sph_front(v.co.x * 0.05, v.co.z * 0.05, -0.0030))
     for fr in sorted({1, f_hit - 1, *range(f_hit, f_hit + 30, 2), f_hit + 30, tf}): sk.value = float(C.shell_crack_weight_at(fr)); sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(crack.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(crack, _CRACK_VIS, total_frames=tf)
-    chip_meshes = [_build_shard_mesh(f"P15_Chip9mmMesh_{k}", mats["coverstock"], k + 11, 0.0105, 0.0048, 0.0092, mats["crack_rim"]) for k in range(5)]
+    chip_meshes = [_build_shard_mesh(f"P15_Chip9mmMesh_{k}", mats["coverstock"], k + 11, 0.0032, 0.0016, 0.0028, mats["crack_rim"]) for k in range(5)]
     chips, kfs_c = [], sorted({f_hit, *range(f_hit, 296, 3), 295})
     for i in range(18):
-        ang, spd = 2.0 * math.pi * (i + 0.35 * (_h01(i, 53) - 0.5)) / 18.0, 0.09 + 0.18 * _h01(i, 59)
-        vx, vy, vz = spd * math.cos(ang) * 0.92, -(0.09 + 0.25 * _h01(i, 61)), spd * math.sin(ang) * 0.92 + 0.11
-        org, wv = (0.010 * math.cos(ang), float(C.Y_BALL_FRONT) - 0.008, float(C.Z_LINE) + 0.010 * math.sin(ang)), (16.0 * (_h01(i, 67) - 0.5), 20.0 * (_h01(i, 71) - 0.5), 14.0 * (_h01(i, 73) - 0.5))
+        ang, spd = 2.0 * math.pi * (i + 0.65 * (_h01(i, 53) - 0.5)) / 18.0, 0.24 + 0.38 * _h01(i, 59)
+        vx, vy, vz = spd * math.cos(ang) * 0.88, -(0.24 + 0.42 * _h01(i, 61)), spd * math.sin(ang) * 0.88 + 0.14
+        r0 = 0.004 + 0.011 * _h01(i, 83)
+        org, wv = (r0 * math.cos(ang), float(C.Y_BALL_FRONT) - 0.006 - 0.014 * _h01(i, 89), float(C.Z_LINE) + r0 * math.sin(ang)), (22.0 * (_h01(i, 67) - 0.5), 26.0 * (_h01(i, 71) - 0.5), 18.0 * (_h01(i, 73) - 0.5))
         def _ctr(fr: float, org=org, vx=vx, vy=vy, vz=vz, wv=wv) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
-            t = max(0.0, (fr - float(f_hit)) / 60.0); return ((org[0] + vx * t, org[1] + vy * t, max(0.01, org[2] + vz * t - 0.36 * t * t)), (wv[0] * t, wv[1] * t, wv[2] * t))
-        ch = bpy.data.objects.new(f"P15_Chip9mm_{i:02d}", chip_meshes[i % 5]); sc = 0.78 + 0.54 * _h01(i, 79); ch.scale, ch.parent = (sc, sc, sc), root; col.objects.link(ch)
+            t = max(0.0, (fr - float(f_hit) + 1.4) / 60.0); return ((org[0] + vx * t, org[1] + vy * t, max(0.01, org[2] + vz * t - 0.48 * t * t)), (wv[0] * t, wv[1] * t, wv[2] * t))
+        ch = bpy.data.objects.new(f"P15_Chip9mm_{i:02d}", chip_meshes[i % 5]); sc = 0.65 + 0.65 * _h01(i, 79); ch.scale, ch.parent = (sc, sc, sc), root; col.objects.link(ch)
         SA.animate_world_handoff(ch, _ctr, kfs_c, interp="BEZIER", vis_windows=[(f_hit, 295)], total_frames=tf); chips.append(ch)
-    dust_bm = bmesh.new(); bmesh.ops.create_icosphere(dust_bm, subdivisions=2, radius=0.019)
+    dust_bm = bmesh.new(); bmesh.ops.create_icosphere(dust_bm, subdivisions=2, radius=0.022)
     for f in dust_bm.faces: f.smooth = True
     dust_me = bpy.data.meshes.new("P15_UrethaneDustMesh"); dust_me.materials.append(mats["dust_puff"]); dust_bm.to_mesh(dust_me); dust_bm.free(); dusts = []
-    for di in range(4):
-        d = bpy.data.objects.new(f"P15_Dust9mm_{di}", dust_me); d.parent, d.visible_shadow = root, False; col.objects.link(d); ang = 2.0 * math.pi * di / 4.0 + 0.4
-        for fr in (f_hit, f_hit + 8, f_hit + 24, 290):
-            u = SA.clamp((fr - f_hit) / 56.0, 0.0, 1.0); sc = 0.25 + 0.95 * (u ** 0.72) * (1.0 - 0.35 * SA.smoothstep(0.65, 1.0, u))
-            d.location, d.scale = (0.011 * u * math.cos(ang), float(C.Y_BALL_FRONT) - 0.008 - 0.036 * u, float(C.Z_LINE) + 0.011 * u * math.sin(ang) + 0.014 * u), (sc, sc * 0.72, sc)
+    for di in range(5):
+        d = bpy.data.objects.new(f"P15_Dust9mm_{di}", dust_me); d.parent, d.visible_shadow = root, False; col.objects.link(d); ang = 2.0 * math.pi * di / 5.0 + 0.35
+        for fr in (f_hit, f_hit + 6, f_hit + 22, 290):
+            u = SA.clamp((fr - f_hit) / 56.0, 0.0, 1.0); sc = 0.45 + 1.15 * (u ** 0.68) * (1.0 - 0.35 * SA.smoothstep(0.65, 1.0, u))
+            d.location, d.scale = (0.014 * u * math.cos(ang), float(C.Y_BALL_FRONT) - 0.010 - 0.045 * u, float(C.Z_LINE) + 0.014 * u * math.sin(ang) + 0.016 * u), (sc, sc * 0.72, sc)
             d.keyframe_insert("location", frame=fr); d.keyframe_insert("scale", frame=fr)
         SA.set_fcurve_interp(d, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(d, [(f_hit, 290)], total_frames=tf); dusts.append(d)
     return crack, sk, chips, dusts
-
 def _build_half_mesh(side: int, name: str, col: Any, mats: dict[str, Any], parent: Any) -> Any:
-    """Watertight cleaved hemisphere with verified outward cut normals exposing Cover(0), Cream Filler(1) & Brick-Red Core(2)."""
-    s, r_out, r_fil, nu, nv, bm = (-1.0 if side < 0 else 1.0), float(C.BALL_RAD), float(C.BALL_CORE_RAD), 24, 48, bmesh.new()
-    v_pole, lat = bm.verts.new((s * r_out, 0.0, 0.0)), []
-    for iu in range(1, nu + 1):
-        phi = 0.5 * math.pi * (iu / float(nu)); sp, cp = math.sin(phi), math.cos(phi)
-        lat.append([bm.verts.new((_crack_dx(r_out * sp * math.cos(2.0 * math.pi * iv / nv), r_out * sp * math.sin(2.0 * math.pi * iv / nv)) + s * 0.0004 if iu == nu else s * r_out * cp + _crack_dx(r_out * sp * math.cos(2.0 * math.pi * iv / nv), r_out * sp * math.sin(2.0 * math.pi * iv / nv)) * ((iu / float(nu)) ** 3.0), r_out * sp * math.cos(2.0 * math.pi * iv / nv), r_out * sp * math.sin(2.0 * math.pi * iv / nv))) for iv in range(nv)])
-    for iv in range(nv):
-        ivn = (iv + 1) % nv; f = bm.faces.new((v_pole, lat[0][iv], lat[0][ivn]) if s > 0 else (v_pole, lat[0][ivn], lat[0][iv])); f.material_index, f.smooth = 0, True
-    for iu in range(nu - 1):
-        for iv in range(nv):
-            ivn = (iv + 1) % nv; q = (lat[iu][iv], lat[iu + 1][iv], lat[iu + 1][ivn], lat[iu][ivn]); f = bm.faces.new(q if s > 0 else list(reversed(q))); f.material_index, f.smooth = 0, True
+    """Watertight 72-seg smooth hemisphere + beveled rim + pole-free 18x18 squircle fractured core."""
+    s, r_out, r_fil, n_g, nu, bm = (-1.0 if side < 0 else 1.0), float(C.BALL_RAD), float(C.BALL_CORE_RAD), 18, 36, bmesh.new()
+    nv = 4 * n_g; perim_ij = [(n_g, k) for k in range(n_g)] + [(n_g - k, n_g) for k in range(n_g)] + [(0, n_g - k) for k in range(n_g)] + [(k, 0) for k in range(n_g)]
+    def _sq(ix: int, iz: int) -> tuple[float, float, float]:
+        u, v = 2.0 * ix / n_g - 1.0, 2.0 * iz / n_g - 1.0
+        du, dv = u * math.sqrt(max(0.0, 1.0 - 0.5 * v * v)), v * math.sqrt(max(0.0, 1.0 - 0.5 * u * u))
+        return du, dv, math.atan2(dv, du)
+    grid = [[bm.verts.new((_crack_dx(du * rc, dv * rc, s, True), du * rc, dv * rc)) for iz in range(n_g + 1) for du, dv, th in (_sq(ix, iz),) for rc in (_core_rad_at(th),)] for ix in range(n_g + 1)]
+    p_dir, v_pole = [_sq(ix, iz) for ix, iz in perim_ij], bm.verts.new((s * r_out, 0.0, 0.0))
+    lat = [[bm.verts.new((s * r_out * math.cos(phi), r_out * math.sin(phi) * du, r_out * math.sin(phi) * dv)) for du, dv, _ in p_dir] for iu in range(1, nu + 1) for phi in ((0.5 * math.pi - 0.022) * (iu / float(nu)),)]
+    for iv in range(nv): f = bm.faces.new((v_pole, lat[0][iv], lat[0][(iv + 1) % nv]) if s > 0 else (v_pole, lat[0][(iv + 1) % nv], lat[0][iv])); f.material_index, f.smooth = 0, True
+    def _br(ra: list[Any], rb: list[Any], mi: int, sm: bool) -> None:
+        for iv in range(nv): q = (ra[iv], rb[iv], rb[(iv + 1) % nv], ra[(iv + 1) % nv]); f = bm.faces.new(q if s > 0 else list(reversed(q))); f.material_index, f.smooth = mi, sm
+    for iu in range(nu - 1): _br(lat[iu], lat[iu + 1], 0, True)
+    _rk = lambda r_f, ox, ic=False: [bm.verts.new((_crack_dx(rr * du, rr * dv, s, ic) + s * ox, rr * du, rr * dv)) for du, dv, th in p_dir for rr in (r_f(th),)]
     prev = lat[-1]
-    for r_fn, amp, mi in ((lambda _t: r_fil, 0.0005, 0), (lambda t: 0.5 * (r_fil + _core_rad_at(t)), 0.0012, 1), (_core_rad_at, 0.0018, 1), (lambda t: 0.52 * _core_rad_at(t), 0.0020, 2)):
-        cur = [bm.verts.new((_crack_dx(r_fn(2.0 * math.pi * iv / nv) * math.cos(2.0 * math.pi * iv / nv), r_fn(2.0 * math.pi * iv / nv) * math.sin(2.0 * math.pi * iv / nv)) + s * (0.0004 + amp * (_h01(iv + mi * 53, 97) - 0.35)), r_fn(2.0 * math.pi * iv / nv) * math.cos(2.0 * math.pi * iv / nv), r_fn(2.0 * math.pi * iv / nv) * math.sin(2.0 * math.pi * iv / nv))) for iv in range(nv)]
-        for iv in range(nv):
-            ivn = (iv + 1) % nv; q = (prev[iv], cur[iv], cur[ivn], prev[ivn]); f = bm.faces.new(q if s > 0 else list(reversed(q))); f.material_index, f.smooth = mi, False
-        prev = cur
-    v_c = bm.verts.new((_crack_dx(0.0, 0.0) + s * 0.0006, 0.0, 0.0))
-    for iv in range(nv):
-        ivn = (iv + 1) % nv; f = bm.faces.new((prev[iv], v_c, prev[ivn]) if s > 0 else (prev[ivn], v_c, prev[iv])); f.material_index, f.smooth = 2, False
+    for cur, mi, sm in (([bm.verts.new((s * 0.0022 + 0.0005 * math.sin(th * 19.0 + s), (r_out - 0.0008) * du, (r_out - 0.0008) * dv)) for du, dv, th in p_dir], 0, True), (_rk(lambda _t: r_out - 0.0028, 0.0004), 0, True), (_rk(lambda _t: r_fil + 0.0012, 0.0002), 0, True), (_rk(lambda _t: r_fil, 0.0), 0, True), *((_rk(lambda t, u=uf: SA.lerp(r_fil, _core_rad_at(t), u), 0.0), 1, True) for uf in (0.24, 0.50, 0.76, 0.985)), ([grid[ix][iz] for ix, iz in perim_ij], 1, False)):
+        _br(prev, cur, mi, sm); prev = cur
+    for ix in range(n_g):
+        for iz in range(n_g): q = (grid[ix][iz], grid[ix + 1][iz], grid[ix + 1][iz + 1], grid[ix][iz + 1]); f = bm.faces.new(q if s < 0 else list(reversed(q))); f.material_index, f.smooth = 2, True
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.normal_update()
     for f in bm.faces:
         if f.material_index in (1, 2) and (f.normal.x * (-s)) < 0.0: f.normal_flip()
     return _bm_to_obj(bm, name, col, [mats["coverstock"], mats["filler"], mats["core"]], parent=parent, loc=C.BALL_CENTER_WORLD, recalc=False)
 
 def _build_cleave_halves_and_chunks(col: Any, root: Any, mats: dict[str, Any]) -> tuple[Any, Any, list[Any]]:
-    """Cleaved Left/Right halves angled upward & cam-ward to showcase cream filler + brick-red core (`f1056..1440`)."""
+    """Cleaved Left/Right halves bursting cleanly apart at f1056 with genuine 3-axis asymmetric rolling tumble down the lane."""
     tf, f_exp, f_land, f_pin = int(C.TOTAL_FRAMES), int(C.EV["ball_explode"]), int(C.EV["halves_land"]), int(C.EV["pins_hit"])
     kfs_h, halves = sorted({f_exp, *range(f_exp, f_land + 1, 2), f_land, *range(f_land, f_pin + 60, 3), f_pin, tf}), []
     for side, name in ((-1, "P15_Ball_Half_L"), (1, "P15_Ball_Half_R")):
         h, sf = _build_half_mesh(side, name, col, mats, root), float(side)
         def _htr(fr: float, sd: int = side, sf: float = sf) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
             pos = C.ball_half_pos_at(sd, fr)
-            if fr <= float(f_exp): return (pos, (0.0, 0.0, 0.0))
+            if fr < float(f_exp): return (pos, (0.0, 0.0, 0.0))
             if fr <= float(f_land):
                 u = SA.clamp((fr - float(f_exp)) / float(f_land - f_exp), 0.0, 1.0)
-                return (pos, (-2.2 * math.pi * (u ** 1.15), sf * (0.68 * math.sin(math.pi * min(1.0, u * 1.10)) + 0.44 * u), sf * (0.36 * SA.smoothstep(0.15, 1.0, u))))
-            dy = max(0.0, pos[1] - 3.05)
-            return (pos, (-2.2 * math.pi - (dy / float(C.BALL_RAD)), sf * (0.46 + 0.10 * math.sin(dy * 2.8) * math.exp(-0.18 * dy)), sf * (0.36 - 0.06 * SA.smoothstep(float(f_land), float(f_pin), fr))))
+                return (pos, (-0.28 * sf - 2.4 * math.pi * (u ** 1.15), sf * (0.28 + 0.65 * math.sin(math.pi * min(1.0, u * 1.10)) + 0.42 * u), sf * (0.26 + 0.34 * SA.smoothstep(0.08, 1.0, u))))
+            dy, ph = max(0.0, pos[1] - 3.05), (0.0 if sd < 0 else 1.45)
+            rx = -2.4 * math.pi - (dy / float(C.BALL_RAD)) * (1.05 if sd < 0 else 0.92)
+            ry = sf * (0.52 + 0.68 * math.sin(dy * 1.55 + ph))
+            rz = sf * (0.38 + 0.85 * math.cos(dy * 1.18 + ph + 0.4))
+            return ((pos[0], pos[1], max(float(C.BALL_RAD) * 0.92, pos[2])), (rx, ry, rz))
         SA.animate_world_handoff(h, _htr, kfs_h, interp="BEZIER", vis_windows=[(f_exp, tf)], total_frames=tf); halves.append(h)
 
     c_mats = (mats["coverstock"], mats["filler"], mats["core"])

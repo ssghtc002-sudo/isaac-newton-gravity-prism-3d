@@ -1,10 +1,8 @@
-"""gen_sfx.py — S3-14 V1 100% Real CC0 Studio Foley (`studio_sfx_engine`, 0 synth violations, <= 340 lines)."""
+"""gen_sfx.py — S3-14 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Unified Loft FDN Bus (<= 340L)."""
 from __future__ import annotations
 
-import sys
-import wave
+import sys, wave
 from pathlib import Path
-
 import numpy as np
 
 AUDIO_DIR = Path(__file__).resolve().parent
@@ -14,179 +12,222 @@ for _p in (str(AUDIO_DIR), str(EP_ROOT / "src"), str(EP_ROOT.parents[1] / "src")
         sys.path.insert(0, _p)
 
 import gen_voice as V  # noqa: E402
+import p14_contract as C  # noqa: E402
 from studio_audio_dsp import mix_into_buffer  # noqa: E402
 from studio_sfx_engine import (  # noqa: E402
     SR,
     load_foley,
     place_bed,
     place_foley,
-    place_layered,
+    place_hollywood_gunshot_4layer,
     set_episode_samples_dir,
+    vary_foley,
 )
-from studio_v4_audio_punch import (  # noqa: E402
-    EXTRA_SAMPLES_DIR,
-    apply_room_acoustic_reverb,
-    enforce_climax_silence_drop,
-    layer_climax_ending_foley,
+from studio_spatial_audio import (  # noqa: E402
+    build_room_ambience_bed,
+    convolve_room_bus,
+    doppler_lpf_sweep,
+    place_spatial_cue,
+    rubberband_slowmo_wav,
+    world_to_spatial_params,
+    zero_silence_window,
 )
 
-SFX_WAV = AUDIO_DIR / "output" / "sfx_stem.wav"
+OUT_DIR = AUDIO_DIR / "output"
+SFX_WAV = OUT_DIR / "sfx_stem.wav"
+FOLEY_WAV = OUT_DIR / "foley_stem.wav"
+AMB_WAV = OUT_DIR / "amb_stem.wav"
+ROOM = "studio_loft"  # Loft Ballistic Study FDN: RT60 0.52s, 10ms pre-delay, room_tone_studio_loop
 
 
-def _t(ev_key: str, default_f: int) -> float:
-    return float(V.EV.get(ev_key, default_f)) / float(V.FPS)
+def _t(ev_key: str) -> float:
+    return float(C.EV[ev_key]) / float(C.FPS)
 
 
-def _place_reversed_foley(
-    buf: np.ndarray,
-    name: str,
-    t_s: float,
-    gain: float = 0.70,
-    rate: float = 1.0,
-    bp: tuple[float, float] | None = None,
-    hp: float | None = None,
-    lp: float | None = None,
-    dur: float | None = None,
-    fade_in: float = 0.008,
-    fade_out: float = 0.015,
-) -> None:
-    """Place a time-reversed real recorded Foley clip for coaxial time-rewind (zero synthesis)."""
-    sig = load_foley(name, rate=rate, hp=hp, lp=lp, bp=bp, dur=dur, fade_in=fade_out, fade_out=fade_in)
-    rev = sig[::-1].copy()
-    mix_into_buffer(buf, rev, int(round(t_s * SR)), gain=gain)
+def _sp(world_pos: tuple[float, float, float], f: float) -> tuple[float, float]:
+    return world_to_spatial_params(world_pos, C.camera_pose_tuple, f)
 
 
-def _enforce_pre_catch_breath(buf: np.ndarray) -> None:
-    """Drop SFX cleanly to 0.00000 across the pre-catch breath right before f1098 Book #8 dead stop."""
-    n_tot = len(buf)
-    s0 = max(0, min(n_tot, int(round(_t("bgm_silence_start", 1086) * SR))))
-    s_hit = max(s0, min(n_tot, int(round((_t("bullet_stop", 1098) - 0.008) * SR))))
-    fade = int(round(0.016 * SR))
-    if s0 > fade:
-        buf[s0 - fade : s0] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)[:, None]
-    buf[s0:s_hit] = 0.0
+def _place_rev_foley(buf: np.ndarray, name: str, t_s: float, gain: float, rate: float, bp: tuple[float, float], dur: float) -> None:
+    sig = load_foley(name, rate=rate, bp=bp, dur=dur, fade_in=0.015, fade_out=0.008)
+    mix_into_buffer(buf, sig[::-1].copy(), int(round(t_s * SR)), gain=gain)
 
 
-def _write_sfx_wav(buf: np.ndarray, out_wav: Path) -> float:
+def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False) -> float:
+    """Write un-crushed float32 bus to PCM16 WAV (ZERO pre-master `tanh`!)."""
     out_wav.parent.mkdir(parents=True, exist_ok=True)
-    n_fi = int(round(0.0008 * SR))  # Preserve 0ms opening 9mm Glock transient!
-    n_fo = int(round(0.140 * SR))
-    buf[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
-    buf[-n_fo:] *= np.linspace(1.0, 0.0, n_fo, dtype=np.float32)[:, None]
-    _enforce_pre_catch_breath(buf)
-    buf = np.tanh(buf * 1.15).astype(np.float32)
-    pk = float(np.max(np.abs(buf))) or 1.0
+    y = np.nan_to_num(buf.copy(), nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+    n_fi = int(round((0.0004 if preserve_0ms else 0.006) * SR))
+    n_fo = int(round(0.120 * SR))
+    y[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
+    y[-n_fo:] *= np.linspace(1.0, 0.0, n_fo, dtype=np.float32)[:, None]
+    pk = float(np.max(np.abs(y))) or 1.0
     if pk > 0.94:
-        buf = buf * (0.94 / pk)
-    _enforce_pre_catch_breath(buf)
-    pk_out = float(np.max(np.abs(buf)))
-    pcm = np.clip(buf * 32767.0, -32768, 32767).astype(np.int16)
+        y *= 0.94 / pk
     with wave.open(str(out_wav), "wb") as wf:
-        wf.setnchannels(2)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(pcm.tobytes())
-    return pk_out
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
+        wf.writeframes(np.clip(y * 32767.0, -32768, 32767).astype(np.int16).tobytes())
+    return float(np.max(np.abs(y)))
 
 
 def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
+    """Build S3-14 V5 split Hero SFX, Foley+Loft FDN Return, and Studio Loft Ambience stems (0 synth violations)."""
     set_episode_samples_dir(AUDIO_DIR / "samples")
     n_tot = int(round(V.DURATION_S * SR))
-    buf = np.zeros((n_tot, 2), dtype=np.float32)
+    hero_buf = np.zeros((n_tot, 2), dtype=np.float32)
+    foley_buf = np.zeros((n_tot, 2), dtype=np.float32)
+    rev_buf = np.zeros((n_tot, 2), dtype=np.float32)
 
-    t_sil0 = _t("bgm_silence_start", 1086)  # 18.1000s
-    t_res = _t("bgm_resume", 1104)          # 18.4000s
+    t_sil0, t_hit, t_res = _t("bgm_silence_start"), _t("bullet_stop"), _t("bgm_resume")
+    sil_win = (t_sil0, t_hit - 0.006)  # 18.1000..18.2940s pure master breath right into f1098!
 
-    # Subtle industrial garage room tone split cleanly around exact 300ms climax silence
-    place_bed(buf, "wind_rush_freefall.wav", 0.0, t_sil0 - 0.02, gain=0.005, lo=80.0, hi=480.0, fade_s=0.14, rate=0.52)
-    place_bed(buf, "wind_rush_freefall.wav", t_res + 0.04, V.DURATION_S - 0.08, gain=0.005, lo=80.0, hi=460.0, fade_s=0.14, rate=0.52)
+    # 1. SHOT 1 HOOK (0.000s, cold_open=True): 4-layer 9mm Glock + wood-bench brass bounces + Doppler Bullet-Cam whoosh
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, 0.000, caliber="9mm", surface="wood_bench", cold_open=True,
+        seed=14, pan=-0.06, gain=0.98, room_key=ROOM, brass_delay_s=_t("brass_casing_1"),
+    )
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.18, bp=(250.0, 950.0), dur=0.09, fade_in=0.0006), _t("brass_casing_1"), gain=0.28, ndc_x=0.22, dist_m=1.15, room_key=ROOM)
+    bc1 = doppler_lpf_sweep(load_foley("bullet_cam_whoosh_0ms.wav", dur=0.44, fade_in=0.004), 16000.0, 900.0, 14000.0, -0.58, 0.54, 1.18, 0.84)
+    mix_into_buffer(foley_buf, bc1, int(round(0.28 * SR)), gain=0.48)
 
-    # 1. SHOT 1 HOOK (f2 / 0.00s, 0ms attack, SPEECH-FREE 0.00..0.46s!): ZEV Glock 9mm + slide + brass
-    place_foley(buf, "gun_click_sear.wav", 0.000, gain=0.66, rate=1.12, pan=-0.12, reverb=0.08, fade_in=0.0002)
-    place_layered(buf, [
-        {"name": "gunshot_9mm_crack_0ms.wav", "offset_ms": 0.0, "gain": 1.24, "rate": 1.00, "sub_hz": 52.0, "sub_gain": 0.62, "fade_in": 0.0002, "pan": -0.05},
-        {"name": "cannon_boom.wav", "offset_ms": 2.0, "gain": 0.44, "rate": 1.12, "lp": 340.0, "dur": 0.24, "fade_in": 0.0008, "pan": -0.04},
-        {"name": "gun_cock_slide.wav", "offset_ms": 22.0, "gain": 0.72, "rate": 1.20, "hp": 280.0, "dur": 0.18, "fade_in": 0.001, "pan": -0.18},
-    ], 0.002, master_gain=0.96, reverb=0.16)
-    place_foley(buf, "brass_casing_drop.wav", _t("brass_casing_1", 16), gain=0.68, rate=1.12, hp=520.0, dur=0.22, pan=-0.26, reverb=0.16, fade_in=0.001)
-    place_foley(buf, "bullet_cam_whoosh_0ms.wav", 0.34, gain=0.58, rate=1.08, dur=0.40, pan=0.08, reverb=0.10, fade_in=0.001)
+    # 2. TWO CHEST-TAPED PHONE BOOKS HIT (two_books_hit=f172): chest brace + spine pop + paper rip + heavy book thump + flutter
+    ndc_c0, dist_c0 = _sp(C.HERO_CHEST_WORLD, 96.0)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.88, bp=(220.0, 3200.0), dur=0.24, fade_in=0.008), 1.56, gain=0.34, ndc_x=ndc_c0, dist_m=dist_c0, room_key=ROOM)
 
-    # 2. TWO CHEST-TAPED PHONE BOOKS HIT (two_books_hit=f172): duct tape rip + yellow paper blowout + chest thud
-    place_foley(buf, "fabric_whip_flapping.wav", 1.56, gain=0.34, rate=1.18, bp=(260.0, 3800.0), dur=0.24, pan=0.12, fade_in=0.008)
-    place_layered(buf, [
-        {"name": "paper_shred_pop_0ms.wav", "offset_ms": 0.0, "gain": 0.96, "rate": 1.04, "dur": 0.22, "pan": -0.08, "fade_in": 0.0004},
-        {"name": "wood_creak_snap.wav", "offset_ms": 6.0, "gain": 0.72, "rate": 1.28, "bp": (260.0, 4200.0), "dur": 0.24, "pan": 0.10, "fade_in": 0.001},
-        {"name": "body_impact_thud.wav", "offset_ms": 14.0, "gain": 0.84, "rate": 0.94, "sub_hz": 50.0, "sub_gain": 0.48, "dur": 0.24, "pan": 0.04},
-    ], _t("two_books_hit", 172), master_gain=0.86, reverb=0.14)
+    t_h2 = _t("two_books_hit")
+    ndc_h2, dist_h2 = _sp((0.0, C.Y_TWO_FRONT, C.Z_LINE), float(C.EV["two_books_hit"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("paper_shred_pop_0ms.wav", rate=1.04, bp=(380.0, 6800.0), dur=0.22, fade_in=0.0004), t_h2, gain=0.88, ndc_x=ndc_h2, dist_m=dist_h2, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("paper_card_rip_0ms.wav", rate=1.02, bp=(400.0, 5500.0), dur=0.24, fade_in=0.0005), t_h2 + 0.003, gain=0.82, ndc_x=ndc_h2, dist_m=dist_h2, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=0.98, lp=1200.0, dur=0.26, fade_in=0.0006), t_h2 + 0.004, gain=0.86, ndc_x=ndc_h2, dist_m=dist_h2, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.94, lp=780.0, dur=0.26, fade_in=0.0008), t_h2 + 0.012, gain=0.72, ndc_x=ndc_h2, dist_m=dist_h2, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_h2 + 0.004, gain=0.52, rate=0.92, hp=32.0, lp=85.0, offset_s=0.20, dur=0.26, auto_trim=False, fade_in=0.003)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_pages_flutter_0ms.wav", rate=1.10, bp=(420.0, 6200.0), dur=0.34, fade_in=0.002), t_h2 + 0.022, gain=0.56, ndc_x=ndc_h2 + 0.14, dist_m=dist_h2, room_key=ROOM)
 
-    # 3. SIX PHONE BOOKS RIP-THROUGH (six_books_entry=f224..six_books_exit=f316): 6 cascading paper blasts + exit whizz
-    t_s6_0, t_s6_1 = _t("six_books_entry", 224), _t("six_books_exit", 316)
+    # 3. SIX PHONE BOOKS RIP-THROUGH (six_books_entry=f224..six_books_exit=f316): 6 varied 3D book rips + Doppler exit whizz
+    t_s6_0, t_s6_1 = _t("six_books_entry"), _t("six_books_exit")
+    b_pop = load_foley("paper_shred_pop_0ms.wav", bp=(340.0, 6400.0), dur=0.16, fade_in=0.0004)
+    b_rip = load_foley("paper_card_rip_0ms.wav", bp=(400.0, 5500.0), dur=0.18, fade_in=0.0005)
+    b_thm = load_foley("book_thump_heavy_0ms.wav", lp=1100.0, dur=0.18, fade_in=0.0006)
+    b_flt = load_foley("book_pages_flutter_0ms.wav", bp=(380.0, 5800.0), dur=0.26, fade_in=0.002)
     for bi in range(6):
         u = bi / 5.0
         tb = t_s6_0 + u * (t_s6_1 - t_s6_0)
-        pan_b = -0.22 + 0.44 * u
-        place_layered(buf, [
-            {"name": "paper_shred_pop_0ms.wav", "offset_ms": 0.0, "gain": 0.78, "rate": 1.12 - 0.04 * bi, "dur": 0.16, "fade_in": 0.0004},
-            {"name": "wood_creak_snap.wav", "offset_ms": 5.0, "gain": 0.46, "rate": 1.22 - 0.03 * bi, "bp": (220.0, 3600.0), "dur": 0.14, "fade_in": 0.001},
-        ], tb, master_gain=0.72, pan=pan_b, reverb=0.10)
-    place_foley(buf, "bullet_whizz.wav", t_s6_1 + 0.02, gain=0.78, rate=1.10, hp=260.0, dur=0.34, pan=0.18, reverb=0.12)
+        ndc_b, dist_b = _sp((0.0, C.Y_SIX_FRONT + (bi + 0.5) * C.BOOK_THICK, C.Z_LINE), tb * C.FPS)
+        vel_b = 0.78 + 0.22 * u
+        place_spatial_cue(hero_buf, rev_buf, vary_foley(b_pop, k=bi, seed=0.17, vel=vel_b), tb, gain=0.72, ndc_x=ndc_b, dist_m=dist_b, room_key=ROOM)
+        place_spatial_cue(hero_buf, rev_buf, vary_foley(b_rip, k=bi + 9, seed=0.31, vel=vel_b), tb + 0.003, gain=0.66, ndc_x=ndc_b, dist_m=dist_b, room_key=ROOM)
+        place_spatial_cue(hero_buf, rev_buf, vary_foley(b_thm, k=bi + 19, seed=0.53, vel=vel_b), tb + 0.005, gain=0.62, ndc_x=ndc_b, dist_m=dist_b, room_key=ROOM)
+        if bi % 2 == 1:
+            place_spatial_cue(foley_buf, rev_buf, vary_foley(b_flt, k=bi + 29, seed=0.73, vel=vel_b), tb + 0.018, gain=0.46, ndc_x=ndc_b + 0.16, dist_m=dist_b, room_key=ROOM)
+    whz = doppler_lpf_sweep(load_foley("bullet_whizz.wav", hp=260.0, dur=0.36, fade_in=0.002), 18000.0, 620.0, 17000.0, -0.66, 0.68, 1.22, 0.78)
+    mix_into_buffer(foley_buf, whz, int(round((t_s6_1 + 0.01) * SR)), gain=0.62)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_riffle_flip_0ms.wav", rate=1.14, bp=(360.0, 5800.0), dur=0.36, fade_in=0.002), t_s6_1 + 0.015, gain=0.48, ndc_x=0.34, dist_m=1.18, room_key=ROOM)
 
-    # 4. COAXIAL TIME REWIND (rewind_start=f348..rewind_end=f428): reversed paper suction + whooshes + Glock re-cock
-    t_rew0, t_rew1 = _t("rewind_start", 348), _t("rewind_end", 428)
-    place_foley(buf, "cinema_whoosh_fast.wav", t_rew0, gain=0.66, rate=1.20, bp=(220.0, 4800.0), dur=0.48, pan=-0.10, reverb=0.12)
-    _place_reversed_foley(buf, "paper_shred_pop_0ms.wav", t_rew0 + 0.10, gain=0.68, rate=1.12, bp=(280.0, 5200.0), dur=0.32)
-    _place_reversed_foley(buf, "bullet_cam_whoosh_0ms.wav", t_rew0 + 0.24, gain=0.72, rate=1.20, bp=(260.0, 5200.0), dur=0.52)
-    _place_reversed_foley(buf, "cinema_whoosh_fast.wav", t_rew0 + 0.62, gain=0.62, rate=1.34, bp=(280.0, 5400.0), dur=0.46)
-    place_foley(buf, "gun_cock_slide.wav", t_rew1 - 0.08, gain=0.74, rate=1.16, hp=260.0, dur=0.18, pan=-0.16, reverb=0.10)
+    # 4. COAXIAL TIME REWIND (rewind_start=f348..rewind_end=f428): reversed paper suction + whooshes -> dry Glock slide
+    t_rew0, t_rew1 = _t("rewind_start"), _t("rewind_end")
+    place_foley(foley_buf, "cinema_whoosh_fast.wav", t_rew0, gain=0.54, rate=1.20, bp=(220.0, 4800.0), dur=0.48, pan=-0.16)
+    _place_rev_foley(foley_buf, "paper_card_rip_0ms.wav", t_rew0 + 0.08, 0.62, 1.10, (300.0, 5400.0), 0.30)
+    _place_rev_foley(foley_buf, "bullet_cam_whoosh_0ms.wav", t_rew0 + 0.22, 0.64, 1.20, (260.0, 5200.0), 0.52)
+    _place_rev_foley(foley_buf, "cinema_whoosh_fast.wav", t_rew0 + 0.58, 0.56, 1.34, (280.0, 5400.0), 0.46)
+    place_foley(foley_buf, "gun_cock_slide.wav", t_rew1 - 0.08, gain=0.68, rate=1.16, hp=320.0, dur=0.16, pan=-0.18, fade_in=0.0008)
 
-    # 5. EIGHT-BOOK ZERO-GAP STACK SLAM (stack_start=f444..stack_lock=f564): 8 dense compressed slams + steel clamp lock
-    t_st0, t_st1 = _t("stack_start", 444), _t("stack_lock", 564)
+    # 5. EIGHT-BOOK ZERO-GAP STACK SLAM (stack_start=f444..stack_lock=f556): 8 varied 3D book slams + steel clamp lock!
+    t_st0, t_st1 = _t("stack_start"), _t("stack_lock")
     for idx in range(8):
         u = idx / 7.0
-        ti = t_st0 + u * (t_st1 - t_st0 - 0.06)
-        pan_i = -0.28 + 0.56 * u
-        place_layered(buf, [
-            {"name": "punch_hit_heavy.wav", "offset_ms": 0.0, "gain": 0.68, "rate": 0.88 + 0.03 * idx, "lp": 620.0, "sub_hz": 48.0 + idx * 1.8, "sub_gain": 0.30, "dur": 0.15, "fade_in": 0.001},
-            {"name": "paper_shred_pop_0ms.wav", "offset_ms": 4.0, "gain": 0.44, "rate": 0.82 + 0.04 * idx, "bp": (180.0, 2600.0), "dur": 0.12, "fade_in": 0.001},
-        ], ti, master_gain=0.76, pan=pan_i, reverb=0.08)
-    place_foley(buf, "metal_latch_snap.wav", t_st1, gain=0.68, rate=1.08, hp=340.0, dur=0.22, pan=0.04, reverb=0.12)
+        ti = t_st0 + u * (t_st1 - t_st0 - 0.05)
+        ndc_i, dist_i = _sp(C.stack_book_pos_at(idx, ti * C.FPS), ti * C.FPS)
+        vel_i = 0.72 + 0.28 * u
+        place_spatial_cue(hero_buf, rev_buf, vary_foley(b_thm, k=idx + 40, seed=0.23, vel=vel_i), ti, gain=0.80, ndc_x=ndc_i, dist_m=dist_i, room_key=ROOM)
+        place_spatial_cue(foley_buf, rev_buf, vary_foley(b_rip, k=idx + 55, seed=0.47, vel=vel_i), ti + 0.003, gain=0.44, ndc_x=ndc_i, dist_m=dist_i, room_key=ROOM)
+        if idx % 2 == 0:
+            place_spatial_cue(foley_buf, rev_buf, vary_foley(b_flt, k=idx + 70, seed=0.67, vel=vel_i), ti + 0.010, gain=0.32, ndc_x=ndc_i, dist_m=dist_i, room_key=ROOM)
+    ndc_lk, dist_lk = _sp((0.0, C.Y_STACK_FRONT, C.Z_LINE), float(C.EV["stack_lock"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.06, hp=360.0, dur=0.22, fade_in=0.0005), t_st1, gain=0.72, ndc_x=ndc_lk, dist_m=dist_lk, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.92, bp=(180.0, 2200.0), dur=0.20, fade_in=0.003), t_st1 + 0.012, gain=0.38, ndc_x=ndc_lk, dist_m=dist_lk, room_key=ROOM)
 
-    # 6. SHOT 2 (shot2_fire=f596, SPEECH-FREE GAP!): ZEV Glock 9mm refire + brass + Bullet-Cam whoosh
-    t_s2 = _t("shot2_fire", 596)
-    place_foley(buf, "gun_click_sear.wav", t_s2 - 0.022, gain=0.66, rate=1.12, pan=0.14, reverb=0.06, fade_in=0.0003)
-    place_layered(buf, [
-        {"name": "gunshot_9mm_crack_0ms.wav", "offset_ms": 0.0, "gain": 1.24, "rate": 1.02, "sub_hz": 52.0, "sub_gain": 0.62, "fade_in": 0.0002, "pan": 0.06},
-        {"name": "cannon_boom.wav", "offset_ms": 2.0, "gain": 0.44, "rate": 1.10, "lp": 340.0, "dur": 0.24, "fade_in": 0.0008, "pan": 0.04},
-        {"name": "gun_cock_slide.wav", "offset_ms": 22.0, "gain": 0.66, "rate": 1.22, "hp": 280.0, "dur": 0.18, "fade_in": 0.001, "pan": 0.16},
-    ], t_s2, master_gain=0.94, reverb=0.16)
-    place_foley(buf, "brass_casing_drop.wav", _t("brass_casing_2", 610), gain=0.60, rate=1.14, hp=520.0, dur=0.22, pan=0.26, reverb=0.14, fade_in=0.001)
-    place_foley(buf, "bullet_cam_whoosh_0ms.wav", _t("bullet_cam_2", 614), gain=0.72, rate=1.06, dur=0.46, pan=-0.06, reverb=0.10, fade_in=0.001)
+    # 6. SHOT 2 (FIXED synced to shot2_fire=f572, brass_casing_2=f586, bullet_cam_2=f590 — SPEECH-FREE GAP!)
+    t_s2 = _t("shot2_fire")
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_s2, caliber="9mm", surface="wood_bench", cold_open=False,
+        seed=28, pan=0.06, gain=0.96, room_key=ROOM, brass_delay_s=_t("brass_casing_2") - t_s2,
+    )
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.22, bp=(250.0, 950.0), dur=0.09, fade_in=0.0006), _t("brass_casing_2"), gain=0.26, ndc_x=-0.22, dist_m=1.10, room_key=ROOM)
+    bc2 = doppler_lpf_sweep(load_foley("bullet_cam_whoosh_0ms.wav", dur=0.46, fade_in=0.003), 18000.0, 650.0, 15000.0, 0.56, -0.58, 1.20, 0.80)
+    mix_into_buffer(foley_buf, bc2, int(round(_t("bullet_cam_2") * SR)), gain=0.58)
 
-    # 7. X-RAY PAPER-SHAVING & BLUNT PLUG (xray_start=f674..xray_end=f972): 14 decelerating page-shears + riser
-    t_xr0, t_xr1 = _t("xray_start", 674), _t("xray_end", 972)
-    place_bed(buf, "smoke_hiss_vent.wav", t_xr0, t_xr1, gain=0.055, lo=360.0, hi=3200.0, fade_s=0.18, rate=0.92)
+    # 7. X-RAY PAPER-SHAVING & BLUNT PLUG SUB-SPACE (FIXED xray_start=f652..xray_end=f972, 0% REVERB, +3dB@120Hz PROXIMITY!)
+    t_xr0, t_xr1, t_plug = _t("xray_start"), _t("xray_end"), _t("plug_form")
+    place_bed(foley_buf, "underwater_rumble.wav", t_xr0, t_xr1, gain=0.044, lo=38.0, hi=160.0, fade_s=0.16, rate=0.78)
+    place_bed(foley_buf, "smoke_hiss_vent.wav", t_xr0, t_xr1, gain=0.036, lo=360.0, hi=2800.0, fade_s=0.16, rate=0.88)
+    xr_pop = load_foley("paper_shred_pop_0ms.wav", bp=(280.0, 3800.0), dur=0.10, fade_in=0.0005)
+    xr_rip = load_foley("paper_card_rip_0ms.wav", bp=(320.0, 4200.0), dur=0.12, fade_in=0.0005)
     for si in range(14):
         u = si / 13.0
-        ts = t_xr0 + 0.06 + (t_xr1 - t_xr0 - 0.14) * (u ** 1.22)
-        pan_x = -0.16 if (si % 2 == 0) else 0.16
-        place_foley(buf, "paper_shred_pop_0ms.wav", ts, gain=0.30 - 0.006 * si, rate=1.24 - 0.032 * si, bp=(260.0, 3600.0), dur=0.10, pan=pan_x, fade_in=0.0005)
-        if si % 2 == 1:
-            place_foley(buf, "wood_creak_snap.wav", ts + 0.03, gain=0.22, rate=1.15 - 0.03 * si, bp=(180.0, 2400.0), dur=0.16, pan=-pan_x, fade_in=0.004)
-    # Dense plug compression strain & tension riser straight into exact 18.10s silence!
-    place_foley(buf, "wood_creak_snap.wav", t_xr1 + 0.28, gain=0.36, rate=0.76, bp=(140.0, 1800.0), dur=0.44, pan=0.06, fade_in=0.015)
-    place_foley(buf, "cinema_riser_tension.wav", t_sil0 - 2.05, gain=0.40, rate=1.02, bp=(140.0, 3200.0), dur=2.00, fade_out=0.04, reverb=0.08)
+        ts = t_xr0 + 0.05 + (t_xr1 - t_xr0 - 0.14) * (u ** 1.32)
+        vel_x = 0.96 - 0.36 * u
+        pan_x = -0.32 if (si % 2 == 0) else 0.32
+        clip_x = vary_foley(xr_pop if (si % 2 == 0) else xr_rip, k=si + 90, seed=0.29, pitch_pct=0.045, vel=vel_x)
+        place_spatial_cue(foley_buf, None, clip_x, ts, gain=0.38, ndc_x=pan_x, dist_m=0.22, room_key=ROOM, xray_weight=1.0, wet_scale=0.0)
+        if si % 3 == 0:
+            sub_clip = vary_foley(b_thm if ts >= t_plug else b_flt, k=si + 115, seed=0.61, vel=vel_x)
+            place_spatial_cue(foley_buf, None, sub_clip, ts + 0.012, gain=0.28, ndc_x=-pan_x, dist_m=0.22, room_key=ROOM, xray_weight=1.0, wet_scale=0.0)
 
-    # 8. V4 CLIMAX SILENCE DROP + CLIMAX/ENDING FOLEY + COMEDY TOPPLE FLUTTER + STUDIO_LOFT REVERB
-    enforce_climax_silence_drop(None, buf, SR, drop_start_s=t_sil0, drop_dur_s=max(0.28, t_res - t_sil0))
-    layer_climax_ending_foley(buf, SR, "how-many-phone-books-stop-bullet", {**V.EV, "fps": V.FPS}, V.DURATION_S)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("stare_beat", 1204), gain=0.30, rate=0.92, bp=(180.0, 2600.0), dur=0.28, pan=-0.08, reverb=0.08, fade_in=0.010)
-    place_foley(buf, "paper_page_flip_0ms.wav", _t("walk_attempt", 1284) + 0.14, gain=0.46, rate=1.18, bp=(360.0, 5800.0), dur=0.42, pan=-0.16, reverb=0.08, fade_in=0.002, episode_samples_dir=EXTRA_SAMPLES_DIR)
-    place_foley(buf, "fabric_whip_flapping.wav", _t("walk_attempt", 1284) + 0.42, gain=0.34, rate=1.24, bp=(220.0, 3200.0), dur=0.36, pan=0.18, reverb=0.06, fade_in=0.008)
-    place_foley(buf, "paper_riffle_flip_0ms.wav", _t("knees_buckle", 1344) + 0.10, gain=0.40, rate=1.08, bp=(340.0, 5600.0), dur=0.48, pan=0.14, reverb=0.08, fade_in=0.004, episode_samples_dir=EXTRA_SAMPLES_DIR)
-    buf = apply_room_acoustic_reverb(buf, SR, "studio_loft", wet=0.14)
+    # 8. PAPER-PLUG COMPRESSION STRAIN (f1054..1084) + OFFSET-SLICED TENSION RISER peaking 15ms pre-silence!
+    t_str = 1054.0 / float(C.FPS)  # 17.567s -> finishes cleanly before 18.100s silence
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.72, bp=(160.0, 1900.0), dur=0.44, fade_in=0.015, fade_out=0.025), t_str, gain=0.42, ndc_x=0.08, dist_m=0.36, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=0.76, lp=640.0, dur=0.32, fade_in=0.014, fade_out=0.025), t_str + 0.06, gain=0.36, ndc_x=-0.06, dist_m=0.36, room_key=ROOM)
+    place_foley(foley_buf, "cinema_riser_tension.wav", t_sil0 - 1.46, gain=0.44, rate=1.00, bp=(160.0, 3400.0), offset_s=0.95, dur=1.44, fade_in=0.08, fade_out=0.012, auto_trim=False)
 
-    peak = _write_sfx_wav(buf, out_wav)
-    print(f"[gen_sfx] S3-14 V4 100% Real-Foley + StudioLoft Reverb -> {out_wav.name} ({V.DURATION_S:.2f}s, peak={peak:.2f})", flush=True)
+    # 9. CLIMAX BOOK #8 DEAD STOP (f1098) + RUBBERBAND SLOW-MO PAPER-CLOUD FLUTTER (f1098..1160) + f1104 SUB DROP
+    ndc_c, dist_c = _sp((0.0, C.Y_BULLET_STOP, C.Z_LINE), float(C.EV["bullet_stop"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("paper_shred_pop_0ms.wav", rate=1.06, bp=(320.0, 6200.0), dur=0.22, fade_in=0.0004), t_hit, gain=0.90, ndc_x=ndc_c, dist_m=dist_c, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("paper_card_rip_0ms.wav", rate=1.00, bp=(380.0, 5600.0), dur=0.24, fade_in=0.0004), t_hit + 0.002, gain=0.88, ndc_x=ndc_c, dist_m=dist_c, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=0.84, lp=920.0, dur=0.28, fade_in=0.0006), t_hit + 0.003, gain=0.98, ndc_x=ndc_c, dist_m=dist_c, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.86, lp=480.0, dur=0.26, fade_in=0.0008), t_hit + 0.004, gain=0.72, ndc_x=ndc_c, dist_m=dist_c, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hit + 0.004, gain=0.76, rate=0.86, hp=32.0, lp=82.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.003)
+    # Crisp rubberband slow-mo paper-cloud flutter synced exactly across f1098..1160 (18.300..19.333s = 1.033s)
+    rb_flt = rubberband_slowmo_wav(load_foley("book_pages_flutter_0ms.wav", bp=(260.0, 5600.0), dur=0.28, fade_in=0.002), tempo=0.26, pitch=0.68, transients="crisp")[: int(1.02 * SR)]
+    rb_rip = rubberband_slowmo_wav(load_foley("paper_card_rip_0ms.wav", bp=(280.0, 5200.0), dur=0.18, fade_in=0.002), tempo=0.25, pitch=0.65, transients="crisp")[: int(0.68 * SR)]
+    place_spatial_cue(foley_buf, rev_buf, rb_flt, t_hit + 0.012, gain=0.60, ndc_x=0.18, dist_m=dist_c, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, rb_rip, t_hit + 0.045, gain=0.46, ndc_x=-0.16, dist_m=dist_c, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_res, gain=0.78, rate=0.86, hp=32.0, lp=160.0, offset_s=0.20, dur=0.42, auto_trim=False, fade_in=0.003)
+
+    # 10. ACT 5 PROUD REVEAL (f1204) & 38-LB HEAVY-WALK BUCKLE/STAGGER CUES (f1273..1440)
+    t_stare, t_walk, t_bkl = _t("stare_beat"), _t("walk_attempt"), _t("knees_buckle")
+    ndc_st, dist_st = _sp(C.HERO_CHEST_WORLD, float(C.EV["stare_beat"]))
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.86, bp=(180.0, 2400.0), dur=0.26, fade_in=0.008), t_stare, gain=0.34, ndc_x=ndc_st, dist_m=dist_st, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=1.08, lp=900.0, dur=0.18, fade_in=0.002), t_stare + 0.16, gain=0.38, ndc_x=ndc_st, dist_m=dist_st, room_key=ROOM)
+
+    # 38-lb lift strain (f1278), first heavy step & page shift (f1284), wobble step (f1312), knees buckle & cascade (f1344..1430)
+    t_grip = 1278.0 / float(C.FPS)
+    ndc_w, dist_w = _sp(C.stack_book_pos_at(3, float(C.EV["walk_attempt"])), float(C.EV["walk_attempt"]))
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.84, bp=(180.0, 2200.0), dur=0.26, fade_in=0.008), t_grip, gain=0.40, ndc_x=ndc_w - 0.10, dist_m=dist_w, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=0.88, lp=780.0, dur=0.26, fade_in=0.002), t_walk, gain=0.64, ndc_x=ndc_w, dist_m=dist_w, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_pages_flutter_0ms.wav", rate=1.06, bp=(360.0, 5600.0), dur=0.40, fade_in=0.004), t_walk + 0.08, gain=0.52, ndc_x=ndc_w + 0.14, dist_m=dist_w, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.92, bp=(200.0, 2600.0), dur=0.34, fade_in=0.010), t_walk + 0.34, gain=0.36, ndc_x=ndc_w - 0.14, dist_m=dist_w, room_key=ROOM)
+    t_wob = 1312.0 / float(C.FPS)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.88, lp=460.0, dur=0.24, fade_in=0.002), t_wob, gain=0.50, ndc_x=ndc_w + 0.12, dist_m=dist_w, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_page_flip_0ms.wav", rate=1.14, bp=(360.0, 5800.0), dur=0.36, fade_in=0.002), t_wob + 0.06, gain=0.46, ndc_x=ndc_w - 0.16, dist_m=dist_w, room_key=ROOM)
+
+    ndc_bk, dist_bk = _sp(C.stack_book_pos_at(4, float(C.EV["knees_buckle"])), float(C.EV["knees_buckle"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.80, lp=420.0, dur=0.30, fade_in=0.001), t_bkl, gain=0.74, ndc_x=ndc_bk, dist_m=dist_bk, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("book_thump_heavy_0ms.wav", rate=0.82, lp=720.0, dur=0.32, fade_in=0.001), t_bkl + 0.014, gain=0.78, ndc_x=ndc_bk + 0.06, dist_m=dist_bk, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.76, bp=(160.0, 2000.0), dur=0.38, fade_in=0.006), t_bkl + 0.025, gain=0.46, ndc_x=ndc_bk - 0.12, dist_m=dist_bk, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_riffle_flip_0ms.wav", rate=1.02, bp=(340.0, 5600.0), dur=0.64, fade_in=0.004), t_bkl + 0.06, gain=0.48, ndc_x=ndc_bk + 0.18, dist_m=dist_bk, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("book_pages_flutter_0ms.wav", rate=0.92, bp=(320.0, 5200.0), dur=0.46, fade_in=0.006), t_bkl + 0.72, gain=0.40, ndc_x=ndc_bk - 0.10, dist_m=dist_bk, room_key=ROOM)
+
+    # 11. UNIFIED SINGLE LOFT FDN ROOM BUS (RT60 0.52s) + CONTINUOUS STUDIO LOFT AMBIENCE BED + PRE-CATCH SILENCE LOCK
+    wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
+    foley_buf = (foley_buf + wet_room).astype(np.float32)
+    zero_silence_window(hero_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
+    zero_silence_window(foley_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
+    amb_buf = build_room_ambience_bed(ROOM, V.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
+
+    pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
+    pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
+    pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
+    print(f"[gen_sfx] S3-14 V5 Real CC0 Foley + Loft FDN -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

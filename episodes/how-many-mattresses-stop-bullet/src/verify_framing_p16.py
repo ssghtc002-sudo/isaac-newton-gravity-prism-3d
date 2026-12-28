@@ -38,7 +38,11 @@ def _is_hero_beat(f: int) -> bool:
 def _hero_head_pts(f: int) -> tuple[Vec3, Vec3]:
     if f >= C.BEATS["6C_LADDER_CLIMB"][0]:
         px, py, pz = C.hero_climb_pelvis_at(float(f))
-        return ((px, py - 0.12, pz + 0.68), (px, py - 0.12, pz + 0.82))
+        u = C.smoothstep(1394.0, 1408.0, float(f))
+        return (
+            C._lv((px, py - 0.08, pz + 0.68), (-0.55, 1.17, 1.59), u),
+            C._lv((px, py - 0.08, pz + 0.82), (-0.65, 1.19, 1.61), u),
+        )
     return (C.HERO_EYES_WORLD, C.HERO_CROWN_WORLD)
 
 
@@ -223,7 +227,10 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
         _req((("tower_top", (C.TOWER_CENTER_XY[0], C.TOWER_CENTER_XY[1], C.Z_TOWER_TOP)), ("ladder_top", C.LADDER_TOP_POS)), 0.86, -0.52, 0.72)
     else:
         eyes_pt, _ = _hero_head_pts(f)
-        _req((("climb_pelvis", C.hero_climb_pelvis_at(f)), ("climb_eyes", eyes_pt)), 0.84, -0.52, 0.65)
+        if f >= 1416:
+            _req((("mcu_upper_chest", (-0.36, 1.16, 1.48)), ("climb_eyes", eyes_pt)), 0.84, -0.52, 0.65)
+        else:
+            _req((("climb_pelvis", C.hero_climb_pelvis_at(f)), ("climb_eyes", eyes_pt)), 0.84, -0.52, 0.65)
     return fails
 
 

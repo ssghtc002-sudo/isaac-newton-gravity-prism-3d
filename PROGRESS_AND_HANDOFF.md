@@ -1,6 +1,6 @@
 # Master Studio Progress Bar & Handoff Guide
 
-**Checkpoint Date:** 2026-12-27 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V4 Cinema 36-spp Realism + AWS SageMaker 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
+**Checkpoint Date:** 2026-12-28 (UTC) | **Branch:** `main` | **Playbook:** [`AGENTS.md`](AGENTS.md) (**V22**: Asset Bank + 15-pt Script / 76-pt Objective YES/NO QA Checklists + V5 Live-Action Cinema 36-spp Realism + AWS SageMaker 720p30 / Direct Native 4K60) | **Setup:** [`NEW_MACHINE_GUIDELINES.md`](NEW_MACHINE_GUIDELINES.md)
 **Live CLI Health & Progress Bar:** `python3 scripts/progress_status.py`
 **Cloud Renderer Policy:** **AWS SageMaker (`ap-southeast-2`, `<= 4` GPUs, `KeepAlive=0`, pure `ml.g6` L4 pool) for 36-spp 720p30 & Direct Native 4K60 + CloudFront CDN (`EIW3WIOCAI1UN`)**
 
@@ -8,38 +8,33 @@
 
 ## 0. ACTIVE CROSS-CHAT HANDOFF — Read This First in Any New Chat!
 
-### Latest Benchmark Shipped: **`S3-12` Pillows V5 Live-Action Cinema (`v5_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) — 6-Round QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
-- **Live CloudFront CDN (`45.81 MB`, `24.00s`, `15.27 Mbps` CRF 17, `AAC 320k @ 48 kHz`, `HTTP 206` verified):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v5_cinema_720p_30fps.mp4`
-- **V5 Studio Core Built (`src/studio_v5_character.py`, `src/studio_v5_hard_surface.py`, `src/studio_arch_kit.py`, `src/studio_compositor.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_audio_dsp.py`, `scripts/run_720p_aws_fast.py`):**
-  - **8-Skill Hollywood Studio OS (`skills/*/SKILL.md`)** + per-video V5 master plan (`v5_per_video_master_plan.md`) + 14-gate local Blender 5.3 probe (`probe_p12_v5.py`, **14/14 PASS** in `2.75s`).
-  - **V5 Photoreal Look-Dev & Character:** `RANDOM_WALK_SKIN` + `Hero_Skin_SSS` + pores & 3-day stubble + neutralized crevice AO, Refraction+Glossy cornea + `Diffuse(0,0,0)` pupil bypass + concave glass tear fillet + `10:30` `DISK` catchlight, espresso `HUANG` hair + feathered sideburns, flattened shirt chest pockets + looser knit folds + tapered cuffs, matte charcoal-black VDI-30 Glock polymer + F0/F82/Gabor/Thin-Film metals, wide softbox Kelvin lighting + `+X` `7800K` cool moonlight rim + diagonal Venetian Gobos + single-pass AgX Halation + 35mm film grain.
-  - **V5 Cinema Audio (`100% PASS`):** `-14.00 LUFS | -1.70 dBTP | LRA 5.20 LU | Corr +0.965 | 300ms 0.00000 climax silence | VO_SNR +13.14 dB | 0 synth violations (61 CC0 calls)` + 4-layer gunfire, 4×4 Hadamard FDN room IRs, LR4 frequency-selective sidechain ducking, dry-float `FluidSynth` BGM.
-  - **Next Step:** Awaiting user feedback on `S3-12` V5 `720p30` before rolling the locked V5 Core across the remaining 9 episodes (`S3-13`..`S3-21`).
-
-### Completed Previous Wave: **`S3-12`..`S3-21` — ALL 10 / 10 V4 CINEMA PHOTOREAL (`v4_cinema`, `720p30 @ 36 spp`) LIVE ON CLOUDFRONT CDN**
-- **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — V5 Cinema `v5_cinema` LIVE (`45.81 MB`, `HTTP 206`)** *(supersedes V4 `19.71 MB`)*:
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v5_cinema_720p_30fps.mp4`
-- **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `p13v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`18.37 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `p14v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`15.36 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `p15v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`14.15 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `p16v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`19.51 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `p17v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`21.96 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `p18v4r5 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`23.03 MB`, `HTTP 206`, CF invalidated):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `p19v4r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`18.43 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `p20v4r2 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`19.92 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `p21v4r3 APPROVED (0 P0 / 0 P1)` & 720p30 @ 36 spp LIVE (`16.65 MB`, `HTTP 206`):**
-  `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v4_cinema_720p_30fps.mp4`
-- **All 10 Episodes Audio+SSOT+V4 QA Audited (`10/10 PASS`):** `0` synth Foley violations, `-14.0 ± 0.05 LUFS`, `TP <= -1.5 dBFS`, exact `300ms` digital silence, pixel-locked 1–4 word subtitles, all episode & V4 core files `<= 350L`, `0 × P0 / 0 × P1` across all 76 QA checkpoints + live MP4 Beat-6 verification, `0` active AWS GPU jobs (`$0` idle)!
-- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for `S3-12`..`S3-21` V4 Cinema editions whenever requested by user, or start `S3-22` (`how-much-ice-stops-bullet`).
+### COMPLETE WAVE SHIPPED: **`S3-12`..`S3-21` — ALL 10 / 10 V5 LIVE-ACTION CINEMA (`v5_cinema`, Native `720×1280 @ 30 fps`, `36 spp`) QA APPROVED (`0×P0 / 0×P1`) & LIVE ON CLOUDFRONT CDN!**
+- **V5 Studio Core Locked (`src/studio_v5_episode_kit.py`, `src/studio_v5_character.py`, `src/studio_v5_hard_surface.py`, `src/studio_arch_kit.py`, `src/studio_compositor.py`, `src/studio_spatial_audio.py`, `src/studio_sfx_engine.py`, `src/studio_audio_dsp.py`, `scripts/probe_episode_v5.py`, `scripts/run_720p_aws_fast.py`):**
+  - **8-Skill Hollywood Studio OS (`skills/*/SKILL.md`)** + 14-gate local Blender 5.3 probe (`scripts/probe_episode_v5.py`, **14/14 PASS** on all 10 episodes) + strict multi-round zero-inflation Vision QA (`0 × P0, 0 × P1` across all 76 checkpoints) + 3 live MP4 frames verified per episode.
+  - **V5 Photoreal Look-Dev & Character:** `RANDOM_WALK_SKIN` + pores & 3-day stubble, `Diffuse(0,0,0)` jet-black pupil bypass + `10:30` pinpoint catchlight, safe espresso `HUANG` hair (`Mel 0.66..0.78, Refl <= 0.50`, zero bleached hair kickers), tailored UV knit cloth, matte VDI-30 Glock polymer + F0/F82/Aniso metals, wide softbox Kelvin lighting + Gobos + single-pass AgX Halation + 35mm grain (`BLACKMAN_HARRIS 1.30`, `use_persistent_data=True`).
+  - **V5 Cinema Audio (`10/10 PASS`):** `-14.0 ± 0.10 LUFS`, `TP <= -1.60 dBTP`, exact `300ms` `0.00000` climax digital silence, `0` synth Foley violations (`102` studio CC0 WAVs), 4-layer gunfire, 4×4 Hadamard FDN room IRs, LR4 frequency-selective sidechain ducking, dry-float `FluidSynth` orchestral BGM, approved `voice_manifest.json` preserved verbatim.
+- **ALL 10 / 10 Live V5 CloudFront CDN URLs (`HTTP 200/206` verified, `0` active AWS GPUs = `$0` idle):**
+  - **`S3-12` Pillows (`how-many-pillows-stop-bullet`) — `p12v5r6 APPROVED` (`45.81 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-13` Laptops (`how-many-laptops-stop-bullet`) — `p13v5r4 APPROVED` (`56.48 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-laptops-stop-bullet/how-many-laptops-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-14` Phone Books (`how-many-phone-books-stop-bullet`) — `p14v5r4 APPROVED` (`20.38 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-15` Bowling Ball (`can-bowling-ball-stop-bullet`) — `p15v5r4 APPROVED` (`24.09 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-16` Mattresses (`how-many-mattresses-stop-bullet`) — `p16v5r6 APPROVED` (`19.57 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-mattresses-stop-bullet/how-many-mattresses-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-17` Sandbags (`how-many-sandbags-stop-bullet`) — `p17v5r4 APPROVED` (`44.33 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-sandbags-stop-bullet/how-many-sandbags-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-18` Soda Cans (`how-many-soda-cans-stop-bullet`) — `p18v5r4 APPROVED` (`42.44 MB`, `24.00s`, sacred Beat 6B right-hand/lip grip preserved `<=0.007mm`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-soda-cans-stop-bullet/how-many-soda-cans-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-19` Gold Bar (`can-gold-bar-stop-bullet`) — `p19v5r5 APPROVED` (`23.73 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-20` Playing Cards (`how-many-playing-cards-stop-bullet`) — `p20v5r5 APPROVED` (`21.68 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v5_cinema_720p_30fps.mp4`
+  - **`S3-21` Nokia 3310 (`can-nokia-3310-stop-bullet`) — `p21v5r5 APPROVED` (`23.33 MB`, `24.00s`):**
+    `https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v5_cinema_720p_30fps.mp4`
+- **Next Optional Step:** Direct Native 4K60 AWS SageMaker queue (`src/sm_turbo_4k.py`) for any user-selected `S3-12`..`S3-21` V5 Cinema editions, or begin `S3-22` (`how-much-ice-stops-bullet`).
 - **Scripts File:** [`docs/bullet_vs_series_scripts.md`](docs/bullet_vs_series_scripts.md) · **Tracker:** [`docs/bullet_vs_series_list.md`](docs/bullet_vs_series_list.md)
 
 ### Permanent Studio Asset Bank & Checklists (Saved in Repo for ALL Future Episodes)
@@ -50,7 +45,7 @@
 
 ---
 
-## 1. Visual Progress Bars (`S3-12..21` ALL 10/10 V4 CINEMA 720p30 @ 36 spp LIVE ON CLOUDFRONT CDN!)
+## 1. Visual Progress Bars (`S3-12..21` ALL 10/10 V5 LIVE-ACTION CINEMA 720p30 @ 36 spp LIVE ON CLOUDFRONT CDN!)
 
 ```text
 Season-1 Native 4K (10 Guns)    [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
@@ -58,8 +53,8 @@ Season-2 Batch-1 (S2-01..S2-10) [########################] 10/10 (100.0%)  ALL 1
 Season-2 Batch-2 (S2-11..S2-20) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-2 Batch-3 (S2-21..S2-30) [########################] 10/10 (100.0%)  ALL 10 Native 4K60 Verified in AWS S3!
 Season-3 Batch-1 (S3-01..S3-10) [########################] 10/10 (100.0%)  S3-01 V38 DIRECT NATIVE 4K60 LIVE (145.62 MB)!
-Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 4K60 + S3-12 V4 Cinema 720p30 LIVE!
-Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 V4 CINEMA (36spp) 720p30 CDN LIVE!
+Season-3 Batch-2 (S3-11..S3-12) [########################]  2/2  (100.0%)  S3-11 4K60 + S3-12 V5 Cinema 720p30 LIVE!
+Season-3 Batch-3 (S3-13..S3-21) [########################]  9/9  (100.0%)  ALL 9/9 V5 LIVE-ACTION CINEMA (36spp) CDN LIVE!
 ```
 
 ### Completed Milestones

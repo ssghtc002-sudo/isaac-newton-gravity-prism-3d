@@ -28,22 +28,16 @@ def _resolve_master_blend() -> Path:
 
 def _rig_loc_for_pelvis(pelvis_w: tuple[float, float, float], yaw_deg: float, root_local: Vector) -> Vector:
     return Vector(pelvis_w) - (Euler((0.0, 0.0, math.radians(float(yaw_deg))), "XYZ").to_matrix() @ root_local)
-
-
 def _set_q_local(rig: Any, bn: str, q: Quaternion, f: int, pq: dict[str, Quaternion]) -> None:
     if (pb := rig.pose.bones.get(bn)) is None: return
     qn = q.normalized()
     if (prev := pq.get(bn)) is not None and prev.dot(qn) < 0.0: qn = -qn
     pq[bn], pb.rotation_mode, pb.rotation_quaternion = qn.copy(), "QUATERNION", qn
     pb.keyframe_insert("rotation_quaternion", frame=int(f))
-
-
 def _set_q(rig: Any, bn: str, rx: float, ry: float, rz: float, f: int, pq: dict[str, Quaternion]) -> None:
     if bn not in rig.pose.bones: return
     mr = rig.data.bones[bn].matrix_local.to_3x3()
     _set_q_local(rig, bn, (mr.inverted() @ Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ").to_matrix() @ mr).to_quaternion(), f, pq)
-
-
 def _orient_wrist_frame(rig: Any, s: str, des_fwd: Vector, des_palm: Vector) -> None:
     pb_w, pb_f3, pb_th = rig.pose.bones.get(f"wrist.{s}"), rig.pose.bones.get(f"finger3-1.{s}"), rig.pose.bones.get(f"finger1-1.{s}")
     if pb_w is None or pb_f3 is None or pb_th is None: return
@@ -95,11 +89,11 @@ def _solve_leg_ik(rig: Any, side: str, foot_tgt: tuple[float, float, float], kne
 
 def _apply_hand(rig: Any, side: str, mode: str, f: int) -> None:
     presets = {
-        "mattress_grip": (14.0, 16.0, 18.0, 20.0, 12.0, (1.5, 0.3, -0.5, -1.6), -10.0),
-        "mattress_flat": (2.0, 2.5, 3.0, 3.5, 0.0, (2.2, 0.6, -0.6, -2.2), -4.0),
+        "mattress_grip": (22.0, 25.0, 27.0, 29.0, 14.0, (1.8, 0.4, -0.5, -1.8), -9.0),
+        "mattress_flat": (14.0, 16.0, 18.0, 20.0, 8.0, (1.8, 0.4, -0.5, -1.8), -6.0),
         "rung_grip": (46.0, 50.0, 52.0, 54.0, 34.0, (0.8, 0.0, -0.4, -0.8), -14.0),
-        "quilt_rest": (8.0, 10.0, 12.0, 14.0, 8.0, (2.0, 0.5, -0.6, -2.0), -6.0),
-        "knee_rest": (3.5, 4.0, 4.5, 5.0, 2.5, (1.8, 0.5, -0.5, -1.8), -6.0),
+        "quilt_rest": (12.0, 14.0, 16.0, 18.0, 8.0, (2.0, 0.5, -0.6, -2.0), -6.0),
+        "knee_rest": (6.0, 7.0, 8.0, 9.0, 4.0, (1.8, 0.5, -0.5, -1.8), -6.0),
         "soft": (24.0, 28.0, 32.0, 36.0, 18.0, (1.5, 0.4, -0.4, -1.5), -8.0),
     }
     if mode not in presets:
@@ -160,16 +154,18 @@ def _key_beat(rig: Any, body: Any, f: int, pq: dict[str, Quaternion], crouch_pos
 
 
 def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]]:
-    ym1_top, ym3_top, z_top, z_plm, y_lad = C.Y_SINGLE_BACK, C.Y_STACK_BACK, C.Z_MATTRESS_TOP + 0.082, C.Z_MATTRESS_TOP + 0.027, float(C.LADDER_BASE_POS[1])
+    ym1_top, ym3_top, z_top, z_plm, y_lad = C.Y_SINGLE_BACK, C.Y_STACK_BACK, C.Z_MATTRESS_TOP + 0.017, C.Z_MATTRESS_TOP + 0.015, float(C.LADDER_BASE_POS[1])
     rungs = ((1.014, 0.228), (0.986, 0.471), (0.958, 0.713), (0.930, 0.956), (0.902, 1.198), (0.874, 1.441))
-    a_m1 = _ap(0.37, ym1_top - 0.055, z_plm, 0.52, 1.04, 1.00, (4.0, 3.0, 3.5), (0.0, -0.990, 0.145), (0.0, 0.145, -0.990))
-    a_m1_t = _ap(0.37, ym1_top - 0.052, z_plm + 0.002, 0.53, 1.05, 1.01, (5.5, 3.5, 4.0), (0.0, -0.990, 0.145), (0.0, 0.145, -0.990))
-    a_flinch = (((0.26, 1.28, 1.05), (0.44, 1.48, 0.94), (6.0, -4.0, -4.0), ((0.35, -0.82, 0.45), (0.35, -0.35, -0.87))),
-                ((-0.26, 1.09, 1.06), (-0.44, 1.32, 0.90), (6.0, 4.0, 4.0), ((0.25, -0.85, 0.46), (0.45, -0.25, -0.86))))
-    a_m3 = _ap(0.36, ym3_top + 0.01, z_top, 0.50, 1.30, 1.08, (4.5, 3.0, 3.5), (0.0, -0.998, -0.05), (0.0, 0.05, -0.998))
-    a_m3_b = _ap(0.35, ym3_top + 0.01, z_top + 0.008, 0.49, 1.32, 1.10, (6.5, 4.0, 4.2), (0.0, -0.998, -0.05), (0.0, 0.05, -0.998))
-    a_m3_r = (((0.27, ym3_top - 0.055, z_plm), (0.40, 1.24, 1.02), (2.5, -2.0, -2.0), ((0.0, -0.990, 0.145), (0.0, 0.145, -0.990))),
-              ((-0.22, ym3_top - 0.055, z_plm), (-0.34, 1.24, 1.02), (2.5, 2.0, 2.0), ((0.0, -0.990, 0.145), (0.0, 0.145, -0.990))))
+    a_m1 = _ap(0.36, ym1_top - 0.068, z_plm, 0.52, 1.06, 0.98, (3.5, 2.5, 3.0), (0.0, -0.960, -0.280), (0.0, 0.280, -0.960))
+    a_m1_t = _ap(0.36, ym1_top - 0.064, z_plm + 0.002, 0.53, 1.07, 0.99, (4.5, 3.0, 3.5), (0.0, -0.960, -0.280), (0.0, 0.280, -0.960))
+    a_m1_34 = (((0.38, ym1_top - 0.056, z_plm), (0.56, 1.12, 1.00), (4.0, -2.5, -3.0), ((-0.18, -0.945, -0.270), (0.05, 0.270, -0.960))),
+               ((-0.24, ym1_top - 0.062, z_plm), (-0.42, 1.06, 1.00), (4.0, 2.5, 3.0), ((0.18, -0.945, -0.270), (-0.05, 0.270, -0.960))))
+    a_flinch = (((0.32, 1.32, 1.15), (0.52, 1.50, 0.98), (7.5, -4.5, -4.5), ((0.22, -0.78, 0.58), (0.28, -0.45, -0.84))),
+                ((-0.28, 1.24, 1.14), (-0.46, 1.44, 0.96), (7.5, 4.5, 4.5), ((-0.15, -0.80, 0.58), (-0.24, -0.48, -0.84))))
+    a_m3 = _ap(0.34, ym3_top - 0.056, z_top, 0.50, 1.28, 1.02, (4.0, 2.5, 3.0), (0.0, -0.965, -0.260), (0.0, 0.260, -0.965))
+    a_m3_b = _ap(0.33, ym3_top - 0.052, z_top + 0.002, 0.49, 1.30, 1.03, (5.5, 3.2, 3.6), (0.0, -0.965, -0.260), (0.0, 0.260, -0.965))
+    a_m3_r = (((0.26, ym3_top - 0.062, z_plm), (0.42, 1.26, 1.00), (2.5, -2.0, -2.0), ((0.0, -0.965, -0.260), (0.0, 0.260, -0.965))),
+              ((-0.22, ym3_top - 0.062, z_plm), (-0.36, 1.26, 1.00), (2.5, 2.0, 2.0), ((0.0, -0.965, -0.260), (0.0, 0.260, -0.965))))
 
     def _rung_arm(ri: int, s: str, inward: bool = False) -> tuple[Any, ...]:
         xr, zr = rungs[ri]; sgn = -1.0 if s == "L" else 1.0
@@ -190,12 +186,13 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
 
     f_fear = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.88, "FACS_BrowUp_Outer": 0.48, "FACS_JawOpen_Gasp": 0.68, "FACS_NostrilFlare": 0.52, "FACS_NeckTension": 0.62, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_shock = {"FACS_EyeWide_L": 0.36, "FACS_EyeWide_R": 0.36, "FACS_BrowUp_Inner": 0.94, "FACS_BrowUp_Outer": 0.68, "FACS_JawOpen_Gasp": 0.72, "FACS_NostrilFlare": 0.60, "FACS_NeckTension": 0.78, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_flinch = {"FACS_Blink_Both": 0.74, "FACS_BrowFurrow": 0.92, "FACS_CheekSquint_L": 0.58, "FACS_CheekSquint_R": 0.58, "FACS_LipPress": 0.62, "FACS_NostrilFlare": 0.68, "FACS_NeckTension": 0.86, "FACS_JawOpen_Gasp": 0.16}
     f_focus = {"FACS_BrowFurrow": 0.62, "FACS_LipPress": 0.42, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_NeckTension": 0.48, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_stun = {"FACS_EyeWide_L": 0.34, "FACS_EyeWide_R": 0.34, "FACS_BrowUp_Inner": 0.66, "FACS_BrowUp_Outer": 0.42, "FACS_JawOpen_Gasp": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_deadp = {"FACS_Smirk_Cheeky": 0.22, "FACS_Smile_Big": 0.26, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.16, "FACS_BrowUp_Outer": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_climb = {"FACS_BrowFurrow": 0.28, "FACS_LipPress": 0.34, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
 
-    p_m1 = dict(spine=(18.0, 0.0, 0.0), neck=(-3.5, 0.0, 0.0), head=(-6.5, 0.0, 5.0), jaw=8.5, eye_p=2.0, eye_yaw=-3.0, lid=(-5.5, 0.4), arm_l=a_m1[0], arm_r=a_m1[1], hand_l="mattress_flat", hand_r="mattress_flat", root_off=(0.0, -0.15, 0.02))
+    p_m1 = dict(spine=(18.0, 0.0, 0.0), neck=(-3.5, 0.0, 0.0), head=(-6.5, 0.0, 5.0), jaw=8.5, eye_p=2.0, eye_yaw=-3.0, lid=(-5.5, 0.4), arm_l=a_m1[0], arm_r=a_m1[1], hand_l="mattress_grip", hand_r="mattress_grip", root_off=(0.0, -0.15, 0.02))
     p_m3 = dict(spine=(6.0, 0.0, 0.0), neck=(-1.0, 0.0, 0.0), head=(-2.0, 0.0, 3.0), jaw=0.0, eye_p=2.5, eye_yaw=-2.5, lid=(-1.8, 0.0), arm_l=a_m3[0], arm_r=a_m3[1], hand_l="mattress_grip", hand_r="mattress_grip")
     p_6b = dict(pelvis_w=(1.32, 0.84, 0.89), yaw=-38.0, leg_mode="ik", leg_l=_rung_leg(-1, "L", (1.30, 0.68)), leg_r=_rung_leg(-1, "R", (1.38, 0.96)), spine=(2.0, 0.0, 0.0), neck=(-2.0, 0.0, 8.0), head=(-6.0, 0.0, 16.0), eye_p=-4.0, eye_yaw=6.0, jaw=0.6, arm_l=a_6b_l, arm_r=a_6b_r, hand_l="soft", hand_r="soft")
     p_perch = dict(pelvis_w=(0.26, 0.74, 1.460), yaw=14.0, **legs_perch, spine=(5.5, -1.5, -2.0), neck=(-1.2, 1.2, -1.5), head=(1.2, 2.0, 4.0), jaw=0.2, eye_p=0.5, eye_yaw=2.5, lid=(-1.6, 0.0), arm_l=a_perch[0], arm_r=a_perch[1], hand_l="mattress_flat", hand_r="mattress_flat")
@@ -205,12 +202,12 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (90, f_fear, {**p_m1, "breath": 0.40, "head": (-6.0, -0.4, 5.5), "arm_l": a_m1_t[0], "arm_r": a_m1_t[1]}),
         *_blink(126, f_fear, {**p_m1, "breath": -0.45, "head": (-6.5, 0.4, 5.0)}),
         (158, f_fear, {**p_m1, "breath": 0.85, "arm_l": a_m1_t[0], "arm_r": a_m1_t[1]}),
-        (337, f_fear, {**p_m1, "yaw": 10.0, "breath": -0.60, "root_off": (0.0, -0.02, 0.02)}),
-        (392, f_shock, {**p_m1, "yaw": 18.0, "spine": (4.0, -1.0, 2.0), "head": (-2.0, 1.0, 8.0), "jaw": 8.0, "lid": (-6.0, 0.5), "breath": -0.95, "arm_l": a_m1_t[0], "arm_r": a_m1_t[1], "root_off": (-0.01, 0.01, 0.01)}),
-        (434, f_shock, {**p_m1, "yaw": 28.0, "spine": (-7.0, -2.0, 5.0), "neck": (1.5, 0.0, 4.0), "head": (3.0, 1.2, 10.0), "jaw": 8.5, "lid": (-6.2, 0.6), "breath": -1.0, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "shock", "hand_r": "shock", "root_off": (-0.03, 0.06, -0.01)}),
-        (442, f_shock, {**p_m1, "yaw": 30.0, "spine": (-10.0, -2.4, 5.5), "neck": (2.0, 0.0, 4.5), "head": (4.0, 1.5, 11.0), "jaw": 8.5, "eye_p": 3.0, "eye_yaw": 4.0, "lid": (-6.2, 0.6), "breath": -1.1, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "shock", "hand_r": "shock", "root_off": (-0.04, 0.08, -0.015)}),
-        (472, f_stun, {**p_m1, "yaw": 22.0, "spine": (-6.0, -1.5, 3.0), "head": (2.0, 1.0, 8.0), "jaw": 5.0, "lid": (-4.5, 0.4), "breath": 0.65, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "soft", "hand_r": "soft", "root_off": (-0.02, 0.05, -0.01)}),
-        (504, f_stun, {**p_m1, "yaw": 10.0, "spine": (-3.0, -0.8, 1.0), "head": (0.5, 0.4, 4.0), "jaw": 2.8, "breath": -0.45, "arm_l": a_m1[0], "arm_r": a_m1[1], "root_off": (0.0, 0.02, 0.0)}),
+        (337, f_fear, {**p_m1, "yaw": 28.0, "spine": (12.0, 0.0, 4.0), "head": (-4.0, 0.5, 10.0), "eye_yaw": 4.0, "breath": -0.60, "arm_l": a_m1_34[0], "arm_r": a_m1_34[1], "root_off": (-0.01, -0.02, 0.02)}),
+        (392, f_shock, {**p_m1, "yaw": 32.0, "spine": (6.0, -1.0, 5.0), "head": (-1.5, 1.2, 12.0), "jaw": 7.5, "lid": (-5.5, 0.5), "breath": -0.95, "arm_l": a_m1_34[0], "arm_r": a_m1_34[1], "root_off": (-0.02, 0.01, 0.01)}),
+        (434, f_flinch, {**p_m1, "yaw": 34.0, "spine": (-6.0, -2.5, 6.0), "neck": (2.5, 1.0, 5.0), "head": (5.5, 3.5, 15.0), "jaw": 2.6, "lid": (8.5, 2.5), "breath": -1.0, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "shock", "hand_r": "shock", "root_off": (-0.03, 0.06, -0.01)}),
+        (442, f_flinch, {**p_m1, "yaw": 35.0, "spine": (-8.5, -3.0, 6.5), "neck": (3.0, 1.5, 6.0), "head": (6.5, 4.5, 16.5), "jaw": 2.2, "eye_p": 3.5, "eye_yaw": 5.0, "lid": (9.2, 2.8), "breath": -1.1, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "shock", "hand_r": "shock", "root_off": (-0.04, 0.08, -0.015)}),
+        (472, f_stun, {**p_m1, "yaw": 26.0, "spine": (-4.5, -1.5, 3.5), "head": (2.0, 1.0, 10.0), "jaw": 4.5, "lid": (-4.2, 0.4), "breath": 0.65, "arm_l": a_flinch[0], "arm_r": a_flinch[1], "hand_l": "soft", "hand_r": "soft", "root_off": (-0.02, 0.05, -0.01)}),
+        (504, f_stun, {**p_m1, "yaw": 16.0, "spine": (-2.0, -0.8, 1.5), "head": (0.5, 0.4, 6.0), "jaw": 2.4, "breath": -0.45, "arm_l": a_m1[0], "arm_r": a_m1[1], "root_off": (0.0, 0.02, 0.0)}),
         (561, f_focus, {**p_m3, "head": (3.0, 0.0, 6.0), "eye_yaw": 4.0, "breath": -0.50}),
         (604, f_focus, {**p_m3, "spine": (8.0, 0.8, -2.5), "head": (4.0, -0.8, -4.5), "eye_yaw": -4.0, "breath": 0.70, "arm_l": a_m3_b[0], "arm_r": a_m3_b[1]}),
         *_blink(626, f_focus, {**p_m3, "spine": (7.0, 0.0, 1.5), "head": (2.0, 0.4, 3.0), "breath": -0.55, "arm_l": a_m3_b[0], "arm_r": a_m3_b[1]}),

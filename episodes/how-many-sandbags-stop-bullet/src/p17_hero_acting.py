@@ -230,30 +230,30 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
     a_7r_settle = _arm((-0.146, 0.674, zb + 0.088), (-0.208, 1.05, 0.99), (2.2, -9.5, 4.5), (0.17, -0.982, 0.08), (0.06, -0.08, -0.994))
     a_7b_l = _arm((0.155, 0.805, zb + 0.036), (0.176, 1.14, 1.00), (2.2, 9.5, -3.8), (-0.22, -0.975, 0.03), (-0.04, 0.03, -0.999))
 
-    # V22 FACS: CheekSquint=0 ALWAYS, EyeWide>=0.18 on visible beats, jaw<=10 deg!
-    f_alert = {"FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_BrowFurrow": 0.26, "FACS_LipPress": 0.20, "FACS_NeckTension": 0.22}
-    f_startle = {"FACS_EyeWide_L": 0.64, "FACS_EyeWide_R": 0.64, "FACS_BrowUp_Inner": 0.76, "FACS_BrowUp_Outer": 0.58, "FACS_JawOpen_Gasp": 0.42, "FACS_NostrilFlare": 0.36, "FACS_NeckTension": 0.50}
-    f_brace = {"FACS_EyeWide_L": 0.24, "FACS_EyeWide_R": 0.24, "FACS_BrowFurrow": 0.44, "FACS_LipPress": 0.36, "FACS_NeckTension": 0.40}
-    f_relief = {"FACS_Smile_Big": 0.45, "FACS_Smirk_Cheeky": 0.28, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Outer": 0.22, "FACS_BrowUp_Inner": 0.12, "FACS_LipPart_Teeth": 0.12}
-    f_dread1 = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.68, "FACS_BrowUp_Outer": 0.50, "FACS_JawOpen_Gasp": 0.34, "FACS_NostrilFlare": 0.34, "FACS_NeckTension": 0.48}
-    f_dread2 = {"FACS_EyeWide_L": 0.68, "FACS_EyeWide_R": 0.68, "FACS_BrowUp_Inner": 0.80, "FACS_BrowUp_Outer": 0.64, "FACS_JawOpen_Gasp": 0.50, "FACS_NostrilFlare": 0.46, "FACS_NeckTension": 0.64}
-    f_wince = {"FACS_EyeWide_L": 0.34, "FACS_EyeWide_R": 0.34, "FACS_BrowFurrow": 0.78, "FACS_NoseScrunch": 0.36, "FACS_JawOpen_Gasp": 0.58, "FACS_NostrilFlare": 0.54, "FACS_NeckTension": 0.78}
-    f_drain = {"FACS_EyeWide_L": 0.62, "FACS_EyeWide_R": 0.62, "FACS_BrowUp_Inner": 0.78, "FACS_BrowUp_Outer": 0.54, "FACS_LipCornerDown": 0.48, "FACS_JawOpen_Gasp": 0.36, "FACS_NeckTension": 0.44}
-    f_shock_dp = {"FACS_EyeWide_L": 0.44, "FACS_EyeWide_R": 0.44, "FACS_BrowUp_Inner": 0.68, "FACS_LipCornerDown": 0.82, "FACS_LipPress": 0.16, "FACS_JawOpen_Gasp": 0.16}
-    f_deadpan = {"FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.56, "FACS_BrowFurrow": 0.24, "FACS_LipCornerDown": 0.90, "FACS_LipPress": 0.38}
-    f_glance = {"FACS_Smile_Big": 0.36, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowFurrow": 0.0, "FACS_LipCornerDown": 0.0, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Outer": 0.20, "FACS_BrowUp_Inner": 0.10}
+    # V22 FACS: CheekSquint=0 ALWAYS, relaxed EyeWide<=0.12 on Beats 5-7B (zero bug-eye sclera ring!), jaw<=10 deg!
+    f_alert = {"FACS_EyeWide_L": 0.10, "FACS_EyeWide_R": 0.10, "FACS_BrowFurrow": 0.26, "FACS_LipPress": 0.20, "FACS_NeckTension": 0.22}
+    f_startle = {"FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_BrowUp_Inner": 0.72, "FACS_BrowUp_Outer": 0.52, "FACS_JawOpen_Gasp": 0.40, "FACS_NostrilFlare": 0.34, "FACS_NeckTension": 0.48}
+    f_brace = {"FACS_EyeWide_L": 0.10, "FACS_EyeWide_R": 0.10, "FACS_BrowFurrow": 0.44, "FACS_LipPress": 0.36, "FACS_NeckTension": 0.40}
+    f_relief = {"FACS_Smile_Big": 0.45, "FACS_Smirk_Cheeky": 0.28, "FACS_EyeWide_L": 0.10, "FACS_EyeWide_R": 0.10, "FACS_BrowUp_Outer": 0.22, "FACS_BrowUp_Inner": 0.12, "FACS_LipPart_Teeth": 0.12}
+    f_dread1 = {"FACS_EyeWide_L": 0.02, "FACS_EyeWide_R": 0.02, "FACS_Blink_Both": 0.12, "FACS_BrowUp_Inner": 0.64, "FACS_BrowUp_Outer": 0.46, "FACS_JawOpen_Gasp": 0.32, "FACS_NostrilFlare": 0.34, "FACS_NeckTension": 0.46}
+    f_dread2 = {"FACS_EyeWide_L": 0.03, "FACS_EyeWide_R": 0.03, "FACS_Blink_Both": 0.12, "FACS_BrowUp_Inner": 0.76, "FACS_BrowUp_Outer": 0.56, "FACS_JawOpen_Gasp": 0.46, "FACS_NostrilFlare": 0.44, "FACS_NeckTension": 0.60}
+    f_wince = {"FACS_EyeWide_L": 0.04, "FACS_EyeWide_R": 0.04, "FACS_Blink_Both": 0.14, "FACS_BrowFurrow": 0.78, "FACS_NoseScrunch": 0.36, "FACS_JawOpen_Gasp": 0.54, "FACS_NostrilFlare": 0.52, "FACS_NeckTension": 0.74}
+    f_drain = {"FACS_EyeWide_L": 0.02, "FACS_EyeWide_R": 0.02, "FACS_Blink_Both": 0.15, "FACS_BrowUp_Inner": 0.72, "FACS_BrowUp_Outer": 0.48, "FACS_LipCornerDown": 0.46, "FACS_JawOpen_Gasp": 0.34, "FACS_NeckTension": 0.42}
+    f_shock_dp = {"FACS_EyeWide_L": 0.03, "FACS_EyeWide_R": 0.03, "FACS_Blink_Both": 0.12, "FACS_BrowUp_Inner": 0.64, "FACS_LipCornerDown": 0.80, "FACS_LipPress": 0.16, "FACS_JawOpen_Gasp": 0.16}
+    f_deadpan = {"FACS_EyeWide_L": 0.04, "FACS_EyeWide_R": 0.04, "FACS_BrowUp_Inner": 0.54, "FACS_BrowFurrow": 0.24, "FACS_LipCornerDown": 0.88, "FACS_LipPress": 0.38}
+    f_glance = {"FACS_Smile_Big": 0.36, "FACS_Smirk_Cheeky": 0.34, "FACS_BrowFurrow": 0.0, "FACS_LipCornerDown": 0.0, "FACS_EyeWide_L": 0.04, "FACS_EyeWide_R": 0.04, "FACS_BrowUp_Outer": 0.20, "FACS_BrowUp_Inner": 0.10}
 
     p0 = dict(spine=_NEUTRAL_SPINE, neck=_NEUTRAL_NECK, head=_NEUTRAL_HEAD, jaw=0.0, eye_p=1.5, eye_yaw=0.5, lid=(-1.5, 0.0), arm_l=a_rest[0], arm_r=a_rest[1], hand_l="bench_rest", hand_r="bench_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R)
-    p_b5 = dict(spine=(3.0, 0.0, 0.5), neck=_NEUTRAL_NECK, head=(-0.8, 0.2, 0.8), jaw=1.2, eye_p=3.5, eye_yaw=0.5, lid=(-1.6, 0.0), arm_l=a_b5_l, arm_r=a_b5_r, hand_l="bench_brace", hand_r="bench_brace", leg_l=_BRACE_LEG_L, leg_r=_BRACE_LEG_R, root_off=(0.0, 0.004, 0.0))
-    p_dp = dict(spine=(5.2, 0.0, 0.5), neck=(-0.5, 0.0, 0.4), head=(10.2, 0.4, 1.2), jaw=1.4, eye_p=9.2, eye_yaw=0.0, lid=(-1.6, 0.0), arm_l=a_7l_bench, arm_r=a_7r_bench, hand_l="bench_rest", hand_r="bench_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R)
-    p_side = dict(spine=(3.8, -0.4, -4.0), neck=(-1.6, 0.0, -6.6), head=(-7.2, -1.0, -17.2), jaw=0.0, eye_p=-5.0, eye_yaw=0.0, eye_conv=0.5, lid=(-1.6, 0.0), arm_l=a_7b_l, arm_r=a_7r_settle, hand_l="bench_relax", hand_r="sack_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R, root_off=(0.0, -0.018, -0.014))
+    p_b5 = dict(spine=(3.0, 0.0, 0.5), neck=_NEUTRAL_NECK, head=(-0.8, 0.2, 0.8), jaw=1.2, eye_p=3.5, eye_yaw=0.5, lid=(1.6, 0.0), arm_l=a_b5_l, arm_r=a_b5_r, hand_l="bench_brace", hand_r="bench_brace", leg_l=_BRACE_LEG_L, leg_r=_BRACE_LEG_R, root_off=(0.0, 0.004, 0.0))
+    p_dp = dict(spine=(5.2, 0.0, 0.5), neck=(-0.5, 0.0, 0.4), head=(10.2, 0.4, 1.2), jaw=1.4, eye_p=9.2, eye_yaw=0.0, lid=(-1.4, 0.0), arm_l=a_7l_bench, arm_r=a_7r_bench, hand_l="bench_rest", hand_r="bench_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R)
+    p_side = dict(spine=(3.8, -0.4, -4.0), neck=(-1.6, 0.0, -6.6), head=(-7.2, -1.0, -17.2), jaw=0.0, eye_p=-5.0, eye_yaw=0.0, eye_conv=0.5, lid=(-1.4, 0.0), arm_l=a_7b_l, arm_r=a_7r_settle, hand_l="bench_relax", hand_r="sack_rest", leg_l=_CROUCH_LEG_L, leg_r=_CROUCH_LEG_R, root_off=(0.0, -0.018, -0.014))
 
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
         (1, f_alert, {**p0, "breath": -0.40}),
         # Beat 1B (73..216): Full face above sandbag -> f96 startled brick glance -> f172 genuine relieved smile + approving nod!
         (73, f_alert, {**p0, "breath": -0.45}),
         (90, f_alert, {**p0, "spine": (4.4, 0.0, -0.8), "head": (-0.6, 0.0, -2.2), "eye_yaw": -4.0, "breath": -0.70}),
-        (96, f_startle, {**p0, "spine": (0.8, -0.8, -2.0), "neck": (-1.2, 0.0, -3.0), "head": (-2.4, 1.2, -10.2), "jaw": 4.8, "eye_p": 3.5, "eye_yaw": -12.5, "lid": (-4.0, 0.3), "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "root_off": (0.0, 0.012, -0.004), "breath": -0.90}),
+        (96, f_startle, {**p0, "spine": (0.8, -0.8, -2.0), "neck": (-1.2, 0.0, -3.0), "head": (-2.4, 1.2, -10.2), "jaw": 4.8, "eye_p": 3.5, "eye_yaw": -12.5, "lid": (-1.8, 0.0), "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "root_off": (0.0, 0.012, -0.004), "breath": -0.90}),
         *_blink(126, f_brace, {**p0, "spine": (3.4, 0.0, -0.4), "neck": (-1.0, 0.0, -0.6), "head": (-0.6, 0.4, -1.8), "jaw": 1.0, "eye_p": 2.6, "eye_yaw": -1.0, "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "breath": 0.45}),
         (154, f_brace, {**p0, "spine": (4.8, 0.0, 0.4), "head": (0.4, 0.0, 0.6), "eye_p": 3.2, "eye_yaw": 0.5, "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "leg_l": _BRACE_LEG_L, "leg_r": _BRACE_LEG_R, "breath": -0.65}),
         (163, f_brace, {**p0, "spine": (2.2, 0.0, 0.6), "head": (-1.8, 0.5, 1.0), "jaw": 1.6, "eye_p": 3.4, "eye_yaw": 0.5, "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "root_off": (0.0, 0.008, -0.002), "breath": -0.75}),
@@ -264,16 +264,16 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         # Beat 5 (865..1038): Tucked bench hands + crisp backward recoil flinch & brow wince on 3rd round (f1006 vs f0950)!
         (865, f_alert, {**p_b5, "breath": -0.40}),
         *_blink(906, f_dread1, {**p_b5, "spine": (2.6, 0.0, 0.6), "head": (-0.4, 0.4, 1.2), "jaw": 2.4, "breath": 0.45}),
-        (934, f_dread1, {**p_b5, "spine": (2.2, -0.2, 0.6), "head": (-0.6, 0.4, 1.4), "jaw": 3.4, "lid": (-3.2, 0.3), "root_off": (0.0, 0.004, 0.0), "breath": -0.75}),
-        (950, f_dread1, {**p_b5, "spine": (2.4, -0.3, 0.8), "head": (-1.0, 0.4, 1.5), "eye_p": 3.8, "jaw": 4.2, "lid": (-3.8, 0.3), "root_off": (0.0, 0.005, 0.0), "breath": -0.85}),
-        (976, f_dread2, {**p_b5, "spine": (-0.6, -1.0, 2.0), "neck": (-1.4, 0.6, 0.8), "head": (-3.2, 1.8, 3.6), "eye_p": 4.2, "jaw": 5.6, "lid": (-4.4, 0.4), "root_off": (0.0, 0.022, -0.006), "breath": 0.60}),
-        (1004, f_wince, {**p_b5, "spine": (-3.2, -1.8, 3.8), "neck": (-2.0, 1.0, 1.4), "head": (-5.4, 3.2, 6.2), "eye_p": 4.8, "jaw": 6.4, "lid": (-2.2, 1.8), "arm_l": a_b5_rec_l, "arm_r": a_b5_rec_r, "hand_l": "recoil_lift", "hand_r": "recoil_lift", "root_off": (0.0, 0.042, -0.014), "breath": -0.95}),
-        (1008, f_wince, {**p_b5, "spine": (-3.5, -1.9, 4.0), "neck": (-2.1, 1.1, 1.6), "head": (-5.8, 3.4, 6.4), "eye_p": 5.0, "jaw": 6.2, "lid": (-2.0, 2.0), "arm_l": a_b5_rec_l, "arm_r": a_b5_rec_r, "hand_l": "recoil_lift", "hand_r": "recoil_lift", "root_off": (0.0, 0.043, -0.014), "breath": -0.90}),
-        (1030, f_dread2, {**p_b5, "spine": (0.8, -0.6, 1.2), "head": (1.6, 0.8, 2.0), "eye_p": 6.2, "jaw": 5.2, "lid": (-4.0, 0.3), "root_off": (0.0, 0.016, -0.005), "breath": 0.45}),
+        (934, f_dread1, {**p_b5, "spine": (2.2, -0.2, 0.6), "head": (-0.6, 0.4, 1.4), "jaw": 3.4, "lid": (1.8, 0.0), "root_off": (0.0, 0.004, 0.0), "breath": -0.75}),
+        (950, f_dread1, {**p_b5, "spine": (2.4, -0.3, 0.8), "head": (-1.0, 0.4, 1.5), "eye_p": 3.8, "jaw": 4.2, "lid": (2.0, 0.0), "root_off": (0.0, 0.005, 0.0), "breath": -0.85}),
+        (976, f_dread2, {**p_b5, "spine": (-0.6, -1.0, 2.0), "neck": (-1.4, 0.6, 0.8), "head": (-3.2, 1.8, 3.6), "eye_p": 4.2, "jaw": 5.6, "lid": (2.0, 0.0), "root_off": (0.0, 0.022, -0.006), "breath": 0.60}),
+        (1004, f_wince, {**p_b5, "spine": (-3.2, -1.8, 3.8), "neck": (-2.0, 1.0, 1.4), "head": (-5.4, 3.2, 6.2), "eye_p": 4.8, "jaw": 6.4, "lid": (-1.2, 1.4), "arm_l": a_b5_rec_l, "arm_r": a_b5_rec_r, "hand_l": "recoil_lift", "hand_r": "recoil_lift", "root_off": (0.0, 0.042, -0.014), "breath": -0.95}),
+        (1008, f_wince, {**p_b5, "spine": (-3.5, -1.9, 4.0), "neck": (-2.1, 1.1, 1.6), "head": (-5.8, 3.4, 6.4), "eye_p": 5.0, "jaw": 6.2, "lid": (-1.2, 1.5), "arm_l": a_b5_rec_l, "arm_r": a_b5_rec_r, "hand_l": "recoil_lift", "hand_r": "recoil_lift", "root_off": (0.0, 0.043, -0.014), "breath": -0.90}),
+        (1030, f_dread2, {**p_b5, "spine": (0.8, -0.6, 1.2), "head": (1.6, 0.8, 2.0), "eye_p": 6.2, "jaw": 5.2, "lid": (-1.6, 0.0), "root_off": (0.0, 0.016, -0.005), "breath": 0.45}),
         # Beat 6 (1039..1176): Sand drains out beneath his chin -> hands grounded on bench as torso leans forward
-        (1046, f_dread2, {**p0, "spine": (1.8, -0.3, 0.6), "head": (3.4, 0.4, 1.2), "eye_p": 7.2, "jaw": 5.6, "lid": (-4.2, 0.3), "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "root_off": (-0.015, 0.012, -0.003), "breath": -0.70}),
-        *_blink(1082, f_drain, {**p0, "spine": (3.2, 0.0, 0.4), "head": (6.0, -0.3, 0.8), "eye_p": 8.4, "jaw": 4.6, "lid": (-3.4, 0.2), "root_off": (0.0, 0.006, 0.0), "breath": 0.50}),
-        (1124, f_drain, {**p0, "spine": (4.4, 0.0, 0.4), "head": (8.2, -0.5, 0.6), "eye_p": 9.4, "jaw": 3.4, "lid": (-2.6, 0.0), "breath": -0.45}),
+        (1046, f_dread2, {**p0, "spine": (1.8, -0.3, 0.6), "head": (3.4, 0.4, 1.2), "eye_p": 7.2, "jaw": 5.6, "lid": (-1.6, 0.0), "arm_l": a_brace[0], "arm_r": a_brace[1], "hand_l": "bench_brace", "hand_r": "bench_brace", "root_off": (-0.015, 0.012, -0.003), "breath": -0.70}),
+        *_blink(1082, f_drain, {**p0, "spine": (3.2, 0.0, 0.4), "head": (6.0, -0.3, 0.8), "eye_p": 8.4, "jaw": 4.6, "lid": (-1.5, 0.0), "root_off": (0.0, 0.006, 0.0), "breath": 0.50}),
+        (1124, f_drain, {**p0, "spine": (4.4, 0.0, 0.4), "head": (8.2, -0.5, 0.6), "eye_p": 9.4, "jaw": 3.4, "lid": (-1.4, 0.0), "breath": -0.45}),
         (1170, f_shock_dp, {**p_dp, "head": (9.4, -0.1, 0.8), "eye_p": 9.6, "jaw": 2.2, "breath": 0.35}),
         # Beat 7A (1177..1296): Continuous lean-in, shoulder droop & right hand sliding forward onto deflated sack!
         (1182, f_shock_dp, {**p_dp, "spine": (4.2, 0.0, 0.6), "head": (9.2, 0.2, 1.0), "eye_p": 9.2, "jaw": 2.0, "root_off": (0.0, 0.002, 0.0), "breath": -0.40}),

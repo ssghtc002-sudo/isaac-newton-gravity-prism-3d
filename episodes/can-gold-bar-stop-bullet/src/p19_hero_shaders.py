@@ -8,7 +8,7 @@ import bmesh, bpy, numpy as np  # type: ignore[import-not-found]
 for _p in (Path(__file__).resolve().parent, Path(__file__).resolve().parents[3] / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
 import cc0_assets, studio_rig_ik as rig_ik  # noqa: E402
-PERM_HIDE_TOKENS, _NO_SHADOW_TOKENS = ("short04", "eyebrow002", "eyelashes01", "whiteundershirt"), ("high-poly", "cornea", "meniscus", "lash", "brow")
+PERM_HIDE_TOKENS, _NO_SHADOW_TOKENS = ("short04", "eyebrow002", "eyelashes01"), ("high-poly", "cornea", "meniscus", "lash", "brow")
 _SCLERA_IVORY, _SHIRT_NAVY, _TROUSER_CHARCOAL, _X_PART, _HEAD_C = (0.95, 0.92, 0.89, 1.0), (0.046, 0.068, 0.104, 1.0), (0.126, 0.138, 0.156, 1.0), -0.036, np.array((0.0, -0.055, 1.655), dtype=np.float32)
 _SHIRT_BF_LIFT = (("Base Color", (0.026, 0.036, 0.052, 1.0)), ("Roughness", 0.96), ("Specular IOR Level", 0.02), ("Sheen Weight", 0.0), ("Coat Weight", 0.0), ("Emission Strength", 0.0))
 _HAIR_HEAD_MATS, _HAIR_FACE_MATS = ("Mat_Goyal_Hair_Espresso", "Mat_Goyal_BabyHair_Espresso"), ("Mat_Goyal_Brows_Espresso", "Mat_Goyal_Lashes_Espresso", "Mat_Goyal_Stubble_Espresso")
@@ -137,7 +137,7 @@ def _rebuild_woven_garment_mat(mat: Any, obj: Any, tint_rgba: tuple[float, ...],
         prev_n = bsdf.inputs["Normal"].links[0].from_socket if bsdf.inputs["Normal"].is_linked else None; [nt.links.remove(lk) for lk in list(bsdf.inputs["Normal"].links)]
         _links(nt, ((mp.outputs["Vector"], tw.inputs["Vector"]), (mp.outputs["Vector"], tn.inputs["Vector"]), (tw.outputs["Fac"], tmx.inputs[2]), (tn.outputs["Fac"], tmx.inputs[3]), (tmx.outputs[0], tmr.inputs["Value"]), (tmr.outputs["Result"], bsdf.inputs["Roughness"]), (tmx.outputs[0], tb.inputs["Height"]), (tb.outputs["Normal"], bsdf.inputs["Normal"])))
         if prev_n is not None: nt.links.new(prev_n, tb.inputs["Normal"])
-    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 7.4, 5.2, 0.72 if is_shirt else 0.52, 0.0048 if is_shirt else 0.0036); _set_many(bsdf, (("Roughness", 0.94), ("Specular IOR Level", 0.05 if is_shirt else 0.12), ("Coat Weight", 0.0), ("Sheen Weight", 0.18 if is_shirt else 0.28), ("Sheen Roughness", 0.76 if is_shirt else 0.68), ("Sheen Tint", sheen_rgba)))
+    _splice_bump(nt, bsdf.inputs["Normal"], f"{pref}Fold_", obj, 4.8, 3.6, 0.09 if is_shirt else 0.08, 0.0012 if is_shirt else 0.0010); _set_many(bsdf, (("Roughness", 0.94), ("Specular IOR Level", 0.05 if is_shirt else 0.12), ("Coat Weight", 0.0), ("Sheen Weight", 0.18 if is_shirt else 0.28), ("Sheen Roughness", 0.76 if is_shirt else 0.68), ("Sheen Tint", sheen_rgba)))
     if is_shirt: geo, bf, mx_sh = n("ShaderNodeNewGeometry"), n("ShaderNodeBsdfPrincipled"), n("ShaderNodeMixShader"); _set_many(bf, _SHIRT_BF_LIFT); _links(nt, ((geo.outputs["Backfacing"], mx_sh.inputs[0]), (bsdf.outputs["BSDF"], mx_sh.inputs[1]), (bf.outputs["BSDF"], mx_sh.inputs[2]), (mx_sh.outputs["Shader"], out.inputs["Surface"])))
     else: nt.links.new(bsdf.outputs["BSDF"], out.inputs["Surface"])
 def _patch_hair_mat(mat: Any, role: str) -> int:
@@ -179,7 +179,7 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
         if (ra := ob.data.attributes.get("radius")) is not None:
             rad = np.empty(len(ra.data), dtype=np.float32); ra.data.foreach_get("value", rad)
             w_tp = np.maximum(_ss_np(0.062, 0.112, -pts[:, 1]), _ss_np(0.054, 0.072, np.abs(pts[:, 0])) * (1.0 - _ss_np(1.645, 1.685, pts[:, 2])) * _ss_np(0.026, 0.055, -pts[:, 1])) * (1.0 - _ss_np(0.0, 0.48, t_pt))
-            sb_r = 0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt); ra.data.foreach_set("value", (rad * (1.35 + 0.26 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.18 + 0.05 * h_c)) * w_tp, 1.0 - (1.0 - sb_r) * w_sb)).astype(np.float32))
+            sb_r = 0.18 * (1.0 - _ss_np(0.18, 0.88, t_pt)) + 0.05 * _ss_np(0.18, 0.88, t_pt); ra.data.foreach_set("value", (rad * (1.00 + 0.14 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.18 + 0.05 * h_c)) * w_tp, 1.0 - (1.0 - sb_r) * w_sb)).astype(np.float32))
         ob.data.update_tag(); ob["_p19_hair_v1"] = True
     for ob, sc_val, tag in ((brows, 1.24, "_p19_brow_sc"), (lashes, 1.75, "_p19_lash_sc")):
         if ob is not None and ob.type == "CURVES" and not ob.get(tag) and (ra := ob.data.attributes.get("radius")) is not None:
@@ -202,13 +202,17 @@ def _sculpt_wardrobe_meshes(hero: dict[str, Any], shirt: Any, jeans: Any, jst: A
                 ang, w_hm, w_pkt, w_tor = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.890, 1.045, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.04) else 1.0), _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.370, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
                 dr = w_hm * (0.0085 + 0.0024 * math.sin(ang * 4.0 + 0.5) + 0.0018 * math.cos(ang * 7.0 - 0.9)) + w_tor * (0.0046 * w_pkt + (0.55 + 0.45 * w_pkt) * (0.0056 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0026 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1)))
                 v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0045 + 0.0018 * math.cos(ang * 4.0 + 0.5))
-            if z0 > 1.415 and ax0 < 0.145 and (w_col := _ss_f(1.415, 1.456, z0) * (1.0 - _ss_f(0.105, 0.145, ax0))) > 1e-4:
-                w_bk = _ss_f(-0.012, 0.022, y0); z_cap = 1.490 * (1.0 - w_bk) + 1.498 * w_bk
-                if z0 > z_cap: v.co.z = z_cap + (z0 - z_cap) * (0.28 * (1.0 - w_bk) + 0.16 * w_bk)
+            if z0 > 1.415 and ax0 < 0.145 and (w_col := _ss_f(1.415, 1.454, z0) * (1.0 - _ss_f(0.105, 0.145, ax0))) > 1e-4:
+                w_bk, w_fr = _ss_f(-0.012, 0.022, y0), 1.0 - _ss_f(-0.055, -0.010, y0)
+                z_cap = 1.484 * (1.0 - w_bk) + 1.494 * w_bk
+                if z0 > z_cap: v.co.z = z_cap + (z0 - z_cap) * (0.24 * (1.0 - w_bk) + 0.16 * w_bk)
                 if (r_nk := math.hypot(x0, dy := y0 + 0.005)) > 1e-5:
-                    r_tgt = 0.073 * (1.0 - w_bk) + 0.058 * w_bk
-                    if w_bk > 0.20 and r_nk > r_tgt: sc_in = 1.0 + (r_tgt / r_nk - 1.0) * w_col * w_bk * 0.84; v.co.x, v.co.y = x0 * sc_in, -0.005 + dy * sc_in
-                    elif y0 > -0.060 and r_nk < r_tgt: sc_out = 1.0 + (r_tgt / r_nk - 1.0) * w_col * _ss_f(-0.060, -0.020, y0); v.co.x, v.co.y = x0 * sc_out, -0.005 + dy * sc_out
+                    r_tgt = 0.065 * (1.0 - w_bk) + 0.057 * w_bk
+                    if w_bk > 0.20 and r_nk > r_tgt: sc_in = 1.0 + (r_tgt / r_nk - 1.0) * w_col * w_bk * 0.86; v.co.x, v.co.y = x0 * sc_in, -0.005 + dy * sc_in
+                    elif y0 > -0.058 and r_nk < r_tgt: sc_out = 1.0 + (r_tgt / r_nk - 1.0) * w_col * _ss_f(-0.058, -0.018, y0); v.co.x, v.co.y = x0 * sc_out, -0.005 + dy * sc_out
+                if w_fr > 0.05 and r_nk > 0.074:
+                    tuck = w_col * w_fr * _ss_f(0.074, 0.108, r_nk)
+                    v.co.y += 0.0085 * tuck; v.co.z -= 0.0060 * tuck; v.co.x *= (1.0 - 0.06 * tuck)
             if ax0 >= 0.140:
                 sgn = 1.0 if x0 >= 0.0 else -1.0; _, ua, el, wr = segs[0] if sgn > 0.0 else segs[1]; p, ab1, ab2 = np.array((x0, y0, z0)), el - ua, wr - el
                 t1, t2 = float(np.clip(np.dot(p - ua, ab1) / max(1e-8, float(np.dot(ab1, ab1))), 0.0, 1.0)), float(np.clip(np.dot(p - el, ab2) / max(1e-8, float(np.dot(ab2, ab2))), 0.0, 1.0))
@@ -258,7 +262,7 @@ def _sculpt_wardrobe_meshes(hero: dict[str, Any], shirt: Any, jeans: Any, jst: A
         bm.normal_update(); bm.to_mesh(ob_w.data); bm.free(); ob_w.data.update(); ob_w["_p19_waist_v1"] = True
         if is_j and ob_w.modifiers.get("Goyal_JeansSolidify") is None:
             js = ob_w.modifiers.new("Goyal_JeansSolidify", "SOLIDIFY"); js.thickness, js.offset, js.use_rim = 0.0035, 1.0, True
-            if (ai := next((i for i, m in enumerate(ob_w.modifiers) if m.type == "ARMATURE"), None)) is not None: ob_w.modifiers.move(len(ob_w.modifiers) - 1, ai)
+            if (ai := next((i for i, m in enumerate(ob_w.modifiers) if m.type == "ARMATURE"), None)) is not None: ob_w.modifiers.move(len(ob_w.modifiers) - 1, min(len(ob_w.modifiers) - 1, ai + 1))
 def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     body, shirt, pockets, jeans, jst, boots, hair, babyhair, brows, lashes, stubble, scalp_cap = (hero.get(k) for k in ("body", "shirt", "pockets", "jeans", "jeans_stitch", "boots", "hair", "babyhair", "brows", "lashes", "stubble", "scalp_cap"))
     if hair is None: hair = bpy.data.objects.get("Hero_Goyal_Hair_Curves") or bpy.data.objects.get("GoyalHero_HairCurves")

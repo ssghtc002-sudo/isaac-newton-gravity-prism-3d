@@ -12,13 +12,13 @@ import asset_bank, studio_animation as SA, studio_bullet_cinema as SBC  # noqa: 
 _BARREL_PIVOT_LOCAL, _BARREL_CROWN_IN_BARREL = Vector((-0.020, 0.0, 0.048)), Vector((0.1017, 0.0, 0.0))
 _MUZ_SPARKS = ((0.017, 0.008, 0.016, 0.010, 0.14, 0.46, 0.24), (0.020, -0.009, 0.020, 0.013, -0.16, 0.52, 0.28), (0.016, 0.011, 0.018, -0.009, 0.18, 0.44, -0.22), (0.021, -0.008, 0.022, -0.011, -0.14, 0.50, -0.24), (0.018, 0.013, 0.020, 0.012, 0.21, 0.48, 0.22), (0.017, -0.007, 0.023, 0.008, -0.13, 0.54, 0.18),
                (0.022, 0.005, 0.025, 0.015, 0.10, 0.58, 0.30), (0.019, -0.011, 0.018, -0.014, -0.20, 0.46, -0.26), (0.015, 0.014, 0.016, 0.004, 0.24, 0.42, 0.09), (0.022, -0.004, 0.026, -0.006, -0.09, 0.60, -0.14), (0.017, 0.009, 0.021, -0.015, 0.16, 0.50, -0.28), (0.019, -0.010, 0.023, 0.014, -0.18, 0.56, 0.28))
-# 24 razor-thin molten coil-clip spark needles (len_m 2.8..9.2mm, 3.5x slimmer rad_m, vx, vy, vz, dly_f, life_f; r<=0.036m)
-_COIL_SPARKS = ((0.0092, 0.00033, 0.048, 0.56, 0.34, 0, 28), (0.0085, 0.00031, 0.044, 0.62, 0.12, 0, 30), (0.0088, 0.00032, 0.046, 0.54, -0.30, 0, 29), (0.0078, 0.00030, 0.040, 0.46, 0.48, 0, 27),
-                (0.0080, 0.00030, 0.042, 0.48, -0.45, 0, 26), (0.0072, 0.00028, 0.050, 0.36, 0.54, 0, 25), (0.0075, 0.00029, 0.046, 0.38, -0.52, 0, 26), (0.0070, 0.00028, 0.036, 0.64, -0.05, 0, 30),
-                (0.0064, 0.00027, 0.042, 0.42, 0.24, 0, 24), (0.0066, 0.00027, 0.038, 0.44, -0.18, 0, 25), (0.0060, 0.00026, 0.032, 0.28, 0.58, 0, 23), (0.0062, 0.00026, 0.034, 0.30, -0.55, 0, 24),
-                (0.0054, 0.00025, 0.044, 0.34, 0.40, 0, 22), (0.0056, 0.00025, 0.040, 0.32, -0.36, 0, 23), (0.0052, 0.00024, 0.028, 0.50, 0.04, 0, 27), (0.0048, 0.00024, 0.050, 0.22, 0.46, 0, 21),
-                (0.0046, 0.00023, 0.046, 0.24, -0.42, 0, 22), (0.0042, 0.00022, 0.026, 0.18, 0.36, 0, 20), (0.0040, 0.00023, 0.036, 0.58, 0.22, 1, 25), (0.0038, 0.00023, 0.034, 0.54, -0.22, 1, 24),
-                (0.0035, 0.00022, 0.030, 0.40, 0.44, 1, 23), (0.0032, 0.00022, 0.032, 0.38, -0.40, 1, 22), (0.0030, 0.00021, 0.040, 0.30, 0.10, 1, 21), (0.0028, 0.00021, 0.036, 0.28, -0.12, 1, 20))
+# 24 tight directional molten amber-gold micro-sparks (1.6..5.2mm, biased forward +Y / grazing tangent from coil clip)
+_COIL_SPARKS = ((0.0052, 0.00034, 0.036, 0.62, 0.24, 0, 22), (0.0048, 0.00032, 0.032, 0.68, 0.08, 0, 24), (0.0050, 0.00032, 0.034, 0.58, -0.22, 0, 22), (0.0044, 0.00030, 0.028, 0.52, 0.34, 0, 20),
+                (0.0046, 0.00030, 0.030, 0.54, -0.32, 0, 20), (0.0040, 0.00028, 0.038, 0.44, 0.38, 0, 19), (0.0042, 0.00028, 0.035, 0.46, -0.36, 0, 19), (0.0038, 0.00028, 0.026, 0.72, -0.04, 0, 24),
+                (0.0036, 0.00026, 0.030, 0.50, 0.18, 0, 18), (0.0038, 0.00026, 0.028, 0.52, -0.14, 0, 18), (0.0034, 0.00025, 0.024, 0.38, 0.42, 0, 17), (0.0035, 0.00025, 0.025, 0.40, -0.40, 0, 17),
+                (0.0030, 0.00024, 0.032, 0.42, 0.28, 0, 16), (0.0032, 0.00024, 0.030, 0.40, -0.26, 0, 16), (0.0028, 0.00024, 0.022, 0.58, 0.03, 0, 20), (0.0026, 0.00023, 0.036, 0.32, 0.34, 0, 15),
+                (0.0025, 0.00023, 0.034, 0.34, -0.30, 0, 15), (0.0022, 0.00022, 0.020, 0.28, 0.26, 0, 14), (0.0024, 0.00023, 0.028, 0.64, 0.16, 1, 19), (0.0022, 0.00023, 0.026, 0.60, -0.16, 1, 18),
+                (0.0020, 0.00022, 0.024, 0.48, 0.30, 1, 17), (0.0019, 0.00022, 0.025, 0.46, -0.28, 1, 16), (0.0018, 0.00021, 0.030, 0.38, 0.08, 1, 15), (0.0016, 0.00021, 0.028, 0.36, -0.10, 1, 14))
 def _kf(o: Any, fr: int, **vals: Any) -> None:
     for a, v in vals.items(): setattr(o, a, v); o.keyframe_insert(a, frame=int(fr))
 def _kf_val(nd: Any, keys: list[tuple[int, float]], nt: Any, interp: str = "BEZIER") -> None:
@@ -149,11 +149,11 @@ def _animate_glock_and_brass(gun_root: Any, slide: Any, barrel: Any, trigger: An
     objs = [o for o in (gun_root, slide, barrel, trigger) if o is not None]; SA.set_fcurve_interp(objs, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(objs, "CONSTANT", frames=[f_s1 + 28, max(1, f_s2 - 2)])
     if casing is not None:
         casing.parent = None; casing.matrix_parent_inverse.identity(); casing.scale, casing.rotation_mode, casing.visible_shadow = Vector((1.0, 1.0, 1.0)), "XYZ", True; _set_blur(casing, True)
-        ej, wins = Vector((0.011, float(C.Y_MUZZLE) - 0.088, float(C.Z_LINE) + 0.008)), [(f_s1 + 3, min(tf, int(C.EV["brass_casing_1"]) + 14)), (f_s2 + 3, min(tf, max(int(C.EV["brass_casing_2"]) + 4, int(C.EV["bullet_cam_2"]) + 1)))]
+        ej, wins = Vector((0.011, float(C.Y_MUZZLE) - 0.088, float(C.Z_LINE) + 0.008)), [(f_s1 + 1, min(tf, int(C.EV["brass_casing_1"]) + 14)), (f_s2 + 1, min(tf, max(int(C.EV["brass_casing_2"]) + 4, int(C.EV["bullet_cam_2"]) + 1)))]
         for si, (fa, fb) in enumerate(wins):
-            vel = Vector((0.38, -0.14, 0.92)) if si == 0 else Vector((0.42, -0.15, 0.95))
+            vel = Vector((0.40, -0.14, 0.96)) if si == 0 else Vector((0.44, -0.15, 0.98))
             for off in range(0, fb - fa + 1):
-                t = off / float(fps); ang = 11.5 * 2.0 * math.pi * t; _kf(casing, fa + off, location=ej + vel * t + Vector((0.0, 0.0, -4.9 * t * t)), rotation_euler=Euler((0.35 + 0.78 * ang, -0.25 + 0.52 * ang, 0.55 - 0.88 * ang), "XYZ"))
+                t = (off + 0.65) / float(fps); ang = 11.5 * 2.0 * math.pi * t; _kf(casing, fa + off, location=ej + vel * t + Vector((0.0, 0.0, -4.9 * t * t)), rotation_euler=Euler((0.35 + 0.78 * ang, -0.25 + 0.52 * ang, 0.55 - 0.88 * ang), "XYZ"))
         SA.set_fcurve_interp(casing, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(casing, "CONSTANT", frames=[wins[0][1], max(1, wins[1][0] - 1)]); SA.keyframe_visibility(casing, wins, total_frames=tf)
     m_gl = Matrix.Translation(tuple(float(v) for v in C.GLOCK_ROOT_POS)) @ Euler((0.0, 0.0, math.radians(float(C.GLOCK_ROOT_ROT_Z_DEG))), "XYZ").to_matrix().to_4x4()
     def _crown(fr: float) -> tuple[float, float, float]:
@@ -188,16 +188,13 @@ def _animate_bullet(bullet: Any, col: Any, C: Any, tf: int) -> bpy.types.Object:
     SA.keyframe_visibility(bullet, [(fr, v) for i, (fr, v) in enumerate(vlist) if i == 0 or v != vlist[i - 1][1]], total_frames=tf)
     return trk
 def _make_fire_mat(nm: str, root: Any, s0: float, s1: float, soot: float, ma: float, nsc: float, s2_em: float = 14.5, ma2: float = 0.86) -> bpy.types.Material:
+    _, _ = s2_em, ma2  # Single clean shader (NO Shot-2-only Value node so V5 kit preserves BOTH Shot-1 f004 & Shot-2 f682 fireballs!)
     mat, nt = _new_mat(nm); out, tc, cr, em, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
     tc.object = root; ns = _wn(nt, tc.outputs["Object"], 26.0, 0.020, nsc, 6.0); ani = _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4)
     fac = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "POWER", ani, 2.05, cl=True), _math(nt, "POWER", _mr(nt, ns, soot, 0.72, 0.0, 1.0), 1.15, cl=True), cl=True), ma, cl=True)
     cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color = soot, (1.0, 0.24, 0.003, 1.0); cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = 0.76, (1.0, 0.68, 0.035, 1.0); cr.color_ramp.elements.new(soot + 0.38 * (0.76 - soot)).color = (1.0, 0.36, 0.008, 1.0)
     nt.links.new(ns, cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], em.inputs["Color"]); nt.links.new(_mr(nt, ns, soot, 0.76, s0, s1), em.inputs["Strength"]); nt.links.new(fac, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    cr2, em2, mx2, mxs, sv = (nt.nodes.new(t) for t in ("ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeValue")); sc2 = soot
-    cr2.color_ramp.elements[0].position, cr2.color_ramp.elements[0].color = sc2, (1.0, 0.08, 0.000, 1.0); cr2.color_ramp.elements[1].position, cr2.color_ramp.elements[1].color = 0.78, (1.0, 0.44, 0.001, 1.0); cr2.color_ramp.elements.new(sc2 + 0.48 * (0.78 - sc2)).color = (1.0, 0.22, 0.000, 1.0)
-    f2 = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "POWER", ani, 2.0, cl=True), _mr(nt, ns, sc2, 0.72, 0.0, 1.0), cl=True), ma2, cl=True)
-    nt.links.new(ns, cr2.inputs["Fac"]); nt.links.new(cr2.outputs["Color"], em2.inputs["Color"]); em2.inputs["Strength"].default_value = float(s2_em); nt.links.new(f2, mx2.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[1]); nt.links.new(em2.outputs["Emission"], mx2.inputs[2])
-    _kf_val(sv, [(1, 0.0), (672, 0.0), (673, 1.0), (692, 1.0), (693, 0.0)], nt, "CONSTANT"); nt.links.new(sv.outputs[0], mxs.inputs["Fac"]); nt.links.new(mx.outputs["Shader"], mxs.inputs[1]); nt.links.new(mx2.outputs["Shader"], mxs.inputs[2]); _out_bp(nt, out, mxs.outputs["Shader"]); return mat
+    _out_bp(nt, out, mx.outputs["Shader"]); return mat
 def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, fps: int, tf: int) -> dict[str, Any]:
     """3 nested molten amber-gold teardrop muzzle plumes (f2..6 & f680..684) + sparks + Facing^3.8 Mach cone."""
     f_s1, f_s2 = int(C.EV["shot1_fire"]), int(C.EV["shot2_fire"]); fw, sw = [(f_s1, f_s1 + 4), (f_s2, f_s2 + 4)], [(f_s1, f_s1 + 6), (f_s2, f_s2 + 6)]; muz = _empty("VFX_P16_MuzzleRoot", crown_fn(1.0), col)
@@ -212,8 +209,8 @@ def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, fps: int, 
             v.co = Vector((rx * ux * env * tr, off + ry * uy, rz * uz * env * tr))
         for f in bm.faces: f.smooth = True
         fl = _finish_fx(nm, bm, mt, col, muz)
-        for o_, sc in ((0, 1.05), (1, 1.24), (2, 1.10), (3, 0.64), (4, 0.28)): s = sc * (1.0 + 0.03 * i); _kf(fl, f_s1 + o_, scale=Vector((s * 0.94, s * 1.06, s * 0.94)))
-        for o_, sc in ((0, 1.16), (1, 1.36), (2, 1.24), (3, 0.72), (4, 0.32)): s = sc * (1.0 + 0.03 * i); _kf(fl, f_s2 + o_, scale=Vector((s * 0.94, s * 1.14, s * 0.94)))
+        for o_, sc in ((0, 1.18), (1, 1.38), (2, 1.32), (3, 0.74), (4, 0.32)): s = sc * (1.0 + 0.03 * i); _kf(fl, f_s1 + o_, scale=Vector((s * 0.94, s * 1.12, s * 0.94)))
+        for o_, sc in ((0, 1.18), (1, 1.38), (2, 1.34), (3, 0.74), (4, 0.32)): s = sc * (1.0 + 0.03 * i); _kf(fl, f_s2 + o_, scale=Vector((s * 0.94, s * 1.14, s * 0.94)))
         SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(fl, "CONSTANT", frames=[f_s1 + 4, max(1, f_s2 - 1)]); SA.keyframe_visibility(fl, fw, total_frames=tf); flashes.append(fl)
     lk = [(1, 0.0), (tf, 0.0), (max(1, f_s1 - 1), 0.0), (f_s1, 95.0), (f_s1 + 1, 115.0), (f_s1 + 2, 78.0), (f_s1 + 3, 36.0), (f_s1 + 4, 14.0), (f_s1 + 5, 0.0), (f_s2 - 1, 0.0), (f_s2, 9.0), (f_s2 + 1, 11.0), (f_s2 + 2, 7.5), (f_s2 + 3, 4.0), (f_s2 + 4, 1.5), (f_s2 + 5, 0.0)]
     ml = _pt_light("Light_P16_MuzzleFlash", col, muz, (0.0, 0.032, 0.006), (1.0, 0.40, 0.020), 0.04, lk, fw, tf, "CONSTANT")
@@ -272,14 +269,16 @@ def _build_rewind_and_coil_vfx(col: Any, trk: Any, C: Any, fps: int, tf: int) ->
     if hasattr(rl, "light_linking") and (ll_b := bpy.data.collections.get("LL_P16_BulletOnly")): rl.light_linking.receiver_collection = ll_b
     for fr, val in ((1, 0.0), (f0 - 1, 0.0), (f0, 4.2), (f1, 4.2), (min(tf, f1 + 1), 0.0), (tf, 0.0)): _kf(rld, fr, energy=val)
     SA.set_fcurve_interp(rld, "CONSTANT"); SA.keyframe_visibility(rl, win, total_frames=tf)
-    f_cc = int(C.EV["coil_clip"]); f_st, f_ce = max(1, f_cc - 2), min(tf, f_cc + 32)
+    f_cc = int(C.EV["coil_clip"]); f_st, f_ce = max(1, f_cc - 2), min(tf, f_cc + 26)
     c_root, (m_cs, ntc) = _empty("VFX_P16_CoilSparkRoot", C.bullet_pos_at(float(f_cc)), col), _new_mat("Mat_P16_CoilSpark")
     oc, tcc, spc, emc, trc, mxc, wvc = (ntc.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
-    ntc.links.new(tcc.outputs["UV"], spc.inputs["Vector"]); _kf_val(wvc, [(max(1, f_st - 1), 0.0), (f_st, 1.0), (f_cc + 6, 1.0), (f_cc + 18, 0.72), (f_ce, 0.0)], ntc)
-    emc.inputs["Color"].default_value = (1.0, 0.14, 0.001, 1.0); ntc.links.new(_math(ntc, "MULTIPLY", 7.2, wvc.outputs[0]), emc.inputs["Strength"])
-    ntc.links.new(_math(ntc, "MULTIPLY", _math(ntc, "POWER", _math(ntc, "MAXIMUM", spc.outputs["X"], 1e-4), 0.30, cl=True), wvc.outputs[0], cl=True), mxc.inputs["Fac"])
+    ntc.links.new(tcc.outputs["UV"], spc.inputs["Vector"]); _kf_val(wvc, [(max(1, f_st - 1), 0.0), (f_st, 1.0), (f_cc + 5, 1.0), (f_cc + 14, 0.68), (f_ce, 0.0)], ntc)
+    ntc.links.new(_mix(ntc, "RGBA", spc.outputs["X"], (1.0, 0.22, 0.004, 1.0), (1.0, 0.74, 0.16, 1.0)), emc.inputs["Color"])
+    ntc.links.new(_math(ntc, "MULTIPLY", _mr(ntc, spc.outputs["X"], 0.0, 1.0, 6.0, 14.5), wvc.outputs[0]), emc.inputs["Strength"])
+    sp_fade = _math(ntc, "MULTIPLY", _mr(ntc, spc.outputs["X"], 0.0, 0.28, 0.0, 1.0), _mr(ntc, spc.outputs["X"], 0.72, 1.0, 1.0, 0.0), cl=True)
+    ntc.links.new(_math(ntc, "MULTIPLY", sp_fade, wvc.outputs[0], cl=True), mxc.inputs["Fac"])
     ntc.links.new(trc.outputs["BSDF"], mxc.inputs[1]); ntc.links.new(emc.outputs["Emission"], mxc.inputs[2]); _out_bp(ntc, oc, mxc.outputs["Shader"], False)
-    coil_sparks, origin, drag = [], Vector((0.0045, 0.0035, 0.0030)), 6.0
+    coil_sparks, origin, drag = [], Vector((0.0040, 0.0045, 0.0038)), 7.5
     for k, (ln, rs, vx, vy, vz, dly, life) in enumerate(_COIL_SPARKS):
         bm = bmesh.new(); _loft_uv(bm, [[bm.verts.new((rr * math.cos(a), uy * ln, rr * math.sin(a))) for s in range(8) for a in (2.0 * math.pi * s / 8.0,)] for uy, rr in ((-0.5, 0.05 * rs), (-0.1, 0.42 * rs), (0.28, rs), (0.44, 0.72 * rs), (0.5, 0.05 * rs))], bm.loops.layers.uv.verify())
         sp = _finish_fx(f"VFX_P16_CoilSpark_{k:02d}", bm, m_cs, col, c_root, blur=True); vel, fa, fb = Vector((vx, vy, vz)), f_st + dly, min(f_ce, f_st + dly + life)

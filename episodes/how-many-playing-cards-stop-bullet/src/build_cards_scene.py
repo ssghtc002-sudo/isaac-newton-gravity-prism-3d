@@ -147,8 +147,8 @@ def build_scene(
     samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-20 Blender 5.3 AgX Playing Cards Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p20_contract as C, p20_poker_env, p20_cards_and_clamp, p20_gun_and_vfx, p20_xray_cards, p20_hero_acting, p20_v4_upgrade
+    """Assemble S3-20 Blender 5.3 AgX Playing Cards Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p20_contract as C, p20_poker_env, p20_cards_and_clamp, p20_gun_and_vfx, p20_xray_cards, p20_hero_acting, p20_v4_upgrade, p20_v5_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -167,7 +167,8 @@ def build_scene(
     else:
         ctx["env_root"], ctx["eye_ll_col"] = env_info, bpy.data.collections.get("LL_P20_EyesOnly")
 
-    studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.50, glare_size=0.48, glare_strength=0.22, dispersion=0.0, vignette_factor=0.12)
+    if animatic:
+        studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Punchy", halation=False, grain_fac=0.0, dispersion=0.0, vignette_factor=0.10)
     ctx["cards"] = _invoke(p20_cards_and_clamp, ("build_cards_and_clamp",), ctx)
     ctx["gun"] = _invoke(p20_gun_and_vfx, ("build_gun_and_vfx",), ctx)
     ctx["xray"] = _invoke(p20_xray_cards, ("build_xray_cards",), ctx)
@@ -176,15 +177,16 @@ def build_scene(
     ctx["v4_geom"] = p20_v4_upgrade.apply_p20_v4_geometry_and_physics(scene, col, C, ctx)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_look = p20_v4_upgrade.apply_p20_v4_character_and_cinema(scene, col, C, ctx, samples=samples) if not animatic else {}
+    v5_look = p20_v5_upgrade.apply_p20_v5_upgrade(scene, col, C, ctx, samples=samples) if not animatic else {}
+    if not animatic and "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     rb_n = (ctx["v4_geom"].get("physics") or {}).get("rb_cards", 0)
-    print(f"[Build DONE] S3-20 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} rb_cards={rb_n} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "cards": ctx["cards"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v4_geom": ctx["v4_geom"], "v4_look": v4_look, "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-20 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} rb_cards={rb_n} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "cards": ctx["cards"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v4_geom": ctx["v4_geom"], "v5_look": v5_look, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

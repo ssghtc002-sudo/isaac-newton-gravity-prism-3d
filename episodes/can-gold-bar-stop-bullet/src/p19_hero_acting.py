@@ -71,8 +71,13 @@ class _AnalyticalRig:
             return (m_cur.inverted() @ (b_des @ Matrix((c1, c3.cross(c1).normalized(), c3))) @ m_cur).to_quaternion().normalized()
         q_d = _delta()
         if lo_tw in self.rest_m:
-            q_map[lo_tw] = (q_map.get(lo_tw, _Q_ID) @ Euler((0.0, q_d.to_euler("XYZ").y * 0.30, 0.0), "XYZ").to_quaternion()).normalized(); q_d = _delta()
-        q_map[wr] = (q_map.get(wr, _Q_ID) @ q_d).normalized()
+            tw_tot = math.degrees(q_d.to_euler("YXZ").y)
+            tw_w = math.copysign(min(18.0, abs(tw_tot) * 0.42), tw_tot) if abs(tw_tot) > 1e-4 else 0.0
+            tw_l = max(-85.0, min(85.0, tw_tot - tw_w))
+            q_map[lo_tw] = Euler((0.0, math.radians(tw_l), 0.0), "YXZ").to_quaternion().normalized(); q_d = _delta()
+        ew = (q_map.get(wr, _Q_ID) @ q_d).normalized().to_euler("YXZ")
+        tw_wc = max(-18.0, min(18.0, math.degrees(ew.y))); fe_c = max(-40.0, min(40.0, math.degrees(ew.x)))
+        q_map[wr] = Euler((math.radians(fe_c), math.radians(tw_wc), ew.z), "YXZ").to_quaternion().normalized()
 
     def solve_arm_ik(self, side: str, rig_mw: Matrix, tgt_w: Vector, pole_w: Vector, clav_deg: tuple[float, float, float], hframe: tuple[tuple[float, float, float], tuple[float, float, float]] | None, q_map: dict[str, Quaternion]) -> None:
         s = "L" if side.upper().startswith("L") else "R"
@@ -104,11 +109,14 @@ def _set_q_local(rig: Any, bn: str, q: Quaternion, f: int, pq: dict[str, Quatern
     pq[bn], pb.rotation_mode, pb.rotation_quaternion = qn.copy(), "QUATERNION", qn; pb.keyframe_insert("rotation_quaternion", frame=int(f))
 
 def _apply_hand_pose(rig: Any, side: str, mode: str, f: int, q_map: dict[str, Quaternion]) -> None:
-    """Analytical finger poses: thumb_scratch (Beat 3), bar_cradle/bar_brace (Beat 6A/6B) & relaxed."""
+    """Analytical finger poses: index_scratch (Beat 3), bar_cradle/bar_brace (Beat 6A/6B), hip_rest, shrug_open & relaxed."""
     presets = {
+        "index_scratch": ((20.0, 34.0, 40.0, 46.0), (4.0, -1.0, -2.5, -4.5), (14.0, -8.0, 14.0, 10.0)),
         "thumb_scratch": ((78.0, 88.0, 92.0, 94.0), (2.0, 0.0, -1.5, -3.5), (-8.0, -14.0, -4.0, -6.0)),
         "bar_cradle": ((84.0, 90.0, 92.0, 88.0), (1.0, 0.0, -1.0, -2.0), (10.0, -8.0, 10.0, 8.0)),
         "bar_brace": ((86.0, 92.0, 94.0, 90.0), (1.0, 0.0, -1.0, -2.0), (10.0, -8.0, 10.0, 8.0)),
+        "hip_rest": ((44.0, 50.0, 56.0, 60.0), (3.0, 0.5, -1.0, -2.5), (16.0, -6.0, 14.0, 10.0)),
+        "shrug_open": ((10.0, 13.0, 16.0, 20.0), (6.0, 2.0, -2.0, -5.5), (4.0, -14.0, 4.0, 3.0)),
         "relaxed": ((16.0, 19.0, 22.0, 25.0), (3.0, 0.5, -1.0, -2.5), (10.0, -8.0, 8.0, 6.0)),
     }
     if mode not in presets: mc.apply_hand_gesture(rig, side, mode, frame=int(f)); return
@@ -150,18 +158,18 @@ def _key_beat(arig: _AnalyticalRig, body: Any, f: int, pq: dict[str, Quaternion]
     _apply_hand_pose(rig, "L", kw.get("hand_l", "relaxed"), f, q_map); _apply_hand_pose(rig, "R", kw.get("hand_r", "relaxed"), f, q_map)
     for side, a_spec in (("L", kw["arm_l"]), ("R", kw["arm_r"])):
         tgt_v, pole_v, clav_d, hf = Vector(a_spec[0]), Vector(a_spec[1]), a_spec[2], a_spec[3]
-        p_key = f"palm_tgt_{side.lower()}"
-        if side == "R" and "thumb_tgt" in kw:
-            t_des = Vector(kw["thumb_tgt"])
-            for _ in range(3):
+        p_key, tip_bn = f"palm_tgt_{side.lower()}", ("finger2-3.R" if "index_tgt" in kw else ("finger1-3.R" if "thumb_tgt" in kw else ""))
+        if side == "R" and tip_bn:
+            t_des = Vector(kw["index_tgt"] if "index_tgt" in kw else kw["thumb_tgt"])
+            for _ in range(4):
                 arig.solve_arm_ik("R", rig_mw, tgt_v, pole_v, clav_d, hf, q_map)
-                mt = arig.fk_mat("finger1-3.R", q_map, {}); tip_w = rig_mw @ (mt @ Vector((0.0, arig.length["finger1-3.R"], 0.0)))
+                mt = arig.fk_mat(tip_bn, q_map, {}); tip_w = rig_mw @ (mt @ Vector((0.0, arig.length[tip_bn], 0.0)))
                 err = t_des - tip_w
-                if err.length < 0.0004: break
+                if err.length < 0.0003: break
                 tgt_v = tgt_v + err
         elif p_key in kw:
             p_des = Vector(kw[p_key])
-            for _ in range(3):
+            for _ in range(4):
                 arig.solve_arm_ik(side, rig_mw, tgt_v, pole_v, clav_d, hf, q_map)
                 cc: dict[str, Matrix] = {}
                 w0 = rig_mw @ arig.fk_mat(f"wrist.{side}", q_map, cc).translation
@@ -171,7 +179,7 @@ def _key_beat(arig: _AnalyticalRig, body: Any, f: int, pq: dict[str, Quaternion]
                 n_p = c1.cross((vt - c1 * vt.dot(c1)).normalized()).normalized()
                 if side == "R": n_p = -n_p
                 err = p_des - ((w0 * 0.45 + f3 * 0.55) + n_p * 0.013)
-                if err.length < 0.0004: break
+                if err.length < 0.0003: break
                 tgt_v = tgt_v + err
         else: arig.solve_arm_ik(side, rig_mw, tgt_v, pole_v, clav_d, hf, q_map)
     for bn, q in q_map.items():
@@ -222,19 +230,20 @@ def _chest_bar_mw(C: Any, fr: int) -> Matrix:
 
 def _build_timeline_beats(C: Any, z_ground: float) -> list[tuple[int, dict[str, float], dict[str, Any]]]:
     tf, sc = int(C.TOTAL_FRAMES), Vector(C.SCRATCH_CORNER_WORLD)
-    # Beat 3 (f451..624): Hero back/right (+0.66,+0.74) strictly outside camera cone (NDC X>1.15); ONLY clean hand/thumb reach bar!
-    b3_loc, b3_yaw = (0.660, 0.740, -0.075), -25.0
-    a3_l = ((0.850, 0.630, 0.960), (0.940, 0.700, 1.120), (-2.0, -1.0, -1.0), ((0.0, -0.40, -0.91), (-0.95, 0.25, -0.18)))
-    a3_r_hf = ((-0.92, 0.36, -0.16), (-0.22, -0.18, -0.96))
-    b3_base = dict(rig_loc=b3_loc, rig_yaw_deg=b3_yaw, spine=(2.0, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.0, 0.0, 0.0), hand_l="relaxed", hand_r="thumb_scratch", arm_l=a3_l)
+    # Beat 3 (f451..624): Natural 45-deg front-right corner grip (thumb+index on -Y front face, mid+ring+pinky flush on +X side face, forearm low!)
+    b3_loc, b3_yaw = (0.480, 0.340, -0.340), 42.0
+    a3_l = ((0.760, 0.440, 0.700), (0.860, 0.520, 0.860), (2.0, 3.0, -1.0), ((0.0, -0.40, -0.91), (-0.95, 0.25, -0.18)))
+    a3_r_hf = ((-0.44, 0.36, 0.82), (-0.84, 0.54, -0.06))
+    b3_base = dict(rig_loc=b3_loc, rig_yaw_deg=b3_yaw, spine=(2.0, 0.0, 0.0), neck=(0.0, 0.0, 0.0), head=(0.0, 0.0, 0.0), hand_l="relaxed", hand_r="index_scratch", arm_l=a3_l)
     f_neut = {"FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     def _b3(fr: int, dx: float, dy: float, dz: float) -> tuple[int, dict[str, float], dict[str, Any]]:
-        t_w = (float(sc.x) + 0.005 + dx, float(sc.y) - 0.008 + dy, float(sc.z) + 0.011 + dz)
-        return (fr, f_neut, {**b3_base, "thumb_tgt": t_w, "arm_r": ((t_w[0] + 0.124, t_w[1] + 0.036, t_w[2] + 0.008), (0.480, 0.680, 1.200), (4.0, 3.0, 3.0), a3_r_hf)})
+        w = float(C.fingernail_scratch_at(fr))
+        t_w = (float(sc.x) + dx, float(sc.y) - 0.008 + dy, float(sc.z) + 0.018 - 0.036 * w + dz)
+        return (fr, f_neut, {**b3_base, "index_tgt": t_w, "arm_r": ((t_w[0] + 0.088, t_w[1] - 0.034, t_w[2] - 0.128), (0.260, 0.240, 0.880), (1.0, -3.5, 2.0), a3_r_hf)})
     beats: list[tuple[int, dict[str, float], dict[str, Any]]] = [
-        _b3(451, 0.022, -0.024, 0.012), _b3(474, 0.008, -0.010, 0.004), _b3(492, 0.000, 0.000, 0.000),
-        _b3(510, 0.000, 0.000, -0.004), _b3(528, 0.000, 0.000, -0.009), _b3(558, 0.000, 0.000, -0.016),
-        _b3(588, 0.000, 0.000, -0.022), _b3(608, 0.014, -0.018, -0.020), _b3(624, 0.024, -0.028, -0.016),
+        _b3(451, 0.026, -0.026, 0.016), _b3(480, 0.010, -0.012, 0.006), _b3(492, 0.0, 0.0, 0.0),
+        _b3(510, 0.0, 0.0, 0.0), _b3(528, 0.0, 0.0, 0.0), _b3(558, 0.0, 0.0, 0.0),
+        _b3(588, 0.0, 0.0, 0.0), _b3(608, 0.014, -0.018, -0.004), _b3(624, 0.026, -0.028, -0.008),
     ]
     # Beat 6A/6B (1135..1440): Both palms firmly cradling/gripping lower sides & bottom corners of 27-lb chest gold bar!
     bx, by, bz = float(C.HERO_BASE_POS[0]), float(C.HERO_BASE_POS[1]), float(C.HERO_BASE_POS[2]) + z_ground

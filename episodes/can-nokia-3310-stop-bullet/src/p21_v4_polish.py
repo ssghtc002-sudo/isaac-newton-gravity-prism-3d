@@ -15,13 +15,11 @@ import studio_animation as SA  # noqa: E402
 def _upgrade_xray_and_phone3_breach_v43(col: Any, nokia: dict[str, Any], C: Any) -> dict[str, Any]:
     """f0842 X-Ray IOR=1.00 + bezel leak clamp + brushed NiMH/PCB denting + f1116 Phone 3 solid 3D layered breach."""
     tf, mats = int(C.TOTAL_FRAMES), (nokia.get("materials") or {})
-    for m_nm in ("Mat_P21_XRay_OpticalGlass", "Mat_V4_BallisticLens_clear"):
-        if (mg := bpy.data.materials.get(m_nm)) is not None and mg.use_nodes and mg.node_tree:
-            nt = mg.node_tree; nt.nodes.clear()
-            out, bs, tr, lp, geo, m_bf, m_sh = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeBsdfTransparent", "ShaderNodeLightPath", "ShaderNodeNewGeometry", "ShaderNodeMixShader", "ShaderNodeMixShader"))
-            for k, v in (("Base Color", (0.99, 0.995, 1.0, 1.0)), ("Roughness", 0.008), ("IOR", 1.00), ("Transmission Weight", 1.0), ("Specular IOR Level", 0.04), ("Coat Weight", 0.0)):
-                if k in bs.inputs: bs.inputs[k].default_value = v
-            for a, b in ((geo.outputs["Backfacing"], m_bf.inputs[0]), (bs.outputs["BSDF"], m_bf.inputs[1]), (tr.outputs["BSDF"], m_bf.inputs[2]), (lp.outputs["Is Shadow Ray"], m_sh.inputs[0]), (m_bf.outputs["Shader"], m_sh.inputs[1]), (tr.outputs["BSDF"], m_sh.inputs[2]), (m_sh.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
+    if (mg := bpy.data.materials.get("Mat_V4_BallisticLens_clear")) is not None and mg.use_nodes and mg.node_tree:
+        nt = mg.node_tree; nt.nodes.clear()
+        out, tr, gl, lw, lp, geo, m1, m_bf, m_sh = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeLayerWeight", "ShaderNodeLightPath", "ShaderNodeNewGeometry", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeMixShader"))
+        tr.inputs["Color"].default_value, gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, lw.inputs["Blend"].default_value = (1.0, 1.0, 1.0, 1.0), (0.96, 0.98, 1.0, 1.0), 0.01, 0.04
+        for a, b in ((lw.outputs["Fresnel"], m1.inputs[0]), (tr.outputs["BSDF"], m1.inputs[1]), (gl.outputs["BSDF"], m1.inputs[2]), (geo.outputs["Backfacing"], m_bf.inputs[0]), (m1.outputs["Shader"], m_bf.inputs[1]), (tr.outputs["BSDF"], m_bf.inputs[2]), (lp.outputs["Is Shadow Ray"], m_sh.inputs[0]), (m_bf.outputs["Shader"], m_sh.inputs[1]), (tr.outputs["BSDF"], m_sh.inputs[2]), (m_sh.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
     for dnm in ("P21_Stack_P1_Damage", "P21_Stack_P2_Damage"):
         if (do := bpy.data.objects.get(dnm)) is not None: SA.keyframe_visibility(do, [(989, int(C.BEATS["6A_PHONE4_REVEAL"][0]) - 1)], total_frames=tf)
     clamped = 0
@@ -81,7 +79,7 @@ def _upgrade_xray_and_phone3_breach_v43(col: Any, nokia: dict[str, Any], C: Any)
     for fr in (1036, 1060, 1080, int(C.EV["bullet_stop"]), tf):
         d_f = float(C.phone3_dent_at(fr)); sc = 0.45 + 0.55 * d_f; breach.scale = (sc, max(0.55, d_f), sc); breach.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(breach, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(breach, [(1036, tf)], total_frames=tf)
-    for m_nm, rgba in (("Mat_P21_Nokia_StressPolycarb", (0.075, 0.098, 0.155, 1.0)), ("Mat_P21_Nokia_CharredEdge", (0.028, 0.032, 0.038, 1.0))):
+    for m_nm, rgba in (("Mat_P21_Nokia_StressPolycarb", (0.065, 0.086, 0.138, 1.0)), ("Mat_P21_Nokia_CharredEdge", (0.022, 0.026, 0.032, 1.0))):
         for m in bpy.data.materials:
             if m.name.startswith(m_nm) and m.use_nodes and m.node_tree and (bs := next((n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)) is not None and not bs.inputs["Base Color"].is_linked: bs.inputs["Base Color"].default_value = rgba
     return {"xray_masks_clamped": clamped, "breach_core": breach.name}
@@ -133,13 +131,13 @@ def _protect_v3r4_vise_split(env_root: Any = None) -> dict[str, float]:
     return res
 
 def _polish_rewind_f491_v43(scene: Any, col: Any, gun: dict[str, Any], C: Any) -> dict[str, Any]:
-    """Beat 3A (f489..542): -4.5 deg banked roll at f491, warm refractive slipstream wake & lifted shelf fill."""
+    """Beat 3A (f489..542): -4.5 deg banked roll -> level wide at f542 + ultra-wispy temporal-fade slipstream (0.0 by f533)."""
     tf, f0, f1 = int(C.TOTAL_FRAMES), int(C.BEATS["3A_REWIND_TRACK"][0]), int(C.BEATS["3A_REWIND_TRACK"][1])
     if (cam := scene.camera) is not None and cam.rotation_mode == "QUATERNION":
         prev_q = None
         for fr in range(f0, f1 + 1):
             loc, tgt, _, _, _, _ = C.camera_pose_tuple(float(fr))
-            roll = -3.4 - 1.1 * min(1.0, (fr - f0) / 2.0) if fr <= 534 else -4.5 * max(0.35, 1.0 - (fr - 534) / 10.0)
+            roll = -3.4 - 1.1 * min(1.0, (fr - f0) / 2.0) if fr <= 526 else -4.5 * max(0.0, 1.0 - (fr - 526) / 14.0)
             fwd = (Vector(tgt) - Vector(loc)).normalized(); q = Matrix.Rotation(math.radians(roll), 3, fwd).to_quaternion() @ fwd.to_track_quat("-Z", "Y")
             if prev_q is not None and prev_q.dot(q) < 0.0: q = -q
             prev_q = q.copy(); cam.rotation_quaternion = q; cam.keyframe_insert("rotation_quaternion", frame=fr)
@@ -148,19 +146,22 @@ def _polish_rewind_f491_v43(scene: Any, col: Any, gun: dict[str, Any], C: Any) -
     if (old_s := bpy.data.objects.get("V4_P21_RewindSlipstream")) is not None: bpy.data.objects.remove(old_s, do_unlink=True)
     m_sl = bpy.data.materials.get("Mat_V4_P21_RewindSlipstream") or bpy.data.materials.new("Mat_V4_P21_RewindSlipstream")
     m_sl.use_nodes = True; nt = m_sl.node_tree; nt.nodes.clear()
-    out, tr, gl, em, lw, tc, sep, mr_a, mr_b, m_ax, m_pw, m_al, m_cap, m_sh1, m_sh2, lp, m_sd = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlass", "ShaderNodeEmission", "ShaderNodeLayerWeight", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeLightPath", "ShaderNodeMixShader"))
-    gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, gl.inputs["IOR"].default_value = (1.0, 0.92, 0.78, 1.0), 0.025, 1.028
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value, lw.inputs["Blend"].default_value = (1.0, 0.74, 0.34, 1.0), 2.4, 0.36
-    mr_a.clamp, mr_a.inputs["From Min"].default_value, mr_a.inputs["From Max"].default_value, mr_a.inputs["To Min"].default_value, mr_a.inputs["To Max"].default_value = True, 0.008, 0.030, 0.0, 1.0
-    mr_b.clamp, mr_b.inputs["From Min"].default_value, mr_b.inputs["From Max"].default_value, mr_b.inputs["To Min"].default_value, mr_b.inputs["To Max"].default_value = True, 0.030, 0.145, 1.0, 0.0
-    m_ax.operation, m_pw.operation, m_pw.inputs[1].default_value, m_al.operation, m_cap.operation, m_cap.use_clamp, m_cap.inputs[1].default_value, m_sh1.inputs[0].default_value = "MULTIPLY", "POWER", 2.4, "MULTIPLY", "MULTIPLY", True, 0.24, 0.42
-    bm = bmesh.new(); rings = [[bm.verts.new((rad * math.cos(a), yv, rad * math.sin(a))) for j in range(36) for a in (math.tau * j / 36.0,)] for i in range(14) for u in (i / 13.0,) for yv in (0.010 + 0.135 * u,) for rad in (0.0054 + 0.020 * u,)]
+    out, tr, em, lw, tc, mp, ns, mr_n, sep, mr_a, mr_b, m_ax, m_pw, m_al, m_fd, m_cap, fd_v, m_sh, lp, m_sd = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfTransparent", "ShaderNodeEmission", "ShaderNodeLayerWeight", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeTexNoise", "ShaderNodeMapRange", "ShaderNodeSeparateXYZ", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeMath", "ShaderNodeValue", "ShaderNodeMixShader", "ShaderNodeLightPath", "ShaderNodeMixShader"))
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value, lw.inputs["Blend"].default_value = (0.95, 0.86, 0.72, 1.0), 1.65, 0.42
+    mp.inputs["Scale"].default_value = (24.0, 6.0, 24.0); ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value, ns.inputs["Roughness"].default_value = 9.0, 5.0, 0.62
+    for mr, a, b, c, d in ((mr_n, 0.34, 0.80, 0.0, 1.0), (mr_a, 0.010, 0.030, 0.0, 1.0), (mr_b, 0.030, 0.130, 1.0, 0.0)):
+        mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value = True, a, b, c, d
+    m_ax.operation, m_pw.operation, m_pw.inputs[1].default_value, m_al.operation, m_fd.operation, m_cap.operation, m_cap.use_clamp, m_cap.inputs[1].default_value = "MULTIPLY", "POWER", 2.8, "MULTIPLY", "MULTIPLY", "MULTIPLY", True, 0.065
+    for fr, fv in ((1, 0.0), (f0 - 1, 0.0), (f0 + 2, 0.55), (f0 + 7, 0.85), (524, 0.60), (533, 0.0), (tf, 0.0)): fd_v.outputs[0].default_value = float(fv); fd_v.outputs[0].keyframe_insert("default_value", frame=int(fr))
+    SA.set_fcurve_interp(nt, "BEZIER", handle_type="AUTO_CLAMPED")
+    bm = bmesh.new(); rings = [[bm.verts.new((rad * math.cos(a), yv, rad * math.sin(a))) for j in range(36) for a in (math.tau * j / 36.0,)] for i in range(14) for u in (i / 13.0,) for yv in (0.012 + 0.118 * u,) for rad in (0.0052 + 0.017 * u,)]
     for i in range(13):
         for j in range(36): bm.faces.new((rings[i][j], rings[i + 1][j], rings[i + 1][(j + 1) % 36], rings[i][(j + 1) % 36])).smooth = True
     me_s = bpy.data.meshes.new("Mesh_V4_P21_RewindSlipstream"); me_s.materials.append(m_sl); bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.normal_update(); bm.to_mesh(me_s); bm.free()
     slip = bpy.data.objects.new("V4_P21_RewindSlipstream", me_s); slip.parent, slip.visible_shadow, slip.visible_diffuse, slip.visible_glossy = trk, False, False, False
-    col.objects.link(slip); tc.object = slip; SA.keyframe_visibility(slip, [(f0, f1)], total_frames=tf)
-    for a, b in ((tc.outputs["Object"], sep.inputs["Vector"]), (sep.outputs["Y"], mr_a.inputs["Value"]), (sep.outputs["Y"], mr_b.inputs["Value"]), (mr_a.outputs["Result"], m_ax.inputs[0]), (mr_b.outputs["Result"], m_ax.inputs[1]), (lw.outputs["Facing"], m_pw.inputs[0]), (m_pw.outputs["Value"], m_al.inputs[0]), (m_ax.outputs["Value"], m_al.inputs[1]), (m_al.outputs["Value"], m_cap.inputs[0]), (gl.outputs["BSDF"], m_sh1.inputs[1]), (em.outputs["Emission"], m_sh1.inputs[2]), (m_cap.outputs["Value"], m_sh2.inputs[0]), (tr.outputs["BSDF"], m_sh2.inputs[1]), (m_sh1.outputs["Shader"], m_sh2.inputs[2]), (lp.outputs["Is Shadow Ray"], m_sd.inputs[0]), (m_sh2.outputs["Shader"], m_sd.inputs[1]), (tr.outputs["BSDF"], m_sd.inputs[2]), (m_sd.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
+    col.objects.link(slip); tc.object = slip; SA.keyframe_visibility(slip, [(f0, 533)], total_frames=tf)
+    m_nw = nt.nodes.new("ShaderNodeMath"); m_nw.operation = "MULTIPLY"
+    for a, b in ((tc.outputs["Object"], sep.inputs["Vector"]), (tc.outputs["Object"], mp.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (ns.outputs["Fac"], mr_n.inputs["Value"]), (sep.outputs["Y"], mr_a.inputs["Value"]), (sep.outputs["Y"], mr_b.inputs["Value"]), (mr_a.outputs["Result"], m_ax.inputs[0]), (mr_b.outputs["Result"], m_ax.inputs[1]), (lw.outputs["Facing"], m_pw.inputs[0]), (m_pw.outputs["Value"], m_al.inputs[0]), (m_ax.outputs["Value"], m_al.inputs[1]), (m_al.outputs["Value"], m_nw.inputs[0]), (mr_n.outputs["Result"], m_nw.inputs[1]), (m_nw.outputs["Value"], m_fd.inputs[0]), (fd_v.outputs[0], m_fd.inputs[1]), (m_fd.outputs["Value"], m_cap.inputs[0]), (m_cap.outputs["Value"], m_sh.inputs[0]), (tr.outputs["BSDF"], m_sh.inputs[1]), (em.outputs["Emission"], m_sh.inputs[2]), (lp.outputs["Is Shadow Ray"], m_sd.inputs[0]), (m_sh.outputs["Shader"], m_sd.inputs[1]), (tr.outputs["BSDF"], m_sd.inputs[2]), (m_sd.outputs["Shader"], out.inputs["Surface"])): nt.links.new(a, b)
     if (old_l := bpy.data.objects.get("L_P21_V4_RewindShelfFill")) is not None: bpy.data.objects.remove(old_l, do_unlink=True)
     ld = bpy.data.lights.new("L_P21_V4_RewindShelfFill", type="AREA"); ld.shape, ld.size, ld.size_y, ld.color, ld.energy = "RECTANGLE", 1.60, 0.90, (0.94, 0.84, 0.70), 0.0
     if hasattr(ld, "spread"): ld.spread = math.radians(95.0)

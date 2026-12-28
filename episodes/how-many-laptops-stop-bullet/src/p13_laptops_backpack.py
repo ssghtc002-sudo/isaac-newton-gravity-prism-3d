@@ -1,8 +1,6 @@
-"""p13_laptops_backpack.py — S3-13 Dark-Navy 2K-Fabric Packs, 14" CNC Laptops, Li-Po Bay & Shell #3 Pancake Dome."""
+"""p13_laptops_backpack.py — S3-13 Packs, 14" CNC Laptops, Dark Li-Po/PCB Bay & Seamless Shell #3 Dome (<= 350L)."""
 from __future__ import annotations
-import math, os, sys
-from pathlib import Path
-from typing import Any
+import math, os, sys; from pathlib import Path; from typing import Any
 import bmesh, bpy  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Vector  # type: ignore[import-not-found]
 _EP_SRC = Path(__file__).resolve().parent
@@ -63,11 +61,15 @@ def _build_materials(env_root: Any) -> dict[str, Any]:
         return mat
     def _pcb_mat() -> Any:
         mat = bpy.data.materials.new("Mat_P13_PCB_Green"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
-        out, bsdf, tc, w1, w2, mx_w, mr, mc, mm, mrg, bm = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeMix", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeBump"))
-        tc.object, w1.bands_direction, w2.bands_direction, w1.inputs["Scale"].default_value, w2.inputs["Scale"].default_value, w1.inputs["Distortion"].default_value, w2.inputs["Distortion"].default_value, mx_w.operation = env_root, "X", "Z", 58.0, 42.0, 0.6, 0.4, "MAXIMUM"
-        mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, mc.data_type, mc.inputs[6].default_value, mc.inputs[7].default_value = True, 0.84, 0.94, "RGBA", (0.012, 0.15, 0.042, 1.0), (0.82, 0.62, 0.16, 1.0)
-        mm.clamp, mm.inputs["To Min"].default_value, mm.inputs["To Max"].default_value, mrg.clamp, mrg.inputs["To Min"].default_value, mrg.inputs["To Max"].default_value, bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value = True, 0.08, 0.90, True, 0.44, 0.22, 0.14, 0.00025
-        for a, b in ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]), (w1.outputs["Fac"], mx_w.inputs[0]), (w2.outputs["Fac"], mx_w.inputs[1]), (mx_w.outputs["Value"], mr.inputs["Value"]), (mr.outputs["Result"], mc.inputs[0]), (mr.outputs["Result"], mm.inputs["Value"]), (mr.outputs["Result"], mrg.inputs["Value"]), (mr.outputs["Result"], bm.inputs["Height"]), (mc.outputs[2], bsdf.inputs["Base Color"]), (mm.outputs["Result"], bsdf.inputs["Metallic"]), (mrg.outputs["Result"], bsdf.inputs["Roughness"]), (bm.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
+        out, bsdf, tc, w1, w2, ns, mx_w, mr, m_msk, mul, mc, bm = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeMath", "ShaderNodeMapRange", "ShaderNodeMapRange", "ShaderNodeMath", "ShaderNodeMix", "ShaderNodeBump"))
+        tc.object, w1.bands_direction, w2.bands_direction, w1.inputs["Scale"].default_value, w2.inputs["Scale"].default_value, w1.inputs["Distortion"].default_value, w2.inputs["Distortion"].default_value, mx_w.operation, mul.operation, mul.use_clamp = env_root, "X", "Z", 140.0, 120.0, 0.25, 0.25, "MAXIMUM", "MULTIPLY", True
+        ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 28.0, 5.0
+        mr.clamp, mr.inputs["From Min"].default_value, mr.inputs["From Max"].default_value, m_msk.clamp, m_msk.inputs["From Min"].default_value, m_msk.inputs["From Max"].default_value = True, 0.962, 0.992, True, 0.48, 0.72
+        mc.data_type, mc.inputs[6].default_value, mc.inputs[7].default_value = "RGBA", (0.010, 0.038, 0.020, 1.0), (0.058, 0.046, 0.018, 1.0)
+        bsdf.inputs["Metallic"].default_value, bsdf.inputs["Roughness"].default_value, bm.inputs["Strength"].default_value, bm.inputs["Distance"].default_value = 0.0, 0.56, 0.08, 0.00018
+        for k, v in (("Coat Weight", 0.06), ("Coat Roughness", 0.36), ("Emission Strength", 0.0)):
+            if k in bsdf.inputs: bsdf.inputs[k].default_value = v
+        for a, b in ((tc.outputs["Object"], w1.inputs["Vector"]), (tc.outputs["Object"], w2.inputs["Vector"]), (tc.outputs["Object"], ns.inputs["Vector"]), (w1.outputs["Fac"], mx_w.inputs[0]), (w2.outputs["Fac"], mx_w.inputs[1]), (mx_w.outputs["Value"], mr.inputs["Value"]), (ns.outputs["Fac"], m_msk.inputs["Value"]), (mr.outputs["Result"], mul.inputs[0]), (m_msk.outputs["Result"], mul.inputs[1]), (mul.outputs["Value"], mc.inputs[0]), (mul.outputs["Value"], bm.inputs["Height"]), (mc.outputs[2], bsdf.inputs["Base Color"]), (bm.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])): nt.links.new(a, b)
         return mat
     def _crack_glass() -> Any:
         mat = bpy.data.materials.new("Mat_P13_CrackedDarkGlass"); mat.use_nodes = True; nt = mat.node_tree; nt.nodes.clear()
@@ -92,12 +94,12 @@ def _build_materials(env_root: Any) -> dict[str, Any]:
         "alu_petal": _pbr("Mat_P13_DarkBrushedAlu", (0.13, 0.145, 0.17, 1.0), 0.94, 0.26, 0.56, (18.0, 240.0, 240.0), 0.06, 0.00016, ao_d=0.045, ao_s=0.35, bev_r=0.0012),
         "alu_tear": _pbr("Mat_P13_TornAluminum", (0.58, 0.62, 0.68, 1.0), 0.96, 0.22, 0.45, (180.0, 180.0, 180.0), 0.22, 0.00028),
         "dark": _pbr("Mat_P13_DarkAnodized", (0.028, 0.031, 0.038, 1.0), 0.72, 0.34, 0.32, (90.0, 90.0, 90.0), 0.06, 0.00020, ao_d=0.04, ao_s=0.25, bev_r=0.0010),
-        "label": _pbr("Mat_P13_BattLabelBlk", (0.018, 0.020, 0.024, 1.0), 0.04, 0.56, sc=(60.0, 60.0, 60.0), b_str=0.04), "rubber": _pbr("Mat_P13_RubberFoot", (0.018, 0.020, 0.024, 1.0), 0.0, 0.78, sc=(120.0, 120.0, 120.0), b_str=0.15, b_dst=0.0004),
-        "lipo": _pbr("Mat_P13_LiPo_Foil", (0.30, 0.32, 0.36, 1.0), 0.80, 0.58, 0.28, (28.0, 28.0, 28.0), 0.20, 0.00045), "kapton": _pbr("Mat_P13_KaptonTape", (0.88, 0.52, 0.020, 1.0), 0.08, 0.20, coat=0.65, b_str=0.04), "pcb": _pcb_mat(), "crack_glass": _crack_glass(),
+        "label": _pbr("Mat_P13_BattLabelBlk", (0.014, 0.016, 0.020, 1.0), 0.0, 0.58, sc=(60.0, 60.0, 60.0), b_str=0.04), "rubber": _pbr("Mat_P13_RubberFoot", (0.018, 0.020, 0.024, 1.0), 0.0, 0.78, sc=(120.0, 120.0, 120.0), b_str=0.15, b_dst=0.0004),
+        "lipo": _pbr("Mat_P13_LiPo_Foil", (0.024, 0.026, 0.031, 1.0), 0.0, 0.50, 0.0, (36.0, 36.0, 36.0), 0.14, 0.00032, coat=0.05, spec=0.55), "kapton": _pbr("Mat_P13_KaptonTape", (0.016, 0.018, 0.022, 1.0), 0.0, 0.62, coat=0.0, spec=0.16, b_str=0.05), "pcb": _pcb_mat(), "crack_glass": _crack_glass(),
         "copper": _pbr("Mat_P13_CopperPipe", (0.76, 0.30, 0.12, 1.0), 0.96, 0.18, 0.52, (140.0, 20.0, 20.0), 0.08), "stencil": _pbr("Mat_P13_StencilInk", (0.045, 0.050, 0.060, 1.0), 0.08, 0.56, b_str=0.03),
         "slug_cu": _pbr("Mat_P13_SlugCopper", (0.12, 0.048, 0.018, 1.0), 0.35, 0.66, 0.15, (110.0, 110.0, 110.0), 0.32, 0.00045, spec=0.20), "slug_ld": _pbr("Mat_P13_SlugLead", (0.022, 0.022, 0.026, 1.0), 0.35, 0.66, 0.12, (160.0, 160.0, 160.0), 0.36, 0.00050, spec=0.20),
-        "pack_s1": _nylon("Mat_P13_BallisticNylon_S1", (0.014, 0.026, 0.056, 1.0), 0.38, (0.032, 0.056, 0.108, 1.0)), "pack": _nylon("Mat_P13_BallisticNylon", (0.014, 0.026, 0.056, 1.0), 0.38, (0.032, 0.056, 0.108, 1.0)),
-        "pack_trim": _nylon("Mat_P13_PackTrim", (0.006, 0.008, 0.010, 1.0), 0.38, (0.014, 0.016, 0.020, 1.0), (0.05, 0.06, 0.08, 1.0)), "stitch": _pbr("Mat_P13_CorduraStitch", (0.14, 0.16, 0.20, 1.0), 0.0, 0.86, sc=(220.0, 220.0, 220.0), b_str=0.14, b_dst=0.0003, spec=0.12),
+        "pack_s1": _nylon("Mat_P13_BallisticNylon_S1", (0.014, 0.026, 0.056, 1.0), 0.38, (0.032, 0.056, 0.108, 1.0)), "pack": _nylon("Mat_P13_BallisticNylon", (0.145, 0.115, 0.068, 1.0), 0.36, (0.215, 0.175, 0.112, 1.0), (0.22, 0.18, 0.12, 1.0)),
+        "pack_trim": _nylon("Mat_P13_PackTrim", (0.014, 0.016, 0.020, 1.0), 0.36, (0.026, 0.030, 0.036, 1.0), (0.05, 0.06, 0.08, 1.0)), "stitch": _pbr("Mat_P13_CorduraStitch", (0.18, 0.15, 0.10, 1.0), 0.0, 0.86, sc=(220.0, 220.0, 220.0), b_str=0.14, b_dst=0.0003, spec=0.12),
         "lining": _nylon("Mat_P13_PackLining", _LINE_TINT, 0.38), "zipper": _pbr("Mat_P13_YKK_Zipper", (0.66, 0.70, 0.76, 1.0), 0.96, 0.19, 0.58, (160.0, 160.0, 160.0), 0.05, 0.00015, bev_r=0.0008),
         "scorch": _pbr("Mat_P13_ScorchedMetal", (0.006, 0.005, 0.005, 1.0), 0.08, 0.88, sc=(150.0, 150.0, 150.0), b_str=0.38, b_dst=0.0009), "char_slit": _pbr("Mat_P13_CharredSlit", (0.004, 0.004, 0.006, 1.0), 0.0, 0.96, sc=(180.0, 180.0, 180.0), b_str=0.34, b_dst=0.0008, spec=0.04), "void_pit": vp, "ember": em_mat, "ember_fac": em_fac,
     }
@@ -163,8 +165,8 @@ def _build_unzipped_backpack(col: Any, C: Any, mats: dict[str, Any], parent: Any
     for fr, sc in ((1, 0.001), (f_h - 2, 0.001), (f_h, 0.92), (f_h + 3, 1.0), (f_rw + 24, 1.0), (f_rw + 36, 0.001)): ho.scale = (sc, sc, sc); ho.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(ho, "BEZIER", handle_type="AUTO_CLAMPED"); return root
 def _build_lipo_pcb_cutaway(lap2: Any, col: Any, C: Any, mats: dict[str, Any]) -> dict[str, Any]:
-    """140x100mm CNC +Y window on Laptop #2: emerald PCB + gold traces, copper heatpipe, silver Li-Po & charred ember slit."""
-    dz_l, wx, hz = C.Z_LINE - (C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z), 0.070, 0.050; zc = dz_l - 0.004
+    """188x100mm CNC +Y window on Laptop #2: dark emerald PCB + SMDs, copper heatpipe, charcoal Li-Po & recessed <=2mm dark bevel."""
+    dz_l, wx, hz = C.Z_LINE - (C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z), 0.094, 0.050; zc = dz_l - 0.004
     for o in list(lap2.children_recursive):
         if o.type != "MESH" or "MachinedDetails" in o.name or "screen" in o.name.lower(): continue
         bm = bmesh.new(); bm.from_mesh(o.data)
@@ -175,13 +177,13 @@ def _build_lipo_pcb_cutaway(lap2: Any, col: Any, C: Any, mats: dict[str, Any]) -
         if kill: bmesh.ops.delete(bm, geom=kill, context="FACES")
         bm.to_mesh(o.data); o.data.update(); bm.free()
     bm_b = bmesh.new()
-    _add_box(bm_b, (2 * wx + 0.004, 0.0022, 2 * hz + 0.004), (0.0, 0.0004, zc), 0.0006, 1, 0); _add_box(bm_b, (2 * wx - 0.004, 0.0028, 0.028), (0.0, 0.0036, zc + 0.036), 0.0005, 1, 1)
-    _add_box(bm_b, (0.126, 0.0044, 0.0082), (0.0, 0.0062, zc + 0.043), 0.0018, 2, 2); _add_box(bm_b, (0.024, 0.0040, 0.016), (-0.044, 0.0056, zc + 0.037), 0.0012, 2, 2)
-    for ix, sx, sz in ((-0.014, 0.018, 0.013), (0.016, 0.015, 0.012), (0.044, 0.016, 0.013)): _add_box(bm_b, (sx, 0.0028, sz), (ix, 0.0055, zc + 0.033), 0.0004, 1, 0)
-    for bx, bw in ((-0.045, 0.041), (0.0, 0.043), (0.045, 0.041)): _add_box(bm_b, (bw, 0.0056, 0.066), (bx, 0.0045, zc - 0.014), 0.0018, 3, 3)
-    for kx in (-0.066, -0.0225, 0.0225, 0.066): _add_box(bm_b, (0.0052, 0.0064, 0.064), (kx, 0.0047, zc - 0.014), 0.0005, 1, 4)
-    _add_box(bm_b, (0.132, 0.0064, 0.0055), (0.0, 0.0047, zc + 0.020), 0.0005, 1, 4); _add_box(bm_b, (0.036, 0.0014, 0.022), (-0.045, 0.0074, zc - 0.026), 0.0004, 1, 6)
-    for fx, fz, fw, fh in ((0.0, zc + hz + 0.0035, 2 * wx + 0.018, 0.009), (0.0, zc - hz - 0.0035, 2 * wx + 0.018, 0.009), (-wx - 0.0035, zc, 0.009, 2 * hz + 0.018), (wx + 0.0035, zc, 0.009, 2 * hz + 0.018)): _add_box(bm_b, (fw, 0.0076, fh), (fx, 0.0048, fz), 0.0016, 2, 5)
+    _add_box(bm_b, (2 * wx + 0.004, 0.0022, 2 * hz + 0.004), (0.0, 0.0004, zc), 0.0005, 1, 0); _add_box(bm_b, (2 * wx - 0.004, 0.0028, 0.028), (0.0, 0.0036, zc + 0.036), 0.0004, 1, 1)
+    _add_box(bm_b, (0.168, 0.0040, 0.0076), (0.0, 0.0060, zc + 0.043), 0.0016, 2, 2); _add_box(bm_b, (0.026, 0.0038, 0.015), (-0.058, 0.0054, zc + 0.037), 0.0012, 2, 2)
+    for ix, sx, sz in ((-0.074, 0.011, 0.009), (-0.024, 0.018, 0.012), (0.006, 0.014, 0.011), (0.034, 0.016, 0.012), (0.062, 0.012, 0.009), (0.080, 0.009, 0.008)): _add_box(bm_b, (sx, 0.0024, sz), (ix, 0.0054, zc + 0.033), 0.0004, 1, 0)
+    for bx, bw in ((-0.060, 0.056), (0.0, 0.057), (0.060, 0.056)): _add_box(bm_b, (bw, 0.0056, 0.066), (bx, 0.0046, zc - 0.014), 0.0016, 3, 3)
+    for kx in (-0.090, -0.030, 0.030, 0.090): _add_box(bm_b, (0.0022, 0.0044, 0.064), (kx, 0.0038, zc - 0.014), 0.0003, 1, 4)
+    _add_box(bm_b, (0.182, 0.0044, 0.0024), (0.0, 0.0038, zc + 0.020), 0.0003, 1, 4); _add_box(bm_b, (0.042, 0.0010, 0.022), (-0.060, 0.0074, zc - 0.026), 0.0003, 1, 6)
+    for fx, fz, fw, fh in ((0.0, zc + hz + 0.0008, 2 * wx + 0.0036, 0.0018), (0.0, zc - hz - 0.0008, 2 * wx + 0.0036, 0.0018), (-wx - 0.0008, zc, 0.0018, 2 * hz + 0.0036), (wx + 0.0008, zc, 0.0018, 2 * hz + 0.0036)): _add_box(bm_b, (fw, 0.0034, fh), (fx, 0.0044, fz), 0.0004, 2, 0)
     bay_o = _bm_to_obj(bm_b, "P13_Lap2_LiPo_PCB_Bay", col, [mats["dark"], mats["pcb"], mats["copper"], mats["lipo"], mats["kapton"], mats["alu"], mats["label"]], parent=lap2)
     bm_sl, ns_e = bmesh.new(), 28; c_sl = bm_sl.verts.new((0.0, 0.00705, dz_l)); _jag = lambda a: 1.0 + 0.24 * math.sin(5 * a + 0.4) + 0.16 * math.cos(9 * a - 0.5) + 0.10 * math.sin(13 * a)
     r_in_s = [bm_sl.verts.new((0.0038 * _jag(a) * math.cos(a), 0.00772, dz_l + 0.0128 * _jag(a) * math.sin(a))) for k in range(ns_e) for a in (2 * math.pi * k / float(ns_e),)]
@@ -222,73 +224,70 @@ def _build_entry_spall(name: str, parent: Any, col: Any, dz_l: float, f_hit: int
         r_ex = [bm.verts.new((0.0068 * math.cos(2 * math.pi * k / 16), y_b + 0.0028, 0.0068 * math.sin(2 * math.pi * k / 16))) for k in range(16)]; c_ex = bm.verts.new((0.0, y_b - 0.0015, 0.0))
         for k in range(16): f = bm.faces.new((c_ex, r_ex[k], r_ex[(k + 1) % 16])); f.material_index, f.smooth = 1, True
     o = _bm_to_obj(bm, name, col, [mats["alu"], mats["scorch"], mats["alu_tear"], mats["alu_petal"], mats["pcb" if hero_crater else "char_slit"], mats["crack_glass"]], parent=parent, loc=(0.0, 0.0, dz_l))
-    for fr, sc in ([(1, 0.001), (f_hit - 2, 0.001), (f_hit, 1.0 if hero_crater else 0.92), (f_hit + 3, 1.0)] + ([(f_r0, 1.0), (f_r1, 0.001)] if f_r0 > f_hit else [])): o.scale = (sc, sc, sc); o.keyframe_insert("scale", frame=fr)
+    for fr, sc in ([(1, 0.001), (f_hit - 1, 0.001), (f_hit, 0.36 if hero_crater else 0.72), (f_hit + 2, 1.0)] + ([(f_r0, 1.0), (f_r1, 0.001)] if f_r0 > f_hit else [])): o.scale = (sc, sc, sc); o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); return o
 def _build_shell3_dome_and_slug(lap3: Any, col: Any, C: Any, mats: dict[str, Any]) -> tuple[Any, Any, Any, Any]:
-    """Two CONSTANT-swapped full backplates at f1095: 100% solid dome (<=1094) -> 6x curled Subsurf Space-Grey petals + smooth slug (1095+)."""
-    dz_l, y_p, r_h, r_max = C.Z_LINE - (C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z), 0.00705, 0.0112, 0.048
-    _dh = lambda dx, dz: (0.0148 / (1.0 + (math.hypot(dx, dz) / 0.023) ** 2.5)) * ((1.0 - min(1.0, math.hypot(dx, dz) / r_max) ** 2) ** 2.4)
+    """Seamless Space-Grey dome (1027..1236, 100% locked 1094) + local apex 6-petal rupture & copper slug (1095+, zero backplate pop)."""
+    dz_l, y_p, r_h, r_max = C.Z_LINE - (C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z), 0.00705, 0.0132, 0.050
+    _dh = lambda dx, dz: (0.0148 / (1.0 + (math.hypot(dx, dz) / 0.024) ** 2.5)) * ((1.0 - min(1.0, math.hypot(dx, dz) / r_max) ** 2) ** 2.4)
+    _set_planar_uv = lambda bm_: (uv_l := bm_.loops.layers.uv.verify(), [[setattr(lp[uv_l], "uv", ((lp.vert.co.x + 0.16) / 0.32, (lp.vert.co.z + 0.12) / 0.24)) for lp in f.loops] for f in bm_.faces])
     xs = [-0.152, -0.110, -0.072, -0.048] + [-0.040 + 0.080 * i / 24.0 for i in range(25)] + [0.048, 0.072, 0.110, 0.152]
     zs = [-0.106, -0.070, -0.036, dz_l - 0.048] + [dz_l - 0.040 + 0.080 * i / 24.0 for i in range(25)] + [dz_l + 0.048, 0.084, 0.104]
     bm_a = bmesh.new(); grid = [[bm_a.verts.new((x, y_p - (0.0005 if (ix in (0, len(xs) - 1) or iz in (0, len(zs) - 1)) else 0.0), z)) for ix, x in enumerate(xs)] for iz, z in enumerate(zs)]
     for iz in range(len(zs) - 1):
         for ix in range(len(xs) - 1): bm_a.faces.new((grid[iz][ix], grid[iz][ix + 1], grid[iz + 1][ix + 1], grid[iz + 1][ix])).smooth = True
-    dome = _bm_to_obj(bm_a, "P13_Shell3_SolidDomePlate", col, [mats["alu"]], parent=lap3); dome.modifiers.new("Sub", "SUBSURF").levels = 1
+    _set_planar_uv(bm_a); dome = _bm_to_obj(bm_a, "P13_Shell3_SolidDomePlate", col, [mats["alu"]], parent=lap3); sub_d = dome.modifiers.new("Sub", "SUBSURF"); sub_d.levels, sub_d.render_levels = 2, 2
     dome.shape_key_add(name="Basis", from_mix=False); sk_d = dome.shape_key_add(name="ExitCraterDome", from_mix=False)
     for i, v in enumerate(dome.data.vertices): sk_d.data[i].co = Vector((v.co.x, v.co.y + _dh(v.co.x, v.co.z - dz_l), v.co.z))
     f_h, f_end = int(C.EV["shell3_hit"]), int(C.PACK_HOIST_FRAME) - 1
-    for fr in sorted({1, int(C.BEATS["3_THREE_LAPTOP_STACK"][0]), f_h - 2, *range(f_h, 1095)}): sk_d.value = float(C.shell3_dent_at(fr)); sk_d.keyframe_insert("value", frame=fr)
+    for fr in sorted({1, int(C.BEATS["3_THREE_LAPTOP_STACK"][0]), f_h - 2, *range(f_h, 1099), f_end}): sk_d.value = float(C.shell3_dent_at(fr)); sk_d.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(dome.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
-    bm_b, n_s = bmesh.new(), 48; r_lv = [r_h, 0.0145, 0.0195, 0.0260, 0.0350, 0.0460, 0.0680]
-    _rp = lambda a: (lambda ca, sa: (lambda t: (t * ca, dz_l + t * sa))(min(0.152 / max(1e-6, abs(ca)), (0.104 - dz_l) / max(1e-6, sa) if sa > 0 else (dz_l + 0.106) / max(1e-6, -sa))))(math.cos(a), math.sin(a))
-    rings = [[bm_b.verts.new((rr * math.cos(a), y_p + _dh(rr * math.cos(a), rr * math.sin(a)), dz_l + rr * math.sin(a))) for k in range(n_s) for a in (2 * math.pi * k / n_s,)] for rr in r_lv] + [[bm_b.verts.new((px, y_p - 0.0005, pz)) for k in range(n_s) for px, pz in (_rp(2 * math.pi * k / n_s),)]]
-    for i in range(len(rings) - 1):
-        for k in range(n_s): kn = (k + 1) % n_s; f = bm_b.faces.new((rings[i][k], rings[i + 1][k], rings[i + 1][kn], rings[i][kn])); f.material_index, f.smooth = 3, True
-    c_plug = bm_b.verts.new((0.0, y_p + 0.0065, dz_l)); plug_r = [bm_b.verts.new((0.0124 * math.cos(2 * math.pi * k / n_s), y_p + 0.0065, dz_l + 0.0124 * math.sin(2 * math.pi * k / n_s))) for k in range(n_s)]
+    bm_b, n_s = bmesh.new(), 48
+    c_plug = bm_b.verts.new((0.0, y_p + 0.0150, dz_l)); plug_r = [bm_b.verts.new((0.0136 * math.cos(2 * math.pi * k / n_s), y_p + _dh(0.0136 * math.cos(2 * math.pi * k / n_s), 0.0136 * math.sin(2 * math.pi * k / n_s)) + 0.0004, dz_l + 0.0136 * math.sin(2 * math.pi * k / n_s))) for k in range(n_s)]
     for k in range(n_s): f = bm_b.faces.new((c_plug, plug_r[k], plug_r[(k + 1) % n_s])); f.material_index, f.smooth = 1, True
     p_raw: list[tuple[Any, Vector]] = []
     for k in range(6):
-        a0, a1 = 2 * math.pi * k / 6.0 + 0.03, 2 * math.pi * (k + 1.0) / 6.0 - 0.03; am, jg = 0.5 * (a0 + a1), 1.0 + 0.08 * (1 if k % 2 == 0 else -1)
+        a0, a1 = 2 * math.pi * k / 6.0 + 0.04, 2 * math.pi * (k + 1.0) / 6.0 - 0.04; am, jg = 0.5 * (a0 + a1), 1.0 + 0.08 * (1 if k % 2 == 0 else -1)
         b0, b1 = Vector((r_h * math.cos(a0), y_p + _dh(r_h * math.cos(a0), r_h * math.sin(a0)), dz_l + r_h * math.sin(a0))), Vector((r_h * math.cos(a1), y_p + _dh(r_h * math.cos(a1), r_h * math.sin(a1)), dz_l + r_h * math.sin(a1)))
-        m0c, m1c = Vector((0.0132 * math.cos(a0 + 0.04), y_p + 0.0144, dz_l + 0.0132 * math.sin(a0 + 0.04))), Vector((0.0132 * math.cos(a1 - 0.04), y_p + 0.0144, dz_l + 0.0132 * math.sin(a1 - 0.04)))
-        m0o, m1o = Vector((0.0156 * math.cos(a0 + 0.05), y_p + 0.0168, dz_l + 0.0156 * math.sin(a0 + 0.05))), Vector((0.0156 * math.cos(a1 - 0.05), y_p + 0.0168, dz_l + 0.0156 * math.sin(a1 - 0.05)))
-        t0c, t1c = Vector((0.0148 * math.cos(a0 + 0.14), y_p + 0.0176, dz_l + 0.0148 * math.sin(a0 + 0.14))), Vector((0.0148 * math.cos(a1 - 0.14), y_p + 0.0176, dz_l + 0.0148 * math.sin(a1 - 0.14)))
-        t0o, t1o = Vector((0.0204 * jg * math.cos(a0 + 0.13), y_p + 0.0202 * jg, dz_l + 0.0204 * jg * math.sin(a0 + 0.13))), Vector((0.0196 * (2.0 - jg) * math.cos(a1 - 0.13), y_p + 0.0208 * (2.0 - jg), dz_l + 0.0196 * (2.0 - jg) * math.sin(a1 - 0.13)))
-        ind = Vector((-math.cos(am), -0.42, -math.sin(am))).normalized() * 0.0028; vf, vb = [bm_b.verts.new(p) for p in (b0, b1, m1c, t1c, t0c, m0c)], [bm_b.verts.new(p + ind) for p in (b0, b1, m1c, t1c, t0c, m0c)]
-        for f, mi in ((bm_b.faces.new((vf[0], vf[1], vf[2], vf[5])), 3), (bm_b.faces.new((vf[5], vf[2], vf[3], vf[4])), 3), (bm_b.faces.new((vb[5], vb[2], vb[1], vb[0])), 1), (bm_b.faces.new((vb[4], vb[3], vb[2], vb[5])), 1)): f.material_index, f.smooth = mi, True
-        for i in range(6): j = (i + 1) % 6; f = bm_b.faces.new((vf[i], vf[j], vb[j], vb[i])); f.material_index, f.smooth = 3, True
+        m0c, m1c = Vector((0.0155 * math.cos(a0 + 0.05), y_p + 0.0148, dz_l + 0.0155 * math.sin(a0 + 0.05))), Vector((0.0155 * math.cos(a1 - 0.05), y_p + 0.0148, dz_l + 0.0155 * math.sin(a1 - 0.05)))
+        m0o, m1o = Vector((0.0185 * math.cos(a0 + 0.06), y_p + 0.0176, dz_l + 0.0185 * math.sin(a0 + 0.06))), Vector((0.0185 * math.cos(a1 - 0.06), y_p + 0.0176, dz_l + 0.0185 * math.sin(a1 - 0.06)))
+        t0c, t1c = Vector((0.0172 * math.cos(a0 + 0.14), y_p + 0.0182, dz_l + 0.0172 * math.sin(a0 + 0.14))), Vector((0.0172 * math.cos(a1 - 0.14), y_p + 0.0182, dz_l + 0.0172 * math.sin(a1 - 0.14)))
+        t0o, t1o = Vector((0.0242 * jg * math.cos(a0 + 0.13), y_p + 0.0216 * jg, dz_l + 0.0242 * jg * math.sin(a0 + 0.13))), Vector((0.0234 * (2.0 - jg) * math.cos(a1 - 0.13), y_p + 0.0222 * (2.0 - jg), dz_l + 0.0234 * (2.0 - jg) * math.sin(a1 - 0.13)))
+        ind = Vector((-math.cos(am), -0.42, -math.sin(am))).normalized() * 0.0024; vf, vb = [bm_b.verts.new(p) for p in (b0, b1, m1c, t1c, t0c, m0c)], [bm_b.verts.new(p + ind) for p in (b0, b1, m1c, t1c, t0c, m0c)]
+        for f, mi in ((bm_b.faces.new((vf[0], vf[1], vf[2], vf[5])), 0), (bm_b.faces.new((vf[5], vf[2], vf[3], vf[4])), 0), (bm_b.faces.new((vb[5], vb[2], vb[1], vb[0])), 1), (bm_b.faces.new((vb[4], vb[3], vb[2], vb[5])), 1)): f.material_index, f.smooth = mi, True
+        for i in range(6): j = (i + 1) % 6; f = bm_b.faces.new((vf[i], vf[j], vb[j], vb[i])); f.material_index, f.smooth = 2, True
         for vo, vi_, po in ((vf[2], vb[2], m1o), (vf[3], vb[3], t1o), (vf[4], vb[4], t0o), (vf[5], vb[5], m0o)): p_raw.extend([(vo, po), (vi_, po + ind)])
-    bm_b.verts.index_update(); p_verts = [(v.index, po) for v, po in p_raw]
+    bm_b.verts.index_update(); p_verts = [(v.index, po) for v, po in p_raw]; _set_planar_uv(bm_b)
     star = _bm_to_obj(bm_b, "P13_Shell3_StarCrackPlate", col, [mats["alu"], mats["scorch"], mats["alu_tear"], mats["alu_petal"]], parent=lap3)
     sub_st = star.modifiers.new("Sub", "SUBSURF"); sub_st.levels, sub_st.render_levels, sub_st.boundary_smooth = 2, 2, "PRESERVE_CORNERS"
     star.shape_key_add(name="Basis", from_mix=False); sk_s = star.shape_key_add(name="StarOpen", from_mix=False)
     for vi, po in p_verts: sk_s.data[vi].co = po
-    for fr, val in ((1095, 0.42), (1096, 0.78), (1098, 1.0), (f_end, 1.0)): sk_s.value = val; sk_s.keyframe_insert("value", frame=fr)
+    for fr, val in ((1095, 0.45), (1096, 0.80), (1098, 1.0), (f_end, 1.0)): sk_s.value = val; sk_s.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(star.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
-    bm_sl, ns_u, ns_v = bmesh.new(), 48, 12; c_bk = bm_sl.verts.new((0.0, -0.0085, 0.0)); bk_r = [bm_sl.verts.new((0.0114 * math.cos(2 * math.pi * k / ns_u), -0.0080, 0.0114 * math.sin(2 * math.pi * k / ns_u))) for k in range(ns_u)]
+    bm_sl, ns_u, ns_v = bmesh.new(), 48, 12; c_bk = bm_sl.verts.new((0.0, -0.0085, 0.0)); bk_r = [bm_sl.verts.new((0.0124 * math.cos(2 * math.pi * k / ns_u), -0.0080, 0.0124 * math.sin(2 * math.pi * k / ns_u))) for k in range(ns_u)]
     for k in range(ns_u): f = bm_sl.faces.new((c_bk, bk_r[k], bk_r[(k + 1) % ns_u])); f.material_index, f.smooth = 2, True
-    sr = [[bm_sl.verts.new((rr * (1.0 + 0.075 * math.cos(5 * a) + 0.035 * math.sin(8 * a)) * math.cos(a), yy, rr * (1.0 + 0.075 * math.cos(5 * a) + 0.035 * math.sin(8 * a)) * math.sin(a))) for k in range(ns_u) for a in (2 * math.pi * k / ns_u,)] for iv in range(1, ns_v + 1) for th in (0.5 * math.pi * iv / float(ns_v),) for rr in (0.0113 * (max(0.0, math.sin(th)) ** 0.50),) for yy in (0.0056 * (max(0.0, math.cos(th)) ** 1.60),)]
-    c_sl = bm_sl.verts.new((0.0, 0.0054, 0.0))
-    for k in range(ns_u): kn = (k + 1) % ns_u; f = bm_sl.faces.new((c_sl, sr[0][k], sr[0][kn])); f.material_index, f.smooth = 1, True; f2 = bm_sl.faces.new((sr[-1][k], bk_r[k], bk_r[kn], sr[-1][kn])); f2.material_index, f2.smooth = 0, True
+    sr = [[bm_sl.verts.new((rr * (1.0 + 0.065 * math.cos(5 * a) + 0.030 * math.sin(8 * a)) * math.cos(a), yy, rr * (1.0 + 0.065 * math.cos(5 * a) + 0.030 * math.sin(8 * a)) * math.sin(a))) for k in range(ns_u) for a in (2 * math.pi * k / ns_u,)] for iv in range(1, ns_v + 1) for th in (0.5 * math.pi * iv / float(ns_v),) for rr in (0.0122 * (max(0.0, math.sin(th)) ** 0.48),) for yy in (0.0062 * (max(0.0, math.cos(th)) ** 1.55),)]
+    c_sl = bm_sl.verts.new((0.0, 0.0060, 0.0))
+    for k in range(ns_u): kn = (k + 1) % ns_u; f = bm_sl.faces.new((c_sl, sr[0][k], sr[0][kn])); f.material_index, f.smooth = 0, True; f2 = bm_sl.faces.new((sr[-1][k], bk_r[k], bk_r[kn], sr[-1][kn])); f2.material_index, f2.smooth = 0, True
     for iv in range(ns_v - 1):
-        for k in range(ns_u): kn = (k + 1) % ns_u; f = bm_sl.faces.new((sr[iv][k], sr[iv + 1][k], sr[iv + 1][kn], sr[iv][kn])); f.material_index, f.smooth = (1 if (iv <= 3 or (iv >= 7 and k % 12 in (0, 1, 2))) else 0), True
-    slug_o = _bm_to_obj(bm_sl, "P13_Shell3_TrappedPancakeSlug", col, [mats["slug_cu"], mats["slug_ld"], mats["scorch"]], parent=lap3, loc=(0.0, y_p + 0.0145, dz_l))
+        for k in range(ns_u): kn = (k + 1) % ns_u; f = bm_sl.faces.new((sr[iv][k], sr[iv + 1][k], sr[iv + 1][kn], sr[iv][kn])); f.material_index, f.smooth = (1 if (iv <= 1 and k % 3 == 0) else 0), True
+    slug_o = _bm_to_obj(bm_sl, "P13_Shell3_TrappedPancakeSlug", col, [mats["slug_cu"], mats["slug_ld"], mats["scorch"]], parent=lap3, loc=(0.0, y_p + 0.0168, dz_l))
     sub_sl = slug_o.modifiers.new("Sub", "SUBSURF"); sub_sl.levels, sub_sl.render_levels = 1, 2
-    for fr, yy, sc in ((1095, y_p + 0.0108, 0.84), (1096, y_p + 0.0132, 0.94), (1098, y_p + 0.0148, 1.00), (f_end, y_p + 0.0148, 1.00)): slug_o.location, slug_o.scale = (0.0, yy, dz_l), (sc, sc, sc); slug_o.keyframe_insert("location", frame=fr); slug_o.keyframe_insert("scale", frame=fr)
+    for fr, yy, sc in ((1095, y_p + 0.0128, 0.86), (1096, y_p + 0.0154, 0.96), (1098, y_p + 0.0172, 1.02), (f_end, y_p + 0.0172, 1.02)): slug_o.location, slug_o.scale = (0.0, yy, dz_l), (sc, sc, sc); slug_o.keyframe_insert("location", frame=fr); slug_o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(slug_o, "BEZIER", handle_type="AUTO_CLAMPED"); return dome, sk_d, star, slug_o
 def _build_closed_backpack_and_straps(col: Any, mats: dict[str, Any], parent: Any, C: Any, tf: int) -> tuple[Any, list[Any]]:
-    """Dark-navy commuter pack + posture-conformed flush over-shoulder/chest straps (+4..+14mm, ZERO float/pierce)."""
-    bp = _mk_empty("P13_Hoist_Backpack", col, loc=(0.0, 0.045, -0.20), parent=parent); bm, n_s = bmesh.new(), 48
-    prof = ((0.000, 0.142, 0.068, 0.0), (0.018, 0.168, 0.085, 0.004), (0.070, 0.172, 0.088, 0.008), (0.160, 0.169, 0.086, 0.006), (0.265, 0.160, 0.081, 0.002), (0.345, 0.142, 0.070, -0.004), (0.388, 0.106, 0.050, -0.010), (0.404, 0.058, 0.026, -0.014))
-    rings = [[bm.verts.new((rx * sx, yc + ry * sy, z)) for k in range(n_s) for sx, sy in (_se(2 * math.pi * k / n_s, 0.54),)] for z, rx, ry, yc in prof]
-    cb, ct = bm.verts.new((0.0, 0.0, 0.0)), bm.verts.new((0.0, -0.014, 0.408))
+    """Structured heavy 3-laptop coyote-tan pack (visibly bulky 3/4 silhouette) + legacy strap placeholder."""
+    bp = _mk_empty("P13_Hoist_Backpack", col, loc=(0.0, 0.052, -0.20), parent=parent); bm, n_s = bmesh.new(), 48
+    prof = ((0.000, 0.150, 0.088, 0.0), (0.020, 0.178, 0.112, 0.008), (0.075, 0.184, 0.116, 0.014), (0.175, 0.182, 0.114, 0.012), (0.285, 0.174, 0.106, 0.006), (0.370, 0.154, 0.090, 0.000), (0.412, 0.114, 0.064, -0.006), (0.428, 0.064, 0.034, -0.010))
+    rings = [[bm.verts.new((rx * sx, yc + ry * sy, z)) for k in range(n_s) for sx, sy in (_se(2 * math.pi * k / n_s, 0.50),)] for z, rx, ry, yc in prof]
+    cb, ct = bm.verts.new((0.0, 0.0, 0.0)), bm.verts.new((0.0, -0.010, 0.432))
     for k in range(n_s): kn = (k + 1) % n_s; bm.faces.new((cb, rings[0][kn], rings[0][k])).smooth = bm.faces.new((ct, rings[-1][k], rings[-1][kn])).smooth = True
     for i in range(len(rings) - 1):
         for k in range(n_s): kn = (k + 1) % n_s; bm.faces.new((rings[i][k], rings[i][kn], rings[i + 1][kn], rings[i + 1][k])).smooth = True
-    _add_box(bm, (0.242, 0.038, 0.175), (0.0, 0.088, 0.115), 0.010, 3, 0); _add_box(bm, (0.196, 0.008, 0.0085), (0.0, 0.1055, 0.174), 0.002, 2, 1); _add_box(bm, (0.202, 0.004, 0.004), (0.0, 0.107, 0.183), 0.001, 1, 2); _add_box(bm, (0.095, 0.014, 0.024), (0.0, -0.010, 0.415), 0.005, 2, 1)
-    for sx in (-1.0, 1.0): _add_box(bm, (0.014, 0.030, 0.064), (sx * 0.152, -0.024, 0.142), 0.005, 2, 1)
+    _add_box(bm, (0.256, 0.044, 0.185), (0.0, 0.118, 0.120), 0.010, 3, 0); _add_box(bm, (0.206, 0.008, 0.0085), (0.0, 0.138, 0.182), 0.002, 2, 1); _add_box(bm, (0.212, 0.004, 0.004), (0.0, 0.140, 0.191), 0.001, 1, 2); _add_box(bm, (0.098, 0.016, 0.026), (0.0, -0.006, 0.440), 0.005, 2, 1)
+    for sx in (-1.0, 1.0): _add_box(bm, (0.016, 0.034, 0.068), (sx * 0.162, -0.022, 0.148), 0.005, 2, 1)
     shell = _bm_to_obj(bm, "P13_Hoist_PackShell", col, [mats["pack"], mats["pack_trim"], mats["stitch"]], parent=bp); sub = shell.modifiers.new("Subsurf", "SUBSURF"); sub.levels, sub.render_levels = 1, 2
-    bm_z = bmesh.new(); _add_box(bm_z, (0.188, 0.0036, 0.0028), (0.0, 0.1078, 0.174), 0.0007, 2, 0); _add_zip_pull(bm_z, (0.082, 0.109, 0.174), -0.15, math.pi, 0); _add_zip_pull(bm_z, (0.125, 0.052, 0.340), -0.2, math.pi * 0.75, 0); _bm_to_obj(bm_z, "P13_Hoist_ZipperPulls", col, [mats["zipper"]], parent=bp)
+    bm_z = bmesh.new(); _add_box(bm_z, (0.196, 0.0036, 0.0028), (0.0, 0.141, 0.182), 0.0007, 2, 0); _add_zip_pull(bm_z, (0.086, 0.143, 0.182), -0.15, math.pi, 0); _add_zip_pull(bm_z, (0.132, 0.066, 0.360), -0.2, math.pi * 0.75, 0); _bm_to_obj(bm_z, "P13_Hoist_ZipperPulls", col, [mats["zipper"]], parent=bp)
     def _strap_pts(raw_pts: tuple[tuple[float, float, float], ...], sgn: float) -> list[Vector]:
         ctrl, ctr_h, out = [Vector(p) for p in raw_pts], Vector((sgn * 0.088, -0.165, 0.258)), []
         pts = [ctrl[0]] + [0.5 * ((2 * ctrl[i]) + (-ctrl[max(0, i - 1)] + ctrl[i + 1]) * t + (2 * ctrl[max(0, i - 1)] - 5 * ctrl[i] + 4 * ctrl[i + 1] - ctrl[min(len(ctrl) - 1, i + 2)]) * t * t + (-ctrl[max(0, i - 1)] + 3 * ctrl[i] - 3 * ctrl[i + 1] + ctrl[min(len(ctrl) - 1, i + 2)]) * t * t * t) for i in range(len(ctrl) - 1) for t in (0.25, 0.50, 0.75, 1.0)]
@@ -323,7 +322,7 @@ def build_laptops_and_backpack(scene: Any, col: Any, C: Any, env_root: Any) -> d
     dz_l, z_lap_c, tpl = C.Z_LINE - (C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z), C.Z_LAPTOP_BASE + C.LAPTOP_HALF_Z, _load_laptop_template(col, C, mats)
     shot1_root = _mk_empty("P13_Shot1_Root", col); bp_s1 = _build_unzipped_backpack(col, C, mats, shot1_root)
     lap1_s1, lap2_s1 = _clone_laptop(tpl, "P13_Shot1_Laptop1", col, shot1_root, (0.0, C.Y_LAP1_SHOT1, z_lap_c)), _clone_laptop(tpl, "P13_Shot1_Laptop2", col, shot1_root, (0.0, C.Y_LAP2_SHOT1, z_lap_c))
-    tear1 = _build_entry_spall("P13_Lap1_Tear", lap1_s1, col, 1.148 - z_lap_c, int(C.EV["lap1_hit"]), int(C.EV["rewind_start"]) + 32, int(C.EV["rewind_start"]) + 42, mats, both_sides=True, hero_crater=True)
+    tear1 = _build_entry_spall("P13_Lap1_Tear", lap1_s1, col, dz_l, int(C.EV["lap1_hit"]), int(C.EV["rewind_start"]) + 32, int(C.EV["rewind_start"]) + 42, mats, both_sides=True, hero_crater=True)
     tear2 = _build_entry_spall("P13_Lap2_Tear", lap2_s1, col, dz_l, int(C.EV["lap2_hit"]), int(C.EV["rewind_start"]) + 16, int(C.EV["rewind_start"]) + 28, mats, both_sides=False)
     lipo = _build_lipo_pcb_cutaway(lap2_s1, col, C, mats); _vis_tree(shot1_root, [(1, int(C.BEATS["2B_REWIND_TRACK"][1]))], tf); SA.keyframe_visibility(lipo["ember"], [(int(C.EV["battery_slice"]) + 8, int(C.EV["rewind_start"]) + 22)], total_frames=tf)
     stack_root = _mk_empty("P13_Stack_Root", col); h_b, y_m, dp = C.Z_LAPTOP_BASE - C.Z_DESK, 0.5 * (C.Y_STACK_FRONT + C.Y_STACK_BACK), (C.Y_STACK_BACK - C.Y_STACK_FRONT) + 0.036
@@ -340,11 +339,10 @@ def build_laptops_and_backpack(scene: Any, col: Any, C: Any, env_root: Any) -> d
         SA.animate_world_handoff(lap, lambda fr, idx=i: C.stack_laptop_pos_at(idx, fr), kfs_st, interp="BEZIER", total_frames=tf); stack_laps.append(lap)
     _vis_tree(tpl, [], tf); _build_entry_spall("P13_Stack_Lap1_Entry", stack_laps[0], col, dz_l, int(C.EV["stack_entry"]), 0, 0, mats, both_sides=True); _build_entry_spall("P13_Stack_Lap2_Entry", stack_laps[1], col, dz_l, int(C.EV["shell2_hit"]), 0, 0, mats, both_sides=True)
     dent_obj, dent_sk, star_obj, slug_obj = _build_shell3_dome_and_slug(stack_laps[2], col, C, mats); _vis_tree(stack_root, [(f_st0, f_xr0 - 1), (f_xr1 + 1, f_st1)], tf)
-    SA.keyframe_visibility(dent_obj, [(f_st0, f_xr0 - 1), (f_xr1 + 1, 1094)], total_frames=tf); SA.keyframe_visibility(star_obj, [(1095, f_st1)], total_frames=tf); SA.keyframe_visibility(slug_obj, [(1095, f_st1)], total_frames=tf)
+    SA.keyframe_visibility(dent_obj, [(f_st0, f_xr0 - 1), (f_xr1 + 1, f_st1)], total_frames=tf); SA.keyframe_visibility(star_obj, [(1095, f_st1)], total_frames=tf); SA.keyframe_visibility(slug_obj, [(1095, f_st1)], total_frames=tf)
     hoist_root = _mk_empty("P13_HoistPack_Root", col); bp_h, straps = _build_closed_backpack_and_straps(col, mats, hoist_root, C, tf); p0, p1 = (-0.016, 1.335, 0.945), (-0.010, 1.352, 1.045)
     def _hoist_traj(fr: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         u, f_bc = SA.smoothstep(float(C.PACK_HOIST_FRAME), 1290.0, fr), float(C.EV["back_crick"]); arc, slump = math.sin(math.pi * u), SA.smoothstep(f_bc, float(tf), fr); sway = 0.002 * math.sin(0.08 * max(0.0, fr - f_bc)) * slump
         return ((SA.lerp(p0[0], p1[0], u) - 0.006 * arc - 0.008 * slump, SA.lerp(p0[1], p1[1], u) - 0.028 * slump, SA.lerp(p0[2], p1[2], u) + 0.006 * arc - 0.0415 * slump + sway), (math.radians(1.2 * arc + 1.2 * slump), math.radians(-1.0 * arc), math.radians(1.0 * arc + 1.2 * slump)))
-    kfs_h = sorted({1, int(C.PACK_HOIST_FRAME), *range(int(C.PACK_HOIST_FRAME), tf + 1, 6), int(C.EV["back_crick"]), 1290, 1356, 1386, 1416, tf})
-    SA.animate_world_handoff(hoist_root, _hoist_traj, kfs_h, interp="BEZIER", total_frames=tf); _vis_tree(hoist_root, [(int(C.PACK_HOIST_FRAME), tf)], tf)
+    SA.animate_world_handoff(hoist_root, _hoist_traj, sorted({1, int(C.PACK_HOIST_FRAME), *range(int(C.PACK_HOIST_FRAME), tf + 1, 6), int(C.EV["back_crick"]), 1290, 1356, 1386, 1416, tf}), interp="BEZIER", total_frames=tf); _vis_tree(hoist_root, [(int(C.PACK_HOIST_FRAME), tf)], tf)
     return {"shot1_root": shot1_root, "backpack_shot1": bp_s1, "shot1_laptops": [lap1_s1, lap2_s1], "lipo_bay": lipo["bay"], "lipo_slice": lipo["slice"], "shot1_tears": [tear1, tear2], "stack_root": stack_root, "cradle": cradle, "stack_laptops": stack_laps, "stencils": stencils, "shell3_dent_obj": dent_obj, "shell3_dent_sk": dent_sk, "shell3_split_obj": star_obj, "shell3_slug_obj": slug_obj, "hoist_pack_root": hoist_root, "hoist_backpack": bp_h, "hoist_straps": straps, "materials": mats}

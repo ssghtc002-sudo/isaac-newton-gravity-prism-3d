@@ -107,6 +107,7 @@ def _build_p18_camera(scene: Any, col: Any, C: Any) -> Any:
         (ev["xray_mid"] - 6, ev["xray_mid"] + 8),
         (ev["xray_end"] - 6, ev["can11_entry"] + 12),
         (ev["bullet_stop"] - 2, ev["bullet_drop_floor"] + 12),
+        (1375, tf),
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
@@ -257,10 +258,15 @@ def build_scene(
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
     v4_info: dict[str, Any] = {}
+    v5_info: dict[str, Any] = {}
     if not animatic:
         import p18_v4_upgrade  # noqa: PLC0415
+        import p18_v5_upgrade  # noqa: PLC0415
 
         v4_info = p18_v4_upgrade.apply_p18_v4_upgrade(
+            scene, env, gun, soda, xray, hero, cam_obj, C, samples=samples,
+        )
+        v5_info = p18_v5_upgrade.apply_p18_v5_upgrade(
             scene, env, gun, soda, xray, hero, cam_obj, C, samples=samples,
         )
     scene.frame_set(1)
@@ -271,8 +277,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-18 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "soda": soda, "cans": cans, "can12_hero": can12_hero, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
+    print(f"[Build DONE] S3-18 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "soda": soda, "cans": cans, "can12_hero": can12_hero, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info, "v5": v5_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

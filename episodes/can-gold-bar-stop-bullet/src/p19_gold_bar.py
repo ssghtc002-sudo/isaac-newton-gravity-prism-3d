@@ -122,9 +122,11 @@ def _build_ballistic_cradle(mats: dict[str, Any], col: Any) -> Any:
     return obj
 
 def _crater_val(fr: int) -> float:
-    """Crater/petal progression: already visibly underway at live_impact=f276 (`0.40`), pristine before f275."""
+    """Crater/volcano rim progression: underway at live_impact=f276 (`0.40`) & micro-rim at slow_impact=f636 (`0.14`)."""
     if 275 <= fr <= 306:
         return 0.40 * SA.smoothstep(275.0, 276.0, float(fr)) + 0.60 * float(C.crater_progress_at(fr))
+    if 635 <= fr <= 664:
+        return 0.14 * SA.smoothstep(634.5, 636.0, float(fr)) + 0.86 * float(C.crater_progress_at(fr))
     return float(C.crater_progress_at(fr))
 
 def _build_gold_bar_mesh(name: str, mats: dict[str, Any], col: Any, loc: tuple[float, float, float], parent: Any = None, static_crater: bool = False) -> Any:
@@ -164,99 +166,100 @@ def _build_gold_bar_mesh(name: str, mats: dict[str, Any], col: Any, loc: tuple[f
     for vi, kv in enumerate(sk.data):
         if vi not in front_vidx: continue
         x, y, z = kv.co.x, kv.co.y, kv.co.z; r = math.hypot(x, z)
-        if r < 0.026:
-            cav = C.CRATER_DEPTH * math.exp(-((r / 0.0078) ** 2.6))
-            lip = -0.0052 * math.exp(-(((r - 0.0112) / 0.0036) ** 2)) * (1.0 + 0.16 * math.sin(7.0 * math.atan2(z, x) + 0.5))
-            flare = 1.0 + 0.24 * math.exp(-(((r - 0.0068) / 0.0045) ** 2))
+        if r < 0.018:
+            ang = math.atan2(z, x)
+            cav = C.CRATER_DEPTH * math.exp(-((r / 0.0062) ** 3.2))
+            lip = -0.0038 * math.exp(-(((r - 0.0086) / 0.0025) ** 2)) * (1.0 + 0.18 * math.sin(3.0 * ang + 0.4) + 0.12 * math.cos(5.0 * ang - 1.1))
+            flare = 1.0 + 0.16 * math.exp(-(((r - 0.0056) / 0.0030) ** 2))
             kv.co = Vector((x * flare, y + cav + lip, z * flare))
     if static_crater: sk.value = 1.0
     else:
-        for fr in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=((274, 306), (372, 406), (636, 1056))):
+        for fr in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=((274, 306), (372, 436), (634, 1056))):
             sk.value = _crater_val(fr); sk.keyframe_insert("value", frame=fr)
         SA.set_fcurve_interp(obj.data.shape_keys, interp="LINEAR")
     return obj
 
 def _build_clay_petals(name: str, mats: dict[str, Any], col: Any, parent: Any, static_open: bool = False) -> Any:
-    """7 thick organic curled clay-like 24k gold petals seamlessly rooted into the raised crater rim lip."""
+    """Tight 20-24mm OD organically uneven rolled ductile-gold volcano crater rim + 5 small irregular tear burrs."""
     bm, rng, hy, target_coords = bmesh.new(), random.Random(1907), C.BAR_THICK_Y * 0.5, []
-    for p in range(7):
-        ang0, plen, flare = 2.0 * math.pi * p / 7.0 + rng.uniform(-0.14, 0.14), rng.uniform(0.0125, 0.0175), rng.uniform(0.0078, 0.0118)
-        w0, curl_k = rng.uniform(0.0046, 0.0060), rng.uniform(2.30, 2.75); ca, sa = math.cos(ang0), math.sin(ang0); tx, tz = -sa, ca
-        p_rings = []
-        for iu in range(10):
-            u = iu / 9.0
-            rr = 0.0086 + plen * (0.52 * u + 0.34 * math.sin(2.05 * u))
-            yy = -hy + 0.0022 - flare * math.sin(curl_k * u) + 0.0038 * (u ** 2.2)
-            ww, th = w0 * (1.08 + 0.22 * math.sin(math.pi * u)) * (1.0 - 0.58 * (u ** 2.2)), 0.0022 * (1.0 - 0.65 * u) + 0.0005
-            ring = []
-            for ic in range(8):
-                phi = 2.0 * math.pi * ic / 8.0; cw, ct = ww * math.cos(phi), th * math.sin(phi)
-                ring.append(bm.verts.new((0.0065 * ca, -hy + 0.0028, 0.0065 * sa)))
-                target_coords.append((rr * ca + tx * cw + ca * ct * 0.30, yy + ct * 0.85, rr * sa + tz * cw + sa * ct * 0.30))
+    ns, prof = 48, ((0.0056, 0.0024), (0.0058, -0.0012), (0.0066, -0.0044), (0.0080, -0.0054), (0.0096, -0.0048), (0.0108, -0.0032), (0.0114, -0.0012), (0.0110, 0.0004), (0.0092, 0.0014), (0.0068, 0.0022))
+    v_rings = []
+    for k in range(ns):
+        a = math.tau * k / float(ns); ca, sa = math.cos(a), math.sin(a)
+        ar = 1.0 + 0.11 * math.sin(3.0 * a + 0.5) + 0.08 * math.cos(5.0 * a - 1.3) + 0.05 * math.sin(7.0 * a + 2.1)
+        ay = 1.0 + 0.22 * math.sin(2.0 * a - 0.7) + 0.16 * math.cos(4.0 * a + 1.4) + 0.10 * math.sin(5.0 * a - 0.3)
+        ring = []
+        for pr, py in prof:
+            ring.append(bm.verts.new((0.0062 * ca, -hy + 0.0022, 0.0062 * sa)))
+            rr = 0.0054 + (pr - 0.0054) * ar; target_coords.append((rr * ca, -hy + (py * ay if py < 0.0 else py), rr * sa))
+        v_rings.append(ring)
+    for k in range(ns):
+        nk = (k + 1) % ns; [_add_face(bm, (v_rings[k][j], v_rings[nk][j], v_rings[nk][(j + 1) % len(prof)], v_rings[k][(j + 1) % len(prof)]), 0, True) for j in range(len(prof))]
+    for ang_deg, plen, flare, w0 in ((24.0, 0.0046, 0.0042, 0.0026), (98.0, 0.0054, 0.0048, 0.0030), (168.0, 0.0042, 0.0038, 0.0024), (242.0, 0.0052, 0.0046, 0.0028), (312.0, 0.0048, 0.0044, 0.0027)):
+        ang0 = math.radians(ang_deg + rng.uniform(-8.0, 8.0)); ca, sa = math.cos(ang0), math.sin(ang0); tx, tz, p_rings = -sa, ca, []
+        for iu in range(7):
+            u = iu / 6.0; rr = 0.0074 + plen * (0.58 * u + 0.28 * math.sin(2.2 * u)); yy = -hy - 0.0014 - flare * math.sin(2.55 * u) + 0.0026 * (u ** 2.0)
+            ww, th, ring = w0 * (1.0 - 0.62 * (u ** 1.8)), 0.0014 * (1.0 - 0.60 * u) + 0.00035, []
+            for ic in range(6):
+                phi = math.tau * ic / 6.0; cw, ct = ww * math.cos(phi), th * math.sin(phi)
+                ring.append(bm.verts.new((0.0062 * ca, -hy + 0.0022, 0.0062 * sa))); target_coords.append((rr * ca + tx * cw + ca * ct * 0.25, yy + ct * 0.85, rr * sa + tz * cw + sa * ct * 0.25))
             p_rings.append(ring)
-        for iu in range(9):
-            for ic in range(8): nic = (ic + 1) % 8; _add_face(bm, (p_rings[iu][ic], p_rings[iu][nic], p_rings[iu + 1][nic], p_rings[iu + 1][ic]), 0, True)
+        [_add_face(bm, (p_rings[iu][ic], p_rings[iu][(ic + 1) % 6], p_rings[iu + 1][(ic + 1) % 6], p_rings[iu + 1][ic]), 0, True) for iu in range(6) for ic in range(6)]
         _add_face(bm, tuple(reversed(p_rings[0])), 0, False); _add_face(bm, tuple(p_rings[-1]), 0, True)
-    obj = _new_mesh_obj(name, bm, [mats["gold_sheared"]], col, parent=parent)
-    obj.shape_key_add(name="Basis", from_mix=False)
+    obj = _new_mesh_obj(name, bm, [mats["gold_sheared"]], col, parent=parent); obj.shape_key_add(name="Basis", from_mix=False)
     sk = obj.shape_key_add(name="Peel", from_mix=False); sk.slider_min, sk.slider_max = 0.0, 1.0
     for kv, co in zip(sk.data, target_coords): kv.co = Vector(co)
     if static_open: sk.value = 1.0
     else:
-        for fr in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=((274, 306), (372, 406), (636, 1056))):
-            sk.value = _crater_val(fr); sk.keyframe_insert("value", frame=fr)
-        SA.set_fcurve_interp(obj.data.shape_keys, interp="LINEAR")
-        SA.keyframe_visibility(obj, [(276, 405), (636, 1134)], total_frames=C.TOTAL_FRAMES)
+        for fr in SA.collect_adaptive_keyframes(C.TOTAL_FRAMES, C.HARD_CUT_PRE_FRAMES, base_step=4, dense_windows=((274, 306), (372, 436), (634, 1056))): sk.value = _crater_val(fr); sk.keyframe_insert("value", frame=fr)
+        SA.set_fcurve_interp(obj.data.shape_keys, interp="LINEAR"); SA.keyframe_visibility(obj, [(276, 434), (636, 1134)], total_frames=C.TOTAL_FRAMES)
     return obj
 
 def _build_bullion_stamps(prefix: str, mats: dict[str, Any], col: Any, parent: Any, vis: list[tuple[int, int]]) -> list[Any]:
     """Crisp beveled 3D `999.9 / FINE GOLD / 400 OZ` bullion stamps on upper front face (`Z>1.23`, right-side-up facing `-Y`)."""
     objs, hy = [], C.BAR_THICK_Y * 0.5
     for i, (txt, zloc, sz) in enumerate((("999.9", 0.095, 0.0112), ("FINE GOLD", 0.080, 0.0068), ("400 OZ", 0.066, 0.0080))):
-        cu = bpy.data.curves.new(f"{prefix}_Stamp_{i}", type="FONT")
-        cu.body, cu.size, cu.extrude, cu.bevel_depth, cu.bevel_resolution = txt, sz, 0.00045, 0.00016, 2
+        cu = bpy.data.curves.new(f"{prefix}_Stamp_{i}", type="FONT"); cu.body, cu.size, cu.extrude, cu.bevel_depth, cu.bevel_resolution = txt, sz, 0.00045, 0.00016, 2
         cu.align_x, cu.align_y, cu.space_character = "CENTER", "CENTER", 1.06; cu.materials.append(mats["gold_stamp"])
-        o = bpy.data.objects.new(f"{prefix}_Stamp_{i}", cu)
-        o.parent, o.location, o.rotation_euler = parent, (0.0, -hy - 0.00018, zloc), Euler((math.pi * 0.5, 0.0, 0.0), "XYZ")
+        o = bpy.data.objects.new(f"{prefix}_Stamp_{i}", cu); o.parent, o.location, o.rotation_euler = parent, (0.0, -hy - 0.00018, zloc), Euler((math.pi * 0.5, 0.0, 0.0), "XYZ")
         col.objects.link(o); SA.keyframe_visibility(o, vis, total_frames=C.TOTAL_FRAMES); objs.append(o)
     return objs
 
 def _build_fingernail_scratch(mats: dict[str, Any], col: Any, parent: Any) -> tuple[Any, Any]:
-    """Beat 3 Mohs-2.5 gleaming scratch groove + curled gold micro-shaving (`f492..624` only; clean bevel at f0724!)."""
-    lx, ly, lz = C.SCRATCH_CORNER_WORLD[0] - 0.0022, C.SCRATCH_CORNER_WORLD[1] - C.Y_BAR_CENTER - 0.0046, C.SCRATCH_CORNER_WORLD[2] - C.Z_BAR_CENTER
-    bm_g, g_rows, g_tgt = bmesh.new(), [], []
-    g_prof = ((-0.0009, -0.00015), (-0.00045, 0.00015), (0.0, 0.00025), (0.00045, 0.00015), (0.0009, -0.00015))
-    for iu in range(12):
-        u, row = iu / 11.0, []
-        for s_off, d_off in g_prof:
-            px0, py0 = lx + s_off * 0.65 - d_off * 0.55, ly - s_off * 0.55 - d_off * 0.65
-            row.append(bm_g.verts.new((px0, py0, lz + 0.011))); g_tgt.append((px0, py0, lz + 0.011 - 0.022 * u))
+    """Beat 3 Mohs-2.5 gleaming front-face scratch track + curled gold micro-shaving (`f492..624`, flush at SCRATCH_CORNER_WORLD)."""
+    lx, ly, lz = C.SCRATCH_CORNER_WORLD[0], -C.BAR_THICK_Y * 0.5 - 0.00015, C.SCRATCH_CORNER_WORLD[2] - C.Z_BAR_CENTER
+    z_top, trk_len, bm_g, g_rows, g_tgt = lz + 0.018, 0.036, bmesh.new(), [], []
+    g_prof = ((-0.0018, 0.00010), (-0.0012, -0.00048), (-0.0005, 0.00038), (0.0, 0.00052), (0.0005, 0.00038), (0.0012, -0.00048), (0.0018, 0.00010))
+    for iu in range(14):
+        u, row = iu / 13.0, []; wt = 0.35 + 0.65 * math.sin(math.pi * min(1.0, u * 1.15))
+        for s_off, d_off in g_prof: px0 = lx + s_off * wt; row.append(bm_g.verts.new((px0, ly + 0.00025, z_top))); g_tgt.append((px0, ly + d_off, z_top - trk_len * u))
         g_rows.append(row)
-    for iu in range(11):
-        for ic in range(4): _add_face(bm_g, (g_rows[iu][ic], g_rows[iu][ic + 1], g_rows[iu + 1][ic + 1], g_rows[iu + 1][ic]), 0, True)
+    [_add_face(bm_g, (g_rows[iu][ic], g_rows[iu][ic + 1], g_rows[iu + 1][ic + 1], g_rows[iu + 1][ic]), 0, True) for iu in range(13) for ic in range(len(g_prof) - 1)]
     groove = _new_mesh_obj("P19_Gold_ScratchGroove", bm_g, [mats["gold_sheared"]], col, parent=parent)
     groove.shape_key_add(name="Basis", from_mix=False); sk_g = groove.shape_key_add(name="Scratch", from_mix=False)
     for kv, co in zip(sk_g.data, g_tgt): kv.co = Vector(co)
     bm_c, c_rows = bmesh.new(), []
     for iu in range(10):
-        u = iu / 9.0; ang, rr = 2.6 * math.pi * u, 0.0005 + 0.0014 * (1.0 - 0.55 * u); cy, cz = -rr * math.cos(ang), -rr * math.sin(ang)
-        c_rows.append([bm_c.verts.new((0.0006 * s, cy + 0.00018 * t, cz)) for s, t in ((-1, 0), (0, 1), (1, 0), (0, -1))])
-    for iu in range(9):
-        for ic in range(4): nic = (ic + 1) % 4; _add_face(bm_c, (c_rows[iu][ic], c_rows[iu][nic], c_rows[iu + 1][nic], c_rows[iu + 1][ic]), 0, True)
-    curl = _new_mesh_obj("P19_Gold_ScratchCurl", bm_c, [mats["gold_sheared"]], col, (lx + 0.0005, ly - 0.0006, lz + 0.011), parent=parent)
+        u = iu / 9.0; ang, rr = 2.6 * math.pi * u, 0.0007 + 0.0019 * (1.0 - 0.55 * u)
+        c_rows.append([bm_c.verts.new((0.00095 * s, -rr * math.cos(ang) + 0.00024 * t, -rr * math.sin(ang))) for s, t in ((-1, 0), (0, 1), (1, 0), (0, -1))])
+    [_add_face(bm_c, (c_rows[iu][ic], c_rows[iu][(ic + 1) % 4], c_rows[iu + 1][(ic + 1) % 4], c_rows[iu + 1][ic]), 0, True) for iu in range(9) for ic in range(4)]
+    curl = _new_mesh_obj("P19_Gold_ScratchCurl", bm_c, [mats["gold_sheared"]], col, (lx, ly - 0.0008, z_top), parent=parent)
     for fr in sorted({1, 491, 492, 588, 624, C.TOTAL_FRAMES} | set(range(492, 589, 2))):
-        w = float(C.fingernail_scratch_at(fr)); s = 0.05 + 0.95 * w
-        sk_g.value = w; sk_g.keyframe_insert("value", frame=fr)
-        curl.location, curl.scale = (lx + 0.0006, ly - 0.0007, lz + 0.011 - 0.022 * w), (s, s, s)
-        curl.keyframe_insert("location", frame=fr); curl.keyframe_insert("scale", frame=fr)
-    SA.keyframe_visibility(groove, [(492, 624)], total_frames=C.TOTAL_FRAMES); SA.keyframe_visibility(curl, [(493, 624)], total_frames=C.TOTAL_FRAMES)
+        w = float(C.fingernail_scratch_at(fr)); s = 0.08 + 0.92 * w; sk_g.value = w; sk_g.keyframe_insert("value", frame=fr)
+        curl.location, curl.scale = (lx, ly - 0.0010, z_top - trk_len * w), (s, s, s); curl.keyframe_insert("location", frame=fr); curl.keyframe_insert("scale", frame=fr)
+    groove.hide_render = groove.hide_viewport = True; curl.hide_render = curl.hide_viewport = True
     return groove, curl
 
 def _build_steel_ref_block(mats: dict[str, Any], col: Any) -> Any:
-    """Diegetic brushed mild-steel block (`7.85 g/cm^3`) matching bar cross-section at `STEEL_REF_POS`, grounded flush on cradle."""
-    bm = bmesh.new(); _add_chamfer_box(bm, 0.0, 0.0, 0.0, C.BAR_HALF_X, C.BAR_THICK_Y * 0.5, C.BAR_HALF_Z, 0.0028, 0)
+    """Consistent beveled mild-steel ref block (`7.85 g/cm^3`) at `STEEL_REF_POS`, smooth 4-seg bevels, visible 1..1134."""
+    from mathutils import Matrix  # noqa: PLC0415
+    bm = bmesh.new()
+    bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Diagonal((C.BAR_WIDTH_X, C.BAR_THICK_Y, C.BAR_HEIGHT_Z, 1.0)))
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.0052, segments=4, profile=0.5, affect="EDGES", clamp_overlap=True)
+    bm.normal_update()
+    for f in bm.faces: f.smooth, f.material_index = (max(abs(f.normal.x), abs(f.normal.y), abs(f.normal.z)) < 0.96), 0
     obj = _new_mesh_obj("P19_Steel_Ref_Block", bm, [mats["mild_steel"]], col, C.STEEL_REF_POS)
-    SA.keyframe_visibility(obj, [(1, 792)], total_frames=C.TOTAL_FRAMES)
+    SA.keyframe_visibility(obj, [(1, 1134)], total_frames=C.TOTAL_FRAMES)
     return obj
 
 def _add_strap_ribbon(bm: Any, p0: list[tuple[float, float, float]], p1: list[tuple[float, float, float]], hw: float, th: float, u_ax: Vector, smap: list[tuple[Any, Vector]], mi: int = 0, b_idx: int = -1) -> None:

@@ -288,7 +288,7 @@ def post_v3_lookdev_fix(v3_look: dict[str, Any], C: Any = None) -> None:
         if (acc := v3_look.get("accent")) is not None:
             for fr, en in ((1, float(acc.data.energy)), (b6b0, 4.5)): acc.data.energy = en; acc.data.keyframe_insert("energy", frame=fr)
             SA.set_fcurve_interp(acc.data, "CONSTANT")
-        for nm, sf_hi, e6b in (("L_P14_HeroRim", 0.55, 26.0), ("L_P14_SkylightRimCool", 0.55, None), ("L_P14_ShopPendantWarm", 0.30, None)):
+        for nm, sf_hi, e6b in (("L_P14_HeroRim", 0.55, 22.0), ("L_P14_SkylightRimCool", 0.55, None), ("L_P14_ShopPendantWarm", 0.30, None)):
             if (lo := bpy.data.objects.get(nm)) is None or lo.type != "LIGHT" or not hasattr(lo.data, "specular_factor"): continue
             for fr, sf in ((1, sf_hi), (int(b1b[0]), 0.0), (int(b1b[1]) + 1, sf_hi), (int(b3[0]), 0.0), (int(b3[1]) + 1, sf_hi), (b6a0, 0.0)):
                 lo.data.specular_factor = sf; lo.data.keyframe_insert("specular_factor", frame=fr)
@@ -316,5 +316,5 @@ def apply_v3_loft_and_props(scene: Any, col: Any, C: Any, env_root: Any, animati
     import p14_v3_qa_details as V3QA
     loft_info, strap_info = _populate_loft_shelves_and_lights(col, env_root, add_lights=(not animatic)), V3QA.conform_harness_straps_to_shirt(scene)
     if animatic: return {"loft": loft_info, "straps": strap_info, "timber": 0, "books_tape": {}}
-    V3QA.add_beat2_warm_wall_bounce(col, C); V3QA.add_hair_warm_top_rim(col, C); _add_tape_spec_glint_cards(col, C)
+    V3QA.add_beat2_warm_wall_bounce(col, C); _add_tape_spec_glint_cards(col, C)
     return {"loft": loft_info, "straps": strap_info, "timber": _upgrade_workbench_timber(env_root), "books_tape": _upgrade_phonebooks_and_tape(env_root)}

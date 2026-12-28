@@ -1,16 +1,12 @@
-"""gen_bgm.py — S3-21 V1 FluidSynth Lab Pizzicato/Marimba -> Cello Thriller -> 300ms Silence -> Retro Nokia Boot (<= 340 lines)."""
+"""gen_bgm.py — S3-21 V5 Dry-Float FluidSynth Workshop Industrial (128 BPM Em->E + Retro Nokia Sting, <= 345L)."""
 from __future__ import annotations
 
-import shutil
-import struct
-import subprocess
-import sys
-import tempfile
-import wave
+import math, shutil, struct, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, filtfilt
+from scipy.io import wavfile
+from scipy.signal import butter, fftconvolve, resample_poly, sosfilt, sosfiltfilt
 
 AUDIO_DIR = Path(__file__).resolve().parent
 EP_ROOT = AUDIO_DIR.parent
@@ -19,27 +15,32 @@ for _p in (str(AUDIO_DIR), str(EP_ROOT / "src"), str(EP_ROOT.parents[1] / "src")
         sys.path.insert(0, _p)
 
 import gen_voice as V  # noqa: E402
+import p21_contract as C  # noqa: E402
+from studio_spatial_audio import build_room_ir, zero_silence_window  # noqa: E402
 
 SR, TPQ = 48000, 480
-TEMPO_US = 454545  # 132 BPM crisp ballistic-lab pulse
+TEMPO_US = 468750  # 128.0 BPM Workshop Industrial (Em -> E Major + Glock/8-bit retro Nokia button sting)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
+BEAT_S = TEMPO_US / 1_000_000.0  # 0.46875s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_nokia_v1.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_nokia_v5.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
+def _u(k: int, seed: float = 0.217) -> float:
+    return float((int(k) * 0.6180339887498949 + seed) % 1.0)
+
+
 def _vlq(val: int) -> bytes:
-    v = max(0, int(val))
-    out = [v & 0x7F]
-    v >>= 7
+    v, out = max(0, int(val)), []
+    out.append(v & 0x7F); v >>= 7
     while v:
-        out.append((v & 0x7F) | 0x80)
-        v >>= 7
+        out.append((v & 0x7F) | 0x80); v >>= 7
     return bytes(reversed(out))
 
 
 class _MidiScore:
-    """Zero-dependency Type-1 Standard MIDI File builder (132 BPM)."""
+    """Zero-dep Type-1 SMF builder with Bank Select (CC0), Ch9 Power Kit, CC1/11/64/74 & PitchBend."""
 
     def __init__(self) -> None:
         self.tracks: dict[int, list[tuple[int, int, bytes]]] = {}
@@ -47,30 +48,35 @@ class _MidiScore:
     def _add(self, ch: int, t_s: float, prio: int, msg: bytes) -> None:
         self.tracks.setdefault(ch, []).append((max(0, int(round(t_s * TICKS_PER_S))), prio, msg))
 
-    def setup(self, ch: int, prog: int, pan: int = 64, vol: int = 80, expr: int = 94, rev: int = 34) -> None:
-        for pr, msg in (
-            (0, bytes([0xC0 | ch, prog & 0x7F])),
-            (1, bytes([0xB0 | ch, 7, vol & 0x7F])),
-            (2, bytes([0xB0 | ch, 10, pan & 0x7F])),
-            (3, bytes([0xB0 | ch, 11, expr & 0x7F])),
-            (4, bytes([0xB0 | ch, 91, rev & 0x7F])),
-        ):
-            self._add(ch, 0.0, pr, msg)
+    def setup(self, ch: int, prog: int, bank: int = 0, pan: int = 64, vol: int = 86, expr: int = 96, bright: int = 74, bend_ct: float = 0.0) -> None:
+        if ch != 9:
+            self._add(ch, 0.0, 0, bytes([0xB0 | ch, 0, bank & 0x7F]))
+            self._add(ch, 0.0, 1, bytes([0xB0 | ch, 32, 0]))
+        self._add(ch, 0.0, 2, bytes([0xC0 | ch, prog & 0x7F]))
+        for pr, cc, val in ((3, 7, vol), (4, 10, pan), (5, 11, expr), (6, 74, bright), (7, 91, 0), (8, 93, 0)):
+            self._add(ch, 0.0, pr, bytes([0xB0 | ch, cc, max(0, min(127, val))]))
+        if abs(bend_ct) > 0.1:
+            pb = max(0, min(16383, int(round(8192 + (bend_ct / 200.0) * 8192.0))))
+            self._add(ch, 0.0, 9, bytes([0xE0 | ch, pb & 0x7F, (pb >> 7) & 0x7F]))
 
-    def note(self, ch: int, pitch: int, t0: float, dur: float, vel: int = 84) -> None:
-        p, v = max(0, min(127, int(pitch))), max(1, min(127, int(vel)))
-        self._add(ch, t0, 20, bytes([0x90 | ch, p, v]))
-        self._add(ch, t0 + max(0.03, dur), 10, bytes([0x80 | ch, p, 0]))
+    def cc(self, ch: int, cc_num: int, val: int, t_s: float) -> None:
+        self._add(ch, t_s, 14, bytes([0xB0 | ch, cc_num & 0x7F, max(0, min(127, int(val)))]))
 
-    def chord(self, ch: int, pitches: tuple[int, ...], t0: float, dur: float, vel: int = 76) -> None:
-        for p in pitches:
-            self.note(ch, p, t0, dur, vel)
+    def note(self, ch: int, pitch: int, t0: float, dur: float, vel: int = 82, jit_k: int = 0, lag_ms: float = 0.0) -> None:
+        tj = (lag_ms + (_u(jit_k, 0.37) - 0.5) * 14.0) * 1e-3
+        vj = int(round((_u(jit_k + 13, 0.71) - 0.5) * 18.0))
+        p, v, t_on = max(0, min(127, int(pitch))), max(16, min(124, int(vel) + vj)), max(0.0, t0 + tj)
+        self._add(ch, t_on, 20, bytes([0x90 | ch, p, v]))
+        self._add(ch, t_on + max(0.032, dur), 10, bytes([0x80 | ch, p, 0]))
 
-    def cc_ramp(self, ch: int, cc: int, t0: float, t1: float, v0: int, v1: int, steps: int = 10) -> None:
+    def strum(self, ch: int, pitches: tuple[int, ...], t0: float, dur: float, vel: int = 78, spread_ms: float = 14.0, k0: int = 0) -> None:
+        for i, p in enumerate(pitches):
+            self.note(ch, p, t0 + i * (spread_ms * 1e-3), dur, vel=vel - i * 2, jit_k=k0 + i * 5)
+
+    def cc_scurve(self, ch: int, cc_num: int, t0: float, t1: float, v0: int, v1: int, steps: int = 40) -> None:
         for i in range(steps + 1):
-            u = i / max(1, steps)
-            val = max(0, min(127, int(round(v0 + (v1 - v0) * u))))
-            self._add(ch, t0 + (t1 - t0) * u, 15, bytes([0xB0 | ch, cc & 0x7F, val]))
+            u = i / float(max(1, steps))
+            self.cc(ch, cc_num, int(round(v0 + (v1 - v0) * (u * u * (3.0 - 2.0 * u)))), t0 + (t1 - t0) * u)
 
     def to_bytes(self) -> bytes:
         t0_ev = b"\x00\xFF\x51\x03" + TEMPO_US.to_bytes(3, "big") + b"\x00\xFF\x2F\x00"
@@ -78,199 +84,256 @@ class _MidiScore:
         for ch in sorted(self.tracks):
             buf, prev = bytearray(), 0
             for tick, _, msg in sorted(self.tracks[ch], key=lambda x: (x[0], x[1])):
-                buf.extend(_vlq(tick - prev))
-                buf.extend(msg)
-                prev = tick
+                buf.extend(_vlq(tick - prev)); buf.extend(msg); prev = tick
             buf.extend(b"\x00\xFF\x2F\x00")
             chunks.append(b"MTrk" + struct.pack(">I", len(buf)) + bytes(buf))
         return b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), TPQ) + b"".join(chunks)
 
 
-def _compose_nokia_midi() -> bytes:
-    """24.00s S3-21 Score: Workshop Marimba/Pizzicato -> Cello/Strings Thriller -> 300ms Silence -> Retro Bell Victory."""
+def _ev_s(key: str) -> float:
+    return float(C.EV[key]) / float(C.FPS)
+
+
+def _compose_workshop_nokia_midi() -> bytes:
+    """24.00s S3-21 V5 Workshop Industrial (128 BPM Em->E): Marcato Cello/CBass, Taiko, Power Kit, Gritty Bass & Glock/8-bit Sting."""
     m = _MidiScore()
-    MRM, PIZ, CEL, BAS, STR, GLK, HRP, TMP, WBK = 0, 1, 2, 3, 4, 5, 6, 7, 8
-    for ch, prog, pan, vol, ex, rev in (
-        (MRM, 12, 54, 86, 94, 34),   # Crisp workshop marimba pulse
-        (PIZ, 45, 76, 90, 98, 28),   # Taut pizzicato strings
-        (CEL, 42, 48, 92, 96, 36),   # Driving action cello ostinato
-        (BAS, 33, 60, 88, 96, 22),   # Fingered electric bass
-        (STR, 48, 64, 80, 92, 44),   # String ensemble tension / bright resolution
-        (GLK, 9, 80, 82, 92, 40),    # Bright glockenspiel retro-phone boot sparkles
-        (HRP, 46, 78, 78, 90, 42),   # Relief arpeggio harp
-        (TMP, 47, 46, 90, 100, 34),  # Dramatic timpani hits
-        (WBK, 115, 72, 66, 84, 18),  # Precision lab tick
+    CEL, STR, CBAS, PBAS, MGT, PIZ, MRB, TAIK, CBD, DRUM, TRM, TMP, BRS, GLK, SQ8, RCYM = range(16)
+    for ch, prog, bnk, pan, vol, ex, br, ct in (
+        (CEL,  42,  0,   42, 94, 94,  72, -5.0),  # Marcato Cello
+        (STR,  48,  0,   84, 84, 68,  74,  5.0),  # String Ensemble spiccato / tension / Lydian bloom
+        (CBAS, 43,  0,   62, 94, 98,  62,  0.0),  # Contrabass low anchor
+        (PBAS, 34,  0,   60, 92, 98,  78,  0.0),  # Picked Bass gritty industrial pulse
+        (MGT,  28,  0,   78, 78, 90,  80,  0.0),  # Muted Electric Guitar chug
+        (PIZ,  45,  0,   46, 88, 96,  82,  0.0),  # Crisp Pizzicato workshop tick
+        (MRB,  12,  0,   80, 76, 90,  80,  0.0),  # Workshop Marimba accent
+        (TAIK, 116, 0,   54, 98, 106, 76,  0.0),  # Industrial Taiko hits
+        (CBD,  116, 8,   64, 94, 104, 64,  0.0),  # Concert BD punch
+        (DRUM, 16,  128, 64, 78, 90,  78,  0.0),  # Power Kit (Ch9!)
+        (TRM,  44,  0,   40, 82, 52,  66, -6.0),  # Tremolo Strings tension build
+        (TMP,  47,  0,   50, 94, 104, 74,  0.0),  # Timpani crescendo & downbeat
+        (BRS,  60,  0,   74, 86, 88,  72,  4.0),  # French Horns E-Lydian relief
+        (GLK,  9,   0,   82, 84, 96,  88,  0.0),  # Bright Glockenspiel retro Nokia button
+        (SQ8,  80,  0,   50, 68, 86,  76,  0.0),  # Retro 8-bit Square Lead ironic Nokia/Snake sting
+        (RCYM, 119, 0,   64, 84, 96,  78,  0.0),  # Reverse Cymbal rewind sweep
     ):
-        m.setup(ch, prog, pan, vol, ex, rev)
+        m.setup(ch, prog, bank=bnk, pan=pan, vol=vol, expr=ex, bright=br, bend_ct=ct)
 
-    t_hit1 = float(V.EV.get("single_nokia_hit", 216)) / float(V.FPS)    # 3.60s
-    t_rew = float(V.EV.get("rewind_start", 488)) / float(V.FPS)         # 8.13s
-    t_stk = float(V.EV.get("stack_start", 556)) / float(V.FPS)          # 9.27s
-    t_s2 = float(V.EV.get("shot2_fire", 646)) / float(V.FPS)            # 10.77s
-    t_xr = float(V.EV.get("xray_start", 710)) / float(V.FPS)            # 11.83s
-    t_sil0 = float(V.EV.get("bgm_silence_start", 1098)) / float(V.FPS)  # 18.30s
-    t_res = float(V.EV.get("bgm_resume", 1116)) / float(V.FPS)          # 18.60s
-    t_boot = float(V.EV.get("boot_chime", 1254)) / float(V.FPS)         # 20.90s
-    t_end = float(V.SUBTITLE_SPEC.get("max_end_s", 22.55))              # 22.55s
+    t_hit1, t_pcb = _ev_s("single_nokia_hit"), _ev_s("pcb_shred_peak")
+    t_rew, t_stk, t_s2 = _ev_s("rewind_start"), _ev_s("stack_start"), _ev_s("shot2_fire")
+    t_xr, t_stl = _ev_s("xray_start"), _ev_s("steel_frame_hit")
+    t_sil0, t_res = _ev_s("bgm_silence_start"), _ev_s("bgm_resume")
+    t_boot, t_snake, t_end = _ev_s("boot_chime"), 1340.0 / float(C.FPS), 22.88
 
-    # ACT 1 (0.46..t_rew): Confident E-minor lab marimba/pizzicato -> darker shred pulse at single_nokia_hit
-    intro_pat = (64, 67, 71, 67, 62, 66, 69, 66)
-    shred_pat = (64, 67, 70, 67, 64, 62, 60, 62)
-    tp, k = 0.46, 0
+    # ACT 1 HOOK & SINGLE-NOKIA SHRED (0.49s..t_rew=8.18s): 0..0.48s silent cold open; Em industrial drive -> bVI/bII snap
+    tp, k = 0.49, 0
     while tp < t_rew - 0.06:
-        step = 0.195 if tp < t_hit1 else 0.155
-        note_p = intro_pat[k % 8] if tp < t_hit1 else shred_pat[k % 8]
-        m.note(PIZ, note_p, tp, step * 0.78, vel=84 if (k % 2 == 0) else 68)
-        m.note(MRM, note_p - 12, tp, step * 0.65, vel=72 if (k % 2 == 0) else 58)
+        step = BEAT_S * (0.50 if tp < t_hit1 else 0.375)
+        acc = 16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10)
+        shred = tp >= t_hit1
+        root = (40 if (k % 8 < 6) else 43) if not shred else (36 if (k % 8 < 4) else 41)
+        m.note(PBAS, root, tp, step * 0.84, vel=84 + acc, jit_k=10 + k, lag_ms=-2.0)
+        m.note(MGT, (52, 55, 59, 55, 52, 50, 55, 59)[k % 8] if not shred else (48, 52, 55, 53, 48, 53, 57, 53)[k % 8], tp + 0.008, 0.072, vel=72 + acc, jit_k=40 + k)
+        m.note(PIZ, (64, 67, 71, 74, 71, 67, 64, 71)[k % 8], tp, 0.058, vel=76 + acc, jit_k=70 + k)
         if k % 2 == 0:
-            m.note(BAS, 40 if (k % 4 == 0) else 47, tp, step * 1.30, vel=82)
-        if tp >= t_hit1 and k % 2 == 0:
-            m.note(CEL, 40 if (k % 4 == 0) else 43, tp, step * 1.45, vel=86)
-        tp += step
-        k += 1
+            m.note(CEL, root + 12, tp, step * 1.15, vel=(82 if not shred else 94) + acc // 2, jit_k=100 + k, lag_ms=7.0)
+            m.note(CBAS, root, tp, step * 1.30, vel=84 + acc // 2, jit_k=130 + k, lag_ms=5.0)
+        if k % 4 == 0:
+            m.note(TAIK, 40 if not shred else 43, tp, 0.16, vel=(82 if not shred else 98), jit_k=160 + k, lag_ms=-3.0)
+            m.note(DRUM, 36, tp, 0.09, vel=78 + acc // 2, jit_k=180 + k, lag_ms=-2.0)
+        elif k % 4 == 2:
+            m.note(DRUM, 38 if shred else 37, tp, 0.08, vel=74 if shred else 66, jit_k=190 + k)
+        else:
+            m.note(DRUM, 42, tp, 0.05, vel=58, jit_k=200 + k)
+        if shred and k % 2 == 0:
+            m.note(STR, root + 24, tp, 0.092, vel=84 + acc // 2, jit_k=220 + k, lag_ms=6.0)
+        if tp >= t_pcb and k % 4 == 1:
+            m.note(MRB, (64, 67, 70, 67)[(k // 4) % 4], tp, 0.11, vel=70, jit_k=235 + k)
+        tp += step; k += 1
+    m.note(CBD, 36, t_hit1, 0.24, vel=106, jit_k=250, lag_ms=-2.0)
 
-    # ACT 2 (t_rew..t_sil0): Rewind pickup -> 4-Nokia stack bounce -> pulsing E-minor cello/string thriller!
-    cel_ost = (40, 40, 43, 40, 47, 46, 43, 42)
-    piz_act = (64, 67, 71, 70, 67, 64, 62, 67)
-    t_accel = t_sil0 - 2.60
-    tp, k = t_rew + 0.04, 0
+    # ACT 2 REWIND & 4-NOKIA STACK ESCALATION (8.18s..t_s2=10.77s) + Bullet-Cam 2 pickup (11.08..11.80s)
+    m.note(RCYM, 60, t_rew, 0.72, vel=88, jit_k=301)
+    for i, pm in enumerate((52, 55, 59, 64, 67, 71, 76)):
+        m.note(MRB, pm, t_rew + 0.05 + i * 0.082, 0.24, vel=72 + i * 3, jit_k=310 + i)
+    tp, k = t_stk, 0
+    while tp < t_s2 - 0.10:
+        step, drop_bar = BEAT_S * 0.375, (tp < t_stk + 0.52)
+        sh, acc = (0 if drop_bar else 2), (16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10))
+        m.note(PIZ, (64, 67, 71, 70, 67, 64, 62, 67)[k % 8] + sh, tp, 0.056, vel=82 + acc, jit_k=350 + k)
+        m.note(MGT, (52, 52, 55, 52, 59, 55, 52, 50)[k % 8] + sh, tp + 0.006, 0.068, vel=76 + acc, jit_k=380 + k)
+        if not drop_bar and k % 2 == 0:
+            r2 = (40 if (k % 4 == 0) else 47) + sh
+            m.note(PBAS, r2, tp, step * 0.88, vel=90 + acc // 2, jit_k=410 + k, lag_ms=-2.0)
+            m.note(CBAS, r2, tp, step * 1.32, vel=90, jit_k=430 + k, lag_ms=5.0)
+            m.note(CEL, r2 + 12, tp, step * 1.22, vel=92, jit_k=450 + k, lag_ms=8.0)
+        if not drop_bar:
+            if k % 4 == 0:
+                m.note(TAIK, 42, tp, 0.16, vel=98, jit_k=470 + k, lag_ms=-3.0)
+                m.note(DRUM, 36, tp, 0.09, vel=84, jit_k=480 + k, lag_ms=-2.0)
+            else:
+                m.note(DRUM, 38 if (k % 4 == 2) else 42, tp, 0.07, vel=78 if (k % 4 == 2) else 62, jit_k=490 + k)
+        tp += step; k += 1
+    m.note(CBAS, 40, t_s2 + 0.30, max(0.35, t_xr - t_s2 - 0.34), vel=86, jit_k=510, lag_ms=4.0)
+    for j in range(3):
+        tb2 = t_s2 + 0.32 + j * (BEAT_S * 0.50)
+        if tb2 < t_xr - 0.05:
+            m.note(PBAS, 40 if (j % 2 == 0) else 43, tb2, 0.18, vel=84 + j * 4, jit_k=512 + j)
+            if j in (0, 2): m.note(TAIK, 40, tb2, 0.16, vel=88 + j * 4, jit_k=516 + j)
+
+    # ACT 3 X-RAY SHELLS/BATTERIES/STEEL SCIENCE (11.83s..t_cresc=15.30s): Strip drums 1.85s, rebuild Marcato 16ths!
+    t_cresc = t_sil0 - 3.00  # 15.30s
+    m.cc_scurve(CEL, 11, t_xr, t_cresc, 66, 102, steps=36)
+    m.note(CBAS, 40, t_xr, 1.80, vel=88, jit_k=520, lag_ms=5.0)
+    tp, k = t_xr, 0
     while tp < t_sil0 - 0.06:
-        if t_s2 - 0.08 <= tp <= t_s2 + 0.16:
-            tp += 0.07
-            continue
-        step = 0.150 if tp < t_stk else (0.138 if tp < t_s2 else (0.148 if tp < t_accel else 0.122))
-        shift = 2 if tp < t_stk else (5 if tp < t_s2 else (0 if tp < t_accel + 0.30 else 2))
-        m.note(PIZ, piz_act[k % 8] + shift, tp, step * 0.75, vel=90 if (k % 4 == 0) else 72)
-        if k % 2 == 0:
-            m.note(CEL, cel_ost[(k // 2) % 8] + shift, tp, step * 1.45, vel=92 if tp >= t_xr else 82)
-            m.note(BAS, (40 if (k % 4 == 0) else 47) + shift, tp, step * 1.25, vel=86)
-        if k % 4 == 2:
-            m.note(WBK, 76 if (k % 8 == 2) else 72, tp, 0.05, vel=64)
-        if tp >= t_xr and k % 4 == 0:
-            m.note(TMP, 40 if (k % 8 == 0) else 47, tp, 0.22, vel=84 + min(24, int((tp - t_xr) * 4.2)))
-        tp += step
-        k += 1
+        in_strip = tp < t_xr + 1.85
+        step = BEAT_S * (0.375 if in_strip else (0.28 if tp < t_cresc else 0.24))
+        acc, sh = (16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10)), (2 if tp >= t_cresc + 1.40 else 0)
+        m.note(PIZ, (64, 67, 71, 70, 67, 64, 62, 67)[k % 8] + sh, tp, 0.052, vel=(74 if in_strip else 88) + acc, jit_k=540 + k)
+        if in_strip and k % 2 == 0:
+            m.note(MRB, (64, 71, 67, 74)[(k // 2) % 4], tp + 0.015, 0.14, vel=66, jit_k=570 + k)
+        if not in_strip and k % 2 == 0:
+            ost = (40, 40, 43, 47, 46, 43, 42, 40)[(k // 2) % 8] + sh
+            m.note(CEL, ost + 12, tp, step * 1.15, vel=92 + acc // 2, jit_k=600 + k, lag_ms=7.0)
+            m.note(PBAS, ost, tp, step * 0.88, vel=88, jit_k=630 + k, lag_ms=-2.0)
+            m.note(CBAS, ost, tp, step * 1.24, vel=86, jit_k=650 + k, lag_ms=5.0)
+            if tp >= t_stl:
+                m.note(STR, ost + 24, tp, 0.085, vel=86 + acc // 2, jit_k=670 + k, lag_ms=6.0)
+        if tp >= t_cresc and k % 2 == 0:
+            vel_r = 78 + min(38, int((tp - t_cresc) * 13.0))
+            m.note(TAIK, 40 if (k % 4 == 0) else 47, tp, 0.14, vel=vel_r, jit_k=690 + k, lag_ms=-3.0)
+            m.note(TMP, 40 if (k % 4 == 0) else 47, tp, 0.16, vel=vel_r - 4, jit_k=710 + k, lag_ms=-2.0)
+        tp += step; k += 1
 
-    # Rising string crescendo into exact 18.30s guillotine silence
-    t_cresc = t_sil0 - 2.80
-    m.chord(STR, (52, 59, 63, 67), t_cresc, t_sil0 - t_cresc - 0.04, vel=74)
-    m.cc_ramp(STR, 11, t_cresc, t_sil0 - 0.04, 62, 118, 12)
-    m.cc_ramp(CEL, 11, t_cresc, t_sil0 - 0.04, 84, 122, 12)
-    m.note(TMP, 47, t_sil0 - 0.14, 0.12, vel=108)
+    # ACT 4 CLIMAX CRESCENDO -> GUILLOTINE (15.30s..18.30s): 3.0s Tremolo + Strings swell -> exact 300ms 0.00000 silence!
+    m.strum(TRM, (52, 59, 67, 71), t_cresc, t_sil0 - t_cresc - 0.03, vel=84, spread_ms=8.0, k0=730)
+    m.strum(STR, (52, 59, 64, 71), t_cresc, t_sil0 - t_cresc - 0.03, vel=84, spread_ms=10.0, k0=740)
+    m.cc_scurve(TRM, 11, t_cresc, t_sil0 - 0.03, 48, 124, steps=44)
+    m.cc_scurve(STR, 11, t_cresc, t_sil0 - 0.03, 52, 124, steps=44)
+    m.cc_scurve(STR, 74, t_cresc, t_sil0 - 0.03, 58, 100, steps=36)
+    m.cc_scurve(STR, 1,  t_cresc, t_sil0 - 0.03, 18, 62,  steps=24)
+    m.note(CBD, 36, t_sil0 - 0.11, 0.09, vel=116, jit_k=760, lag_ms=-2.0)
 
-    # ACT 3 (t_res..t_end): Bright E-Major triumph bloom -> playful retro Nokia glockenspiel boot-up motif!
-    m.note(TMP, 40, t_res, 0.42, vel=96)
-    m.note(BAS, 40, t_res, max(1.0, t_boot - t_res - 0.05), vel=88)
-    m.chord(STR, (52, 56, 59, 64, 68), t_res + 0.02, 1.85, vel=84)
-    m.cc_ramp(STR, 11, t_res + 0.02, t_res + 1.80, 96, 58, 8)
-    for dt_h, p_h in ((0.04, 64), (0.18, 68), (0.32, 71), (0.48, 76), (0.68, 80)):
-        m.note(HRP, p_h, t_res + dt_h, 0.44, vel=78)
+    # ACT 5 PAYOFF BLOOM & IRONIC GLOCKENSPIEL / 8-BIT RETRO NOKIA BUTTON STING (18.60s..22.88s)
+    m.cc(STR, 11, 104, t_res); m.cc(CEL, 11, 90, t_res); m.cc(TRM, 11, 0, t_res)
+    m.note(TMP, 40, t_res, 0.44, vel=108, jit_k=780); m.note(TAIK, 40, t_res, 0.36, vel=102, jit_k=781)
+    m.note(CBAS, 40, t_res, max(1.0, t_boot - t_res - 0.10), vel=92, jit_k=782)
+    m.strum(STR, (52, 59, 64, 68, 75), t_res + 0.01, 2.05, vel=84, spread_ms=12.0, k0=790)
+    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 2.02, 102, 42, steps=34)
+    m.strum(BRS, (52, 59, 64, 68), t_res + 0.06, 1.92, vel=80, spread_ms=14.0, k0=800)
+    m.cc_scurve(BRS, 11, t_res + 0.06, t_res + 1.94, 90, 36, steps=32)
 
-    # Playful retro-chime glockenspiel + bouncy pizzicato right as untouched Phone #4 boots up!
-    boot_motif = ((0.00, 76, 0.16), (0.16, 74, 0.16), (0.32, 66, 0.28), (0.62, 68, 0.28), (0.94, 73, 0.18), (1.14, 71, 0.28))
-    for dt_b, pb, db in boot_motif:
-        if t_boot + dt_b < t_end - 0.12:
-            m.note(GLK, pb, t_boot + dt_b, db, vel=88)
-    tc, ci = t_res + 0.70, 0
-    outro_piz = (64, 68, 71, 68, 66, 69, 68, 64)
-    while tc < t_end - 0.20:
-        m.note(PIZ, outro_piz[ci % 8], tc, 0.18, vel=78 if tc < t_boot else 72)
-        m.note(MRM, outro_piz[ci % 8] - 12, tc, 0.16, vel=64)
-        tc += 0.30
-        ci += 1
-    m.note(BAS, 40, t_boot, max(0.6, t_end - t_boot - 0.10), vel=76)
-    m.chord(STR, (52, 56, 59, 64), t_boot, max(0.6, t_end - t_boot - 0.08), vel=66)
-
+    # Ironic Glockenspiel + 8-bit Square retro Nokia boot motif locked on boot_chime (f1268 / 21.133s) & Snake sting (f1340 / 22.333s)
+    retro_boot = (
+        (t_boot + 0.01, 76, 0.13, 86), (t_boot + 0.14, 74, 0.13, 82), (t_boot + 0.27, 66, 0.24, 84),
+        (t_boot + 0.53, 68, 0.24, 82), (t_boot + 0.79, 73, 0.15, 84), (t_boot + 0.95, 71, 0.22, 86),
+        (t_snake + 0.00, 71, 0.09, 88), (t_snake + 0.10, 76, 0.26, 94),  # Cheeky 8-bit Snake food-pickup button!
+    )
+    for i, (tr, pr, dr, vr) in enumerate(retro_boot):
+        if tr < t_end - 0.10:
+            m.note(GLK, pr, tr, dr, vel=vr, jit_k=820 + i, lag_ms=0.0)
+            m.note(SQ8, pr, tr + 0.004, dr * 0.82, vel=max(48, vr - 16), jit_k=840 + i, lag_ms=0.0)
+            if i % 2 == 0:
+                m.note(PIZ, pr - 12, tr, 0.11, vel=72, jit_k=860 + i)
+    m.note(CBAS, 40, t_boot, max(0.8, t_snake - t_boot - 0.06), vel=76, jit_k=880)
+    m.note(CBAS, 40, t_snake, max(0.35, t_end - t_snake - 0.08), vel=72, jit_k=881)
     return m.to_bytes()
 
 
+def _rbj_peak_sos(fc: float, gain_db: float, q: float, sr: int = SR) -> np.ndarray:
+    a, w0 = 10.0 ** (gain_db / 40.0), 2.0 * math.pi * fc / float(sr)
+    alpha = math.sin(w0) / (2.0 * max(0.2, q))
+    b0, b1, b2 = 1.0 + alpha * a, -2.0 * math.cos(w0), 1.0 - alpha * a
+    a0, a1, a2 = 1.0 + alpha / a, -2.0 * math.cos(w0), 1.0 - alpha / a
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]], dtype=np.float64)
+
+
+def _rbj_hi_shelf_sos(fc: float, gain_db: float, q: float = 0.707, sr: int = SR) -> np.ndarray:
+    a, w0 = 10.0 ** (gain_db / 40.0), 2.0 * math.pi * fc / float(sr)
+    cw, beta = math.cos(w0), 2.0 * math.sqrt(a) * (math.sin(w0) / (2.0 * max(0.2, q)))
+    b0 = a * ((a + 1) + (a - 1) * cw + beta); b1 = -2 * a * ((a - 1) + (a + 1) * cw); b2 = a * ((a + 1) + (a - 1) * cw - beta)
+    a0 = (a + 1) - (a - 1) * cw + beta; a1 = 2 * ((a - 1) - (a + 1) * cw); a2 = (a + 1) - (a - 1) * cw - beta
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]], dtype=np.float64)
+
+
+def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
+    """Post-FluidSynth cinema bus: 32Hz HPF, vocal-pocket EQ, FDN plate IR, M/S width (<140Hz mono), 2x tape sat."""
+    n = len(raw)
+    sig = sosfilt(butter(4, 32.0, btype="highpass", fs=SR, output="sos"), raw, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_peak_sos(320.0, -1.8, 1.2), sig, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_peak_sos(1500.0, -3.0, 0.9), sig, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_hi_shelf_sos(7500.0, 2.2, 0.707), sig, axis=0).astype(np.float32)
+
+    send = sosfilt(butter(2, [220.0, 5200.0], btype="bandpass", fs=SR, output="sos"), sig, axis=0).astype(np.float32)
+    ir = build_room_ir("bgm_plate", sr=SR)
+    wet = np.column_stack([fftconvolve(send[:, 0], ir[:, 0], mode="full")[:n], fftconvolve(send[:, 1], ir[:, 1], mode="full")[:n]]).astype(np.float32)
+    sig = (sig + 0.15 * wet).astype(np.float32)
+
+    m_ch, s_ch = 0.5 * (sig[:, 0] + sig[:, 1]), 0.5 * (sig[:, 0] - sig[:, 1])
+    s_lo = sosfiltfilt(butter(2, 140.0, btype="lowpass", fs=SR, output="sos"), s_ch).astype(np.float32)
+    s_hi = sosfiltfilt(butter(2, 300.0, btype="highpass", fs=SR, output="sos"), s_ch).astype(np.float32)
+    s_mid = s_ch - s_lo - s_hi
+    s_hi = sosfilt(_rbj_hi_shelf_sos(6000.0, 1.5, 0.707), s_hi * 1.24).astype(np.float32)
+    sig = np.column_stack([m_ch + s_mid + s_hi, m_ch - (s_mid + s_hi)]).astype(np.float32)
+
+    up = resample_poly(sig, 2, 1, axis=0).astype(np.float32)
+    x_u = up * (0.85 / (float(np.max(np.abs(up))) or 1.0))
+    sat = (np.tanh(1.30 * x_u + 0.04 * (x_u ** 2)) / math.tanh(1.30)).astype(np.float32)
+    out = resample_poly(sat, 1, 2, axis=0)[:n].astype(np.float32)
+    return (out * ((10.0 ** (-1.5 / 20.0)) / (float(np.max(np.abs(out))) or 1.0))).astype(np.float32)
+
+
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Enforce exact 0.00000 digital silence across bgm_silence_start..bgm_resume & clean outro fade."""
-    n_tot = int(round(V.DURATION_S * SR))
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1098..1116) 0.00000 + 3ms resume, outro fade."""
+    n_tot = int(round(C.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
-
-    # Exact 300ms dramatic silence (f1098..1116 / 18.3000..18.6000s)
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 1098)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 1116)) / float(V.FPS)) * SR))
-    fade_n = int(round(0.014 * SR))
-    if s0 > fade_n:
-        sig[s0 - fade_n : s0] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
-    sig[s0:s1] = 0.0
-    if s1 + fade_n < n_tot:
-        sig[s1 : s1 + fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)[:, None]
-
-    # Clean fade-out finishing by 22.72s so final >=1.28s deadpan smirk hold stays hushed & crisp
-    f_start = int(round(22.15 * SR))
-    f_end = int(round(22.72 * SR))
-    if f_end > f_start and f_end <= n_tot:
-        sig[f_start:f_end] *= np.linspace(1.0, 0.0, f_end - f_start, dtype=np.float32)[:, None]
-        sig[f_end:] = 0.0
-
-    n_fi = int(round(0.020 * SR))
-    sig[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
-    sig[s0:s1] = 0.0
-    return sig
+    zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
+    zero_silence_window(sig, _ev_s("bgm_silence_start"), _ev_s("bgm_resume"), fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
+    f0, f1 = int(round(22.58 * SR)), int(round(22.94 * SR))
+    if f1 > f0 and f1 <= n_tot:
+        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
+        sig[f1:] = 0.0
+    return sig.astype(np.float32)
 
 
-def _render_fluidsynth_ogg(midi_bytes: bytes, out_ogg: Path) -> None:
-    if not SF2_PATH.is_file():
-        raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
-    if shutil.which("fluidsynth") is None:
-        raise RuntimeError("`fluidsynth` binary not found in PATH")
+def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
+    if not SF2_PATH.is_file(): raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
+    if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_wav = Path(td) / "score_p21v1.mid", Path(td) / "raw_p21v1.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_p21v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
-        subprocess.run(
-            ["fluidsynth", "-ni", "-F", str(raw_wav), "-r", str(SR), "-g", "0.85", str(SF2_PATH), str(mid_p)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw_wav), "-c:a", "libvorbis", "-q:a", "7", str(out_ogg), "-loglevel", "error"],
-            check=True,
-        )
+        subprocess.run([
+            "fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65",
+            "-o", "audio.file.format=float", "-o", "synth.polyphony=256",
+            "-o", "synth.reverb.active=0", "-o", "synth.chorus.active=0",
+            "-F", str(raw_p), str(SF2_PATH), str(mid_p),
+        ], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _, raw_f32 = wavfile.read(str(raw_p))
+        sig = _enforce_digital_silences(_cinema_bgm_bus_dsp(np.asarray(raw_f32, dtype=np.float32)))
+        wavfile.write(str(dsp_p), SR, sig)
+        subprocess.run(["ffmpeg", "-y", "-i", str(dsp_p), "-c:a", "libvorbis", "-q:a", "8", str(out_ogg), "-loglevel", "error"], check=True)
+    return sig
 
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_wav = Path(td) / "dec_p21v1.wav"
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(tmp_wav), "-loglevel", "error"],
-            check=True,
-        )
-        with wave.open(str(tmp_wav), "rb") as wf:
-            raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-    return raw.reshape(-1, 2)
+        tmp_p = Path(td) / "dec_p21v5.wav"
+        subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
+        _, y = wavfile.read(str(tmp_p))
+    return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
 
 
 def generate_bgm(force_rebuild: bool = False) -> Path:
-    if force_rebuild or not CACHE_OGG.is_file():
-        _render_fluidsynth_ogg(_compose_nokia_midi(), CACHE_OGG)
-    sig = _decode_ogg_f32(CACHE_OGG)
-    b_hp, a_hp = butter(2, 32.0 / (SR * 0.5), btype="high")
-    sig = np.column_stack([filtfilt(b_hp, a_hp, sig[:, c]).astype(np.float32) for c in range(2)])
-    n_tot = int(round(V.DURATION_S * SR))
-    sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
-    pk = float(np.max(np.abs(sig))) or 1.0
-    sig *= (0.88 / pk)
-    sig = _enforce_digital_silences(sig)
-
-    BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
-    pcm = np.clip(sig * 32767.0, -32768, 32767).astype(np.int16)
-    with wave.open(str(BGM_WAV), "wb") as wf:
-        wf.setnchannels(2)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(pcm.tobytes())
-
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 1098)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 1116)) / float(V.FPS)) * SR))
+    sig = _render_fluidsynth_v5(_compose_workshop_nokia_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
+    s0, s1 = int(round(_ev_s("bgm_silence_start") * SR)), int(round(_ev_s("bgm_resume") * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
-    print(
-        f"[gen_bgm] S3-21 V1 FluidSynth Marimba/Pizzicato + Cello Thriller + Retro Boot -> {BGM_WAV.name} "
-        f"(cache={CACHE_OGG.name}, sil={(s1 - s0) / SR * 1000:.0f}ms pk={sil_pk:.6f})",
-        flush=True,
-    )
+    assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(BGM_WAV), "wb") as wf:
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
+        wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
+    print(f"[gen_bgm] S3-21 V5 Dry-Float Workshop Industrial (128 BPM Em->E + Retro Sting) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
     return BGM_WAV
 
 

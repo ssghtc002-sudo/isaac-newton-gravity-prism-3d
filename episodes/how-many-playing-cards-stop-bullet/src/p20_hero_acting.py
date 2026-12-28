@@ -101,7 +101,7 @@ def _solve_arm_ik_analytical(
 def _apply_hand_pose(rig: Any, side: str, pose: str, f: int) -> None:
     s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
     if pose == "table_rest": spec = ((1, -11.5, (-7.0, -2.0, 4.0)), (2, -11.5, (22.0, 26.0, 15.0)), (3, -2.5, (24.0, 28.0, 15.0)), (4, 6.0, (21.0, 25.0, 14.0)), (5, 11.5, (14.0, 18.0, 11.0)))
-    elif pose == "card_pinch": spec = ((1, -22.0, (14.0, 24.0, 20.0)), (2, 4.0, (22.0, 32.0, 22.0)), (3, 0.5, (26.0, 34.0, 22.0)), (4, -3.0, (44.0, 48.0, 32.0)), (5, -6.0, (52.0, 56.0, 36.0)))
+    elif pose == "card_pinch": spec = ((1, -12.0, (-8.0, -4.0, 0.0)), (2, 2.0, (14.0, 18.0, 14.0)), (3, 4.0, (58.0, 70.0, 44.0)), (4, -4.0, (68.0, 78.0, 46.0)), (5, -8.0, (72.0, 80.0, 48.0)))
     elif pose == "card_release": spec = ((1, -18.0, (4.0, 6.0, 4.0)), (2, 6.0, (6.0, 8.0, 5.0)), (3, 1.5, (8.0, 10.0, 6.0)), (4, -2.5, (10.0, 12.0, 8.0)), (5, -6.0, (12.0, 14.0, 8.0)))
     elif pose == "shock": spec = ((1, -24.0, (4.0, 5.0, 4.0)), (2, 8.0, (8.0, 10.0, 6.0)), (3, 2.0, (10.0, 12.0, 8.0)), (4, -3.5, (12.0, 14.0, 8.0)), (5, -8.0, (14.0, 16.0, 10.0)))
     else: mc.apply_hand_gesture(rig, s.lower(), pose, frame=int(f)); return
@@ -177,32 +177,32 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
     tf, z_tbl = int(getattr(C, "TOTAL_FRAMES", 1440)), float(getattr(C, "Z_TABLE", 0.780))
     z_rail = z_tbl + 0.042  # Exact top of padded leather poker rail (0.822m at Y=0.934)
     rev = Vector(getattr(C, "CARD_REVEAL_WORLD", (0.0, 0.860, 1.245)))
-    # Casual seated rest SOLIDLY PLANTED atop padded leather poker rail (+6mm lift, 0 clip, relaxed shoulders & inward elbows!)
-    a_rail = _ap(0.214, 1.008, z_rail + 0.037, 0.242, 1.320, z_rail + 0.072, (0.8, -9.5, 2.5), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
-    a_rail_in = _ap(0.210, 1.006, z_rail + 0.037, 0.238, 1.316, z_rail + 0.070, (1.0, -9.8, 2.6), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
+    # Casual seated rest SOLIDLY PLANTED atop padded leather poker rail (relaxed downward clavicles, 0 Hulk shelves!)
+    a_rail = _ap(0.214, 1.008, z_rail + 0.037, 0.242, 1.320, z_rail + 0.072, (0.6, -5.5, 1.8), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
+    a_rail_in = _ap(0.210, 1.006, z_rail + 0.037, 0.238, 1.316, z_rail + 0.070, (0.8, -5.8, 1.8), (-0.12, -0.992, 0.01), (0.0, 0.01, -0.9999))
     a_flnc = (
-        ((0.258, 0.994, z_rail + 0.195), (0.290, 1.180, z_rail + 0.14), (7.0, -3.0, -2.5), ((0.16, -0.93, -0.32), (-0.95, 0.12, -0.26))),
-        ((-0.230, 1.018, z_rail + 0.235), (-0.30, 1.18, z_rail + 0.15), (8.0, 3.6, 3.6), ((0.22, -0.76, 0.61), (0.86, 0.26, 0.44))),
+        ((0.258, 0.994, z_rail + 0.195), (0.290, 1.180, z_rail + 0.14), (3.2, 1.8, -1.5), ((0.16, -0.93, -0.32), (-0.95, 0.12, -0.26))),
+        ((-0.285, 1.045, z_rail + 0.165), (-0.34, 1.22, z_rail + 0.12), (3.6, -1.8, 1.8), ((0.18, -0.82, 0.54), (0.86, 0.26, 0.44))),
     )
     # Right hand pinching bottom-right edge of crumpled 2S/7D cleanly at CARD_REVEAL_WORLD (pips & slug unobstructed!)
-    _r_rev = lambda dx=0.0, dy=0.0, dz=0.0: ((rev.x - 0.115 + dx, rev.y + 0.068 + dy, rev.z - 0.045 + dz), (-0.31, 1.11, 1.01), (3.5, 3.8, 3.5), ((0.42, -0.82, 0.38), (0.86, 0.44, -0.26)))
-    a_r_lift = ((rev.x - 0.155, rev.y + 0.095, z_rail + 0.185), (-0.31, 1.12, z_rail + 0.15), (2.2, 1.5, 2.5), ((0.30, -0.88, 0.34), (0.88, 0.36, -0.30)))
+    _r_rev = lambda dx=0.0, dy=0.0, dz=0.0: ((rev.x - 0.115 + dx, rev.y + 0.068 + dy, rev.z - 0.045 + dz), (-0.31, 1.11, 1.01), (1.4, -2.5, 1.5), ((0.42, -0.82, 0.38), (0.86, 0.44, -0.26)))
+    a_r_lift = ((rev.x - 0.155, rev.y + 0.095, z_rail + 0.185), (-0.31, 1.12, z_rail + 0.15), (1.2, -3.5, 1.5), ((0.30, -0.88, 0.34), (0.88, 0.36, -0.30)))
     # Synced card-drop arc (cards fall f1356..1380 -> felt; right hand releases 1356, descends 1368, PLANTS solidly on rail 1380!)
-    a_r_rel = ((rev.x - 0.122, rev.y + 0.058, rev.z - 0.052), (-0.31, 1.11, 1.00), (3.0, 3.0, 3.0), ((0.36, -0.88, 0.28), (0.68, 0.24, -0.69)))
-    a_r_mid = ((-0.172, 0.946, z_rail + 0.145), (-0.26, 1.24, 0.92), (1.8, -5.5, 2.2), ((0.22, -0.94, -0.24), (0.24, -0.22, -0.95)))
-    a_r_low = ((-0.210, 1.008, z_rail + 0.037), (-0.240, 1.318, z_rail + 0.072), (0.8, -9.5, 2.5), ((0.12, -0.992, 0.01), (0.0, 0.01, -0.9999)))
+    a_r_rel = ((rev.x - 0.122, rev.y + 0.058, rev.z - 0.052), (-0.31, 1.11, 1.00), (1.4, -3.0, 1.5), ((0.36, -0.88, 0.28), (0.68, 0.24, -0.69)))
+    a_r_mid = ((-0.172, 0.946, z_rail + 0.145), (-0.26, 1.24, 0.92), (1.0, -4.5, 1.8), ((0.22, -0.94, -0.24), (0.24, -0.22, -0.95)))
+    a_r_low = ((-0.210, 1.008, z_rail + 0.037), (-0.240, 1.318, z_rail + 0.072), (0.6, -5.5, 1.8), ((0.12, -0.992, 0.01), (0.0, 0.01, -0.9999)))
 
-    f_cool = {"FACS_Smirk_Cheeky": 0.34, "FACS_BrowUp_Outer": 0.18, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_shk1 = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.78, "FACS_BrowUp_Outer": 0.60, "FACS_JawOpen_Gasp": 0.46, "FACS_NostrilFlare": 0.48, "FACS_NeckTension": 0.62, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_shk2 = {"FACS_EyeWide_L": 0.68, "FACS_EyeWide_R": 0.68, "FACS_BrowUp_Inner": 0.88, "FACS_BrowUp_Outer": 0.72, "FACS_JawOpen_Gasp": 0.58, "FACS_NostrilFlare": 0.62, "FACS_NeckTension": 0.76, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_stun = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.66, "FACS_BrowUp_Outer": 0.42, "FACS_JawOpen_Gasp": 0.24, "FACS_NostrilFlare": 0.26, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_rel = {"FACS_Smirk_Cheeky": 0.30, "FACS_BrowUp_Inner": 0.22, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_LipPart_Teeth": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_knit = {"FACS_BrowFurrow": 0.52, "FACS_LipPress": 0.34, "FACS_LipCornerDown": 0.36, "FACS_EyeWide_L": 0.20, "FACS_EyeWide_R": 0.20, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_disb = {"FACS_BrowFurrow": 0.78, "FACS_LipPress": 0.46, "FACS_LipCornerDown": 0.56, "FACS_NostrilFlare": 0.22, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
-    f_dead = {"FACS_LipCornerDown": 0.54, "FACS_LipPress": 0.38, "FACS_BrowFurrow": 0.22, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.06, "FACS_EyeWide_R": 0.06, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_cool = {"FACS_Smirk_Cheeky": 0.34, "FACS_BrowUp_Outer": 0.18, "FACS_EyeWide_L": 0.08, "FACS_EyeWide_R": 0.08, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_shk1 = {"FACS_EyeWide_L": 0.12, "FACS_EyeWide_R": 0.12, "FACS_BrowUp_Inner": 0.44, "FACS_BrowUp_Outer": 0.34, "FACS_JawOpen_Gasp": 0.30, "FACS_NostrilFlare": 0.32, "FACS_NeckTension": 0.42, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_shk2 = {"FACS_EyeWide_L": 0.13, "FACS_EyeWide_R": 0.13, "FACS_BrowUp_Inner": 0.50, "FACS_BrowUp_Outer": 0.38, "FACS_JawOpen_Gasp": 0.36, "FACS_NostrilFlare": 0.38, "FACS_NeckTension": 0.46, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_stun = {"FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Inner": 0.46, "FACS_BrowUp_Outer": 0.32, "FACS_JawOpen_Gasp": 0.18, "FACS_NostrilFlare": 0.22, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_rel = {"FACS_Smirk_Cheeky": 0.30, "FACS_BrowUp_Inner": 0.18, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_LipPart_Teeth": 0.06, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_knit = {"FACS_BrowFurrow": 0.48, "FACS_LipPress": 0.30, "FACS_LipCornerDown": 0.24, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_disb = {"FACS_BrowFurrow": 0.66, "FACS_LipPress": 0.38, "FACS_LipCornerDown": 0.34, "FACS_NostrilFlare": 0.18, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
+    f_dead = {"FACS_Smirk_Cheeky": 0.82, "FACS_Smile_Big": 0.24, "FACS_BrowUp_Outer": 0.24, "FACS_BrowFurrow": 0.0, "FACS_LipPress": 0.0, "FACS_Blink_Both": 0.0, "FACS_EyeWide_L": 0.16, "FACS_EyeWide_R": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
 
-    p_1b = dict(spine=(2.2, 0.0, 1.0), neck=(-0.5, 0.0, 0.5), head=(1.2, -0.5, 3.2), jaw=0.0, eye_p=2.2, eye_yaw=1.5, lid=(-1.2, 0.0), arm_l=a_rail[0], arm_r=a_rail[1], hand_l="table_rest", hand_r="table_rest")
-    p_fl = dict(spine=(-9.0, -2.2, -3.5), neck=(-2.2, 0.0, 2.2), head=(-5.0, 2.2, 6.8), jaw=6.2, eye_p=3.8, eye_yaw=-1.5, lid=(-5.8, 0.5), arm_l=a_flnc[0], arm_r=a_flnc[1], hand_l="shock", hand_r="shock", leg_l=_FLINCH_LEG_L, leg_r=_FLINCH_LEG_R, root_off=(0.0, 0.040, -0.010))
+    p_1b = dict(spine=(2.2, 0.0, 1.0), neck=(-0.5, 0.0, 0.5), head=(1.2, -0.5, 3.2), jaw=0.0, eye_p=1.2, eye_yaw=1.5, lid=(0.6, 0.0), arm_l=a_rail[0], arm_r=a_rail[1], hand_l="table_rest", hand_r="table_rest")
+    p_fl = dict(spine=(-7.5, -2.0, -3.0), neck=(-2.0, 0.0, 2.0), head=(-4.5, 2.0, 6.2), jaw=5.2, eye_p=-0.5, eye_yaw=-1.5, lid=(1.6, 0.0), arm_l=a_flnc[0], arm_r=a_flnc[1], hand_l="shock", hand_r="shock", leg_l=_FLINCH_LEG_L, leg_r=_FLINCH_LEG_R, root_off=(0.0, 0.040, -0.010))
     p_6a = dict(spine=(3.2, 0.0, 1.2), neck=(0.8, 0.0, 1.0), head=(6.4, 0.4, 3.6), jaw=2.6, eye_p=8.2, eye_yaw=1.5, lid=(-3.6, 0.2), arm_l=a_rail[0], arm_r=a_rail[1], hand_l="table_rest", hand_r="table_rest")
     p_6b = dict(spine=(2.6, -0.4, 1.8), neck=(0.6, -0.4, 1.4), head=(3.8, -2.2, 4.6), jaw=0.0, eye_p=5.6, eye_yaw=1.8, lid=(-1.2, 0.0), arm_l=a_rail[0], arm_r=_r_rev(), hand_l="table_rest", hand_r="card_pinch")
     p_6c_bl = dict(spine=(2.2, 0.0, 2.2), neck=(0.4, 0.0, 1.8), head=(2.8, -1.6, 5.2), jaw=0.0, eye_p=4.6, eye_yaw=2.4, lid=(-1.0, 0.0), arm_l=a_rail[0], arm_r=_r_rev(0.0, -0.006, -0.008), hand_l="table_rest", hand_r="card_pinch", breath=-0.25)
@@ -249,49 +249,31 @@ def _tuck_pocket_deck_into_shirt(scene: Any, col: Any, hero: dict[str, Any], C: 
         rp_idx = sorted({vi for poly in pockets.data.polygons if poly.material_index == 0 for vi in poly.vertices if pockets.data.vertices[vi].co.x < -0.028 and pockets.data.vertices[vi].co.z > 1.24})
         if rp_idx:
             deps = bpy.context.evaluated_depsgraph_get(); p_root.animation_data_clear()
-            rot_map = {22: (-3.0, 0.0, 6.0), 74: (-3.0, 0.0, 6.0), 75: (-19.0, 2.0, 12.0), 97: (-19.0, 2.0, 12.0), 126: (-19.5, 2.0, 12.0), 132: (-22.5, 2.5, 13.0), 140: (-24.0, 2.5, 13.5), 154: (-22.0, 2.5, 13.0), 166: (-21.5, 2.5, 12.5)}
+            rot_map = {22: (-19.0, 2.0, 12.0), 74: (-19.0, 2.0, 12.0), 75: (-19.0, 2.0, 12.0), 97: (-19.0, 2.0, 12.0), 126: (-19.5, 2.0, 12.0), 132: (-22.5, 2.5, 13.0), 140: (-24.0, 2.5, 13.5), 154: (-22.0, 2.5, 13.0), 166: (-21.5, 2.5, 12.5)}
             for fr, rdeg in rot_map.items():
                 scene.frame_set(fr); deps.update(); pe = pockets.evaluated_get(deps); pme = pe.to_mesh(); pmw = pe.matrix_world
                 pts = [pmw @ pme.vertices[i].co for i in rp_idx if i < len(pme.vertices)]; pe.to_mesh_clear()
                 if pts:
                     cx, y_fr, z_top = 0.5 * (min(p.x for p in pts) + max(p.x for p in pts)), min(p.y for p in pts), max(p.z for p in pts)
-                    is_1a = fr <= 74
-                    p_root.location = Vector((cx, y_fr - (0.012 if is_1a else (0.0022 if fr < 132 else 0.0005)), z_top + (0.014 if is_1a else -0.0025)))
+                    p_root.location = Vector((cx, y_fr + (0.0085 if fr < 132 else 0.0100), z_top - 0.0025))
                     p_root.rotation_euler = Euler(tuple(math.radians(a) for a in rdeg), "XYZ")
-                    p_root.scale = Vector((1.40, 1.15, 1.50)) if is_1a else Vector((1.0, 1.0, 1.0))
-                    if fr == 22: deck_aim = p_root.location.copy()
+                    p_root.scale = Vector((1.0, 1.0, 1.0))
                     for prop in ("location", "rotation_euler", "scale"): p_root.keyframe_insert(prop, frame=fr)
             SA.set_fcurve_interp(p_root, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(p_root, "CONSTANT", frames=(74,))
             SA.keyframe_visibility(p_root, [(22, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf)
-    if (p_deck := bpy.data.objects.get("P20_PocketDeck")) is not None and p_deck.data.shape_keys and "Shred" in p_deck.data.shape_keys.key_blocks:
-        sk, bs = p_deck.data.shape_keys.key_blocks["Shred"], p_deck.data.shape_keys.key_blocks["Basis"]
-        for i, bv in enumerate(bs.data):
-            b = bv.co; mt = SA.smoothstep(z1 - 0.0015, z1 + 0.0060, b.z); dz = b.z - 0.032; rr, ang = math.hypot(b.x, dz), math.atan2(dz, b.x)
-            jag = 0.65 + 0.45 * math.cos(5.0 * ang + 1.3) * math.sin(3.0 * ang - 1.3); fan = (0.0055 + 0.004 * math.sin(b.y * 340.0 + 1.3)) * mt
-            cy = (-0.0065 * math.exp(-((rr / 0.008) ** 2)) - 0.009 * jag * math.exp(-(((rr - 0.012) / 0.007) ** 2))) if b.y < -0.002 else (0.008 * jag * math.exp(-((rr / 0.018) ** 2)) if b.y > 0.002 else 0.004 * jag * math.sin(b.y * 280.0 + 1.3))
-            sk.data[i].co = Vector((b.x + math.copysign(fan, b.x) * (abs(b.x) / 0.032), b.y + (cy + 0.0025) * mt, b.z + fan * 0.55 * (1.0 if dz >= 0 else -0.2)))
+    if pockets is not None:
+        pockets.animation_data_clear(); pockets.hide_render = pockets.hide_viewport = True
+    if (p_deck := bpy.data.objects.get("P20_PocketDeck")) is not None:
+        p_deck.animation_data_clear(); SA.keyframe_visibility(p_deck, [(75, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf)
+        if p_deck.data.shape_keys and "Shred" in p_deck.data.shape_keys.key_blocks:
+            sk, bs = p_deck.data.shape_keys.key_blocks["Shred"], p_deck.data.shape_keys.key_blocks["Basis"]
+            for i, bv in enumerate(bs.data):
+                b = bv.co; mt = SA.smoothstep(z1 - 0.0015, z1 + 0.0060, b.z); dz = b.z - 0.032; rr, ang = math.hypot(b.x, dz), math.atan2(dz, b.x)
+                jag = 0.65 + 0.45 * math.cos(5.0 * ang + 1.3) * math.sin(3.0 * ang - 1.3); fan = (0.0055 + 0.004 * math.sin(b.y * 340.0 + 1.3)) * mt
+                cy = (-0.0065 * math.exp(-((rr / 0.008) ** 2)) - 0.009 * jag * math.exp(-(((rr - 0.012) / 0.007) ** 2))) if b.y < -0.002 else (0.008 * jag * math.exp(-((rr / 0.018) ** 2)) if b.y > 0.002 else 0.004 * jag * math.sin(b.y * 280.0 + 1.3))
+                sk.data[i].co = Vector((b.x + math.copysign(fan, b.x) * (abs(b.x) / 0.032), b.y + (cy + 0.0025) * mt, b.z + fan * 0.55 * (1.0 if dz >= 0 else -0.2)))
     if (p_cr := bpy.data.objects.get("P20_PocketDeck_Crater")) is not None: p_cr.location, p_cr.scale = Vector((0.0, 0.0, 0.032)), Vector((0.76, 0.82, 0.76))
-    shirt_mat = (shirt.data.materials[0] if (shirt and getattr(shirt, "data", None) and len(shirt.data.materials) >= 1) else bpy.data.materials.get("Mat_Goyal_Mahogany_Overshirt"))
-    me = bpy.data.meshes.new("P20_PocketNavyPouch_Mesh"); bm = bmesh.new(); uv_l = bm.loops.layers.uv.new("UVMap")
-    if shirt_mat is not None: me.materials.append(shirt_mat)
-    x_side, x_w, z_bot, z0, y_back = hw + 0.0052, hw + 0.0135, -hh - 0.0052, -hh - 0.0125, 0.0175
-    xs = (-x_w, -x_w + 0.003, -x_side - 0.002, -x_side, -0.022, -0.011, 0.0, 0.011, 0.022, x_side, x_side + 0.002, x_w - 0.003, x_w)
-    zs = (z0, z0 + 0.003, z_bot - 0.002, z_bot, -0.036, -0.020, -0.004, 0.009, z1 - 0.0025, z1)
-    grid = [[bm.verts.new((x, (-0.5 * th - 0.0045 - 0.0012 * (1.0 - (x / x_w) ** 2) * math.sin(((z - z0) / (z1 - z0)) * math.pi)) * (1.0 - max(SA.smoothstep(x_side, x_w, abs(x)), 1.0 - SA.smoothstep(z0, z_bot, z))) + y_back * max(SA.smoothstep(x_side, x_w, abs(x)), 1.0 - SA.smoothstep(z0, z_bot, z)), z)) for x in xs] for z in zs]
-    grid.append([bm.verts.new((x, (-0.5 * th - 0.0034) * (1.0 - SA.smoothstep(x_side, x_w, abs(x))) + y_back * SA.smoothstep(x_side, x_w, abs(x)), z1 - 0.0020)) for x in xs])
-    for iz in range(len(grid) - 1):
-        for ix in range(len(xs) - 1):
-            f = bm.faces.new((grid[iz][ix], grid[iz][ix + 1], grid[iz + 1][ix + 1], grid[iz + 1][ix])); f.smooth, f.material_index = True, 0
-            for lp in f.loops: lp[uv_l].uv = (lp.vert.co.x * 0.675 + 0.5, lp.vert.co.z * 0.675 + 0.5)
-    bm.normal_update(); bm.to_mesh(me); bm.free(); pouch = bpy.data.objects.new("P20_PocketNavyPouch", me); col.objects.link(pouch); pouch.parent = p_root
-    sol = pouch.modifiers.new("PocketClothSolidify", "SOLIDIFY"); sol.thickness, sol.offset, sol.use_rim = 0.0015, 1.0, True
-    SA.keyframe_visibility(pouch, [(75, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf)
-    ld_dk = bpy.data.lights.new("L_P20_Beat1A_DeckSpot", type="SPOT"); ld_dk.color, ld_dk.spot_size, ld_dk.spot_blend, ld_dk.shadow_soft_size = (1.00, 0.92, 0.80), math.radians(28.0), 0.55, 0.14
-    if hasattr(ld_dk, "diffuse_factor"): ld_dk.diffuse_factor, ld_dk.specular_factor = 1.0, 0.35
-    l_dk = bpy.data.objects.new("L_P20_Beat1A_DeckSpot", ld_dk); l_dk.location = Vector((-0.18, 0.32, 1.50)); l_dk.rotation_euler = (deck_aim - l_dk.location).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); l_dk.visible_camera, l_dk.visible_glossy = False, False; col.objects.link(l_dk)
-    for fr, en in ((1, 0.0), (21, 0.0), (22, 42.0), (74, 42.0), (75, 0.0), (tf, 0.0)): ld_dk.energy = en; ld_dk.keyframe_insert("energy", frame=fr)
-    SA.set_fcurve_interp(ld_dk, "CONSTANT"); SA.keyframe_visibility(l_dk, [(22, 74)], total_frames=tf)
-    return {"welt_removed": True, "tucked": True, "mat": shirt_mat.name if shirt_mat else None}
+    return {"welt_removed": True, "tucked": True, "pockets_hidden": True}
 
 def build_hero_acting(scene: Any, col: Any, C: Any = None, env_root: Any = None, eye_catchlight: Any = None, eye_ll_col: Any = None, eyes_only_col: Any = None, **extra: Any) -> dict[str, Any]:
     """Load Goyal Hero Master seated at poker table, apply Day-1 shaders, analytical FK acting & 10:30 catchlight."""

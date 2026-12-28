@@ -94,11 +94,11 @@ SUBTITLE_SPEC: dict[str, Any] = {
 
 _QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
 _QA_ACTION_PEAKS = [
-    2, 4, 6, 172, 224, 276, 316, 348, 388, 428, 504, 556,
-    574, 616, 648, 654, 842, 968, 1094, 1098, 1104, 1204, 1425,
-]  # 23 exact non-30x action-peak frames -> 48 + 23 = 71 unique QA frames!
+    2, 4, 6, 172, 224, 276, 316, 348, 388, 428, 556,
+    574, 648, 654, 735, 842, 968, 1065, 1094, 1098, 1104, 1204, 1425,
+]  # 23 exact non-30x action-peak frames -> 48 + 23 = 71 unique QA frames (sub slots q[17]=330, q[35]=660, q[58]=1140)!
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 900, 1320)  # Active VO in subtitles.ass & QA_HERO_FRAMES
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (330, 660, 1140)  # Active VO in subtitles.ass & QA_HERO_FRAMES
 
 
 def clamp01(x: float) -> float:
@@ -264,8 +264,9 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         )
     if ff <= 192.0:  # 1B: Front-3/4 standing hero + 2 chest-taped books (orbit-dolly + damped impact shake @ f172)
         return _orbit_cam(ff, (ff - 79.0) / 113.0, (1.30, -0.30, 1.48), (1.24, -0.18, 1.46), (0.0, 1.12, 1.38), (0.0, 1.12, 1.36), 34.0, 36.0, 2.4, 2.4, HERO_EYES_WORLD, 8.5, 0.18, 0.022, ((float(EV["two_books_hit"]), 0.009),))
-    if ff <= 342.0:  # 1C: Wide sweeping arc around 6 clamped books + blowout plume + impact shakes @ f224/f316
-        return _orbit_cam(ff, (ff - 193.0) / 149.0, (1.18, 0.30, 1.34), (1.14, 1.04, 1.32), (0.0, 0.98, Z_LINE), (0.0, 1.11, Z_LINE), 26.0, 27.5, 3.2, 3.2, (0.0, 1.04, Z_LINE), -7.5, 0.14, 0.020, ((float(EV["six_books_entry"]), 0.007), (float(EV["six_books_exit"]), 0.008)))
+    if ff <= 342.0:  # 1C: Wide sweeping arc around 6 clamped books + rear-3/4 wrap after f276 so f0330 unoccludes Book #6 exit cone!
+        wr = smoothstep(276.0, 330.0, ff)
+        return _orbit_cam(ff, (ff - 193.0) / 149.0, (1.18, 0.30, 1.34), (1.14 + 0.02 * wr, 1.04 + 0.60 * wr, 1.32), (0.0, 0.98, Z_LINE), (0.0, 1.11 + 0.02 * wr, Z_LINE), 26.0, 27.5, 3.2, 3.2, (0.0, 1.04 + 0.08 * wr, Z_LINE), -7.5, 0.14, 0.020, ((float(EV["six_books_entry"]), 0.007), (float(EV["six_books_exit"]), 0.008)))
     if ff <= 438.0:  # 2: Coaxial time-rewind chase with smooth -4.5 deg Hollywood banked roll & shallow bokeh DoF
         u = (ff - 343.0) / 95.0
         y_tgt = max(-1.42, min(1.08, by + 0.28 * (1.0 - u)))
@@ -284,12 +285,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         d_x, lens_mm = _lerp(0.710, 0.660, u), _lerp(114.0, 122.0, u)
         dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
-    if ff <= 1194.0:  # 5: Macro cutaway orbit-dolly on Book #8 dead stop + damped stop jolt @ bullet_stop=1098
-        return _orbit_cam(ff, (ff - 979.0) / 215.0, (0.36, 1.072, Z_LINE + 0.014), (0.33, 1.088, Z_LINE + 0.010), (0.0, 1.114, Z_LINE - 0.006), (0.0, 1.120, Z_LINE - 0.005), 56.0, 60.0, 32.0, 44.0, (0.0, Y_BULLET_STOP, Z_LINE), 8.5, 0.14, 0.018, ((float(EV["bullet_stop"]), 0.0032),))
-    if ff <= 1272.0:  # 6A: Pulled-back front-3/4 proud reveal ("You're finally bulletproof.", full arms & 8-book stack unclipped)
-        return _orbit_cam(ff, (ff - 1195.0) / 77.0, (1.36, -0.48, 1.54), (1.30, -0.40, 1.53), (0.0, 1.12, 1.38), (0.0, 1.12, 1.39), 29.0, 30.5, 2.0, 2.0, HERO_EYES_WORLD, 7.5, 0.16, 0.020)
-    # 6B: Pulled-back (~22%) comedy reveal ("Good luck lifting all eight just to walk.") — head, both arms & 8 books inside |NDC X|<=0.85!
-    return _orbit_cam(ff, (ff - 1273.0) / 167.0, (0.64, -1.40, 1.22), (0.72, -1.48, 1.18), (0.0, 1.08, 1.28), (0.0, 1.06, 1.19), 40.5, 39.0, 2.8, 2.8, (0.0, 1.08, 1.30), 4.5, -0.05, 0.015)
+    if ff <= 1194.0:  # 5: Pulled-back (~14%) macro cutaway on Book #8 dead stop (bezel |NDC X|<=0.78, bot Y<=68% clear of subs)
+        return _orbit_cam(ff, (ff - 979.0) / 215.0, (0.395, 1.116, Z_LINE + 0.002), (0.378, 1.124, Z_LINE - 0.002), (0.0, 1.123, Z_LINE - 0.015), (0.0, 1.126, Z_LINE - 0.016), 56.0, 58.0, 32.0, 44.0, (0.0, Y_BULLET_STOP, Z_LINE), 6.0, 0.05, 0.012, ((float(EV["bullet_stop"]), 0.0030),))
+    if ff <= 1272.0:  # 6A: Side-3/4 proud reveal ("You're finally bulletproof.") showing smoking entry crater & Book #8 rear bulge clearance
+        return _orbit_cam(ff, (ff - 1195.0) / 77.0, (1.46, -0.28, 1.50), (1.40, -0.18, 1.49), (0.0, 1.10, 1.38), (0.0, 1.10, 1.39), 28.5, 30.0, 2.0, 2.0, HERO_EYES_WORLD, 7.0, 0.14, 0.018)
+    # 6B: Pulled-back comedy reveal ("Good luck lifting all eight just to walk.") — full head, hands, 8 books & grounded boots inside frame!
+    return _orbit_cam(ff, (ff - 1273.0) / 167.0, (0.64, -1.48, 1.18), (0.72, -1.52, 1.16), (0.0, 1.08, 1.17), (0.0, 1.06, 1.16), 37.8, 38.5, 2.8, 2.8, (0.0, 1.08, 1.26), 4.5, -0.05, 0.015)
 
 
 camera_pose = camera_pose_tuple

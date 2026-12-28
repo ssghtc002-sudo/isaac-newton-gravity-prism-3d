@@ -279,16 +279,7 @@ def add_foreground_depth_frame(
         tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = ob, 34.0, 5.0
         bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.14, 0.0015
         nt.links.new(tc.outputs["Object"], ns.inputs["Vector"]); nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bsdf.inputs["Normal"])
-    if active_ranges is not None:
-        f_start = int(scene.frame_start)
-        ob.hide_viewport = ob.hide_render = True
-        ob.keyframe_insert("hide_viewport", frame=f_start); ob.keyframe_insert("hide_render", frame=f_start)
-        for rf0, rf1 in sorted(active_ranges):
-            ob.hide_viewport = ob.hide_render = False
-            ob.keyframe_insert("hide_viewport", frame=int(rf0)); ob.keyframe_insert("hide_render", frame=int(rf0))
-            ob.hide_viewport = ob.hide_render = True
-            ob.keyframe_insert("hide_viewport", frame=int(rf1) + 1); ob.keyframe_insert("hide_render", frame=int(rf1) + 1)
-        SA.set_fcurve_interp(ob, "CONSTANT")
+    ob.hide_viewport = ob.hide_render = True
     return ob
 
 

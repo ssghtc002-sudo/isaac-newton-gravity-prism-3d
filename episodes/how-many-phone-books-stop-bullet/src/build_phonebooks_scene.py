@@ -143,18 +143,22 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade, p14_v4_upgrade
+    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade, p14_v4_upgrade, p14_v5_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
     scene = studio_compositor.configure_16bit_agx_render(samples=samples, scale_pct=scale_pct, fps=fps, total_frames=tf, shutter=0.34, use_16bit_png=(not use_8bit), look="AgX - Punchy", exposure=0.0)
     scene.frame_start, scene.frame_end, scene.render.fps, scene.render.resolution_x, scene.render.resolution_y = 1, tf, fps, int(C.RES_X), int(C.RES_Y)
-    scene.render.use_motion_blur, scene.render.motion_blur_shutter, scene.render.use_persistent_data = True, 0.34, False
+    scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.34
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1": scene.render.image_settings.compression = 0
 
     col = scene.collection; ctx: dict[str, Any] = {"scene": scene, "col": col, "C": C, "env_root": None, "eye_ll_col": None}
-    env_info = _invoke(p14_garage_env, ("build_garage_env",), ctx)
+    # Suppress duplicate legacy setup_agx_compositor inside p14_garage_env so V5 builds ONE authoritative compositor graph
+    _orig_comp = studio_compositor.setup_agx_compositor
+    studio_compositor.setup_agx_compositor = lambda *a, **kw: None
+    try: env_info = _invoke(p14_garage_env, ("build_garage_env",), ctx)
+    finally: studio_compositor.setup_agx_compositor = _orig_comp
     if isinstance(env_info, dict):
         ctx["env_root"], ctx["eye_ll_col"] = env_info.get("env_root") or env_info.get("local_root"), env_info.get("eye_ll_col") or bpy.data.collections.get("LL_P14_EyesOnly")
     elif isinstance(env_info, (tuple, list)) and len(env_info) >= 2:
@@ -168,25 +172,27 @@ def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, 
                 if "Coat Weight" in nd.inputs: nd.inputs["Coat Weight"].default_value = 0.0
                 if "Coat Roughness" in nd.inputs: nd.inputs["Coat Roughness"].default_value = 0.35
 
-    studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.55, glare_size=0.46, glare_strength=0.18, dispersion=0.0, vignette_factor=0.10)
     ctx["books"] = _invoke(p14_phone_books, ("build_phone_books",), ctx)
     ctx["gun"] = _invoke(p14_gun_and_vfx, ("build_gun_and_vfx",), ctx)
     ctx["xray"] = _invoke(p14_xray_paper_plug, ("build_xray_paper_plug",), ctx)
     ctx["hero"] = _invoke(p14_hero_acting, ("build_hero_acting",), ctx)
     ctx["v3_loft"] = p14_v3_loft_upgrade.apply_v3_loft_and_props(scene, col, C, ctx["env_root"], animatic=animatic)
     cam_obj = _build_p14_camera(scene, col, C)
-    ctx["v4_geom"] = p14_v4_upgrade.apply_v4_geometry_and_physics(scene, col, C, ctx)
-    if animatic: _apply_animatic_clay()
+    if animatic:
+        ctx["v4_geom"] = p14_v4_upgrade.apply_v4_geometry_and_physics(scene, col, C, ctx)
+        _apply_animatic_clay()
+        studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Punchy", halation=False, grain_fac=0.0, vignette_factor=0.10, dispersion=0.0)
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_look: dict[str, Any] = {}
+    v5_info: dict[str, Any] = {}
     if not animatic:
-        v4_look = p14_v4_upgrade.apply_v4_character_and_cinema(scene, col, C, ctx, samples=samples)
+        v5_info = p14_v5_upgrade.apply_p14_v5_upgrade(scene, col, C, ctx, samples=samples)
+        if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-14 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v4_geom": ctx["v4_geom"], "v4_look": v4_look, "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-14 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v5": v5_info, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

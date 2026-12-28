@@ -68,20 +68,20 @@ def _call_builder(fn: Any, *pos: Any, **kw: Any) -> Any:
     return fn(*pos, **filtered_kw)
 
 
-def _effective_fstop_at(f: float, C: Any, wide_bokeh_fstop: float = 0.95) -> float:
-    """Use f/0.95 creamy alley bokeh on wide hero beats (1B, 5B); keep macro/X-ray/pin-deck crisp (f/4.8..18)."""
+def _effective_fstop_at(f: float, C: Any, wide_bokeh_fstop: float = 2.0) -> float:
+    """Use f/2.0 cinema alley bokeh on wide hero beats (1B, 5B); keep macro/X-ray/pin-deck crisp (f/2.0..18)."""
     fi = int(round(f))
     for bkey in ("1B_HERO_SHIELD", "5B_BALL_CLEAVE_EXPLODE"):
         a, b = C.BEATS[bkey]
         if a <= fi <= b:
-            return float(wide_bokeh_fstop)
-    return float(C.camera_pose_tuple(f)[3])
+            return max(1.8, float(wide_bokeh_fstop))
+    return max(1.8, float(C.camera_pose_tuple(f)[3]))
 
 
 def _build_p15_camera(scene: Any, col: Any, C: Any) -> Any:
     """Bake 9:16 6-blade `Camera_P15` via `SBC.bake_camera_with_roll` with dense whip/shake windows & CONSTANT cuts."""
     cam_data = bpy.data.cameras.new("Camera_P15")
-    cam_data.sensor_fit = "AUTO"
+    cam_data.sensor_fit = "VERTICAL"
     cam_data.sensor_width, cam_data.sensor_height = 36.0, 36.0
     cam_data.clip_start, cam_data.clip_end = 0.003, 150.0
     p1 = C.camera_pose_tuple(1.0)
@@ -198,8 +198,8 @@ def build_scene(
     animatic: bool = False,
     engine: str = "CYCLES",
 ) -> dict[str, Any]:
-    """Assemble S3-15 Blender 5.3 AgX Bowling Ball vs Bullet V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_v4_upgrade, p15_weapons_vfx, p15_xray_core
+    """Assemble S3-15 Blender 5.3 V5 AgX Bowling Ball vs Bullet scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_v5_upgrade, p15_weapons_vfx, p15_xray_core
 
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -211,11 +211,13 @@ def build_scene(
     scene.frame_start, scene.frame_end, scene.render.fps = 1, tf, fps
     scene.render.resolution_x, scene.render.resolution_y = int(C.RES_X), int(C.RES_Y)
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.42
-    scene.render.use_persistent_data = False
     if os.environ.get("BLENDER_FAST_TMP_PNG", "0") == "1": scene.render.image_settings.compression = 0
 
     col_env, col_wep, col_props, col_xray, col_hero, col_cam = (_make_subcol(scene, nm) for nm in ("P15_Alley_Env", "P15_Weapons_VFX", "P15_Ball_And_Pins", "P15_XRay_Core", "P15_Hero_Acting", "P15_Camera"))
-    env = _call_builder(p15_alley_env.build_alley_environment, scene, col_env) or {}
+    _orig_comp = studio_compositor.setup_agx_compositor
+    studio_compositor.setup_agx_compositor = lambda *a, **kw: None
+    try: env = _call_builder(p15_alley_env.build_alley_environment, scene, col_env) or {}
+    finally: studio_compositor.setup_agx_compositor = _orig_comp
     wep = _call_builder(p15_weapons_vfx.build_weapons_and_vfx, scene, col_wep) or {}
     props = _call_builder(p15_ball_and_pins.build_ball_and_pins, scene, col_props) or {}
     intact_ball = props.get("intact_ball") if isinstance(props, dict) else None
@@ -225,23 +227,24 @@ def build_scene(
     hero = _call_builder(p15_hero_acting.build_hero_acting, scene, col_hero, eye_catchlight=eye_catchlight, eyes_only_col=eyes_only_col) or {}
     cam_obj = _build_p15_camera(scene, col_cam, C)
     if animatic:
-        studio_compositor.setup_agx_compositor(mode="cinema", glare_threshold=1.35, glare_size=0.50, glare_strength=0.22, dispersion=0.0, vignette_factor=0.12)
+        studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Punchy", halation=False, grain_fac=0.0, dispersion=0.0, vignette_factor=0.12)
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
     neon_bars = 0 if animatic else _add_neon_alley_bars()
-    v4_info = {} if animatic else p15_v4_upgrade.apply_p15_v4_upgrade(
+    v5_info = {} if animatic else p15_v5_upgrade.apply_p15_v5_upgrade(
         scene, env=env, weapons=wep, props=props, xray=xray, hero=hero,
         camera=cam_obj, C=C, samples=samples, bokeh_points=_V3_ALLEY_BOKEH,
     )
+    if not animatic and "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    ph = v4_info.get("physics") or {}
-    print(f"[Build DONE] S3-15 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} bars={neon_bars} shards={ph.get('voronoi_shards', 0)} rb_pins={len(ph.get('rb_pins', ()))} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
+    ph = v5_info.get("physics") or {}
+    print(f"[Build DONE] S3-15 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} bars={neon_bars} shards={ph.get('voronoi_shards', 0)} rb_pins={len(ph.get('rb_pins', ()))} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

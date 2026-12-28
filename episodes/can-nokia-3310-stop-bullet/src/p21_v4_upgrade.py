@@ -114,8 +114,8 @@ def _upgrade_nokia_decals_lcd_and_crates(col: Any, nokia: dict[str, Any], xray: 
     """2K keypad (M5 YES) + razor-sharp green-yellow 1.45-emission boot LCD (L4 fix) + subtle green spill + crates."""
     tf, f_st0 = int(C.TOTAL_FRAMES), int(C.BEATS["3B_FOUR_NOKIA_STACK"][0])
     img_boot, img_kp = _load_packed_srgb("v4_nokia_lcd_boot.png", "V4_P21_NokiaLCDBoot_2K"), _load_packed_srgb("v4_nokia_keypad.png", "V4_P21_NokiaKeypad_2K")
-    lcd_em = [(1, 0.0), (1170, 0.0), (1175, 0.0), (1179, 0.90), (1184, 0.20), (1191, 1.15), (1197, 0.25), (1208, 1.45), (1224, 1.40), (1258, 1.45), (1268, 1.45), (1284, 1.45), (tf, 1.45)]
-    lcd_mx = [(1, 0.0), (1175, 0.0), (1179, 0.80), (1184, 0.22), (1191, 0.92), (1197, 0.34), (1208, 1.0), (tf, 1.0)]
+    lcd_em = [(1, 0.0), (1267, 0.0), (1268, 1.22), (1338, 1.22), (1339, 0.92), (tf, 0.92)]
+    lcd_mx = [(1, 0.0), (1267, 0.0), (1268, 1.0), (tf, 1.0)]
     lcd_patched = 0
     for mat in list(bpy.data.materials):
         if not (mat and "nokia_lcd_heroboot" in mat.name.lower() and mat.use_nodes and mat.node_tree): continue
@@ -124,8 +124,8 @@ def _upgrade_nokia_decals_lcd_and_crates(col: Any, nokia: dict[str, Any], xray: 
         if bsdf is None or mx is None or not texs: continue
         tb = next((t for t in texs if mx.inputs[7].is_linked and mx.inputs[7].links[0].from_node == t), texs[-1]); tb.image, tb.interpolation = img_boot, "Linear"
         for lk in list(mx.inputs[6].links) + list(bsdf.inputs["Base Color"].links) + list(bsdf.inputs["Emission Color"].links): nt.links.remove(lk)
-        mx.inputs[6].default_value = (0.026, 0.034, 0.022, 1.0)
-        gam = nt.nodes.get("V4_LCD_InkGamma") or nt.nodes.new("ShaderNodeGamma"); gam.name, gam.inputs["Gamma"].default_value = "V4_LCD_InkGamma", 1.24
+        mx.inputs[6].default_value = (0.032, 0.040, 0.028, 1.0)
+        gam = nt.nodes.get("V4_LCD_InkGamma") or nt.nodes.new("ShaderNodeGamma"); gam.name, gam.inputs["Gamma"].default_value = "V4_LCD_InkGamma", 1.35
         nt.links.new(mx.outputs[2], gam.inputs["Color"]); nt.links.new(gam.outputs["Color"], bsdf.inputs["Base Color"]); nt.links.new(gam.outputs["Color"], bsdf.inputs["Emission Color"])
         for k, v in (("Roughness", 0.18), ("Coat Weight", 0.65), ("Coat Roughness", 0.035), ("Specular IOR Level", 0.32)):
             if k in bsdf.inputs: bsdf.inputs[k].default_value = v
@@ -136,7 +136,7 @@ def _upgrade_nokia_decals_lcd_and_crates(col: Any, nokia: dict[str, Any], xray: 
                     fc.update()
         for fr, v in lcd_mx: mx.inputs[0].default_value = float(v); mx.inputs[0].keyframe_insert("default_value", frame=int(fr))
         for fr, v in lcd_em: bsdf.inputs["Emission Strength"].default_value = float(v); bsdf.inputs["Emission Strength"].keyframe_insert("default_value", frame=int(fr))
-        SA.set_fcurve_interp(nt, "BEZIER", handle_type="AUTO_CLAMPED"); lcd_patched += 1
+        SA.set_fcurve_interp(nt, "CONSTANT"); lcd_patched += 1
     p4_root, spill_lights = nokia["phone4"]["root"], []
     for lnm, lt, loc, rot, emax, sz in (("L_P21_V4_NokiaGreenHandGlow", "AREA", (0.0, -0.018, 0.015), (math.radians(90.0), 0.0, 0.0), 0.42, 0.032), ("L_P21_V4_NokiaGreenChinSpill", "POINT", (-0.018, -0.055, 0.036), (0.0, 0.0, 0.0), 0.68, 0.065)):
         if (old := bpy.data.objects.get(lnm)) is not None: bpy.data.objects.remove(old, do_unlink=True)
@@ -147,8 +147,8 @@ def _upgrade_nokia_decals_lcd_and_crates(col: Any, nokia: dict[str, Any], xray: 
         lo = bpy.data.objects.new(lnm, ld); lo.parent, lo.location, lo.rotation_euler = p4_root, Vector(loc), Euler(rot, "XYZ"); lo.visible_camera = lo.visible_glossy = False
         if hasattr(lo, "visible_transmission"): lo.visible_transmission = False
         col.objects.link(lo)
-        for fr, ev in lcd_em: ld.energy = emax * (ev / 1.45); ld.keyframe_insert("energy", frame=int(fr))
-        SA.set_fcurve_interp(ld, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(lo, [(1175, tf)], total_frames=tf); spill_lights.append(lo)
+        for fr, ev in lcd_em: ld.energy = emax * (ev / 1.22); ld.keyframe_insert("energy", frame=int(fr))
+        SA.set_fcurve_interp(ld, "CONSTANT"); SA.keyframe_visibility(lo, [(1268, tf)], total_frames=tf); spill_lights.append(lo)
     mats = nokia.get("materials") or {}
     me_kp, me_kp_bl, me_trim = _build_conformed_keypad_and_bezel_meshes(nokia["phone4"]["shell"], _make_keypad_decal_mat(img_kp), mats.get("bezel") or bpy.data.materials.get("Mat_P21_Nokia_SilverBezel"), mats.get("char") or bpy.data.materials.get("Mat_P21_Nokia_CharredEdge"))
     for ob_nm, me_d, par, wins in (("P21_Single_Nokia_V4_Keypad2K", me_kp, nokia["single_nokia"]["root"], [(1, 227), (511, 542)]), ("P21_Single_Nokia_V4_Keypad2K_Blown", me_kp_bl, nokia["single_nokia"]["root"], [(228, 510)]), ("P21_Single_Nokia_V4_BezelEarpiece", me_trim, nokia["single_nokia"]["root"], [(1, 542)])):
@@ -176,7 +176,7 @@ from p21_v4_polish import (  # noqa: E402
 )
 
 def _build_v4_physics_and_smoke(scene: Any, col: Any, nokia: dict[str, Any], C: Any) -> dict[str, Any]:
-    """Baked Bullet physics: f1102 Phone3 breach burst (>=12 airborne shards at f1116) + 0-tolerance vise-jaw clip guard."""
+    """Baked Bullet physics: f1102 Phone3 breach burst (>=12 airborne shards at f1116) + 0-tolerance vise-jaw/Phone4 clip guard."""
     tf, mats, col_rb, passives = int(C.TOTAL_FRAMES), (nokia.get("materials") or {}), _ensure_col(scene, "P21_V4_RigidBodies"), []
     for nm, fric, rest, kin in (*[(f"Env_P21_OakPlank{i}", 0.78, 0.22, False) for i in range(1, 6)], ("Env_P21_Floor", 0.72, 0.20, False), ("Env_P21_ViceParallels", 0.64, 0.24, False), ("bench_vice_frame", 0.60, 0.26, False), ("bench_vice_frame_steel", 0.56, 0.28, False), ("bench_vice_clamp", 0.60, 0.26, True), ("bench_vice_clamp_steel", 0.56, 0.28, True)):
         if (ob := bpy.data.objects.get(nm)) is not None:
@@ -193,11 +193,11 @@ def _build_v4_physics_and_smoke(scene: Any, col: Any, nokia: dict[str, Any], C: 
     bpy.context.view_layer.update()
     f_sh1, f_sh2, f_rw0 = int(C.EV["single_nokia_hit"]) + 6, 1102, int(C.EV["rewind_start"])
     sh1 = V4PHYS.spawn_voronoi_impact_burst(p1, (0.0, float(C.Y_SINGLE_BACK), float(C.Z_LINE)), (-0.18, 0.44, 0.58), f_sh1, shard_count=26, speed=0.74, spread=0.92, inner_mat=m_pcb, bevel_width=0.0005, mass=0.018, seed=211, col=col_rb, hide_original=False)
-    sh2 = V4PHYS.spawn_voronoi_impact_burst(p2, (0.0, float(C.Y_PHONE3_BACK), float(C.Z_LINE)), (0.24, 0.16, 0.94), f_sh2, shard_count=26, speed=1.18, spread=0.92, inner_mat=m_pcb, bevel_width=0.0005, mass=0.018, seed=215, col=col_rb, hide_original=False)
+    sh2 = V4PHYS.spawn_voronoi_impact_burst(p2, (0.0, float(C.Y_PHONE3_BACK), float(C.Z_LINE)), (-0.28, -0.18, 0.94), f_sh2, shard_count=26, speed=1.10, spread=0.72, inner_mat=m_pcb, bevel_width=0.0005, mass=0.018, seed=215, col=col_rb, hide_original=False)
     for po in (p1, p2): po.hide_render = po.hide_viewport = True
     me_btn, me_gls = _make_keypad_btn_and_glass_meshes(); _pick = lambda idx: me_btn if (idx % 2 == 0) else me_gls
     rb1 = V4PHYS.spawn_rigidbody_burst_items(_pick, (0.0, float(C.Y_SINGLE_BACK) + 0.008, float(C.Z_LINE)), (-0.16, 0.42, 0.60), f_sh1, count=15, speed=0.72, spread=0.96, mass=0.009, restitution=0.28, seed=213, col=col_rb, name_prefix="V4_P21_Shot1KeyChip")
-    rb2 = V4PHYS.spawn_rigidbody_burst_items(_pick, (0.0, float(C.Y_PHONE3_BACK) + 0.008, float(C.Z_LINE) + 0.006), (0.28, 0.18, 0.92), f_sh2 + 2, count=15, speed=1.24, spread=0.94, mass=0.009, restitution=0.28, seed=216, col=col_rb, name_prefix="V4_P21_Shot2KeyChip")
+    rb2 = V4PHYS.spawn_rigidbody_burst_items(_pick, (0.0, float(C.Y_PHONE3_BACK) + 0.008, float(C.Z_LINE) + 0.006), (-0.30, -0.16, 0.92), f_sh2 + 2, count=15, speed=1.14, spread=0.74, mass=0.009, restitution=0.28, seed=216, col=col_rb, name_prefix="V4_P21_Shot2KeyChip")
     for o in sh1 + sh2 + rb1 + rb2:
         if o.rigid_body is not None: o.rigid_body.linear_damping, o.rigid_body.angular_damping, o.rigid_body.friction = 0.14, 0.18, 0.78
     _hide_perm(nokia.get("bench_debris") or bpy.data.objects.get("P21_Stack_BenchDebris"))
@@ -216,10 +216,10 @@ def _build_v4_physics_and_smoke(scene: Any, col: Any, nokia: dict[str, Any], C: 
             if po.name in col_rb.objects: col_rb.objects.unlink(po)
     for o in sh1 + rb1: SA.keyframe_visibility(o, [(f_sh1, f_rw0 - 1)], total_frames=tf)
     jaw_culled: set[Any] = set()
-    for fr_chk in (1110, 1116, 1140, 1268, 1380):
+    for fr_chk in (1110, 1116, 1122, 1140, 1268, 1380):
         scene.frame_set(fr_chk); bpy.context.view_layer.update(); deps = bpy.context.evaluated_depsgraph_get()
         for o in sh2 + rb2:
-            if o not in jaw_culled and any(-0.056 <= p.x <= 0.054 and -0.076 <= p.y <= 0.078 and 1.040 <= p.z <= 1.094 for c in o.evaluated_get(deps).bound_box for p in (o.evaluated_get(deps).matrix_world @ Vector(c),)): jaw_culled.add(o)
+            if o not in jaw_culled and any((-0.056 <= p.x <= 0.054 and -0.076 <= p.y <= 0.078 and 1.040 <= p.z <= 1.094) or (fr_chk <= 1124 and ((p.y > 0.016 and p.x > -0.045 and p.z > 1.04) or (p.x > 0.070 and p.y > -0.025))) for c in o.evaluated_get(deps).bound_box for p in (o.evaluated_get(deps).matrix_world @ Vector(c),)): jaw_culled.add(o)
     for o in sh2 + rb2: (_hide_perm(o) if o in jaw_culled else SA.keyframe_visibility(o, [(f_sh2, tf)], total_frames=tf))
     return {"passives": len(passives), "voronoi_shards": len(sh1) + len(sh2) - len(jaw_culled), "rb_items": len(rb1) + len(rb2), "jaw_culled": len(jaw_culled), "plumes": len(plumes)}
 

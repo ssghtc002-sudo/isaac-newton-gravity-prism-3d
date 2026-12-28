@@ -118,19 +118,19 @@ def _build_cut_materials(ball_root: Any, by_keys: list[tuple[int, float]], b5_ke
     for nd in (ns2, ns2f): nt2.links.new(tv2, nd.inputs["Vector"])
     res_b = _mix_c(nt2, ns2.outputs["Fac"], (0.175, 0.165, 0.150, 1.0), (0.275, 0.255, 0.228, 1.0))
     res_col = _apply_ao(nt2, _mix_c(nt2, _mr(nt2, ns2f.outputs["Fac"], 0.56, 0.84, 0.0, 0.34), res_b, (0.33, 0.305, 0.275, 1.0)), 0.024, 0.38)
-    bmp2.inputs["Strength"].default_value, bmp2.inputs["Distance"].default_value = 0.42, 0.0007
+    bmp2.inputs["Strength"].default_value, bmp2.inputs["Distance"].default_value = 0.58, 0.0011
     nt2.links.new(_mn(nt2, "ADD", _mn(nt2, "MULTIPLY", ns2.outputs["Fac"], 0.55), _mn(nt2, "MULTIPLY", ns2f.outputs["Fac"], 0.45)), bmp2.inputs["Height"])
-    nt2.links.new(bmp2.outputs["Normal"], bs2.inputs["Normal"]); nt2.links.new(_mr(nt2, ns2f.outputs["Fac"], 0.25, 0.75, 0.62, 0.78), bs2.inputs["Roughness"])
-    _set_bsdf(bs2, Metallic=0.0, Roughness=0.70, **{"Specular IOR Level": 0.28, "Subsurface Weight": 0.02, "Subsurface Scale": 0.003, "Coat Weight": 0.0})
+    nt2.links.new(bmp2.outputs["Normal"], bs2.inputs["Normal"]); nt2.links.new(_mr(nt2, ns2f.outputs["Fac"], 0.25, 0.75, 0.66, 0.84), bs2.inputs["Roughness"])
+    _set_bsdf(bs2, Metallic=0.0, Roughness=0.74, **{"Specular IOR Level": 0.24, "Subsurface Weight": 0.015, "Subsurface Scale": 0.003, "Coat Weight": 0.0})
     _wire_cut_cavity_and_rim(nt2, bs2, out2, ball_root, by_keys, b5_keys, ck_keys, res_col, allow_cut=True)
     m_wt, nt3, out3 = _new_mat("Mat_P15_XRay_WeightBlock")
     bs3, ns3, ns3m, bmp3 = (nt3.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeBump"))
-    tv3 = _tex_vec(nt3, ball_root); ns3.inputs["Scale"].default_value, ns3.inputs["Detail"].default_value, ns3.inputs["Roughness"].default_value, ns3.inputs["Distortion"].default_value = 58.0, 10.0, 0.68, 0.32; ns3m.inputs["Scale"].default_value, ns3m.inputs["Detail"].default_value, ns3m.inputs["Roughness"].default_value = 320.0, 10.0, 0.78
+    tv3 = _tex_vec(nt3, ball_root); ns3.inputs["Scale"].default_value, ns3.inputs["Detail"].default_value, ns3.inputs["Roughness"].default_value, ns3.inputs["Distortion"].default_value = 92.0, 12.0, 0.76, 0.42; ns3m.inputs["Scale"].default_value, ns3m.inputs["Detail"].default_value, ns3m.inputs["Roughness"].default_value = 390.0, 12.0, 0.82
     for nd in (ns3, ns3m): nt3.links.new(tv3, nd.inputs["Vector"])
-    wt_b = _mix_c(nt3, ns3.outputs["Fac"], (0.048, 0.044, 0.046, 1.0), (0.125, 0.088, 0.070, 1.0))
-    wt_col = _apply_ao(nt3, _mix_c(nt3, _mr(nt3, ns3m.outputs["Fac"], 0.56, 0.84, 0.0, 0.34), wt_b, (0.195, 0.165, 0.145, 1.0)), 0.022, 0.30)
-    bmp3.inputs["Strength"].default_value, bmp3.inputs["Distance"].default_value = 0.38, 0.00055; nt3.links.new(_mn(nt3, "ADD", _mn(nt3, "MULTIPLY", ns3.outputs["Fac"], 0.55), _mn(nt3, "MULTIPLY", ns3m.outputs["Fac"], 0.45)), bmp3.inputs["Height"])
-    nt3.links.new(bmp3.outputs["Normal"], bs3.inputs["Normal"]); nt3.links.new(_mr(nt3, ns3m.outputs["Fac"], 0.22, 0.78, 0.46, 0.68), bs3.inputs["Roughness"]); _set_bsdf(bs3, Metallic=0.14, Roughness=0.56, **{"Specular IOR Level": 0.38, "Coat Weight": 0.0})
+    wt_b = _mix_c(nt3, ns3.outputs["Fac"], (0.042, 0.036, 0.038, 1.0), (0.132, 0.092, 0.072, 1.0))
+    wt_col = _apply_ao(nt3, _mix_c(nt3, _mr(nt3, ns3m.outputs["Fac"], 0.54, 0.84, 0.0, 0.42), wt_b, (0.215, 0.182, 0.158, 1.0)), 0.024, 0.28)
+    bmp3.inputs["Strength"].default_value, bmp3.inputs["Distance"].default_value = 0.72, 0.0014; nt3.links.new(_mn(nt3, "ADD", _mn(nt3, "MULTIPLY", ns3.outputs["Fac"], 0.48), _mn(nt3, "MULTIPLY", ns3m.outputs["Fac"], 0.52)), bmp3.inputs["Height"])
+    nt3.links.new(bmp3.outputs["Normal"], bs3.inputs["Normal"]); nt3.links.new(_mr(nt3, ns3m.outputs["Fac"], 0.22, 0.78, 0.54, 0.78), bs3.inputs["Roughness"]); _set_bsdf(bs3, Metallic=0.0, Roughness=0.66, **{"Specular IOR Level": 0.30, "Coat Weight": 0.0})
     _wire_cut_cavity_and_rim(nt3, bs3, out3, ball_root, by_keys, b5_keys, ck_keys, wt_col, allow_cut=True); return [m_cov, m_res, m_wt]
 def _build_cut_ball_mesh(col: Any, ball_root: Any, mats: list[Any], tf: int) -> bpy.types.Object:
     """Watertight intact cobalt ball OUTSIDE R_AP=0.084m + recessed circular cutaway aperture with 3D beveled composite weight-block core."""
@@ -156,78 +156,79 @@ def _build_cut_ball_mesh(col: Any, ball_root: Any, mats: list[Any], tf: int) -> 
         ra, mi, sm = rings[k]; rb = rings[k + 1][0]
         for i in range(n_th): ni = (i + 1) % n_th; f = bm.faces.new((ra[i], rb[i], rb[ni], ra[ni])); f.material_index, f.smooth = mi, sm
     for i in range(n_th): f = bm.faces.new((rings[-1][0][i], v_pole, rings[-1][0][(i + 1) % n_th])); f.material_index, f.smooth = 0, True
-    o = _finish_mesh("P15_XRay_CutBall", bm, mats, col, ball_root, smooth=None, recalc=False, shadow=True); SA.keyframe_visibility(o, VIS_XRAY, total_frames=tf); return o
+    o = _finish_mesh("P15_XRay_CutBall", bm, mats, col, ball_root, smooth=None, recalc=False, shadow=True)
+    o.shape_key_add(name="Basis", from_mix=False); sk_d = o.shape_key_add(name="CoreDent9mm", from_mix=False); y_imp = C.Y_9MM_STOP - C.Y_BALL_CENTER
+    for i, v in enumerate(o.data.vertices):
+        co = v.co.copy(); dd = math.hypot(co.y - (y_imp + 0.003), co.z)
+        if abs(co.x) < 0.006 and dd < 0.0135: w = math.exp(-((dd / 0.0068) ** 2.0)); co.y += 0.0042 * w; co.x -= 0.0024 * w
+        sk_d.data[i].co = co
+    for fr, val in ((1, 0.0), (446, 0.0), (470, 0.36), (int(C.EV["bullet9_stop"]), 1.0), (VIS_B2[1], 1.0), (VIS_B5A[0], 0.0), (tf, 0.0)): sk_d.value = val; sk_d.keyframe_insert("value", frame=fr)
+    SA.set_fcurve_interp(o.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(o.data.shape_keys, "CONSTANT", frames=(VIS_B2[1], VIS_B5A[0])); SA.keyframe_visibility(o, VIS_XRAY, total_frames=tf); return o
 def _build_9mm_mushroom_cap(col: Any, ball_root: Any, tf: int) -> bpy.types.Object:
-    """Subtle flattened deformed copper mushroom nose cap on stopped 9mm at f0516."""
-    m_cu, nt, out = _new_mat("Mat_P15_XRay_9mmMushroom")
-    bs, ns, bmp = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
-    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 240.0, 6.0; nt.links.new(_tex_vec(nt, ball_root, (18.0, 18.0, 18.0)), ns.inputs["Vector"])
-    nt.links.new(_mix_c(nt, ns.outputs["Fac"], (0.96, 0.56, 0.15, 1.0), (0.74, 0.36, 0.09, 1.0)), bs.inputs["Base Color"])
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.16, 0.00012; nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
-    _set_bsdf(bs, Metallic=0.95, Roughness=0.22, **{"Anisotropic": 0.45}); nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
-    bm, n_seg = bmesh.new(), 36
-    prof = ((-0.0040, 0.00445, 0.0), (-0.0028, 0.00505, 0.04), (-0.0016, 0.00615, 0.09), (-0.0005, 0.00645, 0.10), (0.0002, 0.00560, 0.07), (0.00045, 0.00380, 0.02))
+    """Progressive deformed copper mushroom nose cap (flattening f448->f470->f516 against dense weight block)."""
+    m_cu, nt, out = _new_mat("Mat_P15_XRay_9mmMushroom"); bs, ns, bmp = nt.nodes.new("ShaderNodeBsdfPrincipled"), nt.nodes.new("ShaderNodeTexNoise"), nt.nodes.new("ShaderNodeBump")
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 240.0, 6.0; nt.links.new(_tex_vec(nt, ball_root, (18.0, 18.0, 18.0)), ns.inputs["Vector"]); nt.links.new(_mix_c(nt, ns.outputs["Fac"], (0.96, 0.56, 0.15, 1.0), (0.74, 0.36, 0.09, 1.0)), bs.inputs["Base Color"])
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.16, 0.00012; nt.links.new(ns.outputs["Fac"], bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"]); _set_bsdf(bs, Metallic=0.95, Roughness=0.22, **{"Anisotropic": 0.45}); nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
+    bm, n_seg, prof = bmesh.new(), 36, ((-0.0040, 0.00445, 0.0), (-0.0028, 0.00525, 0.05), (-0.0016, 0.00645, 0.11), (-0.0005, 0.00690, 0.12), (0.0002, 0.00595, 0.08), (0.00045, 0.00390, 0.02))
     rgs = [[bm.verts.new((rr * (1.0 + lob * math.cos(6.0 * a + 0.4)) * math.cos(a), yy, rr * (1.0 + lob * math.cos(6.0 * a + 0.4)) * math.sin(a))) for s in range(n_seg) for a in (2.0 * math.pi * s / float(n_seg),)] for yy, rr, lob in prof]
     cb, ct = bm.verts.new((0.0, -0.0040, 0.0)), bm.verts.new((0.0, 0.00052, 0.0))
     for s in range(n_seg): sn = (s + 1) % n_seg; bm.faces.new((cb, rgs[0][s], rgs[0][sn])).smooth = False; bm.faces.new((rgs[-1][sn], rgs[-1][s], ct)).smooth = True
-    for i in range(len(rgs) - 1):
-        for s in range(n_seg): sn = (s + 1) % n_seg; bm.faces.new((rgs[i][sn], rgs[i][s], rgs[i + 1][s], rgs[i + 1][sn])).smooth = True
+    for i in range(len(rgs) - 1): [setattr(bm.faces.new((rgs[i][(s + 1) % n_seg], rgs[i][s], rgs[i + 1][s], rgs[i + 1][(s + 1) % n_seg])), "smooth", True) for s in range(n_seg)]
     cap = _finish_mesh("P15_XRay_9mmMushroomCap", bm, [m_cu], col, ball_root, smooth=None, recalc=True, shadow=True)
-    for fr in sorted(set(list(range(VIS_B2[0], VIS_B2[1] + 1, 4)) + [VIS_B2[0], 470, int(C.EV["bullet9_stop"]), VIS_B2[1]])):
-        by, u = float(C.bullet_pos_at(float(fr))[1]) - C.Y_BALL_CENTER, SA.smoothstep(418.0, float(C.EV["bullet9_stop"]), float(fr))
-        cap.location, cap.scale = Vector((0.0, by, 0.0)), Vector((0.68 + 0.34 * u, 0.55 + 0.45 * u, 0.68 + 0.34 * u)); cap.keyframe_insert("location", frame=fr); cap.keyframe_insert("scale", frame=fr)
-    SA.set_fcurve_interp(cap, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(cap, [VIS_B2], total_frames=tf); return cap
-
+    for fr in sorted(set(list(range(448, VIS_B2[1] + 1, 4)) + [448, 470, int(C.EV["bullet9_stop"]), VIS_B2[1]])):
+        by, u = float(C.bullet_pos_at(float(fr))[1]) - C.Y_BALL_CENTER, SA.smoothstep(448.0, float(C.EV["bullet9_stop"]), float(fr))
+        cap.location, cap.scale = Vector((0.0, by, 0.0)), Vector((0.52 + 0.80 * (u ** 1.15), 0.48 + 0.58 * u, 0.52 + 0.80 * (u ** 1.15))); cap.keyframe_insert("location", frame=fr); cap.keyframe_insert("scale", frame=fr)
+    SA.set_fcurve_interp(cap, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(cap, [(448, VIS_B2[1])], total_frames=tf); return cap
 def _build_cavities_and_dust(col: Any, ball_root: Any, by_keys: list[tuple[int, float]], ck_keys: list[tuple[int, float]], tf: int) -> dict[str, Any]:
-    """Aperture-clipped crushed slate-grey 9mm recessed beveled trough + outer urethane crater + nose impact shards/cracks + 5.56mm bore."""
-    m2, nt2, out2 = _new_mat("Mat_P15_XRay_9mmCavity")
-    bs2, sep2, ns2, bmp2 = (nt2.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeBump"))
+    """Aperture-clipped crushed slate-grey 9mm recessed beveled trough + flush entry bore + progressive f470->f516 spall/cracks + 5.56mm bore."""
+    m2, nt2, out2 = _new_mat("Mat_P15_XRay_9mmCavity"); bs2, sep2, ns2, bmp2 = (nt2.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeBump"))
     nt2.links.new(_tex_vec(nt2, ball_root), sep2.inputs["Vector"]); nt2.links.new(_tex_vec(nt2, ball_root, (36.0, 36.0, 36.0)), ns2.inputs["Vector"])
-    ns2.inputs["Scale"].default_value, ns2.inputs["Detail"].default_value, ns2.inputs["Roughness"].default_value = 110.0, 10.0, 0.80; bmp2.inputs["Strength"].default_value, bmp2.inputs["Distance"].default_value = 0.58, 0.0008
-    nt2.links.new(ns2.outputs["Fac"], bmp2.inputs["Height"]); nt2.links.new(bmp2.outputs["Normal"], bs2.inputs["Normal"])
-    dy2 = _mn(nt2, "SUBTRACT", _kf_val(nt2, [k for k in by_keys if VIS_B2[0] <= k[0] <= VIS_B2[1]]), sep2.outputs["Y"])
+    ns2.inputs["Scale"].default_value, ns2.inputs["Detail"].default_value, ns2.inputs["Roughness"].default_value, bmp2.inputs["Strength"].default_value, bmp2.inputs["Distance"].default_value = 110.0, 10.0, 0.80, 0.58, 0.0008
+    nt2.links.new(ns2.outputs["Fac"], bmp2.inputs["Height"]); nt2.links.new(bmp2.outputs["Normal"], bs2.inputs["Normal"]); dy2 = _mn(nt2, "SUBTRACT", _kf_val(nt2, [k for k in by_keys if VIS_B2[0] <= k[0] <= VIS_B2[1]]), sep2.outputs["Y"])
     nt2.links.new(_mix_c(nt2, _mr(nt2, sep2.outputs["X"], -0.0068, -0.0015, 0.35, 1.0), (0.048, 0.052, 0.060, 1.0), _mix_c(nt2, ns2.outputs["Fac"], (0.060, 0.065, 0.075, 1.0), (0.088, 0.095, 0.108, 1.0))), bs2.inputs["Base Color"])
     hot2 = _mn(nt2, "MULTIPLY", _mr(nt2, dy2, -0.002, 0.008, 1.0, 0.0), _mr(nt2, sep2.outputs["X"], -0.0065, -0.0015, 0.25, 1.0), True)
     _set_bsdf(bs2, Metallic=0.0, Roughness=0.82, **{"Specular IOR Level": 0.34, "Emission Color": (1.0, 0.28, 0.006, 1.0)}); nt2.links.new(_mn(nt2, "MULTIPLY", hot2, 1.2), bs2.inputs["Emission Strength"]); _wire_tr(nt2, bs2.outputs["BSDF"], out2, alpha=_mr(nt2, dy2, -0.0030, 0.0012, 0.0, 1.0))
-    m_dk, nt_dk, out_dk = _new_mat("Mat_P15_XRay_DarkFracture")
-    bs_dk, ns_dk, bmp_dk = nt_dk.nodes.new("ShaderNodeBsdfPrincipled"), nt_dk.nodes.new("ShaderNodeTexNoise"), nt_dk.nodes.new("ShaderNodeBump")
+    m_dk, nt_dk, out_dk = _new_mat("Mat_P15_XRay_DarkFracture"); bs_dk, ns_dk, bmp_dk = nt_dk.nodes.new("ShaderNodeBsdfPrincipled"), nt_dk.nodes.new("ShaderNodeTexNoise"), nt_dk.nodes.new("ShaderNodeBump")
     ns_dk.inputs["Scale"].default_value, ns_dk.inputs["Detail"].default_value, bmp_dk.inputs["Strength"].default_value, bmp_dk.inputs["Distance"].default_value = 140.0, 8.0, 0.55, 0.0008
     nt_dk.links.new(_tex_vec(nt_dk, ball_root, (24.0, 24.0, 24.0)), ns_dk.inputs["Vector"]); nt_dk.links.new(_mix_c(nt_dk, ns_dk.outputs["Fac"], (0.036, 0.040, 0.048, 1.0), (0.068, 0.074, 0.085, 1.0)), bs_dk.inputs["Base Color"])
-    nt_dk.links.new(ns_dk.outputs["Fac"], bmp_dk.inputs["Height"]); nt_dk.links.new(bmp_dk.outputs["Normal"], bs_dk.inputs["Normal"]); _set_bsdf(bs_dk, Metallic=0.04, Roughness=0.82, **{"Specular IOR Level": 0.28}); nt_dk.links.new(bs_dk.outputs["BSDF"], out_dk.inputs["Surface"])
-    m_ul, nt_u, out_u = _new_mat("Mat_P15_XRay_UrethaneCraterRim")
-    bs_u, ns_u, bmp_u = nt_u.nodes.new("ShaderNodeBsdfPrincipled"), nt_u.nodes.new("ShaderNodeTexNoise"), nt_u.nodes.new("ShaderNodeBump")
+    nt_dk.links.new(ns_dk.outputs["Fac"], bmp_dk.inputs["Height"]); nt_dk.links.new(bmp_dk.outputs["Normal"], bs_dk.inputs["Normal"]); _set_bsdf(bs_dk, Metallic=0.0, Roughness=0.82, **{"Specular IOR Level": 0.28}); nt_dk.links.new(bs_dk.outputs["BSDF"], out_dk.inputs["Surface"])
+    m_ul, nt_u, out_u = _new_mat("Mat_P15_XRay_UrethaneCraterRim"); bs_u, ns_u, bmp_u = nt_u.nodes.new("ShaderNodeBsdfPrincipled"), nt_u.nodes.new("ShaderNodeTexNoise"), nt_u.nodes.new("ShaderNodeBump")
     ns_u.inputs["Scale"].default_value, ns_u.inputs["Detail"].default_value, bmp_u.inputs["Strength"].default_value, bmp_u.inputs["Distance"].default_value = 95.0, 8.0, 0.32, 0.0005
     nt_u.links.new(_tex_vec(nt_u, ball_root, (22.0, 22.0, 22.0)), ns_u.inputs["Vector"]); nt_u.links.new(_apply_ao(nt_u, _mix_c(nt_u, ns_u.outputs["Fac"], (0.010, 0.036, 0.145, 1.0), (0.034, 0.095, 0.240, 1.0)), 0.014, 0.42), bs_u.inputs["Base Color"])
-    nt_u.links.new(ns_u.outputs["Fac"], bmp_u.inputs["Height"]); nt_u.links.new(bmp_u.outputs["Normal"], bs_u.inputs["Normal"]); _set_bsdf(bs_u, Metallic=0.10, Roughness=0.52, **{"Specular IOR Level": 0.42, "Coat Weight": 0.25, "Coat Roughness": 0.16}); nt_u.links.new(bs_u.outputs["BSDF"], out_u.inputs["Surface"])
+    nt_u.links.new(ns_u.outputs["Fac"], bmp_u.inputs["Height"]); nt_u.links.new(bmp_u.outputs["Normal"], bs_u.inputs["Normal"]); _set_bsdf(bs_u, Metallic=0.0, Roughness=0.52, **{"Specular IOR Level": 0.42, "Coat Weight": 0.25, "Coat Roughness": 0.16}); nt_u.links.new(bs_u.outputs["BSDF"], out_u.inputs["Surface"])
     def _trough(name: str, mat: Any, y0: float, y1: float, r0: float, r1: float, vis: list[tuple[int, int]], jagged: bool = False) -> bpy.types.Object:
         bm, ny, nu = bmesh.new(), (48 if jagged else 36), (20 if jagged else 32)
         if jagged: rgs = [[bm.verts.new((-0.0001 - rr * (0.82 + 0.48 * _h01(iy * 23 + iu, 53)) * math.cos(a), SA.lerp(y0, y1, u), 0.0013 * math.sin(u * 19.0 + 0.4) + 0.0008 * math.cos(u * 41.0) + rr * math.sin(a))) for iu in range(nu + 1) for a in (SA.lerp(-0.5 * math.pi, 0.5 * math.pi, iu / float(nu)),) for rr in (SA.lerp(r0, r1, u) * math.sqrt(max(0.0, 1.0 - max(0.0, (u - 0.92) / 0.08) ** 2)) * (0.68 + 0.62 * _h01(iy * 37 + iu, 17) + 0.22 * math.sin(u * 29.0 + iu * 1.1)),)] for iy in range(ny + 1) for u in (iy / float(ny),)]
         else: rgs = [[bm.verts.new((px, SA.lerp(y0, y1, u), pz)) for px, pz in [(-0.0016, -(rs + 0.0018)), (-0.0015, -(rs + 0.0003)), (-0.0021, -rs * 0.92), (-0.0029, -rs * 0.84)] + [(-0.0029 - 0.0038 * cs * math.cos(a), rs * 0.84 * math.sin(a)) for k in range(1, 26) for a in (SA.lerp(-0.5 * math.pi, 0.5 * math.pi, k / 26.0),)] + [(-0.0029, rs * 0.84), (-0.0021, rs * 0.92), (-0.0015, rs + 0.0003), (-0.0016, rs + 0.0018)]] for iy in range(ny + 1) for u in (iy / float(ny),) for cs in (math.sqrt(max(0.0, 1.0 - max(0.0, (u - 0.90) / 0.10) ** 2)),) for rs in (SA.lerp(r0, r1, u) * cs,)]
         for iy in range(ny): [bm.faces.new((rgs[iy][iu], rgs[iy + 1][iu], rgs[iy + 1][iu + 1], rgs[iy][iu + 1])) for iu in range(nu)]
         bm.normal_update(); [f.normal_flip() for f in bm.faces if f.normal.x < 0.0]; o = _finish_mesh(name, bm, [mat], col, ball_root, smooth=(not jagged), recalc=False, shadow=jagged); SA.keyframe_visibility(o, vis, total_frames=tf); return o
-    bm_cr, n_cr, r_s = bmesh.new(), 36, C.BALL_RAD; vc_cr = bm_cr.verts.new((0.0, -r_s + 0.0058, 0.0))
-    cr_rgs = [[bm_cr.verts.new((rr * math.cos(a), -math.sqrt(max(1e-6, r_s * r_s - rr * rr)) - dr, rr * math.sin(a))) for k in range(n_cr) for a in (2.0 * math.pi * k / float(n_cr),) for rr in (rb * (1.0 + 0.055 * math.sin(5.0 * a + 0.7) + 0.035 * math.cos(9.0 * a - 0.4)),)] for rb, dr in ((0.0040, -0.0048), (0.0066, -0.0018), (0.0082, 0.0009), (0.0100, 0.0006), (0.0122, -0.0002))]
+    bm_cr, n_cr, r_s = bmesh.new(), 36, C.BALL_RAD; vc_cr = bm_cr.verts.new((0.0, -r_s + 0.0068, 0.0))
+    cr_rgs = [[bm_cr.verts.new((rr * math.cos(a), -math.sqrt(max(1e-6, r_s * r_s - rr * rr)) - dr, rr * math.sin(a))) for k in range(n_cr) for a in (2.0 * math.pi * k / float(n_cr),) for rr in (rb * (1.0 + 0.045 * math.sin(5.0 * a + 0.7) + 0.028 * math.cos(9.0 * a - 0.4)),)] for rb, dr in ((0.0038, -0.0062), (0.0062, -0.0034), (0.0080, -0.0014), (0.0098, -0.0006), (0.0118, -0.0004))]
     for k in range(n_cr):
         kn = (k + 1) % n_cr; f0 = bm_cr.faces.new((vc_cr, cr_rgs[0][kn], cr_rgs[0][k])); f0.material_index, f0.smooth = 1, True
         for ri, mi in ((0, 1), (1, 1), (2, 0), (3, 0)): f = bm_cr.faces.new((cr_rgs[ri][k], cr_rgs[ri][kn], cr_rgs[ri + 1][kn], cr_rgs[ri + 1][k])); f.material_index, f.smooth = mi, True
     ent_crater = _finish_mesh("P15_XRay_EntryBore", bm_cr, [m_ul, m_dk], col, ball_root, smooth=True, recalc=True, shadow=True); SA.keyframe_visibility(ent_crater, list(VIS_XRAY), total_frames=tf)
     cav9, bm_d, y_st = _trough("P15_XRay_9mmCavity", m2, -R_CUT - 0.0004, C.Y_9MM_STOP - C.Y_BALL_CENTER + 0.0026, 0.0070, 0.0056, [VIS_B2]), bmesh.new(), C.Y_9MM_STOP - C.Y_BALL_CENTER
-    for k in range(14):  # Impact-zone fragments strictly at stopped mushroom nose (ZERO rows along entry tunnel!)
-        a_, rp_, sz = SA.lerp(-1.42, 1.42, k / 13.0) + 0.14 * (_h01(k + 14, 11) - 0.5), 0.0064 + 0.0062 * _h01(k + 14, 12), 0.0011 + 0.0013 * _h01(k + 14, 13); cy_, cz_ = y_st - 0.0020 + rp_ * math.cos(a_), rp_ * math.sin(a_)
+    for k in range(14):
+        a_, rp_, sz = SA.lerp(-1.42, 1.42, k / 13.0) + 0.14 * (_h01(k + 14, 11) - 0.5), 0.0064 + 0.0078 * _h01(k + 14, 12), 0.0011 + 0.0015 * _h01(k + 14, 13); cy_, cz_ = y_st - 0.0020 + rp_ * math.cos(a_), rp_ * math.sin(a_)
         if math.hypot(cy_, cz_) < _core_rad(math.atan2(cz_, cy_)) + 0.0020 or cy_ < y_st - 0.0055: continue
         c = Vector((0.00035 + 0.0009 * _h01(k + 14, 14), cy_, cz_)); vs = [bm_d.verts.new(c + Vector((sz * (0.45 + _h01(k + 14, 20 + j)) * dx, sz * (0.55 + _h01(k + 14, 30 + j)) * dy, sz * (0.55 + _h01(k + 14, 40 + j)) * dz))) for j, (dx, dy, dz) in enumerate(((1, 0, 0), (-0.7, 0.7, 0.2), (-0.5, -0.8, 0.3), (0.1, 0.2, 1.0), (0.0, -0.1, -0.9)))]
-        for tri in ((0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 4), (2, 1, 4), (1, 0, 4)): bm_d.faces.new(tuple(vs[i] for i in tri)).smooth = False
-    dust_o, bm_c = _finish_mesh("P15_XRay_9mmDustLip", bm_d, [m_dk], col, ball_root, smooth=False, recalc=True, shadow=True), bmesh.new(); SA.keyframe_visibility(dust_o, [VIS_B2], total_frames=tf)
-    for ci, (ang0, rlen, w0) in enumerate(((-1.35, 0.022, 0.0012), (-0.82, 0.028, 0.0014), (-0.36, 0.026, 0.0013), (0.14, 0.024, 0.0012), (0.58, 0.029, 0.0014), (1.08, 0.025, 0.0012), (1.52, 0.019, 0.0011), (-1.75, 0.018, 0.0010))):
+        [setattr(bm_d.faces.new(tuple(vs[i] for i in tri)), "smooth", False) for tri in ((0, 1, 3), (1, 2, 3), (2, 0, 3), (0, 2, 4), (2, 1, 4), (1, 0, 4))]
+    def _grow_sk(ob: Any, nm: str, f0: int, v470: float, frac: float) -> None:
+        ob.shape_key_add(name="Basis", from_mix=False); sk = ob.shape_key_add(name=nm, from_mix=False); bs = ob.data.shape_keys.key_blocks["Basis"]
+        for i, v in enumerate(ob.data.vertices): sk.data[i].co = v.co.copy(); bs.data[i].co = Vector((v.co.x, SA.lerp(y_st, v.co.y, frac), v.co.z * frac))
+        for fr, val in ((f0, 0.0), (470, v470), (int(C.EV["bullet9_stop"]), 1.0), (VIS_B2[1], 1.0)): sk.value = val; sk.keyframe_insert("value", frame=fr)
+        SA.set_fcurve_interp(ob.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(ob, [(f0, VIS_B2[1])], total_frames=tf)
+    dust_o, bm_c = _finish_mesh("P15_XRay_9mmDustLip", bm_d, [m_dk], col, ball_root, smooth=False, recalc=True, shadow=True), bmesh.new(); _grow_sk(dust_o, "SpallGrow", 452, 0.45, 0.22)
+    for ci, (ang0, rlen, w0) in enumerate(((-1.35, 0.024, 0.0012), (-0.82, 0.030, 0.0014), (-0.36, 0.028, 0.0013), (0.14, 0.026, 0.0012), (0.58, 0.031, 0.0014), (1.08, 0.027, 0.0012), (1.52, 0.021, 0.0011), (-1.75, 0.020, 0.0010))):
         cy, cz, ang, rows = y_st - 0.001 + 0.0055 * math.cos(ang0), 0.0055 * math.sin(ang0), ang0, []
         for s in range(7):
             if s > 0 and math.hypot(cy, cz) < _core_rad(math.atan2(cz, cy)) + 0.0016: break
             hw, nx, nz = w0 * (1.0 - 0.80 * (s / 6.0)), -math.sin(ang), math.cos(ang); rows.append((bm_c.verts.new((0.00055, cy + nx * hw, cz + nz * hw)), bm_c.verts.new((0.00018, cy, cz)), bm_c.verts.new((0.00055, cy - nx * hw, cz - nz * hw))))
             ang += (0.28 if (ci + s) % 2 == 0 else -0.28) * (0.5 + 0.6 * _h01(ci * 17 + s, 77)); cy += (rlen / 6.0) * math.cos(ang); cz += (rlen / 6.0) * math.sin(ang)
         for j in range(len(rows) - 1): [bm_c.faces.new((rows[j][k2], rows[j][k2 + 1], rows[j + 1][k2 + 1], rows[j + 1][k2])) for k2 in (0, 1)]
-    bm_c.normal_update(); [f.normal_flip() for f in bm_c.faces if f.normal.x < 0.0]; cracks9 = _finish_mesh("P15_XRay_9mmCoreCracks", bm_c, [m_dk], col, ball_root, smooth=False, recalc=False, shadow=True); SA.keyframe_visibility(cracks9, [(440, VIS_B2[1])], total_frames=tf)
-    m5, nt5, out5 = _new_mat("Mat_P15_XRay_556Bore")
-    bs5, sep5, ns5, bmp5 = (nt5.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeBump"))
+    bm_c.normal_update(); [f.normal_flip() for f in bm_c.faces if f.normal.x < 0.0]; cracks9 = _finish_mesh("P15_XRay_9mmCoreCracks", bm_c, [m_dk], col, ball_root, smooth=False, recalc=False, shadow=True); _grow_sk(cracks9, "CrackGrow", 458, 0.40, 0.20)
+    m5, nt5, out5 = _new_mat("Mat_P15_XRay_556Bore"); bs5, sep5, ns5, bmp5 = (nt5.nodes.new(t) for t in ("ShaderNodeBsdfPrincipled", "ShaderNodeSeparateXYZ", "ShaderNodeTexNoise", "ShaderNodeBump"))
     nt5.links.new(_tex_vec(nt5, ball_root), sep5.inputs["Vector"]); nt5.links.new(_tex_vec(nt5, ball_root), ns5.inputs["Vector"])
     ns5.inputs["Scale"].default_value, ns5.inputs["Detail"].default_value, ns5.inputs["Roughness"].default_value, ns5.inputs["Distortion"].default_value = 95.0, 9.0, 0.78, 0.65
     bmp5.inputs["Strength"].default_value, bmp5.inputs["Distance"].default_value = 0.85, 0.0012; nt5.links.new(ns5.outputs["Fac"], bmp5.inputs["Height"]); nt5.links.new(bmp5.outputs["Normal"], bs5.inputs["Normal"])

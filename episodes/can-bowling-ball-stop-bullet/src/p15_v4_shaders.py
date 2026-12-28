@@ -10,7 +10,7 @@ import studio_animation as SA  # noqa: E402
 
 _EP_ROOT = Path(__file__).resolve().parents[1]
 SCOREBOARD_ON_F = 1305
-_GLARE_LIGHT_TOKS = ("lanechase", "pindeckrim", "maskingwash", "ceiltrackfill", "wallwash", "ballkey", "macrofill", "v3_cinema")
+_GLARE_LIGHT_TOKS = ("lanechase", "pindeckrim", "maskingwash", "ceiltrackfill", "wallwash", "ballkey", "macrofill", "v3_cinema", "herocoolrim", "herokey", "herowrapfill")
 
 
 def _nt(name: str, reuse: bool = False) -> tuple[bpy.types.Material, Any]:
@@ -86,16 +86,16 @@ def upgrade_pit_and_curtain(col: Any) -> str:
 
 
 def build_shard_resin_inner_mat() -> bpy.types.Material:
-    """Rough matte warm-beige fractured polyester/resin interior (0.52, 0.48, 0.42) — kills salmon-pink wedges!"""
+    """Rough matte dark mineral cast-resin interior matching f0996 X-ray (kills pale beige/pink wedges!)."""
     mat, nt = _nt("Mat_V4_ShardResinInner")
     out, bsdf, tc, ns, mc, ao, ma, mr, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeMix", "ShaderNodeAmbientOcclusion", "ShaderNodeMix", "ShaderNodeMapRange", "ShaderNodeBump"))
     mc.data_type, mc.clamp_factor, ao.samples, ao.only_local = "RGBA", True, 8, True
     ma.data_type, ma.blend_type, ma.clamp_factor, mr.clamp = "RGBA", "MULTIPLY", True, True
-    _set(ns, (("Scale", 64.0), ("Detail", 10.0), ("Roughness", 0.72)))
-    _set(mc, ((6, (0.52, 0.48, 0.42, 1.0)), (7, (0.38, 0.34, 0.29, 1.0))))
-    _set(ao, (("Distance", 0.024),)); _set(ma, ((0, 0.44),))
-    _set(mr, (("From Min", 0.22), ("From Max", 0.78), ("To Min", 0.82), ("To Max", 0.92)))
-    _set(bmp, (("Strength", 0.72), ("Distance", 0.0022)))
+    _set(ns, (("Scale", 72.0), ("Detail", 10.0), ("Roughness", 0.74)))
+    _set(mc, ((6, (0.26, 0.24, 0.21, 1.0)), (7, (0.145, 0.132, 0.118, 1.0))))
+    _set(ao, (("Distance", 0.024),)); _set(ma, ((0, 0.52),))
+    _set(mr, (("From Min", 0.22), ("From Max", 0.78), ("To Min", 0.84), ("To Max", 0.94)))
+    _set(bmp, (("Strength", 0.80), ("Distance", 0.0024)))
     _set(bsdf, (("Metallic", 0.0), ("Specular IOR Level", 0.16), ("Coat Weight", 0.0)))
     _ln(nt, ((tc.outputs["Object"], ns.inputs["Vector"]), (ns.outputs["Fac"], mc.inputs[0]), (mc.outputs[2], ma.inputs[6]), (ao.outputs["AO"], ma.inputs[7]), (ma.outputs[2], bsdf.inputs["Base Color"]), (ns.outputs["Fac"], mr.inputs["Value"]), (mr.outputs["Result"], bsdf.inputs["Roughness"]), (ns.outputs["Fac"], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (bsdf.outputs["BSDF"], out.inputs["Surface"])))
     return mat
@@ -125,11 +125,11 @@ def override_bowling_shirt(shirt: Any) -> None:
     _ln(nt, ((tc.outputs["UV"], mp.inputs["Vector"]), (mp.outputs["Vector"], w1.inputs["Vector"]), (mp.outputs["Vector"], w2.inputs["Vector"]), (mp.outputs["Vector"], ns.inputs["Vector"]), (w1.outputs["Fac"], mf.inputs[2]), (w2.outputs["Fac"], mf.inputs[3]), (mf.outputs[0], mf2.inputs[2]), (ns.outputs["Fac"], mf2.inputs[3]), (mf2.outputs[0], bmp.inputs["Height"]), (bmp.outputs["Normal"], bsdf.inputs["Normal"]), (at.outputs["Fac"], cm.inputs[0]), (cm.outputs[2], aom.inputs[6]), (ao.outputs["Color"], aom.inputs[7]), (aom.outputs[2], bsdf.inputs["Base Color"]), (geo.outputs["Backfacing"], msh.inputs[0]), (bsdf.outputs["BSDF"], msh.inputs[1]), (bf.outputs["BSDF"], msh.inputs[2]), (msh.outputs["Shader"], out.inputs["Surface"])))
     if (rm := bpy.data.materials.get("Mat_P15_CollarRim_Dark")) is not None and rm.node_tree:
         if (rb := next((x for x in rm.node_tree.nodes if x.type == "BSDF_PRINCIPLED"), None)) is not None:
-            rb.inputs["Base Color"].default_value = (0.011, 0.012, 0.015, 1.0)
+            _set(rb, (("Base Color", (0.008, 0.009, 0.012, 1.0)), ("Roughness", 0.96), ("Specular IOR Level", 0.02), ("Emission Strength", 0.0)))
 
 
 def disable_overhead_glare_lights() -> int:
-    """Set visible_glossy=False on all overhead alley AREA lights that cast glare bars on V4_HeroScoreboard_Screen."""
+    """Set visible_glossy=False on all overhead alley & frontal AREA lights that cast glare bars on scoreboard/ball."""
     n = 0
     for ob in bpy.data.objects:
         if ob.type == "LIGHT" and ob.data.type == "AREA" and any(t in ob.name.lower() for t in _GLARE_LIGHT_TOKS):

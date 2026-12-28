@@ -316,9 +316,9 @@ def build_alley_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
     for po in pendant_objs: po.visible_glossy = False
     prop_objs = _load_ball_returns(mats, col, env_root)
     light_specs = (
-        ("hero_key", "L_P15_HeroKey3800K", "AREA", (1.52, 0.62, 2.26), eye_tgt, 36.0, (1.00, 0.82, 0.62), dict(size=0.46, size_y=0.34, spread_deg=42.0, vis_glossy=False, vis_trans=False)),
-        ("hero_rim", "L_P15_HeroRim", "SPOT", (-1.02, 1.98, 2.12), (0.0, 1.15, 1.56), 58.0, (0.44, 0.82, 1.00), dict(size=0.16, spread_deg=34.0, vis_glossy=True, diff_fac=0.32, spec_fac=1.10, vis_trans=False)),
-        ("hero_magenta_rim", "L_P15_HeroMagentaRim", "SPOT", (1.05, 2.10, 2.02), (0.0, 1.15, 1.52), 36.0, (1.00, 0.88, 0.72), dict(size=0.18, spread_deg=36.0, vis_glossy=True, diff_fac=0.22, spec_fac=0.95, vis_trans=False)),
+        ("hero_key", "L_P15_HeroKey3800K", "AREA", (1.52, 0.62, 2.26), eye_tgt, 18.0, (1.00, 0.82, 0.62), dict(size=0.46, size_y=0.34, spread_deg=42.0, vis_glossy=False, vis_trans=False)),
+        ("hero_rim", "L_P15_HeroRim", "SPOT", (-1.02, 1.98, 2.12), (0.0, 1.15, 1.56), 28.0, (0.44, 0.82, 1.00), dict(size=0.16, spread_deg=34.0, vis_glossy=True, diff_fac=0.32, spec_fac=1.10, vis_trans=False)),
+        ("hero_magenta_rim", "L_P15_HeroMagentaRim", "SPOT", (1.05, 2.10, 2.02), (0.0, 1.15, 1.52), 18.0, (1.00, 0.88, 0.72), dict(size=0.18, spread_deg=36.0, vis_glossy=True, diff_fac=0.22, spec_fac=0.95, vis_trans=False)),
         ("weapon_key", "L_P15_WeaponKey3800K", "AREA", (0.76, -1.96, 1.66), (0.0, -1.52, z_line), 10.0, (1.00, 0.78, 0.54), dict(size=0.42, size_y=0.28, spread_deg=44.0, vis_glossy=False, diff_fac=0.20, vis_trans=False)),
         ("weapon_rim", "L_P15_WeaponRim", "SPOT", (-0.62, -1.05, 1.88), (0.0, -1.52, z_line), 58.0, (0.76, 0.88, 1.00), dict(size=0.12, spread_deg=44.0, vis_glossy=True, diff_fac=0.15, spec_fac=1.45, vis_trans=False)),
         ("ball_key", "L_P15_BallKey", "AREA", (0.84, 0.08, 2.04), ball_c, 26.0, (1.00, 0.78, 0.52), dict(size=0.72, size_y=0.52, spread_deg=34.0, vis_glossy=False, vis_trans=False)),
@@ -328,14 +328,14 @@ def build_alley_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
         ("wall_wash_right", "L_P15_WallWashRight", "AREA", (0.58, 3.60, 2.48), (2.38, 3.60, 1.52), 130.0, (1.00, 0.76, 0.48), dict(size=3.00, size_y=0.80, spread_deg=90.0, vis_glossy=False, vis_trans=False)),
         ("ceil_track_fill", "L_P15_CeilTrackFill", "AREA", (0.0, 3.40, 2.42), (0.0, 5.40, 3.32), 135.0, (1.00, 0.78, 0.52), dict(size=2.40, size_y=1.40, spread_deg=110.0, vis_glossy=False, vis_trans=False)),
         ("lane_pendant_1", "L_P15_LaneChase1", "AREA", (0.0, 2.55, 2.46), (0.0, 3.45, 0.14), 190.0, (1.00, 0.78, 0.48), dict(size=0.95, size_y=1.60, spread_deg=96.0, vis_glossy=False, vis_trans=False)),
-        ("lane_pendant_2", "L_P15_LaneChase2", "AREA", (0.0, 4.65, 2.46), (0.0, 5.65, 0.14), 230.0, (1.00, 0.80, 0.52), dict(size=0.95, size_y=1.80, spread_deg=96.0, vis_glossy=True, vis_trans=False)),
-        ("lane_chase_3", "L_P15_LaneChase3", "AREA", (0.0, 6.55, 2.44), (0.0, 7.55, 0.18), 215.0, (1.00, 0.82, 0.56), dict(size=0.95, size_y=1.50, spread_deg=94.0, vis_glossy=True, vis_trans=False)),
+        ("lane_pendant_2", "L_P15_LaneChase2", "AREA", (0.0, 4.65, 2.46), (0.0, 5.65, 0.14), 230.0, (1.00, 0.80, 0.52), dict(size=0.95, size_y=1.80, spread_deg=96.0, vis_glossy=False, vis_trans=False)),
+        ("lane_chase_3", "L_P15_LaneChase3", "AREA", (0.0, 6.55, 2.44), (0.0, 7.55, 0.18), 215.0, (1.00, 0.82, 0.56), dict(size=0.95, size_y=1.50, spread_deg=94.0, vis_glossy=False, vis_trans=False)),
         ("pindeck_spot", "L_P15_PinDeckSpot", "SPOT", (0.0, y_pin - 0.95, 2.42), (0.0, y_pin, 0.22), 420.0, (1.00, 0.90, 0.76), dict(size=0.22, spread_deg=72.0, vis_glossy=True, vis_trans=False)),
-        ("pindeck_rim", "L_P15_PinDeckRim", "AREA", (0.0, y_pin + 0.75, 1.12), (0.0, y_pin - 0.05, 0.24), 185.0, (0.68, 0.88, 1.00), dict(size=1.40, size_y=0.30, spread_deg=82.0, vis_glossy=True, vis_trans=False)),
+        ("pindeck_rim", "L_P15_PinDeckRim", "AREA", (0.0, y_pin + 0.75, 1.12), (0.0, y_pin - 0.05, 0.24), 185.0, (0.68, 0.88, 1.00), dict(size=1.40, size_y=0.30, spread_deg=82.0, vis_glossy=False, vis_trans=False)),
         ("masking_wash", "L_P15_MaskingWash", "AREA", (0.0, 7.15, 2.72), (0.0, 8.65, 1.88), 195.0, (1.00, 0.78, 0.52), dict(size=1.90, size_y=0.45, spread_deg=108.0, vis_glossy=False, vis_trans=False)),
         ("eye_catchlight", "L_P15_EyeCatchlight", "AREA", (eye_tgt[0] - 0.22, eye_tgt[1] - 0.62, eye_tgt[2] + 0.28), eye_tgt, 155.0, (0.98, 0.99, 1.00), dict(size=0.032, size_y=0.032, spread_deg=42.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)),
-        ("hero_wrap_fill", "L_P15_HeroWrapFill", "AREA", (-1.18, 0.24, 1.88), eye_tgt, 10.0, (1.00, 0.90, 0.78), dict(size=0.90, size_y=0.72, spread_deg=68.0, vis_glossy=False, vis_trans=False)),
-        ("hero_left_rim", "L_P15_HeroLeftShoulderRim", "SPOT", (-1.12, 1.56, 1.76), (-0.20, 1.12, 1.38), 32.0, (0.72, 0.88, 1.00), dict(size=0.22, spread_deg=42.0, vis_glossy=True, diff_fac=0.28, spec_fac=0.90, vis_trans=False)),
+        ("hero_wrap_fill", "L_P15_HeroWrapFill", "AREA", (-1.18, 0.24, 1.88), eye_tgt, 8.0, (1.00, 0.90, 0.78), dict(size=0.90, size_y=0.72, spread_deg=68.0, vis_glossy=False, vis_trans=False)),
+        ("hero_left_rim", "L_P15_HeroLeftShoulderRim", "SPOT", (-1.12, 1.56, 1.76), (-0.20, 1.12, 1.38), 24.0, (0.72, 0.88, 1.00), dict(size=0.22, spread_deg=42.0, vis_glossy=True, diff_fac=0.28, spec_fac=0.90, vis_trans=False)),
     )
     l_map = {k: _add_light(nm, col, lt, loc, tgt, en, clr, **kw) for k, nm, lt, loc, tgt, en, clr, kw in light_specs}
     l_eye, eye_ll_col, hero_ll, tf, f6c = l_map["eye_catchlight"], bpy.data.collections.get("LL_P15_EyesOnly") or bpy.data.collections.new("LL_P15_EyesOnly"), bpy.data.collections.get("P15_Hero_Acting"), int(C.TOTAL_FRAMES), int(C.BEATS["6C_DEADPAN_PAYOFF"][0])
@@ -343,7 +343,7 @@ def build_alley_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
     for hk in (("hero_rim", "hero_magenta_rim", "hero_wrap_fill", "hero_left_rim") if hero_ll is not None else ()): (setattr(l_map[hk].light_linking, "receiver_collection", hero_ll) if hasattr(l_map[hk], "light_linking") else None)
     for lk in ("hero_wrap_fill", "hero_left_rim"): SA.keyframe_visibility(l_map[lk], [(f6c, tf)], total_frames=tf)
     hk_o, hk_d = l_map["hero_key"], l_map["hero_key"].data; sp_k = (["spread"] if hasattr(hk_d, "spread") else [])
-    for fr, en, sx, sy, sp, loc in ((1, 36.0, 0.46, 0.34, 42.0, (1.52, 0.62, 2.26)), (f6c, 14.0, 0.85, 0.68, 62.0, (1.28, 0.34, 2.16))):
+    for fr, en, sx, sy, sp, loc in ((1, 18.0, 0.46, 0.34, 42.0, (1.52, 0.62, 2.26)), (f6c, 14.0, 0.85, 0.68, 62.0, (1.28, 0.34, 2.16))):
         hk_d.energy, hk_d.size, hk_d.size_y, hk_o.location, hk_o.rotation_euler = en, sx, sy, Vector(loc), (Vector(eye_tgt) - Vector(loc)).normalized().to_track_quat("-Z", "Y").to_euler("XYZ"); (setattr(hk_d, "spread", math.radians(sp)) if sp_k else None); [hk_d.keyframe_insert(a, frame=fr) for a in ("energy", "size", "size_y", *sp_k)]; hk_o.keyframe_insert("location", frame=fr); hk_o.keyframe_insert("rotation_euler", frame=fr)
     SA.set_fcurve_interp([hk_o, hk_d], "CONSTANT")
     return {"env_root": env_root, "local_root": env_root, "world": world, "materials": mats, "lane_objs": lane_objs, "room_objs": room_objs, "pendant_objs": pendant_objs, "prop_objs": prop_objs, "lights": list(l_map.values()), "light_map": l_map, "eye_catchlight": l_eye, "eye_ll_col": eye_ll_col}

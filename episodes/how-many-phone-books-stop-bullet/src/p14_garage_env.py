@@ -113,13 +113,14 @@ def make_pbr_mat(
 
 def _make_skylight_glass_mat(name: str, local_root: Any) -> bpy.types.Material:
     mat, nt, out = _new_nt(name); n = nt.nodes.new
-    lp, tr, gl, lw, em = n("ShaderNodeLightPath"), n("ShaderNodeBsdfTransparent"), n("ShaderNodeBsdfGlossy"), n("ShaderNodeLayerWeight"), n("ShaderNodeEmission")
-    mx1, mx2, mx3 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader"), n("ShaderNodeMixShader")
-    tr.inputs["Color"].default_value, gl.inputs["Color"].default_value, gl.inputs["Roughness"].default_value, lw.inputs["Blend"].default_value = (0.97, 0.98, 1.00, 1.0), (0.90, 0.94, 1.00, 1.0), 0.015, 0.065
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.62, 0.45, 0.28, 1.0), 0.48
-    nt.links.new(lw.outputs["Fresnel"], mx1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(gl.outputs["BSDF"], mx1.inputs[2])
-    nt.links.new(lp.outputs["Is Camera Ray"], mx3.inputs["Fac"]); nt.links.new(mx1.outputs["Shader"], mx3.inputs[1]); nt.links.new(em.outputs["Emission"], mx3.inputs[2])
-    nt.links.new(lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]); nt.links.new(mx3.outputs["Shader"], mx2.inputs[1]); nt.links.new(tr.outputs["BSDF"], mx2.inputs[2]); nt.links.new(mx2.outputs["Shader"], out.inputs["Surface"])
+    lp, tr_w, tr_d, gl, lw, mr, tc, ns, rmr = (n(t) for t in ("ShaderNodeLightPath", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfTransparent", "ShaderNodeBsdfGlossy", "ShaderNodeLayerWeight", "ShaderNodeMapRange", "ShaderNodeTexCoord", "ShaderNodeTexNoise", "ShaderNodeMapRange"))
+    mx1, mx2 = n("ShaderNodeMixShader"), n("ShaderNodeMixShader")
+    tc.object, ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = local_root, 24.0, 5.0
+    tr_w.inputs["Color"].default_value, tr_d.inputs["Color"].default_value, gl.inputs["Color"].default_value = (1.0, 1.0, 1.0, 1.0), (0.09, 0.14, 0.24, 1.0), (0.78, 0.85, 0.94, 1.0)
+    lw.inputs["Blend"].default_value, mr.clamp, rmr.clamp = 0.24, True, True
+    mr.inputs["To Min"].default_value, mr.inputs["To Max"].default_value, rmr.inputs["To Min"].default_value, rmr.inputs["To Max"].default_value = 0.28, 0.72, 0.018, 0.068
+    for a, b in ((tc.outputs["Object"], ns.inputs["Vector"]), (ns.outputs["Fac"], rmr.inputs["Value"]), (rmr.outputs["Result"], gl.inputs["Roughness"]), (lw.outputs["Facing"], mr.inputs["Value"]), (mr.outputs["Result"], mx1.inputs["Fac"]), (tr_d.outputs["BSDF"], mx1.inputs[1]), (gl.outputs["BSDF"], mx1.inputs[2]), (lp.outputs["Is Shadow Ray"], mx2.inputs["Fac"]), (mx1.outputs["Shader"], mx2.inputs[1]), (tr_w.outputs["BSDF"], mx2.inputs[2]), (mx2.outputs["Shader"], out.inputs["Surface"])):
+        nt.links.new(a, b)
     return mat
 
 
@@ -320,10 +321,10 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     bench_objs, prop_objs = _build_workbench(z_bench, mats, col, env_root, C), _load_garage_props(z_bench, mats, col, env_root)
     g_aim = (float(gp[0]), float(gp[1]) + 0.007, z_line - 0.018)
     l_pend = _add_light("L_P14_ShopPendantWarm", col, "SPOT", (PENDANT_MAIN_POS[0], PENDANT_MAIN_POS[1], PENDANT_MAIN_POS[2] - 0.08), (0.0, 0.86, 1.04), 58.0, (1.00, 0.70, 0.36), size=0.14, spread_deg=64.0, vis_glossy=True, vis_diffuse=True, spec_fac=0.30)
-    l_srim = _add_light("L_P14_SkylightRimCool", col, "SPOT", (-1.68, 2.08, 2.72), (0.0, 1.18, 1.44), 215.0, (0.56, 0.78, 1.00), size=0.16, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.40, spec_fac=0.55)
+    l_srim = _add_light("L_P14_SkylightRimCool", col, "SPOT", (-1.68, 2.08, 2.72), (0.0, 1.18, 1.44), 55.0, (0.56, 0.78, 1.00), size=0.16, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.40, spec_fac=0.55)
     l_sfil = _add_light("L_P14_SkylightFill", col, "AREA", (-2.36, 0.30, 2.46), (0.10, 0.86, 1.24), 22.0, (0.64, 0.82, 1.00), size=1.40, size_y=0.75, spread_deg=86.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_hkey = _add_light("L_P14_HeroKey", col, "AREA", (1.38, 0.42, 2.24), eye_tgt, 22.0, (1.00, 0.82, 0.60), size=0.62, size_y=0.52, spread_deg=54.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    l_hrim = _add_light("L_P14_HeroRim", col, "SPOT", (0.64, 1.92, 2.18), (0.0, 1.24, 1.46), 148.0, (0.56, 0.78, 1.00), size=0.14, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.35, spec_fac=0.55)
+    l_hkey = _add_light("L_P14_HeroKey", col, "AREA", (1.38, 0.42, 2.24), eye_tgt, 16.0, (1.00, 0.82, 0.60), size=0.62, size_y=0.52, spread_deg=54.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
+    l_hrim = _add_light("L_P14_HeroRim", col, "SPOT", (0.64, 1.92, 2.18), (0.0, 1.24, 1.46), 34.0, (0.56, 0.78, 1.00), size=0.14, spread_deg=54.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.35, spec_fac=0.55)
     l_gkey = _add_light("L_P14_GunKey", col, "AREA", (g_aim[0] + 0.66, g_aim[1] - 0.42, g_aim[2] + 0.36), g_aim, 18.0, (1.00, 0.90, 0.74), size=0.34, size_y=0.24, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.22, spec_fac=1.65, vis_trans=False)
     l_grim = _add_light("L_P14_GunRim", col, "AREA", (g_aim[0] - 0.56, g_aim[1] + 0.36, g_aim[2] + 0.48), g_aim, 38.0, (0.70, 0.86, 1.00), size=0.28, size_y=0.44, spread_deg=44.0, vis_glossy=True, vis_diffuse=True, diff_fac=0.20, spec_fac=1.60, vis_trans=False)
     l_fill = _add_light("L_P14_WorkshopFill", col, "AREA", (1.55, -0.55, 1.85), (0.0, 0.70, 1.20), 14.0, (0.74, 0.84, 0.96), size=1.30, size_y=0.95, spread_deg=86.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
@@ -332,10 +333,10 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     l_und = _add_light("L_P14_UnderBenchBounce", col, "AREA", (1.15, -0.25, 0.46), (-0.35, 0.90, 0.40), 26.0, (0.90, 0.82, 0.72), size=1.80, size_y=0.72, spread_deg=122.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
     l_eye = _add_light("L_P14_EyeCatchlight", col, "AREA", (eye_tgt[0] + 0.04, eye_tgt[1] - 0.65, eye_tgt[2] + 0.28), eye_tgt, 185.0, (0.98, 0.99, 1.00), size=0.042, size_y=0.042, spread_deg=44.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
     b = dict(getattr(C, "BEATS", {})) if C is not None else {}
-    b1b, b3, b6b = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564)), b.get("6B_HEAVY_WALK_PAYOFF", (1273, 1440))
-    for lo, e_hi, e_lo, e_6b in ((l_pend, 58.0, 26.0, 26.0), (l_hkey, 22.0, 11.5, 9.5), (l_fill, 14.0, 6.0, 5.0), (l_sfil, 22.0, 11.0, 9.5), (l_srim, 215.0, 95.0, 70.0), (l_hrim, 148.0, 52.0, 42.0), (l_upw, 38.0, 38.0, 18.0)):
+    b1b, b3, b6a, b6b = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564)), b.get("6A_PROUD_REVEAL", (1195, 1272)), b.get("6B_HEAVY_WALK_PAYOFF", (1273, 1440))
+    for lo, e_hi, e_lo, e_6b in ((l_pend, 58.0, 24.0, 24.0), (l_hkey, 16.0, 10.5, 9.5), (l_fill, 14.0, 6.0, 5.0), (l_sfil, 22.0, 10.0, 9.0), (l_srim, 55.0, 44.0, 38.0), (l_hrim, 34.0, 28.0, 22.0), (l_upw, 38.0, 34.0, 18.0)):
         ld = lo.data
-        for fr, en in ((1, e_hi), (int(b1b[0]), e_lo), (int(b1b[1]) + 1, e_hi), (int(b3[0]), e_lo), (int(b3[1]) + 1, e_hi), (int(b6b[0]), e_6b)):
+        for fr, en in ((1, e_hi), (int(b1b[0]), e_lo), (int(b1b[1]) + 1, e_hi), (int(b3[0]), e_lo), (int(b3[1]) + 1, e_hi), (int(b6a[0]), e_lo), (int(b6b[0]), e_6b)):
             ld.energy = float(en); ld.keyframe_insert("energy", frame=fr)
         SA.set_fcurve_interp(ld, "CONSTANT")
     for fr, col_k in ((1, (1.00, 0.82, 0.60)), (int(b6b[0]), (1.00, 0.74, 0.46))):

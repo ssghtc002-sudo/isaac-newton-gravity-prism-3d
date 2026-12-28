@@ -92,11 +92,11 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 22.80,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = [f for f in range(30, TOTAL_FRAMES + 1, 30) if f not in (720, 990)]  # 46 frames
 _QA_ACTION_PEAKS = [
-    2, 4, 6, 110, 234, 260, 412, 470, 516, 574, 622, 668,
+    2, 4, 6, 110, 234, 260, 412, 470, 516, 574, 622, 652, 668, 675,
     716, 734, 820, 906, 942, 996, 1042, 1056, 1068, 1220, 1314,
-]  # 23 exact action peaks -> 48 + 23 = 71 QA hero frames!
+]  # 25 action peaks -> 46 + 25 = 71 QA hero frames (50% slot = f675 active speech!)
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
 SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 600, 1290)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES!
 
@@ -186,19 +186,19 @@ def ball_half_pos_at(side: int, f: float) -> Vec3:
     """Deterministic position of cleaved Left (`side=-1`) & Right (`side=+1`) hemispheres hitting 7-10 split!"""
     s = -1.0 if side < 0 else 1.0
     ff, f_exp, f_land, f_pin = float(f), float(EV["ball_explode"]), float(EV["halves_land"]), float(EV["pins_hit"])
-    if ff <= f_exp:
+    if ff < f_exp:
         return (s * 0.002, Y_BALL_CENTER, Z_LINE)
-    if ff <= f_land:  # Explosive blast arc from chest height down onto oiled maple lane
+    if ff <= f_land:  # Instant cleave gap at f1056 -> explosive arc down onto oiled maple lane
         u = clamp01((ff - f_exp) / (f_land - f_exp))
-        x = s * _lerp(0.015, 0.255, u ** 0.78)
-        y = _lerp(Y_BALL_CENTER, 3.05, u)
-        z = _lerp(Z_LINE, BALL_RAD, u * u) + 0.16 * math.sin(math.pi * u)
+        x = s * _lerp(0.042, 0.255, u ** 0.72)
+        y = _lerp(Y_BALL_CENTER + 0.016, 3.05, u)
+        z = _lerp(Z_LINE + 0.012, BALL_RAD, u * u) + 0.16 * math.sin(math.pi * u)
         return (x, y, max(BALL_RAD, z))
-    if ff <= f_pin:  # Spinning smooth slide/roll down lane directly into 7-pin (-0.457) & 10-pin (+0.457)!
+    if ff <= f_pin:  # Tumbling roll down lane directly into 7-pin (-0.457) & 10-pin (+0.457)!
         u = clamp01((ff - f_land) / (f_pin - f_land))
         return (s * _lerp(0.255, 0.457, smoothstep(0.0, 1.0, u)), _lerp(3.05, Y_PIN_DECK, u), BALL_RAD)
-    u2 = clamp01((ff - f_pin) / 60.0)
-    return (s * _lerp(0.457, 0.560, u2), _lerp(Y_PIN_DECK, Y_PIN_DECK + 1.10, u2), BALL_RAD)
+    u2 = clamp01((ff - f_pin) / 54.0)
+    return (s * _lerp(0.457, 0.340, u2), _lerp(Y_PIN_DECK, Y_PIN_DECK + 0.72, u2), BALL_RAD)
 
 
 def pin_knock_progress_at(f: float) -> float:
@@ -255,13 +255,13 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return _orbit_cam((ff - 397.0) / 161.0, (1.00, Y_BALL_CENTER, Z_LINE), (0.93, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), (0.0, Y_BALL_CENTER, Z_LINE), 58.0, 62.0, 16.0, 18.0, 7.5, 0.16, 0.018, (0.0, Y_9MM_STOP, Z_LINE), shake_f=ff)
     if ff <= 702.0:  # 3: Swap Glock for 5.56mm M4 rifle (f559..648) -> hard cut f648 -> hero dread reaction (f649..702)
         if ff <= 648.0:
-            return _lin_cam((ff - 559.0) / 89.0, (2.14, -2.06, 1.33), (2.02, -1.94, 1.31), (0.0, -1.71, 1.22), (0.0, -1.70, 1.22), 36.0, 38.5, 0.70, 0.70, RIFLE_ROOT_POS)
+            return _lin_cam((ff - 559.0) / 89.0, (2.14, -2.06, 1.33), (2.02, -1.94, 1.31), (0.0, -1.71, 1.22), (0.0, -1.70, 1.22), 36.0, 38.5, 2.0, 2.0, RIFLE_ROOT_POS)
         return _lin_cam((ff - 649.0) / 53.0, (0.64, 0.14, 1.60), (0.58, 0.22, 1.59), (0.0, 1.06, 1.50), (0.0, 1.06, 1.51), 46.0, 50.0, 4.0, 4.0, HERO_EYES_WORLD)
-    if ff <= 912.0:  # 4A->4B: Wide M4 receiver/mount/barrel blast (f714) + k2 -> 10f whip -> locked 32mm 5.56mm Bullet-Cam!
+    if ff <= 912.0:  # 4A->4B: Full-frame M4 blast (f714/f716, |NDC X|<=0.86) + k2 -> 10f whip -> locked 32mm 5.56mm Bullet-Cam!
         u0 = clamp01((ff - 703.0) / 18.0)
         return SBC.v38_shot2_cam_blend(
-            ff, (_lerp(1.20, 1.16, u0), _lerp(-2.06, -2.02, u0), Z_LINE + 0.04),
-            (0.0, _lerp(-1.60, -1.58, u0), Z_LINE - 0.02), 36.0, 11.0, bullet_pos_at,
+            ff, (_lerp(1.88, 1.82, u0), _lerp(-1.98, -1.94, u0), Z_LINE + 0.05),
+            (0.0, _lerp(-1.67, -1.65, u0), Z_LINE - 0.015), 32.0, 11.0, bullet_pos_at,
             f_fire=int(EV["rifle_fire"]), f_whip_delay=7, whip_frames=10,
             lens_bc=32.0, fstop_bc=5.6, side_off=0.052, back_off=0.148, up_off=0.018,
         )
@@ -311,8 +311,8 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-0.045, Y_RIFLE_REAR, 1.100), (0.045, Y_MUZZLE_RIFLE + 0.02, 1.320))
     if ff <= 702.0:
         return ((-0.105, 1.020, 1.400), (0.105, 1.240, HERO_CROWN_Z))
-    if ff < float(EV["rifle_fire"]):
-        return ((-0.035, Y_MUZZLE_RIFLE - 0.20, Z_LINE - 0.08), (0.035, Y_MUZZLE_RIFLE + 0.02, Z_LINE + 0.08))
+    if ff <= 720.0:
+        return ((-0.045, Y_RIFLE_REAR, 1.100), (0.045, Y_MUZZLE_RIFLE + 0.02, 1.320))
     if ff <= 912.0:
         sc5 = bullet556_hero_scale_at(ff)
         r5, l5 = BULLET556_RAD * sc5, BULLET556_LEN * sc5

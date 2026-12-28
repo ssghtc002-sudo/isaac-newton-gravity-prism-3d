@@ -194,10 +194,10 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         ((0.345, 1.225, 1.145), (0.49, 1.37, 1.16), (8.0, -5.0, -4.5), ((0.14, -0.92, -0.35), (-0.95, 0.12, -0.26))),
         ((-0.340, 1.185, 1.235), (-0.49, 1.34, 1.17), (10.5, 5.5, 5.5), ((-0.20, -0.82, 0.52), (0.94, 0.14, 0.26))),
     )
-    _side = lambda wx, wy=1.080, wz=1.238: _ap(wx, wy, wz, wx + 0.22, 1.29, 1.18, (6.0, 4.0, 4.0), (0.14, -0.989, 0.03), (-0.989, -0.14, 0.0))
-    a_b3_0, a_b3_1 = _side(0.240, 1.095), _side(0.174, 1.086)
-    a_b3_2, a_b3_3 = _side(0.166, 1.080), _side(0.162, 1.078)
-    a_prod = _side(0.168, 1.084, 1.228)
+    _side = lambda wx, wy=0.976, wz=1.256: _ap(wx, wy, wz, wx + 0.22, 1.24, 1.18, (6.0, 4.0, 4.0), (0.00, -0.998, 0.04), (-0.998, 0.00, 0.04))
+    a_b3_0, a_b3_1 = _side(0.194, 0.980, 1.258), _side(0.188, 0.976, 1.256)
+    a_b3_2, a_b3_3 = _side(0.187, 0.974, 1.255), _side(0.189, 0.974, 1.255)
+    a_prod = _side(0.195, 1.040, 1.228)
 
     f_conf = {"FACS_Smirk_Cheeky": 0.34, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_BrowUp_Inner": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
     f_shk1 = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.78, "FACS_BrowUp_Outer": 0.62, "FACS_JawOpen_Gasp": 0.48, "FACS_NostrilFlare": 0.50, "FACS_NeckTension": 0.66, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
@@ -317,10 +317,10 @@ def build_hero_acting(scene: Any, col: Any, C: Any, env_root: Any = None, eye_ll
             for kp in fc.keyframe_points: kp.interpolation, kp.handle_left_type, kp.handle_right_type = "BEZIER", "AUTO_CLAMPED", "AUTO_CLAMPED"
     for o, hv in saved_vis: o.hide_viewport = hv
 
-    # Strictly hide entire hero rig & all meshes/curves across Beat 1C/2 (193..438) and Beat 4B/5 (651..1194)!
+    # Strictly hide entire hero rig & all meshes/curves across Beat 1C/2 (193..438) and Beat 4A/4B/5 (565..1194)!
     tf = int(getattr(C, "TOTAL_FRAMES", 1440))
     b1c_0, b3_0 = int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["3_EIGHT_BOOK_STACK"][0])
-    f_hide0, f_hide1 = int(C.BEATS["4B_XRAY_PAPER_PLUG"][0]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
+    f_hide0, f_hide1 = int(C.BEATS["4A_SHOT2_BULLET_CAM"][0]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
     vis_wins = [(1, b1c_0 - 1), (b3_0, f_hide0 - 1), (f_hide1 + 1, tf)]
     _PERM_HIDE = ("short04", "eyebrow002", "eyelashes01", "whiteundershirt")
     undershirt = hero.get("undershirt")

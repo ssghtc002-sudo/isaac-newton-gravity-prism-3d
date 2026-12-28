@@ -34,7 +34,7 @@ BRAND_POS: Vec3 = (0.0093, -1.391, Z_LINE - 0.0005)
 BRAND_HALF_Y = 0.030
 
 N_LAPTOPS_SHOT1, N_LAPTOPS_STACK = 2, 3
-Y_PACK_FRONT, Y_LAP1_SHOT1, Y_LAP2_SHOT1, Y_BATT2_SHOT1, Y_SHOT1_EXIT = 0.700, 0.740, 0.805, 0.812, 0.960
+Y_PACK_FRONT, Y_LAP1_SHOT1, Y_LAP2_SHOT1, Y_BATT2_SHOT1, Y_SHOT1_EXIT = 0.700, 0.740, 0.805, 0.812, 0.965
 Y_STACK_FRONT = 0.720
 Y_LAP3_FRONT = Y_STACK_FRONT + 2.0 * LAPTOP_PITCH_STACK               # 0.764m
 Y_STACK_BACK = Y_STACK_FRONT + N_LAPTOPS_STACK * LAPTOP_PITCH_STACK   # 0.786m
@@ -168,7 +168,7 @@ def battery_runaway_at(f: float) -> tuple[float, float, float]:
     rev_fade = 1.0 - smoothstep(float(EV["rewind_start"]), float(EV["rewind_start"]) + 36.0, ff)
     spark = smoothstep(float(EV["short_spark"]) - 6.0, float(EV["short_spark"]) + 2.0, ff) * (1.0 - 0.35 * smoothstep(float(EV["fire_jet"]), float(EV["rewind_start"]), ff))
     smoke = smoothstep(float(EV["smoke_vent"]) - 18.0, float(EV["smoke_vent"]), ff)
-    fire = smoothstep(float(EV["fire_jet"]) - 20.0, float(EV["fire_jet"]), ff)
+    fire = 0.30 * smoothstep(514.0, float(EV["smoke_vent"]), ff) + 0.70 * smoothstep(540.0, float(EV["fire_jet"]), ff)
     return (clamp01(spark * rev_fade), clamp01(smoke * rev_fade), clamp01(fire * rev_fade))
 
 
@@ -200,7 +200,7 @@ def gun_slide_recoil(f: float) -> float:
 _SHOT1_SEGS: tuple[tuple[float, float, float, float], ...] = (
     (2.0, 8.0, Y_MUZZLE, Y_MUZZLE + 0.180), (8.0, 72.0, Y_MUZZLE + 0.180, -0.720),
     (72.0, 156.0, -0.720, Y_LAP1_SHOT1), (156.0, 264.0, Y_LAP1_SHOT1, Y_LAP2_SHOT1),
-    (264.0, 372.0, Y_LAP2_SHOT1, Y_BATT2_SHOT1), (372.0, 468.0, Y_BATT2_SHOT1, Y_SHOT1_EXIT),
+    (264.0, 372.0, Y_LAP2_SHOT1, Y_BATT2_SHOT1), (372.0, 420.0, Y_BATT2_SHOT1, 0.925), (420.0, 468.0, 0.925, Y_SHOT1_EXIT),
 )
 _REWIND_SEGS: tuple[tuple[float, float, float, float], ...] = (
     (646.0, 662.0, Y_SHOT1_EXIT, Y_BATT2_SHOT1), (662.0, 676.0, Y_BATT2_SHOT1, Y_LAP1_SHOT1),
@@ -286,12 +286,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     elif ff <= 1026.0:  # 4B: Centered 114..122mm circular optical X-ray cutaway on +X side + shell2_hit micro-jolt
         u = (ff - 829.0) / 197.0; d_x, lens_mm = _lerp(0.700, 0.650, u), _lerp(114.0, 122.0, u); dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         p = ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(20.0, 24.0, u), d_x, 0.0)
-    elif ff <= 1140.0:  # 5: Tight rear-3/4 macro orbit on Laptop #3 aluminum exit dome + impact shakes
-        p = _orb_cam((ff - 1027.0) / 113.0, (0.68, 1.04, 1.18), (0.64, 1.01, 1.16), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), (0.0, Y_STACK_BACK + 0.005, Z_LINE - 0.01), 42.0, 46.0, 9.0, 11.0, (0.0, Y_BULLET_STOP, Z_LINE), orbit_deg=9.0, dolly_m=0.14, arc_z=0.020)
+    elif ff <= 1140.0:  # 5: Rear-3/4 macro orbit on Laptop #3 bulge/slug (dock lip lifted cleanly above "so laptop three")
+        p = _orb_cam((ff - 1027.0) / 113.0, (0.76, 1.09, 1.24), (0.73, 1.07, 1.23), (0.016, Y_STACK_BACK - 0.018, Z_LINE - 0.058), (0.016, Y_STACK_BACK - 0.018, Z_LINE - 0.058), 37.5, 40.5, 9.0, 11.0, (0.0, Y_BULLET_STOP, Z_LINE), orbit_deg=8.0, dolly_m=0.08, arc_z=0.018)
     elif ff <= 1236.0:  # 6A: Sweeping front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3)
         p = _orb_cam((ff - 1141.0) / 95.0, (0.99, 0.01, 1.44), (0.95, 0.07, 1.43), (0.0, 1.04, 1.25), (0.0, 1.06, 1.26), 31.0, 34.0, 2.4, 2.4, HERO_EYES_WORLD, orbit_deg=9.0, dolly_m=0.16, arc_z=0.020)
-    else:  # 6B: Open-studio medium waist-up payoff framing (stepped-back hero + backpack + zipper smoke, zero desk!)
-        p = _orb_cam((ff - 1237.0) / 203.0, (1.24, 0.12, 1.38), (1.20, 0.18, 1.34), (0.02, 1.34, 1.13), (0.02, 1.34, 1.07), 30.5, 31.5, 2.4, 2.2, (0.0, 1.44, 1.32), orbit_deg=6.0, dolly_m=0.05, arc_z=0.012)
+    else:  # 6B: Open-studio full-body grounded payoff with subtle comedic push-in (boots Z=0, 3/4 backpack, floor keycap)
+        p = _orb_cam((ff - 1237.0) / 203.0, (0.88, -0.28, 1.26), (0.80, -0.14, 1.21), (-0.03, 1.50, 0.94), (-0.05, 1.50, 0.90), 28.5, 31.2, 2.8, 2.6, (0.0, 1.54, 1.44), orbit_deg=4.5, dolly_m=0.09, arc_z=0.010)
     dl, dt = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
     if dl == (0.0, 0.0, 0.0) and dt == (0.0, 0.0, 0.0): return p
     return ((p[0][0] + dl[0], p[0][1] + dl[1], p[0][2] + dl[2]), (p[1][0] + dt[0], p[1][1] + dt[1], p[1][2] + dt[2]), p[2], p[3], p[4], p[5])

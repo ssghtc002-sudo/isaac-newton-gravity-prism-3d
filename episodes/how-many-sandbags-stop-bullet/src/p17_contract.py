@@ -202,16 +202,21 @@ def bullet_hero_scale_at(f: float) -> float:
     return float(SBC.v38_bullet_hero_scale(float(f), [(2, 72), (384, 540)], hero_scale=1.38))
 
 
+def xray_lens_y_at(f: float) -> float:
+    """Slow-panning X-ray lens center Y (m) so bullet visibly plows forward across lens & decelerates to stop at f828."""
+    return _lerp(0.452, Y_BULLET_STOP - 0.008, smoothstep(541.0, float(EV["bullet_stop"]), float(f)))
+
+
 def hero_eyes_world_at(f: float) -> Vec3:
-    """Live world-space hero eye midpoint `(x, y, z)` for razor-sharp Beat 6B/7A/7B DoF focus lock."""
+    """Live world-space lifted hero eye midpoint `(x, y, z)` for razor-sharp Beats 5/6/7A/7B DoF focus lock."""
     ff = float(f)
     if ff < 1120.0:
-        return HERO_EYES_WORLD
+        return (0.000, 1.022, 1.472)
     if ff < 1177.0:
-        return _lv((0.002, 1.020, 1.457), (0.006, 1.000, 1.445), clamp01((ff - 1120.0) / 57.0))
+        return _lv((0.002, 1.020, 1.466), (0.006, 1.000, 1.452), clamp01((ff - 1120.0) / 57.0))
     if ff <= 1296.0:
-        return _lv((0.006, 1.000, 1.445), (-0.025, 0.986, 1.439), clamp01((ff - 1177.0) / 119.0))
-    return _lv((-0.034, 1.002, 1.450), (-0.056, 1.000, 1.444), clamp01((ff - 1297.0) / 143.0))
+        return _lv((0.006, 1.000, 1.452), (-0.025, 0.986, 1.442), clamp01((ff - 1177.0) / 119.0))
+    return _lv((-0.034, 1.002, 1.450), (-0.044, 1.000, 1.446), clamp01((ff - 1297.0) / 143.0))
 
 
 _IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
@@ -252,37 +257,39 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     if ff <= 72.0:  # 1A: Zero-gap Glock fire + recoil k1 (f1..12) -> whip (f12..22) -> Rear-3/4 Hero Bullet-Cam Chase (f22..72)
         return SBC.v38_shot1_cam_blend(ff, (0.98, -1.76, 1.14), (0.0, -1.43, 1.115), 66.0, 11.0, bullet_pos_at, 72, f_fire=2, f_whip0=12, f_whip1=22, travel_dir=SHOT1_TRAVEL_DIR)
     if ff <= 216.0:  # 1B: Front-3/4 sweeping orbital dolly framing brick pier (-0.58), sandbag (0.0) & hero
-        return _orb_cam((ff - 73.0) / 143.0, (0.98, -1.52, 1.46), (0.88, -1.38, 1.44), (-0.28, 0.72, 1.04), (-0.26, 0.72, 1.05), 29.5, 31.5, 1.10, 1.10, HERO_EYES_WORLD, orb=8.0, dol=0.22, az=0.022, ff=ff)
+        return _orb_cam((ff - 73.0) / 143.0, (0.98, -1.52, 1.46), (0.88, -1.38, 1.44), (-0.28, 0.72, 1.04), (-0.26, 0.72, 1.05), 29.5, 31.5, 2.00, 2.00, HERO_EYES_WORLD, orb=8.0, dol=0.22, az=0.022, ff=ff)
     if ff <= 378.0:  # 1C: Dynamic front-3/4 orbital macro on red brick pier chipping apart + impact shakes
         return _orb_cam((ff - 217.0) / 161.0, (0.48, -0.92, 1.22), (0.42, -0.82, 1.20), (X_BRICK, Y_BRICK_FRONT + 0.08, 1.00), (X_BRICK, Y_BRICK_FRONT + 0.08, 1.01), 48.0, 52.0, 8.0, 9.0, BRICK_HIT_POS, orb=-8.5, dol=0.18, az=0.020, ff=ff)
     if ff <= 540.0:  # 2: Shot 2 tight recoil k2 (f384) -> 10f whip -> Rear-3/4 Hero Bullet-Cam Chase aimed at burlap sandbag
         u2 = clamp01((ff - 379.0) / 12.0)
         gl, gt = (_lerp(0.70, 0.66, u2), _lerp(-1.82, -1.78, u2), Z_LINE + 0.02), (0.0, _lerp(-1.43, -1.40, u2), Z_LINE - 0.02)
         return SBC.v38_shot2_cam_blend(ff, gl, gt, 44.0, 11.0, _bp2_clamped, f_fire=384, f_whip_delay=7, whip_frames=10, travel_dir=(0.0, 1.0, 0.0), lens_bc=34.0, fstop_bc=4.8, side_off=0.046, back_off=0.185, up_off=0.018, target_pos=(X_BAG, Y_BAG_FRONT, Z_BAG_CENTER))
-    if ff <= 726.0:  # 3: Subtle parallax orbital dolly on +X optical X-ray cutaway showing quartz jamming chains
-        u = (ff - 541.0) / 185.0
-        d_x, lens_mm = _lerp(0.74, 0.70, u), _lerp(112.0, 118.0, u)
-        dz = 0.04 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
-        tgt = (0.0, by, Z_LINE - dz)
-        loc = SBC.v38_enhance_orbit_dolly((d_x, by, Z_LINE - dz), tgt, u, orbit_deg=7.0, dolly_m=0.14, arc_z=0.018)
+    if ff <= 726.0:  # 3: Dynamic 0.16m push-in & ~13deg orbital angle on curved 3D sandbag X-ray + outdoor range bokeh
+        u, yl = (ff - 541.0) / 185.0, xray_lens_y_at(ff)
+        d_x, lens_mm = _lerp(0.80, 0.68, u), _lerp(54.0, 62.0, u)
+        dz = 0.03 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
+        tgt = (0.0, yl, Z_LINE - dz + 0.015)
+        loc = SBC.v38_enhance_orbit_dolly((d_x, yl - 0.04, Z_LINE - dz + 0.024), tgt, u, orbit_deg=13.0, dolly_m=0.16, arc_z=0.024)
         return (loc, tgt, lens_mm, 22.0, math.dist(loc, tgt), 0.0)
-    if ff <= 864.0:  # 4: Widening X-ray orbital pullback showing radial force dispersion + bullet_stop thud shake
-        u = (ff - 727.0) / 137.0
-        d_x, lens_mm, y_xr = _lerp(0.72, 0.78, u), _lerp(112.0, 92.0, u), _lerp(by, Y_BULLET_STOP, u)
-        tgt = (0.0, y_xr, Z_LINE - 0.008)
-        loc = SBC.v38_enhance_orbit_dolly((d_x, y_xr, Z_LINE - 0.008), tgt, u, orbit_deg=-7.0, dolly_m=-0.14, arc_z=0.018)
+    if ff <= 864.0:  # 4: Smooth orbital pullback to macro X-ray lens stop (f828 locked!) + bullet_stop thud shake
+        u, yl = (ff - 727.0) / 137.0, xray_lens_y_at(ff)
+        d_x, lens_mm, y_xr = _lerp(0.72, 0.80, u), _lerp(66.0, 76.0, u), _lerp(yl, Y_BULLET_STOP - 0.004, u)
+        tgt = (0.0, y_xr, Z_LINE + 0.008)
+        loc = SBC.v38_enhance_orbit_dolly((d_x, y_xr + 0.02, Z_LINE + 0.018), tgt, u, orbit_deg=-11.0, dolly_m=-0.12, arc_z=0.020)
         loc, tgt = _apply_shakes(loc, tgt, ff)
         return (loc, tgt, lens_mm, 22.0, math.dist(loc, tgt), 0.0)
-    if ff <= 1038.0:  # 5: Pivot + 300ms silence + 3-round burst orbital push + crisp damped recoil shakes
-        return _orb_cam((ff - 865.0) / 173.0, (0.48, -1.68, 1.38), (0.40, -1.56, 1.36), (0.02, 0.72, 1.06), (0.02, 0.72, 1.06), 38.0, 41.0, 2.2, 2.2, BAG_HOLE_POS, orb=8.0, dol=0.22, az=0.022, ff=ff)
-    if ff <= 1176.0:  # 6: Macro sand pour orbital push + smooth rack onto hero eyes by f1138
+    if ff <= 1038.0:  # 5: Pivot + 300ms silence + 3-round burst; crisp DoF keeping both bag & hero reaction face sharp
+        u = (ff - 865.0) / 173.0
+        foc5 = _lv(BAG_HOLE_POS, hero_eyes_world_at(ff), 0.62 + 0.30 * smoothstep(910.0, 946.0, ff))
+        return _orb_cam(u, (0.48, -1.68, 1.44), (0.40, -1.56, 1.42), (0.02, 0.72, 1.07), (0.02, 0.72, 1.07), 38.0, 41.0, 4.2, 4.0, foc5, orb=8.0, dol=0.22, az=0.022, ff=ff)
+    if ff <= 1176.0:  # 6: Raised sand-pour framing clearing hero chin/mouth at f1046 + crisp eye DoF lock (f1046..1140)
         u = (ff - 1039.0) / 137.0
-        foc_pt = _lv((0.0, Y_BAG_FRONT, _lerp(Z_LINE, 0.96, u)), hero_eyes_world_at(ff), smoothstep(1124.0, 1138.0, ff))
-        return _orb_cam(u, (0.30, -1.36, 1.16), (0.26, -1.20, 1.08), (-0.01, 0.40, 1.018), (-0.01, 0.32, 0.944), 54.0, 50.0, 2.2, 2.2, foc_pt, orb=-7.5, dol=0.16, az=0.020, ff=ff)
+        foc_pt = _lv((0.0, Y_BAG_FRONT + 0.14, _lerp(Z_LINE + 0.08, 1.12, u)), hero_eyes_world_at(ff), 0.68 + 0.32 * smoothstep(1044.0, 1104.0, ff))
+        return _orb_cam(u, (0.34, -1.44, 1.40), (0.28, -1.26, 1.24), (-0.01, 0.48, 1.080), (-0.01, 0.42, 1.002), 45.5, 44.5, 4.0, 3.4, foc_pt, orb=-7.5, dol=0.16, az=0.020, ff=ff)
     if ff <= 1296.0:  # 7A: Front-3/4 sweeping orbital reveal of hero behind empty sack (live eye focus)
-        return _orb_cam((ff - 1177.0) / 119.0, (1.02, -1.16, 1.42), (0.94, -1.04, 1.40), (0.0, 0.76, 1.02), (0.0, 0.78, 1.04), 34.0, 37.0, 0.68, 0.65, hero_eyes_world_at(ff), orb=9.0, dol=0.20, az=0.022, ff=ff)
-    # 7B: Tight ~73mm oblique front-3/4 framing (crown Y~+0.68, zero sky/shelf/legs, brick & hero shoulders <=0.85)
-    return _orb_cam((ff - 1297.0) / 143.0, (-1.58, -1.94, 1.68), (-1.50, -1.90, 1.69), (-0.262, 0.74, 1.115), (-0.272, 0.74, 1.115), 73.0, 72.5, 2.8, 2.8, hero_eyes_world_at(ff), orb=-1.0, dol=0.02, az=0.008, ff=ff)
+        return _orb_cam((ff - 1177.0) / 119.0, (1.02, -1.16, 1.42), (0.94, -1.04, 1.40), (0.0, 0.76, 1.02), (0.0, 0.78, 1.04), 34.0, 37.0, 2.20, 2.00, hero_eyes_world_at(ff), orb=9.0, dol=0.20, az=0.022, ff=ff)
+    # 7B: Oblique front-3/4 shifted +X (>=10cm brick-elbow gap) + smooth 0.16m push-in killing 2.0s static finale freeze
+    return _orb_cam((ff - 1297.0) / 143.0, (-1.00, -2.02, 1.66), (-0.94, -1.86, 1.63), (-0.215, 0.74, 1.125), (-0.195, 0.74, 1.140), 58.0, 62.5, 3.2, 3.0, hero_eyes_world_at(ff), orb=-3.0, dol=0.14, az=0.014, ff=ff)
 
 
 camera_pose = camera_pose_tuple

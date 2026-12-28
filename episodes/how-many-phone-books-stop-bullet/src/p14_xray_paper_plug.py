@@ -61,6 +61,12 @@ def _add_box(bm: Any, x0: float, x1: float, y0: float, y1: float, z0: float, z1:
     if x1 <= x0 + 1e-6 or y1 <= y0 + 1e-6 or z1 <= z0 + 1e-6: return
     vs = [bm.verts.new((x, y, z)) for z in (z0, z1) for y in (y0, y1) for x in (x0, x1)]
     for q in ((0, 2, 3, 1), (4, 5, 7, 6), (0, 1, 5, 4), (2, 6, 7, 3), (0, 4, 6, 2), (1, 3, 7, 5)): f = bm.faces.new(tuple(vs[i] for i in q)); f.material_index, f.smooth = mi, False
+def _add_miter_frame(bm: Any, x0: float, x1: float, iy0: float, iy1: float, iz0: float, iz1: float, oy0: float, oy1: float, oz0: float, oz1: float, mi: int = 0) -> None:
+    ic, oc = ((iy0, iz0), (iy1, iz0), (iy1, iz1), (iy0, iz1)), ((oy0, oz0), (oy1, oz0), (oy1, oz1), (oy0, oz1))
+    i0, i1, o0, o1 = ([bm.verts.new((x0, y, z)) for y, z in ic], [bm.verts.new((x1, y, z)) for y, z in ic], [bm.verts.new((x0, y, z)) for y, z in oc], [bm.verts.new((x1, y, z)) for y, z in oc])
+    for k in range(4):
+        n = (k + 1) % 4
+        for q in ((o1[k], o1[n], i1[n], i1[k]), (i0[k], i0[n], o0[n], o0[k]), (o0[k], o0[n], o1[n], o1[k]), (i1[k], i1[n], i0[n], i0[k])): f = bm.faces.new(q); f.material_index, f.smooth = mi, False
 def _cfg(C: Any) -> dict[str, Any]:
     tf, ev = int(getattr(C, "TOTAL_FRAMES", 1440)), getattr(C, "EV", {})
     (f0, f1), (f50, f51) = (tuple(int(x) for x in getattr(C, "BEATS", {}).get(k, d)) for k, d in (("4B_XRAY_PAPER_PLUG", (651, 978)), ("5_BOOK8_DEAD_STOP", (979, 1194))))
@@ -71,7 +77,7 @@ def _cfg(C: Any) -> dict[str, Any]:
             "z_line": zl, "z_base": float(getattr(C, "Z_STACK_BASE", 1.101)), "z_top": float(getattr(C, "Z_STACK_TOP", 1.379)), "lens_r": float(getattr(C, "XRAY_LENS_RAD", 0.038)),
             "cam_side": -1.0 if float(getattr(C, "XRAY_CAM_SIDE", 1)) < 0.0 else 1.0, "n_books": int(getattr(C, "N_BOOKS", 8)), "b_thk": float(getattr(C, "BOOK_THICK", 0.044)),
             "y_front": float(getattr(C, "Y_STACK_FRONT", 0.788)), "y_b8": float(getattr(C, "Y_BOOK8_FRONT", 1.096)), "y_stop": float(getattr(C, "Y_BULLET_STOP", 1.126)),
-            "y_back": float(getattr(C, "Y_STACK_BACK", 1.140)), "bul_r": float(getattr(C, "BULLET_RAD", 0.00451)), "y0f": 1.089, "y1f": 1.150, "z0f": zl - 0.044, "z1f": zl + 0.046}
+            "y_back": float(getattr(C, "Y_STACK_BACK", 1.140)), "bul_r": float(getattr(C, "BULLET_RAD", 0.00451)), "y0f": 1.089, "y1f": 1.160, "z0f": zl - 0.044, "z1f": zl + 0.046}
 def _xw(C: Any, fr: float, g: dict[str, Any]) -> float: return 0.0 if (fr < g["f0"] or fr > g["f1"]) else (float(C.xray_weight_at(float(fr))) if hasattr(C, "xray_weight_at") else 1.0)
 def _ap_scale(C: Any, fr: float, g: dict[str, Any]) -> float: return 0.44 + 0.56 * _xw(C, fr, g)
 def _xw_node(nt: Any, C: Any, g: dict[str, Any]) -> Any: v = nt.nodes.new("ShaderNodeValue"); _kf_sock(v.outputs[0], [(fr, _xw(C, float(fr), g)) for fr in g["ap_frs"]], nt); return v.outputs[0]
@@ -94,28 +100,22 @@ def _anim_ap(o: Any, C: Any, g: dict[str, Any]) -> None:
         if g["vis4"][0] <= fr <= g["vis4"][1]: s = _ap_scale(C, float(fr), g); o.scale = Vector((1.0, s, s)); o.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(o, [g["vis4"]], total_frames=g["tf"])
 def _build_newsprint_bsdf(nt: Any, bs: Any, vec_y: Any, vec_raw: Any, y_sock: Any, g: dict[str, Any], bow_fac: Any = None, fine_edges: bool = False) -> None:
-    """Aged amber-cream newsprint strata (p50 ~ 0.55) with dark printed ink-text bands & yellow covers every 44mm."""
-    wv_p, wv_i, ns_g, ns_i, bmp = (nt.nodes.new(t) for t in ("ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeBump"))
-    wv_p.wave_type, wv_p.bands_direction, wv_p.inputs["Scale"].default_value, wv_p.inputs["Distortion"].default_value, wv_p.inputs["Detail"].default_value = "BANDS", "Y", (320.0 if fine_edges else 230.0), (1.05 if fine_edges else 0.85), (6.0 if fine_edges else 4.0)
-    wv_i.wave_type, wv_i.bands_direction, wv_i.inputs["Scale"].default_value, wv_i.inputs["Distortion"].default_value, wv_i.inputs["Detail"].default_value = "BANDS", ("Y" if fine_edges else "Z"), (320.0 if fine_edges else 48.0), (2.4 if fine_edges else 0.45), (6.0 if fine_edges else 2.0)
-    ns_g.inputs["Scale"].default_value, ns_g.inputs["Detail"].default_value, ns_g.inputs["Roughness"].default_value = 46.0, 8.0, 0.68
-    ns_i.inputs["Scale"].default_value, ns_i.inputs["Detail"].default_value, ns_i.inputs["Roughness"].default_value = (320.0 if fine_edges else 92.0), (8.0 if fine_edges else 4.0), (0.68 if fine_edges else 0.55)
-    if fine_edges:
-        mp_a = nt.nodes.new("ShaderNodeMapping"); mp_a.inputs["Scale"].default_value = (0.35, 1.0, 0.06); nt.links.new(vec_y, mp_a.inputs["Vector"]); v_i = mp_a.outputs["Vector"]
-    else: v_i = vec_y
-    for v_s, nd in ((vec_y, wv_p), (v_i, wv_i), (vec_raw, ns_g), (v_i, ns_i)): nt.links.new(v_s, nd.inputs["Vector"])
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = (0.34 if fine_edges else 0.28), (0.00035 if fine_edges else 0.00045)
-    nt.links.new(_mn(nt, "MULTIPLY", wv_p.outputs["Fac"], (ns_i if fine_edges else ns_g).outputs["Fac"], True), bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
-    dy_b = _mn(nt, "SUBTRACT", y_sock, g["y_front"])
-    sec_y, ping = _mr(nt, _mn(nt, "MODULO", dy_b, g["b_thk"]), 0.015, 0.020, 0.0, 1.0), _mn(nt, "PINGPONG", dy_b, 0.5 * g["b_thk"])
-    cov_m, seam_m = _mr(nt, ping, 0.0, 0.0019, 1.0, 0.0), _mr(nt, ping, 0.0, 0.00045, 1.0, 0.0)
-    ink_m = _mn(nt, "MULTIPLY", _mr(nt, wv_i.outputs["Fac"], 0.44, 0.72, 0.0, 1.0), _mr(nt, ns_i.outputs["Fac"], 0.36, 0.66, 0.0, (0.42 if fine_edges else 0.68)), True)
-    pg_col = _mix_c(nt, _mr(nt, wv_p.outputs["Fac"], 0.14, 0.86, 0.0, 1.0), (0.17, 0.13, 0.075, 1.0), _mix_c(nt, sec_y, (0.45, 0.40, 0.31, 1.0), (0.50, 0.38, 0.17, 1.0)))
-    pg_ink = _mix_c(nt, ink_m, pg_col, (0.095, 0.082, 0.062, 1.0))
+    """Crisp fine stacked newsprint sheet striations (TexWave Y 360+740, ZERO coarse horizontal checkerboard) + yellow covers every 44mm."""
+    _ = fine_edges; wv_p, wv_i, ns_g, ns_i, bmp = (nt.nodes.new(t) for t in ("ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeTexNoise", "ShaderNodeBump"))
+    wv_p.wave_type, wv_p.bands_direction, wv_p.inputs["Scale"].default_value, wv_p.inputs["Distortion"].default_value, wv_p.inputs["Detail"].default_value = "BANDS", "Y", 360.0, 0.55, 5.0
+    wv_i.wave_type, wv_i.bands_direction, wv_i.inputs["Scale"].default_value, wv_i.inputs["Distortion"].default_value, wv_i.inputs["Detail"].default_value = "BANDS", "Y", 740.0, 0.35, 4.0
+    ns_g.inputs["Scale"].default_value, ns_g.inputs["Detail"].default_value, ns_g.inputs["Roughness"].default_value, ns_i.inputs["Scale"].default_value, ns_i.inputs["Detail"].default_value, ns_i.inputs["Roughness"].default_value = 95.0, 8.0, 0.68, 340.0, 8.0, 0.70
+    mp_a = nt.nodes.new("ShaderNodeMapping"); mp_a.inputs["Scale"].default_value = (0.4, 1.0, 0.08); nt.links.new(vec_y, mp_a.inputs["Vector"])
+    for v_s, nd in ((vec_y, wv_p), (vec_y, wv_i), (vec_raw, ns_g), (mp_a.outputs["Vector"], ns_i)): nt.links.new(v_s, nd.inputs["Vector"])
+    sheets = _mn(nt, "ADD", _mn(nt, "MULTIPLY", wv_p.outputs["Fac"], 0.68, True), _mn(nt, "MULTIPLY", wv_i.outputs["Fac"], 0.32, True), True)
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.38, 0.00032; nt.links.new(_mn(nt, "MULTIPLY", sheets, _mr(nt, ns_i.outputs["Fac"], 0.15, 0.85, 0.55, 1.0), True), bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"])
+    dy_b = _mn(nt, "SUBTRACT", y_sock, g["y_front"]); sec_y, ping = _mr(nt, _mn(nt, "MODULO", dy_b, g["b_thk"]), 0.015, 0.020, 0.0, 1.0), _mn(nt, "PINGPONG", dy_b, 0.5 * g["b_thk"])
+    cov_m, seam_m, fiber_m = _mr(nt, ping, 0.0, 0.0019, 1.0, 0.0), _mr(nt, ping, 0.0, 0.00045, 1.0, 0.0), _mn(nt, "MULTIPLY", _mr(nt, wv_i.outputs["Fac"], 0.25, 0.78, 0.0, 1.0), _mr(nt, ns_i.outputs["Fac"], 0.28, 0.74, 0.0, 0.30), True)
+    pg_ink = _mix_c(nt, fiber_m, _mix_c(nt, _mr(nt, sheets, 0.12, 0.88, 0.0, 1.0), (0.19, 0.15, 0.095, 1.0), _mix_c(nt, sec_y, (0.50, 0.45, 0.35, 1.0), (0.54, 0.44, 0.24, 1.0))), (0.14, 0.115, 0.078, 1.0))
     if bow_fac is not None: pg_ink = _mix_c(nt, _mn(nt, "MULTIPLY", bow_fac, 0.42, True), pg_ink, (0.14, 0.10, 0.055, 1.0))
-    cov_col = _mix_c(nt, seam_m, _mix_c(nt, ns_g.outputs["Fac"], (0.58, 0.34, 0.022, 1.0), (0.72, 0.46, 0.036, 1.0)), (0.12, 0.08, 0.028, 1.0))
-    nt.links.new(_mix_c(nt, cov_m, pg_ink, cov_col), bs.inputs["Base Color"]); nt.links.new(_mix_c(nt, cov_m, _mr(nt, ns_g.outputs["Fac"], 0.2, 0.8, 0.82, 0.94), (0.50, 0.50, 0.50, 1.0)), bs.inputs["Roughness"])
-    _set_bsdf(bs, Metallic=0.0, **{"Sheen Weight": 0.32, "Subsurface Weight": 0.04, "Coat Weight": 0.05})
+    cov_col = _mix_c(nt, seam_m, _mix_c(nt, ns_g.outputs["Fac"], (0.60, 0.36, 0.024, 1.0), (0.74, 0.48, 0.038, 1.0)), (0.12, 0.08, 0.028, 1.0))
+    nt.links.new(_mix_c(nt, cov_m, pg_ink, cov_col), bs.inputs["Base Color"]); nt.links.new(_mix_c(nt, cov_m, _mr(nt, ns_g.outputs["Fac"], 0.2, 0.8, 0.86, 0.96), (0.48, 0.48, 0.48, 1.0)), bs.inputs["Roughness"])
+    _set_bsdf(bs, Metallic=0.0, **{"Sheen Weight": 0.26, "Subsurface Weight": 0.04, "Coat Weight": 0.03})
 
 def _build_portal_and_lights(col: Any, lens_root: Any, stack_root: Any, tex_ref: Any, C: Any, g: dict[str, Any]) -> dict[str, Any]:
     """72-seg titanium bezel, zero-crescent Fresnel-edge glass, aged outer facade, 4-sided Beat 5 bezel/housing & micro-lights."""
@@ -157,16 +157,16 @@ def _build_portal_and_lights(col: Any, lens_root: Any, stack_root: Any, tex_ref:
     # Beat 5 Closed 4-Sided Brushed-Titanium Beveled Bezel + Champagne Inner Lip + Solid Surrounding Book #7/#8 Housing
     m_fl, nt_fl, out_fl = _new_mat("Mat_P14_Book8_BezelLip"); bs_fl = nt_fl.nodes.new("ShaderNodeBsdfPrincipled")
     _set_bsdf(bs_fl, **{"Base Color": (0.88, 0.62, 0.18, 1.0), "Metallic": 0.92, "Roughness": 0.24, "Emission Color": (0.95, 0.68, 0.24, 1.0), "Emission Strength": 0.35}); _wire_fade(nt_fl, bs_fl.outputs["BSDF"], out_fl, None)
-    y0f, y1f, z0f, z1f, fw, lw = g["y0f"], g["y1f"], g["z0f"], g["z1f"], 0.0040, 0.0009; bm_fr = bmesh.new()
-    for a0, a1, b0, b1 in ((y0f - fw, y1f + fw, z1f, z1f + fw), (y0f - fw, y1f + fw, z0f - fw, z0f), (y0f - fw, y0f, z0f, z1f), (y1f, y1f + fw, z0f, z1f)): _add_box(bm_fr, -0.006, cs * 0.015, a0, a1, b0, b1, mi=0)
-    for a0, a1, b0, b1 in ((y0f, y1f, z1f - lw, z1f + 0.0002), (y0f, y1f, z0f - 0.0002, z0f + lw), (y0f - 0.0002, y0f + lw, z0f, z1f), (y1f - lw, y1f + 0.0002, z0f, z1f)): _add_box(bm_fr, cs * 0.008, cs * 0.0158, a0, a1, b0, b1, mi=1)
-    bmesh.ops.bevel(bm_fr, geom=list(bm_fr.edges), offset=0.0007, segments=2, affect="EDGES", clamp_overlap=True)
+    y0f, y1f, z0f, z1f, fw, lw = g["y0f"], g["y1f"], g["z0f"], g["z1f"], 0.0040, 0.0010; bm_fr = bmesh.new()
+    _add_miter_frame(bm_fr, -0.006, cs * 0.015, y0f, y1f, z0f, z1f, y0f - fw, y1f + fw, z0f - fw, z1f + fw, mi=0)
+    _add_miter_frame(bm_fr, cs * 0.008, cs * 0.0158, y0f + lw, y1f - lw, z0f + lw, z1f - lw, y0f, y1f, z0f, z1f, mi=1)
+    bmesh.ops.bevel(bm_fr, geom=list(bm_fr.edges), offset=0.00055, segments=2, affect="EDGES", clamp_overlap=True)
     fr_o = _finish_mesh("Hero_P14_Book8_CutawayFrame", bm_fr, [m_fr, m_fl], col, stack_root, smooth=True); SA.keyframe_visibility(fr_o, [vis5], total_frames=tf)
     m_hs, nt_h, out_h = _new_mat("Mat_P14_Book8_MacroHousing"); bs_h, sep_h = nt_h.nodes.new("ShaderNodeBsdfPrincipled"), nt_h.nodes.new("ShaderNodeSeparateXYZ")
     tv_h = _tex_vec(nt_h, tex_ref); nt_h.links.new(tv_h, sep_h.inputs["Vector"]); _build_newsprint_bsdf(nt_h, bs_h, tv_h, _tex_vec(nt_h, tex_ref, (22.0, 120.0, 22.0)), sep_h.outputs["Y"], g, fine_edges=True); _wire_fade(nt_h, bs_h.outputs["BSDF"], out_h, None)
     bm_h = bmesh.new()
-    for a0, a1, b0, b1 in ((g["y_front"] + 4 * g["b_thk"], y0f, g["z_base"], g["z_top"]), (y0f, g["y_back"], z1f, g["z_top"]), (y0f, g["y_back"], g["z_base"], z0f)): _add_box(bm_h, -0.072, cs * 0.013, a0, a1, b0, b1, mi=0)
-    bmesh.ops.bevel(bm_h, geom=list(bm_h.edges), offset=0.0006, segments=2, affect="EDGES", clamp_overlap=True)
+    for a0, a1, b0, b1 in ((g["y_front"] + 4 * g["b_thk"], y0f + 0.0012, g["z_base"], g["z_top"]), (y0f, g["y_back"], z1f - 0.0012, g["z_top"]), (y0f, g["y_back"], g["z_base"], z0f + 0.0012)): _add_box(bm_h, -0.072, cs * 0.013, a0, a1, b0, b1, mi=0)
+    bmesh.ops.bevel(bm_h, geom=list(bm_h.edges), offset=0.0005, segments=2, affect="EDGES", clamp_overlap=True)
     hs_o = _finish_mesh("Hero_P14_Book8_MacroHousing", bm_h, [m_hs], col, stack_root, smooth=True); SA.keyframe_visibility(hs_o, [vis5], total_frames=tf)
     lights: list[bpy.types.Object] = []
     for lname, lloc, lcol, p4, p5, lsz, lspr in (("L_P14_XRayMicroKey", (cs * 0.22, -0.14, 0.22), (0.98, 0.97, 0.94), 1.35, 1.65, 0.090, 76.0), ("L_P14_XRayMicroRim", (cs * 0.15, 0.16, -0.15), (1.00, 0.82, 0.56), 0.72, 0.98, 0.082, 82.0)):

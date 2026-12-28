@@ -262,12 +262,11 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     if undershirt is not None: undershirt.hide_render = undershirt.hide_viewport = True
     for ob in [hero.get("eyes"), lashes, brows] + list(hero.get("tear_meniscus") or ()) + [o for o in (hero.get("objects") or ()) if o and ("lash" in o.name.lower() or "brow" in o.name.lower())]:
         if ob is not None and hasattr(ob, "visible_shadow"): ob.visible_shadow = False
-    for sh_m in {m for m in (bpy.data.materials.get("Mat_Goyal_Mahogany_Overshirt"), shirt.data.materials[0] if (shirt and getattr(shirt, "data", None) and len(shirt.data.materials) >= 1) else None) if m and m.node_tree}: _rebuild_henley_mat(sh_m, shirt)
     for cl_o in (shirt, pockets):
         for am in (cl_o.modifiers if cl_o is not None else ()):
             if am.type == "ARMATURE": am.use_deform_preserve_volume = True
     if shirt is not None and getattr(shirt, "data", None) is not None and (sol := shirt.modifiers.get("Goyal_CollarSolidify")) is not None:
-        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0024, 0.0
+        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0020, 0.0
         rm = bpy.data.materials.get("Mat_P13_CollarRim_Dark") or bpy.data.materials.new("Mat_P13_CollarRim_Dark")
         if rm.node_tree is None: rm.use_nodes = True
         rnt = rm.node_tree; rnt.nodes.clear(); ro, rb = rnt.nodes.new("ShaderNodeOutputMaterial"), rnt.nodes.new("ShaderNodeBsdfPrincipled"); _set_many(rb, _SHIRT_BF_DARK); rnt.links.new(rb.outputs["BSDF"], ro.inputs["Surface"])
@@ -292,10 +291,11 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
         for v in bm.verts:
             x0, y0, z0, ax0 = float(v.co.x), float(v.co.y), float(v.co.z), abs(float(v.co.x))
             if z0 < 1.430 and ax0 < 0.240 and (rh := math.hypot(x0, y0 + 0.015)) > 0.05:
-                ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.880, 1.085, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.04) else 1.0)
+                ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.880, 1.055, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.04) else 1.0)
                 w_tor = _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.375, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0)); w_rib = w_tor * (0.58 + 0.42 * w_pkt)
-                dr = w_hm * (0.0125 + 0.0046 * math.sin(ang * 4.0 + 0.5) + 0.0032 * math.cos(ang * 7.0 - 0.9) + 0.0018 * math.sin(ang * 11.0 + z0 * 10.0)) + w_tor * (0.0044 * w_pkt) + w_rib * (0.0076 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0036 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1) + 0.0018 * math.sin(z0 * 92.0 + ang * 5.0))
-                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= 0.0048 * w_hm * math.cos(ang * 4.0 + 0.5)
+                dr = w_hm * (0.0052 + 0.0018 * math.sin(ang * 4.0 + 0.5) + 0.0012 * math.cos(ang * 7.0 - 0.9)) + w_tor * (0.0022 * w_pkt) + w_rib * (0.0016 * math.sin(z0 * 32.0 + ax0 * 14.0 + y0 * 5.0) + 0.0008 * math.cos(z0 * 54.0 - x0 * 18.0 + 1.1))
+                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr
+                if z0 < 0.955 and y0 < -0.04: v.co.z += 0.014 * (1.0 - _ss_f(0.855, 0.955, z0)) * (1.0 - _ss_f(-0.08, -0.04, y0))
             if z0 > 1.415 and ax0 < 0.145 and (w_col := _ss_f(1.415, 1.456, z0) * (1.0 - _ss_f(0.105, 0.145, ax0))) > 1e-4:
                 w_bk = _ss_f(-0.012, 0.014, y0); z_cap = 1.490 * (1.0 - w_bk) + 1.500 * w_bk
                 if z0 > z_cap: v.co.z = z_cap + (z0 - z_cap) * (0.28 * (1.0 - w_bk) + 0.18 * w_bk)
@@ -307,13 +307,10 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
                 t1, t2 = float(np.clip(np.dot(p - ua, ab1) / max(1e-8, float(np.dot(ab1, ab1))), 0.0, 1.0)), float(np.clip(np.dot(p - el, ab2) / max(1e-8, float(np.dot(ab2, ab2))), 0.0, 1.0))
                 d1, d2 = p - (ua + t1 * ab1), p - (el + t2 * ab2); r1, r2 = float(np.linalg.norm(d1)), float(np.linalg.norm(d2)); r, d, ta = (r1, d1, t1 * 0.5) if r1 <= r2 else (r2, d2, 0.5 + t2 * 0.5)
                 if 1e-4 < r <= 0.125 and (ws := _ss_f(0.190, 0.240, ax0) * (1.0 - _ss_f(0.105, 0.125, r))) > 1e-4:
-                    rd, w_cuff = d / r, _ss_f(0.72, 0.96, ta); w_ease = ws * (1.0 - w_cuff); w_fld = w_ease * _ss_f(0.10, 0.22, ta) * (1.0 - _ss_f(0.72, 0.84, ta))
-                    w_elb = math.exp(-((ta - 0.50) / 0.18) ** 2) * (0.60 + 0.40 * max(0.0, -float(rd[1])))
-                    elb_f = w_ease * w_elb * (0.0085 * math.sin(ta * 46.0 + float(rd[1]) * 2.8 + 0.4 * sgn) + 0.0036 * math.cos(ta * 80.0 - float(rd[2]) * 3.2))
-                    cuff_dr = (0.0056 + max(0.0, 0.039 - r) * 0.65) * ws * w_cuff
-                    ls = 0.0195 * w_ease + elb_f + 0.0068 * w_fld * (0.55 * math.sin(ta * 28.0 + float(rd[2]) * 3.4 + 0.6 * sgn) + 0.30 * math.cos(ta * 46.0 - float(rd[1]) * 4.2) + 0.15 * math.sin(ta * 70.0 + float(rd[0]) * 5.0 - float(rd[2]) * 3.0)) + cuff_dr
-                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - 0.0085 * w_ease * max(0.0, -float(rd[2])))
-                    if ta > 0.70: cuff_sv.append(v)
+                    rd, w_cuff = d / r, _ss_f(0.76, 0.96, ta)
+                    cuff_dr = max(0.0, 0.036 - r) * 0.55 * ws * w_cuff
+                    if cuff_dr > 1e-5: v.co.x += float(rd[0] * cuff_dr); v.co.y += float(rd[1] * cuff_dr); v.co.z += float(rd[2] * cuff_dr)
+                    if ta > 0.72: cuff_sv.append(v)
         if (sv := [v for v in bm.verts if v.co.z > 1.425 and abs(v.co.x) < 0.105 and math.hypot(v.co.x, v.co.y + 0.008) < 0.115]): bmesh.ops.smooth_vert(bm, verts=sv, factor=0.35, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         for _ in range(2):
             if cuff_sv: bmesh.ops.smooth_vert(bm, verts=cuff_sv, factor=0.50, use_axis_x=True, use_axis_y=True, use_axis_z=True)

@@ -229,9 +229,9 @@ def _apply_body_underclothes_shrink(body: Any) -> None:
     exc = ("wrist", "hand", "finger", "thumb", "neck", "head", "jaw", "eye", "foot", "toe"); sel_m = {g.index for g in body.vertex_groups if any(t in g.name.lower() for t in ("spine", "pelvis", "breast", "upperarm", "lowerarm", "upperleg", "lowerleg", "thigh", "shin", "hip")) and not any(e in g.name.lower() for e in exc)}; sel_t = {g.index for g in body.vertex_groups if any(t in g.name.lower() for t in ("clavicle", "shoulder")) and not any(e in g.name.lower() for e in exc)}
     vg_m, vg_t = body.vertex_groups.get("UnderClothes_Shrink") or body.vertex_groups.new(name="UnderClothes_Shrink"), body.vertex_groups.get("P20_Trap_Shrink") or body.vertex_groups.new(name="P20_Trap_Shrink")
     if not body.get("_p20_shrink_v1"):
-        for v in body.data.vertices: x, y, z = float(v.co.x), float(v.co.y), float(v.co.z); w_nk = 1.0 - _ss_f(1.405, 1.468, z) * (1.0 - _ss_f(0.066, 0.112, math.hypot(x, y + 0.012))); wm, wt = min(1.0, sum(g.weight for g in v.groups if g.group in sel_m)) * w_nk, min(1.0, sum(g.weight for g in v.groups if g.group in sel_t)) * w_nk; vg_m.add([v.index], wm, "REPLACE") if wm > 0.05 else vg_m.remove([v.index]); vg_t.add([v.index], wt * (1.0 - wm * 0.5), "REPLACE") if wt > 0.05 else vg_t.remove([v.index])
+        for v in body.data.vertices: x, y, z = float(v.co.x), float(v.co.y), float(v.co.z); w_nk = 1.0 - _ss_f(1.405, 1.468, z) * (1.0 - _ss_f(0.066, 0.112, math.hypot(x, y + 0.012))); w_wr = 0.34 + 0.66 * _ss_f(0.044, 0.100, math.sqrt((abs(x) - 0.4859) ** 2 + (y + 0.2049) ** 2 + (z - 1.0884) ** 2)); wm, wt = min(1.0, sum(g.weight for g in v.groups if g.group in sel_m)) * w_nk * w_wr, min(1.0, sum(g.weight for g in v.groups if g.group in sel_t)) * w_nk; vg_m.add([v.index], wm, "REPLACE") if wm > 0.05 else vg_m.remove([v.index]); vg_t.add([v.index], wt * (1.0 - wm * 0.5), "REPLACE") if wt > 0.05 else vg_t.remove([v.index])
         body["_p20_shrink_v1"] = True
-    for m_name, vg_name, strength in (("UnderClothes_Shrink", vg_m.name, -0.015), ("P20_Trap_Shrink", vg_t.name, -0.009)):
+    for m_name, vg_name, strength in (("UnderClothes_Shrink", vg_m.name, -0.0145), ("P20_Trap_Shrink", vg_t.name, -0.011)):
         mod = body.modifiers.get(m_name) or body.modifiers.new(name=m_name, type="DISPLACE"); mod.vertex_group, mod.strength, mod.mid_level, mod.show_viewport, mod.show_render = vg_name, strength, 0.0, True, True; ai, ci = next((i for i, m in enumerate(body.modifiers) if m.type == "ARMATURE"), None), next((i for i, m in enumerate(body.modifiers) if m == mod), None)
         if ai is not None and ci is not None and ci > ai: body.modifiers.move(ci, ai)
 def _sculpt_overshirt_and_trousers(hero: dict[str, Any], shirt: Any, jeans: Any, jst: Any) -> None:
@@ -244,19 +244,19 @@ def _sculpt_overshirt_and_trousers(hero: dict[str, Any], shirt: Any, jeans: Any,
                 ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.890, 1.045, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.20) else 1.0)
                 w_tor = _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.370, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
                 w_wst = _ss_f(0.925, 1.045, z0) * (1.0 - _ss_f(1.265, 1.380, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
-                dr = w_hm * (0.0055 + 0.0032 * math.sin(ang * 4.0 + 0.5) + 0.0020 * math.cos(ang * 7.0 - 0.9)) + 0.0215 * w_wst * (0.55 + 0.45 * w_pkt) + w_tor * (0.0062 * w_pkt + (0.55 + 0.45 * w_pkt) * (0.0068 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0032 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1)))
-                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0045 + 0.0018 * math.cos(ang * 4.0 + 0.5))
+                dr = w_hm * (0.0040 + 0.0018 * math.sin(ang * 4.0 + 0.5) + 0.0012 * math.cos(ang * 7.0 - 0.9)) + 0.0072 * w_wst * (0.55 + 0.45 * w_pkt) + w_tor * (0.0048 * w_pkt + (0.55 + 0.45 * w_pkt) * (0.0024 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0012 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1)))
+                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0030 + 0.0012 * math.cos(ang * 4.0 + 0.5))
             if z0 > 1.415 and ax0 < 0.155 and (w_col := _ss_f(1.415, 1.454, z0) * (1.0 - _ss_f(0.112, 0.155, ax0))) > 1e-4:
                 w_bk = _ss_f(-0.008, 0.032, y0); z_cap = 1.494 * (1.0 - w_bk) + 1.500 * w_bk
                 if z0 > z_cap: v.co.z = z_cap + (z0 - z_cap) * (0.30 * (1.0 - w_bk) + 0.18 * w_bk)
-                if (r_nk := math.hypot(x0, dy := y0 + 0.005)) > 1e-5: r_tgt = 0.074 * (1.0 - w_bk) + 0.058 * w_bk; sc = 1.0 + (r_tgt / r_nk - 1.0) * (w_col * _ss_f(0.006, 0.036, y0) * 0.80 if r_nk > r_tgt else w_col * (1.0 - w_bk) * _ss_f(-0.068, -0.022, y0) * 0.90); v.co.x, v.co.y = x0 * sc, -0.005 + dy * sc
+                if (r_nk := math.hypot(x0, dy := y0 + 0.005)) > 1e-5: r_tgt = 0.075 * (1.0 - w_bk) + 0.0635 * w_bk; sc = 1.0 + (r_tgt / r_nk - 1.0) * (w_col * _ss_f(0.006, 0.036, y0) * 0.72 if r_nk > r_tgt else w_col * (1.0 - w_bk) * _ss_f(-0.068, -0.022, y0) * 0.90); v.co.x, v.co.y = x0 * sc, -0.005 + dy * sc
             if ax0 >= 0.140:
                 sgn = 1.0 if x0 >= 0.0 else -1.0; _, ua, el, wr = segs[0] if sgn > 0.0 else segs[1]; p, ab1, ab2 = np.array((x0, y0, z0)), el - ua, wr - el; t1, t2 = float(np.clip(np.dot(p - ua, ab1) / max(1e-8, float(np.dot(ab1, ab1))), 0.0, 1.0)), float(np.clip(np.dot(p - el, ab2) / max(1e-8, float(np.dot(ab2, ab2))), 0.0, 1.0)); d1, d2 = p - (ua + t1 * ab1), p - (el + t2 * ab2); r1, r2 = float(np.linalg.norm(d1)), float(np.linalg.norm(d2)); r, d, ta = (r1, d1, t1 * 0.5) if r1 <= r2 else (r2, d2, 0.5 + t2 * 0.5)
                 if 1e-4 < r <= 0.130 and (ws := _ss_f(0.140, 0.195, ax0) * (1.0 - _ss_f(0.108, 0.130, r))) > 1e-4:
-                    rd, w_cuff = d / r, _ss_f(0.74, 0.96, ta); w_ease = ws * (1.0 - w_cuff); w_fld = w_ease * _ss_f(0.06, 0.18, ta) * (1.0 - _ss_f(0.72, 0.84, ta))
-                    elb_f = w_ease * math.exp(-((ta - 0.50) / 0.18) ** 2) * (0.60 + 0.40 * max(0.0, -float(rd[1]))) * (0.0062 * math.sin(ta * 42.0 + float(rd[1]) * 2.4 + 0.4 * sgn) + 0.0028 * math.cos(ta * 74.0 - float(rd[2]) * 2.8))
-                    ls = (0.0095 + 0.0075 * _ss_f(0.10, 0.42, ta)) * w_ease + elb_f + 0.0052 * w_fld * (0.55 * math.sin(ta * 26.0 + float(rd[2]) * 3.0 + 0.6 * sgn) + 0.30 * math.cos(ta * 42.0 - float(rd[1]) * 3.6)) + max(-0.008, min(0.005, (0.0430 - r) * 0.55)) * ws * w_cuff
-                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - 0.0085 * w_ease * max(0.0, -float(rd[2])))
+                    rd, w_cuff = d / r, _ss_f(0.74, 0.96, ta); w_ease = ws * (1.0 - w_cuff)
+                    elb_f = w_ease * math.exp(-((ta - 0.50) / 0.18) ** 2) * (0.60 + 0.40 * max(0.0, -float(rd[1]))) * (0.0018 * math.sin(ta * 42.0 + float(rd[1]) * 2.4 + 0.4 * sgn) + 0.0010 * math.cos(ta * 74.0 - float(rd[2]) * 2.8))
+                    ls = elb_f + max(-0.004, min(0.007, (0.0340 - r) * 0.70)) * ws * w_cuff
+                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - 0.0016 * w_ease * max(0.0, -float(rd[2])))
                     if ta > 0.70: cuff_sv.append(v)
         if (sv := [v for v in bm.verts if v.co.z > 1.418 and abs(v.co.x) < 0.135 and math.hypot(v.co.x, v.co.y + 0.008) < 0.135]): [bmesh.ops.smooth_vert(bm, verts=sv, factor=0.42, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(3)]
         if cuff_sv: [bmesh.ops.smooth_vert(bm, verts=cuff_sv, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(2)]

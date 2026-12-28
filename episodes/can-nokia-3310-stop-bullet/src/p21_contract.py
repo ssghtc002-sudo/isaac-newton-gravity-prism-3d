@@ -167,8 +167,10 @@ def phone4_boot_at(f: float) -> float:
 
 def bullet_mushroom_at(f: float) -> float:
     """9mm copper-lead flattening factor (`0.0` sharp ogive -> `1.0` wide pancake inside Phone #3)."""
-    ff = float(f)
-    return 0.0 if ff < float(EV["stack_entry"]) else clamp01(smoothstep(float(EV["stack_entry"]), float(EV["bullet_stop"]), ff) ** 0.85)
+    ff, f0, f1 = float(f), float(EV["stack_entry"]), float(EV["bullet_stop"])
+    if ff < f0: return 0.0
+    u = clamp01((ff - f0) / max(1.0, f1 - f0))
+    return clamp01(0.68 * (u ** 0.55) + 0.32 * smoothstep(f0, f1, ff))
 
 def xray_weight_at(f: float) -> float:
     """Circular X-ray cutaway visibility weight across `xray_start=710..xray_end=984`."""
@@ -179,11 +181,12 @@ def is_rewind_frame(f: float) -> bool:
     return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 def gun_slide_recoil(f: float) -> float:
-    """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2` and `shot2_fire=646`."""
+    """ZEV/TTI Glock 9mm locked-breech blowback: coaxial barrel at f_fire..f_fire+2, full slide recoil peak at f_fire+5."""
     ff = float(f)
-    for f0, fp, fe in ((2.0, 5.0, 28.0), (float(EV["shot2_fire"]), float(EV["shot2_fire"]) + 3.0, float(EV["shot2_fire"]) + 24.0)):
+    for f0, fp, fe in ((2.0, 7.0, 28.0), (float(EV["shot2_fire"]), float(EV["shot2_fire"]) + 5.0, float(EV["shot2_fire"]) + 24.0)):
         if f0 <= ff < fe:
-            return -0.036 * (1.0 - (1.0 - clamp01((ff - f0) / (fp - f0))) ** 3.5) if ff <= fp else -0.036 * (1.0 - smoothstep(fp, fe, ff))
+            if ff <= f0 + 2.0: return -0.004 * clamp01((ff - f0) / 2.0)
+            return -0.004 - 0.032 * smoothstep(f0 + 2.0, fp, ff) if ff <= fp else -0.036 * (1.0 - smoothstep(fp, fe, ff))
     return 0.0
 
 
@@ -271,12 +274,12 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return _with_shakes(ff, _lin_cam((ff - 193.0) / 155.0, (0.54, -0.30, 1.18), (0.56, -0.22, 1.17), (0.0, 0.01, 1.120), (0.0, 0.02, 1.120), 48.0, 46.0, 8.0, 8.0, (0.0, 0.0, Z_LINE), orb=(9.0, 0.14, 0.020)))
     if ff <= 488.0:  # 2: Rear-3/4 macro orbit (~22..31 deg off profile) showing blown exit cavity, PCB & debris depth
         return _lin_cam((ff - 349.0) / 139.0, (0.44, 0.28, 1.175), (0.46, 0.20, 1.155), (0.0, 0.014, 1.112), (0.0, 0.012, 1.110), 54.0, 56.0, 16.0, 16.0, (0.0, 0.010, Z_LINE))
-    if ff <= 542.0:  # 3A: Tight coaxial time-rewind pulling bullet + Nokia clearly in frame with smooth -4.5 deg banked roll
-        su = smoothstep(489.0, 542.0, ff); yt = max(-1.30, min(0.34, by))
-        y_tgt = yt + 0.024 * (1.0 - su)
-        loc = (_lerp(0.44, 0.50, su), yt - _lerp(0.24, 0.34, su), _lerp(1.160, 1.138, su))
-        foc_pt = (0.0, 0.5 * (yt + y_tgt), Z_LINE)
-        return (loc, (0.0, y_tgt, Z_LINE - 0.008), _lerp(52.0, 56.0, su), 14.0, math.dist(loc, foc_pt), SBC.v38_rewind_bank_deg(ff, 489, 542, peak_deg=-4.5))
+    if ff <= 542.0:  # 3A: Coaxial time-rewind pulling cleanly wide at f524..542 so ENTIRE Glock+Rest stay inside |NDC X|<=0.84
+        su, su_e = smoothstep(489.0, 542.0, ff), smoothstep(524.0, 542.0, ff); yt = max(-1.30, min(0.34, by))
+        y_tgt, z_tgt = _lerp(yt + 0.024 * (1.0 - su), -1.355, su_e), _lerp(Z_LINE - 0.008, 1.075, su_e)
+        loc = (_lerp(0.44, 0.72, su_e), _lerp(yt - _lerp(0.24, 0.34, su), -1.76, su_e), _lerp(1.160, 1.142, su_e))
+        foc_pt = (0.0, _lerp(0.5 * (yt + y_tgt), -1.345, su_e), _lerp(Z_LINE, 1.090, su_e))
+        return (loc, (0.0, y_tgt, z_tgt), _lerp(52.0, 40.0, su_e), 14.0, math.dist(loc, foc_pt), SBC.v38_rewind_bank_deg(ff, 489, 542, peak_deg=-4.5))
     if ff <= 642.0:  # 3B: Elevated front-3/4 orbital sweep around 4 Nokia 3310s clamped zero-gap in bench vice
         return _lin_cam((ff - 543.0) / 99.0, (0.56, -0.52, 1.36), (0.50, -0.46, 1.34), (-0.02, 0.01, 1.125), (0.0, 0.0, 1.125), 42.0, 46.0, 7.1, 7.1, (0.0, 0.0, Z_LINE), orb=(9.0, 0.15, 0.022))
     if ff <= 708.0:  # 4A: Shot-2 crisp f646/648 Glock fire -> 10f whip -> SBC V2.1 wide 31mm/0.049 Bullet-Cam (stack in right-center bokeh!)
@@ -290,11 +293,13 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     if ff <= 1146.0:  # 5: Side-3/4 orbital macro across Phone #3-#4 gap + damped bullet_stop shake (f1110)
         return _with_shakes(ff, _lin_cam((ff - 989.0) / 157.0, (0.42, 0.140, 1.164), (0.38, 0.120, 1.158), (0.0, 0.024, 1.112), (0.0, 0.026, 1.112), 50.0, 54.0, 16.0, 20.0, (0.0, Y_BULLET_STOP, Z_LINE), orb=(8.0, 0.14, 0.018)))
     if ff <= 1224.0:  # 6A: Sweeping front-3/4 reveal as hero opens vice & lifts untouched Phone #4 clear
-        return _lin_cam((ff - 1147.0) / 77.0, (0.86, -1.24, 1.42), (0.81, -1.16, 1.44), (-0.16, 0.28, 1.32), (-0.18, 0.32, 1.34), 32.0, 34.0, 5.6, 5.6, PHONE4_HERO_POS, orb=(7.5, 0.14, 0.020))
-    if ff <= 1338.0:  # 6B: Crisp hero orbital macro of untouched Phone #4 green LCD boot (crown <= 0.84)
-        return _lin_cam((ff - 1225.0) / 113.0, (0.28, -0.46, 1.39), (0.25, -0.42, 1.39), (-0.12, 0.25, 1.362), (-0.12, 0.25, 1.368), 47.0, 49.0, 16.0, 18.0, PHONE4_HERO_POS, orb=(7.5, 0.14, 0.018))
-    # 6C: Sweeping front-3/4 hero deadpan smirk/nod holding glowing full-battery Nokia 3310
-    return _lin_cam((ff - 1339.0) / 101.0, (0.56, -0.96, 1.48), (0.50, -0.86, 1.48), (-0.21, 0.42, 1.39), (-0.21, 0.42, 1.39), 34.0, 36.0, 4.5, 4.5, HERO_EYES_WORLD, orb=(8.0, 0.18, 0.022))
+        return _lin_cam((ff - 1147.0) / 77.0, (0.86, -1.24, 1.42), (0.81, -1.16, 1.44), (-0.16, 0.28, 1.32), (-0.18, 0.32, 1.34), 32.0, 34.0, 3.2, 3.2, PHONE4_HERO_POS, orb=(7.5, 0.14, 0.020))
+    if ff <= 1338.0:  # 6B: Crisp hero close-up of Phone #4 f1268 boot racking cleanly to hero eyes by f1320
+        rf = smoothstep(1294.0, 1320.0, ff)
+        foc_6b = _lv(PHONE4_HERO_POS, _lv(PHONE4_HERO_POS, HERO_EYES_WORLD, 0.78), rf)
+        return _lin_cam((ff - 1225.0) / 113.0, (0.35, -0.58, 1.40), (0.32, -0.55, 1.40), (-0.12, 0.25, 1.362), (-0.12, 0.25, 1.368), 54.0, 56.0, 2.8 + 1.8 * rf, 2.8 + 1.8 * rf, foc_6b, orb=(7.0, 0.10, 0.018))
+    # 6C: Sweeping front-3/4 hero deadpan smirk holding glowing Phone #4 at f/5.2 hyperfocal (both eyes & Snake LCD sharp!)
+    return _lin_cam((ff - 1339.0) / 101.0, (0.56, -0.96, 1.48), (0.50, -0.86, 1.48), (-0.21, 0.42, 1.39), (-0.21, 0.42, 1.39), 34.0, 36.0, 5.2, 5.2, _lv(HERO_EYES_WORLD, PHONE4_HERO_POS, 0.42), orb=(8.0, 0.18, 0.022))
 
 camera_pose = camera_pose_tuple
 def camera_pose_at(f: float) -> dict[str, Any]:

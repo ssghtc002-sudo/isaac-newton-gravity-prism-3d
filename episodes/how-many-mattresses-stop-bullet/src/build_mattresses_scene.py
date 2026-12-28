@@ -261,13 +261,13 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_info: dict[str, Any] = {}
+    v5_info: dict[str, Any] = {}
     if not animatic:
         import p16_v3_lookdev  # noqa: PLC0415
-        import p16_v4_upgrade  # noqa: PLC0415
+        import p16_v5_upgrade  # noqa: PLC0415
 
         v3_prep = p16_v3_lookdev.prepare_p16_v3_bedroom(scene, col_env, env, C)
-        v4_info = p16_v4_upgrade.apply_p16_v4_upgrade(
+        v5_info = p16_v5_upgrade.apply_p16_v5_upgrade(
             scene, env, gun, props, xray, hero, cam_obj, C, v3_prep=v3_prep, samples=samples,
         )
     scene.frame_set(1)
@@ -278,8 +278,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V4 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info}
+    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v5": v5_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

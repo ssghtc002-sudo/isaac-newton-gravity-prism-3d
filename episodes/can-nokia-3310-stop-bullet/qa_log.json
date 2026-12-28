@@ -40,5 +40,13 @@
   "v4_notes": "Tight finger grip on Phone 4, crisp 1.45 green Snake LCD, IOR=1.00 X-ray, 3D Phone 3 breach + airborne shards, cast-iron vise",
   "v4_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, 10/4/5/8/1/24 bounces, adaptive=0.012, RGB_ALBEDO_NORMAL + ACCURATE OIDN, AgX Punchy, CNC Ransom-Rest, baked physics, 2K decals, custom climax/comedy endings, room-reverb CC0 audio",
   "v4_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v4_cinema_720p_30fps.mp4",
-  "v4_cinema_size_mb": 16.65
+  "v4_cinema_size_mb": 16.65,
+  "v5_qa_round": "p21v5r5",
+  "v5_verdict": "APPROVED",
+  "v5_p0_count": 0,
+  "v5_p1_count": 0,
+  "v5_notes": "V5 Live-Action Cinema: clean left-hand side-cradle grip (0 LCD/keypad clip f1230-1440), fixed MPFB2 eye optical-axis aim (down-right at Phone#4 f1230-1290, dead-center lens smirk f1320-1440), crisp NOKIA 100% boot & bold dark-charcoal Snake-II LCD, smooth f0362 rear shell custom normals, molten billowing muzzle flashes, V5 Cinema Audio (-14.0 LUFS)",
+  "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
+  "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v5_cinema_720p_30fps.mp4",
+  "v5_cinema_size_mb": 23.33
 }

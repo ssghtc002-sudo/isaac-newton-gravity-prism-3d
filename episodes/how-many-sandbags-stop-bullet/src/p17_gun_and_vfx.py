@@ -231,66 +231,69 @@ def _build_impact_vfx(col: Any, C: Any, fps: int, tf: int) -> dict[str, Any]:
     pools = (("A", [(bh[0], bh[0] + 46, (bx, by - 0.004, bz), 1.0), (bh[2], min(tf, 378), (bx - 0.026, by - 0.004, bz - 0.016), 1.15)]),
              ("B", [(bh[1], bh[3] - 2, (bx + 0.024, by - 0.004, bz + 0.016), 1.08), (bh[3], min(tf, 378), (bx, by - 0.004, bz), 1.48)]))
     m_chip, ntc = _new_mat("Mat_P17_BrickChip"); oc, bc, tcc, bmpc = (ntc.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeBump"))
-    nsc = _noise(ntc, tcc.outputs["Object"], 180.0, 7.0, 0.68).outputs["Fac"]; ntc.links.new(_mix(ntc, "RGBA", nsc, (0.052, 0.012, 0.004, 1.0), (0.082, 0.021, 0.008, 1.0)), bc.inputs["Base Color"])
-    bc.inputs["Roughness"].default_value, bc.inputs["Metallic"].default_value, bmpc.inputs["Strength"].default_value, bmpc.inputs["Distance"].default_value = 0.90, 0.0, 0.45, 0.0018
-    if "Specular IOR Level" in bc.inputs: bc.inputs["Specular IOR Level"].default_value = 0.05
+    nsc = _noise(ntc, tcc.outputs["Object"], 180.0, 7.0, 0.68).outputs["Fac"]; ntc.links.new(_mix(ntc, "RGBA", nsc, (0.022, 0.006, 0.003, 1.0), (0.052, 0.014, 0.007, 1.0)), bc.inputs["Base Color"])
+    bc.inputs["Roughness"].default_value, bc.inputs["Metallic"].default_value, bmpc.inputs["Strength"].default_value, bmpc.inputs["Distance"].default_value = 0.95, 0.0, 0.55, 0.0020
+    if "Specular IOR Level" in bc.inputs: bc.inputs["Specular IOR Level"].default_value = 0.03
     ntc.links.new(nsc, bmpc.inputs["Height"]); ntc.links.new(bmpc.outputs["Normal"], bc.inputs["Normal"]); ntc.links.new(bc.outputs["BSDF"], oc.inputs["Surface"])
     brick_puffs, brick_chips, roots = [], [], []
     for pid, evs in pools:
         rt = _empty(f"VFX_P17_BrickPool_{pid}", (bx, by, bz), col); roots.append(rt); wins = [(fa, fb) for fa, fb, _, _ in evs]
-        md = _make_dust_mat(f"Mat_P17_BrickDust_{pid}", rt, (0.30, 0.085, 0.036, 1.0), (0.48, 0.175, 0.085, 1.0), 0.15, 13.0, [(1, 0.0), (tf, 0.0)] + [p for fa, fb, _, _ in evs for p in ((max(1, fa - 1), 0.0), (fa, 0.85), (fa + 3, 1.0), (min(fb, fa + 14), 0.72), (fb, 0.0))])
-        for j, (ox, oz, vx, vy, vz, r0, r1) in enumerate(((0.072, 0.072, 0.24, -0.22, 0.30, 0.034, 0.130), (0.098, 0.095, 0.36, -0.18, 0.38, 0.030, 0.120), (0.058, 0.105, 0.16, -0.16, 0.42, 0.028, 0.115), (0.110, 0.052, 0.34, -0.20, 0.22, 0.026, 0.110))):
+        md = _make_dust_mat(f"Mat_P17_BrickDust_{pid}", rt, (0.11, 0.034, 0.016, 1.0), (0.20, 0.064, 0.030, 1.0), 0.22, 15.0, [(1, 0.0), (tf, 0.0)] + [p for fa, fb, _, _ in evs for p in ((max(1, fa - 1), 0.0), (fa, 0.92), (fa + 3, 1.0), (min(fb, fa + 16), 0.76), (fb, 0.0))])
+        for j, (ox, oz, vx, vy, vz, r0, r1) in enumerate(((0.032, 0.030, 0.24, -0.22, 0.30, 0.038, 0.135), (0.056, 0.048, 0.34, -0.18, 0.38, 0.032, 0.125), (-0.028, 0.044, -0.20, -0.18, 0.40, 0.030, 0.120), (0.052, -0.018, 0.32, -0.22, 0.22, 0.028, 0.115))):
             pf = _finish_fx(f"VFX_P17_BrickDust_{pid}_{j}", _puff_bm(20, 14, 0.26, j), md, col, None)
             for fa, fb, pos, sc_m in evs:
                 p0, span = Vector(pos) + Vector((ox, -0.014, oz)), fb - fa
                 for step in sorted(set(range(0, span + 1, 3)) | {span}): t, u = step / float(fps), step / float(max(1, span)); r = (r0 + (r1 - r0) * (1.0 - (1.0 - u) ** 2.2)) * sc_m; _kf(pf, fa + step, location=p0 + Vector((vx * t * sc_m, vy * t * sc_m, vz * t * sc_m)), scale=Vector((r, r * 0.85, r)))
             _fin_win(pf, wins, tf); brick_puffs.append(pf)
         for ci, (cr, vx, vy, vz, wx, wy, wz, ph) in enumerate(_BRICK_CHIPS):
-            bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=cr)
-            for vi, v in enumerate(bm.verts): m = 0.68 + 0.42 * abs(math.sin(vi * 2.17 + ph)); v.co = Vector((v.co.x * m * 1.12, v.co.y * m * 0.72, v.co.z * m * 0.65))
+            bm = bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=2, radius=cr * 0.85)
+            for vi, v in enumerate(bm.verts): m = 0.62 + 0.48 * abs(math.sin(vi * 2.17 + ph)); v.co = Vector((v.co.x * m * 1.18, v.co.y * m * 0.72, v.co.z * m * 0.52))
+            for f in bm.faces: f.smooth = False
             ch = _finish_fx(f"VFX_P17_BrickChip_{pid}_{ci:02d}", bm, m_chip, col, None, blur=True, shadow=True)
             for fa, fb, pos, sc_m in evs:
-                p0, sp, span, landed, cs, dt0 = Vector(pos) + Vector((0.024 * math.cos(ph), -0.012, 0.024 * math.sin(ph))), 0.78 + 0.28 * sc_m, fb - fa, None, min(1.05, sc_m), 0.020 + 0.012 * (ci % 4)
+                p0, sp, span, landed, cs, dt0 = Vector(pos) + Vector((0.024 * math.cos(ph), -0.012, 0.024 * math.sin(ph))), 0.58 + 0.18 * sc_m, fb - fa, None, min(1.00, sc_m), 0.020 + 0.012 * (ci % 4)
                 for step in sorted(set(range(0, span + 1, 2)) | {span}):
-                    t = step / float(fps) + dt0; p = p0 + Vector((vx * sp * t, vy * sp * t, vz * sp * t - 4.905 * t * t))
-                    fl_z = (z_bench + cr * 0.55) if (-1.32 <= p.x <= 1.02 and 0.205 <= p.y <= 0.855) else max(0.015, cr * 0.55)
-                    if p.z <= fl_z and landed is None: landed = Vector((p.x, p.y, fl_z))
-                    _kf(ch, fa + step, location=(landed if landed is not None else Vector((p.x, p.y, max(fl_z, p.z)))), rotation_euler=(Euler((0.0, 0.0, ph), "XYZ") if landed is not None else Euler((ph + wx * t, -ph + wy * t, wz * t), "XYZ")), scale=Vector((cs, cs, cs)))
+                    t = step / float(fps) + dt0; p = p0 + Vector((vx * sp * t, max(-0.22, vy * sp * t), vz * sp * t - 4.905 * t * t))
+                    fl_z = z_bench + cr * 0.45
+                    if p.z <= fl_z and landed is None: landed = Vector((max(-1.26, min(0.96, p.x)), max(0.215, min(0.84, p.y)), fl_z))
+                    _kf(ch, fa + step, location=(landed if landed is not None else Vector((max(-1.26, min(0.96, p.x)), max(0.215, min(0.84, p.y)), max(fl_z, p.z)))), rotation_euler=(Euler((0.0, 0.0, ph), "XYZ") if landed is not None else Euler((ph + wx * t, -ph + wy * t, wz * t), "XYZ")), scale=Vector((cs, cs, cs)))
             _fin_win(ch, wins, tf); brick_chips.append(ch)
-    sb_fs = [int(C.EV[k]) for k in ("sandbag_stop_1", "burst_shot_1", "burst_shot_2", "burst_shot_3")]; sb_wins = [(sb_fs[0], sb_fs[0] + 34), (sb_fs[1], sb_fs[1] + 24), (sb_fs[2], sb_fs[2] + 24), (sb_fs[3], min(tf, sb_fs[3] + 32))]
-    sb_rt = _empty("VFX_P17_BurlapRoot", C.BAG_HOLE_POS, col); roots.append(sb_rt); burlap_puffs, burlap_fibers, bh_v = [], [], Vector(C.BAG_HOLE_POS) + Vector((0.0, -0.014, 0.0))
-    m_bp = _make_dust_mat("Mat_P17_BurlapPuff", sb_rt, (0.62, 0.44, 0.21, 1.0), (0.88, 0.70, 0.38, 1.0), 0.36, 16.0, [(1, 0.0), (tf, 0.0)] + [p for fa, fb in sb_wins for p in ((max(1, fa - 1), 0.0), (fa, 0.92), (fa + 3, 1.0), (min(fb, fa + 14), 0.76), (fb, 0.0))])
-    m_bf = _simple_mat(bpy.data.materials.new("Mat_P17_BurlapFiber"), sb_rt, (0.20, 0.135, 0.065, 1.0), 0.0, 0.94, 240.0, 0.24, 0.0)
+    sb_fs = [int(C.EV[k]) for k in ("sandbag_stop_1", "bag_entry", "burst_shot_1", "burst_shot_2", "burst_shot_3")]; sb_wins = [(sb_fs[0], sb_fs[0] + 34), (sb_fs[1], min(tf, sb_fs[1] + 4)), (sb_fs[2], sb_fs[2] + 24), (sb_fs[3], sb_fs[3] + 24), (sb_fs[4], min(tf, sb_fs[4] + 32))]
+    sb_rt = _empty("VFX_P17_BurlapRoot", C.BAG_HOLE_POS, col); roots.append(sb_rt); burlap_puffs, burlap_fibers, bh_v = [], [], Vector(C.BAG_HOLE_POS) + Vector((0.0, -0.016, 0.0))
+    m_bp = _make_dust_mat("Mat_P17_BurlapPuff", sb_rt, (0.24, 0.195, 0.125, 1.0), (0.40, 0.335, 0.220, 1.0), 0.24, 18.0, [(1, 0.0), (tf, 0.0)] + [p for fa, fb in sb_wins for p in ((max(1, fa - 1), 0.0), (fa, 0.85), (min(fb, fa + 3), 1.0), (min(fb, fa + 14), 0.70), (fb, 0.0))])
+    m_bf = _simple_mat(bpy.data.materials.new("Mat_P17_BurlapFiber"), sb_rt, (0.12, 0.105, 0.075, 1.0), 0.0, 0.95, 240.0, 0.28, 0.0)
     m_sg, ntsg = _new_mat("Mat_P17_SandSprayGrain"); osg, bsg, oig, tcsg, bmsg = (ntsg.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeObjectInfo", "ShaderNodeTexCoord", "ShaderNodeBump"))
-    tcsg.object = sb_rt; ntsg.links.new(_mix(ntsg, "RGBA", oig.outputs["Random"], (0.58, 0.43, 0.20, 1.0), (0.90, 0.74, 0.42, 1.0)), bsg.inputs["Base Color"]); bsg.inputs["Roughness"].default_value, bsg.inputs["Metallic"].default_value, bmsg.inputs["Strength"].default_value, bmsg.inputs["Distance"].default_value = 0.62, 0.0, 0.22, 0.0003
-    if "Specular IOR Level" in bsg.inputs: bsg.inputs["Specular IOR Level"].default_value = 0.34
+    tcsg.object = sb_rt; ntsg.links.new(_mix(ntsg, "RGBA", oig.outputs["Random"], (0.11, 0.082, 0.044, 1.0), (0.20, 0.148, 0.080, 1.0)), bsg.inputs["Base Color"]); bsg.inputs["Roughness"].default_value, bsg.inputs["Metallic"].default_value, bmsg.inputs["Strength"].default_value, bmsg.inputs["Distance"].default_value = 0.92, 0.0, 0.34, 0.00025
+    for k_s, v_s in (("Specular IOR Level", 0.08), ("Coat Weight", 0.0), ("Diffuse Roughness", 0.90), ("Emission Strength", 0.0)):
+        if k_s in bsg.inputs: bsg.inputs[k_s].default_value = v_s
     ntsg.links.new(_noise(ntsg, tcsg.outputs["Object"], 320.0, 5.0, 0.58).outputs["Fac"], bmsg.inputs["Height"]); ntsg.links.new(bmsg.outputs["Normal"], bsg.inputs["Normal"]); ntsg.links.new(bsg.outputs["BSDF"], osg.inputs["Surface"])
-    for j, (ox, oz, vx, vy, vz, r0, r1) in enumerate(((0.014, 0.012, 0.14, -0.34, 0.12, 0.022, 0.092), (-0.018, 0.018, -0.18, -0.32, 0.16, 0.020, 0.088), (0.006, 0.026, 0.08, -0.28, 0.20, 0.018, 0.082), (0.026, -0.008, 0.20, -0.36, 0.04, 0.018, 0.080), (-0.024, -0.010, -0.19, -0.34, 0.06, 0.018, 0.078))):
-        pf = _finish_fx(f"VFX_P17_BurlapPuff_{j}", _puff_bm(18, 12, 0.28, j + 7), m_bp, col, None)
+    for j, (ox, oz, vx, vy, vz, r0, r1) in enumerate(((0.014, 0.012, 0.14, -0.34, 0.12, 0.018, 0.082), (-0.018, 0.018, -0.18, -0.32, 0.16, 0.016, 0.078), (0.006, 0.026, 0.08, -0.28, 0.20, 0.015, 0.072), (0.026, -0.008, 0.20, -0.36, 0.04, 0.015, 0.070), (-0.024, -0.010, -0.19, -0.34, 0.06, 0.015, 0.068))):
+        pf = _finish_fx(f"VFX_P17_BurlapPuff_{j}", _puff_bm(18, 12, 0.26, j + 7), m_bp, col, None)
         for wi, (fa, fb) in enumerate(sb_wins):
-            sc_m, span = (0.76 if wi == 0 else (0.94 + 0.12 * wi)), fb - fa
+            sc_m, span = (0.76 if wi == 0 else (0.58 if wi == 1 else (0.94 + 0.12 * (wi - 1)))), fb - fa
             for step in sorted(set(range(0, span + 1, 2)) | {span}): t, u = step / float(fps), step / float(max(1, span)); r = (r0 + (r1 - r0) * (1.0 - (1.0 - u) ** 2.1)) * sc_m; _kf(pf, fa + step, location=bh_v + Vector((ox + vx * t * sc_m, vy * t * sc_m, oz + vz * t * sc_m)), scale=Vector((r, r * 1.15, r)))
         _fin_win(pf, sb_wins, tf); burlap_puffs.append(pf)
-    _w_cfg = ((0.64, 0.88, 0.014, 0.0), (0.92, 1.00, 0.016, 0.35), (1.06, 1.08, 0.020, 1.15), (1.18, 1.14, 0.024, 2.05))
+    _w_cfg = ((0.64, 0.88, 0.014, 0.0), (0.48, 0.68, 0.010, 0.85), (0.92, 1.00, 0.016, 0.35), (1.06, 1.08, 0.020, 1.15), (1.18, 1.14, 0.024, 2.05))
     for fi in range(6):
-        ang, bm = 1.05 * fi + 0.4, bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0022 + 0.00035 * (fi % 3))
+        ang, bm = 1.05 * fi + 0.4, bmesh.new(); bmesh.ops.create_icosphere(bm, subdivisions=1, radius=0.0018 + 0.0003 * (fi % 3))
         for vi, v in enumerate(bm.verts): s = 0.72 + 0.36 * abs(math.sin(vi * 2.1 + fi)); v.co = Vector((v.co.x * s * 1.45, v.co.y * s * 0.35, v.co.z * s * 0.90))
         fk = _finish_fx(f"VFX_P17_BurlapFleck_{fi:02d}", bm, m_bf, col, None, blur=False, shadow=False)
         for wi, (fa, fb) in enumerate(sb_wins):
             m, sc_f, r_st, rot = _w_cfg[wi]; a_w, span = ang + rot, fb - fa; vr = Vector(((0.42 + 0.16 * (fi % 3)) * math.cos(a_w), -0.52 - 0.14 * (fi % 2), (0.38 + 0.16 * (fi % 3)) * math.sin(a_w) + 0.22))
             for step in sorted(set(range(0, span + 1, 2)) | {span}): t = step / float(fps); d = (1.0 - math.exp(-4.0 * t)) / 4.0; p = bh_v + vr.normalized() * (r_st + 0.006 * (fi % 3)) + vr * (m * d) + Vector((0.0, 0.0, -2.8 * t * t)); _kf(fk, fa + step, location=Vector((p.x, p.y, max(z_bench + 0.005, p.z))), rotation_euler=Euler((fi + 8.5 * t, -fi + 7.0 * t, 9.5 * t), "XYZ"), scale=Vector((sc_f, sc_f, sc_f)))
         _fin_win(fk, sb_wins, tf); burlap_fibers.append(fk)
-    for si in range(56):
+    for si in range(72):
         h1, h2, h3 = (math.sin(si * 12.9898 + 1.3) * 43758.5453) % 1.0, (math.sin(si * 78.233 + 2.7) * 24634.6345) % 1.0, (math.sin(si * 39.425 + 4.1) * 19532.3127) % 1.0
-        bm_s = bmesh.new(); r_cl = 0.0014 + 0.0015 * h1
+        bm_s = bmesh.new(); r_cl = 0.00038 + 0.00037 * h1
         for gi in range(3 if si % 2 == 0 else 2):
-            off_g = Vector(((gi - 0.5) * 0.0024 * (0.6 + h2), (gi % 2 - 0.5) * 0.0020, ((gi + 1) % 3 - 1.0) * 0.0022)) * (0.5 if gi == 0 else 1.0)
+            off_g = Vector(((gi - 0.5) * 0.0007 * (0.6 + h2), (gi % 2 - 0.5) * 0.0006, ((gi + 1) % 3 - 1.0) * 0.0007)) * (0.5 if gi == 0 else 1.0)
             bmesh.ops.create_icosphere(bm_s, subdivisions=1, radius=r_cl * (1.0 if gi == 0 else 0.72), matrix=Matrix.Translation(off_g) @ Matrix.Diagonal((0.86 + 0.38 * h2, 0.82 + 0.42 * h3, 0.84 + 0.34 * h1, 1.0)))
         for f in bm_s.faces: f.smooth = False
         sp_o = _finish_fx(f"VFX_P17_SandGrain_{si:02d}", bm_s, m_sg, col, None, blur=(si % 3 == 0), shadow=False)
         for wi, (fa, fb) in enumerate(sb_wins):
             m, sc_s, r_st, rot = _w_cfg[wi]; span, a_w, el = fb - fa, si * 2.39996 + rot + 0.40 * h2, -0.25 + 1.10 * h3; spd = (0.34 + 0.62 * h1) * (0.78 if si % 4 == 0 else 1.0)
-            vr = Vector((spd * math.cos(a_w) * (0.58 + 0.48 * abs(math.cos(el))), -(0.46 + 0.66 * h2), spd * math.sin(a_w) * 0.78 + 0.36 * el + 0.24)); p_off, dt0 = Vector(((0.004 + 0.016 * h3) * math.cos(a_w + 0.3), -0.004 - 0.014 * h1, (0.004 + 0.016 * h2) * math.sin(a_w - 0.2))), 0.005 + 0.055 * ((h1 + h2 + 0.27 * wi) % 1.0)
+            vy_sp = -(0.20 + 0.28 * h2) if wi == 1 else -(0.46 + 0.66 * h2)
+            vr = Vector((spd * math.cos(a_w) * (0.58 + 0.48 * abs(math.cos(el))), vy_sp, spd * math.sin(a_w) * 0.78 + 0.36 * el + 0.24)); p_off, dt0 = Vector(((0.004 + 0.012 * h3) * math.cos(a_w + 0.3), -0.003 - 0.008 * h1, (0.004 + 0.012 * h2) * math.sin(a_w - 0.2))), (0.010 + 0.020 * h1) if wi == 1 else (0.005 + 0.055 * ((h1 + h2 + 0.27 * wi) % 1.0))
             for step in sorted(set(range(0, span + 1, 2)) | {span}): t = step / float(fps) + dt0; d = (1.0 - math.exp(-3.0 * t)) / 3.0; p = bh_v + p_off + vr * (m * d) + Vector((0.0, 0.0, -4.1 * t * t)); fl_z = (z_bench + 0.003) if (-1.32 <= p.x <= 1.02 and 0.205 <= p.y <= 0.855) else 0.015; _kf(sp_o, fa + step, location=Vector((p.x, p.y, max(fl_z, p.z))), rotation_euler=Euler((h1 * 6.28 + 6.0 * t, h2 * 6.28 - 5.0 * t, h3 * 6.28 + 7.0 * t), "XYZ"), scale=Vector((sc_s, sc_s, sc_s)))
         _fin_win(sp_o, sb_wins, tf); burlap_fibers.append(sp_o)
     return {"brick_dust_puffs": brick_puffs, "brick_chips": brick_chips, "burlap_puffs": burlap_puffs, "burlap_fibers": burlap_fibers, "impact_roots": roots}

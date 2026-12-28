@@ -1,25 +1,20 @@
-"""p15_v4_upgrade.py — S3-15 Bowling Ball V4.2 Upgrade: Anti-Spoiler Scoreboard, Resin Shards, Asymmetric Pins & Clean Beat 6C (<= 310L)."""
+"""p15_v4_upgrade.py — S3-15 Bowling Ball V4.2 Upgrade: Anti-Spoiler Scoreboard, Resin Shards, Asymmetric Pins & Clean Beat 6C (<= 350L)."""
 from __future__ import annotations
-
 import json, math, sys
 from pathlib import Path
 from typing import Any
 import bmesh, bpy, numpy as np  # type: ignore[import-not-found]
 from mathutils import Euler, Matrix, Quaternion, Vector  # type: ignore[import-not-found]
-
 _EP_SRC = Path(__file__).resolve().parent
 _REPO_ROOT = _EP_SRC.parents[2]
 for _p in (_EP_SRC, _REPO_ROOT / "src", Path("/opt/newton_repo/src")):
     if _p.exists() and str(_p) not in sys.path: sys.path.insert(0, str(_p))
-
 import cc0_assets, goyal_hero_rig_facs as hero_facs, mpfb_characters as mc  # noqa: E402
 import p15_v4_shaders as V4SH, studio_animation as SA, studio_rig_ik as rig_ik  # noqa: E402
 import studio_v4_character as V4CHAR, studio_v4_cinema as V4CIN  # noqa: E402
 import studio_v4_gun_mount as V4GUN, studio_v4_physics as V4PHYS  # noqa: E402
-
 _MANIFEST_FALLBACK = {"bowling_pin": "08463ec6-36f6-4f33-8758-89a5ef47daa7", "bowling_ball": "f6cb7d11-86d2-4ce7-8eb3-802933461517", "bowling_ball_return": "0c835f9e-6c96-44ad-9433-1e4c7bf416cc"}
 _Q_ID = Quaternion((1.0, 0.0, 0.0, 0.0))
-
 def _load_manifest_id(key: str) -> str:
     for mp in (_REPO_ROOT / "assets" / "v4_asset_manifest.json", Path("/opt/newton_repo/assets/v4_asset_manifest.json")):
         if mp.is_file():
@@ -27,14 +22,11 @@ def _load_manifest_id(key: str) -> str:
                 if (pid := str(json.loads(mp.read_text(encoding="utf-8")).get("props", {}).get(key, {}).get("id", "")).strip()): return pid
             except Exception: pass
     return _MANIFEST_FALLBACK[key]
-
 def _hide_perm(obj: Any) -> None:
     if obj is None: return
     for o in [obj, *getattr(obj, "children_recursive", ())]: o.animation_data_clear(); o.hide_render = o.hide_viewport = True
-
 def _set_mblur(obj: Any, on: bool = True) -> None:
     if obj is not None and hasattr(obj, "cycles") and hasattr(obj.cycles, "use_motion_blur"): obj.cycles.use_motion_blur = bool(on)
-
 def _make_uv_quad(name: str, hw: float, hh: float, mat: Any, col: Any, parent: Any = None) -> Any:
     bm = bmesh.new(); uvl = bm.loops.layers.uv.new("UVMap")
     f = bm.faces.new([bm.verts.new(p) for p in ((-hw, 0.0, -hh), (hw, 0.0, -hh), (hw, 0.0, hh), (-hw, 0.0, hh))]); f.smooth = False
@@ -71,7 +63,7 @@ def _ground_weapons(scene: Any, wep: dict[str, Any], C: Any, col: Any) -> dict[s
     """Ground Shot-1 Glock on CNC Ransom-Rest & bolt ballistic baseplate + connected gussets to Shot-2 M4 rest."""
     tf, glock_root = int(C.TOTAL_FRAMES), (wep.get("glock_root") or bpy.data.objects.get("GOYAL_ZEV_GLOCK_Root"))
     _hide_perm(wep.get("glock_rest") or bpy.data.objects.get("Prop_P15_GlockRest"))
-    gun_res = V4GUN.auto_ground_episode_gun(scene, glock_root, fire_frames=[int(C.EV["shot1_fire"])], mode="hands", glove_style="tactical_black", hide_after_frame=558) if glock_root else {}
+    gun_res = V4GUN.auto_ground_episode_gun(scene, glock_root, fire_frames=[int(C.EV["shot1_fire"])], mode="hands", glove_style="tactical_black", table_z=float(C.Z_FLOOR), hide_after_frame=558) if glock_root else {}
     r_rest, base_plate = (wep.get("rifle_rest") or bpy.data.objects.get("Prop_P15_RifleRest")), None
     if r_rest is not None:
         bm = bmesh.new()
@@ -146,46 +138,51 @@ def _upgrade_scoreboard_and_alley_props(env: dict[str, Any], props: dict[str, An
     return {"scoreboard": sb_screen.name, "pit_bar": pit_bar, "pin_mesh": pin_mesh, "bg_pins": len(bg_pins), "house_balls": len(house_balls)}
 
 def _setup_v4_physics_and_vfx(scene: Any, props: dict[str, Any], pin_mesh: bpy.types.Mesh, C: Any, col: Any) -> dict[str, Any]:
-    """Real Bullet RigidBody: 28 blue-green/warm-beige Voronoi shards (motion-blurred) + chaotic asymmetric 7-10 pins."""
+    """Real Bullet RigidBody: cleave-seam Voronoi chips (zero double-volume), gutter-aware floors, grounded shard audit & clean 7-10 pins."""
     tf, f_exp, f_land, f_pin = int(C.TOTAL_FRAMES), int(C.EV["ball_explode"]), int(C.EV["halves_land"]), int(C.EV["pins_hit"])
-    for nm, fric, rest in (("Env_P15_OiledMapleLane", 0.16, 0.32), ("Env_P15_DeckLeft", 0.45, 0.25), ("Env_P15_DeckRight", 0.45, 0.25), ("Env_P15_KickbackL", 0.40, 0.48), ("Env_P15_KickbackR", 0.40, 0.48), ("Env_P15_SweepCurtain", 0.60, 0.28), ("Env_P15_WallRearPit", 0.65, 0.24)):
+    for nm, fric, rest in (("Env_P15_OiledMapleLane", 0.18, 0.24), ("Env_P15_DeckLeft", 0.45, 0.20), ("Env_P15_DeckRight", 0.45, 0.20), ("Env_P15_KickbackL", 0.42, 0.28), ("Env_P15_KickbackR", 0.42, 0.28), ("Env_P15_SweepCurtain", 0.65, 0.08), ("Env_P15_WallRearPit", 0.70, 0.08)):
         if (rb := V4PHYS.ensure_passive_collider(bpy.data.objects.get(nm), friction=fric, restitution=rest, shape="MESH")) is not None: rb.collision_collections = tuple(i in (0, 1) for i in range(20))
-    for c_nm, c_loc, c_dim, fric, rest in (("V4_PhysFloor", (0.0, 3.10, -0.05), (4.80, 13.60, 0.10), 0.16, 0.34), ("V4_PhysKickL", (-0.82, 8.55, 0.55), (0.08, 2.20, 1.10), 0.38, 0.50), ("V4_PhysKickR", (0.82, 8.55, 0.55), (0.08, 2.20, 1.10), 0.38, 0.50), ("V4_PhysPitWall", (0.0, 9.30, 0.55), (2.20, 0.10, 1.10), 0.55, 0.32)):
+    colliders = (
+        ("V4_PhysLaneFloor", (0.0, 3.10, -0.05), (1.054, 13.60, 0.10), 0.18, 0.24), ("V4_PhysGutterL", (-0.644, 3.10, -0.145), (0.235, 13.60, 0.10), 0.42, 0.14),
+        ("V4_PhysGutterR", (0.644, 3.10, -0.145), (0.235, 13.60, 0.10), 0.42, 0.14), ("V4_PhysDeckL", (-1.58, 3.10, -0.05), (1.64, 13.60, 0.10), 0.45, 0.20),
+        ("V4_PhysDeckR", (1.58, 3.10, -0.05), (1.64, 13.60, 0.10), 0.45, 0.20), ("V4_PhysKickL", (-0.82, 8.55, 0.55), (0.08, 2.20, 1.10), 0.42, 0.28),
+        ("V4_PhysKickR", (0.82, 8.55, 0.55), (0.08, 2.20, 1.10), 0.42, 0.28), ("V4_PhysPitWall", (0.0, 9.30, 0.55), (2.20, 0.10, 1.10), 0.65, 0.08),
+    )
+    for c_nm, c_loc, c_dim, fric, rest in colliders:
         bm_c = bmesh.new(); bmesh.ops.create_cube(bm_c, size=1.0, matrix=Matrix.Diagonal((*c_dim, 1.0))); me_c = bpy.data.meshes.new(f"Mesh_{c_nm}"); bm_c.to_mesh(me_c); bm_c.free()
         co = bpy.data.objects.new(c_nm, me_c); co.location, co.hide_render, co.display_type = Vector(c_loc), True, "WIRE"; col.objects.link(co)
         if (rb_c := V4PHYS.ensure_passive_collider(co, friction=fric, restitution=rest, shape="BOX")) is not None: rb_c.collision_collections = tuple(i in (0, 1) for i in range(20))
     for ob in [*(props.get("cleave_chunks") or ()), props.get("pin_7"), props.get("pin_10")]: _hide_perm(ob)
-    pmats = props.get("materials") or {}
-    cov_mat, resin_inner = (pmats.get("coverstock") or bpy.data.materials.get("Mat_P15_Coverstock")), V4SH.build_shard_resin_inner_mat()
-    bm_src = bmesh.new(); bmesh.ops.create_icosphere(bm_src, subdivisions=2, radius=float(C.BALL_RAD) * 0.94)
+    pmats = props.get("materials") or {}; cov_mat, resin_inner = (pmats.get("coverstock") or bpy.data.materials.get("Mat_P15_Coverstock")), V4SH.build_shard_resin_inner_mat()
+    bm_src = bmesh.new(); bmesh.ops.create_icosphere(bm_src, subdivisions=2, radius=float(C.BALL_RAD) * 0.90)
+    bmesh.ops.scale(bm_src, vec=(0.18, 0.96, 0.96), verts=list(bm_src.verts))  # Thin central cleave-seam spall belt (ZERO duplicate full-ball volume!)
     for f in bm_src.faces: f.smooth = True
-    me_src = bpy.data.meshes.new("_V4_ShatterBallSrcMesh")
-    if cov_mat: me_src.materials.append(cov_mat)
-    bm_src.normal_update(); bm_src.to_mesh(me_src); bm_src.free()
+    me_src = bpy.data.meshes.new("_V4_ShatterBallSrcMesh"); (me_src.materials.append(cov_mat) if cov_mat else None); bm_src.normal_update(); bm_src.to_mesh(me_src); bm_src.free()
     src_obj = bpy.data.objects.new("_V4_ShatterBallSrc", me_src); src_obj.location = Vector(C.BALL_CENTER_WORLD); col.objects.link(src_obj); bpy.context.view_layer.update()
-    shards = V4PHYS.spawn_voronoi_impact_burst(src_obj, (0.0, float(C.Y_BALL_FRONT), float(C.Z_LINE)), (0.0, 1.0, 0.16), f_exp, shard_count=28, speed=4.4, spread=0.82, inner_mat=resin_inner, bevel_width=0.0012, mass=0.14, seed=15, col=col, hide_original=False)
+    shards = V4PHYS.spawn_voronoi_impact_burst(src_obj, (0.0, float(C.Y_BALL_FRONT), float(C.Z_LINE)), (0.0, 1.0, 0.16), f_exp, shard_count=18, speed=3.8, spread=0.78, inner_mat=resin_inner, bevel_width=0.0009, mass=0.055, seed=15, col=col, hide_original=False)
     bpy.data.objects.remove(src_obj, do_unlink=True); bpy.data.meshes.remove(me_src, do_unlink=True)
     for sh in shards:
         if sh.data and len(sh.data.materials) >= 2: sh.data.materials[0], sh.data.materials[1] = cov_mat, resin_inner
         _set_mblur(sh, True)
         if sh.rigid_body is not None: sh.rigid_body.collision_collections = tuple(i == 0 for i in range(20))
     plumes = [
-        V4PHYS.spawn_volumetric_smoke_plume("V4_ResinExplosionPlume", C.BALL_CENTER_WORLD, (0.0, 1.0, 0.24), f_exp, f_exp + 20, f_exp + 106, scale_end=0.62, color=(0.56, 0.72, 0.92), density=3.2, emission_hot=4.6, col=col),
+        V4PHYS.spawn_volumetric_smoke_plume("V4_ResinExplosionPlume", C.BALL_CENTER_WORLD, (0.0, 1.0, 0.24), f_exp, f_exp + 20, f_exp + 106, scale_end=0.58, color=(0.56, 0.72, 0.92), density=3.0, emission_hot=4.2, col=col),
         V4PHYS.spawn_volumetric_smoke_plume("V4_HalfSmoke_L", C.ball_half_pos_at(-1, f_land), (-0.15, 0.9, 0.35), f_land, f_land + 28, f_pin + 12, scale_end=0.34, color=(0.50, 0.78, 0.96), density=2.1, emission_hot=0.0, col=col),
         V4PHYS.spawn_volumetric_smoke_plume("V4_HalfSmoke_R", C.ball_half_pos_at(1, f_land), (0.15, 0.9, 0.35), f_land, f_land + 28, f_pin + 12, scale_end=0.34, color=(0.92, 0.56, 0.78), density=2.1, emission_hot=0.0, col=col),
         V4PHYS.spawn_volumetric_smoke_plume("V4_PinBurstSmoke_L", (C.PIN7_POS[0], C.Y_PIN_DECK, 0.16), (-0.4, 0.8, 0.5), 1305, 1319, 1357, scale_end=0.36, color=(0.88, 0.80, 0.68), density=2.4, emission_hot=0.0, col=col),
-        V4PHYS.spawn_volumetric_smoke_plume("V4_PinBurstSmoke_R", (C.PIN10_POS[0], C.Y_PIN_DECK, 0.16), (0.4, 0.8, 0.5), 1307, 1321, 1359, scale_end=0.36, color=(0.88, 0.80, 0.68), density=2.4, emission_hot=0.0, col=col),
+        V4PHYS.spawn_volumetric_smoke_plume("V4_PinBurstSmoke_R", (C.PIN10_POS[0], C.Y_PIN_DECK, 0.16), (0.4, 0.8, 0.5), 1306, 1320, 1358, scale_end=0.36, color=(0.88, 0.80, 0.68), density=2.4, emission_hot=0.0, col=col),
     ]
     for h_obj in (props.get("ball_half_l"), props.get("ball_half_r")):
         if h_obj is not None:
-            rb_h = V4PHYS._safe_add_rb(h_obj, "ACTIVE", mass=3.4, shape="CONVEX_HULL", friction=0.18, restitution=0.72, margin=0.002, col=col)
+            rb_h = V4PHYS._safe_add_rb(h_obj, "ACTIVE", mass=3.4, shape="CONVEX_HULL", friction=0.18, restitution=0.62, margin=0.002, col=col)
             rb_h.kinematic, rb_h.collision_collections = True, tuple(i == 1 for i in range(20))
     z_com, rb_pins = float(pin_mesh.get("v4_z_com", 0.44 * float(C.PIN_HEIGHT))), []
-    for p_name, pos0, f_kin, vel, ang_v in (("V4_Pin_7", C.PIN7_POS, 1305, Vector((-0.94, 2.35, 2.85)), Vector((-17.5, -5.8, -22.0))), ("V4_Pin_10", C.PIN10_POS, 1307, Vector((0.52, 1.55, 1.42)), Vector((-7.2, 17.4, 8.8)))):
+    for p_name, pos0, f_kin, vel, ang_v in (("V4_Pin_7", C.PIN7_POS, 1305, Vector((-1.12, 1.75, 1.95)), Vector((-14.0, 12.0, -18.0))), ("V4_Pin_10", C.PIN10_POS, 1306, Vector((1.22, 1.92, 2.08)), Vector((-14.8, -16.0, 18.5)))):
         po = bpy.data.objects.new(p_name, pin_mesh); _set_mblur(po, True); col.objects.link(po)
-        rb_p = V4PHYS._safe_add_rb(po, "ACTIVE", mass=0.85, shape="CONVEX_HULL", friction=0.32, restitution=0.58, margin=0.0015, kin_until=f_kin, col=col)
-        rb_p.linear_damping, rb_p.angular_damping, rb_p.collision_collections = 0.02, 0.02, tuple(i in (0, 1) for i in range(20))
+        rb_p = V4PHYS._safe_add_rb(po, "ACTIVE", mass=0.85, shape="CONVEX_HULL", friction=0.36, restitution=0.20, margin=0.0015, kin_until=f_kin, col=col)
+        rb_p.linear_damping, rb_p.angular_damping, rb_p.collision_collections = 0.04, 0.04, tuple(i in (0, 1) for i in range(20))
         V4PHYS._apply_kinematic_launch(po, Vector((float(pos0[0]), float(pos0[1]), z_com)), Euler((0.0, 0.0, 0.0), "XYZ"), vel, ang_v, f_kin, float(C.FPS))
+        SA.keyframe_visibility(po, [(1, 1368)], total_frames=tf)  # Hide cleanly before Beat 6C (ZERO stray ceiling pin at f1380!)
         rb_pins.append(po)
     keep_c = {"P15_Alley_Env", "P15_Ball_And_Pins", col.name}
     mods_sv = [(m, True) for o in bpy.data.objects if o.rigid_body is None for m in o.modifiers if m.show_viewport]
@@ -194,10 +191,21 @@ def _setup_v4_physics_and_vfx(scene: Any, props: dict[str, Any], pin_mesh: bpy.t
         for m, _ in mods_sv: m.show_viewport = False
         for c in unlinked: scene.collection.children.unlink(c)
         V4PHYS.bake_v4_physics(scene, frame_start=1, frame_end=tf)
+        bad_sh: set[Any] = set()
+        for af in (1260, 1290, 1314, 1350):
+            scene.frame_set(af); bpy.context.view_layer.update()
+            for sh in shards:
+                if sh in bad_sh or not sh.data or not sh.data.vertices: continue
+                pts = [sh.matrix_world @ v.co for v in sh.data.vertices]
+                xs, ys, zs = [p.x for p in pts], [p.y for p in pts], [p.z for p in pts]
+                zmin, zmax, cx = min(zs), max(zs), 0.5 * (min(xs) + max(xs))
+                dx, dy, dz = max(xs) - min(xs), max(ys) - min(ys), zmax - zmin
+                if zmin > 0.014 or (abs(cx) > 0.49 and zmin > -0.055) or (dz > 0.034 and dz > 1.35 * min(dx, dy)): bad_sh.add(sh)
+        for sh in bad_sh: SA.keyframe_visibility(sh, [(f_exp, 1205)], total_frames=tf)
     finally:
         for c in unlinked: scene.collection.children.link(c)
         for m, sv in mods_sv: m.show_viewport = sv
-    return {"voronoi_shards": len(shards), "smoke_plumes": len(plumes), "rb_pins": [p.name for p in rb_pins]}
+    return {"voronoi_shards": len(shards), "shards_pruned": len(bad_sh), "smoke_plumes": len(plumes), "rb_pins": [p.name for p in rb_pins]}
 
 def _set_q(rig: Any, bn: str, rx: float, ry: float, rz: float, f: int, pq: dict[str, Quaternion]) -> None:
     if (pb := rig.pose.bones.get(bn)) is None: return
@@ -206,12 +214,13 @@ def _set_q(rig: Any, bn: str, rx: float, ry: float, rz: float, f: int, pq: dict[
     if (prev := pq.get(bn)) is not None and prev.dot(qn) < 0.0: qn = -qn
     pq[bn], pb.rotation_mode, pb.rotation_quaternion = qn.copy(), "QUATERNION", qn; pb.keyframe_insert("rotation_quaternion", frame=int(f))
 
-def _apply_victory_fist(rig: Any, side: str, f: int) -> None:
-    s = "L" if side.upper().startswith("L") else "R"
-    for f_idx, deg in ((2, 76.0), (3, 82.0), (4, 86.0), (5, 90.0)):
-        for seg, mult in ((1, 0.85), (2, 1.05), (3, 0.72)):
-            if (pb := rig.pose.bones.get(f"finger{f_idx}-{seg}.{s}")) is not None: pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(deg * mult), 0.0, 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
-    for seg, deg in ((1, 34.0), (2, 54.0), (3, 46.0)):
+def _apply_victory_fist(rig: Any, side: str, f: int, relaxed: bool = False) -> None:
+    s = "L" if side.upper().startswith("L") else "R"; sgn = 1.0 if s == "L" else -1.0
+    f_specs = ((2, 16.0, 1.0), (3, 21.0, 0.0), (4, 25.0, -1.0), (5, 29.0, -2.0)) if relaxed else ((2, 76.0, 0.0), (3, 82.0, 0.0), (4, 86.0, 0.0), (5, 90.0, 0.0))
+    for f_idx, deg, z_sp in f_specs:
+        for seg, mult in ((1, 0.82), (2, 0.96 if relaxed else 1.05), (3, 0.58 if relaxed else 0.72)):
+            if (pb := rig.pose.bones.get(f"finger{f_idx}-{seg}.{s}")) is not None: pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(deg * mult), 0.0, math.radians(z_sp * sgn if seg == 1 else 0.0)), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
+    for seg, deg in (((1, 12.0), (2, 15.0), (3, 10.0)) if relaxed else ((1, 34.0), (2, 54.0), (3, 46.0))):
         if (pb := rig.pose.bones.get(f"finger1-{seg}.{s}")) is not None: pb.rotation_mode, pb.rotation_euler = "XYZ", Euler((math.radians(deg), 0.0, 0.0), "XYZ"); pb.keyframe_insert("rotation_euler", frame=int(f))
 
 def _retract_tongue(tongue: Any) -> None:
@@ -221,7 +230,7 @@ def _retract_tongue(tongue: Any) -> None:
     tongue.data.vertices.foreach_set("co", co.ravel()); tongue.data.update(); tongue["_v4_retracted"] = True
 
 def _upgrade_beat6c_celebration(rig: Any, body: Any, base_pos: tuple[float, float, float], C: Any) -> int:
-    """Beat 6C (1369..1440): wide-eyed celebratory grin (smile=0.72, jaw<=3.2, blink==0) & framed twin victory fists!"""
+    """Beat 6C (1369..1440): double-take -> clear-eye fist-pump -> somatic blink -> relaxed lowered hips stance at f1440."""
     tf = int(C.TOTAL_FRAMES)
     for target in (rig, getattr(body.data, "shape_keys", None)):
         ad = getattr(target, "animation_data", None)
@@ -230,15 +239,20 @@ def _upgrade_beat6c_celebration(rig: Any, body: Any, base_pos: tuple[float, floa
                 if fc.data_path.startswith("hide_"): continue
                 for idx in reversed([i for i, k in enumerate(fc.keyframe_points) if k.co.x >= 1369.0]): fc.keyframe_points.remove(fc.keyframe_points[idx], fast=True)
                 fc.update()
-    f_gasp = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.68, "FACS_BrowUp_Outer": 0.54, "FACS_JawOpen_Gasp": 0.36, "FACS_NostrilFlare": 0.32, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_Blink_Both": 0.0}
-    f_grin = {"FACS_Smile_Big": 0.72, "FACS_Smirk_Cheeky": 0.16, "FACS_LipPart_Teeth": 0.18, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.28, "FACS_BrowUp_Outer": 0.36, "FACS_NostrilFlare": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_Blink_Both": 0.0}
+    f_gasp = {"FACS_EyeWide_L": 0.56, "FACS_EyeWide_R": 0.56, "FACS_BrowUp_Inner": 0.68, "FACS_BrowUp_Outer": 0.54, "FACS_JawOpen_Gasp": 0.34, "FACS_NostrilFlare": 0.30, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_Blink_Both": 0.0}
+    f_grin1 = {"FACS_Smile_Big": 0.66, "FACS_Smirk_Cheeky": 0.22, "FACS_LipPart_Teeth": 0.10, "FACS_EyeWide_L": 0.22, "FACS_EyeWide_R": 0.22, "FACS_BrowUp_Inner": 0.30, "FACS_BrowUp_Outer": 0.40, "FACS_NostrilFlare": 0.18, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_Blink_Both": 0.0}
+    f_grin2 = {**f_grin1, "FACS_Smile_Big": 0.72, "FACS_LipPart_Teeth": 0.12, "FACS_BrowUp_Outer": 0.46}
+    f_smug = {"FACS_Smile_Big": 0.32, "FACS_Smirk_Cheeky": 0.60, "FACS_LipPart_Teeth": 0.04, "FACS_EyeWide_L": 0.18, "FACS_EyeWide_R": 0.18, "FACS_BrowUp_Inner": 0.10, "FACS_BrowUp_Outer": 0.44, "FACS_NostrilFlare": 0.14, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0, "FACS_Blink_Both": 0.0}
+    # (fr, facs, jaw, spine, head, eye_p, eye_y, lid_up, rdz, (wx,wy,wz,ey,ez,cy), (wx,wy,wz,ey,ez,cy), is_fist)
     keys = (
-        (1369, f_gasp, 4.6, (-2.0, 0.0, 1.5), (-1.8, -0.8, 4.2), -0.8, 3.8, 0.000, 5.5, 1.32, 1.14, False),
-        (1380, f_grin, 3.2, (1.8, 0.0, 2.2), (-2.6, -1.6, 5.2), -1.8, 4.8, 0.018, 12.0, 1.46, 1.22, True),
-        (1394, f_grin, 2.8, (1.0, 0.0, 1.8), (0.6, 1.0, 5.6), -1.4, 5.0, 0.008, 10.2, 1.43, 1.19, True),
-        (1410, f_grin, 3.0, (2.0, 0.0, 2.4), (-2.2, -1.4, 5.8), -1.8, 5.2, 0.020, 12.5, 1.48, 1.23, True),
-        (1426, f_grin, 2.6, (1.2, 0.0, 2.0), (0.4, -0.8, 5.6), -1.6, 5.0, 0.010, 11.0, 1.45, 1.21, True),
-        (tf, f_grin, 2.6, (1.4, 0.0, 2.0), (-0.6, -1.0, 5.6), -1.6, 5.0, 0.012, 11.2, 1.46, 1.22, True),
+        (1369, f_gasp, 3.8, (-2.2, 0.0, 1.2), (-1.4, -1.0, 3.6), 0.6, 3.2, -2.2, 0.000, (0.208, 1.005, 1.24, 1.06, 1.09, 4.5), (-0.198, 1.005, 1.22, 1.06, 1.08, 4.0), False),
+        (1380, f_grin1, 2.0, (2.2, -1.8, 3.2), (-3.2, -2.8, 4.4), -2.0, 4.6, -2.4, 0.022, (0.208, 1.000, 1.33, 1.05, 1.14, 9.0), (-0.192, 0.998, 1.48, 1.05, 1.23, 13.0), True),
+        (1395, f_grin1, 1.8, (0.4, 1.2, 1.8), (1.6, 1.8, 5.8), -1.2, 5.0, -2.0, 0.004, (0.218, 1.010, 1.29, 1.06, 1.12, 7.5), (-0.200, 1.005, 1.35, 1.06, 1.16, 9.0), True),
+        (1399, {**f_grin1, "FACS_Blink_Both": 0.94}, 1.8, (0.8, 1.6, 2.2), (1.8, 2.2, 6.2), -1.4, 5.2, 13.5, 0.006, (0.228, 1.015, 1.33, 1.07, 1.14, 9.0), (-0.196, 1.005, 1.36, 1.06, 1.17, 9.5), True),
+        (1404, f_grin2, 2.0, (1.6, 1.8, 2.6), (-0.8, 2.4, 6.5), -1.8, 5.4, -2.4, 0.016, (0.234, 1.020, 1.44, 1.08, 1.20, 11.5), (-0.202, 1.004, 1.32, 1.06, 1.14, 8.5), True),
+        (1410, f_grin2, 2.2, (2.4, 1.8, 2.8), (-2.4, 2.6, 6.6), -2.2, 5.8, -2.4, 0.024, (0.238, 1.024, 1.51, 1.08, 1.25, 13.5), (-0.205, 1.004, 1.30, 1.06, 1.12, 7.5), True),
+        (1426, f_smug, 0.8, (1.4, -0.8, 2.2), (3.4, -1.6, 7.6), -1.0, 6.2, -1.8, 0.010, (0.244, 1.088, 1.09, 1.17, 1.12, 3.0), (-0.236, 1.088, 1.06, 1.17, 1.11, 2.5), False),
+        (tf, f_smug, 0.4, (0.8, -1.2, 2.4), (-1.4, -2.0, 8.4), -1.8, 6.8, -1.8, 0.006, (0.246, 1.150, 0.875, 1.24, 1.10, -2.5), (-0.240, 1.154, 0.865, 1.24, 1.10, -2.5), False),
     )
     pq: dict[str, Quaternion] = {}
     sv_m = [(o, o.hide_viewport) for o in rig.children_recursive if o is not None]
@@ -246,29 +260,34 @@ def _upgrade_beat6c_celebration(rig: Any, body: Any, base_pos: tuple[float, floa
     try:
         for lc, _ in sv_lc: lc.exclude = True
         for o, _ in sv_m: o.hide_viewport = True
-        for fr, facs, jaw, sp, hd, ep, ey, rdz, cy, wz, ez, is_fist in keys:
+        for fr, facs, jaw, sp, hd, ep, ey, lid_u, rdz, arm_l, arm_r, is_fist in keys:
             rig.location = Vector(base_pos) + Vector((0.0, 0.024, rdz)); rig.keyframe_insert("location", frame=fr)
-            for bn, rx, ry, rz in (("spine05", sp[0] * 0.28, 0.0, sp[2] * 0.25), ("spine04", sp[0] * 0.28, 0.0, sp[2] * 0.25), ("spine03", sp[0] * 0.26, 0.0, sp[2] * 0.30), ("spine02", sp[0] * 0.18, 0.0, sp[2] * 0.20), ("neck01", -0.5, 0.0, 2.2), ("head", *hd), ("jaw", jaw, 0.0, 0.0), ("eye.L", ep, 0.0, ey - 0.8), ("eye.R", ep, 0.0, ey + 0.8), ("orbicularis03.L", -2.2, 0.0, 0.0), ("orbicularis04.L", 0.8, 0.0, 0.0), ("orbicularis03.R", -2.2, 0.0, 0.0), ("orbicularis04.R", 0.8, 0.0, 0.0)):
+            for bn, rx, ry, rz in (("spine05", sp[0] * 0.28, sp[1] * 0.25, sp[2] * 0.25), ("spine04", sp[0] * 0.28, sp[1] * 0.25, sp[2] * 0.25), ("spine03", sp[0] * 0.26, sp[1] * 0.30, sp[2] * 0.30), ("spine02", sp[0] * 0.18, sp[1] * 0.20, sp[2] * 0.20), ("neck01", -0.5, sp[1] * 0.35, 2.2), ("head", *hd), ("jaw", jaw, 0.0, 0.0), ("orbicularis03.L", lid_u, 0.0, 0.0), ("orbicularis04.L", 0.8, 0.0, 0.0), ("orbicularis03.R", lid_u, 0.0, 0.0), ("orbicularis04.R", 0.8, 0.0, 0.0)):
                 _set_q(rig, bn, rx, ry, rz, fr, pq)
             bpy.context.view_layer.update()
-            for side, sgn in (("L", 1.0), ("R", -1.0)):
-                _set_q(rig, f"clavicle.{side}", 6.5, -sgn * cy, -sgn * 3.5, fr, pq)
+            pb_hd, pb_el, pb_er = rig.pose.bones.get("head"), rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
+            if pb_hd and pb_el and pb_er:
+                hf = rig.matrix_world.to_3x3() @ pb_hd.matrix.to_3x3() @ rig.data.bones["head"].matrix_local.to_3x3().inverted() @ Vector((0.0, -1.0, 0.0))
+                y_hd, el_w, er_w = math.degrees(math.atan2(hf.x, -hf.y)), rig.matrix_world @ pb_el.head, rig.matrix_world @ pb_er.head
+                em = 0.5 * (el_w + er_w); tgt3 = em + (Vector(C.camera_pose_tuple(float(fr))[0]) - em).normalized() * 3.2
+                [_set_q(rig, bn_e, ep, 0.0, math.degrees(math.atan2((tgt3 - ew).x, -(tgt3 - ew).y)) - y_hd - r_off, fr, pq) for bn_e, ew, r_off in (("eye.L", el_w, -0.60), ("eye.R", er_w, 0.60))]
+                bpy.context.view_layer.update()
+            for side, sgn, (wx, wy, wz, p_y, ez, cy) in (("L", 1.0, arm_l), ("R", -1.0, arm_r)):
+                _set_q(rig, f"clavicle.{side}", 1.0 if cy < 0.0 else 6.0, -sgn * cy, -sgn * (1.8 if cy < 0.0 else 3.2), fr, pq)
                 up, up_tw, lo, lo_tw, wr = f"upperarm01.{side}", f"upperarm02.{side}", f"lowerarm01.{side}", f"lowerarm02.{side}", f"wrist.{side}"
                 for bn in (up, up_tw, lo, lo_tw, wr):
                     if (pb := rig.pose.bones.get(bn)) is not None: pb.rotation_mode, pb.rotation_quaternion = "QUATERNION", _Q_ID.copy()
                 bpy.context.view_layer.update()
-                rig_ik.solve_two_bone_ik_world(rig, up, lo, wr, Vector((0.185 if sgn > 0 else -0.175, 0.995, wz)), Vector((sgn * 0.21, 1.03, ez)), twist_names=(up_tw, lo_tw))
+                rig_ik.solve_two_bone_ik_world(rig, up, lo, wr, Vector((wx, wy, wz)), Vector((sgn * max(0.24, abs(wx) + 0.04), p_y, ez)), twist_names=(up_tw, lo_tw))
                 bpy.context.view_layer.update()
                 for bn in (up, up_tw, lo, lo_tw, wr):
                     if (pb := rig.pose.bones.get(bn)) is not None: pb.keyframe_insert("rotation_quaternion", frame=fr)
-                _apply_victory_fist(rig, side, fr) if is_fist else mc.apply_hand_gesture(rig, side.lower(), "relaxed", frame=fr)
+                _apply_victory_fist(rig, side, fr, relaxed=(not is_fist))
             hero_facs.keyframe_facs_values(body, {k: float(facs.get(k, 0.0)) for k in hero_facs.FACS_KEY_NAMES}, fr)
     finally:
         for o, hv in sv_m: o.hide_viewport = hv
         for lc, ex in sv_lc: lc.exclude = ex
-    SA.set_fcurve_interp(rig, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(rig, "CONSTANT", frames=(174, 702, 1188))
-    return len(keys)
-
+    SA.set_fcurve_interp(rig, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(rig, "CONSTANT", frames=(174, 702, 1188)); return len(keys)
 def _lock_finale_blink_zero(body: Any, tf: int) -> None:
     sk = getattr(getattr(body, "data", None), "shape_keys", None)
     if sk is None or "FACS_Blink_Both" not in sk.key_blocks: return
@@ -278,7 +297,8 @@ def _lock_finale_blink_zero(body: Any, tf: int) -> None:
                 for idx in reversed([i for i, k in enumerate(fc.keyframe_points) if k.co.x >= 1369.0]): fc.keyframe_points.remove(fc.keyframe_points[idx], fast=True)
                 fc.update()
     kb = sk.key_blocks["FACS_Blink_Both"]
-    for fr in (1369, 1370, 1380, 1410, tf): kb.value = 0.0; kb.keyframe_insert("value", frame=fr)
+    for fr, val in ((1369, 0.0), (1380, 0.0), (1395, 0.0), (1399, 0.94), (1404, 0.0), (1410, 0.0), (tf, 0.0)):
+        kb.value = val; kb.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(sk, "BEZIER", handle_type="AUTO_CLAMPED")
 
 def _upgrade_hero_and_cinema(scene: Any, hero: dict[str, Any], C: Any, samples: int, bokeh_points: Any, col: Any) -> dict[str, Any]:

@@ -213,7 +213,6 @@ def _patch_hair_mat(mat: Any, role: str) -> int:
             for mnd in (m for m in nt.nodes if m.type == "OUTPUT_MATERIAL"): [nt.links.remove(lk) for lk in list(mnd.inputs["Surface"].links)]; nt.links.new(mix_d.outputs["Shader"], mnd.inputs["Surface"])
         cnt += 1
     return cnt
-
 def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, scalp_cap: Any) -> int:
     """Ellipsoidal rounded hair dome (zero box-cut), soft feathered hairline, seamless temple-sideburn taper & warm scalp cap."""
     extra_c = [o for o in bpy.data.objects if o.type == "CURVES" and o not in (hair, babyhair, brows, lashes) and "hair" in o.name.lower() and not any(k in o.name.lower() for k in ("brow", "lash", "stubble"))]
@@ -233,8 +232,7 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
             pts[:, 0] += (h_c * 0.0040) * w_f; pts[:, 2] += (h_c2 * 0.0065) * w_f; dv = pts - _HEAD_C
             pts -= (dv / np.maximum(np.linalg.norm(dv, axis=1, keepdims=True), 1e-5)) * (0.00050 * np.maximum(_ss_np(0.035, 0.080, -r0[:, 1]), w_tmp) * (1.0 - _ss_np(0.0, 0.25, t_pt)))[:, None]
         w_str = _ss_np(0.22, 0.95, t_pt) * (1.0 - w_sb); pts[:, 0] += (h_c * 0.0022) * w_str; pts[:, 2] += (h_c2 * 0.0015) * w_str
-        r2_e = ((pts[:, 0] / 0.086) ** 2) + (((pts[:, 1] + 0.046) / 0.112) ** 2)
-        z_dome = (1.700 + 0.075 * np.sqrt(np.maximum(0.0, 1.0 - np.minimum(0.96, r2_e))) + h_c2 * 0.0022).astype(np.float32)
+        r2_e = ((pts[:, 0] / 0.086) ** 2) + (((pts[:, 1] + 0.046) / 0.112) ** 2); z_dome = (1.700 + 0.075 * np.sqrt(np.maximum(0.0, 1.0 - np.minimum(0.96, r2_e))) + h_c2 * 0.0022).astype(np.float32)
         pts[:, 2] -= np.maximum(0.0, pts[:, 2] - z_dome) * (0.62 * _ss_np(1.732, 1.762, pts[:, 2]))
         if np.any(w_sb > 1e-3): r_cur = pts[offs[:-1]][cid]; pts = r_cur + (pts - r_cur) * (1.0 - (1.0 - (0.76 + 0.22 * _ss_np(1.608, 1.662, r_cur[:, 2]) + 0.05 * h_c2)) * w_sb).astype(np.float32)[:, None]
         pos_d.foreach_set("vector", pts.astype(np.float32).ravel())
@@ -242,23 +240,19 @@ def _polish_hair_and_scalp(hair: Any, babyhair: Any, brows: Any, lashes: Any, sc
             rad = np.empty(len(ra.data), dtype=np.float32); ra.data.foreach_get("value", rad)
             w_tp = np.maximum(_ss_np(0.062, 0.112, -pts[:, 1]), _ss_np(0.054, 0.072, np.abs(pts[:, 0])) * (1.0 - _ss_np(1.645, 1.685, pts[:, 2])) * _ss_np(0.026, 0.055, -pts[:, 1])) * (1.0 - _ss_np(0.0, 0.48, t_pt))
             sb_z = _ss_np(1.610, 1.665, pts[:, 2]); sb_r = 0.80 * sb_z + 0.24 * (1.0 - sb_z) * (1.0 - 0.55 * _ss_np(0.25, 0.90, t_pt))
-            rad *= (1.32 + 0.26 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.15 + 0.05 * h_c)) * w_tp, 1.0 - (1.0 - sb_r) * w_sb)
-            ra.data.foreach_set("value", rad.astype(np.float32))
+            rad *= (1.32 + 0.26 * h_c).astype(np.float32) * np.minimum(1.0 - (1.0 - (0.15 + 0.05 * h_c)) * w_tp, 1.0 - (1.0 - sb_r) * w_sb); ra.data.foreach_set("value", rad.astype(np.float32))
         ob.data.update_tag(); ob["_p15_hair_v3"] = True
     for ob, sc_val, tag in ((brows, 1.24, "_p15_brow_sc"), (lashes, 1.75, "_p15_lash_sc")):
         if ob is not None and ob.type == "CURVES" and not ob.get(tag) and (ra := ob.data.attributes.get("radius")) is not None:
             rad = np.empty(len(ra.data), dtype=np.float32); ra.data.foreach_get("value", rad); ra.data.foreach_set("value", (rad * np.float32(sc_val)).astype(np.float32)); ob.data.update_tag(); ob[tag] = True
     if scalp_cap is not None and scalp_cap.type == "MESH" and (sa := scalp_cap.data.attributes.get("scalp_alpha")) is not None:
-        n_v = len(scalp_cap.data.vertices); buf = np.empty(n_v, dtype=np.float32); sa.data.foreach_get("value", buf)
-        co = np.empty(n_v * 3, dtype=np.float32); scalp_cap.data.vertices.foreach_get("co", co); co = co.reshape(n_v, 3)
+        n_v = len(scalp_cap.data.vertices); buf = np.empty(n_v, dtype=np.float32); sa.data.foreach_get("value", buf); co = np.empty(n_v * 3, dtype=np.float32); scalp_cap.data.vertices.foreach_get("co", co); co = co.reshape(n_v, 3)
         bm = bmesh.new(); bm.from_mesh(scalp_cap.data); fb = np.array([v.co[:] for v in bm.verts if any(e.is_boundary for e in v.link_edges) and v.co.y < -0.026], dtype=np.float32); bm.free()
         if len(fb): buf = np.minimum(buf, (1.0 - (1.0 - _ss_np(-0.048, -0.026, co[:, 1])) * (1.0 - _ss_np(0.024, 0.042, np.linalg.norm(co[:, None, :] - fb[None, :, :], axis=2).min(axis=1)))).astype(np.float32))
         buf[co[:, 1] > 0.0] = 1.0; sa.data.foreach_set("value", buf); scalp_cap.data.update()
     for m in {m for m in ([bpy.data.materials.get("Mat_Goyal_ScalpCap")] + (list(scalp_cap.data.materials) if scalp_cap and scalp_cap.data else [])) if m and m.node_tree}:
-        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"):
-            _unlink_set(m.node_tree, nd, "Base Color", (0.042, 0.022, 0.012, 1.0)); _unlink_set(m.node_tree, nd, "Roughness", 0.92); _set_many(nd, (("Specular IOR Level", 0.02), ("Coat Weight", 0.0), ("Anisotropic", 0.0)))
+        for nd in (n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"): _unlink_set(m.node_tree, nd, "Base Color", (0.042, 0.022, 0.012, 1.0)); _unlink_set(m.node_tree, nd, "Roughness", 0.92); _set_many(nd, (("Specular IOR Level", 0.02), ("Coat Weight", 0.0), ("Anisotropic", 0.0)))
     return 1
-
 def _sculpt_overshirt_and_waist(hero: dict[str, Any], shirt: Any, jeans: Any, jst: Any) -> None:
     """Relaxed straight overshirt drape (soft hem/waist), snug wrist cuffs, sealed hybrid collar & clean trouser waist."""
     if shirt is not None and shirt.type == "MESH" and not shirt.get("_p15_collar_v3"):
@@ -271,14 +265,17 @@ def _sculpt_overshirt_and_waist(hero: dict[str, Any], shirt: Any, jeans: Any, js
                 ang, w_hm, w_pkt = math.atan2(y0 + 0.015, x0), 1.0 - _ss_f(0.890, 1.045, z0), (_ss_f(0.06, 0.13, ax0) if (y0 < -0.095 and z0 > 1.04) else 1.0)
                 w_tor = _ss_f(0.920, 1.040, z0) * (1.0 - _ss_f(1.370, 1.430, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0)); w_rib = w_tor * (0.55 + 0.45 * w_pkt)
                 w_wst = _ss_f(0.985, 1.080, z0) * (1.0 - _ss_f(1.260, 1.375, z0)) * (1.0 - _ss_f(0.185, 0.235, ax0))
-                dr = w_hm * (-0.0105 * _ss_f(0.148, 0.186, rh) + 0.0022 * math.sin(ang * 4.0 + 0.5) + 0.0016 * math.cos(ang * 7.0 - 0.9)) + 0.0110 * w_wst + w_tor * (0.0046 * w_pkt) + w_rib * (0.0026 * math.sin(z0 * 36.0 + ax0 * 18.0 + y0 * 6.0) + 0.0012 * math.cos(z0 * 62.0 - x0 * 22.0 + 1.1))
-                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr; v.co.z -= w_hm * (0.0038 + 0.0018 * math.cos(ang * 4.0 + 0.5))
+                dr = w_hm * (0.0042 - 0.0065 * _ss_f(0.158, 0.196, rh) + 0.0014 * math.sin(ang * 4.0 + 0.5)) + 0.0095 * w_wst + w_tor * (0.0040 * w_pkt) + w_rib * (0.0018 * math.sin(z0 * 32.0 + ax0 * 16.0) + 0.0009 * math.cos(z0 * 52.0 - x0 * 18.0 + 1.1))
+                v.co.x += (x0 / rh) * dr; v.co.y += ((y0 + 0.015) / rh) * dr
+                z_hem = 0.928 + 0.003 * math.cos(ang * 2.0)  # Clean straight horizontal bowling-shirt hem (kills pointy V crotch tail!)
+                if z0 < z_hem: v.co.z = z_hem - (z_hem - z0) * 0.10
+                elif z0 < 0.985: v.co.z += (z_hem - z0) * 0.12 * (1.0 - _ss_f(z_hem, 0.985, z0))
             if z0 > 1.415 and ax0 < 0.145 and (w_col := _ss_f(1.415, 1.456, z0) * (1.0 - _ss_f(0.110, 0.145, ax0))) > 1e-4:
                 w_bk = _ss_f(-0.036, 0.014, y0); z_cap = 1.496 * (1.0 - w_bk) + 1.503 * w_bk
                 if z0 > z_cap: v.co.z = z_cap + (z0 - z_cap) * (0.28 * (1.0 - w_bk) + 0.16 * w_bk)
                 dy = y0 + 0.008; r_nk = math.hypot(x0, dy)
                 if r_nk > 1e-5:
-                    r_tgt = 0.066 * (1.0 - w_bk) + 0.058 * w_bk
+                    r_tgt = 0.065 * (1.0 - w_bk) + 0.058 * w_bk
                     if w_bk > 0.05 and r_nk > r_tgt: sc_in = 1.0 + (r_tgt / r_nk - 1.0) * w_col * w_bk * 0.88; v.co.x, v.co.y = x0 * sc_in, -0.008 + dy * sc_in
                     elif y0 > -0.060 and r_nk < r_tgt: sc_out = 1.0 + (r_tgt / r_nk - 1.0) * w_col * _ss_f(-0.060, -0.020, y0); v.co.x, v.co.y = x0 * sc_out, -0.008 + dy * sc_out
                     elif x0 < -0.042 and z0 > 1.450 and -0.064 < y0 < 0.012 and r_nk > 0.064: sn = min(0.018, r_nk - 0.061) * _ss_f(1.450, 1.482, z0) * _ss_f(0.042, 0.062, -x0) * (1.0 - _ss_f(0.105, 0.138, -x0)) * _ss_f(-0.064, -0.038, y0) * (1.0 - _ss_f(-0.004, 0.012, y0)); v.co.x -= (x0 / r_nk) * sn; v.co.y -= (dy / r_nk) * sn
@@ -288,9 +285,9 @@ def _sculpt_overshirt_and_waist(hero: dict[str, Any], shirt: Any, jeans: Any, js
                 d1, d2 = p - (ua + t1 * ab1), p - (el + t2 * ab2); r1, r2 = float(np.linalg.norm(d1)), float(np.linalg.norm(d2)); r, d, ta = (r1, d1, t1 * 0.5) if r1 <= r2 else (r2, d2, 0.5 + t2 * 0.5)
                 if 1e-4 < r <= 0.124 and (ws := _ss_f(0.145, 0.205, ax0) * (1.0 - _ss_f(0.104, 0.124, r))) > 1e-4:
                     rd, w_cuff, w_fr, w_sh = d / r, _ss_f(0.89, 0.98, ta), _ss_f(0.42, 0.78, ta), _ss_f(0.14, 0.36, ta); w_ease = ws * w_sh * (1.0 - w_cuff); w_fld = w_ease * (1.0 - _ss_f(0.86, 0.95, ta)); phi = math.atan2(float(rd[2]), float(rd[1]))
-                    elb_f = w_ease * math.exp(-((ta - 0.56) / 0.24) ** 2) * (0.65 + 0.35 * max(0.0, -float(rd[1]))) * (0.0068 * math.sin(ta * 42.0 + phi * 1.8 + 0.5 * sgn) + 0.0036 * math.cos(ta * 74.0 - phi * 2.6))
-                    ls = (0.0115 + 0.0030 * w_fr) * w_ease + elb_f + (0.0058 + 0.0024 * w_fr) * w_fld * (0.62 * math.sin(ta * 26.0 + phi * 2.2 + 0.6 * sgn) + 0.38 * math.cos(ta * 48.0 - phi * 3.1 + 1.0)) + max(-0.008, min(0.004, (0.0385 - r) * 0.58)) * ws * w_cuff
-                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - (0.0060 + 0.0026 * w_fr) * w_ease * max(0.0, -float(rd[2])))
+                    elb_f = w_ease * math.exp(-((ta - 0.56) / 0.22) ** 2) * (0.0014 * math.sin(ta * 18.0 + phi * 1.4 + 0.5 * sgn))
+                    ls = (0.0032 + 0.0008 * w_fr) * w_ease + elb_f + 0.0011 * w_fld * math.sin(ta * 14.0 + phi * 2.0 + 0.5 * sgn) + max(-0.004, min(0.003, (0.0385 - r) * 0.45)) * ws * w_cuff
+                    v.co.x += float(rd[0] * ls); v.co.y += float(rd[1] * ls); v.co.z += float(rd[2] * ls - 0.0020 * w_ease * max(0.0, -float(rd[2])))
                     if ta > 0.88: cuff_sv.append(v)
         if (sv := [v for v in bm.verts if v.co.z > 1.425 and abs(v.co.x) < 0.105 and math.hypot(v.co.x, v.co.y + 0.008) < 0.115]): bmesh.ops.smooth_vert(bm, verts=sv, factor=0.38, use_axis_x=True, use_axis_y=True, use_axis_z=True)
         if cuff_sv: [bmesh.ops.smooth_vert(bm, verts=cuff_sv, factor=0.45, use_axis_x=True, use_axis_y=True, use_axis_z=True) for _ in range(2)]
@@ -322,9 +319,9 @@ def patch_wardrobe_and_hair(hero: dict[str, Any]) -> dict[str, Any]:
     for nd in (n for m in {m for m in (bpy.data.materials.get("Mat_Goyal_Espresso_Boots"), *(list(boots.data.materials) if (boots and getattr(boots, "data", None)) else [])) if m and m.node_tree} for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED"):
         _set_many(nd, (("Specular IOR Level", 0.28), ("Coat Weight", 0.06))); (_set_in(nd, "Roughness", 0.56) if not _patch_mr(nd.inputs.get("Roughness"), 0.50, 0.64) else None)
     if shirt is not None and getattr(shirt, "data", None) is not None and (sol := shirt.modifiers.get("Goyal_CollarSolidify")) is not None:
-        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0024, 0.0
+        sol.use_rim, sol.use_rim_only, sol.thickness, sol.offset = True, True, 0.0014, 0.0
         rm = bpy.data.materials.get("Mat_P15_CollarRim_Dark") or bpy.data.materials.new("Mat_P15_CollarRim_Dark"); rm.use_nodes = True; rnt = rm.node_tree; rnt.nodes.clear()
-        ro, rb = rnt.nodes.new("ShaderNodeOutputMaterial"), rnt.nodes.new("ShaderNodeBsdfPrincipled"); _set_many(rb, _SHIRT_BF_LIFT); _set_many(rb, (("Base Color", (0.038, 0.050, 0.042, 1.0)), ("Emission Strength", 0.04))); rnt.links.new(rb.outputs["BSDF"], ro.inputs["Surface"])
+        ro, rb = rnt.nodes.new("ShaderNodeOutputMaterial"), rnt.nodes.new("ShaderNodeBsdfPrincipled"); _set_many(rb, _SHIRT_BF_LIFT); _set_many(rb, (("Base Color", (0.008, 0.009, 0.012, 1.0)), ("Emission Strength", 0.0))); rnt.links.new(rb.outputs["BSDF"], ro.inputs["Surface"])
         if shirt.data.materials.find(rm.name) < 0: shirt.data.materials.append(rm)
         if hasattr(sol, "material_offset_rim"): sol.material_offset_rim = shirt.data.materials.find(rm.name)
     for ob_s, toks, cols in ((pockets, ("topstitch", "button"), ((0.028, 0.038, 0.031, 1.0), (0.052, 0.068, 0.056, 1.0))), (jst, ("goldstitch", "denim_gold"), ((0.026, 0.030, 0.034, 1.0), (0.044, 0.048, 0.052, 1.0)))):

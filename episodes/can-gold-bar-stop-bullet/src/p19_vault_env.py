@@ -125,7 +125,7 @@ def _build_vault_materials(local_root: Any) -> dict[str, bpy.types.Material]:
         "brass": make_bsdf_mat("Mat_P19_VaultBrushedBrass", local_root, (0.92, 0.70, 0.26, 1.0), rough=0.20, met=0.96, aniso=0.52, coat=0.15, n_scale=125.0, b_str=0.022, b_dist=0.0002),
         "track_emit": _make_emissive_mat("Mat_P19_TrackSpot3200K", (1.00, 0.76, 0.44, 1.0), 10.0),
         "shelf_emit": _make_emissive_mat("Mat_P19_ShelfWarmLED", (1.00, 0.70, 0.24, 1.0), 15.5),
-        "sec_emit": _make_emissive_mat("Mat_P19_SecurityStrip6500K", (0.36, 0.76, 1.00, 1.0), 6.2),
+        "sec_emit": _make_emissive_mat("Mat_P19_SecurityStrip6500K", (1.00, 0.74, 0.38, 1.0), 1.8),
     }
 
 def box_mesh(name: str, x0: float, x1: float, y0: float, y1: float, z0: float, z1: float, mats: list[bpy.types.Material], col: Any, parent: Any, bevel: float = 0.0, bevel_segs: int = 2) -> bpy.types.Object:
@@ -158,15 +158,13 @@ def _build_vault_room(x0: float, x1: float, y0: float, y1: float, cz: float, mat
     for py in (-1.45, -0.25, 0.95): specs.extend(((f"PilasterL_{py:+.2f}", x0, x0 + 0.09, py - 0.06, py + 0.06, 0.0, cz, "dark_steel", 0.003), (f"PilasterR_{py:+.2f}", x1 - 0.09, x1, py - 0.06, py + 0.06, 0.0, cz, "dark_steel", 0.003)))
     objs = [box_mesh(f"Env_P19_{tg}", a0, a1, b0, b1, c0, c1, [mats[mk]], col, parent, bevel=bv) for tg, a0, a1, b0, b1, c0, c1, mk, bv in specs]
     for o in objs:
-        if o.name in ("Env_P19_WallFront_NegY", "Env_P19_WallRight_PosX"): o.visible_glossy = o.visible_diffuse = o.visible_shadow = False
+        if o.name == "Env_P19_WallFront_NegY": o.visible_glossy = o.visible_diffuse = o.visible_shadow = False
+        elif o.name == "Env_P19_WallRight_PosX": o.visible_shadow = False  # Keep glossy+diffuse True so left safe-deposit drawers never reflect void!
         elif o.name in ("Env_P19_Ceiling", "Env_P19_ArchSecStrip"): o.visible_glossy = False
     for nm, p0, p1, rad, rgb, en in (
-        ("V3_VaultBulkheadL", (x0 + 0.44, 2.172, 0.16), (x0 + 0.44, 2.172, 2.44), 0.010, (0.20, 0.68, 1.0), 14.0), ("V3_VaultBulkheadR", (x1 - 0.44, 2.172, 0.16), (x1 - 0.44, 2.172, 2.44), 0.010, (0.20, 0.68, 1.0), 14.0),
-        ("V3_VaultBulkheadTop", (x0 + 0.46, 2.172, 2.442), (x1 - 0.46, 2.172, 2.442), 0.009, (0.22, 0.72, 1.0), 12.0), ("V3_RackL_EdgeOut", (-1.592, 1.685, 0.16), (-1.592, 1.685, 2.00), 0.007, (0.18, 0.68, 1.0), 11.0),
-        ("V3_RackL_EdgeIn", (-0.828, 1.685, 0.16), (-0.828, 1.685, 2.00), 0.007, (0.18, 0.68, 1.0), 11.0), ("V3_RackR_EdgeIn", (0.928, 1.805, 0.16), (0.928, 1.805, 2.00), 0.007, (0.18, 0.68, 1.0), 11.0),
-        ("V3_RackR_EdgeOut", (1.692, 1.805, 0.16), (1.692, 1.805, 2.00), 0.007, (0.18, 0.68, 1.0), 11.0), ("V3_VaultDoorBarL", (-0.78, y1 - 0.03, 0.48), (-0.78, y1 - 0.03, 2.08), 0.008, (0.20, 0.70, 1.0), 12.0),
-        ("V3_VaultDoorBarR", (0.64, y1 - 0.03, 0.48), (0.64, y1 - 0.03, 2.08), 0.008, (0.20, 0.70, 1.0), 12.0), ("V3_LeftPilasterA", (x0 + 0.10, -0.18, 0.18), (x0 + 0.10, -0.18, 2.42), 0.009, (0.20, 0.66, 1.0), 11.0),
-        ("V3_LeftPilasterB", (x0 + 0.10, 1.02, 0.18), (x0 + 0.10, 1.02, 2.42), 0.009, (0.20, 0.66, 1.0), 11.0), ("V3_LeftCoveH", (x0 + 0.04, -0.22, 1.54), (x0 + 0.04, 1.12, 1.54), 0.008, (0.22, 0.68, 1.0), 9.0),
+        ("V3_VaultBulkheadL", (x0 + 0.44, 2.172, 0.16), (x0 + 0.44, 2.172, 2.44), 0.007, (1.00, 0.72, 0.36), 1.9), ("V3_VaultBulkheadR", (x1 - 0.44, 2.172, 0.16), (x1 - 0.44, 2.172, 2.44), 0.007, (1.00, 0.72, 0.36), 1.9),
+        ("V3_VaultBulkheadTop", (x0 + 0.46, 2.172, 2.442), (x1 - 0.46, 2.172, 2.442), 0.007, (1.00, 0.74, 0.38), 1.8), ("V3_RackL_EdgeOut", (-1.592, 1.685, 0.16), (-1.592, 1.685, 2.00), 0.005, (1.00, 0.70, 0.32), 1.6),
+        ("V3_RackR_EdgeOut", (1.692, 1.805, 0.16), (1.692, 1.805, 2.00), 0.005, (1.00, 0.70, 0.32), 1.6), ("V3_LeftCoveH", (x0 + 0.04, -0.22, 1.54), (x0 + 0.04, 1.12, 1.54), 0.006, (1.00, 0.74, 0.38), 1.8),
     ):
         bar = V3LOOK.add_cinema_accent_bar(nm, p0, p1, radius=rad, rgb=rgb, energy=en); bar.parent = parent; objs.append(bar)
     me_t = bpy.data.meshes.new("Mesh_Env_P19_TrackCans"); [me_t.materials.append(mats[mk]) for mk in ("dark_steel", "brass", "track_emit")]; bm_t = bmesh.new()
@@ -251,7 +249,7 @@ def _build_ballistic_bench(z_top: float, mats: dict[str, Any], col: Any, parent:
     bm_b.normal_update(); bm_b.to_mesh(me_b); bm_b.free(); o_b = bpy.data.objects.new("Env_P19_BenchBolts", me_b); o_b.parent = parent; col.objects.link(o_b); objs.append(o_b); return objs
 
 def _build_gold_reflection_cards(col: Any, parent: Any) -> list[bpy.types.Object]:
-    cards, c_ed, c_def, c_rw, c_xr = [], (1.00, 0.78, 0.48, 1.0), (1.00, 0.90, 0.70, 1.0), (1.00, 0.78, 0.42, 1.0), (1.00, 0.72, 0.28, 1.0)
+    cards, c_ed, c_def, c_rw, c_xr = [], (1.00, 0.74, 0.30, 1.0), (1.00, 0.84, 0.48, 1.0), (1.00, 0.74, 0.32, 1.0), (1.00, 0.70, 0.24, 1.0)
     ck = ((1, c_ed, c_def), (366, c_ed, c_def), (367, c_rw, c_rw), (450, c_rw, c_rw), (451, c_ed, c_def), (792, c_ed, c_def), (793, c_xr, c_xr), (1134, c_xr, c_xr), (1135, c_ed, c_def))
     for tag, loc, tgt, sx, sy, em_s, em_rw, em_xr in (("NegY", (-1.35, -1.05, 1.20), (0.0, 0.55, 1.15), 1.90, 1.30, 2.05, 0.85, 0.78), ("PosX", (2.05, 0.88, 1.28), (0.0, 0.58, 1.15), 2.00, 1.30, 1.75, 0.85, 0.48), ("PosZ", (0.0, 0.25, 2.52), (0.0, 0.50, 1.15), 1.85, 1.35, 1.55, 1.10, 0.58)):
         sk = ((1, em_s), (366, em_s), (367, em_rw), (450, em_rw), (451, em_s), (792, em_s), (793, em_xr), (1134, em_xr), (1135, em_s))
@@ -298,7 +296,7 @@ def _setup_vault_hdri(scene: Any) -> bpy.types.World:
     return world
 
 def build_vault_env(col: Any, scene: Any = None, C: Any = None) -> dict[str, Any]:
-    """Build S3-19 V3 Hollywood Bank Vault Noir + 4K HDRI + Steel-Blue LEDs + Warm Gold Corner Bounces + 2K PBR."""
+    """Build S3-19 V3 Hollywood Bank Vault Noir + 4K HDRI + Warm 3200K Accents + Warm Gold Corner Bounces + 2K PBR."""
     scene, cfg = (bpy.context.scene if scene is None else scene), (P19C if C is None else C)
     if scene is not None:
         scene.render.engine, scene.render.use_motion_blur, scene.render.motion_blur_shutter, scene.view_settings.view_transform = "CYCLES", True, 0.42, "AgX"
@@ -329,15 +327,15 @@ def build_vault_env(col: Any, scene: Any = None, C: Any = None) -> dict[str, Any
         ("safe_door_cool", "L_P19_SafeDoorCool", "SPOT", (0.16, 1.08, 2.68), (-0.18, ry1 - 0.14, 1.24), 195.0, (0.46, 0.80, 1.00), 0.26, 0.26, 68.0, True, True, 0.80, 1.20, False),
         ("bulkhead_gold_bounce", "L_P19_BulkheadGoldBounce", "SPOT", (0.0, 1.35, 2.58), (-0.18, ry1 - 0.05, 1.48), 150.0, (1.00, 0.74, 0.34), 0.32, 0.32, 82.0, True, True, 0.85, 0.65, False),
         ("rack_wall_gold_bounce", "L_P19_RackWallGoldBounce", "SPOT", (-0.42, 0.85, 2.48), (-1.50, ry1 - 0.12, 1.48), 140.0, (1.00, 0.74, 0.34), 0.30, 0.30, 78.0, True, True, 0.85, 0.65, False),
-        ("left_wall_steel_wash", "L_P19_LeftWallSteelWash", "SPOT", (-0.92, 0.38, 2.32), (rx0 + 0.04, 0.42, 1.38), 125.0, (0.56, 0.80, 1.00), 0.30, 0.30, 84.0, True, True, 0.85, 0.80, False),
-        ("vault_wall_teal", "L_P19_VaultWallTealWash", "SPOT", (0.40, 0.05, 2.62), (-2.30, 0.35, 1.32), 145.0, (0.46, 0.78, 1.00), 0.28, 0.28, 78.0, False, True, 0.90, 0.40, False),
+        ("left_wall_steel_wash", "L_P19_LeftWallSteelWash", "SPOT", (-0.92, 0.38, 2.32), (rx0 + 0.04, 0.42, 1.62), 185.0, (0.64, 0.84, 1.00), 0.36, 0.36, 92.0, True, True, 0.90, 0.95, False),
+        ("vault_wall_teal", "L_P19_VaultWallTealWash", "SPOT", (0.40, 0.05, 2.62), (-2.30, 0.35, 1.56), 165.0, (0.56, 0.82, 1.00), 0.34, 0.34, 86.0, True, True, 0.90, 0.60, False),
         ("vault_soft_fill", "L_P19_VaultSoftFill", "AREA", (1.65, -0.75, 2.10), (0.0, 0.35, 1.15), 24.0, (0.72, 0.82, 0.96), 1.40, 1.00, 92.0, False, True, 1.0, 0.0, False),
         ("eye_catchlight", "L_P19_EyeCatchlight", "AREA", (-0.14, 0.32, 1.80), eye_tgt, 90.0, (0.98, 0.99, 1.00), 0.028, 0.028, 38.0, True, False, 0.0, 1.0, False),
     )
     l_map = {k: _add_light(nm, col, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt) for k, nm, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt in l_specs}
     b6_start, tf = int(getattr(cfg, "BEATS", {}).get("6A_ARMOR_STRAP_HERO", (1135, 1266))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1440))
     [SA.keyframe_visibility(bo, [(1, b6_start - 1)], total_frames=tf) for bo in bench_objs]
-    for lk, ks in (("hero_soft_key", ((1, 14.0), (b6_start - 1, 14.0), (b6_start, 26.0))), ("hero_leg_fill", ((1, 0.0), (b6_start - 1, 0.0), (b6_start, 14.0), (1266, 14.0), (1267, 0.0))), ("hero_cool_rim", ((1, 130.0), (b6_start - 1, 130.0), (b6_start, 200.0))), ("gold_track_key", ((1, 175.0), (792, 175.0), (793, 68.0), (1134, 68.0), (1135, 175.0))), ("security_rim_cool", ((1, 210.0), (792, 210.0), (793, 82.0), (1134, 82.0), (1135, 210.0))), ("left_wall_steel_wash", ((1, 125.0), (792, 125.0), (793, 68.0), (1134, 68.0), (1135, 125.0))), ("vault_wall_teal", ((1, 145.0), (792, 145.0), (793, 56.0), (1134, 56.0), (1135, 145.0))), ("vault_soft_fill", ((1, 24.0), (792, 24.0), (793, 6.0), (1134, 6.0), (1135, 10.0)))):
+    for lk, ks in (("hero_soft_key", ((1, 14.0), (b6_start - 1, 14.0), (b6_start, 26.0))), ("hero_leg_fill", ((1, 0.0), (b6_start - 1, 0.0), (b6_start, 14.0), (1266, 14.0), (1267, 0.0))), ("hero_cool_rim", ((1, 130.0), (b6_start - 1, 130.0), (b6_start, 200.0))), ("gold_track_key", ((1, 175.0), (792, 175.0), (793, 68.0), (1134, 68.0), (1135, 175.0))), ("security_rim_cool", ((1, 210.0), (792, 210.0), (793, 82.0), (1134, 82.0), (1135, 210.0))), ("left_wall_steel_wash", ((1, 185.0), (792, 185.0), (793, 145.0), (1134, 145.0), (1135, 185.0))), ("vault_wall_teal", ((1, 165.0), (792, 165.0), (793, 125.0), (1134, 125.0), (1135, 165.0))), ("vault_soft_fill", ((1, 24.0), (792, 24.0), (793, 6.0), (1134, 6.0), (1135, 10.0)))):
         ld = l_map[lk].data; [setattr(ld, "energy", float(en)) or ld.keyframe_insert("energy", frame=fr) for fr, en in ks]; SA.set_fcurve_interp(ld, interp="CONSTANT", data_paths=("energy",))
     hk = l_map["hero_soft_key"]; hk_r0, hk_r1 = hk.rotation_euler.copy(), (Vector((0.0, 0.94, 1.44)) - Vector((1.30, -0.06, 2.08))).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")
     for fr, loc, rot, sp, cl in ((1, (1.28, -0.22, 2.02), hk_r0, 88.0, (1.00, 0.84, 0.64)), (b6_start - 1, (1.28, -0.22, 2.02), hk_r0, 88.0, (1.00, 0.84, 0.64)), (b6_start, (1.30, -0.06, 2.08), hk_r1, 56.0, (1.00, 0.76, 0.46))):

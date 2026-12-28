@@ -47,8 +47,10 @@ def _out_bp(nt: Any, out: Any, surf: Any, cull_bf: bool = True) -> None:
 def _empty(nm: str, loc: tuple[float, float, float], col: Any, parent: Any = None) -> bpy.types.Object:
     o = bpy.data.objects.new(nm, None); o.empty_display_type, o.empty_display_size, o.parent, o.location, o.hide_render, o.hide_viewport = "PLAIN_AXES", 0.015, parent, Vector(loc), True, True; col.objects.link(o); return o
 def _pt_light(nm: str, col: Any, parent: Any, loc: tuple[float, float, float], rgb: tuple[float, float, float], soft: float, glossy: bool, keys: list[tuple[int, float]], wins: list[tuple[int, int]], tf: int, interp: str = "BEZIER") -> bpy.types.Object:
-    ld = bpy.data.lights.new(f"{nm}_Data", type="POINT"); ld.color, ld.shadow_soft_size, ld.energy = rgb, soft, 0.0; lo = bpy.data.objects.new(nm, ld); lo.parent, lo.location, lo.visible_glossy = parent, Vector(loc), glossy; col.objects.link(lo)
-    [_kf(ld, fr, energy=en) for fr, en in sorted(dict(keys).items())]; SA.set_fcurve_interp(ld, interp, handle_type="AUTO_CLAMPED" if interp == "BEZIER" else None); SA.keyframe_visibility(lo, wins, total_frames=tf); return lo
+    ld = bpy.data.lights.new(f"{nm}_Data", type="POINT"); ld.color, ld.shadow_soft_size, ld.energy = rgb, soft, 0.0; lo = bpy.data.objects.new(nm, ld); lo.parent, lo.location, lo.visible_glossy = parent, Vector(loc), glossy
+    if hasattr(lo, "visible_transmission"): lo.visible_transmission = False
+    if hasattr(lo, "visible_camera"): lo.visible_camera = False
+    col.objects.link(lo); [_kf(ld, fr, energy=en) for fr, en in sorted(dict(keys).items())]; SA.set_fcurve_interp(ld, interp, handle_type="AUTO_CLAMPED" if interp == "BEZIER" else None); SA.keyframe_visibility(lo, wins, total_frames=tf); return lo
 def _finish_fx(nm: str, bm: Any, mats: Any, col: Any, parent: Any, blur: bool = False, recalc: bool = True, shadow: bool = False) -> bpy.types.Object:
     me = bpy.data.meshes.new(f"Mesh_{nm}"); [me.materials.append(m) for m in (mats if isinstance(mats, (list, tuple)) else (mats,))]
     if recalc: bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
@@ -93,10 +95,12 @@ def _patch_slide_and_build_rest(col: Any, slide: Any, frame: Any, glock_pos: tup
     [me.materials.append(_simple_mat(bpy.data.materials.new(nm), obj, rgb, mt, rg, ns, bs, an)) for nm, rgb, mt, rg, ns, bs, an in (("Mat_P21_RestSteel", (0.022, 0.025, 0.030, 1.0), 0.88, 0.26, 380.0, 0.04, 0.36), ("Mat_P21_RestSS", (0.60, 0.63, 0.68, 1.0), 0.96, 0.18, 260.0, 0.04, 0.36), ("Mat_P21_RestRubber", (0.015, 0.015, 0.017, 1.0), 0.02, 0.84, 420.0, 0.14, 0.0))]
     bm.to_mesh(me); bm.free(); obj.location, obj.visible_shadow = Vector((glock_pos[0], glock_pos[1] - 0.077, 0.0)), True; _set_blur(obj, False); col.objects.link(obj); return obj
 def _animate_glock_and_brass(gun_root: Any, slide: Any, barrel: Any, trigger: Any, casing: Any, col: Any, C: Any, fps: int, tf: int) -> tuple[Any, list[Any]]:
-    """Slide blowback on Shot 1 (f2) & Shot 2 (f646) + dual spinning brass casing ejects (f16, f660)."""
+    """Slide blowback on Shot 1 (f2) & Shot 2 (f646) with coaxial locked-breech f_fire..f_fire+2 + spinning brass ejects."""
     f_s1, f_s2, f_br1, f_br2 = (int(C.EV[k]) for k in ("shot1_fire", "shot2_fire", "brass_casing_1", "brass_casing_2")); f_b1a, f_b4a, z_bn = int(C.BEATS["1A_GLOCK_MACRO"][1]), int(C.BEATS["4A_SHOT2_BULLET_CAM"][1]), float(getattr(C, "Z_BENCH", 0.880))
     sl_r, br_r, tr_y = (Vector(slide.location) if slide else Vector()), (Euler(barrel.rotation_euler, "XYZ") if barrel else Euler()), (float(trigger.rotation_euler.y) if trigger else math.radians(10.0))
-    def _recoil(fr: float) -> tuple[float, float, float, float]: sl = float(C.gun_slide_recoil(fr)); w = min(1.0, abs(sl) / 0.036); return sl, 2.8 * w, -0.0045 * w, 1.5 * SA.smoothstep(0.004, 0.036, abs(sl))
+    def _recoil(fr: float) -> tuple[float, float, float, float]:
+        sl = float(C.gun_slide_recoil(fr)); w_u = SA.smoothstep(0.005, 0.036, abs(sl))
+        return sl, 2.8 * w_u, -0.0045 * w_u, 1.5 * w_u
     for fr in sorted({1, tf} | set(range(1, min(tf, f_s1 + 30) + 1)) | set(range(max(1, f_s2 - 2), min(tf, f_s2 + 26) + 1))):
         sl, pd, kx, td = _recoil(float(fr)); _kf(gun_root, fr, location=Vector((kx, 0.0, 0.0010 * (pd / 2.8))), rotation_euler=Euler((0.0, -math.radians(pd), 0.0), "XYZ"))
         if slide is not None: _kf(slide, fr, location=sl_r + Vector((sl, 0.0, 0.0)))
@@ -137,56 +141,58 @@ def _animate_bullet_v38(bullet: Any, trk: Any, sk_mush: Any, C: Any, tf: int) ->
     SA.set_fcurve_interp([o for o in (bullet, trk, getattr(bullet.data, "shape_keys", None)) if o is not None], "BEZIER", handle_type="AUTO_CLAMPED")
     SA.set_fcurve_interp([bullet, trk], "CONSTANT", frames=breaks); SA.keyframe_visibility(bullet, [(fr, v) for i, (fr, v) in enumerate(vlist) if i == 0 or v != vlist[i - 1][1]], total_frames=tf)
 def _make_fire_mat(nm: str, root: Any, s0: float, s1: float, soot: float, ma: float, nsc: float, s1_p: tuple[float, float, float, float], f_s2: int, tf: int) -> bpy.types.Material:
-    mat, nt = _new_mat(nm); out, tc, cr, em, tr, mx, cr1, em1, mx1, mxg, g1 = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeMixShader", "ShaderNodeMixShader", "ShaderNodeValue"))
-    tc.object = root; ns, ani, (a0, a1, st1, ma1) = _wn(nt, tc.outputs["Object"], 24.0, 0.014, nsc, 5.5), _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4), s1_p
-    fac2, fac1 = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "POWER", ani, 2.35, cl=True), _mr(nt, ns, soot, 0.78, 0.0, 1.0), cl=True), ma, cl=True), _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "POWER", ani, 1.85, cl=True), _mr(nt, ns, st1, 0.72, 0.0, 1.0), cl=True), ma1, cl=True)
-    cr.color_ramp.elements[0].position, cr.color_ramp.elements[0].color, cr.color_ramp.elements[1].position, cr.color_ramp.elements[1].color = soot, (1.0, 0.36, 0.008, 1.0), 0.78, (1.0, 0.68, 0.035, 1.0)
-    cr1.color_ramp.elements[0].position, cr1.color_ramp.elements[0].color, cr1.color_ramp.elements[1].position, cr1.color_ramp.elements[1].color = st1, (0.72, 0.14, 0.002, 1.0), 0.78, (1.0, 0.68, 0.035, 1.0); cr1.color_ramp.elements.new(0.48 * st1 + 0.52 * 0.78).color = (1.0, 0.36, 0.008, 1.0)
-    nt.links.new(ns, cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], em.inputs["Color"]); nt.links.new(_mr(nt, ns, soot, 0.78, s0, s1), em.inputs["Strength"]); nt.links.new(fac2, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2])
-    nt.links.new(ns, cr1.inputs["Fac"]); nt.links.new(cr1.outputs["Color"], em1.inputs["Color"]); nt.links.new(_mr(nt, ns, st1, 0.78, a0, a1), em1.inputs["Strength"]); nt.links.new(fac1, mx1.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx1.inputs[1]); nt.links.new(em1.outputs["Emission"], mx1.inputs[2])
-    _kf_val(g1, [(1, 1.0), (f_s2 - 2, 0.0), (tf, 0.0)], nt, "CONSTANT"); nt.links.new(g1.outputs[0], mxg.inputs["Fac"]); nt.links.new(mx.outputs["Shader"], mxg.inputs[1]); nt.links.new(mx1.outputs["Shader"], mxg.inputs[2]); _out_bp(nt, out, mxg.outputs["Shader"]); return mat
+    """Unified hot feathered AgX molten amber-gold fire shader (zero animated switch Value so Shot 1 & Shot 2 BOTH fire!)."""
+    _ = (s1_p, f_s2, tf); mat, nt = _new_mat(nm); out, tc, cr, em, tr, mx = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeValToRGB", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
+    tc.object = root; ns, ani = _wn(nt, tc.outputs["Object"], 26.0, 0.016, nsc, 6.0), _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4)
+    fac = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", _math(nt, "POWER", ani, 2.25, cl=True), _mr(nt, ns, soot, 0.76, 0.0, 1.0), cl=True), ma, cl=True)
+    els = cr.color_ramp.elements; els[0].position, els[0].color = soot, (1.0, 0.14, 0.002, 1.0); els.new(0.5 * (soot + 0.76)).color = (1.0, 0.40, 0.006, 1.0); els[-1].position, els[-1].color = 0.76, (1.0, 0.74, 0.045, 1.0)
+    nt.links.new(ns, cr.inputs["Fac"]); nt.links.new(cr.outputs["Color"], em.inputs["Color"]); nt.links.new(_mr(nt, ns, soot, 0.76, s0, s1), em.inputs["Strength"]); nt.links.new(fac, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _out_bp(nt, out, mx.outputs["Shader"]); return mat
 def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, tf: int) -> dict[str, Any]:
-    """3 nested feathered molten amber-gold AgX teardrop plumes (Shot-1 f2..6 + 14 sparks, Shot-2 f648) + base-clear Mach cone (alpha<=0.08)."""
+    """3 nested coaxial supersonic molten amber-gold flame plumes + 14 fine sparks (BOTH Shot 1 f2..6 & Shot 2 f646..650) + Mach cone."""
     f_s1, f_s2, f_sh, f_ent = (int(C.EV[k]) for k in ("shot1_fire", "shot2_fire", "single_nokia_hit", "stack_entry")); f_m1a, f_m2a = 18, f_s2 + 4
     muz = _empty("VFX_P21_MuzzleRoot", crown_fn(1.0), col)
     for fr in sorted({1, tf} | set(range(1, min(tf, f_s1 + 26) + 1)) | set(range(max(1, f_s2 - 2), min(tf, f_s2 + 24) + 1))): _kf(muz, fr, location=Vector(crown_fn(float(fr))))
     SA.set_fcurve_interp(muz, "BEZIER", handle_type="AUTO_CLAMPED")
-    mc, mj, mo = _make_fire_mat("Mat_P21_MuzzleCore", muz, 7.2, 10.5, 0.43, 0.76, 36.0, (6.5, 13.0, 0.40, 0.96), f_s2, tf), _make_fire_mat("Mat_P21_MuzzleJet", muz, 6.8, 9.2, 0.45, 0.56, 44.0, (5.2, 10.2, 0.42, 0.88), f_s2, tf), _make_fire_mat("Mat_P21_MuzzleOuter", muz, 6.2, 8.0, 0.47, 0.42, 52.0, (3.8, 7.2, 0.45, 0.74), f_s2, tf)
+    mc, mj, mo = _make_fire_mat("Mat_P21_MuzzleCore", muz, 9.0, 13.5, 0.43, 0.80, 38.0, (), f_s2, tf), _make_fire_mat("Mat_P21_MuzzleJet", muz, 7.5, 11.5, 0.45, 0.68, 46.0, (), f_s2, tf), _make_fire_mat("Mat_P21_MuzzleOuter", muz, 5.8, 8.8, 0.48, 0.52, 54.0, (), f_s2, tf)
     flashes, fl_wins = [], [(f_s1, f_s1 + 5), (f_s2, f_s2 + 5)]
-    for i, (nm, off, rx, ry, rz, tb, ph, mt) in enumerate((("VFX_P21_MuzzleCore", 0.011, 0.010, 0.0135, 0.010, 0.07, 0.4, mc), ("VFX_P21_MuzzleJet", 0.019, 0.0135, 0.0190, 0.0135, 0.08, 2.1, mj), ("VFX_P21_MuzzleSideFlare", 0.0085, 0.0165, 0.0110, 0.0165, 0.09, 4.2, mo))):
+    for i, (nm, off, rx, ry, rz, tb, ph, mt) in enumerate((("VFX_P21_MuzzleCore", 0.018, 0.0085, 0.022, 0.0085, 0.14, 0.4, mc), ("VFX_P21_MuzzleJet", 0.032, 0.0115, 0.032, 0.0115, 0.18, 2.1, mj), ("VFX_P21_MuzzleSideFlare", 0.011, 0.0145, 0.015, 0.0145, 0.22, 4.2, mo))):
         bm = bmesh.new(); bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=20, radius=1.0)
         for v in bm.verts:
             ux, uy, uz = float(v.co.x), float(v.co.y), float(v.co.z); ang, u01 = math.atan2(uz, ux), max(0.0, 0.5 * (uy + 1.0))
-            tr_n = 1.0 + tb * (0.45 * math.sin(3.0 * ang + 2.8 * uy + ph) + 0.30 * math.cos(5.0 * ang - 3.6 * uy + ph)); env = (max(0.0, math.sin(math.pi * (u01 ** 0.54))) ** 1.12) * (1.0 - 0.30 * u01)
+            tr_n = 1.0 + tb * (0.50 * math.sin(4.0 * ang + 3.4 * uy + ph) + 0.35 * math.cos(7.0 * ang - 4.2 * uy + ph)); env = (max(0.0, math.sin(math.pi * (u01 ** 0.48))) ** 1.15) * (1.0 - 0.42 * u01)
             v.co = Vector((rx * ux * env * tr_n, off + ry * uy, rz * uz * env * tr_n))
         for f in bm.faces: f.smooth = True
         fl = _finish_fx(nm, bm, mt, col, muz)
-        for fs, k_sc, ky_m in ((f_s1, 1.80, 0.85 if i == 1 else 1.0), (f_s2, 0.94, 1.0)):
-            for o_, sc in ((0, 1.00), (1, 1.10), (2, 0.98), (3, 0.60), (4, 0.30), (5, 0.12)): s = sc * k_sc * (1.0 + 0.02 * i); _kf(fl, fs + o_, scale=Vector((s * 0.96, s * ky_m, s * 0.96)))
+        for fs, k_sc in ((f_s1, 1.18), (f_s2, 1.15)):
+            for o_, sc in ((0, 1.02), (1, 1.12), (2, 1.00), (3, 0.56), (4, 0.26), (5, 0.10)): s = sc * k_sc * (1.0 + 0.02 * i); _kf(fl, fs + o_, scale=Vector((s * 0.92, s * 1.15, s * 0.92)))
         SA.set_fcurve_interp(fl, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(fl, "CONSTANT", frames=[f_s1 + 5]); SA.keyframe_visibility(fl, fl_wins, total_frames=tf); flashes.append(fl)
-    ml_keys = [(1, 0.0), (tf, 0.0)] + [(f_s1 + o_, en) for o_, en in ((-1, 0.0), (0, 34.0), (1, 36.0), (2, 22.0), (3, 8.5), (4, 3.0), (5, 0.0)) if f_s1 + o_ >= 1] + [(f_s2 + o_, en) for o_, en in ((-1, 0.0), (0, 9.0), (1, 11.5), (2, 8.5), (3, 4.5), (4, 2.0), (5, 0.0))]
-    ml = _pt_light("Light_P21_MuzzleFlash", col, muz, (0.0, 0.032, 0.006), (1.0, 0.44, 0.03), 0.045, True, ml_keys, fl_wins, tf, "CONSTANT")
+    ml_keys = [(1, 0.0), (tf, 0.0)] + [(f_s1 + o_, en) for o_, en in ((-1, 0.0), (0, 26.0), (1, 28.0), (2, 18.0), (3, 7.0), (4, 2.5), (5, 0.0)) if f_s1 + o_ >= 1] + [(f_s2 + o_, en) for o_, en in ((-1, 0.0), (0, 22.0), (1, 24.0), (2, 16.0), (3, 6.5), (4, 2.0), (5, 0.0))]
+    ml = _pt_light("Light_P21_MuzzleFlash", col, muz, (0.0, 0.036, 0.002), (1.0, 0.42, 0.02), 0.038, True, ml_keys, fl_wins, tf, "CONSTANT")
     m_msp, ntms = _new_mat("Mat_P21_MuzzleSparks"); omsp, tcmsp, spmsp, emmsp, trmsp, mxmsp = (ntms.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
-    ntms.links.new(tcmsp.outputs["UV"], spmsp.inputs["Vector"]); msp_e = _math(ntms, "MULTIPLY", _mr(ntms, spmsp.outputs["X"], 0.0, 0.45, 0.45, 1.0), _mr(ntms, spmsp.outputs["X"], 0.90, 1.0, 1.0, 0.0), cl=True)
-    ntms.links.new(_mix(ntms, "RGBA", msp_e, (1.0, 0.36, 0.008, 1.0), (1.0, 0.68, 0.035, 1.0)), emmsp.inputs["Color"]); ntms.links.new(_mr(ntms, msp_e, 0.0, 1.0, 6.0, 11.0), emmsp.inputs["Strength"]); ntms.links.new(_math(ntms, "MULTIPLY", _math(ntms, "POWER", _math(ntms, "MAXIMUM", _abs_ni(ntms), 1e-4), 0.30, cl=True), msp_e, cl=True), mxmsp.inputs["Fac"]); ntms.links.new(trmsp.outputs["BSDF"], mxmsp.inputs[1]); ntms.links.new(emmsp.outputs["Emission"], mxmsp.inputs[2]); _out_bp(ntms, omsp, mxmsp.outputs["Shader"], False)
-    m_sparks = []
+    ntms.links.new(tcmsp.outputs["UV"], spmsp.inputs["Vector"]); msp_e = _math(ntms, "MULTIPLY", _mr(ntms, spmsp.outputs["X"], 0.0, 0.50, 0.25, 1.0), _mr(ntms, spmsp.outputs["X"], 0.86, 1.0, 1.0, 0.0), cl=True)
+    ntms.links.new(_mix(ntms, "RGBA", msp_e, (1.0, 0.24, 0.003, 1.0), (1.0, 0.62, 0.025, 1.0)), emmsp.inputs["Color"]); ntms.links.new(_mr(ntms, msp_e, 0.0, 1.0, 7.0, 12.0), emmsp.inputs["Strength"]); ntms.links.new(_math(ntms, "MULTIPLY", _math(ntms, "POWER", _math(ntms, "MAXIMUM", _abs_ni(ntms), 1e-4), 0.45, cl=True), msp_e, cl=True), mxmsp.inputs["Fac"]); ntms.links.new(trmsp.outputs["BSDF"], mxmsp.inputs[1]); ntms.links.new(emmsp.outputs["Emission"], mxmsp.inputs[2]); _out_bp(ntms, omsp, mxmsp.outputs["Shader"], False)
+    m_sparks, sp_wins = [], [(f_s1, f_s1 + 3), (f_s2, f_s2 + 3)]
     for k, (dx, dy0, dy1, dz, sln, srad) in enumerate(_MUZ_SPARKS):
-        bm_ms = bmesh.new(); _loft_uv(bm_ms, [[bm_ms.verts.new((sr * math.cos(a), (u - 0.5) * sln, sr * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for i in range(6) for u in (i / 5.0,) for sr in (max(0.00004, srad * (0.16 + 0.84 * (u ** 0.7)) * (1.0 - SA.smoothstep(0.84, 1.0, u))),)], bm_ms.loops.layers.uv.verify()); ms = _finish_fx(f"VFX_P21_MuzzleSpark_{k:02d}", bm_ms, m_msp, col, muz)
-        for o_, (u, sr_, sl_) in enumerate(((0.0, 0.96, 1.04), (0.38, 1.00, 1.12), (0.72, 0.78, 0.90), (1.0, 0.46, 0.56))): vel = Vector((0.72 * dx, dy1 - dy0, 0.72 * dz - 0.005 * u)); _kf(ms, f_s1 + o_, location=Vector((dx * (0.28 + 0.72 * u), dy0 + (dy1 - dy0) * u, dz * (0.28 + 0.72 * u) - 0.0025 * u * u)), rotation_euler=vel.normalized().to_track_quat("Y", "Z").to_euler("XYZ"), scale=Vector((sr_, sl_, sr_)))
-        SA.set_fcurve_interp(ms, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(ms, [(f_s1, f_s1 + 3)], total_frames=tf); m_sparks.append(ms)
+        ln_f, rd_f = sln * (0.34 + 0.16 * (k % 3)), srad * 0.40
+        bm_ms = bmesh.new(); _loft_uv(bm_ms, [[bm_ms.verts.new((sr * math.cos(a), (u - 0.5) * ln_f, sr * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for i in range(6) for u in (i / 5.0,) for sr in (max(0.00003, rd_f * (0.12 + 0.88 * (u ** 0.7)) * (1.0 - SA.smoothstep(0.82, 1.0, u))),)], bm_ms.loops.layers.uv.verify()); ms = _finish_fx(f"VFX_P21_MuzzleSpark_{k:02d}", bm_ms, m_msp, col, muz)
+        for fs in (f_s1, f_s2):
+            for o_, (u, sr_, sl_) in enumerate(((0.0, 0.90, 0.85), (0.40, 1.00, 1.00), (0.76, 0.72, 0.80), (1.0, 0.40, 0.48))):
+                dz_c = dz * 0.56; vel = Vector((0.68 * dx, (dy1 - dy0) * 1.45, 0.68 * dz_c - 0.003 * u))
+                _kf(ms, fs + o_, location=Vector((dx * (0.22 + 0.68 * u), 0.016 + 0.044 * u + 0.006 * (k % 4), dz_c * (0.20 + 0.68 * u) - 0.0015 * u * u)), rotation_euler=vel.normalized().to_track_quat("Y", "Z").to_euler("XYZ"), scale=Vector((sr_, sl_, sr_)))
+        SA.set_fcurve_interp(ms, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(ms, "CONSTANT", frames=[f_s1 + 3]); SA.keyframe_visibility(ms, sp_wins, total_frames=tf); m_sparks.append(ms)
     m_sm, nts = _new_mat("Mat_P21_MuzzleSmoke"); os_, tcs, mps, sps, wvs, bss, trs, mxs = (nts.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeMapping", "ShaderNodeSeparateXYZ", "ShaderNodeValue", "ShaderNodeBsdfPrincipled", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
     tcs.object = muz; nts.links.new(tcs.outputs["Object"], mps.inputs["Vector"]); nts.links.new(tcs.outputs["UV"], sps.inputs["Vector"])
-    for fr, lc in ((f_s1, (0.0, 0.0, 0.0)), (f_s1 + 16, (0.0, -0.18, -0.06)), (f_s2 - 1, (0.0, 0.0, 0.0)), (f_s2, (0.0, 0.0, 0.0)), (f_s2 + 16, (0.0, -0.18, -0.06))): mps.inputs["Location"].default_value = lc; mps.inputs["Location"].keyframe_insert("default_value", frame=int(fr))
-    SA.set_fcurve_interp(nts, "LINEAR"); _kf_val(wvs, [(1, 0.0), (f_s1 + 1, 0.0), (f_s1 + 4, 1.0), (f_s1 + 10, 0.72), (f_s1 + 16, 0.0), (f_s2 - 1, 0.0), (f_s2, 0.45), (f_s2 + 4, 1.0), (f_s2 + 10, 0.72), (f_s2 + 16, 0.0), (tf, 0.0)], nts)
-    wisp = _mr(nts, _wn(nts, mps.outputs["Vector"], 16.0, 0.022, 26.0, 5.5), 0.32, 0.78, 0.0, 1.0); u_ev = _math(nts, "MULTIPLY", _mr(nts, sps.outputs["X"], 0.0, 0.14, 0.0, 1.0), _mr(nts, sps.outputs["X"], 0.42, 1.0, 1.0, 0.0), cl=True)
-    alf_s = _math(nts, "MULTIPLY", _math(nts, "MULTIPLY", _math(nts, "POWER", _math(nts, "MAXIMUM", _abs_ni(nts), 1e-4), 2.1, cl=True), _math(nts, "MULTIPLY", wisp, u_ev, cl=True), cl=True), _math(nts, "MULTIPLY", wvs.outputs[0], 0.30, cl=True), cl=True)
+    for fr, lc in ((f_s1, (0.0, 0.0, 0.0)), (f_s1 + 16, (0.0, -0.18, -0.02)), (f_s2 - 1, (0.0, 0.0, 0.0)), (f_s2, (0.0, 0.0, 0.0)), (f_s2 + 16, (0.0, -0.18, -0.02))): mps.inputs["Location"].default_value = lc; mps.inputs["Location"].keyframe_insert("default_value", frame=int(fr))
+    SA.set_fcurve_interp(nts, "LINEAR"); _kf_val(wvs, [(1, 0.0), (f_s1 + 2, 0.10), (f_s1 + 5, 0.85), (f_s1 + 10, 0.65), (f_s1 + 16, 0.0), (f_s2 - 1, 0.0), (f_s2 + 2, 0.12), (f_s2 + 5, 0.85), (f_s2 + 10, 0.65), (f_s2 + 16, 0.0), (tf, 0.0)], nts)
+    wisp = _mr(nts, _wn(nts, mps.outputs["Vector"], 16.0, 0.022, 26.0, 5.5), 0.36, 0.80, 0.0, 1.0); u_ev = _math(nts, "MULTIPLY", _mr(nts, sps.outputs["X"], 0.0, 0.16, 0.0, 1.0), _mr(nts, sps.outputs["X"], 0.42, 1.0, 1.0, 0.0), cl=True)
+    alf_s = _math(nts, "MULTIPLY", _math(nts, "MULTIPLY", _math(nts, "POWER", _math(nts, "MAXIMUM", _abs_ni(nts), 1e-4), 2.3, cl=True), _math(nts, "MULTIPLY", wisp, u_ev, cl=True), cl=True), _math(nts, "MULTIPLY", wvs.outputs[0], 0.22, cl=True), cl=True)
     bss.inputs["Roughness"].default_value = 0.94; nts.links.new(_mix(nts, "RGBA", wisp, (0.56, 0.60, 0.66, 1.0), (0.86, 0.88, 0.91, 1.0)), bss.inputs["Base Color"]); nts.links.new(alf_s, mxs.inputs["Fac"]); nts.links.new(trs.outputs["BSDF"], mxs.inputs[1]); nts.links.new(bss.outputs["BSDF"], mxs.inputs[2]); _out_bp(nts, os_, mxs.outputs["Shader"])
     smokes, sm_wins = [], [(f_s1, f_s1 + 16), (f_s2, f_s2 + 16)]
-    for nm, ln, r0, r1, dx, dz, ph in (("VFX_P21_MuzzleSmokeMain", 0.13, 0.007, 0.036, 0.010, 0.030, 0.6), ("VFX_P21_MuzzleSmokeWisp", 0.10, 0.005, 0.026, -0.014, 0.040, 2.8)):
-        bm = bmesh.new(); _loft_uv(bm, [[bm.verts.new((dx * u + ru * lb * math.cos(a), 0.005 + ln * u, dz * (u ** 1.2) + ru * lb * math.sin(a))) for j in range(18) for a in (2.0 * math.pi * j / 18.0,) for lb in (1.0 + 0.22 * math.sin(3.0 * a + 4.8 * u + ph),)] for i in range(22) for u in (i / 21.0,) for ru in (r0 + (r1 - r0) * (u ** 0.72),)], bm.loops.layers.uv.verify())
+    for nm, ln, r0, r1, dx, dz, ph in (("VFX_P21_MuzzleSmokeMain", 0.12, 0.006, 0.028, 0.006, 0.006, 0.6), ("VFX_P21_MuzzleSmokeWisp", 0.09, 0.005, 0.020, -0.008, 0.009, 2.8)):
+        bm = bmesh.new(); _loft_uv(bm, [[bm.verts.new((dx * u + ru * lb * math.cos(a), 0.005 + ln * u, dz * (u ** 1.1) + ru * lb * math.sin(a))) for j in range(18) for a in (2.0 * math.pi * j / 18.0,) for lb in (1.0 + 0.22 * math.sin(3.0 * a + 4.8 * u + ph),)] for i in range(22) for u in (i / 21.0,) for ru in (r0 + (r1 - r0) * (u ** 0.72),)], bm.loops.layers.uv.verify())
         so = _finish_fx(nm, bm, m_sm, col, muz)
         for fs in (f_s1, f_s2):
-            for o_, sc in ((0, 0.42), (5, 1.00), (12, 1.24), (16, 1.38)): _kf(so, fs + o_, scale=Vector((sc, sc, sc)))
+            for o_, sc in ((0, 0.35), (5, 0.95), (12, 1.18), (16, 1.32)): _kf(so, fs + o_, scale=Vector((sc, sc, sc)))
         SA.set_fcurve_interp(so, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(so, "CONSTANT", frames=[f_s1 + 16]); SA.keyframe_visibility(so, sm_wins, total_frames=tf); smokes.append(so)
     mach_wins, mach_fd = [(f_m1a, f_sh), (f_m2a, f_ent)], [(1, 0.0), (f_m1a - 1, 0.0), (f_m1a + 4, 1.0), (f_sh - 4, 1.0), (f_sh, 0.0), (f_m2a - 1, 0.0), (f_m2a + 4, 1.0), (f_ent - 4, 1.0), (f_ent, 0.0), (tf, 0.0)]
     mc_mat, ntm = _new_mat("Mat_P21_MachCone"); om, tcm, spm, lwm, mpm, emm, trm, mxm, fdm = (ntm.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeLayerWeight", "ShaderNodeMapping", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
@@ -210,11 +216,14 @@ def _build_muzzle_and_mach(col: Any, crown_fn: Any, trk: Any, C: Any, tf: int) -
     SA.set_fcurve_interp(wake, "LINEAR"); SA.set_fcurve_interp(wake, "CONSTANT", frames=[f_sh]); SA.keyframe_visibility(wake, mach_wins, total_frames=tf)
     return {"muzzle_root": muz, "muzzle_flashes": flashes, "muzzle_light": ml, "muzzle_sparks": m_sparks, "muzzle_smoke": smokes, "mach_cone": mach, "rifling_wake": wake}
 def _make_pcb_shard_mat(ref: Any) -> bpy.types.Material:
-    m, nt = _new_mat("Mat_P21_DebrisPCB"); out, bs, tc, wv1, wv2, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeBump"))
-    tc.object = ref; wv1.wave_type, wv1.bands_direction, wv1.inputs["Scale"].default_value, wv1.inputs["Distortion"].default_value = "BANDS", "X", 145.0, 0.45; wv2.wave_type, wv2.bands_direction, wv2.inputs["Scale"].default_value, wv2.inputs["Distortion"].default_value = "BANDS", "Y", 175.0, 0.40
-    nt.links.new(tc.outputs["Object"], wv1.inputs["Vector"]); nt.links.new(tc.outputs["Object"], wv2.inputs["Vector"]); trc = _math(nt, "MAXIMUM", _mr(nt, wv1.outputs["Fac"], 0.84, 0.92, 0.0, 1.0), _mr(nt, wv2.outputs["Fac"], 0.86, 0.93, 0.0, 1.0), cl=True)
-    nt.links.new(_mix(nt, "RGBA", trc, (0.016, 0.21, 0.068, 1.0), (0.94, 0.70, 0.15, 1.0)), bs.inputs["Base Color"]); nt.links.new(_mr(nt, trc, 0.0, 1.0, 0.04, 0.95), bs.inputs["Metallic"]); nt.links.new(_mr(nt, trc, 0.0, 1.0, 0.36, 0.16), bs.inputs["Roughness"])
-    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.10, 0.00012; nt.links.new(trc, bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"]); nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"]); return m
+    """Muted dark-emerald fiberglass PCB shard shader with subtle fine copper traces (ZERO neon lime zebra stripes!)."""
+    m, nt = _new_mat("Mat_P21_DebrisPCB"); out, bs, tc, wv1, wv2, ns, bmp = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeBsdfPrincipled", "ShaderNodeTexCoord", "ShaderNodeTexWave", "ShaderNodeTexWave", "ShaderNodeTexNoise", "ShaderNodeBump"))
+    tc.object = ref; wv1.wave_type, wv1.bands_direction, wv1.inputs["Scale"].default_value, wv1.inputs["Distortion"].default_value = "BANDS", "X", 280.0, 0.35; wv2.wave_type, wv2.bands_direction, wv2.inputs["Scale"].default_value, wv2.inputs["Distortion"].default_value = "BANDS", "Y", 320.0, 0.30
+    ns.inputs["Scale"].default_value, ns.inputs["Detail"].default_value = 380.0, 6.0; nt.links.new(tc.outputs["Object"], wv1.inputs["Vector"]); nt.links.new(tc.outputs["Object"], wv2.inputs["Vector"]); nt.links.new(tc.outputs["Object"], ns.inputs["Vector"])
+    trc = _math(nt, "MAXIMUM", _mr(nt, wv1.outputs["Fac"], 0.93, 0.98, 0.0, 1.0), _mr(nt, wv2.outputs["Fac"], 0.94, 0.98, 0.0, 1.0), cl=True)
+    base_g = _mix(nt, "RGBA", ns.outputs["Fac"], (0.008, 0.052, 0.020, 1.0), (0.018, 0.088, 0.036, 1.0))
+    nt.links.new(_mix(nt, "RGBA", trc, base_g, (0.58, 0.40, 0.14, 1.0)), bs.inputs["Base Color"]); nt.links.new(_mr(nt, trc, 0.0, 1.0, 0.0, 0.92), bs.inputs["Metallic"]); nt.links.new(_mr(nt, trc, 0.0, 1.0, 0.44, 0.22), bs.inputs["Roughness"])
+    bmp.inputs["Strength"].default_value, bmp.inputs["Distance"].default_value = 0.12, 0.00014; nt.links.new(trc, bmp.inputs["Height"]); nt.links.new(bmp.outputs["Normal"], bs.inputs["Normal"]); nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"]); return m
 def _make_shard_bm(kind: int, sx: float, sy: float, sz: float, ph: float) -> Any:
     bm = bmesh.new()
     if kind in (0, 1):
@@ -233,13 +242,13 @@ def _build_shatter_rewind_and_sparks(col: Any, trk: Any, C: Any, tf: int) -> dic
     """Subtle feathered Fresnel rewind ripples (alpha<=0.13, f491..540) + 18 jagged shards & wispy smoke (f216..510) + 22 sparks (f842/960)."""
     f_sh, f_rw0, f_rw1, f_sfh, f_x1 = (int(C.EV[k]) for k in ("single_nokia_hit", "rewind_start", "rewind_end", "steel_frame_hit", "xray_end")); y_bk, z_ln, z_bn = float(C.Y_SINGLE_BACK), float(C.Z_LINE), float(getattr(C, "Z_BENCH", 0.880))
     m_rw, nt = _new_mat("Mat_P21_RewindCyanRing"); out, tc_r, sp_r, lw, em, tr, mx, fd = (nt.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeLayerWeight", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader", "ShaderNodeValue"))
-    nt.links.new(tc_r.outputs["UV"], sp_r.inputs["Vector"]); lw.inputs["Blend"].default_value = 0.42; _kf_val(fd, [(1, 0.0), (f_rw0 - 1, 0.0), (f_rw0 + 3, 1.0), (f_rw1 - 4, 1.0), (f_rw1 + 1, 0.0), (tf, 0.0)], nt)
+    nt.links.new(tc_r.outputs["UV"], sp_r.inputs["Vector"]); lw.inputs["Blend"].default_value = 0.42; _kf_val(fd, [(1, 0.0), (f_rw0 - 1, 0.0), (f_rw0 + 3, 1.0), (526, 0.75), (534, 0.0), (tf, 0.0)], nt)
     uv_bell = _math(nt, "MULTIPLY", _mr(nt, sp_r.outputs["X"], 0.0, 0.45, 0.0, 1.0), _mr(nt, sp_r.outputs["X"], 0.55, 1.0, 1.0, 0.0), cl=True)
     fres_soft = _math(nt, "MULTIPLY", _math(nt, "POWER", _math(nt, "MAXIMUM", _abs_ni(nt), 1e-4), 1.65, cl=True), _math(nt, "POWER", _math(nt, "MAXIMUM", lw.outputs["Facing"], 1e-4), 0.75, cl=True), cl=True)
-    alf_rw = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", uv_bell, fres_soft, cl=True), _math(nt, "MULTIPLY", fd.outputs[0], 0.13, cl=True), cl=True)
-    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.32, 0.86, 1.0, 1.0), 2.1; nt.links.new(alf_rw, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _out_bp(nt, out, mx.outputs["Shader"], True)
+    alf_rw = _math(nt, "MULTIPLY", _math(nt, "MULTIPLY", uv_bell, fres_soft, cl=True), _math(nt, "MULTIPLY", fd.outputs[0], 0.075, cl=True), cl=True)
+    em.inputs["Color"].default_value, em.inputs["Strength"].default_value = (0.32, 0.86, 1.0, 1.0), 1.8; nt.links.new(alf_rw, mx.inputs["Fac"]); nt.links.new(tr.outputs["BSDF"], mx.inputs[1]); nt.links.new(em.outputs["Emission"], mx.inputs[2]); _out_bp(nt, out, mx.outputs["Shader"], True)
     rw_root, rings_out = _empty("VFX_P21_RewindRoot", (0.0, 0.0, z_ln), col), []
-    for i, (fa, fb, y_off0, y_off1, r_base) in enumerate(((f_rw0, f_rw0 + 26, -0.014, -0.056, 0.015), (f_rw0 + 10, f_rw0 + 38, -0.016, -0.068, 0.019), (f_rw0 + 20, f_rw1, -0.018, -0.074, 0.022))):
+    for i, (fa, fb, y_off0, y_off1, r_base) in enumerate(((f_rw0, f_rw0 + 24, -0.014, -0.054, 0.014), (f_rw0 + 10, f_rw0 + 34, -0.016, -0.064, 0.017), (f_rw0 + 18, min(f_rw1 - 8, 534), -0.018, -0.070, 0.020))):
         bm, nu, nv, ln_r = bmesh.new(), 64, 10, 0.016
         _loft_uv(bm, [[bm.verts.new((rad * math.cos(a), (u - 0.5) * ln_r, rad * math.sin(a))) for j in range(nu) for a in (2.0 * math.pi * j / float(nu),)] for iu in range(nv) for u in (iu / float(nv - 1),) for rad in (r_base * (0.86 + 0.34 * u),)], bm.loops.layers.uv.verify()); bm.normal_update()
         for f in bm.faces:
@@ -248,9 +257,9 @@ def _build_shatter_rewind_and_sparks(col: Any, trk: Any, C: Any, tf: int) -> dic
         for fr in sorted(set(range(fa, fb + 1, 2)) | {fb}):
             u = (fr - fa) / float(max(1, fb - fa)); by = float(C.bullet_pos_at(float(fr))[1]); r_sc = (0.70 + 0.72 * u) * (1.0 - 0.30 * SA.smoothstep(0.75, 1.0, u)); _kf(ro, fr, location=Vector((0.0, by + y_off0 + (y_off1 - y_off0) * u, 0.0)), scale=Vector((r_sc, 1.0, r_sc)))
         SA.set_fcurve_interp(ro, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(ro, [(fa, fb)], total_frames=tf); rings_out.append(ro)
-    rl = _pt_light("Light_P21_RewindCyanRim", col, trk, (0.06, 0.035, 0.045), (0.35, 0.85, 1.0), 0.06, True, [(1, 0.0), (f_rw0 - 1, 0.0), (f_rw0 + 3, 2.8), (f_rw1 - 4, 2.8), (f_rw1 + 1, 0.0), (tf, 0.0)], [(f_rw0, f_rw1)], tf)
+    rl = _pt_light("Light_P21_RewindCyanRim", col, trk, (0.06, 0.035, 0.045), (0.35, 0.85, 1.0), 0.06, True, [(1, 0.0), (f_rw0 - 1, 0.0), (f_rw0 + 3, 2.2), (526, 1.8), (534, 0.0), (tf, 0.0)], [(f_rw0, 534)], tf)
     sh_root = _empty("VFX_P21_NokiaDebrisRoot", (0.0, y_bk, z_ln), col)
-    s_mats = (_simple_mat(bpy.data.materials.new("Mat_P21_DebrisNavy"), sh_root, (0.024, 0.040, 0.084, 1.0), 0.0, 0.36, 360.0, 0.06, 0.0, 1.49), _make_pcb_shard_mat(sh_root), _simple_mat(bpy.data.materials.new("Mat_P21_DebrisSteel"), sh_root, (0.30, 0.33, 0.38, 1.0), 0.90, 0.26, 280.0, 0.05, 0.38, 1.45))
+    s_mats = (_simple_mat(bpy.data.materials.new("Mat_P21_DebrisNavy"), sh_root, (0.015, 0.025, 0.056, 1.0), 0.0, 0.36, 360.0, 0.06, 0.0, 1.49), _make_pcb_shard_mat(sh_root), _simple_mat(bpy.data.materials.new("Mat_P21_DebrisSteel"), sh_root, (0.30, 0.33, 0.38, 1.0), 0.90, 0.26, 280.0, 0.05, 0.38, 1.45))
     shards, sh_kfs = [], sorted(set(range(f_sh, 234, 3)) | set(range(234, 249)) | set(range(250, 266, 3)) | set(range(266, 489, 8)) | set(range(f_rw0, 511, 2)) | {216, 240, 360, 488, f_rw0, 510})
     for k, (kind, adeg, sx, sy, sz, rv, yv, zb, spn, ph) in enumerate(_SHARDS):
         ang = math.radians(adeg); ca, sa = math.cos(ang), math.sin(ang); so = _finish_fx(f"VFX_P21_NokiaShard_{k:02d}", _make_shard_bm(kind, sx, sy, sz, ph), s_mats[kind], col, None, blur=True, recalc=True, shadow=True)
@@ -271,9 +280,9 @@ def _build_shatter_rewind_and_sparks(col: Any, trk: Any, C: Any, tf: int) -> dic
         SA.set_fcurve_interp(iso, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(iso, [(f_sh, 510)], total_frames=tf); imp_smokes.append(iso)
     m_sp, nts = _new_mat("Mat_P21_SteelSparks"); osp, tcsp, spsp, emsp, trsp, mxsp = (nts.nodes.new(t) for t in ("ShaderNodeOutputMaterial", "ShaderNodeTexCoord", "ShaderNodeSeparateXYZ", "ShaderNodeEmission", "ShaderNodeBsdfTransparent", "ShaderNodeMixShader"))
     nts.links.new(tcsp.outputs["UV"], spsp.inputs["Vector"]); sp_env = _math(nts, "MULTIPLY", _mr(nts, spsp.outputs["X"], 0.0, 0.65, 0.08, 1.0), _mr(nts, spsp.outputs["X"], 0.88, 1.0, 1.0, 0.0), cl=True)
-    nts.links.new(_mix(nts, "RGBA", sp_env, (1.0, 0.16, 0.001, 1.0), (1.0, 0.36, 0.004, 1.0)), emsp.inputs["Color"]); nts.links.new(_mr(nts, sp_env, 0.0, 1.0, 7.5, 10.5), emsp.inputs["Strength"]); nts.links.new(_math(nts, "MULTIPLY", _math(nts, "POWER", _math(nts, "MAXIMUM", _abs_ni(nts), 1e-4), 1.35, cl=True), sp_env, cl=True), mxsp.inputs["Fac"]); nts.links.new(trsp.outputs["BSDF"], mxsp.inputs[1]); nts.links.new(emsp.outputs["Emission"], mxsp.inputs[2]); _out_bp(nts, osp, mxsp.outputs["Shader"], False)
+    nts.links.new(_mix(nts, "RGBA", sp_env, (1.0, 0.24, 0.003, 1.0), (1.0, 0.56, 0.016, 1.0)), emsp.inputs["Color"]); nts.links.new(_mr(nts, sp_env, 0.0, 1.0, 5.5, 8.0), emsp.inputs["Strength"]); nts.links.new(_math(nts, "MULTIPLY", _math(nts, "POWER", _math(nts, "MAXIMUM", _abs_ni(nts), 1e-4), 1.35, cl=True), sp_env, cl=True), mxsp.inputs["Fac"]); nts.links.new(trsp.outputs["BSDF"], mxsp.inputs[1]); nts.links.new(emsp.outputs["Emission"], mxsp.inputs[2]); _out_bp(nts, osp, mxsp.outputs["Shader"], False)
     m_ch, ntc = _new_mat("Mat_P21_MoltenChips"); och, bsc = ntc.nodes.new("ShaderNodeOutputMaterial"), ntc.nodes.new("ShaderNodeBsdfPrincipled"); bsc.inputs["Base Color"].default_value, bsc.inputs["Metallic"].default_value, bsc.inputs["Roughness"].default_value = (0.36, 0.14, 0.04, 1.0), 0.85, 0.36
-    if "Emission Color" in bsc.inputs: bsc.inputs["Emission Color"].default_value, bsc.inputs["Emission Strength"].default_value = (1.0, 0.18, 0.001, 1.0), 7.8
+    if "Emission Color" in bsc.inputs: bsc.inputs["Emission Color"].default_value, bsc.inputs["Emission Strength"].default_value = (1.0, 0.22, 0.002, 1.0), 6.2
     _out_bp(ntc, och, bsc.outputs["BSDF"], False); sp_root, sparks, chips, f_w2 = _empty("VFX_P21_SteelSparksRoot", (0.0, 0.0, z_ln), col), [], [], 960
     def _clip_lens(dy_: float, dz_: float, rmax: float = 0.0245) -> tuple[float, float]: rr = math.hypot(dy_, dz_); return (dy_, dz_) if rr <= rmax else (dy_ * rmax / rr, dz_ * rmax / rr)
     def _rot_w(k_: int, wi_: int, dy_: float, dz_: float, rm: float) -> tuple[float, float]:
@@ -281,7 +290,7 @@ def _build_shatter_rewind_and_sparks(col: Any, trk: Any, C: Any, tf: int) -> dic
         th, sz_ = 0.55 * math.sin(2.1 * k_ + 0.9), (-1.0 if k_ % 3 == 0 else 1.0); c_, s_ = math.cos(th), math.sin(th); return _clip_lens(dy_ * c_ - dz_ * sz_ * s_, dy_ * s_ + dz_ * sz_ * c_, rm)
     for k, (w1o, w2o, dur, z0, dy, dz, x_out, sln, srad) in enumerate(_SPARKS):
         fa1, fb1, fa2, fb2 = max(820, f_sfh + w1o), min(912, f_sfh + w1o + dur), max(928, f_w2 + w2o), min(f_x1 - 2, f_w2 + w2o + dur); bm_s = bmesh.new()
-        _loft_uv(bm_s, [[bm_s.verts.new((sr * math.cos(a), (u - 0.5) * sln, sr * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for i in range(6) for u in (i / 5.0,) for sr in (max(0.00004, srad * (0.14 + 0.86 * (u ** 0.72)) * (1.0 - SA.smoothstep(0.84, 1.0, u))),)], bm_s.loops.layers.uv.verify()); sp = _finish_fx(f"VFX_P21_SteelSpark_{k:02d}", bm_s, m_sp, col, None, blur=False, recalc=True)
+        _loft_uv(bm_s, [[bm_s.verts.new((sr * math.cos(a), (u - 0.5) * sln * 0.70, sr * math.sin(a))) for j in range(6) for a in (2.0 * math.pi * j / 6.0,)] for i in range(6) for u in (i / 5.0,) for sr in (max(0.00004, srad * 0.85 * (0.14 + 0.86 * (u ** 0.72)) * (1.0 - SA.smoothstep(0.84, 1.0, u))),)], bm_s.loops.layers.uv.verify()); sp = _finish_fx(f"VFX_P21_SteelSpark_{k:02d}", bm_s, m_sp, col, None, blur=False, recalc=True)
         for wi, (fa, fb) in enumerate(((fa1, fb1), (fa2, fb2))):
             by0, (dyc, dzc), y_j = float(C.bullet_pos_at(float(fa))[1]), _rot_w(k, wi, dy, dz, 0.0205 if wi == 0 else 0.0175), 0.0018 * math.cos(1.7 * k + wi)
             for fr in sorted(set(range(fa, fb + 1, 2)) | {fb}):
@@ -297,7 +306,7 @@ def _build_shatter_rewind_and_sparks(col: Any, trk: Any, C: Any, tf: int) -> dic
             for fr in sorted(set(range(fa, fb + 1, 3)) | {fb}):
                 u = (fr - fa) / float(max(1, fb - fa)); e = 1.0 - (1.0 - u) ** 1.5; sc = SA.smoothstep(0.0, 0.14, u) * (1.0 - SA.smoothstep(0.76, 1.0, u)); _kf(co, fr, location=Vector((SA.lerp(0.0132, x_out, e), by0 + 0.0015 + dyc * e, z_ln + z0 + dzc * e - 0.0065 * u * u)), rotation_euler=Euler((ph + 9.0 * u, -ph + 7.0 * u, 11.0 * u), "XYZ"), scale=Vector((sc, sc, sc)))
         SA.set_fcurve_interp(co, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(co, "CONSTANT", frames=[fb1]); SA.keyframe_visibility(co, [(fa1, fb1), (fa2, fb2)], total_frames=tf); chips.append(co)
-    spl = _pt_light("Light_P21_SteelSparkFlash", col, trk, (0.016, 0.004, 0.008), (1.0, 0.22, 0.003), 0.018, False, [(1, 0.0), (f_sfh - 14, 0.0), (f_sfh, 0.65), (f_sfh + 24, 0.40), (924, 0.25), (960, 0.65), (f_x1 - 2, 0.0), (tf, 0.0)], [(f_sfh - 14, f_x1 - 2)], tf)
+    spl = _pt_light("Light_P21_SteelSparkFlash", col, trk, (0.072, 0.004, 0.010), (1.0, 0.36, 0.02), 0.006, False, [(1, 0.0), (f_sfh - 14, 0.0), (f_sfh, 0.18), (f_sfh + 24, 0.12), (924, 0.10), (960, 0.18), (f_x1 - 2, 0.0), (tf, 0.0)], [(f_sfh - 14, f_x1 - 2)], tf)
     return {"rewind_root": rw_root, "rewind_rings": rings_out, "rewind_light": rl, "debris_root": sh_root, "nokia_shards": shards, "impact_smoke": imp_smokes, "sparks_root": sp_root, "steel_sparks": sparks, "molten_chips": chips, "spark_light": spl}
 def build_gun_and_vfx(col: Any = None, scene: Any = None, C: Any = None, env_root: Any = None) -> dict[str, Any]:
     """Load GOYAL S MO Glock 9mm (charcoal VDI-30 polymer), grounded bench rest, 9mm FMJ, muzzle/Mach/rewind, jagged shards+smoke & 22 sparks."""

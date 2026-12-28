@@ -120,10 +120,12 @@ def can_pos(idx: int) -> Vec3:
 
 
 def can_hit_frame_pass1(idx: int) -> float:
-    """Exact frame when Shot 1 hits can `idx` (`0..8` explode in domino chain `f204..414`)."""
+    """Exact frame when Shot 1 hits can `idx` (`0..8` staggered domino chain: Cans #1-3 erupting by f294, Can #9 @ f414)."""
     i = max(0, min(N_CANS - 1, int(idx)))
     if i == 0: return float(EV["can1_hit"])
-    return _lerp(float(EV["can_burst_start"]), float(EV["can9_burst"]), (i - 1) / 7.0) if i <= 8 else 420.0 + (i - 8) * 8.0
+    if i == 1: return 256.0
+    if i == 2: return 278.0
+    return _lerp(float(EV["can_burst_start"]), float(EV["can9_burst"]), (i - 3) / 5.0) if i <= 8 else 420.0 + (i - 8) * 8.0
 
 
 def can_burst_weight(idx: int, f: float) -> float:
@@ -221,7 +223,7 @@ def bullet_pos_at(f: float) -> Vec3:
 
 def bullet_visible_at(f: float) -> bool:
     ff = float(f)
-    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1254.0)
+    return (2.0 <= ff <= 84.0) or (199.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1254.0)
 
 
 _HERO_SCALE_WINS: tuple[tuple[int, int], ...] = ((2, 84), (433, 536), (540, 636))
@@ -258,54 +260,55 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     _, by, bz = bullet_pos_at(ff)
     sh = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
 
-    if ff <= 84.0:  # 1A: Zero-gap V38 Shot 1 (f1..12 Glock fire + k1 -> f12..22 whip -> f22..84 Hero Bullet-Cam)
+    if ff <= 84.0:  # 1A: Zero-gap V38 Shot 1 (f1..12 full Glock+RansomRest inside |NDC X|<=0.86 -> f12..22 whip -> f22..84 Hero Bullet-Cam)
         return SBC.v38_shot1_cam_blend(
-            ff, (0.98, -1.50, 0.95), (0.0, -1.148, 0.925), 58.0, 1.4,
+            ff, (1.14, -1.58, 0.942), (0.0, -1.192, 0.922), 45.0, 1.8,
             bullet_pos_at, 84, f_fire=2, f_whip0=12, f_whip1=22, side_off=0.056, back_off=0.154,
         )
     if ff <= 288.0:  # 1B: Sweeping front-3/4 orbit down 12 sealed cans + hero behind Can #12 + can1_hit shake
         return _orbit_cam((ff - 85.0) / 203.0, (1.14, -1.24, 1.40), (1.08, -1.14, 1.38), (0.0, 0.44, 1.15), (0.0, 0.46, 1.16), 24.0, 26.0, 1.2, 1.2, 8.0, 0.18, 0.024, (0.0, 0.36, Z_LINE), sh)
     if ff <= 432.0:  # 1C: Dynamic side-3/4 orbit across exploding Cans #1..#9
         return _orbit_cam((ff - 289.0) / 143.0, (1.60, -0.14, 1.20), (1.56, 0.20, 1.22), (0.0, 0.30, 1.06), (0.0, 0.36, 1.08), 24.0, 25.5, 1.3, 1.3, 9.0, 0.20, 0.025, (0.0, 0.35, 1.00), sh)
-    if ff <= 536.0:  # 2: Coaxial rewind framing full 12-can row inside |NDC X|<=0.84 (-4.5 deg bank) then tracking to Glock
+    if ff <= 536.0:  # 2: Coaxial rewind framing full 12-can row inside |NDC X|<=0.84 (-4.5 deg bank) then tracking to Glock+Rest
         u_can, w_gun = smoothstep(433.0, 492.0, ff), smoothstep(488.0, 508.0, ff)
         y_can = _lerp(0.42, 0.36, u_can)
-        y_tgt = _lerp(y_can, max(-1.14, by + 0.04 * (1.0 - smoothstep(508.0, 528.0, ff))), w_gun)
-        z_tgt = _lerp(Z_LINE + 0.125, Z_LINE + 0.015, w_gun)
+        y_tgt = _lerp(y_can, max(-1.20, by - 0.08 * smoothstep(508.0, 526.0, ff)), w_gun)
+        z_tgt = _lerp(Z_LINE + 0.125, Z_LINE - 0.005, w_gun)
         w_tr = smoothstep(492.0, 526.0, ff)
-        loc = (_lerp(_lerp(1.68, 1.58, u_can), 1.06, w_tr), _lerp(y_can - 0.34, max(-1.56, y_tgt - 0.56), w_gun), _lerp(_lerp(1.22, 1.17, u_can), 1.00, w_tr))
-        lens = _lerp(_lerp(27.5, 29.0, u_can), 44.0, smoothstep(496.0, 528.0, ff))
+        loc = (_lerp(_lerp(1.68, 1.58, u_can), 1.22, w_tr), _lerp(y_can - 0.34, max(-1.66, y_tgt - 0.48), w_gun), _lerp(_lerp(1.22, 1.17, u_can), 0.99, w_tr))
+        lens = _lerp(_lerp(27.5, 29.0, u_can), 39.0, smoothstep(496.0, 528.0, ff))
         return (loc, (0.0, y_tgt, z_tgt), lens, 8.0, math.dist(loc, (0.0, by, Z_LINE)), SBC.v38_rewind_bank_deg(ff, 433, 536, -4.5))
     if ff <= 636.0:  # 3: Zero-gap V38 Shot 2 (k2 recoil at f540 -> 10f whip -> Hero Bullet-Cam framing 12-can fan)
         return SBC.v38_shot2_cam_blend(
-            ff, (0.68, -1.54, Z_LINE + 0.02), (0.0, -1.16, Z_LINE - 0.02), 42.0, 2.5, bullet_pos_at,
+            ff, (0.82, -1.62, Z_LINE + 0.02), (0.0, -1.19, Z_LINE - 0.02), 39.5, 2.5, bullet_pos_at,
             f_fire=int(EV["shot2_fire"]), f_whip_delay=8, whip_frames=10,
             lens_bc=27.0, fstop_bc=7.1, side_off=0.068, back_off=0.192, up_off=0.036,
         )
     if ff <= 882.0:  # 4A: Hero Money-Shot 72mm optical X-ray portal across Cans #1..#6 (radial shockwaves)
         u = (ff - 637.0) / 245.0
         d_x = _lerp(0.640, 0.600, u)
-        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(96.0, 104.0, u), _lerp(18.0, 22.0, u), d_x, 0.0)
-    if ff <= 1014.0:  # 4B: Macro X-ray tracking decelerating flattened slug across Cans #7..#10
+        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(96.0, 102.0, u), _lerp(18.0, 22.0, u), d_x, 0.0)
+    if ff <= 1014.0:  # 4B: Macro X-ray tracking decelerating flattened slug across Cans #7..#10 (bezel |NDC X|<=0.80)
         u = (ff - 883.0) / 131.0
-        d_x = _lerp(0.580, 0.520, u)
-        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(106.0, 118.0, u), 22.0, d_x, 0.0)
+        d_x = _lerp(0.600, 0.575, u)
+        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(100.0, 104.0, u), 22.0, d_x, 0.0)
     if ff <= 1182.0:  # 5: Macro cutaway orbit on Can #11 & #12 + damped stop & floor-clink shakes
         return _orbit_cam((ff - 1015.0) / 167.0, (0.58, 0.68, 1.005), (0.54, 0.70, 0.990), (0.0, 0.742, 0.954), (0.0, 0.748, 0.946), 44.0, 48.0, 11.0, 11.0, 7.5, 0.14, 0.018, (0.0, Y_BULLET_STOP, bz), sh)
     if ff <= 1254.0:  # 6A: Sweeping rack-focus macro orbit onto glistening sealed Can #12
         return _orbit_cam((ff - 1183.0) / 71.0, (0.45, 0.58, 1.02), (0.41, 0.61, 1.01), (0.0, Y_CAN12_CENTER, 0.935), (0.0, Y_CAN12_CENTER, 0.938), 46.0, 50.0, 4.0, 3.5, 8.5, 0.14, 0.020, (0.0, Y_CAN12_CENTER, Z_LINE))
-    # 6B: Clean 62mm chest-up medium shot (f/5.0 face+hand+Can12 sharp, crown Y~+0.74, Can12+hand in [-0.35,+0.05])
-    return _orbit_cam((ff - 1255.0) / 185.0, (0.13, -0.060, 1.432), (0.11, -0.045, 1.434), (0.004, 1.22, 1.422), (0.004, 1.22, 1.428), 61.5, 63.0, 5.0, 5.0, 3.0, 0.032, 0.005, (-0.015, 1.125, 1.448))
+    # 6B: Clean 62mm chest-up medium shot + organic handheld breathing in f1379..1440 (no static end hold)
+    loc, tgt, ln, fs, fd, rl = _orbit_cam((ff - 1255.0) / 185.0, (0.13, -0.060, 1.432), (0.11, -0.045, 1.434), (0.004, 1.22, 1.422), (0.004, 1.22, 1.428), 61.5, 63.0, 5.0, 5.0, 3.0, 0.032, 0.005, (-0.015, 1.125, 1.448))
+    if ff >= 1379.0:
+        wh, th = smoothstep(1379.0, 1391.0, ff), (ff - 1379.0) / float(FPS)
+        loc = (loc[0] + wh * (0.0024 * math.sin(2.1 * th) + 0.0010 * math.cos(4.7 * th)), loc[1] + wh * 0.0022 * math.sin(1.4 * th), loc[2] + wh * (0.0028 * math.sin(1.65 * th + 0.4) + 0.0012 * math.cos(3.7 * th)))
+        rl = wh * (0.18 * math.sin(1.85 * th + 0.3) + 0.07 * math.cos(3.9 * th))
+    return (loc, tgt, ln, fs, fd, rl)
 
 
 camera_pose = camera_pose_tuple
-
-
 def camera_pose_at(f: float) -> dict[str, Any]:
     loc, tgt, lens_mm, fstop, focus_dist, roll_deg = camera_pose_tuple(f)
     return {"loc": loc, "tgt": tgt, "lens": lens_mm, "lens_mm": lens_mm, "fstop": fstop, "focus": focus_dist, "focus_dist": focus_dist, "roll_deg": roll_deg}
-
-
 def dof_dist_at(f: float) -> float: return camera_pose_tuple(f)[4]
 def dof_fstop_at(f: float) -> float: return camera_pose_tuple(f)[3]
 def focus_distance_at(f: float, cam_loc: Vec3, tgt: Vec3) -> float: return camera_pose_tuple(f)[4]

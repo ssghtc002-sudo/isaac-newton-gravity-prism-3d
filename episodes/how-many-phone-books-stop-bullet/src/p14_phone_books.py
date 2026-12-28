@@ -168,9 +168,9 @@ def _clone_book(src: Any, name: str, col: Any, parent: Any, loc: tuple[float, fl
         if o.type in ("MESH", "FONT"):
             dup = o.copy(); dup.data = o.data.copy(); dup.animation_data_clear(); dup.name = f"{name}_{o.name}"; col.objects.link(dup); dup.parent = dst; dup.matrix_basis = o.matrix_basis.copy()
     return dst
-def _build_rip_petal(name: str, parent: Any, col: Any, y_loc: float, sign: float, f_start: int, f_peak: int, f_r0: int, f_r1: int, m_cov: Any, m_crm: Any, m_char: Any) -> Any:
+def _build_rip_petal(name: str, parent: Any, col: Any, y_loc: float, sign: float, f_start: int, f_peak: int, f_r0: int, f_r1: int, m_cov: Any, m_crm: Any, m_char: Any, deep_recess: bool = False, exit_bulge: bool = False) -> Any:
     import p14_v3_qa_details as V3QA
-    return V3QA.build_ragged_paper_crater(name, parent, col, y_loc, sign, f_start, f_peak, f_r0, f_r1, m_cov, m_crm, m_char, deep_recess=False)
+    return V3QA.build_ragged_paper_crater(name, parent, col, y_loc, sign, f_start, f_peak, f_r0, f_r1, m_cov, m_crm, m_char, deep_recess=deep_recess, exit_bulge=exit_bulge)
 def _shred_mesh(nm: str, mt: Any, v: int) -> Any:
     bm, ar, lng = bmesh.new(), 1.4 + 1.8 * _h01(v + 3, 7), 0.022 + 0.018 * _h01(v + 5, 11)
     hx_s, hz_s, t0, t1, sk = 0.5 * lng, 0.5 * (lng / ar), 0.72 + 0.42 * _h01(v, 13), 0.72 + 0.42 * _h01(v, 17), 0.18 * (_h01(v, 19) - 0.5)
@@ -198,9 +198,9 @@ def _build_shred_burst(prefix: str, n: int, parent: Any, col: Any, orig_f: tuple
     for i in range(n):
         ang, sr, sy = 2.0 * math.pi * _h01(i + 17, n * 3 + 1), 0.28 + 0.72 * _h01(i + 53, 5), 0.14 + 0.96 * _h01(i + 91, 7)
         if mode == "front_fan":
-            is_f = (i % 4 != 3)
-            org = (orig_f[0] + 0.04 * (_h01(i, 41) - 0.5), orig_f[1] - 0.004, orig_f[2] + 0.04 * (_h01(i, 43) - 0.5)) if is_f else (orig_b[0] + (0.11 if i % 2 == 0 else -0.11), orig_b[1] - 0.015, orig_b[2] + 0.05 * (_h01(i, 47) - 0.5))
-            vx, vy, vz = ((sr * math.cos(ang)) if is_f else ((0.75 + 0.45 * sr) * (1.0 if i % 2 == 0 else -1.0))), (-0.72 * sy if is_f else -0.18 * sy), sr * math.sin(ang) + 0.18
+            is_f = (i % 4 != 3); sr_f = max(0.58, sr)
+            org = (orig_f[0] + 0.034 * math.cos(ang), orig_f[1] - 0.006, orig_f[2] + 0.034 * math.sin(ang)) if is_f else (orig_b[0] + (0.11 if i % 2 == 0 else -0.11), orig_b[1] - 0.015, orig_b[2] + 0.05 * (_h01(i, 47) - 0.5))
+            vx, vy, vz = ((sr_f * math.cos(ang)) if is_f else ((0.75 + 0.45 * sr) * (1.0 if i % 2 == 0 else -1.0))), (-0.72 * sy if is_f else -0.18 * sy), (sr_f if is_f else sr) * math.sin(ang) + 0.18
         elif mode == "front":
             org = (orig_f[0] + 0.04 * (_h01(i, 41) - 0.5), orig_f[1] - 0.004, orig_f[2] + 0.04 * (_h01(i, 43) - 0.5)); vx, vy, vz = sr * math.cos(ang), -0.62 * sy, sr * math.sin(ang) + 0.22
         else:
@@ -239,7 +239,7 @@ def _build_sculpted_c_clamps(name: str, col: Any, parent: Any, C: Any, y0: float
     bm, hx, hz = bmesh.new(), float(C.BOOK_HALF_X), float(C.BOOK_HALF_Z)
     top_yz = [(y0 - 0.032, -0.020), (y0 - 0.034, 0.042), (y0 - 0.030, 0.106), (y0 - 0.016, hz + 0.014), (y0 + 0.022, hz + 0.026), (0.0, hz + 0.032), (y1 - 0.022, hz + 0.026), (y1 + 0.014, hz + 0.014), (y1 + 0.022, 0.106), (y1 + 0.020, 0.042), (y1 + 0.008, -0.020)]
     top_out = [(y + (0.0 if 3 <= i <= 7 else (-0.011 if i < 3 else 0.011)), z + (0.011 if 3 <= i <= 7 else 0.0)) for i, (y, z) in enumerate(top_yz)]
-    for cx in (-0.086, 0.104):
+    for cx in (-0.068, 0.068):
         _add_ribbon(bm, top_yz, cx, 0.008, 0.014, 1, "YZ", False); _add_ribbon(bm, top_yz, cx, 0.015, 0.0042, 0, "YZ", False); _add_ribbon(bm, top_out, cx, 0.015, 0.0042, 0, "YZ", False); _add_c_spindle(bm, cx, y0, y1, -0.020, "X", 0.034)
     for s in (-1.0, 1.0):
         lo_xy = [(s * 0.068, y0 - 0.042), (s * (hx + 0.016), y0 - 0.040), (s * (hx + 0.028), y0 - 0.018), (s * (hx + 0.032), 0.0), (s * (hx + 0.026), y1 + 0.016), (s * (hx + 0.012), y1 + 0.024), (s * 0.068, y1 + 0.008)]
@@ -247,14 +247,14 @@ def _build_sculpted_c_clamps(name: str, col: Any, parent: Any, C: Any, y0: float
         _add_ribbon(bm, pts, -0.084, 0.009, 0.014, 1, "XY", False); _add_ribbon(bm, pts, -0.084, 0.016, 0.0042, 0, "XY", False); _add_ribbon(bm, out_p, -0.084, 0.016, 0.0042, 0, "XY", False); _add_c_spindle(bm, s * 0.068, y0, y1, -0.084, "Z", 0.044)
     return _bm_to_obj(bm, name, col, [m_st, m_dk], parent=parent)
 def _build_chest_tape_wrap(col: Any, parent: Any, C: Any, y2_f: float, y2_b: float, y_piv: float, m_tape: Any) -> Any:
-    """Beat 1B: 2 flush silver woven duct-tape straps (+3.5..5.5mm torso clearance, 0 poke, Recoil1B shape key at f172)."""
+    """Beat 1B: 2 flush silver woven duct-tape straps (re-conformed to V5 shirt SDF >=9mm clearance, Recoil1B shape key at f172)."""
     bm, hx, yf, yb, tf, f_t2 = bmesh.new(), float(C.BOOK_HALF_X), y2_f - y_piv, y2_b - y_piv, int(C.TOTAL_FRAMES), int(C.EV["two_books_hit"])
     _lp = lambda cr, cl, ybk: [(-hx - 0.001, yf - 0.001), (0.0, yf - 0.0012), (hx + 0.001, yf - 0.001), (hx + 0.0012, yf + 0.008), (hx + 0.0012, 0.5 * (yf + yb)), (hx + 0.0012, yb + 0.001), *cr, (0.0, ybk), *reversed(cl), (-hx - 0.0012, yb + 0.001), (-hx - 0.0012, 0.5 * (yf + yb)), (-hx - 0.0012, yf + 0.008)]
     lo0r, lo0l = ((0.107, -0.100), (0.132, -0.070), (0.151, -0.040), (0.161, -0.010), (0.162, 0.020), (0.157, 0.050), (0.150, 0.080), (0.125, 0.110), (0.078, 0.130)), ((-0.114, -0.100), (-0.138, -0.070), (-0.155, -0.040), (-0.162, -0.010), (-0.163, 0.020), (-0.161, 0.050), (-0.152, 0.080), (-0.130, 0.110), (-0.091, 0.130))
     lo1r, lo1l = ((0.102, -0.100), (0.136, -0.070), (0.155, -0.040), (0.164, -0.010), (0.166, 0.020), (0.162, 0.050), (0.153, 0.080), (0.127, 0.110), (0.083, 0.126)), ((-0.109, -0.100), (-0.137, -0.070), (-0.151, -0.040), (-0.158, -0.010), (-0.158, 0.020), (-0.154, 0.050), (-0.150, 0.080), (-0.127, 0.110), (-0.082, 0.126))
     hi0r, hi0l = ((0.134, -0.100), (0.152, -0.070), (0.160, -0.040), (0.167, -0.010), (0.169, 0.020), (0.167, 0.050), (0.156, 0.080), (0.136, 0.110), (0.115, 0.134)), ((-0.137, -0.100), (-0.156, -0.070), (-0.163, -0.040), (-0.168, -0.010), (-0.169, 0.020), (-0.167, 0.050), (-0.163, 0.080), (-0.146, 0.110), (-0.113, 0.134))
     hi1r, hi1l = ((0.130, -0.100), (0.149, -0.070), (0.162, -0.040), (0.170, -0.010), (0.172, 0.020), (0.170, 0.050), (0.160, 0.080), (0.148, 0.110), (0.117, 0.135)), ((-0.128, -0.100), (-0.154, -0.070), (-0.160, -0.040), (-0.165, -0.010), (-0.166, 0.020), (-0.165, 0.050), (-0.156, 0.080), (-0.134, 0.110), (-0.112, 0.135))
-    morph = [p for dz, cr0, cl0, y0, cr1, cl1, y1 in ((-0.080, lo0r, lo0l, 0.131, lo1r, lo1l, 0.125), (-0.015, hi0r, hi0l, 0.138, hi1r, hi1l, 0.139)) for p in _add_ribbon(bm, _lp(cr0, cl0, y0), dz, 0.036, 0.0011, 0, "XY", True, 0.00028, alt_pts=_lp(cr1, cl1, y1))]
+    morph = [p for dz, cr0, cl0, y0, cr1, cl1, y1 in ((-0.100, lo0r, lo0l, 0.131, lo1r, lo1l, 0.125), (-0.046, hi0r, hi0l, 0.138, hi1r, hi1l, 0.139)) for p in _add_ribbon(bm, _lp(cr0, cl0, y0), dz, 0.030, 0.0012, 0, "XY", True, 0.00022, alt_pts=_lp(cr1, cl1, y1))]
     bm.verts.ensure_lookup_table(); bm.verts.index_update(); idx_map = {v.index: co for v, co in morph}
     obj = _bm_to_obj(bm, "P14_TwoBooks_DuctTape", col, [m_tape], parent=parent); obj.shape_key_add(name="Basis", from_mix=False); sk = obj.shape_key_add(name="Recoil1B", from_mix=False)
     for vi, co in idx_map.items(): sk.data[vi].co = Vector(co)
@@ -281,18 +281,20 @@ def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, 
     two_root = _mk_empty("P14_TwoBooks_Root", col, loc=(0.0, y_piv2, zc))
     two_books = [_clone_book(tpl, f"P14_TwoBook_{i + 1}", col, two_root, (0.0, (y2_f + (i + 0.5) * thk) - y_piv2, 0.0)) for i in range(int(C.N_BOOKS_HOOK))]
     two_tape, f_t2 = _build_chest_tape_wrap(col, two_root, C, y2_f, y2_b, y_piv2, mats["tape"]), int(C.EV["two_books_hit"])
-    two_tears = [_build_rip_petal("P14_Two_EntryRip", two_books[0], col, -0.5 * thk - 0.0009, -1.0, f_t2 - 3, f_t2, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"]), _build_rip_petal("P14_Two_ExitRip", two_books[1], col, 0.5 * thk + 0.0009, 1.0, f_t2 - 2, f_t2 + 1, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"])]
+    two_tears = [_build_rip_petal("P14_Two_EntryRip", two_books[0], col, -0.5 * thk - 0.00095, -1.0, f_t2 - 2, f_t2, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"], deep_recess=True), _build_rip_petal("P14_Two_ExitRip", two_books[1], col, 0.5 * thk + 0.0009, 1.0, f_t2 - 2, f_t2 + 1, 0, 0, mats["cover_y"], mats["scrap_c"], mats["char"])]
     for fr, dx, dy, dz, rx, ry, rz in ((1, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), (166, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0), (f_t2, -0.014, 0.079, -0.015, -8.8, -2.3, -3.9), (182, -0.014, 0.078, -0.016, -9.0, -2.5, -4.2), (190, -0.008, 0.062, -0.015, -5.6, -1.5, -2.6), (tf, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0)):
         two_root.location, two_root.rotation_euler = (dx, y_piv2 + dy, zc + dz), Euler((math.radians(rx), math.radians(ry), math.radians(rz)), "XYZ"); two_root.keyframe_insert("location", frame=fr); two_root.keyframe_insert("rotation_euler", frame=fr)
     SA.set_fcurve_interp(two_root, "BEZIER", handle_type="AUTO_CLAMPED"); _vis_tree(two_root, [(1, C.BEATS["1B_CHEST_TWO_BOOKS"][1])], tf)
+    V3QA.attach_pierced_body_window(two_books[0], col, C, mats, tf, [(1, f_t2 - 1)], [(f_t2, C.BEATS["1B_CHEST_TWO_BOOKS"][1])], "P14_TwoBook_1_PiercedBody")
     two_confetti = _build_shred_burst("P14_TwoConfetti", 56, two_root, col, (0.0, y2_f - y_piv2 - 0.006, 0.0), (0.0, y2_b - y_piv2 + 0.006, 0.0), f_t2, C.BEATS["1B_CHEST_TWO_BOOKS"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl - zc, mode="front_fan", t_lead=0.075, reach=0.38)
     six_root, cam316_p = _mk_empty("P14_SixBooks_Root", col), C.camera_pose_tuple(316)
     six_books = [_clone_book(tpl, f"P14_SixBook_{i + 1}", col, six_root, (0.0, C.Y_SIX_FRONT + (i + 0.5) * thk, zc)) for i in range(int(C.N_BOOKS_SIX))]
     six_cradle = _build_bench_cradle("P14_SixBooks_BenchCradle", col, six_root, C, 0.840, 1.160, mats["timber"], mats["steel"], mats["steel_dk"])
     six_clamps = _build_clamp_bars("P14_SixBooks_Clamps", col, six_root, C, C.Y_SIX_FRONT, C.Y_STACK_BACK, zc, mats["steel"], mats["steel_dk"])
     f_6e, f_6x, f_rw0 = int(C.EV["six_books_entry"]), int(C.EV["six_books_exit"]), int(C.EV["rewind_start"])
-    six_tears = [_build_rip_petal("P14_Six_EntryRip", six_books[0], col, -0.5 * thk - 0.0009, -1.0, f_6e - 2, f_6e + 3, 406, 424, mats["cover_y"], mats["scrap_c"], mats["char"]), _build_rip_petal("P14_Six_ExitRip", six_books[-1], col, 0.5 * thk + 0.0009, 1.0, 308, f_6x, f_rw0, 366, mats["cover_y"], mats["scrap_c"], mats["char"])]
+    six_tears = [_build_rip_petal("P14_Six_EntryRip", six_books[0], col, -0.5 * thk - 0.00095, -1.0, f_6e - 1, f_6e + 1, 408, 422, mats["cover_y"], mats["scrap_c"], mats["char"], deep_recess=True), _build_rip_petal("P14_Six_ExitRip", six_books[-1], col, 0.5 * thk + 0.0009, 1.0, 310, f_6x, f_rw0, 366, mats["cover_y"], mats["scrap_c"], mats["char"], exit_bulge=True)]
     _vis_tree(six_root, [(C.BEATS["1C_SIX_BOOKS_RIP"][0], C.BEATS["2_REWIND_TRACK"][1])], tf)
+    V3QA.attach_pierced_body_window(six_books[0], col, C, mats, tf, [(C.BEATS["1C_SIX_BOOKS_RIP"][0], f_6e - 1), (414, C.BEATS["2_REWIND_TRACK"][1])], [(f_6e, 413)], "P14_SixBook_1_PiercedBody")
     six_confetti = [*_build_shred_burst("P14_SixConfettiFront", 24, six_root, col, (0.0, C.Y_SIX_FRONT - 0.005, zc + 0.014), (0.0, C.Y_SIX_FRONT + 0.04, zc + 0.02), f_6e, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="front", t_lead=0.045, reach=0.28, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p), *_build_shred_burst("P14_SixConfettiRear", 56, six_root, col, (0.0, C.Y_STACK_BACK + 0.004, zc), (0.0, C.Y_STACK_BACK + 0.004, zc), 311, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="rear_blast", t_lead=0.012, reach=0.34, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p)]
     stack_root, y_mid8, y_mid_b3 = _mk_empty("P14_Stack8_Root", col), 0.5 * (C.Y_STACK_FRONT + C.Y_STACK_BACK), 0.972 - 0.5 * float(C.N_BOOKS) * thk
     motion_root = _mk_empty("P14_Stack8_MotionRoot", col, loc=(0.0, y_mid8, zc), parent=stack_root)

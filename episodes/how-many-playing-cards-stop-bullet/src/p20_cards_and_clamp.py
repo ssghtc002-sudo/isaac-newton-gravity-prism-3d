@@ -135,8 +135,9 @@ def _build_deck_mesh(name: str, col: Any, mats: list[Any], hw: float, hh: float,
     def _fill(vo: list[Any], yv: float, mi: int, fu: bool, rev: bool, nr: int) -> None:
         _uv = lambda f: [setattr(lp[uv_lay], "uv", ((1.0 - (lp.vert.co.x + hw) / (2.0 * hw)) if fu else ((lp.vert.co.x + hw) / (2.0 * hw)), (lp.vert.co.z + hh) / (2.0 * hh))) for lp in f.loops]
         if nr <= 1: f = bm.faces.new(list(reversed(vo)) if rev else vo); f.material_index, f.smooth = mi, False; _uv(f); return
-        ctr = bm.verts.new((0.0, yv, 0.0)); rv = [[bm.verts.new((x * (ir / float(nr)), yv, z * (ir / float(nr)))) for x, z in ring] for ir in range(1, nr)] + [vo]
-        for s in range(n): f = bm.faces.new((ctr, rv[0][(s + 1) % n], rv[0][s]) if rev else (ctr, rv[0][s], rv[0][(s + 1) % n])); f.material_index, f.smooth = mi, True; _uv(f)
+        rv = [[bm.verts.new((x * (ir / float(nr)), yv, z * (ir / float(nr)))) for x, z in ring] for ir in range(1, nr)] + [vo]
+        if not (grid_faces == 1 and name.startswith("P20_FiveDeck_")):
+            ctr = bm.verts.new((0.0, yv, 0.0)); [setattr(f, "material_index", mi) or setattr(f, "smooth", True) or _uv(f) for s in range(n) for f in (bm.faces.new((ctr, rv[0][(s + 1) % n], rv[0][s]) if rev else (ctr, rv[0][s], rv[0][(s + 1) % n])),)]
         for ir in range(nr - 1):
             for s in range(n): f = bm.faces.new((rv[ir][s], rv[ir][(s + 1) % n], rv[ir + 1][(s + 1) % n], rv[ir + 1][s]) if rev else (rv[ir][s], rv[ir + 1][s], rv[ir + 1][(s + 1) % n], rv[ir][(s + 1) % n])); f.material_index, f.smooth = mi, True; _uv(f)
     _fill(rings[0], -hy, 0, False, True, 7 if grid_faces == 1 else 1); _fill(rings[-1], hy, 1, True, False, 16 if grid_faces == 2 else (7 if grid_faces == 1 else 1))
@@ -151,7 +152,7 @@ def _add_torn_crater_collar(name: str, parent: Any, col: Any, mats: dict[str, An
         y0 = sg * (hy + 0.0005); c_v = bm.verts.new((0.0, y0 - sg * 0.0055, 0.0))
         ri = [bm.verts.new((r_in * (0.88 + 0.20 * math.sin(5.0 * a + seed)) * math.cos(a), y0 + sg * 0.0012, r_in * (0.88 + 0.20 * math.cos(3.0 * a + seed)) * math.sin(a))) for k in range(ns) for a in (math.tau * k / ns,)]
         ro = [bm.verts.new((r_out * (0.80 + 0.34 * abs(math.sin(4.5 * a + seed))) * math.cos(a), y0 + sg * flare * (0.55 + 0.45 * abs(math.cos(3.5 * a + seed))), r_out * (0.80 + 0.34 * abs(math.cos(4.0 * a + seed))) * math.sin(a))) for k in range(ns) for a in (math.tau * k / ns,)]
-        for k in range(ns): kn = (k + 1) % ns; bm.faces.new((c_v, ri[k], ri[kn]) if sg > 0 else (c_v, ri[kn], ri[k])).material_index = 0; fp = bm.faces.new((ri[k], ro[k], ro[kn], ri[kn]) if sg > 0 else (ri[k], ri[kn], ro[kn], ro[k])); fp.material_index, fp.smooth = (1 if k % 3 != 0 else 2), False
+        for k in range(ns): kn = (k + 1) % ns; fp = bm.faces.new((ri[k], ro[k], ro[kn], ri[kn]) if sg > 0 else (ri[k], ri[kn], ro[kn], ro[k])); fp.material_index, fp.smooth = (1 if k % 3 != 0 else 2), False; (setattr(bm.faces.new((c_v, ri[kn], ri[k])), "material_index", 0) if entry_only else None)
     o = _bm_obj(bm, name, col, [mats["scorch"], mats["torn_paper"], mats["back"]], parent=parent, loc=loc)
     for fr, sc in [(max(1, f_hit - 1), 0.02), (f_hit, 0.90), (min(f_end, f_hit + 3), 1.0)] + ([(f_heal[0] - 1, 1.0), (f_heal[1], 0.02)] if f_heal else []):
         if 1 <= fr <= tf: o.scale = (sc, sc, sc); o.keyframe_insert("scale", frame=fr)
@@ -168,9 +169,10 @@ def _add_deck_shred_leaves(prefix: str, parent: Any, col: Any, mats: dict[str, A
         o = _bm_obj(bm, f"{prefix}_Leaf_{k + 1}", col, [mc[int(h5 * 4.0) % 4]], parent=parent)
         ang, rad = math.tau * ((k + 0.72 * h1) / float(max(1, n_leaves))) + seed * 1.37, 0.040 + 0.145 * h2
         dx, dy, dz = rad * math.cos(ang), (0.055 + 0.175 * h3) * (1.0 if h4 > 0.22 else -0.42), rad * math.sin(ang) + (0.012 + 0.045 * h5)
+        if "Pocket" in prefix: dx, dy, dz = 0.030 + abs(rad * math.cos(ang)) * 0.95, -(0.065 + 0.140 * h3), abs(rad * math.sin(ang)) * 0.85 + 0.020 * h5
         rx, ry, rz = (1.8 + 4.2 * h1) * (1 if k % 2 == 0 else -1), (2.4 + 3.8 * h2) * math.sin(ang), (2.2 + 4.0 * h4) * math.cos(ang)
         for fr, u in [(f_hit - 1, 0.0), (f_hit + 2, 0.42), (min(f_end, f_hit + 24), 1.0)] + ([(f_heal[0] - 1, 1.0), (f_heal[0], 0.90), (f_heal[1], 0.0)] if f_heal else []):
-            if 1 <= fr <= tf: o.location, o.rotation_euler, o.scale = (dx * u, dy * u, dz * u - (0.045 + 0.03 * h3) * u * u), Euler((rx * u, ry * u, rz * u), "XYZ"), ((1.0, 1.0, 1.0) if u > 0.01 else (0.02, 0.02, 0.02)); [o.keyframe_insert(p, frame=fr) for p in ("location", "rotation_euler", "scale")]
+            if 1 <= fr <= tf: z_u = dz * u - (0.045 + 0.03 * h3) * u * u; o.location, o.rotation_euler, o.scale = (dx * u, dy * u, (max(-0.026, z_u) if "Five" in prefix else z_u)), Euler((rx * u, ry * u, rz * u), "XYZ"), ((1.0, 1.0, 1.0) if u > 0.01 else (0.02, 0.02, 0.02)); [o.keyframe_insert(p, frame=fr) for p in ("location", "rotation_euler", "scale")]
         SA.set_fcurve_interp(o, "BEZIER", handle_type="AUTO_CLAMPED"); SA.keyframe_visibility(o, [(f_hit, f_heal[1] if f_heal else f_end)], total_frames=tf); objs.append(o)
     return objs
 def _build_five_deck_rack(col: Any, parent: Any, C: Any, mats: dict[str, Any]) -> Any:
@@ -189,19 +191,16 @@ def _build_grounded_c_clamp(col: Any, parent: Any, C: Any, mats: dict[str, Any])
     bm = bmesh.new(); _add_box(bm, (0.190, 0.250, 0.024), (-0.008, ym, zt + 0.012), 0.0028, 3, 1)
     [_add_cyl(bm, 0.0085, 0.007, (sx, sy, zt + 0.0275), "Z", 6, 2) for sx in (-0.082, 0.068) for sy in (ym - 0.098, ym + 0.098)]
     [_add_box(bm, (0.058, 0.028, ph), (-0.010, py, zt + 0.024 + 0.5 * ph), 0.0026, 3, 1) for py in (ym - 0.066, ym + 0.066)]
-    _add_box(bm, (0.092, 0.218, 0.026), (-0.010, ym, zb - 0.013), 0.0028, 3, 0); _add_box(bm, (0.092, 0.218, 0.026), (-0.010, ym, ztop + 0.015), 0.0028, 3, 0); _add_box(bm, (0.026, 0.026, (ztop + 0.028) - (zb - 0.026)), (-hx - 0.024, yb + 0.036, zl), 0.0028, 3, 0)
+    _add_box(bm, (0.104, 0.236, 0.026), (-0.004, ym, zb - 0.013), 0.0012, 2, 0); _add_box(bm, (0.104, 0.236, 0.026), (-0.004, ym, ztop + 0.015), 0.0012, 2, 0)
     [_add_cyl(bm, 0.0115, 0.018, (0.0, sy, sz), "Y", 20, 2) for sy in (yf - 0.044, yb + 0.044) for sz in (zb - 0.013, ztop + 0.015)]
     frame_o = _bm_obj(bm, "P20_Clamp_Frame", col, [mats["steel"], mats["dark_steel"], mats["brass"]], parent=parent)
-    bt = bmesh.new(); _add_box(bt, (0.416, yb - yf, 0.010), (0.0, ym, zb - 0.005), 0.0018, 2, 0); _add_box(bt, (0.408, yb - yf - 0.008, 0.012), (0.0, ym, zb - 0.015), 0.0020, 2, 3)
-    [_add_box(bt, (0.152, 0.006, 0.012), (wx, gy, zb + 0.003), 0.0012, 2, 0) for wx in (-0.130, 0.130) for gy in (yf - 0.003, yb + 0.003)]
-    for lx in (-0.178, 0.178):
-        _add_box(bt, (0.064, 0.148, 0.018), (lx, ym, zt + 0.009), 0.0020, 2, 1)
-        [_add_box(bt, (0.026, 0.024, lh), (lx, ly, zt + 0.018 + 0.5 * lh), 0.0018, 2, 3) for ly in (ym - 0.046, ym + 0.046)]
-        [_add_cyl(bt, 0.0055, 0.006, (bx, ly, zt + 0.021), "Z", 6, 2) for ly in (ym - 0.046, ym + 0.046) for bx in (lx - 0.022, lx + 0.022)]
+    bt = bmesh.new(); _add_box(bt, (0.180, yb - yf, 0.010), (0.120, ym, zb - 0.005), 0.0014, 2, 0); _add_box(bt, (0.174, yb - yf - 0.008, 0.012), (0.120, ym, zb - 0.015), 0.0016, 2, 3)
+    [_add_box(bt, (0.172, 0.006, 0.012), (0.120, gy, zb + 0.003), 0.0010, 2, 0) for gy in (yf - 0.003, yb + 0.003)]
+    lx = 0.176; _add_box(bt, (0.064, 0.148, 0.018), (lx, ym, zt + 0.009), 0.0016, 2, 1); [_add_box(bt, (0.026, 0.024, lh), (lx, ly, zt + 0.018 + 0.5 * lh), 0.0014, 2, 3) for ly in (ym - 0.046, ym + 0.046)]; [_add_cyl(bt, 0.0055, 0.006, (bx, ly, zt + 0.021), "Z", 6, 2) for ly in (ym - 0.046, ym + 0.046) for bx in (lx - 0.022, lx + 0.022)]
     feed_tray = _bm_obj(bt, "P20_Clamp_FeedTray_Steel", col, [mats["steel"], mats["dark_steel"], mats["brass"], mats["walnut"]], parent=parent)
     def _mk_jaw(name: str, sg: float) -> Any:
-        jb = bmesh.new(); [_add_box(jb, (2.0 * hx + 0.016, 0.010, 0.012), (0.0, 0.0, dz), 0.0016, 3, 0) for dz in (hz - 0.002, -hz + 0.002)]
-        _add_box(jb, (0.014, 0.010, 2.0 * hz - 0.012), (-(hx + 0.001), 0.0, 0.0), 0.0018, 3, 1); [_add_box(jb, (0.020, 0.016, 0.016), (0.0, sg * 0.008, dz), 0.0018, 2, 2) for dz in (hz + 0.015, -hz - 0.013)]
+        jb = bmesh.new(); [_add_box(jb, (2.0 * hx + 0.016, 0.010, 0.012), (0.0, 0.0, dz), 0.0012, 2, 0) for dz in (hz - 0.002, -hz + 0.002)]
+        ([_add_box(jb, (0.014, 0.010, 0.020), (-(hx + 0.001), 0.0, gz), 0.0014, 2, 1) for gz in (hz - 0.012, -hz + 0.012)] if sg < 0.0 else _add_box(jb, (0.014, 0.010, 2.0 * hz - 0.012), (-(hx + 0.001), 0.0, 0.0), 0.0014, 2, 1)); [_add_box(jb, (0.020, 0.016, 0.016), (0.0, sg * 0.008, dz), 0.0014, 2, 2) for dz in (hz + 0.015, -hz - 0.013)]
         return _bm_obj(jb, name, col, [mats["steel"], mats["dark_steel"], mats["brass"]], parent=parent)
     jaw_f, jaw_b, bolts = _mk_jaw("P20_Clamp_JawFront", -1.0), _mk_jaw("P20_Clamp_JawRear", 1.0), []
     for bi, bz in enumerate((ztop + 0.015, zb - 0.013)):
@@ -221,45 +220,47 @@ def _card_ray_pt(a: float, hw: float, hh: float, r: float) -> tuple[float, float
     ca, sa = math.cos(a), math.sin(a); t = min(hw / max(abs(ca), 1e-6), hh / max(abs(sa), 1e-6)); x, z = t * ca, t * sa; ax, az = max(0.0, abs(x) - (hw - r)), max(0.0, abs(z) - (hh - r)); dc = math.hypot(ax, az)
     return (math.copysign((hw - r) + ax * (r / dc), x), math.copysign((hh - r) + az * (r / dc), z)) if dc > r and dc > 1e-6 else (x, z)
 def _build_deck8_dead_stop(col: Any, clamp_root: Any, C: Any, mats: dict[str, Any]) -> tuple[Any, Any]:
-    """Beat 5 (`f985..1222`): 56-seg Shade-Smooth fanned Deck #8 cards + 7 curled organic torn petals hugging copper slug."""
+    """Beat 5 (`f985..1222`): Smooth non-intersecting 64-seg exit dome + 6 outward-flaring petals around proud copper 9mm nose."""
     import bmesh, studio_animation as SA; from mathutils import Vector
     hw, hh, cr, yb, zl, tf = float(C.CARD_HALF_X), float(C.CARD_HALF_Z), float(C.CARD_CORNER_R), float(C.Y_STACK_BACK), float(C.Z_LINE), int(C.TOTAL_FRAMES)
-    bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); ns, nr, n_lay, vmeta, pmeta = 56, 10, 8, [], []
+    bm = bmesh.new(); uv = bm.loops.layers.uv.new("UVMap"); ns, nr, n_lay, vmeta, pmeta = 64, 12, 5, [], []
     perim = [_card_ray_pt(math.tau * k / float(ns), hw, hh, cr) for k in range(ns)]
     _set_uv = lambda f: [setattr(lp[uv], "uv", (1.0 - (lp.vert.co.x + hw) / (2.0 * hw), (lp.vert.co.z + hh) / (2.0 * hh))) for lp in f.loops]
     for li in range(n_lay):
-        u_l, y_base, mi, rgs = float(li) / float(n_lay - 1), -0.0046 + 0.0052 * (float(li) / float(n_lay - 1)), (0 if li == n_lay - 1 else (1 if li % 2 == 0 else 2)), []
+        u_l, y_base, mi, rgs = float(li) / float(n_lay - 1), -0.0036 + 0.0040 * (float(li) / float(n_lay - 1)), (0 if li == n_lay - 1 else (1 if li % 2 == 0 else 2)), []
         for ir in range(nr + 1):
-            t, rg = (ir / float(nr)) ** 1.35, []
+            t, rg = (ir / float(nr)) ** 1.30, []
             for k in range(ns):
-                a, (ox, oz) = math.tau * k / float(ns), perim[k]; rin = 0.0086 * (1.0 + 0.10 * math.sin(7.0 * a + 0.9 * u_l) + 0.06 * math.cos(5.0 * a - 0.7 * u_l))
+                a, (ox, oz) = math.tau * k / float(ns), perim[k]; rin = 0.0094 * (1.0 + 0.05 * math.sin(6.0 * a + 0.5 * u_l))
                 vx, vz = SA.lerp(rin * math.cos(a), ox, t), SA.lerp(rin * math.sin(a), oz, t); rg.append(bm.verts.new((vx, y_base, vz))); vmeta.append((vx, vz, y_base, u_l, t, a))
             rgs.append(rg)
         for ir in range(nr):
             fmi = 3 if ir == 0 else (1 if ir == 1 else mi)
             for k in range(ns): f = bm.faces.new((rgs[ir][k], rgs[ir][(k + 1) % ns], rgs[ir + 1][(k + 1) % ns], rgs[ir + 1][k])); f.material_index, f.smooth = fmi, True; _set_uv(f)
-    for pi in range(7):
-        am, ph, nu, nv, pg = math.tau * pi / 7.0 + 0.22, 0.5 + 0.5 * math.sin(pi * 2.17), 6, 7, []
+    # 6 smooth subdivided petals opening strictly OUTWARD & BACKWARD so mushroomed copper nose gleams completely unobstructed!
+    for pi in range(6):
+        am, ph, nu, nv, pg = math.tau * pi / 6.0 + 0.26, 0.5 + 0.5 * math.sin(pi * 2.4), 8, 9, []
         for iv in range(nv + 1):
-            v, row = iv / float(nv), []; ha = (math.pi / 7.2) * (1.0 - 0.36 * (v ** 1.5))
-            r_b, r_t, y_t = 0.0084 + 0.0024 * v, 0.0085 + (0.0102 + 0.0028 * ph) * (v ** 0.85) + 0.0024 * (v ** 2.3), 0.0142 + (0.0112 + 0.0026 * ph) * math.sin(v * 0.68 * math.pi) - 0.0034 * (v ** 2.6)
+            v, row = iv / float(nv), []; ha = (math.pi / 8.2) * (1.0 - 0.42 * (v ** 1.35))
+            r_b, r_t = 0.0094 + 0.0018 * v, 0.0096 + (0.0115 + 0.0022 * ph) * (v ** 0.88) + 0.0026 * (v ** 2.0)
+            y_t = 0.0118 + (0.0068 + 0.0016 * ph) * math.sin(v * 0.72 * math.pi) - 0.0046 * (v ** 2.2)
             for iu in range(nu + 1):
-                u = (iu / float(nu)) * 2.0 - 1.0; ang = am + u * ha; cup = 0.0009 * (1.0 - u * u) * v
-                row.append(bm.verts.new((r_b * math.cos(ang), 0.0003, r_b * math.sin(ang)))); pmeta.append(((r_t + cup) * math.cos(ang), y_t + 0.0007 * (u * u) * v, (r_t + cup) * math.sin(ang)))
+                u = (iu / float(nu)) * 2.0 - 1.0; ang = am + u * ha; cup = 0.0006 * (1.0 - u * u) * v
+                row.append(bm.verts.new((r_b * math.cos(ang), 0.0005, r_b * math.sin(ang)))); pmeta.append(((r_t + cup) * math.cos(ang), y_t + 0.0004 * (u * u) * v, (r_t + cup) * math.sin(ang)))
             pg.append(row)
         for iv in range(nv):
-            for iu in range(nu): f = bm.faces.new((pg[iv][iu], pg[iv][iu + 1], pg[iv + 1][iu + 1], pg[iv + 1][iu])); f.material_index, f.smooth = (3 if iv == 0 else (1 if iv < 4 else 0)), True; _set_uv(f)
+            for iu in range(nu): f = bm.faces.new((pg[iv][iu], pg[iv][iu + 1], pg[iv + 1][iu + 1], pg[iv + 1][iu])); f.material_index, f.smooth = (3 if iv == 0 else (1 if iv < 3 else 0)), True; _set_uv(f)
     splay = _bm_obj(bm, "P20_Deck8_SplayCards", col, [mats["7d"], mats["torn_paper"], mats["back"], mats["scorch"]], parent=clamp_root, loc=(0.0, yb, zl))
     splay.shape_key_add(name="Basis", from_mix=False); sk_sp = splay.shape_key_add(name="Bulge", from_mix=False)
     for vi, (vx, vz, y_base, u_l, t, a) in enumerate(vmeta):
-        rr, pin = math.hypot(vx, vz), max(0.0, 1.0 - SA.smoothstep(hh * 0.65, hh * 0.96, abs(vz)))
-        dome = (0.0075 + 0.0125 * u_l) * math.exp(-((rr / 0.026) ** 2.0)) * pin + (0.0046 * u_l) * (0.5 + 0.5 * math.cos(7.0 * a + 0.9 * u_l)) * ((1.0 - min(1.0, t / 0.45)) ** 1.6)
-        dr = (0.0028 + 0.0052 * u_l) * ((1.0 - t) ** 1.9)
-        sk_sp.data[vi].co = Vector((vx + math.cos(a) * dr + (0.0035 * u_l) * pin * (1.0 if vx >= 0 else -0.5) * (abs(vx) / hw), y_base + dome, vz + math.sin(a) * dr * 1.12))
+        rr, pin = math.hypot(vx, vz), max(0.0, 1.0 - SA.smoothstep(hh * 0.68, hh * 0.96, abs(vz)))
+        dome = (0.0055 + 0.0072 * u_l) * math.exp(-((rr / 0.025) ** 2.0)) * pin
+        dr = (0.0018 + 0.0024 * u_l) * ((1.0 - t) ** 1.8)
+        sk_sp.data[vi].co = Vector((vx + math.cos(a) * dr, y_base + dome, vz + math.sin(a) * dr * 1.08))
     nv0 = len(vmeta); [setattr(sk_sp.data[nv0 + i], "co", Vector(pt)) for i, pt in enumerate(pmeta)]
-    lodged = _mk_slug_mesh("P20_Deck8_LodgedSlug", col, [mats["copper"], mats["lead"]], clamp_root, (0.005, yb - 0.004, zl), 0.0092, -0.007, 0.0155, False)
+    lodged = _mk_slug_mesh("P20_Deck8_LodgedSlug", col, [mats["copper"], mats["lead"]], clamp_root, (0.0, yb - 0.002, zl), 0.0080, -0.006, 0.0155, False)
     for fr in sorted({984, *range(985, int(C.EV["bullet_stop"]) + 4, 3), int(C.EV["bullet_stop"]), 1222}):
-        b = float(C.deck8_bulge_at(fr)); sk_sp.value = b; sk_sp.keyframe_insert("value", frame=fr); lodged.location, lodged.scale = (0.005 * b, yb - 0.004 + 0.0255 * b, zl), (0.25 + 0.85 * b,) * 3; lodged.keyframe_insert("location", frame=fr); lodged.keyframe_insert("scale", frame=fr)
+        b = float(C.deck8_bulge_at(fr)); sk_sp.value = b; sk_sp.keyframe_insert("value", frame=fr); lodged.location, lodged.scale = (0.0, yb - 0.002 + 0.0195 * b, zl), (0.30 + 0.78 * b,) * 3; lodged.keyframe_insert("location", frame=fr); lodged.keyframe_insert("scale", frame=fr)
     SA.set_fcurve_interp(splay.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(lodged, "BEZIER", handle_type="AUTO_CLAMPED")
     [SA.keyframe_visibility(o, [(985, int(C.BEATS["6A_HERO_RELIEF"][1]))], total_frames=tf) for o in (splay, lodged)]; return splay, lodged
 def _build_crumpled_pocket_hand(col: Any, C: Any, mats: dict[str, Any]) -> dict[str, Any]:
@@ -298,32 +299,32 @@ def _build_crumpled_pocket_hand(col: Any, C: Any, mats: dict[str, Any]) -> dict[
 def _apply_shred_sk(dk: Any, z_off: float, seed: float) -> Any:
     from mathutils import Vector; dk.shape_key_add(name="Basis", from_mix=False); sk = dk.shape_key_add(name="Shred", from_mix=False)
     for i, v in enumerate(dk.data.vertices):
-        dz = v.co.z - z_off; rr, ang = math.hypot(v.co.x, dz), math.atan2(dz, v.co.x); jag = 0.65 + 0.45 * math.cos(5.0 * ang + seed) * math.sin(3.0 * ang - seed)
-        cy = (-0.0075 * math.exp(-((rr / 0.0085) ** 2)) - 0.011 * jag * math.exp(-(((rr - 0.014) / 0.0075) ** 2))) if v.co.y < -0.002 else (0.019 * jag * math.exp(-((rr / 0.022) ** 2)) if v.co.y > 0.002 else 0.005 * jag * math.sin(v.co.y * 280.0 + seed))
-        fan = (0.006 + 0.005 * math.sin(v.co.y * 340.0 + seed)) * max(0.0, (v.co.z + 0.045) / 0.090)
-        sk.data[i].co = Vector((v.co.x + math.copysign(fan, v.co.x) * (abs(v.co.x) / 0.032), v.co.y + cy + 0.004 * max(0.0, v.co.z / 0.044), v.co.z + fan * 0.65 * (1.0 if dz >= 0 else -0.3)))
+        dz = v.co.z - z_off; rr, ang = math.hypot(v.co.x, dz), math.atan2(dz, v.co.x); jag = 0.68 + 0.44 * math.cos(5.0 * ang + seed) * math.sin(3.0 * ang - seed)
+        if rr < 0.0015: sk.data[i].co = Vector((-0.024, v.co.y * 0.4, z_off)); continue
+        open_r = 0.0155 * math.exp(-((rr / 0.015) ** 2)) * (0.80 + 0.30 * abs(math.sin(3.0 * ang + seed)))
+        ring_m = 1.0 - math.exp(-((rr / 0.0085) ** 2))
+        cy = (-0.009 * jag * math.exp(-(((rr - 0.014) / 0.008) ** 2)) * ring_m) if v.co.y < -0.002 else (0.022 * jag * math.exp(-(((rr - 0.013) / 0.014) ** 2)) * ring_m if v.co.y > 0.002 else 0.005 * jag * math.sin(v.co.y * 280.0 + seed))
+        fan = (0.008 + 0.006 * math.sin(v.co.y * 340.0 + seed)) * max(0.0, (v.co.z + 0.045) / 0.090)
+        sk.data[i].co = Vector((v.co.x + math.cos(ang) * open_r + math.copysign(fan, v.co.x) * (abs(v.co.x) / 0.032), v.co.y + cy + 0.004 * max(0.0, v.co.z / 0.044), v.co.z + math.sin(ang) * open_r + fan * 0.72 * (1.0 if dz >= 0 else -0.35)))
     return sk
 def build_cards_and_clamp(col: Any, scene: Any = None, C: Any = None) -> dict[str, Any]:
     """Build 2K cards, Beat 1B tucked pocket deck, Beat 1C 5-deck rack, Beat 3-6A tray+clamp+Deck #8 stop & Beat 6B/6C."""
     import bmesh, p20_contract as _C, studio_animation as SA; from mathutils import Euler, Vector
     C = _C if C is None else C; tf, hw, hh, cr = int(C.TOTAL_FRAMES), float(C.CARD_HALF_X), float(C.CARD_HALF_Z), float(C.CARD_CORNER_R)
-    master_root = _mk_empty("P20_CardsClamp_Root", col); mats = _build_materials(master_root, C)
-    p_root = _mk_empty("P20_PocketDeck_Root", col, loc=(-0.074, 1.088, 1.092), parent=master_root)
+    master_root = _mk_empty("P20_CardsClamp_Root", col); mats = _build_materials(master_root, C); p_root = _mk_empty("P20_PocketDeck_Root", col, loc=(-0.074, 1.088, 1.092), parent=master_root)
     for fr, loc, rot in ((75, (-0.074, 1.088, 1.092), (-20.0, 2.0, 13.0)), (126, (-0.074, 1.089, 1.093), (-20.0, 2.0, 13.0)), (132, (-0.088, 1.168, 1.102), (-28.0, 3.0, 14.0)), (140, (-0.088, 1.194, 1.106), (-30.0, 3.0, 14.0)), (154, (-0.086, 1.162, 1.099), (-27.0, 3.0, 14.0)), (166, (-0.085, 1.158, 1.097), (-26.0, 3.0, 14.0))):
         p_root.location, p_root.rotation_euler = loc, Euler(tuple(math.radians(a) for a in rot), "XYZ"); p_root.keyframe_insert("location", frame=fr); p_root.keyframe_insert("rotation_euler", frame=fr)
-    SA.set_fcurve_interp(p_root, "BEZIER", handle_type="AUTO_CLAMPED"); f_d1 = int(C.EV["deck1_hit"])
-    p_deck = _build_deck_mesh("P20_PocketDeck", col, [mats["2s"], mats["back"], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, p_root, (0.0, 0.0, 0.0), grid_faces=1, ny_segs=4)
+    SA.set_fcurve_interp(p_root, "BEZIER", handle_type="AUTO_CLAMPED"); f_d1 = int(C.EV["deck1_hit"]); p_deck = _build_deck_mesh("P20_PocketDeck", col, [mats["2s"], mats["back"], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, p_root, (0.0, 0.0, 0.0), grid_faces=1, ny_segs=4)
     p_sk = _apply_shred_sk(p_deck, z_off=0.015, seed=1.3); bm_w = bmesh.new()
-    _add_box(bm_w, (2.0 * hw + 0.012, 0.0055, hh + 0.008), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0028, -0.5 * hh - 0.002), 0.0014, 2, 0); _add_box(bm_w, (2.0 * hw + 0.014, 0.0075, 0.0065), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0032, 0.0015), 0.0015, 2, 0)
-    p_welt = _bm_obj(bm_w, "P20_PocketDeck_Welt", col, [mats["pocket_fabric"]], parent=p_root)
+    _add_box(bm_w, (2.0 * hw + 0.012, 0.0055, hh + 0.008), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0028, -0.5 * hh - 0.002), 0.0014, 2, 0); _add_box(bm_w, (2.0 * hw + 0.014, 0.0075, 0.0065), (0.0, -0.5 * float(C.DECK_THICK_LOOSE) - 0.0032, 0.0015), 0.0015, 2, 0); p_welt = _bm_obj(bm_w, "P20_PocketDeck_Welt", col, [mats["pocket_fabric"]], parent=p_root)
     for fr, val in ((22, 0.0), (75, 0.0), (f_d1 - 2, 0.0), (f_d1, 0.88), (f_d1 + 3, 1.0), (166, 1.0)): p_sk.value = val; p_sk.keyframe_insert("value", frame=fr)
     SA.set_fcurve_interp(p_deck.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); p_crater = _add_torn_crater_collar("P20_PocketDeck_Crater", p_root, col, mats, f_d1, 166, tf, (0.0, 0.0, 0.015), 0.5 * float(C.DECK_THICK_LOOSE), 1.3, entry_only=True)
-    p_leaves = _add_deck_shred_leaves("P20_PocketShred", p_root, col, mats, f_d1, 166, tf, 16, hw, hh, seed=3.1); [SA.keyframe_visibility(o, [(22, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf) for o in (p_root, p_deck, p_welt)]
+    p_leaves = _add_deck_shred_leaves("P20_PocketShred", p_root, col, mats, f_d1, 166, tf, 16, hw, hh, seed=3.1); [SA.keyframe_visibility(o, [(22, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf) for o in (p_root, p_welt)]; SA.keyframe_visibility(p_deck, [(75, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]))], total_frames=tf)
     five_root = _mk_empty("P20_FiveDecks_Root", col, parent=master_root); walnut_rack = _build_five_deck_rack(col, five_root, C, mats); five_decks, five_leaves = [], []
     for i, (dy, (fm, bk)) in enumerate(zip(C.FIVE_DECK_YS, (("back", "2s"), ("2s", "back"), ("back", "7d"), ("7d", "back"), ("back", "2s")))):
         dk = _build_deck_mesh(f"P20_FiveDeck_{i + 1}", col, [mats[fm], mats[bk], mats["edge"]], hw, hh, float(C.DECK_THICK_LOOSE), cr, five_root, (0.0, float(dy), float(C.Z_LINE)), grid_faces=1, ny_segs=4)
         sk = _apply_shred_sk(dk, z_off=0.0, seed=(i + 1) * 2.37); fh, f_rw = int(C.EV[f"five_deck_{i + 1}"]), int(round(396.0 + 22.0 * (0.960 - float(dy)) / (0.960 - 0.180)))
-        for fr, val in ((167, 0.0), (fh - 1, 0.0), (fh, 0.80), (fh + 3, 1.0), (f_rw - 1, 1.0), (f_rw + 7, 0.0), (468, 0.0)): sk.value = val; sk.keyframe_insert("value", frame=fr)
+        for fr, val in ((167, 0.0), (fh - 2, 0.0), (fh, 1.0), (f_rw - 1, 1.0), (f_rw + 7, 0.0), (468, 0.0)): sk.value = val; sk.keyframe_insert("value", frame=fr)
         SA.set_fcurve_interp(dk.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED"); _add_torn_crater_collar(f"P20_FiveCrater_{i + 1}", dk, col, mats, fh, 395, tf, (0.0, 0.0, 0.0), 0.5 * float(C.DECK_THICK_LOOSE), (i + 1) * 2.37, f_heal=(f_rw, f_rw + 8))
         five_leaves.extend(_add_deck_shred_leaves(f"P20_FiveShred_{i + 1}", dk, col, mats, fh, 395, tf, 7, hw, hh, seed=(i + 1) * 17.3, f_heal=(f_rw, f_rw + 8))); five_decks.append(dk)
     [SA.keyframe_visibility(o, [(C.BEATS["1C_FIVE_DECKS_SHRED"][0], C.BEATS["2_REWIND_TRACK"][1])], total_frames=tf) for o in (five_root, walnut_rack, *five_decks)]
@@ -342,8 +343,7 @@ def build_cards_and_clamp(col: Any, scene: Any = None, C: Any = None) -> dict[st
             for fr in sorted({469, 984, *range(985, int(C.EV["bullet_stop"]) + 4, 3), int(C.EV["bullet_stop"]), 1222}): deck8_sk.value = float(C.deck8_bulge_at(fr)); deck8_sk.keyframe_insert("value", frame=fr)
             SA.set_fcurve_interp(dk.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
         stack_decks.append(dk)
-    deck8_splay, deck8_slug = _build_deck8_dead_stop(col, clamp_root, C, mats); SA.keyframe_visibility(clamp_parts["feed_tray"], [C.BEATS["3_EIGHT_DECK_CLAMP"]], total_frames=tf); pocket_hand = _build_crumpled_pocket_hand(col, C, mats)
+    deck8_splay, deck8_slug = _build_deck8_dead_stop(col, clamp_root, C, mats); SA.keyframe_visibility(clamp_parts["feed_tray"], [(C.BEATS["3_EIGHT_DECK_CLAMP"][0], 622)], total_frames=tf); pocket_hand = _build_crumpled_pocket_hand(col, C, mats)
     [SA.keyframe_visibility(o, [(C.BEATS["3_EIGHT_DECK_CLAMP"][0], C.BEATS["6A_HERO_RELIEF"][1])], total_frames=tf) for o in (clamp_root, clamp_parts["frame"], clamp_parts["jaw_front"], clamp_parts["jaw_rear"], *clamp_parts["bolts"], *stack_decks)]
     return {"root": master_root, "materials": mats, "pocket_root": p_root, "pocket_deck": p_deck, "pocket_welt": p_welt, "pocket_crater": p_crater, "pocket_leaves": p_leaves, "five_root": five_root, "walnut_rack": walnut_rack, "five_decks": five_decks, "five_leaves": five_leaves, "clamp_root": clamp_root, "clamp_parts": clamp_parts, "feed_tray": clamp_parts["feed_tray"], "stack_decks": stack_decks, "deck8_bulge_sk": deck8_sk, "deck8_splay": deck8_splay, "deck8_slug": deck8_slug, "pocket_hand": pocket_hand}
-if __name__ == "__main__":
-    out_d = Path(sys.argv[2]) if len(sys.argv) >= 3 and sys.argv[1] == "--gen-textures" else _EP_ASSETS; print(f"[p20_cards_and_clamp] generated 2K card textures: { {k: str(v) for k, v in ensure_card_textures(out_d, force=True).items()} }")
+if __name__ == "__main__": print(f"[p20_cards_and_clamp] {ensure_card_textures(Path(sys.argv[2]) if len(sys.argv) >= 3 and sys.argv[1] == '--gen-textures' else _EP_ASSETS, force=True)}")

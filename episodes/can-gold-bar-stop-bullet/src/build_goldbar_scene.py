@@ -48,7 +48,7 @@ def _invoke(mod: Any, preferred: tuple[str, ...], ctx: dict[str, Any]) -> Any:
 def _build_p19_camera(scene: Any, col: Any, C: Any) -> Any:
     """Bake 6-blade `Camera_P19` across `1..TOTAL_FRAMES` via V38 roll baker, CONSTANT cuts & beat-locked shutter."""
     cam_data = bpy.data.cameras.new("Camera_P19")
-    cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "AUTO", 36.0, 36.0, 0.003, 120.0
+    cam_data.sensor_fit, cam_data.sensor_width, cam_data.sensor_height, cam_data.clip_start, cam_data.clip_end = "VERTICAL", 36.0, 36.0, 0.003, 120.0
     studio_compositor.configure_cinema_dof(cam_data, focus_distance=float(C.dof_dist_at(1.0)), fstop=float(C.dof_fstop_at(1.0)), blades=6, ratio=1.04, rotation_rad=0.22)
     cam_obj = bpy.data.objects.new("Camera_P19", cam_data); col.objects.link(cam_obj); scene.camera = cam_obj
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.42
@@ -59,7 +59,7 @@ def _build_p19_camera(scene: Any, col: Any, C: Any) -> Any:
     )
     for fr, sh in (
         (1, 0.42), (11, 0.42), (12, 0.55), (b1b[1], 0.55), (b1c[0], 0.42), (b1c[1], 0.42),
-        (b2[0], 0.18), (b2[1], 0.18), (b3[0], 0.35), (b3[1], 0.35), (b4a[0], 0.18), (b4a[1], 0.18),
+        (b2[0], 0.72), (b2[1], 0.72), (b3[0], 0.35), (b3[1], 0.35), (b4a[0], 0.62), (b4a[1], 0.62),
         (b4b[0], 0.02), (b5[1], 0.02), (b6a[0], 0.42), (tf, 0.42),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
@@ -149,8 +149,8 @@ def build_scene(
     samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V4 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting, p19_v4_upgrade
+    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting, p19_v5_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -177,18 +177,19 @@ def build_scene(
     cam_obj = _build_p19_camera(scene, col, C)
     if animatic: _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v4_info = {} if animatic else p19_v4_upgrade.apply_p19_v4_upgrade(
+    v5_info = {} if animatic else p19_v5_upgrade.apply_p19_v5_upgrade(
         scene, env=env_info, bar=ctx["bar"], gun=ctx["gun"], xray=ctx["xray"],
         hero=ctx["hero"], camera=cam_obj, C=C, samples=samples,
     )
+    if not animatic and "EEVEE" in eng: eng = _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    ph = v4_info.get("physics") or {}
-    print(f"[Build DONE] S3-19 V4 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} curls={ph.get('gold_curls', 0)} drop={ph.get('dropped_bar', '')} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v4": v4_info}
+    ph = v5_info.get("physics") or {}
+    print(f"[Build DONE] S3-19 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} curls={ph.get('gold_curls', 0)} drop={ph.get('dropped_bar', '')} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v5": v5_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

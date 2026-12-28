@@ -1,16 +1,12 @@
-"""gen_bgm.py — S3-17 V1 FluidSynth Tactical Range Pulse -> Quartz Cello Wonder -> 300ms Silence -> Deadpan Standoff (<= 340 lines)."""
+"""gen_bgm.py — S3-17 V5 Dry-Float FluidSynth Workshop Industrial/Tactical (128 BPM C#m, 5-Act Arc, <= 345L)."""
 from __future__ import annotations
 
-import shutil
-import struct
-import subprocess
-import sys
-import tempfile
-import wave
+import math, shutil, struct, subprocess, sys, tempfile, wave
 from pathlib import Path
 
 import numpy as np
-from scipy.signal import butter, filtfilt
+from scipy.io import wavfile
+from scipy.signal import butter, fftconvolve, resample_poly, sosfilt, sosfiltfilt
 
 AUDIO_DIR = Path(__file__).resolve().parent
 EP_ROOT = AUDIO_DIR.parent
@@ -19,58 +15,66 @@ for _p in (str(AUDIO_DIR), str(EP_ROOT / "src"), str(EP_ROOT.parents[1] / "src")
         sys.path.insert(0, _p)
 
 import gen_voice as V  # noqa: E402
+import p17_contract as C  # noqa: E402
+from studio_spatial_audio import build_room_ir, zero_silence_window  # noqa: E402
 
 SR, TPQ = 48000, 480
-TEMPO_US = 454545  # 132 BPM crisp tactical science-thriller groove
+TEMPO_US = 468750  # 128.0 BPM Workshop Industrial / Tactical (C#m -> dry ironic sting)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
+BEAT_S = TEMPO_US / 1_000_000.0  # 0.46875s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sandbags_v1.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sandbags_v5.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
+def _u(k: int, seed: float = 0.317) -> float: return float((int(k) * 0.6180339887498949 + seed) % 1.0)
+def _ev_s(key: str) -> float: return float(C.EV[key]) / float(C.FPS)
+
+
 def _vlq(val: int) -> bytes:
-    v = max(0, int(val))
-    out = [v & 0x7F]
-    v >>= 7
+    v, out = max(0, int(val)), []
+    out.append(v & 0x7F); v >>= 7
     while v:
-        out.append((v & 0x7F) | 0x80)
-        v >>= 7
+        out.append((v & 0x7F) | 0x80); v >>= 7
     return bytes(reversed(out))
 
 
 class _MidiScore:
-    """Zero-dependency Type-1 Standard MIDI File builder (132 BPM)."""
+    """Zero-dep Type-1 SMF builder with Bank Select (CC0), Ch9 kits, CC1/11/64/74 & PitchBend."""
 
-    def __init__(self) -> None:
-        self.tracks: dict[int, list[tuple[int, int, bytes]]] = {}
+    def __init__(self) -> None: self.tracks: dict[int, list[tuple[int, int, bytes]]] = {}
 
     def _add(self, ch: int, t_s: float, prio: int, msg: bytes) -> None:
         self.tracks.setdefault(ch, []).append((max(0, int(round(t_s * TICKS_PER_S))), prio, msg))
 
-    def setup(self, ch: int, prog: int, pan: int = 64, vol: int = 80, expr: int = 94, rev: int = 34) -> None:
-        for pr, msg in (
-            (0, bytes([0xC0 | ch, prog & 0x7F])),
-            (1, bytes([0xB0 | ch, 7, vol & 0x7F])),
-            (2, bytes([0xB0 | ch, 10, pan & 0x7F])),
-            (3, bytes([0xB0 | ch, 11, expr & 0x7F])),
-            (4, bytes([0xB0 | ch, 91, rev & 0x7F])),
-        ):
-            self._add(ch, 0.0, pr, msg)
+    def setup(self, ch: int, prog: int, bank: int = 0, pan: int = 64, vol: int = 86, expr: int = 96, bright: int = 74, bend_ct: float = 0.0) -> None:
+        if ch != 9:
+            self._add(ch, 0.0, 0, bytes([0xB0 | ch, 0, bank & 0x7F]))
+            self._add(ch, 0.0, 1, bytes([0xB0 | ch, 32, 0]))
+        self._add(ch, 0.0, 2, bytes([0xC0 | ch, prog & 0x7F]))
+        for pr, cc, val in ((3, 7, vol), (4, 10, pan), (5, 11, expr), (6, 74, bright), (7, 91, 0), (8, 93, 0)):
+            self._add(ch, 0.0, pr, bytes([0xB0 | ch, cc, max(0, min(127, val))]))
+        if abs(bend_ct) > 0.1:
+            pb = max(0, min(16383, int(round(8192 + (bend_ct / 200.0) * 8192.0))))
+            self._add(ch, 0.0, 9, bytes([0xE0 | ch, pb & 0x7F, (pb >> 7) & 0x7F]))
 
-    def note(self, ch: int, pitch: int, t0: float, dur: float, vel: int = 84) -> None:
-        p, v = max(0, min(127, int(pitch))), max(1, min(127, int(vel)))
-        self._add(ch, t0, 20, bytes([0x90 | ch, p, v]))
-        self._add(ch, t0 + max(0.03, dur), 10, bytes([0x80 | ch, p, 0]))
+    def cc(self, ch: int, cc_num: int, val: int, t_s: float) -> None:
+        self._add(ch, t_s, 14, bytes([0xB0 | ch, cc_num & 0x7F, max(0, min(127, int(val)))]))
 
-    def chord(self, ch: int, pitches: tuple[int, ...], t0: float, dur: float, vel: int = 76) -> None:
-        for p in pitches:
-            self.note(ch, p, t0, dur, vel)
+    def note(self, ch: int, pitch: int, t0: float, dur: float, vel: int = 82, jit_k: int = 0, lag_ms: float = 0.0) -> None:
+        tj, vj = (lag_ms + (_u(jit_k, 0.37) - 0.5) * 14.0) * 1e-3, int(round((_u(jit_k + 13, 0.71) - 0.5) * 18.0))
+        p, v, t_on = max(0, min(127, int(pitch))), max(16, min(124, int(vel) + vj)), max(0.0, t0 + tj)
+        self._add(ch, t_on, 20, bytes([0x90 | ch, p, v]))
+        self._add(ch, t_on + max(0.035, dur), 10, bytes([0x80 | ch, p, 0]))
 
-    def cc_ramp(self, ch: int, cc: int, t0: float, t1: float, v0: int, v1: int, steps: int = 10) -> None:
+    def strum(self, ch: int, pitches: tuple[int, ...], t0: float, dur: float, vel: int = 78, spread_ms: float = 14.0, k0: int = 0) -> None:
+        for i, p in enumerate(pitches):
+            self.note(ch, p, t0 + i * (spread_ms * 1e-3), dur, vel=vel - i * 2, jit_k=k0 + i * 5)
+
+    def cc_scurve(self, ch: int, cc_num: int, t0: float, t1: float, v0: int, v1: int, steps: int = 40) -> None:
         for i in range(steps + 1):
-            u = i / max(1, steps)
-            val = max(0, min(127, int(round(v0 + (v1 - v0) * u))))
-            self._add(ch, t0 + (t1 - t0) * u, 15, bytes([0xB0 | ch, cc & 0x7F, val]))
+            u = i / float(max(1, steps))
+            self.cc(ch, cc_num, int(round(v0 + (v1 - v0) * (u * u * (3.0 - 2.0 * u)))), t0 + (t1 - t0) * u)
 
     def to_bytes(self) -> bytes:
         t0_ev = b"\x00\xFF\x51\x03" + TEMPO_US.to_bytes(3, "big") + b"\x00\xFF\x2F\x00"
@@ -78,196 +82,253 @@ class _MidiScore:
         for ch in sorted(self.tracks):
             buf, prev = bytearray(), 0
             for tick, _, msg in sorted(self.tracks[ch], key=lambda x: (x[0], x[1])):
-                buf.extend(_vlq(tick - prev))
-                buf.extend(msg)
-                prev = tick
+                buf.extend(_vlq(tick - prev)); buf.extend(msg); prev = tick
             buf.extend(b"\x00\xFF\x2F\x00")
             chunks.append(b"MTrk" + struct.pack(">I", len(buf)) + bytes(buf))
         return b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), TPQ) + b"".join(chunks)
 
 
-def _compose_sandbags_midi() -> bytes:
-    """24.00s S3-17 V1 Score: E-Minor Tactical Range Pulse -> Quartz Chain Wonder -> 300ms Silence -> Deadpan Standoff."""
+def _compose_sandbags_tactical_midi() -> bytes:
+    """24.00s S3-17 V5 Workshop Industrial/Tactical (128 BPM C#m): Marcato Cello/CBass+Taiko+PowerKit+Ironic Sting."""
     m = _MidiScore()
-    MAR, PIZ, CEL, BAS, STR, HRP, TMP, WBK = 0, 1, 2, 3, 4, 5, 6, 7
-    for ch, prog, pan, vol, ex, rev in (
-        (MAR, 12, 54, 86, 94, 30),   # Dry tactical marimba pulse
-        (PIZ, 45, 76, 92, 98, 28),   # Tight investigative pizzicato strings
-        (CEL, 42, 48, 92, 96, 36),   # Driving low action cello ostinato
-        (BAS, 32, 60, 88, 96, 22),   # Plucked acoustic contrabass
-        (STR, 48, 64, 80, 92, 44),   # Cinematic string ensemble swells
-        (HRP, 46, 80, 78, 90, 42),   # Shimmering crystalline harp (quartz grains)
-        (TMP, 47, 46, 90, 100, 34),  # Tactical timpani impacts
-        (WBK, 115, 72, 70, 84, 18),  # Crisp rhythmic woodblock ticks
+    CEL, STR, CBAS, PBAS, MGT, PIZ, HRP, TAIK, CBD, DRUM, TRM, TMP, MRB, BSN, GLK, RCYM = range(16)
+    for ch, prog, bnk, pan, vol, ex, br, ct in (
+        (CEL,  42, 0,   42, 95, 96,  72, -5.0),  # Marcato Cello tactical drive
+        (STR,  48, 0,   84, 84, 68,  74,  5.0),  # String Ensemble spiccato/swell
+        (CBAS, 43, 0,   62, 95, 98,  62,  0.0),  # Contrabass low C#m anchor
+        (PBAS, 34, 0,   60, 92, 98,  78,  0.0),  # Picked Bass industrial pulse
+        (MGT,  28, 0,   78, 78, 90,  80,  0.0),  # Muted Electric Guitar chug
+        (PIZ,  45, 0,   46, 88, 96,  82,  0.0),  # Crisp Pizzicato range pulse
+        (HRP,  46, 0,   80, 78, 90,  78,  0.0),  # Quartz-grain crystalline Harp
+        (TAIK, 116, 0,  54, 98, 106, 76,  0.0),  # Industrial Taiko hits
+        (CBD,  116, 8,  64, 96, 104, 64,  0.0),  # Concert BD impact punch
+        (DRUM, 16, 128, 64, 80, 92,  78,  0.0),  # Power Kit tactical percussion
+        (TRM,  44, 0,   40, 82, 52,  66, -6.0),  # Tremolo Strings tension
+        (TMP,  47, 0,   50, 96, 104, 74,  0.0),  # Timpani climax & resume slam
+        (MRB,  12, 0,   82, 76, 90,  80,  0.0),  # Dry Marimba accents & irony
+        (BSN,  70, 0,   56, 96, 102, 76,  0.0),  # Dry ironic Bassoon deadpan sting
+        (GLK,  9,  0,   84, 74, 90,  86,  0.0),  # Dry Glockenspiel ironic button
+        (RCYM, 119, 0,  64, 84, 96,  78,  0.0),  # Reverse Cymbal transition sweep
     ):
-        m.setup(ch, prog, pan, vol, ex, rev)
+        m.setup(ch, prog, bank=bnk, pan=pan, vol=vol, expr=ex, bright=br, bend_ct=ct)
 
-    t_s2 = float(V.EV.get("shot2_fire", 366)) / float(V.FPS)           # 6.10s
-    t_xr = float(V.EV.get("xray_start", 487)) / float(V.FPS)           # 8.12s
-    t_stp = float(V.EV.get("bullet_stop", 822)) / float(V.FPS)         # 13.70s
-    t_sil0 = float(V.EV.get("bgm_silence_start", 924)) / float(V.FPS)  # 15.40s
-    t_res = float(V.EV.get("bgm_resume", 942)) / float(V.FPS)          # 15.70s
-    t_pour = float(V.EV.get("sand_pour_start", 1056)) / float(V.FPS)   # 17.60s
-    t_col = float(V.EV.get("sack_collapse_end", 1224)) / float(V.FPS)  # 20.40s
-    t_end = float(V.SUBTITLE_SPEC.get("max_end_s", 22.72))             # 22.72s
+    t_bh1, t_sb1, t_bsh = _ev_s("brick_hit_1"), _ev_s("sandbag_stop_1"), _ev_s("brick_shatter")
+    t_s2, t_xr, t_chk = _ev_s("shot2_fire"), _ev_s("xray_start"), _ev_s("chains_lock")
+    t_stp, t_sil0, t_res = _ev_s("bullet_stop"), _ev_s("bgm_silence_start"), _ev_s("bgm_resume")
+    t_pour, t_col, t_glc = _ev_s("sand_pour_start"), _ev_s("sack_collapse_end"), _ev_s("hero_glance_brick")
+    t_shk, t_pat, t_end = _ev_s("hero_shock"), 1244.0 / float(C.FPS), 22.72
 
-    # ACT 1 (0.46..t_xr): Crisp E-minor tactical range groove (Brick vs Sandbag)
-    piz_a1 = (64, 67, 71, 74, 71, 67, 64, 71)
-    cel_a1 = (40, 40, 43, 40, 47, 45, 43, 42)
-    tp, k = 0.46, 0
-    while tp < t_xr - 0.06:
-        if t_s2 - 0.06 <= tp <= t_s2 + 0.16:
-            tp += 0.07
-            continue
-        step = 0.165 if tp < t_s2 else 0.145
-        m.note(PIZ, piz_a1[k % len(piz_a1)], tp, step * 0.78, vel=88 if (k % 2 == 0) else 70)
-        m.note(MAR, piz_a1[(k + 2) % len(piz_a1)] - 12, tp, step * 0.70, vel=76 if (k % 2 == 0) else 60)
+    # ACT 1 HOOK (0.49s..t_s2=6.40s): 0..0.48s silent cold open; 128 BPM C#m tactical groove -> bVI/bII snap @ brick_hit_1
+    tp, k = 0.49, 0
+    while tp < t_s2 - 0.12:
+        step = BEAT_S * (0.50 if tp < t_sb1 else 0.375)
+        acc = 16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10)
+        chip = tp >= t_bh1
+        root = (37 if (k % 8 < 6) else 40) if not chip else (33 if (k % 8 < 4) else 38)  # C#m -> A(bVI)/D(bII)
+        m.note(PBAS, root, tp, step * 0.85, vel=84 + acc, jit_k=10 + k, lag_ms=-2.0)
+        m.note(MGT, (49, 52, 56, 52, 49, 47, 52, 56)[k % 8] if not chip else (45, 49, 52, 50, 45, 50, 54, 50)[k % 8], tp + 0.007, 0.072, vel=74 + acc, jit_k=40 + k)
+        m.note(PIZ, (61, 64, 68, 71, 68, 64, 61, 68)[k % 8], tp, 0.058, vel=76 + acc, jit_k=70 + k)
         if k % 2 == 0:
-            m.note(CEL, cel_a1[(k // 2) % len(cel_a1)], tp, step * 1.45, vel=86)
-            m.note(BAS, 40 if (k % 4 == 0) else 47, tp, step * 1.25, vel=84)
-        if k % 4 == 2:
-            m.note(WBK, 76 if (k % 8 == 2) else 72, tp, 0.05, vel=64)
-        tp += step
-        k += 1
+            m.note(CEL, root + 12, tp, step * 1.15, vel=(84 if not chip else 94) + acc // 2, jit_k=100 + k, lag_ms=7.0)
+            m.note(CBAS, root, tp, step * 1.30, vel=86 + acc // 2, jit_k=130 + k, lag_ms=5.0)
+        if k % 4 == 0:
+            m.note(TAIK, 37 if not chip else 40, tp, 0.16, vel=84 if not chip else 98, jit_k=160 + k, lag_ms=-3.0)
+            m.note(DRUM, 36, tp, 0.09, vel=80 + acc // 2, jit_k=180 + k, lag_ms=-2.0)
+        elif k % 4 == 2:
+            m.note(DRUM, 38 if tp >= t_sb1 else 37, tp, 0.08, vel=74, jit_k=190 + k)
+        else:
+            m.note(DRUM, 42, tp, 0.05, vel=58, jit_k=200 + k)
+        if tp >= t_sb1 and k % 2 == 0:
+            m.note(STR, root + 24, tp, 0.090, vel=82 + acc // 2, jit_k=220 + k, lag_ms=6.0)
+        tp += step; k += 1
+    m.note(CBD, 36, t_bh1, 0.24, vel=106, jit_k=250, lag_ms=-2.0)
+    m.note(CBD, 36, t_bsh, 0.22, vel=108, jit_k=251, lag_ms=-2.0)
+    m.note(RCYM, 60, t_bsh - 0.12, 0.50, vel=84, jit_k=252)
 
-    # ACT 2 (t_xr..t_sil0): Quartz friction-chain crystalline wonder -> rising suspense into exact 15.40s silence!
-    harp_q = (64, 67, 71, 74, 76, 79, 76, 74, 71, 67)
+    # ACT 2 SHOT 2 & BULLET-CAM ESCALATION (6.40s..t_xr=9.017s): 0.28s bass drop for gunshot -> +2st D#m chase!
+    tp, k = t_s2 + 0.28, 0
+    while tp < t_xr - 0.08:
+        step = BEAT_S * 0.375
+        sh, acc = 2, (16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10))
+        r2 = (37 if (k % 4 == 0) else 44) + sh
+        m.note(PIZ, (61, 64, 68, 67, 64, 61, 59, 64)[k % 8] + sh, tp, 0.055, vel=82 + acc, jit_k=310 + k)
+        m.note(MGT, (49, 49, 52, 49, 56, 52, 49, 47)[k % 8] + sh, tp + 0.006, 0.068, vel=76 + acc, jit_k=340 + k)
+        if k % 2 == 0:
+            m.note(PBAS, r2, tp, step * 0.88, vel=90 + acc // 2, jit_k=370 + k, lag_ms=-2.0)
+            m.note(CBAS, r2, tp, step * 1.32, vel=90, jit_k=390 + k, lag_ms=5.0)
+            m.note(CEL, r2 + 12, tp, step * 1.22, vel=92, jit_k=410 + k, lag_ms=7.0)
+        if k % 4 == 0:
+            m.note(TAIK, 39, tp, 0.16, vel=98, jit_k=430 + k, lag_ms=-3.0)
+            m.note(DRUM, 36, tp, 0.09, vel=84, jit_k=440 + k, lag_ms=-2.0)
+        else:
+            m.note(DRUM, 38 if (k % 4 == 2) else 42, tp, 0.07, vel=78 if (k % 4 == 2) else 62, jit_k=450 + k)
+        tp += step; k += 1
+
+    # ACT 3 X-RAY QUARTZ FRICTION CHAINS (9.017s..t_cresc=12.40s): Strip drums until chains_lock (10.53s) -> Marcato 16ths!
+    t_cresc = t_sil0 - 3.00  # 12.400s
+    m.cc_scurve(CEL, 11, t_xr, t_cresc, 66, 102, steps=36)
+    m.note(CBAS, 37, t_xr, max(1.2, t_chk - t_xr), vel=88, jit_k=500, lag_ms=5.0)
     tp, k = t_xr, 0
     while tp < t_sil0 - 0.06:
-        step = 0.150 if tp < t_stp else 0.130
-        m.note(HRP, harp_q[k % len(harp_q)], tp, 0.34, vel=78 if tp < t_stp else 66)
-        m.note(MAR, (64, 67, 71, 76, 74, 71, 67, 64)[k % 8], tp, step * 0.72, vel=82)
+        in_strip = tp < t_chk
+        step = BEAT_S * (0.375 if in_strip else (0.28 if tp < t_cresc else 0.24))
+        acc, sh = (16 if (k % 4 == 0) else (8 if (k % 4 == 2) else -10)), (2 if tp >= t_stp else 0)
+        m.note(PIZ, (61, 64, 68, 67, 64, 61, 59, 64)[k % 8] + sh, tp, 0.052, vel=(74 if in_strip else 88) + acc, jit_k=520 + k)
+        if in_strip:
+            m.note(HRP, (61, 64, 68, 71, 73, 76, 73, 71)[k % 8], tp + 0.01, 0.30, vel=72, jit_k=550 + k)
+            if k % 2 == 0:
+                m.note(MRB, (61, 68, 64, 71)[(k // 2) % 4], tp + 0.014, 0.14, vel=66, jit_k=570 + k)
+        if not in_strip and k % 2 == 0:
+            ost = (37, 37, 40, 44, 43, 40, 39, 37)[(k // 2) % 8] + sh
+            m.note(CEL, ost + 12, tp, step * 1.15, vel=92 + acc // 2, jit_k=600 + k, lag_ms=7.0)
+            m.note(PBAS, ost, tp, step * 0.90, vel=88, jit_k=630 + k, lag_ms=-2.0)
+            m.note(CBAS, ost, tp, step * 1.25, vel=86, jit_k=650 + k, lag_ms=5.0)
+            if tp < t_stp:
+                m.note(HRP, (61, 68, 71, 73)[(k // 2) % 4], tp + 0.01, 0.24, vel=66, jit_k=665 + k)
+            else:
+                m.note(STR, ost + 24, tp, 0.085, vel=86 + acc // 2, jit_k=675 + k, lag_ms=6.0)
+        if tp >= t_cresc and k % 2 == 0:
+            vel_r = 78 + min(38, int((tp - t_cresc) * 13.0))
+            m.note(TAIK, 37 if (k % 4 == 0) else 44, tp, 0.14, vel=vel_r, jit_k=690 + k, lag_ms=-3.0)
+            m.note(TMP, 37 if (k % 4 == 0) else 44, tp, 0.16, vel=vel_r - 4, jit_k=710 + k, lag_ms=-2.0)
+        tp += step; k += 1
+
+    # ACT 4 CLIMAX CRESCENDO -> GUILLOTINE (12.40s..15.40s): 3.0s Tremolo + Strings swell -> exact 300ms 0.00000 silence!
+    m.strum(TRM, (49, 56, 64, 68), t_cresc, t_sil0 - t_cresc - 0.03, vel=84, spread_ms=8.0, k0=730)
+    m.strum(STR, (49, 56, 61, 68), t_cresc, t_sil0 - t_cresc - 0.03, vel=84, spread_ms=10.0, k0=740)
+    m.cc_scurve(TRM, 11, t_cresc, t_sil0 - 0.03, 48, 124, steps=44)
+    m.cc_scurve(STR, 11, t_cresc, t_sil0 - 0.03, 52, 124, steps=44)
+    m.cc_scurve(STR, 74, t_cresc, t_sil0 - 0.03, 58, 100, steps=36)
+    m.cc_scurve(STR, 1,  t_cresc, t_sil0 - 0.03, 18, 62,  steps=24)
+    m.note(CBD, 36, t_stp, 0.24, vel=106, jit_k=758, lag_ms=-2.0)
+    m.note(CBD, 36, t_sil0 - 0.11, 0.09, vel=116, jit_k=760, lag_ms=-2.0)
+
+    # ACT 5 BURST -> SAND DRAIN -> DRY IRONIC STANDOFF STING (15.70s..22.72s)
+    m.cc(STR, 11, 98, t_res); m.cc(CEL, 11, 96, t_res); m.cc(TRM, 11, 0, t_res)
+    m.note(TMP, 37, t_res, 0.42, vel=110, jit_k=780); m.note(TAIK, 37, t_res, 0.36, vel=104, jit_k=781)
+    m.note(CBD, 36, t_res, 0.26, vel=108, jit_k=782)
+    tp, k = t_res + 0.04, 0
+    while tp < t_col - 0.06:
+        draining = tp >= t_pour
+        step = BEAT_S * (0.28 if not draining else 0.34)
+        acc = 14 if (k % 4 == 0) else (6 if (k % 4 == 2) else -10)
+        p_lead = (61, 64, 67, 64, 61, 59, 61, 64)[k % 8] if not draining else max(49, 61 - (k % 12))
+        m.note(PIZ, p_lead, tp, 0.058, vel=84 + acc, jit_k=800 + k)
         if k % 2 == 0:
-            m.note(CEL, (40, 43, 47, 45)[(k // 2) % 4], tp, step * 1.50, vel=90)
-            m.note(BAS, 40 if (k % 4 == 0) else 45, tp, step * 1.20, vel=86)
-        if k % 4 == 0:
-            m.note(TMP, 40 if (k % 8 == 0) else 47, tp, 0.22, vel=80 + min(24, int((tp - t_xr) * 4.0)))
-        tp += step
-        k += 1
+            c_root = 37 if not draining else max(32, 42 - (k // 2))
+            m.note(CEL, c_root + 12, tp, step * 1.25, vel=90, jit_k=820 + k, lag_ms=7.0)
+            m.note(CBAS, c_root, tp, step * 1.25, vel=88, jit_k=840 + k, lag_ms=5.0)
+            m.note(PBAS, c_root, tp, step * 0.85, vel=86, jit_k=855 + k, lag_ms=-2.0)
+        if not draining and k % 2 == 0:
+            m.note(DRUM, 36 if (k % 4 == 0) else 38, tp, 0.08, vel=84, jit_k=870 + k, lag_ms=-2.0)
+            if k % 4 == 0: m.note(TAIK, 37, tp, 0.14, vel=96, jit_k=885 + k, lag_ms=-3.0)
+        elif draining and k % 4 == 0:
+            m.note(DRUM, 37, tp, 0.07, vel=64, jit_k=895 + k)
+        tp += step; k += 1
 
-    m.chord(STR, (52, 55, 59, 64), t_xr + 0.10, max(1.0, t_stp - t_xr - 0.15), vel=74)
-    m.chord(STR, (52, 57, 61, 66), t_stp, max(0.8, t_sil0 - t_stp - 0.04), vel=76)
-    m.cc_ramp(STR, 11, t_stp, t_sil0 - 0.04, 68, 118, 10)
-    m.note(TMP, 47, t_sil0 - 0.14, 0.12, vel=106)
-
-    # ACT 3 (t_res..t_end): Rapid threat burst -> draining sand slide -> deadpan comedic pizzicato standoff!
-    m.note(TMP, 40, t_res, 0.36, vel=102)
-    tp, k = t_res + 0.02, 0
-    while tp < t_col - 0.05:
-        step = 0.135 if tp < t_pour else 0.155
-        p_lead = (64, 63, 62, 61, 60, 59, 57, 55)[k % 8] if tp >= t_pour else (64, 67, 70, 67, 64, 62, 64, 67)[k % 8]
-        m.note(PIZ, p_lead, tp, step * 0.76, vel=86)
-        if k % 2 == 0:
-            m.note(CEL, 40 if tp < t_pour else max(36, 43 - (k // 4)), tp, step * 1.40, vel=88)
-            m.note(BAS, 40 if (k % 4 == 0) else 45, tp, step * 1.20, vel=84)
-        tp += step
-        k += 1
-
-    # Comedic deadpan pizzicato & dry marimba button behind empty sack (t_col..t_end)
-    m.chord(STR, (52, 55, 59, 62), t_col, max(0.8, t_end - t_col - 0.12), vel=66)
-    com_seq = (64, 67, 64, 62, 60, 59, 57, 64)
-    tc, ci = t_col + 0.04, 0
-    while tc < t_end - 0.22:
-        pc = com_seq[ci % len(com_seq)]
-        m.note(PIZ, pc, tc, 0.20, vel=82 if tc < t_end - 0.60 else 72)
-        if ci % 2 == 0:
-            m.note(MAR, pc - 12, tc + 0.04, 0.16, vel=68)
-            m.note(BAS, 40 if (ci % 4 == 0) else 47, tc, 0.30, vel=76)
-        tc += 0.30
-        ci += 1
-    m.note(PIZ, 52, t_end - 0.30, 0.22, vel=84)
-    m.note(WBK, 76, t_end - 0.30, 0.06, vel=70)
-
+    # Dry ironic deadpan sting: empty-sack slump (19.53s) -> shock (20.00s) -> palm pat (20.73s) -> brick glance (21.80s)
+    m.strum(STR, (49, 52, 56, 59), t_col, max(0.8, t_end - t_col - 0.14), vel=56, spread_ms=16.0, k0=905)
+    m.cc_scurve(STR, 11, t_col, t_end - 0.14, 62, 28, steps=24)
+    ironic = (
+        (t_col + 0.02, 37, 61, 73, 0.24, 96), (t_shk + 0.02, 40, 64, 76, 0.22, 92),
+        (t_shk + 0.38, 39, 63, 75, 0.20, 88), (t_pat + 0.00, 37, 61, 73, 0.24, 98),
+        (t_pat + 0.42, 35, 59, 71, 0.20, 86), (t_glc - 0.30, 33, 57, 69, 0.22, 90),
+        (t_glc + 0.02, 44, 68, 80, 0.24, 98), (t_glc + 0.44, 37, 61, 73, 0.26, 94),
+    )
+    for i, (ti, p_bsn, p_piz, p_glk, dt, vt) in enumerate(ironic):
+        if ti < t_end - 0.08:
+            m.note(BSN, p_bsn, ti, dt, vel=vt, jit_k=920 + i)
+            m.note(CBAS, p_bsn, ti, dt * 0.85, vel=vt - 10, jit_k=935 + i)
+            m.note(PIZ, p_piz, ti + 0.11, 0.10, vel=76, jit_k=950 + i)
+            m.note(MRB, p_piz - 12, ti + 0.02, 0.12, vel=68, jit_k=965 + i)
+            if i in (0, 3, 6, 7):
+                m.note(GLK, p_glk, ti + 0.01, 0.18, vel=72 - i, jit_k=980 + i)
     return m.to_bytes()
 
 
+def _rbj_peak_sos(fc: float, gain_db: float, q: float, sr: int = SR) -> np.ndarray:
+    a, w0 = 10.0 ** (gain_db / 40.0), 2.0 * math.pi * fc / float(sr)
+    alpha = math.sin(w0) / (2.0 * max(0.2, q))
+    b0, b1, b2, a0, a1, a2 = 1.0 + alpha * a, -2.0 * math.cos(w0), 1.0 - alpha * a, 1.0 + alpha / a, -2.0 * math.cos(w0), 1.0 - alpha / a
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]], dtype=np.float64)
+
+
+def _rbj_hi_shelf_sos(fc: float, gain_db: float, q: float = 0.707, sr: int = SR) -> np.ndarray:
+    a, w0 = 10.0 ** (gain_db / 40.0), 2.0 * math.pi * fc / float(sr)
+    cw, beta = math.cos(w0), 2.0 * math.sqrt(a) * (math.sin(w0) / (2.0 * max(0.2, q)))
+    b0, b1, b2 = a * ((a + 1) + (a - 1) * cw + beta), -2 * a * ((a - 1) + (a + 1) * cw), a * ((a + 1) + (a - 1) * cw - beta)
+    a0, a1, a2 = (a + 1) - (a - 1) * cw + beta, 2 * ((a - 1) - (a + 1) * cw), (a + 1) - (a - 1) * cw - beta
+    return np.array([[b0 / a0, b1 / a0, b2 / a0, 1.0, a1 / a0, a2 / a0]], dtype=np.float64)
+
+
+def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
+    """Post-FluidSynth cinema bus: 32Hz HPF, vocal-pocket EQ, FDN plate IR, M/S width (<140Hz mono), 2x tape sat."""
+    n = len(raw)
+    sig = sosfilt(butter(4, 32.0, btype="highpass", fs=SR, output="sos"), raw, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_peak_sos(320.0, -1.8, 1.2), sig, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_peak_sos(1500.0, -3.0, 0.9), sig, axis=0).astype(np.float32)
+    sig = sosfilt(_rbj_hi_shelf_sos(7500.0, 2.2, 0.707), sig, axis=0).astype(np.float32)
+    send = sosfilt(butter(2, [220.0, 5200.0], btype="bandpass", fs=SR, output="sos"), sig, axis=0).astype(np.float32)
+    ir = build_room_ir("bgm_plate", sr=SR)
+    wet = np.column_stack([fftconvolve(send[:, 0], ir[:, 0], mode="full")[:n], fftconvolve(send[:, 1], ir[:, 1], mode="full")[:n]]).astype(np.float32)
+    sig = (sig + 0.15 * wet).astype(np.float32)
+    m_ch, s_ch = 0.5 * (sig[:, 0] + sig[:, 1]), 0.5 * (sig[:, 0] - sig[:, 1])
+    s_lo = sosfiltfilt(butter(2, 140.0, btype="lowpass", fs=SR, output="sos"), s_ch).astype(np.float32)
+    s_hi = sosfiltfilt(butter(2, 300.0, btype="highpass", fs=SR, output="sos"), s_ch).astype(np.float32)
+    s_mid, s_hi = s_ch - s_lo - s_hi, sosfilt(_rbj_hi_shelf_sos(6000.0, 1.5, 0.707), s_hi * 1.24).astype(np.float32)
+    sig = np.column_stack([m_ch + s_mid + s_hi, m_ch - (s_mid + s_hi)]).astype(np.float32)
+    up = resample_poly(sig, 2, 1, axis=0).astype(np.float32)
+    x_u = up * (0.85 / (float(np.max(np.abs(up))) or 1.0))
+    out = resample_poly((np.tanh(1.30 * x_u + 0.04 * (x_u ** 2)) / math.tanh(1.30)).astype(np.float32), 1, 2, axis=0)[:n].astype(np.float32)
+    return (out * ((10.0 ** (-1.5 / 20.0)) / (float(np.max(np.abs(out))) or 1.0))).astype(np.float32)
+
+
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Enforce exact 0.00000 digital silence across bgm_silence_start..bgm_resume & clean outro fade."""
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f924..942) 0.00000 + 3ms resume, outro fade."""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
-
-    # Exact 300ms dramatic silence (f924..942 / 15.4000..15.7000s)
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 924)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 942)) / float(V.FPS)) * SR))
-    fade_n = int(round(0.014 * SR))
-    if s0 > fade_n:
-        sig[s0 - fade_n : s0] *= np.linspace(1.0, 0.0, fade_n, dtype=np.float32)[:, None]
-    sig[s0:s1] = 0.0
-    if s1 + fade_n < n_tot:
-        sig[s1 : s1 + fade_n] *= np.linspace(0.0, 1.0, fade_n, dtype=np.float32)[:, None]
-
-    # Clean outro fade finishing by 22.85s so final >=1.15s deadpan brick-glance hold stays crisp
-    f_start = int(round(22.25 * SR))
-    f_end = int(round(22.85 * SR))
-    if f_end > f_start and f_end <= n_tot:
-        sig[f_start:f_end] *= np.linspace(1.0, 0.0, f_end - f_start, dtype=np.float32)[:, None]
-        sig[f_end:] = 0.0
-
-    n_fi = int(round(0.020 * SR))
-    sig[:n_fi] *= np.linspace(0.0, 1.0, n_fi, dtype=np.float32)[:, None]
-    sig[s0:s1] = 0.0
-    return sig
+    zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
+    zero_silence_window(sig, _ev_s("bgm_silence_start"), _ev_s("bgm_resume"), fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
+    f0, f1 = int(round(22.25 * SR)), int(round(22.85 * SR))
+    if f1 > f0 and f1 <= n_tot:
+        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
+        sig[f1:] = 0.0
+    return sig.astype(np.float32)
 
 
-def _render_fluidsynth_ogg(midi_bytes: bytes, out_ogg: Path) -> None:
-    if not SF2_PATH.is_file():
-        raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
-    if shutil.which("fluidsynth") is None:
-        raise RuntimeError("`fluidsynth` binary not found in PATH")
+def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
+    if not SF2_PATH.is_file(): raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
+    if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_wav = Path(td) / "score_p17v1.mid", Path(td) / "raw_p17v1.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_p17v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
-        subprocess.run(
-            ["fluidsynth", "-ni", "-F", str(raw_wav), "-r", str(SR), "-g", "0.85", str(SF2_PATH), str(mid_p)],
-            check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-        )
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(raw_wav), "-c:a", "libvorbis", "-q:a", "7", str(out_ogg), "-loglevel", "error"],
-            check=True,
-        )
+        subprocess.run(["fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float", "-o", "synth.polyphony=256", "-o", "synth.reverb.active=0", "-o", "synth.chorus.active=0", "-F", str(raw_p), str(SF2_PATH), str(mid_p)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        _, raw_f32 = wavfile.read(str(raw_p))
+        sig = _enforce_digital_silences(_cinema_bgm_bus_dsp(np.asarray(raw_f32, dtype=np.float32)))
+        wavfile.write(str(dsp_p), SR, sig)
+        subprocess.run(["ffmpeg", "-y", "-i", str(dsp_p), "-c:a", "libvorbis", "-q:a", "8", str(out_ogg), "-loglevel", "error"], check=True)
+    return sig
 
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_wav = Path(td) / "dec_p17v1.wav"
-        subprocess.run(
-            ["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_s16le", str(tmp_wav), "-loglevel", "error"],
-            check=True,
-        )
-        with wave.open(str(tmp_wav), "rb") as wf:
-            raw = np.frombuffer(wf.readframes(wf.getnframes()), dtype=np.int16).astype(np.float32) / 32768.0
-    return raw.reshape(-1, 2)
+        tmp_p = Path(td) / "dec_p17v5.wav"
+        subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
+        _, y = wavfile.read(str(tmp_p))
+    return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
 
 
 def generate_bgm(force_rebuild: bool = False) -> Path:
-    if force_rebuild or not CACHE_OGG.is_file():
-        _render_fluidsynth_ogg(_compose_sandbags_midi(), CACHE_OGG)
-    sig = _decode_ogg_f32(CACHE_OGG)
-    b_hp, a_hp = butter(2, 32.0 / (SR * 0.5), btype="high")
-    sig = np.column_stack([filtfilt(b_hp, a_hp, sig[:, c]).astype(np.float32) for c in range(2)])
-    n_tot = int(round(V.DURATION_S * SR))
-    sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
-    pk = float(np.max(np.abs(sig))) or 1.0
-    sig *= (0.88 / pk)
-    sig = _enforce_digital_silences(sig)
-
-    BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
-    pcm = np.clip(sig * 32767.0, -32768, 32767).astype(np.int16)
-    with wave.open(str(BGM_WAV), "wb") as wf:
-        wf.setnchannels(2)
-        wf.setsampwidth(2)
-        wf.setframerate(SR)
-        wf.writeframes(pcm.tobytes())
-
-    s0 = int(round((float(V.EV.get("bgm_silence_start", 924)) / float(V.FPS)) * SR))
-    s1 = int(round((float(V.EV.get("bgm_resume", 942)) / float(V.FPS)) * SR))
+    sig = _render_fluidsynth_v5(_compose_sandbags_tactical_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
+    s0, s1 = int(round(_ev_s("bgm_silence_start") * SR)), int(round(_ev_s("bgm_resume") * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
-    print(
-        f"[gen_bgm] S3-17 V1 FluidSynth Tactical Pulse + Quartz Harp + Deadpan Finale -> {BGM_WAV.name} "
-        f"(cache={CACHE_OGG.name}, sil={(s1 - s0) / SR * 1000:.0f}ms pk={sil_pk:.6f})",
-        flush=True,
-    )
+    assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
+    with wave.open(str(BGM_WAV), "wb") as wf:
+        wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
+        wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
+    print(f"[gen_bgm] S3-17 V5 Dry-Float Workshop Tactical (128 BPM C#m) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
     return BGM_WAV
 
 
