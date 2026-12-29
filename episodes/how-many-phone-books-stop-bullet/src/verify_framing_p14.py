@@ -15,7 +15,7 @@ import p14_contract as C, studio_framing_qa as QA  # noqa: E402
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
 HERO_WINDOWS: tuple[tuple[int, int], ...] = tuple(
-    C.BEATS[k] for k in ("1B_CHEST_TWO_BOOKS", "3_EIGHT_BOOK_STACK", "6A_PROUD_REVEAL", "6B_HEAVY_WALK_PAYOFF")
+    C.BEATS[k] for k in ("1B_CHEST_TWO_BOOKS", "3_EIGHT_BOOK_STACK", "6A_PROUD_REVEAL", "6B_SHOCK_HEADSHOT")
 )
 
 
@@ -62,7 +62,7 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
         issues.append("book8_stop_cushion_mismatch")
     if C.HERO_EYES_WORLD[2] <= C.Z_STACK_TOP + 0.20:
         issues.append(f"hero_eyes_too_low: {C.HERO_EYES_WORLD[2]:.3f} <= {C.Z_STACK_TOP + 0.20:.3f}")
-    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 71 or len(C.SUBTITLE_QA_FRAMES) != 3:
+    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 69 or len(C.SUBTITLE_QA_FRAMES) != 3:
         issues.append(f"silence/QA count mismatch (qa={len(C.QA_HERO_FRAMES)})")
     sub_wins, qa_set = _active_sub_windows(), set(C.QA_HERO_FRAMES)
     for sf in C.SUBTITLE_QA_FRAMES:

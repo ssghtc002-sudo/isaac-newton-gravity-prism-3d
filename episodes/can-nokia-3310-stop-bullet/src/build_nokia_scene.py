@@ -155,8 +155,8 @@ def build_scene(
     samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-21 Blender 5.3 AgX Nokia 3310 Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting, p21_v3_lookdev, p21_v4_upgrade, p21_v5_upgrade
+    """Assemble S3-21 Blender 5.3 AgX Nokia 3310 Ballistics V6 scene (1416f / 23.60s, 1080x1920 @ 60fps)."""
+    import p21_contract as C, p21_workshop_env, p21_nokia_stack, p21_gun_and_vfx, p21_xray_nokia, p21_hero_acting, p21_v3_lookdev, p21_v4_upgrade, p21_v5_upgrade, p21_v6_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -190,13 +190,15 @@ def build_scene(
             scene, col, C, env_info, ctx["nokia"], ctx["gun"], ctx["xray"], ctx["hero"], samples=samples,
         )
         ctx["v5"] = p21_v5_upgrade.apply_p21_v5_upgrade(scene, col, C, ctx, samples=samples)
+        ctx["v6"] = p21_v6_upgrade.apply_p21_v6_upgrade(scene, col, C, ctx, cam=cam_obj)
+    scene.frame_end = int(C.TOTAL_FRAMES)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-21 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v4={bool(ctx.get('v4'))} v5={bool(ctx.get('v5'))} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v4": ctx.get("v4"), "v5": ctx.get("v5")}
+    print(f"[Build DONE] S3-21 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v5={bool(ctx.get('v5'))} v6={bool(ctx.get('v6'))} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "nokia": ctx["nokia"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v4": ctx.get("v4"), "v5": ctx.get("v5"), "v6": ctx.get("v6")}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

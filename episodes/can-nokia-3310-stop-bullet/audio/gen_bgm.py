@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-21 V5 Dry-Float FluidSynth Workshop Industrial (128 BPM Em->E + Retro Nokia Sting, <= 345L)."""
+"""gen_bgm.py — S3-21 V6 Dry-Float FluidSynth Workshop Industrial (23.60s, 300ms silence + 22.39s hard-cut, <= 350L)."""
 from __future__ import annotations
 
 import math, shutil, struct, subprocess, sys, tempfile, wave
@@ -23,7 +23,7 @@ TEMPO_US = 468750  # 128.0 BPM Workshop Industrial (Em -> E Major + Glock/8-bit 
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S = TEMPO_US / 1_000_000.0  # 0.46875s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_nokia_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_nokia_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -95,7 +95,7 @@ def _ev_s(key: str) -> float:
 
 
 def _compose_workshop_nokia_midi() -> bytes:
-    """24.00s S3-21 V5 Workshop Industrial (128 BPM Em->E): Marcato Cello/CBass, Taiko, Power Kit, Gritty Bass & Glock/8-bit Sting."""
+    """23.60s S3-21 V6 Workshop Industrial (128 BPM Em->E): Marcato Cello/CBass, Taiko, Power Kit & 22.39s Hard-Cut."""
     m = _MidiScore()
     CEL, STR, CBAS, PBAS, MGT, PIZ, MRB, TAIK, CBD, DRUM, TRM, TMP, BRS, GLK, SQ8, RCYM = range(16)
     for ch, prog, bnk, pan, vol, ex, br, ct in (
@@ -122,7 +122,7 @@ def _compose_workshop_nokia_midi() -> bytes:
     t_rew, t_stk, t_s2 = _ev_s("rewind_start"), _ev_s("stack_start"), _ev_s("shot2_fire")
     t_xr, t_stl = _ev_s("xray_start"), _ev_s("steel_frame_hit")
     t_sil0, t_res = _ev_s("bgm_silence_start"), _ev_s("bgm_resume")
-    t_boot, t_snake, t_end = _ev_s("boot_chime"), 1340.0 / float(C.FPS), 22.88
+    t_boot, t_cut = _ev_s("boot_chime"), _ev_s("headshot_fire") - 0.010  # Exact 22.3900s abrupt guillotine!
 
     # ACT 1 HOOK & SINGLE-NOKIA SHRED (0.49s..t_rew=8.18s): 0..0.48s silent cold open; Em industrial drive -> bVI/bII snap
     tp, k = 0.49, 0
@@ -223,20 +223,19 @@ def _compose_workshop_nokia_midi() -> bytes:
     m.strum(BRS, (52, 59, 64, 68), t_res + 0.06, 1.92, vel=80, spread_ms=14.0, k0=800)
     m.cc_scurve(BRS, 11, t_res + 0.06, t_res + 1.94, 90, 36, steps=32)
 
-    # Ironic Glockenspiel + 8-bit Square retro Nokia boot motif locked on boot_chime (f1268 / 21.133s) & Snake sting (f1340 / 22.333s)
+    # Ironic Glockenspiel + 8-bit Square retro Nokia boot motif cruising happily right into 22.39s abrupt hard-cut!
     retro_boot = (
         (t_boot + 0.01, 76, 0.13, 86), (t_boot + 0.14, 74, 0.13, 82), (t_boot + 0.27, 66, 0.24, 84),
-        (t_boot + 0.53, 68, 0.24, 82), (t_boot + 0.79, 73, 0.15, 84), (t_boot + 0.95, 71, 0.22, 86),
-        (t_snake + 0.00, 71, 0.09, 88), (t_snake + 0.10, 76, 0.26, 94),  # Cheeky 8-bit Snake food-pickup button!
+        (t_boot + 0.53, 68, 0.24, 82), (t_boot + 0.79, 73, 0.15, 84), (t_boot + 0.95, 71, 0.16, 86),
+        (t_boot + 1.12, 76, 0.15, 92),  # Cheerful climax note guillotined dead at 22.39s!
     )
     for i, (tr, pr, dr, vr) in enumerate(retro_boot):
-        if tr < t_end - 0.10:
+        if tr < t_cut - 0.04:
             m.note(GLK, pr, tr, dr, vel=vr, jit_k=820 + i, lag_ms=0.0)
             m.note(SQ8, pr, tr + 0.004, dr * 0.82, vel=max(48, vr - 16), jit_k=840 + i, lag_ms=0.0)
             if i % 2 == 0:
                 m.note(PIZ, pr - 12, tr, 0.11, vel=72, jit_k=860 + i)
-    m.note(CBAS, 40, t_boot, max(0.8, t_snake - t_boot - 0.06), vel=76, jit_k=880)
-    m.note(CBAS, 40, t_snake, max(0.35, t_end - t_snake - 0.08), vel=72, jit_k=881)
+    m.note(CBAS, 40, t_boot, max(0.8, t_cut - t_boot - 0.02), vel=76, jit_k=880)
     return m.to_bytes()
 
 
@@ -284,24 +283,25 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1098..1116) 0.00000 + 3ms resume, outro fade."""
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1098..1116) 0.00000 + 3ms resume, abrupt 22.39s hard-cut."""
     n_tot = int(round(C.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     zero_silence_window(sig, _ev_s("bgm_silence_start"), _ev_s("bgm_resume"), fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.58 * SR)), int(round(22.94 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    c1 = min(n_tot, int(round((_ev_s("headshot_fire") - 0.010) * SR)))  # Exact 22.3900s abrupt guillotine!
+    c0 = max(0, c1 - int(round(0.003 * SR)))  # 3ms anti-click ramp right into 22.3900s -> 0.00000 forever after!
+    if c1 > c0:
+        sig[c0:c1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, c1 - c0, dtype=np.float32))))[:, None]
+    sig[c1:] = 0.0
     return sig.astype(np.float32)
 
 
-def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
+def _render_fluidsynth_v6(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if not SF2_PATH.is_file(): raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_p21v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_p21v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65",
@@ -318,22 +318,23 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_p21v5.wav"
+        tmp_p = Path(td) / "dec_p21v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
 
 
 def generate_bgm(force_rebuild: bool = False) -> Path:
-    sig = _render_fluidsynth_v5(_compose_workshop_nokia_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
+    sig = _render_fluidsynth_v6(_compose_workshop_nokia_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0, s1 = int(round(_ev_s("bgm_silence_start") * SR)), int(round(_ev_s("bgm_resume") * SR))
-    sil_pk = float(np.max(np.abs(sig[s0:s1])))
-    assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    c1 = int(round((_ev_s("headshot_fire") - 0.010) * SR))
+    sil_pk, cut_pk = float(np.max(np.abs(sig[s0:s1]))), float(np.max(np.abs(sig[c1:])))
+    assert sil_pk == 0.0 and cut_pk == 0.0, f"BGM silence/hard-cut non-zero: sil={sil_pk:.6f} cut={cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-21 V5 Dry-Float Workshop Industrial (128 BPM Em->E + Retro Sting) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-21 V6 Dry-Float Workshop Industrial (23.60s, sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, hard-cut@22.39s pk={cut_pk:.6f}) -> {BGM_WAV.name}", flush=True)
     return BGM_WAV
 
 

@@ -29,8 +29,8 @@ AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1344))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 22.4000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -61,8 +61,9 @@ _DEFAULT_EV: dict[str, int] = {
     "bullet_stop": 1098,        # 18.3000s
     "bgm_resume": 1104,         # 18.4000s (exact 300ms BGM silence)
     "stare_beat": 1204,
-    "walk_attempt": 1284,
-    "knees_buckle": 1344,
+    "headshot_fire": 1268,      # 21.1333s
+    "headshot_impact": 1272,    # 21.2000s
+    "headshot_exit": 1276,      # 21.2667s
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -75,12 +76,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.72)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 21.15)),
 }
 
-# LOCKED S3-14 V1 72-WORD SCRIPT (24.00s @ 60fps)
+# LOCKED S3-14 V6 64-WORD SCRIPT (22.40s @ 60fps — ends cleanly on "You're finally bulletproof." before headshot_fire=1268!)
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 9.25..10.86s (Shot 2 + Bullet-Cam),
-# 18.10..18.40s (exact 300ms climax silence), 22.72..24.00s (>=1.28s silent comedy hold)
+# 18.10..18.40s (exact 300ms climax silence), 21.12..22.40s (shock headshot finale)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -135,12 +136,6 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
         "start_s": 19.96, "max_end_s": 21.12, "rate": "+2%", "clause_gap_s": 0.0,
         "clauses": ("You're finally bulletproof.",),
         "text": "You're finally bulletproof.",
-    },
-    {
-        "id": "b6b_good_luck",
-        "start_s": 21.15, "max_end_s": 22.72, "rate": "+4%", "clause_gap_s": 0.035,
-        "clauses": ("Good luck lifting all eight", "just to walk."),
-        "text": "Good luck lifting all eight just to walk.",
     },
 )
 

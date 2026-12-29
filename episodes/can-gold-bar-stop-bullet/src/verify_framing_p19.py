@@ -15,7 +15,7 @@ import p19_contract as C, studio_framing_qa as QA  # noqa: E402
 
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
-HERO_WINDOWS: tuple[tuple[int, int], ...] = (C.BEATS["6A_ARMOR_STRAP_HERO"], C.BEATS["6B_SLUMP_PAYOFF"])
+HERO_WINDOWS: tuple[tuple[int, int], ...] = (C.BEATS["6B_SHOCK_HEADSHOT"],)
 
 
 def _pose(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
@@ -55,12 +55,16 @@ def _check_room_and_continuity() -> list[str]:
 
 def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     issues = _check_room_and_continuity()
+    if C.TOTAL_FRAMES != 1212:
+        issues.append(f"total_frames={C.TOTAL_FRAMES} != 1212")
     if abs(C.Z_BAR_CENTER - C.Z_LINE) > 1e-9 or abs((C.Y_BULLET_STOP - C.Y_BAR_FRONT) - C.CRATER_DEPTH) > 1e-9:
         issues.append("gold_bar_axis_or_crater_mismatch")
     if (C.Y_BAR_BACK - C.Y_BULLET_STOP) < 0.020:
         issues.append("gold_bar_back_cushion_too_thin")
-    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 71 or len(C.SUBTITLE_QA_FRAMES) != 3:
+    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 65 or len(C.SUBTITLE_QA_FRAMES) != 3:
         issues.append(f"silence/QA count mismatch (qa={len(C.QA_HERO_FRAMES)})")
+    if max(C.QA_HERO_FRAMES) > C.TOTAL_FRAMES:
+        issues.append(f"qa_frame_exceeds_total: {max(C.QA_HERO_FRAMES)} > {C.TOTAL_FRAMES}")
     sub_wins, qa_set = _active_sub_windows(), set(C.QA_HERO_FRAMES)
     for sf in C.SUBTITLE_QA_FRAMES:
         ts = float(sf) / float(C.FPS)
@@ -88,7 +92,7 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     if not all(vs[i + 1] <= vs[i] + 1e-7 for i in range(len(vs) - 1)):
         issues.append("slow_carve_not_decelerating")
 
-    # V38 Zero-Gap Shot-1 Continuous Bullet-Cam lock (f=22..210, seamless across 78->79) & safe clearance to Y_BAR_FRONT
+    # V6 Shot-1 Continuous Bullet-Cam lock (f=22..210, f/7.1 gold bar target visibility, seamless across 78->79)
     if 78 in C.HARD_CUT_PRE_FRAMES: issues.append("frame_78_should_be_seamless_not_hard_cut")
     if abs(C.bullet_hero_scale_at(48) - 1.38) > 1e-6 or abs(C.bullet_hero_scale_at(1056) - 1.0) > 1e-6:
         issues.append("v38_bullet_hero_scale_mismatch")
@@ -100,17 +104,20 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
     max_lock_drift, bcam_ndc_x = 0.0, 0.0
     for fr in range(22, b1b_1 + 1):
-        loc, tgt, lens, _, foc, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
+        loc, tgt, lens, fstop, foc, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
         max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
         bctr = (0.0, bp[1] - 0.5 * C.BULLET_LEN * C.bullet_hero_scale_at(float(fr)), C.Z_LINE)
         nx, _, _ = QA.project_world_to_ndc(bctr, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM); bcam_ndc_x = nx
+        gx, gy, gd = QA.project_world_to_ndc((0.0, C.Y_BAR_FRONT, C.Z_LINE), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if fstop < 7.0: issues.append(f"shot1_bulletcam_fstop_f{fr}={fstop:.1f}<7.0"); break
         if not (-0.36 <= nx <= 0.05): issues.append(f"shot1_bullet_ndc_x_f{fr}={nx:+.3f}"); break
+        if gd < 0.25 or abs(gx) > 0.85 or not (-0.50 <= gy <= 0.50): issues.append(f"shot1_goldbar_vis_f{fr}=({gx:+.2f},{gy:+.2f},d={gd:.2f})"); break
         if abs(foc - math.dist(loc, bctr)) > 0.005: issues.append(f"shot1_bullet_focus_f{fr}={foc:.4f}"); break
     if max_lock_drift > 1e-6: issues.append(f"shot1_bullet_cam_drift={max_lock_drift:.2e} > 1e-6")
     bar_dist_m = C.Y_BAR_FRONT - _pose(float(b1b_1))[0][1]
     if bar_dist_m < 0.25: issues.append(f"1B_bar_crash_f{b1b_1}: dist={bar_dist_m:.3f}m < 0.25m")
 
-    # Beats 4B & 5 centered +X X-Ray (+0.05 vertical offset, bezel |NDC X| <= 0.86)
+    # Beats 4B & 5 centered +X Full-Frame Gold Bar X-Ray
     max_xray_err, max_rim_x = 0.0, 0.0
     for bname, cy_world in (("4B_DENSITY_XRAY", C.Y_BAR_CENTER), ("5_DEAD_STOP_XRAY", C.Y_BULLET_STOP)):
         x0, x1 = C.BEATS[bname]
@@ -152,6 +159,7 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
     elif f <= b["1B_BULLET_FLIGHT_BAR"][1]:
         bp, ln = C.bullet_pos_at(f), C.BULLET_LEN * C.bullet_hero_scale_at(f)
         _req((("bullet_nose", bp), ("bullet_tail", (0.0, bp[1] - ln, C.Z_LINE))), 0.72, -0.52, 0.45)
+        _req((("gold_bar_tgt", (0.0, C.Y_BAR_FRONT, C.Z_LINE)),), 0.85, -0.50, 0.50)
     elif f <= b["1C_LIVE_PUNCH_IN"][1]:
         _req((("bar_front", (0.0, C.Y_BAR_FRONT, C.Z_LINE)), ("bar_back", (0.0, C.Y_BAR_BACK, C.Z_LINE)), ("bullet", C.bullet_pos_at(f))), 0.86, -0.52, 0.68)
     elif f <= b["2_REWIND_TRACK"][1]:
@@ -168,10 +176,9 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
     elif f <= b["5_DEAD_STOP_XRAY"][1]:
         _req((("dead_stop", (0.0, C.Y_BULLET_STOP, C.Z_LINE)), ("bullet", C.bullet_pos_at(f))), 0.75, -0.52, 0.55)
     else:
-        s = C.hero_slump_at(f); is_mcu = f >= b["6B_SLUMP_PAYOFF"][0]
-        chest = (0.0, C.HERO_BASE_POS[1] - 0.14 - 0.10 * s, C.HERO_CHEST_ARMOR_Z0 + C.HERO_SLUMP_DZ * s)
-        _req((("eyes", C.hero_eyes_world_at(f)),), 0.84, -0.24, 0.62)
-        _req((("chest_bar", chest),), 0.84, (-0.68 if is_mcu else -0.52), 0.55)
+        _req((("eyes", C.hero_eyes_world_at(f)),), 0.84, 0.10, 0.42)
+        if f <= 1160:
+            _req((("gold_bar_side", (0.0, C.Y_BAR_CENTER, C.Z_LINE)),), 0.86, -0.50, 0.40)
     return fails
 
 
@@ -179,8 +186,7 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
     loc, tgt, lens, fstop, focus, roll = _pose(float(f))
     proj = lambda pt: QA.project_world_to_ndc(pt, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
     a0, a1 = C.hero_aabb_at(float(f)); cx, cy, td = proj(tuple(0.5 * (a0[i] + a1[i]) for i in range(3))); is_hero = _is_hero_beat(f)
-    is_mcu = f >= C.BEATS["6B_SLUMP_PAYOFF"][0]
-    box = QA.check_aabb_8corners(a0, a1, loc, tgt, lens, roll, max_abs_x=0.86, min_y=(-0.94 if is_mcu else -0.52), max_y=(0.86 if is_hero else 0.72), min_depth=0.12, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
+    box = QA.check_aabb_8corners(a0, a1, loc, tgt, lens, roll, max_abs_x=0.86, min_y=(-0.56 if is_hero else -0.52), max_y=(0.86 if is_hero else 0.72), min_depth=0.12, sensor_h_mm=SENSOR_H_MM, sensor_w_mm=SENSOR_W_MM)
     fails: list[str] = []
     if td < 0.12: fails.append(f"hero_depth={td:.3f}<0.12")
     if not box["passed"]: fails.extend(box["violations"])
@@ -188,7 +194,7 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
     eyes_y, crown_y = None, None
     if is_hero:
         ex, eyes_y, ed = proj(C.hero_eyes_world_at(f)); _, crown_y, cd = proj(C.hero_crown_world_at(f))
-        if ed < 0.12 or abs(ex) > 0.84 or not (-0.24 <= eyes_y <= 0.62): fails.append(f"eyes({ex:+.2f},{eyes_y:+.2f}) outside Y[-0.24,+0.62]")
+        if ed < 0.12 or abs(ex) > 0.84 or not (0.10 <= eyes_y <= 0.42): fails.append(f"eyes({ex:+.2f},{eyes_y:+.2f}) outside Y[+0.10,+0.42]")
         if cd < 0.12 or crown_y > 0.86: fails.append(f"crown_y={crown_y:+.2f} > 0.86")
     dof_cov = 9.99
     if focus < 0.90 and not (13 <= f <= 210):
@@ -205,7 +211,7 @@ def main() -> int:
     samples.extend((f"QA_HERO_f{f}", int(f)) for f in C.QA_HERO_FRAMES)
     results = [_eval_frame(tag, f) for tag, f in samples]; phys_issues, m = _check_physics_and_locks()
     elapsed_ms, failed, bar = (time.perf_counter() - t0) * 1000.0, [r for r in results if not r["passed"]], "=" * 116
-    print(f"{bar}\nS3-19 V38 GOLD BAR BALLISTICS FRAMING, BULLET-LOCK & MACRO-DOF QA — {C.SLUG} | {len(results)} checks\n{bar}")
+    print(f"{bar}\nS3-19 V6 GOLD BAR BALLISTICS FRAMING, BULLET-LOCK & HEADSHOT QA — {C.SLUG} | {len(results)} checks\n{bar}")
     for r in results:
         y0, y1 = r["aabb_y"]
         ey = f" eye={r['eyes_y']:+.2f}" if r["eyes_y"] is not None else "         "

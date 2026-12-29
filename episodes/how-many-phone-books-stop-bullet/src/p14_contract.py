@@ -14,7 +14,7 @@ import studio_bullet_cinema as SBC  # noqa: E402
 Vec3 = tuple[float, float, float]
 
 SLUG = EPISODE_SLUG = "how-many-phone-books-stop-bullet"
-FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1344, 22.40, 1080, 1920
 AUDIO_VERSION = "v1"
 SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
 SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
@@ -60,7 +60,7 @@ HERO_HEAD_CENTER: Vec3 = (0.0, 1.295, 1.635)
 HERO_CROWN_Z = 1.765
 HERO_CROWN_WORLD: Vec3 = (0.0, 1.295, HERO_CROWN_Z)
 
-# VO-Locked V1 Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+# VO-Locked V6 Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
 EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
     "two_books_hit": 172, "six_books_entry": 224, "six_books_exit": 316,
@@ -69,7 +69,7 @@ EV: dict[str, int] = {
     "shot2_fire": 572, "brass_casing_2": 586, "bullet_cam_2": 590,
     "xray_start": 652, "stack_entry": 654, "plug_form": 840, "xray_end": 972,
     "bgm_silence_start": 1086, "bullet_stop": 1098, "bgm_resume": 1104,  # exact 18f = 300.0ms silence
-    "stare_beat": 1204, "walk_attempt": 1284, "knees_buckle": 1344,
+    "stare_beat": 1204, "headshot_fire": 1268, "headshot_impact": 1272, "headshot_exit": 1276,
 }
 
 BEATS: dict[str, tuple[int, int]] = {
@@ -81,22 +81,23 @@ BEATS: dict[str, tuple[int, int]] = {
     "4A_SHOT2_BULLET_CAM": (565, 650),
     "4B_XRAY_PAPER_PLUG": (651, 978),
     "5_BOOK8_DEAD_STOP": (979, 1194),
-    "6A_PROUD_REVEAL": (1195, 1272),
-    "6B_HEAVY_WALK_PAYOFF": (1273, TOTAL_FRAMES),
+    "6A_PROUD_REVEAL": (1195, 1267),
+    "6B_SHOCK_HEADSHOT": (1268, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 192, 342, 438, 564, 650, 978, 1194, 1272)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 192, 342, 438, 564, 650, 978, 1194, 1267)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
-    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 22.72,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 21.15,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 44 frames (every 0.5s across 22.40s -> 30..1320)
 _QA_ACTION_PEAKS = [
     2, 4, 6, 172, 224, 276, 316, 348, 388, 428, 556,
-    574, 648, 654, 735, 842, 968, 1065, 1094, 1098, 1104, 1204, 1425,
-]  # 23 exact non-30x action-peak frames -> 48 + 23 = 71 unique QA frames (sub slots q[17]=330, q[35]=660, q[58]=1140)!
+    574, 648, 654, 735, 842, 968, 1065, 1094, 1098, 1104, 1204,
+    1269, 1274, 1328,
+]  # 25 action peaks + 44 half-sec frames = 69 unique QA frames (all <= 1344; sub slots 330, 660, 1140)
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
 SUBTITLE_QA_FRAMES: tuple[int, int, int] = (330, 660, 1140)  # Active VO in subtitles.ass & QA_HERO_FRAMES
 
@@ -138,14 +139,8 @@ def stack_book_pos_at(idx: int, f: float) -> Vec3:
     return (x_off + sway_x, book_stack_y(i) + y_gap, Z_STACK_CENTER + drop_z)
 
 def hero_heavy_walk_offset(f: float) -> tuple[float, float]:
-    """Hero torso vertical slump `(dz, dx)` when trying to walk under 38-lb 8-book stack (`f1284..1440`)."""
-    ff, f0 = float(f), float(EV["walk_attempt"])
-    if ff <= f0:
-        return (0.0, 0.0)
-    u = clamp01((ff - f0) / 140.0)
-    sag = -0.085 * smoothstep(f0, float(EV["knees_buckle"]), ff) - 0.030 * math.sin(u * math.pi * 2.5)
-    sway = 0.042 * math.sin(u * math.pi * 2.0) * smoothstep(f0, f0 + 30.0, ff)
-    return (sag, sway)
+    """V6 shock headshot ending: zero stagger slump (`f1268..1344`)."""
+    return (0.0, 0.0)
 
 def paper_plug_growth_at(f: float) -> float:
     """Shredded paper blunt plug radius/mass growth `0->1` across X-ray (`f654..1098`)."""
@@ -166,9 +161,13 @@ def is_rewind_frame(f: float) -> bool:
     return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
 
 def gun_slide_recoil(f: float) -> float:
-    """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2` and `shot2_fire=572`."""
+    """ZEV/TTI Glock 9mm slide blowback travel (m) on `shot1_fire=2`, `shot2_fire=572`, and `headshot_fire=1268`."""
     ff = float(f)
-    for f0, fp, fe in ((2.0, 5.0, 28.0), (float(EV["shot2_fire"]), float(EV["shot2_fire"]) + 3.0, float(EV["shot2_fire"]) + 24.0)):
+    for f0, fp, fe in (
+        (2.0, 5.0, 28.0),
+        (float(EV["shot2_fire"]), float(EV["shot2_fire"]) + 3.0, float(EV["shot2_fire"]) + 24.0),
+        (float(EV["headshot_fire"]), float(EV["headshot_fire"]) + 3.0, float(EV["headshot_fire"]) + 24.0),
+    ):
         if f0 <= ff < fe:
             return -0.036 * (1.0 - (1.0 - clamp01((ff - f0) / (fp - f0))) ** 3.5) if ff <= fp else -0.036 * (1.0 - smoothstep(fp, fe, ff))
     return 0.0
@@ -253,32 +252,32 @@ def _orbit_cam(
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """10-beat V2 (V38 Cinema) 9:16 choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """10-beat V6 (V38 Cinema) 9:16 choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     by = _bullet_y_at(ff)
 
     if ff <= 78.0:  # 1A: Zero-gap V38 Shot-1 Glock fire+k1 (1..12) -> 10f whip (12..22) -> Rear-3/4 Hero Bullet-Cam (22..78)
         return SBC.v38_shot1_cam_blend(
             ff, (1.00, -1.76, Z_LINE - 0.015), (0.0, -1.43, Z_LINE - 0.040),
-            66.0, 11.0, _bullet_ctr_at, 78, f_fire=2, f_whip0=12, f_whip1=22,
+            66.0, 11.0, _bullet_ctr_at, 78, f_fire=2, f_whip0=12, f_whip1=22, fstop_bc=7.1,
         )
     if ff <= 192.0:  # 1B: Front-3/4 standing hero + 2 chest-taped books (orbit-dolly + damped impact shake @ f172)
         return _orbit_cam(ff, (ff - 79.0) / 113.0, (1.30, -0.30, 1.48), (1.24, -0.18, 1.46), (0.0, 1.12, 1.38), (0.0, 1.12, 1.36), 34.0, 36.0, 2.4, 2.4, HERO_EYES_WORLD, 8.5, 0.18, 0.022, ((float(EV["two_books_hit"]), 0.009),))
-    if ff <= 342.0:  # 1C: Wide sweeping arc around 6 clamped books + rear-3/4 wrap after f276 so f0330 unoccludes Book #6 exit cone!
-        wr = smoothstep(276.0, 330.0, ff)
-        return _orbit_cam(ff, (ff - 193.0) / 149.0, (1.18, 0.30, 1.34), (1.14 + 0.02 * wr, 1.04 + 0.60 * wr, 1.32), (0.0, 0.98, Z_LINE), (0.0, 1.11 + 0.02 * wr, Z_LINE), 26.0, 27.5, 3.2, 3.2, (0.0, 1.04 + 0.08 * wr, Z_LINE), -7.5, 0.14, 0.020, ((float(EV["six_books_entry"]), 0.007), (float(EV["six_books_exit"]), 0.008)))
-    if ff <= 438.0:  # 2: Coaxial time-rewind chase with smooth -4.5 deg Hollywood banked roll & shallow bokeh DoF
-        u = (ff - 343.0) / 95.0
-        y_tgt = max(-1.42, min(1.08, by + 0.28 * (1.0 - u)))
-        loc = (_lerp(1.86, 1.06, u), max(-1.74, min(0.14, y_tgt - 1.12)), _lerp(1.36, 1.24, u))
-        return (loc, (0.0, y_tgt, Z_LINE), _lerp(24.0, 45.0, u), _lerp(1.4, 1.15, u), math.dist(loc, (0.0, by, Z_LINE)), SBC.v38_rewind_bank_deg(ff, 343, 438, -4.5))
+    if ff <= 342.0:  # 1C: Front-3/4 hero framing around Goyal wearing 6 chest-mounted books (matches f0172/f0510!)
+        return _orbit_cam(ff, (ff - 193.0) / 149.0, (1.42, -0.34, 1.50), (1.30, -0.06, 1.46), (0.0, 1.07, 1.36), (0.0, 1.12, 1.36), 31.0, 33.0, 3.2, 3.2, HERO_EYES_WORLD, 7.0, 0.14, 0.018, ((float(EV["six_books_entry"]), 0.007), (float(EV["six_books_exit"]), 0.008)))
+    if ff <= 438.0:  # 2: Coaxial rewind keeping Goyal + chest 6-book stack centered (f343..392) then whipping back to Glock
+        u, w_s, w_e = (ff - 343.0) / 95.0, smoothstep(343.0, 388.0, ff), smoothstep(388.0, 434.0, ff)
+        y_tgt = max(-1.38, min(1.10, by + 0.48 * (1.0 - smoothstep(384.0, 424.0, ff))))
+        z_tgt = _lerp(1.36, Z_LINE, smoothstep(388.0, 428.0, ff))
+        loc = (_lerp(_lerp(1.62, 1.94, w_s), 1.08, w_e), max(-1.76, min(-0.22, y_tgt - _lerp(1.42, 0.42, w_e))), _lerp(_lerp(1.48, 1.44, w_s), 1.24, w_e))
+        return (loc, (0.0, y_tgt, z_tgt), _lerp(_lerp(28.0, 23.5, w_s), 44.0, w_e), _lerp(3.2, 2.8, u), math.dist(loc, (0.0, _lerp(1.06, by, w_e), z_tgt)), SBC.v38_rewind_bank_deg(ff, 343, 438, -4.5))
     if ff <= 564.0:  # 3: Sweeping elevated orbit-dolly around 8-book stack slam + damped slam shake @ stack_lock=556
         return _orbit_cam(ff, (ff - 439.0) / 125.0, (1.22, -0.64, 1.74), (1.14, -0.54, 1.70), (0.0, 0.96, 1.34), (0.0, 0.98, 1.35), 29.0, 31.0, 3.4, 3.4, (0.0, 0.90, 1.42), 9.0, 0.22, 0.022, ((float(EV["stack_lock"]), 0.009),))
     if ff <= 650.0:  # 4A: Zero-gap V38 Shot-2 fire+k2 -> 10f whip -> Rear-3/4 Hero Bullet-Cam Chase (>=0.26m clear of Book #1)
         u0 = clamp01((ff - 565.0) / 14.0)
         return SBC.v38_shot2_cam_blend(
             ff, (_lerp(0.68, 0.65, u0), _lerp(-1.84, -1.80, u0), Z_LINE + 0.02),
-            (0.0, _lerp(-1.43, -1.41, u0), Z_LINE - 0.03), _lerp(40.0, 41.2, u0), 5.6, _bullet_ctr_at, f_fire=int(EV["shot2_fire"]),
+            (0.0, _lerp(-1.43, -1.41, u0), Z_LINE - 0.03), _lerp(40.0, 41.2, u0), 5.6, _bullet_ctr_at, f_fire=int(EV["shot2_fire"]), fstop_bc=7.1,
         )
     if ff <= 978.0:  # 4B: Centered 114..122mm macro circular X-ray portal L-to-R through Books #1..#7
         u = (ff - 651.0) / 327.0
@@ -287,10 +286,10 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
     if ff <= 1194.0:  # 5: Pulled-back (~14%) macro cutaway on Book #8 dead stop (bezel |NDC X|<=0.78, bot Y<=68% clear of subs)
         return _orbit_cam(ff, (ff - 979.0) / 215.0, (0.395, 1.116, Z_LINE + 0.002), (0.378, 1.124, Z_LINE - 0.002), (0.0, 1.123, Z_LINE - 0.015), (0.0, 1.126, Z_LINE - 0.016), 56.0, 58.0, 32.0, 44.0, (0.0, Y_BULLET_STOP, Z_LINE), 6.0, 0.05, 0.012, ((float(EV["bullet_stop"]), 0.0030),))
-    if ff <= 1272.0:  # 6A: Side-3/4 proud reveal ("You're finally bulletproof.") showing smoking entry crater & Book #8 rear bulge clearance
-        return _orbit_cam(ff, (ff - 1195.0) / 77.0, (1.46, -0.28, 1.50), (1.40, -0.18, 1.49), (0.0, 1.10, 1.38), (0.0, 1.10, 1.39), 28.5, 30.0, 2.0, 2.0, HERO_EYES_WORLD, 7.0, 0.14, 0.018)
-    # 6B: Pulled-back comedy reveal ("Good luck lifting all eight just to walk.") — full head, hands, 8 books & grounded boots inside frame!
-    return _orbit_cam(ff, (ff - 1273.0) / 167.0, (0.64, -1.48, 1.18), (0.72, -1.52, 1.16), (0.0, 1.08, 1.17), (0.0, 1.06, 1.16), 37.8, 38.5, 2.8, 2.8, (0.0, 1.08, 1.26), 4.5, -0.05, 0.015)
+    if ff <= 1267.0:  # 6A: Side-3/4 proud reveal ("You're finally bulletproof.") showing smoking entry crater & Book #8 rear bulge clearance
+        return _orbit_cam(ff, (ff - 1195.0) / 72.0, (1.46, -0.28, 1.50), (1.40, -0.18, 1.49), (0.0, 1.10, 1.38), (0.0, 1.10, 1.39), 28.5, 30.0, 2.0, 2.0, HERO_EYES_WORLD, 7.0, 0.14, 0.018)
+    # 6B: Shock headshot climax (`1268..1344`) — tight side-3/4 on hero head + 8-book chest armor with damped recoil/impact shakes!
+    return _orbit_cam(ff, (ff - 1268.0) / 76.0, (1.36, -0.16, 1.52), (1.28, -0.06, 1.50), (0.0, 1.12, 1.41), (0.0, 1.14, 1.39), 30.5, 33.0, 2.2, 2.2, HERO_EYES_WORLD, 5.5, 0.10, 0.014, ((float(EV["headshot_fire"]), 0.008), (float(EV["headshot_impact"]), 0.014)))
 
 
 camera_pose = camera_pose_tuple
@@ -321,17 +320,20 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-BULLET_RAD * sc, by - BULLET_LEN * sc, Z_LINE - BULLET_RAD * sc), (BULLET_RAD * sc, by, Z_LINE + BULLET_RAD * sc))
     if ff <= 978.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1194.0: return ((-0.012, Y_BOOK8_FRONT - 0.010, Z_LINE - 0.036), (0.012, Y_STACK_BACK + 0.008, Z_LINE + 0.036))
-    if ff <= 1272.0: return ((-0.200, Y_STACK_FRONT, 1.080), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
+    if ff <= 1267.0: return ((-0.200, Y_STACK_FRONT, 1.080), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
     return ((-0.200, Y_STACK_FRONT, 1.080), (0.200, Y_HERO_BACK, HERO_CROWN_Z))
 
 
 if __name__ == "__main__":
-    assert SLUG == "how-many-phone-books-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"
+    assert SLUG == "how-many-phone-books-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1344 and abs(DURATION_S - 22.40) < 1e-9
     assert N_BOOKS == 8 and abs(Y_STACK_BACK - (Y_STACK_FRONT + N_BOOKS * BOOK_THICK)) < 1e-9
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
+    assert EV["headshot_fire"] == 1268 and EV["headshot_impact"] == 1272 and EV["headshot_exit"] == 1276
+    assert BEATS["6B_SHOCK_HEADSHOT"] == (1268, 1344) and SUBTITLE_SPEC["max_end_s"] == 21.15
+    assert all(1 <= q <= TOTAL_FRAMES for q in QA_HERO_FRAMES) and {1269, 1274, 1328}.issubset(QA_HERO_FRAMES)
+    assert EV["bgm_resume"] - EV["bgm_silence_start"] == 18
     assert Y_BOOK8_FRONT < Y_BULLET_STOP < Y_STACK_BACK and abs((Y_STACK_BACK - Y_BULLET_STOP) * 1000.0 - 14.0) < 0.5
     assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(6)[1] - (Y_MUZZLE + 0.120)) < 1e-6
     assert abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(840) - 1.0) < 1e-6 and abs(bullet_hero_scale_at(1098) - 1.0) < 1e-6
     assert bullet_pos_at(650)[1] < Y_STACK_FRONT - 0.05 and (Y_STACK_FRONT - camera_pose_tuple(650)[0][1]) >= 0.25
     assert bullet_pos_at(978)[1] < Y_BOOK8_FRONT + 0.02 and HERO_EYES_WORLD[2] > Z_STACK_TOP + 0.20
-    print(f"[p14_contract V2-V38 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 8 books Y=[{Y_STACK_FRONT:.3f},{Y_STACK_BACK:.3f}] | qa={len(QA_HERO_FRAMES)}")
+    print(f"[p14_contract V6 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 8 books Y=[{Y_STACK_FRONT:.3f},{Y_STACK_BACK:.3f}] | qa={len(QA_HERO_FRAMES)}")

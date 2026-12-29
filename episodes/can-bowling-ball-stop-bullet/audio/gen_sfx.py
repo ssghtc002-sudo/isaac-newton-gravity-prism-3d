@@ -39,10 +39,6 @@ SFX_WAV = OUT_DIR / "sfx_stem.wav"
 FOLEY_WAV = OUT_DIR / "foley_stem.wav"
 AMB_WAV = OUT_DIR / "amb_stem.wav"
 
-# Exact 3D rigid-body pin launch frames (`p15_v4_upgrade.py`: V4_Pin_7=f1305, V4_Pin_10=f1307; fixes +9f lag!)
-PIN7_LAUNCH_F = 1305
-PIN10_LAUNCH_F = 1307
-
 
 def _t(ev_key: str, default_f: int) -> float:
     return float(V.EV.get(ev_key, default_f)) / float(V.FPS)
@@ -180,37 +176,39 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(hero_buf, "cinema_sub_drop.wav", t_res, gain=0.82, rate=0.84, hp=32.0, lp=160.0, offset_s=0.20, dur=0.44, auto_trim=False, fade_in=0.003)
     place_spatial_cue(foley_buf, rev_buf, load_foley("debris_fall_dirt.wav", rate=1.14, bp=(260.0, 4800.0), dur=0.80, fade_in=0.008), _t("chunks_blast", 1068), gain=0.86, ndc_x=0.12, dist_m=dist_ex, room_key="bowling_alley")
 
-    # 9. BOTH CLEAVED HALVES LAND & ROLL DOWN OILED MAPLE LANE (halves_land=f1170 .. PIN7_LAUNCH_F=f1305!)
+    # 9. BOTH CLEAVED HALVES LAND & ROLL DOWN OILED MAPLE LANE (halves_land=f1170 .. headshot_fire=f1226!)
     t_land = _t("halves_land", 1170)
-    t_pin7, t_pin10 = float(PIN7_LAUNCH_F) / float(V.FPS), float(PIN10_LAUNCH_F) / float(V.FPS)  # 21.750s / 21.783s!
+    t_hs_fire, t_hs_imp, t_hs_exit = _t("headshot_fire", 1226), _t("headshot_impact", 1230), _t("headshot_exit", 1234)
     ndc_ll, dist_ll = _sp(C.ball_half_pos_at(-1, 1170.0), 1170.0)
     ndc_lr, dist_lr = _sp(C.ball_half_pos_at(1, 1170.0), 1170.0)
     place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.82, lp=440.0, dur=0.24, fade_in=0.001), t_land, gain=1.65, ndc_x=ndc_ll * 0.6, dist_m=dist_ll, room_key="bowling_alley")
     place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.88, lp=460.0, dur=0.24, fade_in=0.001), t_land + 0.042, gain=1.55, ndc_x=ndc_lr * 0.6, dist_m=dist_lr, room_key="bowling_alley")
     place_foley(hero_buf, "cinema_sub_drop.wav", t_land + 0.004, gain=0.38, rate=0.96, hp=32.0, lp=88.0, offset_s=0.20, dur=0.22, auto_trim=False, fade_in=0.003)
-    # Real wood-lane rolling bed (`bowling_roll_wood_loop.wav`) split L/R across both diverging halves!
-    roll_l = load_foley("bowling_roll_wood_loop.wav", rate=0.98, bp=(65.0, 1400.0), dur=max(0.2, t_pin7 - t_land - 0.05), fade_in=0.08, fade_out=0.05, auto_trim=False)
-    roll_r = load_foley("bowling_roll_wood_loop.wav", rate=1.04, bp=(70.0, 1500.0), dur=max(0.2, t_pin10 - t_land - 0.07), fade_in=0.08, fade_out=0.05, auto_trim=False)
+    # Real wood-lane rolling bed (`bowling_roll_wood_loop.wav`) cut cleanly right before 20.42s shock headshot!
+    roll_dur = max(0.20, t_hs_fire - t_land - 0.06)
+    roll_l = load_foley("bowling_roll_wood_loop.wav", rate=0.98, bp=(65.0, 1400.0), dur=roll_dur, fade_in=0.08, fade_out=0.015, auto_trim=False)
+    roll_r = load_foley("bowling_roll_wood_loop.wav", rate=1.04, bp=(70.0, 1500.0), dur=max(0.18, roll_dur - 0.02), fade_in=0.08, fade_out=0.015, auto_trim=False)
     place_spatial_cue(foley_buf, rev_buf, roll_l, t_land + 0.04, gain=0.68, ndc_x=-0.40, dist_m=2.45, room_key="bowling_alley", wet_scale=0.65)
     place_spatial_cue(foley_buf, rev_buf, roll_r, t_land + 0.06, gain=0.66, ndc_x=0.40, dist_m=2.45, room_key="bowling_alley", wet_scale=0.65)
 
-    # 10. FIX V4 BUG: EXACT f1305/f1307 7-10 SPLIT STRIKE (`V4_Pin_7` LEFT + `V4_Pin_10` RIGHT!) + SPARE CHIME
-    ndc_p7, dist_p7 = _sp(C.PIN7_POS, float(PIN7_LAUNCH_F))
-    ndc_p10, dist_p10 = _sp(C.PIN10_POS, float(PIN10_LAUNCH_F))
-    pin_base = load_foley("bowling_pins_clatter_0ms.wav", bp=(240.0, 6800.0), dur=0.72, fade_in=0.0004)
-    # Left Pin 7 strike @ exact f1305 (21.7500s)
-    place_spatial_cue(hero_buf, rev_buf, vary_foley(pin_base, k=1, seed=0.17, pitch_pct=0.03, vel=0.96), t_pin7, gain=1.62, ndc_x=ndc_p7, dist_m=dist_p7, room_key="bowling_alley")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.18, bp=(260.0, 4800.0), dur=0.34, fade_in=0.0005), t_pin7 + 0.002, gain=1.45, ndc_x=ndc_p7, dist_m=dist_p7, room_key="bowling_alley")
-    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=0.90, lp=540.0, dur=0.22, fade_in=0.0006), t_pin7 + 0.003, gain=1.22, ndc_x=ndc_p7, dist_m=dist_p7, room_key="bowling_alley")
-    # Right Pin 10 strike @ exact f1307 (21.7833s, +2f stereo split!)
-    place_spatial_cue(hero_buf, rev_buf, vary_foley(pin_base, k=4, seed=0.53, pitch_pct=0.04, vel=0.94), t_pin10, gain=1.58, ndc_x=ndc_p10, dist_m=dist_p10, room_key="bowling_alley")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.24, bp=(280.0, 5000.0), dur=0.34, fade_in=0.0005), t_pin10 + 0.002, gain=1.40, ndc_x=ndc_p10, dist_m=dist_p10, room_key="bowling_alley")
-    place_foley(hero_buf, "cinema_sub_drop.wav", t_pin7 + 0.003, gain=0.44, rate=0.98, hp=34.0, lp=90.0, offset_s=0.20, dur=0.22, auto_trim=False, fade_in=0.003)
-    # Kickback wall bounces & pit clatter tumble + scoreboard SPARE chime (`f1305` flip + `f1380` spare glow)
-    place_spatial_cue(foley_buf, rev_buf, vary_foley(pin_base[: int(0.45 * SR)], k=9, seed=0.71, pitch_pct=0.05, vel=0.72), t_pin7 + 0.18, gain=1.10, ndc_x=-0.58, dist_m=dist_p7 + 0.4, room_key="bowling_alley")
-    place_spatial_cue(foley_buf, rev_buf, vary_foley(pin_base[: int(0.42 * SR)], k=12, seed=0.83, pitch_pct=0.05, vel=0.68), t_pin10 + 0.24, gain=1.05, ndc_x=0.58, dist_m=dist_p10 + 0.4, room_key="bowling_alley")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("sonar_ping.wav", rate=2.25, bp=(820.0, 6200.0), dur=0.28, fade_in=0.002), _t("spare_glow", 1380), gain=0.48, ndc_x=0.0, dist_m=1.45, room_key="bowling_alley")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.48, bp=(720.0, 5200.0), dur=0.14, fade_in=0.001), _t("spare_glow", 1380), gain=0.38, ndc_x=0.0, dist_m=1.45, room_key="bowling_alley")
+    # 10. V6 SHOCK TWIST: HIGH-POWER RIFLE GUNSHOT (f1226 / 20.433s) + SUPERSONIC ZIP + SHARP IMPACT THWACK (f1230/1234)!
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs_fire, caliber="50ae_rifle", surface="wood", cold_open=True,
+        seed=39, pan=-0.06, gain=1.08, room_key="bowling_alley", brass_delay_s=0.34,
+    )
+    place_spatial_cue(hero_buf, rev_buf, load_foley("gunshot_rifle.wav", rate=1.06, hp=1400.0, dur=0.36, fade_in=0.0002), t_hs_fire, gain=0.88, ndc_x=-0.08, dist_m=1.40, room_key="bowling_alley")
+    hs_zip = doppler_lpf_sweep(
+        load_foley("bullet_whizz.wav", rate=1.28, hp=340.0, dur=0.16, fade_in=0.0008, fade_out=0.012),
+        18500.0, 920.0, 17000.0, -0.35, 0.32, 1.32, 0.86,
+    )
+    mix_into_buffer(foley_buf, hs_zip, int(round((t_hs_fire + 0.014) * SR)), gain=0.84)
+    ndc_hi, dist_hi = _sp(C.HERO_HEAD_CENTER, 1230.0)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.06, bp=(120.0, 4200.0), dur=0.22, fade_in=0.0003), t_hs_imp, gain=1.35, ndc_x=ndc_hi, dist_m=dist_hi, room_key="bowling_alley")
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.94, lp=620.0, dur=0.24, fade_in=0.0004), t_hs_imp + 0.002, gain=1.22, ndc_x=ndc_hi, dist_m=dist_hi, room_key="bowling_alley")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.28, bp=(480.0, 7400.0), dur=0.16, fade_in=0.0003), t_hs_imp + 0.001, gain=0.98, ndc_x=ndc_hi + 0.06, dist_m=dist_hi, room_key="bowling_alley")
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hs_imp + 0.003, gain=0.68, rate=0.84, hp=32.0, lp=86.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.002)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=1.22, bp=(420.0, 6800.0), dur=0.18, fade_in=0.0005), t_hs_exit, gain=0.72, ndc_x=ndc_hi + 0.14, dist_m=dist_hi, room_key="bowling_alley")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_cam_whoosh_0ms.wav", rate=1.35, hp=420.0, dur=0.22, fade_in=0.001), t_hs_exit, gain=0.62, ndc_x=ndc_hi + 0.22, dist_m=dist_hi, room_key="bowling_alley")
 
     # 11. UNIFIED SINGLE CAVERNOUS BOWLING ALLEY FDN (RT60=1.65s, 24ms pre-delay) + ALLEY AMBIENCE + SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key="bowling_alley", sr=SR, climax_sil=sil_win)
@@ -223,7 +221,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-15 V5 Real CC0 Foley + Alley FDN (RT60=1.65s, f1305/1307 pins) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-15 V6 Real CC0 Foley + Alley FDN (21.60s, headshot@f1226) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

@@ -1,4 +1,4 @@
-"""gen_subtitles.py — S3-13 V1 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (<= 340 lines)."""
+"""gen_subtitles.py — S3-13 V6 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (<= 340 lines)."""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ SUB_DIR = EP_ROOT / "subtitles"
 ASS_PATH = SUB_DIR / "subtitles.ass"
 SRT_PATH = SUB_DIR / "subtitles.srt"
 
-# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-13 73-word script
+# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-13 V6 65-word script
 _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     "b1_hook": (
         (2, "One laptop"),
@@ -60,12 +60,7 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (2, "traps it."),
     ),
     "b8a_survive": (
-        (2, "You'll survive,"),
-    ),
-    "b8b_back": (
-        (3, "assuming three laptops"),
-        (2, "don't break"),
-        (3, "your back first."),
+        (2, "You'll survive."),
     ),
 }
 
@@ -109,6 +104,8 @@ def generate_subtitles() -> int:
     manifest = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
     cards: list[dict[str, Any]] = []
     for line in manifest["lines"]:
+        if line["id"] not in _CARD_GROUPS:
+            continue
         words = line.get("words") or []
         groups = _CARD_GROUPS.get(line["id"])
         expected_n = sum(n_w for n_w, _ in groups) if groups else -1
@@ -131,7 +128,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.85))  # Drop >=1.15s early before 24.00s finale
+    max_end = float(spec.get("max_end_s", 20.65))  # Drop cleanly before f1238 (20.63s) V6 shock headshot
     sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)  # 18.10s
     sil1 = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
     for i, c in enumerate(cards):

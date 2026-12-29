@@ -90,7 +90,7 @@ def _build_p16_camera(scene: Any, col: Any, C: Any) -> Any:
         (b["1D_CLEAN_EXIT"], 0.45), (b["2_REWIND_TRACK"], 0.56), (b["3_THREE_MATTRESS_STACK"], 0.42),
         ((b["4A_SHOT2_BULLET_CAM"][0], 688), 0.14), ((689, b["4A_SHOT2_BULLET_CAM"][1]), 0.58),
         (b["4B_XRAY_COIL_TUMBLE"], 0.06), (b["5_XRAY_FOAM_STOP"], 0.06),
-        (b["6A_SURVIVE_RELIEF"], 0.36), (b["6B_LADDER_REVEAL"], 0.38), (b["6C_LADDER_CLIMB"], 0.40),
+        (b["6A_SURVIVE_RELIEF"], 0.36), (b["6B_SHOCK_HEADSHOT"], 0.22),
     )
     for (fa, fb), sh in shutter_map:
         for fr in (fa, fb):
@@ -104,7 +104,7 @@ def _build_p16_camera(scene: Any, col: Any, C: Any) -> Any:
         (ev["mattress1_exit"] - 2, ev["mattress1_exit"] + 14), b["2_REWIND_TRACK"],
         (ev["stack_lock"] - 4, ev["stack_lock"] + 14), b["4A_SHOT2_BULLET_CAM"],
         (ev["coil_clip"] - 4, ev["coil_clip"] + 14), (ev["bullet_stop"] - 4, ev["bullet_stop"] + 14),
-        b["6C_LADDER_CLIMB"],
+        b["6B_SHOCK_HEADSHOT"],
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
@@ -270,6 +270,10 @@ def build_scene(
         v5_info = p16_v5_upgrade.apply_p16_v5_upgrade(
             scene, env, gun, props, xray, hero, cam_obj, C, v3_prep=v3_prep, samples=samples,
         )
+    import p16_v6_upgrade  # noqa: PLC0415
+
+    v6_info = p16_v6_upgrade.apply_p16_v6_upgrade(scene, env, gun, props, xray, hero, cam_obj, C)
+    scene.frame_end = int(C.TOTAL_FRAMES)
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -278,8 +282,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v5": v5_info}
+    print(f"[Build DONE] S3-16 `{C.EPISODE_SLUG}` V6 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v5": v5_info, "v6": v6_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

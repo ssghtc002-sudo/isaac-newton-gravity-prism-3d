@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-19 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Steel Bank Vault FDN (<= 345L)."""
+"""gen_sfx.py — S3-19 V6 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Steel Bank Vault FDN (20.20s, <= 345L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -166,50 +166,32 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_foley(hero_buf, "cinema_sub_drop.wav", t_hit + 0.004, gain=0.78, rate=0.81, hp=32.0, lp=82.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.003)
     place_foley(hero_buf, "cinema_sub_drop.wav", t_res, gain=0.76, rate=0.84, hp=32.0, lp=165.0, offset_s=0.20, dur=0.44, auto_trim=False, fade_in=0.003)
 
-    # 8. ACT 5 COMEDY PAYOFF — CRITICAL SYNC FIX: f1284 strap snap, f1309/f1332 bar slam+bounce, f1356 EXHALE ONLY!
-    ndc_ar, dist_ar = _sp((0.0, 0.96, C.HERO_CHEST_ARMOR_Z0), 1140.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.86, bp=(160.0, 2200.0), dur=0.32, fade_in=0.010), _t("armor_reveal", 1140), gain=0.44, ndc_x=ndc_ar, dist_m=dist_ar, room_key=ROOM)
+    # 8. V6 SHOCKING HEADSHOT TWIST (headshot_fire=f1134/18.90s, impact=f1138/18.97s, exit=f1142/19.03s) — 100% REAL CC0!
+    t_hs_fire = _t("headshot_fire", 1134)
+    t_hs_imp = _t("headshot_impact", 1138)
+    t_hs_exit = _t("headshot_exit", 1142)
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs_fire, caliber="9mm", surface="vault_steel", cold_open=False,
+        seed=196, pan=-0.18, gain=0.92, room_key=ROOM, brass_delay_s=0.22,
+    )
+    hs_zip = doppler_lpf_sweep(
+        load_foley("bullet_whizz.wav", rate=1.18, hp=380.0, dur=0.24, fade_in=0.0005, fade_out=0.03),
+        18000.0, 950.0, 16500.0, -0.68, 0.72, 1.24, 0.78,
+    )
+    mix_into_buffer(foley_buf, hs_zip, int(round((t_hs_fire + 0.010) * SR)), gain=0.72)
+    place_spatial_cue(
+        foley_buf, rev_buf,
+        load_foley("bullet_cam_whoosh_0ms.wav", rate=1.42, bp=(900.0, 9000.0), dur=0.16, fade_in=0.0005),
+        t_hs_fire + 0.020, gain=0.52, ndc_x=0.15, dist_m=1.20, room_key=ROOM,
+    )
 
-    t_str = _t("strap_strain", 1212)
-    ndc_sn, dist_sn = _sp((0.0, 0.96, C.HERO_CHEST_ARMOR_Z0), 1212.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.76, bp=(200.0, 2800.0), dur=0.36, fade_in=0.006), t_str, gain=0.58, ndc_x=ndc_sn, dist_m=dist_sn, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("burlap_tear_0ms.wav", rate=0.78, bp=(260.0, 3400.0), dur=0.22, fade_in=0.004), t_str + 0.060, gain=0.46, ndc_x=ndc_sn + 0.06, dist_m=dist_sn, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=0.96, hp=400.0, dur=0.14, fade_in=0.001), t_str + 0.120, gain=0.42, ndc_x=ndc_sn - 0.06, dist_m=dist_sn, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.82, bp=(180.0, 2200.0), dur=0.24, fade_in=0.008), _t("slump_start", 1272), gain=0.38, ndc_x=ndc_sn, dist_m=dist_sn, room_key=ROOM)
-
-    # Exact STRAP_SNAP_FRAME = 1284 (21.400s): clean real leather/canvas rip + buckle fly-open (ZERO corrupt cable_snap_whip!)
-    t_snap = float(C.STRAP_SNAP_FRAME) / float(V.FPS)
-    ndc_sp, dist_sp = _sp((0.0, 0.94, 1.12), float(C.STRAP_SNAP_FRAME))
-    place_spatial_cue(hero_buf, rev_buf, load_foley("burlap_tear_0ms.wav", rate=1.24, bp=(300.0, 5600.0), dur=0.18, fade_in=0.0004), t_snap, gain=1.28, ndc_x=ndc_sp, dist_m=dist_sp, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=1.18, bp=(280.0, 5200.0), dur=0.18, fade_in=0.0005), t_snap + 0.002, gain=0.92, ndc_x=ndc_sp + 0.06, dist_m=dist_sp, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("bowstring_twang.wav", rate=1.34, bp=(320.0, 3800.0), dur=0.15, fade_in=0.0005), t_snap + 0.003, gain=0.72, ndc_x=ndc_sp - 0.06, dist_m=dist_sp, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.22, hp=380.0, dur=0.14, fade_in=0.0005), t_snap + 0.004, gain=0.90, ndc_x=ndc_sp + 0.08, dist_m=dist_sp, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=1.18, bp=(180.0, 2600.0), dur=0.24, fade_in=0.006), 1299.0 / float(V.FPS), gain=0.52, ndc_x=0.14, dist_m=2.10, room_key=ROOM)
-
-    # Exact BAR_FLOOR_HIT_FRAME = 1309 (21.817s): single authoritative 27.4-lb gold bar vault-steel floor slam!
-    t_flr = float(C.BAR_FLOOR_HIT_FRAME) / float(V.FPS)
-    ndc_fl, dist_fl = _sp((0.0, 0.90, 0.04), float(C.BAR_FLOOR_HIT_FRAME))
-    place_spatial_cue(hero_buf, rev_buf, load_foley("gold_lead_thud_dull_0ms.wav", rate=0.72, lp=1400.0, dur=0.42, fade_in=0.0004), t_flr, gain=1.38, ndc_x=ndc_fl, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("metal_impact_clang.wav", rate=0.72, bp=(140.0, 4200.0), dur=0.58, fade_in=0.0004), t_flr + 0.002, gain=1.18, ndc_x=ndc_fl - 0.05, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("metal_clank_heavy.wav", rate=0.66, lp=2000.0, dur=0.46, fade_in=0.0005), t_flr + 0.004, gain=1.12, ndc_x=ndc_fl + 0.05, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("ship_hull_groan.wav", rate=0.82, bp=(110.0, 960.0), dur=0.44, fade_in=0.006), t_flr + 0.018, gain=0.52, ndc_x=ndc_fl, dist_m=dist_fl, room_key=ROOM)
-    place_foley(hero_buf, "cinema_sub_drop.wav", t_flr + 0.004, gain=0.78, rate=0.80, hp=32.0, lp=86.0, offset_s=0.20, dur=0.32, auto_trim=False, fade_in=0.003)
-
-    # Hero panicked hop-back boots land (f1325) + Secondary 27-lb gold bar floor bounce locked strictly to f1332!
-    ndc_bt, dist_bt = _sp((0.0, 1.18, 0.05), 1325.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=1.12, lp=460.0, dur=0.16, fade_in=0.001), 1325.0 / float(V.FPS), gain=0.54, ndc_x=ndc_bt, dist_m=dist_bt, room_key=ROOM)
-
-    t_bnc = 1332.0 / float(V.FPS)  # 22.200s exact secondary bounce!
-    ndc_bn, dist_bn = _sp((0.0, 0.90, 0.04), 1332.0)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("gold_lead_thud_dull_0ms.wav", rate=0.84, lp=1500.0, dur=0.28, fade_in=0.0006), t_bnc, gain=0.96, ndc_x=ndc_bn, dist_m=dist_bn, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_clank_heavy.wav", rate=0.84, lp=2200.0, dur=0.24, fade_in=0.0008), t_bnc + 0.004, gain=0.78, ndc_x=ndc_bn, dist_m=dist_bn, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("brass_shell_carpet_0ms.wav", rate=0.78, hp=420.0, dur=0.16, fade_in=0.001), t_bnc + 0.014, gain=0.40, ndc_x=ndc_bn - 0.06, dist_m=dist_bn, room_key=ROOM)
-
-    # f1356 (22.600s): ZERO phantom metal slam! Only crisp exasperated exhale/sigh + defeated shoulder drop!
-    t_exh = float(V.EV.get("slump_land", 1356)) / float(V.FPS)
-    ndc_ex, dist_ex = _sp(C.hero_eyes_world_at(1356.0), 1356.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("pneumatic_release.wav", rate=0.66, bp=(260.0, 1750.0), offset_s=0.12, dur=0.52, fade_in=0.065, fade_out=0.24, auto_trim=False), t_exh, gain=0.34, ndc_x=ndc_ex, dist_m=dist_ex, room_key=ROOM, wet_scale=0.35)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.62, lp=920.0, dur=0.30, fade_in=0.040, fade_out=0.12), t_exh + 0.06, gain=0.28, ndc_x=ndc_ex, dist_m=dist_ex, room_key=ROOM, wet_scale=0.30)
+    f_hs_imp = float(V.EV.get("headshot_impact", 1138))
+    ndc_hs, dist_hs = _sp(C.hero_eyes_world_at(f_hs_imp), f_hs_imp)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.12, bp=(120.0, 4800.0), dur=0.20, fade_in=0.0003), t_hs_imp, gain=1.08, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=1.18, lp=1800.0, dur=0.18, fade_in=0.0003), t_hs_imp + 0.002, gain=0.88, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("arrow_whoosh_thud.wav", rate=1.35, hp=900.0, dur=0.14, fade_in=0.0004), t_hs_imp + 0.001, gain=0.66, ndc_x=ndc_hs + 0.08, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_shred_pop_0ms.wav", rate=1.38, bp=(1400.0, 8200.0), dur=0.10, fade_in=0.0003), t_hs_exit, gain=0.58, ndc_x=ndc_hs + 0.24, dist_m=dist_hs, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hs_imp + 0.003, gain=0.64, rate=0.92, hp=34.0, lp=92.0, offset_s=0.20, dur=0.26, auto_trim=False, fade_in=0.002)
 
     # 9. UNIFIED SINGLE STEEL VAULT FDN (RT60=1.45s, HF damp=7.2kHz) + CONTINUOUS -31 LUFS VAULT AMBIENCE + SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
@@ -222,7 +204,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-19 V5 Real CC0 Foley + Steel Vault FDN (RT60=1.45s, f1309/f1332 slam, f1356 sigh) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-19 V6 Real CC0 Foley + Steel Vault FDN (20.20s, f1134 shock headshot) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

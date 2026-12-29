@@ -136,8 +136,8 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-13 Blender 5.3 V5 AgX Laptops Ballistics scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p13_contract as C, p13_studio_env, p13_laptops_backpack, p13_gun_and_vfx, p13_xray_aluminum, p13_hero_acting, p13_v5_upgrade
+    """Assemble S3-13 Blender 5.3 V6 AgX Laptops Ballistics scene (1308f / 21.80s, 1080x1920 @ 60fps)."""
+    import p13_contract as C, p13_studio_env, p13_laptops_backpack, p13_gun_and_vfx, p13_xray_aluminum, p13_hero_acting, p13_v5_upgrade, p13_v6_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -168,16 +168,17 @@ def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, 
         _apply_animatic_clay()
         studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Medium High Contrast", halation=False, grain_fac=0.0, vignette_factor=0.10, dispersion=0.0)
     eng = _configure_engine(scene, engine, samples, animatic)
-    v5_info: dict[str, Any] = {}
+    v5_info, v6_info = {}, {}
     if not animatic:
         v5_info = p13_v5_upgrade.apply_p13_v5_upgrade(scene, col, C, ctx, samples=samples)
+        v6_info = p13_v6_upgrade.apply_p13_v6_upgrade(scene, col, C, ctx, cam=cam_obj)
         if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
-    scene.frame_set(1); bpy.context.view_layer.update()
+    scene.frame_end = tf; scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-13 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "laptops": ctx["laptops"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v5": v5_info}
+    print(f"[Build DONE] S3-13 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "laptops": ctx["laptops"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v5": v5_info, "v6": v6_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]

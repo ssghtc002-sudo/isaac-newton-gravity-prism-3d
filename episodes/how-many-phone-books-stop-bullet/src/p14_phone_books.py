@@ -298,7 +298,7 @@ def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, 
     six_confetti = [*_build_shred_burst("P14_SixConfettiFront", 24, six_root, col, (0.0, C.Y_SIX_FRONT - 0.005, zc + 0.014), (0.0, C.Y_SIX_FRONT + 0.04, zc + 0.02), f_6e, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="front", t_lead=0.045, reach=0.28, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p), *_build_shred_burst("P14_SixConfettiRear", 56, six_root, col, (0.0, C.Y_STACK_BACK + 0.004, zc), (0.0, C.Y_STACK_BACK + 0.004, zc), 311, C.BEATS["1C_SIX_BOOKS_RIP"][1], mats["scrap_y"], mats["scrap_c"], tf, z_fl, mode="rear_blast", t_lead=0.012, reach=0.34, rewind_pair=(f_rw0, 388), max_x=0.33, cam_pose=cam316_p)]
     stack_root, y_mid8, y_mid_b3 = _mk_empty("P14_Stack8_Root", col), 0.5 * (C.Y_STACK_FRONT + C.Y_STACK_BACK), 0.972 - 0.5 * float(C.N_BOOKS) * thk
     motion_root = _mk_empty("P14_Stack8_MotionRoot", col, loc=(0.0, y_mid8, zc), parent=stack_root)
-    f_st0, f_st1, f_lock, f_b4b0, f_b51, f_walk = C.BEATS["3_EIGHT_BOOK_STACK"][0], C.BEATS["3_EIGHT_BOOK_STACK"][1], C.EV["stack_lock"], C.BEATS["4B_XRAY_PAPER_PLUG"][0], C.BEATS["5_BOOK8_DEAD_STOP"][1], C.EV["walk_attempt"]
+    f_st0, f_st1, f_lock, f_b4b0, f_b51, f_walk = C.BEATS["3_EIGHT_BOOK_STACK"][0], C.BEATS["3_EIGHT_BOOK_STACK"][1], C.EV["stack_lock"], C.BEATS["4B_XRAY_PAPER_PLUG"][0], C.BEATS["5_BOOK8_DEAD_STOP"][1], C.EV.get("walk_attempt", C.EV.get("headshot_fire", 1268))
     kfs_slam, stack_books, stack_labels = sorted({1, f_st0, *range(C.EV["stack_start"], f_lock + 4, 2), f_lock + 4, f_st1, f_st1 + 1, tf}), [], []
     for i in range(int(C.N_BOOKS)):
         bk = _clone_book(tpl, f"P14_StackBook_{i + 1}", col, motion_root, (0.0, C.book_stack_y(i) - y_mid8, 0.0))
@@ -315,9 +315,10 @@ def build_phone_books(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, 
     SA.set_fcurve_interp(eight_clamps, "BEZIER", handle_type="AUTO_CLAMPED")
     eight_harness, harness_sk = _build_nylon_harness(col, motion_root, C, y_mid8, mats["tape"], mats["harness"])
     kfs_walk = sorted({1, f_st0, f_st1, f_st1 + 1, f_walk - 1, *range(f_walk, tf + 1, 3), tf})
+    f_kb = float(C.EV.get("knees_buckle", f_walk + 40))
     def _walk_traj(fr: float) -> tuple[tuple[float, float, float], tuple[float, float, float]]:
         if fr <= f_st1: return ((0.0, y_mid_b3, zc), (0.0, 0.0, 0.0))
-        dz, dx = C.hero_heavy_walk_offset(fr); slump, u = SA.smoothstep(float(f_walk), float(C.EV["knees_buckle"]) + 20.0, fr), SA.clamp((fr - float(f_walk)) / 140.0, 0.0, 1.0)
+        dz, dx = C.hero_heavy_walk_offset(fr); slump, u = SA.smoothstep(float(f_walk), f_kb + 20.0, fr), SA.clamp((fr - float(f_walk)) / 140.0, 0.0, 1.0)
         return ((dx, y_mid8, zc + dz), (math.radians(-2.5 * slump), math.radians(3.2 * math.sin(u * math.pi * 2.0) * slump), math.radians(-2.2 * math.sin(u * math.pi * 1.5) * slump)))
     SA.animate_world_handoff(motion_root, _walk_traj, kfs_walk, interp="BEZIER", total_frames=tf); SA.set_fcurve_interp(motion_root, "CONSTANT", frames=(f_st1,))
     _vis_tree(stack_root, [(f_st0, f_b4b0 - 1), (f_b51 + 1, tf)], tf, exclude={eight_cradle, eight_clamps, eight_harness, bulge_o})

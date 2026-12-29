@@ -1,5 +1,5 @@
 [Script Info]
-Title: can-bowling-ball-stop-bullet (v1)
+Title: can-bowling-ball-stop-bullet (v6)
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -14,9 +14,9 @@ Style: Default,DejaVu Sans,62,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,-1,0,0
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.47,0:00:01.45,Default,,0,0,0,,Grab a bowling ball
 Dialogue: 0,0:00:01.45,0:00:02.26,Default,,0,0,0,,as a bullet shield.
-Dialogue: 0,0:00:02.53,0:00:03.62,Default,,0,0,0,,You'll actually survive.
+Dialogue: 0,0:00:02.53,0:00:03.61,Default,,0,0,0,,You'll actually survive.
 Dialogue: 0,0:00:03.91,0:00:05.52,Default,,0,0,0,,A 9mm only cracks
-Dialogue: 0,0:00:05.52,0:00:06.53,Default,,0,0,0,,the hard curved shell.
+Dialogue: 0,0:00:05.52,0:00:06.52,Default,,0,0,0,,the hard curved shell.
 Dialogue: 0,0:00:06.81,0:00:07.35,Default,,0,0,0,,Inside,
 Dialogue: 0,0:00:07.35,0:00:08.37,Default,,0,0,0,,one dense resin core
 Dialogue: 0,0:00:08.37,0:00:09.03,Default,,0,0,0,,stops it dead.
@@ -31,6 +31,3 @@ Dialogue: 0,0:00:17.75,0:00:18.35,Default,,0,0,0,,It explodes
 Dialogue: 0,0:00:18.35,0:00:19.11,Default,,0,0,0,,clean in half,
 Dialogue: 0,0:00:19.11,0:00:19.83,Default,,0,0,0,,blasting chunks
 Dialogue: 0,0:00:19.83,0:00:20.38,Default,,0,0,0,,down the lane.
-Dialogue: 0,0:00:20.61,0:00:21.19,Default,,0,0,0,,Good news:
-Dialogue: 0,0:00:21.19,0:00:22.04,Default,,0,0,0,,both halves just picked
-Dialogue: 0,0:00:22.04,0:00:22.53,Default,,0,0,0,,up your split.

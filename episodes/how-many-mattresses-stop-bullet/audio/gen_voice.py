@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-16 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-16 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 22.00s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-mattresses-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1320))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 22.0000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -65,11 +65,9 @@ _DEFAULT_EV: dict[str, int] = {
     "bullet_stop": 1152,        # 19.2000s
     "bgm_resume": 1158,         # 19.3000s (exact 300.0ms BGM silence)
     "relief_exhale": 1194,
-    "tower_swap": 1249,
-    "ladder_step_1": 1314,
-    "ladder_step_2": 1348,
-    "ladder_step_3": 1382,
-    "bed_top_flop": 1408,
+    "headshot_fire": 1254,      # 20.9000s (shocking headshot twist!)
+    "headshot_impact": 1258,    # 20.9667s
+    "headshot_exit": 1262,      # 21.0333s
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -82,12 +80,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.88)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.92)),
 }
 
-# LOCKED S3-16 73-WORD SCRIPT (24.00s @ 60fps, natural +4%..+8% pacing)
+# LOCKED S3-16 V6 65-WORD SCRIPT (22.00s @ 60fps, exact original timestamps through 'That'll save you.')
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 11.16..11.88s (Shot 2 + Bullet-Cam),
-# 19.00..19.30s (exact 300ms climax silence), 22.88..24.00s (>=1.12s silent ladder payoff hold)
+# 19.00..19.30s (exact 300ms climax silence), 20.90..22.00s (shocking headshot twist hold!)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -146,14 +144,8 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b8a_save_you",
         "start_s": 20.20, "max_end_s": 20.90, "rate": "+4%", "clause_gap_s": 0.0,
-        "clauses": ("That'll save you,",),
-        "text": "That'll save you,",
-    },
-    {
-        "id": "b8b_ladder",
-        "start_s": 20.98, "max_end_s": 22.88, "rate": "+4%", "clause_gap_s": 0.030,
-        "clauses": ("though climbing into bed", "now takes a ladder."),
-        "text": "though climbing into bed now takes a ladder.",
+        "clauses": ("That'll save you.",),
+        "text": "That'll save you.",
     },
 )
 

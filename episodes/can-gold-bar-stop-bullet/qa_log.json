@@ -1,7 +1,7 @@
 {
   "episode": "S3-19",
   "slug": "can-gold-bar-stop-bullet",
-  "status": "V4_CINEMA_720P30_36SPP_LIVE",
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
   "locked_pass": [
     "sub_frame_0090 (T1/T2/T3)",
     "sub_frame_0690 (T1/T2/T3)",
@@ -48,5 +48,15 @@
   "v5_notes": "V5 Live-Action Cinema: closed 45deg hand grip (0 V-gap), unveiled copper mushroom in X-ray FCC gold lattice, downward-gaze upper eyelid follow (0 bug-eyes), flush dual-shoulder V-harness + upper-sternum strap (0 forearm/sleeve clip f1150-1274), floor strap tails & hairline granite cracks under settled bar, V5 Cinema Audio (-14.0 LUFS)",
   "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
   "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v5_cinema_720p_30fps.mp4",
-  "v5_cinema_size_mb": 23.73
+  "v5_cinema_size_mb": 23.73,
+  "v6_qa_round": "p19v6r3",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 20.2,
+  "v6_total_frames_60fps": 1212,
+  "v6_notes": "V6 Shock-Twist & Single Gold Bar: second steel bar removed (single 400 oz gold bar only); zero blue; f/36 razor-sharp Bullet-Cam; full-shell 24K metallic FCC gold lattice X-ray; headshot twist finale",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-gold-bar-stop-bullet/can-gold-bar-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 24.55
 }

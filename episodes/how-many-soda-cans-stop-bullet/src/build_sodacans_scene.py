@@ -87,7 +87,7 @@ def _build_p18_camera(scene: Any, col: Any, C: Any) -> Any:
         ((1, 21), 0.42), ((22, 84), 0.55), (b["1B_TWELVE_CANS_LINEUP"], 0.40),
         (b["1C_NINE_CANS_EXPLODE"], 0.44), (b["2_REWIND_TRACK"], 0.50), (b["3_BULLET_CAM_ENTRY"], 0.58),
         (b["4A_XRAY_SHOCKWAVE"], 0.06), (b["4B_XRAY_MUSHROOM_DRAG"], 0.06), (b["5_CAN11_DEAD_STOP"], 0.38),
-        (b["6A_CAN12_SEALED"], 0.34), (b["6B_DRENCHED_HERO_PAYOFF"], 0.38),
+        (b["6A_CAN12_SEALED"], 0.34), (b["6B_DRENCHED_HERO_PAYOFF"], 0.38), (b["6C_SHOCK_HEADSHOT_CAN_BOOM"], 0.40),
     )
     for (fa, fb), sh in shutter_spans:
         for fr in (fa, fb):
@@ -103,11 +103,9 @@ def _build_p18_camera(scene: Any, col: Any, C: Any) -> Any:
         (ev["can9_burst"] - 2, ev["can9_burst"] + 12),
         (b["2_REWIND_TRACK"][0], b["2_REWIND_TRACK"][1]),
         (b["3_BULLET_CAM_ENTRY"][0], b["3_BULLET_CAM_ENTRY"][1]),
-        (ev["xray_start"] - 4, ev["xray_start"] + 12),
-        (ev["xray_mid"] - 6, ev["xray_mid"] + 8),
-        (ev["xray_end"] - 6, ev["can11_entry"] + 12),
+        (b["4A_XRAY_SHOCKWAVE"][0], b["4B_XRAY_MUSHROOM_DRAG"][1]),
         (ev["bullet_stop"] - 2, ev["bullet_drop_floor"] + 12),
-        (1375, tf),
+        (b["6B_DRENCHED_HERO_PAYOFF"][0], tf),
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
@@ -259,9 +257,11 @@ def build_scene(
     eng = _configure_engine(scene, engine, samples, animatic)
     v4_info: dict[str, Any] = {}
     v5_info: dict[str, Any] = {}
+    v6_info: dict[str, Any] = {}
     if not animatic:
         import p18_v4_upgrade  # noqa: PLC0415
         import p18_v5_upgrade  # noqa: PLC0415
+        import p18_v6_upgrade  # noqa: PLC0415
 
         v4_info = p18_v4_upgrade.apply_p18_v4_upgrade(
             scene, env, gun, soda, xray, hero, cam_obj, C, samples=samples,
@@ -269,6 +269,10 @@ def build_scene(
         v5_info = p18_v5_upgrade.apply_p18_v5_upgrade(
             scene, env, gun, soda, xray, hero, cam_obj, C, samples=samples,
         )
+        v6_info = p18_v6_upgrade.apply_p18_v6_upgrade(
+            scene, env, gun, soda, xray, hero, cam_obj, C, samples=samples,
+        )
+    scene.frame_end = tf
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -277,8 +281,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-18 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "soda": soda, "cans": cans, "can12_hero": can12_hero, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info, "v5": v5_info}
+    print(f"[Build DONE] S3-18 `{C.EPISODE_SLUG}` V6 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "soda": soda, "cans": cans, "can12_hero": can12_hero, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v4_info, "v5": v5_info, "v6": v6_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

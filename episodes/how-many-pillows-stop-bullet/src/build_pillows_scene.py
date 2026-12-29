@@ -131,9 +131,9 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-12 Blender 5.3 V5 AgX Bedroom Pillow Ballistics scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
+    """Assemble S3-12 Blender 5.3 V6 AgX Bedroom Pillow Ballistics scene (1260f / 21.00s, 1080x1920 @ 60fps)."""
     import p12_contract as C
-    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v5_upgrade
+    import p12_bedroom_env, p12_bedroom_props, p12_gun_m1911, p12_gun_vfx, p12_pillows_stack, p12_xray_snowball, p12_hero_acting, p12_v5_upgrade, p12_v6_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -162,7 +162,7 @@ def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, 
     finally:
         for _nm, _hv in _pre_hv:
             if (_o := bpy.data.objects.get(_nm)) is not None: _o.hide_viewport = _hv
-    cam_obj = _build_p12_camera(scene, col, C)
+    cam_obj = _build_p12_camera(scene, col, C); ctx["camera"] = cam_obj
     if animatic:
         _apply_animatic_clay()
         studio_compositor.setup_agx_compositor(scene, mode="cinema", look="AgX - Medium High Contrast", halation=False, grain_fac=0.0, vignette_factor=0.10, dispersion=0.0)
@@ -170,13 +170,14 @@ def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, 
     v5_info: dict[str, Any] = {}
     if not animatic:
         v5_info = p12_v5_upgrade.apply_p12_v5_upgrade(scene, col, C, ctx, samples=samples)
-        if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
-    scene.frame_set(1); bpy.context.view_layer.update()
+    v6_info = p12_v6_upgrade.apply_p12_v6_upgrade(scene, col, C, ctx)
+    if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
+    scene.frame_end = int(C.TOTAL_FRAMES); scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-12 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v5_info.get("env_lighting_v5", {}), "v4": v5_info.get("v4_base", {}), "v5": v5_info}
+    print(f"[Build DONE] S3-12 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "props": ctx["props"], "gun": ctx["gun"], "gun_vfx": ctx["gun_vfx"], "pillows": ctx["pillows"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v3": v5_info.get("env_lighting_v5", {}), "v4": v5_info.get("v4_base", {}), "v5": v5_info, "v6": v6_info}
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
     toks = [t.strip() for t in csv_str.split(",") if t.strip()]

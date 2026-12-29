@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-12 V2 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-12 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 21.00s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-pillows-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v2"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1260))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 21.0000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -61,10 +61,9 @@ _DEFAULT_EV: dict[str, int] = {
     "bullet_stop": 1098,        # 18.3000s
     "bgm_resume": 1104,         # 18.4000s (exact 300ms BGM silence)
     "stare_beat": 1150,
-    "clock_cut": 1213,
-    "stack_drop": 1260,
-    "blanket_pull": 1296,
-    "eyes_close": 1356,
+    "headshot_fire": 1192,      # 19.8667s
+    "headshot_impact": 1196,    # 19.9333s
+    "headshot_exit": 1200,      # 20.0000s
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 EV.setdefault("fire_1", EV["shot1_fire"])
@@ -73,8 +72,6 @@ EV["head_pass"] = int(EV.get("head_entry", 342))
 EV["stack_end"] = int(EV.get("stack_lock", 594))
 EV["pillow7_stop"] = int(EV.get("bullet_stop", 1098))
 EV["pillow8_stop"] = EV["pillow7_stop"]
-EV["clock_check"] = int(EV.get("clock_cut", 1213))
-EV["duvet_rustle"] = int(EV.get("blanket_pull", 1296))
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans",
@@ -85,12 +82,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.72)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 19.90)),
 }
 
-# LOCKED S3-12 V2 78-WORD SCRIPT (24.00s @ 60fps)
+# LOCKED S3-12 V6 68-WORD SCRIPT (21.00s @ 60fps — ends cleanly on "Still alive." before f1192 headshot!)
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 10.22..11.00s (Shot 2 + Bullet-Cam),
-# 18.10..18.40s (exact 300ms climax silence), 22.72..24.00s (>=1.28s silent sleep hold)
+# 18.10..18.40s (exact 300ms climax silence), 19.85..21.00s (shocking headshot twist)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -139,21 +136,9 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "b6a_alive",
-        "start_s": 19.16, "max_end_s": 19.95, "rate": "+2%", "clause_gap_s": 0.0,
-        "clauses": ("Still alive,",),
-        "text": "Still alive,",
-    },
-    {
-        "id": "b6b_clock",
-        "start_s": 20.22, "max_end_s": 21.15, "rate": "+2%", "clause_gap_s": 0.0,
-        "clauses": ("you check the clock...",),
-        "text": "you check the clock…",
-    },
-    {
-        "id": "b6c_sleep",
-        "start_s": 21.42, "max_end_s": 22.68, "rate": "+2%", "clause_gap_s": 0.0,
-        "clauses": ("and go right back to sleep.",),
-        "text": "and go right back to sleep.",
+        "start_s": 19.16, "max_end_s": 19.84, "rate": "+2%", "clause_gap_s": 0.0,
+        "clauses": ("Still alive.",),
+        "text": "Still alive.",
     },
 )
 
@@ -280,13 +265,14 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP12-V2] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP12-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, sleep finale)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, post-19.855s headshot)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
     voice_buf[s0:s1] = 0.0
+    voice_buf[int(round(19.855 * SR)) :] = 0.0
     stereo = np.stack([voice_buf, voice_buf], axis=1)
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(VOICE_WAV), "wb") as wf:
@@ -307,7 +293,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
     MANIFEST_JSON.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     audit = audit_voice_manifest_overlaps(MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not audit["passed"]:
-        raise RuntimeError(f"S3-12 V2 voice manifest audit failed: {audit['issues']}")
+        raise RuntimeError(f"S3-12 V6 voice manifest audit failed: {audit['issues']}")
     return manifest
 
 

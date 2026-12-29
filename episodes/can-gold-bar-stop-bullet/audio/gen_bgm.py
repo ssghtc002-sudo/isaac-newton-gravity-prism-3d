@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-19 V5 Dry-Float FluidSynth Vault Heist Brass (122 BPM Dm->F, 5-Act Arc, <= 345 lines)."""
+"""gen_bgm.py — S3-19 V6 Dry-Float FluidSynth Vault Heist Brass (20.20s, hard-cut @ 18.89s, <= 345 lines)."""
 from __future__ import annotations
 
 import math, shutil, struct, subprocess, sys, tempfile, wave
@@ -19,7 +19,7 @@ from studio_spatial_audio import build_room_ir, zero_silence_window  # noqa: E40
 
 SR, TPQ, TEMPO_US = 48000, 480, 491803  # 122.0 BPM Vault Heist Brass (Dm -> F Major)
 TICKS_PER_S, BEAT_S = TPQ * 1_000_000.0 / float(TEMPO_US), TEMPO_US / 1_000_000.0
-BGM_WAV, CACHE_OGG = AUDIO_DIR / "output" / "bgm_stem.wav", AUDIO_DIR / "samples" / "bgm_goldbar_v5.ogg"
+BGM_WAV, CACHE_OGG = AUDIO_DIR / "output" / "bgm_stem.wav", AUDIO_DIR / "samples" / "bgm_goldbar_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 def _u(k: int, seed: float = 0.419) -> float: return float((int(k) * 0.6180339887498949 + seed) % 1.0)
@@ -97,8 +97,7 @@ def _compose_vault_heist_brass_midi() -> bytes:
     t_sl0, t_xr = float(V.EV.get("slow_impact", 636)) / float(V.FPS), float(V.EV.get("xray_start", 798)) / float(V.FPS)
     t_den, t_stop = float(V.EV.get("density_pulse", 864)) / float(V.FPS), float(V.EV.get("bullet_stop", 1056)) / float(V.FPS)
     t_sil0, t_res = t_stop - 0.286, float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)
-    t_arm, t_slp = float(V.EV.get("armor_reveal", 1140)) / float(V.FPS), float(V.EV.get("slump_start", 1272)) / float(V.FPS)
-    t_flr, t_bnc, t_end = 1309.0 / float(V.FPS), 1332.0 / float(V.FPS), 22.85
+    t_cut = min(18.89, float(V.EV.get("headshot_fire", 1134)) / float(V.FPS) - 0.010)
 
     # ACT 1 HOOK (0.46s..6.20s): 0..0.46s dead silent; sleek Dm Vault Heist groove -> dark bVI/bII brass stab @ f276!
     m.strum(VBR, (50, 57, 62, 65), 0.48, 2.05, vel=68, spread_ms=18.0, k0=1)
@@ -179,41 +178,16 @@ def _compose_vault_heist_brass_midi() -> bytes:
     m.cc_scurve(STR, 1, t_den, t_sil0 - 0.03, 20, 64, steps=24)
     m.note(TMP, 47, t_sil0 - 0.11, 0.09, vel=118, jit_k=750, lag_ms=-2.0)
 
-    # ACT 5 F-MAJOR GOLDEN BLOOM (17.70s) -> HEAVY P058 TUBA 27-LB SLUMP IRONIC BUTTON STING (19.00s..22.85s)!
-    m.cc(STR, 11, 104, t_res); m.cc(HRN, 11, 102, t_res); m.cc(TBN, 11, 94, t_res); m.cc(TRM, 11, 0, t_res)
-    m.note(TMP, 41, t_res, 0.46, vel=108, jit_k=770); m.note(DRUM, 49, t_res, 0.52, vel=90, jit_k=771)
-    m.note(CBAS, 41, t_res, max(0.8, t_arm - t_res - 0.05), vel=92, jit_k=772)
-    m.strum(HRN, (41, 48, 53, 57), t_res + 0.01, 0.88, vel=92, spread_ms=8.0, sustain=False, k0=780)
-    m.strum(STR, (53, 57, 60, 65, 72), t_res + 0.02, 1.25, vel=84, spread_ms=10.0, sustain=False, k0=790)
-    m.cc_scurve(STR, 11, t_res + 0.04, t_res + 1.24, 104, 40, steps=28)
+    # ACT 5 F-MAJOR GOLDEN BLOOM (17.70s..18.89s) -> ABRUPT HARD-CUT AT 18.89s RIGHT INTO HEADSHOT_FIRE!
+    bloom_dur = max(0.35, t_cut - t_res - 0.01)
+    m.cc(STR, 11, 108, t_res); m.cc(HRN, 11, 106, t_res); m.cc(TBN, 11, 98, t_res); m.cc(TRM, 11, 0, t_res)
+    m.note(TMP, 41, t_res, 0.46, vel=108, jit_k=770); m.note(DRUM, 49, t_res, 0.56, vel=92, jit_k=771)
+    m.note(CBAS, 41, t_res, bloom_dur, vel=94, jit_k=772)
+    m.strum(HRN, (41, 48, 53, 57), t_res + 0.01, bloom_dur, vel=94, spread_ms=8.0, sustain=False, k0=780)
+    m.strum(TBN, (41, 45, 48), t_res + 0.02, bloom_dur, vel=88, spread_ms=8.0, sustain=False, k0=785)
+    m.strum(STR, (53, 57, 60, 65, 72), t_res + 0.02, bloom_dur, vel=88, spread_ms=10.0, sustain=False, k0=790)
     for i, ph in enumerate((65, 69, 72, 76, 77, 81)):
-        m.note(HRP, ph, t_res + 0.03 + i * 0.095, 0.42, vel=80 - i * 2, jit_k=805 + i)
-
-    # Heavy comedic P058 Tuba 27-lb chest-armor lumber + Muted Trumpet irony -> floor-slam button sting @ f1309/f1332!
-    tuba_walk = (
-        (t_arm, 41, 0.42, 92), (t_arm + 0.54, 40, 0.42, 90), (t_arm + 1.08, 39, 0.42, 90),
-        (t_arm + 1.62, 38, 0.44, 92), (t_slp, 36, 0.46, 96),
-        (t_flr, 29, 0.34, 118),      # Exact f1309 (21.817s) 27-lb bar floor-slam giant F1 Tuba drop!
-        (t_bnc, 30, 0.22, 104),      # Exact f1332 (22.200s) ironic Gb1 bounce ->
-        (t_bnc + 0.24, 29, 0.36, 108),  # -> final deadpan F1 button cadence!
-    )
-    for i, (tt, pt, dt, vt) in enumerate(tuba_walk):
-        if tt < t_end - 0.08:
-            m.note(TUB, pt, tt, min(dt, t_end - tt - 0.05), vel=vt, jit_k=830 + i, lag_ms=0.0 if tt >= t_flr else 4.0)
-    m.note(TMP, 41, t_flr, 0.32, vel=106, jit_k=850, lag_ms=0.0)
-    m.strum(TBN, (41, 45, 48), t_flr, 0.28, vel=94, spread_ms=6.0, sustain=False, k0=855)
-    # Ironic Muted Trumpet "wah-womp" button answering the Tuba slump
-    for i, (tm, pm, dm, vm) in enumerate(((t_arm + 0.18, 69, 0.24, 74), (t_arm + 0.72, 68, 0.24, 72),
-                                          (t_arm + 1.26, 67, 0.26, 72), (t_bnc + 0.02, 66, 0.20, 82),
-                                          (t_bnc + 0.24, 65, 0.34, 84))):
-        if tm < t_end - 0.08:
-            m.note(MTPT, pm, tm, min(dm, t_end - tm - 0.05), vel=vm, jit_k=870 + i)
-    tc, ci = t_arm + 0.26, 0
-    while tc < t_flr - 0.14:
-        pc = (65, 64, 63, 62, 60, 58, 57)[ci % 7]
-        m.note(PIZ, pc, tc, 0.14, vel=76, jit_k=890 + ci)
-        if ci % 2 == 0: m.note(VBR, pc + 12, tc + 0.03, 0.20, vel=58, jit_k=910 + ci)
-        tc += 0.36; ci += 1
+        m.note(HRP, ph, t_res + 0.03 + i * 0.095, max(0.18, t_cut - (t_res + 0.04 + i * 0.095)), vel=82 - i * 2, jit_k=805 + i)
     return m.to_bytes()
 
 
@@ -261,7 +235,7 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.46s cold-open zero, exact 386ms (17.314..17.700s incl. f1044..1062) 0.00000 + 3ms resume."""
+    """Strictly last: 0..0.46s cold-open zero, 300ms+ climax silence 0.00000, and ABRUPT HARD-CUT at 18.89s!"""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.460, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
@@ -269,10 +243,12 @@ def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
     t_sil0 = min(float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS), t_stop - 0.286)
     t_res = float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.40 * SR)), int(round(22.92 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    t_cut = min(18.89, float(V.EV.get("headshot_fire", 1134)) / float(V.FPS) - 0.010)
+    c1 = min(n_tot, int(round(t_cut * SR)))
+    c0 = max(0, c1 - int(round(0.002 * SR)))  # 2ms anti-click micro-cut right into exact 18.89s hard silence
+    if c1 > c0:
+        sig[c0:c1] *= np.linspace(1.0, 0.0, c1 - c0, dtype=np.float32)[:, None]
+    sig[c1:] = 0.0
     return sig.astype(np.float32)
 
 
@@ -281,7 +257,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65",
@@ -298,7 +274,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_v5.wav"
+        tmp_p = Path(td) / "dec_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
@@ -309,12 +285,15 @@ def generate_bgm(force_rebuild: bool = False) -> Path:
     s0 = int(round((float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)) * SR))
     s1 = int(round((float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)) * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    c1 = int(round(18.89 * SR))
+    tail_pk = float(np.max(np.abs(sig[c1:]))) if c1 < len(sig) else 0.0
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert tail_pk == 0.0, f"BGM post-18.89s hard-cut non-zero: {tail_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-19 V5 Dry-Float Vault Heist Brass (122 BPM Dm->F + Tuba Slump) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-19 V6 Dry-Float Vault Heist Brass (20.20s, hard-cut @ 18.89s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, tail={tail_pk:.6f})", flush=True)
     return BGM_WAV
 
 

@@ -183,7 +183,7 @@ def _build_workbench(z_bench: float, mats: dict[str, Any], col: Any, parent: Any
     objs = [box_mesh(f"Env_P14_{tg}", x0, x1, y0, y1, z0, z1, [mats[mk]], col, parent, bevel=bv) for tg, x0, x1, y0, y1, z0, z1, mk, bv in specs]
     top_1c = box_mesh("Env_P14_WorkbenchTop1C", BENCH_X0, BENCH_X1, BENCH_Y0, BENCH_Y1_1C, zb, z_bench, [mats["timber_bench"]], col, parent, bevel=0.004)
     tf, beats = int(getattr(C, "TOTAL_FRAMES", 1440)), dict(getattr(C, "BEATS", {}))
-    f1c0, f21, f6b0 = int(beats.get("1C_SIX_BOOKS_RIP", (193, 342))[0]), int(beats.get("2_REWIND_TRACK", (343, 438))[1]), int(beats.get("6B_HEAVY_WALK_PAYOFF", (1273, tf))[0])
+    f1c0, f21, f6b0 = int(beats.get("1C_SIX_BOOKS_RIP", (193, 342))[0]), int(beats.get("2_REWIND_TRACK", (343, 438))[1]), int(beats.get("6B_SHOCK_HEADSHOT", beats.get("6B_HEAVY_WALK_PAYOFF", (1268, tf)))[0])
     SA.keyframe_visibility(objs[0], [(1, f1c0 - 1), (f21 + 1, f6b0 - 1)], total_frames=tf)
     SA.keyframe_visibility(top_1c, [(f1c0, f21), (f6b0, tf)], total_frames=tf)
     objs.append(top_1c)
@@ -333,7 +333,7 @@ def build_garage_env(scene: Any, col: Any, C: Any) -> dict[str, Any]:
     l_und = _add_light("L_P14_UnderBenchBounce", col, "AREA", (1.15, -0.25, 0.46), (-0.35, 0.90, 0.40), 26.0, (0.90, 0.82, 0.72), size=1.80, size_y=0.72, spread_deg=122.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
     l_eye = _add_light("L_P14_EyeCatchlight", col, "AREA", (eye_tgt[0] + 0.04, eye_tgt[1] - 0.65, eye_tgt[2] + 0.28), eye_tgt, 185.0, (0.98, 0.99, 1.00), size=0.042, size_y=0.042, spread_deg=44.0, vis_glossy=True, vis_diffuse=False, diff_fac=0.0, spec_fac=1.0, vis_trans=False)
     b = dict(getattr(C, "BEATS", {})) if C is not None else {}
-    b1b, b3, b6a, b6b = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564)), b.get("6A_PROUD_REVEAL", (1195, 1272)), b.get("6B_HEAVY_WALK_PAYOFF", (1273, 1440))
+    b1b, b3, b6a, b6b = b.get("1B_CHEST_TWO_BOOKS", (79, 192)), b.get("3_EIGHT_BOOK_STACK", (439, 564)), b.get("6A_PROUD_REVEAL", (1195, 1267)), b.get("6B_SHOCK_HEADSHOT", b.get("6B_HEAVY_WALK_PAYOFF", (1268, 1344)))
     for lo, e_hi, e_lo, e_6b in ((l_pend, 58.0, 24.0, 24.0), (l_hkey, 16.0, 10.5, 9.5), (l_fill, 14.0, 6.0, 5.0), (l_sfil, 22.0, 10.0, 9.0), (l_srim, 55.0, 44.0, 38.0), (l_hrim, 34.0, 28.0, 22.0), (l_upw, 38.0, 34.0, 18.0)):
         ld = lo.data
         for fr, en in ((1, e_hi), (int(b1b[0]), e_lo), (int(b1b[1]) + 1, e_hi), (int(b3[0]), e_lo), (int(b3[1]) + 1, e_hi), (int(b6a[0]), e_lo), (int(b6b[0]), e_6b)):

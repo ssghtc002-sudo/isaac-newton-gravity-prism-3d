@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-13 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Loft Tech Studio FDN Bus (<= 310L)."""
+"""gen_sfx.py — S3-13 V6 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Loft Tech Studio FDN Bus (<= 310L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -196,24 +196,28 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("airbag_pop_deploy.wav", rate=1.36, bp=(260.0, 4600.0), dur=0.14, fade_in=0.0006), t_res + 0.004, gain=0.38, ndc_x=0.08, dist_m=dist_c, room_key=ROOM)
     place_spatial_cue(foley_buf, rev_buf, load_foley("gas_hiss_pressurized.wav", rate=1.16, bp=(720.0, 6200.0), dur=0.52, fade_in=0.008, fade_out=0.08), t_res + 0.016, gain=0.30, ndc_x=0.10, dist_m=dist_c, room_key=ROOM)
 
-    # 11. ACT 5 RELIEF & COMEDY PAYOFF: stare tick (f1156), DEDUPED hoist (f1248), EXACT back_crick (f1326!) + keycap bounce
+    # 11. ACT 5 RELIEF (stare f1156) -> SUDDEN V6 SHOCK HEADSHOT (f1238=20.633s fire, f1242 impact, f1246 exit!)
     t_st = _t("stare_beat", 1156)
     ndc_st, dist_st = _sp((0.0, C.Y_STACK_BACK, C.Z_LINE), 1156.0)
     place_spatial_cue(foley_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.68, bp=(820.0, 6200.0), dur=0.10, fade_in=0.0005), t_st, gain=0.42, ndc_x=ndc_st - 0.10, dist_m=dist_st, room_key=ROOM)
     place_spatial_cue(foley_buf, rev_buf, load_foley("plastic_shell_clack_0ms.wav", rate=1.32, bp=(480.0, 5600.0), dur=0.14, fade_in=0.0005), t_st + 0.09, gain=0.36, ndc_x=ndc_st + 0.14, dist_m=dist_st, room_key=ROOM)
 
-    t_hst = _t("pack_hoist", 1248)
-    ndc_h, dist_h = _sp((0.0, 1.34, 1.12), 1248.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.82, bp=(160.0, 2400.0), dur=0.38, fade_in=0.010), t_hst, gain=0.52, ndc_x=ndc_h - 0.08, dist_m=dist_h, room_key=ROOM)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.78, lp=460.0, dur=0.24, fade_in=0.001), t_hst + 0.11, gain=0.66, ndc_x=ndc_h, dist_m=dist_h, room_key=ROOM)
-    place_foley(hero_buf, "cinema_sub_drop.wav", t_hst + 0.11, gain=0.40, rate=0.88, hp=35.0, lp=88.0, offset_s=0.20, dur=0.20, auto_trim=False, fade_in=0.003)
-
-    # EXACT back_crick at f1326 (22.100s — fixes V4 67f early misfire at f1259!) + stray keycap RB 3-bounce
-    t_crk = _t("back_crick", 1326)
-    ndc_ck, dist_ck = _sp((0.0, 1.35, 1.14), 1326.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.18, bp=(260.0, 4200.0), dur=0.34, fade_in=0.0006), t_crk, gain=0.72, ndc_x=ndc_ck + 0.06, dist_m=dist_ck, room_key=ROOM)
-    for kb, (dt_k, gk, rk) in enumerate(((0.18, 0.50, 1.18), (0.31, 0.30, 1.24), (0.40, 0.16, 1.30))):
-        place_spatial_cue(foley_buf, rev_buf, load_foley("keypad_click_0ms.wav" if kb != 1 else "plastic_shell_clack_0ms.wav", rate=rk, bp=(600.0, 6600.0), dur=0.11, fade_in=0.0004), t_crk + dt_k, gain=gk, ndc_x=0.20 + 0.05 * kb, dist_m=dist_ck, room_key=ROOM)
+    t_hs = _t("headshot_fire", 1238)       # 20.6333s (0ms shock gunshot right after "You'll survive." & 20.62s BGM cut!)
+    t_imp = _t("headshot_impact", 1242)    # 20.7000s (sharp non-gore head-snap thwack)
+    t_ext = _t("headshot_exit", 1246)      # 20.7667s (supersonic exit shock-pop)
+    ndc_hs, dist_hs = _sp(C.HERO_HEAD_CENTER, 1242.0)
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs, caliber="9mm", surface=ROOM, cold_open=True,
+        seed=3, pan=-0.28, gain=1.02, room_key=ROOM, brass_delay_s=0.22,
+    )
+    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.36, bp=(260.0, 980.0), dur=0.065, fade_in=0.0005), t_hs + 0.22, gain=0.20, ndc_x=-0.26, dist_m=1.15, room_key=ROOM)
+    zip_hs = doppler_lpf_sweep(load_foley("bullet_whizz.wav", rate=1.28, bp=(900.0, 9500.0), dur=0.16, fade_in=0.0005, fade_out=0.03), 16000.0, 1400.0, 14000.0, -0.78, 0.78, 1.16, 0.86)
+    mix_into_buffer(hero_buf, zip_hs, int(round((t_hs + 0.014) * SR)), gain=0.68)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("card_deal_slap_0ms.wav", rate=0.86, bp=(420.0, 7200.0), dur=0.12, fade_in=0.0003), t_imp, gain=0.86, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.08, bp=(110.0, 3200.0), dur=0.22, fade_in=0.0004), t_imp + 0.002, gain=0.90, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.92, lp=520.0, dur=0.24, fade_in=0.0008), t_imp + 0.004, gain=0.72, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_imp + 0.004, gain=0.74, rate=0.88, hp=32.0, lp=88.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.002)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("airbag_pop_deploy.wav", rate=1.44, bp=(320.0, 6200.0), dur=0.16, fade_in=0.0004), t_ext, gain=0.46, ndc_x=0.42, dist_m=dist_hs, room_key=ROOM)
 
     # 12. UNIFIED SINGLE STUDIO-LOFT FDN BUS (RT60 0.52s) + CONTINUOUS STUDIO AMBIENCE + PRE-CATCH SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
@@ -225,7 +229,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-13 V5 Real CC0 Foley + Loft FDN -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-13 V6 Real CC0 Foley + Loft FDN -> {out_wav.name} (dur={V.DURATION_S:.2f}s, hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

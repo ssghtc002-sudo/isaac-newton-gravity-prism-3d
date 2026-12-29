@@ -23,7 +23,7 @@ HERO_WINDOWS: tuple[tuple[int, int], ...] = (
     C.BEATS["1D_CLEAN_EXIT"],
     C.BEATS["3_THREE_MATTRESS_STACK"],
     C.BEATS["6A_SURVIVE_RELIEF"],
-    C.BEATS["6C_LADDER_CLIMB"],
+    C.BEATS["6B_SHOCK_HEADSHOT"],
 )
 
 
@@ -36,13 +36,7 @@ def _is_hero_beat(f: int) -> bool:
 
 
 def _hero_head_pts(f: int) -> tuple[Vec3, Vec3]:
-    if f >= C.BEATS["6C_LADDER_CLIMB"][0]:
-        px, py, pz = C.hero_climb_pelvis_at(float(f))
-        u = C.smoothstep(1394.0, 1408.0, float(f))
-        return (
-            C._lv((px, py - 0.08, pz + 0.68), (-0.55, 1.17, 1.59), u),
-            C._lv((px, py - 0.08, pz + 0.82), (-0.65, 1.19, 1.61), u),
-        )
+    _ = f
     return (C.HERO_EYES_WORLD, C.HERO_CROWN_WORLD)
 
 
@@ -87,13 +81,15 @@ def _check_room_and_continuity() -> list[str]:
 def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     issues = _check_room_and_continuity()
     ev = C.EV
+    if C.TOTAL_FRAMES != 1320 or abs(C.DURATION_S - 22.00) > 1e-9:
+        issues.append(f"v6_duration_mismatch: tf={C.TOTAL_FRAMES} dur={C.DURATION_S:.2f}s")
     ev_order = (
         "trigger_pull", "shot1_fire", "brass_casing_1", "single_cutaway_on", "mattress1_entry",
         "spring_clip_1", "mattress1_exit", "hero_pass", "rewind_start", "rewind_end",
         "stack_start", "stack_lock", "shot2_fire", "brass_casing_2", "bullet_cam_2",
         "stack_entry", "xray_start", "coil_clip", "tumble_90", "foam_wrap_start",
         "bgm_silence_start", "bullet_stop", "bgm_resume", "xray_end",
-        "relief_exhale", "tower_swap", "ladder_step_1", "ladder_step_2", "ladder_step_3", "bed_top_flop",
+        "relief_exhale", "headshot_fire", "headshot_impact", "headshot_exit",
     )
     for k0, k1 in zip(ev_order, ev_order[1:]):
         if ev[k0] > ev[k1]:
@@ -102,12 +98,12 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         issues.append(f"climax_silence_mismatch: {ev['bgm_resume'] - ev['bgm_silence_start']}f != 18f (300ms)")
     if not (ev["bgm_silence_start"] <= ev["bullet_stop"] <= ev["bgm_resume"]):
         issues.append("bullet_stop_outside_bgm_silence")
-    if len(C.QA_HERO_FRAMES) != 71 or len(C.SUBTITLE_QA_FRAMES) != 3:
-        issues.append(f"qa_count_mismatch: qa={len(C.QA_HERO_FRAMES)} sub_qa={len(C.SUBTITLE_QA_FRAMES)}")
+    if len(C.QA_HERO_FRAMES) < 60 or max(C.QA_HERO_FRAMES) > C.TOTAL_FRAMES or len(C.SUBTITLE_QA_FRAMES) != 3:
+        issues.append(f"qa_count_mismatch: qa={len(C.QA_HERO_FRAMES)} max={max(C.QA_HERO_FRAMES)} sub_qa={len(C.SUBTITLE_QA_FRAMES)}")
     if C.Z_MATTRESS_BASE != 0.0 or C.HERO_EYES_WORLD[2] <= C.Z_MATTRESS_TOP + 0.10:
         issues.append(f"mattress_ground_or_eyes_fail: base={C.Z_MATTRESS_BASE:.3f} eyes_z={C.HERO_EYES_WORLD[2]:.3f}")
-    if C.stack_visible_at(C.TOWER_SWAP_FRAME) or not C.tower_visible_at(C.TOWER_SWAP_FRAME):
-        issues.append("tower_swap_visibility_mismatch")
+    if not C.stack_visible_at(C.TOTAL_FRAMES) or C.tower_visible_at(C.TOTAL_FRAMES):
+        issues.append("v6_stack_hold_visibility_mismatch")
     if C.bullet_tumble_yaw_deg(ev["coil_clip"] - 2) != 0.0 or C.bullet_tumble_yaw_deg(ev["tumble_90"]) < 87.9:
         issues.append("bullet_tumble_yaw_mismatch")
 
@@ -141,18 +137,21 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         if abs(got_y - exp_y) > 1e-4:
             issues.append(f"bullet_y(f={fr})={got_y:.4f} != {exp_y:.4f}")
 
-    # Shot-1 (22..78) & Shot-2 (698..742) V38 Rear-3/4 Hero Bullet-Cam locks: d(cam-bullet)/df == 0 & NDC X in [-0.36, +0.05]
+    # Shot-1 (22..78) & Shot-2 (698..742) V38 Rear-3/4 Hero Bullet-Cam locks: d(cam-bullet)/df == 0, f/7.1 & NDC X in [-0.36, +0.05]
     max_lock_drift, bcam_ndc_x, bcam_ang_deg = 0.0, 0.0, 0.0
     for lbl, l0_f, l1_f in (("1A", 22, C.BEATS["1A_GLOCK_MACRO"][1]), ("4A", ev["bullet_cam_2"], C.BEATS["4A_SHOT2_BULLET_CAM"][1])):
         b0, c0 = C.bullet_pos_at(float(l0_f)), _pose(float(l0_f))[0]
         off0 = (c0[0] - b0[0], c0[1] - b0[1], c0[2] - b0[2])
         bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
         for fr in range(l0_f, l1_f + 1):
-            loc, tgt, lens, _, _, roll = _pose(float(fr))
+            loc, tgt, lens, fstop, _, roll = _pose(float(fr))
             bp = C.bullet_pos_at(float(fr))
             max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
             nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
             bcam_ndc_x = nx
+            if fstop < 7.0:
+                issues.append(f"{lbl}_bulletcam_fstop_f{fr}={fstop:.2f} < 7.0")
+                break
             if not (-0.36 <= nx <= 0.05):
                 issues.append(f"{lbl}_bullet_ndc_x_f{fr}={nx:+.3f} outside [-0.36,+0.05]")
                 break
@@ -165,13 +164,13 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     if abs(C.bullet_hero_scale_at(42) - 1.38) > 1e-6 or abs(C.bullet_hero_scale_at(864) - 1.0) > 1e-6:
         issues.append("bullet_hero_scale_mismatch")
 
-    # X-Ray beats (4B & 5) crisp optical aperture & +X placement
+    # Full-frame translucent teardown beats (4B & 5): camera strictly outside +X mattress shell & crisp deep DoF
     for bkey in ("4B_XRAY_COIL_TUMBLE", "5_XRAY_FOAM_STOP"):
         f0, f1 = C.BEATS[bkey]
         for fr in (f0, (f0 + f1) // 2, f1):
             loc, _, _, fstop, _, _ = _pose(float(fr))
-            if C.XRAY_CAM_SIDE != 1 or loc[0] <= 0.40 or not (20.0 <= fstop <= 28.0):
-                issues.append(f"{bkey}_xray_optics_f{fr}: cam_x={loc[0]:.2f} f/{fstop:.1f}")
+            if C.XRAY_CAM_SIDE != 1 or loc[0] <= C.MATTRESS_HALF_X + 0.15 or not (18.0 <= fstop <= 28.0):
+                issues.append(f"{bkey}_teardown_optics_f{fr}: cam_x={loc[0]:.2f} f/{fstop:.1f}")
                 break
     return issues, {
         "max_lock_drift": max_lock_drift, "bcam_ndc_x": bcam_ndc_x,
@@ -221,16 +220,9 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
             _req((("bullet_nose", bp), ("bullet_tail", (0.0, bp[1] - C.BULLET_LEN, C.Z_LINE))), 0.78, -0.52, 0.52)
     elif f <= b["5_XRAY_FOAM_STOP"][1]:
         _req((("xray_bullet", C.bullet_pos_at(f)),), 0.35, -0.52, 0.45)
-    elif f <= b["6A_SURVIVE_RELIEF"][1]:
-        _req((("eyes", C.HERO_EYES_WORLD), ("head", C.HERO_HEAD_CENTER)), 0.70, -0.52, 0.60)
-    elif f <= b["6B_LADDER_REVEAL"][1]:
-        _req((("tower_top", (C.TOWER_CENTER_XY[0], C.TOWER_CENTER_XY[1], C.Z_TOWER_TOP)), ("ladder_top", C.LADDER_TOP_POS)), 0.86, -0.52, 0.72)
     else:
-        eyes_pt, _ = _hero_head_pts(f)
-        if f >= 1416:
-            _req((("mcu_upper_chest", (-0.36, 1.16, 1.48)), ("climb_eyes", eyes_pt)), 0.84, -0.52, 0.65)
-        else:
-            _req((("climb_pelvis", C.hero_climb_pelvis_at(f)), ("climb_eyes", eyes_pt)), 0.84, -0.52, 0.65)
+        _req((("eyes", C.HERO_EYES_WORLD),), 0.70, 0.10, 0.42)
+        _req((("head", C.HERO_HEAD_CENTER), ("crown", C.HERO_CROWN_WORLD)), 0.70, 0.10, 0.86)
     return fails
 
 

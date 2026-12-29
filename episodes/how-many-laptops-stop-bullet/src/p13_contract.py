@@ -1,4 +1,4 @@
-"""p13_contract.py — Pure-Python V1 SSOT for S3-13 `how-many-laptops-stop-bullet` (ZERO bpy, <= 350 lines)."""
+"""p13_contract.py — Pure-Python V6 SSOT for S3-13 `how-many-laptops-stop-bullet` (ZERO bpy, <= 350 lines)."""
 from __future__ import annotations
 
 import math, sys
@@ -12,8 +12,8 @@ import studio_bullet_cinema as SBC  # noqa: E402
 Vec3 = tuple[float, float, float]
 
 SLUG = EPISODE_SLUG = "how-many-laptops-stop-bullet"
-FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
-AUDIO_VERSION = "v1"
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1308, 21.80, 1080, 1920
+AUDIO_VERSION = "v6"
 SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
 SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
 
@@ -40,8 +40,8 @@ Y_LAP3_FRONT = Y_STACK_FRONT + 2.0 * LAPTOP_PITCH_STACK               # 0.764m
 Y_STACK_BACK = Y_STACK_FRONT + N_LAPTOPS_STACK * LAPTOP_PITCH_STACK   # 0.786m
 Y_BULLET_STOP = Y_STACK_BACK - 0.002                                  # 0.784m (embedded inside Shell #3 dent)
 SHELL3_DENT_MAX_M = 0.011                                             # 11mm raised brushed-aluminum crater dome
-XRAY_LENS_RAD, XRAY_CAM_SIDE = 0.038, 1  # 76mm circular optical X-ray portal on +X side (L-to-R matches 4A)
-PACK_HOIST_FRAME = 1248
+XRAY_LENS_RAD, XRAY_CAM_SIDE = 0.038, 1  # Legacy reference (V6 uses full-shell X-ray, zero circular lens)
+PACK_HOIST_FRAME = 1248  # Legacy fallback constant for V1-V5 modules overridden by V6
 
 DESK_LAMP_POS: Vec3 = (-0.82, 0.92, Z_DESK)
 ROOM_X_MIN, ROOM_X_MAX, ROOM_Y_MIN, ROOM_Y_MAX, ROOM_Z_MIN, ROOM_Z_MAX = -2.40, 2.40, -2.55, 2.40, 0.05, 2.90
@@ -54,7 +54,7 @@ HERO_HEAD_CENTER: Vec3 = (0.0, 1.240, 1.425)
 HERO_CROWN_Z = 1.550
 HERO_CROWN_WORLD: Vec3 = (0.0, 1.240, HERO_CROWN_Z)
 
-# VO-Manifest-Locked V1 Event Timeline & 11-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+# VO-Manifest-Locked V6 Event Timeline & 11-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
 EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
     "lap1_hit": 156, "lap2_hit": 264, "battery_slice": 372,
@@ -65,7 +65,9 @@ EV: dict[str, int] = {
     "xray_start": 830, "stack_entry": 834, "shell2_hit": 930, "xray_end": 1024,
     "shell3_hit": 1054,
     "bgm_silence_start": 1086, "bullet_stop": 1098, "bgm_resume": 1104,  # exact 18f = 300.0ms silence
-    "stare_beat": 1156, "pack_hoist": PACK_HOIST_FRAME, "back_crick": 1326,
+    "stare_beat": 1156,
+    "headshot_fire": 1238, "headshot_impact": 1242, "headshot_exit": 1246,
+    "pack_hoist": PACK_HOIST_FRAME, "back_crick": TOTAL_FRAMES,  # legacy fallback keys for V1-V5 modules
 }
 
 BEATS: dict[str, tuple[int, int]] = {
@@ -78,24 +80,24 @@ BEATS: dict[str, tuple[int, int]] = {
     "4A_SHOT2_BULLET_CAM": (775, 828),
     "4B_XRAY_FLATTEN": (829, 1026),
     "5_SHELL3_DENT_TRAP": (1027, 1140),
-    "6A_SURVIVE_RELIEF": (1141, 1236),
-    "6B_HEAVY_BACKPACK_PAYOFF": (1237, TOTAL_FRAMES),
+    "6A_SURVIVE_RELIEF": (1141, 1237),
+    "6B_SHOCK_HEADSHOT": (1238, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (72, 198, 468, 642, 706, 774, 828, 1026, 1140, 1236)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (72, 198, 468, 642, 706, 774, 828, 1026, 1140, 1237)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
-    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 22.92,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 20.65,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 43 frames (every 0.5s across 21.80s)
 _QA_ACTION_PEAKS = [
     2, 4, 6, 156, 264, 372, 482, 528, 576, 646, 676, 704,
-    736, 768, 782, 804, 834, 926, 1018, 1094, 1098, 1156, 1326,
-]  # 23 distinct non-30-multiple action peaks -> 48 + 23 = 71 QA frames exact
+    736, 768, 782, 804, 834, 926, 1018, 1094, 1098, 1156, 1239, 1244, 1292,
+]  # 25 distinct non-30-multiple peaks incl. V6 headshot [1239, 1244, 1292] -> 68 QA frames <= 1308
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 960, 1290)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 960, 1200)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES
 
 
 def clamp01(x: float) -> float:
@@ -247,11 +249,12 @@ def bullet_hero_scale_at(f: float) -> float:
 
 def bullet_visible_at(f: float) -> bool:
     ff = float(f)
-    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1236.0)
+    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1237.0)
 
 _IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
     (float(EV["lap1_hit"]), 0.0075), (float(EV["lap2_hit"]), 0.0045), (float(EV["fire_jet"]), 0.0085),
     (float(EV["shell2_hit"]), 0.0040), (float(EV["shell3_hit"]), 0.0050), (float(EV["bullet_stop"]), 0.0085),
+    (float(EV["headshot_impact"]), 0.0105),
 )
 
 def _orb_cam(
@@ -263,10 +266,10 @@ def _orb_cam(
     return (loc, tgt, _lerp(ln0, ln1, u), _lerp(fs0, fs1, u), math.dist(loc, tgt if foc is None else foc), roll)
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """11-beat V38 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """11-beat V6 9:16 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff, by = max(1.0, min(float(TOTAL_FRAMES), float(f))), _bullet_y_at(f)
     if ff <= 72.0:  # 1A: Zero-gap Glock fire+recoil k1 (1..12) -> 10f whip -> Rear-3/4 Hero Bullet-Cam Chase (22..72)
-        return SBC.v38_shot1_cam_blend(ff, (0.98, -1.73, 1.09), (0.0, -1.40, 1.065), 66.0, 8.0, _bullet_ctr_at, 72, f_fire=2, f_whip0=12, f_whip1=22, fstop_bc=6.3)
+        return SBC.v38_shot1_cam_blend(ff, (0.98, -1.73, 1.09), (0.0, -1.40, 1.065), 66.0, 8.0, _bullet_ctr_at, 72, f_fire=2, f_whip0=12, f_whip1=22, fstop_bc=7.1)
     if ff <= 198.0:  # 1B: Sweeping front-3/4 workbench + navy backpack + hero orbital push-in (f/0.95 bokeh)
         p = _orb_cam((ff - 73.0) / 125.0, (1.36, -0.34, 1.36), (1.30, -0.26, 1.35), (0.04, 0.90, 1.16), (0.04, 0.92, 1.17), 30.0, 32.0, 0.95, 0.95, HERO_EYES_WORLD, orbit_deg=9.0, dolly_m=0.18, arc_z=0.022)
     elif ff <= 468.0:  # 1C: Direct rear-3/4 macro orbital push-in facing Laptop #2 +Y CNC Li-Po window
@@ -282,16 +285,16 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
     elif ff <= 828.0:  # 4A: Zero-gap Shot-2 fire+recoil k2 -> 10f whip -> Rear-3/4 Hero Bullet-Cam Chase
         u0 = clamp01((ff - 775.0) / 12.0)
         gl, gt = (_lerp(0.66, 0.62, u0), _lerp(-1.80, -1.76, u0), Z_LINE + 0.02), (0.0, _lerp(-1.40, -1.38, u0), Z_LINE - 0.02)
-        return SBC.v38_shot2_cam_blend(ff, gl, gt, 42.0, 5.6, _bullet_ctr_at, f_fire=EV["shot2_fire"], f_whip_delay=7, whip_frames=10, fstop_bc=6.3)
-    elif ff <= 1026.0:  # 4B: Centered 114..122mm circular optical X-ray cutaway on +X side + shell2_hit micro-jolt
+        return SBC.v38_shot2_cam_blend(ff, gl, gt, 42.0, 5.6, _bullet_ctr_at, f_fire=EV["shot2_fire"], f_whip_delay=7, whip_frames=10, fstop_bc=7.1)
+    elif ff <= 1026.0:  # 4B: Centered 114..122mm full-shell optical X-ray teardown on +X side + shell2_hit micro-jolt
         u = (ff - 829.0) / 197.0; d_x, lens_mm = _lerp(0.700, 0.650, u), _lerp(114.0, 122.0, u); dz = 0.05 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
         p = ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(20.0, 24.0, u), d_x, 0.0)
     elif ff <= 1140.0:  # 5: Rear-3/4 macro orbit on Laptop #3 bulge/slug (dock lip lifted cleanly above "so laptop three")
         p = _orb_cam((ff - 1027.0) / 113.0, (0.76, 1.09, 1.24), (0.73, 1.07, 1.23), (0.016, Y_STACK_BACK - 0.018, Z_LINE - 0.058), (0.016, Y_STACK_BACK - 0.018, Z_LINE - 0.058), 37.5, 40.5, 9.0, 11.0, (0.0, Y_BULLET_STOP, Z_LINE), orbit_deg=8.0, dolly_m=0.08, arc_z=0.018)
-    elif ff <= 1236.0:  # 6A: Sweeping front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3)
-        p = _orb_cam((ff - 1141.0) / 95.0, (0.99, 0.01, 1.44), (0.95, 0.07, 1.43), (0.0, 1.04, 1.25), (0.0, 1.06, 1.26), 31.0, 34.0, 2.4, 2.4, HERO_EYES_WORLD, orbit_deg=9.0, dolly_m=0.16, arc_z=0.020)
-    else:  # 6B: Open-studio full-body grounded payoff with subtle comedic push-in (boots Z=0, 3/4 backpack, floor keycap)
-        p = _orb_cam((ff - 1237.0) / 203.0, (0.88, -0.28, 1.26), (0.80, -0.14, 1.21), (-0.03, 1.50, 0.94), (-0.05, 1.50, 0.90), 28.5, 31.2, 2.8, 2.6, (0.0, 1.54, 1.44), orbit_deg=4.5, dolly_m=0.09, arc_z=0.010)
+    elif ff <= 1237.0:  # 6A: Sweeping front-3/4 stunned relief reaction (clear hero eyes + dented Laptop #3)
+        p = _orb_cam((ff - 1141.0) / 96.0, (0.99, 0.01, 1.44), (0.95, 0.07, 1.43), (0.0, 1.04, 1.25), (0.0, 1.06, 1.26), 31.0, 34.0, 2.4, 2.4, HERO_EYES_WORLD, orbit_deg=9.0, dolly_m=0.16, arc_z=0.020)
+    else:  # 6B: Shocking Zack-D-Films headshot twist medium close-up right after "You'll survive." (1238..1308)
+        p = _orb_cam((ff - 1238.0) / 70.0, (0.86, 0.16, 1.44), (0.76, 0.24, 1.43), (0.0, 1.16, 1.32), (0.0, 1.18, 1.33), 36.0, 40.0, 2.4, 2.4, HERO_HEAD_CENTER, orbit_deg=6.0, dolly_m=0.10, arc_z=0.012)
     dl, dt = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
     if dl == (0.0, 0.0, 0.0) and dt == (0.0, 0.0, 0.0): return p
     return ((p[0][0] + dl[0], p[0][1] + dl[1], p[0][2] + dl[2]), (p[1][0] + dt[0], p[1][1] + dt[1], p[1][2] + dt[2]), p[2], p[3], p[4], p[5])
@@ -322,14 +325,16 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         sc = bullet_hero_scale_at(ff); return ((-BULLET_RAD * sc, by - BULLET_LEN * sc, Z_LINE - BULLET_RAD * sc), (BULLET_RAD * sc, by, Z_LINE + BULLET_RAD * sc))
     if ff <= 1026.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1140.0: return ((-0.080, Y_STACK_FRONT, Z_LINE - 0.080), (0.080, Y_STACK_BACK + 0.025, Z_LINE + 0.080))
-    if ff <= 1236.0: return ((-0.120, Y_STACK_BACK, 1.140), (0.120, 1.280, HERO_CROWN_Z))
-    return ((-0.220, 1.020, 0.920), (0.220, 1.380, HERO_CROWN_Z))
+    if ff <= 1237.0: return ((-0.120, Y_STACK_BACK, 1.140), (0.120, 1.280, HERO_CROWN_Z))
+    return ((-0.160, 1.060, 1.120), (0.160, 1.340, HERO_CROWN_Z))
 
 if __name__ == "__main__":
-    assert SLUG == "how-many-laptops-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"
+    assert SLUG == "how-many-laptops-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1308 and abs(DURATION_S - 21.80) < 1e-6 and AUDIO_VERSION == "v6"
     assert N_LAPTOPS_STACK == 3 and abs(Y_STACK_BACK - (Y_STACK_FRONT + N_LAPTOPS_STACK * LAPTOP_PITCH_STACK)) < 1e-9
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
+    assert EV["headshot_fire"] == 1238 and EV["headshot_impact"] == 1242 and EV["headshot_exit"] == 1246
+    assert BEATS["6B_SHOCK_HEADSHOT"] == (1238, 1308) and abs(SUBTITLE_SPEC["max_end_s"] - 20.65) < 1e-6
+    assert max(QA_HERO_FRAMES) <= TOTAL_FRAMES and {1239, 1244, 1292}.issubset(set(QA_HERO_FRAMES)) and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
     assert bullet_flatten_scale_at(EV["bullet_stop"])[0] > 1.90 and abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(930) - 1.0) < 1e-6
     assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(6)[1] - (Y_MUZZLE + 0.120)) < 1e-6
-    assert Z_LAPTOP_TOP < HERO_EYES_WORLD[2] - 0.20 and not stack_visible_at(PACK_HOIST_FRAME)
-    print(f"[p13_contract V38 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 3 laptops Z=[{Z_LAPTOP_BASE:.3f},{Z_LAPTOP_TOP:.3f}] | qa={len(QA_HERO_FRAMES)}")
+    assert Z_LAPTOP_TOP < HERO_EYES_WORLD[2] - 0.20
+    print(f"[p13_contract V6 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | headshot={EV['headshot_fire']}/{EV['headshot_impact']}/{EV['headshot_exit']} | qa={len(QA_HERO_FRAMES)}")

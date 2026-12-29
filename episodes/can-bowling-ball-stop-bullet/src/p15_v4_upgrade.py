@@ -192,7 +192,7 @@ def _setup_v4_physics_and_vfx(scene: Any, props: dict[str, Any], pin_mesh: bpy.t
         for c in unlinked: scene.collection.children.unlink(c)
         V4PHYS.bake_v4_physics(scene, frame_start=1, frame_end=tf)
         bad_sh: set[Any] = set()
-        for af in (1260, 1290, 1314, 1350):
+        for af in tuple(f for f in (1220, 1260, 1290, 1314, 1350) if f <= tf):
             scene.frame_set(af); bpy.context.view_layer.update()
             for sh in shards:
                 if sh in bad_sh or not sh.data or not sh.data.vertices: continue

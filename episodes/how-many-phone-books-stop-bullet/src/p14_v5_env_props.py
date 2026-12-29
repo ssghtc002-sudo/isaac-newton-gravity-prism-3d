@@ -158,7 +158,7 @@ def upgrade_p14_materials_and_confetti(env_root: Any) -> dict[str, int]:
 
 def upgrade_loft_arch_and_bench_dressing(scene: Any, col: Any, C: Any, env_root: Any) -> dict[str, Any]:
     """Shell bevels, env Oren-Nayar/AO weathering, Arch Kit + EMT conduit, brass tray/calipers/tape roll & FG bokeh."""
-    tf, f_6b0 = int(C.TOTAL_FRAMES), int(C.BEATS["6B_HEAVY_WALK_PAYOFF"][0])
+    tf, f_6b0 = int(C.TOTAL_FRAMES), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6B_HEAVY_WALK_PAYOFF"])[0])
     for old_c in ("Env_P14_BaseCurbBack", "Env_P14_BaseCurbLeft"):
         if (ob := bpy.data.objects.get(old_c)) is not None: bpy.data.objects.remove(ob, do_unlink=True)
     shell_objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith(("Env_P14_Wall", "Env_P14_RearBrick", "Env_P14_Floor", "Env_P14_Ceiling", "Env_P14_Pilaster", "Env_P14_WorkbenchTop"))]

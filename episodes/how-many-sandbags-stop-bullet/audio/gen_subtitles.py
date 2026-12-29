@@ -57,10 +57,8 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (4, "Sand pours right out,"),
         (3, "draining your shield."),
     ),
-    "s8_empty_sack": (
-        (3, "Now you're hiding"),
-        (4, "behind an empty sack,"),
-        (4, "wishing you'd picked brick."),
+    "s8_dead": (
+        (3, "Now you're dead."),
     ),
 }
 
@@ -126,7 +124,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.72))  # Drop >=1.28s before 24.00s silent brick-glance finale!
+    max_end = float(spec.get("max_end_s", 20.68))  # Drop cleanly right before f1240 (20.67s) shock headshot!
     sil0 = float(V.EV.get("bgm_silence_start", 924)) / float(V.FPS)  # 15.40s
     sil1 = float(V.EV.get("bgm_resume", 942)) / float(V.FPS)         # 15.70s
     for i, c in enumerate(cards):

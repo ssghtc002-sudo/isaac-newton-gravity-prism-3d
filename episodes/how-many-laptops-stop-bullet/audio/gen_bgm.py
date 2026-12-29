@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-13 V5 Dry-Float FluidSynth Tech Thriller (126 BPM Em->E, 5-Act Arc, <= 340 lines)."""
+"""gen_bgm.py — S3-13 V6 Dry-Float FluidSynth Tech Thriller (126 BPM Em->E, 21.80s, 20.62s Hard-Cut, <= 340L)."""
 from __future__ import annotations
 
 import math, shutil, struct, subprocess, sys, tempfile, wave
@@ -20,7 +20,7 @@ TEMPO_US = 476190  # 126.0 BPM Tech Thriller (Em -> E Major)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S = TEMPO_US / 1_000_000.0  # 0.476190s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_laptops_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_laptops_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -118,9 +118,7 @@ def _compose_tech_thriller_midi() -> bytes:
     t_xr = float(V.EV.get("xray_start", 830)) / float(V.FPS)           # 13.83s
     t_sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS) # 18.10s
     t_res = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
-    t_hst = float(V.EV.get("pack_hoist", 1248)) / float(V.FPS)         # 20.80s
-    t_crk = float(V.EV.get("back_crick", 1326)) / float(V.FPS)         # 22.10s
-    t_end = 22.75
+    t_cut = 20.62                                                      # Abrupt V6 hard-cut at headshot_fire (f1238=20.633s)
 
     # ACT 1 HOOK & THERMAL RUNAWAY (0.48s..t_rew): 0..0.48s silent; Marimba/Kalimba 16ths + SynthBass + 808 -> bVI/bII snap
     m.strum(PAD, (52, 59, 64, 67), t_flr, max(1.2, t_rew - t_flr - 0.08), vel=66, spread_ms=14.0, sustain=False, k0=12)
@@ -210,24 +208,19 @@ def _compose_tech_thriller_midi() -> bytes:
     m.cc_scurve(STR, 1, t_cresc, t_sil0 - 0.03, 20, 62, steps=24)
     m.note(TMP, 47, t_sil0 - 0.12, 0.10, vel=116, jit_k=810, lag_ms=-2.0)
 
-    # ACT 5 PAYOFF BLOOM & STERILE IRONIC CHIME STING (t_res=18.40s..22.75s): E Major Lydian -> deadpan boot-chime crunch!
+    # ACT 5 FALSE-RELIEF VICTORY BLOOM (t_res=18.40s..20.62s): Warm E Major Lydian swell -> ABRUPT 20.62s HARD-CUT!
+    bloom_dur = max(1.0, t_cut - t_res - 0.02)
     m.cc(STR, 11, 102, t_res); m.cc(CEL, 11, 86, t_res); m.cc(TRM, 11, 0, t_res); m.cc(PAD, 11, 0, t_res)
     m.note(TMP, 40, t_res, 0.44, vel=106, jit_k=830)
-    m.note(SBAS, 40, t_res, max(1.0, t_hst - t_res - 0.08), vel=90, jit_k=831)
-    m.note(FBAS, 40, t_res, max(1.0, t_hst - t_res - 0.08), vel=84, jit_k=832)
-    m.strum(STR, (52, 59, 64, 68, 75), t_res + 0.01, 1.85, vel=84, spread_ms=12.0, sustain=False, k0=840)
-    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 1.82, 102, 42, steps=32)
-    for i, pc in enumerate((64, 68, 71, 75, 76, 80)):
-        m.note(CHM, pc, t_res + 0.03 + i * 0.11, 0.44, vel=78 - i * 2, jit_k=855 + i)
-    # Deadpan tech-comedy walk-off & ironic sterile chime button landing on back_crick (f1326 / 22.10s)
-    for i, (tc, pc) in enumerate(((t_hst + 0.04, 76), (t_hst + 0.34, 80), (t_hst + 0.64, 83), (t_hst + 0.94, 78),
-                                  (t_crk, 76), (t_crk + 0.16, 75), (t_crk + 0.34, 76))):
-        if tc < t_end - 0.14:
-            m.note(CHM, pc, tc, 0.32, vel=74 - i * 3, jit_k=880 + i)
-            m.note(MAR, pc - 12, tc + 0.01, 0.16, vel=70 - i * 3, jit_k=895 + i)
-            m.note(PIZ, pc - 12, tc, 0.10, vel=66 - i * 2, jit_k=910 + i)
-    m.note(FBAS, 45, t_hst, max(0.7, t_crk - t_hst - 0.06), vel=76, jit_k=925)
-    m.note(FBAS, 40, t_crk, max(0.45, t_end - t_crk - 0.08), vel=74, jit_k=926)
+    m.note(SBAS, 40, t_res, bloom_dur, vel=90, jit_k=831)
+    m.note(FBAS, 40, t_res, bloom_dur, vel=84, jit_k=832)
+    m.strum(STR, (52, 59, 64, 68, 75), t_res + 0.01, bloom_dur, vel=86, spread_ms=12.0, sustain=False, k0=840)
+    m.cc_scurve(STR, 11, t_res + 0.02, t_cut - 0.04, 104, 92, steps=32)
+    for i, pc in enumerate((64, 68, 71, 75, 76, 80, 83, 88)):
+        tc = t_res + 0.04 + i * 0.24
+        if tc < t_cut - 0.08:
+            m.note(CHM, pc, tc, min(0.42, t_cut - tc - 0.02), vel=78 - i, jit_k=855 + i)
+            m.note(MAR, pc - 12, tc + 0.01, 0.16, vel=72, jit_k=880 + i)
     return m.to_bytes()
 
 
@@ -281,26 +274,24 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1086..1104) 0.00000 + 3ms resume, outro fade."""
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1086..1104) 0.00000, abrupt 20.62s HARD-CUT to end."""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     t_sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)
     t_res = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.30 * SR)), int(round(22.85 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    # Abrupt click-free 3ms guillotine hard-cut at exact 20.62s right into headshot_fire (f1238=20.633s)
+    zero_silence_window(sig, 20.62, V.DURATION_S, fade_out_ms=3.0, fade_in_ms=0.0, sr=SR)
     return sig.astype(np.float32)
 
 
-def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
+def _render_fluidsynth_v6(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if not SF2_PATH.is_file(): raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float",
@@ -316,23 +307,25 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_v5.wav"
+        tmp_p = Path(td) / "dec_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
 
 
 def generate_bgm(force_rebuild: bool = False) -> Path:
-    sig = _render_fluidsynth_v5(_compose_tech_thriller_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
+    sig = _render_fluidsynth_v6(_compose_tech_thriller_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0 = int(round((float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)) * SR))
     s1 = int(round((float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)) * SR))
-    sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    c0 = int(round(20.62 * SR))
+    sil_pk, cut_pk = float(np.max(np.abs(sig[s0:s1]))), float(np.max(np.abs(sig[c0:])))
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert cut_pk == 0.0, f"BGM 20.62s hard-cut tail non-zero: {cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-13 V5 Dry-Float Tech Thriller (126 BPM Em->E) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-13 V6 Dry-Float Tech Thriller (126 BPM Em->E) -> {BGM_WAV.name} (dur={len(sig)/SR:.2f}s, sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, cut@20.62s pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

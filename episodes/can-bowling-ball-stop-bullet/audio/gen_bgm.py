@@ -22,7 +22,8 @@ TEMPO_US = 517241  # 116.0 BPM Bowling Retro Funk (Em/G, 58% swing)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S, SWING_RATIO = TEMPO_US / 1_000_000.0, 0.58
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_bowling_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_bowling_v6.ogg"
+BGM_HARD_CUT_S = 20.420  # Abrupt record-stop cut right before EV["headshot_fire"]=1226 (20.433s)
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -111,7 +112,7 @@ def _compose_bowling_funk_midi() -> bytes:
     t_stp9, t_swap = float(V.EV.get("bullet9_stop", 516)) / float(V.FPS), float(V.EV.get("swap_rifle", 570)) / float(V.FPS)
     t_rf, t_x2 = float(V.EV.get("rifle_fire", 714)) / float(V.FPS), float(V.EV.get("xray2_start", 918)) / float(V.FPS)
     t_sil0, t_res = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS), float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)
-    t_pin7, t_end = 1305.0 / float(V.FPS), 22.80  # 21.750s exact V4_Pin_7 strike!
+    t_cut = BGM_HARD_CUT_S  # Abrupt hard-cut @ 20.420s right before headshot_fire=1226 (20.433s)!
 
     # ACT 1 HOOK (0.46s..6.80s): 0..0.46s silent; 116 BPM 58%-swung Em9->Gmaj9 Bowling Retro Funk + brass stab @ f234!
     m.strum(RHD, (52, 55, 59, 66), 0.50, 3.25, vel=70, spread_ms=16.0, k0=1)
@@ -185,15 +186,16 @@ def _compose_bowling_funk_midi() -> bytes:
     m.cc_scurve(STR, 1, t_cresc, t_sil0 - 0.03, 20, 64, steps=24)
     m.note(TMP, 49, t_sil0 - 0.11, 0.09, vel=118, jit_k=680, lag_ms=-2.0)
 
-    # ACT 5 CLEAVE BLOOM -> FUNKY LANE CHASE -> TRIUMPHANT 7-10 SPLIT BRASS STING (17.70s..22.80s!)
+    # ACT 5 CLEAVE BLOOM -> FUNKY LANE CHASE -> ABRUPT HARD-CUT AT 20.42s (`headshot_fire` = f1226)!
     m.cc(STR, 11, 104, t_res); m.cc(HRN, 11, 106, t_res); m.cc(TRM, 11, 0, t_res)
     m.note(TMP, 40, t_res, 0.45, vel=108, jit_k=700); m.note(DRUM, 49, t_res, 0.55, vel=94, jit_k=701)
     m.strum(BRS, (52, 56, 59, 64), t_res + 0.01, 0.62, vel=94, spread_ms=8.0, sustain=False, k0=710)
     m.strum(STR, (52, 56, 59, 64, 71), t_res + 0.02, 1.65, vel=84, spread_ms=10.0, sustain=False, k0=720)
     m.cc_scurve(STR, 11, t_res + 0.04, t_res + 1.65, 104, 44, steps=30)
     tp, k = t_res + 0.48, 0
-    while tp < t_pin7 - 0.10:
+    while tp < t_cut - 0.04:
         ts = tp + (sw8 if (k % 2 == 1) else 0.0)
+        if ts >= t_cut - 0.02: break
         acc = 12 if (k % 4 == 0) else (6 if (k % 4 == 2) else -8)
         m.note(CLV, (64, 68, 71, 76, 73, 71, 68, 64)[k % 8], ts, 0.095, vel=82 + acc, jit_k=750 + k)
         if k % 4 in (1, 3): m.strum(FGTR, (64, 68, 71), ts, 0.085, vel=78, spread_ms=8.0, sustain=False, k0=770 + k)
@@ -203,19 +205,6 @@ def _compose_bowling_funk_midi() -> bytes:
         m.note(DRUM, 42, ts, 0.06, vel=66, jit_k=830 + k)
         if k % 2 == 0: m.note(VIB, (76, 80, 83, 88)[(k // 2) % 4], ts + 0.01, 0.24, vel=74, jit_k=840 + k)
         tp += step8; k += 1
-
-    # Triumphant 7-10 Split Funky Brass Fanfare & Vibraphone Sparkle Sting locked to exact f1305 (21.750s)!
-    m.note(DRUM, 49, t_pin7, 0.60, vel=98, jit_k=860); m.note(DRUM, 36, t_pin7, 0.12, vel=96, jit_k=861); m.note(SLAP, 40, t_pin7, 0.22, vel=98, jit_k=862)
-    m.strum(HRN, (52, 59, 64), t_pin7, 0.26, vel=94, spread_ms=6.0, sustain=False, k0=870)
-    m.strum(BRS, (64, 68, 71, 76), t_pin7, 0.28, vel=96, spread_ms=6.0, sustain=False, k0=876)
-    t_btn = t_pin7 + 0.38
-    m.note(SLAP, 47, t_pin7 + 0.24, 0.12, vel=86, jit_k=882); m.note(SLAP, 40, t_btn, 0.48, vel=96, jit_k=883); m.note(DRUM, 38, t_btn, 0.12, vel=90, jit_k=884)
-    m.strum(HRN, (52, 56, 59, 64), t_btn, max(0.35, t_end - t_btn - 0.10), vel=92, spread_ms=8.0, sustain=False, k0=890)
-    m.strum(BRS, (64, 68, 71, 76), t_btn, max(0.35, t_end - t_btn - 0.10), vel=96, spread_ms=8.0, sustain=False, k0=896)
-    m.strum(RHD, (52, 56, 59, 66), t_btn, max(0.35, t_end - t_btn - 0.08), vel=74, spread_ms=14.0, k0=902)
-    for i, pv in enumerate((71, 76, 80, 83, 88)):
-        if (tv := t_pin7 + 0.04 + i * 0.085) < t_end - 0.18:
-            m.note(VIB, pv, tv, 0.36, vel=80 - i * 2, jit_k=910 + i)
     return m.to_bytes()
 
 
@@ -260,17 +249,18 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.46s cold-open zero, exact 300ms (f1044..1062) 0.00000 + 3ms resume, outro fade."""
+    """Strictly last: 0..0.46s cold-open zero, exact 300ms (f1044..1062) 0.00000 + 3ms resume, abrupt 20.42s hard-cut."""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.460, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     t_sil0 = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)
     t_res = float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.28 * SR)), int(round(22.85 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    cut_i = min(n_tot, int(round(BGM_HARD_CUT_S * SR)))
+    ramp_n = min(cut_i, int(round(0.004 * SR)))  # 4ms anti-click de-pop directly into 20.420s abrupt hard-cut!
+    if ramp_n > 1:
+        sig[cut_i - ramp_n : cut_i] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, ramp_n, dtype=np.float32))))[:, None]
+    sig[cut_i:] = 0.0
     return sig.astype(np.float32)
 
 
@@ -279,7 +269,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65",
@@ -296,7 +286,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_v5.wav"
+        tmp_p = Path(td) / "dec_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
@@ -305,13 +295,16 @@ def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
 def generate_bgm(force_rebuild: bool = False) -> Path:
     sig = _render_fluidsynth_v5(_compose_bowling_funk_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0, s1 = int(round((float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)) * SR)), int(round((float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)) * SR))
+    cut_i = int(round(BGM_HARD_CUT_S * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    cut_pk = float(np.max(np.abs(sig[cut_i:])))
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert cut_pk == 0.0, f"BGM post-20.42s hard-cut non-zero: {cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-15 V5 Dry-Float Bowling Retro Funk (116 BPM Em/G, 58% swing) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-15 V6 Dry-Float Bowling Retro Funk (21.60s, hard-cut@{BGM_HARD_CUT_S:.2f}s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, cut_pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

@@ -253,7 +253,7 @@ def _populate_loft_shelves_and_lights(col: Any, env_root: Any, add_lights: bool 
 def _add_tape_spec_glint_cards(col: Any, C: Any) -> list[Any]:
     """Beat-6B-ONLY soft warm-neutral fill cards light-linked strictly to P14_Stack8_ChestHarness (even front/side/strap silver)."""
     import studio_animation as SA
-    tf, b6b = int(C.TOTAL_FRAMES), C.BEATS["6B_HEAVY_WALK_PAYOFF"]
+    tf, b6b = int(C.TOTAL_FRAMES), (C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6B_HEAVY_WALK_PAYOFF"])
     harness = bpy.data.objects.get("P14_Stack8_ChestHarness")
     if harness is None: return []
     ll_t = bpy.data.collections.get("LL_P14_TapeOnly") or bpy.data.collections.new("LL_P14_TapeOnly")
@@ -284,7 +284,7 @@ def post_v3_lookdev_fix(v3_look: dict[str, Any], C: Any = None) -> None:
             if hasattr(lo.data, "specular_factor"): lo.data.specular_factor = 0.0
     if (pm := bpy.data.objects.get("Env_P14_ShopPendantMain")) is not None: pm.visible_glossy = False
     if C is not None:
-        b = C.BEATS; b1b, b3, b6a0, b6b0 = b["1B_CHEST_TWO_BOOKS"], b["3_EIGHT_BOOK_STACK"], int(b["6A_PROUD_REVEAL"][0]), int(b["6B_HEAVY_WALK_PAYOFF"][0])
+        b = C.BEATS; b1b, b3, b6a0, b6b0 = b["1B_CHEST_TWO_BOOKS"], b["3_EIGHT_BOOK_STACK"], int(b["6A_PROUD_REVEAL"][0]), int((b.get("6B_SHOCK_HEADSHOT") or b["6B_HEAVY_WALK_PAYOFF"])[0])
         if (acc := v3_look.get("accent")) is not None:
             for fr, en in ((1, float(acc.data.energy)), (b6b0, 4.5)): acc.data.energy = en; acc.data.keyframe_insert("energy", frame=fr)
             SA.set_fcurve_interp(acc.data, "CONSTANT")

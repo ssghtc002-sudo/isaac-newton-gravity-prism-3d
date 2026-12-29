@@ -130,7 +130,7 @@ def _relock_beat7_arms_and_pat(scene: Any, col_v5: Any, rig: Any, z_bag: float, 
     r_base, r_pol = (-0.148, 0.725, z_rw), (-0.185, 1.03, 0.99)
     l_open, l_tuck = ((0.315, 0.678, zb + 0.044), (0.335, 1.04, 1.04), (0.10, -0.992, 0.07)), ((0.160, 0.660, z_lw_7b), (0.255, 1.02, 1.04), (-0.20, -0.978, 0.06))
     pat_spec = {1224: (0.0, 0.04), 1234: (0.068, 0.24), 1240: (0.042, 0.14), 1244: (-0.006, 0.01), 1249: (0.036, 0.15), 1256: (0.016, 0.08), 1264: (0.0, 0.04)}
-    frs = (1224, 1234, 1240, 1244, 1249, 1256, 1264, 1280, 1297, 1314, 1334, 1354, 1376, 1396, 1418, tf)
+    frs = tuple(sorted({fr for fr in (1224, 1234, 1240, 1244, 1249, 1256, 1264, 1280, 1297, tf) if fr <= tf}))
     palm_1260 = (-0.118, 0.660, z_bag + 0.022)
     with _fast_rig_ctx(scene, rig):
         pq: dict[str, Quaternion] = {}
@@ -298,7 +298,7 @@ def apply_p17_v5_upgrade(scene: Any, env: dict[str, Any], gun: dict[str, Any], p
     try: phys_res = V4UP._upgrade_physics_and_fx(scene, col_v4, props, C, tf)
     finally: V4PHYS.bake_v4_physics = _orig_bake
     prop_res, bag_obj = V4UP._dress_v4_range_props(col_v4, env, props), (props.get("sandbag_obj") or bpy.data.objects.get("P17_Sandbag_Main"))
-    z_bag, z_bag_l = V4UP._sample_finger_bag_z(scene, bag_obj, 1350, float(C.Z_BENCH) + 0.043), V4UP._sample_finger_bag_z(scene, bag_obj, 1350, float(C.Z_BENCH) + 0.043, xy=(0.145, 0.610))
+    z_bag, z_bag_l = V4UP._sample_finger_bag_z(scene, bag_obj, min(1220, tf), float(C.Z_BENCH) + 0.043), V4UP._sample_finger_bag_z(scene, bag_obj, min(1220, tf), float(C.Z_BENCH) + 0.043, xy=(0.145, 0.610))
     _orig_cl = ACT._configure_eye_catchlight; ACT._configure_eye_catchlight = lambda *a, **kw: (Vector(C.HERO_EYES_WORLD), [], None)
     try:
         with _fast_rig_ctx(scene, rig): act_res = V4UP._upgrade_climax_empty_sack_acting(scene, col_hero, hero, env, z_bag, C)
@@ -329,7 +329,7 @@ def apply_p17_v5_upgrade(scene: Any, env: dict[str, Any], gun: dict[str, Any], p
     if (l_sun := bpy.data.objects.get("L_P17_SunKey")) and l_sun.data: l_sun.data.angle = math.radians(0.8)
     if (l_sky := bpy.data.objects.get("L_P17_SkyFill")) and l_sky.data: l_sky.data.spread, l_sky.visible_glossy = math.radians(80.0), False
     if (l_bf := bpy.data.objects.get("L_P17_BrickFrontBounce")) and l_bf.data:
-        l_bf.data.animation_data_clear(); f7b = int(C.BEATS["7B_BRICK_GLANCE"][0])
+        l_bf.data.animation_data_clear(); f7b = int(C.BEATS.get("6B_SHOCK_HEADSHOT", C.BEATS.get("7B_BRICK_GLANCE", (1240, tf)))[0])
         [(setattr(l_bf.data, "energy", ev), l_bf.data.keyframe_insert("energy", frame=fr)) for fr, ev in ((1, 8.5), (f7b - 1, 8.5), (f7b, 5.0), (tf, 5.0))]; SA.set_fcurve_interp(l_bf.data, "CONSTANT")
     if scene.world and scene.world.use_nodes and scene.world.node_tree: [setattr(nd.inputs["Strength"], "default_value", 0.72) for nd in scene.world.node_tree.nodes if nd.type == "BACKGROUND"]
     V5KIT._remove_light(bpy, "L_P17_SandBounce"); ld_sb = bpy.data.lights.new("L_P17_SandBounce_Data", type="AREA")

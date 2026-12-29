@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""generate_audio.py — S3-21 V5 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220L)."""
+"""generate_audio.py — S3-21 V6 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (23.60s, <= 220L)."""
 from __future__ import annotations
 
-import argparse, subprocess, sys, tempfile
+import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -26,8 +26,8 @@ from studio_sfx_engine import SR, audit_sfx_script, master_zackd_mix  # noqa: E4
 from studio_spatial_audio import zero_silence_window  # noqa: E402
 
 
-def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
-    """Non-destructive V5 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
+def _polish_vo_stem_v6(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
+    """Non-destructive V6 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
     n_tot = int(round(C.DURATION_S * SR))
     af = (
         "highpass=f=80:p=2,"
@@ -58,24 +58,43 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
 
     # Smooth 5-act S3-21 narrative contour: punchy hook/climax, focused X-ray (-4.2dB), deadpan Nokia reveal (-5.4dB)
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 5.8, 10.4, 11.4, 16.0, 16.5, 18.2, 18.6, 19.4, 20.2, 21.8, 22.8, 24.0], dtype=np.float32)
+    pts_t = np.array([0.0, 5.8, 10.4, 11.4, 16.0, 16.5, 18.2, 18.6, 19.4, 20.2, 21.8, 22.4, float(C.DURATION_S)], dtype=np.float32)
     pts_db = np.array([1.5, 1.0, 1.2, -4.2, -3.8, 0.6, 1.2, 2.2, 0.2, -3.8, -5.4, -6.0, -6.0], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + exact 300ms climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open, exact 300ms climax silence, & 22.39..23.60s shock headshot)
+    t_hs = float(C.EV["headshot_fire"]) / float(C.FPS)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, t_hs - 0.010, float(C.DURATION_S), fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
-def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
+def _manifest_matches_contract() -> bool:
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        meta = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        return (
+            int(meta.get("total_frames", -1)) == int(C.TOTAL_FRAMES)
+            and abs(float(meta.get("duration_s", -1.0)) - float(C.DURATION_S)) < 1e-3
+            and str(meta.get("audio_version", "")) == str(C.AUDIO_VERSION)
+        )
+    except Exception:
+        return False
+
+
+def _ensure_voice_current_manifest() -> Path:
+    """Ensure `voice_stem.wav` + `voice_manifest.json` match current V6 contract (NEVER restores stale manifest!)."""
+    fresh = _manifest_matches_contract()
+    if V.VOICE_WAV.is_file() and fresh:
         return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
+    saved = V.MANIFEST_JSON.read_bytes() if fresh else None
     V.generate_voice()
     if saved is not None:
         V.MANIFEST_JSON.write_bytes(saved)
+    else:
+        gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
@@ -89,18 +108,18 @@ def _measure_post_aac_tp(wav_path: Path) -> float:
 
 
 def master_mix(keep_stems: bool = False) -> dict[str, float]:
-    """Run V5 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
+    """Run V6 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-21 V5 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-21 V6 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     t_sil0 = float(C.EV["bgm_silence_start"]) / float(C.FPS)  # 18.3000s
     t_hit = float(C.EV["bullet_stop"]) / float(C.FPS)         # 18.5000s
     t_res = float(C.EV["bgm_resume"]) / float(C.FPS)          # 18.6000s
     sil_win = (t_sil0, t_hit - 0.006)  # 18.3000..18.4940s pure master breath right into f1110!
 
-    vo_pol = _polish_vo_stem_v5(_ensure_voice_preserving_manifest(), t_sil0, t_res)
+    vo_pol = _polish_vo_stem_v6(_ensure_voice_current_manifest(), t_sil0, t_res)
     m = master_zackd_mix(
         voice=vo_pol,
         sfx=gen_sfx.SFX_WAV,
@@ -129,9 +148,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     tp_aac = _measure_post_aac_tp(MASTER_WAV)
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-21 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-21 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-21 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-21 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if tp_aac > -1.50:
         raise RuntimeError(f"Post-AAC 320k true peak out of spec: {tp_aac:.2f} dBTP > -1.50 dBTP")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
@@ -140,7 +159,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     m.update(qa)
     m["tp_aac_dbtp"] = tp_aac
     print(
-        f"[MasterP21-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP21-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP (AAC320={tp_aac:.2f}) | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "
@@ -155,9 +174,9 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-21 V5 cinema audio stems & mastered 48kHz WAV.")
-    ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master (preserves approved VO timing).")
-    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves VO & BGM).")
+    ap = argparse.ArgumentParser(description="Build S3-21 V6 cinema audio stems & mastered 48kHz WAV (23.60s).")
+    ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master.")
+    ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves current V6 VO & BGM).")
     ap.add_argument("--resynth-voice", action="store_true", help="Explicitly re-synthesize VO & regenerate voice_manifest.json + subtitles.")
     ap.add_argument("--mix-only", action="store_true", help="Skip stem generation and run master mix only.")
     ap.add_argument("--keep-stems", action="store_true", help="Keep temporary *_stem.wav files after mastering.")
@@ -165,15 +184,15 @@ def main() -> None:
 
     if args.sfx_only:
         gen_sfx.generate_sfx()
-        _ensure_voice_preserving_manifest()
+        _ensure_voice_current_manifest()
         if not gen_bgm.BGM_WAV.is_file():
             gen_bgm.generate_bgm()
     elif not args.mix_only:
-        if args.resynth_voice:
+        if args.resynth_voice or not _manifest_matches_contract():
             V.generate_voice()
             gen_subtitles.generate_subtitles()
         else:
-            _ensure_voice_preserving_manifest()
+            _ensure_voice_current_manifest()
         gen_sfx.generate_sfx()
         gen_bgm.generate_bgm(force_rebuild=args.rebuild_all)
     master_mix(keep_stems=args.keep_stems)

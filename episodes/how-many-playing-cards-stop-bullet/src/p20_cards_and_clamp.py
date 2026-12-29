@@ -265,6 +265,7 @@ def _build_deck8_dead_stop(col: Any, clamp_root: Any, C: Any, mats: dict[str, An
     [SA.keyframe_visibility(o, [(985, int(C.BEATS["6A_HERO_RELIEF"][1]))], total_frames=tf) for o in (splay, lodged)]; return splay, lodged
 def _build_crumpled_pocket_hand(col: Any, C: Any, mats: dict[str, Any]) -> dict[str, Any]:
     """Beat 6B/6C torn/crumpled 2S & 7D cards with jagged scorched crater & gleaming copper slug; flush felt drop."""
+    if "cards_drop" not in getattr(C, "EV", {}): return {}
     import bmesh, studio_animation as SA; from mathutils import Euler
     hw, hh, r, tf = float(C.CARD_HALF_X), float(C.CARD_HALF_Z), float(C.CARD_CORNER_R), int(C.TOTAL_FRAMES); root = _mk_empty("P20_PocketHand_Root", col, loc=C.CARD_REVEAL_WORLD)
     def _crumpled_card(name: str, mf: Any, dx: float, dy: float, dz: float, ry: float, cx: float, cz: float, sd: float) -> Any:

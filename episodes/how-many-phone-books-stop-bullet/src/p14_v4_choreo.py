@@ -226,7 +226,8 @@ def conform_harness_multiframe(scene: Any, C: Any, rig: Any, shirt: Any, harness
                         if is_basis: mverts[vi].co = co
 
     _write_frame(1204, basis_d, True)
-    pose_frs, tf, kbs = (1272, 1290, 1320, 1350, 1380, 1410, 1440), int(C.TOTAL_FRAMES), []
+    tf = int(C.TOTAL_FRAMES)
+    pose_frs, kbs = tuple(sorted({fr for fr in (1267, 1272, 1290, 1320, tf) if fr <= tf})), []
     for fr in pose_frs:
         kb = harness.shape_key_add(name=f"V5_Conform_{fr}", from_mix=False); _write_frame(fr, kb.data, False); kbs.append((fr, kb))
     knots = (1204, *pose_frs)
@@ -242,7 +243,7 @@ def choreograph_v4_climax_and_hold(scene: Any, C: Any, hero_info: dict[str, Any]
     """Beat 1A hold + Beat 4A hero hide + Beat 6A/6B firm 38-lb book-side grip (0 hover, 0 corner clip) + flush torso tape."""
     rig, body, mroot = hero_info["rig"], hero_info["body"], books_info["stack_motion_root"]
     shirt, harness = (hero_info.get("parts") or {}).get("shirt"), books_info.get("stack_harness")
-    base_pos, tf, f_6a0, f_6b0 = tuple(hero_info["pose_info"]["base_pos"]), int(C.TOTAL_FRAMES), int(C.BEATS["6A_PROUD_REVEAL"][0]), int(C.BEATS["6B_HEAVY_WALK_PAYOFF"][0])
+    base_pos, tf, f_6a0, f_6b0 = tuple(hero_info["pose_info"]["base_pos"]), int(C.TOTAL_FRAMES), int(C.BEATS["6A_PROUD_REVEAL"][0]), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6B_HEAVY_WALK_PAYOFF"])[0])
     vis_wins = [(1, int(C.BEATS["1C_SIX_BOOKS_RIP"][0]) - 1), (int(C.BEATS["3_EIGHT_BOOK_STACK"][0]), int(C.BEATS["4A_SHOT2_BULLET_CAM"][0]) - 1), (f_6a0, tf)]
 
     f_conf = {"FACS_Smirk_Cheeky": 0.34, "FACS_EyeWide_L": 0.14, "FACS_EyeWide_R": 0.14, "FACS_BrowUp_Inner": 0.16, "FACS_CheekSquint_L": 0.0, "FACS_CheekSquint_R": 0.0}
@@ -307,7 +308,7 @@ def choreograph_v4_climax_and_hold(scene: Any, C: Any, hero_info: dict[str, Any]
             ar = _arm_spec(mw_b, mw_b @ Vector((-0.195, 0.048, -0.020)), mw_b @ Vector((-0.38, 0.25, -0.10)), (4.5, 3.0, 3.0), -1.0, -0.02)
             HACT._key_beat(rig, body, fr, pq, base_pos, f_proud, spine=(spx, 0.0, 0.0), neck=(0.0, 0.0, 1.0), head=(hdx, 0.4, hdz), jaw=1.0, eye_p=ep, eye_yaw=-2.0, lid=(-2.2, 0.0), breath=0.60, arm_l=al, arm_r=ar, hand_l="present", hand_r="present", root_off=(0.0, 0.055, 0.002))
 
-        kfs_6b = (1273, 1284, 1296, 1308, 1320, 1332, 1344, 1350, 1362, 1374, 1388, 1400, 1410, 1425, tf)
+        kfs_6b = tuple(sorted({fr for fr in (1273, 1284, 1296, 1308, 1320, 1332, tf) if fr <= tf}))
         for fr in kfs_6b:
             ff = float(fr); w_st, w_sg, w_sl = SA.smoothstep(1273.0, 1320.0, ff), SA.smoothstep(1320.0, 1350.0, ff), SA.smoothstep(1362.0, 1408.0, ff)
             pitch = -1.2 + 15.2 * w_st + 12.0 * w_sg + 0.5 * w_sl
@@ -317,9 +318,7 @@ def choreograph_v4_climax_and_hold(scene: Any, C: Any, hero_info: dict[str, Any]
             ll_x, lr_x = min(36.0, kb + 14.0 * lift_l), min(36.0, kb)
             mw_b = _spine_mroot_world((dx, dy, dz), (pitch, sway_y, twist_z))
             sh_l, sh_r = (rig.matrix_world @ rig.pose.bones["upperarm01.L"].head), (rig.matrix_world @ rig.pose.bones["upperarm01.R"].head)
-            # Hands ALWAYS grip the sides/lower edges of the 38-lb stack (ZERO air hover, ZERO Book #1 front-left corner clip!)
-            zg = -0.026 - 0.036 * w_st - 0.018 * w_sg + 0.008 * w_sl
-            yg = 0.052 + 0.012 * w_sg
+            zg, yg = -0.026 - 0.036 * w_st - 0.018 * w_sg + 0.008 * w_sl, 0.052 + 0.012 * w_sg
             wl_grp, wr_grp = mw_b @ Vector((0.185, yg, zg)), mw_b @ Vector((-0.185, yg, zg))
             pl_grp, pr_grp = sh_l + Vector((0.20, 0.04, -0.28)), sh_r + Vector((-0.20, 0.04, -0.28))
             tz_h = -0.03 - 0.06 * w_st
@@ -335,7 +334,7 @@ def choreograph_v4_climax_and_hold(scene: Any, C: Any, hero_info: dict[str, Any]
         if body.data.shape_keys: SA.set_fcurve_interp(body.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
         micro = V4CHAR.add_v4_living_micro_motion(rig, start_frame=1, end_frame=f_6a0 - 1, breath_amp=0.65, intensity=0.72, seed=14)
         prune_fcurves(mroot, f_6a0); mroot.rotation_mode = "XYZ"
-        for fr in sorted(set(range(f_6a0, tf + 1, 4)) | {f_6a0, 1204, 1230, 1272, 1290, 1320, 1350, 1380, 1410, 1440, tf}):
+        for fr in sorted({fr for fr in set(range(f_6a0, tf + 1, 4)) | {f_6a0, 1204, 1230, 1267, 1272, 1290, 1320, tf} if fr <= tf}):
             scene.frame_set(int(fr)); rig.hide_viewport = False; bpy.context.view_layer.update()
             loc, quat, _ = ((rig.matrix_world @ sp_ref.matrix) @ m_off).decompose()
             mroot.location, mroot.rotation_euler = loc, quat.to_euler("XYZ")

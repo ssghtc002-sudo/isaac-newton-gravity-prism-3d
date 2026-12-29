@@ -75,7 +75,7 @@ def _configure_eye_catchlight(
         564: Vector((-0.50, -0.46, 0.02)),
     }
     l_eye.rotation_mode = "XYZ"
-    track_fs = (1, 90, 166, 172, 182, 192, 439, 444, 476, 504, 534, 556, 564, 565, 650, 1195, 1204, 1234, 1268, 1280, 1296, 1312, 1326, 1344, 1362, 1380, 1400, 1418, 1432, tf)
+    track_fs = tuple(sorted({fr for fr in (1, 90, 166, 172, 182, 192, 439, 444, 476, 504, 534, 556, 564, 565, 650, 1195, 1204, 1234, 1268, 1280, 1296, 1312, 1326, tf) if fr <= tf}))
     eye_mid_90 = Vector(tgt_eyes)
     for fr in track_fs:
         if scene is not None: scene.frame_set(int(fr))
@@ -248,7 +248,7 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         (1268, f_grin, {**p_grin, "spine": (1.2, 0.0, 0.8), "head": (2.6, 0.6, 5.8), "jaw": 0.6, "eye_p": 3.8, "breath": -0.45}),
     ]
     # 6B (1273..1440): Both hands wrap cleanly around OUTSIDE of 38-lb 8-book stack (0 book clip) + open-eyed wry effort!
-    for fr in (1280, 1296, 1312, 1326, 1344, 1362, 1380, 1400, 1418, 1432, tf):
+    for fr in sorted({f for f in (1280, 1296, 1312, 1326, tf) if f <= tf}):
         dz, dx = C.hero_heavy_walk_offset(fr)
         hw = C.smoothstep(1280.0, 1336.0, float(fr))
         wob = math.sin(max(0.0, (fr - 1280.0) / 140.0) * math.pi * 4.0) * hw

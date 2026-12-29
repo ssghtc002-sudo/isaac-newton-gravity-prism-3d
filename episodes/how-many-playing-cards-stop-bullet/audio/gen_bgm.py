@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-20 V5 Dry-Float FluidSynth Casino Jazz-Noir (114 BPM Em, 62% Swing, 5-Act Arc, <= 340L)."""
+"""gen_bgm.py — S3-20 V6 Dry-Float FluidSynth Casino Jazz-Noir (21.60s, 114 BPM Em, hard-cut at 20.36s, <= 340L)."""
 from __future__ import annotations
 
 import math, shutil, struct, subprocess, sys, tempfile, wave
@@ -16,11 +16,12 @@ import p20_contract as C  # noqa: E402
 from studio_spatial_audio import build_room_ir, zero_silence_window  # noqa: E402
 
 SR, TPQ = 48000, 480
-TEMPO_US = 526316  # 114.0 BPM Casino Jazz-Noir (Em -> E Major -> Deadpan 2-7 Em6/9)
+TEMPO_US = 526316  # 114.0 BPM Casino Jazz-Noir (Em -> E Major triumph -> abrupt 20.36s headshot cut!)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S, SWING_RATIO = TEMPO_US / 1_000_000.0, 0.62  # Exact 62% casino jazz-noir eighth-note swing
+BGM_HARD_CUT_S = 20.360  # Abrupt musical guillotine right before headshot_fire (f1222 = 20.367s)
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_cards_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_cards_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -83,7 +84,7 @@ class _MidiScore:
 
 
 def _compose_casino_jazz_noir_midi() -> bytes:
-    """24.00s S3-20 V5 Casino Jazz-Noir (114 BPM Em, 62% Swing): Walking Bass, Jazz Gtr, Rhodes m9, Muted Tpt, Sax, Brush."""
+    """21.60s S3-20 V6 Casino Jazz-Noir (114 BPM Em, 62% Swing): Walking Bass, Jazz Gtr, Rhodes, Muted Tpt, Sax, Brush."""
     m = _MidiScore()
     BAS, JGTR, RHD1, RHD2, MTPT, TSAX, PIZ, STR, TMP, DRUM, TRM, VIB, RCYM, CBAS = range(14)
     m.setup(BAS, 32, 0, 62, 94, 98, 62); m.setup(JGTR, 26, 0, 42, 84, 92, 74)
@@ -101,9 +102,7 @@ def _compose_casino_jazz_noir_midi() -> bytes:
     t_xr = float(C.EV["xray_start"]) / float(C.FPS)           # 13.100s
     t_sil0 = float(C.EV["bgm_silence_start"]) / float(C.FPS)  # 18.100s
     t_res = float(C.EV["bgm_resume"]) / float(C.FPS)          # 18.400s
-    t_rev = float(C.EV["card_reveal"]) / float(C.FPS)         # 20.600s
-    t_drp = float(C.EV["cards_drop"]) / float(C.FPS)          # 22.600s
-    t_end = 22.90
+    t_hs = float(C.EV["headshot_fire"]) / float(C.FPS)        # 20.367s (abrupt hard-cut at 20.360s!)
 
     # ACT 1 HOOK (0.48s..t_rew=6.60s): 0..0.48s strictly silent; Em9 noir Rhodes + 62%-swung walking bass, guitar, brush & muted tpt!
     m.strum(RHD1, (52, 59, 66, 67, 74), 0.50, max(1.2, t_hit1 - 0.54), vel=72, spread_ms=18.0, k0=1)
@@ -188,36 +187,21 @@ def _compose_casino_jazz_noir_midi() -> bytes:
     m.cc_scurve(STR, 1, t_cresc, t_sil0 - 0.03, 20, 62, steps=24)
     m.note(TMP, 47, t_sil0 - 0.11, 0.10, vel=116, jit_k=720, lag_ms=-2.0)
 
-    # ACT 5 PAYOFF BLOOM & SMOKY DEADPAN 2-7 FOLD CADENCE STING (t_res=18.40s..22.90s)!
-    m.cc(STR, 11, 102, t_res); m.cc(TRM, 11, 0, t_res); m.cc(MTPT, 11, 90, t_res); m.cc(TSAX, 11, 86, t_res)
+    # ACT 5 WARM E-MAJOR RELIEF BLOOM (t_res=18.40s..t_hs=20.36s) -> ABRUPT HARD-CUT AT 20.360s HEADSHOT!
+    m.cc(STR, 11, 102, t_res); m.cc(TRM, 11, 0, t_res); m.cc(MTPT, 11, 92, t_res); m.cc(TSAX, 11, 86, t_res)
     m.note(TMP, 40, t_res, 0.44, vel=106, jit_k=740)
-    m.note(BAS, 40, t_res, max(0.9, t_rev - t_res - 0.08), vel=92, jit_k=741)
-    m.strum(STR, (52, 59, 64, 68, 75), t_res + 0.01, 1.85, vel=84, spread_ms=12.0, sustain=False, k0=750)
-    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 1.80, 102, 40, steps=32)
+    m.note(BAS, 40, t_res, max(0.9, t_hs - t_res + 0.08), vel=92, jit_k=741)
+    m.strum(STR, (52, 59, 64, 68, 75), t_res + 0.01, max(1.6, t_hs - t_res + 0.06), vel=86, spread_ms=12.0, sustain=False, k0=750)
+    m.cc_scurve(STR, 11, t_res + 0.02, t_hs, 102, 74, steps=28)
     for i, pv in enumerate((64, 68, 71, 75, 76, 80)):
-        m.note(VIB, pv, t_res + 0.03 + i * 0.11, 0.46, vel=78 - i * 2, jit_k=760 + i)
-    m.strum(RHD1, (52, 59, 63, 68), t_res + 0.52, max(0.8, t_rev - t_res - 0.56), vel=68, spread_ms=18.0, k0=775)
-
-    # Smoky deadpan 2-7 offsuit fold cadence (Am9 -> B7#9 -> Em6/9 sting at t_rev=20.60s..22.85s, silent before f1380 felt slap!)
-    m.strum(RHD2, (45, 52, 59, 60, 64), t_rev, 0.98, vel=68, spread_ms=18.0, k0=790)          # Am9 shrug
-    m.strum(RHD1, (47, 54, 57, 63, 66), t_rev + 1.02, 0.78, vel=70, spread_ms=16.0, k0=800)   # B7#9 noir setup
-    m.strum(RHD1, (40, 47, 54, 55, 61), t_drp - 0.18, 0.44, vel=68, spread_ms=20.0, k0=810)   # Em6/9 smoky deadpan fold cadence!
-    for i, (tb, pb, dr_b) in enumerate(((t_rev, 45, 0.48), (t_rev + 0.50, 44, 0.48), (t_rev + 1.00, 43, 0.44),
-                                        (t_rev + 1.44, 42, 0.36), (t_drp - 0.34, 35, 0.16), (t_drp - 0.18, 40, 0.44))):
-        m.note(BAS, pb, tb, dr_b, vel=82 - i * 2, jit_k=820 + i, lag_ms=4.0)
-    # Wry descending muted trumpet + tenor sax "2-7 offsuit" sigh + swung brush cadence + final jazz guitar button
-    for i, (tt, pt, dt_n) in enumerate(((t_rev + 0.08, 71, 0.32), (t_rev + 0.46, 70, 0.28), (t_rev + 0.80, 69, 0.30),
-                                        (t_rev + 1.18, 67, 0.36), (t_drp - 0.34, 66, 0.15), (t_drp - 0.18, 64, 0.40))):
-        m.note(MTPT, pt, tt, dt_n, vel=76 - i * 3, jit_k=840 + i, lag_ms=5.0)
-        if i in (0, 3, 5):
-            m.note(TSAX, pt - 12, tt + 0.02, dt_n + 0.06, vel=68 - i * 2, jit_k=855 + i, lag_ms=8.0)
-    m.strum(JGTR, (52, 55, 61, 66), t_drp - 0.18, 0.38, vel=70, spread_ms=14.0, sustain=False, k0=870)
-    m.note(VIB, 71, t_drp - 0.15, 0.40, vel=64, jit_k=880)
-    for k_end in range(6):
-        te = _swing_t(t_rev, k_end)
-        if te < t_drp - 0.08:
-            m.note(DRUM, 51 if (k_end % 2 == 0) else 40, te, 0.14, vel=58 - k_end * 4, jit_k=890 + k_end)
-    m.note(DRUM, 51, t_drp - 0.18, 0.34, vel=54, jit_k=905)
+        m.note(VIB, pv, t_res + 0.03 + i * 0.11, 0.48, vel=78 - i * 2, jit_k=760 + i)
+    m.strum(RHD1, (52, 59, 63, 68), t_res + 0.52, max(1.1, t_hs - t_res - 0.44), vel=72, spread_ms=18.0, k0=775)
+    for i, (tt, pt, dt_n) in enumerate(((t_res + 0.72, 71, 0.36), (t_res + 1.12, 75, 0.34), (t_res + 1.48, 76, 0.50))):
+        m.note(MTPT, pt, tt, dt_n, vel=78, jit_k=800 + i, lag_ms=5.0)
+    for k_end in range(5):
+        te = _swing_t(t_res + 0.52, k_end)
+        if te < t_hs - 0.04:
+            m.note(DRUM, 51 if (k_end % 2 == 0) else 40, te, 0.14, vel=62, jit_k=820 + k_end)
     return m.to_bytes()
 
 
@@ -271,26 +255,24 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1086..1104) 0.00000 + 3ms resume, outro fade before f1380."""
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1086..1104) 0.00000, ABRUPT HARD-CUT at 20.360s!"""
     n_tot = int(round(C.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     t_sil0 = float(C.EV["bgm_silence_start"]) / float(C.FPS)
     t_res = float(C.EV["bgm_resume"]) / float(C.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.42 * SR)), int(round(22.90 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    # Abrupt hard-cut at 20.360s (4ms anti-click cosine -> exact 0.00000 through 21.60s!)
+    zero_silence_window(sig, BGM_HARD_CUT_S, C.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return sig.astype(np.float32)
 
 
-def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
+def _render_fluidsynth_v6(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if not SF2_PATH.is_file(): raise FileNotFoundError(f"FluidSynth SoundFont missing: {SF2_PATH}")
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_p20_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_p20_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float",
@@ -306,23 +288,25 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_p20_v5.wav"
+        tmp_p = Path(td) / "dec_p20_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
 
 
 def generate_bgm(force_rebuild: bool = False) -> Path:
-    sig = _render_fluidsynth_v5(_compose_casino_jazz_noir_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
+    sig = _render_fluidsynth_v6(_compose_casino_jazz_noir_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0 = int(round((float(C.EV["bgm_silence_start"]) / float(C.FPS)) * SR))
     s1 = int(round((float(C.EV["bgm_resume"]) / float(C.FPS)) * SR))
-    sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    c0 = int(round(BGM_HARD_CUT_S * SR))
+    sil_pk, cut_pk = float(np.max(np.abs(sig[s0:s1]))), float(np.max(np.abs(sig[c0:])))
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert cut_pk == 0.0, f"BGM post-20.36s hard-cut non-zero: {cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-20 V5 Dry-Float Casino Jazz-Noir (114 BPM Em, 62% Swing) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-20 V6 Dry-Float Casino Jazz-Noir (21.60s, hard-cut {BGM_HARD_CUT_S:.2f}s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, cut_pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

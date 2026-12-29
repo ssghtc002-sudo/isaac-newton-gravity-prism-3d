@@ -1,5 +1,5 @@
 [Script Info]
-Title: how-many-laptops-stop-bullet (v1)
+Title: how-many-laptops-stop-bullet (v6)
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -22,11 +22,11 @@ Dialogue: 0,0:00:05.35,0:00:06.37,Default,,0,0,0,,Worse, it slices
 Dialogue: 0,0:00:06.37,0:00:07.03,Default,,0,0,0,,open the lithium
 Dialogue: 0,0:00:07.03,0:00:07.74,Default,,0,0,0,,pouch battery.
 Dialogue: 0,0:00:07.87,0:00:08.70,Default,,0,0,0,,That sparks a short,
-Dialogue: 0,0:00:08.70,0:00:09.85,Default,,0,0,0,,venting toxic white-hot
-Dialogue: 0,0:00:09.85,0:00:10.64,Default,,0,0,0,,smoke and fire.
+Dialogue: 0,0:00:08.70,0:00:09.84,Default,,0,0,0,,venting toxic white-hot
+Dialogue: 0,0:00:09.84,0:00:10.63,Default,,0,0,0,,smoke and fire.
 Dialogue: 0,0:00:10.77,0:00:11.48,Default,,0,0,0,,So rewind,
 Dialogue: 0,0:00:11.48,0:00:12.16,Default,,0,0,0,,and stack three
-Dialogue: 0,0:00:12.16,0:00:12.90,Default,,0,0,0,,laptops tight.
+Dialogue: 0,0:00:12.16,0:00:12.89,Default,,0,0,0,,laptops tight.
 Dialogue: 0,0:00:13.57,0:00:14.84,Default,,0,0,0,,Each solid aluminum shell
 Dialogue: 0,0:00:14.84,0:00:15.72,Default,,0,0,0,,flattens the soft
 Dialogue: 0,0:00:15.72,0:00:16.32,Default,,0,0,0,,bullet wider.
@@ -34,7 +34,4 @@ Dialogue: 0,0:00:16.47,0:00:17.28,Default,,0,0,0,,Now it's too wide
 Dialogue: 0,0:00:17.28,0:00:17.89,Default,,0,0,0,,to pierce metal,
 Dialogue: 0,0:00:18.45,0:00:19.37,Default,,0,0,0,,so laptop three
 Dialogue: 0,0:00:19.37,0:00:19.80,Default,,0,0,0,,traps it.
-Dialogue: 0,0:00:19.93,0:00:20.54,Default,,0,0,0,,You'll survive,
-Dialogue: 0,0:00:20.69,0:00:21.84,Default,,0,0,0,,assuming three laptops
-Dialogue: 0,0:00:21.84,0:00:22.23,Default,,0,0,0,,don't break
-Dialogue: 0,0:00:22.23,0:00:22.87,Default,,0,0,0,,your back first.
+Dialogue: 0,0:00:19.93,0:00:20.55,Default,,0,0,0,,You'll survive.

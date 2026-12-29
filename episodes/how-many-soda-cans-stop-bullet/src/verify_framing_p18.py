@@ -21,6 +21,7 @@ SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
 HERO_WINDOWS: tuple[tuple[int, int], ...] = (
     C.BEATS["1B_TWELVE_CANS_LINEUP"],
     C.BEATS["6B_DRENCHED_HERO_PAYOFF"],
+    C.BEATS["6C_SHOCK_HEADSHOT_CAN_BOOM"],
 )
 CAM_X_LIMIT, CAM_Y_MIN, CAM_Y_MAX, CAM_Z_MIN, CAM_Z_MAX = 2.60, -2.40, 2.20, 0.45, 2.40
 
@@ -74,12 +75,15 @@ def _check_range_and_continuity() -> list[str]:
 def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     issues = _check_range_and_continuity()
     ev = C.EV
+    if int(C.TOTAL_FRAMES) != 1344:
+        issues.append(f"total_frames_mismatch: {C.TOTAL_FRAMES} != 1344")
     ev_order = (
         "trigger_pull", "shot1_fire", "brass_casing_1", "can1_hit", "can_burst_start",
         "can9_burst", "rewind_start", "rewind_end", "shot2_fire", "brass_casing_2",
         "bullet_cam_2", "can1_reentry", "xray_start", "xray_mid", "xray_end",
         "can11_entry", "bgm_silence_start", "bullet_stop", "bgm_resume",
-        "bullet_drop_floor", "can12_hero", "payoff_cut", "hero_blink", "drip_nose",
+        "bullet_drop_floor", "can12_hero", "payoff_cut",
+        "headshot_fire", "headshot_impact", "headshot_exit", "hero_blink", "drip_nose",
     )
     for k0, k1 in zip(ev_order, ev_order[1:]):
         if ev[k0] > ev[k1]:
@@ -127,34 +131,42 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         if abs(bx) > 1e-6 or abs(by - exp_y) > 1e-4 or abs(bz - exp_z) > 1e-4:
             issues.append(f"bullet_xyz(f={fr})=({bx:.4f},{by:.4f},{bz:.4f}) != (0,{exp_y:.4f},{exp_z:.4f})")
 
-    # Shot-1 Bullet-Cam (Beat 1A: lock0=22..84) lock d(cam-bullet)/df == 0, NDC X & V38 hero bullet scale
+    # Shot-1 Bullet-Cam (Beat 1A: lock0=22..84) lock d(cam-bullet)/df == 0, f/7.1, NDC X & V6 hero bullet scale
     s1_lock0, s1_end = 22, C.BEATS["1A_GLOCK_MACRO"][1]
     sb0, sl0 = C.bullet_pos_at(float(s1_lock0)), _pose(float(s1_lock0))[0]
     soff0 = (sl0[0] - sb0[0], sl0[1] - sb0[1], sl0[2] - sb0[2])
     s1_drift = 0.0
     for fr in range(s1_lock0, s1_end + 1):
-        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        loc, tgt, lens, fs1, _, roll = _pose(float(fr))
         bp = C.bullet_pos_at(float(fr))
         s1_drift = max(s1_drift, *(abs((loc[i] - bp[i]) - soff0[i]) for i in range(3)))
+        if fs1 < 6.8:
+            issues.append(f"1A_bulletcam_fstop_f{fr}={fs1:.1f}<7.1")
+            break
         nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
         if not (-0.36 <= nx <= 0.05):
             issues.append(f"1A_bullet_ndc_x_f{fr}={nx:+.3f}")
             break
     if s1_drift > 1e-6:
         issues.append(f"1A_bullet_cam_drift={s1_drift:.2e} > 1e-6")
-    if abs(C.bullet_hero_scale_at(48) - 1.38) > 1e-6 or any(abs(C.bullet_hero_scale_at(fr) - 1.0) > 1e-6 for fr in (660, 750, 1024, 1131)):
+    if (abs(C.bullet_hero_scale_at(48) - 1.38) > 1e-6
+            or any(abs(C.bullet_hero_scale_at(fr) - 1.70) > 1e-6 for fr in (588, 660, 750, 954))
+            or abs(C.bullet_hero_scale_at(1131) - 1.48) > 1e-6):
         issues.append("bullet_hero_scale_mismatch")
 
-    # Shot-2 Bullet-Cam (Beat 3: lock0=558..636) lock d(cam-bullet)/df == 0 & clearance before Can #1
+    # Shot-2 Bullet-Cam (Beat 3: lock0=558..636) lock d(cam-bullet)/df == 0, f/7.1 & clearance before Can #1
     b3_lock0, b3_end = ev["bullet_cam_2"], C.BEATS["3_BULLET_CAM_ENTRY"][1]
     b0, l0 = C.bullet_pos_at(float(b3_lock0)), _pose(float(b3_lock0))[0]
     off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
     bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
     max_lock_drift, bcam_ndc_x, min_clear_y, min_clear_3d = 0.0, 0.0, 99.0, 99.0
     for fr in range(b3_lock0, b3_end + 1):
-        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        loc, tgt, lens, fs3, _, roll = _pose(float(fr))
         bp = C.bullet_pos_at(float(fr))
         max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
+        if fs3 < 6.8:
+            issues.append(f"3_bulletcam_fstop_f{fr}={fs3:.1f}<7.1")
+            break
         min_clear_y = min(min_clear_y, C.Y_CAN_FIRST_FRONT - loc[1])
         min_clear_3d = min(min_clear_3d, math.dist(loc, (0.0, C.Y_CAN_FIRST_FRONT, C.Z_LINE)))
         nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
@@ -167,13 +179,13 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     if min_clear_y < 0.153:
         issues.append(f"3_can1_y_clearance: {min_clear_y:.3f}m < 0.153m (clip_start+0.15m)")
 
-    # X-Ray beats (4A & 4B) crisp optical aperture & +X placement
+    # V6 Post-9s tight teardown beats (4A & 4B): standoff 0.38..0.50m, focal 92..108mm, f/18..24
     for bkey in ("4A_XRAY_SHOCKWAVE", "4B_XRAY_MUSHROOM_DRAG"):
         f0, f1 = C.BEATS[bkey]
         for fr in (f0, (f0 + f1) // 2, f1):
-            loc, _, _, fstop, _, _ = _pose(float(fr))
-            if C.XRAY_CAM_SIDE != 1 or loc[0] <= 0.45 or not (18.0 <= fstop <= 24.0):
-                issues.append(f"{bkey}_xray_optics_f{fr}: cam_x={loc[0]:.2f} f/{fstop:.1f}")
+            loc, _, lens, fstop, _, _ = _pose(float(fr))
+            if C.XRAY_CAM_SIDE != 1 or not (0.38 <= loc[0] <= 0.50) or not (92.0 <= lens <= 108.0) or not (18.0 <= fstop <= 24.0):
+                issues.append(f"{bkey}_xray_optics_f{fr}: cam_x={loc[0]:.3f} lens={lens:.1f} f/{fstop:.1f}")
                 break
     return issues, {
         "max_lock_drift": max(s1_drift, max_lock_drift), "bcam_ndc_x": bcam_ndc_x,

@@ -55,10 +55,10 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act cinema narrative contour: punchy hook/climax (+1.6/+2.2dB), intimate X-ray (-4.8dB), deadpan ladder payoff (-5.8dB)
+    # Smooth 5-act cinema narrative contour: punchy hook/climax (+1.6/+2.2dB), intimate X-ray (-4.8dB), confident relief (+1.0..+0.8dB)
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 5.5, 11.1, 11.8, 15.9, 16.9, 18.8, 19.3, 20.0, 20.6, 21.8, 23.0, 24.0], dtype=np.float32)
-    pts_db = np.array([1.6, 1.2, 1.4, -4.8, -4.6, 0.8, 1.8, 2.2, 0.6, -4.6, -5.8, -6.4, -6.4], dtype=np.float32)
+    pts_t = np.array([0.0, 5.5, 11.1, 11.8, 15.9, 16.9, 18.8, 19.3, 20.0, 20.9, 22.0], dtype=np.float32)
+    pts_db = np.array([1.6, 1.2, 1.4, -4.8, -4.6, 0.8, 1.8, 2.2, 1.0, 0.8, 0.0], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
     # Preserve exact speech-free windows (0..0.455s cold-open gunshot + 300ms climax silence f1140..1158)
@@ -67,11 +67,27 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
     return out
 
 
+def _manifest_matches_v6() -> bool:
+    """Verify existing `voice_manifest.json` matches current V.DURATION_S & VOICE_SEGMENTS."""
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        import json
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        lines = m.get("lines") or []
+        return abs(float(m.get("duration_s", 0.0)) - float(V.DURATION_S)) < 1e-3 and len(lines) == len(V.VOICE_SEGMENTS)
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
-        return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
+    """Ensure 22.00s `voice_stem.wav` exists; only preserve manifest when it matches current V6 spec."""
+    n_exp = int(round(V.DURATION_S * SR))
+    if V.VOICE_WAV.is_file() and _manifest_matches_v6():
+        _, arr = wavfile.read(str(V.VOICE_WAV))
+        if len(arr) == n_exp:
+            return V.VOICE_WAV
+    saved = V.MANIFEST_JSON.read_bytes() if _manifest_matches_v6() else None
     V.generate_voice()
     if saved is not None:
         V.MANIFEST_JSON.write_bytes(saved)

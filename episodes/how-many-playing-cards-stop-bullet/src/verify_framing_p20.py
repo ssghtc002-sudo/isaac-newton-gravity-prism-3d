@@ -16,7 +16,7 @@ import p20_contract as C, studio_framing_qa as QA  # noqa: E402
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
 HERO_WINDOWS: tuple[tuple[int, int], ...] = tuple(
-    C.BEATS[k] for k in ("1B_POCKET_DECK_SHRED", "6A_HERO_RELIEF", "6B_POCKET_HAND_REVEAL", "6C_DEADPAN_FOLD")
+    C.BEATS[k] for k in ("1B_POCKET_DECK_SHRED", "6A_HERO_RELIEF", "6B_SHOCK_HEADSHOT")
 )
 
 
@@ -148,7 +148,7 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
 def _dof_span_for_frame(f: int, box_span: float) -> float:
     for bname, sp in (
         ("1A_GLOCK_MACRO", 0.080), ("4A_SHOT2_BULLET_CAM", 0.018),
-        ("4B_XRAY_PANCAKE", 0.022), ("5_FRICTION_DEAD_STOP", 0.060), ("6B_POCKET_HAND_REVEAL", 0.090),
+        ("4B_XRAY_PANCAKE", 0.022), ("5_FRICTION_DEAD_STOP", 0.060), ("6B_SHOCK_HEADSHOT", 0.090),
     ):
         a, b = C.BEATS[bname]
         if a <= f <= b: return sp
@@ -194,10 +194,8 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
         _req((("dead_stop", (0.0, C.Y_BULLET_STOP, C.Z_LINE)), ("bullet", C.bullet_pos_at(f))), 0.84, -0.52, 0.62)
     elif f <= b["6A_HERO_RELIEF"][1]:
         _req((("eyes", C.HERO_EYES_WORLD), ("stack_back", (0.0, C.Y_STACK_BACK, C.Z_LINE))), 0.84, -0.52, 0.65)
-    elif f <= b["6B_POCKET_HAND_REVEAL"][1]:
-        _req((("eyes", C.HERO_EYES_WORLD), ("card_reveal", C.CARD_REVEAL_WORLD)), 0.84, -0.52, 0.65)
     else:
-        _req((("eyes", C.HERO_EYES_WORLD), ("card_drop", C.CARD_DROP_WORLD)), 0.84, -0.52, 0.65)
+        _req((("eyes", C.HERO_EYES_WORLD), ("head_center", C.HERO_HEAD_CENTER), ("stack_back", (0.0, C.Y_STACK_BACK, C.Z_LINE))), 0.84, -0.52, 0.65)
     return fails
 
 

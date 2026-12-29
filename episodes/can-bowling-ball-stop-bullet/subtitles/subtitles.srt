@@ -15,7 +15,7 @@ You'll actually survive.
 A 9mm only cracks
 
 5
-00:00:05,522 --> 00:00:06,526
+00:00:05,522 --> 00:00:06,525
 the hard curved shell.
 
 6
@@ -23,11 +23,11 @@ the hard curved shell.
 Inside,
 
 7
-00:00:07,352 --> 00:00:08,373
+00:00:07,352 --> 00:00:08,374
 one dense resin core
 
 8
-00:00:08,373 --> 00:00:09,032
+00:00:08,374 --> 00:00:09,033
 stops it dead.
 
 9
@@ -73,15 +73,3 @@ blasting chunks
 19
 00:00:19,828 --> 00:00:20,378
 down the lane.
-
-20
-00:00:20,608 --> 00:00:21,189
-Good news:
-
-21
-00:00:21,189 --> 00:00:22,035
-both halves just picked
-
-22
-00:00:22,035 --> 00:00:22,530
-up your split.

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""generate_audio.py — S3-20 V5 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
+"""generate_audio.py — S3-20 V6 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (21.60s, <= 220 lines)."""
 from __future__ import annotations
 
-import argparse, subprocess, sys, tempfile
+import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -26,8 +26,8 @@ from studio_sfx_engine import SR, audit_sfx_script, master_zackd_mix  # noqa: E4
 from studio_spatial_audio import zero_silence_window  # noqa: E402
 
 
-def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
-    """Non-destructive V5 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
+def _polish_vo_stem_v6(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
+    """Non-destructive V6 broadcast VO polish + 5-act cinema contour (21.60s, ZERO timestamp shift!)."""
     n_tot = int(round(C.DURATION_S * SR))
     af = (
         "highpass=f=80:p=2,"
@@ -56,42 +56,60 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act S3-20 casino narrative contour: punchy hook/climax, intimate X-ray (-4.8dB), dry deadpan 2-7 fold (-5.6dB)
+    # Smooth 5-act S3-20 V6 cinema dynamic contour (target LRA 5.0-6.5 LU): punchy hook/climax, calm stacking (-3.8dB), hushed X-ray (-6.6dB), reassuring "You'll survive." (-3.4dB) -> shock headshot!
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 6.4, 12.2, 12.9, 15.8, 16.2, 18.0, 18.4, 19.5, 20.4, 21.8, 22.8, 24.0], dtype=np.float32)
-    pts_db = np.array([1.7, 1.4, 1.0, -4.8, -4.6, 0.7, 1.2, 2.3, 0.4, -5.0, -5.8, -6.2, -6.2], dtype=np.float32)
+    pts_t = np.array([0.0, 6.3, 6.7, 10.6, 11.6, 12.3, 12.9, 15.9, 16.5, 18.0, 18.4, 19.45, 19.66, 20.35, C.DURATION_S], dtype=np.float32)
+    pts_db = np.array([1.7, 1.5, -3.8, -3.8, 0.4, 0.7, -6.6, -6.4, 1.1, 1.6, 1.9, 1.6, -3.4, -3.6, -3.6], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + exact 300ms climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open, 300ms climax silence, >=20.36s shock headshot!)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, gen_bgm.BGM_HARD_CUT_S, C.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
+def _manifest_matches_contract() -> bool:
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        return (
+            abs(float(m.get("duration_s", 0.0)) - float(C.DURATION_S)) < 1e-3
+            and int(m.get("total_frames", 0)) == int(C.TOTAL_FRAMES)
+            and len(m.get("lines", [])) == len(V.VOICE_SEGMENTS)
+        )
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
+    """Ensure `voice_stem.wav` & `voice_manifest.json` match the active V6 21.60s contract."""
+    if V.VOICE_WAV.is_file() and _manifest_matches_contract():
         return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
+    preserve = _manifest_matches_contract()
+    saved = V.MANIFEST_JSON.read_bytes() if preserve else None
     V.generate_voice()
     if saved is not None:
         V.MANIFEST_JSON.write_bytes(saved)
+    else:
+        gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
 def master_mix(keep_stems: bool = False) -> dict[str, float]:
-    """Run V5 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
+    """Run V6 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate (21.60s)."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-20 V5 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-20 V6 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     t_sil0 = float(C.EV["bgm_silence_start"]) / float(C.FPS)   # 18.1000s
     t_hit = float(C.EV["bullet_stop"]) / float(C.FPS)          # 18.3000s
     t_res = float(C.EV["bgm_resume"]) / float(C.FPS)           # 18.4000s
     sil_win = (t_sil0, t_hit - 0.006)  # 18.1000..18.2940s pure master breath right into f1098!
 
-    vo_pol = _polish_vo_stem_v5(_ensure_voice_preserving_manifest(), t_sil0, t_res)
+    vo_pol = _polish_vo_stem_v6(_ensure_voice_preserving_manifest(), t_sil0, t_res)
     m = master_zackd_mix(
         voice=vo_pol,
         sfx=gen_sfx.SFX_WAV,
@@ -100,7 +118,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         fps=C.FPS,
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.78,
+        sfx_gain=0.64,
         bgm_gain=0.22,
         voice_gain=1.15,
         amb_bed=gen_sfx.AMB_WAV,
@@ -119,15 +137,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-20 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-20 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-20 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-20 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP20-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP20-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "
@@ -142,7 +160,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="Build S3-20 V5 cinema audio stems & mastered 48kHz WAV.")
+    ap = argparse.ArgumentParser(description="Build S3-20 V6 cinema audio stems & mastered 48kHz WAV (21.60s).")
     ap.add_argument("--rebuild-all", action="store_true", help="Force rebuild BGM OGG + SFX + master (preserves approved VO timing).")
     ap.add_argument("--sfx-only", action="store_true", help="Rebuild SFX/Foley/Ambience stems only (preserves VO & BGM).")
     ap.add_argument("--resynth-voice", action="store_true", help="Explicitly re-synthesize VO & regenerate voice_manifest.json + subtitles.")

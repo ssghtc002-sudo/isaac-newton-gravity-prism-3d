@@ -19,7 +19,7 @@ The bullet punches
 clean through
 
 6
-00:00:04,591 --> 00:00:05,189
+00:00:04,591 --> 00:00:05,188
 a second one.
 
 7
@@ -39,11 +39,11 @@ pouch battery.
 That sparks a short,
 
 11
-00:00:08,705 --> 00:00:09,845
+00:00:08,705 --> 00:00:09,840
 venting toxic white-hot
 
 12
-00:00:09,845 --> 00:00:10,640
+00:00:09,840 --> 00:00:10,631
 smoke and fire.
 
 13
@@ -55,7 +55,7 @@ So rewind,
 and stack three
 
 15
-00:00:12,162 --> 00:00:12,895
+00:00:12,162 --> 00:00:12,894
 laptops tight.
 
 16
@@ -87,17 +87,5 @@ so laptop three
 traps it.
 
 23
-00:00:19,928 --> 00:00:20,539
-You'll survive,
-
-24
-00:00:20,688 --> 00:00:21,845
-assuming three laptops
-
-25
-00:00:21,845 --> 00:00:22,227
-don't break
-
-26
-00:00:22,227 --> 00:00:22,867
-your back first.
+00:00:19,928 --> 00:00:20,548
+You'll survive.

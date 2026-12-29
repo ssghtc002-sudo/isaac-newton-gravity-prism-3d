@@ -27,30 +27,30 @@ _KEEP_TOKS = (
     "xray", "x_ray", "lens", "glass", "cornea", "lash", "iris", "pupil", "eye", "bulb", "sky", "glow",
 )
 _V3_NEON_BARS: tuple[tuple[str, tuple[float, float, float], tuple[float, float, float], float, tuple[float, float, float], float], ...] = (
-    ("V3_NeonGutterCyanL", (-0.785, 1.75, 0.074), (-0.785, 8.58, 0.074), 0.012, (0.06, 0.86, 1.00), 22.0),
-    ("V3_NeonGutterMagR", (0.785, 1.75, 0.074), (0.785, 8.58, 0.074), 0.012, (1.00, 0.34, 0.56), 22.0),
-    ("V3_NeonOuterAmbL", (-1.200, 2.20, 0.032), (-1.200, 8.58, 0.032), 0.010, (1.00, 0.44, 0.22), 16.0),
-    ("V3_NeonOuterCyanR", (1.200, 2.20, 0.032), (1.200, 8.58, 0.032), 0.010, (0.08, 0.84, 1.00), 16.0),
-    ("V3_NeonWallCyanL", (-2.360, 1.80, 2.920), (-2.360, 8.55, 2.920), 0.014, (0.08, 0.82, 1.00), 14.0),
-    ("V3_NeonWallMagR", (2.360, 1.80, 2.920), (2.360, 8.55, 2.920), 0.014, (1.00, 0.36, 0.58), 14.0),
-    ("V3_NeonMaskAmbLow", (-1.850, 8.61, 1.040), (1.850, 8.61, 1.040), 0.016, (1.00, 0.42, 0.28), 24.0),
-    ("V3_NeonMaskCyanMid", (-2.050, 8.61, 2.980), (2.050, 8.61, 2.980), 0.016, (0.06, 0.88, 1.00), 26.0),
-    ("V3_NeonMaskMagHigh", (-1.850, 8.61, 3.180), (1.850, 8.61, 3.180), 0.014, (1.00, 0.24, 0.64), 22.0),
-    ("V3_NeonMaskPostL", (-0.660, 8.61, 0.960), (-0.660, 8.61, 3.220), 0.012, (0.06, 0.88, 1.00), 20.0),
-    ("V3_NeonMaskPostR", (0.660, 8.61, 0.960), (0.660, 8.61, 3.220), 0.012, (1.00, 0.38, 0.56), 20.0),
-    ("V3_NeonKickCyanL", (-0.750, 7.65, 0.140), (-0.750, 8.58, 0.140), 0.010, (0.08, 0.90, 1.00), 18.0),
-    ("V3_NeonKickMagR", (0.750, 7.65, 0.140), (0.750, 8.58, 0.140), 0.010, (1.00, 0.30, 0.60), 18.0),
+    ("V3_NeonGutterGoldL", (-0.785, 1.75, 0.074), (-0.785, 8.58, 0.074), 0.012, (1.00, 0.62, 0.18), 20.0),
+    ("V3_NeonGutterCoralR", (0.785, 1.75, 0.074), (0.785, 8.58, 0.074), 0.012, (1.00, 0.34, 0.22), 20.0),
+    ("V3_NeonOuterAmbL", (-1.200, 2.20, 0.032), (-1.200, 8.58, 0.032), 0.010, (1.00, 0.48, 0.18), 16.0),
+    ("V3_NeonOuterGoldR", (1.200, 2.20, 0.032), (1.200, 8.58, 0.032), 0.010, (1.00, 0.64, 0.22), 16.0),
+    ("V3_NeonWallGoldL", (-2.360, 1.80, 2.920), (-2.360, 8.55, 2.920), 0.014, (1.00, 0.60, 0.20), 14.0),
+    ("V3_NeonWallCoralR", (2.360, 1.80, 2.920), (2.360, 8.55, 2.920), 0.014, (1.00, 0.36, 0.24), 14.0),
+    ("V3_NeonMaskAmbLow", (-1.850, 8.61, 1.040), (1.850, 8.61, 1.040), 0.016, (1.00, 0.46, 0.22), 22.0),
+    ("V3_NeonMaskGoldMid", (-2.050, 8.61, 2.980), (2.050, 8.61, 2.980), 0.016, (1.00, 0.68, 0.26), 24.0),
+    ("V3_NeonMaskCoralHigh", (-1.850, 8.61, 3.180), (1.850, 8.61, 3.180), 0.014, (1.00, 0.32, 0.20), 20.0),
+    ("V3_NeonMaskPostL", (-0.660, 8.61, 0.960), (-0.660, 8.61, 3.220), 0.012, (1.00, 0.64, 0.24), 18.0),
+    ("V3_NeonMaskPostR", (0.660, 8.61, 0.960), (0.660, 8.61, 3.220), 0.012, (1.00, 0.38, 0.24), 18.0),
+    ("V3_NeonKickGoldL", (-0.750, 7.65, 0.140), (-0.750, 8.58, 0.140), 0.010, (1.00, 0.64, 0.22), 18.0),
+    ("V3_NeonKickCoralR", (0.750, 7.65, 0.140), (0.750, 8.58, 0.140), 0.010, (1.00, 0.34, 0.22), 18.0),
 )
 _V3_ALLEY_BOKEH: list[tuple[float, float, float, float, tuple[float, float, float], float]] = [
-    (-1.35, 8.40, 2.55, 0.048, (0.08, 0.86, 1.00), 28.0), (-0.68, 8.35, 2.72, 0.044, (1.00, 0.66, 0.24), 30.0),
-    (0.00, 8.42, 2.52, 0.052, (1.00, 0.34, 0.62), 28.0), (0.68, 8.35, 2.72, 0.044, (1.00, 0.66, 0.24), 30.0),
-    (1.35, 8.40, 2.55, 0.048, (0.08, 0.86, 1.00), 28.0), (-1.05, 7.65, 2.28, 0.042, (1.00, 0.32, 0.60), 24.0),
-    (-0.36, 7.80, 2.42, 0.040, (0.08, 0.88, 1.00), 26.0), (0.36, 7.80, 2.42, 0.040, (0.08, 0.88, 1.00), 26.0),
-    (1.05, 7.65, 2.28, 0.042, (1.00, 0.32, 0.60), 24.0), (-1.62, 5.85, 2.48, 0.046, (1.00, 0.66, 0.24), 24.0),
-    (-0.92, 6.20, 2.68, 0.042, (0.08, 0.86, 1.00), 24.0), (0.92, 6.20, 2.68, 0.042, (1.00, 0.34, 0.62), 24.0),
-    (1.62, 5.85, 2.48, 0.046, (1.00, 0.66, 0.24), 24.0), (-1.75, 4.10, 2.18, 0.042, (0.08, 0.86, 1.00), 22.0),
-    (-1.18, 4.55, 1.92, 0.038, (1.00, 0.34, 0.62), 22.0), (1.75, 4.10, 2.18, 0.042, (1.00, 0.34, 0.62), 22.0),
-    (-1.85, 5.20, 1.62, 0.040, (0.08, 0.88, 1.00), 22.0), (-1.42, 6.60, 1.72, 0.044, (1.00, 0.58, 0.24), 24.0),
+    (-1.35, 8.40, 2.55, 0.048, (1.00, 0.66, 0.24), 26.0), (-0.68, 8.35, 2.72, 0.044, (1.00, 0.56, 0.20), 28.0),
+    (0.00, 8.42, 2.52, 0.052, (1.00, 0.38, 0.24), 26.0), (0.68, 8.35, 2.72, 0.044, (1.00, 0.56, 0.20), 28.0),
+    (1.35, 8.40, 2.55, 0.048, (1.00, 0.66, 0.24), 26.0), (-1.05, 7.65, 2.28, 0.042, (1.00, 0.38, 0.22), 24.0),
+    (-0.36, 7.80, 2.42, 0.040, (1.00, 0.72, 0.32), 24.0), (0.36, 7.80, 2.42, 0.040, (1.00, 0.72, 0.32), 24.0),
+    (1.05, 7.65, 2.28, 0.042, (1.00, 0.38, 0.22), 24.0), (-1.62, 5.85, 2.48, 0.046, (1.00, 0.66, 0.24), 24.0),
+    (-0.92, 6.20, 2.68, 0.042, (1.00, 0.58, 0.22), 24.0), (0.92, 6.20, 2.68, 0.042, (1.00, 0.38, 0.24), 24.0),
+    (1.62, 5.85, 2.48, 0.046, (1.00, 0.66, 0.24), 24.0), (-1.75, 4.10, 2.18, 0.042, (1.00, 0.62, 0.22), 22.0),
+    (-1.18, 4.55, 1.92, 0.038, (1.00, 0.38, 0.24), 22.0), (1.75, 4.10, 2.18, 0.042, (1.00, 0.38, 0.24), 22.0),
+    (-1.85, 5.20, 1.62, 0.040, (1.00, 0.68, 0.26), 22.0), (-1.42, 6.60, 1.72, 0.044, (1.00, 0.58, 0.24), 24.0),
 ]
 
 
@@ -99,7 +99,7 @@ def _build_p15_camera(scene: Any, col: Any, C: Any) -> Any:
         ("1A_GLOCK_MACRO", 0.42), ("1B_HERO_SHIELD", 0.40), ("1C_9MM_CRACK_SHELL", 0.24),
         ("2_XRAY_9MM_STOP", 0.06), ("3_SWAP_RIFLE", 0.40), ("4A_RIFLE_BLAST", 0.48),
         ("4B_MACH_BULLET_CAM", 0.58), ("5A_XRAY_CORE_SNAP", 0.06), ("5B_BALL_CLEAVE_EXPLODE", 0.45),
-        ("6A_HALVES_ROLL_LANE", 0.45), ("6B_SEVEN_TEN_STRIKE", 0.42), ("6C_DEADPAN_PAYOFF", 0.36),
+        ("6A_HALVES_ROLL_LANE", 0.45), ("6B_SHOCK_HEADSHOT", 0.42),
     )
     for bkey, sh in shutter_map:
         f0, f1 = b[bkey]
@@ -116,7 +116,7 @@ def _build_p15_camera(scene: Any, col: Any, C: Any) -> Any:
     dense_w = [
         (1, 80), (ev["ball_hit_9mm"] - 4, ev["ball_hit_9mm"] + 16), b["2_XRAY_9MM_STOP"],
         (703, 780), b["4B_MACH_BULLET_CAM"], b["5A_XRAY_CORE_SNAP"],
-        (ev["ball_explode"] - 8, ev["ball_explode"] + 34), (ev["pins_hit"] - 6, ev["pins_hit"] + 24),
+        (ev["ball_explode"] - 8, ev["ball_explode"] + 34), (ev["headshot_fire"] - 2, tf),
     ]
     SBC.bake_camera_with_roll(cam_obj, _pose_at, tf, C.HARD_CUT_PRE_FRAMES, dense_windows=dense_w)
     return cam_obj
@@ -198,8 +198,8 @@ def build_scene(
     animatic: bool = False,
     engine: str = "CYCLES",
 ) -> dict[str, Any]:
-    """Assemble S3-15 Blender 5.3 V5 AgX Bowling Ball vs Bullet scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_v5_upgrade, p15_weapons_vfx, p15_xray_core
+    """Assemble S3-15 Blender 5.3 V6 AgX Bowling Ball vs Bullet scene (1296f / 21.60s, 1080x1920 @ 60fps)."""
+    import p15_alley_env, p15_ball_and_pins, p15_contract as C, p15_hero_acting, p15_v5_upgrade, p15_v6_upgrade, p15_weapons_vfx, p15_xray_core
 
     t0 = time.time()
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -235,6 +235,11 @@ def build_scene(
         scene, env=env, weapons=wep, props=props, xray=xray, hero=hero,
         camera=cam_obj, C=C, samples=samples, bokeh_points=_V3_ALLEY_BOKEH,
     )
+    v6_info = p15_v6_upgrade.apply_p15_v6_upgrade(
+        scene, env=env, weapons=wep, props=props, xray=xray, hero=hero,
+        camera=cam_obj, C=C, animatic=animatic,
+    )
+    scene.frame_end = tf
     if not animatic and "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1)
     bpy.context.view_layer.update()
@@ -243,8 +248,8 @@ def build_scene(
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
     ph = v5_info.get("physics") or {}
-    print(f"[Build DONE] S3-15 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} bars={neon_bars} shards={ph.get('voronoi_shards', 0)} rb_pins={len(ph.get('rb_pins', ()))} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info}
+    print(f"[Build DONE] S3-15 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} bars={neon_bars} shards={ph.get('voronoi_shards', 0)} v6_aud={v6_info.get('audit_s1', {}).get('passed')}/{v6_info.get('audit_s2', {}).get('passed')} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "weapons": wep, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info, "v6": v6_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

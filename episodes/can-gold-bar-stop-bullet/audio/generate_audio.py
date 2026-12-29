@@ -56,28 +56,46 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act cinema narrative contour: punchy hook/climax, intimate Mohs/X-ray (-3.4dB), deadpan vault ending (-4.6dB)
+    # Smooth V6 cinema narrative contour (20.20s): punchy hook/climax, intimate Mohs/X-ray, sharp dead-stop punchline
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 6.0, 7.4, 8.2, 12.8, 13.4, 15.8, 16.2, 17.3, 17.7, 18.8, 19.4, 21.1, 22.9, 24.0], dtype=np.float32)
-    pts_db = np.array([1.4, 0.8, 0.2, -3.2, -3.0, -3.6, -2.6, 0.8, 1.2, 2.0, 0.4, -3.6, -4.6, -5.2, -5.2], dtype=np.float32)
+    pts_t = np.array([0.0, 6.0, 7.4, 8.2, 12.8, 13.4, 15.8, 16.2, 17.3, 17.7, 18.85, 20.20], dtype=np.float32)
+    pts_db = np.array([1.6, 1.0, 0.2, -4.0, -3.8, -4.2, -3.2, 1.0, 1.4, 2.2, 1.6, 0.0], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open gunshot, climax silence & >=18.89s headshot twist)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, 18.89, V.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
+def _manifest_matches_v6() -> bool:
+    import json
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        return (
+            abs(float(m.get("duration_s", 0.0)) - float(V.DURATION_S)) < 0.01
+            and len(m.get("lines") or []) == len(V.VOICE_SEGMENTS)
+        )
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Use existing `vo_clean.wav` / `voice_stem.wav` or rebuild stem while preserving `voice_manifest.json` verbatim."""
-    if VO_CLEAN_WAV.is_file():
-        return VO_CLEAN_WAV
-    if V.VOICE_WAV.is_file():
-        return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
-    V.generate_voice()
-    if saved is not None:
+    """Use trimmed V6 `voice_stem.wav` matching `voice_manifest.json`, or regenerate cleanly if stale/missing."""
+    if _manifest_matches_v6():
+        if V.VOICE_WAV.is_file():
+            return V.VOICE_WAV
+        if VO_CLEAN_WAV.is_file():
+            return VO_CLEAN_WAV
+        saved = V.MANIFEST_JSON.read_bytes()
+        V.generate_voice()
         V.MANIFEST_JSON.write_bytes(saved)
+        return V.VOICE_WAV
+    V.generate_voice()
+    gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
@@ -94,11 +112,11 @@ def _measure_post_aac_tp(wav_path: Path) -> float:
 
 
 def master_mix(keep_stems: bool = False) -> dict[str, float]:
-    """Run V5 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
+    """Run V6 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-19 V5 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-19 V6 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     t_hit = float(V.EV.get("bullet_stop", 1056)) / float(V.FPS)  # 17.6000s
     t_res = float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)   # 17.7000s
@@ -134,18 +152,18 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     tp_aac = _measure_post_aac_tp(MASTER_WAV)
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.12)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-19 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-19 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-19 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-19 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if tp_aac > -1.50:
-        raise RuntimeError(f"S3-19 V5 post-AAC 320k True Peak exceeded -1.50 dBTP: {tp_aac:.2f} dBTP")
+        raise RuntimeError(f"S3-19 V6 post-AAC 320k True Peak exceeded -1.50 dBTP: {tp_aac:.2f} dBTP")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     m["tp_aac_dbtp"] = round(tp_aac, 2)
     print(
-        f"[MasterP19-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP19-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP (AAC={tp_aac:.2f}) | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (master=280ms, BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "

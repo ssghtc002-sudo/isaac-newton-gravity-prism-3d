@@ -63,7 +63,8 @@ def _configure_eye_catchlight(
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = ll_col
     l_eye.animation_data_clear(); ld.animation_data_clear(); l_eye.rotation_mode = "XYZ"
     el, er = rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
-    track_fs = (1, 77, 84, 110, 118, 150, 174, 649, 660, 668, 678, 702, 1045, 1054, 1056, 1068, 1098, 1132, 1164, 1188, 1369, 1380, 1386, 1395, 1410, 1422, tf)
+    f6s = int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0])
+    track_fs = tuple(sorted({fr for fr in (1, 77, 84, 110, 118, 150, 174, 649, 660, 668, 678, 702, 1045, 1054, 1056, 1068, 1098, 1132, 1164, 1188, f6s, min(tf, f6s + 8), min(tf, f6s + 24), tf) if fr <= tf}))
     eye_mid_ref, up_w = Vector(tgt_eyes), Vector((0.0, 0.0, 1.0))
     for fr in track_fs:
         if scene is not None: scene.frame_set(int(fr))
@@ -76,17 +77,17 @@ def _configure_eye_catchlight(
         v_cam = (Vector(C.camera_pose_tuple(float(fr))[0]) - em).normalized(); cam_fwd = -v_cam
         cam_r = cam_fwd.cross(up_w); cam_r = cam_r.normalized() if cam_r.length > 1e-5 else Vector((1.0, 0.0, 0.0))
         cam_u = cam_r.cross(cam_fwd).normalized()
-        n_1030 = (e_fwd + (0.17 if fr >= 1369 else 0.18) * cam_u - (0.11 if fr >= 1369 else 0.14) * cam_r).normalized()
+        n_1030 = (e_fwd + (0.17 if fr >= f6s else 0.18) * cam_u - (0.11 if fr >= f6s else 0.14) * cam_r).normalized()
         l_dir = (2.0 * n_1030.dot(v_cam) * n_1030 - v_cam).normalized()
         if l_dir.dot(e_fwd) < 0.20: l_dir = (e_fwd + 0.25 * cam_u - 0.18 * cam_r).normalized()
         l_eye.location, l_eye.rotation_euler = em + l_dir * 0.62, (-l_dir).to_track_quat("-Z", "Y").to_euler("XYZ")
         l_eye.keyframe_insert("location", frame=int(fr)); l_eye.keyframe_insert("rotation_euler", frame=int(fr))
-    for fr, en, sz in ((1, 135.0, 0.030), (77, 220.0, 0.036), (174, 220.0, 0.036), (175, 135.0, 0.030), (1369, 95.0, 0.028), (tf, 95.0, 0.028)):
+    for fr, en, sz in ((1, 135.0, 0.030), (77, 220.0, 0.036), (174, 220.0, 0.036), (175, 135.0, 0.030), (f6s, 95.0, 0.028), (tf, 95.0, 0.028)):
         ld.energy, ld.size = en, sz; ld.keyframe_insert("energy", frame=fr); ld.keyframe_insert("size", frame=fr)
     SA.set_fcurve_interp(ld, "CONSTANT")
-    SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(174, 702, 1188))
-    for fnm in ("L_P15_BallKey", "L_P15_MacroFill"):  # Gate frontal flat fill off on hero close-ups (3B & 6C) for Rembrandt side key/rim
-        if (fo := bpy.data.objects.get(fnm)) is not None: SA.keyframe_visibility(fo, [(1, 648), (703, 1368)], total_frames=tf)
+    SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED"); SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(174, 702, 1188, f6s - 1))
+    for fnm in ("L_P15_BallKey", "L_P15_MacroFill"):  # Gate frontal flat fill off on hero close-ups (3B & 6B) for Rembrandt side key/rim
+        if (fo := bpy.data.objects.get(fnm)) is not None: SA.keyframe_visibility(fo, [(1, 648), (703, f6s - 1)], total_frames=tf)
     return eye_mid_ref, linked, l_eye
 
 def _set_q_local(rig: Any, bn: str, q: Quaternion, f: int, pq: dict[str, Quaternion]) -> None:
@@ -254,13 +255,10 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (1140, f_stun, {**p_flinch, "spine": (4.2, 0.8, 2.2), "neck": (2.0, -0.4, 1.2), "head": (5.2, -1.6, 3.8), "jaw": 3.6, "eye_p": 8.2, "eye_yaw": 0.5, "lid": (-3.2, 1.4), "arm_l": a_after[0], "arm_r": a_after[1], "hand_l": "relaxed", "hand_r": "relaxed", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": 0.55, "root_off": (-0.006, 0.045, 0.084)}),
         (1164, f_stun, {**p_flinch, "spine": (6.2, 1.2, 3.2), "neck": (2.5, -0.6, 1.6), "head": (6.5, -2.0, 4.4), "jaw": 2.4, "eye_p": 9.0, "eye_yaw": 1.2, "lid": (-2.8, 1.4), "arm_l": a_hips[0], "arm_r": a_hips[1], "hand_l": "relaxed", "hand_r": "relaxed", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": -0.45, "root_off": (0.0, 0.036, 0.092)}),
         (1188, f_stun, {**p_flinch, "spine": (5.2, 0.8, 2.6), "neck": (2.0, -0.4, 1.4), "head": (5.8, -1.5, 3.6), "jaw": 1.6, "eye_p": 8.6, "eye_yaw": 1.5, "lid": (-2.4, 1.4), "arm_l": a_hips[0], "arm_r": a_hips[1], "hand_l": "relaxed", "hand_r": "relaxed", "leg_l": _STAND_LEG_L, "leg_r": _STAND_LEG_R, "breath": 0.40, "root_off": (0.0, 0.032, 0.094)}),
-        (1369, f_smirk1, {**p_smirk, "head": (-0.6, -1.0, 7.8), "eye_p": -1.8, "eye_yaw": 6.4, "breath": -0.45}),
-        *_blink(1386, f_smirk2, {**p_smirk, "head": (-0.4, -1.2, 8.2), "eye_p": -2.0, "eye_yaw": 6.8, "jaw": 0.0, "breath": 0.45}),
-        (1410, f_smirk2, {**p_smirk, "spine": (0.9, 0.0, 2.8), "head": (1.4, -1.4, 8.6), "eye_p": -2.6, "eye_yaw": 7.0, "jaw": 0.0, "breath": -0.40}),
-        (1426, f_smirk2, {**p_smirk, "spine": (0.5, 0.0, 2.5), "head": (-1.0, -1.5, 9.0), "eye_p": -1.6, "eye_yaw": 7.2, "jaw": 0.0, "breath": 0.45}),
-        (tf, f_smirk2, {**p_smirk, "spine": (0.6, 0.0, 2.5), "head": (-0.6, -1.3, 8.8), "eye_p": -1.8, "eye_yaw": 6.8, "jaw": 0.0, "breath": 0.30}),
+        (int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0]), f_stun, {**p_smirk, "head": (-0.6, -0.6, 5.2), "eye_p": -1.2, "eye_yaw": 4.2, "jaw": 2.4, "breath": -0.35}),
+        (tf, f_stun, {**p_smirk, "head": (-0.8, -0.6, 5.4), "eye_p": -1.4, "eye_yaw": 4.4, "jaw": 2.4, "breath": 0.25}),
     ]
-    return sorted(beats, key=lambda x: x[0])
+    return sorted([b for b in beats if b[0] <= tf], key=lambda x: x[0])
 
 def build_hero_acting(scene: Any, col: Any, eye_catchlight: Any = None, eyes_only_col: Any = None) -> dict[str, Any]:
     """Load Goyal Hero Master behind bowling ball, apply QA2 shaders, flush ball-grip IK, grounded boots & catchlight."""
@@ -309,7 +307,7 @@ def build_hero_acting(scene: Any, col: Any, eye_catchlight: Any = None, eyes_onl
         (int(C.BEATS["1B_HERO_SHIELD"][0]), int(C.BEATS["1B_HERO_SHIELD"][1])),
         (649, int(C.BEATS["3_SWAP_RIFLE"][1])),
         (int(C.BEATS["5B_BALL_CLEAVE_EXPLODE"][0]), int(C.BEATS["5B_BALL_CLEAVE_EXPLODE"][1])),
-        (int(C.BEATS["6C_DEADPAN_PAYOFF"][0]), tf),
+        (int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0]), tf),
     ]
     undershirt = hero.get("undershirt"); all_hero = {rig, *rig.children_recursive} | set(hero.get("objects") or ())
     perm_hide = {o for o in all_hero if o is not None and o.type != "CURVES" and (o == undershirt or any(t in o.name.lower() for t in hero_shaders.PERM_HIDE_TOKENS))}

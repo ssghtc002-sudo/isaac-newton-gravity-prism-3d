@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-19 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-19 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 20.20s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -29,8 +29,8 @@ AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1212))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 20.2000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -48,7 +48,7 @@ _DEFAULT_EV: dict[str, int] = {
     "xray_start": 798, "density_pulse": 864, "mushroom_peak": 996,
     "bgm_silence_start": 1044, "bullet_stop": 1056, "bgm_resume": 1062,
     "xray_end": 1122,
-    "armor_reveal": 1140, "strap_strain": 1212, "slump_start": 1272, "slump_land": 1356,
+    "headshot_fire": 1134, "headshot_impact": 1138, "headshot_exit": 1142,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -61,11 +61,11 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.88)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 18.92)),
 }
 
-# LOCKED S3-19 V1 73-WORD SCRIPT (24.00s @ 60fps)
-# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 17.40..17.70s (exact 300ms silence), 22.88..24.00s (1.12s silent hold)
+# LOCKED S3-19 V6 61-WORD SCRIPT (20.20s @ 60fps)
+# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 17.40..17.70s (exact 300ms silence), 18.84..20.20s (shock headshot finale)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -114,18 +114,6 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
         "start_s": 17.74, "max_end_s": 18.84, "rate": "+2%", "clause_gap_s": 0.0,
         "clauses": ("dead inside one bar.",),
         "text": "dead inside one bar.",
-    },
-    {
-        "id": "b8a_27lb",
-        "start_s": 18.88, "max_end_s": 21.06, "rate": "+6%", "clause_gap_s": 0.0,
-        "clauses": ("Still, a 27-pound million-dollar bar",),
-        "text": "Still, a 27-pound, million-dollar bar",
-    },
-    {
-        "id": "b8b_worst_armor",
-        "start_s": 21.14, "max_end_s": 22.88, "rate": "+6%", "clause_gap_s": 0.0,
-        "clauses": ("makes the worst body armor on Earth.",),
-        "text": "makes the worst body armor on Earth.",
     },
 )
 
@@ -252,13 +240,14 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP19-V1] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP19-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast & exact 300ms climax silence)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence & >=18.88s shock headshot)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
     voice_buf[s0:s1] = 0.0
+    voice_buf[int(round(18.88 * SR)) :] = 0.0
     stereo = np.stack([voice_buf, voice_buf], axis=1)
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(VOICE_WAV), "wb") as wf:
@@ -279,7 +268,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
     MANIFEST_JSON.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     audit = audit_voice_manifest_overlaps(MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not audit["passed"]:
-        raise RuntimeError(f"S3-19 V1 voice manifest audit failed: {audit['issues']}")
+        raise RuntimeError(f"S3-19 V6 voice manifest audit failed: {audit['issues']}")
     return manifest
 
 

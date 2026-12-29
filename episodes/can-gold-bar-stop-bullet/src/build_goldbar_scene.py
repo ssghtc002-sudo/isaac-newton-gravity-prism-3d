@@ -54,20 +54,22 @@ def _build_p19_camera(scene: Any, col: Any, C: Any) -> Any:
     scene.render.use_motion_blur, scene.render.motion_blur_shutter = True, 0.42
 
     tf, ev, b = int(C.TOTAL_FRAMES), dict(C.EV), dict(C.BEATS)
-    b1b, b1c, b2, b3, b4a, b4b, b5, b6a = (
-        b[k] for k in ("1B_BULLET_FLIGHT_BAR", "1C_LIVE_PUNCH_IN", "2_REWIND_TRACK", "3_FINGERNAIL_SCRATCH", "4A_CLAY_CRATER_PEEL", "4B_DENSITY_XRAY", "5_DEAD_STOP_XRAY", "6A_ARMOR_STRAP_HERO")
+    b6 = b.get("6B_SHOCK_HEADSHOT") or b["6A_ARMOR_STRAP_HERO"]
+    b1b, b1c, b2, b3, b4a, b4b, b5 = (
+        b[k] for k in ("1B_BULLET_FLIGHT_BAR", "1C_LIVE_PUNCH_IN", "2_REWIND_TRACK", "3_FINGERNAIL_SCRATCH", "4A_CLAY_CRATER_PEEL", "4B_DENSITY_XRAY", "5_DEAD_STOP_XRAY")
     )
     for fr, sh in (
         (1, 0.42), (11, 0.42), (12, 0.55), (b1b[1], 0.55), (b1c[0], 0.42), (b1c[1], 0.42),
         (b2[0], 0.72), (b2[1], 0.72), (b3[0], 0.35), (b3[1], 0.35), (b4a[0], 0.62), (b4a[1], 0.62),
-        (b4b[0], 0.02), (b5[1], 0.02), (b6a[0], 0.42), (tf, 0.42),
+        (b4b[0], 0.02), (b5[1], 0.02), (b6[0], 0.42), (tf, 0.42),
     ):
         scene.render.motion_blur_shutter = sh; scene.render.keyframe_insert("motion_blur_shutter", frame=int(fr))
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
     cuts_tuple = tuple(int(x) for x in C.HARD_CUT_PRE_FRAMES)
-    li, si, bs, sl0, sl1 = int(ev["live_impact"]), int(ev["slow_impact"]), int(ev["bullet_stop"]), int(ev["slump_start"]), int(ev["slump_land"])
-    dense_w = [(1, 100), b1b, (li - 4, li + 14), b2, (si - 4, si + 14), (bs - 8, bs + 14), (sl0 - 4, min(tf, sl1 + 14))]
+    li, si, bs = int(ev["live_impact"]), int(ev["slow_impact"]), int(ev["bullet_stop"])
+    hs0, hs1 = int(ev.get("headshot_fire", b6[0])), int(ev.get("headshot_exit", min(tf, b6[0] + 8)))
+    dense_w = [(1, 100), b1b, (li - 4, li + 14), b2, (si - 4, si + 14), (bs - 8, bs + 14), (max(1, hs0 - 2), min(tf, hs1 + 14))]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
 
@@ -149,8 +151,8 @@ def build_scene(
     samples: int = 36, scale_pct: int = 100, animatic: bool = False,
     use_8bit: bool = True, engine: str = "CYCLES", out_blend: str = "", **kwargs: Any,
 ) -> dict[str, Any]:
-    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting, p19_v5_upgrade
+    """Assemble S3-19 Blender 5.3 AgX Gold Bar Ballistics V6 scene (1212f / 20.20s, 1080x1920 @ 60fps)."""
+    import p19_contract as C, p19_vault_env, p19_gold_bar, p19_gun_and_vfx, p19_xray_density, p19_hero_acting, p19_v5_upgrade, p19_v6_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -181,15 +183,20 @@ def build_scene(
         scene, env=env_info, bar=ctx["bar"], gun=ctx["gun"], xray=ctx["xray"],
         hero=ctx["hero"], camera=cam_obj, C=C, samples=samples,
     )
+    v6_info = p19_v6_upgrade.apply_p19_v6_upgrade(
+        scene, env=env_info, bar=ctx["bar"], gun=ctx["gun"], xray=ctx["xray"],
+        hero=ctx["hero"], camera=cam_obj, C=C,
+    )
+    scene.frame_end = tf
     if not animatic and "EEVEE" in eng: eng = _configure_engine(scene, engine, samples, animatic)
     scene.frame_set(1); bpy.context.view_layer.update()
     save_path = out_blend or str(kwargs.get("save_blend", ""))
     if save_path:
         bp = Path(save_path).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    ph = v5_info.get("physics") or {}
-    print(f"[Build DONE] S3-19 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} curls={ph.get('gold_curls', 0)} drop={ph.get('dropped_bar', '')} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v5": v5_info}
+    aud = v6_info.get("audit") or {}
+    print(f"[Build DONE] S3-19 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} v6_pass={aud.get('passed')} bc_f={aud.get('bulletcam_fstop')} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "bar": ctx["bar"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "camera": cam_obj, "engine": eng, "v5": v5_info, "v6": v6_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-20 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-20 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 21.60s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-playing-cards-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1296))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 21.6000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -50,7 +50,8 @@ _DEFAULT_EV: dict[str, int] = {
     "bgm_silence_start": 1086,  # 18.1000s
     "bullet_stop": 1098,        # 18.3000s
     "bgm_resume": 1104,         # 18.4000s (exact 300.0ms BGM silence)
-    "stare_beat": 1152, "card_reveal": 1236, "cards_drop": 1356,
+    "stare_beat": 1152,
+    "headshot_fire": 1222, "headshot_impact": 1226, "headshot_exit": 1230,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -63,12 +64,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.70)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.38)),
 }
 
-# LOCKED S3-20 74-WORD SCRIPT (24.00s @ 60fps, calm natural pacing <= +10% rate, atempo=1.000)
+# LOCKED S3-20 V6 65-WORD SCRIPT (21.60s @ 60fps, calm natural pacing <= +10% rate, atempo=1.000)
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 12.26..12.94s (Shot 2 + Bullet-Cam),
-# 18.10..18.40s (exact 300ms climax silence), 22.65..24.00s (>=1.35s silent deadpan hold)
+# 18.10..18.40s (exact 300ms climax silence), 20.36..21.60s (sudden shocking headshot twist!)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -114,15 +115,9 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "b6a_survive",
-        "start_s": 19.66, "max_end_s": 20.38, "rate": "+2%", "clause_gap_s": 0.0,
-        "clauses": ("You'll survive,",),
-        "text": "You'll survive,",
-    },
-    {
-        "id": "b6b_hand",
-        "start_s": 20.46, "max_end_s": 22.64, "rate": "+4%", "clause_gap_s": 0.0,
-        "clauses": ("though you're still stuck with a terrible pocket hand.",),
-        "text": "though you're still stuck with a terrible pocket hand.",
+        "start_s": 19.66, "max_end_s": 20.38, "rate": "+5%", "clause_gap_s": 0.0,
+        "clauses": ("You'll survive.",),
+        "text": "You'll survive.",
     },
 )
 
@@ -249,13 +244,15 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP20-V1] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP20-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast & 300ms climax silence)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, >=20.36s shock headshot)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
+    hs0 = int(round((EV["headshot_fire"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
     voice_buf[s0:s1] = 0.0
+    voice_buf[hs0:] = 0.0
     stereo = np.stack([voice_buf, voice_buf], axis=1)
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(VOICE_WAV), "wb") as wf:

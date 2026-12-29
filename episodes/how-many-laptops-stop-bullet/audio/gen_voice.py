@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-13 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-13 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 21.80s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-laptops-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1308))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 21.8000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -51,7 +51,10 @@ _DEFAULT_EV: dict[str, int] = {
     "bgm_silence_start": 1086,  # 18.1000s
     "bullet_stop": 1098,        # 18.3000s
     "bgm_resume": 1104,         # 18.4000s (exact 300.0ms BGM silence)
-    "stare_beat": 1156, "pack_hoist": 1248, "back_crick": 1326,
+    "stare_beat": 1156,
+    "headshot_fire": 1238,      # 20.6333s (sudden V6 shock headshot)
+    "headshot_impact": 1242,    # 20.7000s
+    "headshot_exit": 1246,      # 20.7667s
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 EV.setdefault("fire_1", EV["shot1_fire"])
@@ -66,12 +69,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.92)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.65)),
 }
 
-# LOCKED S3-13 73-WORD SCRIPT (24.00s @ 60fps)
+# LOCKED S3-13 V6 65-WORD SCRIPT (21.80s @ 60fps)
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 12.92..13.56s (Shot 2 + Bullet-Cam),
-# 18.10..18.40s (exact 300ms climax silence), 22.92..24.00s (>=1.08s silent comedy hold)
+# 18.10..18.40s (exact 300ms climax silence), 20.60..21.80s (sudden V6 shock headshot finale)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_hook",
@@ -123,15 +126,9 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "b8a_survive",
-        "start_s": 19.92, "max_end_s": 20.60, "rate": "+2%", "clause_gap_s": 0.0,
-        "clauses": ("You'll survive,",),
-        "text": "You'll survive,",
-    },
-    {
-        "id": "b8b_back",
-        "start_s": 20.68, "max_end_s": 22.90, "rate": "+6%", "clause_gap_s": 0.0,
-        "clauses": ("assuming three laptops don't break your back first.",),
-        "text": "assuming three laptops don't break your back first.",
+        "start_s": 19.92, "max_end_s": 20.57, "rate": "+4%", "clause_gap_s": 0.0,
+        "clauses": ("You'll survive.",),
+        "text": "You'll survive.",
     },
 )
 

@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-21 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Unified Workshop FDN Bus (<= 345L)."""
+"""gen_sfx.py — S3-21 V6 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Shock Headshot (23.60s, <= 345L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -40,8 +40,7 @@ AMB_WAV = OUT_DIR / "amb_stem.wav"
 ROOM = "workshop"  # Bright concrete/metal ballistic workshop FDN: 11ms pre-delay, RT60 0.88s, 5.0kHz HF damp
 
 POLYCARB_SNAP_F = 218   # Exact polycarbonate front-shell crack sync (+2f post f216 single_nokia_hit)
-BOOT_LOCK_F = 1268      # Exact keypad_click_0ms + Nokia 8-bit boot chime sync (+/-1f with Wave-C 3D LCD on!)
-SNAKE_BEEP_F = 1340     # Exact Snake food-pickup double-beep right after VO ends (22.3333s)
+BOOT_LOCK_F = 1268      # Exact keypad_click_0ms + Nokia 8-bit boot chime sync (21.13..21.65s)
 
 
 def _t(ev_key: str) -> float:
@@ -235,24 +234,35 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("machinery_servo.wav", rate=0.88, bp=(115.0, 420.0), dur=0.33, fade_in=0.008, fade_out=0.025, auto_trim=False), _f_s(1212), gain=0.24, ndc_x=ndc_bz, dist_m=dist_bz, room_key=ROOM, wet_scale=0.35)
     place_spatial_cue(foley_buf, rev_buf, load_foley("machinery_servo.wav", rate=0.90, bp=(115.0, 420.0), dur=0.28, fade_in=0.008, fade_out=0.025, auto_trim=False), _f_s(1241), gain=0.22, ndc_x=ndc_bz, dist_m=dist_bz, room_key=ROOM, wet_scale=0.35)
 
-    # CRITICAL SYNC LOCK (+/-1f): Tactile silicone keypad_click_0ms @ EXACT f1268 + Nokia 8-bit boot chime @ f1268+0.008s!
+    # CRITICAL SYNC LOCK (+/-1f): Tactile silicone keypad_click_0ms @ EXACT f1268 + Nokia 8-bit boot chime (21.13..21.65s)!
     t_boot = _f_s(BOOT_LOCK_F)
     ndc_bt, dist_bt = _sp(C.PHONE4_HERO_POS, float(BOOT_LOCK_F))
     place_spatial_cue(hero_buf, rev_buf, load_foley("keypad_click_0ms.wav", rate=1.04, bp=(260.0, 6400.0), dur=0.12, fade_in=0.0003), t_boot, gain=0.68, ndc_x=ndc_bt, dist_m=dist_bt, room_key=ROOM, wet_scale=0.45)
     for dt_b, r_b, d_b, g_b in ((0.008, 0.412, 0.105, 0.44), (0.116, 0.520, 0.105, 0.42), (0.224, 0.618, 0.110, 0.44), (0.336, 0.824, 0.185, 0.48)):
         place_spatial_cue(hero_buf, rev_buf, load_foley("nokia_8bit_beep_0ms.wav", rate=r_b, bp=(680.0, 6800.0), dur=d_b, fade_in=0.0004, fade_out=0.012), t_boot + dt_b, gain=g_b, ndc_x=ndc_bt, dist_m=dist_bt, room_key=ROOM, wet_scale=0.55)
 
-    # CRITICAL SYNC LOCK: Snake food-pickup double-beep (`nokia_8bit_beep_0ms.wav`) @ EXACT f1340 (22.3333s)!
-    t_snk = _f_s(SNAKE_BEEP_F)
-    ndc_sk, dist_sk = _sp(C.PHONE4_HERO_POS, float(SNAKE_BEEP_F))
-    place_spatial_cue(hero_buf, rev_buf, load_foley("nokia_8bit_beep_0ms.wav", rate=0.618, bp=(720.0, 6800.0), dur=0.072, fade_in=0.0003, fade_out=0.008), t_snk, gain=0.48, ndc_x=ndc_sk, dist_m=dist_sk, room_key=ROOM, wet_scale=0.55)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("nokia_8bit_beep_0ms.wav", rate=0.824, bp=(720.0, 6800.0), dur=0.110, fade_in=0.0003, fade_out=0.014), t_snk + 0.088, gain=0.52, ndc_x=ndc_sk, dist_m=dist_sk, room_key=ROOM, wet_scale=0.55)
+    # 11. BEAT 6C SHOCK HEADSHOT (headshot_fire=f1344 / 22.400s): 4-layer 9mm gunshot + supersonic zip + sharp impact thwack!
+    t_hs_fire, t_hs_imp, t_hs_exit = _t("headshot_fire"), _t("headshot_impact"), _t("headshot_exit")
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs_fire, caliber="9mm", surface="workshop_bench", cold_open=True,
+        seed=69, pan=-0.18, gain=1.00, room_key=ROOM, brass_delay_s=0.28,
+    )
+    zip_hs = doppler_lpf_sweep(load_foley("bullet_whizz.wav", rate=1.28, hp=520.0, dur=0.14, fade_in=0.0005, fade_out=0.012), 16500.0, 950.0, 14000.0, -0.45, 0.25, 1.24, 0.86)
+    mix_into_buffer(hero_buf, zip_hs, int(round((t_hs_fire + 0.008) * SR)), gain=0.78)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_cam_whoosh_0ms.wav", rate=1.42, bp=(800.0, 9500.0), dur=0.10, fade_in=0.0004, fade_out=0.012), t_hs_fire + 0.010, gain=0.52, ndc_x=-0.14, dist_m=0.85, room_key=ROOM)
 
-    # Subtle flannel rustle on deadpan hero nod (f1356 / 22.600s)
-    ndc_nd, dist_nd = _sp(C.HERO_HEAD_CENTER, float(C.EV["hero_nod"]))
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.78, lp=1400.0, dur=0.22, fade_in=0.012), _t("hero_nod"), gain=0.20, ndc_x=ndc_nd, dist_m=dist_nd, room_key=ROOM)
+    ndc_hs, dist_hs = _sp(C.HERO_HEAD_CENTER, float(C.EV["headshot_impact"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("resin_shatter_dense_0ms.wav", rate=1.18, bp=(550.0, 7200.0), dur=0.16, fade_in=0.0003), t_hs_imp, gain=0.84, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=1.08, bp=(110.0, 3200.0), dur=0.22, fade_in=0.0003), t_hs_imp + 0.001, gain=0.96, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.16, bp=(160.0, 4200.0), dur=0.18, fade_in=0.0003), t_hs_imp + 0.002, gain=0.88, ndc_x=ndc_hs + 0.04, dist_m=dist_hs, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hs_imp + 0.003, gain=0.62, rate=0.96, hp=34.0, lp=92.0, offset_s=0.20, dur=0.22, auto_trim=False, fade_in=0.002)
 
-    # 11. UNIFIED SINGLE WORKSHOP FDN BUS (RT60=0.88s) + CONTINUOUS `room_tone_workshop_loop` BED + SILENCE LOCK
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=1.22, bp=(420.0, 6200.0), dur=0.15, fade_in=0.0004), t_hs_exit, gain=0.58, ndc_x=ndc_hs + 0.14, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_whizz.wav", rate=0.92, bp=(480.0, 8200.0), dur=0.18, fade_in=0.001), t_hs_exit + 0.008, gain=0.42, ndc_x=0.42, dist_m=1.10, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("plastic_shell_clack_0ms.wav", rate=1.02, bp=(280.0, 5200.0), dur=0.14, fade_in=0.0004), t_hs_exit + 0.24, gain=0.38, ndc_x=0.10, dist_m=0.95, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.82, lp=420.0, dur=0.24, fade_in=0.006), t_hs_exit + 0.38, gain=0.32, ndc_x=ndc_hs, dist_m=dist_hs + 0.25, room_key=ROOM)
+
+    # 12. UNIFIED SINGLE WORKSHOP FDN BUS (RT60=0.88s) + CONTINUOUS `room_tone_workshop_loop` BED + SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
     wm, ws = 0.5 * (wet_room[:, 0] + wet_room[:, 1]), 0.5 * (wet_room[:, 0] - wet_room[:, 1]) * 0.68
     foley_buf = (foley_buf + np.column_stack([wm + ws, wm - ws])).astype(np.float32)
@@ -263,7 +273,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-21 V5 Real CC0 Foley + Workshop FDN (RT60=0.88s, f218/f1268/f1340 locked) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-21 V6 Real CC0 Foley + Workshop FDN (23.60s, f1268 boot, f1344 shock headshot) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

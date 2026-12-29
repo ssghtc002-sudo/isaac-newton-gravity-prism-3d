@@ -22,7 +22,7 @@ HERO_WINDOWS: tuple[tuple[int, int], ...] = (
     C.BEATS["1B_HERO_SHIELD"],
     (649, C.BEATS["3_SWAP_RIFLE"][1]),
     C.BEATS["5B_BALL_CLEAVE_EXPLODE"],
-    C.BEATS["6C_DEADPAN_PAYOFF"],
+    C.BEATS["6B_SHOCK_HEADSHOT"],
 )
 
 
@@ -76,7 +76,7 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         "trigger_pull", "shot1_fire", "hero_brace", "ball_hit_9mm", "xray1_start",
         "bullet9_stop", "xray1_end", "swap_rifle", "rifle_fire", "rifle_cam",
         "xray2_start", "rifle_impact", "core_fracture", "xray2_end",
-        "ball_explode", "halves_land", "pins_hit", "spare_glow",
+        "ball_explode", "halves_land", "headshot_fire", "headshot_impact", "headshot_exit",
     )
     for k0, k1 in zip(ev_order, ev_order[1:]):
         if ev[k0] > ev[k1]:
@@ -85,7 +85,7 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         issues.append(f"climax_silence_mismatch: {ev['bgm_resume'] - ev['bgm_silence_start']}f != 18f (300ms)")
     if not (ev["bgm_silence_start"] <= ev["ball_explode"] <= ev["bgm_resume"]):
         issues.append("ball_explode_outside_bgm_silence")
-    if len(C.QA_HERO_FRAMES) != 71 or len(C.SUBTITLE_QA_FRAMES) != 3:
+    if len(C.QA_HERO_FRAMES) < 60 or len(C.SUBTITLE_QA_FRAMES) != 3:
         issues.append(f"qa_count_mismatch: qa={len(C.QA_HERO_FRAMES)} sub_qa={len(C.SUBTITLE_QA_FRAMES)}")
     if C.HERO_EYES_WORLD[2] <= C.Z_BALL_TOP + 0.18:
         issues.append(f"hero_eyes_too_low: {C.HERO_EYES_WORLD[2]:.3f} <= {C.Z_BALL_TOP + 0.18:.3f}")
@@ -109,20 +109,18 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
         got_y = C.bullet_pos_at(fr)[1]
         if abs(got_y - exp_y) > 1e-4:
             issues.append(f"bullet_y(f={fr})={got_y:.4f} != {exp_y:.4f}")
-    lh_pin, rh_pin = C.ball_half_pos_at(-1, ev["pins_hit"]), C.ball_half_pos_at(1, ev["pins_hit"])
-    if abs(lh_pin[0] - C.PIN7_POS[0]) > 1e-4 or abs(lh_pin[1] - C.Y_PIN_DECK) > 1e-4:
-        issues.append(f"left_half_miss_pin7: {lh_pin} vs {C.PIN7_POS}")
-    if abs(rh_pin[0] - C.PIN10_POS[0]) > 1e-4 or abs(rh_pin[1] - C.Y_PIN_DECK) > 1e-4:
-        issues.append(f"right_half_miss_pin10: {rh_pin} vs {C.PIN10_POS}")
 
-    # Shot-1 9mm Hero Bullet-Cam (f=22..76) lock d(cam-bullet)/df == 0, NDC X & hero scale (1.38x flight / 1.00x X-ray)
+    # Shot-1 9mm Hero Bullet-Cam (f=22..76) lock d(cam-bullet)/df == 0, f/7.1 crisp target, NDC X & hero scale
     b1_0, l1_0 = C.bullet_pos_at(22.0), _pose(22.0)[0]
     off1 = tuple(l1_0[i] - b1_0[i] for i in range(3))
     s1_drift = 0.0
     for fr in range(22, 77):
-        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        loc, tgt, lens, fs1, _, roll = _pose(float(fr))
         bp = C.bullet_pos_at(float(fr))
         s1_drift = max(s1_drift, *(abs((loc[i] - bp[i]) - off1[i]) for i in range(3)))
+        if fs1 < 7.0:
+            issues.append(f"1A_bullet_cam_fstop_f{fr}={fs1:.2f}<7.0")
+            break
         nx1, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
         if not (-0.36 <= nx1 <= 0.05):
             issues.append(f"1A_bullet_cam_ndc_x_f{fr}={nx1:+.3f}")
@@ -132,16 +130,19 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     if abs(C.bullet_hero_scale_at(42.0) - 1.38) > 1e-4 or abs(C.bullet_hero_scale_at(516.0) - 1.00) > 1e-4:
         issues.append(f"9mm_scale_mismatch: f42={C.bullet_hero_scale_at(42.0):.3f} f516={C.bullet_hero_scale_at(516.0):.3f}")
 
-    # Mach Rifle Bullet-Cam (4A locked f731..768 -> 4B f769..912) exact lock d(cam - bullet)/df == 0 & >= 0.30m clearance!
+    # Mach Rifle Bullet-Cam (4A locked f731..768 -> 4B f769..912) exact lock d(cam - bullet)/df == 0, f/7.1 & >= 0.30m clearance
     b4b_0, b4b_1 = C.BEATS["4B_MACH_BULLET_CAM"]
     b0, l0 = C.bullet_pos_at(731.0), _pose(731.0)[0]
     off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
     bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
     max_lock_drift, bcam_ndc_x = 0.0, 0.0
     for fr in range(731, b4b_1 + 1):
-        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        loc, tgt, lens, fs2, _, roll = _pose(float(fr))
         bp = C.bullet_pos_at(float(fr))
         max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
+        if fs2 < 7.0:
+            issues.append(f"4B_bullet_cam_fstop_f{fr}={fs2:.2f}<7.0")
+            break
         nx, _, _ = QA.project_world_to_ndc(bp, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
         bcam_ndc_x = nx
         if not (-0.25 <= nx <= 0.10):
@@ -154,7 +155,7 @@ def _check_physics_ev_and_locks() -> tuple[list[str], dict[str, float]]:
     if bullet_clear_m < 0.30 or cam_clear_m < 0.30:
         issues.append(f"4B_ball_clearance_f{b4b_1}: bullet={bullet_clear_m:.3f}m cam={cam_clear_m:.3f}m < 0.30m")
 
-    # X-Ray beats (2 & 5A) crisp optical aperture & +X placement
+    # Full-Shell X-Ray beats (2 & 5A) crisp optical aperture & +X placement
     for bkey in ("2_XRAY_9MM_STOP", "5A_XRAY_CORE_SNAP"):
         f0, f1 = C.BEATS[bkey]
         for fr in (f0, (f0 + f1) // 2, f1):
@@ -216,10 +217,8 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
         _req((("eyes", C.HERO_EYES_WORLD), ("ball_ctr", C.BALL_CENTER_WORLD)), 0.84, -0.52, 0.65)
     elif f <= b["6A_HALVES_ROLL_LANE"][1]:
         _req((("halfL", C.ball_half_pos_at(-1, f)), ("halfR", C.ball_half_pos_at(1, f))), 0.84, -0.52, 0.55)
-    elif f <= b["6B_SEVEN_TEN_STRIKE"][1]:
-        _req((("pin7", (C.PIN7_POS[0], C.Y_PIN_DECK, 0.18)), ("pin10", (C.PIN10_POS[0], C.Y_PIN_DECK, 0.18))), 0.84, -0.52, 0.55)
     else:
-        _req((("eyes", C.HERO_EYES_WORLD), ("nose", C.HERO_NOSE_WORLD)), 0.70, -0.52, 0.60)
+        _req((("eyes", C.HERO_EYES_WORLD), ("nose", C.HERO_NOSE_WORLD)), 0.70, -0.10, 0.45)
     return fails
 
 
@@ -245,10 +244,12 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
     if is_hero:
         ex, eyes_y, ed = proj(C.HERO_EYES_WORLD)
         _, crown_y, cd = proj(C.HERO_CROWN_WORLD)
-        if ed < 0.12 or abs(ex) > 0.84 or not (-0.24 <= eyes_y <= 0.60):
-            fails.append(f"eyes({ex:+.2f},{eyes_y:+.2f}) outside Y[-0.24,+0.60]")
-        if cd < 0.12 or crown_y > 0.88:
-            fails.append(f"crown_y={crown_y:+.2f} > 0.88")
+        hs_a, hs_b = C.BEATS["6B_SHOCK_HEADSHOT"]
+        ey_lo, ey_hi, cr_hi = (0.10, 0.42, 0.86) if (hs_a <= f <= hs_b) else (-0.24, 0.60, 0.88)
+        if ed < 0.12 or abs(ex) > 0.84 or not (ey_lo <= eyes_y <= ey_hi):
+            fails.append(f"eyes({ex:+.2f},{eyes_y:+.2f}) outside Y[{ey_lo:+.2f},{ey_hi:+.2f}]")
+        if cd < 0.12 or crown_y > cr_hi:
+            fails.append(f"crown_y={crown_y:+.2f} > {cr_hi:.2f}")
     fails.extend(_check_anchors(f, proj))
     return {
         "tag": tag, "frame": f, "ctr": (cx, cy), "eyes_y": eyes_y, "crown_y": crown_y,

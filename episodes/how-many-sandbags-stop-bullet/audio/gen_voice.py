@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-sandbags-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1308))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 21.8000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -50,7 +50,7 @@ _DEFAULT_EV: dict[str, int] = {
     "bgm_resume": 942,         # 15.7000s (exact 300.0ms BGM digital silence!)
     "burst_shot_1": 948, "burst_shot_2": 976, "burst_shot_3": 1004,
     "sand_pour_start": 1044, "sand_pour_peak": 1104, "sack_collapse_end": 1172,
-    "hero_shock": 1200, "hero_glance_brick": 1308,
+    "hero_shock": 1200, "headshot_fire": 1240, "headshot_impact": 1244, "headshot_exit": 1248,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -63,11 +63,11 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.72)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.68)),
 }
 
-# LOCKED S3-17 V1 73-WORD SCRIPT (24.00s @ 60fps)
-# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 15.40..15.70s (exact 300ms pivot silence), 22.72..24.00s (1.28s silent hold)
+# LOCKED S3-17 V6 65-WORD SCRIPT (21.80s @ 60fps)
+# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 15.40..15.70s (300ms pivot silence), 20.66..21.80s (shock headshot finale)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "s1_hook",
@@ -118,10 +118,10 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
         "text": "Sand pours right out, draining your shield.",
     },
     {
-        "id": "s8_empty_sack",
-        "start_s": 19.68, "max_end_s": 22.72, "rate": "+5%", "clause_gap_s": 0.045,
-        "clauses": ("Now you're hiding behind an empty sack,", "wishing you'd picked brick."),
-        "text": "Now you're hiding behind an empty sack, wishing you'd picked brick.",
+        "id": "s8_dead",
+        "start_s": 19.68, "max_end_s": 20.65, "rate": "+0%", "clause_gap_s": 0.0,
+        "clauses": ("Now you're dead.",),
+        "text": "Now you're dead.",
     },
 )
 
@@ -172,19 +172,26 @@ def _trim_silence(sig: np.ndarray, thr: float = 0.014) -> tuple[np.ndarray, floa
     return sig[i0:i1], max(0.06, (s1 - s0) / float(SR))
 
 
-def _render_segment_clauses(
-    seg: dict[str, Any], out_dir: Path, rate_pct: int, atempo: float,
+def _synth_segment_mp3s(
+    seg: dict[str, Any], out_dir: Path, rate_pct: int,
+) -> list[tuple[Path, list[dict[str, Any]]]]:
+    items: list[tuple[Path, list[dict[str, Any]]]] = []
+    for ci, clause in enumerate(seg["clauses"]):
+        mp3_tmp = out_dir / f"_tmp_p17v6_{seg['id']}_c{ci}.mp3"
+        raw_words = asyncio.run(_synth_clause_mp3(str(clause), f"{rate_pct:+d}%", mp3_tmp))
+        items.append((mp3_tmp, raw_words))
+    return items
+
+
+def _decode_segment_clauses(
+    seg: dict[str, Any], mp3_items: list[tuple[Path, list[dict[str, Any]]]], atempo: float,
 ) -> tuple[np.ndarray, list[dict[str, Any]]]:
     gap_n = int(round(float(seg.get("clause_gap_s", 0.0)) * SR))
     parts: list[np.ndarray] = []
     words_rel: list[dict[str, Any]] = []
     cursor_s = 0.0
-    for ci, clause in enumerate(seg["clauses"]):
-        mp3_tmp = out_dir / f"_tmp_p17v1_{seg['id']}_c{ci}.mp3"
-        raw_words = asyncio.run(_synth_clause_mp3(str(clause), f"{rate_pct:+d}%", mp3_tmp))
-        sig_raw = _decode_voice_f32(mp3_tmp, atempo=atempo)
-        mp3_tmp.unlink(missing_ok=True)
-        trimmed, speech_span = _trim_silence(sig_raw)
+    for ci, (mp3_tmp, raw_words) in enumerate(mp3_items):
+        trimmed, speech_span = _trim_silence(_decode_voice_f32(mp3_tmp, atempo=atempo))
         if ci > 0 and gap_n > 0:
             parts.append(np.zeros(gap_n, dtype=np.float32))
             cursor_s += gap_n / float(SR)
@@ -204,34 +211,38 @@ def _render_segment_clauses(
 
 
 def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
-    """Build waveform-anchored S3-17 V1 broadcast voice stem + word-level JSON manifest (NEVER hard-slices!)."""
+    """Build waveform-anchored S3-17 V6 broadcast voice stem + word-level JSON manifest (NEVER hard-slices!)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     voice_buf = np.zeros(int(round(DURATION_S * SR)), dtype=np.float32)
     lines_out: list[dict[str, Any]] = []
 
     for seg in VOICE_SEGMENTS:
         budget = float(seg["max_end_s"]) - float(seg["start_s"])
-        rate_pct = _parse_pct(str(seg["rate"]))
-        atempo = 1.0
-        sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=1.0)
-        dur = sig.size / float(SR)
-        if dur > budget and budget > 0.25:
-            ratio = (dur / budget) * 1.015
-            if ratio <= 1.16:
-                atempo = max(0.95, min(1.18, ratio))
-                sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=atempo)
-                dur = sig.size / float(SR)
-            else:
-                boost = min(36, rate_pct + int(round((dur / budget - 1.0) * 120.0)))
-                rate_pct = max(rate_pct, boost)
-                sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=1.0)
-                dur = sig.size / float(SR)
-                if dur > budget:
-                    atempo = max(0.95, min(1.18, (dur / budget) * 1.015))
-                    sig, words_rel = _render_segment_clauses(seg, out_dir, rate_pct, atempo=atempo)
+        rate_pct, atempo = _parse_pct(str(seg["rate"])), 1.0
+        mp3_items = _synth_segment_mp3s(seg, out_dir, rate_pct)
+        try:
+            sig, words_rel = _decode_segment_clauses(seg, mp3_items, atempo=1.0)
+            dur = sig.size / float(SR)
+            if dur > budget and budget > 0.25:
+                ratio = (dur / budget) * 1.015
+                if ratio > 1.16:
+                    for p_old, _ in mp3_items:
+                        p_old.unlink(missing_ok=True)
+                    rate_pct = max(rate_pct, min(36, rate_pct + int(round((dur / budget - 1.0) * 120.0))))
+                    mp3_items = _synth_segment_mp3s(seg, out_dir, rate_pct)
+                    sig, words_rel = _decode_segment_clauses(seg, mp3_items, atempo=1.0)
                     dur = sig.size / float(SR)
+                for _ in range(2):
+                    if dur <= budget:
+                        break
+                    atempo = max(0.95, min(1.18, atempo * (dur / budget) * 1.015))
+                    sig, words_rel = _decode_segment_clauses(seg, mp3_items, atempo=atempo)
+                    dur = sig.size / float(SR)
+        finally:
+            for p_old, _ in mp3_items:
+                p_old.unlink(missing_ok=True)
         if dur > budget + 0.015:
-            raise RuntimeError(f"S3-17 V1 clip {seg['id']} exceeded window: {dur:.3f}s > {budget:.3f}s")
+            raise RuntimeError(f"S3-17 V6 clip {seg['id']} exceeded window: {dur:.3f}s > {budget:.3f}s")
 
         t0 = float(seg["start_s"])
         t1 = t0 + dur
@@ -248,7 +259,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP17-V1] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP17-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
     # Guarantee absolute speech-free zones (0.00..0.46s hook blast & exact 300ms pivot silence)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))

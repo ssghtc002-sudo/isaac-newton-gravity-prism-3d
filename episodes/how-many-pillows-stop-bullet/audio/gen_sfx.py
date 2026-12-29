@@ -172,17 +172,21 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, feath2, t_hit + 0.010, gain=0.50, ndc_x=0.16, dist_m=dist_c, room_key="bedroom")
     place_foley(hero_buf, "cinema_sub_drop.wav", t_res, gain=0.78, rate=0.86, hp=32.0, lp=160.0, offset_s=0.20, dur=0.42, auto_trim=False, fade_in=0.003)
 
-    # 10. ACT 5 COMEDY ENDING: Alarm clock (f1213), spent bullet roll (f1288), cozy duvet pull (f1296)
-    t_clk = _t("clock_cut", 1213)
-    ndc_ck, dist_ck = _sp(C.CLOCK_FACE_CENTER, 1228.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("gun_click_sear.wav", rate=1.72, bp=(900.0, 5600.0), dur=0.055, fade_in=0.0005), t_clk, gain=0.48, ndc_x=ndc_ck, dist_m=dist_ck, room_key="bedroom")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.56, bp=(820.0, 5200.0), dur=0.065, fade_in=0.0005), t_clk + 0.48, gain=0.44, ndc_x=ndc_ck, dist_m=dist_ck, room_key="bedroom")
-    t_roll = 1288.0 / float(V.FPS)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("brass_shell_carpet_0ms.wav", rate=0.88, bp=(380.0, 2800.0), dur=0.20, fade_in=0.002), t_roll, gain=0.42, ndc_x=-0.26, dist_m=0.85, room_key="bedroom")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.74, bp=(180.0, 1400.0), dur=0.22, fade_in=0.008), t_roll + 0.02, gain=0.26, ndc_x=-0.22, dist_m=0.85, room_key="bedroom")
-    t_duv = _t("blanket_pull", 1296)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.76, lp=1400.0, dur=0.56, fade_in=0.020), t_duv, gain=0.58, ndc_x=-0.06, dist_m=0.95, room_key="bedroom")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("pillow_puff_thump_0ms.wav", rate=0.74, lp=460.0, dur=0.28, fade_in=0.012), t_duv + 0.14, gain=0.46, ndc_x=0.04, dist_m=0.95, room_key="bedroom")
+    # 10. V6 SHOCKING HEADSHOT FINALE (f1192=19.867s): 4-layer 9mm gunshot + supersonic bullet zip + sharp impact thwack
+    t_hs = _t("headshot_fire", 1192)
+    t_himp = _t("headshot_impact", 1196)
+    t_hex = _t("headshot_exit", 1200)
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs, caliber="9mm", surface="bedroom_carpet", cold_open=True,
+        seed=3, pan=-0.42, gain=1.02, room_key="bedroom", brass_delay_s=0.22,
+    )
+    hs_zip = doppler_lpf_sweep(load_foley("bullet_whizz.wav", rate=1.16, hp=320.0, dur=0.28, fade_in=0.001), 18000.0, 850.0, 18000.0, -0.78, 0.82, 1.28, 0.76)
+    mix_into_buffer(foley_buf, hs_zip, int(round((t_hs + 0.010) * SR)), gain=0.78)
+    ndc_hs, dist_hs = _sp(C.HERO_HEAD_CENTER, float(V.EV.get("headshot_impact", 1196)))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.12, bp=(180.0, 5800.0), dur=0.22, fade_in=0.0004), t_himp, gain=0.96, ndc_x=ndc_hs, dist_m=dist_hs, room_key="bedroom")
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.96, lp=1200.0, dur=0.28, fade_in=0.0005), t_himp + 0.002, gain=0.92, ndc_x=ndc_hs, dist_m=dist_hs, room_key="bedroom")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("parachute_canopy_snap.wav", rate=1.34, bp=(420.0, 6800.0), dur=0.18, fade_in=0.0004), t_hex, gain=0.58, ndc_x=min(0.85, ndc_hs + 0.28), dist_m=dist_hs, room_key="bedroom")
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_himp + 0.004, gain=0.72, rate=0.90, hp=32.0, lp=95.0, offset_s=0.20, dur=0.34, auto_trim=False, fade_in=0.002)
 
     # 11. UNIFIED SINGLE BEDROOM FDN ROOM BUS + CONTINUOUS BEDROOM AMBIENCE BED + PRE-CATCH SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key="bedroom", sr=SR, climax_sil=sil_win)
@@ -194,7 +198,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-12 V5 Real CC0 Foley + Bedroom FDN -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-12 V6 Real CC0 Foley + Headshot + Bedroom FDN -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

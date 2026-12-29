@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-21 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-21 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 23.60s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "can-nokia-3310-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1416))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 23.6000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -41,15 +41,16 @@ MANIFEST_JSON = OUT_DIR / "voice_manifest.json"
 
 _DEFAULT_EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
-    "single_nokia_hit": 216, "single_nokia_exit": 240, "pcb_shred_peak": 372,
-    "rewind_start": 488, "rewind_end": 548,
-    "stack_start": 556, "stack_lock": 620,
+    "single_nokia_hit": 216, "single_nokia_exit": 240, "pcb_shred_peak": 360,
+    "rewind_start": 491, "rewind_end": 540,
+    "stack_start": 544, "stack_lock": 616,
     "shot2_fire": 646, "brass_casing_2": 660, "bullet_cam_2": 664,
-    "xray_start": 710, "stack_entry": 712, "phone2_entry": 798, "steel_frame_hit": 904, "xray_end": 1016,
+    "xray_start": 710, "stack_entry": 712, "phone2_entry": 782, "steel_frame_hit": 842, "xray_end": 984,
     "bgm_silence_start": 1098,  # 18.3000s
     "bullet_stop": 1110,        # 18.5000s
     "bgm_resume": 1116,         # 18.6000s (exact 300ms BGM silence)
-    "phone4_lift": 1164, "boot_screen_on": 1244, "boot_chime": 1254, "hero_nod": 1356,
+    "phone4_lift": 1168, "boot_screen_on": 1258, "boot_chime": 1268,
+    "headshot_fire": 1344, "headshot_impact": 1348, "headshot_exit": 1352,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 EV.setdefault("fire_1", EV["shot1_fire"])
@@ -64,12 +65,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.55)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.40)),
 }
 
-# LOCKED S3-21 V1 70-WORD SCRIPT (24.00s @ 60fps)
+# LOCKED S3-21 V6 70-WORD SCRIPT (23.60s @ 60fps, ZERO trailing filler after 22.32s)
 # Speech-free: 0.00..0.46s (0ms 9mm gunshot), 10.38..11.16s (Shot 2 + Bullet-Cam),
-# 18.30..18.60s (exact 300ms climax silence), 22.55..24.00s (>=1.45s silent boot-up/smirk hold)
+# 18.30..18.60s (exact 300ms climax silence), 22.38..23.60s (shock headshot @ 22.40s + aftermath)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1a_hook",
@@ -127,7 +128,7 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     },
     {
         "id": "b6b_boots_up",
-        "start_s": 20.30, "max_end_s": 22.48, "rate": "+6%", "clause_gap_s": 0.0,
+        "start_s": 20.30, "max_end_s": 22.38, "rate": "+6%", "clause_gap_s": 0.0,
         "clauses": ("It's untouched and boots up with full battery.",),
         "text": "It's untouched and boots up with full battery.",
     },
@@ -256,13 +257,15 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP21-V1] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP21-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast & exact 300ms climax silence)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, >=22.395s shock headshot)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
+    s_hs = int(round((EV["headshot_fire"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
     voice_buf[s0:s1] = 0.0
+    voice_buf[s_hs:] = 0.0
     stereo = np.stack([voice_buf, voice_buf], axis=1)
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(VOICE_WAV), "wb") as wf:
@@ -283,7 +286,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
     MANIFEST_JSON.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     audit = audit_voice_manifest_overlaps(MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not audit["passed"]:
-        raise RuntimeError(f"S3-21 V1 voice manifest audit failed: {audit['issues']}")
+        raise RuntimeError(f"S3-21 V6 voice manifest audit failed: {audit['issues']}")
     return manifest
 
 

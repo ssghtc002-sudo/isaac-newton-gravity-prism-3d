@@ -1,4 +1,4 @@
-"""p18_contract.py — Pure-Python V1 SSOT for S3-18 `how-many-soda-cans-stop-bullet` (ZERO bpy, <= 350 lines)."""
+"""p18_contract.py — Pure-Python V6 SSOT for S3-18 `how-many-soda-cans-stop-bullet` (ZERO bpy, <= 350 lines)."""
 from __future__ import annotations
 
 import math
@@ -14,8 +14,8 @@ import studio_bullet_cinema as SBC  # noqa: E402
 Vec3 = tuple[float, float, float]
 
 SLUG = EPISODE_SLUG = "how-many-soda-cans-stop-bullet"
-FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
-AUDIO_VERSION = "v1"
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1344, 22.40, 1080, 1920
+AUDIO_VERSION = "v6"
 SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
 SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
 
@@ -56,7 +56,7 @@ HERO_NOSE_WORLD: Vec3 = (0.0, 1.190, 1.520)
 HERO_CROWN_Z = 1.710
 HERO_CROWN_WORLD: Vec3 = (0.0, 1.280, HERO_CROWN_Z)
 
-# VO-Locked V1 Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+# VO-Locked V6 Event Timeline & 11-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
 EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
     "can1_hit": 204, "can_burst_start": 294, "can9_burst": 414,
@@ -66,7 +66,9 @@ EV: dict[str, int] = {
     "can11_entry": 1024,
     "bgm_silence_start": 1119, "bullet_stop": 1131, "bgm_resume": 1137,  # exact 18f = 300.0ms silence
     "bullet_drop_floor": 1164,
-    "can12_hero": 1186, "payoff_cut": 1255, "hero_blink": 1344, "drip_nose": 1368,
+    "can12_hero": 1186, "payoff_cut": 1255,
+    "headshot_fire": 1264, "headshot_impact": 1268, "headshot_exit": 1272,
+    "hero_blink": 1308, "drip_nose": 1326,
 }
 
 BEATS: dict[str, tuple[int, int]] = {
@@ -79,23 +81,24 @@ BEATS: dict[str, tuple[int, int]] = {
     "4B_XRAY_MUSHROOM_DRAG": (883, 1014),
     "5_CAN11_DEAD_STOP": (1015, 1182),
     "6A_CAN12_SEALED": (1183, 1254),
-    "6B_DRENCHED_HERO_PAYOFF": (1255, TOTAL_FRAMES),
+    "6B_DRENCHED_HERO_PAYOFF": (1255, 1263),
+    "6C_SHOCK_HEADSHOT_CAN_BOOM": (1264, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
 HARD_CUT_PRE_FRAMES: tuple[int, ...] = (84, 288, 432, 536, 636, 882, 1014, 1182, 1254)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
-    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 22.65,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.573, "max_end_s": 20.95,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 44 frames (every 0.5s across 22.4s)
 _QA_ACTION_PEAKS = [
     2, 4, 6, 204, 294, 344, 384, 414, 436, 484, 526, 542,
-    588, 624, 642, 740, 882, 954, 1024, 1126, 1131, 1164, 1196,
-]  # 23 exact action-peak frames -> 48 + 23 = 71 QA frames total!
+    588, 624, 642, 740, 882, 954, 1024, 1126, 1131, 1164, 1196, 1265, 1270, 1326, 1344,
+]  # 27 action-peak & V6 headshot frames -> 44 + 27 = 71 QA frames total, all <= 1344!
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 750, 1290)
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 750, 1200)
 
 
 def clamp01(x: float) -> float: return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
@@ -228,19 +231,22 @@ def bullet_visible_at(f: float) -> bool:
 
 _HERO_SCALE_WINS: tuple[tuple[int, int], ...] = ((2, 84), (433, 536), (540, 636))
 _IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
-    (float(EV["can1_hit"]), 0.012), (float(EV["can_burst_start"]), 0.008),
-    (float(EV["can9_burst"]), 0.008), (float(EV["bullet_stop"]), 0.0045),
-    (float(EV["bullet_drop_floor"]), 0.0030),
+    (float(EV["can1_hit"]), 0.012), (float(EV["can_burst_start"]), 0.008), (float(EV["can9_burst"]), 0.008),
+    (float(EV["bullet_stop"]), 0.0045), (float(EV["bullet_drop_floor"]), 0.0030), (float(EV["headshot_impact"]), 0.010),
 )
 
 
 def bullet_hero_scale_at(f: float) -> float:
-    """S3-01 V38 1.38x macro bullet scale in open-air Bullet-Cam/Rewind, exact 1.00x in X-ray/Can 11 stop."""
-    return SBC.v38_bullet_hero_scale(float(f), _HERO_SCALE_WINS, hero_scale=1.38)
+    """V6: 1.38x Shot-1/Rewind, 1.70x BIG HEROIC bullet across post-9s teardown (f540..1014), 1.48x Can-11 cutaway."""
+    ff = float(f)
+    if 540.0 <= ff <= 1014.0:
+        return _lerp(1.0, 1.70, smoothstep(540.0, 548.0, ff))
+    if 1014.0 < ff <= 1182.0:
+        return _lerp(1.70, 1.48, smoothstep(1014.0, 1020.0, ff))
+    return SBC.v38_bullet_hero_scale(ff, ((2, 84), (433, 536)), hero_scale=1.38)
 
 
-def _add3(a: Vec3, b: Vec3) -> Vec3:
-    return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
+def _add3(a: Vec3, b: Vec3) -> Vec3: return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
 
 def _orbit_cam(
@@ -255,15 +261,15 @@ def _orbit_cam(
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """10-beat S3-18 V38 9:16 cinema choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """11-beat S3-18 V6 9:16 cinema choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     _, by, bz = bullet_pos_at(ff)
     sh = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
 
-    if ff <= 84.0:  # 1A: Zero-gap V38 Shot 1 (f1..12 full Glock+RansomRest inside |NDC X|<=0.86 -> f12..22 whip -> f22..84 Hero Bullet-Cam)
+    if ff <= 84.0:  # 1A: Zero-gap V38 Shot 1 (f1..12 full Glock+RansomRest -> f12..22 whip -> f22..84 f/7.1 Hero Bullet-Cam)
         return SBC.v38_shot1_cam_blend(
             ff, (1.14, -1.58, 0.942), (0.0, -1.192, 0.922), 45.0, 1.8,
-            bullet_pos_at, 84, f_fire=2, f_whip0=12, f_whip1=22, side_off=0.056, back_off=0.154,
+            bullet_pos_at, 84, f_fire=2, f_whip0=12, f_whip1=22, fstop_bc=7.1, side_off=0.056, back_off=0.154,
         )
     if ff <= 288.0:  # 1B: Sweeping front-3/4 orbit down 12 sealed cans + hero behind Can #12 + can1_hit shake
         return _orbit_cam((ff - 85.0) / 203.0, (1.14, -1.24, 1.40), (1.08, -1.14, 1.38), (0.0, 0.44, 1.15), (0.0, 0.46, 1.16), 24.0, 26.0, 1.2, 1.2, 8.0, 0.18, 0.024, (0.0, 0.36, Z_LINE), sh)
@@ -284,22 +290,22 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
             f_fire=int(EV["shot2_fire"]), f_whip_delay=8, whip_frames=10,
             lens_bc=27.0, fstop_bc=7.1, side_off=0.068, back_off=0.192, up_off=0.036,
         )
-    if ff <= 882.0:  # 4A: Hero Money-Shot 72mm optical X-ray portal across Cans #1..#6 (radial shockwaves)
+    if ff <= 882.0:  # 4A: V6 Tight Macro Teardown tracking 1.70x Hero Bullet (standoff 0.495->0.450m, 92->100mm)
         u = (ff - 637.0) / 245.0
-        d_x = _lerp(0.640, 0.600, u)
-        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(96.0, 102.0, u), _lerp(18.0, 22.0, u), d_x, 0.0)
-    if ff <= 1014.0:  # 4B: Macro X-ray tracking decelerating flattened slug across Cans #7..#10 (bezel |NDC X|<=0.80)
+        d_x = _lerp(0.495, 0.450, u)
+        return ((d_x, by - 0.011, Z_LINE + 0.014), (0.0, by - 0.011, Z_LINE + 0.002), _lerp(92.0, 100.0, u), _lerp(18.0, 22.0, u), d_x, 0.0)
+    if ff <= 1014.0:  # 4B: V6 Tight Macro Teardown tracking decelerating flattened 1.70x slug (0.450->0.415m, 100->108mm)
         u = (ff - 883.0) / 131.0
-        d_x = _lerp(0.600, 0.575, u)
-        return ((d_x, by, Z_LINE), (0.0, by, Z_LINE), _lerp(100.0, 104.0, u), 22.0, d_x, 0.0)
+        d_x = _lerp(0.450, 0.415, u)
+        return ((d_x, by - 0.011, Z_LINE + 0.012), (0.0, by - 0.011, Z_LINE + 0.002), _lerp(100.0, 108.0, u), 22.0, d_x, 0.0)
     if ff <= 1182.0:  # 5: Macro cutaway orbit on Can #11 & #12 + damped stop & floor-clink shakes
         return _orbit_cam((ff - 1015.0) / 167.0, (0.58, 0.68, 1.005), (0.54, 0.70, 0.990), (0.0, 0.742, 0.954), (0.0, 0.748, 0.946), 44.0, 48.0, 11.0, 11.0, 7.5, 0.14, 0.018, (0.0, Y_BULLET_STOP, bz), sh)
     if ff <= 1254.0:  # 6A: Sweeping rack-focus macro orbit onto glistening sealed Can #12
         return _orbit_cam((ff - 1183.0) / 71.0, (0.45, 0.58, 1.02), (0.41, 0.61, 1.01), (0.0, Y_CAN12_CENTER, 0.935), (0.0, Y_CAN12_CENTER, 0.938), 46.0, 50.0, 4.0, 3.5, 8.5, 0.14, 0.020, (0.0, Y_CAN12_CENTER, Z_LINE))
-    # 6B: Clean 62mm chest-up medium shot + organic handheld breathing in f1379..1440 (no static end hold)
-    loc, tgt, ln, fs, fd, rl = _orbit_cam((ff - 1255.0) / 185.0, (0.13, -0.060, 1.432), (0.11, -0.045, 1.434), (0.004, 1.22, 1.422), (0.004, 1.22, 1.428), 61.5, 63.0, 5.0, 5.0, 3.0, 0.032, 0.005, (-0.015, 1.125, 1.448))
-    if ff >= 1379.0:
-        wh, th = smoothstep(1379.0, 1391.0, ff), (ff - 1379.0) / float(FPS)
+    # 6B..6C: Chest-up medium shot -> f1264..1272 shock headshot & Can #12 boom + impact shake + handheld drift (f1255..1344)
+    loc, tgt, ln, fs, fd, rl = _orbit_cam((ff - 1255.0) / float(TOTAL_FRAMES - 1255), (0.13, -0.060, 1.432), (0.11, -0.045, 1.434), (0.004, 1.22, 1.422), (0.004, 1.22, 1.428), 61.5, 63.0, 5.0, 5.0, 3.0, 0.032, 0.005, (-0.015, 1.125, 1.448), sh)
+    if ff >= float(EV["headshot_impact"]):
+        wh, th = smoothstep(float(EV["headshot_impact"]), float(EV["headshot_impact"]) + 10.0, ff), (ff - float(EV["headshot_impact"])) / float(FPS)
         loc = (loc[0] + wh * (0.0024 * math.sin(2.1 * th) + 0.0010 * math.cos(4.7 * th)), loc[1] + wh * 0.0022 * math.sin(1.4 * th), loc[2] + wh * (0.0028 * math.sin(1.65 * th + 0.4) + 0.0012 * math.cos(3.7 * th)))
         rl = wh * (0.18 * math.sin(1.85 * th + 0.3) + 0.07 * math.cos(3.9 * th))
     return (loc, tgt, ln, fs, fd, rl)
@@ -321,27 +327,23 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     sc = bullet_hero_scale_at(ff)
     br, bl = BULLET_RAD * sc, BULLET_LEN * sc
     if ff <= 84.0:
-        if ff <= 12.0:
-            return ((-0.015, Y_GUN_REAR, 0.840), (0.015, Y_MUZZLE + 0.015, 0.985))
-        return ((-br, by - bl, Z_LINE - br), (br, by, Z_LINE + br))
+        return ((-0.015, Y_GUN_REAR, 0.840), (0.015, Y_MUZZLE + 0.015, 0.985)) if ff <= 12.0 else ((-br, by - bl, Z_LINE - br), (br, by, Z_LINE + br))
     if ff <= 288.0: return ((-0.120, Y_CAN_FIRST_FRONT, Z_TABLE_TOP), (0.120, Y_CAN12_BACK, HERO_CROWN_Z))
     if ff <= 432.0: return ((-0.160, Y_CAN_FIRST_FRONT, Z_TABLE_TOP), (0.160, Y_CAN10_BACK, Z_TABLE_TOP + 0.420))
     if ff <= 536.0: return ((-0.045, by - 0.045, Z_LINE - 0.045), (0.045, by + 0.045, Z_LINE + 0.045))
     if ff <= 636.0:
-        if ff <= 548.0:
-            return ((-0.015, Y_GUN_REAR, 0.845), (0.015, max(Y_MUZZLE, by), 0.985))
-        return ((-br, by - bl, Z_LINE - br), (br, by, Z_LINE + br))
-    if ff <= 1014.0: return ((-0.015, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.015, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
+        return ((-0.015, Y_GUN_REAR, 0.845), (0.015, max(Y_MUZZLE, by), 0.985)) if ff <= 548.0 else ((-br, by - bl, Z_LINE - br), (br, by, Z_LINE + br))
+    if ff <= 1014.0: return ((-br - 0.008, by - bl - 0.006, Z_LINE - br - 0.008), (br + 0.008, by + 0.006, Z_LINE + br + 0.008))
     if ff <= 1182.0: return ((-CAN_RAD, Y_CAN11_FRONT, Z_TABLE_TOP), (CAN_RAD, Y_CAN12_BACK, Z_TABLE_TOP + CAN_HEIGHT))
     if ff <= 1254.0: return ((-CAN_RAD, Y_CAN12_FRONT, Z_TABLE_TOP), (CAN_RAD, Y_CAN12_BACK, Z_TABLE_TOP + CAN_HEIGHT))
     return ((-0.115, 1.180, 1.305), (0.115, 1.320, 1.682))
 
 
 if __name__ == "__main__":
-    assert SLUG == "how-many-soda-cans-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v1"
+    assert SLUG == "how-many-soda-cans-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1344 and abs(DURATION_S - 22.40) < 1e-6 and AUDIO_VERSION == "v6"
     assert N_CANS == 12 and abs(Y_CAN12_BACK - 0.814) < 1e-6 and Y_BULLET_STOP < Y_CAN11_BACK < Y_CAN12_FRONT
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
-    assert can_burst_weight(11, 1440) == 0.0 and bullet_flatten_at(EV["bullet_stop"]) == 1.0
-    assert abs(bullet_hero_scale_at(48) - 1.38) < 1e-6 and all(abs(bullet_hero_scale_at(f) - 1.0) < 1e-6 for f in (660, 750, 1024, 1131))
-    assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(EV["bullet_drop_floor"])[2] - Z_CAN_FLOOR) < 1e-6
-    print(f"[p18_contract V38 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 12 cans | qa={len(QA_HERO_FRAMES)}")
+    assert (EV["headshot_fire"], EV["headshot_impact"], EV["headshot_exit"]) == (1264, 1268, 1272) and BEATS["6C_SHOCK_HEADSHOT_CAN_BOOM"] == (1264, 1344)
+    assert len(QA_HERO_FRAMES) == 71 and max(QA_HERO_FRAMES) <= 1344 and all(f in QA_HERO_FRAMES for f in (1265, 1270, 1326)) and abs(SUBTITLE_SPEC["max_end_s"] - 20.95) < 1e-6
+    assert EV["bgm_resume"] - EV["bgm_silence_start"] == 18 and can_burst_weight(11, TOTAL_FRAMES) == 0.0 and bullet_flatten_at(EV["bullet_stop"]) == 1.0
+    assert abs(bullet_hero_scale_at(48) - 1.38) < 1e-6 and all(abs(bullet_hero_scale_at(f) - 1.70) < 1e-6 for f in (588, 660, 750, 954)) and abs(bullet_hero_scale_at(1131) - 1.48) < 1e-6
+    print(f"[p18_contract V6 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 12 cans | qa={len(QA_HERO_FRAMES)}")

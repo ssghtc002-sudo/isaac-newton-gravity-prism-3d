@@ -161,7 +161,7 @@ def _prep_character_before_v5(hero_flat: dict[str, Any]) -> None:
 def _upgrade_character_v5(scene: Any, col: Any, hero: dict[str, Any], bar: dict[str, Any], camera: Any, C: Any) -> dict[str, Any]:
     """Sharp Vault Specialist: V5 Random-Walk skin, HUANG espresso, 1.4mm stubble, slate-navy shirt, belt, cuff & catchlight."""
     rig, parts, tf = hero.get("rig"), dict(hero.get("parts") or {}), int(C.TOTAL_FRAMES)
-    b6_0, f_snap = int(C.BEATS["6A_ARMOR_STRAP_HERO"][0]), int(getattr(C, "STRAP_SNAP_FRAME", 1284))
+    b6_0, f_snap = int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0]), int(getattr(C, "STRAP_SNAP_FRAME", 1284))
     hero_vis = [(int(C.BEATS["3_FINGERNAIL_SCRATCH"][0]), int(C.BEATS["3_FINGERNAIL_SCRATCH"][1])), (b6_0, tf)]
     objs = [o for o in [rig, *(rig.children_recursive if rig else ())] if o is not None and o.type != "LIGHT"]
     hero_flat = {k: v for k, v in {**parts, **hero}.items() if k != "eye_catchlight" and not (isinstance(v, bpy.types.Object) and v.type == "LIGHT")}
@@ -194,7 +194,7 @@ def _upgrade_character_v5(scene: Any, col: Any, hero: dict[str, Any], bar: dict[
 def _setup_v5_noir_lighting_and_optics(scene: Any, col: Any, gun: dict[str, Any], bar: dict[str, Any], C: Any, samples: int) -> dict[str, Any]:
     """Noir 5:1 3000K warm track spots vs 6600K security rim, grille SPOT Gobo, isolated dust beam, L_V5_HeroCoolRim & AgX."""
     tf, b4a0, b4a1 = int(C.TOTAL_FRAMES), int(C.BEATS["4A_CLAY_CRATER_PEEL"][0]), int(C.BEATS["4A_CLAY_CRATER_PEEL"][1])
-    b4b0, b5_1, b6_0 = int(C.BEATS["4B_DENSITY_XRAY"][0]), int(C.BEATS["5_DEAD_STOP_XRAY"][1]), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0])
+    b4b0, b5_1, b6_0 = int(C.BEATS["4B_DENSITY_XRAY"][0]), int(C.BEATS["5_DEAD_STOP_XRAY"][1]), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0])
     non_xray = [(1, b4b0 - 1), (b5_1 + 1, tf)]
 
     # Noir 5:1 contrast + R4 X-ray BG bullion dim (zero white clip in 0798/0864) & Beat 4A frontal specular control
@@ -297,7 +297,7 @@ def apply_p19_v5_upgrade(
     xray: dict[str, Any], hero: dict[str, Any], camera: Any, C: Any, samples: int = 36,
 ) -> dict[str, Any]:
     """Master S3-19 V5 Live-Action Cinema Upgrade: Character, 24K Gold/Stamp/X-Ray, Vault Set, Glock, R3/R4 Polish & Hygiene."""
-    tf, b6_0 = int(C.TOTAL_FRAMES), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0])
+    tf, b6_0 = int(C.TOTAL_FRAMES), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0])
     col_v4, col_v5 = V4UP._ensure_col(scene, "P19_V4_Upgrade"), V4UP._ensure_col(scene, "P19_V5_Upgrade")
     env_root = env.get("env_root") if isinstance(env, dict) else None
     gun_mount = V4UP._ground_glock_ransom_rest(scene, gun, C)

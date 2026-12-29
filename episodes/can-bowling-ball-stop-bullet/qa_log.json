@@ -1,7 +1,7 @@
 {
   "episode": "S3-15",
   "slug": "can-bowling-ball-stop-bullet",
-  "status": "V4_CINEMA_720P30_36SPP_LIVE",
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
   "verdict": "APPROVED",
   "gates": {
     "audit_animation_scene": "9 PASS | 0 WARN | 0 FAIL (all <= 349L)",
@@ -76,5 +76,15 @@
   "v5_notes": "V5 Live-Action Cinema: native tailored sleeves, HUANG espresso hair (Mel 0.64-0.74), dark inner ball collar, centered 3.2m lens eye aim, burgundy collar match, alternating victory fists & relaxed hands, V5 Cinema Audio (-14.0 LUFS)",
   "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
   "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v5_cinema_720p_30fps.mp4",
-  "v5_cinema_size_mb": 24.09
+  "v5_cinema_size_mb": 24.09,
+  "v6_qa_round": "p15v6r4",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 21.6,
+  "v6_total_frames_60fps": 1296,
+  "v6_notes": "V6 Shock-Twist & Head-Front Bowling Ball: bowling ball held directly in front of hero head; circular lens killed -> full-ball weightblock X-ray; zero blue; uniform hero visibility f240/f780; headshot twist finale",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-bowling-ball-stop-bullet/can-bowling-ball-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 21.58
 }

@@ -320,7 +320,8 @@ def build_hero_acting(scene: Any, col: Any, C: Any = None, eye_ll_col: Any = Non
         for fc in SA.iter_action_fcurves(ad.action, getattr(ad, "action_slot", None)):
             for kp in fc.keyframe_points: kp.interpolation, kp.handle_left_type, kp.handle_right_type = "BEZIER", "AUTO_CLAMPED", "AUTO_CLAMPED"
     tf = int(C.TOTAL_FRAMES)
-    vis_wins = [(int(C.BEATS["3_FINGERNAIL_SCRATCH"][0]), int(C.BEATS["3_FINGERNAIL_SCRATCH"][1])), (int(C.BEATS["6A_ARMOR_STRAP_HERO"][0]), tf)]
+    b6_0 = int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS.get("6A_ARMOR_STRAP_HERO", (1134, tf)))[0])
+    vis_wins = [(int(C.BEATS["3_FINGERNAIL_SCRATCH"][0]), int(C.BEATS["3_FINGERNAIL_SCRATCH"][1])), (b6_0, tf)]
     undershirt = hero.get("undershirt"); all_hero = {rig, *rig.children_recursive} | set(hero.get("objects") or ())
     perm_hide = {o for o in all_hero if o is not None and o.type != "CURVES" and (o == undershirt or any(t in o.name.lower() for t in hero_shaders.PERM_HIDE_TOKENS))}
     vis_objs = [o for o in all_hero if o is not None and o not in perm_hide]

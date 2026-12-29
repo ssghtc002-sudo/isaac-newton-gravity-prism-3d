@@ -87,7 +87,7 @@ def _build_p17_camera(scene: Any, col: Any, C: Any) -> Any:
         (1, 0.42), (22, 0.56), (b["1B_BRICK_VS_BAG"][0], 0.40), (b["1C_BRICK_CHIPS"][0], 0.42),
         (b["2_BULLET_CAM"][0], 0.44), (ev["bullet_cam_2"], 0.58), (b["3_XRAY_CHAINS"][0], 0.06),
         (b["4_XRAY_STOP"][0], 0.06), (b["5_REPEAT_HOLE"][0], 0.44), (b["6_SAND_POUR"][0], 0.40),
-        (b["7A_EMPTY_SACK"][0], 0.36), (b["7B_BRICK_GLANCE"][0], 0.38), (tf, 0.38),
+        (b["7A_EMPTY_SACK"][0], 0.36), (b.get("6B_SHOCK_HEADSHOT", (1240, tf))[0], 0.48), (tf, 0.48),
     ]
     for fr, sh in shutter_keys:
         scene.render.motion_blur_shutter = sh
@@ -105,6 +105,7 @@ def _build_p17_camera(scene: Any, col: Any, C: Any) -> Any:
         (ev["bullet_stop"] - 6, ev["xray_end"] + 6),
         (ev["burst_shot_1"] - 4, ev["burst_shot_3"] + 14),
         (ev["sand_pour_start"] - 4, ev["sand_pour_peak"] + 12),
+        (ev["headshot_fire"] - 2, tf),
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, cuts_tuple, dense_windows=dense_w)
     return cam_obj
@@ -266,15 +267,20 @@ def build_scene(
     if animatic:
         _apply_animatic_clay()
     eng = _configure_engine(scene, engine, samples, animatic)
-    v5_info: dict[str, Any] = {}
+    v5_info, v6_info = {}, {}
     if not animatic:
         import p17_v5_upgrade  # noqa: PLC0415
+        import p17_v6_upgrade  # noqa: PLC0415
 
         v5_info = p17_v5_upgrade.apply_p17_v5_upgrade(
             scene, env, gun, props, xray, hero, cam_obj, C, samples=samples,
         )
+        v6_info = p17_v6_upgrade.apply_p17_v6_upgrade(
+            scene, env, gun, props, xray, hero, cam_obj, C, samples=samples,
+        )
         if "EEVEE" in eng:
             _configure_engine(scene, engine, samples, animatic)
+    scene.frame_end = int(C.TOTAL_FRAMES)
     scene.frame_set(1)
     bpy.context.view_layer.update()
 
@@ -283,8 +289,8 @@ def build_scene(
         bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp))
         print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` V5 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info}
+    print(f"[Build DONE] S3-17 `{C.EPISODE_SLUG}` V6 ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env, "gun": gun, "props": props, "xray": xray, "hero": hero, "camera": cam_obj, "engine": eng, "v4": v5_info, "v5": v5_info, "v6": v6_info}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:

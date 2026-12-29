@@ -23,7 +23,7 @@ TEMPO_US = 468750  # 128.0 BPM Workshop Industrial / Tactical (C#m -> dry ironic
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S = TEMPO_US / 1_000_000.0  # 0.46875s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sandbags_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sandbags_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -89,7 +89,7 @@ class _MidiScore:
 
 
 def _compose_sandbags_tactical_midi() -> bytes:
-    """24.00s S3-17 V5 Workshop Industrial/Tactical (128 BPM C#m): Marcato Cello/CBass+Taiko+PowerKit+Ironic Sting."""
+    """21.80s S3-17 V6 Workshop Industrial/Tactical (128 BPM C#m): Marcato Cello/CBass+Taiko+PowerKit -> 20.66s HARD-CUT."""
     m = _MidiScore()
     CEL, STR, CBAS, PBAS, MGT, PIZ, HRP, TAIK, CBD, DRUM, TRM, TMP, MRB, BSN, GLK, RCYM = range(16)
     for ch, prog, bnk, pan, vol, ex, br, ct in (
@@ -115,8 +115,8 @@ def _compose_sandbags_tactical_midi() -> bytes:
     t_bh1, t_sb1, t_bsh = _ev_s("brick_hit_1"), _ev_s("sandbag_stop_1"), _ev_s("brick_shatter")
     t_s2, t_xr, t_chk = _ev_s("shot2_fire"), _ev_s("xray_start"), _ev_s("chains_lock")
     t_stp, t_sil0, t_res = _ev_s("bullet_stop"), _ev_s("bgm_silence_start"), _ev_s("bgm_resume")
-    t_pour, t_col, t_glc = _ev_s("sand_pour_start"), _ev_s("sack_collapse_end"), _ev_s("hero_glance_brick")
-    t_shk, t_pat, t_end = _ev_s("hero_shock"), 1244.0 / float(C.FPS), 22.72
+    t_pour, t_col, t_shk = _ev_s("sand_pour_start"), _ev_s("sack_collapse_end"), _ev_s("hero_shock")
+    t_end = 20.66  # Abrupt guillotine BGM hard-cut right at EV["headshot_fire"] = 1240 (20.667s)!
 
     # ACT 1 HOOK (0.49s..t_s2=6.40s): 0..0.48s silent cold open; 128 BPM C#m tactical groove -> bVI/bII snap @ brick_hit_1
     tp, k = 0.49, 0
@@ -226,23 +226,21 @@ def _compose_sandbags_tactical_midi() -> bytes:
             m.note(DRUM, 37, tp, 0.07, vel=64, jit_k=895 + k)
         tp += step; k += 1
 
-    # Dry ironic deadpan sting: empty-sack slump (19.53s) -> shock (20.00s) -> palm pat (20.73s) -> brick glance (21.80s)
-    m.strum(STR, (49, 52, 56, 59), t_col, max(0.8, t_end - t_col - 0.14), vel=56, spread_ms=16.0, k0=905)
-    m.cc_scurve(STR, 11, t_col, t_end - 0.14, 62, 28, steps=24)
+    # Brief eerie deadpan calm after slump (19.53s..20.66s) -> ABRUPT GUILLOTINE HARD-CUT at headshot_fire (20.66s)!
+    m.strum(STR, (49, 52, 56, 59), t_col, max(0.4, t_end - t_col - 0.04), vel=58, spread_ms=14.0, k0=905)
+    m.cc_scurve(STR, 11, t_col, t_end - 0.04, 64, 48, steps=16)
     ironic = (
         (t_col + 0.02, 37, 61, 73, 0.24, 96), (t_shk + 0.02, 40, 64, 76, 0.22, 92),
-        (t_shk + 0.38, 39, 63, 75, 0.20, 88), (t_pat + 0.00, 37, 61, 73, 0.24, 98),
-        (t_pat + 0.42, 35, 59, 71, 0.20, 86), (t_glc - 0.30, 33, 57, 69, 0.22, 90),
-        (t_glc + 0.02, 44, 68, 80, 0.24, 98), (t_glc + 0.44, 37, 61, 73, 0.26, 94),
+        (t_shk + 0.36, 39, 63, 75, 0.20, 88),
     )
     for i, (ti, p_bsn, p_piz, p_glk, dt, vt) in enumerate(ironic):
-        if ti < t_end - 0.08:
+        if ti < t_end - 0.06:
             m.note(BSN, p_bsn, ti, dt, vel=vt, jit_k=920 + i)
             m.note(CBAS, p_bsn, ti, dt * 0.85, vel=vt - 10, jit_k=935 + i)
             m.note(PIZ, p_piz, ti + 0.11, 0.10, vel=76, jit_k=950 + i)
             m.note(MRB, p_piz - 12, ti + 0.02, 0.12, vel=68, jit_k=965 + i)
-            if i in (0, 3, 6, 7):
-                m.note(GLK, p_glk, ti + 0.01, 0.18, vel=72 - i, jit_k=980 + i)
+            if i == 0:
+                m.note(GLK, p_glk, ti + 0.01, 0.18, vel=72, jit_k=980 + i)
     return m.to_bytes()
 
 
@@ -284,15 +282,16 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f924..942) 0.00000 + 3ms resume, outro fade."""
-    n_tot = int(round(V.DURATION_S * SR))
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f924..942) 0.00000 + 3ms resume, HARD-CUT at 20.66s!"""
+    n_tot = int(round(C.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     zero_silence_window(sig, _ev_s("bgm_silence_start"), _ev_s("bgm_resume"), fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.25 * SR)), int(round(22.85 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    hc1 = min(n_tot, int(round(20.660 * SR)))
+    hc0 = max(0, hc1 - int(round(0.004 * SR)))  # 4ms anti-click guillotine hard-cut right before f1240 gunshot!
+    if hc1 > hc0:
+        sig[hc0:hc1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, hc1 - hc0, dtype=np.float32))))[:, None]
+    sig[hc1:] = 0.0
     return sig.astype(np.float32)
 
 
@@ -301,7 +300,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_p17v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_p17v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run(["fluidsynth", "-ni", "-q", "-R", "0", "-C", "0", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float", "-o", "synth.polyphony=256", "-o", "synth.reverb.active=0", "-o", "synth.chorus.active=0", "-F", str(raw_p), str(SF2_PATH), str(mid_p)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         _, raw_f32 = wavfile.read(str(raw_p))
@@ -313,7 +312,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_p17v5.wav"
+        tmp_p = Path(td) / "dec_p17v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
@@ -322,13 +321,14 @@ def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
 def generate_bgm(force_rebuild: bool = False) -> Path:
     sig = _render_fluidsynth_v5(_compose_sandbags_tactical_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0, s1 = int(round(_ev_s("bgm_silence_start") * SR)), int(round(_ev_s("bgm_resume") * SR))
-    sil_pk = float(np.max(np.abs(sig[s0:s1])))
-    assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    hc1 = int(round(20.660 * SR))
+    sil_pk, cut_pk = float(np.max(np.abs(sig[s0:s1]))), float(np.max(np.abs(sig[hc1:])))
+    assert sil_pk == 0.0 and cut_pk == 0.0, f"BGM silence non-zero: mid={sil_pk:.6f} cut={cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-17 V5 Dry-Float Workshop Tactical (128 BPM C#m) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-17 V6 Dry-Float Workshop Tactical ({C.DURATION_S:.2f}s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f} cut@20.66s pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

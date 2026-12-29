@@ -1,4 +1,4 @@
-"""gen_bgm.py — S3-18 V5 Dry-Float FluidSynth Patio Summer Groove (120 BPM G/Em, 56% Swing, <= 345L)."""
+"""gen_bgm.py — S3-18 V6 Dry-Float FluidSynth Patio Summer Groove (22.40s, 21.06s hard-cut, <= 345L)."""
 from __future__ import annotations
 
 import math, shutil, struct, subprocess, sys, tempfile, wave
@@ -23,8 +23,9 @@ TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S = TEMPO_US / 1_000_000.0  # 0.500000s
 SWING_8 = (0.56 - 0.50) * BEAT_S  # +30.0ms 56% swing offbeat delay
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sodacans_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_sodacans_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
+BGM_HARD_CUT_S = 21.06  # Abrupt record-stop at EV["headshot_fire"]=1264 (21.0667s)
 
 
 def _u(k: int, seed: float = 0.317) -> float: return float((int(k) * 0.6180339887498949 + seed) % 1.0)
@@ -192,34 +193,30 @@ def _compose_patio_summer_groove_midi() -> bytes:
     m.cc_scurve(STR, 1, t_cresc, t_sil0 - 0.03, 20, 62, steps=24)
     m.note(TMP, 47, t_sil0 - 0.12, 0.10, vel=116, jit_k=730, lag_ms=-2.0)
 
-    # ACT 5 PAYOFF BLOOM & CHEEKY BASSOON SPLASH STING (t_res=18.95s..22.65s): G-Maj Lydian -> Patio Bassoon comedy!
+    # ACT 5 SUNNY PAYOFF BLOOM -> ABRUPT HARD-CUT AT 21.06s (`headshot_fire` = f1264)!
+    t_cut = min(BGM_HARD_CUT_S, float(V.EV.get("headshot_fire", 1264)) / float(V.FPS))
     m.cc(STR, 11, 102, t_res); m.cc(CEL, 11, 86, t_res); m.cc(TRM, 11, 0, t_res)
     m.note(TMP, 43, t_res, 0.42, vel=106, jit_k=750, lag_ms=0.0)
-    m.note(BAS, 43, t_res, max(0.8, t_c12 - t_res - 0.05), vel=92, jit_k=751, lag_ms=0.0)
+    m.note(BAS, 43, t_res, max(0.75, t_c12 - t_res - 0.04), vel=92, jit_k=751, lag_ms=0.0)
     m.strum(STR, (55, 59, 62, 66, 73), t_res + 0.01, 1.55, vel=84, spread_ms=12.0, sustain=False, k0=760)
-    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 1.52, 102, 48, steps=32)
+    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 1.52, 102, 54, steps=32)
     for i, ps in enumerate((67, 71, 74, 78, 79)):
         m.note(SDR, ps, t_res + 0.03 + i * 0.10, 0.40, vel=82 - i * 3, jit_k=770 + i)
-    m.strum(NYL, (43, 50, 59, 66), t_c12, max(0.8, t_pay - t_c12 - 0.06), vel=74, spread_ms=18.0, k0=785)
-    m.strum(STL, (48, 55, 62, 64), t_pay, 0.90, vel=72, spread_ms=18.0, k0=795)
-    m.strum(NYL, (43, 50, 55, 59), t_pay + 0.94, max(0.5, t_end - t_pay - 1.00), vel=70, spread_ms=20.0, k0=805)
-    # Cheeky Bassoon + Pizz + Marimba splash button sting across Beat 6A..6B!
+    m.strum(NYL, (43, 50, 59, 66), t_c12, max(0.8, t_cut - t_c12), vel=76, spread_ms=16.0, k0=785)
+    m.strum(STL, (48, 55, 62, 64), t_pay, 0.30, vel=74, spread_ms=14.0, k0=795)
+    # Cheeky Bassoon + Pizz + Marimba upbeat groove cut off mid-phrase at 21.06s!
     bsn_line = (
-        (t_c12 + 0.06, 55, 0.20), (t_c12 + 0.34, 59, 0.18), (t_c12 + 0.62, 62, 0.20), (t_c12 + 0.88, 60, 0.18),
-        (t_pay + 0.04, 59, 0.20), (t_pay + 0.32, 57, 0.18), (t_pay + 0.58, 55, 0.22),
-        (t_pay + 0.88, 52, 0.18), (t_pay + 1.14, 50, 0.18), (t_pay + 1.40, 55, 0.28),
+        (t_c12 + 0.06, 55, 0.20), (t_c12 + 0.34, 59, 0.18), (t_c12 + 0.62, 62, 0.20),
+        (t_c12 + 0.88, 60, 0.18), (t_pay + 0.02, 59, 0.18),
     )
     for i, (tc, pc, dc) in enumerate(bsn_line):
-        if tc < t_end - 0.18:
+        if tc < t_cut - 0.02:
             sw = SWING_8 * 0.6 if (i % 2 == 1) else 0.0
             m.note(BSN, pc, tc + sw, dc, vel=84 - i * 2, jit_k=820 + i)
             m.note(PIZ, pc + 12, tc + sw + 0.01, 0.12, vel=74 - i * 2, jit_k=840 + i)
             if i % 2 == 0:
                 m.note(MRM, pc + 12, tc + 0.12, 0.12, vel=64, jit_k=860 + i)
-    m.note(BAS, 48, t_pay, 0.88, vel=78, jit_k=880)
-    m.note(BAS, 43, t_pay + 0.94, max(0.5, t_end - t_pay - 1.02), vel=74, jit_k=881)
-    m.note(DRUM, 37, t_end - 0.30, 0.06, vel=66, jit_k=885)
-    m.note(SDR, 79, t_end - 0.28, 0.26, vel=68, jit_k=886)
+    m.note(BAS, 48, t_c12 + 0.50, 0.72, vel=78, jit_k=880)
     return m.to_bytes()
 
 
@@ -270,17 +267,14 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1119..1137) 0.00000 + 3ms resume, outro fade."""
+    """Strictly last: 0..0.48s zero, exact 300ms (f1119..1137) 0.00000, abrupt HARD-CUT at 21.06s -> 0.00000."""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     t_sil0 = float(V.EV.get("bgm_silence_start", 1119)) / float(V.FPS)
     t_res = float(V.EV.get("bgm_resume", 1137)) / float(V.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.30 * SR)), int(round(22.85 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    zero_silence_window(sig, BGM_HARD_CUT_S, V.DURATION_S, fade_out_ms=3.0, fade_in_ms=0.0, sr=SR)
     return sig.astype(np.float32)
 
 
@@ -289,7 +283,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float",
@@ -305,7 +299,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_v5.wav"
+        tmp_p = Path(td) / "dec_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
@@ -315,13 +309,15 @@ def generate_bgm(force_rebuild: bool = False) -> Path:
     sig = _render_fluidsynth_v5(_compose_patio_summer_groove_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0 = int(round((float(V.EV.get("bgm_silence_start", 1119)) / float(V.FPS)) * SR))
     s1 = int(round((float(V.EV.get("bgm_resume", 1137)) / float(V.FPS)) * SR))
-    sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    i_cut = int(round(BGM_HARD_CUT_S * SR))
+    sil_pk, cut_pk = float(np.max(np.abs(sig[s0:s1]))), float(np.max(np.abs(sig[i_cut:])))
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert cut_pk == 0.0, f"BGM 21.06s hard-cut non-zero: {cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-18 V5 Dry-Float Patio Summer Groove (120 BPM G/Em 56% sw) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-18 V6 Dry-Float Patio Groove ({V.DURATION_S:.2f}s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, cut@{BGM_HARD_CUT_S:.2f}s pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

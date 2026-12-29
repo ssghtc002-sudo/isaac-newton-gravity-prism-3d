@@ -1,5 +1,5 @@
 [Script Info]
-Title: how-many-soda-cans-stop-bullet (v1)
+Title: how-many-soda-cans-stop-bullet (v6)
 ScriptType: v4.00+
 PlayResX: 1080
 PlayResY: 1920
@@ -23,16 +23,14 @@ Dialogue: 0,0:00:07.27,0:00:07.78,Default,,0,0,0,,Rewind that.
 Dialogue: 0,0:00:07.86,0:00:08.28,Default,,0,0,0,,The metal
 Dialogue: 0,0:00:08.28,0:00:08.92,Default,,0,0,0,,isn't stopping it.
 Dialogue: 0,0:00:09.03,0:00:09.96,Default,,0,0,0,,Pressurized soda
-Dialogue: 0,0:00:09.96,0:00:10.93,Default,,0,0,0,,is 800 times
-Dialogue: 0,0:00:10.93,0:00:11.68,Default,,0,0,0,,denser than air.
+Dialogue: 0,0:00:09.96,0:00:10.94,Default,,0,0,0,,is 800 times
+Dialogue: 0,0:00:10.94,0:00:11.69,Default,,0,0,0,,denser than air.
 Dialogue: 0,0:00:11.83,0:00:12.82,Default,,0,0,0,,Liquid can't compress,
-Dialogue: 0,0:00:12.82,0:00:13.45,Default,,0,0,0,,so every hit
-Dialogue: 0,0:00:13.45,0:00:14.64,Default,,0,0,0,,blasts a shockwave outward.
-Dialogue: 0,0:00:14.77,0:00:15.97,Default,,0,0,0,,Each burst steals speed
-Dialogue: 0,0:00:15.97,0:00:16.83,Default,,0,0,0,,from the spinning slug.
+Dialogue: 0,0:00:12.82,0:00:13.46,Default,,0,0,0,,so every hit
+Dialogue: 0,0:00:13.46,0:00:14.64,Default,,0,0,0,,blasts a shockwave outward.
+Dialogue: 0,0:00:14.77,0:00:15.96,Default,,0,0,0,,Each burst steals speed
+Dialogue: 0,0:00:15.96,0:00:16.82,Default,,0,0,0,,from the spinning slug.
 Dialogue: 0,0:00:16.95,0:00:17.88,Default,,0,0,0,,Inside can eleven,
 Dialogue: 0,0:00:17.88,0:00:18.54,Default,,0,0,0,,the flattened bullet
 Dialogue: 0,0:00:19.00,0:00:19.57,Default,,0,0,0,,drops dead.
 Dialogue: 0,0:00:19.74,0:00:20.78,Default,,0,0,0,,Can twelve stays sealed.
-Dialogue: 0,0:00:20.94,0:00:21.68,Default,,0,0,0,,You're just drenched
-Dialogue: 0,0:00:21.68,0:00:22.46,Default,,0,0,0,,in sticky soda.

@@ -338,7 +338,7 @@ def build_alley_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
         ("hero_left_rim", "L_P15_HeroLeftShoulderRim", "SPOT", (-1.12, 1.56, 1.76), (-0.20, 1.12, 1.38), 24.0, (0.72, 0.88, 1.00), dict(size=0.22, spread_deg=42.0, vis_glossy=True, diff_fac=0.28, spec_fac=0.90, vis_trans=False)),
     )
     l_map = {k: _add_light(nm, col, lt, loc, tgt, en, clr, **kw) for k, nm, lt, loc, tgt, en, clr, kw in light_specs}
-    l_eye, eye_ll_col, hero_ll, tf, f6c = l_map["eye_catchlight"], bpy.data.collections.get("LL_P15_EyesOnly") or bpy.data.collections.new("LL_P15_EyesOnly"), bpy.data.collections.get("P15_Hero_Acting"), int(C.TOTAL_FRAMES), int(C.BEATS["6C_DEADPAN_PAYOFF"][0])
+    l_eye, eye_ll_col, hero_ll, tf, f6c = l_map["eye_catchlight"], bpy.data.collections.get("LL_P15_EyesOnly") or bpy.data.collections.new("LL_P15_EyesOnly"), bpy.data.collections.get("P15_Hero_Acting"), int(C.TOTAL_FRAMES), int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0])
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = eye_ll_col
     for hk in (("hero_rim", "hero_magenta_rim", "hero_wrap_fill", "hero_left_rim") if hero_ll is not None else ()): (setattr(l_map[hk].light_linking, "receiver_collection", hero_ll) if hasattr(l_map[hk], "light_linking") else None)
     for lk in ("hero_wrap_fill", "hero_left_rim"): SA.keyframe_visibility(l_map[lk], [(f6c, tf)], total_frames=tf)

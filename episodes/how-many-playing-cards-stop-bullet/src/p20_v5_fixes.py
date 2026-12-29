@@ -160,6 +160,7 @@ def _solve_pinch_arm_for_frame(rig: Any, fk: Any, base_pos: tuple[float, float, 
 
 def build_beat6_reveal_and_deadpan(scene: Any, col: Any, C: Any, cards_info: dict[str, Any], hero_info: dict[str, Any], card_mats: dict[str, Any], build_card_fn: Any, mute_ctx: Any, prune_fn: Any, hide_fn: Any) -> dict[str, Any]:
     """Beat 6B/6C: True opposing thumb/index+middle pinch, clean hammered copper slug, card-flip eye-line, relaxed shoulders & confident wry smirk!"""
+    if "6B_POCKET_HAND_REVEAL" not in getattr(C, "BEATS", {}): return {"reveal_cards": (), "slug": None, "shoulder_card": None, "beats6": 0}
     tf, hw, hh, cr = int(C.TOTAL_FRAMES), float(C.CARD_HALF_X) * 1.08, float(C.CARD_HALF_Z) * 1.08, float(C.CARD_CORNER_R) * 1.08
     f_6a0, f_6b0, f_rev, f_6c0, f_drp = int(C.BEATS["6A_HERO_RELIEF"][0]), int(C.BEATS["6B_POCKET_HAND_REVEAL"][0]), int(C.EV["card_reveal"]), int(C.BEATS["6C_DEADPAN_FOLD"][0]), int(C.EV["cards_drop"])
     ph = cards_info.get("pocket_hand") or {}; [hide_fn(ph.get(k)) for k in ("card_2s", "card_7d", "crater", "slug")]

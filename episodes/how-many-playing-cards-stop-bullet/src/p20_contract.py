@@ -13,8 +13,8 @@ import studio_bullet_cinema as SBC  # noqa: E402
 Vec3 = tuple[float, float, float]
 
 SLUG = EPISODE_SLUG = "how-many-playing-cards-stop-bullet"
-FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
-AUDIO_VERSION = "v1"
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1296, 21.60, 1080, 1920
+AUDIO_VERSION = "v6"
 SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
 SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
 
@@ -59,7 +59,7 @@ WHISKEY_POS: Vec3 = (-0.42, 0.58, Z_TABLE)
 CHIPS_POS: Vec3 = (0.36, 0.44, Z_TABLE)
 ROOM_X_MIN, ROOM_X_MAX, ROOM_Y_MIN, ROOM_Y_MAX, ROOM_Z_MIN, ROOM_Z_MAX = -2.40, 2.40, -2.30, 2.30, 0.0, 2.85
 
-# VO-Locked Event Timeline & 11-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+# VO-Locked Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA — V6 Shock Headshot Finale)
 EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
     "deck1_hit": 132,
@@ -69,7 +69,8 @@ EV: dict[str, int] = {
     "shot2_fire": 740, "brass_casing_2": 754, "bullet_cam_2": 756,
     "stack_entry": 786, "xray_start": 786, "xray_end": 960,
     "bgm_silence_start": 1086, "bullet_stop": 1098, "bgm_resume": 1104,  # exact 18f = 300.0ms silence
-    "stare_beat": 1152, "card_reveal": 1236, "cards_drop": 1356,
+    "stare_beat": 1152,
+    "headshot_fire": 1222, "headshot_impact": 1226, "headshot_exit": 1230,
 }
 
 BEATS: dict[str, tuple[int, int]] = {
@@ -81,25 +82,25 @@ BEATS: dict[str, tuple[int, int]] = {
     "4A_SHOT2_BULLET_CAM": (735, 784),
     "4B_XRAY_PANCAKE": (785, 966),
     "5_FRICTION_DEAD_STOP": (967, 1146),
-    "6A_HERO_RELIEF": (1147, 1222),
-    "6B_POCKET_HAND_REVEAL": (1223, 1332),
-    "6C_DEADPAN_FOLD": (1333, TOTAL_FRAMES),
+    "6A_HERO_RELIEF": (1147, 1221),
+    "6B_SHOCK_HEADSHOT": (1222, TOTAL_FRAMES),
 }
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (74, 166, 285, 345, 392, 468, 734, 784, 966, 1146, 1222, 1332)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (74, 166, 285, 345, 392, 468, 734, 784, 966, 1146)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 410,
-    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.562, "max_end_s": 22.70,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.562, "max_end_s": 20.38,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 43 frames (every 0.5s across 21.6s: 30..1290)
 _QA_ACTION_PEAKS = [
     2, 4, 6, 132, 258, 314, 370, 396, 428, 462, 536, 684,
-    742, 756, 782, 790, 860, 956, 1094, 1098, 1104, 1244, 1368,
-]  # 23 unique action-peak frames -> 48 + 23 = 71 QA frames total!
+    742, 756, 782, 790, 860, 956, 1094, 1098, 1104,
+    1222, 1223, 1226, 1228, 1234, 1280, 1296,
+]  # 28 unique action-peak frames (f1230 is in _QA_EVERY_HALF_S) -> 43 + 28 = 71 QA frames total!
 QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 840, 1260)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 840, 1200)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES
 
 def clamp01(x: float) -> float: return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
 def _lerp(a: float, b: float, t: float) -> float: return float(a) + (float(b) - float(a)) * float(t)
@@ -127,8 +128,8 @@ def clamp_compression_at(f: float) -> float:
     return smoothstep(float(EV["stack_lock"]), float(EV["clamp_lock"]), float(f))
 
 def clamp_stack_visible_at(f: float) -> bool:
-    """8-deck clamped brick is visible Beat 3..6A and cleared cleanly for Beat 6B/6C pocket-hand reveal."""
-    return float(BEATS["3_EIGHT_DECK_CLAMP"][0]) <= float(f) <= float(BEATS["6A_HERO_RELIEF"][1])
+    """8-deck clamped brick stays grounded on table from Beat 3 through Beat 6B shock headshot (`f469..1296`)."""
+    return float(BEATS["3_EIGHT_DECK_CLAMP"][0]) <= float(f) <= float(BEATS["6B_SHOCK_HEADSHOT"][1])
 
 def five_decks_visible_at(f: float) -> bool:
     """5-deck Wild West test rack visible Beat 1C & Rewind (`f187..468`)."""
@@ -214,9 +215,9 @@ def bullet_pos_at(f: float) -> Vec3:
 
 
 def bullet_visible_at(f: float) -> bool:
-    """Bullet visible across Shot 1 + Rewind (`f2..462`) and Shot 2 + Stop/Relief (`f740..1222`)."""
+    """Bullet visible across Shot 1 + Rewind (`f2..462`) and Shot 2 + Stop/Relief/Shock (`f740..1296`)."""
     ff = float(f)
-    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= float(BEATS["6A_HERO_RELIEF"][1]))
+    return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= float(BEATS["6B_SHOCK_HEADSHOT"][1]))
 
 
 def bullet_hero_scale_at(f: float) -> float:
@@ -229,6 +230,7 @@ _IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
     (float(EV["five_deck_1"]), 0.0032), (float(EV["five_deck_3"]), 0.0038), (float(EV["five_deck_5"]), 0.0040),
     (float(EV["stack_lock"]), 0.0038), (float(EV["clamp_lock"]), 0.0050),
     (float(EV["bullet_stop"]), 0.0042),
+    (float(EV["headshot_fire"]), 0.0045), (float(EV["headshot_impact"]), 0.0120),
 )
 
 
@@ -245,7 +247,7 @@ def _orb_cam(
 
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """11-beat 9:16 V38 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
+    """10-beat 9:16 V38/V6 cinema camera choreography -> `(loc, tgt, lens_mm, fstop, focus_dist, roll_deg)`."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f)))
     by = _bullet_y_at(ff)
 
@@ -282,14 +284,8 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(22.0, 26.0, u), d_x, 0.0)
     if ff <= 1146.0:  # 5: Tight ~22deg orbital macro on Decks #6..#8 friction drag & Deck #8 dead-stop bulge
         return _orb_cam(ff, (ff - 967.0) / 179.0, (0.54, 0.43, 1.21), (0.50, 0.47, 1.20), (0.0, 0.64, Z_LINE), (0.0, 0.645, Z_LINE), 54.0, 58.0, 12.0, 16.0, (8.0, 0.14, 0.018), (0.0, Y_BULLET_STOP, Z_LINE))
-    if ff <= 1222.0:  # 6A: Tight chest-up hero relief over intact 8-deck clamped brick (crown <= +0.72, lush bokeh)
-        return _orb_cam(ff, (ff - 1147.0) / 75.0, (0.44, -0.32, 1.38), (0.38, -0.24, 1.37), (0.0, 0.94, 1.21), (0.0, 0.96, 1.22), 54.0, 56.0, 3.6, 3.6, (5.0, 0.12, 0.015), HERO_EYES_WORLD)
-    if ff <= 1332.0:  # 6B: Chest-up hero pinching 7S/2D — f/5.6 deep focus racked midway->eyes so pupils+cards BOTH crisp!
-        w_e = smoothstep(1248.0, 1278.0, ff)
-        foc_6b = _lv(_lv(CARD_REVEAL_WORLD, HERO_EYES_WORLD, 0.58), HERO_EYES_WORLD, w_e)
-        return _orb_cam(ff, (ff - 1223.0) / 109.0, (0.44, -0.22, 1.36), (0.38, -0.16, 1.35), (0.0, 0.98, 1.24), (0.0, 0.97, 1.24), 52.0, 54.5, 5.6, 5.8, (5.5, 0.12, 0.015), foc_6b)
-    # 6C: Tight waist-up deadpan fold over emerald poker felt — zero exposed pants/shoes, crown <= +0.76
-    return _orb_cam(ff, (ff - 1333.0) / 107.0, (0.44, -0.64, 1.41), (0.38, -0.58, 1.40), (0.0, 0.94, 1.03), (0.0, 0.95, 1.04), 39.0, 41.0, 4.0, 4.2, (5.5, 0.12, 0.015), HERO_EYES_WORLD)
+    # 6A (1147..1221) relief -> 6B (1222..1296) continuous shock headshot over intact 8-deck clamped brick (crown <= +0.76)
+    return _orb_cam(ff, (ff - 1147.0) / 149.0, (0.44, -0.32, 1.38), (0.36, -0.20, 1.36), (0.0, 0.94, 1.21), (0.0, 0.97, 1.23), 54.0, 56.5, 3.6, 4.0, (6.0, 0.14, 0.015), HERO_EYES_WORLD)
 
 
 camera_pose = camera_pose_tuple
@@ -320,14 +316,15 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
         return ((-hr, by - hl, Z_LINE - hr), (hr, by + hl, Z_LINE + hr))
     if ff <= 966.0: return ((-0.012, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.012, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
     if ff <= 1146.0: return ((-0.045, Y_STACK_FRONT + 0.06, Z_LINE - 0.055), (0.045, Y_STACK_BACK + 0.025, Z_LINE + 0.055))
-    if ff <= 1222.0: return ((-0.110, Y_HERO_CHEST, 1.200), (0.110, Y_HERO_TORSO + 0.09, HERO_CROWN_Z))
-    if ff <= 1332.0: return ((-0.090, 0.820, 1.160), (0.090, Y_HERO_TORSO + 0.08, HERO_CROWN_Z))
-    return ((-0.120, 0.740, Z_TABLE), (0.120, Y_HERO_TORSO + 0.08, HERO_CROWN_Z))
+    return ((-0.110, Y_HERO_CHEST, 1.200), (0.110, Y_HERO_TORSO + 0.09, HERO_CROWN_Z))
 
 if __name__ == "__main__":
-    assert SLUG == "how-many-playing-cards-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440
+    assert SLUG == "how-many-playing-cards-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1296 and abs(DURATION_S - 21.60) < 1e-9
     assert N_CLAMP_DECKS == 8 and abs(Y_STACK_BACK - (Y_STACK_FRONT + CLAMP_STACK_LEN)) < 1e-9
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
+    assert EV["headshot_fire"] == 1222 and EV["headshot_impact"] == 1226 and EV["headshot_exit"] == 1230
+    assert BEATS["6B_SHOCK_HEADSHOT"] == (1222, 1296) and abs(SUBTITLE_SPEC["max_end_s"] - 20.38) < 1e-9
+    assert len(QA_HERO_FRAMES) == 71 and max(QA_HERO_FRAMES) <= TOTAL_FRAMES and {1223, 1228, 1280}.issubset(set(QA_HERO_FRAMES))
+    assert EV["bgm_resume"] - EV["bgm_silence_start"] == 18
     assert bullet_pos_at(784)[1] < Y_STACK_FRONT and abs(bullet_pos_at(1098)[1] - Y_BULLET_STOP) < 1e-6
     assert bullet_pancake_at(1098)[0] > 1.84 and bullet_pancake_at(1098)[1] < 0.59
     assert abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(860) - 1.0) < 1e-6

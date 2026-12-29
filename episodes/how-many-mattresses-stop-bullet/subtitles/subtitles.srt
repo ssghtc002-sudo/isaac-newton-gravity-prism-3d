@@ -1,9 +1,9 @@
 1
-00:00:00,468 --> 00:00:01,299
+00:00:00,468 --> 00:00:01,298
 Flipping your mattress
 
 2
-00:00:01,299 --> 00:00:01,912
+00:00:01,298 --> 00:00:01,912
 up for cover
 
 3
@@ -19,7 +19,7 @@ Inside, it's mostly
 empty air
 
 6
-00:00:04,312 --> 00:00:05,358
+00:00:04,312 --> 00:00:05,380
 and thin wire springs.
 
 7
@@ -51,11 +51,11 @@ thick mattresses tight.
 Steel coils clip
 
 14
-00:00:12,797 --> 00:00:13,516
+00:00:12,797 --> 00:00:13,515
 the spinning bullet,
 
 15
-00:00:13,516 --> 00:00:14,550
+00:00:13,515 --> 00:00:14,550
 tumbling it sideways.
 
 16
@@ -71,7 +71,7 @@ around that flat side,
 choking its speed.
 
 19
-00:00:17,588 --> 00:00:18,862
+00:00:17,588 --> 00:00:18,864
 Deep inside mattress three,
 
 20
@@ -79,13 +79,5 @@ Deep inside mattress three,
 it stops dead.
 
 21
-00:00:20,208 --> 00:00:20,824
-That'll save you,
-
-22
-00:00:20,988 --> 00:00:21,926
-though climbing into bed
-
-23
-00:00:21,926 --> 00:00:22,794
-now takes a ladder.
+00:00:20,208 --> 00:00:20,843
+That'll save you.

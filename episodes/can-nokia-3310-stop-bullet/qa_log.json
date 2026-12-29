@@ -1,7 +1,7 @@
 {
   "episode": "S3-21",
   "slug": "can-nokia-3310-stop-bullet",
-  "status": "V4_CINEMA_720P30_36SPP_LIVE",
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
   "locked_pass": [
     "sub_frame_0960 (T1/T2/T3)",
     "sub_frame_1290 (T1/T2/T3)"
@@ -48,5 +48,15 @@
   "v5_notes": "V5 Live-Action Cinema: clean left-hand side-cradle grip (0 LCD/keypad clip f1230-1440), fixed MPFB2 eye optical-axis aim (down-right at Phone#4 f1230-1290, dead-center lens smirk f1320-1440), crisp NOKIA 100% boot & bold dark-charcoal Snake-II LCD, smooth f0362 rear shell custom normals, molten billowing muzzle flashes, V5 Cinema Audio (-14.0 LUFS)",
   "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
   "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v5_cinema_720p_30fps.mp4",
-  "v5_cinema_size_mb": 23.33
+  "v5_cinema_size_mb": 23.33,
+  "v6_qa_round": "p21v6r4",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 23.6,
+  "v6_total_frames_60fps": 1416,
+  "v6_notes": "V6 Shock-Twist & Head-Front Nokia Stack: Single Nokia (Act 1) & 4-Nokia stack (Acts 2-5) directly in front of head -> circular lens killed -> full-shell 4-Nokia PCB/steel-frame X-ray -> f/32+ Bullet-Cam -> f590 collar skin poke fixed -> NOKIA 100% / Snake-II reveal preserved -> non-gore supersonic headshot twist finale (-14.19 LUFS)",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.19 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/can-nokia-3310-stop-bullet/can-nokia-3310-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 23.79
 }

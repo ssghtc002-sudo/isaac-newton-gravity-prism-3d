@@ -214,7 +214,7 @@ def _upgrade_physics_and_fx(scene: Any, col_v4: Any, props: dict[str, Any], C: A
         for lc, _ in excl: lc.exclude = True
         V4PHYS.bake_v4_physics(scene, frame_start=1, frame_end=tf)
         if getattr(scene, "rigidbody_world", None) and scene.rigidbody_world.point_cache.is_baked:
-            for fr in (330, 336, 356, 372, 1064, 1090, 1106, 1128, 1158, 1200, 1260, 1350, 1410):
+            for fr in sorted({f for f in (330, 336, 356, 372, 1064, 1090, 1106, 1128, 1158, 1200, 1260, tf) if f <= tf}):
                 scene.frame_set(fr); bpy.context.view_layer.update()
                 for ob in sand_items:
                     if ob.name not in pruned and ((p := ob.matrix_world.translation).z < float(C.Z_BENCH) - 0.012 or p.y < 0.205 or p.y > 0.72): pruned.add(ob.name); _hide_perm(ob)
@@ -292,7 +292,7 @@ def _upgrade_climax_empty_sack_acting(scene: Any, col_hero: Any, hero: dict[str,
     ]
     with _iso_hero(scene, rig):
         bpy.context.view_layer.update(); pq: dict[str, Quaternion] = {}
-        [ACT._key_beat(rig, body, fr, pq, base_pos, facs, **kw) for fr, facs, kw in sorted(beats, key=lambda x: x[0])]
+        [ACT._key_beat(rig, body, fr, pq, base_pos, facs, **kw) for fr, facs, kw in sorted(beats, key=lambda x: x[0]) if fr <= tf]
         SA.set_fcurve_interp(rig, "BEZIER", handle_type="AUTO_CLAMPED")
         if body.data.shape_keys: SA.set_fcurve_interp(body.data.shape_keys, "BEZIER", handle_type="AUTO_CLAMPED")
         tgt_eyes = (float(C.HERO_EYES_WORLD[0]), float(C.HERO_EYES_WORLD[1]), float(C.HERO_EYES_WORLD[2]) + ACT._HERO_EYE_LIFT_Z)
@@ -304,7 +304,7 @@ def _relock_beat7_arms(scene: Any, rig: Any, z_bag: float, zb: float, tf: int) -
     l_open, l_tuck = ((0.215, 0.785, zb + 0.028), (0.280, 1.10, 1.03), (-0.10, -0.994, 0.03)), ((0.205, 0.750, zb + 0.028), (0.285, 1.09, 1.02), (-0.14, -0.990, 0.03))
     with _iso_hero(scene, rig):
         pq: dict[str, Quaternion] = {}
-        for fr in (1236, 1248, 1260, 1272, 1284, 1297, 1310, 1320, 1335, 1350, 1365, 1380, 1396, 1410, 1425, tf):
+        for fr in sorted({f for f in (1236, 1248, 1260, 1272, 1284, 1297, tf) if f <= tf}):
             scene.frame_set(fr); bpy.context.view_layer.update(); u = SA.smoothstep(1264.0, 1292.0, float(fr))
             lt, lp, lf = (tuple(SA.lerp(l_open[k][i], l_tuck[k][i], u) for i in range(3)) for k in range(3))
             for side, tgt, pole, hf in (("R", r_tgt, r_pol, r_hf), ("L", lt, lp, (lf, (-0.04, 0.03, -0.999)))):
@@ -317,7 +317,7 @@ def _relock_beat7_arms(scene: Any, rig: Any, z_bag: float, zb: float, tf: int) -
 def _track_rembrandt(scene: Any, remb: dict[str, Any], rig: Any, tf: int) -> None:
     specs, el, er = (("key", Vector((0.92, -0.92, 0.68))), ("fill", Vector((-1.18, -0.82, 0.14))), ("rim", Vector((-0.82, 0.96, 0.56)))), rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
     with _iso_hero(scene, rig):
-        for fr in (1039, 1104, 1177, 1236, 1297, 1342, 1396, 1410, tf):
+        for fr in sorted({f for f in (1039, 1104, 1177, 1236, 1280, tf) if f <= tf}):
             scene.frame_set(fr); bpy.context.view_layer.update(); hp = (((rig.matrix_world @ el.head) + (rig.matrix_world @ er.head)) * 0.5) if (el and er) else Vector((0.0, 1.01, 1.44))
             for k, off in specs:
                 if (lo := bpy.data.objects.get(remb[k])) is not None:
@@ -329,7 +329,7 @@ def apply_p17_v4_upgrade(scene: Any, env: dict[str, Any], gun: dict[str, Any], p
     _ = (xray, cam_obj); tf, col_v4 = int(C.TOTAL_FRAMES), _ensure_col(scene, "P17_V4_Upgrade"); col_hero = bpy.data.collections.get("P17_Hero_Acting") or col_v4
     hands_res = _upgrade_gun_hands(scene, gun, C, tf); _upgrade_jute_burlap_and_range_pbr(props, env)
     phys_res, prop_res = _upgrade_physics_and_fx(scene, col_v4, props, C, tf), _dress_v4_range_props(col_v4, env, props)
-    bag_obj = props.get("sandbag_obj") or bpy.data.objects.get("P17_Sandbag_Main"); z_bag = _sample_finger_bag_z(scene, bag_obj, 1350, float(C.Z_BENCH) + 0.043)
+    bag_obj = props.get("sandbag_obj") or bpy.data.objects.get("P17_Sandbag_Main"); z_bag = _sample_finger_bag_z(scene, bag_obj, min(1220, tf), float(C.Z_BENCH) + 0.043)
     act_res, rig = _upgrade_climax_empty_sack_acting(scene, col_hero, hero, env, z_bag, C), hero["rig"]
     hero_flat = {"rig": rig, "body": hero.get("body"), "eyes": hero.get("eyes"), **(hero.get("parts") or {}), "objects": list({rig, *rig.children_recursive})}
     vis_wins = list((hero.get("pose_info") or {}).get("visible_windows") or [(73, 216), (865, tf)])

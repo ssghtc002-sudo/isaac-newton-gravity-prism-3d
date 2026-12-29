@@ -19,7 +19,7 @@ SUB_DIR = EP_ROOT / "subtitles"
 ASS_PATH = SUB_DIR / "subtitles.ass"
 SRT_PATH = SUB_DIR / "subtitles.srt"
 
-# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-15 71-word script
+# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-15 V6 62-word script
 _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     "b1_grab": (
         (4, "Grab a bowling ball"),
@@ -55,11 +55,6 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (3, "clean in half,"),
         (2, "blasting chunks"),
         (3, "down the lane."),
-    ),
-    "b9_split_payoff": (
-        (2, "Good news:"),
-        (4, "both halves just picked"),
-        (3, "up your split."),
     ),
 }
 
@@ -125,7 +120,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.80))  # End cleanly >=1.20s before 24.00s finale!
+    max_end = float(spec.get("max_end_s", 20.48))  # End cleanly before 20.43s shock headshot / 21.60s cut!
     sil0 = float(V.EV.get("bgm_silence_start", 1044)) / float(V.FPS)  # 17.40s
     sil1 = float(V.EV.get("bgm_resume", 1062)) / float(V.FPS)         # 17.70s
     for i, c in enumerate(cards):

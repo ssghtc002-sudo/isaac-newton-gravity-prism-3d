@@ -1,7 +1,7 @@
 {
   "episode": "S3-20",
   "slug": "how-many-playing-cards-stop-bullet",
-  "status": "V4_CINEMA_720P30_36SPP_LIVE",
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
   "locked_pass": [
     "frame_0782",
     "sub_frame_0090 (T1/T2/T3)",
@@ -54,5 +54,15 @@
   "v5_notes": "V5 Live-Action Cinema: glossy-gated emerald baize kills green slug reflection, deeper 7-2 pinch with 0 pip cover, orphaned chest Ace hidden, clean f0314 deck burst, charred curved X-ray bore fibers, V5 Cinema Audio (-14.0 LUFS)",
   "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
   "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v5_cinema_720p_30fps.mp4",
-  "v5_cinema_size_mb": 21.68
+  "v5_cinema_size_mb": 21.68,
+  "v6_qa_round": "p20v6r4",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 21.6,
+  "v6_total_frames_60fps": 1296,
+  "v6_notes": "V6 Shock-Twist & Forehead Card Stack: Act 1 forehead-strapped card headshot -> zero-blue rewind -> clamped 8-deck stack in front of head -> circular lens killed -> full-shell 8-deck card X-ray teardown -> stray stopped bullet pruned at f1222..1296 -> non-gore supersonic headshot twist finale (-14.07 LUFS)",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.07 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-playing-cards-stop-bullet/how-many-playing-cards-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 18.82
 }

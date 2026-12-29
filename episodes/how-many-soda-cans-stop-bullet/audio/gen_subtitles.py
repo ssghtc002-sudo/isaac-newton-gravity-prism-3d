@@ -19,7 +19,7 @@ SUB_DIR = EP_ROOT / "subtitles"
 ASS_PATH = SUB_DIR / "subtitles.ass"
 SRT_PATH = SUB_DIR / "subtitles.srt"
 
-# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact 73-word S3-18 script
+# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact 67-word V6 S3-18 script
 _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     "b1a_hook": (
         (3, "A 9mm bullet"),
@@ -62,10 +62,6 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     ),
     "b6a_can12": (
         (4, "Can twelve stays sealed."),
-    ),
-    "b6b_drenched": (
-        (3, "You're just drenched"),
-        (3, "in sticky soda."),
     ),
 }
 
@@ -131,7 +127,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.65))  # End cleanly >=1.35s before 24.00s finale!
+    max_end = float(spec.get("max_end_s", 20.95))  # End cleanly before f1264 shock headshot (21.07s)!
     sil0 = float(V.EV.get("bgm_silence_start", 1119)) / float(V.FPS)  # 18.65s
     sil1 = float(V.EV.get("bgm_resume", 1137)) / float(V.FPS)         # 18.95s
     for i, c in enumerate(cards):
@@ -172,7 +168,7 @@ def generate_subtitles() -> int:
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
     last_end = cards[-1]["t1"] if cards else 0.0
     y_px = V.RES_Y - int(spec["margin_v"])
-    print(f"[SubSyncP18-V1] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
+    print(f"[SubSyncP18-V6] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
     return len(cards)
 
 

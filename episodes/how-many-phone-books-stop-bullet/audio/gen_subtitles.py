@@ -60,11 +60,6 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     "b6a_bulletproof": (
         (3, "You're finally bulletproof."),
     ),
-    "b6b_good_luck": (
-        (2, "Good luck"),
-        (3, "lifting all eight"),
-        (3, "just to walk."),
-    ),
 }
 
 
@@ -129,7 +124,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.72))  # End cleanly >=1.28s before 24.00s finale!
+    max_end = float(spec.get("max_end_s", 21.15))  # End cleanly right before 21.13s shock headshot!
     sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)  # 18.10s
     sil1 = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
     for i, c in enumerate(cards):

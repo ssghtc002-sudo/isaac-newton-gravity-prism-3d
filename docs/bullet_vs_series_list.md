@@ -22,7 +22,7 @@ Our signature **`Goyal S Mo`** viral 9:16 3D series using our locked studio mast
 | **S3-09** | `how-many-iphones-stop-bullet` | How Many iPhones Stop a Bullet? | Punches 4 iPhones (venting Li-Ion smoke), stops dead inside iPhone #5 | **9.8/10** *(Upgraded)* | 🟡 720p30 Done → 4K Upgrade Ready |
 | **S3-10** | `shoot-car-gas-tank-explode` | If You Shoot a Car's Gas Tank, Does It Explode? | 9mm passes sparkless (no explosion); even tracer only lights outside vapor | **9.6/10** *(Upgraded)* | 🟡 720p30 Done → 4K Upgrade Ready |
 | **S3-11** | `how-many-toilet-paper-rolls-stop-bullet` | How Many Toilet Paper Rolls Stop a Bullet? | `16` rolls of dense 1-ply wood pulp (skip airy 2-ply); empty tube payoff | **9.8/10** *(V21+Polish)* | ✅ **V21 4K60 LIVE** (`177.43 MB`) |
-| **S3-12** | `how-many-pillows-stop-bullet` | How Many Pillows Stop a Bullet? | `7` pressed pillows (cotton snowballing on tip); `3:14` clock sleep payoff | **9.8/10** *(p12v4r2)* | ✅ **V4 CINEMA 720p30 @ 36spp LIVE** (`19.71 MB`) + V2 4K60 |
+| **S3-12** | `how-many-pillows-stop-bullet` | How Many Pillows Stop a Bullet? | `7` pressed pillows (cotton snowballing on tip); shock headshot twist | **10/10** *(p12v6r3)* | ✅ **V6 CINEMA 720p30 @ 36spp LIVE** (`57.26 MB`) + V2 4K60 |
 
 ---
 
@@ -30,15 +30,15 @@ Our signature **`Goyal S Mo`** viral 9:16 3D series using our locked studio mast
 
 | Ep | Proposed Slug | Topic | Verified Physics / Viral Hook | Status |
 |---|---|---|---|---|
-| **S3-13** | `how-many-laptops-stop-bullet` | How Many Laptops Stop a Bullet? | 1–2 MacBooks pierced + Li-Ion fire; 3 stacked aluminum shells trap 9mm | ✅ **p13v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`18.37 MB`) |
-| **S3-14** | `how-many-phone-books-stop-bullet` | How Many Phone Books Stop a Bullet? | 2–6 ripped; 8 pressed phone books cork bullet nose with shredded paper | ✅ **p14v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`15.36 MB`) |
-| **S3-15** | `can-bowling-ball-stop-bullet` | Can a Bowling Ball Stop a Bullet? | Curved resin shell deflects/cracks vs 9mm; core shatters vs rifle | ✅ **p15v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`14.15 MB`) |
-| **S3-16** | `how-many-mattresses-stop-bullet` | How Many Mattresses Stop a Bullet? | Foam + steel coils snag/tumble 9mm inside Mattress #2–#3 | ✅ **p16v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`19.51 MB`) |
-| **S3-17** | `how-many-sandbags-stop-bullet` | How Many Sandbags Stop a Bullet? | Why loose sand stops bullets better than solid brick (granular force-chains) | ✅ **p17v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`21.96 MB`) |
-| **S3-18** | `how-many-soda-cans-stop-bullet` | How Many Soda Cans Stop a Bullet? | Pressurized liquid cavitation explodes cans 1–8; stops around can #10–#12 | ✅ **p18v4r5 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`23.03 MB`) |
-| **S3-19** | `can-gold-bar-stop-bullet` | Can a Solid Gold Bar Stop a Bullet? | Super dense (`19.3 g/cm³`) yet soft — bullet craters deep & welds into gold | ✅ **p19v4r3 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`18.43 MB`) |
-| **S3-20** | `how-many-playing-cards-stop-bullet` | How Many Decks of Playing Cards Stop a Bullet? | Plastic-coated dense card decks compress tight and stop 9mm in ~6–7 decks | ✅ **p20v4r2 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`19.92 MB`) |
-| **S3-21** | `can-nokia-3310-stop-bullet` | Can a Nokia 3310 Really Stop a Bullet? | Meme vs reality: polycarbonate shell shatters on 9mm; needs 3–4 stacked | ✅ **p21v4r3 APPROVED & V4 CINEMA 720p30 @ 36spp LIVE** (`16.65 MB`) |
+| **S3-13** | `how-many-laptops-stop-bullet` | How Many Laptops Stop a Bullet? | 1–2 Silver MacBooks pierced + Li-Ion fire; 3 stacked aluminum shells trap 9mm + shock headshot twist | ✅ **p13v6r3 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`37.78 MB`) |
+| **S3-14** | `how-many-phone-books-stop-bullet` | How Many Phone Books Stop a Bullet? | 8-book stack strapped on hero chest corks bullet nose + full-frame teardown + shock headshot twist | ✅ **p14v6r4 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`15.19 MB`) |
+| **S3-15** | `can-bowling-ball-stop-bullet` | Can a Bowling Ball Stop a Bullet? | Ball held in front of hero head; full-ball weightblock X-ray + shock headshot twist | ✅ **p15v6r4 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`21.58 MB`) |
+| **S3-16** | `how-many-mattresses-stop-bullet` | How Many Mattresses Stop a Bullet? | Foam + dark gunmetal helical steel-coil full-shell X-ray + shock headshot twist | ✅ **p16v6r3 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`23.18 MB`) |
+| **S3-17** | `how-many-sandbags-stop-bullet` | How Many Sandbags Stop a Bullet? | Full-shell burlap quartz force-chain X-ray + `"Now you're dead."` VO + shock headshot twist | ✅ **p17v6r3 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`34.79 MB`) |
+| **S3-18** | `how-many-soda-cans-stop-bullet` | How Many Soda Cans Stop a Bullet? | Sequential post-9s exploding cans + zoomed bullet tracking + headshot + exploding Can #12 burst | ✅ **p18v6r3 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`49.21 MB`) |
+| **S3-19** | `can-gold-bar-stop-bullet` | Can a Solid Gold Bar Stop a Bullet? | Single 400 oz gold bar only, f/36 Bullet-Cam, 24K FCC gold lattice X-ray + shock headshot twist | ✅ **p19v6r3 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`24.55 MB`) |
+| **S3-20** | `how-many-playing-cards-stop-bullet` | How Many Decks of Playing Cards Stop a Bullet? | Forehead card headshot → zero-blue rewind → head-front clamped 8-deck full-shell X-ray + headshot twist | ✅ **p20v6r4 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`18.82 MB`) |
+| **S3-21** | `can-nokia-3310-stop-bullet` | Can a Nokia 3310 Really Stop a Bullet? | Head-front single & 4-Nokia stack + full-shell PCB X-ray + working `Snake-II` reveal + headshot twist | ✅ **p21v6r4 APPROVED & V6 CINEMA 720p30 @ 36spp LIVE** (`23.79 MB`) |
 | **S3-22** | `how-much-ice-stops-bullet` | How Thick Does Ice Need to Be to Stop a Bullet? | Brittle shatter + hydrostatic pressure cracks ~18–24 inches of solid ice | ⬜ TODO |
 
 **Total in this file:** `12` Active/Shipped (`S3-01`..`S3-12`) + `10` Next Expansion (`S3-13`..`S3-22`) = **`22` "Bullet vs X" Topics**.

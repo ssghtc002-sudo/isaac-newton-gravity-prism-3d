@@ -15,7 +15,7 @@ import p13_contract as C, studio_framing_qa as QA  # noqa: E402
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
 HERO_WINDOWS: tuple[tuple[int, int], ...] = tuple(
-    C.BEATS[k] for k in ("1B_BACKPACK_TWO_LAPTOPS", "2A_THERMAL_RUNAWAY_FIRE", "3_THREE_LAPTOP_STACK", "6A_SURVIVE_RELIEF", "6B_HEAVY_BACKPACK_PAYOFF")
+    C.BEATS[k] for k in ("1B_BACKPACK_TWO_LAPTOPS", "2A_THERMAL_RUNAWAY_FIRE", "3_THREE_LAPTOP_STACK", "6A_SURVIVE_RELIEF", "6B_SHOCK_HEADSHOT")
 )
 
 def _pose(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
@@ -51,10 +51,12 @@ def _check_room_and_continuity() -> list[str]:
 
 def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     issues = _check_room_and_continuity()
+    if C.TOTAL_FRAMES != 1308 or C.BEATS["6B_SHOCK_HEADSHOT"] != (1238, 1308):
+        issues.append(f"v6_timeline_mismatch total={C.TOTAL_FRAMES} 6B={C.BEATS.get('6B_SHOCK_HEADSHOT')}")
     if C.N_LAPTOPS_STACK != 3 or abs(C.Y_STACK_BACK - (C.Y_STACK_FRONT + C.N_LAPTOPS_STACK * C.LAPTOP_PITCH_STACK)) > 1e-9:
         issues.append("3-laptop stack pitch/depth mismatch")
-    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 71 or len(C.SUBTITLE_QA_FRAMES) != 3:
-        issues.append(f"silence/QA count mismatch (qa={len(C.QA_HERO_FRAMES)})")
+    if C.EV["bgm_resume"] - C.EV["bgm_silence_start"] != 18 or len(C.QA_HERO_FRAMES) != 68 or max(C.QA_HERO_FRAMES) > C.TOTAL_FRAMES or len(C.SUBTITLE_QA_FRAMES) != 3:
+        issues.append(f"silence/QA count mismatch (qa={len(C.QA_HERO_FRAMES)}, max={max(C.QA_HERO_FRAMES)})")
     sub_wins, qa_set = _active_sub_windows(), set(C.QA_HERO_FRAMES)
     for sf in C.SUBTITLE_QA_FRAMES:
         ts = float(sf) / float(C.FPS)
@@ -81,16 +83,17 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     vs = [C.bullet_pos_at(fr + 1)[1] - C.bullet_pos_at(fr)[1] for fr in range(C.EV["stack_entry"], C.EV["bullet_stop"])]
     if not all(vs[i + 1] <= vs[i] + 1e-7 for i in range(len(vs) - 1)): issues.append("shot2_drag_not_decelerating")
 
-    # Shot-1 (1A f22..72) & Shot-2 (4A f798..828) Bullet-Cam exact lock d(cam-bullet)/df == 0 & NDC X in [-0.36, +0.05]
+    # Shot-1 (1A f22..72) & Shot-2 (4A f798..828) Bullet-Cam exact lock d(cam-bullet)/df == 0, f/7.1 & NDC X in [-0.36, +0.05]
     def _check_bcam_lock(lbl: str, f_a: int, f_b: int) -> tuple[float, float, float]:
         b0, l0 = C.bullet_pos_at(float(f_a)), _pose(float(f_a))[0]
         off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
         ang = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
         drift, nx_last = 0.0, 0.0
         for fr in range(f_a, f_b + 1):
-            loc, tgt, lens, _, _, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
+            loc, tgt, lens, fstop, _, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
             bmid = (bp[0], bp[1] - 0.5 * C.BULLET_LEN * C.bullet_hero_scale_at(float(fr)), bp[2])
             drift = max(drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
+            if fstop < 7.0: issues.append(f"{lbl}_bullet_cam_fstop_f{fr}={fstop:.1f} < 7.0"); break
             nx, _, _ = QA.project_world_to_ndc(bmid, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM); nx_last = nx
             if not (-0.36 <= nx <= 0.05): issues.append(f"{lbl}_bullet_ndc_x_f{fr}={nx:+.3f}"); break
         if drift > 1e-6: issues.append(f"{lbl}_bullet_cam_drift={drift:.2e} > 1e-6")
@@ -103,7 +106,7 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     stack_dist_m = C.Y_STACK_FRONT - _pose(float(b4a_1))[0][1]
     if stack_dist_m < 0.25: issues.append(f"4A_stack_crash_f{b4a_1}: dist={stack_dist_m:.3f}m < 0.25m")
 
-    # Beat 4B centered X-Ray (+X side, lens>=114mm, bezel |NDC X|<=0.86)
+    # Beat 4B centered full-shell X-Ray (+X side, lens>=114mm, |NDC X|<=0.86)
     b4b_0, b4b_1 = C.BEATS["4B_XRAY_FLATTEN"]; max_xray_err = 0.0
     for fr in range(b4b_0, b4b_1 + 1):
         loc, tgt, lens, fstop, _, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
@@ -158,8 +161,10 @@ def _check_anchors(f: int, proj: Any) -> list[str]:
         _req((("shell3_stop", (0.0, C.Y_BULLET_STOP, C.Z_LINE)),), 0.82, -0.52, 0.60)
     elif f <= b["6A_SURVIVE_RELIEF"][1]:
         _req((("eyes", C.HERO_EYES_WORLD), ("shell3_stop", (0.0, C.Y_BULLET_STOP, C.Z_LINE))), 0.84, -0.52, 0.65)
+        if f >= 1180: _req((("eyes_mcu", C.HERO_EYES_WORLD),), 0.84, 0.10, 0.42)
     else:
-        _req((("eyes", C.HERO_EYES_WORLD), ("chest", C.HERO_CHEST_WORLD)), 0.84, -0.52, 0.65)
+        _req((("eyes", C.HERO_EYES_WORLD), ("head", C.HERO_HEAD_CENTER)), 0.84, 0.10, 0.42)
+        _req((("chest", C.HERO_CHEST_WORLD),), 0.84, -0.52, 0.65)
     return fails
 
 def _eval_frame(tag: str, f: int) -> dict[str, Any]:
@@ -175,7 +180,8 @@ def _eval_frame(tag: str, f: int) -> dict[str, Any]:
     if is_hero:
         ex, eyes_y, ed = proj(C.HERO_EYES_WORLD); _, crown_y, cd = proj(C.HERO_CROWN_WORLD)
         if ed < 0.12 or abs(ex) > 0.84 or not (-0.24 <= eyes_y <= 0.60): fails.append(f"eyes({ex:+.2f},{eyes_y:+.2f}) outside Y[-0.24,+0.60]")
-        if cd < 0.12 or crown_y > 0.88: fails.append(f"crown_y={crown_y:+.2f} > 0.88")
+        max_cr = 0.86 if f >= 1180 else 0.88
+        if cd < 0.12 or crown_y > max_cr: fails.append(f"crown_y={crown_y:+.2f} > {max_cr:.2f}")
     dof_cov = 9.99
     if focus < 0.90:
         dof = QA.audit_macro_dof_sharpness(focus, lens, fstop, _dof_span_for_frame(f, box["depth_span_m"]), min_coverage_ratio=0.75); dof_cov = dof["coverage"]
@@ -190,7 +196,7 @@ def main() -> int:
     samples.extend((f"QA_HERO_f{f}", int(f)) for f in C.QA_HERO_FRAMES)
     results = [_eval_frame(tag, f) for tag, f in samples]; phys_issues, m = _check_physics_and_locks()
     elapsed_ms, failed, bar = (time.perf_counter() - t0) * 1000.0, [r for r in results if not r["passed"]], "=" * 116
-    print(f"{bar}\nS3-13 V38 LAPTOPS FRAMING, BULLET-LOCK & MACRO-DOF QA — {C.SLUG} | {len(results)} checks\n{bar}")
+    print(f"{bar}\nS3-13 V6 LAPTOPS FRAMING, BULLET-LOCK & MACRO-DOF QA — {C.SLUG} | {len(results)} checks\n{bar}")
     for r in results:
         y0, y1 = r["aabb_y"]
         ey = f" eye={r['eyes_y']:+.2f}" if r["eyes_y"] is not None else "         "

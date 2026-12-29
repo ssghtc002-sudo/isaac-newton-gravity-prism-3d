@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-15 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-15 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 21.60s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "can-bowling-ball-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1296))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 21.6000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -47,7 +47,8 @@ _DEFAULT_EV: dict[str, int] = {
     "rifle_fire": 714, "brass_casing_2": 726, "rifle_cam": 730,
     "xray2_start": 918, "rifle_impact": 942, "core_fracture": 996, "xray2_end": 1044,
     "bgm_silence_start": 1044, "ball_explode": 1056, "bgm_resume": 1062,
-    "chunks_blast": 1068, "halves_land": 1170, "pins_hit": 1314, "spare_glow": 1380,
+    "chunks_blast": 1068, "halves_land": 1170,
+    "headshot_fire": 1226, "headshot_impact": 1230, "headshot_exit": 1234,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -60,12 +61,12 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.80)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.48)),
 }
 
-# LOCKED S3-15 71-WORD SCRIPT (24.00s @ 60fps)
+# LOCKED S3-15 V6 62-WORD SCRIPT (21.60s @ 60fps — ends cleanly @ 20.40s before shock headshot @ f1226 / 20.43s)
 # Speech-free zones: 0.00..0.46s (0ms 9mm gunshot), 11.65..12.50s (5.56mm rifle blast + Mach launch),
-# 17.40..17.70s (exact 300ms climax silence -> ball cleave), 22.80..24.00s (1.20s deadpan payoff hold)
+# 17.40..17.70s (exact 300ms climax silence -> ball cleave), 20.43..21.60s (shock headshot twist)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1_grab",
@@ -114,12 +115,6 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
         "start_s": 17.74, "max_end_s": 20.48, "rate": "+4%", "clause_gap_s": 0.035,
         "clauses": ("It explodes clean in half,", "blasting chunks down the lane."),
         "text": "It explodes clean in half, blasting chunks down the lane.",
-    },
-    {
-        "id": "b9_split_payoff",
-        "start_s": 20.60, "max_end_s": 22.76, "rate": "+3%", "clause_gap_s": 0.045,
-        "clauses": ("Good news:", "both halves just picked up your split."),
-        "text": "Good news: both halves just picked up your split.",
     },
 )
 

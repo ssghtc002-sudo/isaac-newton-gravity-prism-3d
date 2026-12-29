@@ -66,7 +66,7 @@ def _load_manifest_id(key: str) -> str:
 
 def _ground_glock_ransom_rest(scene: Any, gun: dict[str, Any], C: Any) -> dict[str, Any]:
     """Replace old block rest with grounded CNC Ransom-Rest on Z_TABLE_TOP & kill cyan rewind point light."""
-    tf, b6_0 = int(C.TOTAL_FRAMES), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0])
+    tf, b6_0 = int(C.TOTAL_FRAMES), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0])
     _hide_perm(gun.get("ballistic_rest") or bpy.data.objects.get("Prop_P19_BallisticRest"))
     gun_root = gun.get("glock_root") or gun.get("gun_root") or bpy.data.objects.get("GOYAL_ZEV_GLOCK_Root")
     res = V4GUN.auto_ground_episode_gun(scene, gun_root, [int(C.EV["shot1_fire"])], mode="ransom_rest", table_z=float(C.Z_TABLE_TOP), hide_after_frame=b6_0 - 1) if gun_root else {}
@@ -211,7 +211,7 @@ def _conform_chest_harness_to_shirt(scene: Any, bar: dict[str, Any], hero: dict[
 
 def _setup_v4_physics_and_vfx(scene: Any, col: Any, bar: dict[str, Any], hero: dict[str, Any], C: Any, tf: int) -> dict[str, Any]:
     """Baked Bullet RigidBody: 24 3D gold droplets, torso-flush harness, forward-clear separated bar & cradle drop (SAME group!)."""
-    col_rb, passives, f_snap, f_hit, b6_0 = _ensure_col(scene, "P19_V4_RigidBodies"), [], int(getattr(C, "STRAP_SNAP_FRAME", 1284)), int(getattr(C, "BAR_FLOOR_HIT_FRAME", 1309)), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0])
+    col_rb, passives, f_snap, f_hit, b6_0 = _ensure_col(scene, "P19_V4_RigidBodies"), [], int(getattr(C, "STRAP_SNAP_FRAME", 1284)), int(getattr(C, "BAR_FLOOR_HIT_FRAME", 1309)), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0])
     for nm, loc, dim, fric, rest, grps in (("V4_P19_PhysFloor", (0.0, 0.0, -0.05), (5.20, 5.40, 0.10), 0.88, 0.18, (0, 1, 2)), ("V4_P19_PhysBench", (0.0, -0.52, float(C.Z_TABLE_TOP) - 0.025), (0.70, 2.16, 0.05), 0.56, 0.52, (0,))):
         bm_c = bmesh.new(); bmesh.ops.create_cube(bm_c, size=1.0, matrix=Matrix.Diagonal((dim[0], dim[1], dim[2], 1.0))); me_c = bpy.data.meshes.new(f"Mesh_{nm}"); bm_c.to_mesh(me_c); bm_c.free()
         co = bpy.data.objects.new(nm, me_c); co.location, co.hide_render, co.display_type = Vector(loc), True, "WIRE"; col_rb.objects.link(co); passives.append(co)
@@ -240,7 +240,7 @@ def _setup_v4_physics_and_vfx(scene: Any, col: Any, bar: dict[str, Any], hero: d
 
 def _rechoreograph_beat6_hero_panic(scene: Any, hero: dict[str, Any], C: Any, tf: int) -> dict[str, Any]:
     """Beat 6A alive proud->sag -> 6B grounded knee-flinch (ZERO levitation!) -> 6C open shrug, auto upper-lid follow & Z=0 boots."""
-    rig, body, boots, b6_0 = hero["rig"], hero["body"], (hero.get("parts") or {}).get("boots"), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0])
+    rig, body, boots, b6_0 = hero["rig"], hero["body"], (hero.get("parts") or {}).get("boots"), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0])
     bx, by, z_g = float(C.HERO_BASE_POS[0]), float(C.HERO_BASE_POS[1]), float((hero.get("pose_info") or {}).get("z_ground", 0.0156)); _clear_keys_from(rig, b6_0)
     if body.data.shape_keys: _clear_keys_from(body.data.shape_keys, b6_0)
     if (shirt := (hero.get("parts") or {}).get("shirt")) is not None and shirt.data.shape_keys and (sk_h := shirt.data.shape_keys.key_blocks.get("SlumpHemLift")): shirt.data.shape_keys.animation_data_clear(); sk_h.value = 0.0

@@ -40,9 +40,8 @@ FOLEY_WAV = OUT_DIR / "foley_stem.wav"
 AMB_WAV = OUT_DIR / "amb_stem.wav"
 ROOM = "outdoor_range"  # Open-range FDN: RT60 0.78s, 32ms pre-delay, room_tone_outdoor_loop
 
-# Exact V5 tactical slow-mo & climax frames (silica-geyser slow-mo + Beat 7A dusty palm pat)
+# Exact V6 slow-mo silica-geyser frame
 SILICA_GEYSER_1_F = 524
-PALM_PAT_F = 1244
 
 
 def _t(ev_key: str) -> float:
@@ -87,7 +86,7 @@ def _write_clean_wav(buf: np.ndarray, out_wav: Path, preserve_0ms: bool = False)
 
 
 def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
-    """Build S3-17 V5 Hero SFX, Foley + Open-Range FDN (RT60=0.78s, 32ms), and Outdoor Range Ambience stems."""
+    """Build S3-17 V6 Hero SFX, Foley + Open-Range FDN (RT60=0.78s, 32ms), and Outdoor Range Ambience stems."""
     set_episode_samples_dir(AUDIO_DIR / "samples")
     ROOM_AMBIENCE_SPECS[ROOM] = (
         "room_tone_outdoor_loop.wav",
@@ -95,7 +94,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         (90.0, 4800.0),
         -28.5,
     )
-    n_tot = int(round(V.DURATION_S * SR))
+    n_tot = int(round(C.DURATION_S * SR))
     hero_buf = np.zeros((n_tot, 2), dtype=np.float32)
     foley_buf = np.zeros((n_tot, 2), dtype=np.float32)
     rev_buf = np.zeros((n_tot, 2), dtype=np.float32)
@@ -204,31 +203,37 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.76, lp=1400.0, dur=0.38, fade_in=0.012), t_pour1 + 0.014, gain=0.50, ndc_x=ndc_cl + 0.06, dist_m=dist_cl, room_key=ROOM)
     place_spatial_cue(foley_buf, rev_buf, load_foley("sand_pour_granular_loop.wav", rate=0.92, bp=(420.0, 3800.0), dur=0.32, fade_in=0.010, fade_out=0.14, auto_trim=False), t_pour1 + 0.028, gain=0.36, ndc_x=ndc_cl - 0.06, dist_m=dist_cl, room_key=ROOM)
 
-    # 8. BEATS 7A & 7B: EMPTY SACK SHOCK (f1200) -> PALM-PAT DUST PUFF (f1244) -> DEADPAN BRICK GLANCE (f1308)
+    # 8. BEAT 6B SHOCK HEADSHOT FINALE: HERO DREAD (f1200) -> 0ms 9mm GUNSHOT (f1240) + ZIP + IMPACT THWACK (f1244/1248)
     ndc_sh, dist_sh = _sp(C.HERO_EYES_WORLD, float(C.EV["hero_shock"]))
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.80, bp=(180.0, 1800.0), dur=0.24, fade_in=0.010), _t("hero_shock"), gain=0.28, ndc_x=ndc_sh, dist_m=dist_sh, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.80, bp=(180.0, 1800.0), dur=0.22, fade_in=0.010), _t("hero_shock"), gain=0.22, ndc_x=ndc_sh, dist_m=dist_sh, room_key=ROOM)
 
-    t_pat = float(PALM_PAT_F) / float(C.FPS)  # 20.7333s tactile right-palm pat on collapsed empty sack!
-    ndc_pt, dist_pt = _sp((C.X_BAG, C.Y_BAG_FRONT + 0.08, C.Z_BENCH + 0.085), float(PALM_PAT_F))
-    place_spatial_cue(hero_buf, rev_buf, load_foley("pillow_puff_thump_0ms.wav", rate=0.92, lp=980.0, dur=0.22, fade_in=0.0008), t_pat, gain=0.66, ndc_x=ndc_pt, dist_m=dist_pt, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("burlap_tear_0ms.wav", rate=0.84, bp=(260.0, 2200.0), dur=0.16, fade_in=0.002), t_pat + 0.003, gain=0.44, ndc_x=ndc_pt, dist_m=dist_pt, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("sand_pour_granular_loop.wav", rate=1.22, bp=(1200.0, 5600.0), dur=0.28, fade_in=0.004, fade_out=0.12, auto_trim=False), t_pat + 0.012, gain=0.38, ndc_x=ndc_pt + 0.08, dist_m=dist_pt, room_key=ROOM)
+    t_hs_fire, t_hs_imp, t_hs_exit = _t("headshot_fire"), _t("headshot_impact"), _t("headshot_exit")
+    _place_range_gunshot(hero_buf, foley_buf, rev_buf, t_hs_fire, seed=317, pan=-0.04, gain=1.02, brass_delay_s=0.24, cold_open=True)
+    hs_zip = doppler_lpf_sweep(load_foley("bullet_whizz.wav", hp=1400.0, dur=0.14, fade_in=0.0005, fade_out=0.02), 14500.0, 950.0, 12500.0, -0.18, 0.18, 1.22, 0.88)
+    mix_into_buffer(foley_buf, hs_zip, int(round((t_hs_fire + 0.012) * SR)), gain=0.72)
 
-    ndc_gl, dist_gl = _sp(C.BRICK_HIT_POS, float(C.EV["hero_glance_brick"]))
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.84, lp=1600.0, dur=0.28, fade_in=0.014), _t("hero_glance_brick"), gain=0.26, ndc_x=ndc_gl * 0.5, dist_m=dist_gl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=0.88, bp=(220.0, 1800.0), dur=0.18, fade_in=0.006), _t("hero_glance_brick") + 0.14, gain=0.22, ndc_x=ndc_gl, dist_m=dist_gl, room_key=ROOM)
+    ndc_hi, dist_hi = _sp(C.HERO_HEAD_CENTER, float(C.EV["headshot_impact"]))
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.92, lp=920.0, dur=0.26, fade_in=0.0004), t_hs_imp, gain=0.98, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.08, bp=(220.0, 4400.0), dur=0.18, fade_in=0.0004), t_hs_imp, gain=0.90, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("resin_shatter_dense_0ms.wav", rate=1.12, bp=(850.0, 6800.0), dur=0.14, fade_in=0.0003), t_hs_imp + 0.002, gain=0.62, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hs_imp + 0.003, gain=0.64, rate=0.86, hp=32.0, lp=85.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.003)
+
+    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_shred_pop_0ms.wav", rate=1.14, bp=(550.0, 6200.0), dur=0.12, fade_in=0.0004), t_hs_exit, gain=0.52, ndc_x=ndc_hi + 0.06, dist_m=dist_hi, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_whizz.wav", rate=1.16, hp=1800.0, dur=0.12, fade_in=0.0005), t_hs_exit + 0.004, gain=0.42, ndc_x=ndc_hi + 0.14, dist_m=dist_hi, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=0.72, lp=360.0, dur=0.30, fade_in=0.002), t_hs_exit + 0.30, gain=0.58, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.78, lp=1400.0, dur=0.28, fade_in=0.006), t_hs_exit + 0.32, gain=0.32, ndc_x=ndc_hi, dist_m=dist_hi, room_key=ROOM)
 
     # 9. UNIFIED OPEN-RANGE FDN (RT60=0.78s, 32ms pre-delay) + OUTDOOR RANGE AMBIENCE + EXACT 300ms SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
     foley_buf = (foley_buf + wet_room).astype(np.float32)
     zero_silence_window(hero_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
     zero_silence_window(foley_buf, sil_win[0], sil_win[1], fade_out_ms=10.0, fade_in_ms=1.0, sr=SR)
-    amb_buf = build_room_ambience_bed(ROOM, V.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
+    amb_buf = build_room_ambience_bed(ROOM, C.DURATION_S, climax_sil=sil_win, sr=SR, episode_samples_dir=AUDIO_DIR / "samples")
 
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-17 V5 Real CC0 Foley + Open-Range FDN (RT60=0.78s) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-17 V6 Real CC0 Foley + Shock Headshot ({C.DURATION_S:.2f}s) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

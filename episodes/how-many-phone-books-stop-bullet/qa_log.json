@@ -23,7 +23,7 @@
   "p0_count": 0,
   "p1_count": 0,
   "approved_round": "QA7",
-  "status": "V4_CINEMA_720P30_36SPP_LIVE",
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
   "v3_qa_round": "V3r9",
   "v3_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v3_cinema_720p_30fps.mp4",
   "v3_cinema_size_mb": 14.95,
@@ -43,5 +43,15 @@
   "v5_notes": "V5 Live-Action Cinema: HUANG espresso hair (Mel 0.72-0.82), tucked right-flank recoil tape, clean YellowPage scraps, compressed X-ray page strata & cellulose fibers, 8-book heavy stagger finale, V5 Cinema Audio (-14.0 LUFS)",
   "v5_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V5 Cinema Audio -14.0 LUFS",
   "v5_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v5_cinema_720p_30fps.mp4",
-  "v5_cinema_size_mb": 20.38
+  "v5_cinema_size_mb": 20.38,
+  "v6_qa_round": "p14v6r4",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 22.4,
+  "v6_total_frames_60fps": 1344,
+  "v6_notes": "V6 Shock-Twist & On-Chest Stack: 8-book stack strapped directly on hero chest (0 standalone bench stack); circular lens killed -> full-frame page teardown; zero blue; f/32+ Bullet-Cam; uniform hero visibility f260/f388; headshot twist on Youre finally bulletproof",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-phone-books-stop-bullet/how-many-phone-books-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 15.19
 }

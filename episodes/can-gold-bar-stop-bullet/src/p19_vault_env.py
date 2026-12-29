@@ -333,7 +333,7 @@ def build_vault_env(col: Any, scene: Any = None, C: Any = None) -> dict[str, Any
         ("eye_catchlight", "L_P19_EyeCatchlight", "AREA", (-0.14, 0.32, 1.80), eye_tgt, 90.0, (0.98, 0.99, 1.00), 0.028, 0.028, 38.0, True, False, 0.0, 1.0, False),
     )
     l_map = {k: _add_light(nm, col, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt) for k, nm, lt, loc, tgt, en, cl, sz, sy, sp, vg, vd, df, sf, vt in l_specs}
-    b6_start, tf = int(getattr(cfg, "BEATS", {}).get("6A_ARMOR_STRAP_HERO", (1135, 1266))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1440))
+    b6_start, tf = int((getattr(cfg, "BEATS", {}).get("6B_SHOCK_HEADSHOT") or getattr(cfg, "BEATS", {}).get("6A_ARMOR_STRAP_HERO", (1134, 1212)))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1212))
     [SA.keyframe_visibility(bo, [(1, b6_start - 1)], total_frames=tf) for bo in bench_objs]
     for lk, ks in (("hero_soft_key", ((1, 14.0), (b6_start - 1, 14.0), (b6_start, 26.0))), ("hero_leg_fill", ((1, 0.0), (b6_start - 1, 0.0), (b6_start, 14.0), (1266, 14.0), (1267, 0.0))), ("hero_cool_rim", ((1, 130.0), (b6_start - 1, 130.0), (b6_start, 200.0))), ("gold_track_key", ((1, 175.0), (792, 175.0), (793, 68.0), (1134, 68.0), (1135, 175.0))), ("security_rim_cool", ((1, 210.0), (792, 210.0), (793, 82.0), (1134, 82.0), (1135, 210.0))), ("left_wall_steel_wash", ((1, 185.0), (792, 185.0), (793, 145.0), (1134, 145.0), (1135, 185.0))), ("vault_wall_teal", ((1, 165.0), (792, 165.0), (793, 125.0), (1134, 125.0), (1135, 165.0))), ("vault_soft_fill", ((1, 24.0), (792, 24.0), (793, 6.0), (1134, 6.0), (1135, 10.0)))):
         ld = l_map[lk].data; [setattr(ld, "energy", float(en)) or ld.keyframe_insert("energy", frame=fr) for fr, en in ks]; SA.set_fcurve_interp(ld, interp="CONSTANT", data_paths=("energy",))

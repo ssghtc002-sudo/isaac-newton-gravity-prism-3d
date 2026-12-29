@@ -1,4 +1,4 @@
-"""p12_contract.py — Pure-Python V2 SSOT for S3-12 `how-many-pillows-stop-bullet` (ZERO bpy, <= 350 lines)."""
+"""p12_contract.py — Pure-Python V6 SSOT for S3-12 `how-many-pillows-stop-bullet` (ZERO bpy, <= 350 lines)."""
 from __future__ import annotations
 
 import math, sys
@@ -12,12 +12,12 @@ import studio_bullet_cinema as SBC  # noqa: E402
 Vec3 = tuple[float, float, float]
 
 SLUG = EPISODE_SLUG = "how-many-pillows-stop-bullet"
-FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1440, 24.00, 1080, 1920
-AUDIO_VERSION = "v2"
+FPS, TOTAL_FRAMES, DURATION_S, RES_X, RES_Y = 60, 1260, 21.00, 1080, 1920
+AUDIO_VERSION = "v6"
 SENSOR_H_MM = SENSOR_H_EFF_MM = 36.0
 SENSOR_W_MM = SENSOR_W_EFF_MM = 36.0 * (float(RES_X) / float(RES_Y))
 
-# Locked V2 Bedroom, GOYAL S MO ZEV/TTI Glock 9mm & Grounded 7-Pillow Ballistic Geometry
+# Locked V6 Bedroom, GOYAL S MO ZEV/TTI Glock 9mm & Grounded 7-Pillow Ballistic Geometry
 Z_LINE = 1.175
 Y_MUZZLE = -1.350
 GLOCK_ROOT_POS: Vec3 = (0.0, Y_MUZZLE - 0.077, Z_LINE - 0.048)  # Muzzle +X rotated +90 deg Z -> +Y
@@ -40,7 +40,7 @@ Y_STACK_BACK = Y_STACK_FRONT + N_PILLOWS * PILLOW_THICK           # 1.060m
 Y_BULLET_STOP = Y_STACK_BACK + 0.063  # 1.123m (63mm smooth dome -> exact 25.0mm = 1.0in from nose!)
 Y_FOREHEAD, Y_HEAD_EXIT, Y_HERO_PELVIS = 1.160, 1.365, 1.340
 XRAY_LENS_RAD, XRAY_CAM_SIDE = 0.036, 1  # Tight 72mm optical portal (+X side -> L-to-R matches Beat 4A!)
-STACK_DROP_FRAME = 1260  # Drop/hide 7-pillow stack during Beat 6B clock cut BEFORE Beat 6C (f1285)
+STACK_DROP_FRAME = TOTAL_FRAMES  # Clamped <= 1260; 7-pillow stack stays in place through V6 shock headshot!
 STACK_FLOOR_DROP_POS: Vec3 = (0.88, 0.32, 0.14)
 
 CLOCK_POS: Vec3 = (-0.92, 1.40, 0.58)
@@ -58,7 +58,7 @@ HERO_HEAD_CENTER: Vec3 = (0.0, 1.260, 1.258)
 HERO_CROWN_Z = 1.385
 HERO_CROWN_WORLD: Vec3 = (0.0, 1.260, HERO_CROWN_Z)
 
-# VO-Locked V2 Event Timeline & 11-Beat 9:16 Structure (SSOT across 3D, Audio & QA)
+# VO-Locked V6 Event Timeline & 10-Beat 9:16 Structure (SSOT across 3D, Audio & QA; all frames <= 1260)
 EV: dict[str, int] = {
     "trigger_pull": 1, "shot1_fire": 2, "brass_casing_1": 16,
     "pillow1_hit": 296, "single_pillow_hit": 296, "head_entry": 342, "head_exit": 358,
@@ -68,11 +68,22 @@ EV: dict[str, int] = {
     "stack_entry": 704, "xray_start": 702, "xray_end": 928,
     "bgm_silence_start": 1086, "bullet_stop": 1098, "bgm_resume": 1104,  # exact 18f = 300.0ms silence
     "stare_beat": 1150, "stare_bulge": 1150,
-    "clock_cut": 1213, "stack_drop": STACK_DROP_FRAME,
-    "blanket_pull": 1296, "eyes_close": 1356,
+    "headshot_fire": 1192, "headshot_impact": 1196, "headshot_exit": 1200,
+    "clock_cut": 1192, "stack_drop": STACK_DROP_FRAME, "blanket_pull": TOTAL_FRAMES, "eyes_close": TOTAL_FRAMES,
 }
 
-BEATS: dict[str, tuple[int, int]] = {
+
+class _BeatsDict(dict[str, tuple[int, int]]):
+    """Canonical V6 BEATS mapping with safe backward-compat aliases for legacy post-1190 keys (all <= 1260)."""
+    _ALIASES: dict[str, str] = {"6B_CLOCK_555": "6B_SHOCK_HEADSHOT", "6C_DUVET_SLEEP": "6B_SHOCK_HEADSHOT"}
+    def __missing__(self, key: str) -> tuple[int, int]:
+        if key in self._ALIASES: return self[self._ALIASES[key]]
+        raise KeyError(key)
+    def get(self, key: str, default: Any = None) -> Any:
+        return self[self._ALIASES[key]] if key in self._ALIASES else super().get(key, default)
+
+
+BEATS: dict[str, tuple[int, int]] = _BeatsDict({
     "1A_GLOCK_MACRO": (1, 78),
     "1B_BED_PANIC_SINGLE": (79, 204),
     "1C_PILLOW_EXIT_HEAD": (205, 378),
@@ -81,25 +92,24 @@ BEATS: dict[str, tuple[int, int]] = {
     "4A_SHOT2_BULLET_CAM": (619, 696),
     "4B_XRAY_SNOWBALL": (697, 936),
     "5_BULGE_MACRO": (937, 1140),
-    "6A_STARE_BULGE": (1141, 1212),
-    "6B_CLOCK_555": (1213, 1284),
-    "6C_DUVET_SLEEP": (1285, TOTAL_FRAMES),
-}
+    "6A_STARE_BULGE": (1141, 1191),
+    "6B_SHOCK_HEADSHOT": (1192, TOTAL_FRAMES),
+})
 SUBSHOTS: tuple[tuple[str, int, int], ...] = tuple((k, v[0], v[1]) for k, v in BEATS.items())
-HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 204, 378, 468, 618, 696, 936, 1140, 1212, 1284)
+HARD_CUT_PRE_FRAMES: tuple[int, ...] = (78, 204, 378, 468, 618, 696, 936, 1140)
 
 SUBTITLE_SPEC: dict[str, Any] = {
     "font_name": "DejaVu Sans", "font_file": "DejaVuSans-Bold.ttf", "font_size": 62, "margin_v": 388,
-    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.566, "max_end_s": 22.72,
+    "outline_px": 3.5, "shadow_px": 0, "max_words": 4, "max_chars": 26, "ndc_y_center": -0.566, "max_end_s": 19.90,
 }
 
-_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 48 frames (every 0.5s across 24.0s)
+_QA_EVERY_HALF_S = list(range(30, TOTAL_FRAMES + 1, 30))  # 42 frames (every 0.5s across 21.0s)
 _QA_ACTION_PEAKS = [
-    2, 4, 6, 296, 342, 358, 382, 424, 460, 534, 594, 628,
-    664, 694, 704, 796, 924, 1094, 1098, 1104, 1150, 1228, 1425,
-]  # 23 exact action-peak frames -> 48 + 23 = 71 QA frames total!
-QA_HERO_FRAMES: list[int] = sorted(set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS))
-SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 1050, 1290)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES!
+    2, 4, 6, 296, 342, 358, 382, 424, 460, 534, 594, 628, 664, 694,
+    704, 760, 796, 860, 924, 980, 1094, 1098, 1104, 1150, 1192, 1193, 1196, 1198, 1245,
+]  # 29 exact action-peak frames -> 42 + 29 = 71 QA frames total (all <= 1260)!
+QA_HERO_FRAMES: list[int] = sorted(f for f in set(_QA_EVERY_HALF_S + _QA_ACTION_PEAKS) if f <= TOTAL_FRAMES)
+SUBTITLE_QA_FRAMES: tuple[int, int, int] = (90, 1050, 1170)  # Verified active VO in subtitles.ass & QA_HERO_FRAMES!
 
 
 def clamp01(x: float) -> float: return 0.0 if x < 0.0 else (1.0 if x > 1.0 else float(x))
@@ -124,24 +134,24 @@ def stack_pillow_pos_at(idx: int, f: float) -> Vec3:
     return ((0.0 if i < 3 else -0.14) * (1.0 - pr), pillow_stack_y(i), Z_STACK_CENTER)
 
 def stack_visible_at(f: float) -> bool:
-    """7-pillow stack is visible Beat 3..6B and dropped/hidden cleanly at `STACK_DROP_FRAME` before Beat 6C."""
-    return float(BEATS["3_SEVEN_PILLOW_STACK"][0]) <= float(f) < float(STACK_DROP_FRAME)
+    """7-pillow stack stays visible from Beat 3 through the V6 shock headshot finale (`469..1260`)."""
+    return float(BEATS["3_SEVEN_PILLOW_STACK"][0]) <= float(f) <= float(TOTAL_FRAMES)
 
 def pillow7_bulge_at(f: float) -> float:
-    """Pillow #7 rear-fabric smooth dome bulge: `0->1` (`970..1098`), holds `1.0` (`1098..1212`), relaxes."""
+    """Pillow #7 rear-fabric smooth dome bulge: `0->1` (`970..1098`), holds `1.0` through `1260`."""
     ff = float(f)
     if ff <= 970.0: return 0.0
     if ff <= float(EV["bullet_stop"]): return smoothstep(970.0, float(EV["bullet_stop"]), ff)
-    return 1.0 if ff <= 1212.0 else 1.0 - 0.25 * smoothstep(1212.0, float(STACK_DROP_FRAME), ff)
+    return 1.0
 
 pillow8_bulge_at = pillow7_bulge_at  # Backward-compatible alias
 
 def blanket_pull_at(f: float) -> float:
-    """Duvet pull-up factor: `0.0` until `blanket_pull=1296`, smoothstep `1296..1362` to `1.0`."""
+    """Legacy duvet pull helper: stays `0.0` across V6 (`1..1260`)."""
     ff, f0 = float(f), float(EV["blanket_pull"]); return 0.0 if ff <= f0 else smoothstep(f0, f0 + 66.0, ff)
 
 def xray_weight_at(f: float) -> float:
-    """Circular X-ray cutaway visibility weight across `xray_start=702..xray_end=930`."""
+    """Full-shell X-ray cutaway visibility weight across `xray_start=702..xray_end=930`."""
     ff = float(f); return clamp01(smoothstep(698.0, 704.0, ff) * (1.0 - smoothstep(928.0, 935.0, ff)))
 
 def is_rewind_frame(f: float) -> bool: return float(EV["rewind_start"]) <= float(f) <= float(EV["rewind_end"])
@@ -186,21 +196,25 @@ def bullet_pos_at(f: float) -> Vec3:
     return (0.0, _bullet_y_at(f), Z_LINE)
 
 def bullet_visible_at(f: float) -> bool:
-    """Bullet visibility across Shot 1 + Rewind (`2..460`) and Shot 2 + Stop/Stare (`626..1212`)."""
-    ff = float(f); return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= 1212.0)
+    """Bullet visibility across Shot 1 + Rewind (`2..460`) and Shot 2 + Stop/Finale (`626..1260`)."""
+    ff = float(f); return (2.0 <= ff <= float(EV["rewind_end"])) or (float(EV["shot2_fire"]) <= ff <= float(TOTAL_FRAMES))
 
 _HERO_SCALE_WINS: tuple[tuple[int, int], ...] = (
     (2, BEATS["1A_GLOCK_MACRO"][1]), (EV["rewind_start"], EV["rewind_end"]), (EV["shot2_fire"], BEATS["4A_SHOT2_BULLET_CAM"][1]),
 )
 _IMPACT_SHAKES: tuple[tuple[float, float], ...] = (
-    (float(EV["pillow1_hit"]), 0.008), (float(EV["head_entry"]), 0.010), (float(EV["stack_lock"]), 0.009), (float(EV["bullet_stop"]), 0.005),
+    (float(EV["pillow1_hit"]), 0.008), (float(EV["head_entry"]), 0.010), (float(EV["stack_lock"]), 0.009),
+    (float(EV["bullet_stop"]), 0.005), (float(EV["headshot_impact"]), 0.014),
 )
 _CUT_SET: frozenset[int] = frozenset(HARD_CUT_PRE_FRAMES)
 SPENT_BULLET_POS: Vec3 = (-0.172, 1.152, 0.992)
 
 def bullet_hero_scale_at(f: float) -> float:
-    """1.38x ribbed hero bullet in open-air Bullet-Cam/Rewind; exact 1.00x inside X-ray snowball & Pillow #7 stop."""
-    return SBC.v38_bullet_hero_scale(float(f), _HERO_SCALE_WINS, hero_scale=1.38)
+    """1.38x ribbed hero bullet on Bullet-Cam/Rewind; 1.55x prominent in Beat 4B teardown; 1.00x in Beat 5 stop."""
+    ff = float(f)
+    if float(BEATS["4B_XRAY_SNOWBALL"][0]) <= ff <= float(BEATS["4B_XRAY_SNOWBALL"][1]):
+        return 1.55
+    return SBC.v38_bullet_hero_scale(ff, _HERO_SCALE_WINS, hero_scale=1.38)
 
 def _add3(a: Vec3, b: Vec3) -> Vec3: return (a[0] + b[0], a[1] + b[1], a[2] + b[2])
 
@@ -231,11 +245,11 @@ def _orbit_cam(
     return (loc, tgt, lens_mm, _lerp(fs0, fs1, u), max(0.03, fd), roll + h_roll)
 
 def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
-    """11-beat V5 9:16 cinema camera: Diopter 1/d focus racks, loop handheld breathing, Bullet-Cam & realistic f-stops."""
+    """10-beat V6 9:16 cinema camera: f/7.1 Bullet-Cam, full-frame pillow teardown & tight MCU shock headshot finale."""
     ff = max(1.0, min(float(TOTAL_FRAMES), float(f))); by = _bullet_y_at(ff); dl, dt = SBC.v38_damped_shakes(ff, _IMPACT_SHAKES)
 
-    if ff <= 78.0:  # 1A: Glock + uncropped Ransom-Rest (f1..12) -> 10f diopter whip -> Bullet-Cam (hero |NDC X|<=0.85)
-        l1, t1, ln1, fs1, fc1, r1 = SBC.v38_shot1_cam_blend(ff, (0.77, -1.71, 1.155), (0.0, -1.458, 1.132), 43.5, 8.0, bullet_pos_at, 78, f_fire=2, f_whip0=12, f_whip1=22, lens_bc=29.5, fstop_bc=5.6, up_off=0.024)
+    if ff <= 78.0:  # 1A: Glock + uncropped Ransom-Rest (f1..12) -> 10f diopter whip -> f/7.1 Bullet-Cam (sharp target!)
+        l1, t1, ln1, fs1, fc1, r1 = SBC.v38_shot1_cam_blend(ff, (0.77, -1.71, 1.155), (0.0, -1.458, 1.132), 43.5, 8.0, bullet_pos_at, 78, f_fire=2, f_whip0=12, f_whip1=22, lens_bc=29.5, fstop_bc=7.1, up_off=0.024)
         w1 = smoothstep(12.0, 22.0, ff)
         if 12.0 < ff <= 22.0: fc1 = _diopter_lerp(math.dist(l1, (0.0, -1.458, 1.132)), math.dist(l1, (0.0, by, Z_LINE)), _smootherstep(12.0, 22.0, ff))
         return (l1, (t1[0] + 0.009 * w1, t1[1], t1[2]), ln1, fs1, max(0.03, fc1), r1)
@@ -252,24 +266,21 @@ def camera_pose_tuple(f: float) -> tuple[Vec3, Vec3, float, float, float, float]
         return (loc, tgt, lens_rw, 4.0, math.dist(loc, (0.0, by, Z_LINE)), SBC.v38_rewind_bank_deg(ff, EV["rewind_start"], EV["rewind_end"], -4.5) + 0.35 * h_roll)
     if ff <= 618.0:  # 3: Elevated front-3/4 sweeping dolly over grounded 7-pillow stack + stack-lock shake
         return _orbit_cam(ff, (ff - 469.0) / 149.0, (1.14, -0.82, 1.84), (1.08, -0.74, 1.82), (0.0, 0.74, 1.02), (0.0, 0.78, 1.03), 24.8, 25.4, 4.0, 3.8, HERO_EYES_WORLD, 7.5, 0.14, 0.020, dl, dt)
-    if ff <= 696.0:  # 4A: Shot-2 uncropped Ransom-Rest -> 10f whip -> Elevated Rear-3/4 Bullet-Cam (eyes+brow clear over 7 pillows, |NDC X|<=0.84)
+    if ff <= 696.0:  # 4A: Shot-2 -> 10f whip -> Elevated Rear-3/4 f/7.1 Bullet-Cam (sharp 7-pillow stack & hero ahead!)
         u0, wb = clamp01((ff - 619.0) / 14.0), smoothstep(633.0, 643.0, ff)
         gl2, gt2 = (_lerp(0.73, 0.70, u0), _lerp(-1.89, -1.85, u0), Z_LINE + 0.018), (0.0, _lerp(-1.454, -1.438, u0), Z_LINE - 0.028)
-        l4, t4, ln4, fs4, fc4, r4 = SBC.v38_shot2_cam_blend(ff, gl2, gt2, 38.0, 8.0, bullet_pos_at, EV["shot2_fire"], 7, 10, lens_bc=22.0, fstop_bc=5.6, side_off=0.081, back_off=0.225, up_off=0.226)
+        l4, t4, ln4, fs4, fc4, r4 = SBC.v38_shot2_cam_blend(ff, gl2, gt2, 38.0, 8.0, bullet_pos_at, EV["shot2_fire"], 7, 10, lens_bc=22.0, fstop_bc=7.1, side_off=0.081, back_off=0.225, up_off=0.226)
         if 633.0 < ff <= 643.0: fc4 = _diopter_lerp(math.dist(l4, gt2), math.dist(l4, (0.0, by, Z_LINE)), _smootherstep(633.0, 643.0, ff))
         return (l4, (t4[0] + 0.036 * wb, t4[1], t4[2] - 0.036 * wb), ln4, fs4, max(0.03, fc4), r4)
-    if ff <= 936.0:  # 4B: Centered 116..122mm macro X-ray on +X side of Pillows #1..#6 (0 handheld, f/16 macro DoF lock)
-        u = (ff - 697.0) / 239.0; d_x, lens_mm = _lerp(0.715, 0.665, u), _lerp(116.0, 122.0, u)
-        dz = 0.06 * d_x * ((SENSOR_H_MM * 0.5) / lens_mm)
-        return ((d_x, by, Z_LINE - dz), (0.0, by, Z_LINE - dz), lens_mm, _lerp(16.0, 16.5, u), d_x, 0.0)
+    if ff <= 936.0:  # 4B: Full-frame slow-mo translucent pillow teardown on +X side of Pillows #1..#6 (74..82mm, f/14)
+        u = (ff - 697.0) / 239.0; d_x, lens_mm = _lerp(0.82, 0.75, u), _lerp(74.0, 82.0, u)
+        loc, tgt = (d_x, by - 0.08, Z_LINE + 0.018), (0.0, by + 0.02, Z_LINE - 0.020)
+        return (loc, tgt, lens_mm, _lerp(14.0, 14.5, u), math.dist(loc, (0.0, by, Z_LINE)), 0.0)
     if ff <= 1140.0:  # 5: Macro orbit on Pillow #7 bulge + diopter 1/d rack bulge -> nose (25mm gap, f/5.6->6.3)
         y_bg = _lerp(Y_STACK_BACK, Y_BULLET_STOP, pillow7_bulge_at(ff))
         return _orbit_cam(ff, (ff - 937.0) / 203.0, (0.99, 0.81, 1.285), (0.95, 0.84, 1.280), (0.0, 1.192, 1.184), (0.0, 1.200, 1.186), 39.0, 41.0, 5.6, 6.3, None, -7.0, 0.14, 0.018, dl, dt, foc_rack=((0.0, y_bg, Z_LINE), HERO_NOSE_WORLD, _smootherstep(1088.0, 1120.0, ff)))
-    if ff <= 1212.0:  # 6A: Elevated right front-3/4 stare (Pillows #4-#7 <30% lower-left, collar & chest clear, f/2.8->2.5)
-        return _orbit_cam(ff, (ff - 1141.0) / 71.0, (0.55, 0.38, 1.72), (0.52, 0.42, 1.69), (0.03, 1.18, 1.23), (0.03, 1.18, 1.24), 37.5, 39.5, 2.8, 2.5, HERO_EYES_WORLD, -5.0, 0.10, 0.016)
-    if ff <= 1284.0:  # 6B: Orbiting push-in on 3:14 AM alarm clock & warm bedside lamp (f/4.0->3.5)
-        return _orbit_cam(ff, (ff - 1213.0) / 71.0, (-0.76, 0.36, 0.77), (-0.80, 0.46, 0.76), (-0.98, 1.46, 0.74), (-0.98, 1.46, 0.73), 38.0, 41.0, 4.0, 3.5, CLOCK_FACE_CENTER, 7.5, 0.16, 0.018)
-    return _orbit_cam(ff, (ff - 1285.0) / 155.0, (0.48, 0.10, 1.46), (0.42, 0.22, 1.44), (0.0, 1.20, 1.19), (0.0, 1.20, 1.21), 44.0, 50.0, 2.8, 2.2, None, 8.0, 0.18, 0.020, foc_rack=(SPENT_BULLET_POS, HERO_EYES_WORLD, _smootherstep(1300.0, 1336.0, ff)))
+    # 6A/6B: Tight right front-3/4 MCU ("Still alive." eyes NDC Y +0.18..+0.26) -> sudden f1192 shock headshot + f1196 jolt!
+    return _orbit_cam(ff, (ff - 1141.0) / 119.0, (0.58, 0.34, 1.58), (0.53, 0.41, 1.54), (0.02, 1.19, 1.135), (0.01, 1.20, 1.140), 36.5, 39.5, 3.0, 2.6, HERO_EYES_WORLD, -4.0, 0.06, 0.012, dl, dt)
 
 camera_pose = camera_pose_tuple
 
@@ -294,19 +305,19 @@ def hero_aabb_at(f: float) -> tuple[Vec3, Vec3]:
     if ff <= 696.0:
         if ff <= 633.0: return ((-0.015, Y_GUN_REAR, 1.060), (0.015, max(Y_MUZZLE, by), 1.195))
         return ((-BULLET_RAD * sc, by - BULLET_LEN * sc, Z_LINE - BULLET_RAD * sc), (BULLET_RAD * sc, by, Z_LINE + BULLET_RAD * sc))
-    if ff <= 936.0: return ((-0.011, by - XRAY_LENS_RAD, Z_LINE - XRAY_LENS_RAD), (0.011, by + XRAY_LENS_RAD, Z_LINE + XRAY_LENS_RAD))
+    if ff <= 936.0: return ((-0.032, by - 0.055, Z_LINE - 0.055), (0.032, by + 0.055, Z_LINE + 0.055))
     if ff <= 1140.0: return ((-0.085, Y_STACK_BACK - 0.010, 1.135), (0.085, Y_HEAD_EXIT, HERO_CROWN_Z))
-    if ff <= 1212.0: return ((-0.105, Y_STACK_BACK, 1.100), (0.105, Y_HEAD_EXIT, HERO_CROWN_Z))
-    if ff <= 1284.0: return ((-1.140, 1.360, 0.580), (-0.840, 1.620, 0.920))
-    return ((-0.105, 1.140, 1.100), (0.105, Y_HEAD_EXIT, HERO_CROWN_Z))
+    return ((-0.105, Y_STACK_BACK, 1.100), (0.105, Y_HEAD_EXIT, HERO_CROWN_Z))
 
 if __name__ == "__main__":
-    assert SLUG == "how-many-pillows-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1440 and AUDIO_VERSION == "v2"
+    assert SLUG == "how-many-pillows-stop-bullet" and FPS == 60 and TOTAL_FRAMES == 1260 and abs(DURATION_S - 21.00) < 1e-9
+    assert EV["headshot_fire"] == 1192 and EV["headshot_impact"] == 1196 and EV["headshot_exit"] == 1200
+    assert abs(SUBTITLE_SPEC["max_end_s"] - 19.90) < 1e-9 and max(QA_HERO_FRAMES) <= 1260
+    assert all(f in QA_HERO_FRAMES for f in (4, 30, 90, 296, 342, 424, 534, 628, 664, 760, 860, 980, 1098, 1150, 1193, 1198, 1245))
+    assert all(b1 <= TOTAL_FRAMES for _, b1 in BEATS.values()) and BEATS["6B_SHOCK_HEADSHOT"] == (1192, 1260)
     assert N_PILLOWS == 7 and abs(Y_STACK_BACK - (Y_STACK_FRONT + N_PILLOWS * PILLOW_THICK)) < 1e-9
-    assert len(QA_HERO_FRAMES) == 71 and EV["bgm_resume"] - EV["bgm_silence_start"] == 18
-    assert abs((HERO_NOSE_WORLD[1] - Y_BULLET_STOP) * 1000.0 - 25.0) < 0.5
-    assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_pos_at(6)[1] - (Y_MUZZLE + 0.120)) < 1e-6
-    assert abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(796) - 1.0) < 1e-6 and abs(bullet_hero_scale_at(1098) - 1.0) < 1e-6
-    assert bullet_pos_at(936)[1] < Y_PILLOW7_FRONT and not stack_visible_at(STACK_DROP_FRAME)
-    assert Z_STACK_BASE == 0.720 and Z_STACK_TOP > Z_LINE + 0.035 and HERO_EYES_WORLD[2] > Z_STACK_TOP + 0.025
-    print(f"[p12_contract V38 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | 7 pillows Z=[{Z_STACK_BASE:.3f},{Z_STACK_TOP:.3f}] | qa={len(QA_HERO_FRAMES)}")
+    assert EV["bgm_resume"] - EV["bgm_silence_start"] == 18 and abs((HERO_NOSE_WORLD[1] - Y_BULLET_STOP) * 1000.0 - 25.0) < 0.5
+    assert abs(bullet_pos_at(4)[1] - (Y_MUZZLE + 0.060)) < 1e-6 and abs(bullet_hero_scale_at(42) - 1.38) < 1e-6 and abs(bullet_hero_scale_at(796) - 1.55) < 1e-6
+    assert abs(dof_fstop_at(42) - 7.1) < 1e-6 and abs(dof_fstop_at(664) - 7.1) < 1e-6
+    assert bullet_pos_at(936)[1] < Y_PILLOW7_FRONT and stack_visible_at(1260) and Z_STACK_BASE == 0.720
+    print(f"[p12_contract V6 PASS] {SLUG} | {TOTAL_FRAMES}f ({DURATION_S:.2f}s) | headshot={EV['headshot_fire']}..{EV['headshot_exit']} | qa={len(QA_HERO_FRAMES)}")

@@ -2,7 +2,7 @@
 """generate_audio.py — S3-15 V5 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
 from __future__ import annotations
 
-import argparse, subprocess, sys, tempfile
+import argparse, json, subprocess, sys, tempfile
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -26,7 +26,7 @@ from studio_spatial_audio import zero_silence_window  # noqa: E402
 
 
 def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
-    """Non-destructive V5 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
+    """Non-destructive V6 broadcast VO polish + 5-act cinema narrative contour (21.60s, ZERO timestamp shift!)."""
     n_tot = int(round(V.DURATION_S * SR))
     af = (
         "highpass=f=80:p=2,"
@@ -55,26 +55,29 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act cinema narrative contour: punchy hook/climax, intimate X-rays (-4.6dB), deadpan split payoff (-6.0dB)
+    # Smooth 5-act cinema narrative contour: punchy hook/climax, intimate X-rays (-4.6dB), crisp lane finish before f1226!
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 3.8, 6.5, 6.9, 9.0, 9.4, 11.6, 12.5, 15.0, 15.4, 17.2, 17.7, 19.6, 20.4, 20.8, 22.8, 24.0], dtype=np.float32)
-    pts_db = np.array([1.8, 1.2, 0.2, -4.6, -4.4, 1.6, 1.8, 0.9, 0.4, -4.4, -3.8, 2.4, 1.6, -2.4, -5.6, -6.2, -6.2], dtype=np.float32)
+    pts_t = np.array([0.0, 3.8, 6.5, 6.9, 9.0, 9.4, 11.6, 12.5, 15.0, 15.4, 17.2, 17.7, 19.6, 20.4, 21.6], dtype=np.float32)
+    pts_db = np.array([1.8, 1.2, 0.2, -4.6, -4.4, 1.6, 1.8, 0.9, 0.4, -4.4, -3.8, 2.4, 1.8, 1.2, 0.0], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open 9mm blast + 300ms climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open 9mm blast, 300ms climax silence, post-20.43s shock headshot)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, 20.430, V.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
-        return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
+    """Ensure `voice_stem.wav` exists & matches current `V.TOTAL_FRAMES` and trimmed segment count."""
+    if V.VOICE_WAV.is_file() and V.MANIFEST_JSON.is_file():
+        try:
+            m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+            if int(m.get("total_frames", -1)) == V.TOTAL_FRAMES and len(m.get("lines") or ()) == len(V.VOICE_SEGMENTS):
+                return V.VOICE_WAV
+        except Exception:
+            pass
     V.generate_voice()
-    if saved is not None:
-        V.MANIFEST_JSON.write_bytes(saved)
     return V.VOICE_WAV
 
 

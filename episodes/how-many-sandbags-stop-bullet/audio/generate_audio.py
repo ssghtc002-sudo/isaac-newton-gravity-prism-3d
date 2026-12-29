@@ -56,26 +56,43 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act S3-17 narrative contour: punchy hook/burst, intimate quartz X-ray (-3.4dB), deadpan empty-sack finale (-5.2dB)
+    # Smooth 5-act S3-17 V6 narrative contour: punchy hook/burst, intimate X-ray (-4.4dB), hushed chilling 'Now you're dead.' (-3.6dB) before gunshot shock
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 6.2, 8.9, 9.2, 13.8, 14.4, 15.3, 15.7, 17.2, 19.4, 19.8, 21.4, 22.8, 24.0], dtype=np.float32)
-    pts_db = np.array([1.2, 0.9, 1.0, -3.4, -3.0, 0.8, 1.2, 1.8, 0.6, 0.2, -3.8, -5.0, -5.6, -5.6], dtype=np.float32)
+    pts_t = np.array([0.0, 6.2, 8.9, 9.2, 13.8, 14.4, 15.3, 15.7, 17.2, 19.4, 19.68, 20.65, float(C.DURATION_S)], dtype=np.float32)
+    pts_db = np.array([1.4, 1.0, 1.0, -4.4, -3.8, 0.8, 1.4, 2.0, 0.8, 0.2, -3.6, -3.8, -3.8], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + exact 300ms pivot silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open, 300ms pivot silence, & post-20.665s shock headshot)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, 20.665, float(C.DURATION_S), fade_out_ms=6.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
+def _manifest_matches_v6() -> bool:
+    """True iff `voice_manifest.json` matches current contract duration and V6 segment IDs."""
+    import json
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        ids = [ln.get("id") for ln in m.get("lines", [])]
+        return abs(float(m.get("duration_s", 0.0)) - float(C.DURATION_S)) < 1e-3 and ids == [s["id"] for s in V.VOICE_SEGMENTS]
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
+    """Ensure `voice_stem.wav` & `voice_manifest.json` match V6; preserve manifest only if already V6-synced."""
+    valid = _manifest_matches_v6()
+    if V.VOICE_WAV.is_file() and valid:
         return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
+    saved = V.MANIFEST_JSON.read_bytes() if valid else None
     V.generate_voice()
     if saved is not None:
         V.MANIFEST_JSON.write_bytes(saved)
+    else:
+        gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
@@ -118,15 +135,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-17 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-17 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-17 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-17 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP17-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP17-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "

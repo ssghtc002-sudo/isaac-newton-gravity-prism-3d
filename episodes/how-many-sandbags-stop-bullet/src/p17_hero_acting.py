@@ -179,8 +179,9 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
     if hasattr(l_eye, "light_linking"): l_eye.light_linking.receiver_collection = ll_col
     l_eye.animation_data_clear(); ld.animation_data_clear()
     el, er = rig.pose.bones.get("eye.L"), rig.pose.bones.get("eye.R")
-    b7a_start, b7b_start = int(C.BEATS["7A_EMPTY_SACK"][0]), int(C.BEATS["7B_BRICK_GLANCE"][0])
-    track_fs = (1, 72, 73, 96, 126, 156, 172, 190, 216, 864, 865, 918, 950, 976, 1006, 1038, 1039, 1082, 1124, 1176, 1177, 1204, 1244, 1260, 1296, 1297, 1320, 1360, 1410, tf)
+    b7a_start = int(C.BEATS["7A_EMPTY_SACK"][0])
+    b7b_start = int(C.BEATS.get("6B_SHOCK_HEADSHOT", C.BEATS.get("7B_BRICK_GLANCE", (1240, tf)))[0])
+    track_fs = tuple(sorted({fr for fr in (1, 72, 73, 96, 126, 156, 172, 190, 216, 864, 865, 918, 950, 976, 1006, 1038, 1039, 1082, 1124, 1176, 1177, 1204, 1239, 1240, 1244, 1260, 1290, tf) if fr <= tf}))
     eye_mid_ref = Vector(tgt_eyes)
     for fr in track_fs:
         if scene is not None: scene.frame_set(int(fr))
@@ -191,7 +192,6 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
         v_cam, cf = (cloc - em).normalized(), (ctgt - cloc).normalized()
         cr = cf.cross(Vector((0.0, 0.0, 1.0))).normalized(); cu = cr.cross(cf).normalized()
         if fr >= b7b_start:
-            # Beat 7B (1297..1440): true unoccluded upper-left 10:30 cornea specular normal & crisp dual pinpoint catchlight
             n10 = (v_cam - 0.130 * cr + 0.145 * cu).normalized()
             ld.energy, ld.size, d_l = 480.0, 0.038, 0.52
         elif fr >= b7a_start:
@@ -205,7 +205,7 @@ def _configure_eye_catchlight(scene: Any, col: Any, rig: Any, tgt_eyes: tuple[fl
         l_eye.keyframe_insert("location", frame=int(fr)); l_eye.keyframe_insert("rotation_euler", frame=int(fr))
         ld.keyframe_insert("energy", frame=int(fr)); ld.keyframe_insert("size", frame=int(fr))
     SA.set_fcurve_interp(l_eye, "BEZIER", handle_type="AUTO_CLAMPED")
-    SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(72, 216, 864, 1038, 1176, 1296))
+    SA.set_fcurve_interp(l_eye, "CONSTANT", frames=(72, 216, 864, 1038, 1176, b7b_start - 1))
     SA.set_fcurve_interp(ld, "CONSTANT")
     return eye_mid_ref, linked, l_eye
 
@@ -288,7 +288,7 @@ def _build_timeline_beats() -> list[tuple[int, dict[str, float], dict[str, Any]]
         (1410, f_glance, {**p_side, "spine": (3.7, -0.4, -4.1), "neck": (-1.6, 0.0, -6.6), "head": (-7.0, -1.0, -17.0), "eye_p": -5.0, "eye_yaw": 0.0, "lid": (-1.6, 0.0), "breath": 0.50}),
         (tf, f_glance, {**p_side, "spine": (3.6, -0.4, -4.0), "neck": (-1.6, 0.0, -6.6), "head": (-7.0, -1.0, -17.0), "eye_p": -5.0, "eye_yaw": 0.0, "lid": (-1.6, 0.0), "breath": -0.30}),
     ]
-    return sorted(beats, key=lambda x: x[0])
+    return sorted((b for b in beats if b[0] <= tf), key=lambda x: x[0])
 
 
 def build_hero_acting(scene: Any, col: Any, eye_catchlight: Any = None, eyes_only_col: Any = None) -> dict[str, Any]:

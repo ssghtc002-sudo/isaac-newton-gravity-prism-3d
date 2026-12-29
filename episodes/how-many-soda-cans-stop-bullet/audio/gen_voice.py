@@ -1,4 +1,4 @@
-"""gen_voice.py — S3-18 V1 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 24.00s, <= 340 lines)."""
+"""gen_voice.py — S3-18 V6 Waveform-Anchored Broadcast Voiceover (`en-US-BrianNeural`, 22.40s, <= 340 lines)."""
 from __future__ import annotations
 
 import asyncio
@@ -25,12 +25,12 @@ except ImportError:
     _C = None  # type: ignore[assignment]
 
 EPISODE_SLUG = str(getattr(_C, "EPISODE_SLUG", "how-many-soda-cans-stop-bullet"))
-AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v1"))
+AUDIO_VERSION = str(getattr(_C, "AUDIO_VERSION", "v6"))
 VOICE_NAME = "en-US-BrianNeural"
 SR = 48000
 FPS = int(getattr(_C, "FPS", 60))
-TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1440))
-DURATION_S = TOTAL_FRAMES / float(FPS)  # 24.0000s exact
+TOTAL_FRAMES = int(getattr(_C, "TOTAL_FRAMES", 1344))
+DURATION_S = TOTAL_FRAMES / float(FPS)  # 22.4000s exact
 RES_X = int(getattr(_C, "RES_X", 1080))
 RES_Y = int(getattr(_C, "RES_Y", 1920))
 LEAD_PAD_S, TAIL_PAD_S = 0.008, 0.018
@@ -50,7 +50,9 @@ _DEFAULT_EV: dict[str, int] = {
     "bullet_stop": 1131,        # 18.8500s
     "bgm_resume": 1137,         # 18.9500s (exact 300ms BGM silence)
     "bullet_drop_floor": 1164,
-    "can12_hero": 1186, "payoff_cut": 1255, "hero_blink": 1344, "drip_nose": 1368,
+    "can12_hero": 1186, "payoff_cut": 1255,
+    "headshot_fire": 1264, "headshot_impact": 1268, "headshot_exit": 1272,
+    "hero_blink": 1308, "drip_nose": 1326,
 }
 EV: dict[str, int] = {**_DEFAULT_EV, **dict(getattr(_C, "EV", {}))}
 
@@ -63,11 +65,11 @@ SUBTITLE_SPEC: dict[str, Any] = {
     "shadow_px": 0,
     "max_words": 4,
     "max_chars": 26,
-    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 22.65)),
+    "max_end_s": float(getattr(_C, "SUBTITLE_SPEC", {}).get("max_end_s", 20.95)),
 }
 
-# LOCKED S3-18 73-WORD SCRIPT (24.00s @ 60fps)
-# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 18.65..18.95s (exact 300ms climax silence), >=22.65..24.00s (hold)
+# LOCKED S3-18 V6 67-WORD SCRIPT (22.40s @ 60fps — ends on "Can twelve stays sealed." before f1264 shock boom!)
+# Speech-free: 0.00..0.46s (0ms 9mm gunshot), 18.65..18.95s (exact 300ms climax silence), >=20.95..22.40s (headshot chaos)
 VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
     {
         "id": "b1a_hook",
@@ -128,12 +130,6 @@ VOICE_SEGMENTS: tuple[dict[str, Any], ...] = (
         "start_s": 19.73, "max_end_s": 20.85, "rate": "+4%", "clause_gap_s": 0.0,
         "clauses": ("Can twelve stays sealed.",),
         "text": "Can twelve stays sealed.",
-    },
-    {
-        "id": "b6b_drenched",
-        "start_s": 20.93, "max_end_s": 22.58, "rate": "+4%", "clause_gap_s": 0.0,
-        "clauses": ("You're just drenched in sticky soda.",),
-        "text": "You're just drenched in sticky soda.",
     },
 )
 
@@ -260,13 +256,14 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
             "id": seg["id"], "text": seg["text"], "t0": round(t0, 4), "t1": round(t1, 4),
             "rate": f"{rate_pct:+d}%", "atempo": round(atempo, 4), "words": abs_words,
         })
-        print(f"[VoiceP18-V1] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
+        print(f"[VoiceP18-V6] {seg['id']}: {t0:.2f}s..{t1:.2f}s (max {seg['max_end_s']:.2f}s, rate={rate_pct:+d}%, atempo={atempo:.3f}, {len(abs_words)}w)", flush=True)
 
-    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, silent payoff hold)
+    # Guarantee absolute speech-free zones (0.00..0.46s hook blast, 300ms climax silence, >=20.95s shock boom)
     s0 = int(round((EV["bgm_silence_start"] / float(FPS)) * SR))
     s1 = int(round((EV["bgm_resume"] / float(FPS)) * SR))
     voice_buf[: int(round(0.455 * SR))] = 0.0
     voice_buf[s0:s1] = 0.0
+    voice_buf[int(round(float(SUBTITLE_SPEC["max_end_s"]) * SR)) :] = 0.0
     stereo = np.stack([voice_buf, voice_buf], axis=1)
     pcm = np.clip(stereo * 32767.0, -32768, 32767).astype(np.int16)
     with wave.open(str(VOICE_WAV), "wb") as wf:
@@ -287,7 +284,7 @@ def generate_voice(out_dir: Path = OUT_DIR) -> dict[str, Any]:
     MANIFEST_JSON.write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     audit = audit_voice_manifest_overlaps(MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.12)
     if not audit["passed"]:
-        raise RuntimeError(f"S3-18 V1 voice manifest audit failed: {audit['issues']}")
+        raise RuntimeError(f"S3-18 V6 voice manifest audit failed: {audit['issues']}")
     return manifest
 
 

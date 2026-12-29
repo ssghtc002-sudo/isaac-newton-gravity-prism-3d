@@ -238,7 +238,7 @@ def apply_p20_v4_character_and_cinema(scene: Any, col: Any, C: Any, ctx: dict[st
     if (bk := bpy.data.objects.get("L_P20_Beat6_RembrandtKey")) is not None and bk.data: bk.data.spot_size = math.radians(32.0)
     if (dup_cl := bpy.data.objects.get("V4_EyeCatchlight")) is not None: (setattr(dup_cl.data, "energy", 0.0) if dup_cl.data else None); _hide_perm(dup_cl)
     rig = hero_dict["rig"]; mm1, mm2 = V4CHAR.add_v4_living_micro_motion(rig, 75, int(C.BEATS["1B_POCKET_DECK_SHRED"][1]), breath_amp=0.65, intensity=0.55, seed=20), V4CHAR.add_v4_living_micro_motion(rig, f_6a0, tf, breath_amp=0.52, intensity=0.42, seed=120)
-    SA.set_fcurve_interp(rig, "CONSTANT", frames=(166, f_6a0 - 1, int(C.BEATS["6B_POCKET_HAND_REVEAL"][0]) - 1, int(C.BEATS["6C_DEADPAN_FOLD"][0]) - 1))
+    SA.set_fcurve_interp(rig, "CONSTANT", frames=tuple(fr for fr in (166, f_6a0 - 1, int(C.BEATS.get("6B_POCKET_HAND_REVEAL", C.BEATS.get("6B_SHOCK_HEADSHOT", (1222, tf)))[0]) - 1, int(C.BEATS.get("6C_DEADPAN_FOLD", (tf + 1, tf + 1))[0]) - 1) if 1 <= fr <= tf))
     motes = V4CIN.add_atmospheric_dust_motes(scene, center=(0.0, 0.55, 1.38), bounds=(1.8, 2.0, 1.0), count=95, seed=20, color=(1.0, 0.90, 0.70), emission=0.72, col=col_v4)
     shaft = V4CIN.add_bounded_light_shaft_volume(scene, "V4_P20_CasinoPendantShaft", location=(0.0, 0.56, 1.66), scale=(1.15, 0.96, 1.18), rotation=(0.0, 0.0, 0.0), density=0.0065, color=(1.0, 0.84, 0.56), anisotropy=0.66, col=col_v4)
     [SA.keyframe_visibility(ob, [(1, int(C.BEATS["4B_XRAY_PANCAKE"][0]) - 1), (int(C.BEATS["5_FRICTION_DEAD_STOP"][0]), tf)], total_frames=tf) for ob in list(motes.get("layers", ())) + [shaft]]

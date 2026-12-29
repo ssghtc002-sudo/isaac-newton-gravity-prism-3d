@@ -340,7 +340,7 @@ def build_range_environment(scene: Any, col: Any, C: Any = None) -> dict[str, An
     l_hcrm = _add_light("L_P17_HairRimCool", col, "SPOT", (0.72, 1.85, 2.12), (-0.04, 1.02, 1.49), 0.0, (0.76, 0.88, 1.00), size=0.28, spread_deg=42.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.55, spec_fac=0.0)
     l_hwrm = _add_light("L_P17_HairRimWarm", col, "SPOT", (-0.82, 1.80, 2.04), (-0.05, 1.02, 1.49), 0.0, (1.00, 0.84, 0.58), size=0.28, spread_deg=44.0, vis_glossy=False, vis_diffuse=True, diff_fac=0.55, spec_fac=0.0)
     l_legf = _add_light("L_P17_LegFill7B", col, "AREA", (0.95, -0.35, 0.48), (0.0, 1.12, 0.44), 0.0, (0.86, 0.90, 0.96), size=0.90, size_y=0.55, spread_deg=72.0, vis_glossy=False, vis_diffuse=True, vis_trans=False)
-    f7b, tf = int(getattr(cfg, "BEATS", {}).get("7B_BRICK_GLANCE", (1297, 1440))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1440))
+    f7b, tf = int(getattr(cfg, "BEATS", {}).get("6B_SHOCK_HEADSHOT", getattr(cfg, "BEATS", {}).get("7B_BRICK_GLANCE", (1240, 1308)))[0]), int(getattr(cfg, "TOTAL_FRAMES", 1308))
     for lo, e0, e1 in ((l_hcrm, 0.0, 0.0), (l_hwrm, 0.0, 0.0), (l_legf, 0.0, 0.0), (l_bfnc, 32.0, 18.0)): _kf_energy_b7b(lo, e0, e1, f7b, tf)
     import studio_animation as SA  # noqa: PLC0415
     for bo in (o for o in bench_objs if any(k in o.name for k in ("ShelfLower", "RailLow", "BenchTie"))): SA.keyframe_visibility(bo, [(1, f7b - 1)], total_frames=tf)

@@ -40,7 +40,7 @@ def _polish_hair_and_kickers(scene: Any, parts: dict[str, Any], v5_col: Any, vis
 
     hair_objs = [o for o in (parts.get("hair"), parts.get("babyhair"), parts.get("scalp_cap")) if o is not None]
     ll_hair = V5KIT._reset_ll_col(bpy, "LL_P15_HeroHairOnly", hair_objs)
-    tf, hc, f6c = int(C.TOTAL_FRAMES), Vector(C.HERO_HEAD_CENTER), int(C.BEATS["6C_DEADPAN_PAYOFF"][0])
+    tf, hc, f6c = int(C.TOTAL_FRAMES), Vector(C.HERO_HEAD_CENTER), int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0])
     # Subtle warm overhead-back rim ribbon (~78-85% reduction vs R3; Beat 6 even gentler so crown stays rich espresso!)
     specs = (
         ("L_P15_HairCrownRim", "SPOT", (hc.x + 0.36, hc.y + 0.56, hc.z + 0.80), (hc.x, hc.y + 0.01, hc.z + 0.09), 36.0, 26.0, 4800.0, 0.16, 48.0, 0.18, 1.05),
@@ -69,7 +69,7 @@ def _polish_hair_and_kickers(scene: Any, parts: dict[str, Any], v5_col: Any, vis
 
 def _tune_beat6_fill_and_key(C: Any) -> int:
     """Keep Beat 6 key slightly higher/frontal & soften left wrap fill so f1410 fist never shadows hero's left eye."""
-    f6c, eye_tgt, cnt = int(C.BEATS["6C_DEADPAN_PAYOFF"][0]), Vector(C.HERO_EYES_WORLD), 0
+    f6c, eye_tgt, cnt = int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0]), Vector(C.HERO_EYES_WORLD), 0
     if (hk := bpy.data.objects.get("L_P15_HeroKey3800K")) is not None and hk.data is not None:
         loc6 = Vector((1.10, 0.16, 2.26))
         hk.location = loc6; hk.rotation_euler = (eye_tgt - loc6).normalized().to_track_quat("-Z", "Y").to_euler("XYZ")

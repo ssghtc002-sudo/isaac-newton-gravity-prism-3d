@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-18 V5 100% Real CC0 Cinema Foley, 3D Patio Spatial Acoustics & Unified FDN Bus (<= 240L)."""
+"""gen_sfx.py — S3-18 V6 100% Real CC0 Cinema Foley, 3D Patio Spatial Acoustics & Headshot Can Boom (<= 270L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -190,22 +190,47 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("soda_can_clink_0ms.wav", rate=0.94, hp=480.0, dur=0.32, fade_in=0.0006), t_flr, gain=0.66, ndc_x=ndc_fl, dist_m=dist_fl, room_key="patio")
     place_spatial_cue(foley_buf, rev_buf, load_foley("water_plunge_submerge.wav", rate=1.35, bp=(300.0, 3800.0), dur=0.18, fade_in=0.002), t_flr + 0.008, gain=0.36, ndc_x=ndc_fl, dist_m=dist_fl, room_key="patio")
 
-    # 9. BEAT 6A SEALED CAN #12 (f1186): V4 BUG FIXED -> ZERO can-open here! Tiny condensation micro-drop only.
-    ndc_12, dist_12 = _sp((0.0, C.Y_CAN12_CENTER, C.Z_LINE), 1202.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("water_plunge_submerge.wav", rate=1.78, bp=(900.0, 4800.0), dur=0.10, fade_in=0.002), 1202.0 / float(V.FPS), gain=0.16, ndc_x=ndc_12, dist_m=dist_12, room_key="patio")
+    # 9. BEAT 6A..6B SEALED CAN #12 -> TAB-POP + FIZZ + GULP (20.20..20.95s, right before f1264 shock boom!)
+    t_pop, t_sip = 20.25, 20.66
+    ndc_pop, dist_pop = _sp((-0.066, 1.048, 1.364), t_pop * V.FPS)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("soda_can_open_0ms.wav", rate=1.02, hp=220.0, dur=0.58, fade_in=0.0005), t_pop, gain=0.84, ndc_x=ndc_pop, dist_m=dist_pop, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("pneumatic_release.wav", rate=1.42, bp=(1500.0, 7400.0), dur=0.22, fade_in=0.001), t_pop + 0.032, gain=0.38, ndc_x=ndc_pop + 0.05, dist_m=dist_pop, room_key="patio")
+    place_bed(foley_buf, "soda_fizz_carbonation_loop.wav", t_pop + 0.04, 21.05, gain=0.14, lo=1200.0, hi=12000.0, fade_s=0.08)
+    ndc_sip, dist_sip = _sp((0.008, 1.168, 1.505), t_sip * V.FPS)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("liquid_gulp_0ms.wav", rate=1.04, bp=(120.0, 4200.0), dur=0.38, fade_in=0.002), t_sip, gain=0.86, ndc_x=ndc_sip, dist_m=min(0.42, dist_sip), room_key="patio")
 
-    # 10. BEAT 6B DRENCHED HERO PAYOFF: SINGLE f1278 tab-crack + spritz + fizz + f1352 sip + f1368 nose drip!
-    t_pay, t_pop, t_sip, t_drp = _t("payoff_cut", 1255), 1278.0 / float(V.FPS), 1352.0 / float(V.FPS), _t("drip_nose", 1368)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("water_splash_heavy.wav", rate=0.84, lp=2200.0, dur=0.34, fade_in=0.018), t_pay + 0.05, gain=0.26, ndc_x=-0.10, dist_m=1.25, room_key="patio")
-    ndc_pop, dist_pop = _sp((-0.066, 1.048, 1.364), 1278.0)
-    place_spatial_cue(hero_buf, rev_buf, load_foley("soda_can_open_0ms.wav", rate=1.02, hp=220.0, dur=0.85, fade_in=0.0005), t_pop, gain=0.86, ndc_x=ndc_pop, dist_m=dist_pop, room_key="patio")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("pneumatic_release.wav", rate=1.42, bp=(1500.0, 7400.0), dur=0.22, fade_in=0.001), t_pop + 0.033, gain=0.40, ndc_x=ndc_pop + 0.05, dist_m=dist_pop, room_key="patio")
-    place_bed(foley_buf, "soda_fizz_carbonation_loop.wav", t_pop + 0.04, 1422.0 / float(V.FPS), gain=0.16, lo=1200.0, hi=12000.0, fade_s=0.14)
-    ndc_sip, dist_sip = _sp((0.008, 1.168, 1.505), 1352.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("liquid_gulp_0ms.wav", rate=1.00, bp=(120.0, 4200.0), dur=0.48, fade_in=0.002), t_sip, gain=0.88, ndc_x=ndc_sip, dist_m=min(0.42, dist_sip), room_key="patio")
-    ndc_drp, dist_drp = _sp(C.HERO_NOSE_WORLD, 1368.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("water_plunge_submerge.wav", rate=1.56, bp=(380.0, 3800.0), dur=0.18, fade_in=0.002), t_drp, gain=0.52, ndc_x=ndc_drp, dist_m=dist_drp, room_key="patio")
-    place_spatial_cue(foley_buf, rev_buf, load_foley("mud_squelch.wav", rate=1.28, bp=(320.0, 3400.0), dur=0.16, fade_in=0.004), t_drp + 0.010, gain=0.24, ndc_x=ndc_drp, dist_m=dist_drp, room_key="patio")
+    # 10. BEAT 6C SHOCK HEADSHOT + EXPLODING CAN #12 BOOM (EV["headshot_fire"]=1264 @ 21.07s, 100% real CC0 WAVs!)
+    t_hf = _t("headshot_fire", 1264)      # 21.0667s (4-layer 9mm gunshot)
+    t_cb = (V.EV.get("headshot_fire", 1264) + 2.0) / float(V.FPS)  # 21.1000s (held Can #12 explodes!)
+    t_hi = _t("headshot_impact", 1268)    # 21.1333s (supersonic punch-through)
+    t_he = _t("headshot_exit", 1272)      # 21.2000s (exit shards & splash wash)
+    ndc_hd, dist_hd = _sp(C.HERO_HEAD_CENTER, float(V.EV.get("headshot_impact", 1268)))
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hf, caliber="9mm", surface="patio_stone", cold_open=False,
+        seed=3, pan=-0.18, gain=0.68, room_key="patio", brass_delay_s=0.28,
+    )
+    zip1 = doppler_lpf_sweep(load_foley("bullet_whizz.wav", rate=1.18, bp=(650.0, 6000.0), dur=0.24, fade_in=0.0012), 11000.0, 1400.0, 10000.0, -0.78, 0.82, 1.24, 0.82)
+    mix_into_buffer(hero_buf, zip1, int(round((t_hf + 0.006) * SR)), gain=0.40)
+    zip2 = doppler_lpf_sweep(load_foley("bullet_cam_whoosh_0ms.wav", dur=0.26, fade_in=0.0015), 10000.0, 1100.0, 9500.0, -0.64, 0.74, 1.22, 0.80)
+    mix_into_buffer(foley_buf, zip2, int(round((t_hi - 0.018) * SR)), gain=0.30)
+
+    # Hilarious exploding soda-can burst + flying aluminum shards + big fizzy liquid splash!
+    place_spatial_cue(hero_buf, rev_buf, load_foley("airbag_pop_deploy.wav", rate=1.24, bp=(160.0, 3600.0), dur=0.22, fade_in=0.0012), t_cb - 0.003, gain=0.46, ndc_x=ndc_hd - 0.08, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(hero_buf, rev_buf, load_foley("metal_latch_snap.wav", rate=1.42, bp=(1400.0, 6000.0), dur=0.14, fade_in=0.0010), t_cb + 0.002, gain=0.34, ndc_x=ndc_hd, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("metal_tear_rupture.wav", rate=1.18, bp=(520.0, 5600.0), dur=0.24, fade_in=0.0012), t_cb + 0.006, gain=0.34, ndc_x=ndc_hd + 0.10, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=0.92, bp=(90.0, 1500.0), dur=0.20, fade_in=0.0012), t_hi + 0.004, gain=0.38, ndc_x=ndc_hd, dist_m=dist_hd, room_key="patio")
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hi + 0.004, gain=0.44, rate=0.88, hp=34.0, lp=92.0, offset_s=0.20, dur=0.28, auto_trim=False, fade_in=0.002)
+
+    place_spatial_cue(foley_buf, rev_buf, load_foley("water_splash_heavy.wav", rate=1.14, bp=(220.0, 4400.0), dur=0.52, fade_in=0.0018), t_cb + 0.012, gain=0.42, ndc_x=-0.22, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, vary_foley(base_spl, k=91, seed=0.73, vel=0.86), t_hi + 0.068, gain=0.42, ndc_x=0.32, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("pneumatic_release.wav", rate=1.30, bp=(1100.0, 5800.0), dur=0.34, fade_in=0.0018), t_cb + 0.014, gain=0.28, ndc_x=0.14, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("gas_hiss_pressurized.wav", rate=1.16, bp=(950.0, 6000.0), dur=0.72, fade_in=0.004, fade_out=0.18), t_hi + 0.024, gain=0.30, ndc_x=0.0, dist_m=dist_hd, room_key="patio")
+    place_bed(foley_buf, "soda_fizz_carbonation_loop.wav", t_cb + 0.02, min(V.DURATION_S - 0.12, 22.26), gain=0.22, lo=1100.0, hi=12000.0, fade_s=0.10)
+    for si, (dt_s, pan_s, g_s) in enumerate(((0.04, -0.52, 0.56), (0.16, 0.44, 0.46), (0.31, 0.68, 0.36))):
+        place_spatial_cue(foley_buf, rev_buf, vary_foley(base_clk, k=110 + si * 7, seed=0.31, vel=0.86 - si * 0.12), t_he + dt_s, gain=g_s, ndc_x=pan_s, dist_m=dist_hd + 0.3, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("water_plunge_submerge.wav", rate=1.22, bp=(280.0, 4400.0), dur=0.32, fade_in=0.002), t_he + 0.08, gain=0.58, ndc_x=-0.16, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("mud_squelch.wav", rate=1.32, bp=(320.0, 3800.0), dur=0.18, fade_in=0.003), t_he + 0.15, gain=0.34, ndc_x=0.12, dist_m=dist_hd, room_key="patio")
+    place_spatial_cue(foley_buf, rev_buf, load_foley("water_plunge_submerge.wav", rate=1.68, bp=(500.0, 4200.0), dur=0.14, fade_in=0.002), 22.02, gain=0.42, ndc_x=0.04, dist_m=dist_hd, room_key="patio")
 
     # 11. UNIFIED SINGLE PATIO FDN ROOM BUS (`RT60=0.58s, 16ms` slap) + PATIO AMBIENCE + SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key="patio", sr=SR, climax_sil=sil_win)
@@ -217,7 +242,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-18 V5 Real CC0 Foley + Patio FDN -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-18 V6 Real CC0 Foley + Patio FDN ({V.DURATION_S:.2f}s) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

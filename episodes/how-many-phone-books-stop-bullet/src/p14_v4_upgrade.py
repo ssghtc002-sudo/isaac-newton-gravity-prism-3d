@@ -184,7 +184,7 @@ def _polish_book8_bezel_and_plug(xray_info: dict[str, Any]) -> None:
 
 def _build_physics_confetti_bulge_smoke(scene: Any, col: Any, C: Any, books_info: dict[str, Any], xray_info: dict[str, Any], decals: dict[str, Any]) -> dict[str, Any]:
     """Attach passive colliders, wake-synced RigidBody pages (strictly Beat 1C; ZERO phantom slabs in Beat 5/6!), Book 8 bulge & smoke."""
-    tf, f_b6b0, f1c0, f21, f_b51 = int(C.TOTAL_FRAMES), int(C.BEATS["6B_HEAVY_WALK_PAYOFF"][0]), int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["2_REWIND_TRACK"][1]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
+    tf, f_b6b0, f1c0, f21, f_b51 = int(C.TOTAL_FRAMES), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6B_HEAVY_WALK_PAYOFF"])[0]), int(C.BEATS["1C_SIX_BOOKS_RIP"][0]), int(C.BEATS["2_REWIND_TRACK"][1]), int(C.BEATS["5_BOOK8_DEAD_STOP"][1])
     for ob in bpy.data.objects:
         if ob.name.startswith(("Env_P14_Workbench", "Env_P14_Bench")):
             ob.animation_data_clear()

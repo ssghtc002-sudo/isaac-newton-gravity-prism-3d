@@ -1,4 +1,4 @@
-"""gen_subtitles.py — S3-20 V1 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (Y=1510px, <= 340 lines)."""
+"""gen_subtitles.py — S3-20 V6 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (Y=1510px, <= 20.38s)."""
 from __future__ import annotations
 
 import json
@@ -19,7 +19,7 @@ SUB_DIR = EP_ROOT / "subtitles"
 ASS_PATH = SUB_DIR / "subtitles.ass"
 SRT_PATH = SUB_DIR / "subtitles.srt"
 
-# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-20 74-word script
+# Zero-dangling 1-4 word Natural Sentence Case single-line cards locked to exact S3-20 V6 65-word script
 _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
     "b1_hook": (
         (3, "One poker deck"),
@@ -57,12 +57,7 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (4, "until friction kills it."),
     ),
     "b6a_survive": (
-        (2, "You'll survive,"),
-    ),
-    "b6b_hand": (
-        (3, "though you're still"),
-        (3, "stuck with a"),
-        (3, "terrible pocket hand."),
+        (2, "You'll survive."),
     ),
 }
 
@@ -128,7 +123,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.70))  # End cleanly >=1.30s before 24.00s deadpan fold finale!
+    max_end = float(spec.get("max_end_s", 20.38))  # End cleanly right before 20.37s shocking headshot!
     sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)  # 18.10s
     sil1 = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
     for i, c in enumerate(cards):
@@ -169,7 +164,7 @@ def generate_subtitles() -> int:
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
     last_end = cards[-1]["t1"] if cards else 0.0
     y_px = V.RES_Y - int(spec["margin_v"])
-    print(f"[SubSyncP20-V1] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
+    print(f"[SubSyncP20-V6] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
     return len(cards)
 
 

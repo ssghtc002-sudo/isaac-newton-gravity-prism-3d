@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""generate_audio.py — S3-12 V5 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
+"""generate_audio.py — S3-12 V6 Broadcast 4-Bus Cinema Audio Orchestrator & <2s QA Gate (<= 220 lines)."""
 from __future__ import annotations
 
-import argparse, subprocess, sys, tempfile, wave
+import argparse, json, subprocess, sys, tempfile, wave
 from pathlib import Path
 import numpy as np
 from scipy.io import wavfile
@@ -26,7 +26,7 @@ from studio_spatial_audio import zero_silence_window  # noqa: E402
 
 
 def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
-    """Non-destructive V5 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
+    """Non-destructive V6 broadcast VO polish + 5-act cinema narrative contour (ZERO timestamp shift!)."""
     n_tot = int(round(V.DURATION_S * SR))
     af = (
         "highpass=f=80:p=2,"
@@ -55,35 +55,56 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act cinema narrative contour: punchy hook/climax, intimate X-ray (-3.4dB), hushed bedtime ending (-5.6dB)
+    # Smooth 5-act cinema narrative contour: punchy hook/climax, intimate X-ray (-5.0dB), hushed "Still alive." exhale (-3.8dB) before shock headshot!
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 6.2, 10.6, 11.2, 14.9, 15.6, 18.0, 18.4, 19.1, 19.9, 21.2, 22.8, 24.0], dtype=np.float32)
-    pts_db = np.array([1.2, 0.8, 1.0, -3.4, -3.2, 0.5, 1.0, 1.8, 0.2, -4.4, -5.6, -6.2, -6.2], dtype=np.float32)
+    pts_t = np.array([0.0, 6.2, 10.6, 11.1, 14.9, 15.6, 17.9, 18.4, 19.05, 19.18, 19.85, 21.0], dtype=np.float32)
+    pts_db = np.array([1.8, 1.2, 0.8, -5.2, -5.0, -0.4, 1.4, 2.2, 1.4, -3.6, -3.8, -4.0], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + 300ms climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open, 300ms climax silence, post-19.855s shock headshot)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, 19.855, V.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
+def _manifest_matches_contract() -> bool:
+    """Return True only when cached `voice_manifest.json` matches current duration, frames & segment IDs."""
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        ids = [str(ln.get("id", "")) for ln in m.get("lines", [])]
+        want = [str(s["id"]) for s in V.VOICE_SEGMENTS]
+        return (
+            abs(float(m.get("duration_s", 0.0)) - float(V.DURATION_S)) < 1e-3
+            and int(m.get("total_frames", 0)) == int(V.TOTAL_FRAMES)
+            and ids == want
+        )
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
-        return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
-    V.generate_voice()
-    if saved is not None:
+    """Ensure `voice_stem.wav` exists; never overwrite a newly trimmed V6 manifest with a stale cached one."""
+    if _manifest_matches_contract():
+        if V.VOICE_WAV.is_file():
+            return V.VOICE_WAV
+        saved = V.MANIFEST_JSON.read_bytes()
+        V.generate_voice()
         V.MANIFEST_JSON.write_bytes(saved)
+        return V.VOICE_WAV
+    V.generate_voice()
+    gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
 def master_mix(keep_stems: bool = False) -> dict[str, float]:
-    """Run V5 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
+    """Run V6 4-bus cinema master + <2s `audit_master_audio()` broadcast QA gate."""
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     sfx_audit = audit_sfx_script(AUDIO_DIR / "gen_sfx.py")
     if not sfx_audit["passed"]:
-        raise RuntimeError(f"S3-12 V5 SFX real-Foley audit failed: {sfx_audit['issues']}")
+        raise RuntimeError(f"S3-12 V6 SFX real-Foley audit failed: {sfx_audit['issues']}")
 
     t_sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)
     t_hit = float(V.EV.get("bullet_stop", 1098)) / float(V.FPS)
@@ -118,15 +139,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-12 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-12 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-12 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-12 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP12-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP12-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "

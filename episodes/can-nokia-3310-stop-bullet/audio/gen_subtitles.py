@@ -1,4 +1,4 @@
-"""gen_subtitles.py — S3-21 V1 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (Y=1510px, <= 340 lines)."""
+"""gen_subtitles.py — S3-21 V6 Pixel-Locked 1-4 Word Natural Sentence-Case ASS/SRT Generator (Y=1510px, <=22.40s)."""
 from __future__ import annotations
 
 import json
@@ -130,7 +130,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.55))  # End cleanly >=1.45s before 24.00s finale!
+    max_end = float(spec.get("max_end_s", 22.40))  # End cleanly before f1344 (22.40s) shock headshot!
     sil0 = float(V.EV.get("bgm_silence_start", 1098)) / float(V.FPS)  # 18.30s
     sil1 = float(V.EV.get("bgm_resume", 1116)) / float(V.FPS)         # 18.60s
     for i, c in enumerate(cards):

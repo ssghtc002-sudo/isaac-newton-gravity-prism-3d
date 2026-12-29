@@ -57,14 +57,7 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (3, "and traps it."),
     ),
     "b6a_alive": (
-        (2, "Still alive,"),
-    ),
-    "b6b_clock": (
-        (4, "you check the clock…"),
-    ),
-    "b6c_sleep": (
-        (2, "and go"),
-        (4, "right back to sleep."),
+        (2, "Still alive."),
     ),
 }
 
@@ -130,7 +123,7 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.72))  # End cleanly >=1.28s before 24.00s sleep finale!
+    max_end = float(spec.get("max_end_s", 19.90))  # End cleanly on "Still alive." before f1192 shock headshot!
     sil0 = float(V.EV.get("bgm_silence_start", 1086)) / float(V.FPS)  # 18.10s
     sil1 = float(V.EV.get("bgm_resume", 1104)) / float(V.FPS)         # 18.40s
     for i, c in enumerate(cards):
@@ -171,7 +164,7 @@ def generate_subtitles() -> int:
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
     last_end = cards[-1]["t1"] if cards else 0.0
     y_px = V.RES_Y - int(spec["margin_v"])
-    print(f"[SubSyncP12-V2] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
+    print(f"[SubSyncP12-V6] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
     return len(cards)
 
 

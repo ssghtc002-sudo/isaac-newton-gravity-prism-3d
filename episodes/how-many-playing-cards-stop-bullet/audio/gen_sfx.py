@@ -1,4 +1,4 @@
-"""gen_sfx.py — S3-20 V5 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Casino Lounge FDN Bus (<= 345L)."""
+"""gen_sfx.py — S3-20 V6 100% Real CC0 Cinema Foley, 3D Spatial Acoustics & Shock Headshot Twist (<= 345L)."""
 from __future__ import annotations
 
 import sys, wave
@@ -39,12 +39,6 @@ SFX_WAV = OUT_DIR / "sfx_stem.wav"
 FOLEY_WAV = OUT_DIR / "foley_stem.wav"
 AMB_WAV = OUT_DIR / "amb_stem.wav"
 ROOM = "poker_lounge"
-
-# Exact Beat 6C physical contact landmarks from p20_v4_upgrade.py & p20_cards_and_clamp.py
-CARDS_RELEASE_F = 1356   # Hero fingers open (card_release): airy finger-release card flutter ONLY
-CARDS_FELT_HIT_F = 1380  # 2S/7D cards impact emerald poker felt (+24f after release): crisp card_deal_slap_0ms!
-SHOULDER_CARD_F = 1398   # Charred stray playing card lands softly on hero's right shoulder
-SHOULDER_LAND_WORLD = (0.180, 1.210, 1.190)
 
 
 def _t(ev_key: str, default_f: int) -> float:
@@ -166,8 +160,8 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
         hero_buf, rev_buf, t_s2, caliber="9mm", surface="poker_felt", cold_open=False,
         seed=2, pan=0.06, gain=0.96, room_key=ROOM, brass_delay_s=_t("brass_casing_2", 754) - t_s2,
     )
-    bc2 = doppler_lpf_sweep(load_foley("bullet_cam_whoosh_0ms.wav", dur=0.46, fade_in=0.003), 18000.0, 650.0, 15000.0, 0.56, -0.58, 1.20, 0.80)
-    mix_into_buffer(foley_buf, bc2, int(round(_t("bullet_cam_2", 756) * SR)), gain=0.58)
+    bc2 = doppler_lpf_sweep(load_foley("bullet_cam_whoosh_0ms.wav", dur=0.46, fade_in=0.003), 14500.0, 650.0, 13000.0, 0.56, -0.58, 1.20, 0.80)
+    mix_into_buffer(foley_buf, bc2, int(round(_t("bullet_cam_2", 756) * SR)), gain=0.46)
 
     # 7. BEAT 4B — OPTICAL X-RAY SUB-SPACE (f786..960, 0% ROOM REVERB, +3dB@120Hz MACRO PROXIMITY!)
     t_xr0, t_xr1 = _t("xray_start", 786), _t("xray_end", 960)
@@ -204,34 +198,35 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     place_spatial_cue(foley_buf, rev_buf, load_foley("paper_riffle_flip_0ms.wav", rate=1.18, bp=(320.0, 6200.0), dur=0.58, fade_in=0.002), t_hit + 0.016, gain=0.54, ndc_x=ndc_c - 0.14, dist_m=dist_c, room_key=ROOM)
     place_foley(hero_buf, "cinema_sub_drop.wav", t_res, gain=0.78, rate=0.86, hp=32.0, lp=160.0, offset_s=0.20, dur=0.42, auto_trim=False, fade_in=0.003)
 
-    # 10. ACT 5 RELIEF (f1152), 2-7 REVEAL (f1236) & CRITICAL +24f SYNC FIX (f1356 release -> f1380 felt slap -> f1398 shoulder!)
-    t_st, t_rev = _t("stare_beat", 1152), _t("card_reveal", 1236)
+    # 10. ACT 5 RELIEF (f1152) -> SUDDEN SHOCKING HEADSHOT TWIST (f1222 fire / f1226 impact / f1230 exit, 100% REAL CC0 WAVs!)
+    t_st = _t("stare_beat", 1152)
     ndc_st, dist_st = _sp(C.HERO_EYES_WORLD, 1152.0)
     place_spatial_cue(foley_buf, rev_buf, load_foley("card_riffle_whip_0ms.wav", rate=0.90, bp=(320.0, 4200.0), dur=0.16, fade_in=0.006), t_st, gain=0.26, ndc_x=ndc_st, dist_m=dist_st, room_key=ROOM)
 
-    ndc_rv, dist_rv = _sp(C.CARD_REVEAL_WORLD, 1236.0)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("card_riffle_whip_0ms.wav", rate=1.18, bp=(360.0, 6800.0), dur=0.24, fade_in=0.001), t_rev, gain=0.62, ndc_x=ndc_rv - 0.06, dist_m=dist_rv, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_page_flip_0ms.wav", rate=1.24, bp=(380.0, 6200.0), dur=0.24, fade_in=0.002), t_rev + 0.018, gain=0.50, ndc_x=ndc_rv + 0.08, dist_m=dist_rv, room_key=ROOM)
+    t_hs_fire = _t("headshot_fire", 1222)     # 20.3667s: instant zero-telegraph off-screen 9mm gunshot!
+    t_hs_imp = _t("headshot_impact", 1226)    # 20.4333s: sharp cranial impact thwack + chest sub punch!
+    t_hs_exit = _t("headshot_exit", 1230)     # 20.5000s: supersonic exit zip + collar whip into dead silence!
+    ndc_hs, dist_hs = _sp(C.HERO_HEAD_CENTER, float(C.EV.get("headshot_impact", 1226)))
 
-    # f1356 (22.600s) finger release ONLY -> crisp light mid-air finger-release card flutter (ZERO table impact!)
-    t_rel = float(CARDS_RELEASE_F) / float(C.FPS)
-    ndc_rl, dist_rl = _sp(C.CARD_REVEAL_WORLD, float(CARDS_RELEASE_F))
-    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_page_flip_0ms.wav", rate=1.34, bp=(520.0, 6800.0), dur=0.14, fade_in=0.001), t_rel, gain=0.38, ndc_x=ndc_rl, dist_m=dist_rl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("card_riffle_whip_0ms.wav", rate=1.28, bp=(600.0, 7400.0), dur=0.12, fade_in=0.001), t_rel + 0.012, gain=0.30, ndc_x=ndc_rl + 0.06, dist_m=dist_rl, room_key=ROOM)
+    # 10a. Sudden 4-layer 9mm gunshot (cold_open=True omits -14ms pre-click so there is ZERO telegraphing!)
+    place_hollywood_gunshot_4layer(
+        hero_buf, rev_buf, t_hs_fire, caliber="9mm", surface="poker_felt", cold_open=True,
+        seed=3, pan=-0.12, gain=0.92, room_key=ROOM, brass_delay_s=0.26,
+    )
+    # 10b. Supersonic bullet zip sweeping from off-screen muzzle directly into hero head (t_hs_fire+10ms -> t_hs_imp)
+    hs_zip = doppler_lpf_sweep(load_foley("bullet_whizz.wav", hp=420.0, dur=0.14, fade_in=0.0006), 18000.0, 1200.0, 14000.0, -0.52, 0.24, 1.24, 0.84)
+    mix_into_buffer(hero_buf, hs_zip, int(round((t_hs_fire + 0.010) * SR)), gain=0.62)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_cam_whoosh_0ms.wav", rate=1.28, bp=(520.0, 8800.0), dur=0.11, fade_in=0.0005), t_hs_fire + 0.014, gain=0.46, ndc_x=-0.30, dist_m=0.85, room_key=ROOM)
 
-    # f1380 (23.000s, EXACT +24f felt impact!) -> crisp felt-table card slap (`card_deal_slap_0ms.wav`) + soft felt pad settle
-    t_flt = float(CARDS_FELT_HIT_F) / float(C.FPS)
-    ndc_fl, dist_fl = _sp(C.CARD_DROP_WORLD, float(CARDS_FELT_HIT_F))
-    place_spatial_cue(hero_buf, rev_buf, load_foley("card_deal_slap_0ms.wav", rate=1.04, bp=(220.0, 8200.0), dur=0.24, fade_in=0.0003), t_flt, gain=0.92, ndc_x=ndc_fl - 0.06, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=1.26, lp=420.0, dur=0.09, fade_in=0.0008), t_flt + 0.002, gain=0.32, ndc_x=ndc_fl, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, vary_foley(load_foley("card_deal_slap_0ms.wav", bp=(240.0, 7800.0), dur=0.20, fade_in=0.0004), k=5, seed=0.61, vel=0.78), t_flt + 0.042, gain=0.64, ndc_x=ndc_fl + 0.10, dist_m=dist_fl, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=0.88, lp=850.0, dur=0.14, fade_in=0.006), t_flt + 0.030, gain=0.22, ndc_x=0.0, dist_m=dist_fl, room_key=ROOM)
+    # 10c. Sharp physical impact thwack locked to EV["headshot_impact"] = f1226 (20.433s)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("punch_hit_heavy.wav", rate=1.18, bp=(180.0, 5200.0), dur=0.18, fade_in=0.0003), t_hs_imp, gain=0.82, ndc_x=ndc_hs, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("body_thud_real_0ms.wav", rate=1.08, lp=980.0, dur=0.18, fade_in=0.0004), t_hs_imp + 0.001, gain=0.80, ndc_x=ndc_hs - 0.04, dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(hero_buf, rev_buf, load_foley("wood_creak_snap.wav", rate=1.28, bp=(600.0, 6800.0), dur=0.10, fade_in=0.0003), t_hs_imp + 0.002, gain=0.50, ndc_x=ndc_hs + 0.05, dist_m=dist_hs, room_key=ROOM)
+    place_foley(hero_buf, "cinema_sub_drop.wav", t_hs_imp + 0.003, gain=0.66, rate=0.90, hp=34.0, lp=90.0, offset_s=0.20, dur=0.26, auto_trim=False, fade_in=0.003)
 
-    # f1398 (23.300s) -> soft shoulder card-land brush on hero's right shoulder!
-    t_sh = float(SHOULDER_CARD_F) / float(C.FPS)
-    ndc_sh, dist_sh = _sp(SHOULDER_LAND_WORLD, float(SHOULDER_CARD_F))
-    place_spatial_cue(foley_buf, rev_buf, load_foley("paper_page_flip_0ms.wav", rate=0.94, bp=(320.0, 4400.0), dur=0.22, fade_in=0.003), t_sh, gain=0.38, ndc_x=ndc_sh, dist_m=dist_sh, room_key=ROOM)
-    place_spatial_cue(foley_buf, rev_buf, load_foley("cloth_rip_cotton_0ms.wav", rate=0.78, bp=(220.0, 2200.0), dur=0.14, fade_in=0.005), t_sh + 0.006, gain=0.20, ndc_x=ndc_sh, dist_m=dist_sh, room_key=ROOM)
+    # 10d. Supersonic exit zip + crisp cloth/hair whip locked to EV["headshot_exit"] = f1230 (20.500s)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("bullet_whizz.wav", rate=1.34, bp=(900.0, 9500.0), dur=0.18, fade_in=0.0008), t_hs_exit, gain=0.46, ndc_x=min(0.85, ndc_hs + 0.42), dist_m=dist_hs, room_key=ROOM)
+    place_spatial_cue(foley_buf, rev_buf, load_foley("fabric_whip_flapping.wav", rate=1.12, bp=(260.0, 4200.0), dur=0.14, fade_in=0.002), t_hs_exit + 0.012, gain=0.30, ndc_x=ndc_hs + 0.14, dist_m=dist_hs, room_key=ROOM)
 
     # 11. UNIFIED SINGLE CASINO LOUNGE FDN BUS (RT60=0.68s) + CONTINUOUS `room_tone_lounge_loop` BED + SILENCE LOCK
     wet_room = convolve_room_bus(rev_buf, room_key=ROOM, sr=SR, climax_sil=sil_win)
@@ -243,7 +238,7 @@ def build_sfx_stem(out_wav: Path = SFX_WAV) -> Path:
     pk_h = _write_clean_wav(hero_buf, out_wav, preserve_0ms=True)
     pk_f = _write_clean_wav(foley_buf, FOLEY_WAV, preserve_0ms=False)
     pk_a = _write_clean_wav(amb_buf, AMB_WAV, preserve_0ms=False)
-    print(f"[gen_sfx] S3-20 V5 Real CC0 Foley + Lounge FDN (RT60=0.68s, f1356/f1380/f1398 sync) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
+    print(f"[gen_sfx] S3-20 V6 Real CC0 Foley + Lounge FDN (21.60s, headshot f1222/f1226/f1230) -> {out_wav.name} (hero={pk_h:.2f}, foley={pk_f:.2f}, amb={pk_a:.4f})", flush=True)
     return out_wav
 
 

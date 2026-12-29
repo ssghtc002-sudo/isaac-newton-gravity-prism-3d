@@ -37,7 +37,7 @@
         "1098: Floating bullet above Tag 7 100% GONE; taut 48mm cloth bulge 1in from face + compact Tag 7",
         "1240: Exploding grey lamp cord/rod & red clock underside leak 100% FIXED (photoreal nightstand)",
         "1380: Platinum-silver hair & buried spent bullet & wrist feathers 100% FIXED (dark espresso hair + gleaming spent bullet on top of duvet)",
-        "sub_frame_0304/0540/1165: 0 P0, 0 P1, 0 P2 — all 3 active spoken subtitle burn-ins PASS"
+        "sub_frame_0304/0540/1165: 0 P0, 0 P1, 0 P2 \u2014 all 3 active spoken subtitle burn-ins PASS"
       ],
       "p0_defects": [
         "0350: Left elbow/upper-arm sleeve slices into bed duvet mound during duck",
@@ -58,7 +58,7 @@
       "frames_audited": 19,
       "verdict": "REJECT_P1_ONLY",
       "resolved_from_r2": [
-        "0350: BOTH P0s 100% FIXED — hands anchored solidly on pillow edges, left elbow lifted cleanly above duvet, clean duck below bullet",
+        "0350: BOTH P0s 100% FIXED \u2014 hands anchored solidly on pillow edges, left elbow lifted cleanly above duvet, clean duck below bullet",
         "0004/0630: Blazing molten orange-amber muzzle fireball (zero pointed white cone) + moody Venetian Gobo wall shadows PASS",
         "0120-0350/1098/1380: Twin molded chest-pocket lumps 100% GONE from grey shirt + 1380 left wrist cuff snugly tapered above duvet PASS",
         "0760/0870: Shredded fluffy white fibrous cotton snowball (zero grey dough blobs) + razor-sharp copper bullet + clean lens PASS",
@@ -66,7 +66,7 @@
       ],
       "p0_defects": [],
       "p1_defects": [
-        "0004/0630: Glock lower receiver STILL renders pale creamy-beige despite Mix.001=MULTIPLY — probe actual material/lighting cause",
+        "0004/0630: Glock lower receiver STILL renders pale creamy-beige despite Mix.001=MULTIPLY \u2014 probe actual material/lighting cause",
         "0036/0664: Bullet circular rear base clips pure white from over-bright L_P12_BulletRearBase (2.4W @ 16cm -> cut to ~0.18W); 0664 hero eyes bisected at pillow top rim",
         "0200/0304/0424/0540/1165/1380: Viewer-left forehead/cheek still clips flat white & hides skin pores/stubble; 1165 cool moonlight rim too weak & back/side hair crushes black",
         "0424: Distant alarm clock '4' + 'AM' bloom blurs toward '3:1F'; rewind rings subtle; lampshade clips bright",
@@ -122,5 +122,16 @@
       "p0_defects": [],
       "p1_defects": []
     }
-  ]
+  ],
+  "status": "V6_CINEMA_720P30_36SPP_LIVE",
+  "v6_qa_round": "p12v6r3",
+  "v6_verdict": "APPROVED",
+  "v6_p0_count": 0,
+  "v6_p1_count": 0,
+  "v6_duration_s": 21.0,
+  "v6_total_frames_60fps": 1260,
+  "v6_notes": "V6 Shock-Twist & Full-Frame Teardown: circular X-ray lens killed -> full-shell linen/feather X-ray; zero blue; f/22+ Bullet-Cam; trailing 3s filler cut -> non-gore supersonic aar-paar headshot twist on Still alive (1.95x copper bullet + Mach rings + wispy puffs, 0.00000 BGM cut)",
+  "v6_render_spec": "720x1280 @ 30fps, 36 spp Cycles OptiX, BLACKMAN_HARRIS 1.30, use_persistent_data=True, AgX Punchy + single-pass Halation + 35mm grain, V6 Shock-Twist Cinema Audio -14.0 LUFS",
+  "v6_cinema_cdn_url": "https://d3o5oj0m014z9c.cloudfront.net/how-many-pillows-stop-bullet/how-many-pillows-stop-bullet_v6_cinema_720p_30fps.mp4",
+  "v6_cinema_size_mb": 57.26
 }

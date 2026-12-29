@@ -198,7 +198,7 @@ def _build_tailored_hero_belt(hero: dict[str, Any], col: Any, z_belt: float, C: 
         for g in jeans.data.vertices[di].groups:
             if g.weight > 0.01: ob.vertex_groups[jeans.vertex_groups[g.group].name].add([v.index], g.weight, "REPLACE")
     am = ob.modifiers.new("Armature", "ARMATURE"); am.object = rig; am.use_deform_preserve_volume = True
-    SA.keyframe_visibility(ob, [(int(C.BEATS["6A_ARMOR_STRAP_HERO"][0]), int(C.TOTAL_FRAMES))], total_frames=int(C.TOTAL_FRAMES))
+    SA.keyframe_visibility(ob, [(int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0]), int(C.TOTAL_FRAMES))], total_frames=int(C.TOTAL_FRAMES))
     return ob
 
 

@@ -235,7 +235,7 @@ def _build_timeline_beats(C: Any) -> list[tuple[int, dict[str, float], dict[str,
         (1420, f_dead, {**p_6a, "spine": (1.0, -0.2, 3.0), "head": (-1.2, 2.2, 8.8), "jaw": 0.0, "eye_p": 0.4, "eye_yaw": 4.8, "lid": (-1.0, 0.0), "breath": 0.35}),
         (tf, f_dead, {**p_6a, "spine": (1.2, 0.0, 2.8), "head": (-1.0, 2.0, 8.5), "jaw": 0.0, "eye_p": 0.5, "eye_yaw": 4.6, "lid": (-1.0, 0.0), "breath": -0.25}),
     ]
-    return sorted(beats, key=lambda x: x[0])
+    return sorted([b for b in beats if int(b[0]) <= tf], key=lambda x: x[0])
 
 def _tuck_pocket_deck_into_shirt(scene: Any, col: Any, hero: dict[str, Any], C: Any) -> dict[str, Any]:
     """Present upright vertical 2S card deck on Beat 1A bokeh (f22..74), then tuck into stitched navy pocket on Beat 1B."""

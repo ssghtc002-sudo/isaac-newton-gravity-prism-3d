@@ -236,13 +236,13 @@ def apply_p15_v5_upgrade(
     ph_res = V4UP._setup_v4_physics_and_vfx(scene, props, p_res["pin_mesh"], C, v4_col)
     rig, body, parts = hero.get("rig"), hero.get("body"), dict(hero.get("parts") or {})
     base_pos = tuple((hero.get("pose_info") or {}).get("base_pos") or (0.0, 1.19, -0.08))
-    vis_wins = list((hero.get("pose_info") or {}).get("visible_windows") or [(77, 174), (649, 702), (1045, 1188), (1369, tf)])
+    vis_wins = list((hero.get("pose_info") or {}).get("visible_windows") or [(77, 174), (649, 702), (1045, 1188), (int(C.BEATS.get("6C_DEADPAN_PAYOFF", C.BEATS["6B_SHOCK_HEADSHOT"])[0]), tf)])
     V4UP._retract_tongue(parts.get("tongue"))
-    celeb_keys = V4UP._upgrade_beat6c_celebration(rig, body, base_pos, C) if (rig and body) else 0
+    celeb_keys = V4UP._upgrade_beat6c_celebration(rig, body, base_pos, C) if (rig and body and "6C_DEADPAN_PAYOFF" in C.BEATS) else 0
     if rig is not None:
         for idx, (w0, w1) in enumerate(vis_wins): V4CHAR.add_v4_living_micro_motion(rig, w0, w1, breath_amp=0.80, intensity=0.85, seed=15 + idx * 7)
         SA.set_fcurve_interp(rig, "CONSTANT", frames=(174, 702, 1188))
-    if body is not None: V4UP._lock_finale_blink_zero(body, tf)
+    if body is not None and "6C_DEADPAN_PAYOFF" in C.BEATS: V4UP._lock_finale_blink_zero(body, tf)
     rom_res = _fix_forearm_twist_and_rom(rig, C)
 
     scene["_v5_comp_locked"] = True

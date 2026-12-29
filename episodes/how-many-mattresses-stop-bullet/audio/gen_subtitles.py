@@ -60,11 +60,7 @@ _CARD_GROUPS: dict[str, tuple[tuple[int, str], ...]] = {
         (3, "it stops dead."),
     ),
     "b8a_save_you": (
-        (3, "That'll save you,"),
-    ),
-    "b8b_ladder": (
-        (4, "though climbing into bed"),
-        (4, "now takes a ladder."),
+        (3, "That'll save you."),
     ),
 }
 
@@ -130,9 +126,9 @@ def generate_subtitles() -> int:
         else:
             cards.extend(_group_fallback(words))
 
-    max_end = float(spec.get("max_end_s", 22.60))  # End cleanly >=1.40s before 24.00s ladder payoff!
-    sil0 = float(V.EV.get("bgm_silence_start", 1098)) / float(V.FPS)  # 18.30s
-    sil1 = float(V.EV.get("bgm_resume", 1116)) / float(V.FPS)         # 18.60s
+    max_end = float(spec.get("max_end_s", 20.92))  # End cleanly right before 20.90s shock headshot!
+    sil0 = float(V.EV.get("bgm_silence_start", 1140)) / float(V.FPS)  # 19.00s
+    sil1 = float(V.EV.get("bgm_resume", 1158)) / float(V.FPS)         # 19.30s
     for i, c in enumerate(cards):
         c["t0"] = max(0.46, min(max_end - 0.06, c["t0"]))
         c["t1"] = max(c["t0"] + 0.06, min(max_end, c["t1"]))
@@ -171,7 +167,7 @@ def generate_subtitles() -> int:
     SRT_PATH.write_text("\n".join(srt_lines), encoding="utf-8")
     last_end = cards[-1]["t1"] if cards else 0.0
     y_px = V.RES_Y - int(spec["margin_v"])
-    print(f"[SubSyncP16-V1] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
+    print(f"[SubSyncP16-V6] Wrote {len(cards)} zero-dangling 1-4 word cards -> {ASS_PATH.name} (Y={y_px}px, end={last_end:.2f}s <= {max_end:.2f}s)", flush=True)
     return len(cards)
 
 

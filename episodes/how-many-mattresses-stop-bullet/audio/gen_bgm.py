@@ -22,7 +22,7 @@ TEMPO_US = 508475  # 118.0 BPM Bedroom Suspense (Dm -> D Major)
 TICKS_PER_S = TPQ * 1_000_000.0 / float(TEMPO_US)
 BEAT_S = TEMPO_US / 1_000_000.0  # 0.508475s
 BGM_WAV = AUDIO_DIR / "output" / "bgm_stem.wav"
-CACHE_OGG = AUDIO_DIR / "samples" / "bgm_mattresses_v5.ogg"
+CACHE_OGG = AUDIO_DIR / "samples" / "bgm_mattresses_v6.ogg"
 SF2_PATH = Path("/usr/share/sounds/sf2/FluidR3_GM.sf2")
 
 
@@ -123,9 +123,7 @@ def _compose_bedroom_suspense_midi() -> bytes:
     t_xr = float(V.EV.get("xray_start", 744)) / float(V.FPS)            # 12.40s
     t_sil0 = float(V.EV.get("bgm_silence_start", 1140)) / float(V.FPS)  # 19.00s
     t_res = float(V.EV.get("bgm_resume", 1158)) / float(V.FPS)          # 19.30s
-    t_twr = float(V.EV.get("tower_swap", 1249)) / float(V.FPS)          # 20.82s
-    t_l1 = float(V.EV.get("ladder_step_1", 1314)) / float(V.FPS)        # 21.90s
-    t_end = 22.90
+    t_cut = float(V.EV.get("headshot_fire", 1254)) / float(V.FPS) - 0.010  # 20.89s hard-cut!
 
     # ACT 1 HOOK (0.48s..t_rew): 0..0.48s strictly silent; Dm9/Fmaj9 Rhodes + Celesta + Pizz + Brush -> bVI/bII snap
     m.strum(RHD1, (50, 57, 64, 69), 0.50, 2.35, vel=72, spread_ms=18.0, k0=1)
@@ -198,26 +196,18 @@ def _compose_bedroom_suspense_midi() -> bytes:
     m.cc_scurve(STR, 1, t_cresc, t_sil0 - 0.03, 20, 62, steps=24)
     m.note(TMP, 45, t_sil0 - 0.12, 0.10, vel=116, jit_k=730, lag_ms=-2.0)
 
-    # ACT 5 PAYOFF BLOOM & LULLABY LADDER STING (t_res=19.30s..22.90s): D Major Lydian relief -> music-box ladder climb!
+    # ACT 5 FAKEOUT RELIEF BLOOM (t_res=19.30s..t_cut=20.89s): Warm D Major Lydian relief -> ABRUPT HARD-CUT on headshot!
     m.cc(STR, 11, 102, t_res); m.cc(CEL, 11, 88, t_res); m.cc(TRM, 11, 0, t_res)
     m.note(TMP, 38, t_res, 0.45, vel=106, jit_k=750, lag_ms=0.0)
-    m.note(BAS, 38, t_res, max(0.8, t_twr - t_res - 0.06), vel=92, jit_k=751, lag_ms=0.0)
-    m.strum(STR, (50, 57, 62, 66, 73), t_res + 0.01, 1.48, vel=84, spread_ms=12.0, sustain=False, k0=760)
-    m.cc_scurve(STR, 11, t_res + 0.02, t_res + 1.45, 102, 46, steps=32)
+    m.note(BAS, 38, t_res, (t_cut - t_res) + 0.15, vel=92, jit_k=751, lag_ms=0.0)
+    m.strum(STR, (50, 57, 62, 66, 73), t_res + 0.01, (t_cut - t_res) + 0.15, vel=86, spread_ms=12.0, sustain=False, k0=760)
+    m.cc_scurve(STR, 11, t_res + 0.02, t_cut, 98, 108, steps=28)
     for i, ph in enumerate((62, 66, 69, 73, 74, 78)):
-        m.note(HRP, ph, t_res + 0.03 + i * 0.11, 0.48, vel=80 - i * 2, jit_k=770 + i)
-    m.strum(RHD1, (50, 57, 66, 73), t_res + 0.52, max(0.7, t_twr - t_res - 0.56), vel=70, spread_ms=18.0, k0=785)
-    m.strum(RHD2, (55, 62, 66, 71), t_twr, max(0.7, t_l1 - t_twr - 0.06), vel=68, spread_ms=18.0, k0=795)
-    m.strum(RHD1, (50, 57, 62, 66), t_l1, max(0.6, t_end - t_l1 - 0.06), vel=64, spread_ms=20.0, k0=805)
-    # Cheeky ascending music-box Celesta + Pizz lullaby sting (tower reveal -> ladder steps!)
-    for i, (tc, pc) in enumerate(((t_twr + 0.04, 74), (t_twr + 0.34, 76), (t_twr + 0.64, 78), (t_twr + 0.94, 81),
-                                  (t_l1 + 0.00, 74), (t_l1 + 0.28, 78), (t_l1 + 0.56, 81), (t_l1 + 0.82, 86))):
-        if tc < t_end - 0.12:
-            m.note(CLS, pc, tc, 0.32, vel=72 - i * 2, jit_k=820 + i)
-            m.note(PIZ, pc - 12, tc + 0.01, 0.12, vel=68 - i * 2, jit_k=840 + i)
-    m.note(BAS, 43, t_twr, max(0.6, t_l1 - t_twr - 0.06), vel=76, jit_k=860)
-    m.note(BAS, 38, t_l1, max(0.5, t_end - t_l1 - 0.08), vel=72, jit_k=861)
-    m.note(HRP, 74, t_end - 0.30, 0.28, vel=66, jit_k=870)
+        m.note(HRP, ph, t_res + 0.03 + i * 0.11, 0.50, vel=82 - i * 2, jit_k=770 + i)
+    m.strum(RHD1, (50, 57, 66, 73), t_res + 0.48, (t_cut - t_res) - 0.35, vel=76, spread_ms=18.0, k0=785)
+    m.strum(RHD2, (55, 62, 66, 71), t_res + 1.02, 0.70, vel=74, spread_ms=16.0, k0=795)
+    for i, (tc, pc) in enumerate(((t_res + 0.85, 74), (t_res + 1.15, 78), (t_res + 1.42, 81))):
+        m.note(CLS, pc, tc, 0.36, vel=74, jit_k=820 + i)
     return m.to_bytes()
 
 
@@ -271,17 +261,15 @@ def _cinema_bgm_bus_dsp(raw: np.ndarray) -> np.ndarray:
 
 
 def _enforce_digital_silences(sig: np.ndarray) -> np.ndarray:
-    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1140..1158) 0.00000 + 3ms resume, outro fade."""
+    """Strictly last: 0..0.48s cold-open zero, exact 300ms (f1140..1158) 0.00000, abrupt HARD-CUT at 20.89s!"""
     n_tot = int(round(V.DURATION_S * SR))
     sig = np.pad(sig, ((0, n_tot - len(sig)), (0, 0)), mode="constant") if len(sig) < n_tot else sig[:n_tot].copy()
     zero_silence_window(sig, 0.0, 0.480, fade_out_ms=0.0, fade_in_ms=8.0, sr=SR)
     t_sil0 = float(V.EV.get("bgm_silence_start", 1140)) / float(V.FPS)
     t_res = float(V.EV.get("bgm_resume", 1158)) / float(V.FPS)
     zero_silence_window(sig, t_sil0, t_res, fade_out_ms=10.0, fade_in_ms=3.0, sr=SR)
-    f0, f1 = int(round(22.40 * SR)), int(round(22.95 * SR))
-    if f1 > f0 and f1 <= n_tot:
-        sig[f0:f1] *= (0.5 * (1.0 + np.cos(np.linspace(0.0, math.pi, f1 - f0, dtype=np.float32))))[:, None]
-        sig[f1:] = 0.0
+    t_cut = float(V.EV.get("headshot_fire", 1254)) / float(V.FPS) - 0.010  # 20.8900s abrupt guillotine cut!
+    zero_silence_window(sig, t_cut, V.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return sig.astype(np.float32)
 
 
@@ -290,7 +278,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
     if shutil.which("fluidsynth") is None: raise RuntimeError("`fluidsynth` binary not found in PATH")
     out_ogg.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as td:
-        mid_p, raw_p, dsp_p = Path(td) / "score_v5.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
+        mid_p, raw_p, dsp_p = Path(td) / "score_v6.mid", Path(td) / "raw_f32.wav", Path(td) / "dsp_f32.wav"
         mid_p.write_bytes(midi_bytes)
         subprocess.run([
             "fluidsynth", "-ni", "-q", "-r", str(SR), "-g", "0.65", "-o", "audio.file.format=float",
@@ -306,7 +294,7 @@ def _render_fluidsynth_v5(midi_bytes: bytes, out_ogg: Path) -> np.ndarray:
 
 def _decode_ogg_f32(ogg_path: Path) -> np.ndarray:
     with tempfile.TemporaryDirectory() as td:
-        tmp_p = Path(td) / "dec_v5.wav"
+        tmp_p = Path(td) / "dec_v6.wav"
         subprocess.run(["ffmpeg", "-y", "-i", str(ogg_path), "-ar", str(SR), "-ac", "2", "-c:a", "pcm_f32le", str(tmp_p), "-loglevel", "error"], check=True)
         _, y = wavfile.read(str(tmp_p))
     return _enforce_digital_silences(np.asarray(y, dtype=np.float32))
@@ -316,13 +304,16 @@ def generate_bgm(force_rebuild: bool = False) -> Path:
     sig = _render_fluidsynth_v5(_compose_bedroom_suspense_midi(), CACHE_OGG) if (force_rebuild or not CACHE_OGG.is_file()) else _decode_ogg_f32(CACHE_OGG)
     s0 = int(round((float(V.EV.get("bgm_silence_start", 1140)) / float(V.FPS)) * SR))
     s1 = int(round((float(V.EV.get("bgm_resume", 1158)) / float(V.FPS)) * SR))
+    c0 = int(round((float(V.EV.get("headshot_fire", 1254)) / float(V.FPS) - 0.010) * SR))
     sil_pk = float(np.max(np.abs(sig[s0:s1])))
+    cut_pk = float(np.max(np.abs(sig[c0:])))
     assert sil_pk == 0.0, f"BGM climax silence non-zero: {sil_pk:.6f}"
+    assert cut_pk == 0.0, f"BGM post-headshot hard-cut non-zero: {cut_pk:.6f}"
     BGM_WAV.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(BGM_WAV), "wb") as wf:
         wf.setnchannels(2); wf.setsampwidth(2); wf.setframerate(SR)
         wf.writeframes(np.clip(sig * 32767.0, -32768, 32767).astype(np.int16).tobytes())
-    print(f"[gen_bgm] S3-16 V5 Dry-Float Bedroom Suspense (118 BPM Dm->D) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f})", flush=True)
+    print(f"[gen_bgm] S3-16 V6 Dry-Float Bedroom Suspense (22.00s, hard-cut@20.89s) -> {BGM_WAV.name} (sil={(s1-s0)/SR*1000:.0f}ms pk={sil_pk:.6f}, cut_pk={cut_pk:.6f})", flush=True)
     return BGM_WAV
 
 

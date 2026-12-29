@@ -56,26 +56,45 @@ def _polish_vo_stem_v5(vo_wav: Path, t_sil0: float, t_res: float) -> np.ndarray:
         if dr < n_tot: er[dr:, 1] += bp[: n_tot - dr, 1] * g
     out = (st + 0.038 * er).astype(np.float32)
 
-    # Smooth 5-act S3-14 cinema narrative contour: punchy hook/climax, intimate X-ray (-4.0dB), wry deadpan walk (-6.4dB)
+    # Smooth 5-act S3-14 V6 narrative contour: punchy hook/climax, intimate X-ray (-5.2dB), hushed smug reveal (-4.0dB) -> shock blast!
     t_grid = np.arange(n_tot, dtype=np.float32) / float(SR)
-    pts_t = np.array([0.0, 5.7, 9.2, 10.8, 15.2, 16.3, 18.0, 18.4, 19.6, 20.0, 21.1, 22.8, 24.0], dtype=np.float32)
-    pts_db = np.array([1.4, 1.0, 1.2, -4.0, -3.6, 0.6, 1.2, 2.0, 0.2, -3.8, -5.6, -6.4, -6.4], dtype=np.float32)
+    pts_t = np.array([0.0, 5.7, 9.2, 10.8, 15.2, 16.3, 18.0, 18.4, 19.6, 20.0, 21.10, 22.40], dtype=np.float32)
+    pts_db = np.array([1.8, 1.2, 1.4, -5.2, -4.8, 0.8, 1.6, 2.4, 0.4, -3.6, -4.4, -4.4], dtype=np.float32)
     out *= (10.0 ** (np.interp(t_grid, pts_t, pts_db) / 20.0)).astype(np.float32)[:, None]
 
-    # Preserve exact speech-free windows (0..0.455s cold-open gunshot + 300ms climax silence)
+    # Preserve exact speech-free windows (0..0.455s cold-open gunshot, 300ms climax silence, post-21.12s shock headshot)
     zero_silence_window(out, 0.0, 0.455, fade_out_ms=0.0, fade_in_ms=4.0, sr=SR)
     zero_silence_window(out, t_sil0, t_res, fade_out_ms=4.0, fade_in_ms=4.0, sr=SR)
+    zero_silence_window(out, 21.12, C.DURATION_S, fade_out_ms=4.0, fade_in_ms=0.0, sr=SR)
     return out
 
 
+def _manifest_matches_contract() -> bool:
+    if not V.MANIFEST_JSON.is_file():
+        return False
+    try:
+        import json
+        m = json.loads(V.MANIFEST_JSON.read_text(encoding="utf-8"))
+        return (
+            int(m.get("total_frames", -1)) == int(C.TOTAL_FRAMES)
+            and abs(float(m.get("duration_s", -1.0)) - float(C.DURATION_S)) < 1e-3
+            and len(m.get("lines", ())) == len(V.VOICE_SEGMENTS)
+        )
+    except Exception:
+        return False
+
+
 def _ensure_voice_preserving_manifest() -> Path:
-    """Ensure `voice_stem.wav` exists while preserving approved `voice_manifest.json` verbatim."""
-    if V.VOICE_WAV.is_file():
+    """Ensure `voice_stem.wav` + `voice_manifest.json` match the active contract (regenerates if stale)."""
+    if V.VOICE_WAV.is_file() and _manifest_matches_contract():
         return V.VOICE_WAV
-    saved = V.MANIFEST_JSON.read_bytes() if V.MANIFEST_JSON.is_file() else None
-    V.generate_voice()
-    if saved is not None:
+    if _manifest_matches_contract():
+        saved = V.MANIFEST_JSON.read_bytes()
+        V.generate_voice()
         V.MANIFEST_JSON.write_bytes(saved)
+    else:
+        V.generate_voice()
+        gen_subtitles.generate_subtitles()
     return V.VOICE_WAV
 
 
@@ -100,7 +119,7 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
         fps=C.FPS,
         duration_s=C.DURATION_S,
         out_wav=MASTER_WAV,
-        sfx_gain=0.86,
+        sfx_gain=0.76,
         bgm_gain=0.22,
         voice_gain=1.15,
         amb_bed=gen_sfx.AMB_WAV,
@@ -119,15 +138,15 @@ def master_mix(keep_stems: bool = False) -> dict[str, float]:
     )
     v_audit = audit_voice_manifest_overlaps(V.MANIFEST_JSON, min_gap_ms=40.0, max_atempo=1.18)
     if not v_audit["passed"]:
-        raise RuntimeError(f"S3-14 V5 voice manifest audit failed: {v_audit['issues']}")
+        raise RuntimeError(f"S3-14 V6 voice manifest audit failed: {v_audit['issues']}")
     if not qa["passed"]:
-        raise RuntimeError(f"S3-14 V5 master audio QA failed: {qa['issues']} | metrics={qa}")
+        raise RuntimeError(f"S3-14 V6 master audio QA failed: {qa['issues']} | metrics={qa}")
     if m.get("bgm_silence_peak", 1.0) != 0.0:
         raise RuntimeError(f"BGM 300ms silence window non-zero: {m.get('bgm_silence_peak'):.6f}")
 
     m.update(qa)
     print(
-        f"[MasterP14-V5] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
+        f"[MasterP14-V6] {MASTER_WAV.name}: dur={qa['duration_s']:.4f}s | "
         f"LUFS={qa['lufs']:.2f} | TP={qa['tp_dbtp']:.2f} dBTP | LRA={qa['lra_lu']:.2f} LU | "
         f"DC={qa['dc_offset']:.2e} | Corr={qa['stereo_corr']:+.3f} (min200ms={qa['min_corr_200ms']:+.3f}) | "
         f"SilMax={qa['silence_max']:.5f} (BGM={m['bgm_silence_ms']:.0f}ms/{m['bgm_silence_peak']:.5f}) | "

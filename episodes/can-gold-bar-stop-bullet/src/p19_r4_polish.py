@@ -161,7 +161,7 @@ def rebuild_surface_locked_straps_and_floor_tails(scene: Any, col: Any, hero: di
     """Outer-torso BVH-locked dual shoulder straps + narrow sternum strap (|X|<=0.105m, 0 arm clip, <=5mm gap on 1140..1283) + floor tails."""
     c_root, c_straps, shirt, rig = bar.get("chest_root"), bar.get("chest_straps"), (hero.get("parts") or {}).get("shirt"), hero.get("rig")
     if c_root is None or c_straps is None or shirt is None: return {"straps": 0}
-    tf, b6_0, f_snap = int(C.TOTAL_FRAMES), int(C.BEATS["6A_ARMOR_STRAP_HERO"][0]), int(getattr(C, "STRAP_SNAP_FRAME", 1284))
+    tf, b6_0, f_snap = int(C.TOTAL_FRAMES), int((C.BEATS.get("6B_SHOCK_HEADSHOT") or C.BEATS["6A_ARMOR_STRAP_HERO"])[0]), int(getattr(C, "STRAP_SNAP_FRAME", 1284))
     sample_frs = (b6_0, 1150, 1162, 1175, 1188, 1200, 1212, 1224, 1236, 1248, 1260, 1268, 1274, f_snap - 1)
     arm_gids = {g.index for g in shirt.vertex_groups if any(t in g.name.lower() for t in ("upperarm", "lowerarm", "wrist", "hand", "finger", "metacarpal"))}
     keep = {shirt, rig, c_root}

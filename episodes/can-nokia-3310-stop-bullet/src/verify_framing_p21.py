@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""verify_framing_p21.py — Pure-Python V1 (ZERO bpy) S3-21 9:16 Framing, Bullet-Cam Lock & Macro-DoF QA (<= 240L)."""
+"""verify_framing_p21.py — Pure-Python V6 (ZERO bpy) S3-21 9:16 Framing, Bullet-Cam Lock & Shock-Headshot QA (<= 250L)."""
 from __future__ import annotations
 
 import math, sys, time
@@ -15,7 +15,7 @@ import p21_contract as C, studio_framing_qa as QA  # noqa: E402
 
 Vec3 = tuple[float, float, float]
 SENSOR_H_MM, SENSOR_W_MM = C.SENSOR_H_MM, C.SENSOR_W_MM
-HERO_WINDOWS: tuple[tuple[int, int], ...] = (C.BEATS["6A_PHONE4_REVEAL"], C.BEATS["6C_HERO_SMIRK_HOLD"])
+HERO_WINDOWS: tuple[tuple[int, int], ...] = (C.BEATS["6A_PHONE4_REVEAL"], C.BEATS["6C_SHOCK_HEADSHOT"])
 
 
 def _pose(f: float) -> tuple[Vec3, Vec3, float, float, float, float]:
@@ -55,6 +55,8 @@ def _check_room_and_continuity() -> list[str]:
 
 def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     issues = _check_room_and_continuity()
+    if C.TOTAL_FRAMES != 1416 or C.EV.get("headshot_fire") != 1344 or C.BEATS.get("6C_SHOCK_HEADSHOT") != (1344, 1416):
+        issues.append(f"v6_timeline_mismatch(tf={C.TOTAL_FRAMES}, hs={C.EV.get('headshot_fire')})")
     if C.N_NOKIAS != 4 or abs(C.Y_STACK_BACK - (C.Y_STACK_FRONT + C.N_NOKIAS * C.NOKIA_THICK)) > 1e-9:
         issues.append("nokia_stack_dimensions_mismatch")
     if not (C.Y_PHONE3_FRONT < C.Y_BULLET_STOP < C.Y_PHONE3_BACK) or C.Y_BULLET_STOP >= C.Y_PHONE4_FRONT:
@@ -88,18 +90,19 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
     if not all(vs[i + 1] <= vs[i] + 1e-7 for i in range(len(vs) - 1)):
         issues.append("stack_penetration_not_decelerating")
 
-    # Shot-1 (22..78) & Shot-2 (662..708) Bullet-Cam exact lock d(cam-bullet)/df == 0 + safe Phone #1 clearance
+    # Shot-1 (22..78) & Shot-2 (662..708) Bullet-Cam exact lock d(cam-bullet)/df == 0 + f/7.1 target visibility
     max_lock_drift, bcam_ndc_x, bcam_ang_deg = 0.0, 0.0, 0.0
     for tag, bc0, bc1 in (("1A", 22, int(C.BEATS["1A_GLOCK_MACRO"][1])), ("4A", 662, int(C.BEATS["4A_SHOT2_BULLET_CAM"][1]))):
         b0, l0 = C.bullet_pos_at(float(bc0)), _pose(float(bc0))[0]
         off0 = (l0[0] - b0[0], l0[1] - b0[1], l0[2] - b0[2])
         bcam_ang_deg = math.degrees(math.atan2(abs(off0[0]), -off0[1]))
         for fr in range(bc0, bc1 + 1):
-            loc, tgt, lens, _, _, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
+            loc, tgt, lens, fstop, _, roll = _pose(float(fr)); bp = C.bullet_pos_at(float(fr))
             bm = (bp[0], bp[1] - 0.5 * C.BULLET_LEN, bp[2])
             max_lock_drift = max(max_lock_drift, *(abs((loc[i] - bp[i]) - off0[i]) for i in range(3)))
             nx, _, _ = QA.project_world_to_ndc(bm, loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM); bcam_ndc_x = nx
             if not (-0.36 <= nx <= 0.05): issues.append(f"{tag}_bullet_ndc_x_f{fr}={nx:+.3f}"); break
+            if fstop < 6.8: issues.append(f"{tag}_bcam_fstop_f{fr}={fstop:.1f}<7.1"); break
     if max_lock_drift > 1e-6: issues.append(f"bullet_cam_drift={max_lock_drift:.2e} > 1e-6")
     stack_dist_m = C.Y_STACK_FRONT - _pose(float(C.BEATS["4A_SHOT2_BULLET_CAM"][1]))[0][1]
     if stack_dist_m < 0.25: issues.append(f"4A_stack_crash_f708: dist={stack_dist_m:.3f}m < 0.25m")
@@ -109,8 +112,13 @@ def _check_physics_and_locks() -> tuple[list[str], dict[str, float]]:
         issues.append("v38_bullet_xray_or_stop_scale_not_1.00")
     rw_mid = _pose(515.5)[5]
     if abs(rw_mid - (-4.5)) > 0.05: issues.append(f"rewind_bank_deg={rw_mid:+.2f} != -4.5")
+    for lbl, fr in (("1B_head", 120), ("3B_head", 592)):
+        loc, tgt, lens, _, _, roll = _pose(float(fr))
+        hx, hy, hd = QA.project_world_to_ndc((0.0, 0.250, 1.150), loc, tgt, lens, roll, SENSOR_H_MM, SENSOR_W_MM)
+        if hd < 0.20 or abs(hx) > 0.65 or not (-0.24 <= hy <= 0.60):
+            issues.append(f"v6_{lbl}_off_frame=({hx:+.2f},{hy:+.2f},d={hd:.2f})")
 
-    # Beats 4B & 4C centered +X X-Ray (bullet centered in X, bezel |NDC X| <= 0.86)
+    # Beats 4B & 4C centered +X Full-Frame X-Ray (bullet centered in X, stack unclipped)
     max_xray_x, max_xray_y, max_rim_x = 0.0, 0.0, 0.0
     for bname in ("4B_XRAY_SHELLS_BATT", "4C_XRAY_STEEL_FRAMES"):
         x0, x1 = C.BEATS[bname]

@@ -66,10 +66,10 @@ def _build_p14_camera(scene: Any, col: Any, C: Any) -> Any:
     SA.set_fcurve_interp(scene, interp="CONSTANT", data_paths=("render.motion_blur_shutter",))
 
     t2, s6e, s6x, slk = int(ev["two_books_hit"]), int(ev["six_books_entry"]), int(ev["six_books_exit"]), int(ev["stack_lock"])
-    bst, wa, kb = int(ev["bullet_stop"]), int(ev["walk_attempt"]), int(ev["knees_buckle"])
+    bst, hs0 = int(ev["bullet_stop"]), int(ev.get("headshot_fire", ev.get("walk_attempt", tf - 76)))
     dense_w = [
         (1, 82), (t2 - 4, t2 + 12), (s6e - 4, s6e + 12), (s6x - 4, s6x + 12), b2,
-        (slk - 4, min(b3[1], slk + 10)), b4a, b4b, (bst - 14, bst + 14), (wa - 4, min(tf, kb + 12)),
+        (slk - 4, min(b3[1], slk + 10)), b4a, b4b, (bst - 14, bst + 14), (hs0 - 4, tf),
     ]
     SBC.bake_camera_with_roll(cam_obj, C.camera_pose_at, tf, C.HARD_CUT_PRE_FRAMES, dense_windows=dense_w)
     return cam_obj
@@ -143,8 +143,8 @@ def _configure_engine(scene: Any, engine: str, samples: int, animatic: bool) -> 
     return eng
 
 def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, out_blend: str = "", animatic: bool = False, engine: str = "CYCLES") -> dict[str, Any]:
-    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V5 scene (1440f / 24.00s, 1080x1920 @ 60fps)."""
-    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade, p14_v4_upgrade, p14_v5_upgrade
+    """Assemble S3-14 Blender 5.3 AgX Phone Books Ballistics V6 scene (1344f / 22.40s, 1080x1920 @ 60fps)."""
+    import p14_contract as C, p14_garage_env, p14_phone_books, p14_gun_and_vfx, p14_xray_paper_plug, p14_hero_acting, p14_v3_loft_upgrade, p14_v4_upgrade, p14_v5_upgrade, p14_v6_upgrade
 
     t0 = time.time(); bpy.ops.wm.read_factory_settings(use_empty=True)
     tf, fps = int(C.TOTAL_FRAMES), int(C.FPS)
@@ -187,12 +187,14 @@ def build_scene(samples: int = 36, scale_pct: int = 100, use_8bit: bool = True, 
     if not animatic:
         v5_info = p14_v5_upgrade.apply_p14_v5_upgrade(scene, col, C, ctx, samples=samples)
         if "EEVEE" in eng: _configure_engine(scene, engine, samples, animatic)
+    v6_info = p14_v6_upgrade.apply_p14_v6_upgrade(scene, col, C, ctx, cam_obj, animatic=animatic)
+    scene.frame_end = tf
     scene.frame_set(1); bpy.context.view_layer.update()
     if out_blend:
         bp = Path(out_blend).resolve(); bp.parent.mkdir(parents=True, exist_ok=True)
         bpy.ops.wm.save_as_mainfile(filepath=str(bp)); print(f"[Save] {bp}", flush=True)
-    print(f"[Build DONE] S3-14 V5 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
-    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v5": v5_info, "camera": cam_obj, "engine": eng}
+    print(f"[Build DONE] S3-14 V6 `{C.EPISODE_SLUG}` ({tf}f / {C.DURATION_S:.2f}s) engine={eng} animatic={animatic} in {time.time() - t0:.1f}s", flush=True)
+    return {"scene": scene, "env": env_info, "books": ctx["books"], "gun": ctx["gun"], "xray": ctx["xray"], "hero": ctx["hero"], "v3_loft": ctx["v3_loft"], "v5": v5_info, "v6": v6_info, "camera": cam_obj, "engine": eng}
 
 
 def _parse_frames_csv(csv_str: str, max_frame: int) -> list[int]:
